@@ -6,9 +6,6 @@
   <title>CGI Water · Mr. Scandrett's ClassroomOS</title>
   <link rel="icon" type="image/svg+xml" href="../../../assets/images/favicon.svg" />
   <meta name="description" content="Computer Science Lesson — how fluid simulation, wave physics, and optics combine to create photorealistic water in movies and games." />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="../../../assets/css/classroom-home.css" />
   <link rel="stylesheet" href="../../../assets/css/lesson-layout.css" />
   <link rel="stylesheet" href="../../../assets/css/lessons/phase3-labs.css" />
@@ -135,13 +132,44 @@
     .cgi-sim-header { padding: 1rem 1rem 0; display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 0.75rem; }
     .cgi-sim-header h3 { margin: 0; color: #f0f9ff; font-size: 1rem; }
     .cgi-sim-header p { margin: 0.2rem 0 0; color: var(--text-muted, #64748b); font-size: 0.79rem; line-height: 1.45; max-width: 60ch; }
+    .cgi-canvas-stage { position: relative; width: 100%; height: 380px; background: #01050f; }
     #cgi-canvas { width: 100%; height: 380px; display: block; cursor: grab; }
     #cgi-canvas:active { cursor: grabbing; }
-    #cgi-webgl-fallback { display: none; width: 100%; height: 380px; align-items: center; justify-content: center; color: var(--text-muted, #64748b); font-size: 0.88rem; text-align: center; padding: 2rem; }
-    .cgi-sim-controls { display: flex; flex-wrap: wrap; gap: 0.55rem; padding: 0.7rem 1rem; border-top: 1px solid rgba(148,163,184,0.12); background: rgba(1,5,15,0.6); }
+    .cgi-poster {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      background: linear-gradient(180deg, #dce9f5 0%, #f1f5f9 47%, #4c758a 47.5%, #12364a 72%, #051624 100%);
+    }
+    .cgi-poster[hidden] { display: none; }
+    .cgi-poster-sun {
+      position: absolute;
+      left: 50%;
+      top: 47%;
+      width: 240px;
+      height: 180px;
+      transform: translate(-50%, -18%);
+      background: radial-gradient(ellipse at 50% 25%, rgba(255,255,255,0.72), rgba(226,241,252,0.28) 45%, transparent 72%);
+    }
+    .cgi-poster-label {
+      position: absolute;
+      left: 0.9rem;
+      bottom: 0.75rem;
+      padding: 0.25rem 0.6rem;
+      border-radius: 999px;
+      background: rgba(1, 5, 15, 0.72);
+      color: #e2e8f0;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+    #cgi-webgl-fallback { display: none; width: 100%; height: 380px; align-items: center; justify-content: center; color: #cbd5e1; font-size: 0.88rem; text-align: center; padding: 2rem; }
+    .cgi-sim-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.55rem; padding: 0.7rem 1rem; border-top: 1px solid rgba(148,163,184,0.12); background: rgba(1,5,15,0.6); }
+    .cgi-sim-status { margin-left: auto; color: #cbd5e1; font-size: 0.75rem; line-height: 1.35; }
     .cgi-dark-btn { border: 1px solid rgba(255,255,255,0.16); border-radius: 9px; padding: 0.4rem 0.72rem; background: rgba(12,26,58,0.76); color: #f0f9ff; font-weight: 700; font-size: 0.78rem; cursor: pointer; transition: background 0.14s; }
     .cgi-dark-btn:hover, .cgi-dark-btn.active { background: #027ab8; border-color: #38bdf8; color: #fff; }
     .cgi-card .cgi-sim-note { padding: 0.6rem 1rem 0.85rem; color: #cbd5e1; font-size: 0.76rem; line-height: 1.45; }
+    @media print { .cgi-poster { display: none; } }
 
     /* Approach grid */
     .cgi-approach-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin: 0.85rem 0; }
@@ -206,7 +234,7 @@
     .cgi-panel-block output { color: #7dd3fc; font-weight: 800; font-variant-numeric: tabular-nums; }
     .cgi-panel-help { color: rgba(245,245,247,0.58); font-size: 0.77rem; line-height: 1.52; margin: 0.25rem 0 0; }
     .cgi-panel-btn { display: block; width: 100%; border: 1px solid rgba(56,189,248,0.28); border-radius: 10px; padding: 0.48rem 0.7rem; background: rgba(2,132,199,0.15); color: #7dd3fc; font-weight: 800; font-size: 0.82rem; cursor: pointer; text-align: center; margin-top: 0.5rem; }
-    .cgi-panel-btn:hover, .cgi-panel-btn.active { background: #0284c7; color: #fff; }
+    .cgi-panel-btn:hover, .cgi-panel-btn.active { background: #007cbc; color: #fff; }
 
     @media (max-width: 760px) {
       .cgi-challenge-grid, .cgi-wave-grid { grid-template-columns: 1fr 1fr; }
@@ -268,7 +296,7 @@
         <p><a href="liquid-engine-showcase.html">Open the shared LiquidEngine benchmark →</a></p>
         <section class="p3-lab" id="water-pipeline" style="--p3-accent:#51d6ff;--p3-bg:#061824;--p3-highlight:#b9efff" aria-labelledby="water-pipeline-title">
           <h2 id="water-pipeline-title">One ocean, four different jobs</h2><p>Move the controls and compare the same wave across the production pipeline. Geometry changes the silhouette; normals fake small slopes; lighting reveals those slopes; motion advances the phase.</p>
-          <div class="p3-actions"><label>Wave height <input id="water-p3-height" type="range" min="5" max="45" value="24"></label><label>Detail <input id="water-p3-detail" type="range" min="1" max="8" value="4"></label><button id="water-p3-motion" type="button" aria-pressed="true">Pause motion</button></div>
+          <div class="p3-actions" data-memory-ignore><label>Wave height <input id="water-p3-height" type="range" min="5" max="45" value="24"></label><label>Detail <input id="water-p3-detail" type="range" min="1" max="8" value="4"></label><button id="water-p3-motion" type="button" aria-pressed="true">Pause motion</button></div>
           <div class="p3-grid"><article class="p3-panel"><h3>1. Mesh displacement</h3><p>Real vertices move; the horizon changes.</p><canvas id="water-p3-mesh" width="300" height="150"></canvas></article><article class="p3-panel"><h3>2. Normal-map illusion</h3><p>Small ripples bend light without moving the silhouette.</p><canvas id="water-p3-normal" width="300" height="150"></canvas></article><article class="p3-panel"><h3>3. Light response</h3><p>Fresnel and highlights make slopes readable.</p><canvas id="water-p3-light" width="300" height="150"></canvas></article><article class="p3-panel"><h3>4. Final motion</h3><p>Phase changes over time; this is not fluid transport.</p><canvas id="water-p3-final" width="300" height="150"></canvas></article></div><p class="p3-status" id="water-p3-status" role="status">Motion is running. Watch the final panel advance while the underlying jobs remain distinct.</p>
         </section>
 
@@ -344,15 +372,23 @@
           <p data-grade-only="2">A GPU-rendered ocean using Gerstner waves and a Fresnel shader. The water surface reacts to the sun angle — try dragging the Sun Elevation slider in the panel and watch the reflection change. Drag to orbit, scroll to zoom.</p>
           <p data-grade-only="3">A Three.js scene using the <em>Water</em> shader: a tiled normal map drives the surface perturbation, a Schlick Fresnel approximation blends reflection and refraction, and a physically-based sky (Preetham model) provides the environment. Use the panel sliders to explore how each parameter shapes the render. Drag to orbit, scroll to zoom.</p>
 
-          <div class="cgi-sim-wrap">
-            <canvas id="cgi-canvas" aria-label="Interactive 3D GPU ocean — drag to orbit, scroll to zoom, use panel controls to adjust sun and waves"></canvas>
-            <div id="cgi-webgl-fallback">
-              <p>WebGL is not available in this browser.<br>Try Chrome, Firefox, or Safari to see the 3D ocean.</p>
+          <div class="cgi-sim-wrap" data-night-keep>
+            <div class="cgi-canvas-stage">
+              <canvas id="cgi-canvas" aria-label="Interactive 3D GPU ocean — drag to orbit, scroll to zoom, use panel controls to adjust sun and waves"></canvas>
+              <div class="cgi-poster" id="cgi-poster" aria-hidden="true">
+                <div class="cgi-poster-sun"></div>
+                <span class="cgi-poster-label">3D WebGL Ocean — loads as you scroll here</span>
+              </div>
+              <div id="cgi-webgl-fallback">
+                <p>WebGL is not available in this browser.<br>Try Chrome, Firefox, or Safari to see the 3D ocean.</p>
+              </div>
             </div>
-            <div class="cgi-sim-controls">
-              <button class="cgi-dark-btn active" id="cgi-cam-horizon">Horizon View</button>
-              <button class="cgi-dark-btn" id="cgi-cam-overhead">Overhead View</button>
-              <button class="cgi-dark-btn active" id="cgi-autorotate-btn">Auto-Rotate: On</button>
+            <div class="cgi-sim-controls" data-memory-ignore>
+              <button type="button" class="cgi-dark-btn active" id="cgi-cam-horizon">Horizon View</button>
+              <button type="button" class="cgi-dark-btn" id="cgi-cam-overhead">Overhead View</button>
+              <button type="button" class="cgi-dark-btn active" id="cgi-autorotate-btn" aria-pressed="true">Auto-Rotate: On</button>
+              <button type="button" class="cgi-dark-btn active" id="cgi-play-btn" aria-pressed="true">Pause Waves</button>
+              <span class="cgi-sim-status" id="cgi-ocean-status" role="status">Ocean running with camera auto-rotate.</span>
             </div>
             <p class="cgi-sim-note">
               <span data-grade-only="1">The shimmery glare on the water's surface is called the Fresnel effect — it's stronger when you look at the water at a low angle.</span>
@@ -502,7 +538,7 @@
             <p><span class="cgi-badge easy">Easy</span>1. A CGI ocean wave has wavelength λ = 20 m and period T = 4 s. Using the wave speed formula v = λ / T, what is the wave speed in m/s?</p>
             <div class="cgi-row">
               <input class="cgi-input" type="number" id="cgi-ans-1" placeholder="m/s" />
-              <button class="cgi-btn" onclick="cgiCheck(1, 5, 0.1)">Check</button>
+              <button type="button" class="cgi-btn" data-cgi-check="1" data-correct="5" data-tol="0.1">Check</button>
               <span class="cgi-feedback" id="cgi-fb-1"></span>
             </div>
             <div class="cgi-hint" id="cgi-hint-1">Hint: v = λ / T = 20 m ÷ 4 s = 5 m/s</div>
@@ -512,7 +548,7 @@
             <p><span class="cgi-badge mid">Medium</span>2. Light travels from air (n₁ = 1.00) into water (n₂ = 1.33) at an incident angle of 45°. Using Snell's law — n₁ sin θ₁ = n₂ sin θ₂ — find the refraction angle θ₂ to the nearest whole degree. (sin 45° ≈ 0.707)</p>
             <div class="cgi-row">
               <input class="cgi-input" type="number" id="cgi-ans-2" placeholder="degrees" />
-              <button class="cgi-btn" onclick="cgiCheck(2, 32, 1)">Check</button>
+              <button type="button" class="cgi-btn" data-cgi-check="2" data-correct="32" data-tol="1">Check</button>
               <span class="cgi-feedback" id="cgi-fb-2"></span>
             </div>
             <div class="cgi-hint" id="cgi-hint-2">Hint: sin θ₂ = n₁ sin θ₁ / n₂ = 1.00 × 0.707 / 1.33 ≈ 0.532 → θ₂ = arcsin(0.532) ≈ 32°</div>
@@ -522,7 +558,7 @@
             <p><span class="cgi-badge hard">Challenge</span>3. The CFL stability condition limits the simulation time step: Δt ≤ (CFL × Δx) / c, where CFL = 0.5, grid spacing Δx = 0.10 m, and wave speed c = 5 m/s. What is the maximum stable time step in milliseconds?</p>
             <div class="cgi-row">
               <input class="cgi-input" type="number" id="cgi-ans-3" placeholder="ms" />
-              <button class="cgi-btn" onclick="cgiCheck(3, 10, 0.5)">Check</button>
+              <button type="button" class="cgi-btn" data-cgi-check="3" data-correct="10" data-tol="0.5">Check</button>
               <span class="cgi-feedback" id="cgi-fb-3"></span>
             </div>
             <div class="cgi-hint" id="cgi-hint-3">Hint: Δt = (0.5 × 0.10) / 5 = 0.05 / 5 = 0.01 s = 10 ms</div>
@@ -547,7 +583,7 @@
         <button class="ll-panel-close" aria-label="Close panel">&#x2715;</button>
       </div>
       <div class="ll-panel-body">
-        <div class="ll-pane ll-active" id="cgi-pane-controls">
+        <div class="ll-pane ll-active" id="cgi-pane-controls" data-memory-ignore>
           <div class="cgi-panel-block">
             <label for="cgi-sun">Sun elevation <output id="cgi-sun-val">45°</output></label>
             <input type="range" id="cgi-sun" min="2" max="88" value="45" />
@@ -563,8 +599,8 @@
             <input type="range" id="cgi-speed" min="0.1" max="3" value="1" step="0.1" />
             <p class="cgi-panel-help">Rate at which the time uniform advances in the shader — controls how fast the wave pattern animates.</p>
           </div>
-          <button class="cgi-panel-btn" id="cgi-cam-horizon-panel">Horizon View</button>
-          <button class="cgi-panel-btn" id="cgi-cam-overhead-panel" style="margin-top:0.4rem;background:rgba(255,255,255,0.05);color:rgba(245,245,247,0.7);border-color:rgba(255,255,255,0.12);">Overhead View</button>
+          <button type="button" class="cgi-panel-btn" id="cgi-cam-horizon-panel">Horizon View</button>
+          <button type="button" class="cgi-panel-btn" id="cgi-cam-overhead-panel" style="margin-top:0.4rem;background:rgba(255,255,255,0.05);color:rgba(245,245,247,0.7);border-color:rgba(255,255,255,0.12);">Overhead View</button>
         </div>
         <div class="ll-pane" id="cgi-pane-guide">
           <span class="ll-label">Key Vocabulary</span>
@@ -586,245 +622,14 @@
   </div><!-- /.ll-stage -->
 </div><!-- /.ll-viewport -->
 
-<!-- Non-module scripts: panel tabs, grade toggle, practice problems -->
-<script>
-/* ── Panel / tab behaviour handled by lesson-layout.js ── */
-
-/* ── Grade-level toggle ── */
-(function () {
-  const btns = document.querySelectorAll('.cgi-grade-btn');
-
-  function setGrade(g) {
-    btns.forEach(b => {
-      const active = Number(b.dataset.grade) === g;
-      b.classList.toggle('active', active);
-      b.setAttribute('aria-pressed', active);
-    });
-    document.querySelectorAll('[data-grade-min]').forEach(el => {
-      el.hidden = g < Number(el.dataset.gradeMin);
-    });
-    document.querySelectorAll('[data-grade-only]').forEach(el => {
-      el.hidden = Number(el.dataset.gradeOnly) !== g;
-    });
-  }
-
-  btns.forEach(b => b.addEventListener('click', () => setGrade(Number(b.dataset.grade))));
-  setGrade(3);
-})();
-
-/* ── Practice problems ── */
-function cgiCheck(n, correct, tol) {
-  const val = parseFloat(document.getElementById('cgi-ans-' + n).value);
-  const fb  = document.getElementById('cgi-fb-' + n);
-  const hint = document.getElementById('cgi-hint-' + n);
-  if (isNaN(val)) { fb.className = 'cgi-feedback err'; fb.textContent = 'Enter a number.'; return; }
-  if (Math.abs(val - correct) <= tol) {
-    fb.className = 'cgi-feedback ok'; fb.textContent = '✓ Correct!';
-    hint.style.display = 'none';
-  } else {
-    fb.className = 'cgi-feedback err';
-    fb.textContent = val < correct - tol ? '↑ Too low.' : '↓ Too high.';
-    hint.style.display = 'block';
-  }
-}
-</script>
-
-<!-- Three.js GPU ocean (ES module) -->
-<script type="module">
-import { THREE, OrbitControls } from '../../../assets/vendor/three-bundle.min.js';
-import { Water, Sky, EffectComposer, RenderPass, UnrealBloomPass, OutputPass } from '../../../assets/vendor/three-fx.min.js';
-
-(function () {
-  const canvas = document.getElementById('cgi-canvas');
-  if (!canvas) return;
-
-  /* WebGL check */
-  let renderer;
-  try {
-    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
-  } catch (e) {
-    canvas.style.display = 'none';
-    document.getElementById('cgi-webgl-fallback').style.display = 'flex';
-    return;
-  }
-
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 0.75;
-
-  const scene  = new THREE.Scene();
-  scene.fog = new THREE.FogExp2(0x001a30, 0.00035);
-  const camera = new THREE.PerspectiveCamera(55, 1, 1, 20000);
-  camera.position.set(30, 30, 100);
-
-  /* Resize handler */
-  let composer = null;
-
-  function resize() {
-    const w = canvas.offsetWidth;
-    const h = canvas.offsetHeight;
-    if (!w || !h) return;
-    camera.aspect = w / h;
-    camera.updateProjectionMatrix();
-    renderer.setSize(w, h, false);
-    if (composer) composer.setSize(w, h);
-  }
-  resize();
-  window.addEventListener('resize', resize);
-
-  /* OrbitControls */
-  const controls = new OrbitControls(camera, renderer.domElement);
-  controls.maxPolarAngle = Math.PI * 0.493;
-  controls.target.set(0, 10, 0);
-  controls.minDistance = 20;
-  controls.maxDistance = 350;
-  controls.autoRotate = true;
-  controls.autoRotateSpeed = 0.5;
-  controls.update();
-
-  /* Sky */
-  const sky = new Sky();
-  sky.scale.setScalar(10000);
-  scene.add(sky);
-  const skyUni = sky.material.uniforms;
-  skyUni['turbidity'].value = 10;
-  skyUni['rayleigh'].value  = 2;
-  skyUni['mieCoefficient'].value    = 0.005;
-  skyUni['mieDirectionalG'].value   = 0.8;
-
-  const sun            = new THREE.Vector3();
-  const pmremGenerator = new THREE.PMREMGenerator(renderer);
-  let envRT;
-
-  function updateSun(elevationDeg) {
-    const phi   = THREE.MathUtils.degToRad(90 - elevationDeg);
-    const theta = THREE.MathUtils.degToRad(180);
-    sun.setFromSphericalCoords(1, phi, theta);
-    skyUni['sunPosition'].value.copy(sun);
-    water.material.uniforms['sunDirection'].value.copy(sun).normalize();
-    if (envRT) envRT.dispose();
-    envRT = pmremGenerator.fromScene(sky);
-    scene.environment = envRT.texture;
-  }
-
-  /* Water surface */
-  const waterGeo     = new THREE.PlaneGeometry(10000, 10000);
-  const textureLoader = new THREE.TextureLoader();
-  const waterNormals  = textureLoader.load(
-    'https://threejs.org/examples/textures/waternormals.jpg',
-    t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; }
-  );
-
-  const water = new Water(waterGeo, {
-    textureWidth:   512,
-    textureHeight:  512,
-    waterNormals,
-    sunDirection:   new THREE.Vector3(),
-    sunColor:       0xffffff,
-    waterColor:     0x001e0f,
-    distortionScale: 3.7,
-    fog:            true,
-  });
-  water.rotation.x = -Math.PI / 2;
-  scene.add(water);
-
-  updateSun(45);
-
-  /* ── Post-processing: bloom for sun sparkle and horizon glow ── */
-  composer = new EffectComposer(renderer);
-  composer.addPass(new RenderPass(scene, camera));
-  const bloomPass = new UnrealBloomPass(
-    new THREE.Vector2(canvas.offsetWidth || 720, canvas.offsetHeight || 380),
-    0.28,  // strength — subtle, keeps water photoreal not neon
-    0.5,   // radius
-    0.84   // threshold — only sunlit wave crests and horizon bloom
-  );
-  composer.addPass(bloomPass);
-  composer.addPass(new OutputPass());
-  resize(); // re-sync sizes now that composer exists
-
-  /* ── Slider wiring ── */
-  let waveSpeed = 1;
-
-  const sunSlider    = document.getElementById('cgi-sun');
-  const sunVal       = document.getElementById('cgi-sun-val');
-  const choppySlider = document.getElementById('cgi-choppy');
-  const choppyVal    = document.getElementById('cgi-choppy-val');
-  const speedSlider  = document.getElementById('cgi-speed');
-  const speedVal     = document.getElementById('cgi-speed-val');
-
-  if (sunSlider) sunSlider.addEventListener('input', () => {
-    sunVal.textContent = sunSlider.value + '°';
-    updateSun(Number(sunSlider.value));
-  });
-  if (choppySlider) choppySlider.addEventListener('input', () => {
-    choppyVal.textContent = choppySlider.value;
-    water.material.uniforms['distortionScale'].value = Number(choppySlider.value);
-  });
-  if (speedSlider) speedSlider.addEventListener('input', () => {
-    waveSpeed = Number(speedSlider.value);
-    speedVal.textContent = waveSpeed.toFixed(1) + '×';
-  });
-
-  /* ── Camera preset helpers ── */
-  function gotoHorizon() {
-    camera.position.set(30, 30, 100);
-    controls.target.set(0, 10, 0);
-    controls.update();
-  }
-  function gotoOverhead() {
-    camera.position.set(0, 250, 1);
-    controls.target.set(0, 0, 0);
-    controls.update();
-  }
-
-  /* Inline buttons */
-  const camH = document.getElementById('cgi-cam-horizon');
-  const camO = document.getElementById('cgi-cam-overhead');
-  const arBtn = document.getElementById('cgi-autorotate-btn');
-
-  if (camH) camH.addEventListener('click', () => {
-    gotoHorizon();
-    camH.classList.add('active'); camO && camO.classList.remove('active');
-  });
-  if (camO) camO.addEventListener('click', () => {
-    gotoOverhead();
-    camO.classList.add('active'); camH && camH.classList.remove('active');
-  });
-  if (arBtn) arBtn.addEventListener('click', () => {
-    controls.autoRotate = !controls.autoRotate;
-    arBtn.textContent = 'Auto-Rotate: ' + (controls.autoRotate ? 'On' : 'Off');
-    arBtn.classList.toggle('active', controls.autoRotate);
-  });
-
-  /* Panel buttons */
-  const camHP = document.getElementById('cgi-cam-horizon-panel');
-  const camOP = document.getElementById('cgi-cam-overhead-panel');
-  if (camHP) camHP.addEventListener('click', () => {
-    gotoHorizon();
-    camH && camH.classList.add('active'); camO && camO.classList.remove('active');
-  });
-  if (camOP) camOP.addEventListener('click', () => {
-    gotoOverhead();
-    camO && camO.classList.add('active'); camH && camH.classList.remove('active');
-  });
-
-  /* ── Render loop ── */
-  function animate() {
-    SimKit.frame(canvas, animate);
-    water.material.uniforms['time'].value += waveSpeed / 60;
-    controls.update();
-    composer.render();
-  }
-  animate();
-})();
-</script>
 <script src="../../../assets/js/lesson-print-button.js"></script>
 <script src="../../../assets/js/sim-kit.js"></script>
-<script src="../../../assets/js/lessons/cgi-water-pipeline.js"></script>
+<script type="module" src="../../../assets/js/lessons/cgi-water-pipeline.js"></script>
+<script type="module" src="../../../assets/js/lessons/cgi-water-practice.mjs"></script>
+<script type="module" src="../../../assets/js/lessons/cgi-water-ocean.mjs"></script>
 <script src="../../../assets/js/theme-registry.js"></script>
 <script src="../../../assets/js/nav-mobile.js"></script>
 <script src="../../../assets/js/lesson-layout.js"></script>
-  <script src="../../../assets/js/lessons/algorithms-ai-module.js"></script>
+<script src="../../../assets/js/lessons/algorithms-ai-module.js"></script>
 </body>
 </html>
