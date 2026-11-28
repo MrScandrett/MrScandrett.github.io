@@ -4,16 +4,17 @@
 // Sources:
 //   data/ages-lesson.json     everything the lesson itself teaches: the ages (Era Atlas chapters and
 //                             bridge bands), the four systems lenses, breakthroughs, turning points,
-//                             communication leaps, Daniel 2, and the 3D artifacts
+//                             information leaps, Daniel 2, and the 3D artifacts
 //   data/ages-timeline.json   milestones from the rest of the site, each linked to its lesson
 //
 // Every lesson card that has a `timeline` field lands on the Grand Timeline, either joining an item
 // that is already there (so the Gutenberg press carries its 3D model, its Era Atlas plate and its
-// communication leap in one place) or as a new item. Each timeline item links back into the lesson,
+// information leap in one place) or as a new item. Information leaps have no card of their own: they
+// are written into the item they join and drive the timeline's "Information leaps" filter. Each timeline item links back into the lesson,
 // and each card has a "Show on the timeline" button, so the page reads both ways.
 //
 // Output: the regions between <!-- ages:NAME --> … <!-- /ages:NAME --> markers in the page
-// (hero stats, timeline, systems lens, Era Atlas, chronology, Daniel 2, and the page script's data).
+// (timeline, systems lens, Era Atlas, Daniel 2, and the page script's data).
 //
 //   node scripts/build-ages-timeline.mjs           write the page
 //   node scripts/build-ages-timeline.mjs --check   fail if the page is out of date or a link/date is bad
@@ -120,7 +121,7 @@ for (const age of ages) {
     cards.push({ id: p.id, facet: `Era Atlas · ${plain(p.title)}`, timeline: p.timeline, figure: p.figure, text: plain(p.impact) });
   }
 }
-for (const l of lesson.chronology.leaps) cards.push({ id: l.id, facet: `Leap ${l.id.replace(/\D/g, '')} · ${plain(l.title)}`, timeline: l.timeline, text: plain(l.text) });
+for (const l of lesson.leaps) cards.push({ id: l.id, leap: l, timeline: l.timeline, text: plain(l.text) });
 for (const k of lesson.daniel.kingdoms) cards.push({ id: k.id, facet: `Daniel 2 · ${plain(k.part)}`, timeline: k.timeline, figure: lesson.daniel.figure, text: plain(k.text) });
 
 // New items first, so later cards can join them.
@@ -138,7 +139,7 @@ for (const c of cards) {
   const it = c.item || (c.timeline.join === 'future' ? items.find((x) => x.id === slug(ages.find((a) => a.key === 'future').timeline.label)) : findItem(c.timeline.join));
   if (!it) continue;
   c.target = it;
-  it.facets.push(c);
+  (c.leap ? (it.leaps ||= []) : it.facets).push(c);
 }
 if (problems.length) { console.error(problems.join('\n')); process.exit(1); }
 
@@ -165,7 +166,8 @@ function li(ev) {
   if (ev.era) attrs.push('data-era', `data-key="${esc(ev.key)}"`);
   else attrs.push(`data-group="${esc(ev.strand)}"`, `data-color="${config.colors[ev.strand]}"`, `data-id="${esc(ev.id)}"`);
   if (ev.ages.length) attrs.push(`data-ages-eras="${ev.ages.join(' ')}"`);
-  if (ev.era || ev.artifact || ev.facets.length) attrs.push('data-ages-lesson');
+  if (ev.leaps) attrs.push(`data-ages-leap="${ev.leaps.map((c) => c.id.replace(/\D/g, '')).join(' ')}"`);
+  if (ev.era || ev.artifact || ev.facets.length || ev.leaps) attrs.push('data-ages-lesson');
   const link = ev.lesson
     ? ` <a class="ages-gt-link" href="${esc(rel(ev.lesson) + (ev.lessonSection ? "#" + ev.lessonSection : ""))}">${esc(lessonTitle(ev.lesson))} →</a>`
     : '';
@@ -173,12 +175,13 @@ function li(ev) {
     : ev.anchor ? ` <a class="ages-gt-link" href="${ev.anchor}" data-ages-open>${esc(ev.anchorText)} ↓</a>` : '';
   const source = ev.source ? ` <a class="ages-gt-source" href="${esc(ev.source)}" target="_blank" rel="noopener">Historical source ↗</a>` : '';
   const text = ev.text ? ` — ${esc(trimText(ev.text, ev.era ? 320 : 260))}` : '';
-  let more = '';
+  let more = (ev.leaps || []).map((c) =>
+    `<span class="ages-gt-leap"><strong>Information leap ${c.id.replace(/\D/g, '')}: overcame ${c.leap.overcame.toLowerCase()}.</strong> ${c.leap.text}</span>`).join('');
   if (ev.facets.length) {
     const fig = ev.facets.map((c) => c.figure).find(Boolean);
     const thumb = fig ? `<figure data-zoomable class="ages-gt-thumb"><img src="${esc(rel(fig.src))}" width="${fig.width}" height="${fig.height}" alt="${esc(fig.alt)}" loading="lazy" decoding="async" /><figcaption>${fig.caption}</figcaption></figure>` : '';
     const links = ev.facets.map((c) => `<a href="#${c.id}" data-ages-open>${esc(c.facet)}</a>`).join(' ');
-    more = `<span class="ages-gt-in-lesson">${thumb}<span class="ages-gt-facets"><span>In this lesson:</span> ${links}</span></span>`;
+    more += `<span class="ages-gt-in-lesson">${thumb}<span class="ages-gt-facets"><span>In this lesson:</span> ${links}</span></span>`;
   }
   const feature = featured.get(ev.key) || (ev.id === slug(ages.find((a) => a.key === 'future').timeline.label) && featured.get('future'));
   if (feature) {
@@ -193,21 +196,15 @@ const showBtn = (id, text = 'Show on the timeline') => `<button type="button" cl
 const indent = (s, n) => s.split('\n').map((l) => (l ? ' '.repeat(n) + l : l)).join('\n');
 const events = items.filter((e) => !e.era);
 const lessonCount = new Set(events.map((e) => e.lesson).filter(Boolean)).size;
-const lessonCards = events.filter((e) => e.facets.length).length;
+const lessonCards = events.filter((e) => e.facets.length || e.leaps).length;
 
 const regions = {};
-
-regions['hero-stats'] = [
-  `<div class="ages-hero-stat"><strong>${events.length} milestones</strong><span>On one timeline, two scales</span></div>`,
-  `<div class="ages-hero-stat"><strong>${chapters.length} eras</strong><span>Compared as systems</span></div>`,
-  `<div class="ages-hero-stat"><strong>${allArtifacts.length} artifacts</strong><span>Interactive 3D stops</span></div>`
-].join('\n');
 
 regions['grand-timeline'] = [
   '<ol class="ages-gt-list" data-timeline data-timeline-title="The story so far, on one line" data-timeline-scales="log time" data-timeline-search data-timeline-tour data-timeline-cosmic data-timeline-lanes="7" data-timeline-view="track">',
   ...items.map((ev) => '  ' + li(ev)),
   '</ol>',
-  `<p class="ages-gt-count">${events.length} milestones linked to ${lessonCount} lessons. ${lessonCards} of them open into this lesson's own chapters, breakthroughs and evidence.</p>`
+  `<p class="ages-gt-count">${events.length} milestones linked to ${lessonCount} lessons. ${lessonCards} of them open into this lesson's chapters and evidence.</p>`
 ].join('\n');
 
 const lensCell = (lens, age, i) =>
@@ -217,7 +214,7 @@ const lensCell = (lens, age, i) =>
   `<span class="systems-lens-cell-content">${esc(age.lens[lens.key].text)}</span></button>`;
 regions['systems-lens'] = [
   '<div class="systems-lens-nav" role="tablist" aria-label="Four Systems Lenses">',
-  ...lenses.map((l, i) => `  <button type="button" class="systems-lens-btn${i ? '' : ' is-active'}" data-lens="${l.key}" role="tab" aria-selected="${!i}">${l.icon} ${esc(l.name)} Engine</button>`),
+  ...lenses.map((l, i) => `  <button type="button" class="systems-lens-btn${i ? '' : ' is-active'}" data-lens="${l.key}" role="tab" aria-selected="${!i}">${l.icon} ${esc(l.name)}</button>`),
   '</div>',
   `<div class="systems-lens-banner" id="systems-lens-banner">${esc(lenses[0].banner)}</div>`,
   '<div class="systems-lens-grid" id="systems-lens-grid" aria-live="polite">',
@@ -291,37 +288,6 @@ chapters.forEach((a, i) => {
 });
 regions['era-atlas'] = atlas.join('\n');
 
-const ch = lesson.chronology;
-regions.chronology = [
-  '<article class="ages-card ages-full chronology-panel" id="information-revolutions">',
-  '  <div class="chronology-head">',
-  `    <div>`, `      <span class="ages-eyebrow">${ch.eyebrow}</span>`, `      <h2>${ch.title}</h2>`, `      <p>${ch.intro}</p>`, '    </div>',
-  `    <p class="chronology-question"><strong>Systems Question:</strong> ${ch.question}</p>`,
-  '  </div>',
-  '  <div class="info-rev-shell">',
-  '    <div class="info-rev-filters" role="group" aria-label="Filter Information Revolutions">',
-  '      <span class="info-rev-filters-label">Filter:</span>',
-  `      <button type="button" class="info-filter-btn is-active" data-filter="all">All ${ch.leaps.length} Revolutions</button>`,
-  ...ch.media.map((m) => `      <button type="button" class="info-filter-btn" data-filter="${m.key}">${m.label}</button>`),
-  '    </div>',
-  '    <div class="info-rev-grid" id="info-rev-grid">',
-  ...ch.leaps.flatMap((l) => {
-    if (!chapters.some((a) => a.key === l.chapter)) problems.push(`${l.id}: unknown chapter ${l.chapter}`);
-    return [
-      `      <div class="info-rev-card" id="${l.id}" data-category="${l.media.join(' ')}">`,
-      '        <div>',
-      `          <div class="info-rev-head"><span class="info-rev-num">LEAP ${l.id.replace(/\D/g, '')}</span><span class="info-rev-date">${l.date}</span></div>`,
-      `          <h3>${l.title}</h3>`, `          <span class="info-rev-limit">⚡ Overcame ${l.overcame}</span>`, `          <p>${l.text}</p>`,
-      '        </div>',
-      `        <div class="info-rev-actions"><button type="button" class="info-rev-jump" data-jump-era="${l.chapter}">View in Era Atlas →</button>${showBtn(cards.find((c) => c.id === l.id).target.id, 'Timeline')}</div>`,
-      '      </div>'
-    ];
-  }),
-  '    </div>',
-  '  </div>',
-  '</article>'
-].join('\n');
-
 const dn = lesson.daniel;
 checkImage(dn.figure, 'daniel');
 const [danielFile, danielHash] = dn.link.href.split('#');
@@ -346,12 +312,13 @@ regions.daniel = [
 const runtime = {
   ages: ages.map((a) => ({
     key: a.key, featuredArtifact: a.featuredArtifact, name: a.name, when: a.when || 'Hypothesized', chapter: a.chapter || a.key, card: a.chapter ? a.card : `tablet-${a.key}`,
-    system: a.system, shift: a.shift, christian: a.christian, text: a.text, question: a.question,
-    profile: a.tablets && (a.tablets.find((t) => t.profile) || {}).profile,
+    shift: a.shift, christian: a.christian, text: a.text, question: a.question,
     lens: a.lens, bridge: !!a.chapter
   })),
   lenses,
-  artifacts: allArtifacts
+  artifacts: allArtifacts,
+  // Old #leap-NN links (the retired Information Revolutions cards) now select the item they joined.
+  leaps: Object.fromEntries(cards.filter((c) => c.leap).map((c) => [c.id, c.target.id]))
 };
 regions.data = `<script type="application/json" id="ages-data">${JSON.stringify(runtime).replace(/</g, '\\u003c')}</script>`;
 

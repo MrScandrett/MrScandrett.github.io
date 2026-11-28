@@ -179,18 +179,15 @@
     var chapter = ageByKey(age.chapter);
     active = key;
     var eraIndex = eras.indexOf(chapter);
+    // The four systems for this age live in its Era Atlas chapter; the card here stays short.
     var cells = age.bridge
       ? "<div class=\"ages-readout-cell\"><strong>What changed</strong><span>" + age.text + "</span></div>"
-      : "<div class=\"ages-readout-cell\"><strong>System engine</strong><span>" + age.system + "</span></div>" +
-        "<div class=\"ages-readout-cell\"><strong>What changed</strong><span>" + age.shift + "</span></div>" +
-        "<div class=\"ages-readout-cell\"><strong>Christian history lens</strong><span>" + age.christian + "</span></div>";
-    var profile = age.profile ? "<div class=\"ages-readout-systems\" aria-label=\"Four systems in this age\">" + lenses.map(function (l) {
-      return "<button type=\"button\" class=\"ages-readout-system\" data-ages-lens=\"" + l.key + "\"><strong>" + l.icon + " " + l.name + "</strong><span>" + age.profile[l.key] + "</span></button>";
-    }).join("") + "</div>" : "";
+      : "<div class=\"ages-readout-cell\"><strong>What changed</strong><span>" + age.shift + "</span></div>" +
+        "<div class=\"ages-readout-cell\"><strong>Christian history</strong><span>" + age.christian + "</span></div>";
     readout.innerHTML = "<div class=\"ages-readout-head\"><div><span class=\"ages-readout-kicker\">" +
       (age.bridge ? "Bridge age · told inside " + chapter.name : "Chapter " + String(eraIndex + 1).padStart(2, "0") + " of " + eras.length) + "</span>" +
       "<h2>" + age.name + "</h2></div><span class=\"ages-readout-kicker\">" + age.when + "</span></div>" +
-      "<div class=\"ages-readout-grid\">" + cells + "</div>" + profile +
+      "<div class=\"ages-readout-grid\">" + cells + "</div>" +
       "<div class=\"ages-inquiry\"><strong>Ask of this era</strong><span>" + age.question + "</span></div>";
     readout.appendChild(buildEvidenceList(key));
 
@@ -355,32 +352,6 @@
     });
   });
 
-  document.querySelectorAll(".info-filter-btn").forEach(function (btn) {
-    btn.addEventListener("click", function () {
-      document.querySelectorAll(".info-filter-btn").forEach(function (b) { b.classList.remove("is-active"); });
-      btn.classList.add("is-active");
-      var filter = btn.dataset.filter;
-      document.querySelectorAll(".info-rev-card").forEach(function (card) {
-        var cat = card.dataset.category || "";
-        if (filter === "all" || cat.split(" ").includes(filter)) {
-          card.style.display = "";
-        } else {
-          card.style.display = "none";
-        }
-      });
-    });
-  });
-
-  document.querySelectorAll(".info-rev-jump").forEach(function (btn) {
-    btn.addEventListener("click", function () {
-      var targetEra = btn.dataset.jumpEra;
-      if (targetEra) {
-        setEra(targetEra);
-        scrollToLessonSection("#era-atlas", true);
-      }
-    });
-  });
-
   var quizQuestions = [
     {
       q: "Why do historians consider the transition to the Agricultural Age a 'systems change' rather than merely a new tool?",
@@ -394,7 +365,7 @@
       explain: "Agriculture was far more than planting seeds—it altered the entire social stack: food storage generated surplus, surplus enabled specialized labor, sedentary life established borders and property, and social hierarchies emerged to coordinate and defend surpluses."
     },
     {
-      q: "Why did the Industrial Revolution require a shift in the Energy Engine from wood and muscle to coal and steam?",
+      q: "Why did the Industrial Revolution require a shift in the energy system from wood and muscle to coal and steam?",
       options: [
         "Wood was legally banned across Europe in the early 1700s.",
         "Human muscle power became physically weaker due to urbanization.",
@@ -603,11 +574,17 @@
   }
 
   var layerButtons = document.querySelectorAll("[data-ages-layer]");
+  var bibleNote = document.querySelector(".ages-bible-method");
+  var layerMatch = {
+    lesson: function (it) { return it.li.hasAttribute("data-ages-lesson"); },
+    bible: function (it) { return it.group === "Faith & Bible"; },
+    leaps: function (it) { return it.li.hasAttribute("data-ages-leap"); }
+  };
   function setLayer(layer) {
     layerButtons.forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.agesLayer === layer)); });
-    if (gt && layer === "bible") gt.showAllGroups();
-    if (gt) gt.setMatch(layer === "lesson" ? function (it) { return it.li.hasAttribute("data-ages-lesson"); }
-      : layer === "bible" ? function (it) { return it.group === "Faith & Bible"; } : null);
+    if (bibleNote) bibleNote.hidden = layer !== "bible";
+    if (gt && (layer === "bible" || layer === "leaps")) gt.showAllGroups();
+    if (gt) gt.setMatch(layerMatch[layer] || null);
   }
   layerButtons.forEach(function (b) {
     b.addEventListener("click", function () { setLayer(b.dataset.agesLayer); });
@@ -682,7 +659,7 @@
   }
 
   document.addEventListener("click", function (e) {
-    var t = e.target.closest && e.target.closest("a[data-ages-open], [data-ages-show], [data-ages-zoom], [data-ages-lens]");
+    var t = e.target.closest && e.target.closest("a[data-ages-open], [data-ages-show], [data-ages-zoom]");
     if (!t) return;
     if (t.hasAttribute("data-ages-open")) {
       if (openInLesson(t.getAttribute("href").slice(1), true)) e.preventDefault();
@@ -691,15 +668,23 @@
     } else if (t.dataset.agesZoom) {
       scrollToLessonSection("#grand-timeline", false);
       setEra(t.dataset.agesZoom, { zoom: true });
-    } else if (t.dataset.agesLens) {
-      setSystemsLens(t.dataset.agesLens);
-      scrollToLessonSection("#systems-matrix", false);
     }
   });
 
+  // Old links to the retired Information Revolutions section (#information-revolutions, #leap-01…09)
+  // land on the timeline with the Information leaps filter on.
+  function openOldLeapLink(id) {
+    if (id !== "information-revolutions" && !(data.leaps && data.leaps[id])) return false;
+    setLayer("leaps");
+    if (data.leaps[id]) showOnTimeline(data.leaps[id]);
+    else scrollToLessonSection("#grand-timeline", false);
+    return true;
+  }
+
   if (window.location.hash) {
     requestAnimationFrame(function () {
-      if (!openInLesson(window.location.hash.slice(1), false)) scrollToLessonSection(window.location.hash, false);
+      var id = decodeURIComponent(window.location.hash.slice(1));
+      if (!openOldLeapLink(id) && !openInLesson(id, false)) scrollToLessonSection(window.location.hash, false);
     });
   }
 
