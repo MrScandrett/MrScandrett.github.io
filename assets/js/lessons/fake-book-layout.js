@@ -65,7 +65,6 @@
     if (tabs.some(function (tab) { return tab.dataset.fbDockTab === saved.tab; })) lastTab = saved.tab;
   } catch (e) { /* storage unavailable */ }
   var toolsButton = root.querySelector('[data-fb-tools]');
-  var sheetButton = root.querySelector('[data-fb-settings-sum]');
   var chordButton = root.querySelector('[data-fb-edit-open]');
   var openedBy = toolsButton;
   function closeTools() {
@@ -88,7 +87,6 @@
     if (!dock.hidden) closeTools();
     else openTools(lastTab, toolsButton);
   });
-  sheetButton.addEventListener('click', function () { toggleTools('sheet', sheetButton); });
   root.addEventListener('fakebook:tools', function (ev) {
     var tab = ev.detail && ev.detail.tab;
     if (ev.detail && ev.detail.opener === chordButton) {
@@ -134,7 +132,6 @@
     document.body.classList.toggle('fb-dock-open', !!openTab);
     drawer.querySelector('.fb-drawer-body').scrollTop = 0;
     toolsButton.setAttribute('aria-expanded', String(!!openTab));
-    sheetButton.setAttribute('aria-expanded', String(openTab === 'sheet'));
     chordButton.setAttribute('aria-expanded', String(openTab === 'chords'));
     remember();
     placeDock();
