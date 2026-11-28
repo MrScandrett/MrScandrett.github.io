@@ -136,6 +136,10 @@ test('heightmap sampling clamps to the edges and interpolates between pixels', (
 
 test('the lesson takes its terrain from the module', () => {
   const html = fs.readFileSync('lessons/earth-science/volcano-simulator.html', 'utf8');
-  assert.match(html, /assets\/js\/lessons\/volcano-terrain\.mjs/);
+  assert.match(html, /assets\/js\/lessons\/volcano-simulator\.mjs/);
+  const sceneJs = fs.readFileSync('assets/js/lessons/volcano-scene.mjs', 'utf8');
+  const workerJs = fs.readFileSync('assets/js/lessons/volcano-terrain-worker.mjs', 'utf8');
+  assert.match(sceneJs, /volcano-terrain\.mjs/);
+  assert.match(workerJs, /volcano-terrain\.mjs/);
   assert.doesNotMatch(html, /function (sampleHeightmap|terrainColor)\s*\(/, 'terrain maths is pasted back inline');
 });

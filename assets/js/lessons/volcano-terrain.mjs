@@ -497,3 +497,132 @@ export function createVolcanoTerrain({ size, fbm }) {
 
   return { baseHeight, finishHeight, height, colour, colourFrom, mapShadeFrom, mapStrata, createTerrainGrid, createHeightSampler };
 }
+
+/**
+ * Compute smooth vertex normals matching Three.js PlaneGeometry.rotateX(-PI/2).computeVertexNormals().
+ * `heights` is row-major (segs + 1) x (segs + 1) where ix runs -size/2..+size/2 and iz runs -size/2..+size/2.
+ */
+export function computeGridNormals(heights, segs, size) {
+  const row = segs + 1;
+  const count = row * row;
+  const normals = new Float32Array(count * 3);
+  const step = size / segs;
+
+  const accumTri = (ia, ib, ic) => {
+    const ax = (ia % row) * step;
+    const az = Math.floor(ia / row) * step;
+    const ay = heights[ia];
+    const bx = (ib % row) * step;
+    const bz = Math.floor(ib / row) * step;
+    const by = heights[ib];
+    const cx = (ic % row) * step;
+    const cz = Math.floor(ic / row) * step;
+    const cy = heights[ic];
+
+    const cbx = cx - bx, cby = cy - by, cbz = cz - bz;
+    const abx = ax - bx, aby = ay - by, abz = az - bz;
+    const nx = cby * abz - cbz * aby;
+    const ny = cbz * abx - cbx * abz;
+    const nz = cbx * aby - cby * abx;
+
+    normals[ia * 3] += nx; normals[ia * 3 + 1] += ny; normals[ia * 3 + 2] += nz;
+    normals[ib * 3] += nx; normals[ib * 3 + 1] += ny; normals[ib * 3 + 2] += nz;
+    normals[ic * 3] += nx; normals[ic * 3 + 1] += ny; normals[ic * 3 + 2] += nz;
+  };
+
+  for (let iy = 0; iy < segs; iy++) {
+    for (let ix = 0; ix < segs; ix++) {
+      const a = ix + row * iy;
+      const b = ix + row * (iy + 1);
+      const c = (ix + 1) + row * (iy + 1);
+      const d = (ix + 1) + row * iy;
+      accumTri(a, b, d);
+      accumTri(b, c, d);
+    }
+  }
+
+  for (let i = 0; i < count; i++) {
+    const o = i * 3;
+    const x = normals[o], y = normals[o + 1], z = normals[o + 2];
+    const len = Math.hypot(x, y, z);
+    if (len > 0) {
+      normals[o] = x / len;
+      normals[o + 1] = y / len;
+      normals[o + 2] = z / len;
+    } else {
+      normals[o] = 0;
+      normals[o + 1] = 1;
+      normals[o + 2] = 0;
+    }
+  }
+  return normals;
+}
+
+/**
+ * Pure generator for volcanic detail, Sobel normal, and roughness texture buffers.
+ * Identical to the original createVolcanicDetailMaps() pixel loops.
+ */
+export function generateDetailMapBuffers(size, fbm) {
+  const detailRgba = new Uint8ClampedArray(size * size * 4);
+  const hData = new Float32Array(size * size);
+
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const u = x / size;
+      const v = y / size;
+      const nx = Math.cos(u * Math.PI * 2) * 1.5;
+      const ny = Math.sin(u * Math.PI * 2) * 1.5;
+      const nz = Math.cos(v * Math.PI * 2) * 1.5;
+      const nw = Math.sin(v * Math.PI * 2) * 1.5;
+      const base = fbm(nx * 1.8 + nz * 2.2, ny * 1.8 + nw * 2.2, 4);
+      const fine = fbm(nx * 5.4 - nz * 4.1, ny * 5.4 - nw * 4.1, 2) * 0.35;
+      const pore = Math.pow(Math.abs(Math.sin((x * 0.15) + (y * 0.15) * 1.3)), 8.0) * 0.25;
+      const val = clamp(base + fine - pore, 0, 1);
+      hData[y * size + x] = val;
+
+      const idx = (y * size + x) * 4;
+      detailRgba[idx] = Math.floor(val * 255);
+      detailRgba[idx + 1] = Math.floor(clamp(fine * 3.0, 0, 1) * 255);
+      detailRgba[idx + 2] = Math.floor(clamp(base * 0.8 + 0.2, 0, 1) * 255);
+      detailRgba[idx + 3] = 255;
+    }
+  }
+
+  const normalRgba = new Uint8ClampedArray(size * size * 4);
+  for (let y = 0; y < size; y++) {
+    const yprev = (y - 1 + size) % size;
+    const ynext = (y + 1) % size;
+    for (let x = 0; x < size; x++) {
+      const xprev = (x - 1 + size) % size;
+      const xnext = (x + 1) % size;
+      const dx = (hData[y * size + xnext] - hData[y * size + xprev]) * 3.5;
+      const dy = (hData[ynext * size + x] - hData[yprev * size + x]) * 3.5;
+      const dz = 1.0;
+      const len = Math.hypot(dx, dy, dz) || 1;
+      const nx = -dx / len;
+      const ny = -dy / len;
+      const nz = dz / len;
+
+      const idx = (y * size + x) * 4;
+      normalRgba[idx] = Math.floor((nx * 0.5 + 0.5) * 255);
+      normalRgba[idx + 1] = Math.floor((ny * 0.5 + 0.5) * 255);
+      normalRgba[idx + 2] = Math.floor((nz * 0.5 + 0.5) * 255);
+      normalRgba[idx + 3] = 255;
+    }
+  }
+
+  const roughSize = size >> 1;
+  const roughRgba = new Uint8ClampedArray(roughSize * roughSize * 4);
+  for (let y = 0; y < roughSize; y++) {
+    for (let x = 0; x < roughSize; x++) {
+      const hVal = hData[(y * 2) * size + (x * 2)];
+      const rough = clamp(0.72 + hVal * 0.26, 0, 1);
+      const idx = (y * roughSize + x) * 4;
+      const b = Math.floor(rough * 255);
+      roughRgba[idx] = roughRgba[idx + 1] = roughRgba[idx + 2] = b;
+      roughRgba[idx + 3] = 255;
+    }
+  }
+
+  return { detailRgba, normalRgba, roughRgba, size, roughSize };
+}

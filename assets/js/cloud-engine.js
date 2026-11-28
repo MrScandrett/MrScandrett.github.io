@@ -1759,7 +1759,6 @@
      * @returns {HTMLCanvasElement}
      */
     makeVolumetricSprite(size, type = 'body') {
-      initSpriteCache();
       return make3DVolumetricSprite(size, type);
     },
 
@@ -1772,7 +1771,6 @@
      */
     createThreeTexture(THREE, type = 'mono', size = 128) {
       if (!THREE || !THREE.CanvasTexture) return null;
-      initSpriteCache();
       const canvas = make3DVolumetricSprite(size, type);
       const tex = new THREE.CanvasTexture(canvas);
       if (THREE.sRGBEncoding) tex.encoding = THREE.sRGBEncoding;

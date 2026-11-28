@@ -502,7 +502,7 @@
     /**
      * Normal Map Generator via Sobel Gradient
      */
-    generateStratigraphyNormalMap(w = 1024, h = 1024) {
+    generateStratigraphyNormalMap(w = 512, h = 512) {
       const cvs = document.createElement('canvas');
       cvs.width = w; cvs.height = h;
       const ctx = cvs.getContext('2d');
@@ -551,7 +551,7 @@
     /**
      * Procedural Radial Surface Texture Generator (Y = 0 Bedrock Plain)
      */
-    generateTopSurfaceTexture(widthKm = 16, lenKm = 18, w = 1024, h = 1024) {
+    generateTopSurfaceTexture(widthKm = 16, lenKm = 18, w = 512, h = 512) {
       const cvs = document.createElement('canvas');
       cvs.width = w; cvs.height = h;
       const ctx = cvs.getContext('2d');
