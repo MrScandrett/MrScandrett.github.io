@@ -263,3 +263,39 @@ test('automatic violin suggestions cover each pioneer work in its fitted registe
     }
   }
 });
+
+test('Sheep May Safely Graze: the hand-written piano arrangement keeps every part playable for two hands',()=>{
+  const src=library['bach-sheep-may-safely-graze'], before=JSON.stringify(src);
+  const result=arrange(src,{mode:'piano',staff:2,voice:0,id:'bach'});
+  assert.deepEqual(result.staves,src.pianoArrangement.staves,'the arrangement replaces the automatic reduction');
+  assert.deepEqual(result.staves.map(st=>st.label),['Right hand','Left hand']);
+  assert.equal(result.instrument,'piano');assert.equal(result.grand,true);
+  assert.ok(!('pianoArrangement' in result));
+  const {m}=notes(result), orig=notes(src).m;
+  assert.equal(m.count,41,'bar 21 is split at the fermata');
+  assert.equal(m.perfTotal,40*4+20*4+1,'Da Capo returns to bar 1 and ends at the bar-21 fermata');
+  const attacks=(model,staff,bi,voices)=>model.staves[staff].voices.filter((_,i)=>!voices||voices.includes(i))
+    .flatMap(v=>v[bi].events.filter(e=>e.kind==='note'&&!e.hidden));
+  // Arrangement bar index → [source bar index, beat offset]; bar 21 is printed as 1 + 3 beats.
+  const at=bi=>bi<20?[bi,0]:bi===20?[20,0]:bi===21?[20,1]:[bi-1,0];
+  for(let bi=0;bi<m.count;bi++) {
+    const [oi,off]=at(bi), where='bar '+engine.barNumber(m,bi)+(bi===21?'b':'');
+    for(const staff of [0,1]) {
+      const evs=attacks(m,staff,bi);
+      for(const t of new Set(evs.map(e=>e.start))) {
+        const held=evs.filter(e=>e.start<=t+1e-6&&e.start+e.dur>t+1e-6).flatMap(e=>e.pitches.map(p=>p.midi));
+        assert.ok(Math.max(...held)-Math.min(...held)<=12,`${where}: ${staff?'left':'right'} hand stretches past an octave`);
+        assert.equal(new Set(held).size,held.length,`${where}: one hand strikes a held pitch`);
+      }
+    }
+    // Bach's continuo is the left hand's bass, note for note (the final chord adds its fifth).
+    const bass=attacks(m,1,bi,[1]).map(e=>[e.start+off,Math.min(...e.pitches.map(p=>p.midi))]);
+    const continuo=attacks(orig,3,oi).filter(e=>e.start>=off-1e-6&&e.start<off+(bi===20?1:bi===21?3:4)-1e-6).map(e=>[e.start,e.pitches[0].midi]);
+    if(bi!==20)assert.deepEqual(bass,continuo,`${where}: continuo bass`);
+    // Every note the soprano sings is struck at its own pitch and time.
+    const rh=attacks(m,0,bi);
+    for(const e of attacks(orig,2,oi).filter(e=>e.start>=off-1e-6&&e.start<off+(bi===20?1:bi===21?3:4)-1e-6))
+      assert.ok(rh.some(a=>Math.abs(a.start+off-e.start)<1e-6&&a.pitches.some(p=>p.midi===e.pitches[0].midi)),`${where}: soprano ${e.pitches[0].midi} at beat ${e.start}`);
+  }
+  assert.equal(JSON.stringify(src),before);
+});
