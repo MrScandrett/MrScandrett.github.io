@@ -1367,7 +1367,7 @@
           // got nudged and is still standing in the stack does not count.
           const moved = Math.hypot(pin.x - pin.homeX, pin.y - pin.homeY);
           const tilt = Math.abs(Math.atan2(Math.sin(pin.angle), Math.cos(pin.angle)));
-          if (moved > 48 || tilt > 0.75) markPinDown(pin);
+          if (moved > 60 || tilt > 0.75) markPinDown(pin);
         }
       }
     }
@@ -1433,6 +1433,11 @@
         localStorage.setItem('carnival-sling-best', sling.best);
       }
       updateHud();
+      if (!sling.ball.thrown && sling.ballsLeft > 0 && MT) {
+        // cans still settling after a ball finished: keep the banner in step with the HUD
+        const left = sling.pins.filter((p) => !p.down).length;
+        if (left > 0) setMessage(`${left} pins left. Line up the next launch.`);
+      }
       if (!sling.cleared && sling.pins.every((nextPin) => nextPin.down)) {
         sling.cleared = true;
         sling.score += 50;
@@ -1537,8 +1542,14 @@
     }
 
     function drawPinPlatform() {
+      // Seen from slightly above: a lit top surface the cans stand on, then the front face.
+      ctx.fillStyle = '#a65a31';
+      roundRect(560, SHELF_Y - 18, 490, 26, 8);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255, 230, 190, 0.18)';
+      ctx.fillRect(572, SHELF_Y - 16, 466, 3);
       ctx.fillStyle = '#7a351f';
-      roundRect(560, SHELF_Y - 5, 490, 31, 8);
+      roundRect(560, SHELF_Y + 6, 490, 26, 8);
       ctx.fill();
     }
 
