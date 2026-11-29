@@ -126,8 +126,8 @@ Theme: **Physical Science** · Accent: `#1f4e79` · Secondary: `#b45f32` · 57 l
 - **PHY-05** — Conservation of Momentum
 - **PHY-06** — Conservation of Energy
 - **PHY-07** — Biomechanics: The Physics of Sports
-- **PHY-08** — Levers: The Original Force Multiplier
-- **PHY-09** — Wheel & Axle
+- **PHY-08** — Levers: The Original Force Multiplier — _also indexed in Engineering Systems & Electronics_
+- **PHY-09** — Wheel & Axle — _also indexed in Engineering Systems & Electronics_
 
 ### Gravity, Oscillation & Fluids
 

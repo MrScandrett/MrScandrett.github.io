@@ -109,7 +109,7 @@
     driverLabel.textContent = system.driverTeeth + 'T';
     drivenLabel.textContent = system.drivenTeeth + 'T';
     loadLabel.textContent = system.loadKg + ' kg';
-    stageLoad.textContent = system.loadKg + ' kg crate on a ' + DRUM_RADIUS_METERS.toFixed(2) + ' m winch drum';
+    stageLoad.textContent = system.loadKg + ' kg crate on a ' + DRUM_RADIUS_METERS.toFixed(2) + ' m-radius winch drum';
 
     ratioDisplay.textContent = system.drivenTeeth + ' \u00F7 ' + system.driverTeeth + ' = ' + system.ratio.toFixed(2) + ' : 1';
 

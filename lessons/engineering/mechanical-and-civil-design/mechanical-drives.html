@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="../../../assets/css/classroom-home.css" />
   <link rel="stylesheet" href="../../../assets/css/lesson-layout.css" />
   <link rel="stylesheet" href="../../../assets/css/lessons/mechanical-drives.css" />
+  <link rel="stylesheet" href="../../../assets/css/components/machines-path.css" />
 </head>
 <body class="theme-liquid-woodland theme-steam">
   <a class="skip-link" href="#main-content">Skip to content</a>
@@ -69,6 +70,15 @@
             </div>
             <p style="margin-top:.9rem">The one thing no drive can do is make more <strong>power</strong>. Power is torque times speed, so whatever you gain in torque you pay for in speed, and a little more is lost as heat on the way through:</p>
             <div class="md-eq">Power = torque × angular speed &nbsp; (P = T·ω)<br>Output speed = input speed ÷ ratio<br>Output torque = input torque × ratio × efficiency (η)</div>
+            <p>The last two lines are the gear ratio rules from <a href="mechanisms-gears.html#gear-warmup">Mechanisms and Gear Systems</a>. The new idea is the first line. <strong>Power</strong> is how fast work is done, in watts (W). To use P = T·ω, the speed ω has to be in radians per second: <strong>ω = rpm × 2π ÷ 60</strong> (one turn is 2π radians, one minute is 60 seconds).</p>
+            <div class="mach-bridge">
+              <article><h3>Power in</h3><p>The explorer's motor: 1200 rpm → 1200 × 2π ÷ 60 ≈ 125.7 rad/s. P = 2.0 N·m × 125.7 ≈ <strong>251 W</strong>.</p></article>
+              <article><h3>Power out</h3><p>A 3 : 1 spur pair at 98 %: 400 rpm (41.9 rad/s) and 2.0 × 3 × 0.98 = 5.88 N·m. P = 5.88 × 41.9 ≈ <strong>246 W</strong>.</p></article>
+              <article><h3>Where the rest went</h3><p>251 − 246 ≈ <strong>5 W</strong> of heat in the teeth and bearings. Torque went up 3×, speed went down 3×, and power only went <em>down</em>.</p></article>
+            </div>
+            <div class="mach-check">
+              <details><summary>Quick check: a drill motor gives 0.5 N·m at 3000 rpm. About how much power is that?</summary><div>ω = 3000 × 2π ÷ 60 ≈ 314 rad/s. P = 0.5 × 314 ≈ <strong>157 W</strong>. A 10 : 1 planetary gearbox gives about 5 N·m at 300 rpm, still under 157 W.</div></details>
+            </div>
           </section>
 
           <section class="md-card" style="--md-accent: var(--md-blue);" aria-labelledby="md-ex" id="explorer">
@@ -112,6 +122,7 @@
             </div>
             <div class="md-try">
               <h3>Try this, in order</h3>
+              <p class="md-route"><strong>First time through?</strong> Take the core route: steps 1, 3 and 4, then the <a href="#md-pick">drive picker</a>. Come back for steps 2, 5 and 6 and the self-locking maths once those feel easy.</p>
               <ol>
                 <li><strong>Spur gears</strong>: set the driven gear to 36 teeth. Predict the output speed before you look. Then check the torque: why is it not exactly 3 × 2 N·m?</li>
                 <li>Switch to <strong>Helical gears</strong> at the same 36 teeth. Same ratio, so what did you gain, and what does the "side thrust" label warn you about?</li>
@@ -189,7 +200,7 @@
 
           <section class="md-card" style="--md-accent: var(--md-green);" aria-labelledby="md-lock">
             <h2 id="md-lock">Why some drives hold a load (and others drop it)</h2>
-            <p>Unroll one turn of a screw thread and you get a ramp. Its slope is the <strong>lead angle</strong> λ. Friction gives every surface a <strong>friction angle</strong> ρ: the steepest ramp a block can sit on without sliding. If the thread's ramp is gentler than that (λ ≤ ρ), the load cannot push its way down. The drive is <strong>self-locking</strong>.</p>
+            <p>A screw is a ramp wrapped round a rod: the paper triangle rolled round a pencil in the <a href="simple-machines-lab.html#sml-six">Simple Machines Lab</a>. Unroll one turn of a screw thread and you get that ramp back. Its slope is the <strong>lead angle</strong> λ. Friction gives every surface a <strong>friction angle</strong> ρ: the steepest ramp a block can sit on without sliding. (Try it: lay a coin on a book and tilt the book slowly. The angle where the coin starts to slide is its friction angle.) If the thread's ramp is gentler than that (λ ≤ ρ), the load cannot push its way down. The drive is <strong>self-locking</strong>.</p>
             <div class="md-eq">lead angle: tan λ = lead ÷ (π × diameter)<br>friction angle: tan ρ = μ (the coefficient of friction)<br>driving efficiency: η = tan λ ÷ tan(λ + ρ) &nbsp;&nbsp; self-locking when λ ≤ ρ</div>
             <p>The catch: a thread gentle enough to lock always wastes at least half its power to friction. That is why a single-start <a href="#explorer" data-md-open="worm">worm gear</a> or a fine <a href="#explorer" data-md-open="leadscrew">leadscrew</a> holds a gate, a car jack or a printer bed, and why a 95 %-efficient <a href="#explorer" data-md-open="ballscrew">ball screw</a> on a vertical axis needs a brake. You cannot have both "very efficient" and "holds by itself" in one thread.</p>
           </section>
@@ -225,6 +236,21 @@
             <details><summary>5. Why does a V-belt slipping count as a safety feature, while a timing belt jumping a tooth is a failure?</summary><div>The V-belt limits the torque so a jam does not stall the motor or break a shaft, and it recovers when the jam clears. A timing belt exists to keep two shafts in step; once it jumps a tooth the timing is wrong (in a car engine, valves can hit pistons) until someone resets it.</div></details>
             <details><summary>6. A hydraulic pump makes 150 bar. What force does a 20 cm² piston push with? A 50 cm² piston?</summary><div>150 bar = 15 MPa = 15 N/mm². 20 cm² = 2000 mm² → <strong>30 000 N</strong> (about 3 tonnes). 50 cm² → <strong>75 000 N</strong>. The bigger piston moves 2.5 × slower for the same oil flow.</div></details>
           </section>
+
+          <!-- machines-path:start -->
+          <nav class="mach-path" aria-labelledby="mach-path-title" data-print-keep>
+            <h2 id="mach-path-title">Your path through machines</h2>
+            <p>One new idea per lesson. Everything here is a gear ratio plus two new ideas: power and losses.</p>
+            <ol>
+              <li><a href="simple-machines-lab.html"><strong>Simple Machines Lab</strong><span class="mach-idea">Less force always means more distance.</span><span class="mach-grade">Math: compare, no algebra</span></a></li>
+              <li><a href="../../physics/mechanics/levers.html"><strong>Levers</strong><span class="mach-idea">Torque = force × arm. Balance it.</span><span class="mach-grade">Math: multiply and compare</span></a></li>
+              <li><a href="../../physics/mechanics/wheel-and-axle.html"><strong>Wheel &amp; Axle</strong><span class="mach-idea">A lever that spins: MA = R ÷ r.</span><span class="mach-grade">Math: ratios</span></a></li>
+              <li><a href="mechanisms-gears.html"><strong>Mechanisms &amp; Gears</strong><span class="mach-idea">Teeth set the ratio; speed trades for torque.</span><span class="mach-grade">Math: ratios and percent</span></a></li>
+              <li><span class="mach-here" aria-current="page"><strong>Mechanical Drives</strong><span class="mach-idea">Power, losses, and choosing a drive.</span><span class="mach-grade">Math: rates, P = T·ω</span></span></li>
+            </ol>
+            <p class="mach-after">Then: <a href="hydra-matic-transmission.html">Hydra-Matic</a> puts planetary gears in a real car gearbox, and <a href="../../computer-science/robotics/robot-build-studio.html">Robot Build Studio</a> puts a drive in your own robot.</p>
+          </nav>
+          <!-- machines-path:end -->
         </main>
       </div>
 
@@ -245,7 +271,8 @@
             <div class="ll-info"><strong>Misconception</strong>"Gears make more power." Point at the readout: power in, power out and heat always add up.</div>
             <div class="ll-info"><strong>Math link</strong>Grades 6–8: ratios and unit rates. Grades 9–12: derive η = tan λ / tan(λ + ρ) from a block on a ramp, and the planetary formula from the Willis equation.</div>
             <div class="ll-info"><strong>Assessment</strong>Give each group a job card (gate opener, 3D printer Z axis, go-kart, robot wrist). They pick a drive with the picker, then defend it with two numbers from the explorer.</div>
-            <div class="ll-info"><strong>Cross-links</strong>Mechanisms and Gear Systems (ratios), Hydra-Matic (planetary sets in a real gearbox), Simple Machines Lab (the screw as a ramp), Robot Build Studio.</div>
+            <div class="ll-info"><strong>Before this lesson</strong>Students should already calculate torque = force × arm (<a href="../../physics/mechanics/levers.html">Levers</a>), MA = R ÷ r (<a href="../../physics/mechanics/wheel-and-axle.html">Wheel &amp; Axle</a>) and a gear ratio with efficiency (<a href="mechanisms-gears.html">Mechanisms and Gear Systems</a>). New here: power, ω in rad/s, slip, backlash and self-locking. Plan two sessions for a first pass: power and the core explorer route, then families, locking and the picker.</div>
+            <div class="ll-info"><strong>Cross-links</strong><a href="mechanisms-gears.html">Mechanisms and Gear Systems</a> (ratios), <a href="hydra-matic-transmission.html">Hydra-Matic</a> (planetary sets in a real gearbox), <a href="simple-machines-lab.html#sml-six">Simple Machines Lab</a> (the screw as a ramp), <a href="../../computer-science/robotics/robot-build-studio.html">Robot Build Studio</a>.</div>
           </div>
         </div>
       </aside>

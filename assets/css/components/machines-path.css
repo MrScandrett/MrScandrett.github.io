@@ -1,0 +1,99 @@
+/*
+ * Machines path: the five-step ladder shared by Simple Machines Lab, Levers,
+ * Wheel & Axle, Mechanisms and Gear Systems and Mechanical Drives.
+ * Each step names the one new idea it adds, so students (and teachers) can see
+ * the pace: one idea per lesson, each built on the one before.
+ * Colours come from currentColor and the page's own tokens, so every theme and
+ * the contrast guard handle it; it prints as a plain numbered list.
+ */
+.mach-path {
+  margin: 1rem 0;
+  padding: 1rem 1.15rem 1.1rem;
+  border: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+  border-left: 4px solid var(--mach-accent, #1f6585);
+  border-radius: 14px;
+  background: var(--surface-elevated, transparent);
+  color: var(--text, inherit);
+}
+.mach-path h2 { margin: 0 0 0.25rem; font-size: 1.1rem; letter-spacing: -0.01em; }
+.mach-path > p { margin: 0 0 0.75rem; font-size: 0.88rem; line-height: 1.55; opacity: 0.85; max-width: 70ch; }
+.mach-path ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
+  gap: 0.5rem;
+  counter-reset: mach-step;
+}
+.mach-path li { counter-increment: mach-step; min-width: 0; }
+.mach-path li > a,
+.mach-path .mach-here {
+  display: block;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 0.55rem 0.65rem 0.6rem;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, currentColor 16%, transparent);
+  color: inherit;
+  text-decoration: none;
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+.mach-path li > a:hover,
+.mach-path li > a:focus-visible { border-color: var(--mach-accent, #1f6585); }
+.mach-path li strong { display: block; font-size: 0.86rem; margin-bottom: 0.15rem; }
+.mach-path li strong::before {
+  content: counter(mach-step) " · ";
+  opacity: 0.6;
+  font-weight: 600;
+}
+.mach-path .mach-idea { display: block; opacity: 0.82; }
+.mach-path .mach-grade { display: block; margin-top: 0.25rem; font-size: 0.72rem; opacity: 0.65; }
+.mach-path .mach-here {
+  border: 2px solid var(--mach-accent, #1f6585);
+  background: color-mix(in srgb, var(--mach-accent, #1f6585) 10%, transparent);
+}
+.mach-path .mach-here::after {
+  content: "You are here";
+  display: inline-block;
+  margin-top: 0.3rem;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--mach-accent, #1f6585);
+}
+.mach-path .mach-after { margin: 0.7rem 0 0; font-size: 0.8rem; opacity: 0.8; }
+
+/* Bridge cards: "what you need from the last lesson" recaps. */
+.mach-bridge { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 0.65rem; margin: 0.6rem 0 0.2rem; }
+.mach-bridge article {
+  min-width: 0;
+  padding: 0.7rem 0.8rem;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, currentColor 16%, transparent);
+}
+.mach-bridge h3 { margin: 0 0 0.3rem; font-size: 0.92rem; }
+.mach-bridge p { margin: 0 0 0.35rem; font-size: 0.84rem; line-height: 1.55; }
+.mach-bridge p:last-child { margin-bottom: 0; }
+.mach-bridge .mach-eq {
+  display: block;
+  margin: 0.25rem 0 0.35rem;
+  font-family: var(--font-mono, ui-monospace, Menlo, monospace);
+  font-size: 0.82rem;
+}
+.mach-check { margin-top: 0.6rem; }
+.mach-check details { margin: 0.35rem 0; font-size: 0.86rem; line-height: 1.55; }
+.mach-check summary { cursor: pointer; font-weight: 600; }
+.mach-check details > div { padding: 0.35rem 0 0.2rem 1rem; }
+
+@media print {
+  .mach-path ol { display: block; }
+  .mach-path li { display: list-item; list-style: decimal; margin-left: 1.2rem; }
+  .mach-path li strong::before { content: none; }
+  .mach-path li > a, .mach-path .mach-here { border: none; padding: 0.1rem 0; background: none; }
+  .mach-check details > div { display: block; }
+}
+.mach-path .mach-after a { color: var(--mach-accent, #1f6585); }
+[data-lighting="night"] .mach-path .mach-after a { color: inherit; text-decoration: underline; }
