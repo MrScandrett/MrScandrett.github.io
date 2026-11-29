@@ -24,7 +24,7 @@ function openYard() {
   controls.minDistance = 5;
   controls.maxDistance = 40;
   controls.maxPolarAngle = Math.PI * .48;
-  const render = () => { syncSize(); renderer.render(scene,camera); };
+  const render = () => { syncSize(); renderer.render(scene,camera); if(forcesOn) drawForces(); };
   const group = (parent=scene) => { const g=new T.Group(); parent.add(g); return g; };
   const cube = new T.BoxGeometry(1,1,1);
   const materials = new Map();
@@ -105,12 +105,127 @@ function openYard() {
   function rope(i,x,low,high) {
     const r=ropes[i]; r.visible=true; r.position.set(x,(low+high)/2,0); r.scale.y=high-low;
   }
+  // Force-vector overlay: flat (2D) arrows drawn over the 3D scene, each tied to
+  // a point on the machine and scaled by how many newtons it carries.
+  const SVG='http://www.w3.org/2000/svg';
+  const overlay=document.createElementNS(SVG,'svg');
+  overlay.classList.add('yard-forces'); overlay.setAttribute('aria-hidden','true');
+  const readout=document.createElement('div');
+  readout.className='yard-readout';
+  overlay.hidden=readout.hidden=true;
+  canvas.after(overlay,readout);
+  const forcesButton=document.getElementById('yard-forces');
+  let forcesOn=false;
+  const WEIGHT=60, COLORS={ load:'#ff5a4f', effort:'#3ee08f', support:'#ffd23f', part:'#ff9fd0' };
+  const screen=new T.Vector3();
+  function toScreen(p) {
+    screen.copy(p).project(camera);
+    return [(screen.x+1)/2*canvas.clientWidth,(1-screen.y)/2*canvas.clientHeight];
+  }
+  const svg=(tag,attrs,parent=overlay)=>{
+    const el=document.createElementNS(SVG,tag);
+    for(const [k,v] of Object.entries(attrs)) el.setAttribute(k,v);
+    parent.appendChild(el); return el;
+  };
+  function label(x,y,text,color) {
+    const edge=text.length*3.6+6;
+    x=Math.min(canvas.clientWidth-edge,Math.max(edge,x)); y=Math.min(canvas.clientHeight-10,Math.max(10,y));
+    const t=svg('text',{x,y,fill:color,'text-anchor':'middle','dominant-baseline':'middle'});
+    t.textContent=text;
+  }
+  // at: where the force acts; dir: unit direction; head: true draws the arrow
+  // pushing INTO the point (a hand pushing) instead of out of it (a pull).
+  function vector(at,dir,newtons,color,text,{head=false,dashed=false}={}) {
+    if(newtons<.5) return;
+    const len=Math.min(2.6,Math.max(.35,1.6*newtons/WEIGHT));
+    const far=at.clone().addScaledVector(dir,head?-len:len);
+    const [ax,ay]=toScreen(head?far:at), [bx,by]=toScreen(head?at:far);
+    const dx=bx-ax, dy=by-ay, d=Math.hypot(dx,dy)||1, ux=dx/d, uy=dy/d, s=dashed?7:10;
+    svg('line',{x1:ax,y1:ay,x2:bx-ux*s*.8,y2:by-uy*s*.8,stroke:color,'stroke-width':dashed?2.5:4,
+      'stroke-linecap':'round',...(dashed?{'stroke-dasharray':'6 5'}:{})});
+    svg('path',{d:`M${bx} ${by}L${bx-ux*s*1.6-uy*s} ${by-uy*s*1.6+ux*s}L${bx-ux*s*1.6+uy*s} ${by-uy*s*1.6-ux*s}Z`,fill:color});
+    // Label just past the free end, so labels fan out from the point they act on.
+    const [px,py]=head?[ax,ay]:[bx,by], sx=head?-ux:ux, sy=head?-uy:uy;
+    const w=text.length*3.6;
+    label(px+sx*(12+Math.abs(sx)*w),py+sy*(12+Math.abs(sy)*4),text,color);
+  }
+  function dimension(a,b,text) {
+    const [ax,ay]=toScreen(a), [bx,by]=toScreen(b);
+    const d=Math.hypot(bx-ax,by-ay)||1, nx=-(by-ay)/d*6, ny=(bx-ax)/d*6;
+    svg('path',{d:`M${ax} ${ay}L${bx} ${by}M${ax-nx} ${ay-ny}L${ax+nx} ${ay+ny}M${bx-nx} ${by-ny}L${bx+nx} ${by+ny}`,
+      stroke:'#fff',fill:'none','stroke-width':1.6});
+    label((ax+bx)/2,(ay+by)/2+13,text,'#fff');
+  }
+  const V=(x,y,z=0)=>new T.Vector3(x,y,z), DOWN=V(0,-1), UP=V(0,1);
+  const row=(color,name,value)=>`<li><i style="background:${color}"></i>${name}: <b>${value}</b></li>`;
+  const deg=r=>Math.round(r*180/Math.PI);
+  const N=f=>(f<10&&f%1?f.toFixed(1):Math.round(f))+' N';
+  function drawForces() {
+    overlay.replaceChildren();
+    overlay.setAttribute('viewBox',`0 0 ${canvas.clientWidth} ${canvas.clientHeight}`);
+    overlay.style.height=canvas.clientHeight+'px';
+    let rows='', sum='';
+    if(active==='lever') {
+      const val=Number(id('lever-slider').value), effort=WEIGHT*val/(10-val);
+      const arm=Number(id('lever-slider').value)*.6-3;
+      const loadAt=leverLoad.localToWorld(V(0,.42,0));
+      const handle=beam.localToWorld(V(2.95,.2,0));
+      const across=V(0,-1).transformDirection(beam.matrixWorld);
+      vector(loadAt,DOWN,WEIGHT,COLORS.load,'Load '+N(WEIGHT));
+      vector(handle,across,effort,COLORS.effort,'Effort '+N(effort),{head:true});
+      vector(pivot.getWorldPosition(V(0,0)),UP,WEIGHT+effort,COLORS.support,'Pivot '+N(WEIGHT+effort));
+      const dLoad=.6*val, dEffort=.6*(10-val);
+      dimension(beam.localToWorld(V(-3,-.42,.5)),beam.localToWorld(V(arm,-.42,.5)),dLoad.toFixed(1)+' m');
+      dimension(beam.localToWorld(V(arm,-.42,.5)),beam.localToWorld(V(2.95,-.42,.5)),dEffort.toFixed(1)+' m');
+      rows=row(COLORS.load,'Load (crate’s weight)',N(WEIGHT))+row(COLORS.effort,'Your push',N(effort))
+        +row(COLORS.support,'Pivot pushes up',N(WEIGHT+effort));
+      sum=`Turning balances: ${WEIGHT} N × ${dLoad.toFixed(1)} m = ${N(effort).replace(' N','')} N × ${dEffort.toFixed(1)} m`;
+    } else if(active==='ramp') {
+      const tilt=rampLoad.rotation.z, push=WEIGHT*Math.sin(tilt), normal=WEIGHT*Math.cos(tilt);
+      const centre=rampLoad.localToWorld(V(0,.42,0));
+      const along=V(1,0).transformDirection(rampLoad.matrixWorld);
+      const out=V(0,1).transformDirection(rampLoad.matrixWorld);
+      vector(centre,DOWN,WEIGHT,COLORS.load,'Weight '+N(WEIGHT));
+      if(tilt>.01) {
+        vector(rampLoad.localToWorld(V(.1,.72)),along.clone().negate(),push,COLORS.part,'Pulls down-slope '+N(push),{dashed:true});
+      }
+      vector(rampLoad.localToWorld(V(0,0)),out,normal,COLORS.support,'Ramp pushes back '+N(normal));
+      vector(rampLoad.localToWorld(V(-.5,.22)),along,push,COLORS.effort,'Your push '+N(push),{head:true});
+      rows=row(COLORS.load,'Weight',N(WEIGHT))+row(COLORS.effort,'Your push (up the slope)',N(push))
+        +row(COLORS.support,'Ramp pushes back',N(normal));
+      sum=tilt>.01?`Slope ${deg(tilt)}°: push = ${WEIGHT} N × sin ${deg(tilt)}° = ${N(push)}. The ramp holds up the rest.`
+        :'On the flat dock: the floor holds all 60 N, so no push is needed to keep it still.';
+    } else {
+      const n=Number(id('pulley-slider').value), each=WEIGHT/n;
+      vector(lifted.localToWorld(V(0,.42,0)),DOWN,WEIGHT,COLORS.load,'Weight '+N(WEIGHT));
+      for(let i=0;i<n;i++) {
+        const r=ropes[i];
+        const at=V(r.position.x,r.position.y-r.scale.y/2+.08).applyMatrix4(rig.matrixWorld);
+        vector(at,UP,each,COLORS.support,i===n-1?(n>1?n+' × ':'')+'Rope '+N(each):'');
+      }
+      const end=ropes[3];
+      vector(V(end.position.x,end.position.y-end.scale.y/2).applyMatrix4(rig.matrixWorld),DOWN,each,COLORS.effort,'Your pull '+N(each));
+      rows=row(COLORS.load,'Weight',N(WEIGHT))+row(COLORS.support,n+(n>1?' strands hold up':' strand holds up'),n>1?n+' × '+N(each):N(each))
+        +row(COLORS.effort,'Your pull',N(each));
+      sum=`${WEIGHT} N shared by ${n} strand${n>1?'s':''}: ${WEIGHT} ÷ ${n} = ${N(each)} each.`;
+    }
+    readout.innerHTML=`<strong>Forces</strong><ul>${rows}</ul><p>${sum}</p>`;
+  }
   let active;
   function frame() {
     const x=positions[active], distance=canvas.clientWidth<480?10:7.4;
-    controls.target.set(x,1.25,0); camera.position.set(x+distance*.47,4.5,distance);
+    controls.target.set(x,1.25,0);
+    // Vectors read truest straight-on, so the force view frames a side view.
+    if(forcesOn) { controls.target.set(x,1.5,0); camera.position.set(x,1.9,distance*.82); }
+    else camera.position.set(x+distance*.47,4.5,distance);
     controls.update(); render();
   }
+  forcesButton.addEventListener('click',()=>{
+    forcesOn=!forcesOn;
+    forcesButton.setAttribute('aria-pressed',String(forcesOn));
+    overlay.hidden=readout.hidden=!forcesOn;
+    frame();
+  });
   function update() {
     const machine=document.querySelector('.sml-machine-btn.selected').dataset.machine;
     const arm=Number(id('lever-slider').value)*.6-3;

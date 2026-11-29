@@ -50,6 +50,17 @@
     .machine-yard:not([hidden]) ~ .sml-stage { display:none !important; }
     .yard-tools { display:flex; align-items:center; justify-content:space-between; gap:.5rem; padding:.35rem .65rem; background:#20333d; color:white; font:600 .78rem system-ui; }
     .yard-tools button { color:white; background:#344e5d; border:1px solid #829ba5; padding:.5rem; border-radius:5px; cursor:pointer; }
+    .yard-buttons { display:flex; gap:.4rem; }
+    .yard-tools button[aria-pressed="true"] { background:#3ee08f; color:#0d2a1c; border-color:#3ee08f; }
+    .yard-forces { position:absolute; left:0; top:0; width:100%; pointer-events:none; overflow:visible; }
+    .yard-forces text { font:700 13px system-ui,sans-serif; paint-order:stroke; stroke:#102029; stroke-width:4px; stroke-linejoin:round; }
+    .yard-readout { display:flex; flex-wrap:wrap; align-items:center; gap:.3rem 1rem; padding:.45rem .65rem; background:#102029; color:#fff; font:500 .8rem/1.35 system-ui,sans-serif; }
+    .yard-readout[hidden] { display:none; }
+    .yard-readout strong { font-size:.8rem; }
+    .yard-readout ul { display:flex; flex-wrap:wrap; gap:.2rem .9rem; list-style:none; margin:0; padding:0; }
+    .yard-readout li { display:flex; align-items:center; gap:.35rem; }
+    .yard-readout i { width:.8rem; height:.25rem; border-radius:2px; flex:none; }
+    .yard-readout p { flex-basis:100%; margin:0; color:#d5e4ea; }
     .sml-stage svg { width:100%; max-width:560px; height:auto; display:block; }
     .sml-stage text { font:600 12px system-ui,sans-serif; fill:#fff; }
     .sml-slider-row { margin: 0.8rem 0; }
@@ -124,7 +135,7 @@
           <div class="sml-lab">
             <div class="machine-yard" hidden>
               <canvas aria-label="Three-dimensional machine yard. Use the sliders below to operate the selected machine."></canvas>
-              <div class="yard-tools"><span>Drag crate to move · Drag ground to orbit</span><button type="button" id="yard-view">Reset view</button></div>
+              <div class="yard-tools"><span>Drag crate to move · Drag ground to orbit</span><span class="yard-buttons"><button type="button" id="yard-forces" aria-pressed="false">➜ Show forces</button><button type="button" id="yard-view">Reset view</button></span></div>
             </div>
             <div id="sml-stage-lever" class="sml-stage">
               <svg viewBox="0 0 380 170" role="img" aria-label="A crate on the left end of a lever rises as the right end moves down.">
