@@ -2,7 +2,7 @@
 
 Status: **draft-for-review**
 
-This metadata-only draft organizes 520 public lessons and classifies 17 supporting pages. It does not alter lesson HTML, simulations, or existing lesson artwork.
+This metadata-only draft organizes 521 public lessons and classifies 17 supporting pages. It does not alter lesson HTML, simulations, or existing lesson artwork.
 
 ## Organizing Principles
 
@@ -269,7 +269,7 @@ Theme: **Life & Earth Science** · Accent: `#287a58` · Secondary: `#176b87` · 
 
 # Volume IV — Engineering, Fabrication & Technical Production
 
-Theme: **Engineering & Design** · Accent: `#c75a1b` · Secondary: `#526575` · 119 lessons
+Theme: **Engineering & Design** · Accent: `#c75a1b` · Secondary: `#526575` · 120 lessons
 
 ## Engineering Systems & Electronics (ENG)
 
@@ -307,23 +307,24 @@ Theme: **Engineering & Design** · Accent: `#c75a1b` · Secondary: `#526575` · 
 - **ENG-24** — Hydra-Matic: The Gearbox That Shifted Itself
 - **ENG-25** — PID Control & Feedback Loops
 - **ENG-26** — Maglev Train Engineering
-- **ENG-27** — Engineering Design Process Studio
+- **ENG-27** — Air Traffic Control: Reading the Sky
+- **ENG-28** — Engineering Design Process Studio
 
 ### Structural Design Projects
 
-- **ENG-28** — Bridge Over Troubled Water
-- **ENG-29** — Engineering an Immersive Sphere
-- **ENG-30** — Biomimicry: Engineering Nature's Genius
+- **ENG-29** — Bridge Over Troubled Water
+- **ENG-30** — Engineering an Immersive Sphere
+- **ENG-31** — Biomimicry: Engineering Nature's Genius
 
 ### People Who Changed Engineering
 
-- **ENG-31** — Emily Roebling
-- **ENG-32** — Gustave Eiffel
-- **ENG-33** — Henry Ford — _also indexed in Design, Materials & Fabrication_
-- **ENG-34** — James Watt and the Steam Engine
-- **ENG-35** — Rube Goldberg Machine Lab
-- **ENG-36** — Siege Engines: Physics You Can Launch
-- **ENG-37** — Hedy Lamarr
+- **ENG-32** — Emily Roebling
+- **ENG-33** — Gustave Eiffel
+- **ENG-34** — Henry Ford — _also indexed in Design, Materials & Fabrication_
+- **ENG-35** — James Watt and the Steam Engine
+- **ENG-36** — Rube Goldberg Machine Lab
+- **ENG-37** — Siege Engines: Physics You Can Launch
+- **ENG-38** — Hedy Lamarr
 
 ## Design, Materials & Fabrication (FAB)
 

@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Air Traffic Control: Reading the Sky · Mr. Scandrett's ClassroomOS</title>
+  <link rel="icon" type="image/svg+xml" href="../../../assets/images/favicon.svg" />
+  <meta name="description" content="Watch real air traffic around Chicago O'Hare on a radar scope, read a controller's data block, find where planes will be with dead reckoning, and spot when two flights break the 3-mile, 1,000-foot separation rule." />
+  <link rel="stylesheet" href="../../../assets/css/classroom-home.css" />
+  <link rel="stylesheet" href="../../../assets/css/lesson-layout.css" />
+  <link rel="stylesheet" href="../../../assets/css/lessons/air-traffic-control.css" />
+</head>
+<body class="theme-liquid-woodland theme-steam">
+  <a class="skip-link" href="#main-content">Skip to content</a>
+  <div class="ll-viewport">
+    <header class="site-header">
+      <div class="nav-wrap">
+        <a class="brand" href="../../../index.html">Mr. Scandrett's ClassroomOS</a>
+        <nav class="site-nav" aria-label="Primary"><ul>
+          <li><a href="../../../index.html">Home</a></li><li><a href="../../../steam-lessons.html" aria-current="page">Lessons</a></li><li><a href="../../../paths.html">Paths</a></li><li><a href="../../../showcase.html">Showcase</a></li><li><a href="../../../applications.html">Apps</a></li><li><a href="../../../library.html">Library</a></li><li><a href="../../../about.html">About</a></li>
+        </ul></nav>
+      </div>
+    </header>
+
+    <div class="ll-stage">
+      <div class="ll-sim">
+        <main id="main-content" class="atc-page" data-glossary-root>
+
+          <section class="atc-hero" aria-labelledby="atc-title">
+            <p class="atc-kicker">Engineering · Aviation · Navigation</p>
+            <h1 id="atc-title">Air Traffic Control: <span>reading the sky</span></h1>
+            <p class="atc-lede">Around a busy airport, dozens of planes share the same air at once. Controllers keep every pair of them apart using a screen of dots, a few numbers per plane, and one rule.</p>
+            <div class="atc-meta"><span>Grades 6–12</span><span>40–50 minutes</span><span>Real recorded traffic</span><span>Radar scope</span></div>
+            <a class="atc-back" href="../../../steam-lessons.html#module-engineering">← Back to Engineering</a>
+          </section>
+
+          <section class="atc-card" aria-labelledby="atc-dots">
+            <h2 id="atc-dots">Where the dots come from</h2>
+            <p>Almost every airliner carries <strong>ADS-B</strong> (Automatic Dependent Surveillance–Broadcast). Twice a second it reads the plane's GPS position and radios it out on 1090 MHz, with its callsign, altitude, speed and direction. Anyone with a cheap antenna can hear it. Thousands of volunteers feed what they hear to open websites, and that is the data on the scope below.</p>
+            <div class="atc-cols">
+              <article><h3>Radar</h3><p>The ground sends a pulse and times the echo. It finds planes that say nothing, but it only sweeps around every 4–12 seconds.</p></article>
+              <article><h3>Transponder</h3><p>Radar asks, the plane answers with its <em>squawk</em> code and altitude. 7700 means emergency.</p></article>
+              <article><h3>ADS-B</h3><p>The plane announces itself, no question needed. More precise than radar, and it works where there is no radar.</p></article>
+            </div>
+          </section>
+
+          <section class="atc-card" style="--atc-accent: var(--atc-blue);" aria-labelledby="atc-scope-title" id="scope">
+            <h2 id="atc-scope-title">The scope: O'Hare, from the controller's chair</h2>
+            <p>This is one real moment of traffic within 60 nautical miles of Chicago O'Hare. The replay moves each plane straight ahead at its own speed and climb rate, as if <strong>no one gave any instructions</strong>. Each line points to where the plane will be in one minute. Planes below 4,000 ft (landing and taking off) get their labels at the 20 nm range. Click any plane to read it.</p>
+            <div class="atc-controls" role="group" aria-label="Scope controls">
+              <button type="button" data-atc-source="recorded" aria-pressed="true">Recorded</button>
+              <button type="button" data-atc-source="live" aria-pressed="false">Live</button>
+              <button type="button" data-atc-play aria-pressed="false">Pause</button>
+              <button type="button" data-atc-reset>Restart</button>
+              <label>Speed <select data-atc-speed><option value="1">1×</option><option value="4" selected>4×</option><option value="16">16×</option></select></label>
+              <label>Range <select data-atc-range><option value="20">20 nm</option><option value="40" selected>40 nm</option><option value="60">60 nm</option></select></label>
+              <label><input type="checkbox" data-atc-vectors checked> 1-minute lines</label>
+              <span class="atc-clock" data-atc-clock aria-live="off">T+00:00</span>
+            </div>
+            <div class="atc-scope" data-atc-scope data-sample="../../../assets/data/flights/ord-sample.json" data-relay="" data-memory-ignore>
+              <figure class="atc-screen" data-night-keep data-present>
+                <canvas aria-label="Radar scope centred on O'Hare. Each square is a plane with its callsign, altitude in hundreds of feet and speed in knots."></canvas>
+              </figure>
+              <div class="atc-side">
+                <h3>Selected plane</h3>
+                <div data-atc-info><p class="atc-hint">Loading traffic…</p></div>
+                <h3>Separation alerts</h3>
+                <ul class="atc-alerts" data-atc-alerts aria-live="polite"></ul>
+              </div>
+            </div>
+            <p class="atc-status" data-atc-status></p>
+          </section>
+
+          <section class="atc-card" style="--atc-accent: var(--atc-amber);" aria-labelledby="atc-block-title">
+            <h2 id="atc-block-title">Reading a data block</h2>
+            <p>Every target on a controller's screen carries a short label. Ours uses two lines:</p>
+            <div class="atc-block" data-night-keep>UAL490
+228↑ 371</div>
+            <p><strong>UAL490</strong> is the callsign: airline code (UAL = United) plus flight number. <strong>228</strong> is the altitude in hundreds of feet, so 22,800 ft; the arrow says it is climbing. <strong>371</strong> is ground speed in knots. Above 18,000 ft in the US, altitudes are said as <em>flight levels</em>: 35,000 ft is "flight level three-five-zero", FL350.</p>
+            <div class="atc-cols">
+              <article><h3>Nautical mile</h3><p>One minute of latitude, 1,852 m. Charts and the Earth line up, so navigators use it.</p></article>
+              <article><h3>Knot</h3><p>One nautical mile per hour. 450 kt ≈ 518 mph.</p></article>
+              <article><h3>Track vs heading</h3><p>Heading is where the nose points; track is where the plane actually goes. Wind makes the difference.</p></article>
+            </div>
+          </section>
+
+          <section class="atc-card" aria-labelledby="atc-dr-title">
+            <h2 id="atc-dr-title">Dead reckoning: where will it be?</h2>
+            <p>Before GPS, navigators found their position from speed, direction and time. Controllers still think this way, because they must see a conflict minutes before it happens. The replay's one-minute lines are dead reckoning.</p>
+            <div class="atc-eq">distance = speed × time<br>A plane at 480 kt flies 480 ÷ 60 = 8 nm every minute.</div>
+          </section>
+
+          <section class="atc-card" style="--atc-accent: #b3261e;" aria-labelledby="atc-sep-title">
+            <h2 id="atc-sep-title">Separation: the controller's one job</h2>
+            <p>On radar, two planes must stay at least <strong>3 nautical miles apart sideways <em>or</em> 1,000 feet apart up and down</strong>. Close on only one is fine: planes routinely pass right over each other 1,000 ft apart. A <em>loss of separation</em> needs both to fail at once.</p>
+            <p>Watch the replay at 16×. Because nobody is steering, some pairs drift too close and turn red. A real controller would have seen it coming from the one-minute lines and said "turn left heading two-seven-zero" or "climb and maintain one-one thousand" long before. Close to the airport, below 4,000 ft, other rules take over: planes lining up side by side for O'Hare's parallel runways are allowed closer, so the scope ignores them.</p>
+          </section>
+
+          <section class="atc-card" style="--atc-accent: var(--atc-blue);" aria-labelledby="atc-check">
+            <h2 id="atc-check">Check yourself</h2>
+            <details><summary>1. A data block reads <code>085↓ 210</code>. What is the plane doing?</summary><div>Descending through 8,500 ft at 210 knots: almost certainly heading in to land.</div></details>
+            <details><summary>2. Two planes are 1.5 nm apart, one at 12,000 ft and one at 13,000 ft. Is that a loss of separation?</summary><div>No. They are too close sideways but exactly 1,000 ft apart vertically, which is enough.</div></details>
+            <details><summary>3. A jet flies at 420 kt. How far does it go in 5 minutes?</summary><div>420 ÷ 60 = 7 nm per minute, × 5 = <strong>35 nm</strong>.</div></details>
+            <details><summary>4. Why do planes at O'Hare form long lines miles away from the runway?</summary><div>Landing planes have to come in one after another along the runway's direction, spaced a few miles apart, so approach control lines them up early, often 20–30 nm out.</div></details>
+          </section>
+        </main>
+      </div>
+
+      <aside class="ll-panel" aria-hidden="false">
+        <div class="ll-panel-head"><div class="ll-tabs"><button class="ll-tab" aria-selected="true" data-pane="atc-plan">Lesson</button><button class="ll-tab" aria-selected="false" data-pane="atc-teacher">Teacher</button></div></div>
+        <div class="ll-panel-body">
+          <div class="ll-pane ll-active" id="atc-plan">
+            <span class="ll-label">Learning goals</span>
+            <div class="ll-info"><strong>Where the data comes from</strong>Explain how ADS-B, radar and transponders each find a plane.</div>
+            <div class="ll-info"><strong>Read the scope</strong>Decode a data block: callsign, altitude, climb or descent, ground speed.</div>
+            <div class="ll-info"><strong>Predict</strong>Use distance = speed × time to say where a plane will be.</div>
+            <div class="ll-info"><strong>Separate</strong>State the 3 nm / 1,000 ft rule and spot a pair that breaks it.</div>
+          </div>
+          <div class="ll-pane" id="atc-teacher">
+            <span class="ll-label">Teaching notes</span>
+            <div class="ll-info"><strong>Launch</strong>Put the scope on the projector at 1× and ask: which planes are landing, which are leaving, and how can you tell?</div>
+            <div class="ll-info"><strong>Separation hunt</strong>Run 16× and have pairs write down each red alert: who, when, and the command they would give to fix it.</div>
+            <div class="ll-info"><strong>The data</strong>One snapshot from adsb.lol (Open Database License). Private planes broadcast their tail number as a callsign; the file blanks those, and the scope labels them GA.</div>
+            <div class="ll-info"><strong>Live traffic</strong>The open feeds don't let other websites read them from a browser, and a class on one school connection would hit their rate limits. Live mode turns on once a small caching relay is set in <code>data-relay</code> on the scope.</div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <script src="../../../assets/js/sim-kit.js"></script>
+  <script src="../../../assets/js/lessons/flight-radar-core.js"></script>
+  <script src="../../../assets/js/lessons/flight-radar.js"></script>
+  <script src="../../../assets/js/lesson-layout.js"></script>
+  <script src="../../../assets/js/site-glossary.js"></script>
+  <script src="../../../assets/js/lesson-print-button.js"></script>
+<script src="../../../assets/js/theme-registry.js"></script>
+<script src="../../../assets/js/nav-mobile.js"></script>
+</body>
+</html>
