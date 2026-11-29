@@ -16,6 +16,7 @@
 
 import { centerDistance, spurGearOutline, supportedText, textOutline } from './outlines.mjs';
 import { DRIVE_PARTS, SHARP_FIX, crossWallCheck, legoBeam, legoOr } from './drive-parts.mjs';
+import { bobbleHead } from './bobble-head.mjs';
 import { LEGO_LABEL, crossHoleSolid, fitParam, gridPartners, gridVerdict, legoTeethParam, metricOnly } from './technic.mjs';
 
 const round = (v, places = 1) => Number(Number(v).toFixed(places));
@@ -1412,6 +1413,6 @@ const rollingTool = {
   },
 };
 
-export const PARTS = [rollingTool, wheelAxle, caseCase, captured, spinner, hinge, rings, gears, gearTrain, ...DRIVE_PARTS, spiral, tag, storage, stand, clip, comb];
+export const PARTS = [rollingTool, wheelAxle, caseCase, bobbleHead, captured, spinner, hinge, rings, gears, gearTrain, ...DRIVE_PARTS, spiral, tag, storage, stand, clip, comb];
 export const PART_GROUPS = ['Mechanisms', 'Drives', 'Electronics housings', 'Fidgets', 'Everyday', 'Calibration'];
 export const partById = (id) => PARTS.find((p) => p.id === id);
