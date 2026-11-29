@@ -638,6 +638,7 @@ const rings = {
     if (!an.locked) verdicts.push({ tone: 'bad', tag: 'FALLS APART', text: p.k === 0
       ? 'With no lock steps each ring is a plain tube. Lift the outer ring and the rest stay on the table.'
       : `The ridge (${round(an.ridge, 2)} mm) is not deeper than the gap (${round(an.gapTrue, 2)} mm), so the rings slide apart. Add lock steps or shrink the gap.` });
+    else if (an.play < 0.05) verdicts.push({ tone: 'warn', tag: 'NO SLIDE', text: 'Each ridge is trapped in the next ring\'s groove, so the rings hold together, but the ridges leave no room to move: the rings can\'t slide. Raise the gap or Extra height per ring.' });
     else verdicts.push({ tone: 'ok', tag: 'LOCKED', text: `Each ridge is trapped in the next ring's groove. Lift the outer ring and the whole fidget comes up; each ring slides ${round(an.play)} mm.` });
     if (an.clearance < clearance) verdicts.push({ tone: 'bad', tag: 'FUSED', text: `Only ${round(an.clearance, 2)} mm of real air between neighbours, under your class clearance (${clearance} mm). The rings print as one lump. Raise the gap.` });
     else if (an.clearance > 0.9) verdicts.push({ tone: 'warn', tag: 'RATTLES', text: `${round(an.clearance, 2)} mm of air between neighbours. It moves, but rattles. Lower the gap.` });
@@ -645,7 +646,7 @@ const rings = {
     if (an.wallTrue < nozzle * 3) verdicts.push({ tone: 'warn', tag: 'THIN', text: `Across a side the wall is only ${round(an.wallTrue, 2)} mm. Thicken it so the rings survive a pocket.` });
 
     // an.down / an.up: how far a ring moves against the next one out (fidget-rings.js playBetween), kept a hair inside
-    const slide = an.locked ? (u) => 0.95 * (an.down + (an.up - an.down) * (1 + u) / 2) : null;
+    const slide = an.locked && an.play >= 0.05 ? (u) => 0.95 * (an.down + (an.up - an.down) * (1 + u) / 2) : null;
     return {
       bodies,
       layout: 'nested',
@@ -655,7 +656,9 @@ const rings = {
         note: `Each ring slides ${round(an.play)} mm and its ridge stops it in the next ring's groove.`,
         pose: (u) => bodies.map((_, i) => [...(p.shape === 'round' ? [['z', 25 * (bodies.length - 1 - i) * u]] : []), ['t', 0, 0, (bodies.length - 1 - i) * slide(u)]]),
       } : null,
-      overhangNote: `Each ring climbs out and steps back in ${FR.SLAB} mm at a time (two layers), so the walls lean at about 45°. The red faces are those small steps, each only ${round(an.run * an.h, 2)} mm across a side, which the printer bridges. Print with supports OFF — support would fill the gaps and glue the rings.`,
+      overhangNote: p.k === 0
+        ? 'With no lock steps every ring is a straight-walled tube, so nothing hangs over. Print with supports OFF — support would fill the gaps and glue the rings.'
+        : `Each ring climbs out and steps back in ${FR.SLAB} mm at a time (two layers), so the walls lean at about 45°. The red faces are those small steps, each only ${round(an.run * an.h, 2)} mm across a side, which the printer bridges. Print with supports OFF — support would fill the gaps and glue the rings.`,
       stats: [
         { label: 'Real air between rings', value: `${round(an.clearance, 2)} mm` },
         { label: 'Slide per ring', value: an.locked ? `${round(an.play)} mm` : 'falls apart' },
@@ -670,6 +673,14 @@ const rings = {
    that needs no hardware: the hub carries a diamond ridge riding in a matching
    groove in the body, every face at 40° from vertical so neither needs supports. */
 const BEARING_608 = { od: 22, width: 7, bore: 8 };
+/* Centre bearings a spinner can take. Steel, hybrid-ceramic and full-ceramic
+   bearings of one size share its dimensions, so one pocket fits them all.
+   capR: finger-cap disc; bossR: presses only on the inner race (bigger than
+   the bore, smaller than the inner ring); pin: per cap, so two never meet. */
+const SPIN_BEARINGS = {
+  bearing: { ...BEARING_608, name: '608', size: '22 mm across, 8 mm bore, 7 mm wide — the skateboard size', capR: 10, bossR: 5.5, pin: 2.9 },
+  r188: { od: 12.7, width: 4.7625, bore: 6.35, name: 'R188', size: '½″ (12.7 mm) across, ¼″ (6.35 mm) bore, ³⁄₁₆″ (4.76 mm) wide — the smaller spinner size', capR: 9, bossR: 4, pin: 2 },
+};
 const PENNY = { d: 19.05, t: 1.52 };
 const HUB = { r: 9, ridge: 1.6, bevel: 1.2, lift: 1.2, lean: (40 * Math.PI) / 180 };
 
@@ -701,30 +712,33 @@ const spinner = {
   id: 'spinner',
   name: 'Fidget spinner',
   group: 'Fidgets',
-  blurb: 'Two to six arms around a hub that spins on a 608 skateboard bearing, or on a printed hub that needs no hardware at all.',
+  blurb: 'Two to six arms around a hub that spins on a 608 or R188 bearing, or on a printed hub that needs no hardware at all.',
   lesson: { href: 'lessons/3d-design/cad-and-printing/print-fidgets.html', label: 'Print-in-place fidgets' },
   params: [
     { id: 'hub', label: 'Centre', type: 'select', default: 'printed', options: [
       { value: 'printed', label: 'Printed hub — no hardware, one print' },
-      { value: 'bearing', label: '608 bearing + two finger caps' },
-    ] },
+      { value: 'bearing', label: '608 bearing (22 mm) + two finger caps' },
+      { value: 'r188', label: 'R188 bearing (½″) + two finger caps' },
+    ], help: 'Steel, hybrid-ceramic and full-ceramic bearings of the same size all fit.' },
     { id: 'weights', label: 'Arm weights', type: 'select', default: 'none', options: [
       { value: 'none', label: 'Solid arms' },
       { value: 'bearing', label: '608 bearings pressed in' },
       { value: 'penny', label: 'Stacks of US pennies' },
     ], help: 'Weight out at the tips makes it spin longer.' },
     { id: 'arms', label: 'Arms', type: 'range', min: 2, max: 6, step: 1, default: 3 },
-    { id: 'thickness', label: 'Thickness', type: 'range', min: 6, max: 12, step: 0.5, default: 7, unit: 'mm', help: 'A 608 bearing is 7 mm wide.' },
+    { id: 'thickness', label: 'Thickness', type: 'range', min: 6, max: 12, step: 0.5, default: 7, unit: 'mm', help: 'A 608 bearing is 7 mm wide, an R188 4.76 mm.' },
     { id: 'rim', label: 'Rim round each hole', type: 'range', min: 1.6, max: 5, step: 0.2, default: 3, unit: 'mm', kind: 'wall' },
     { id: 'gap', label: 'Hub gap', type: 'range', min: 0.25, max: 0.8, step: 0.05, default: 0.4, unit: 'mm', showIf: (p) => p.hub === 'printed' },
-    { id: 'fit', label: 'Press-fit allowance', type: 'range', min: 0, max: 0.6, step: 0.05, default: 0.2, unit: 'mm', help: 'Added to bearing and penny holes, which print a little small.', showIf: (p) => p.hub === 'bearing' || p.weights !== 'none' },
+    { id: 'fit', label: 'Press-fit allowance', type: 'range', min: 0, max: 0.6, step: 0.05, default: 0.2, unit: 'mm', help: 'Added to bearing and penny holes, which print a little small.', showIf: (p) => p.hub !== 'printed' || p.weights !== 'none' },
   ],
   build(ctx, p) {
     const { Manifold: M, CrossSection: CS } = ctx;
     const { clearance } = ctx.settings;
     const T = p.thickness;
     const printed = p.hub === 'printed' ? printedHub(CS, T, p.gap) : null;
-    const hubHoleR = printed ? printed.holeR : (BEARING_608.od + p.fit) / 2;
+    const hb = printed ? null : SPIN_BEARINGS[p.hub] || SPIN_BEARINGS.bearing;   // the centre bearing
+    const recess = hb ? Math.max(0, (T - hb.width) / 2) : 0;                     // bearing face below the body face
+    const hubHoleR = printed ? printed.holeR : (hb.od + p.fit) / 2;
     const pocketR = p.weights === 'bearing' ? (BEARING_608.od + p.fit) / 2 : p.weights === 'penny' ? (PENNY.d + p.fit) / 2 : 0;
     const lobeCore = pocketR || 8;
     const reach = hubHoleR + p.rim + lobeCore;          // hub centre to lobe centre
@@ -746,30 +760,39 @@ const spinner = {
     const bodies = [{ name: 'Spinner', manifold: body }];
     if (printed) bodies.push({ name: 'Hub', manifold: spin(CS, printed.hub) });
     else {
-      // a small boss presses only on the bearing's inner race, so the caps don't rub the body
+      // a small boss presses only on the bearing's inner race, so the caps don't rub the body;
+      // it reaches down into the hole as far as the bearing sits below the face
       const cap = () => M.union([
-        M.cylinder(1.6, 10, 10, 72),
-        M.cylinder(0.62, 5.5, 5.5, 48).translate([0, 0, 1.59]),
-        M.cylinder(2.9, (BEARING_608.bore - 0.1) / 2, (BEARING_608.bore - 0.1) / 2, 48).translate([0, 0, 2.2]),
+        M.cylinder(1.6, hb.capR, hb.capR, 72),
+        M.cylinder(0.62 + recess, hb.bossR, hb.bossR, 48).translate([0, 0, 1.59]),
+        M.cylinder(hb.pin, (hb.bore - 0.1) / 2, (hb.bore - 0.1) / 2, 48).translate([0, 0, 2.2 + recess]),
       ]);
       bodies.push({ name: 'Cap 1', manifold: cap() }, { name: 'Cap 2', manifold: cap() });
     }
 
     const verdicts = [];
-    const bearings = (p.hub === 'bearing' ? 1 : 0) + (p.weights === 'bearing' ? p.arms : 0);
+    // hardware: the centre bearing plus 608s as arm weights, counted by size
+    const need = {};
+    if (hb) need[hb.name] = 1;
+    if (p.weights === 'bearing') need['608'] = (need['608'] || 0) + p.arms;
+    const hardware = Object.entries(need).map(([n, k]) => `${k} × ${n} bearing`).join(' + ');
+    const names = Object.keys(need);
+    const sizes = names.map((n) => `${names.length > 1 ? `${n}: ` : ''}${(n === '608' ? SPIN_BEARINGS.bearing : SPIN_BEARINGS.r188).size}`).join('; ');
     if (printed) {
       if (p.gap < clearance) verdicts.push({ tone: 'bad', tag: 'FUSED', text: `A ${p.gap} mm hub gap is under your class clearance (${clearance} mm). The hub will weld into the body.` });
       else if (p.gap > clearance + 0.4) verdicts.push({ tone: 'warn', tag: 'WOBBLY', text: `${p.gap} mm round the hub is well over your class clearance. It spins, but wobbles.` });
       else verdicts.push({ tone: 'ok', tag: 'PRINTED HUB', text: `The hub prints inside the body with ${p.gap} mm of air on every face. Its ridge is ${round(printed.trap, 2)} mm wider than the narrowest part of the hole, so it can't push out. Twist it once to break the first layer free.` });
       if (printed.trap < 0.6) verdicts.push({ tone: 'warn', tag: 'SHALLOW RIDGE', text: `The hub's ridge overlaps the hole by only ${round(printed.trap, 2)} mm. A hard pinch could pop it out.` });
     }
-    if (bearings) verdicts.push({ tone: 'ok', tag: 'HARDWARE', text: `Needs ${bearings} × 608 bearing (22 mm across, 7 mm wide — the skateboard size). Holes are ${p.fit} mm oversize; press bearings in with a vise or a flat book, not a hammer.` });
-    if ((p.hub === 'bearing' || p.weights === 'bearing') && T < BEARING_608.width) verdicts.push({ tone: 'warn', tag: 'BEARING PROUD', text: `The body is ${T} mm thick and a 608 bearing is 7 mm wide, so the bearings stick out. Make it 7 mm.` });
-    if (p.hub === 'bearing' && T > BEARING_608.width + 0.6) verdicts.push({ tone: 'warn', tag: 'CAPS RUB', text: `The bearing sits ${round((T - BEARING_608.width) / 2)} mm below each face, deeper than the caps' boss. The caps will rub the body. Make it 7 mm.` });
+    if (hardware) verdicts.push({ tone: 'ok', tag: 'HARDWARE', text: `Needs ${hardware} (${sizes}). Steel, hybrid-ceramic or full-ceramic all fit the same holes. Holes are ${p.fit} mm oversize; press bearings in with a vise or a flat book, not a hammer.` });
+    if (hb && T < hb.width) verdicts.push({ tone: 'warn', tag: 'BEARING PROUD', text: `The body is ${T} mm thick and the ${hb.name} bearing is ${round(hb.width, 2)} mm wide, so it sticks out each face. Make the body at least ${round(hb.width, 2)} mm.` });
+    else if (hb && recess > 0.3) verdicts.push({ tone: 'ok', tag: 'CAPS', text: `The ${hb.name} sits ${round(recess, 2)} mm below each face, so each cap's boss reaches ${round(recess, 2)} mm down the hole to press on the inner race and keep the cap clear of the body.` });
+    if (p.weights === 'bearing' && T < BEARING_608.width) verdicts.push({ tone: 'warn', tag: 'WEIGHTS PROUD', text: `The body is ${T} mm thick and a 608 weight is 7 mm wide, so the weights stick out. Make it 7 mm.` });
     if (p.weights === 'penny') verdicts.push({ tone: 'ok', tag: 'PENNIES', text: `Each arm holds a stack of ${Math.floor(T / PENNY.t)} pennies (${p.arms * Math.floor(T / PENNY.t)} in all). A drop of glue keeps the stacks in.` });
     if (p.weights === 'none') verdicts.push({ tone: 'ok', tag: 'NO WEIGHTS', text: 'Solid arms make it light, so it spins for seconds, not minutes. Weights out at the tips store more spin.' });
 
-    const capZ = 2.21;
+    const capZ = 2.21 + recess;   // bed to the boss's face
+    const bw = hb ? hb.width : 0;
     return {
       bodies,
       layout: printed ? 'nested' : 'apart',
@@ -779,11 +802,11 @@ const spinner = {
         note: printed ? 'The body spins round the printed hub, which stays still between your fingers.' : 'The body spins on the bearing; the caps hold the bearing\'s middle still.',
         // the bearing itself is not printed, so its caps may overlap where it would sit
         tolerance: printed ? 0.5 : Infinity,
-        pose: (u) => printed ? [[['z', 360 * u]], []] : [[['z', 360 * u]], [['t', 0, 0, (T - BEARING_608.width) / 2 - capZ]], [['x', 180], ['t', 0, 0, (T + BEARING_608.width) / 2 + capZ]]],
+        pose: (u) => printed ? [[['z', 360 * u]], []] : [[['z', 360 * u]], [['t', 0, 0, (T - bw) / 2 - capZ]], [['x', 180], ['t', 0, 0, (T + bw) / 2 + capZ]]],
       },
       stats: [
         { label: 'Across the arms', value: `${round(2 * (reach + lobeR))} mm` },
-        { label: 'Hardware', value: bearings ? `${bearings} × 608 bearing` : p.weights === 'penny' ? `${p.arms * Math.floor(T / PENNY.t)} pennies` : 'none' },
+        { label: 'Hardware', value: hardware || (p.weights === 'penny' ? `${p.arms * Math.floor(T / PENNY.t)} pennies` : 'none') },
       ],
     };
   },
@@ -1147,11 +1170,14 @@ const wheelAxle = {
 
     let pointer = null;
     if (p.tool === 'measuring') {
-      const ptrSec = CS.hull([
+      // a low web along the base, and the pointer itself standing just outside the rim
+      const tipY = -wheelR - g - 1.75;
+      const web = CS.hull([
         CS.circle(1.8, 16).translate([0, -baseD / 2 + 2]),
-        CS.square([1.8, 3.5], true).translate([0, -wheelR + 1]),
-      ]);
-      pointer = ptrSec.extrude(baseT + bossH + g + 2);
+        CS.square([1.8, 3.5], true).translate([0, tipY]),
+      ]).extrude(baseT);
+      const post = CS.square([1.8, 3.5], true).translate([0, tipY]).extrude(baseT + bossH + g + 2);
+      pointer = M.union([web, post]);
     }
 
     let mount = M.union([base, boss, shaft, capCone, capTop]);
@@ -1240,11 +1266,17 @@ const wheelAxle = {
   },
 };
 
+/* A creature that really rolls: four wheels on horizontal axles, each wheel captive in a well
+   inside the body between a centre spine and an outer wall, under an arched fender.
+   It is built standing on its wheels (Z up, ground at z = 0) and then turned onto its flat back
+   for printing: the body's top lies on the bed, the fenders are the first layers, and each wheel
+   prints a clearance gap above its own fender. Nothing hangs over open air, and the wheels
+   never touch the chassis anywhere. */
 const rollingTool = {
   id: 'rolling-tool',
   name: 'Rolling creature tool',
   group: 'Mechanisms',
-  blurb: 'A 3-in-1 print-in-place design challenge: a functional desk tool, sculpted in the likeness of an animal or vehicle, with captive rolling wheels on axles.',
+  blurb: 'A 3-in-1 print-in-place design challenge: a desk tool sculpted in the likeness of an animal or vehicle, rolling on four captive wheels.',
   lesson: { href: 'lessons/3d-design/3d-design.html#grand-challenge', label: '3-in-1 Design Challenge' },
   params: [
     { id: 'likeness', label: 'Likeness form', type: 'select', default: 'turtle', options: [
@@ -1258,48 +1290,57 @@ const rollingTool = {
       { value: 'tape', label: 'Tape / cord dispenser & reel' },
       { value: 'gauge', label: 'Distance measuring wheel' },
     ] },
-    { id: 'wheelD', label: 'Wheel diameter', type: 'range', min: 20, max: 48, step: 2, default: 30, unit: 'mm' },
-    { id: 'wheelW', label: 'Wheel width', type: 'range', min: 6, max: 18, step: 1, default: 10, unit: 'mm', kind: 'wall' },
-    { id: 'axleD', label: 'Axle diameter', type: 'range', min: 5, max: 12, step: 1, default: 7, unit: 'mm' },
-    { id: 'gap', label: 'Clearance gap', type: 'range', min: 0.25, max: 0.8, step: 0.05, default: 0.4, unit: 'mm' },
-    { id: 'bodyL', label: 'Body length', type: 'range', min: 60, max: 120, step: 2, default: 80, unit: 'mm' },
-    { id: 'bodyW', label: 'Body width', type: 'range', min: 36, max: 70, step: 2, default: 50, unit: 'mm' },
-    { id: 'bodyH', label: 'Body height', type: 'range', min: 20, max: 46, step: 1, default: 28, unit: 'mm' },
+    { id: 'wheelD', label: 'Wheel diameter', type: 'range', min: 20, max: 40, step: 2, default: 26, unit: 'mm' },
+    { id: 'wheelW', label: 'Wheel width', type: 'range', min: 5, max: 10, step: 1, default: 8, unit: 'mm', kind: 'wall', help: 'Up to 10 mm, so the underside of each wheel prints as a short bridge.' },
+    { id: 'axleD', label: 'Axle diameter', type: 'range', min: 4, max: 10, step: 1, default: 6, unit: 'mm' },
+    { id: 'gap', label: 'Clearance gap', type: 'range', min: 0.25, max: 0.8, step: 0.05, default: 0.4, unit: 'mm', help: 'Air gap between each wheel and its axle, walls and fender.' },
+    { id: 'bodyL', label: 'Body length', type: 'range', min: 60, max: 120, step: 2, default: 90, unit: 'mm' },
+    { id: 'bodyW', label: 'Body width', type: 'range', min: 40, max: 70, step: 2, default: 54, unit: 'mm' },
+    { id: 'bodyH', label: 'Body height', type: 'range', min: 20, max: 46, step: 1, default: 28, unit: 'mm', help: 'Grows by itself if the wheels need more room.' },
     { id: 'tread', label: 'Wheel tread', type: 'select', default: 'ribbed', options: [
       { value: 'smooth', label: 'Smooth' },
       { value: 'ribbed', label: 'Ribbed notches' },
-      { value: 'knobby', label: 'Knobby studs' },
+      { value: 'knobby', label: 'Knobby scallops' },
     ] },
   ],
   build(ctx, p) {
     const { Manifold: M, CrossSection: CS } = ctx;
-    const { nozzle, clearance } = ctx.settings;
+    const { clearance } = ctx.settings;
     const g = p.gap;
-    const wD = p.wheelD;
-    const wR = wD / 2;
+    const wR = p.wheelD / 2;
     const wW = p.wheelW;
-    const aD = p.axleD;
-    const aR = aD / 2;
+    const aR = p.axleD / 2;
     const bL = p.bodyL;
     const bW = p.bodyW;
-    const bH = p.bodyH;
+    const fenderT = 1.6;          // the fender is the first layers on the bed
+    const wallT = 2.4;            // outer wall that holds the axle's far end
+    const spine = Math.max(4, aR + 1);
+
+    // belly sits above the ground but below the axles, so the axles run through solid wall
+    const belly = Math.max(2, Math.min(wR * 0.3, wR - aR - 1.5));
+    const topZ = Math.max(belly + p.bodyH, 2 * wR + g + fenderT);
+    const grown = topZ > belly + p.bodyH + 1e-9;
+
+    // wheel centres: front and rear axle, left and right of the spine
+    const xa = Math.max(bL / 2 - wR - g - 2, wR + g + 3);
+    const yw = spine / 2 + g + wW / 2;
+    const wellY = wW + 2 * g;
+    const podHalfW = yw + wW / 2 + g + wallT;
+    const podHalfX = Math.max(aR + 4, wR * 0.6);
 
     let bodySec;
     if (p.likeness === 'turtle') {
-      bodySec = CS.circle(1, 36).scale([bL / 2, bW / 2]);
+      bodySec = CS.circle(1, 48).scale([bL / 2, bW / 2]);
       const head = CS.circle(bW * 0.2, 24).translate([bL * 0.52, 0]);
       const tail = CS.hull([CS.circle(1, 12).translate([-bL * 0.56, 0]), CS.square([2, bW * 0.15], true).translate([-bL * 0.46, 0])]);
-      const fL = CS.hull([CS.circle(bW * 0.1, 16).translate([bL * 0.2, bW * 0.46]), CS.circle(bW * 0.05, 16).translate([bL * 0.3, bW * 0.58])]);
-      const fR = fL.mirror([0, 1]);
-      const rL = CS.hull([CS.circle(bW * 0.08, 16).translate([-bL * 0.22, bW * 0.4]), CS.circle(bW * 0.04, 16).translate([-bL * 0.3, bW * 0.5])]);
-      const rR = rL.mirror([0, 1]);
-      bodySec = CS.union([bodySec, head, tail, fL, fR, rL, rR]);
+      const fL = CS.hull([CS.circle(bW * 0.1, 16).translate([bL * 0.06, bW * 0.46]), CS.circle(bW * 0.05, 16).translate([bL * 0.14, bW * 0.58])]);
+      const rL = CS.hull([CS.circle(bW * 0.08, 16).translate([-bL * 0.08, bW * 0.4]), CS.circle(bW * 0.04, 16).translate([-bL * 0.14, bW * 0.5])]);
+      bodySec = CS.union([bodySec, head, tail, fL, fL.mirror([0, 1]), rL, rL.mirror([0, 1])]);
     } else if (p.likeness === 'beetle') {
-      const thorax = CS.circle(1, 24).scale([bL * 0.2, bW * 0.4]).translate([bL * 0.18, 0]);
-      const abdomen = CS.circle(1, 24).scale([bL * 0.3, bW * 0.44]).translate([-bL * 0.16, 0]);
-      const horns = CS.hull([CS.circle(2, 12).translate([bL * 0.54, bW * 0.14]), CS.circle(3, 12).translate([bL * 0.36, 0])]);
-      const hornR = horns.mirror([0, 1]);
-      bodySec = CS.union([thorax, abdomen, horns, hornR]);
+      const thorax = CS.circle(1, 32).scale([bL * 0.2, bW * 0.4]).translate([bL * 0.18, 0]);
+      const abdomen = CS.circle(1, 32).scale([bL * 0.3, bW * 0.44]).translate([-bL * 0.16, 0]);
+      const horn = CS.hull([CS.circle(2, 12).translate([bL * 0.54, bW * 0.14]), CS.circle(3, 12).translate([bL * 0.36, 0])]);
+      bodySec = CS.union([thorax, abdomen, horn, horn.mirror([0, 1])]);
     } else if (p.likeness === 'rover') {
       bodySec = CS.square([bL * 0.82, bW * 0.78], true).offset(3, 'Round', 2, 20);
       const mast = CS.square([bL * 0.14, bW * 0.32], true).translate([bL * 0.44, 0]);
@@ -1307,107 +1348,120 @@ const rollingTool = {
     } else {
       bodySec = CS.hull([
         CS.circle(bW * 0.22, 24).translate([bL * 0.44, 0]),
-        CS.circle(bW * 0.42, 24).translate([0, 0]),
+        CS.circle(bW * 0.42, 32),
         CS.circle(bW * 0.14, 24).translate([-bL * 0.44, 0]),
       ]);
     }
+    // wheel pods: solid blocks round each axle, so every shape has walls to hold the axles
+    const pod = CS.square([2 * podHalfX - 4, 2 * podHalfW - 4], true).offset(2, 'Round', 2, 16);
+    bodySec = CS.union([bodySec, pod.translate([xa, 0]), pod.translate([-xa, 0])]);
+    let chassis = bodySec.extrude(topZ - belly).translate([0, 0, belly]);
 
-    const floorT = 3.0;
-    let bodySolid = bodySec.extrude(bH);
+    // a cylinder along Y, centred on (x, y, z)
+    const alongY = (len, r, segs, x, y, z) => M.cylinder(len, r, r, segs, true).rotate([90, 0, 0]).translate([x, y, z]);
+    const SEG = 64;
 
-    const wellL = wD + 2 * g + 4;
-    const wellW = wW + 2 * g + 2;
-    const wellH = bH + 2;
-    const wellCavity = M.cube([wellL, wellW, wellH], true).translate([0, 0, bH / 2 + 1]);
-
-    const capH = Math.min(2.2, aR * 0.45);
-    const capR = aR + capH;
-    const axleBaseZ = floorT;
-    const wheelZ0 = axleBaseZ + g + 0.8;
-    const axleShaftH = wheelZ0 + wW + g - axleBaseZ;
-
-    const axleBoss = M.cylinder(0.8, aR + 0.8, aR, 32).translate([0, 0, axleBaseZ]);
-    const axleShaft = M.cylinder(axleShaftH, aR, aR, 32).translate([0, 0, axleBaseZ]);
-    const headZ = wheelZ0 + wW;
-    const axleCap = M.cylinder(capH, aR, capR, 32).translate([0, 0, headZ]);
-    const axleCapTop = M.cylinder(1.0, capR, aR, 32).translate([0, 0, headZ + capH - 0.01]);
-    const axleAssembly = M.union([axleBoss, axleShaft, axleCap, axleCapTop]);
-
-    let chassis = bodySolid.subtract(wellCavity).add(axleAssembly);
-
-    if (p.tool === 'caddy') {
-      const wellR = Math.max(3, Math.min(9, (bW * 0.3) / 2));
-      const wellDepth = Math.max(5, bH - floorT - 1);
-      const frontWellX = Math.min(bL * 0.36, (bL + wellL) / 4 + wellL / 2);
-      const backWellX = -frontWellX;
-      const penWells = M.union([
-        M.cylinder(wellDepth + 2, wellR, wellR, 24).translate([frontWellX, 0, floorT + 1]),
-        M.cylinder(wellDepth + 2, wellR, wellR, 24).translate([backWellX, 0, floorT + 1]),
-      ]);
-      chassis = chassis.subtract(penWells);
-    } else if (p.tool === 'tape') {
-      const slotW = Math.min(14, wW + 4);
-      const feedSlot = M.cube([bL * 0.38, slotW, bH + 2], true).translate([bL * 0.34, 0, bH / 2]);
-      chassis = chassis.subtract(feedSlot);
-    } else if (p.tool === 'gauge') {
-      const pointer = CS.hull([
-        CS.circle(1.5, 12).translate([-wellL / 2 - 2, 0]),
-        CS.square([1.5, 3], true).translate([-wR - g, 0]),
-      ]).extrude(Math.min(12, bH * 0.7)).translate([0, 0, floorT]);
-      chassis = chassis.add(pointer);
-    }
-
-    let wheelSolid = M.cylinder(wW, wR, wR, 48).translate([0, 0, wheelZ0]);
-    const boreBottom = M.cylinder(1.0, aR + g + 0.8, aR + g, 32).translate([0, 0, wheelZ0 - 0.1]);
-    const boreMain = M.cylinder(wW + 1, aR + g, aR + g, 32).translate([0, 0, wheelZ0 - 0.5]);
-    const boreTop = M.cylinder(capH + g + 0.1, aR + g, capR + g, 32).translate([0, 0, headZ - g]);
-    const boreRelief = M.cylinder(2, capR + g, capR + g, 32).translate([0, 0, headZ + capH - 0.01]);
-    let wheel = wheelSolid.subtract(M.union([boreBottom, boreMain, boreTop, boreRelief]));
-
-    if (p.tread === 'knobby') {
-      const teeth = 14;
-      const cutters = [];
-      for (let i = 0; i < teeth; i++) {
-        const ang = (2 * Math.PI * i) / teeth;
-        cutters.push(M.cylinder(wW + 2, 1.2, 1.2, 12).translate([wR * Math.cos(ang), wR * Math.sin(ang), wheelZ0 - 1]));
+    const wells = [];
+    const axles = [];
+    const centres = [];
+    for (const sx of [1, -1]) {
+      for (const sy of [1, -1]) {
+        const x = sx * xa, y = sy * yw;
+        centres.push([x, y]);
+        // open below, arched above: the wheel's top is a gap under the fender
+        wells.push(M.cube([2 * (wR + g), wellY, wR + 1]).translate([x - wR - g, y - wellY / 2, -1]));
+        wells.push(alongY(wellY, wR + g, SEG, x, y, wR));
       }
-      wheel = wheel.subtract(M.union(cutters));
-    } else if (p.tread === 'ribbed') {
-      const ribs = 10;
-      const cuts = [];
-      for (let i = 0; i < ribs; i++) {
-        const ang = (2 * Math.PI * i) / ribs;
-        cuts.push(M.cube([1.4, 1.8, wW + 2], true).translate([0, wR, wheelZ0 + wW / 2]).rotate([0, 0, (ang * 180) / Math.PI]));
-      }
-      wheel = wheel.subtract(M.union(cuts));
+      // one axle per end, through both wells, the spine and into both outer walls
+      axles.push(alongY(2 * (yw + wW / 2 + g + wallT * 0.6), aR, 40, sx * xa, 0, wR));
     }
+    chassis = chassis.subtract(M.union(wells)).add(M.union(axles));
 
     const verdicts = [];
-    if (g < clearance) {
-      verdicts.push({ tone: 'bad', tag: 'FUSED', text: `${g} mm clearance is below class clearance (${clearance} mm). The captive wheel will weld to the chassis axle.` });
-    } else if (g > clearance + 0.35) {
-      verdicts.push({ tone: 'warn', tag: 'WOBBLY', text: `${g} mm clearance leaves too much play.` });
-    } else {
-      verdicts.push({ tone: 'ok', tag: 'CAPTIVE ROLL', text: `${g} mm clearance keeps the wheel free to roll while trapped captive on the central axle post.` });
+    // the free stretch of body between the front and rear wells
+    const midHalf = xa - wR - g - 2;
+    const safeHalfW = bW * 0.34;
+    const pocket = (x, y, r) => {
+      // round pocket from the top down, with a 45° cone floor so it prints upside down
+      const floorZ = belly + 2;
+      const coneH = r;
+      const depth = topZ - floorZ - coneH;
+      return M.union([
+        M.cylinder(depth + 1, r, r, 32).translate([x, y, floorZ + coneH]),
+        M.cylinder(coneH, 0.01, r, 32).translate([x, y, floorZ]),
+      ]);
+    };
+    if (p.tool === 'caddy' || p.tool === 'tape') {
+      const want = p.tool === 'caddy' ? Math.min(7, Math.max(4, bW * 0.11)) : Math.min(safeHalfW, bW * 0.3);
+      const r = Math.min(want, midHalf);
+      if (r < 3.5) {
+        verdicts.push({ tone: 'warn', tag: 'NO ROOM', text: `There is no room for the ${p.tool === 'caddy' ? 'pen holes' : 'reel pocket'} between the front and rear wheels. Make the body longer or the wheels smaller.` });
+      } else if (p.tool === 'caddy') {
+        const holes = [pocket(0, 0, r)];
+        for (let y = 2 * r + 2.5; y + r <= safeHalfW; y += 2 * r + 2.5) holes.push(pocket(0, y, r), pocket(0, -y, r));
+        chassis = chassis.subtract(M.union(holes));
+      } else {
+        // reel pocket plus a slot that leads the tape or cord out of the side
+        const slot = M.cube([2.5, bW, topZ - belly - 2]).translate([-1.25, 0, belly + 2]);
+        chassis = chassis.subtract(M.union([pocket(0, 0, r), slot]));
+      }
+    } else if (p.tool === 'gauge') {
+      // arrow engraved over the front axle: count the wheel's index notch passing it
+      const arrow = CS.ofPolygons([[[xa - 3, -4], [xa + 3, -4], [xa, 0]]]).extrude(0.8).translate([0, 0, topZ - 0.8]);
+      const stem = M.cube([1.6, 6, 0.8]).translate([xa - 0.8, -10, topZ - 0.8]);
+      chassis = chassis.subtract(M.union([arrow, stem]));
     }
 
-    verdicts.push({ tone: 'ok', tag: 'SUPPORTS OFF', text: 'All retaining flanges use 45° self-supporting angles. Disable slicer supports so the axle cavity stays clean.' });
-    verdicts.push({ tone: 'ok', tag: 'ADHESION SKIRT', text: 'Print with Skirt only. Never use a Brim, as it bridges the wheel-to-chassis air gap on layer 1.' });
+    // wheels, built at the origin with the axle along Y
+    let wheel = M.cylinder(wW, wR, wR, SEG, true).rotate([90, 0, 0]).subtract(alongY(wW + 2, aR + g, 40, 0, 0, 0));
+    const cuts = [];
+    if (p.tread === 'ribbed') {
+      for (let i = 0; i < 12; i++) cuts.push(M.cube([1.4, wW + 2, 1.6], true).translate([0, 0, wR]).rotate([0, (360 * i) / 12, 0]));
+    } else if (p.tread === 'knobby') {
+      for (let i = 0; i < 14; i++) cuts.push(alongY(wW + 2, 1.1, 12, 0, 0, wR).rotate([0, (360 * i) / 14 + 180 / 14, 0]));
+    }
+    if (p.tool === 'gauge') cuts.push(M.cube([2.4, wW + 2, 2.4], true).rotate([0, 45, 0]).translate([0, 0, wR]));
+    if (cuts.length) wheel = wheel.subtract(M.union(cuts));
 
-    const solidWalls = Math.ceil(aR / nozzle);
-    verdicts.push({ tone: 'ok', tag: 'WALL COUNT', text: `Use 3 to 4 perimeters (Wall count ≥ 3) so the ${round(aD)} mm axle prints solid concentric loops for maximum shear strength.` });
+    // turn everything onto its back: (x, y, z) → (x, −y, −z)
+    const flip = (m) => m.rotate([180, 0, 0]);
+    const names = { '1,1': 'Front left wheel', '1,-1': 'Front right wheel', '-1,1': 'Rear left wheel', '-1,-1': 'Rear right wheel' };
+    const wheels = centres.map(([x, y]) => ({
+      name: names[`${Math.sign(x)},${Math.sign(y)}`],
+      manifold: flip(wheel.translate([x, y, wR])),
+      pivot: [x, -y, -wR],
+    }));
 
+    if (g < clearance) {
+      verdicts.push({ tone: 'bad', tag: 'FUSED', text: `${g} mm is tighter than your printer's ${clearance} mm clearance. The wheels will weld to their axles.` });
+    } else if (g > clearance + 0.35) {
+      verdicts.push({ tone: 'warn', tag: 'WOBBLY', text: `${g} mm of play: the wheels will turn, but they will wobble on their axles.` });
+    } else {
+      verdicts.push({ tone: 'ok', tag: 'CAPTIVE ROLL', text: `Every wheel has ${g} mm of air all round: on its axle, between its walls and under its fender. It rolls but cannot fall out.` });
+    }
+    verdicts.push({ tone: 'ok', tag: 'PRINTS ON ITS BACK', text: 'Forge lays the creature on its flat top: each fender is printed first and its wheel prints just above it. Turn it over after printing and spin each wheel by hand to free it. Supports off: they would fill the wheel gaps.' });
+
+    const circumference = Math.PI * p.wheelD;
+    const label = (id) => this.params.find((s) => s.id === id).options.find((o) => o.value === p[id]).label;
     return {
-      bodies: [{ name: 'Chassis & Axle', manifold: chassis }, { name: 'Wheel', manifold: wheel }],
+      bodies: [{ name: 'Chassis & axles', manifold: flip(chassis) }, ...wheels.map(({ name, manifold }) => ({ name, manifold }))],
       layout: 'nested',
-      overhangNote: 'The captive wheel prints in-place around the axle with self-supporting 45° angles. Print with supports OFF to prevent fusing the bearing journal.',
+      demo: {
+        mode: 'spin',
+        input: 'Roll the wheels',
+        note: 'Each wheel turns on its axle, held between the spine, the outer wall and the fender.',
+        pose: (u) => [[], ...wheels.map((w) => [['y', 360 * u, w.pivot]])],
+      },
       verdicts,
       stats: [
-        { label: 'Likeness', value: p.likeness },
-        { label: 'Tool mode', value: p.tool },
-        { label: 'Wheel diameter / width', value: `Ø${wD} × ${wW} mm` },
-        { label: 'Axle diameter', value: `Ø${aD} mm` },
-        { label: 'Clearance', value: `${g} mm` },
+        { label: 'Likeness', value: label('likeness') },
+        { label: 'Tool', value: label('tool') },
+        { label: 'Wheels', value: `4 × Ø${p.wheelD} × ${wW} mm` },
+        { label: 'Axle diameter', value: `Ø${p.axleD} mm` },
+        { label: 'Wheelbase / track', value: `${round(2 * xa, 1)} / ${round(2 * yw, 1)} mm` },
+        { label: 'Ground clearance', value: `${round(belly, 1)} mm` },
+        ...(grown ? [{ label: 'Body height', value: `${round(topZ - belly, 1)} mm (raised to cover the wheels)` }] : []),
+        ...(p.tool === 'gauge' ? [{ label: 'One wheel turn rolls', value: `${round(circumference, 1)} mm` }] : []),
       ],
     };
   },

@@ -13,7 +13,7 @@ const font = JSON.parse(await readFile(new URL('../assets/vendor/fonts/droid-san
 const engine = await createEngine(Module, { font });
 globalThis.FidgetRings = createRequire(import.meta.url)('../assets/js/lessons/fidget-rings.js');
 
-const MOVING = ['wheel-axle', 'bobble-head', 'captured', 'spinner', 'hinge', 'rings', 'gears', 'gear-train', 'helical', 'bevel', 'worm', 'planetary', 'rack', 'cycloidal', 'leadscrew', 'spiral'];
+const MOVING = ['rolling-tool', 'wheel-axle', 'bobble-head', 'captured', 'spinner', 'hinge', 'rings', 'gears', 'gear-train', 'helical', 'bevel', 'worm', 'planetary', 'rack', 'cycloidal', 'leadscrew', 'spiral'];
 
 test('every part with moving pieces has a demo with one pose per body', () => {
   for (const id of MOVING) {
@@ -58,5 +58,5 @@ test('the check catches a design that binds', () => {
 });
 
 test('non-moving parts have no demo', () => {
-  for (const part of PARTS) if (!MOVING.includes(part.id) && part.id !== 'rolling-tool') assert.equal(engine.run(part, {}).demo, null, part.id);
+  for (const part of PARTS) if (!MOVING.includes(part.id)) assert.equal(engine.run(part, {}).demo, null, part.id);
 });

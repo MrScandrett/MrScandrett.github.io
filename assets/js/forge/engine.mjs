@@ -19,7 +19,7 @@
 import { DEFAULT_PRINTER, bounds, edgeReport, printerFit } from '../fab-io.mjs';
 
 const MANIFOLD_STATIC = ['cube', 'cylinder', 'sphere', 'tetrahedron', 'extrude', 'revolve', 'compose', 'union', 'difference', 'intersection', 'ofMesh', 'hull', 'smooth', 'levelSet'];
-const MANIFOLD_MEMBER = ['add', 'subtract', 'intersect', 'decompose', 'warp', 'transform', 'translate', 'rotate', 'scale', 'mirror', 'refine', 'refineToLength', 'refineToTolerance', 'simplify', 'asOriginal', 'trimByPlane', 'split', 'splitByPlane', 'hull', 'setTolerance', 'calculateNormals', 'smoothOut', 'smoothByNormals', 'setProperties'];
+const MANIFOLD_MEMBER = ['add', 'subtract', 'intersect', 'decompose', 'warp', 'transform', 'translate', 'rotate', 'scale', 'mirror', 'refine', 'refineToLength', 'refineToTolerance', 'simplify', 'asOriginal', 'trimByPlane', 'split', 'splitByPlane', 'slice', 'hull', 'setTolerance', 'calculateNormals', 'smoothOut', 'smoothByNormals', 'setProperties'];
 const SECTION_STATIC = ['square', 'circle', 'union', 'difference', 'intersection', 'compose', 'ofPolygons', 'hull'];
 const SECTION_MEMBER = ['add', 'subtract', 'intersect', 'rectClip', 'decompose', 'transform', 'translate', 'rotate', 'scale', 'mirror', 'simplify', 'offset', 'hull', 'extrude', 'revolve', 'warp'];
 
@@ -236,6 +236,9 @@ export function resolveParams(part, given = {}) {
       value = Boolean(value);
     } else if (spec.type === 'text') {
       value = String(value ?? '').slice(0, spec.maxLength ?? 24);
+    } else if (spec.type === 'model') {
+      // an imported model, by its asset id (workbench/assets.mjs); the triangles come in through run()'s extras
+      value = typeof value === 'string' && /^m[0-9a-z]{6,20}$/.test(value) ? value : '';
     }
     out[spec.id] = value;
   }
@@ -253,10 +256,11 @@ export async function createEngine(ManifoldModule, { font } = {}) {
   const track = (obj) => { registry.push(obj); return obj; };
   const free = () => { for (const obj of registry.splice(0)) { try { obj.delete(); } catch { /* already freed */ } } };
 
-  function run(part, givenParams, givenSettings = {}) {
+  /* extras.assets: Map of imported models (asset id → { vertices, triangles, name }) for 'model' params. */
+  function run(part, givenParams, givenSettings = {}, extras = {}) {
     const params = resolveParams(part, givenParams);
     const settings = { ...DEFAULT_SETTINGS, ...givenSettings };
-    const ctx = { Manifold, CrossSection, Mesh, font, settings, printer: DEFAULT_PRINTER, track };
+    const ctx = { Manifold, CrossSection, Mesh, font, settings, printer: DEFAULT_PRINTER, track, assets: extras.assets || new Map() };
     try {
       const built = part.build(ctx, params);
       const bodies = built.bodies.map(({ name, manifold, color }) => {
@@ -276,10 +280,10 @@ export async function createEngine(ManifoldModule, { font } = {}) {
   /* Builds the part again, moves its pieces through `samples` poses of its demo and
      reports where any two pieces overlap. Pieces that are meant to touch (a peg in
      its hole) are built with clearance, so any real overlap means the parts bind. */
-  function demoCheck(part, givenParams, givenSettings = {}, samples = 12) {
+  function demoCheck(part, givenParams, givenSettings = {}, samples = 12, extras = {}) {
     const params = resolveParams(part, givenParams);
     const settings = { ...DEFAULT_SETTINGS, ...givenSettings };
-    const ctx = { Manifold, CrossSection, Mesh, font, settings, printer: DEFAULT_PRINTER, track };
+    const ctx = { Manifold, CrossSection, Mesh, font, settings, printer: DEFAULT_PRINTER, track, assets: extras.assets || new Map() };
     try {
       const built = part.build(ctx, params);
       const demo = built.demo;

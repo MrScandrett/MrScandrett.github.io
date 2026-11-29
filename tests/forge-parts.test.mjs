@@ -148,6 +148,29 @@ test('fidget spinner: the printed hub spins but is trapped both ways', () => {
   assert.ok(overlap(spinner, hub.translate([0, 0, -1.5])) > 1, 'pushing the hub down must jam on the ridge');
 });
 
+test('fidget spinner: 608 and R188 caps sit on the bearing, clear of the body, at every thickness', () => {
+  const sizes = { bearing: { od: 22, bore: 8, width: 7 }, r188: { od: 12.7, bore: 6.35, width: 4.7625 } };
+  const pose = (m, steps) => steps.reduce((a, [k, x, y, z]) => k === 't' ? a.translate([x, y, z]) : a.rotate(k === 'x' ? [x, 0, 0] : [0, 0, x]), m);
+  for (const [hub, b] of Object.entries(sizes)) {
+    for (const thickness of [6, 7, 9.5, 12]) {
+      const { built, body, overlap } = buildPart('spinner', { hub, thickness });
+      const { Manifold: M } = engine.wasm;
+      const steps = built.demo.pose(0);
+      const caps = [pose(body('Cap 1'), steps[1]), pose(body('Cap 2'), steps[2])];
+      // the bearing as a plain ring (outer race to bore), centred in the body
+      const bearing = M.cylinder(b.width, b.od / 2, b.od / 2, 96).subtract(M.cylinder(b.width + 2, b.bore / 2, b.bore / 2, 48).translate([0, 0, -1])).translate([0, 0, (thickness - b.width) / 2]);
+      const label = `${hub} at ${thickness} mm`;
+      for (const [i, cap] of caps.entries()) {
+        assert.ok(overlap(body('Spinner'), cap) < 0.01, `${label}: cap ${i + 1} rubs the body`);
+        assert.ok(overlap(bearing, cap) < 0.01, `${label}: cap ${i + 1} cuts into the bearing`);
+        const nudge = (i ? -1 : 1) * 0.1;   // a hair toward the bearing must press on it
+        assert.ok(overlap(bearing, cap.translate([0, 0, nudge])) > 0.01, `${label}: cap ${i + 1} doesn't reach the bearing`);
+      }
+      assert.ok(overlap(caps[0], caps[1]) < 0.01, `${label}: the two pins meet inside the bore`);
+    }
+  }
+});
+
 test('hinge: Leaf B folds flat over Leaf A and partway back, but cannot pull off', () => {
   const { p, body, overlap } = buildPart('hinge');
   const a = body('Leaf A'), b = body('Leaf B');
