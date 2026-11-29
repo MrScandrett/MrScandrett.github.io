@@ -689,11 +689,22 @@
       });
     }
     if (!('IntersectionObserver' in window)) { load(); return; }
+    // The lesson layout scrolls inside .ll-sim, not the window, and a window-rooted
+    // observer's rootMargin can't see past that clip. Watch the real scroller so the
+    // module downloads and its shaders compile about a screen before the student
+    // arrives, instead of freezing the page as the lab scrolls in.
+    var scroller = demo.parentElement;
+    while (scroller && scroller !== document.body) {
+      var overflowY = getComputedStyle(scroller).overflowY;
+      if ((overflowY === 'auto' || overflowY === 'scroll') && scroller.scrollHeight > scroller.clientHeight) break;
+      scroller = scroller.parentElement;
+    }
+    if (scroller === document.body) scroller = null;
     var observer = new IntersectionObserver(function (entries) {
       if (!entries.some(function (entry) { return entry.isIntersecting; })) return;
       observer.disconnect();
       load();
-    }, { rootMargin: '200px' });
+    }, { root: scroller, rootMargin: '900px 0px' });
     observer.observe(demo);
   }
 
