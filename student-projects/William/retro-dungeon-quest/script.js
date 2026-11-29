@@ -23,26 +23,26 @@ function showUpgrades(){state="upgrade";pendingLevels--;let picks=[...upgrades].
 function nextFloor(){floor++;player.x=player.y=72;player.hp=Math.min(player.maxHp,player.hp+1);gems.length=particles.length=0;generateMap();updateUI();flash=.45;shake=8;message(floor%3===0?`Floor ${floor}: the Warden's vault.`:`Floor ${floor}: the halls shift again.`,2400);beep(390,.18,"triangle")}
 function hurt(e){if(player.invuln>0||state!=="playing")return;player.hp--;player.invuln=.75+player.invulnBonus;shake=10;flash=.16;let dx=player.x-e.x,dy=player.y-e.y,d=Math.hypot(dx,dy)||1,nx=player.x+dx/d*22,ny=player.y+dy/d*22;if(canMove(nx,player.y,player.size))player.x=nx;if(canMove(player.x,ny,player.size))player.y=ny;burst(player.x,player.y,"#fff",12);beep(55,.15,"sawtooth",.05);updateUI();if(player.hp<=0)endRun();else message("Hold your ground!")}
 function endRun(){state="dead";let best=Math.max(Number(localStorage.getItem("rdq-best-floor")||0),floor);localStorage.setItem("rdq-best-floor",best);localStorage.setItem("rdq-best-gold",Math.max(Number(localStorage.getItem("rdq-best-gold")||0),gold));document.getElementById("run-summary").textContent=`You reached floor ${floor}, defeated ${kills} foes, and carried ${gold} gold. Best descent: floor ${best}.`;openPanel("end-panel");document.getElementById("retry-btn").focus()}
-function update(dt){if(state!=="playing")return;runTime+=dt;let sx=(input.ArrowRight||input.KeyD?1:0)-(input.ArrowLeft||input.KeyA?1:0),sy=(input.ArrowDown||input.KeyS?1:0)-(input.ArrowUp||input.KeyW?1:0),dx=sx+sy,dy=sy-sx;if(dx||dy){let l=Math.hypot(dx,dy);dx/=l;dy/=l;if(player.dash<=0){player.dirX=dx;player.dirY=dy}}let speed=player.dash>0?player.dashPower:player.speed,mx=(player.dash>0?player.dirX:dx)*speed*dt,my=(player.dash>0?player.dirY:dy)*speed*dt;if(canMove(player.x+mx,player.y,player.size))player.x+=mx;if(canMove(player.x,player.y+my,player.size))player.y+=my;player.attack=Math.max(0,player.attack-dt*60);player.dash=Math.max(0,player.dash-dt);player.dashCooldown=Math.max(0,player.dashCooldown-dt);player.invuln=Math.max(0,player.invuln-dt);
+function update(dt){if(state!=="playing")return;runTime+=dt;let sx=(input.ArrowRight||input.KeyD?1:0)-(input.ArrowLeft||input.KeyA?1:0),sy=(input.ArrowDown||input.KeyS?1:0)-(input.ArrowUp||input.KeyW?1:0),dx=sx,dy=sy;if(dx||dy){let l=Math.hypot(dx,dy);dx/=l;dy/=l;if(player.dash<=0){player.dirX=dx;player.dirY=dy}}let speed=player.dash>0?player.dashPower:player.speed,mx=(player.dash>0?player.dirX:dx)*speed*dt,my=(player.dash>0?player.dirY:dy)*speed*dt;if(canMove(player.x+mx,player.y,player.size))player.x+=mx;if(canMove(player.x,player.y+my,player.size))player.y+=my;player.attack=Math.max(0,player.attack-dt*60);player.dash=Math.max(0,player.dash-dt);player.dashCooldown=Math.max(0,player.dashCooldown-dt);player.invuln=Math.max(0,player.invuln-dt);
  enemies.forEach(e=>{e.hit=Math.max(0,e.hit-dt*60);let vx=player.x-e.x,vy=player.y-e.y,d=Math.hypot(vx,vy)||1,ex=vx/d,ey=vy/d;if(e.type==="bat"){ex+=Math.sin(runTime*5+e.seed)*.65;ey+=Math.cos(runTime*5+e.seed)*.65}if(d<330||e.type==="warden"){let step=e.speed*dt,nx=e.x+ex*step,ny=e.y+ey*step;if(canMove(nx,e.y,e.size*.75))e.x=nx;if(canMove(e.x,ny,e.size*.75))e.y=ny}if(d<(player.size+e.size)*.46)hurt(e)});
  for(let i=enemies.length-1;i>=0;i--)if(enemies[i].hp<=0){let e=enemies[i];addXp(e.type==="warden"?5:e.type==="guard"?2:1,e.x,e.y);gold+=e.type==="warden"?8:rand(2);kills++;player.lanternKills++;if(player.lantern&&player.lanternKills>=5){player.lanternKills=0;player.hp=Math.min(player.maxHp,player.hp+player.lantern);message("The blood lantern restores you.")}burst(e.x,e.y,e.type==="warden"?"#d1a5ed":"#e45454",16);enemies.splice(i,1);updateUI();if(!enemies.length){message("The ember stairs awaken!",2400);beep(620,.16,"triangle")}}
  gems.forEach(g=>{g.age+=dt;let d=dist(g,player);if(d<player.magnet||g.age>4){let p=Math.min(1,dt*(g.age>4?10:5));g.x+=(player.x-g.x)*p;g.y+=(player.y-g.y)*p}});for(let i=gems.length-1;i>=0;i--)if(dist(gems[i],player)<20){gainXp(gems[i].value);gems.splice(i,1);beep(700+rand(180),.035,"square",.018)}if(!enemies.length&&Math.hypot(player.x-stairs.x,player.y-stairs.y)<25)nextFloor();particles.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;p.vz-=380*dt;if(p.z<0){p.z=0;p.vz*=-.3;p.vx*=.6;p.vy*=.6}p.life-=dt});for(let i=particles.length-1;i>=0;i--)if(particles[i].life<=0)particles.splice(i,1);shake=Math.max(0,shake-dt*28);flash=Math.max(0,flash-dt);messageTimer-=dt*1000;if(messageTimer<=0)document.getElementById("message").classList.remove("show")}
 function tileNoise(c,r,n){return((c*928371+r*364479+floor*127+n*97)>>>0)%101}
-// ---- Isometric renderer ----
-// Gameplay still runs on the flat 16 x 11 grid above (x right, y down, 48 px tiles).
-// This pass projects that grid into a 2:1 isometric view: floors become diamonds,
-// walls become raised stone blocks, and walls, pots, gems and creatures are sorted
-// back-to-front so nearer things cover farther ones. The canvas is drawn at the
-// screen's real pixel density, so edges and light stay sharp on big displays.
-const IA=.57,IB=IA/2,WH=23,LOW=8,OX=W/2-(C*T-R*T)/2*IA,OY=Math.round((H-(C+R)*T*IB+WH)/2-6),screenCtx=ctx;
-let S=1,floorCache=null,floorKey="",lightCv=document.createElement("canvas"),lctx=lightCv.getContext("2d"),lights=[],motes=[];
+// ---- Top-down 3/4 renderer ----
+// Gameplay runs on the flat 16 x 11 grid above (x right, y down, 48 px tiles), and the
+// view keeps that grid square to the screen, like classic top-down dungeon games: Up on
+// the keyboard is up on screen and every 1-tile hallway is a full, unhidden lane. Each wall
+// shows a dark cap and, where a floor lies south of it, a short brick face inside its own
+// tile, so walls never overlap the floor and creatures always stand in front of them.
+// The canvas is drawn at the screen's real pixel density, so edges stay sharp.
+const FACE=17,screenCtx=ctx;
+let S=1,floorCache=null,floorKey="",lightCv=document.createElement("canvas"),lctx=lightCv.getContext("2d"),lights=[],motes=[],torches=[];
 for(let i=0;i<26;i++)motes.push({x:Math.random()*C*T,y:Math.random()*R*T,z:8+Math.random()*60,s:Math.random()*6.3});
-function iso(x,y,z=0){return[OX+(x-y)*IA,OY+(x+y)*IB-z]}
+function iso(x,y,z=0){return[x,y-z]} // world -> screen (top-down: only height lifts things up)
 const lerp=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t],lift=(p,h)=>[p[0],p[1]-h],cellAt=(c,r)=>r<0||c<0||r>=R||c>=C?WALL:map[r]?.[c]??WALL;
-function corners(c,r){return[iso(c*T,r*T),iso((c+1)*T,r*T),iso((c+1)*T,(r+1)*T),iso(c*T,(r+1)*T)]} // back, right, front, left
+function corners(c,r){return[iso(c*T,r*T),iso((c+1)*T,r*T),iso((c+1)*T,(r+1)*T),iso(c*T,(r+1)*T)]} // top-left, top-right, bottom-right, bottom-left
 function poly(pts,fill){ctx.beginPath();ctx.moveTo(pts[0][0],pts[0][1]);for(let i=1;i<pts.length;i++)ctx.lineTo(pts[i][0],pts[i][1]);ctx.closePath();ctx.fillStyle=fill;ctx.fill()}
 function seg(a,b,color,w=1){ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.strokeStyle=color;ctx.lineWidth=w;ctx.stroke()}
-function wallHeight(c,r){return r===R-1||c===C-1?LOW:WH} // the front rim stays low so it never hides the room
 function fitCanvas(){
  let s=clamp(Math.ceil((canvas.clientWidth||W)*(window.devicePixelRatio||1)/W),1,3);
  if(s===S&&canvas.width===W*S)return;S=s;canvas.width=lightCv.width=W*S;canvas.height=lightCv.height=H*S;floorCache=null;ctx.imageSmoothingEnabled=false
@@ -76,34 +76,34 @@ function buildFloor(){
  ctx=floorCache.getContext("2d");ctx.setTransform(S,0,0,S,0,0);
  let back=ctx.createLinearGradient(0,0,0,H);back.addColorStop(0,"#0b090e");back.addColorStop(1,"#120d12");ctx.fillStyle=back;ctx.fillRect(0,0,W,H);
  for(let r=0;r<R;r++)for(let c=0;c<C;c++)if(cellAt(c,r)!==WALL)floorTile(c,r,cellAt(c,r));
+ torches=[];for(let r=0;r<R;r++)for(let c=0;c<C;c++)if(cellAt(c,r)===WALL)drawWall(c,r);
  ctx=screenCtx
 }
 
-function brickFace(p,q,h,top,bottom,seed){
- let g=ctx.createLinearGradient(0,Math.min(p[1],q[1])-h,0,Math.max(p[1],q[1]));g.addColorStop(0,top);g.addColorStop(1,bottom);poly([p,q,lift(q,h),lift(p,h)],g);
- let rows=h>20?3:1;
- for(let i=1;i<rows;i++)seg(lift(p,h*i/rows),lift(q,h*i/rows),"rgba(9,7,12,.7)",1.1);
- for(let i=0;i<rows;i++){let z0=h*i/rows+.6,z1=h*(i+1)/rows-.6;for(let j=(i+seed)%2?.25:.5;j<.99;j+=.5){let mm=lerp(p,q,j);seg(lift(mm,z0),lift(mm,z1),"rgba(9,7,12,.55)",1)}
-  if(rows>1)seg(lift(p,h*(i+1)/rows-1.4),lift(q,h*(i+1)/rows-1.4),"rgba(255,236,214,.05)",1)}
- seg(p,q,"rgba(0,0,0,.55)",1.4)
+function drawWall(c,r){
+ let x=c*T,y=r*T,n=tileNoise(c,r,0),open=(dc,dr)=>cellAt(c+dc,r+dr)!==WALL,south=open(0,1),cap=south?T-FACE:T;
+ // cap: the dark top of the wall, with faint block seams
+ ctx.fillStyle=n%3?"#231e29":"#272130";ctx.fillRect(x,y,T,cap);
+ ctx.fillStyle="rgba(0,0,0,.28)";if(n%2)ctx.fillRect(x+T/2,y,1,cap);else ctx.fillRect(x,y+Math.min(cap,T)/2,T,1);
+ if(n%7===0){ctx.fillStyle="rgba(92,122,76,.35)";ctx.fillRect(x+6+n%9,y+5,10,6);ctx.fillRect(x+9+n%9,y+11,5,3)}
+ // a lit lip wherever the cap borders open floor, so every hallway is outlined
+ ctx.fillStyle="#5a4f66";
+ if(open(0,-1))ctx.fillRect(x,y,T,3);if(open(-1,0))ctx.fillRect(x,y,3,cap);if(open(1,0))ctx.fillRect(x+T-3,y,3,cap);
+ ctx.fillStyle="#120e16";if(open(-1,0))ctx.fillRect(x-1,y,1,T);if(open(1,0))ctx.fillRect(x+T,y,1,T);
+ if(!south)return;
+ // brick face toward the viewer
+ let fy=y+cap,g=ctx.createLinearGradient(0,fy,0,fy+FACE);g.addColorStop(0,"#5b5165");g.addColorStop(1,"#2d2733");ctx.fillStyle=g;ctx.fillRect(x,fy,T,FACE);
+ ctx.fillStyle="#7a6d86";ctx.fillRect(x,fy,T,2);
+ ctx.fillStyle="rgba(9,7,12,.65)";ctx.fillRect(x,fy+Math.round(FACE/2),T,1);
+ for(let i=0;i<2;i++)for(let j=(i+c)%2?12:24;j<T;j+=24)ctx.fillRect(x+j,fy+2+i*Math.round(FACE/2),1,Math.round(FACE/2)-2);
+ ctx.fillStyle="rgba(0,0,0,.6)";ctx.fillRect(x,fy+FACE-2,T,2);
+ if(n<12)torches.push({x:x+T/2,y:fy+FACE*.55,n});
 }
-function drawWall(c,r,fade){
- let h=wallHeight(c,r),[A,B,F,L]=corners(c,r),n=tileNoise(c,r,0),south=cellAt(c,r+1)!==WALL,east=cellAt(c+1,r)!==WALL;
- ctx.globalAlpha=fade;
- if(south)brickFace(L,F,h,"#3a3441","#1c1820",c);
- if(east)brickFace(B,F,h,"#4a4252","#29232e",r+1);
- let tA=lift(A,h),tB=lift(B,h),tF=lift(F,h),tL=lift(L,h),cen=lerp(tA,tF,.5),ins=p=>lerp(p,cen,.16);
- poly([tA,tB,tF,tL],n%3?"#494150":"#4f4657");poly([ins(tA),ins(tB),ins(tF),ins(tL)],n%3?"#544b5c":"#5a5065");
- if(n%7===0)poly([ins(tA),lerp(ins(tA),ins(tB),.45),cen,lerp(ins(tA),ins(tL),.4)],"rgba(92,122,76,.38)");
- if(south||!east)seg(tL,tF,"rgba(255,232,206,.16)",1.2);if(east||!south)seg(tF,tB,"rgba(255,232,206,.2)",1.2);
- if(south&&east)seg(F,tF,"rgba(255,232,206,.12)",1.2);
- if(south&&h===WH&&n<10){ // wall torch
-  let m=lerp(L,F,.5),b=lift(m,h*.55),fl=Math.sin(runTime*17+n)*1.3;
-  px(b[0]-1.5,b[1]-2,3,8,"#2b2017");px(b[0]-3,b[1]-3,6,2,"#6d4b2c");
-  let g=ctx.createRadialGradient(b[0],b[1]-6,0,b[0],b[1]-6,7+fl);g.addColorStop(0,"#fff3bf");g.addColorStop(.4,"#ffb54a");g.addColorStop(1,"rgba(230,80,30,0)");ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(b[0],b[1]-6-fl*.5,4.5,8+fl,0,0,7);ctx.fill();
-  lights.push({x:b[0],y:b[1]-6,r:118+fl*6,a:.82,warm:.5})
- }
- ctx.globalAlpha=1
+function drawTorch(t){
+ let fl=Math.sin(runTime*17+t.n)*1.3,b=[t.x,t.y];
+ px(b[0]-1.5,b[1]-2,3,8,"#2b2017");px(b[0]-3,b[1]-3,6,2,"#6d4b2c");
+ let g=ctx.createRadialGradient(b[0],b[1]-6,0,b[0],b[1]-6,7+fl);g.addColorStop(0,"#fff3bf");g.addColorStop(.4,"#ffb54a");g.addColorStop(1,"rgba(230,80,30,0)");ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(b[0],b[1]-6-fl*.5,4.5,8+fl,0,0,7);ctx.fill();
+ lights.push({x:b[0],y:b[1]-6,r:118+fl*6,a:.82,warm:.5})
 }
 
 function px(x,y,w,h,color){ctx.fillStyle=color;ctx.fillRect(Math.round(x),Math.round(y),w,h)}
@@ -129,7 +129,7 @@ function drawPlayer(){
  let[x0,y0]=iso(player.x,player.y);shadow(x0,y0,13,.5);
  if(player.invuln>0&&Math.floor(player.invuln*14)%2)return;
  let moving=input.ArrowLeft||input.ArrowRight||input.ArrowUp||input.ArrowDown||input.KeyW||input.KeyA||input.KeyS||input.KeyD,step=Math.floor(runTime*10)%2,b=moving?Math.round(Math.sin(runTime*15)*1.5):0,
-  sdx=player.dirX-player.dirY,sdy=(player.dirX+player.dirY)/2,back=sdy<-.15,side=Math.abs(sdx)>.35?Math.sign(sdx):0,x=Math.round(x0),y=Math.round(y0-17);
+  sdx=player.dirX,sdy=player.dirY,back=sdy<-.15,side=Math.abs(sdx)>.35?Math.sign(sdx):0,x=Math.round(x0),y=Math.round(y0-17);
  if(back)drawSword(x0,y0);
  px(x-12,y+7+b,8,10+step,"#1b2720");px(x+4,y+7+b,8,11+(1-step),"#1b2720");px(x-14,y-7+b,28,23,"#28573e");px(x-10,y-11+b,20,20,"#4c8e58");px(x-13,y-3+b,5,13,"#6eaa67");px(x+8,y-3+b,5,13,"#24513a");
  px(x-8,y-18+b,16,11,"#d6a36f");px(x-6,y-16+b,5,3,"#f1c28a");px(x-11,y-23+b,22,7,"#b96530");px(x-7,y-28+b,14,7,"#d9873e");px(x-4,y-26+b,8,2,"#f0b05c");
@@ -145,13 +145,12 @@ function draw(){
  fitCanvas();buildFloor();lights=[];
  let shx=shake?(Math.random()-.5)*shake:0,shy=shake?(Math.random()-.5)*shake:0;
  ctx.setTransform(S,0,0,S,S*shx,S*shy);ctx.imageSmoothingEnabled=false;ctx.clearRect(-20,-20,W+40,H+40);ctx.drawImage(floorCache,0,0,W,H);
- let[ppx,ppy]=iso(player.x,player.y),pd=(player.x+player.y)/T,items=[],seen=[player,...enemies].map(o=>{let[x,y]=iso(o.x,o.y);return{x,y:y-16,d:(o.x+o.y)/T,r:o===player?86:60}});
- for(let r=0;r<R;r++)for(let c=0;c<C;c++){let t=cellAt(c,r);
-  if(t===WALL){let fade=1,[wx,wy]=iso((c+.5)*T,(r+.5)*T,wallHeight(c,r));seen.forEach(o=>{if(c+r+1<=o.d+.2)return;let d=Math.hypot(wx-o.x,(wy-o.y)*1.3);if(d<o.r)fade=Math.min(fade,.3+.7*clamp((d-o.r*.53)/(o.r*.47),0,1))});items.push([c+r+1,()=>drawWall(c,r,fade)])}
-  else if(t===POT)items.push([c+r+.99,()=>drawPot(c,r)])}
- gems.forEach((g,i)=>items.push([(g.x+g.y)/T,()=>drawGem(g,i)]));
- enemies.forEach(e=>items.push([(e.x+e.y)/T+(e.type==="bat"?.3:0),()=>drawEnemy(e)]));
- items.push([pd,drawPlayer]);items.sort((a,b)=>a[0]-b[0]).forEach(i=>i[1]());
+ torches.forEach(drawTorch);
+ let items=[];
+ for(let r=0;r<R;r++)for(let c=0;c<C;c++)if(cellAt(c,r)===POT)items.push([(r+.5)*T,()=>drawPot(c,r)]);
+ gems.forEach((g,i)=>items.push([g.y-1,()=>drawGem(g,i)]));
+ enemies.forEach(e=>items.push([e.y+(e.type==="bat"?8:0),()=>drawEnemy(e)]));
+ items.push([player.y,drawPlayer]);items.sort((a,b)=>a[0]-b[0]).forEach(i=>i[1]());
  drawStairsGlow();
  particles.forEach(p=>{let[x,y]=iso(p.x,p.y,p.z);ctx.globalAlpha=clamp(p.life*3,0,1);px(x,y,p.size,p.size,p.color)});
  motes.forEach(m=>{let[x,y]=iso(m.x+Math.sin(runTime*.3+m.s)*22,m.y+Math.cos(runTime*.25+m.s)*22,m.z+Math.sin(runTime*.6+m.s*2)*7);ctx.globalAlpha=.18+.12*Math.sin(runTime*2+m.s);px(x,y,1.5,1.5,"#ffe3b0")});ctx.globalAlpha=1;
@@ -161,7 +160,7 @@ function draw(){
  ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(lightCv,0,0);ctx.restore();
  ctx.globalCompositeOperation="lighter";lights.forEach(l=>{if(!l.glow)return;let rr=l.r*.75,g=ctx.createRadialGradient(l.x,l.y,0,l.x,l.y,rr);g.addColorStop(0,`rgba(${l.col},${.17*l.glow})`);g.addColorStop(1,`rgba(${l.col},0)`);ctx.fillStyle=g;ctx.fillRect(l.x-rr,l.y-rr,rr*2,rr*2)});ctx.globalCompositeOperation="source-over";
  ctx.setTransform(S,0,0,S,0,0);
- let v=ctx.createRadialGradient(W/2,H/2,170,W/2,H/2,520);v.addColorStop(.4,"rgba(5,3,7,0)");v.addColorStop(1,"rgba(5,3,7,.7)");ctx.fillStyle=v;ctx.fillRect(0,0,W,H);
+ let v=ctx.createRadialGradient(W/2,H/2,220,W/2,H/2,560);v.addColorStop(.4,"rgba(5,3,7,0)");v.addColorStop(1,"rgba(5,3,7,.55)");ctx.fillStyle=v;ctx.fillRect(0,0,W,H);
  ctx.fillStyle="rgba(255,255,255,.018)";for(let y=1;y<H;y+=3)ctx.fillRect(0,y,W,.5);
  if(flash){ctx.fillStyle=`rgba(255,226,174,${flash*.55})`;ctx.fillRect(0,0,W,H)}
  if(state==="paused"){ctx.fillStyle="rgba(8,6,9,.78)";ctx.fillRect(0,0,W,H);ctx.fillStyle="#ffd37b";ctx.font="28px Silkscreen,monospace";ctx.textAlign="center";ctx.fillText("PAUSED",W/2,H/2);ctx.font="13px Silkscreen,monospace";ctx.fillStyle="#cbb992";ctx.fillText("Press P to return",W/2,H/2+34);ctx.textAlign="left"}
