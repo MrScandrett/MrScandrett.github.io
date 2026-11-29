@@ -16,7 +16,7 @@ Then visit `http://localhost:5173`.
 ## Controls
 
 - `A` / `D` or arrow keys: move
-- `W` or space: jump
+- `W`, space or up arrow: jump
 - `Shift`: fire jetpack and glide
 - Mouse: aim
 - Hold left mouse: fire selected power
@@ -25,7 +25,9 @@ Then visit `http://localhost:5173`.
 - `3`: Bulwark terrain raise
 - Mouse wheel: cycle powers
 - Click the power cards or use `1` / `2` / `3`: select a power
-- `P` or the pause button: pause / resume
+- `P`, `Esc` or the pause button: pause / resume
+- `M` or the speaker button: sound on / off
+- Touch screens: ◀ ▶ Jump and Jet buttons; tap the battlefield to aim and fire
 
 ## Match Rules
 
@@ -34,7 +36,9 @@ Then visit `http://localhost:5173`.
 - Team colors and AI difficulty are selected before each match.
 - Maps generate as solid destructible terrain without tunnels or chambers.
 - Each round ends when a team reaches the score target, eliminates the other side, or time expires.
-- The match is best of three rounds.
+- The match is best of three rounds, and every round gets freshly shaped hills.
+- Excavator and Bulwark reach 560 px from your mech; aim farther and they land at the edge of that range.
+- Every power adds heat. Past the red line the mech must cool down before it can fire again.
 
 ## Polish Pass
 
@@ -42,6 +46,17 @@ Then visit `http://localhost:5173`.
 - Real-time round timing remains accurate when rendering slows down.
 - Combat feedback includes a custom reticle, camera shake, damage vignette, announcements, and a selectable power dock.
 - The setup screen and HUD adapt to desktop and mobile viewports and honor reduced-motion preferences.
+
+## Second Polish Pass
+
+- Movement is frame-rate independent: walking, jumping, jet glide and blast knockback feel the same at 30, 60 or 120 fps (Matter.js 0.20 velocities are per 1/60 s step). Jumps are now a real hop instead of a few pixels.
+- Aim guide: a dotted arc shows where a Grav Well will fly, and Excavator/Bulwark show their reach and footprint.
+- Each team's mechs are tinted in the team colour picked on the setup screen, and face where they aim.
+- Minimap, arrows to off-screen enemies, damage numbers, kill feed, heat meter, and an end-of-match summary.
+- Synthesised sound effects (Web Audio, no files), remembered mute setting.
+- AI keeps a fighting distance, leads its Grav Well shots, and jumps walls instead of shoving into them.
+- Faster blasts: only the part of the terrain a blast touched is re-read and rebuilt, and only the visible part of the world is drawn.
+- Loads the 0.2 MB WebP sprites on the class site instead of the 2 MB PNGs.
 
 ## Art Assets
 
