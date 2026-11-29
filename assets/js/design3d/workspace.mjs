@@ -4,7 +4,7 @@ import { setupCharacterExport } from './character-export.mjs';
 import { setupRigStudio } from './rig-studio.mjs';
 import { setupMaterialStudio } from './material-studio.mjs';
 import { setupCharacterPanels } from './character-panels.mjs';
-import { WORKSHOPS, freshState, validateState, keyAngle, checkState } from './workshops.mjs';
+import { WORKSHOPS, freshState, validateState, keyAngle, checkState, specMissions } from './workshops.mjs';
 import { buildDesign, disposeDesign, snapshotDesign, toObj, toPrintSpace } from './geometry.mjs';
 import { writeBinaryStl } from '../fab-io.mjs';
 import { sendAndOpen } from '../handoff.mjs';
@@ -115,6 +115,7 @@ async function mount(host){
  ${mode==='modular'?'<button type="button" data-action="snap">Snap wall to grid</button>':''}
  ${mode==='sculpt'?'<fieldset><legend>Sculpt tools</legend><label>Brush operation <select data-brush><option value="raise">Raise</option><option value="lower">Lower</option><option value="crease">Crease</option><option value="smooth">Smooth</option><option value="level">Level</option></select></label><button type="button" data-action="brushmode" aria-pressed="false">Brush mode: off</button><button type="button" data-action="stroke">Apply brush at numeric position</button><p>In Brush mode, drag on the mesh. Turn it off to orbit. Numeric X/Z and Apply brush offer the same operation without a pointer.</p></fieldset>':''}
  ${mode==='animation'?'<fieldset><legend>Authored action</legend><button type="button" data-action="key">Add / replace keyframe</button><button type="button" data-action="remove-key">Remove key at this time</button><button type="button" data-action="play" aria-pressed="false">Play my action</button><ol data-keys></ol></fieldset>':''}
+ ${specMissions(state).length?`<section class="d3w-missions d3w-spec" aria-labelledby="${id}-spec"><p id="${id}-spec"><strong>Measured missions</strong> <span data-spec-count></span></p><ol data-spec-list></ol><p class="d3w-sr-only" aria-live="polite" data-spec-live></p></section>`:''}
  ${fitted?'':explain}</div></div>
  ${fitted?`${projectActions}
  ${pattern?`<div class="d3w-pattern-compare" role="group" aria-label="Compare experiments">
@@ -145,7 +146,23 @@ async function mount(host){
  function edit(fn){checkpoint();playing=false;fn();state.saved=false;state.captured=false;state.exported=false;persist();refresh();}
  function updateFields(){for(const f of def.fields){$(`[data-param="${f.key}"]`).value=state.params[f.key];const slider=$(`[data-slider="${f.key}"]`);if(slider)slider.value=state.params[f.key];}for(const n of host.querySelectorAll('[data-color]'))n.value=state[n.dataset.color];$('[data-reflection]').value=state.reflection;$('[data-app]').value=state.app||'';const sc=$('[data-scheme]');if(sc&&state.scheme)sc.value=state.scheme;}
  function guide(){const text=level==='guided'?'Follow the three steps, then test your design.':level==='independent'?'Choose your own dimensions or appearance. Use the test criteria to guide your design.':def.extension;$('[data-level-note]').textContent=text;$('.d3w-guide').hidden=level!=='guided';}
+ const specDone=new Set(state.missions||[]),specHints=new Set(),specNotes={};let specLast='';
+ function updateSpecMissions(){
+  const list=$('[data-spec-list]');if(!list)return;
+  for(const id of state.missions||[])specDone.add(id);const items=specMissions(state);let fresh=null;
+  for(const m of items)if(m.done&&!specDone.has(m.id)){specDone.add(m.id);specNotes[m.id]=m.explain;fresh=m;}
+  state.missions=items.filter(m=>specDone.has(m.id)).map(m=>m.id);
+  if(fresh){specLast=fresh.id;persist();$('[data-spec-live]').textContent=`Mission complete: ${fresh.title}. ${fresh.explain}`;}
+  const active=items.find(m=>!specDone.has(m.id));
+  list.innerHTML=items.map(m=>{const got=specDone.has(m.id),now=m===active;return `<li class="${got?'is-done':''}${now?' is-active':''}"><span aria-hidden="true">${got?'✓':'○'}</span> <b>${escape(m.title)}</b>${got?'<span class="d3w-sr-only"> (done)</span>':''}${now?`<p>${escape(m.task)}</p>${specHints.has(m.id)?`<p class="d3w-spec-hint">${escape(m.hint)}</p>`:`<button type="button" data-spec-hint="${m.id}">Hint</button>`}`:''}${got&&m.id===specLast&&specNotes[m.id]?`<p class="d3w-spec-why">${escape(specNotes[m.id])}</p>`:''}</li>`;}).join('')+(active?'':'<li class="d3w-spec-next">All missions met. Now make the same moves with typed numbers in your chosen software.</li>');
+  $('[data-spec-count]').textContent=`· ${specDone.size} of ${items.length}`;
+  // The controls column scrolls in the fitted layout: bring the new explanation into view there only.
+  const note=fresh&&list.querySelector('.d3w-spec-why'),col=note&&list.closest('.d3w-controls');
+  if(col&&col.scrollHeight>col.clientHeight){const gap=note.getBoundingClientRect().top-col.getBoundingClientRect().top;if(gap<0||gap>col.clientHeight*.45)col.scrollTop+=gap-12;}
+ }
+ host.addEventListener('click',e=>{const b=e.target.closest('[data-spec-hint]');if(!b)return;specHints.add(b.dataset.specHint);updateSpecMissions();});
  function updateMissions(){
+  updateSpecMissions();
   if(mode!=='navigate')return;
   const checks={
    orbit:state.orbited,

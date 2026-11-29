@@ -50,7 +50,7 @@ export const PAGE_MODES = {
 };
 export function freshState(mode) {
  const def=WORKSHOPS[mode];
- return { format:'classroomos-design3d',version:1,mode,scheme:'tinkercad',params:Object.fromEntries(def.fields.map(f=>[f.key,f.value])), color:'#dc9a54',secondary:'#284865',background:'#263440',cut:false,snapped:false,strokes:[],keys:[],views:[],edits:[],orbited:false,played:false,captured:false,exported:false,saved:false,reflection:'',app:'',imported:null };
+ return { format:'classroomos-design3d',version:1,mode,scheme:'tinkercad',params:Object.fromEntries(def.fields.map(f=>[f.key,f.value])), color:'#dc9a54',secondary:'#284865',background:'#263440',cut:false,snapped:false,strokes:[],keys:[],views:[],edits:[],orbited:false,played:false,captured:false,exported:false,saved:false,reflection:'',app:'',imported:null, missions:[] };
 }
 const OPTIONAL_PARAMS = {
  procedural: key => !['count','spacing','height','variation'].includes(key),
@@ -75,6 +75,7 @@ export function validateState(raw) {
  state.strokes=(Array.isArray(raw.strokes)?raw.strokes:[]).slice(0,400).filter(s=>['raise','lower','smooth','level','crease'].includes(s.type)&&(s.type!=='level'||(Number.isFinite(s.target)&&Math.abs(s.target)<=4))&&['x','z','radius','strength'].every(k=>Number.isFinite(s[k]))&&Math.abs(s.x)<=2&&Math.abs(s.z)<=2&&s.radius>0&&s.radius<=1&&s.strength>0&&s.strength<=.3).map(s=>s.sym?{...s,sym:true}:s);
  state.keys=(Array.isArray(raw.keys)?raw.keys:[]).slice(0,60).filter(k=>Number.isFinite(k.time)&&k.time>=0&&k.time<=1&&Number.isFinite(k.angle)&&Math.abs(k.angle)<=70).sort((a,b)=>a.time-b.time);
  state.views=(raw.views||[]).filter(x=>['front','side','top','perspective'].includes(x));state.edits=(raw.edits||[]).filter(x=>WORKSHOPS[raw.mode].fields.some(f=>f.key===x)||['color','secondary','background'].includes(x));state.reflection=String(raw.reflection||'').slice(0,1000);state.app=String(raw.app||'').slice(0,100);
+ state.missions=(Array.isArray(raw.missions)?raw.missions:[]).filter(id=>SPEC_MISSIONS[raw.mode]?.some(m=>m.id===id));
  if(raw.imported){if(!Array.isArray(raw.imported)||raw.imported.length>60)throw Error('Invalid imported model.');state.imported=raw.imported.map(mesh=>{if(!Array.isArray(mesh.positions)||mesh.positions.length%9||mesh.positions.length>300000||!mesh.positions.every(v=>Number.isFinite(v)&&Math.abs(v)<1e5))throw Error('Invalid model geometry.');return {positions:mesh.positions,uv:Array.isArray(mesh.uv)&&mesh.uv.length===mesh.positions.length/3*2&&mesh.uv.every(Number.isFinite)?mesh.uv:[],color:/^#[0-9a-f]{6}$/i.test(mesh.color)?mesh.color:state.color};});}
  if (state.mode === 'procedural') {
   if (state.imported && (state.imported.length !== 1 || !state.imported[0].positions.length || state.imported[0].positions.length > 13500 ||
@@ -89,6 +90,46 @@ export function keyAngle(keys,time) {
  for(let i=1;i<keys.length;i++){if(time<=keys[i].time){const a=keys[i-1],b=keys[i],t=(time-a.time)/(b.time-a.time||1);return a.angle+(b.angle-a.angle)*t;}}
  return keys.at(-1).angle;
 }
+// Measured missions: targets checked from the numbers alone, so a student has to reason about
+// centre vs. edge and about how a turn changes the footprint, not just "change something".
+// The transform floor runs from -4 to 4 on X and Z; positions are the block's centre.
+const FLOOR=4, EPS=1e-3;
+const fmt=n=>{const r=Math.round(n*100)/100;return (Object.is(r,-0)?0:r).toString().replace('-','−');};
+export function footprint(p){
+ const a=(p.angle||0)*Math.PI/180,c=Math.abs(Math.cos(a)),s=Math.abs(Math.sin(a));
+ const hx=(c*p.width+s*p.depth)/2,hz=(s*p.width+c*p.depth)/2,x=p.x||0,z=p.z||0;
+ return {left:x-hx,right:x+hx,back:z-hz,front:z+hz,spanX:2*hx,spanZ:2*hz};
+}
+const onFloor=f=>f.left>=-FLOOR-EPS&&f.right<=FLOOR+EPS&&f.back>=-FLOOR-EPS&&f.front<=FLOOR+EPS;
+const turned=(p,deg)=>{const a=((Math.round(p.angle||0)%180)+180)%180;return a===deg;};
+const near=(a,b,t=.051)=>Math.abs(a-b)<=t;
+export const SPEC_MISSIONS={
+ transform:[
+  {id:'spec',title:'Match the spec',
+   task:'Make the block 4 wide (X), 3 tall (Y) and 2 deep (Z). Then look at it in Front view and in Side view.',
+   hint:'Width, Height and Depth are the object’s sizes. Orbiting or zooming never changes them; only the Design controls do.',
+   done:s=>near(s.params.width,4,.001)&&near(s.params.height,3,.001)&&near(s.params.depth,2,.001)&&['front','side'].every(v=>s.views.includes(v)),
+   explain:()=>'Front view shows width × height (4 × 3); Side view shows depth × height (2 × 3). Each standard view hides one axis, which is why you check more than one.'},
+  {id:'edge',title:'Left side on the line',
+   task:'Keep Y rotation at 0. Slide the block until its left side sits exactly on the floor’s left edge, X = −4.',
+   hint:'X position is the block’s centre, not its edge. The left side is half a width to the left of the centre.',
+   done:s=>turned(s.params,0)&&near(footprint(s.params).left,-FLOOR)&&onFloor(footprint(s.params)),
+   explain:s=>`Centre X = −4 + width ÷ 2 = −4 + ${fmt(s.params.width/2)} = ${fmt(-FLOOR+s.params.width/2)}. Positions measure an object’s origin (here its centre), so its edges sit half a size away.`},
+  {id:'quarter',title:'Quarter turn',
+   task:'Predict first: after a 90° turn around Y, how much of the floor will the block cover left to right? Then set Y rotation to 90 and put its left side back on X = −4.',
+   hint:'A quarter turn swaps which size runs along X. The block itself did not change size.',
+   done:s=>turned(s.params,90)&&near(footprint(s.params).left,-FLOOR)&&onFloor(footprint(s.params)),
+   explain:s=>`After 90°, the depth (${fmt(s.params.depth)}) runs along X, so the centre moves to −4 + ${fmt(s.params.depth)} ÷ 2 = ${fmt(-FLOOR+s.params.depth/2)}. Rotating changed the footprint; Width, Height and Depth stayed the same.`},
+  {id:'diagonal',title:'Diagonal showcase',
+   task:'Turn the block 45° and slide it as far right as it will go with every corner still on the floor (its right corner between X = 3.9 and 4).',
+   hint:'At 45° each side contributes about 0.71 of its length to the footprint, so the block covers more floor than either side alone.',
+   done:s=>turned(s.params,45)||turned(s.params,135)?(f=>f.right>=FLOOR-.1&&onFloor(f))(footprint(s.params)):false,
+   explain:s=>{const f=footprint(s.params);return `At 45° the footprint is (width + depth) × 0.71 = ${fmt(f.spanX)} wide, so the centre can go no further right than X = 4 − ${fmt(f.spanX/2)} = ${fmt(FLOOR-f.spanX/2)}.`;}}
+ ]
+};
+export function specMissions(s){
+ return (SPEC_MISSIONS[s.mode]||[]).map(m=>({id:m.id,title:m.title,task:m.task,hint:m.hint,done:Boolean(m.done(s)),explain:m.explain(s)}));
+}
 export function checkState(s) {
  const p=s.params, edits=new Set(s.edits), changed=k=>edits.has(k);
  const revision=edits.size>0;
@@ -96,7 +137,7 @@ export function checkState(s) {
  let checks=[];
  switch(s.mode){
  case 'navigate':checks=[['Inspected front, side and top',['front','side','top'].every(v=>s.views.includes(v))],['Adjusted part proportions',['width','height','depth'].some(changed)]];break;
- case 'transform':checks=[['Changed a dimension',['width','height','depth'].some(changed)],['Changed placement or rotation',['x','z','angle'].some(changed)],['Inspected a standard view',s.views.length>0]];break;
+ case 'transform':checks=[['Changed a dimension',['width','height','depth'].some(changed)],['Changed placement or rotation',['x','z','angle'].some(changed)],['Inspected a standard view',s.views.length>0],['Hit a measured target',(s.missions||[]).length>0]];break;
  case 'boolean':checks=[['Boolean applied',s.cut],['Continuous border ≥ 0.25',p.opening/2+Math.abs(p.cutX)<=p.width/2-.25&&p.openingHeight/2+Math.abs(p.cutY||0)<=p.height/2-.25]];break;
  case 'furniture':checks=[['Revised two design decisions',['width','depth','height','back','leg','style','backStyle','arms','cushion','splay'].filter(changed).length>=2],['Inspected front and side',['front','side'].every(v=>s.views.includes(v))]];break;
  case 'modular':checks=[['Wall snapped to module',s.snapped&&Math.abs(p.offset/p.module-Math.round(p.offset/p.module))<1e-6],['Revised layout',['rows','columns','walls','doorway'].some(changed)]];break;

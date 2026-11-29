@@ -30,3 +30,20 @@ test('boolean preview cutter is excluded from exports and union/intersect build 
 test('print mode computes overhang stats while preserving bed contact and width',()=>{const s=freshState('print');const g=buildDesign(THREE,s,texture);assert.ok(g.userData.printStats&&Number.isFinite(g.userData.printStats.bedArea)&&g.userData.printStats.overhangTris>=0);disposeDesign(g);});
 
 test('sculpt symmetry and crease modify surface symmetrically and legacy saves validate',()=>{const s=freshState('sculpt');s.strokes.push({type:'crease',x:1,z:0.5,sym:true,radius:0.5,strength:0.15});const g=buildDesign(THREE,s,texture);const pos=g.children[0].geometry.attributes.position;let leftY=null,rightY=null;for(let i=0;i<pos.count;i++){if(Math.abs(pos.getX(i)+1)<0.01&&Math.abs(pos.getZ(i)-0.5)<0.01)leftY=pos.getY(i);if(Math.abs(pos.getX(i)-1)<0.01&&Math.abs(pos.getZ(i)-0.5)<0.01)rightY=pos.getY(i);}assert.ok(leftY!==null&&rightY!==null&&Math.abs(leftY-rightY)<1e-4);disposeDesign(g);const legacy={format:'classroomos-design3d',version:1,mode:'boolean',params:{width:6,height:4,opening:2,openingHeight:2,cutX:0}};const validated=validateState(legacy);assert.equal(validated.params.operation,0);assert.equal(validated.params.cutY,0);});
+
+test('transform measured missions reason about centre vs. edge and the turned footprint',async()=>{
+ const {specMissions,footprint}=await import('../assets/js/design3d/workshops.mjs');
+ const s=freshState('transform'),done=id=>specMissions(s).find(m=>m.id===id).done;
+ assert.ok(specMissions(s).every(m=>!m.done),'starter meets no mission');
+ Object.assign(s.params,{width:4,height:3,depth:2});assert.equal(done('spec'),false,'needs front and side views');
+ s.views=['front','side'];assert.equal(done('spec'),true);
+ s.params.x=-4;assert.equal(done('edge'),false,'centre on the edge leaves half the block off the floor');
+ s.params.x=-2;assert.equal(done('edge'),true);
+ s.params.angle=90;assert.equal(done('quarter'),false,'a turn changes the footprint');
+ s.params.x=-3;assert.equal(done('quarter'),true);assert.ok(Math.abs(footprint(s.params).spanX-2)<1e-9);
+ s.params.angle=45;s.params.x=1.9;assert.equal(done('diagonal'),false,'a corner hangs off the floor');
+ s.params.x=1.8;assert.equal(done('diagonal'),true);
+ s.missions=['spec','edge','bogus'];assert.deepEqual(validateState(s).missions,['spec','edge']);
+ assert.equal(checkState(s).find(c=>c[0]==='Hit a measured target')[1],true);
+ assert.deepEqual(specMissions(freshState('boolean')),[]);
+});
