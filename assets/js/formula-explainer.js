@@ -4293,6 +4293,9 @@
           continue;
         } else if (depth === 0 && /^[+−\-±=≈∝→←↔<>≤≥÷]$/.test(sq.text)) {
           simple = false;
+        } else if (depth === 0 && slashAt !== -1 && /^[×·⋅*]$/.test(sq.text)) {
+          // "c / 2 × √x" is (c / 2) × √x: stacking it would put √x under the bar
+          simple = false;
         }
         if (slashAt === -1) topAtoms++; else bottomAtoms++;
       }
@@ -5516,12 +5519,16 @@
       return power();
     }
     // Symbols written side by side: "2πr", "mgh"
+    // juxtCount: how many factors the last juxtaposed() call multiplied together.
+    var juxtCount = 1;
     function juxtaposed() {
-      var a = unary();
+      var a = unary(), n = 1;
       while (startsValue(peek())) {
         shown.push({ t: '×', type: 'bin' });
         a = (function (l, r) { return function (s) { return l(s) * r(s); }; })(a, power());
+        n++;
       }
+      juxtCount = n;
       return a;
     }
     function term() {
@@ -5539,7 +5546,14 @@
           divided = true;
           pos++;
           shown.push({ t: '÷', type: 'bin' });
-          a = (function (l, r) { return function (s) { return l(s) / r(s); }; })(a, juxtaposed());
+          var at = shown.length;
+          var den = juxtaposed();
+          // "a / bc" divides by the whole product: written out as "2 ÷ 3 × 4" it would read as (2 ÷ 3) × 4
+          if (juxtCount > 1) {
+            shown.splice(at, 0, { t: '(', type: 'open' });
+            shown.push({ t: ')', type: 'close' });
+          }
+          a = (function (l, r) { return function (s) { return l(s) / r(s); }; })(a, den);
         } else {
           return a;
         }
@@ -6074,6 +6088,8 @@
   /* ------------------------------------------------------------------------
      Controller per Formula Container
      ------------------------------------------------------------------------ */
+  var RECORDS = typeof WeakMap === 'function' ? new WeakMap() : { set: function () {}, get: function () {} };
+
   function attachExplorer(container) {
     if (!container || container.hasAttribute('data-fx-upgraded')) return;
     if (container.hasAttribute('data-formula-skip')) return;
@@ -6192,6 +6208,7 @@
         meta = catalog.tokens[seg.key] || catalog.tokens[seg.text] || catalog.tokens[keyPrime] ||
           catalog.tokens[keyNoExp] || catalog.tokens[keyNoExpPrime];
       }
+      seg.generic = !meta;
       if (!meta) meta = describeGenericToken(seg, atomTokens, legendMap);
       seg.index = idx;
       seg.meta = meta;
@@ -6612,6 +6629,11 @@
         });
 
         lab = {
+          // What the formula audit (scripts/audit-formulas.mjs) reads: the live model and its text.
+          info: function () {
+            return { vars: vars, state: simState, f: calc.f, line: calc.line || null, work: calc.work || null,
+              out: calc.out, scenes: sceneNames, result: resultEl.textContent, view: function () { return view; } };
+          },
           refresh: refresh,
           select: function (seg) { var p = paramOf(seg); if (p) setFocus(p); refresh(); },
           moving: function () { return SCENES[view].moving; },
@@ -6893,6 +6915,58 @@
       new window.ResizeObserver(function () { ensureRender(); }).observe(canvas);
     }
 
+    // A formula wider than its box (a stacked fraction can't wrap; a sidebar card is narrow)
+    // shrinks to fit, down to a readable floor, instead of spilling out or hiding behind a scrollbar.
+    var fitWidth = -1;
+    function fitFormula() {
+      if (inline) return;
+      var avail = exprEl.clientWidth;
+      if (!avail || avail === fitWidth) return;
+      fitWidth = avail;
+      exprEl.style.fontSize = '';
+      exprEl.classList.remove('is-linear');
+      var base = parseFloat(window.getComputedStyle(exprEl).fontSize) || 16;
+      var floor = Math.min(13, base);
+      function shrink() {
+        var need = exprEl.scrollWidth;
+        if (need <= avail + 1) return true;
+        var size = Math.max(floor, Math.floor(base * (avail - 4) / need * 10) / 10);
+        if (size < base) exprEl.style.fontSize = size + 'px';
+        return exprEl.scrollWidth <= avail + 1;
+      }
+      // Still too wide at the floor: a stacked fraction goes back on one line ("v² / (2μg)"),
+      // which can wrap. Only fractions whose bottom is one product or bracket are stacked,
+      // so the one-line form means the same thing.
+      if (!shrink() && frac) {
+        exprEl.style.fontSize = '';
+        exprEl.classList.add('is-linear');
+        shrink();
+      }
+    }
+    fitFormula();
+    if (window.ResizeObserver) {
+      new window.ResizeObserver(function () { fitFormula(); }).observe(container);
+    }
+
+    RECORDS.set(container, {
+      catalogId: catalogId || null,
+      title: catalog ? catalog.title : '',
+      text: rawText,
+      auto: !!(calc && calc.auto),
+      inline: inline,
+      expr: exprEl,
+      panel: panel,
+      tokens: atomTokens.map(function (seg) {
+        return { key: seg.key, text: seg.text, title: seg.meta.title, role: seg.meta.role, generic: !!seg.generic,
+          isOp: !!seg.isOp, isNum: !!seg.isNum, visual: visualOf(seg), param: (seg.meta && seg.meta.calcParam) || seg.calcParam || '' };
+      }),
+      lab: lab ? lab.info() : null,
+      open: function () { setOpen(true); },
+      close: function () { setOpen(false); },
+      select: function (i) { selectToken(i, true); },
+      draw: function () { if (rafId) { cancelFrame(rafId); rafId = 0; } drawFrame(performance.now()); }
+    });
+
     // Pre-open flagship boxes marked data-formula-open
     if (container.hasAttribute('data-formula-open')) {
       activeIndex = defaultIdx;
@@ -6918,6 +6992,11 @@
   window.ClassroomOSFormulaExplainer = {
     upgrade: attachExplorer,
     upgradeAll: upgradeAll,
+    // inspect(container) → what the engine made of one formula (tokens, lab model, panel), or null.
+    inspect: function (el) { return (el && RECORDS.get(el)) || null; },
+    buildAutoCalc: buildAutoCalc,
+    tokenize: tokenizeExpression,
+    fmtNum: fmtNum,
     // define({ id, title, match, init, out, f, line, scenes, tokens }) adds a formula with a lab;
     // registerScene(name, { label, draw(ctx, w, h, env), caption(env) }) adds a picture for it.
     define: physics,

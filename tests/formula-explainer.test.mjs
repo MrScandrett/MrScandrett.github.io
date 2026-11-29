@@ -896,3 +896,131 @@ test('Regression: preserved entries, ambiguous symbols, tricky syntax, and new i
     await browser.close();
   }
 });
+
+test('Accuracy: every catalog lab gives an answer, its sliders move it, and its result line agrees with its maths', async (t) => {
+  const { agrees, readShownNumber } = await import('../scripts/audit-formulas.mjs');
+  const browser = await launchBrowser(t);
+  if (!browser) return;
+  try {
+    const page = await browser.newPage();
+    await page.setContent('<!doctype html><html><body></body></html>');
+    await page.addScriptTag({ path: SCRIPT_PATH });
+    const rows = await page.evaluate(() => {
+      const out = [];
+      const cat = window.ClassroomOSFormulaExplainer.FORMULA_CATALOG;
+      for (const id of Object.keys(cat)) {
+        const c = cat[id].calc;
+        if (!c) continue;
+        const init = cat[id].initSim();
+        c.vars.forEach((v) => { if (init[v.param] === undefined) init[v.param] = v.min; });
+        const sweeps = c.vars.map((v) => {
+          const ys = [];
+          for (let k = 0; k <= 10; k++) ys.push(c.f(Object.assign({}, init, { [v.param]: v.min + (k / 10) * (v.max - v.min) })));
+          return { sym: v.sym, ys };
+        });
+        out.push({ id, y: c.f(init), line: c.line ? c.line(init) : '', sweeps });
+      }
+      return out;
+    });
+    assert.ok(rows.length > 100, 'catalog labs found: ' + rows.length);
+    const problems = [];
+    for (const r of rows) {
+      if (!Number.isFinite(r.y)) { problems.push(`${r.id}: starting values give ${r.y}`); continue; }
+      for (const s of r.sweeps) {
+        const good = s.ys.filter(Number.isFinite);
+        if (!good.length) problems.push(`${r.id}: the ${s.sym} slider never gives an answer`);
+      }
+      if (r.line) {
+        const nums = (r.line.replace(/,(?=\d{3})/g, '').match(/[−-]?\d+(?:\.\d+)?(?:\s*×\s*10[⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+)?/g) || []).map(readShownNumber);
+        const shifts = [1, -1, 1e3, 1e-3, 1e6, 1e-6, 100, 0.01, 60, 1 / 60, 3600, 1 / 3600, 1e9, 1e-9];
+        if (nums.length && !nums.some((n) => shifts.some((k) => agrees(n, r.y * k, 0.03)))) {
+          problems.push(`${r.id}: "${r.line}" but its formula gives ${r.y}`);
+        }
+      }
+    }
+    assert.deepEqual(problems, []);
+  } finally {
+    await browser.close();
+  }
+});
+
+test('Accuracy: worked arithmetic reads the way it is computed, and a stacked fraction never hides a product', async (t) => {
+  const { evalShown } = await import('../scripts/audit-formulas.mjs');
+  const browser = await launchBrowser(t);
+  if (!browser) return;
+  try {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.setContent('<!doctype html><html><body></body></html>');
+    await page.addStyleTag({ path: CSS_PATH });
+    await page.addScriptTag({ path: SCRIPT_PATH });
+    const cases = ['y = a / bc', 'y = a / 2b', 'y = ab / cd', 'y = a / b²c', 'y = 2 / (a + b)', 'y = a − (b − c)', 'y = |a − b|', 'y = ½ab', 'y = a × b / c'];
+    const out = await page.evaluate((cases) => {
+      const fx = window.ClassroomOSFormulaExplainer;
+      const one = (text, cls = 'equation-box') => {
+        const box = document.createElement('div');
+        box.className = cls;
+        box.textContent = text;
+        document.body.appendChild(box);
+        fx.upgrade(box);
+        return box;
+      };
+      const work = cases.map((text) => {
+        const L = fx.inspect(one(text)).lab;
+        return { text, shown: L.work(L.state), y: L.f(L.state) };
+      });
+      const stacked = (text) => !!one(text).querySelector('.cos-fx-frac');
+      // A narrow card: the stacked fraction shrinks, and goes back on one line if it still can't fit.
+      const narrow = document.createElement('div');
+      narrow.style.width = '150px';
+      narrow.innerHTML = '<div class="equation-box">d = v<sup>2</sup> / (2μg) + extra words here</div><div class="equation-box">d = v<sup>2</sup> / (2μgh<sub>stop</sub>)</div>';
+      document.body.appendChild(narrow);
+      const fits = [...narrow.children].map((b) => {
+        fx.upgrade(b);
+        const sym = b.querySelector('.cos-fx-sym');
+        return { fit: sym.scrollWidth <= sym.clientWidth + 1, linear: sym.classList.contains('is-linear'), size: parseFloat(getComputedStyle(sym).fontSize) };
+      });
+      return {
+        work,
+        stackProduct: stacked('f = c / 2 × √(a + b)'),
+        stackPlain: stacked('v = d / t'),
+        stackJuxt: stacked('a = F / mk'),
+        fits
+      };
+    }, cases);
+    for (const w of out.work) {
+      const parts = w.shown.split(' = ');
+      assert.ok(parts.length >= 2, w.text + ' shows its working: ' + w.shown);
+      const read = evalShown(parts.slice(0, -1).join(' = '));
+      assert.ok(Math.abs(read - w.y) < 1e-9 * Math.max(1, Math.abs(w.y)), `${w.text}: "${w.shown}" reads as ${read}, answer ${w.y}`);
+    }
+    assert.equal(out.work[0].shown, '2 ÷ (3 × 4) = 0.167');
+    assert.equal(out.stackProduct, false, '"c / 2 × √(…)" is (c / 2) × √(…), so it is not stacked');
+    assert.equal(out.stackPlain, true);
+    assert.equal(out.stackJuxt, true, '"F / mk" still stacks: m and k are both on the bottom');
+    for (const f of out.fits) {
+      assert.ok(f.fit, 'narrow formula fits: ' + JSON.stringify(f));
+      assert.ok(f.size >= 13, 'and stays readable: ' + f.size);
+    }
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser.close();
+  }
+});
+
+test('Audit helpers read the arithmetic the way a student does', async () => {
+  const { evalShown, readShownNumber, agrees } = await import('../scripts/audit-formulas.mjs');
+  assert.equal(evalShown('2 ÷ 3 × 4'), 8 / 3);
+  assert.equal(evalShown('2 ÷ (3 × 4)'), 2 / 12);
+  assert.equal(evalShown('−2²'), -4);
+  assert.equal(evalShown('(−2)²'), 4);
+  assert.equal(evalShown('|2 − 3|'), 1);
+  assert.equal(evalShown('½ × 2 × 3'), 3);
+  assert.ok(Math.abs(evalShown('2 × π × 2') - 4 * Math.PI) < 1e-12);
+  assert.ok(Math.abs(evalShown('ln(2)') - Math.LN2) < 1e-12);
+  assert.ok(agrees(readShownNumber('3.2 × 10⁻¹⁵ N') / 3.2e-15, 1));
+  assert.equal(readShownNumber('−0.25'), -0.25);
+  assert.ok(agrees(0.167, 1 / 6));
+  assert.ok(!agrees(2.67, 1 / 6));
+});

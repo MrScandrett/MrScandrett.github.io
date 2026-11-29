@@ -823,7 +823,16 @@ cards that show the outcome before you press them, and picture tabs.
 - The hand-built 3D formulas (Stokes, Navier–Stokes, gravitation, Snell) keep their one-symbol slider.
 - The reader understands `|a − b|` (bars that hug their contents; ` | ` with spaces still separates two
   equations), two-word names (`Beat rate = …` is one result), and a formula line followed by `<br>` and an
-  example sentence. Tests: `node --test tests/formula-explainer.test.mjs`.
+  example sentence. Tests: `node --test tests/formula-explainer.test.mjs` (includes a sweep of every catalog lab:
+  each must give an answer, and its hand-written `line` must agree with its `f`).
+- Worked arithmetic must read the way it is computed: `a / bc` is written "2 ÷ (3 × 4)", and a top-level `×`
+  after the slash (`c / 2 × √x`) is never stacked as a fraction. A stacked fraction too wide for its box shrinks
+  (≥ 13px) and, failing that, goes back on one line (`is-linear`).
+- `npm run audit:formulas` (needs `node serve-local.js`; `--phone`, `--match=`, `--out=`, `--check` /
+  `--save-baseline` against `docs/formula-audit-baseline.json`) opens every formula on the site and reports wrong
+  maths (dead or flat sliders, result lines or worked arithmetic that disagree with the answer) and visual faults
+  (panel off-screen or overflowing, clipped text, blank pictures, NaN text). `ClassroomOSFormulaExplainer.inspect(box)`
+  is what it reads.
 
 ## AI Smart Blackboard (the ⇧W dock)
 

@@ -96,10 +96,14 @@ html[data-theme="lavalamp"] {
   margin: 0.6rem 0 1rem;
 }
 
-/* Upgraded formula container */
+/* Upgraded formula container. min-width: 0 lets a box in a flex row or grid shrink to its
+   track; a formula that can't wrap (a stacked fraction) then shrinks to fit instead of
+   pushing its box, and the panel inside it, off the screen. */
 .cos-fx-box {
   position: relative;
   text-align: left;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .cos-fx-box .cos-fx-sym {
@@ -201,6 +205,37 @@ html[data-theme="lavalamp"] {
   .cos-fx-box .cos-fx-sym.has-frac {
     font-size: 1.1rem;
   }
+}
+
+/* A stacked fraction too wide for its box even at the smallest size goes back on one line
+   (formula-explainer.js fitFormula), with the bar shown as "/" so it can wrap. */
+.cos-fx-box .cos-fx-sym.has-frac.is-linear {
+  white-space: normal;
+  overflow-x: visible;
+}
+.cos-fx-box .cos-fx-sym.is-linear .cos-fx-frac {
+  display: inline;
+  margin-left: 0;
+}
+.cos-fx-box .cos-fx-sym.is-linear .cos-fx-num,
+.cos-fx-box .cos-fx-sym.is-linear .cos-fx-den {
+  display: inline;
+  padding: 0;
+}
+.cos-fx-box .cos-fx-sym.is-linear button.cos-fx-token.cos-fx-bar {
+  display: inline;
+  width: auto;
+  height: auto;
+  min-height: 0;
+  margin: 0 0.1em;
+  padding: 0.02em 0.1em;
+}
+.cos-fx-box .cos-fx-sym.is-linear .cos-fx-bar-glyph {
+  display: inline;
+  height: auto;
+  overflow: visible;
+  border-top: 0;
+  font-size: inherit;
 }
 
 /* The bar is drawn as a border on the inner span, not a background, so
