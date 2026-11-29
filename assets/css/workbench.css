@@ -49,6 +49,33 @@ main.wb { width: min(1640px, calc(100% - 1rem)); }
 .wb-shape span { font-size: .72rem; font-weight: 600; line-height: 1.2; text-align: center; }
 .wb-shape:hover { border-color: var(--wb-accent); }
 .wb-blanks { display: grid; gap: .35rem; }
+.wb-shape { touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.wb-shape img { -webkit-user-drag: none; pointer-events: none; }
+.wb-shape.is-dragging { opacity: .45; border-style: dashed; border-color: var(--wb-accent); }
+
+/* drag from the library: a chip rides with the pointer; over the workplane it
+   shrinks to a label, since the 3D ghost there shows the shape itself */
+html.wb-dragging-shape, html.wb-dragging-shape * { cursor: grabbing !important; }
+.wb-drag-chip {
+  position: fixed; left: 0; top: 0; z-index: 10000; pointer-events: none;
+  display: grid; grid-template-columns: auto auto; align-items: center; column-gap: .45rem;
+  margin: 14px 0 0 14px; padding: .3rem .6rem .3rem .3rem; border-radius: 10px;
+  background: var(--surface-elevated, #fff); color: var(--text, #1d2228);
+  border: 1px solid var(--accent, #0b6bcb); box-shadow: 0 8px 24px rgb(0 0 0 / .28);
+  font: 600 .78rem/1.2 var(--font-ui, system-ui, sans-serif); will-change: transform;
+}
+.wb-drag-chip img { grid-row: span 2; width: 40px; height: 40px; object-fit: contain; border-radius: 6px; background: #1d2228; }
+.wb-drag-chip-hint { font-weight: 500; font-size: .7rem; opacity: .7; }
+.wb-drag-chip.is-over { grid-template-columns: auto; padding: .25rem .5rem; opacity: .92; }
+.wb-drag-chip.is-over img { display: none; }
+.wb-drag-chip.is-over .wb-drag-chip-hint::before { content: "Release to add"; }
+.wb-drag-chip.is-over .wb-drag-chip-hint { font-size: 0; }
+.wb-drag-chip.is-over .wb-drag-chip-hint::before { font-size: .7rem; }
+@media (pointer: coarse) { .wb-drag-chip { margin: -84px 0 0 -40px; } }
+@media (prefers-reduced-motion: no-preference) {
+  .wb-drag-chip { transition: padding .12s ease, opacity .12s ease; }
+}
+#wb-canvas.is-drop-target { outline: 2px solid var(--wb-accent); outline-offset: -2px; }
 .wb-blank, .wb-template { width: 100%; display: grid; gap: .15rem; padding: .55rem .65rem; border: 1px solid var(--wb-line); border-radius: 10px; background: transparent; color: var(--wb-text); text-align: left; cursor: pointer; }
 .wb-blank strong, .wb-template strong { font-size: .9rem; }
 .wb-blank span, .wb-template span { font-size: .75rem; line-height: 1.35; color: var(--wb-text-2); }
