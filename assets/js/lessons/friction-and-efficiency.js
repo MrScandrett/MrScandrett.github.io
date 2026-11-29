@@ -316,6 +316,7 @@
     draw(p, f);
     updateReadout(p, f);
     describe(p, f);
+    notify(p, f, dt);
     // nothing moving: stop drawing until a control changes (the canvas keeps its last picture)
     if (st.v === 0 && !sparks.length && awake && st.mode !== 'pull' && (f.holds || st.s <= 0)) {
       awake = false;
@@ -323,8 +324,20 @@
     }
   }
 
+  /* The 3D Friction Yard (friction-yard.mjs) draws the same block: it reads this state every frame
+     instead of running a second copy of the physics. */
+  const listeners = [];
+  function notify(p, f, dt) { for (const fn of listeners) fn(p, f, dt || 0); }
+  const ropeShown = () => st.mode === 'pull' || (lastKind === 'pull' && !letGoHeld && st.mode === 'rest' && st.done && st.s >= F.RAMP_LENGTH);
+  window.FrictionRamp = {
+    params, get state() { return st; }, get lastKind() { return lastKind; }, ropeShown,
+    subscribe(fn) { listeners.push(fn); const p = params(); fn(p, F.forces(p), 0); },
+    wake
+  };
+
   syncLabels();
   { const p0 = params(), f0 = F.forces(p0); draw(p0, f0); updateReadout(p0, f0); describe(p0, f0); }
-  handle = SimKit.loop(frame, { el: SimKit.stage(canvas) });
+  const yardCanvas = document.querySelector('[data-fe-yard] canvas');
+  handle = SimKit.loop(frame, { el: yardCanvas ? SimKit.stage(canvas, yardCanvas) : SimKit.stage(canvas) });
   if (view && view.resize) new ResizeObserver(() => { if (!awake) { const p = params(); draw(p, F.forces(p)); } }).observe(canvas.parentElement);
 })();

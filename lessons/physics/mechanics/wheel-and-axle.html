@@ -207,6 +207,36 @@
     }
     @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 
+    /* ── 3D views (wheel-axle-yard.mjs); the 2D canvas is the fallback and the Flat diagram ── */
+    .wa-yard { position: relative; overflow: hidden; background: #2a2440; }
+    .wa-yard canvas { display: block; width: 100%; height: clamp(300px, 54vh, 540px); touch-action: none; cursor: grab; }
+    .wa-yard.is-dragging canvas { cursor: grabbing; }
+    .wa-yard-overlay { position: absolute; left: 0; top: 0; width: 100%; pointer-events: none; overflow: hidden; }
+    .wa-yard-overlay text { font: 700 13px system-ui, sans-serif; paint-order: stroke; stroke: #120c22; stroke-width: 4px; stroke-linejoin: round; }
+    .wa-yard-overlay .wa-arrow { filter: drop-shadow(0 1px 1.5px rgba(0,0,0,.7)); }
+    .wa-yard-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .4rem .6rem; padding: .4rem .75rem; background: #17122a; color: var(--wa-muted); font: 600 .78rem system-ui, sans-serif; border-top: 1px solid var(--wa-line); }
+    .wa-yard-buttons { display: flex; flex-wrap: wrap; gap: .4rem; }
+    .wa-yard-tools button { padding: .42rem .65rem; border: 1px solid rgba(245,158,11,0.42); border-radius: var(--wa-radius); background: rgba(245,158,11,0.13); color: #fde68a; font: 700 .78rem system-ui, sans-serif; cursor: pointer; }
+    .wa-yard-tools button:hover { background: rgba(245,158,11,0.22); }
+    .wa-yard-tools button[aria-pressed="true"] { background: var(--wa-teal); border-color: var(--wa-teal); color: #04201c; }
+    .wa-yard-readout { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem 1rem; padding: .5rem .75rem; background: #0d0a1a; color: var(--wa-text); font: 500 .82rem/1.4 system-ui, sans-serif; }
+    .wa-yard-readout:empty { display: none; }
+    .wa-yard-readout ul { display: flex; flex-wrap: wrap; gap: .2rem 1rem; list-style: none; margin: 0; padding: 0; }
+    .wa-yard-readout li { display: flex; align-items: center; gap: .35rem; }
+    .wa-yard-readout i { width: .8rem; height: .25rem; border-radius: 2px; flex: none; }
+    .wa-yard-readout p { flex-basis: 100%; margin: 0; color: var(--wa-muted); }
+    .wa-sim.has-yard > canvas { display: none; }
+    .wa-sim.has-yard.show-flat > canvas { display: block; }
+    .wa-sim.show-flat .wa-yard canvas, .wa-sim.show-flat .wa-yard-overlay, .wa-sim.show-flat .wa-yard-readout { display: none; }
+    .wa-goal { margin: 0; padding: .6rem 1.15rem; font-size: .84rem; line-height: 1.45; color: var(--wa-muted); border-top: 1px solid var(--wa-line); }
+    .wa-goal[data-state="ready"] { color: #fde68a; background: rgba(245,158,11,0.08); }
+    .wa-goal[data-state="done"] { color: #a7f3d0; background: rgba(16,185,129,0.12); font-weight: 700; }
+    .wa-sim-note a { color: #99f6e4; }
+    @media print {
+      .wa-yard { display: none !important; }
+      .wa-sim.has-yard > canvas { display: block !important; }
+    }
+
     /* ── Footer ──────────────────────────────────────── */
     .wa-footer { text-align: center; padding: 2rem 1rem; color: var(--wa-dim); font-size: 0.78rem; border-top: 1px solid var(--wa-line); background: rgba(8,6,17,0.66); }
     .wa-footer a { color: var(--wa-amber); text-decoration: underline; text-underline-offset: 0.18em; }
@@ -265,7 +295,7 @@
       </p>
       <div class="wa-meta">
         <span class="wa-pill">MA = R ÷ r</span>
-        <span class="wa-pill teal">2 Simulations</span>
+        <span class="wa-pill teal">2 Simulations · 3D</span>
         <span class="wa-pill">Grades 4–12</span>
       </div>
     </div>
@@ -378,12 +408,17 @@
   </div>
 
   <!-- ── SIM 1: Mechanical Advantage Lab ───────────── -->
-  <div class="wa-sim" id="sim1">
+  <div class="wa-sim" id="sim1" data-present>
     <div class="wa-sim-head">
       <div class="wa-sim-hl">
         <span class="wa-sim-title wa-amber-k">⚙ Mechanical Advantage Lab</span>
-        <span class="wa-sim-sub">Adjust wheel and axle radii — watch how force scales with MA = R ÷ r</span>
+        <span class="wa-sim-sub">An effort weight on the rim balances a load on the axle. Change the radii, then turn the wheel and compare how far each rope moves.</span>
       </div>
+    </div>
+    <div class="wa-yard" data-wa-yard="ma" data-night-keep data-skin-keep hidden>
+      <canvas tabindex="0" aria-label="Three-dimensional wheel and axle in a timber stand. An effort weight hangs from the wheel rim and a load crate from the axle drum. Drag the wheel, or focus here and press the left and right arrow keys, to turn it."></canvas>
+      <div class="wa-yard-tools"><span>Drag the wheel to turn it · drag the floor to look around</span><span class="wa-yard-buttons"><button type="button" data-wa-yard-play>▶ Turn it</button><button type="button" data-wa-yard-flat aria-pressed="false">Flat diagram</button><button type="button" data-wa-yard-view>Reset view</button></span></div>
+      <div class="wa-yard-readout" aria-live="polite"></div>
     </div>
     <canvas id="maCanvas" height="320" role="img" aria-label="Animated wheel and axle diagram showing wheel radius, axle radius, effort force, load force, and mechanical advantage. Use the controls below to change the diagram."></canvas>
     <div class="wa-sim-controls">
@@ -576,13 +611,18 @@
   </div>
 
   <!-- ── SIM 2: Well Winch Lab ──────────────────────── -->
-  <div class="wa-sim" id="sim2">
+  <div class="wa-sim" id="sim2" data-present>
     <div class="wa-sim-head">
       <div class="wa-sim-hl">
         <span class="wa-sim-title wa-teal-k">🪣 Ancient Well Winch — Wheel &amp; Axle in Action</span>
-        <span class="wa-sim-sub">Drag the crank handle in a circle to lift the bucket. Feel the force trade-off as you resize the wheel.</span>
+        <span class="wa-sim-sub">Drag the crank handle round to wind the rope and lift the bucket out of a 3 m well. Resize the wheel and feel the trade-off.</span>
       </div>
       <button class="wa-btn" id="winchReset" type="button">Reset winch</button>
+    </div>
+    <div class="wa-yard" data-wa-yard="winch" data-night-keep data-skin-keep hidden>
+      <canvas tabindex="0" aria-label="Three-dimensional stone well with a windlass. Drag the amber crank handle, or focus here and press the left and right arrow keys, to wind the rope and lift the bucket."></canvas>
+      <div class="wa-yard-tools"><span>Drag the amber handle to crank · drag the ground to look around</span><span class="wa-yard-buttons"><button type="button" data-wa-yard-flat aria-pressed="false">Flat diagram</button><button type="button" data-wa-yard-view>Reset view</button></span></div>
+      
     </div>
     <canvas id="winchCanvas" height="360" tabindex="0" role="application" aria-label="Interactive well winch. Drag the amber handle, or focus this canvas and use the left and right arrow keys, to raise and lower the bucket."></canvas>
     <div class="wa-sim-controls">
@@ -605,7 +645,8 @@
       <span class="wa-chip"><span class="wa-chip-label">Bucket Height</span><span class="wa-chip-val" id="wHeightVal">0.00 m</span></span>
       <span class="wa-chip"><span class="wa-chip-label">Rope Wound</span><span class="wa-chip-val" id="wRopeVal">0 cm</span></span>
     </div>
-    <p class="wa-sim-note">Drag the amber handle, or use ← and → while the diagram is focused. The model is ideal: it does not include bearing friction.</p>
+    <p class="wa-goal" id="winchGoal" data-state="off" role="status" aria-live="polite"></p>
+    <p class="wa-sim-note">Drag the amber handle, or use ← and → while the scene is focused. The model is ideal: it does not include bearing friction (that comes next, in <a href="../../engineering/mechanical-and-civil-design/friction-and-efficiency.html">Friction &amp; Efficiency</a>).</p>
   </div>
 
   <section class="wa-card wa-violet-acc" id="challenge">
@@ -760,419 +801,8 @@
 </footer>
 
 <script src="../../../assets/js/sim-kit.js"></script>
-<script>
-document.getElementById('checkPrediction').addEventListener('click', () => {
-  const chosen = document.querySelector('input[name="prediction"]:checked');
-  const feedback = document.getElementById('predictionFeedback');
-  if (!chosen) {
-    feedback.textContent = 'Choose a prediction first, then test it.';
-    return;
-  }
-  feedback.textContent = chosen.value === 'large-wheel'
-    ? 'Good prediction. A larger wheel increases R ÷ r, so the same hand force produces more axle force. Verify it in the lab.'
-    : 'Test that idea in the lab. To reduce hand force, the ratio R ÷ r must increase—which change does that?';
-});
-
-/* ═══════════════════════════════════════════════════════
-   SIM 1 — Mechanical Advantage Canvas
-   ═══════════════════════════════════════════════════════ */
-(function () {
-  const cv       = document.getElementById('maCanvas');
-  const ctx      = cv.getContext('2d');
-  const rWSl     = document.getElementById('rWheelSlider');
-  const rASl     = document.getElementById('rAxleSlider');
-  const effSl    = document.getElementById('effortSlider');
-  const rWLbl    = document.getElementById('rWheelLabel');
-  const rALbl    = document.getElementById('rAxleLabel');
-  const effLbl   = document.getElementById('effortLabel');
-  const maEl     = document.getElementById('maVal');
-  const loadEl   = document.getElementById('loadVal');
-  const rimTrEl  = document.getElementById('rimTravelVal');
-  const axlTrEl  = document.getElementById('axleTravelVal');
-
-  let angle = 0;
-
-  function resize() {
-    cv.width = cv.parentElement.clientWidth;
-    cv.height = 320;
-  }
-  resize();
-  window.addEventListener('resize', resize);
-
-  function clampAxle() {
-    const R = +rWSl.value, r = +rASl.value;
-    if (r >= R - 12) rASl.value = R - 12;
-  }
-
-  function updateReadout() {
-    const R = +rWSl.value, r = +rASl.value, F = +effSl.value;
-    const MA   = (R / r).toFixed(2);
-    const load = (F * R / r).toFixed(1);
-    rWLbl.textContent   = R + '';
-    rALbl.textContent   = r + '';
-    effLbl.textContent  = F + ' N';
-    maEl.textContent    = MA + '×';
-    loadEl.textContent  = load + ' N';
-    rimTrEl.textContent  = (2 * Math.PI * R).toFixed(0) + ' cm';
-    axlTrEl.textContent  = (2 * Math.PI * r).toFixed(0) + ' cm';
-  }
-
-  rWSl.oninput = () => { clampAxle(); updateReadout(); };
-  rASl.oninput = () => { clampAxle(); updateReadout(); };
-  effSl.oninput = updateReadout;
-  updateReadout();
-
-  function draw() {
-    const W = cv.width, H = cv.height;
-    const R = +rWSl.value, r = +rASl.value, F = +effSl.value;
-    const cx = W / 2, cy = H / 2 + 8;
-
-    ctx.clearRect(0, 0, W, H);
-
-    // Subtle center shadow
-    const grd = ctx.createRadialGradient(cx, cy, r * 0.5, cx, cy, R * 1.1);
-    grd.addColorStop(0, 'rgba(45,212,191,0.06)');
-    grd.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = grd;
-    ctx.beginPath(); ctx.arc(cx, cy, R * 1.1, 0, Math.PI * 2); ctx.fill();
-
-    // Wheel ring
-    ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2);
-    ctx.strokeStyle = 'rgba(245,158,11,0.75)';
-    ctx.lineWidth = 2.5; ctx.stroke();
-
-    // Spokes
-    for (let i = 0; i < 8; i++) {
-      const a = angle + i * Math.PI / 4;
-      ctx.beginPath();
-      ctx.moveTo(cx + r * Math.cos(a), cy + r * Math.sin(a));
-      ctx.lineTo(cx + R * Math.cos(a), cy + R * Math.sin(a));
-      ctx.strokeStyle = 'rgba(245,158,11,0.28)';
-      ctx.lineWidth = 1.5; ctx.stroke();
-    }
-
-    // Axle disk
-    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(45,212,191,0.12)';
-    ctx.strokeStyle = 'rgba(45,212,191,0.82)';
-    ctx.lineWidth = 2.5;
-    ctx.fill(); ctx.stroke();
-
-    // Hub dot
-    ctx.beginPath(); ctx.arc(cx, cy, 3.5, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.fill();
-
-    // Effort arrow — tangential to wheel rim (top, pointing right -> clockwise torque F * R)
-    const epx = cx;
-    const epy = cy - R;
-    const aLen = Math.min(F * 0.85, 65);
-
-    ctx.beginPath();
-    ctx.moveTo(epx, epy);
-    ctx.lineTo(epx + aLen, epy);
-    ctx.strokeStyle = 'rgba(245,158,11,0.95)';
-    ctx.lineWidth = 2.5; ctx.stroke();
-
-    ctx.save();
-    ctx.translate(epx + aLen, epy);
-    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-10, 4); ctx.lineTo(-10, -4); ctx.closePath();
-    ctx.fillStyle = 'rgba(245,158,11,0.95)'; ctx.fill();
-    ctx.restore();
-
-    // Load arrow — tangential downward from left side of axle (lever arm r, opposing CW effort torque)
-    const load = F * R / r;
-    const lLen = Math.min(load * 0.45, 72);
-    const lpx = cx - r, lpy = cy;
-
-    ctx.beginPath();
-    ctx.moveTo(lpx, lpy);
-    ctx.lineTo(lpx, lpy + lLen);
-    ctx.strokeStyle = 'rgba(45,212,191,0.9)';
-    ctx.lineWidth = 2.5; ctx.stroke();
-
-    ctx.save();
-    ctx.translate(lpx, lpy + lLen);
-    ctx.rotate(Math.PI / 2);
-    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-10, 4); ctx.lineTo(-10, -4); ctx.closePath();
-    ctx.fillStyle = 'rgba(45,212,191,0.9)'; ctx.fill();
-    ctx.restore();
-
-    // Radius lever-arm indicator lines (dashed)
-    ctx.setLineDash([3, 3]);
-    ctx.strokeStyle = 'rgba(245,158,11,0.5)'; ctx.lineWidth = 1.2;
-    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx, cy - R); ctx.stroke();
-    ctx.strokeStyle = 'rgba(45,212,191,0.6)';
-    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx - r, cy); ctx.stroke();
-    ctx.setLineDash([]);
-
-    // Radius labels
-    ctx.font = '600 10px Inter,sans-serif'; ctx.textAlign = 'center';
-    ctx.fillStyle = 'rgba(245,158,11,0.82)';
-    ctx.fillText('R = ' + R + ' cm', cx - 32, cy - R * 0.5);
-    ctx.fillStyle = 'rgba(45,212,191,0.82)';
-    ctx.fillText('r = ' + r + ' cm', cx + r + 26, cy + 4);
-
-    // Force labels
-    ctx.font = '700 10px Inter,sans-serif'; ctx.textAlign = 'left';
-    ctx.fillStyle = 'rgba(245,158,11,0.85)';
-    ctx.fillText(F + ' N effort', epx + aLen + 6, epy + 4);
-    ctx.fillStyle = 'rgba(45,212,191,0.85)'; ctx.textAlign = 'right';
-    ctx.fillText(load.toFixed(1) + ' N load', lpx - 8, lpy + lLen * 0.6);
-
-    // MA display centred at bottom
-    ctx.font = '800 15px "JetBrains Mono",monospace'; ctx.textAlign = 'center';
-    ctx.fillStyle = 'rgba(255,255,255,0.75)';
-    ctx.fillText('MA = ' + (R / r).toFixed(2) + '×', cx, H - 10);
-
-    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) angle += 0.011;
-  }
-  SimKit.loop(draw, { el: SimKit.stage('#maCanvas') });
-})();
-
-/* ═══════════════════════════════════════════════════════
-   SIM 2 — Well Winch / Crank
-   ═══════════════════════════════════════════════════════ */
-(function () {
-  const cv      = document.getElementById('winchCanvas');
-  const ctx     = cv.getContext('2d');
-  const wWSl    = document.getElementById('wWheelSlider');
-  const wASl    = document.getElementById('wAxleSlider');
-  const wWtSl   = document.getElementById('wWeightSlider');
-  const wWLbl   = document.getElementById('wWheelLabel');
-  const wALbl   = document.getElementById('wAxleLabel');
-  const wWtLbl  = document.getElementById('wWeightLabel');
-  const wMaEl   = document.getElementById('wMaVal');
-  const wCrEl   = document.getElementById('wCrankVal');
-  const wHtEl   = document.getElementById('wHeightVal');
-  const wRpEl   = document.getElementById('wRopeVal');
-
-  let crankAngle  = -Math.PI / 2;   // start handle pointing up-right
-  let ropeWound   = 0;              // cm of rope wound onto axle drum
-  let dragging    = false;
-  let prevMouseAngle = 0;
-
-  function resize() { cv.width = cv.parentElement.clientWidth; cv.height = 360; }
-  resize(); window.addEventListener('resize', resize);
-
-  function clampWinchRadii() {
-    const R = +wWSl.value, r = +wASl.value;
-    if (r >= R - 4) wASl.value = Math.max(6, R - 4);
-    wWLbl.textContent = wWSl.value + '';
-    wALbl.textContent = wASl.value + '';
-  }
-
-  wWSl.oninput  = clampWinchRadii;
-  wASl.oninput  = clampWinchRadii;
-  wWtSl.oninput = () => { wWtLbl.textContent = wWtSl.value + ' N'; };
-
-  document.getElementById('winchReset').onclick = () => {
-    ropeWound   = 0;
-    crankAngle  = -Math.PI / 2;
-  };
-
-  /* Winch geometry helpers */
-  function winchCenter() {
-    return { x: cv.width * 0.35, y: cv.height * 0.32 };
-  }
-
-  function pointerAngle(e) {
-    const rect = cv.getBoundingClientRect();
-    const src  = e.touches ? e.touches[0] : e;
-    const mx   = src.clientX - rect.left;
-    const my   = src.clientY - rect.top;
-    const c    = winchCenter();
-    return Math.atan2(my - c.y, mx - c.x);
-  }
-
-  function handleDown(e) {
-    const R  = +wWSl.value;
-    const c  = winchCenter();
-    const rect = cv.getBoundingClientRect();
-    const src  = e.touches ? e.touches[0] : e;
-    const mx   = src.clientX - rect.left;
-    const my   = src.clientY - rect.top;
-    const hx   = c.x + R * Math.cos(crankAngle);
-    const hy   = c.y + R * Math.sin(crankAngle);
-    const dist = Math.hypot(mx - hx, my - hy);
-    if (dist < 22) {
-      dragging = true;
-      prevMouseAngle = pointerAngle(e);
-      e.preventDefault();
-    }
-  }
-
-  function handleMove(e) {
-    if (!dragging) return;
-    e.preventDefault();
-    const a = pointerAngle(e);
-    let delta = a - prevMouseAngle;
-    if (delta >  Math.PI) delta -= 2 * Math.PI;
-    if (delta < -Math.PI) delta += 2 * Math.PI;
-    crankAngle     += delta;
-    prevMouseAngle  = a;
-    const r  = +wASl.value;
-    const maxRope = cv.height * 0.52;
-    ropeWound = Math.max(0, Math.min(ropeWound + delta * r, maxRope));
-  }
-
-  function handleUp() { dragging = false; }
-
-  cv.addEventListener('mousedown',  handleDown,  { passive: false });
-  cv.addEventListener('touchstart', handleDown,  { passive: false });
-  window.addEventListener('mousemove',  handleMove);
-  window.addEventListener('touchmove',  handleMove, { passive: false });
-  window.addEventListener('mouseup',    handleUp);
-  window.addEventListener('touchend',   handleUp);
-  cv.addEventListener('keydown', (event) => {
-    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
-    event.preventDefault();
-    const delta = event.key === 'ArrowRight' ? 0.18 : -0.18;
-    crankAngle += delta;
-    ropeWound = Math.max(0, Math.min(ropeWound + delta * (+wASl.value), cv.height * 0.52));
-  });
-
-  function draw() {
-    const W  = cv.width, H = cv.height;
-    const R  = +wWSl.value;
-    const r  = +wASl.value;
-    const Wt = +wWtSl.value;
-    const MA = (R / r).toFixed(2);
-    const crankForce = (Wt * r / R).toFixed(1);
-    const maxRope    = H * 0.52;
-    const bucketRise = Math.min(ropeWound, maxRope);
-
-    wMaEl.textContent  = MA + '×';
-    wCrEl.textContent  = crankForce + ' N';
-    wHtEl.textContent  = (bucketRise / 100).toFixed(2) + ' m';
-    wRpEl.textContent  = ropeWound.toFixed(0) + ' cm';
-
-    ctx.clearRect(0, 0, W, H);
-
-    const c = winchCenter();
-
-    /* Well structure */
-    const wellCX  = W * 0.65;
-    const wellTop = H * 0.22;
-    const wellW   = 82;
-    const wellDepth = H * 0.68;
-
-    // Well walls (stone texture suggestion)
-    ctx.fillStyle = 'rgba(90,65,35,0.35)';
-    ctx.fillRect(wellCX - wellW / 2, wellTop, wellW, wellDepth);
-    ctx.strokeStyle = 'rgba(160,120,60,0.5)'; ctx.lineWidth = 2;
-    ctx.strokeRect(wellCX - wellW / 2, wellTop, wellW, wellDepth);
-
-    // Well water surface
-    const waterY = wellTop + wellDepth * 0.72;
-    ctx.fillStyle = 'rgba(56,189,248,0.18)';
-    ctx.fillRect(wellCX - wellW / 2 + 2, waterY, wellW - 4, wellDepth * 0.27);
-    ctx.strokeStyle = 'rgba(56,189,248,0.45)'; ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(wellCX - wellW / 2 + 2, waterY);
-    ctx.lineTo(wellCX + wellW / 2 - 2, waterY);
-    ctx.stroke();
-
-    // Drum (axle) at top of well, positioned so its right tangent edge (drumX + r) aligns with wellCX
-    const drumX = wellCX - r, drumY = wellTop - r - 2;
-    ctx.beginPath(); ctx.arc(drumX, drumY, r, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(45,212,191,0.14)';
-    ctx.strokeStyle = 'rgba(45,212,191,0.75)'; ctx.lineWidth = 2;
-    ctx.fill(); ctx.stroke();
-
-    // Rotating spokes on the well drum so rotation is visible
-    for (let i = 0; i < 4; i++) {
-      const a = crankAngle + i * Math.PI / 2;
-      ctx.beginPath();
-      ctx.moveTo(drumX, drumY);
-      ctx.lineTo(drumX + r * Math.cos(a), drumY + r * Math.sin(a));
-      ctx.strokeStyle = 'rgba(45,212,191,0.45)'; ctx.lineWidth = 1.2;
-      ctx.stroke();
-    }
-
-    // Rope from right tangent edge of drum (drumX + r = wellCX, drumY) down to bucket
-    const ropeStartY = drumY;
-    const bucketTopY = (drumY + r) + (maxRope - bucketRise);
-
-    ctx.beginPath();
-    ctx.moveTo(wellCX, ropeStartY);
-    ctx.lineTo(wellCX, bucketTopY);
-    ctx.strokeStyle = 'rgba(200,165,90,0.85)'; ctx.lineWidth = 2; ctx.stroke();
-
-    // Bucket
-    const bW = 28, bH = 22;
-    ctx.fillStyle = 'rgba(90,60,25,0.7)';
-    ctx.strokeStyle = 'rgba(180,130,55,0.85)'; ctx.lineWidth = 1.5;
-    ctx.fillRect(wellCX - bW / 2, bucketTopY, bW, bH);
-    ctx.strokeRect(wellCX - bW / 2, bucketTopY, bW, bH);
-
-    // Water in bucket near top
-    if (bucketRise > maxRope * 0.65) {
-      ctx.fillStyle = 'rgba(56,189,248,0.5)';
-      ctx.fillRect(wellCX - bW / 2 + 2, bucketTopY + bH * 0.45, bW - 4, bH * 0.48);
-    }
-
-    // Bucket weight label
-    ctx.font = 'bold 9px Inter,sans-serif'; ctx.textAlign = 'center';
-    ctx.fillStyle = 'rgba(220,210,248,0.7)';
-    ctx.fillText(Wt + ' N', wellCX, bucketTopY + bH + 12);
-
-    /* Shaft connecting crank to drum (dashed) */
-    ctx.setLineDash([4, 3]);
-    ctx.beginPath(); ctx.moveTo(c.x, c.y); ctx.lineTo(drumX, drumY);
-    ctx.strokeStyle = 'rgba(200,165,90,0.25)'; ctx.lineWidth = 1.5; ctx.stroke();
-    ctx.setLineDash([]);
-
-    /* Crank wheel */
-    ctx.beginPath(); ctx.arc(c.x, c.y, R, 0, Math.PI * 2);
-    ctx.strokeStyle = 'rgba(245,158,11,0.65)'; ctx.lineWidth = 2.5; ctx.stroke();
-
-    // Crank spokes (4)
-    for (let i = 0; i < 4; i++) {
-      const a = crankAngle + i * Math.PI / 2;
-      ctx.beginPath();
-      ctx.moveTo(c.x + r * Math.cos(a), c.y + r * Math.sin(a));
-      ctx.lineTo(c.x + R * Math.cos(a), c.y + R * Math.sin(a));
-      ctx.strokeStyle = 'rgba(245,158,11,0.35)'; ctx.lineWidth = 1.5; ctx.stroke();
-    }
-
-    // Axle hub
-    ctx.beginPath(); ctx.arc(c.x, c.y, r, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(45,212,191,0.12)';
-    ctx.strokeStyle = 'rgba(45,212,191,0.7)'; ctx.lineWidth = 2;
-    ctx.fill(); ctx.stroke();
-
-    // Center dot
-    ctx.beginPath(); ctx.arc(c.x, c.y, 3.5, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(255,255,255,0.6)'; ctx.fill();
-
-    // Crank handle
-    const hx = c.x + R * Math.cos(crankAngle);
-    const hy = c.y + R * Math.sin(crankAngle);
-    ctx.beginPath(); ctx.arc(hx, hy, 9, 0, Math.PI * 2);
-    ctx.fillStyle = dragging ? '#f59e0b' : 'rgba(245,158,11,0.55)';
-    ctx.strokeStyle = '#fde68a'; ctx.lineWidth = 1.8;
-    ctx.fill(); ctx.stroke();
-
-    // Instruction hint
-    if (!dragging && ropeWound < 3) {
-      ctx.font = 'bold 12px Inter,sans-serif'; ctx.textAlign = 'center';
-      ctx.fillStyle = 'rgba(245,158,11,0.65)';
-      ctx.fillText('Grab the handle — drag to crank!', c.x, c.y + R + 22);
-    }
-
-    // Labels
-    ctx.font = '600 10px Inter,sans-serif'; ctx.textAlign = 'center';
-    ctx.fillStyle = 'rgba(245,158,11,0.78)';
-    ctx.fillText('R = ' + R, c.x, c.y - R - 10);
-    ctx.fillStyle = 'rgba(45,212,191,0.78)';
-    ctx.fillText('r = ' + r, c.x + r + 18, c.y - 4);
-    ctx.fillStyle = 'rgba(200,195,240,0.55)';
-    ctx.fillText('MA = ' + MA + '  →  push ' + crankForce + ' N to lift ' + Wt + ' N', W / 2, H - 8);
-
-  }
-  SimKit.loop(draw, { el: SimKit.stage('#winchCanvas') });
-})();
-</script>
+<script src="../../../assets/js/lessons/wheel-and-axle.js"></script>
+<script type="module" src="../../../assets/js/lessons/wheel-axle-yard.mjs"></script>
 <script src="../../../assets/js/lesson-print-button.js"></script>
 <script src="../../../assets/js/photo-lightbox.js"></script>
 

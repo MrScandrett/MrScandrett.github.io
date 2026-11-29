@@ -32,7 +32,7 @@
               <p class="fe-kicker">Engineering · Machines · Friction</p>
               <h1 id="fe-title">Friction and Efficiency: <span>where the work goes</span></h1>
               <p class="fe-lede">The Simple Machines Lab pretends nothing rubs. Real ramps, pulleys and screws always lose some work to friction, and you can measure exactly how much.</p>
-              <div class="fe-meta"><span>Grades 6–9</span><span>45–60 minutes</span><span>Tilting-ramp sim</span><span>Book-and-coin test</span></div>
+              <div class="fe-meta"><span>Grades 6–9</span><span>45–60 minutes</span><span>3D friction yard</span><span>Book-and-coin test</span></div>
               <a class="fe-back" href="../../../steam-lessons.html#module-engineering">← Back to Engineering</a> · <a class="fe-back" href="simple-machines-lab.html">Start frictionless: Simple Machines Lab</a>
             </div>
             <svg class="fe-hero-art" viewBox="0 0 380 170" role="img" aria-labelledby="fe-art-title">
@@ -58,6 +58,19 @@
               <article><h3>Kinetic friction (sliding)</h3><p>Acts while things slide. It is a steady drag, usually a bit smaller than the grip limit. That is why the box "gives".</p></article>
               <article><h3>Normal force (N)</h3><p>How hard the two surfaces press together. A heavier box presses harder, so its friction is bigger. On a ramp, the surface carries only part of the weight.</p></article>
             </div>
+            <div class="fe-zoom" data-fe-contact data-night-keep>
+              <div class="fe-zoom-head">
+                <p class="fe-label">Zoom into the contact · about 10 000 ×</p>
+                <p>Even a polished surface is a mountain range up close. The block only touches the ramp at the tips of its bumps, and those tiny spots grip. Press harder and the bumps squash, so more spots touch: that is why friction grows with the normal force.</p>
+              </div>
+              <svg id="fe-contact-svg" class="fe-zoom-svg" viewBox="0 0 640 240" role="img" aria-label="Magnified edge of a block resting on a ramp"></svg>
+              <div class="fe-zoom-controls" data-memory-ignore>
+                <label class="fe-field" for="fe-press"><span>Press together (normal force)</span><input id="fe-press" type="range" min="0" max="100" step="1" value="35" /></label>
+                <label class="fe-check-row"><input id="fe-oil" type="checkbox" /> Add oil</label>
+                <button class="fe-btn" type="button" id="fe-contact-slide" aria-pressed="false">Slide it</button>
+              </div>
+              <p class="fe-zoom-out" id="fe-contact-out" aria-live="polite"></p>
+            </div>
             <p style="margin-top:.9rem">The <strong>coefficient of friction</strong> μ ("mew") says how grippy a pair of surfaces is. It has no units: it is a ratio.</p>
             <div class="fe-eq">μ = friction force ÷ normal force<br>friction = μ × N &nbsp;&nbsp;(static: <em>up to</em> μs × N · sliding: μk × N)</div>
             <div class="fe-check">
@@ -79,6 +92,7 @@
                 <div class="fe-calc" data-memory-ignore>
                   <label for="fe-angle-in">My coin slid at <input id="fe-angle-in" type="number" min="1" max="80" step="0.5" value="22" inputmode="decimal" /> °</label>
                   <p id="fe-angle-out" aria-live="polite">μ = tan 22° ≈ 0.40: about wood on wood.</p>
+                  <svg id="fe-angle-svg" class="fe-angle-svg" data-present="off" viewBox="0 0 340 200" role="img" aria-label="The book tilted at your angle, with its rise and run"></svg>
                 </div>
               </div>
             </div>
@@ -89,9 +103,17 @@
             <p>A 2 m ramp, one block and a rope. <strong>Tilt</strong> the ramp slowly and watch for the moment the block slips: that is the friction angle test. <strong>Pull it up</strong> to see where the work goes, then <strong>Let go</strong> at the top: does it hold, or slide back?</p>
             <div class="fe-lab" data-fe-lab data-night-keep>
               <div class="fe-grid">
-                <figure class="fe-stage" style="margin:0">
-                  <canvas id="fe-canvas" role="img" aria-label="A block on a tilting ramp with force arrows and an energy bar chart"></canvas>
-                </figure>
+                <div class="fe-views">
+                  <div class="fe-yard" data-fe-yard data-present hidden>
+                    <canvas aria-label="Three-dimensional friction yard: a block on a hinged ramp. Drag the ramp to tilt it, or use the angle slider."></canvas>
+                    <div class="fe-yard-tools"><span>Drag the ramp to tilt it · drag the floor to look around</span><span class="fe-yard-buttons"><button type="button" data-fe-yard-forces aria-pressed="false">➜ Show forces</button><button type="button" data-fe-yard-view>Reset view</button></span></div>
+                    <div class="fe-yard-readout" hidden></div>
+                  </div>
+                  <figure class="fe-stage" style="margin:0">
+                    <canvas id="fe-canvas" role="img" aria-label="A block on a tilting ramp with force arrows and an energy bar chart"></canvas>
+                  </figure>
+                  <p class="fe-views-note">Above: the yard in 3D. Below: the same block as a force diagram, with an energy bar chart that fills as it moves.</p>
+                </div>
                 <div class="fe-side" data-memory-ignore>
                   <div class="fe-box">
                     <label class="fe-field" for="fe-tilt"><span>Ramp angle θ <output id="fe-tilt-o">15°</output></span><input id="fe-tilt" type="range" min="0" max="60" step="0.5" value="15" /></label>
@@ -104,6 +126,11 @@
                       <button class="fe-btn" type="button" id="fe-reset">Reset</button>
                     </div>
                     <p class="fe-status" id="fe-status" aria-live="polite"></p>
+                  </div>
+                  <div class="fe-box fe-chart-box" data-present>
+                    <p class="fe-label">Efficiency if you pull it up</p>
+                    <div class="fe-chart"><canvas id="fe-eff-chart" role="img" aria-label="Efficiency of pulling up the ramp against its angle"></canvas></div>
+                    <p class="fe-chart-note"><span class="fe-swatch"></span> Gentle enough to hold by itself. The dot is your ramp; the dotted line is 50 %.</p>
                   </div>
                 </div>
               </div>
@@ -138,7 +165,10 @@
                 <label class="fe-field" for="fe-sheave"><span>Each wheel passes on <output id="fe-sheave-o">90 %</output></span><input id="fe-sheave" type="range" min="0.8" max="1" step="0.01" value="0.9" /></label>
                 <label class="fe-field" for="fe-load"><span>Load <output id="fe-load-o">20 kg</output></span><input id="fe-load" type="range" min="5" max="60" step="5" value="20" /></label>
               </div>
-              <dl class="fe-readout fe-readout-light" id="fe-pulley-out"></dl>
+              <div class="fe-pulley-body">
+                <svg id="fe-tackle-svg" class="fe-tackle" viewBox="0 0 400 320" role="img" aria-label="Block and tackle drawing" data-night-keep></svg>
+                <dl class="fe-readout fe-readout-light" id="fe-pulley-out"></dl>
+              </div>
               <p class="fe-note-light">More strands means less pull, but every extra wheel adds rubbing, so efficiency drops. Engineers stop adding wheels when the next one saves too little.</p>
             </div>
           </section>
@@ -148,10 +178,21 @@
             <p>In the Ramp Lab, a block on a gentle ramp stays put when you let go of the rope. The ramp is <strong>self-locking</strong>: it is gentler than the friction angle (θ ≤ ρ), so grip can hold the load. On a steeper ramp the block slides back down.</p>
             <p>There is a catch. If sliding friction were as strong as grip, a ramp right at the friction angle would be <strong>exactly 50 %</strong> efficient going up, and any gentler (locking) ramp worse. Holding by itself and being efficient pull in opposite directions.</p>
             <p>A <strong>screw</strong> is a ramp wrapped round a rod. Its slope is the <strong>lead angle</strong> λ. The screw is pushed sideways round the rod rather than along the slope, which gives a slightly different formula, but the same rule: it locks when λ ≤ ρ, and a thread that locks wastes at least half the work.</p>
-            <div class="fe-eq">screw efficiency η = tan λ ÷ tan(λ + ρ) &nbsp;&nbsp; self-locking when λ ≤ ρ</div>
+            <div class="fe-split">
+              <figure data-zoomable class="fe-figure">
+                <img src="../../../assets/images/lessons/friction-and-efficiency/screw-unrolled.svg" alt="One turn of a screw thread unrolled into a right triangle: the base is once round the rod, the height is the lead, the slope is the lead angle lambda. Wrapped back round a rod it becomes the thread." width="560" height="300" />
+                <figcaption>Cut a paper triangle, colour its slope and roll it round a pencil: the slope becomes a thread. A gentle slope (small λ) gives tight threads that hold; a steep one gives fast threads that slip back.</figcaption>
+              </figure>
+              <div class="fe-screw" data-memory-ignore data-present>
+                <div class="fe-eq">screw efficiency η = tan λ ÷ tan(λ + ρ) &nbsp;&nbsp; self-locking when λ ≤ ρ</div>
+                <label class="fe-field" for="fe-screw-mu"><span>Thread friction μ <output id="fe-screw-mu-o">0.15</output></span><input id="fe-screw-mu" type="range" min="0.05" max="0.4" step="0.01" value="0.15" /></label>
+                <div class="fe-chart fe-chart-light" data-night-keep><canvas id="fe-screw-chart" role="img" aria-label="Screw efficiency against lead angle"></canvas></div>
+                <p class="fe-chart-note fe-chart-note-light">Green zone: the thread holds its load. Every dot in it is under 50 %. Hover a table row to find it on the curve.</p>
+              </div>
+            </div>
             <div class="fe-table-wrap">
               <table class="fe-table">
-                <caption>A steel screw in a bronze nut, μ = 0.15, so ρ ≈ 8.5°</caption>
+                <caption id="fe-screw-caption">A steel screw in a bronze nut, μ = 0.15, so ρ ≈ 8.5°</caption>
                 <thead><tr><th scope="col">Lead angle λ</th><th scope="col">Example</th><th scope="col">Efficiency</th><th scope="col">Let go of the handle</th></tr></thead>
                 <tbody>
                   <tr data-lead="2" data-mu="0.15"><th scope="row">2°</th><td>Car scissor jack</td><td>19 %</td><td>Holds</td></tr>
@@ -219,6 +260,8 @@
   <script src="../../../assets/js/sim-kit.js"></script>
   <script src="../../../assets/js/lessons/friction-core.js"></script>
   <script src="../../../assets/js/lessons/friction-and-efficiency.js"></script>
+  <script src="../../../assets/js/lessons/friction-diagrams.js"></script>
+  <script type="module" src="../../../assets/js/lessons/friction-yard.mjs"></script>
   <script src="../../../assets/js/lesson-layout.js"></script>
   <script src="../../../assets/js/site-glossary.js"></script>
   <script src="../../../assets/js/photo-lightbox.js"></script>
