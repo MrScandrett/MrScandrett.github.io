@@ -5,11 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Henry Ford · Mr. Scandrett's ClassroomOS</title>
   <link rel="icon" type="image/svg+xml" href="../../../assets/images/favicon.svg" />
-  <meta name="description" content="Explore Henry Ford's life as an engineer and industrialist — the moving assembly line, interchangeable parts, the Model T, and the birth of mass production." />
+  <meta name="description" content="Explore Henry Ford's life and engineering — inspect a modular 3D Model T car, explode its subsystems, run its planetary transmission, and bolt it together on the moving assembly line." />
   <link rel="stylesheet" href="../../../assets/css/classroom-home.css" />
   <link rel="stylesheet" href="../../../assets/css/lesson-layout.css" />
   <link rel="stylesheet" href="../../../assets/css/lessons/figure-lesson.css" />
   <link rel="stylesheet" href="../../../assets/css/components/photo-gallery.css" />
+  <link rel="stylesheet" href="../../../assets/css/lessons/henry-ford-model-t.css" />
   <style>
     :root { --fl-accent: #111827; --fl-accent-2: #b91c1c; --fl-ink: #14100b; }
   </style>
@@ -59,6 +60,7 @@
         </section>
 
         <nav class="ll-lesson-steps" aria-label="Lesson sections">
+          <a href="#fl-sec-anatomy">Model T Anatomy</a>
           <a href="#fl-sec-bio">Biography</a>
           <a href="#fl-sec-timeline">Timeline</a>
           <a href="#fl-sec-science">The Engineering</a>
@@ -66,6 +68,146 @@
           <a href="#fl-sec-legacy">Legacy</a>
           <a href="#fl-sec-practice">Practice</a>
         </nav>
+
+        <!-- Modular Model T Engineering Anatomy Lab -->
+        <section class="fl-card" id="fl-sec-anatomy" style="--card-accent:#b91c1c;">
+          <h2>Modular Model T Engineering Anatomy</h2>
+          <p>To make cars affordable, Ford simplified every subsystem into rugged, interchangeable modules. Drag to orbit, click any part to inspect its engineering, slide <strong>Exploded View</strong> to separate all eight sub-assemblies, or switch to the <strong>Highland Park Assembly Line</strong> to bolt a Model T together in station order.</p>
+
+          <div class="fl-lab mt-lab" id="mt-lab" data-memory-ignore>
+            <div class="mt-topbar">
+              <div class="mt-mode-tabs" role="tablist" aria-label="Model T lab mode">
+                <button type="button" class="mt-mode-tab is-active" id="mt-tab-explore" role="tab" aria-selected="true" data-mt-mode="explore">Explore &amp; Explode</button>
+                <button type="button" class="mt-mode-tab" id="mt-tab-assemble" role="tab" aria-selected="false" tabindex="-1" data-mt-mode="assemble">Highland Park Assembly Line</button>
+              </div>
+              <div class="mt-quick-actions" role="group" aria-label="Model presets and cutaway controls">
+                <button type="button" class="mt-chip-btn" data-mt-preset="full">Assembled</button>
+                <button type="button" class="mt-chip-btn" data-mt-preset="exploded">Exploded</button>
+                <button type="button" class="mt-chip-btn" data-mt-preset="chassis">Chassis Only</button>
+                <button type="button" class="mt-chip-btn" data-mt-preset="powertrain">Powertrain X-Ray</button>
+                <button type="button" class="mt-chip-btn" id="mt-xray-btn" aria-pressed="false">X-Ray Cutaway</button>
+                <button type="button" class="mt-chip-btn" id="mt-finish-btn">Paint: 1914 Japan Black</button>
+              </div>
+            </div>
+
+            <div class="mt-assembly-bar" id="mt-assembly-bar" hidden>
+              <div class="mt-assembly-head">
+                <strong id="mt-assembly-count">0 / 8 stations bolted</strong>
+                <span id="mt-assembly-time">Line: 0 min vs. Craft: 0 hr</span>
+              </div>
+              <div class="mt-assembly-track" aria-hidden="true">
+                <div class="mt-assembly-fill" id="mt-assembly-fill"></div>
+              </div>
+              <div class="mt-assembly-foot">
+                <p class="mt-assembly-msg" id="mt-assembly-msg" aria-live="polite" data-tone="info">Station 1 ready: bolt the Vanadium Steel Ladder Frame onto the Highland Park line first.</p>
+                <div class="fl-lab-buttons">
+                  <button type="button" id="mt-assembly-next">Install Station 1: Chassis Frame</button>
+                  <button type="button" id="mt-assembly-reset">Reset Line</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="mt-workbench">
+              <div class="mt-viewport-col">
+                <div class="mt-stage">
+                  <canvas id="mt-canvas" role="img" aria-label="Interactive 3D modular Ford Model T cutaway showing frame, axles, inline-4 engine, planetary transmission, brass radiator, gravity fuel tank, pedals, and touring body"></canvas>
+                  <div id="mt-svg-fallback" class="mt-svg-fallback" hidden></div>
+                  <div class="mt-stage-hint">Drag to orbit · Scroll to zoom · Click any module</div>
+                </div>
+
+                <div class="mt-cam-bar" role="group" aria-label="Camera views">
+                  <span class="mt-cam-label">View:</span>
+                  <button type="button" class="mt-chip-btn is-active" data-mt-cam="threeQuarter">3/4 Hero</button>
+                  <button type="button" class="mt-chip-btn" data-mt-cam="engine">Engine Bay</button>
+                  <button type="button" class="mt-chip-btn" data-mt-cam="drivetrain">Planetary Gearbox</button>
+                  <button type="button" class="mt-chip-btn" data-mt-cam="controls">Pedals &amp; Wheel</button>
+                  <button type="button" class="mt-chip-btn" data-mt-cam="top">Top Plan</button>
+                  <button type="button" class="mt-chip-btn" data-mt-cam="side">Side Profile</button>
+                </div>
+
+                <div class="mt-sliders-row">
+                  <label class="mt-slider-field" for="mt-explode">
+                    <span>Exploded View: <output id="mt-explode-out" for="mt-explode">0%</output></span>
+                    <input type="range" id="mt-explode" min="0" max="100" step="1" value="0" />
+                  </label>
+                  <label class="mt-slider-field" for="mt-rpm">
+                    <span>Hand Throttle: <output id="mt-rpm-out" for="mt-rpm">800 RPM</output></span>
+                    <input type="range" id="mt-rpm" min="400" max="1600" step="50" value="800" />
+                  </label>
+                </div>
+
+                <div class="mt-drivetrain-box">
+                  <div class="mt-drivetrain-head">
+                    <h3>Planetary Transmission &amp; Live Drivetrain</h3>
+                    <div class="fl-lab-buttons">
+                      <button type="button" id="mt-play-btn" aria-pressed="true">Pause Engine</button>
+                    </div>
+                  </div>
+                  <div class="mt-gear-row" role="group" aria-label="Planetary gear selection">
+                    <button type="button" class="mt-chip-btn" data-mt-gear="neutral" aria-pressed="false">Neutral</button>
+                    <button type="button" class="mt-chip-btn is-active" data-mt-gear="low" aria-pressed="true">Low (2.75:1)</button>
+                    <button type="button" class="mt-chip-btn" data-mt-gear="high" aria-pressed="false">High (1:1)</button>
+                    <button type="button" class="mt-chip-btn" data-mt-gear="reverse" aria-pressed="false">Reverse (4:1)</button>
+                  </div>
+                  <div class="mt-telemetry-grid">
+                    <div class="mt-tel-card">
+                      <span class="mt-tel-label">Torque Tube Shaft</span>
+                      <span class="mt-tel-val" id="mt-tel-shaft">290.9 RPM</span>
+                    </div>
+                    <div class="mt-tel-card">
+                      <span class="mt-tel-label">30-in Rear Wheels</span>
+                      <span class="mt-tel-val" id="mt-tel-wheels">80.1 RPM</span>
+                    </div>
+                    <div class="mt-tel-card">
+                      <span class="mt-tel-label">Ground Speed</span>
+                      <span class="mt-tel-val" id="mt-tel-speed">7.1 mph</span>
+                    </div>
+                  </div>
+                  <p class="mt-tel-hint" id="mt-tel-hint" aria-live="polite">Low (2.75:1): Hold Left (C) pedal all the way down</p>
+                </div>
+              </div>
+
+              <div class="mt-inspector-col">
+                <div>
+                  <h3 style="margin:0 0 0.4rem;font-size:0.95rem;">8 Modular Sub-Assemblies</h3>
+                  <div class="mt-module-grid" id="mt-module-list"></div>
+                </div>
+
+                <article class="mt-inspector-card" aria-live="polite">
+                  <span class="mt-insp-badge" id="mt-insp-badge">Station 3 · Powertrain</span>
+                  <h4 id="mt-insp-title">20 HP L-Head Inline-4 Engine</h4>
+                  <p class="mt-insp-tagline" id="mt-insp-tagline"></p>
+                  <ul class="mt-insp-specs" id="mt-insp-specs"></ul>
+                  <div class="mt-insp-block">
+                    <strong>How It Works</strong>
+                    <p id="mt-insp-how"></p>
+                  </div>
+                  <div class="mt-insp-block">
+                    <strong>Ford's Engineering Breakthrough</strong>
+                    <p id="mt-insp-innov"></p>
+                  </div>
+                  <div class="mt-insp-block">
+                    <strong>Design Trade-off</strong>
+                    <p id="mt-insp-tradeoff"></p>
+                  </div>
+                  <div class="mt-insp-actions">
+                    <button type="button" class="mt-chip-btn" id="mt-insp-focus">Focus Camera</button>
+                    <button type="button" class="mt-chip-btn" id="mt-insp-action">Hide Layer</button>
+                  </div>
+                </article>
+              </div>
+            </div>
+
+            <ul class="fl-lab-goals" aria-label="Anatomy exploration challenges">
+              <li id="mt-goal-inspect" data-ok="false">Inspect all 8 Model T sub-assemblies</li>
+              <li id="mt-goal-explode" data-ok="false">Use Exploded View (50%+) &amp; X-Ray Cutaway</li>
+              <li id="mt-goal-gears" data-ok="false">Test Low, High, and Reverse planetary gears</li>
+              <li id="mt-goal-assemble" data-ok="false">Complete all 8 Highland Park assembly stations</li>
+            </ul>
+          </div>
+
+          <div class="fl-callout a1"><strong>Try this:</strong> Switch on <strong>X-Ray Cutaway</strong>, select <strong>Planetary Gearbox</strong>, and shift between <strong>Low</strong>, <strong>High</strong>, and <strong>Reverse</strong> while watching the pistons, drums, and wheels. Then click <strong>6 · Gravity Fuel</strong> to learn why Model T drivers sometimes climbed steep hills backward!</div>
+        </section>
 
         <!-- Biography -->
         <section class="fl-card" id="fl-sec-bio" style="--card-accent:#111827;">
@@ -342,6 +484,38 @@
               <div class="fl-hint" id="flhint-8">Hint: In the 1920s, Ford published writings promoting antisemitic views, a serious and troubling part of his historical record.</div>
             </div>
 
+            <div class="fl-problem">
+              <p><span class="ll-badge" data-tone="mid">Medium</span>9. How did the Model T circulate coolant between its engine block and brass radiator without a water pump?</p>
+              <div class="fl-problem-row">
+                <select class="fl-ans-input" id="flans-9" style="width:320px;">
+                  <option value="">Choose…</option>
+                  <option value="air">Air-cooled fins like a motorcycle engine</option>
+                  <option value="thermosiphon">Thermo-siphon convection (hot water rises, cool water sinks)</option>
+                  <option value="oil">Pressurized oil sprayed from the transmission</option>
+                  <option value="steam">High-pressure steam vented straight to the exhaust</option>
+                </select>
+                <button class="fl-check-btn" onclick="flCheckText(9,'thermosiphon')">Check</button>
+                <span class="fl-feedback" id="flfb-9"></span>
+              </div>
+              <div class="fl-hint" id="flhint-9">Hint: Check Station 5 (Brass Radiator &amp; Thermo-Siphon Cooling) — heated water becomes less dense and rises naturally through the upper hose.</div>
+            </div>
+
+            <div class="fl-problem">
+              <p><span class="ll-badge" data-tone="hard">Challenge</span>10. Why did early Model T drivers sometimes have to drive up steep hills in Reverse when low on gasoline?</p>
+              <div class="fl-problem-row">
+                <select class="fl-ans-input" id="flans-10" style="width:360px;">
+                  <option value="">Choose…</option>
+                  <option value="torque">High gear had more torque than Reverse</option>
+                  <option value="gravity">The gravity-fed under-seat fuel tank sat lower than the carburetor on steep climbs</option>
+                  <option value="cooling">The brass radiator only cooled the block while backing up</option>
+                  <option value="brakes">The foot brake only worked when moving backward</option>
+                </select>
+                <button class="fl-check-btn" onclick="flCheckText(10,'gravity')">Check</button>
+                <span class="fl-feedback" id="flfb-10"></span>
+              </div>
+              <div class="fl-hint" id="flhint-10">Hint: Inspect Station 6 (Gravity-Fed Under-Seat Fuel System) — without a fuel pump, gasoline only reached the carburetor when the tank stayed higher than the engine.</div>
+            </div>
+
           </div>
         </section>
 
@@ -360,5 +534,7 @@
 <script src="../../../assets/js/lesson-print-button.js"></script>
 <script src="../../../assets/js/video-embed.js"></script>
 <script src="../../../assets/js/photo-lightbox.js"></script>
+<script src="../../../assets/js/sim-kit.js"></script>
+<script type="module" src="../../../assets/js/lessons/henry-ford-model-t-app.mjs"></script>
 </body>
 </html>
