@@ -193,6 +193,14 @@
       return soloGuitar(src,settings);
     }
     if (m==='original') return result;
+    // A hand-written solo-piano arrangement (all parts, written for two hands) replaces the automatic reduction.
+    if (m==='piano' && src.pianoArrangement) {
+      Object.assign(result,JSON.parse(JSON.stringify(src.pianoArrangement)));
+      delete result.pianoArrangement; delete result.expressions;
+      result.instrument='piano';result.grand=result.staves.length===2;
+      result.source={...result.source,label:result.source.label+' · ClassroomOS solo-piano arrangement'};
+      return result;
+    }
     if(m==='piano') {
       // A solo pianist can be notated on four staves (e.g. Rachmaninoff's
       // Op. 3 No. 2). Staff count alone must never trigger a reduction.

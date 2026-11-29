@@ -34,7 +34,7 @@
     searchInput: document.getElementById('ww-search-input'),
     searchResults: document.getElementById('ww-search-results'),
     geoBtn: document.getElementById('ww-geo-btn'),
-    presetChips: document.querySelectorAll('.ww-preset-chip'),
+    climateSelect: document.getElementById('ww-climate-select'),
 
     // Station Observatory
     stationCoords: document.getElementById('ww-station-coords'),
@@ -167,9 +167,10 @@
     const requestId = ++weatherRequestId;
     activeLocation = location;
     mapCenter = null;
+    if (els.climateSelect) els.climateSelect.value = location.id || '';
     window.dispatchEvent(new CustomEvent('ww:location', { detail: { location } }));
     try {
-      if (els.dialCondition) els.dialCondition.textContent = 'Updating atmospheric readings...';
+      if (els.dialCondition) els.dialCondition.textContent = 'Updating…';
       if (els.heroCity) els.heroCity.textContent = location.label;
       if (els.heroTemp) els.heroTemp.textContent = '--°';
       if (els.heroCondition) els.heroCondition.textContent = 'Updating local conditions…';
@@ -591,7 +592,7 @@
       }
     }
     if (els.stationFeed) {
-      els.stationFeed.textContent = data.isSimulated ? 'Simulated Climate Model' : 'Live Open-Meteo Telemetry';
+      els.stationFeed.textContent = data.isSimulated ? 'Example data: live feed unavailable' : 'Live Open-Meteo data';
     }
 
     els.dialCity.textContent = data.location.label;
@@ -601,7 +602,7 @@
     els.dialCondition.textContent = data.condition;
     if (els.heroCity) els.heroCity.textContent = data.location.label;
     if (els.heroTemp) els.heroTemp.textContent = `${tempVal(data.temperature)}${tempUnit}`;
-    if (els.heroCondition) els.heroCondition.textContent = data.condition;
+    if (els.heroCondition) els.heroCondition.textContent = data.isSimulated ? `${data.condition} · example data` : data.condition;
     els.dialFeels.textContent = `Feels like ${tempVal(data.feelsLike)}${tempUnit}`;
     if (els.dialSpread) els.dialSpread.textContent = `Dew spread ${dewSpreadDisplay}${tempUnit} · ${data.dewComfort.category}`;
     if (els.dialRain) els.dialRain.textContent = `Rain chance ${data.rainChance}%`;
@@ -727,7 +728,7 @@
       if (!driving.hazards.length) {
         els.hazardsGrid.innerHTML = `
           <div class="ww-hazard-card">
-            <h4 class="ww-hazard-title">✅ No Major Atmospheric Road Hazards</h4>
+            <h4 class="ww-hazard-title">✅ No weather hazards on the road</h4>
             <p class="ww-hazard-desc">Road conditions are currently nominal. Standard safe driving precautions and posted speed limits apply.</p>
           </div>
         `;
@@ -910,9 +911,7 @@
         warmBtn.classList.remove('is-active');
         if (noteEl) {
           noteEl.innerHTML = `
-            <strong>Cold Front Dynamics:</strong> Cold, dense polar air advances like a snowplow wedge under light, warm moist air.
-            The steep upward push forces vigorous vertical convection, generating towering <em>cumulonimbus clouds</em>, sharp squall lines,
-            intense downpours, lightning, and a sudden drop in temperature and dew point behind the front.
+            <strong>Cold front:</strong> Heavy cold air pushes under warm, moist air like a snowplow. The warm air is shoved up fast, building tall <em>cumulonimbus</em> clouds, a line of storms, heavy rain and lightning. Behind the front it turns cooler and drier.
           `;
         }
       });
@@ -924,10 +923,7 @@
         coldBtn.classList.remove('is-active');
         if (noteEl) {
           noteEl.innerHTML = `
-            <strong>Warm Front Dynamics:</strong> Warm, buoyant tropical air glides gently up and over a retreating wedge of cold air.
-            Because the slope is very gradual (1:200), the air expands and cools over hundreds of miles, creating a wide sequence of
-            layered clouds: first high wispy <em>cirrus</em>, then mid-level <em>altostratus</em>, and finally thick <em>nimbostratus</em> with
-            hours of steady, widespread rain.
+            <strong>Warm front:</strong> Light warm air slides slowly up and over cold air. The slope is gentle (about 1 in 200), so clouds form over hundreds of miles: first wispy <em>cirrus</em>, then gray <em>altostratus</em>, then thick <em>nimbostratus</em> with hours of steady rain.
           `;
         }
       });
@@ -1139,14 +1135,14 @@
       if (cloudReferenceDescription) cloudReferenceDescription.textContent = photo.description;
     }
     const descriptions = {
-      cumulus: '<strong>Cumulus Convection Dynamics:</strong> Sun-warmed ground heats parcels of surface air. Because warm air is buoyant, parcels accelerate upward. As they ascend into lower atmospheric pressure, they expand adiabatically and cool at 5.4°F per 1,000 ft until reaching the <em>Lifting Condensation Level</em> (<span id="ww-cloud-note-lcl">' + (cloudSim ? cloudSim.lclFeet.toLocaleString() : '4,545') + ' FT</span>). There, water vapor condenses into visible droplets, releasing latent heat and building towering cauliflower billows!',
-      cumulonimbus: '<strong>Cumulonimbus Violent Updrafts &amp; Rain:</strong> Intense solar heating or steep frontal uplift forces air up at 40–100 mph. The cloud pushes straight through the troposphere to the tropopause (40,000+ ft), where jet winds shear the top into a giant anvil. Massive precipitation shafts plunge to ground.',
-      stratus_fog: '<strong>Stratus &amp; Fog Layering:</strong> Formed when a widespread, moist air mass is cooled gently from below (radiation cooling on clear calm nights, or warm air blowing over a cold body of water). Very weak vertical motion keeps the cloud blanketed horizontally near ground.',
-      cirrus: '<strong>Cirrus Ice Physics:</strong> Pure hexagonal ice crystals cruising above 20,000 ft in temperatures colder than -30°F. Strong upper-troposphere jet winds stretch the falling ice plumes into long, curved fibrous streamers known as "mare\'s tails".',
-      chimney_smoke: '<strong>Chimney &amp; Industrial Plume Mechanics:</strong> High-temperature exhaust gases are significantly less dense than ambient air, shooting upward in a buoyant jet. As the plume climbs, viscous friction entrains surrounding cold air, creating swirling vortex billows that bend with atmospheric wind shear.',
-      volcano_ash: '<strong>Volcanic Pyroclastic Eruption:</strong> Sub-surface gas expansion blasts pulverised rock, glass shards, and sulfur dioxide miles into the sky. Hot thermal convection carries ash clouds into an umbrella plume while dense glowing embers arc back to earth under gravity.',
-      steam_vent: '<strong>Geothermal &amp; Pressure Steam Jet:</strong> Superheated water vapor escapes under pressure. It expands explosively, cooling rapidly in surrounding ambient air to condense into a brief brilliant white cloud of micro-droplets before evaporating into dry air.',
-      heavy_gas: '<strong>Dense Creeping Gas Dynamics:</strong> Heavy gases (such as cold carbon dioxide, sulfur hexafluoride, or chlorine vapor) are denser than atmospheric air (ρ > 1.2 kg/m³). They exhibit negative buoyancy, hugging the ground and cascading down hillsides into depressions.'
+      cumulus: '<strong>Cumulus:</strong> The sun warms the ground, which warms the air above it. Warm air is lighter, so bubbles of it rise. As they rise they spread out and cool, about 5.4°F every 1,000 ft. At the cloud base (<span id="ww-cloud-note-lcl">' + (cloudSim ? cloudSim.lclFeet.toLocaleString() : '4,545') + ' FT</span>) the water vapor turns into droplets and the cloud appears.',
+      cumulonimbus: '<strong>Cumulonimbus:</strong> Strong heating or a front shoves air upward at 40 to 100 mph. The cloud grows to the top of the weather layer, about 40,000 ft, where fast winds flatten it into an anvil. Heavy rain falls out of the bottom.',
+      stratus_fog: '<strong>Stratus and fog:</strong> A wide layer of moist air is cooled gently from below, on a clear calm night or when warm air drifts over cold water. The air barely rises, so the cloud stays flat and low.',
+      cirrus: '<strong>Cirrus:</strong> Ice crystals above 20,000 ft, where it is colder than -30°F. Fast winds up there stretch the falling ice into long curved streaks called "mare\'s tails".',
+      chimney_smoke: '<strong>Chimney smoke:</strong> Hot exhaust is lighter than the air around it, so it shoots upward. As it climbs it pulls in cooler air, curls into swirls, and bends with the wind.',
+      volcano_ash: '<strong>Volcano:</strong> Expanding gas blasts crushed rock, glass and sulfur dioxide miles into the sky. Hot air carries the ash up into an umbrella-shaped cloud while heavy glowing pieces fall back to the ground.',
+      steam_vent: '<strong>Steam jet:</strong> Very hot water vapor escapes under pressure. It spreads out and cools fast, making a short-lived white cloud of tiny droplets that then evaporates into the dry air.',
+      heavy_gas: '<strong>Heavy gas:</strong> Some gases, like cold carbon dioxide or chlorine, are heavier than air. They sink, hug the ground and flow downhill into low places.'
     };
 
     chips.forEach((chip) => {
@@ -1221,167 +1217,167 @@
     const specs = {
       temperature: {
         icon: '🌡️',
-        title: 'Air Temperature & Apparent Thermal Load',
+        title: 'Temperature and feels-like',
         reading: d
           ? (isMetric
             ? `${fToC(d.temperature)}°C (Feels like ${fToC(d.feelsLike)}°C · ${d.temperature}°F)`
             : `${d.temperature}°F (Feels like ${d.feelsLike}°F · ${fToC(d.temperature)}°C)`)
-          : 'Loading station telemetry…',
-        wing: 'Wing I · Observatory → Wing V · Layering',
-        instrument: 'Shielded Aspiration Thermometer / Thermistor',
+          : 'Loading…',
+        wing: 'Topics 1 and 10',
+        instrument: 'Thermometer in a shaded, ventilated box',
         units: '°F / °C (measured 1.5–2 m above grass in shade)',
-        mechanism: 'Measures the average translational kinetic energy of nitrogen and oxygen molecules, combined with wind and humidity for apparent temperature.',
+        mechanism: 'Temperature measures how fast the air molecules are moving. Feels-like adds the effect of wind and humidity.',
         significance: d
-          ? `Today's range is ${d.min}°F to ${d.max}°F / ${fToC(d.min)}°C to ${fToC(d.max)}°C (${d.condition}). Large diurnal swings occur under clear, dry skies; humid air damps cooling.`
-          : 'Thermal energy sets air density, saturation capacity, and human metabolic heat loss.',
+          ? `Today's range is ${d.min}°F to ${d.max}°F / ${fToC(d.min)}°C to ${fToC(d.max)}°C (${d.condition}). Clear, dry days swing the most from night to day; humid air cools off less at night.`
+          : 'Temperature sets how much water the air can hold and how fast your body loses heat.',
         href: '#clothing',
-        cta: 'Open Exhibit 10 · Thermal Layering →'
+        cta: 'What to wear →'
       },
       dew: {
         icon: '💧',
-        title: 'Dew Point Temperature (Absolute Moisture)',
+        title: 'Dew point',
         reading: d
           ? (isMetric
             ? `${((d.dewPoint - 32) * 5 / 9).toFixed(1)}°C (${d.dewPoint}°F · ${d.dewComfort.category})`
             : `${d.dewPoint}°F (${((d.dewPoint - 32) * 5 / 9).toFixed(1)}°C · ${d.dewComfort.category})`)
-          : 'Loading station telemetry…',
-        wing: 'Wing I · Observatory → Wing II · Cloud Lab',
-        instrument: 'Chilled-Mirror Hygrometer / Capacitive Psychrometer',
+          : 'Loading…',
+        wing: 'Topics 1 and 2',
+        instrument: 'Hygrometer (humidity sensor)',
         units: '°F / °C (vapor pressure saturation temperature)',
-        mechanism: 'The exact temperature to which an air parcel must be cooled at constant pressure to reach 100% saturation and condense liquid droplets.',
+        mechanism: 'The temperature the air would have to cool to before its water vapor turns into droplets.',
         significance: d
-          ? `${d.dewComfort.feel}. Unlike relative humidity, dew point directly measures water vapor mass in the air.`
-          : 'Dew points above 60°F fuel thunderstorms; above 70°F slow human sweat evaporation.',
+          ? `${d.dewComfort.feel}. Unlike relative humidity, dew point tells you how much water is actually in the air.`
+          : 'Dew points above 60°F feed thunderstorms; above 70°F, sweat barely dries.',
         href: '#clouds',
-        cta: 'Explore Exhibit 02 · Moisture & Cloud Lab →'
+        cta: 'Humidity, dew point and clouds →'
       },
       humidity: {
         icon: '💦',
-        title: 'Relative Humidity (Saturation Ratio)',
-        reading: d ? `${d.humidity}% RH` : 'Loading station telemetry…',
-        wing: 'Wing II · Hall of Water & Sky',
-        instrument: 'Thin-Film Polymer Capacitive Hygrometer',
+        title: 'Relative humidity',
+        reading: d ? `${d.humidity}% RH` : 'Loading…',
+        wing: 'Topic 2',
+        instrument: 'Hygrometer (humidity sensor)',
         units: 'Percent (%) of equilibrium vapor pressure at current T',
-        mechanism: 'Ratio of actual water vapor pressure to the maximum saturation vapor pressure possible at that temperature — which doubles roughly every 20°F.',
+        mechanism: 'How full the air is: the water it holds compared with the most it could hold at this temperature. That limit roughly doubles every 20°F.',
         significance: d
-          ? `At ${d.temperature}°F (${fToC(d.temperature)}°C) with ${d.dewPoint}°F dew point, the air holds ${d.humidity}% of its maximum vapor capacity.`
-          : 'Relative humidity routinely rises at night simply because temperature falls, even when no moisture is added.',
+          ? `At ${d.temperature}°F (${fToC(d.temperature)}°C) with ${d.dewPoint}°F dew point, the air holds ${d.humidity}% of the water it could.`
+          : 'Relative humidity rises at night just because the air cools, even when no water is added.',
         href: '#clouds',
-        cta: 'Compare RH vs Dew Point in Exhibit 02 →'
+        cta: 'Compare humidity and dew point →'
       },
       cloudbase: {
         icon: '☁️',
-        title: 'Cloud Base Altitude (LCL Ceiling)',
+        title: 'Cloud base height',
         reading: d
           ? (isMetric
             ? `${d.cloudBase.meters.toLocaleString()} m (~${d.cloudBase.feet.toLocaleString()} ft)`
             : `${d.cloudBase.feet.toLocaleString()} ft (~${d.cloudBase.meters.toLocaleString()} m)`)
-          : 'Loading station telemetry…',
-        wing: 'Wing II · Hall of Water & Sky',
-        instrument: 'Laser Ceilometer & LCL Thermodynamic Calculation',
+          : 'Loading…',
+        wing: 'Topic 2',
+        instrument: 'Laser ceilometer, or worked out from temperature and dew point',
         units: 'Feet or meters above ground level (AGL)',
-        mechanism: 'Rising convective parcels cool faster than their dew point by ~4.4°F per 1,000 ft. Condensation begins at H = ((T − Td) / 4.4) × 1,000 ft.',
+        mechanism: 'Rising air closes the gap to its dew point by about 4.4°F every 1,000 ft, so the cloud base is about (temperature − dew point) ÷ 4.4 × 1,000 ft.',
         significance: d
-          ? `A current T − Td spread of ${Math.max(0, d.temperature - d.dewPoint)}°F places convective cloud bases near ${d.cloudBase.feet.toLocaleString()} ft (${d.cloudBase.meters.toLocaleString()} m).`
-          : 'Lower cloud bases mean damp air near saturation; high bases indicate dry boundary layers.',
+          ? `A ${Math.max(0, d.temperature - d.dewPoint)}°F gap between temperature and dew point puts cloud bases near ${d.cloudBase.feet.toLocaleString()} ft (${d.cloudBase.meters.toLocaleString()} m).`
+          : 'Low cloud bases mean damp air; high bases mean dry air near the ground.',
         href: '#clouds',
-        cta: 'Calculate LCL in Exhibit 02 →'
+        cta: 'Work out the cloud base →'
       },
       pressure: {
         icon: '🧭',
-        title: 'Barometric Pressure (Atmospheric Column Weight)',
+        title: 'Air pressure',
         reading: d
           ? (isMetric
             ? `${d.pressure.hPa} hPa (${d.pressure.inHg} inHg · ${d.pressure.system})`
             : `${d.pressure.inHg} inHg (${d.pressure.hPa} hPa · ${d.pressure.system})`)
-          : 'Loading station telemetry…',
-        wing: 'Wing III · Hall of Air in Motion',
-        instrument: 'Aneroid / Silicon Piezoresistive Barometer',
+          : 'Loading…',
+        wing: 'Topic 4',
+        instrument: 'Barometer',
         units: 'Hectopascals (hPa / mb) or inches of mercury (inHg)',
-        mechanism: 'Measures the downward gravitational weight of the entire column of atmosphere above the station, corrected to mean sea level (standard = 1013.25 hPa).',
+        mechanism: 'The weight of all the air above you, adjusted to sea level. Normal is 1013 hPa (29.92 inHg).',
         significance: d
-          ? `Current column reads ${d.pressure.hPa} hPa / ${d.pressure.inHg} inHg (${d.pressure.system}). Rapid drops > 4 hPa in 3 hours signal an intensifying cyclone or front.`
-          : 'Horizontal pressure differences (gradients) initiate wind from High toward Low pressure.',
+          ? `Now ${d.pressure.hPa} hPa / ${d.pressure.inHg} inHg (${d.pressure.system}). A drop of more than 4 hPa in 3 hours means a storm or front is coming.`
+          : 'Air flows from high pressure toward low pressure, and that flow is wind.',
         href: '#fronts',
-        cta: 'Explore Wing III · Air Masses & Fronts →'
+        cta: 'Fronts and air pressure →'
       },
       wind: {
         icon: '🌬️',
-        title: 'Surface Wind Speed, Direction & Gusts',
+        title: 'Wind and gusts',
         reading: d
           ? (isMetric
             ? `${mphToKmh(d.wind)} km/h ${d.windCompass.short} (${d.wind} mph · Gusts ${mphToKmh(d.windGusts)} km/h · Bft ${d.beaufort.number})`
             : `${d.wind} mph ${d.windCompass.short} (${mphToKmh(d.wind)} km/h · Gusts ${d.windGusts} mph · Beaufort ${d.beaufort.number})`)
-          : 'Loading station telemetry…',
-        wing: 'Wing III · Air Motion → Wing IV · Storm Steering',
-        instrument: 'Ultrasonic Anemometer & Wind Vane (10 m tower)',
+          : 'Loading…',
+        wing: 'Topics 4 and 7',
+        instrument: 'Anemometer and wind vane on a 10 m pole',
         units: 'mph, km/h, knots, or m/s; named for direction air blows FROM',
-        mechanism: 'Driven by the Pressure Gradient Force and deflected right (Northern Hemisphere) by Earth\'s rotation (Coriolis effect), slowed by ground friction.',
+        mechanism: 'Wind blows from high to low pressure, is turned to the right by Earth\'s spin (in the north), and is slowed by the ground.',
         significance: d
-          ? `Flow is ${d.windCompass.full} (${d.beaufort.name}). Upper winds near 700 hPa steer storms, while low-level shear tilts updrafts.`
-          : 'Wind speed squared controls dynamic pressure on structures and chill factor on exposed skin.',
+          ? `Flow is ${d.windCompass.full} (${d.beaufort.name}). Winds about 10,000 ft up steer storms.`
+          : 'Double the wind speed and its push on buildings is four times as strong. Wind also chills bare skin.',
         href: '#outlook',
-        cta: 'Check Shear & Steering in Wing IV →'
+        cta: 'What a thunderstorm needs →'
       },
       uv: {
         icon: '☀️',
-        title: 'Ultraviolet (UV) Solar Irradiance',
-        reading: d ? `UV ${d.uvIndex} · ${d.uvInfo.category} (${d.uvInfo.burnTime})` : 'Loading station telemetry…',
-        wing: 'Wing I · Observatory → Wing V · Outdoor Readiness',
-        instrument: 'Broadband UV Pyranometer (290–400 nm)',
+        title: 'UV index',
+        reading: d ? `UV ${d.uvIndex} · ${d.uvInfo.category} (${d.uvInfo.burnTime})` : 'Loading…',
+        wing: 'Topics 1 and 10',
+        instrument: 'UV sensor',
         units: 'World Health Organization UV Index (0 to 11+)',
-        mechanism: 'Quantifies erythema-weighted shortwave solar UV-A and UV-B photons penetrating stratospheric ozone, clouds, and atmospheric path length.',
+        mechanism: 'Measures the sunburning UV light that gets through the ozone layer and clouds.',
         significance: d
-          ? `Sun exposure risk is ${d.uvInfo.category}; ${d.uvInfo.burnTime.toLowerCase()}. Peak UV happens within ±2 hours of solar noon regardless of air temperature.`
-          : 'Clouds can scatter UV without blocking it completely; snow and sand reflect additional UV upward.',
+          ? `Sun exposure risk is ${d.uvInfo.category}; ${d.uvInfo.burnTime.toLowerCase()}. UV is strongest within 2 hours of midday, even on a cool day.`
+          : 'Clouds don\'t block all UV, and snow and sand reflect more of it at you.',
         href: '#clothing',
-        cta: 'Plan Sun Protection in Exhibit 10 →'
+        cta: 'Plan sun protection →'
       },
       visibility: {
         icon: '🌫️',
-        title: 'Horizontal Atmospheric Visibility',
+        title: 'Visibility',
         reading: d
           ? (isMetric
             ? `${miToKm(d.visibilityMiles)} km (${d.visibilityMiles} mi)`
             : `${d.visibilityMiles} mi (${miToKm(d.visibilityMiles)} km)`)
-          : 'Loading station telemetry…',
-        wing: 'Wing II · Moisture → Wing V · Road Friction Physics',
-        instrument: 'Optical Forward-Scatter Transmissometer / ASOS',
+          : 'Loading…',
+        wing: 'Topics 2 and 11',
+        instrument: 'Visibility sensor at a weather station',
         units: 'Statute miles (mi) or kilometers (km)',
-        mechanism: 'Measures light extinction (scattering + absorption) across the lowest boundary layer caused by fog droplets, mist, blowing dust, snow, or smoke.',
+        mechanism: 'How far you can see, cut down by fog, mist, dust, snow or smoke.',
         significance: d
-          ? `Current runway visual range is ${d.visibilityMiles} mi (${miToKm(d.visibilityMiles)} km). Under 1/4 mile activates dense fog advisories requiring low-beam headlights.`
-          : 'Fog forms when surface temperature cools all the way to the dew point (spread ≤ 2°F).',
+          ? `You can see about ${d.visibilityMiles} mi (${miToKm(d.visibilityMiles)} km). Under 1/4 mile is dense fog: drive with low beams.`
+          : 'Fog forms when the air cools to within about 2°F of its dew point.',
         href: '#driving',
-        cta: 'Inspect Fog & Braking in Exhibit 11 →'
+        cta: 'Fog and stopping distance →'
       },
       aerosols: {
         icon: '🌿',
-        title: 'Particulates, Ozone & Airborne Pollen',
-        reading: aq ? `US AQI: ${aq.aqiText} · Pollen: ${aq.pollen ? aq.pollen.value : 'Unavailable'}` : 'Loading regional air quality…',
-        wing: 'Wing I · Observatory → Wing II · Condensation Nuclei',
-        instrument: 'Laser Nephelometer (PM2.5), UV Photometer (O₃) & Rotorod Trap',
+        title: 'Air quality and pollen',
+        reading: aq ? `US AQI: ${aq.aqiText} · Pollen: ${aq.pollen ? aq.pollen.value : 'Unavailable'}` : 'Loading…',
+        wing: 'Topics 1 and 2',
+        instrument: 'Particle counter, ozone sensor and pollen trap',
         units: 'US EPA AQI (0–500), μg/m³, and pollen grains/m³',
-        mechanism: 'Tracks microscopic solids and droplets (dust, wildfire smoke, sea salt, pollen, sulfate aerosols) suspended in the boundary layer.',
+        mechanism: 'Counts tiny bits floating in the air: dust, smoke, sea salt and pollen.',
         significance: aq && aq.pm25
-          ? `PM2.5 is ${aq.pm25} μg/m³ and surface ozone is ${aq.ozone} μg/m³. These tiny aerosols also act as Cloud Condensation Nuclei (CCN) inside Exhibit 02.`
-          : 'Clean air without aerosols makes condensation harder; urban smoke/dust particles seed clouds and scatter sunlight.',
+          ? `PM2.5 is ${aq.pm25} μg/m³ and surface ozone is ${aq.ozone} μg/m³. Cloud droplets form on specks like these (topic 2).`
+          : 'Droplets need specks to form on, so smoke and dust help clouds grow and dim the sun.',
         href: '#clouds',
-        cta: 'Test Smoke Nuclei in Exhibit 02 →'
+        cta: 'Smoke and cloud droplets →'
       },
       ephemeris: {
         icon: '🌗',
-        title: 'Solar Arc, Day Length & Lunar Cycle',
-        reading: d && d.moon ? `${d.moon.name} (${d.moon.illumination}% lit)` : 'Loading astronomical cycle…',
-        wing: 'Wing I · Observatory Rotunda',
-        instrument: 'Solar Ephemeris Clock & Astronomical Almanac',
+        title: 'Sun and Moon',
+        reading: d && d.moon ? `${d.moon.name} (${d.moon.illumination}% lit)` : 'Loading…',
+        wing: 'Topic 1',
+        instrument: 'Sunrise and moon tables',
         units: 'Local solar clock time & lunar illumination fraction (%)',
-        mechanism: 'Earth\'s 23.4° axial tilt governs solar elevation angle and daylight duration — the primary energy engine driving all uneven planetary heating.',
+        mechanism: 'Earth\'s tilt sets how high the sun climbs and how long the day lasts, and uneven heating is what drives the weather.',
         significance: d && d.sunriseEpoch
-          ? `Sunrise ${new Date(d.sunriseEpoch).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })} · Sunset ${new Date(d.sunsetEpoch).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}. Higher sun angles concentrate watts per square meter.`
-          : 'Seasonal shifts in solar heating create the global pressure belts that spawn storms.',
+          ? `Sunrise ${new Date(d.sunriseEpoch).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })} · Sunset ${new Date(d.sunsetEpoch).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}. A higher sun heats the ground more.`
+          : 'The seasons shift where the sun heats most, and that moves the storm tracks.',
         href: '#briefing',
-        cta: 'Hear Today\'s Forecast in Exhibit 12 →'
+        cta: 'Hear today\'s forecast →'
       }
     };
     return specs[key] || specs.temperature;
@@ -1420,7 +1416,7 @@
           </div>
         </div>
         <div class="ww-char-live-badge">
-          <small>LIVE READING</small>
+          <small>NOW</small>
           <strong>${spec.reading}</strong>
         </div>
       </div>
@@ -1430,15 +1426,15 @@
           <p>${spec.instrument}</p>
         </div>
         <div class="ww-char-meta-item">
-          <span class="ww-char-meta-k">Scale &amp; Units</span>
+          <span class="ww-char-meta-k">Units</span>
           <p>${spec.units}</p>
         </div>
         <div class="ww-char-meta-item">
-          <span class="ww-char-meta-k">Atmospheric Physics</span>
+          <span class="ww-char-meta-k">How it works</span>
           <p>${spec.mechanism}</p>
         </div>
         <div class="ww-char-meta-item">
-          <span class="ww-char-meta-k">Field Diagnosis</span>
+          <span class="ww-char-meta-k">Why it matters</span>
           <p>${spec.significance}</p>
           <a class="ww-char-jump" href="${spec.href}">${spec.cta}</a>
         </div>
@@ -1523,7 +1519,7 @@
           phaseAloft: '❄️',
           phaseMid: '❄️',
           phaseGround: '❄️',
-          summary: `Sub-freezing column aloft (${aloft}°F) and at ground (${surface}°F): cloud ice crystals grow into six-sided snowflakes and reach the surface unmelted.`
+          summary: `Below freezing up high (${aloft}°F) and at the ground (${surface}°F), so the snowflakes never melt.`
         };
       }
       if (aloft > 32 && surface <= 32) {
@@ -1536,7 +1532,7 @@
             phaseAloft: '❄️',
             phaseMid: '💧',
             phaseGround: '🧊',
-            summary: `Warm nose (${aloft}°F) melts snow into liquid drops, then a shallow ${depth.toLocaleString()}-ft freezing wedge (${surface}°F at ground) supercools drops so they glaze onto trees, lines, and pavement on impact.`
+            summary: `A warm layer (${aloft}°F) melts the snow. The cold layer near the ground is only ${depth.toLocaleString()} ft deep (${surface}°F), too thin to refreeze the drops, so they freeze the moment they hit trees, power lines and roads.`
           };
         }
         return {
@@ -1547,7 +1543,7 @@
           phaseAloft: '❄️',
           phaseMid: '💧',
           phaseGround: '⚪',
-          summary: `Warm nose (${aloft}°F) melts falling snow completely, and the deep ${depth.toLocaleString()}-ft freezing wedge (${surface}°F) gives raindrops time to refreeze into bouncing ice pellets before landing.`
+          summary: `A warm layer (${aloft}°F) melts the snow, then a deep ${depth.toLocaleString()}-ft cold layer (${surface}°F) gives the drops time to refreeze into ice pellets before they land.`
         };
       }
       if (aloft <= 32 && surface > 32 && surface <= 35) {
@@ -1559,7 +1555,7 @@
           phaseAloft: '❄️',
           phaseMid: '❄️',
           phaseGround: '🌨️',
-          summary: `Sub-freezing above ground (${aloft}°F at 5,000 ft) with a thin ${surface}°F surface film. Heavy flakes survive down to rooftop height before turning wet.`
+          summary: `Below freezing up high (${aloft}°F at 5,000 ft) and just above freezing at the ground (${surface}°F). Big flakes make it almost all the way down before they start to melt.`
         };
       }
       return {
@@ -1571,8 +1567,8 @@
         phaseMid: aloft > 32 ? '💧' : '❄️',
         phaseGround: '💧',
         summary: aloft > 32
-          ? `Warm mid-level layer (${aloft}°F) and above-freezing surface (${surface}°F) melt ice crystals completely into falling raindrops.`
-          : `Sub-freezing upper column (${aloft}°F), but surface air (${surface}°F) warms snowflakes above 32°F in the boundary layer so they land as rain.`
+          ? `The air is above freezing up high (${aloft}°F) and at the ground (${surface}°F), so the snow melts into rain.`
+          : `Below freezing up high (${aloft}°F), but the air near the ground (${surface}°F) is warm enough to melt the snow into rain.`
       };
     }
 
@@ -1701,56 +1697,56 @@
       cP: {
         badge: 'cP · CONTINENTAL POLAR',
         color: '#60a5fa',
-        title: 'Continental Polar Air Mass (Cold & Dry)',
-        source: 'Central Canada & interior subarctic plains',
-        signature: 'Low specific humidity, low dew point (often 10°F–35°F), high barometric density.',
-        weather: 'Crisp blue skies, deep nighttime radiational cooling, and sharp gusty cold fronts when surging south; spawns lake-effect snow over unfrozen Great Lakes.',
-        frontRole: 'Advances south as the dense cold wedge in the cold-front simulator below, underrunning warm mT air.'
+        title: 'Continental polar air (cold and dry)',
+        source: 'Central and northern Canada',
+        signature: 'Cold and dry. Dew points are often 10°F to 35°F, and the air is heavy.',
+        weather: 'Clear blue skies, very cold nights, and gusty cold fronts when it pushes south. Over the unfrozen Great Lakes it makes lake-effect snow.',
+        frontRole: 'It is the cold wedge in the cold-front simulator below, sliding under warm mT air.'
       },
       cA: {
         badge: 'cA · CONTINENTAL ARCTIC',
         color: '#a5f3fc',
-        title: 'Continental Arctic Air Mass (Extreme Cold & Bone-Dry)',
-        source: 'Snow- and ice-covered Arctic Basin & northern Siberia',
-        signature: 'Sub-zero °F temperatures, single-digit/negative dew points, very dense shallow surface dome.',
-        weather: 'Dangerous wind chills, frozen pipes, ice fog over open water, and high surface pressure readings exceeding 1030–1045 hPa.',
-        frontRole: 'Its shallow, extra-dense wedge routinely forms the surface cold pocket responsible for Exhibit 03 freezing rain & sleet.'
+        title: 'Continental Arctic air (bitter cold, very dry)',
+        source: 'The frozen Arctic Ocean and northern Siberia',
+        signature: 'Below 0°F, with dew points near or below zero. A shallow, very heavy layer of air.',
+        weather: 'Dangerous wind chill, frozen pipes, ice fog over open water, and very high pressure (1030 to 1045 hPa).',
+        frontRole: 'Its thin cold layer near the ground is what turns rain into freezing rain and sleet (topic 3).'
       },
       mP: {
         badge: 'mP · MARITIME POLAR',
         color: '#7ee7c8',
-        title: 'Maritime Polar Air Mass (Cool & Damp)',
-        source: 'North Pacific & North Atlantic Oceans',
-        signature: 'Cool temperatures (35°F–55°F) with high relative humidity and raw overcast decks.',
-        weather: 'Persistent coastal stratus, drizzle, mountain snowstorms along the Pacific Northwest, and chilly Nor\'easter onshore winds in New England.',
-        frontRole: 'Supplies cool marine moisture behind coastal low-pressure centers and feeds cool wedges east of the Appalachians.'
+        title: 'Maritime polar air (cool and damp)',
+        source: 'The northern Pacific and Atlantic Oceans',
+        signature: 'Cool (35°F to 55°F), damp and gray.',
+        weather: 'Low clouds and drizzle on the coast, heavy mountain snow in the Pacific Northwest, and cold Nor\'easter winds in New England.',
+        frontRole: 'Brings cool, wet ocean air in behind coastal storms and east of the Appalachians.'
       },
       mT: {
         badge: 'mT · MARITIME TROPICAL',
         color: '#fbbf24',
-        title: 'Maritime Tropical Air Mass (Warm, Buoyant & Moisture-Loaded)',
-        source: 'Gulf of Mexico, Caribbean Sea & subtropical Atlantic/Pacific',
-        signature: 'Warm air (75°F–95°F+) paired with oppressive dew points (65°F–78°F+) and massive latent heat energy.',
-        weather: 'Primary fuel for afternoon sea-breeze thunderstorms, tornado-producing supercells, torrential flooding rain, and tropical cyclones.',
-        frontRole: 'Light and buoyant — forced upward rapidly by advancing cP cold fronts or lifted gently over mP wedges along warm fronts.'
+        title: 'Maritime tropical air (warm and humid)',
+        source: 'The Gulf of Mexico, the Caribbean and warm parts of the Atlantic and Pacific',
+        signature: 'Hot (75°F to 95°F+) and muggy, with dew points of 65°F to 78°F+. Lots of water vapor, which is storm fuel.',
+        weather: 'Afternoon thunderstorms, tornado-making supercells, flooding rain and hurricanes.',
+        frontRole: 'Light and rising: shoved up fast by cold fronts, or lifted slowly over cool air at warm fronts.'
       },
       cT: {
         badge: 'cT · CONTINENTAL TROPICAL',
         color: '#f97316',
-        title: 'Continental Tropical Air Mass (Hot & Arid)',
-        source: 'Mexican Plateau & arid U.S. Southwest desert basins',
-        signature: 'Extreme heat (95°F–115°F+), very low relative humidity (< 20%), very high LCL cloud bases (> 10,000 ft).',
-        weather: 'Blistering clear skies, extreme UV, rapid evaporation, wildfire danger, and drylines where desert air collides with humid Gulf mT air.',
-        frontRole: 'Creates the sharp dryline boundary across the Southern Plains and forms an elevated warm layer (CIN "cap") over adjacent plains.'
+        title: 'Continental tropical air (hot and dry)',
+        source: 'Northern Mexico and the deserts of the U.S. Southwest',
+        signature: 'Very hot (95°F to 115°F+) and very dry (humidity under 20%). Any clouds start above 10,000 ft.',
+        weather: 'Clear skies, intense UV, fast drying, wildfire danger, and a "dryline" where it meets humid Gulf air.',
+        frontRole: 'Makes the dryline across the Southern Plains, and spreads a warm layer aloft (the "cap") that can hold storms back.'
       },
       pressure_coriolis: {
         badge: '⚖️ PRESSURE GRADIENTS & CORIOLIS SPIN',
         color: '#c084fc',
-        title: 'High vs. Low Pressure & Earth\'s Rotation',
-        source: 'Planetary thermal contrasts & conservation of angular momentum',
-        signature: 'High (Anticyclone): sinking air compresses, warms, clears skies, and diverges clockwise (N. Hemisphere). Low (Cyclone): converging air rises, cools to its dew point, and spins counterclockwise.',
-        weather: 'Steeper spacing between isobars produces a stronger Pressure Gradient Force and higher sustained winds.',
-        frontRole: 'Low-pressure cyclones knit cold and warm fronts together into comma-shaped mid-latitude storm systems.'
+        title: 'High and low pressure',
+        source: 'Uneven heating of Earth, plus Earth\'s spin',
+        signature: 'High pressure: air sinks, warms and clears the sky, spiraling out clockwise (in the north). Low pressure: air flows in, rises, cools into cloud, and spins counterclockwise.',
+        weather: 'The closer together the pressure lines on a map, the stronger the wind.',
+        frontRole: 'A low pulls a cold front and a warm front together into the comma-shaped storms on weather maps.'
       }
     };
 
@@ -1763,7 +1759,7 @@
       });
       const localComp = currentWeather
         ? `Compared to ${currentWeather.location.label} right now (${currentWeather.temperature}°F, dew point ${currentWeather.dewPoint}°F, ${currentWeather.pressure.hPa} hPa).`
-        : 'Select any global station in the top search bar to compare live conditions.';
+        : 'Pick a place at the top to compare it with live weather.';
 
       detail.innerHTML = `
         <div class="ww-airmass-card" style="border-top-color:${m.color}">
@@ -1772,10 +1768,10 @@
             <h4>${m.title}</h4>
           </div>
           <div class="ww-char-meta-grid">
-            <div class="ww-char-meta-item"><span class="ww-char-meta-k">Source Region</span><p>${m.source}</p></div>
-            <div class="ww-char-meta-item"><span class="ww-char-meta-k">Physical Signature</span><p>${m.signature}</p></div>
-            <div class="ww-char-meta-item"><span class="ww-char-meta-k">Signature Weather</span><p>${m.weather}</p></div>
-            <div class="ww-char-meta-item"><span class="ww-char-meta-k">Front &amp; Station Context</span><p>${m.frontRole} <em>${localComp}</em></p></div>
+            <div class="ww-char-meta-item"><span class="ww-char-meta-k">Where it forms</span><p>${m.source}</p></div>
+            <div class="ww-char-meta-item"><span class="ww-char-meta-k">What it is like</span><p>${m.signature}</p></div>
+            <div class="ww-char-meta-item"><span class="ww-char-meta-k">Weather it brings</span><p>${m.weather}</p></div>
+            <div class="ww-char-meta-item"><span class="ww-char-meta-k">At fronts</span><p>${m.frontRole} <em>${localComp}</em></p></div>
           </div>
         </div>
       `;
@@ -1787,109 +1783,77 @@
     renderMass('cP');
   }
 
-  // ── MUSEUM FLOOR PLAN & WING SCROLL-SPY NAVIGATION ──────────────────────────
-  function initMuseumNavigation() {
-    const exhibits = Array.from(document.querySelectorAll('section.ww-card[data-wing]'));
-    const wingLabelEl = document.getElementById('ww-museum-active-wing');
-    const floorLinks = Array.from(document.querySelectorAll('.ww-museum-nav a[data-wing]'));
-    const sideLinks = Array.from(document.querySelectorAll('.ww-sidebar-nav a.ww-sidebar-link'));
+  // ── TOPIC NAVIGATION: highlight the section being read ────────────────────
+  function initTopicNavigation() {
+    const topics = Array.from(document.querySelectorAll('main > section.ww-card[id]'));
+    const navLinks = Array.from(document.querySelectorAll('.ww-topic-nav a, .ww-sidebar-nav a.ww-sidebar-link'));
     const scrollBox = document.querySelector('.ll-sim');
-    if (!exhibits.length) return;
+    if (!topics.length) return;
 
-    const WING_NAMES = {
-      '1': 'Wing I · Observatory Rotunda',
-      '2': 'Wing II · Hall of Water & Sky',
-      '3': 'Wing III · Hall of Air in Motion',
-      '4': 'Wing IV · Radar & Severe Weather Command',
-      '5': 'Wing V · Human Impact & Broadcast Studio'
-    };
-
-    let currentActiveId = '';
+    let currentId = '';
     let rafPending = false;
-    let lockedTargetId = '';
+    let lockedId = '';
     let lockExpiresAt = 0;
 
-    function setActiveExhibit(id, wing) {
-      if (!id || id === currentActiveId) return;
-      currentActiveId = id;
-      if (wingLabelEl && WING_NAMES[wing]) {
-        wingLabelEl.textContent = WING_NAMES[wing];
-      }
-      floorLinks.forEach((a) => {
-        a.classList.toggle('ll-step-active', a.getAttribute('href') === `#${id}`);
-      });
-      sideLinks.forEach((a) => {
-        a.classList.toggle('is-active', a.getAttribute('href') === `#${id}`);
+    function setActive(id) {
+      if (!id || id === currentId) return;
+      currentId = id;
+      navLinks.forEach((a) => {
+        const on = a.getAttribute('href') === `#${id}`;
+        a.classList.toggle('ll-step-active', on);
+        a.classList.toggle('is-active', on);
+        if (on) a.setAttribute('aria-current', 'location'); else a.removeAttribute('aria-current');
       });
     }
 
-    function detectActiveExhibit() {
+    function detect() {
       rafPending = false;
       const boxTop = scrollBox ? scrollBox.getBoundingClientRect().top : 0;
       const triggerY = boxTop + 140;
-      let chosen = exhibits[0];
-      for (const sec of exhibits) {
-        const rect = sec.getBoundingClientRect();
-        if (rect.top <= triggerY) {
-          chosen = sec;
-        } else {
-          break;
-        }
+      let chosen = topics[0];
+      for (const sec of topics) {
+        if (sec.getBoundingClientRect().top <= triggerY) chosen = sec;
+        else break;
       }
-      if (chosen) {
-        if (lockedTargetId && Date.now() < lockExpiresAt) {
-          if (chosen.id === lockedTargetId) {
-            lockedTargetId = '';
-            lockExpiresAt = 0;
-          } else {
-            return;
-          }
-        }
-        setActiveExhibit(chosen.id, chosen.dataset.wing || '1');
+      if (lockedId && Date.now() < lockExpiresAt) {
+        if (chosen.id !== lockedId) return;
+        lockedId = '';
       }
+      setActive(chosen.id);
     }
 
     function requestUpdate() {
       if (rafPending) return;
       rafPending = true;
-      requestAnimationFrame(detectActiveExhibit);
+      requestAnimationFrame(detect);
     }
 
     if (scrollBox) scrollBox.addEventListener('scroll', requestUpdate, { passive: true });
     window.addEventListener('scroll', requestUpdate, { passive: true });
 
+    // A clicked link lights up right away instead of flickering through the
+    // sections the smooth scroll passes.
     document.addEventListener('click', (event) => {
-      const link = event.target.closest('.ww-museum-nav a[data-wing], .ww-sidebar-nav a.ww-sidebar-link, .ww-trail-btn, .ww-char-jump, .ww-hero-shortcuts a');
-      if (!link) return;
-      const href = link.getAttribute('href') || '';
-      if (href.startsWith('#')) {
-        const target = document.getElementById(href.slice(1));
-        const exhibit = target ? target.closest('section.ww-card[data-wing]') : null;
-        if (exhibit && exhibit.dataset && exhibit.dataset.wing) {
-          lockedTargetId = exhibit.id;
-          lockExpiresAt = Date.now() + 800;
-          setActiveExhibit(exhibit.id, exhibit.dataset.wing);
-        }
-        setTimeout(() => {
-          lockedTargetId = '';
-          requestUpdate();
-        }, 820);
+      const link = event.target.closest('.ww-topic-nav a, .ww-sidebar-nav a.ww-sidebar-link, .ww-char-jump');
+      const href = link ? link.getAttribute('href') || '' : '';
+      if (!href.startsWith('#')) return;
+      const target = document.getElementById(href.slice(1));
+      const topic = target ? target.closest('main > section.ww-card[id]') : null;
+      if (topic) {
+        lockedId = topic.id;
+        lockExpiresAt = Date.now() + 800;
+        setActive(topic.id);
       }
+      setTimeout(() => { lockedId = ''; requestUpdate(); }, 820);
     });
 
-    detectActiveExhibit();
-
-    const initialHash = window.location.hash.slice(1);
-    if (initialHash === 'cockpit' || initialHash === 'cockpit-title') {
-      setActiveExhibit('observatory', '1');
-    }
+    detect();
   }
 
-  // ── INTERACTIVE QUIZ CONTROLLER (EXHIBIT 13 CERTIFICATION) ────────────────
+  // ── INTERACTIVE QUIZ CONTROLLER ────────────────
   function initQuiz() {
     const quizContainers = document.querySelectorAll('.ww-quiz-card');
     const scoreEl = document.getElementById('ww-quiz-score');
-    const rankEl = document.getElementById('ww-quiz-rank');
     const resetBtn = document.getElementById('ww-quiz-reset');
     const total = quizContainers.length;
     const answers = new Map();
@@ -1901,21 +1865,8 @@
 
       if (scoreEl) {
         scoreEl.textContent = answered === 0
-          ? `0 / ${total} Answered`
-          : `${answered} / ${total} Answered · ${correctCount} Correct`;
-      }
-      if (rankEl) {
-        if (answered < total) {
-          rankEl.textContent = answered === 0 ? 'Rank: Field Visitor' : `In Progress · ${correctCount}/${answered} accurate`;
-        } else if (correctCount >= 9) {
-          rankEl.textContent = '🏅 Rank: Chief Meteorologist';
-        } else if (correctCount >= 7) {
-          rankEl.textContent = '🎖️ Rank: Senior Forecaster';
-        } else if (correctCount >= 5) {
-          rankEl.textContent = '🧭 Rank: Field Observer';
-        } else {
-          rankEl.textContent = '📘 Rank: Weather Apprentice';
-        }
+          ? `0 of ${total} answered`
+          : `${correctCount} of ${answered} right · ${answered} of ${total} answered`;
       }
     }
 
@@ -1940,7 +1891,7 @@
             if (opts[correctIdx]) opts[correctIdx].classList.add('is-correct');
             if (feedback) {
               feedback.className = 'ww-quiz-feedback incorrect is-visible';
-              feedback.innerHTML = `<strong>Not quite.</strong> ${card.dataset.explanation || 'Review the atmospheric physics section above.'}`;
+              feedback.innerHTML = `<strong>Not quite.</strong> ${card.dataset.explanation || 'Look back at that topic above.'}`;
             }
           }
           updateScoreboard();
@@ -2061,16 +2012,13 @@
 
   // ── EVENT LISTENERS ─────────────────────────────────────────────────────────
   function setupEventListeners() {
-    // Preset buttons
-    els.presetChips.forEach((chip) => {
-      chip.addEventListener('click', () => {
-        els.presetChips.forEach(c => c.classList.remove('is-active'));
-        chip.classList.add('is-active');
-        const locId = chip.dataset.loc;
-        const loc = window.WeatherEngine.PRESET_LOCATIONS.find(l => l.id === locId);
+    // Climate comparison select
+    if (els.climateSelect) {
+      els.climateSelect.addEventListener('change', () => {
+        const loc = window.WeatherEngine.PRESET_LOCATIONS.find(l => l.id === els.climateSelect.value);
         if (loc) loadWeather(loc);
       });
-    });
+    }
 
     // Geolocation button
     if (els.geoBtn) {
@@ -2174,7 +2122,7 @@
     initFrontSimulator();
     initCloudLab();
     initQuiz();
-    initMuseumNavigation();
+    initTopicNavigation();
     updateWardrobeSandbox();
     updateLclCalc();
     loadWeather(activeLocation);

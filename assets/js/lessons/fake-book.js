@@ -6057,6 +6057,7 @@
         mobileTransport.classList.toggle('is-mobile-more-open', mobileOpen);
         mobileMore.setAttribute('aria-expanded', String(mobileOpen));
         mobileMore.textContent = mobileOpen ? 'Less' : 'More';
+        scoreNav.refresh();    // the map changes width as Bar #, steps and zoom come and go
         return;
       }
       var rem = t.closest('[data-remove-tune]');
@@ -6286,11 +6287,6 @@
       if (ch) { chordSel = Number(ch.getAttribute('data-ci')); showChord(true); return; }
       if (t.closest('[data-fb-barpop-close]')) { hideBarPop(); return; }
       if (t.closest('[data-fb-barpop-off]')) { opts.barClick = 'off'; hideBarPop(); syncControls(); save(); return; }
-      var navTog = t.closest('[data-fb-nav-toggle]');
-      if (navTog) {
-        var tr = navTog.closest('.fb-transport'), open = !tr.classList.contains('is-nav-open');
-        tr.classList.toggle('is-nav-open', open); navTog.setAttribute('aria-expanded', String(open)); if (open) scoreNav.refresh(); return;
-      }
       if (ev.scoreNavigation) return;           // a bar: ScoreNavigation's onSelect has it
       if (barPopBar !== null && !t.closest('[data-fb-barpop]')) hideBarPop();
     });
@@ -6738,10 +6734,25 @@
     function setOpen(on) {
       panel.hidden = !on;
       openBtn.setAttribute('aria-expanded', String(on));
-      if (on) { renderPalette(); renderBars(); titleIn.focus(); }
+      if (on) {
+        // The button lives in the tune picker; close it so the composer is what you see.
+        var lib = root.querySelector('.fb-library-wrap');
+        if (lib) lib.open = false;
+        renderPalette(); renderBars();
+        titleIn.focus({ preventScroll: true });
+        // Scroll once the closed picker has reflowed, or the jump overshoots by its height.
+        requestAnimationFrame(function () {
+          var calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+          panel.scrollIntoView({ block: 'start', behavior: calm ? 'auto' : 'smooth' });
+        });
+      }
     }
     openBtn.addEventListener('click', function () { setOpen(panel.hidden); });
-    el('[data-fb-compose-close]').addEventListener('click', function () { setOpen(false); openBtn.focus(); });
+    el('[data-fb-compose-close]').addEventListener('click', function () {
+      setOpen(false);
+      var summary = root.querySelector('.fb-library-wrap > summary');
+      (summary || openBtn).focus();
+    });
     modeSel.addEventListener('change', function () { fillKeys(); renderPalette(); });
     keySel.addEventListener('change', renderPalette);
     paletteWrap.addEventListener('click', function (ev) {

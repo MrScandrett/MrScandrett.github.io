@@ -10,7 +10,10 @@ import ManifoldModule from '../../vendor/manifold/manifold.js';
 import { THREE, OrbitControls } from '../../vendor/three-bundle.min.js';
 import { createScene } from '../sim-kit-three.mjs';
 import { DEFAULT_PRINTER, bounds, placeOnBed, prepareForPrint, write3mf, writeBinaryStl, writeGlb, writeObj } from '../fab-io.mjs';
-import { sendAndOpen } from '../handoff.mjs';
+import { arrivedByHandoff, sendAndOpen, takeFile } from '../handoff.mjs';
+import { ACCEPT, readMesh, toMillimetres } from '../mesh-import.mjs';
+import { decodeAssets, encodeAssets, makeAsset } from '../workbench/assets.mjs';
+import { openAssetStore } from '../workbench/asset-store.mjs';
 import { DEFAULT_SETTINGS, concat, createEngine, resolveParams } from './engine.mjs';
 import { PARTS, PART_GROUPS, partById } from './parts.mjs';
 import { createDemoPlayer } from './demo-player.mjs';
@@ -50,6 +53,26 @@ let linkedFromLesson = false;
 const state = loadState();
 let result = null;
 let engine = null;
+
+/* Imported models ('model' params, e.g. the bobble head's sculpted head) live here by asset id, and in
+   IndexedDB, so the localStorage autosave only holds the id. A saved .forge.json carries copies. */
+const assets = new Map();
+const assetStore = openAssetStore('classroomos-forge');
+function modelIds(onlyCurrent = false) {
+  const ids = new Set();
+  for (const part of onlyCurrent ? [currentPart()] : PARTS) {
+    const given = state.params[part.id] || {};
+    for (const spec of part.params) if (spec.type === 'model' && typeof given[spec.id] === 'string' && given[spec.id]) ids.add(given[spec.id]);
+  }
+  return ids;
+}
+async function importModel(specId, bytes, filename, from = '') {
+  const mesh = await readMesh(bytes, filename);
+  const asset = makeAsset(toMillimetres(mesh.positions, mesh.units.unit), { name: filename.replace(/\.(stl|obj|3mf)$/i, ''), source: from });
+  assets.set(asset.id, asset);
+  assetStore.putAsset(asset).catch(() => notify('This browser could not store the model. Save a copy of the project so you keep it.'));
+  return asset;
+}
 
 function loadState() {
   let saved = {};
@@ -251,12 +274,13 @@ function renderControls() {
     reset.type = 'button';
     reset.className = 'forge-param-reset';
     reset.textContent = '↺';
-    const start = spec.type === 'toggle' ? (spec.default ? 'on' : 'off') : spec.type === 'select' ? (spec.options.find((o) => o.value === spec.default)?.label ?? spec.default) : spec.type === 'text' ? `“${spec.default}”` : fmt(spec.default, spec);
+    const start = spec.type === 'toggle' ? (spec.default ? 'on' : 'off') : spec.type === 'select' ? (spec.options.find((o) => o.value === spec.default)?.label ?? spec.default) : spec.type === 'text' ? `“${spec.default}”` : spec.type === 'model' ? 'no model' : fmt(spec.default, spec);
     reset.title = `Back to ${start}`;
     reset.setAttribute('aria-label', `Reset ${spec.label} to ${start}`);
     reset.addEventListener('click', () => resetParam(spec.id));
     top.append(label, reset);
     let input;
+    let extra = [];
     if (spec.type === 'range') {
       const measure = document.createElement('span');
       measure.className = 'forge-measure';
@@ -302,10 +326,37 @@ function renderControls() {
       input = document.createElement('input');
       Object.assign(input, { type: 'text', value: params[spec.id], maxLength: spec.maxLength || 24, spellcheck: false });
       input.addEventListener('input', () => update(spec.id, input.value));
+    } else if (spec.type === 'model') {
+      const file = document.createElement('input');
+      Object.assign(file, { type: 'file', accept: ACCEPT, hidden: true });
+      input = document.createElement('button');
+      input.type = 'button';
+      input.className = 'forge-model-pick';
+      const asset = assets.get(params[spec.id]);
+      input.textContent = asset ? 'Choose a different model…' : 'Choose a model file…';
+      const shown = document.createElement('p');
+      shown.className = 'forge-help forge-model-name';
+      shown.textContent = asset ? `${asset.name} · ${(asset.triangles.length / 3).toLocaleString()} triangles` : params[spec.id] ? 'Not in this browser: choose the file again.' : 'No model yet (STL, OBJ or 3MF).';
+      input.addEventListener('click', () => file.click());
+      file.addEventListener('change', async () => {
+        const [f] = file.files;
+        file.value = '';
+        if (!f) return;
+        try {
+          const a = await importModel(spec.id, new Uint8Array(await f.arrayBuffer()), f.name, 'file');
+          historyKey = '';
+          update(spec.id, a.id, true);
+          renderControls();
+          notify(`Loaded ${f.name}. Check the plate: it is scaled to the width you set.`);
+        } catch (error) {
+          notify(`${f.name} could not be used: ${error.message}`);
+        }
+      });
+      extra = [file, shown];
     }
     input.id = id;
     field.append(top);
-    if (spec.type !== 'toggle') field.append(input);
+    if (spec.type !== 'toggle') field.append(input, ...extra);
     if (spec.help) {
       const help = document.createElement('p');
       help.className = 'forge-help';
@@ -551,7 +602,7 @@ function startDemo(restart = false) {
   demoCheckTimer = setTimeout(() => {
     if (!demoState || !engine) return;
     const demo = result.demo;
-    const check = engine.demoCheck(currentPart(), state.params[state.part], state.settings, 12);
+    const check = engine.demoCheck(currentPart(), state.params[state.part], state.settings, 12, { assets });
     if (!demoState) return;
     if (!check || check.error) {
       el.demoReport.dataset.tone = 'bad';
@@ -646,7 +697,7 @@ function rebuild() {
   if (!engine) return;
   const started = performance.now();
   const part = currentPart();
-  result = engine.run(part, state.params[state.part], state.settings);
+  result = engine.run(part, state.params[state.part], state.settings, { assets });
   result.bodies.forEach((b) => { b.color = state.color; });
   renderReport();
   showBodies();
@@ -797,6 +848,7 @@ function shareUrl() {
   const params = currentParams();
   for (const spec of currentPart().params) {
     const v = params[spec.id];
+    if (spec.type === 'model') continue;      // a model is megabytes; it travels in the .forge.json instead
     url.searchParams.set(spec.id, spec.type === 'toggle' ? (v ? '1' : '0') : String(v));
   }
   return url.toString();
@@ -806,7 +858,9 @@ async function copyShareLink() {
   const link = shareUrl();
   try {
     await navigator.clipboard.writeText(link);
-    notify('Link copied. Anyone who opens it gets this part with your measurements.');
+    notify(modelIds(true).size
+      ? 'Link copied, with your measurements but not your imported model (a link cannot carry one). To share the whole thing, Save a copy and send the .forge.json.'
+      : 'Link copied. Anyone who opens it gets this part with your measurements.');
   } catch {
     window.prompt('Copy this link:', link);
   }
@@ -817,6 +871,8 @@ function saveProject() {
     format: FORMAT, version: 1, name: state.name, part: state.part,
     params: currentParams(), settings: state.settings, color: state.color, savedAt: new Date().toISOString(),
   };
+  const used = modelIds(true);
+  if (used.size) project.assets = encodeAssets(assets, used);
   download(JSON.stringify(project, null, 2), `${slug()}.forge.json`, 'application/json');
   notify(`Saved ${slug()}.forge.json — open it here any time to keep working.`);
 }
@@ -825,6 +881,8 @@ async function openProject(file) {
   try {
     const project = JSON.parse(await file.text());
     if (project?.format !== FORMAT || !partById(project.part)) throw new Error('not a Forge project');
+    const carried = decodeAssets(project.assets);
+    for (const [id, a] of carried) { assets.set(id, a); assetStore.putAsset(a).catch(() => {}); }
     const params = resolveParams(partById(project.part), project.params && typeof project.params === 'object' ? project.params : {});
     const settings = { ...DEFAULT_SETTINGS, ...pickSettings(project.settings) };
     checkpoint();
@@ -948,8 +1006,31 @@ async function start() {
     console.error(error);
     return;
   }
+  try {
+    const stored = await assetStore.getAssets(modelIds());
+    for (const [id, a] of stored) assets.set(id, a);
+    if (stored.size) { renderControls(); assetStore.pruneAssets(modelIds()).catch(() => {}); }
+  } catch { /* no IndexedDB: imported models last until the tab closes */ }
   rebuild();
   if (reduceMotion && view) view.controls.enableDamping = false;
+  if (arrivedByHandoff()) receiveHandoff();
+}
+
+/* A head sent from Clay Studio or Marble Studio ("Make a bobble head") becomes the bobble head's sculpted head. */
+async function receiveHandoff() {
+  try {
+    const file = await takeFile();
+    if (!file) { notify('The model that was sent here has expired. Send it again from the studio.'); return; }
+    const part = partById('bobble-head');
+    const asset = await importModel('sculpt', file.bytes, file.filename, file.from);
+    checkpoint();
+    state.part = part.id;
+    state.params[part.id] = { ...resolveParams(part, state.params[part.id] || {}), shape: 'custom', sculpt: asset.id };
+    persist(); navigatePart(); renderControls(); framed = false; schedule();
+    notify(`Your sculpture from ${file.from || 'another tool'} is now the head. Use “Turn to face the front” and “Cut off below” until it looks right, then check BALANCE.`);
+  } catch (error) {
+    notify(`The model that was sent here could not be used: ${error.message}`);
+  }
 }
 
 start();

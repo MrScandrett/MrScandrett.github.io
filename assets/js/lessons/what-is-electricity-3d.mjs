@@ -293,6 +293,15 @@ if (canvas && staticDemo) {
 
       renderer.render(scene, camera);
     }
-    loop();
+    // Compile every shader before the first frame. With KHR_parallel_shader_compile
+    // (Chrome, ChromeOS) this happens off the main thread, so the page keeps scrolling
+    // while the GPU builds the balloon's physical/shadow programs.
+    for (const strand of strands) updateStrand(strand, 0);
+    lastDrawnAmount = 0;
+    syncSize();
+    const ready = typeof renderer.compileAsync === 'function'
+      ? renderer.compileAsync(scene, camera).catch(() => {})
+      : Promise.resolve();
+    ready.then(loop);
   }
 }

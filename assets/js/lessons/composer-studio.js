@@ -162,6 +162,7 @@
     fillVoices();
   }
   function resultNeedsPianoReduction(src) {
+    if (src.pianoArrangement) return false;
     return !(src.instrument === 'piano' && (src.staves.length <= 2 || src.staves.every(st => /^(Right|Left) hand/i.test(st.label || ''))));
   }
   function update() {
@@ -200,7 +201,9 @@
     }
     if (src.composer === 'ClassroomOS teaching materials') message += ' Original classroom study, not a composition by the featured musician.';
     mode.querySelector('option[value="guitar"]').textContent = src.guitarArrangement ? 'Guitar · solo arrangement with bass and harmony' : composer === 'francisco-tarrega' ? 'Guitar · complete tablature' : 'Guitar · melody tablature';
-    result.subtitle = src.guitarArrangement && ['guitar','guitar-solo'].includes(m) ? result.subtitle : mode.selectedOptions[0].textContent + ' · ' + (src.subtitle || '') + (['alto','tenor'].includes(m) ? ' · written saxophone pitch' : '');
+    const ownArrangement = (src.guitarArrangement && ['guitar','guitar-solo'].includes(m)) || (src.pianoArrangement && m === 'piano');
+    mode.querySelector('option[value="piano"]').textContent = src.pianoArrangement ? 'Piano · solo arrangement (all parts)' : 'Piano · solo score / reduction';
+    result.subtitle = ownArrangement ? result.subtitle : mode.selectedOptions[0].textContent + ' · ' + (src.subtitle || '') + (['alto','tenor'].includes(m) ? ' · written saxophone pitch' : '');
     if (fullGuitar) {
       // Guitar notation reads one octave above sounding pitch.
       result.staves.forEach(st => (st.voices || [st]).forEach(v => { v.notes = ComposerArrangement.transpose(v.notes,12,7,0); }));
@@ -231,7 +234,7 @@
         onPlan: violinGuide
       } : undefined;
       player = ScoreEngine.render(host, result, {
-        practiceId: src.id + (src.guitarArrangement && ['guitar', 'guitar-solo'].includes(m) ? ':guitar' : ''),
+        practiceId: src.id + (src.guitarArrangement && ['guitar', 'guitar-solo'].includes(m) ? ':guitar' : src.pianoArrangement && m === 'piano' ? ':piano' : ''),
         defaultLayout: 'lines',
         violinFingering
       });

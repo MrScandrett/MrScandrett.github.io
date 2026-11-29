@@ -949,17 +949,12 @@ body.fb-focused .fb-sheet-card { margin-top: .3rem; }
   body.fb-focused .fb-view-tab { min-height: 36px; }
 }
 
-/* Phones: the song map / bar jump / zoom row folds away behind "Map" so the sticky play bar
-   doesn't cover the sheet; the chord-shape popup can be turned off. */
-.fb-nav-toggle { display: none; }
+/* Phones: the chord-shape popup can be turned off and scrolls instead of covering the screen.
+   (The song map row's phone layout is in the "Phone transport" block further down.) */
 .fb-barpop-off { margin-left: auto; font-size: .75rem; border: 1.5px solid #0f5d63; border-radius: 999px; background: #fff; color: #0f5d63; cursor: pointer; }
 @media (max-width: 680px), (max-height: 500px) {
-  .fb-nav-toggle { display: inline-flex; }
-  .fb-transport:not(.is-nav-open) .fb-nav { display: none; }
-  .fb-transport .fb-nav-toggle[aria-expanded="true"] { background: #f3b54a; color: #1f1a14; }
   .fb-barpop { max-height: 55vh; overflow-y: auto; }
 }
-.fb-transport:has(.fb-nav[hidden]) .fb-nav-toggle { display: none; }
 
 /* ── Print notation: the open score on letter paper (built by printNotation in fake-book.js) ── */
 .fb-tune-print { position: absolute; top: .45rem; right: 2.3rem; z-index: 2; width: 1.6rem; height: 1.6rem; display: inline-grid; place-items: center; padding: 0; border: 1px solid #d4c6a8; border-radius: 50%; background: #fffdf7; font-size: .8rem; line-height: 1; cursor: pointer; transition: all .15s; }
@@ -1033,7 +1028,7 @@ body.fb-focused .fb-loop-actions .fb-btn { min-height: 44px; }
 }
 
 /* Original multi-instrument MusicXML score, on a neutral paper surface. */
-.is-original-score .fb-nav, .is-original-score [data-fb-nav-toggle] { display: none !important; }
+.is-original-score .fb-nav { display: none !important; }
 .fb-arrangement { background: #fff; color: #191919; min-width: 0; max-width: 100%; border-radius: 8px; }
 .fb-arrangement-toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem; padding: .5rem .75rem; border-bottom: 1px solid #e3d7bf; }
 .fb-arrangement-toolbar .fb-btn { min-width: 44px; min-height: 44px; }
@@ -1696,7 +1691,7 @@ canvas[data-coach-crop] {
 }
 
 /* "Import ↓" in the playback bar lands the import card below the sticky transport, not under it. */
-.fb-import-card { scroll-margin-top: 9rem; }
+.fb-import-card, .fb-compose-panel { scroll-margin-top: 9rem; }
 
 /* iPhone portrait: squeeze the chrome above the score. Every control keeps a >=32px tap height
    (the old stack was 44px per row, ~7 rows deep); gaps and padding between rows do most of the saving. */
@@ -1768,8 +1763,16 @@ canvas[data-coach-crop] {
   body.fb-focused .fb-transport > .fb-practice-controls {
     grid-column: 1 / -1; grid-row: 2;
   }
+  /* Song map stays (tap or drag a bar); Bar #, the step arrows and zoom wait behind "More".
+     They used to wrap into three 44px rows under the map, so the music started near the bottom of the screen. */
+  body.fb-focused .fb-transport:not(.is-mobile-more-open) .fb-nav :is(.sn-goto, .sn-mini, .sn-zoom) { display: none; }
+  body.fb-focused .fb-transport:not(.is-mobile-more-open) .fb-nav .sn-map { order: 0; flex: 1 1 100%; }
   body.fb-focused .fb-transport.is-mobile-more-open > .fb-practice-controls { grid-row: 4; }
   body.fb-focused .fb-transport > :is(.fb-nav, .fb-banner, .fb-dots:not(:empty)) { grid-column: 1 / -1; }
+  /* The beat dots sat on top of "More" and ate its taps; give them the free column beside the tempo. */
+  body.fb-focused .fb-transport > .fb-dots:not(:empty) {
+    grid-column: 3; grid-row: 1; justify-self: center; align-self: center; pointer-events: none;
+  }
 }
 
 /* Stand mode on a short screen (phone held sideways): keep the whole control

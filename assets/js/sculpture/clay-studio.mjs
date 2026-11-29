@@ -3,6 +3,7 @@ import { THREE, OrbitControls } from '../../vendor/three-bundle.min.js';
 import { createScene } from '../sim-kit-three.mjs';
 import { writeBinaryStl, writeObj } from '../fab-io.mjs';
 import { ACCEPT, readMesh, UNIT_MM } from '../mesh-import.mjs';
+import { sendAndOpen } from '../handoff.mjs';
 import { clayGeometry, clayGlb, potGeometry, prepareClayExport, prepareClayImport, readGlb } from './clay-mesh.mjs';
 import {
   BODIES, FINISHES, STAGES, POT_PRESETS, SCULPT_PRESETS, newPot, addCoil,
@@ -268,6 +269,7 @@ class ClayStudio {
     });
     ui.save.addEventListener('click', () => saveFile(saveClay(this.project), this.filename() + '.clay', 'application/json'));
     ui.export.addEventListener('click', () => this.exportModel());
+    ui.bobble?.addEventListener('click', () => this.sendToBobble());
     document.addEventListener('keydown', event => {
       if (event.defaultPrevented || event.isComposing || event.altKey || !(event.metaKey || event.ctrlKey)) return;
       if (this.root.offsetParent === null) return;
@@ -639,6 +641,26 @@ class ClayStudio {
       if (request === this.request) this.replace(project, message);
     } catch (error) {
       if (request === this.request) this.announce(error.message || 'That file could not be opened.');
+    }
+  }
+
+  /* The sculpture, as it would export, into Forge as the head of a bobble head. Forge cuts it flat,
+     drills the balance hole up through its centre of mass, and checks that it balances. */
+  async sendToBobble() {
+    let refined;
+    try {
+      if (this.dirty) this.rebuild();
+      if (!this.model.visible) throw new Error('Shape some clay before making a bobble head.');
+      const prepared = prepareClayExport(this.model.geometry, this.project.heightMm * this.scale(), this.project.field);
+      refined = prepared.refined;
+      if (!prepared.edges.watertight) throw new Error('This sculpture is not a closed solid yet, so Forge could not drill it. Smooth any paper-thin parts and try again.');
+      const name = this.filename();
+      await sendAndOpen(new URL('../../../forge.html?part=bobble-head', location.href).href, { bytes: new Uint8Array(writeBinaryStl(prepared.printable, name)), filename: name + '.stl', from: 'Clay Studio' });
+      this.announce('Opened in Forge as a bobble head.');
+    } catch (error) {
+      this.announce(error.message || 'The sculpture could not be sent to Forge.');
+    } finally {
+      refined?.dispose();
     }
   }
 

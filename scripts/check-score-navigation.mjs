@@ -43,7 +43,7 @@ try {
       const nav = scope.locator('.score-nav').first();
       const measure = scope.locator(p.measure).nth(2);
       await measure.waitFor({ state: 'attached' });
-      if (p.fake && await page.locator('[data-fb-nav-toggle]').isVisible()) await page.locator('[data-fb-nav-toggle]').click();
+      if (p.fake && await page.locator('[data-fb-mobile-more]').isVisible()) await page.locator('[data-fb-mobile-more]').click();   // phones keep Bar #, steps and zoom behind More
       await nav.waitFor({ state: 'visible' });
       const go = nav.locator('.sn-goto input');
       const startCell = () => nav.locator('.sn-map > i').evaluateAll((cs) => cs.findIndex((c) => c.classList.contains('is-start')));

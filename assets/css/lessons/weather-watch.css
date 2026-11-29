@@ -60,45 +60,6 @@
   pointer-events: none;
 }
 
-.ww-hero-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-  margin-bottom: 0.8rem;
-}
-
-.ww-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  font-family: var(--ww-font-mono);
-  font-size: 0.78rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--ww-cyan);
-  background: var(--ww-cyan-dim);
-  border: 1px solid var(--ww-cyan-border);
-  padding: 0.3rem 0.65rem;
-  border-radius: 999px;
-}
-
-.ww-pulse {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--ww-cyan);
-  box-shadow: 0 0 10px var(--ww-cyan);
-  animation: ww-pulse 2s infinite ease-in-out;
-}
-
-@keyframes ww-pulse {
-  0%, 100% { opacity: 1; transform: scale(1); }
-  50% { opacity: 0.4; transform: scale(0.8); }
-}
-
 .ww-hero h1 {
   font-size: clamp(1.8rem, 4vw, 2.7rem);
   font-weight: 800;
@@ -222,42 +183,6 @@
   color: #fff;
 }
 
-.ww-presets-group {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  flex-wrap: wrap;
-  width: 100%;
-  padding-top: 0.5rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
-}
-
-.ww-preset-label {
-  font-family: var(--ww-font-mono);
-  font-size: 0.75rem;
-  color: var(--ww-text-dim);
-  text-transform: uppercase;
-  margin-right: 0.2rem;
-}
-
-.ww-preset-chip {
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  color: #cbd5e1;
-  font-size: 0.78rem;
-  padding: 0.25rem 0.55rem;
-  border-radius: 6px;
-  cursor: pointer;
-  transition: all 0.15s;
-}
-
-.ww-preset-chip:hover, .ww-preset-chip.is-active {
-  background: var(--ww-cyan);
-  color: #050c1a;
-  font-weight: 700;
-  border-color: var(--ww-cyan);
-}
-
 /* Live storm watch */
 .ww-storm-watch { margin: 1.35rem 0 1.5rem; padding: 1rem; border: 1px solid rgba(0, 217, 245, 0.3); border-radius: 12px; background: rgba(4, 13, 27, 0.8); }
 .ww-storm-watch-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
@@ -354,19 +279,6 @@
   font-size: 0.92rem;
   margin: 0.3rem 0 0;
   width: 100%;
-}
-
-.ww-card-tag {
-  font-family: var(--ww-font-mono);
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--ww-cyan);
-  background: var(--ww-cyan-dim);
-  border: 1px solid var(--ww-cyan-border);
-  padding: 0.2rem 0.5rem;
-  border-radius: 4px;
 }
 
 /* SECTION 1: LIVE WEATHER STATION & OBSERVATORY */
@@ -795,7 +707,6 @@
 
 .ww-needle { transform-origin: 80px 64px; transform: rotate(var(--a)); animation: ww-sweep 1.1s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 .ww-spin { transform-origin: 42px 36px; animation: ww-spin 50s linear infinite; }
-.ww-pulse { animation: ww-pulse 4s ease-in-out infinite; }
 .ww-wave { animation: ww-wave 2.6s linear infinite; }
 .ww-bubble { animation: ww-bubble 3.4s ease-in infinite; }
 .ww-bob { animation: ww-bob 2.8s ease-in-out infinite; }
@@ -814,6 +725,7 @@
 
 @keyframes ww-sweep { from { transform: rotate(-90deg); } }
 @keyframes ww-spin { to { transform: rotate(360deg); } }
+.ww-pulse { animation: ww-pulse 4s ease-in-out infinite; }
 @keyframes ww-pulse { 50% { opacity: 0.55; } }
 @keyframes ww-wave { to { transform: translateX(-20px); } }
 @keyframes ww-bubble { from { transform: translateY(6px); opacity: 0; } 30% { opacity: 1; } to { transform: translateY(-12px); opacity: 0; } }
@@ -1913,7 +1825,6 @@
 .ww-cloud-lab-note strong {
   color: #fff;
 }
-
 /* ═══════════════════════════════════════════════════════════
    MUSEUM WAYFINDING, WING HEADERS & INTERACTIVE EXHIBITS
    ═══════════════════════════════════════════════════════════ */
@@ -1922,147 +1833,8 @@
 .ww-page [data-char-card],
 .ww-page #forecast,
 .ww-page #readiness,
-.ww-page #precipitation,
-.ww-page .ww-wing-header {
+.ww-page #precipitation {
   scroll-margin-top: 1rem;
-}
-
-/* Museum Floor Plan Directory (overrides compact horizontal rail on .ll-lesson-steps) */
-.ww-page .ll-lesson-steps.ww-museum-nav {
-  position: static;
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  overflow: visible;
-  padding: 0.95rem 1.1rem;
-  margin: 1.25rem 0 1.4rem;
-  border-radius: 6px;
-  border: 1px solid rgba(157, 216, 244, 0.35);
-  background: rgba(7, 24, 46, 0.97);
-}
-
-.ww-museum-nav-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0.5rem 1rem;
-  padding-bottom: 0.6rem;
-  border-bottom: 1px solid rgba(157, 216, 244, 0.2);
-}
-
-.ww-museum-kicker {
-  font-size: 0.72rem;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  color: #9be4fa;
-  text-transform: uppercase;
-}
-
-.ww-museum-active-wing {
-  font-size: 0.82rem;
-  font-weight: 700;
-  color: #f8fbff;
-  padding: 0.25rem 0.65rem;
-  border-radius: 999px;
-  background: rgba(28, 82, 125, 0.85);
-  border: 1px solid rgba(174, 232, 255, 0.45);
-}
-
-.ww-museum-wings-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-  gap: 0.7rem;
-}
-
-.ww-wing-group {
-  display: flex;
-  flex-direction: column;
-  gap: 0.3rem;
-  padding: 0.55rem 0.6rem;
-  border-radius: 5px;
-  background: rgba(11, 39, 71, 0.72);
-  border: 1px solid rgba(139, 200, 234, 0.2);
-  border-top: 3px solid var(--wing-color, #9be4fa);
-}
-
-.ww-wing-group[data-wing="1"] { --wing-color: #9be4fa; }
-.ww-wing-group[data-wing="2"] { --wing-color: #c5b0eb; }
-.ww-wing-group[data-wing="3"] { --wing-color: #7ee7c8; }
-.ww-wing-group[data-wing="4"] { --wing-color: #7cc4ff; }
-.ww-wing-group[data-wing="5"] { --wing-color: #ffd09f; }
-
-.ww-wing-group-label {
-  font-size: 0.7rem;
-  font-weight: 800;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: var(--wing-color, #9be4fa);
-  margin-bottom: 0.15rem;
-}
-
-.ww-page .ww-museum-nav .ww-wing-group a {
-  display: block;
-  white-space: normal;
-  flex-shrink: 1;
-  font-size: 0.77rem;
-  line-height: 1.3;
-  font-weight: 600;
-  padding: 0.32rem 0.5rem;
-  border-radius: 3px;
-  color: #dcecf8;
-  border: 1px solid transparent;
-  transition: background 0.15s, border-color 0.15s, color 0.15s;
-}
-
-.ww-page .ww-museum-nav .ww-wing-group a:hover,
-.ww-page .ww-museum-nav .ww-wing-group a:focus-visible,
-.ww-page .ww-museum-nav .ww-wing-group a.ll-step-active {
-  background: #1c527d;
-  border-color: var(--wing-color, #aee8ff);
-  color: #ffffff;
-}
-
-/* Museum Wing Divider Banners */
-.ww-wing-header {
-  margin: 2rem 0 0.9rem;
-  padding: 1rem 1.25rem;
-  border-radius: 6px;
-  background: linear-gradient(135deg, rgba(11, 39, 71, 0.96), rgba(7, 24, 46, 0.98));
-  border: 1px solid rgba(151, 214, 245, 0.28);
-  border-left: 5px solid var(--wing-accent, #9be4fa);
-}
-
-.ww-wing-header[data-wing="1"] { --wing-accent: #9be4fa; margin-top: 0.6rem; }
-.ww-wing-header[data-wing="2"] { --wing-accent: #c5b0eb; }
-.ww-wing-header[data-wing="3"] { --wing-accent: #7ee7c8; }
-.ww-wing-header[data-wing="4"] { --wing-accent: #7cc4ff; }
-.ww-wing-header[data-wing="5"] { --wing-accent: #ffd09f; }
-
-.ww-wing-badge {
-  display: inline-block;
-  font-size: 0.72rem;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--wing-accent, #9be4fa);
-  margin-bottom: 0.25rem;
-}
-
-.ww-wing-title {
-  margin: 0;
-  font-size: clamp(1.1rem, 2.2vw, 1.45rem);
-  font-weight: 800;
-  color: #f8fafc;
-  line-height: 1.25;
-}
-
-.ww-wing-desc {
-  margin: 0.35rem 0 0;
-  font-size: 0.9rem;
-  line-height: 1.5;
-  color: #cbd5e1;
-  max-width: 78ch;
 }
 
 /* Station Telemetry Inspect Controls */
@@ -2444,52 +2216,6 @@
   color: #f8fafc;
 }
 
-/* Exhibit Trail Bridge Footer */
-.ww-exhibit-trail {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0.75rem 1rem;
-  margin-top: 1.45rem;
-  padding: 0.85rem 1rem;
-  border-radius: 6px;
-  background: rgba(7, 24, 46, 0.88);
-  border: 1px solid rgba(155, 228, 250, 0.26);
-  border-left: 4px solid var(--ww-segment, #9be4fa);
-}
-
-.ww-trail-text {
-  font-size: 0.86rem;
-  line-height: 1.45;
-  color: #cbd5e1;
-  max-width: 62ch;
-}
-
-.ww-trail-text strong {
-  color: #f8fafc;
-}
-
-.ww-trail-btn {
-  display: inline-block;
-  padding: 0.48rem 0.85rem;
-  border-radius: 5px;
-  background: #1c527d;
-  border: 1px solid rgba(174, 232, 255, 0.55);
-  color: #ffffff;
-  font-size: 0.82rem;
-  font-weight: 700;
-  text-decoration: none;
-  white-space: nowrap;
-  transition: background 0.15s, border-color 0.15s;
-}
-
-.ww-trail-btn:hover,
-.ww-trail-btn:focus-visible {
-  background: #24669a;
-  border-color: #ffffff;
-}
-
 /* Quiz Certification Scoreboard (Exhibit 13) */
 .ww-quiz-scoreboard {
   display: flex;
@@ -2523,33 +2249,6 @@
   color: #ffffff;
 }
 
-.ww-quiz-rank-pill {
-  padding: 0.35rem 0.75rem;
-  border-radius: 999px;
-  background: rgba(255, 195, 157, 0.14);
-  border: 1px solid rgba(255, 195, 157, 0.45);
-  color: #ffe2ce;
-  font-size: 0.84rem;
-  font-weight: 700;
-}
-
-/* Sidebar Wing Sub-headings & Active State */
-.ww-sidebar-wing-label {
-  display: block;
-  margin-top: 0.65rem;
-  margin-bottom: 0.1rem;
-  padding: 0 0.25rem;
-  font-size: 0.68rem;
-  font-weight: 800;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-  color: #9be4fa;
-}
-
-.ww-sidebar-wing-label:first-child {
-  margin-top: 0.15rem;
-}
-
 .ww-sidebar-link.is-active {
   background: #1c527d;
   color: #ffffff;
@@ -2559,9 +2258,6 @@
 @media (max-width: 720px) {
   .ww-sounding-grid {
     grid-template-columns: 1fr;
-  }
-  .ww-museum-wings-grid {
-    grid-template-columns: 1fr 1fr;
   }
 }
 
@@ -2592,8 +2288,3 @@
   }
 }
 
-@media (max-width: 480px) {
-  .ww-museum-wings-grid {
-    grid-template-columns: 1fr;
-  }
-}

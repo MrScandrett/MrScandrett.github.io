@@ -30,6 +30,7 @@ export const POT_PRESETS = {
 };
 export const SCULPT_PRESETS = {
   lump: 'Clay lump', slab: 'Relief slab', figure: 'Figurine blank', bust: 'Portrait bust blank',
+  head: 'Bobble head blank',
 };
 
 function interpolate(values, t) {
@@ -152,6 +153,9 @@ const FORMS = {
   lump: [[0, 0.64, 0, 0.87, 0.65, 0.73]],
   figure: [[0, 0.2, 0, 0.6, 0.21, 0.45], [0, 0.89, 0, 0.47, 0.87, 0.36], [0, 1.91, 0.045, 0.37, 0.44, 0.34]],
   bust: [[0, 0.35, 0, 0.94, 0.38, 0.47], [0, 0.92, 0, 0.41, 0.64, 0.39], [0, 1.75, 0.025, 0.59, 0.77, 0.53]],
+  // a big round head cut flat where its sides reach 45°, so it prints without supports; Forge's
+  // bobble head drills the balance hole up through its centre of mass
+  head: [[0, 0.58, 0.02, 0.95, 0.92, 0.9]],
 };
 
 export function newSculpture(preset) {
