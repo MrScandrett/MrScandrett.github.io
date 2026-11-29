@@ -2,7 +2,7 @@
 
 Status: **draft-for-review**
 
-This metadata-only draft organizes 521 public lessons and classifies 17 supporting pages. It does not alter lesson HTML, simulations, or existing lesson artwork.
+This metadata-only draft organizes 522 public lessons and classifies 17 supporting pages. It does not alter lesson HTML, simulations, or existing lesson artwork.
 
 ## Organizing Principles
 
@@ -269,7 +269,7 @@ Theme: **Life & Earth Science** · Accent: `#287a58` · Secondary: `#176b87` · 
 
 # Volume IV — Engineering, Fabrication & Technical Production
 
-Theme: **Engineering & Design** · Accent: `#c75a1b` · Secondary: `#526575` · 120 lessons
+Theme: **Engineering & Design** · Accent: `#c75a1b` · Secondary: `#526575` · 121 lessons
 
 ## Engineering Systems & Electronics (ENG)
 
@@ -302,29 +302,30 @@ Theme: **Engineering & Design** · Accent: `#c75a1b` · Secondary: `#526575` · 
 
 ### Mechanisms, Feedback & Control
 
-- **ENG-22** — Mechanisms and Gear Systems
-- **ENG-23** — Mechanical Drives: How Motors Move Things
-- **ENG-24** — Hydra-Matic: The Gearbox That Shifted Itself
-- **ENG-25** — PID Control & Feedback Loops
-- **ENG-26** — Maglev Train Engineering
-- **ENG-27** — Air Traffic Control: Reading the Sky
-- **ENG-28** — Engineering Design Process Studio
+- **ENG-22** — Friction and Efficiency: Where the Work Goes
+- **ENG-23** — Mechanisms and Gear Systems
+- **ENG-24** — Mechanical Drives: How Motors Move Things
+- **ENG-25** — Hydra-Matic: The Gearbox That Shifted Itself
+- **ENG-26** — PID Control & Feedback Loops
+- **ENG-27** — Maglev Train Engineering
+- **ENG-28** — Air Traffic Control: Reading the Sky
+- **ENG-29** — Engineering Design Process Studio
 
 ### Structural Design Projects
 
-- **ENG-29** — Bridge Over Troubled Water
-- **ENG-30** — Engineering an Immersive Sphere
-- **ENG-31** — Biomimicry: Engineering Nature's Genius
+- **ENG-30** — Bridge Over Troubled Water
+- **ENG-31** — Engineering an Immersive Sphere
+- **ENG-32** — Biomimicry: Engineering Nature's Genius
 
 ### People Who Changed Engineering
 
-- **ENG-32** — Emily Roebling
-- **ENG-33** — Gustave Eiffel
-- **ENG-34** — Henry Ford — _also indexed in Design, Materials & Fabrication_
-- **ENG-35** — James Watt and the Steam Engine
-- **ENG-36** — Rube Goldberg Machine Lab
-- **ENG-37** — Siege Engines: Physics You Can Launch
-- **ENG-38** — Hedy Lamarr
+- **ENG-33** — Emily Roebling
+- **ENG-34** — Gustave Eiffel
+- **ENG-35** — Henry Ford — _also indexed in Design, Materials & Fabrication_
+- **ENG-36** — James Watt and the Steam Engine
+- **ENG-37** — Rube Goldberg Machine Lab
+- **ENG-38** — Siege Engines: Physics You Can Launch
+- **ENG-39** — Hedy Lamarr
 
 ## Design, Materials & Fabrication (FAB)
 

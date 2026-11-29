@@ -1,0 +1,116 @@
+/* Friction and Efficiency lesson (lessons/engineering/mechanical-and-civil-design/friction-and-efficiency.html).
+   Cards use the site theme tokens; the Ramp Lab is a dark blueprint panel (data-night-keep), like Mechanical Drives. */
+.fe-page {
+  --fe-ink: var(--text, #1c2430);
+  --fe-muted: var(--text-muted, #52606c);
+  --fe-card: var(--surface-elevated, #fffdf8);
+  --fe-line: color-mix(in srgb, var(--fe-ink) 16%, transparent);
+  --fe-orange: #b65d0c;
+  --fe-blue: #1f6585;
+  --fe-green: #2e7d4f;
+  --fe-panel: #132131;
+  --mach-accent: var(--fe-green);
+  padding-bottom: 1.5rem; color: var(--fe-ink); font-family: var(--font-sans);
+}
+.ll-viewport { --ll-panel-w: 310px; }
+.fe-page button, .fe-page select, .fe-page input { font: inherit; }
+.fe-page button { cursor: pointer; touch-action: manipulation; }
+.fe-page :focus-visible { outline: 3px solid #0b83b1; outline-offset: 2px; }
+
+.fe-hero {
+  display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: clamp(1rem, 3vw, 2rem); align-items: center;
+  margin: .45rem 0 1rem; padding: 1.4rem clamp(1.1rem, 3vw, 2rem);
+  border: 1px solid var(--fe-line); border-radius: 12px; background: var(--fe-card);
+}
+.fe-kicker, .fe-label { margin: 0; font: 700 .73rem/1.2 var(--font-mono); letter-spacing: .09em; text-transform: uppercase; }
+.fe-kicker { color: var(--fe-orange); }
+.fe-hero h1 { margin: .3rem 0 .6rem; font: 800 min(2.6rem, 2.75rem, 1.25rem + 4.5vw)/1.04 var(--font-display); letter-spacing: -.02em; }
+.fe-hero h1 span { color: var(--fe-blue); }
+.fe-lede { max-width: 58ch; margin: 0 0 .8rem; font-size: 1.05rem; line-height: 1.6; }
+.fe-meta { display: flex; flex-wrap: wrap; gap: .4rem; margin: 0 0 .8rem; }
+.fe-meta span { padding: .25rem .55rem; border: 1px solid var(--fe-line); border-radius: 999px; font: 600 .72rem/1.2 var(--font-mono); }
+.fe-back { color: var(--fe-blue); font-weight: 700; text-decoration: none; }
+.fe-back:hover { text-decoration: underline; }
+.fe-hero-art { display: block; width: 100%; height: auto; border-radius: 10px; background: var(--fe-panel); }
+
+.fe-card { margin-bottom: 1rem; padding: clamp(1rem, 3vw, 1.5rem); border: 1px solid var(--fe-line); border-top: 5px solid var(--fe-accent, var(--fe-blue)); border-radius: 10px; background: var(--fe-card); }
+.fe-card h2 { margin: 0 0 .5rem; font: 800 clamp(1.35rem, 3.2vw, 1.8rem)/1.12 var(--font-display); }
+.fe-card h3 { margin: 0 0 .3rem; font: 700 1.05rem/1.25 var(--font-display); }
+.fe-card p, .fe-card li { line-height: 1.6; }
+.fe-card > p { max-width: 78ch; margin: 0 0 .75rem; }
+.fe-card a { color: var(--fe-blue); font-weight: 600; }
+.fe-eq { margin: .6rem 0; padding: .6rem .85rem; border-left: 4px solid var(--fe-accent, var(--fe-blue)); background: color-mix(in srgb, var(--fe-blue) 8%, transparent); font: .92rem/1.75 var(--font-mono); overflow-x: auto; }
+.fe-cols, .fe-bridge { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: .75rem; margin-top: .7rem; }
+.fe-cols article, .fe-bridge article { padding: .9rem 1rem; border: 1px solid var(--fe-line); border-left: 5px solid var(--fe-accent, var(--fe-blue)); border-radius: 6px; }
+.fe-cols article p, .fe-bridge article p { margin: 0; font-size: .93rem; }
+.fe-check, .fe-qa { margin-top: .7rem; }
+.fe-check details, .fe-qa details { padding: .55rem .7rem; border: 1px solid var(--fe-line); border-radius: 8px; margin-bottom: .45rem; }
+.fe-check summary, .fe-qa summary { font-weight: 600; cursor: pointer; }
+.fe-check details > div, .fe-qa details > div { margin-top: .45rem; line-height: 1.6; }
+
+/* friction angle */
+.fe-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem; align-items: start; }
+.fe-figure { margin: 0; }
+.fe-figure img { display: block; width: 100%; height: auto; border: 1px solid var(--fe-line); border-radius: 8px; background: #fff; }
+.fe-figure figcaption { margin-top: .4rem; font-size: .88rem; line-height: 1.5; color: var(--fe-muted); }
+.fe-calc { padding: .7rem .85rem; border: 2px dashed var(--fe-blue); border-radius: 8px; }
+.fe-calc label { font-weight: 600; }
+.fe-calc input { width: 5rem; padding: .25rem .35rem; border: 1px solid var(--fe-line); border-radius: 6px; background: var(--fe-card); color: var(--fe-ink); }
+.fe-calc p { margin: .45rem 0 0; font-family: var(--font-mono); font-size: .9rem; }
+
+/* ramp lab */
+.fe-lab { margin-top: .6rem; padding: .8rem; border-radius: 12px; background: var(--fe-panel); color: #dbe7f1; }
+.fe-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 270px); gap: .8rem; align-items: start; }
+.fe-stage { position: relative; aspect-ratio: 2 / 1; width: 100%; border-radius: 8px; overflow: hidden; background: #132131; }
+.fe-stage canvas { display: block; width: 100%; height: 100%; }
+.fe-box { padding: .65rem .75rem; border: 1px solid #2d4257; border-radius: 8px; background: #172839; }
+.fe-field { display: grid; gap: .25rem; margin-bottom: .55rem; font-size: .86rem; }
+.fe-field span { display: flex; justify-content: space-between; gap: .5rem; }
+.fe-field output { font: 700 .82rem var(--font-mono); white-space: nowrap; }
+.fe-lab .fe-field output { color: #ffc078; }
+.fe-field input[type="range"] { width: 100%; accent-color: #ff9a3c; }
+.fe-field select { width: 100%; padding: .35rem; border-radius: 6px; border: 1px solid #3c5268; background: #0f1b28; color: #dbe7f1; }
+.fe-btns { display: flex; flex-wrap: wrap; gap: .35rem; }
+.fe-btn { padding: .42rem .7rem; border: 1px solid #3c5268; border-radius: 8px; background: #1b2d40; color: #dbe7f1; font-size: .88rem; font-weight: 600; }
+.fe-btn:hover { border-color: #9fb3c8; }
+.fe-btn-go { background: #ff9a3c; border-color: #ff9a3c; color: #1a1006; }
+.fe-status { margin: .5rem 0 0; min-height: 2.6em; font-size: .85rem; line-height: 1.4; color: #d6f0c2; }
+.fe-status.is-slip { color: #ffb4a8; }
+.fe-readout { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 215px), 1fr)); gap: .1rem 1.1rem; margin: .7rem 0 0; font-size: .84rem; }
+.fe-readout div { display: flex; justify-content: space-between; gap: .4rem; padding: .22rem 0; border-bottom: 1px solid #22374b; }
+.fe-readout dt { color: #9fb3c8; }
+.fe-readout dd { margin: 0; font-family: var(--font-mono); font-size: .8rem; color: #f0f6fb; }
+.fe-readout .fe-key dd { color: #ffc078; font-weight: 700; }
+.fe-note { margin: .55rem 0 0; font-size: .8rem; color: #b9cbdb; }
+.fe-try { margin-top: .9rem; padding: .8rem 1rem; border: 2px dashed var(--fe-orange); border-radius: 10px; }
+.fe-try ol { margin: .3rem 0 0; padding-left: 1.3rem; }
+.fe-try li + li { margin-top: .3rem; }
+
+/* pulley calculator (light, themed) */
+.fe-pulley { margin-top: .9rem; padding: .8rem 1rem; border: 1px solid var(--fe-line); border-radius: 10px; }
+.fe-pulley .fe-label { color: var(--fe-orange); margin-bottom: .5rem; }
+.fe-pulley-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: .2rem 1rem; }
+.fe-pulley .fe-field input[type="range"] { accent-color: var(--fe-orange); }
+.fe-readout-light div { border-bottom-color: var(--fe-line); }
+.fe-readout-light dt { color: var(--fe-muted); }
+.fe-readout-light dd { color: var(--fe-ink); }
+.fe-readout-light .fe-key dd { color: var(--fe-orange); }
+.fe-note-light { margin: .55rem 0 0; font-size: .88rem; color: var(--fe-muted); }
+
+.fe-table-wrap { overflow-x: auto; margin: .4rem 0 .8rem; }
+.fe-table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+.fe-table caption { text-align: left; font-weight: 700; padding-bottom: .35rem; }
+.fe-table th, .fe-table td { padding: .45rem .5rem; border-bottom: 1px solid var(--fe-line); text-align: left; vertical-align: top; }
+.fe-table thead th { font: 700 .74rem/1.2 var(--font-mono); letter-spacing: .05em; text-transform: uppercase; color: var(--fe-muted); border-bottom: 2px solid var(--fe-line); }
+
+.fe-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+@media (max-width: 860px) {
+  .fe-hero, .fe-grid, .fe-split { grid-template-columns: 1fr; }
+  .fe-hero-art { max-width: 460px; }
+}
+@media print {
+  .fe-grid, .fe-hero, .fe-split { grid-template-columns: 1fr; }
+  .fe-hero-art { max-width: 420px; }
+  .fe-figure img { max-width: 420px; }
+}
