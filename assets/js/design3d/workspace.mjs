@@ -1,5 +1,8 @@
+import { eraControl, eraHint, renderCharacterEra } from './character-eras.mjs';
+import { addBlenderToolIcons } from '../lessons/blender-tool-icons.mjs';
+import {worldNames} from './world-layout.mjs';
 import { heightmap, isProp, sculptBases } from './sculpt-surface.mjs';
-import { describePattern, importPatternSource, presets } from './procedural.mjs';
+import { describePattern, importPatternSource, variants, presets } from './procedural.mjs';
 import { setupCharacterExport } from './character-export.mjs';
 import { setupRigStudio } from './rig-studio.mjs';
 import { setupMaterialStudio } from './material-studio.mjs';
@@ -59,6 +62,7 @@ async function mount(host){
  const mode=host.dataset.design3dWorkshop,def=WORKSHOPS[mode];if(!def)return;
  mountedWorkshops.push({host});
  const id='d3w-'+(++sequence),store='classroomos:design3d:'+mode;
+ let natureRunning=!window.matchMedia('(prefers-reduced-motion: reduce)').matches;
  let state=freshState(mode),undo=[],redo=[],playing=false,dirty=true,level='guided',brush='raise',sculptSym=false,propWire=false,compositeRaw=false,group,texture,three,sceneKit,controls,loop,visible=true,pointerStroke=false,lastStroke=0,baseline,gestureStarted=false,brushRing,mirrorRing;
  try{
   const saved=localStorage.getItem(store);
@@ -98,10 +102,10 @@ async function mount(host){
  ${mode==='character'?fitted?`<div class="d3w-toolbar d3w-starting-tools" role="group" aria-label="Character starters"><span>Character starters</span>${Object.entries(CHARACTER_PRESETS).map(([key,preset])=>`<button type="button" data-character-preset="${key}">${escape(preset.label)}</button>`).join('')}</div>`:`<section class="d3w-character-cast" aria-labelledby="${id}-cast"><div><h2 id="${id}-cast">Choose a starting character</h2><p>Explore rounded, blocky, stick-figure and animal-mascot styles. Choose a starter, then open Style to change its shape language. Human starters keep your chosen skin tone; use Color to change it independently of role, face or hair.</p></div><div class="d3w-presets">${Object.entries(CHARACTER_PRESETS).map(([key,preset])=>`<button type="button" data-character-preset="${key}">${escape(preset.label)}</button>`).join('')}</div></section>` : ''}
  ${mode==='furniture'?fitted?`<div class="d3w-toolbar d3w-starting-tools" role="group" aria-label="Furniture starters"><span>Furniture starters</span>${Object.entries(FURNITURE_PRESETS).map(([key,preset])=>`<button type="button" data-furniture-preset="${key}">${escape(preset.label)}</button>`).join('')}</div>`:`<section class="d3w-character-cast d3w-furniture-cast" aria-labelledby="${id}-cast"><div><h2 id="${id}-cast">Choose a furniture form</h2><p>Use these as design seeds. Every dimension, detail and color remains editable.</p></div><div class="d3w-presets">${Object.entries(FURNITURE_PRESETS).map(([key,preset])=>`<button type="button" data-furniture-preset="${key}">${escape(preset.label)}</button>`).join('')}</div></section>` : ''}
  ${mode==='materials'?fitted?`<div class="d3w-toolbar d3w-starting-tools" role="group" aria-label="Material swatches"><span>Material swatches</span>${Object.entries(MATERIAL_PRESETS).map(([key,preset])=>`<button type="button" data-material-preset="${key}">${escape(preset.label)}</button>`).join('')}</div>`:`<section class="d3w-character-cast d3w-material-bench" aria-labelledby="${id}-bench"><div><h2 id="${id}-bench">Start with a material hypothesis</h2><p>Apply a swatch, then change one property. The sphere shows highlight width; the beveled block shows edge response.</p></div><div class="d3w-presets">${Object.entries(MATERIAL_PRESETS).map(([key,preset])=>`<button type="button" data-material-preset="${key}">${escape(preset.label)}</button>`).join('')}</div></section>` : ''}
- ${pattern?`<div class="d3w-toolbar d3w-starting-tools" role="group" aria-label="Pattern starters"><span>Start with</span>${Object.keys(presets).map(name=>`<button type="button" data-pattern-preset="${name}">${name}</button>`).join('')}<button type="button" data-action="source">Import source OBJ</button><input type="file" data-pattern-file accept=".obj" hidden></div>`:''}
+ ${pattern?`<div class="d3w-toolbar d3w-starting-tools" role="group" aria-label="Pattern starters"><span>Start with</span>${Object.keys(presets).map(name=>`<button type="button" data-pattern-preset="${name}">${name}</button>`).join('')}<button type="button" data-nature-motion hidden>Pause motion</button><label>Variant <select data-pattern-variant><option value="" disabled>Custom</option>${Object.entries(variants).map(([family,styles])=>`<optgroup label="${family}">${styles.map(([label,id])=>`<option value="${id}">${label}</option>`).join('')}</optgroup>`).join('')}</select></label><button type="button" data-action="source">Import source OBJ</button><input type="file" data-pattern-file accept=".obj" hidden></div>`:''}
  <div class="d3w-layout"><div class="d3w-stage"><div class="d3w-view"><canvas tabindex="0" aria-label="Editable 3D scene. Drag to orbit; use view buttons or arrow keys. In sculpt mode, turn on Brush mode to edit the mesh." data-canvas></canvas>${mode==='composite'?'<div class="d3w-vignette" data-vignette hidden></div>':''}<p class="d3w-unit" data-unit-note>${['print','clearance'].includes(mode)?'Coordinates in millimeters':'Y up · starter-scene units · not a manufacturing specification'}</p></div>
  ${mode==='sculpt'?'<div class="d3w-toolbar" role="group" aria-label="Quick sculpt tools"><button type="button" data-sculpt-tool="raise" aria-pressed="false">Raise</button><button type="button" data-sculpt-tool="lower" aria-pressed="false">Lower</button><button type="button" data-sculpt-tool="crease" aria-pressed="false">Crease</button><button type="button" data-sculpt-tool="smooth" aria-pressed="false">Smooth</button><button type="button" data-sculpt-tool="level" aria-pressed="false">Level</button><label data-level-control hidden>Target height <input type="number" data-level-height min="-4" max="4" step="0.05" value="0.5"></label><button type="button" data-sculpt-symmetry aria-pressed="false">X Symmetry</button><button type="button" data-sculpt-orbit aria-pressed="true">Orbit</button></div>':''}
- <div class="d3w-toolbar" role="group" aria-label="Camera views"><button type="button" data-view="perspective">Perspective</button><button type="button" data-view="front">Front</button><button type="button" data-view="side">Side</button><button type="button" data-view="top">Top</button><button type="button" data-zoom="in">Zoom in</button><button type="button" data-zoom="out">Zoom out</button><button type="button" data-fit>Fit model</button></div>
+ <div class="d3w-toolbar" role="group" aria-label="Camera views">${mode==='character'?eraControl:''}<button type="button" data-view="perspective">Perspective</button><button type="button" data-view="front">Front</button><button type="button" data-view="side">Side</button><button type="button" data-view="top">Top</button><button type="button" data-zoom="in">Zoom in</button><button type="button" data-zoom="out">Zoom out</button><button type="button" data-fit>Fit model</button></div>
  ${fitted?scheme:projectActions}
  ${fitted?'':'<p class="d3w-help">X runs across · Y is up · Z is depth. Drag to orbit · right-drag to pan · pinch or use Zoom · keyboard arrows orbit, +/− zoom. Numeric controls work without dragging.</p>'}<p data-description class="d3w-description${fitted?' d3w-sr-only':''}"></p>
  ${mode==='navigate'?`<div class="d3w-missions"><p><strong>Camera practice mission</strong></p><ul data-missions><li data-m="orbit">○ Orbit the view to inspect the stepped silhouette</li><li data-m="views">○ Inspect Front, Side and Top views</li><li data-m="zoom">○ Zoom in or out to examine detail</li><li data-m="fit">○ Use Fit model or view buttons</li><li data-m="proportions">○ Adjust dimensions to set your proportions</li></ul></div>`:''}
@@ -127,8 +131,15 @@ async function mount(host){
  <details class="d3w-transfer"><summary>Use this technique in your chosen software</summary><p>This workshop teaches the idea. Tool Rosetta shows supported app equivalents; an empty or unavailable operation is not a promise that every app supports it.</p><div data-rosetta="${def.rosetta}"></div><label for="${id}-app">My software (any app)</label><input id="${id}-app" data-app placeholder="e.g. FreeCAD, Nomad, Blender, Maya…"><ol><li>Find the equivalent operation, or identify that your app cannot perform it.</li><li>Recreate or import your design. Check scale, axes and materials; OBJ is a static mesh, not a parametric CAD or animation file.</li><li>Save the native editable file and test its export. Record the app, technique and any limitations in your explanation.</li></ol><a href="${new URL('lessons/computer-science/graphics-and-games/tool-rosetta.html',ROOT)}">Open the full Tool Rosetta reference</a></details>`;
  window.ToolRosetta?.init();
  host.closest("main")?.querySelector(".d3-original-reference")?.addEventListener("toggle",()=>window.dispatchEvent(new Event("resize")));
+ if (host.closest('.blender-studio')) addBlenderToolIcons(host);
  const $=s=>host.querySelector(s),say=s=>{$('[data-status]').textContent=s;};
  if(mode==='character')setupCharacterExport({host,id,getState:()=>state,getThree:()=>three?.THREE,say,onExport:()=>{state.exported=true;persist();}});
+ let characterEra='studio';
+ $('[data-character-era]')?.addEventListener('change',event=>{
+  characterEra=event.target.value;
+  say(eraHint(characterEra));
+  dirty=true;
+ });
  let inspection='shaded',hairRunning=false,patternBaseline='';
  const updateCharacterPanels=mode==='character'?setupCharacterPanels(host,id,style=>{inspection=style;if(group)applyInspection();dirty=true;say(style==='silhouette'?'Silhouette view: look for readable large shapes.':style==='wireframe'?'Wireframe view: inspect the study mesh. Rebuild topology before rigging.':'Shaded view restored.');}):null;
  if(mode==='character'){
@@ -210,13 +221,25 @@ async function mount(host){
  updateMissions();
  }
  function updatePatternReadout(){
+  const motion=$('[data-nature-motion]');
+  motion.hidden=state.params.shape<21;
+  motion.textContent=natureRunning?'Pause motion':'Play motion';
+  for(const key of ['layout','field','twist']){
+   for(const el of host.querySelectorAll(`[data-param="${key}"],[data-slider="${key}"]`))el.disabled=state.params.shape>=17;
+  }
+  const variant = $('[data-pattern-variant]');
+  variant.value = state.params.shape >= 4 ? String(state.params.shape) : '';
+  for (const button of host.querySelectorAll('[data-pattern-preset]')) {
+   button.setAttribute('aria-pressed', String(variants[button.dataset.patternPreset].some(([,id]) => id === state.params.shape)));
+  }
   $('[data-param="shape"]').options[3].disabled=!state.imported;
-  for(const control of host.querySelectorAll('[data-param="seed"],[data-slider="seed"]'))control.disabled=state.params.field!==3;
+  for(const control of host.querySelectorAll('[data-param="seed"],[data-slider="seed"]'))control.disabled=state.params.shape<17 && state.params.field!==3;
   $('[data-pattern-current]').textContent=describePattern(state.params);
   $('[data-pattern-baseline]').textContent=patternBaseline;
   $('[data-pattern-baseline-row]').hidden=!patternBaseline;
   $('[data-action="clear-pattern"]').disabled=!patternBaseline;
  }
+ $('[data-nature-motion]')?.addEventListener('click',()=>{natureRunning=!natureRunning;updatePatternReadout();});
  for(const button of host.querySelectorAll('[data-pattern-preset]'))button.addEventListener('click',()=>{
   const name=button.dataset.patternPreset;
   edit(()=>{
@@ -225,6 +248,17 @@ async function mount(host){
   });
   fit();
   say(`${name} loaded. Pin its measurements, then change one input.`);
+ });
+ $('[data-pattern-variant]')?.addEventListener('change',event=>{
+  const shape=Number(event.target.value);
+  const family=Object.keys(variants).find(key=>variants[key].some(([,id])=>id===shape));
+  edit(()=>{
+   state.params={...freshState(mode).params,...presets[family],shape};
+   if(shape===15)Object.assign(state.params,{field:2,variation:.85,width:1.4});
+   state.edits=Object.keys(presets[family]);
+  });
+  fit();
+  say(event.target.selectedOptions[0].textContent+' loaded.');
  });
  $('[data-pattern-file]')?.addEventListener('change',async event=>{
   const file=event.target.files[0];
@@ -297,7 +331,7 @@ async function mount(host){
  key(){edit(()=>{state.keys=state.keys.filter(k=>Math.abs(k.time-state.params.time)>.001);state.keys.push({time:state.params.time,angle:state.params.angle});state.keys.sort((a,b)=>a.time-b.time);state.edits=[...new Set([...state.edits,'angle'])];});say('Your pose is keyed at the selected time.');},
  'remove-key'(){edit(()=>{state.keys=state.keys.filter(k=>Math.abs(k.time-state.params.time)>.001);});say('Keyframe removed at the selected time.');},
  play(){if(state.keys.length<2){say('Add at least two keyframes before playing.');return;}playing=!playing;state.played=true;persist();const b=$('[data-action="play"]');b.textContent=playing?'Pause my action':'Play my action';b.setAttribute('aria-pressed',String(playing));say(playing?'Playing only the keyframes you authored.':'Playback paused.');},
- save(){state.saved=true;persist();const project=clone(state);if(group&&!(mode==='procedural'&&state.params.shape===3))project.snapshot=designSnapshot();download(new Blob([JSON.stringify(project,null,2)],{type:'application/json'}),mode+'.design3d.json');say(mode==='procedural'?'Editable project downloaded. Open it in the studio to continue or share it with a classmate.':'Editable project downloaded. Open it here to continue; use its OBJ mesh in other apps.');},
+ save(){state.saved=true;persist();const project=clone(state);if(group&&!Object.hasOwn(worldNames,state.sculptBase)&&!(mode==='procedural'&&state.params.shape===3))project.snapshot=designSnapshot();download(new Blob([JSON.stringify(project,null,2)],{type:'application/json'}),mode+'.design3d.json');say(mode==='procedural'?'Editable project downloaded. Open it in the studio to continue or share it with a classmate.':'Editable project downloaded. Open it here to continue; use its OBJ mesh in other apps.');},
  source(){$('[data-pattern-file]').click();},
  'pin-pattern'(){patternBaseline=describePattern(state.params);updatePatternReadout();say('Pattern measurements pinned. Change one input and compare.');},
  'clear-pattern'(){patternBaseline='';updatePatternReadout();$('[data-action="pin-pattern"]').focus();say('Pinned measurements cleared.');},
@@ -308,7 +342,7 @@ async function mount(host){
    map.toBlob(blob=>{
      if(!blob){say('Heightmap export failed. Try again.');return;}
      download(blob,`${name}_min${min.toFixed(4)}_max${max.toFixed(4)}.png`);
-     say('49 × 49 heightmap downloaded. Black and white elevations are in the filename.');
+     say(`${map.width} × ${map.height} heightmap downloaded. Black and white elevations are in the filename.`);
    },'image/png');
  },
  async glb(){
@@ -409,12 +443,13 @@ async function mount(host){
  if(!pointerStroke||!group||mode!=='sculpt')return;
  const r=canvas.getBoundingClientRect(),ray=new three.THREE.Raycaster();
  ray.setFromCamera(new three.THREE.Vector2((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1),sceneKit.camera);
- const hit=ray.intersectObject(group,true)[0];
- if(brushRing){brushRing.visible=!!hit;if(hit){brushRing.position.copy(hit.point);brushRing.position.y+=.025;brushRing.scale.setScalar(state.params.radius);}dirty=true;}
- if(mirrorRing){mirrorRing.visible=!!(hit&&sculptSym);if(mirrorRing.visible){mirrorRing.position.set(-hit.point.x,hit.point.y+.025,hit.point.z);mirrorRing.scale.setScalar(state.params.radius);}dirty=true;}
+ const large=Object.hasOwn(worldNames,state.sculptBase);
+ const hit=ray.intersectObject(group.children[0],false)[0];
+ if(brushRing){brushRing.visible=!!hit;if(hit){brushRing.position.copy(hit.point);brushRing.position.y+=.025;brushRing.scale.setScalar(state.params.radius*(large?2:1));}dirty=true;}
+ if(mirrorRing){mirrorRing.visible=!!(hit&&sculptSym);if(mirrorRing.visible){mirrorRing.position.set(-hit.point.x,hit.point.y+.025,hit.point.z);mirrorRing.scale.setScalar(state.params.radius*(large?2:1));}dirty=true;}
  if(hit&&apply&&(lastStroke===0||performance.now()-lastStroke>80)){
  lastStroke=performance.now();const type=e.shiftKey?'smooth':e.ctrlKey?(brush==='raise'?'lower':brush==='lower'?'raise':brush):brush;
- stroke(hit.point.x,hit.point.z,type,true);
+ stroke(hit.point.x/(large?4:1),hit.point.z/(large?4:1),type,true);
  }
  }
  let down=false,activePointer=null;
@@ -423,7 +458,10 @@ async function mount(host){
  function endStroke(e){if(e.pointerId!==activePointer)return;down=false;activePointer=null;gestureStarted=false;lastStroke=0;}
  canvas.addEventListener('pointerup',endStroke);canvas.addEventListener('pointercancel',endStroke);canvas.addEventListener('lostpointercapture',endStroke);
  canvas.addEventListener('pointerleave',()=>{if(brushRing){brushRing.visible=false;dirty=true;}if(mirrorRing){mirrorRing.visible=false;dirty=true;}});
- function render(){if(!sceneKit)return;sceneKit.syncSize();sceneKit.renderer.render(sceneKit.scene,sceneKit.camera);dirty=false;}
+ function render(){if(!sceneKit)return;sceneKit.syncSize();
+ if(group && characterEra!=='studio' && inspection==='shaded')renderCharacterEra(sceneKit,group,characterEra);
+ else sceneKit.renderer.render(sceneKit.scene,sceneKit.camera);
+ dirty=false;}
  guide();refresh();
  try{
  three=await import(new URL('assets/vendor/three-bundle.min.js',ROOT));const {THREE,OrbitControls}=three;
@@ -462,7 +500,7 @@ async function mount(host){
  rebuild();fit();refresh();
  const observer=new ResizeObserver(()=>{dirty=true;});observer.observe(canvas);
  const intersection=new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;if(visible)dirty=true;});intersection.observe(host);
- let elapsed=0;loop=window.SimKit.loop((dt,time)=>{if(!visible)return;if(hairRunning&&group?.userData.hairSimulation){group.userData.hairSimulation.update(dt);dirty=true;}if(playing&&group.userData.joint){elapsed+=(dt||0);const t=(elapsed/(state.params.duration||2))%1;group.userData.joint.rotation.z=keyAngle(state.keys,t)*Math.PI/180;dirty=true;}if(dirty)render();},{el:host});
+ let elapsed=0;loop=window.SimKit.loop((dt,time)=>{if(!visible)return;if(natureRunning && group?.userData.advanceNature){group.userData.advanceNature(dt);dirty=true;}if(hairRunning&&group?.userData.hairSimulation){group.userData.hairSimulation.update(dt);dirty=true;}if(playing&&group.userData.joint){elapsed+=(dt||0);const t=(elapsed/(state.params.duration||2))%1;group.userData.joint.rotation.z=keyAngle(state.keys,t)*Math.PI/180;dirty=true;}if(dirty)render();},{el:host});
  if(mode==='rig')setupRigStudio({host,edit,getState:()=>state,say,THREE});
  if(mode==='materials')setupMaterialStudio({host,id,edit,getState:()=>state,say,render,sceneKit,controls});
  host.dataset.ready='true';say('Scene ready. Make a design choice, inspect it, then test your technique.');

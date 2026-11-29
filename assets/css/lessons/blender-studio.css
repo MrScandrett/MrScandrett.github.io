@@ -79,3 +79,93 @@
     .bl-studio-switcher summary { align-content: center; }
   }
 }
+
+/* Dock the existing viewport tools beside the model on larger screens. */
+@media screen {
+  .blender-studio {
+    --panel: #303033;
+    --line: #505054;
+    --bg: #242426;
+  }
+  .blender-studio .d3w.d3w-fit .d3w-layout { gap: 4px; }
+  .blender-studio .d3w.d3w-fit .d3w-controls {
+    background: #28282b;
+    border-radius: 2px;
+    border-top: 3px solid #636369;
+  }
+  .blender-studio .d3w.d3w-fit .d3w-controls legend {
+    color: #f1f1f2;
+    letter-spacing: normal;
+  }
+  .blender-studio .d3w.d3w-fit button[aria-pressed=true] {
+    background: #34577d;
+    color: white;
+    border-color: #92beeb;
+  }
+  .blender-studio .d3w.d3w-fit button:focus-visible {
+    outline: 2px solid #ffd398;
+    outline-offset: 1px;
+  }
+}
+@media screen and (min-width: 900px) {
+  .blender-studio .d3w-stage {
+    display: grid;
+    grid-template-columns: 6.5rem minmax(0, 1fr);
+    align-content: start;
+    gap: 3px;
+  }
+  .blender-studio .d3w-stage > * { grid-column: 1 / -1; }
+  .blender-studio .d3w-stage > .d3w-view {
+    grid-area: 1 / 2;
+    border-radius: 2px;
+  }
+  .blender-studio .d3w.d3w-fit .d3w-stage > [aria-label="Quick sculpt tools"],
+  .blender-studio .d3w.d3w-fit .d3w-stage:not(:has([data-sculpt-tool])) > [aria-label="Camera views"] {
+    grid-area: 1 / 1;
+    display: flex;
+    flex-flow: column nowrap;
+    align-items: stretch;
+    justify-content: flex-start;
+    min-height: 0;
+    overflow: auto;
+    margin: 0;
+    padding: 4px;
+    gap: 3px;
+    background: #252528;
+    border: 1px solid var(--line);
+    border-radius: 2px;
+  }
+  .blender-studio .d3w-stage .d3w-toolbar button {
+    flex: none;
+    border-radius: 3px;
+  }
+  .blender-studio .d3w-stage [data-level-control] input { max-width: 100%; }
+}
+
+.blender-studio .d3w .bl-icon-tool {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .3rem;
+}
+.bl-tool-hint {
+  position: absolute;
+  inset: .4rem auto auto .4rem;
+  padding: .25rem .5rem;
+  border-radius: 3px;
+  background: #202024;
+  color: white;
+  font: 600 .75rem/1.4 system-ui, sans-serif;
+  pointer-events: none;
+}
+.bl-tool-hint:empty { display: none; }
+@media (min-width: 900px) and (hover: hover) and (pointer: fine) {
+  .blender-studio .bl-icon-tool > span { display: none; }
+  .blender-studio .d3w.d3w-fit .d3w-stage > [aria-label="Quick sculpt tools"] {
+    display: grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    align-content: start;
+  }
+  .blender-studio .d3w-stage [data-level-control] { grid-column: 1 / -1; }
+  .blender-studio .d3w-stage .bl-icon-tool { min-height: 32px; }
+}

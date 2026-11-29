@@ -1,5 +1,7 @@
+import { buildNature } from './nature-patterns.mjs';
+import { dressLandscape } from './sculpt-world.mjs';
 import { sculptGeometry } from './sculpt-surface.mjs';
-import { makeInstances } from './procedural.mjs';
+import { detailedSource, makeInstances } from './procedural.mjs';
 import { addHeroEquipment } from './hero-detail.mjs';
 import { buildStyledCharacter } from './character-styles.mjs';
 import { createDynamicHair } from './hair-physics.mjs';
@@ -130,7 +132,13 @@ export function buildDesign(THREE, state, texture) {
   group.userData.characterHeight=layout.headY+layout.H*(Math.round(p.hairStyle)===4&&p.hair>0?.95:.58);
  } else if(mode==='sculpt'){
   const surface=mesh(sculptGeometry(THREE,state));
+  if (surface.geometry.hasAttribute('color')) {
+   surface.material.color.set('#ffffff');
+   surface.material.vertexColors=true;
+   surface.material.roughness=.92;
+  }
   surface.material.side=THREE.DoubleSide;
+  dressLandscape(THREE, surface, mesh, state.sculptBase);
  } else if(mode==='props'){
   const form=Math.round(p.form||0), segs=Math.max(1,Math.round(p.bevelSegs||3)), flat=Math.round(p.flat||0)===1;
   const extrudeOpts=(depth=.5)=>({depth,bevelEnabled:p.bevel>0,bevelSize:p.bevel,bevelThickness:p.bevel,bevelSegments:segs,steps:1});
@@ -176,6 +184,8 @@ export function buildDesign(THREE, state, texture) {
   } else { // Mallet / Hammer
    const shape=new THREE.Shape();const w=p.width/2,h=p.height/2;shape.moveTo(-w,-h);shape.lineTo(w,-h);shape.lineTo(w,h);shape.lineTo(-w,h);shape.closePath();const geo=new THREE.ExtrudeGeometry(shape,extrudeOpts(.5));geo.translate(0,0,-.25);propMesh(geo,0,p.handle+p.height/2);propBox(.25,p.handle,.3,0,p.handle/2,0,state.secondary);
   }
+ } else if(mode==='procedural' && p.shape>=17){
+  buildNature(THREE,group,p);
  } else if(mode==='procedural'){
   const source = state.imported?.[0];
   let geometry;
@@ -183,6 +193,8 @@ export function buildDesign(THREE, state, texture) {
    geometry = new THREE.BufferGeometry();
    geometry.setAttribute('position', new THREE.Float32BufferAttribute(source.positions, 3));
    geometry.computeVertexNormals();
+  } else if (p.shape >= 4) {
+   geometry = detailedSource(THREE, p.shape);
   } else {
    if (p.shape === 2) geometry = new THREE.ConeGeometry(.5, 1, 16);
    else if (p.shape === 1) geometry = new THREE.CylinderGeometry(.5, .5, 1, 16);
@@ -190,13 +202,20 @@ export function buildDesign(THREE, state, texture) {
    geometry.translate(0, .5, 0);
   }
   const colors = [mat(state.color), mat(state.secondary)];
-  for (const [i, item] of makeInstances(p).entries()) {
+  const copies = makeInstances(p);
+  for (const [i, item] of copies.entries()) {
    const instance = new THREE.Mesh(geometry, colors[i % 2]);
    instance.name = 'Copy ' + (i + 1);
    instance.position.set(item.x, 0, item.z);
    instance.rotation.y = item.yaw;
    instance.scale.set(p.width, item.height, p.width);
    group.add(instance);
+  }
+  if ([8,9,10].includes(p.shape)) {
+   const links = fenceInfill(THREE, p, copies);
+   const infill = new THREE.Mesh(links, colors[1]);
+   infill.name = 'Fence panels';
+   group.add(infill);
   }
  } else if(mode==='materials'){
   // A curved surface reveals highlight width; a bevel reveals edge response;
@@ -295,3 +314,59 @@ export function toObj(snapshot){let vertex=1,tex=1;const lines=['# 3D Design wor
 
 // STL convention for these millimeter exercises: Y-up scene -> Z-up print bed.
 export function toPrintSpace(snapshot){const values=[];for(const mesh of snapshot)for(let i=0;i<mesh.positions.length;i+=3)values.push(mesh.positions[i],-mesh.positions[i+2],mesh.positions[i+1]);return new Float32Array(values);}
+
+// Batch the rails and wire into one exportable mesh across all spans.
+function fenceInfill(THREE, p, copies) {
+ const vertices = [];
+ const rod = new THREE.CylinderGeometry(1,1,1,5,1,true).toNonIndexed();
+ const axis = new THREE.Vector3(0,1,0);
+ const rotation = new THREE.Quaternion();
+ const vertex = new THREE.Vector3();
+ function segment(a,b,radius) {
+  const direction = b.clone().sub(a);
+  const length = direction.length();
+  if (!length) return;
+  rotation.setFromUnitVectors(axis,direction.normalize());
+  const center = a.clone().lerp(b,.5);
+  for (let j=0;j<rod.attributes.position.count;j++) {
+   vertex.fromBufferAttribute(rod.attributes.position,j);
+   vertex.set(vertex.x*radius,vertex.y*length,vertex.z*radius).applyQuaternion(rotation).add(center);
+   vertices.push(vertex.x,vertex.y,vertex.z);
+  }
+ }
+ const columns = Math.ceil(Math.sqrt(copies.length));
+ for (let i=0;i<copies.length;i++) {
+  if (i===copies.length-1 && p.layout!==2) break;
+  if (p.layout===1 && (i+1)%columns===0) continue;
+  const a=copies[i], b=copies[(i+1)%copies.length];
+  const point=(t,h)=>new THREE.Vector3(a.x+(b.x-a.x)*t,(a.height+(b.height-a.height)*t)*h,a.z+(b.z-a.z)*t);
+  if (p.shape===10) {
+   // Clip both diagonal families to each panel, giving continuous diamond mesh.
+   const rows=6, cols=Math.max(2,Math.min(18,Math.round(Math.hypot(b.x-a.x,b.z-a.z)*rows/((a.height+b.height)/2))));
+   for(let x=0;x<cols;x++) for(let y=0;y<=rows;y++) {
+    if ((x+y)%2) continue;
+    for(const dy of [-1,1]) if(y+dy>=0 && y+dy<=rows) {
+     segment(point(x/cols,.05+.88*y/rows),point((x+1)/cols,.05+.88*(y+dy)/rows),.009);
+    }
+   }
+   segment(point(0,.93),point(1,.93),.024);
+  } else {
+   for(const h of p.shape===8?[.28,.68]:[.34,.62,.9]) {
+    segment(point(0,h),point(1,h),p.shape===8?.052:.013);
+    if(p.shape===9) for(const t of [.25,.75]) {
+     const center=point(t,h);
+     for(const lean of [-1,1]) {
+      const tip=point(t+.04,h);
+      tip.y=center.y+.055*lean;
+      segment(center.clone().multiplyScalar(2).sub(tip),tip,.009);
+     }
+    }
+   }
+  }
+ }
+ rod.dispose();
+ const mesh=new THREE.BufferGeometry();
+ mesh.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
+ mesh.computeVertexNormals();
+ return mesh;
+}

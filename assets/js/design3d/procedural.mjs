@@ -1,12 +1,70 @@
 export const layouts = ['Line', 'Grid', 'Ring', 'Spiral'];
-export const shapes = ['Box', 'Cylinder', 'Cone', 'Imported mesh'];
+export const shapes = ['Box', 'Cylinder', 'Cone', 'Imported mesh', 'Capped post', 'Fluted column', 'Crown finial', 'Spiral spindle', 'Picket', 'Barbed wire', 'Chain-link', 'Bollard', 'Obelisk', 'Lily point', 'Battlement', 'Stair tread', 'Crystal', 'Rolling terrain', 'Pebble field', 'Stepping-stone path', 'River stream', 'Bubbles', 'Steam', 'Fire'];
 export const fields = ['Wave', 'Uniform', 'Ramp', 'Seeded random'];
 export const presets = {
-  Fence: {count: 8, spacing: .8, height: 2, variation: 0, layout: 0, shape: 0, field: 1},
-  Plaza: {count: 16, spacing: 1.1, height: 1, variation: .6, layout: 1, shape: 1, field: 2},
-  Crown: {count: 12, spacing: .8, height: 2.5, variation: .6, layout: 2, shape: 2, field: 0},
-  Spiral: {count: 24, spacing: .8, height: 1.8, variation: .7, layout: 3, shape: 1, field: 3},
+  Nature: {count: 24, spacing: 1, height: 2, variation: .8, layout: 1, width: .6, shape: 17, field: 3},
+  Effects: {count: 30, spacing: 1, height: 3, variation: .7, layout: 0, width: .55, shape: 21, field: 3},
+  Fence: {count: 8, spacing: .8, height: 2, variation: 0, layout: 0, width: .42, shape: 4, field: 1},
+  Plaza: {count: 16, spacing: 1.1, height: 1, variation: .6, layout: 1, width: .78, shape: 5, field: 2},
+  Crown: {count: 12, spacing: .8, height: 2.5, variation: .6, layout: 2, width: .72, shape: 6, field: 0},
+  Spiral: {count: 24, spacing: .8, height: 1.8, variation: .7, layout: 3, width: .52, shape: 7, field: 3},
 };
+
+export const variants = {
+  Nature: shapes.slice(17,21).map((name,i)=>[name,17+i]),
+  Effects: shapes.slice(21).map((name,i)=>[name,21+i]),
+  Fence: [['Capped posts',4], ['Picket fence',8], ['Barbed wire',9], ['Chain-link fence',10]],
+  Plaza: [['Fluted colonnade',5], ['Bollard court',11], ['Obelisk garden',12]],
+  Crown: [['Faceted finials',6], ['Lily points',13], ['Castle battlements',14]],
+  Spiral: [['Twisted spindles',7], ['Rising steps',15], ['Crystal spiral',16]]
+};
+
+// Cross sections run from foot to tip in normalized (radius, height) pairs.
+const profiles = [
+  [[.48,0],[.48,.08],[.39,.11],[.37,.72],[.44,.74],[.44,.78],[.38,.8],[.5,.83],[.5,.86],[0,1]],
+  [[.5,0],[.5,.08],[.45,.1],[.45,.14],[.34,.18],[.29,.77],[.34,.8],[.35,.84],[.45,.88],[.5,.91],[.5,1]],
+  [[.48,0],[.48,.1],[.35,.14],[.25,.26],[.33,.31],[.34,.36],[.22,.41],[.42,.56],[.29,.7],[0,1]],
+  [[.48,0],[.48,.09],[.32,.14],[.27,.22],[.37,.36],[.4,.5],[.34,.65],[.24,.78],[.28,.81],[.28,.85],[.2,.9],[0,1]]
+];
+
+export function detailedSource(THREE, shape) {
+  const extra = {
+    8: [4, [[.48,0],[.48,.84],[0,1]]],
+    9: [10, [[.16,0],[.16,.96],[.12,1]]],
+    10: [10, [[.16,0],[.16,.97],[0,1]]],
+    11: [24, [[.5,0],[.5,.1],[.35,.14],[.35,.72],[.43,.76],[.43,.84],[.35,.87],[.27,.96],[0,1]]],
+    12: [4, [[.5,0],[.5,.1],[.39,.14],[.31,.84],[0,1]]],
+    13: [6, [[.44,0],[.3,.18],[.13,.34],[.46,.61],[.32,.76],[0,1]]],
+    14: [4, [[.48,0],[.35,.1],[.35,.69],[.5,.76],[.5,1]]],
+    15: [4, [[.17,0],[.17,.83],[.48,.86],[.5,.96],[.47,1]]],
+    16: [5, [[.26,0],[.44,.13],[.39,.74],[0,1]]]
+  };
+  const profile = extra[shape]?.[1] ?? profiles[shape - 4];
+  const segments = extra[shape]?.[0] ?? [4, 64, 8, 48][shape - 4];
+  const points = [[0,0], ...profile];
+  if (profile.at(-1)[0]) points.push([0,1]);
+  const geometry = new THREE.LatheGeometry(points.map(([r,y]) => new THREE.Vector2(r,y)), segments);
+  const position = geometry.attributes.position;
+  for (let i = 0; i < position.count; i++) {
+    const x = position.getX(i), z = position.getZ(i), y = position.getY(i);
+    const angle = Math.atan2(x,z);
+    let radius = Math.hypot(x,z);
+    let rotation = angle;
+    if (segments === 4) rotation += Math.PI / 4;
+    if (shape === 5 && y >= .18 && y <= .77) radius *= .89 + .11 * Math.cos(16 * angle);
+    if (shape === 7 && y >= .22 && y <= .78) {
+      radius *= .83 + .17 * Math.cos(6 * angle);
+      rotation += y * 2;
+    }
+    const depth = shape === 8 ? .32 : shape === 15 ? .56 : 1;
+    position.setXYZ(i, radius * Math.sin(rotation), y, depth * radius * Math.cos(rotation));
+  }
+  // Split faces at the moldings so narrow ledges catch a distinct highlight.
+  const faceted = geometry.toNonIndexed();
+  faceted.computeVertexNormals();
+  geometry.dispose();
+  return faceted;
+}
 
 export function makeInstances(p) {
   const count = Math.round(p.count);
@@ -36,6 +94,7 @@ export function makeInstances(p) {
 }
 
 export function describePattern(p) {
+  if (p.shape >= 17) return shapes[p.shape] + (p.shape >= 21 ? ` · ${p.count} particles · rise ${p.height} units` : ` · ${p.count} stones · ground span ${(7.2*p.spacing).toFixed(2)} units`) + ` · seed ${p.seed}`;
   const instances = makeInstances(p);
   const span = axis => {
     const values = instances.map(item => item[axis]);

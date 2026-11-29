@@ -17,7 +17,7 @@ const studio = document.querySelector('.blender-studio');
 const switcher = document.createElement('details');
 switcher.className = 'bl-studio-switcher';
 const summary = document.createElement('summary');
-summary.textContent = 'Workspaces';
+summary.textContent = 'Blender lessons';
 const nav = document.createElement('nav');
 nav.setAttribute('aria-label', 'Blender workspaces');
 for (const [slug, label] of lessons) {

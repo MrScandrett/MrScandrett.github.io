@@ -134,3 +134,27 @@
 .d3-project-bridge a:focus-visible { outline:3px solid currentColor; outline-offset:3px; }
 @media(max-width:700px) { .d3-test-plan ul,.d3-project-bridge-body { grid-template-columns:1fr; } .d3-project-bridge-head span { margin-left:0; } }
 @media print { .d3-project-bridge { break-inside:avoid; } .d3-project-bridge nav { display:none; } }
+
+.d3-workspace-menu { position: relative; width: max-content; max-width: 100%; margin-inline-end: auto; z-index: 70; font: 600 .875rem/1.35 system-ui, sans-serif; color: var(--text, #20242a); }
+.d3-workspace-menu summary { cursor: pointer; padding: .35rem .8rem; border: 1px solid currentColor; border-radius: 2rem; background: var(--bg, white); }
+.d3-workspace-menu nav { position: absolute; inset: 100% auto auto 0; width: min(16rem, 84vw); max-height: 60vh; overflow: auto; display: grid; padding: .5rem; border: 1px solid currentColor; border-radius: .65rem; background: var(--bg, white); box-shadow: 0 .5rem 1.5rem #0003; }
+.d3-workspace-menu nav > * { padding: .45rem .65rem; }
+.d3-workspace-menu a { color: inherit; text-decoration: underline; }
+@media (pointer: coarse) {
+  .d3-workspace-menu summary, .d3-workspace-menu a { box-sizing: border-box; min-height: 44px; }
+}
+
+/* Reserve a row so workspace navigation never covers the editor title or tools. */
+[data-creation-app][data-creation-fit]:not(:fullscreen, .creation-app-expanded) > .creation-app-toolbar:has(.d3-workspace-menu) {
+  position: relative;
+  inset: auto;
+  grid-column: 1 / -1;
+  gap: .35rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.d3-workspace-menu nav { box-sizing: border-box; }
+.d3-workspace-menu a { border-radius: .25rem; text-underline-offset: .18em; }
+.d3-workspace-menu a:is(:hover, :focus-visible) { background: color-mix(in srgb, currentColor 12%, transparent); }
+.d3-workspace-menu :is(summary, a):focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
+@media print { .d3-workspace-menu { display: none; } }

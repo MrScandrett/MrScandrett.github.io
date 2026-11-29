@@ -20,7 +20,7 @@ export const WORKSHOPS = {
   fields:[
    {...field('layout','Point layout',0,3,0,1),options:layouts},
    field('count','Repeat count',2,32,5,1),field('spacing','Layout spacing',.4,2.5,.7),
-   {...field('shape','Source shape',0,3,0,1),options:shapes},
+   {...field('shape','Source shape',0,shapes.length-1,0,1),options:shapes},
    field('width','Element width',.1,1.5,.3),field('height','Base height',.5,4,2),
    {...field('field','Height field',0,3,0,1),options:fields},
    field('variation','Height variation',0,1,.2),field('seed','Random seed',0,999,1,1),

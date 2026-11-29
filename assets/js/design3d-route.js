@@ -81,6 +81,65 @@
   const style = document.createElement('link');
   style.rel = 'stylesheet'; style.href = new URL('assets/css/components/design3d-route.css', root).href;
   document.head.append(style);
+  const workspaces = [
+    ['Marble carving', 'lessons/3d-design/sculpture/marble-sculpture.html'],
+    ['Clay sculpture', 'lessons/3d-design/sculpture/clay-sculpture.html'],
+    ['Pottery wheel', 'lessons/3d-design/sculpture/pottery.html'],
+    ['Cityscape', 'lessons/2d-design/perspective-city.html'],
+    ['Terrain sculpting', 'lessons/3d-design/blender/blender-sculpting.html'],
+    ['Modular rooms', 'lessons/3d-design/game-asset-studio/game-asset-modular-rooms.html'],
+    ['Workbench', 'workbench.html']
+  ];
+  function mountWorkspaceMenu() {
+    const main = document.querySelector('main');
+    if (!main) return;
+    const menu = document.createElement('details');
+    menu.className = 'd3-workspace-menu';
+    const summary = document.createElement('summary');
+    summary.textContent = 'Workspaces';
+    const nav = document.createElement('nav');
+    nav.setAttribute('aria-label', 'Design workspaces');
+    const hint = document.createElement('small');
+    hint.textContent = 'Open in a new tab to keep your work here.';
+    nav.append(hint);
+    for (const [label, path] of workspaces) {
+      const url = new URL(path, root);
+      const current = url.pathname === location.pathname;
+      const item = document.createElement(current ? 'strong' : 'a');
+      item.textContent = current ? label + ' · current' : label;
+      if (current) item.setAttribute('aria-current', 'page');
+      else {
+        item.href = url.href;
+        item.target = '_blank';
+        item.rel = 'noopener';
+        item.setAttribute('aria-label', label + ' (opens in a new tab)');
+        item.addEventListener('click', () => {
+          menu.open = false;
+          summary.focus({ preventScroll: true });
+        });
+      }
+      nav.append(item);
+    }
+    menu.append(summary, nav);
+    const toolbar = main.querySelector('.creation-app-toolbar');
+    (toolbar || main).prepend(menu);
+    document.addEventListener('pointerdown', event => {
+      if (menu.open && !menu.contains(event.target)) menu.open = false;
+    });
+    menu.addEventListener('focusout', event => {
+      if (!menu.contains(event.relatedTarget)) menu.open = false;
+    });
+    menu.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && menu.open) {
+        event.preventDefault();
+        menu.open = false;
+        summary.focus();
+        event.stopPropagation();
+      }
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mountWorkspaceMenu);
+  else mountWorkspaceMenu();
   // The older walkthrough's h1 sits in a collapsed disclosure under the workshop (or the
   // page's own h1); announce it one level down so the page keeps a single top heading.
   const refTitles = [...document.querySelectorAll('.d3-original-reference h1')];
