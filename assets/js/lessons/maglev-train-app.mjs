@@ -70,8 +70,8 @@ function createSvgFallback(container, onSelectModule) {
       <text x="612" y="262" text-anchor="start" font-size="11" font-weight="700" fill="#ffd166">4 · Guidance</text>
     </g>
     <g data-ml-module="propulsion" tabindex="0" role="button" aria-label="Linear Synchronous Motor and Inverter Bay">
-      <rect x="305" y="180" width="150" height="24" rx="4" fill="#10b981" stroke="#a7f3d0" stroke-width="1.5"/>
-      <text x="380" y="196" text-anchor="middle" font-size="11" font-weight="700" fill="#052e16">5 · LSM Inverter Bay</text>
+      <rect x="305" y="180" width="150" height="24" rx="4" fill="#065f46" stroke="#34d399" stroke-width="1.5"/>
+      <text x="380" y="196" text-anchor="middle" font-size="11" font-weight="700" fill="#ecfdf5">5 · LSM Inverter Bay</text>
     </g>
     <g data-ml-module="sensors" tabindex="0" role="button" aria-label="Air-Gap Sensors and PID Feedback Controller">
       <circle cx="250" cy="285" r="7" fill="#38bdf8"/>
