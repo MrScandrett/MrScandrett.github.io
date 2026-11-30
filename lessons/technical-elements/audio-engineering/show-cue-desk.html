@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Show Cue Desk · Audio Engineering</title>
+  <meta name="description" content="Build a theatre sound cue sheet, rehearse standby calls, and run a performance with your own audio files." />
+  <link rel="icon" type="image/svg+xml" href="../../../assets/images/favicon.svg" />
+  <link rel="stylesheet" href="../../../assets/css/classroom-home.css" />
+  <link rel="stylesheet" href="../../../assets/css/lessons/technical-elements.css" />
+  <link rel="stylesheet" href="../../../assets/css/creation-app.css" />
+  <link rel="stylesheet" href="../../../assets/css/lesson-print.css" media="print" />
+  <link rel="stylesheet" href="../../../assets/css/lessons/show-cue-desk.css" />
+</head>
+<body class="te-page">
+  <a class="skip-link" href="#main-content">Skip to lesson</a>
+
+  <header class="site-header">
+    <div class="nav-wrap">
+      <a class="brand" href="../../../index.html">Mr. Scandrett's ClassroomOS</a>
+      <nav class="site-nav" aria-label="Primary">
+        <ul>
+          <li><a href="../../../index.html">Home</a></li>
+          <li><a href="../../../steam-lessons.html" aria-current="page">Lessons</a></li>
+          <li><a href="../../../paths.html">Paths</a></li>
+          <li><a href="../../../showcase.html">Showcase</a></li>
+          <li><a href="../../../applications.html">Apps</a></li>
+          <li><a href="../../../library.html">Library</a></li>
+          <li><a href="../../../about.html">About</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <nav class="te-topbar te-topbar-compact" aria-label="Technical Elements">
+    <a href="../technical-elements.html">← Technical Elements Hub</a>
+    <span>Audio Engineering · Running sound for a show</span>
+    <a href="../stagecraft/theatre-cue-sheets.html">Related: Theatre Cue Sheets →</a>
+  </nav>
+
+  <main id="main-content" class="te-shell">
+    <section id="desk" class="te-workbench cue-desk" data-creation-app data-creation-fit data-no-print data-memory-ignore aria-labelledby="desk-title">
+      <div class="te-wb-header">
+        <div class="te-wb-title-wrap">
+          <h1 id="desk-title">Show Cue Desk</h1>
+          <span class="te-wb-sub">Build the cue sheet · Call standbys · Run the show</span>
+        </div>
+        <a class="te-wb-jump" href="#lesson">Operator lesson ↓</a>
+      </div>
+
+      <div id="console" class="te-wb-primary" data-creation-primary>
+        <div class="transport">
+          <button id="go" disabled>GO</button>
+          <div><strong id="standby">No cue on standby</strong><p id="call">Import your audio to build the running order.</p></div>
+        </div>
+        <div class="tools">
+          <button class="te-button" id="add">＋ Import audio</button><input type="file" accept="audio/*,.wav,.mp3,.m4a,.aif,.aiff,.ogg,.flac" multiple hidden id="files">
+          <button class="te-button" id="open">Open session</button><input id="archive" hidden type="file" accept=".zip,.qlab5">
+          <button class="te-button" id="folderBtn">Import QLab folder</button><input hidden id="folder" type="file" webkitdirectory multiple>
+          <button class="te-button" id="save" disabled>Export session ZIP</button>
+          <button class="te-button" id="print" disabled>Print cue sheet</button>
+          <button class="te-button" id="newShow" disabled>New show</button>
+          <button class="te-button" id="stop" disabled>■ Stop all</button>
+        </div>
+        <div class="sheet"><table><thead><tr><th>Cue</th><th>Name</th><th>Color</th><th>Duration</th><th>Status</th></tr></thead><tbody id="rows"></tbody></table><p id="empty">Your cue list is empty. Choose <b>Import audio</b> to add the tracks for your show.</p></div>
+        <fieldset id="editor" disabled><legend>Cue inspector</legend>
+          <label>Cue no.<input id="number" inputmode="decimal" autocomplete="off" placeholder="4.5"></label>
+          <label>Name<input id="name" autocomplete="off"></label>
+          <label>Color<select id="color"></select></label>
+          <label>Level (%)<input id="level" type="number" min="0" max="100"></label>
+          <label>Standby notes<input id="notes" autocomplete="off" placeholder="e.g. On the door slam"></label>
+          <div class="tools"><button class="te-button" hidden id="linkAudio">Link missing audio</button><input type="file" id="replacement" accept="audio/*" hidden><button class="te-button" id="up">↑ Move up</button><button class="te-button" id="down">↓ Move down</button><button class="te-button" id="remove">Remove cue</button></div>
+        </fieldset>
+        <div class="footer"><button class="te-button" id="mode" aria-pressed="false">Enter show mode</button><span id="message" role="status">Edit mode · Files stay on this device.</span></div>
+      </div>
+    </section>
+
+    <section id="print-sheet" class="cue-print" data-print-only aria-label="Printable cue sheet"></section>
+
+    <article id="lesson" class="te-stack">
+      <section class="te-card">
+        <h2>Tutorial · From sound files to curtain call</h2>
+        <ol>
+          <li><strong>Build the cue sheet.</strong> Import your teacher’s tracks. Select a row and move it into script order. Give each cue a name another operator can recognize, such as “Door slam.”</li>
+          <li><strong>Number the cues.</strong> The cue number is a label, not a row count, so moving a cue never renumbers the others. If the director adds a sound between cues 4 and 5, call it 4.5. That way the numbers already written in the stage manager’s script stay right.</li>
+          <li><strong>Mark the trigger.</strong> Write the exact line or stage action in standby notes. Agree on a color key with your partner, such as blue for music, amber for transitions, and green for effects.</li>
+          <li><strong>Run a cue-to-cue.</strong> One student calls “Standby sound 4.” The operator reads back the cue name. On “Sound 4, GO,” press GO. The next row goes on standby while the current track continues. Use Stop all to cut every active track.</li>
+          <li><strong>Hand off the show.</strong> Print the cue sheet for the stage manager’s prompt book. Export session ZIP downloads the cue sheet and audio together. A second operator opens it, tests levels on the show speakers, selects the first cue, and enters show mode to lock the edits.</li>
+        </ol>
+        <p>The desk saves your show in this browser as you work, so it is still here next class. Another computer or browser starts empty, so export the ZIP to move the show.</p>
+      </section>
+
+      <section class="te-card">
+        <h2>Bring in a QLab 5 session</h2>
+        <p>In QLab, choose File → Workspace Files → Copy media files into project folder. On this desk, choose <strong>Import QLab folder</strong> and select that whole folder. To open just the <strong>.qlab5</strong> file, choose <strong>Open session</strong>. Select each missing cue and use <strong>Link missing audio</strong> to choose its recording.</p>
+        <p>The desk reads audio cues in list order, keeps their QLab cue numbers, and flattens groups. Review colors, levels, timing and transitions during rehearsal. Playback starts each file at its beginning at 100% level on import. QLab routing, fades, loops, automation and other cue types stay in the original workspace. Once every file is linked, export one session ZIP for the booth. Open that ZIP directly on the second computer.</p>
+      </section>
+
+      <section class="te-card">
+        <h2>Hotkey glossary</h2>
+        <table class="cue-keys"><thead><tr><th>Key</th><th>Desk action</th></tr></thead><tbody>
+          <tr><td>Space</td><td>GO in show mode, unless you are typing in a field. GOs less than a third of a second apart count as one, so a nervous double tap can’t skip a cue.</td></tr>
+          <tr><td>Esc</td><td>Stop all active sound outside a text field. In full screen this can also exit full screen.</td></tr>
+          <tr><td>⌘ / Ctrl + O</td><td>Open a session in edit mode.</td></tr>
+          <tr><td>⌘ / Ctrl + S</td><td>Export the session with its audio.</td></tr>
+          <tr><td>Tab / Shift + Tab</td><td>Focus the next or previous control. Enter activates a focused button.</td></tr>
+        </tbody></table>
+      </section>
+    </article>
+  </main>
+
+  <script src="../../../assets/vendor/jszip.min.js"></script>
+  <script src="../../../assets/js/lessons/qlab5-reader.js"></script>
+  <script src="../../../assets/js/lessons/show-cue-desk.js"></script>
+  <script src="../../../assets/js/creation-app.js"></script>
+<script src="../../../assets/js/lessons/show-binder.js" data-tool="audio"></script>
+  <script src="../../../assets/js/lesson-print-button.js"></script>
+  <script src="../../../assets/js/theme-registry.js"></script>
+  <script src="../../../assets/js/nav-mobile.js"></script>
+</body>
+</html>

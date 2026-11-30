@@ -26,14 +26,35 @@
     if (!$('print-sheet').hidden) buildPrint();
   }
   function hydrate() {
+    selected = 0;
     document.querySelectorAll('#metadata input').forEach(i => { i.value = state.meta[i.name] || ''; });
     $('sheet-notes').value = state.notes;
     render();
   }
+  let selected = 0;
+  const picker = $('cue-picker');
+  const cueLabel = (cue, index) => (index + 1) + '. ' + (cue.id || 'Untitled cue') + ' · ' + cue.department;
+  picker.addEventListener('change', () => { selected = picker.selectedIndex; render(); });
+  document.querySelectorAll('.cue-commands details').forEach(menu => {
+    menu.addEventListener('toggle', () => {
+      if (menu.open) document.querySelectorAll('.cue-commands details[open]').forEach(other => { if (other !== menu) other.open = false; });
+    });
+    menu.addEventListener('keydown', event => {
+      if (event.key === 'Escape') { menu.open = false; menu.querySelector('summary').focus(); }
+    });
+  });
+  document.querySelector('.cue-commands').addEventListener('click', event => {
+    const menu = event.target.closest('button')?.closest('details');
+    if (menu) { menu.open = false; if (menu.contains(document.activeElement)) menu.querySelector('summary').focus(); }
+  });
   function render(focusIndex) {
+    selected = Math.max(0, Math.min(focusIndex ?? selected, state.cues.length - 1));
+    picker.replaceChildren(...state.cues.map((cue, index) => new Option(cueLabel(cue, index), index)));
+    picker.selectedIndex = selected;
     $('cue-rows').replaceChildren();
     $('empty').hidden = state.cues.length > 0;
     state.cues.forEach((cue,index) => {
+      if (index !== selected) return;
       const section = node('section',undefined,'cue-row');
       section.setAttribute('aria-label',`Cue row ${index + 1}`);
       const head = node('div',undefined,'row-heading'); head.append(node('h3',`Cue row ${index + 1}`));
@@ -53,12 +74,12 @@
           options.forEach(d => { const o=node('option',d); o.value=d; control.append(o); });
         } else { control.placeholder=placeholder; if(fi>=4) control.rows=2; }
         control.value=cue[f];
-        control.addEventListener('input',() => { cue[f]=control.value; save(); });
+        control.addEventListener('input',() => { cue[f]=control.value; picker.options[index].text = cueLabel(cue,index); save(); });
         wrapper.append(control);
         if(f==='department') {
           const custom=node('input'); custom.placeholder='Name your department'; custom.setAttribute('aria-label',`Custom department, cue row ${index+1}`);
           custom.hidden=control.value!=='Other'; custom.maxLength=20000;
-          custom.addEventListener('input',()=> { cue.department=custom.value || 'Other'; save(); });
+          custom.addEventListener('input',()=> { cue.department=custom.value || 'Other'; picker.options[index].text = cueLabel(cue,index); save(); });
           control.addEventListener('change',()=> { custom.hidden=control.value!=='Other'; if(!custom.hidden) custom.focus(); });
           wrapper.append(custom);
         }
@@ -66,10 +87,15 @@
       });
       section.append(grid); $('cue-rows').append(section);
     });
-    if(focusIndex>=0) $('cue-rows').children[focusIndex]?.querySelector('input')?.focus();
+    if(focusIndex>=0) $('cue-rows').firstElementChild?.querySelector('input')?.focus();
   }
+  window.captureShowDocument = () => {
+    const cue = state.cues[selected];
+    return { file: new Blob([JSON.stringify(state)]), name: 'cue-sheet.json',
+      reference: cue ? [cue.id || 'Cue '+(selected+1), cue.department, cue.location, cue.trigger, cue.action, cue.owner].filter(Boolean).join(' · ') : 'Cue sheet' };
+  };
   function add() { state.cues.push(blank()); render(state.cues.length-1); save(); }
-  $('add').addEventListener('click',add); $('add-bottom').addEventListener('click',add);
+  $('add').addEventListener('click',add);
   document.querySelectorAll('#metadata input').forEach(i => i.addEventListener('input',()=> {state.meta[i.name]=i.value; save();}));
   $('sheet-notes').addEventListener('input',()=> { state.notes=$('sheet-notes').value; save(); });
   $('pirates-cues')?.addEventListener('click',()=> {
@@ -130,7 +156,7 @@
     const file=e.target.files[0]; if(!file) return;
     try { if(file.size>4000000) throw Error(); const data=JSON.parse(await file.text()); if(!valid(data)) throw Error(); if(!window.confirm('Replace the current sheet with this backup?')) return; state={version:1,meta:data.meta,notes:data.notes,cues:data.cues.map(c=>Object.fromEntries(fields.map(([f])=>[f,c[f]])))}; hydrate();save('Backup opened and saved on this device.'); } catch { $('save-status').textContent='Could not open this file. Choose a JSON backup downloaded from this cue-sheet builder.'; } finally { e.target.value=''; }
   });
-  $('clear').addEventListener('click',()=> {if(!window.confirm('Clear all names, notes, and cues? Download a backup first to keep this sheet.'))return;state={version:1,meta:{},notes:'',cues:[blank(),blank(),blank(),blank()]};hydrate();save('Sheet cleared. Start your next draft.');$('metadata').querySelector('input').focus();});
+  $('clear').addEventListener('click',()=> {if(!window.confirm('Clear all names, notes, and cues? Download a backup first to keep this sheet.'))return;state={version:1,meta:{},notes:'',cues:[blank(),blank(),blank(),blank()]};hydrate();save('Sheet cleared. Start your next draft.');$('add').focus();});
   hydrate(); buildPrint(); save();
 
   // Interactive Booth Caller Trainer

@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Projection Mapping · Technical Elements</title>
+<meta name="description" content="Map video onto scenery like a theatre projection designer: pin surfaces to flats, warp a mesh over curves, mask actors out of the light, build cues, and send the show to a real projector.">
+<link rel="icon" type="image/svg+xml" href="../../../assets/images/favicon.svg">
+<link rel="stylesheet" href="../../../assets/css/classroom-home.css">
+<link rel="stylesheet" href="../../../assets/css/lessons/technical-elements.css">
+<link rel="stylesheet" href="../../../assets/css/creation-app.css">
+<link rel="stylesheet" href="../../../assets/css/lesson-print.css" media="print">
+<link rel="stylesheet" href="../../../assets/css/lessons/projection-mapping.css">
+</head>
+<body class="te-page pm-page">
+  <header class="site-header">
+    <div class="nav-wrap">
+      <a class="brand" href="../../../index.html">Mr. Scandrett's ClassroomOS</a>
+      <nav class="site-nav" aria-label="Primary">
+        <ul>
+          <li><a href="../../../index.html">Home</a></li>
+          <li><a href="../../../steam-lessons.html" aria-current="page">Lessons</a></li>
+          <li><a href="../../../paths.html">Paths</a></li>
+          <li><a href="../../../showcase.html">Showcase</a></li>
+          <li><a href="../../../applications.html">Apps</a></li>
+          <li><a href="../../../library.html">Library</a></li>
+          <li><a href="../../../about.html">About</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+<nav class="te-topbar" data-no-print><a href="../technical-elements.html">← Technical Elements Hub</a><a href="#mapper">Open the mapper</a><a href="#pm-start">Quick start</a><a href="projection-throw-ratio-lab.html">Before this: Throw Ratio →</a></nav>
+<main class="te-shell pm-shell">
+
+<section id="mapper" class="pm-app" data-stage-mapper data-creation-app data-creation-fit data-present="off" data-memory-ignore data-no-print aria-labelledby="pm-heading">
+  <div class="pm-titlebar">
+    <h2 id="pm-heading">Stage Mapper</h2>
+    <label class="pm-showname"><span class="pm-sr">Show title</span><input id="pm-title-input" maxlength="80" aria-label="Show title"></label>
+  </div>
+  <div class="pm-toolbar" role="toolbar" aria-label="Mapper tools">
+    <div class="pm-tgroup" aria-label="Add a surface">
+      <button type="button" data-act="quad" title="Add a four-corner surface">＋ Quad</button>
+      <button type="button" data-act="triangle" title="Add a three-corner surface">＋ Triangle</button>
+      <button type="button" data-act="circle" title="Add a round surface">＋ Circle</button>
+      <button type="button" data-act="mask" title="Add a black mask that keeps light off">＋ Mask</button>
+    </div>
+    <div class="pm-tgroup">
+      <button type="button" data-act="undo" title="Undo (Ctrl/⌘ Z)">↶ Undo</button>
+      <button type="button" data-act="redo" title="Redo (Ctrl/⌘ Shift Z)">↷ Redo</button>
+      <button type="button" data-act="handles" aria-pressed="true" title="Show or hide outlines and handles (H)">Handles</button>
+      <button type="button" data-act="test" aria-pressed="false" title="Test card on every surface (T)">Test card</button>
+    </div>
+    <div class="pm-tgroup">
+      <label class="pm-select">Resolution <select id="pm-res"><option value="1920x1080">1920 × 1080 (16:9)</option><option value="1280x720">1280 × 720 (16:9)</option><option value="1920x1200">1920 × 1200 (16:10)</option><option value="1024x768">1024 × 768 (4:3)</option></select></label>
+      <label class="pm-select">Preview on <select id="pm-backdrop"><option value="set">Practice set</option><option value="none">Black (projector only)</option></select></label>
+      <button type="button" data-act="photo" title="Use a photo of your stage, taken from the projector">Stage photo…</button>
+      <label class="pm-select">House light <input id="pm-ambient" type="range" min="0" max="0.8" step="0.05" value="0.3"></label>
+    </div>
+    <div class="pm-tgroup">
+      <button type="button" data-act="projector" aria-pressed="false">Projector window</button>
+      <button type="button" data-act="fullout" title="Fill this screen with the output only">Full-screen output</button>
+      <button type="button" data-act="blackout" aria-pressed="false" class="pm-bo" title="Send black (B)">Blackout</button>
+    </div>
+    <div class="pm-tgroup">
+      <button type="button" data-act="save" title="Download the show (Ctrl/⌘ S)">Save show</button>
+      <button type="button" data-act="open">Open show</button>
+      <button type="button" data-act="demo">Load practice show</button>
+      <button type="button" data-act="new">New</button>
+    </div>
+    <input type="file" id="pm-file-image" accept="image/*" multiple hidden>
+    <input type="file" id="pm-file-video" accept="video/*" hidden>
+    <input type="file" id="pm-file-photo" accept="image/*" hidden>
+    <input type="file" id="pm-file-show" accept=".json,application/json" hidden>
+  </div>
+
+  <div class="pm-main" data-creation-primary>
+    <aside class="pm-panel pm-left" aria-label="Surfaces">
+      <h3>Surfaces <small>top of list = on top</small></h3>
+      <ul id="pm-surfaces" class="pm-surfaces"></ul>
+      <div id="pm-inspector" class="pm-inspector"></div>
+    </aside>
+
+    <div class="pm-views">
+      <figure class="pm-view pm-view-input">
+        <figcaption id="pm-input-label">Input</figcaption>
+        <div class="pm-input-box"><canvas id="pm-input" aria-label="Source picture. Drag the blue box to choose which part of the source this surface shows."></canvas></div>
+      </figure>
+      <figure class="pm-view pm-view-output">
+        <figcaption><span id="pm-output-label">Output</span> <span class="pm-fade" id="pm-fade-meter" hidden aria-hidden="true"></span></figcaption>
+        <div id="pm-stage-wrap" class="pm-stage-wrap">
+          <div id="pm-stage" class="pm-stage">
+            <canvas id="pm-gl" aria-hidden="true"></canvas>
+            <canvas id="pm-overlay" tabindex="0" role="application" aria-roledescription="mapping canvas" aria-label="Output. Drag corners onto the scenery. With this focused: arrow keys nudge (Shift for 10 pixels), [ and ] step through handles, Delete removes the surface."></canvas>
+          </div>
+        </div>
+        <p class="pm-keys">Drag a <b>corner</b> onto the scenery · drag inside to <b>move</b> · turn on <b>Mesh warping</b> for curves · <kbd>Space</kbd> GO · <kbd>B</kbd> blackout · <kbd>H</kbd> handles · <kbd>T</kbd> test card</p>
+      </figure>
+    </div>
+
+    <aside class="pm-panel pm-right" aria-label="Sources and cues">
+      <section class="pm-cuebox" aria-labelledby="pm-cues-h">
+        <h3 id="pm-cues-h">Cues</h3>
+        <div class="pm-transport">
+          <button type="button" id="pm-go" class="pm-go" title="Run the cue on standby (Space)">GO</button>
+          <div><strong id="pm-standby">—</strong><div class="pm-btns"><button type="button" data-act="back">◀ Back</button><button type="button" data-act="record" title="Save everything on stage now as a new cue">● Record cue</button></div></div>
+        </div>
+        <ol id="pm-cuelist" class="pm-cuelist"></ol>
+      </section>
+      <section aria-labelledby="pm-lib-h">
+        <h3 id="pm-lib-h">Sources</h3>
+        <div class="pm-btns pm-media"><button type="button" data-act="image">＋ Picture</button><button type="button" data-act="video">＋ Video</button><button type="button" data-act="camera">＋ Camera</button></div>
+        <div id="pm-library" class="pm-library"></div>
+        <div id="pm-params" class="pm-params"></div>
+      </section>
+    </aside>
+  </div>
+  <p id="pm-status" class="pm-status" role="status">Your show saves in this browser. Use Save show to keep a copy or move to the booth computer.</p>
+</section>
+<header class="te-hero pm-hero">
+  <p class="te-kicker">Scenic projection · Grades 7–12 · 2–3 class periods</p>
+  <h1>Projection Mapping</h1>
+  <p>A projector throws a rectangle. Scenery is rarely a rectangle facing the lens. <strong>Projection mapping</strong> bends the picture so it lands exactly on the flats, platforms and props of your set. Map the practice set below, run the storm, then point a real projector at your stage.</p>
+</header>
+<noscript><p>Turn on JavaScript to use the Stage Mapper.</p></noscript>
+
+<div class="pm-lesson">
+<section class="te-card pm-card" id="pm-start">
+  <h2>Quick start: map the practice set</h2>
+  <p>The output view shows a small set seen from the projector: two angled flats, a platform and a hanging disc. The practice show is already mapped. Break it, then fix it.</p>
+  <ol>
+    <li><strong>Watch it run.</strong> Press <b>GO</b> (or <kbd>Space</kbd>) to step through the cues: night, storm, fire, morning. Notice the fades.</li>
+    <li><strong>Add a surface.</strong> Press <b>＋ Quad</b>. A test card appears. Drag its four corners onto the corners of the platform's front face. The picture tilts to match, because each corner you pin tells the computer how the face is turned.</li>
+    <li><strong>Choose what it shows.</strong> Click a look under <b>Sources</b>. In the <b>Input</b> view, drag the blue box to use only part of the source: the two flats share one sky by each taking half. For <i>Newsies Jr.</i>, split the rooftop panorama across both flats, then record a cue with the strike edition on one flat. Edit its headline in the source settings.</li>
+    <li><strong>Fix a curve.</strong> Tick <b>Mesh warping</b> and drag the small points. Use this when a surface bends or a lens bulges the picture.</li>
+    <li><strong>Record a cue.</strong> Build a look, press <b>● Record cue</b>, rename it after the moment in the script, and set its fade time.</li>
+  </ol>
+</section>
+
+<section class="te-card pm-card">
+  <h2>How the picture bends</h2>
+  <div class="pm-cols">
+    <article>
+      <h3>Four corners make a perspective</h3>
+      <p>A flat turned away from the projector looks like a <strong>keystone</strong>: its far edge is shorter. To fill it, the picture must shrink the same way. Pinning four corners fixes a <strong>homography</strong>: a 3 × 3 grid of numbers that sends every point of the rectangle to its place on the flat. Eight numbers are unknown (the ninth is set to 1), and each pinned corner supplies two equations (its x and its y), so four corners are exactly enough.</p>
+      <p>Untick <b>Perspective</b> to see the difference. The corners stay put, but straight lines in the picture start to bow, because a plain blend of the corners isn't how a real surface tilts.</p>
+    </article>
+    <article>
+      <h3>A mesh for curves</h3>
+      <p>A column, a draped cloth or a cheap wide-angle lens is not flat. <b>Mesh warping</b> lays a grid of points over the surface; each point can be nudged on its own and the picture follows. <b>Smooth</b> draws curves through the points instead of straight segments. Start with few columns and rows: every extra point is one more thing to line up.</p>
+      <p>The mapper remembers mesh nudges <em>relative to</em> the corners, so you can move a corner later without losing the fine work.</p>
+    </article>
+    <article>
+      <h3>Masks and soft edges</h3>
+      <p>Projectors light everything in the beam, including actors and the proscenium. A <b>mask</b> paints black over the places light must not go: a doorway actors walk through, a painted drop you want left alone.</p>
+      <p>Two projectors can cover one wide drop if their pictures overlap. <b>Soft edge</b> fades each picture out across the overlap so the doubled light doesn't show as a bright stripe. This is called <strong>edge blending</strong>.</p>
+    </article>
+  </div>
+</section>
+
+<section class="te-card pm-card">
+  <h2>Running projection in a show</h2>
+  <p>A <strong>cue</strong> is a saved look: which source every surface shows, and how bright. Projection cues are called like lighting and sound cues. The stage manager says <em>“Standby projection 3”</em>, the operator answers <em>“Standing by”</em>, and on <em>“Projection 3, GO”</em> the operator presses GO. The <b>fade</b> is how many seconds the change takes; a 0-second fade is a snap.</p>
+  <p>This mapper uses <strong>tracking</strong>: a cue only changes the surfaces it recorded. <b>Blackout</b> (<kbd>B</kbd>) sends black at once. Use it if anything goes wrong; a projector's own shutter does the same job.</p>
+  <p>Professional designers use tools such as MadMapper, Resolume Arena, Millumin, QLab's video cues and disguise. The ideas here carry over to all of them: surfaces, input regions, warps, masks, blend edges and a cue list.</p>
+</section>
+
+<section class="te-card pm-card">
+  <h2>From the practice set to your stage</h2>
+  <ol>
+    <li><strong>Place the projector first.</strong> Work out the throw distance and lens in the <a href="projection-throw-ratio-lab.html">Projection &amp; Throw-Ratio Lab</a>. Mount it high, so actors' shadows fall on the floor, not the scenery. Lock it down: if it moves, every surface moves.</li>
+    <li><strong>Photograph the set from the lens.</strong> Hold a phone right beside the projector lens and take a picture. Load it with <b>Stage photo…</b> to rough out surfaces at your desk.</li>
+    <li><strong>Connect the projector</strong> as a second display (extended, not mirrored). Press <b>Projector window</b>, drag that window onto the projector screen and double-click it for full screen. With one screen mirrored, use <b>Full-screen output</b> instead.</li>
+    <li><strong>Line up with the test card</strong> (<kbd>T</kbd>) in the dark, with the real set lit only by the projector. Fix the corners first, then the mesh. Match the output resolution to the projector's real (native) resolution.</li>
+    <li><strong>Save the show</strong> to a file and keep a copy on the booth computer. Pictures are stored inside the file; videos are not, so keep the video files with it.</li>
+  </ol>
+  <p class="pm-safety"><strong>Safety.</strong> Never look into a projector lens, and keep actors from staring into the beam. Run projector power and data cables where nobody walks, and tape them down. Video that flashes more than three times a second can trigger seizures in some people; the Slow pulse and Storm looks stay under that limit, so check any video you add.</p>
+</section>
+
+<section class="te-card pm-card">
+  <h2>Where projection mapping came from</h2>
+  <ol data-timeline data-timeline-title="Projection on scenery">
+    <li data-when="1958" data-label="Laterna Magika"><strong>Laterna Magika, Brussels World's Fair.</strong> Designer Josef Svoboda and director Alfréd Radok combine film projected on moving screens with live performers on stage.</li>
+    <li data-when="1969" data-label="Singing busts"><strong>Disneyland's Haunted Mansion</strong> opens with singing busts: films of singers' faces projected onto sculpted heads, so plain plaster seems to move.</li>
+    <li data-when="1980" data-label="Displacements"><strong>Michael Naimark's <em>Displacements</em>.</strong> A furnished room is filmed with people in it, painted white, then the film is projected back onto it from the same camera position.</li>
+    <li data-when="1998" data-label="Office of the Future"><strong>“The Office of the Future”</strong> (Ramesh Raskar and colleagues, University of North Carolina) measures a room's walls with cameras and warps projected images to fit them.</li>
+    <li data-when="2001" data-label="Shader Lamps"><strong>Shader Lamps</strong> (Raskar and colleagues) paints the colours and textures of a white model entirely with projectors that know its 3D shape.</li>
+  </ol>
+</section>
+
+<section class="te-card pm-card">
+  <h2>Challenges</h2>
+  <ol>
+    <li><strong>One sky, two flats.</strong> Load the practice show. Put <i>Day sky</i> on both flats so the clouds run straight across the gap. Which numbers in each surface's input region make that work?</li>
+    <li><strong>Keep the doorway dark.</strong> Add a quad over the whole set showing <i>Brick wall</i>, then add a mask over the doorway between the flats so an actor can enter without walking through bricks.</li>
+    <li><strong>Moon to sun.</strong> Make a cue sequence of at least four cues that tells a short story using every surface. Write each cue's number, name, fade and the line in the script it goes on. Have a partner call it while you run it.</li>
+    <li><strong>On the real stage.</strong> Map one real piece of scenery from a photo taken at the projector, then line it up with the projector in the theatre. What moved between the photo and the real thing, and why?</li>
+  </ol>
+  <details><summary>Words to know</summary>
+    <dl class="pm-terms">
+      <dt>Surface</dt><dd>One shape on the output that shows part of a source.</dd>
+      <dt>Input region</dt><dd>The part of the source picture a surface uses.</dd>
+      <dt>Keystone</dt><dd>The trapezoid a picture makes on a surface that isn't square to the lens.</dd>
+      <dt>Homography</dt><dd>The 3 × 3 transform that maps one four-sided shape onto another in perspective.</dd>
+      <dt>Mesh warp</dt><dd>A grid of control points that bends a picture over curves.</dd>
+      <dt>Mask</dt><dd>A black shape that keeps projected light off something.</dd>
+      <dt>Edge blending</dt><dd>Fading overlapping projector pictures so the overlap matches the rest in brightness.</dd>
+      <dt>Native resolution</dt><dd>The number of pixels a projector's chip really has; send it exactly that.</dd>
+    </dl>
+  </details>
+</section>
+</div>
+</main>
+<script src="../../../assets/js/sim-kit.js"></script>
+<script type="module" src="../../../assets/js/lessons/projection-mapper/app.mjs"></script>
+<script src="../../../assets/vendor/jszip.min.js"></script>
+<script src="../../../assets/js/creation-app.js"></script>
+<script src="../../../assets/js/lessons/show-binder.js" data-tool="map"></script>
+<script src="../../../assets/js/lesson-print-button.js"></script>
+<script src="../../../assets/js/theme-registry.js"></script>
+<script src="../../../assets/js/nav-mobile.js"></script>
+</body></html>

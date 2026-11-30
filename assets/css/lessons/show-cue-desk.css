@@ -1,0 +1,124 @@
+/* Show Cue Desk: everything is scoped to the desk, the printable sheet and the lesson cards,
+   so the shared site header and Technical Elements shell keep their own look. */
+.cue-desk [hidden] { display: none !important; }
+.cue-desk { --cue-panel: rgba(7, 11, 16, 0.55); --cue-rule: rgba(255, 255, 255, 0.12); }
+
+.cue-desk button,
+.cue-desk input,
+.cue-desk select { font: inherit; }
+.cue-desk .te-button:disabled { opacity: 0.45; cursor: default; }
+.cue-desk :focus-visible { outline: 3px solid var(--te-accent-2); outline-offset: 1px; }
+
+.cue-desk .transport { display: grid; grid-template-columns: minmax(85px, 10%) minmax(0, 1fr); gap: 0.7rem; }
+.cue-desk .transport > div { min-width: 0; }
+.cue-desk .transport strong,
+.cue-desk .transport p {
+  display: block;
+  margin: 0;
+  padding: 0.35rem 0.7rem;
+  overflow-wrap: anywhere;
+  border: 1px solid var(--te-line);
+  border-radius: 8px;
+}
+.cue-desk .transport strong { color: var(--te-text); background: rgba(240, 180, 72, 0.14); border-color: var(--te-accent); font-size: 1.05rem; }
+.cue-desk .transport p { margin-top: 0.3rem; color: var(--te-muted); background: var(--cue-panel); font-size: 0.88rem; }
+
+.cue-desk #go {
+  appearance: none;
+  border: 3px solid var(--te-good);
+  border-radius: 12px;
+  background: rgba(102, 210, 138, 0.22);
+  color: #f2fff5;
+  font-size: 2rem;
+  font-weight: 850;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+.cue-desk #go:not(:disabled):hover { background: rgba(102, 210, 138, 0.34); }
+.cue-desk #go:disabled { border-color: var(--cue-rule); background: var(--cue-panel); color: var(--te-muted); cursor: default; }
+.cue-desk #go.fired { background: var(--te-good); color: #0b1a10; }
+
+.cue-desk .tools,
+.cue-desk .footer { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
+.cue-desk .footer { justify-content: space-between; }
+.cue-desk .footer span { color: var(--te-muted); font-size: 0.82rem; }
+.cue-desk #mode[aria-pressed="true"] { border-color: var(--te-bad); background: rgba(255, 118, 108, 0.2); color: #ffe9e6; }
+
+.cue-desk .sheet {
+  height: clamp(150px, 31vh, 320px);
+  overflow: auto;
+  border: 1px solid var(--cue-rule);
+  border-radius: 10px;
+  background: var(--cue-panel);
+}
+.cue-desk table { width: 100%; border-collapse: collapse; text-align: left; font-variant-numeric: tabular-nums; color: var(--te-text); }
+.cue-desk th,
+.cue-desk td { padding: 0.28rem 0.65rem; }
+.cue-desk th { position: sticky; top: 0; z-index: 1; background: #1b2330; color: var(--te-muted); font-size: 0.75rem; letter-spacing: 0.03em; text-transform: uppercase; }
+.cue-desk tbody tr { cursor: pointer; }
+.cue-desk tbody tr:nth-child(even) { background: rgba(255, 255, 255, 0.035); }
+.cue-desk tbody tr.selected { background: rgba(102, 210, 138, 0.24); }
+.cue-desk tbody tr.playing td:last-child { color: var(--te-good); font-weight: 750; }
+.cue-desk tbody tr.warn td:last-child { color: var(--te-warn); }
+.cue-desk td:first-child { border-left: 6px solid var(--stripe, transparent); font-weight: 750; }
+.cue-desk td button { padding: 1px 4px; border: 0; background: transparent; color: inherit; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.cue-desk #empty { margin: 0; padding: 1rem; color: var(--te-muted); }
+
+.cue-desk fieldset {
+  display: grid;
+  grid-template-columns: minmax(4.5rem, 0.6fr) 2fr 1fr 1fr 3fr;
+  gap: 0.35rem 0.7rem;
+  margin: 0;
+  border: 1px solid var(--cue-rule);
+  border-radius: 10px;
+}
+.cue-desk fieldset:disabled { opacity: 0.6; }
+.cue-desk legend { color: var(--te-accent); font-size: 0.8rem; font-weight: 800; }
+.cue-desk label { color: var(--te-muted); font-size: 0.76rem; font-weight: 700; }
+.cue-desk fieldset input,
+.cue-desk fieldset select {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  margin-top: 0.15rem;
+  padding: 0.35rem 0.55rem;
+  border: 1px solid var(--cue-rule);
+  border-radius: 6px;
+  background: #0c1118;
+  color: var(--te-text);
+}
+.cue-desk fieldset .tools { grid-column: 1 / -1; }
+
+.cue-keys { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+.cue-keys th,
+.cue-keys td { padding: 0.4rem 0.6rem; border-bottom: 1px solid var(--te-line); text-align: left; vertical-align: top; }
+.cue-keys th { color: var(--te-accent); }
+.cue-keys td { color: var(--te-muted); }
+.cue-keys td:first-child { color: var(--te-text); font-weight: 750; white-space: nowrap; }
+#lesson { margin-top: 1.25rem; }
+
+/* The printable cue sheet exists only on paper (lesson-print.css reveals [data-print-only]). */
+@media screen { .cue-print { display: none !important; } }
+.cue-print { color: #111; background: #fff; }
+.cue-print h2 { margin: 0 0 0.25rem; font-family: Georgia, serif; font-size: 1.4rem; }
+.cue-print .cue-print-meta { margin: 0 0 0.8rem; color: #444; font-size: 0.85rem; }
+.cue-print table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 0.82rem; font-variant-numeric: tabular-nums; }
+.cue-print th,
+.cue-print td { padding: 0.3rem 0.4rem; border: 1px solid #999; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+.cue-print th { background: #eee; }
+.cue-print col.n { width: 9%; } .cue-print col.name { width: 25%; } .cue-print col.go { width: 36%; }
+.cue-print col.c { width: 11%; } .cue-print col.l { width: 8%; } .cue-print col.d { width: 11%; }
+.cue-print td:first-child { border-left: 6px solid var(--stripe, #999); font-weight: 700; }
+.cue-print tr { break-inside: avoid; }
+
+@media (max-width: 650px) {
+  .cue-desk fieldset { grid-template-columns: 1fr 1fr; }
+  .cue-desk .sheet { height: 32vh; }
+  .cue-desk th,
+  .cue-desk td { padding: 0.25rem; font-size: 0.85rem; }
+  .cue-desk button,
+  .cue-desk fieldset input,
+  .cue-desk fieldset select,
+  .cue-desk td button { min-height: 44px; }
+  .cue-desk .transport { grid-template-columns: 70px minmax(0, 1fr); }
+}

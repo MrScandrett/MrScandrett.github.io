@@ -2,7 +2,7 @@
 
 Status: **draft-for-review**
 
-This metadata-only draft organizes 523 public lessons and classifies 17 supporting pages. It does not alter lesson HTML, simulations, or existing lesson artwork.
+This metadata-only draft organizes 526 public lessons and classifies 17 supporting pages. It does not alter lesson HTML, simulations, or existing lesson artwork.
 
 ## Organizing Principles
 
@@ -269,7 +269,7 @@ Theme: **Life & Earth Science** · Accent: `#287a58` · Secondary: `#176b87` · 
 
 # Volume IV — Engineering, Fabrication & Technical Production
 
-Theme: **Engineering & Design** · Accent: `#c75a1b` · Secondary: `#526575` · 121 lessons
+Theme: **Engineering & Design** · Accent: `#c75a1b` · Secondary: `#526575` · 123 lessons
 
 ## Engineering Systems & Electronics (ENG)
 
@@ -364,27 +364,29 @@ Theme: **Engineering & Design** · Accent: `#c75a1b` · Secondary: `#526575` · 
 ### Audio, Acoustics & Signal Flow
 
 - **TEC-02** — Live Audio Signal Chain — _also indexed in Engineering Systems & Electronics_
-- **TEC-03** — Microphone Polar Pattern Lab
-- **TEC-04** — Room Acoustics & Reverb Lab
-- **TEC-05** — EQ: Find the Problem Frequency
-- **TEC-06** — Audio Compression: Taming Dynamics — _also indexed in Engineering Systems & Electronics_
-- **TEC-07** — Analog Mixer Lab: Patch, Gain & FX Bus — _also indexed in Engineering Systems & Electronics_
-- **TEC-08** — The Recording Session: Console, Cues & the Print
-- **TEC-09** — Running the Allen & Heath Qu-7 — _also indexed in Engineering Systems & Electronics_
-- **TEC-10** — Live Sound Reinforcement: Feedback, the PA & Show Day
-- **TEC-11** — Cymatics: The Geometry of Sound — _also indexed in Physics & Physical Systems, Music: Theory, Instruments & Sound_
-- **TEC-12** — Wireless Mics & RF Coordination — _also indexed in Engineering Systems & Electronics_
+- **TEC-03** — Show Cue Desk
+- **TEC-04** — Microphone Polar Pattern Lab
+- **TEC-05** — Room Acoustics & Reverb Lab
+- **TEC-06** — EQ: Find the Problem Frequency
+- **TEC-07** — Audio Compression: Taming Dynamics — _also indexed in Engineering Systems & Electronics_
+- **TEC-08** — Analog Mixer Lab: Patch, Gain & FX Bus — _also indexed in Engineering Systems & Electronics_
+- **TEC-09** — The Recording Session: Console, Cues & the Print
+- **TEC-10** — Running the Allen & Heath Qu-7 — _also indexed in Engineering Systems & Electronics_
+- **TEC-11** — Live Sound Reinforcement: Feedback, the PA & Show Day
+- **TEC-12** — Cymatics: The Geometry of Sound — _also indexed in Physics & Physical Systems, Music: Theory, Instruments & Sound_
+- **TEC-13** — Wireless Mics & RF Coordination — _also indexed in Engineering Systems & Electronics_
 
 ### Stage & Visual Production Systems
 
-- **TEC-13** — Stage Lighting Design Lab — _also indexed in Engineering Systems & Electronics_
-- **TEC-14** — DMX Lighting & Addressing
-- **TEC-15** — Camera Exposure Triangle
-- **TEC-16** — White Balance & Color Temperature
-- **TEC-17** — Projection & Throw-Ratio Lab
-- **TEC-18** — Theatre Cue Sheets
-- **TEC-19** — Stage Plotting
-- **TEC-20** — Jim Henson
+- **TEC-14** — Stage Lighting Design Lab — _also indexed in Engineering Systems & Electronics_
+- **TEC-15** — DMX Lighting & Addressing
+- **TEC-16** — Camera Exposure Triangle
+- **TEC-17** — White Balance & Color Temperature
+- **TEC-18** — Projection & Throw-Ratio Lab
+- **TEC-19** — Projection Mapping
+- **TEC-20** — Theatre Cue Sheets
+- **TEC-21** — Stage Plotting
+- **TEC-22** — Jim Henson
 
 ## 2D Design (D2D)
 
@@ -473,7 +475,7 @@ Theme: **Engineering & Design** · Accent: `#c75a1b` · Secondary: `#526575` · 
 
 # Volume V — Computer Science, AI & Interactive Media
 
-Theme: **Computing & Digital Creation** · Accent: `#7046b3` · Secondary: `#087f8c` · 91 lessons
+Theme: **Computing & Digital Creation** · Accent: `#7046b3` · Secondary: `#087f8c` · 92 lessons
 
 ## Computer Science & Artificial Intelligence (CSC)
 
@@ -537,14 +539,15 @@ Theme: **Computing & Digital Creation** · Accent: `#7046b3` · Secondary: `#087
 - **ROB-03** — Robot Build Studio
 - **ROB-04** — Pilot the ELEGOO Robot Car
 - **ROB-05** — NXT Robot Lab
+- **ROB-06** — Dash & Dot Lab
 
 ### Robot Brains: Sense, Map, Plan, Learn
 
-- **ROB-06** — Sensor Fusion: Gyro + Accelerometer
-- **ROB-07** — Where Am I? Robot Mapping & Localization
-- **ROB-08** — Beyond A*: Motion Planning Lab
-- **ROB-09** — Reach, Grab, Place: Robot Arms
-- **ROB-10** — Robot Reinforcement Learning: Q-Learning Lab
+- **ROB-07** — Sensor Fusion: Gyro + Accelerometer
+- **ROB-08** — Where Am I? Robot Mapping & Localization
+- **ROB-09** — Beyond A*: Motion Planning Lab
+- **ROB-10** — Reach, Grab, Place: Robot Arms
+- **ROB-11** — Robot Reinforcement Learning: Q-Learning Lab
 
 ## Web Design & Development (WEB)
 

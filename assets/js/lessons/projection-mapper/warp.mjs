@@ -1,0 +1,385 @@
+/* Stage Mapper: the geometry of projection mapping, with no DOM.
+ *
+ * A surface takes a rectangle (or triangle) of a source picture and lays it onto
+ * the stage. Three layers decide where each point of the picture lands:
+ *   1. corners: a homography (perspective) or a bilinear blend of the corners;
+ *   2. the mesh: a lattice of nudges, stored as offsets from the corner warp so
+ *      moving a corner later keeps the fine tuning;
+ *   3. tessellation: a dense triangle grid the renderer draws.
+ * Tests: tests/projection-mapper.test.mjs. */
+
+export const MAX_SUBDIV = 16;
+export const MAX_PRECISION = 8;
+
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+
+/* Solve A·x = b (n×n) by Gaussian elimination with partial pivoting; null if singular. */
+export function solve(A, b) {
+  const n = b.length;
+  const M = A.map((row, i) => [...row, b[i]]);
+  for (let c = 0; c < n; c++) {
+    let p = c;
+    for (let r = c + 1; r < n; r++) if (Math.abs(M[r][c]) > Math.abs(M[p][c])) p = r;
+    if (Math.abs(M[p][c]) < 1e-12) return null;
+    [M[c], M[p]] = [M[p], M[c]];
+    for (let r = 0; r < n; r++) {
+      if (r === c) continue;
+      const f = M[r][c] / M[c][c];
+      if (!f) continue;
+      for (let k = c; k <= n; k++) M[r][k] -= f * M[c][k];
+    }
+  }
+  return M.map((row, i) => row[n] / row[i]);
+}
+
+/* The 3×3 homography (row-major, H[8] = 1) taking four src points to four dst points. */
+export function homography(src, dst) {
+  const A = [], b = [];
+  for (let i = 0; i < 4; i++) {
+    const [x, y] = src[i], [X, Y] = dst[i];
+    A.push([x, y, 1, 0, 0, 0, -x * X, -y * X]); b.push(X);
+    A.push([0, 0, 0, x, y, 1, -x * Y, -y * Y]); b.push(Y);
+  }
+  const h = solve(A, b);
+  return h ? [...h, 1] : null;
+}
+
+export function applyH(H, x, y) {
+  const w = H[6] * x + H[7] * y + H[8];
+  return [(H[0] * x + H[1] * y + H[2]) / w, (H[3] * x + H[4] * y + H[5]) / w];
+}
+
+export const UNIT_SQUARE = [[0, 0], [1, 0], [1, 1], [0, 1]];
+
+/* Signed area (shoelace); positive is clockwise on a y-down screen. */
+export function polygonArea(pts) {
+  let a = 0;
+  for (let i = 0; i < pts.length; i++) {
+    const [x1, y1] = pts[i], [x2, y2] = pts[(i + 1) % pts.length];
+    a += x1 * y2 - x2 * y1;
+  }
+  return a / 2;
+}
+
+/* A quad can take a perspective warp only if it is convex and not folded over. */
+export function isConvexQuad(c) {
+  let sign = 0;
+  for (let i = 0; i < 4; i++) {
+    const [ax, ay] = c[i], [bx, by] = c[(i + 1) % 4], [cx, cy] = c[(i + 2) % 4];
+    const z = (bx - ax) * (cy - by) - (by - ay) * (cx - bx);
+    if (Math.abs(z) < 1e-9) return false;
+    const s = Math.sign(z);
+    if (sign && s !== sign) return false;
+    sign = s;
+  }
+  return true;
+}
+
+/* Where (u, v) in 0..1 lands before any mesh nudges. */
+export function baseMapper(corners, perspective = true) {
+  const H = perspective && isConvexQuad(corners) ? homography(UNIT_SQUARE, corners) : null;
+  if (H) return (u, v) => applyH(H, u, v);
+  const [a, b, c, d] = corners;
+  return (u, v) => [
+    (1 - u) * (1 - v) * a[0] + u * (1 - v) * b[0] + u * v * c[0] + (1 - u) * v * d[0],
+    (1 - u) * (1 - v) * a[1] + u * (1 - v) * b[1] + u * v * c[1] + (1 - u) * v * d[1],
+  ];
+}
+
+export function makeMesh(cols = 4, rows = 4) {
+  cols = clamp(Math.round(cols), 1, MAX_SUBDIV);
+  rows = clamp(Math.round(rows), 1, MAX_SUBDIV);
+  return { cols, rows, off: new Array((cols + 1) * (rows + 1) * 2).fill(0) };
+}
+
+export function meshIsFlat(mesh) {
+  return !mesh || mesh.off.every((v) => v === 0);
+}
+
+function catmull(p0, p1, p2, p3, t) {
+  const t2 = t * t, t3 = t2 * t;
+  return 0.5 * (2 * p1 + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 + (-p0 + 3 * p1 - 3 * p2 + p3) * t3);
+}
+
+/* The mesh nudge at (u, v): bilinear between lattice points, or a smooth
+ * Catmull-Rom (bicubic) curve through them when `smooth` is on. */
+export function offsetAt(mesh, u, v, smooth = false) {
+  if (!mesh) return [0, 0];
+  const { cols, rows, off } = mesh;
+  const gx = clamp(u, 0, 1) * cols, gy = clamp(v, 0, 1) * rows;
+  const ix = Math.min(cols - 1, Math.floor(gx)), iy = Math.min(rows - 1, Math.floor(gy));
+  const fx = gx - ix, fy = gy - iy;
+  const at = (i, j, k) => off[((clamp(j, 0, rows)) * (cols + 1) + clamp(i, 0, cols)) * 2 + k];
+  const out = [0, 0];
+  for (let k = 0; k < 2; k++) {
+    if (!smooth) {
+      const top = at(ix, iy, k) * (1 - fx) + at(ix + 1, iy, k) * fx;
+      const bot = at(ix, iy + 1, k) * (1 - fx) + at(ix + 1, iy + 1, k) * fx;
+      out[k] = top * (1 - fy) + bot * fy;
+    } else {
+      const r = [];
+      for (let j = -1; j <= 2; j++) {
+        r.push(catmull(at(ix - 1, iy + j, k), at(ix, iy + j, k), at(ix + 1, iy + j, k), at(ix + 2, iy + j, k), fx));
+      }
+      out[k] = catmull(r[0], r[1], r[2], r[3], fy);
+    }
+  }
+  return out;
+}
+
+/* Same picture, new lattice size: sample the old nudges at the new points. */
+export function resizeMesh(mesh, cols, rows, smooth = false) {
+  const next = makeMesh(cols, rows);
+  if (!mesh) return next;
+  for (let j = 0; j <= next.rows; j++) {
+    for (let i = 0; i <= next.cols; i++) {
+      const [dx, dy] = offsetAt(mesh, i / next.cols, j / next.rows, smooth);
+      const n = (j * (next.cols + 1) + i) * 2;
+      next.off[n] = dx; next.off[n + 1] = dy;
+    }
+  }
+  return next;
+}
+
+/* Every lattice point's position on the stage (for drawing handles), nudges included. */
+export function meshPoints(surface) {
+  const { mesh } = surface;
+  const base = baseMapper(surface.corners, surface.perspective !== false);
+  const pts = [];
+  for (let j = 0; j <= mesh.rows; j++) {
+    for (let i = 0; i <= mesh.cols; i++) {
+      const [x, y] = base(i / mesh.cols, j / mesh.rows);
+      const n = (j * (mesh.cols + 1) + i) * 2;
+      pts.push([x + mesh.off[n], y + mesh.off[n + 1]]);
+    }
+  }
+  return pts;
+}
+
+/* Move lattice point k to stage position (x, y). */
+export function setMeshPoint(surface, k, x, y) {
+  const { mesh } = surface;
+  const i = k % (mesh.cols + 1), j = Math.floor(k / (mesh.cols + 1));
+  const [bx, by] = baseMapper(surface.corners, surface.perspective !== false)(i / mesh.cols, j / mesh.rows);
+  mesh.off[k * 2] = x - bx;
+  mesh.off[k * 2 + 1] = y - by;
+}
+
+/* The point (u, v) of the surface lands here on stage. */
+export function surfacePoint(surface, u, v) {
+  const [x, y] = baseMapper(surface.corners, surface.perspective !== false)(u, v);
+  if (surface.shape === 'triangle' || !surface.mesh || surface.meshOn === false) return [x, y];
+  const [dx, dy] = offsetAt(surface.mesh, u, v, !!surface.smooth);
+  return [x + dx, y + dy];
+}
+
+/* Input region → texture coordinates, with flips applied. */
+function texCoord(input, u, v, flipH, flipV) {
+  const uu = flipH ? 1 - u : u, vv = flipV ? 1 - v : v;
+  return [input.x + uu * input.w, input.y + vv * input.h];
+}
+
+/* Grid density: enough triangles that per-triangle (affine) texturing hides
+ * inside perspective, scaled up by the Precision setting. */
+export function tessellationSteps(surface) {
+  const sub = surface.mesh ? Math.max(surface.mesh.cols, surface.mesh.rows) : 4;
+  const prec = clamp(surface.precision || 4, 1, MAX_PRECISION);
+  return clamp(Math.max(24, sub * prec * 2), 2, 96);
+}
+
+/* Triangles for the renderer: positions in stage pixels, texture coords in the
+ * source (0..1, y down), and local (u, v) for soft edges and the ellipse cut. */
+export function tessellate(surface) {
+  const flipH = !!surface.flipH, flipV = !!surface.flipV;
+  const input = surface.input || { x: 0, y: 0, w: 1, h: 1 };
+  if (surface.shape === 'mask') {
+    const pts = surface.points;
+    const pos = new Float32Array(pts.flat());
+    const idx = new Uint16Array(earClip(pts));
+    const zeros = new Float32Array(pts.length * 2);
+    return { pos, uv: zeros, loc: zeros, idx };
+  }
+  if (surface.shape === 'triangle') {
+    const [top, br, bl] = surface.corners;
+    const local = [[0.5, 0], [1, 1], [0, 1]];
+    const pos = new Float32Array([...top, ...br, ...bl]);
+    const uv = new Float32Array(local.flatMap(([u, v]) => texCoord(input, u, v, flipH, flipV)));
+    const loc = new Float32Array(local.flat());
+    return { pos, uv, loc, idx: new Uint16Array([0, 1, 2]) };
+  }
+  const n = tessellationSteps(surface);
+  const base = baseMapper(surface.corners, surface.perspective !== false);
+  const smooth = !!surface.smooth;
+  const flat = surface.meshOn === false || meshIsFlat(surface.mesh);
+  const count = (n + 1) * (n + 1);
+  const pos = new Float32Array(count * 2), uv = new Float32Array(count * 2), loc = new Float32Array(count * 2);
+  let p = 0;
+  for (let j = 0; j <= n; j++) {
+    for (let i = 0; i <= n; i++) {
+      const u = i / n, v = j / n;
+      let [x, y] = base(u, v);
+      if (!flat) { const [dx, dy] = offsetAt(surface.mesh, u, v, smooth); x += dx; y += dy; }
+      const [s, t] = texCoord(input, u, v, flipH, flipV);
+      pos[p] = x; pos[p + 1] = y; uv[p] = s; uv[p + 1] = t; loc[p] = u; loc[p + 1] = v;
+      p += 2;
+    }
+  }
+  const idx = new Uint16Array(n * n * 6);
+  let q = 0;
+  for (let j = 0; j < n; j++) {
+    for (let i = 0; i < n; i++) {
+      const a = j * (n + 1) + i, b = a + 1, c = a + n + 1, d = c + 1;
+      idx[q++] = a; idx[q++] = b; idx[q++] = d;
+      idx[q++] = a; idx[q++] = d; idx[q++] = c;
+    }
+  }
+  return { pos, uv, loc, idx };
+}
+
+/* The surface's outline on stage, for hit tests and drawing. */
+export function outline(surface, steps = 12) {
+  if (surface.shape === 'mask') return surface.points.map((p) => [...p]);
+  if (surface.shape === 'triangle') return surface.corners.map((p) => [...p]);
+  const out = [];
+  const edge = (fn) => { for (let s = 0; s < steps; s++) out.push(surfacePoint(surface, ...fn(s / steps))); };
+  if (surface.shape === 'circle') {
+    for (let s = 0; s < steps * 4; s++) {
+      const a = (s / (steps * 4)) * Math.PI * 2;
+      out.push(surfacePoint(surface, 0.5 + 0.5 * Math.cos(a), 0.5 + 0.5 * Math.sin(a)));
+    }
+    return out;
+  }
+  edge((t) => [t, 0]); edge((t) => [1, t]); edge((t) => [1 - t, 1]); edge((t) => [0, 1 - t]);
+  return out;
+}
+
+export function pointInPolygon(pts, x, y) {
+  let inside = false;
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+    const [xi, yi] = pts[i], [xj, yj] = pts[j];
+    if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+
+/* Ear clipping: a simple polygon (any winding) → triangle indices. */
+export function earClip(pts) {
+  const n = pts.length;
+  if (n < 3) return [];
+  const order = [...Array(n).keys()];
+  if (polygonArea(pts) < 0) order.reverse();
+  const out = [];
+  const cross = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+  const inTri = (p, a, b, c) => cross(a, b, p) >= 0 && cross(b, c, p) >= 0 && cross(c, a, p) >= 0;
+  let guard = 0;
+  while (order.length > 3 && guard++ < n * n) {
+    let clipped = false;
+    for (let k = 0; k < order.length; k++) {
+      const ia = order[(k + order.length - 1) % order.length], ib = order[k], ic = order[(k + 1) % order.length];
+      const a = pts[ia], b = pts[ib], c = pts[ic];
+      if (cross(a, b, c) <= 0) continue;
+      let blocked = false;
+      for (const o of order) {
+        if (o === ia || o === ib || o === ic) continue;
+        if (inTri(pts[o], a, b, c)) { blocked = true; break; }
+      }
+      if (blocked) continue;
+      out.push(ia, ib, ic);
+      order.splice(k, 1);
+      clipped = true;
+      break;
+    }
+    if (!clipped) break; // self-intersecting: draw what we have
+  }
+  if (order.length === 3) out.push(order[0], order[1], order[2]);
+  return out;
+}
+
+/* ── Shows: the saved file ───────────────────────────────────────── */
+
+export const SHAPES = ['quad', 'triangle', 'circle', 'mask'];
+export const BLENDS = ['over', 'add', 'screen', 'multiply'];
+
+const num = (v, lo, hi, d) => (Number.isFinite(+v) ? clamp(+v, lo, hi) : d);
+const pt = (p, W, H) => [num(p?.[0], -W, W * 2, 0), num(p?.[1], -H, H * 2, 0)];
+const str = (v, max, d = '') => (typeof v === 'string' ? v.slice(0, max) : d);
+
+/* A show file is untrusted: rebuild it field by field. */
+export function sanitizeShow(raw) {
+  if (!raw || typeof raw !== 'object' || raw.format !== 'stage-mapper') throw new Error('Not a Stage Mapper show file.');
+  const W = num(raw.output?.w, 320, 7680, 1920), H = num(raw.output?.h, 240, 4320, 1080);
+  const surfaces = (Array.isArray(raw.surfaces) ? raw.surfaces : []).slice(0, 64).map((s, i) => {
+    const shape = SHAPES.includes(s?.shape) ? s.shape : 'quad';
+    const out = {
+      id: str(s?.id, 40) || `s${i + 1}`,
+      name: str(s?.name, 60, `Surface ${i + 1}`),
+      shape,
+      source: str(s?.source, 40, 'testcard'),
+      visible: s?.visible !== false,
+      opacity: num(s?.opacity, 0, 1, 1),
+      blend: BLENDS.includes(s?.blend) ? s.blend : 'over',
+      rgb: [0, 1, 2].map((k) => num(s?.rgb?.[k], 0, 2, 1)),
+      flipH: !!s?.flipH, flipV: !!s?.flipV,
+      soft: ['l', 'r', 't', 'b'].reduce((o, k) => ((o[k] = num(s?.soft?.[k], 0, 0.5, 0)), o), {}),
+      input: { x: num(s?.input?.x, 0, 1, 0), y: num(s?.input?.y, 0, 1, 0), w: num(s?.input?.w, 0.01, 1, 1), h: num(s?.input?.h, 0.01, 1, 1) },
+    };
+    if (shape === 'mask') {
+      const pts = Array.isArray(s?.points) ? s.points.slice(0, 64).map((p) => pt(p, W, H)) : [];
+      out.points = pts.length >= 3 ? pts : [[W * 0.4, H * 0.4], [W * 0.6, H * 0.4], [W * 0.6, H * 0.6], [W * 0.4, H * 0.6]];
+      out.feather = num(s?.feather, 0, 200, 0);
+      return out;
+    }
+    const nCorners = shape === 'triangle' ? 3 : 4;
+    const corners = Array.isArray(s?.corners) && s.corners.length === nCorners ? s.corners.map((p) => pt(p, W, H)) : null;
+    out.corners = corners || (shape === 'triangle'
+      ? [[W / 2, H * 0.25], [W * 0.7, H * 0.75], [W * 0.3, H * 0.75]]
+      : [[W * 0.25, H * 0.25], [W * 0.75, H * 0.25], [W * 0.75, H * 0.75], [W * 0.25, H * 0.75]]);
+    if (shape !== 'triangle') {
+      out.perspective = s?.perspective !== false;
+      out.smooth = !!s?.smooth;
+      out.meshOn = s?.meshOn === true;
+      out.precision = num(s?.precision, 1, MAX_PRECISION, 4);
+      const m = makeMesh(num(s?.mesh?.cols, 1, MAX_SUBDIV, 4), num(s?.mesh?.rows, 1, MAX_SUBDIV, 4));
+      if (Array.isArray(s?.mesh?.off) && s.mesh.off.length === m.off.length) m.off = s.mesh.off.map((v) => num(v, -W, W, 0));
+      out.mesh = m;
+    }
+    return out;
+  });
+  const ids = new Set(surfaces.map((s) => s.id));
+  const cues = (Array.isArray(raw.cues) ? raw.cues : []).slice(0, 200).map((c, i) => ({
+    id: str(c?.id, 40) || `q${i + 1}`,
+    number: str(c?.number, 12, String(i + 1)),
+    name: str(c?.name, 80, `Cue ${i + 1}`),
+    fade: num(c?.fade, 0, 60, 2),
+    states: Object.fromEntries(Object.entries(c?.states && typeof c.states === 'object' ? c.states : {})
+      .filter(([k]) => ids.has(k))
+      .map(([k, v]) => [k, { source: str(v?.source, 40, 'black'), opacity: num(v?.opacity, 0, 1, 1), visible: v?.visible !== false }])),
+  }));
+  return {
+    format: 'stage-mapper', version: 1,
+    title: str(raw.title, 80, 'Untitled show'),
+    output: { w: Math.round(W), h: Math.round(H) },
+    surfaces, cues,
+    params: raw.params && typeof raw.params === 'object' ? sanitizeParams(raw.params) : {},
+  };
+}
+
+function sanitizeParams(p) {
+  const out = {};
+  for (const [id, v] of Object.entries(p).slice(0, 64)) {
+    if (!v || typeof v !== 'object') continue;
+    const clean = {};
+    for (const [k, x] of Object.entries(v).slice(0, 16)) {
+      if (typeof x === 'number' && Number.isFinite(x)) clean[k] = x;
+      else if (typeof x === 'string') clean[k] = x.slice(0, 200);
+    }
+    out[str(id, 40)] = clean;
+  }
+  return out;
+}
+
+/* Cue crossfade: 0 → 1 over `fade` seconds (a zero fade is a snap). */
+export function fadeProgress(elapsed, fade) {
+  if (!(fade > 0)) return 1;
+  return clamp(elapsed / fade, 0, 1);
+}

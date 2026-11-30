@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dash &amp; Dot Lab · Mr. Scandrett's ClassroomOS</title>
+<meta name="description" content="Build robot programs, test them on a virtual practice mat, and run them on Wonder Workshop Dash and Dot over Bluetooth.">
+<link rel="icon" href="../../../assets/images/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../assets/css/classroom-home.css">
+<link rel="stylesheet" href="../../../assets/css/creation-app.css">
+<link rel="stylesheet" href="../../../assets/css/lesson-print.css">
+<link rel="stylesheet" href="../../../assets/css/lessons/dash-dot-lab.css">
+<script src="../../../assets/js/creation-app.js" defer></script>
+<script src="../../../assets/js/photo-lightbox.js" defer></script>
+<script src="../../../assets/js/lessons/dash-dot-lab.js" defer></script>
+</head>
+<body class="theme-liquid-woodland theme-steam">
+<a class="skip-link" href="#main-content">Skip to content</a>
+<header class="site-header"><div class="nav-wrap"><a class="brand" href="../../../index.html">Mr. Scandrett's ClassroomOS</a><nav class="site-nav" aria-label="Primary"><ul><li><a href="../../../index.html">Home</a></li><li><a href="../../../steam-lessons.html" aria-current="page">Lessons</a></li><li><a href="../../../paths.html">Paths</a></li><li><a href="../../../showcase.html">Showcase</a></li><li><a href="../../../applications.html">Apps</a></li><li><a href="../../../library.html">Library</a></li><li><a href="../../../about.html">About</a></li></ul></nav></div></header>
+<main id="main-content">
+<div class="creation-app dd-app" data-creation-app data-creation-fit aria-label="Dash and Dot programming workspace">
+<section id="dd-studio" data-creation-primary>
+  <div class="dd-header">
+    <h1>Dash &amp; Dot Lab</h1>
+    <div class="dd-bar">
+      <label>Robot <select id="dd-robot"><option value="dash">Dash</option><option value="dot">Dot</option></select></label>
+      <button id="dd-connect" type="button">Connect Bluetooth</button>
+      <a href="#dd-setup">Connection help</a>
+    </div>
+  </div>
+  <p id="dd-link" role="status">Simulator ready.</p>
+  <div class="dd-bar dd-modes" role="group" aria-label="Workspace mode">
+    <button id="dd-program-mode" type="button" aria-pressed="true">Program</button>
+    <button id="dd-roam-mode" type="button" aria-pressed="false">Free Roam</button>
+  </div>
+  <div class="dd-grid">
+    <section id="dd-program-panel" class="dd-panel" aria-labelledby="dd-program-title">
+      <div class="dd-bar dd-split"><h2 id="dd-program-title">Program</h2><label>Repeat <select id="dd-repeat"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select></label></div>
+      <div class="dd-bar">
+        <select id="dd-starter" aria-label="Starter program"></select>
+        <button id="dd-load" type="button">Load starter</button>
+      </div>
+      <ol id="dd-steps" aria-label="Program steps"></ol>
+      <div class="dd-bar">
+        <select id="dd-command" aria-label="Command to add"></select>
+        <button id="dd-add" type="button">Add step</button>
+        <button id="dd-clear" type="button">Clear</button>
+      </div>
+    </section>
+    <section id="dd-roam-panel" class="dd-panel" aria-labelledby="dd-roam-title" hidden>
+      <div class="dd-bar dd-split">
+        <h2 id="dd-roam-title">Free Roam</h2>
+        <label>Control <select id="dd-roam-target"><option value="sim">Simulator</option><option value="live" disabled>Bluetooth robot</option></select></label>
+      </div>
+      <div id="dd-drive">
+        <p>Tap for one move. Hold a direction or use the arrow keys or WASD to keep going.</p>
+        <div class="dd-dpad" role="group" aria-label="Drive Dash">
+          <button data-direction="forward" type="button" aria-label="Drive forward" aria-keyshortcuts="ArrowUp W">↑</button>
+          <button data-direction="left" type="button" aria-label="Turn left" aria-keyshortcuts="ArrowLeft A">↶</button>
+          <button data-direction="reverse" type="button" aria-label="Drive backward" aria-keyshortcuts="ArrowDown S">↓</button>
+          <button data-direction="right" type="button" aria-label="Turn right" aria-keyshortcuts="ArrowRight D">↷</button>
+        </div>
+      </div>
+      <p id="dd-dot-help" hidden>Dot stays in place. Try its lights and sound.</p>
+      <div class="dd-bar" role="group" aria-label="Robot lights and sound">
+        <label>Color <input id="dd-roam-color" type="color" value="#58deff"></label>
+        <button id="dd-apply-color" type="button">Set color</button>
+        <button id="dd-toggle-eye" type="button">Toggle eye</button>
+        <button id="dd-play-sound" type="button">Play sound</button>
+      </div>
+    </section>
+    <section class="dd-panel" aria-labelledby="dd-mat-title">
+      <div class="dd-bar dd-split"><h2 id="dd-mat-title">Practice mat</h2><button id="dd-reset" type="button">Reset mat</button></div>
+      <div class="dd-mat" aria-hidden="true">
+        <div class="dd-gridlines" id="dd-gridlines">
+          <div class="dd-target">FINISH</div>
+          <div class="dd-start">START</div>
+          <div id="dd-track"></div>
+          <div id="dd-bot" data-robot="dash"><span></span></div>
+        </div>
+      </div>
+      <div class="dd-bar">
+        <button id="dd-sim" type="button">Run simulator</button>
+        <button id="dd-run" type="button" disabled>Run on robot</button>
+        <button id="dd-stop" type="button" disabled>Stop <kbd>Esc</kbd></button>
+      </div>
+      <label id="dd-arm-label" hidden><input id="dd-arm" type="checkbox"> Dash is in a clear floor area</label>
+      <p id="dd-progress" role="status">Ready. Dash starts facing the top of the mat.</p>
+    </section>
+  </div>
+</section>
+</div>
+<article class="dd-lesson">
+  <h2>Mission 1 · Dash delivery route</h2>
+  <p>Load <strong>Delivery route</strong>. Before you run it, point where Dash will face after the right turn. Run it on the mat, then change one move to reach the finish. Use <strong>Square loop</strong> to see how a repeat can replace copied steps.</p>
+  <h2>Mission 2 · Dot signal light</h2>
+  <p>Choose <strong>Dot</strong> and load <strong>Blink signal</strong>. Make a short-short-long flash using eye brightness and wait steps. Have a partner count the pulses. Dot stays in place, so its program uses lights, sound and timing.</p>
+  <h2>Free Roam</h2>
+  <p>Use the arrows to drive Dash one move at a time. Hold a direction to repeat short moves. Connect Dash, select <strong>Bluetooth robot</strong>, and confirm the floor is clear to steer the physical robot. Use the color, eye, and sound controls with either robot.</p>
+  <h2 id="dd-setup">Connect a classroom robot</h2>
+  <ol>
+    <li>Open this page directly in desktop Chrome or Edge over HTTPS or localhost. Turn on Bluetooth and the robot. Close Wonder or Blockly if it is already using the robot.</li>
+    <li>Select Dash or Dot in the editor, then choose <strong>Connect Bluetooth</strong> and pick that robot by name. Start with an eye or color command to confirm you selected the right device.</li>
+    <li>For motion, put Dash in a clear floor area away from stairs and edges. Start with one short move and stay within reach. Keep the tab visible while running. <strong>Stop</strong> or <strong>Esc</strong> cancels the sequence and requests a motor stop while connected. If the link drops and Dash keeps moving, use its power button.</li>
+  </ol>
+  <p>The browser sends commands in order over Bluetooth Low Energy. Keep it connected during a run. The mat shows an ideal path during simulation, and live runs do not measure the robot's actual position. Compare a move on two surfaces and change one variable at a time.</p>
+  <p>Each robot keeps its own program in this browser. Bluetooth supports one robot at a time. If the picker is unavailable, use the simulator or check the browser's Bluetooth permissions.</p>
+  <p>Protocol references: <a href="https://maissan.net/articles/dash-and-dot/3">Connecting to Dash or Dot</a> and <a href="https://www.robopenguins.com/reverse-dash/">Dash command reference</a>.</p>
+</article>
+</main>
+<script src="../../../assets/js/theme-registry.js"></script>
+<script src="../../../assets/js/nav-mobile.js"></script>
+<script src="../../../assets/js/lesson-print-button.js"></script>
+</body>
+</html>

@@ -1,0 +1,1101 @@
+/* Stage Mapper: a projection-mapping desk for school theatre.
+ * Surfaces (quad, triangle, circle, mask) take part of a source and pin it onto the
+ * set; cues crossfade looks; a second window feeds the projector.
+ * Geometry: warp.mjs (tested). Drawing: renderer.mjs. Pictures: sources.mjs. */
+import {
+  makeMesh, resizeMesh, meshPoints, setMeshPoint, surfacePoint, tessellate, outline, pointInPolygon,
+  isConvexQuad, sanitizeShow, fadeProgress, MAX_SUBDIV, MAX_PRECISION, BLENDS,
+} from './warp.mjs';
+import { KINDS, createSource, createMediaSource, updateSource, sourceReady, sourceSize } from './sources.mjs';
+import { MapRenderer } from './renderer.mjs';
+
+const root = document.querySelector('[data-stage-mapper]');
+if (root) start(root);
+
+function start(root) {
+  const $ = (s) => root.querySelector(s);
+  const STORE = 'classroomos:stage-mapper:v1';
+  const els = {
+    gl: $('#pm-gl'), overlay: $('#pm-overlay'), stage: $('#pm-stage'), stageWrap: $('#pm-stage-wrap'),
+    input: $('#pm-input'), inputLabel: $('#pm-input-label'), outputLabel: $('#pm-output-label'),
+    surfaces: $('#pm-surfaces'), inspector: $('#pm-inspector'), library: $('#pm-library'), params: $('#pm-params'),
+    cues: $('#pm-cuelist'), standby: $('#pm-standby'), go: $('#pm-go'), status: $('#pm-status'),
+    res: $('#pm-res'), backdrop: $('#pm-backdrop'), ambient: $('#pm-ambient'), title: $('#pm-title-input'),
+  };
+
+  let renderer;
+  try { renderer = new MapRenderer(els.gl); } catch (err) {
+    els.stage.insertAdjacentHTML('beforeend', `<p class="pm-nogl">This browser can’t start WebGL, which the mapper needs. Try a current Chrome, Edge, Firefox or Safari. (${escapeHtml(err.message)})</p>`);
+    return;
+  }
+
+  /* ── State ───────────────────────────────────────────────────── */
+  let show = demoShow();
+  let selected = show.surfaces[0]?.id || null;
+  let handle = null;            // { kind: 'corner'|'mesh'|'point'|'move', i }
+  let handlesOn = true, blackout = false, testAll = false;
+  let liveCue = -1, standby = 0;
+  const xfs = new Map();        // surface id → { fromSource, fromOp, start, dur }
+  const revs = new Map();       // surface id → geometry revision
+  const undo = [], redo = [];
+  const sources = new Map();
+  let activeSource = null;      // library selection when nothing is selected
+  let photo = null;             // { el, rev }
+  const back = { canvas: document.createElement('canvas'), rev: 0, kind: 'set' };
+  let proj = null;              // projector window
+
+  for (const kind of Object.keys(KINDS)) sources.set(kind, createSource(kind, kind));
+  const clock = () => performance.now() / 1000;
+
+  const touch = (s) => revs.set(s.id, (revs.get(s.id) || 0) + 1);
+  const sel = () => show.surfaces.find((s) => s.id === selected) || null;
+  const W = () => show.output.w, H = () => show.output.h;
+
+  /* ── Load what this browser saved ───────────────────────────── */
+  try {
+    const saved = localStorage.getItem(STORE);
+    if (saved) {
+      const data = JSON.parse(saved);
+      show = sanitizeShow(data.show);
+      liveCue = Math.min(Number.isInteger(data.liveCue) ? data.liveCue : -1, show.cues.length - 1);
+      standby = Math.min(Math.max(0, liveCue + 1), Math.max(0, show.cues.length - 1));
+      selected = show.surfaces[0]?.id || null;
+    } else {
+      liveCue = 1; standby = 2; // the demo opens on "Night falls"
+    }
+  } catch { /* keep the demo */ }
+  applyParams();
+  show.surfaces.forEach(touch);
+
+  /* ── History ─────────────────────────────────────────────────── */
+  const snap = () => JSON.stringify({ surfaces: show.surfaces, cues: show.cues });
+  function remember() {
+    undo.push(snap());
+    if (undo.length > 80) undo.shift();
+    redo.length = 0;
+    syncHistoryButtons();
+  }
+  function restore(from, to) {
+    const s = from.pop();
+    if (!s) return;
+    to.push(snap());
+    const d = JSON.parse(s);
+    show.surfaces = d.surfaces; show.cues = d.cues;
+    show.surfaces.forEach(touch);
+    if (!sel()) selected = show.surfaces[0]?.id || null;
+    handle = null;
+    changed(true);
+  }
+  function syncHistoryButtons() {
+    root.querySelector('[data-act="undo"]').disabled = !undo.length;
+    root.querySelector('[data-act="redo"]').disabled = !redo.length;
+  }
+
+  let saveTimer = 0;
+  function changed(structure = false) {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => {
+      try { localStorage.setItem(STORE, JSON.stringify({ show: serialize(false), liveCue })); } catch { /* storage full or blocked */ }
+    }, 500);
+    if (structure) { renderSurfaceList(); renderInspector(); renderCues(); renderParams(); }
+    syncHistoryButtons();
+  }
+
+  /* ── Sources ─────────────────────────────────────────────────── */
+  function applyParams() {
+    for (const [id, p] of Object.entries(show.params || {})) {
+      const src = sources.get(id);
+      if (!src || src.media) continue;
+      for (const q of KINDS[src.kind]?.params || []) if (p[q.key] !== undefined) src.params[q.key] = p[q.key];
+      src.dirty = true;
+    }
+  }
+  const sourceOf = (id) => sources.get(id) || null;
+  function sourceLabel(id) {
+    const s = sourceOf(id);
+    return s ? s.label : `Missing: ${id}`;
+  }
+
+  let lastTick = -1, lastThumbs = 0;
+  function tick() {
+    const now = clock();
+    if (now - lastTick < 0.008) return now;
+    lastTick = now;
+    const used = new Set();
+    for (const s of show.surfaces) {
+      if (s.shape === 'mask') continue;
+      used.add(testAll ? 'testcard' : s.source);
+      const xf = xfs.get(s.id);
+      if (xf) { if (fadeProgress(now - xf.start, xf.dur) >= 1) xfs.delete(s.id); else used.add(xf.fromSource); }
+    }
+    const cur = sel();
+    if (cur && cur.shape !== 'mask') used.add(cur.source);
+    if (activeSource) used.add(activeSource);
+    const thumbs = now - lastThumbs > 0.5;
+    if (thumbs) lastThumbs = now;
+    for (const src of sources.values()) if (used.has(src.id) || thumbs) updateSource(src, now);
+    return now;
+  }
+
+  /* ── The scene the renderer draws ───────────────────────────── */
+  function sceneItems(now) {
+    const items = [];
+    for (const s of show.surfaces) {
+      const op = s.visible ? s.opacity : 0;
+      const base = {
+        key: s.id, rev: revs.get(s.id) || 0, build: () => tessellate(s), rgb: s.rgb, soft: s.soft,
+        ellipse: s.shape === 'circle', mask: s.shape === 'mask', blend: s.blend,
+      };
+      if (s.shape === 'mask') { if (op > 0) items.push({ ...base, opacity: op }); continue; }
+      const push = (srcId, opacity) => {
+        const src = sourceOf(testAll ? 'testcard' : srcId);
+        if (!src || !sourceReady(src) || !(opacity > 0)) return;
+        items.push({ ...base, el: src.el, srcRev: src.rev, live: src.el.tagName === 'VIDEO', opacity });
+      };
+      const xf = xfs.get(s.id);
+      const k = xf ? fadeProgress(now - xf.start, xf.dur) : 1;
+      if (k >= 1 || testAll) { push(s.source, testAll ? 1 : op); continue; }
+      if (xf.fromSource === s.source) { push(s.source, xf.fromOp + (op - xf.fromOp) * k); continue; }
+      // Linear crossfade: from·(1−k) + to·k, with "to" drawn over "from".
+      const toOp = op * k;
+      push(xf.fromSource, Math.min(1, (xf.fromOp * (1 - k)) / Math.max(1e-3, 1 - toOp)));
+      push(s.source, toOp);
+    }
+    return items;
+  }
+  function scene(now, preview) {
+    return {
+      outW: W(), outH: H(), blackout, items: sceneItems(now),
+      back: preview && back.kind !== 'none' ? { el: back.canvas, rev: back.rev } : null,
+      ambient: +els.ambient.value,
+    };
+  }
+
+  /* ── The practice set (a stage drawn from the projector's seat) ── */
+  function drawBackdrop() {
+    const c = back.canvas, w = W(), h = H();
+    c.width = w; c.height = h;
+    const ctx = c.getContext('2d');
+    back.rev++;
+    if (back.kind === 'photo' && photo) {
+      const [pw, ph] = [photo.naturalWidth, photo.naturalHeight];
+      const k = Math.max(w / pw, h / ph);
+      ctx.fillStyle = '#000'; ctx.fillRect(0, 0, w, h);
+      ctx.drawImage(photo, (w - pw * k) / 2, (h - ph * k) / 2, pw * k, ph * k);
+      return;
+    }
+    ctx.save();
+    ctx.scale(w / 1920, h / 1080);
+    ctx.fillStyle = '#08080a'; ctx.fillRect(0, 0, 1920, 1080);
+    const poly = (pts, fill, stroke) => {
+      ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath();
+      ctx.fillStyle = fill; ctx.fill();
+      if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 4; ctx.stroke(); }
+    };
+    // floor with boards
+    poly([[180, 930], [860, 800], [1060, 800], [1740, 930], [1920, 1080], [0, 1080]], '#3a352f');
+    ctx.strokeStyle = 'rgba(0,0,0,0.35)'; ctx.lineWidth = 2;
+    for (let i = 0; i <= 16; i++) { ctx.beginPath(); ctx.moveTo(860 + (200 * i) / 16, 800); ctx.lineTo((1920 * i) / 16, 1080); ctx.stroke(); }
+    poly([[860, 230], [1060, 230], [1060, 800], [860, 800]], '#121214');
+    const flat = (pts, x0, x1) => {
+      const g = ctx.createLinearGradient(x0, 0, x1, 0);
+      g.addColorStop(0, '#d7d0c3'); g.addColorStop(1, '#a9a293');
+      poly(pts, g, '#6d675d');
+    };
+    flat([[180, 140], [860, 230], [860, 800], [180, 930]], 180, 860);
+    flat([[1060, 230], [1740, 140], [1740, 930], [1060, 800]], 1740, 1060);
+    // platform
+    poly([[560, 840], [900, 860], [990, 820], [650, 805]], '#cfc8bb', '#6d675d');
+    poly([[900, 860], [990, 820], [990, 990], [900, 1040]], '#8f897d', '#6d675d');
+    poly([[560, 840], [900, 860], [900, 1040], [560, 1010]], '#bdb6a9', '#6d675d');
+    // hanging disc
+    ctx.strokeStyle = '#444'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(900, 0); ctx.lineTo(900, 45); ctx.moveTo(1020, 0); ctx.lineTo(1020, 45); ctx.stroke();
+    ctx.beginPath(); ctx.arc(960, 125, 95, 0, Math.PI * 2); ctx.fillStyle = '#d9d4ca'; ctx.fill(); ctx.strokeStyle = '#6d675d'; ctx.lineWidth = 4; ctx.stroke();
+    ctx.restore();
+  }
+
+  /* ── Sizing ──────────────────────────────────────────────────── */
+  const dpr = () => Math.min(2, window.devicePixelRatio || 1);
+  function fit() {
+    const full = document.fullscreenElement === els.stageWrap;
+    const box = els.stageWrap.getBoundingClientRect();
+    const maxW = full ? window.innerWidth : box.width;
+    const maxH = full ? window.innerHeight : Math.max(220, Math.min(window.innerHeight * (document.fullscreenElement === root || root.classList.contains('creation-app-expanded') ? 0.62 : 0.58), maxW));
+    let cw = maxW, ch = (cw * H()) / W();
+    if (ch > maxH) { ch = maxH; cw = (ch * W()) / H(); }
+    for (const c of [els.gl, els.overlay]) {
+      c.style.width = `${cw}px`; c.style.height = `${ch}px`;
+      c.width = Math.round(cw * dpr()); c.height = Math.round(ch * dpr());
+    }
+    els.stage.style.width = `${cw}px`; els.stage.style.height = `${ch}px`;
+    const ib = els.input.parentElement.getBoundingClientRect();
+    const iw = Math.max(160, ib.width);
+    els.input.style.width = `${iw}px`; els.input.style.height = `${(iw * 9) / 16}px`;
+    els.input.width = Math.round(iw * dpr()); els.input.height = Math.round(((iw * 9) / 16) * dpr());
+    els.outputLabel.textContent = `Output · ${W()} × ${H()}`;
+  }
+  new ResizeObserver(() => fit()).observe(els.stageWrap);
+  window.addEventListener('resize', fit);
+  document.addEventListener('creation-app-resize', fit);
+  document.addEventListener('fullscreenchange', () => {
+    els.stageWrap.classList.toggle('is-output', document.fullscreenElement === els.stageWrap);
+    fit();
+  });
+
+  /* ── Overlay: outlines and handles ──────────────────────────── */
+  const toPx = (k) => els.overlay.width / W() * k;   // output px → overlay px
+  const cssToOut = () => W() / els.overlay.getBoundingClientRect().width;
+  function handlesFor(s) {
+    if (!s) return [];
+    const list = [];
+    if (s.shape === 'mask') s.points.forEach((p, i) => list.push({ kind: 'point', i, p }));
+    else {
+      if (s.shape !== 'triangle' && s.meshOn) meshPoints(s).forEach((p, i) => list.push({ kind: 'mesh', i, p }));
+      s.corners.forEach((p, i) => list.push({ kind: 'corner', i, p }));
+    }
+    list.push({ kind: 'move', i: 0, p: centerOf(s) });
+    return list;
+  }
+  function centerOf(s) {
+    if (s.shape === 'quad' || s.shape === 'circle') return surfacePoint(s, 0.5, 0.5);
+    const pts = s.shape === 'mask' ? s.points : s.corners;
+    return [pts.reduce((a, p) => a + p[0], 0) / pts.length, pts.reduce((a, p) => a + p[1], 0) / pts.length];
+  }
+  function drawOverlay() {
+    const c = els.overlay, ctx = c.getContext('2d');
+    ctx.clearRect(0, 0, c.width, c.height);
+    if (!handlesOn || document.fullscreenElement === els.stageWrap) return;
+    const k = toPx(1), d = dpr();
+    ctx.save();
+    ctx.scale(k, k);
+    const lw = (px) => (px * d) / k;
+    for (const s of show.surfaces) {
+      const ring = outline(s);
+      ctx.beginPath(); ring.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath();
+      const isSel = s.id === selected;
+      if (s.shape === 'mask') { ctx.fillStyle = 'rgba(255,80,80,0.12)'; ctx.fill(); ctx.setLineDash([lw(6), lw(4)]); }
+      ctx.strokeStyle = s.shape === 'mask' ? 'rgba(255,110,110,0.9)' : isSel ? '#59c8d8' : 'rgba(89,200,216,0.45)';
+      ctx.lineWidth = lw(isSel ? 2 : 1);
+      ctx.stroke(); ctx.setLineDash([]);
+      const [cx, cy] = centerOf(s);
+      ctx.font = `600 ${lw(11)}px system-ui, sans-serif`; ctx.textAlign = 'center';
+      ctx.fillStyle = isSel ? '#fff' : 'rgba(255,255,255,0.6)';
+      ctx.fillText(s.name, cx, cy - lw(16));
+      if (isSel && s.shape === 'quad' && s.perspective && !isConvexQuad(s.corners)) {
+        ctx.fillStyle = '#ffcc66'; ctx.fillText('Corners crossed: perspective is off until the shape is convex', cx, cy + lw(30));
+      }
+    }
+    const s = sel();
+    if (s && s.shape !== 'mask' && s.shape !== 'triangle' && s.meshOn) {
+      ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.lineWidth = lw(1);
+      const { cols, rows } = s.mesh, steps = 48;
+      for (let j = 0; j <= rows; j++) { ctx.beginPath(); for (let t = 0; t <= steps; t++) { const [x, y] = surfacePoint(s, t / steps, j / rows); t ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke(); }
+      for (let i = 0; i <= cols; i++) { ctx.beginPath(); for (let t = 0; t <= steps; t++) { const [x, y] = surfacePoint(s, i / cols, t / steps); t ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke(); }
+    }
+    for (const h of handlesFor(s)) {
+      const on = handle && handle.kind === h.kind && handle.i === h.i;
+      const r = lw(h.kind === 'corner' ? 11 : h.kind === 'move' ? 9 : 6);
+      ctx.beginPath(); ctx.arc(h.p[0], h.p[1], r, 0, Math.PI * 2);
+      ctx.fillStyle = on ? '#f0b448' : h.kind === 'move' ? 'rgba(240,180,72,0.25)' : 'rgba(8,11,16,0.55)';
+      ctx.fill();
+      ctx.strokeStyle = h.kind === 'point' ? '#ff8a80' : h.kind === 'move' ? '#f0b448' : '#59c8d8';
+      ctx.lineWidth = lw(2); ctx.stroke();
+      if (h.kind === 'move') {
+        ctx.beginPath(); ctx.moveTo(h.p[0] - r * 0.6, h.p[1]); ctx.lineTo(h.p[0] + r * 0.6, h.p[1]); ctx.moveTo(h.p[0], h.p[1] - r * 0.6); ctx.lineTo(h.p[0], h.p[1] + r * 0.6); ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+
+  /* ── Pointer editing on the output ──────────────────────────── */
+  function outPoint(e) {
+    const r = els.overlay.getBoundingClientRect();
+    return [((e.clientX - r.left) / r.width) * W(), ((e.clientY - r.top) / r.height) * H()];
+  }
+  function hitHandle(s, x, y) {
+    const tol = 14 * cssToOut();
+    let best = null, bestD = Infinity;
+    // corners win over mesh points sitting on top of them
+    for (const h of handlesFor(s)) {
+      const bias = h.kind === 'corner' ? -4 : h.kind === 'move' ? 6 : 0;
+      const d = Math.hypot(h.p[0] - x, h.p[1] - y) + bias * cssToOut();
+      if (d < tol && d < bestD) { best = h; bestD = d; }
+    }
+    return best;
+  }
+  function moveHandle(s, h, x, y) {
+    if (h.kind === 'corner') s.corners[h.i] = [x, y];
+    else if (h.kind === 'point') s.points[h.i] = [x, y];
+    else if (h.kind === 'mesh') setMeshPoint(s, h.i, x, y);
+    touch(s);
+  }
+  function translate(s, dx, dy) {
+    const list = s.shape === 'mask' ? s.points : s.corners;
+    for (const p of list) { p[0] += dx; p[1] += dy; }
+    touch(s);
+  }
+
+  let drag = null;
+  els.overlay.addEventListener('pointerdown', (e) => {
+    if (!handlesOn || e.button !== 0) return;
+    els.overlay.focus({ preventScroll: true });
+    const [x, y] = outPoint(e);
+    let s = sel();
+    let h = s && hitHandle(s, x, y);
+    if (!h) {
+      const hitSurface = [...show.surfaces].reverse().find((q) => pointInPolygon(outline(q), x, y));
+      if (hitSurface) {
+        if (hitSurface.id !== selected) { selected = hitSurface.id; renderSurfaceList(); renderInspector(); renderParams(); }
+        s = hitSurface;
+        h = { kind: 'move', i: 0 };
+      } else {
+        handle = null;
+        return;
+      }
+    }
+    if (e.altKey && h.kind === 'point' && s.points.length > 3) {
+      remember(); s.points.splice(h.i, 1); touch(s); handle = null; changed(); return;
+    }
+    handle = { kind: h.kind, i: h.i };
+    drag = { s, h: handle, last: [x, y], moved: false, id: e.pointerId };
+    els.overlay.setPointerCapture(e.pointerId);
+  });
+  els.overlay.addEventListener('pointermove', (e) => {
+    if (drag) {
+      const [x, y] = outPoint(e);
+      if (!drag.moved) { remember(); drag.moved = true; }
+      if (drag.h.kind === 'move') translate(drag.s, x - drag.last[0], y - drag.last[1]);
+      else moveHandle(drag.s, drag.h, x, y);
+      drag.last = [x, y];
+      return;
+    }
+    const s = sel();
+    const [x, y] = outPoint(e);
+    const h = handlesOn && s && hitHandle(s, x, y);
+    els.overlay.style.cursor = h ? (h.kind === 'move' ? 'move' : 'grab') : 'default';
+  });
+  const endDrag = () => { if (drag?.moved) changed(); drag = null; };
+  els.overlay.addEventListener('pointerup', endDrag);
+  els.overlay.addEventListener('pointercancel', endDrag);
+  els.overlay.addEventListener('dblclick', (e) => {
+    const s = sel();
+    if (!s || s.shape !== 'mask') return;
+    const [x, y] = outPoint(e);
+    // add a point on the nearest edge
+    let best = 0, bestD = Infinity;
+    s.points.forEach((p, i) => {
+      const q = s.points[(i + 1) % s.points.length];
+      const d = distToSegment(x, y, p, q);
+      if (d < bestD) { bestD = d; best = i; }
+    });
+    remember();
+    s.points.splice(best + 1, 0, [x, y]);
+    touch(s); handle = { kind: 'point', i: best + 1 }; changed();
+  });
+
+  /* ── Input view: which part of the source the surface uses ── */
+  let inDrag = null;
+  function inputGeom() {
+    const s = sel();
+    const src = s && s.shape !== 'mask' ? sourceOf(s.source) : activeSource ? sourceOf(activeSource) : null;
+    const c = els.input;
+    const [sw, sh] = src ? sourceSize(src) : [16, 9];
+    const k = Math.min(c.width / sw, c.height / sh);
+    return { s, src, x: (c.width - sw * k) / 2, y: (c.height - sh * k) / 2, w: sw * k, h: sh * k };
+  }
+  function drawInput() {
+    const c = els.input, ctx = c.getContext('2d');
+    const g = inputGeom();
+    ctx.fillStyle = '#05070b'; ctx.fillRect(0, 0, c.width, c.height);
+    if (g.src && sourceReady(g.src)) ctx.drawImage(g.src.el, g.x, g.y, g.w, g.h);
+    else { ctx.fillStyle = '#aab4c2'; ctx.font = `${14 * dpr()}px system-ui`; ctx.textAlign = 'center'; ctx.fillText(g.s?.shape === 'mask' ? 'A mask shows black: it keeps light off.' : 'Select a surface', c.width / 2, c.height / 2); }
+    els.inputLabel.textContent = g.s ? (g.s.shape === 'mask' ? `Input · ${g.s.name} (mask)` : `Input · ${sourceLabel(g.s.source)}`) : g.src ? `Input · ${g.src.label}` : 'Input';
+    if (!g.s || g.s.shape === 'mask' || !g.src) return;
+    const s = g.s, r = s.input, d = dpr();
+    const rx = g.x + r.x * g.w, ry = g.y + r.y * g.h, rw = r.w * g.w, rh = r.h * g.h;
+    ctx.fillStyle = 'rgba(0,0,0,0.5)';
+    ctx.fillRect(g.x, g.y, g.w, ry - g.y); ctx.fillRect(g.x, ry + rh, g.w, g.y + g.h - ry - rh);
+    ctx.fillRect(g.x, ry, rx - g.x, rh); ctx.fillRect(rx + rw, ry, g.x + g.w - rx - rw, rh);
+    for (const o of show.surfaces) {
+      if (o.id === s.id || o.shape === 'mask' || o.source !== s.source) continue;
+      ctx.setLineDash([4 * d, 4 * d]); ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.lineWidth = d;
+      ctx.strokeRect(g.x + o.input.x * g.w, g.y + o.input.y * g.h, o.input.w * g.w, o.input.h * g.h);
+      ctx.setLineDash([]);
+    }
+    ctx.strokeStyle = '#59c8d8'; ctx.lineWidth = 2 * d;
+    if (s.shape === 'triangle') {
+      ctx.beginPath(); ctx.moveTo(rx + rw / 2, ry); ctx.lineTo(rx + rw, ry + rh); ctx.lineTo(rx, ry + rh); ctx.closePath(); ctx.stroke();
+      ctx.lineWidth = d; ctx.strokeStyle = 'rgba(89,200,216,0.5)';
+    }
+    if (s.shape === 'circle') { ctx.beginPath(); ctx.ellipse(rx + rw / 2, ry + rh / 2, rw / 2, rh / 2, 0, 0, Math.PI * 2); ctx.stroke(); ctx.lineWidth = d; ctx.strokeStyle = 'rgba(89,200,216,0.5)'; }
+    ctx.strokeRect(rx, ry, rw, rh);
+    for (const [hx, hy] of [[rx, ry], [rx + rw, ry], [rx + rw, ry + rh], [rx, ry + rh]]) {
+      ctx.beginPath(); ctx.arc(hx, hy, 7 * d, 0, Math.PI * 2); ctx.fillStyle = 'rgba(8,11,16,0.7)'; ctx.fill(); ctx.strokeStyle = '#59c8d8'; ctx.lineWidth = 2 * d; ctx.stroke();
+    }
+  }
+  function inputPoint(e, g) {
+    const r = els.input.getBoundingClientRect(), d = els.input.width / r.width;
+    return [(((e.clientX - r.left) * d) - g.x) / g.w, (((e.clientY - r.top) * d) - g.y) / g.h];
+  }
+  els.input.addEventListener('pointerdown', (e) => {
+    const g = inputGeom();
+    if (!g.s || g.s.shape === 'mask' || !g.src) return;
+    const [u, v] = inputPoint(e, g), r = g.s.input;
+    const tol = (14 * els.input.width) / els.input.getBoundingClientRect().width / g.w;
+    const corners = [[r.x, r.y], [r.x + r.w, r.y], [r.x + r.w, r.y + r.h], [r.x, r.y + r.h]];
+    const ci = corners.findIndex(([cx, cy]) => Math.hypot(cx - u, (cy - v) * (g.h / g.w)) < tol);
+    if (ci < 0 && !(u > r.x && u < r.x + r.w && v > r.y && v < r.y + r.h)) return;
+    remember();
+    inDrag = { ci, start: [u, v], r0: { ...r }, g };
+    els.input.setPointerCapture(e.pointerId);
+  });
+  els.input.addEventListener('pointermove', (e) => {
+    if (!inDrag) return;
+    const s = sel();
+    if (!s) return;
+    const [u, v] = inputPoint(e, inDrag.g), { r0, ci } = inDrag;
+    const c = (x) => Math.min(1, Math.max(0, x));
+    if (ci < 0) {
+      s.input.x = Math.min(1 - r0.w, Math.max(0, r0.x + u - inDrag.start[0]));
+      s.input.y = Math.min(1 - r0.h, Math.max(0, r0.y + v - inDrag.start[1]));
+    } else {
+      let x0 = r0.x, y0 = r0.y, x1 = r0.x + r0.w, y1 = r0.y + r0.h;
+      if (ci === 0 || ci === 3) x0 = c(u); else x1 = c(u);
+      if (ci === 0 || ci === 1) y0 = c(v); else y1 = c(v);
+      s.input = { x: Math.min(x0, x1), y: Math.min(y0, y1), w: Math.max(0.01, Math.abs(x1 - x0)), h: Math.max(0.01, Math.abs(y1 - y0)) };
+    }
+    touch(s);
+  });
+  els.input.addEventListener('pointerup', () => { if (inDrag) { inDrag = null; changed(); renderInspector(); } });
+
+  /* ── Surfaces list + inspector ──────────────────────────────── */
+  const SHAPE_ICON = { quad: '▱', triangle: '△', circle: '◯', mask: '⬠' };
+  function renderSurfaceList() {
+    els.surfaces.innerHTML = '';
+    [...show.surfaces].reverse().forEach((s) => {
+      const li = document.createElement('li');
+      li.className = s.id === selected ? 'is-selected' : '';
+      li.innerHTML = `<input type="checkbox" aria-label="Show ${escapeHtml(s.name)}" ${s.visible ? 'checked' : ''}><button type="button"><span aria-hidden="true">${SHAPE_ICON[s.shape]}</span> ${escapeHtml(s.name)} <small>${s.shape === 'mask' ? 'mask' : escapeHtml(sourceLabel(s.source))}</small></button>`;
+      li.querySelector('button').addEventListener('click', () => { selected = s.id; handle = null; renderSurfaceList(); renderInspector(); renderParams(); });
+      li.querySelector('input').addEventListener('change', (e) => { remember(); s.visible = e.target.checked; xfs.delete(s.id); changed(true); });
+      els.surfaces.append(li);
+    });
+    if (!show.surfaces.length) els.surfaces.innerHTML = '<li class="pm-empty">No surfaces yet. Add a quad above.</li>';
+  }
+
+  function field(label, html) { return `<label class="pm-field"><span>${label}</span>${html}</label>`; }
+  function renderInspector() {
+    const s = sel();
+    const box = els.inspector;
+    if (!s) { box.innerHTML = '<p class="pm-hint">Select a surface to edit it, or add one with the shape buttons.</p>'; return; }
+    const pct = (v) => Math.round(v * 100);
+    let html = field('Name', `<input data-k="name" maxlength="60" value="${escapeHtml(s.name)}">`);
+    if (s.shape !== 'mask') {
+      html += field('Source', `<select data-k="source">${[...sources.values()].map((o) => `<option value="${o.id}" ${o.id === s.source ? 'selected' : ''}>${escapeHtml(o.label)}</option>`).join('')}${sources.has(s.source) ? '' : `<option selected value="${escapeHtml(s.source)}">Missing: ${escapeHtml(s.source)}</option>`}</select>`);
+      html += field(`Opacity <output>${pct(s.opacity)}%</output>`, `<input type="range" data-k="opacity" min="0" max="1" step="0.01" value="${s.opacity}">`);
+      html += field('Blend mode', `<select data-k="blend">${BLENDS.map((b) => `<option ${b === s.blend ? 'selected' : ''} value="${b}">${b[0].toUpperCase() + b.slice(1)}</option>`).join('')}</select>`);
+      html += `<div class="pm-rgb">${['Red', 'Green', 'Blue'].map((c, i) => field(`${c} <output>${pct(s.rgb[i])}%</output>`, `<input type="range" data-rgb="${i}" min="0" max="2" step="0.01" value="${s.rgb[i]}">`)).join('')}</div>`;
+      html += `<div class="pm-checks"><label><input type="checkbox" data-k="flipH" ${s.flipH ? 'checked' : ''}> Flip ↔</label><label><input type="checkbox" data-k="flipV" ${s.flipV ? 'checked' : ''}> Flip ↕</label></div>`;
+      html += `<p class="pm-mini">Input region: ${pct(s.input.x)}%, ${pct(s.input.y)}% · ${pct(s.input.w)} × ${pct(s.input.h)}% of the source <button type="button" data-do="full-input">Use whole source</button></p>`;
+    } else {
+      html += field(`Strength <output>${pct(s.opacity)}%</output>`, `<input type="range" data-k="opacity" min="0" max="1" step="0.01" value="${s.opacity}">`);
+      html += `<p class="pm-mini">A mask paints black on top of everything below it in the list. Double-click an edge to add a point; Alt/Option-click a point to remove it.</p>`;
+    }
+    if (s.shape === 'quad' || s.shape === 'circle') {
+      html += `<fieldset class="pm-group"><legend>Warping</legend>
+        <div class="pm-checks"><label><input type="checkbox" data-k="perspective" ${s.perspective ? 'checked' : ''}> Perspective</label>
+        <label><input type="checkbox" data-k="meshOn" ${s.meshOn ? 'checked' : ''}> Mesh warping</label>
+        <label><input type="checkbox" data-k="smooth" ${s.smooth ? 'checked' : ''}> Smooth (curved)</label></div>
+        <div class="pm-row">${field('Columns', `<input type="number" data-mesh="cols" min="1" max="${MAX_SUBDIV}" value="${s.mesh.cols}">`)}${field('Rows', `<input type="number" data-mesh="rows" min="1" max="${MAX_SUBDIV}" value="${s.mesh.rows}">`)}${field('Precision', `<input type="number" data-k="precision" min="1" max="${MAX_PRECISION}" value="${s.precision}">`)}</div>
+        <div class="pm-btns"><button type="button" data-do="reset-mesh">Reset mesh</button><button type="button" data-do="square">Square up</button></div></fieldset>`;
+    }
+    if (s.shape !== 'mask') {
+      html += `<fieldset class="pm-group"><legend>Soft edge (blend)</legend><div class="pm-row pm-row-4">${[['l', 'Left'], ['r', 'Right'], ['t', 'Top'], ['b', 'Bottom']].map(([k, l]) => field(l, `<input type="range" data-soft="${k}" min="0" max="0.5" step="0.01" value="${s.soft[k]}">`)).join('')}</div></fieldset>`;
+    }
+    html += `<div class="pm-btns"><button type="button" data-do="up">▲ Layer up</button><button type="button" data-do="down">▼ Layer down</button>${s.shape === 'mask' ? '<button type="button" data-do="add-point">＋ Point</button>' : ''}<button type="button" data-do="dup">Duplicate</button><button type="button" data-do="del" class="pm-danger">Delete</button></div>`;
+    box.innerHTML = html;
+  }
+  els.inspector.addEventListener('input', (e) => {
+    const s = sel(), t = e.target;
+    if (!s) return;
+    if (!e.target.dataset.live) { remember(); e.target.dataset.live = '1'; }
+    if (t.dataset.k) {
+      const k = t.dataset.k;
+      if (t.type === 'checkbox') s[k] = t.checked;
+      else if (t.type === 'range' || t.type === 'number') s[k] = Math.max(+t.min, Math.min(+t.max, +t.value || 0));
+      else s[k] = t.value;
+      if (k === 'source') { xfs.delete(s.id); renderSurfaceList(); renderParams(); }
+      if (k === 'name') renderSurfaceList();
+      if (k === 'meshOn' || k === 'perspective') renderInspector();
+    } else if (t.dataset.rgb) s.rgb[+t.dataset.rgb] = +t.value;
+    else if (t.dataset.soft) s.soft[t.dataset.soft] = +t.value;
+    else if (t.dataset.mesh) {
+      const cols = t.dataset.mesh === 'cols' ? +t.value : s.mesh.cols, rows = t.dataset.mesh === 'rows' ? +t.value : s.mesh.rows;
+      if (cols >= 1 && rows >= 1) s.mesh = resizeMesh(s.mesh, Math.min(MAX_SUBDIV, cols), Math.min(MAX_SUBDIV, rows), s.smooth);
+    }
+    const out = t.closest('label')?.querySelector('output');
+    if (out && t.type === 'range') out.textContent = `${Math.round(+t.value * 100)}%`;
+    touch(s);
+    changed();
+  });
+  els.inspector.addEventListener('change', (e) => { delete e.target.dataset.live; });
+  els.inspector.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-do]');
+    const s = sel();
+    if (!b || !s) return;
+    remember();
+    const i = show.surfaces.indexOf(s);
+    switch (b.dataset.do) {
+      case 'full-input': s.input = { x: 0, y: 0, w: 1, h: 1 }; break;
+      case 'reset-mesh': s.mesh = makeMesh(s.mesh.cols, s.mesh.rows); break;
+      case 'square': {
+        const [cx, cy] = centerOf(s), w = W() * 0.3, h = (w * 9) / 16;
+        s.corners = [[cx - w / 2, cy - h / 2], [cx + w / 2, cy - h / 2], [cx + w / 2, cy + h / 2], [cx - w / 2, cy + h / 2]];
+        s.mesh = makeMesh(s.mesh.cols, s.mesh.rows); break;
+      }
+      case 'up': if (i < show.surfaces.length - 1) show.surfaces.splice(i + 1, 0, ...show.surfaces.splice(i, 1)); break;
+      case 'down': if (i > 0) show.surfaces.splice(i - 1, 0, ...show.surfaces.splice(i, 1)); break;
+      case 'add-point': {
+        const a = s.points[s.points.length - 1], z = s.points[0];
+        s.points.push([(a[0] + z[0]) / 2, (a[1] + z[1]) / 2]); break;
+      }
+      case 'dup': {
+        const copy = JSON.parse(JSON.stringify(s));
+        copy.id = uid('s'); copy.name = `${s.name} copy`;
+        translate(copy, W() * 0.03, H() * 0.03);
+        show.surfaces.splice(i + 1, 0, copy); selected = copy.id; touch(copy); break;
+      }
+      case 'del':
+        show.surfaces.splice(i, 1);
+        selected = show.surfaces[Math.min(i, show.surfaces.length - 1)]?.id || null;
+        handle = null; break;
+    }
+    touch(s);
+    changed(true);
+  });
+
+  /* ── Library + source settings ──────────────────────────────── */
+  function renderLibrary() {
+    const groups = {};
+    for (const src of sources.values()) {
+      const g = src.media ? 'Your media' : KINDS[src.kind]?.group || 'Other';
+      (groups[g] ||= []).push(src);
+    }
+    els.library.innerHTML = '';
+    for (const [name, list] of Object.entries(groups)) {
+      const sec = document.createElement('div');
+      sec.className = 'pm-libgroup';
+      sec.innerHTML = `<h4>${escapeHtml(name)}</h4>`;
+      const grid = document.createElement('div');
+      grid.className = 'pm-libgrid';
+      for (const src of list) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'pm-libitem';
+        b.dataset.src = src.id;
+        b.title = `Put “${src.label}” on the selected surface`;
+        const thumb = document.createElement('canvas');
+        thumb.width = 96; thumb.height = 54;
+        thumb.setAttribute('aria-hidden', 'true');
+        src.thumb = thumb;
+        b.append(thumb);
+        b.insertAdjacentHTML('beforeend', `<span>${escapeHtml(src.label)}</span>`);
+        grid.append(b);
+      }
+      sec.append(grid);
+      els.library.append(sec);
+    }
+    markLibrary();
+  }
+  function markLibrary() {
+    const s = sel();
+    const cur = s && s.shape !== 'mask' ? s.source : activeSource;
+    els.library.querySelectorAll('.pm-libitem').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.src === cur)));
+  }
+  function drawThumbs() {
+    for (const src of sources.values()) {
+      if (!src.thumb || !sourceReady(src)) continue;
+      const ctx = src.thumb.getContext('2d');
+      const [sw, sh] = sourceSize(src);
+      const k = Math.max(96 / sw, 54 / sh);
+      ctx.fillStyle = '#000'; ctx.fillRect(0, 0, 96, 54);
+      try { ctx.drawImage(src.el, (96 - sw * k) / 2, (54 - sh * k) / 2, sw * k, sh * k); } catch { /* not ready */ }
+    }
+  }
+  els.library.addEventListener('click', (e) => {
+    const b = e.target.closest('.pm-libitem');
+    if (!b) return;
+    const id = b.dataset.src;
+    activeSource = id;
+    const s = sel();
+    if (s && s.shape !== 'mask') {
+      remember();
+      s.source = id; xfs.delete(s.id);
+      changed(true);
+    } else renderParams();
+    markLibrary();
+  });
+
+  function renderParams() {
+    markLibrary();
+    const s = sel();
+    const id = s && s.shape !== 'mask' ? s.source : activeSource;
+    const src = id && sourceOf(id);
+    if (!src) { els.params.innerHTML = ''; return; }
+    const def = KINDS[src.kind];
+    let html = `<h4>${escapeHtml(src.label)} settings</h4>`;
+    if (src.kind === 'video') {
+      html += `<div class="pm-btns"><button type="button" data-v="toggle">${src.el.paused ? '▶ Play' : '❚❚ Pause'}</button><button type="button" data-v="restart">⏮ Restart</button><label class="pm-inline"><input type="checkbox" data-v="loop" ${src.el.loop ? 'checked' : ''}> Loop</label><label class="pm-inline"><input type="checkbox" data-v="sound" ${src.el.muted ? '' : 'checked'}> Sound</label></div>`;
+    } else if (src.kind === 'camera') {
+      html += '<div class="pm-btns"><button type="button" data-v="stopcam">Stop camera</button></div>';
+    } else if (src.media) {
+      html += '<p class="pm-mini">A still picture. Crop it with the input region on the left.</p>';
+    } else if (!def?.params?.length) {
+      html += `<p class="pm-mini">${def?.still ? 'A still look.' : 'This look animates on its own.'} No settings.</p>`;
+    } else {
+      for (const q of def.params) {
+        const v = src.params[q.key];
+        if (q.type === 'range') html += field(`${q.label} <output>${v}</output>`, `<input type="range" data-p="${q.key}" min="${q.min}" max="${q.max}" step="${q.step}" value="${v}">`);
+        else if (q.type === 'color') html += field(q.label, `<input type="color" data-p="${q.key}" value="${escapeHtml(v)}">`);
+        else html += field(q.label, `<input data-p="${q.key}" maxlength="80" value="${escapeHtml(v)}">`);
+      }
+    }
+    els.params.innerHTML = html;
+    els.params.dataset.src = src.id;
+  }
+  els.params.addEventListener('input', (e) => {
+    const src = sourceOf(els.params.dataset.src), t = e.target;
+    if (!src || !t.dataset.p) return;
+    src.params[t.dataset.p] = t.type === 'range' ? +t.value : t.value;
+    src.dirty = true;
+    (show.params[src.id] ||= {})[t.dataset.p] = src.params[t.dataset.p];
+    const out = t.closest('label')?.querySelector('output');
+    if (out) out.textContent = t.value;
+    changed();
+  });
+  els.params.addEventListener('click', (e) => {
+    const src = sourceOf(els.params.dataset.src), b = e.target.closest('[data-v]');
+    if (!src || !b) return;
+    const v = src.el;
+    if (b.dataset.v === 'toggle') { v.paused ? v.play().catch(() => {}) : v.pause(); renderParams(); }
+    if (b.dataset.v === 'restart') { v.currentTime = 0; v.play().catch(() => {}); }
+    if (b.dataset.v === 'stopcam') { v.srcObject?.getTracks().forEach((t) => t.stop()); removeSource(src.id); }
+  });
+  els.params.addEventListener('change', (e) => {
+    const src = sourceOf(els.params.dataset.src), t = e.target;
+    if (!src || !t.dataset.v) return;
+    if (t.dataset.v === 'loop') src.el.loop = t.checked;
+    if (t.dataset.v === 'sound') src.el.muted = !t.checked;
+  });
+
+  function addSource(src) {
+    sources.set(src.id, src);
+    renderLibrary();
+    const s = sel();
+    if (s && s.shape !== 'mask') { remember(); s.source = src.id; xfs.delete(s.id); }
+    activeSource = src.id;
+    changed(true);
+  }
+  function removeSource(id) {
+    const src = sources.get(id);
+    if (!src) return;
+    renderer.forget(src.el); proj?.r.forget(src.el);
+    sources.delete(id);
+    if (activeSource === id) activeSource = null;
+    renderLibrary(); changed(true);
+  }
+
+  async function addImageFile(file, id = uid('img')) {
+    if (!file.type.startsWith('image/')) { status('That file isn’t a picture.'); return; }
+    const url = await readDataUrl(file);
+    addImage(url, file.name, id);
+  }
+  function addImage(dataUrl, name, id) {
+    const img = new Image();
+    const src = createMediaSource(id, 'image', img, shortName(name));
+    src.dataUrl = dataUrl.length < 8e6 ? dataUrl : null;
+    src.name = name;
+    img.onload = () => { src.rev++; };
+    img.src = dataUrl;
+    addSource(src);
+    status(`Added picture “${shortName(name)}”.${src.dataUrl ? '' : ' It’s too big to save inside the show file; add it again after reopening.'}`);
+  }
+  function addVideoFile(file) {
+    if (!file.type.startsWith('video/')) { status('That file isn’t a video.'); return; }
+    const v = document.createElement('video');
+    v.muted = true; v.loop = true; v.playsInline = true; v.preload = 'auto';
+    v.src = URL.createObjectURL(file);
+    v.play().catch(() => {});
+    const src = createMediaSource(uid('vid'), 'video', v, shortName(file.name));
+    src.name = file.name;
+    addSource(src);
+    status(`Added video “${shortName(file.name)}”. Videos stay in this tab only: after reloading, add it again and pick it on the surfaces that used it.`);
+  }
+  async function addCamera() {
+    if (sources.has('camera')) { status('The camera is already in the library.'); return; }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+      const v = document.createElement('video');
+      v.muted = true; v.playsInline = true; v.srcObject = stream;
+      await v.play();
+      addSource(createMediaSource('camera', 'camera', v, 'Live camera'));
+      status('Live camera added. Nothing is recorded or sent anywhere.');
+    } catch { status('The camera didn’t start. Check that the browser may use it, then try again.'); }
+  }
+
+  /* ── Cues ────────────────────────────────────────────────────── */
+  function captureLook() {
+    const states = {};
+    for (const s of show.surfaces) states[s.id] = { source: s.source, opacity: s.opacity, visible: s.visible };
+    return states;
+  }
+  function go(index = standby) {
+    const cue = show.cues[index];
+    if (!cue) { status('No cue on standby.'); return; }
+    const now = clock();
+    for (const s of show.surfaces) {
+      const st = cue.states[s.id];
+      if (!st) continue; // a cue only changes the surfaces it recorded (tracking)
+      const xf = xfs.get(s.id);
+      const k = xf ? fadeProgress(now - xf.start, xf.dur) : 1;
+      const fromSource = xf && k < 0.5 ? xf.fromSource : s.source;
+      const fromOp = s.visible ? s.opacity : 0;
+      xfs.set(s.id, { fromSource, fromOp: k < 1 && xf ? xf.fromOp + (fromOp - xf.fromOp) * k : fromOp, start: now, dur: cue.fade });
+      s.source = st.source; s.opacity = st.opacity; s.visible = st.visible;
+      if (s.shape === 'mask') xfs.delete(s.id);
+    }
+    liveCue = index;
+    standby = Math.min(index + 1, show.cues.length - 1);
+    if (index === show.cues.length - 1) standby = index + 1; // end of the list
+    status(`GO: Q${cue.number} ${cue.name}${cue.fade ? ` (${cue.fade} s fade)` : ''}.`);
+    changed(true);
+  }
+  function renderCues() {
+    const list = els.cues;
+    list.innerHTML = '';
+    show.cues.forEach((c, i) => {
+      const li = document.createElement('li');
+      li.className = (i === liveCue ? 'is-live ' : '') + (i === standby ? 'is-standby' : '');
+      li.innerHTML = `<button type="button" class="pm-cue-pick" title="Put this cue on standby">${i === liveCue ? '▶' : i === standby ? '◆' : ''}</button>
+        <input class="pm-cue-num" aria-label="Cue number" value="${escapeHtml(c.number)}" maxlength="12">
+        <input class="pm-cue-name" aria-label="Cue name" value="${escapeHtml(c.name)}" maxlength="80">
+        <label class="pm-cue-fade" title="Fade time in seconds"><input type="number" min="0" max="60" step="0.5" aria-label="Fade seconds" value="${c.fade}">s</label>
+        <button type="button" class="pm-cue-go" title="Jump to this cue now">GO</button>
+        <button type="button" class="pm-cue-update" title="Save the current look into this cue">Update</button>
+        <button type="button" class="pm-cue-del" aria-label="Delete cue ${escapeHtml(c.number)}">✕</button>`;
+      li.querySelector('.pm-cue-pick').addEventListener('click', () => { standby = i; renderCues(); });
+      li.querySelector('.pm-cue-go').addEventListener('click', () => go(i));
+      li.querySelector('.pm-cue-update').addEventListener('click', () => { remember(); c.states = captureLook(); status(`Updated Q${c.number} with the current look.`); changed(); });
+      li.querySelector('.pm-cue-del').addEventListener('click', () => {
+        remember(); show.cues.splice(i, 1);
+        if (liveCue >= i) liveCue--;
+        standby = Math.max(0, Math.min(standby, show.cues.length - 1));
+        changed(true);
+      });
+      const edit = (sel, key, conv) => li.querySelector(sel).addEventListener('change', (e) => { remember(); c[key] = conv(e.target.value); changed(); });
+      edit('.pm-cue-num', 'number', (v) => v.trim().slice(0, 12) || String(i + 1));
+      edit('.pm-cue-name', 'name', (v) => v.slice(0, 80));
+      edit('.pm-cue-fade input', 'fade', (v) => Math.max(0, Math.min(60, +v || 0)));
+      list.append(li);
+    });
+    const sb = show.cues[standby];
+    els.standby.textContent = sb && standby !== liveCue ? `Standby: Q${sb.number} · ${sb.name}` : show.cues.length ? 'End of cue list' : 'No cues yet: build a look, then Record cue';
+    els.go.disabled = !sb || standby === liveCue && liveCue === show.cues.length - 1;
+  }
+  els.go.addEventListener('click', () => go());
+
+  /* ── Projector window ───────────────────────────────────────── */
+  function openProjector() {
+    if (proj && !proj.win.closed) { proj.win.focus(); return; }
+    const win = window.open('', 'stage-mapper-projector', 'popup=yes,width=1280,height=720');
+    if (!win) { status('The browser blocked the projector window. Allow pop-ups for this site, or use Full-screen output.'); return; }
+    const d = win.document;
+    d.title = 'Stage Mapper · projector';
+    d.body.innerHTML = '';
+    const style = d.createElement('style');
+    style.textContent = 'html,body{margin:0;height:100%;background:#000;overflow:hidden}canvas{display:block;width:100vw;height:100vh;object-fit:contain}body.idle{cursor:none}p{position:fixed;left:50%;top:1.2rem;transform:translateX(-50%);margin:0;padding:.6rem 1rem;border-radius:10px;background:rgba(20,26,36,.9);color:#f4efe4;font:600 15px system-ui,sans-serif;transition:opacity .6s}';
+    d.head.append(style);
+    const canvas = d.createElement('canvas');
+    const hint = d.createElement('p');
+    hint.textContent = 'Drag this window onto the projector, then double-click for full screen. Space = GO, B = blackout.';
+    d.body.append(canvas, hint);
+    let r;
+    try { r = new MapRenderer(canvas); } catch { win.close(); status('The projector window couldn’t start WebGL.'); return; }
+    proj = { win, r, canvas };
+    let idle = 0;
+    const wake = () => { hint.style.opacity = '1'; d.body.classList.remove('idle'); clearTimeout(idle); idle = setTimeout(() => { hint.style.opacity = '0'; d.body.classList.add('idle'); }, 3500); };
+    wake();
+    win.addEventListener('mousemove', wake);
+    win.addEventListener('dblclick', () => (d.fullscreenElement ? d.exitFullscreen() : d.documentElement.requestFullscreen?.())?.catch?.(() => {}));
+    win.addEventListener('keydown', (e) => keys(e, true));
+    const loop = () => {
+      if (win.closed || proj?.win !== win) { if (proj?.win === win) proj = null; syncProjButton(); return; }
+      if (canvas.width !== W() || canvas.height !== H()) { canvas.width = W(); canvas.height = H(); }
+      r.render(scene(tick(), false));
+      win.requestAnimationFrame(loop);
+    };
+    win.requestAnimationFrame(loop);
+    syncProjButton();
+    status('Projector window open. Move it to the projector’s screen and double-click it for full screen.');
+  }
+  function syncProjButton() {
+    const b = root.querySelector('[data-act="projector"]');
+    const open = !!(proj && !proj.win.closed);
+    b.textContent = open ? 'Close projector window' : 'Projector window';
+    b.setAttribute('aria-pressed', String(open));
+  }
+  window.addEventListener('pagehide', () => { if (proj && !proj.win.closed) proj.win.close(); });
+  setInterval(() => { if (proj && proj.win.closed) { proj = null; syncProjButton(); } }, 1000);
+
+  /* ── Toolbar ─────────────────────────────────────────────────── */
+  function newSurface(shape) {
+    const w = W(), h = H(), n = show.surfaces.filter((s) => s.shape === shape).length + 1;
+    const names = { quad: 'Quad', triangle: 'Triangle', circle: 'Circle', mask: 'Mask' };
+    const raw = { id: uid('s'), name: `${names[shape]} ${n}`, shape, source: 'testcard' };
+    if (shape === 'mask') raw.points = [[w * 0.42, h * 0.4], [w * 0.58, h * 0.4], [w * 0.6, h * 0.62], [w * 0.4, h * 0.62]];
+    const s = sanitizeShow({ format: 'stage-mapper', output: show.output, surfaces: [raw] }).surfaces[0];
+    if (shape === 'circle') { const r = h * 0.18; s.corners = [[w / 2 - r, h / 2 - r], [w / 2 + r, h / 2 - r], [w / 2 + r, h / 2 + r], [w / 2 - r, h / 2 + r]]; }
+    remember();
+    show.surfaces.push(s);
+    selected = s.id; handle = null; touch(s);
+    changed(true);
+    status(`Added ${s.name}. Drag its corners onto the scenery.`);
+  }
+  root.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-act]');
+    if (!b) return;
+    const act = b.dataset.act;
+    switch (act) {
+      case 'quad': case 'triangle': case 'circle': case 'mask': newSurface(act); break;
+      case 'undo': restore(undo, redo); break;
+      case 'redo': restore(redo, undo); break;
+      case 'handles': handlesOn = !handlesOn; b.setAttribute('aria-pressed', String(handlesOn)); break;
+      case 'test': testAll = !testAll; b.setAttribute('aria-pressed', String(testAll)); status(testAll ? 'Test card on every surface: line up edges and corners.' : 'Back to the show.'); break;
+      case 'blackout': toggleBlackout(); break;
+      case 'projector': if (proj && !proj.win.closed) { proj.win.close(); proj = null; syncProjButton(); } else openProjector(); break;
+      case 'fullout': els.stageWrap.requestFullscreen?.().catch(() => status('Full screen isn’t available here; use the projector window.')); break;
+      case 'image': $('#pm-file-image').click(); break;
+      case 'video': $('#pm-file-video').click(); break;
+      case 'camera': addCamera(); break;
+      case 'photo': $('#pm-file-photo').click(); break;
+      case 'save': saveShow(); break;
+      case 'open': $('#pm-file-show').click(); break;
+      case 'new':
+        if (!confirm('Start an empty show? (Undo can bring the surfaces back.)')) break;
+        remember(); show.surfaces = []; show.cues = []; selected = null; liveCue = -1; standby = 0; xfs.clear(); changed(true); break;
+      case 'demo':
+        remember(); { const d = demoShow(); show.surfaces = d.surfaces; show.cues = d.cues; show.output = d.output; show.surfaces.forEach(touch); selected = show.surfaces[0].id; liveCue = -1; standby = 0; xfs.clear(); go(1); }
+        els.res.value = `${W()}x${H()}`; drawBackdrop(); fit(); changed(true); break;
+      case 'record': {
+        remember();
+        const last = show.cues[show.cues.length - 1];
+        const num = last ? String((parseFloat(last.number) || show.cues.length) + 1) : '1';
+        show.cues.push({ id: uid('q'), number: num, name: `Look ${num}`, fade: 2, states: captureLook() });
+        liveCue = show.cues.length - 1; standby = Math.min(liveCue + 1, show.cues.length - 1);
+        if (standby === liveCue) standby = liveCue + 1;
+        status(`Recorded Q${num}. Rename it after the moment in the script.`);
+        changed(true); break;
+      }
+      case 'back': if (liveCue > 0) go(liveCue - 1); break;
+    }
+  });
+  function toggleBlackout() {
+    blackout = !blackout;
+    const b = root.querySelector('[data-act="blackout"]');
+    b.setAttribute('aria-pressed', String(blackout));
+    root.classList.toggle('is-blackout', blackout);
+    status(blackout ? 'Blackout: the projector is sending black.' : 'Blackout off.');
+  }
+
+  $('#pm-file-image').addEventListener('change', (e) => { [...e.target.files].forEach((f) => addImageFile(f)); e.target.value = ''; });
+  $('#pm-file-video').addEventListener('change', (e) => { const f = e.target.files[0]; if (f) addVideoFile(f); e.target.value = ''; });
+  $('#pm-file-photo').addEventListener('change', (e) => {
+    const f = e.target.files[0];
+    e.target.value = '';
+    if (!f || !f.type.startsWith('image/')) return;
+    const img = new Image();
+    img.onload = () => {
+      photo = img; back.kind = 'photo';
+      if (![...els.backdrop.options].some((o) => o.value === 'photo')) els.backdrop.add(new Option('My stage photo', 'photo'), 1);
+      els.backdrop.value = 'photo'; drawBackdrop();
+      status('Stage photo loaded. Take it from beside the projector lens so the set lines up with what the projector sees.');
+    };
+    img.src = URL.createObjectURL(f);
+  });
+  $('#pm-file-show').addEventListener('change', async (e) => {
+    const f = e.target.files[0];
+    e.target.value = '';
+    if (!f) return;
+    try {
+      const raw = JSON.parse(await f.text());
+      const next = sanitizeShow(raw);
+      remember();
+      show = next;
+      for (const m of Array.isArray(raw.media) ? raw.media.slice(0, 40) : []) {
+        if (typeof m?.data === 'string' && /^data:image\/(png|jpeg|gif|webp);base64,[A-Za-z0-9+/=]+$/.test(m.data) && m.data.length < 9e6 && /^img-[\w-]{1,30}$/.test(m.id)) {
+          addImage(m.data, String(m.name || 'picture').slice(0, 80), m.id);
+        }
+      }
+      applyParams();
+      show.surfaces.forEach(touch); xfs.clear();
+      selected = show.surfaces[0]?.id || null; liveCue = -1; standby = 0;
+      els.res.value = `${W()}x${H()}`; els.title.value = show.title;
+      if (![...els.res.options].some((o) => o.value === els.res.value)) els.res.add(new Option(`${W()} × ${H()}`, els.res.value));
+      drawBackdrop(); fit(); renderLibrary(); changed(true);
+      const missing = [...new Set(show.surfaces.filter((s) => s.shape !== 'mask' && !sources.has(s.source)).map((s) => s.source))];
+      status(`Opened “${show.title}”.${missing.length ? ` Missing media: ${missing.join(', ')}. Add the files again and pick them on those surfaces.` : ''}`);
+    } catch (err) { status(`Couldn’t open that file: ${err.message}`); }
+  });
+
+  function serialize(withMedia) {
+    const out = { format: 'stage-mapper', version: 1, title: show.title, output: show.output, surfaces: show.surfaces, cues: show.cues, params: show.params };
+    if (withMedia) out.media = [...sources.values()].filter((s) => s.kind === 'image' && s.dataUrl).map((s) => ({ id: s.id, name: s.name, data: s.dataUrl }));
+    return out;
+  }
+  window.captureShowDocument = () => {
+    const cue = show.cues[standby];
+    const reference = [show.title, cue && ('Standby Q'+cue.number+' '+cue.name), sel()?.name].filter(Boolean).join(' · ');
+    return { file: new Blob([JSON.stringify(serialize(true))]), name: 'projection.stagemap.json', reference };
+  };
+  function saveShow() {
+    const blob = new Blob([JSON.stringify(serialize(true))], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `${(show.title || 'show').replace(/[^\w-]+/g, '-').slice(0, 40) || 'show'}.stagemap.json`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    status('Show saved as a file. Pictures go inside it; videos don’t.');
+  }
+
+  els.title.value = show.title;
+  els.title.addEventListener('change', () => { show.title = els.title.value.slice(0, 80) || 'Untitled show'; changed(); });
+  els.res.value = `${W()}x${H()}`;
+  if (![...els.res.options].some((o) => o.value === els.res.value)) els.res.add(new Option(`${W()} × ${H()}`, els.res.value));
+  els.res.addEventListener('change', () => {
+    const [nw, nh] = els.res.value.split('x').map(Number);
+    const kx = nw / W(), ky = nh / H();
+    remember();
+    for (const s of show.surfaces) {
+      for (const p of s.shape === 'mask' ? s.points : s.corners) { p[0] *= kx; p[1] *= ky; }
+      if (s.mesh) s.mesh.off = s.mesh.off.map((v, i) => v * (i % 2 ? ky : kx));
+      touch(s);
+    }
+    show.output = { w: nw, h: nh };
+    drawBackdrop(); fit(); changed();
+  });
+  els.backdrop.addEventListener('change', () => { back.kind = els.backdrop.value; drawBackdrop(); });
+
+  /* ── Keyboard ────────────────────────────────────────────────── */
+  function keys(e, fromProjector = false) {
+    const t = e.target;
+    const typing = t.closest?.('input, textarea, select, [contenteditable]') && !['checkbox', 'range', 'color', 'file'].includes(t.type);
+    if (typing) return;
+    const mod = e.metaKey || e.ctrlKey;
+    if (mod && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? restore(redo, undo) : restore(undo, redo); return; }
+    if (mod && e.key.toLowerCase() === 's') { e.preventDefault(); saveShow(); return; }
+    if (mod || e.altKey) return;
+    const onButton = !fromProjector && t.closest?.('button, a, summary, input') && t !== els.go;
+    if ((e.key === ' ' && !onButton) || e.key === 'g' || e.key === 'G') { e.preventDefault(); go(); return; }
+    if (e.key === 'b' || e.key === 'B') { toggleBlackout(); return; }
+    if (fromProjector) return;
+    if (e.key === 'h' || e.key === 'H') { root.querySelector('[data-act="handles"]').click(); return; }
+    if (e.key === 't' || e.key === 'T') { root.querySelector('[data-act="test"]').click(); return; }
+    if (t !== els.overlay) return;
+    const s = sel();
+    if (!s) return;
+    const list = handlesFor(s);
+    if (e.key === ']' || e.key === '[') {
+      const at = handle ? list.findIndex((h) => h.kind === handle.kind && h.i === handle.i) : -1;
+      const n = (at + (e.key === ']' ? 1 : -1) + list.length) % list.length;
+      handle = { kind: list[n].kind, i: list[n].i };
+      e.preventDefault(); return;
+    }
+    if (e.key === 'Escape') { handle = null; return; }
+    if (e.key === 'Delete' || e.key === 'Backspace') { root.querySelector('[data-do="del"]')?.click(); e.preventDefault(); return; }
+    const dirs = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+    const d = dirs[e.key];
+    if (!d) return;
+    e.preventDefault();
+    const step = e.shiftKey ? 10 : 1;
+    remember();
+    const h = handle && list.find((q) => q.kind === handle.kind && q.i === handle.i);
+    if (!h || h.kind === 'move') translate(s, d[0] * step, d[1] * step);
+    else moveHandle(s, h, h.p[0] + d[0] * step, h.p[1] + d[1] * step);
+    changed();
+  }
+  document.addEventListener('keydown', (e) => {
+    if (e.target === document.body || root.contains(e.target)) keys(e);
+  });
+
+  /* ── Frame loop ─────────────────────────────────────────────── */
+  let frameNo = 0;
+  function frame() {
+    const now = tick();
+    const fullOut = document.fullscreenElement === els.stageWrap;
+    renderer.render(scene(now, !fullOut));
+    if (!fullOut) {
+      drawOverlay();
+      drawInput();
+      if (frameNo++ % 15 === 0) drawThumbs();
+      updateFadeMeter(now);
+    }
+    if (frameNo % 120 === 0) renderer.prune(new Set(show.surfaces.map((s) => s.id)));
+  }
+  const meter = $('#pm-fade-meter');
+  function updateFadeMeter(now) {
+    let k = 1;
+    for (const xf of xfs.values()) k = Math.min(k, fadeProgress(now - xf.start, xf.dur));
+    meter.style.setProperty('--k', k.toFixed(3));
+    meter.hidden = k >= 1;
+  }
+
+  function status(msg) { els.status.textContent = msg; }
+
+  drawBackdrop();
+  renderLibrary();
+  renderSurfaceList(); renderInspector(); renderParams(); renderCues(); syncHistoryButtons();
+  fit();
+  if (globalThis.SimKit?.loop) globalThis.SimKit.loop(frame, { el: globalThis.SimKit.stage ? globalThis.SimKit.stage(els.stage, els.input) : els.stage });
+  else { const f = () => { frame(); requestAnimationFrame(f); }; requestAnimationFrame(f); }
+}
+
+/* ── Helpers ─────────────────────────────────────────────────── */
+function escapeHtml(s) { return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function uid(prefix) { return `${prefix}-${Math.random().toString(36).slice(2, 8)}`; }
+function shortName(n) { return String(n).replace(/\.[^.]+$/, '').slice(0, 24); }
+function readDataUrl(file) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(file); }); }
+function distToSegment(x, y, [ax, ay], [bx, by]) {
+  const dx = bx - ax, dy = by - ay, l = dx * dx + dy * dy || 1;
+  const t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / l));
+  return Math.hypot(ax + t * dx - x, ay + t * dy - y);
+}
+
+/* The practice show: five surfaces pinned to the drawn set, six cues. */
+function demoShow() {
+  const look = (flats, cube, top, disc) => ({ left: flats, right: flats, front: cube, top, moon: disc });
+  const raw = {
+    format: 'stage-mapper', title: 'Practice set: The Storm', output: { w: 1920, h: 1080 },
+    surfaces: [
+      { id: 'left', name: 'Left flat', shape: 'quad', source: 'nightsky', corners: [[180, 140], [860, 230], [860, 800], [180, 930]], input: { x: 0, y: 0, w: 0.5, h: 1 } },
+      { id: 'right', name: 'Right flat', shape: 'quad', source: 'nightsky', corners: [[1060, 230], [1740, 140], [1740, 930], [1060, 800]], input: { x: 0.5, y: 0, w: 0.5, h: 1 } },
+      { id: 'front', name: 'Platform front', shape: 'quad', source: 'water', corners: [[560, 840], [900, 860], [900, 1040], [560, 1010]] },
+      { id: 'top', name: 'Platform top', shape: 'quad', source: 'water', corners: [[650, 805], [990, 820], [900, 860], [560, 840]] },
+      { id: 'moon', name: 'Moon disc', shape: 'circle', source: 'solid', corners: [[865, 30], [1055, 30], [1055, 220], [865, 220]] },
+    ],
+    params: { solid: { color: '#eef0ff' } },
+  };
+  const cues = [
+    ['1', 'Preshow: black', 0, look('black', 'black', 'black', 'black')],
+    ['2', 'Night falls', 4, look('nightsky', 'water', 'water', 'solid')],
+    ['3', 'The storm', 2, look('lightning', 'rain', 'rain', 'black')],
+    ['4', 'Fire in the hall', 3, look('fire', 'fire', 'fire', 'black')],
+    ['5', 'Morning', 6, look('sunset', 'clouds', 'clouds', 'solid')],
+    ['6', 'Blackout', 1.5, look('black', 'black', 'black', 'black')],
+  ];
+  raw.cues = cues.map(([number, name, fade, l]) => ({
+    id: `q${number}`, number, name, fade,
+    states: Object.fromEntries(Object.entries(l).map(([k, source]) => [k, { source, opacity: 1, visible: true }])),
+  }));
+  return sanitizeShow(raw);
+}

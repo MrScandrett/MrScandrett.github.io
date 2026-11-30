@@ -3,6 +3,9 @@
   const $ = id => document.getElementById(id);
   const NS='http://www.w3.org/2000/svg', KEY='classroomos-stage-plot-v1';
   const types={
+    front_stairs:{label:'School stage · Paired front stairs',w:8,d:4,fill:'#b2bcc6',stroke:'#354351'},
+    wing_stairs:{label:'School stage · Wing stairs',w:3,d:4,fill:'#b2bcc6',stroke:'#354351'},
+    skirted_riser:{label:'School stage · Skirted riser',w:8,d:4,fill:'#c4c9cd',stroke:'#354351'},
     bench:{label:'Bench',w:6,d:2,fill:'#f7d797',stroke:'#695124'},
     table:{label:'Table',w:3,d:3,fill:'#f7d797',stroke:'#695124'},
     chair:{label:'Chair',w:2,d:2,fill:'#f7d797',stroke:'#695124'},
@@ -27,6 +30,7 @@
   const s=(tag,attrs={},text)=>{const e=document.createElementNS(NS,tag);Object.entries(attrs).forEach(([k,v])=>e.setAttribute(k,v));if(text!==undefined)e.textContent=text;return e;};
   const num=v=>Math.round(v*10000)/10000;
   const fmt=v=>String(Number(v.toFixed(2)));
+  let studio;
   const snapshot=()=>JSON.stringify(state);
   function valid(v) {
     const finite=(x,min,max)=>typeof x==='number'&&Number.isFinite(x)&&x>=min&&x<=max;
@@ -34,10 +38,16 @@
     return v&&v.version===1&&finite(v.width,factor,300*factor)&&finite(v.depth,factor,300*factor)&&['ft','m'].includes(v.unit)&&finite(v.grid,.05*factor,20*factor)&&typeof v.snap==='boolean'&&
       v.meta&&typeof v.meta==='object'&&['production','student','scene','revision'].every(k=>typeof v.meta[k]==='string'&&v.meta[k].length<=20000)&&typeof v.notes==='string'&&v.notes.length<=20000&&
       Number.isInteger(v.nextId)&&v.nextId>0&&Array.isArray(v.items)&&v.items.length<=200&&new Set(v.items.map(i=>i.id)).size===v.items.length&&
-      v.items.every(i=>Number.isInteger(i.id)&&i.id>0&&i.id<v.nextId&&Object.hasOwn(types,i.type)&&typeof i.label==='string'&&i.label.length<=100&&typeof i.notes==='string'&&i.notes.length<=20000&&
+      (!v.models || Object.values(v.models).every(m=>m && ['obj','stl'].includes(m.format) && typeof m.data==='string')) &&
+      v.items.every(i=>Number.isInteger(i.id)&&i.id>0&&i.id<v.nextId&&(!i.model || Object.hasOwn(v.models||{},i.model))&&Object.hasOwn(types,i.type)&&typeof i.label==='string'&&i.label.length<=100&&typeof i.notes==='string'&&i.notes.length<=20000&&
         finite(i.x,-300*factor,600*factor)&&finite(i.y,-300*factor,600*factor)&&finite(i.w,.1*factor,300*factor)&&finite(i.d,.1*factor,300*factor)&&finite(i.angle,0,359));
   }
   try {const draft=JSON.parse(localStorage.getItem(KEY));if(valid(draft))state=draft;}catch{}
+  window.captureShowDocument = () => {
+    const item = active();
+    const reference = [state.meta.scene, item?.label, item && ('x '+item.x+', y '+item.y+' '+state.unit), item?.notes].filter(Boolean).join(' · ');
+    return { file: new Blob([snapshot()]), name: 'stage-plot.json', reference: reference || state.width+' × '+state.depth+' '+state.unit };
+  };
   function save(message) {
     try {localStorage.setItem(KEY,snapshot());$('save-status').textContent=message||'Plan saved on this browser and device. Download a backup before moving computers or clearing browser data.';}catch{$('save-status').textContent='This browser cannot save your plan. Download a backup before leaving.';}
     $('layout-review').textContent='';
@@ -47,15 +57,61 @@
     if(before!==snapshot()){undo.push(before);if(undo.length>60)undo.shift();redo=[];} updateHistory();save();
   }
   function updateHistory() {$('undo').disabled=!undo.length;$('redo').disabled=!redo.length;}
-  function change(fn) {const before=snapshot();fn();history(before);render();}
+  function change(fn) {const before=snapshot();fn();if(state.models)for(const key of Object.keys(state.models))if(!state.items.some(i=>i.model===key))delete state.models[key];history(before);render();}
   function active(){return state.items.find(i=>i.id===selected);}
   function fillEditor(){
     const item=active();$('item-editor').hidden=!item;$('item-empty').hidden=!!item;
     if(!item)return;
+    displayAngle(item.angle);
     ['label','x','y','angle','notes'].forEach(f=>$('item-'+f).value=item[f]);
     $('item-width').value=item.w;$('item-depth').value=item.d;
     const min=state.unit==='ft'?.1:.03048;$('item-width').min=min;$('item-depth').min=min;$('item-width').max=state.unit==='ft'?300:91.44;$('item-depth').max=state.unit==='ft'?300:91.44;
   }
+  const wheel=$('prop-wheel');
+  let turning=null;
+  function displayAngle(angle){
+    wheel.style.setProperty('--turn',angle+'deg');
+    wheel.setAttribute('aria-valuenow',angle);
+    wheel.setAttribute('aria-valuetext',angle+' degrees clockwise');
+    $('wheel-degrees').value=angle+'°';
+  }
+  function previewAngle(item,angle){
+    item.angle=(Math.round(angle)%360+360)%360;
+    displayAngle(item.angle);
+    $('item-angle').value=item.angle;
+    const shape=$('stage-map').querySelector('[data-item="'+item.id+'"] > g');
+    shape?.setAttribute('transform','rotate('+item.angle+')');
+    if(!$('stage-3d').hidden)studio?.rotate(item);
+  }
+  function turnWheel(e){
+    if(turning?.pointer!==e.pointerId)return;
+    const r=wheel.getBoundingClientRect();
+    const x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2;
+    if(Math.hypot(x,y)<8)return;
+    const step=e.shiftKey?15:1;
+    previewAngle(turning.item,Math.round(Math.atan2(x,-y)*180/Math.PI/step)*step);
+  }
+  wheel.onpointerdown=e=>{
+    if(e.button!==0||turning||!active())return;
+    turning={pointer:e.pointerId,item:active(),angle:active().angle,before:snapshot()};
+    wheel.setPointerCapture(e.pointerId);turnWheel(e);
+  };
+  wheel.onpointermove=turnWheel;
+  wheel.onpointerup=e=>{
+    if(turning?.pointer!==e.pointerId)return;
+    turnWheel(e);history(turning.before);turning=null;
+  };
+  wheel.onlostpointercapture=wheel.onpointercancel=e=>{
+    if(turning?.pointer===e.pointerId){previewAngle(turning.item,turning.angle);turning=null;}
+  };
+  wheel.onkeydown=e=>{
+    const delta={ArrowRight:1,ArrowUp:1,ArrowLeft:-1,ArrowDown:-1}[e.key];
+    if(!delta||!active())return;
+    e.preventDefault();change(()=>previewAngle(active(),active().angle+delta*(e.shiftKey?15:1)));
+  };
+  document.querySelectorAll('[data-turn-by]').forEach(button=>button.addEventListener('click',()=>{
+    const item=active();if(item)change(()=>previewAngle(item,item.angle+Number(button.dataset.turnBy)));
+  }));
   function select(id, redraw=true) {
     selected=Number(id)||null;$('item-select').value=selected||'';fillEditor();
     if(redraw)renderMap();
@@ -115,7 +171,8 @@
       else if(item.type==='route')shape.append(s('path',{d:`M ${-item.w/2} ${-item.d*.2} H ${item.w*.2} V ${-item.d/2} L ${item.w/2} 0 L ${item.w*.2} ${item.d/2} V ${item.d*.2} H ${-item.w/2} Z`,...attrs}));
       else shape.append(s('rect',{x:-item.w/2,y:-item.d/2,width:item.w,height:item.d,...attrs,...(item.type==='clear'?{'stroke-dasharray':`${F*.5} ${F*.35}`}:{} )}));
       if(item.type==='chair')shape.append(s('line',{x1:-item.w*.4,y1:-item.d*.35,x2:item.w*.4,y2:-item.d*.35,stroke:type.stroke,'stroke-width':M*.04}));
-      if(item.type==='stairs'){for(const frac of [-0.25,0,0.25])shape.append(s('line',{x1:-item.w*.46,y1:item.d*frac,x2:item.w*.46,y2:item.d*frac,stroke:type.stroke,'stroke-width':M*.025}));}
+      if(item.type==='front_stairs')shape.append(s('line',{x1:0,x2:0,y1:-item.d/2,y2:item.d/2,stroke:type.stroke,'stroke-width':M*.035}));
+      if(['stairs','front_stairs','wing_stairs'].includes(item.type)){for(const frac of [-0.25,0,0.25])shape.append(s('line',{x1:-item.w*.46,y1:item.d*frac,x2:item.w*.46,y2:item.d*frac,stroke:type.stroke,'stroke-width':M*.025}));}
       if(item.type==='curtain')shape.append(s('line',{x1:-item.w*.45,y1:0,x2:item.w*.45,y2:0,stroke:type.stroke,'stroke-width':M*.035,'stroke-dasharray':`${F*.35} ${F*.25}`}));
       g.append(shape);
       g.append(s('circle',{cx:0,cy:0,r:F*.63,fill:'#fff',stroke:type.stroke,'stroke-width':M*.02}));
@@ -149,7 +206,7 @@
     }
     return svg;
   }
-  function renderMap(){$('stage-map').replaceChildren(map(true));}
+  function renderMap(){if(studio && !$('stage-3d').hidden)studio.update(state,selected);$('stage-map').replaceChildren(map(true));}
   Object.entries(types).forEach(([key,v])=>{const o=n('option',v.label);o.value=key;$('item-type').append(o);});
   [['Scenery / furniture','#f7d797'],['Performers','#c7daef'],['Equipment','#d8d0ed'],['Clear areas / arrows','#ddf0e8'],['Custom','#f0d5df']].forEach(([label,color])=>{const span=n('span'),swatch=n('i');swatch.style.background=color;span.append(swatch,n('span',label));$('map-key').append(span);});
   function newItem(type,x=state.width/2,y=state.depth/2,label){const spec=types[type],factor=state.unit==='m'?.3048:1;return {id:state.nextId++,type,label:label||spec.label,x,y,w:num(spec.w*factor),d:num(spec.d*factor),angle:0,notes:''};}
@@ -223,5 +280,58 @@
   $('preview').addEventListener('click',()=>{buildPrint();const show=$('print-plot').hidden;$('print-plot').hidden=!show;$('preview').setAttribute('aria-expanded',String(show));$('preview').textContent=show?'Hide print preview':'Show print preview';if(show)$('print-plot').scrollIntoView({block:'start',behavior:'instant'});});
   $('download').addEventListener('click',()=>{const url=URL.createObjectURL(new Blob([snapshot()],{type:'application/json'})),a=n('a');a.href=url;a.download='stage-plot.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);save('Backup downloaded. Reopen this file here to continue editing.');});
   $('open').addEventListener('click',()=>$('backup-file').click());$('backup-file').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;try{if(file.size>4000000)throw Error();const data=JSON.parse(await file.text());if(!valid(data))throw Error();if(!window.confirm('Replace your stage plot with this backup? You can undo this.'))return;change(()=>{state=data;selected=null;});save('Stage plot backup opened and saved on this device.');}catch{$('save-status').textContent='Could not open this file. Choose a JSON backup downloaded from this stage designer.';}finally{e.target.value='';}});
+  function show3D(on) {
+    $('stage-3d').hidden=!on;
+    $('stage-map').hidden=on;
+    $('frame-stage').hidden=!on;
+    $('model-view').setAttribute('aria-pressed',String(on));
+    $('plan-view').setAttribute('aria-pressed',String(!on));
+    if(on)studio.update(state,selected);
+  }
+  async function openStudio(){
+    const module=await import('./stage-plotting-3d.mjs');
+    let ringTurn=null;
+    studio ||= module.createStage($('stage-3d').querySelector('canvas'), id=>select(id), (id,x,y)=>{
+      const item=state.items.find(i=>i.id===id);
+      if(item)change(()=>Object.assign(item,{x:num(x),y:num(y)}));
+    }, (id,angle,phase)=>{
+      // The 3D turn ring: preview while dragging, one undo step when released.
+      const item=state.items.find(i=>i.id===id);if(!item)return;
+      if(phase==='start'){ringTurn={before:snapshot(),angle:item.angle};return;}
+      if(!ringTurn)return;
+      previewAngle(item,phase==='cancel'?ringTurn.angle:angle);
+      if(phase==='end'||phase==='cancel'){const {before}=ringTurn;ringTurn=null;history(before);renderMap();}
+    });
+    show3D(true);
+  }
+  $('plan-view').onclick=()=>show3D(false);
+  $('model-view').onclick=()=>openStudio().catch(()=>$('model-status').textContent='The 3D view needs WebGL. You can still edit the ground plan.');
+  $('frame-stage').onclick=()=>studio.frame();
+  $('import-model').onclick=()=>$('model-file').click();
+  $('model-file').onchange=async e=>{
+    const file=e.target.files[0]; e.target.value=''; if(!file)return;
+    try {
+      const format=file.name.split('.').pop().toLowerCase();
+      if(!['obj','stl'].includes(format))throw Error('Choose an OBJ or STL model.');
+      if(file.size>1500000)throw Error('Choose a model smaller than 1.5 MB.');
+      await openStudio();
+      const bytes=new Uint8Array(await file.arrayBuffer());
+      let binary='';
+      for(let i=0;i<bytes.length;i+=8192)binary+=String.fromCharCode(...bytes.subarray(i,i+8192));
+      const model={format,data:btoa(binary)};
+      if(snapshot().length+model.data.length>3000000 || state.items.length>=200)throw Error('This plot is full. Remove an item or use a smaller model.');
+      const ratio=studio.inspect(model);
+      change(()=>{
+        const item=newItem('custom'); item.label=file.name.replace(/\.[^.]+$/,'').slice(0,100);
+        const minimum=state.unit==='ft'?.1:.03048;
+        const span=Math.min(state.width,state.depth)*.2;
+        item.w=num(Math.max(minimum,span*Math.min(1,ratio)));
+        item.d=num(Math.max(minimum,span*Math.min(1,1/ratio)));
+        item.model='model-'+item.id;
+        (state.models||={})[item.model]=model;state.items.push(item);selected=item.id;
+      });
+      $('model-status').textContent='Model placed at center stage and included in your plot backup.';
+    } catch(error){$('model-status').textContent='Import failed. '+error.message;}
+  };
   render();buildPrint();save();
 })();
