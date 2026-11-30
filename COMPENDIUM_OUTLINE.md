@@ -2,7 +2,7 @@
 
 Status: **draft-for-review**
 
-This metadata-only draft organizes 522 public lessons and classifies 17 supporting pages. It does not alter lesson HTML, simulations, or existing lesson artwork.
+This metadata-only draft organizes 523 public lessons and classifies 17 supporting pages. It does not alter lesson HTML, simulations, or existing lesson artwork.
 
 ## Organizing Principles
 
@@ -473,59 +473,60 @@ Theme: **Engineering & Design** · Accent: `#c75a1b` · Secondary: `#526575` · 
 
 # Volume V — Computer Science, AI & Interactive Media
 
-Theme: **Computing & Digital Creation** · Accent: `#7046b3` · Secondary: `#087f8c` · 90 lessons
+Theme: **Computing & Digital Creation** · Accent: `#7046b3` · Secondary: `#087f8c` · 91 lessons
 
 ## Computer Science & Artificial Intelligence (CSC)
 
 ### Computing Foundations & Representation
 
-- **CSC-01** — Anatomy of a Computer
-- **CSC-02** — Operating Systems, Files & Terminal
-- **CSC-03** — Computer Science & Artificial Intelligence Pathway
-- **CSC-04** — Binary, Bits & Logic Gates
-- **CSC-05** — Ada Lovelace — The First Programmer
-- **CSC-06** — ASCII: Text That Became Games
-- **CSC-07** — Before Computers: Myths, Logic, and AI Imagination
-- **CSC-08** — Code with AI: Small Tasks, Current Files & Real Tests — _also indexed in Game Design & Development_
-- **CSC-09** — Ethical Hacking & Cyber Safety
-- **CSC-10** — Blocks World Parser
-- **CSC-11** — N-gram Text Predictor
-- **CSC-12** — Python Foundations — _also indexed in Game Design & Development_
-- **CSC-13** — AI Hacking: When Agents Cross the Line
+- **CSC-01** — My First Computer Garden
+- **CSC-02** — Anatomy of a Computer
+- **CSC-03** — Operating Systems, Files & Terminal
+- **CSC-04** — Computer Science & Artificial Intelligence Pathway
+- **CSC-05** — Binary, Bits & Logic Gates
+- **CSC-06** — Ada Lovelace — The First Programmer
+- **CSC-07** — ASCII: Text That Became Games
+- **CSC-08** — Before Computers: Myths, Logic, and AI Imagination
+- **CSC-09** — Code with AI: Small Tasks, Current Files & Real Tests — _also indexed in Game Design & Development_
+- **CSC-10** — Ethical Hacking & Cyber Safety
+- **CSC-11** — Blocks World Parser
+- **CSC-12** — N-gram Text Predictor
+- **CSC-13** — Python Foundations — _also indexed in Game Design & Development_
+- **CSC-14** — AI Hacking: When Agents Cross the Line
 
 ### Algorithms, Structures & Search
 
-- **CSC-14** — Sorting Algorithms
-- **CSC-15** — State Machines
-- **CSC-16** — A* Pathfinding Agent
-- **CSC-17** — Minimum Spanning Tree
-- **CSC-18** — Cryptography & The Enigma
+- **CSC-15** — Sorting Algorithms
+- **CSC-16** — State Machines
+- **CSC-17** — A* Pathfinding Agent
+- **CSC-18** — Minimum Spanning Tree
+- **CSC-19** — Cryptography & The Enigma
 
 ### Simulation & Generative Systems
 
-- **CSC-19** — Life Lab: The Game of Life
-- **CSC-20** — Perlin Noise
-- **CSC-21** — The Demoscene
-- **CSC-22** — CGI Water: From Physics to Pixels
-- **CSC-23** — Liquid Engine Benchmark
+- **CSC-20** — Life Lab: The Game of Life
+- **CSC-21** — Perlin Noise
+- **CSC-22** — The Demoscene
+- **CSC-23** — CGI Water: From Physics to Pixels
+- **CSC-24** — Liquid Engine Benchmark
 
 ### Artificial Intelligence & Machine Reasoning
 
-- **CSC-24** — Alan Turing and The Turing Test
-- **CSC-25** — AI Origins: ELIZA Chatbot
-- **CSC-26** — Rule Engine Expert System
-- **CSC-27** — 20Q Mind Reader & Information Theory
-- **CSC-28** — Perceptron Lab
-- **CSC-29** — Chess: Origins and How to Play
-- **CSC-30** — 1v1 Game AI: Minimax
-- **CSC-31** — Chess: Play & Practice · ChessOS
-- **CSC-32** — Deep Blue to AlphaGo: The Go Challenge
+- **CSC-25** — Alan Turing and The Turing Test
+- **CSC-26** — AI Origins: ELIZA Chatbot
+- **CSC-27** — Rule Engine Expert System
+- **CSC-28** — 20Q Mind Reader & Information Theory
+- **CSC-29** — Perceptron Lab
+- **CSC-30** — Chess: Origins and How to Play
+- **CSC-31** — 1v1 Game AI: Minimax
+- **CSC-32** — Chess: Play & Practice · ChessOS
+- **CSC-33** — Deep Blue to AlphaGo: The Go Challenge
 
 ### People Who Changed Computing
 
-- **CSC-33** — Grace Hopper
-- **CSC-34** — Margaret Hamilton: Software for the Moon
-- **CSC-35** — Steve Jobs
+- **CSC-34** — Grace Hopper
+- **CSC-35** — Margaret Hamilton: Software for the Moon
+- **CSC-36** — Steve Jobs
 
 ## Robotics (ROB)
 

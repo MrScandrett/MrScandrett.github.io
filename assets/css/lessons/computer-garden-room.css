@@ -1,0 +1,112 @@
+/* My First Computer Garden (lessons/computer-science/foundations/my-first-computer.html). */
+*{box-sizing:border-box}body{margin:0;background:#f6f3e6;color:#163d35;font:1.12rem/1.5 system-ui,sans-serif}main,header{max-width:840px;margin:auto;padding:14px 20px}a{color:#15564c}h1,h2,p{margin:.25em 0}h1{font-size:min(3rem,2.75rem,1.25rem + 4.5vw);line-height:1.12}nav,.row,.trips{display:flex;gap:8px;flex-wrap:wrap;align-items:center}button,.trips a{font:inherit;font-weight:650;background:white;color:#163d35;border:2px solid #498071;border-radius:12px;padding:8px 14px;min-height:46px;cursor:pointer}button[aria-pressed=true]{background:#165e50;color:white}button:focus-visible,a:focus-visible,input:focus-visible{outline:4px solid #a74006;outline-offset:3px}.game{background:#fffdf6;padding:clamp(14px,3vw,26px);border:2px solid #7b9e81;border-radius:22px;margin:14px 0}.yard{position:relative;height:clamp(170px,28vh,240px);margin:12px 0;border-radius:18px;background:linear-gradient(#c3e9f1 0 52%,#b4dc9b 52% 80%,#8bb879 80%);border:2px solid #779c83}.yard button{position:absolute;font-size:2rem;padding:3px 9px;touch-action:none}.word{display:grid;place-content:center;text-align:center;height:100%;gap:8px}.word label{font-size:2rem;font-weight:bold;letter-spacing:.15em}.word input{width:9ch;padding:8px;text-align:center;font:inherit;border:2px solid #498071;border-radius:8px}.trips a{text-decoration:none}.trips small{display:block;font-weight:400}#score{margin-left:auto}[hidden]{display:none!important}
+
+.yard{height:clamp(215px,36vh,330px);overflow:hidden;isolation:isolate;background:linear-gradient(#a9dded,#e4f2db 55%,#a3cc82 56%,#6fa46c)}
+.yard canvas,.targets{position:absolute;inset:0;width:100%;height:100%}
+.targets{z-index:1}.targets button{width:64px;height:64px;border-radius:50%;background:#fff9de}
+.yard.ready .targets button{color:transparent;background:transparent;border-color:transparent}
+.yard.ready .targets button:is(:hover,:focus-visible,[aria-pressed=true]){border:3px dashed #513c19;background:#fff2}
+.word{width:max-content;max-width:95%;height:auto;position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);background:#fffcefef;padding:10px 20px;border-radius:18px;text-align:center}
+#msg{min-height:1.5em}
+#trip-note{margin:.6em 0}
+body {
+  min-height:100vh;
+  background-color:#ffe6ab;
+  background-image:radial-gradient(#a97a3714 1px,transparent 1px);
+  background-size:7px 7px;
+  color:#323c35;
+}
+main,header {max-width:1160px}
+header {padding-bottom:0}
+header a {font-size:.9rem;font-weight:700}
+main {padding-top:6px}
+h1 {font-family:ui-rounded,"Trebuchet MS",sans-serif;letter-spacing:-.04em;color:#343e38}
+.game {display:grid;grid-template-columns:minmax(310px,.85fr) minmax(0,1.4fr);gap:clamp(18px,3vw,44px);align-items:center;margin:18px 0 22px;padding:0;border:0;background:none}
+.board {position:relative;color:#fffbed;background:radial-gradient(ellipse at top left,#356e60,#214b42);border:9px ridge #b77948;border-radius:5px;padding:clamp(14px,2vw,25px);box-shadow:0 5px 0 #9e673a,0 10px 12px #653b1e29}
+.board::after {content:"";position:absolute;bottom:-6px;right:10%;width:30px;height:5px;background:ivory;border-radius:3px;transform:rotate(-2deg)}
+.board nav {gap:5px}
+.board button {font-size:1rem;padding:7px 11px;border-color:#cae4cc}
+.board button[aria-pressed=true]{background:#ffe087;color:#303b2c;border-color:#ffdc71}
+.board h2 {margin-top:.5em;font-family:ui-rounded,"Trebuchet MS",sans-serif}
+.board .row {margin-top:12px}
+.board #msg {margin-bottom:0;font-size:1rem}
+.window {position:relative;border:10px ridge #b27949;border-radius:6px;background:#9ad4e0;box-shadow:0 6px 12px #69431b38}
+.window .yard {height:clamp(250px,38vh,380px);margin:0;border:0;border-radius:0}
+.valance {position:absolute;z-index:2;inset:-5px -8px auto;height:18px;pointer-events:none;background:repeating-linear-gradient(90deg,#398d89 0 18px,#5cae9d 18px 35px);border-radius:4px 4px 50% 12%;box-shadow:0 3px 0 #1a5a5738}
+.sill {position:absolute;bottom:-13px;left:-16px;right:-16px;height:12px;border-radius:4px;background:linear-gradient(#e7b57a 48%,#945a32 50%)}
+.stations {position:relative;text-align:center;padding:12px clamp(8px,2vw,24px) 18px;border-radius:16px;background:#fff3d8;border:2px solid #dbc696}
+.stations h2 {font-family:ui-rounded,"Trebuchet MS",sans-serif}
+.trips {display:grid;grid-template-columns:repeat(3,1fr);gap:8px;position:relative;padding:8px 4px 14px;background:linear-gradient(transparent calc(100% - 24px),#deab72 0 calc(100% - 14px),#a26940 0 calc(100% - 6px),#694a34 0);border-radius:5px}
+.trips button {position:relative;display:grid;justify-items:center;align-content:end;gap:7px;min-height:115px;background:transparent;border:0;color:#213e38}
+.trips .tag {position:relative;padding:4px 12px;background:#fffbed;border:2px solid #6f8069;border-radius:8px;font-size:1rem;box-shadow:0 2px 0 #856849}
+.trips button[aria-pressed=true] .tag {background:#185a4e;color:white}
+.object {position:relative;display:block;width:68px;height:64px;filter:drop-shadow(2px 4px 1px #6c4d3b38);transition:transform .18s ease}
+.trips button:is(:hover,:focus-visible) .object {transform:translateY(-5px) rotate(-4deg)}
+.object::before,.object::after,.object i {content:"";display:block;position:absolute}
+.drum::before {inset:19px 1px 3px;border-radius:50% / 18%;background:repeating-linear-gradient(62deg,transparent 0 14px,#ffda8e 15px 18px),#c94e4a;border:3px solid #72473e}
+.drum::after {inset:12px 0 auto;height:16px;background:#ffe7b3;border:3px solid #936732;border-radius:50%}
+.drum i {width:50px;height:5px;left:18px;top:5px;background:#895530;transform:rotate(-14deg);border-radius:4px}
+.globe::before {width:49px;height:49px;left:8px;top:1px;border:3px solid #367986;border-radius:50%;background:radial-gradient(ellipse at 28% 23%,#82bd59 0 20%,transparent 22%),radial-gradient(ellipse at 43% 62%,#79ad55 0 18%,transparent 20%),radial-gradient(ellipse at 97% 45%,#9dc761 0 26%,transparent 28%),#62c7dc}
+.globe::after {width:57px;height:54px;left:4px;top:0;border:4px solid transparent;border-right-color:#b37535;border-bottom-color:#b37535;border-radius:50%;transform:rotate(10deg)}
+.globe i {left:17px;bottom:0;width:36px;height:7px;border-radius:50%;background:#936333}
+.easel {background:linear-gradient(105deg,transparent 32%,#985d36 33% 38%,transparent 39%),linear-gradient(75deg,transparent 61%,#985d36 62% 68%,transparent 69%)}
+.easel::before {inset:5px 7px 10px;background:radial-gradient(circle at 75% 25%,#ffc758 0 12%,transparent 13%),linear-gradient(145deg,transparent 54%,#76ad76 55% 70%,#427f6a 71%),#bfe2ec;border:4px solid #bd8755;transform:rotate(3deg)}
+#trip-note:empty {margin:0}
+@media(max-width:750px){.game{grid-template-columns:1fr;gap:18px}.window{margin:0 6px}.window .yard{height:240px}.board{padding:12px}.board #msg:empty{min-height:0}.trips button{padding:4px}.trips .tag{padding:4px;font-size:.92rem}}
+@media(prefers-reduced-motion:reduce){.object{transition:none}.trips button:is(:hover,:focus-visible) .object{transform:none}}
+/* Back wall, paneled wainscot, and floorboards share one room. */
+body{background:linear-gradient(90deg,#81502625,transparent 12% 88%,#81502625),linear-gradient(to bottom,#fff0c5 0 46vh,#ba915f 46vh calc(46vh + 7px),transparent calc(46vh + 7px) 68vh,#845637 68vh calc(68vh + 8px),transparent calc(68vh + 8px)),repeating-linear-gradient(90deg,#a9c5b2 0 60px,#8caf9d 61px 64px) 0 0/100% 68vh no-repeat,repeating-linear-gradient(174deg,#cc9c68 0 45px,#ab774d 46px,#d7ac79 49px)}
+.stations{background:linear-gradient(#fff1cc,#edcf99);border:6px ridge #b48151;box-shadow:7px 10px 0 #825f4045,0 18px 18px #63462e38}
+.trips{grid-template-columns:repeat(6,minmax(0,1fr))}
+.object.piano{height:48px;border:5px solid #654b40;border-top-width:12px;border-radius:5px;background:repeating-linear-gradient(90deg,#fff9df 0 10px,#685b57 11px 12px)}
+.object.piano i{inset:0 4px 40%;background:repeating-linear-gradient(90deg,transparent 0 7px,#363439 8px 13px)}
+.object.balance::before{content:'⚖️';font-size:53px;inset:0}
+.object.lamp::before{content:'💡';font-size:49px;inset:0}
+.worktable{padding:20px 10px;margin:12px auto;min-height:170px;display:grid;justify-items:center;align-content:center;gap:12px;border-radius:14px;border:3px solid #aa784d;background:repeating-linear-gradient(2deg,#e9bd86 0 36px,#e4b781 38px 40px);box-shadow:inset 0 -8px #c39968,0 5px 7px #6e4b3635}
+.worktable button{margin:2px}
+.stand{position:relative;width:172px;height:190px;border-bottom:10px solid #68432d}
+.stand:before{content:'';position:absolute;inset:-3px 6px 14px;border:6px solid transparent;border-right-color:#a67232;border-bottom-color:#a67232;border-radius:50%;transform:rotate(-20deg)}
+.stand:after{content:'';position:absolute;width:12px;height:15px;background:#805536;bottom:0;left:50%}
+.stand canvas{position:relative;width:144px;height:144px;margin-top:10px;border-radius:50%;background:#4e9ebc;touch-action:none;cursor:grab}
+.keys,.kit{display:flex;align-items:center;justify-content:center}
+.keys button{height:112px;align-content:end;border:3px solid #554b44;border-top-width:15px;border-bottom-width:7px;border-radius:5px;background:linear-gradient(#dedbd4,#fffdf6);padding:6px}
+.kit button{border-radius:50%;width:clamp(68px,13vw,105px);height:70px;background:#f7e6bc;border:5px solid #966746;box-shadow:0 12px #c56451,0 15px #674d42}
+.kit button:last-child{background:#ffda70;box-shadow:0 5px #a27e46}
+.keys button:active,.kit button:active{transform:translateY(4px)}
+.paints button{border-bottom-width:7px}.paper{display:grid;grid-template-columns:repeat(6,1fr);border:8px ridge #ad784a;background:#aaa}.paper button{min-height:30px;width:clamp(32px,6vw,45px);height:clamp(32px,6vw,45px);padding:0;margin:0;border:1px solid #ccc;border-radius:0}
+.scale-beam{margin-top:40px;width:min(76%,285px);height:8px;background:#79503c;display:flex;justify-content:space-between;transition:transform .25s}
+.scale-beam b{width:35%;height:30px;align-self:end;background:#ffedba;border-bottom:5px solid #8a683d;color:#356a70;line-height:25px}
+.scale-foot{margin-top:-16px;font-size:45px;color:#41776c;line-height:1}
+.wire{position:relative;width:170px;height:85px;border:5px solid #42615a;border-radius:12px;margin-top:15px}
+.wire b,.wire span,.wire i{position:absolute;background:#e9bd86}.wire b{font-size:38px;top:-24px;left:52px;filter:grayscale(1)}.lit .wire b{filter:drop-shadow(0 0 8px gold)}
+.wire span{bottom:-16px;left:50px;font-weight:bold}.wire i{right:-6px;top:20px;height:27px;border-left:5px solid #46665a;width:13px;transform-origin:bottom left;transform:rotate(32deg)}.wire:after{content:'';position:absolute;right:-5px;top:19px;width:5px;height:29px;background:#e9bd86}.wire i{z-index:1}.lit .wire i{transform:none}
+@media(max-width:780px){.trips{grid-template-columns:repeat(3,1fr);background:repeating-linear-gradient(to bottom,transparent 0 calc(50% - 13px),#b98551 calc(50% - 12px) 50%)}}
+@media(prefers-reduced-motion:reduce){.scale-beam{transition:none}}
+.trips .modeled{width:96px;max-width:100%;height:68px;background-color:transparent;background-size:contain;background-repeat:no-repeat;background-position:center;border:0}
+.trips .modeled::before,.trips .modeled::after,.trips .modeled i{display:none}
+.station-model{display:block;width:min(100%,640px);height:clamp(185px,30vh,280px);touch-action:manipulation;cursor:pointer}
+[data-station=globe] .station-model{touch-action:none;cursor:grab}
+.with-model .stand,.with-model .wire,.with-model .scale-beam,.with-model .scale-foot{display:none}
+.with-model:is(.keys,.kit){flex-wrap:wrap}.with-model:is(.keys,.kit) canvas{flex:0 0 100%}
+.with-model.keys button,.with-model.kit button{height:auto;min-height:46px}
+/* Chalk dust, woven stripes, and end grain keep the room tactile at every zoom. */
+.board{background-image:radial-gradient(ellipse at 68% 70%,#b4cfb514,transparent 42%),repeating-linear-gradient(177deg,transparent 0 5px,#e4efdb04 6px,transparent 7px),radial-gradient(ellipse at top left,#356e60,#214b42)}
+.valance{background-image:repeating-linear-gradient(0deg,transparent 0 2px,#123d4217 3px),repeating-linear-gradient(90deg,#398d89 0 15px,#327973 18px,#6ebba9 20px,#58a593 35px)}
+.sill{background:repeating-linear-gradient(2deg,transparent 0 3px,#7648212b 4px,transparent 5px),linear-gradient(#ecc398 0 35%,#c59059 38% 60%,#97643b 70%);box-shadow:0 5px 5px #613d222b}
+/* Lede, finished-game checks, letter tiles for the typing game, and the grown-ups notes. */
+.lede{font-size:1.1rem;margin:0 0 .2em;color:#4b4632}
+.board nav button{position:relative}
+.board nav .check{display:none;position:absolute;top:-9px;right:-7px;width:22px;height:22px;border-radius:50%;background:#ffe087;color:#2e5a20;font-size:.8rem;line-height:20px;border:2px solid #2e5a20}
+.board nav button.done .check{display:block}
+.word .letters{display:flex;gap:6px;justify-content:center}
+.word .letters span{display:grid;place-items:center;width:1.6em;height:1.7em;font-size:2rem;font-weight:800;border-radius:10px;background:#fff;color:#5d6b62;border:3px solid #c8d2c4}
+.word .letters span.next{color:#163d35;border-color:#a74006;box-shadow:0 0 0 4px #ffd36b;animation:glow 1.1s ease-in-out infinite alternate}
+.word .letters span.got{background:#d9efc8;color:#205a2a;border-color:#6aa45a}
+.word input.oops{border-color:#b3261e;background:#fff0ee}
+@keyframes glow{to{box-shadow:0 0 0 8px #ffd36b88}}
+@media(prefers-reduced-motion:reduce){.word .letters span.next{animation:none}}
+.grownups{margin:18px 0 28px;padding:12px 18px;background:#fffbed;border:2px solid #dbc696;border-radius:12px;font-size:1rem}
+.grownups summary{cursor:pointer;font-weight:700}
+.grownups ul{padding-left:1.2em;margin:.4em 0}
+.grownups li{margin:.25em 0}
+@media print{.window,.trips,#trip-panel,.board nav,.board .row{display:none}.grownups{border:1px solid #999}}
