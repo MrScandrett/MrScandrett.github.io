@@ -57,18 +57,53 @@ function startGarden() {
     return plant;
   });
   const bee=group(scene), seed=group(scene), pot=group(scene);
-  shape(bee,0xf5bd42,0,0,0,.41,.28,.27);
-  for(const x of [-.21,0]) shape(bee,0x48392f,x,0,.008,.07,.27,.27);
-  shape(bee,0xffca56,.29,.04,.04,.22,.22,.22);
-  shape(bee,0x302b28,.39,.095,.212,.045,.055,.035);
-  for(const z of [-.09,.09]){
-    shape(bee,0x574338,.35,.25,z,.018,.11,.018,bark).rotation.z=-.42;
-    shape(bee,0x4c3830,.39,.34,z,.034,.035,.034);
-    for(const x of [-.18,0,.17])shape(bee,0x574338,x,-.215,z,.02,.095,.022,bark).rotation.z=-.4;
+  // Sweep bands around the abdomen so the stripes follow its tapered silhouette.
+  const abdomenGeometry=new THREE.SphereGeometry(1,32,24);
+  const positions=abdomenGeometry.attributes.position;
+  const coat=[], amber=new THREE.Color(0xeaa33b), umber=new THREE.Color(0x513729);
+  for(let i=0;i<positions.count;i++){
+    const x=positions.getX(i);
+    const stripe=x<-.78 || (x>-.56 && x<-.29) || (x>-.04 && x<.21) || x>.70;
+    const tint=stripe?umber:amber;
+    coat.push(tint.r,tint.g,tint.b);
+    const taper=.92+.16*x;
+    positions.setXYZ(i,x,positions.getY(i)*taper,positions.getZ(i)*taper);
   }
-  shape(bee,0xfff5d8,.407,.115,.24,.014,.015,.012);
-  const wings=[-.14,.07].map(x=>shape(bee,0xe4faff,x,.26,0,.13,.21,.07));
-  wings[0].material.transparent=true;wings[0].material.opacity=.78;wings[0].material.roughness=.25;
+  abdomenGeometry.setAttribute('color',new THREE.Float32BufferAttribute(coat,3));
+  abdomenGeometry.computeVertexNormals();
+  const abdomen=new THREE.Mesh(abdomenGeometry,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.87}));
+  abdomen.scale.set(.35,.23,.24);abdomen.position.set(-.25,-.025,0);bee.add(abdomen);
+  shape(bee,0xbb762c,.055,.035,0,.225,.245,.24);
+  // Overlapping ochre tufts give the collar a soft edge without transparent fur cards.
+  for(let i=0;i<12;i++){
+    const a=i*Math.PI/6;
+    shape(bee,i%2?0xe6a740:0xf0b653,.10,.045+.186*Math.cos(a),.18*Math.sin(a),.108,.077,.077);
+  }
+  shape(bee,0xf6bf57,.315,.07,0,.235,.235,.225);
+  const wings=[];
+  for(const side of [-1,1]){
+    const z=side*.177;
+    const eye=shape(bee,0x352b32,.392,.115,z,.105,.126,.065);
+    eye.material.roughness=.24;
+    shape(bee,0xfff8df,.423,.16,side*.226,.034,.035,.022);
+    shape(bee,0xd08a54,.411,.005,side*.168,.054,.023,.033);
+    shape(bee,0x594030,.332,.308,side*.085,.017,.14,.017,bark).rotation.z=.43;
+    shape(bee,0x624331,.285,.374,side*.085,.034,.044,.033);
+    for(let j=0;j<3;j++){
+      const x=.16-j*.115;
+      shape(bee,0x69492e,x,-.171,side*.127,.024,.126,.026,bark).rotation.z=-.35;
+      shape(bee,0x69492e,x-.032,-.235,side*.143,.060,.024,.024);
+    }
+    const hinge=group(bee);hinge.position.set(.025,.18,side*.10);
+    for(const [x,length,width] of [[-.09,.33,.12],[-.21,.22,.086]]){
+      const wing=shape(hinge,0xd8f5fa,x,length*.68,side*.018,width,length,.024);
+      wing.rotation.z=.45;
+      wing.material.transparent=true;wing.material.opacity=.69;wing.material.depthWrite=false;
+      shape(hinge,0x9ac5c2,x,length*.7,side*.044,.009,length*.76,.009).rotation.z=.45;
+    }
+    wings.push({hinge,side});
+  }
+  bee.rotation.y=-.29;
   shape(seed,0xc29362,.015,-.09,.158,.023,.201,.015).rotation.z=-.18;
   shape(seed,0xa06b40,0,-.08,0,.21,.29,.17);
   shape(seed,0x5da74e,.12,.2,0,.23,.1,.1).rotation.z=.5;
@@ -107,7 +142,8 @@ function startGarden() {
     place(bee,targets.querySelector('[aria-label="Bee"]'),area,Math.sin(time*3)*.045);
     place(seed,targets.querySelector('.seed'),area);
     place(pot,targets.querySelector('.pot'),area);
-    for(const wing of wings)wing.rotation.x=.35+Math.sin(time*22)*.55;
+    for(const {hinge,side} of wings)hinge.rotation.x=side*(.82+Math.sin(time*23)*.48);
+    bee.rotation.z=.045+Math.sin(time*3)*.045;
     flowers.forEach((plant,i)=>{
       plant.position.x=(i-4)*Math.min(.85,camera.aspect*.52);
       const amount=i<Number(targets.dataset.flowers)?1:i===Number(targets.dataset.flowers)?Number(targets.dataset.sprout):0;
