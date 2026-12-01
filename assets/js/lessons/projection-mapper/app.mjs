@@ -68,7 +68,7 @@ function start(root) {
   show.surfaces.forEach(touch);
 
   /* ── History ─────────────────────────────────────────────────── */
-  const snap = () => JSON.stringify({ surfaces: show.surfaces, cues: show.cues });
+  const snap = () => JSON.stringify({ surfaces: show.surfaces, cues: show.cues, output: show.output });
   function remember() {
     undo.push(snap());
     if (undo.length > 80) undo.shift();
@@ -81,6 +81,7 @@ function start(root) {
     to.push(snap());
     const d = JSON.parse(s);
     show.surfaces = d.surfaces; show.cues = d.cues;
+    if (d.output && (d.output.w !== W() || d.output.h !== H())) { show.output = d.output; syncRes(); drawBackdrop(); fit(); }
     show.surfaces.forEach(touch);
     if (!sel()) selected = show.surfaces[0]?.id || null;
     handle = null;
@@ -874,7 +875,12 @@ function start(root) {
       case 'test': testAll = !testAll; b.setAttribute('aria-pressed', String(testAll)); status(testAll ? 'Test card on every surface: line up edges and corners.' : 'Back to the show.'); break;
       case 'blackout': toggleBlackout(); break;
       case 'projector': if (proj && !proj.win.closed) { proj.win.close(); proj = null; syncProjButton(); } else openProjector(); break;
-      case 'fullout': els.stageWrap.requestFullscreen?.().catch(() => status('Full screen isn’t available here; use the projector window.')); break;
+      case 'fullout': {
+        const why = 'Full screen isn’t available in this browser (iPhone can’t do it). Use the Projector window on a computer, or an iPad.';
+        if (!els.stageWrap.requestFullscreen) { status(why); break; }
+        els.stageWrap.requestFullscreen().catch(() => status(why));
+        break;
+      }
       case 'image': $('#pm-file-image').click(); break;
       case 'video': $('#pm-file-video').click(); break;
       case 'camera': addCamera(); break;
@@ -886,7 +892,7 @@ function start(root) {
         remember(); show.surfaces = []; show.cues = []; selected = null; liveCue = -1; standby = 0; xfs.clear(); changed(true); break;
       case 'demo':
         remember(); { const d = demoShow(); show.surfaces = d.surfaces; show.cues = d.cues; show.output = d.output; show.surfaces.forEach(touch); selected = show.surfaces[0].id; liveCue = -1; standby = 0; xfs.clear(); go(1); }
-        els.res.value = `${W()}x${H()}`; drawBackdrop(); fit(); changed(true); break;
+        syncRes(); drawBackdrop(); fit(); changed(true); break;
       case 'record': {
         remember();
         const last = show.cues[show.cues.length - 1];
@@ -940,8 +946,7 @@ function start(root) {
       applyParams();
       show.surfaces.forEach(touch); xfs.clear();
       selected = show.surfaces[0]?.id || null; liveCue = -1; standby = 0;
-      els.res.value = `${W()}x${H()}`; els.title.value = show.title;
-      if (![...els.res.options].some((o) => o.value === els.res.value)) els.res.add(new Option(`${W()} × ${H()}`, els.res.value));
+      syncRes(); els.title.value = show.title;
       drawBackdrop(); fit(); renderLibrary(); changed(true);
       const missing = [...new Set(show.surfaces.filter((s) => s.shape !== 'mask' && !sources.has(s.source)).map((s) => s.source))];
       status(`Opened “${show.title}”.${missing.length ? ` Missing media: ${missing.join(', ')}. Add the files again and pick them on those surfaces.` : ''}`);
@@ -970,10 +975,16 @@ function start(root) {
 
   els.title.value = show.title;
   els.title.addEventListener('change', () => { show.title = els.title.value.slice(0, 80) || 'Untitled show'; changed(); });
-  els.res.value = `${W()}x${H()}`;
-  if (![...els.res.options].some((o) => o.value === els.res.value)) els.res.add(new Option(`${W()} × ${H()}`, els.res.value));
-  els.res.addEventListener('change', () => {
-    const [nw, nh] = els.res.value.split('x').map(Number);
+  /* Output resolution. The select holds common projector sizes, the show's own size if it's another,
+   * and "Match the projector", which measures the screen the projector window (or this window) is on. */
+  function syncRes() {
+    const v = `${W()}x${H()}`;
+    if (![...els.res.options].some((o) => o.value === v)) els.res.add(new Option(`${W()} × ${H()}`, v), els.res.querySelector('option[value="match"]'));
+    els.res.value = v;
+  }
+  function setOutput(nw, nh) {
+    nw = Math.round(Math.min(7680, Math.max(320, nw))); nh = Math.round(Math.min(4320, Math.max(240, nh)));
+    if (nw === W() && nh === H()) { syncRes(); return false; }
     const kx = nw / W(), ky = nh / H();
     remember();
     for (const s of show.surfaces) {
@@ -982,7 +993,24 @@ function start(root) {
       touch(s);
     }
     show.output = { w: nw, h: nh };
-    drawBackdrop(); fit(); changed();
+    syncRes(); drawBackdrop(); fit(); changed();
+    return true;
+  }
+  function matchProjector() {
+    const onProj = !!(proj && !proj.win.closed);
+    const win = onProj ? proj.win : window;
+    // Screen size × pixel ratio is the display's real pixel grid (CSS pixels hide it on scaled displays).
+    const dpr = win.devicePixelRatio || 1;
+    const nw = Math.round(win.screen.width * dpr), nh = Math.round(win.screen.height * dpr);
+    const changedSize = setOutput(nw, nh);
+    const where = onProj ? 'the projector window’s screen' : 'this screen (open the Projector window and move it to the projector first to measure that one)';
+    status(`${changedSize ? 'Output set to' : 'Output already matches'} ${W()} × ${H()}, measured from ${where}. Surfaces were scaled to fit.`);
+  }
+  syncRes();
+  els.res.addEventListener('change', () => {
+    if (els.res.value === 'match') { matchProjector(); return; }
+    const [nw, nh] = els.res.value.split('x').map(Number);
+    setOutput(nw, nh);
   });
   els.backdrop.addEventListener('change', () => { back.kind = els.backdrop.value; drawBackdrop(); });
 
