@@ -1,0 +1,581 @@
+/* 3D Human Ear Anatomy & Acoustic Relay Workbench styles */
+
+.ear-lab {
+  display: grid;
+  gap: 0.9rem;
+}
+
+.ear-topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+}
+
+.ear-mode-tabs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  background: color-mix(in srgb, var(--text, #1d1d1f) 6%, transparent);
+  padding: 0.25rem;
+  border-radius: 10px;
+}
+
+.ear-mode-tab {
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-secondary, #3f4f65);
+  border-radius: 8px;
+  padding: 0.42rem 0.85rem;
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ear-mode-tab.is-active {
+  background: var(--white, #ffffff);
+  color: var(--text, #1d1d1f);
+  border-color: var(--line, #d2d2d7);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+
+.ear-quick-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  align-items: center;
+}
+
+.ear-chip-btn {
+  border: 1px solid var(--line, #d2d2d7);
+  background: var(--white, #ffffff);
+  color: var(--text, #1d1d1f);
+  border-radius: 8px;
+  padding: 0.36rem 0.7rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ear-chip-btn:hover {
+  border-color: var(--fl-accent-2, #0e7490);
+}
+
+.ear-chip-btn.is-active,
+.ear-chip-btn[aria-pressed="true"] {
+  background: var(--fl-accent-2, #0e7490);
+  border-color: var(--fl-accent-2, #0e7490);
+  color: #ffffff;
+}
+
+.ear-chip-btn.is-danger[aria-pressed="true"] {
+  background: #b91c1c;
+  border-color: #991b1b;
+  color: #ffffff;
+}
+
+.ear-workbench {
+  display: grid;
+  grid-template-columns: minmax(0, 1.48fr) minmax(290px, 1fr);
+  gap: 0.85rem;
+  align-items: start;
+}
+
+.ear-viewport-col {
+  display: grid;
+  gap: 0.7rem;
+  min-width: 0;
+}
+
+.ear-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  min-height: 320px;
+  max-height: 500px;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid var(--line, #d2d2d7);
+  background: #eef4f7;
+}
+
+.ear-stage canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+.ear-svg-fallback {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  padding: 0.4rem;
+}
+
+.ear-svg-diagram {
+  width: 100%;
+  height: 100%;
+}
+
+.ear-svg-diagram [data-ear-module].is-selected {
+  filter: drop-shadow(0 0 6px rgba(14, 116, 144, 0.75));
+}
+
+.ear-stage-hint {
+  position: absolute;
+  top: 0.55rem;
+  left: 0.55rem;
+  pointer-events: none;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: #0f172a;
+  background: rgba(255, 255, 255, 0.9);
+  border: 1px solid rgba(15, 23, 42, 0.14);
+  border-radius: 999px;
+  padding: 0.22rem 0.62rem;
+}
+
+.ear-hud-badge {
+  position: absolute;
+  bottom: 0.55rem;
+  right: 0.55rem;
+  pointer-events: none;
+  display: grid;
+  gap: 0.08rem;
+  text-align: right;
+  font-size: 0.74rem;
+  color: #0f172a;
+  background: rgba(255, 255, 255, 0.9);
+  border: 1px solid rgba(15, 23, 42, 0.14);
+  border-radius: 10px;
+  padding: 0.28rem 0.62rem;
+}
+
+.ear-hud-badge strong {
+  font-size: 0.78rem;
+  color: #0f766e;
+}
+
+.ear-hud-badge span {
+  font-variant-numeric: tabular-nums;
+  color: #334155;
+}
+
+.ear-cam-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.ear-cam-label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-muted, #64748b);
+  margin-right: 0.2rem;
+}
+
+.ear-sliders-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.65rem 1rem;
+  align-items: center;
+  padding: 0.65rem 0.85rem;
+  border: 1px solid var(--line, #d2d2d7);
+  border-radius: 10px;
+  background: var(--white, #ffffff);
+}
+
+.ear-slider-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  font-size: 0.81rem;
+  font-weight: 600;
+  color: var(--text, #1d1d1f);
+  min-width: 0;
+}
+
+.ear-slider-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.4rem;
+}
+
+.ear-slider-head output {
+  font-variant-numeric: tabular-nums;
+  color: var(--fl-accent-2, #0e7490);
+}
+
+.ear-slider-field input[type="range"] {
+  width: 100%;
+  accent-color: var(--fl-accent-2, #0e7490);
+}
+
+.ear-relay-box {
+  border: 1px solid var(--line, #d2d2d7);
+  border-radius: 12px;
+  padding: 0.75rem 0.85rem;
+  background: var(--white, #ffffff);
+  display: grid;
+  gap: 0.65rem;
+}
+
+.ear-relay-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.ear-relay-head h3 {
+  margin: 0;
+  font-size: 0.92rem;
+}
+
+.ear-relay-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.ear-telemetry-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.45rem;
+}
+
+.ear-tel-card {
+  border: 1px solid var(--line, #d2d2d7);
+  border-radius: 8px;
+  padding: 0.45rem 0.6rem;
+  background: color-mix(in srgb, var(--text, #1d1d1f) 3%, transparent);
+}
+
+.ear-tel-label {
+  display: block;
+  font-size: 0.71rem;
+  color: var(--text-muted, #64748b);
+}
+
+.ear-tel-val {
+  display: block;
+  font-size: 0.88rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--text, #1d1d1f);
+  margin-top: 0.08rem;
+}
+
+.ear-tel-hint {
+  margin: 0 !important;
+  font-size: 0.82rem !important;
+  line-height: 1.48 !important;
+  color: var(--text-secondary, #3f4f65) !important;
+}
+
+/* Right Column: Anatomical Module Selector + Inspector */
+.ear-inspector-col {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.ear-module-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.42rem;
+}
+
+.ear-mod-chip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.3rem;
+  border: 1px solid var(--line, #d2d2d7);
+  border-radius: 9px;
+  background: var(--white, #ffffff);
+  padding: 0.25rem 0.32rem;
+  transition: border-color 0.15s ease, opacity 0.15s ease;
+}
+
+.ear-mod-chip.is-selected {
+  border-color: #0e7490;
+  box-shadow: 0 0 0 2px color-mix(in srgb, #0e7490 20%, transparent);
+}
+
+.ear-mod-chip.is-dimmed {
+  opacity: 0.56;
+}
+
+.ear-mod-select {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  border: 0;
+  background: transparent;
+  padding: 0.2rem 0.22rem;
+  color: var(--text, #1d1d1f);
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.ear-mod-num {
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 999px;
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  font-size: 0.7rem;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.ear-mod-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ear-mod-vis {
+  border: 1px solid var(--line, #d2d2d7);
+  background: color-mix(in srgb, var(--text, #1d1d1f) 5%, transparent);
+  color: var(--text-secondary, #3f4f65);
+  border-radius: 6px;
+  padding: 0.16rem 0.38rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.ear-inspector-card {
+  border: 1px solid var(--line, #d2d2d7);
+  border-radius: 12px;
+  padding: 0.9rem 1rem;
+  background: var(--white, #ffffff);
+  display: grid;
+  gap: 0.55rem;
+}
+
+.ear-insp-badge {
+  display: inline-block;
+  width: fit-content;
+  color: #ffffff;
+  font-size: 0.71rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  border-radius: 999px;
+  padding: 0.16rem 0.58rem;
+}
+
+.ear-inspector-card h4 {
+  margin: 0;
+  font-size: 1.02rem;
+  line-height: 1.25;
+}
+
+.ear-insp-tagline {
+  margin: 0 !important;
+  font-size: 0.84rem !important;
+  font-weight: 600;
+  color: var(--text, #1d1d1f) !important;
+}
+
+.ear-insp-specs {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.ear-insp-specs li {
+  font-size: 0.73rem;
+  font-weight: 600;
+  border-radius: 6px;
+  padding: 0.2rem 0.5rem;
+  background: color-mix(in srgb, var(--text, #1d1d1f) 6%, transparent);
+  color: var(--text-secondary, #3f4f65);
+}
+
+.ear-insp-block {
+  border-top: 1px solid var(--line, #d2d2d7);
+  padding-top: 0.45rem;
+}
+
+.ear-insp-block strong {
+  display: block;
+  font-size: 0.76rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--text-muted, #64748b);
+  margin-bottom: 0.15rem;
+}
+
+.ear-insp-block p {
+  margin: 0 !important;
+  font-size: 0.82rem !important;
+  line-height: 1.52 !important;
+}
+
+.ear-insp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  padding-top: 0.2rem;
+}
+
+/* Dark / Night Theme Contrast Overrides */
+[data-lighting="night"] .ear-mode-tab.is-active,
+[data-theme="vaporwave"] .ear-mode-tab.is-active,
+[data-theme="bark"] .ear-mode-tab.is-active,
+[data-lighting="night"] .ear-chip-btn,
+[data-theme="vaporwave"] .ear-chip-btn,
+[data-theme="bark"] .ear-chip-btn,
+[data-lighting="night"] .ear-sliders-row,
+[data-theme="vaporwave"] .ear-sliders-row,
+[data-theme="bark"] .ear-sliders-row,
+[data-lighting="night"] .ear-relay-box,
+[data-theme="vaporwave"] .ear-relay-box,
+[data-theme="bark"] .ear-relay-box,
+[data-lighting="night"] .ear-mod-chip,
+[data-theme="vaporwave"] .ear-mod-chip,
+[data-theme="bark"] .ear-mod-chip,
+[data-lighting="night"] .ear-inspector-card,
+[data-theme="vaporwave"] .ear-inspector-card,
+[data-theme="bark"] .ear-inspector-card {
+  background: var(--white, #1b2735);
+  color: var(--text, #f5f5f7);
+}
+
+[data-lighting="night"] .ear-chip-btn.is-active,
+[data-theme="vaporwave"] .ear-chip-btn.is-active,
+[data-theme="bark"] .ear-chip-btn.is-active,
+[data-lighting="night"] .ear-chip-btn[aria-pressed="true"],
+[data-theme="vaporwave"] .ear-chip-btn[aria-pressed="true"],
+[data-theme="bark"] .ear-chip-btn[aria-pressed="true"] {
+  background: #0e7490;
+  border-color: #38bdf8;
+  color: #ffffff;
+}
+
+[data-lighting="night"] .ear-chip-btn.is-danger[aria-pressed="true"],
+[data-theme="vaporwave"] .ear-chip-btn.is-danger[aria-pressed="true"],
+[data-theme="bark"] .ear-chip-btn.is-danger[aria-pressed="true"] {
+  background: #dc2626;
+  border-color: #fca5a5;
+  color: #ffffff;
+}
+
+[data-lighting="night"] .ear-stage,
+[data-theme="vaporwave"] .ear-stage,
+[data-theme="bark"] .ear-stage {
+  background: #0b1622;
+}
+
+[data-lighting="night"] .ear-stage-hint,
+[data-theme="vaporwave"] .ear-stage-hint,
+[data-theme="bark"] .ear-stage-hint,
+[data-lighting="night"] .ear-hud-badge,
+[data-theme="vaporwave"] .ear-hud-badge,
+[data-theme="bark"] .ear-hud-badge {
+  background: rgba(11, 22, 34, 0.88);
+  color: #f1f5f9;
+  border-color: rgba(148, 163, 184, 0.28);
+}
+
+[data-lighting="night"] .ear-hud-badge strong,
+[data-theme="vaporwave"] .ear-hud-badge strong,
+[data-theme="bark"] .ear-hud-badge strong {
+  color: #5eead4;
+}
+
+[data-lighting="night"] .ear-hud-badge span,
+[data-theme="vaporwave"] .ear-hud-badge span,
+[data-theme="bark"] .ear-hud-badge span {
+  color: #cbd5e1;
+}
+
+[data-lighting="night"] .ear-mode-tab,
+[data-theme="vaporwave"] .ear-mode-tab,
+[data-theme="bark"] .ear-mode-tab,
+[data-lighting="night"] .ear-mod-select,
+[data-theme="vaporwave"] .ear-mod-select,
+[data-theme="bark"] .ear-mod-select,
+[data-lighting="night"] .ear-slider-field,
+[data-theme="vaporwave"] .ear-slider-field,
+[data-theme="bark"] .ear-slider-field,
+[data-lighting="night"] .ear-tel-val,
+[data-theme="vaporwave"] .ear-tel-val,
+[data-theme="bark"] .ear-tel-val,
+[data-lighting="night"] .ear-insp-tagline,
+[data-theme="vaporwave"] .ear-insp-tagline,
+[data-theme="bark"] .ear-insp-tagline {
+  color: #f5f5f7 !important;
+}
+
+[data-lighting="night"] .ear-slider-head output,
+[data-theme="vaporwave"] .ear-slider-head output,
+[data-theme="bark"] .ear-slider-head output {
+  color: #67e8f9;
+}
+
+[data-lighting="night"] .ear-mod-vis,
+[data-theme="vaporwave"] .ear-mod-vis,
+[data-theme="bark"] .ear-mod-vis,
+[data-lighting="night"] .ear-insp-specs li,
+[data-theme="vaporwave"] .ear-insp-specs li,
+[data-theme="bark"] .ear-insp-specs li {
+  color: rgba(245, 245, 247, 0.88);
+}
+
+@media (max-width: 900px) {
+  .ear-workbench {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 720px) {
+  .ear-sliders-row {
+    grid-template-columns: 1fr;
+  }
+  .ear-telemetry-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .ear-module-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ear-mod-chip {
+    transition: none;
+  }
+}
+
+@media print {
+  .ear-topbar,
+  .ear-cam-bar,
+  .ear-sliders-row,
+  .ear-relay-actions,
+  .ear-insp-actions {
+    display: none !important;
+  }
+  .ear-telemetry-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="../../assets/css/classroom-home.css" />
   <link rel="stylesheet" href="../../assets/css/lesson-layout.css" />
   <link rel="stylesheet" href="../../assets/css/lessons/figure-lesson.css" />
+  <link rel="stylesheet" href="../../assets/css/lessons/human-ear-3d.css" />
   <style>
     :root { --fl-accent: #0f766e; --fl-accent-2: #0e7490; --fl-ink: #0f172a; }
 
@@ -26,47 +27,11 @@
     .ear-fig-kind { display: inline-block; font-size: 0.65rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; padding: 2px 6px; border-radius: 4px; background: rgba(14, 116, 144, 0.12); color: #0e7490; margin-bottom: 0.35rem; }
     .ear-fig-credit { display: block; margin-top: 0.35rem; font-size: 0.7rem; color: var(--text-muted, #64748b); }
 
-    .ear-lab { display: grid; gap: 0.9rem; margin-top: 0.85rem; }
-    .ear-lab-controls { display: grid; gap: 0.75rem; padding: 0.95rem 1rem; border-radius: 12px; border: 1px solid var(--line, #cbd5e1); background: var(--card-bg, #f8fafc); }
-    .ear-lab-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.55rem 0.9rem; }
-    .ear-mode-group { display: inline-flex; flex-wrap: wrap; gap: 0.45rem; }
-    .ear-btn { font: inherit; font-size: 0.86rem; font-weight: 600; cursor: pointer; min-height: 44px; padding: 0.45rem 0.9rem; border-radius: 8px; border: 1px solid #0f766e; background: #e6f6f4; color: #0f3f3c; }
-    .ear-btn.is-active, .ear-btn[aria-pressed="true"] { background: #0f766e; color: #ffffff; border-color: #0b524d; }
-    .ear-btn-secondary { background: #f1f5f9; color: #0f172a; border-color: #94a3b8; }
-    .ear-btn-secondary[aria-pressed="true"] { background: #0e7490; color: #ffffff; border-color: #0a5165; }
-    .ear-check-wrap { display: inline-flex; align-items: center; gap: 0.45rem; font-size: 0.88rem; font-weight: 600; cursor: pointer; min-height: 44px; }
-    .ear-check-wrap input { width: 1.1rem; height: 1.1rem; accent-color: #dc2626; }
-    .ear-sliders { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem 1rem; }
-    .ear-slider-field { display: grid; gap: 0.25rem; font-size: 0.84rem; font-weight: 600; }
-    .ear-slider-head { display: flex; justify-content: space-between; gap: 0.5rem; }
-    .ear-slider-head output { font-variant-numeric: tabular-nums; color: #0e7490; }
-    .ear-slider-field input[type="range"] { width: 100%; accent-color: #0e7490; }
-    .ear-lab-stage { background: #071720; color: #e2f4f5; border-radius: 14px; padding: 0.75rem; border: 1px solid #1e4252; }
-    .ear-lab-canvas-wrap { width: 100%; height: 320px; overflow: hidden; border-radius: 10px; }
-    .ear-lab-stage canvas { display: block; width: 100%; height: 320px; border-radius: 10px; }
-    .ear-lab-telemetry { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.55rem; margin-top: 0.65rem; }
-    .ear-tel-item { background: rgba(15, 42, 56, 0.9); border: 1px solid rgba(103, 232, 249, 0.25); border-radius: 8px; padding: 0.45rem 0.65rem; }
-    .ear-tel-item span { display: block; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em; color: #9bd8df; }
-    .ear-tel-item strong { display: block; font-size: 0.86rem; color: #ffffff; margin-top: 0.1rem; }
-    .ear-lab-readout { margin: 0.65rem 0 0; font-size: 0.88rem; line-height: 1.5; color: #d5eef2; }
     .ear-practice-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; }
     .ear-score-pill { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.3rem 0.75rem; border-radius: 999px; font-size: 0.82rem; font-weight: 700; background: #e0f2fe; color: #075985; border: 1px solid #bae6fd; }
-    @media (max-width: 720px) {
-      .ear-sliders { grid-template-columns: 1fr; }
-      .ear-lab-telemetry { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    }
     @media screen {
-      html[data-lighting="night"] .ear-lab-controls { background: #10212b; border-color: #274857; color: #e2f4f5; }
-      html[data-lighting="night"] .ear-btn { background: #134e4a; color: #e6fffa; border-color: #2dd4bf; }
-      html[data-lighting="night"] .ear-btn.is-active, html[data-lighting="night"] .ear-btn[aria-pressed="true"] { background: #2dd4bf; color: #052018; border-color: #99f6ea; }
-      html[data-lighting="night"] .ear-btn-secondary { background: #172e3a; color: #e2f4f5; border-color: #4f788a; }
-      html[data-lighting="night"] .ear-btn-secondary[aria-pressed="true"] { background: #38bdf8; color: #061824; border-color: #bae6fd; }
-      html[data-lighting="night"] .ear-slider-head output { color: #67e8f9; }
       html[data-lighting="night"] .ear-score-pill { background: #103247; color: #bae6fd; border-color: #38bdf8; }
       html[data-lighting="night"] .ear-fig-kind { background: rgba(56, 189, 248, 0.2); color: #7dd3fc; }
-    }
-    @media print {
-      .ear-lab-telemetry { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
   </style>
   <link rel="stylesheet" href="../../assets/css/lessons/life-sciences-route.css" />
@@ -131,48 +96,146 @@
           <p>Every one of those stages is a physics problem the body solves with anatomy: funneling weak air pressure waves, matching that energy into a denser fluid without losing most of it, and turning fluid motion into nerve impulses precisely enough to tell a violin from a trumpet.</p>
         </section>
 
-        <!-- Interactive Lab -->
+        <!-- Interactive 3D Ear Anatomy & Sound Relay Workbench -->
         <section class="fl-card" id="fl-sec-lab" style="--card-accent:#0e7490;">
-          <h2>Interactive Lab: Trace the Sound Relay</h2>
-          <p>Compare <strong>air conduction</strong> with <strong>bone conduction</strong>. Try turning on a middle-ear blockage while switching pathways to see why solid skull vibration still reaches the cochlea, then sweep frequency to watch different regions of the cochlea respond.</p>
-          <div class="ear-lab" id="ear-lab">
-            <div class="ear-lab-controls" data-memory-ignore>
-              <div class="ear-lab-row">
-                <div class="ear-mode-group" role="group" aria-label="Sound pathway">
-                  <button type="button" class="ear-btn is-active" data-ear-mode="air" aria-pressed="true">Air conduction</button>
-                  <button type="button" class="ear-btn" data-ear-mode="bone" aria-pressed="false">Bone conduction</button>
+          <h2>3D Ear Anatomy &amp; Sound Relay Workbench</h2>
+          <p>Drag to orbit the coronal cutaway of the human ear, click any of the eight anatomical structures to inspect its physiology, or slide <strong>Exploded View</strong> to separate outer, middle, and inner ear stages. Compare <strong>Air Conduction</strong> through the malleus, incus, and stapes against <strong>Bone Conduction</strong> through the temporal bone, toggle a middle-ear blockage, and sweep pitch to watch the tonotopic traveling wave glide along the 2.5-turn cochlea.</p>
+
+          <div class="fl-lab ear-lab" id="ear-lab" data-memory-ignore>
+            <div class="ear-topbar">
+              <div class="ear-mode-tabs" role="tablist" aria-label="Sound pathway">
+                <button type="button" class="ear-mode-tab is-active" id="ear-tab-air" role="tab" aria-selected="true" data-ear-mode="air">Air Conduction</button>
+                <button type="button" class="ear-mode-tab" id="ear-tab-bone" role="tab" aria-selected="false" tabindex="-1" data-ear-mode="bone">Bone Conduction</button>
+              </div>
+              <div class="ear-quick-actions" role="group" aria-label="Anatomical presets and diagnostic toggles">
+                <button type="button" class="ear-chip-btn" data-ear-preset="assembled">Assembled</button>
+                <button type="button" class="ear-chip-btn" data-ear-preset="exploded">Exploded</button>
+                <button type="button" class="ear-chip-btn" data-ear-preset="ossicles">Ossicle Focus</button>
+                <button type="button" class="ear-chip-btn" data-ear-preset="innerEar">Inner Ear &amp; Cochlea</button>
+                <button type="button" class="ear-chip-btn" id="ear-xray-btn" aria-pressed="false">X-Ray Bone</button>
+                <button type="button" class="ear-chip-btn is-danger" id="ear-blockage-btn" aria-pressed="false">Simulate Blockage</button>
+              </div>
+            </div>
+
+            <div class="ear-workbench">
+              <div class="ear-viewport-col">
+                <div class="ear-stage" data-present>
+                  <canvas id="ear-canvas" role="img" aria-label="Interactive 3D coronal cutaway of the human ear showing pinna, ear canal, tympanic membrane, malleus, incus, stapes, Eustachian tube, semicircular canals, 2.5-turn spiral cochlea, and vestibulocochlear nerve"></canvas>
+                  <div id="ear-svg-fallback" class="ear-svg-fallback" hidden></div>
+                  <div class="ear-stage-hint">Drag to orbit &middot; Scroll to zoom &middot; Click any structure</div>
+                  <div class="ear-hud-badge" aria-live="off">
+                    <strong id="ear-hud-mode">Air Conduction</strong>
+                    <span id="ear-hud-meta">1000 Hz &middot; 60 dB</span>
+                  </div>
                 </div>
-                <label class="ear-check-wrap" for="ear-blockage">
-                  <input type="checkbox" id="ear-blockage" />
-                  <span>Simulate middle-ear blockage (conductive loss)</span>
-                </label>
-                <button type="button" class="ear-btn ear-btn-secondary" id="ear-play" aria-pressed="true">Pause wave</button>
-                <button type="button" class="ear-btn ear-btn-secondary" id="ear-audio" aria-pressed="false">Tone off</button>
+
+                <div class="ear-cam-bar" role="group" aria-label="Camera views">
+                  <span class="ear-cam-label">Camera:</span>
+                  <button type="button" class="ear-chip-btn is-active" data-ear-cam="overview" aria-pressed="true">3/4 Cutaway</button>
+                  <button type="button" class="ear-chip-btn" data-ear-cam="outer" aria-pressed="false">Pinna &amp; Canal</button>
+                  <button type="button" class="ear-chip-btn" data-ear-cam="ossicles" aria-pressed="false">Eardrum &amp; Ossicles</button>
+                  <button type="button" class="ear-chip-btn" data-ear-cam="windows" aria-pressed="false">Windows &amp; Tube</button>
+                  <button type="button" class="ear-chip-btn" data-ear-cam="cochlea" aria-pressed="false">Cochlea &amp; Nerve</button>
+                  <button type="button" class="ear-chip-btn" data-ear-cam="balance" aria-pressed="false">Balance Canals</button>
+                  <button type="button" class="ear-chip-btn" data-ear-cam="top" aria-pressed="false">Superior Plan</button>
+                </div>
+
+                <div class="ear-sliders-row">
+                  <label class="ear-slider-field" for="ear-explode">
+                    <span class="ear-slider-head"><span>Exploded View</span><output id="ear-explode-out" for="ear-explode">0%</output></span>
+                    <input type="range" id="ear-explode" min="0" max="100" step="1" value="0" />
+                  </label>
+                  <label class="ear-slider-field" for="ear-freq">
+                    <span class="ear-slider-head"><span>Pitch (Frequency)</span><output id="ear-freq-value" for="ear-freq">1000 Hz</output></span>
+                    <input type="range" id="ear-freq" min="200" max="8000" step="50" value="1000" />
+                  </label>
+                  <label class="ear-slider-field" for="ear-db">
+                    <span class="ear-slider-head"><span>Input level (dB)</span><output id="ear-db-value" for="ear-db">60 dB</output></span>
+                    <input type="range" id="ear-db" min="20" max="90" step="2" value="60" />
+                  </label>
+                </div>
+
+                <div class="ear-relay-box">
+                  <div class="ear-relay-head">
+                    <h3>Follow the vibration</h3>
+                    <div class="ear-relay-actions">
+                      <button type="button" class="ear-chip-btn" id="ear-play" aria-pressed="true">Pause Wave</button>
+                      <button type="button" class="ear-chip-btn" id="ear-audio" aria-pressed="false">Tone Off</button>
+                    </div>
+                  </div>
+                  <div class="ear-response">
+                    <strong>Basilar membrane, unrolled</strong>
+                    <svg viewBox="0 0 320 44" width="100%" height="48" role="img" aria-label="Relative vibration along the membrane">
+                      <path d="M12 40H308" stroke="currentColor" opacity=".4"/>
+                      <path id="ear-response-curve" fill="currentColor" opacity=".65"/>
+                      <circle id="ear-response-peak" r="3" fill="currentColor"/>
+                    </svg>
+                    <div style="display:flex;justify-content:space-between"><small>Base · stiff</small><small>Apex · flexible</small></div>
+                    <p>Raise the pitch and watch where vibration peaks. Hold pitch steady and change the input level. Which part of the curve changes now?</p>
+                    <small>Curve height shows relative motion on a teaching scale.</small>
+                  </div>
+                  <div class="ear-telemetry-grid">
+                    <div class="ear-tel-card">
+                      <span class="ear-tel-label">Pathway</span>
+                      <strong class="ear-tel-val" id="ear-stat-path">Outer &rarr; Middle &rarr; Cochlea</strong>
+                    </div>
+                    <div class="ear-tel-card">
+                      <span class="ear-tel-label">Ossicle Role</span>
+                      <strong class="ear-tel-val" id="ear-stat-gain">~20&times; pressure boost</strong>
+                    </div>
+                    <div class="ear-tel-card">
+                      <span class="ear-tel-label">Cochlear Peak</span>
+                      <strong class="ear-tel-val" id="ear-stat-zone">Middle turn</strong>
+                    </div>
+                    <div class="ear-tel-card">
+                      <span class="ear-tel-label">Relative cochlear drive</span>
+                      <strong class="ear-tel-val" id="ear-stat-nerve">64%</strong>
+                    </div>
+                  </div>
+                  <p class="ear-tel-hint" id="ear-lab-readout" aria-live="polite">Air conduction funnels 1000 Hz waves down the ear canal, flexes the eardrum, and uses the ossicles (~20x pressure boost) to excite the cochlea's middle turn.</p>
+                </div>
               </div>
-              <div class="ear-sliders">
-                <label class="ear-slider-field" for="ear-freq">
-                  <span class="ear-slider-head"><span>Pitch (Frequency)</span><output id="ear-freq-value" for="ear-freq">1000 Hz</output></span>
-                  <input type="range" id="ear-freq" min="200" max="8000" step="50" value="1000" />
-                </label>
-                <label class="ear-slider-field" for="ear-db">
-                  <span class="ear-slider-head"><span>Loudness (Amplitude)</span><output id="ear-db-value" for="ear-db">60 dB</output></span>
-                  <input type="range" id="ear-db" min="20" max="90" step="2" value="60" />
-                </label>
+
+              <div class="ear-inspector-col">
+                <div>
+                  <h3 style="margin:0 0 0.4rem;font-size:0.95rem;">8 Anatomical Structures</h3>
+                  <div class="ear-module-grid" id="ear-module-list"></div>
+                </div>
+
+                <article class="ear-inspector-card" aria-live="polite">
+                  <span class="ear-insp-badge" id="ear-insp-badge">Stage 7 &middot; Inner Ear &middot; Hearing</span>
+                  <h4 id="ear-insp-title">Spiral Cochlea, Basilar Membrane &amp; Organ of Corti</h4>
+                  <p class="ear-insp-tagline" id="ear-insp-tagline"></p>
+                  <ul class="ear-insp-specs" id="ear-insp-specs"></ul>
+                  <div class="ear-insp-block">
+                    <strong>Anatomical Structure</strong>
+                    <p id="ear-insp-structure"></p>
+                  </div>
+                  <div class="ear-insp-block">
+                    <strong>How It Works</strong>
+                    <p id="ear-insp-physiology"></p>
+                  </div>
+                  <div class="ear-insp-block">
+                    <strong>Clinical Connection</strong>
+                    <p id="ear-insp-clinical"></p>
+                  </div>
+                  <div class="ear-insp-actions">
+                    <button type="button" class="ear-chip-btn" id="ear-insp-focus">Focus Camera</button>
+                    <button type="button" class="ear-chip-btn" id="ear-insp-toggle">Hide Layer</button>
+                  </div>
+                </article>
               </div>
             </div>
-            <div class="ear-lab-stage" data-present data-night-keep>
-              <div class="ear-lab-canvas-wrap">
-                <canvas id="ear-lab-canvas" aria-label="Interactive cross-section showing sound traveling via air conduction or bone conduction to the cochlea and auditory nerve"></canvas>
-              </div>
-              <div class="ear-lab-telemetry">
-                <div class="ear-tel-item"><span>Pathway</span><strong id="ear-stat-path">Outer → Middle → Cochlea</strong></div>
-                <div class="ear-tel-item"><span>Ossicle Role</span><strong id="ear-stat-gain">~20x pressure boost</strong></div>
-                <div class="ear-tel-item"><span>Cochlear Peak</span><strong id="ear-stat-zone">Middle turn</strong></div>
-                <div class="ear-tel-item"><span>Auditory Nerve</span><strong id="ear-stat-nerve">204 impulses/s</strong></div>
-              </div>
-              <p class="ear-lab-readout" id="ear-lab-readout" aria-live="polite">Air conduction funnels 1000 Hz waves down the ear canal, flexes the eardrum, and uses the ossicles (~20x pressure boost) to excite the cochlea's middle turn.</p>
-            </div>
+
+            <ul class="fl-lab-goals" aria-label="Anatomy exploration challenges">
+              <li id="ear-goal-inspect" data-ok="false">Inspect all 8 ear structures</li>
+              <li id="ear-goal-explode" data-ok="false">Use Exploded View (50%+) &amp; X-Ray Bone</li>
+              <li id="ear-goal-pitch" data-ok="false">Compare low (&le;400 Hz) &amp; high (&ge;4000 Hz) cochlear peaks</li>
+              <li id="ear-goal-bone" data-ok="false">Bypass a Middle-Ear Blockage with Bone Conduction</li>
+            </ul>
           </div>
+
+          <div class="fl-callout a1"><strong>Try this:</strong> Turn on <strong>Simulate Blockage</strong> in Air Conduction to watch middle-ear fluid damp the eardrum and ossicles, then switch to <strong>Bone Conduction</strong> to see golden skull vibrations bypass the blockage directly into the cochlea. Next, click <strong>Inner Ear &amp; Cochlea</strong> and sweep pitch from <strong>200 Hz</strong> to <strong>8000 Hz</strong> to watch the traveling wave shift from the apex to the base!</div>
         </section>
 
         <!-- Anatomy -->
@@ -388,7 +451,7 @@
 <script src="../../assets/js/lesson-print-button.js"></script>
 <script src="../../assets/js/photo-lightbox.js"></script>
 <script src="../../assets/js/sim-kit.js"></script>
-<script type="module" src="../../assets/js/lessons/human-ear-lab.mjs"></script>
+<script type="module" src="../../assets/js/lessons/human-ear-app.mjs"></script>
 <script src="../../assets/js/lessons/life-sciences-route.js"></script>
 </body>
 </html>

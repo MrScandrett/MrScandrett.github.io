@@ -63,12 +63,12 @@ export function computeRelayState(options = {}) {
   let hearingStatus;
   if (mode === 'bone') {
     hearingStatus = blockage
-      ? `Bone conduction bypasses the blocked outer and middle ear: skull vibrations drive the cochlea at ${Math.round(cochleaAmp * 100)}% strength (${freqHz} Hz peaks near the ${regionLabel.toLowerCase()}). This is how Beethoven felt his piano through a jawbone rod.`
-      : `Bone conduction sends ${freqHz} Hz vibrations directly through skull bone to the cochlea (${Math.round(cochleaAmp * 100)}% fluid drive, ${nerveRateHz} impulses/s), skipping the eardrum and ossicles.`;
+      ? `Bone conduction bypasses the blocked outer and middle ear: skull vibrations drive the cochlea at ${Math.round(cochleaAmp * 100)}% strength (${freqHz} Hz peaks near the ${regionLabel.toLowerCase()}). Compare the curve with the blockage switched off.`
+      : `Bone conduction sends ${freqHz} Hz vibrations directly through skull bone to the cochlea (${Math.round(cochleaAmp * 100)}% relative drive), skipping the eardrum and ossicles.`;
   } else if (blockage) {
-    hearingStatus = `Middle-ear blockage damps the eardrum and ossicles: air conduction drops to ${Math.round(cochleaAmp * 100)}% at the cochlea (${nerveRateHz} impulses/s). Switch to Bone conduction to see how solid skull vibrations bypass this blockage.`;
+    hearingStatus = `Middle-ear blockage damps the eardrum and ossicles: air conduction drops to ${Math.round(cochleaAmp * 100)}% at the cochlea. Switch to Bone conduction to see how solid skull vibrations bypass this blockage.`;
   } else {
-    hearingStatus = `Air conduction funnels ${freqHz} Hz waves down the ear canal, flexes the eardrum, and uses the ossicles (~20x pressure boost) to excite the cochlea's ${regionLabel.toLowerCase()} (${nerveRateHz} impulses/s).`;
+    hearingStatus = `Air conduction funnels ${freqHz} Hz waves down the ear canal, flexes the eardrum, and uses the ossicles (~20x pressure boost) to excite the cochlea's ${regionLabel.toLowerCase()}.`;
   }
 
   return {

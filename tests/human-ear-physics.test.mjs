@@ -46,7 +46,7 @@ test('bone conduction bypasses outer/middle ear and stays strong even with block
   assert.equal(clearBone.ossicleGain, 0);
   assert.ok(clearBone.cochleaAmp > 0.6);
   assert.equal(clearBone.cochleaAmp, blockedBone.cochleaAmp);
-  assert.match(blockedBone.hearingStatus, /Beethoven/i);
+  assert.match(blockedBone.hearingStatus, /skull vibrations/i);
 });
 
 test('loudness clamps cleanly between DB_MIN and DB_MAX', () => {

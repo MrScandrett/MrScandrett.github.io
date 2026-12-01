@@ -6348,10 +6348,10 @@
             '<span class="cos-fx-block-label">What it is</span>' +
             '<p class="cos-fx-meaning"></p>' +
           '</div>' +
-          '<div class="cos-fx-block">' +
-            '<span class="cos-fx-block-label">What it does in the formula</span>' +
+          '<details class="cos-fx-block cos-fx-role-details" open>' +
+            '<summary>What it does in the formula</summary>' +
             '<p class="cos-fx-eq-role"></p>' +
-          '</div>' +
+          '</details>' +
           '<div class="cos-fx-whatif" hidden>' +
             '<span class="cos-fx-block-label">Try it</span>' +
             '<label class="cos-fx-whatif-row">' +
@@ -6480,6 +6480,7 @@
         labEl.hidden = false;
         nextEl.hidden = false;
         panel.classList.add('has-lab');
+        panel.querySelector('.cos-fx-role-details').open = false;
         canvas.classList.add('is-2d');
         orbitHint.hidden = true;
         labEl.innerHTML =
