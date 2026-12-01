@@ -82,7 +82,7 @@
     var table = el('table', { class: 'att-matrix' });
     if (colLabels) {
       var hr = el('tr');
-      hr.appendChild(el('th', {}, ''));
+      hr.appendChild(el('th', { scope: 'col' }, ''));
       colLabels.forEach(function (c) { hr.appendChild(el('th', { scope: 'col' }, c)); });
       table.appendChild(hr);
     }
