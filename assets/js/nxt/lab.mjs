@@ -3,11 +3,14 @@ import {Connection} from './connection.mjs';
 import {drawRover} from './art.mjs';
 import {setupAdvanced} from './studio.mjs';
 import {drawWorld} from './world.mjs';
+import {setupExtras} from './extras.mjs';
 const $=id=>document.getElementById(id);
 const names={forward:'Drive forward',backward:'Drive backward',left:'Spin left',right:'Spin right',motorA:'Motor A',tone:'Play tone',wait:'Wait',touch:'Wait for touch'};
 const starters={hello:{version:1,repeat:1,steps:[{type:'forward',value:180},{type:'tone',value:440},{type:'backward',value:180}]},square:{version:1,repeat:4,steps:[{type:'forward',value:360},{type:'right',value:193}]},touch:{version:1,repeat:1,steps:[{type:'touch',value:10},{type:'forward',value:180},{type:'tone',value:660}]}};
 let project=structuredClone(starters.hello),connection=null,running=false,connecting=false,stopping=false,generation=0,trail=[],pose={x:0,y:0,a:-Math.PI/2},motion=null;
-let studio;
+let studio,extras;
+const icons={forward:'↑',backward:'↓',left:'↶',right:'↷',motorA:'⚙',tone:'♫',wait:'◷',touch:'◇'};
+const defaultValue=type=>type==='tone'?440:type==='touch'?10:type==='wait'?1:180;
 const encoders=[0,0,0];
 try {const saved=localStorage.getItem('nxt-lab-v1');if(saved)project=validateProject(JSON.parse(saved));}catch{$('save-note').textContent='Could not restore a saved project. Use Save project to keep a file copy.';}
 const logLines=[];
@@ -15,12 +18,12 @@ function log(bytes){logLines.push(Array.from(bytes,b=>b.toString(16).padStart(2,
 function status(s){$('status').textContent=s;}
 function persist(){try{localStorage.setItem('nxt-lab-v1',JSON.stringify(project));}catch{$('save-note').textContent='Browser storage unavailable. Use Save project to keep a file copy.';}}
 function code(){ $('code').textContent=`repeat ${project.repeat} times:\n`+project.steps.map((s,i)=>`  ${i+1}. ${names[s.type]} ${s.value}${['wait','touch'].includes(s.type)?' seconds':s.type==='tone'?' Hz (0.3 s)':' motor degrees'}`).join('\n'); }
-function sync(){const busy=running||connecting||stopping;for(const el of document.querySelectorAll('#steps button,#steps input,#add,#repeat,#load-starter,#open,#starter,#new-type,#power,#reset'))el.disabled=busy;$('run').disabled=busy;$('connect-usb').disabled=busy||!!connection;$('connect-bt').disabled=busy||!!connection;$('disconnect').disabled=busy||!connection;for(const b of document.querySelectorAll('[data-edge=true]'))b.disabled=true;$('run').textContent=connection?'Run on real NXT':'Run in simulator';$('mode').textContent=connection?'REAL NXT':'SIMULATOR';studio?.sync(busy);}
+function sync(){const busy=running||connecting||stopping;for(const el of document.querySelectorAll('#steps button,#steps input,#palette button,#repeat,#load-starter,#open,#starter,#new-type,#power,#reset'))el.disabled=busy;$('run').disabled=busy;$('connect-usb').disabled=busy||!!connection;$('connect-bt').disabled=busy||!!connection;$('disconnect').disabled=busy||!connection;for(const b of document.querySelectorAll('[data-edge=true]'))b.disabled=true;$('run').textContent=connection?'Run on real NXT':'Run in simulator';$('mode').textContent=connection?'REAL NXT':'SIMULATOR';studio?.sync(busy);extras?.sync(busy);}
 function render(){
   $('steps').replaceChildren();
   project.steps.forEach((s,i)=>{
     const li=document.createElement('li'),row=document.createElement('div');li.dataset.type=s.type;row.className='step-row';
-    const title=document.createElement('span');title.className='step-name';const icon=document.createElement('span');icon.className='step-icon';icon.setAttribute('aria-hidden','true');icon.textContent=({forward:'↑',backward:'↓',left:'↶',right:'↷',motorA:'⚙',tone:'♫',wait:'◷',touch:'◇'})[s.type];title.append(icon,document.createTextNode(names[s.type]));row.append(title);
+    const title=document.createElement('span');title.className='step-name';const icon=document.createElement('span');icon.className='step-icon';icon.setAttribute('aria-hidden','true');icon.textContent=icons[s.type];title.append(icon,document.createTextNode(names[s.type]));row.append(title);
     const label=document.createElement('label'),input=document.createElement('input');input.type='number';input.min=s.type==='tone'?200:1;input.max=['wait','touch'].includes(s.type)?10:s.type==='tone'?2000:720;input.value=s.value;input.setAttribute('aria-label',`${names[s.type]} value, step ${i+1}`);
     input.addEventListener('change',()=>{const n=Number(input.value);if(!Number.isInteger(n)||n<Number(input.min)||n>Number(input.max)){input.value=s.value;status(`Use a whole number from ${input.min} to ${input.max}.`);return;}s.value=n;persist();code();});
     label.append(input,document.createTextNode(['wait','touch'].includes(s.type)?'s':s.type==='tone'?'Hz':'°'));row.append(label);
@@ -31,7 +34,12 @@ function render(){
   });
   $('repeat').value=project.repeat;code();sync();for(const b of document.querySelectorAll('[data-edge=true]'))b.disabled=true;
 }
-$('add').onclick=()=>{if(project.steps.length>=40){status('Maximum 40 steps.');return;}const type=$('new-type').value;project.steps.push({type,value:type==='tone'?440:type==='touch'?10:type==='wait'?1:180});persist();render();};
+// Block tray: tap a block to append it, or drag it onto a step to insert it before that step.
+function insertStep(type,index=project.steps.length){if(running||connecting||stopping||!names[type])return;if(project.steps.length>=40){status('Maximum 40 steps.');return;}project.steps.splice(index,0,{type,value:defaultValue(type)});persist();render();$('steps').children[index]?.scrollIntoView({block:'nearest'});$('progress').textContent=`Added ${names[type]} as step ${index+1}.`;}
+for(const type of Object.keys(names)){const b=document.createElement('button');b.type='button';b.className='nxt-block';b.dataset.type=type;b.draggable=true;b.setAttribute('aria-label','Add step: '+names[type]);const i=document.createElement('span');i.className='step-icon';i.setAttribute('aria-hidden','true');i.textContent=icons[type];b.append(i,document.createTextNode(names[type]));b.onclick=()=>insertStep(type);b.ondragstart=e=>{e.dataTransfer.setData('application/x-nxt-step',type);e.dataTransfer.effectAllowed='copy';};$('palette').append(b);}
+$('steps').addEventListener('dragover',e=>{if(e.dataTransfer.types.includes('application/x-nxt-step')){e.preventDefault();$('steps').classList.add('drop-ready');}});
+$('steps').addEventListener('dragleave',e=>{if(!$('steps').contains(e.relatedTarget))$('steps').classList.remove('drop-ready');});
+$('steps').addEventListener('drop',e=>{$('steps').classList.remove('drop-ready');const type=e.dataTransfer.getData('application/x-nxt-step');if(!names[type])return;e.preventDefault();const li=e.target.closest('li');insertStep(type,li?[...$('steps').children].indexOf(li):undefined);});
 $('repeat').onchange=()=>{const n=Number($('repeat').value);if(Number.isInteger(n)&&n>=1&&n<=8){project.repeat=n;persist();code();}else{$('repeat').value=project.repeat;status('Repeat must be a whole number from 1 to 8.');}};
 $('load-starter').onclick=()=>{project=structuredClone(starters[$('starter').value]);persist();render();};
 $('power').oninput=()=>{$('power-out').value=$('power').value+'%';};
@@ -49,6 +57,7 @@ SimKit.loop((dt,time)=>{
   c.save();c.translate(w/2,h/2);const extent=Math.max(300,...trail.map(p=>Math.max(Math.abs(p.x),Math.abs(p.y))+110));const scale=Math.min(w,h)/(extent*2);c.scale(scale,scale);
   c.strokeStyle='#63756c';c.globalAlpha=.25;c.lineWidth=1/scale;for(let n=-Math.ceil(extent/100)*100;n<=extent;n+=100){c.beginPath();c.moveTo(n,-extent);c.lineTo(n,extent);c.stroke();c.beginPath();c.moveTo(-extent,n);c.lineTo(extent,n);c.stroke();}c.globalAlpha=1;
   if(studio?.worldEnabled())drawWorld(c);
+  extras?.drawMat(c,scale);
   c.strokeStyle='#61736b';c.lineWidth=1/scale;c.beginPath();c.arc(0,0,18,0,Math.PI*2);c.moveTo(-28,0);c.lineTo(28,0);c.moveTo(0,-28);c.lineTo(0,28);c.stroke();
   c.strokeStyle='#a6511f';c.lineWidth=2.5/scale;c.setLineDash([5/scale,4/scale]);c.beginPath();trail.forEach((p,i)=>i?c.lineTo(p.x,p.y):c.moveTo(p.x,p.y));c.stroke();c.setLineDash([]);
   c.translate(pose.x,pose.y);c.rotate(pose.a);drawRover(c,{moving:!!motion,time});c.restore();
@@ -139,4 +148,5 @@ studio=setupAdvanced({
  check:token=>{if(token!==generation)throw Error('Stopped.');},getBusy:()=>running||stopping||connecting,
  setProgress:text=>$('progress').textContent=text,
 });
+extras=setupExtras({studio,run:runAdvanced,getBusy:()=>running||stopping||connecting,getConnection:()=>connection,getToken:()=>generation,getPose:()=>pose,getPower:()=>Number($('power').value),resetMat:reset,status});
 sync();
