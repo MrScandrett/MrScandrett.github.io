@@ -2,7 +2,7 @@
 
 Status: **draft-for-review**
 
-This metadata-only draft organizes 526 public lessons and classifies 17 supporting pages. It does not alter lesson HTML, simulations, or existing lesson artwork.
+This metadata-only draft organizes 529 public lessons and classifies 17 supporting pages. It does not alter lesson HTML, simulations, or existing lesson artwork.
 
 ## Organizing Principles
 
@@ -269,7 +269,7 @@ Theme: **Life & Earth Science** · Accent: `#287a58` · Secondary: `#176b87` · 
 
 # Volume IV — Engineering, Fabrication & Technical Production
 
-Theme: **Engineering & Design** · Accent: `#c75a1b` · Secondary: `#526575` · 123 lessons
+Theme: **Engineering & Design** · Accent: `#c75a1b` · Secondary: `#526575` · 124 lessons
 
 ## Engineering Systems & Electronics (ENG)
 
@@ -384,9 +384,10 @@ Theme: **Engineering & Design** · Accent: `#c75a1b` · Secondary: `#526575` · 
 - **TEC-17** — White Balance & Color Temperature
 - **TEC-18** — Projection & Throw-Ratio Lab
 - **TEC-19** — Projection Mapping
-- **TEC-20** — Theatre Cue Sheets
-- **TEC-21** — Stage Plotting
-- **TEC-22** — Jim Henson
+- **TEC-20** — Show Binder
+- **TEC-21** — Theatre Cue Sheets
+- **TEC-22** — Stage Plotting
+- **TEC-23** — Jim Henson
 
 ## 2D Design (D2D)
 
@@ -475,7 +476,7 @@ Theme: **Engineering & Design** · Accent: `#c75a1b` · Secondary: `#526575` · 
 
 # Volume V — Computer Science, AI & Interactive Media
 
-Theme: **Computing & Digital Creation** · Accent: `#7046b3` · Secondary: `#087f8c` · 92 lessons
+Theme: **Computing & Digital Creation** · Accent: `#7046b3` · Secondary: `#087f8c` · 94 lessons
 
 ## Computer Science & Artificial Intelligence (CSC)
 
@@ -519,16 +520,18 @@ Theme: **Computing & Digital Creation** · Accent: `#7046b3` · Secondary: `#087
 - **CSC-27** — Rule Engine Expert System
 - **CSC-28** — 20Q Mind Reader & Information Theory
 - **CSC-29** — Perceptron Lab
-- **CSC-30** — Chess: Origins and How to Play
-- **CSC-31** — 1v1 Game AI: Minimax
-- **CSC-32** — Chess: Play & Practice · ChessOS
-- **CSC-33** — Deep Blue to AlphaGo: The Go Challenge
+- **CSC-30** — Seq2Seq: Encoders, Decoders & Attention
+- **CSC-31** — Attention Is All You Need: The Transformer
+- **CSC-32** — Chess: Origins and How to Play
+- **CSC-33** — 1v1 Game AI: Minimax
+- **CSC-34** — Chess: Play & Practice · ChessOS
+- **CSC-35** — Deep Blue to AlphaGo: The Go Challenge
 
 ### People Who Changed Computing
 
-- **CSC-34** — Grace Hopper
-- **CSC-35** — Margaret Hamilton: Software for the Moon
-- **CSC-36** — Steve Jobs
+- **CSC-36** — Grace Hopper
+- **CSC-37** — Margaret Hamilton: Software for the Moon
+- **CSC-38** — Steve Jobs
 
 ## Robotics (ROB)
 

@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 760" width="820" height="760" font-family="Helvetica, Arial, sans-serif">
+  <title>The Transformer architecture</title>
+  <desc>Encoder on the left: embeddings plus positional encoding, then a block of self-attention and feed-forward layers with add-and-norm, repeated six times. Decoder on the right: masked self-attention, cross-attention to the encoder, and feed-forward, repeated six times, then a linear layer and softmax that give next-word probabilities.</desc>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#334155"/></marker>
+  </defs>
+  <rect width="820" height="760" fill="#ffffff"/>
+  <text x="200" y="32" text-anchor="middle" font-size="20" font-weight="700" fill="#1d4ed8">ENCODER</text>
+  <text x="600" y="32" text-anchor="middle" font-size="20" font-weight="700" fill="#047857">DECODER</text>
+  <!-- stacks -->
+  <rect x="70" y="250" width="260" height="290" rx="16" fill="#eff6ff" stroke="#1d4ed8" stroke-width="2"/>
+  <rect x="470" y="180" width="260" height="360" rx="16" fill="#ecfdf5" stroke="#047857" stroke-width="2"/>
+  <text x="50" y="400" text-anchor="middle" font-size="20" font-weight="700" fill="#1d4ed8">×6</text>
+  <text x="755" y="370" text-anchor="middle" font-size="20" font-weight="700" fill="#047857">×6</text>
+  <g font-size="15" text-anchor="middle" fill="#1e293b">
+    <!-- encoder blocks -->
+    <rect x="100" y="450" width="200" height="54" rx="8" fill="#fed7aa" stroke="#c2410c"/><text x="200" y="473">Multi-head</text><text x="200" y="493">self-attention</text>
+    <rect x="100" y="412" width="200" height="26" rx="6" fill="#fef9c3" stroke="#a16207"/><text x="200" y="430">Add &amp; normalise</text>
+    <rect x="100" y="330" width="200" height="54" rx="8" fill="#bfdbfe" stroke="#1d4ed8"/><text x="200" y="353">Feed-forward</text><text x="200" y="373">(each word on its own)</text>
+    <rect x="100" y="292" width="200" height="26" rx="6" fill="#fef9c3" stroke="#a16207"/><text x="200" y="310">Add &amp; normalise</text>
+    <!-- encoder input -->
+    <rect x="100" y="600" width="200" height="40" rx="8" fill="#e2e8f0" stroke="#475569"/><text x="200" y="625">Word embeddings</text>
+    <circle cx="200" cy="570" r="14" fill="#fff" stroke="#475569" stroke-width="2"/><text x="200" y="576" font-size="20">+</text>
+    <text x="95" y="575" font-size="13" text-anchor="middle">positional</text><text x="95" y="591" font-size="13" text-anchor="middle">encoding ∿</text>
+    <text x="200" y="680" font-weight="700">Input: "the black cat"</text>
+    <!-- decoder blocks -->
+    <rect x="500" y="474" width="200" height="54" rx="8" fill="#fed7aa" stroke="#c2410c"/><text x="600" y="497">Masked multi-head</text><text x="600" y="517">self-attention</text>
+    <rect x="500" y="436" width="200" height="26" rx="6" fill="#fef9c3" stroke="#a16207"/><text x="600" y="454">Add &amp; normalise</text>
+    <rect x="500" y="364" width="200" height="54" rx="8" fill="#fecaca" stroke="#b91c1c"/><text x="600" y="387">Cross-attention</text><text x="600" y="407">(looks at encoder)</text>
+    <rect x="500" y="326" width="200" height="26" rx="6" fill="#fef9c3" stroke="#a16207"/><text x="600" y="344">Add &amp; normalise</text>
+    <rect x="500" y="254" width="200" height="54" rx="8" fill="#a7f3d0" stroke="#047857"/><text x="600" y="277">Feed-forward</text><text x="600" y="297">(each word on its own)</text>
+    <rect x="500" y="216" width="200" height="26" rx="6" fill="#fef9c3" stroke="#a16207"/><text x="600" y="234">Add &amp; normalise</text>
+    <!-- decoder input -->
+    <rect x="500" y="600" width="200" height="40" rx="8" fill="#e2e8f0" stroke="#475569"/><text x="600" y="625">Word embeddings</text>
+    <circle cx="600" cy="570" r="14" fill="#fff" stroke="#475569" stroke-width="2"/><text x="600" y="576" font-size="20">+</text>
+    <text x="600" y="680" font-weight="700">Words written so far:</text><text x="600" y="700">"&lt;start&gt; el gato"</text>
+    <!-- output head -->
+    <rect x="500" y="120" width="200" height="34" rx="8" fill="#e9d5ff" stroke="#7e22ce"/><text x="600" y="142">Linear</text>
+    <rect x="500" y="72" width="200" height="34" rx="8" fill="#e9d5ff" stroke="#7e22ce"/><text x="600" y="94">Softmax</text>
+    <text x="600" y="56" font-weight="700">Next word: "negro" 91%, "rojo" 2% …</text>
+  </g>
+  <g stroke="#334155" stroke-width="2" fill="none" marker-end="url(#a)">
+    <line x1="200" y1="664" x2="200" y2="644"/><line x1="200" y1="600" x2="200" y2="588"/><line x1="200" y1="556" x2="200" y2="508"/>
+    <line x1="200" y1="450" x2="200" y2="442"/><line x1="200" y1="412" x2="200" y2="388"/><line x1="200" y1="330" x2="200" y2="322"/>
+    <line x1="114" y1="583" x2="186" y2="572"/>
+    <line x1="600" y1="664" x2="600" y2="644"/><line x1="600" y1="600" x2="600" y2="588"/><line x1="600" y1="556" x2="600" y2="532"/>
+    <line x1="600" y1="474" x2="600" y2="466"/><line x1="600" y1="436" x2="600" y2="422"/><line x1="600" y1="364" x2="600" y2="356"/>
+    <line x1="600" y1="326" x2="600" y2="312"/><line x1="600" y1="254" x2="600" y2="246"/><line x1="600" y1="216" x2="600" y2="158"/>
+    <line x1="600" y1="120" x2="600" y2="110"/>
+    <path d="M200 292 L200 220 L400 220 L400 391 L494 391" stroke="#b91c1c" stroke-width="3"/>
+  </g>
+  <!-- residual skips -->
+  <g stroke="#a16207" stroke-width="1.6" stroke-dasharray="4 4" fill="none">
+    <path d="M300 530 C 330 520, 330 435, 302 428"/><path d="M300 400 C 330 390, 330 315, 302 308"/>
+    <path d="M700 548 C 730 540, 730 460, 702 452"/><path d="M700 430 C 730 420, 730 350, 702 342"/><path d="M700 318 C 730 310, 730 240, 702 232"/>
+  </g>
+  <text x="400" y="206" text-anchor="middle" font-size="14" fill="#b91c1c" font-weight="700">encoder output → keys &amp; values</text>
+  <text x="410" y="740" text-anchor="middle" font-size="14" fill="#a16207">dashed lines: residual "skip" connections add each layer's input back to its output</text>
+</svg>

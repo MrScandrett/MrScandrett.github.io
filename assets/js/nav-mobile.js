@@ -398,7 +398,7 @@
     { id: "aurora",    label: "Aurora",    detail: "Flowing light bands.",        icon: "≋" },
     { id: "petals",    label: "Petals",    detail: "Falling blossoms drifting on the wind.", icon: "❀" },
     { id: "hive",      label: "Bee Hive",  detail: "Bees crawling the hive walls.", icon: "🐝" },
-    { id: "goldfish",  label: "Goldfish",  detail: "Graceful goldfish swimming through calm water.", icon: "🐟" },
+    { id: "goldfish",  label: "Goldfish",  detail: "Goldfish swimming through calm water (koi under Sakura).", icon: "🐟" },
     { id: "mandelbrot", label: "Mandelbrot", detail: "A live fractal, slowly revolving.", icon: "◈" },
     { id: "lavalamp",  label: "Lava Lamp",  detail: "Molten wax that follows your theme palette.", icon: "♨" }
   ];

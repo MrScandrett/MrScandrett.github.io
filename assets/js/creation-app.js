@@ -1,6 +1,8 @@
 /* Shared fullscreen controls for creation tools, including browser-only fallback. */
 (() => {
   'use strict';
+  const portfolioParams = new URLSearchParams(location.search);
+  const portfolioHome = new URL('../../creative-portfolio.html',document.currentScript.src);
   let expanded = null;
   const controls = new Map();
   let pending = false;
@@ -42,6 +44,12 @@
     if (!app.id) app.id = `creation-workspace-${i + 1}`;
     const bar = document.createElement('div');
     bar.className = 'creation-app-toolbar';
+    if (portfolioParams.has('portfolioChapter')) {
+      const link = document.createElement('a');
+      portfolioHome.searchParams.set('chapter',portfolioParams.get('portfolioChapter'));
+      if (portfolioParams.has('portfolioProject')) portfolioHome.searchParams.set('project',portfolioParams.get('portfolioProject'));
+      link.href = portfolioHome.href; link.textContent = 'Return to portfolio'; bar.append(link);
+    }
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'creation-app-fullscreen';

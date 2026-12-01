@@ -112,7 +112,7 @@
     let db;
     const req = r => new Promise((resolve, reject) => { r.onsuccess = () => resolve(r.result); r.onerror = () => reject(r.error); });
     const open = () => db ??= new Promise((resolve, reject) => {
-      const r = indexedDB.open('classroomos-show-cue-desk', 1);
+      const r = indexedDB.open(window.showProduction.draftKey('classroomos-show-cue-desk'), 1);
       r.onupgradeneeded = () => { r.result.createObjectStore('show'); r.result.createObjectStore('audio'); };
       r.onsuccess = () => resolve(r.result);
       r.onerror = () => reject(r.error);

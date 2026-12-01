@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Attention Is All You Need: The Transformer · Mr. Scandrett's ClassroomOS</title>
+  <link rel="icon" type="image/svg+xml" href="../../../assets/images/favicon.svg" />
+  <meta name="description" content="The 2017 Google paper that introduced the Transformer: self-attention, queries, keys and values, multi-head attention, positional encoding, and why it led to GPT, BERT and today's chatbots." />
+  <link rel="stylesheet" href="../../../assets/css/classroom-home.css" />
+  <link rel="stylesheet" href="../../../assets/css/lesson-print.css" />
+  <link rel="stylesheet" href="../../../assets/css/lessons/algorithms-ai-module.css" />
+  <link rel="stylesheet" href="../../../assets/css/lessons/attention-lessons.css" />
+</head>
+<body class="att-page">
+  <a class="skip-link" href="#main-content">Skip to content</a>
+  <header class="site-header">
+    <div class="nav-wrap">
+      <a class="brand" href="../../../index.html">Mr. Scandrett's ClassroomOS</a>
+      <nav class="site-nav" aria-label="Primary">
+        <ul>
+          <li><a href="../../../index.html">Home</a></li>
+          <li><a href="../../../steam-lessons.html" aria-current="page">Lessons</a></li>
+          <li><a href="../../../paths.html">Paths</a></li>
+          <li><a href="../../../showcase.html">Showcase</a></li>
+          <li><a href="../../../applications.html">Apps</a></li>
+          <li><a href="../../../library.html">Library</a></li>
+          <li><a href="../../../about.html">About</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content" class="container">
+    <section class="hero att-hero">
+      <p class="eyebrow">AI · Language models · Part 2 of 2</p>
+      <h1>Attention Is All You Need</h1>
+      <p class="lede">In 2017 eight researchers at Google threw away the recurrent network and built a translator out of attention alone. They called it the <strong>Transformer</strong>; it is the "T" in GPT.</p>
+      <p class="att-paper">Vaswani, Shazeer, Parmar, Uszkoreit, Jones, Gomez, Kaiser &amp; Polosukhin · NeurIPS 2017 · arXiv:1706.03762. Start with <a href="seq2seq-attention.html">Part 1: Seq2Seq &amp; Attention</a> if attention is new to you.</p>
+    </section>
+
+    <section class="section" id="why">
+      <div class="section-head">
+        <h2>Why get rid of the RNN?</h2>
+        <p>By 2016 the best translators were seq2seq RNNs with attention. Two things still held them back.</p>
+      </div>
+      <div class="columns">
+        <article class="card">
+          <h3>One word at a time is slow</h3>
+          <p>An RNN can't start on word 10 until it has finished word 9. A graphics card has thousands of cores that want to work at the same moment. Self-attention compares every word with every other word in one big matrix multiplication, so the whole sentence is processed <strong>in parallel</strong>.</p>
+        </article>
+        <article class="card">
+          <h3>Long paths forget</h3>
+          <p>In an RNN, word 1 reaches word 50 through 49 squashing steps (you measured the fade in <a href="seq2seq-attention.html#bottleneck-lab">Part 1, Lab 1</a>). In self-attention, any two words are <strong>one step</strong> apart. The paper's Table 1 makes exactly this comparison: path length O(n) for recurrence, O(1) for self-attention.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="section" id="self-attention">
+      <div class="section-head">
+        <h2>Self-attention: every word asks every other word</h2>
+        <p>In Part 1 the decoder looked back at the encoder. In <strong>self-attention</strong> the words of one sentence look at <em>each other</em>, and every word comes out as a new vector that has soaked up what it needed from the rest.</p>
+      </div>
+      <div class="columns">
+        <article class="card">
+          <h3>Query, key, value</h3>
+          <p>Each word's vector is multiplied by three learned matrices to make three new vectors:</p>
+          <ul>
+            <li><strong>Query</strong> (Q): what am I looking for?</li>
+            <li><strong>Key</strong> (K): what do I contain, for matching?</li>
+            <li><strong>Value</strong> (V): what do I hand over if someone picks me?</li>
+          </ul>
+          <p>Like searching a library: your question is the query, the catalogue labels are the keys, and the books are the values.</p>
+        </article>
+        <article class="card">
+          <h3>The one equation</h3>
+          <p>Score every query against every key with a dot product, divide by √d<sub>k</sub>, softmax each row, and use the weights to blend the values:</p>
+          <div class="att-formula" aria-label="Attention of Q, K, V equals softmax of Q K transpose over the square root of d k, times V">Attention(Q, K, V) = softmax( QK<sup>T</sup> ⁄ √d<sub>k</sub> ) V</div>
+          <p>That is equation 1 of the paper, and it is nearly the whole idea.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="section" id="it-lab">
+      <div class="section-head">
+        <h2>Lab 1: what does "it" mean?</h2>
+        <p>Google's 2017 blog post about the paper used this sentence. Change the last word and "it" means something else, so a translator must work it out (French uses <em>il</em> for the animal and <em>elle</em> for <em>la rue</em>). Here two attention layers with hand-written weight matrices solve it. The weights are chosen, not trained, so you can read them; the arithmetic is the real thing.</p>
+      </div>
+      <div class="att-lab" data-memory-ignore>
+        <div class="att-controls">
+          <label>Who <select id="tf-subject"></select></label>
+          <label>Where <select id="tf-place"></select></label>
+          <label>Too… <select id="tf-adjective"></select></label>
+          <span role="group" aria-label="Layer">
+            <button type="button" data-tf-layer="0" aria-pressed="false">Layer 1</button>
+            <button type="button" data-tf-layer="1" aria-pressed="true">Layer 2</button>
+          </span>
+        </div>
+        <p>Click any word to see where it looks. The shading and percentages show its attention weights.</p>
+        <div id="tf-chips" class="att-chips"></div>
+        <p class="att-readout" id="tf-coref-readout" aria-live="polite"></p>
+        <details>
+          <summary>Show the full attention grid for this layer</summary>
+          <div id="tf-heat"></div>
+        </details>
+      </div>
+      <div class="columns">
+        <article class="card">
+          <h3>How the two layers split the work</h3>
+          <p>Each word starts as 7 readable features (animate noun, place noun, pronoun, describes a living thing, describes a place, verb, function word). <strong>Layer 1</strong>'s query matrix makes a pronoun ask for describing words; its value matrix copies "describes a living thing" or "describes a place" into "it". <strong>Layer 2</strong> turns those copied facts into a new query: living things look for animate nouns, places for place nouns.</p>
+        </article>
+        <article class="card">
+          <h3>Try it</h3>
+          <ul>
+            <li>Switch "tired" to "wide". Which layer changes its answer, and why does the other layer still matter?</li>
+            <li>Click "tired" itself in Layer 2. What does a describing word look for?</li>
+            <li>Click "because". Why is its attention spread out?</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <section class="section" id="multi-head">
+      <div class="section-head">
+        <h2>Multi-head attention and stacking</h2>
+        <p>One attention head can only ask one kind of question at a time. The Transformer runs <strong>8 heads side by side</strong> in every layer, each with its own Q, K and V matrices, then joins their answers.</p>
+      </div>
+      <div class="columns">
+        <article class="card">
+          <h3>Many questions at once</h3>
+          <p>In trained models, researchers find heads that track the previous word, heads that link a verb to its object, heads that match opening and closing quotation marks. Nobody programs these; they appear during training. The base model's 512-number vectors are split into 8 heads of 64 numbers each, so 8 heads cost about the same as one big one.</p>
+        </article>
+        <article class="card">
+          <h3>Layers build on layers</h3>
+          <p>Lab 1 needed two layers because the second question ("a living thing or a place?") only made sense after the first answer arrived. The paper stacks <strong>6 layers</strong>. Between attention steps each word also goes through a small <strong>feed-forward network</strong> on its own, and every sub-layer's input is added back to its output (a <strong>residual connection</strong>) and normalised, which keeps deep stacks trainable.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="section" id="qkv-lab">
+      <div class="section-head">
+        <h2>Lab 2: compute attention by hand</h2>
+        <p>Four words, 4-number vectors. Follow each step of equation 1. Every number is calculated live.</p>
+      </div>
+      <div class="att-lab" data-memory-ignore>
+        <div class="att-controls">
+          <label><input id="tf-mask" type="checkbox" /> Causal mask (decoder: no peeking ahead)</label>
+          <button id="tf-random" type="button">New random Q and K</button>
+          <button id="tf-preset" type="button">Back to the example</button>
+        </div>
+        <div class="att-steps" id="tf-qkv">
+          <div class="att-step"><h4>Q (queries)</h4><div data-m="Q"></div></div>
+          <div class="att-step"><h4>K (keys)</h4><div data-m="K"></div></div>
+          <div class="att-step"><h4>V (values)</h4><div data-m="V"></div><p>Each value here is simply "which word I am", so the output shows the blend directly.</p></div>
+          <div class="att-step"><h4>① Scores QK<sup>T</sup></h4><div data-m="S"></div><p>Row = query word, column = key word.</p></div>
+          <div class="att-step"><h4>② ÷ √d = ÷ 2</h4><div data-m="D"></div></div>
+          <div class="att-step"><h4>③ Softmax each row</h4><div data-m="W"></div><p>Every row adds up to 1.</p></div>
+          <div class="att-step"><h4>④ Weights × V</h4><div data-m="O"></div><p>The new vector for each word.</p></div>
+        </div>
+        <p class="att-readout" id="tf-qkv-readout" aria-live="polite"></p>
+      </div>
+      <article class="card">
+        <h3>The mask, and how the decoder writes</h3>
+        <p>When the decoder is trained it sees the whole correct translation at once, so that all positions can be trained in parallel. To stop it cheating, scores for later words are set to −∞ before the softmax, which makes their weight exactly 0. Tick the mask and watch the upper-right triangle disappear. GPT models are only this masked decoder, stacked very deep.</p>
+      </article>
+    </section>
+
+    <section class="section" id="scale-lab">
+      <div class="section-head">
+        <h2>Lab 3: why divide by √d<sub>k</sub>?</h2>
+        <p>Section 3.2.1 of the paper explains one small step. The lab draws random query and key vectors and measures how much of the attention the top word grabs.</p>
+      </div>
+      <div class="att-lab" data-memory-ignore>
+        <div class="att-controls">
+          <label for="tf-d">Numbers per vector (d<sub>k</sub>) <input id="tf-d" type="range" min="1" max="10" step="1" value="6" /> <output id="tf-d-value" for="tf-d">64</output></label>
+        </div>
+        <div id="tf-scale-bars"></div>
+        <p class="att-readout" id="tf-scale-readout" aria-live="polite"></p>
+      </div>
+      <p>A dot product adds up d<sub>k</sub> products, so its spread grows like √d<sub>k</sub>. Big scores push softmax to all-or-nothing, where its slope is almost flat and training gets no signal. Dividing by √d<sub>k</sub> puts the scores back on a steady scale. The paper used d<sub>k</sub> = 64.</p>
+    </section>
+
+    <section class="section" id="positions">
+      <div class="section-head">
+        <h2>Lab 4: word order, with waves</h2>
+        <p>Self-attention compares every pair of words, but nothing in that tells it which word came first. Without help, "dog bites man" and "man bites dog" look identical.</p>
+      </div>
+      <div class="att-lab" data-memory-ignore>
+        <div class="att-controls">
+          <label>Sentence A <input id="tf-order-a" type="text" value="dog bites man" /></label>
+          <label>Sentence B <input id="tf-order-b" type="text" value="man bites dog" /></label>
+          <label><input id="tf-order-pe" type="checkbox" /> Add positional encoding</label>
+        </div>
+        <p class="att-readout" id="tf-order-result" aria-live="polite"></p>
+      </div>
+      <div class="att-two-col">
+        <figure class="att-figure" data-zoomable>
+          <canvas id="tf-pe" class="att-canvas" width="512" height="512" aria-label="Heatmap of sinusoidal positional encodings: 64 positions down, 64 dimensions across. Left columns flicker quickly between orange and blue; right columns change slowly."></canvas>
+          <figcaption>The paper's positional encoding for positions 0–63 (down) and 64 dimensions (across); orange is +1, blue is −1. Each column is a sine or cosine wave; the left ones wiggle fast, the right ones slowly, like the hands of a clock. Every row (position) gets a unique pattern, which is added to the word's vector.</figcaption>
+        </figure>
+        <div>
+          <div class="att-formula" aria-label="PE of pos and 2i equals sine of pos over 10000 to the 2i over d; PE of pos and 2i plus 1 is the cosine">PE(pos, 2i) = sin(pos ⁄ 10000<sup>2i/d</sup>)<br />PE(pos, 2i+1) = cos(pos ⁄ 10000<sup>2i/d</sup>)</div>
+          <p>Why waves and not just 1, 2, 3? The numbers stay between −1 and 1 however long the text is, and the pattern for "3 words later" is the same shift everywhere, so the model can learn relative positions. Later models (GPT-2, BERT) learned their position vectors instead, and many recent ones rotate queries and keys by position (RoPE).</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="architecture">
+      <div class="section-head">
+        <h2>The whole machine</h2>
+        <p>Put the pieces together and you get the paper's Figure 1, redrawn below.</p>
+      </div>
+      <figure class="att-figure" data-zoomable>
+        <img src="../../../assets/images/lessons/attention/transformer-architecture.svg" alt="Diagram of the Transformer. Encoder: word embeddings plus positional encoding, then multi-head self-attention and feed-forward layers with add and normalise, repeated six times. Decoder: masked multi-head self-attention, cross-attention to the encoder output, and feed-forward, repeated six times, then linear and softmax giving next-word probabilities." width="820" height="760" />
+        <figcaption>The encoder (left) turns the source sentence into one vector per word. The decoder (right) uses masked self-attention over what it has written so far, then <strong>cross-attention</strong> to the encoder: Part 1's seq2seq attention, now with queries from the decoder and keys and values from the encoder. A softmax over the vocabulary picks the next word.</figcaption>
+      </figure>
+      <div class="columns">
+        <article class="card">
+          <h3>The results</h3>
+          <ul>
+            <li>English→German (WMT 2014): <strong>28.4 BLEU</strong>, beating every earlier system, including ensembles, by over 2 points.</li>
+            <li>English→French: <strong>41.8 BLEU</strong>, a new single-model record.</li>
+            <li>Training the big model took <strong>3.5 days on 8 GPUs</strong>, a small fraction of the cost of the previous best models.</li>
+          </ul>
+          <p>BLEU counts how many word sequences in the machine's translation also appear in human translations (0–100).</p>
+        </article>
+        <article class="card">
+          <h3>Sizes in the paper</h3>
+          <table class="att-matrix">
+            <tr><th scope="row">Layers (encoder and decoder)</th><td>6 each</td></tr>
+            <tr><th scope="row">Vector size d<sub>model</sub></th><td>512</td></tr>
+            <tr><th scope="row">Heads per layer</th><td>8 (64 numbers each)</td></tr>
+            <tr><th scope="row">Feed-forward size</th><td>2048</td></tr>
+            <tr><th scope="row">Parameters, base / big</th><td>65 M / 213 M</td></tr>
+          </table>
+          <p>For scale: GPT-3 (2020) had 175 billion parameters in 96 layers.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="section" id="after">
+      <div class="section-head">
+        <h2>What happened next</h2>
+        <p>The paper was about translation. Within two years its architecture had taken over most of AI.</p>
+      </div>
+      <div class="columns">
+        <article class="card">
+          <h3>Keep half the machine</h3>
+          <ul>
+            <li><strong>Encoder only: BERT</strong> (Google, 2018) reads text in both directions with a few words blanked out and learns to fill them in. It powered Google Search's understanding of queries from 2019.</li>
+            <li><strong>Decoder only: GPT</strong> (OpenAI, 2018 onwards) is the masked decoder trained to predict the next word on huge amounts of text. Scale it up and add training on human feedback, and you get ChatGPT (2022), Claude and Gemini.</li>
+            <li><strong>Both: T5</strong> (Google, 2019) treats every task as "text in, text out", which is seq2seq again.</li>
+          </ul>
+        </article>
+        <article class="card">
+          <h3>Not just words</h3>
+          <p>Anything you can cut into a sequence of tokens works. Vision Transformers (2020) cut images into 16×16 patches. Whisper turns speech into text. AlphaFold 2 (2020) uses attention between amino acids to predict protein shapes. Music, code and DNA models follow the same recipe.</p>
+          <p>The idea you've worked through, <em>score with dot products, softmax, blend</em>, runs underneath all of them.</p>
+        </article>
+      </div>
+      <ol data-timeline data-timeline-title="After the Transformer">
+        <li data-when="2017" data-label="Transformer" data-major>"Attention Is All You Need" is posted in June and presented at NeurIPS in December.</li>
+        <li data-when="2018" data-label="GPT-1 and BERT">OpenAI's GPT pretrains a decoder on books; Google's BERT pretrains an encoder by filling in blanks.</li>
+        <li data-when="2019" data-label="GPT-2">A 1.5-billion-parameter decoder writes paragraphs that stay on topic.</li>
+        <li data-when="2020" data-label="GPT-3, ViT, AlphaFold 2">Few-shot learning from a 175-billion-parameter model; Transformers for images; protein structures solved at CASP14.</li>
+        <li data-when="2022" data-label="ChatGPT" data-major>A chat-tuned GPT model reaches 100 million users in about two months.</li>
+      </ol>
+    </section>
+
+    <section class="section" id="vocabulary">
+      <div class="section-head"><h2>Key words</h2></div>
+      <dl class="att-glossary">
+        <div><dt>Transformer</dt><dd>A network built from attention and feed-forward layers, with no recurrence.</dd></div>
+        <div><dt>Self-attention</dt><dd>Words in one sequence attend to each other, so each word's vector takes in context.</dd></div>
+        <div><dt>Query, key, value</dt><dd>Three vectors made from each word: what it looks for, what it matches on, and what it passes on.</dd></div>
+        <div><dt>Multi-head attention</dt><dd>Several attention calculations in parallel, each with its own matrices, so different relationships are tracked at once.</dd></div>
+        <div><dt>Positional encoding</dt><dd>Sine and cosine waves added to word vectors so the model knows word order.</dd></div>
+        <div><dt>Causal mask</dt><dd>Blocks each position from seeing later ones, so the decoder can be trained in parallel without cheating.</dd></div>
+        <div><dt>Cross-attention</dt><dd>Decoder queries attend to encoder keys and values: seq2seq attention inside a Transformer.</dd></div>
+        <div><dt>Residual connection</dt><dd>Adding a layer's input to its output, so information and gradients can skip layers.</dd></div>
+      </dl>
+    </section>
+
+    <section class="section" id="check">
+      <div class="section-head"><h2>Check your understanding</h2></div>
+      <div class="columns">
+        <article class="card">
+          <ol>
+            <li>Give two reasons the paper's authors dropped the RNN.</li>
+            <li>In Lab 1, why can't a single attention layer decide whether "it" means the animal or the street?</li>
+            <li>Why does self-attention need positional encodings, when an RNN doesn't?</li>
+            <li>What does the causal mask do, and which famous family of models uses only the masked decoder?</li>
+            <li>A sentence has 1,000 tokens. How many query–key scores does one self-attention head compute? What does that suggest about very long documents?</li>
+          </ol>
+          <details>
+            <summary>Answers</summary>
+            <ol>
+              <li>RNNs process one word at a time, which can't use parallel hardware well; and distant words are many steps apart, so information fades. Self-attention is parallel and makes every pair one step apart.</li>
+              <li>"It" first has to learn what the sentence says about it ("tired" or "wide"). Only after that information has been copied into its vector can it ask for the right kind of noun. The second question depends on the first answer.</li>
+              <li>An RNN reads in order, so order is built in. Self-attention compares a set of vectors, and shuffling them gives the same outputs (Lab 4).</li>
+              <li>It sets scores for later positions to −∞ so their weights are 0, stopping a position from seeing the future. GPT models.</li>
+              <li>1,000 × 1,000 = 1,000,000. The cost grows with the square of the length, which is why long-context models need extra tricks.</li>
+            </ol>
+          </details>
+        </article>
+        <article class="card">
+          <h3>Discuss</h3>
+          <ul>
+            <li>A Transformer predicts likely next words, like the <a href="ngram-predictor.html">n-gram predictor</a>, but with attention over thousands of words instead of counts of the last two. Is the difference one of kind, or of size?</li>
+            <li>The paper was written for translation. Why do you think the same design worked for images, proteins and code?</li>
+            <li>Training these models takes huge amounts of text and electricity. Who gets to build them, and what does that mean? Connect to the <a href="../security/ai-hacking.html">AI hacking &amp; prompt injection</a> lesson.</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <section class="section" id="sources">
+      <div class="section-head"><h2>Sources &amp; further reading</h2></div>
+      <article class="card">
+        <ul class="rhythm">
+          <li><span>2017</span><strong>Vaswani, A., Shazeer, N., Parmar, N., Uszkoreit, J., Jones, L., Gomez, A. N., Kaiser, Ł., &amp; Polosukhin, I. "Attention Is All You Need." NeurIPS 2017. arXiv:1706.03762.</strong></li>
+          <li><span>2017</span><strong>Uszkoreit, J. "Transformer: A Novel Neural Network Architecture for Language Understanding." Google Research Blog, August 31, 2017 (the "animal … street … it" example).</strong></li>
+          <li><span>2014</span><strong>Bahdanau, D., Cho, K., &amp; Bengio, Y. "Neural Machine Translation by Jointly Learning to Align and Translate." arXiv:1409.0473.</strong></li>
+          <li><span>2018</span><strong>Devlin, J., Chang, M.-W., Lee, K., &amp; Toutanova, K. "BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding." arXiv:1810.04805.</strong></li>
+          <li><span>2018</span><strong>Radford, A., Narasimhan, K., Salimans, T., &amp; Sutskever, I. "Improving Language Understanding by Generative Pre-Training." OpenAI.</strong></li>
+          <li><span>2020</span><strong>Dosovitskiy, A., et al. "An Image is Worth 16x16 Words: Transformers for Image Recognition at Scale." arXiv:2010.11929.</strong></li>
+          <li><span>Explainer</span><strong>Alammar, J. "The Illustrated Transformer" (2018), a widely used visual walk-through of the paper.</strong></li>
+        </ul>
+      </article>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p><a href="../../../steam-lessons.html">Back to Lessons</a></p>
+  </footer>
+
+  <script src="../../../assets/js/lessons/attention-kit.js"></script>
+  <script src="../../../assets/js/lessons/attention-ui.js"></script>
+  <script src="../../../assets/js/lessons/transformer-lab.js"></script>
+  <script src="../../../assets/js/theme-registry.js"></script>
+  <script src="../../../assets/js/nav-mobile.js"></script>
+  <script src="../../../assets/js/lesson-print-button.js"></script>
+  <script src="../../../assets/js/lessons/algorithms-ai-module.js"></script>
+  <script src="../../../assets/js/photo-lightbox.js"></script>
+</body>
+</html>

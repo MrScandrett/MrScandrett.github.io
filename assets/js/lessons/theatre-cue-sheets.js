@@ -1,7 +1,7 @@
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
-  const key = 'classroomos-theatre-cue-sheet-v1';
+  const key = window.showProduction.draftKey('classroomos-theatre-cue-sheet-v1');
   const departments = ['Audio', 'Lighting', 'Fly rail', 'Scene transition', 'Costume change', 'Props', 'Projection / video', 'Wireless mic', 'Other'];
   const fields = [
     ['id','Cue ID','SND 1'], ['department','Department',''], ['location','Script / score location','p. 12 / bar 32, beat 1'], ['owner','Operator / crew','Name or crew role'],

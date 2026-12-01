@@ -14,7 +14,7 @@ if (root) start(root);
 
 function start(root) {
   const $ = (s) => root.querySelector(s);
-  const STORE = 'classroomos:stage-mapper:v1';
+  const STORE = window.showProduction.draftKey('classroomos:stage-mapper:v1');
   const els = {
     gl: $('#pm-gl'), overlay: $('#pm-overlay'), stage: $('#pm-stage'), stageWrap: $('#pm-stage-wrap'),
     input: $('#pm-input'), inputLabel: $('#pm-input-label'), outputLabel: $('#pm-output-label'),

@@ -1,7 +1,7 @@
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
-  const NS='http://www.w3.org/2000/svg', KEY='classroomos-stage-plot-v1';
+  const NS='http://www.w3.org/2000/svg', KEY=window.showProduction.draftKey('classroomos-stage-plot-v1');
   const types={
     front_stairs:{label:'School stage · Paired front stairs',w:8,d:4,fill:'#b2bcc6',stroke:'#354351'},
     wing_stairs:{label:'School stage · Wing stairs',w:3,d:4,fill:'#b2bcc6',stroke:'#354351'},

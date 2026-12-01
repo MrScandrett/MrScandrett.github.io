@@ -65,7 +65,7 @@
   }
   var w = 0, h = 0, t = 0;
   var currentBg = 'none';
-  var blobs = null, pts = null, petals = null, bees = null, goldfishSchool = null, goldfishRipples = null, goldfishBubbles = null, mandel = null, lavaBlobs = null, lavaBubbles = null;
+  var blobs = null, pts = null, petals = null, bees = null, goldfishSchool = null, goldfishRipples = null, goldfishBubbles = null, koiPetals = null, mandel = null, lavaBlobs = null, lavaBubbles = null;
   var lavaMouse = { x: -1000, y: -1000, vx: 0, vy: 0, lastX: -1000, lastY: -1000, active: false };
   var beeImg = null, beeImgReady = false;
 
@@ -777,8 +777,8 @@
     }
   }
 
-  /* ── Goldfish (tranquil swimming koi pond, flowing veil fins) ────
-   * Renders a school of graceful goldfish seen from an overhead pond
+  /* ── Goldfish (tranquil pond; koi under the Sakura theme) ────────
+   * Renders a school of goldfish (or koi, when the theme is Sakura) seen from an overhead pond
    * perspective, with smooth undulating spine physics, burst-and-glide
    * swimming locomotion, gossamer veil tails that ripple like silk,
    * gentle water ripples, rising micro-bubbles, and reactive mouse steering. */
@@ -813,10 +813,307 @@
     }
   }
 
+  /* Fish looks. Goldfish under every theme; koi when the pond is under
+   * Sakura (cherry blossoms over a koi pond). Colours are kept saturated
+   * on purpose: the canvas sits behind light pages at reduced opacity.
+   * base/dark/light shade the body (dorsal colour, rim, lit flank), fin
+   * tints the fins, tail picks the caudal fin, patches the markings. */
+  var GOLDFISH_LOOKS = [
+    { base: [255, 86, 0],   dark: [178, 34, 0],   light: [255, 170, 40],  fin: [255, 104, 16],  tail: 'comet' },               // common comet
+    { base: [255, 136, 0],  dark: [196, 70, 0],   light: [255, 214, 80],  fin: [255, 150, 30],  tail: 'fan' },                 // fantail
+    { base: [238, 34, 14],  dark: [150, 12, 4],   light: [255, 112, 64],  fin: [255, 150, 120], tail: 'comet', patches: 'sarasa' },
+    { base: [255, 194, 0],  dark: [204, 120, 0],  light: [255, 238, 120], fin: [255, 200, 40],  tail: 'fan' },                 // lemon / metallic yellow
+    { base: [70, 120, 200], dark: [28, 58, 128],  light: [150, 192, 240], fin: [110, 156, 224], tail: 'comet', patches: 'calico' } // shubunkin
+  ];
+  var KOI_LOOKS = [
+    { base: [255, 251, 246], dark: [150, 132, 128], light: [255, 255, 255], fin: [255, 246, 240], patches: 'kohaku' },
+    { base: [255, 251, 246], dark: [150, 132, 128], light: [255, 255, 255], fin: [255, 246, 240], patches: 'sanke' },
+    { base: [34, 28, 32],    dark: [6, 4, 6],       light: [96, 88, 96],    fin: [60, 50, 56],    patches: 'showa' },
+    { base: [255, 251, 246], dark: [150, 132, 128], light: [255, 255, 255], fin: [255, 246, 240], patches: 'tancho' },
+    { base: [255, 188, 12],  dark: [196, 116, 0],   light: [255, 240, 150], fin: [255, 210, 70],  patches: 'ogon', scales: 0.5 },
+    { base: [84, 124, 176],  dark: [36, 66, 116],   light: [168, 198, 232], fin: [250, 116, 44],  patches: 'asagi', scales: 0.55 }
+  ];
+  var KOI_RED = [230, 28, 34], KOI_SUMI = [20, 16, 20], KOI_WHITE = [255, 252, 248];
+
+  function pondIsKoi() { return currentTheme() === 'sakura'; }
+
+  function rnd(a, b) { return a + Math.random() * (b - a); }
+
+  /* Markings in body coordinates: u runs 0 (snout) → 1 (tail root),
+   * v −1 → 1 across the back; sizes are fractions of length / width. */
+  function makeFishPatches(kind) {
+    var p = [];
+    function add(u, v, ru, rv, col) { p.push({ u: u, v: v, ru: ru, rv: rv, rot: rnd(-0.5, 0.5), col: col }); }
+    var i, n;
+    if (kind === 'sarasa') {
+      n = 2 + Math.floor(Math.random() * 2);
+      for (i = 0; i < n; i++) add(rnd(0.15, 0.85), rnd(-0.6, 0.6), rnd(0.08, 0.14), rnd(0.45, 0.8), [255, 246, 238]);
+    } else if (kind === 'calico') {
+      for (i = 0; i < 4; i++) add(rnd(0.1, 0.9), rnd(-0.7, 0.7), rnd(0.06, 0.12), rnd(0.3, 0.6), [255, 104, 18]);
+      for (i = 0; i < 2; i++) add(rnd(0.2, 0.8), rnd(-0.6, 0.6), rnd(0.05, 0.09), rnd(0.25, 0.4), [250, 246, 240]);
+      for (i = 0; i < 9; i++) add(rnd(0.1, 0.95), rnd(-0.85, 0.85), rnd(0.015, 0.035), rnd(0.08, 0.16), [16, 18, 30]);
+    } else if (kind === 'kohaku' || kind === 'sanke') {
+      n = 2 + Math.floor(Math.random() * 2);
+      for (i = 0; i < n; i++) add(0.1 + i * (0.7 / n) + rnd(0, 0.08), rnd(-0.25, 0.25), rnd(0.1, 0.16), rnd(0.55, 0.9), KOI_RED);
+      if (kind === 'sanke') for (i = 0; i < 4; i++) add(rnd(0.3, 0.9), rnd(-0.6, 0.6), rnd(0.03, 0.06), rnd(0.15, 0.3), KOI_SUMI);
+    } else if (kind === 'showa') {
+      add(rnd(0.05, 0.15), rnd(-0.2, 0.2), 0.12, 0.7, KOI_RED);
+      add(rnd(0.4, 0.6), rnd(-0.3, 0.3), rnd(0.1, 0.14), rnd(0.5, 0.8), KOI_RED);
+      for (i = 0; i < 3; i++) add(rnd(0.15, 0.85), rnd(-0.7, 0.7), rnd(0.06, 0.1), rnd(0.25, 0.45), KOI_WHITE);
+    } else if (kind === 'tancho') {
+      p.push({ u: 0.12, v: 0, ru: 0.065, rv: 0.42, rot: 0, col: KOI_RED, round: true });
+    } else if (kind === 'asagi') {
+      for (i = 0; i < 6; i++) add(0.2 + i * 0.13, i % 2 ? 0.95 : -0.95, 0.09, 0.32, [250, 100, 30]);
+      add(0.06, 0, 0.07, 0.5, [214, 228, 240]);
+    }
+    return p;
+  }
+
+  /* Point on the bent spine at u (0..1), offset v half-widths sideways. */
+  function fishPoint(nodes, hw, u, v) {
+    var s = Math.max(0, Math.min(3.999, u * 4)), i = Math.floor(s), k = s - i;
+    var a = nodes[i], b = nodes[i + 1];
+    var ang = a.angle + (b.angle - a.angle) * k;
+    var half = hw[i] + (hw[i + 1] - hw[i]) * k;
+    var x = a.x + (b.x - a.x) * k, y = a.y + (b.y - a.y) * k;
+    return { x: x - Math.sin(ang) * half * v, y: y + Math.cos(ang) * half * v, angle: ang, half: half };
+  }
+
+  function bodyPath(nodes, hw, dx, dy) {
+    var L = [], R = [];
+    for (var i = 0; i <= 4; i++) {
+      var n = nodes[i], px = -Math.sin(n.angle) * hw[i], py = Math.cos(n.angle) * hw[i];
+      L.push({ x: n.x + px + dx, y: n.y + py + dy });
+      R.push({ x: n.x - px + dx, y: n.y - py + dy });
+    }
+    var head = nodes[0], nose = hw[0] * 0.9;
+    var nx = head.x + Math.cos(head.angle) * nose + dx, ny = head.y + Math.sin(head.angle) * nose + dy;
+    ctx.beginPath();
+    ctx.moveTo(nx, ny);
+    ctx.bezierCurveTo(nx - Math.sin(head.angle) * hw[0] * 0.9, ny + Math.cos(head.angle) * hw[0] * 0.9, L[0].x, L[0].y, L[1].x, L[1].y);
+    ctx.bezierCurveTo(L[2].x, L[2].y, L[3].x, L[3].y, L[4].x, L[4].y);
+    ctx.lineTo(R[4].x, R[4].y);
+    ctx.bezierCurveTo(R[3].x, R[3].y, R[2].x, R[2].y, R[1].x, R[1].y);
+    ctx.bezierCurveTo(R[0].x, R[0].y, nx + Math.sin(head.angle) * hw[0] * 0.9, ny - Math.cos(head.angle) * hw[0] * 0.9, nx, ny);
+    ctx.closePath();
+  }
+
+  function rgbaA(c, a) { return 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + a + ')'; }
+
+  /* One fin as a fan from a root point: spread (rad) either side of ang. */
+  function drawFin(x, y, ang, len, spread, col, alpha, rays) {
+    var tx = x + Math.cos(ang) * len, ty = y + Math.sin(ang) * len;
+    var ax = x + Math.cos(ang - spread) * len * 0.92, ay = y + Math.sin(ang - spread) * len * 0.92;
+    var bx = x + Math.cos(ang + spread) * len * 0.92, by = y + Math.sin(ang + spread) * len * 0.92;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.quadraticCurveTo(x + Math.cos(ang - spread * 1.1) * len * 0.6, y + Math.sin(ang - spread * 1.1) * len * 0.6, ax, ay);
+    ctx.quadraticCurveTo(tx, ty, bx, by);
+    ctx.quadraticCurveTo(x + Math.cos(ang + spread * 1.1) * len * 0.6, y + Math.sin(ang + spread * 1.1) * len * 0.6, x, y);
+    ctx.closePath();
+    var g = ctx.createLinearGradient(x, y, tx, ty);
+    g.addColorStop(0, rgbaA(col, alpha));
+    g.addColorStop(0.6, rgbaA(col, alpha * 0.72));
+    g.addColorStop(1, rgbaA(col, alpha * 0.35));
+    ctx.fillStyle = g;
+    ctx.fill();
+    if (rays) {
+      ctx.beginPath();
+      for (var r = -rays; r <= rays; r++) {
+        var ra = ang + (r / rays) * spread * 0.85;
+        ctx.moveTo(x, y);
+        ctx.lineTo(x + Math.cos(ra) * len * 0.88, y + Math.sin(ra) * len * 0.88);
+      }
+      ctx.strokeStyle = rgbaA([255, 255, 255], alpha * 0.35);
+      ctx.lineWidth = 0.6;
+      ctx.stroke();
+    }
+  }
+
+  function drawPondFish(f, nodes) {
+    var look = f.look, koi = f.koi, L = f.length, W = f.width;
+    var hw = koi ? [W * 0.3, W * 0.47, W * 0.5, W * 0.33, W * 0.12]
+                 : [W * 0.34, W * 0.5, W * 0.52, W * 0.32, W * 0.11];
+    var head = nodes[0], tailBase = nodes[4];
+
+    // Shadow on the pond floor: the same silhouette, offset and faint.
+    bodyPath(nodes, hw, L * 0.1, L * 0.16);
+    ctx.fillStyle = 'rgba(30, 40, 60, 0.16)';
+    ctx.fill();
+
+    // Pectoral + pelvic fins (under the body).
+    var flutter = Math.sin(f.finPhase) * 0.3;
+    var pecRoot = fishPoint(nodes, hw, 0.24, 0), pelRoot = fishPoint(nodes, hw, 0.62, 0);
+    for (var side = -1; side <= 1; side += 2) {
+      var pr = fishPoint(nodes, hw, 0.24, side * 0.7);
+      drawFin(pr.x, pr.y, pecRoot.angle + Math.PI - side * (1.05 + flutter), L * (koi ? 0.26 : 0.3), koi ? 0.42 : 0.34, look.fin, 0.88, 3);
+      var pl = fishPoint(nodes, hw, 0.62, side * 0.6);
+      drawFin(pl.x, pl.y, pelRoot.angle + Math.PI - side * (0.75 - flutter * 0.5), L * 0.16, 0.3, look.fin, 0.8, 0);
+    }
+
+    // Tail: comet = long forked, fan = double fan tail, koi = short forked.
+    var tailType = koi ? 'koi' : look.tail;
+    var wave1 = Math.sin(f.swimPhase - 3.4), wave2 = Math.sin(f.swimPhase - 4.1);
+    var back = tailBase.angle + Math.PI;
+    if (tailType === 'fan') {
+      drawFin(tailBase.x, tailBase.y, back + 0.5 + wave1 * 0.35, L * 0.62, 0.42, look.fin, 0.88, 4);
+      drawFin(tailBase.x, tailBase.y, back - 0.5 + wave2 * 0.35, L * 0.58, 0.42, look.fin, 0.85, 4);
+    } else {
+      var tlen = tailType === 'koi' ? L * 0.34 : L * 0.66, fork = tailType === 'koi' ? 0.36 : 0.3;
+      drawFin(tailBase.x, tailBase.y, back + fork + wave1 * 0.32, tlen, 0.26, look.fin, 0.9, 3);
+      drawFin(tailBase.x, tailBase.y, back - fork + wave2 * 0.32, tlen * 0.96, 0.26, look.fin, 0.86, 3);
+    }
+
+    // Body, lit from the upper left: the rim facing the light is bright,
+    // the far rim falls into shadow, the back carries the strong colour.
+    var mid = nodes[2], perpX = -Math.sin(mid.angle), perpY = Math.cos(mid.angle);
+    if (perpX + perpY > 0) { perpX = -perpX; perpY = -perpY; } // point perp toward the light
+    var half = hw[2] * 1.05;
+    var bg = ctx.createLinearGradient(mid.x + perpX * half, mid.y + perpY * half, mid.x - perpX * half, mid.y - perpY * half);
+    bg.addColorStop(0, rgbaA(look.light, 1));
+    bg.addColorStop(0.3, rgbaA(look.base, 1));
+    bg.addColorStop(0.7, rgbaA(look.base, 1));
+    bg.addColorStop(1, rgbaA(look.dark, 1));
+    bodyPath(nodes, hw, 0, 0);
+    ctx.fillStyle = bg;
+    ctx.fill();
+
+    ctx.save();
+    ctx.clip();
+    // Markings
+    for (var pi = 0; pi < f.patches.length; pi++) {
+      var pt = f.patches[pi], at = fishPoint(nodes, hw, pt.u, pt.v);
+      ctx.beginPath();
+      ctx.ellipse(at.x, at.y, Math.max(1, pt.ru * L), Math.max(1, pt.rv * at.half), at.angle + pt.rot * (pt.round ? 0 : 1), 0, Math.PI * 2);
+      ctx.fillStyle = rgbaA(pt.col, 0.96);
+      ctx.fill();
+    }
+    // Scales: rows of crescents opening toward the tail, one stroke.
+    var scaleA = koi ? (look.scales || 0.22) : 0.38;
+    var sr = Math.max(1.4, W * (koi ? 0.085 : 0.1));
+    ctx.beginPath();
+    for (var su = 0.26, row = 0; su < 0.92; su += 0.07, row++) {
+      for (var sv = -0.8 + (row % 2) * 0.27; sv <= 0.85; sv += 0.54) {
+        var sp = fishPoint(nodes, hw, su, sv), ta = sp.angle + Math.PI;
+        ctx.moveTo(sp.x + Math.cos(ta - 1.15) * sr, sp.y + Math.sin(ta - 1.15) * sr);
+        ctx.arc(sp.x, sp.y, sr, ta - 1.15, ta + 1.15);
+      }
+    }
+    ctx.strokeStyle = rgbaA(look.dark, scaleA);
+    ctx.lineWidth = 0.7;
+    ctx.stroke();
+    // Wet sheen along the back, on the lit side.
+    var s0 = fishPoint(nodes, hw, 0.18, 0.28), s1 = fishPoint(nodes, hw, 0.5, 0.3), s2 = fishPoint(nodes, hw, 0.82, 0.22);
+    var flip = ((-Math.sin(mid.angle)) * perpX + Math.cos(mid.angle) * perpY) > 0 ? 1 : -1;
+    if (flip < 0) { s0 = fishPoint(nodes, hw, 0.18, -0.28); s1 = fishPoint(nodes, hw, 0.5, -0.3); s2 = fishPoint(nodes, hw, 0.82, -0.22); }
+    ctx.beginPath();
+    ctx.moveTo(s0.x, s0.y);
+    ctx.quadraticCurveTo(s1.x, s1.y, s2.x, s2.y);
+    ctx.strokeStyle = 'rgba(255, 255, 255, ' + (koi && look.patches === 'ogon' ? 0.75 : 0.5) + ')';
+    ctx.lineWidth = Math.max(1, W * 0.09);
+    ctx.lineCap = 'round';
+    ctx.stroke();
+    // Gill cover
+    var g0 = fishPoint(nodes, hw, 0.2, -0.85), g1 = fishPoint(nodes, hw, 0.25, 0), g2 = fishPoint(nodes, hw, 0.2, 0.85);
+    ctx.beginPath();
+    ctx.moveTo(g0.x, g0.y);
+    ctx.quadraticCurveTo(g1.x, g1.y, g2.x, g2.y);
+    ctx.strokeStyle = rgbaA(look.dark, 0.35);
+    ctx.lineWidth = 0.8;
+    ctx.stroke();
+    ctx.restore();
+
+    // Outline keeps the fish readable on light pages.
+    bodyPath(nodes, hw, 0, 0);
+    ctx.strokeStyle = rgbaA(look.dark, koi ? 0.55 : 0.6);
+    ctx.lineWidth = 0.9;
+    ctx.stroke();
+
+    // Dorsal fin: a thin ridge down the back that leans with the stroke.
+    var lean = Math.sin(f.swimPhase - 1.2) * 0.35;
+    var d0 = fishPoint(nodes, hw, 0.32, 0), d1 = fishPoint(nodes, hw, 0.55, lean), d2 = fishPoint(nodes, hw, 0.78, lean * 1.4);
+    ctx.beginPath();
+    ctx.moveTo(d0.x, d0.y);
+    ctx.quadraticCurveTo(d1.x, d1.y, d2.x, d2.y);
+    ctx.strokeStyle = rgbaA(koi ? look.dark : look.fin, 0.55);
+    ctx.lineWidth = Math.max(1.2, W * 0.13);
+    ctx.stroke();
+    ctx.lineCap = 'butt';
+
+    // Eyes sit on the sides of the head (goldfish eyes bulge past the outline).
+    var er = Math.max(1.3, L * (koi ? 0.024 : 0.04));
+    for (var es = -1; es <= 1; es += 2) {
+      var ep = fishPoint(nodes, hw, 0.09, es * (koi ? 0.82 : 1.0));
+      ctx.beginPath();
+      ctx.arc(ep.x, ep.y, er, 0, Math.PI * 2);
+      ctx.fillStyle = koi ? '#2a1d18' : 'rgba(255, 214, 120, 1)';
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(ep.x, ep.y, er * 0.62, 0, Math.PI * 2);
+      ctx.fillStyle = '#120804';
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(ep.x - er * 0.3, ep.y - er * 0.3, er * 0.28, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+    }
+
+    // Koi barbels: two short whiskers at the corners of the mouth.
+    if (koi) {
+      var nose = fishPoint(nodes, hw, 0, 0), sway = Math.sin(f.finPhase * 0.7) * 0.25;
+      ctx.beginPath();
+      for (var bs = -1; bs <= 1; bs += 2) {
+        var bx = nose.x - Math.sin(head.angle) * hw[0] * 0.5 * bs, by = nose.y + Math.cos(head.angle) * hw[0] * 0.5 * bs;
+        var ba = head.angle + bs * (0.9 + sway);
+        ctx.moveTo(bx, by);
+        ctx.lineTo(bx + Math.cos(ba) * L * 0.07, by + Math.sin(ba) * L * 0.07);
+      }
+      ctx.strokeStyle = rgbaA(look.dark, 0.7);
+      ctx.lineWidth = 0.8;
+      ctx.stroke();
+    }
+  }
+
+  /* Cherry blossom petals floating on the koi pond's surface. */
+  function spawnSurfacePetal() {
+    return { x: Math.random() * (w || 800), y: Math.random() * (h || 600), rot: Math.random() * Math.PI * 2,
+      vr: (Math.random() - 0.5) * 0.006, vx: 0.08 + Math.random() * 0.14, vy: (Math.random() - 0.5) * 0.08,
+      s: 5 + Math.random() * 5, bob: Math.random() * Math.PI * 2 };
+  }
+
+  function drawSurfacePetals() {
+    if (!koiPetals) return;
+    for (var i = 0; i < koiPetals.length; i++) {
+      var p = koiPetals[i];
+      p.x += p.vx; p.y += p.vy + Math.sin(t * 0.01 + p.bob) * 0.04; p.rot += p.vr;
+      if (p.x > w + 12) { p.x = -12; p.y = Math.random() * h; }
+      if (p.y < -12) p.y = h + 12; else if (p.y > h + 12) p.y = -12;
+      var r = p.s;
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
+      ctx.beginPath();
+      ctx.moveTo(0, r);
+      ctx.bezierCurveTo(-r * 0.9, r * 0.4, -r * 0.7, -r * 0.8, -r * 0.18, -r);
+      ctx.lineTo(0, -r * 0.72);
+      ctx.lineTo(r * 0.18, -r);
+      ctx.bezierCurveTo(r * 0.7, -r * 0.8, r * 0.9, r * 0.4, 0, r);
+      ctx.fillStyle = 'rgba(255, 168, 204, 0.92)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(214, 84, 140, 0.55)';
+      ctx.lineWidth = 0.6;
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
   function spawnGoldfish() {
-    var length = 32 + Math.random() * 22; // 32 to 54px body length
+    var koi = pondIsKoi();
+    var looks = koi ? KOI_LOOKS : GOLDFISH_LOOKS;
+    var look = looks[Math.floor(Math.random() * looks.length)];
+    var length = koi ? 54 + Math.random() * 34 : 34 + Math.random() * 22; // koi are longer, slimmer
     var angle = Math.random() * Math.PI * 2;
-    var baseSpeed = 0.45 + Math.random() * 0.4;
+    var baseSpeed = (koi ? 0.38 : 0.45) + Math.random() * 0.4;
     return {
       x: Math.random() * (w || 800),
       y: Math.random() * (h || 600),
@@ -827,10 +1124,12 @@
       baseSpeed: baseSpeed,
       burstTimer: Math.floor(Math.random() * 120),
       length: length,
-      width: length * 0.36,
+      width: length * (koi ? 0.3 : 0.42),
       swimPhase: Math.random() * Math.PI * 2,
       finPhase: Math.random() * Math.PI * 2,
-      variant: Math.floor(Math.random() * 4), // 0: Kohaku orange/cream, 1: Yamabuki gold, 2: Sarasa carnelian, 3: Sunrise pearl
+      koi: koi,
+      look: look,
+      patches: makeFishPatches(look.patches),
       wakeCooldown: Math.floor(Math.random() * 60)
     };
   }
@@ -853,7 +1152,14 @@
       pondMouseBound = true;
     }
     goldfishSchool = [];
-    var count = Math.max(5, Math.min(10, Math.floor((w || 800) / 130)));
+    var koi = pondIsKoi();
+    var count = Math.max(4, Math.min(koi ? 8 : 10, Math.floor((w || 800) / (koi ? 170 : 130))));
+    koiPetals = null;
+    if (koi) {
+      koiPetals = [];
+      var petalCount = Math.max(6, Math.min(14, Math.floor((w || 800) / 110)));
+      for (var pp = 0; pp < petalCount; pp++) koiPetals.push(spawnSurfacePetal());
+    }
     for (var i = 0; i < count; i++) {
       goldfishSchool.push(spawnGoldfish());
     }
@@ -870,6 +1176,11 @@
   function drawGoldfish() {
     ctx.clearRect(0, 0, w, h);
     var rgb = accentRGB();
+    if (goldfishSchool && goldfishSchool[0] && goldfishSchool[0].koi) {
+      // Koi pond water: a deep jade wash so white Kohaku and Tancho stand out.
+      ctx.fillStyle = 'rgba(40, 140, 128, 0.08)';
+      ctx.fillRect(0, 0, w, h);
+    }
 
     // 1. Soft sunlight caustics drifting across pond bottom
     var c1x = (0.32 + Math.sin(t * 0.00035) * 0.18) * w;
@@ -1051,189 +1362,11 @@
         });
       }
 
-      // Colors by variant
-      var colPrimary, colSpine, colBelly, colFin;
-      if (f.variant === 0) {
-        // Classic Kohaku orange & pearl
-        colPrimary = 'rgba(255, 106, 26, 0.92)';
-        colSpine   = 'rgba(220, 68, 8, 0.95)';
-        colBelly   = 'rgba(255, 248, 238, 0.92)';
-        colFin     = [255, 120, 40];
-      } else if (f.variant === 1) {
-        // Yamabuki golden amber
-        colPrimary = 'rgba(255, 175, 18, 0.92)';
-        colSpine   = 'rgba(230, 130, 0, 0.95)';
-        colBelly   = 'rgba(255, 252, 235, 0.92)';
-        colFin     = [255, 190, 50];
-      } else if (f.variant === 2) {
-        // Sarasa deep carnelian red-orange
-        colPrimary = 'rgba(235, 60, 15, 0.92)';
-        colSpine   = 'rgba(185, 35, 5, 0.96)';
-        colBelly   = 'rgba(255, 235, 225, 0.90)';
-        colFin     = [240, 75, 25];
-      } else {
-        // Sunrise pearl with fiery fins
-        colPrimary = 'rgba(255, 135, 45, 0.90)';
-        colSpine   = 'rgba(255, 85, 15, 0.94)';
-        colBelly   = 'rgba(255, 255, 255, 0.95)';
-        colFin     = [255, 140, 55];
-      }
-
-      // Step A: Pectoral Fins (Left & Right attached at gills / node 1)
-      var gillNode = nodes[1];
-      var finLen = L * 0.44;
-      var finFlutter = Math.sin(f.finPhase) * 0.22;
-
-      for (var side = -1; side <= 1; side += 2) {
-        var baseFinAng = gillNode.angle + side * (Math.PI * 0.68) + finFlutter * side;
-        var fTipX = gillNode.x + Math.cos(baseFinAng) * finLen;
-        var fTipY = gillNode.y + Math.sin(baseFinAng) * finLen;
-        var fMidX = gillNode.x + Math.cos(baseFinAng + side * 0.4) * (finLen * 0.65);
-        var fMidY = gillNode.y + Math.sin(baseFinAng + side * 0.4) * (finLen * 0.65);
-
-        ctx.beginPath();
-        ctx.moveTo(gillNode.x, gillNode.y);
-        ctx.quadraticCurveTo(fMidX, fMidY, fTipX, fTipY);
-        ctx.quadraticCurveTo(gillNode.x + Math.cos(baseFinAng - side * 0.3) * (finLen * 0.5), gillNode.y + Math.sin(baseFinAng - side * 0.3) * (finLen * 0.5), gillNode.x, gillNode.y);
-        ctx.closePath();
-
-        var finGrad = ctx.createLinearGradient(gillNode.x, gillNode.y, fTipX, fTipY);
-        finGrad.addColorStop(0, 'rgba(' + colFin[0] + ',' + colFin[1] + ',' + colFin[2] + ', 0.65)');
-        finGrad.addColorStop(0.6, 'rgba(' + colFin[0] + ',' + colFin[1] + ',' + colFin[2] + ', 0.28)');
-        finGrad.addColorStop(1, 'rgba(255, 255, 255, 0.08)');
-        ctx.fillStyle = finGrad;
-        ctx.fill();
-
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.32)';
-        ctx.lineWidth = 0.7;
-        ctx.stroke();
-      }
-
-      // Step B: Flowing Gossamer Caudal (Tail) Fin (Twin veil lobes at node 4)
-      var tailBase = nodes[4];
-      var tailLen = L * 0.95;
-      var tailWave1 = Math.sin(f.swimPhase - 3.4) * 0.42;
-      var tailWave2 = Math.sin(f.swimPhase - 4.1) * 0.52;
-
-      // Draw 2 overlapping translucent veil tail lobes (upper & lower)
-      var lobes = [
-        { angle: tailBase.angle + Math.PI + 0.32 + tailWave1, len: tailLen, width: W * 0.65, alpha: 0.55 },
-        { angle: tailBase.angle + Math.PI - 0.32 + tailWave2, len: tailLen * 0.9, width: W * 0.60, alpha: 0.48 }
-      ];
-
-      for (var li = 0; li < lobes.length; li++) {
-        var lb = lobes[li];
-        var tTipX = tailBase.x + Math.cos(lb.angle) * lb.len;
-        var tTipY = tailBase.y + Math.sin(lb.angle) * lb.len;
-
-        var ctrl1X = tailBase.x + Math.cos(lb.angle - 0.28) * (lb.len * 0.45);
-        var ctrl1Y = tailBase.y + Math.sin(lb.angle - 0.28) * (lb.len * 0.45);
-        var ctrl2X = tailBase.x + Math.cos(lb.angle + 0.38) * (lb.len * 0.72);
-        var ctrl2Y = tailBase.y + Math.sin(lb.angle + 0.38) * (lb.len * 0.72);
-
-        ctx.beginPath();
-        ctx.moveTo(tailBase.x, tailBase.y);
-        ctx.bezierCurveTo(ctrl1X, ctrl1Y, ctrl2X, ctrl2Y, tTipX, tTipY);
-        var returnCtrlX = tailBase.x + Math.cos(lb.angle - 0.45) * (lb.len * 0.55);
-        var returnCtrlY = tailBase.y + Math.sin(lb.angle - 0.45) * (lb.len * 0.55);
-        ctx.quadraticCurveTo(returnCtrlX, returnCtrlY, tailBase.x, tailBase.y);
-        ctx.closePath();
-
-        var tGrad = ctx.createLinearGradient(tailBase.x, tailBase.y, tTipX, tTipY);
-        tGrad.addColorStop(0, 'rgba(' + colFin[0] + ',' + colFin[1] + ',' + colFin[2] + ', ' + lb.alpha + ')');
-        tGrad.addColorStop(0.45, 'rgba(' + colFin[0] + ',' + colFin[1] + ',' + colFin[2] + ', ' + (lb.alpha * 0.5) + ')');
-        tGrad.addColorStop(0.85, 'rgba(255, 245, 220, ' + (lb.alpha * 0.25) + ')');
-        tGrad.addColorStop(1, 'rgba(255, 255, 255, 0.05)');
-        ctx.fillStyle = tGrad;
-        ctx.fill();
-
-        // Delicate fin ray striations
-        for (var ray = -2; ray <= 2; ray++) {
-          var rayAng = lb.angle + ray * 0.11;
-          ctx.beginPath();
-          ctx.moveTo(tailBase.x, tailBase.y);
-          ctx.quadraticCurveTo(
-            tailBase.x + Math.cos(rayAng) * (lb.len * 0.5),
-            tailBase.y + Math.sin(rayAng) * (lb.len * 0.5),
-            tailBase.x + Math.cos(rayAng) * (lb.len * 0.92),
-            tailBase.y + Math.sin(rayAng) * (lb.len * 0.92)
-          );
-          ctx.strokeStyle = 'rgba(255, 255, 255, ' + (lb.alpha * 0.4) + ')';
-          ctx.lineWidth = 0.65;
-          ctx.stroke();
-        }
-      }
-
-      // Step C: Fish Body Outline (Smooth continuous Bezier contour)
-      // Half-widths along vertebrae: 0=snout, 1=gills, 2=mid, 3=rear, 4=peduncle
-      var hw = [W * 0.20, W * 0.48, W * 0.52, W * 0.35, W * 0.15];
-      var leftPts = [];
-      var rightPts = [];
-      for (var ni = 0; ni <= 4; ni++) {
-        var n = nodes[ni];
-        var perpX = -Math.sin(n.angle) * hw[ni];
-        var perpY =  Math.cos(n.angle) * hw[ni];
-        leftPts.push({ x: n.x + perpX, y: n.y + perpY });
-        rightPts.push({ x: n.x - perpX, y: n.y - perpY });
-      }
-
-      ctx.beginPath();
-      // Start at snout tip
-      ctx.moveTo(nodes[0].x, nodes[0].y);
-      // Curve down left flank
-      ctx.bezierCurveTo(leftPts[0].x, leftPts[0].y, leftPts[1].x, leftPts[1].y, leftPts[2].x, leftPts[2].y);
-      ctx.bezierCurveTo(leftPts[3].x, leftPts[3].y, leftPts[4].x, leftPts[4].y, nodes[4].x, nodes[4].y);
-      // Curve back up right flank
-      ctx.bezierCurveTo(rightPts[4].x, rightPts[4].y, rightPts[3].x, rightPts[3].y, rightPts[2].x, rightPts[2].y);
-      ctx.bezierCurveTo(rightPts[1].x, rightPts[1].y, rightPts[0].x, rightPts[0].y, nodes[0].x, nodes[0].y);
-      ctx.closePath();
-
-      // Rounded 3D Body Shading Gradient
-      var midN = nodes[2];
-      var bGrad = ctx.createRadialGradient(midN.x, midN.y, W * 0.12, midN.x, midN.y, W * 0.68);
-      bGrad.addColorStop(0, colSpine);
-      bGrad.addColorStop(0.48, colPrimary);
-      bGrad.addColorStop(0.85, colBelly);
-      bGrad.addColorStop(1, colPrimary);
-      ctx.fillStyle = bGrad;
-      ctx.fill();
-
-      // Delicate spine line and scale sheen
-      ctx.beginPath();
-      ctx.moveTo(nodes[1].x, nodes[1].y);
-      ctx.quadraticCurveTo(nodes[2].x, nodes[2].y, nodes[3].x, nodes[3].y);
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.38)';
-      ctx.lineWidth = 1.4;
-      ctx.stroke();
-
-      // Glistening scale crescents along the dorsal line
-      for (var sc = 1; sc <= 3; sc++) {
-        var scNode = nodes[sc];
-        ctx.beginPath();
-        ctx.arc(scNode.x, scNode.y, W * 0.22, scNode.angle - 0.9, scNode.angle + 0.9);
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.42)';
-        ctx.lineWidth = 0.9;
-        ctx.stroke();
-      }
-
-      // Step D: Eyes & Snout Specular
-      for (var eyeSide = -1; eyeSide <= 1; eyeSide += 2) {
-        var eyeAng = nodes[0].angle + eyeSide * 0.72;
-        var eyeDist = L * 0.13;
-        var eyeX = nodes[0].x + Math.cos(eyeAng) * eyeDist;
-        var eyeY = nodes[0].y + Math.sin(eyeAng) * eyeDist;
-
-        ctx.beginPath();
-        ctx.arc(eyeX, eyeY, 1.4, 0, Math.PI * 2);
-        ctx.fillStyle = '#1c0802';
-        ctx.fill();
-
-        ctx.beginPath();
-        ctx.arc(eyeX - 0.4, eyeY - 0.4, 0.5, 0, Math.PI * 2);
-        ctx.fillStyle = '#ffffff';
-        ctx.fill();
-      }
+      drawPondFish(f, nodes);
     }
+
+    // 5. Blossoms resting on the surface, above the fish
+    if (koiPetals) drawSurfacePetals();
   }
 
   /* ── Aurora (sine-wave light bands) ─────────────────────────── */

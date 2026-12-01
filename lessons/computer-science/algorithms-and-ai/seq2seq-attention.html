@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Seq2Seq: Encoders, Decoders &amp; Attention · Mr. Scandrett's ClassroomOS</title>
+  <link rel="icon" type="image/svg+xml" href="../../../assets/images/favicon.svg" />
+  <meta name="description" content="How sequence-to-sequence networks translate: word embeddings, the encoder–decoder, the one-vector bottleneck, and the attention mechanism that fixed it (2013–2015)." />
+  <link rel="stylesheet" href="../../../assets/css/classroom-home.css" />
+  <link rel="stylesheet" href="../../../assets/css/lesson-print.css" />
+  <link rel="stylesheet" href="../../../assets/css/lessons/algorithms-ai-module.css" />
+  <link rel="stylesheet" href="../../../assets/css/lessons/attention-lessons.css" />
+</head>
+<body class="att-page">
+  <a class="skip-link" href="#main-content">Skip to content</a>
+  <header class="site-header">
+    <div class="nav-wrap">
+      <a class="brand" href="../../../index.html">Mr. Scandrett's ClassroomOS</a>
+      <nav class="site-nav" aria-label="Primary">
+        <ul>
+          <li><a href="../../../index.html">Home</a></li>
+          <li><a href="../../../steam-lessons.html" aria-current="page">Lessons</a></li>
+          <li><a href="../../../paths.html">Paths</a></li>
+          <li><a href="../../../showcase.html">Showcase</a></li>
+          <li><a href="../../../applications.html">Apps</a></li>
+          <li><a href="../../../library.html">Library</a></li>
+          <li><a href="../../../about.html">About</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content" class="container">
+    <section class="hero att-hero">
+      <p class="eyebrow">AI · Language models · Part 1 of 2</p>
+      <h1>Seq2Seq: teaching a network to translate</h1>
+      <p class="lede">Turn words into numbers, squeeze a sentence through one memory, find out why that fails, and fix it with <strong>attention</strong>: the idea that became the Transformer.</p>
+      <p class="att-paper">Before this: <a href="ngram-predictor.html">N-gram Predictor</a> and <a href="perceptron-lab.html">Perceptron Lab</a>. Next: <a href="attention-is-all-you-need.html">Attention Is All You Need</a>.</p>
+    </section>
+
+    <section class="section" id="big-question">
+      <div class="section-head">
+        <h2>The problem: sentences don't line up</h2>
+        <p>Translation, summarising and answering a question all turn one <strong>sequence</strong> of words into another sequence. The two are rarely the same length, and the order changes between languages.</p>
+      </div>
+      <div class="columns">
+        <article class="card">
+          <h3>An n-gram model can't do it</h3>
+          <p>The <a href="ngram-predictor.html">n-gram predictor</a> guesses the next word from the last two or three. To translate "the black cat" into Spanish you must write "el gato negro": the second Spanish word comes from the <em>third</em> English word. You need the whole sentence first.</p>
+        </article>
+        <article class="card">
+          <h3>So read everything, then write</h3>
+          <p>In 2014 Ilya Sutskever, Oriol Vinyals and Quoc Le at Google (and, in the same months, Kyunghyun Cho's team in Montréal) split the job in two: an <strong>encoder</strong> reads the whole input, then a <strong>decoder</strong> writes the output one word at a time. That is <strong>sequence to sequence</strong>, or <strong>seq2seq</strong>.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="section" id="embeddings">
+      <div class="section-head">
+        <h2>Step 0: words become vectors</h2>
+        <p>A network can only do arithmetic, so every word becomes a list of numbers called an <strong>embedding</strong>. Training nudges the numbers until words used in similar ways point in similar directions.</p>
+      </div>
+      <div class="columns">
+        <article class="card">
+          <h3>Meaning as direction</h3>
+          <p>Tomas Mikolov's <strong>word2vec</strong> (Google, 2013) learned 300-number vectors from billions of words. The surprise was that relationships became arrows you can add: <em>king − man + woman</em> lands closest to <em>queen</em>, and <em>Paris − France + Italy</em> lands near <em>Rome</em>.</p>
+        </article>
+        <article class="card">
+          <h3>Similarity is a dot product</h3>
+          <p>Multiply two vectors number by number and add up: that is the <strong>dot product</strong>. If they point the same way it is large; at right angles it is zero. Remember this one: attention is built almost entirely out of dot products.</p>
+          <div class="att-formula" aria-label="a dot b equals a1 b1 plus a2 b2 plus and so on">a · b = a₁b₁ + a₂b₂ + … + a<sub>d</sub>b<sub>d</sub></div>
+        </article>
+      </div>
+    </section>
+
+    <section class="section" id="encoder-decoder">
+      <div class="section-head">
+        <h2>The encoder–decoder</h2>
+        <p>Both halves are <strong>recurrent neural networks</strong> (RNNs): a small network applied once per word that carries a memory vector <em>h</em> from step to step.</p>
+      </div>
+      <figure class="att-figure" data-zoomable>
+        <img src="../../../assets/images/lessons/attention/seq2seq-encoder-decoder.svg" alt="Diagram: encoder cells h1 to h3 read 'the black cat'; the last state becomes one memory vector passed to decoder cells s1 to s3, which write 'el gato negro'. Dashed attention lines run from each decoder cell back to every encoder cell." width="900" height="400" />
+        <figcaption>The encoder updates its memory once per word: h<sub>t</sub> = tanh(W·h<sub>t−1</sub> + U·x<sub>t</sub>). The plain 2014 design hands the decoder only the final memory (yellow). Attention (dashed, 2014–15) lets every decoder step look back at all of h₁…h₃.</figcaption>
+      </figure>
+      <div class="columns">
+        <article class="card">
+          <h3>Decoding, one word at a time</h3>
+          <p>The decoder starts from the memory and a <code>&lt;start&gt;</code> token, outputs a probability for every word in its vocabulary, picks one, then feeds that word back in as its next input. It stops when it writes <code>&lt;end&gt;</code>. This loop is called <strong>autoregressive</strong> generation, and chatbots still write this way today.</p>
+        </article>
+        <article class="card">
+          <h3>A strange trick that worked</h3>
+          <p>Sutskever's team found the network translated better when the English sentence was fed in <em>backwards</em>. Reversing put "the" right next to "el", shortening the distance between the first words. That a hack like this helped was a clue: the memory was the weak point.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="section" id="bottleneck-lab">
+      <div class="section-head">
+        <h2>Lab 1: squeeze a sentence through one memory</h2>
+        <p>This is a real (untrained) RNN encoder with an 8-number memory. For each word, the lab nudges that word's vector and measures how far the <em>final</em> memory moves. That is how much of the word survived.</p>
+      </div>
+      <div class="att-lab" data-memory-ignore>
+        <div class="att-controls">
+          <label for="s2s-sentence" class="att-sr">Sentence to encode</label>
+          <input id="s2s-sentence" type="text" value="the agreement on the European Economic Area was signed in August 1992" />
+          <button type="button" data-s2s-sentence="the black cat sleeps">Short</button>
+          <button type="button" data-s2s-sentence="the old man who lived by the sea with his dog and his three grey cats said that the storm last winter had broken every window in the house">Very long</button>
+        </div>
+        <div class="att-two-col">
+          <div>
+            <h4>How much each word still moves the final memory</h4>
+            <div id="s2s-influence" aria-live="polite"></div>
+          </div>
+          <div>
+            <h4>Steps each word travels to reach the decoder</h4>
+            <div id="s2s-paths"></div>
+            <p>With attention, every word is <strong>1 step</strong> away.</p>
+          </div>
+        </div>
+        <p>Final memory (all the decoder gets): <code id="s2s-memory"></code></p>
+        <p class="att-readout" id="s2s-bottleneck-readout" aria-live="polite"></p>
+      </div>
+      <div class="columns">
+        <article class="card">
+          <h3>Why it fades</h3>
+          <p>Every step multiplies the old memory by the same weights and squashes it with tanh. Multiply anything by a number a bit under 1 twenty times and it shrinks toward nothing. During training the same thing happens to the error signal on its way back: the <strong>vanishing gradient</strong>. LSTM cells (Hochreiter &amp; Schmidhuber, 1997) add gates that protect the memory, which is why Sutskever used them, but one fixed-size vector still has to hold the whole sentence.</p>
+        </article>
+        <article class="card">
+          <h3>Try it</h3>
+          <ul>
+            <li>Press <strong>Very long</strong>. How much of "the old man" is left?</li>
+            <li>Change only the first word. Does the memory change much? Change the last word.</li>
+            <li>Bahdanau's team found plain encoder–decoders fell apart on sentences longer than about 30 words. How long must your sentence be before the first word drops under 10%?</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <section class="section" id="attention">
+      <div class="section-head">
+        <h2>The fix: let the decoder look back</h2>
+        <p>Dzmitry Bahdanau, Kyunghyun Cho and Yoshua Bengio (2014) kept <em>every</em> encoder memory h₁, h₂, … instead of only the last. Before writing each word, the decoder scores how relevant each source word is right now, and blends the memories by those scores.</p>
+      </div>
+      <ol class="rhythm">
+        <li><strong>Score.</strong> Compare the decoder's current state with every encoder state: one number per source word. (Bahdanau used a small network; Luong, Pham &amp; Manning in 2015 showed a plain dot product works just as well.)</li>
+        <li><strong>Softmax.</strong> Turn the scores into weights that are all positive and add up to 100%.</li>
+        <li><strong>Blend.</strong> The <strong>context vector</strong> is the weighted sum of encoder states. Mostly "cat"? Then the context is mostly h<sub>cat</sub>.</li>
+        <li><strong>Write.</strong> The decoder uses its own state plus the context to choose the next word.</li>
+      </ol>
+      <div class="att-formula" aria-label="weight of source word j equals e to the score j over the sum of e to every score; context equals the sum of weight j times h j">α<sub>j</sub> = e<sup>score<sub>j</sub></sup> ⁄ Σ<sub>k</sub> e<sup>score<sub>k</sub></sup> &nbsp;&nbsp;&nbsp; context = Σ<sub>j</sub> α<sub>j</sub> h<sub>j</sub></div>
+    </section>
+
+    <section class="section" id="decoder-lab">
+      <div class="section-head">
+        <h2>Lab 2: watch the decoder look back</h2>
+        <p>Step through a translation. Each row of the grid is a word the decoder wrote; the shading shows where it looked. The vectors here come from a small dictionary rather than training, so the pattern is clean, but the scoring, softmax and blending are the real calculation.</p>
+      </div>
+      <div class="att-lab" data-memory-ignore>
+        <div class="att-controls">
+          <label>Sentence <select id="s2s-pair"></select></label>
+          <label for="s2s-sharpness">Sharpness <input id="s2s-sharpness" type="range" min="0.5" max="12" step="0.5" value="6" /> <output id="s2s-sharpness-value" for="s2s-sharpness">6.0</output></label>
+          <button id="s2s-next" type="button">Write next word →</button>
+          <button id="s2s-all" type="button">Finish</button>
+          <button id="s2s-reset" type="button">Start over</button>
+        </div>
+        <p id="s2s-pair-note"></p>
+        <p>Decoder output: <strong id="s2s-output" aria-live="polite"></strong></p>
+        <div class="att-stack">
+          <div>
+            <h4>Alignment (rows: written · columns: source)</h4>
+            <div id="s2s-heatmap"></div>
+          </div>
+          <div>
+            <h4>Attention for the current word</h4>
+            <div id="s2s-focus"></div>
+          </div>
+        </div>
+        <p class="att-readout" id="s2s-decoder-readout" aria-live="polite"></p>
+      </div>
+      <div class="columns">
+        <article class="card">
+          <h3>What to notice</h3>
+          <ul>
+            <li>In the French sentence the bright squares run down the diagonal, then <strong>cross back</strong> for "zone économique européenne". Bahdanau's paper printed this exact pattern from a trained network; nobody told it the grammar.</li>
+            <li>In German and Japanese the verb waits until the end, so the last row jumps all the way to the left.</li>
+            <li>Drag <strong>Sharpness</strong> to 1. The attention smears across the sentence: a network that hasn't learned confident weights yet.</li>
+          </ul>
+        </article>
+        <article class="card">
+          <h3>Why it mattered</h3>
+          <p>Attention made long sentences work, and it gave people a picture of what a network was "looking at". In 2016 Google Translate switched to a seq2seq network with attention (GNMT), and in human ratings its translation errors fell by about 60% on average compared with the old phrase-based system.</p>
+          <p>One problem was left: the RNN still reads one word at a time, so it can't use thousands of processors at once. In 2017 a Google team asked what happens if you keep the attention and <strong>throw the RNN away</strong>. <a href="attention-is-all-you-need.html">Continue to Part 2 →</a></p>
+        </article>
+      </div>
+    </section>
+
+    <section class="section" id="timeline">
+      <div class="section-head">
+        <h2>From counting words to attention</h2>
+      </div>
+      <ol data-timeline data-timeline-title="Language models before the Transformer">
+        <li data-when="1948" data-label="Shannon's n-grams">Claude Shannon predicts English letters and words from the ones before them in "A Mathematical Theory of Communication".</li>
+        <li data-when="1986" data-label="Backpropagation">Rumelhart, Hinton and Williams show how to train networks with hidden layers, including recurrent ones.</li>
+        <li data-when="1997" data-label="LSTM">Hochreiter and Schmidhuber add gates to the RNN memory so it can hold information for longer.</li>
+        <li data-when="2003" data-label="Neural language model">Bengio and colleagues learn word vectors and next-word prediction together in one network.</li>
+        <li data-when="2013" data-label="word2vec">Mikolov's team at Google trains word vectors fast enough to use billions of words; vector arithmetic captures analogies.</li>
+        <li data-when="2014" data-label="Seq2seq" data-major>Sutskever, Vinyals and Le (Google) and Cho et al. (Montréal) translate with an encoder–decoder.</li>
+        <li data-when="2014" data-label="Attention">Bahdanau, Cho and Bengio let the decoder look back at every encoder state.</li>
+        <li data-when="2016" data-label="Google Neural Machine Translation">Google Translate switches to a deep LSTM seq2seq network with attention.</li>
+        <li data-when="2017" data-label="The Transformer" data-major>Vaswani and colleagues publish "Attention Is All You Need" and drop the RNN entirely.</li>
+      </ol>
+    </section>
+
+    <section class="section" id="vocabulary">
+      <div class="section-head"><h2>Key words</h2></div>
+      <dl class="att-glossary">
+        <div><dt>Embedding</dt><dd>The list of numbers a network uses for a word. Similar words get similar vectors.</dd></div>
+        <div><dt>Encoder</dt><dd>The half that reads the input sequence and turns it into vectors.</dd></div>
+        <div><dt>Decoder</dt><dd>The half that writes the output one token at a time, feeding each choice back in.</dd></div>
+        <div><dt>Hidden state</dt><dd>The RNN's memory vector, updated after every word.</dd></div>
+        <div><dt>Bottleneck</dt><dd>Forcing the whole input through one fixed-size vector, so long inputs lose detail.</dd></div>
+        <div><dt>Attention</dt><dd>Scoring every input position, turning the scores into weights with softmax, and blending by those weights.</dd></div>
+        <div><dt>Context vector</dt><dd>The attention-weighted blend of encoder states used for one output word.</dd></div>
+        <div><dt>Softmax</dt><dd>Turns any list of scores into positive weights that sum to 1; bigger scores get much bigger shares.</dd></div>
+      </dl>
+    </section>
+
+    <section class="section" id="check">
+      <div class="section-head"><h2>Check your understanding</h2></div>
+      <div class="columns">
+        <article class="card">
+          <ol>
+            <li>Why can't an n-gram model translate "the black cat" into "el gato negro"?</li>
+            <li>In your own words, what is the bottleneck in a plain seq2seq model? Use Lab 1 as evidence.</li>
+            <li>Scores for three source words are 2, 0 and 0. Roughly what share does softmax give the first? (Hint: e² ≈ 7.4.)</li>
+            <li>Why did reversing the input sentence help Sutskever's model?</li>
+          </ol>
+          <details>
+            <summary>Answers</summary>
+            <ol>
+              <li>It only sees the last few words, and it predicts the same language it reads. The Spanish word order depends on words that come later in the English.</li>
+              <li>Everything about the input must fit in one fixed-size memory, and each new word partly overwrites the old ones, so early words fade.</li>
+              <li>7.4 ÷ (7.4 + 1 + 1) ≈ 79%.</li>
+              <li>The first source words ended up next to the first target words, so the network had short paths for the start of the sentence.</li>
+            </ol>
+          </details>
+        </article>
+        <article class="card">
+          <h3>Discuss</h3>
+          <ul>
+            <li>The alignment grid looks like the network "understands" grammar. Is a heatmap of weights the same thing as understanding? Compare with the <a href="ai-eliza.html">ELIZA</a> lesson.</li>
+            <li>Where else do you turn one sequence into another? (Speech to text, music to sheet music, code to comments.)</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <section class="section" id="sources">
+      <div class="section-head"><h2>Sources &amp; further reading</h2></div>
+      <article class="card">
+        <ul class="rhythm">
+          <li><span>2014</span><strong>Sutskever, I., Vinyals, O., &amp; Le, Q. V. "Sequence to Sequence Learning with Neural Networks." NeurIPS 2014. arXiv:1409.3215.</strong></li>
+          <li><span>2014</span><strong>Cho, K., et al. "Learning Phrase Representations using RNN Encoder–Decoder for Statistical Machine Translation." EMNLP 2014. arXiv:1406.1078.</strong></li>
+          <li><span>2014</span><strong>Bahdanau, D., Cho, K., &amp; Bengio, Y. "Neural Machine Translation by Jointly Learning to Align and Translate." ICLR 2015. arXiv:1409.0473.</strong></li>
+          <li><span>2015</span><strong>Luong, M.-T., Pham, H., &amp; Manning, C. D. "Effective Approaches to Attention-based Neural Machine Translation." EMNLP 2015. arXiv:1508.04025.</strong></li>
+          <li><span>2013</span><strong>Mikolov, T., et al. "Efficient Estimation of Word Representations in Vector Space." arXiv:1301.3781.</strong></li>
+          <li><span>2016</span><strong>Wu, Y., et al. "Google's Neural Machine Translation System." arXiv:1609.08144.</strong></li>
+          <li><span>1997</span><strong>Hochreiter, S., &amp; Schmidhuber, J. "Long Short-Term Memory." <em>Neural Computation</em> 9(8), 1735–1780.</strong></li>
+        </ul>
+      </article>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p><a href="../../../steam-lessons.html">Back to Lessons</a></p>
+  </footer>
+
+  <script src="../../../assets/js/lessons/attention-kit.js"></script>
+  <script src="../../../assets/js/lessons/attention-ui.js"></script>
+  <script src="../../../assets/js/lessons/seq2seq-lab.js"></script>
+  <script src="../../../assets/js/theme-registry.js"></script>
+  <script src="../../../assets/js/nav-mobile.js"></script>
+  <script src="../../../assets/js/lesson-print-button.js"></script>
+  <script src="../../../assets/js/lessons/algorithms-ai-module.js"></script>
+  <script src="../../../assets/js/photo-lightbox.js"></script>
+</body>
+</html>
