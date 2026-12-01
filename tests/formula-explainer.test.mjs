@@ -552,7 +552,9 @@ test('Auto-loads on real viscosimeter and navier-stokes lesson pages without err
           assert.equal(await page.locator('script[data-page-module="formula-explainer"]').count(), 0,
             'formulas below the fold do not load the explorer at startup');
         }
-        await page.locator('.cl-formula-box').first().scrollIntoViewIfNeeded();
+        // Plain DOM scroll: Playwright's scrollIntoViewIfNeeded waits for the box to stop moving,
+        // which can outlast its timeout while the page's sims are still laying out under load.
+        await page.locator('.cl-formula-box').first().evaluate(el => el.scrollIntoView({ block: 'center' }));
         await page.waitForSelector('.cos-fx-box .cos-fx-token', { timeout: 6000 });
         const tokenCount = await page.locator('.cos-fx-box .cos-fx-token').count();
         assert.ok(tokenCount >= 8, `Expected tokens on ${rel} (${width}px), got ${tokenCount}`);
