@@ -69,6 +69,29 @@ import { analyzeHand, assessFrame, PoseStabilizer, CommandDetector, SwipeDetecto
 
       /* ── Speech Synthesis AI Tutor ── */
       var isSpeaking = false;
+      function resetVoiceBtn() {
+        isSpeaking = false;
+        btnVoice.innerHTML = "<span>🔊 Read Step-by-Step Explanation</span>";
+        btnVoice.setAttribute("aria-pressed", "false");
+      }
+      function speechFriendlyMath(raw) {
+        return raw
+          .replace(/[$_#\\*]/g, "")
+          .replace(/²/g, " squared")
+          .replace(/³/g, " cubed")
+          .replace(/π/g, " pi ")
+          .replace(/θ/g, " theta ")
+          .replace(/∠/g, " angle ")
+          .replace(/Δ/g, " triangle ")
+          .replace(/√/g, " square root of ")
+          .replace(/°/g, " degrees")
+          .replace(/×/g, " times ")
+          .replace(/−/g, " minus ")
+          .replace(/½/g, " one half ")
+          .replace(/⊥/g, " perpendicular to ")
+          .replace(/\s+/g, " ")
+          .trim();
+      }
       btnVoice.addEventListener("click", function () {
         if (!("speechSynthesis" in window)) {
           showToast("Speech is not supported on this device. Read the step-by-step text instead.");
@@ -76,29 +99,39 @@ import { analyzeHand, assessFrame, PoseStabilizer, CommandDetector, SwipeDetecto
         }
         if (isSpeaking) {
           window.speechSynthesis.cancel();
-          isSpeaking = false;
-          btnVoice.innerHTML = "<span>🔊 Read Step-by-Step Explanation</span>"; btnVoice.setAttribute("aria-pressed", "false");
+          resetVoiceBtn();
           return;
         }
-        var text = aiStepText.innerText.replace(/[$_#\\*]/g, "");
+        var text = speechFriendlyMath(aiStepText.innerText);
         btnVoice.setAttribute("aria-pressed", "true");
         var utterance = new SpeechSynthesisUtterance(text);
-        utterance.rate = 1.0;
+        utterance.rate = 0.98;
         utterance.pitch = 1.0;
-        utterance.onend = function () {
-          isSpeaking = false;
-          btnVoice.innerHTML = "<span>🔊 Read Step-by-Step Explanation</span>"; btnVoice.setAttribute("aria-pressed", "false");
-        };
+        utterance.onend = resetVoiceBtn;
+        utterance.onerror = resetVoiceBtn;
         isSpeaking = true;
         btnVoice.innerHTML = "<span>⏹ Stop Audio Explanation</span>";
         window.speechSynthesis.speak(utterance);
       });
 
+      var toastTimer = null;
       function showToast(msg) {
         aiToast.textContent = msg;
         announce(msg.replace(/[✨⚠️📹🧹]/g, "").trim(), true);
         aiToast.classList.add("show");
-        setTimeout(function () { aiToast.classList.remove("show"); }, 2600);
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          aiToast.classList.remove("show");
+          toastTimer = null;
+        }, 2600);
+      }
+
+      function frac(num, den) {
+        return '<span class="bb-frac"><span>' + num + '</span><span>' + den + '</span></span>';
+      }
+
+      function prefersReducedMotion() {
+        return window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       }
 
       /* ── 2D Geometry Model ── */
@@ -113,6 +146,11 @@ import { analyzeHand, assessFrame, PoseStabilizer, CommandDetector, SwipeDetecto
       };
 
       var draggingPoint = null;
+      var draggingBody = null;
+      var hoveredHandle = null;
+      var snapGuides = [];
+      var snapPulse = null;
+      var lastSolvedTri = null;
 
       /* ── 2D Chalkboard Drawing & Recognition ── */
       var chalkCtx = chalkCanvas.getContext("2d");
@@ -149,6 +187,8 @@ import { analyzeHand, assessFrame, PoseStabilizer, CommandDetector, SwipeDetecto
         activePointerId = null;
         isDrawing = false;
         draggingPoint = null;
+        draggingBody = null;
+        snapGuides = [];
         currentStroke = [];
         airInkStroke = null;
         try { chalkCanvas.releasePointerCapture(pointerId); } catch (_) {}
@@ -175,6 +215,22 @@ import { analyzeHand, assessFrame, PoseStabilizer, CommandDetector, SwipeDetecto
       var recentStrokes = [];
       var multiStrokeTimer = null;
 
+      function triggerSnapPulse(x, y, radius) {
+        if (prefersReducedMotion()) return;
+        snapPulse = { x: x, y: y, r: Math.max(36, radius || 70), start: performance.now(), duration: 240 };
+        function tick() {
+          if (!snapPulse) return;
+          draw2D();
+          if (snapPulse && performance.now() - snapPulse.start < snapPulse.duration) {
+            requestAnimationFrame(tick);
+          } else {
+            snapPulse = null;
+            draw2D();
+          }
+        }
+        requestAnimationFrame(tick);
+      }
+
       function applyRecognition(rec) {
         if (!rec) return;
         snapshotState();
@@ -191,19 +247,28 @@ import { analyzeHand, assessFrame, PoseStabilizer, CommandDetector, SwipeDetecto
           showToast((rec.msg || "✨ Shape recognized: Circle (A = πr²)") + confTag);
           curMode = "circle";
           updateToolbarButtons();
+          triggerSnapPulse(geom2D.circle.cx, geom2D.circle.cy, geom2D.circle.r);
           draw2D();
         } else if (rec.type === "triangle") {
           geom2D.type = "triangle";
           geom2D.pts = rec.pts;
+          var cxT = (rec.pts[0].x + rec.pts[1].x + rec.pts[2].x) / 3;
+          var cyT = (rec.pts[0].y + rec.pts[1].y + rec.pts[2].y) / 3;
+          var maxDistT = Math.max(
+            Math.hypot(rec.pts[0].x - cxT, rec.pts[0].y - cyT),
+            Math.hypot(rec.pts[1].x - cxT, rec.pts[1].y - cyT),
+            Math.hypot(rec.pts[2].x - cxT, rec.pts[2].y - cyT)
+          );
           showToast((rec.msg || "✨ Shape recognized: Triangle (ΔABC)") + confTag);
           curMode = "triangle";
           updateToolbarButtons();
+          triggerSnapPulse(cxT, cyT, maxDistT);
           draw2D();
         } else if (rec.type === "cube_hint") {
           showToast((rec.msg || "✨ Shape recognized: 3D Rectangular Prism / Cube") + confTag);
           switchTo3D("cube");
         } else if (rec.type === "prism_hint") {
-          showToast((rec.msg || "✨ Shape recognized:Polygonal Base → 3D Irregular Prism") + confTag);
+          showToast((rec.msg || "✨ Shape recognized: Polygonal Base → 3D Irregular Prism") + confTag);
           switchTo3D("prism");
         } else if (rec.type === "cone_hint") {
           showToast((rec.msg || "✨ Shape recognized: 3D Cone & Sector Net") + confTag);
@@ -712,6 +777,107 @@ import { analyzeHand, assessFrame, PoseStabilizer, CommandDetector, SwipeDetecto
         }
       }
 
+      function drawPillLabel(ctx, text, x, y, opts) {
+        var o = opts || {};
+        ctx.save();
+        ctx.font = o.font || "600 12px 'Board Sans', system-ui, sans-serif";
+        var padX = o.padX !== undefined ? o.padX : 7;
+        var padY = o.padY !== undefined ? o.padY : 4;
+        var m = ctx.measureText(text);
+        var bw = m.width + padX * 2;
+        var bh = 18 + (padY - 4) * 2;
+        var rx = x - bw / 2, ry = y - bh / 2;
+        ctx.fillStyle = o.bg || "rgba(22, 26, 35, 0.86)";
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(rx, ry, bw, bh, 6);
+        else ctx.rect(rx, ry, bw, bh);
+        ctx.fill();
+        if (o.border) {
+          ctx.strokeStyle = o.border;
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        }
+        ctx.fillStyle = o.color || "#eef2f8";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(text, x, y + 0.5);
+        ctx.restore();
+      }
+
+      function outwardEdgeNormal(p1, p2, centroid) {
+        var dx = p2.x - p1.x, dy = p2.y - p1.y;
+        var len = Math.max(1e-4, Math.hypot(dx, dy));
+        var nx = -dy / len, ny = dx / len;
+        var mx = (p1.x + p2.x) / 2, my = (p1.y + p2.y) / 2;
+        if (nx * (mx - centroid.x) + ny * (my - centroid.y) < 0) {
+          nx = -nx; ny = -ny;
+        }
+        return { x: nx, y: ny };
+      }
+
+      function drawAngleArc(ctx, V, U, W, deg, isUnknown, isRight) {
+        var dU = Math.hypot(U.x - V.x, U.y - V.y);
+        var dW = Math.hypot(W.x - V.x, W.y - V.y);
+        if (dU < 42 || dW < 42) return;
+        var uX = (U.x - V.x) / dU, uY = (U.y - V.y) / dU;
+        var wX = (W.x - V.x) / dW, wY = (W.y - V.y) / dW;
+        if (isRight) {
+          var sq = 11;
+          ctx.save();
+          ctx.beginPath();
+          ctx.moveTo(V.x + uX * sq, V.y + uY * sq);
+          ctx.lineTo(V.x + uX * sq + wX * sq, V.y + uY * sq + wY * sq);
+          ctx.lineTo(V.x + wX * sq, V.y + wY * sq);
+          ctx.strokeStyle = isUnknown ? "#fb7185" : "rgba(147, 197, 253, 0.85)";
+          ctx.lineWidth = 1.6;
+          ctx.stroke();
+          ctx.restore();
+          return;
+        }
+        var rad = Math.min(26, Math.min(dU, dW) * 0.28);
+        var a1 = Math.atan2(uY, uX);
+        var a2 = Math.atan2(wY, wX);
+        var diff = a2 - a1;
+        while (diff <= -Math.PI) diff += 2 * Math.PI;
+        while (diff > Math.PI) diff -= 2 * Math.PI;
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(V.x, V.y);
+        ctx.arc(V.x, V.y, rad, a1, a1 + diff, diff < 0);
+        ctx.closePath();
+        ctx.fillStyle = isUnknown ? "rgba(251, 113, 133, 0.24)" : "rgba(96, 165, 250, 0.14)";
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(V.x, V.y, rad, a1, a1 + diff, diff < 0);
+        ctx.strokeStyle = isUnknown ? "#fb7185" : "rgba(147, 197, 253, 0.55)";
+        ctx.lineWidth = isUnknown ? 2 : 1.4;
+        ctx.stroke();
+        if (rad >= 16) {
+          var bisX = uX + wX, bisY = uY + wY;
+          var bisLen = Math.hypot(bisX, bisY);
+          if (bisLen > 1e-3) {
+            var labelR = rad + 13;
+            var lx = V.x + (bisX / bisLen) * labelR;
+            var ly = V.y + (bisY / bisLen) * labelR;
+            ctx.font = "600 11px 'Board Sans', system-ui, sans-serif";
+            ctx.fillStyle = isUnknown ? "#fda4af" : "rgba(226, 232, 240, 0.86)";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText(isUnknown ? "θ" : deg.toFixed(0) + "°", lx, ly);
+          }
+        }
+        ctx.restore();
+      }
+
+      function pointInTriangle(px, py, a, b, c) {
+        var d1 = (px - b.x) * (a.y - b.y) - (a.x - b.x) * (py - b.y);
+        var d2 = (px - c.x) * (b.y - c.y) - (b.x - c.x) * (py - c.y);
+        var d3 = (px - a.x) * (c.y - a.y) - (c.x - a.x) * (py - a.y);
+        var hasNeg = (d1 < 0) || (d2 < 0) || (d3 < 0);
+        var hasPos = (d1 > 0) || (d2 > 0) || (d3 > 0);
+        return !(hasNeg && hasPos);
+      }
+
       function draw2D() {
         if (curMode.startsWith("3d")) {
           chalkCanvas.style.display = "none";
@@ -728,6 +894,21 @@ import { analyzeHand, assessFrame, PoseStabilizer, CommandDetector, SwipeDetecto
         chalkCtx.clearRect(0, 0, w, h);
         drawGrid(chalkCtx, w, h);
 
+        // Snap alignment guide lines (shown briefly while dragging a vertex)
+        if (snapGuides.length) {
+          chalkCtx.save();
+          chalkCtx.setLineDash([4, 4]);
+          chalkCtx.strokeStyle = "rgba(250, 204, 21, 0.42)";
+          chalkCtx.lineWidth = 1;
+          snapGuides.forEach(function (g) {
+            chalkCtx.beginPath();
+            chalkCtx.moveTo(g.x1, g.y1);
+            chalkCtx.lineTo(g.x2, g.y2);
+            chalkCtx.stroke();
+          });
+          chalkCtx.restore();
+        }
+
         if (geom2D.type === "triangle") {
           triangleCtrls.style.display = "flex";
           circleCtrls.style.display = "none";
@@ -735,9 +916,12 @@ import { analyzeHand, assessFrame, PoseStabilizer, CommandDetector, SwipeDetecto
 
           // All maths lives in geometry-engine.mjs (full precision, guarded, tested)
           var T = solveTriangle(pA, pB, pC, SCALE);
+          lastSolvedTri = T;
           var a = T.a, b = T.b, c = T.c;
           var angA = T.angA, angB = T.angB, angC = T.angC;
           var area = T.area, perim = T.perim;
+          var unk = selUnknown.value;
+          var cent = { x: (pA.x + pB.x + pC.x) / 3, y: (pA.y + pB.y + pC.y) / 3 };
 
           // Fill triangle
           chalkCtx.beginPath();
@@ -745,97 +929,139 @@ import { analyzeHand, assessFrame, PoseStabilizer, CommandDetector, SwipeDetecto
           chalkCtx.lineTo(pB.x, pB.y);
           chalkCtx.lineTo(pC.x, pC.y);
           chalkCtx.closePath();
-          chalkCtx.fillStyle = "rgba(73,133,223,0.24)";
+          chalkCtx.fillStyle = "rgba(53, 108, 229, 0.20)";
           chalkCtx.fill();
 
-          chalkCtx.strokeStyle = "#38bdf8";
-          chalkCtx.lineWidth = 3;
+          chalkCtx.lineJoin = "round";
+          chalkCtx.strokeStyle = "#60a5fa";
+          chalkCtx.lineWidth = 2.8;
           chalkCtx.stroke();
 
+          if (T.valid) {
+            drawAngleArc(chalkCtx, pA, pB, pC, angA, false, Math.abs(angA - 90) < 0.6);
+            drawAngleArc(chalkCtx, pB, pA, pC, angB, unk === "angle-b", Math.abs(angB - 90) < 0.6);
+            drawAngleArc(chalkCtx, pC, pA, pB, angC, false, Math.abs(angC - 90) < 0.6);
+          }
+
           // Altitude calculation
-          // Project C onto line AB
           var dx = pB.x - pA.x, dy = pB.y - pA.y;
+          var baseLen = Math.max(1e-4, Math.hypot(dx, dy));
           var pD = { x: pA.x + T.u * dx, y: pA.y + T.u * dy }; // foot of altitude
           var altVal = T.h, d1 = T.d1, d2 = T.d2;
 
           var dropAlt = chkAltitude.checked && T.valid;
           if (dropAlt) {
+            // If altitude foot lies outside AB, show dashed extension from nearer base vertex to D
+            if (!T.footInside) {
+              var nearBase = T.u < 0 ? pA : pB;
+              chalkCtx.beginPath();
+              chalkCtx.setLineDash([4, 4]);
+              chalkCtx.moveTo(nearBase.x, nearBase.y);
+              chalkCtx.lineTo(pD.x, pD.y);
+              chalkCtx.strokeStyle = "rgba(250, 204, 21, 0.58)";
+              chalkCtx.lineWidth = 1.6;
+              chalkCtx.stroke();
+              chalkCtx.setLineDash([]);
+            }
+
             // Draw altitude line
             chalkCtx.beginPath();
             chalkCtx.setLineDash([5, 5]);
             chalkCtx.moveTo(pC.x, pC.y);
             chalkCtx.lineTo(pD.x, pD.y);
             chalkCtx.strokeStyle = "#fb7185";
-            chalkCtx.lineWidth = 2.5;
+            chalkCtx.lineWidth = 2.4;
             chalkCtx.stroke();
             chalkCtx.setLineDash([]);
 
             // Altitude foot D marker
             chalkCtx.beginPath();
-            chalkCtx.arc(pD.x, pD.y, 5, 0, Math.PI * 2);
+            chalkCtx.arc(pD.x, pD.y, 4.5, 0, Math.PI * 2);
             chalkCtx.fillStyle = "#fb7185";
             chalkCtx.fill();
 
             // Right-angle symbol at foot D
-            var normX = -(dy) / Math.hypot(dx, dy);
-            var normY = (dx) / Math.hypot(dx, dy);
+            var normX = -dy / baseLen, normY = dx / baseLen;
             if (normX * (pC.x - pD.x) + normY * (pC.y - pD.y) < 0) { normX = -normX; normY = -normY; }
-            var tangX = dx / Math.hypot(dx, dy);
-            var tangY = dy / Math.hypot(dx, dy);
-            var sqSz = 12;
+            var tangX = dx / baseLen, tangY = dy / baseLen;
+            if (T.footInside) {
+              if (T.u > 0.5) { tangX = -tangX; tangY = -tangY; }
+            } else if (T.u > 1) {
+              tangX = -tangX; tangY = -tangY;
+            }
+            var sqSz = 11;
             chalkCtx.beginPath();
             chalkCtx.moveTo(pD.x + tangX * sqSz, pD.y + tangY * sqSz);
             chalkCtx.lineTo(pD.x + tangX * sqSz + normX * sqSz, pD.y + tangY * sqSz + normY * sqSz);
             chalkCtx.lineTo(pD.x + normX * sqSz, pD.y + normY * sqSz);
             chalkCtx.strokeStyle = "#facc15";
-            chalkCtx.lineWidth = 1.5;
+            chalkCtx.lineWidth = 1.6;
             chalkCtx.stroke();
 
-            // Label altitude h
-            chalkCtx.font = "bold 12px 'Board Sans', system-ui";
-            chalkCtx.fillStyle = "#fb7185";
-            chalkCtx.fillText("h=" + fmt(altVal,2), (pC.x + pD.x)/2 + 8, (pC.y + pD.y)/2);
+            // Altitude pill label offset cleanly from line CD
+            var hMidX = (pC.x + pD.x) / 2, hMidY = (pC.y + pD.y) / 2;
+            var hLabel = unk === "altitude-h" ? "h (unknown)" : "h = " + fmt(altVal, 2);
+            drawPillLabel(chalkCtx, hLabel, hMidX + tangX * 34, hMidY + tangY * 34, {
+              color: "#fda4af", border: "rgba(251, 113, 133, 0.45)"
+            });
           }
 
-          // Draggable handles
-          [pA, pB, pC].forEach(function (pt) {
-            if (document.activeElement === chalkCanvas && geom2D.pts[selectedVertex] === pt) {
-              chalkCtx.beginPath();
-              chalkCtx.arc(pt.x, pt.y, 15, 0, Math.PI * 2);
-              chalkCtx.strokeStyle = "#facc15";
-              chalkCtx.lineWidth = 3;
-              chalkCtx.stroke();
-            }
-            chalkCtx.beginPath();
-            chalkCtx.arc(pt.x, pt.y, 11, 0, Math.PI * 2);
-            chalkCtx.fillStyle = "#fff";
-            chalkCtx.fill();
-            chalkCtx.strokeStyle = "#10b981";
-            chalkCtx.lineWidth = 2.5;
-            chalkCtx.stroke();
+          // Outward side labels
+          var nC = outwardEdgeNormal(pA, pB, cent);
+          var nA = outwardEdgeNormal(pB, pC, cent);
+          var nB = outwardEdgeNormal(pA, pC, cent);
 
-            chalkCtx.font = "bold 13px 'Board Sans', system-ui";
-            chalkCtx.fillStyle = "#facc15";
-            chalkCtx.fillText(pt.label, pt.x - 4, pt.y - 14);
+          var labelC = unk === "side-c" ? "x (unknown)" : "c = " + c.toFixed(1);
+          var labelA = "a = " + a.toFixed(1);
+          var labelB = "b = " + b.toFixed(1);
+
+          drawPillLabel(chalkCtx, labelC, (pA.x + pB.x) / 2 + nC.x * 22, (pA.y + pB.y) / 2 + nC.y * 22, {
+            color: unk === "side-c" ? "#fda4af" : "#f1f5f9",
+            border: unk === "side-c" ? "rgba(251, 113, 133, 0.5)" : "rgba(148, 163, 184, 0.25)"
+          });
+          drawPillLabel(chalkCtx, labelA, (pB.x + pC.x) / 2 + nA.x * 24, (pB.y + pC.y) / 2 + nA.y * 24, {
+            border: "rgba(148, 163, 184, 0.25)"
+          });
+          drawPillLabel(chalkCtx, labelB, (pA.x + pC.x) / 2 + nB.x * 24, (pA.y + pC.y) / 2 + nB.y * 24, {
+            border: "rgba(148, 163, 184, 0.25)"
           });
 
-          // Labels on sides
-          var unk = selUnknown.value;
-          chalkCtx.font = "600 12px 'Board Sans', system-ui";
-          chalkCtx.fillStyle = "#ecfdf5";
+          // Draggable vertex handles with hover & focus halos
+          [pA, pB, pC].forEach(function (pt) {
+            var isFocused = document.activeElement === chalkCanvas && geom2D.pts[selectedVertex] === pt;
+            var isHovered = (hoveredHandle && hoveredHandle.pt === pt) || draggingPoint === pt;
+            if (isHovered || isFocused) {
+              chalkCtx.beginPath();
+              chalkCtx.arc(pt.x, pt.y, 17, 0, Math.PI * 2);
+              chalkCtx.fillStyle = isFocused ? "rgba(250, 204, 21, 0.22)" : "rgba(96, 165, 250, 0.24)";
+              chalkCtx.fill();
+              if (isFocused) {
+                chalkCtx.strokeStyle = "#facc15";
+                chalkCtx.lineWidth = 2.5;
+                chalkCtx.stroke();
+              }
+            }
+            chalkCtx.beginPath();
+            chalkCtx.arc(pt.x, pt.y, 10, 0, Math.PI * 2);
+            chalkCtx.fillStyle = "#fff";
+            chalkCtx.fill();
+            chalkCtx.strokeStyle = "#356ce5";
+            chalkCtx.lineWidth = 2.8;
+            chalkCtx.stroke();
 
-          var labelC = unk === "side-c" ? "x (UNKNOWN)" : "c = " + c.toFixed(1);
-          var labelB = "b = " + b.toFixed(1);
-          var labelA = "a = " + a.toFixed(1);
-          if (unk === "side-c") chalkCtx.fillStyle = "#fb7185";
-          chalkCtx.fillText(labelC, (pA.x + pB.x)/2 - 16, (pA.y + pB.y)/2 + 20);
-
-          chalkCtx.fillStyle = "#ecfdf5";
-          chalkCtx.fillText(labelA, (pB.x + pC.x)/2 + 10, (pB.y + pC.y)/2);
-          chalkCtx.fillText(labelB, (pA.x + pC.x)/2 - 42, (pA.y + pC.y)/2);
+            var vDirX = pt.x - cent.x, vDirY = pt.y - cent.y;
+            var vLen = Math.max(1e-4, Math.hypot(vDirX, vDirY));
+            chalkCtx.font = "700 13px 'Board Sans', system-ui, sans-serif";
+            chalkCtx.fillStyle = "#facc15";
+            chalkCtx.textAlign = "center";
+            chalkCtx.textBaseline = "middle";
+            chalkCtx.fillText(pt.label, pt.x + (vDirX / vLen) * 22, pt.y + (vDirY / vLen) * 22);
+          });
+          chalkCtx.textAlign = "left";
+          chalkCtx.textBaseline = "alphabetic";
 
           // Update sidebar inspector
-          entityTitle.textContent = "📐 Triangle Deconstruction";
+          entityTitle.textContent = "Triangle Deconstruction";
           entityBadge.textContent = "2D Euclidean";
           syncDimInputs(T);
           if (!T.valid) {
@@ -847,34 +1073,34 @@ import { analyzeHand, assessFrame, PoseStabilizer, CommandDetector, SwipeDetecto
             chalkCanvas.setAttribute("aria-label", "Triangle ABC is not valid. " + T.reason);
             announce("Not a valid triangle. " + T.reason);
           } else {
-          chalkCanvas.setAttribute("aria-label", "Triangle ABC. Sides a " + fmt(a, 1) + ", b " + fmt(b, 1) + ", c " + fmt(c, 1) + " centimetres. Angles A " + fmt(angA, 1) + ", B " + fmt(angB, 1) + ", C " + fmt(angC, 1) + " degrees. Area " + fmt(area, 1) + " square centimetres. Selected vertex " + geom2D.pts[selectedVertex].label + ". Arrow keys move it.");
-          announce("Triangle: a " + fmt(a, 1) + ", b " + fmt(b, 1) + ", c " + fmt(c, 1) + " centimetres. Angles " + fmt(angA, 1) + ", " + fmt(angB, 1) + ", " + fmt(angC, 1) + " degrees. Area " + fmt(area, 1) + ".");
-          lblM1.textContent = unk === "side-c" ? "Unknown Side x" : "Perimeter P";
-          valM1.textContent = unk === "side-c" ? "x = " + c.toFixed(2) + " cm" : perim.toFixed(2) + " cm";
+            chalkCanvas.setAttribute("aria-label", "Triangle ABC. Sides a " + fmt(a, 1) + ", b " + fmt(b, 1) + ", c " + fmt(c, 1) + " centimetres. Angles A " + fmt(angA, 1) + ", B " + fmt(angB, 1) + ", C " + fmt(angC, 1) + " degrees. Area " + fmt(area, 1) + " square centimetres. Selected vertex " + geom2D.pts[selectedVertex].label + ". Arrow keys move it.");
+            announce("Triangle: a " + fmt(a, 1) + ", b " + fmt(b, 1) + ", c " + fmt(c, 1) + " centimetres. Angles " + fmt(angA, 1) + ", " + fmt(angB, 1) + ", " + fmt(angC, 1) + " degrees. Area " + fmt(area, 1) + ".");
+            lblM1.textContent = unk === "side-c" ? "Unknown Side x" : "Perimeter P";
+            valM1.textContent = unk === "side-c" ? "x = " + c.toFixed(2) + " cm" : perim.toFixed(2) + " cm";
 
-          lblM2.textContent = "Area A = ½ch";
-          valM2.textContent = area.toFixed(2) + " cm²";
+            lblM2.textContent = "Area A = ½ch";
+            valM2.textContent = area.toFixed(2) + " cm²";
 
-          lblM3.textContent = unk === "angle-b" ? "Unknown Angle θ" : "Angle A / B";
-          valM3.textContent = unk === "angle-b" ? "θ = " + angB.toFixed(1) + "°" : angA.toFixed(1) + "° · " + angB.toFixed(1) + "°";
+            lblM3.textContent = unk === "angle-b" ? "Unknown Angle θ" : "Angle A / B";
+            valM3.textContent = unk === "angle-b" ? "θ = " + angB.toFixed(1) + "°" : angA.toFixed(1) + "° · " + angB.toFixed(1) + "°";
 
-          lblM4.textContent = "Altitude h / Base c";
-          valM4.textContent = "h=" + fmt(altVal,2) + " · c=" + c.toFixed(1);
+            lblM4.textContent = "Altitude h / Base c";
+            valM4.textContent = "h=" + fmt(altVal, 2) + " · c=" + c.toFixed(1);
 
-          // Step-by-Step AI explanation
-          if (unk === "side-c") {
-            aiStepText.innerHTML = "<strong>Solving Unknown Side $x$:</strong><br>Law of Cosines: $x = \\sqrt{a^2 + b^2 - 2ab\\cos C} = \\sqrt{" + fmt(a*a,2) + " + " + fmt(b*b,2) + " - 2(" + fmt(a,2) + ")(" + fmt(b,2) + ")\\cos(" + fmt(angC,2) + "^\\circ)} = " + fmt(c,2) + "\\text{ cm}$.<br>Check by altitude: $h = b \\sin A = " + fmt(altVal,2) + "$; " + (T.footInside ? "$x = d_1 + d_2 = " + fmt(d1,2) + " + " + fmt(d2,2) + " = " + fmt(d1+d2,2) + "$." : "the foot of the altitude lies outside the base (obtuse angle), so $x = |d_1 - d_2| = |" + fmt(d1,2) + " - " + fmt(d2,2) + "| = " + fmt(Math.abs(d1-d2),2) + "$.");
-          } else if (unk === "angle-b") {
-            aiStepText.innerHTML = "<strong>Solving Unknown Angle $\\theta$ ($\\angle B$):</strong><br>Law of Cosines (works for acute and obtuse angles): $\\cos\\theta = \\frac{a^2 + c^2 - b^2}{2ac} = \\frac{" + fmt(a*a,2) + " + " + fmt(c*c,2) + " - " + fmt(b*b,2) + "}{" + fmt(2*a*c,2) + "} = " + fmt((a*a+c*c-b*b)/(2*a*c),4) + "$.<br>$\\theta = \\arccos(" + fmt((a*a+c*c-b*b)/(2*a*c),4) + ") = " + fmt(angB,2) + "^\\circ$." + (angB > 90 ? "<br>Note: $\\theta$ is obtuse. A sine alone ($\\arcsin$) would wrongly give " + fmt(180-angB,2) + "$^\\circ$, so use the cosine." : "");
-          } else if (unk === "altitude-h") {
-            aiStepText.innerHTML = "<strong>Solving Unknown Altitude $h$:</strong><br>Method 1 (Trigonometry): $h = b \\sin A = " + b.toFixed(1) + " \\times " + Math.sin(angA*Math.PI/180).toFixed(3) + " = " + fmt(altVal,2) + "\\text{ cm}$.<br>Method 2 (Area): Area $= " + area.toFixed(2) + "$. Since $A = \\frac{1}{2} c h$, $h = \\frac{2A}{c} = \\frac{" + (2*area).toFixed(1) + "}{" + c.toFixed(1) + "} = " + fmt(altVal,2) + "\\text{ cm}$.";
-          } else if (dropAlt && (Math.abs(T.u) < 1e-9 || Math.abs(T.u - 1) < 1e-9)) {
-            aiStepText.innerHTML = "<strong>Right-triangle altitude:</strong><br>The altitude foot coincides with a base vertex. The original triangle is already right-angled, so there is no second nonzero triangle to add or subtract. Area = ½ × base × height = ½ × " + fmt(c,2) + " × " + fmt(altVal,2) + " = " + fmt(area,2) + " cm².";
-          } else if (dropAlt) {
-            aiStepText.innerHTML = "<strong>Altitude Deconstruction:</strong><br>Dropping altitude $h=" + fmt(altVal,2) + "$ " + (T.footInside ? "forms two right triangles inside the original triangle:" : "requires extending the base to form two overlapping right triangles:") + " $\\Delta ADC$ and $\\Delta BDC$.<br>Pythagoras on $\\Delta ADC$: $d_1^2 + h^2 = " + (d1*d1).toFixed(1) + " + " + (altVal*altVal).toFixed(1) + " = " + (b*b).toFixed(1) + " = b^2$.<br>Pythagoras on $\\Delta BDC$: $d_2^2 + h^2 = " + (d2*d2).toFixed(1) + " + " + (altVal*altVal).toFixed(1) + " = " + (a*a).toFixed(1) + " = a^2$.<br>" + (T.footInside ? "Add the two areas: $A = \\frac{1}{2}(d_1+d_2)h" : "The altitude foot is outside the base. Subtract the smaller right triangle: $A = \\frac{1}{2}|d_1-d_2|h") + " = \\frac{1}{2} c h = " + area.toFixed(2) + "\\text{ cm}^2$.";
-          } else {
-            aiStepText.innerHTML = "<strong>Euclidean Triangle:</strong><br>Sides: $a=" + a.toFixed(1) + "$, $b=" + b.toFixed(1) + "$, $c=" + c.toFixed(1) + "$.<br>Angles: $\\angle A=" + angA.toFixed(1) + "^\\circ$, $\\angle B=" + angB.toFixed(1) + "^\\circ$, $\\angle C=" + angC.toFixed(1) + "^\\circ$ (Sum: $180^\\circ$).<br>Check <em>Drop Altitude</em> to deconstruct into two right triangles or choose an unknown variable to solve!";
-          }
+            if (unk === "side-c") {
+              aiStepText.innerHTML = "<strong>Solving Unknown Side <i>x</i>:</strong><br>Law of Cosines: <i>x</i> = √(<i>a</i><sup>2</sup> + <i>b</i><sup>2</sup> − 2<i>ab</i> cos <i>C</i>) = √(" + fmt(a * a, 2) + " + " + fmt(b * b, 2) + " − 2(" + fmt(a, 2) + ")(" + fmt(b, 2) + ") cos " + fmt(angC, 2) + "°) = <strong>" + fmt(c, 2) + " cm</strong>.<br>Check by altitude: <i>h</i> = <i>b</i> sin <i>A</i> = " + fmt(altVal, 2) + "; " + (T.footInside ? "<i>x</i> = <i>d</i><sub>1</sub> + <i>d</i><sub>2</sub> = " + fmt(d1, 2) + " + " + fmt(d2, 2) + " = " + fmt(d1 + d2, 2) + "." : "the altitude foot lies outside the base (obtuse angle), so <i>x</i> = |<i>d</i><sub>1</sub> − <i>d</i><sub>2</sub>| = |" + fmt(d1, 2) + " − " + fmt(d2, 2) + "| = " + fmt(Math.abs(d1 - d2), 2) + ".");
+            } else if (unk === "angle-b") {
+              var cosB = (a * a + c * c - b * b) / (2 * a * c);
+              aiStepText.innerHTML = "<strong>Solving Unknown Angle θ (∠<i>B</i>):</strong><br>Law of Cosines (works for acute and obtuse angles): cos θ = " + frac("<i>a</i><sup>2</sup> + <i>c</i><sup>2</sup> − <i>b</i><sup>2</sup>", "2<i>ac</i>") + " = " + frac(fmt(a * a, 2) + " + " + fmt(c * c, 2) + " − " + fmt(b * b, 2), fmt(2 * a * c, 2)) + " = " + fmt(cosB, 4) + ".<br>θ = arccos(" + fmt(cosB, 4) + ") = <strong>" + fmt(angB, 2) + "°</strong>." + (angB > 90 ? "<br>Note: θ is obtuse. Sine alone (arcsin) would wrongly give " + fmt(180 - angB, 2) + "°, so use cosine." : "");
+            } else if (unk === "altitude-h") {
+              aiStepText.innerHTML = "<strong>Solving Unknown Altitude <i>h</i>:</strong><br>Method 1 (Trigonometry): <i>h</i> = <i>b</i> sin <i>A</i> = " + b.toFixed(1) + " × " + Math.sin(angA * Math.PI / 180).toFixed(3) + " = <strong>" + fmt(altVal, 2) + " cm</strong>.<br>Method 2 (Area): <i>A</i> = " + area.toFixed(2) + ". Since <i>A</i> = ½<i>ch</i>, <i>h</i> = " + frac("2<i>A</i>", "<i>c</i>") + " = " + frac((2 * area).toFixed(1), c.toFixed(1)) + " = <strong>" + fmt(altVal, 2) + " cm</strong>.";
+            } else if (dropAlt && (Math.abs(T.u) < 1e-9 || Math.abs(T.u - 1) < 1e-9)) {
+              aiStepText.innerHTML = "<strong>Right-triangle altitude:</strong><br>The altitude foot coincides with a base vertex. The original triangle is already right-angled, so there is no second nonzero triangle to add or subtract. Area = ½ × base × height = ½ × " + fmt(c, 2) + " × " + fmt(altVal, 2) + " = <strong>" + fmt(area, 2) + " cm²</strong>.";
+            } else if (dropAlt) {
+              aiStepText.innerHTML = "<strong>Altitude Deconstruction:</strong><br>Dropping altitude <i>h</i> = " + fmt(altVal, 2) + " " + (T.footInside ? "forms two right triangles inside the original triangle:" : "requires extending the base to form two overlapping right triangles:") + " Δ<i>ADC</i> and Δ<i>BDC</i>.<br>Pythagoras on Δ<i>ADC</i>: <i>d</i><sub>1</sub><sup>2</sup> + <i>h</i><sup>2</sup> = " + (d1 * d1).toFixed(1) + " + " + (altVal * altVal).toFixed(1) + " = " + (b * b).toFixed(1) + " = <i>b</i><sup>2</sup>.<br>Pythagoras on Δ<i>BDC</i>: <i>d</i><sub>2</sub><sup>2</sup> + <i>h</i><sup>2</sup> = " + (d2 * d2).toFixed(1) + " + " + (altVal * altVal).toFixed(1) + " = " + (a * a).toFixed(1) + " = <i>a</i><sup>2</sup>.<br>" + (T.footInside ? "Add the two areas: <i>A</i> = ½(<i>d</i><sub>1</sub> + <i>d</i><sub>2</sub>)<i>h</i>" : "The altitude foot is outside the base. Subtract the smaller right triangle: <i>A</i> = ½|<i>d</i><sub>1</sub> − <i>d</i><sub>2</sub>|<i>h</i>") + " = ½<i>ch</i> = <strong>" + area.toFixed(2) + " cm²</strong>.";
+            } else {
+              aiStepText.innerHTML = "<strong>Euclidean Triangle:</strong><br>Sides: <i>a</i> = " + a.toFixed(1) + ", <i>b</i> = " + b.toFixed(1) + ", <i>c</i> = " + c.toFixed(1) + ".<br>Angles: ∠<i>A</i> = " + angA.toFixed(1) + "°, ∠<i>B</i> = " + angB.toFixed(1) + "°, ∠<i>C</i> = " + angC.toFixed(1) + "° (Sum: 180°).<br>Turn on <em>Altitude</em> below the board to split into two right triangles, or choose an unknown to solve.";
+            }
           }
           deconstructPanel.style.display = "none";
 
@@ -884,47 +1110,94 @@ import { analyzeHand, assessFrame, PoseStabilizer, CommandDetector, SwipeDetecto
           var circ = geom2D.circle;
           chalkCtx.beginPath();
           chalkCtx.arc(circ.cx, circ.cy, circ.r, 0, Math.PI * 2);
-          chalkCtx.fillStyle = "rgba(56,189,248,0.18)";
+          chalkCtx.fillStyle = "rgba(53, 108, 229, 0.18)";
           chalkCtx.fill();
-          chalkCtx.strokeStyle = "#38bdf8";
-          chalkCtx.lineWidth = 3;
+          chalkCtx.strokeStyle = "#60a5fa";
+          chalkCtx.lineWidth = 2.8;
           chalkCtx.stroke();
 
-          // Center & Radius
+          // Subtle diameter guide
+          chalkCtx.save();
+          chalkCtx.setLineDash([4, 5]);
+          chalkCtx.strokeStyle = "rgba(255, 255, 255, 0.16)";
+          chalkCtx.lineWidth = 1.3;
           chalkCtx.beginPath();
-          chalkCtx.arc(circ.cx, circ.cy, 5, 0, Math.PI * 2);
-          chalkCtx.fillStyle = "#fff";
-          chalkCtx.fill();
+          chalkCtx.moveTo(circ.cx - circ.r, circ.cy);
+          chalkCtx.lineTo(circ.cx, circ.cy);
+          chalkCtx.stroke();
+          chalkCtx.restore();
 
+          // Radius line
           chalkCtx.beginPath();
           chalkCtx.strokeStyle = "#facc15";
-          chalkCtx.lineWidth = 2;
+          chalkCtx.lineWidth = 2.2;
           chalkCtx.moveTo(circ.cx, circ.cy);
           chalkCtx.lineTo(circ.cx + circ.r, circ.cy);
           chalkCtx.stroke();
 
+          // Center handle
+          if ((hoveredHandle && hoveredHandle.pt === "circle-center") || draggingPoint === "circle-center") {
+            chalkCtx.beginPath();
+            chalkCtx.arc(circ.cx, circ.cy, 12, 0, Math.PI * 2);
+            chalkCtx.fillStyle = "rgba(255, 255, 255, 0.18)";
+            chalkCtx.fill();
+          }
           chalkCtx.beginPath();
-          chalkCtx.arc(circ.cx + circ.r, circ.cy, 11, 0, Math.PI * 2);
+          chalkCtx.arc(circ.cx, circ.cy, 5.5, 0, Math.PI * 2);
+          chalkCtx.fillStyle = "#fff";
+          chalkCtx.fill();
+          chalkCtx.strokeStyle = "#356ce5";
+          chalkCtx.lineWidth = 1.8;
+          chalkCtx.stroke();
+
+          // Radius handle with hover halo
+          if ((hoveredHandle && hoveredHandle.pt === "circle-r") || draggingPoint === "circle-r") {
+            chalkCtx.beginPath();
+            chalkCtx.arc(circ.cx + circ.r, circ.cy, 17, 0, Math.PI * 2);
+            chalkCtx.fillStyle = "rgba(250, 204, 21, 0.25)";
+            chalkCtx.fill();
+          }
+          chalkCtx.beginPath();
+          chalkCtx.arc(circ.cx + circ.r, circ.cy, 10, 0, Math.PI * 2);
           chalkCtx.fillStyle = "#facc15";
           chalkCtx.fill();
+          chalkCtx.strokeStyle = "#1e293b";
+          chalkCtx.lineWidth = 2;
           chalkCtx.stroke();
 
           var rVal = circ.r / 25;
           var circum = 2 * Math.PI * rVal;
           var circArea = Math.PI * rVal * rVal;
 
+          drawPillLabel(chalkCtx, "r = " + rVal.toFixed(2) + " cm", circ.cx + circ.r * 0.5, circ.cy - 18, {
+            color: "#fde68a", border: "rgba(250, 204, 21, 0.4)"
+          });
+
           if (inRadius && document.activeElement !== inRadius) inRadius.value = fmt(rVal, 2);
           chalkCanvas.setAttribute("aria-label", "Circle with radius " + fmt(rVal, 1) + " centimetres. Area " + fmt(circArea, 1) + " square centimetres, circumference " + fmt(circum, 1) + ". Arrow keys change the radius.");
           announce("Circle: radius " + fmt(rVal, 2) + ", circumference " + fmt(circum, 2) + ", area " + fmt(circArea, 2) + ".");
-          entityTitle.textContent = "⭕ Circle Geometry";
+          entityTitle.textContent = "Circle Geometry";
           entityBadge.textContent = "2D Analytic";
           lblM1.textContent = "Radius r"; valM1.textContent = rVal.toFixed(2) + " cm";
           lblM2.textContent = "Diameter d"; valM2.textContent = (rVal * 2).toFixed(2) + " cm";
           lblM3.textContent = "Circumference 2πr"; valM3.textContent = circum.toFixed(2) + " cm";
           lblM4.textContent = "Area A = πr²"; valM4.textContent = circArea.toFixed(2) + " cm²";
 
-          aiStepText.innerHTML = "<strong>Circle Properties:</strong><br>Radius $r = " + rVal.toFixed(2) + "$.<br>Circumference $C = 2\\pi r = " + circum.toFixed(2) + "$.<br>Area $A = \\pi r^2 = " + circArea.toFixed(2) + "$. Drag the golden handle to change radius.";
+          aiStepText.innerHTML = "<strong>Circle Properties:</strong><br>Radius <i>r</i> = <strong>" + rVal.toFixed(2) + " cm</strong>.<br>Circumference <i>C</i> = 2π<i>r</i> = <strong>" + circum.toFixed(2) + " cm</strong>.<br>Area <i>A</i> = π<i>r</i><sup>2</sup> = <strong>" + circArea.toFixed(2) + " cm²</strong>.<br>Drag the golden handle to resize, or drag the center point to reposition.";
           deconstructPanel.style.display = "none";
+        }
+
+        // Brief snap pulse when freehand sketch resolves into clean geometry
+        if (snapPulse) {
+          var pProg = Math.min(1, (performance.now() - snapPulse.start) / snapPulse.duration);
+          var ease = 1 - Math.pow(1 - pProg, 3);
+          chalkCtx.save();
+          chalkCtx.beginPath();
+          chalkCtx.arc(snapPulse.x, snapPulse.y, snapPulse.r * (0.85 + 0.35 * ease), 0, Math.PI * 2);
+          chalkCtx.strokeStyle = "rgba(96, 165, 250, " + (0.65 * (1 - pProg)).toFixed(3) + ")";
+          chalkCtx.lineWidth = 2.5;
+          chalkCtx.stroke();
+          chalkCtx.restore();
         }
 
         if (boardStudio) boardStudio.refresh();
@@ -982,8 +1255,34 @@ import { analyzeHand, assessFrame, PoseStabilizer, CommandDetector, SwipeDetecto
           if (Math.hypot(hx - x, hy - y) < maxRadius) {
             return { type: "circle-r", pt: "circle-r", x: hx, y: hy, label: "Radius r" };
           }
+          if (Math.hypot(circ.cx - x, circ.cy - y) < Math.min(maxRadius, 20)) {
+            return { type: "circle-center", pt: "circle-center", x: circ.cx, y: circ.cy, label: "Center O" };
+          }
         }
         return null;
+      }
+
+      function updateChalkCursor(clientX, clientY) {
+        if (curMode.startsWith("3d")) return;
+        var pTool = appElement.dataset.pointerTool;
+        if (draggingPoint || draggingBody) {
+          chalkCanvas.style.cursor = "grabbing";
+          return;
+        }
+        if (pTool === "erase") { chalkCanvas.style.cursor = "cell"; return; }
+        if (pTool === "ink") { chalkCanvas.style.cursor = "crosshair"; return; }
+        var h = findNearest2DHandle(clientX, clientY, 26);
+        var prevPt = hoveredHandle ? hoveredHandle.pt : null;
+        var nextPt = h ? h.pt : null;
+        hoveredHandle = h;
+        if (h) {
+          chalkCanvas.style.cursor = "grab";
+        } else if (pTool === "select" && geom2D.type === "triangle" && pointInTriangle(clientX, clientY, geom2D.pts[0], geom2D.pts[1], geom2D.pts[2])) {
+          chalkCanvas.style.cursor = "move";
+        } else {
+          chalkCanvas.style.cursor = pTool === "select" ? "default" : "crosshair";
+        }
+        if (prevPt !== nextPt) draw2D();
       }
 
       chkAltitude.addEventListener("change", draw2D);
@@ -1006,18 +1305,27 @@ import { analyzeHand, assessFrame, PoseStabilizer, CommandDetector, SwipeDetecto
           return;
         }
 
-        // First check if user clicked a draggable vertex/radius handle (unless explicitly in draw mode)
-        if (curMode !== "draw" || appElement.dataset.pointerTool === "select") {
-          var hitHandle = findNearest2DHandle(clientX, clientY, 26);
-          if (hitHandle) {
-            snapshotState();
-            draggingPoint = hitHandle.pt;
-            capturePointer(e);
-            return;
-          }
+        // Allow direct dragging of handles in both Select and Pen modes
+        var hitHandle = findNearest2DHandle(clientX, clientY, 26);
+        if (hitHandle) {
+          snapshotState();
+          draggingPoint = hitHandle.pt;
+          hoveredHandle = hitHandle;
+          chalkCanvas.style.cursor = "grabbing";
+          capturePointer(e);
+          return;
         }
 
-        if (appElement.dataset.pointerTool === "select") return;
+        if (appElement.dataset.pointerTool === "select") {
+          if (geom2D.type === "triangle" && pointInTriangle(clientX, clientY, geom2D.pts[0], geom2D.pts[1], geom2D.pts[2])) {
+            snapshotState();
+            draggingBody = { lastX: clientX, lastY: clientY };
+            chalkCanvas.style.cursor = "grabbing";
+            capturePointer(e);
+          }
+          return;
+        }
+
         // Otherwise allow sketching new geometry anywhere in open space on the 2D board
         if (!curMode.startsWith("3d")) {
           isDrawing = true;
@@ -1027,22 +1335,64 @@ import { analyzeHand, assessFrame, PoseStabilizer, CommandDetector, SwipeDetecto
       });
 
       chalkCanvas.addEventListener("pointermove", function (e) {
-        if (e.pointerId !== activePointerId) return;
-        e.preventDefault();
         var rect = chalkCanvas.getBoundingClientRect();
         var clientX = e.clientX - rect.left, clientY = e.clientY - rect.top;
+
+        if (activePointerId === null) {
+          if (e.pointerType === "mouse") updateChalkCursor(clientX, clientY);
+          return;
+        }
+        if (e.pointerId !== activePointerId) return;
+        e.preventDefault();
 
         if (appElement.dataset.pointerTool === "erase") { eraseAirInk(clientX, clientY); return; }
         if (airInkStroke) {
           airInkStroke.points.push({ x: clientX, y: clientY }); draw2D(); return;
         }
 
+        if (draggingBody) {
+          var dxMove = clientX - draggingBody.lastX;
+          var dyMove = clientY - draggingBody.lastY;
+          var minX = Math.min(geom2D.pts[0].x, geom2D.pts[1].x, geom2D.pts[2].x);
+          var maxX = Math.max(geom2D.pts[0].x, geom2D.pts[1].x, geom2D.pts[2].x);
+          var minY = Math.min(geom2D.pts[0].y, geom2D.pts[1].y, geom2D.pts[2].y);
+          var maxY = Math.max(geom2D.pts[0].y, geom2D.pts[1].y, geom2D.pts[2].y);
+          dxMove = Math.max(16 - minX, Math.min(rect.width - 16 - maxX, dxMove));
+          dyMove = Math.max(16 - minY, Math.min(rect.height - 16 - maxY, dyMove));
+          geom2D.pts.forEach(function (pt) { pt.x += dxMove; pt.y += dyMove; });
+          draggingBody.lastX = clientX;
+          draggingBody.lastY = clientY;
+          draw2D();
+          return;
+        }
+
         if (draggingPoint) {
+          snapGuides = [];
           if (draggingPoint === "circle-r") {
             geom2D.circle.r = Math.max(20, Math.hypot(clientX - geom2D.circle.cx, clientY - geom2D.circle.cy));
+          } else if (draggingPoint === "circle-center") {
+            var rPad = geom2D.circle.r + 12;
+            geom2D.circle.cx = Math.max(rPad, Math.min(rect.width - rPad, clientX));
+            geom2D.circle.cy = Math.max(rPad, Math.min(rect.height - rPad, clientY));
           } else {
-            draggingPoint.x = clientX;
-            draggingPoint.y = clientY;
+            var nx = Math.max(16, Math.min(rect.width - 16, clientX));
+            var ny = Math.max(16, Math.min(rect.height - 16, clientY));
+            if (!e.altKey) {
+              for (var si = 0; si < geom2D.pts.length; si++) {
+                var other = geom2D.pts[si];
+                if (other === draggingPoint) continue;
+                if (Math.abs(nx - other.x) <= 5) {
+                  nx = other.x;
+                  snapGuides.push({ x1: nx, y1: 0, x2: nx, y2: rect.height });
+                }
+                if (Math.abs(ny - other.y) <= 5) {
+                  ny = other.y;
+                  snapGuides.push({ x1: 0, y1: ny, x2: rect.width, y2: ny });
+                }
+              }
+            }
+            draggingPoint.x = nx;
+            draggingPoint.y = ny;
           }
           draw2D();
           return;
@@ -1057,9 +1407,17 @@ import { analyzeHand, assessFrame, PoseStabilizer, CommandDetector, SwipeDetecto
         }
       });
 
+      chalkCanvas.addEventListener("pointerleave", function () {
+        if (hoveredHandle) {
+          hoveredHandle = null;
+          draw2D();
+        }
+      });
+
       function stopStroke(e) {
         if (e.pointerId !== activePointerId) return;
         activePointerId = null;
+        snapGuides = [];
         if (airInkStroke || appElement.dataset.pointerTool === "erase") {
           endAirStroke();
           try { chalkCanvas.releasePointerCapture(e.pointerId); } catch (_) {}
@@ -1086,9 +1444,12 @@ import { analyzeHand, assessFrame, PoseStabilizer, CommandDetector, SwipeDetecto
             draw2D();
           }
         }
-        if (draggingPoint) {
+        if (draggingPoint || draggingBody) {
           try { chalkCanvas.releasePointerCapture(e.pointerId); } catch (err) {}
           draggingPoint = null;
+          draggingBody = null;
+          chalkCanvas.style.cursor = "grab";
+          draw2D();
         }
       }
 

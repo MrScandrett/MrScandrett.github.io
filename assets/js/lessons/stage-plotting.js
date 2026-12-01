@@ -145,7 +145,14 @@
     svg.append(s('title',{},'Stage layout: audience at bottom'),s('desc',{},'Items are numbered to match the item list. Stage left is the right side of this drawing.'));
     const text=(x,y,value,attrs={})=>s('text',{x,y,'font-family':'Arial, sans-serif','font-size':F,fill:'#213e55','text-anchor':'middle',...attrs},value);
     svg.append(s('rect',{x:0,y:0,width:W+M*2,height:D+M*3,fill:'#fff'}));
-    svg.append(s('rect',{x:M,y:M,width:W,height:D,fill:'#f4f8fb',stroke:'#355f7d','stroke-width':M*.035}));
+    svg.append(s('rect',{x:M,y:M,width:W,height:D,fill:state.venue==='champion'?'#f4deb6':'#f4f8fb',stroke:'#355f7d','stroke-width':M*.035}));
+    if(state.venue==='champion'){
+      svg.append(s('rect',{x:M,y:M,width:W,height:D*.018,fill:'#34343a'}));
+      for(const x of [0,W*.92]){
+        svg.append(s('rect',{x:M+x,y:M+D*.17,width:W*.08,height:D*.035,fill:'#202033'}));
+        svg.append(s('rect',{x:M+x,y:M+D*.83,width:W*.08,height:D*.035,fill:'#29294b'}));
+      }
+    }
     for(let x=state.grid;x<W;x+=state.grid)svg.append(s('line',{x1:M+x,y1:M,x2:M+x,y2:M+D,stroke:'#c5d6e2','stroke-width':M*.013}));
     for(let y=state.grid;y<D;y+=state.grid)svg.append(s('line',{x1:M,y1:M+y,x2:M+W,y2:M+y,stroke:'#c5d6e2','stroke-width':M*.013}));
     svg.append(s('line',{x1:M+W/2,y1:M,x2:M+W/2,y2:M+D,stroke:'#587a91','stroke-width':M*.028,'stroke-dasharray':`${F} ${F*.5}`}));
@@ -228,10 +235,24 @@
   $('grid').addEventListener('change',e=>change(()=>state.grid=Number(e.target.value)));$('snap').addEventListener('change',e=>change(()=>state.snap=e.target.checked));
   $('undo').addEventListener('click',()=>{if(!undo.length)return;redo.push(snapshot());state=JSON.parse(undo.pop());render();save();});$('redo').addEventListener('click',()=>{if(!redo.length)return;undo.push(snapshot());state=JSON.parse(redo.pop());render();save();});
   $('clear').addEventListener('click',()=>{if(state.items.length&&!window.confirm('Remove all plotted items? Your production details and notes stay. You can undo this.'))return;change(()=>{state.items=[];selected=null;});});
+  $('school-stage').addEventListener('click',()=>{
+    if(state.items.length&&!window.confirm('Replace plotted items with the school-stage layout? You can undo this.'))return;
+    change(()=>{
+      Object.assign(state,{venue:'champion',width:32,depth:18,unit:'ft',grid:1,items:[]});
+      for(const x of [8,16,24]){
+        state.items.push(newItem('skirted_riser',x,15,'Rear riser '+(x/8)));
+        const stairs=newItem('wing_stairs',x,11,'Riser stairs '+(x/8));
+        stairs.w=4;
+        state.items.push(stairs);
+      }
+      selected=state.items[0].id;
+    });
+    $('save-status').textContent='School stage loaded. The 32 × 18 ft deck and prop sizes are photo estimates. Enter measured dimensions under Stage size and Place items.';
+  });
   $('pirates-example')?.addEventListener('click',()=>{
     if(state.items.length&&!window.confirm('Replace your plotted items with The Pirates of Penzance Act I ground plan? You can undo this.'))return;
     change(()=>{
-      state.items=[];state.width=30;state.depth=20;state.unit='ft';state.grid=2;
+      delete state.venue;state.items=[];state.width=30;state.depth=20;state.unit='ft';state.grid=2;
       state.meta.production='The Pirates of Penzance';
       state.meta.scene='Act I — Rocky Seashore on the Coast of Cornwall';
       state.notes='Upstage painted drop: calm sea and schooner at anchor. Keep 4 ft entrance route through R.C. arch clear for Pirate King entrance (Cue LX 3 / SND 2). Offstage SL wing reserved for Major-General’s daughters entrance.';
@@ -257,7 +278,7 @@
   });
   $('example').addEventListener('click',()=>{
     if(state.items.length&&!window.confirm('Replace your plotted items with the market example? You can undo this.'))return;
-    change(()=>{state.items=[];state.width=30;state.depth=20;state.unit='ft';state.grid=2;
+    change(()=>{delete state.venue;state.items=[];state.width=30;state.depth=20;state.unit='ft';state.grid=2;
       const entries=[['clear',2,10,'Stage-right entrance route'],['clear',28,10,'Stage-left entrance route'],['bench',15,14,'Market bench'],['table',21,13,'Market stall'],['actor',11,6,'Lead'],['actor',18,6,'Ensemble A'],['actor',15,9,'Ensemble B'],['mic',7,4,'Vocal mic']];
       entries.forEach(([type,x,y,label])=>{const item=newItem(type,x,y,label);if(type==='clear')item.d=18;state.items.push(item);});selected=state.items.find(i=>i.type==='actor').id;
     });$('save-status').textContent='Market example loaded: 30 × 20 ft. Replace these invented dimensions with your venue measurements.';

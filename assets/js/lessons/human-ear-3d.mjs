@@ -609,11 +609,12 @@ export function createEar3D(canvas, callbacks = {}) {
       g.add(tympanicGroup);
 
       // Conical Lathe profile dipping medially to the umbo
+      const drumDepth = t => 0.075 * (1 - t ** 1.35);
       const conePts = [];
       for (let i = 0; i <= 12; i++) {
         const t = i / 12;
         const r = t * 0.31;
-        const y = 0.075 * (1 - Math.pow(t, 1.35)); // Cone apex points medially (+local Y -> rotated into +X)
+        const y = drumDepth(t); // Cone apex points medially (+local Y -> rotated into +X)
         conePts.push(new THREE.Vector2(r, y));
       }
       const membraneGeo = new THREE.LatheGeometry(conePts, 36);
@@ -644,24 +645,26 @@ export function createEar3D(canvas, callbacks = {}) {
         [0, Math.PI / 2, 0],
       );
 
-      // Radial collagen fibers + cone of light visual detail
+      // Draw the two fiber directions directly on the lateral face of the drum.
+      // Stop short of the umbo so the handle attachment stays legible.
       const matFiber = makeMat({
-        color: 0xf8fafc,
-        roughness: 0.35,
-        transparent: true,
-        opacity: 0.45,
+        color: 0xe8ded4, roughness: 0.6, transparent: true, opacity: 0.48,
       });
-      for (let i = 0; i < 12; i++) {
-        const ang = (i / 12) * Math.PI * 2;
-        const spoke = addPart(
-          tympanicGroup,
-          new THREE.CylinderGeometry(0.004, 0.004, 0.29, 6),
-          matFiber,
-          [0.036, Math.sin(ang) * 0.15, Math.cos(ang) * 0.15],
-          [ang, 0, Math.PI / 2 - 0.24],
-        );
-        spoke.castShadow = false;
+      for (let i = 0; i < 24; i++) {
+        const angle = i * Math.PI / 12;
+        const points = Array.from({ length: 8 }, (_, j) => {
+          const t = 0.12 + 0.85 * j / 7;
+          return new THREE.Vector3(drumDepth(t) - 0.002,
+            0.31 * t * Math.sin(angle), 0.31 * t * Math.cos(angle));
+        });
+        addPart(tympanicGroup, new THREE.TubeGeometry(
+          new THREE.CatmullRomCurve3(points), 8, 0.0016, 5, false), matFiber);
       }
+      for (const t of [0.66, 0.77, 0.87, 0.95]) {
+        addPart(tympanicGroup, new THREE.TorusGeometry(0.31 * t, 0.0015, 5, 64),
+          matFiber, [drumDepth(t) - 0.002, 0, 0], [0, Math.PI / 2, 0]);
+      }
+      tympanicGroup.scale.set(1, 1.08, 0.96);
 
       // Middle-ear conductive blockage / effusion pocket (toggled by state.blockage)
       blockageGroup = new THREE.Group();
@@ -709,7 +712,7 @@ export function createEar3D(canvas, callbacks = {}) {
         new THREE.Vector3(-0.08, -0.05, 0.01),
         new THREE.Vector3(-0.04, 0.06, 0.0),
       ]);
-      addPart(malleusIncusPivot, new THREE.TubeGeometry(manubriumCurve, 18, 0.025, 10, false), matOssicle);
+      addPart(malleusIncusPivot, createVariableTubeGeometry(manubriumCurve, 24, u => 0.013 + 0.022 * u, 14), matOssicle);
       // Lateral process touching superior eardrum
       addPart(malleusIncusPivot, new THREE.ConeGeometry(0.028, 0.08, 10), matOssicle, [-0.17, -0.12, 0.02], [0, 0, 0.9]);
       // Malleus head inside epitympanic recess
@@ -744,7 +747,7 @@ export function createEar3D(canvas, callbacks = {}) {
         new THREE.Vector3(0.24, -0.27, 0.01),
         new THREE.Vector3(0.29, -0.28, 0.0),
       ]);
-      addPart(malleusIncusPivot, new THREE.TubeGeometry(longCrusCurve, 16, 0.023, 10, false), matOssicle);
+      addPart(malleusIncusPivot, createVariableTubeGeometry(longCrusCurve, 24, u => 0.017 + 0.035 * (1 - u) ** 2, 14), matOssicle);
       addPart(malleusIncusPivot, new THREE.SphereGeometry(0.034, 12, 10), matOssicle, [0.3, -0.28, 0.0]);
 
       // STAPES (stirrup driving oval window at x = 0.08, y = 0.08, z = 0)
@@ -859,7 +862,7 @@ export function createEar3D(canvas, callbacks = {}) {
             [0.72, 0.72, -0.22],
             [0.54, 0.32, -0.14],
           ],
-          ampulla: [0.3, 0.45, 0.08],
+          ampullaAt: 0.09,
         },
         // Posterior semicircular canal
         {
@@ -870,7 +873,7 @@ export function createEar3D(canvas, callbacks = {}) {
             [0.32, 0.02, -0.66],
             [0.32, -0.02, -0.24],
           ],
-          ampulla: [0.34, 0.02, -0.34],
+          ampullaAt: 0.90,
         },
         // Lateral (horizontal) semicircular canal
         {
@@ -881,16 +884,18 @@ export function createEar3D(canvas, callbacks = {}) {
             [0.14, 0.18, -0.44],
             [0.38, 0.16, -0.24],
           ],
-          ampulla: [0.16, 0.21, 0.18],
+          ampullaAt: 0.09,
         },
       ];
 
       for (const canal of canals) {
         const curve = new THREE.CatmullRomCurve3(canal.pts.map(([x, y, z]) => new THREE.Vector3(x, y, z)));
-        addPart(g, new THREE.TubeGeometry(curve, 36, 0.068, 12, false), matLabyrinthOuter);
-        addPart(g, new THREE.TubeGeometry(curve, 36, 0.028, 8, false), matEndolymph);
-        addPart(g, new THREE.SphereGeometry(0.088, 14, 12), matLabyrinthOuter, canal.ampulla);
-        addPart(g, new THREE.SphereGeometry(0.048, 12, 10), matEndolymph, canal.ampulla);
+        // Widen the duct itself at its vestibular end to form the ampulla.
+        const swelling = u => Math.exp(-((u - canal.ampullaAt) ** 2) / 0.004);
+        addPart(g, createVariableTubeGeometry(curve, 56,
+          u => 0.058 + 0.047 * swelling(u), 16), matLabyrinthOuter);
+        addPart(g, createVariableTubeGeometry(curve, 56,
+          u => 0.025 + 0.026 * swelling(u), 12), matEndolymph);
       }
     });
 

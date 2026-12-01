@@ -31,6 +31,15 @@
   const projects = { dash: starter('delivery'), dot: starter('blink') };
   let robot = 'dash';
   let roaming = false;
+  let arcade = false;
+  let playing = false;
+  let score = 0;
+  let pattern = [];
+  let answer = 0;
+  let gameVersion = 0;
+  let listening = false;
+  const stars = [[30, 60], [30, 35], [55, 35]];
+  const signals = [['Ocean', '#40c9ff'], ['Sun', '#ffd55e'], ['Berry', '#f982ad']];
   let heldDirection;
   let device;
   let writeCommand;
@@ -78,11 +87,14 @@
     $('run').disabled = busy || !connected || !projects[robot].steps.length;
     $('stop').disabled = !busy || activeRun.signal.aborted;
     $('reset').disabled = busy;
+    $('reset').hidden = arcade;
     $('arm-label').hidden = robot !== 'dash' || !connected ||
       (roaming && $('roam-target').value !== 'live');
     $('arm').disabled = busy;
-    $('add').disabled = busy || projects[robot].steps.length >= maxSteps;
-    for (const id of ['repeat', 'starter', 'load', 'command', 'clear']) $(id).disabled = busy;
+    for (const block of $('palette').children) block.disabled = busy || projects[robot].steps.length >= maxSteps;
+    for (const id of ['hardware-mode','game-mode','game','start-game','controller']) $(id).disabled = busy;
+    if (arcade) $('connect').disabled = true;
+    for (const id of ['repeat', 'starter', 'load', 'clear']) $(id).disabled = busy;
     $('steps').inert = busy;
     for (const id of ['program-mode', 'roam-mode', 'roam-target', 'apply-color', 'toggle-eye', 'play-sound']) {
       $(id).disabled = busy;
@@ -112,6 +124,7 @@
     project.steps.forEach((step, index) => {
       const config = commands[step.type];
       const item = document.createElement('li');
+      item.dataset.command = step.type;
       const row = document.createElement('div');
       row.className = 'dd-row';
       const label = document.createElement('label');
@@ -153,7 +166,7 @@
     if (focusIndex !== undefined) {
       const item = $('steps').children[focusIndex];
       const preferred = item?.querySelectorAll('button')[focusAction];
-      (preferred && !preferred.disabled ? preferred : item?.querySelector('button:not(:disabled)') || $('command')).focus();
+      (preferred && !preferred.disabled ? preferred : item?.querySelector('button:not(:disabled)') || $('palette').firstElementChild).focus();
     }
     save();
     refreshControls();
@@ -186,22 +199,43 @@
     robot = $('robot').value;
     selectOptions($('starter'), starters);
     $('starter').value = robot === 'dash' ? 'delivery' : 'blink';
-    selectOptions($('command'), commands);
+    $('palette').replaceChildren();
+    for (const [type, config] of Object.entries(commands)) {
+      if (robot !== 'dash' && config.motion) continue;
+      const block = rowButton('Add ' + config.label, config.label, false, () => insertBlock(type));
+      block.dataset.command = type;
+      block.draggable = true;
+      block.addEventListener('dragstart', event => event.dataTransfer.setData('application/x-dash-block', type));
+      $('palette').append(block);
+    }
+    $('game').options[0].disabled = robot !== 'dash';
+    if (robot !== 'dash') $('game').value = 'echo';
+    resetGame();
     renderSteps();
     resetMat();
     $('progress').textContent = robot === 'dash' ? 'Ready. Dash starts facing the top of the mat.' : 'Ready. Dot stays in place.';
   }
 
-  function setMode(freeRoam) {
+  function setMode(freeRoam, game = false, hardware = false) {
+    $('hardware').hidden = !hardware;
+    document.querySelector('.dd-grid').hidden = hardware;
+    $('hardware-mode').setAttribute('aria-pressed', String(hardware));
+    if (!hardware) $('hardware').dispatchEvent(new Event('leave'));
+
+    if (arcade || game) resetGame();
+    arcade = game;
+    $('game-mode').setAttribute('aria-pressed', String(game));
+    $('arcade').hidden = !game;
     roaming = freeRoam;
-    $('program-mode').setAttribute('aria-pressed', String(!roaming));
-    $('roam-mode').setAttribute('aria-pressed', String(roaming));
+    $('program-mode').setAttribute('aria-pressed', String(!roaming && !hardware));
+    $('roam-mode').setAttribute('aria-pressed', String(roaming && !game));
     $('program-panel').hidden = roaming;
-    $('roam-panel').hidden = !roaming;
+    $('roam-panel').hidden = !roaming || game;
     $('progress').textContent = roaming ? 'Free Roam ready.' : 'Program ready.';
     refreshControls();
   }
 
+  $('hardware-mode').onclick = () => setMode(false, false, true);
   $('program-mode').addEventListener('click', () => setMode(false));
   $('roam-mode').addEventListener('click', () => setMode(true));
   $('roam-target').addEventListener('change', () => {
@@ -221,12 +255,111 @@
     projects[robot].steps = [];
     renderSteps();
   });
-  $('add').addEventListener('click', () => {
-    const type = $('command').value;
+  function insertBlock(type, index = projects[robot].steps.length) {
     const steps = projects[robot].steps;
-    steps.push({ type, value: commands[type].value });
-    renderSteps(steps.length - 1, 2);
+    if (activeRun || steps.length >= maxSteps || !Object.hasOwn(commands, type) || (commands[type].motion && robot !== 'dash')) return;
+    steps.splice(index, 0, { type, value: commands[type].value });
+    renderSteps();
+    $('steps').children[index].scrollIntoView({block:'nearest'});
+  }
+  $('steps').addEventListener('dragover', event => event.preventDefault());
+  $('steps').addEventListener('drop', event => {
+    event.preventDefault();
+    const target = event.target.closest('li');
+    insertBlock(event.dataTransfer.getData('application/x-dash-block'), target ? [...$('steps').children].indexOf(target) : undefined);
   });
+  $('controller').onchange = () => {
+    const swipe = $('controller').value === 'swipe';
+    $('swipe').hidden = !swipe;
+    document.querySelector('.dd-dpad').hidden = swipe;
+    $('pad-help').hidden = swipe;
+  };
+  let origin;
+  $('swipe').onpointerdown = event => {
+    if (!event.isPrimary) return;
+    origin = [event.clientX,event.clientY];
+    $('swipe').setPointerCapture(event.pointerId);
+  };
+  $('swipe').onpointercancel = () => { origin = null; };
+  $('swipe').onpointerup = event => {
+    if (!origin || !event.isPrimary) return;
+    const dx = event.clientX-origin[0], dy = event.clientY-origin[1];
+    origin = null;
+    if (Math.max(Math.abs(dx),Math.abs(dy)) < 12) return;
+    drive(Math.abs(dx)>Math.abs(dy) ? (dx>0?'right':'left') : (dy>0?'reverse':'forward'));
+  };
+
+  function resetGame() {
+    ++gameVersion;
+    playing = listening = false;
+    score = answer = 0;
+    pattern = [];
+    $('star').hidden = true;
+    $('game-controls').replaceChildren();
+    $('score').textContent = '';
+    $('rules').textContent = $('game').value === 'stars' ? 'Collect three stars. Use the arrows to drive and turn Dash.' : 'Watch the robot flash, then tap the colors back in order. Complete five rounds.';
+    $('start-game').textContent = 'Start game';
+    if (pose) resetMat();
+  }
+  function placeStar() {
+    const [x,y] = stars[score];
+    Object.assign($('star').style,{left:x+'%',top:y+'%'});
+    $('star').hidden = false;
+  }
+  async function echoRound() {
+    const version = gameVersion;
+    pattern.push(Math.floor(Math.random()*signals.length));
+    answer = 0;
+    listening = false;
+    $('game-controls').inert = true;
+    for (const index of pattern) {
+      $('score').textContent = 'Watch…';
+      await new Promise(resolve => setTimeout(resolve,350));
+      if (version !== gameVersion) return;
+      pose.color = signals[index][1];
+      paint();
+      $('score').textContent = signals[index][0];
+      await new Promise(resolve => setTimeout(resolve,700));
+      if (version !== gameVersion) return;
+      pose.color = '#58deff';
+      paint();
+    }
+    listening = true;
+    $('game-controls').inert = false;
+    $('score').textContent = 'Your turn · Round ' + pattern.length + ' of 5';
+  }
+  function echoTap(index) {
+    if (!playing || !listening) return;
+    if (pattern[answer++] !== index) {
+      playing = false;
+      $('score').textContent = 'Sequence ended. Rounds completed: ' + (pattern.length - 1);
+    } else if (answer === pattern.length) {
+      if (pattern.length < 5) echoRound();
+      else { playing = false; $('score').textContent = 'Perfect recall! All five rounds complete.'; }
+    }
+  }
+  $('game-mode').onclick = () => setMode(true,true);
+  $('game').onchange = resetGame;
+  $('start-game').onclick = () => {
+    resetGame();
+    playing = true;
+    $('game-controls').inert = false;
+    $('start-game').textContent = 'Restart game';
+    if ($('game').value === 'stars') {
+      placeStar();
+      $('score').textContent = 'Stars collected: 0 / 3';
+      for (const key of ['left','forward','reverse','right']) {
+        $('game-controls').append(rowButton(commands[key].label, commands[key].label, false, () => drive(key)));
+      }
+    } else {
+      signals.forEach(([name,color],i) => {
+        const button = rowButton(name,name,false,() => echoTap(i));
+        button.style.borderColor = color;
+        $('game-controls').append(button);
+      });
+      echoRound();
+    }
+  };
   $('reset').addEventListener('click', () => {
     resetMat();
     $('progress').textContent = 'Practice mat reset.';
@@ -342,6 +475,16 @@
       const distance = motion.cm / 12 * fraction;
       pose.x = Math.max(5, Math.min(95, origin.x + Math.sin(angle) * distance * horizontalScale));
       pose.y = Math.max(9, Math.min(91, origin.y - Math.cos(angle) * distance * verticalScale));
+      if (arcade && playing && $('game').value === 'stars' && Math.hypot(pose.x-stars[score][0], pose.y-stars[score][1]) < 6) {
+        score++;
+        $('score').textContent = 'Stars collected: ' + score + ' / 3';
+        if (score === stars.length) {
+          playing = false;
+          heldDirection = undefined;
+          $('star').hidden = true;
+          $('score').textContent = 'Mission complete! All three stars collected.';
+        } else placeStar();
+      }
       pose.heading = origin.heading + motion.degrees * fraction;
       paint();
       if (motion.cm && Math.hypot(pose.x - origin.x, pose.y - origin.y) > 1) {
@@ -483,7 +626,7 @@
     if (!roaming || activeRun || connecting || document.hidden) return;
     const motion = commands[step.type].motion;
     if (motion && robot !== 'dash') return;
-    const live = $('roam-target').value === 'live';
+    const live = !arcade && $('roam-target').value === 'live';
     if (live && !writeCommand) return;
     if (live && motion && !$('arm').checked) {
       $('progress').textContent = 'Confirm Dash is in a clear floor area before driving.';
@@ -534,6 +677,7 @@
   }
 
   function drive(direction, hold) {
+    if (arcade && (!playing || $('game').value !== 'stars')) return;
     const turn = direction === 'left' || direction === 'right';
     return roam({ type: direction, value: turn ? 15 : 3 }, hold);
   }

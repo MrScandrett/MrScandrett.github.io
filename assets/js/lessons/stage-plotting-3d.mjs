@@ -21,6 +21,29 @@ function block(parent,w,h,d,x,y,z,color){
   const mesh=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshStandardMaterial({color}));
   mesh.position.set(x,y+h/2,z);parent.add(mesh);
 }
+function schoolStage(stage,w,d,u){
+  const h=Math.min(13*u,w*.55), apron=Math.min(2.4*u,d*.16);
+  block(stage,w,apron,d,0,-apron,0,0xd7d1c5);
+  block(stage,w,.38*u,d,0,-.38*u,0,0xd6a663);
+  const rows=Math.ceil(d/(.55*u)), board=d/rows;
+  const maple=[0xdfb67d,0xdcb078,0xe3ba80,0xd6aa70];
+  for(let k=0;k<rows;k++){
+    block(stage,w,.02*u,board*.996,0,-.018*u,-d/2+(k+.5)*board,maple[k%4]);
+  }
+  block(stage,w,h,d*.018,0,0,-d*.491,0x242428);
+  for(let k=1;k<8;k++)block(stage,.08*u,h,.09*u,w*(k/8-.5),0,-d*.48,0x17171a);
+  block(stage,w,.09*u,.09*u,0,h*.43,-d*.48,0x17171a);
+  for(const side of [-1,1])for(const [z,color] of [[-.3125,0x1e1d24],[.3475,0x252541]]){
+    const cloth=new T.Shape(), width=w*.08, depth=d*.035;
+    for(let k=0;k<=48;k++){
+      const x=width*(k/48-.5),fold=Math.cos(k*Math.PI/4)*depth*.45;
+      if(k===0)cloth.moveTo(x,fold);else cloth.lineTo(x,fold);
+    }
+    cloth.lineTo(width/2,-depth/2);cloth.lineTo(-width/2,-depth/2);cloth.closePath();
+    const drape=new T.Mesh(new T.ExtrudeGeometry(cloth,{depth:h,bevelEnabled:false}),new T.MeshStandardMaterial({color}));
+    drape.rotation.x=-Math.PI/2;drape.position.set(side*w*.46,0,d*z);stage.add(drape);
+  }
+}
 function scenery(i,unit){
   const g=new T.Group(), w=i.w,d=i.d,u=unit==='m'?.3048:1;
   const wood=0xbf925f, dark=0x344052;
@@ -97,8 +120,11 @@ export function createStage(canvas,select,move,turn){
     if(stage){release(stage);scene.remove(stage);}
     stage=new T.Group();items=new T.Group();ring=null;scene.add(stage);stage.add(items);
     const {width:w,depth:d}=state, thick=Math.min(w,d)*.035;
+    if(state.venue==='champion')schoolStage(stage,w,d,state.unit==='m'?.3048:1);
+    else {
     block(stage,w,thick,d,0,-thick,0,0x536476);
     block(stage,w,thick*.22,thick*.25,0,-thick*.4,d/2,0xffce80);
+    }
     for(const i of state.items){
       let obj;
       if(i.model){

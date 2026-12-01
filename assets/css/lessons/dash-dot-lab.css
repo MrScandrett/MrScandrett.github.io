@@ -128,3 +128,139 @@
 .dd-dpad button:nth-child(2) { grid-column: 1; }
 .dd-dpad button[data-active] { color: #092637; background: #9fe4ff; }
 #dd-roam-color { width: 42px; height: 36px; vertical-align: middle; }
+
+/* A toy console with a printed play mat and color-coded command tiles. */
+.dd-app {
+  --dd-panel: #153b47;
+  --dd-edge: #41636a;
+  --dd-muted: #d1e5e3;
+  background: radial-gradient(ellipse at top left, #235865, transparent 65%), #102e37;
+  border-radius: 28px;
+}
+.dd-header { padding-right: 6rem; }
+.dd-header h1 { display: flex; align-items: center; gap: .55rem; letter-spacing: -.04em; }
+.dd-mascot {
+  width: 1em; height: 1em; border-radius: 48% 52% 43% 48%;
+  background: radial-gradient(circle at 50% 39%, #fff 0 8%, #173845 10% 24%, #ebffff 26% 32%, transparent 34%),
+    radial-gradient(circle at 36% 20%, #9ef5fc, #29bacc 55%, #117885);
+  box-shadow: -.16em .16em 0 -.08em #ffbe65, .16em .16em 0 -.08em #ffbe65;
+}
+.dd-app button, .dd-app select { border-radius: 1.4rem; padding-inline: .8rem; background: #214855; }
+.dd-panel { padding: clamp(.65rem, 1vw, 1rem); border-radius: 22px; }
+.dd-modes { width: fit-content; padding: 3px; border-radius: 2rem; background: #092b35; gap: 2px; }
+.dd-modes button { border: 0; background: transparent; font-weight: 700; }
+.dd-modes button[aria-pressed=true], .dd-app #dd-sim { background: #ffce79; color: #332813; }
+#dd-add { background: #b4ecd3; color: #123b34; font-weight: 700; }
+#dd-steps { background: #102e38; border-radius: 15px; padding: .35rem; }
+#dd-steps:empty::before { content: "Choose a command below to add your first step."; display: block; padding: .8rem; color: var(--dd-muted); }
+#dd-steps li { --tile: #7ad6dc; background: #204550; border: 0; border-left: 5px solid var(--tile); border-radius: 12px; margin-bottom: .25rem; }
+#dd-steps li:is([data-command=color],[data-command=eye]) { --tile: #d3acff; }
+#dd-steps li[data-command=sound] { --tile: #ffc186; }
+#dd-steps li[data-command=wait] { --tile: #afe2a6; }
+#dd-steps li[aria-current=step] { box-shadow: inset 0 0 0 2px #ffce79; }
+.dd-row { width: calc(100% - 2rem); }
+.dd-row label { flex: 1 1 auto; }
+.dd-row button { padding-inline: .4rem; background: #143743; }
+.dd-mat {
+  border-radius: 26px 18px 30px 18px;
+  background: repeating-radial-gradient(ellipse at 0% 100%, #517e70 0 8px, #5f8979 9px 11px, #517e70 12px 22px);
+}
+.dd-gridlines {
+  background-color: #def0d6;
+  background-image: linear-gradient(#b4d4bc 1px, transparent 1px), linear-gradient(90deg,#b4d4bc 1px,transparent 1px);
+  border-inline: 3px solid #99c2a9;
+  box-sizing: border-box;
+}
+.dd-start { color: #28564d; }
+.dd-target { background: #ffdfa0; border: 2px dashed #906a2d; color: #533b16; }
+.dd-dot { background: #28757c; }
+.dd-dpad { width: fit-content; margin-inline: auto; background: #0c2d38; padding: .5rem 1rem; border-radius: 42%; }
+.dd-dpad button { border-radius: 50%; }
+@media (max-width: 740px) {
+  .dd-header { padding-right: 0; }
+  .dd-header h1 { width: 100%; padding-right: 5.5rem; box-sizing: border-box; }
+  .dd-row { display: inline-grid; grid-template-columns: 1fr repeat(3,44px); }
+  .dd-row label { min-width: 0; }
+}
+.dd-codebench { display:grid; grid-template-columns:minmax(7rem,.42fr) minmax(0,1fr); gap:.6rem; }
+.dd-codebench h3 { margin:.25rem 0; color:#d6f6ee; font-size:.9rem; }
+#dd-palette { display:grid; gap:.2rem; }
+#dd-palette button { text-align:left; font-weight:700; border:0; border-radius:9px 15px 15px 9px; background:#8ee3e3; color:#11383c; cursor:grab; min-height:28px; }
+#dd-palette :is([data-command=color],[data-command=eye]) { background:#d7baff; }
+#dd-palette [data-command=sound] { background:#ffcb9d; }
+#dd-palette [data-command=wait] { background:#c4e9a9; }
+#dd-steps { height:220px; }
+#dd-steps:empty::before { content:"Tap a block in the tray to begin."; }
+#dd-swipe { padding:2rem 1rem; text-align:center; border-radius:40%; border:2px dashed #95d7dc; background:radial-gradient(#337784,#143b48); touch-action:none; user-select:none; }
+#dd-star { position:absolute; transform:translate(-50%,-50%); color:#ffd449; -webkit-text-stroke:1px #80521f; font:900 2rem/1 system-ui; }
+#dd-score { font-size:1.1rem; font-weight:700; }
+@media(max-width:950px) { .dd-codebench {grid-template-columns:1fr;} #dd-palette {display:flex;flex-wrap:wrap;} #dd-palette button {min-height:44px;} }
+.dd-modes { max-width:100%; }
+#dd-hardware {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1rem;}
+.dd-instruments,.dd-monitor {border-radius:22px;padding:1rem;}
+.dd-instruments {background:#f5efe3;color:#193f49;color-scheme:light;}
+.dd-instruments h2,.dd-instruments p {color:#193f49;}
+.dd-instruments > label {display:block;margin:.65rem 0;}
+.dd-instruments select {max-width:100%;}
+#dd-instrument-controls {display:grid;gap:.5rem;}
+#dd-instrument-controls label {font-weight:650;}
+#dd-instrument-controls input[type=range] {display:block;width:100%;accent-color:#11716f;}
+#dd-instrument-controls input[type=color] {vertical-align:middle;margin-right:.5rem;}
+#dd-instrument-controls audio {width:100%;max-width:20rem;}
+.dd-monitor {background:#183d48;display:grid;align-content:start;gap:.6rem;}
+.dd-display {position:relative;display:grid;place-items:center;height:170px;overflow:hidden;border-radius:18px;background:radial-gradient(ellipse at 50% 75%,#95cabd,#d7ead9 64%,#e5edd9);}
+#dd-model {position:relative;width:106px;height:102px;--light:#89f2dc;}
+#dd-model i,#dd-model i::after,#dd-model b {position:absolute;border-radius:50%;background:radial-gradient(circle at 36% 24%,#bbffff,#26bbd4 43%,#146989 78%,#13485f);box-shadow:inset 0 -5px 8px #13495d66,0 5px 4px #285c5833;}
+#dd-model i {width:60px;height:58px;bottom:0;left:0;}
+#dd-model i::after {content:"";left:45px;width:60px;height:58px;}
+#dd-model b {width:77px;height:73px;top:0;left:14px;transform:translate(var(--pan,0px),var(--tilt,0px));}
+#dd-model em {position:absolute;inset:17px 15px 9px;border-radius:50%;border:5px dotted var(--light);background:radial-gradient(circle at 40% 30%,white 0 8%,#172d40 12% 60%,#030e17);box-shadow:0 0 8px var(--light);}
+#dd-readout {font:600 .94rem/1.5 system-ui;color:#d6f7ed;}
+@media(max-width:740px){#dd-hardware {grid-template-columns:1fr;}.dd-modes {border-radius:18px;}}
+
+/* Keep connection status beside the mode switch and reserve the canvas for work. */
+#dd-studio { display:grid; grid-template-columns:auto minmax(0,1fr); align-content:start; gap:.45rem .85rem; }
+.dd-header,.dd-grid,#dd-hardware { grid-column:1/-1; }
+.dd-header { grid-row:1; }
+.dd-modes { grid-row:2; grid-column:1; margin:0; }
+#dd-link { grid-row:2; grid-column:2; align-self:center; margin:0; }
+.dd-grid { grid-template-columns:minmax(0,.98fr) minmax(0,1.02fr); }
+.dd-panel:has(.dd-mat) { grid-template-rows:auto minmax(180px,1fr) auto; align-content:stretch; }
+.dd-mat { height:auto; min-height:180px; }
+.dd-gridlines { width:100%; height:100%; container-type:size; }
+.dd-target { left:calc(30% + 30.3333cqh); top:37.6667%; }
+@media(min-width:951px) {
+  .dd-app:is(:fullscreen,.creation-app-expanded) > .creation-app-toolbar {
+    position:absolute; inset:.45rem .55rem auto auto; min-height:0; border:0; padding:0; background:transparent;
+  }
+  .dd-app:is(:fullscreen,.creation-app-expanded) #dd-studio { min-height:100%; box-sizing:border-box; grid-template-rows:auto auto minmax(min-content,1fr); align-content:stretch; }
+  .dd-app:is(:fullscreen,.creation-app-expanded) .dd-header { padding-right:9rem; }
+  .dd-app:is(:fullscreen,.creation-app-expanded) #dd-program-panel { grid-template-rows:auto auto minmax(0,1fr) auto; align-content:stretch; }
+  .dd-app:is(:fullscreen,.creation-app-expanded) .dd-codebench > div:last-child { display:grid; grid-template-rows:auto minmax(0,1fr); }
+  .dd-app:is(:fullscreen,.creation-app-expanded) #dd-steps { height:100%; min-height:180px; max-height:calc(100dvh - 14rem); }
+  .dd-app:is(:fullscreen,.creation-app-expanded) .dd-display { height:clamp(170px,49vh,550px); }
+}
+@media(max-width:740px) {
+  #dd-studio {grid-template-columns:1fr;}
+  #dd-link {grid-column:1;grid-row:3;}
+  .dd-grid {grid-template-columns:1fr;}
+  .dd-mat {height:210px;}
+}
+
+/* Glass is also the registry default before a skin is explicitly selected. */
+html:is(:not([data-skin]),[data-skin=glass]) .dd-app[data-creation-fit] {
+  --dd-pane:linear-gradient(145deg,#ffffff32,#d0faff10 48%,#b1d7ef24);
+  --dd-rim:inset 0 1px 0 #ffffff60,inset 0 -1px 0 #cbf3ff25,0 5px 16px #04192526;
+  background:radial-gradient(ellipse at 9% 12%,#287a80,transparent 53%),radial-gradient(ellipse at 87% 88%,#3b6384,transparent 52%),linear-gradient(125deg,#123946,#192e4b 66%,#315366);
+  color:#f4fcff;
+}
+html:is(:not([data-skin]),[data-skin=glass]) .dd-app :is(.dd-panel,.dd-monitor,.dd-instruments,.dd-modes) {
+  background:var(--dd-pane); border:1px solid #d8f7ff50; box-shadow:var(--dd-rim);
+  -webkit-backdrop-filter:blur(16px) saturate(140%); backdrop-filter:blur(16px) saturate(140%);
+}
+html:is(:not([data-skin]),[data-skin=glass]) .dd-app :is(.dd-instruments,.dd-instruments h2,.dd-instruments p,.dd-header h1,#dd-link,.dd-header a) {color:#f4fcff;}
+html:is(:not([data-skin]),[data-skin=glass]) #dd-steps {background:#09273955;}
+html:is(:not([data-skin]),[data-skin=glass]) #dd-steps li {background:linear-gradient(120deg,#c5faff20,#e5fbff0e);box-shadow:inset 0 1px #e1ffff32;}
+html:is(:not([data-skin]),[data-skin=glass]) #dd-steps li[aria-current=step] {box-shadow:inset 0 0 0 2px #ffce79;}
+html:is(:not([data-skin]),[data-skin=glass]) .dd-app :is(.dd-row button,select,#dd-connect,#dd-reset,#dd-clear,#dd-load) {background:linear-gradient(#e3ffff28,#183b497d);box-shadow:inset 0 1px #ffffff45;color:#fff;}
+.dd-app select option {background:#183a46;color:white;}
