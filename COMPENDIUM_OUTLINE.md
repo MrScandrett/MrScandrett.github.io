@@ -2,7 +2,7 @@
 
 Status: **draft-for-review**
 
-This metadata-only draft organizes 529 public lessons and classifies 17 supporting pages. It does not alter lesson HTML, simulations, or existing lesson artwork.
+This metadata-only draft organizes 531 public lessons and classifies 17 supporting pages. It does not alter lesson HTML, simulations, or existing lesson artwork.
 
 ## Organizing Principles
 
@@ -269,7 +269,7 @@ Theme: **Life & Earth Science** · Accent: `#287a58` · Secondary: `#176b87` · 
 
 # Volume IV — Engineering, Fabrication & Technical Production
 
-Theme: **Engineering & Design** · Accent: `#c75a1b` · Secondary: `#526575` · 124 lessons
+Theme: **Engineering & Design** · Accent: `#c75a1b` · Secondary: `#526575` · 126 lessons
 
 ## Engineering Systems & Electronics (ENG)
 
@@ -382,12 +382,14 @@ Theme: **Engineering & Design** · Accent: `#c75a1b` · Secondary: `#526575` · 
 - **TEC-15** — DMX Lighting & Addressing
 - **TEC-16** — Camera Exposure Triangle
 - **TEC-17** — White Balance & Color Temperature
-- **TEC-18** — Projection & Throw-Ratio Lab
-- **TEC-19** — Projection Mapping
-- **TEC-20** — Show Binder
-- **TEC-21** — Theatre Cue Sheets
-- **TEC-22** — Stage Plotting
-- **TEC-23** — Jim Henson
+- **TEC-18** — Green Screens & Chroma Key
+- **TEC-19** — Green Screen Workshop
+- **TEC-20** — Projection & Throw-Ratio Lab
+- **TEC-21** — Projection Mapping
+- **TEC-22** — Show Binder
+- **TEC-23** — Theatre Cue Sheets
+- **TEC-24** — Stage Plotting
+- **TEC-25** — Jim Henson
 
 ## 2D Design (D2D)
 

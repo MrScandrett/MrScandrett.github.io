@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Green Screens &amp; Chroma Key · Technical Elements</title>
+<meta name="description" content="How a green screen works: why the screen is green, how a keyer turns one colour into a see-through matte, how to light and shoot the screen, and how editors clean up spill and edges to put a presenter anywhere.">
+<link rel="icon" type="image/svg+xml" href="../../../assets/images/favicon.svg">
+<link rel="stylesheet" href="../../../assets/css/classroom-home.css">
+<link rel="stylesheet" href="../../../assets/css/lessons/technical-elements.css">
+<link rel="stylesheet" href="../../../assets/css/components/photo-gallery.css">
+<link rel="stylesheet" href="../../../assets/css/lesson-print.css" media="print">
+<link rel="stylesheet" href="../../../assets/css/lessons/green-screen.css">
+<style>
+  .gsl-quiz { display: grid; gap: 0.7rem; }
+  .gsl-q { border: 1px solid var(--line, #d2d2d7); border-radius: 12px; padding: 0.8rem 1rem; }
+  .gsl-q p { margin: 0 0 0.5rem; }
+  .gsl-row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+  .gsl-row select { font: inherit; font-size: 0.88rem; padding: 0.3rem 0.5rem; border-radius: 8px; border: 1px solid var(--line, #d2d2d7); max-width: 100%; background: var(--surface-elevated, #fff); color: inherit; }
+  .gsl-feedback { font-size: 0.85rem; font-weight: 700; }
+  .gsl-feedback.ok { color: #15803d; }
+  .gsl-feedback.err { color: #b91c1c; }
+  [data-lighting="night"] .gsl-feedback.ok { color: #4ade80; }
+  [data-lighting="night"] .gsl-feedback.err { color: #f87171; }
+  .gsl-pipeline { counter-reset: step; list-style: none; padding: 0; display: grid; gap: 0.5rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); }
+  .gsl-pipeline li { border: 1px solid var(--line, #d2d2d7); border-radius: 12px; padding: 0.7rem 0.8rem; font-size: 0.88rem; line-height: 1.5; }
+  .gsl-pipeline li::before { counter-increment: step; content: counter(step); display: inline-grid; place-items: center; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: #16a34a; color: #fff; font-weight: 800; font-size: 0.8rem; margin-right: 0.4rem; }
+  .gsl-q .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .gsl-terms dt { font-weight: 700; margin-top: 0.4rem; }
+  .gsl-terms dd { margin: 0 0 0 1rem; }
+</style>
+</head>
+<body class="te-page">
+  <a class="skip-link" href="#main-content">Skip to content</a>
+  <header class="site-header">
+    <div class="nav-wrap">
+      <a class="brand" href="../../../index.html">Mr. Scandrett's ClassroomOS</a>
+      <nav class="site-nav" aria-label="Primary">
+        <ul>
+          <li><a href="../../../index.html">Home</a></li>
+          <li><a href="../../../steam-lessons.html" aria-current="page">Lessons</a></li>
+          <li><a href="../../../paths.html">Paths</a></li>
+          <li><a href="../../../showcase.html">Showcase</a></li>
+          <li><a href="../../../applications.html">Apps</a></li>
+          <li><a href="../../../library.html">Library</a></li>
+          <li><a href="../../../about.html">About</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+<nav class="te-topbar" data-no-print><a href="white-balance-color-temperature.html">← White Balance</a><a href="../technical-elements.html">Technical Elements Hub</a><a href="green-screen-workshop.html">Open the Green Screen Workshop →</a></nav>
+<main id="main-content" class="te-shell">
+
+<section class="te-hero">
+  <p class="te-kicker">Technical Elements · Camera &amp; Video · Grades 6–12</p>
+  <h1>Green Screens &amp; Chroma Key</h1>
+  <p>The weather forecaster points at a map that isn't there. The trick is a <strong>chroma key</strong>: software finds one colour, the screen, and replaces it with another picture. Learn why the screen is green, how the computer decides what to remove, and how to shoot a key that comes out clean.</p>
+</section>
+
+<section class="te-card" aria-labelledby="try-heading">
+  <h2 id="try-heading">Try it: fix it on set, or fix it in post?</h2>
+  <p>Load the <b>Garage shoot</b>. The presenter stands two feet from a wrinkled, badly lit screen, and the meters show what that costs. Fix it twice: once by changing the studio (Shoot), once by changing the keyer (Key &amp; clean). Which was easier?</p>
+  <div data-chroma-studio="mini"><noscript><p>This activity needs JavaScript turned on.</p></noscript></div>
+</section>
+
+<section class="te-card" aria-labelledby="matte-heading">
+  <h2 id="matte-heading">How a computer removes a colour</h2>
+  <p>A keyer looks at every pixel and gives it an <strong>alpha</strong> value from 0 to 1: <b>0</b> means "this is screen, make it see-through", <b>1</b> means "this is the subject, keep it", and anything in between is partly see-through, like a hair or a blurred hand. That black-and-white picture of alphas is called the <strong>matte</strong>. The new background shows through wherever the matte is dark.</p>
+  <p>To decide, the keyer splits each colour into <strong>brightness</strong> and <strong>hue</strong>. The <em>keyer's eye</em> in the activity above plots every pixel by hue alone: the screen piles up in one place and skin in another, far away. The key colour sits in the middle of a circle, and <b>Similarity</b> sets the circle's size. Pixels inside are removed. Because brightness is set aside, a slightly darker patch of screen is still screen.</p>
+  <p>Film used a second method that many keyers still offer: the <strong>colour difference key</strong>. It asks how much greener a pixel is than it is red or blue. Skin is redder than it is green, so it stays; the screen is far greener, so it goes.</p>
+</section>
+
+<section class="te-card" aria-labelledby="why-heading">
+  <h2 id="why-heading">Why green? And when blue?</h2>
+  <p>Any colour can be keyed, as long as it isn't in the subject. Green and blue win because they are the colours farthest from <strong>skin</strong>, which is mostly red. Green won for video because camera sensors are built to see it best: the colour filter over a sensor has twice as many green squares as red or blue, so green comes through bright and clean. A bright green screen also needs less light.</p>
+  <p><strong>Blue screen</strong> is still used when the subject is green or yellow (blond hair spills less onto blue), for night scenes, and on film. Its drawback is that it's darker, so it needs more light. Whatever colour you use, <strong>nobody in front of it can wear it</strong>: a green shirt on a green screen disappears.</p>
+  <div class="pg-grid" style="margin-top:0.8rem;">
+    <figure data-zoomable data-lightbox-group="green-screen">
+      <img src="../../../assets/images/lessons/green-screen/why-green.svg" alt="Diagram: a Bayer colour filter with two green squares in every two-by-two block, and bar charts showing skin is mostly red while a green screen is mostly green and a blue screen mostly blue" loading="lazy">
+      <figcaption>
+        <strong>Two reasons the screen is green</strong>
+        <span>Half of a sensor's photosites see green, so green records with the least noise. Skin is red-heavy, so it lands far from green on the keyer's colour map.</span>
+        <span class="pg-credit" data-no-glossary>ClassroomOS diagram · CC BY 4.0</span>
+      </figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="te-card" aria-labelledby="shoot-heading">
+  <h2 id="shoot-heading">Lighting and shooting the screen</h2>
+  <p>Most bad keys are made on set, not in the edit. Professionals say <em>"fix it on set"</em> because a well-shot screen takes one click to key, and a badly shot one can take hours.</p>
+  <ul>
+    <li><strong>Light the screen and the person separately.</strong> Two soft lights aimed at the screen from the sides keep it the same brightness corner to corner. Hot spots and dark corners make some of the screen too far from the key colour to disappear.</li>
+    <li><strong>Move the person away from the screen.</strong> Six feet or more. Close up, green light bounces off the screen onto skin and hair (<strong>spill</strong>), and the person's shadow lands on the screen.</li>
+    <li><strong>Stretch out wrinkles.</strong> Every fold is a shadow, and every shadow is a different green.</li>
+    <li><strong>Add a backlight.</strong> A light behind the person puts a bright rim on hair and shoulders that drowns out green spill.</li>
+    <li><strong>Match the new world.</strong> Put the key light on the same side as the sun or lamps in the background you'll use, and match its colour (<a href="white-balance-color-temperature.html">white balance</a>).</li>
+    <li><strong>Use a fast shutter.</strong> 1/100 s or faster keeps moving hands sharp. Motion blur mixes hand and screen into a see-through smear (<a href="camera-exposure-triangle.html">exposure triangle</a>).</li>
+    <li><strong>Record the best colour you can.</strong> Most phones store colour at half resolution (<strong>4:2:0</strong>), which makes key edges blocky. Use the highest quality setting, and turn heavy sharpening off.</li>
+  </ul>
+  <div class="pg-grid" style="margin-top:0.8rem;">
+    <figure data-zoomable data-lightbox-group="green-screen">
+      <img src="../../../assets/images/lessons/green-screen/studio-plan.svg" alt="Top-down studio plan: green screen at the top lit by two soft lights from the sides, presenter at least six feet in front with key, fill and backlights, camera at the bottom" loading="lazy">
+      <figcaption>
+        <strong>A green-screen studio, seen from above</strong>
+        <span>The screen gets its own even light; the presenter stands well forward with a key, a fill and a backlight; the camera uses a fast shutter.</span>
+        <span class="pg-credit" data-no-glossary>ClassroomOS diagram · CC BY 4.0</span>
+      </figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="te-card" aria-labelledby="post-heading">
+  <h2 id="post-heading">In the edit: the compositing pipeline</h2>
+  <p>Editors and compositors run the same five steps in every program, from free phone apps to film software. The <a href="green-screen-workshop.html">Green Screen Workshop</a> runs them in this order.</p>
+  <ol class="gsl-pipeline">
+    <li><strong>Garbage matte.</strong> Crop away everything that isn't screen or subject: light stands, the edge of the cloth.</li>
+    <li><strong>Pull the key.</strong> Pick the screen colour and set Similarity until the screen goes black in the matte and the subject stays white.</li>
+    <li><strong>Refine the matte.</strong> Clip black and white to clean haze and fill holes; choke and feather to set the edge.</li>
+    <li><strong>Suppress spill.</strong> Pull the extra green back out of skin, hair and clothes.</li>
+    <li><strong>Composite.</strong> Match brightness, colour, blur and light direction to the new background, and add light wrap so the edges sit in the scene.</li>
+  </ol>
+</section>
+
+<section class="te-card" aria-labelledby="history-heading">
+  <h2 id="history-heading">Where chroma key came from</h2>
+  <ol data-timeline data-timeline-title="Keying people into other worlds">
+    <li data-when="1903" data-label="Matte shots"><strong>Matte shots.</strong> In <em>The Great Train Robbery</em>, Edwin S. Porter shows a moving train through a window by covering part of the film for one exposure and the rest for another.</li>
+    <li data-when="1918" data-label="Williams process"><strong>The travelling matte.</strong> Frank Williams patents a way to film actors against a black backing and turn their outline into a moving matte.</li>
+    <li data-when="1940" data-label="Blue screen" data-major><strong>Blue screen in colour.</strong> Larry Butler's blue-screen travelling mattes for <em>The Thief of Bagdad</em> win the Academy Award for special effects.</li>
+    <li data-when="1959" data-label="Colour difference"><strong>The colour difference method.</strong> Petro Vlahos's blue-screen process is used on <em>Ben-Hur</em>. His idea (how much bluer than red or green is each point?) is still inside many keyers.</li>
+    <li data-when="1964" data-label="Sodium vapour"><strong>Yellow screen.</strong> Disney combines live actors and cartoons in <em>Mary Poppins</em> with the sodium vapour process, lit with a narrow yellow light that ordinary film barely recorded.</li>
+    <li data-when="1970s" data-label="TV weather"><strong>Electronic keying on TV.</strong> Studio keyers do the job live, so presenters can stand in front of weather maps and painted sets.</li>
+    <li data-when="2019" data-label="LED volume" data-major><strong>LED volumes.</strong> <em>The Mandalorian</em> films actors in front of huge LED walls showing the background itself, with no key needed for many shots.</li>
+  </ol>
+</section>
+
+<section class="te-card" aria-labelledby="beyond-heading">
+  <h2 id="beyond-heading">Beyond the green screen</h2>
+  <p><strong>Virtual backgrounds</strong> in video calls use no screen at all: a trained computer model guesses which pixels are a person. It works without special lighting, but watch the edges of hair, fingers and headphones flicker. <strong>Rotoscoping</strong> is the hand-made version: an artist traces the subject frame by frame. <strong>LED volumes</strong> show the background for real, so actors see where they are and reflections in glasses and armour come out right. A clean green screen is still the cheapest way to get a sharp edge on every frame.</p>
+</section>
+
+<section class="te-card" aria-labelledby="practice-heading">
+  <h2 id="practice-heading">Practice</h2>
+  <div class="gsl-quiz">
+    <div class="gsl-q" data-answer="spill">
+      <p>1. A presenter stands two feet from the screen. Their hair and shoulders look slightly green after the key. What is that called?</p>
+      <div class="gsl-row">
+        <label class="sr-only" for="gsl-q1">Answer to question 1</label>
+        <select id="gsl-q1"><option value="">Choose…</option><option value="spill">Spill: green light bounced onto the person</option><option value="noise">Sensor noise</option><option value="choke">Choke</option></select>
+        <button type="button" class="te-button">Check</button><span class="gsl-feedback" aria-live="polite"></span>
+      </div>
+    </div>
+    <div class="gsl-q" data-answer="alpha0">
+      <p>2. In a matte, what does a black pixel mean?</p>
+      <div class="gsl-row">
+        <label class="sr-only" for="gsl-q2">Answer to question 2</label>
+        <select id="gsl-q2"><option value="">Choose…</option><option value="alpha1">Keep this pixel of the subject</option><option value="alpha0">Alpha 0: see-through, the background shows</option><option value="half">Half see-through</option></select>
+        <button type="button" class="te-button">Check</button><span class="gsl-feedback" aria-live="polite"></span>
+      </div>
+    </div>
+    <div class="gsl-q" data-answer="blue">
+      <p>3. The actor is wearing a bright green costume. Which screen should the crew use?</p>
+      <div class="gsl-row">
+        <label class="sr-only" for="gsl-q3">Answer to question 3</label>
+        <select id="gsl-q3"><option value="">Choose…</option><option value="green">Green, with Similarity turned down</option><option value="blue">Blue</option><option value="white">White</option></select>
+        <button type="button" class="te-button">Check</button><span class="gsl-feedback" aria-live="polite"></span>
+      </div>
+    </div>
+    <div class="gsl-q" data-answer="light">
+      <p>4. The top-left corner of the screen won't key: it's darker than the rest. What's the best fix?</p>
+      <div class="gsl-row">
+        <label class="sr-only" for="gsl-q4">Answer to question 4</label>
+        <select id="gsl-q4"><option value="">Choose…</option><option value="light">Light the screen more evenly on set</option><option value="feather">Feather the matte by 20 pixels</option><option value="spill">Turn spill suppression up</option></select>
+        <button type="button" class="te-button">Check</button><span class="gsl-feedback" aria-live="polite"></span>
+      </div>
+    </div>
+    <div class="gsl-q" data-answer="shutter">
+      <p>5. A waving hand keeps going see-through in the key. What camera setting causes it?</p>
+      <div class="gsl-row">
+        <label class="sr-only" for="gsl-q5">Answer to question 5</label>
+        <select id="gsl-q5"><option value="">Choose…</option><option value="iso">ISO too low</option><option value="shutter">Shutter too slow, so the hand is motion-blurred into the screen</option><option value="wb">White balance too warm</option></select>
+        <button type="button" class="te-button">Check</button><span class="gsl-feedback" aria-live="polite"></span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="te-card" aria-labelledby="project-heading">
+  <h2 id="project-heading">Project: the 30-second report</h2>
+  <p>Film a 30-second weather forecast, travel report or museum tour in front of a green (or blue) screen, then key it in the <a href="green-screen-workshop.html">Green Screen Workshop</a> or your editing app.</p>
+  <ol>
+    <li>Plan the background first, and note where its light comes from.</li>
+    <li>Set up: screen lit evenly, presenter 6 ft or more in front, key light on the same side as the background's light, backlight on.</li>
+    <li>Check wardrobe and props for anything green or shiny.</li>
+    <li>Shoot at 1/100 s or faster with focus on the presenter.</li>
+    <li>Key it: garbage matte, key, refine, despill, composite. Check the Matte view, not only the Composite.</li>
+    <li>Write two sentences: one thing you fixed on set, and one thing you fixed in post.</li>
+  </ol>
+  <details>
+    <summary>Words to know</summary>
+    <dl class="gsl-terms">
+      <dt>Chroma key</dt><dd>Making one colour see-through so another picture shows in its place.</dd>
+      <dt>Plate</dt><dd>The original shot of the subject in front of the screen.</dd>
+      <dt>Matte</dt><dd>A black-and-white picture saying how see-through each pixel is.</dd>
+      <dt>Alpha</dt><dd>One pixel's see-through value: 0 is clear, 1 is solid.</dd>
+      <dt>Spill</dt><dd>Screen colour bounced onto the subject.</dd>
+      <dt>Despill</dt><dd>Removing that colour cast in the edit.</dd>
+      <dt>Garbage matte</dt><dd>A rough shape that throws away everything outside the action.</dd>
+      <dt>Choke</dt><dd>Shrinking the matte's edge inward.</dd>
+      <dt>Light wrap</dt><dd>Letting the background's light bleed around the subject's edge.</dd>
+      <dt>Composite</dt><dd>The finished picture made of layers.</dd>
+    </dl>
+  </details>
+</section>
+
+</main>
+<footer class="site-footer">
+  <p>Mr. Scandrett's ClassroomOS &mdash; <a href="../../../index.html">Home</a> · <a href="../../../steam-lessons.html">Lessons</a></p>
+</footer>
+<script src="../../../assets/js/sim-kit.js"></script>
+<script type="module" src="../../../assets/js/lessons/chroma-key/chroma-studio.mjs"></script>
+<script src="../../../assets/js/lessons/green-screen-lesson.js"></script>
+<script src="../../../assets/js/lesson-print-button.js"></script>
+<script src="../../../assets/js/theme-registry.js"></script>
+<script src="../../../assets/js/nav-mobile.js"></script>
+<script src="../../../assets/js/photo-lightbox.js"></script>
+</body>
+</html>
