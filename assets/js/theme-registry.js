@@ -17,7 +17,7 @@
     { id: "cobblestone", label: "Cobblestone", detail: "Light grey stone tones — quiet and understated.",        tone: "light", swatch: ["#f3f2f1", "#8a8d91"],                     accentRGB: [138, 141, 145], mandelSwatch: ["#0a0b0d", "#33373d", "#8a8d91", "#e2e6eb"] },
     { id: "bark",        label: "Bark",        detail: "Warm dark wood tones with a rough bark texture.",        tone: "dark",  swatch: ["#241a12", "#d99a54"],                     accentRGB: [217, 154, 84], mandelSwatch: ["#120a05", "#4a2c14", "#c48238", "#fcd385"] },
     { id: "night",       label: "Night",       detail: "Easy on the eyes after dark — full dark mode.",          tone: "dark",  swatch: ["#445c93", "#111827"],                     accentRGB: [105, 168, 255], mandelSwatch: ["#03050d", "#142247", "#3b82f6", "#a5c9ff"] },
-    { id: "vaporwave",   label: "Vaporwave",   detail: "Neon magenta and cyan — retro synthwave vibes.",         tone: "dark",  swatch: ["#050505", "#ff00ff", "#00ffff"],          accentRGB: [255, 0, 255], mandelSwatch: ["#07000d", "#590059", "#ff007f", "#00ffff"] },
+    { id: "vaporwave",   label: "Vaporwave",   detail: "Pastel twilight, tiled horizons, and soft CRT phosphor.",         tone: "dark",  swatch: ["#211e43", "#efafcb", "#ade8df"],          accentRGB: [239, 175, 203], mandelSwatch: ["#07000d", "#590059", "#ff007f", "#00ffff"] },
     { id: "mandelbrot",  label: "Mandelbrot",  detail: "A slowly revolving fractal spiral in violet and molten gold.", tone: "dark",  swatch: ["#05010f", "#6a0dad", "#ff8c00"],  accentRGB: [255, 140, 0], mandelSwatch: ["#05010f", "#5b0e9b", "#ff8c00", "#ffd23f"] },
     { id: "lavalamp",    label: "Lava Lamp",   detail: "Hypnotic molten red wax drifting with glowing neon depth.", tone: "dark",  swatch: ["#0a0103", "#ff1a40", "#ff6b81"],  accentRGB: [255, 42, 77], mandelSwatch: ["#0a0103", "#7a081a", "#ff1a40", "#ff8ca3"] }
   ];
@@ -33,7 +33,7 @@
     goldfish: ["#fff3e6", "#ffffff", "#5c2c0a", "#c74300", "#ffffff"],
     cobblestone: ["#f3f2f1", "#ffffff", "#2c2c2c", "#55575b", "#ffffff"],
     bark: ["#241a12", "#3a2a1c", "#f0e0d0", "#d99a54", "#241a12"],
-    vaporwave: ["#050505", "#000000", "#ffffff", "#00ffff", "#001b1b"],
+    vaporwave: ["#211e43", "#302940", "#fff7fb", "#ade8df", "#162a30"],
     mandelbrot: ["#05010f", "#140a24", "#f5eefc", "#ff8c00", "#1a0a00"],
     lavalamp: ["#0a0103", "#160206", "#fff0f3", "#ff2a4d", "#0d0003"]
   };

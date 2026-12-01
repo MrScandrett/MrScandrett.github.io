@@ -180,6 +180,27 @@
     cues[cues.indexOf(old)] = selected; dispose(old);
     dirty = true; e.target.value = ''; render(); tell('Linked '+file.name);
   };
+  // From the Script Reader (via the Show binder): a sound cue becomes a row waiting for its
+  // audio ("Link audio"), with the standby and GO lines as its call notes; a note joins the
+  // selected cue's notes.
+  window.acceptScriptItem = item => {
+    if (live || busy) throw Error('Return to edit mode first.');
+    if (item.kind === 'note') {
+      if (!selected) throw Error('Select the cue this note belongs to, then add it.');
+      selected.notes = (selected.notes ? selected.notes + ' · ' : '') + item.note;
+      selected.notes = selected.notes.slice(0, 500);
+      dirty = true; render(); tell('Note added to cue ' + label(selected) + '.');
+      return 'Note added to cue ' + label(selected) + '.';
+    }
+    const used = new Set(cues.map(c => String(c.number).trim()));
+    const number = item.number && !used.has(String(item.number)) ? String(item.number) : nextNumber();
+    const notes = [item.standby && 'Standby: ' + item.standby, 'GO: ' + item.trigger, item.note].filter(Boolean).join(' · ');
+    const cue = makeCue(null, { number, name: item.action || item.label, filename: '', notes, color: item.dept === 'MIC' ? 'Violet' : 'Gray', level: 100 });
+    cues.push(cue); selected ??= cue; dirty = true; render();
+    tell('Added cue ' + label(cue) + ' from the script. Link its audio file.');
+    return 'Added cue ' + label(cue) + '. Select it and choose Link audio.';
+  };
+  window.acceptScriptItem.kinds = ['cue', 'note'];
   $('add').onclick = () => $('files').click();
   $('files').onchange = event => {
     const added = [];

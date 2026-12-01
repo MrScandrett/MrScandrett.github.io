@@ -8,6 +8,8 @@
   let projectId = params.get('project'), generation = 0, previews = [];
   const tools = new Map(Object.keys(chapters).map(key => [key,new Map()]));
   const icon = {design2d:'🎨',design3d:'🧊',gamedev:'🎮',web:'🌐',other:'🧰'};
+  const color = {'':'#7a8494',design2d:'#df6fa8',design3d:'#ea9445',gamedev:'#e0606f',web:'#3fae9c',other:'#8a78dc'};
+  const tint = (node,key) => node.style.setProperty('--folder-color',color[key] || color['']);
   function element(tag,text,parent,cls) {
     const node = document.createElement(tag);
     if (text !== null) node.textContent = text;
@@ -19,10 +21,13 @@
     button.onclick = () => Promise.resolve().then(fn).catch(err => {message.textContent = err.message;});
     return button;
   }
-  function fileCard(parent,name,symbol,fn) {
-    const card = action(parent,'',fn); card.className = 'card';
-    element('span',symbol,card).setAttribute('aria-hidden','true'); element('strong',name,card); return card;
+  function fileCard(parent,name,symbol,fn,kind='file') {
+    const card = action(parent,'',fn); card.className = 'card '+kind+'-card';
+    const art = element('span',null,card,kind==='file'?'sheet':'folder-shape'); art.setAttribute('aria-hidden','true');
+    element('span',symbol,art,kind==='file'?'sheet-mark':'folder-mark');
+    element('strong',name,card); return card;
   }
+  const extension = name => (/\.([a-z0-9]{1,5})$/i.exec(name)?.[1] || 'file').toUpperCase();
   async function catalog() {
     const [shelf,registry,index] = await Promise.all(['steam-lessons.html','data/creation-app-pages.json','data/compendium-index.draft.json'].map(async (path,i) => {
       const res = await fetch(path); if (!res.ok) throw Error('Could not load the chapter catalog.');
@@ -116,7 +121,7 @@
     for(const [path,title] of tools.get(key)){
       const url=new URL(path,location.href);
       url.searchParams.set('portfolioChapter',key);if(id)url.searchParams.set('portfolioProject',id);
-      const a=element('a',title,grid,'card');a.href=url.href;
+      const a=element('a',title,grid,'card tool-card');a.href=url.href;
     }
   }
   async function render() {
@@ -126,10 +131,16 @@
     previews.forEach(url=>URL.revokeObjectURL(url));previews=[];content.replaceChildren();message.textContent='';
     const p=projects.find(row=>row.id===projectId);
     const folders=$('folders');folders.replaceChildren();
+    const count=key=>projects.filter(row=>!key||row.chapter===key).length;
     for(const [key,label] of Object.entries({'':'All projects',...chapters})){
-      const b=action(folders,label,()=>navigate(key));if(key===chapter)b.setAttribute('aria-current','page');
+      const b=action(folders,label,()=>navigate(key));tint(b,key);b.className='tab';
+      element('span',String(count(key)),b,'tab-count').setAttribute('aria-label',count(key)+' projects');
+      if(key===(p?p.chapter:chapter))b.setAttribute('aria-current','page');
     }
-    element('h2',p?p.name:chapters[chapter] || 'All projects',content);
+    tint(content.parentElement,p?p.chapter:chapter);
+    const head=element('div',null,content,'drawer-head');
+    if(p||chapter)element('p',p?chapters[p.chapter]+' · project folder':'Chapter drawer',head,'kicker');
+    element('h2',p?p.name:chapters[chapter] || 'All projects',head);
     if(p){
       const bar=element('div',null,content,'actions');
       const picker=element('input',null,bar);picker.type='file';picker.multiple=true;picker.hidden=true;
@@ -138,21 +149,25 @@
       picker.onchange=async()=>{try{await write(p,[...picker.files]);await render();}catch(err){message.textContent=err.message;}};
       const grid=element('div',null,content,'grid'), rows=await entries(p.id);
       if(token!==generation)return;
-      if(!rows.length)element('p','This folder is empty.',grid);
+      if(!rows.length)element('p','This folder is empty.',grid,'empty');
       for(const r of rows){
-        const card=fileCard(grid,r.name,'📄',async()=>download(await blob(r.id),r.name));
+        const card=fileCard(grid,r.name,extension(r.name),async()=>download(await blob(r.id),r.name));
         card.title='Download '+r.name;
         if(/^image\/(png|jpeg|webp|gif|avif)$/.test(r.type)){
           const data=await blob(r.id);if(token!==generation)return;
           const url=URL.createObjectURL(data);previews.push(url);
-          const img=document.createElement('img');img.src=url;img.alt='';card.firstChild.replaceWith(img);
+          const img=document.createElement('img');img.src=url;img.alt='';card.firstChild.replaceChildren(img);card.firstChild.classList.add('photo');
         }
       }
       toolList(content,p.chapter,p.id);return;
     }
     if(!chapter){
       const grid=element('div',null,content,'grid');
-      for(const [key,label] of Object.entries(chapters))fileCard(grid,label,icon[key],()=>navigate(key));
+      grid.classList.add('cabinet');
+      for(const [key,label] of Object.entries(chapters)){
+        const card=fileCard(grid,label,icon[key],()=>navigate(key),'chapter');tint(card,key);
+        element('small',count(key)===1?'1 project':count(key)+' projects',card);
+      }
     }else{
       const form=element('form',null,content,'actions'), input=element('input',null,form);
       input.placeholder='Project name';input.setAttribute('aria-label','Project name');input.maxLength=120;input.required=true;
@@ -163,9 +178,9 @@
     element('h3','Saved projects',content);
     const grid=element('div',null,content,'grid');
     for(const row of projects.filter(row=>!chapter||row.chapter===chapter)){
-      const card=fileCard(grid,row.name,'📁',()=>navigate(row.chapter,row.id));element('small',chapters[row.chapter],card);
+      const card=fileCard(grid,row.name,icon[row.chapter],()=>navigate(row.chapter,row.id),'project');tint(card,row.chapter);element('small',chapters[row.chapter],card);
     }
-    if(!grid.childElementCount)element('p',chapter?'Create a folder for your first project.':'Choose a chapter to start a project.',grid);
+    if(!grid.childElementCount)element('p',chapter?'Create a folder for your first project.':'Choose a chapter to start a project.',grid,'empty');
     if(chapter)toolList(content,chapter,'');
   }
   Promise.all([catalog(),db]).then(render).catch(err=>{message.textContent='Portfolio could not open. '+err.message;});

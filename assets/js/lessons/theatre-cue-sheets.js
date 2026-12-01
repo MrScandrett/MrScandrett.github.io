@@ -94,6 +94,24 @@
     return { file: new Blob([JSON.stringify(state)]), name: 'cue-sheet.json',
       reference: cue ? [cue.id || 'Cue '+(selected+1), cue.department, cue.location, cue.trigger, cue.action, cue.owner].filter(Boolean).join(' · ') : 'Cue sheet' };
   };
+  // From the Script Reader (via the Show binder): a cue becomes a row, filling the first empty
+  // row if there is one; a note joins the production notes with its page and quote.
+  window.acceptScriptItem = item => {
+    if (item.kind === 'cue') {
+      const values = { id:item.label, department:item.department || 'Other', location:item.location, owner:'',
+        standby:item.standby || 'Self-cued', trigger:item.trigger, action:item.action, notes:item.note };
+      const empty = state.cues.findIndex(c => fields.every(([f]) => f === 'department' || !c[f].trim()));
+      const index = empty >= 0 ? empty : state.cues.push(blank()) - 1;
+      state.cues[index] = Object.fromEntries(fields.map(([f]) => [f, String(values[f] ?? '').slice(0,20000)]));
+      render(index); save(item.label + ' added as cue row ' + (index+1) + '.');
+      return item.label + ' added as cue row ' + (index+1) + '.';
+    }
+    const line = item.location + ' — ' + (item.speaker ? item.speaker + ': ' : '') + '“' + item.quote + '”' + (item.note ? ' — ' + item.note : '');
+    state.notes = (state.notes.trim() ? state.notes.replace(/\s+$/,'') + '\n' : '') + line;
+    $('sheet-notes').value = state.notes; save('Script note added to the production notes.');
+    return 'Note added to the production notes (Production menu).';
+  };
+  window.acceptScriptItem.kinds = ['cue','note'];
   function add() { state.cues.push(blank()); render(state.cues.length-1); save(); }
   $('add').addEventListener('click',add);
   document.querySelectorAll('#metadata input').forEach(i => i.addEventListener('input',()=> {state.meta[i.name]=i.value; save();}));

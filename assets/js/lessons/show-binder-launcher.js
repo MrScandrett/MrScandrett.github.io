@@ -1,5 +1,6 @@
 // Show Binder launcher: the "open a production" screen that sits in front of the four
 // production desks (Stage Plotting, Cue Sheets, Projection Mapping, Show Cue Desk).
+// The Script Reader is the fifth desk: the script every other desk's cues point back to.
 // Mounts on [data-show-binder-launcher]; data-variant="compact" gives the hub's short form.
 // Productions live in this browser: a small registry in localStorage plus the revisions
 // the desks attach in IndexedDB (show-production.js), which are counted here per desk.
@@ -11,6 +12,8 @@
   const KEY = 'classroomos:show-binder:v1';
 
   const DESKS = [
+    { key: 'script', name: 'Script Reader', icon: '📖', path: 'stagecraft/script-reader.html',
+      job: 'What they say', blurb: 'The script itself: highlight, note and mark cues, then send them to the other desks.' },
     { key: 'stage', name: 'Stage Plotting', icon: '📐', path: 'stagecraft/stage-plotting.html',
       job: 'Where', blurb: 'Ground plan, scenery positions, spike marks and sightlines.' },
     { key: 'sheet', name: 'Cue Sheets', icon: '📋', path: 'stagecraft/theatre-cue-sheets.html',
@@ -28,7 +31,7 @@
       'Name the stage manager and the head of each department',
       'Write the running order of scenes into this binder',
       'Put tech week, dress rehearsals and opening on the calendar'] },
-    { from: 56, label: 'Phase 01', title: 'Script breakdown & ground plan', focus: ['stage', 'sheet'], tasks: [
+    { from: 56, label: 'Phase 01', title: 'Script breakdown & ground plan', focus: ['script', 'stage', 'sheet'], tasks: [
       'Break down every scene for entrances, props, scenery and changes',
       'Draw the ground plan to scale with sightlines checked',
       'Rough in a cue sheet: one line for every moment something changes',

@@ -9519,7 +9519,7 @@ html[data-lighting="night"] .cos-home .home-launch-bar {
 
 .cos-home .home-launch-bar .home-launch-brand {
   width: 100%;
-  text-shadow: 0 2px 8px #050d24, 0 0 26px #050d24;
+  text-shadow: none;
 }
 body.theme-home .site-header .brand .brand-os {
   /* Override the shared header surface's fixed brand ink. */
@@ -9704,6 +9704,37 @@ body.theme-home .cos-home .home-launchpad .home-launch-bar .home-launch-brand .h
 
 @media (max-width: 780px) {
   .home-atmosphere-subject { width: clamp(4.5rem, 20cqi, 7rem); }
+}
+/* Keep the central wordmark crisp when skins restyle ordinary headings. */
+.cos-home .home-launch-brand #home-title {
+  font-family: var(--font-logo), system-ui, sans-serif !important;
+  text-decoration: none !important;
+  text-shadow: none !important;
+  text-transform: none;
+}
+@media screen and (forced-colors: none) {
+  html[data-skin]:not([data-skin="glass"]) .cos-home .home-launch-brand :is(#home-title, .eyebrow, .home-os) {
+    color: var(--text) !important;
+    text-shadow: none !important;
+  }
+  html[data-skin]:not([data-skin="glass"]) .cos-home .home-launch-brand .home-os {
+    color: color-mix(in srgb, var(--accent) 55%, var(--text)) !important;
+  }
+}
+/* The notebook frame surrounds a night-sky illustration. Keep paper off its layers. */
+@media screen and (forced-colors: none) {
+  html[data-skin="notebook"] #main-content .home-atmosphere {
+    background: radial-gradient(ellipse at 50% 50%, #32345b, #152541 62%, #101c33) !important;
+  }
+  html[data-skin="notebook"] #main-content .home-launch-brand,
+  html[data-skin="notebook"] #main-content #home-title {
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+  }
+  html[data-skin="notebook"] #main-content .home-launch-brand :is(#home-title, .eyebrow, .home-os) {
+    color: #f4f8ff !important;
+  }
 }
 @media (forced-colors: active), print {
   .home-atmosphere { display: none; }

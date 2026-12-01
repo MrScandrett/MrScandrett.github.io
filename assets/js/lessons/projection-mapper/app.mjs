@@ -958,6 +958,21 @@ function start(root) {
     if (withMedia) out.media = [...sources.values()].filter((s) => s.kind === 'image' && s.dataUrl).map((s) => ({ id: s.id, name: s.name, data: s.dataUrl }));
     return out;
   }
+  // From the Script Reader (via the Show binder): a projection cue records the look on stage
+  // now as a new cue, named after the moment in the script.
+  window.acceptScriptItem = (item) => {
+    remember();
+    const last = show.cues[show.cues.length - 1];
+    const taken = new Set(show.cues.map((c) => String(c.number)));
+    const num = item.number && !taken.has(String(item.number)) ? String(item.number)
+      : last ? String((parseFloat(last.number) || show.cues.length) + 1) : '1';
+    const name = (item.action || item.quote || `Look ${num}`).slice(0, 60);
+    show.cues.push({ id: uid('q'), number: num, name, fade: 2, states: captureLook() });
+    changed(true);
+    status(`Recorded Q${num} · ${name} from the script, with the current look. Change the look and record over it if needed.`);
+    return `Recorded projection cue Q${num} with the look on stage now.`;
+  };
+  window.acceptScriptItem.kinds = ['cue'];
   window.captureShowDocument = () => {
     const cue = show.cues[standby];
     const reference = [show.title, cue && ('Standby Q'+cue.number+' '+cue.name), sel()?.name].filter(Boolean).join(' · ');

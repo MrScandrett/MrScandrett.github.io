@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Script Reader · Show Binder · Technical Elements</title>
+  <meta name="description" content="Read your production's script like a stage manager's prompt book: highlight lines, write notes, mark cues in the margin, and right-click to send a note or cue to the cue sheet, stage plot, projection and sound desks." />
+  <link rel="icon" type="image/svg+xml" href="../../../assets/images/favicon.svg" />
+  <link rel="stylesheet" href="../../../assets/css/classroom-home.css" />
+  <link rel="stylesheet" href="../../../assets/css/lessons/technical-elements.css" />
+  <link rel="stylesheet" href="../../../assets/css/creation-app.css" />
+  <link rel="stylesheet" href="../../../assets/css/lesson-print.css" media="print" />
+  <link rel="stylesheet" href="../../../assets/css/lessons/script-reader.css" />
+</head>
+<body class="te-page sr-page-body">
+  <a class="skip-link" href="#main-content">Skip to the script</a>
+
+  <header class="site-header">
+    <div class="nav-wrap">
+      <a class="brand" href="../../../index.html">Mr. Scandrett's ClassroomOS</a>
+      <nav class="site-nav" aria-label="Primary">
+        <ul>
+          <li><a href="../../../index.html">Home</a></li>
+          <li><a href="../../../steam-lessons.html" aria-current="page">Lessons</a></li>
+          <li><a href="../../../paths.html">Paths</a></li>
+          <li><a href="../../../showcase.html">Showcase</a></li>
+          <li><a href="../../../applications.html">Apps</a></li>
+          <li><a href="../../../library.html">Library</a></li>
+          <li><a href="../../../about.html">About</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <nav class="te-topbar te-topbar-compact" aria-label="Technical Elements" data-no-print>
+    <a href="show-binder.html">← Show Binder</a>
+    <span>Stagecraft · The script, marked up</span>
+    <a href="#guide">How to mark a script ↓</a>
+  </nav>
+
+  <main id="main-content" class="te-shell sr-shell">
+    <section id="reader" class="sr-app" data-script-reader data-creation-app data-memory-ignore data-present="off" aria-labelledby="sr-title">
+      <header class="sr-top">
+        <div class="sr-title">
+          <h1 id="sr-title">Script Reader</h1>
+          <span class="sr-prod" data-production>Unassigned draft</span>
+        </div>
+        <div class="sr-tools" role="toolbar" aria-label="Script tools">
+          <details class="sr-open">
+            <summary>Open script</summary>
+            <div class="sr-pop">
+              <button type="button" data-open-file>Choose a file (PDF, .txt, .fountain)</button>
+              <button type="button" data-open-paste>Paste the script text</button>
+              <button type="button" data-open-sample>Practice script: The Lighthouse Keeper</button>
+              <hr />
+              <button type="button" data-download>Download script + marks</button>
+              <button type="button" data-print>Print marked script</button>
+            </div>
+          </details>
+          <span class="sr-find">
+            <label for="sr-find" class="sr-visually-hidden">Find in script</label>
+            <input id="sr-find" type="search" placeholder="Find in script" autocomplete="off" />
+            <span data-find-count aria-live="polite"></span>
+            <button type="button" data-find-next aria-label="Next match">↓</button>
+          </span>
+          <span class="sr-pager">
+            <button type="button" data-prev aria-label="Previous page">‹</button>
+            <span data-page-now aria-live="polite"></span>
+            <button type="button" data-next aria-label="Next page">›</button>
+          </span>
+          <span class="sr-view">
+            <button type="button" data-size-down aria-label="Smaller text">A−</button>
+            <button type="button" data-size-up aria-label="Larger text">A+</button>
+            <button type="button" data-margin aria-pressed="true" title="Show cue flags in the margin">Margin</button>
+            <button type="button" data-booth aria-pressed="false" title="Dim blue page for reading in a dark booth">Booth light</button>
+          </span>
+        </div>
+      </header>
+
+      <div class="sr-body" data-creation-primary>
+        <nav class="sr-scenes" aria-label="Scenes">
+          <h2>Scenes</h2>
+          <ol></ol>
+          <button type="button" class="sr-running" data-running-order hidden>Use these scenes as the binder’s running order</button>
+        </nav>
+
+        <div class="sr-reading">
+          <div class="sr-empty">
+            <h2>Open the production’s script</h2>
+            <p>Bring in the script as a PDF or a text file, or paste it. It stays in this browser, filed under this production.</p>
+            <p class="sr-empty-actions">
+              <button type="button" class="te-button primary" data-open-choose>Choose a file</button>
+              <button type="button" class="te-button" data-open-paste>Paste text</button>
+              <button type="button" class="te-button" data-open-sample>Try the practice script</button>
+            </p>
+            <p class="sr-small">Scanned PDFs are pictures of pages with no text to select. Use a PDF with real text, or type the scene you are working on.</p>
+          </div>
+          <div class="sr-pages" tabindex="0" role="document" aria-label="Script pages. Select words, then press the Menu key or Shift+F10 to mark them." data-night-keep hidden></div>
+        </div>
+
+        <aside class="sr-side" aria-labelledby="sr-marks-h">
+          <div class="sr-side-head">
+            <h2 id="sr-marks-h">Notes &amp; cues</h2>
+            <label class="sr-filter">Show
+              <select data-filter>
+                <option value="all">Everything</option>
+                <option value="cue">Cues</option>
+                <option value="note">Notes</option>
+                <option value="highlight">Highlights</option>
+                <option value="sent">Sent to desks</option>
+                <option value="lost">Lost their line</option>
+              </select>
+            </label>
+          </div>
+          <p class="sr-counts" data-counts></p>
+          <ul class="sr-list" role="list"></ul>
+        </aside>
+      </div>
+      <p id="sr-status" class="sr-status" role="status">Select words and right-click to highlight them, add a note, or mark a cue.</p>
+      <input type="file" id="script-file" accept=".pdf,.txt,.fountain,.md,.text,.json,application/pdf,text/plain" hidden />
+    </section>
+
+    <div class="lesson-content" id="guide" data-no-print>
+      <section class="te-card sr-guide" aria-labelledby="guide-h">
+        <h2 id="guide-h">The script is where every cue starts</h2>
+        <p>A stage manager’s <strong>prompt book</strong> is the script with every cue written beside the words that trigger it. The cue sheet, the stage plot, the projection cues and the sound cues all point back to a page and a line in that script.</p>
+        <ol class="sr-steps">
+          <li><strong>Read it once, clean.</strong> No marks on the first read: what is the story, where are the big moments?</li>
+          <li><strong>Highlight what you will act on.</strong> One colour per job works well: yellow for your character, blue for sound, green for lights, pink for scene changes.</li>
+          <li><strong>Mark the cue on the exact word.</strong> Select the word or action that triggers it and choose <em>Mark a cue here</em>. The GO flag goes on that line; the standby (SB) flag goes a line earlier, so the operator is ready.</li>
+          <li><strong>Send it to the desk that does the work.</strong> A sound cue goes to the Show Cue Desk and the Cue Sheets; a scene shift goes to Stage Plotting. That desk sees it in its <em>Show binder</em> dialog and adds it with one click.</li>
+          <li><strong>Re-import when the script changes.</strong> Rewrites happen. Open the new version and each mark looks for its words again; any it can’t find are listed under <em>Lost their line</em> instead of landing in the wrong place.</li>
+        </ol>
+        <p class="sr-small">Cue numbers follow the prompt-book habit: a cue added between LX 2 and LX 3 becomes <strong>LX 2.5</strong>, so every number already written in the script stays right.</p>
+      </section>
+    </div>
+  </main>
+
+  <div class="sr-menu" role="menu" aria-label="Mark the selected text" hidden></div>
+  <div class="sr-bubble" role="toolbar" aria-label="Selection" hidden>
+    <button type="button" data-act="hl" title="Highlight">Highlight</button>
+    <button type="button" data-act="note" title="Add a note">✎ Note</button>
+    <button type="button" data-act="cue" title="Mark a cue"><b class="sr-go">GO</b> Cue</button>
+    <button type="button" data-act="more" aria-label="More: send to a desk">⋯</button>
+  </div>
+
+  <dialog class="sr-compose" aria-labelledby="sr-compose-h">
+    <form method="dialog">
+      <h2 id="sr-compose-h">Note on this line</h2>
+      <p class="sr-quote" data-quote></p>
+      <fieldset class="sr-kind">
+        <legend class="sr-visually-hidden">Kind</legend>
+        <label><input type="radio" name="kind" value="note" /> Note</label>
+        <label><input type="radio" name="kind" value="cue" /> Cue</label>
+      </fieldset>
+      <div class="sr-cue-fields">
+        <label>Department
+          <select name="dept">
+            <option value="LX">LX · Lighting</option>
+            <option value="SND">SND · Sound</option>
+            <option value="MIC">MIC · Wireless mic</option>
+            <option value="PROJ">PROJ · Projection</option>
+            <option value="FLY">FLY · Fly rail</option>
+            <option value="DECK">DECK · Scene shift</option>
+            <option value="PROP">PROP · Props</option>
+            <option value="COST">COST · Costume change</option>
+          </select>
+        </label>
+        <label>Number<input name="number" maxlength="12" autocomplete="off" inputmode="decimal" /></label>
+        <label class="sr-wide">What happens<input name="action" maxlength="2000" autocomplete="off" placeholder="Thunder crash, full volume · Blackout over 0 s · Wagon off SR" /></label>
+        <label class="sr-wide">Standby on <small>(empty = the line before)</small><input name="standby" maxlength="400" autocomplete="off" /></label>
+        <label class="sr-wide">GO trigger <small>(empty = these words)</small><input name="trigger" maxlength="400" autocomplete="off" /></label>
+      </div>
+      <label class="sr-note-field">Note<textarea name="note" rows="3" maxlength="4000" placeholder="What the crew needs to know about this moment"></textarea></label>
+      <fieldset class="sr-desks">
+        <legend>Send to</legend>
+        <label><input type="checkbox" name="desk" value="sheet" /> Cue Sheets <small></small></label>
+        <label><input type="checkbox" name="desk" value="stage" /> Stage Plotting <small></small></label>
+        <label><input type="checkbox" name="desk" value="map" /> Projection Mapping <small></small></label>
+        <label><input type="checkbox" name="desk" value="audio" /> Show Cue Desk <small></small></label>
+      </fieldset>
+      <div class="sr-dialog-actions">
+        <button type="submit" class="te-button primary">Save</button>
+        <button type="button" class="te-button" data-cancel>Cancel</button>
+        <button type="button" class="te-button sr-danger" data-delete hidden>Delete</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="sr-paste" aria-labelledby="sr-paste-h">
+    <form>
+      <h2 id="sr-paste-h">Paste the script</h2>
+      <label>Title<input name="title" maxlength="200" autocomplete="off" placeholder="e.g. Our Town, Act I" /></label>
+      <label>Script text<textarea name="text" rows="14" required placeholder="ACT I&#10;&#10;MARA&#10;You'll catch your death…"></textarea></label>
+      <p class="sr-small">Character names in capitals, “Act” / “Scene” headings and (stage directions) in brackets are recognised.</p>
+      <div class="sr-dialog-actions">
+        <button type="submit" class="te-button primary">Open script</button>
+        <button type="button" class="te-button" data-cancel>Cancel</button>
+      </div>
+    </form>
+  </dialog>
+
+  <noscript><p>The Script Reader needs JavaScript to open and mark scripts.</p></noscript>
+
+  <script src="../../../assets/js/lessons/show-production.js"></script>
+  <script src="../../../assets/js/lessons/script-reader-core.js"></script>
+  <script src="../../../assets/js/lessons/script-reader.js"></script>
+  <script src="../../../assets/vendor/jszip.min.js"></script>
+  <script src="../../../assets/js/creation-app.js"></script>
+  <script src="../../../assets/js/lessons/show-binder.js" data-tool="script"></script>
+  <script src="../../../assets/js/lesson-print-button.js"></script>
+  <script src="../../../assets/js/theme-registry.js"></script>
+  <script src="../../../assets/js/nav-mobile.js"></script>
+</body>
+</html>

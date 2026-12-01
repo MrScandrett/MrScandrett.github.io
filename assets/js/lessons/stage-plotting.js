@@ -58,6 +58,16 @@
   }
   function updateHistory() {$('undo').disabled=!undo.length;$('redo').disabled=!redo.length;}
   function change(fn) {const before=snapshot();fn();if(state.models)for(const key of Object.keys(state.models))if(!state.items.some(i=>i.model===key))delete state.models[key];history(before);render();}
+  // From the Script Reader (via the Show binder): notes and cues join the plan's production
+  // notes with their page and quote, so the plot says which moment each placement serves.
+  window.acceptScriptItem = item => {
+    const what = item.kind === 'cue' ? item.label + (item.action ? ': ' + item.action : '') : (item.note || 'Script note');
+    const line = '• ' + item.location + ' — ' + what + ' (' + (item.speaker ? item.speaker + ': ' : '') + '“' + item.quote + '”)';
+    if ((state.notes + line).length > 20000) throw Error('The production notes are full. Tidy them, then add this again.');
+    change(() => { state.notes = (state.notes.trim() ? state.notes.replace(/\s+$/,'') + '\n' : '') + line; });
+    return 'Added to the plan’s production notes.';
+  };
+  window.acceptScriptItem.kinds = ['cue','note'];
   function active(){return state.items.find(i=>i.id===selected);}
   function fillEditor(){
     const item=active();$('item-editor').hidden=!item;$('item-empty').hidden=!!item;

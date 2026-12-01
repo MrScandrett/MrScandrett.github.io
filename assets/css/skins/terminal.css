@@ -23,15 +23,13 @@ html[data-skin="terminal"] {
   --skin-glow: color-mix(in srgb, var(--accent) 24%, transparent);
   --skin-scanlines: repeating-linear-gradient(180deg,
     transparent 0 2px, color-mix(in srgb, var(--text) 5%, transparent) 2px 3px);
-  --skin-corners:
-    linear-gradient(var(--accent), var(--accent)) left top / 20px 2px no-repeat,
-    linear-gradient(var(--accent), var(--accent)) left top / 2px 16px no-repeat,
-    linear-gradient(var(--accent), var(--accent)) right top / 20px 2px no-repeat,
-    linear-gradient(var(--accent), var(--accent)) right top / 2px 16px no-repeat,
-    linear-gradient(var(--accent), var(--accent)) left bottom / 20px 2px no-repeat,
-    linear-gradient(var(--accent), var(--accent)) left bottom / 2px 16px no-repeat,
-    linear-gradient(var(--accent), var(--accent)) right bottom / 20px 2px no-repeat,
-    linear-gradient(var(--accent), var(--accent)) right bottom / 2px 16px no-repeat;
+  --screen-reflection: linear-gradient(158deg, color-mix(in srgb, white 8%, transparent),
+    transparent 28% 72%, color-mix(in srgb, var(--accent) 4%, transparent));
+  --screen-falloff: radial-gradient(ellipse at 50% 42%, transparent 48%,
+    color-mix(in srgb, black 14%, transparent) 100%);
+  --key-bevel: inset 0 1px 0 color-mix(in srgb, white 30%, transparent),
+    inset 0 -3px 0 color-mix(in srgb, black 22%, transparent),
+    0 1px 1px color-mix(in srgb, black 30%, transparent);
 }
 
 /* Square corners everywhere except media and the opt-outs. */
@@ -73,25 +71,25 @@ html[data-skin="terminal"] body .nav-settings-panel {
   background: var(--skin-scanlines), color-mix(in srgb, var(--bg) 94%, transparent) !important;
 }
 
-/* Local scanlines and illuminated corner brackets keep the background visible. */
+/* Recessed glass with reflected light, scanlines and falloff at the edges. */
 html[data-skin="terminal"] body [data-skin-surface="panel"]:not(:where([data-skin-keep], [data-score], .fb-shell, .tl, .ft, [data-theme-scope="independent"], .nav-theme-preview, .nav-skin-sample, :is([data-skin-keep], [data-score], .fb-shell, .tl, .ft, [data-theme-scope="independent"], .nav-theme-preview, .nav-skin-sample) *)) {
   border: var(--skin-frame) !important;
   background-color: color-mix(in srgb, var(--bg) 92%, transparent) !important;
-  background-image: var(--skin-corners), var(--skin-scanlines) !important;
-  box-shadow: inset 0 0 28px color-mix(in srgb, var(--accent) 5%, transparent),
-    0 0 12px color-mix(in srgb, var(--accent) 8%, transparent) !important;
+  background-image: var(--screen-reflection), var(--skin-scanlines), var(--screen-falloff) !important;
+  box-shadow: inset 0 2px 5px color-mix(in srgb, black 25%, transparent),
+    0 1px 0 color-mix(in srgb, white 28%, transparent) !important;
 }
 
 /* Controls: transparent with a hairline; hover and pressed invert like a cursor block. */
 html[data-skin="terminal"] body [data-skin-surface="control"]:not(:where([data-skin-keep], [data-score], .fb-shell, .tl, .ft, [data-theme-scope="independent"], .nav-theme-preview, .nav-skin-sample, :is([data-skin-keep], [data-score], .fb-shell, .tl, .ft, [data-theme-scope="independent"], .nav-theme-preview, .nav-skin-sample) *)) {
   font-family: var(--skin-font-ui);
-  background: color-mix(in srgb, var(--bg) 88%, transparent) !important;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--text) 8%, var(--bg)), var(--bg)) !important;
   border: 1px solid var(--skin-line-strong) !important;
   color: var(--skin-phosphor) !important;
   text-transform: uppercase;
   letter-spacing: .045em;
   font-weight: 650;
-  box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--accent) 20%, transparent) !important;
+  box-shadow: var(--key-bevel) !important;
   transition: none !important;
 }
 html[data-skin="terminal"] body [data-skin-surface="control"]:not(:where([data-skin-keep], [data-score], .fb-shell, .tl, .ft, [data-theme-scope="independent"], .nav-theme-preview, .nav-skin-sample, :is([data-skin-keep], [data-score], .fb-shell, .tl, .ft, [data-theme-scope="independent"], .nav-theme-preview, .nav-skin-sample) *)):not(:disabled, [aria-disabled="true"]):is(:hover, :focus-visible) {
@@ -106,6 +104,7 @@ html[data-skin="terminal"] body [data-skin-surface="control"]:not(:where([data-s
   text-shadow: none;
   outline: 1px solid var(--bg);
   outline-offset: -4px;
+  box-shadow: inset 0 2px 3px color-mix(in srgb, black 35%, transparent) !important;
 }
 /* Text buttons get brackets: [ Start ]. Icon-only buttons stay as they are. */
 html[data-skin="terminal"] body :is(.btn, .button, .lesson-btn, .sim-btn, .nav-mode-pill, .nav-settings-tab, button.ll-tab)::before { content: "[ " / ""; }

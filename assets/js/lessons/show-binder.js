@@ -5,7 +5,8 @@
     sheet: ['Cue Sheets', '../stagecraft/theatre-cue-sheets.html', 'backup-file'],
     stage: ['Stage Plotting', '../stagecraft/stage-plotting.html', 'backup-file'],
     map: ['Projection Mapping', '../stagecraft/projection-mapping.html', 'pm-file-show'],
-    audio: ['Audio Cues Engine', '../audio-engineering/show-cue-desk.html', 'archive']
+    audio: ['Audio Cues Engine', '../audio-engineering/show-cue-desk.html', 'archive'],
+    script: ['Script Reader', '../stagecraft/script-reader.html', 'script-file']
   };
   const bar = document.querySelector('[data-creation-app] .creation-app-toolbar');
   const launch = document.createElement('button');
@@ -26,7 +27,9 @@
     <nav aria-label="Production desks"></nav>
     <div><button data-attach>Attach current revision</button> <button data-export>Download production packet</button> <button data-import>Import production packet</button><input data-packet type="file" accept=".zip" hidden></div>
     <p>Before clearing browser data, attach your latest edits and download the production packet to your computer.</p>
-    <p role="status"></p><ul aria-label="Revisions for this scene or cue"></ul>`;
+    <p role="status"></p><ul aria-label="Revisions for this scene or cue"></ul>
+    <section data-script-inbox hidden aria-labelledby="binder-script-h"><h3 id="binder-script-h">From the script</h3>
+    <p data-inbox-status></p><ol data-inbox-list></ol></section>`;
   bar.parentElement.append(panel);
   const find = selector => panel.querySelector(selector);
   const show = find('#binder-show'), moment = find('#binder-moment'), status = find('[role=status]');
@@ -141,11 +144,98 @@
   }
   async function openBinder() {
     panel.showModal(); draw();
+    if (window.ScriptReaderCore) drawInbox();
     try { await refreshNames(); } catch { status.textContent = 'Browser storage is unavailable. Use the desk’s file export to save your work.'; }
   }
   window.addEventListener('focus', () => {
     if (panel.open) refreshNames().catch(() => { status.textContent = 'Could not refresh the binder.'; });
   });
+  // ---- From the script: notes and cues sent here from the Script Reader (script-reader.js).
+  // Each desk that can take them defines window.acceptScriptItem(item) → message, with
+  // .kinds listing 'cue' and/or 'note'; the item is then marked accepted in the script.
+  const Script = window.ScriptReaderCore;
+  const inbox = find('[data-script-inbox]');
+  const scriptRecord = () => {
+    try { return Script.cleanRecord(JSON.parse(localStorage.getItem(Script.storageKey(active)))); } catch { return null; }
+  };
+  function inboxItems() {
+    return Script && current !== 'script' ? Script.itemsForDesk(scriptRecord(), current) : [];
+  }
+  function markAccepted(id) {
+    const key = Script.storageKey(active);
+    const raw = JSON.parse(localStorage.getItem(key));
+    const ann = raw && Array.isArray(raw.annotations) && raw.annotations.find(a => a && a.id === id);
+    if (!ann) return;
+    ann.accepted = Object.assign({}, ann.accepted, { [current]: new Date().toISOString() });
+    localStorage.setItem(key, JSON.stringify(raw));
+  }
+  function drawInbox() {
+    const items = inboxItems();
+    const waiting = items.filter(i => !i.accepted[current]).length;
+    launch.textContent = 'Show binder · ' + (active || 'Unassigned draft') + (waiting ? ' · ' + waiting + ' from script' : '');
+    inbox.hidden = !items.length;
+    if (!items.length) return;
+    const list = inbox.querySelector('[data-inbox-list]');
+    const reader = new URL(tools.script[1], location.href);
+    if (active) reader.searchParams.set('production', active);
+    inbox.querySelector('[data-inbox-status]').textContent = waiting
+      ? waiting + ' waiting to be added to ' + tools[current][0] + '.'
+      : 'Everything sent from the script has been added here.';
+    list.replaceChildren(...items.map(item => {
+      const li = document.createElement('li');
+      if (item.accepted[current]) li.className = 'is-added';
+      const head = document.createElement('strong');
+      head.textContent = (item.kind === 'cue' ? item.label : 'Note') + ' · ' + item.location;
+      const quote = document.createElement('q');
+      quote.textContent = (item.speaker ? item.speaker + ': ' : '') + item.quote;
+      li.append(head, quote);
+      const detail = item.kind === 'cue' ? item.action : item.note;
+      if (detail) li.append(Object.assign(document.createElement('p'), { textContent: detail }));
+      const row = document.createElement('div');
+      const accept = window.acceptScriptItem;
+      if (accept && (accept.kinds || ['cue', 'note']).includes(item.kind)) {
+        const add = document.createElement('button');
+        add.type = 'button';
+        add.textContent = item.accepted[current] ? 'Add again' : 'Add to ' + tools[current][0];
+        add.onclick = () => {
+          try {
+            const message = accept(item);
+            markAccepted(item.id);
+            status.textContent = message || 'Added.';
+            drawInbox();
+          } catch (err) { status.textContent = err.message || 'This desk could not add it.'; }
+        };
+        row.append(add);
+      } else {
+        const done = document.createElement('button');
+        done.type = 'button';
+        done.textContent = item.accepted[current] ? 'Done ✓' : 'Mark done';
+        done.disabled = !!item.accepted[current];
+        done.onclick = () => { markAccepted(item.id); drawInbox(); };
+        row.append(done);
+      }
+      const copy = document.createElement('button');
+      copy.type = 'button'; copy.textContent = 'Copy';
+      copy.onclick = async () => {
+        const text = [item.kind === 'cue' ? item.label : 'Note', item.location, '“' + item.quote + '”', detail].filter(Boolean).join(' · ');
+        try { await navigator.clipboard.writeText(text); status.textContent = 'Copied.'; } catch { status.textContent = text; }
+      };
+      const open = document.createElement('a');
+      const at = new URL(reader); at.searchParams.set('mark', item.id);
+      open.href = at.href; open.target = '_blank'; open.rel = 'noopener'; open.textContent = 'Show in script';
+      row.append(copy, open);
+      li.append(row);
+      return li;
+    }));
+  }
+  if (Script) {
+    drawInbox();
+    window.addEventListener('storage', e => { if (e.key === Script.storageKey(active)) drawInbox(); });
+    window.addEventListener('focus', drawInbox);
+    // Desks written as modules (Projection Mapping) define acceptScriptItem after this runs.
+    window.addEventListener('load', drawInbox);
+  }
+
   launch.onclick = openBinder; find('[data-close]').onclick = () => panel.close();
   for (const input of [show,moment]) input.oninput = () => {
     status.textContent = ''; draw();

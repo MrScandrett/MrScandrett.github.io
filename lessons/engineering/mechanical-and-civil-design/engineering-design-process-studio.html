@@ -5,96 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Engineering Design Process Studio · Mr. Scandrett's ClassroomOS</title>
   <link rel="icon" type="image/svg+xml" href="../../../assets/images/favicon.svg" />
-  <meta name="description" content="A capstone engineering lesson: walk the Define, Model, Prototype, Test, and Iterate design loop against a real constraint-driven rescue-drone brief." />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <meta name="description" content="Engineering capstone: design a rescue-supply drone rig against a brief that changes three times. Model it, build it, flight-test it, then defend your design with a decision matrix." />
   <link rel="stylesheet" href="../../../assets/css/classroom-home.css" />
   <link rel="stylesheet" href="../../../assets/css/lesson-layout.css" />
   <link rel="stylesheet" href="../../../assets/css/components/photo-gallery.css" />
   <link rel="stylesheet" href="../../../assets/css/lessons/drone-rig-studio.css" />
-  <style>
-    .cl-page { padding-bottom: 0; }
-    .ll-viewport { --ll-panel-w: 300px; }
-
-    .cl-hero { padding: 0.4rem 0 1.3rem; text-align: left; }
-    .cl-hero h1 { max-width: 34ch; margin-left: 0; margin-right: 0; font-size: clamp(1.5rem, 3.5vw, 2.2rem); }
-    .cl-hero-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.7rem; margin: 0.5rem 0 0; font-size: 0.82rem; color: var(--text-muted, #64748b); }
-    .cl-hero-meta .dot { width: 3px; height: 3px; border-radius: 50%; background: currentColor; opacity: 0.4; display: inline-block; vertical-align: middle; }
-    .cl-lede { margin: 0.65rem 0 0; max-width: 68ch; color: var(--text-secondary, #3f4f65); font-size: 0.96rem; line-height: 1.62; }
-    [data-lighting="night"] .cl-lede,
-    [data-theme="vaporwave"] .cl-lede,
-    [data-theme="bark"] .cl-lede { color: rgba(245,245,247,0.7); }
-
-    .cl-card { background: var(--white,#fff); border: 1px solid var(--line,#d2d2d7); border-left: 3.5px solid var(--card-accent,#5856d6); border-radius: var(--radius,18px); box-shadow: var(--shadow,0 12px 34px rgba(0,0,0,0.08)); padding: 1.2rem 1.4rem; margin-bottom: 1rem; }
-    .cl-card h2 { margin: 0 0 0.55rem; font-size: 1.2rem; letter-spacing: -0.02em; }
-    .cl-card p  { margin: 0 0 0.6rem; color: var(--text-secondary, #3f4f65); font-size: 0.88rem; line-height: 1.65; }
-    .cl-card p:last-child { margin-bottom: 0; }
-    [data-lighting="night"] .cl-card,
-    [data-theme="vaporwave"] .cl-card,
-    [data-theme="bark"] .cl-card { background: var(--white,#2c2c2e); }
-    [data-lighting="night"] .cl-card p,
-    [data-theme="vaporwave"] .cl-card p,
-    [data-theme="bark"] .cl-card p { color: rgba(245,245,247,0.72); }
-
-    .eds-stage-btns { display: grid; grid-template-columns: repeat(5,1fr); gap: 0.4rem; margin-bottom: 0.8rem; }
-    .eds-stage-btn { padding: 0.5rem 0.2rem; border: 1px solid var(--line,#d2d2d7); border-radius: 10px; font-size: 0.74rem; font-weight: 700; cursor: pointer; background: var(--white,#fff); color: var(--text,#1d1d1f); text-align: center; }
-    .eds-stage-btn.selected { background: #5856d6; color: #fff; border-color: #5856d6; }
-    .eds-stage-btn.done::after { content: ' ✓'; }
-
-    .eds-panel { border: 1px solid var(--line,#d2d2d7); border-radius: 14px; padding: 1rem; margin: 0.8rem 0; background: #f7f8fa; }
-    [data-lighting="night"] .eds-panel,
-    [data-theme="vaporwave"] .eds-panel,
-    [data-theme="bark"] .eds-panel { background: #1c1c1e; }
-
-    .eds-brief-list { list-style: none; margin: 0.6rem 0 0; padding: 0; display: grid; gap: 0.5rem; }
-    .eds-brief-list li { display: flex; align-items: flex-start; gap: 0.5rem; font-size: 0.86rem; padding: 0.5rem 0.7rem; border-radius: 10px; background: rgba(88,86,214,0.08); border: 1px solid rgba(88,86,214,0.2); }
-
-    .eds-choice-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 0.5rem; margin-bottom: 0.7rem; }
-    .eds-choice-card { border: 1px solid var(--line,#d2d2d7); border-radius: 10px; padding: 0.6rem; cursor: pointer; text-align: center; background: var(--white,#fff); }
-    .eds-choice-card.selected { border-color: #5856d6; box-shadow: 0 0 0 2px rgba(88,86,214,0.25); }
-    .eds-choice-card strong { display: block; font-size: 0.82rem; margin-bottom: 0.3rem; }
-    .eds-choice-card small { font-size: 0.72rem; color: var(--text-muted, #64748b); line-height: 1.4; display: block; }
-
-    .eds-readouts { display: grid; grid-template-columns: repeat(3,1fr); gap: 0.5rem; margin: 0.7rem 0; }
-    .eds-readout { background: rgba(0,0,0,0.04); border: 1px solid var(--line,#d2d2d7); border-radius: 10px; padding: 0.55rem 0.7rem; text-align: center; }
-    [data-lighting="night"] .eds-readout,
-    [data-theme="vaporwave"] .eds-readout,
-    [data-theme="bark"] .eds-readout { background: rgba(255,255,255,0.06); }
-    .eds-readout-label { font-size: 0.65rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted, #64748b); display: block; margin-bottom: 0.2rem; }
-    .eds-readout-val { font-size: 0.92rem; font-weight: 700; color: #5856d6; }
-
-    .eds-constraint { margin-bottom: 0.6rem; }
-    .eds-constraint-label { display: flex; justify-content: space-between; font-size: 0.8rem; font-weight: 700; margin-bottom: 0.3rem; }
-    .eds-bar-track { height: 10px; border-radius: 999px; background: rgba(0,0,0,0.08); overflow: hidden; }
-    .eds-bar-fill { height: 100%; border-radius: 999px; background: #94a3b8; transition: width 0.3s ease, background 0.3s ease; }
-    .eds-bar-fill.pass { background: #34c759; }
-    .eds-bar-fill.fail { background: #ff3b30; }
-    .eds-verdict { margin-top: 0.8rem; padding: 0.7rem 0.9rem; border-radius: 10px; font-weight: 700; font-size: 0.88rem; }
-    .eds-verdict.pass { background: rgba(52,199,89,0.14); color: #248a3d; }
-    .eds-verdict.fail { background: rgba(255,59,48,0.12); color: #c0392b; }
-
-    .eds-log { font-size: 0.84rem; line-height: 1.7; }
-    .eds-log dt { font-weight: 700; color: #5856d6; }
-    .eds-log dd { margin: 0 0 0.5rem; }
-
-    .eds-textarea { width: 100%; min-height: 110px; border: 1px solid var(--line,#d2d2d7); border-radius: 10px; padding: 0.6rem 0.8rem; font-family: inherit; font-size: 0.88rem; resize: vertical; background: var(--white,#fff); color: var(--text,#1d1d1f); }
-
-    .cl-practice .cl-problem { border: 1px solid var(--line,#d2d2d7); border-radius: 12px; padding: 0.9rem 1rem; margin-bottom: 0.7rem; }
-    .cl-practice .cl-problem p { margin-bottom: 0.5rem; }
-    .cl-problem-row { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
-    .cl-ans-input { border: 1px solid var(--line,#d2d2d7); border-radius: 8px; padding: 0.35rem 0.6rem; font-size: 0.88rem; width: 260px; background: var(--white,#fff); color: var(--text,#1d1d1f); }
-    .cl-check-btn { background: #5856d6; color: #fff; border: none; border-radius: 8px; padding: 0.35rem 0.8rem; font-size: 0.84rem; font-weight: 600; cursor: pointer; }
-    .cl-check-btn:hover { background: #423fc4; }
-    .cl-feedback { font-size: 0.82rem; font-weight: 600; }
-    .cl-feedback.ok  { color: #34c759; }
-    .cl-feedback.err { color: #ff3b30; }
-    .cl-hint { font-size: 0.78rem; color: var(--text-muted, #64748b); margin-top: 0.4rem; display: none; }
-    .diff-easy { background: rgba(52,199,89,0.15);  color: #248a3d; border-radius: 5px; padding: 0.1rem 0.4rem; font-size: 0.72rem; font-weight: 700; margin-right: 0.4rem; }
-    .diff-mid  { background: rgba(255,149,0,0.15);  color: #c07000; border-radius: 5px; padding: 0.1rem 0.4rem; font-size: 0.72rem; font-weight: 700; margin-right: 0.4rem; }
-    .diff-hard { background: rgba(255,59,48,0.12);  color: #c0392b; border-radius: 5px; padding: 0.1rem 0.4rem; font-size: 0.72rem; font-weight: 700; margin-right: 0.4rem; }
-  </style>
-<link rel="stylesheet" href="../../../assets/css/creation-app.css">
+  <link rel="stylesheet" href="../../../assets/css/creation-app.css">
 </head>
 <body class="theme-liquid-woodland theme-steam">
   <a class="skip-link" href="#main-content">Skip to content</a>
@@ -121,193 +37,277 @@
   <div class="ll-stage">
     <div class="ll-sim">
       <main id="main-content" class="cl-page">
-<div class="creation-app" data-creation-app aria-label="Creation workspace">
-<section class="cl-card" style="--card-accent:#f97316;">
-          <h2>Studio: Design a Rescue-Supply Drone Rig</h2>
-
-          <div class="eds-stage-btns">
-            <button class="eds-stage-btn selected" data-stage="define" onclick="edsSetStage('define')">1. Define</button>
-            <button class="eds-stage-btn" data-stage="model" onclick="edsSetStage('model')">2. Model</button>
-            <button class="eds-stage-btn" data-stage="prototype" onclick="edsSetStage('prototype')">3. Prototype</button>
-            <button class="eds-stage-btn" data-stage="test" onclick="edsSetStage('test')">4. Test</button>
-            <button class="eds-stage-btn" data-stage="iterate" onclick="edsSetStage('iterate')">5. Iterate</button>
-          </div>
-
-          <div class="eds-panel">
-            <div class="eds-rig-stage" data-creation-primary>
-              <svg id="eds-rig-svg" viewBox="0 0 680 150" role="img" aria-label="Live rescue-drone rig truss, release latch, and payload blueprint"></svg>
-              <div class="eds-budget-row">
-                <span id="eds-budget-text">Select a frame &amp; latch below</span>
-                <div class="eds-budget-track"><div class="eds-budget-fill" id="eds-budget-fill" style="width:0%"></div></div>
-              </div>
-            </div>
-
-            <!-- Define -->
-            <div id="eds-pane-define">
-              <p style="font-size:0.86rem;"><strong>Brief:</strong> A hiker is stranded on a ridge no vehicle can reach. Your rig must hang below a delivery drone and release a supply pack remotely, without landing.</p>
-              <ul class="eds-brief-list">
-                <li>📦 Payload (supply pack) must not exceed <strong>500 g</strong></li>
-                <li>⚖️ Total rig weight (frame + release mechanism, empty) must not exceed <strong>700 g</strong> so the drone can still carry the payload within its lift limit</li>
-                <li>💥 The rig must survive a <strong>2 m drop test</strong> onto rock without breaking</li>
-                <li>📡 The release must be triggerable remotely — no manual pin-pulling</li>
-              </ul>
-            </div>
-
-            <!-- Model -->
-            <div id="eds-pane-model" style="display:none;">
-              <p style="font-size:0.86rem;">Choose a frame material. Every material trades weight against durability.</p>
-              <div class="eds-choice-grid" id="eds-frame-choices"></div>
-            </div>
-
-            <!-- Prototype -->
-            <div id="eds-pane-prototype" style="display:none;">
-              <p style="font-size:0.86rem;">Choose a release mechanism. It has to work by remote signal — no exceptions.</p>
-              <div class="eds-choice-grid" id="eds-mech-choices"></div>
-              <div class="eds-readouts">
-                <div class="eds-readout"><span class="eds-readout-label">Frame</span><span class="eds-readout-val" id="eds-r-frame">—</span></div>
-                <div class="eds-readout"><span class="eds-readout-label">Mechanism</span><span class="eds-readout-val" id="eds-r-mech">—</span></div>
-                <div class="eds-readout"><span class="eds-readout-label">Rig Weight</span><span class="eds-readout-val" id="eds-r-weight">—</span></div>
-              </div>
-            </div>
-
-            <!-- Test -->
-            <div id="eds-pane-test" style="display:none;">
-              <p style="font-size:0.86rem;">Testing your prototype against every constraint from the brief.</p>
-              <p><button type="button" class="eds-drop-btn" id="eds-run-drop-btn">Run 2 m Drop &amp; Release Test</button><span class="eds-drop-status" id="eds-drop-status" aria-live="polite"></span></p>
-              <div id="eds-constraints"></div>
-              <div class="eds-verdict" id="eds-verdict">Finish Model and Prototype first.</div>
-            </div>
-
-            <!-- Iterate -->
-            <div id="eds-pane-iterate" style="display:none;">
-              <dl class="eds-log" id="eds-log"></dl>
-              <p style="font-size:0.86rem;"><strong>Iterate:</strong> Whether your design passed or failed, a real engineer writes down what they'd change next and why. Do that now.</p>
-              <textarea class="eds-textarea" id="eds-reflection" placeholder="If this rig failed a constraint, what would you change first — and why that one thing? If it passed, what would you improve to make it lighter, cheaper, or more reliable anyway?"></textarea>
-            </div>
-          </div>
-        </section>
-</div>
-
-
 
         <section class="hero cl-hero">
           <p class="eyebrow">Engineering Systems &amp; Electronics · Capstone · Grades 11–12</p>
           <h1>Engineering Design Process Studio</h1>
           <div class="cl-hero-meta">
-            <span>Define</span><span class="dot"></span>
-            <span>Model</span><span class="dot"></span>
-            <span>Prototype</span><span class="dot"></span>
-            <span>Test</span><span class="dot"></span>
-            <span>Iterate</span>
+            <span>Two to three class periods</span>
+            <span>Three rounds, one brief that keeps changing</span>
+            <span>Ends in a design review</span>
           </div>
-          <p class="cl-lede">Every lesson in this module has been one piece of the engineering process: reading parts, wiring circuits, tuning feedback loops, sizing structures. This capstone walks the whole loop at once, against one real, constraint-driven brief — and asks you to defend the tradeoffs you make, not just pick an answer.</p>
+          <p class="cl-lede">A hiker is stuck on a ridge no vehicle can reach. Turn a stock quadcopter into a rescue-supply drone, test it against the brief, and keep it working as the field reports change what the brief asks for.</p>
         </section>
 
+<div class="creation-app" data-creation-app aria-label="Rescue-drone design studio">
+        <section class="cl-card" style="--card-accent:#ea580c;" data-eds-studio id="studio">
+          <div class="eds-studio-head">
+            <h2>Studio: the rescue-supply drone</h2>
+            <button type="button" class="eds-reset" id="eds-reset">Start over</button>
+          </div>
+          <div class="eds-rounds" id="eds-rounds" aria-label="Rounds of the brief"></div>
+
+          <div class="eds-stage-btns" role="tablist" aria-label="Design loop stage">
+            <button class="eds-stage-btn" role="tab" data-stage="define" aria-controls="eds-step-define">1. Define</button>
+            <button class="eds-stage-btn" role="tab" data-stage="model" aria-controls="eds-step-model">2. Model</button>
+            <button class="eds-stage-btn" role="tab" data-stage="prototype" aria-controls="eds-step-prototype">3. Prototype</button>
+            <button class="eds-stage-btn" role="tab" data-stage="test" aria-controls="eds-step-test">4. Test</button>
+            <button class="eds-stage-btn" role="tab" data-stage="iterate" aria-controls="eds-step-iterate">5. Iterate</button>
+          </div>
+
+          <figure class="eds-scene" data-present data-creation-primary>
+            <svg id="eds-svg" viewBox="0 0 680 230" role="img" aria-label="Mission picture: the drone at the trailhead, the ridge with the hiker, the landing zone and the release height"></svg>
+          </figure>
+          <p class="eds-strip" id="eds-strip" aria-live="polite"></p>
+
+          <!-- 1. Define -->
+          <div class="eds-step" id="eds-step-define" role="tabpanel">
+            <div class="eds-brief">
+              <h3 id="eds-brief-title"></h3>
+              <p id="eds-brief-text"></p>
+            </div>
+            <dl class="eds-mission" id="eds-mission"></dl>
+            <h3>Requirements: what "it works" means, as numbers</h3>
+            <ul class="eds-req" id="eds-req-list"></ul>
+            <label class="eds-note-label" for="eds-note-define">Problem statement: who needs what, and how will you know it worked? (One or two sentences.)</label>
+            <textarea class="eds-note" id="eds-note-define" placeholder="A stranded hiker needs… The design works if…"></textarea>
+            <div class="eds-next"><button type="button" class="eds-btn" data-eds-go="model">Next: model a design →</button></div>
+          </div>
+
+          <!-- 2. Model -->
+          <div class="eds-step" id="eds-step-model" role="tabpanel" hidden>
+            <p>This is the paper model: every part at its catalogue mass. Change anything and the predictions update. Aim for margin, not just a pass. The prototype will come out heavier than the drawing.</p>
+            <div data-memory-ignore>
+              <h3>Battery</h3>
+              <div class="eds-choices" id="eds-battery-choices"></div>
+              <h3>Truss that hangs under the drone</h3>
+              <div class="eds-choices" id="eds-material-choices"></div>
+              <div class="eds-sliders" style="margin-top:0.5rem;">
+                <label class="eds-slider"><span>Wall thickness</span>
+                  <input type="range" id="eds-thickness" min="1" max="3" step="0.25" aria-describedby="eds-thickness-out" />
+                  <output id="eds-thickness-out"></output></label>
+              </div>
+              <h3>Release</h3>
+              <div class="eds-choices" id="eds-release-choices"></div>
+              <h3>Getting the pack down</h3>
+              <p>
+                <label class="eds-toggle"><input type="checkbox" id="eds-foam" /> Foam shell (90 g, $12): the pack survives 13 m/s instead of 7</label>
+                <label class="eds-toggle"><input type="checkbox" id="eds-chute" /> Parachute (70 g, $20): needs about 4 m to open</label>
+              </p>
+              <div class="eds-sliders">
+                <label class="eds-slider"><span>Release height</span>
+                  <input type="range" id="eds-height" min="2" max="30" step="1" aria-describedby="eds-height-out" />
+                  <output id="eds-height-out"></output></label>
+              </div>
+            </div>
+            <p class="eds-model-sum" id="eds-model-sum" aria-live="polite"></p>
+            <div class="eds-table-wrap" id="eds-paper-checks"></div>
+            <div class="eds-next"><button type="button" class="eds-btn" data-eds-go="prototype">Next: build the prototype →</button></div>
+          </div>
+
+          <!-- 3. Prototype -->
+          <div class="eds-step" id="eds-step-prototype" role="tabpanel" hidden>
+            <p>Here is your design as a bill of materials. A drawing shows the parts. A real build also has glue, zip ties, bolts and wiring, and every gram of it has to fly. The lines in orange are mass your model never counted.</p>
+            <div class="eds-table-wrap" id="eds-bom"></div>
+            <p class="eds-proto-sum" id="eds-proto-sum"></p>
+            <div class="eds-next"><button type="button" class="eds-btn" data-eds-go="test">Next: flight test →</button></div>
+          </div>
+
+          <!-- 4. Test -->
+          <div class="eds-step" id="eds-step-test" role="tabpanel" hidden>
+            <p>The test flies the prototype as built. First the loaded rig goes on the bench for a 2 m drop onto rock. Then it flies the mission: out against the wind, hover, release, and home on what is left in the battery.</p>
+            <div class="eds-test-bar">
+              <button type="button" class="eds-btn eds-btn--go" id="eds-run-test">Run flight test</button>
+              <span class="eds-test-status" id="eds-test-status" aria-live="polite"></span>
+            </div>
+            <p class="eds-verdict" id="eds-verdict" aria-live="polite"></p>
+            <div class="eds-table-wrap" id="eds-test-checks"></div>
+            <div class="eds-next">
+              <button type="button" class="eds-btn eds-btn--ghost" id="eds-save-candidate" hidden>Save as a candidate</button>
+              <button type="button" class="eds-btn" data-eds-go="iterate">Next: iterate →</button>
+            </div>
+          </div>
+
+          <!-- 5. Iterate -->
+          <div class="eds-step" id="eds-step-iterate" role="tabpanel" hidden>
+            <h3>Design log</h3>
+            <div id="eds-log"></div>
+            <h3>What to change next</h3>
+            <div id="eds-levers"></div>
+            <h3>Decision matrix</h3>
+            <p>Passing is the floor. To choose between passing designs, score each one against the others and decide how much each criterion matters. Set the weights before you look at the totals.</p>
+            <div class="eds-weights" id="eds-weights" data-memory-ignore></div>
+            <div class="eds-table-wrap" id="eds-matrix"></div>
+            <label class="eds-note-label" for="eds-note-iterate">Engineering notebook: what did this round's tests teach you, and which design would you put your name on? Why that one?</label>
+            <textarea class="eds-note" id="eds-note-iterate" placeholder="Test 2 failed on … because … I changed … The decision matrix favours … but I would still choose … because …"></textarea>
+            <div class="eds-next">
+              <button type="button" class="eds-btn eds-btn--go" id="eds-next-round" hidden>Open the next field report →</button>
+              <button type="button" class="eds-btn eds-btn--ghost" data-eds-go="model">Back to Model</button>
+            </div>
+            <p class="eds-finished" id="eds-finished" hidden>All three briefs met. Now write the design review below: your final design, its margins, and the evidence that it works.</p>
+          </div>
+        </section>
+</div>
+
         <section class="cl-card" style="--card-accent:#5856d6;">
-          <h2>The Design Loop</h2>
-          <p>Real engineering is a loop, not a straight line from idea to finished product. You define the problem, build a model of a solution, prototype it, test it against reality, and use what you learn to go back and improve it. Work through all five stages below for one brief: a drone rig built to drop emergency supplies to a stranded hiker.</p>
+          <h2>Why engineering is a loop</h2>
+          <p>Real engineering is a loop, not a straight line. You <strong>define</strong> the problem as numbers you can check, <strong>model</strong> a solution on paper, <strong>build a prototype</strong>, <strong>test</strong> it against every requirement, and <strong>iterate</strong>: change the thing the test says is weakest, then go round again. The studio makes you do it at least three times, because the brief changes twice.</p>
+          <p>Each stage catches different mistakes. Define catches solving the wrong problem. The model catches designs that can't work at all, cheaply, before you buy anything. The prototype and the test catch what the model left out. Iterate is where you learn, which is why every test goes in the log, including the ones that failed.</p>
           <div class="pg-grid" style="margin-top:0.95rem;">
             <figure data-zoomable data-lightbox-group="eds-studio">
-              <img src="../../../assets/images/lessons/engineering-design-process-studio/design-loop-feedback-diagram.svg" alt="Five-stage engineering design loop showing feedback arrows routing test failures back from Iterate to Frame Selection and Release Latch" loading="lazy" />
+              <img src="../../../assets/images/lessons/engineering-design-process-studio/design-loop-feedback-diagram.svg" alt="Five-stage engineering design loop showing feedback arrows routing test failures back from Iterate to frame selection and release latch" loading="lazy" />
               <figcaption>
-                <strong>The Iterative Engineering Design Loop</strong>
-                <span>When testing reveals excess mass, brittle drop survival, or a non-remote latch, iterate targets the root cause rather than starting over blindly.</span>
+                <strong>The loop sends failures back to their cause</strong>
+                <span>A failed test points at one requirement. Trace it back to the choice that drives it (mass, wall thickness, the latch) and change that, rather than starting over.</span>
                 <span class="pg-credit" data-no-glossary>ClassroomOS diagram · CC BY 4.0</span>
               </figcaption>
             </figure>
             <figure data-zoomable data-lightbox-group="eds-studio">
-              <img src="../../../assets/images/lessons/robotics/quadcopter-camera-drone-in-flight.jpg" alt="Quadcopter camera drone hovering in outdoor flight under payload" loading="lazy" />
+              <img src="../../../assets/images/lessons/robotics/quadcopter-camera-drone-in-flight.jpg" alt="Quadcopter camera drone hovering in outdoor flight" loading="lazy" />
               <figcaption>
-                <strong>Payload &amp; Thrust Tradeoff in Flight</strong>
-                <span>A delivery multicopter must reserve spare thrust above hover so any slung frame plus supplies leaves control authority in wind.</span>
+                <strong>Spare thrust is what keeps it steady</strong>
+                <span>A multicopter steers by speeding some rotors up. If hovering already takes most of the thrust, nothing is left to fight a gust. That is why the brief asks for a thrust-to-weight ratio of at least 2.</span>
                 <span class="pg-credit" data-no-glossary>Photo: Josh Sorenson · CC0 · <a href="https://commons.wikimedia.org/wiki/File:Quadcopter_camera_drone_in_flight.jpg" target="_blank" rel="noopener noreferrer">source</a></span>
               </figcaption>
             </figure>
           </div>
         </section>
 
+        <section class="cl-card" style="--card-accent:#0a84ff;" id="physics">
+          <h2>The numbers behind the studio</h2>
+          <p>The studio does not guess. Every prediction comes from these relationships, with g = 9.81 m/s² and air density ρ = 1.225 kg/m³. You can check any number in it with a calculator.</p>
+          <div class="eds-formulas">
+            <div class="eds-formula-card">
+              <h3>Thrust-to-weight</h3>
+              <span class="eds-formula">T/W = total thrust ÷ total mass</span>
+              <p>Four motors × 1.7 kg of thrust = 6.8 kg. Load the drone to 3.4 kg and T/W is exactly 2. Every gram you add comes out of that spare thrust.</p>
+            </div>
+            <div class="eds-formula-card">
+              <h3>Hover power</h3>
+              <span class="eds-formula">P = W^1.5 / √(2ρA) / η</span>
+              <p>W is the weight in newtons, A the area swept by the rotors (0.34 m² here) and η ≈ 0.55 the efficiency. Power grows faster than weight: 10 % more mass costs about 15 % more power. At 14 m/s the drone uses about as much as hovering, so the studio uses hover power for the whole flight.</p>
+            </div>
+            <div class="eds-formula-card">
+              <h3>Battery and mission</h3>
+              <span class="eds-formula">energy = power × time</span>
+              <p>A 4S 6000 mAh pack holds 88.8 Wh (320 kJ). The flight out is loaded and into the wind; the flight home is lighter and downwind. Lithium packs should land with at least 25 % left, or the voltage can sag and the drone can fall.</p>
+            </div>
+            <div class="eds-formula-card">
+              <h3>Drop test and safety factor</h3>
+              <span class="eds-formula">E = m g h,  SF = capacity ÷ E</span>
+              <p>The loaded rig falls 2 m onto rock. A truss member's bending strength grows with its wall thickness squared, but its mass only grows in proportion. So 25 % more wall buys about 56 % more strength. The brief asks for SF ≥ 1.5.</p>
+            </div>
+            <div class="eds-formula-card">
+              <h3>The falling pack</h3>
+              <span class="eds-formula">v = √(2gh)</span>
+              <p>From 8 m a bare pack hits at 12.5 m/s, which is too fast for a radio. A bare pack survives 7 m/s, so it can only fall 2.5 m. That is below the 8 m clearance, so something has to give.</p>
+            </div>
+            <div class="eds-formula-card">
+              <h3>Parachute and drift</h3>
+              <span class="eds-formula">v = √(2mg / (ρ Cd A))</span>
+              <p>The canopy brings the pack down at about 5 m/s, but the wind pushes it sideways the whole time: drift = wind × time in the air. In calm air that's fine. In a 6 m/s wind it misses the hiker.</p>
+            </div>
+          </div>
+        </section>
 
+        <section class="cl-card" style="--card-accent:#ff9500;">
+          <h2>Margin: why a paper pass isn't enough</h2>
+          <p>Your model counts the parts on the drawing. The prototype on the bench also has glue, zip ties, bolts and wiring. In this studio that adds about 6 % of the rig's mass plus 40 g, which is a typical amount. A design that met the thrust-to-weight requirement at 2.01 on paper flies at about 1.97, and fails.</p>
+          <p>Engineers plan for this with <strong>margin</strong>: they design to beat each requirement by enough that the things they didn't model can't tip it over. A <strong>safety factor</strong> is the same idea written into the requirement itself. The drop test asks for 1.5 times the strength the impact strictly needs, because real materials have flaws, real landings are worse than tests, and parts get weaker as they age.</p>
+          <p>Margin costs something, too. Every gram of extra wall comes out of flight time, and every extra milliamp-hour comes out of thrust-to-weight. The skill is putting margin where the uncertainty is, not everywhere.</p>
+        </section>
 
-        <!-- Practice Problems -->
-        <section class="cl-card" style="--card-accent:#007aff;">
-          <h2>Practice Problems</h2>
+        <section class="cl-card" style="--card-accent:#34c759;">
+          <h2>When the brief changes</h2>
+          <p>In round 2 the hiker turns out to be farther away and needs a radio. In round 3 the wind picks up. This is normal: requirements change because the people who write them learn more. A design with no margin breaks on the first change. A design that is easy to re-tune (a battery you can swap, a wall you can thicken) survives it.</p>
+          <p>Real rescue and delivery drones have solved the last step in different ways. Zipline's hospital-delivery aircraft drop packages under small parachutes from height. Others lower the pack on a tether, which avoids both the hard landing and the wind drift, at the price of hovering longer over the drop. Which is better depends on the brief, and that is the point.</p>
+        </section>
+
+        <section class="cl-card" style="--card-accent:#af52de;">
+          <h2>The trade study: choosing between designs that work</h2>
+          <p>Once two or more designs pass, "it works" can't choose between them. A <strong>weighted decision matrix</strong> does. You list the criteria you care about, give each a weight, score each design on each criterion, and add up the weighted scores. The studio scores each candidate from 1 (worst of your set) to 5 (best of your set).</p>
+          <p>The matrix doesn't make the decision. It makes your reasons visible. If the totals pick a design you wouldn't trust, ask which weight you actually disagree with. Changing a weight after you've seen the totals, just to make your favourite win, isn't analysis. Your notebook should say which weights you chose, and why, before you compare.</p>
+        </section>
+
+        <section class="cl-card" style="--card-accent:#007aff;" id="practice">
+          <h2>Practice: check the studio by hand</h2>
+          <p>Use g = 9.81 m/s². Answers within a small rounding allowance count.</p>
           <div class="cl-practice">
-
-            <div class="cl-problem">
-              <p><span class="diff-easy">Easy</span>1. Put the design loop in order: Test, Define, Iterate, Model, Prototype.</p>
-              <div class="cl-problem-row">
-                <select class="cl-ans-input" id="edsans-1" style="width:340px;">
-                  <option value="">Choose…</option>
-                  <option value="correct">Define → Model → Prototype → Test → Iterate</option>
-                  <option value="wrong1">Model → Define → Test → Prototype → Iterate</option>
-                  <option value="wrong2">Prototype → Test → Define → Model → Iterate</option>
-                </select>
-                <button class="cl-check-btn" onclick="edsCheckText(1,'correct')">Check</button>
-                <span class="cl-feedback" id="edsfb-1"></span>
-              </div>
-              <div class="cl-hint" id="edshint-1">Hint: You can't build a model of a problem you haven't defined yet, and you can't test something that doesn't exist.</div>
+            <div class="cl-problem" data-eds-problem data-answer="2.16" data-tol="0.02">
+              <p><span class="diff diff-easy">Warm-up</span>1. Four motors give 1.7 kg of thrust each. The drone weighs 1.5 kg, the battery 600 g, the rig 400 g and the pack 650 g. What is the thrust-to-weight ratio?</p>
+              <div class="cl-problem-row"><input class="cl-ans-input" inputmode="decimal" aria-label="Answer to problem 1" /><button type="button" class="cl-check-btn">Check</button><span class="cl-feedback" aria-live="polite"></span></div>
+              <p class="cl-hint" hidden>Total thrust 6.8 kg ÷ total mass 3.15 kg.</p>
             </div>
-
-            <div class="cl-problem">
-              <p><span class="diff-easy">Easy</span>2. Why is "Iterate" a loop back to earlier stages instead of a final step?</p>
-              <div class="cl-problem-row">
-                <select class="cl-ans-input" id="edsans-2" style="width:300px;">
-                  <option value="">Choose…</option>
-                  <option value="loop">Testing usually reveals something to redesign</option>
-                  <option value="done">It just means the project is finished</option>
-                  <option value="skip">It lets you skip the Define stage next time</option>
-                </select>
-                <button class="cl-check-btn" onclick="edsCheckText(2,'loop')">Check</button>
-                <span class="cl-feedback" id="edsfb-2"></span>
-              </div>
-              <div class="cl-hint" id="edshint-2">Hint: Real designs are rarely right on the first try — that's exactly why it's a loop, not a line.</div>
+            <div class="cl-problem" data-eds-problem data-answer="12.53" data-tol="0.1">
+              <p><span class="diff diff-easy">Warm-up</span>2. A bare pack is released from 8 m. How fast does it hit the ground?</p>
+              <div class="cl-problem-row"><input class="cl-ans-input" inputmode="decimal" aria-label="Answer to problem 2" /><span class="cl-unit">m/s</span><button type="button" class="cl-check-btn">Check</button><span class="cl-feedback" aria-live="polite"></span></div>
+              <p class="cl-hint" hidden>v = √(2 × 9.81 × 8).</p>
             </div>
-
-            <div class="cl-problem">
-              <p><span class="diff-mid">Medium</span>3. In this studio, why does the brief cap the empty rig weight at 700 g instead of just capping the payload?</p>
-              <div class="cl-problem-row">
-                <select class="cl-ans-input" id="edsans-3" style="width:320px;">
-                  <option value="">Choose…</option>
-                  <option value="lift">The drone's total lift capacity has to cover rig weight AND payload together</option>
-                  <option value="cost">Heavier rigs are always more expensive</option>
-                  <option value="looks">It's only a rule about appearance</option>
-                </select>
-                <button class="cl-check-btn" onclick="edsCheckText(3,'lift')">Check</button>
-                <span class="cl-feedback" id="edsfb-3"></span>
-              </div>
-              <div class="cl-hint" id="edshint-3">Hint: A drone doesn't distinguish "rig weight" from "payload weight" — it just has one total weight limit.</div>
+            <div class="cl-problem" data-eds-problem data-answer="2.5" data-tol="0.05">
+              <p><span class="diff diff-mid">Core</span>3. A bare pack survives landing at 7 m/s. What is the highest you can drop it from? Compare that with the 8 m clearance rule.</p>
+              <div class="cl-problem-row"><input class="cl-ans-input" inputmode="decimal" aria-label="Answer to problem 3" /><span class="cl-unit">m</span><button type="button" class="cl-check-btn">Check</button><span class="cl-feedback" aria-live="polite"></span></div>
+              <p class="cl-hint" hidden>Rearrange v = √(2gh): h = v² ÷ 2g = 49 ÷ 19.62. It's far below 8 m, so a bare pack can never meet both rules.</p>
             </div>
-
-            <div class="cl-problem">
-              <p><span class="diff-mid">Medium</span>4. If a lightweight frame fails the drop test, what's the most useful next step?</p>
-              <div class="cl-problem-row">
-                <select class="cl-ans-input" id="edsans-4" style="width:320px;">
-                  <option value="">Choose…</option>
-                  <option value="tradeoff">Go back to Model and weigh a tougher frame against the weight it adds</option>
-                  <option value="quit">Abandon the whole brief</option>
-                  <option value="ignore">Ignore the drop test requirement</option>
-                </select>
-                <button class="cl-check-btn" onclick="edsCheckText(4,'tradeoff')">Check</button>
-                <span class="cl-feedback" id="edsfb-4"></span>
-              </div>
-              <div class="cl-hint" id="edshint-4">Hint: This is the loop in action — a failed Test sends you back to Model to weigh a new tradeoff, not to give up.</div>
+            <div class="cl-problem" data-eds-problem data-answer="12.1" data-tol="0.15">
+              <p><span class="diff diff-mid">Core</span>4. A battery holds 88.8 Wh and must land with 25 % left. If the drone draws 330 W, how many minutes can it fly?</p>
+              <div class="cl-problem-row"><input class="cl-ans-input" inputmode="decimal" aria-label="Answer to problem 4" /><span class="cl-unit">min</span><button type="button" class="cl-check-btn">Check</button><span class="cl-feedback" aria-live="polite"></span></div>
+              <p class="cl-hint" hidden>Usable energy: 0.75 × 88.8 Wh = 66.6 Wh = 239,760 J. Then 239,760 J ÷ 330 W = 727 s.</p>
             </div>
-
-            <div class="cl-problem">
-              <p><span class="diff-hard">Challenge</span>5. Why does the brief require a remote release instead of allowing a simple manual pin a rescuer pulls by hand?</p>
-              <div class="cl-problem-row">
-                <select class="cl-ans-input" id="edsans-5" style="width:340px;">
-                  <option value="">Choose…</option>
-                  <option value="noland">The whole point is releasing supplies without landing near the hiker</option>
-                  <option value="cheap">Manual pins are always more expensive</option>
-                  <option value="random">There's no real reason — it's an arbitrary rule</option>
-                </select>
-                <button class="cl-check-btn" onclick="edsCheckText(5,'noland')">Check</button>
-                <span class="cl-feedback" id="edsfb-5"></span>
-              </div>
-              <div class="cl-hint" id="edshint-5">Hint: Re-read the brief — the drone isn't landing, so nobody is there to pull a pin.</div>
+            <div class="cl-problem" data-eds-problem data-answer="15.4" data-tol="0.3">
+              <p><span class="diff diff-mid">Core</span>5. Hover power grows as weight to the 1.5 power. If you add 10 % to the take-off mass, by what percentage does hover power rise (ignoring the electronics)?</p>
+              <div class="cl-problem-row"><input class="cl-ans-input" inputmode="decimal" aria-label="Answer to problem 5" /><span class="cl-unit">%</span><button type="button" class="cl-check-btn">Check</button><span class="cl-feedback" aria-live="polite"></span></div>
+              <p class="cl-hint" hidden>1.1^1.5 = 1.154.</p>
             </div>
+            <div class="cl-problem" data-eds-problem data-answer="56" data-tol="1">
+              <p><span class="diff diff-mid">Core</span>6. You thicken a truss wall from 2.0 mm to 2.5 mm. By what percentage does its drop-test strength rise? (Strength grows with thickness squared.)</p>
+              <div class="cl-problem-row"><input class="cl-ans-input" inputmode="decimal" aria-label="Answer to problem 6" /><span class="cl-unit">%</span><button type="button" class="cl-check-btn">Check</button><span class="cl-feedback" aria-live="polite"></span></div>
+              <p class="cl-hint" hidden>(2.5 ÷ 2)² = 1.5625. The mass rises only 25 %.</p>
+            </div>
+            <div class="cl-problem" data-eds-problem data-answer="12.6" data-tol="0.3">
+              <p><span class="diff diff-hard">Challenge</span>7. A parachute pack is released from 10 m in a 6 m/s wind. It falls 4 m freely (0.90 s) while the canopy opens, then descends the rest at 5 m/s. How far does it drift?</p>
+              <div class="cl-problem-row"><input class="cl-ans-input" inputmode="decimal" aria-label="Answer to problem 7" /><span class="cl-unit">m</span><button type="button" class="cl-check-btn">Check</button><span class="cl-feedback" aria-live="polite"></span></div>
+              <p class="cl-hint" hidden>Time in the air: 0.90 s + 6 m ÷ 5 m/s = 2.1 s. Drift: 6 m/s × 2.1 s. That's more than the 10 m the brief allows.</p>
+            </div>
+            <div class="cl-problem" data-eds-problem data-answer="2.83" data-tol="0.02">
+              <p><span class="diff diff-hard">Challenge</span>8. Design A scores 5 on cost, 2 on strength and 3 on reserve. The weights are cost 1, strength 3, reserve 2. What is its weighted score?</p>
+              <div class="cl-problem-row"><input class="cl-ans-input" inputmode="decimal" aria-label="Answer to problem 8" /><button type="button" class="cl-check-btn">Check</button><span class="cl-feedback" aria-live="polite"></span></div>
+              <p class="cl-hint" hidden>(5×1 + 2×3 + 3×2) ÷ (1 + 3 + 2) = 17 ÷ 6.</p>
+            </div>
+          </div>
+        </section>
 
+        <section class="cl-card" style="--card-accent:#ea580c;" id="review">
+          <h2>Design review: what you hand in</h2>
+          <p>Finish with a one-page design review, the document a real team takes to the people who approve a build. Write it from your studio log and notebook:</p>
+          <ol>
+            <li><strong>The final brief</strong> (round 3) and your problem statement.</li>
+            <li><strong>Your design</strong>: every choice, with one sentence on why for each.</li>
+            <li><strong>Evidence</strong>: the round 3 test table, with your thinnest margin circled.</li>
+            <li><strong>Your path</strong>: two failed tests, and what each one taught you.</li>
+            <li><strong>The trade study</strong>: your weights (set before you compared), the matrix, and whether you agree with it.</li>
+            <li><strong>Risks</strong>: what this model leaves out (gusts, rain, cold batteries) and how you would test for it next.</li>
+          </ol>
+          <div class="eds-table-wrap">
+            <table class="eds-rubric">
+              <thead><tr><th>Criterion</th><th>Beginning</th><th>Proficient</th><th>Advanced</th></tr></thead>
+              <tbody>
+                <tr><td><strong>Requirements</strong></td><td>Restates the story.</td><td>Lists each requirement as a number.</td><td>Explains which requirements fight each other.</td></tr>
+                <tr><td><strong>Iteration</strong></td><td>Changed things until it passed.</td><td>Each change targets a named failure.</td><td>Predicts the effect of a change before testing it, and checks the prediction.</td></tr>
+                <tr><td><strong>Evidence</strong></td><td>"It passed."</td><td>Quotes test values against limits.</td><td>Quotes margins and explains where the uncertainty is.</td></tr>
+                <tr><td><strong>Trade-offs</strong></td><td>Picks a design without comparison.</td><td>Uses a weighted matrix.</td><td>Justifies the weights, and challenges the matrix where judgment disagrees.</td></tr>
+                <tr><td><strong>Communication</strong></td><td>Notes only.</td><td>Clear one-page review.</td><td>A reader could rebuild and retest the design from it.</td></tr>
+              </tbody>
+            </table>
           </div>
         </section>
 
@@ -328,16 +328,18 @@
       <div class="ll-panel-body">
 
         <div class="ll-pane ll-active" id="eds-pane-help">
-          <div class="ll-info"><strong>How to use this studio</strong> Work through the 5 stage tabs in order. Model and Prototype set up your design; Test tells you if it survives the brief; Iterate is where you reflect.</div>
-          <div class="ll-info"><strong>There's more than one valid design</strong> Several frame/mechanism combinations can pass — the practice problems and reflection ask you to defend the tradeoff, not just find "the" answer.</div>
+          <div class="ll-info"><strong>How to use the studio</strong> Read the brief in Define. Design in Model until the paper model passes with some margin. Check the as-built mass in Prototype. Fly it in Test. Read the log and the levers in Iterate, then go round again.</div>
+          <div class="ll-info"><strong>Three rounds</strong> Passing a round opens the next field report. Each one changes the brief, and most designs that passed before will fail.</div>
+          <div class="ll-info"><strong>More than one answer</strong> Several designs pass every round. Save the ones that pass as candidates and use the decision matrix to choose, and to explain your choice.</div>
+          <div class="ll-info"><strong>Your work is saved</strong> The studio remembers your tests, candidates and notes in this browser. Use "Start over" to clear them.</div>
         </div>
 
         <div class="ll-pane" id="eds-pane-summary">
-          <div class="ll-info"><strong>1. Define</strong> What problem, and what constraints must any solution satisfy?</div>
-          <div class="ll-info"><strong>2. Model</strong> Choose the pieces of a solution and weigh their tradeoffs on paper.</div>
-          <div class="ll-info"><strong>3. Prototype</strong> Commit to a real, buildable combination.</div>
-          <div class="ll-info"><strong>4. Test</strong> Check the prototype against every constraint from Define — honestly.</div>
-          <div class="ll-info"><strong>5. Iterate</strong> Use what Test revealed to improve the design, then loop back.</div>
+          <div class="ll-info"><strong>1. Define</strong> Write the problem as requirements you can measure.</div>
+          <div class="ll-info"><strong>2. Model</strong> Predict on paper, cheaply, before building anything.</div>
+          <div class="ll-info"><strong>3. Prototype</strong> Build it. Find out what the drawing left out.</div>
+          <div class="ll-info"><strong>4. Test</strong> Measure the real thing against every requirement, honestly.</div>
+          <div class="ll-info"><strong>5. Iterate</strong> Change what the test says is weakest, and log why.</div>
         </div>
 
       </div>
@@ -352,142 +354,11 @@
 
 <script src="../../../assets/js/theme-registry.js"></script>
 <script src="../../../assets/js/nav-mobile.js"></script>
-<script>
-  var EDS_FRAMES = {
-    carbon: { label: 'Carbon Fiber', weight: 220, drop: 5, note: 'Very light, very tough. Expensive.' },
-    aluminum: { label: 'Aluminum', weight: 340, drop: 4, note: 'Solid middle ground on weight and strength.' },
-    pla: { label: '3D-Printed PLA', weight: 260, drop: 2, note: 'Cheap and light, but brittle on impact.' }
-  };
-  var EDS_MECHS = {
-    servo: { label: 'Servo Latch', weight: 45, remote: true, note: 'Reliable, moderate weight, easy to wire to a receiver.' },
-    magnet: { label: 'Electromagnet', weight: 90, remote: true, note: 'Very reliable release, but heavier and draws more power.' },
-    spring: { label: 'Spring + Manual Pin', weight: 20, remote: false, note: 'Lightest option — but needs a hand nearby to pull the pin.' }
-  };
-
-  var edsState = { stage: 'define', frame: null, mech: null };
-
-  function edsRenderChoices(containerId, data, selectedKey, onPick) {
-    var wrap = document.getElementById(containerId);
-    wrap.innerHTML = '';
-    Object.keys(data).forEach(function (key) {
-      var item = data[key];
-      var card = document.createElement('div');
-      card.className = 'eds-choice-card' + (key === selectedKey ? ' selected' : '');
-      card.innerHTML = '<strong>' + item.label + '</strong><small>' + item.note + '</small>';
-      card.addEventListener('click', function () { onPick(key); });
-      wrap.appendChild(card);
-    });
-  }
-
-  function edsSetStage(stage) {
-    edsState.stage = stage;
-    document.querySelectorAll('.eds-stage-btn').forEach(function (b) {
-      b.classList.toggle('selected', b.dataset.stage === stage);
-    });
-    ['define', 'model', 'prototype', 'test', 'iterate'].forEach(function (s) {
-      document.getElementById('eds-pane-' + s).style.display = (s === stage) ? 'block' : 'none';
-    });
-    if (stage === 'model') edsRenderChoices('eds-frame-choices', EDS_FRAMES, edsState.frame, edsPickFrame);
-    if (stage === 'prototype') { edsRenderChoices('eds-mech-choices', EDS_MECHS, edsState.mech, edsPickMech); edsUpdatePrototypeReadout(); }
-    if (stage === 'test') edsRenderTest();
-    if (stage === 'iterate') edsRenderLog();
-  }
-
-  function edsPickFrame(key) {
-    edsState.frame = key;
-    document.querySelector('.eds-stage-btn[data-stage="model"]').classList.add('done');
-    edsRenderChoices('eds-frame-choices', EDS_FRAMES, edsState.frame, edsPickFrame);
-  }
-
-  function edsPickMech(key) {
-    edsState.mech = key;
-    document.querySelector('.eds-stage-btn[data-stage="prototype"]').classList.add('done');
-    edsRenderChoices('eds-mech-choices', EDS_MECHS, edsState.mech, edsPickMech);
-    edsUpdatePrototypeReadout();
-  }
-
-  function edsUpdatePrototypeReadout() {
-    var frame = edsState.frame ? EDS_FRAMES[edsState.frame] : null;
-    var mech = edsState.mech ? EDS_MECHS[edsState.mech] : null;
-    document.getElementById('eds-r-frame').textContent = frame ? frame.label : '—';
-    document.getElementById('eds-r-mech').textContent = mech ? mech.label : '—';
-    var weight = (frame ? frame.weight : 0) + (mech ? mech.weight : 0);
-    document.getElementById('eds-r-weight').textContent = (frame && mech) ? weight + ' g' : '—';
-  }
-
-  function edsRenderTest() {
-    var wrap = document.getElementById('eds-constraints');
-    var verdict = document.getElementById('eds-verdict');
-    wrap.innerHTML = '';
-    if (!edsState.frame || !edsState.mech) {
-      verdict.textContent = 'Finish Model and Prototype first.';
-      verdict.className = 'eds-verdict';
-      return;
-    }
-    var frame = EDS_FRAMES[edsState.frame];
-    var mech = EDS_MECHS[edsState.mech];
-    var weight = frame.weight + mech.weight;
-
-    var checks = [
-      { label: 'Rig weight ≤ 700 g (currently ' + weight + ' g)', pass: weight <= 700 },
-      { label: 'Survives 2 m drop test (frame drop rating ' + frame.drop + 'm)', pass: frame.drop >= 2 },
-      { label: 'Releases remotely, no manual pin', pass: mech.remote === true }
-    ];
-
-    var allPass = true;
-    checks.forEach(function (c) {
-      if (!c.pass) allPass = false;
-      var row = document.createElement('div');
-      row.className = 'eds-constraint';
-      row.innerHTML =
-        '<div class="eds-constraint-label"><span>' + c.label + '</span><span>' + (c.pass ? '✓' : '✗') + '</span></div>' +
-        '<div class="eds-bar-track"><div class="eds-bar-fill ' + (c.pass ? 'pass' : 'fail') + '" style="width:' + (c.pass ? 100 : 35) + '%;"></div></div>';
-      wrap.appendChild(row);
-    });
-
-    if (allPass) {
-      verdict.textContent = '✓ This prototype passes every constraint in the brief.';
-      verdict.className = 'eds-verdict pass';
-    } else {
-      verdict.textContent = '✗ This prototype fails at least one constraint — go back to Model or Prototype and try a different combination.';
-      verdict.className = 'eds-verdict fail';
-    }
-  }
-
-  function edsRenderLog() {
-    var dl = document.getElementById('eds-log');
-    if (!edsState.frame || !edsState.mech) {
-      dl.innerHTML = '<dt>Design Log</dt><dd>Complete Model and Prototype to generate your design log.</dd>';
-      return;
-    }
-    var frame = EDS_FRAMES[edsState.frame];
-    var mech = EDS_MECHS[edsState.mech];
-    var weight = frame.weight + mech.weight;
-    var pass = weight <= 700 && frame.drop >= 2 && mech.remote;
-    dl.innerHTML =
-      '<dt>Frame chosen</dt><dd>' + frame.label + ' (' + frame.weight + ' g, survives a ' + frame.drop + ' m drop)</dd>' +
-      '<dt>Release mechanism chosen</dt><dd>' + mech.label + ' (' + mech.weight + ' g, ' + (mech.remote ? 'remote-triggered' : 'manual pin — not remote') + ')</dd>' +
-      '<dt>Total rig weight</dt><dd>' + weight + ' g</dd>' +
-      '<dt>Test result</dt><dd>' + (pass ? 'Passed every constraint.' : 'Failed at least one constraint.') + '</dd>';
-  }
-
-  function edsCheckText(n, correct) {
-    var sel = document.getElementById('edsans-' + n);
-    var fb = document.getElementById('edsfb-' + n);
-    var hint = document.getElementById('edshint-' + n);
-    if (!sel.value) { fb.textContent = 'Pick an answer first.'; fb.className = 'cl-feedback err'; return; }
-    if (sel.value === correct) {
-      fb.textContent = '✓ Correct!'; fb.className = 'cl-feedback ok'; hint.style.display = 'none';
-    } else {
-      fb.textContent = '✗ Not quite — check the hint below.'; fb.className = 'cl-feedback err'; hint.style.display = 'block';
-    }
-  }
-
-  document.addEventListener('DOMContentLoaded', function () { edsSetStage('define'); });
-</script>
+<script src="../../../assets/js/sim-kit.js"></script>
 <script src="../../../assets/js/classroom-animations.js"></script>
 <script src="../../../assets/js/lesson-layout.js"></script>
 <script src="../../../assets/js/lesson-print-button.js"></script>
+<script src="../../../assets/js/lessons/drone-rig-model.js"></script>
 <script src="../../../assets/js/lessons/drone-rig-studio.js"></script>
 <script src="../../../assets/js/photo-lightbox.js"></script>
 <script src="../../../assets/js/creation-app.js"></script>

@@ -145,7 +145,18 @@
     .v-violet-acc { border-left:4px solid var(--v-violet); }
     #crossCanvas { display:block; width:100%; background:linear-gradient(rgba(255,255,255,0.022) 1px,transparent 1px),
       linear-gradient(90deg,rgba(255,255,255,0.015) 1px,transparent 1px),#020611; background-size:28px 28px; }
-  </style>
+  .walk-controls,#walkMath { margin:0; padding:.55rem 1.15rem; font-size:.88rem; color:#dce8f6; }
+    .walk-controls { display:flex; flex-wrap:wrap; gap:.5rem; align-items:center; }
+    .walk-controls select { max-width:100%; border:1px solid #52677e; border-radius:6px; padding:.45rem; background:#101c2c; color:#eef5ff; }
+    .v-sim-sub,.v-chip-label,.v-ctrl label { color:#b4c3d6; }
+    #addition .v-ctrl { flex:1 1 135px; }
+   .vector-model {position:relative;margin:.5rem 0}
+.vector-model svg {display:block;width:100%;height:auto;background:#090f1d;border-radius:8px;color:var(--tc)}
+.vector-model label {display:grid;gap:.15rem;color:#e4edf9;font:13px/1.4 system-ui;margin-top:.6rem}
+.vector-model input {width:100%;accent-color:var(--tc);margin:0;height:26px}
+.vector-model output {display:block;color:var(--tc);font:600 13px/1.5 ui-monospace,monospace;min-height:3em}
+.v-unlock-grid {grid-template-columns:repeat(auto-fit,minmax(min(100%,285px),1fr))}
+</style>
 </head>
 <body>
 <a class="skip-link" href="#main-content">Skip to content</a>
@@ -190,6 +201,50 @@
 
 <div class="v-shell">
 
+  <!-- SIM 1: Vector Addition Lab -->
+  <div class="v-sim" id="addition">
+    <div class="v-sim-head">
+      <div class="v-sim-hl">
+        <span class="v-sim-title blue-k">Vector Addition Lab</span>
+        <span class="v-sim-sub">Walk A, then B. The green arrow joins your starting point to your finish. East is 0° and north is 90°.</span>
+      </div>
+    </div>
+    <div class="walk-controls"><label for="walkPreset">Walking route</label>
+      <select id="walkPreset">
+        <option value="corner">Turn a corner · 3 m east, 4 m north</option>
+        <option value="return">Return home · 4 m east, 4 m west</option>
+        <option value="straight">Keep going · 3 m east, 4 m east</option>
+        <option value="custom">Custom route</option>
+      </select>
+    </div>
+    <canvas role="img" aria-label="Tip-to-tail walking route and resultant displacement" id="vecCanvas" height="320"></canvas>
+    <div class="v-sim-controls">
+      <div class="v-ctrl">
+        <label for="amagSl">Vector A — Magnitude <span class="v-ctrl-val" id="amagLabel">80</span></label>
+        <input type="range" id="amagSl" min="0" max="12" step="0.5" value="3" />
+      </div>
+      <div class="v-ctrl">
+        <label for="aangSl">Vector A — Angle <span class="v-ctrl-val" id="aangLabel">30°</span></label>
+        <input type="range" id="aangSl" min="0" max="359" value="0" />
+      </div>
+      <div class="v-ctrl">
+        <label for="bmagSl">Vector B — Magnitude <span class="v-ctrl-val" id="bmagLabel">60</span></label>
+        <input type="range" id="bmagSl" min="0" max="12" step="0.5" value="4" />
+      </div>
+      <div class="v-ctrl">
+        <label for="bangSl">Vector B — Angle <span class="v-ctrl-val" id="bangLabel">110°</span></label>
+        <input type="range" id="bangSl" min="0" max="359" value="90" />
+      </div>
+    </div>
+    <p id="walkMath"></p>
+    <div class="v-readout">
+      <span class="v-chip"><span class="v-chip-label">Resultant |R|</span><span class="v-chip-val" id="rmagVal">—</span></span>
+      <span class="v-chip"><span class="v-chip-label">Angle θ_R</span><span class="v-chip-val" id="rangVal">—</span></span>
+      <span class="v-chip"><span class="v-chip-label">Rₓ</span><span class="v-chip-val" id="rxVal">—</span></span>
+      <span class="v-chip"><span class="v-chip-label">R_y</span><span class="v-chip-val" id="ryVal">—</span></span>
+    </div>
+  </div>
+
   <div class="v-hero">
     <div class="v-hero-copy">
       <p class="v-eyebrow">Classical Mechanics · The Language of Direction</p>
@@ -226,67 +281,67 @@
     <div class="v-unlock-grid">
 
       <div class="v-unlock-tile" style="--tc:#60a5fa;">
-        <span class="v-unlock-icon">🎮</span>
         <div class="v-unlock-field">3D Graphics &amp; Games</div>
-        <div class="v-unlock-title">Every Frame Is Millions of Dot Products</div>
-        <div class="v-unlock-body">Your GPU computes the dot product of every surface normal with every light direction — billions of times per second. Shadows, reflections, ambient occlusion, and motion blur are all just <strong>cos(θ) at scale</strong>. Without vectors, there is no 3D world.</div>
+        <div class="v-unlock-title">Light a surface</div>
+        <div class="v-unlock-body">Rotate the light around a flat surface. The blue arrow points along its normal. Grazing light contributes less diffuse illumination.</div>
         <div class="v-unlock-math">lighting = max(0, normal · lightDir)</div>
+        <div class="vector-model" data-model="light"></div>
       </div>
 
       <div class="v-unlock-tile" style="--tc:#a78bfa;">
-        <span class="v-unlock-icon">🤖</span>
         <div class="v-unlock-field">AI &amp; Machine Learning</div>
-        <div class="v-unlock-title">Words Are Vectors in 1,536-Dimensional Space</div>
-        <div class="v-unlock-body">Large language models embed every word as a high-dimensional vector. "King − Man + Woman ≈ Queen" is <strong>literal vector subtraction</strong>. The attention mechanism that powers GPT is — at its core — scaled dot products between query and key vectors.</div>
+        <div class="v-unlock-title">Which token gets more weight?</div>
+        <div class="v-unlock-body">A unit query rotates between two perpendicular unit keys. Follow the weights as attention mixes their scalar values, 0 and 1.</div>
         <div class="v-unlock-math">attention = softmax(Q · Kᵀ / √d) · V</div>
+        <div class="vector-model" data-model="attention"></div>
       </div>
 
       <div class="v-unlock-tile" style="--tc:#34d399;">
-        <span class="v-unlock-icon">🚀</span>
         <div class="v-unlock-field">Orbital Mechanics</div>
-        <div class="v-unlock-title">Every Spacecraft Burn Is a Δv Vector</div>
-        <div class="v-unlock-body">Apollo, Voyager, and the James Webb telescope all navigate by solving vector differential equations. A rocket "burn" is a velocity vector added at exactly the right angle. Miss by 0.01° and you miss Mars by thousands of kilometers.</div>
+        <div class="v-unlock-title">Aim a spacecraft burn</div>
+        <div class="v-unlock-body">Both velocities have a speed of 5 km/s. The burn connects the tip of the current velocity to the tip of the target velocity.</div>
         <div class="v-unlock-math">Δv = v_target − v_current</div>
+        <div class="vector-model" data-model="burn"></div>
       </div>
 
       <div class="v-unlock-tile" style="--tc:#f59e0b;">
-        <span class="v-unlock-icon">⚡</span>
         <div class="v-unlock-field">Electromagnetism</div>
-        <div class="v-unlock-title">Maxwell's 4 Vector Equations Run the World</div>
-        <div class="v-unlock-body">Wi-Fi, electricity, MRI machines, electric motors, radio waves, and visible light — all governed by Maxwell's four vector field equations. Every photon that has ever traveled through space obeyed them. <strong>All of them.</strong></div>
+        <div class="v-unlock-title">Curl around a current</div>
+        <div class="v-unlock-body">Look down a wire carrying uniform current. Inside the wire, steady current density sets the magnetic curl. Positive current points toward you.</div>
         <div class="v-unlock-math">∇ × B = μ₀J + μ₀ε₀ ∂E/∂t</div>
+        <div class="vector-model" data-model="field"></div>
       </div>
 
       <div class="v-unlock-tile" style="--tc:#ec4899;">
-        <span class="v-unlock-icon">⚛️</span>
         <div class="v-unlock-field">Quantum Mechanics</div>
-        <div class="v-unlock-title">Quantum States Are Vectors in Infinite Dimensions</div>
-        <div class="v-unlock-body">An electron's quantum state is a vector in an infinite-dimensional Hilbert space. <strong>Measuring it is a projection</strong> — a dot product. Every chemical bond, every transistor switching inside this device right now, is linear algebra at the quantum level.</div>
+        <div class="v-unlock-title">Project a quantum state</div>
+        <div class="v-unlock-body">Rotate a normalized state in a real two-state amplitude plane. Its projection onto the horizontal measurement state gives the amplitude of that outcome.</div>
         <div class="v-unlock-math">⟨ψ|φ⟩ — dot product in Hilbert space</div>
+        <div class="vector-model" data-model="state"></div>
       </div>
 
       <div class="v-unlock-tile" style="--tc:#22d3ee;">
-        <span class="v-unlock-icon">🧭</span>
         <div class="v-unlock-field">GPS Navigation</div>
-        <div class="v-unlock-title">Your Position Is a 3D Vector Intersection</div>
-        <div class="v-unlock-body">GPS computes your exact position by intersecting spheres defined by signal timing from ≥4 satellites — all solved as a 3D vector system in real time. It also corrects for relativistic time dilation so the vectors stay accurate.</div>
+        <div class="v-unlock-title">Range a satellite</div>
+        <div class="v-unlock-body">One satellite gives a distance. The ring shows a slice through its range sphere. GPS combines several measurements to estimate position and clock offset.</div>
         <div class="v-unlock-math">‖r − sᵢ‖ = c · tᵢ (per satellite)</div>
+        <div class="vector-model" data-model="gps"></div>
       </div>
 
       <div class="v-unlock-tile" style="--tc:#f87171;">
-        <span class="v-unlock-icon">🎵</span>
         <div class="v-unlock-field">Sound &amp; Signal Processing</div>
-        <div class="v-unlock-title">Every Sound Is a Sum of Frequency Vectors</div>
-        <div class="v-unlock-body">The Fourier transform decomposes any sound into a sum of frequency basis vectors — pure tones that combine into music. Noise-canceling headphones compute and emit the <strong>exact opposite vector</strong>. Silence is vector subtraction.</div>
+        <div class="v-unlock-title">Build a tone from harmonics</div>
+        <div class="v-unlock-body">Add a second harmonic to a unit-amplitude fundamental. Watch the waveform change over two cycles as you adjust the overtone.</div>
         <div class="v-unlock-math">f(t) = Σ Aₙ cos(nωt + φₙ)</div>
+        <div class="vector-model" data-model="sound"></div>
       </div>
 
       <div class="v-unlock-tile" style="--tc:#a3e635;">
-        <span class="v-unlock-icon">🌊</span>
         <div class="v-unlock-field">Fluid Dynamics &amp; Weather</div>
-        <div class="v-unlock-title">The Atmosphere Is a Velocity Vector Field</div>
-        <div class="v-unlock-body">Weather simulation assigns a 3D velocity vector to every cubic kilometer of atmosphere and advances Newton's laws forward in time. A 10-day forecast runs vector calculus across <strong>~10 billion grid points</strong> per timestep.</div>
+        <div class="v-unlock-title">Accelerate air across a pressure gradient</div>
+        <div class="v-unlock-body">In this horizontal slice, air starts at rest with uniform density of 1 kg/m³. A pressure gradient accelerates it toward lower pressure. Arrows show velocity after one second.</div>
         <div class="v-unlock-math">∂v/∂t + (v·∇)v = −∇p/ρ + g + ν∇²v</div>
+        <div class="vector-model" data-model="wind"></div>
       </div>
 
     </div>
@@ -387,41 +442,6 @@
     </div>
   </div>
 
-  <!-- SIM 1: Vector Addition Lab -->
-  <div class="v-sim" id="addition">
-    <div class="v-sim-head">
-      <div class="v-sim-hl">
-        <span class="v-sim-title blue-k">➕ Vector Addition Lab</span>
-        <span class="v-sim-sub">Set two vectors' magnitude and angle — watch the resultant form by tip-to-tail addition</span>
-      </div>
-    </div>
-    <canvas id="vecCanvas" height="320"></canvas>
-    <div class="v-sim-controls">
-      <div class="v-ctrl">
-        <label>Vector A — Magnitude <span class="v-ctrl-val" id="amagLabel">80</span></label>
-        <input type="range" id="amagSl" min="10" max="130" value="80" />
-      </div>
-      <div class="v-ctrl">
-        <label>Vector A — Angle <span class="v-ctrl-val" id="aangLabel">30°</span></label>
-        <input type="range" id="aangSl" min="0" max="359" value="30" />
-      </div>
-      <div class="v-ctrl">
-        <label>Vector B — Magnitude <span class="v-ctrl-val" id="bmagLabel">60</span></label>
-        <input type="range" id="bmagSl" min="10" max="130" value="60" />
-      </div>
-      <div class="v-ctrl">
-        <label>Vector B — Angle <span class="v-ctrl-val" id="bangLabel">110°</span></label>
-        <input type="range" id="bangSl" min="0" max="359" value="110" />
-      </div>
-    </div>
-    <div class="v-readout">
-      <span class="v-chip"><span class="v-chip-label">Resultant |R|</span><span class="v-chip-val" id="rmagVal">—</span></span>
-      <span class="v-chip"><span class="v-chip-label">Angle θ_R</span><span class="v-chip-val" id="rangVal">—</span></span>
-      <span class="v-chip"><span class="v-chip-label">Rₓ</span><span class="v-chip-val" id="rxVal">—</span></span>
-      <span class="v-chip"><span class="v-chip-label">R_y</span><span class="v-chip-val" id="ryVal">—</span></span>
-    </div>
-  </div>
-
   <!-- Section 3: Dot Product -->
   <div class="v-card v-lime-acc" id="dot">
     <p class="v-kicker lime-k">Idea 3 · The Dot Product — How Much Do Vectors Agree?</p>
@@ -466,19 +486,19 @@
     <canvas id="dotCanvas" height="280"></canvas>
     <div class="v-sim-controls">
       <div class="v-ctrl">
-        <label>|A| <span class="v-ctrl-val" id="dotALabel">100</span></label>
+        <label for="dotASl">|A| <span class="v-ctrl-val" id="dotALabel">100</span></label>
         <input type="range" id="dotASl" min="20" max="120" value="100" />
       </div>
       <div class="v-ctrl">
-        <label>Angle A <span class="v-ctrl-val" id="dotAAngLabel">0°</span></label>
+        <label for="dotAAngSl">Angle A <span class="v-ctrl-val" id="dotAAngLabel">0°</span></label>
         <input type="range" id="dotAAngSl" min="0" max="359" value="0" />
       </div>
       <div class="v-ctrl">
-        <label>|B| <span class="v-ctrl-val" id="dotBLabel">80</span></label>
+        <label for="dotBSl">|B| <span class="v-ctrl-val" id="dotBLabel">80</span></label>
         <input type="range" id="dotBSl" min="20" max="120" value="80" />
       </div>
       <div class="v-ctrl">
-        <label>Angle B <span class="v-ctrl-val" id="dotBAngLabel">50°</span></label>
+        <label for="dotBAngSl">Angle B <span class="v-ctrl-val" id="dotBAngLabel">50°</span></label>
         <input type="range" id="dotBAngSl" min="0" max="359" value="50" />
       </div>
     </div>
@@ -528,19 +548,19 @@
     <canvas id="crossCanvas" height="300"></canvas>
     <div class="v-sim-controls">
       <div class="v-ctrl">
-        <label>Lever Arm |r| <span class="v-ctrl-val" id="crLabel">100</span></label>
+        <label for="crSl">Lever Arm |r| <span class="v-ctrl-val" id="crLabel">100</span></label>
         <input type="range" id="crSl" min="20" max="130" value="100" />
       </div>
       <div class="v-ctrl">
-        <label>Arm Angle θ_r <span class="v-ctrl-val" id="crAngLabel">0°</span></label>
+        <label for="crAngSl">Arm Angle θ_r <span class="v-ctrl-val" id="crAngLabel">0°</span></label>
         <input type="range" id="crAngSl" min="0" max="359" value="0" />
       </div>
       <div class="v-ctrl">
-        <label>Force |F| <span class="v-ctrl-val" id="cfLabel">80</span></label>
+        <label for="cfSl">Force |F| <span class="v-ctrl-val" id="cfLabel">80</span></label>
         <input type="range" id="cfSl" min="10" max="130" value="80" />
       </div>
       <div class="v-ctrl">
-        <label>Force Angle θ_F <span class="v-ctrl-val" id="cfAngLabel">90°</span></label>
+        <label for="cfAngSl">Force Angle θ_F <span class="v-ctrl-val" id="cfAngLabel">90°</span></label>
         <input type="range" id="cfAngSl" min="0" max="359" value="90" />
       </div>
     </div>
@@ -563,11 +583,11 @@
     <canvas id="fieldCanvas" height="360"></canvas>
     <div class="v-sim-controls">
       <div class="v-ctrl">
-        <label>Field Type <span class="v-ctrl-val" id="ftLabel">Gravity / Electric</span></label>
+        <label for="ftSl">Field Type <span class="v-ctrl-val" id="ftLabel">Gravity / Electric</span></label>
         <input type="range" id="ftSl" min="0" max="2" step="1" value="0" />
       </div>
       <div class="v-ctrl">
-        <label>Strength <span class="v-ctrl-val" id="fsLabel">1.0×</span></label>
+        <label for="fsSl">Strength <span class="v-ctrl-val" id="fsLabel">1.0×</span></label>
         <input type="range" id="fsSl" min="0.2" max="3" step="0.1" value="1.0" />
       </div>
     </div>
@@ -741,7 +761,7 @@ function drawAngleArc(ctx, x, y, radius, deg1, deg2, strokeColor, textColor, the
   const ctx = cv.getContext('2d');
   const ids = ['amag','aang','bmag','bang'];
   const lbls = ['amagLabel','aangLabel','bmagLabel','bangLabel'];
-  const units = ['','°','','°'];
+  const units = [' m','°',' m','°'];
 
   function resize() { cv.width = cv.parentElement.clientWidth; cv.height = 320; }
   resize(); window.addEventListener('resize', resize);
@@ -760,7 +780,17 @@ function drawAngleArc(ctx, x, y, radius, deg1, deg2, strokeColor, textColor, the
     });
     draw();
   }
-  ids.forEach(id => { document.getElementById(id + 'Sl').oninput = update; });
+  const preset = document.getElementById('walkPreset');
+  const routes = { corner: [3, 0, 4, 90], return: [4, 0, 4, 180], straight: [3, 0, 4, 0] };
+  preset.onchange = () => {
+    if (routes[preset.value]) ids.forEach((id, i) => {
+      document.getElementById(id + 'Sl').value = routes[preset.value][i];
+    });
+    update();
+  };
+  ids.forEach(id => {
+    document.getElementById(id + 'Sl').oninput = () => { preset.value = 'custom'; update(); };
+  });
   window.addEventListener('resize', update);
 
   function draw() {
@@ -773,8 +803,8 @@ function drawAngleArc(ctx, x, y, radius, deg1, deg2, strokeColor, textColor, the
     const bx = bm * Math.cos(toRad(ba)), by = -bm * Math.sin(toRad(ba));
     const rx = ax + bx, ry = ay + by;
 
-    // Scale vectors on canvas so maximum resultant (|A| + |B| = 260) fits inside 320px height
-    const sc = 0.56;
+    const sc = Math.min((W / 2 - 24) / Math.max(6, Math.abs(ax), Math.abs(bx), Math.abs(rx)),
+      (H / 2 - 24) / Math.max(6, Math.abs(ay), Math.abs(by), Math.abs(ry)));
     const sax = ax * sc, say = ay * sc;
     const sbx = bx * sc, sby = by * sc;
     const srx = rx * sc, sry = ry * sc;
@@ -810,13 +840,18 @@ function drawAngleArc(ctx, x, y, radius, deg1, deg2, strokeColor, textColor, the
       ctx.fillStyle = '#d9f99d'; ctx.fillText('R', cx + srx * 0.5 - 10, cy + sry * 0.5 - 8);
     }
 
+    const fmt = n => Number(n.toFixed(1)).toString();
+    document.getElementById('walkMath').textContent =
+      'Components (east, north) in metres: (' + fmt(ax) + ', ' + fmt(-ay) + ') + (' +
+      fmt(bx) + ', ' + fmt(-by) + ') ≈ (' + fmt(rx) + ', ' + fmt(-ry) +
+      '). Distance walked: ' + fmt(am + bm) + ' m.';
     const ang = ((toDeg(Math.atan2(-ry, rx)) + 360) % 360);
-    document.getElementById('rmagVal').textContent = mag.toFixed(1);
-    document.getElementById('rangVal').textContent = mag < 1e-4 ? '—' : ang.toFixed(1) + '°';
-    document.getElementById('rxVal').textContent = rx.toFixed(1);
-    document.getElementById('ryVal').textContent = (-ry).toFixed(1);
+    document.getElementById('rmagVal').textContent = fmt(mag) + ' m';
+    document.getElementById('rangVal').textContent = mag < 1e-4 ? 'Undefined' : ang.toFixed(1) + '°';
+    document.getElementById('rxVal').textContent = fmt(rx) + ' m';
+    document.getElementById('ryVal').textContent = fmt(-ry) + ' m';
   }
-  draw();
+  update();
 })();
 
 /* ── SIM 2: Dot Product ──────────────────────────── */
@@ -1160,6 +1195,7 @@ function drawAngleArc(ctx, x, y, radius, deg1, deg2, strokeColor, textColor, the
 })();
 </script>
 <script src="../../../assets/js/lesson-print-button.js"></script>
+<script src="../../../assets/js/vector-application-models.js"></script>
 <script src="../../../assets/js/photo-lightbox.js"></script>
 <script src="../../../assets/js/theme-registry.js"></script>
 <script src="../../../assets/js/nav-mobile.js"></script>
