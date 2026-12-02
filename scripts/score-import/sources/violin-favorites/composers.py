@@ -1,0 +1,103 @@
+# Content for the four new composer lessons of the violin favourites. Rendered by
+# ../composer-favorites/make_pages.py:  python3 make_pages.py THIS_DIR lessons/music/pioneers
+C = {}
+
+C['paganini'] = dict(
+  name='Niccolò Paganini', dates='1782–1840', era='Romantic', icon='🎻',
+  initial='paganini-caprice-24',
+  idea='The virtuoso and the theme with variations',
+  kicker='One theme, new technique in every variation',
+  desc='Meet Niccolò Paganini, the violinist whose playing seemed impossible, and play his complete Caprice No. 24 for solo violin: a theme, eleven variations and a finale, in an interactive score.',
+  intro='Choose Caprice No. 24, then press Play. The twelve-bar theme comes first; each variation keeps its harmony but shows off a different violin technique. Use the song map to jump between variations, or loop one and slow it down.',
+  portrait=dict(src='PAGANINI_PORTRAIT', alt='PAGANINI_ALT', cap='PAGANINI_CAP'),
+  lede='Niccolò Paganini (1782–1840) was the most famous violinist who ever lived. Audiences across Europe were so amazed by his speed, his leaps and his tricks that rumours spread he had made a deal with the devil. His 24 Caprices are still a test for every serious violinist.',
+  bio=[
+    'Paganini was born in Genoa, Italy, on 27 October 1782. His father, a dock worker who played the mandolin, taught him first and made him practise for hours a day. By his teens he was studying in Parma and playing concerts around northern Italy, and he had begun to invent techniques no one else could manage.',
+    'From 1805 he was a court musician in Lucca for Napoleon’s sister Elisa Bonaparte Baciocchi. Later he toured Italy as a freelance star. His 24 Caprices for solo violin, written in these years, were published by Ricordi in Milan in 1820 as his Opus 1. A caprice is a short, free, showy piece; each of Paganini’s concentrates on one difficult skill.',
+    'In 1828 he played in Vienna, and in 1831 in Paris and London, and became a sensation. He played left-hand pizzicato, harmonics, double stops in tenths, whole pieces on a single string, and bowings that bounced across all four strings. His gaunt appearance and secrecy fed the devil rumours. He was also a fine guitarist and wrote many works for it.',
+    'His influence on other musicians was enormous. Franz Liszt heard him in Paris in 1832 and set out to become the “Paganini of the piano”; Liszt, Schumann, Brahms and Rachmaninoff all wrote pieces on the theme of Caprice No. 24. Paganini’s favourite violin, a Guarneri del Gesù of 1743 he called “Il Cannone” (the cannon), is kept in Genoa. He died in Nice on 27 May 1840.'],
+  timeline=[('1782','Born in Genoa on 27 October.'),('1795','Studies in Parma and begins to compose.'),('1805','Becomes a court musician in Lucca for Elisa Bonaparte Baciocchi.'),('1820','Ricordi publishes the 24 Caprices, Op. 1.'),('1828','Triumphant concerts in Vienna.'),('1831','Debuts in Paris and London.'),('1832','Liszt hears him in Paris.'),('1840','Dies in Nice on 27 May.'),('1934','Rachmaninoff writes the <em>Rhapsody on a Theme of Paganini</em>, on Caprice No. 24.')],
+  idea_text=['A <strong>virtuoso</strong> is a performer with dazzling technical skill. Paganini wrote his caprices to show, and to train, particular techniques: fast arpeggios, octaves, chords, leaps and left-hand pizzicato.',
+    'Caprice No. 24 is a <strong>theme and variations</strong>. The theme is twelve bars long: four bars on A minor and E, then eight bars that move through a chain of chords back home. Every variation follows the same plan, so the harmony stays the same while the surface changes completely.'],
+  lab_q='Version A plays the start of a theme as plain notes. Version B keeps the same harmony but turns every note into a fast arpeggio, as a variation does. Can you still hear the theme inside version B?',
+  listen=['Caprice No. 24: before each variation starts, predict which technique it will show off. Count how many variations you hear.','Caprice No. 5 in A minor: listen for scales and arpeggios played with a bow that bounces off the string.','Rachmaninoff, <em>Rhapsody on a Theme of Paganini</em>, Variation 18: the theme turned upside down becomes a slow, romantic melody.'],
+  practice=['Play or sing the first four bars of the theme. Then look at bars 13–16 (Variation 1). Which notes of the theme can you find at the start of each beat?','Find Variation 9 (bars 109–120). What do you think “left-hand pizzicato” means, and why would it be difficult?','Compose a one-bar variation of the theme’s first bar using only notes of the A minor chord (A, C, E).'],
+  check='Each variation keeps the theme’s harmony and phrase plan (A minor to E, then the chain of chords back to A) while changing the rhythm, register or technique.',
+  related='<a href="liszt.html">Continue to Liszt, the “Paganini of the piano” →</a>',
+  link=('https://www.britannica.com/biography/Niccolo-Paganini','Encyclopaedia Britannica: Niccolò Paganini'),
+)
+
+C['mendelssohn'] = dict(
+  name='Felix Mendelssohn', dates='1809–1847', era='Romantic', icon='🎻',
+  initial='mendelssohn-violin-concerto-1',
+  idea='A concerto that never stops',
+  kicker='Movements linked without a pause',
+  desc='Meet Felix Mendelssohn, the prodigy who brought Bach’s music back to life, and play the complete solo violin part of the first movement of his Violin Concerto in E minor in an interactive score.',
+  intro='Choose the Violin Concerto, then press Play. This is the soloist’s complete part for the first movement: the violin enters in the second bar, and the long rests are where the orchestra plays alone. Use the song map to find the cadenza, which Mendelssohn wrote out himself.',
+  portrait=dict(src='MENDELSSOHN_PORTRAIT', alt='MENDELSSOHN_ALT', cap='MENDELSSOHN_CAP'),
+  lede='Felix Mendelssohn (1809–1847) wrote masterpieces as a teenager, revived the music of J. S. Bach, and built Leipzig into a musical capital. His Violin Concerto in E minor, finished three years before he died, is one of the most loved concertos ever written.',
+  bio=[
+    'Mendelssohn was born in Hamburg on 3 February 1809 into a wealthy family; his grandfather was the philosopher Moses Mendelssohn. He grew up in Berlin, where the family’s Sunday concerts let him hear his own music played. His older sister Fanny was an equally gifted pianist and composer and his closest musical friend.',
+    'At sixteen he wrote the Octet for strings (1825), and at seventeen the overture to Shakespeare’s <em>A Midsummer Night’s Dream</em> (1826). In 1829, aged twenty, he conducted Bach’s <em>St Matthew Passion</em> in Berlin, its first performance since Bach’s death. The concert began a revival of Bach’s music that continues today.',
+    'He travelled widely and turned his journeys into music: the “Hebrides” Overture and the “Scottish” and “Italian” Symphonies. In 1835 he became conductor of the Gewandhaus Orchestra in Leipzig, and in 1843 he founded the Leipzig Conservatory. His concertmaster there was his friend, the violinist Ferdinand David.',
+    'In 1838 he wrote to David that a violin concerto in E minor was running through his head and gave him no peace. It took six years. David advised him on the violin writing, and gave the premiere in Leipzig on 13 March 1845. Mendelssohn was exhausted by work; when his beloved sister Fanny died suddenly in May 1847 he was devastated, and he died in Leipzig on 4 November 1847, aged 38.'],
+  timeline=[('1809','Born in Hamburg on 3 February.'),('1825','Composes the Octet for strings, aged sixteen.'),('1826','Writes the <em>A Midsummer Night’s Dream</em> Overture.'),('1829','Conducts Bach’s <em>St Matthew Passion</em> in Berlin.'),('1835','Becomes conductor of the Leipzig Gewandhaus Orchestra.'),('1838','Tells Ferdinand David about an E-minor violin concerto.'),('1843','Founds the Leipzig Conservatory.'),('1845','Ferdinand David premieres the Violin Concerto on 13 March.'),('1846','<em>Elijah</em> premieres in Birmingham.'),('1847','Dies in Leipzig on 4 November.')],
+  idea_text=['Before Mendelssohn, a concerto usually opened with a long passage for orchestra alone. In this concerto the <strong>soloist enters at once</strong>, in the second bar, with the main theme over a quiet, murmuring accompaniment.',
+    'He changed two more habits. The <strong>cadenza</strong>, the solo passage where the orchestra stops, is written out in full and placed in the middle of the movement, leading into the return of the theme. And the three movements are <strong>linked without a pause</strong>: at the end of the first movement a single bassoon note holds on and becomes the start of the slow movement.'],
+  lab_q='Version A ends a phrase with a full stop. Version B holds the last note, which becomes the first note of something new in another key. Which feels like one continuous journey?',
+  listen=['Violin Concerto, first movement: how many seconds pass before the violin enters?','Listen for the cadenza (about two-thirds of the way through). What does the orchestra do when it comes back in?','The end of the first movement: listen for the single held bassoon note that leads into the slow movement.'],
+  practice=['Find the violin’s first entry and its highest note in the opening theme. How far does the melody climb?','Look for the long passage with no rests near bar 300. Why do you think a cadenza has no accompaniment?','Find a page of rests in the violin part. What might the orchestra be playing there?'],
+  check='The violin enters almost immediately, the cadenza is written out and leads straight into the recapitulation, and the movements are joined by a held note instead of a pause.',
+  related='<a href="bruch.html">Continue to Max Bruch’s Violin Concerto →</a>',
+  link=('https://www.britannica.com/biography/Felix-Mendelssohn','Encyclopaedia Britannica: Felix Mendelssohn'),
+)
+
+C['bruch'] = dict(
+  name='Max Bruch', dates='1838–1920', era='Romantic', icon='🎻',
+  initial='bruch-violin-concerto-1-opening',
+  idea='A prelude like an operatic recitative',
+  kicker='Free, speech-like solos',
+  desc='Meet Max Bruch, whose first violin concerto became one of the most played in the world, and read the solo violin’s opening of his Violin Concerto No. 1 in G minor in an interactive score.',
+  intro='Choose the Violin Concerto No. 1, then press Play. This is the opening of the first movement: woodwinds and timpani set a quiet scene, and the solo violin answers with free, speech-like phrases. The violin part was transcribed for this lesson from a public-domain edition.',
+  portrait=dict(src='BRUCH_PORTRAIT', alt='BRUCH_ALT', cap='BRUCH_CAP'),
+  lede='Max Bruch (1838–1920) wrote three violin concertos, operas, choral works and the beloved <em>Kol Nidrei</em> for cello. To his frustration, the world wanted only one piece: the Violin Concerto No. 1 in G minor.',
+  bio=[
+    'Bruch was born in Cologne, Germany, on 6 January 1838. His mother was a singer and his first teacher. He was composing seriously by the age of nine and won a scholarship at fourteen to study composition.',
+    'He worked as a conductor in Koblenz, Sondershausen, Berlin, Liverpool (with the Philharmonic Society, 1880–1883) and Breslau. From 1890 to 1910 he taught composition at the Academy of Arts in Berlin; his students included the Italian composer Ottorino Respighi and the English composer Ralph Vaughan Williams.',
+    'The Violin Concerto No. 1 was first performed in Koblenz in 1866. Bruch was not satisfied and asked the great violinist Joseph Joachim for advice. He revised it thoroughly, and Joachim played the new version in Bremen on 7 January 1868. It was an instant success, but Bruch had sold it to his publisher for a single payment, so he earned little from its fame.',
+    'He wrote two more violin concertos and the <em>Scottish Fantasy</em> (1880) for violin and orchestra, as well as <em>Kol Nidrei</em> (1881), based on Jewish melodies, for cello. He complained that violinists kept playing his G-minor concerto instead of his other works. He died in Berlin on 2 October 1920.'],
+  timeline=[('1838','Born in Cologne on 6 January.'),('1852','Wins a scholarship to study composition.'),('1866','First version of the Violin Concerto No. 1 premieres in Koblenz.'),('1868','Joseph Joachim premieres the revised concerto in Bremen on 7 January.'),('1880','Writes the <em>Scottish Fantasy</em>; becomes conductor in Liverpool.'),('1881','Composes <em>Kol Nidrei</em> for cello and orchestra.'),('1890','Begins twenty years teaching composition in Berlin.'),('1920','Dies in Berlin on 2 October.')],
+  idea_text=['Bruch called the first movement a <strong>Vorspiel</strong>, a prelude. It does not begin with a big orchestral theme. Instead the woodwinds play a few soft chords over a timpani roll, and the solo violin answers with a phrase that rises from its lowest note, the open G string.',
+    'These solo phrases are like a <strong>recitative</strong> in an opera, where a singer speaks in music: free in rhythm, without a steady tune. The orchestra and soloist take turns, like two people in a conversation, before the main fast music begins.'],
+  lab_q='Version A plays a short phrase in strict, even time. Version B plays the same notes freely, lingering on some and rushing others, like speech. Which sounds more like someone talking?',
+  listen=['Violin Concerto No. 1, first movement: listen for the timpani roll at the very start. What does the violin do after each woodwind phrase?','The Adagio (second movement), which follows without a pause: listen for the long, singing melody on the violin’s low strings.','<em>Kol Nidrei</em> for cello and orchestra: compare another slow, singing melody by Bruch.'],
+  practice=['Look at the violin’s first entry. Which string does it start on, and how high does the phrase climb?','The violin answers the woodwinds twice. Compare the two answers: what is the same, and what changes?','Read one solo phrase aloud as if it were a sentence. Where would you pause or speed up?'],
+  check='The soloist plays free, speech-like phrases in answer to the woodwinds, like a recitative, before the movement settles into a steady tempo.',
+  related='<a href="sibelius.html">Continue to the Sibelius Violin Concerto →</a>',
+  link=('https://www.britannica.com/biography/Max-Bruch','Encyclopaedia Britannica: Max Bruch'),
+)
+
+C['sibelius'] = dict(
+  name='Jean Sibelius', dates='1865–1957', era='Romantic', icon='🎻',
+  initial='sibelius-violin-concerto-opening',
+  idea='A melody over a shimmering background',
+  kicker='A melody floating over a shimmering background',
+  desc='Meet Jean Sibelius, Finland’s national composer and a frustrated violin virtuoso, and read the solo violin’s opening of his Violin Concerto in D minor in an interactive score.',
+  intro='Choose the Violin Concerto, then press Play. This is the opening: muted violins shimmer quietly in D minor while the soloist enters with a long, cool melody. The violin part was transcribed for this lesson from the 1905 first edition.',
+  portrait=dict(src='SIBELIUS_PORTRAIT', alt='SIBELIUS_ALT', cap='SIBELIUS_CAP'),
+  lede='Jean Sibelius (1865–1957) dreamed of becoming a great violinist. Instead he became Finland’s most famous composer, and poured his love of the violin into a single concerto, now one of the most performed of the twentieth century.',
+  bio=[
+    'Johan Julius Christian Sibelius was born on 8 December 1865 in Hämeenlinna, Finland, then part of the Russian Empire. He took up the violin at fourteen, late for a would-be virtuoso, and practised obsessively. He studied in Helsinki, Berlin and Vienna, but in 1891 he failed an audition for the Vienna Philharmonic, and he gave up his dream of a career as a soloist.',
+    'He turned to composition and to the Finnish national epic, the <em>Kalevala</em>. His choral symphony <em>Kullervo</em> (1892) made him famous in Finland, and <em>Finlandia</em> (1899) became a symbol of the Finnish struggle for independence from Russia. He went on to write seven symphonies.',
+    'The Violin Concerto was first performed in Helsinki on 8 February 1904, but the soloist struggled and the critics were unkind. Sibelius cut and tightened it. The new version was premiered in Berlin on 19 October 1905, with Karel Halíř as soloist and Richard Strauss conducting. It is the only concerto Sibelius ever wrote.',
+    'In 1904 he moved with his wife Aino and their daughters to Ainola, a house in the forest near Järvenpää. He wrote his last major works in the 1920s, the Seventh Symphony and <em>Tapiola</em>, and then published almost nothing for the last thirty years of his life. He died at Ainola on 20 September 1957, aged 91.'],
+  timeline=[('1865','Born in Hämeenlinna, Finland, on 8 December.'),('1891','Fails an audition for the Vienna Philharmonic as a violinist.'),('1892','<em>Kullervo</em> premieres in Helsinki.'),('1899','Composes <em>Finlandia</em> and his First Symphony.'),('1904','First version of the Violin Concerto premieres in Helsinki; moves to Ainola.'),('1905','The revised concerto premieres in Berlin, conducted by Richard Strauss.'),('1917','Finland becomes independent.'),('1924','Completes his Seventh Symphony.'),('1957','Dies at Ainola on 20 September.')],
+  idea_text=['The concerto opens with the orchestra’s violins, muted and divided, playing a soft, rapid shimmer on the notes of D minor. It is less a tune than a <strong>texture</strong>, like mist or light on snow.',
+    'Over it, the solo violin enters with a long, slow melody marked <em>dolce ed espressivo</em> (sweetly and expressively). The contrast between the fast, quiet background and the slow, clear line above it creates the cold, spacious sound people often connect with Sibelius and with the Nordic landscape.'],
+  lab_q='Version A plays a slow melody alone. Version B plays it over a soft, fast-moving shimmer of the same chord. Which sounds more like a landscape?',
+  listen=['Violin Concerto, opening: listen for the shimmering muted violins before the soloist enters. How would you describe that sound?','The first cadenza: in this concerto it comes early, in place of the development section. Listen for how the orchestra slips back in.','<em>Finlandia</em>: hear the hymn-like tune that became a symbol of Finland.'],
+  practice=['Look at the soloist’s first note. How long is it held, and what happens underneath it?','Find the highest note of the opening melody. Is the climb gradual or sudden?','Describe a place you know using only musical ideas: a background texture and a melody on top.'],
+  check='The orchestra provides a quiet, fast-moving texture on one chord, and the soloist’s slow, sustained melody floats above it.',
+  related='<a href="rachmaninoff.html">Continue to Rachmaninoff →</a>',
+  link=('https://www.britannica.com/biography/Jean-Sibelius','Encyclopaedia Britannica: Jean Sibelius'),
+)

@@ -94,6 +94,9 @@ For the seventeen Bach collection additions (all remaining two-part Inventions,
 C-major Fugue, Air, Goldberg Aria, Toccata and Fugue, Crab Canon and Jesu), see
 [archived editions, licences, import adjustments and MIDI verification](sources/bach-collection/README.md).
 
+For the six Brandenburg Concerto movements (No. 1 I–II, No. 2 I–III, No. 5 III), see the
+[sources, licences, the two transposition fixes, reproduction script and MIDI comparisons](sources/bach-brandenburg/README.md).
+
 For the sixteen Beethoven additions (Pathétique, Tempest I–II, Für Therese,
 Op. 49 and Op. 79 sonatas, and two Op. 119 Bagatelles), see the
 [archived editions, licenses, practice-bar numbering, import adjustments and independent MEI/MIDI verification](sources/beethoven-collection/README.md).

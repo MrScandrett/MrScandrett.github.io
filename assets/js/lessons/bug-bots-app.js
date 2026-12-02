@@ -156,6 +156,18 @@
   }
 
   const hexRunBtn = $('bb-hex-run');
+  // Slow motion: both views and the arena share one clock, so they stay in step.
+  let hexTimeScale = 1;
+  const hexSlowBtn = $('bb-hex-slow');
+  if (hexSlowBtn) {
+    hexSlowBtn.addEventListener('click', () => {
+      hexTimeScale = hexTimeScale === 1 ? 0.25 : hexTimeScale === 0.25 ? 0.1 : 1;
+      hexSlowBtn.textContent = hexTimeScale === 1 ? 'Slow-mo: off' : `Slow-mo: ${hexTimeScale === 0.25 ? '¼' : '⅒'}×`;
+      hexSlowBtn.setAttribute('aria-pressed', String(hexTimeScale < 1));
+      drawHexCanvas();
+    });
+  }
+
   function syncHexRunBtn() {
     if (!hexRunBtn) return;
     hexRunBtn.textContent = hexRunning ? '❚❚ Pause' : '▶ Run';
@@ -265,7 +277,19 @@
     const scale = Math.min(arenaBox.w / hexState.arenaW, arenaBox.h / hexState.arenaH);
     const ox = arenaBox.x + (arenaBox.w - hexState.arenaW * scale) / 2;
     const oy = arenaBox.y + (arenaBox.h - hexState.arenaH * scale) / 2;
-    return { arenaBox, inspBox, scale, ox, oy };
+    // Top view and underside share the inspector: stacked when it is tall, side by side when wide.
+    let topBox;
+    let underBox;
+    if (inspBox.h >= inspBox.w * 0.9) {
+      const hh = (inspBox.h - 6) / 2;
+      topBox = { x: inspBox.x, y: inspBox.y, w: inspBox.w, h: hh };
+      underBox = { x: inspBox.x, y: inspBox.y + hh + 6, w: inspBox.w, h: hh };
+    } else {
+      const hw = (inspBox.w - 6) / 2;
+      topBox = { x: inspBox.x, y: inspBox.y, w: hw, h: inspBox.h };
+      underBox = { x: inspBox.x + hw + 6, y: inspBox.y, w: hw, h: inspBox.h };
+    }
+    return { arenaBox, inspBox, topBox, underBox, scale, ox, oy };
   }
 
   let draggingTarget = false;
@@ -275,19 +299,17 @@
     hexCanvas.addEventListener('pointerdown', (e) => {
       if (!hexView) return;
       const rect = hexCanvas.getBoundingClientRect();
-      const px = e.clientX - rect.left;
-      const py = e.clientY - rect.top;
+      const px = (e.clientX - rect.left) * (hexView.width / (rect.width || 1));
+      const py = (e.clientY - rect.top) * (hexView.height / (rect.height || 1));
       const L = getHexLayout(hexView.width, hexView.height);
 
-      // Check inspector side first (click foot to jam/restore leg)
+      // Check the two leg views first (click a foot to jam/restore its leg)
       if (px >= L.inspBox.x) {
-        const icx = L.inspBox.x + L.inspBox.w / 2;
-        const icy = L.inspBox.y + L.inspBox.h / 2 + 6;
-        const isc = Math.min(L.inspBox.w, L.inspBox.h) / 185;
+        const inTop = py < L.underBox.y && px < L.topBox.x + L.topBox.w;
+        const g = legViewGeom(inTop ? L.topBox : L.underBox, inTop ? 'top' : 'under');
         for (const lp of hexState.legPoses) {
-          const fx = icx + lp.fx * isc;
-          const fy = icy + lp.fy * isc;
-          if (Math.hypot(px - fx, py - fy) < 22) {
+          const f = viewPoint(g, lp.fx, lp.fy);
+          if (Math.hypot(px - f.x, py - f.y) < 22) {
             hexState.disabledLegs[lp.index] = !hexState.disabledLegs[lp.index];
             legChipMap[lp.index]?.setAttribute('aria-pressed', String(hexState.disabledLegs[lp.index]));
             E.stepHexapod(hexState, 0);
@@ -466,125 +488,198 @@
     ctx.textAlign = 'left';
     ctx.fillText('ARENA · CLICK ROCKS · DRAG HEAT', arenaBox.x + 8, arenaBox.y + 15);
 
-    // ── Right: Close-Up Gait & Support-Polygon Inspector ───────────
-    const { inspBox } = L;
+    if (hexTimeScale < 1) {
+      ctx.fillStyle = '#7dd3fc';
+      ctx.textAlign = 'right';
+      ctx.fillText(`SLOW-MO ${hexTimeScale === 0.25 ? '¼' : '⅒'}×`, arenaBox.x + arenaBox.w - 8, arenaBox.y + 15);
+      ctx.textAlign = 'left';
+    }
+
+    // ── Right: the same instant from above and from below ─────────
+    drawLegView(ctx, L.topBox, 'top');
+    drawLegView(ctx, L.underBox, 'under');
+    ctx.strokeStyle = 'rgba(245, 158, 11, 0.24)';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(arenaBox.x + 0.5, arenaBox.y + 0.5, arenaBox.w - 1, arenaBox.h - 1);
+  }
+
+  // Tripod gait moves two fixed sets of three legs (engine offsets 0 and 0.5).
+  const TRIPOD_SETS = { A: ['FR', 'ML', 'BR'], B: ['FL', 'MR', 'BL'] };
+
+  function legViewGeom(box, mode) {
+    const sc = Math.max(0.1, Math.min(box.w / 172, (box.h - 34) / 132));
+    return { cx: box.x + box.w / 2, cy: box.y + box.h / 2 + 2, sc, mirror: mode === 'under' };
+  }
+  function viewPoint(g, x, y) {
+    return { x: g.cx + (g.mirror ? -x : x) * g.sc, y: g.cy + y * g.sc };
+  }
+
+  function drawLegView(ctx, box, mode) {
+    const g = legViewGeom(box, mode);
+    const { cx, cy, sc } = g;
+    const under = mode === 'under';
+    const stab = hexState.stability;
+    const poses = hexState.legPoses;
     ctx.save();
     ctx.beginPath();
-    ctx.roundRect(inspBox.x, inspBox.y, inspBox.w, inspBox.h, 8);
+    ctx.roundRect(box.x, box.y, box.w, box.h, 8);
     ctx.clip();
-    RoboticsVisuals.floor(ctx, inspBox.w, inspBox.h, { x: inspBox.x, y: inspBox.y, step: 0 });
+    if (under) {
+      ctx.fillStyle = '#0a1a22';
+      ctx.fillRect(box.x, box.y, box.w, box.h);
+    } else {
+      RoboticsVisuals.floor(ctx, box.w, box.h, { x: box.x, y: box.y, step: 0 });
+    }
 
-    const icx = inspBox.x + inspBox.w / 2;
-    const icy = inspBox.y + inspBox.h / 2 + 6;
-    const isc = Math.max(0.1, Math.min(inspBox.w, inspBox.h) / 185);
-
-    // Scrolling ground stripes moving backward (+y) as robot walks
-    ctx.strokeStyle = 'rgba(245, 158, 11, 0.09)';
+    // Ground moving backward (+y) as the robot walks; identical in both views
+    ctx.strokeStyle = under ? 'rgba(125, 211, 252, 0.12)' : 'rgba(245, 158, 11, 0.09)';
     ctx.lineWidth = 1;
-    for (let gy = -110; gy <= 110; gy += 28) {
-      const yy = icy + (((gy + hexGroundOffset) % 220 + 220) % 220) - 110;
+    const span = 220 * sc;
+    for (let gy = -110; gy < 110; gy += 22) { // spacing divides the 44-unit offset wrap, so no jump
+      const yy = cy + ((((gy + hexGroundOffset) * sc) % span + span) % span) - span / 2;
       ctx.beginPath();
-      ctx.moveTo(inspBox.x + 10, yy);
-      ctx.lineTo(inspBox.x + inspBox.w - 10, yy);
+      ctx.moveTo(box.x + 8, yy);
+      ctx.lineTo(box.x + box.w - 8, yy);
       ctx.stroke();
     }
 
-    // Support polygon (convex hull of grounded feet)
-    const stab = hexState.stability;
+    // Support polygon: the convex hull of the planted feet
     if (stab.hull.length >= 3) {
       ctx.beginPath();
       stab.hull.forEach((pt, idx) => {
-        const px = icx + pt.x * isc;
-        const py = icy + pt.y * isc;
-        if (idx) ctx.lineTo(px, py);
-        else ctx.moveTo(px, py);
+        const p = viewPoint(g, pt.x, pt.y);
+        if (idx) ctx.lineTo(p.x, p.y);
+        else ctx.moveTo(p.x, p.y);
       });
       ctx.closePath();
-      ctx.fillStyle = stab.stable ? 'rgba(74, 222, 128, 0.14)' : 'rgba(251, 113, 133, 0.16)';
+      ctx.fillStyle = stab.stable ? `rgba(74, 222, 128, ${under ? 0.22 : 0.14})` : 'rgba(251, 113, 133, 0.2)';
       ctx.fill();
       ctx.strokeStyle = stab.stable ? '#4ade80' : '#fb7185';
-      ctx.lineWidth = 1.6;
+      ctx.lineWidth = under ? 2.4 : 1.6;
       ctx.setLineDash(stab.stable ? [] : [5, 4]);
       ctx.stroke();
       ctx.setLineDash([]);
     }
 
-    // Draw stance legs, body, then swing legs
-    function drawInspLeg(lp) {
-      const ax = icx + lp.hx * isc;
-      const ay = icy + lp.hy * isc;
-      const bx = icx + lp.fx * isc;
-      const by = icy + lp.fy * isc;
-      const mx = (ax + bx) / 2 + lp.hx * 0.18 * isc;
-      const my = (ay + by) / 2 + lp.hy * 0.18 * isc;
-
+    function legPath(lp) {
+      const a = viewPoint(g, lp.hx, lp.hy);
+      const b = viewPoint(g, lp.fx, lp.fy);
+      const m = viewPoint(g, (lp.hx + lp.fx) / 2 + lp.hx * 0.18, (lp.hy + lp.fy) / 2 + lp.hy * 0.18);
       ctx.beginPath();
-      ctx.moveTo(ax, ay);
-      ctx.lineTo(mx, my);
-      ctx.lineTo(bx, by);
-      ctx.strokeStyle = lp.disabled ? '#475569' : lp.isSwing ? '#38bdf8' : '#f59e0b';
-      ctx.lineWidth = lp.isSwing ? 2.2 : 3.2;
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(m.x, m.y);
+      ctx.lineTo(b.x, b.y);
+      return { a, b };
+    }
+    function drawLeg(lp) {
+      const planted = !lp.isSwing && !lp.disabled;
+      const { a, b } = legPath(lp);
+      ctx.strokeStyle = lp.disabled ? '#475569' : planted ? '#f59e0b' : '#38bdf8';
+      ctx.globalAlpha = under && !planted ? 0.55 : 1;
+      ctx.lineWidth = planted ? 3.2 : 2.2;
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
       if (lp.disabled) ctx.setLineDash([4, 4]);
       ctx.stroke();
       ctx.setLineDash([]);
-
-      ctx.beginPath();
-      ctx.arc(bx, by, lp.isSwing ? 3.5 : 5.5, 0, Math.PI * 2);
-      ctx.fillStyle = lp.disabled ? '#fb7185' : lp.isSwing ? 'rgba(56, 189, 248, 0.65)' : '#f59e0b';
-      ctx.fill();
-
-      // Label
-      const dx = bx - ax;
-      const dy = by - ay;
+      ctx.globalAlpha = 1;
+      if (planted) {
+        // A planted foot presses on the floor: a pad with a pressure ring
+        ctx.fillStyle = under ? 'rgba(253, 230, 138, 0.28)' : 'rgba(245, 158, 11, 0.22)';
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, (under ? 12 : 9) * Math.max(0.8, sc), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = under ? '#fde68a' : '#f59e0b';
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, (under ? 6.5 : 5.5) * Math.max(0.8, sc), 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        // A lifted foot: hollow, and from below it looks smaller (further away)
+        const r = (under ? 3 + 2 * (1 - (lp.liftHeight || 0)) : 3.5) * Math.max(0.8, sc);
+        ctx.strokeStyle = lp.disabled ? '#fb7185' : 'rgba(125, 211, 252, 0.9)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, r, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
       const len = Math.max(1, Math.hypot(dx, dy));
-      ctx.fillStyle = lp.disabled ? '#fda4af' : lp.isSwing ? '#7dd3fc' : '#fde68a';
+      ctx.fillStyle = lp.disabled ? '#fda4af' : planted ? '#fde68a' : '#7dd3fc';
       ctx.font = '700 9px "IBM Plex Mono", monospace';
       ctx.textAlign = 'center';
-      ctx.fillText(lp.id, bx + (dx / len) * 11, by + (dy / len) * 11 + 3);
+      ctx.fillText(lp.id, b.x + (dx / len) * 13, b.y + (dy / len) * 13 + 3);
     }
 
-    hexState.legPoses.forEach((lp) => { if (!lp.isSwing && !lp.disabled) drawInspLeg(lp); });
+    if (under) {
+      // From below, the belly hides the upper legs: draw legs first, then the belly over the hips.
+      poses.forEach(drawLeg);
+      ctx.fillStyle = '#121c22';
+      ctx.strokeStyle = hexState.layers.standup ? '#7dd3fc' : '#64748b';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, 26 * sc, 36 * sc, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(125, 211, 252, 0.35)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(cx - 11 * sc, cy - 16 * sc, 22 * sc, 30 * sc); // battery hatch
+    } else {
+      poses.forEach((lp) => { if (!lp.isSwing && !lp.disabled) drawLeg(lp); });
+      ctx.fillStyle = '#1d1409';
+      ctx.strokeStyle = hexState.layers.standup ? '#f59e0b' : '#64748b';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, 26 * sc, 36 * sc, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath();
+      ctx.arc(cx - 7 * sc, cy - 20 * sc, 3 * sc, 0, Math.PI * 2);
+      ctx.arc(cx + 7 * sc, cy - 20 * sc, 3 * sc, 0, Math.PI * 2);
+      ctx.fill();
+      poses.forEach((lp) => { if (lp.isSwing || lp.disabled) drawLeg(lp); });
+    }
 
-    // Body + CoM crosshair
-    ctx.fillStyle = '#1d1409';
-    ctx.strokeStyle = hexState.layers.standup ? '#f59e0b' : '#64748b';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.ellipse(icx, icy, 26 * isc, 36 * isc, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    // Eyes facing up (-y)
-    ctx.fillStyle = '#38bdf8';
-    ctx.beginPath();
-    ctx.arc(icx - 7 * isc, icy - 20 * isc, 3 * isc, 0, Math.PI * 2);
-    ctx.arc(icx + 7 * isc, icy - 20 * isc, 3 * isc, 0, Math.PI * 2);
-    ctx.fill();
-
-    // CoM crosshair
+    // Centre of mass, straight down onto the floor
     ctx.strokeStyle = stab.stable ? '#4ade80' : '#fb7185';
-    ctx.lineWidth = 1.6;
+    ctx.lineWidth = 1.8;
     ctx.beginPath();
-    ctx.arc(icx, icy, 6, 0, Math.PI * 2);
-    ctx.moveTo(icx - 9, icy); ctx.lineTo(icx + 9, icy);
-    ctx.moveTo(icx, icy - 9); ctx.lineTo(icx, icy + 9);
+    ctx.arc(cx, cy, 6, 0, Math.PI * 2);
+    ctx.moveTo(cx - 9, cy); ctx.lineTo(cx + 9, cy);
+    ctx.moveTo(cx, cy - 9); ctx.lineTo(cx, cy + 9);
     ctx.stroke();
 
-    hexState.legPoses.forEach((lp) => { if (lp.isSwing || lp.disabled) drawInspLeg(lp); });
-
-    ctx.fillStyle = '#9de2ef';
+    // Labels
+    const planted = poses.filter((lp) => !lp.isSwing && !lp.disabled).map((lp) => lp.id);
     ctx.font = '700 10px "IBM Plex Mono", monospace';
     ctx.textAlign = 'left';
-    ctx.fillText('SUPPORT POLYGON (CLICK LEG)', inspBox.x + 8, inspBox.y + 15);
-    ctx.fillStyle = '#94a3b8';
-    ctx.fillText('Amber = grounded · Blue = lifted', inspBox.x + 8, inspBox.y + inspBox.h - 8);
-
+    ctx.fillStyle = '#9de2ef';
+    ctx.fillText(under ? 'UNDERSIDE · LOOKING UP (MIRRORED)' : 'TOP VIEW · CLICK A FOOT TO JAM IT', box.x + 8, box.y + 14);
+    ctx.fillStyle = '#cbd5e1';
+    let foot;
+    if (under) {
+      foot = !hexState.layers.standup
+        ? 'Lying down: no feet on the floor'
+        : stab.stable
+          ? `Balanced: CoM ${Math.max(0, stab.marginPx).toFixed(0)} px inside the polygon`
+          : planted.length < 3
+            ? `Only ${planted.length} feet down: no polygon to stand on`
+            : 'CoM outside: it would tip';
+      ctx.fillStyle = stab.stable ? '#86efac' : '#fda4af';
+    } else {
+      let set = '';
+      if (hexState.gait === 'tripod' && planted.length === 3) {
+        const key = Object.keys(TRIPOD_SETS).find((k) => TRIPOD_SETS[k].every((id) => planted.includes(id)));
+        if (key) set = ` (tripod ${key})`;
+      }
+      foot = planted.length ? `Planted: ${planted.join(' · ')}${set}` : 'Planted: none';
+    }
+    ctx.fillText(foot, box.x + 8, box.y + box.h - 8);
     ctx.restore();
-    ctx.strokeStyle = 'rgba(245, 158, 11, 0.24)';
+    ctx.strokeStyle = under ? 'rgba(125, 211, 252, 0.3)' : 'rgba(245, 158, 11, 0.24)';
     ctx.lineWidth = 1;
-    ctx.strokeRect(arenaBox.x + 0.5, arenaBox.y + 0.5, arenaBox.w - 1, arenaBox.h - 1);
-    ctx.strokeRect(inspBox.x + 0.5, inspBox.y + 0.5, inspBox.w - 1, inspBox.h - 1);
+    ctx.strokeRect(box.x + 0.5, box.y + 0.5, box.w - 1, box.h - 1);
   }
 
   // ── Tab 2: Bristle-Bot Physics Lab ─────────────────────────────────────
@@ -848,9 +943,10 @@
     SK.loop((dt) => {
       if (activeTab !== 'hexapod') return;
       if (hexRunning) {
-        E.stepHexapod(hexState, dt);
+        const simDt = dt * hexTimeScale;
+        E.stepHexapod(hexState, simDt);
         if (hexState.layers.standup && hexState.layers.walk) {
-          hexGroundOffset = (hexGroundOffset + dt * 45 * hexState.speed) % 44;
+          hexGroundOffset = (hexGroundOffset + simDt * 45 * hexState.speed) % 44;
         }
         syncHexUI();
       }

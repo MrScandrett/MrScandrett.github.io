@@ -131,9 +131,15 @@ def read_part(part, part_index, staff_offset, first):
                 dynamics=el.find('direction-type/dynamics')
                 if dynamics is not None and len(dynamics):emit('dyn',pos,S(el.findtext('staff','1')),V(el.findtext('voice','1')),dynamics[0].tag)
         assert end > 0, (bar,end,meter)
+        # Every part must agree on where each bar ends. MuseScore rounds tuplet <duration>s, so a part
+        # can come out a few divisions long in an irregular bar (a cadenza); take the first part's
+        # length when the difference is under a 32nd note, or the parts drift apart from there on.
+        if first: BAR_ENDS[bar] = end
+        elif bar in BAR_ENDS and end != BAR_ENDS[bar] and abs(end - BAR_ENDS[bar]) < F(1, 32): end = BAR_ENDS[bar]
         now += end
     return staves
 
+BAR_ENDS = {}
 offset = 0
 for index, part in enumerate(root.findall('part')):
     offset += read_part(part, index, offset, index == 0)

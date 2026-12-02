@@ -149,6 +149,71 @@
     };
   }
 
+  /**
+   * Align two scans by iterative closest point (2-D, rigid). `ref` and `cur` are wall points
+   * in world coordinates; returns the rotation + shift that carries `cur` onto `ref`:
+   * p' = R(da)·p + (tx, ty). Apply the same transform to the pose the scan was plotted from
+   * and the robot's position is corrected. Points with no partner within the pairing radius
+   * (walls only one scan saw) are ignored; the radius shrinks as the scans close in.
+   */
+  function alignScans(ref, cur, { iterations = 40, startPair = 90, minPair = 18 } = {}) {
+    let da = 0, tx = 0, ty = 0, c = 1, s = 0;
+    const apply = (p) => ({ x: c * p.x - s * p.y + tx, y: s * p.x + c * p.y + ty });
+    function pairUp(radius) {
+      const pairs = [];
+      for (const p of cur) {
+        const m = apply(p);
+        let best = null, bestD = radius;
+        for (const r of ref) {
+          const d = Math.hypot(r.x - m.x, r.y - m.y);
+          if (d < bestD) { bestD = d; best = r; }
+        }
+        if (best) pairs.push({ m, r: best, d: bestD });
+      }
+      return pairs;
+    }
+    let radius = startPair;
+    for (let it = 0; it < iterations; it++) {
+      const pairs = pairUp(radius);
+      if (pairs.length < 3) break;
+      let mcx = 0, mcy = 0, rcx = 0, rcy = 0;
+      for (const q of pairs) { mcx += q.m.x; mcy += q.m.y; rcx += q.r.x; rcy += q.r.y; }
+      mcx /= pairs.length; mcy /= pairs.length; rcx /= pairs.length; rcy /= pairs.length;
+      let sxx = 0, sxy = 0, syx = 0, syy = 0;
+      for (const q of pairs) {
+        const mx = q.m.x - mcx, my = q.m.y - mcy, rx = q.r.x - rcx, ry = q.r.y - rcy;
+        sxx += mx * rx; sxy += mx * ry; syx += my * rx; syy += my * ry;
+      }
+      const dth = Math.atan2(sxy - syx, sxx + syy);
+      const cd = Math.cos(dth), sd = Math.sin(dth);
+      // Compose: new(p) = R(dth)·(old(p) − mc) + rc
+      const ntx = cd * (tx - mcx) - sd * (ty - mcy) + rcx;
+      const nty = sd * (tx - mcx) + cd * (ty - mcy) + rcy;
+      const stepMove = Math.hypot(ntx - tx, nty - ty);
+      tx = ntx; ty = nty; da += dth;
+      c = Math.cos(da); s = Math.sin(da);
+      radius = Math.max(minPair, radius * 0.85);
+      if (Math.abs(dth) < 1e-5 && stepMove < 0.01 && radius === minPair) break;
+    }
+    const final = pairUp(minPair);
+    const meanErrPx = final.length ? final.reduce((sum, q) => sum + q.d, 0) / final.length : Infinity;
+    return { da, tx, ty, apply, pairs: final.length, meanErrPx };
+  }
+
+  /** Mean distance from each `cur` point to its nearest `ref` point, ignoring points with none within `radius`. */
+  function scanMismatch(ref, cur, radius = 60) {
+    let sum = 0, n = 0;
+    for (const p of cur) {
+      let best = radius;
+      for (const r of ref) {
+        const d = Math.hypot(r.x - p.x, r.y - p.y);
+        if (d < best) best = d;
+      }
+      if (best < radius) { sum += best; n++; }
+    }
+    return n ? sum / n : 0;
+  }
+
   function lowVarianceResample(particles, totalWeight, keepCount, rng = Math.random) {
     const N = particles.length;
     if (!N || keepCount <= 0) return [];
@@ -237,6 +302,8 @@
     updateOccupancyRay,
     scorePoseAgainstGrid,
     correlativeScanMatch,
+    alignScans,
+    scanMismatch,
     lowVarianceResample,
     estimateClump
   };

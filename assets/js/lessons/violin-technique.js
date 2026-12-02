@@ -10,11 +10,27 @@
     let sequence = [], cursor = 0, timer = null;
     function stop() {
       clearTimeout(timer); timer = null;
+      if (cursor >= sequence.length) cursor = 0;
       get('Play').textContent = 'Play exercise';
       window.dispatchEvent(new Event('violin-technique-stop'));
       notes.querySelectorAll('[aria-current]').forEach(n => n.removeAttribute('aria-current'));
       status.textContent = 'Paused. Choose a note, continue, or change the activity.';
     }
+    const views = [...document.querySelectorAll('[data-vln-view]')];
+    function selectView(selected) {
+      views.forEach(button => {
+        const active = button === selected;
+        button.setAttribute('aria-pressed', String(active));
+        button.classList.toggle('is-active', active);
+        document.getElementById(button.dataset.vlnView).hidden = !active;
+      });
+    }
+    views.forEach(button => button.addEventListener('click', () => {
+      if (button.getAttribute('aria-pressed') === 'true') return;
+      window.AudioKit?.stopAll();
+      selectView(button);
+    }));
+    selectView(views[0]);
     function location(midi) {
       // Highest available open string avoids unnecessary fourth-finger crossings.
       const string = [...T.STRINGS].reverse().find(s => midi >= s.openMidi && midi <= s.openMidi + 7);

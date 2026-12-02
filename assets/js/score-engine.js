@@ -2225,8 +2225,7 @@
     var chosen = saved.layout === 'lines' || saved.layout === 'page';
     return {
       layout: chosen ? saved.layout : defaultLayout || 'page',
-      // A phone shows a whole letter page too small to read, so narrow panes start in line view
-      // unless the reader chose a layout themselves.
+      // Keep an explicit reading-layout preference across visits.
       chosen: chosen,
       fit: saved.fit === 'width' ? 'width' : 'page',
       size: PAGE_SIZES[saved.size] ? saved.size : 'medium'
@@ -3091,14 +3090,17 @@
     var position = el('output', { class: 'se-position', 'aria-live': 'off' }, 'Bar ' + barNumber(model, 0));
     bar.appendChild(position);
     if (!practiceId) bar.appendChild(more);
-    bar.appendChild(full);
+    var screenFit = false;
+    var fitButton = el('button', { type: 'button', class: 'se-toggle se-screen-fit', 'aria-pressed': 'false',
+      title: 'Reflow measures to the screen width' }, 'Fit to screen');
+    bar.append(fitButton, full);
     var timeline = el('div', { class: 'se-timeline' });
     var elapsed = el('output', { 'aria-live': 'off' }, '0:00');
     var seek = el('input', { type: 'range', min: '0', max: String(model.perfTotal), step: '0.01', value: '0', 'aria-label': 'Playback position' });
     var duration = el('output', { 'aria-live': 'off' });
     timeline.append(elapsed, seek, duration);
     var status = el('p', { class: 'se-status', 'aria-live': 'polite' });
-    var help = el('p', { class: 'se-help' }, 'Click a measure to start there, or a note to hear it. Shift-click a second measure to loop the bars between. Keys: Space in the score plays or pauses; [ and ] move a line, − and = zoom, F fits the score.');
+    var help = el('p', { class: 'se-help' }, 'Click a measure to start there, or a note to hear it. Shift-click a second measure to loop the bars between. Keys: Space in the score plays or pauses; [ and ] move a line, − and = zoom, F resets zoom.');
     var guideBox = null, guideNow = null, guideList = null;
 
     var cap = fig.querySelector('figcaption');
@@ -3148,7 +3150,7 @@
     // sheets, one sheet filling the pane at a time, like a printed part or MuseScore's page view.
     // Line view is the older layout that reflows lines to the pane. Remembered per browser.
     var view = readView(options && options.defaultLayout), pageZoom = null, pageSnapEls = [], pageIndex = 0;
-    function paged() { return !!practiceId && view.layout === 'page' && (view.chosen || (paper.clientWidth || 1e4) >= 600); }
+    function paged() { return !screenFit && !!practiceId && view.layout === 'page' && (view.chosen || options.defaultLayout === 'page' || (paper.clientWidth || 1e4) >= 600); }
     function pageScale() {
       var pages = layout.pages, pw = Math.max(120, paper.clientWidth - 24), ph = Math.max(160, paper.clientHeight);
       var widthScale = pw / pages.page.width;
@@ -3160,6 +3162,12 @@
     function applyPageScale() {
       screenScale = pageScale();
       var pages = layout.pages, svg = svgWrap.querySelector('svg');
+      if (pageZoom || view.fit === 'width') {
+        var sheetHeight = Math.ceil((pages.page.height + pages.page.gap) * screenScale);
+        workspace.style.setProperty('--se-sheet-workspace-height', (sheetHeight + toolbar.offsetHeight + grip.offsetHeight + 2) + 'px');
+      } else {
+        workspace.style.removeProperty('--se-sheet-workspace-height');
+      }
       if (svg) { svg.setAttribute('width', pages.page.width * screenScale); svg.setAttribute('height', pages.height * screenScale); }
       paper.classList.toggle('se-snap', snapping());
       pageSnapEls.forEach(function (node) { node.remove(); });
@@ -3242,6 +3250,7 @@
     function engraveWidth(z) { return Math.max(practiceId && fitMode !== 'fit' ? 240 : 280, Math.round(paperWidth() / z)); }
     function drawWidth() { return engraveWidth(staffScale); }
     function displayedScale() {
+      if (screenFit) return paperWidth() / layout.width;
       if (!fitMode) return staffScale;
       var widthScale = Math.min(staffScale, paperWidth() / layout.width);
       if (fitMode === 'reading') return Math.min(staffScale, paperWidth() / drawWidth());
@@ -3327,7 +3336,7 @@
         position.textContent = 'Bar ' + barNumber(model, i) + ' / ' + barNumber(model, model.count - 1);
         updateTimeline(player.pos);
       },
-      fitLabel: practiceId ? 'Fit' : 'Fit view', fitTitle: 'Fit a readable line to the score pane ( F )',
+      fitLabel: 'Reset zoom', fitTitle: 'Restore automatic score zoom (F)',
       zoom: { fit: fitWidth, steps: [0.5, 0.6, 0.75, 0.9, 1, 1.25, 1.5, 2],
         // In page view, zoom scales the sheet (100% = page width) and never reflows it.
         get: function () { return paged() && layout && layout.pages ? screenScale / (Math.max(120, paper.clientWidth - 24) / layout.pages.page.width) : screenScale; },
@@ -3501,7 +3510,7 @@
         if (showVisibleNotation()) fig.dispatchEvent(new CustomEvent('score:notation-window'));
         navigation.refresh(); return;
       }
-      var readingLayout = practiceId && fitMode !== 'fit' && !pageMode;
+      var readingLayout = screenFit || (practiceId && fitMode !== 'fit' && !pageMode);
       var previousSystem = (readingLayout || pageMode) && layout && paper.scrollTop > 0
         ? layout.systems.findLast(function (system) { return system.top <= (paper.scrollTop + (layout.pages ? paper.clientHeight * 0.35 : 0)) / screenScale; }) : null;
       lastDrawWidth = w; lastDrawHeight = room;
@@ -3536,7 +3545,7 @@
       // A one-line study doesn't need a 740px reading pane: let the pane shrink to the music.
       // Decided by the piece, never by the drawn size: the fit zoom depends on the pane's height.
       // A page is a page, though: page view keeps its full-height pane.
-      workspace.classList.toggle('se-short', model.count <= 4 && !pageMode);
+      workspace.classList.toggle('se-short', model.count <= 4 && !pageMode && !screenFit);
       cursorEl = svgWrap.querySelector('.se-cursor');
       lit = new Set();
       if (windowed) {
@@ -3725,6 +3734,15 @@
       if (fig.requestFullscreen && document.fullscreenEnabled) fig.requestFullscreen().catch(function () { setExpanded(true); });
       else setExpanded(true);
     });
+    function setScreenFit(on) {
+      screenFit = on;
+      fitButton.setAttribute('aria-pressed', String(on));
+      lastDrawWidth = null;
+      queueDraw();
+    }
+    fitButton.addEventListener('click', function () {
+      setScreenFit(!screenFit);
+    });
     function fullscreenChanged() {
       var on = isFull();
       if (on === wasFull) return;
@@ -3880,6 +3898,7 @@
       viewColumn.prepend(viewSettings);
       syncViewControls = function () {
         var showing = paged() ? 'page' : 'lines';
+        layoutChoice.querySelector('select').disabled = screenFit;
         layoutChoice.querySelector('select').value = showing;
         fitChoice.querySelector('select').value = view.fit;
         sizeChoice.querySelector('select').value = view.size;

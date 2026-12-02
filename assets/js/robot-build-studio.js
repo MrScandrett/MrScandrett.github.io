@@ -1233,7 +1233,10 @@
       [
         '05 · Servo axis',
         `${state.servo.angle}° pose, ${state.servo.arm} mm arm, ${state.servo.load} g`,
-        `${state.servo.momentNm.toFixed(3)} N·m (${state.servo.safe ? 'SAFE' : 'LIMIT WARNING'})`
+        `${state.servo.momentNm.toFixed(3)} N·m (${state.servo.safe ? 'SAFE' : 'LIMIT WARNING'})` +
+          (state.servo.mounted
+            ? ` · with tool ${state.servo.mounted.momentNm.toFixed(3)} N·m (${state.servo.mounted.budgetPct}% of budget${state.servo.mounted.withinBudget ? '' : ', OVER'})`
+            : '')
       ],
       [
         '06 · Integration',
@@ -1257,7 +1260,7 @@
       state.printing.walls >= 3 && state.printing.infill >= 20,
       state.pen.pass,
       state.gears.climbs,
-      state.servo.safe,
+      state.servo.safe && (!state.servo.mounted || state.servo.mounted.withinBudget),
       state.integration.done >= 6 && state.integration.fault === 'nominal',
       state.effector.passes >= 2
     ].filter(Boolean).length;
@@ -1268,7 +1271,44 @@
     badge.dataset.ready = readyCount === 7 ? 'all' : readyCount >= 5 ? 'mid' : 'low';
   }
 
+  /* ── "Your robot": one view of the whole build above every bench ── */
+  const benchView = { active: 0, showAll: false };
+  let openBench = () => {};
+  const twin = window.RobotBuildTwin
+    ? window.RobotBuildTwin.create({
+        canvas: $('#rb-twin-canvas'),
+        status: $('#rb-twin-status'),
+        onPick: (idx) => openBench(idx)
+      })
+    : null;
+
+  function updateMountedServo() {
+    const P = window.RobotBuildPhysics;
+    if (!P || !P.evaluateMountedServo) return;
+    state.servo.mounted = P.evaluateMountedServo({
+      arm: state.servo.arm,
+      load: state.servo.load,
+      type: state.effector.type,
+      reach: state.effector.reach
+    });
+    const note = $('#rb-servo-mounted');
+    if (note) {
+      const m = state.servo.mounted;
+      note.dataset.status = m.status;
+      note.textContent =
+        `With your Mission 07 ${state.effector.type === 'push' ? 'push arm' : state.effector.type} (${state.effector.reach} mm) on this horn: ` +
+        `${m.momentNm.toFixed(3)} N·m, ${m.budgetPct}% of the safe budget` +
+        (m.withinBudget ? '.' : ' — over budget.');
+    }
+  }
+
+  function drawTwin() {
+    if (twin) twin.update(state, benchView.active, benchView.showAll);
+  }
+
   function updateSpecTable() {
+    updateMountedServo();
+    drawTwin();
     updateReadinessBadge();
     const tbody = $('#rb-spec-body');
     if (!tbody) return;
@@ -1406,6 +1446,7 @@
     for (const el of projectGates) el.checked = project.gates[el.dataset.buildGate];
     for (const el of jointOptions) el.setAttribute('aria-pressed', String(el.dataset.joint === project.joint));
     renderBuild();
+    if (twin) twin.reset();
   }
 
   function announce(message) {
@@ -1649,6 +1690,9 @@
         showAllBtn.textContent = showAll ? 'Single Bench View' : 'All 8 Benches';
       }
       if (activeIndex === 3 || showAll) drawGearCanvas();
+      benchView.active = activeIndex;
+      benchView.showAll = showAll;
+      drawTwin();
     }
 
     function activateBench(idx, shouldScroll = false) {
@@ -1660,6 +1704,11 @@
         tabs[activeIndex]?.focus({ preventScroll: true });
       }
     }
+
+    openBench = (idx) => {
+      activateBench(idx, false);
+      tabs[activeIndex]?.focus({ preventScroll: true });
+    };
 
     tabs.forEach((tab, idx) => {
       tab.addEventListener('click', () => activateBench(idx, false));

@@ -50,3 +50,28 @@ test('evaluateChassis, evaluatePrint, and evaluatePenJoint return expected envel
   const printRes = Physics.evaluatePrint({ layer: 0.24, walls: 3, infill: 25, orient: 'flat' });
   assert.ok(printRes.minutes > 0 && printRes.grams > 0);
 });
+
+test('evaluateMountedServo: a longer gripper raises the servo load until it breaks the budget', () => {
+  const base = Physics.evaluateMountedServo({ arm: 25, load: 100, type: 'grip', reach: 100 });
+  assert.equal(base.withinBudget, true);
+  assert.equal(base.parts.length, 3);
+  const sum = base.parts.reduce((s, p) => s + p.momentNm, 0);
+  assert.ok(Math.abs(sum - base.momentNm) < 0.0002);
+  // Tool weight acts at the middle of the tool, the ball at its tip.
+  assert.equal(base.parts[1].atMm, 75);
+  assert.equal(base.parts[2].atMm, 125);
+
+  let prev = base.momentNm;
+  for (let reach = 105; reach <= 180; reach += 5) {
+    const r = Physics.evaluateMountedServo({ arm: 25, load: 100, type: 'grip', reach });
+    assert.ok(r.momentNm > prev, `moment grows with reach (${reach} mm)`);
+    prev = r.momentNm;
+  }
+  const heavy = Physics.evaluateMountedServo({ arm: 25, load: 140, type: 'grip', reach: 180 });
+  assert.equal(heavy.withinBudget, false);
+  assert.ok(['over', 'stall'].includes(heavy.status));
+  // A push bar carries no ball and weighs less than a gripper of the same length.
+  const push = Physics.evaluateMountedServo({ arm: 25, load: 100, type: 'push', reach: 100 });
+  assert.equal(push.payloadG, 0);
+  assert.ok(push.momentNm < base.momentNm);
+});

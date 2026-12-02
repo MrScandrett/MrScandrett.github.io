@@ -130,18 +130,31 @@ test('sixty-fourth-note runs retain their timing and four beams', () => {
 
 test('Bach collection includes all fifteen Inventions and every featured addition', () => {
   const ids = require('../data/composer-workspaces.json').bach.scores;
-  assert.equal(ids.length, 25);
+  assert.equal(ids.length, 31);
   for (const id of [
     ...Array.from({ length: 15 }, (_, i) => 'bach-invention-' + (i + 1)),
     'bach-fugue-c-major', 'bach-air', 'bach-goldberg-aria',
     'bach-toccata-fugue-d-minor', 'bach-crab-canon', 'bach-jesu',
-    'bach-sheep-may-safely-graze', 'bach-minuet-g'
+    'bach-sheep-may-safely-graze', 'bach-minuet-g',
+    'bach-brandenburg-1-1', 'bach-brandenburg-1-2', 'bach-brandenburg-2-1',
+    'bach-brandenburg-2-2', 'bach-brandenburg-2-3', 'bach-brandenburg-5-3'
   ]) {
     assert.ok(ids.includes(id), id + ' is selectable');
     assert.equal(library[id].complete, true);
     assert.ok(library[id].source.full);
   }
   assert.match(library['bach-jesu'].source.label, /choir and keyboard arrangement/);
+});
+
+test('Brandenburg Concertos sound at concert pitch', () => {
+  // The No. 2 trumpet in F sounds a fourth above written: the finale opens on F5-C6 (see
+  // scripts/score-import/sources/bach-brandenburg/README.md). The No. 1 violino piccolo doubles Violin I in bar 1.
+  const firstBar = (id, label) => {
+    const st = library[id].staves.find((s) => s.label === label);
+    return (st.notes || st.voices[0].notes).split('|')[0].replace(/@\S+/g, '').trim();
+  };
+  assert.match(firstBar('bach-brandenburg-2-3', 'Trumpet in F'), /^F5\/8 C6\/8/);
+  assert.equal(firstBar('bach-brandenburg-1-1', 'Violino piccolo'), firstBar('bach-brandenburg-1-1', 'Violin I'));
 });
 
 test('isolated sixty-fourth notes and short rests use their own glyphs', () => {

@@ -53,12 +53,12 @@
     <div class="ll-stage">
       <div class="ll-sim">
         <main id="main-content" class="vln-lesson" data-glossary-root>
-<div class="creation-app" data-creation-app aria-label="Creation workspace">
+<div class="creation-app" data-creation-app data-creation-fit data-initial-activity="Fingerboard" aria-label="Violin workspace">
 <nav class="pr-entry" aria-label="Practice Room"><a class="pr-entry-go" href="../../../practice-room.html#start=violin">🎵 Practice today</a><a href="../../../practice-room.html#teacher=violin">📝 Make a practice sheet</a></nav>
 <div data-first-sound="violin"></div>
 <section class="vln-main" aria-label="Interactive fingerboard">
         <div class="vln-main-head">
-          <p class="vln-intro">Touch a string. Find your note.</p>
+          <p class="vln-intro">Tap G, D, A or E to hear an open string. Slide down its string to play higher.</p>
           <details class="vln-guide"><summary>How to use the fingerboard</summary>
           <p class="vln-coach"><span aria-hidden="true">1</span><strong>Choose a string.</strong> Tap its open-string label, or drag along the string to hear pitch change continuously.</p>
           <p class="vln-coach"><span aria-hidden="true">2</span><strong>Find the center.</strong> Drag toward the body to raise pitch. Arrow keys move by semitone; Shift + arrows move a fifth. Release snaps to a note.</p>
@@ -68,12 +68,12 @@
               <button type="button" data-vln-span="full" aria-pressed="false">Two octaves</button>
               <button type="button" data-vln-span="first" class="is-active" aria-pressed="true">First position</button>
             </div>
-            <div class="vln-topbar-quick"><label><input type="checkbox" id="vlnShowNames" checked /> <span>Names</span></label><label><input type="checkbox" id="vlnMute" /> <span>Mute</span></label></div>
+            <div class="vln-topbar-quick"><label><input type="checkbox" id="vlnShowNames" checked /> <span>Note names</span></label><label><input type="checkbox" id="vlnMute" /> <span>Mute</span></label></div>
             <button type="button" class="vln-btn" id="vlnClear">Reset notes</button>
           </div>
         </div>
 
-        <div class="vln-instrument-pair">
+        <div class="vln-instrument-pair" data-creation-primary>
         <div class="vln-board-outer">
           <p class="vln-view-label">Fingerboard close-up <span>Scroll ↑ · Body ↓</span></p>
           <div class="vln-open-controls" role="group" aria-label="Open strings — no finger down"><span class="vln-open-caption">Open strings · no finger down</span><div id="vlnOpenStrings" class="vln-open-strings"></div></div>
@@ -120,7 +120,25 @@
           </div>
         </div>
 
-        <section class="vln-live-score" aria-labelledby="vlnScoreHeading">
+        <div class="vln-practice-desk">
+          <div class="vln-seg" role="group" aria-label="Practice view">
+            <button type="button" data-vln-view="vlnStaffView" aria-controls="vlnStaffView" class="is-active" aria-pressed="true">Read a note</button>
+            <button type="button" data-vln-view="violinTechnique" aria-controls="violinTechnique" aria-pressed="false">Play an exercise</button>
+            <button type="button" data-vln-view="violinRiffs" aria-controls="violinRiffs" aria-pressed="false">Learn a riff</button>
+          </div>
+          <section id="violinRiffs" hidden aria-label="Follow a violin phrase">
+            <label>Melody <select id="riffChoice"></select></label>
+            <p>Watch the glowing finger, then echo the phrase on your violin.</p>
+            <div class="riff-actions">
+              <button type="button" class="vln-btn" id="riffPlay">Play phrase</button>
+              <button type="button" class="vln-btn" id="riffStep">Next note</button>
+              <label><input type="checkbox" id="riffLoop"> Loop</label>
+              <label>Speed <select id="riffSpeed"><option value="60">Slow</option><option value="90">Medium</option><option value="120">Fast</option></select></label>
+            </div>
+            <p id="riffStatus" role="status"></p>
+            <a id="riffLesson">Composer lesson</a>
+          </section>
+        <section id="vlnStaffView" class="vln-live-score" aria-labelledby="vlnScoreHeading">
           <h2 id="vlnScoreHeading">Your note on the staff</h2>
           <p class="vln-score-note" id="vlnScoreNote" aria-live="polite"></p>
           <div id="vlnLiveStaff"></div>
@@ -128,26 +146,28 @@
           <p class="vln-score-help">Lines: E · G · B · D · F<br>Spaces: F · A · C · E<br>Read from bottom to top.</p>
           <p class="vln-score-help">Extra short lines extend the staff. A ♯ or ♭ changes pitch, not the note’s line or space.</p>
         </section>
-        </div>
         <section class="vln-technique" id="violinTechnique" aria-labelledby="vlnTechniqueTitle">
-          <h2 id="vlnTechniqueTitle">Violin practice studio</h2>
-          <p>Scales, Hanon-style sequences and broken triads · first position</p>
+          <h2 id="vlnTechniqueTitle">Guided practice</h2>
           <div class="vln-tech-controls">
             <label>Activity<select id="vtActivity"><option value="scale">Scale · up and down</option><option value="sequence">Hanon-style · four-note sequences</option><option value="thirds">Scale in thirds</option><option value="triad">Triad · root, third, fifth</option><option value="ladder">Diatonic triad ladder</option><option value="lifts">Finger lifts · 0–1–2–3–4</option><option value="crossing">Open-string crossings</option></select></label>
-            <label>Tonic<select id="vtRoot"><option value="55">G</option><option value="62" selected>D</option><option value="69">A</option></select></label>
+            <label>Starting note<select id="vtRoot"><option value="55">G</option><option value="62" selected>D</option><option value="69">A</option></select></label>
+          </div>
+          <details><summary>Scale, tempo and bowing</summary><div class="vln-tech-controls">
             <label>Scale<select id="vtMode"><option value="major">Major</option><option value="minor">Natural minor</option></select></label>
             <label>Tempo · notes/min<input id="vtTempo" type="number" min="30" max="160" step="5" value="60"></label>
             <label>Bowing<select id="vtBowing"><option value="1">Separate bows</option><option value="2">Slur two notes</option><option value="4">Slur four notes</option></select></label>
             <label><input id="vtLoop" type="checkbox"> Repeat</label>
-          </div>
+          </div></details>
           <p id="vtCoach"></p>
           <div class="vln-tech-controls"><button type="button" class="vln-btn" id="vtPlay">Play exercise</button><button type="button" class="vln-btn" id="vtStop">Stop</button><button type="button" class="vln-btn" id="vtNext">Next note</button></div>
           <p id="vtStatus" role="status">Ready.</p>
           <div id="vtNotes" class="vln-tech-notes" role="group" aria-label="Exercise notes: choose a note to hear and locate it"></div>
           <details><summary>Practice with your violin</summary><p>Listen, sing, then play. Each tile shows pitch, string and a suggested first-position finger: 0 = open, L = low, H = high. Prefer open strings at crossings; compare fourth finger with the next open string by ear. Fingerings are suggestions, not fixed rules.</p><p>For slurs, change bow only at the start of each numbered group; keep the bow moving through the other notes. The audio models pitches at equal spacing, not a real slurred bow. Broken triads sound one note at a time, not as three-string chords.</p><p>These are original violin patterns inspired by Hanon’s sequencing approach, not transcriptions of his piano exercises. Work slowly with a free thumb and light fingers. After three comfortable, accurate repetitions, try 5 more notes per minute. Pause if tension builds; stop if anything hurts.</p></details>
         </section>
+        </div>
+        </div>
         <p class="vln-material-note">Note names and finger numbers are learning guides, not frets. Spacing follows equal-tempered pitch; each span is enlarged to fill the view.</p>
-        <p class="vln-readout" id="vlnReadout" aria-live="polite"></p>
+        <p class="vln-readout" id="vlnReadout" role="status" aria-live="polite"></p>
 
                   </section>
 </div>
@@ -668,6 +688,7 @@
   <script src="../../../assets/js/lessons/violin.js"></script>
   <script src="../../../assets/js/lessons/violin-lesson.js"></script>
   <script src="../../../assets/js/lessons/violin-technique.js"></script>
+  <script src="../../../assets/js/lessons/violin-riffs.js"></script>
   <script src="../../../assets/js/reveal.js"></script>
   <script src="../../../assets/js/theme-registry.js"></script>
   <script src="../../../assets/js/nav-mobile.js"></script>

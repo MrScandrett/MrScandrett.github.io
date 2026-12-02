@@ -449,6 +449,220 @@
     RA.loop(function (dt) { step(dt); draw(); }, canvas);
   }
 
+  /* ── Sim 1b: replay one scan with drift, then correct the position ── */
+  function replaySim() {
+    var canvas = document.getElementById('replay-canvas');
+    if (!canvas || !window.RobotSlamEngine) return;
+    var SLAM = window.RobotSlamEngine;
+    var ctx = RA.setupHiDpiCanvas(canvas, W, H).ctx;
+    var BEAMS = 120, MAXR = 260, DRIVE_T = 2, V = 50, TURN = 0.21; // px/s and rad/s; 20 px = 1 m
+    var A = { x: 225, y: 205, a: 0 };
+    var ui = {
+      drift: document.getElementById('replay-drift'), driftOut: document.getElementById('replay-drift-out'),
+      truth: document.getElementById('replay-truth'), run: document.getElementById('replay-run'),
+      fix: document.getElementById('replay-fix'), reset: document.getElementById('replay-reset'),
+      readout: document.getElementById('replay-readout'), nudges: document.querySelectorAll('[data-replay-nudge]')
+    };
+    // A fixed little noise sequence so a replay is a replay: same readings every time.
+    function noiseAt(k, salt) { var x = Math.sin(k * 12.9898 + salt * 78.233) * 43758.5453; return (x - Math.floor(x) - 0.5) * 2.4; }
+
+    // Drive A → B: the real arc, and the arc odometry reports when the wheels slip and the
+    // gyro is biased. Both are integrated the same way, step by step.
+    function drivePaths(drift) {
+      var real = [], odo = [], p = { x: A.x, y: A.y, a: A.a }, q = { x: A.x, y: A.y, a: A.a }, n = 120, dt = DRIVE_T / n;
+      real.push({ x: p.x, y: p.y, a: p.a }); odo.push({ x: q.x, y: q.y, a: q.a });
+      for (var i = 0; i < n; i++) {
+        p.x += Math.cos(p.a) * V * dt; p.y += Math.sin(p.a) * V * dt; p.a += TURN * dt;
+        q.x += Math.cos(q.a) * V * (1 + drift * 0.8) * dt; q.y += Math.sin(q.a) * V * (1 + drift * 0.8) * dt; q.a += (TURN + drift * 0.35) * dt;
+        real.push({ x: p.x, y: p.y, a: p.a }); odo.push({ x: q.x, y: q.y, a: q.a });
+      }
+      return { real: real, odo: odo };
+    }
+    // Ranges are measured from where the robot really is; they are plotted from wherever it believes it is.
+    function measure(pose, salt) {
+      var out = [];
+      for (var k = 0; k < BEAMS; k++) {
+        var rel = -Math.PI + (k + 0.5) * (2 * Math.PI / BEAMS);
+        var z = SLAM.rayCast(pose.x, pose.y, pose.a + rel, WORLD, MAXR);
+        out.push({ rel: rel, z: z < MAXR ? z + noiseAt(k, salt) : MAXR, hit: z < MAXR });
+      }
+      return out;
+    }
+    function plot(rays, pose) {
+      return rays.filter(function (r) { return r.hit; }).map(function (r) {
+        return { x: pose.x + Math.cos(pose.a + r.rel) * r.z, y: pose.y + Math.sin(pose.a + r.rel) * r.z };
+      });
+    }
+    function transformPose(pose, tr) {
+      var c = Math.cos(tr.da), sn = Math.sin(tr.da);
+      return { x: c * pose.x - sn * pose.y + tr.tx, y: sn * pose.x + c * pose.y + tr.ty, a: pose.a + tr.da };
+    }
+    // Manual nudges move/turn the believed pose about itself; convert to a world transform.
+    function nudgeTransform(pose, dx, dy, da) {
+      var c = Math.cos(da), sn = Math.sin(da);
+      return { da: da, tx: pose.x + dx - (c * pose.x - sn * pose.y), ty: pose.y + dy - (sn * pose.x + c * pose.y) };
+    }
+    function compose(outer, inner) {
+      var c = Math.cos(outer.da), sn = Math.sin(outer.da);
+      return { da: outer.da + inner.da, tx: c * inner.tx - sn * inner.ty + outer.tx, ty: sn * inner.tx + c * inner.ty + outer.ty };
+    }
+    var ID = { da: 0, tx: 0, ty: 0 };
+
+    var scan1 = measure(A, 1), ref = plot(scan1, A), paths, scan2, phase, clock, belief, manual, fixAnim;
+
+    function reset() {
+      paths = drivePaths(+ui.drift.value / 100);
+      scan2 = measure(paths.real[paths.real.length - 1], 2);
+      phase = 'start'; clock = 0; manual = ID; fixAnim = null;
+      ui.fix.disabled = true;
+      ui.nudges.forEach(function (b) { b.disabled = true; });
+      say('Scan 1 is taken from the start, where the robot knows exactly where it is. Press Replay to drive and scan again.');
+    }
+    function say(text) { if (ui.readout.textContent !== text) ui.readout.textContent = text; }
+    function odoEnd() { return paths.odo[paths.odo.length - 1]; }
+    function realEnd() { return paths.real[paths.real.length - 1]; }
+    function currentTransform() {
+      if (fixAnim) {
+        var u = Math.min(1, fixAnim.t / fixAnim.dur), e = u * u * (3 - 2 * u);
+        return lerpTransform(fixAnim.from, fixAnim.to, e);
+      }
+      return manual;
+    }
+    function lerpTransform(a, b, e) {
+      // Interpolate the pose, not the matrix, so the robot slides and turns smoothly.
+      var p0 = transformPose(odoEnd(), a), p1 = transformPose(odoEnd(), b);
+      var pose = { x: p0.x + (p1.x - p0.x) * e, y: p0.y + (p1.y - p0.y) * e, a: p0.a + (p1.a - p0.a) * e };
+      var o = odoEnd(), da = pose.a - o.a, c = Math.cos(da), sn = Math.sin(da);
+      return { da: da, tx: pose.x - (c * o.x - sn * o.y), ty: pose.y - (sn * o.x + c * o.y) };
+    }
+    function errorText(pose) {
+      var r = realEnd(), d = Math.hypot(pose.x - r.x, pose.y - r.y) * 5, ang = Math.abs(pose.a - r.a) * 180 / Math.PI;
+      return Math.round(d) + ' cm and ' + ang.toFixed(0) + '° off';
+    }
+    function report() {
+      var shown = transformPose(odoEnd(), currentTransform());
+      var cur = plot(scan2, shown), gap = Math.max(0, SLAM.scanMismatch(ref, cur) - SLAM.scanMismatch(ref, plot(scan2, realEnd())));
+      var walls = gap > 3 ? 'The walls in the two scans sit about ' + Math.round(gap * 5) + ' cm apart: every wall appears twice.' : 'The two scans line up: one wall, one line.';
+      if (phase === 'doubled') say('Odometry thinks it is ' + errorText(shown).replace(' off', ' from where it really is') + '. ' + walls + ' Nudge it by hand, or press Apply position correction.');
+      else if (phase === 'fixed') say('Scan matching shifted the believed position ' + fixAnim.moved + ' and turned it ' + fixAnim.turned + '. Leftover error: ' + errorText(shown) + '. ' + walls);
+    }
+
+    function startReplay() {
+      reset();
+      phase = 'drive'; clock = 0;
+      if (RA.reducedMotion) { phase = 'doubled'; afterScan(); }
+      else say('Driving… the orange robot is where the wheel encoders say it is.');
+    }
+    function afterScan() {
+      ui.fix.disabled = false;
+      ui.nudges.forEach(function (b) { b.disabled = false; });
+      report();
+    }
+    function applyFix() {
+      var start = transformPose(odoEnd(), manual);
+      var fit = SLAM.alignScans(ref, plot(scan2, start));
+      var to = compose({ da: fit.da, tx: fit.tx, ty: fit.ty }, manual);
+      var end = transformPose(odoEnd(), to);
+      fixAnim = {
+        from: manual, to: to, t: 0, dur: RA.reducedMotion ? 0 : 1.1,
+        moved: Math.round(Math.hypot(end.x - start.x, end.y - start.y) * 5) + ' cm',
+        turned: Math.abs((end.a - start.a) * 180 / Math.PI).toFixed(0) + '°'
+      };
+      phase = 'fixing';
+      ui.fix.disabled = true;
+      ui.nudges.forEach(function (b) { b.disabled = true; });
+      if (!fixAnim.dur) { fixAnim.t = 1; finishFix(); }
+    }
+    function finishFix() { manual = fixAnim.to; phase = 'fixed'; report(); }
+
+    function step(dt) {
+      clock += dt;
+      if (phase === 'drive' && clock >= DRIVE_T) { phase = 'scan'; clock = 0; }
+      else if (phase === 'scan' && clock >= 0.8) { phase = 'doubled'; afterScan(); }
+      else if (phase === 'fixing' && fixAnim) { fixAnim.t += dt; if (fixAnim.t >= fixAnim.dur) finishFix(); }
+    }
+
+    function dots(points, fill, rim) {
+      points.forEach(function (pt) {
+        ctx.fillStyle = rim; ctx.beginPath(); ctx.arc(pt.x, pt.y, 3.4, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = fill; ctx.beginPath(); ctx.arc(pt.x, pt.y, 2.2, 0, Math.PI * 2); ctx.fill();
+      });
+    }
+    function rays(rs, pose, color, upto) {
+      ctx.strokeStyle = color; ctx.lineWidth = 1; ctx.beginPath();
+      for (var i = 0; i < rs.length * upto; i++) {
+        var r = rs[i];
+        ctx.moveTo(pose.x, pose.y);
+        ctx.lineTo(pose.x + Math.cos(pose.a + r.rel) * r.z, pose.y + Math.sin(pose.a + r.rel) * r.z);
+      }
+      ctx.stroke();
+    }
+    function path(list, n, color, dash) {
+      ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.setLineDash(dash); ctx.beginPath();
+      for (var i = 0; i <= n && i < list.length; i++) { if (i) ctx.lineTo(list[i].x, list[i].y); else ctx.moveTo(list[i].x, list[i].y); }
+      ctx.stroke(); ctx.setLineDash([]);
+    }
+
+    function draw() {
+      RoboticsVisuals.floor(ctx, W, H, { step: 20 });
+      if (ui.truth.checked) {
+        ctx.strokeStyle = 'rgba(242,191,63,.75)'; ctx.lineWidth = 1.5; ctx.setLineDash([4, 3]);
+        WORLD.forEach(function (r) { ctx.strokeRect(r.x + .5, r.y + .5, r.w - 1, r.h - 1); });
+        ctx.setLineDash([]);
+      }
+      // Scan 1 from the start
+      rays(scan1, A, 'rgba(111,211,242,.12)', 1);
+      dots(ref, '#6fd3f2', '#0b2a36');
+      drawRobot(ctx, A, '#146b8c', '#e8f6fb', 0.35);
+
+      var n = paths.real.length - 1, k = phase === 'start' ? 0 : phase === 'drive' ? Math.round(n * Math.min(1, clock / DRIVE_T)) : n;
+      if (phase !== 'start') {
+        path(paths.real, k, 'rgba(232,246,251,.55)', []);
+        path(paths.odo, k, 'rgba(255,154,92,.8)', [6, 4]);
+      }
+      var tr = currentTransform();
+      var believed = phase === 'drive' ? paths.odo[k] : transformPose(odoEnd(), tr);
+      var real = paths.real[k];
+      if (phase === 'scan' || phase === 'doubled' || phase === 'fixing' || phase === 'fixed') {
+        var upto = phase === 'scan' ? Math.min(1, clock / 0.8) : 1;
+        rays(scan2, believed, 'rgba(255,154,92,.13)', upto);
+        var cur = plot(scan2.slice(0, Math.ceil(scan2.length * upto)), believed);
+        dots(cur, '#ff9a5c', '#3a1606');
+      }
+      if (phase !== 'start') {
+        drawRobot(ctx, real, '#146b8c', '#e8f6fb');
+        drawRobot(ctx, believed, '#c65e2e', '#ffb38a', 0.85);
+      }
+      ctx.font = '700 11px IBM Plex Mono, monospace'; ctx.textAlign = 'left'; ctx.fillStyle = '#e8f6fb';
+      var label = { start: 'SCAN 1 FROM THE START', drive: 'DRIVING · WHEEL DRIFT ' + ui.drift.value + '%', scan: 'SCAN 2…', doubled: 'SAME WALLS, TWICE', fixing: 'APPLYING POSITION CORRECTION', fixed: 'CORRECTED: SCANS AGREE' }[phase];
+      ctx.fillText(label, 14, 22);
+      // 1 m scale bar (20 px = 1 m)
+      ctx.fillStyle = 'rgba(232,246,251,.6)'; ctx.fillRect(W - 60, H - 18, 40, 3);
+      ctx.textAlign = 'center'; ctx.fillText('2 m', W - 40, H - 24);
+    }
+
+    ui.drift.addEventListener('input', function () { ui.driftOut.textContent = ui.drift.value; reset(); draw(); });
+    ui.truth.addEventListener('change', draw);
+    ui.run.addEventListener('click', startReplay);
+    ui.fix.addEventListener('click', applyFix);
+    ui.reset.addEventListener('click', function () { reset(); draw(); });
+    ui.nudges.forEach(function (b) {
+      b.addEventListener('click', function () {
+        if (phase !== 'doubled') return;
+        var v = b.dataset.replayNudge.split(',').map(Number);
+        var pose = transformPose(odoEnd(), manual);
+        manual = compose(nudgeTransform(pose, v[0], v[1], v[2]), manual);
+        report(); draw();
+      });
+    });
+    reset();
+    draw();
+    RA.loop(function (dt) {
+      if (phase === 'drive' || phase === 'scan' || phase === 'fixing') { step(dt); draw(); }
+    }, canvas);
+  }
+
   mappingSim();
+  replaySim();
   particleSim();
 })();

@@ -19,6 +19,13 @@
     lap: 2.3,
     gusset: 0.7
   };
+  // Printed tool mass (g) grows with its length; a gripper also carries its own micro-servo.
+  const TOOL_MASS = {
+    grip: { base: 25, perMm: 0.25, carries: true },
+    scoop: { base: 12, perMm: 0.16, carries: true },
+    push: { base: 8, perMm: 0.12, carries: false }
+  };
+  const BALL_MASS_G = 2.7; // regulation 40 mm ping-pong ball
 
   /**
    * Check chassis footprint, ground clearance, and battery CoM balance against competition limits.
@@ -159,6 +166,45 @@
   }
 
   /**
+   * Servo load once the Mission 07 tool is bolted to the Mission 05 horn.
+   * The horn carries the bench load at `arm`; the tool hangs off the horn tip, so its own
+   * weight acts at arm + reach/2 and the ball it holds at arm + reach. Worst case is the
+   * arm held horizontal, the same convention as evaluateServo's peak moment.
+   * @param {{ arm: number, load: number, type: 'grip' | 'scoop' | 'push', reach: number }} opts
+   */
+  function evaluateMountedServo({ arm, load, type, reach }) {
+    const armMm = Math.max(0, Number(arm));
+    const reachMm = Math.max(0, Number(reach));
+    const spec = TOOL_MASS[type] || TOOL_MASS.grip;
+    const toolG = +(spec.base + spec.perMm * reachMm).toFixed(1);
+    const payloadG = spec.carries ? BALL_MASS_G : 0;
+    const g = 9.81;
+    const parts = [
+      { id: 'horn', label: 'Bench load', grams: Math.max(0, Number(load)), atMm: armMm },
+      { id: 'tool', label: 'Tool weight', grams: toolG, atMm: armMm + reachMm / 2 },
+      { id: 'ball', label: 'Ball', grams: payloadG, atMm: armMm + reachMm }
+    ].map((p) => ({ ...p, momentNm: +((p.grams / 1000) * g * (p.atMm / 1000)).toFixed(4) }));
+    const momentNm = +parts.reduce((sum, p) => sum + p.momentNm, 0).toFixed(4);
+    const budgetPct = Math.round((momentNm / SERVO_SAFE_LIMIT_NM) * 100);
+    const status =
+      momentNm > SERVO_STALL_LIMIT_NM ? 'stall' : momentNm > SERVO_SAFE_LIMIT_NM ? 'over' : budgetPct >= 85 ? 'near' : 'ok';
+    return {
+      arm: armMm,
+      reach: reachMm,
+      type: TOOL_MASS[type] ? type : 'grip',
+      toolG,
+      payloadG,
+      parts,
+      momentNm,
+      budgetPct,
+      safeLimitNm: SERVO_SAFE_LIMIT_NM,
+      stallLimitNm: SERVO_STALL_LIMIT_NM,
+      status,
+      withinBudget: momentNm <= SERVO_SAFE_LIMIT_NM
+    };
+  }
+
+  /**
    * Score end-effector reach/jaw geometry across three jittered approach trials.
    * @param {{ type: 'grip' | 'scoop' | 'push', reach: number, jaw: number, offset: number, jitters?: number[] }} opts
    */
@@ -201,6 +247,9 @@
     SERVO_SAFE_LIMIT_NM,
     SERVO_STALL_LIMIT_NM,
     GEAR_REQUIRED_NET,
+    TOOL_MASS,
+    BALL_MASS_G,
+    evaluateMountedServo,
     evaluateChassis,
     evaluatePrint,
     evaluatePenJoint,

@@ -215,6 +215,43 @@
             </div>
           </section>
 
+          <section class="ra-card" id="scan-replay" style="--ra-accent:var(--ra-copper);">
+            <p class="ra-label">Sim 1b · Replay one scan</p><h2>The same wall, twice</h2>
+            <p>The robot scans the room, drives about 5 m, and scans again. Its LiDAR is perfect both times. The only problem is the wheels: with <strong>wheel drift</strong> turned up, odometry overshoots and over-turns, so the second scan is drawn from the wrong spot and every wall shows up twice. Replay it, then <strong>apply a position correction</strong> and watch the second scan slide onto the first.</p>
+            <div class="ra-sim">
+              <div class="ra-sim-grid">
+                <div>
+                  <canvas id="replay-canvas" width="640" height="400" role="img" aria-label="Two LiDAR scans of the same room. Blue points are scan 1 from the start. Orange points are scan 2, drawn from where the robot believes it ended up. The readout beside the map describes how far apart they are."></canvas>
+                  <ul class="ra-legend"><li><i style="background:#6fd3f2"></i>Scan 1 (start, position known)</li><li><i style="background:#ff9a5c"></i>Scan 2, drawn from where it thinks it is</li><li><i style="background:#146b8c"></i>Where it really is</li><li><i style="background:#c65e2e"></i>Where odometry says it is</li></ul>
+                </div>
+                <div class="ra-controls">
+                  <fieldset><legend>Odometry</legend>
+                    <label>Wheel drift: <output id="replay-drift-out">20</output>%<input id="replay-drift" type="range" min="0" max="30" step="1" value="20"></label>
+                    <label class="ra-check"><input id="replay-truth" type="checkbox"> Show the real walls</label>
+                  </fieldset>
+                  <div class="ra-btns"><button class="ra-btn" id="replay-run" type="button">▶ Replay drive + scan</button><button class="ra-btn" id="replay-fix" type="button" disabled>Apply position correction</button></div>
+                  <fieldset><legend>Or correct it by hand</legend>
+                    <div class="ra-btns replay-nudge" role="group" aria-label="Nudge the believed position">
+                      <button class="ra-btn" type="button" data-replay-nudge="-4,0,0" aria-label="Move left">←</button>
+                      <button class="ra-btn" type="button" data-replay-nudge="0,-4,0" aria-label="Move up">↑</button>
+                      <button class="ra-btn" type="button" data-replay-nudge="0,4,0" aria-label="Move down">↓</button>
+                      <button class="ra-btn" type="button" data-replay-nudge="4,0,0" aria-label="Move right">→</button>
+                      <button class="ra-btn" type="button" data-replay-nudge="0,0,-0.02" aria-label="Turn left">⟲</button>
+                      <button class="ra-btn" type="button" data-replay-nudge="0,0,0.02" aria-label="Turn right">⟳</button>
+                    </div>
+                  </fieldset>
+                  <div class="ra-btns"><button class="ra-btn" id="replay-reset" type="button">Reset</button></div>
+                  <p class="ra-readout" id="replay-readout" aria-live="polite"></p>
+                </div>
+              </div>
+            </div>
+            <div class="ra-cols">
+              <article><h3>Notice</h3><p>Set drift to 0 and replay. Do the two scans agree? Now 30%. Which walls double the most: near ones or far ones? Why does a small heading error matter more far away?</p></article>
+              <article><h3>Fix it yourself</h3><p>Before pressing the button, nudge the orange robot until the orange wall points sit on the blue ones. You just did scan matching by eye.</p></article>
+              <article><h3>Explain it</h3><p>The correction only used the two scans, never the real walls. What did the robot have to assume about the room for this to work?</p></article>
+            </div>
+          </section>
+
           <section class="ra-card" style="--ra-accent:var(--ra-copper);">
             <p class="ra-label">Sim 2 · Particle filter</p><h2>A cloud of guesses</h2>
             <p>Now flip the problem: the robot <em>has</em> the map but has no idea where it is. A <strong><span data-glossary="particle filter">particle filter</span></strong> scatters hundreds of guesses (red dots) across the map. Each cycle it does three things:</p>

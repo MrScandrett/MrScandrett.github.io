@@ -4,7 +4,7 @@
   var definitions = {
     gershwin: [["fascinating", "Fascinating Rhythm", ["gershwin-fascinating"]], ["someone", "Someone to Watch Over Me", ["gershwin-someone"]], ["rhythm", "I Got Rhythm", ["gershwin-rhythm"]]],
     morton: [["jelly", "Original Jelly Roll Blues", ["morton-jelly"]], ["new-orleans", "New Orleans Blues", ["morton-new-orleans"]], ["king", "King Porter Stomp", ["morton-king"]], ["black-bottom", "Black Bottom Stomp", ["morton-black-bottom"]]],
-    bach: [["invention1","Invention No. 1",["bach-invention-1"]],["invention-2","Invention No. 2",["bach-invention-2"]],["invention-3","Invention No. 3",["bach-invention-3"]],["invention4","Invention No. 4",["bach-invention-4"]],["invention-5","Invention No. 5",["bach-invention-5"]],["invention-6","Invention No. 6",["bach-invention-6"]],["invention-7","Invention No. 7",["bach-invention-7"]],["invention","Invention No. 8",["bach-invention-8"]],["invention-9","Invention No. 9",["bach-invention-9"]],["invention-10","Invention No. 10",["bach-invention-10"]],["invention-11","Invention No. 11",["bach-invention-11"]],["invention-12","Invention No. 12",["bach-invention-12"]],["invention13","Invention No. 13",["bach-invention-13"]],["invention-14","Invention No. 14",["bach-invention-14"]],["invention-15","Invention No. 15",["bach-invention-15"]],["prelude","Prelude in C major",["bach-prelude-c-major"]],["fugue-c-major","Fugue in C major",["bach-fugue-c-major"]],["cello","Cello Suite No. 1 · Prélude",["bach-cello-prelude"]],["jesu","Jesu, Joy of Man’s Desiring",["bach-jesu"]],["sheep","Sheep May Safely Graze",["bach-sheep-may-safely-graze"]],["minuet-g","Minuet in G major",["bach-minuet-g"]],["air","Air · Orchestral Suite No. 3",["bach-air"]],["crab-canon","Crab Canon",["bach-crab-canon"]],["goldberg-aria","Goldberg Variations · Aria",["bach-goldberg-aria"]],["toccata-fugue-d-minor","Toccata and Fugue in D minor",["bach-toccata-fugue-d-minor"]]],
+    bach: [["invention1","Invention No. 1",["bach-invention-1"]],["invention-2","Invention No. 2",["bach-invention-2"]],["invention-3","Invention No. 3",["bach-invention-3"]],["invention4","Invention No. 4",["bach-invention-4"]],["invention-5","Invention No. 5",["bach-invention-5"]],["invention-6","Invention No. 6",["bach-invention-6"]],["invention-7","Invention No. 7",["bach-invention-7"]],["invention","Invention No. 8",["bach-invention-8"]],["invention-9","Invention No. 9",["bach-invention-9"]],["invention-10","Invention No. 10",["bach-invention-10"]],["invention-11","Invention No. 11",["bach-invention-11"]],["invention-12","Invention No. 12",["bach-invention-12"]],["invention13","Invention No. 13",["bach-invention-13"]],["invention-14","Invention No. 14",["bach-invention-14"]],["invention-15","Invention No. 15",["bach-invention-15"]],["prelude","Prelude in C major",["bach-prelude-c-major"]],["fugue-c-major","Fugue in C major",["bach-fugue-c-major"]],["cello","Cello Suite No. 1 · Prélude",["bach-cello-prelude"]],["jesu","Jesu, Joy of Man’s Desiring",["bach-jesu"]],["sheep","Sheep May Safely Graze",["bach-sheep-may-safely-graze"]],["minuet-g","Minuet in G major",["bach-minuet-g"]],["air","Air · Orchestral Suite No. 3",["bach-air"]],["brandenburg","Brandenburg Concertos",["bach-brandenburg-1-1","bach-brandenburg-1-2","bach-brandenburg-2-1","bach-brandenburg-2-2","bach-brandenburg-2-3","bach-brandenburg-5-3"]],["crab-canon","Crab Canon",["bach-crab-canon"]],["goldberg-aria","Goldberg Variations · Aria",["bach-goldberg-aria"]],["toccata-fugue-d-minor","Toccata and Fugue in D minor",["bach-toccata-fugue-d-minor"]]],
     beethoven: [['elise','Für Elise',['beethoven-fur-elise']],['joy','Ode to Joy · Symphony No. 9',['beethoven-9-finale-theme','beethoven-9-finale-chorus']],['seventh','Symphony No. 7 · Allegretto',['beethoven-symphony-7-allegretto']],['moonlight','“Moonlight” Sonata',['beethoven-moonlight-1','beethoven-moonlight-2','beethoven-moonlight-3']],['fifth','Symphony No. 5 · Allegro con brio',['beethoven-symphony-5-1']]],
     chopin: [['prelude','Prelude in A major',['chopin-prelude-7']],['eminor','Prelude in E minor',['chopin-prelude-4']],['cminor','Prelude in C minor',['chopin-prelude-20']],['bminor','Prelude in B minor',['chopin-prelude-6']],['raindrop','“Raindrop” Prelude',['chopin-prelude-15']]],
     joplin: [['entertainer','The Entertainer',['joplin-entertainer']]],
@@ -122,6 +122,11 @@
     var panel = element('section','composer-work-panel'); panel.id = 'piece-'+id;
     var heading = element('h3',null,workTitle); heading.tabIndex = -1; panel.appendChild(heading);
     panel.setAttribute('aria-labelledby','piece-title-'+id); heading.id = 'piece-title-'+id;
+    if ((name === 'beethoven' && ['elise', 'joy'].includes(id)) || (name === 'mozart' && id === 'maman')) {
+      var violinLink = element('a', null, 'Follow this phrase on violin');
+      violinLink.href = '../instruments/violin-fingerboard.html?riff=' + id;
+      panel.appendChild(violinLink);
+    }
     var back = element('button','composer-back','← Back to the pieces'); back.type = 'button'; panel.appendChild(back);
     groups.forEach(function (group) {
       var passage = element('section','composer-passage');
@@ -165,7 +170,8 @@
       song: 'The complete piece with both hands, from the pickup to the final G-minor chord.',
       clair: 'The iconic 14-bar opening Nocturne: descending thirds and floating 9/8 moonlight.',
       arabesque: 'The complete 16-bar opening section: cascading triplets, Art Nouveau curves, and two-against-three polyrhythm.',
-      spring: 'The complete first movement in full score: ritornello, birds, streams and storm.'
+      spring: 'The complete first movement in full score: ritornello, birds, streams and storm.',
+      brandenburg: 'Six complete movements in full score: hunting horns, a high trumpet, and a harpsichord that steps out as a soloist.'
     };
     var hook = element('p','composer-piece-hook',hooks[id] || firstFigure.querySelector('figcaption').textContent.trim()); card.appendChild(hook);
     var actions = element('div','composer-piece-actions');

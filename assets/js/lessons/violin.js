@@ -401,6 +401,7 @@
         });
       }
 
+      openButton.classList.toggle('is-step', self.stepLabel === str.label && self.stepOffset === 0);
       var openPC = mod12(str.openMidi);
       openButton.classList.toggle('is-pattern-note', !!highlightSet && highlightSet.hasOwnProperty(openPC));
       openButton.classList.toggle('is-outside-pattern', !!highlightSet && !highlightSet.hasOwnProperty(openPC));

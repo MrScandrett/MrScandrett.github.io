@@ -669,6 +669,22 @@
   var HALF = function (does) { return { t: 'One half', c: 'const', is: 'The fraction ½: multiply by it to cut something in half.', does: does }; };
   var SIN = function (does) { return { t: 'Sine', c: 'op', is: 'A function that turns an angle into a number: 0 at 0°, rising to 1 at 90°.', does: does }; };
   var COS = function (does) { return { t: 'Cosine', c: 'op', is: 'A function that turns an angle into a number: 1 at 0°, falling to 0 at 90°.', does: does }; };
+  // Match the physical quantity by name: k can mean charge, stiffness, or entropy.
+  var constantOrigins = [
+    [/^Boltzmann.s constant$/i, 'Boltzmann connected entropy to the number of ways particles can be arranged. In 1900, Planck wrote that link using k to explain the light emitted by hot objects.'],
+    [/^(?:reduced )?Planck.s? constant$/i, 'In 1900, Planck explained the colors of light from hot objects by proposing that matter exchanges energy in packets. Their size depends on frequency.'],
+    [/^gravitational constant$/i, 'Newton showed how gravity varies with mass and distance. In 1798, Cavendish measured the tiny pull between lead balls to work out Earth’s density, a measurement that also lets us calculate G.'],
+    [/^Coulomb.s constant$/i, 'In the 1780s, Coulomb measured how strongly charged objects twisted a suspended wire. Those measurements linked electric force to charge and distance.'],
+    [/^(?:ideal |universal |molar )?gas constant$/i, 'Experiments on gases revealed a shared pattern. For one mole of dilute gas, pressure times volume rises by the same amount, R, for every kelvin of warming.'],
+    [/^Pi$/i, 'How far does a wheel travel in one turn? Ancient geometers studied this same circle ratio. Archimedes narrowed its value by fitting polygons inside and outside a circle.'],
+    [/^Euler.s number/i, 'One route to e came from compound interest. Jacob Bernoulli studied what happens when interest is credited in ever smaller intervals.'],
+    [/^(?:vacuum )?speed of light/i, 'In 1676, Ole Rømer used shifts in the timing of eclipses of Jupiter’s moon Io to show that light takes time to travel.'],
+    [/^(?:permittivity|permeability) of free space$|^(?:electric|magnetic) constant of vacuum$/i, 'Maxwell connected experiments on electricity and magnetism to a wave prediction. The measured electric and magnetic constants together gave a speed close to the measured speed of light.'],
+    [/^Faraday constant$/i, 'Faraday passed current through liquids and weighed the material deposited at an electrode. The amount deposited tracked the total charge that flowed.'],
+    [/^cosmological constant/i, 'Einstein introduced Λ in 1917 while seeking a static universe. Today astronomers use it to model the observed acceleration of cosmic expansion.'],
+    [/^period-to-size ratio$/i, 'Kepler compared planetary orbits to find a rule linking a planet’s distance from the Sun to the length of its year. He published the relationship in 1619.']
+  ];
+
   var PI_TOKEN = function (does) { return { t: 'Pi', c: 'const', is: 'About 3.14159: the distance around any circle divided by the distance across it. Its digits never end and never repeat.', does: does }; };
   var ROOT = function (does) { return { t: 'Square root', c: 'op', role: 'Operator', is: 'Finds the number that, multiplied by itself, gives what is inside.', does: does }; };
 
@@ -1750,7 +1766,7 @@
     tokens: {
       '∇': { t: 'Curl (∇×)', c: 'op', role: 'Magnetic loop', is: 'Measures how strongly magnetic field lines wrap in circles around a wire or beam.', does: 'Point your right thumb along current J and your fingers curl the way B wraps.' },
       B: { t: 'Magnetic field', c: 'lhs', role: 'Looping magnetic field', is: 'Magnetic field strength in teslas (T).', does: 'Produced by either moving electric charges (J) or changing electric fields (∂E/∂t).' },
-      'μ_0': { t: 'Permeability of free space', c: 'const', role: 'Magnetic constant', is: 'Fixed constant 4π × 10⁻⁷ T·m/A.', does: 'Sets how strong a magnetic field a given electric current creates.' },
+      'μ_0': { t: 'Permeability of free space', c: 'const', role: 'Magnetic constant', is: 'Approximately 4π × 10⁻⁷ T·m/A.', does: 'Sets how strong a magnetic field a given electric current creates.' },
       J: { t: 'Electric current density', c: 'drive', role: 'Current per area', is: 'How much electric current flows through each square metre of wire, in A/m².', does: 'Double the current in a wire and the circling magnetic field doubles.' },
       'ε_0': { t: 'Permittivity of free space', c: 'const', role: 'Electric constant', is: 'Fixed constant ≈ 8.854 × 10⁻¹² C²/(N·m²).', does: 'Together, μ₀ε₀ equals 1/c², locking in the speed of light!' },
       '∂E': { t: 'Change in electric field', c: 'drive', role: 'Maxwell’s addition', is: 'Small change in electric field strength in empty space.', does: 'Because a changing E creates B and a changing B creates E, electromagnetic waves can fly across empty space.' },
@@ -1770,7 +1786,7 @@
       '0': { t: 'Zero magnetic monopoles', c: 'const', role: 'Closed loops only', is: 'Says there are no isolated north-only or south-only magnetic charges.', does: 'Every magnetic field line forms an unbroken loop.' },
       '∂B': { t: 'Changing magnetic field', c: 'drive', role: 'Magnetic change', is: 'Change in magnetic field over time.', does: 'Drives a swirling electric field (Faraday’s law) inside every generator.' },
       '∂t': { t: 'Time step', c: 'resist', role: 'Time interval', is: 'Tiny step of time in seconds.', does: 'Faster changes induce stronger swirling fields.' },
-      'μ_0': { t: 'Permeability of free space', c: 'const', role: 'Magnetic constant', is: 'Fixed magnetic constant 4π × 10⁻⁷ T·m/A.', does: 'Links current and changing electric fields to magnetic loops.' },
+      'μ_0': { t: 'Permeability of free space', c: 'const', role: 'Magnetic constant', is: 'Approximately 4π × 10⁻⁷ T·m/A.', does: 'Links current and changing electric fields to magnetic loops.' },
       J: { t: 'Current density', c: 'drive', role: 'Current flow', is: 'Current per unit cross-sectional area, in A/m².', does: 'Carries charge through wires and coils to build electromagnets.' },
       '∂E': { t: 'Changing electric field', c: 'drive', role: 'Maxwell’s wave term', is: 'Change in electric field over time.', does: 'Lets light waves keep propagating through empty space far from any wire.' }
     }
@@ -2653,7 +2669,7 @@
       c: { t: 'Speed of light in vacuum', c: 'lhs', role: 'Light speed', is: 'Exact speed of light and all electromagnetic waves: 299,792,458 m/s.', does: 'Maxwell discovered 1/√(μ₀ε₀) from electric and magnetic lab numbers alone — and it matched light speed!' },
       '1': { t: 'Unit numerator (1)', c: 'const', role: 'Inverse root', is: 'Forms 1 ÷ √(μ₀ε₀).', does: 'Smaller electric/magnetic resistance in space means faster light.' },
       '√': ROOT('Square root of μ₀ε₀ sits on the bottom, giving 299,792,458 m/s.'),
-      'μ_0': { t: 'Magnetic constant of vacuum', c: 'const', role: 'Magnetic response', is: 'Permeability of empty space: 4π × 10⁻⁷ N/A².', does: 'Sets how strongly empty space responds to currents and changing magnetic fields.' },
+      'μ_0': { t: 'Magnetic constant of vacuum', c: 'const', role: 'Magnetic response', is: 'Permeability of empty space: approximately 4π × 10⁻⁷ N/A².', does: 'Sets how strongly empty space responds to currents and changing magnetic fields.' },
       'ε_0': { t: 'Electric constant of vacuum', c: 'const', role: 'Electric response', is: 'Permittivity of empty space: 8.854 × 10⁻¹² F/m.', does: 'Sets how strongly empty space stores electric field energy.' },
       'λ': { t: 'Wavelength (lambda)', c: 'neutral', role: 'Wave length', is: 'Distance from crest to crest, in metres.', does: 'Multiplied by frequency f, it always equals c in vacuum.' },
       f: { t: 'Wave frequency', c: 'neutral', role: 'Wave cycles/sec', is: 'Vibrations per second, in hertz (Hz).', does: 'Higher frequency light (blue vs. red) has shorter wavelength λ so λf stays equal to c.' }
@@ -3177,7 +3193,7 @@
     id: 'boltzmann-entropy', title: "Boltzmann's entropy formula", match: ['S=klnW'], y: 'the entropy', first: 'W',
     tokens: {
       S: { t: 'Entropy', c: 'lhs', is: 'A measure of how many ways the atoms of a system could be arranged without it looking any different, in joules per kelvin.', does: 'More possible arrangements means higher entropy. Left alone, systems drift toward the states with the most arrangements.' },
-      k: { t: "Boltzmann's constant", c: 'const', is: 'A fixed number, 1.38 × 10⁻²³ J/K, that links the energy of single atoms to temperature.', does: 'It turns a pure count of arrangements into the units of entropy used in heat-engine physics.' },
+      k: { t: "Boltzmann's constant", c: 'const', is: 'About 1.38 × 10⁻²³ joules per kelvin. Multiply it by temperature in kelvins to get an energy scale for one particle.', does: 'W counts microscopic arrangements. Its logarithm has no units, so k puts entropy on the scale we measure in joules per kelvin. Doubling W adds k ln 2 to the entropy.' },
       ln: { t: 'Natural logarithm', c: 'op', is: 'A function that asks “what power of e (about 2.718) gives this number?” It grows very slowly.', does: 'It makes entropies add. Two systems together have W_1 × W_2 arrangements, and the logarithm turns that product into S_1 + S_2.' },
       W: { t: 'Number of microstates', c: 'drive', is: 'The number of different ways the atoms can be arranged that all give the same overall state. It is usually an astronomically large number.', does: 'More microstates means more entropy, but only through the logarithm: multiplying W by ten adds the same fixed amount to S each time.' }
     }
@@ -6755,6 +6771,8 @@
       roleEl.innerHTML = mathHtml(meta.role);
       stepCount.textContent = (idx + 1) + ' of ' + atomTokens.length;
       meaningEl.innerHTML = mathHtml(meta.meaning);
+      var origin = constantOrigins.find(function (entry) { return entry[0].test(meta.title); });
+      if (origin) meaningEl.appendChild(document.createTextNode(' ' + origin[1]));
       eqRoleEl.innerHTML = mathHtml(meta.equationRole);
       captionEl.innerHTML = mathHtml(meta.caption || '');
       canvas.setAttribute('aria-label', (meta.caption || meta.title).replace(/_/g, ' '));

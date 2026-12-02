@@ -8,7 +8,7 @@
   if (!canvas || !SF) return;
   var W = 640, H = 320;
   var ctx = RA.setupHiDpiCanvas(canvas, W, H).ctx;
-  var PANEL = 170, SPAN = 8, RATE = 100, DT = 1 / RATE; // seconds shown, sensor Hz
+  var PANEL = 206, SPAN = 8, RATE = 100, DT = 1 / RATE; // seconds shown, sensor Hz
   var DEG = SF.DEG;
   var ui = {
     alpha: document.getElementById('sf-alpha'), bias: document.getElementById('sf-bias'),
@@ -27,6 +27,8 @@
     comp: { color: '#b8d84b', width: 2.5, dash: [2, 4], label: 'Complementary', tag: 'COMP' },
     kalman: { color: '#f2bf3f', width: 2.5, dash: [14, 4, 2, 4], label: 'Kalman', tag: 'KALMAN' }
   };
+  // The robot body is drawn at this estimate; a dashed outline shows the real tilt.
+  var believe = 'comp';
   var t, truth, prevTruth, est, hist, running = !RA.reducedMotion, acc = 0, kf, lastErr = null, shockTimer = 0;
 
   function reset() {
@@ -86,29 +88,10 @@
     return !el || el.checked;
   }
 
-  function draw() {
-    RoboticsVisuals.floor(ctx, W, H, { step: 0 });
-    RoboticsVisuals.plate(ctx, 5, 5, PANEL - 8, H - 10, 7, '#0e213064', '#8cb8c44a');
-    RoboticsVisuals.plate(ctx, PANEL + 4, 5, W - PANEL - 9, H - 10, 7, '#0a1726a0', '#8cb8c44a');
-    // Left: the robot body, true tilt solid, estimates as ghost lines.
-    var cx = PANEL / 2, cy = H / 2 + 50;
-    ctx.fillStyle = '#29424b'; ctx.fillRect(12, cy + 22, PANEL - 24, 6);
-    // Protractor arc behind the robot
-    ctx.strokeStyle = 'rgba(112,200,229,.25)'; ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.arc(cx, cy, 128, -Math.PI / 2 - 0.8, -Math.PI / 2 + 0.8); ctx.stroke();
-    [-40, -20, 0, 20, 40].forEach(function (d) {
-      var a = -Math.PI / 2 + d / DEG;
-      ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * 122, cy + Math.sin(a) * 122); ctx.lineTo(cx + Math.cos(a) * 134, cy + Math.sin(a) * 134); ctx.stroke();
-    });
-    ['gyro', 'comp', 'kalman'].forEach(function (k) {
-      if (!visible(k)) return;
-      ctx.save(); ctx.translate(cx, cy); ctx.rotate(est[k]);
-      ctx.strokeStyle = SERIES[k].color; ctx.lineWidth = 2.5; ctx.setLineDash(SERIES[k].dash.length ? SERIES[k].dash : [5, 4]);
-      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -124); ctx.stroke(); ctx.restore();
-    });
-    ctx.setLineDash([]);
-    // Balancing robot: wheel, body, head with eyes, IMU chip
-    ctx.save(); ctx.translate(cx, cy); ctx.rotate(truth);
+  // Balancing robot: body, head with eyes, IMU chip, rotated about the wheel axle.
+  function drawBody(angle) {
+    var cx = PANEL / 2, cy = H / 2 + 58;
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(Math.max(-1.4, Math.min(1.4, angle)));
     RoboticsVisuals.plate(ctx, -18, -112, 36, 102, 10,
       RoboticsVisuals.gradient(ctx, -18, -112, 18, -10, ['#9ce7ec', '#2486a0', '#174354']), '#b9e9ee', 1.5);
     RoboticsVisuals.plate(ctx, -13, -74, 26, 46, 4, '#193745', '#76a8b7');
@@ -122,12 +105,49 @@
     RA.roundRect(ctx, -10, -62, 20, 16, 3); ctx.fillStyle = '#12202a'; ctx.fill();
     ctx.fillStyle = '#f2bf3f'; ctx.fillRect(-6, -58, 12, 8);
     ctx.restore();
+  }
+
+  function draw() {
+    RoboticsVisuals.floor(ctx, W, H, { step: 0 });
+    RoboticsVisuals.plate(ctx, 5, 5, PANEL - 8, H - 10, 7, '#0e213064', '#8cb8c44a');
+    RoboticsVisuals.plate(ctx, PANEL + 4, 5, W - PANEL - 9, H - 10, 7, '#0a1726a0', '#8cb8c44a');
+    // Left: the robot drawn where the chosen estimate says it is, over a dashed outline of the real tilt.
+    var cx = PANEL / 2, cy = H / 2 + 58, shown = est[believe], col = SERIES[believe].color;
+    ctx.fillStyle = '#29424b'; ctx.fillRect(12, cy + 22, PANEL - 24, 6);
+    // Protractor arc behind the robot
+    ctx.strokeStyle = 'rgba(112,200,229,.3)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.arc(cx, cy, 128, -Math.PI / 2 - 0.8, -Math.PI / 2 + 0.8); ctx.stroke();
+    ctx.fillStyle = '#8fa7a4'; ctx.font = '9px IBM Plex Mono, monospace'; ctx.textAlign = 'center';
+    [-40, -20, 0, 20, 40].forEach(function (d) {
+      var a = -Math.PI / 2 + d / DEG;
+      ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * 122, cy + Math.sin(a) * 122); ctx.lineTo(cx + Math.cos(a) * 134, cy + Math.sin(a) * 134); ctx.stroke();
+      ctx.fillText(d + '°', cx + Math.cos(a) * 144, cy + Math.sin(a) * 144 + 3);
+    });
+    // The gap between belief and truth, as a shaded wedge
+    var aTrue = -Math.PI / 2 + truth, aShown = -Math.PI / 2 + Math.max(-1.4, Math.min(1.4, shown));
+    var off = (shown - truth) * DEG;
+    if (Math.abs(off) > 0.3) {
+      ctx.fillStyle = col; ctx.globalAlpha = 0.28;
+      ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, 120, Math.min(aTrue, aShown), Math.max(aTrue, aShown)); ctx.closePath(); ctx.fill();
+      ctx.globalAlpha = 1; ctx.strokeStyle = col; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(cx, cy, 120, Math.min(aTrue, aShown), Math.max(aTrue, aShown)); ctx.stroke();
+    }
+    drawBody(shown);
+    // Reference outline: the actual tilt, on top so it stays visible
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(truth);
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.2; ctx.setLineDash([6, 4]);
+    RA.roundRect(ctx, -20, -114, 40, 106, 11); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, -8); ctx.lineTo(0, -134); ctx.stroke();
+    ctx.setLineDash([]); ctx.restore();
     RoboticsVisuals.shadow(ctx, cx + 3, cy + 24, 26, 8);
     RoboticsVisuals.disc(ctx, cx, cy + 8, 17, '#0b1418');
     RoboticsVisuals.joint(ctx, cx, cy + 8, 11);
-    ctx.fillStyle = '#d4e0df'; ctx.font = '600 11px IBM Plex Mono, monospace'; ctx.textAlign = 'center';
-    ctx.fillText('tilt ' + (truth * DEG).toFixed(1) + '°', cx, 24);
-    ctx.fillStyle = '#8fa7a4'; ctx.fillText('yellow chip = IMU', cx, H - 10);
+    ctx.textAlign = 'center'; ctx.font = '700 11px IBM Plex Mono, monospace';
+    ctx.fillStyle = col; ctx.fillText(SERIES[believe].tag + ' says ' + (shown * DEG).toFixed(1) + '°', cx, 20);
+    ctx.fillStyle = '#e8f6fb'; ctx.font = '600 11px IBM Plex Mono, monospace';
+    ctx.fillText('real ' + (truth * DEG).toFixed(1) + '° (dashed)', cx, 35);
+    ctx.fillStyle = Math.abs(off) > 5 ? '#ff9a8a' : '#b8d84b'; ctx.font = '700 11px IBM Plex Mono, monospace';
+    ctx.fillText(Math.abs(off) > 60 ? 'off by > 60°' : 'off by ' + Math.abs(off).toFixed(1) + '°', cx, H - 12);
 
     // Right: strip chart.
     var x0 = PANEL + 10, x1 = W - 10, y0 = 14, y1 = H - 20, range = 45;
@@ -148,7 +168,9 @@
     var labels = [];
     ['accel', 'gyro', 'comp', 'kalman', 'truth'].forEach(function (k) {
       if (!visible(k) || hist.length < 2) return;
-      ctx.strokeStyle = SERIES[k].color; ctx.lineWidth = SERIES[k].width; ctx.globalAlpha = k === 'accel' ? 0.7 : 1;
+      var focus = k === believe || k === 'truth';
+      ctx.strokeStyle = SERIES[k].color; ctx.lineWidth = SERIES[k].width + (k === believe ? 1.5 : 0);
+      ctx.globalAlpha = focus ? (k === 'accel' ? 0.85 : 1) : 0.4;
       ctx.setLineDash(SERIES[k].dash);
       ctx.beginPath();
       hist.forEach(function (h, i) { if (i) ctx.lineTo(X(h.t), Y(h[k])); else ctx.moveTo(X(h.t), Y(h[k])); });
@@ -200,6 +222,17 @@
       RA.announce('Injecting 0.25 second lateral shock disturbance to the accelerometer.', true);
     });
   }
+  var believeBtns = document.querySelectorAll('[data-sf-believe]');
+  believeBtns.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      believe = btn.dataset.sfBelieve;
+      believeBtns.forEach(function (b) { b.setAttribute('aria-pressed', String(b === btn)); });
+      var box = document.querySelector('[data-sf-show="' + believe + '"]');
+      if (box) box.checked = true;
+      if (!running) draw();
+      RA.announce('Robot drawn from the ' + SERIES[believe].label.toLowerCase() + ' estimate. The dashed outline is the real tilt.', false);
+    });
+  });
   ui.motion.addEventListener('change', function () { ui.tilt.disabled = ui.motion.value !== 'manual'; });
   ui.reset.addEventListener('click', reset);
   function syncRun() {

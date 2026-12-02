@@ -87,12 +87,21 @@
 
           <section class="ra-card" style="--ra-accent:var(--ra-lime);">
             <p class="ra-label">Sim · Tilt estimator</p><h2>Fuse a gyro and an accelerometer</h2>
-            <p data-ra-for="explorer">The robot wobbles on its wheel. Each colored line is a guess of how much it leans. The <strong>white</strong> line is the real answer. Turn lines on and off with the checkboxes. Which guess stays closest to white?</p>
-            <p data-ra-for="builder engineer">The blue robot body wobbles. Its IMU reads 100 times a second. Each line is a different way to <em>estimate</em> the tilt. The white line is the truth, which a real robot never gets to see. Watch the scoreboard below the chart.</p>
+            <p data-ra-for="explorer">The robot wobbles on its wheel. Pick a sensor and the robot is drawn where <em>that sensor</em> thinks it is; the <strong>dashed white outline</strong> is where it really is. On the chart, each colored line is a guess and the <strong>white</strong> line is the real answer. Turn lines on and off with the checkboxes. Which guess stays closest to white?</p>
+            <p data-ra-for="builder engineer">The robot body wobbles and its IMU reads 100 times a second. Switch the robot between raw gyro, accelerometer and fused estimates: the solid body is what the controller believes, the dashed outline is the actual tilt. Each chart line is a different way to <em>estimate</em> the tilt. The white line is the truth, which a real robot never gets to see. Watch the scoreboard below the chart.</p>
             <div class="ra-sim">
               <div class="ra-sim-grid">
                 <div>
-                  <canvas id="sf-canvas" width="640" height="320" role="img" aria-label="Left: a balancing robot tilting, with dashed lines for each estimate. Right: a scrolling chart of the true tilt and each estimate over the last 8 seconds. Press Describe the chart for a summary."></canvas>
+                  <div class="sf-believe" role="group" aria-labelledby="sf-believe-label">
+                    <span id="sf-believe-label" class="sf-believe-label">Draw the robot where this sensor says it is:</span>
+                    <div class="ra-btns">
+                      <button class="ra-btn sf-believe-btn" type="button" data-sf-believe="gyro" aria-pressed="false" style="--sf-c:#ff9a6b">Raw gyro</button>
+                      <button class="ra-btn sf-believe-btn" type="button" data-sf-believe="accel" aria-pressed="false" style="--sf-c:#70c8e5">Accelerometer</button>
+                      <button class="ra-btn sf-believe-btn" type="button" data-sf-believe="comp" aria-pressed="true" style="--sf-c:#b8d84b">Fused (complementary)</button>
+                      <button class="ra-btn sf-believe-btn" type="button" data-sf-believe="kalman" aria-pressed="false" style="--sf-c:#f2bf3f">Fused (Kalman)</button>
+                    </div>
+                  </div>
+                  <canvas id="sf-canvas" width="640" height="320" role="img" aria-label="Left: a balancing robot drawn at the tilt the chosen sensor estimate reports, with a dashed outline at its real tilt and the gap between them shaded. Right: a scrolling chart of the true tilt and each estimate over the last 8 seconds. Press Describe the chart for a summary."></canvas>
                   <p class="ra-readout" id="sf-readout" aria-live="off" data-ra-for="builder engineer"></p>
                   <div class="ra-btns" style="margin-top:.5rem;"><button class="ra-btn" id="sf-describe" type="button">Describe the chart</button></div>
                   <p class="ra-readout" id="sf-description"></p>

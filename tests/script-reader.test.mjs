@@ -54,6 +54,69 @@ test('a PDF keeps its own page numbers', () => {
   assert.equal(p.lines[lineOf(p, 'MARA')].page, 1);
 });
 
+// A fake pdf.js page: [text, y, x?, italic?] per item, 12pt type.
+const pdfPage = rows => rows.map(([str, y, x = 72, italic = false]) => ({ str, x, y, w: str.length * 6, h: 12, italic }));
+const kindOf = (p, text) => p.lines[lineOf(p, text)].kind;
+
+test('a published play PDF: running headers, page numbers and italic directions', () => {
+  const body = n => [
+    ['THE LIGHTHOUSE KEEPER', 760, 200], [`Act One`, 746, 260],
+    ['MARA. Keep the lamp lit, Jonah.', 700],
+    ['She crosses to the window and', 672, 72, true], ['looks out at the storm.', 658, 72, true],
+    ['JONAH. I', 630], ['never', 630, 124, true], ['said I wouldn’t.', 630, 160],
+    ['MARA.', 602], ['Quietly.', 602, 112, true], ['Then do it.', 602, 166],
+    [String(n), 40, 300]
+  ];
+  const text = C.pdfPagesToText([pdfPage(body(1)), pdfPage(body(2)), pdfPage(body(3))]);
+  assert.doesNotMatch(text, /LIGHTHOUSE KEEPER|Act One/, 'the running header is dropped');
+  assert.doesNotMatch(text, /^\d$/m, 'page numbers are dropped');
+  assert.match(text, /^\(She crosses to the window and looks out at the storm\.\)$/m, 'an italic block becomes one ( ) direction, rewrapped');
+  assert.match(text, /JONAH\. I never said I wouldn’t\./, 'italics mid-speech are emphasis, left alone');
+  assert.match(text, /MARA\. \(Quietly\.\) Then do it\./, 'an italic aside after the name is bracketed');
+  const p = C.parseScript(text);
+  assert.equal(kindOf(p, 'She crosses'), 'direction');
+  assert.equal(kindOf(p, 'looks out at'), 'direction');
+  assert.equal(kindOf(p, 'Keep the lamp'), 'dialogue');
+  assert.equal(p.lines[lineOf(p, 'Then do it')].speaker, 'MARA');
+  assert.equal(p.lines[lineOf(p, 'Then do it')].page, 1);
+});
+
+test('a header that is also a speaker is kept, and two pages are too few to call anything running', () => {
+  // A two-hander: MARA's name often opens a page, and is all over the body too.
+  const page = n => pdfPage([['MARA', 760, 250], [`Line ${n}.`, 746], ['JONAH', 600, 250], ['What?', 586],
+    ['MARA', 400, 250], ['Nothing.', 386], [`${n}`, 40, 300]]);
+  const text = C.pdfPagesToText([page(1), page(2), page(3), page(4)]);
+  assert.equal(text.match(/^\f?MARA$/gm).length, 8);
+  assert.doesNotMatch(text, /^\d$/m);
+  const short = C.pdfPagesToText([pdfPage([['MY PLAY', 760], ['MARA', 700]]), pdfPage([['MY PLAY', 760], ['JONAH', 700]])]);
+  assert.match(short, /MY PLAY/);
+});
+
+test('when everything is italic, italics mean nothing', () => {
+  const text = C.pdfPagesToText([pdfPage([['MARA', 700, 250, true], ['Keep the lamp lit.', 686, 72, true]])]);
+  assert.doesNotMatch(text, /\(/);
+});
+
+test('gutter speakers, hyphenation, scene numbers and (MORE)', () => {
+  const text = C.pdfPagesToText([pdfPage([
+    ['12', 720, 40], ['INT. LIGHTHOUSE - NIGHT', 720, 72], ['12', 720, 540],
+    ['MARA', 690], ['The lamp has been burning for a hun-', 690, 180],
+    ['dred years, and it will not go out.', 676, 180],
+    ['JONAH', 648], ['He laughs.', 648, 180, true],
+    ['JONAH.', 620], ['Well-', 620, 180], ['Known keepers never sleep.', 606, 180],
+    ['(MORE)', 560, 250]
+  ])]);
+  assert.match(text, /^INT\. LIGHTHOUSE - NIGHT$/m, 'scene numbers in both margins are cut');
+  assert.match(text, /^MARA\nThe lamp has been burning for a hundred years, and it will not go out\.$/m, 'a gutter name gets its own line; the speech is rewrapped and the hyphenated word is whole');
+  assert.match(text, /^JONAH\n\(He laughs\.\)$/m, 'an all-italic speech beside a name is a direction');
+  assert.match(text, /^JONAH\nWell-\nKnown/m, 'a hyphen before a capital is a real hyphen; the dot after a gutter name goes');
+  assert.doesNotMatch(text, /MORE/);
+  const p = C.parseScript(text);
+  assert.equal(p.scenes[0].title, 'INT. LIGHTHOUSE - NIGHT');
+  assert.equal(C.speakerOf(p.lines, lineOf(p, 'hundred years')), 'MARA');
+  assert.equal(kindOf(p, '(He laughs.)'), 'direction');
+});
+
 test('ranges trim whitespace and quote across lines', () => {
   const p = C.parseScript('MARA\nKeep the light burning,\nand keep our nerve.');
   const r = C.normalizeRange(p.lines, { line: 1, offset: 9 }, { line: 2, offset: 8 });
@@ -155,4 +218,47 @@ test('every cue department maps to a Cue Sheets department and real desks', () =
   }
   const binder = fs.readFileSync(new URL('../assets/js/lessons/show-binder.js', import.meta.url), 'utf8');
   for (const k of Object.keys(C.DESKS)) assert.match(binder, new RegExp(`\\b${k}: \\[`), `${k} is a Show Binder desk`);
+});
+
+test('wrapped prose runs on; verse and lyrics keep their lines', () => {
+  // Prose: every row but a paragraph's last reaches the right edge (~x 540).
+  const prose = [
+    ['MARA. The lamp has been burning for a hundred years and more, and I', 700],
+    ['have kept it for fifty of them. Your grandfather kept it before me, and', 686],
+    ['his mother before him. Now it is yours.', 672],
+    ['JONAH. Gran, I am not ready for it, not tonight, not with the storm and', 644],
+    ['the boat late. Ask me again tomorrow.', 630]
+  ].map(([t, y]) => [t, y, 72]);
+  // Verse: lines of different lengths, each starting with a capital.
+  const verse = [
+    ['MARA. To keep the light is not to own the sea,', 560],
+    ['But only to be honest with the dark,', 546],
+    ['And tell each ship the truth about the rocks.', 532],
+    ['JONAH. Then tell me, Gran: who tells the keeper', 504],
+    ['when to sleep?', 490]
+  ].map(([t, y]) => [t, y, 72]);
+  const text = C.pdfPagesToText([pdfPage([...prose, ...verse])]);
+  assert.match(text, /^MARA\. The lamp .* and I have kept it .* Now it is yours\.$/m, 'a wrapped speech is one line');
+  assert.match(text, /^JONAH\. Gran, I am not ready .* storm and the boat late\. Ask me again tomorrow\.$/m, 'a new speaker starts a new line');
+  assert.match(text, /^MARA\. To keep the light is not to own the sea,\nBut only to be honest with the dark,\nAnd tell each ship/m, 'verse keeps its line breaks');
+  assert.match(text, /who tells the keeper\nwhen to sleep\?$/m, 'a short line keeps its break: a verse line may end anywhere');
+});
+
+test('an italic font is recognised from its own tables', () => {
+  // A table directory with one table, then the table: enough of a font file to read.
+  const font = (tag, at, value, bytes = 64) => {
+    const d = new Uint8Array(28 + bytes), v = new DataView(d.buffer);
+    v.setUint16(4, 1);
+    [...tag].forEach((ch, i) => { d[12 + i] = ch.charCodeAt(0); });
+    v.setUint32(20, 28); v.setUint32(24, bytes);
+    if (at === 4) v.setInt32(28 + at, value); else v.setUint16(28 + at, value);
+    return d;
+  };
+  assert.equal(C.fontDataIsItalic(font('post', 4, -16 * 65536)), true, 'an italic angle');
+  assert.equal(C.fontDataIsItalic(font('OS/2', 62, 1, 96)), true, 'the fsSelection italic bit');
+  assert.equal(C.fontDataIsItalic(font('head', 44, 2)), true, 'the macStyle italic bit');
+  assert.equal(C.fontDataIsItalic(font('head', 44, 1)), false, 'bold is not italic');
+  assert.equal(C.fontDataIsItalic(font('post', 4, 0)), false);
+  assert.equal(C.fontDataIsItalic(new Uint8Array(4)), false, 'a scrap of a file is not italic');
+  assert.equal(C.fontDataIsItalic(null), false);
 });

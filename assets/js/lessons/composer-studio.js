@@ -30,6 +30,26 @@
   // Keep the score immediately below a small selection row on every composer page.
   const primaryFields = workspace.querySelector('.bv-fields');
   primaryFields.classList.add('bv-primary-fields');
+  primaryFields.id = 'bv-piece-options';
+  const sidebarButton = document.createElement('button');
+  sidebarButton.type = 'button';
+  sidebarButton.className = 'bv-sidebar-toggle';
+  sidebarButton.setAttribute('aria-controls', primaryFields.id);
+  const sidebarKey = 'classroomos:composer-sidebar-collapsed';
+  function setSidebar(collapsed) {
+    workspace.classList.toggle('bv-sidebar-collapsed', collapsed);
+    sidebarButton.setAttribute('aria-expanded', String(!collapsed));
+    sidebarButton.textContent = collapsed ? '‹ Piece options' : 'Hide sidebar ›';
+  }
+  let sidebarCollapsed = false;
+  try { sidebarCollapsed = localStorage.getItem(sidebarKey) === 'true'; } catch {}
+  setSidebar(sidebarCollapsed);
+  sidebarButton.addEventListener('click', () => {
+    const collapsed = !workspace.classList.contains('bv-sidebar-collapsed');
+    setSidebar(collapsed);
+    try { localStorage.setItem(sidebarKey, String(collapsed)); } catch {}
+  });
+  primaryFields.before(sidebarButton);
   const settings = document.createElement('details'); settings.className = 'bv-settings';
   const settingsTitle = document.createElement('summary'); settingsTitle.textContent = 'Print Here!';
   const settingsBody = document.createElement('div'); settingsBody.className = 'bv-settings-body';
@@ -235,7 +255,7 @@
       } : undefined;
       player = ScoreEngine.render(host, result, {
         practiceId: src.id + (src.guitarArrangement && ['guitar', 'guitar-solo'].includes(m) ? ':guitar' : src.pianoArrangement && m === 'piano' ? ':piano' : ''),
-        defaultLayout: 'lines',
+        defaultLayout: 'page',
         violinFingering
       });
       if (!player) throw new Error('The score could not be prepared.');

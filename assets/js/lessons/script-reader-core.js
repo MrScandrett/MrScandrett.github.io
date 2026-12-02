@@ -159,13 +159,26 @@
 
   // ---------------------------------------------------------------- PDF text
 
-  // pdf.js text items ({ str, x, y, h }) for each page → plain text, one form feed per page.
-  // Items on the same baseline (within half a line) join; a wide gap between them keeps a space.
+  // pdf.js text items ({ str, x, y, w, h, italic }) for each page → plain text, one form feed
+  // per page. What a printed script shows with layout and type is rewritten as the plain-text
+  // conventions parseScript reads:
+  //   • items on one baseline join into a row; a wide gap keeps a space
+  //   • running headers/footers (the title or "Act One" on every page), page numbers, and a
+  //     screenplay's (MORE) / CONTINUED: are dropped; scene numbers in the margins are cut
+  //   • a speaker's name alone in a left gutter, the speech beside it, gets a line of its own
+  //   • lines set wholly in italics (a published play's stage directions) are put in ( ),
+  //     as is an italic aside right after a speaker's name; italics mid-speech are emphasis
+  //     and stay as they are
+  //   • lines the PDF wrapped are joined, so the reader rewraps them to the screen (verse and
+  //     lyrics keep their line breaks), and a word hyphenated across two lines is whole again
+  const PAGE_NUMBER_RE = /^(?:page\s+)?[-–—([]?\s*(?:\d{1,4}|(?=[ivxlc])c{0,3}(?:xc|xl|l?x{0,3})(?:ix|iv|v?i{0,3}))\s*[-–—)\]]?\.?$/i;
+  const CONTINUED_RE = /^\(?(?:MORE|CONTINUED|CONT['’]?D)\)?:?$|^CONTINUED:?\s*\(\d+\)$/i;
+  const GUTTER_NAME_RE = /^[A-Z][A-Z0-9 .'’&\-]{0,30}[A-Z0-9.'’:]$/;
+
   function pdfPagesToText(pages) {
-    const out = [];
-    for (const items of pages) {
+    const pageRows = pages.map(items => {
       const rows = [];
-      const sorted = items.filter(it => it && typeof it.str === 'string' && it.str.trim())
+      const sorted = (items || []).filter(it => it && typeof it.str === 'string' && it.str.trim())
         .slice().sort((a, b) => b.y - a.y || a.x - b.x);
       for (const it of sorted) {
         const h = Math.max(4, it.h || 10);
@@ -173,24 +186,176 @@
         if (row) row.items.push(it); else rows.push({ y: it.y, h, items: [it] });
       }
       rows.sort((a, b) => b.y - a.y);
-      const text = [];
-      let lastY = null, lastH = 10;
       for (const row of rows) {
         row.items.sort((a, b) => a.x - b.x);
-        let s = '', end = null;
-        for (const it of row.items) {
-          if (end !== null && it.x - end > 1.5 && !/\s$/.test(s) && !/^\s/.test(it.str)) s += ' ';
-          s += it.str;
-          end = it.x + (it.w || it.str.length * row.h * 0.5);
-        }
-        // A gap of more than ~1.6 lines is a paragraph break.
-        if (lastY !== null && lastY - row.y > lastH * 1.6) text.push('');
-        text.push(s.replace(/\s+$/, ''));
-        lastY = row.y; lastH = row.h;
+        row.text = joinItems(row.items, row.h);
+        row.key = row.text.toLowerCase().replace(/\d+/g, '#').replace(/\s+/g, ' ').trim();
       }
+      return rows;
+    });
+
+    // Italics only mean something when most of the text is upright.
+    let all = 0, slanted = 0;
+    for (const rows of pageRows) for (const r of rows) for (const it of r.items) {
+      const n = it.str.trim().length; all += n; if (it.italic) slanted += n;
+    }
+    const useItalic = slanted > 0 && slanted < all * 0.6;
+
+    // Running headers and footers: the top or bottom two rows of a page whose words (numbers
+    // aside) come back at the edge of many pages and hardly ever in the body.
+    const edge = new Map(), body = new Map();
+    const bump = (m, k) => m.set(k, (m.get(k) || 0) + 1);
+    let top = -Infinity, bottom = Infinity;
+    for (const rows of pageRows) for (const r of rows) { top = Math.max(top, r.y); bottom = Math.min(bottom, r.y); }
+    const band = (top - bottom) * 0.12;
+    pageRows.forEach(rows => rows.forEach((r, i) => {
+      r.edge = (i < 2 && r.y >= top - band) || (i >= rows.length - 2 && r.y <= bottom + band);
+      bump(r.edge ? edge : body, r.key);
+    }));
+    const printed = pageRows.filter(r => r.length).length;
+    const running = k => printed >= 3 && edge.get(k) >= Math.max(3, printed * 0.4) && (body.get(k) || 0) < edge.get(k) * 0.25;
+    const keptRows = pageRows.map(rows => rows.filter(r => !(r.edge && (PAGE_NUMBER_RE.test(r.text.trim()) || running(r.key))) &&
+      !CONTINUED_RE.test(r.text.trim())));
+
+    // Each row's text column: split off a gutter name, then note where the text starts and ends.
+    for (const rows of keptRows) for (const row of rows) {
+      row.name = ''; row.body = row.items;
+      const first = row.items[0];
+      if (row.items.length > 1 && GUTTER_NAME_RE.test(first.str.trim()) && isUpper(first.str) &&
+          first.str.trim().split(/\s+/).length <= 4 && !SCENE_RE.test(first.str.trim())) {
+        const gap = row.items[1].x - itemEnd(first, row.h);
+        if (gap > row.h * 2) { row.name = first.str.trim().replace(/\.$/, ''); row.body = row.items.slice(1); }
+      }
+      row.left = row.body[0].x;
+      row.right = itemEnd(row.body[row.body.length - 1], row.h);
+      row.column = Math.round(row.left / 6);
+    }
+    // Wrapped prose fills its column to (nearly) the right edge, line after line; verse and
+    // lyrics stop short at different places. So per column (rows starting at the same x):
+    // the furthest right edge, and whether most rows reach it.
+    const columns = new Map();
+    for (const rows of keptRows) for (const r of rows) {
+      const c = columns.get(r.column) || { right: -Infinity, rows: [] };
+      c.right = Math.max(c.right, r.right); c.rows.push(r); columns.set(r.column, c);
+    }
+    for (const c of columns.values()) {
+      for (const r of c.rows) r.full = r.right >= c.right - Math.max(r.h * 3, (c.right - r.left) * 0.15);
+      c.prose = c.rows.length >= 4 && c.rows.filter(r => r.full).length >= c.rows.length * 0.4;
+      for (const r of c.rows) r.prose = c.prose;
+    }
+
+    const out = [];
+    for (const kept of keptRows) {
+      const text = [], meta = [];
+      const push = (line, m) => { text.push(line); meta.push(m || {}); };
+      let lastY = null, lastH = 10, block = null;
+      const closeBlock = () => { if (block) { text[block.end] += ')'; block = null; } };
+      for (const row of kept) {
+        // A gap of more than ~1.6 lines is a paragraph break.
+        if (lastY !== null && lastY - row.y > lastH * 1.6) { closeBlock(); push(''); }
+        lastY = row.y; lastH = row.h;
+        const { name, body: items } = row;
+        const first = items[0];
+        let line = joinItems(items, row.h, useItalic && name ? 'lead' : useItalic && !name && /[.:]$/.test(first.str.trim()) && isUpper(first.str) ? 'after-name' : '');
+        // "12  INT. KITCHEN - NIGHT  12": scene numbers printed in both margins.
+        line = line.replace(/^\s*(\d{1,4}[A-Z]?)\s+((?:INT|EXT|I\/E)\b.*?)(?:\s+\1)?\s*$/i, '$2');
+        const m = { full: row.full, prose: row.prose, column: row.column };
+        const wholeItalic = useItalic && items.every(it => it.italic || !it.str.trim());
+        if (name) {
+          closeBlock(); push(name, { stop: true });
+          // The whole speech beside the name is italic: it is a direction, not a line.
+          if (wholeItalic && !/^\s*[([]/.test(line)) line = '(' + line.trim() + ')';
+        }
+        if (wholeItalic && !name) {
+          const t = line.trim();
+          if (block) { block.end = text.length; push(line, m); continue; }
+          if (!/^[([]/.test(t) && !SCENE_RE.test(t) && !isUpper(t)) {
+            block = { end: text.length };
+            push('(' + line.replace(/^\s+/, ''), m);
+            continue;
+          }
+        } else closeBlock();
+        push(line.replace(/\s+$/, ''), m);
+      }
+      closeBlock();
+      reflow(text, meta);
       out.push(text.join('\n'));
     }
     return out.join('\n\f');
+  }
+
+  const itemEnd = (it, h) => it.x + (it.w || it.str.length * h * 0.5);
+
+  // A row that can't be the middle of someone's speech: a heading, a name, a new speaker.
+  function startsSomething(t) {
+    t = t.trim();
+    if (!t || SCENE_RE.test(t) || isUpper(t) || /^[([]/.test(t)) return true;
+    const inline = INLINE_RE.exec(t);
+    return !!(inline && isUpper(inline[1]));
+  }
+
+  // Lines the PDF wrapped become one line again, so the reader wraps them to the screen:
+  // a row that fills its column runs on into the next one in the same column. In a prose
+  // column that's enough; in a column of verse or lyrics only a lowercase start runs on.
+  // A word hyphenated at the end of a line ("con-" / "tinue") is joined back up either way.
+  function reflow(text, meta) {
+    for (let i = 0; i < text.length - 1;) {
+      const a = meta[i], b = meta[i + 1], cur = text[i], next = text[i + 1];
+      const hyphen = /[A-Za-z][-\u00ad]$/.test(cur) && !/\s-$|--$/.test(cur) && /^[a-z]/.test(next);
+      const open = cur.split('(').length > cur.split(')').length;   // inside a ( direction ) still
+      const runOn = !a.stop && !b.stop && a.full && a.column === b.column && next.trim() &&
+        !(startsSomething(next) && !open) && !(isUpper(cur.trim()) || SCENE_RE.test(cur.trim())) &&
+        (a.prose || /^[a-z]/.test(next));
+      if (runOn) {
+        text[i] = hyphen ? cur.slice(0, -1) + next.trimStart() : cur.replace(/\s+$/, '') + ' ' + next.trimStart();
+        meta[i] = Object.assign({}, b, { stop: false });
+        text.splice(i + 1, 1); meta.splice(i + 1, 1);
+        continue;
+      }
+      if (hyphen) {   // a short line ending in a hyphen: pull the rest of the word up
+        const word = /^([^\s]*)\s*/.exec(next);
+        text[i] = cur.slice(0, -1) + word[1];
+        text[i + 1] = next.slice(word[0].length);
+        if (!text[i + 1]) { text.splice(i + 1, 1); meta.splice(i + 1, 1); continue; }
+      }
+      i++;
+    }
+  }
+
+  // Is this OpenType/TrueType file an italic face? pdf.js converts every PDF font to OpenType
+  // and writes the PDF's own italic angle and style bits into it, but doesn't report them.
+  function fontDataIsItalic(data) {
+    try {
+      if (!data || data.length < 12) return false;
+      const v = new DataView(data.buffer, data.byteOffset, data.byteLength);
+      const n = v.getUint16(4);
+      let italic = false;
+      for (let i = 0; i < n && 28 + 16 * i <= data.length; i++) {
+        const r = 12 + 16 * i;
+        const tag = String.fromCharCode(data[r], data[r + 1], data[r + 2], data[r + 3]);
+        const off = v.getUint32(r + 8);
+        if (tag === 'post' && off + 8 <= data.length && v.getInt32(off + 4) !== 0) italic = true;     // italicAngle
+        if (tag === 'OS/2' && off + 64 <= data.length && (v.getUint16(off + 62) & 1)) italic = true;  // fsSelection ITALIC
+        if (tag === 'head' && off + 46 <= data.length && (v.getUint16(off + 44) & 2)) italic = true;  // macStyle italic
+      }
+      return italic;
+    } catch { return false; }
+  }
+
+  // One row's items as text. `italics`: 'lead' brackets an italic run that opens the row,
+  // 'after-name' one that follows the first item (a speaker's "MARA." or "MARA:").
+  function joinItems(items, h, italics) {
+    let s = '', end = null, open = false;
+    items.forEach((it, i) => {
+      const lead = italics === 'lead' ? i === 0 : italics === 'after-name' ? i === 1 : false;
+      if (open && !it.italic) { s = s.replace(/\s+$/, '') + ')'; open = false; }
+      if (end !== null && it.x - end > 1.5 && !/\s$/.test(s) && !/^\s/.test(it.str)) s += ' ';
+      if (lead && it.italic && !/^\s*[([]/.test(it.str) && items.slice(i).some(o => !o.italic && o.str.trim())) {
+        s += '(' + it.str.replace(/^\s+/, ''); open = true;
+      } else s += it.str;
+      end = it.x + (it.w || it.str.length * h * 0.5);
+    });
+    return s.replace(/\s+$/, '');
   }
 
   // ---------------------------------------------------------------- anchors
@@ -443,7 +608,7 @@
 
   return {
     LINES_PER_PAGE, DESKS, DEPARTMENTS, COLORS, department,
-    normalizeText, parseScript, speakerOf, pdfPagesToText,
+    normalizeText, parseScript, speakerOf, pdfPagesToText, fontDataIsItalic,
     rangeText, normalizeRange, resolveAnchor, segmentsForLine, compare,
     cueLabel, nextCueNumber, standbyLineFor, inboxItem,
     cleanAnnotation, cleanRecord, storageKey, itemsForDesk

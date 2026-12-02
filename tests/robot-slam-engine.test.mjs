@@ -61,3 +61,36 @@ test('lowVarianceResample preserves weight distribution deterministically given 
   const near10 = res.filter((p) => p.x === 10).length;
   assert.equal(near10, 9);
 });
+
+test('alignScans undoes odometry drift so the same wall stops appearing twice', () => {
+  const world = [
+    { x: 0, y: 0, w: 640, h: 8 }, { x: 0, y: 392, w: 640, h: 8 },
+    { x: 0, y: 0, w: 8, h: 400 }, { x: 632, y: 0, w: 8, h: 400 },
+    { x: 150, y: 8, w: 12, h: 150 }, { x: 150, y: 240, w: 12, h: 152 },
+    { x: 300, y: 120, w: 160, h: 14 }, { x: 380, y: 134, w: 14, h: 110 }
+  ];
+  function scanFrom(pose, plotPose) {
+    const pts = [];
+    for (let k = 0; k < 90; k++) {
+      const rel = -Math.PI + (k + 0.5) * (2 * Math.PI / 90);
+      const z = SLAM.rayCast(pose.x, pose.y, pose.a + rel, world, 260);
+      if (z >= 260) continue;
+      pts.push({ x: plotPose.x + Math.cos(plotPose.a + rel) * z, y: plotPose.y + Math.sin(plotPose.a + rel) * z });
+    }
+    return pts;
+  }
+  const A = { x: 225, y: 205, a: 0 };
+  const B = { x: 318, y: 214, a: 0.42 };
+  const drifted = { x: 340, y: 226, a: 0.54 }; // odometry overshot and over-turned
+  const ref = scanFrom(A, A);
+  const cur = scanFrom(B, drifted);
+  const before = SLAM.scanMismatch(ref, cur);
+  assert.ok(before > 8, `drift should double the walls (${before.toFixed(1)} px)`);
+
+  const fit = SLAM.alignScans(ref, cur);
+  const fixed = fit.apply(drifted);
+  assert.ok(Math.hypot(fixed.x - B.x, fixed.y - B.y) < 4, `position recovered (${fixed.x.toFixed(1)}, ${fixed.y.toFixed(1)})`);
+  assert.ok(Math.abs(drifted.a + fit.da - B.a) < 0.03, 'heading recovered');
+  const after = SLAM.scanMismatch(ref, cur.map(fit.apply));
+  assert.ok(after < before / 2, `mismatch ${before.toFixed(1)} → ${after.toFixed(1)} px`);
+});

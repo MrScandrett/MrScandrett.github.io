@@ -369,7 +369,8 @@
   window.addEventListener('afterprint', () => { printed.forEach(section => setFold(section, false)); printed = []; });
   buildHome();
   const home = pages[pages.length - 1].panel;
-  show(home, { scroll: false });
+  const initial = pages.find(item => item.label === app.dataset.initialActivity);
+  show(initial?.panel || home, { scroll: false });
   // A homework QR link (drums.html#g1=…) opens straight into Build a beat with that groove.
   const linked = app.querySelector('.dr-player[data-from-link]');
   if (linked) { const item = pages.find(entry => entry.panel.contains(linked)); if (item) show(item.panel); }

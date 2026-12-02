@@ -163,11 +163,12 @@
       { x: 640, y: 90, w: 60, h: 60 }
     ];
 
-    var cfg = { sensor: 'sonar', rule: 'turn', threshold: 30, rate: 20, speed: 0.6, unplug: false, cut: false };
+    var cfg = { sensor: 'sonar', rule: 'stop', threshold: 30, rate: 20, speed: 0.6, unplug: false, cut: false };
     var SCENARIOS = {
       free: {
         start: { x: 120, y: 250, a: -0.35 },
-        boxes: DEFAULT_BOXES
+        boxes: DEFAULT_BOXES,
+        hint: 0
       },
       corridor: {
         start: { x: 75, y: 250, a: 0 },
@@ -215,13 +216,19 @@
 
     function applyScenario(name) {
       currentScenario = SCENARIOS[name] ? name : 'free';
-      boxes = SCENARIOS[currentScenario].boxes.map(function (b) { return { x: b.x, y: b.y, w: b.w, h: b.h }; });
+      boxes = copyBoxes(SCENARIOS[currentScenario]);
       sprintActive = false;
       sprintRemaining = 60;
       setRunning(false);
       stepLeft = 0;
       reset();
       draw();
+    }
+
+    // The scenario's "drag me" box glows until someone drags a box.
+    var dragged = false;
+    function copyBoxes(sc) {
+      return sc.boxes.map(function (b, i) { return { x: b.x, y: b.y, w: b.w, h: b.h, hint: !dragged && sc.hint === i }; });
     }
 
     /* geometry */
@@ -293,6 +300,10 @@
         think = s === 'none' ? 'nothing to decide with → drive' : 'rule ignores the sensor → drive';
         liveLines = s === 'none' ? ['act'] : ['sense', 'act'];
         setCmd(P, P);
+      } else if (s === 'bump' && rule === 'stop') {
+        think = reading.value ? 'hit is true → stop both motors' : 'hit is false → drive forward';
+        liveLines = reading.value ? ['sense', 'think', 'stop'] : ['sense', 'think', 'fwd'];
+        if (reading.value) setCmd(0, 0); else setCmd(P, P);
       } else if (s === 'bump') {
         if (reading.value) {
           think = 'hit is true → back up, then turn';
@@ -304,11 +315,15 @@
           liveLines = ['sense', 'think', 'fwd'];
           setCmd(P, P);
         }
+      } else if (reading.value < T && rule === 'stop') {
+        think = reading.value + ' < ' + T + ' → stop both motors';
+        liveLines = ['sense', 'think', 'stop'];
+        setCmd(0, 0);
       } else if (reading.value < T) {
         think = reading.value + ' < ' + T + ' → spin right';
         liveLines = ['sense', 'think', 'turn'];
         setCmd(P, -P);
-      } else if (rule === 'turn') {
+      } else if (rule === 'turn' || rule === 'stop') {
         think = reading.value + ' ≥ ' + T + ' → drive forward';
         liveLines = ['sense', 'think', 'fwd'];
         setCmd(P, P);
@@ -366,7 +381,18 @@
       ctx.fillStyle = 'rgba(207,228,224,.55)'; ctx.fillRect(W - 120, H - 18, 100, 3);
       ctx.font = '600 13px "IBM Plex Mono", monospace'; ctx.textAlign = 'center'; ctx.fillText('1 m', W - 70, H - 24);
 
-      boxes.forEach(function (b) { RoboticsVisuals.barrier(ctx, b.x, b.y, b.w, b.h, 'wood'); });
+      boxes.forEach(function (b) {
+        RoboticsVisuals.barrier(ctx, b.x, b.y, b.w, b.h, 'wood');
+        if (b.hint || (drag && boxes[drag.idx] === b)) {
+          ctx.strokeStyle = 'rgba(242,191,63,.95)'; ctx.lineWidth = 4; ctx.setLineDash(b.hint ? [10, 6] : []);
+          ctx.strokeRect(b.x - 5, b.y - 5, b.w + 10, b.h + 10); ctx.setLineDash([]);
+        }
+        if (b.hint) {
+          ctx.fillStyle = '#f2bf3f'; ctx.font = '700 17px "IBM Plex Mono", monospace'; ctx.textAlign = 'center';
+          var ty = b.y - 14 > 22 ? b.y - 14 : b.y + b.h + 26;
+          ctx.fillText('drag me toward the robot', b.x + b.w / 2, ty);
+        }
+      });
 
       if (trail.length > 1) {
         ctx.lineWidth = 3; ctx.lineCap = 'round';
@@ -384,6 +410,18 @@
         // threshold ring
         ctx.setLineDash([5, 5]); ctx.strokeStyle = 'rgba(242,191,63,.5)'; ctx.lineWidth = 1.5;
         ctx.beginPath(); ctx.arc(bot.x, bot.y, R + cfg.threshold, bot.a - SONAR_HALF * 1.6, bot.a + SONAR_HALF * 1.6); ctx.stroke(); ctx.setLineDash([]);
+        if (cfg.rule !== 'straight') {
+          ctx.fillStyle = 'rgba(242,191,63,.9)'; ctx.font = '600 12px "IBM Plex Mono", monospace'; ctx.textAlign = 'center';
+          var la = bot.a - SONAR_HALF * 1.6 - 0.12;
+          ctx.fillText((cfg.rule === 'stop' ? 'stop ' : 'turn ') + cfg.threshold + ' cm', bot.x + Math.cos(la) * (R + cfg.threshold + 14), bot.y + Math.sin(la) * (R + cfg.threshold + 14));
+        }
+        // the number the controller just read, where the echo came back
+        var ex = bot.x + Math.cos(bot.a) * (reach + 16), ey = bot.y + Math.sin(bot.a) * (reach + 16);
+        ctx.font = '700 16px "IBM Plex Mono", monospace'; ctx.textAlign = 'center';
+        ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(16,28,33,.9)';
+        var dtext = cfg.unplug ? '0 cm?' : reading.value >= SONAR_MAX ? '> 2 m' : reading.value + ' cm';
+        ctx.strokeText(dtext, ex, ey + 5);
+        ctx.fillStyle = near ? '#ff8a7a' : '#9ff0c4'; ctx.fillText(dtext, ex, ey + 5);
       }
 
       RoboticsVisuals.rover(ctx, bot.x, bot.y, bot.a, R, {
@@ -391,10 +429,41 @@
         light: cfg.sensor === 'bump' && reading && reading.value ? '#ff725c' : '#f2bf3f'
       });
 
+      drawWheelCommands(ctx);
+
       if (flash > 0) {
         ctx.strokeStyle = 'rgba(255,107,94,' + Math.min(1, flash * 2) + ')'; ctx.lineWidth = 4;
         ctx.beginPath(); ctx.arc(bot.x, bot.y, R + 10 + (0.5 - flash) * 30, 0, Math.PI * 2); ctx.stroke();
       }
+    }
+
+    // An arrow on each wheel for the power the controller is sending it.
+    function drawWheelCommands(ctx) {
+      [['L', cmd.l, -1], ['R', cmd.r, 1]].forEach(function (w) {
+        var side = bot.a + w[2] * Math.PI / 2;
+        var wx = bot.x + Math.cos(side) * (WHEEL_BASE / 2 + 4), wy = bot.y + Math.sin(side) * (WHEEL_BASE / 2 + 4);
+        var p = cfg.cut ? 0 : w[1];
+        var len = p * 46, dx = Math.cos(bot.a), dy = Math.sin(bot.a);
+        ctx.lineCap = 'round';
+        if (Math.abs(p) < 0.01) {
+          ctx.strokeStyle = cfg.cut ? '#8a9aa0' : '#ff8a7a'; ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.moveTo(wx - dy * 7, wy + dx * 7); ctx.lineTo(wx + dy * 7, wy - dx * 7); ctx.stroke();
+        } else {
+          var col = p > 0 ? '#6fe3a1' : '#ff8a7a';
+          var tx = wx + dx * len, ty = wy + dy * len, sg = p > 0 ? 1 : -1;
+          ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.moveTo(wx, wy); ctx.lineTo(tx, ty); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(tx + dx * sg * 8, ty + dy * sg * 8);
+          ctx.lineTo(tx - dy * 6, ty + dx * 6); ctx.lineTo(tx + dy * 6, ty - dx * 6); ctx.closePath(); ctx.fill();
+        }
+        ctx.lineCap = 'butt';
+        var lx = wx + Math.cos(side) * 16 + dx * Math.max(10, len / 2), ly = wy + Math.sin(side) * 16 + dy * Math.max(10, len / 2);
+        ctx.font = '700 12px "IBM Plex Mono", monospace'; ctx.textAlign = 'center';
+        ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(16,28,33,.85)';
+        var label = w[0] + ' ' + Math.round(p * 100) + '%';
+        ctx.strokeText(label, lx, ly + 4);
+        ctx.fillStyle = '#eef7f5'; ctx.fillText(label, lx, ly + 4);
+      });
     }
 
     /* readouts */
@@ -407,7 +476,7 @@
       sense.textContent = reading.text;
       th.textContent = think;
       var l = Math.round(cmd.l * 100), r = Math.round(cmd.r * 100), word;
-      if (l === r) word = l > 0 ? 'forward' : 'reverse';
+      if (l === r) word = l === 0 ? 'stopped' : l > 0 ? 'forward' : 'reverse';
       else word = l > r ? 'spin right' : 'spin left';
       act.textContent = cfg.cut ? 'L ' + l + '% · R ' + r + '%, but the wires are cut. Nothing moves.' : 'L ' + l + '% · R ' + r + '% (' + word + ')';
     }
@@ -425,6 +494,7 @@
       var text = running ? (sprintActive ? '60s Sprint' : 'Running') : (stepLeft > 0 ? 'Stepping' : (sprintRemaining <= 0 ? 'Sprint Complete' : 'Paused'));
       if (!running && !stats.ticks && sprintRemaining >= 60) text = 'Ready';
       if (bot.blocked > 0.8) text = 'STUCK: wheels spinning against a wall';
+      else if (running && !cfg.cut && cfg.rule === 'stop' && cfg.sensor !== 'none' && !cmd.l && !cmd.r && stats.ticks) text = 'Stopped by the rule: drag the box away';
       else if (cfg.cut && (running || stepLeft > 0)) text = 'Motors dead: the brain is shouting into nothing';
       else if (cfg.sensor === 'sonar' && cfg.unplug && cfg.rule !== 'straight' && stats.ticks) text = 'Spinning forever: it "sees" a wall at 0 cm';
       state.textContent = text;
@@ -450,6 +520,12 @@
         if (cfg.rule === 'straight') {
           line('  ', '', '// THINK: this rule ignores the sensor!');
           line('  ' + f('forward') + '(' + P + ');', 'act', '// ACT');
+        } else if (cfg.rule === 'stop') {
+          line('  ' + k('if') + ' (' + (cfg.sensor === 'bump' ? 'hit' : 'd &lt; ' + T) + ') {', 'think', '// THINK');
+          line('    ' + f('stopMotors') + '();', 'stop', '// ACT: both wheels 0%');
+          line('  } ' + k('else') + ' {');
+          line('    ' + f('forward') + '(' + P + ');', 'fwd', '// ACT');
+          line('  }');
         } else if (cfg.sensor === 'bump') {
           line('  ' + k('if') + ' (hit) {', 'think', '// THINK');
           line('    ' + f('reverse') + '(' + P + ', ' + BACK_TIME * 1000 + ');', 'back', '// ACT: back up');
@@ -498,6 +574,7 @@
       },
       rule: {
         straight: 'The controller never looks at the reading. Sensing without deciding is as useless as no sensor.',
+        stop: 'The simplest safety rule: if something is inside the stop line, both motors go to 0%; otherwise drive. It never steers away, so it waits until the path clears.',
         turn: 'Classic obstacle avoidance: if something is too close, turn away; otherwise go.',
         smooth: 'Drive slower as things get closer, then turn. Smoother and safer, the idea behind PID control.'
       }
@@ -522,8 +599,22 @@
       $('out-rate').textContent = cfg.rate + ' Hz';
       $('out-speed').textContent = Math.round(cfg.speed * 100) + '%';
       $('lab-threshold').disabled = cfg.sensor !== 'sonar' || cfg.rule === 'straight';
+      if ($('lab-threshold-label')) $('lab-threshold-label').textContent = cfg.rule === 'stop' ? 'Stop when closer than' : cfg.rule === 'smooth' ? 'Turn when closer than (slows above it)' : 'Turn when closer than';
       if (cfg.sensor !== 'bump') maneuver = null;
-      updateNotes(); renderCode(); updateReadout(); updateHud(); draw();
+      updateNotes();
+      if (!running && !stepLeft && reading) probe();
+      renderCode(); updateReadout(); updateHud(); draw();
+    }
+
+    // One look through the loop without moving the robot or counting a pass: what it would
+    // sense, decide and command right now. Used while a box is dragged or a setting changes.
+    function probe() {
+      var savedMan = maneuver ? { phase: maneuver.phase, t: maneuver.t } : null;
+      var savedTicks = stats.ticks;
+      controllerTick();
+      maneuver = savedMan;
+      stats.ticks = savedTicks;
+      updateReadout(); renderCode();
     }
     document.querySelectorAll('.rei-controls input').forEach(function (input) {
       input.addEventListener('input', syncFromInputs);
@@ -608,19 +699,68 @@
       });
     }
 
-    canvas.addEventListener('click', function (e) {
+    // Drag a box to move it (the robot re-checks as you drag); tap floor to drop one, tap a box to remove it.
+    var drag = null;
+    function toRoom(e) {
       var rect = canvas.getBoundingClientRect(), cw = view.width, ch = view.height, s = Math.min(cw / W, ch / H);
-      var x = (e.clientX - rect.left - (cw - W * s) / 2) / s, y = (e.clientY - rect.top - (ch - H * s) / 2) / s;
-      if (x < 0 || y < 0 || x > W || y > H) return;
+      var px = (e.clientX - rect.left) * (cw / rect.width), py = (e.clientY - rect.top) * (ch / rect.height);
+      return { x: (px - (cw - W * s) / 2) / s, y: (py - (ch - H * s) / 2) / s };
+    }
+    function boxAt(x, y) {
       for (var i = boxes.length - 1; i >= 0; i--) {
         var b = boxes[i];
-        if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) { boxes.splice(i, 1); draw(); return; }
+        if (x >= b.x - 4 && x <= b.x + b.w + 4 && y >= b.y - 4 && y <= b.y + b.h + 4) return i;
       }
-      var nb = { x: Math.round(x - 30), y: Math.round(y - 30), w: 60, h: 60 };
-      var cx = Math.max(nb.x, Math.min(bot.x, nb.x + nb.w)), cy = Math.max(nb.y, Math.min(bot.y, nb.y + nb.h));
-      if (Math.hypot(bot.x - cx, bot.y - cy) < R + 6) return; // don't bury the robot
-      boxes.push(nb); draw();
+      return -1;
+    }
+    function buriesRobot(b) {
+      var cx = Math.max(b.x, Math.min(bot.x, b.x + b.w)), cy = Math.max(b.y, Math.min(bot.y, b.y + b.h));
+      return Math.hypot(bot.x - cx, bot.y - cy) < R + 3;
+    }
+    canvas.addEventListener('pointerdown', function (e) {
+      if (e.button !== undefined && e.button !== 0) return;
+      var p = toRoom(e);
+      if (p.x < 0 || p.y < 0 || p.x > W || p.y > H) return;
+      var idx = boxAt(p.x, p.y);
+      drag = { idx: idx, sx: e.clientX, sy: e.clientY, moved: false, p: p };
+      if (idx >= 0) { drag.ox = p.x - boxes[idx].x; drag.oy = p.y - boxes[idx].y; }
+      try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
     });
+    canvas.addEventListener('pointermove', function (e) {
+      if (!drag) {
+        var hp = toRoom(e);
+        canvas.style.cursor = boxAt(hp.x, hp.y) >= 0 ? 'grab' : 'crosshair';
+        return;
+      }
+      if (!drag.moved && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < 5) return;
+      drag.moved = true;
+      if (drag.idx < 0) return;
+      var b = boxes[drag.idx], p = toRoom(e);
+      var nb = { x: Math.round(Math.max(-b.w / 2, Math.min(W - b.w / 2, p.x - drag.ox))), y: Math.round(Math.max(-b.h / 2, Math.min(H - b.h / 2, p.y - drag.oy))), w: b.w, h: b.h };
+      if (buriesRobot(nb)) return;  // slide up to the robot, never onto it
+      b.x = nb.x; b.y = nb.y;
+      if (!dragged) { dragged = true; boxes.forEach(function (x) { x.hint = false; }); }
+      canvas.style.cursor = 'grabbing';
+      if (!running && !stepLeft) probe();
+      updateHud(); draw();
+    });
+    function endDrag(e, cancelled) {
+      if (!drag) return;
+      var d = drag;
+      drag = null;
+      if (!cancelled && !d.moved) {
+        if (d.idx >= 0) boxes.splice(d.idx, 1);
+        else {
+          var nb = { x: Math.round(d.p.x - 30), y: Math.round(d.p.y - 30), w: 60, h: 60 };
+          if (!buriesRobot(nb)) boxes.push(nb);
+        }
+        if (!running && !stepLeft) probe();
+      }
+      canvas.style.cursor = '';
+      draw();
+    }
+    canvas.addEventListener('pointerup', function (e) { endDrag(e, false); });
+    canvas.addEventListener('pointercancel', function (e) { endDrag(e, true); });
 
     var PHYS_DT = 1 / 120, hudTimer = 0;
     SimKit.loop(function (dt) {
@@ -656,10 +796,13 @@
       if (active || flash > 0) draw();
     }, { el: SimKit.stage('#arena') });
 
-    boxes = DEFAULT_BOXES.map(function (b) { return { x: b.x, y: b.y, w: b.w, h: b.h }; });
+    boxes = copyBoxes(SCENARIOS.free);
     reset();
     syncFromInputs();
-    if (reduceMotion) draw();
+    probe();
+    draw();
+    // The lab is the lesson's opening: the rover drives up to the box and the stop rule halts it.
+    if (!reduceMotion) setRunning(true);
   })();
 
   /* ── Breadboard ── */

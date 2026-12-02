@@ -127,10 +127,23 @@
       if (sec.label) {
         var head = document.createElement('span');
         head.className = 'mf-menu-era';
+        head.dataset.era = sec.id;
         head.textContent = sec.label;
         list.appendChild(head);
       }
-      sec.items.forEach(function (it) { list.appendChild(link(it)); });
+      sec.items.forEach(function (it) {
+        var a = link(it);
+        if (it.era) {
+          list.classList.add('mf-composers');
+          a.dataset.era = it.era.id;
+          var name = document.createElement('strong');
+          name.textContent = it.name;
+          var dates = document.createElement('small');
+          dates.textContent = it.dates;
+          a.replaceChildren(name, dates);
+        }
+        list.appendChild(a);
+      });
     });
     d.appendChild(list);
     d.addEventListener('keydown', function (e) { if (e.key === 'Escape' && d.open) { d.open = false; sum.focus(); } });
@@ -205,7 +218,7 @@
     var theory = theoryRow();
     body.appendChild(titled('Music theory & instruments', 'Theory', theory));
     body.appendChild(titled('Composers', 'Composers', dropdown('Composers', 'Composers', ERAS.map(function (era) {
-      return { label: era.label, items: era.composers };
+      return { id: era.id, label: era.label, items: era.composers };
     }))));
     body.appendChild(titled('Science of sound', 'Sound', dropdown('Science of sound', 'Science of sound', [{ items: SCIENCE }])));
     fold.appendChild(body);
@@ -253,6 +266,11 @@
       '.music-family .mf-menu-list a{display:flex;color:var(--text,inherit)}' +
       '.music-family .mf-menu-era{padding:.45rem .55rem .1rem;color:var(--mf-muted);font-size:.62rem;font-weight:800;letter-spacing:.09em;text-transform:uppercase}' +
       '.music-family .mf-menu-era:first-child{padding-top:.15rem}' +
+      '.mf-composers [data-era=baroque]{--era:#b77b1c}.mf-composers [data-era=classical]{--era:#4184c4}.mf-composers [data-era=romantic]{--era:#c65a81}.mf-composers [data-era=modern]{--era:#9067bb}.mf-composers [data-era=jazz]{--era:#24988a}' +
+      '.music-family .mf-composers{width:min(21rem,calc(100vw - 3rem));box-sizing:border-box;gap:2px}' +
+      '.music-family .mf-composers .mf-menu-era{background:color-mix(in srgb,var(--era) 18%,var(--surface-elevated,var(--bg,#fff)));color:var(--text);padding:.4rem .6rem;border-inline-start:5px solid var(--era);border-radius:3px;font-size:.71rem}' +
+      '.music-family .mf-composers a{justify-content:space-between;gap:.65rem;border-inline-start:3px solid var(--era);padding:.4rem .6rem}' +
+      '.mf-composers small{white-space:nowrap;font-variant-numeric:tabular-nums}.mf-composers a[aria-current] strong::before{content:"✓ "}' +
       '@media (max-width:720px){' +
         '.music-family{padding:.15rem .75rem}' +
         '.music-family .mf-fold>summary{display:flex}' +

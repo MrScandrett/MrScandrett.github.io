@@ -145,8 +145,14 @@
 
   // Margin flags, as a stage manager writes them: "SB LX 3" a line ahead, "LX 3 GO" at the
   // trigger, ✎ beside a note. Several cues on one line read as one call: "LX 3 + SND 2 GO".
+  // On paper the hover text isn't there, so under each marked line a print-only note spells
+  // out what the flags mean: each cue's action and trigger, each note's text.
   function drawFlags() {
-    for (const row of lineEls) row && (row.querySelector('.sr-flag').textContent = '');
+    for (const row of lineEls) {
+      if (!row) continue;
+      row.querySelector('.sr-flag').textContent = '';
+      row.querySelector('.sr-annot')?.remove();
+    }
     const go = new Map(), sb = new Map(), notes = new Map();
     const push = (map, key, val) => { if (!map.has(key)) map.set(key, []); map.get(key).push(val); };
     for (const a of record ? record.annotations : []) {
@@ -165,6 +171,21 @@
       if (sb.has(i)) flag.append(chip('sb', 'SB ' + label(sb.get(i)), sb.get(i)[0]));
       if (go.has(i)) flag.append(chip('go', label(go.get(i)) + ' GO', go.get(i)[0]));
       if (notes.has(i)) flag.append(chip('note', '✎' + (notes.get(i).length > 1 ? notes.get(i).length : ''), notes.get(i)[0]));
+      const said = [
+        ...(go.get(i) || []).map(a => [Core.cueLabel(a.cue) + ' GO', [a.cue.action, a.cue.trigger && 'on “' + a.cue.trigger + '”'].filter(Boolean).join(' · ')]),
+        ...(notes.get(i) || []).filter(a => a.note).map(a => ['✎', a.note])
+      ];
+      if (said.length) {
+        const annot = document.createElement('span');
+        annot.className = 'sr-annot';
+        annot.setAttribute('aria-hidden', 'true');   // the notes list already says this on screen
+        for (const [head, body] of said) {
+          const p = document.createElement('span');
+          p.innerHTML = `<b>${esc(head)}</b> ${esc(body)}`;
+          annot.append(p);
+        }
+        lineEls[i].append(annot);
+      }
     }
   }
   function chip(kind, text, ann) {
@@ -637,13 +658,35 @@
   async function pdfText(file) {
     const pdfjs = await import(VENDOR + 'pdf.min.mjs');
     pdfjs.GlobalWorkerOptions.workerSrc = VENDOR + 'pdf.worker.min.mjs';
-    const pdf = await pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()), cMapUrl: VENDOR + 'cmaps/', cMapPacked: true, standardFontDataUrl: VENDOR + 'standard_fonts/', wasmUrl: VENDOR + 'wasm/', isEvalSupported: false }).promise;
+    const task = pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()), cMapUrl: VENDOR + 'cmaps/', cMapPacked: true, standardFontDataUrl: VENDOR + 'standard_fonts/', wasmUrl: VENDOR + 'wasm/', isEvalSupported: false, fontExtraProperties: true });
+    const pdf = await task.promise;
     const pages = [];
+    const italic = new Map();   // pdf.js font id → is it an italic face?
+    // Fonts reach this thread while a page's drawing instructions load; fontExtraProperties keeps
+    // their bytes, which say whether the face is italic (published plays set stage directions in
+    // italics with no brackets).
+    const fontIsItalic = (page, id) => new Promise(resolve => {
+      const done = font => resolve(!!font && (!!font.italic || Core.fontDataIsItalic(font.data)));
+      const timer = setTimeout(() => done(null), 1500);
+      try { page.commonObjs.get(id, font => { clearTimeout(timer); done(font); }); } catch { clearTimeout(timer); done(null); }
+    });
     for (let n = 1; n <= Math.min(pdf.numPages, 400); n++) {
       say(`Reading PDF page ${n} of ${pdf.numPages}…`);
-      const content = await (await pdf.getPage(n)).getTextContent();
-      pages.push(content.items.map(it => ({ str: it.str, x: it.transform[4], y: it.transform[5], w: it.width, h: Math.abs(it.transform[3]) || it.height })));
+      const page = await pdf.getPage(n);
+      const content = await page.getTextContent();
+      const fonts = [...new Set(content.items.map(it => it.fontName).filter(id => id && !italic.has(id)))];
+      if (fonts.length) {
+        try { await page.getOperatorList(); } catch { /* no font details: read it as plain text */ }
+        for (const id of fonts) italic.set(id, await fontIsItalic(page, id));
+      }
+      pages.push(content.items.map(it => ({
+        str: it.str, x: it.transform[4], y: it.transform[5], w: it.width, h: Math.abs(it.transform[3]) || it.height,
+        // A slanted text matrix is italic drawn from an upright font.
+        italic: !!italic.get(it.fontName) || (Math.abs(it.transform[2]) > 0.05 * Math.abs(it.transform[3]) && !it.transform[1])
+      })));
+      page.cleanup();
     }
+    task.destroy();   // frees the worker and the fonts kept for the italic check
     return Core.pdfPagesToText(pages);
   }
 
