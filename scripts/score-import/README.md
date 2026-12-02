@@ -117,6 +117,10 @@ Ravel's Pavanes, Nimrod, Salut d'Amour, the Cavalleria Intermezzo, Rêverie, Tr�
 Vocalise) and the multi-part MusicXML bridge, see the
 [sources, licences, reproduction script and MIDI comparisons](sources/composer-favorites/README.md).
 
+For seven violin favourites (Paganini’s Caprice 24, the Mendelssohn and Tchaikovsky concertos, Bach’s Chaconne,
+and violin versions of The Swan, Salut d’Amour and the Méditation) and the bridge’s bar-length agreement, see the
+[sources, licences, source repairs, reproduction script and MIDI comparisons](sources/violin-favorites/README.md).
+
 For four additional Schumann Album for the Young pieces (Op. 68 Nos. 2, 8, 10 and 16),
 see the [licensed editions, repeat-boundary numbering, reproduction and exact published-MIDI comparisons](sources/schumann-additions/README.md).
 

@@ -9,7 +9,8 @@ C['paganini'] = dict(
   kicker='One theme, new technique in every variation',
   desc='Meet Niccolò Paganini, the violinist whose playing seemed impossible, and play his complete Caprice No. 24 for solo violin: a theme, eleven variations and a finale, in an interactive score.',
   intro='Choose Caprice No. 24, then press Play. The twelve-bar theme comes first; each variation keeps its harmony but shows off a different violin technique. Use the song map to jump between variations, or loop one and slow it down.',
-  portrait=dict(src='PAGANINI_PORTRAIT', alt='PAGANINI_ALT', cap='PAGANINI_CAP'),
+  portrait=dict(src='paganini-ingres-1819.webp', alt='Pencil drawing of Niccolò Paganini, curly-haired, standing in a long coat and holding his violin and bow across his body',
+    cap='<strong>Niccolò Paganini, Rome, 1819</strong>Pencil drawing by Jean-Auguste-Dominique Ingres, made the year before the 24 Caprices were published. Ingres was a keen amateur violinist himself. Musée du Louvre, Paris (RF 4381). Jean-Auguste-Dominique Ingres, public domain, via <a href="https://commons.wikimedia.org/wiki/File:Ingres_-_Portrait_de_Paganini,_RF_4381,_Recto.jpg" target="_blank" rel="noopener">Wikimedia Commons</a>.'),
   lede='Niccolò Paganini (1782–1840) was the most famous violinist who ever lived. Audiences across Europe were so amazed by his speed, his leaps and his tricks that rumours spread he had made a deal with the devil. His 24 Caprices are still a test for every serious violinist.',
   bio=[
     'Paganini was born in Genoa, Italy, on 27 October 1782. His father, a dock worker who played the mandolin, taught him first and made him practise for hours a day. By his teens he was studying in Parma and playing concerts around northern Italy, and he had begun to invent techniques no one else could manage.',
@@ -32,9 +33,10 @@ C['mendelssohn'] = dict(
   initial='mendelssohn-violin-concerto-1',
   idea='A concerto that never stops',
   kicker='Movements linked without a pause',
-  desc='Meet Felix Mendelssohn, the prodigy who brought Bach’s music back to life, and play the complete solo violin part of the first movement of his Violin Concerto in E minor in an interactive score.',
-  intro='Choose the Violin Concerto, then press Play. This is the soloist’s complete part for the first movement: the violin enters in the second bar, and the long rests are where the orchestra plays alone. Use the song map to find the cadenza, which Mendelssohn wrote out himself.',
-  portrait=dict(src='MENDELSSOHN_PORTRAIT', alt='MENDELSSOHN_ALT', cap='MENDELSSOHN_CAP'),
+  desc='Meet Felix Mendelssohn, the prodigy who brought Bach’s music back to life, and play the complete first movement of his Violin Concerto in E minor, the solo part with the orchestra’s tuttis written in, in an interactive score.',
+  intro='Choose the Violin Concerto, then press Play. This edition is the soloist’s part for the whole first movement with the orchestra’s main lines written in where the soloist rests, so one violin line plays from start to finish. The soloist enters in the second bar. Use the song map to find the cadenza, which Mendelssohn wrote out himself.',
+  portrait=dict(src='mendelssohn-magnus-1846.webp', alt='Oil portrait of Felix Mendelssohn with dark curly hair and side-whiskers, in a black coat and cravat against a dark background',
+    cap='<strong>Felix Mendelssohn, 1846</strong>Oil portrait by his friend Eduard Magnus, painted the year after the Violin Concerto’s premiere and a year before Mendelssohn’s death. Eduard Magnus, public domain, via <a href="https://commons.wikimedia.org/wiki/File:Felix_Mendelssohn_Bartholdy_-_Edward_Magnus_1846.jpg" target="_blank" rel="noopener">Wikimedia Commons</a>.'),
   lede='Felix Mendelssohn (1809–1847) wrote masterpieces as a teenager, revived the music of J. S. Bach, and built Leipzig into a musical capital. His Violin Concerto in E minor, finished three years before he died, is one of the most loved concertos ever written.',
   bio=[
     'Mendelssohn was born in Hamburg on 3 February 1809 into a wealthy family; his grandfather was the philosopher Moses Mendelssohn. He grew up in Berlin, where the family’s Sunday concerts let him hear his own music played. His older sister Fanny was an equally gifted pianist and composer and his closest musical friend.',
@@ -46,9 +48,9 @@ C['mendelssohn'] = dict(
     'He changed two more habits. The <strong>cadenza</strong>, the solo passage where the orchestra stops, is written out in full and placed in the middle of the movement, leading into the return of the theme. And the three movements are <strong>linked without a pause</strong>: at the end of the first movement a single bassoon note holds on and becomes the start of the slow movement.'],
   lab_q='Version A ends a phrase with a full stop. Version B holds the last note, which becomes the first note of something new in another key. Which feels like one continuous journey?',
   listen=['Violin Concerto, first movement: how many seconds pass before the violin enters?','Listen for the cadenza (about two-thirds of the way through). What does the orchestra do when it comes back in?','The end of the first movement: listen for the single held bassoon note that leads into the slow movement.'],
-  practice=['Find the violin’s first entry and its highest note in the opening theme. How far does the melody climb?','Look for the long passage with no rests near bar 300. Why do you think a cadenza has no accompaniment?','Find a page of rests in the violin part. What might the orchestra be playing there?'],
+  practice=['Find the violin’s first entry and its highest note in the opening theme. How far does the melody climb?','Find the cadenza (bars 299–329). Why do you think a cadenza has no accompaniment?','Bars 129–136 hold one low G for eight bars. What do you think the orchestra plays above it?'],
   check='The violin enters almost immediately, the cadenza is written out and leads straight into the recapitulation, and the movements are joined by a held note instead of a pause.',
-  related='<a href="bruch.html">Continue to Max Bruch’s Violin Concerto →</a>',
+  related='<a href="tchaikovsky.html">Continue to Tchaikovsky and his Violin Concerto →</a>',
   link=('https://www.britannica.com/biography/Felix-Mendelssohn','Encyclopaedia Britannica: Felix Mendelssohn'),
 )
 

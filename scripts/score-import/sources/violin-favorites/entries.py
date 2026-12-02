@@ -148,7 +148,7 @@ E['tchaikovsky-violin-concerto-1'] = dict(
   ],
   guide=[
     dict(bars='1-22', text='Allegro moderato. The violins hint softly at a tune that is not the main theme, then the orchestra builds up and waits. The soloist has not played yet; mute the other staves and you will see an empty solo line.'),
-    dict(bars='23-27', text='The soloist enters with a short, free passage, a mini cadenza that climbs from the low A string up to E6 and settles, ritardando, on the dominant.'),
+    dict(bars='23-27', text='The soloist enters with a short, free passage, a mini cadenza that climbs from a low A up to E6 and settles, ritardando, on the dominant.'),
     dict(bars='28-48', text='Moderato assai: the solo violin sings the first theme, dolce from bar 31, while the orchestra only accompanies.'),
     dict(bars='49-68', text='The theme breaks into running triplets and sixteenths. At bar 63 the violin leaps across strings, ff, with bouncing bow strokes.'),
     dict(bars='69-80', text='The second theme, p, in E major: a rocking figure (A–G♯–B, A–G♯–B) marked to be played with great expression.'),
@@ -221,7 +221,7 @@ E['bach-chaconne'] = dict(
     dict(bar=249, label='Theme', name='The theme returns'),
   ],
   guide=[
-    dict(bars='1-9', text='The theme: slow chords in the rhythm of a sarabande, with the weight on the second beat. Underneath, the bass walks down D–C–B♭–A. Every one of the 64 variations that follow keeps this four-bar harmony.'),
+    dict(bars='1-9', text='The theme: slow chords in the rhythm of a sarabande, with the weight on the second beat. Underneath, the bass walks down D–C–B♭–A. Each of the roughly sixty short variations that follow keeps this four-bar pattern of chords.'),
     dict(bars='10-33', text='The first variations: the chords loosen into dotted rhythms and then into running sixteenths, but the bass line is still there inside the single violin line.'),
     dict(bars='34-88', text='Longer, faster lines: in several variations the bass slides down chromatically (D–C♯–C–B–B♭–A), the old “lament” bass. Listen for it at the bottom of each pattern.'),
     dict(bars='89-120', text='Arpeggio: Bach writes only the chords and the word “arpeggio”, and the violinist breaks each chord across the strings in a pattern of their choice. One violin sounds like three or four voices.'),

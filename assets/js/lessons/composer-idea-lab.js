@@ -57,6 +57,28 @@
         notes = [62, 66, 69, 66, 67, 66, 64, 62];
         notes.forEach(function (midi, i) { note(midi + 12, i * step, duration, 'sine', 0.15); });
         if (b) [38, 33, 35, 30, 31, 26, 31, 33].forEach(function (midi, i) { note(midi + 12, i * step, step * 0.95, 'triangle', 0.09); });
+      } else if (slug === 'paganini') {
+        // A: the start of a theme, plain. B: the same harmony (A minor, then E major) as fast arpeggios.
+        step = 0.4; notes = [69, 72, 71, 69, 64, 68, 71, 64];
+        notes.forEach(function (midi, i) {
+          if (!b) { note(midi, i * step, step * 0.9, 'sine', 0.15); return; }
+          var chord = i < 4 ? [57, 60, 64, 69, 72, 76] : [52, 56, 59, 64, 68, 71];
+          chord.forEach(function (c, k) { note(c + 12, i * step + k * step / 6, step / 6, 'triangle', 0.11); });
+        });
+      } else if (slug === 'mendelssohn') {
+        // A: an E-minor phrase ends with a full stop. B: its last note is held, then becomes part of a new phrase in C major.
+        step = 0.38; notes = [71, 72, 71, 69, 67, 66, 64];
+        notes.forEach(function (midi, i) { note(midi, i * step, step * 0.9, 'sine', 0.15); });
+        var end = notes.length * step;
+        if (b) {
+          note(59, end, 2.2, 'triangle', 0.1);
+          [60, 64, 67, 72, 71, 67].forEach(function (midi, i) { note(midi + 12, end + 2.2 + i * step, step * 0.9, 'sine', 0.14); });
+          note(48, end + 2.2, 6 * step, 'triangle', 0.07);
+          notes = notes.concat([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+        } else {
+          [40, 52, 55, 59].forEach(function (midi) { note(midi, end, 1.2, 'triangle', 0.07); });
+          notes = notes.concat([0, 0, 0]);
+        }
       } else if (slug === 'handel') {
         // A: four voices sing the tune together in block chords. B: the tune passes up through the voices, lowest first.
         step = 0.4; notes = [74, 76, 78, 79, 81, 79, 78, 76];

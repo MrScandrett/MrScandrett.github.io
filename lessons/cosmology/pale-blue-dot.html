@@ -5,590 +5,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Pale Blue Dot — Scale of the Universe · Mr. Scandrett's ClassroomOS</title>
   <link rel="icon" type="image/svg+xml" href="../../assets/images/favicon.svg" />
-  <meta name="description" content="Zoom from Earth's surface to the edge of the observable universe. Earth is a pale blue dot suspended on a sunbeam." />
+  <meta name="description" content="Zoom across 27 orders of magnitude from your desk to the observable universe, and calculate why Earth shrinks to a 0.12-pixel pale blue dot in Voyager 1's camera." />
   <link rel="stylesheet" href="../../assets/css/classroom-home.css" />
   <link rel="stylesheet" href="../../assets/css/lesson-layout.css" />
-  <style>
-    body { background: #000; color: #e0e8ff; margin: 0; overflow-x: hidden; }
-/* Dark surface at night: keep night text tokens. */
-:where(html[data-lighting="night"]) body { --text: #f5f5f7; --muted: #98989d; --text-primary: #f5f5f7; --text-secondary: #dddde4; --text-muted: #98989d; --text-subtle: #b3b3ba; --ink: #f5f5f7; --ink-2: #dddde4; --ink-muted: #98989d; --accent: #69a8ff; --accent-strong: #8ec0ff; --accent-hover: #8ec0ff; --info: #69a8ff; --success: #4dbd87; --warning: #e0a84b; --danger: #f06a6a; --lesson-violet-text: #c4b5fd; --lesson-orange-text: #ffbd66; --blue: #69a8ff; --accent-gold: #69a8ff; }
-@media (prefers-color-scheme: dark) { :where(html:not([data-lighting])) body { --text: #f5f5f7; --muted: #98989d; --text-primary: #f5f5f7; --text-secondary: #dddde4; --text-muted: #98989d; --text-subtle: #b3b3ba; --ink: #f5f5f7; --ink-2: #dddde4; --ink-muted: #98989d; --accent: #69a8ff; --accent-strong: #8ec0ff; --accent-hover: #8ec0ff; --info: #69a8ff; --success: #4dbd87; --warning: #e0a84b; --danger: #f06a6a; --lesson-violet-text: #c4b5fd; --lesson-orange-text: #ffbd66; --blue: #69a8ff; --accent-gold: #69a8ff; } }
-
-    /* ── Ambient starfield behind the whole page ── */
-    .pbd-bg-stars {
-      position: fixed;
-      inset: 0;
-      z-index: 0;
-      pointer-events: none;
-      background-image:
-        radial-gradient(1px 1px at 8% 12%, rgba(220,230,255,0.9), transparent),
-        radial-gradient(1px 1px at 22% 68%, rgba(200,215,255,0.7), transparent),
-        radial-gradient(1.5px 1.5px at 37% 24%, rgba(230,240,255,0.85), transparent),
-        radial-gradient(1px 1px at 54% 82%, rgba(190,210,255,0.6), transparent),
-        radial-gradient(1px 1px at 66% 14%, rgba(220,230,255,0.8), transparent),
-        radial-gradient(1.5px 1.5px at 78% 55%, rgba(200,220,255,0.7), transparent),
-        radial-gradient(1px 1px at 91% 33%, rgba(230,240,255,0.9), transparent),
-        radial-gradient(1px 1px at 12% 90%, rgba(190,205,255,0.55), transparent),
-        radial-gradient(1px 1px at 46% 47%, rgba(210,225,255,0.65), transparent),
-        radial-gradient(1.5px 1.5px at 85% 78%, rgba(220,235,255,0.75), transparent);
-      background-repeat: repeat;
-      background-size: 700px 700px;
-      animation: pbd-stars-drift 240s linear infinite;
-      opacity: 0.55;
-    }
-    @keyframes pbd-stars-drift {
-      from { background-position: 0 0; }
-      to   { background-position: -700px 1400px; }
-    }
-    .ll-viewport, .pbd-story { position: relative; z-index: 1; }
-
-    .pbd-topbar {
-      position: sticky;
-      top: 0;
-      z-index: 30;
-      backdrop-filter: blur(12px) saturate(160%);
-      background: rgba(2, 4, 18, 0.88);
-      border-bottom: 1px solid rgba(80, 100, 200, 0.25);
-      transition: opacity 1.4s ease;
-    }
-    .ll-panel { transition: opacity 1.4s ease; }
-    .pbd-immersive .pbd-topbar { opacity: 0.22; }
-    .pbd-immersive .ll-panel:not(:hover) { opacity: 0.3; }
-    .pbd-immersive .pbd-hero { opacity: 0.35; }
-    .pbd-topbar-inner {
-      width: min(1180px, calc(100% - 2rem));
-      margin: 0 auto;
-      min-height: 48px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 1rem;
-    }
-    .pbd-topbar a {
-      color: #a0b8ff;
-      text-decoration: none;
-      font-size: 0.82rem;
-    }
-    .pbd-topbar a:hover { color: #fff; }
-    .pbd-topbar-title {
-      font-size: 0.9rem;
-      font-weight: 700;
-      color: #c8d8ff;
-      letter-spacing: -0.01em;
-    }
-
-    .pbd-hero {
-      text-align: center;
-      padding: min(3rem, 2.5rem) 1.5rem 1.5rem 1.5rem;
-      max-width: 680px;
-      margin: 0 auto;
-      transition: opacity 1.4s ease;
-    }
-    .pbd-hero h1 {
-      font-size: clamp(1.6rem, 4vw, 2.6rem);
-      font-weight: 800;
-      color: #fff;
-      margin: 0 0 0.5rem;
-      letter-spacing: -0.02em;
-    }
-    .pbd-hero p {
-      font-size: 0.92rem;
-      color: #7090c0;
-      margin: 0;
-      line-height: 1.6;
-    }
-
-    /* ── Canvas ── */
-    .pbd-canvas-wrap {
-      position: relative;
-      width: 100%;
-      max-width: 1000px;
-      margin: 1.5rem auto 0;
-      border-radius: 20px;
-      overflow: hidden;
-      border: 1px solid rgba(60, 80, 180, 0.3);
-      box-shadow:
-        0 0 80px rgba(30, 60, 200, 0.15),
-        inset 0 0 36px rgba(96, 136, 255, 0.12);
-      cursor: crosshair;
-    }
-    #pbd-canvas { display: block; width: 100%; }
-    .pbd-planet-layer {
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
-      z-index: 2;
-    }
-    .pbd-planet-layer canvas {
-      display: block;
-      width: 100%;
-      height: 100%;
-    }
-    .pbd-canvas-wrap::after {
-      content: "";
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
-      box-shadow: inset 0 0 48px rgba(6, 12, 28, 0.6);
-    }
-    /* ── Slider ── */
-    .pbd-controls {
-      max-width: 1000px;
-      margin: 1.2rem auto 0;
-      padding: 0 1rem;
-    }
-    .pbd-slider-wrap {
-      display: flex;
-      align-items: center;
-      gap: 0.9rem;
-    }
-    .pbd-slider-label-left,
-    .pbd-slider-label-right {
-      font-size: 0.72rem;
-      font-weight: 600;
-      color: #4060a0;
-      white-space: nowrap;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
-    }
-    #pbd-slider {
-      flex: 1;
-      -webkit-appearance: none;
-      appearance: none;
-      height: 4px;
-      border-radius: 2px;
-      background: linear-gradient(to right, #1a3a9a, #0a1640);
-      outline: none;
-      cursor: pointer;
-    }
-    #pbd-slider::-webkit-slider-thumb {
-      -webkit-appearance: none;
-      width: 18px;
-      height: 18px;
-      border-radius: 50%;
-      background: #4080ff;
-      box-shadow: 0 0 8px rgba(60, 120, 255, 0.7);
-      cursor: pointer;
-    }
-    #pbd-slider::-moz-range-thumb {
-      width: 18px;
-      height: 18px;
-      border-radius: 50%;
-      background: #4080ff;
-      border: none;
-      cursor: pointer;
-    }
-
-    /* ── Scale readout ── */
-    .pbd-readout {
-      max-width: 1000px;
-      margin: 0.8rem auto 0;
-      padding: 0 1rem;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 1rem;
-    }
-    .pbd-scale-label {
-      font-size: 0.78rem;
-      color: #5274cb;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-    }
-:where(html[data-lighting="night"]) .pbd-scale-label { color: #5274cb; }
-@media (prefers-color-scheme: dark) { :where(html:not([data-lighting])) .pbd-scale-label { color: #5274cb; } }
-    .pbd-scale-value {
-      font-size: 0.9rem;
-      font-weight: 700;
-      color: #6090e0;
-    }
-    .pbd-milestone {
-      font-size: 0.78rem;
-      color: #8c60d4;
-      font-weight: 600;
-      text-align: right;
-      letter-spacing: 0.02em;
-    }
-:where(html[data-lighting="night"]) .pbd-milestone { color: #8c60d4; }
-@media (prefers-color-scheme: dark) { :where(html:not([data-lighting])) .pbd-milestone { color: #8c60d4; } }
-    .pbd-context {
-      max-width: 1000px;
-      margin: 0.35rem auto 0;
-      padding: 0 1rem;
-      text-align: center;
-      font-size: 0.8rem;
-      font-style: italic;
-      color: rgba(150, 180, 240, 0.6);
-      min-height: 1.2rem;
-      transition: opacity 0.6s ease;
-    }
-
-    .pbd-journey-btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 100%;
-      margin-top: 0.85rem;
-      padding: 0.8rem 1rem;
-      border: 1px solid rgba(108, 149, 255, 0.28);
-      border-radius: 10px;
-      background: linear-gradient(180deg, rgba(22, 42, 88, 0.92), rgba(14, 28, 58, 0.98));
-      color: #dce8ff;
-      font-size: 0.82rem;
-      font-weight: 700;
-      letter-spacing: 0.05em;
-      text-transform: uppercase;
-      cursor: pointer;
-      transition: background 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
-    }
-    .pbd-journey-btn:hover {
-      transform: translateY(-1px);
-      border-color: rgba(130, 174, 255, 0.46);
-      background: linear-gradient(180deg, rgba(28, 52, 105, 0.96), rgba(16, 32, 70, 1));
-    }
-    .pbd-journey-btn.is-running {
-      color: #ffe5a6;
-      border-color: rgba(255, 222, 132, 0.36);
-    }
-
-    /* ── Milestone legend ── */
-    .pbd-legend {
-      max-width: 1000px;
-      margin: 1.5rem auto 3rem;
-      padding: 0 1rem;
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-      gap: 0.7rem;
-    }
-    .pbd-legend-item {
-      background: rgba(10, 20, 60, 0.6);
-      border: 1px solid rgba(40, 70, 180, 0.2);
-      border-radius: 10px;
-      padding: 0.6rem 0.8rem;
-    }
-    .pbd-legend-name {
-      font-size: 0.78rem;
-      font-weight: 700;
-      color: #a0b8ff;
-      margin: 0 0 0.15rem;
-    }
-    .pbd-legend-dist {
-      font-size: 0.7rem;
-      color: #4060a0;
-      margin: 0;
-    }
-
-    /* ── ll-viewport overrides ── */
-    .ll-viewport {
-      --ll-panel-bg:     rgba(2, 4, 18, 0.97);
-      --ll-panel-border: rgba(80, 100, 200, 0.22);
-      --ll-tab-color:    rgba(120, 160, 230, 0.65);
-      --ll-tab-active-bg: rgba(60, 100, 255, 0.14);
-      --ll-tab-active:   #7eb8ff;
-      --ll-toggle-bg:    rgba(2, 4, 18, 0.97);
-    }
-    .pbd-canvas-wrap { max-height: calc(100dvh - 140px); }
-
-    /* ── Speech reveal ── */
-    .pbd-speech-reveal {
-      max-width: 1000px;
-      margin: 0 auto;
-      padding: 0 1rem;
-      min-height: 5rem;
-      display: flex;
-      flex-direction: column;
-      gap: 0.6rem;
-    }
-    .pbd-speech-line {
-      font-family: Georgia, "Times New Roman", serif;
-      font-size: clamp(0.88rem, 1.4vw, 1.05rem);
-      line-height: 1.72;
-      color: rgba(190, 215, 255, 0);
-      font-style: italic;
-      margin: 0;
-      transition: color 1.1s ease, transform 1.1s ease;
-      transform: translateY(6px);
-    }
-    .pbd-speech-line.visible {
-      color: rgba(190, 215, 255, 0.82);
-      transform: translateY(0);
-    }
-    .pbd-speech-line.bright {
-      color: rgba(220, 235, 255, 0.92);
-      font-size: clamp(1rem, 1.8vw, 1.22rem);
-    }
-    .pbd-speech-cite {
-      max-width: 1000px;
-      margin: 0.4rem auto 0;
-      padding: 0 1rem;
-      font-family: var(--font-sans, sans-serif);
-      font-size: 0.72rem;
-      font-weight: 700;
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
-      color: rgba(100, 140, 220, 0);
-      transition: color 1.4s ease;
-    }
-    .pbd-speech-cite.visible { color: rgba(100, 140, 220, 0.65); }
-
-    /* ── Story section ── */
-    .pbd-story {
-      background: #020612;
-      border-top: 1px solid rgba(40, 60, 160, 0.2);
-      padding: 4rem 1.5rem;
-    }
-    .pbd-story-inner {
-      max-width: 1000px;
-      margin: 0 auto;
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 3rem;
-      align-items: start;
-    }
-    @media (max-width: 720px) {
-      .pbd-story-inner { grid-template-columns: 1fr; }
-    }
-    .pbd-story-eyebrow {
-      font-size: 0.7rem;
-      font-weight: 800;
-      text-transform: uppercase;
-      letter-spacing: 0.14em;
-      color: #4060b0;
-      margin: 0 0 0.6rem;
-    }
-    .pbd-story h2 {
-      font-size: clamp(1.2rem, 2.5vw, 1.7rem);
-      font-weight: 800;
-      color: #c8d8ff;
-      margin: 0 0 1.2rem;
-      letter-spacing: -0.02em;
-      line-height: 1.25;
-    }
-    .pbd-story p {
-      font-size: 0.9rem;
-      line-height: 1.75;
-      color: rgba(180, 205, 255, 0.65);
-      margin: 0 0 0.9rem;
-    }
-    .pbd-story p:last-child { margin-bottom: 0; }
-    .pbd-story strong { color: rgba(200, 220, 255, 0.85); font-weight: 600; }
-    .pbd-photo-wrap {
-      position: relative;
-      border-radius: 10px;
-      overflow: hidden;
-      border: 1px solid rgba(60, 80, 180, 0.25);
-      box-shadow: 0 4px 40px rgba(0, 0, 0, 0.6);
-      background: #000;
-    }
-    .pbd-photo-wrap img {
-      display: block;
-      width: 100%;
-      height: auto;
-    }
-    .pbd-photo-caption {
-      padding: 0.75rem 1rem;
-      background: rgba(2, 4, 18, 0.9);
-      border-top: 1px solid rgba(40, 60, 160, 0.2);
-    }
-    .pbd-photo-caption p {
-      font-size: 0.72rem;
-      color: rgba(140, 170, 230, 0.55);
-      margin: 0;
-      line-height: 1.5;
-    }
-    .pbd-photo-arrow {
-      position: absolute;
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%);
-      pointer-events: none;
-    }
-    .pbd-photo-arrow-line {
-      stroke: rgba(100, 180, 255, 0.7);
-      stroke-width: 1;
-      stroke-dasharray: 3 3;
-    }
-    .pbd-photo-arrow-label {
-      fill: rgba(140, 200, 255, 0.8);
-      font-family: sans-serif;
-      font-size: 11px;
-      font-weight: 600;
-    }
-    .pbd-speech-block {
-      grid-column: 1 / -1;
-      margin-top: 0.5rem;
-      padding: 2rem 2.5rem;
-      background: rgba(6, 10, 30, 0.7);
-      border-left: 3px solid rgba(80, 120, 255, 0.35);
-      border-radius: 0 8px 8px 0;
-    }
-    .pbd-speech-block blockquote {
-      font-family: Georgia, "Times New Roman", serif;
-      font-size: clamp(0.9rem, 1.5vw, 1.05rem);
-      line-height: 1.85;
-      color: rgba(200, 218, 255, 0.78);
-      font-style: italic;
-      margin: 0 0 1rem;
-    }
-    .pbd-speech-block cite {
-      font-family: var(--font-sans, sans-serif);
-      font-size: 0.72rem;
-      font-weight: 700;
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
-      color: rgba(90, 130, 210, 0.7);
-      font-style: normal;
-    }
-    .pbd-stat-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 1rem;
-      margin-top: 1.4rem;
-    }
-    .pbd-stat {
-      flex: 1;
-      min-width: 130px;
-      padding: 0.85rem 1rem;
-      background: rgba(6, 12, 40, 0.6);
-      border: 1px solid rgba(40, 70, 180, 0.18);
-      border-radius: 8px;
-    }
-    .pbd-stat-val {
-      display: block;
-      font-size: 1.1rem;
-      font-weight: 800;
-      color: #7eb8ff;
-      margin-bottom: 0.2rem;
-    }
-    .pbd-stat-lbl {
-      font-size: 0.72rem;
-      color: rgba(120, 155, 220, 0.55);
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-    }
-    /* ── Find-Earth photo marker ── */
-    .pbd-photo-wrap figure { margin: 0; position: relative; }
-    .pbd-photo-wrap figcaption { display: none; }
-    .pbd-find-ring {
-      position: absolute;
-      width: 46px; height: 46px;
-      margin: -23px 0 0 -23px;
-      border: 2px solid #7fd0ff;
-      border-radius: 50%;
-      box-shadow: 0 0 14px rgba(120, 200, 255, 0.8);
-      pointer-events: none;
-      opacity: 0;
-      transform: scale(2.4);
-      transition: opacity 0.5s ease, transform 0.7s cubic-bezier(.2,.8,.2,1);
-    }
-    .pbd-photo-wrap.is-found .pbd-find-ring { opacity: 1; transform: scale(1); }
-    .pbd-find-btn, .pbd-chip {
-      font: inherit;
-      font-size: 0.78rem;
-      font-weight: 700;
-      color: #dce8ff;
-      background: rgba(22, 42, 88, 0.92);
-      border: 1px solid rgba(108, 149, 255, 0.35);
-      border-radius: 999px;
-      padding: 0.45rem 0.9rem;
-      cursor: pointer;
-    }
-    .pbd-find-btn:hover, .pbd-chip:hover { border-color: rgba(150, 190, 255, 0.7); }
-    .pbd-find-btn:focus-visible, .pbd-chip:focus-visible, .pbd-canvas-wrap:focus-visible { outline: 2px solid #9fd0ff; outline-offset: 2px; }
-    .pbd-chip[aria-pressed="true"] { background: #2f5fd0; color: #fff; border-color: #8fb4ff; }
-
-    /* ── Gallery, live card, scale model, discussion ── */
-    .pbd-section { max-width: 1000px; margin: 0 auto; padding: 3.5rem 0 0; }
-    .pbd-section > h2 { margin-top: 0; }
-    .pbd-gallery {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 1rem;
-      margin-top: 1.2rem;
-    }
-    .pbd-gallery figure {
-      margin: 0;
-      background: rgba(6, 12, 40, 0.6);
-      border: 1px solid rgba(40, 70, 180, 0.22);
-      border-radius: 10px;
-      overflow: hidden;
-    }
-    .pbd-gallery img { display: block; width: 100%; height: 170px; object-fit: cover; background: #000; }
-    .pbd-gallery figure.pbd-wide { grid-column: 1 / -1; }
-    .pbd-gallery figure.pbd-wide img { height: auto; object-fit: contain; }
-    .pbd-gallery figcaption { padding: 0.7rem 0.9rem; font-size: 0.82rem; line-height: 1.55; color: rgba(190, 210, 255, 0.82); }
-    .pbd-gallery figcaption strong { display: block; color: #c8d8ff; margin-bottom: 0.2rem; }
-    .pbd-fig-credit { display: block; margin-top: 0.35rem; font-size: 0.7rem; color: rgba(140, 170, 230, 0.6); }
-
-    .pbd-live {
-      margin-top: 1.2rem;
-      padding: 1.4rem 1.5rem;
-      border-radius: 14px;
-      background: linear-gradient(160deg, rgba(14, 30, 80, 0.75), rgba(4, 8, 26, 0.9));
-      border: 1px solid rgba(90, 130, 255, 0.3);
-    }
-    .pbd-live-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.8rem; }
-    .pbd-live .pbd-stat-val { font-variant-numeric: tabular-nums; font-size: 1.3rem; }
-    .pbd-live-note { margin: 1rem 0 0; font-size: 0.85rem; color: rgba(190, 210, 255, 0.78); line-height: 1.6; }
-    .pbd-live-note strong { color: #ffe5a6; }
-
-    .pbd-scale-pick { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 1rem 0 0.4rem; }
-    .pbd-scale-table { width: 100%; border-collapse: collapse; margin-top: 0.8rem; font-size: 0.86rem; }
-    .pbd-scale-table th, .pbd-scale-table td { text-align: left; padding: 0.55rem 0.6rem; border-bottom: 1px solid rgba(60, 90, 190, 0.22); vertical-align: top; }
-    .pbd-scale-table th { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.08em; color: rgba(140, 170, 235, 0.8); }
-    .pbd-scale-table td { color: rgba(205, 220, 255, 0.88); }
-    .pbd-scale-table td:first-child { color: #c8d8ff; font-weight: 700; }
-    .pbd-scale-table .pbd-hint { display: block; font-size: 0.74rem; color: rgba(150, 180, 240, 0.65); font-weight: 400; }
-    .pbd-predict {
-      margin-top: 0.8rem;
-      padding: 0.75rem 1rem;
-      border-radius: 8px;
-      background: rgba(255, 214, 120, 0.08);
-      border: 1px dashed rgba(255, 214, 120, 0.35);
-      font-size: 0.85rem;
-      color: rgba(255, 236, 190, 0.9);
-    }
-    .pbd-reveal-btn { margin-top: 0.8rem; }
-    .pbd-scale-table.is-hidden tbody td:not(:first-child) { filter: blur(6px); user-select: none; }
-
-    .pbd-discuss { counter-reset: q; list-style: none; padding: 0; margin: 1.2rem 0 0; display: grid; gap: 0.8rem; }
-    .pbd-discuss li {
-      counter-increment: q;
-      position: relative;
-      padding: 0.9rem 1rem 0.9rem 3.2rem;
-      background: rgba(6, 12, 40, 0.6);
-      border: 1px solid rgba(40, 70, 180, 0.2);
-      border-radius: 10px;
-      font-size: 0.92rem;
-      line-height: 1.65;
-      color: rgba(205, 220, 255, 0.88);
-    }
-    .pbd-discuss li::before {
-      content: counter(q);
-      position: absolute; left: 1rem; top: 0.85rem;
-      width: 1.6rem; height: 1.6rem;
-      border-radius: 50%;
-      display: grid; place-items: center;
-      font-weight: 800; font-size: 0.8rem;
-      background: rgba(60, 100, 255, 0.25); color: #bcd2ff;
-    }
-    .pbd-discuss .pbd-q-tag { display: block; font-size: 0.68rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: rgba(140, 170, 235, 0.7); margin-bottom: 0.15rem; }
-    .pbd-honest li { padding-left: 1rem; }
-    .pbd-honest li::before { content: none; }
-    .pbd-section-lede { font-size: 0.95rem !important; color: rgba(190, 210, 255, 0.8) !important; max-width: 720px; }
-
-    @media (prefers-reduced-motion: reduce) {
-      .pbd-bg-stars { animation: none; }
-      .pbd-find-ring, .pbd-speech-line { transition: none; }
-    }
-  </style>
+  <link rel="stylesheet" href="../../assets/css/lesson-print.css" media="print" />
+  <link rel="stylesheet" href="../../assets/css/lessons/pale-blue-dot.css" />
 </head>
-<body>
+<body class="pbd-page">
 <a class="skip-link" href="#main-content">Skip to content</a>
 <div class="pbd-bg-stars" aria-hidden="true"></div>
-<div class="ll-viewport ll-dark" id="pbd-viewport">
+
+<div class="ll-viewport" id="pbd-viewport">
   <header class="site-header">
     <div class="nav-wrap">
       <a class="brand" href="../../index.html">Mr. Scandrett's ClassroomOS</a>
@@ -606,7 +33,6 @@
     </div>
   </header>
 
-
   <nav class="pbd-topbar ll-topbar" aria-label="Page navigation">
     <div class="pbd-topbar-inner">
       <a href="../../steam-lessons.html">← Space Science</a>
@@ -615,15 +41,15 @@
     </div>
   </nav>
 
-  <div class="ll-stage" id="main-content">
-    <div class="ll-sim" data-glossary-root>
+  <div class="ll-stage">
+    <main class="ll-sim" id="main-content" data-glossary-root>
 
-      <div class="pbd-hero ll-hero">
+      <header class="pbd-hero ll-hero">
         <h1>Pale Blue Dot</h1>
-        <p>Start at your desk. Zoom out through your classroom, your school, your town, your country — off the Earth entirely, past every planet, until home is a single pale blue dot suspended in a sunbeam. Press <strong>Start Journey</strong> and hold on.</p>
-      </div>
+        <p>Start at your desk and zoom across 27 powers of ten — past Earth, the planets, and the Sun's heliopause — until home shrinks to a sub-pixel speck inside Voyager 1's lens flare.</p>
+      </header>
 
-      <div class="pbd-canvas-wrap" id="pbd-wrap" tabindex="0" role="group" aria-label="Zoom view of the universe. Use the arrow keys or drag sideways to zoom in and out.">
+      <div class="pbd-canvas-wrap" id="pbd-wrap" data-skin-keep tabindex="0" role="group" aria-label="Zoom view of the universe. Use the arrow keys or drag sideways to zoom in and out.">
         <canvas id="pbd-canvas"></canvas>
         <div class="pbd-planet-layer" id="pbd-planet-layer" aria-hidden="true"></div>
       </div>
@@ -635,6 +61,16 @@
       </div>
       <p class="pbd-context" id="pbd-context"></p>
 
+      <div class="pbd-jump-bar" role="group" aria-label="Jump to scale milestone">
+        <button type="button" class="pbd-jump-btn" data-jump-m="1.5" aria-pressed="true">Desk</button>
+        <button type="button" class="pbd-jump-btn" data-jump-m="4.2e7" aria-pressed="false">Earth &amp; Moon</button>
+        <button type="button" class="pbd-jump-btn" data-jump-m="4.5e11" aria-pressed="false">Solar System</button>
+        <button type="button" class="pbd-jump-btn" data-jump-m="1.6e13" aria-pressed="false">Pale Blue Dot</button>
+        <button type="button" class="pbd-jump-btn" data-jump-m="9e13" aria-pressed="false">Voyager Today</button>
+        <button type="button" class="pbd-jump-btn" data-jump-m="1.5e21" aria-pressed="false">Milky Way</button>
+        <button type="button" class="pbd-jump-btn" data-jump-m="1.2e27" aria-pressed="false">Observable Universe</button>
+      </div>
+
       <div class="pbd-speech-reveal" id="pbd-speech-reveal" aria-live="polite">
         <p class="pbd-speech-line bright" id="pbd-sl-1">"Look again at that dot. That's here. That's home. That's us."</p>
         <p class="pbd-speech-line" id="pbd-sl-2">"On it everyone you love, everyone you know, everyone you ever heard of, every human being who ever was, lived out their lives."</p>
@@ -643,172 +79,342 @@
       </div>
       <p class="pbd-speech-cite" id="pbd-speech-cite">— Carl Sagan, Cornell University, 1994</p>
 
-      <section class="pbd-story" aria-label="The story of the Pale Blue Dot">
-  <div class="pbd-story-inner">
+      <section class="pbd-story" aria-label="The story and science of the Pale Blue Dot">
+        <div class="pbd-story-inner">
 
-    <div>
-      <p class="pbd-story-eyebrow">February 14, 1990 · about 6 billion km from the Sun</p>
-      <h2>The Day We Turned Around and Looked</h2>
-      <p>Voyager 1 had been flying for <strong>12 years</strong>. It had already passed Jupiter and Saturn and was climbing out of the solar system, about 32° above the flat plane where the planets orbit. Carl Sagan, a scientist on the imaging team, had been asking NASA for years to do something that had no scientific payoff: turn the spacecraft around and photograph the planets from the outside.</p>
-      <p>Engineers were worried. Pointing the camera back toward the Sun risked burning out its detector. The mission had no more planets to visit, and the team that ran the cameras was about to be reassigned. Sagan persuaded NASA to try once.</p>
-      <p>On Valentine's Day 1990, from about <span data-glossary="astronomical unit">40 AU</span> away, Voyager 1 took <strong>60 frames</strong> to make a mosaic called the <strong>Family Portrait</strong>. Earth is in one of them: a speck smaller than a single pixel (<strong>0.12 pixels</strong>), sitting inside a streak of light.</p>
-      <p>That streak is not a sunbeam in space. It is a <span data-glossary="lens flare">lens flare</span>: sunlight bouncing around inside the camera because the Sun was so close to the edge of the view. Earth sits in it by chance. Minutes after the last frame, the cameras were switched off to save power and memory, and they have never been turned on again. These were Voyager's last pictures.</p>
+          <div>
+            <p class="pbd-story-eyebrow">February 14, 1990 · about 6 billion km from the Sun</p>
+            <h2>The Day We Turned Around and Looked</h2>
+            <p>Voyager 1 had been flying for <strong>12 years</strong>. It had already passed Jupiter and Saturn and was climbing out of the solar system, about 32° above the flat plane where the planets orbit. Carl Sagan, a scientist on the imaging team, had been asking NASA for years to turn the spacecraft around and photograph the planets from the outside.</p>
+            <p>Engineers hesitated because pointing a sensitive telescope back toward the Sun risked damaging its vidicon detector, and the mission had no remaining planetary targets. Sagan persuaded NASA to capture one last mosaic before the imaging team disbanded and the cameras were powered down permanently.</p>
+            <p>On Valentine's Day 1990, from about <span data-glossary="astronomical unit">40.5 AU</span> away, Voyager 1 took <strong>60 frames</strong> to build the <strong>Family Portrait</strong>. Earth appears in one frame as a speck covering only <strong>0.12 pixels</strong>, sitting inside a diagonal streak of scattered light.</p>
+            <p>That streak is not a sunbeam in open space; instead, it is a <span data-glossary="lens flare">lens flare</span> caused by sunlight reflecting inside Voyager's optical baffle because the Sun sat just outside the camera's narrow field of view. Minutes after the final exposure, engineers turned the cameras off forever to conserve electrical power and memory.</p>
 
-      <div class="pbd-stat-row">
-        <div class="pbd-stat">
-          <span class="pbd-stat-val">40 AU</span>
-          <span class="pbd-stat-lbl">Distance from Sun</span>
+            <div class="pbd-stat-row">
+              <div class="pbd-stat">
+                <span class="pbd-stat-val">40.5 AU</span>
+                <span class="pbd-stat-lbl">Distance from Sun</span>
+              </div>
+              <div class="pbd-stat">
+                <span class="pbd-stat-val">0.12 px</span>
+                <span class="pbd-stat-lbl">Earth area in frame</span>
+              </div>
+              <div class="pbd-stat">
+                <span class="pbd-stat-val">5.6 hrs</span>
+                <span class="pbd-stat-lbl">Light-travel time</span>
+              </div>
+              <div class="pbd-stat">
+                <span class="pbd-stat-val">60</span>
+                <span class="pbd-stat-lbl">Frames in mosaic</span>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <div class="pbd-photo-wrap" id="pbd-photo-wrap">
+              <figure data-zoomable data-lightbox-group="pale-blue-dot">
+                <img src="../../assets/images/pale-blue-dot/pale-blue-dot-2020.webp"
+                     alt="The Pale Blue Dot photograph, reprocessed in 2020: a dark blue-grey field crossed by a faint diagonal band of scattered light, with Earth as a single bright pixel inside the band"
+                     width="960" height="950" loading="lazy" />
+                <span class="pbd-find-ring" style="left:59.4%;top:51.9%;" aria-hidden="true"></span>
+                <figcaption>Every person who has ever lived is inside that one bright pixel, near the middle of the light streak. The streak is scattered sunlight inside Voyager's camera, not a beam in space.<span class="pbd-fig-credit">Voyager 1, Feb 14, 1990, reprocessed 2020. NASA/JPL-Caltech, public domain.</span></figcaption>
+              </figure>
+              <div class="pbd-photo-caption">
+                <p>Can you find Earth before pressing the button? Click the photo to enlarge it. Reprocessed in 2020 by NASA/JPL-Caltech from the original 1990 telemetry. Public domain.</p>
+                <p style="margin-top:0.6rem;"><button type="button" class="pbd-find-btn" id="pbd-find-btn" aria-pressed="false">Show me Earth</button></p>
+              </div>
+            </div>
+          </div>
+
+          <div class="pbd-speech-block">
+            <blockquote>
+              "Our planet is a lonely speck in the great enveloping cosmic dark. In our obscurity, in all this vastness, there is no hint that help will come from elsewhere to save us from ourselves. The Earth is the only world known so far to harbor life. There is nowhere else, at least in the near future, to which our species could migrate. Visit, yes. Settle, not yet. Like it or not, for the moment the Earth is where we make our stand."
+            </blockquote>
+            <cite>— Carl Sagan, Pale Blue Dot: A Vision of the Human Future in Space, 1994</cite>
+          </div>
+
         </div>
-        <div class="pbd-stat">
-          <span class="pbd-stat-val">0.12 px</span>
-          <span class="pbd-stat-lbl">Earth in original image</span>
+
+        <!-- ── Causal Mechanisms ── -->
+        <div class="pbd-section" id="pbd-mechanisms">
+          <p class="pbd-story-eyebrow">How the physics works</p>
+          <h2>The Physics Behind a 0.12-Pixel Dot</h2>
+          <p class="pbd-section-lede">Four physical mechanisms explain why Earth looks like a faint blue speck inside a bright streak, and why the observable universe is wider than its age in light-years.</p>
+          <div class="pbd-mech-grid">
+            <article class="pbd-mech-card">
+              <h3>1. Angular Resolution &amp; Pixel Scale</h3>
+              <p>An object's apparent width shrinks inversely with distance because light rays from its opposite edges converge at a smaller angle, &theta; &approx; D / d. Voyager 1's Narrow-Angle Camera had a focal length of 1,500 mm, so each detector pixel spanned 9.24 &mu;rad. At 40.5 AU, Earth's angular diameter was only ~0.23 of a pixel wide — which means Earth covered roughly &pi;(0.23/2)&sup2; &approx; 0.04 to 0.12 of one pixel's area after optical blur.</p>
+            </article>
+            <article class="pbd-mech-card">
+              <h3>2. Why Earth Looks Blue (Rayleigh Scattering)</h3>
+              <p>Earth looks blue from 6 billion km away because nitrogen and oxygen molecules in our atmosphere scatter short blue wavelengths much more strongly than red wavelengths (intensity scales as 1/&lambda;⁴, known as <span data-glossary="Rayleigh scattering">Rayleigh scattering</span>), and dark liquid oceans absorb red light. Therefore, the unresolved light blending together into one pixel carries a distinctly blue spectrum.</p>
+            </article>
+            <article class="pbd-mech-card">
+              <h3>3. Inverse-Square Sunlight &amp; Lens Flare</h3>
+              <p>Sunlight spreads over a sphere of area 4&pi;r&sup2;, so brightness drops as 1/r&sup2;. At 40.5 AU, sunlight is 1,640&times; dimmer than at Earth — yet the Sun still shines at apparent magnitude &minus;18.7, which is roughly <strong>250 times brighter than a full Moon</strong>. As a result, off-axis sunlight bounced inside the camera optics and created the bright diagonal flare across the frame.</p>
+            </article>
+            <article class="pbd-mech-card">
+              <h3>4. Light-Travel Time &amp; Expanding Space</h3>
+              <p>Because electromagnetic waves travel at a finite speed c = 299,792.458 km/s, looking outward in space is always looking backward in time. Furthermore, space itself expanded while the oldest cosmic microwave background photons travelled toward us for 13.8 billion years; consequently, the emitters of that light are now 46.5 billion light-years away, giving an observable diameter of ~93 billion light-years.</p>
+            </article>
+          </div>
         </div>
-        <div class="pbd-stat">
-          <span class="pbd-stat-val">5.5 hrs</span>
-          <span class="pbd-stat-lbl">Light travel time to Earth</span>
+
+        <!-- ── Quantitative Models & Worked Examples ── -->
+        <div class="pbd-section" id="pbd-quantitative">
+          <p class="pbd-story-eyebrow">Quantitative models</p>
+          <h2>Equations, Worked Examples &amp; Distance Explorer</h2>
+          <p class="pbd-section-lede">Every readout in the simulation comes from four algebraic models connecting diameter, distance, camera pixel size, light speed, and solar flux.</p>
+
+          <div class="pbd-formula-grid">
+            <div class="pbd-formula-card">
+              <strong>Small-Angle Apparent Size</strong>
+              <span class="pbd-formula-eq">&theta; = D / d</span>
+              <p class="pbd-formula-vars"><em>&theta;</em> = angular diameter (radians), <em>D</em> = physical diameter (m), <em>d</em> = distance from observer (m). Valid whenever <em>d</em> &gg; <em>D</em>.</p>
+            </div>
+            <div class="pbd-formula-card">
+              <strong>Voyager Camera Pixel Width</strong>
+              <span class="pbd-formula-eq">p = &theta; / &theta;<sub>px</sub></span>
+              <p class="pbd-formula-vars"><em>p</em> = diameter in pixels, <em>&theta;<sub>px</sub></em> = 9.24 &times; 10<sup>&minus;6</sup> rad/px (Narrow-Angle Camera instantaneous field of view).</p>
+            </div>
+            <div class="pbd-formula-card">
+              <strong>Light-Travel Delay</strong>
+              <span class="pbd-formula-eq">t = d / c</span>
+              <p class="pbd-formula-vars"><em>t</em> = one-way radio or light time (s), <em>c</em> = 2.998 &times; 10<sup>8</sup> m/s. Round-trip command + reply takes 2<em>t</em>.</p>
+            </div>
+            <div class="pbd-formula-card">
+              <strong>Inverse-Square Solar Flux</strong>
+              <span class="pbd-formula-eq">I = I<sub>&oplus;</sub> / r<sub>AU</sub><sup>2</sup></span>
+              <p class="pbd-formula-vars"><em>I</em> = solar irradiance (W/m<sup>2</sup>), <em>I<sub>&oplus;</sub></em> = 1,361 W/m<sup>2</sup> at 1 AU, <em>r<sub>AU</sub></em> = distance from the Sun in AU.</p>
+            </div>
+          </div>
+
+          <div class="pbd-worked-grid">
+            <article class="pbd-worked-card">
+              <h3>Worked Example 1: How Big Was Earth in Voyager's Pixel?</h3>
+              <p><strong>Problem:</strong> Calculate Earth's angular width and pixel diameter from Voyager 1 on Feb 14, 1990 (<em>d</em> = 40.5 AU = 6.06 &times; 10<sup>12</sup> m, <em>D</em> = 1.274 &times; 10<sup>7</sup> m).</p>
+              <ol class="pbd-step-list">
+                <li><strong>Step 1 (Substitute into &theta; = D / d):</strong> &theta; = (1.274 &times; 10<sup>7</sup> m) / (6.06 &times; 10<sup>12</sup> m) = <strong>2.10 &times; 10<sup>&minus;6</sup> rad</strong> (&approx; 0.43 arcseconds).</li>
+                <li><strong>Step 2 (Divide by pixel scale &theta;<sub>px</sub>):</strong> p = (2.10 &times; 10<sup>&minus;6</sup> rad) / (9.24 &times; 10<sup>&minus;6</sup> rad/px) = <strong>0.23 pixels wide</strong>.</li>
+                <li><strong>Step 3 (Interpret pixel area):</strong> Because a circular disk of diameter 0.23 px covers &pi;(0.115)&sup2; &approx; 0.042 px (and point-spread blur distributes its light across ~0.12 px), Earth could not be resolved into continents — only a single tinted dot.</li>
+              </ol>
+            </article>
+
+            <article class="pbd-worked-card">
+              <h3>Worked Example 2: Radio Delay vs. Interstellar Travel</h3>
+              <p><strong>Problem:</strong> Find the one-way light time from 40.5 AU, and estimate how long Voyager 1 (16.99 km/s) would need to travel 4.24 light-years to Proxima Centauri.</p>
+              <ol class="pbd-step-list">
+                <li><strong>Step 1 (Light time in 1990):</strong> t = d / c = (6.06 &times; 10<sup>12</sup> m) / (2.998 &times; 10<sup>8</sup> m/s) = <strong>20,210 s &approx; 5.61 hours</strong> one way.</li>
+                <li><strong>Step 2 (Convert star distance to km):</strong> 4.24 ly &times; 9.461 &times; 10<sup>12</sup> km/ly = <strong>4.01 &times; 10<sup>13</sup> km</strong>.</li>
+                <li><strong>Step 3 (Divide distance by speed):</strong> T = (4.01 &times; 10<sup>13</sup> km) / (16.99 km/s) = 2.36 &times; 10<sup>12</sup> s &approx; <strong>74,800 years</strong> (even though light crosses the same gap in 4.24 years!).</li>
+              </ol>
+            </article>
+          </div>
+
+          <div class="pbd-calc-box" id="pbd-calc-box">
+            <h3>Interactive Distance &amp; Pixel Explorer</h3>
+            <p class="pbd-section-lede">Pick a spacecraft snapshot or drag the distance slider to compute angular size, Voyager pixel coverage, light delay, and solar irradiance in real time.</p>
+            <div class="pbd-calc-controls" role="group" aria-label="Choose scenario preset">
+              <button type="button" class="pbd-chip" data-calc-preset="pbd1990" aria-pressed="true">Earth @ 40.5 AU (1990)</button>
+              <button type="button" class="pbd-chip" data-calc-preset="voyager-now" aria-pressed="false">Earth @ Voyager Today</button>
+              <button type="button" class="pbd-chip" data-calc-preset="neptune" aria-pressed="false">Earth from Neptune (30.1 AU)</button>
+              <button type="button" class="pbd-chip" data-calc-preset="jupiter1990" aria-pressed="false">Jupiter @ 40.5 AU</button>
+            </div>
+            <div class="pbd-calc-range-row">
+              <label for="pbd-calc-au"><strong>Observer Distance:</strong> <span id="pbd-calc-au-val">40.5 AU</span> · Target: <span id="pbd-calc-target-val">12,742 km diameter</span></label>
+              <input type="range" id="pbd-calc-au" min="1" max="200" step="0.5" value="40.5" aria-label="Observer distance in AU" />
+            </div>
+            <div class="pbd-calc-steps">
+              <div class="pbd-stat">
+                <span class="pbd-stat-val" id="pbd-calc-step1">—</span>
+                <span class="pbd-stat-lbl">Step 1: Angular Size (&theta; = D/d)</span>
+              </div>
+              <div class="pbd-stat">
+                <span class="pbd-stat-val" id="pbd-calc-step2">—</span>
+                <span class="pbd-stat-lbl">Step 2: Voyager Pixels (&theta;/&theta;<sub>px</sub>)</span>
+              </div>
+              <div class="pbd-stat">
+                <span class="pbd-stat-val" id="pbd-calc-step3">—</span>
+                <span class="pbd-stat-lbl">Step 3: One-Way Light Time</span>
+              </div>
+              <div class="pbd-stat">
+                <span class="pbd-stat-val" id="pbd-calc-step4">—</span>
+                <span class="pbd-stat-lbl">Step 4: Solar Flux (I<sub>&oplus;</sub>/r&sup2;)</span>
+              </div>
+            </div>
+          </div>
         </div>
-        <div class="pbd-stat">
-          <span class="pbd-stat-val">60</span>
-          <span class="pbd-stat-lbl">Frames in the mosaic</span>
+
+        <!-- ── Photo Album ── -->
+        <div class="pbd-section">
+          <p class="pbd-story-eyebrow">The rest of the photo album</p>
+          <h2>One Family Portrait, Six Planets</h2>
+          <p class="pbd-section-lede">The Pale Blue Dot is one frame of a larger mosaic. Six planets appeared in the portrait; Mercury was too close to the Sun's glare, Mars was lost in scattered sunlight inside the camera, and Pluto was too small and dim. Click any image to enlarge it.</p>
+          <div class="pbd-gallery">
+            <figure class="pbd-wide" data-zoomable data-lightbox-group="pale-blue-dot">
+              <img src="../../assets/images/pale-blue-dot/family-portrait-mosaic.webp" width="960" height="288" loading="lazy"
+                   alt="The Voyager 1 Family Portrait mosaic: a long curving strip of grey frames, with small insets showing Jupiter, Earth, Venus, Saturn, Uranus and Neptune as tiny dots" />
+              <figcaption><strong>The Family Portrait</strong>Sixty frames stitched into one strip, with zoomed insets of Venus, Earth, Jupiter, Saturn, Uranus, and Neptune. The bright smudge near the middle is the Sun.<span class="pbd-fig-credit">Voyager 1, 1990. NASA/JPL, public domain.</span></figcaption>
+            </figure>
+            <figure data-zoomable data-lightbox-group="pale-blue-dot">
+              <img src="../../assets/images/pale-blue-dot/pale-blue-dot-1990.webp" width="453" height="614" loading="lazy"
+                   alt="The original 1990 version of the Pale Blue Dot, with brown, green and pink streaks of scattered light and Earth as a tiny dot in the brown streak on the right" />
+              <figcaption><strong>The 1990 original</strong>The first release shows brown, green, and pink RGB filter streaks from the lens flare. In 2020 JPL reprocessed the raw data with modern color balance, producing the cleaner blue-grey version above.<span class="pbd-fig-credit">Voyager 1, 1990. NASA/JPL, public domain.</span></figcaption>
+            </figure>
+            <figure data-zoomable data-lightbox-group="pale-blue-dot">
+              <img src="../../assets/images/pale-blue-dot/voyager-spacecraft.webp" width="720" height="596" loading="lazy"
+                   alt="Artist's illustration of a Voyager spacecraft with its large white dish antenna, instrument boom and long magnetometer boom" />
+              <figcaption><strong>The photographer</strong>Voyager is roughly the size of a small car. Its 3.7-metre high-gain dish still points toward Earth to transmit telemetry on less electrical power than a toaster.<span class="pbd-fig-credit">Artist's concept. NASA/JPL, public domain.</span></figcaption>
+            </figure>
+          </div>
         </div>
-      </div>
-    </div>
 
-    <div>
-      <div class="pbd-photo-wrap" id="pbd-photo-wrap">
-        <figure data-zoomable data-lightbox-group="pale-blue-dot">
-          <img src="../../assets/images/pale-blue-dot/pale-blue-dot-2020.webp"
-               alt="The Pale Blue Dot photograph, reprocessed in 2020: a dark blue-grey field crossed by a faint diagonal band of scattered light, with Earth as a single bright pixel inside the band"
-               width="960" height="950" loading="lazy" />
-          <span class="pbd-find-ring" style="left:59.4%;top:51.9%;" aria-hidden="true"></span>
-          <figcaption>Every person who has ever lived is inside that one bright pixel, near the middle of the light streak. The streak is a lens flare inside Voyager's camera, not a beam in space.<span class="pbd-fig-credit">Voyager 1, Feb 14, 1990, reprocessed 2020. NASA/JPL-Caltech, public domain.</span></figcaption>
-        </figure>
-        <div class="pbd-photo-caption">
-          <p>Can you find Earth before you press the button? Click the photo to enlarge it. Reprocessed in 2020 by NASA/JPL-Caltech from the original 1990 data. Public domain.</p>
-          <p style="margin-top:0.6rem;"><button type="button" class="pbd-find-btn" id="pbd-find-btn" aria-pressed="false">Show me Earth</button></p>
+        <!-- ── Live Voyager 1 Telemetry ── -->
+        <div class="pbd-section" id="pbd-now">
+          <p class="pbd-story-eyebrow">Live · computed from today's date</p>
+          <h2>Where Is Voyager 1 Right Now?</h2>
+          <p class="pbd-section-lede">Voyager 1 crossed the <span data-glossary="heliopause">heliopause</span> in August 2012 and continues moving through <span data-glossary="interstellar space">interstellar space</span> at 16.99 km/s relative to the Sun.</p>
+          <div class="pbd-live" aria-live="off">
+            <div class="pbd-live-grid">
+              <div class="pbd-stat">
+                <span class="pbd-stat-val" id="pbd-now-km">—</span>
+                <span class="pbd-stat-lbl">Billion km from Earth</span>
+              </div>
+              <div class="pbd-stat">
+                <span class="pbd-stat-val" id="pbd-now-au">—</span>
+                <span class="pbd-stat-lbl">Times Earth–Sun distance (AU)</span>
+              </div>
+              <div class="pbd-stat">
+                <span class="pbd-stat-val" id="pbd-now-light">—</span>
+                <span class="pbd-stat-lbl">One-way radio travel time</span>
+              </div>
+              <div class="pbd-stat">
+                <span class="pbd-stat-val" id="pbd-now-since">—</span>
+                <span class="pbd-stat-lbl">Times farther than 1990</span>
+              </div>
+              <div class="pbd-stat">
+                <span class="pbd-stat-val" id="pbd-now-rel">—</span>
+                <span class="pbd-stat-lbl">Current speed vs. Earth</span>
+              </div>
+            </div>
+            <p class="pbd-live-note" id="pbd-now-milestone"></p>
+            <p class="pbd-live-note">Why does the Earth distance speed up and even reverse slightly at certain times of year? Because Earth orbits the Sun at ~30 km/s — faster than Voyager's 17 km/s outward cruise — so for part of each year Earth swings toward Voyager's direction and temporarily closes the gap. Figures here come from an ephemeris anchored to NASA's one-light-day milestone (within ~1%).</p>
+          </div>
         </div>
-      </div>
-    </div>
 
-    <div class="pbd-speech-block">
-      <blockquote>
-        "Our planet is a lonely speck in the great enveloping cosmic dark. In our obscurity, in all this vastness, there is no hint that help will come from elsewhere to save us from ourselves. The Earth is the only world known so far to harbor life. There is nowhere else, at least in the near future, to which our species could migrate. Visit, yes. Settle, not yet. Like it or not, for the moment the Earth is where we make our stand."
-      </blockquote>
-      <cite>— Carl Sagan, Pale Blue Dot: A Vision of the Human Future in Space, 1994</cite>
-    </div>
-
-  </div>
-
-  <div class="pbd-section">
-    <p class="pbd-story-eyebrow">The rest of the photo album</p>
-    <h2>One Family Portrait, Six Planets</h2>
-    <p class="pbd-section-lede">The Pale Blue Dot is one frame of a larger mosaic. Six planets made it into the portrait. Mercury was too close to the Sun to see, Mars was lost in sunlight scattered inside the camera, and Pluto was too small and dim. Click any image to enlarge it.</p>
-    <div class="pbd-gallery">
-      <figure class="pbd-wide" data-zoomable data-lightbox-group="pale-blue-dot">
-        <img src="../../assets/images/pale-blue-dot/family-portrait-mosaic.webp" width="960" height="288" loading="lazy"
-             alt="The Voyager 1 Family Portrait mosaic: a long curving strip of grey frames, with small insets showing Jupiter, Earth, Venus, Saturn, Uranus and Neptune as tiny dots" />
-        <figcaption><strong>The Family Portrait</strong>Sixty frames stitched into one strip, with zoomed insets of Venus, Earth, Jupiter, Saturn, Uranus and Neptune. The big bright smudge near the middle is the Sun. Every planet is a dot.<span class="pbd-fig-credit">Voyager 1, 1990. NASA/JPL, public domain.</span></figcaption>
-      </figure>
-      <figure data-zoomable data-lightbox-group="pale-blue-dot">
-        <img src="../../assets/images/pale-blue-dot/pale-blue-dot-1990.webp" width="453" height="614" loading="lazy"
-             alt="The original 1990 version of the Pale Blue Dot, with brown, green and pink streaks of scattered light and Earth as a tiny dot in the brown streak on the right" />
-        <figcaption><strong>The 1990 original</strong>The first release looks brown and streaky. Same data, different processing: in 2020 JPL reprocessed the original frames with modern software, which gives the cleaner blue-grey version.<span class="pbd-fig-credit">Voyager 1, 1990. NASA/JPL, public domain.</span></figcaption>
-      </figure>
-      <figure data-zoomable data-lightbox-group="pale-blue-dot">
-        <img src="../../assets/images/pale-blue-dot/voyager-spacecraft.webp" width="720" height="596" loading="lazy"
-             alt="Artist's illustration of a Voyager spacecraft with its large white dish antenna, instrument boom and long magnetometer boom" />
-        <figcaption><strong>The photographer</strong>Voyager is about the size of a small car. Its 3.7-metre dish still points at Earth to send data home, using about as much power as a refrigerator light bulb.<span class="pbd-fig-credit">Artist's concept. NASA/JPL, public domain.</span></figcaption>
-      </figure>
-    </div>
-  </div>
-
-  <div class="pbd-section" id="pbd-now">
-    <p class="pbd-story-eyebrow">Live · computed from today's date</p>
-    <h2>Where Is Voyager 1 Right Now?</h2>
-    <p class="pbd-section-lede">Voyager 1 is still flying and still talking to us. It left the Sun's bubble, the <span data-glossary="heliopause">heliopause</span>, in August 2012, and is now in <span data-glossary="interstellar space">interstellar space</span>.</p>
-    <div class="pbd-live" aria-live="off">
-      <div class="pbd-live-grid">
-        <div class="pbd-stat">
-          <span class="pbd-stat-val" id="pbd-now-km">—</span>
-          <span class="pbd-stat-lbl">Billion km from Earth</span>
+        <!-- ── Shrink the Solar System ── -->
+        <div class="pbd-section" id="pbd-scale">
+          <p class="pbd-story-eyebrow">Build it in your head</p>
+          <h2>Shrink the Solar System</h2>
+          <p class="pbd-section-lede">Logarithmic zooming compresses powers of ten into equal slider steps, which can hide how empty space really is. Pick an everyday object to represent Earth, and every diameter and distance scales by the same factor.</p>
+          <div class="pbd-scale-pick" role="group" aria-label="Choose what Earth is in the model">
+            <button type="button" class="pbd-chip" data-earth-mm="1" aria-pressed="false">Grain of sand (1 mm)</button>
+            <button type="button" class="pbd-chip" data-earth-mm="2" aria-pressed="true">Peppercorn (2 mm)</button>
+            <button type="button" class="pbd-chip" data-earth-mm="16" aria-pressed="false">Marble (1.6 cm)</button>
+            <button type="button" class="pbd-chip" data-earth-mm="240" aria-pressed="false">Basketball (24 cm)</button>
+          </div>
+          <p class="pbd-predict"><strong>Predict first:</strong> with Earth as a peppercorn on your desk, how far away is Voyager 1? Across the room? Across town? Write your guess down, then reveal the table.</p>
+          <table class="pbd-scale-table is-hidden" id="pbd-scale-table">
+            <thead><tr><th scope="col">Object</th><th scope="col">Size in the model</th><th scope="col">Distance from Earth</th></tr></thead>
+            <tbody id="pbd-scale-body"></tbody>
+          </table>
+          <button type="button" class="pbd-find-btn pbd-reveal-btn" id="pbd-scale-reveal">Reveal the distances</button>
         </div>
-        <div class="pbd-stat">
-          <span class="pbd-stat-val" id="pbd-now-au">—</span>
-          <span class="pbd-stat-lbl">Times the Earth–Sun distance</span>
+
+        <!-- ── Check Your Understanding ── -->
+        <div class="pbd-section" id="pbd-check">
+          <p class="pbd-story-eyebrow">Check your understanding</p>
+          <h2>Quick Physics Check</h2>
+          <p class="pbd-section-lede">Test the mechanisms before class discussion. Click an option to check your reasoning.</p>
+          <div class="pbd-check-grid">
+            <article class="pbd-check-card" data-answer="b"
+                     data-ok="Correct! Because Earth's distance doubled (2d), its angular diameter &theta; = D/d is halved — and pixel area shrinks by 4&times;."
+                     data-err="Check &theta; = D / d again: doubling distance halves the angular width rather than keeping it constant or increasing it.">
+              <p class="pbd-check-prompt">1. Today Voyager 1 is roughly 4&times; farther from Earth than it was in 1990 (170 AU vs. 40.5 AU). How does Earth's apparent angular width &theta; compare?</p>
+              <div class="pbd-check-choices">
+                <button type="button" class="pbd-chip" data-choice="a" aria-pressed="false">About 1/2 as wide</button>
+                <button type="button" class="pbd-chip" data-choice="b" aria-pressed="false">About 1/4 as wide (&sim;0.06 px)</button>
+                <button type="button" class="pbd-chip" data-choice="c" aria-pressed="false">About 1/16 as wide</button>
+              </div>
+              <p class="pbd-check-feedback" aria-live="polite"></p>
+            </article>
+
+            <article class="pbd-check-card" data-answer="c"
+                     data-ok="Right! Because sunlight spreads as 1/r&sup2;, moving 3&times; farther from the Sun reduces solar flux by 3&sup2; = 9&times;."
+                     data-err="Remember the inverse-square law I = I₀ / r&sup2;: tripling r divides the irradiance by r&sup2; = 9, not 3.">
+              <p class="pbd-check-prompt">2. If a spacecraft travels from 10 AU (near Saturn) out to 30 AU (near Neptune), how does the Sun's irradiance change?</p>
+              <div class="pbd-check-choices">
+                <button type="button" class="pbd-chip" data-choice="a" aria-pressed="false">Drops to 1/3 as bright</button>
+                <button type="button" class="pbd-chip" data-choice="b" aria-pressed="false">Drops to 1/6 as bright</button>
+                <button type="button" class="pbd-chip" data-choice="c" aria-pressed="false">Drops to 1/9 as bright</button>
+              </div>
+              <p class="pbd-check-feedback" aria-live="polite"></p>
+            </article>
+
+            <article class="pbd-check-card" data-answer="a"
+                     data-ok="Exactly: the diagonal band is internal stray light inside Voyager's camera baffle, because the bright Sun sat just outside the frame."
+                     data-err="Not quite — space is mostly vacuum and contains no beam shining on Earth. The streak is an optical artifact inside the camera.">
+              <p class="pbd-check-prompt">3. Why does Earth sit inside a bright diagonal band in the Pale Blue Dot photograph?</p>
+              <div class="pbd-check-choices">
+                <button type="button" class="pbd-chip" data-choice="a" aria-pressed="false">Lens flare inside Voyager's camera optics</button>
+                <button type="button" class="pbd-chip" data-choice="b" aria-pressed="false">A real beam of dust stretching from the Sun to Earth</button>
+                <button type="button" class="pbd-chip" data-choice="c" aria-pressed="false">Earth's magnetic tail glowing in visible light</button>
+              </div>
+              <p class="pbd-check-feedback" aria-live="polite"></p>
+            </article>
+          </div>
         </div>
-        <div class="pbd-stat">
-          <span class="pbd-stat-val" id="pbd-now-light">—</span>
-          <span class="pbd-stat-lbl">For its radio signal to reach us</span>
+
+        <!-- ── Honest Model Audit ── -->
+        <div class="pbd-section" id="pbd-honest">
+          <p class="pbd-story-eyebrow">Check the model</p>
+          <h2>Is This Zoom to Scale?</h2>
+          <p class="pbd-section-lede">Every distance and width in the zoom is physically anchored, though sub-pixel bodies and 3D structures must be adapted so they stay legible on a 2D screen. Here is what is exact and what is modeled:</p>
+          <ul class="pbd-discuss pbd-honest">
+            <li><span class="pbd-q-tag">Real</span>The view width, scale bar, light-travel time, angular size, and solar irradiance readouts are computed directly at every step across 27 orders of magnitude (1.5 m to 2.2 &times; 10<sup>27</sup> m).</li>
+            <li><span class="pbd-q-tag">Real</span>The 3D Earth shader uses NASA Blue Marble, Black Marble city lights, cloud maps, 23.44&deg; axial tilt, and today's true Sun angle; the Moon shows its Astronomical Almanac distance and solar phase; ISS (408 km) and GEO (35,786 km) orbital rings are drawn to true radius.</li>
+            <li><span class="pbd-q-tag">Real resonance structure</span>The Asteroid Belt includes cleared Kirkwood orbital-resonance gaps (at 2.50, 2.82, 2.95, and 3.28 AU), Jupiter's L4/L5 Trojans, and the Hilda 3:2 triangle; each dot stands for thousands of real bodies.</li>
+            <li><span class="pbd-q-tag">Approximate</span>Voyager 1 and 2 paths curve smoothly around the Sun through their real planetary flyby dates and coordinates, with Voyager 1's Feb 14, 1990 photo location marked.</li>
+            <li><span class="pbd-q-tag">Measured nose, modeled tail</span>Voyager 1 &amp; 2 measured the <span data-glossary="heliopause">heliopause</span> nose at ~120 AU; no spacecraft has crossed the long heliotail, so its shape is modeled.</li>
+            <li><span class="pbd-q-tag">Enlarged</span>Sub-pixel planets and stars are drawn as minimum-size dots; at 40.5 AU Earth is boosted thousands of times in screen diameter so you can spot it inside the simulated lens flare.</li>
+            <li><span class="pbd-q-tag">Real sky catalog</span>Nearby stars, nebulae, Local Group galaxies, and galaxy clusters sit at their measured sky projections and distances.</li>
+            <li><span class="pbd-q-tag">Horizon</span>The observable universe horizon at 46.5 billion light-years shows the ESA Planck cosmic microwave background anisotropy map as its outer light boundary.</li>
+          </ul>
         </div>
-        <div class="pbd-stat">
-          <span class="pbd-stat-val" id="pbd-now-since">—</span>
-          <span class="pbd-stat-lbl">Times farther than in 1990</span>
+
+        <!-- ── Discussion Questions ── -->
+        <div class="pbd-section">
+          <p class="pbd-story-eyebrow">Talk it over</p>
+          <h2>Discussion Questions</h2>
+          <ol class="pbd-discuss">
+            <li><span class="pbd-q-tag">Observe</span>Find Earth in the 2020 photo without help. What made it hard to spot, and how would the frame change if Voyager's camera baffle had blocked all scattered sunlight?</li>
+            <li><span class="pbd-q-tag">Reason</span>Earth looks pale blue because its nitrogen–oxygen air scatters short wavelengths (<span data-glossary="Rayleigh scattering">Rayleigh scattering</span>) over dark oceans. What color would a Mars-sized rocky world with no atmosphere look like at 0.12 pixels?</li>
+            <li><span class="pbd-q-tag">Decide</span>Taking the Family Portrait carried risk to the camera detector and yielded no new measurements of planetary atmospheres. Was turning the spacecraft around worth it?</li>
+            <li><span class="pbd-q-tag">Reflect</span>Carl Sagan saw the photo as a call for humility and stewardship. Compare his perspective with Psalm 8: &ldquo;What is man, that thou art mindful of him?&rdquo; Does cosmic smallness diminish human significance, or sharpen it?</li>
+          </ol>
         </div>
-      </div>
-      <p class="pbd-live-note" id="pbd-now-milestone"></p>
-      <p class="pbd-live-note">Why does the number sometimes barely change for months? Voyager moves away from the Sun at about 17 km every second, but Earth also circles the Sun at 30 km/s. For part of each year Earth swings toward Voyager and catches up a little, and for the rest of the year it swings away. Numbers here are a model built from NASA's figures and are accurate to within about a percent.</p>
-    </div>
-  </div>
 
-  <div class="pbd-section" id="pbd-scale">
-    <p class="pbd-story-eyebrow">Build it in your head</p>
-    <h2>Shrink the Solar System</h2>
-    <p class="pbd-section-lede">The zoom above uses powers of ten, which hides how empty space is. Pick something small to be Earth, and every other distance shrinks by the same amount.</p>
-    <div class="pbd-scale-pick" role="group" aria-label="Choose what Earth is in the model">
-      <button type="button" class="pbd-chip" data-earth-mm="1" aria-pressed="false">Grain of sand (1 mm)</button>
-      <button type="button" class="pbd-chip" data-earth-mm="2" aria-pressed="true">Peppercorn (2 mm)</button>
-      <button type="button" class="pbd-chip" data-earth-mm="16" aria-pressed="false">Marble (1.6 cm)</button>
-      <button type="button" class="pbd-chip" data-earth-mm="240" aria-pressed="false">Basketball (24 cm)</button>
-    </div>
-    <p class="pbd-predict"><strong>Predict first:</strong> with Earth as a peppercorn on your desk, how far away is Voyager 1? Across the room? Across the school? Write your guess down, then reveal the table.</p>
-    <table class="pbd-scale-table is-hidden" id="pbd-scale-table">
-      <thead><tr><th scope="col">Object</th><th scope="col">Size in the model</th><th scope="col">Distance from Earth</th></tr></thead>
-      <tbody id="pbd-scale-body"></tbody>
-    </table>
-    <button type="button" class="pbd-find-btn pbd-reveal-btn" id="pbd-scale-reveal">Reveal the distances</button>
-  </div>
+        <!-- ── Sources & Credits ── -->
+        <div class="pbd-section" id="pbd-sources">
+          <p class="pbd-story-eyebrow">References &amp; provenance</p>
+          <h2>Data Sources &amp; Image Credits</h2>
+          <ul class="pbd-credits-list">
+            <li><strong>Voyager 1 Pale Blue Dot &amp; Family Portrait (1990, 2020 reprocessing):</strong> NASA / JPL-Caltech, public domain.</li>
+            <li><strong>Earth Surface &amp; City Lights:</strong> NASA Blue Marble &amp; Black Marble composites, public domain; cloud cover map from Solar System Scope (CC BY 4.0).</li>
+            <li><strong>Planetary Ephemerides:</strong> Standish (1992) J2000 mean elements &amp; Astronomical Almanac lunar series; Voyager 1 telemetry anchored to NASA/JPL one-light-day milestone (Nov 18, 2026).</li>
+            <li><strong>Cosmic Microwave Background Horizon:</strong> ESA / Planck Collaboration all-sky CMB map, CC BY-SA 3.0 IGO.</li>
+            <li><strong>Geographic Intro Maps:</strong> Natural Earth v5.1.2 (1:50m), public domain.</li>
+            <li><strong>Quotation:</strong> Carl Sagan, <em>Pale Blue Dot: A Vision of the Human Future in Space</em> (Random House, 1994).</li>
+          </ul>
+        </div>
+      </section>
 
-  <div class="pbd-section" id="pbd-honest">
-    <p class="pbd-story-eyebrow">Check the model</p>
-    <h2>Is This Zoom to Scale?</h2>
-    <p class="pbd-section-lede">Mostly, yes. Every distance and width in the zoom is real, but a few things have to be drawn bigger or simpler than life so you can see them. Here is exactly what is real and what isn't.</p>
-    <ul class="pbd-discuss pbd-honest">
-      <li><span class="pbd-q-tag">Real</span>The view width, the scale bar and the light-travel time are real at every step. Each notch of the slider multiplies the width by the same amount, so the zoom covers 27 powers of ten, from a 1.5-metre desk to the observable universe.</li>
-      <li><span class="pbd-q-tag">Real</span>The planets, Pluto, the Moon, Voyager 1 and the James Webb Space Telescope are drawn where they are today, at their true distances, seen from above the plane of Earth's orbit.</li>
-      <li><span class="pbd-q-tag">Real places, sample dots</span>The asteroid belt (with Jupiter's Trojan asteroids 60° ahead of and behind Jupiter) and the <span data-glossary="Kuiper Belt">Kuiper Belt</span> are the right size and in the right place. Each dot stands in for many thousands of rocks or iceballs, and the dots themselves are placed at random.</li>
-      <li><span class="pbd-q-tag">Approximate</span>Voyager 1's dashed path runs through its real flybys of Jupiter and Saturn, with a marker where it took the Pale Blue Dot photo. Voyager 2, New Horizons and the two silent Pioneers are placed from their direction, distance and speed. The paths are drawn straight between flybys; the real ones curve.</li>
-      <li><span class="pbd-q-tag">Measured nose, modeled tail</span>Both Voyagers measured where the <span data-glossary="heliopause">heliopause</span> is on the front side of the Sun's bubble: about 120 AU. No spacecraft has visited the long tail, so its shape comes from computer models.</li>
-      <li><span class="pbd-q-tag">Enlarged</span>Anything smaller than a pixel is drawn as a small dot. At the Pale Blue Dot moment even Jupiter is only about a hundredth of a pixel wide, and Earth's dot is drawn thousands of times too big. (In Voyager's real photo, Earth covered 0.12 of a pixel.)</li>
-      <li><span class="pbd-q-tag">Recreated</span>The light streaks are a recreation of the lens flare in Voyager's camera. They were never in space.</li>
-      <li><span class="pbd-q-tag">Real</span>The stars and nebulae, from Proxima Centauri out to Omega Centauri, sit at their measured distances and directions. So do the Local Group galaxies and the nearby galaxy groups and clusters, from the M81 Group to the Coma Cluster and the Shapley Supercluster. The dots inside each cluster are a sample, not individual galaxies.</li>
-      <li><span class="pbd-q-tag">Predicted</span>The Oort Cloud has never been seen directly. Astronomers infer it from the paths of long-period comets.</li>
-      <li><span class="pbd-q-tag">Artist's map</span>No one has photographed the Milky Way from outside. Its size (about 100,000 light-years), its central bar, its main arms and the Sun's place on the small Orion Spur (26,000 light-years from the center) come from measurements, but the picture itself is an illustration.</li>
-      <li><span class="pbd-q-tag">Simplified</span>Laniakea, our home <span data-glossary="supercluster">supercluster</span>, is drawn at its real size, about 520 million light-years across, but its outline is smoothed. Its real edge is defined by which way galaxies are flowing, not by a wall.</li>
-      <li><span class="pbd-q-tag">Typical pattern</span>The cosmic web shows realistic void sizes, roughly 30 to 300 million light-years, but it is not a map of real galaxies.</li>
-      <li><span class="pbd-q-tag">Horizon</span>The observable universe is a sphere centered on us. Its edge is the oldest light we can see, the <span data-glossary="cosmic microwave background">cosmic microwave background</span>, sent out 13.8 billion years ago. Space has stretched since then, so that edge is now about 46 billion light-years away in every direction. The whole universe is bigger, and may have no edge at all. The tiny hot and cold patches drawn along the edge are an illustration.</li>
-      <li><span class="pbd-q-tag">Flattened</span>Real space is three-dimensional. This zoom flattens everything onto one plane, like a map.</li>
-    </ul>
-  </div>
-
-  <div class="pbd-section">
-    <p class="pbd-story-eyebrow">Talk it over</p>
-    <h2>Discussion Questions</h2>
-    <ol class="pbd-discuss">
-      <li><span class="pbd-q-tag">Observe</span>Find Earth in the photo without help. What made it hard? What would the photo look like if the camera had no lens flare?</li>
-      <li><span class="pbd-q-tag">Reason</span>Earth looks blue from space because air scatters blue sunlight more than red (<span data-glossary="Rayleigh scattering">Rayleigh scattering</span>). What color might a planet with no atmosphere look from far away? Use the Moon as a clue.</li>
-      <li><span class="pbd-q-tag">Decide</span>The photo had no scientific value, and the cameras were switched off right after it. Was it worth it? What would you have pointed the last pictures at?</li>
-      <li><span class="pbd-q-tag">Scale</span>Voyager 1 is now about 170 AU away and has been flying for nearly 50 years. The nearest star is about 268,000 AU away. Roughly how long would Voyager need to get there at the same speed?</li>
-      <li><span class="pbd-q-tag">Reflect</span>Sagan saw the photo as a reason for humility and for taking care of each other. The writer of Psalm 8 looked at the night sky and asked, &ldquo;What is man, that thou art mindful of him?&rdquo; Both felt small. Did they reach the same conclusion? Does being small make a person matter less?</li>
-    </ol>
-  </div>
-</section>
-
-    </div><!-- .ll-sim -->
+    </main><!-- .ll-sim -->
 
     <aside class="ll-panel" aria-hidden="false">
       <div class="ll-panel-head">
         <div class="ll-tabs">
-          <button class="ll-tab" aria-selected="true"  data-pane="pbd-params">Controls</button>
+          <button class="ll-tab" aria-selected="true" data-pane="pbd-params">Controls</button>
           <button class="ll-tab" aria-selected="false" data-pane="pbd-guide">About</button>
         </div>
         <button class="ll-panel-close" aria-label="Close panel">&#x2715;</button>
@@ -817,51 +423,59 @@
 
         <div class="ll-pane ll-active" id="pbd-params">
           <span class="ll-label">Zoom Level</span>
-          <div class="pbd-slider-wrap" style="flex-direction:column;gap:0.5rem;">
-            <div style="display:flex;justify-content:space-between;font-size:0.68rem;color:#4060a0;">
+          <div class="pbd-slider-wrap">
+            <div class="pbd-slider-ends">
               <span>Your Desk</span><span>Observable Universe</span>
             </div>
-            <input type="range" id="pbd-slider" min="0" max="100" value="0" step="0.1" aria-label="Zoom level" style="width:100%;" />
+            <input type="range" id="pbd-slider" min="0" max="100" value="0" step="0.1" aria-label="Zoom level" />
           </div>
           <hr class="ll-hr" />
-          <span class="ll-label">Current Scale</span>
+          <span class="ll-label">Live Telemetry</span>
           <div class="ll-readouts">
             <div class="ll-readout" style="grid-column:1/-1;">
               <span class="ll-readout-lbl">Viewing Width</span>
               <span class="ll-readout-val" id="pbd-scale-value-panel">—</span>
             </div>
+            <div class="ll-readout">
+              <span class="ll-readout-lbl">Light Cross Time</span>
+              <span class="ll-readout-val" id="pbd-light-panel">—</span>
+            </div>
+            <div class="ll-readout">
+              <span class="ll-readout-lbl">Earth Angular Size</span>
+              <span class="ll-readout-val" id="pbd-ang-panel">—</span>
+            </div>
+            <div class="ll-readout" style="grid-column:1/-1;">
+              <span class="ll-readout-lbl">Solar Flux at View Radius</span>
+              <span class="ll-readout-val" id="pbd-flux-panel">—</span>
+            </div>
           </div>
-          <div style="font-size:0.75rem;color:rgba(120,160,230,0.65);text-align:center;margin-top:0.5rem;" id="pbd-milestone-panel"></div>
+          <div class="pbd-panel-milestone" id="pbd-milestone-panel"></div>
           <hr class="ll-hr" />
-          <span class="ll-label">Tip</span>
-          <div class="ll-info">Scroll or drag sideways on the picture to zoom. With the picture selected, the arrow keys zoom too.</div>
+          <div class="ll-info">Scroll, drag sideways, or use arrow keys on the stage to zoom.</div>
           <button class="pbd-journey-btn" id="pbd-journey-btn" type="button">Start Journey</button>
+          <button class="pbd-secondary-btn" id="pbd-spin-btn" type="button" aria-pressed="false">Pause Earth Spin</button>
         </div>
 
         <div class="ll-pane" id="pbd-guide">
           <div class="ll-info">
             <strong>The Photograph</strong>
-            Taken Feb 14, 1990 by Voyager 1. Carl Sagan requested NASA turn the camera around before the spacecraft left the solar system forever.
+            Taken Feb 14, 1990 by Voyager 1. Carl Sagan persuaded NASA to turn the camera around before the spacecraft left the solar system permanently.
           </div>
           <div class="ll-info">
             <strong>Earth in the photo</strong>
-            0.12 pixels across. The bright band is a lens flare — scattered sunlight inside the camera. Earth sits inside it by chance.
+            0.12 pixels in area. The diagonal band is stray sunlight scattering inside the camera optics, not a beam in space.
           </div>
           <div class="ll-info">
             <strong>Voyager 1 today</strong>
-            About <span id="pbd-about-km">25</span> billion km away, in interstellar space. Its radio signal takes <span id="pbd-about-light">about a day</span> to reach Earth. Still transmitting. <a href="#pbd-now" style="color:#9fc0ff;">Live numbers ↓</a>
+            About <span id="pbd-about-km">25</span> billion km away, in interstellar space. Its radio signal takes <span id="pbd-about-light">about a day</span> to reach Earth. <a href="#pbd-now">Live telemetry &darr;</a>
           </div>
           <div class="ll-info">
             <strong>Why is Earth blue?</strong>
-            Nitrogen and oxygen in the atmosphere scatter blue light (Rayleigh scattering) — the same reason the sky is blue from the ground.
-          </div>
-          <div class="ll-info">
-            <strong>Milky Way</strong>
-            ~100,000 light-years wide. Our Sun is 26,000 light-years from the center.
+            Rayleigh scattering (&propto; 1/&lambda;⁴) in nitrogen–oxygen air plus absorption in liquid oceans give Earth a blue spectrum even at sub-pixel scale.
           </div>
           <div class="ll-info">
             <strong>Observable Universe</strong>
-            About 93 billion light-years wide: the sphere from which light has had time to reach us in 13.8 billion years. It is wider than 2 × 13.8 billion light-years because space stretched while the light travelled. <a href="#pbd-honest" style="color:#9fc0ff;">What's to scale? ↓</a>
+            About 93 billion light-years across: space expanded while cosmic microwave background light travelled to us for 13.8 billion years. <a href="#pbd-honest">What's to scale? &darr;</a>
           </div>
         </div>
 
@@ -877,2095 +491,15 @@
 
 </div><!-- .ll-viewport -->
 
-
-  <script>
-  // Voyager 1's distance from Earth on any date. Anchored to NASA's figure for
-  // the one-light-day milestone (25.902 billion km on 2026-11-18 10:16 UTC),
-  // moving outward at 16.99 km/s along its real sky direction, with Earth's
-  // orbit added so the yearly wobble in the Earth distance shows up.
-  window.PbdVoyager = (function () {
-    var AU_KM = 149597870.7, LD_KM = 299792.458 * 86400, D2R = Math.PI / 180;
-    var T0 = Date.UTC(2026, 10, 18, 10, 16, 7), SPEED_KMS = 16.99;
-    var eps = 23.4393 * D2R, ra = 258.4 * D2R, dec = 12.05 * D2R;
-    var ux = Math.cos(dec) * Math.cos(ra), uy = Math.cos(dec) * Math.sin(ra), uz = Math.sin(dec);
-    var dir = [ux, uy * Math.cos(eps) + uz * Math.sin(eps), -uy * Math.sin(eps) + uz * Math.cos(eps)];
-    function earthAu(t) {
-      var n = (t - Date.UTC(2000, 0, 1, 12)) / 864e5;
-      var L = (280.460 + 0.9856474 * n) * D2R, g = (357.528 + 0.9856003 * n) * D2R;
-      var lam = L + 1.915 * D2R * Math.sin(g) + 0.020 * D2R * Math.sin(2 * g);
-      var R = 1.00014 - 0.01671 * Math.cos(g) - 0.00014 * Math.cos(2 * g);
-      return [-R * Math.cos(lam), -R * Math.sin(lam), 0];
-    }
-    function fromEarth(sunKm, t) {
-      var e = earthAu(t), r = sunKm / AU_KM;
-      return Math.hypot(dir[0] * r - e[0], dir[1] * r - e[1], dir[2] * r - e[2]) * AU_KM;
-    }
-    var sunKm0 = LD_KM;
-    for (var i = 0; i < 20; i++) sunKm0 += LD_KM - fromEarth(sunKm0, T0);
-    return {
-      AU_KM: AU_KM, LD_KM: LD_KM, MILESTONE: T0,
-      earthKm: function (date) {
-        var t = +(date || new Date());
-        return fromEarth(sunKm0 + SPEED_KMS * (t - T0) / 1000, t);
-      },
-      // Heliocentric position projected onto Earth's orbital plane, in meters.
-      helioXY: function (date) {
-        var t = +(date || new Date()), r = (sunKm0 + SPEED_KMS * (t - T0) / 1000) * 1000;
-        return [dir[0] * r, dir[1] * r];
-      }
-    };
-  })();
-  </script>
-
   <script src="../../assets/js/sim-kit.js"></script>
-  <script>
-  (function () {
-    const canvas = document.getElementById('pbd-canvas');
-    const slider = document.getElementById('pbd-slider');
-    const scaleValueEl = document.getElementById('pbd-scale-value');
-    const milestoneEl = document.getElementById('pbd-milestone');
-    const quoteEl = null; // replaced by pbd-speech-reveal system
-    const quoteOverlayEl = null; // overlay removed — speech reveal handles this
-    const wrap = document.getElementById('pbd-wrap');
-    const modelLayer = document.getElementById('pbd-planet-layer');
-    const journeyBtn = document.getElementById('pbd-journey-btn');
-    const viewportEl = document.getElementById('pbd-viewport');
-
-    // ── Scale map: slider 0→100 maps logarithmically to the width of the view ──
-    // 0   = 1.5 m    (a desk)
-    // 100 = 2.2e27 m (wide enough to show the whole observable universe,
-    //       8.8e26 m across, inside the canvas height)
-    // Everything else below (stages, labels, speech, journey) is keyed to the
-    // real width in meters, never to raw slider positions.
-    const LOG_MIN = Math.log10(1.5);
-    const LOG_MAX = Math.log10(2.2e27);
-
-    function sliderToMeters(s) {
-      return Math.pow(10, LOG_MIN + (s / 100) * (LOG_MAX - LOG_MIN));
-    }
-    function metersToSlider(m) {
-      return Math.max(0, Math.min(100, (Math.log10(m) - LOG_MIN) / (LOG_MAX - LOG_MIN) * 100));
-    }
-
-    const KM = 1e3;
-    const AU = 1.496e11;
-    const LY = 9.461e15;
-    const C_MS = 2.998e8;
-    const D2R = Math.PI / 180;
-    const NOW = new Date();
-
-    function sig(x) {
-      if (x >= 100) return Math.round(x).toLocaleString();
-      if (x >= 10) return x.toFixed(1);
-      return x.toFixed(2);
-    }
-    function formatDistance(m) {
-      if (m >= LY * 1e9)  return sig(m / (LY * 1e9)) + ' billion light-years';
-      if (m >= LY * 1e6)  return sig(m / (LY * 1e6)) + ' million light-years';
-      if (m >= LY * 1e3)  return sig(m / (LY * 1e3)) + ' thousand light-years';
-      if (m >= LY * 0.25) return sig(m / LY) + ' light-years';
-      if (m >= AU * 0.5)  return sig(m / AU) + ' AU';
-      if (m >= KM * 1e6)  return sig(m / (KM * 1e6)) + ' million km';
-      if (m >= KM)        return sig(m / KM) + ' km';
-      return sig(m) + ' m';
-    }
-    function formatLightTime(m) {
-      const s = m / C_MS;
-      if (s < 1e-3) return Math.max(1, Math.round(s * 1e9)).toLocaleString() + ' nanoseconds';
-      if (s < 1) return sig(s * 1e3) + ' milliseconds';
-      if (s < 120) return sig(s) + ' seconds';
-      if (s < 7200) return sig(s / 60) + ' minutes';
-      if (s < 2 * 86400) return sig(s / 3600) + ' hours';
-      if (s < 3.156e7 * 2) return sig(s / 86400) + ' days';
-      const y = s / 3.156e7;
-      if (y >= 1e9) return sig(y / 1e9) + ' billion years';
-      if (y >= 1e6) return sig(y / 1e6) + ' million years';
-      return sig(y) + ' years';
-    }
-    const SUP = { '-': '⁻', 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹' };
-    function powerOfTen(m) {
-      return '10' + String(Math.round(Math.log10(m))).split('').map(c => SUP[c]).join('') + ' m';
-    }
-    function fade(v, a, b) { // 0 at a, 1 at b, log-spaced; works with a > b to fade out
-      const t = (Math.log10(v) - Math.log10(a)) / (Math.log10(b) - Math.log10(a));
-      return Math.max(0, Math.min(1, t));
-    }
-
-    // ── The solar system, in today's real positions ──
-    // Mean orbital elements (J2000 plus rates per century, Standish 1992),
-    // projected onto the plane of Earth's orbit. Good to a fraction of a degree.
-    const EARTH_R = 6.371e6;
-    const MOON_R  = 1.737e6;
-    const SUN_R   = 6.957e8;
-    const PLANETS = [
-      { name: 'Mercury', a: 0.38710,  e: 0.20563, L: 252.2503, dL: 149472.6741, w: 77.4578,  r: 2.4397e6, color: '#b5aca2' },
-      { name: 'Venus',   a: 0.72333,  e: 0.00678, L: 181.9791, dL: 58517.8154,  w: 131.6025, r: 6.0518e6, color: '#e8b067' },
-      { name: 'Earth',   a: 1.00000,  e: 0.01671, L: 100.4645, dL: 35999.3724,  w: 102.9377, r: EARTH_R,  color: '#3a7bd5' },
-      { name: 'Mars',    a: 1.52371,  e: 0.09339, L: -4.5534,  dL: 19140.3027,  w: -23.9436, r: 3.3895e6, color: '#d45030' },
-      { name: 'Jupiter', a: 5.20289,  e: 0.04839, L: 34.3964,  dL: 3034.7461,   w: 14.7285,  r: 6.9911e7, color: '#c89060' },
-      { name: 'Saturn',  a: 9.53668,  e: 0.05386, L: 49.9540,  dL: 1222.4936,   w: 92.5989,  r: 5.8232e7, color: '#e8d090' },
-      { name: 'Uranus',  a: 19.18916, e: 0.04726, L: 313.2381, dL: 428.4820,    w: 170.9543, r: 2.5362e7, color: '#8bcde6' },
-      { name: 'Neptune', a: 30.06992, e: 0.00859, L: -55.1203, dL: 218.4595,    w: 44.9648,  r: 2.4622e7, color: '#5a78ff' },
-    ];
-    function helioXY(p, date) {
-      const T = (date - Date.UTC(2000, 0, 1, 12)) / (36525 * 864e5);
-      const M = (p.L + p.dL * T - p.w) * D2R;
-      let E = M;
-      for (let i = 0; i < 6; i++) E -= (E - p.e * Math.sin(E) - M) / (1 - p.e * Math.cos(E));
-      const xv = p.a * (Math.cos(E) - p.e);
-      const yv = p.a * Math.sqrt(1 - p.e * p.e) * Math.sin(E);
-      const lon = Math.atan2(yv, xv) + p.w * D2R;
-      const rr = Math.hypot(xv, yv) * AU;
-      return [rr * Math.cos(lon), rr * Math.sin(lon)];
-    }
-    PLANETS.forEach(p => { p.pos = helioXY(p, NOW); });
-    const EARTH_POS = PLANETS.find(p => p.name === 'Earth').pos;
-    const MOON_POS = (() => {
-      const d = (NOW - Date.UTC(2000, 0, 1, 12)) / 864e5;
-      const lon = (218.316 + 13.176396 * d) * D2R;
-      return [EARTH_POS[0] + 3.844e8 * Math.cos(lon), EARTH_POS[1] + 3.844e8 * Math.sin(lon)];
-    })();
-    const VOYAGER_POS = window.PbdVoyager.helioXY(NOW);
-
-    // Pluto, by the same method (its 17° orbital tilt is flattened away).
-    const PLUTO = { name: 'Pluto', a: 39.482, e: 0.2488, L: 238.929, dL: 145.2078, w: 224.069, r: 1.1883e6, color: '#d8c3a8' };
-    PLUTO.pos = helioXY(PLUTO, NOW);
-    const JUPITER = PLANETS.find(p => p.name === 'Jupiter');
-    const planetOn = (name, y, m, d) => helioXY(PLANETS.find(p => p.name === name), Date.UTC(y, m - 1, d));
-
-    // James Webb Space Telescope: loops around the Sun–Earth L2 point,
-    // 1.5 million km straight out from Earth on the side away from the Sun.
-    const JWST_POS = (() => {
-      const d = Math.hypot(EARTH_POS[0], EARTH_POS[1]), k = 1 + 1.5e9 / d;
-      return [EARTH_POS[0] * k, EARTH_POS[1] * k];
-    })();
-
-    // Sky direction + distance → position projected onto the same plane.
-    const EPS = 23.4393 * D2R;
-    function skyXY(raDeg, decDeg, distM) {
-      const ra = raDeg * D2R, dec = decDeg * D2R;
-      const x = Math.cos(dec) * Math.cos(ra), y = Math.cos(dec) * Math.sin(ra), z = Math.sin(dec);
-      return [x * distM, (y * Math.cos(EPS) + z * Math.sin(EPS)) * distM];
-    }
-
-    // Nearby stars: real directions and distances.
-    const STARS_NEAR = [
-      ['Proxima Centauri', 217.43, -62.68, 4.24, '#ff8a66', true],
-      ['Alpha Centauri',   219.90, -60.83, 4.37, '#fff1cf', true],
-      ["Barnard's Star",   269.45,   4.69, 5.96, '#ff9a78', true],
-      ['Wolf 359',         164.12,   7.01, 7.86, '#ff8a66'],
-      ['Lalande 21185',    165.83,  35.97, 8.31, '#ffab80'],
-      ['Sirius',           101.29, -16.72, 8.60, '#d4e2ff', true],
-      ['Luyten 726-8',      24.76, -17.95, 8.79, '#ff8a66'],
-      ['Ross 154',         282.46, -23.84, 9.70, '#ff8a66'],
-      ['Epsilon Eridani',   53.23,  -9.46, 10.5, '#ffd9a0'],
-      ['61 Cygni',         316.73,  38.75, 11.4, '#ffc68f'],
-      ['Procyon',          114.83,   5.22, 11.5, '#fff4e4', true],
-      ['Tau Ceti',          26.02, -15.94, 11.9, '#ffe9b8'],
-      ['Epsilon Indi',     330.84, -56.79, 11.9, '#ffc68f'],
-      ['Altair',           297.70,   8.87, 16.7, '#f2f5ff', true],
-      ['Fomalhaut',        344.41, -29.62, 25.1, '#e8eeff'],
-      ['Vega',             279.23,  38.78, 25.0, '#dde8ff', true],
-      ['Pollux',           116.33,  28.03, 33.8, '#ffd08a'],
-      ['Arcturus',         213.92,  19.18, 36.7, '#ffd08a', true],
-      ['Capella',           79.17,  45.99, 42.9, '#fff0c0', true],
-      ['Aldebaran',         68.98,  16.51, 65.3, '#ffad6b', true],
-      ['Regulus',          152.09,  11.97, 79.3, '#d8e4ff'],
-      ['Hyades',            66.75,  15.87, 153,  '#ffe0b0'],
-      ['Spica',            201.30, -11.16, 250,  '#c8d8ff'],
-      ['Canopus',           95.99, -52.70, 310,  '#f6f2ff', true],
-      ['Polaris',           37.95,  89.26, 433,  '#fff3d8', true],
-      ['Pleiades',          56.75,  24.12, 444,  '#bcd4ff', true],
-      ['Betelgeuse',        88.79,   7.41, 550,  '#ff9a5c', true],
-      ['Antares',          247.35, -26.43, 550,  '#ff7a50', true],
-      ['Rigel',             78.63,  -8.20, 860,  '#cfe0ff', true],
-      ['Orion Nebula',      83.82,  -5.39, 1344, '#ff9ec8', true],
-      ['Deneb',            310.36,  45.28, 2600, '#e6eeff', true],
-      ['Lagoon Nebula',    270.90, -24.38, 4100, '#ff8fb8'],
-      ['Eagle Nebula',     274.70, -13.80, 5700, '#ff9ec0'],
-      ['Crab Nebula',       83.63,  22.01, 6500, '#a8e0ff', true],
-      ['Carina Nebula',    161.26, -59.87, 7500, '#ffa0c8'],
-      ['Omega Centauri',   201.70, -47.48, 17090, '#ffe6b0', true],
-      ['M13 star cluster', 250.42,  36.46, 22200, '#ffe6b0'],
-    ].map(([name, ra, dec, ly, color, major]) => ({ name, color, major: !!major, ly, pos: skyXY(ra, dec, ly * LY) }));
-
-    // Spacecraft leaving the solar system. Voyager 1 comes from the live model
-    // above; the others from their sky direction, a recent distance and speed.
-    const YEARS_SINCE_2025 = (NOW - Date.UTC(2025, 0, 1)) / 3.156e10;
-    const probeAt = (ra, dec, au2025, auPerYr) => skyXY(ra, dec, (au2025 + auPerYr * YEARS_SINCE_2025) * AU);
-    const VOYAGER2_POS = probeAt(301.0, -57.5, 138.5, 3.22);
-    const PROBES = [
-      { name: 'Voyager 2',            pos: VOYAGER2_POS },
-      { name: 'New Horizons',         pos: probeAt(292.5, -20.2, 60.6, 2.89) },
-      { name: 'Pioneer 10 (silent)',  pos: probeAt(78.3, 26.0, 136.5, 2.54) },
-      { name: 'Pioneer 11 (silent)',  pos: probeAt(283.0, -8.5, 116.5, 2.36) },
-    ];
-    // Flight paths through the planet flybys, straightened between encounters.
-    const SATURN_V1 = planetOn('Saturn', 1980, 11, 12);
-    const V1_PHOTO_T = (Date.UTC(1990, 1, 14) - Date.UTC(1980, 10, 12)) / (NOW - Date.UTC(1980, 10, 12));
-    const V1_PHOTO_POS = [SATURN_V1[0] + (VOYAGER_POS[0] - SATURN_V1[0]) * V1_PHOTO_T,
-                          SATURN_V1[1] + (VOYAGER_POS[1] - SATURN_V1[1]) * V1_PHOTO_T];
-    const V1_PATH = [planetOn('Earth', 1977, 9, 5), planetOn('Jupiter', 1979, 3, 5), SATURN_V1, V1_PHOTO_POS, VOYAGER_POS];
-    const V2_PATH = [planetOn('Earth', 1977, 8, 20), planetOn('Jupiter', 1979, 7, 9), planetOn('Saturn', 1981, 8, 26),
-                     planetOn('Uranus', 1986, 1, 24), planetOn('Neptune', 1989, 8, 25), VOYAGER2_POS];
-
-    // The heliosphere: the bubble blown by the solar wind. Its nose points into
-    // the interstellar wind (ecliptic longitude ~255°); both Voyagers crossed
-    // the heliopause near the nose, at 121 and 119 AU. The tail is modeled.
-    const HELIO_NOSE = 255.4 * D2R;
-    function helioShape(noseAu, tailStretch) {
-      const pts = [];
-      for (let i = 0; i <= 96; i++) {
-        const t = i / 96 * Math.PI * 2, off = (1 - Math.cos(t)) / 2;
-        const r = noseAu * AU * (1 + tailStretch * Math.pow(off, 1.5));
-        pts.push([r * Math.cos(HELIO_NOSE + t), r * Math.sin(HELIO_NOSE + t)]);
-      }
-      return pts;
-    }
-    const HELIOPAUSE = helioShape(121, 1.6);
-    const TERMINATION_SHOCK = helioShape(94, 0.8);
-
-    // Galaxies and beyond. Sizes are diameters of the bright disk.
-    const GALACTIC_CENTER = skyXY(266.42, -29.01, 26000 * LY);
-    const MILKY_WAY_D = 100000 * LY;
-    const GALAXIES = [
-      { name: 'Large Magellanic Cloud', pos: skyXY(80.89, -69.76, 163000 * LY), d: 32000 * LY, ratio: 0.7, angle: 0.4, color: [200, 210, 255] },
-      { name: 'Small Magellanic Cloud', pos: skyXY(13.19, -72.83, 200000 * LY), d: 19000 * LY, ratio: 0.6, angle: 1.1, color: [200, 210, 255] },
-      { name: 'Sagittarius Dwarf', pos: skyXY(283.8, -30.5, 70000 * LY),  d: 10000 * LY, ratio: 0.4, angle: 1.2, color: [210, 205, 235], dwarf: true },
-      { name: 'Leo I',             pos: skyXY(152.1, 12.3, 820000 * LY),  d: 2000 * LY,  ratio: 0.8, angle: 0,   color: [210, 205, 235], dwarf: true },
-      { name: 'NGC 6822',          pos: skyXY(296.2, -14.8, 1.6e6 * LY),  d: 7000 * LY,  ratio: 0.7, angle: 0.3, color: [200, 210, 245], dwarf: true },
-      { name: 'IC 1613',           pos: skyXY(16.2, 2.1, 2.4e6 * LY),     d: 12000 * LY, ratio: 0.9, angle: 0,   color: [200, 210, 245], dwarf: true },
-      { name: 'WLM',               pos: skyXY(0.49, -15.46, 3.0e6 * LY),  d: 8000 * LY,  ratio: 0.4, angle: 1.4, color: [200, 210, 245], dwarf: true },
-      { name: 'M32',               pos: skyXY(10.67, 40.87, 2.49e6 * LY), d: 6500 * LY,  ratio: 0.8, angle: 0,   color: [240, 220, 200], dwarf: true },
-      { name: 'M110',              pos: skyXY(10.09, 41.69, 2.69e6 * LY), d: 17000 * LY, ratio: 0.5, angle: 0.9, color: [240, 220, 200], dwarf: true },
-      { name: 'Andromeda',  pos: skyXY(10.68, 41.27, 2.5e6 * LY),  d: 150000 * LY, ratio: 0.32, angle: 0.66, color: [225, 210, 255], major: true },
-      { name: 'Triangulum', pos: skyXY(23.46, 30.66, 2.73e6 * LY), d: 60000 * LY,  ratio: 0.7,  angle: 0.4,  color: [190, 210, 255] },
-    ];
-    const ANDROMEDA = GALAXIES.find(g => g.name === 'Andromeda');
-    // The Local Group spans about 10 million light-years, centered between
-    // the Milky Way and Andromeda (the two giants that hold it together).
-    const LOCAL_GROUP = { pos: [(GALACTIC_CENTER[0] + ANDROMEDA.pos[0]) / 2, (GALACTIC_CENTER[1] + ANDROMEDA.pos[1]) / 2], r: 5e6 * LY };
-
-    // Nearby galaxy groups and clusters: real directions and distances.
-    // n is how many member dots to draw, roughly following richness.
-    const CLUSTERS = [
-      ['M81 Group',            148.9,  69.07, 11.7, 2.5, 10],
-      ['Centaurus A Group',    201.4, -43.0,  12.0, 3,   12],
-      ['Sculptor Group',        11.9, -25.3,  11.4, 3,   10],
-      ['Virgo Cluster',        187.7,  12.4,  54,   15,  80, true],
-      ['Fornax Cluster',        54.6, -35.5,  62,   6,   40],
-      ['Hydra Cluster',        159.2, -27.5,  158,  10,  50],
-      ['Centaurus Cluster',    192.2, -41.3,  170,  10,  55],
-      ['Norma Cluster (Great Attractor)', 243.6, -60.9, 220, 12, 60, true],
-      ['Perseus Cluster',       49.95, 41.5,  240,  15,  70],
-      ['Coma Cluster',         194.95, 27.98, 321,  20,  100, true],
-      ['Shapley Supercluster', 202.0, -31.0,  650,  90,  160, true],
-    ].map(([name, ra, dec, mly, dMly, n, major]) => {
-      const members = [];
-      for (let i = 0; i < n; i++) {
-        // Concentrated toward the middle, like real clusters.
-        const rr = Math.pow(Math.random(), 1.6) * 0.5, a = Math.random() * Math.PI * 2;
-        members.push([rr * Math.cos(a), rr * Math.sin(a), 0.6 + Math.random() * 0.8]);
-      }
-      return { name, major: !!major, dist: mly * 1e6 * LY, d: dMly * 1e6 * LY, pos: skyXY(ra, dec, mly * 1e6 * LY), members };
-    });
-    // Laniakea, our home supercluster: ~520 million light-years across, its
-    // galaxies all flowing toward the Great Attractor. Outline simplified.
-    const LANIAKEA = { pos: skyXY(243.6, -60.9, 200e6 * LY), r: 260e6 * LY };
-    const OBSERVABLE_R = 46.5e9 * LY;     // radius of the observable universe (comoving)
-    const WEB_TILE_M = 1.2e9 * LY;        // one tile of the cosmic-web texture
-
-    // Milestones keyed to the real view width in meters. Intro stages first.
-    const INTRO_STAGE_FILES = [
-      ['Your Desk',         'scene-desk.svg',         1.5],
-      ['Your Classroom',    'scene-classroom.svg',    10],
-      ['Your School',       'scene-school.svg',       200],
-      ['Your Neighborhood', 'scene-neighborhood.svg', 1500],
-      ['Your Town',         'scene-town.svg',         8e3],
-      ['Your City',         'scene-city.svg',         5e4],
-      ['Example: New York State',        'scene-state.svg',        6e5],
-      ['Example: United States',      'scene-country.svg',      4.5e6],
-      ['Example: North America',    'scene-continent.svg',    9e6],
-    ];
-    const INTRO_END_M = 2e7;              // Earth from space takes over here
-    const INTRO_END = metersToSlider(INTRO_END_M);
-    const INTRO_FACTS = [
-      'This is the exact spot the whole universe is about to zoom out from.',
-      'Thirty desks like yours, in one room.',
-      'Hundreds of desks like yours, under one roof.',
-      'Your school is one building among thousands of homes.',
-      'Everyone you\'ll meet this year lives somewhere inside this view.',
-      'Tens of thousands of desks like yours are out there right now.',
-      'Reference example: New York State and New York City, using real Natural Earth boundaries.',
-      'Reference example: the United States, with New York highlighted. Alaska and Hawaii are shown as insets.',
-      'Reference example: North America, with the United States highlighted. Natural Earth v5.1.2, 50m; public domain.',
-    ];
-    const MILESTONES = INTRO_STAGE_FILES.map(([label], i) => ({
-      from: INTRO_STAGE_FILES[i][2],
-      to: i + 1 < INTRO_STAGE_FILES.length ? INTRO_STAGE_FILES[i + 1][2] : INTRO_END_M,
-      label,
-      fact: INTRO_FACTS[i]
-    })).concat([
-      { from: 2e7, to: 2e9, label: 'Earth and the Moon',
-        fact: 'The Moon is about 30 Earths away. Every person who ever lived is on the bigger dot.' },
-      { from: 2e9, to: 1.2e12, label: 'The Inner Solar System',
-        fact: 'Sunlight takes 8 minutes and 20 seconds to reach Earth.' },
-      { from: 1.2e12, to: 9e12, label: 'The Outer Planets',
-        fact: 'Neptune orbits 30 times farther from the Sun than Earth does. Every planet is now smaller than a pixel.' },
-      { from: 9e12, to: 5e13, label: '📸 Voyager 1 — The Pale Blue Dot',
-        fact: 'Voyager 1 took the photo from about 40 AU. Today it is past 170 AU, still flying outward.' },
-      { from: 5e13, to: 5e16, label: 'Beyond the Planets',
-        fact: 'The Oort Cloud of icy bodies may reach more than a light-year out. Voyager won\'t enter it for about 300 years.' },
-      { from: 5e16, to: 3e18, label: 'The Nearest Stars',
-        fact: 'Proxima Centauri is 4.2 light-years away. At Voyager\'s speed, the trip would take about 75,000 years.' },
-      { from: 3e18, to: 1e22, label: 'The Milky Way',
-        fact: 'The Sun is one of 100 to 400 billion stars here, about 26,000 light-years from the center.' },
-      { from: 1e22, to: 8e23, label: 'The Local Group',
-        fact: 'Andromeda is 2.5 million light-years away. The light we see from it left before modern humans existed.' },
-      { from: 8e23, to: 3e24, label: 'Galaxy Clusters',
-        fact: 'The Virgo Cluster holds more than a thousand galaxies, 54 million light-years away. Our Local Group sits on its outskirts.' },
-      { from: 3e24, to: 3e26, label: 'The Cosmic Web',
-        fact: 'Galaxies gather along thin threads around huge, nearly empty voids. The Milky Way is far too small to see.' },
-      { from: 3e26, to: 1e28, label: 'The Observable Universe',
-        fact: 'The universe is 13.8 billion years old, yet this sphere is 93 billion light-years across: space kept stretching while the oldest light travelled to us.' },
-    ]);
-
-    // The Pale Blue Dot moment, in view widths (meters).
-    const PBD_ZONE = { flareIn: 3e12, flareFull: 9e12, flareHold: 6e13, flareOut: 2e14 };
-    const SPEECH_RANGES = [
-      { id: 'pbd-sl-1', from: 6e12,   to: 3e14 },
-      { id: 'pbd-sl-2', from: 9e12,   to: 3e14 },
-      { id: 'pbd-sl-3', from: 1.2e13, to: 3e14 },
-      { id: 'pbd-sl-4', from: 1.6e13, to: 3e14 },
-    ];
-
-    // ── Decorative sky (only used while the real stars are far away) ──
-    const STARS = [];
-    for (let i = 0; i < 320; i++) {
-      STARS.push({
-        x: Math.random(),
-        y: Math.random(),
-        z: Math.random() * 4 + 1,
-        r: Math.random() * 1.2 + 0.2,
-        a: Math.random() * 0.6 + 0.2,
-        twinkle: Math.random() * Math.PI * 2,
-      });
-    }
-
-    // Oort Cloud: predicted shell from about 2,000 to 100,000 AU.
-    const OORT = [];
-    for (let i = 0; i < 1400; i++) {
-      const r = Math.pow(10, Math.log10(2000) + Math.random() * (Math.log10(100000) - Math.log10(2000))) * AU;
-      const t = Math.random() * Math.PI * 2;
-      OORT.push([r * Math.cos(t), r * Math.sin(t), Math.random()]);
-    }
-
-    const gauss = () => (Math.random() + Math.random() + Math.random() - 1.5) / 1.5;
-    // Asteroid belt (2.1–3.3 AU) plus Jupiter's Trojans, which share its orbit
-    // 60° ahead and behind. Each dot stands for many thousands of rocks.
-    const ASTEROIDS = [];
-    for (let i = 0; i < 2600; i++) {
-      const a = 2.7 + gauss() * 0.45, r = a * (1 + gauss() * 0.08) * AU, t = Math.random() * Math.PI * 2;
-      ASTEROIDS.push([r * Math.cos(t), r * Math.sin(t), Math.random()]);
-    }
-    const jupLon = Math.atan2(JUPITER.pos[1], JUPITER.pos[0]);
-    for (let i = 0; i < 700; i++) {
-      const side = i % 2 ? 1 : -1;
-      const t = jupLon + side * Math.PI / 3 + gauss() * 0.32, r = (5.2 + gauss() * 0.3) * AU;
-      ASTEROIDS.push([r * Math.cos(t), r * Math.sin(t), Math.random()]);
-    }
-    // Kuiper Belt: the classical belt (42–48 AU), Pluto-like orbits (~39 AU
-    // average but stretched), and a thin scattered disk reaching ~100 AU.
-    const KUIPER = [];
-    for (let i = 0; i < 2200; i++) {
-      const kind = Math.random();
-      const au = kind < 0.6 ? 44 + gauss() * 3.2
-        : kind < 0.82 ? 39.4 * (1 + gauss() * 0.22)
-        : 32 + Math.pow(Math.random(), 2) * 70;
-      const t = Math.random() * Math.PI * 2;
-      KUIPER.push([au * AU * Math.cos(t), au * AU * Math.sin(t), Math.random()]);
-    }
-
-    // Hot and cold spots in the cosmic microwave background around the edge.
-    const CMB_SPOTS = [];
-    for (let i = 0; i < 900; i++) {
-      const hot = Math.random() < 0.5;
-      CMB_SPOTS.push({ a: Math.random() * Math.PI * 2, r: 0.962 + Math.random() * 0.034, s: 0.004 + Math.random() * 0.01,
-        c: hot ? (Math.random() < 0.5 ? '255,120,70' : '255,170,90') : '100,130,255', o: [0.08, 0.13, 0.18][Math.floor(Math.random() * 3)] });
-    }
-    // One fill per color and brightness.
-    const CMB_GROUPS = [];
-    CMB_SPOTS.forEach(sp => {
-      let g = CMB_GROUPS.find(q => q.c === sp.c && q.o === sp.o);
-      if (!g) CMB_GROUPS.push(g = { c: sp.c, o: sp.o, spots: [] });
-      g.spots.push(sp);
-    });
-
-    // Offscreen art for the galaxy and the cosmic web, built once on demand.
-    let galaxyArt = null, webArt = null;
-    // Artist's map of the Milky Way as seen from the north galactic pole,
-    // which (like this flattened view) shows it turning clockwise, so the
-    // arms trail. Built on measured features: a central bar tilted ~40° to the
-    // Sun–center line, two major arms (Perseus, Scutum–Centaurus) leaving the
-    // bar's ends, two minor ones, and the Sun on the small Orion Spur between
-    // the Sagittarius and Perseus arms, 26,000 ly out.
-    // Art space: MW_ART_N px = 100,000 ly, the Sun straight below the center.
-    const MW_ART_N = 2048;
-    const MW_K = 1 / Math.tan(13 * D2R);           // winding of a 13° log spiral
-    const MW_BAR = Math.PI / 2 + 0.7;               // bar axis, near end toward the Sun's side
-    const MW_ARMS = [
-      // rSun: thousand ly where the arm crosses the Sun–center line
-      { name: 'Perseus Arm',            rSun: 30,   major: true,  from: 11.5, to: 52, labelAt: 34 },
-      { name: 'Scutum–Centaurus Arm',   rSun: 13.5, major: true,  from: 11.5, to: 52, labelAt: 16 },
-      { name: 'Sagittarius–Carina Arm', rSun: 20,   major: false, from: 13,   to: 48, labelAt: 18.5 },
-      { name: 'Norma–Outer Arm',        rSun: 9.5,  major: false, from: 9,    to: 50, labelAt: 42 },
-      { name: 'Orion Spur',             rSun: 26,   spur: true,   from: 22.5, to: 29.5 },
-    ];
-    function mwArmXY(arm, rK, offK) { // thousand ly along the arm (+ radial offset) → art px
-      const theta = Math.PI / 2 - MW_K * Math.log(rK / arm.rSun);
-      const px = (rK + (offK || 0)) / 100 * MW_ART_N;
-      return [MW_ART_N / 2 + px * Math.cos(theta), MW_ART_N / 2 + px * Math.sin(theta)];
-    }
-    function getGalaxyArt() {
-      if (galaxyArt) return galaxyArt;
-      const N = MW_ART_N, c = document.createElement('canvas');
-      c.width = c.height = N;
-      const g = c.getContext('2d'), m = N / 2, kpx = N / 100; // px per thousand ly
-      function glowDot(x, y, r, rgb, a) {
-        const gr = g.createRadialGradient(x, y, 0, x, y, r);
-        gr.addColorStop(0, `rgba(${rgb},${a})`);
-        gr.addColorStop(1, `rgba(${rgb},0)`);
-        g.fillStyle = gr;
-        g.fillRect(x - r, y - r, r * 2, r * 2);
-      }
-      // Faint disk light: old stars between the arms.
-      const disk = g.createRadialGradient(m, m, 0, m, m, m);
-      disk.addColorStop(0,    'rgba(255,226,185,0.55)');
-      disk.addColorStop(0.12, 'rgba(245,218,190,0.24)');
-      disk.addColorStop(0.4,  'rgba(190,200,240,0.08)');
-      disk.addColorStop(1,    'rgba(160,180,240,0)');
-      g.fillStyle = disk;
-      g.fillRect(0, 0, N, N);
-      g.fillStyle = 'rgba(255,235,210,0.2)';
-      for (let i = 0; i < 45000; i++) {
-        const rr = Math.min(-Math.log(Math.random()) * 11 * kpx, m * 0.98), t = Math.random() * Math.PI * 2;
-        g.fillRect(m + rr * Math.cos(t), m + rr * Math.sin(t), 1.5, 1.5);
-      }
-      // The central bar and the bulge, full of old yellow stars.
-      g.save();
-      g.translate(m, m);
-      g.rotate(MW_BAR);
-      g.scale(1, 0.36);
-      const bar = g.createRadialGradient(0, 0, 0, 0, 0, 12.5 * kpx);
-      bar.addColorStop(0, 'rgba(255,232,170,0.95)');
-      bar.addColorStop(0.55, 'rgba(255,205,140,0.4)');
-      bar.addColorStop(1, 'rgba(255,190,130,0)');
-      g.fillStyle = bar;
-      g.fillRect(-13 * kpx, -13 * kpx, 26 * kpx, 26 * kpx);
-      g.restore();
-      glowDot(m, m, 4.5 * kpx, '255,240,205', 0.9);
-
-      // The arms: stars scattered around each log spiral, widening outward.
-      const BUCKETS = [['205,218,255', 0.42, 1.6, 0.6], ['245,238,255', 0.36, 1.6, 0.3], ['165,198,255', 0.85, 2.2, 0.1]];
-      MW_ARMS.forEach(arm => {
-        const n = arm.spur ? 6000 : arm.major ? 32000 : 20000;
-        const width = k => (arm.spur ? 0.55 : arm.major ? 1.1 : 0.85) + 0.03 * k;
-        // Radius along the arm, thinned out near both ends so arms taper off.
-        const pick = () => {
-          for (;;) {
-            const k = arm.from + (arm.to - arm.from) * Math.pow(Math.random(), arm.spur ? 1 : 1.25);
-            const taper = Math.min(1, (k - arm.from) / (arm.spur ? 2 : 3), (arm.to - k) / (arm.spur ? 2 : 9));
-            if (Math.random() < taper) return k;
-          }
-        };
-        BUCKETS.forEach(([rgb, a, size, frac]) => {
-          g.fillStyle = `rgba(${rgb},${arm.spur ? a * 0.7 : a})`;
-          for (let i = 0; i < n * frac; i++) {
-            const k = pick(), [x, y] = mwArmXY(arm, k, gauss() * width(k));
-            g.fillRect(x, y, size, size);
-          }
-        });
-        // Dust lanes along the inner edge of each arm.
-        g.globalCompositeOperation = 'destination-out';
-        g.fillStyle = 'rgba(0,0,0,0.13)';
-        for (let i = 0; i < (arm.spur ? 600 : 5500); i++) {
-          const k = pick(), [x, y] = mwArmXY(arm, k, -0.75 * width(k) + gauss() * 0.3);
-          const s = 2 + Math.random() * 4;
-          g.fillRect(x - s / 2, y - s / 2, s, s);
-        }
-        g.globalCompositeOperation = 'source-over';
-        // Pink star-forming nebulae and blue newborn clusters on the arm crest.
-        for (let i = 0; i < (arm.spur ? 25 : arm.major ? 170 : 110); i++) {
-          const k = pick(), [x, y] = mwArmXY(arm, k, gauss() * 0.4 * width(k));
-          if (Math.random() < 0.55) glowDot(x, y, 3 + Math.random() * 5, '255,110,170', 0.5);
-          else glowDot(x, y, 2 + Math.random() * 3, '190,215,255', 0.85);
-        }
-      });
-      // Sagittarius A*: the black hole at the very center.
-      glowDot(m, m, 6, '255,255,245', 1);
-      galaxyArt = c;
-      return c;
-    }
-    // Art-space point → canvas, for a galaxy drawn at (gx, gy), mwPx wide, turned by rot.
-    function mwToCanvas(pt, gx, gy, mwPx, rot) {
-      const k = mwPx / MW_ART_N, vx = (pt[0] - MW_ART_N / 2) * k, vy = (pt[1] - MW_ART_N / 2) * k;
-      return [gx + vx * Math.cos(rot) - vy * Math.sin(rot), gy + vx * Math.sin(rot) + vy * Math.cos(rot)];
-    }
-    function getWebArt() {
-      if (webArt) return webArt;
-      // Built in 512-unit space, drawn at 4× resolution so it stays crisp when
-      // the tile is magnified at the near end of its zoom range.
-      const N = 512, K = 4, c = document.createElement('canvas');
-      c.width = c.height = N * K;
-      const g = c.getContext('2d');
-      const seeds = [];
-      for (let i = 0; i < 40; i++) seeds.push([Math.random() * N, Math.random() * N]);
-      const wrapD = (a, b) => { const d = Math.abs(a - b); return Math.min(d, N - d); };
-      for (let i = 0; i < 260000; i++) {
-        const x = Math.random() * N, y = Math.random() * N;
-        let d1 = Infinity, d2 = Infinity, d3 = Infinity;
-        for (const s of seeds) {
-          const d = Math.hypot(wrapD(x, s[0]), wrapD(y, s[1]));
-          if (d < d1) { d3 = d2; d2 = d1; d1 = d; } else if (d < d2) { d3 = d2; d2 = d; } else if (d < d3) d3 = d;
-        }
-        const edge = d2 - d1; // 0 on a wall between two voids
-        if (d3 - d1 < 4.5) {
-          // Where three voids meet, filaments cross: dense knots, the galaxy clusters.
-          g.fillStyle = d3 - d1 < 2 ? 'rgba(255,240,225,0.95)' : 'rgba(235,220,255,0.8)';
-          g.fillRect(x * K, y * K, 3, 3);
-        } else if (edge < 2.2 || (edge < 6 && Math.random() < 0.08)) {
-          g.fillStyle = edge < 1 ? 'rgba(220,210,255,0.9)' : 'rgba(170,170,255,0.5)';
-          g.fillRect(x * K, y * K, 2.2, 2.2);
-        } else if (Math.random() < 0.004) {
-          g.fillStyle = 'rgba(160,160,240,0.45)'; // a few lone galaxies inside the voids
-          g.fillRect(x * K, y * K, 2, 2);
-        }
-      }
-      webArt = c;
-      return c;
-    }
-
-    // ══════════════════════════════════════════════════════════════
-    // Intro sequence: desk → classroom → school → neighborhood → town
-    // → city → state → country → continent → Earth from space.
-    // Each stage is a hand-authored SVG illustration (assets/images/
-    // pale-blue-dot/), shown while the view width is in that stage's range.
-    // ══════════════════════════════════════════════════════════════
-    function withZoom(ctx, W, H, scale, fn) {
-      ctx.save();
-      ctx.translate(W / 2, H / 2);
-      ctx.scale(scale, scale);
-      ctx.translate(-W / 2, -H / 2);
-      fn();
-      ctx.restore();
-    }
-
-    const INTRO_STAGES = INTRO_STAGE_FILES.map(([name, file, width]) => {
-      const img = new Image();
-      img.src = `../../assets/images/pale-blue-dot/${file}`;
-      return { name, img, width, bg: '#0a0e18' };
-    });
-
-    function drawIntroScene(ctx, W, H, viewM) {
-      const n = INTRO_STAGES.length;
-      let idx = 0;
-      while (idx < n - 1 && viewM >= INTRO_STAGES[idx + 1].width) idx++;
-      const lo = INTRO_STAGES[idx].width;
-      const hi = idx + 1 < n ? INTRO_STAGES[idx + 1].width : INTRO_END_M;
-      const f = fade(viewM, lo, hi);
-      const stage = INTRO_STAGES[idx];
-
-      ctx.fillStyle = stage.bg;
-      ctx.fillRect(0, 0, W, H);
-      const zoomScale = 1.5 - 0.5 * f;
-      if (stage.img.complete && stage.img.naturalWidth) {
-        withZoom(ctx, W, H, zoomScale, () => ctx.drawImage(stage.img, 0, 0, W, H));
-      }
-
-      if (f > 0.7 && idx < n - 1) {
-        const next = INTRO_STAGES[idx + 1];
-        const t = (f - 0.7) / 0.3;
-        if (next.img.complete && next.img.naturalWidth) {
-          ctx.save();
-          ctx.globalAlpha = t;
-          withZoom(ctx, W, H, 1.5, () => ctx.drawImage(next.img, 0, 0, W, H));
-          ctx.restore();
-        }
-      }
-
-      // "You are here" marker — shrinks continuously across the whole intro,
-      // the same physical point the entire zoom-out pivots around.
-      const sNorm = fade(viewM, 1.5, INTRO_END_M);
-      const r = 13 - sNorm * 10;
-      const cx = W / 2, cy = H / 2;
-      const glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, r * 2.4);
-      glow.addColorStop(0, 'rgba(255,214,120,0.5)');
-      glow.addColorStop(1, 'rgba(255,214,120,0)');
-      ctx.fillStyle = glow;
-      ctx.beginPath(); ctx.arc(cx, cy, r * 2.4, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = 'rgba(255,224,150,0.95)';
-      ctx.beginPath(); ctx.arc(cx, cy, Math.max(1.5, r), 0, Math.PI * 2); ctx.fill();
-    }
-
-    // The 3D overlay only draws Earth, Moon and planets when they are really
-    // big enough on screen; effects config is looked up by name.
-    const OBJECTS = [
-      { name: 'Earth',   effects: { atmosphere: true, haloColor: 0x6fa8ff, haloOpacity: 0.28 } },
-      { name: 'Moon',    effects: {} },
-      { name: 'Venus',   effects: { glow: true, haloColor: 0xffc980, haloOpacity: 0.16 } },
-      { name: 'Sun',     effects: { glow: true, corona: true, haloColor: 0xffdd72, haloOpacity: 0.55, particleCount: 96, particleSize: 0.12 } },
-      { name: 'Jupiter', effects: { glow: true, haloColor: 0xf6c48c, haloOpacity: 0.12 } },
-      { name: 'Saturn',  effects: { atmosphere: true, rings: true, haloColor: 0xf8e7b2, haloOpacity: 0.18 } },
-      { name: 'Uranus',  effects: { atmosphere: true, haloColor: 0x8fdfff, haloOpacity: 0.15 } },
-      { name: 'Neptune', effects: { atmosphere: true, haloColor: 0x6b8dff, haloOpacity: 0.16 } },
-    ];
-
-    const MODEL_CONFIGS = {
-      Earth:   { path: '../../assets/models/earth.glb',        spin: 0.0048, minPx: 34, maxPx: 900, showAbovePx: 18, hideAbovePx: 900, fit: 1.8 },
-      Moon:    { path: '../../assets/models/the_moon.glb',     spin: 0.0026, minPx: 28, maxPx: 150, showAbovePx: 14, hideAbovePx: 170, fit: 1.75 },
-      Venus:   { path: '../../assets/models/venus.glb',        spin: 0.0038, minPx: 32, maxPx: 180, showAbovePx: 14, hideAbovePx: 220, fit: 1.8 },
-      Sun:     { path: '../../assets/models/sun.glb',          spin: 0.0022, minPx: 40, maxPx: 230, showAbovePx: 20, hideAbovePx: 260, fit: 1.85 },
-      Jupiter: { path: '../../assets/models/jupiter.glb',      spin: 0.0035, minPx: 38, maxPx: 210, showAbovePx: 16, hideAbovePx: 240, fit: 1.8 },
-      Saturn:  { path: '../../assets/models/saturno_v1.1.glb', spin: 0.0024, minPx: 60, maxPx: 280, showAbovePx: 20, hideAbovePx: 280, fit: 2.1, displayScale: 1.85, tiltX: 0.35, tiltZ: -0.18 },
-      Uranus:  { path: '../../assets/models/uranus.glb',       spin: 0.0031, minPx: 34, maxPx: 180, showAbovePx: 14, hideAbovePx: 220, fit: 1.8 },
-      Neptune: { path: '../../assets/models/neptune.glb',      spin: 0.0032, minPx: 34, maxPx: 180, showAbovePx: 14, hideAbovePx: 220, fit: 1.8 }
-    };
-
-    let modelSystem = null;
-
-    function createPbdEffectsSystem(THREE) {
-      const spriteCache = new Map();
-
-      function getSpriteTexture(key, stops) {
-        if (spriteCache.has(key)) return spriteCache.get(key);
-        const canvas = document.createElement('canvas');
-        canvas.width = 256;
-        canvas.height = 256;
-        const ctx = canvas.getContext('2d');
-        const grad = ctx.createRadialGradient(128, 128, 0, 128, 128, 128);
-        stops.forEach(stop => grad.addColorStop(stop.offset, stop.color));
-        ctx.fillStyle = grad;
-        ctx.fillRect(0, 0, 256, 256);
-        const texture = new THREE.CanvasTexture(canvas);
-        texture.colorSpace = THREE.SRGBColorSpace;
-        spriteCache.set(key, texture);
-        return texture;
-      }
-
-      function getRingTexture() {
-        return getSpriteTexture('saturn-ring', [
-          { offset: 0, color: 'rgba(255,255,255,0)' },
-          { offset: 0.18, color: 'rgba(236,226,191,0.12)' },
-          { offset: 0.34, color: 'rgba(246,237,210,0.82)' },
-          { offset: 0.52, color: 'rgba(214,198,148,0.42)' },
-          { offset: 0.74, color: 'rgba(246,237,210,0.78)' },
-          { offset: 1, color: 'rgba(255,255,255,0)' }
-        ]);
-      }
-
-      function createHaloSprite(color, opacity, scale) {
-        const sprite = new THREE.Sprite(new THREE.SpriteMaterial({
-          map: getSpriteTexture(`halo-${color}-${opacity}`, [
-            { offset: 0, color: 'rgba(255,255,255,0.95)' },
-            { offset: 0.45, color: 'rgba(255,255,255,0.28)' },
-            { offset: 1, color: 'rgba(255,255,255,0)' }
-          ]),
-          color,
-          transparent: true,
-          opacity,
-          depthWrite: false,
-          blending: THREE.AdditiveBlending
-        }));
-        sprite.scale.setScalar(scale);
-        return sprite;
-      }
-
-      function createAtmosphereShell(color, opacity) {
-        return new THREE.Mesh(
-          new THREE.SphereGeometry(1.06, 32, 32),
-          new THREE.MeshBasicMaterial({
-            color,
-            transparent: true,
-            opacity,
-            depthWrite: false,
-            blending: THREE.AdditiveBlending,
-            side: THREE.BackSide
-          })
-        );
-      }
-
-      function createRingMesh() {
-        return new THREE.Mesh(
-          new THREE.RingGeometry(1.32, 2.05, 96),
-          new THREE.MeshBasicMaterial({
-            map: getRingTexture(),
-            color: 0xe8d9a8,
-            transparent: true,
-            opacity: 0.85,
-            side: THREE.DoubleSide,
-            depthWrite: false
-          })
-        );
-      }
-
-      function createParticleField(count, size, color, spread, mode) {
-        const geometry = new THREE.BufferGeometry();
-        const positions = new Float32Array(count * 3);
-        for (let i = 0; i < count; i++) {
-          const i3 = i * 3;
-          const angle = Math.random() * Math.PI * 2;
-          const radial = mode === 'trail'
-            ? (0.8 + Math.random() * spread * 0.5)
-            : (0.95 + Math.random() * spread);
-          const ySpread = mode === 'trail'
-            ? (Math.random() - 0.5) * 0.26
-            : (Math.random() - 0.5) * spread;
-          positions[i3] = Math.cos(angle) * radial;
-          positions[i3 + 1] = ySpread;
-          positions[i3 + 2] = Math.sin(angle) * radial * (mode === 'trail' ? 0.45 : 1);
-        }
-        geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-        const material = new THREE.PointsMaterial({
-          size,
-          color,
-          transparent: true,
-          opacity: mode === 'trail' ? 0.28 : 0.42,
-          depthWrite: false,
-          blending: THREE.AdditiveBlending,
-          sizeAttenuation: true
-        });
-        return new THREE.Points(geometry, material);
-      }
-
-      function buildEffects(name, effects = {}) {
-        const group = new THREE.Group();
-        const parts = {};
-        const haloColor = effects.haloColor || 0xffffff;
-        const haloOpacity = effects.haloOpacity == null ? 0.2 : effects.haloOpacity;
-
-        if (effects.glow) {
-          parts.glow = createHaloSprite(haloColor, haloOpacity, 3.2);
-          group.add(parts.glow);
-        }
-        if (effects.atmosphere) {
-          parts.atmosphere = createAtmosphereShell(haloColor, Math.min(haloOpacity + 0.08, 0.45));
-          group.add(parts.atmosphere);
-        }
-        if (effects.corona) {
-          parts.corona = createParticleField(effects.particleCount || 72, effects.particleSize || 0.09, haloColor, 0.9, 'corona');
-          group.add(parts.corona);
-        }
-        if (effects.rings) {
-          parts.rings = createRingMesh();
-          parts.rings.rotation.x = Math.PI * 0.5;
-          group.add(parts.rings);
-        }
-        if (effects.dustTrail) {
-          parts.dustTrail = createParticleField(effects.particleCount || 40, effects.particleSize || 0.045, haloColor, 1.1, 'trail');
-          parts.dustTrail.rotation.z = Math.PI * 0.2;
-          group.add(parts.dustTrail);
-        }
-
-        group.visible = false;
-        return { name, group, parts };
-      }
-
-      return {
-        create(name, effects) {
-          return buildEffects(name, effects);
-        },
-        sync(instance, layout, zoomLevel) {
-          if (!instance) return;
-          const visible = !!(layout && layout.visible && layout.effectVisible);
-          instance.group.visible = visible;
-          if (!visible) return;
-
-          const zoomFactor = THREE.MathUtils.clamp((zoomLevel - 10) / 50, 0.2, 1.25);
-          if (instance.parts.glow) {
-            const glowScale = 2.4 + zoomFactor * 1.2;
-            instance.parts.glow.scale.set(glowScale, glowScale, 1);
-            instance.parts.glow.material.opacity = layout.haloOpacity;
-          }
-          if (instance.parts.atmosphere) {
-            instance.parts.atmosphere.material.opacity = Math.min(layout.haloOpacity + 0.08, 0.42);
-          }
-          if (instance.parts.corona) {
-            instance.parts.corona.rotation.y += 0.0025;
-            instance.parts.corona.material.opacity = Math.min(0.5, 0.18 + zoomFactor * 0.22);
-            instance.parts.corona.material.size = layout.particleSize;
-          }
-          if (instance.parts.dustTrail) {
-            instance.parts.dustTrail.position.x = -0.7;
-            instance.parts.dustTrail.rotation.y += 0.0015;
-            instance.parts.dustTrail.material.opacity = Math.min(0.28, 0.08 + zoomFactor * 0.12);
-            instance.parts.dustTrail.material.size = Math.max(0.02, layout.particleSize * 0.55);
-          }
-          if (instance.parts.rings) {
-            instance.parts.rings.material.opacity = Math.min(0.92, 0.5 + zoomFactor * 0.25);
-          }
-        }
-      };
-    }
-
-    function createPbdModelSystem(THREE, GLTFLoader, MeshoptDecoder) {
-      if (!modelLayer) return null;
-
-      const probeCanvas = document.createElement('canvas');
-      const probeOptions = { alpha: true, antialias: true, powerPreference: 'low-power' };
-      const probeContext = probeCanvas.getContext('webgl2', probeOptions) || probeCanvas.getContext('webgl', probeOptions);
-      if (!probeContext) {
-        console.warn('Pale Blue Dot 3D overlay skipped: WebGL unavailable.');
-        return null;
-      }
-
-      let renderer;
-      try {
-        renderer = new THREE.WebGLRenderer({
-          alpha: true,
-          antialias: true,
-          powerPreference: 'low-power'
-        });
-      } catch (err) {
-        console.warn('Pale Blue Dot 3D overlay unavailable:', err);
-        return null;
-      }
-
-      renderer.setClearColor(0x000000, 0);
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-      renderer.outputColorSpace = THREE.SRGBColorSpace;
-      renderer.autoClear = false;
-      modelLayer.innerHTML = '';
-      modelLayer.appendChild(renderer.domElement);
-
-      const loader = new GLTFLoader();
-      if (MeshoptDecoder) loader.setMeshoptDecoder(MeshoptDecoder);
-      const effectsSystem = createPbdEffectsSystem(THREE);
-      const viewers = new Map();
-      const activeLayouts = new Map();
-      const objectLookup = new Map(OBJECTS.map(obj => [obj.name, obj]));
-      const tempBox = new THREE.Box3();
-      const tempSize = new THREE.Vector3();
-      const tempCenter = new THREE.Vector3();
-      let layerW = 0;
-      let layerH = 0;
-      let lastZoomLevel = parseFloat(slider.value);
-      let interactionBoosted = false;
-
-      const requestIdle = window.requestIdleCallback || function (cb) {
-        return window.setTimeout(() => cb({
-          didTimeout: false,
-          timeRemaining() { return 16; }
-        }), 32);
-      };
-
-      function configureMaterials(root) {
-        root.traverse(node => {
-          if (!node.isMesh) return;
-          node.castShadow = false;
-          node.receiveShadow = false;
-          const materials = Array.isArray(node.material) ? node.material : [node.material];
-          materials.forEach(material => {
-            if (!material) return;
-            if (material.map) material.map.colorSpace = THREE.SRGBColorSpace;
-            material.needsUpdate = true;
-          });
-        });
-      }
-
-      function normalizeModel(holder, cfg) {
-        tempBox.setFromObject(holder);
-        tempBox.getSize(tempSize);
-        tempBox.getCenter(tempCenter);
-        const maxDim = Math.max(tempSize.x, tempSize.y, tempSize.z) || 1;
-        const fit = cfg.fit || 1.8;
-        holder.position.sub(tempCenter);
-        holder.scale.setScalar(fit / maxDim);
-        tempBox.setFromObject(holder);
-        tempBox.getCenter(tempCenter);
-        holder.position.sub(tempCenter);
-      }
-
-      function normalizeEffects(fxGroup) {
-        tempBox.setFromObject(fxGroup);
-        if (tempBox.isEmpty()) return;
-        tempBox.getCenter(tempCenter);
-        fxGroup.position.sub(tempCenter);
-      }
-
-      function createViewer(name, cfg) {
-        const scene = new THREE.Scene();
-        const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 20);
-        camera.position.set(0, 0, 4.2);
-
-        const ambient = new THREE.AmbientLight(0xffffff, 1.75);
-        const hemi = new THREE.HemisphereLight(0xbfd8ff, 0x0c1327, 1.1);
-        const key = new THREE.DirectionalLight(0xffffff, 1.8);
-        const rim = new THREE.DirectionalLight(0x7aa8ff, 0.55);
-        key.position.set(2.5, 2, 4);
-        rim.position.set(-3, 1.5, -2.5);
-
-        scene.add(ambient, hemi, key, rim);
-
-        const pose = new THREE.Group();
-        pose.rotation.x = cfg.tiltX || 0.18;
-        pose.rotation.z = cfg.tiltZ || -0.08;
-        const spinGroup = new THREE.Group();
-        const modelRoot = new THREE.Group();
-        const fxGroup = new THREE.Group();
-        pose.add(spinGroup);
-        spinGroup.add(modelRoot);
-        spinGroup.add(fxGroup);
-        scene.add(pose);
-
-        const objectConfig = objectLookup.get(name) || {};
-        const fxConfig = objectConfig.effects || {};
-
-        const viewer = {
-          scene,
-          camera,
-          pose,
-          spinGroup,
-          modelRoot,
-          fxGroup,
-          spin: cfg.spin || 0.003,
-          effects: null,
-          effectsReady: false,
-          loading: false,
-          ready: false,
-          failed: false
-        };
-
-        function ensureEffects() {
-          if (viewer.effectsReady) return;
-          if (!fxConfig || !Object.keys(fxConfig).length) {
-            viewer.effectsReady = true;
-            return;
-          }
-          viewer.effects = effectsSystem.create(name, fxConfig);
-          fxGroup.add(viewer.effects.group);
-          fxGroup.scale.copy(modelRoot.scale);
-          normalizeEffects(fxGroup);
-          viewer.effectsReady = true;
-        }
-
-        function loadModel() {
-          if (viewer.loading || viewer.ready || viewer.failed) return;
-          viewer.loading = true;
-          loader.load(cfg.path, gltf => {
-            const root = gltf.scene || (gltf.scenes && gltf.scenes[0]);
-            if (!root) {
-              viewer.loading = false;
-              return;
-            }
-            configureMaterials(root);
-            root.updateMatrixWorld(true);
-            modelRoot.add(root);
-            normalizeModel(modelRoot, cfg);
-            ensureEffects();
-            viewer.ready = true;
-            viewer.loading = false;
-        }, undefined, err => {
-          viewer.failed = true;
-          viewer.loading = false;
-          console.warn('Pale Blue Dot model failed to load:', name, err);
-        });
-        }
-
-        viewer.ensureEffects = ensureEffects;
-        viewer.load = loadModel;
-        viewers.set(name, viewer);
-      }
-
-      Object.keys(MODEL_CONFIGS).forEach(name => createViewer(name, MODEL_CONFIGS[name]));
-
-      // Only the opening view's bodies load with the page (~3 MB). The other planets (~10 MB,
-      // Saturn alone is 6.7 MB) wait until the visitor zooms or starts the journey
-      // (noteInteraction), and until then draw as their 2D stand-ins.
-      const priorityLoads = ['Earth', 'Moon'];
-      priorityLoads.forEach(name => {
-        const viewer = viewers.get(name);
-        if (viewer) viewer.load();
-      });
-
-      return {
-        noteInteraction() {
-          if (interactionBoosted) return;
-          interactionBoosted = true;
-          Object.keys(MODEL_CONFIGS).forEach(name => {
-            const viewer = viewers.get(name);
-            if (!viewer || priorityLoads.includes(name)) return;
-            viewer.load();
-          });
-        },
-        isReady(name) {
-          const viewer = viewers.get(name);
-          return !!(viewer && viewer.ready && !viewer.failed);
-        },
-        resize(width, height) {
-          layerW = width;
-          layerH = height;
-          renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-          renderer.setSize(layerW, layerH, false);
-        },
-        sync(layouts, zoomLevel) {
-          lastZoomLevel = zoomLevel;
-          activeLayouts.clear();
-          layouts.forEach(layout => {
-            const viewer = viewers.get(layout.name);
-            if (!viewer || viewer.failed) return;
-            if (layout.visible && (layout.priority || interactionBoosted)) viewer.load();
-            if (layout.effectVisible) viewer.ensureEffects();
-            if (!viewer.ready || !layout.visible) return;
-            activeLayouts.set(layout.name, layout);
-          });
-        },
-        render() {
-          if (!layerW || !layerH) return;
-          renderer.clear();
-          renderer.setScissorTest(true);
-
-          activeLayouts.forEach((layout, name) => {
-            const viewer = viewers.get(name);
-            if (!viewer || !viewer.ready || viewer.failed) return;
-            viewer.spinGroup.rotation.y += viewer.spin;
-            effectsSystem.sync(viewer.effects, layout, lastZoomLevel);
-            const size = Math.max(1, Math.round(layout.size));
-            const left = Math.round(layout.x - size / 2);
-            const bottom = Math.round(layerH - (layout.y + size / 2));
-            renderer.setViewport(left, bottom, size, size);
-            renderer.setScissor(left, bottom, size, size);
-            renderer.clearDepth();
-            renderer.render(viewer.scene, viewer.camera);
-          });
-
-          renderer.setScissorTest(false);
-        }
-      };
-    }
-
-    window.__attachPbdModelSystem = function (THREE, GLTFLoader, MeshoptDecoder) {
-      modelSystem = createPbdModelSystem(THREE, GLTFLoader, MeshoptDecoder);
-      if (modelSystem) {
-        modelSystem.resize(W || wrap.clientWidth, H || Math.max(Math.round(wrap.clientWidth * 0.52), 320));
-        draw();
-      }
-    };
-
-    let W, H;
-    let journeyFrame = null;
-    let journeyActive = false;
-    // Leg 1: desk → the Pale Blue Dot (view ~120 AU wide), slowing to a crawl.
-    // Leg 2 (the next press): onward to the edge of the observable universe.
-    const LEG1_END = metersToSlider(1.8e13);
-    const LEG1_DURATION = 35000;
-    const LEG2_DURATION = 30000;
-
-    function journeyLabel() {
-      return parseFloat(slider.value) >= LEG1_END - 0.5 && parseFloat(slider.value) < 99.5
-        ? 'Continue to the Edge of the Universe'
-        : 'Start Journey';
-    }
-
-    function setJourneyState(active) {
-      journeyActive = active;
-      if (!journeyBtn) return;
-      journeyBtn.classList.toggle('is-running', active);
-      journeyBtn.textContent = active ? 'Journey In Progress…' : journeyLabel();
-    }
-
-    function stopJourney() {
-      if (journeyFrame) {
-        cancelAnimationFrame(journeyFrame);
-        journeyFrame = null;
-      }
-      setJourneyState(false);
-    }
-
-    function startJourney() {
-      stopJourney();
-      if (modelSystem && modelSystem.noteInteraction) modelSystem.noteInteraction();
-      const leg2 = journeyLabel() !== 'Start Journey';
-      const from = leg2 ? parseFloat(slider.value) : 0;
-      const to = leg2 ? 100 : LEG1_END;
-      const duration = leg2 ? LEG2_DURATION : LEG1_DURATION;
-      setJourneyState(true);
-      slider.value = from;
-      const start = performance.now();
-
-      // Leg 1: steady through the human scales and planets, then a long slow
-      // drift into the Pale Blue Dot so the speech has time to land.
-      function ease1(t) {
-        if (t < 0.7) {
-          const s = t / 0.7;
-          return (s < 0.5 ? 2 * s * s : -1 + (4 - 2 * s) * s) * 0.86;
-        }
-        return 0.86 + ((t - 0.7) / 0.3) * 0.14;
-      }
-      function ease2(t) { return t < 0.5 ? 2 * t * t : -1 + (4 - 2 * t) * t; }
-
-      function step(now) {
-        const progress = Math.min(1, (now - start) / duration);
-        const fraction = leg2 ? ease2(progress) : ease1(progress);
-        slider.value = (from + (to - from) * fraction).toFixed(2);
-        draw();
-        if (progress < 1) {
-          journeyFrame = requestAnimationFrame(step);
-        } else {
-          journeyFrame = null;
-          setJourneyState(false);
-        }
-      }
-
-      journeyFrame = requestAnimationFrame(step);
-    }
-
-    function noteManualInteraction() {
-      if (modelSystem && modelSystem.noteInteraction) modelSystem.noteInteraction();
-      if (journeyActive) stopJourney();
-    }
-
-    function resize() {
-      W = wrap.clientWidth;
-      H = Math.round(W * 0.52);
-      H = Math.max(H, 320);
-      canvas.width  = W;
-      canvas.height = H;
-      if (modelSystem) modelSystem.resize(W, H);
-      draw();
-    }
-
-    // A nice round scale-bar length: 1, 2 or 5 of the unit being displayed.
-    function niceBar(target) {
-      const units = [LY * 1e9, LY * 1e6, LY * 1e3, LY, AU, KM * 1e6, KM, 1];
-      const unit = units.find(u => target >= u * 0.999) || 1;
-      const v = target / unit;
-      const p = Math.pow(10, Math.floor(Math.log10(v)));
-      const n = v / p >= 5 ? 5 : v / p >= 2 ? 2 : 1;
-      return n * p * unit;
-    }
-
-    // Many tiny dots around the Sun (belts, Oort Cloud), batched into four
-    // brightness levels so each level is one fill.
-    function dotField(ctx, points, ox, oy, scale, alpha, rgb, size, lo, hi) {
-      if (alpha <= 0.01) return;
-      const W2 = ctx.canvas.width, H2 = ctx.canvas.height;
-      for (let lvl = 0; lvl < 4; lvl++) {
-        ctx.beginPath();
-        points.forEach(([x, y, b]) => {
-          if (Math.min(3, Math.floor(b * 4)) !== lvl) return;
-          const px = ox + x * scale, py = oy - y * scale;
-          if (px < -2 || px > W2 + 2 || py < -2 || py > H2 + 2) return;
-          ctx.rect(px - size / 2, py - size / 2, size, size);
-        });
-        ctx.fillStyle = `rgba(${rgb},${(lo + (hi - lo) * (lvl + 0.5) / 4) * alpha})`;
-        ctx.fill();
-      }
-    }
-    // Soft round glow per star color, drawn once and reused.
-    const glowSprites = new Map();
-    function glowSprite(color) {
-      if (glowSprites.has(color)) return glowSprites.get(color);
-      const c = document.createElement('canvas');
-      c.width = c.height = 20;
-      const g = c.getContext('2d'), gr = g.createRadialGradient(10, 10, 0, 10, 10, 10);
-      gr.addColorStop(0, color);
-      gr.addColorStop(1, 'rgba(0,0,0,0)');
-      g.fillStyle = gr;
-      g.fillRect(0, 0, 20, 20);
-      glowSprites.set(color, c);
-      return c;
-    }
-
-    let frame = 0;
-    function draw() {
-      if (!W || !H) return; // not laid out yet
-      const ctx = canvas.getContext('2d');
-      const s   = parseFloat(slider.value);
-      const viewM = sliderToMeters(s); // meters across canvas width
-
-      frame++;
-
-      const scale = W / viewM; // px per meter
-      const cx0 = W / 2, cy0 = H / 2;
-      // Heliocentric position (meters, in the plane of Earth's orbit) → canvas.
-      // The view is always centered on Earth.
-      const toX = p => cx0 + (p[0] - EARTH_POS[0]) * scale;
-      const toY = p => cy0 - (p[1] - EARTH_POS[1]) * scale;
-      const onCanvas = (x, y, pad) => x > -pad && x < W + pad && y > -pad && y < H + pad;
-      const modelLayouts = [];
-      const notes = new Set();
-      let earthBoost = 0;
-
-      // Label placement that skips anything that would overlap a placed label.
-      const placed = [];
-      function label(text, x, y, alpha, color) {
-        if (alpha <= 0.02) return;
-        ctx.font = '12px -apple-system, sans-serif';
-        const w = ctx.measureText(text).width;
-        const box = [x - w / 2 - 3, y - 12, x + w / 2 + 3, y + 3];
-        if (box[0] < 2 || box[2] > W - 2 || box[1] < 2 || box[3] > H - 40) return;
-        if (placed.some(b => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1])) return;
-        placed.push(box);
-        ctx.fillStyle = color || `rgba(185,210,255,${alpha})`;
-        ctx.globalAlpha = color ? alpha : 1;
-        ctx.textAlign = 'center';
-        ctx.fillText(text, x, y);
-        ctx.globalAlpha = 1;
-      }
-      // Bodies smaller than a pixel are drawn as a minimum-size dot; note it.
-      function dot(x, y, trueR, color, minR) {
-        const r = trueR * scale;
-        const drawR = Math.max(r, minR || 1.5);
-        if (drawR > r * 1.5) notes.add('dots');
-        ctx.beginPath();
-        ctx.arc(x, y, drawR, 0, Math.PI * 2);
-        ctx.fillStyle = color;
-        ctx.fill();
-        return r;
-      }
-
-      if (viewM < INTRO_END_M) {
-        drawIntroScene(ctx, W, H, viewM);
-        if (modelSystem) modelSystem.sync([], s);
-      } else {
-      // ── Background ──
-      const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
-      bgGrad.addColorStop(0, '#000008');
-      bgGrad.addColorStop(1, '#020512');
-      ctx.fillStyle = bgGrad;
-      ctx.fillRect(0, 0, W, H);
-
-      // ── Background sky: the distant stars as seen from the solar system.
-      // Fades out once the real nearby stars come into the frame.
-      const skyAlpha = fade(viewM, 3e16, 3e15);
-      if (skyAlpha > 0) {
-        const zoomEffect = Math.min(1, fade(viewM, INTRO_END_M, 3e15)) * 0.6;
-        STARS.forEach(st => {
-          const sx = st.x * W + (st.x - 0.5) * zoomEffect * st.z * W * 0.085;
-          const sy = st.y * H + (st.y - 0.5) * zoomEffect * st.z * H * 0.085;
-          if (sx < -4 || sx > W + 4 || sy < -4 || sy > H + 4) return;
-          const twinkle = 0.55 + 0.45 * Math.sin(st.twinkle + frame * 0.018);
-          ctx.beginPath();
-          ctx.arc(sx, sy, st.r, 0, Math.PI * 2);
-          ctx.fillStyle = `rgba(200, 215, 255, ${st.a * twinkle * skyAlpha})`;
-          ctx.fill();
-        });
-      }
-
-      // ── Cosmic web, clipped to the observable universe ──
-      const webAlpha = fade(viewM, 1.5e24, 8e24);
-      const obsPx = OBSERVABLE_R * scale;
-      if (webAlpha > 0) {
-        const art = getWebArt();
-        const pat = ctx.createPattern(art, 'repeat');
-        const tilePx = WEB_TILE_M * scale;
-        pat.setTransform(new DOMMatrix().translate(cx0, cy0).scale(tilePx / art.width));
-        ctx.save();
-        ctx.beginPath();
-        ctx.arc(cx0, cy0, obsPx, 0, Math.PI * 2);
-        ctx.clip();
-        // Below a few pixels per tile the pattern would alias; blend to a glow.
-        const fine = Math.max(0, Math.min(1, (tilePx - 6) / 30));
-        ctx.globalAlpha = webAlpha * (0.25 + 0.75 * fine);
-        ctx.fillStyle = pat;
-        ctx.fillRect(0, 0, W, H);
-        ctx.globalAlpha = webAlpha * (1 - fine) * 0.35;
-        ctx.fillStyle = 'rgb(120,120,200)';
-        ctx.fillRect(0, 0, W, H);
-        ctx.restore();
-        notes.add('web');
-      }
-
-      // ── The Milky Way, seen from above ──
-      const mwPx = MILKY_WAY_D * scale;
-      const mwAlpha = Math.min(fade(viewM, 3e19, 3e20), fade(viewM, 3e24, 3e23));
-      if (mwAlpha > 0) {
-        const gx = toX(GALACTIC_CENTER), gy = toY(GALACTIC_CENTER);
-        // Turn the map so its Sun lands on the real Sun, at the canvas center.
-        const rot = Math.atan2(cy0 - gy, cx0 - gx) - Math.PI / 2;
-        if (mwPx > 3) {
-          ctx.save();
-          ctx.globalAlpha = mwAlpha;
-          ctx.globalCompositeOperation = 'lighter';
-          ctx.translate(gx, gy);
-          ctx.rotate(rot);
-          ctx.drawImage(getGalaxyArt(), -mwPx / 2, -mwPx / 2, mwPx, mwPx);
-          ctx.restore();
-        } else {
-          dot(gx, gy, 0, `rgba(240,225,200,${mwAlpha})`, 1.5);
-        }
-        const partsAlpha = mwAlpha * fade(viewM, 2.5e21, 9e20);
-        if (partsAlpha > 0) {
-          MW_ARMS.forEach(arm => {
-            if (!arm.labelAt) return;
-            const [ax, ay] = mwToCanvas(mwArmXY(arm, arm.labelAt), gx, gy, mwPx, rot);
-            label(arm.name, ax, ay, partsAlpha * 0.85, 'rgb(205,215,255)');
-          });
-          if (onCanvas(gx, gy, 0)) {
-            label('Sagittarius A*: black hole, 4 million Suns', gx, gy + 18, partsAlpha * 0.9, 'rgb(255,226,180)');
-          }
-        }
-        label('Milky Way', gx, gy - Math.max(mwPx * 0.5, 4) - 6, mwAlpha * fade(viewM, 1e24, 1e23));
-        notes.add('galaxy');
-      }
-
-      // ── The Local Group: our galaxy, Andromeda and their companions ──
-      const lgRingAlpha = Math.min(fade(viewM, 3e22, 1.2e23), fade(viewM, 3e24, 8e23));
-      if (lgRingAlpha > 0) {
-        const lx = toX(LOCAL_GROUP.pos), ly = toY(LOCAL_GROUP.pos), lr = LOCAL_GROUP.r * scale;
-        ctx.save();
-        ctx.setLineDash([4, 5]);
-        ctx.strokeStyle = `rgba(150,175,255,${0.4 * lgRingAlpha})`;
-        ctx.beginPath(); ctx.arc(lx, ly, lr, 0, Math.PI * 2); ctx.stroke();
-        ctx.restore();
-        label('Local Group: 80+ galaxies', lx, ly - lr - 8, lgRingAlpha);
-      }
-      const lgAlpha = Math.min(fade(viewM, 4e20, 4e21), fade(viewM, 3e25, 3e24));
-      if (lgAlpha > 0) {
-        GALAXIES.forEach(gal => {
-          const x = toX(gal.pos), y = toY(gal.pos);
-          if (!onCanvas(x, y, 200)) return;
-          const rx = Math.max(gal.d * scale / 2, 1.2), ry = Math.max(rx * gal.ratio, 1);
-          if (rx < 1.5) notes.add('dots');
-          const g = ctx.createRadialGradient(x, y, 0, x, y, rx);
-          g.addColorStop(0, `rgba(${gal.color},${0.9 * lgAlpha})`);
-          g.addColorStop(0.35, `rgba(${gal.color},${0.35 * lgAlpha})`);
-          g.addColorStop(1, `rgba(${gal.color},0)`);
-          ctx.save();
-          ctx.translate(x, y);
-          ctx.rotate(gal.angle);
-          ctx.scale(1, ry / rx);
-          ctx.translate(-x, -y);
-          ctx.fillStyle = g;
-          ctx.beginPath();
-          ctx.arc(x, y, Math.max(rx, 2), 0, Math.PI * 2);
-          ctx.fill();
-          ctx.restore();
-          const show = lgAlpha * (gal.major ? fade(viewM, 1e24, 3e23) : fade(viewM, 3e22, 3e21));
-          label(gal.name, x, y - Math.max(ry, 3) - 6, show);
-        });
-      }
-
-      // ── Galaxy groups and clusters at their real places ──
-      CLUSTERS.forEach(cl => {
-        const a = Math.min(fade(viewM, cl.dist * 0.25, cl.dist), fade(viewM, cl.dist * 60, cl.dist * 15));
-        if (a <= 0) return;
-        const x = toX(cl.pos), y = toY(cl.pos);
-        const cr = cl.d * scale / 2;
-        if (!onCanvas(x, y, cr + 10)) return;
-        const haze = ctx.createRadialGradient(x, y, 0, x, y, Math.max(cr, 3));
-        haze.addColorStop(0, `rgba(200,190,255,${0.22 * a})`);
-        haze.addColorStop(1, 'rgba(200,190,255,0)');
-        ctx.fillStyle = haze;
-        ctx.beginPath(); ctx.arc(x, y, Math.max(cr, 3), 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = `rgba(235,222,255,${0.75 * a})`;
-        cl.members.forEach(([mx, my, s]) => ctx.fillRect(x + mx * cl.d * scale - s / 2, y + my * cl.d * scale - s / 2, s, s));
-        if (cr < 2) notes.add('dots');
-        const showLabel = viewM < cl.dist * (cl.major ? 14 : 5);
-        if (showLabel) label(cl.name, x, y - Math.max(cr, 3) - 6, a);
-      });
-
-      // ── Laniakea, our home supercluster ──
-      const lanAlpha = Math.min(fade(viewM, 1.2e24, 5e24), fade(viewM, 1.2e26, 3e25));
-      if (lanAlpha > 0) {
-        const lx = toX(LANIAKEA.pos), ly = toY(LANIAKEA.pos), lr = LANIAKEA.r * scale;
-        ctx.save();
-        ctx.beginPath();
-        for (let i = 0; i <= 120; i++) {
-          const t = i / 120 * Math.PI * 2;
-          const rr = lr * (1 + 0.14 * Math.sin(3 * t + 1) + 0.08 * Math.sin(5 * t + 2.3) + 0.05 * Math.sin(9 * t));
-          const px = lx + rr * Math.cos(t), py = ly + rr * Math.sin(t);
-          if (i) ctx.lineTo(px, py); else ctx.moveTo(px, py);
-        }
-        ctx.fillStyle = `rgba(120,150,255,${0.06 * lanAlpha})`;
-        ctx.fill();
-        ctx.setLineDash([6, 5]);
-        ctx.strokeStyle = `rgba(150,180,255,${0.55 * lanAlpha})`;
-        ctx.lineWidth = 1.2;
-        ctx.stroke();
-        ctx.restore();
-        label('Laniakea Supercluster: our home', lx, ly - lr * 1.15 - 8, lanAlpha, 'rgb(190,205,255)');
-        notes.add('laniakea');
-      }
-
-      // ── Nearby stars at their real positions ──
-      // Each one fades in as it comes into frame and out once it is lost in the crowd.
-      if (viewM > 3e15 && viewM < 3e22) {
-        STARS_NEAR.forEach(st => {
-          const d = st.ly * LY;
-          const starAlpha = Math.min(fade(viewM, d * 0.12, d * 0.5), fade(viewM, d * 90, d * 25));
-          if (starAlpha <= 0) return;
-          const x = toX(st.pos), y = toY(st.pos);
-          if (!onCanvas(x, y, 4)) return;
-          ctx.globalAlpha = starAlpha;
-          ctx.drawImage(glowSprite(st.color), x - 5, y - 5, 10, 10);
-          ctx.globalAlpha = 1;
-          ctx.globalAlpha = starAlpha;
-          dot(x, y, 0, st.color, 1.4);
-          ctx.globalAlpha = 1;
-          const distPx = Math.hypot(x - cx0, y - cy0);
-          if (distPx > 16 && viewM < d * (st.major ? 30 : 10)) label(st.name, x, y - 9, starAlpha * 0.9);
-        });
-      }
-
-      // ── The heliosphere: the bubble of the Sun's wind ──
-      const helioAlpha = Math.min(fade(viewM, 5e13, 2.5e14), fade(viewM, 1.5e16, 3e15));
-      if (helioAlpha > 0) {
-        const sx = toX([0, 0]), sy = toY([0, 0]);
-        const trace = pts => {
-          ctx.beginPath();
-          pts.forEach(([x, y], i) => { const px = sx + x * scale, py = sy - y * scale; if (i) ctx.lineTo(px, py); else ctx.moveTo(px, py); });
-          ctx.closePath();
-        };
-        const hpR = 121 * AU * scale;
-        const hg = ctx.createRadialGradient(sx, sy, hpR * 0.4, sx, sy, hpR * 2.2);
-        hg.addColorStop(0, `rgba(90,150,255,${0.03 * helioAlpha})`);
-        hg.addColorStop(1, `rgba(90,150,255,${0.12 * helioAlpha})`);
-        trace(HELIOPAUSE);
-        ctx.fillStyle = hg;
-        ctx.fill();
-        ctx.strokeStyle = `rgba(120,185,255,${0.5 * helioAlpha})`;
-        ctx.lineWidth = 1.2;
-        ctx.stroke();
-        ctx.save();
-        ctx.setLineDash([3, 4]);
-        trace(TERMINATION_SHOCK);
-        ctx.strokeStyle = `rgba(150,200,255,${0.32 * helioAlpha})`;
-        ctx.lineWidth = 1;
-        ctx.stroke();
-        ctx.restore();
-        notes.add('helio');
-        if (hpR > 55) {
-          const nx = sx + Math.cos(HELIO_NOSE) * hpR, ny = sy - Math.sin(HELIO_NOSE) * hpR;
-          label('Heliopause: the Sun\'s wind ends here', nx, ny + (ny > sy ? 22 : -10), helioAlpha, 'rgb(170,205,255)');
-          const tx = sx - Math.cos(HELIO_NOSE) * hpR * 2.6, ty = sy + Math.sin(HELIO_NOSE) * hpR * 2.6;
-          label('Heliotail', tx, ty, helioAlpha * 0.8, 'rgb(150,185,240)');
-          const tsR = 94 * AU * scale, tsx = sx + Math.cos(HELIO_NOSE + 0.5) * tsR, tsy = sy - Math.sin(HELIO_NOSE + 0.5) * tsR;
-          if (tsR > 110) label('Termination shock', tsx, tsy + (tsy > sy ? 16 : -6), helioAlpha * 0.75, 'rgb(160,195,245)');
-        }
-      }
-
-      // ── Oort Cloud (predicted; never directly observed) ──
-      const oortAlpha = Math.min(fade(viewM, 3e14, 3e15), fade(viewM, 1e18, 1e17));
-      if (oortAlpha > 0) {
-        const sx = toX([0, 0]), sy = toY([0, 0]);
-        dotField(ctx, OORT, sx, sy, scale, oortAlpha, '170,205,255', 1.6, 0.35, 0.85);
-        const oy = sy - 30000 * AU * scale;
-        label('Oort Cloud (predicted)', sx, oy, oortAlpha * fade(viewM, 3e17, 3e16));
-      }
-
-      const sunX = toX([0, 0]), sunY = toY([0, 0]);
-      const flareAlpha = Math.min(fade(viewM, PBD_ZONE.flareIn, PBD_ZONE.flareFull), fade(viewM, PBD_ZONE.flareOut, PBD_ZONE.flareHold));
-      const calm = 1 - 0.65 * flareAlpha; // keep the Pale Blue Dot moment uncluttered
-
-      // ── Orbits of the planets (and Pluto, dashed) ──
-      const orbitAlpha = fade(viewM, 3e14, 3e13);
-      if (orbitAlpha > 0) {
-        PLANETS.concat([PLUTO]).forEach(p => {
-          const aPx = p.a * AU * scale;
-          if (aPx < 4 || aPx > W * 4) return;
-          const bPx = aPx * Math.sqrt(1 - p.e * p.e);
-          const w = p.w * D2R;
-          // The ellipse's center sits a·e from the Sun, away from perihelion.
-          const ex = sunX - Math.cos(w) * p.e * aPx, ey = sunY + Math.sin(w) * p.e * aPx;
-          ctx.save();
-          if (p === PLUTO) ctx.setLineDash([2, 4]);
-          ctx.beginPath();
-          ctx.ellipse(ex, ey, aPx, bPx, -w, 0, Math.PI * 2);
-          ctx.strokeStyle = p.name === 'Earth'
-            ? `rgba(110,170,255,${0.45 * orbitAlpha})`
-            : `rgba(120,140,200,${(p === PLUTO ? 0.3 * calm : 0.22) * orbitAlpha})`;
-          ctx.lineWidth = 1;
-          ctx.stroke();
-          ctx.restore();
-        });
-      }
-
-      // ── Asteroid belt and Kuiper Belt (each dot stands for countless rocks) ──
-      const belt = (points, alpha, rgb) => dotField(ctx, points, sunX, sunY, scale, alpha, rgb, 1.3, 0.3, 0.85);
-      const beltCalm = 1 - 0.9 * flareAlpha;
-      const astAlpha = Math.min(fade(viewM, 1.5e11, 6e11), fade(viewM, 3e13, 7e12)) * beltCalm;
-      belt(ASTEROIDS, astAlpha * 0.85, '215,195,165');
-      if (astAlpha > 0.3 && viewM > 4e11 && viewM < 5e12 && flareAlpha < 0.3) {
-        label('Asteroid Belt', sunX, sunY - 2.7 * AU * scale - 4, astAlpha, 'rgb(220,200,170)');
-        const jl = jupLon + Math.PI / 3;
-        if (viewM > 1e12) label('Trojans', sunX + Math.cos(jl) * 5.2 * AU * scale, sunY - Math.sin(jl) * 5.2 * AU * scale - 8, astAlpha * 0.8, 'rgb(220,200,170)');
-      }
-      const kbAlpha = Math.min(fade(viewM, 1.5e12, 6e12), fade(viewM, 3e15, 6e14)) * beltCalm;
-      belt(KUIPER, kbAlpha * 0.7, '170,195,235');
-      if (kbAlpha > 0.25 && 46 * AU * scale > 45 && flareAlpha < 0.3) {
-        label('Kuiper Belt: icy worlds', sunX, sunY + 46 * AU * scale + 14, kbAlpha, 'rgb(175,200,240)');
-      }
-
-      // ── Lens flare, like the one in Voyager's camera (simulated) ──
-      if (flareAlpha > 0) {
-        notes.add('flare');
-        ctx.save();
-        const bands = [
-          { angle: -0.13, spreadFrac: 0.11, bright: 0.26, len: W * 1.5 },
-          { angle:  0.07, spreadFrac: 0.07, bright: 0.32, len: W * 1.3 },
-          { angle:  0.34, spreadFrac: 0.06, bright: 0.18, len: W * 1.0 },
-          { angle: -0.48, spreadFrac: 0.05, bright: 0.15, len: W * 0.85 },
-          { angle:  0.62, spreadFrac: 0.04, bright: 0.11, len: W * 0.75 },
-        ];
-        // Aim the brightest band from the Sun through Earth, as in the photo.
-        const toEarth = Math.atan2(cy0 - sunY, cx0 - sunX);
-        // Thin ray streaks inside the broad bands, like the scattered light in
-        // the real frame.
-        for (let i = 0; i < 9; i++) {
-          bands.push({ angle: -0.42 + i * 0.1 + Math.sin(i * 12.9) * 0.03, spreadFrac: 0.006, bright: 0.1 + 0.06 * Math.abs(Math.sin(i * 4.1)), len: W * (0.8 + 0.5 * Math.abs(Math.sin(i * 7.3))) });
-        }
-        // Each band is layered wide-to-narrow so its edges fade softly.
-        const LAYERS = [[1.8, 0.28], [1.15, 0.36], [0.6, 0.46]];
-        bands.forEach(({ angle, spreadFrac, bright, len }) => {
-          const layers = spreadFrac < 0.01 ? [[1, 1]] : LAYERS;
-          const a = toEarth + angle - 0.07;
-          const dx = Math.cos(a), dy = Math.sin(a);
-          const px = -dy, py = dx;
-          const ex = sunX + dx * len, ey = sunY + dy * len;
-          layers.forEach(([wMul, aMul]) => {
-            const halfW = len * spreadFrac * wMul, b = bright * aMul * flareAlpha;
-            const grad = ctx.createLinearGradient(sunX, sunY, ex, ey);
-            grad.addColorStop(0,    `rgba(255,248,195,${b})`);
-            grad.addColorStop(0.18, `rgba(255,235,155,${b * 0.72})`);
-            grad.addColorStop(0.55, `rgba(255,215,100,${b * 0.32})`);
-            grad.addColorStop(1,    'rgba(255,190,60,0)');
-            ctx.beginPath();
-            ctx.moveTo(sunX + px, sunY + py);
-            ctx.lineTo(sunX - px, sunY - py);
-            ctx.lineTo(ex - px * halfW, ey - py * halfW);
-            ctx.lineTo(ex + px * halfW, ey + py * halfW);
-            ctx.closePath();
-            ctx.fillStyle = grad;
-            ctx.fill();
-          });
-        });
-        const glowR = Math.min(60, W * 0.06);
-        const sunGlow = ctx.createRadialGradient(sunX, sunY, 0, sunX, sunY, glowR);
-        sunGlow.addColorStop(0,    `rgba(255,255,230,${0.65 * flareAlpha})`);
-        sunGlow.addColorStop(0.28, `rgba(255,245,175,${0.38 * flareAlpha})`);
-        sunGlow.addColorStop(1,    'rgba(255,200,60,0)');
-        ctx.beginPath();
-        ctx.arc(sunX, sunY, glowR, 0, Math.PI * 2);
-        ctx.fillStyle = sunGlow;
-        ctx.fill();
-        ctx.restore();
-      }
-
-      // ── The Sun ──
-      const solarAlpha = fade(viewM, 3e17, 3e16);
-      if (solarAlpha > 0 && onCanvas(sunX, sunY, 80)) {
-        const sunR = SUN_R * scale;
-        // Wide, faint glare (a camera or an eye sees the Sun bloom far past its edge).
-        const glareR = Math.max(10, Math.min(80, sunR * 9));
-        const glare = ctx.createRadialGradient(sunX, sunY, 0, sunX, sunY, glareR);
-        glare.addColorStop(0, `rgba(255,230,160,${0.22 * solarAlpha * calm})`);
-        glare.addColorStop(0.35, `rgba(255,210,130,${0.08 * solarAlpha * calm})`);
-        glare.addColorStop(1, 'rgba(255,190,100,0)');
-        ctx.fillStyle = glare;
-        ctx.beginPath(); ctx.arc(sunX, sunY, glareR, 0, Math.PI * 2); ctx.fill();
-        const haloR = Math.max(sunR * 2.2, 6);
-        const halo = ctx.createRadialGradient(sunX, sunY, 0, sunX, sunY, haloR);
-        halo.addColorStop(0, `rgba(255,236,150,${0.7 * solarAlpha})`);
-        halo.addColorStop(1, 'rgba(255,200,80,0)');
-        ctx.fillStyle = halo;
-        ctx.beginPath(); ctx.arc(sunX, sunY, haloR, 0, Math.PI * 2); ctx.fill();
-        ctx.globalAlpha = solarAlpha;
-        dot(sunX, sunY, SUN_R, '#ffe566', 2);
-        ctx.globalAlpha = 1;
-        if (Math.hypot(sunX - cx0, sunY - cy0) > 18 && viewM < 3e14) label('Sun', sunX, sunY - Math.max(sunR, 6) - 8, solarAlpha);
-      }
-
-      // ── Spacecraft leaving the solar system, and the Voyagers' flight paths ──
-      const vgrAlpha = Math.min(fade(viewM, 2e11, 2e12), fade(viewM, 3e15, 3e14));
-      if (vgrAlpha > 0) {
-        const pathAlpha = vgrAlpha * fade(viewM, 1.5e12, 6e12);
-        const drawPath = (pts, rgb, a) => {
-          if (a <= 0.01) return;
-          ctx.save();
-          ctx.setLineDash([3, 4]);
-          ctx.strokeStyle = `rgba(${rgb},${a})`;
-          ctx.lineWidth = 1;
-          ctx.beginPath();
-          pts.forEach((p, i) => { if (i) ctx.lineTo(toX(p), toY(p)); else ctx.moveTo(toX(p), toY(p)); });
-          ctx.stroke();
-          ctx.restore();
-        };
-        drawPath(V2_PATH, '150,170,220', 0.3 * pathAlpha * calm);
-        drawPath(V1_PATH, '140,185,255', 0.55 * pathAlpha);
-        const cross = (x, y, a, size) => {
-          ctx.strokeStyle = `rgba(140,180,255,${a})`;
-          ctx.lineWidth = 1;
-          ctx.beginPath(); ctx.moveTo(x - size, y); ctx.lineTo(x + size, y); ctx.moveTo(x, y - size); ctx.lineTo(x, y + size); ctx.stroke();
-        };
-        // Where Voyager 1 was when it took the Pale Blue Dot photo.
-        const px = toX(V1_PHOTO_POS), py = toY(V1_PHOTO_POS);
-        if (pathAlpha > 0 && onCanvas(px, py, 6) && Math.hypot(px - sunX, py - sunY) > 30) {
-          ctx.strokeStyle = `rgba(255,214,120,${0.9 * pathAlpha})`;
-          ctx.lineWidth = 1.2;
-          ctx.beginPath(); ctx.arc(px, py, 4, 0, Math.PI * 2); ctx.stroke();
-          label('Photo taken here, Feb 14 1990', px, py - 9, pathAlpha, 'rgb(255,220,150)');
-        }
-        const vx = toX(VOYAGER_POS), vy = toY(VOYAGER_POS);
-        if (onCanvas(vx, vy, 6)) {
-          cross(vx, vy, vgrAlpha, 5);
-          if (Math.hypot(vx - sunX, vy - sunY) > 25) label('Voyager 1 (today)', vx, vy - 10, vgrAlpha);
-        }
-        const probeAlpha = vgrAlpha * fade(viewM, 4e12, 1.5e13) * calm;
-        if (probeAlpha > 0.01) {
-          notes.add('probes');
-          PROBES.forEach(pr => {
-            const x = toX(pr.pos), y = toY(pr.pos);
-            if (!onCanvas(x, y, 6)) return;
-            cross(x, y, probeAlpha * 0.8, 3.5);
-            if (viewM < 2e14) label(pr.name, x, y - 8, probeAlpha * 0.85);
-          });
-        }
-      }
-
-      // ── Planets, the Moon and Earth at true size (dots when sub-pixel) ──
-      const bodies = PLANETS.map(p => ({ name: p.name, pos: p.pos, r: p.r, color: p.color, a: p.a }))
-        .concat([{ name: 'Moon', pos: MOON_POS, r: MOON_R, color: '#c0c0c0', a: 0 },
-                 { name: 'Pluto', pos: PLUTO.pos, r: PLUTO.r, color: PLUTO.color, a: PLUTO.a }]);
-      const bodyAlpha = fade(viewM, 3e14, 3e13);
-      bodies.forEach(b => {
-        const x = toX(b.pos), y = toY(b.pos);
-        const isEarth = b.name === 'Earth';
-        if (!onCanvas(x, y, 300)) return;
-        if (!isEarth && bodyAlpha <= 0) return;
-        const trueD = b.r * 2 * scale;
-        const cfg = MODEL_CONFIGS[b.name];
-        const modelD = cfg ? trueD * (cfg.displayScale || 1) : 0;
-        const modelReady = !!(modelSystem && modelSystem.isReady && modelSystem.isReady(b.name));
-        const showModel = !!(cfg && modelReady && trueD >= cfg.showAbovePx && modelD <= cfg.hideAbovePx && onCanvas(x, y, 0));
-        if (cfg && onCanvas(x, y, modelD)) {
-          const fx = OBJECTS.find(o => o.name === b.name);
-          const effects = (fx && fx.effects) || {};
-          modelLayouts.push({
-            name: b.name, x, y,
-            size: Math.round(modelD),
-            visible: showModel,
-            effectVisible: showModel && Object.keys(effects).length > 0,
-            haloOpacity: showModel ? (effects.haloOpacity == null ? 0.18 : effects.haloOpacity) : 0,
-            particleSize: Math.max(0.03, (effects.particleSize || 0.08)),
-            priority: b.name === 'Earth' || b.name === 'Moon'
-          });
-        }
-
-        if (isEarth && flareAlpha > 0.25 && trueD < 2) {
-          // The Pale Blue Dot: a 2.7-pixel dot, thousands of times Earth's true
-          // size at this scale, so it can be seen at all.
-          notes.add('earth');
-          earthBoost = 2.7 / Math.max(trueD, 1e-9);
-          const dotAlpha = Math.min(1, (flareAlpha - 0.25) * 2.2);
-          const flicker = 0.82 + 0.18 * Math.sin(frame * 0.11 + 0.7) * Math.sin(frame * 0.074 + 1.3);
-          const bloom = ctx.createRadialGradient(x, y, 0, x, y, 5.5);
-          bloom.addColorStop(0,    `rgba(100,170,255,${0.30 * dotAlpha * flicker})`);
-          bloom.addColorStop(0.45, `rgba( 80,145,255,${0.14 * dotAlpha})`);
-          bloom.addColorStop(1,    'rgba( 60,110,255,0)');
-          ctx.fillStyle = bloom;
-          ctx.beginPath(); ctx.arc(x, y, 5.5, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = `rgba(130,190,255,${0.72 * dotAlpha * flicker})`;
-          ctx.beginPath(); ctx.arc(x, y, 2.2, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = `rgba(200,228,255,${0.97 * dotAlpha * flicker})`;
-          ctx.beginPath(); ctx.arc(x, y, 1.35, 0, Math.PI * 2); ctx.fill();
-        } else if (!showModel) {
-          ctx.globalAlpha = isEarth ? Math.max(bodyAlpha, fade(viewM, 3e17, 3e16)) : bodyAlpha;
-          const r = dot(x, y, b.r, b.color, 1.5);
-          if (isEarth && r > 4) {
-            const atm = ctx.createRadialGradient(x, y, r * 0.7, x, y, r * 1.1);
-            atm.addColorStop(0, 'rgba(80,160,255,0)');
-            atm.addColorStop(1, 'rgba(80,160,255,0.18)');
-            ctx.fillStyle = atm;
-            ctx.beginPath(); ctx.arc(x, y, r * 1.1, 0, Math.PI * 2); ctx.fill();
-          }
-          ctx.globalAlpha = 1;
-        }
-
-        // Label a body when it is resolved, or when its orbit is big enough on
-        // screen to tell it apart from its neighbors.
-        const sep = b.name === 'Moon' ? 3.844e8 * scale : b.a * AU * scale;
-        const lab = isEarth ? (trueD > 6 || (viewM >= 2e9 && viewM < 3e14)) : (trueD > 6 || sep > 22);
-        if (lab && viewM < 3e14) label(b.name, x, y - Math.max(trueD / 2, 4) - 8, isEarth ? 1 : bodyAlpha);
-      });
-
-      // ── Near Earth: the Moon's orbit and the James Webb Space Telescope ──
-      const moonOrbitPx = 3.844e8 * scale;
-      const moonOrbitAlpha = Math.min(fade(viewM, 2.5e8, 9e8), fade(viewM, 1.5e11, 3e10));
-      if (moonOrbitAlpha > 0 && moonOrbitPx > 6) {
-        ctx.strokeStyle = `rgba(190,200,220,${0.28 * moonOrbitAlpha})`;
-        ctx.lineWidth = 1;
-        ctx.beginPath(); ctx.arc(cx0, cy0, moonOrbitPx, 0, Math.PI * 2); ctx.stroke();
-      }
-      const jwstAlpha = Math.min(fade(viewM, 1.2e9, 3e9), fade(viewM, 3e11, 8e10));
-      if (jwstAlpha > 0) {
-        const jx = toX(JWST_POS), jy = toY(JWST_POS);
-        if (onCanvas(jx, jy, 4)) {
-          ctx.fillStyle = `rgba(255,215,120,${jwstAlpha})`;
-          ctx.save();
-          ctx.translate(jx, jy); ctx.rotate(Math.PI / 4);
-          ctx.fillRect(-2, -2, 4, 4); // a tiny diamond, like its sunshield
-          ctx.restore();
-          label(viewM < 2e10 ? 'James Webb Space Telescope (at L2)' : 'Webb telescope', jx, jy + 16, jwstAlpha, 'rgb(255,220,150)');
-        }
-      }
-
-      // ── Which way is the Sun? (while it is still off the edge) ──
-      const sunPtrAlpha = Math.min(fade(viewM, 2.5e7, 1e8), fade(viewM, 1e12, 4e11));
-      if (sunPtrAlpha > 0 && !onCanvas(sunX, sunY, 0)) {
-        const ang = Math.atan2(sunY - cy0, sunX - cx0), ux = Math.cos(ang), uy = Math.sin(ang);
-        const m = 22, t = Math.min((W / 2 - m) / Math.abs(ux || 1e-9), (H / 2 - m - 26) / Math.abs(uy || 1e-9));
-        const ax = cx0 + ux * t, ay = cy0 + uy * t;
-        ctx.fillStyle = `rgba(255,220,120,${0.9 * sunPtrAlpha})`;
-        ctx.beginPath();
-        ctx.moveTo(ax + ux * 9, ay + uy * 9);
-        ctx.lineTo(ax - ux * 4 - uy * 6, ay - uy * 4 + ux * 6);
-        ctx.lineTo(ax - ux * 4 + uy * 6, ay - uy * 4 - ux * 6);
-        ctx.closePath();
-        ctx.fill();
-        const dSun = Math.hypot(EARTH_POS[0], EARTH_POS[1]);
-        const tx = Math.max(130, Math.min(W - 130, ax - ux * 22)), ty = Math.max(20, Math.min(H - 66, ay - uy * 22));
-        label('Sun this way: ' + formatDistance(dSun), tx, ty + 4, sunPtrAlpha, 'rgb(255,224,150)');
-        label('its light takes ' + formatLightTime(dSun), tx, ty + 19, sunPtrAlpha * 0.8, 'rgb(255,224,150)');
-      }
-
-      // ── You are here (once Earth is lost inside bigger things) ──
-      const hereAlpha = fade(viewM, 3e15, 3e16);
-      if (hereAlpha > 0) {
-        ctx.strokeStyle = `rgba(255,214,120,${0.9 * hereAlpha})`;
-        ctx.lineWidth = 1.5;
-        ctx.beginPath(); ctx.arc(cx0, cy0, 7, 0, Math.PI * 2); ctx.stroke();
-        placed.push([cx0 - 40, cy0 + 9, cx0 + 40, cy0 + 24]);
-        ctx.font = '11px -apple-system, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillStyle = `rgba(255,224,160,${0.9 * hereAlpha})`;
-        ctx.fillText('You are here', cx0, cy0 + 21);
-      }
-
-      // ── Edge of the observable universe ──
-      if (obsPx > 25 && obsPx < W * 3) {
-        const edgeAlpha = fade(viewM, 1.5e26, 4e26);
-        ctx.save();
-        ctx.beginPath();
-        ctx.rect(0, 0, W, H);
-        ctx.arc(cx0, cy0, obsPx, 0, Math.PI * 2, true);
-        ctx.fillStyle = `rgba(0,0,0,${0.92 * edgeAlpha})`;
-        ctx.fill('evenodd');
-        const ring = ctx.createRadialGradient(cx0, cy0, obsPx * 0.94, cx0, cy0, obsPx * 1.01);
-        ring.addColorStop(0, 'rgba(255,140,80,0)');
-        ring.addColorStop(0.8, `rgba(255,150,90,${0.45 * edgeAlpha})`);
-        ring.addColorStop(1, 'rgba(255,150,90,0)');
-        ctx.fillStyle = ring;
-        ctx.beginPath(); ctx.arc(cx0, cy0, obsPx * 1.01, 0, Math.PI * 2); ctx.fill();
-        // The CMB is not smooth: tiny hot and cold patches, the seeds of all
-        // later structure. (Pattern illustrative; the real map is from Planck.)
-        ctx.globalCompositeOperation = 'lighter';
-        CMB_GROUPS.forEach(({ c, o, spots }) => {
-          ctx.beginPath();
-          spots.forEach(sp => {
-            const r = obsPx * sp.r, x = cx0 + r * Math.cos(sp.a), y = cy0 + r * Math.sin(sp.a);
-            if (!onCanvas(x, y, 20)) return;
-            const sr = Math.max(1, obsPx * sp.s);
-            ctx.moveTo(x + sr, y);
-            ctx.arc(x, y, sr, 0, Math.PI * 2);
-          });
-          ctx.fillStyle = `rgba(${c},${o * edgeAlpha})`;
-          ctx.fill();
-        });
-        ctx.restore();
-        if (edgeAlpha > 0.3) {
-          const top = cy0 - obsPx - 10 > 20 ? cy0 - obsPx - 10 : Math.max(cy0 - obsPx + 30, 24);
-          label('Glowing edge: the oldest light we can see (cosmic microwave background)', cx0, top, edgeAlpha);
-          const bx = W - 150, by = 34;
-          if (Math.hypot(bx - cx0, by - cy0) > obsPx + 40) {
-            label('Out here: more universe,', bx, by, edgeAlpha * 0.85);
-            label('but its light hasn\'t reached us yet', bx, by + 16, edgeAlpha * 0.85);
-          }
-        }
-      }
-
-      // One 3D model at a time: the largest visible one wins.
-      const visibleModels = modelLayouts.filter(l => l.visible);
-      if (visibleModels.length > 1) {
-        const dominant = visibleModels.reduce((a, b) => a.size > b.size ? a : b);
-        modelLayouts.forEach(l => { if (l.visible && l.name !== dominant.name) l.visible = false; });
-      }
-      if (modelSystem) modelSystem.sync(modelLayouts, s);
-      } // end space scene
-
-      // ── Scale bar ──
-      const barM  = niceBar(viewM / 7);
-      const barPx = barM * scale;
-      const barX  = 24;
-      const barY  = H - 28;
-      ctx.strokeStyle = 'rgba(90,130,220,0.8)';
-      ctx.lineWidth   = 2;
-      ctx.beginPath();
-      ctx.moveTo(barX, barY);
-      ctx.lineTo(barX + barPx, barY);
-      ctx.moveTo(barX, barY - 4); ctx.lineTo(barX, barY + 4);
-      ctx.moveTo(barX + barPx, barY - 4); ctx.lineTo(barX + barPx, barY + 4);
-      ctx.stroke();
-      ctx.font = '11px -apple-system, sans-serif';
-      ctx.fillStyle = 'rgba(110,155,235,0.9)';
-      ctx.textAlign = 'left';
-      ctx.fillText(formatDistance(barM), barX, barY - 8);
-
-      // ── What is and isn't to scale right now ──
-      const NOTE_TEXT = {
-        earth: 'Earth drawn ' + Math.round(earthBoost / 100) * 100 + '× too big so you can see it',
-        flare: 'Light streaks: a simulated camera lens flare',
-        dots: 'Dots mark positions; real sizes are smaller than a pixel',
-        galaxy: 'Milky Way: artist\'s map, seen from above',
-        web: 'Cosmic web: a typical pattern, not a real map',
-        helio: 'Heliosphere: nose distance measured, tail shape modeled',
-        probes: 'Spacecraft paths simplified between flybys',
-        laniakea: 'Laniakea outline simplified'
-      };
-      const noteLines = ['earth', 'flare', 'helio', 'probes', 'dots', 'galaxy', 'web', 'laniakea'].filter(k => notes.has(k)).slice(0, 2).map(k => NOTE_TEXT[k]);
-      ctx.textAlign = 'right';
-      ctx.font = '11px -apple-system, sans-serif';
-      ctx.fillStyle = 'rgba(150,175,230,0.72)';
-      noteLines.forEach((t, i) => ctx.fillText(t, W - 16, H - 14 - (noteLines.length - 1 - i) * 15));
-
-      // ── Update UI ──
-      const widthText = formatDistance(viewM) + ' across';
-      scaleValueEl.textContent = widthText + ' · light crosses it in ' + formatLightTime(viewM);
-      scaleValueEl.title = 'About ' + powerOfTen(viewM);
-      slider.setAttribute('aria-valuetext', widthText);
-      const ms = MILESTONES.find(m => viewM >= m.from && viewM < m.to);
-      milestoneEl.textContent = ms ? ms.label : '';
-      const panelScale = document.getElementById('pbd-scale-value-panel');
-      if (panelScale) panelScale.textContent = widthText + ' (' + powerOfTen(viewM) + ')';
-      const panelMs = document.getElementById('pbd-milestone-panel');
-      if (panelMs) panelMs.textContent = ms ? ms.label : '';
-      const contextEl = document.getElementById('pbd-context');
-      if (contextEl) contextEl.textContent = ms && ms.fact ? ms.fact : '';
-      if (journeyBtn && !journeyActive) journeyBtn.textContent = journeyLabel();
-
-      // Immersive mode: fade the interface chrome during the pale blue dot
-      // moment, so nothing competes with it on screen.
-      if (viewportEl) viewportEl.classList.toggle('pbd-immersive', viewM >= PBD_ZONE.flareIn && viewM <= 3e14);
-
-      SPEECH_RANGES.forEach(({ id, from, to }) => {
-        const el = document.getElementById(id);
-        if (el) el.classList.toggle('visible', viewM >= from && viewM <= to);
-      });
-      const citeEl = document.getElementById('pbd-speech-cite');
-      if (citeEl) citeEl.classList.toggle('visible', viewM >= SPEECH_RANGES[3].from && viewM <= SPEECH_RANGES[3].to);
-    }
-
-    // ── Event listeners ──
-    slider.addEventListener('input', () => {
-      noteManualInteraction();
-      draw();
-    });
-
-    // Waits while the zoom stage is scrolled away or the tab is hidden.
-    const nextFrame = window.SimKit ? cb => SimKit.frame(wrap, cb) : cb => requestAnimationFrame(cb);
-    let animId;
-    function animate() {
-      draw();
-      if (modelSystem) modelSystem.render();
-      animId = nextFrame(animate);
-    }
-
-    // Scroll to zoom
-    wrap.addEventListener('wheel', e => {
-      e.preventDefault();
-      noteManualInteraction();
-      const delta = e.deltaY > 0 ? 1.5 : -1.5;
-      slider.value = Math.max(0, Math.min(100, parseFloat(slider.value) + delta));
-      draw();
-    }, { passive: false });
-
-    if (journeyBtn) {
-      journeyBtn.addEventListener('click', () => {
-        if (journeyActive) {
-          stopJourney();
-          return;
-        }
-        startJourney();
-      });
-    }
-
-    // Keyboard and drag zoom on the canvas itself (touch screens have no wheel,
-    // and the slider lives in a panel that is closed by default on phones).
-    function nudge(delta) {
-      noteManualInteraction();
-      slider.value = Math.max(0, Math.min(100, parseFloat(slider.value) + delta));
-      draw();
-    }
-    wrap.addEventListener('keydown', e => {
-      const steps = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, PageUp: 5, PageDown: -5 };
-      if (e.key === 'Home' || e.key === 'End') {
-        e.preventDefault();
-        nudge(e.key === 'Home' ? -100 : 100);
-      } else if (steps[e.key]) {
-        e.preventDefault();
-        nudge(steps[e.key]);
-      }
-    });
-    wrap.style.touchAction = 'pan-y';
-    let dragX = null;
-    wrap.addEventListener('pointerdown', e => { dragX = e.clientX; wrap.setPointerCapture(e.pointerId); });
-    wrap.addEventListener('pointermove', e => {
-      if (dragX === null) return;
-      const dx = e.clientX - dragX;
-      if (Math.abs(dx) < 2) return;
-      dragX = e.clientX;
-      nudge(-dx / Math.max(wrap.clientWidth, 1) * 40);
-    });
-    ['pointerup', 'pointercancel'].forEach(t => wrap.addEventListener(t, () => { dragX = null; }));
-
-    window.addEventListener('resize', resize);
-    // Defer first resize until after layout is computed, then start animation loop
-    requestAnimationFrame(() => { resize(); animate(); });
-    // Build the galaxy and cosmic-web art while idle, so the journey doesn't
-    // stall the first time it reaches them.
-    const idle = window.requestIdleCallback || (cb => setTimeout(cb, 1500));
-    idle(() => { getGalaxyArt(); idle(() => getWebArt()); });
-  })();
-  </script>
-
-  <script>
-  (function () {
-    const V = window.PbdVoyager;
-    const AU = V.AU_KM, LD = V.LD_KM;
-    const AU_1990 = 40.5; // Voyager's distance when it took the photo
-
-    // ── Find Earth in the photo ──
-    const photo = document.getElementById('pbd-photo-wrap');
-    const findBtn = document.getElementById('pbd-find-btn');
-    if (photo && findBtn) {
-      findBtn.addEventListener('click', () => {
-        const on = !photo.classList.contains('is-found');
-        photo.classList.toggle('is-found', on);
-        findBtn.setAttribute('aria-pressed', String(on));
-        findBtn.textContent = on ? 'Hide the marker' : 'Show me Earth';
-      });
-    }
-
-    // ── Voyager 1 right now ──
-    const el = id => document.getElementById(id);
-    function lightTime(km) {
-      const sec = km / 299792.458;
-      const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = Math.floor(sec % 60);
-      return h + ' h ' + String(m).padStart(2, '0') + ' m ' + String(s).padStart(2, '0') + ' s';
-    }
-    function updateNow() {
-      const now = new Date();
-      const km = V.earthKm(now);
-      el('pbd-now-km').textContent = (km / 1e9).toFixed(4);
-      el('pbd-now-au').textContent = (km / AU).toFixed(2);
-      el('pbd-now-light').textContent = lightTime(km);
-      el('pbd-now-since').textContent = '×' + (km / AU / AU_1990).toFixed(2);
-      const aboutKm = el('pbd-about-km'), aboutLight = el('pbd-about-light');
-      if (aboutKm) aboutKm.textContent = (km / 1e9).toFixed(1);
-      if (aboutLight) aboutLight.textContent = lightTime(km).replace(/ \d+ s$/, '');
-
-      const ms = V.MILESTONE - now;
-      const when = new Date(V.MILESTONE).toLocaleString(undefined, { dateStyle: 'long', timeStyle: 'short' });
-      const note = el('pbd-now-milestone');
-      let html;
-      if (ms > 0) {
-        const days = Math.floor(ms / 864e5), hrs = Math.floor(ms % 864e5 / 36e5);
-        html = '<strong>Coming up:</strong> on ' + when + ', Voyager 1 becomes the first human-made object one full <span data-glossary="light-day">light-day</span> from Earth. A radio message sent then takes 24 hours to arrive, and the answer takes another 24 hours to come back. That is <strong>' + days + ' days, ' + hrs + ' hours</strong> from now.';
-      } else {
-        html = '<strong>Record:</strong> since ' + when + ', Voyager 1 has been more than one <span data-glossary="light-day">light-day</span> from Earth, the first human-made object ever to get that far. A question sent to it today gets an answer back in about two days.';
-      }
-      if (note.dataset.html !== html) {
-        note.dataset.html = html;
-        note.innerHTML = html;
-        if (window.ClassroomOSGlossary) window.ClassroomOSGlossary.refresh(note);
-      }
-    }
-    document.addEventListener('classroomos:glossaryready', () => {
-      const note = el('pbd-now-milestone');
-      if (note && window.ClassroomOSGlossary) window.ClassroomOSGlossary.refresh(note);
-    });
-    if (el('pbd-now-km')) {
-      updateNow();
-      setInterval(updateNow, 1000);
-    }
-
-    // ── Shrink the solar system ──
-    const EARTH_D = 12742; // km
-    const ROWS = [
-      { name: 'Earth', d: EARTH_D, dist: 0 },
-      { name: 'Moon', d: 3474, dist: 384400 },
-      { name: 'Sun', d: 1392700, dist: AU },
-      { name: 'Neptune', d: 49244, dist: 30 * AU, hint: 'the farthest planet' },
-      { name: 'Voyager 1 in 1990', d: 0.0037, dist: AU_1990 * AU, hint: 'where it took the Pale Blue Dot' },
-      { name: 'Voyager 1 today', d: 0.0037, live: true, hint: 'the farthest thing humans have built' },
-      { name: 'Proxima Centauri', d: 214000, dist: 4.0175e13, hint: 'the nearest star after the Sun' }
-    ];
-    function fmtLen(mm) {
-      if (mm < 0.01) return 'too small to see';
-      if (mm < 10) return (mm < 1 ? mm.toFixed(2) : mm.toFixed(1)) + ' mm';
-      if (mm < 1000) return (mm / 10).toFixed(mm < 100 ? 1 : 0) + ' cm';
-      if (mm < 1e6) return (mm / 1000).toFixed(mm < 1e4 ? 1 : 0) + ' m';
-      const km = mm / 1e6;
-      return (km < 10 ? km.toFixed(1) : Math.round(km).toLocaleString()) + ' km';
-    }
-    function walk(mm) {
-      const km = mm / 1e6;
-      if (km < 0.05) return '';
-      if (km < 6) { const m = Math.max(1, Math.round(km / 5 * 60)); return 'about ' + m + (m === 1 ? ' minute' : ' minutes') + ' on foot'; }
-      if (km < 120) return 'about ' + Math.round(km / 5) + ' hours of walking';
-      if (km < 40075) return 'about ' + Math.round(km / 5 / 8) + ' days of walking, 8 hours a day';
-      return (km / 40075).toFixed(1) + ' times around the real Earth';
-    }
-    const body = el('pbd-scale-body'), table = el('pbd-scale-table');
-    let earthMm = 2;
-    function renderScale() {
-      const k = earthMm / EARTH_D; // model mm per real km
-      const predict = document.querySelector('.pbd-predict');
-      const label = document.querySelector('.pbd-chip[aria-pressed="true"]');
-      if (predict && label) predict.innerHTML = '<strong>Predict first:</strong> with Earth as a ' + label.textContent.replace(/ \(.*\)/, '').toLowerCase() + ' on your desk, how far away is Voyager 1? Across the room? Across town? Write your guess down, then reveal the table.';
-      body.innerHTML = ROWS.map(r => {
-        const dist = r.live ? V.earthKm() : r.dist;
-        const size = fmtLen(r.d * k);
-        const far = dist ? fmtLen(dist * k) : 'on your desk';
-        const w = dist ? walk(dist * k) : '';
-        const hint = r.hint ? '<span class="pbd-hint">' + r.hint + '</span>' : '';
-        return '<tr><td>' + r.name + hint + '</td><td>' + size + '</td><td>' + far + (w ? '<span class="pbd-hint">' + w + '</span>' : '') + '</td></tr>';
-      }).join('');
-    }
-    document.querySelectorAll('.pbd-chip[data-earth-mm]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('.pbd-chip[data-earth-mm]').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
-        earthMm = parseFloat(btn.dataset.earthMm);
-        renderScale();
-      });
-    });
-    const reveal = el('pbd-scale-reveal');
-    if (reveal) reveal.addEventListener('click', () => {
-      const hidden = table.classList.toggle('is-hidden');
-      reveal.textContent = hidden ? 'Reveal the distances' : 'Hide the distances';
-    });
-    if (body) renderScale();
-  })();
-  </script>
-
-  <script type="module">
-    import { THREE, GLTFLoader, MeshoptDecoder } from '../../assets/vendor/three-bundle.min.js';
-
-    if (window.__attachPbdModelSystem) {
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
-          window.__attachPbdModelSystem(THREE, GLTFLoader, MeshoptDecoder);
-        });
-      });
-    }
-  </script>
-
+  <script src="../../assets/js/lessons/pale-blue-dot-math.js"></script>
+  <script src="../../assets/js/lessons/pale-blue-dot.js"></script>
   <script src="../../assets/js/classroom-animations.js"></script>
   <script src="../../assets/js/lesson-layout.js"></script>
-<script src="../../assets/js/lesson-print-button.js"></script>
-<script src="../../assets/js/photo-lightbox.js"></script>
-<script src="../../assets/js/site-glossary.js"></script>
-<script src="../../assets/js/theme-registry.js"></script>
-<script src="../../assets/js/nav-mobile.js"></script>
+  <script src="../../assets/js/lesson-print-button.js"></script>
+  <script src="../../assets/js/photo-lightbox.js"></script>
+  <script src="../../assets/js/site-glossary.js"></script>
+  <script src="../../assets/js/theme-registry.js"></script>
+  <script src="../../assets/js/nav-mobile.js"></script>
 </body>
 </html>

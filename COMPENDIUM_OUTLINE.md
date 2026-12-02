@@ -2,7 +2,7 @@
 
 Status: **draft-for-review**
 
-This metadata-only draft organizes 532 public lessons and classifies 17 supporting pages. It does not alter lesson HTML, simulations, or existing lesson artwork.
+This metadata-only draft organizes 534 public lessons and classifies 17 supporting pages. It does not alter lesson HTML, simulations, or existing lesson artwork.
 
 ## Organizing Principles
 
@@ -630,7 +630,7 @@ Theme: **Computing & Digital Creation** · Accent: `#7046b3` · Secondary: `#087
 
 # Volume VI — Visual Design, Communication & Human Systems
 
-Theme: **Arts, Communication & Society** · Accent: `#8a3f55` · Secondary: `#a3782f` · 147 lessons
+Theme: **Arts, Communication & Society** · Accent: `#8a3f55` · Secondary: `#a3782f` · 149 lessons
 
 ## Visual Art & Design (DES)
 
@@ -691,20 +691,22 @@ Theme: **Arts, Communication & Society** · Accent: `#8a3f55` · Secondary: `#a3
 - **MUS-31** — Alexander Scriabin
 - **MUS-32** — Johann Pachelbel
 - **MUS-33** — George Frideric Handel
-- **MUS-34** — Camille Saint-Saëns
-- **MUS-35** — Jules Massenet
-- **MUS-36** — Edvard Grieg
-- **MUS-37** — Gabriel Fauré
-- **MUS-38** — Edward Elgar
-- **MUS-39** — Pietro Mascagni
-- **MUS-40** — Samuel Barber
-- **MUS-41** — Scott Joplin
-- **MUS-42** — Jelly Roll Morton
-- **MUS-43** — George Gershwin
-- **MUS-44** — Duke Ellington
-- **MUS-45** — Louis Armstrong
-- **MUS-46** — Django Reinhardt
-- **MUS-47** — Charlie Parker
+- **MUS-34** — Niccolò Paganini
+- **MUS-35** — Felix Mendelssohn
+- **MUS-36** — Camille Saint-Saëns
+- **MUS-37** — Jules Massenet
+- **MUS-38** — Edvard Grieg
+- **MUS-39** — Gabriel Fauré
+- **MUS-40** — Edward Elgar
+- **MUS-41** — Pietro Mascagni
+- **MUS-42** — Samuel Barber
+- **MUS-43** — Scott Joplin
+- **MUS-44** — Jelly Roll Morton
+- **MUS-45** — George Gershwin
+- **MUS-46** — Duke Ellington
+- **MUS-47** — Louis Armstrong
+- **MUS-48** — Django Reinhardt
+- **MUS-49** — Charlie Parker
 
 ## Language, Media & Critical Thinking (LAN)
 

@@ -5,6 +5,8 @@
  * list them. This pass looks at what an element *is* on screen and tags it:
  *
  *   data-skin-surface="panel"    a filled or outlined box with rounded corners or a shadow
+ *   data-skin-surface="art"      a panel whose own text can't be read on this skin's paper
+ *                                (white words on a fill the author drew dark): left as drawn
  *   data-skin-surface="control"  a button, tab or button-like link
  *   data-skin-surface="field"    a text input, select or textarea
  *   data-skin-shape="tile"       on a control: a button holding a layout of its own
@@ -66,6 +68,113 @@
     return true;
   }
 
+  /* ── Reading check: never repaint a panel its own text can't be read on ──
+   * Skins repaint panels in theme colours (Notebook's paper, Terminal's screen, Blocky's stone)
+   * but leave the text inside them alone. A panel the author drew dark on purpose (the starfield
+   * shelf on the Lessons page, a game-jam card) has white text written for that dark fill; on
+   * paper it disappears. Such a panel is tagged "art" instead: no skin styles it, so it keeps its
+   * own fill. The test is the page's real ink against the colour this skin actually paints a
+   * panel (measured on a probe), so it holds for every skin and theme. */
+  var probeCtx = null;
+  function toRGB(value) {
+    if (!value || value === "transparent") return null;
+    var m = value.match(/^color\(\s*srgb\s+([\d.e-]+)\s+([\d.e-]+)\s+([\d.e-]+)(?:\s*\/\s*([\d.]+%?))?\s*\)$/i);
+    if (m) {
+      var a = m[4] === undefined ? 1 : (/%$/.test(m[4]) ? parseFloat(m[4]) / 100 : parseFloat(m[4]));
+      return [m[1] * 255, m[2] * 255, m[3] * 255, a];
+    }
+    m = value.match(/^rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:\s*[,\/]\s*([\d.]+%?))?\s*\)$/i);
+    if (m) {
+      var b = m[4] === undefined ? 1 : (/%$/.test(m[4]) ? parseFloat(m[4]) / 100 : parseFloat(m[4]));
+      return [+m[1], +m[2], +m[3], b];
+    }
+    try {
+      if (!probeCtx) {
+        var c = document.createElement("canvas");
+        c.width = c.height = 1;
+        probeCtx = c.getContext("2d", { willReadFrequently: true });
+      }
+      probeCtx.clearRect(0, 0, 1, 1);
+      probeCtx.fillStyle = "rgba(0, 0, 0, 0)";
+      probeCtx.fillStyle = value;
+      probeCtx.fillRect(0, 0, 1, 1);
+      var px = probeCtx.getImageData(0, 0, 1, 1).data;
+      return px[3] ? [px[0] * 255 / px[3], px[1] * 255 / px[3], px[2] * 255 / px[3], px[3] / 255] : null;
+    } catch (e) { return null; }
+  }
+  function over(top, base) {
+    if (!top) return base;
+    var a = top[3];
+    return [top[0] * a + base[0] * (1 - a), top[1] * a + base[1] * (1 - a), top[2] * a + base[2] * (1 - a), 1];
+  }
+  function lum(c) {
+    var ch = [c[0], c[1], c[2]].map(function (v) {
+      v /= 255;
+      return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+    });
+    return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2];
+  }
+  function ratio(a, b) {
+    var x = lum(a), y = lum(b);
+    return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+  }
+
+  // What this skin paints a panel, measured on a throwaway panel (cached until the next sync).
+  var paperCache = null;
+  function paper() {
+    if (paperCache) return paperCache;
+    var root = getComputedStyle(document.documentElement);
+    var base = toRGB(root.getPropertyValue("--bg").trim()) || toRGB(getComputedStyle(document.body).backgroundColor) || [255, 255, 255, 1];
+    base = over(base, [255, 255, 255, 1]);
+    var probe = document.createElement("div");
+    probe.setAttribute(ATTR, "panel");
+    probe.setAttribute("aria-hidden", "true");
+    probe.style.cssText = "position:absolute;left:-9999px;top:0;width:200px;height:60px;pointer-events:none;";
+    document.body.appendChild(probe);
+    var painted = toRGB(getComputedStyle(probe).backgroundColor);
+    probe.remove();
+    paperCache = painted && painted[3] > 0.04 ? over(painted, base) : base;
+    return paperCache;
+  }
+
+  var MIN_READ = 3;
+  // True when a third or more of the panel's own words would be unreadable on the skin's paper.
+  // Text inside controls and fields is skipped (skins set their ink), and so is text sitting on a
+  // fill of its own inside the panel (a pill, a badge), since the repaint doesn't reach it.
+  function wouldHideText(panel) {
+    var bg = paper();
+    var seen = 0, bad = 0;
+    var all = panel.getElementsByTagName("*");
+    var list = [panel];
+    for (var i = 0; i < all.length && list.length < 400; i++) list.push(all[i]);
+    for (var j = 0; j < list.length && seen < 40; j++) {
+      var el = list[j];
+      if (/^(BUTTON|INPUT|SELECT|TEXTAREA|OPTION|SCRIPT|STYLE|SVG|CANVAS)$/i.test(el.tagName)) continue;
+      var hasText = false;
+      for (var n = el.firstChild; n; n = n.nextSibling) {
+        if (n.nodeType === 3 && n.nodeValue.trim()) { hasText = true; break; }
+      }
+      if (!hasText || !el.getClientRects().length) continue;
+      if (el.closest("[" + ATTR + "='control'], [" + ATTR + "='field'], button, [role='button'], [role='tab']") &&
+        el.closest("[" + ATTR + "='control'], [" + ATTR + "='field'], button, [role='button'], [role='tab']") !== panel) continue;
+      var onOwnFill = false;
+      for (var p = el; p && p !== panel; p = p.parentElement) {
+        var pcs = styleFor(p);
+        // A panel inside gets the same paper; anything else filled is a background of its own.
+        if (p.getAttribute(ATTR) === "panel") continue;
+        if (alpha(pcs.backgroundColor) > 0.5) { onOwnFill = true; break; }
+      }
+      if (onOwnFill) continue;
+      var cs = styleFor(el);
+      if (cs.visibility === "hidden" || parseFloat(cs.opacity) === 0) continue;
+      var ink = toRGB(cs.color);
+      if (!ink || ink[3] < 0.05) continue;
+      seen++;
+      if (ratio(over(ink, bg), bg) < MIN_READ) bad++;
+    }
+    return bad > 0 && bad * 3 >= seen;
+  }
+
   // Visible elements that aren't a surface; hidden ones are looked at again later.
   var rejected = typeof WeakSet === "function" ? new WeakSet() : null;
 
@@ -111,7 +220,7 @@
     if (rect.width < 140 || rect.height < 44) return null;
     if (rect.width > document.documentElement.clientWidth * 0.97) return null;
     if (cs.position === "fixed" && rect.width > window.innerWidth * 0.95) return null;
-    return "panel";
+    return wouldHideText(el) ? "art" : "panel";
   }
 
   // A button whose contents are laid out (two or more boxed parts, a grid cell, a tall card)
@@ -185,6 +294,22 @@
       !document.body.matches("[data-theme-scope='independent']");
   }
 
+  // A new skin or theme paints a different paper: panels and art swap where the text says so.
+  function recheckInk() {
+    var tagged = document.querySelectorAll("[" + ATTR + "='panel'], [" + ATTR + "='art']");
+    if (!tagged.length) return;
+    var flips = [];
+    styleCache = new WeakMap();
+    for (var i = 0; i < tagged.length; i++) {
+      var el = tagged[i];
+      if (!el.getClientRects().length) continue;
+      var kind = wouldHideText(el) ? "art" : "panel";
+      if (kind !== el.getAttribute(ATTR)) flips.push([el, kind]);
+    }
+    styleCache = null;
+    for (var k = 0; k < flips.length; k++) flips[k][0].setAttribute(ATTR, flips[k][1]);
+  }
+
   var pending = [];
   var queued = false;
   function flush() {
@@ -215,9 +340,11 @@
   function sync() {
     observer.disconnect();
     pending = [];
+    paperCache = null;
     if (!active()) return;
     // Theme/viewport changes may make previously rejected boxes into surfaces.
     rejected = typeof WeakSet === "function" ? new WeakSet() : null;
+    recheckInk();
     queue(document.body);
     observer.observe(document.body, { childList: true, subtree: true });
   }
@@ -230,6 +357,8 @@
     new MutationObserver(sync).observe(document.body, {
       attributes: true, attributeFilter: ["data-theme-scope"]
     });
+    // Skin stylesheets commit after data-skin changes, so measure the paper again once they have.
+    window.addEventListener("classroomos:skinchange", sync);
     var resizeTimer = 0;
     window.addEventListener("resize", function () {
       clearTimeout(resizeTimer);
@@ -245,7 +374,7 @@
     }, true);
   }
 
-  window.ClassroomOSSkinSurfaces = { scan: scan, classify: classify };
+  window.ClassroomOSSkinSurfaces = { scan: scan, classify: classify, wouldHideText: wouldHideText, paper: function () { return paper(); } };
   if (document.body) start();
   else document.addEventListener("DOMContentLoaded", start, { once: true });
 })();

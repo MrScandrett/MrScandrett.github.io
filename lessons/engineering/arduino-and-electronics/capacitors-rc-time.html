@@ -7,7 +7,7 @@
   <link rel="icon" type="image/svg+xml" href="../../../assets/images/favicon.svg" />
   <meta
     name="description"
-    content="See how capacitors store charge, watch an RC circuit charge and discharge on a simulated oscilloscope, read capacitor markings, and use an RC filter to debounce a button."
+    content="Explore an interactive RC oscilloscope bench with charge/discharge, PWM smoothing, and LED fade modes, decode capacitor markings, and filter a bouncing button."
   />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -16,6 +16,7 @@
   <link rel="stylesheet" href="../../../assets/css/lesson-layout.css" />
   <link rel="stylesheet" href="../../../assets/css/electricity-path.css" />
   <link rel="stylesheet" href="../../../assets/css/lessons/ee-lab.css" />
+  <link rel="stylesheet" href="../../../assets/css/creation-app.css" />
 </head>
 <body class="theme-liquid-woodland theme-steam">
   <a class="skip-link" href="#main-content">Skip to content</a>
@@ -42,12 +43,119 @@
       <div class="ll-sim">
         <main id="main-content" class="ee-page">
 
+          <section class="ee-card" id="rc-lab" data-creation-app data-creation-fit data-present="off" aria-labelledby="rc-lab-heading">
+            <h1 id="rc-lab-heading">Capacitors &amp; RC Time</h1>
+            <div data-creation-primary>
+              <div class="ee-tabs" role="tablist" aria-label="RC circuit mode" id="rc-mode">
+                <button type="button" role="tab" data-value="step" aria-selected="true">Charge &amp; discharge</button>
+                <button type="button" role="tab" data-value="pwm" aria-selected="false">Square wave &amp; PWM</button>
+                <button type="button" role="tab" data-value="led" aria-selected="false">LED fade</button>
+              </div>
+              <div class="ee-sim" id="rc-sim">
+                <div>
+                  <div class="ee-stage">
+                    <svg id="rc-svg" viewBox="0 0 640 168" role="img" aria-labelledby="rc-svg-title rc-svg-desc"></svg>
+                  </div>
+                  <div class="ee-scope">
+                    <canvas id="rc-scope" aria-label="Oscilloscope trace of capacitor voltage and circuit signal over time" role="img"></canvas>
+                    <div class="ee-scope-legend">
+                      <div class="rc-legend-items" id="rc-legend">
+                        <span><i style="background:#fbbf24"></i>V<sub>C</sub> · 1 V/div</span>
+                        <span><i style="background:#38bdf8"></i>V<sub>R</sub> (current) · 2 V/div</span>
+                        <span id="rc-tdiv"></span>
+                      </div>
+                      <span class="rc-probe-readout" id="rc-probe-readout">Hover or drag scope to probe</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="ee-panel">
+                  <div class="ee-controls" role="group" aria-label="Bench controls">
+                    <button type="button" class="ee-btn" data-rc="charge" aria-pressed="true" data-show="step led">Charge</button>
+                    <button type="button" class="ee-btn" data-rc="discharge" aria-pressed="false" data-show="step led">Discharge</button>
+                    <button type="button" class="ee-btn" id="rc-replay" data-show="step led">Replay</button>
+                    <button type="button" class="ee-btn" id="rc-pause" aria-pressed="false">Pause</button>
+                    <button type="button" class="ee-btn" id="rc-ref" aria-pressed="false">Hold ref</button>
+                  </div>
+                  <label class="ee-slider"><span>Resistor R <output></output></span><input type="range" id="rc-r" min="0" max="48" step="1" value="24" /></label>
+                  <label class="ee-slider"><span>Capacitor C <output></output></span><input type="range" id="rc-c" min="0" max="7" step="1" value="4" /></label>
+                  <label class="ee-slider" data-show="pwm" hidden><span>Wave frequency <output></output></span><input type="range" id="rc-freq" min="0" max="60" step="1" value="20" /></label>
+                  <label class="ee-slider" data-show="pwm" hidden><span>Duty cycle <output></output></span><input type="range" id="rc-duty" min="10" max="90" step="5" value="50" /></label>
+                  <div class="rc-presets" role="group" aria-label="Circuit presets" data-show="step">
+                    <span class="rc-presets-label">Presets</span>
+                    <button type="button" class="rc-chip" data-preset="one">1 s timer</button>
+                    <button type="button" class="rc-chip" data-preset="fast">Fast (&lt;1 ms)</button>
+                    <button type="button" class="rc-chip" data-preset="slow">Slow (&gt;1 min)</button>
+                  </div>
+                  <div class="rc-presets" role="group" aria-label="PWM presets" data-show="pwm" hidden>
+                    <span class="rc-presets-label">Presets</span>
+                    <button type="button" class="rc-chip" data-preset="pwm-sharp">Sharp pulses</button>
+                    <button type="button" class="rc-chip" data-preset="pwm-shark">Shark fins</button>
+                    <button type="button" class="rc-chip" data-preset="pwm-smooth">Smooth DC</button>
+                  </div>
+                  <div class="rc-presets" role="group" aria-label="LED fade presets" data-show="led" hidden>
+                    <span class="rc-presets-label">Presets</span>
+                    <button type="button" class="rc-chip" data-preset="led-slow">Slow fade</button>
+                    <button type="button" class="rc-chip" data-preset="led-quick">Quick blink</button>
+                  </div>
+                  <div class="ee-readouts" aria-live="polite">
+                    <div class="ee-readout"><small>τ = R × C</small><b id="rc-tau"></b></div>
+                    <div class="ee-readout"><small id="rc-metric2-label">Full (5τ)</small><b id="rc-full"></b></div>
+                    <div class="ee-readout"><small id="rc-metric3-label">V<sub>C</sub> now</small><b id="rc-vc"></b></div>
+                    <div class="ee-readout"><small id="rc-metric4-label">Current now</small><b id="rc-i"></b></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="ee-coach" id="rc-coach" aria-live="polite"></div>
+            <div class="ee-grid ee-grid--2">
+              <section class="ee-tile div-analysis" aria-labelledby="rc-budget-title">
+                <h3 id="rc-budget-title">Voltage split (KVL in time) &amp; stored energy</h3>
+                <dl class="div-budget" id="rc-budget"></dl>
+                <div class="rc-energy-row">
+                  <span>Charge Q = C × V<sub>C</sub>:<strong id="rc-q"></strong></span>
+                  <span>Energy E = ½CV<sub>C</sub>²:<strong id="rc-e"></strong></span>
+                </div>
+                <p>At every instant, the resistor drop and capacitor voltage add up to the supply. As V<sub>C</sub> climbs, V<sub>R</sub> shrinks—just like a <a href="voltage-dividers-kirchhoff.html">voltage divider</a> whose bottom half fills up over time.</p>
+              </section>
+              <section class="ee-tile" aria-labelledby="rc-milestones-title">
+                <h3 id="rc-milestones-title">The 63% / 5τ rule in action</h3>
+                <div class="rc-milestones" id="rc-milestones" aria-live="polite">
+                  <div class="rc-milestone" data-tau="1"><b>1τ</b><span>63%</span></div>
+                  <div class="rc-milestone" data-tau="2"><b>2τ</b><span>86%</span></div>
+                  <div class="rc-milestone" data-tau="3"><b>3τ</b><span>95%</span></div>
+                  <div class="rc-milestone" data-tau="4"><b>4τ</b><span>98%</span></div>
+                  <div class="rc-milestone" data-tau="5"><b>5τ</b><span>99.3%</span></div>
+                </div>
+                <div class="ee-table-wrap">
+                  <table class="ee-table">
+                    <thead><tr><th scope="col">Time</th><th scope="col">1τ</th><th scope="col">2τ</th><th scope="col">3τ</th><th scope="col">4τ</th><th scope="col">5τ</th></tr></thead>
+                    <tbody>
+                      <tr><th scope="row">Charging (% of supply)</th><td>63%</td><td>86%</td><td>95%</td><td>98%</td><td>99.3%</td></tr>
+                      <tr><th scope="row">Discharging (% left)</th><td>37%</td><td>14%</td><td>5%</td><td>2%</td><td>0.7%</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+            </div>
+            <div class="ee-missions" id="rc-missions">
+              <h3>Missions <span id="rc-score">0 of 6</span></h3>
+              <ol>
+                <li data-mission="one">Pick R and C so τ is 1 second (within 10%), then charge the capacitor from empty past the 1τ line. <small>Hint: 10 kΩ × 100 µF = 1 s.</small></li>
+                <li data-mission="drain">Charge above 4.9 V, then flip to Discharge and watch it fall past 37% (1.85 V). <small>Discharging loses 63% per τ, the mirror image of charging.</small></li>
+                <li data-mission="fast">Make a capacitor that is full in under a millisecond (5τ &lt; 1 ms), then charge it all the way from empty. <small>Small R and small C.</small></li>
+                <li data-mission="slow">Make a timer that takes over a minute to fill (5τ &gt; 60 s), then start charging it.</li>
+                <li data-mission="pwm">Switch to <strong>Square wave &amp; PWM</strong> at 50% duty and smooth the ripple below 0.25 V<sub>pp</sub>. <small>Notice how the filtered output settles at 2.5 V DC—that's how an Arduino's <code>analogWrite()</code> becomes a smooth voltage.</small></li>
+                <li data-mission="led">Switch to <strong>LED fade</strong>, charge above 4.8 V, then discharge through the LED until it dims out near 1.8 V.</li>
+              </ol>
+            </div>
+          </section>
+
           <section class="hero ee-hero">
             <div class="ee-hero-layout">
               <div>
                 <p class="eyebrow">Engineering · Components in Time</p>
-                <h1>Capacitors &amp; RC Time</h1>
-                <p class="ee-lede">A resistor reacts instantly. A <span data-glossary="capacitor">capacitor</span> takes time. It stores charge, and filling it through a resistor is never instant. That delay is how circuits keep time, smooth out shaky power, and ignore a bouncing button. To see it, you need a tool that draws voltage over time: an <span data-glossary="oscilloscope">oscilloscope</span>.</p>
+                <h2>How capacitors store charge in time</h2>
+                <p class="ee-lede">A resistor reacts instantly. A <span data-glossary="capacitor">capacitor</span> takes time. It stores charge, and filling it through a resistor is never instant. That delay is how circuits keep time, smooth out shaky power, turn PWM pulses into steady analog voltage, and ignore a bouncing button. To see it, you need a tool that draws voltage over time: an <span data-glossary="oscilloscope">oscilloscope</span>.</p>
                 <a class="ee-back-link" href="../../../steam-lessons.html#module-engineering">&larr; Back to Engineering</a>
               </div>
               <ul class="ee-rules" aria-label="Three capacitor rules">
@@ -62,85 +170,48 @@
             <p class="ee-kicker">The big idea</p>
             <h2 id="big-idea-heading">Two plates and a gap</h2>
             <div class="ee-grid ee-grid--2">
-              <figure class="ee-figure">
-                <svg viewBox="0 0 320 220" role="img" aria-label="Two metal plates separated by an insulating gap, with plus charges on one plate and minus charges on the other">
-                  <path class="ee-wire" d="M20 110 H120 M200 110 H300" />
-                  <rect x="120" y="30" width="14" height="160" rx="2" fill="#94a3b8" stroke="var(--ee-ink)" stroke-width="2" />
-                  <rect x="186" y="30" width="14" height="160" rx="2" fill="#94a3b8" stroke="var(--ee-ink)" stroke-width="2" />
-                  <rect x="138" y="30" width="44" height="160" fill="var(--ee-accent-soft)" />
-                  <g font-family="Inter, system-ui, sans-serif" font-weight="900" font-size="16" text-anchor="middle">
-                    <text x="127" y="62" fill="var(--ee-red)">+</text><text x="127" y="100" fill="var(--ee-red)">+</text><text x="127" y="138" fill="var(--ee-red)">+</text><text x="127" y="176" fill="var(--ee-red)">+</text>
-                    <text x="193" y="62" fill="var(--ee-blue)">−</text><text x="193" y="100" fill="var(--ee-blue)">−</text><text x="193" y="138" fill="var(--ee-blue)">−</text><text x="193" y="176" fill="var(--ee-blue)">−</text>
-                  </g>
-                  <text class="ee-label" x="160" y="210" text-anchor="middle">insulator (dielectric)</text>
-                  <text class="ee-label" x="60" y="100" text-anchor="middle">plate</text>
-                  <text class="ee-label" x="260" y="100" text-anchor="middle">plate</text>
-                </svg>
-                <figcaption>No current crosses the gap. Charge piles up on one plate and leaves the other, so a voltage builds between them.</figcaption>
-              </figure>
+              <div>
+                <figure class="ee-figure">
+                  <svg id="plate-svg" viewBox="0 0 360 220" role="img" aria-label="Interactive parallel-plate capacitor showing plate area, gap distance, insulating dielectric, and stored charge"></svg>
+                  <figcaption>No current crosses the gap. Charge piles up on one plate and leaves the other, so a voltage builds between them.</figcaption>
+                </figure>
+                <div class="rc-plate-controls">
+                  <label class="ee-slider"><span>Plate area A <output></output></span><input type="range" id="plate-area" min="1" max="4" step="1" value="2" /></label>
+                  <label class="ee-slider"><span>Gap distance d <output></output></span><input type="range" id="plate-gap" min="1" max="4" step="1" value="2" /></label>
+                  <div class="ee-controls" role="group" aria-label="Dielectric material">
+                    <span class="rc-presets-label">Insulator</span>
+                    <button type="button" class="rc-chip" data-dielectric="1" aria-pressed="false">Air (1×)</button>
+                    <button type="button" class="rc-chip" data-dielectric="3" aria-pressed="true">Plastic film (3×)</button>
+                    <button type="button" class="rc-chip" data-dielectric="10" aria-pressed="false">Ceramic (10×)</button>
+                  </div>
+                  <div class="ee-coach" id="plate-coach" aria-live="polite"></div>
+                </div>
+              </div>
               <div class="ee-prose">
                 <p>Push current into a capacitor and electrons crowd onto one plate while the same number leave the other. The more charge piles up, the higher the voltage across the gap, and the harder it pushes back against the current filling it.</p>
                 <p>That's why charging slows down as it goes: at first the capacitor is empty and current rushes in. As it fills, the capacitor's voltage gets closer to the supply's, so there's less voltage left across the resistor, so less current flows. It approaches full but, in theory, never quite gets there.</p>
                 <p>Capacitance is measured in <span data-glossary="farad">farads</span> (F). One farad is huge. Real parts are usually microfarads (µF, millionths), nanofarads (nF), or picofarads (pF).</p>
                 <p class="ee-callout"><strong>Water picture:</strong> a capacitor is a stretchy balloon in a water pipe. Water can't pass through it, but it can stretch and fill. The resistor is a narrow pipe that decides how fast it fills.</p>
-              </div>
-            </div>
-          </section>
-
-          <section class="ee-card" id="rc-lab" aria-labelledby="rc-heading">
-            <p class="ee-kicker">Sim 1 · Oscilloscope bench</p>
-            <h2 id="rc-heading">Watch an RC circuit charge and discharge</h2>
-            <p>Flip the switch to <strong>Charge</strong> and the 5 V supply fills the capacitor through the resistor. Flip it to <strong>Discharge</strong> and the capacitor empties back through the same resistor. The scope shows the capacitor voltage (yellow) and the current, drawn as the voltage across the resistor (blue). The time base adjusts so the whole curve fits, so read the time per division under the screen.</p>
-            <div class="ee-sim" id="rc-sim">
-              <div>
-                <div class="ee-stage">
-                  <svg id="rc-svg" viewBox="0 0 560 190" role="img" aria-label="5 volt supply, a two-way switch, a resistor, and a capacitor whose fill level shows its voltage"></svg>
-                </div>
-                <div class="ee-scope" style="margin-top:.6rem">
-                  <canvas id="rc-scope" aria-label="Oscilloscope trace of capacitor voltage and current over time" role="img"></canvas>
-                  <div class="ee-scope-legend"><span><i style="background:#fbbf24"></i>V<sub>C</sub> · 1 V/div</span><span><i style="background:#38bdf8"></i>V<sub>R</sub> (current) · 2 V/div</span><span id="rc-tdiv"></span></div>
+                <div class="rc-mini-grid">
+                  <div class="ee-tile">
+                    <h3>Parallel capacitors add</h3>
+                    <p>Wiring capacitors side by side adds their plate area together.</p>
+                    <p><span class="ee-formula">C<sub>total</sub> = C<sub>1</sub> + C<sub>2</sub></span></p>
+                  </div>
+                  <div class="ee-tile">
+                    <h3>Series capacitors shrink</h3>
+                    <p>Wiring them end to end widens the effective gap, lowering capacitance.</p>
+                    <p><span class="ee-formula">1/C<sub>total</sub> = 1/C<sub>1</sub> + 1/C<sub>2</sub></span></p>
+                  </div>
                 </div>
               </div>
-              <div class="ee-panel">
-                <div class="ee-controls" role="group" aria-label="Switch position">
-                  <button type="button" class="ee-btn" data-rc="charge" aria-pressed="true">Charge</button>
-                  <button type="button" class="ee-btn" data-rc="discharge" aria-pressed="false">Discharge</button>
-                </div>
-                <label class="ee-slider"><span>Resistor R <output></output></span><input type="range" id="rc-r" min="0" max="48" step="1" value="22" /></label>
-                <label class="ee-slider"><span>Capacitor C <output></output></span><input type="range" id="rc-c" min="0" max="7" step="1" value="4" /></label>
-                <div class="ee-readouts" aria-live="polite">
-                  <div class="ee-readout"><small>τ = R × C</small><b id="rc-tau"></b></div>
-                  <div class="ee-readout"><small>Full (5τ)</small><b id="rc-full"></b></div>
-                  <div class="ee-readout"><small>V<sub>C</sub> now</small><b id="rc-vc"></b></div>
-                  <div class="ee-readout"><small>Current now</small><b id="rc-i"></b></div>
-                </div>
-                <div class="ee-coach" id="rc-coach"></div>
-              </div>
-            </div>
-            <div class="ee-missions" id="rc-missions">
-              <h3>Missions <span id="rc-score">0 of 4</span></h3>
-              <ol>
-                <li data-mission="one">Pick R and C so τ is 1 second (within 10%), then charge the capacitor from empty past the 1τ line. <small>Hint: 10 kΩ × 100 µF = 1 s.</small></li>
-                <li data-mission="drain">Charge to above 4.9 V, then discharge and watch it fall past 37% (1.85 V). <small>Discharging loses 63% per τ, the mirror image of charging.</small></li>
-                <li data-mission="fast">Make a capacitor that is full in under a millisecond, then charge it all the way. <small>Small R and small C.</small></li>
-                <li data-mission="slow">Make a timer that takes over a minute to fill (5τ &gt; 60 s), then start charging it.</li>
-              </ol>
-            </div>
-            <div class="ee-table-wrap">
-              <table class="ee-table">
-                <thead><tr><th scope="col">Time</th><th scope="col">1τ</th><th scope="col">2τ</th><th scope="col">3τ</th><th scope="col">4τ</th><th scope="col">5τ</th></tr></thead>
-                <tbody>
-                  <tr><th scope="row">Charging: % of supply</th><td>63%</td><td>86%</td><td>95%</td><td>98%</td><td>99.3%</td></tr>
-                  <tr><th scope="row">Discharging: % left</th><td>37%</td><td>14%</td><td>5%</td><td>2%</td><td>0.7%</td></tr>
-                </tbody>
-              </table>
             </div>
           </section>
 
           <section class="ee-card" id="scope" aria-labelledby="scope-heading">
             <p class="ee-kicker">Meet the tool</p>
             <h2 id="scope-heading">Multimeter or oscilloscope?</h2>
-            <p>A multimeter shows one number, updated a few times a second. That's perfect for a battery or a steady sensor. But PWM, a charging capacitor, a bouncing button, or a sound wave change thousands of times a second, faster than a meter can show. A scope draws voltage on the up-down axis and time on the left-right axis, like a graph that keeps redrawing.</p>
+            <p>A multimeter shows one number, updated a few times a second. That's perfect for a battery or a steady sensor. But PWM, a charging capacitor, a bouncing button, or a sound wave change thousands of times a second, faster than a meter can show. A scope draws voltage on the up-down axis and time on the left-right axis, like a graph that keeps redrawing. Try dragging across the scope above to measure any point with the crosshair probe, or click <strong>Hold ref</strong> to compare two component values.</p>
             <div class="ee-grid">
               <div class="ee-tile"><h3>Volts per division</h3><p>The vertical scale. At 1 V/div, a trace four squares above the zero line is 4 V.</p></div>
               <div class="ee-tile"><h3>Time per division</h3><p>The horizontal scale. At 2 ms/div, the full 10-square screen shows 20 ms.</p></div>
@@ -153,17 +224,85 @@
             <p class="ee-kicker">Identify them</p>
             <h2 id="read-heading">Reading a capacitor</h2>
             <div class="ee-grid">
-              <div class="ee-tile"><h3>Ceramic (disc or chip)</h3><p>Small, cheap, not polarized. Usually 10 pF to 1 µF. Marked with a three-digit code, read like a resistor: two digits, then the number of zeros, in picofarads.</p></div>
-              <div class="ee-tile"><h3><span data-glossary="electrolytic capacitor">Electrolytic</span></h3><p>A can shape, 1 µF and up. <strong>Polarized</strong>: the stripe marks the negative leg, and the longer leg is positive. The value and maximum voltage are printed on the side.</p></div>
-              <div class="ee-tile"><h3>Film</h3><p>Boxy, stable, not polarized. Common in audio and timing circuits where the value must stay put.</p></div>
-              <div class="ee-tile"><h3>Supercapacitor</h3><p>Whole farads in a coin-sized part. Low voltage (often 2.7 V) but it can run a small clock or keep memory alive for days.</p></div>
+              <div class="ee-tile">
+                <svg class="rc-type-svg" viewBox="0 0 140 74" role="img" aria-label="Orange ceramic disc capacitor with two non-polarized legs">
+                  <path class="ee-wire" d="M56 44 V70 M84 44 V70" />
+                  <circle cx="70" cy="28" r="21" fill="#e08b36" stroke="var(--ee-ink)" stroke-width="2" />
+                  <text x="70" y="33" text-anchor="middle" font-family="Courier New, monospace" font-weight="800" font-size="13" fill="#1f1308">104</text>
+                </svg>
+                <h3>Ceramic (disc or chip)</h3>
+                <p>Small, cheap, not polarized. Usually 10 pF to 1 µF. Marked with a three-digit code, read like a resistor: two digits, then the number of zeros, in picofarads.</p>
+              </div>
+              <div class="ee-tile">
+                <svg class="rc-type-svg" viewBox="0 0 140 74" role="img" aria-label="Cylindrical electrolytic capacitor with negative stripe and longer positive leg" data-contrast-guard-skip>
+                  <path class="ee-wire" d="M58 48 V72 M82 48 V64" />
+                  <rect x="46" y="8" width="48" height="42" rx="6" fill="#1e3a5f" stroke="var(--ee-ink)" stroke-width="2" />
+                  <rect x="76" y="9" width="12" height="40" rx="2" fill="#e2e8f0" />
+                  <text x="82" y="25" text-anchor="middle" font-family="Inter, sans-serif" font-weight="900" font-size="11" fill="#1e293b">−</text>
+                  <text x="82" y="40" text-anchor="middle" font-family="Inter, sans-serif" font-weight="900" font-size="11" fill="#1e293b">−</text>
+                  <text x="61" y="27" text-anchor="middle" font-family="Inter, sans-serif" font-weight="800" font-size="8.5" fill="#f8fafc">100µF</text>
+                  <text x="61" y="39" text-anchor="middle" font-family="Inter, sans-serif" font-weight="700" font-size="8" fill="#cbd5e1">16V</text>
+                  <text x="50" y="64" text-anchor="end" font-family="Inter, sans-serif" font-weight="900" font-size="11" fill="var(--ee-red)">+</text>
+                </svg>
+                <h3><span data-glossary="electrolytic capacitor">Electrolytic</span></h3>
+                <p>A can shape, 1 µF and up. <strong>Polarized</strong>: the stripe marks the negative leg, and the longer leg is positive. The value and maximum voltage are printed on the side.</p>
+              </div>
+              <div class="ee-tile">
+                <svg class="rc-type-svg" viewBox="0 0 140 74" role="img" aria-label="Boxy non-polarized film capacitor">
+                  <path class="ee-wire" d="M52 46 V68 M88 46 V68" />
+                  <rect x="40" y="12" width="60" height="36" rx="4" fill="#d97706" stroke="var(--ee-ink)" stroke-width="2" />
+                  <text x="70" y="34" text-anchor="middle" font-family="Courier New, monospace" font-weight="800" font-size="11" fill="#fffbeb">474J</text>
+                </svg>
+                <h3>Film</h3>
+                <p>Boxy, stable, not polarized. Common in audio and timing circuits where the value must stay put.</p>
+              </div>
+              <div class="ee-tile">
+                <svg class="rc-type-svg" viewBox="0 0 140 74" role="img" aria-label="Coin-style supercapacitor">
+                  <path class="ee-wire" d="M52 50 V68 M88 50 V68" />
+                  <ellipse cx="70" cy="30" rx="26" ry="20" fill="#0f766e" stroke="var(--ee-ink)" stroke-width="2" />
+                  <text x="70" y="29" text-anchor="middle" font-family="Inter, sans-serif" font-weight="800" font-size="10" fill="#f0fdfa">1.0 F</text>
+                  <text x="70" y="41" text-anchor="middle" font-family="Inter, sans-serif" font-weight="700" font-size="8.5" fill="#ccfbf1">2.7V</text>
+                </svg>
+                <h3>Supercapacitor</h3>
+                <p>Whole farads in a coin-sized part. Low voltage (often 2.7 V) but it can run a small clock or keep memory alive for days.</p>
+              </div>
             </div>
-            <div class="ee-sim" style="grid-template-columns:1fr">
-              <div class="ee-panel">
-                <label class="ee-slider"><span>Type a ceramic capacitor code <output id="code-out"></output></span><input type="text" id="code-in" value="104" maxlength="3" inputmode="numeric" pattern="[0-9]{3}" style="padding:.45rem .6rem;border:1.5px solid var(--ee-line);border-radius:10px;background:var(--ee-sheet);color:var(--ee-ink);font:700 1.1rem 'Courier New',monospace;width:8rem" /></label>
+
+            <div class="rc-decoder">
+              <div class="rc-decoder-stage">
+                <svg id="code-svg" viewBox="0 0 160 150" role="img" aria-label="Live ceramic capacitor marking preview">
+                  <path class="ee-wire" d="M62 96 V142 M98 96 V142" />
+                  <circle cx="80" cy="58" r="42" fill="#e08b36" stroke="var(--ee-ink)" stroke-width="2.5" />
+                  <circle cx="80" cy="58" r="35" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="1.5" />
+                  <text id="code-svg-text" x="80" y="65" text-anchor="middle" font-family="Courier New, monospace" font-weight="900" font-size="22" fill="#1f1308">104</text>
+                </svg>
+              </div>
+              <div class="rc-decoder-body">
+                <div class="rc-code-row">
+                  <label for="code-in" style="font-weight:700;font-size:.9rem">Type a capacitor code (e.g. <code>104</code> or <code>473K</code>)</label>
+                  <input type="text" id="code-in" class="rc-code-input" value="104" maxlength="4" autocomplete="off" />
+                  <output id="code-out" style="font-weight:800;color:var(--ee-accent);font-variant-numeric:tabular-nums"></output>
+                </div>
+                <div class="rc-presets" role="group" aria-label="Common kit capacitor codes">
+                  <span class="rc-presets-label">Kit parts</span>
+                  <button type="button" class="rc-chip" data-code="220">220</button>
+                  <button type="button" class="rc-chip" data-code="101">101</button>
+                  <button type="button" class="rc-chip" data-code="102">102</button>
+                  <button type="button" class="rc-chip" data-code="103">103</button>
+                  <button type="button" class="rc-chip" data-code="223">223</button>
+                  <button type="button" class="rc-chip" data-code="473">473</button>
+                  <button type="button" class="rc-chip" data-code="104">104</button>
+                  <button type="button" class="rc-chip" data-code="474">474</button>
+                </div>
+                <div class="rc-code-units">
+                  <div class="rc-unit-card"><small>Picofarads (pF)</small><b id="code-pf">100,000 pF</b></div>
+                  <div class="rc-unit-card"><small>Nanofarads (nF)</small><b id="code-nf">100 nF</b></div>
+                  <div class="rc-unit-card"><small>Microfarads (µF)</small><b id="code-uf">0.1 µF</b></div>
+                </div>
                 <p class="ee-coach" id="code-explain" aria-live="polite"></p>
               </div>
             </div>
+
             <p class="ee-callout ee-callout--warn"><strong>Ratings matter:</strong> every capacitor has a maximum voltage. Choose one rated well above your circuit's voltage. For a 5 V project, 10 V or 16 V parts are typical. An electrolytic installed backward or over its rating can bulge, leak, or burst. Big capacitors can also hold a charge after the power is off, so discharge them through a resistor before handling, never with a screwdriver.</p>
           </section>
 
@@ -172,12 +311,39 @@
             <h2 id="debounce-heading">An RC filter that ignores bounces</h2>
             <p>When you press a button, its metal contacts bounce for a few milliseconds before settling. An Arduino is fast enough to count each bounce as a separate press. In <a href="inputs-beyond-the-button.html">Inputs</a> you fixed that in code. Here's the hardware fix: an RC <span data-glossary="low-pass filter">low-pass filter</span>. The capacitor can't change voltage instantly, so short bounces get smoothed away. Your goal: exactly 1 press counted, with less than 10 ms of delay.</p>
             <div class="ee-sim" id="db-sim">
-              <div class="ee-scope">
-                <canvas id="db-scope" aria-label="Scope showing the raw bouncing button signal and the filtered signal with input thresholds" role="img"></canvas>
-                <div class="ee-scope-legend"><span><i style="background:#38bdf8"></i>Raw button</span><span><i style="background:#fbbf24"></i>After RC filter</span><span><i style="background:#f87171"></i>Pin thresholds 3 V / 1.5 V</span><span>4 ms/div · 1 V/div</span></div>
+              <div>
+                <div class="ee-scope">
+                  <canvas id="db-scope" aria-label="Scope showing the raw bouncing button signal and the filtered signal with input thresholds" role="img"></canvas>
+                  <div class="ee-scope-legend">
+                    <div class="rc-legend-items">
+                      <span><i style="background:#38bdf8"></i>Raw button</span>
+                      <span><i style="background:#fbbf24"></i>After RC filter</span>
+                      <span id="db-thresh-legend"><i style="background:#f87171"></i>Schmitt 3 V / 1.5 V</span>
+                      <span>4 ms/div · 1 V/div</span>
+                    </div>
+                  </div>
+                </div>
               </div>
               <div class="ee-panel">
+                <div class="ee-controls" role="group" aria-label="Switch bounce profile">
+                  <button type="button" class="rc-chip" data-db-profile="tactile" aria-pressed="true">Tactile switch</button>
+                  <button type="button" class="rc-chip" data-db-profile="worn" aria-pressed="false">Worn switch</button>
+                  <button type="button" class="rc-chip" data-db-profile="heavy" aria-pressed="false">Heavy bounce</button>
+                </div>
                 <label class="ee-slider"><span>Filter τ <output></output></span><input type="range" id="db-tau" min="0" max="40" step="1" value="0" /></label>
+                <div class="rc-presets" role="group" aria-label="Filter component presets">
+                  <span class="rc-presets-label">Parts</span>
+                  <button type="button" class="rc-chip" data-db-ms="0">No filter</button>
+                  <button type="button" class="rc-chip" data-db-ms="1">10 kΩ + 100 nF</button>
+                  <button type="button" class="rc-chip" data-db-ms="4.7">10 kΩ + 470 nF</button>
+                  <button type="button" class="rc-chip" data-db-ms="10">10 kΩ + 1 µF</button>
+                  <button type="button" class="rc-chip" data-db-ms="47">10 kΩ + 4.7 µF</button>
+                </div>
+                <div class="ee-controls">
+                  <button type="button" class="ee-btn" id="db-play">Test press</button>
+                  <button type="button" class="ee-btn" id="db-schmitt" aria-pressed="true">Schmitt trigger: ON</button>
+                  <span class="rc-pin-badge" aria-live="polite"><i class="rc-pin-led" id="db-led"></i><span id="db-pin-state">Pin LOW</span></span>
+                </div>
                 <div class="ee-readouts" aria-live="polite">
                   <div class="ee-readout"><small>Presses counted</small><b id="db-count"></b></div>
                   <div class="ee-readout"><small>Delay</small><b id="db-lag"></b></div>
@@ -185,26 +351,94 @@
                 <div class="ee-coach" id="db-coach"></div>
               </div>
             </div>
-            <p class="ee-callout">The pins on an Arduino UNO have a built-in <span data-glossary="Schmitt trigger"><strong>Schmitt trigger</strong></span>: the input switches to HIGH above about 3 V and only switches back to LOW below about 1.5 V. That gap between the two thresholds is what lets a slow, smooth RC curve register as one clean press.</p>
+            <p class="ee-callout">The pins on an Arduino UNO have a built-in <span data-glossary="Schmitt trigger"><strong>Schmitt trigger</strong></span>: the input switches to HIGH above about 3 V and only switches back to LOW below about 1.5 V. Toggle Schmitt trigger OFF above to see why a single 2.5 V threshold fails when a noisy signal hovers near the middle.</p>
           </section>
 
           <section class="ee-card" id="uses" aria-labelledby="uses-heading">
             <p class="ee-kicker">Spot them in the wild</p>
-            <h2 id="uses-heading">Five jobs capacitors do</h2>
+            <h2 id="uses-heading">Six jobs capacitors do</h2>
             <div class="ee-grid">
               <div class="ee-tile"><h3><span data-glossary="decoupling capacitor">Decoupling</span></h3><p>A 100 nF ceramic right next to every chip's power pin. When the chip suddenly gulps current, the tiny capacitor supplies it instantly so the voltage doesn't dip. Look at any Arduino: they're everywhere.</p></div>
               <div class="ee-tile"><h3>Smoothing</h3><p>Big electrolytics after a <span data-glossary="rectifier">rectifier</span> fill the gaps between the bumps of rectified AC, turning it into nearly steady DC. Motors on a robot need one too.</p></div>
               <div class="ee-tile"><h3>Timing</h3><p>The famous 555 timer chip flashes an LED at a rate set by one R and one C. Blink rates, tone pitches, and delays all come from τ = RC.</p></div>
-              <div class="ee-tile"><h3>Filtering</h3><p>RC filters remove noise from sensors, debounce buttons, and in audio, act as bass and treble controls.</p></div>
+              <div class="ee-tile"><h3>Filtering</h3><p>RC filters remove noise from sensors, debounce buttons, and smooth PWM into analog voltage.</p></div>
               <div class="ee-tile"><h3>Energy bursts</h3><p>A camera flash charges a capacitor slowly from a battery, then dumps it all into the bulb in a millisecond.</p></div>
+              <div class="ee-tile"><h3>AC coupling</h3><p>Blocks steady DC voltage while letting changing audio signals pass from one amplifier stage to the next—like in guitar pedals and speakers.</p></div>
             </div>
           </section>
 
           <section class="ee-card" id="code" aria-labelledby="code-heading">
             <p class="ee-kicker">Real-bench lab</p>
             <h2 id="code-heading">Turn your Arduino into a slow scope</h2>
-            <p>Wire 5 V → 10 kΩ → A0, and A0 → a 100 µF capacitor → GND (stripe to GND). Run the sketch, open <strong>Tools → Serial Plotter</strong>, and press reset. You'll see the same curve as Sim 1, with τ = 1 s.</p>
-<pre class="ee-tile"><code>const int CAP_PIN = A0;
+            <p>Wire <strong>Pin 7</strong> (or <strong>5 V</strong> for the single-shot sketch) → <strong>10 kΩ resistor</strong> → <strong>A0</strong>, and <strong>A0</strong> → <strong>100 µF capacitor</strong> → <strong>GND</strong> (stripe toward GND). Run the sketch, open <strong>Tools → Serial Plotter</strong> at 115200 baud, and watch the live RC curve with τ = 1 s.</p>
+            <div class="rc-code-grid">
+              <figure class="ee-figure" style="margin:0">
+                <div class="ee-stage">
+                  <svg viewBox="0 0 380 225" role="img" aria-label="Wiring diagram connecting Arduino pin D7 through a 10 kilohm resistor to A0 and a 100 microfarad electrolytic capacitor to GND" data-contrast-guard-skip>
+                    <rect x="16" y="24" width="126" height="176" rx="12" fill="#096568" stroke="#06484a" stroke-width="2.5" />
+                    <text x="79" y="50" text-anchor="middle" font-family="Inter, sans-serif" font-weight="800" font-size="14" fill="#f3fffa">Arduino UNO</text>
+                    <rect x="114" y="66" width="28" height="22" rx="4" fill="#142820" stroke="#a2c0ac" stroke-width="1.5" />
+                    <text x="128" y="81" text-anchor="middle" font-family="Inter, sans-serif" font-weight="800" font-size="11" fill="#f3fffa">D7</text>
+                    <rect x="114" y="108" width="28" height="22" rx="4" fill="#142820" stroke="#a2c0ac" stroke-width="1.5" />
+                    <text x="128" y="123" text-anchor="middle" font-family="Inter, sans-serif" font-weight="800" font-size="11" fill="#fde68a">A0</text>
+                    <rect x="114" y="156" width="28" height="22" rx="4" fill="#142820" stroke="#a2c0ac" stroke-width="1.5" />
+                    <text x="128" y="171" text-anchor="middle" font-family="Inter, sans-serif" font-weight="800" font-size="10" fill="#cbd5e1">GND</text>
+                    <path class="ee-wire div-supply" d="M142 77 H182" />
+                    <rect x="182" y="66" width="66" height="22" rx="4" fill="#e4be8c" stroke="#806044" stroke-width="1.8" />
+                    <rect x="194" y="67" width="5" height="20" fill="#653616" />
+                    <rect x="204" y="67" width="5" height="20" fill="#241d1a" />
+                    <rect x="214" y="67" width="5" height="20" fill="#d56810" />
+                    <rect x="232" y="67" width="5" height="20" fill="#a47b2e" />
+                    <text x="215" y="56" text-anchor="middle" class="ee-value">10 kΩ</text>
+                    <path class="ee-wire div-signal" d="M248 77 H306 V119 H142" />
+                    <circle cx="306" cy="119" r="5" class="div-tap" />
+                    <path class="ee-wire div-signal" d="M306 119 V126" />
+                    <path class="ee-wire" d="M306 167 H142" />
+                    <rect x="282" y="126" width="48" height="40" rx="6" fill="#1e3a5f" stroke="var(--ee-ink)" stroke-width="2" />
+                    <rect x="314" y="127" width="10" height="38" rx="2" fill="#e2e8f0" />
+                    <text x="319" y="143" text-anchor="middle" font-family="Inter, sans-serif" font-weight="900" font-size="10" fill="#1e293b">−</text>
+                    <text x="319" y="158" text-anchor="middle" font-family="Inter, sans-serif" font-weight="900" font-size="10" fill="#1e293b">−</text>
+                    <text x="298" y="144" text-anchor="middle" font-family="Inter, sans-serif" font-weight="800" font-size="8.5" fill="#f8fafc">100µF</text>
+                    <text x="298" y="156" text-anchor="middle" font-family="Inter, sans-serif" font-weight="700" font-size="8" fill="#cbd5e1">16V</text>
+                    <text x="275" y="132" text-anchor="end" class="ee-value" style="fill:var(--ee-red)">+</text>
+                    <text x="306" y="186" text-anchor="middle" class="ee-label">Stripe to GND</text>
+                  </svg>
+                </div>
+                <figcaption>Pin D7 automatically charges (HIGH) and discharges (LOW) the capacitor every 5 seconds while A0 plots V<sub>C</sub>.</figcaption>
+              </figure>
+              <div>
+                <div class="rc-code-head">
+                  <div class="ee-tabs" role="tablist" aria-label="Arduino sketch version" id="rc-sketch-tabs">
+                    <button type="button" role="tab" data-value="auto" aria-selected="true">Auto cycle (Pin 7)</button>
+                    <button type="button" role="tab" data-value="manual" aria-selected="false">Simple 5 V (Reset)</button>
+                  </div>
+                  <button type="button" class="ee-btn" id="rc-copy-code">Copy sketch</button>
+                </div>
+<pre class="ee-tile" id="rc-sketch-auto"><code>const int DRIVE_PIN = 7;
+const int CAP_PIN = A0;
+unsigned long lastFlip = 0;
+bool charging = true;
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(DRIVE_PIN, OUTPUT);
+  digitalWrite(DRIVE_PIN, HIGH);
+}
+
+void loop() {
+  if (millis() - lastFlip &gt;= 5000) {
+    lastFlip = millis();
+    charging = !charging;
+    digitalWrite(DRIVE_PIN, charging ? HIGH : LOW);
+  }
+  float volts = analogRead(CAP_PIN) * (5.0 / 1023.0);
+  Serial.print("drive_V:");
+  Serial.print(charging ? 5.0 : 0.0);
+  Serial.print(" cap_V:");
+  Serial.println(volts);
+  delay(20);
+}</code></pre>
+<pre class="ee-tile" id="rc-sketch-manual" hidden><code>const int CAP_PIN = A0;
 unsigned long start;
 
 void setup() {
@@ -220,13 +454,18 @@ void loop() {
   Serial.println(volts);
   delay(20);
 }</code></pre>
-            <p class="ee-callout">Check your τ: find the time where the curve crosses 3.16 V (63% of 5 V). It won't be exactly 1.00 s. Electrolytics are often ±20%, so anywhere from 0.8 s to 1.2 s is a healthy part. To discharge it again, unplug the 5 V wire and connect it to GND.</p>
+              </div>
+            </div>
+            <p class="ee-callout">Check your τ: find the time where the rising curve crosses 3.16 V (63% of 5 V). It won't be exactly 1.00 s. Electrolytics are often ±20%, so anywhere from 0.8 s to 1.2 s is a healthy part.</p>
           </section>
 
           <section class="ee-card ee-quiz" id="quick-check" aria-labelledby="quiz-heading">
             <p class="ee-kicker">Quick check</p>
             <h2 id="quiz-heading">Can you predict RC timing?</h2>
-            <button type="button" class="ee-btn" id="ee-quiz-reset">Clear answers</button>
+            <div class="rc-quiz-head">
+              <button type="button" class="ee-btn" id="ee-quiz-reset">Clear answers</button>
+              <span class="rc-quiz-score" aria-live="polite">Score: <strong id="ee-quiz-score">0 of 7</strong></span>
+            </div>
 
             <div class="ee-question" data-answer="b" data-explanation="τ = R × C = 4,700 Ω × 0.000 470 F ≈ 2.2 s.">
               <p>1. What is the time constant of a 4.7 kΩ resistor with a 470 µF capacitor?</p>
@@ -282,6 +521,28 @@ void loop() {
               </div>
               <p class="ee-q-feedback" aria-live="polite"></p>
             </div>
+
+            <div class="ee-question" data-answer="c" data-explanation="When τ is much longer than one PWM cycle, the capacitor barely rises or falls during each pulse and settles near the average voltage (5 V × 50% = 2.5 V).">
+              <p>6. You feed a 5 V, 50% duty square wave into an RC filter whose τ is 20 times longer than the wave period. What does V<sub>C</sub> look like?</p>
+              <div class="ee-options" role="group">
+                <button type="button" class="ee-option" data-choice="a">It still jumps all the way from 0 V to 5 V every pulse</button>
+                <button type="button" class="ee-option" data-choice="b">It drops to 0 V and stays there</button>
+                <button type="button" class="ee-option" data-choice="c">It smooths out to a nearly steady 2.5 V DC with tiny ripple</button>
+                <button type="button" class="ee-option" data-choice="d">It doubles to 10 V</button>
+              </div>
+              <p class="ee-q-feedback" aria-live="polite"></p>
+            </div>
+
+            <div class="ee-question" data-answer="a" data-explanation="Connecting capacitors in parallel combines their plate areas, so their capacitances add directly: 100 µF + 100 µF = 200 µF.">
+              <p>7. You wire two 100 µF capacitors in parallel. What is the total capacitance?</p>
+              <div class="ee-options" role="group">
+                <button type="button" class="ee-option" data-choice="a">200 µF</button>
+                <button type="button" class="ee-option" data-choice="b">50 µF</button>
+                <button type="button" class="ee-option" data-choice="c">100 µF</button>
+                <button type="button" class="ee-option" data-choice="d">10,000 µF</button>
+              </div>
+              <p class="ee-q-feedback" aria-live="polite"></p>
+            </div>
           </section>
         </main>
       </div>
@@ -297,25 +558,29 @@ void loop() {
         <div class="ll-panel-body">
           <div class="ll-pane ll-active" id="rc-outline">
             <span class="ll-label">This Lesson Covers</span>
-            <div class="ll-info"><strong>How capacitors work</strong>Plates, dielectric, Q = CV, farads and prefixes.</div>
-            <div class="ll-info"><strong>Oscilloscope bench</strong>Charge and discharge curves, τ = RC, the 63% rule, four missions.</div>
-            <div class="ll-info"><strong>Meter vs. scope</strong>Volts/div, time/div, trigger.</div>
-            <div class="ll-info"><strong>Reading capacitors</strong>Types, three-digit codes, polarity, voltage ratings, safety.</div>
-            <div class="ll-info"><strong>Debounce filter</strong>RC low-pass plus Schmitt-trigger inputs.</div>
-            <div class="ll-info"><strong>Real bench</strong>Plot an RC curve with the Arduino Serial Plotter.</div>
+            <a class="ll-info ll-outline-link" href="#rc-lab"><strong>Oscilloscope bench</strong>Charge/discharge, PWM smoothing, LED fade, probe crosshair, Hold ref, six missions.</a>
+            <a class="ll-info ll-outline-link" href="#big-idea"><strong>Two plates &amp; a gap</strong>Interactive plate explorer, Q = CV, series vs. parallel.</a>
+            <a class="ll-info ll-outline-link" href="#scope"><strong>Meter vs. scope</strong>Volts/div, time/div, trigger, classroom options.</a>
+            <a class="ll-info ll-outline-link" href="#read"><strong>Reading capacitors</strong>Component silhouettes, live code decoder, polarity, ratings, safety.</a>
+            <a class="ll-info ll-outline-link" href="#debounce"><strong>Debounce filter</strong>RC low-pass filter, switch bounce profiles, Schmitt trigger.</a>
+            <a class="ll-info ll-outline-link" href="#uses"><strong>Six jobs capacitors do</strong>Decoupling, smoothing, timing, filtering, bursts, AC coupling.</a>
+            <a class="ll-info ll-outline-link" href="#code"><strong>Real bench</strong>Auto-cycling Serial Plotter sketch &amp; wiring diagram.</a>
+            <a class="ll-info ll-outline-link" href="#quick-check"><strong>Quick check</strong>Seven self-check questions with explanations.</a>
           </div>
           <div class="ll-pane" id="rc-teacher">
-            <div class="ll-info"><strong>Where this fits</strong>After Components and the color code; before Schematics. Students need Ohm's Law and the voltage divider idea (the RC curve is a divider whose bottom half changes over time).</div>
-            <div class="ll-info"><strong>Time</strong>Two 45-minute periods: Sim 1, the meter-vs-scope discussion, and reading parts on day one; the debounce sim and the Serial Plotter lab on day two.</div>
-            <div class="ll-info"><strong>Per pair</strong>Arduino, 10 kΩ resistor, 100 µF and 470 µF electrolytics (16 V or higher), a few 104 ceramics, a pushbutton, jumpers.</div>
-            <div class="ll-info"><strong>Safety</strong>Check every electrolytic's stripe before power goes on. Keep to the classroom kit: no camera-flash or microwave capacitors, which can hold dangerous charge.</div>
-            <div class="ll-info"><strong>Extension</strong>Have students measure τ for both capacitors from the Serial Plotter data, compute C from τ ÷ R, and compare it with the printed value and tolerance.</div>
+            <div class="ll-info"><strong>Where this fits</strong>After Components, Ohm's Law, and Voltage Dividers; before Schematics. Remind students that an RC circuit is a voltage divider whose bottom half fills up over time.</div>
+            <div class="ll-info"><strong>Time</strong>Two 45-minute periods: Oscilloscope bench (including PWM smoothing and LED fade), plate geometry, and reading parts on day one; the debounce lab and Pin-7 Serial Plotter bench lab on day two.</div>
+            <div class="ll-info"><strong>Per pair</strong>Arduino UNO, 10 kΩ resistor, 100 µF and 470 µF electrolytics (16 V or higher), a few 104 ceramics, a tactile pushbutton, jumpers.</div>
+            <div class="ll-info"><strong>Classroom demo tip</strong>Use <strong>Hold ref</strong> on the oscilloscope bench to freeze a 10 kΩ × 100 µF curve, then double R or C so students can see the new curve stretch alongside the ghost reference.</div>
+            <div class="ll-info"><strong>Safety</strong>Check every electrolytic's negative stripe before power goes on. Keep to the classroom kit: no camera-flash or microwave capacitors, which can hold dangerous charge.</div>
+            <div class="ll-info"><strong>Extension</strong>Have students measure τ for both capacitors from the Pin-7 Serial Plotter data, compute C from τ ÷ R, and compare it with the printed value and ±20% tolerance.</div>
           </div>
         </div>
       </aside>
     </div>
   </div>
 
+  <script src="../../../assets/js/creation-app.js"></script>
   <script src="../../../assets/js/lessons/ee-lab.js"></script>
   <script src="../../../assets/js/sim-kit.js"></script>
   <script src="../../../assets/js/lessons/capacitors-rc-time.js"></script>
@@ -325,7 +590,7 @@ void loop() {
   <script src="../../../assets/js/lesson-print-button.js"></script>
   <script src="../../../assets/js/photo-lightbox.js"></script>
   <script src="../../../assets/js/site-glossary.js" data-glossary-src="../../../data/electronics-glossary.json"></script>
-<script src="../../../assets/js/theme-registry.js"></script>
-<script src="../../../assets/js/nav-mobile.js"></script>
+  <script src="../../../assets/js/theme-registry.js"></script>
+  <script src="../../../assets/js/nav-mobile.js"></script>
 </body>
 </html>

@@ -38,7 +38,9 @@
       { file: 'lessons/music/pioneers/beethoven.html', label: 'Beethoven', name: 'Ludwig van Beethoven', dates: '1770–1827' }
     ] },
     { id: 'romantic', label: 'Romantic', composers: [
+      { file: 'lessons/music/pioneers/paganini.html', label: 'Paganini', name: 'Niccolò Paganini', dates: '1782–1840' },
       { file: 'lessons/music/pioneers/schubert.html', label: 'Schubert', name: 'Franz Schubert', dates: '1797–1828' },
+      { file: 'lessons/music/pioneers/mendelssohn.html', label: 'Mendelssohn', name: 'Felix Mendelssohn', dates: '1809–1847' },
       { file: 'lessons/music/pioneers/chopin.html', label: 'Chopin', name: 'Frédéric Chopin', dates: '1810–1849' },
       { file: 'lessons/music/pioneers/schumann.html', label: 'Schumann', name: 'Robert Schumann', dates: '1810–1856' },
       { file: 'lessons/music/pioneers/liszt.html', label: 'Liszt', name: 'Franz Liszt', dates: '1811–1886' },
