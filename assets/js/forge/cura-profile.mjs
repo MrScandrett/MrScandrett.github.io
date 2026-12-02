@@ -16,8 +16,9 @@
  * Only settings that follow from the part are written: layer height from the
  * Forge settings, supports only when the print checks say NEEDS SUPPORTS, a
  * brim when a body stands on a small or tall-and-narrow footprint, stronger
- * walls and infill for gears and mechanisms, and no horizontal expansion so the
- * designed clearances survive. Temperatures, speeds and fan stay with the
+ * walls and infill for gears and mechanisms, no horizontal expansion so the
+ * designed clearances survive, and gentler cooling when the part has slender
+ * upright posts (so their layers fuse). Temperatures and speeds stay with the
  * printer's material profile, where they are safe for that machine.
  */
 
@@ -109,6 +110,16 @@ export function curaSettings({ result, settings, group }) {
   values.magic_spiralize = false;
   values.retraction_enable = true;
   values.cool_fan_enabled = true;
+
+  // Slender upright posts (engine.mjs slenderPosts) break between layers. Each of their
+  // layers is tiny, so full fan plus a long minimum layer time chills it before the next
+  // one lands and every layer joint is cold: that is how a universal-joint fork snapped.
+  const posts = result.bodies.filter((b) => b.posts?.length);
+  if (posts.length) {
+    values.cool_fan_speed = 40;
+    values.cool_min_layer_time = 5;
+    reasons.push(`Fan at 40% and a 5 s minimum layer time: ${posts.map((b) => b.name).join(' and ')} has thin upright posts whose tiny layers would otherwise cool before the next one bonds. Printing about 10 °C hotter than your material's default helps too (set that in Cura).`);
+  }
   reasons.push('All parts printed together, one layer at a time (one-at-a-time can drive the print head into finished parts).');
 
   return { values, reasons };

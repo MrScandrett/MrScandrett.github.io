@@ -19,6 +19,7 @@ const KNOWN = {
   support_angle: 'float', adhesion_type: ['skirt', 'brim', 'raft', 'none'], brim_width: 'float',
   brim_location: ['outside', 'inside', 'everywhere'], skirt_line_count: 'int', print_sequence: ['all_at_once', 'one_at_a_time'],
   magic_spiralize: 'bool', xy_offset: 'float', xy_offset_layer_0: 'float', retraction_enable: 'bool', cool_fan_enabled: 'bool',
+  cool_fan_speed: 'float', cool_min_layer_time: 'float',
 };
 
 /* Reads the stored (uncompressed) ZIP writeZip makes. */
@@ -112,4 +113,13 @@ test('tall, narrow parts get a brim; flat ones a skirt; layers follow Forge', ()
   assert.equal(tower.values.support_enable, true);
   assert.equal(tower.values.wall_line_count, 4);
   assert.equal(tower.values.xy_offset_layer_0, -0.1);
+});
+
+test('slender upright posts get gentler cooling so their layers fuse', () => {
+  const plain = curaSettings({ result: { bodies: [{ name: 'Plate', positions: box(60, 40, 4) }], verdicts: [], demo: null }, settings: { layer: 0.2 }, group: 'Everyday' });
+  assert.equal(plain.values.cool_fan_speed, undefined, 'fan left to the material profile');
+  const forked = curaSettings({ result: { bodies: [{ name: 'Yoke', positions: box(20, 20, 16), posts: [{ width: 0.8, height: 8 }] }], verdicts: [], demo: null }, settings: { layer: 0.2 }, group: 'Drives' });
+  assert.equal(forked.values.cool_fan_speed, 40);
+  assert.equal(forked.values.cool_min_layer_time, 5);
+  assert.ok(forked.reasons.some((r) => /Yoke/.test(r) && /hotter/.test(r)));
 });

@@ -763,20 +763,30 @@ const universalJoint = {
   params: [],
   build(ctx) {
     const { Manifold: M } = ctx;
+    // The fork prongs print upright, so layers stack across them and they break between
+    // layers (the first version's 1.5 mm prongs, 0.8 mm beside the pin hole, snapped).
+    // Prongs are 2.6 mm thick with 2.4 mm of plastic round the pin and a fillet at the root,
+    // so engine.mjs's slender-post check passes; the socket widens to carry them.
     const pivotZ = 14;
     const pinRadius = 1.25;
+    const inner = 2.65, prong = 2.6, boss = 3.8, socketR = 5.3;
     const bearing = M.cylinder(12, pinRadius + ctx.settings.clearance / 2,
       pinRadius + ctx.settings.clearance / 2, 48).rotate([0, 90, 0]).translate([-6, 0, pivotZ]);
-    const ear = M.hull([
-      M.cube([1.5, 4.4, 1]).translate([2.65, -2.2, 7]),
-      M.cylinder(1.5, 2.2, 2.2, 48).rotate([0, 90, 0]).translate([2.65, 0, pivotZ]),
+    const ear = M.union([
+      M.hull([
+        M.cube([prong, 2 * boss, 1]).translate([inner, -boss, 7]),
+        M.cylinder(prong, boss, boss, 64).rotate([0, 90, 0]).translate([inner, 0, pivotZ]),
+      ]),
+      // root fillet: a 1 mm chamfer on the inside face where the prong meets the socket
+      M.hull([M.cube([prong, 2 * boss, 0.01]).translate([inner, -boss, 9.5]), M.cube([prong + 1, 2 * boss, 1]).translate([inner - 1, -boss, 7])]),
     ]);
-    const yoke = M.union([M.cylinder(8, 4.8, 4.8, 64), ear, ear.rotate([0, 0, 180])])
+    const yoke = M.union([M.cylinder(8, socketR, socketR, 64), ear, ear.rotate([0, 0, 180])])
       .subtract(crossHoleSolid(ctx, 8)).subtract(bearing);
-    const journal = M.cylinder(6.9, pinRadius, pinRadius, 48).rotate([0, 90, 0]).translate([-3.45, 0, 0]);
+    const reach = 2 * (inner + prong - 0.4);   // pin tips stop 0.4 mm inside the prong's outer face
+    const journal = M.cylinder(reach, pinRadius, pinRadius, 48).rotate([0, 90, 0]).translate([-reach / 2, 0, 0]);
     // A small flat under all four journals gives the spider a continuous first layer.
     const spider = M.union([M.cylinder(2.2, 2.3, 2.3, 48).translate([0, 0, -1.1]), journal,
-      journal.rotate([0, 0, 90])]).intersect(M.cube([10, 10, 4]).translate([-5, -5, -1]));
+      journal.rotate([0, 0, 90])]).intersect(M.cube([reach, reach, 4]).translate([-reach / 2, -reach / 2, -1]));
     return {
       bodies: [{ name: 'Input yoke', manifold: yoke }, { name: 'Output yoke', manifold: yoke.rotate([0, 0, 90]) },
         { name: 'Pivot spider', manifold: spider }],

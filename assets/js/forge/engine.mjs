@@ -144,6 +144,69 @@ export function overhangs(positions, limitDeg = OVERHANG_LIMIT) {
   return { area, bridgeArea, mask };
 }
 
+/* Layer direction. FDM layers bond to each other far more weakly than a bead
+   holds together along its length, so a slender post printed upright (a fork
+   prong, an axle, a peg) snaps between layers under a sideways load. Slices the
+   body every couple of layers, keeps each island that is both narrow (an inward
+   offset of half of STRONG_WIDTH erases it), small (no side longer than
+   POST_SPAN, so thin box walls do not count) and solid (a ring or tube, such
+   as a sleeve round an axle, braces itself), stacks those islands
+   into columns, and returns the columns at least POST_RATIO times taller than
+   they are thick. Needs the manifold, so run() calls it before freeing it. */
+export const STRONG_WIDTH = 2.4;          // mm: six 0.4 mm beads
+const POST_SPAN = 12;                     // mm: wider than this is a wall, not a post
+const POST_RATIO = 3;
+const POST_MIN_HEIGHT = 4;                // mm: shorter nubs are decoration, not load paths
+
+export function slenderPosts(manifold, { layer = 0.2, nozzle = 0.4 } = {}) {
+  const box = manifold.boundingBox();
+  const z0 = box.min[2], height = box.max[2] - z0;
+  if (!(height > POST_MIN_HEIGHT)) return [];
+  const strong = Math.max(STRONG_WIDTH, 5 * nozzle);
+  const step = Math.max(2 * layer, 0.4, height / 160);
+  const active = [];
+  const done = [];
+  let previous = -1;
+  for (let k = 0; ; k++) {
+    const z = z0 + (k + 0.5) * step;
+    if (z >= box.max[2]) break;
+    // Free every slice and offset as soon as it is measured: run() would free them at the
+    // end, but a tall threaded part makes thousands and runs the WebAssembly heap out.
+    const section = manifold.slice(z);
+    const islands = section.decompose();
+    const empty = (island, r) => { const o = island.offset(-r, 'Round'); const e = o.isEmpty(); o.delete(); return e; };
+    const found = [];
+    for (const island of islands) {
+      if (island.area() >= 0.2 && island.numContour() === 1) {   // a ring or tube braces itself
+        const b = island.bounds();
+        const span = Math.max(b.max[0] - b.min[0], b.max[1] - b.min[1]);
+        if (span <= POST_SPAN && empty(island, strong / 2)) {
+          let lo = 0, hi = strong / 2;           // inscribed half-width, by bisection
+          for (let i = 0; i < 6; i++) { const r = (lo + hi) / 2; if (empty(island, r)) hi = r; else lo = r; }
+          found.push({ min: b.min, max: b.max, width: lo + hi, span });
+        }
+      }
+      island.delete();
+    }
+    section.delete();
+    for (const isl of found) {
+      const col = active.find((c) => c.last === previous && c.max[0] >= isl.min[0] - 0.5 && c.min[0] <= isl.max[0] + 0.5
+        && c.max[1] >= isl.min[1] - 0.5 && c.min[1] <= isl.max[1] + 0.5);
+      if (col) {
+        col.last = k; col.top = z + step / 2; col.min = isl.min; col.max = isl.max;
+        col.width = Math.min(col.width, isl.width); col.span = Math.max(col.span, isl.span);
+      } else active.push({ last: k, bottom: z - step / 2, top: z + step / 2, min: isl.min, max: isl.max, width: isl.width, span: isl.span });
+    }
+    for (let i = active.length - 1; i >= 0; i--) if (active[i].last !== k) done.push(...active.splice(i, 1));
+    previous = k;
+  }
+  done.push(...active);
+  return done
+    .map((c) => ({ width: round(c.width, 1), span: round(c.span, 1), height: round(Math.min(c.top, box.max[2]) - Math.max(c.bottom, z0), 1),
+      base: round(Math.max(c.bottom, z0) - z0, 1), fromBed: c.bottom <= z0 + 1e-6 }))
+    .filter((c) => c.height >= POST_MIN_HEIGHT && c.height >= POST_RATIO * c.width);
+}
+
 /* Lays bodies out left to right, centred on the bed, each resting on Z = 0.
    Falls back to a second row when one row is wider than the bed. A 'nested'
    part (print-in-place pieces built inside each other) keeps its pieces where
@@ -267,7 +330,7 @@ export async function createEngine(ManifoldModule, { font } = {}) {
         const status = manifold.status();
         if (status !== 'NoError') throw new Error(`${name}: ${status}`);
         if (manifold.isEmpty()) throw new Error(`${name} came out empty — a cut removed the whole part`);
-        return { name, color, positions: soup(manifold), volume: manifold.volume(), area: manifold.surfaceArea() };
+        return { name, color, positions: soup(manifold), volume: manifold.volume(), area: manifold.surfaceArea(), posts: slenderPosts(manifold, settings) };
       });
       return { params, settings, ...finish(part, params, settings, bodies, built) };
     } catch (error) {
@@ -357,6 +420,21 @@ function finish(part, params, settings, rawBodies, built) {
     : 'Every face is within 45° of vertical or sits on the bed, so this prints without supports.' });
   else if (overhangArea < 60) verdicts.push({ tone: 'warn', tag: 'OVERHANG', text: `${round(overhangArea, 0)} mm² of face hangs past 45° (shown in red). Small areas like this usually bridge; check the slicer preview.` });
   else verdicts.push({ tone: 'bad', tag: 'NEEDS SUPPORTS', text: `${round(overhangArea, 0)} mm² of face hangs past 45° (shown in red). Turn on supports in MakerBot Print, or rotate the part so those faces point up.` });
+
+  // layer direction: slender upright posts snap between layers
+  const posty = bodies.filter((b) => b.posts?.length);
+  if (built.strengthNote) verdicts.push({ tone: 'ok', tag: 'LAYERS', text: built.strengthNote });
+  else if (posty.length) {
+    const all = posty.flatMap((b) => b.posts);
+    const thin = all.reduce((a, c) => (c.width < a.width ? c : a));
+    const tall = Math.max(...all.map((c) => c.height));
+    const names = [...new Set(posty.map((b) => b.name))];
+    verdicts.push({ tone: 'warn', tag: 'LAYER DIRECTION', text: `${names.join(' and ')}: ${all.length === 1 ? 'an upright post' : `${all.length} upright posts`} as thin as ${thin.width} mm and up to ${tall} mm tall. `
+      + 'Layers stack across them, and plastic splits between layers far more easily than along a bead, so a sideways push or a twist can snap them off at a layer line. '
+      + 'Print hotter with less fan so the layers fuse (the Cura profile turns the fan down), '
+      + (layout.nested ? 'or make them thicker (these pieces print inside each other, so they cannot be turned on their side).'
+        : 'lay the part on its side in Print Prep so the layers run along them (that may need supports), or make them thicker.') });
+  }
 
   // bed fit
   const [w, d, h] = layout.size;
