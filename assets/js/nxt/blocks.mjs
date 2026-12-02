@@ -5,31 +5,31 @@ const number=(name,value,min,max)=>({type:'field_number',name,value,min,max});
 export function createBlocks(element,onChange){
  const B=window.Blockly;
  const defs=[
-  {type:'nxt_start',message0:'when Run is pressed %1 %2',args0:[{type:'input_dummy'},statement('BODY')],colour:30},
-  {type:'nxt_drive',message0:'drive left %1 right %2 for %3 motor degrees',args0:[val('LEFT'),val('RIGHT'),val('DEGREES')],colour:30},
-  {type:'nxt_motor',message0:'motor %1 power %2 rotate %3 degrees',args0:[{type:'field_dropdown',name:'PORT',options:ports},val('POWER'),val('DEGREES')],colour:30},
-  {type:'nxt_wait',message0:'wait %1 milliseconds',args0:[val('MS')],colour:160},
-  {type:'nxt_tone',message0:'play tone %1 Hz for %2 ms',args0:[val('FREQUENCY'),val('MS')],colour:225},
-  {type:'nxt_sound',message0:'play sound file %1 wait %2 ms',args0:[{type:'field_input',name:'FILE',text:'hello.rso'},val('MS')],colour:225},
-  {type:'nxt_repeat',message0:'repeat %1 times %2',args0:[val('COUNT'),statement('BODY')],colour:160},
-  {type:'nxt_while',message0:'while %1 at most %2 times %3',args0:[val('CONDITION'),val('LIMIT'),statement('BODY')],colour:160},
-  {type:'nxt_if',message0:'if %1 then %2 else %3',args0:[val('CONDITION'),statement('THEN'),statement('ELSE')],colour:160},
-  {type:'nxt_set',message0:'set %1 to %2',args0:[{type:'field_input',name:'NAME',text:'score'},val('VALUE')],colour:285},
-  {type:'nxt_sample',message0:'record %1 value %2',args0:[{type:'field_input',name:'LABEL',text:'measurement'},val('VALUE')],colour:285},
-  {type:'nxt_resetEncoder',message0:'reset motor %1 encoder',args0:[{type:'field_dropdown',name:'PORT',options:ports}],colour:285},
+  {type:'nxt_start',message0:'when Run is pressed %1 %2',args0:[{type:'input_dummy'},statement('BODY')],colour:26},
+  {type:'nxt_drive',message0:'drive left %1 right %2 for %3 motor degrees',args0:[val('LEFT'),val('RIGHT'),val('DEGREES')],colour:115},
+  {type:'nxt_motor',message0:'motor %1 power %2 rotate %3 degrees',args0:[{type:'field_dropdown',name:'PORT',options:ports},val('POWER'),val('DEGREES')],colour:115},
+  {type:'nxt_wait',message0:'wait %1 milliseconds',args0:[val('MS')],colour:28},
+  {type:'nxt_tone',message0:'play tone %1 Hz for %2 ms',args0:[val('FREQUENCY'),val('MS')],colour:165},
+  {type:'nxt_sound',message0:'play sound file %1 wait %2 ms',args0:[{type:'field_input',name:'FILE',text:'hello.rso'},val('MS')],colour:165},
+  {type:'nxt_repeat',message0:'repeat %1 times %2',args0:[val('COUNT'),statement('BODY')],colour:28},
+  {type:'nxt_while',message0:'while %1 at most %2 times %3',args0:[val('CONDITION'),val('LIMIT'),statement('BODY')],colour:28},
+  {type:'nxt_if',message0:'if %1 then %2 else %3',args0:[val('CONDITION'),statement('THEN'),statement('ELSE')],colour:28},
+  {type:'nxt_set',message0:'set %1 to %2',args0:[{type:'field_input',name:'NAME',text:'score'},val('VALUE')],colour:10},
+  {type:'nxt_sample',message0:'record %1 value %2',args0:[{type:'field_input',name:'LABEL',text:'measurement'},val('VALUE')],colour:10},
+  {type:'nxt_resetEncoder',message0:'reset motor %1 encoder',args0:[{type:'field_dropdown',name:'PORT',options:ports}],colour:10},
   {type:'nxt_stop',message0:'brake all motors',colour:0},
   {type:'nxt_coast',message0:'release motors for hand measurement',colour:0},
-  {type:'nxt_number',message0:'%1',args0:[number('VALUE',30,-1000000,1000000)],output:'Number',colour:210},
-  {type:'nxt_sensor',message0:'read %1',args0:[{type:'field_dropdown',name:'NAME',options:Object.entries(sensorNames).map(([k,v])=>[v,k])}],output:'Number',colour:190},
-  {type:'nxt_variable',message0:'variable %1',args0:[{type:'field_input',name:'NAME',text:'score'}],output:'Number',colour:285},
-  {type:'nxt_binary',message0:'%1 %2 %3',args0:[val('LEFT'),{type:'field_dropdown',name:'OP',options:['+','-','*','/','%','<','<=','>','>=','==','!=','and','or'].map(x=>[x,x])},val('RIGHT')],output:'Number',colour:210},
+  {type:'nxt_number',message0:'%1',args0:[number('VALUE',30,-1000000,1000000)],output:'Number',colour:10},
+  {type:'nxt_sensor',message0:'read %1',args0:[{type:'field_dropdown',name:'NAME',options:Object.entries(sensorNames).map(([k,v])=>[v,k])}],output:'Number',colour:44},
+  {type:'nxt_variable',message0:'variable %1',args0:[{type:'field_input',name:'NAME',text:'score'}],output:'Number',colour:10},
+  {type:'nxt_binary',message0:'%1 %2 %3',args0:[val('LEFT'),{type:'field_dropdown',name:'OP',options:['+','-','*','/','%','<','<=','>','>=','==','!=','and','or'].map(x=>[x,x])},val('RIGHT')],output:'Number',colour:10},
  ].map(d=>d.type==='nxt_start'||d.output?d:{...d,previousStatement:null,nextStatement:null});
  B.defineBlocksWithJsonArray(defs);
  const shadow=value=>({shadow:{type:'nxt_number',fields:{VALUE:value}}});
  const defaults={drive:{LEFT:30,RIGHT:30,DEGREES:90},motor:{POWER:25,DEGREES:90},wait:{MS:100},tone:{FREQUENCY:440,MS:200},sound:{MS:1000},repeat:{COUNT:4},while:{CONDITION:1,LIMIT:100},if:{CONDITION:1},set:{VALUE:0},sample:{VALUE:0},binary:{LEFT:0,RIGHT:0}};
  const entry=type=>({kind:'block',type:'nxt_'+type,inputs:Object.fromEntries(Object.entries(defaults[type]||{}).map(([key,v])=>[key,shadow(v)]))});
- const categories=[['Motors',30,['drive','motor','stop','coast','resetEncoder']],['Logic',160,['repeat','while','if','wait']],['Sensors',190,['sensor']],['Sound',225,['tone','sound']],['Math & data',285,['number','binary','variable','set','sample']]];
- const ws=B.inject(element,{toolbox:{kind:'categoryToolbox',contents:categories.map(([name,colour,types])=>({kind:'category',name,colour,contents:types.map(entry)}))},renderer:'zelos',sounds:false,trashcan:true,maxBlocks:600,media:new URL('../../vendor/blockly-media/',import.meta.url).href,zoom:{controls:true,wheel:false,startScale:.7,minScale:.35,maxScale:1.4},move:{scrollbars:true,drag:true,wheel:true}});
+ const categories=[['Motors',115,['drive','motor','stop','coast','resetEncoder']],['Flow',28,['repeat','while','if','wait']],['Sensors',44,['sensor']],['Sound',165,['tone','sound']],['Data',10,['number','binary','variable','set','sample']]];
+ const ws=B.inject(element,{toolbox:{kind:'categoryToolbox',contents:categories.map(([name,colour,types])=>({kind:'category',name,colour,contents:types.map(entry)}))},renderer:'zelos',sounds:false,trashcan:true,maxBlocks:600,media:new URL('../../vendor/blockly-media/',import.meta.url).href,grid:{spacing:20,length:20,colour:'#dfe5ec',snap:false},zoom:{controls:true,wheel:false,startScale:.7,minScale:.35,maxScale:1.4},move:{scrollbars:true,drag:true,wheel:true}});
  element.querySelectorAll('.blocklyToolboxCategory[id]').forEach(row=>{if(row.parentElement?.id===row.id)row.removeAttribute('id');});
  let loading=false,readOnly=false;
  ws.addChangeListener(event=>{if(!loading&&!readOnly&&!event.isUiEvent)onChange();});

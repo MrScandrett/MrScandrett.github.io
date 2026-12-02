@@ -63,28 +63,262 @@
       </div>
       <p>Tap a block to append it, or drag it onto a step to insert it there.</p>
     </section>
-    <section id="dd-roam-panel" class="dd-panel" aria-labelledby="dd-roam-title" hidden>
-      <div class="dd-bar dd-split">
-        <h2 id="dd-roam-title">Robot remote</h2>
-        <label>Control <select id="dd-roam-target"><option value="sim">Simulator</option><option value="live" disabled>Bluetooth robot</option></select></label>
-      </div>
-      <div id="dd-drive">
-        <label>Controller <select id="dd-controller"><option value="buttons">Direction pad</option><option value="swipe">Swipe pad</option></select></label>
-        <div id="dd-swipe" hidden>Swipe ↑ to drive, ↓ to reverse, ← or → to turn.</div>
-        <p id="dd-pad-help">Tap for one move. Hold a direction or use the arrow keys or WASD to keep going.</p>
-        <div class="dd-dpad" role="group" aria-label="Drive Dash">
-          <button data-direction="forward" type="button" aria-label="Drive forward" aria-keyshortcuts="ArrowUp W">↑</button>
-          <button data-direction="left" type="button" aria-label="Turn left" aria-keyshortcuts="ArrowLeft A">↶</button>
-          <button data-direction="reverse" type="button" aria-label="Drive backward" aria-keyshortcuts="ArrowDown S">↓</button>
-          <button data-direction="right" type="button" aria-label="Turn right" aria-keyshortcuts="ArrowRight D">↷</button>
+    <section id="dd-roam-panel" class="dd-panel dd-go-panel" aria-labelledby="dd-roam-title" hidden>
+      <h2 id="dd-roam-title" class="dd-sr-only">Free Roam driving controller</h2>
+      <div class="dd-go-backdrop" aria-hidden="true"></div>
+
+      <div class="dd-go-top">
+        <button id="dd-go-back" class="dd-go-back" type="button" aria-label="Back to Block studio" title="Back to Block studio">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M19 12H6m0 0 5-5m-5 5 5 5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+
+        <div class="dd-go-attachments" role="group" aria-label="Attachment mode">
+          <button type="button" data-attachment="drive" aria-pressed="true">
+            <svg viewBox="0 0 36 32" width="28" height="24" aria-hidden="true">
+              <circle cx="18" cy="17" r="11" fill="#17243d"/>
+              <path d="M7 16a11 11 0 0 1 22 0v3H7z" fill="#233252"/>
+              <path d="M8 14h20a10 10 0 0 0-20 0z" fill="#3a4c74"/>
+              <circle cx="18" cy="18" r="8" fill="#2bc4ea"/>
+              <circle cx="18" cy="18" r="5" fill="#0d1b2e"/>
+              <circle cx="18" cy="18" r="2.2" fill="#ffd97d"/>
+              <path d="M14 10h8" stroke="#6ee7ff" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+            <span>DRIVE</span>
+          </button>
+          <button type="button" data-attachment="gripper" aria-pressed="false">
+            <svg viewBox="0 0 36 32" width="28" height="24" aria-hidden="true">
+              <circle cx="18" cy="14" r="9" fill="#2599c8"/>
+              <circle cx="18" cy="13" r="4.5" fill="#0c1b2f" stroke="#76efff" stroke-width="1.4"/>
+              <path d="M9 21c-2 2-2 6 2 7l4-3m12-4c2 2 2 6-2 7l-4-3" fill="none" stroke="#ff9a52" stroke-width="2.4" stroke-linecap="round"/>
+              <rect x="11" y="21" width="14" height="5" rx="2.5" fill="#3b527a"/>
+            </svg>
+            <span>GRIPPER</span>
+          </button>
+          <button type="button" data-attachment="launcher" aria-pressed="false">
+            <svg viewBox="0 0 36 32" width="28" height="24" aria-hidden="true">
+              <circle cx="18" cy="16" r="8.5" fill="#2599c8"/>
+              <circle cx="18" cy="15" r="4" fill="#0c1b2f" stroke="#76efff" stroke-width="1.3"/>
+              <path d="M18 11V4l8 3" fill="none" stroke="#a6c4e8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="27" cy="7" r="3" fill="#ff667a"/>
+            </svg>
+            <span>LAUNCHER</span>
+          </button>
+        </div>
+
+        <div class="dd-go-top-right">
+          <select id="dd-roam-target" aria-label="Control target">
+            <option value="sim">Simulator</option>
+            <option value="live" disabled>Bluetooth robot</option>
+          </select>
+          <div class="dd-go-avatar" aria-hidden="true">
+            <svg id="dd-go-avatar-svg" viewBox="0 0 60 60">
+              <defs>
+                <radialGradient id="ddAvatarBody" cx="38%" cy="28%" r="72%">
+                  <stop offset="0%" stop-color="#98f6ff"/>
+                  <stop offset="55%" stop-color="#22b2d4"/>
+                  <stop offset="100%" stop-color="#116787"/>
+                </radialGradient>
+              </defs>
+              <circle cx="30" cy="30" r="28" fill="#5e3068"/>
+              <g id="dd-go-avatar-body">
+                <circle cx="17" cy="49" r="11" fill="#1787ab"/>
+                <circle cx="43" cy="49" r="11" fill="#1787ab"/>
+                <ellipse cx="30" cy="49" rx="13" ry="10" fill="url(#ddAvatarBody)"/>
+                <path d="M24 44h12l-2 5h-8z" fill="#0d2336"/>
+                <circle class="dd-go-led-fill" cx="30" cy="51" r="2.6" fill="#58deff"/>
+              </g>
+              <g id="dd-go-avatar-head">
+                <circle class="dd-go-led-fill" cx="11" cy="24" r="3.2" fill="#58deff"/>
+                <circle class="dd-go-led-fill" cx="49" cy="24" r="3.2" fill="#58deff"/>
+                <circle cx="30" cy="24" r="19" fill="url(#ddAvatarBody)"/>
+                <circle cx="30" cy="22" r="11.5" fill="#0d1b30" stroke="#18324e" stroke-width="1.5"/>
+                <g id="dd-go-avatar-eye" stroke="#a6f7ff" stroke-width="2.1" stroke-linecap="round"></g>
+                <circle cx="30" cy="22" r="3.4" fill="#1b3a58"/>
+              </g>
+            </svg>
+          </div>
         </div>
       </div>
-      <p id="dd-dot-help" hidden>Dot stays in place. Try its lights and sound.</p>
-      <div class="dd-bar" role="group" aria-label="Robot lights and sound">
-        <label>Color <input id="dd-roam-color" type="color" value="#58deff"></label>
-        <button id="dd-apply-color" type="button">Set color</button>
-        <button id="dd-toggle-eye" type="button">Toggle eye</button>
-        <button id="dd-play-sound" type="button">Play sound</button>
+
+      <div class="dd-go-mid">
+        <div class="dd-go-wing dd-go-wing-left" role="group" aria-label="Robot expressions">
+          <button type="button" data-emote="happy" aria-label="Happy expression" title="Happy">
+            <svg viewBox="0 0 40 40" aria-hidden="true">
+              <circle cx="20" cy="21" r="14" fill="#2cc2e3"/>
+              <circle cx="20" cy="18" r="7" fill="#0d1e33" stroke="#ff9549" stroke-width="2.2"/>
+              <path d="M16 17a4 4 0 0 1 8 0" fill="none" stroke="#a9f7ff" stroke-width="2" stroke-linecap="round"/>
+              <path d="M16 28q4 3 8 0" fill="none" stroke="#0d1e33" stroke-width="1.8" stroke-linecap="round"/>
+            </svg>
+          </button>
+          <button type="button" data-emote="curious" aria-label="Curious expression" title="Curious">
+            <svg viewBox="0 0 40 40" aria-hidden="true">
+              <circle cx="20" cy="21" r="14" fill="#2cc2e3"/>
+              <ellipse cx="19" cy="18" rx="6.5" ry="5.5" fill="#0d1e33" stroke="#ff9549" stroke-width="2.2"/>
+              <circle cx="21" cy="18" r="2.2" fill="#9ff6ff"/>
+              <ellipse cx="20" cy="28" rx="2.5" ry="1.8" fill="#0d1e33"/>
+            </svg>
+          </button>
+          <button type="button" data-emote="surprised" aria-label="Surprised expression" title="Surprised">
+            <svg viewBox="0 0 40 40" aria-hidden="true">
+              <circle cx="20" cy="21" r="14" fill="#2cc2e3"/>
+              <circle cx="20" cy="17" r="7.5" fill="#0d1e33" stroke="#ff9549" stroke-width="2.2"/>
+              <circle cx="20" cy="17" r="2.6" fill="#ff7d57"/>
+              <circle cx="20" cy="28" r="2.2" fill="#0d1e33"/>
+            </svg>
+          </button>
+          <button type="button" data-emote="grumpy" aria-label="Grumpy expression" title="Grumpy">
+            <svg viewBox="0 0 40 40" aria-hidden="true">
+              <circle cx="20" cy="21" r="14" fill="#2cc2e3"/>
+              <circle cx="20" cy="18" r="7" fill="#0d1e33" stroke="#ff9549" stroke-width="2.2"/>
+              <path d="M14 14l12 2" stroke="#2cc2e3" stroke-width="3" stroke-linecap="round"/>
+              <path d="M16 29q4-2.5 8 0" fill="none" stroke="#0d1e33" stroke-width="1.8" stroke-linecap="round"/>
+            </svg>
+          </button>
+        </div>
+
+        <div class="dd-go-hub">
+          <div class="dd-go-mic-wrap">
+            <div class="dd-go-mic-halo" aria-hidden="true"></div>
+            <button id="dd-go-mic" type="button" aria-label="Record or play voice clip" aria-pressed="false" title="Record voice clip into active slot">
+              <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
+                <rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/>
+                <path d="M6 11a6 6 0 0 0 12 0M12 17v4m-3.5 0h7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+              </svg>
+            </button>
+          </div>
+          <div class="dd-go-eye-arc" role="group" aria-label="Eye LED pattern">
+            <button type="button" data-eye-pattern="all" aria-pressed="true" aria-label="All eye LEDs on" title="All LEDs on">
+              <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13" fill="#0d1626" stroke="#ff9242" stroke-width="2.6"/><g class="dd-eye-ticks" stroke="#ffffff" stroke-width="2" stroke-linecap="round"></g></svg>
+            </button>
+            <button type="button" data-eye-pattern="smile" aria-pressed="false" aria-label="Smile eye arc" title="Smile arc">
+              <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13" fill="#0d1626" stroke="#ff9242" stroke-width="2.6"/><g class="dd-eye-ticks" stroke="#ffffff" stroke-width="2" stroke-linecap="round"></g></svg>
+            </button>
+            <button type="button" data-eye-pattern="sparkle" aria-pressed="false" aria-label="Sparkle eye pattern" title="Sparkle">
+              <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13" fill="#0d1626" stroke="#ff9242" stroke-width="2.6"/><g class="dd-eye-ticks" stroke="#ffffff" stroke-width="2" stroke-linecap="round"></g></svg>
+            </button>
+            <button type="button" data-eye-pattern="off" aria-pressed="false" aria-label="Eye LEDs off" title="Eye off">
+              <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13" fill="#0d1626" stroke="#ff9242" stroke-width="2.6"/><g class="dd-eye-ticks" stroke="#ffffff" stroke-width="2" stroke-linecap="round"></g></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="dd-go-wing dd-go-wing-right" role="group" aria-label="Sound slots">
+          <button type="button" data-sound-slot="1" aria-pressed="true" aria-label="Sound slot 1">1</button>
+          <button type="button" data-sound-slot="2" aria-pressed="false" aria-label="Sound slot 2">2</button>
+          <button type="button" data-sound-slot="3" aria-pressed="false" aria-label="Sound slot 3">3</button>
+          <button type="button" data-sound-slot="4" aria-pressed="false" aria-label="Sound slot 4">4</button>
+          <button type="button" data-sound-slot="5" aria-pressed="false" aria-label="Sound slot 5">5</button>
+        </div>
+      </div>
+
+      <p id="dd-dot-help" class="dd-go-dot-banner" hidden>Dot stays in place. Try its lights, eye patterns, emotes, and sounds.</p>
+
+      <div class="dd-go-controls">
+        <div class="dd-go-left-rail">
+          <div class="dd-go-color-wrap">
+            <div class="dd-go-color-track" id="dd-go-color-track">
+              <input id="dd-go-hue" class="dd-go-range-overlay" type="range" min="0" max="360" value="192" aria-label="Robot LED color hue">
+              <span class="dd-go-color-knob" id="dd-go-color-knob" aria-hidden="true"></span>
+            </div>
+          </div>
+          <div class="dd-go-steer-stack" role="group" aria-label="Steering mode">
+            <button id="dd-go-steer-robot" type="button" data-steer="robot" aria-pressed="true" aria-label="Robot-relative steering" title="Robot-relative steering">
+              <svg viewBox="0 0 36 36" aria-hidden="true">
+                <path d="M18 4v6m0-6-2.5 2.5M18 4l2.5 2.5M18 32v-6m0 6-2.5-2.5M18 32l2.5-2.5M4 18h6m-6 0 2.5-2.5M4 18l2.5 2.5M32 18h-6m6 0-2.5-2.5M32 18l-2.5 2.5" fill="none" stroke="#64e6ff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+                <circle cx="14.5" cy="21" r="4.5" fill="#2dc2e5"/>
+                <circle cx="21.5" cy="21" r="4.5" fill="#2dc2e5"/>
+                <circle cx="18" cy="14.5" r="5" fill="#7beeff"/>
+              </svg>
+            </button>
+            <button id="dd-go-steer-world" type="button" data-steer="world" aria-pressed="false" aria-label="Compass 360 steering" title="Compass / field-centric steering">
+              <svg viewBox="0 0 36 36" aria-hidden="true">
+                <circle cx="18" cy="21" r="9.5" fill="#463a72" stroke="#9d8fd1" stroke-width="1.2"/>
+                <ellipse cx="18" cy="21" rx="4.5" ry="9.5" fill="none" stroke="#9d8fd1" stroke-width="1"/>
+                <path d="M9 21h18M11 16h14M11 26h14" stroke="#9d8fd1" stroke-width=".9"/>
+                <path d="M7.5 16c-2 4.5-.5 9.5 3.5 11.5m0 0-3-.2m3 .2-.7-2.8M28.5 16c2 4.5.5 9.5-3.5 11.5m0 0 3-.2m-3 .2.7-2.8" fill="none" stroke="#ffbd59" stroke-width="1.8" stroke-linecap="round"/>
+                <circle cx="15.5" cy="11.5" r="3" fill="#32c9eb"/>
+                <circle cx="20.5" cy="11.5" r="3" fill="#32c9eb"/>
+                <circle cx="18" cy="8.5" r="3.6" fill="#7cf0ff"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="dd-go-pad-wrap dd-go-pad-drive-wrap">
+          <div id="dd-joy-drive" class="dd-go-pad dd-go-pad-drive" role="application" tabindex="0" aria-label="Drive joystick — drag or use arrow keys or WASD to drive Dash">
+            <svg class="dd-go-drive-bg" viewBox="0 0 180 180" aria-hidden="true">
+              <circle cx="90" cy="48" r="32" fill="#4582b8" opacity=".48"/>
+              <circle cx="54" cy="112" r="32" fill="#4582b8" opacity=".48"/>
+              <circle cx="126" cy="112" r="32" fill="#4582b8" opacity=".48"/>
+              <path d="M90 14v18M90 148v18M14 90h18M148 90h18" stroke="#629fd0" stroke-width="2" stroke-linecap="round" opacity=".35"/>
+            </svg>
+            <div id="dd-joy-drive-knob" class="dd-go-knob dd-go-knob-drive" aria-hidden="true">
+              <span class="dd-go-knob-core"></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="dd-go-quick-col" role="group" aria-label="Quick actions">
+          <button id="dd-go-q1" type="button" data-quick="0" aria-label="Say Bye" title="Bye!">
+            <svg viewBox="0 0 36 36" aria-hidden="true">
+              <circle cx="18" cy="21" r="10.5" fill="#2cc2e3"/>
+              <circle cx="18" cy="19" r="5" fill="#0d1c30" stroke="#76efff" stroke-width="1.4"/>
+              <rect x="17" y="4" width="16" height="10" rx="5" fill="#ffffff"/>
+              <text x="25" y="11" text-anchor="middle" font-size="6.4" font-weight="800" fill="#201936">Bye!</text>
+            </svg>
+          </button>
+          <button id="dd-go-q2" type="button" data-quick="1" aria-label="Wiggle" title="Wiggle">
+            <svg viewBox="0 0 36 36" aria-hidden="true">
+              <circle cx="18" cy="19" r="11" fill="#2cc2e3"/>
+              <circle cx="18" cy="17" r="5.5" fill="#0d1c30" stroke="#a6f7ff" stroke-width="1.5"/>
+              <path d="M5 14c-2 3-2 7 0 10M31 14c2 3 2 7 0 10" fill="none" stroke="#ffdf73" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+          </button>
+          <button id="dd-go-q3" type="button" data-quick="2" aria-label="Say Hi" title="Hi!">
+            <svg viewBox="0 0 36 36" aria-hidden="true">
+              <circle cx="18" cy="21" r="10.5" fill="#2cc2e3"/>
+              <circle cx="18" cy="19" r="5" fill="#0d1c30" stroke="#76efff" stroke-width="1.4"/>
+              <rect x="20" y="4" width="13" height="10" rx="5" fill="#ffffff"/>
+              <text x="26.5" y="11" text-anchor="middle" font-size="7" font-weight="800" fill="#201936">Hi!</text>
+            </svg>
+          </button>
+        </div>
+
+        <div class="dd-go-pad-wrap dd-go-pad-head-wrap">
+          <div id="dd-joy-head" class="dd-go-pad dd-go-pad-head" role="application" tabindex="0" aria-label="Head look joystick — drag to pan and tilt Dash's head, double-click or press 0 to center">
+            <div class="dd-go-head-rings" aria-hidden="true"></div>
+            <div id="dd-joy-head-knob" class="dd-go-knob dd-go-knob-head" aria-hidden="true">
+              <svg viewBox="0 0 64 64">
+                <circle cx="32" cy="32" r="29" fill="#3b9dca" stroke="#9cf6ff" stroke-width="2.5"/>
+                <path d="M16 14h32c4 0 7 4 7 9H9c0-5 3-9 7-9z" fill="#c97a46" opacity=".88"/>
+                <circle cx="32" cy="34" r="15" fill="#0b2038" stroke="#6ae6ff" stroke-width="2"/>
+                <circle cx="32" cy="34" r="11" fill="#174c6b"/>
+                <circle cx="32" cy="27" r="2.2" fill="#ff7355"/>
+                <circle cx="26.5" cy="38" r="2.2" fill="#ff7355"/>
+                <circle cx="37.5" cy="38" r="2.2" fill="#ff7355"/>
+              </svg>
+            </div>
+          </div>
+        </div>
+
+        <div class="dd-go-speed-rail">
+          <svg class="dd-go-gauge-icon" viewBox="0 0 28 18" aria-hidden="true">
+            <path d="M4 15a10 10 0 0 1 20 0" fill="none" stroke="#9ab0dc" stroke-width="2.4" stroke-linecap="round"/>
+            <path d="M14 15l6-5" stroke="#ff7a84" stroke-width="2.2" stroke-linecap="round"/>
+            <circle cx="14" cy="15" r="2" fill="#e9f2ff"/>
+          </svg>
+          <div class="dd-go-speed-track" id="dd-go-speed-track">
+            <input id="dd-go-speed" class="dd-go-range-overlay" type="range" min="20" max="100" value="65" aria-label="Driving speed">
+            <span class="dd-go-speed-knob" id="dd-go-speed-knob" aria-hidden="true">
+              <span class="dd-go-speed-needle"></span>
+            </span>
+          </div>
+          <svg class="dd-go-gauge-icon" viewBox="0 0 28 18" aria-hidden="true">
+            <path d="M4 15a10 10 0 0 1 20 0" fill="none" stroke="#6d81aa" stroke-width="2.4" stroke-linecap="round"/>
+            <path d="M14 15l-6-4" stroke="#8ad9ff" stroke-width="2.2" stroke-linecap="round"/>
+            <circle cx="14" cy="15" r="2" fill="#c7d8f2"/>
+          </svg>
+        </div>
       </div>
     </section>
     <section id="dd-arcade" class="dd-panel" hidden aria-labelledby="dd-game-title">
@@ -102,8 +336,10 @@
           <div class="dd-target">FINISH</div>
           <div class="dd-start">START</div>
           <span id="dd-star" hidden>★</span>
+          <span id="dd-ball" hidden></span>
           <div id="dd-track"></div>
           <div id="dd-bot" data-robot="dash"><span></span></div>
+          <span id="dd-bot-bubble" hidden></span>
         </div>
       </div>
       <div class="dd-bar">
@@ -125,7 +361,7 @@
   <h2>Mission 2 · Dot signal light</h2>
   <p>Choose <strong>Dot</strong> and load <strong>Blink signal</strong>. Make a short-short-long flash using eye brightness and wait steps. Have a partner count the pulses. Dot stays in place, so its program uses lights, sound and timing.</p>
   <h2>Free Roam</h2>
-  <p>Use the arrows to drive Dash one move at a time. Hold a direction to repeat short moves. Connect Dash, select <strong>Bluetooth robot</strong>, and confirm the floor is clear to steer the physical robot. Use the color, eye, and sound controls with either robot.</p>
+  <p>Open <strong>Drive</strong> to steer with dual joysticks or WASD / arrow keys. Drag the left stick to drive and turn, switch between robot-relative and compass 360 steering with the globe toggle, and adjust driving speed with the right dial. Drag the right stick to aim Dash’s head, sweep the rainbow bar to change ear and chest LEDs, choose an eye ring pattern or expression, record custom voice clips with the microphone into slots 1–5, or switch between <strong>Drive</strong>, <strong>Gripper</strong>, and <strong>Launcher</strong> attachments. Connect Dash, select <strong>Bluetooth robot</strong>, and confirm the floor is clear to drive the physical robot.</p>
   <h2 id="dd-setup">Connect a classroom robot</h2>
   <ol>
     <li>Open this page directly in desktop Chrome or Edge over HTTPS or localhost. Turn on Bluetooth and the robot. Close Wonder or Blockly if it is already using the robot.</li>

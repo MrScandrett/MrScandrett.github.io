@@ -47,6 +47,29 @@
   let activeRun;
   let pose;
   let audio;
+  let attachment = 'drive';
+  let steerMode = 'robot';
+  let speedPct = 65;
+  let hue = 192;
+  let selectedSlot = 1;
+  const customClips = new Map();
+  let micRecording;
+  let micStream;
+  let micTimeout;
+  let micGeneration = 0;
+  let drivePointerId = null;
+  let headPointerId = null;
+  const driveVec = { x: 0, y: 0 };
+  const heldKeys = new Set();
+  let joyRaf = 0;
+  let lastFrameTime = 0;
+  let lastBleDriveMs = 0;
+  let lastBleHeadMs = 0;
+  let lastBleColorMs = 0;
+  let bleQueue = Promise.resolve();
+  let bubbleTimer = 0;
+  let ballRaf = 0;
+  let wiggleTimer = 0;
 
   function normalize(type, value) {
     const command = commands[type];
@@ -92,17 +115,27 @@
       (roaming && $('roam-target').value !== 'live');
     $('arm').disabled = busy;
     for (const block of $('palette').children) block.disabled = busy || projects[robot].steps.length >= maxSteps;
-    for (const id of ['hardware-mode','game-mode','game','start-game','controller']) $(id).disabled = busy;
+    for (const id of ['hardware-mode', 'game-mode', 'game', 'start-game']) $(id).disabled = busy;
     if (arcade) $('connect').disabled = true;
     for (const id of ['repeat', 'starter', 'load', 'clear']) $(id).disabled = busy;
     $('steps').inert = busy;
-    for (const id of ['program-mode', 'roam-mode', 'roam-target', 'apply-color', 'toggle-eye', 'play-sound']) {
+    for (const id of ['program-mode', 'roam-mode', 'roam-target', 'go-back', 'go-mic', 'go-hue', 'go-speed']) {
       $(id).disabled = busy;
+    }
+    const dotLock = robot !== 'dash';
+    $('roam-panel').dataset.robot = robot;
+    $('joy-drive').classList.toggle('is-disabled', dotLock || busy);
+    $('joy-drive').setAttribute('aria-disabled', String(dotLock || busy));
+    $('go-speed').disabled = busy || dotLock;
+    for (const button of $('roam-panel').querySelectorAll('[data-attachment], [data-steer]')) {
+      button.disabled = busy || dotLock;
+    }
+    for (const button of $('roam-panel').querySelectorAll('[data-emote], [data-eye-pattern], [data-sound-slot], [data-quick]')) {
+      button.disabled = busy || (dotLock && attachment !== 'drive');
     }
     $('roam-target').options[1].disabled = !connected;
     $('sim').hidden = roaming;
     $('run').hidden = roaming;
-    $('drive').hidden = robot !== 'dash';
     $('dot-help').hidden = robot === 'dash';
   }
 
@@ -178,6 +211,30 @@
       .map(([value, entry]) => new Option(entry.label, value)));
   }
 
+  const eyeMasks = { all: 0x0fff, smile: 0x01f0, sparkle: 0x0aaa, off: 0x0000 };
+
+  function renderEyeRing(group, mask, radius, innerRadius) {
+    if (!group) return;
+    const ns = 'http://www.w3.org/2000/svg';
+    const cx = Number(group.dataset.cx || 16);
+    const cy = Number(group.dataset.cy || 16);
+    if (!group.childElementCount) {
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * Math.PI * 2 - Math.PI / 2;
+        const line = document.createElementNS(ns, 'line');
+        line.setAttribute('x1', (cx + Math.cos(a) * innerRadius).toFixed(2));
+        line.setAttribute('y1', (cy + Math.sin(a) * innerRadius).toFixed(2));
+        line.setAttribute('x2', (cx + Math.cos(a) * radius).toFixed(2));
+        line.setAttribute('y2', (cy + Math.sin(a) * radius).toFixed(2));
+        group.append(line);
+      }
+    }
+    [...group.children].forEach((line, i) => {
+      const lit = Boolean(mask & (1 << i));
+      line.setAttribute('opacity', lit ? '1' : '0.06');
+    });
+  }
+
   function paint() {
     const bot = $('bot');
     bot.style.left = pose.x + '%';
@@ -185,13 +242,52 @@
     bot.style.setProperty('--heading', pose.heading + 'deg');
     bot.style.setProperty('--lamp', pose.color);
     bot.style.setProperty('--eye', pose.eye / 100);
+    bot.style.setProperty('--head-x', (pose.headPan / 90 * 5).toFixed(2) + 'px');
+    bot.style.setProperty('--head-y', (-pose.headTilt / 20 * 4).toFixed(2) + 'px');
+    bot.dataset.eyePattern = pose.eyePattern || 'all';
+    bot.dataset.gripper = attachment === 'gripper' ? (pose.gripper === 'closed' ? 'closed' : 'open') : 'none';
+
+    const avatarHead = $('go-avatar-head');
+    if (avatarHead) {
+      const px = (pose.headPan / 90 * 4.5).toFixed(2);
+      const py = (-pose.headTilt / 20 * 3.5).toFixed(2);
+      avatarHead.setAttribute('transform', `translate(${px} ${py})`);
+    }
+    for (const el of document.querySelectorAll('.dd-go-led-fill')) {
+      el.setAttribute('fill', pose.color);
+    }
+    const avatarEye = $('go-avatar-eye');
+    if (avatarEye) {
+      avatarEye.dataset.cx = '30';
+      avatarEye.dataset.cy = '22';
+      const mask = pose.eye === 0 ? 0x0000 : (eyeMasks[pose.eyePattern] ?? 0x0fff);
+      renderEyeRing(avatarEye, mask, 9.2, 6.2);
+    }
   }
 
   function resetMat() {
-    pose = { x: robot === 'dash' ? 30 : 50, y: robot === 'dash' ? 82 : 50, heading: 0, eye: 100, color: '#58deff' };
+    if (ballRaf) {
+      cancelAnimationFrame(ballRaf);
+      ballRaf = 0;
+    }
+    if ($('ball')) $('ball').hidden = true;
+    if ($('bot-bubble')) $('bot-bubble').hidden = true;
+    pose = {
+      x: robot === 'dash' ? 30 : 50,
+      y: robot === 'dash' ? 82 : 50,
+      heading: 0,
+      eye: 100,
+      color: '#58deff',
+      headPan: 0,
+      headTilt: 0,
+      eyePattern: 'all',
+      gripper: attachment === 'gripper' ? 'open' : 'none',
+      ballLoaded: false
+    };
     $('bot').dataset.robot = robot;
     $('gridlines').dataset.robot = robot;
     $('track').replaceChildren();
+    syncHeadKnob();
     paint();
   }
 
@@ -217,6 +313,10 @@
   }
 
   function setMode(freeRoam, game = false, hardware = false) {
+    if (!freeRoam || game || hardware) {
+      stopContinuousDrive();
+      stopMic();
+    }
     $('hardware').hidden = !hardware;
     document.querySelector('.dd-grid').hidden = hardware;
     $('hardware-mode').setAttribute('aria-pressed', String(hardware));
@@ -231,6 +331,7 @@
     $('roam-mode').setAttribute('aria-pressed', String(roaming && !game));
     $('program-panel').hidden = roaming;
     $('roam-panel').hidden = !roaming || game;
+    document.querySelector('.dd-grid').dataset.mode = (roaming && !game) ? 'roam' : (game ? 'arcade' : 'program');
     $('progress').textContent = roaming ? 'Free Roam ready.' : 'Program ready.';
     refreshControls();
   }
@@ -238,6 +339,7 @@
   $('hardware-mode').onclick = () => setMode(false, false, true);
   $('program-mode').addEventListener('click', () => setMode(false));
   $('roam-mode').addEventListener('click', () => setMode(true));
+  $('go-back').addEventListener('click', () => setMode(false));
   $('roam-target').addEventListener('change', () => {
     $('arm').checked = false;
     refreshControls();
@@ -268,26 +370,6 @@
     const target = event.target.closest('li');
     insertBlock(event.dataTransfer.getData('application/x-dash-block'), target ? [...$('steps').children].indexOf(target) : undefined);
   });
-  $('controller').onchange = () => {
-    const swipe = $('controller').value === 'swipe';
-    $('swipe').hidden = !swipe;
-    document.querySelector('.dd-dpad').hidden = swipe;
-    $('pad-help').hidden = swipe;
-  };
-  let origin;
-  $('swipe').onpointerdown = event => {
-    if (!event.isPrimary) return;
-    origin = [event.clientX,event.clientY];
-    $('swipe').setPointerCapture(event.pointerId);
-  };
-  $('swipe').onpointercancel = () => { origin = null; };
-  $('swipe').onpointerup = event => {
-    if (!origin || !event.isPrimary) return;
-    const dx = event.clientX-origin[0], dy = event.clientY-origin[1];
-    origin = null;
-    if (Math.max(Math.abs(dx),Math.abs(dy)) < 12) return;
-    drive(Math.abs(dx)>Math.abs(dy) ? (dx>0?'right':'left') : (dy>0?'reverse':'forward'));
-  };
 
   function resetGame() {
     ++gameVersion;
@@ -371,6 +453,7 @@
     device = undefined;
     $('arm').checked = false;
     $('roam-target').value = 'sim';
+    stopContinuousDrive();
     if (activeRun?.live) activeRun.abort();
     $('link').textContent = 'Bluetooth disconnected. Reconnect to run on the robot.';
     refreshControls();
@@ -614,62 +697,721 @@
     }
   }
 
-  const directionButtons = [...$('drive').querySelectorAll('[data-direction]')];
-  const driveKeys = {
-    arrowup: 'forward', w: 'forward',
-    arrowleft: 'left', a: 'left',
-    arrowdown: 'reverse', s: 'reverse',
-    arrowright: 'right', d: 'right'
+  const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+
+  function queueBle(packet) {
+    if (!writeCommand || $('roam-target').value !== 'live' || arcade) return Promise.resolve();
+    const bytes = Uint8Array.from(packet);
+    bleQueue = bleQueue.then(() => writeCommand(bytes)).catch(() => {
+      if (roaming && $('roam-target').value === 'live') {
+        $('progress').textContent = 'Bluetooth command failed. Check the robot and reconnect.';
+      }
+    });
+    return bleQueue;
+  }
+
+  function drivePacket(linear, angular) {
+    const lin = Math.round(clamp(linear, -600, 600));
+    const ang = Math.round(clamp(angular, -600, 600));
+    return [0x02, lin & 0xff, ang & 0xff, ((lin & 0x700) >> 8) | ((ang & 0x700) >> 5)];
+  }
+
+  function headYawPacket(deg) {
+    return [0x06, Math.round(clamp(deg, -53, 53)) & 0xff];
+  }
+
+  function headPitchPacket(deg) {
+    return [0x07, Math.round(clamp(deg, -5, 10)) & 0xff];
+  }
+
+  function eyePatternPacket(mask) {
+    return [0x09, (mask >> 8) & 0x0f, mask & 0xff];
+  }
+
+  function sendBleColor(hex) {
+    const now = performance.now();
+    if (now - lastBleColorMs < 85) return;
+    lastBleColorMs = now;
+    const rgb = hex.slice(1).match(/../g).map(channel => parseInt(channel, 16));
+    queueBle([0x03, ...rgb]);
+    queueBle([0x0b, ...rgb]);
+    queueBle([0x0c, ...rgb]);
+  }
+
+  function hslToHex(h, s = 100, l = 54) {
+    const hueDeg = ((h % 360) + 360) % 360;
+    const sat = s / 100;
+    const light = l / 100;
+    const a = sat * Math.min(light, 1 - light);
+    const channel = n => {
+      const k = (n + hueDeg / 30) % 12;
+      const color = light - a * Math.max(Math.min(k - 3, 9 - k, 1), -1);
+      return Math.round(255 * color).toString(16).padStart(2, '0');
+    };
+    return '#' + channel(0) + channel(8) + channel(4);
+  }
+
+  function ensureAudio() {
+    if (!window.AudioContext) return null;
+    audio ||= new AudioContext();
+    if (audio.state === 'suspended') audio.resume().catch(() => {});
+    return audio;
+  }
+
+  function playSynth(notes, wave = 'sine') {
+    const ctx = ensureAudio();
+    if (!ctx || ctx.state !== 'running') return;
+    const now = ctx.currentTime;
+    notes.forEach(([freq, offset, dur = .12, gain = .07]) => {
+      const osc = ctx.createOscillator();
+      const env = ctx.createGain();
+      const start = now + offset;
+      osc.type = wave;
+      osc.frequency.setValueAtTime(freq, start);
+      env.gain.setValueAtTime(gain, start);
+      env.gain.exponentialRampToValueAtTime(.001, start + dur);
+      osc.connect(env).connect(ctx.destination);
+      osc.start(start);
+      osc.stop(start + dur + .01);
+    });
+  }
+
+  function showBubble(text) {
+    const bubble = $('bot-bubble');
+    if (!bubble || !pose) return;
+    bubble.textContent = text;
+    bubble.style.left = pose.x + '%';
+    bubble.style.top = pose.y + '%';
+    bubble.hidden = false;
+    clearTimeout(bubbleTimer);
+    bubbleTimer = setTimeout(() => { bubble.hidden = true; }, 1300);
+  }
+
+  function syncColorUI() {
+    const pct = clamp(1 - hue / 360, 0, 1);
+    const hex = hslToHex(hue);
+    $('go-hue').value = String(Math.round(hue));
+    $('go-color-knob').style.top = (pct * 100).toFixed(1) + '%';
+    $('go-color-knob').style.background = hex;
+    if (pose) {
+      pose.color = hex;
+      paint();
+    }
+  }
+
+  function syncSpeedUI() {
+    const pct = (100 - speedPct) / 80;
+    const needleDeg = ((speedPct - 20) / 80) * 220 - 110;
+    $('go-speed').value = String(Math.round(speedPct));
+    $('go-speed-knob').style.top = (pct * 100).toFixed(1) + '%';
+    $('go-speed-knob').style.setProperty('--needle', needleDeg.toFixed(1) + 'deg');
+  }
+
+  function syncDriveKnob(nx = 0, ny = 0) {
+    const pad = $('joy-drive');
+    const knob = $('joy-drive-knob');
+    if (!pad || !knob) return;
+    const maxR = (pad.clientWidth || 160) * 0.31;
+    knob.style.setProperty('--kx', (nx * maxR).toFixed(1) + 'px');
+    knob.style.setProperty('--ky', (ny * maxR).toFixed(1) + 'px');
+  }
+
+  function syncHeadKnob() {
+    const pad = $('joy-head');
+    const knob = $('joy-head-knob');
+    if (!pad || !knob || !pose) return;
+    const maxR = (pad.clientWidth || 160) * 0.3;
+    const nx = pose.headPan / 90;
+    const ny = pose.headTilt >= 0 ? -pose.headTilt / 20 : -pose.headTilt / 10;
+    knob.style.setProperty('--kx', (nx * maxR).toFixed(1) + 'px');
+    knob.style.setProperty('--ky', (ny * maxR).toFixed(1) + 'px');
+  }
+
+  // Populate the 12-LED rings on the 4 eye pattern buttons once.
+  for (const button of document.querySelectorAll('.dd-go-eye-arc button')) {
+    const mask = eyeMasks[button.dataset.eyePattern] ?? 0x0fff;
+    renderEyeRing(button.querySelector('.dd-eye-ticks'), mask, 10.2, 7.6);
+  }
+
+  function isLiveMotionArmed() {
+    if ($('roam-target').value !== 'live') return true;
+    if (!writeCommand) return false;
+    if (!$('arm').checked) {
+      $('progress').textContent = 'Confirm Dash is in a clear floor area before driving.';
+      $('arm').focus();
+      return false;
+    }
+    return true;
+  }
+
+  function stopContinuousDrive() {
+    drivePointerId = null;
+    heldKeys.clear();
+    driveVec.x = 0;
+    driveVec.y = 0;
+    if (joyRaf) {
+      cancelAnimationFrame(joyRaf);
+      joyRaf = 0;
+    }
+    syncDriveKnob(0, 0);
+    if ($('roam-target').value === 'live' && writeCommand) {
+      queueBle(stopMotors);
+    }
+  }
+
+  function keyDriveVector() {
+    let x = 0;
+    let y = 0;
+    if (heldKeys.has('arrowleft') || heldKeys.has('a')) x -= 1;
+    if (heldKeys.has('arrowright') || heldKeys.has('d')) x += 1;
+    if (heldKeys.has('arrowup') || heldKeys.has('w')) y -= 1;
+    if (heldKeys.has('arrowdown') || heldKeys.has('s')) y += 1;
+    const len = Math.hypot(x, y);
+    if (len > 1) { x /= len; y /= len; }
+    return { x, y };
+  }
+
+  function stepDriveLoop(now) {
+    if (!roaming || arcade || robot !== 'dash' || activeRun || document.hidden) {
+      stopContinuousDrive();
+      return;
+    }
+    const vec = drivePointerId !== null ? driveVec : keyDriveVector();
+    const mag = Math.hypot(vec.x, vec.y);
+    if (mag < 0.12) {
+      if (drivePointerId !== null) {
+        lastFrameTime = now;
+        if ($('roam-target').value === 'live' && writeCommand && lastBleDriveMs) {
+          lastBleDriveMs = 0;
+          queueBle(stopMotors);
+        }
+        joyRaf = requestAnimationFrame(stepDriveLoop);
+        return;
+      }
+      stopContinuousDrive();
+      $('progress').textContent = 'Free Roam ready.';
+      return;
+    }
+    if (!isLiveMotionArmed()) {
+      stopContinuousDrive();
+      return;
+    }
+
+    const dt = lastFrameTime ? Math.min(0.05, (now - lastFrameTime) / 1000) : 0.016;
+    lastFrameTime = now;
+    const speedFactor = speedPct / 100;
+    let linearRatio = 0;
+    let angularRatio = 0;
+
+    if (steerMode === 'world') {
+      const targetDeg = Math.atan2(vec.x, -vec.y) * 180 / Math.PI;
+      const diff = ((targetDeg - pose.heading + 540) % 360) - 180;
+      const turnStep = 280 * dt;
+      if (Math.abs(diff) <= turnStep) pose.heading = targetDeg;
+      else pose.heading += Math.sign(diff) * turnStep;
+      const align = Math.max(0.2, Math.cos(diff * Math.PI / 180));
+      linearRatio = clamp(mag, 0, 1) * align;
+      angularRatio = clamp(diff / 90, -1, 1);
+    } else {
+      linearRatio = clamp(-vec.y, -1, 1);
+      angularRatio = clamp(vec.x, -1, 1);
+      pose.heading = (pose.heading + angularRatio * 170 * (0.55 + 0.45 * speedFactor) * dt) % 360;
+    }
+
+    const mat = $('gridlines');
+    const verticalScale = 28;
+    const horizontalScale = verticalScale * (mat.clientHeight || 200) / (mat.clientWidth || 440);
+    const speedCmPerSec = 18 * (0.25 + 0.9 * speedFactor);
+    const dist = (linearRatio * speedCmPerSec * dt) / 12;
+    const rad = pose.heading * Math.PI / 180;
+    const prevX = pose.x;
+    const prevY = pose.y;
+    pose.x = clamp(pose.x + Math.sin(rad) * dist * horizontalScale, 5, 95);
+    pose.y = clamp(pose.y - Math.cos(rad) * dist * verticalScale, 9, 91);
+
+    if (Math.hypot(pose.x - prevX, pose.y - prevY) > 0.01) {
+      const trail = $('track');
+      const last = trail.lastElementChild;
+      if (!last || Math.hypot(pose.x - parseFloat(last.style.left), pose.y - parseFloat(last.style.top)) > 1.4) {
+        const point = document.createElement('span');
+        point.className = 'dd-dot';
+        point.style.left = pose.x + '%';
+        point.style.top = pose.y + '%';
+        trail.append(point);
+        if (trail.childElementCount > 500) trail.firstElementChild.remove();
+      }
+    }
+
+    if (drivePointerId === null) syncDriveKnob(vec.x, vec.y);
+    paint();
+    $('progress').textContent = ($('roam-target').value === 'live' ? 'Robot' : 'Simulator') +
+      ' · ' + (steerMode === 'world' ? 'Compass' : 'Drive') + ' · Speed ' + Math.round(speedPct) + '%';
+
+    if ($('roam-target').value === 'live' && now - lastBleDriveMs >= 80) {
+      lastBleDriveMs = now;
+      const maxMm = 320 * speedFactor;
+      const maxAng = 320 * (0.5 + 0.5 * speedFactor);
+      queueBle(drivePacket(linearRatio * maxMm, -angularRatio * maxAng));
+    }
+
+    joyRaf = requestAnimationFrame(stepDriveLoop);
+  }
+
+  function ensureDriveLoop() {
+    if (!joyRaf) {
+      lastFrameTime = performance.now();
+      joyRaf = requestAnimationFrame(stepDriveLoop);
+    }
+  }
+
+  function padNormalized(pad, clientX, clientY) {
+    const rect = pad.getBoundingClientRect();
+    const maxR = rect.width * 0.32 || 50;
+    let dx = (clientX - (rect.left + rect.width / 2)) / maxR;
+    let dy = (clientY - (rect.top + rect.height / 2)) / maxR;
+    const len = Math.hypot(dx, dy);
+    if (len > 1) { dx /= len; dy /= len; }
+    return { x: dx, y: dy };
+  }
+
+  // Drive joystick pointer events
+  $('joy-drive').addEventListener('pointerdown', event => {
+    if (!event.isPrimary || event.button !== 0 || activeRun || robot !== 'dash') return;
+    if (!isLiveMotionArmed()) return;
+    drivePointerId = event.pointerId;
+    $('joy-drive').setPointerCapture(event.pointerId);
+    const vec = padNormalized($('joy-drive'), event.clientX, event.clientY);
+    driveVec.x = vec.x;
+    driveVec.y = vec.y;
+    syncDriveKnob(vec.x, vec.y);
+    ensureDriveLoop();
+  });
+  $('joy-drive').addEventListener('pointermove', event => {
+    if (event.pointerId !== drivePointerId) return;
+    const vec = padNormalized($('joy-drive'), event.clientX, event.clientY);
+    driveVec.x = vec.x;
+    driveVec.y = vec.y;
+    syncDriveKnob(vec.x, vec.y);
+  });
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+    $('joy-drive').addEventListener(type, event => {
+      if (event.pointerId === drivePointerId) stopContinuousDrive();
+    });
+  }
+
+  // Head Look joystick pointer + keyboard events
+  function setHeadAim(nx, ny) {
+    pose.headPan = Math.round(clamp(nx, -1, 1) * 90);
+    pose.headTilt = Math.round(ny < 0 ? -ny * 20 : -ny * 10);
+    syncHeadKnob();
+    paint();
+    $('progress').textContent = `Head aim · Pan ${pose.headPan}° · Tilt ${pose.headTilt}°`;
+    const now = performance.now();
+    if ($('roam-target').value === 'live' && now - lastBleHeadMs >= 80) {
+      lastBleHeadMs = now;
+      queueBle(headYawPacket(pose.headPan));
+      queueBle(headPitchPacket(pose.headTilt));
+    }
+  }
+
+  $('joy-head').addEventListener('pointerdown', event => {
+    if (!event.isPrimary || event.button !== 0 || activeRun) return;
+    headPointerId = event.pointerId;
+    $('joy-head').setPointerCapture(event.pointerId);
+    const vec = padNormalized($('joy-head'), event.clientX, event.clientY);
+    setHeadAim(vec.x, vec.y);
+  });
+  $('joy-head').addEventListener('pointermove', event => {
+    if (event.pointerId !== headPointerId) return;
+    const vec = padNormalized($('joy-head'), event.clientX, event.clientY);
+    setHeadAim(vec.x, vec.y);
+  });
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+    $('joy-head').addEventListener(type, event => {
+      if (event.pointerId === headPointerId) headPointerId = null;
+    });
+  }
+  $('joy-head').addEventListener('dblclick', () => setHeadAim(0, 0));
+  $('joy-head').addEventListener('keydown', event => {
+    if (event.key === '0' || event.key === 'Enter') {
+      event.preventDefault();
+      setHeadAim(0, 0);
+      return;
+    }
+    const step = { ArrowLeft: [-15, 0], ArrowRight: [15, 0], ArrowUp: [0, 5], ArrowDown: [0, -5] }[event.key];
+    if (!step) return;
+    event.preventDefault();
+    pose.headPan = clamp(pose.headPan + step[0], -90, 90);
+    pose.headTilt = clamp(pose.headTilt + step[1], -10, 20);
+    syncHeadKnob();
+    paint();
+    $('progress').textContent = `Head aim · Pan ${pose.headPan}° · Tilt ${pose.headTilt}°`;
+  });
+
+  // Vertical rainbow color slider (direct pointer drag + native range input)
+  function updateHueFromPointer(clientY) {
+    const rect = $('go-color-track').getBoundingClientRect();
+    const frac = clamp((clientY - rect.top) / (rect.height || 1), 0, 1);
+    hue = Math.round((1 - frac) * 360);
+    syncColorUI();
+    sendBleColor(pose.color);
+    $('progress').textContent = `LED color · ${pose.color}`;
+  }
+  $('go-hue').addEventListener('pointerdown', event => {
+    if (!event.isPrimary) return;
+    $('go-hue').setPointerCapture(event.pointerId);
+    updateHueFromPointer(event.clientY);
+  });
+  $('go-hue').addEventListener('pointermove', event => {
+    if (event.buttons) updateHueFromPointer(event.clientY);
+  });
+  $('go-hue').addEventListener('input', () => {
+    hue = Number($('go-hue').value);
+    syncColorUI();
+    sendBleColor(pose.color);
+    $('progress').textContent = `LED color · ${pose.color}`;
+  });
+
+  // Vertical speedometer slider (direct pointer drag + native range input)
+  function updateSpeedFromPointer(clientY) {
+    const rect = $('go-speed-track').getBoundingClientRect();
+    const frac = clamp((clientY - rect.top) / (rect.height || 1), 0, 1);
+    speedPct = Math.round(100 - frac * 80);
+    syncSpeedUI();
+    $('progress').textContent = `Driving speed · ${speedPct}%`;
+  }
+  $('go-speed').addEventListener('pointerdown', event => {
+    if (!event.isPrimary || robot !== 'dash') return;
+    $('go-speed').setPointerCapture(event.pointerId);
+    updateSpeedFromPointer(event.clientY);
+  });
+  $('go-speed').addEventListener('pointermove', event => {
+    if (event.buttons && robot === 'dash') updateSpeedFromPointer(event.clientY);
+  });
+  $('go-speed').addEventListener('input', () => {
+    speedPct = Number($('go-speed').value);
+    syncSpeedUI();
+    $('progress').textContent = `Driving speed · ${speedPct}%`;
+  });
+
+  // Steering mode toggles (Robot-relative vs Compass 360)
+  for (const button of document.querySelectorAll('[data-steer]')) {
+    button.addEventListener('click', () => {
+      if (robot !== 'dash' || activeRun) return;
+      steerMode = button.dataset.steer;
+      for (const b of document.querySelectorAll('[data-steer]')) {
+        b.setAttribute('aria-pressed', String(b === button));
+      }
+      $('progress').textContent = steerMode === 'world'
+        ? 'Compass 360 steering active — push stick in the mat direction to steer.'
+        : 'Robot-relative steering active.';
+    });
+  }
+
+  // Eye LED pattern arc
+  for (const button of document.querySelectorAll('[data-eye-pattern]')) {
+    button.addEventListener('click', () => {
+      if (activeRun) return;
+      const patternName = button.dataset.eyePattern;
+      pose.eyePattern = patternName;
+      pose.eye = patternName === 'off' ? 0 : 100;
+      for (const b of document.querySelectorAll('[data-eye-pattern]')) {
+        b.setAttribute('aria-pressed', String(b === button));
+      }
+      paint();
+      if ($('roam-target').value === 'live') {
+        queueBle(eyePatternPacket(eyeMasks[patternName] ?? 0x0fff));
+      }
+      $('progress').textContent = `Eye pattern · ${button.title}`;
+    });
+  }
+
+  // Emotes
+  const emoteActions = {
+    happy: { label: 'Happy', bubble: 'Yay!', pan: 0, tilt: 12, notes: [[523, 0], [659, .1], [784, .2]] },
+    curious: { label: 'Curious', bubble: 'Hmm?', pan: 35, tilt: 8, notes: [[392, 0], [523, .14, .18]] },
+    surprised: { label: 'Surprised', bubble: 'Whoa!', pan: 0, tilt: 20, notes: [[330, 0, .08], [660, .09, .16]] },
+    grumpy: { label: 'Grumpy', bubble: 'Grr!', pan: -25, tilt: -8, notes: [[196, 0, .16], [165, .16, .2]], wave: 'sawtooth' }
+  };
+  for (const button of document.querySelectorAll('[data-emote]')) {
+    button.addEventListener('click', () => {
+      if (activeRun) return;
+      const cfg = emoteActions[button.dataset.emote];
+      if (!cfg) return;
+      pose.headPan = cfg.pan;
+      pose.headTilt = cfg.tilt;
+      syncHeadKnob();
+      paint();
+      showBubble(cfg.bubble);
+      playSynth(cfg.notes, cfg.wave || 'sine');
+      if ($('roam-target').value === 'live') {
+        queueBle(headYawPacket(cfg.pan));
+        queueBle(headPitchPacket(cfg.tilt));
+      }
+      $('progress').textContent = `Expression · ${cfg.label}`;
+    });
+  }
+
+  // Sound slots 1-5 + Mic recording
+  const slotPresets = {
+    1: { name: 'Laser', code: 'SYSTLASER', notes: [[880, 0, .07], [440, .06, .12]], wave: 'sawtooth' },
+    2: { name: 'Horn', code: 'SYSTHORN', notes: [[311, 0, .14], [311, .16, .2]], wave: 'triangle' },
+    3: { name: 'Birthday', code: 'SYSTBIRTHDAY', notes: [[262, 0], [262, .14], [294, .28], [262, .42], [349, .56], [330, .7]] },
+    4: { name: 'Boing', code: 'SYSTBOING', notes: [[240, 0, .08], [480, .08, .12], [360, .2, .14]] },
+    5: { name: 'Woohoo', code: 'SYSTWOOHOO', notes: [[440, 0, .09], [587, .09, .09], [784, .18, .2]] }
   };
 
+  function playSlot(slot) {
+    const clip = customClips.get(slot);
+    if (clip) {
+      const player = new Audio(clip.url);
+      player.play().catch(() => {});
+      showBubble('Clip ' + slot);
+      $('progress').textContent = `Playing recorded clip in slot ${slot}.`;
+      return;
+    }
+    const preset = slotPresets[slot];
+    if (!preset) return;
+    if ($('roam-target').value === 'live') {
+      queueBle([24, ...new TextEncoder().encode(preset.code)]);
+    } else {
+      playSynth(preset.notes, preset.wave || 'sine');
+    }
+    showBubble(preset.name + '!');
+    $('progress').textContent = `Sound ${slot} · ${preset.name}`;
+  }
+
+  for (const button of document.querySelectorAll('[data-sound-slot]')) {
+    button.addEventListener('click', () => {
+      if (activeRun) return;
+      selectedSlot = Number(button.dataset.soundSlot);
+      for (const b of document.querySelectorAll('[data-sound-slot]')) {
+        b.setAttribute('aria-pressed', String(b === button));
+      }
+      playSlot(selectedSlot);
+    });
+  }
+
+  function stopMic() {
+    micGeneration++;
+    clearTimeout(micTimeout);
+    if (micRecording?.state === 'recording') micRecording.stop();
+    micStream?.getTracks().forEach(track => track.stop());
+    micStream = null;
+    if ($('go-mic')) $('go-mic').setAttribute('aria-pressed', 'false');
+  }
+
+  $('go-mic').addEventListener('click', async () => {
+    if (activeRun) return;
+    if (micRecording?.state === 'recording') {
+      stopMic();
+      return;
+    }
+    if (!(navigator.mediaDevices?.getUserMedia && window.MediaRecorder)) {
+      playSynth([[523, 0, .08], [659, .09, .12]]);
+      $('progress').textContent = 'Microphone unavailable here. Tap slots 1–5 to play built-in sounds.';
+      return;
+    }
+    const gen = ++micGeneration;
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (gen !== micGeneration) {
+        stream.getTracks().forEach(t => t.stop());
+        return;
+      }
+      micStream = stream;
+      const recorder = new MediaRecorder(stream);
+      const chunks = [];
+      micRecording = recorder;
+      recorder.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+      recorder.onstop = () => {
+        stream.getTracks().forEach(t => t.stop());
+        micStream = null;
+        $('go-mic').setAttribute('aria-pressed', 'false');
+        if (chunks.length) {
+          const prev = customClips.get(selectedSlot);
+          if (prev?.url) URL.revokeObjectURL(prev.url);
+          const blob = new Blob(chunks, { type: recorder.mimeType });
+          const url = URL.createObjectURL(blob);
+          customClips.set(selectedSlot, { url, blob });
+          const slotBtn = document.querySelector(`[data-sound-slot="${selectedSlot}"]`);
+          if (slotBtn) slotBtn.dataset.hasClip = 'true';
+          $('progress').textContent = `Saved voice clip to slot ${selectedSlot}. Tap ${selectedSlot} to play it.`;
+        }
+      };
+      recorder.start();
+      $('go-mic').setAttribute('aria-pressed', 'true');
+      $('progress').textContent = `Recording voice clip for slot ${selectedSlot}… Tap mic again to finish.`;
+      micTimeout = setTimeout(() => {
+        if (recorder.state === 'recording') recorder.stop();
+      }, 3000);
+    } catch {
+      stopMic();
+      playSynth([[523, 0, .08], [659, .09, .12]]);
+      $('progress').textContent = 'Microphone permission unavailable. Tap slots 1–5 for built-in sounds.';
+    }
+  });
+
+  // Attachment modes (DRIVE / GRIPPER / LAUNCHER) + 3 Quick Action buttons
+  const quickIcons = {
+    bye: '<svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="21" r="10.5" fill="#2cc2e3"/><circle cx="18" cy="19" r="5" fill="#0d1c30" stroke="#76efff" stroke-width="1.4"/><rect x="17" y="4" width="16" height="10" rx="5" fill="#ffffff"/><text x="25" y="11" text-anchor="middle" font-size="6.4" font-weight="800" fill="#201936">Bye!</text></svg>',
+    wiggle: '<svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="19" r="11" fill="#2cc2e3"/><circle cx="18" cy="17" r="5.5" fill="#0d1c30" stroke="#a6f7ff" stroke-width="1.5"/><path d="M5 14c-2 3-2 7 0 10M31 14c2 3 2 7 0 10" fill="none" stroke="#ffdf73" stroke-width="2" stroke-linecap="round"/></svg>',
+    hi: '<svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="21" r="10.5" fill="#2cc2e3"/><circle cx="18" cy="19" r="5" fill="#0d1c30" stroke="#76efff" stroke-width="1.4"/><rect x="20" y="4" width="13" height="10" rx="5" fill="#ffffff"/><text x="26.5" y="11" text-anchor="middle" font-size="7" font-weight="800" fill="#201936">Hi!</text></svg>',
+    open: '<svg viewBox="0 0 36 36" aria-hidden="true"><path d="M9 12c-3 4-3 10 1 13l5-3M27 12c3 4 3 10-1 13l-5-3" fill="none" stroke="#18223d" stroke-width="2.6" stroke-linecap="round"/><rect x="12" y="21" width="12" height="5" rx="2.5" fill="#18223d"/></svg>',
+    grab: '<svg viewBox="0 0 36 36" aria-hidden="true"><path d="M13 11c-2 4-2 9 2 12M23 11c2 4 2 9-2 12" fill="none" stroke="#0c2033" stroke-width="2.6" stroke-linecap="round"/><circle cx="18" cy="17" r="4" fill="#ffdf73"/></svg>',
+    release: '<svg viewBox="0 0 36 36" aria-hidden="true"><path d="M8 15l5-5m15 5-5-5M18 10v14m-4-4 4 4 4-4" fill="none" stroke="#18223d" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    load: '<svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="15" r="6" fill="#ff4d6d" stroke="#ffffff" stroke-width="1.5"/><path d="M10 25h16" stroke="#18223d" stroke-width="3" stroke-linecap="round"/></svg>',
+    launch: '<svg viewBox="0 0 36 36" aria-hidden="true"><path d="M11 25L24 12m0 0h-8m8 0v8" fill="none" stroke="#0c2033" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="26" cy="10" r="3.5" fill="#ff4d6d"/></svg>',
+    clear: '<svg viewBox="0 0 36 36" aria-hidden="true"><path d="M12 12l12 12M24 12L12 24" stroke="#18223d" stroke-width="2.6" stroke-linecap="round"/></svg>'
+  };
+
+  function doWiggle() {
+    clearInterval(wiggleTimer);
+    let step = 0;
+    const base = pose.heading;
+    playSynth([[392, 0, .07], [494, .07, .07], [392, .14, .07], [587, .21, .12]]);
+    showBubble('Wiggle!');
+    wiggleTimer = setInterval(() => {
+      const offsets = [-14, 14, -10, 10, 0];
+      pose.heading = base + offsets[step++];
+      paint();
+      if (step >= offsets.length) clearInterval(wiggleTimer);
+    }, 65);
+    $('progress').textContent = 'Wiggle dance!';
+  }
+
+  function setGripperState(state, released = false) {
+    pose.gripper = state;
+    paint();
+    playSynth(state === 'closed' ? [[320, 0, .08], [260, .08, .1]] : [[280, 0, .08], [420, .08, .1]]);
+    showBubble(released ? 'Released!' : (state === 'closed' ? 'Grabbed!' : 'Open!'));
+    $('progress').textContent = released ? 'Gripper released.' : (state === 'closed' ? 'Gripper closed.' : 'Gripper opened.');
+  }
+
+  function loadLauncherBall() {
+    pose.ballLoaded = true;
+    const ball = $('ball');
+    ball.style.left = pose.x + '%';
+    ball.style.top = pose.y + '%';
+    ball.hidden = false;
+    playSynth([[340, 0, .08], [460, .07, .09]]);
+    showBubble('Loaded!');
+    $('progress').textContent = 'Launcher loaded. Tap Launch! to fire.';
+  }
+
+  function fireLauncherBall() {
+    if (!pose.ballLoaded) loadLauncherBall();
+    pose.ballLoaded = false;
+    if (ballRaf) cancelAnimationFrame(ballRaf);
+    const ball = $('ball');
+    const startX = pose.x;
+    const startY = pose.y;
+    const rad = pose.heading * Math.PI / 180;
+    const mat = $('gridlines');
+    const vScale = 44;
+    const hScale = vScale * (mat.clientHeight || 200) / (mat.clientWidth || 440);
+    const start = performance.now();
+    playSynth([[640, 0, .06], [880, .05, .1], [320, .12, .16]], 'triangle');
+    showBubble('Launch!');
+    $('progress').textContent = 'Ball launched!';
+    function step(now) {
+      const t = Math.min(1, (now - start) / 420);
+      const ease = 1 - Math.pow(1 - t, 2);
+      ball.style.left = clamp(startX + Math.sin(rad) * ease * hScale, 3, 97) + '%';
+      ball.style.top = clamp(startY - Math.cos(rad) * ease * vScale, 4, 96) + '%';
+      ball.hidden = false;
+      if (t < 1) ballRaf = requestAnimationFrame(step);
+      else {
+        ballRaf = 0;
+        setTimeout(() => { if (!pose.ballLoaded) ball.hidden = true; }, 650);
+      }
+    }
+    ballRaf = requestAnimationFrame(step);
+  }
+
+  function clearLauncherBall() {
+    pose.ballLoaded = false;
+    if (ballRaf) { cancelAnimationFrame(ballRaf); ballRaf = 0; }
+    $('ball').hidden = true;
+    $('progress').textContent = 'Launcher cleared.';
+  }
+
+  const quickPresets = {
+    drive: [
+      { icon: 'bye', label: 'Say Bye', title: 'Bye!', run: () => { showBubble('Bye!'); playSynth([[587, 0, .1], [440, .11, .16]]); $('progress').textContent = 'Dash says Bye!'; } },
+      { icon: 'wiggle', label: 'Wiggle', title: 'Wiggle', run: doWiggle },
+      { icon: 'hi', label: 'Say Hi', title: 'Hi!', run: () => { showBubble('Hi!'); playSynth([[440, 0, .1], [587, .11, .16]]); $('progress').textContent = 'Dash says Hi!'; } }
+    ],
+    gripper: [
+      { icon: 'open', label: 'Open gripper jaws', title: 'Open jaws', run: () => setGripperState('open') },
+      { icon: 'grab', label: 'Grab with gripper', title: 'Grab', run: () => setGripperState('closed') },
+      { icon: 'release', label: 'Release gripper', title: 'Release', run: () => setGripperState('open', true) }
+    ],
+    launcher: [
+      { icon: 'load', label: 'Load launcher ball', title: 'Load ball', run: loadLauncherBall },
+      { icon: 'launch', label: 'Launch ball', title: 'Launch!', run: fireLauncherBall },
+      { icon: 'clear', label: 'Clear launcher', title: 'Clear', run: clearLauncherBall }
+    ]
+  };
+
+  function syncQuickActions() {
+    const set = quickPresets[attachment] || quickPresets.drive;
+    set.forEach((item, idx) => {
+      const btn = $('go-q' + (idx + 1));
+      if (!btn) return;
+      btn.setAttribute('aria-label', item.label);
+      btn.title = item.title;
+      btn.innerHTML = quickIcons[item.icon];
+    });
+  }
+
+  for (const button of document.querySelectorAll('[data-attachment]')) {
+    button.addEventListener('click', () => {
+      if (robot !== 'dash' || activeRun) return;
+      attachment = button.dataset.attachment;
+      for (const b of document.querySelectorAll('[data-attachment]')) {
+        b.setAttribute('aria-pressed', String(b === button));
+      }
+      pose.gripper = attachment === 'gripper' ? 'open' : 'none';
+      if (attachment !== 'launcher') clearLauncherBall();
+      syncQuickActions();
+      paint();
+      $('progress').textContent = `Attachment mode · ${attachment.toUpperCase()}`;
+    });
+  }
+
+  for (const idx of [0, 1, 2]) {
+    $('go-q' + (idx + 1)).addEventListener('click', () => {
+      if (activeRun) return;
+      quickPresets[attachment]?.[idx]?.run();
+    });
+  }
+
+  // Arcade Star Patrol discrete step helper (kept for Arcade mode)
   async function roam(step, hold) {
     if (!roaming || activeRun || connecting || document.hidden) return;
     const motion = commands[step.type].motion;
     if (motion && robot !== 'dash') return;
-    const live = !arcade && $('roam-target').value === 'live';
-    if (live && !writeCommand) return;
-    if (live && motion && !$('arm').checked) {
-      $('progress').textContent = 'Confirm Dash is in a clear floor area before driving.';
-      $('arm').focus();
-      return;
-    }
-    if (!live && step.type === 'sound' && window.AudioContext) {
-      audio ||= new AudioContext();
-      audio.resume().catch(() => {});
-    }
 
     const controller = new AbortController();
-    controller.live = live;
+    controller.live = false;
     controller.roam = true;
     const { signal } = controller;
-    const writer = live ? writeCommand : null;
-    const send = writer ? packet => writer(Uint8Array.from(packet)) : null;
     activeRun = controller;
     heldDirection = hold;
-    const direction = directionButtons.find(button => button.dataset.direction === step.type);
-    direction?.setAttribute('data-active', '');
-    $('progress').textContent = (live ? 'Robot' : 'Simulator') + ' · ' + commands[step.type].label;
+    $('progress').textContent = 'Arcade · ' + commands[step.type].label;
     refreshControls();
 
-    let message = 'Free Roam ready.';
+    let message = 'Arcade ready.';
     try {
       do {
         signal.throwIfAborted();
-        await execute(step, send, signal);
+        await execute(step, null, signal);
       } while (hold && heldDirection === hold);
     } catch {
-      message = signal.aborted ? 'Free Roam stopped.' : 'Bluetooth command failed. Check the robot and reconnect.';
+      message = 'Arcade stopped.';
     } finally {
-      if (send && motion && message !== 'Free Roam ready.') {
-        $('arm').checked = false;
-        try {
-          await send(stopMotors);
-        } catch {
-          message = 'Motor stop could not be confirmed. If Dash is moving, use its power button.';
-        }
-      }
       heldDirection = undefined;
-      direction?.removeAttribute('data-active');
       $('progress').textContent = message;
       activeRun = undefined;
       refreshControls();
@@ -682,34 +1424,21 @@
     return roam({ type: direction, value: turn ? 15 : 3 }, hold);
   }
 
-  function release(hold) {
-    if (heldDirection === hold) heldDirection = undefined;
-  }
-
-  for (const button of directionButtons) {
-    button.addEventListener('pointerdown', event => {
-      if (!event.isPrimary || event.button !== 0 || activeRun) return;
-      button.setPointerCapture(event.pointerId);
-      drive(button.dataset.direction, event.pointerId);
-    });
-    for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
-      button.addEventListener(type, event => release(event.pointerId));
-    }
-    button.addEventListener('click', event => {
-      if (event.detail === 0) drive(button.dataset.direction);
-    });
-  }
-
-  $('apply-color').addEventListener('click', () => roam({ type: 'color', value: $('roam-color').value }));
-  $('toggle-eye').addEventListener('click', () => roam({ type: 'eye', value: pose.eye ? 0 : 100 }));
-  $('play-sound').addEventListener('click', () => roam({ type: 'sound' }));
-
   function stop() {
+    stopContinuousDrive();
+    stopMic();
     if (!activeRun || activeRun.signal.aborted) return;
     activeRun.abort();
     $('progress').textContent = 'Stopping…';
     refreshControls();
   }
+
+  const driveKeys = {
+    arrowup: 'forward', w: 'forward',
+    arrowleft: 'left', a: 'left',
+    arrowdown: 'reverse', s: 'reverse',
+    arrowright: 'right', d: 'right'
+  };
 
   $('sim').addEventListener('click', () => run(false));
   $('run').addEventListener('click', () => run(true));
@@ -717,19 +1446,44 @@
   document.addEventListener('keydown', event => {
     if (event.key === 'Escape') stop();
     if (event.defaultPrevented || !roaming || robot !== 'dash' || event.ctrlKey || event.metaKey || event.altKey ||
-        event.target.closest?.('input, select, textarea, [contenteditable]')) return;
+        event.target.closest?.('input, select, textarea, [contenteditable], #dd-joy-head')) return;
     const key = event.key.toLowerCase();
     if (!Object.hasOwn(driveKeys, key)) return;
     event.preventDefault();
-    if (!event.repeat) drive(driveKeys[key], key);
+    if (arcade) {
+      if (!event.repeat) drive(driveKeys[key], key);
+      return;
+    }
+    if (!heldKeys.has(key)) {
+      heldKeys.add(key);
+      ensureDriveLoop();
+    }
   });
-  document.addEventListener('keyup', event => release(event.key.toLowerCase()));
+  document.addEventListener('keyup', event => {
+    const key = event.key.toLowerCase();
+    if (heldDirection === key) heldDirection = undefined;
+    if (heldKeys.delete(key) && heldKeys.size === 0 && drivePointerId === null) {
+      stopContinuousDrive();
+    }
+  });
   window.addEventListener('blur', () => {
+    stopContinuousDrive();
     if (activeRun?.roam) stop();
   });
+  window.addEventListener('pagehide', () => {
+    stopContinuousDrive();
+    stopMic();
+  });
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden && (activeRun?.live || activeRun?.roam)) stop();
+    if (document.hidden) {
+      stopContinuousDrive();
+      stopMic();
+      if (activeRun?.live || activeRun?.roam) stop();
+    }
   });
 
+  syncColorUI();
+  syncSpeedUI();
+  syncQuickActions();
   switchRobot();
 })();

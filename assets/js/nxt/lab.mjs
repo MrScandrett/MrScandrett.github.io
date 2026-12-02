@@ -4,47 +4,338 @@ import {drawRover} from './art.mjs';
 import {setupAdvanced} from './studio.mjs';
 import {drawWorld} from './world.mjs';
 import {setupExtras} from './extras.mjs';
+import {BLOCK_META,blockIconSvg,categoryIconSvg,startBlockSvg,loopIconSvg} from './nxt-g-icons.mjs';
 const $=id=>document.getElementById(id);
 const names={forward:'Drive forward',backward:'Drive backward',left:'Spin left',right:'Spin right',motorA:'Motor A',tone:'Play tone',wait:'Wait',touch:'Wait for touch'};
 const starters={hello:{version:1,repeat:1,steps:[{type:'forward',value:180},{type:'tone',value:440},{type:'backward',value:180}]},square:{version:1,repeat:4,steps:[{type:'forward',value:360},{type:'right',value:193}]},touch:{version:1,repeat:1,steps:[{type:'touch',value:10},{type:'forward',value:180},{type:'tone',value:660}]}};
+const starterTabs={hello:'Hello, robot.rbt',square:'Square experiment.rbt',touch:'Touch to go.rbt'};
 let project=structuredClone(starters.hello),connection=null,running=false,connecting=false,stopping=false,generation=0,trail=[],pose={x:0,y:0,a:-Math.PI/2},motion=null;
-let studio,extras;
-const icons={forward:'↑',backward:'↓',left:'↶',right:'↷',motorA:'⚙',tone:'♫',wait:'◷',touch:'◇'};
+let studio,extras,selectedIndex=0,activeCategory='all',currentTab=starterTabs.hello;
 const defaultValue=type=>type==='tone'?440:type==='touch'?10:type==='wait'?1:180;
 const encoders=[0,0,0];
-try {const saved=localStorage.getItem('nxt-lab-v1');if(saved)project=validateProject(JSON.parse(saved));}catch{$('save-note').textContent='Could not restore a saved project. Use Save project to keep a file copy.';}
+try {const saved=localStorage.getItem('nxt-lab-v1');if(saved){project=validateProject(JSON.parse(saved));currentTab='Saved project.rbt';}}catch{$('save-note').textContent='Could not restore a saved project. Use Save project to keep a file copy.';}
 const logLines=[];
 function log(bytes){logLines.push(Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join(' '));$('log').textContent=logLines.slice(-18).join('\n');}
 function status(s){$('status').textContent=s;}
 function persist(){try{localStorage.setItem('nxt-lab-v1',JSON.stringify(project));}catch{$('save-note').textContent='Browser storage unavailable. Use Save project to keep a file copy.';}}
 function code(){ $('code').textContent=`repeat ${project.repeat} times:\n`+project.steps.map((s,i)=>`  ${i+1}. ${names[s.type]} ${s.value}${['wait','touch'].includes(s.type)?' seconds':s.type==='tone'?' Hz (0.3 s)':' motor degrees'}`).join('\n'); }
-function sync(){const busy=running||connecting||stopping;for(const el of document.querySelectorAll('#steps button,#steps input,#palette button,#repeat,#load-starter,#open,#starter,#new-type,#power,#reset'))el.disabled=busy;$('run').disabled=busy;$('connect-usb').disabled=busy||!!connection;$('connect-bt').disabled=busy||!!connection;$('disconnect').disabled=busy||!connection;for(const b of document.querySelectorAll('[data-edge=true]'))b.disabled=true;$('run').textContent=connection?'Run on real NXT':'Run in simulator';$('mode').textContent=connection?'REAL NXT':'SIMULATOR';studio?.sync(busy);extras?.sync(busy);}
+function clearDropMarkers(){document.querySelectorAll('#steps .drop-before').forEach(el=>el.classList.remove('drop-before'));$('steps').classList.remove('drop-ready');}
+
+function sync(){
+  const busy=running||connecting||stopping;
+  for(const el of document.querySelectorAll('#steps button,#steps input,#palette button,.nxt-g-cat-btn,#repeat,#repeat-dec,#repeat-inc,#nxt-config-fields button,#nxt-config-fields input,#load-starter,#open,#starter,#power,#reset,.nxt-g-controller button:not([data-nxt-ctrl="stop"])'))el.disabled=busy;
+  $('run').disabled=busy;
+  $('connect-usb').disabled=busy||!!connection;
+  $('connect-bt').disabled=busy||!!connection;
+  $('disconnect').disabled=busy||!connection;
+  for(const b of document.querySelectorAll('[data-edge=true]'))b.disabled=true;
+  if(!busy){
+    $('repeat-dec').disabled=project.repeat<=1;
+    $('repeat-inc').disabled=project.repeat>=8;
+  }
+  $('run').textContent=connection?'Run on real NXT':'Run in simulator';
+  $('mode').textContent=connection?'REAL NXT':'SIMULATOR';
+  studio?.sync(busy);
+  extras?.sync(busy);
+}
+
+function updateLoopChrome(){
+  const wrap=$('nxt-loop-wrap');
+  wrap.classList.toggle('is-looping',project.repeat>1);
+  $('nxt-loop-badge').textContent=`×${project.repeat}`;
+  $('nxt-minimap').classList.toggle('is-looping',project.repeat>1);
+}
+
+function selectStep(i){
+  selectedIndex=Math.max(0,Math.min(project.steps.length-1,i));
+  document.querySelectorAll('#steps li').forEach((li,idx)=>li.classList.toggle('selected',idx===selectedIndex));
+  document.querySelectorAll('#nxt-minimap button').forEach((b,idx)=>b.classList.toggle('selected',idx===selectedIndex));
+  renderConfig();
+}
+
+function renderMinimap(){
+  const map=$('nxt-minimap');
+  map.replaceChildren();
+  project.steps.forEach((s,i)=>{
+    const meta=BLOCK_META[s.type],b=document.createElement('button');
+    b.type='button';
+    b.className='nxt-g-mini-tile'+(i===selectedIndex?' selected':'');
+    b.dataset.tone=meta.tone;
+    b.setAttribute('aria-label',`Select step ${i+1}: ${names[s.type]}`);
+    b.innerHTML=`<span>${String(i+1).padStart(2,'0')}</span><b>${meta.port}</b>`;
+    b.onclick=()=>{selectStep(i);$('steps').children[i]?.scrollIntoView({behavior:'smooth',inline:'nearest',block:'nearest'});};
+    map.append(b);
+  });
+  updateLoopChrome();
+}
+
+function renderConfig(){
+  const host=$('nxt-config-fields');
+  host.replaceChildren();
+  const s=project.steps[selectedIndex];
+  if(!s)return;
+  const meta=BLOCK_META[s.type];
+  const badge=document.createElement('div');
+  badge.className='nxt-g-cfg-badge';
+  badge.dataset.tone=meta.tone;
+  badge.innerHTML=`<span class="nxt-g-cfg-icon">${blockIconSvg(s.type)}</span><div><strong>${meta.panelTitle}</strong><span>Step ${selectedIndex+1} of ${project.steps.length}</span></div>`;
+
+  const col1=document.createElement('div');
+  col1.className='nxt-g-cfg-col';
+  if(['forward','backward','left','right'].includes(s.type)){
+    const portsRow=document.createElement('div');
+    portsRow.className='nxt-g-cfg-row';
+    portsRow.innerHTML='<span class="nxt-g-cfg-k">Port</span><span class="nxt-g-port-pills"><b>B</b><b>C</b></span>';
+    const dirRow=document.createElement('div');
+    dirRow.className='nxt-g-cfg-row';
+    const dirLabel=document.createElement('span');dirLabel.className='nxt-g-cfg-k';dirLabel.textContent='Direction';
+    const dirs=document.createElement('div');dirs.className='nxt-g-dir-group';
+    for(const [dir,glyph,title] of [['forward','↑','Drive forward'],['backward','↓','Drive backward'],['left','↶','Spin left'],['right','↷','Spin right']]){
+      const btn=document.createElement('button');
+      btn.type='button';btn.textContent=glyph;btn.title=title;btn.setAttribute('aria-label',title);
+      btn.setAttribute('aria-pressed',String(s.type===dir));
+      btn.onclick=()=>{s.type=dir;persist();render();};
+      dirs.append(btn);
+    }
+    dirRow.append(dirLabel,dirs);
+    col1.append(portsRow,dirRow);
+  }else if(s.type==='motorA'){
+    col1.innerHTML='<div class="nxt-g-cfg-row"><span class="nxt-g-cfg-k">Port</span><span class="nxt-g-port-pills"><b>A</b> Attachment</span></div><div class="nxt-g-cfg-row"><span class="nxt-g-cfg-k">Next</span><span class="nxt-g-cfg-pill">Brake</span></div>';
+  }else if(s.type==='tone'){
+    const r1=document.createElement('div');r1.className='nxt-g-cfg-row';
+    r1.innerHTML='<span class="nxt-g-cfg-k">Action</span><span class="nxt-g-cfg-pill">Tone · 0.3 s</span>';
+    const r2=document.createElement('div');r2.className='nxt-g-cfg-row';
+    const playBtn=document.createElement('button');playBtn.type='button';playBtn.textContent='♪ Preview tone';
+    playBtn.onclick=()=>{studio?.unlockAudio();studio?.playTone(s.value,280);};
+    r2.append(playBtn);
+    col1.append(r1,r2);
+  }else if(s.type==='wait'){
+    col1.innerHTML='<div class="nxt-g-cfg-row"><span class="nxt-g-cfg-k">Control</span><span class="nxt-g-cfg-pill">Time delay</span></div><div class="nxt-g-cfg-row"><span class="nxt-g-cfg-k">Limit</span><span>1–10 seconds</span></div>';
+  }else if(s.type==='touch'){
+    const r1=document.createElement('div');r1.className='nxt-g-cfg-row';
+    r1.innerHTML='<span class="nxt-g-cfg-k">Port</span><span class="nxt-g-port-pills"><b>1</b> Touch</span>';
+    const r2=document.createElement('label');r2.className='nxt-g-cfg-check';
+    const cb=document.createElement('input');cb.type='checkbox';cb.dataset.cfgSimTouch='1';cb.checked=$('sim-touch').checked;
+    cb.onchange=()=>{$('sim-touch').checked=cb.checked;};
+    r2.append(cb,'Simulated touch pressed');
+    col1.append(r1,r2);
+  }
+
+  const col2=document.createElement('div');
+  col2.className='nxt-g-cfg-col';
+  if(meta.unit==='°'){
+    const pRow=document.createElement('label');pRow.className='nxt-g-cfg-row';
+    const pk=document.createElement('span');pk.className='nxt-g-cfg-k';pk.textContent='Power';
+    const pRange=document.createElement('input');pRange.type='range';pRange.min='15';pRange.max='60';pRange.value=$('power').value;pRange.dataset.cfgPower='1';pRange.setAttribute('aria-label','Motor power percentage');
+    const pOut=document.createElement('output');pOut.dataset.cfgPowerOut='1';pOut.textContent=$('power').value+'%';
+    pRange.oninput=()=>{$('power').value=pRange.value;$('power-out').value=pRange.value+'%';pOut.textContent=pRange.value+'%';};
+    pRow.append(pk,pRange,pOut);
+    col2.append(pRow);
+  }
+
+  const vRow=document.createElement('div');vRow.className='nxt-g-cfg-row';
+  const vk=document.createElement('span');vk.className='nxt-g-cfg-k';vk.textContent=meta.unit==='Hz'?'Pitch':meta.unit==='s'?'Timeout':'Duration';
+  const vRange=document.createElement('input');vRange.type='range';vRange.min=String(meta.min);vRange.max=String(meta.max);vRange.value=String(s.value);vRange.setAttribute('aria-label',`${meta.panelTitle} slider`);
+  const vNum=document.createElement('input');vNum.type='number';vNum.min=String(meta.min);vNum.max=String(meta.max);vNum.value=String(s.value);vNum.setAttribute('aria-label',`${meta.panelTitle} value`);
+  const vUnit=document.createElement('span');vUnit.textContent=meta.unit;
+  const applyVal=(raw)=>{
+    const n=Number(raw);
+    if(!Number.isInteger(n)||n<meta.min||n>meta.max)return false;
+    s.value=n;vRange.value=String(n);vNum.value=String(n);
+    const stepInput=$('steps').children[selectedIndex]?.querySelector('input[type=number]');
+    if(stepInput)stepInput.value=String(n);
+    persist();code();
+    return true;
+  };
+  vRange.oninput=()=>applyVal(Math.round(Number(vRange.value)));
+  vNum.onchange=()=>{if(!applyVal(vNum.value)){vNum.value=String(s.value);status(`Use a whole number from ${meta.min} to ${meta.max}.`);}};
+  vRow.append(vk,vRange,vNum,vUnit);
+  col2.append(vRow);
+
+  const presets=document.createElement('div');presets.className='nxt-g-cfg-presets';
+  for(const item of meta.presets){
+    const [val,label]=Array.isArray(item)?item:[item,`${item}${meta.unit}`];
+    const chip=document.createElement('button');chip.type='button';chip.textContent=label;
+    if(s.value===val)chip.classList.add('is-current');
+    chip.onclick=()=>{applyVal(val);renderConfig();};
+    presets.append(chip);
+  }
+  col2.append(presets);
+
+  host.append(badge,col1,col2);
+}
+
 function render(){
+  selectedIndex=Math.max(0,Math.min(project.steps.length-1,selectedIndex));
+  $('nxt-program-tab').textContent=currentTab;
   $('steps').replaceChildren();
   project.steps.forEach((s,i)=>{
-    const li=document.createElement('li'),row=document.createElement('div');li.dataset.type=s.type;row.className='step-row';
-    const title=document.createElement('span');title.className='step-name';const icon=document.createElement('span');icon.className='step-icon';icon.setAttribute('aria-hidden','true');icon.textContent=icons[s.type];title.append(icon,document.createTextNode(names[s.type]));row.append(title);
-    const label=document.createElement('label'),input=document.createElement('input');input.type='number';input.min=s.type==='tone'?200:1;input.max=['wait','touch'].includes(s.type)?10:s.type==='tone'?2000:720;input.value=s.value;input.setAttribute('aria-label',`${names[s.type]} value, step ${i+1}`);
-    input.addEventListener('change',()=>{const n=Number(input.value);if(!Number.isInteger(n)||n<Number(input.min)||n>Number(input.max)){input.value=s.value;status(`Use a whole number from ${input.min} to ${input.max}.`);return;}s.value=n;persist();code();});
-    label.append(input,document.createTextNode(['wait','touch'].includes(s.type)?'s':s.type==='tone'?'Hz':'°'));row.append(label);
-    for(const [text,desc,fn,disabled] of [ ['↑','Move up',()=>{[project.steps[i-1],project.steps[i]]=[s,project.steps[i-1]];},i===0],['↓','Move down',()=>{[project.steps[i+1],project.steps[i]]=[s,project.steps[i+1]];},i===project.steps.length-1],['×','Remove',()=>project.steps.splice(i,1),project.steps.length===1] ]){
-      const b=document.createElement('button');b.textContent=text;b.type='button';b.setAttribute('aria-label',`${desc} step ${i+1}`);b.dataset.edge=String(disabled);b.addEventListener('click',()=>{fn();render();persist();const rows=$('steps').children,j=Math.min(rows.length-1,Math.max(0,desc==='Move up'?i-1:desc==='Move down'?i+1:i));const again=rows[j]?.querySelector(`button[aria-label^="${desc}"]:not(:disabled)`)||rows[j]?.querySelector('button:not(:disabled)');again?.focus();});row.append(b);
+    const meta=BLOCK_META[s.type],li=document.createElement('li');
+    li.className='nxt-g-block'+(i===selectedIndex?' selected':'');
+    li.dataset.type=s.type;
+    li.dataset.tone=meta.tone;
+    li.draggable=true;
+    li.addEventListener('click',e=>{if(!e.target.closest('button,input'))selectStep(i);});
+
+    const head=document.createElement('div');head.className='nxt-g-block-head';
+    const num=document.createElement('span');num.className='nxt-g-step-num';num.textContent=String(i+1).padStart(2,'0');
+    const port=document.createElement('span');port.className='nxt-g-port-badge';port.textContent=meta.port;
+    head.append(num,port);
+
+    const body=document.createElement('div');body.className='nxt-g-block-body';
+    const icon=document.createElement('span');icon.className='nxt-g-block-icon';icon.innerHTML=blockIconSvg(s.type);
+    const title=document.createElement('span');title.className='nxt-g-block-title';title.textContent=meta.label;
+    body.append(icon,title);
+
+    const valBar=document.createElement('div');valBar.className='nxt-g-block-val';
+    const label=document.createElement('label'),input=document.createElement('input');
+    input.type='number';input.min=meta.min;input.max=meta.max;input.value=s.value;
+    input.setAttribute('aria-label',`${names[s.type]} value, step ${i+1}`);
+    input.addEventListener('focus',()=>{if(selectedIndex!==i)selectStep(i);});
+    input.addEventListener('change',()=>{
+      const n=Number(input.value);
+      if(!Number.isInteger(n)||n<meta.min||n>meta.max){input.value=s.value;status(`Use a whole number from ${meta.min} to ${meta.max}.`);return;}
+      s.value=n;persist();code();if(selectedIndex===i)renderConfig();
+    });
+    label.append(input,document.createTextNode(meta.unit));
+    valBar.append(label);
+
+    const actions=document.createElement('div');actions.className='nxt-g-block-actions';
+    for(const [text,desc,fn,disabled] of [
+      ['◀','Move up',()=>{[project.steps[i-1],project.steps[i]]=[s,project.steps[i-1]];selectedIndex=i-1;},i===0],
+      ['▶','Move down',()=>{[project.steps[i+1],project.steps[i]]=[s,project.steps[i+1]];selectedIndex=i+1;},i===project.steps.length-1],
+      ['×','Remove',()=>{project.steps.splice(i,1);selectedIndex=Math.min(i,project.steps.length-1);},project.steps.length===1]
+    ]){
+      const b=document.createElement('button');b.textContent=text;b.type='button';
+      b.setAttribute('aria-label',`${desc} step ${i+1}`);b.title=`${desc} step ${i+1}`;
+      b.dataset.edge=String(disabled);
+      b.addEventListener('click',()=>{
+        fn();render();persist();
+        const rows=$('steps').children,j=Math.min(rows.length-1,Math.max(0,desc==='Move up'?i-1:desc==='Move down'?i+1:i));
+        const again=rows[j]?.querySelector(`button[aria-label^="${desc}"]:not(:disabled)`)||rows[j]?.querySelector('button:not(:disabled)');
+        again?.focus();
+      });
+      actions.append(b);
     }
-    li.append(row);$('steps').append(li);
+
+    li.ondragstart=e=>{
+      if(running||connecting||stopping||e.target.closest('button,input')){e.preventDefault();return;}
+      e.dataTransfer.setData('application/x-nxt-reorder',String(i));
+      e.dataTransfer.effectAllowed='move';
+      li.classList.add('is-dragging');
+    };
+    li.ondragend=()=>{clearDropMarkers();li.classList.remove('is-dragging');};
+    li.ondragover=e=>{
+      if(e.dataTransfer.types.includes('application/x-nxt-step')||e.dataTransfer.types.includes('application/x-nxt-reorder')){
+        e.preventDefault();clearDropMarkers();li.classList.add('drop-before');
+      }
+    };
+    li.ondrop=e=>{
+      const addType=e.dataTransfer.getData('application/x-nxt-step');
+      const fromStr=e.dataTransfer.getData('application/x-nxt-reorder');
+      clearDropMarkers();
+      if(addType&&names[addType]){e.preventDefault();e.stopPropagation();insertStep(addType,i);return;}
+      if(fromStr!==''){
+        e.preventDefault();e.stopPropagation();
+        const from=Number(fromStr);
+        if(Number.isInteger(from)&&from>=0&&from<project.steps.length&&from!==i){
+          const [moved]=project.steps.splice(from,1);
+          const target=from<i?i-1:i;
+          project.steps.splice(target,0,moved);
+          selectedIndex=target;persist();render();
+        }
+      }
+    };
+
+    li.append(head,body,valBar,actions);
+    $('steps').append(li);
   });
-  $('repeat').value=project.repeat;code();sync();for(const b of document.querySelectorAll('[data-edge=true]'))b.disabled=true;
+  $('repeat').value=project.repeat;
+  code();renderMinimap();renderConfig();sync();
 }
+
+// Start block & loop container icons + category rail
+$('nxt-start-icon').innerHTML=startBlockSvg();
+$('nxt-loop-icon').innerHTML=loopIconSvg();
+for(const btn of document.querySelectorAll('.nxt-g-cat-btn')){
+  btn.innerHTML=categoryIconSvg(btn.dataset.cat);
+  btn.onclick=()=>{
+    activeCategory=btn.dataset.cat;
+    document.querySelectorAll('.nxt-g-cat-btn').forEach(b=>b.setAttribute('aria-pressed',String(b===btn)));
+    document.querySelectorAll('#palette .nxt-block').forEach(tile=>{
+      tile.hidden=activeCategory!=='all'&&tile.dataset.category!==activeCategory;
+    });
+  };
+}
+
 // Block tray: tap a block to append it, or drag it onto a step to insert it before that step.
-function insertStep(type,index=project.steps.length){if(running||connecting||stopping||!names[type])return;if(project.steps.length>=40){status('Maximum 40 steps.');return;}project.steps.splice(index,0,{type,value:defaultValue(type)});persist();render();$('steps').children[index]?.scrollIntoView({block:'nearest'});$('progress').textContent=`Added ${names[type]} as step ${index+1}.`;}
-for(const type of Object.keys(names)){const b=document.createElement('button');b.type='button';b.className='nxt-block';b.dataset.type=type;b.draggable=true;b.setAttribute('aria-label','Add step: '+names[type]);const i=document.createElement('span');i.className='step-icon';i.setAttribute('aria-hidden','true');i.textContent=icons[type];b.append(i,document.createTextNode(names[type]));b.onclick=()=>insertStep(type);b.ondragstart=e=>{e.dataTransfer.setData('application/x-nxt-step',type);e.dataTransfer.effectAllowed='copy';};$('palette').append(b);}
-$('steps').addEventListener('dragover',e=>{if(e.dataTransfer.types.includes('application/x-nxt-step')){e.preventDefault();$('steps').classList.add('drop-ready');}});
-$('steps').addEventListener('dragleave',e=>{if(!$('steps').contains(e.relatedTarget))$('steps').classList.remove('drop-ready');});
-$('steps').addEventListener('drop',e=>{$('steps').classList.remove('drop-ready');const type=e.dataTransfer.getData('application/x-nxt-step');if(!names[type])return;e.preventDefault();const li=e.target.closest('li');insertStep(type,li?[...$('steps').children].indexOf(li):undefined);});
-$('repeat').onchange=()=>{const n=Number($('repeat').value);if(Number.isInteger(n)&&n>=1&&n<=8){project.repeat=n;persist();code();}else{$('repeat').value=project.repeat;status('Repeat must be a whole number from 1 to 8.');}};
-$('load-starter').onclick=()=>{project=structuredClone(starters[$('starter').value]);persist();render();};
-$('power').oninput=()=>{$('power-out').value=$('power').value+'%';};
+function insertStep(type,index=project.steps.length){
+  if(running||connecting||stopping||!names[type])return;
+  if(project.steps.length>=40){status('Maximum 40 steps.');return;}
+  project.steps.splice(index,0,{type,value:defaultValue(type)});
+  selectedIndex=index;
+  persist();render();
+  $('steps').children[index]?.scrollIntoView({behavior:'smooth',inline:'nearest',block:'nearest'});
+  $('progress').textContent=`Added ${names[type]} as step ${index+1}.`;
+}
+for(const type of Object.keys(names)){
+  const meta=BLOCK_META[type],b=document.createElement('button');
+  b.type='button';b.className='nxt-block';b.dataset.type=type;b.dataset.category=meta.category;b.dataset.tone=meta.tone;b.draggable=true;
+  b.setAttribute('aria-label','Add step: '+names[type]);
+  b.innerHTML=`<span class="nxt-g-tile-icon">${blockIconSvg(type)}</span><span class="nxt-g-tile-label">${meta.label}</span>`;
+  b.onclick=()=>insertStep(type);
+  b.ondragstart=e=>{e.dataTransfer.setData('application/x-nxt-step',type);e.dataTransfer.effectAllowed='copy';};
+  $('palette').append(b);
+}
+$('steps').addEventListener('dragover',e=>{
+  if(e.dataTransfer.types.includes('application/x-nxt-step')||e.dataTransfer.types.includes('application/x-nxt-reorder')){
+    e.preventDefault();$('steps').classList.add('drop-ready');
+  }
+});
+$('steps').addEventListener('dragleave',e=>{if(!$('steps').contains(e.relatedTarget))clearDropMarkers();});
+$('steps').addEventListener('drop',e=>{
+  clearDropMarkers();
+  const type=e.dataTransfer.getData('application/x-nxt-step');
+  const fromStr=e.dataTransfer.getData('application/x-nxt-reorder');
+  const li=e.target.closest('li');
+  if(type&&names[type]){e.preventDefault();insertStep(type,li?[...$('steps').children].indexOf(li):undefined);return;}
+  if(fromStr!==''){
+    e.preventDefault();const from=Number(fromStr);
+    if(Number.isInteger(from)&&from>=0&&from<project.steps.length){
+      const [moved]=project.steps.splice(from,1);
+      project.steps.push(moved);
+      selectedIndex=project.steps.length-1;persist();render();
+    }
+  }
+});
+
+function setRepeat(n){
+  if(!Number.isInteger(n)||n<1||n>8)return false;
+  project.repeat=n;$('repeat').value=n;persist();code();updateLoopChrome();sync();return true;
+}
+$('repeat').onchange=()=>{if(!setRepeat(Number($('repeat').value))){$('repeat').value=project.repeat;status('Repeat must be a whole number from 1 to 8.');}};
+$('repeat-dec').onclick=()=>setRepeat(project.repeat-1);
+$('repeat-inc').onclick=()=>setRepeat(project.repeat+1);
+$('load-starter').onclick=()=>{const k=$('starter').value;project=structuredClone(starters[k]);currentTab=starterTabs[k];selectedIndex=0;persist();render();};
+$('power').oninput=()=>{
+  $('power-out').value=$('power').value+'%';
+  const r=document.querySelector('[data-cfg-power]'),o=document.querySelector('[data-cfg-power-out]');
+  if(r)r.value=$('power').value;if(o)o.textContent=$('power').value+'%';
+};
+$('sim-touch').addEventListener('change',()=>{const cb=document.querySelector('[data-cfg-sim-touch]');if(cb)cb.checked=$('sim-touch').checked;});
 $('save').onclick=()=>{if(studio?.isBlocks()){try{studio.save();}catch(e){status(e.message);}return;}const url=URL.createObjectURL(new Blob([JSON.stringify(project,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='my-nxt-project.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
-$('open').onchange=async()=>{const f=$('open').files[0];if(!f)return;try{if(f.size>150000)throw Error('Project is too large (maximum 150 KB).');const loaded=JSON.parse(await f.text());if(loaded?.version===2){studio.importProgram(loaded);status('Blocks project opened.');return;}project=validateProject(loaded);studio?.useSequence();persist();render();status('Project opened.');}catch(e){status(`Could not open project: ${e.message}`);}finally{$('open').value='';}};
+$('open').onchange=async()=>{const f=$('open').files[0];if(!f)return;try{if(f.size>150000)throw Error('Project is too large (maximum 150 KB).');const loaded=JSON.parse(await f.text());if(loaded?.version===2){studio.importProgram(loaded);status('Blocks project opened.');return;}project=validateProject(loaded);currentTab=f.name.replace(/\.json$/i,'.rbt');selectedIndex=0;studio?.useSequence();persist();render();status('Project opened.');}catch(e){status(`Could not open project: ${e.message}`);}finally{$('open').value='';}};
+
+// Floating 5-button NXT Controller pad shortcuts
+document.querySelector('[data-nxt-ctrl="run"]')?.addEventListener('click',()=>$('run').click());
+document.querySelector('[data-nxt-ctrl="stop"]')?.addEventListener('click',()=>$('stop').click());
+document.querySelector('[data-nxt-ctrl="reset"]')?.addEventListener('click',()=>$('reset').click());
+document.querySelector('[data-nxt-ctrl="export"]')?.addEventListener('click',()=>$('export-nxc').click());
+document.querySelector('[data-nxt-ctrl="brick"]')?.addEventListener('click',()=>{
+  const details=$('sensor-ports')?.closest('details');
+  if(details){details.open=true;details.scrollIntoView({behavior:'smooth',block:'nearest'});}
+});
+
 function activity(type=null){const active=type==='motorA'?['A']:['forward','backward','left','right'].includes(type)?['B','C']:type==='touch'?['1']:[];document.querySelectorAll('[data-port]').forEach(el=>el.classList.toggle('port-active',active.includes(el.dataset.port)));$('device-activity').textContent=type?`${names[type]} · ${active.length?'port '+active.join(' + '):type==='tone'?'brick speaker':'timer'}`:'Ready · no active outputs';}
 function reset(){pose={x:0,y:0,a:-Math.PI/2};trail=[{...pose}];motion=null;}
 $('reset').onclick=reset;
@@ -65,7 +356,7 @@ SimKit.loop((dt,time)=>{
   $('pose').textContent=`${connection?'Estimated':'Simulated'} position: ${Math.round(pose.x)} mm, ${Math.round(-pose.y)} mm · heading ${Math.round((pose.a*180/Math.PI+450)%360)}° · grid 100 mm`;
 },{el: $('arena'), maxDt:.05});
 async function pause(ms,token){const end=performance.now()+ms;while(performance.now()<end){if(token!==generation)throw Error('Stopped.');await new Promise(r=>setTimeout(r,Math.min(40,Math.max(0,end-performance.now()))));}if(token!==generation)throw Error('Stopped.');}
-async function stop(message='Stopped.'){generation++;motion=null;activity();studio?.clearHighlight();const wasRunning=running;running=false;stopping=true;sync();try{if(connection)await connection.stop();}catch(e){status(`Stop could not be confirmed: ${e.message} Turn the brick off if needed.`);}finally{stopping=false;$('progress').textContent=message;document.querySelectorAll('#steps li').forEach(li=>li.classList.remove('active'));sync();}return wasRunning;}
+async function stop(message='Stopped.'){generation++;motion=null;activity();studio?.clearHighlight();const wasRunning=running;running=false;stopping=true;sync();try{if(connection)await connection.stop();}catch(e){status(`Stop could not be confirmed: ${e.message} Turn the brick off if needed.`);}finally{stopping=false;$('progress').textContent=message;document.querySelectorAll('#steps li,#nxt-minimap button').forEach(el=>el.classList.remove('active'));sync();}return wasRunning;}
 $('stop').onclick=()=>stop();
 window.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();stop();}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&(running||connection))stop('Stopped because the tab was hidden.');});
@@ -107,7 +398,12 @@ $('run').onclick=async()=>{
   try{
     validateProject(project);
     for(let rep=0;rep<project.repeat;rep++)for(let i=0;i<project.steps.length;i++){
-      if(token!==generation)throw Error('Stopped.');document.querySelectorAll('#steps li').forEach((li,j)=>li.classList.toggle('active',i===j));$('progress').textContent=`Repeat ${rep+1}/${project.repeat} · step ${i+1}: ${names[project.steps[i].type]}`;await execute(project.steps[i],token);
+      if(token!==generation)throw Error('Stopped.');
+      document.querySelectorAll('#steps li').forEach((li,j)=>li.classList.toggle('active',i===j));
+      document.querySelectorAll('#nxt-minimap button').forEach((b,j)=>b.classList.toggle('active',i===j));
+      $('steps').children[i]?.scrollIntoView({behavior:'smooth',inline:'nearest',block:'nearest'});
+      $('progress').textContent=`Repeat ${rep+1}/${project.repeat} · step ${i+1}: ${names[project.steps[i].type]}`;
+      await execute(project.steps[i],token);
     }
     if(token===generation)await stop('Program complete. Compare the result with your prediction.');
   }catch(e){if(token===generation)await stop(`Program stopped: ${e.message}`);}
