@@ -131,7 +131,11 @@ function formatDate(value) {
 function showLoading() {
   status.hidden = false;
   status.textContent = "Loading picture…";
-  title.textContent = "";
+  // Never leave the heading empty while the feed loads (WCAG H42.2).
+  const loadingLabel = document.createElement("span");
+  loadingLabel.className = "visually-hidden";
+  loadingLabel.textContent = "Loading the daily picture";
+  title.replaceChildren(loadingLabel);
   explanation.textContent = "";
   date.textContent = "";
   credit.textContent = "";
@@ -144,7 +148,7 @@ function showLoading() {
 function render(picture, message = "", onFailure, onLoad) {
   status.textContent = message;
   status.hidden = !message;
-  title.textContent = picture.title;
+  title.textContent = picture.title || "Picture of the day";
   date.textContent = formatDate(picture.date);
   credit.textContent = picture.credit;
   imageLink.href = picture.fullUrl || picture.url;
