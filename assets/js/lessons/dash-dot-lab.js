@@ -6,6 +6,7 @@
   const uuid = short => 'af23' + short + '-879d-6186-1f49-deca0e85d9c1';
   const serviceId = uuid('7777');
   const canPair = window.isSecureContext && typeof navigator.bluetooth?.requestDevice === 'function';
+  const windows = /Windows/.test(navigator.userAgent);
   const appleMobile = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   if (!canPair) {
@@ -395,6 +396,7 @@
     pattern = [];
     $('star').hidden = true;
     $('game-controls').replaceChildren();
+    $('game-controls').inert = false;
     $('score').textContent = '';
     $('rules').textContent = $('game').value === 'stars' ? 'Collect three stars. Use the arrows to drive and turn Dash.' : 'Watch the robot flash, then tap the colors back in order. Complete five rounds.';
     $('start-game').textContent = 'Start game';
@@ -476,11 +478,51 @@
     refreshControls();
   }
 
+  // Web Bluetooth on macOS can hang on connect, discovery or a write when the
+  // robot is busy or half-asleep, which used to leave every control disabled.
+  function withTimeout(promise, ms, what) {
+    let timer;
+    return Promise.race([
+      promise,
+      new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new DOMException(what + ' timed out', 'TimeoutError')), ms);
+      })
+    ]).finally(() => clearTimeout(timer));
+  }
+
+  async function openCommandChannel(picked) {
+    const server = await withTimeout(picked.gatt.connect(), 10000, 'Bluetooth connect');
+    const service = await withTimeout(server.getPrimaryService(serviceId), 6000, 'Finding the robot service');
+    const characteristic = await withTimeout(service.getCharacteristic(uuid('0002')), 6000, 'Finding the command channel');
+    let isDash = null;
+    try {
+      // Dash exposes the wheel/head sensor characteristic; Dot does not.
+      await withTimeout(service.getCharacteristic(uuid('0006')), 3000, 'Reading the robot type');
+      isDash = true;
+    } catch (error) {
+      if (error.name === 'NotFoundError') isDash = false;
+    }
+    if (!picked.gatt.connected) throw new Error('Bluetooth disconnected during setup.');
+    let write;
+    if (characteristic.properties.writeWithoutResponse && typeof characteristic.writeValueWithoutResponse === 'function') {
+      write = packet => characteristic.writeValueWithoutResponse(packet);
+    } else if (characteristic.properties.write && typeof characteristic.writeValueWithResponse === 'function') {
+      write = packet => characteristic.writeValueWithResponse(packet);
+    } else if ((characteristic.properties.write || characteristic.properties.writeWithoutResponse) &&
+        typeof characteristic.writeValue === 'function') {
+      write = packet => characteristic.writeValue(packet);
+    } else {
+      throw new Error('The selected robot did not expose a writable command channel.');
+    }
+    return { write: packet => withTimeout(write(packet), 3000, 'Bluetooth command'), isDash };
+  }
+
   $('connect').addEventListener('click', async () => {
     if (writeCommand) {
       device.gatt.disconnect();
       return;
     }
+    if (connecting) return;
     if (!isSecureContext || !navigator.bluetooth) {
       $('link').textContent = 'Bluetooth is unavailable here. Open in desktop Chrome or Edge over HTTPS or localhost.';
       return;
@@ -488,38 +530,46 @@
     connecting = true;
     refreshControls();
     $('link').textContent = 'Choose your robot in the Bluetooth picker.';
+    let picked;
     try {
-      device = await navigator.bluetooth.requestDevice({ filters: [{ services: [serviceId] }] });
-      device.addEventListener('gattserverdisconnected', disconnected, { once: true });
-      const server = await device.gatt.connect();
-      const service = await server.getPrimaryService(serviceId);
-      const characteristic = await service.getCharacteristic(uuid('0002'));
-      if (robot === 'dash') {
-        // Dash exposes the wheel/head notification characteristic; Dot does not.
-        await service.getCharacteristic(uuid('0006'));
+      if (typeof navigator.bluetooth.getAvailability === 'function' && !(await navigator.bluetooth.getAvailability())) {
+        throw Object.assign(new Error('No Bluetooth adapter is on'), { name: 'NoAdapter' });
       }
-      if (!device?.gatt.connected) throw new Error('Bluetooth disconnected during setup.');
-      if (characteristic.properties.write && typeof characteristic.writeValueWithResponse === 'function') {
-        writeCommand = packet => characteristic.writeValueWithResponse(packet);
-      } else if (characteristic.properties.writeWithoutResponse && typeof characteristic.writeValueWithoutResponse === 'function') {
-        writeCommand = packet => characteristic.writeValueWithoutResponse(packet);
-      } else {
-        if (!(characteristic.properties.write || characteristic.properties.writeWithoutResponse) ||
-            typeof characteristic.writeValue !== 'function') {
-          throw new Error('The selected robot did not expose a writable command channel.');
+      picked = await navigator.bluetooth.requestDevice({ filters: [{ services: [serviceId] }] });
+      let channel;
+      let lastError;
+      for (let attempt = 1; attempt <= 3 && !channel; attempt++) {
+        $('link').textContent = 'Connecting to ' + (picked.name || 'robot') + (attempt > 1 ? ' · try ' + attempt + ' of 3' : '') + '…';
+        try {
+          channel = await openCommandChannel(picked);
+        } catch (error) {
+          lastError = error;
+          if (picked.gatt.connected) picked.gatt.disconnect();
+          if (attempt < 3) await new Promise(resolve => setTimeout(resolve, 800));
         }
-        writeCommand = packet => characteristic.writeValue(packet);
       }
-      $('link').textContent = 'Connected to ' + (device.name || $('robot').selectedOptions[0].text) + ' · Bluetooth LE';
+      if (!channel) throw lastError;
+      device = picked;
+      writeCommand = channel.write;
+      bleQueue = Promise.resolve();
+      device.addEventListener('gattserverdisconnected', disconnected, { once: true });
+      const chosen = $('robot').selectedOptions[0].text;
+      const actual = channel.isDash === true ? 'Dash' : channel.isDash === false ? 'Dot' : null;
+      $('link').textContent = 'Connected to ' + (device.name || chosen) + ' · Bluetooth LE' +
+        (actual && actual.toLowerCase() !== robot ? ' · This looks like ' + actual + '; switch Robot to ' + actual + ' for the right blocks.' : '');
     } catch (error) {
-      const failedDevice = device;
       device = undefined;
       writeCommand = undefined;
-      failedDevice?.removeEventListener('gattserverdisconnected', disconnected);
-      if (failedDevice?.gatt?.connected) failedDevice.gatt.disconnect();
-      $('link').textContent = error.name === 'NotFoundError'
-        ? 'No matching robot selected. Check power and Bluetooth, and close other robot apps.'
-        : 'Could not connect in ' + $('robot').selectedOptions[0].text + ' mode. Check the robot type and close other robot apps.';
+      if (picked?.gatt?.connected) picked.gatt.disconnect();
+      const detail = error?.message ? ' (' + error.message + ')' : '';
+      const windowsTip = windows
+        ? ' On Windows: if the robot is listed under Settings → Bluetooth & devices, remove it there (Chrome connects on its own), and make sure this PC has Bluetooth 4.0 (LE).'
+        : '';
+      $('link').textContent = error?.name === 'NoAdapter'
+        ? 'This computer has no Bluetooth turned on. Turn Bluetooth on' + (windows ? ' in Settings → Bluetooth & devices, or plug in a Bluetooth 4.0 (LE) USB adapter' : '') + ', then try again.'
+        : error?.name === 'NotFoundError' && !picked
+        ? 'No robot selected. Check that it is switched on, Bluetooth is on, and the Wonder app is closed on nearby tablets.' + windowsTip
+        : 'Could not connect to ' + (picked?.name || 'the robot') + detail + '. Turn the robot off and on, close the Wonder/Blockly apps on nearby tablets, then try again.' + windowsTip;
     } finally {
       connecting = false;
       refreshControls();

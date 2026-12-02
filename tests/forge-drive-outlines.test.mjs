@@ -46,7 +46,7 @@ test('cycloid discs stay simple curves anywhere inside the limits', () => {
 });
 
 test('every drive part names the drives lesson and lives in the Drives group', () => {
-  assert.equal(DRIVE_PARTS.length, 8);
+  assert.equal(DRIVE_PARTS.length, 11);
   for (const part of DRIVE_PARTS) {
     assert.equal(part.group, 'Drives');
     assert.match(part.lesson.href, /mechanical-drives\.html$/);

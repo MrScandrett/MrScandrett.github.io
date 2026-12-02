@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Shared SSH Terminal · ClassroomOS</title>
+<meta name="description" content="Pair two devices with a temporary tmate invitation and identify which computer runs your commands.">
+<link rel="stylesheet" href="../../../assets/css/classroom-home.css">
+<link rel="stylesheet" href="../../../assets/css/creation-app.css">
+<style>
+/* From Uiverse.io by mahiatlinux - https://uiverse.io/mahiatlinux/tender-dolphin-38
+MIT License, Copyright (c) Kemboi-Dun (Priest), mahiatlinux (Maheswar Kumar) */
+main{max-width:1080px;margin:auto;padding:1rem;font:1rem/1.55 system-ui}
+.workspace{color:#eee}
+.ssh-window{overflow:hidden;border-radius:10px;background:#1e1e1e;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+.ssh-bar{display:flex;height:35px;align-items:center;justify-content:space-between;padding:0 15px;background:#2d2d2d;color:white;font: bold 14px Consolas,monospace}
+.ssh-lights{display:flex;gap:8px}
+.ssh-lights i{width:13px;height:13px;border-radius:50%;background:#ff5f56;transition:transform .2s ease}
+.ssh-lights i:nth-child(2){background:#ffbd2e}.ssh-lights i:nth-child(3){background:#27c93f}
+.ssh-lights i:hover{transform:scale(1.1)}
+.ssh-bar .ssh-new{background:#3a3a3a;color:white;text-decoration:none;padding:3px 10px;border-radius:5px;font:16px monospace;transition:background .2s ease}
+.ssh-bar .ssh-new:hover{background:#4a4a4a}
+.ssh-body{box-sizing:border-box;min-height:265px;padding:15px;background:#1e1e1e;color:#eee;font:14px/1.5 Consolas,monospace}
+.ssh-body h1{font:600 clamp(20px,3vw,29px)/1.2 Consolas,monospace}
+.ssh-prompt{display:flex;align-items:center;gap:5px;margin-bottom:10px;color:#00ff9c}
+.ssh-prompt b{color:#619dff}.ssh-prompt em{color:#ff00ff;font-style:normal}
+.ssh-cursor{width:8px;height:18px;background:white;animation:ssh-blink 1s step-end infinite}
+@keyframes ssh-blink{50%{opacity:0}}
+@media(prefers-reduced-motion:reduce){.ssh-cursor{animation:none}}
+.ssh-body input{background:#272727;color:white;min-height:44px}.ssh-body button{background:#acf4d3}
+.ssh-body #status{color:#c5cac8}
+.workspace h1{margin:0;color:inherit}.workspace label{display:block;font-weight:650}
+.controls{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem;margin:.5rem 0}
+input,button{font:inherit;padding:.65rem .85rem;border-radius:6px;border:1px solid #759198}
+input{flex:1 1 18rem;min-width:0;color:#112635;background:white}
+button{cursor:pointer;background:#aff1d8;color:#102d26}
+.workspace a{color:#aff1d8}iframe{display:block;width:100%;height:clamp(230px,43vh,520px);border:1px solid #759198;background:#101820}
+details{margin:.5rem 0;padding:.5rem .8rem;border:1px solid currentColor;border-radius:8px}summary{cursor:pointer;font-weight:650}section+section{margin:2rem 0}li{margin:.55rem 0}[hidden]{display:none!important}
+</style></head><body>
+  <header class="site-header">
+    <div class="nav-wrap">
+      <a class="brand" href="../../../index.html">Mr. Scandrett's ClassroomOS</a>
+      <nav class="site-nav" aria-label="Primary">
+        <ul>
+          <li><a href="../../../index.html">Home</a></li>
+          <li><a href="../../../steam-lessons.html" aria-current="page">Lessons</a></li>
+          <li><a href="../../../paths.html">Paths</a></li>
+          <li><a href="../../../showcase.html">Showcase</a></li>
+          <li><a href="../../../applications.html">Apps</a></li>
+          <li><a href="../../../library.html">Library</a></li>
+          <li><a href="../../../about.html">About</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+<main>
+<section class="workspace creation-app" data-creation-app data-creation-fit aria-label="SSH workspace">
+<!-- From Uiverse.io by mahiatlinux - https://uiverse.io/mahiatlinux/tender-dolphin-38
+MIT License, Copyright (c) Kemboi-Dun (Priest), mahiatlinux (Maheswar Kumar) -->
+<div class="ssh-window" data-creation-primary>
+<div class="ssh-bar"><span class="ssh-lights" aria-hidden="true"><i></i><i></i><i></i></span><span>classroom@console: ~</span><a class="ssh-new" href="shared-ssh-terminal.html" target="_blank" rel="noopener" aria-label="Open a new terminal tab" title="Open a new terminal tab">+</a></div>
+<div class="ssh-body">
+<h1>Shared SSH Terminal</h1>
+<p>Keep this page on the working device. At the old computer’s keyboard, follow the <a href="#setup">terminal-only setup commands</a>. Return here with its invitation.</p>
+<form id="join" autocomplete="off">
+<div class="ssh-prompt" aria-hidden="true"><span>classroom@console:</span><b>~</b><em>$</em><span class="ssh-cursor"></span></div>
+<label for="invite">Host’s web session link</label>
+<div class="controls"><input id="invite" type="password" required placeholder="https://tmate.io/t/…" spellcheck="false" autocomplete="off"><button>Open terminal</button></div>
+</form>
+<div id="session" hidden>
+<div class="controls"><button id="leave" type="button">Leave terminal</button><a id="external" target="_blank" rel="noopener noreferrer">Open directly if the terminal is blank ↗</a></div>
+<div id="screen"></div>
+</div>
+<p id="status" role="status">Waiting for a host invitation.</p>
+</div></div></section>
+<section id="setup"><h2>Bring an old computer online from its terminal</h2>
+<p>You need a computer that boots to a login prompt, an account you can use, and internet access. Plug in Ethernet if available. Read these commands on the working device and type them one at a time on the old computer. Start with <code>command -v tmate</code> on Linux or Mac. If it prints a path, skip straight to <a href="#pair">pairing</a>.</p>
+<h3>Windows recovery walkthroughs</h3>
+<p>At the old PC, press <kbd>Windows</kbd> + <kbd>R</kbd>, type <code>cmd</code>, and press Enter. Run <code>systeminfo</code> to find the OS name, build, processor type and available physical memory. Choose that version below.</p>
+<details><summary>Windows 7</summary><p>On Windows 7 you can also open Command Prompt from Start → All Programs → Accessories.</p><ol>
+<li>Run <code>dir %SystemDrive%\</code> in Command Prompt. The last line shows free bytes on the Windows drive.</li>
+<li>Run <code>tasklist</code> to see running programs and their memory use. Run <code>ipconfig</code> and find the active adapter’s IPv4 address and default gateway.</li>
+<li>For browser pairing, follow <a href="#usb">the recovery USB steps</a>.</li></ol></details>
+<details><summary>Windows 8</summary><p>On the Windows 8 Start screen, typing cmd also finds Command Prompt.</p><ol>
+<li>Run <code>dir %SystemDrive%\</code> in Command Prompt. The last line shows free bytes on the Windows drive.</li>
+<li>Run <code>tasklist</code> to see running programs and their memory use. Run <code>ipconfig</code> and find the active adapter’s IPv4 address and default gateway.</li>
+<li>For browser pairing, follow <a href="#usb">the recovery USB steps</a>.</li></ol></details>
+<details><summary>Windows 8.1</summary><p>On Windows 8.1, Start search also finds Command Prompt.</p><ol>
+<li>Run <code>dir %SystemDrive%\</code> in Command Prompt. The last line shows free bytes on the Windows drive.</li>
+<li>Run <code>tasklist</code> to see running programs and their memory use. Run <code>ipconfig</code> and find the active adapter’s IPv4 address and default gateway.</li>
+<li>For browser pairing, follow <a href="#usb">the recovery USB steps</a>.</li></ol></details>
+<details><summary>Windows 10</summary><p>Check the OS build in systeminfo. For build 19041 or newer, follow the Ubuntu-on-Windows steps below. For earlier builds, use the recovery USB route.</p><ol>
+<li>Run <code>dir %SystemDrive%\</code> in Command Prompt. The last line shows free bytes on the Windows drive.</li>
+<li>Run <code>tasklist</code> to see running programs and their memory use. Run <code>ipconfig</code> and find the active adapter’s IPv4 address and default gateway.</li>
+<li><a href="#wsl">Ubuntu on Windows</a> · <a href="#usb">Recovery USB</a></li></ol></details>
+<details><summary>Windows 11</summary><p>Open Terminal or PowerShell from Start. Follow the Ubuntu-on-Windows steps below to share a Linux shell on this PC.</p><ol>
+<li>Run <code>dir %SystemDrive%\</code> in Command Prompt. The last line shows free bytes on the Windows drive.</li>
+<li>Run <code>tasklist</code> to see running programs and their memory use. Run <code>ipconfig</code> and find the active adapter’s IPv4 address and default gateway.</li>
+<li><a href="#wsl">Ubuntu on Windows</a> · <a href="#usb">Recovery USB</a></li></ol></details>
+<h4 id="wsl">Windows 10 build 19041+ and Windows 11 · Ubuntu on Windows</h4>
+<ol><li>On the host, open PowerShell and run <code>wsl --list --verbose</code>. If Ubuntu is already listed, start it with <code>wsl -d Ubuntu</code> and skip installation.</li>
+<li>For a new installation, open PowerShell as administrator and run <code>wsl --install -d Ubuntu</code>. Restart when prompted, launch Ubuntu, and create its Linux username and password. Installation requires internet access and compatible hardware. If virtualization is unavailable, use the USB route below.</li>
+<li>Inside Ubuntu, run <code>sudo apt update</code>, then <code>sudo apt install tmate</code>. Follow <a href="#pair">Pair the devices</a>. Your partner enters the Ubuntu shell. Windows files accessible to your account can also be available under <code>/mnt/c</code>.</li></ol>
+<p><a href="https://learn.microsoft.com/en-us/windows/wsl/install">Microsoft’s WSL installation guide</a></p>
+<h4 id="usb">Windows 7, 8, 8.1 or earlier Windows 10 builds · Recovery USB</h4>
+<ol><li>On the working computer, prepare a bootable Linux live USB compatible with the old PC’s processor and firmware. Writing the image erases the selected USB drive. <a href="https://ubuntu.com/tutorials/try-ubuntu-before-you-install">Ubuntu’s live USB walkthrough</a></li>
+<li>Plug it into the old PC, restart, and select the USB from its boot menu. Choose the live or “Try” option. Leave the internal drive untouched.</li>
+<li>Connect Ethernet, open the live terminal and follow the Debian/Ubuntu commands below. The shared shell runs in the temporary Linux environment. Restart and remove the USB to return to Windows. Live-session package installs typically disappear on reboot.</li></ol>
+<h3>Debian, Ubuntu or Raspberry Pi OS</h3>
+<ol>
+<li><code>cat /etc/os-release</code> shows the installed system and version. <code>uname -m</code> shows the processor architecture.</li>
+<li><code>df -h /</code> shows free space under <strong>Avail</strong>. <code>free -h</code> shows usable memory under <strong>available</strong>. If the disk is full, back up files before installing packages.</li>
+<li><code>ip -br address</code> lists network interfaces. Look for an address on Ethernet or Wi-Fi. <code>ip route</code> should show a default route, and <code>getent hosts tmate.io</code> should return an address.</li>
+<li><code>sudo apt update</code> refreshes the package list. If it reports network errors, check the connection. If the release repositories have expired, use the working device to prepare supported installation or recovery media for that architecture and back up the old computer before reinstalling.</li>
+<li><code>sudo apt install tmate</code> installs the terminal-sharing tool. Review the space required before confirming.</li>
+</ol>
+<details><summary>Using a Mac?</summary><ol>
+<li><code>sw_vers</code> shows the macOS version. <code>df -h /</code> checks disk space.</li>
+<li><code>command -v brew</code> checks for Homebrew. If present, run <code>brew install tmate</code>. This route requires a macOS version supported by your Homebrew installation.</li>
+</ol></details>
+<h3 id="pair">Pair the devices</h3>
+<ol><li>Run <code>tmate</code> in a terminal and keep the session open. To see the invitations again, run <code>tmate show-messages</code> inside that session.</li>
+<li>Privately share the <strong>web session</strong> URL with your partner for keyboard control. Choose <strong>web session read only</strong> for a demonstration. Anyone holding the writable link can run commands as your account.</li></ol>
+<p>Only the controller opens this lesson. The host makes an outbound SSH connection to tmate’s relay. The browser reaches the shared terminal through tmate’s web service. Both devices need internet access.</p></section>
+<section><h2>Find what makes the host slow</h2>
+<p>In the connected terminal, type <code>uptime</code> to see how long the machine has been running. Then type <code>top</code>, let it refresh twice, and look for a process that repeatedly uses the most CPU. Press <kbd>q</kbd> to leave. On Linux, compare that observation with <code>free -h</code> and <code>df -h /</code>. Record whether CPU, memory, or disk space deserves a closer look before changing the machine.</p></section>
+<section><h2>Which machine ran the command?</h2><p>Predict what <code>hostname</code> will print. Run it from the browser and compare the answer with the host computer’s name. Next run <code>whoami</code> and <code>pwd</code> to identify the remote account and working folder. Ask the host to type <code>echo hello</code> and watch both screens.</p>
+<h2>End the invitation</h2><p><strong>Leave terminal</strong> closes this page’s viewer. The host ends access for everyone by running <code>tmate kill-session</code> inside the shared session. Try opening the old invitation again to verify it has expired.</p>
+<a href="operating-systems-and-terminal.html">Practice terminal commands</a> · <a href="../../../steam-lessons.html">Lesson catalog</a></section>
+</main><script src="../../../assets/js/creation-app.js"></script><script src="../../../assets/js/photo-lightbox.js"></script>
+<script>
+const join = document.querySelector('#join');
+const invite = document.querySelector('#invite');
+const session = document.querySelector('#session');
+const screenArea = document.querySelector('#screen');
+const external = document.querySelector('#external');
+const message = document.querySelector('#status');
+join.addEventListener('submit', event => {
+  event.preventDefault();
+  const url = invite.value.trim();
+  if (!/^https:\/\/tmate\.io\/t\/[A-Za-z0-9_-]+$/.test(url)) {
+    message.textContent = 'Paste the full https://tmate.io/t/ web session link from the host.';
+    invite.focus();
+    return;
+  }
+  const frame = document.createElement('iframe');
+  frame.title = 'Live tmate terminal';
+  frame.referrerPolicy = 'no-referrer';
+  frame.src = url;
+  external.href = url;
+  invite.value = '';
+  join.hidden = true;
+  session.hidden = false;
+  screenArea.replaceChildren(frame);
+  message.textContent = 'The terminal service will show whether the invitation is active.';
+  frame.focus();
+});
+document.querySelector('#leave').addEventListener('click', () => {
+  screenArea.replaceChildren();
+  external.removeAttribute('href');
+  session.hidden = true;
+  join.hidden = false;
+  message.textContent = 'Viewer closed. The host can end the shared session.';
+  invite.focus();
+});
+</script>
+<script src="../../../assets/js/lesson-print-button.js"></script>
+<script src="../../../assets/js/theme-registry.js"></script>
+<script src="../../../assets/js/nav-mobile.js"></script>
+</body></html>

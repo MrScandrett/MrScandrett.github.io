@@ -13,7 +13,7 @@
 import { centerDistance, spurGearOutline } from './outlines.mjs';
 import { cycloidDiscOutline, cycloidLimits, rackOutline, threadSection } from './drive-outlines.mjs';
 import {
-  BEAM, GEAR_TEETH, LEGO_LABEL, MODULE, STUD, WORM_PITCH_RADIUS, beamHoles, beamSolid, crossHoleSolid, fitParam, gridPartners,
+  BEAM, GEAR_TEETH, LEGO_LABEL, MODULE, STUD, WORM_PITCH_RADIUS, beamHoles, beamSolid, crossAxleOutline, crossHoleSolid, fitParam, gridPartners,
   gridVerdict, isLego, legoTeethParam, metricOnly, pinHoleDiameter, pinHoleSolid, studFit, wallAroundCross,
 } from './technic.mjs';
 
@@ -757,4 +757,57 @@ const technicBeam = {
   },
 };
 
-export const DRIVE_PARTS = [helical, bevel, worm, planetary, rack, cycloidal, leadscrew, technicBeam];
+const universalJoint = {
+  id: 'universal-joint', name: 'Universal joint axle', group: 'Drives', lesson: LESSON,
+  blurb: 'Join two Technic cross axles at an angle. Print two forked sockets and a four-pin spider, then snap them together.',
+  params: [],
+  build(ctx) {
+    const { Manifold: M } = ctx;
+    const pivotZ = 14;
+    const pinRadius = 1.25;
+    const bearing = M.cylinder(12, pinRadius + ctx.settings.clearance / 2,
+      pinRadius + ctx.settings.clearance / 2, 48).rotate([0, 90, 0]).translate([-6, 0, pivotZ]);
+    const ear = M.hull([
+      M.cube([1.5, 4.4, 1]).translate([2.65, -2.2, 7]),
+      M.cylinder(1.5, 2.2, 2.2, 48).rotate([0, 90, 0]).translate([2.65, 0, pivotZ]),
+    ]);
+    const yoke = M.union([M.cylinder(8, 4.8, 4.8, 64), ear, ear.rotate([0, 0, 180])])
+      .subtract(crossHoleSolid(ctx, 8)).subtract(bearing);
+    const journal = M.cylinder(6.9, pinRadius, pinRadius, 48).rotate([0, 90, 0]).translate([-3.45, 0, 0]);
+    // A small flat under all four journals gives the spider a continuous first layer.
+    const spider = M.union([M.cylinder(2.2, 2.3, 2.3, 48).translate([0, 0, -1.1]), journal,
+      journal.rotate([0, 0, 90])]).intersect(M.cube([10, 10, 4]).translate([-5, -5, -1]));
+    return {
+      bodies: [{ name: 'Input yoke', manifold: yoke }, { name: 'Output yoke', manifold: yoke.rotate([0, 0, 90]) },
+        { name: 'Pivot spider', manifold: spider }],
+      verdicts: [{ tone: 'info', tag: 'ASSEMBLY', text: 'Seat one pair of opposite spider pins in the first fork. Turn the second fork a quarter turn and ease it over the free pins. Insert an axle into each socket up to the base of the fork. Turn by hand to check for binding.' }],
+      stats: [{ label: 'Socket length', value: '8 mm' }, { label: 'Straight assembled length', value: '28 mm' }],
+    };
+  },
+};
+
+const crossAxle = {
+  id: 'cross-axle', name: 'Technic cross axle', group: 'Drives', lesson: LESSON,
+  blurb: 'A plus-shaped shaft for gears, connectors and the universal joint.',
+  params: [{ id: 'studs', label: 'Axle length', type: 'range', min: 2, max: 10, step: 1, default: 3, unit: 'studs' }],
+  build(ctx, p) {
+    const length = STUD * p.studs;
+    const axle = ctx.CrossSection.ofPolygons([crossAxleOutline(0)]).extrude(length);
+    return { bodies: [{ name: 'Cross axle', manifold: axle }], stats: [{ label: 'Length', value: length + ' mm' }],
+      verdicts: [{ tone: 'info', tag: 'PRINT', text: 'Use a brim for the narrow upright shaft. Try a short axle first to check the fit in your socket.' }] };
+  },
+};
+
+const axleSleeve = {
+  id: 'axle-sleeve', name: 'Technic axle sleeve', group: 'Drives', lesson: LESSON,
+  blurb: 'Print a half-stud spacer or a longer straight coupling for two cross axles.',
+  params: [{ id: 'length', label: 'Length', type: 'select', default: '16', options: [
+    { value: '4', label: 'Half-stud spacer' }, { value: '8', label: 'One-stud spacer' }, { value: '16', label: 'Two-stud coupling' }] }],
+  build(ctx, p) {
+    const length = Number(p.length);
+    const sleeve = ctx.Manifold.cylinder(length, BEAM.width / 2, BEAM.width / 2, 48).subtract(crossHoleSolid(ctx, length));
+    return { bodies: [{ name: 'Axle sleeve', manifold: sleeve }], stats: [{ label: 'Length', value: length + ' mm' }], verdicts: [] };
+  },
+};
+
+export const DRIVE_PARTS = [helical, bevel, worm, planetary, rack, cycloidal, leadscrew, technicBeam, universalJoint, crossAxle, axleSleeve];

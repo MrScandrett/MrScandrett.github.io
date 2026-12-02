@@ -2,7 +2,7 @@
 
 Status: **draft-for-review**
 
-This metadata-only draft organizes 535 public lessons and classifies 17 supporting pages. It does not alter lesson HTML, simulations, or existing lesson artwork.
+This metadata-only draft organizes 536 public lessons and classifies 17 supporting pages. It does not alter lesson HTML, simulations, or existing lesson artwork.
 
 ## Organizing Principles
 
@@ -479,7 +479,7 @@ Theme: **Engineering & Design** · Accent: `#c75a1b` · Secondary: `#526575` · 
 
 # Volume V — Computer Science, AI & Interactive Media
 
-Theme: **Computing & Digital Creation** · Accent: `#7046b3` · Secondary: `#087f8c` · 94 lessons
+Theme: **Computing & Digital Creation** · Accent: `#7046b3` · Secondary: `#087f8c` · 95 lessons
 
 ## Computer Science & Artificial Intelligence (CSC)
 
@@ -488,53 +488,54 @@ Theme: **Computing & Digital Creation** · Accent: `#7046b3` · Secondary: `#087
 - **CSC-01** — My First Computer Garden
 - **CSC-02** — Anatomy of a Computer
 - **CSC-03** — Operating Systems, Files & Terminal
-- **CSC-04** — Computer Science & Artificial Intelligence Pathway
-- **CSC-05** — Binary, Bits & Logic Gates
-- **CSC-06** — Ada Lovelace — The First Programmer
-- **CSC-07** — ASCII: Text That Became Games
-- **CSC-08** — Before Computers: Myths, Logic, and AI Imagination
-- **CSC-09** — Code with AI: Small Tasks, Current Files & Real Tests — _also indexed in Game Design & Development_
-- **CSC-10** — Ethical Hacking & Cyber Safety
-- **CSC-11** — Blocks World Parser
-- **CSC-12** — N-gram Text Predictor
-- **CSC-13** — Python Foundations — _also indexed in Game Design & Development_
-- **CSC-14** — AI Hacking: When Agents Cross the Line
+- **CSC-04** — Shared SSH Terminal
+- **CSC-05** — Computer Science & Artificial Intelligence Pathway
+- **CSC-06** — Binary, Bits & Logic Gates
+- **CSC-07** — Ada Lovelace — The First Programmer
+- **CSC-08** — ASCII: Text That Became Games
+- **CSC-09** — Before Computers: Myths, Logic, and AI Imagination
+- **CSC-10** — Code with AI: Small Tasks, Current Files & Real Tests — _also indexed in Game Design & Development_
+- **CSC-11** — Ethical Hacking & Cyber Safety
+- **CSC-12** — Blocks World Parser
+- **CSC-13** — N-gram Text Predictor
+- **CSC-14** — Python Foundations — _also indexed in Game Design & Development_
+- **CSC-15** — AI Hacking: When Agents Cross the Line
 
 ### Algorithms, Structures & Search
 
-- **CSC-15** — Sorting Algorithms
-- **CSC-16** — State Machines
-- **CSC-17** — A* Pathfinding Agent
-- **CSC-18** — Minimum Spanning Tree
-- **CSC-19** — Cryptography & The Enigma
+- **CSC-16** — Sorting Algorithms
+- **CSC-17** — State Machines
+- **CSC-18** — A* Pathfinding Agent
+- **CSC-19** — Minimum Spanning Tree
+- **CSC-20** — Cryptography & The Enigma
 
 ### Simulation & Generative Systems
 
-- **CSC-20** — Life Lab: The Game of Life
-- **CSC-21** — Perlin Noise
-- **CSC-22** — The Demoscene
-- **CSC-23** — CGI Water: From Physics to Pixels
-- **CSC-24** — Liquid Engine Benchmark
+- **CSC-21** — Life Lab: The Game of Life
+- **CSC-22** — Perlin Noise
+- **CSC-23** — The Demoscene
+- **CSC-24** — CGI Water: From Physics to Pixels
+- **CSC-25** — Liquid Engine Benchmark
 
 ### Artificial Intelligence & Machine Reasoning
 
-- **CSC-25** — Alan Turing and The Turing Test
-- **CSC-26** — AI Origins: ELIZA Chatbot
-- **CSC-27** — Rule Engine Expert System
-- **CSC-28** — 20Q Mind Reader & Information Theory
-- **CSC-29** — Perceptron Lab
-- **CSC-30** — Seq2Seq: Encoders, Decoders & Attention
-- **CSC-31** — Attention Is All You Need: The Transformer
-- **CSC-32** — Chess: Origins and How to Play
-- **CSC-33** — 1v1 Game AI: Minimax
-- **CSC-34** — Chess: Play & Practice · ChessOS
-- **CSC-35** — Deep Blue to AlphaGo: The Go Challenge
+- **CSC-26** — Alan Turing and The Turing Test
+- **CSC-27** — AI Origins: ELIZA Chatbot
+- **CSC-28** — Rule Engine Expert System
+- **CSC-29** — 20Q Mind Reader & Information Theory
+- **CSC-30** — Perceptron Lab
+- **CSC-31** — Seq2Seq: Encoders, Decoders & Attention
+- **CSC-32** — Attention Is All You Need: The Transformer
+- **CSC-33** — Chess: Origins and How to Play
+- **CSC-34** — 1v1 Game AI: Minimax
+- **CSC-35** — Chess: Play & Practice · ChessOS
+- **CSC-36** — Deep Blue to AlphaGo: The Go Challenge
 
 ### People Who Changed Computing
 
-- **CSC-36** — Grace Hopper
-- **CSC-37** — Margaret Hamilton: Software for the Moon
-- **CSC-38** — Steve Jobs
+- **CSC-37** — Grace Hopper
+- **CSC-38** — Margaret Hamilton: Software for the Moon
+- **CSC-39** — Steve Jobs
 
 ## Robotics (ROB)
 
