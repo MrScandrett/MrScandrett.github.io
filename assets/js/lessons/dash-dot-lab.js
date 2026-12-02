@@ -5,6 +5,15 @@
   const storageKey = 'classroomos.dash-dot.v1';
   const uuid = short => 'af23' + short + '-879d-6186-1f49-deca0e85d9c1';
   const serviceId = uuid('7777');
+  const canPair = window.isSecureContext && typeof navigator.bluetooth?.requestDevice === 'function';
+  const appleMobile = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (!canPair) {
+    $('link').textContent = appleMobile
+      ? 'Simulator ready. To drive a physical robot, open the HTTPS lesson in Bluefy and tap Connect Bluetooth.'
+      : 'Simulator ready. For Bluetooth, open this lab in desktop Chrome or Edge over HTTPS or localhost.';
+    $('ipad-app').hidden = !appleMobile;
+  }
   const maxSteps = 32;
   const commands = {
     forward: { label: 'Drive forward', motion: true, value: 12, min: 3, max: 24, step: 1, unit: 'cm' },
@@ -57,6 +66,7 @@
   let micStream;
   let micTimeout;
   let micGeneration = 0;
+  let gamepadIndex = null;
   let drivePointerId = null;
   let headPointerId = null;
   const driveVec = { x: 0, y: 0 };
@@ -104,7 +114,7 @@
     const busy = Boolean(activeRun);
     const connected = Boolean(writeCommand);
     $('robot').disabled = busy || connecting || connected;
-    $('connect').disabled = connecting || busy;
+    $('connect').disabled = !canPair || connecting || busy;
     $('connect').textContent = connected ? 'Disconnect' : 'Connect Bluetooth';
     $('sim').disabled = busy || !projects[robot].steps.length;
     $('run').disabled = busy || !connected || !projects[robot].steps.length;
@@ -123,6 +133,7 @@
       $(id).disabled = busy;
     }
     const dotLock = robot !== 'dash';
+    $('gamepad').disabled = dotLock || busy;
     $('roam-panel').dataset.robot = robot;
     $('joy-drive').classList.toggle('is-disabled', dotLock || busy);
     $('joy-drive').setAttribute('aria-disabled', String(dotLock || busy));
@@ -341,6 +352,12 @@
   $('roam-mode').addEventListener('click', () => setMode(true));
   $('go-back').addEventListener('click', () => setMode(false));
   $('roam-target').addEventListener('change', () => {
+    if (lastBleDriveMs && writeCommand && $('roam-target').value === 'sim') {
+      const write = writeCommand;
+      bleQueue = bleQueue.then(() => write(Uint8Array.from(stopMotors))).catch(() => {});
+    }
+    stopContinuousDrive();
+    lastBleDriveMs = 0;
     $('arm').checked = false;
     refreshControls();
   });
@@ -482,12 +499,16 @@
         await service.getCharacteristic(uuid('0006'));
       }
       if (!device?.gatt.connected) throw new Error('Bluetooth disconnected during setup.');
-      if (characteristic.properties.write) {
+      if (characteristic.properties.write && typeof characteristic.writeValueWithResponse === 'function') {
         writeCommand = packet => characteristic.writeValueWithResponse(packet);
-      } else if (characteristic.properties.writeWithoutResponse) {
+      } else if (characteristic.properties.writeWithoutResponse && typeof characteristic.writeValueWithoutResponse === 'function') {
         writeCommand = packet => characteristic.writeValueWithoutResponse(packet);
       } else {
-        throw new Error('The selected robot did not expose a writable command channel.');
+        if (!(characteristic.properties.write || characteristic.properties.writeWithoutResponse) ||
+            typeof characteristic.writeValue !== 'function') {
+          throw new Error('The selected robot did not expose a writable command channel.');
+        }
+        writeCommand = packet => characteristic.writeValue(packet);
       }
       $('link').textContent = 'Connected to ' + (device.name || $('robot').selectedOptions[0].text) + ' · Bluetooth LE';
     } catch (error) {
@@ -845,6 +866,9 @@
   }
 
   function stopContinuousDrive() {
+    gamepadIndex = null;
+    $('gamepad').setAttribute('aria-pressed', 'false');
+    $('gamepad').textContent = 'Use gamepad';
     drivePointerId = null;
     heldKeys.clear();
     driveVec.x = 0;
@@ -876,10 +900,24 @@
       stopContinuousDrive();
       return;
     }
-    const vec = drivePointerId !== null ? driveVec : keyDriveVector();
+    let vec = drivePointerId !== null ? driveVec : keyDriveVector();
+    if (gamepadIndex !== null) {
+      const pad = readGamepads()[gamepadIndex];
+      if (!pad?.connected) {
+        stopContinuousDrive();
+        $('progress').textContent = 'Gamepad disconnected.';
+        return;
+      }
+      if (drivePointerId === null && !heldKeys.size) {
+        vec = { x: pad.axes[0], y: pad.axes[1] };
+        const length = Math.hypot(vec.x, vec.y);
+        if (length > 1) { vec.x /= length; vec.y /= length; }
+      }
+    }
     const mag = Math.hypot(vec.x, vec.y);
     if (mag < 0.12) {
-      if (drivePointerId !== null) {
+      if (drivePointerId !== null || gamepadIndex !== null) {
+        syncDriveKnob(0, 0);
         lastFrameTime = now;
         if ($('roam-target').value === 'live' && writeCommand && lastBleDriveMs) {
           lastBleDriveMs = 0;
@@ -957,6 +995,33 @@
     joyRaf = requestAnimationFrame(stepDriveLoop);
   }
 
+  function readGamepads() {
+    try { return navigator.getGamepads?.() || []; }
+    catch { return []; }
+  }
+
+  $('gamepad').addEventListener('click', () => {
+    if (gamepadIndex !== null) {
+      stopContinuousDrive();
+      return;
+    }
+    const pad = Array.from(readGamepads()).find(p => p?.connected && p.axes.length >= 2);
+    if (!pad) {
+      $('progress').textContent = 'Press a controller button, then click Use gamepad again. Set your USB adapter to PC mode if available.';
+      return;
+    }
+    if (Math.hypot(pad.axes[0], pad.axes[1]) >= 0.12) {
+      $('progress').textContent = 'Center the left stick, then click Use gamepad again.';
+      return;
+    }
+    if (!isLiveMotionArmed()) return;
+    gamepadIndex = pad.index;
+    $('gamepad').setAttribute('aria-pressed', 'true');
+    $('gamepad').textContent = 'Stop gamepad';
+    $('progress').textContent = 'Steer with the left stick. Release it to stop.';
+    ensureDriveLoop();
+  });
+
   function ensureDriveLoop() {
     if (!joyRaf) {
       lastFrameTime = performance.now();
@@ -976,7 +1041,7 @@
 
   // Drive joystick pointer events
   $('joy-drive').addEventListener('pointerdown', event => {
-    if (!event.isPrimary || event.button !== 0 || activeRun || robot !== 'dash') return;
+    if (drivePointerId !== null || event.button !== 0 || activeRun || robot !== 'dash') return;
     if (!isLiveMotionArmed()) return;
     drivePointerId = event.pointerId;
     $('joy-drive').setPointerCapture(event.pointerId);
@@ -1015,7 +1080,7 @@
   }
 
   $('joy-head').addEventListener('pointerdown', event => {
-    if (!event.isPrimary || event.button !== 0 || activeRun) return;
+    if (headPointerId !== null || event.button !== 0 || activeRun) return;
     headPointerId = event.pointerId;
     $('joy-head').setPointerCapture(event.pointerId);
     const vec = padNormalized($('joy-head'), event.clientX, event.clientY);
@@ -1058,7 +1123,7 @@
     $('progress').textContent = `LED color · ${pose.color}`;
   }
   $('go-hue').addEventListener('pointerdown', event => {
-    if (!event.isPrimary) return;
+    if (event.button !== 0) return;
     $('go-hue').setPointerCapture(event.pointerId);
     updateHueFromPointer(event.clientY);
   });
@@ -1081,7 +1146,7 @@
     $('progress').textContent = `Driving speed · ${speedPct}%`;
   }
   $('go-speed').addEventListener('pointerdown', event => {
-    if (!event.isPrimary || robot !== 'dash') return;
+    if (event.button !== 0 || robot !== 'dash') return;
     $('go-speed').setPointerCapture(event.pointerId);
     updateSpeedFromPointer(event.clientY);
   });
