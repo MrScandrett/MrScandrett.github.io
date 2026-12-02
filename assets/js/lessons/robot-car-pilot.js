@@ -172,7 +172,10 @@
       ctx.textAlign = 'left';
     }
     var pose = $('rc-pose');
-    if (pose && !target && state.kind === 'sim') pose.textContent = 'x ' + sim.x.toFixed(0) + ' cm · y ' + sim.y.toFixed(0) + ' cm · heading ' + ((sim.heading * 180 / Math.PI % 360 + 360) % 360).toFixed(0) + '° · from start ' + Math.hypot(sim.x - 40, sim.y - 100).toFixed(0) + ' cm';
+    var deg = ((sim.heading * 180 / Math.PI % 360 + 360) % 360).toFixed(0);
+    if (pose && !target && state.kind === 'sim') pose.textContent = 'x ' + sim.x.toFixed(0) + ' cm · y ' + sim.y.toFixed(0) + ' cm · heading ' + deg + '° · from start ' + Math.hypot(sim.x - 40, sim.y - 100).toFixed(0) + ' cm';
+    var imuHeading = $('rc-imu-heading');
+    if (imuHeading && !target && state.kind === 'sim') imuHeading.textContent = deg + '°';
   }
 
   // Keep mission timing and physics in sync when the canvas is off-screen.
@@ -485,13 +488,29 @@
     if (gp.buttons[1] && gp.buttons[1].pressed) { stopNow(); return; } // B / circle
     if (Math.hypot(x, y) <= 0.2 && !document.hidden) inputLocked = false;
     state.pad = Math.hypot(x, y) > 0.2 ? { x: x, y: y } : null;
-    $('rc-pad-note').textContent = 'Gamepad: ' + (gp.id.split('(')[0].trim() || 'connected') + ' · left stick drives, B stops';
+    var padNote = $('rc-pad-note');
+    if (padNote) padNote.textContent = 'Gamepad: ' + (gp.id.split('(')[0].trim() || 'connected') + ' · left stick drives, B stops';
   }
 
   // ---- Stop, speed, modes, head, light -------------------------------------
   $('rc-stop').addEventListener('click', stopNow);
-  var speedOut = $('rc-speed-out');
-  $('rc-speed').addEventListener('input', function () { speedOut.textContent = this.value; });
+  var speedEl = $('rc-speed'), speedOut = $('rc-speed-out');
+  var speedPresets = document.querySelectorAll('[data-rc-speed]');
+  function syncSpeedPresets() {
+    var cur = speedEl.value;
+    speedPresets.forEach(function (btn) { btn.setAttribute('aria-pressed', String(btn.dataset.rcSpeed === cur)); });
+  }
+  speedEl.addEventListener('input', function () {
+    speedOut.textContent = this.value;
+    syncSpeedPresets();
+  });
+  speedPresets.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      speedEl.value = btn.dataset.rcSpeed;
+      speedEl.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+  });
+  syncSpeedPresets();
 
   function setModeButtons(name) {
     document.querySelectorAll('[data-rc-mode]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.rcMode === name)); });
@@ -540,9 +559,13 @@
     car.ask(E.cmd.distance(), 900).then(function (cm) {
       showDistance(cm);
       if (!parked || state.moving || state.mission || state.mode !== 'standby' || state.car !== car) return null;
-      return car.ask(E.cmd.line(0)).then(function (l) {
-        return car.ask(E.cmd.line(1)).then(function (m) {
-          return car.ask(E.cmd.line(2)).then(function (r) { showLine([l, m, r]); });
+      return car.ask(E.cmd.lifted(), 900).then(function (lifted) {
+        var imuState = $('rc-imu-state');
+        if (imuState) imuState.textContent = String(lifted).trim() === 'true' ? 'Lifted (wheels off floor)' : 'Level (on floor)';
+        return car.ask(E.cmd.line(0)).then(function (l) {
+          return car.ask(E.cmd.line(1)).then(function (m) {
+            return car.ask(E.cmd.line(2)).then(function (r) { showLine([l, m, r]); });
+          });
         });
       });
     }).then(function () {
@@ -665,6 +688,86 @@
   }
   $('rc-sim-reset').addEventListener('click', function () { stopNow(); resetSimPose(); resetScrimmage(); drawSim(); announce('Simulator reset to x 40, y 100, facing right.'); });
   $('rc-log-clear').addEventListener('click', function () { logLines = []; logEl.textContent = ''; });
+
+  // ---- Interactive ELEGOO IR Remote Control --------------------------------
+  var irReadout = $('rc-ir-readout');
+  var irColors = [
+    ['Cyan', 0, 220, 255],
+    ['Green', 0, 220, 60],
+    ['Yellow', 242, 191, 63],
+    ['Purple', 160, 0, 255],
+    ['Red', 255, 50, 50],
+    ['Off', 0, 0, 0]
+  ];
+  var irColorIdx = 0;
+  function setIrNote(msg) { if (irReadout) irReadout.textContent = msg; }
+  function triggerMode(modeName) {
+    if (!state.car) return;
+    stopNow();
+    state.moving = false; state.mode = modeName;
+    state.car.send(E.cmd.mode(modeName));
+    state.lastSent = '';
+    setModeButtons(modeName);
+    showCommand(E.cmd.mode(modeName));
+  }
+  function setPan(deg) {
+    var panEl = $('rc-pan'), panOut = $('rc-pan-out');
+    if (panEl) panEl.value = String(deg);
+    if (panOut) panOut.textContent = deg + '°';
+    if (state.car) {
+      var c = E.cmd.servo(1, deg);
+      state.car.send(c);
+      showCommand(c);
+    }
+  }
+  document.querySelectorAll('[data-rc-ir]').forEach(function (btn) {
+    var key = btn.dataset.rcIr;
+    if (key === 'up' || key === 'down' || key === 'left' || key === 'right') {
+      var labels = { up: 'Forward', down: 'Backward', left: 'Spin Left', right: 'Spin Right' };
+      function irOn(e) {
+        inputLocked = false; e.preventDefault(); state.keys[key] = true; btn.classList.add('is-held');
+        if (btn.setPointerCapture && e.pointerId != null) btn.setPointerCapture(e.pointerId);
+        setIrNote('IR ' + btn.textContent.trim() + ' · ' + labels[key]);
+      }
+      function irOff() { state.keys[key] = false; btn.classList.remove('is-held'); }
+      btn.addEventListener('pointerdown', irOn);
+      ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (ev) { btn.addEventListener(ev, irOff); });
+      btn.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); inputLocked = false; state.keys[key] = true; setIrNote('IR ' + btn.textContent.trim() + ' · ' + labels[key]); }
+      });
+      btn.addEventListener('keyup', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.stopPropagation(); irOff(); } });
+      btn.addEventListener('blur', irOff);
+      return;
+    }
+    btn.addEventListener('click', function () {
+      if (key === 'ok') { stopNow(); setIrNote('IR OK · Emergency Stop {"N":100}'); }
+      else if (key === '1' || key === '2' || key === '3') {
+        var sp = { '1': '90', '2': '150', '3': '220' }[key];
+        speedEl.value = sp;
+        speedEl.dispatchEvent(new Event('input', { bubbles: true }));
+        setIrNote('IR ' + key + ' · Speed ' + sp + ' / 255');
+      } else if (key === '4' || key === '5' || key === '6') {
+        var m = { '4': 'line', '5': 'avoid', '6': 'follow' }[key];
+        triggerMode(m);
+        setIrNote('IR ' + key + ' · Auto mode: ' + m);
+      } else if (key === '7' || key === '8' || key === '9') {
+        var deg = { '7': 160, '8': 90, '9': 20 }[key];
+        setPan(deg);
+        setIrNote('IR ' + key + ' · Look head ' + deg + '°');
+      } else if (key === '*') {
+        var c = irColors[irColorIdx++ % irColors.length];
+        if (state.car) { var lc = E.cmd.light(c[1], c[2], c[3]); state.car.send(lc); showCommand(lc); }
+        setIrNote('IR * · RGB LED: ' + c[0]);
+      } else if (key === '0') {
+        if (state.kind === 'sim') { $('rc-sim-reset').click(); setIrNote('IR 0 · Simulator reset'); }
+        else { setPan(90); setIrNote('IR 0 · Center head 90°'); }
+      } else if (key === '#') {
+        var runBtn = $('rc-run');
+        if (runBtn && !runBtn.disabled) runBtn.click();
+        setIrNote('IR # · Toggle mission');
+      }
+    });
+  });
 
   function announce(msg) {
     if (window.RobotAutonomy && RobotAutonomy.announce) RobotAutonomy.announce(msg);

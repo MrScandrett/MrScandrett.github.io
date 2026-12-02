@@ -2,7 +2,7 @@
 
 Status: **draft-for-review**
 
-This metadata-only draft organizes 534 public lessons and classifies 17 supporting pages. It does not alter lesson HTML, simulations, or existing lesson artwork.
+This metadata-only draft organizes 535 public lessons and classifies 17 supporting pages. It does not alter lesson HTML, simulations, or existing lesson artwork.
 
 ## Organizing Principles
 
@@ -630,7 +630,7 @@ Theme: **Computing & Digital Creation** · Accent: `#7046b3` · Secondary: `#087
 
 # Volume VI — Visual Design, Communication & Human Systems
 
-Theme: **Arts, Communication & Society** · Accent: `#8a3f55` · Secondary: `#a3782f` · 149 lessons
+Theme: **Arts, Communication & Society** · Accent: `#8a3f55` · Secondary: `#a3782f` · 150 lessons
 
 ## Visual Art & Design (DES)
 
@@ -748,42 +748,43 @@ Theme: **Arts, Communication & Society** · Accent: `#8a3f55` · Secondary: `#a3
 ### Civilizations, Eras & Ideas
 
 - **SYS-01** — The Roads to Rome
-- **SYS-02** — The Ages
-- **SYS-03** — The School of Athens
-- **SYS-04** — The Quadrivium
-- **SYS-05** — From Rocket Clubs to STEAM
-- **SYS-06** — Leonardo da Vinci — _also indexed in Engineering Systems & Electronics_
-- **SYS-07** — The History of Medicine
-- **SYS-08** — Marco Polo: The Silk Road & the Great Khan
-- **SYS-09** — Magellan & Elcano: A World of Water
-- **SYS-10** — Lewis & Clark: Knowledge on the Trail
-- **SYS-11** — David Livingstone: Rivers, Quinine & the Zambezi
-- **SYS-12** — Amelia Earhart: The Equator Flight & Radio Line
-- **SYS-13** — The Panama Canal — Engineering Two Oceans
-- **SYS-14** — Gold Rush: Fortune & Fool’s Gold
+- **SYS-02** — When Tools Think for Us
+- **SYS-03** — The Ages
+- **SYS-04** — The School of Athens
+- **SYS-05** — The Quadrivium
+- **SYS-06** — From Rocket Clubs to STEAM
+- **SYS-07** — Leonardo da Vinci — _also indexed in Engineering Systems & Electronics_
+- **SYS-08** — The History of Medicine
+- **SYS-09** — Marco Polo: The Silk Road & the Great Khan
+- **SYS-10** — Magellan & Elcano: A World of Water
+- **SYS-11** — Lewis & Clark: Knowledge on the Trail
+- **SYS-12** — David Livingstone: Rivers, Quinine & the Zambezi
+- **SYS-13** — Amelia Earhart: The Equator Flight & Radio Line
+- **SYS-14** — The Panama Canal — Engineering Two Oceans
+- **SYS-15** — Gold Rush: Fortune & Fool’s Gold
 
 ### Institutions, Markets & Shared Resources
 
-- **SYS-15** — The History of Copyright Law
-- **SYS-16** — Game Theory in Real Life
-- **SYS-17** — Tragedy of the Commons
-- **SYS-18** — Stock Exchange Simulator
+- **SYS-16** — The History of Copyright Law
+- **SYS-17** — Game Theory in Real Life
+- **SYS-18** — Tragedy of the Commons
+- **SYS-19** — Stock Exchange Simulator
 
 ### Modern Human Systems
 
-- **SYS-19** — Social Media Algorithms
-- **SYS-20** — The Frankfurt School & the Culture Industry
-- **SYS-21** — The 10-80-10 Productivity Process
-- **SYS-22** — The Psychology of Polymaths
-- **SYS-23** — The Nobel Prize — Ideas That Changed the World
+- **SYS-20** — Social Media Algorithms
+- **SYS-21** — The Frankfurt School & the Culture Industry
+- **SYS-22** — The 10-80-10 Productivity Process
+- **SYS-23** — The Psychology of Polymaths
+- **SYS-24** — The Nobel Prize — Ideas That Changed the World
 
 ### 50 States: Land, Water & People
 
-- **SYS-24** — Florida: Land, Water & People
+- **SYS-25** — Florida: Land, Water & People
 
 ### American History
 
-- **SYS-25** — Thanksgiving
+- **SYS-26** — Thanksgiving
 
 ## Bible Story, Theology & Christian Formation (BIB)
 

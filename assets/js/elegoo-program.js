@@ -33,6 +33,9 @@
     headPauseMs: 450      // the firmware pauses about this long per servo move
   };
   var DIRS = { forward: 3, backward: 4, left: 1, right: 2 };
+  var MOTOR_SIDES = { all: true, left: true, right: true };
+  var MOTOR_DIRS = { cw: true, ccw: true };
+  var TILTS = { up: 110, center: 70, down: 30 };
   var SIDES = { L: 0, M: 1, R: 2 };
   var COLORS = {
     off: [0, 0, 0], red: [255, 0, 0], orange: [255, 100, 0], yellow: [255, 210, 0], green: [0, 220, 60],
@@ -72,11 +75,17 @@
     switch (s.type) {
       case 'drive': dir(); v('speed'); v('secs'); break;
       case 'go': dir(); v('speed'); break;
+      case 'motor':
+        if (!MOTOR_SIDES[s.side]) fail('Unknown motor side “' + s.side + '”.');
+        if (!MOTOR_DIRS[s.dir]) fail('Unknown motor rotation “' + s.dir + '”.');
+        o.side = s.side; o.dir = s.dir; v('rpm');
+        break;
       case 'curve': v('left'); v('right'); v('secs'); break;
       case 'stop': break;
       case 'wait': v('secs'); break;
       case 'light': if (!Object.prototype.hasOwnProperty.call(COLORS, s.color)) fail('Unknown light colour “' + s.color + '”.'); o.color = s.color; break;
       case 'head': v('angle'); break;
+      case 'tilt': if (!(s.pos in TILTS)) fail('Unknown camera tilt “' + s.pos + '”.'); o.pos = s.pos; break;
       case 'say': v('value'); break;
       case 'repeat': v('count'); body('body'); break;
       case 'forever': body('body'); break;
@@ -97,7 +106,7 @@
     switch (e.kind) {
       case 'num': if (typeof e.value !== 'number' || !isFinite(e.value)) fail('“' + e.value + '” is not a number.'); return { kind: 'num', value: e.value };
       case 'bool': return { kind: 'bool', value: !!e.value };
-      case 'distance': case 'timer': return { kind: e.kind };
+      case 'distance': case 'timer': case 'lifted': return { kind: e.kind };
       case 'line': case 'onLine': if (!(e.side in SIDES)) fail('Line sensor side must be L, M or R.'); return { kind: e.kind, side: e.side };
       case 'var': if (!NAME.test(String(e.name))) fail('“' + e.name + '” is not a usable variable name.'); return { kind: 'var', name: e.name };
       case 'op': if (OPS.indexOf(e.op) < 0) fail('Unknown operator “' + e.op + '”.'); return { kind: 'op', op: e.op, left: sub(e.left), right: sub(e.right) };
@@ -205,6 +214,15 @@
         });
       case 'go':
         return ev(s.speed).then(function (sp) { return hold(ctx, cmd.move(DIRS[s.dir], cap(ctx, sp))); });
+      case 'motor':
+        return ev(s.rpm).then(function (r) {
+          var pwm = cap(ctx, Math.round(num(r) * 255 / 200));
+          var c;
+          if (s.side === 'all') c = cmd.move(s.dir === 'cw' ? 3 : 4, pwm);
+          else if (s.side === 'left') c = s.dir === 'cw' ? cmd.tank(0, pwm) : cmd.move(1, pwm);
+          else c = s.dir === 'cw' ? cmd.tank(pwm, 0) : cmd.move(2, pwm);
+          return hold(ctx, c);
+        });
       case 'curve':
         return Promise.all([ev(s.left), ev(s.right), ev(s.secs)]).then(function (a) {
           // N4 takes the RIGHT side first (see elegoo-car.js).
@@ -222,6 +240,8 @@
           a = Math.max(CAR_LIMITS.panMin, Math.min(CAR_LIMITS.panMax, Math.round(Number(a) || 90)));
           return send(ctx, cmd.servo(1, a)).then(function () { return pause(ctx, LIMITS.headPauseMs); });
         });
+      case 'tilt':
+        return send(ctx, cmd.servo(2, TILTS[s.pos])).then(function () { return pause(ctx, LIMITS.headPauseMs); });
       case 'say': return ev(s.value).then(function (v) { if (ctx.io.say) ctx.io.say(show(v)); });
       case 'set': return ev(s.value).then(function (v) { ctx.vars[s.name] = v; watch(ctx); });
       case 'change': return ev(s.by).then(function (v) { ctx.vars[s.name] = num(ctx.vars[s.name]) + num(v); watch(ctx); });
@@ -250,12 +270,19 @@
   function num(v) { v = Number(v); return isFinite(v) ? v : 0; }
   function show(v) { return typeof v === 'boolean' ? (v ? 'true' : 'false') : String(Math.round(num(v) * 1000) / 1000); }
 
-  function ask(ctx, command, what) {
+  function askRaw(ctx, command, what) {
     return Promise.resolve(ctx.io.ask(command, 900)).then(function (r) {
       return r == null ? ctx.io.ask(command, 900) : r;
     }).then(function (r) {
       check(ctx);
-      if (r == null || r === '' || isNaN(Number(r))) throw new Error('The car did not answer “' + what + '”. Check the connection and try again.');
+      if (r == null || r === '') throw new Error('The car did not answer “' + what + '”. Check the connection and try again.');
+      return r;
+    });
+  }
+
+  function ask(ctx, command, what) {
+    return askRaw(ctx, command, what).then(function (r) {
+      if (isNaN(Number(r))) throw new Error('The car did not answer “' + what + '”. Check the connection and try again.');
       return Number(r);
     });
   }
@@ -266,6 +293,13 @@
       case 'timer': return Promise.resolve(Math.round((ctx.io.now() - ctx.start) / 100) / 10);
       case 'var': return Promise.resolve(Object.prototype.hasOwnProperty.call(ctx.vars, e.name) ? ctx.vars[e.name] : 0);
       case 'distance': return ask(ctx, cmd.distance(), 'distance');
+      case 'lifted':
+        return askRaw(ctx, cmd.lifted(), 'lifted').then(function (r) {
+          var v = String(r).trim().toLowerCase();
+          if (v === 'true' || v === '1') return true;
+          if (v === 'false' || v === '0') return false;
+          throw new Error('The car did not answer “lifted”. Check the connection and try again.');
+        });
       case 'line': case 'onLine':
         // The factory firmware stops driving whenever it answers a line-sensor question,
         // so a held drive is sent again straight after the answer.
@@ -318,7 +352,7 @@
 
   function toArduino(program) {
     var p = checkProgram(program);
-    var used = { head: false, light: false, distance: false, line: false, random: false, say: false, vars: {} };
+    var used = { head: false, tilt: false, light: false, distance: false, line: false, lifted: false, random: false, say: false, vars: {} };
     scan(p.steps, used);
     var L = [];
     var w = function (s) { L.push(s); };
@@ -333,13 +367,14 @@
     w('// The program starts 2 seconds after power-on and stops by itself after ' + LIMITS.maxSecs + ' seconds.');
     w('// Test it with the wheels off the ground first.');
     w('');
-    if (used.head) w('#include <Servo.h>');
+    if (used.head || used.tilt) w('#include <Servo.h>');
     if (used.light) w('#include <FastLED.h>   // install "FastLED" from the Library Manager');
-    if (used.head || used.light) w('');
+    if (used.head || used.tilt || used.light) w('');
     w('const int PWMA = 5, PWMB = 6, AIN1 = 7, BIN1 = 8, STBY = 3;  // motor driver');
     if (used.distance) w('const int TRIG = 13, ECHO = 12;                          // ultrasonic');
-    if (used.line) w('const int LINE_PIN[3] = { A2, A1, A0 };                  // line sensors L, M, R');
+    if (used.line || used.lifted) w('const int LINE_PIN[3] = { A2, A1, A0 };                  // line sensors L, M, R');
     if (used.head) w('Servo head;                                                // pin 10');
+    if (used.tilt) w('Servo tiltServo;                                           // pin 11');
     if (used.light) w('CRGB led[1];                                               // pin 4');
     w('const unsigned long TIME_LIMIT_MS = ' + LIMITS.maxSecs * 1000 + 'UL;');
     w('unsigned long startMs;');
@@ -375,6 +410,9 @@
       w('int lineRaw(int side) { return analogRead(LINE_PIN[side]); }');
       w('bool onLine(int side) { int v = lineRaw(side); return v >= ' + CAR_LIMITS.lineLow + ' && v <= ' + CAR_LIMITS.lineHigh + '; }');
     }
+    if (used.lifted) {
+      w('bool isLifted() { return analogRead(LINE_PIN[0]) > ' + CAR_LIMITS.lineHigh + ' && analogRead(LINE_PIN[1]) > ' + CAR_LIMITS.lineHigh + ' && analogRead(LINE_PIN[2]) > ' + CAR_LIMITS.lineHigh + '; }');
+    }
     if (used.random) w('float randomBetween(float a, float b) { if (b < a) { float t = a; a = b; b = t; } return a == (long)a && b == (long)b ? random((long)a, (long)b + 1) : a + (b - a) * random(10001) / 10000.0; }');
     if (used.light) w('void setLight(int r, int g, int b) { led[0] = CRGB(r, g, b); FastLED.show(); }');
     w('');
@@ -389,6 +427,7 @@
     w('  stopMotors();');
     if (used.distance) w('  pinMode(TRIG, OUTPUT); pinMode(ECHO, INPUT);');
     if (used.head) w('  head.attach(10); head.write(90);');
+    if (used.tilt) w('  tiltServo.attach(11); tiltServo.write(70);');
     if (used.light) w('  FastLED.addLeds<NEOPIXEL, 4>(led, 1); FastLED.setBrightness(40); setLight(0, 0, 0);');
     if (used.random) w('  randomSeed(analogRead(A3));');
     w('  delay(2000);  // time to put the car down');
@@ -404,14 +443,16 @@
   function scan(steps, used) {
     steps.forEach(function (s) {
       if (s.type === 'head') used.head = true;
+      if (s.type === 'tilt') used.tilt = true;
       if (s.type === 'light') { used.light = true; if (s.color === 'random') used.random = true; }
       if (s.type === 'set' || s.type === 'change') used.vars[s.name] = true;
-      ['speed', 'secs', 'left', 'right', 'angle', 'value', 'count', 'cond', 'by'].forEach(function (k) { if (s[k]) scanValue(s[k], used); });
+      ['speed', 'secs', 'left', 'right', 'angle', 'value', 'count', 'cond', 'by', 'rpm'].forEach(function (k) { if (s[k]) scanValue(s[k], used); });
       ['body', 'then', 'else'].forEach(function (k) { if (s[k]) scan(s[k], used); });
     });
   }
   function scanValue(e, used) {
     if (e.kind === 'distance') used.distance = true;
+    if (e.kind === 'lifted') used.lifted = true;
     if (e.kind === 'line' || e.kind === 'onLine') used.line = true;
     if (e.kind === 'random') used.random = true;
     if (e.kind === 'var') used.vars[e.name] = true;
@@ -439,6 +480,15 @@
           w(ind + '{ int ' + g + ' = ' + sp(s.speed) + '; ' + wheels(s.dir, g) + ' }  // keep driving ' + s.dir);
           break;
         }
+        case 'motor': {
+          var m = 'm' + (++ctr.n);
+          var spExpr = 'constrain((int)((' + x(s.rpm) + ') * 1.275), 0, 255)';
+          var cw = s.dir === 'cw';
+          var l = s.side === 'right' ? '0' : (cw ? m : '-' + m);
+          var r = s.side === 'left' ? '0' : (cw ? m : '-' + m);
+          w(ind + '{ int ' + m + ' = ' + spExpr + '; motors(' + l + ', ' + r + '); }');
+          break;
+        }
         case 'curve': w(ind + 'motors(' + sp(s.left) + ', ' + sp(s.right) + '); waitMs(' + x(s.secs) + ' * 1000.0); stopMotors();'); break;
         case 'stop': w(ind + 'stopMotors();'); break;
         case 'wait': w(ind + 'waitMs(' + x(s.secs) + ' * 1000.0);'); break;
@@ -448,6 +498,7 @@
           break;
         }
         case 'head': w(ind + 'head.write(constrain((int)(' + x(s.angle) + '), ' + CAR_LIMITS.panMin + ', ' + CAR_LIMITS.panMax + ')); waitMs(' + LIMITS.headPauseMs + ');'); break;
+        case 'tilt': w(ind + 'tiltServo.write(' + TILTS[s.pos] + '); waitMs(' + LIMITS.headPauseMs + ');'); break;
         case 'say': w(ind + 'Serial.println(' + x(s.value) + ');'); break;
         case 'set': w(ind + 'v_' + s.name + ' = ' + x(s.value) + ';'); break;
         case 'change': w(ind + 'v_' + s.name + ' += ' + x(s.by) + ';'); break;
@@ -482,6 +533,7 @@
       case 'num': return literal(e.value);
       case 'bool': return e.value ? 'true' : 'false';
       case 'distance': return 'distanceCm()';
+      case 'lifted': return 'isLifted()';
       case 'timer': return 'timerSecs()';
       case 'line': return 'lineRaw(' + SIDES[e.side] + ')';
       case 'onLine': return 'onLine(' + SIDES[e.side] + ')';

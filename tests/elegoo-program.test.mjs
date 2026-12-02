@@ -127,3 +127,45 @@ test('Mission tab steps convert to a program', () => {
   assert.equal(p.steps[0].speed.value, 180);
   assert.equal(p.steps[1].dir, 'right');
 });
+
+test('ELEGOO Kit motor, camera tilt, and lifted sensor work in sim and Arduino C++', async () => {
+  const p = prog([
+    { type: 'motor', side: 'all', dir: 'cw', rpm: n(200) },
+    { type: 'motor', side: 'left', dir: 'cw', rpm: n(100) },
+    { type: 'motor', side: 'right', dir: 'ccw', rpm: n(100) },
+    { type: 'tilt', pos: 'up' },
+    { type: 'set', name: 'upNow', value: { kind: 'lifted' } },
+    { type: 'say', value: { kind: 'var', name: 'upNow' } },
+    { type: 'stop' }
+  ]);
+  const io = simIO(room());
+  const r = await P.run(p, io);
+  assert.equal(r.ok, true, r.message);
+  assert.equal(io.car.tilt, 110);
+  assert.equal(r.vars.upNow, false);
+  assert.equal(io.said[0], 'false');
+  assert.ok(io.sent.some((c) => c.N === 3 && c.D1 === 3 && c.D2 === 255));
+  assert.ok(io.sent.some((c) => c.N === 4 && c.D1 === 0 && c.D2 === 128));
+  assert.ok(io.sent.some((c) => c.N === 3 && c.D1 === 2 && c.D2 === 128));
+  assert.ok(io.sent.some((c) => c.N === 5 && c.D1 === 2 && c.D2 === 110));
+  assert.ok(io.sent.some((c) => c.N === 23));
+
+  // Verify lifted = true handling
+  const ioLifted = simIO(room());
+  const origAsk = ioLifted.ask;
+  ioLifted.ask = (c) => (c.N === 23 ? Promise.resolve('true') : origAsk(c));
+  const r2 = await P.run(prog([{ type: 'set', name: 'air', value: { kind: 'lifted' } }]), ioLifted);
+  assert.equal(r2.ok, true, r2.message);
+  assert.equal(r2.vars.air, true);
+
+  // Verify Arduino C++ output
+  const ino = P.toArduino(p);
+  assert.match(ino, /#include <Servo\.h>/);
+  assert.match(ino, /Servo tiltServo;/);
+  assert.match(ino, /tiltServo\.attach\(11\);/);
+  assert.match(ino, /tiltServo\.write\(110\);/);
+  assert.match(ino, /bool isLifted\(\)/);
+  assert.match(ino, /motors\(m\d+, m\d+\);/);
+  assert.equal((ino.match(/\{/g) || []).length, (ino.match(/\}/g) || []).length);
+  assert.equal((ino.match(/\(/g) || []).length, (ino.match(/\)/g) || []).length);
+});

@@ -31,10 +31,17 @@
       <div class="ll-sim">
         <main id="main-content" class="ra-page" data-glossary-root>
           <div class="creation-app rc-workspace" data-creation-app data-creation-fit aria-labelledby="rc-workspace-title">
-            <section class="ra-sim" id="rc-cockpit-card" data-creation-primary>
+            <section class="ra-sim" id="rc-cockpit-card" data-creation-primary data-night-keep data-skin-keep>
               <div id="rc-cockpit" data-memory-ignore>
                 <header class="rc-heading">
-                  <h2 id="rc-workspace-title">Robot Car Pilot</h2>
+                  <span class="rc-brand-badge"><span class="rc-chev" aria-hidden="true">«</span> ELEGOO KIT · V4.0</span>
+                  <div class="rc-trapezoid">
+                    <h2 id="rc-workspace-title">Robot Car Pilot</h2>
+                  </div>
+                  <nav class="rc-jump-links" aria-label="Workspace sections">
+                    <a href="#rc-studio">Blocks ↓</a>
+                    <a href="#rc-assembly">3D Build ↓</a>
+                  </nav>
                 </header>
                 <div class="rc-connection">
                   <div class="rc-connect" role="group" aria-label="Connect to a car">
@@ -93,7 +100,8 @@
                       </div>
                       <div class="rc-tabs" role="tablist" aria-label="Cockpit tools">
                         <button type="button" role="tab" id="rc-tab-drive" aria-controls="rc-tool-drive" aria-selected="true">Drive</button>
-                        <button type="button" role="tab" id="rc-tab-auto" aria-controls="rc-tool-auto" aria-selected="false" tabindex="-1">Autonomy</button>
+                        <button type="button" role="tab" id="rc-tab-remote" aria-controls="rc-tool-remote" aria-selected="false" tabindex="-1">Remote</button>
+                        <button type="button" role="tab" id="rc-tab-auto" aria-controls="rc-tool-auto" aria-selected="false" tabindex="-1">Auto</button>
                         <button type="button" role="tab" id="rc-tab-mission" aria-controls="rc-tool-mission" aria-selected="false" tabindex="-1">Mission</button>
                         <button type="button" role="tab" id="rc-tab-sensors" aria-controls="rc-tool-sensors" aria-selected="false" tabindex="-1">Sensors</button>
                         <button type="button" role="tab" id="rc-tab-messages" aria-controls="rc-tool-messages" aria-selected="false" tabindex="-1">Log</button>
@@ -109,11 +117,44 @@
                           <button type="button" data-rc-hold="right" aria-label="Hold to spin right">▶</button>
                         </div>
                       </div>
+                      <div class="rc-speed-presets" role="group" aria-label="Quick speed presets">
+                        <button type="button" class="rc-btn" data-rc-speed="90" aria-pressed="false">Slow 90</button>
+                        <button type="button" class="rc-btn" data-rc-speed="150" aria-pressed="true">Med 150</button>
+                        <button type="button" class="rc-btn" data-rc-speed="220" aria-pressed="false">Fast 220</button>
+                      </div>
                       <div class="ra-controls">
                         <label>Top speed <output id="rc-speed-out">150</output> / 255<input id="rc-speed" type="range" min="60" max="255" step="5" value="150"></label>
                         <label class="ra-check"><input type="checkbox" id="rc-expo"> Fine-control curve (cubic stick response)</label>
                       </div>
                       <p class="rc-note">Hold to drive. Release to stop. Use arrow keys, WASD, or a gamepad.</p>
+                      <p class="rc-note" id="rc-pad-note"></p>
+                    </div>
+                    <div class="rc-tool-panel" role="tabpanel" id="rc-tool-remote" aria-labelledby="rc-tab-remote" tabindex="0" hidden>
+                      <div class="rc-ir-handset" role="group" aria-label="ELEGOO 21-key infrared remote control">
+                        <div class="rc-ir-top"><span>ELEGOO · 21-KEY IR</span><span class="rc-ir-led" aria-hidden="true"></span></div>
+                        <div class="rc-ir-dpad">
+                          <button type="button" class="rc-ir-key rc-ir-up" data-rc-ir="up" aria-label="IR Forward">▲</button>
+                          <button type="button" class="rc-ir-key rc-ir-left" data-rc-ir="left" aria-label="IR Spin Left">◀</button>
+                          <button type="button" class="rc-ir-key rc-ir-ok" data-rc-ir="ok" aria-label="IR OK Stop">OK</button>
+                          <button type="button" class="rc-ir-key rc-ir-right" data-rc-ir="right" aria-label="IR Spin Right">▶</button>
+                          <button type="button" class="rc-ir-key rc-ir-down" data-rc-ir="down" aria-label="IR Backward">▼</button>
+                        </div>
+                        <div class="rc-ir-numpad">
+                          <button type="button" class="rc-ir-key" data-rc-ir="1" title="Slow speed (90)"><b>1</b><small>Slow</small></button>
+                          <button type="button" class="rc-ir-key" data-rc-ir="2" title="Medium speed (150)"><b>2</b><small>Med</small></button>
+                          <button type="button" class="rc-ir-key" data-rc-ir="3" title="Fast speed (220)"><b>3</b><small>Fast</small></button>
+                          <button type="button" class="rc-ir-key" data-rc-ir="4" title="Follow line mode"><b>4</b><small>Line</small></button>
+                          <button type="button" class="rc-ir-key" data-rc-ir="5" title="Avoid obstacles mode"><b>5</b><small>Avoid</small></button>
+                          <button type="button" class="rc-ir-key" data-rc-ir="6" title="Follow me mode"><b>6</b><small>Follow</small></button>
+                          <button type="button" class="rc-ir-key" data-rc-ir="7" title="Pan head left 160°"><b>7</b><small>Look L</small></button>
+                          <button type="button" class="rc-ir-key" data-rc-ir="8" title="Center head 90°"><b>8</b><small>Ahead</small></button>
+                          <button type="button" class="rc-ir-key" data-rc-ir="9" title="Pan head right 20°"><b>9</b><small>Look R</small></button>
+                          <button type="button" class="rc-ir-key rc-ir-accent" data-rc-ir="*" title="Cycle RGB LED color"><b>*</b><small>LED</small></button>
+                          <button type="button" class="rc-ir-key" data-rc-ir="0" title="Reset car / center head"><b>0</b><small>Reset</small></button>
+                          <button type="button" class="rc-ir-key rc-ir-accent" data-rc-ir="#" title="Toggle mission"><b>#</b><small>Run</small></button>
+                        </div>
+                      </div>
+                      <p class="rc-note rc-ir-readout" id="rc-ir-readout" aria-live="polite">Hold arrows to drive, tap OK to stop, or use 1–9 / * / 0 / # shortcuts.</p>
                     </div>
                     <div class="rc-tool-panel ra-controls" role="tabpanel" id="rc-tool-auto" aria-labelledby="rc-tab-auto" tabindex="0" hidden>
                       <fieldset><legend>Drive itself</legend>
@@ -151,6 +192,11 @@
                         <div id="rc-line-L">Left<b>—</b></div><div id="rc-line-M">Middle<b>—</b></div><div id="rc-line-R">Right<b>—</b></div>
                       </div>
                       <p class="rc-note" id="rc-line-note"></p>
+                      <p class="rc-note rc-sensor-label">GY-521 (MPU6050) IMU &amp; Lift Check</p>
+                      <div class="rc-imu-row">
+                        <div><span>Heading</span><b id="rc-imu-heading">0°</b></div>
+                        <div><span>Chassis</span><b id="rc-imu-state">Level (on floor)</b></div>
+                      </div>
                     </div>
                     <div class="rc-tool-panel" role="tabpanel" id="rc-tool-messages" aria-labelledby="rc-tab-messages" tabindex="0" hidden>
                       <p class="rc-note">→ Sent to car · ← Received from car</p>
@@ -166,23 +212,49 @@
             </section>
           </div>
 
-          <section class="rc-workspace rc-studio" id="rc-studio" aria-labelledby="rc-studio-title" data-memory-ignore data-present="off">
+          <section class="rc-workspace rc-studio" id="rc-studio" aria-labelledby="rc-studio-title" data-memory-ignore data-present="off" data-night-keep data-skin-keep>
             <header class="rc-studio-head">
-              <div>
-                <p class="rc-studio-kicker">Code studio</p>
-                <h2 id="rc-studio-title">Program the car with blocks</h2>
+              <div class="rc-studio-brand">
+                <a class="rc-chev-btn" href="#rc-cockpit-card" aria-label="Back to cockpit" title="Back to cockpit">«</a>
+                <div>
+                  <p class="rc-studio-kicker">ELEGOO Kit App · Scratch Blocks</p>
+                  <h2 id="rc-studio-title">Program the car with blocks</h2>
+                </div>
               </div>
+              <label class="rc-studio-name rc-trapezoid">
+                <span class="ra-sr-only">Project name</span>
+                <input id="rcs-name" type="text" value="My program" maxlength="60" spellcheck="false" autocomplete="off" aria-label="Project name">
+              </label>
               <div class="rc-row rc-studio-tools">
-                <label class="rc-studio-name"><span>Name</span><input id="rcs-name" type="text" value="My program" maxlength="60" spellcheck="false" autocomplete="off"></label>
                 <select id="rcs-starter" aria-label="Load a starter program"><option value="">Starter programs…</option></select>
-                <button type="button" class="rc-btn" id="rcs-save" disabled>Save</button>
-                <label class="rc-btn rc-file">Open<input type="file" id="rcs-open" accept=".json,application/json"></label>
-                <button type="button" class="rc-btn" id="rcs-ino" disabled>Arduino sketch (.ino)</button>
+                <button type="button" class="rc-btn rc-kit-icon-btn" id="rcs-save" disabled title="Save program JSON">
+                  <svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true"><path d="M4 3h10l3 3v11H3V3h1zm2 0v5h7V3H6zm1 8v6h6v-6H7z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+                  <span>Save</span>
+                </button>
+                <label class="rc-btn rc-file rc-kit-icon-btn" title="Open saved program JSON">
+                  <svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true"><path d="M2.5 5h5l2 2h8v9.5h-15V5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+                  <span>Open</span>
+                  <input type="file" id="rcs-open" accept=".json,application/json">
+                </label>
+                <button type="button" class="rc-btn rc-kit-icon-btn" id="rcs-ino" disabled title="Download Arduino C++ sketch">
+                  <svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true"><path d="M5 2.5h7l3.5 3.5V17.5H5V2.5zm6.5 0V6H15M7.5 10h5M7.5 13h5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  <span>.ino</span>
+                </button>
+                <span class="rc-link-pill" id="rcs-link-pill" data-kind="sim" aria-live="polite">
+                  <svg viewBox="0 0 20 20" width="13" height="13" aria-hidden="true"><path d="M8 12l4-4M6.5 9.5l-2 2a2.8 2.8 0 0 0 4 4l2-2m-1-7l2-2a2.8 2.8 0 0 1 4 4l-2 2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+                  <span>Sim Link</span>
+                </span>
               </div>
             </header>
-            <p class="rc-note" id="rcs-about">Drag blocks from the menu on the left and snap them under <strong>when ▶ Run is pressed</strong>. The program runs on whatever the cockpit is connected to: the simulator or the real car.</p>
+            <p class="rc-note" id="rcs-about">Drag blocks from the ELEGOO categories on the left and snap them under <strong>when ▶ Run is pressed</strong>. Press the green hexagon <strong>▶</strong> (or Run) to execute on the simulator or real car.</p>
             <div class="rc-studio-grid">
-              <div class="rc-studio-blocks" id="rcs-blocks" aria-label="Block editor" data-night-keep data-skin-keep><p class="rc-note">Loading the block editor…</p></div>
+              <div class="rc-studio-stage-wrap">
+                <div class="rc-studio-blocks" id="rcs-blocks" aria-label="Block editor" data-night-keep data-skin-keep><p class="rc-note">Loading the block editor…</p></div>
+                <div class="rc-hex-dock" aria-label="Quick program controls">
+                  <button type="button" class="rc-hex-btn rc-hex-play" id="rcs-hex-run" aria-label="Run block program" title="Run block program" disabled>▶</button>
+                  <button type="button" class="rc-hex-btn rc-hex-stop" id="rcs-hex-stop" aria-label="Stop block program" title="Stop block program" disabled>■</button>
+                </div>
+              </div>
               <div class="rc-studio-side">
                 <div class="rc-row rc-studio-run">
                   <button type="button" class="rc-btn rc-studio-go" id="rcs-run" aria-pressed="false" disabled>▶ Run</button>
@@ -198,6 +270,23 @@
                 <h3 class="rc-studio-label">Output <span>(the show block)</span></h3>
                 <pre class="rc-log rc-studio-out" id="rcs-out" tabindex="0" aria-label="Program output"></pre>
               </div>
+            </div>
+            <div class="rc-pathways" aria-label="Dual programming pathways">
+              <article class="rc-pathway-card">
+                <div class="rc-pathway-head"><h3>ELEGOO Kit App</h3><span>Scratch Block Programming</span></div>
+                <ul>
+                  <li><b>Learning Curve:</b> Easy — visual drag-and-drop categories (Motion, Show, Controls, Sensing, Math, Variables).</li>
+                  <li><b>Core Advantage:</b> Understanding logic and quick start over Bluetooth or Wi-Fi without flashing firmware.</li>
+                </ul>
+              </article>
+              <article class="rc-pathway-card">
+                <div class="rc-pathway-head"><h3>Compatible with Arduino IDE</h3><span>Text-Based C++ Programming</span></div>
+                <ul>
+                  <li><b>Learning Curve:</b> Intermediate — compiles straight to the UNO R3’s ATmega328P processor.</li>
+                  <li><b>Core Advantage:</b> Direct hardware control, low-latency timing, optimization, and custom C++ libraries.</li>
+                </ul>
+                <button type="button" class="rc-btn rc-pathway-btn" id="rcs-cpp-jump">Inspect live Arduino C++ ↓</button>
+              </article>
             </div>
             <details class="rc-studio-code">
               <summary>The same program in Arduino C++</summary>
@@ -276,14 +365,79 @@
           </section>
 
           <section class="ra-card" style="--ra-accent:var(--ra-blue);">
-            <p class="ra-label">Meet the car</p><h2>What's on the ELEGOO V4.0</h2>
-            <p data-ra-for="explorer">Our car has a brain, wheels, eyes, and a camera. The brain reads the messages. The other parts do the work.</p>
-            <p data-ra-for="builder engineer">The car is a stack of modules, each with one job. Every command you send ends up at the same place: the Arduino UNO's serial port. The UNO decodes it and drives the motors, servo, or light, or reads a sensor and sends back an answer.</p>
+            <p class="ra-label">Meet the car</p><h2>What's on the ELEGOO V4.0 — Complete Kit &amp; 3D Assembly</h2>
+            <p data-ra-for="explorer">Our car is built from two black plates, four yellow wheels, a brain, eyes, and a camera. Scrub the 3D build slider below to watch every piece drop into place!</p>
+            <p data-ra-for="builder engineer">The car is a layered stack of modules, each with one job. Every command you send ends up at the Arduino UNO R3's serial port (via the SmartCar-Shield V1.1). Explore the 12-step interactive 3D assembly tutorial, physical dimensions, full kit parts inventory, and technical reference plates below.</p>
+
+            <!-- Interactive 3D Assembly Tutorial Explorer (modeled after ELEGOO Assembly Tutorial App) -->
+            <div class="rc-assembly" id="rc-assembly" data-night-keep data-skin-keep aria-labelledby="rc-asm-title">
+              <div class="rc-asm-head">
+                <h3 id="rc-asm-title">Smart Robot Car Kit V4.0 · 3D Assembly Tutorial</h3>
+                <div class="rc-asm-head-actions">
+                  <button type="button" class="rc-asm-pill" id="rc-asm-explode" aria-pressed="false">Explode layers</button>
+                  <button type="button" class="rc-asm-pill" id="rc-asm-reset">Reset view</button>
+                </div>
+              </div>
+              <div class="rc-asm-stage">
+                <canvas id="rc-asm-canvas" role="img" aria-label="Interactive 3D assembly model of the ELEGOO Smart Robot Car V4.0. Drag to orbit, scroll to zoom, and use the slider below to step through all 12 parts."></canvas>
+                <div id="rc-asm-fallback" class="rc-asm-fallback" hidden></div>
+                <aside class="rc-asm-card" id="rc-asm-card" aria-label="Active assembly part">
+                  <button type="button" class="rc-asm-card-toggle" id="rc-asm-card-toggle" aria-expanded="true" aria-label="Toggle part preview card">›</button>
+                  <div class="rc-asm-card-body">
+                    <div class="rc-asm-part-art" id="rc-asm-part-art"></div>
+                    <h4 id="rc-asm-part-title">GY-521 Module × 1</h4>
+                    <p id="rc-asm-part-role">6-axis MPU6050 gyroscope + accelerometer plugs into the shield so the car tracks yaw drift and detects pickup.</p>
+                    <p class="rc-asm-pins" id="rc-asm-part-pins">I²C SDA/SCL (A4/A5) · Address 0x68</p>
+                  </div>
+                </aside>
+              </div>
+              <div class="rc-asm-bar">
+                <label class="ra-sr-only" for="rc-asm-slider">Assembly step</label>
+                <input id="rc-asm-slider" class="rc-asm-slider" type="range" min="1" max="12" step="1" value="9">
+                <span class="rc-asm-step" id="rc-asm-step" aria-live="polite">9 / 12</span>
+                <div class="rc-asm-nav">
+                  <button type="button" class="rc-asm-nav-btn" id="rc-asm-prev" aria-label="Previous assembly step">‹</button>
+                  <button type="button" class="rc-asm-nav-btn" id="rc-asm-next" aria-label="Next assembly step">›</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Physical Dimensions Spec Strip (from Product Size blueprint) -->
+            <div class="rc-dims-strip" aria-label="Assembled robot dimensions">
+              <div><b>23 cm</b><span>9.06 in · Length</span></div>
+              <div><b>15 cm</b><span>5.91 in · Width</span></div>
+              <div><b>11 cm</b><span>4.33 in · Rear Height</span></div>
+              <div><b>16 cm</b><span>6.30 in · Camera Height</span></div>
+              <div><b>13 cm</b><span>5.12 in · Wheel Track</span></div>
+              <div><b>20 cm</b><span>7.87 in · Sonar Cutoff</span></div>
+            </div>
+
             <div class="ra-cols">
-              <article style="--ra-accent:var(--ra-blue);"><h3>Brain: Arduino UNO</h3><span class="rc-board" data-arduino-art="uno-r3" aria-hidden="true"></span><p>Runs ELEGOO's factory program. It reads JSON messages at 9600 <span data-glossary="baud rate">baud</span> and acts on them.</p></article>
-              <article style="--ra-accent:var(--ra-copper);"><h3>Muscles</h3><p>Four DC motors in two sides (left and right), run by a TB6612 motor driver. Speed is a <span data-glossary="pulse-width modulation">PWM</span> number from 0 to 255.</p><p>A <span data-glossary="servo motor">servo motor</span> turns the “head” left and right.</p></article>
-              <article style="--ra-accent:var(--ra-lime);"><h3>Senses</h3><p>An <span data-glossary="ultrasonic sensor">ultrasonic sensor</span> on the head measures distance with echoes. Three infrared line sensors look at the floor. A gyro keeps it driving straight.</p></article>
-              <article style="--ra-accent:var(--ra-yellow);"><h3>Radios</h3><p>The ESP32 camera board makes its own Wi-Fi network and streams video. Some kits also have a <span data-glossary="Bluetooth Low Energy">Bluetooth Low Energy</span> module plugged into the shield.</p></article>
+              <article style="--ra-accent:var(--ra-blue);"><h3>Brain: ELEGOO UNO R3 + Shield</h3><span class="rc-board" data-arduino-art="uno-r3" aria-hidden="true"></span><p><strong>ELEGOO UNO R3</strong> reads JSON frames at 9600 <span data-glossary="baud rate">baud</span>. The <strong>SmartCar-Shield V1.1</strong> stacks on top with keyed JST-XH ports, a TB6612FNG driver, one WS2812 RGB LED (pin 4), and the critical <strong>Upload / Cam switch</strong>.</p></article>
+              <article style="--ra-accent:var(--ra-copper);"><h3>Muscles: 4× TT Motors, Wheels &amp; Servo</h3><p>Four yellow 1:48 geared DC motors with 65 mm yellow-hub tires wired in Left/Right pairs (pin 5/6 <span data-glossary="pulse-width modulation">PWM</span>). An SG90 <span data-glossary="servo motor">servo motor</span> pans the ultrasonic head (pin 10).</p></article>
+              <article style="--ra-accent:var(--ra-lime);"><h3>Senses: Sonar, IR Line &amp; GY-521 IMU</h3><p>An <strong>HC-SR04</strong> <span data-glossary="ultrasonic sensor">ultrasonic sensor</span> measures echoes (TRIG 13 / ECHO 12). Three <strong>ITR20001</strong> IR eyes look down at tape (A2/A1/A0). A <strong>GY-521 (MPU6050)</strong> 6-axis gyro tracks heading and pickup.</p></article>
+              <article style="--ra-accent:var(--ra-yellow);"><h3>Radios &amp; IR: ESP32-Cam + 21-Key Remote</h3><p>The <strong>ESP32-WROVER-Camera V1.4</strong> creates the <code>ELEGOO-xxxx</code> Wi-Fi hotspot and streams MJPEG video. The <strong>21-key IR remote</strong> (also built into the Remote tab above) sends direct motion, speed, and mode shortcuts.</p></article>
+              <article style="--ra-accent:var(--ra-copper);"><h3>Power &amp; Chassis Hardware</h3><p>Dual-deck black acrylic plates joined by 6× M3×40 brass hex standoffs, M3×14 screws, separation shims, a <strong>7.4V Li-ion battery box</strong>, USB &amp; JST-XH cables, screwdrivers, and black line-tracking tape.</p></article>
+            </div>
+
+            <!-- Lightbox Technical Plates (click to enlarge in class) -->
+            <div class="ra-figs">
+              <figure data-zoomable data-lightbox-group="elegoo-kit-plates">
+                <img src="../../../assets/images/lessons/robotics/elegoo/v4-kit-parts-flatlay.svg" alt="Complete ELEGOO Smart Robot Car V4.0 kit inventory showing the assembled car, UNO R3, SmartCar-Shield, ESP32 camera, ultrasonic sensor, GY-521 IMU, IR remote, four TT motors, wheels, chassis plates, brass standoffs, cables, and tools." loading="lazy">
+                <figcaption><strong>Complete ELEGOO V4.0 Kit Inventory</strong> Every module, motor, tire, chassis plate, standoff, harness, remote, and tool included in the classroom box. <span class="credit">Original classroom technical illustration.</span></figcaption>
+              </figure>
+              <figure data-zoomable data-lightbox-group="elegoo-kit-plates">
+                <img src="../../../assets/images/lessons/robotics/elegoo/v4-dimensions-blueprint.svg" alt="Assembled ELEGOO Smart Robot Car V4.0 dimension blueprint showing 23 cm length, 15 cm width, 11 cm battery height, 16 cm camera mast height, and 20 cm ultrasonic cutoff." loading="lazy">
+                <figcaption><strong>Assembled Dimensions Blueprint (23 × 15 × 16 cm)</strong> Measure your cardboard slalom gates and parking garage clearance against the real robot envelope. <span class="credit">Original classroom technical illustration.</span></figcaption>
+              </figure>
+              <figure data-zoomable data-lightbox-group="elegoo-kit-plates">
+                <img src="../../../assets/images/lessons/robotics/elegoo/v4-wiring-assembly-card.svg" alt="Assembly and wiring reference sheet showing M3 screws, nuts, separation shims, driver orientation check, underside chassis holes, and V3.0 Plus L298N versus V4.0 SmartCar-Shield comparison." loading="lazy">
+                <figcaption><strong>Motor Wiring Polarity &amp; V3.0 vs. V4.0 Architecture</strong> Check driver orientation and Left/Right motor pair wiring; V4.0 replaces discrete L298N screw terminals with keyed JST-XH shield connectors. <span class="credit">Original classroom technical illustration.</span></figcaption>
+              </figure>
+              <figure data-zoomable data-lightbox-group="elegoo-kit-plates">
+                <img src="../../../assets/images/lessons/robotics/elegoo/v4-programming-pathways.svg" alt="Side-by-side comparison of Scratch block programming in the ELEGOO Kit App and text-based C++ programming in the Arduino IDE targeting the same UNO R3 pin map." loading="lazy">
+                <figcaption><strong>Two Programming Pathways, One Hardware Target</strong> Start in visual Scratch blocks for fast logic iteration, then export the live Arduino C++ sketch for standalone onboard execution. <span class="credit">Original classroom technical illustration.</span></figcaption>
+              </figure>
             </div>
           </section>
 
@@ -502,6 +656,7 @@
   <script src="../../../assets/js/elegoo-program.js"></script>
   <script src="../../../assets/js/lessons/robot-car-pilot.js"></script>
   <script src="../../../assets/js/lessons/robot-car-studio.js"></script>
+  <script type="module" src="../../../assets/js/lessons/elegoo-assembly-3d.mjs"></script>
   <script src="../../../assets/js/arduino-art.js"></script>
   <script src="../../../assets/js/classroom-animations.js"></script>
   <script src="../../../assets/js/lesson-layout.js"></script>
