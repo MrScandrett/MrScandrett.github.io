@@ -38,6 +38,29 @@ test('no build dominates: light cars accelerate, heavy cars grip', () => {
   assert.ok(b.grip > a.grip);
 });
 
+test('floodPaint repaints connected region without bleeding and skips empty cells', () => {
+  const c = Car.emptyCar();
+  Car.fillBox(c, 1, 0, 1, 3, 0, 3, 1);
+  Car.set(c, 5, 0, 5, 1); // disconnected red brick
+  Car.set(c, 4, 0, 2, 2); // adjacent blue brick
+  assert.equal(Car.floodPaint(c, 0, 0, 0, 3), 0);
+  const painted = Car.floodPaint(c, 2, 0, 2, 7);
+  assert.equal(painted, 9);
+  assert.equal(Car.get(c, 1, 0, 1), 7);
+  assert.equal(Car.get(c, 5, 0, 5), 1);
+  assert.equal(Car.get(c, 4, 0, 2), 2);
+});
+
+test('buildCarMesh separates opaque and glass geometry cleanly', () => {
+  const roadster = Car.preset('roadster');
+  const opaque = Car.buildCarMesh(roadster, { excludeGlass: true, studs: false });
+  const glass = Car.buildCarMesh(roadster, { onlyGlass: true, studs: false });
+  assert.ok(opaque.positions.length > 0);
+  assert.ok(glass.positions.length > 0);
+  assert.equal(opaque.positions.length % 9, 0);
+  assert.equal(glass.positions.length % 9, 0);
+});
+
 // ---------------------------------------------------------------- scanner
 
 function photo(w, h, bg, draw) {
@@ -186,6 +209,51 @@ test('cars bump apart', () => {
   assert.ok(collideCars(a, b));
   assert.ok(b.x - a.x >= 2.59);
   assert.ok(a.vx < 5);
+});
+
+test('tracks have on-road boost pads that grant speed boost', () => {
+  for (const def of TRACKS) {
+    const t = buildTrack(def);
+    assert.ok(t.boosts.length >= 3, `${def.id} boosts`);
+    for (const pad of t.boosts) {
+      const loc = locate(t, pad.x, pad.z);
+      assert.ok(Math.abs(loc.lateral) < t.half, `${def.id} pad on road`);
+    }
+  }
+  const t = buildTrack(TRACKS[0]);
+  const pad = t.boosts[0];
+  const car = newCar({ x: pad.x, z: pad.z, h: pad.h }, Car.carStats(Car.preset('roadster')));
+  car.vx = Math.sin(pad.h) * 20;
+  car.vz = Math.cos(pad.h) * 20;
+  stepCar(car, { throttle: 1, steer: 0 }, t, DT);
+  assert.ok(car.boost > 0.5 && car.justBoosted);
+});
+
+test('drifting charges and releases a mini-turbo boost', () => {
+  const t = buildTrack(TRACKS[0]);
+  const p = pointAt(t, 75);
+  const car = newCar({ x: p.x, z: p.z, h: Math.atan2(p.tx, p.tz) }, Car.carStats(Car.preset('roadster')));
+  car.vx = Math.sin(car.h) * 30;
+  car.vz = Math.cos(car.h) * 30;
+  for (let k = 0; k < 70; k++) {
+    const b = botInput(car, t, 1.0);
+    stepCar(car, { throttle: 1, steer: b.steer, drift: true }, t, DT);
+  }
+  assert.equal(car.drifting, true);
+  assert.ok(car.driftCharge >= 0.65);
+  stepCar(car, { throttle: 1, steer: 0, drift: false }, t, DT);
+  assert.equal(car.drifting, false);
+  assert.ok(car.justDrifted >= 1 && car.boost > 0.4);
+});
+
+test('wrong-way detection triggers when driving opposite the track tangent', () => {
+  const t = buildTrack(TRACKS[0]);
+  const slot = gridSlot(t, 0);
+  const car = newCar({ x: slot.x, z: slot.z, h: slot.h + Math.PI }, Car.carStats(Car.preset('roadster')));
+  car.vx = Math.sin(car.h) * 15;
+  car.vz = Math.cos(car.h) * 15;
+  stepCar(car, { throttle: 1, steer: 0 }, t, DT);
+  assert.equal(car.wrongWay, true);
 });
 
 // ---------------------------------------------------------------- MQTT codec

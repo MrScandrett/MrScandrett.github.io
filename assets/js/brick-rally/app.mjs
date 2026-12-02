@@ -8,9 +8,10 @@ import { mountScan3D } from '../scan3d/widget.mjs';
 import { createCalibrator, CAR_LANDMARKS } from '../scan3d/calibrator.mjs';
 import { encodeColoredGlb, encodeStl } from '../scan3d/core.mjs';
 import { TRACKS, buildTrack, gridSlot, pointAt } from './track.mjs';
-import { DT, newCar, stepCar, botInput, collideCars } from './physics.mjs';
+import { DT, newCar, stepCar, botInput, collideCars, applySlipstream } from './physics.mjs';
 import { Bus, HostSession, GuestSession, findNeighborhood, watchLobbies, relayFromUrl, makeCode, cleanCode, cleanName, randomId } from './net.mjs';
 import { Scene3D } from './render.mjs';
+import { SoundEngine } from './audio.mjs';
 
 const STORE = 'classroomos:brick-rally:v1';
 const SCAN_DB = 'classroomos-brick-rally-scan';
@@ -95,6 +96,8 @@ export function mount(root) {
 
   // ------------------------------------------------------------------ state
   const saved = load();
+  const records = saved.records && typeof saved.records === 'object' ? saved.records : {};
+  const sound = new SoundEngine();
   const me = {
     id: randomId(8),
     name: cleanName(saved.name || ''),
@@ -103,6 +106,7 @@ export function mount(root) {
   };
   let tool = 'add', color = 1, mirror = true;
   const undo = [], redo = [];
+  let prevBars = null;
 
   let net = null;          // { bus, neighborhoods, watcher }
   let session = null;      // HostSession | GuestSession | null
@@ -110,12 +114,15 @@ export function mount(root) {
   let lobby = { players: [], track: TRACKS[0].id, laps: 3, bots: 3, phase: 'lobby' };
   let race = null;
 
+  root.addEventListener('pointerdown', () => sound.unlock(), { passive: true });
+
   const screens = Object.fromEntries($$(root, '[data-br-screen]').map(el => [el.dataset.brScreen, el]));
   function show(name) {
     if (root.dataset.brView === name) return;
     for (const [k, el] of Object.entries(screens)) el.hidden = k !== name;
     root.dataset.brView = name;
     scene.setBuilding(name === 'garage' && root.dataset.brTab === 'build');
+    if (name === 'play') renderPB();
     screens[name]?.querySelector('h2')?.focus?.({ preventScroll: true });
   }
 
@@ -128,7 +135,7 @@ export function mount(root) {
     toastTimer = setTimeout(() => toastEl.classList.remove('is-on'), ms);
   }
 
-  function persist() { save({ name: me.name, car: Car.encodeCar(me.cells) }); }
+  function persist() { save({ name: me.name, car: Car.encodeCar(me.cells), records }); }
 
   // ------------------------------------------------------------------ garage
   const nameInput = $(root, '[data-br-name]');
@@ -144,13 +151,39 @@ export function mount(root) {
     setCells(Car.preset(b.dataset.preset), true);
   });
 
+  const codeBox = $(root, '[data-br-code-box]');
+  const codeLoadBtn = $(root, '[data-br-load-car]');
+  const carCodeInput = $(root, '[data-br-car-code]');
+  $(root, '[data-br-copy-car]').addEventListener('click', async () => {
+    const code = Car.encodeCar(me.cells);
+    try { await navigator.clipboard.writeText(code); toast('Car code copied!'); }
+    catch { codeBox.hidden = false; codeLoadBtn.setAttribute('aria-expanded', 'true'); carCodeInput.value = code; carCodeInput.select(); toast('Copy the car code below.'); }
+  });
+  codeLoadBtn.addEventListener('click', () => {
+    codeBox.hidden = !codeBox.hidden;
+    codeLoadBtn.setAttribute('aria-expanded', String(!codeBox.hidden));
+    if (!codeBox.hidden) { carCodeInput.value = ''; carCodeInput.focus(); }
+  });
+  codeBox.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const decoded = Car.decodeCar(carCodeInput.value.trim());
+    if (!decoded || Car.countBricks(decoded) < 1) { toast('Invalid car code. Codes start with v1:'); return; }
+    setCells(decoded, true);
+    codeBox.hidden = true;
+    codeLoadBtn.setAttribute('aria-expanded', 'false');
+    toast('Car loaded!');
+  });
+
   const swatches = $(root, '[data-br-swatches]');
+  function selectColor(c) {
+    color = c;
+    $$(swatches, '[data-color]').forEach(x => x.setAttribute('aria-pressed', String(+x.dataset.color === c)));
+  }
   swatches.innerHTML = Car.PALETTE.slice(1).map((p, i) => `<button type="button" class="br-swatch" style="--c:${p.hex}" data-color="${i + 1}" aria-label="${p.name}" title="${p.name}" aria-pressed="${i + 1 === color}"></button>`).join('');
   swatches.addEventListener('click', (e) => {
     const b = e.target.closest('[data-color]');
     if (!b) return;
-    color = +b.dataset.color;
-    $$(swatches, '[data-color]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    selectColor(+b.dataset.color);
     if (tool === 'remove') setTool('add');
   });
 
@@ -173,8 +206,16 @@ export function mount(root) {
   const statsEl = $(root, '[data-br-stats]');
   function renderStats() {
     const st = Car.carStats(me.cells);
-    const bar = (label, v) => `<div class="br-stat"><span>${label}</span><meter min="0" max="10" value="${v}" aria-label="${label} ${v} of 10"></meter><b aria-hidden="true">${v}</b></div>`;
-    statsEl.innerHTML = `${bar('Top speed', st.bars.speed)}${bar('Acceleration', st.bars.accel)}${bar('Grip', st.bars.grip)}${bar('Weight', st.bars.weight)}<p class="br-muted">${st.bricks} bricks</p>`;
+    const prev = prevBars;
+    prevBars = { ...st.bars };
+    const bar = (key, label, v) => {
+      const diff = prev ? v - prev[key] : 0;
+      const cls = diff > 0 ? ' is-up' : diff < 0 ? ' is-down' : '';
+      return `<div class="br-stat${cls}"><span>${label}</span><meter min="0" max="10" value="${v}" aria-label="${label} ${v} of 10"></meter><b aria-hidden="true">${v}</b></div>`;
+    };
+    const aeroPct = Math.round((st.aero ?? 0.5) * 100);
+    const cgTag = (st.cg ?? 0.4) < 0.34 ? 'Low CG' : (st.cg ?? 0.4) < 0.55 ? 'Mid CG' : 'High CG';
+    statsEl.innerHTML = `${bar('speed', 'Top speed', st.bars.speed)}${bar('accel', 'Acceleration', st.bars.accel)}${bar('grip', 'Grip', st.bars.grip)}${bar('weight', 'Weight', st.bars.weight)}<p class="br-muted">${st.bricks} bricks · Aero ${aeroPct}% · ${cgTag}</p>`;
     const code = Car.encodeCar(me.cells);
     $$(presetBox, '[data-preset]').forEach(b => b.setAttribute('aria-pressed', String(presetCodes.get(b.dataset.preset) === code)));
   }
@@ -212,9 +253,12 @@ export function mount(root) {
   }
   tabs.forEach(t => t.addEventListener('click', () => setTab(t.dataset.brTab)));
 
-  // editing on the 3D view: click = apply tool, drag = orbit
+  // editing on the 3D view: click = apply tool, right-click = remove, alt+click = eyedropper, drag = orbit
   let down = null;
-  canvas.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY }; });
+  canvas.addEventListener('contextmenu', (e) => {
+    if (scene.mode === 'garage' && scene.building) e.preventDefault();
+  });
+  canvas.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY, btn: e.button }; });
   canvas.addEventListener('pointermove', (e) => {
     if (scene.mode !== 'garage' || !scene.building || e.pointerType === 'touch') return;
     const p = scene.pick(e.clientX, e.clientY);
@@ -225,17 +269,42 @@ export function mount(root) {
   canvas.addEventListener('pointerup', (e) => {
     if (!down || scene.mode !== 'garage' || !scene.building) return;
     const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y);
+    const btn = down.btn;
     down = null;
     if (moved > 6) return;
     const p = scene.pick(e.clientX, e.clientY);
     if (!p) return;
-    const cell = tool === 'add' ? p.add : p.hit;
+
+    // Alt+click eyedropper
+    if (e.altKey && p.hit) {
+      const picked = Car.get(me.cells, p.hit.x, p.hit.y, p.hit.z);
+      if (picked) {
+        selectColor(picked);
+        if (tool === 'remove') setTool('paint');
+        sound.playClick('paint');
+        toast(`Picked ${Car.PALETTE[picked].name}`);
+      }
+      return;
+    }
+
+    const activeTool = btn === 2 ? 'remove' : tool;
+    const cell = activeTool === 'add' ? p.add : p.hit;
     if (!cell) return;
     const next = me.cells.slice();
-    const v = tool === 'remove' ? 0 : color;
-    Car.set(next, cell.x, cell.y, cell.z, v);
-    if (mirror) Car.set(next, Car.W - 1 - cell.x, cell.y, cell.z, v);
-    setCells(next, true);
+    if (activeTool === 'fill') {
+      let painted = Car.floodPaint(next, cell.x, cell.y, cell.z, color);
+      if (mirror) painted += Car.floodPaint(next, Car.W - 1 - cell.x, cell.y, cell.z, color);
+      if (painted) {
+        sound.playClick('fill');
+        setCells(next, true);
+      }
+    } else {
+      const v = activeTool === 'remove' ? 0 : color;
+      Car.set(next, cell.x, cell.y, cell.z, v);
+      if (mirror) Car.set(next, Car.W - 1 - cell.x, cell.y, cell.z, v);
+      sound.playClick(activeTool);
+      setCells(next, true);
+    }
     scene.showGhost(null);
   });
 
@@ -343,6 +412,18 @@ export function mount(root) {
   // ------------------------------------------------------------------ play menu
   const trackSelects = $$(root, '[data-br-track]');
   trackSelects.forEach(sel => { sel.innerHTML = TRACKS.map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join(''); });
+  const soloTrackSel = $(root, '[data-br-solo-track]');
+  const pbEl = $(root, '[data-br-pb]');
+  function renderPB() {
+    const r = records[soloTrackSel.value];
+    if (!r) { pbEl.textContent = ''; return; }
+    const parts = [];
+    if (typeof r.bestRaceMs === 'number') parts.push(`Best race ${fmtTime(r.bestRaceMs)}`);
+    if (typeof r.bestLapMs === 'number') parts.push(`Best lap ${fmtTime(r.bestLapMs)}`);
+    pbEl.textContent = parts.join(' · ');
+  }
+  soloTrackSel.addEventListener('change', renderPB);
+  renderPB();
 
   $(root, '[data-br-go-play]').addEventListener('click', () => { show('play'); startNet(); });
   $$(root, '[data-br-back-garage]').forEach(b => b.addEventListener('click', () => { leaveSession(); showGarage(); }));
@@ -571,20 +652,39 @@ export function mount(root) {
   const hud = $(root, '[data-br-hud]');
   const countEl = $(root, '[data-br-count]');
   const minimap = $(root, '.br-minimap');
+  const turboEl = $(root, '[data-br-turbo]');
+  const turboLabel = $(root, '[data-br-turbo-label]');
+  const turboFill = $(root, '[data-br-turbo-fill]');
+  const bannerEl = $(root, '[data-br-banner]');
+  const wrongWayEl = $(root, '[data-br-wrongway]');
+  const muteBtn = $(root, '[data-br-mute]');
+  let bannerTimer = null;
+  function showBanner(text, ms = 1800) {
+    bannerEl.textContent = text;
+    bannerEl.hidden = false;
+    clearTimeout(bannerTimer);
+    bannerTimer = setTimeout(() => { bannerEl.hidden = true; }, ms);
+  }
+  function syncMuteBtn() {
+    muteBtn.textContent = sound.muted ? '🔇 Muted' : '🔊 Sound';
+    muteBtn.setAttribute('aria-pressed', String(sound.muted));
+  }
+  syncMuteBtn();
 
   function startRace(go) {
     if (race?.goId === go.id && race.phase !== 'done') return;
     const def = trackDef(go.track);
     scene.loadTrack(def);
+    scene.setStartLights(0);
     const T = scene.track;
-    race = { goId: go.id, def, T, laps: Math.max(1, Math.min(9, +go.laps || 3)), cars: new Map(), phase: 'countdown', startAt: performance.now() + Math.min(6000, +go.in || 4000), sendAcc: 0, simAcc: 0, results: null, firstFinish: null };
+    race = { goId: go.id, def, T, laps: Math.max(1, Math.min(9, +go.laps || 3)), cars: new Map(), phase: 'countdown', startAt: performance.now() + Math.min(6000, +go.in || 4000), sendAcc: 0, simAcc: 0, results: null, firstFinish: null, countdownGas: false, lastBeep: null };
     (go.grid || []).slice(0, MAX_PLAYERS).forEach((g, slot) => {
       const cells = Car.decodeCar(g.car);
       if (!cells) return;
       const stats = Car.carStats(cells);
       const local = g.id === me.id;
       const simulated = local || (g.bot && role !== 'guest');
-      const entry = { id: g.id, name: cleanName(g.name), cells, color: Car.mainColor(cells), car: newCar(gridSlot(T, slot), stats), local, bot: !!g.bot, simulated, skill: +g.skill || 0.9, lane: +g.lane || 0, finishTime: null, net: null };
+      const entry = { id: g.id, name: cleanName(g.name), cells, color: Car.mainColor(cells), car: newCar(gridSlot(T, slot), stats), local, bot: !!g.bot, simulated, skill: +g.skill || 0.9, lane: +g.lane || 0, finishTime: null, net: null, prevLap: 0, lapStart: null, bestLap: null, prevBump: 0 };
       race.cars.set(g.id, entry);
       scene.addCar(g.id, cells, local ? null : entry.name, entry.color, local ? me.scanMesh : null);
       scene.poseCar(g.id, entry.car);
@@ -593,8 +693,12 @@ export function mount(root) {
     root.classList.add('br-racing');
     overlay(true);
     hud.hidden = false;
+    bannerEl.hidden = true;
+    wrongWayEl.hidden = true;
+    turboEl.hidden = true;
     $(root, '[data-br-results]').hidden = true;
     show('race');
+    sound.startEngine();
     const mine = race.cars.get(me.id);
     if (mine) scene.follow(mine.car, 0, true);
     drawMinimapBase();
@@ -622,31 +726,73 @@ export function mount(root) {
   // input
   const keys = new Set();
   const touch = { left: false, right: false, gas: false, brake: false };
+  function toggleCamera() {
+    const mode = scene.cycleCamera();
+    const label = mode === 'close' ? 'Close' : mode === 'overhead' ? 'Overhead' : 'Chase';
+    toast(`Camera: ${label}`, 1600);
+  }
+  function toggleMute() {
+    sound.toggleMute();
+    syncMuteBtn();
+    toast(sound.muted ? 'Sound muted' : 'Sound on', 1500);
+  }
   window.addEventListener('keydown', (e) => {
-    if (!race || e.target.closest?.('input, select, textarea')) return;
+    sound.unlock();
+    if (e.target.closest?.('input, select, textarea')) return;
     const k = e.key.toLowerCase();
-    if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' ', 'w', 'a', 's', 'd'].includes(k)) e.preventDefault();
+    // Garage Build shortcuts
+    if (!race && root.dataset.brView === 'garage' && root.dataset.brTab === 'build') {
+      if ((e.metaKey || e.ctrlKey) && k === 'z') {
+        e.preventDefault();
+        if (e.shiftKey) $(root, '[data-br-redo]').click();
+        else $(root, '[data-br-undo]').click();
+        return;
+      }
+      if ((e.metaKey || e.ctrlKey) && k === 'y') { e.preventDefault(); $(root, '[data-br-redo]').click(); return; }
+      if (k === '1') setTool('add');
+      else if (k === '2') setTool('paint');
+      else if (k === '3') setTool('fill');
+      else if (k === '4') setTool('remove');
+      else if (k === 'm') { mirrorBox.checked = !mirrorBox.checked; mirror = mirrorBox.checked; toast(mirror ? 'Mirror on' : 'Mirror off', 1400); }
+      return;
+    }
+    if (!race) return;
+    if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' ', 'w', 'a', 's', 'd', 'shift'].includes(k)) e.preventDefault();
     keys.add(k);
-    if (k === 'r') respawn();
+    if (!e.repeat) {
+      if (k === 'r') respawn();
+      else if (k === 'c') toggleCamera();
+      else if (k === 'm') toggleMute();
+    }
   });
   window.addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()));
   window.addEventListener('blur', () => keys.clear());
   $$(root, '[data-br-pad]').forEach(b => {
     const k = b.dataset.brPad;
-    const on = (e) => { e.preventDefault(); touch[k] = true; b.classList.add('is-down'); try { b.setPointerCapture(e.pointerId); } catch {} };
+    const on = (e) => { e.preventDefault(); sound.unlock(); touch[k] = true; b.classList.add('is-down'); try { b.setPointerCapture(e.pointerId); } catch {} };
     const off = () => { touch[k] = false; b.classList.remove('is-down'); };
     b.addEventListener('pointerdown', on);
     b.addEventListener('pointerup', off); b.addEventListener('pointercancel', off); b.addEventListener('lostpointercapture', off);
     b.addEventListener('contextmenu', (e) => e.preventDefault());
   });
   $(root, '[data-br-respawn]').addEventListener('click', respawn);
+  $(root, '[data-br-cam]').addEventListener('click', toggleCamera);
+  muteBtn.addEventListener('click', toggleMute);
 
   function readInput() {
-    let throttle = 0, steer = 0;
-    if (keys.has('arrowup') || keys.has('w') || touch.gas) throttle += 1;
-    if (keys.has('arrowdown') || keys.has('s') || keys.has(' ') || touch.brake) throttle -= 1;
+    const gasOn = keys.has('arrowup') || keys.has('w') || touch.gas;
+    const brakeHeld = keys.has('arrowdown') || keys.has('s') || keys.has(' ') || touch.brake;
+    let steer = 0;
     if (keys.has('arrowleft') || keys.has('a') || touch.left) steer -= 1;
     if (keys.has('arrowright') || keys.has('d') || touch.right) steer += 1;
+
+    // Holding Space (or touch Brake) WHILE pressing Gas & steering initiates a power-slide drift instead of braking
+    const spaceDrift = (keys.has(' ') || touch.brake) && gasOn && Math.abs(steer) > 0.1;
+    let drift = keys.has('shift') || spaceDrift;
+    let throttle = 0;
+    if (gasOn) throttle += 1;
+    if (!spaceDrift && brakeHeld) throttle -= 1;
+
     const pad = navigator.getGamepads?.().find(Boolean);
     if (pad) {
       const ax = pad.axes[0] || 0;
@@ -654,9 +800,10 @@ export function mount(root) {
       const gas = Math.max(pad.buttons[7]?.value || 0, pad.buttons[0]?.pressed ? 1 : 0);
       const brk = Math.max(pad.buttons[6]?.value || 0, pad.buttons[1]?.pressed ? 1 : 0);
       if (gas || brk) throttle = gas - brk;
+      if (pad.buttons[4]?.pressed || pad.buttons[5]?.pressed) drift = true;
       if (pad.buttons[3]?.pressed) respawn();
     }
-    return { throttle: Math.max(-1, Math.min(1, throttle)), steer: Math.max(-1, Math.min(1, steer)) };
+    return { throttle: Math.max(-1, Math.min(1, throttle)), steer: Math.max(-1, Math.min(1, steer)), drift };
   }
 
   function respawn() {
@@ -676,30 +823,81 @@ export function mount(root) {
       const left = Math.ceil((R.startAt - t) / 1000);
       countEl.textContent = left > 3 ? 'Get ready' : left > 0 ? String(left) : 'GO!';
       countEl.hidden = false;
-      if (left !== R.lastBeep && left <= 3) { R.lastBeep = left; beep(left > 0 ? 440 : 880, left > 0 ? 0.12 : 0.3); }
-      if (t >= R.startAt) { R.phase = 'race'; setTimeout(() => { if (race === R) countEl.hidden = true; }, 700); }
+      if (t >= R.startAt - 1000 && t < R.startAt && (keys.has('arrowup') || keys.has('w') || touch.gas)) {
+        R.countdownGas = true;
+      }
+      if (left !== R.lastBeep && left <= 3) {
+        R.lastBeep = left;
+        scene.setStartLights(left >= 3 ? 1 : left === 2 ? 2 : left === 1 ? 3 : 4);
+        sound.beep(left > 0 ? 440 : 880, left > 0 ? 0.12 : 0.3);
+      }
+      if (t >= R.startAt) {
+        R.phase = 'race';
+        scene.setStartLights(4);
+        for (const e of R.cars.values()) e.lapStart = R.startAt;
+        const mineStart = R.cars.get(me.id);
+        if (R.countdownGas && mineStart) {
+          mineStart.car.boost = 0.85;
+          mineStart.car.boostPower = 0.85;
+          sound.playBoost(1);
+          showBanner('GREAT START!', 1400);
+        }
+        setTimeout(() => { if (race === R) countEl.hidden = true; }, 700);
+      }
     }
     const racing = R.phase === 'race';
-    const input = racing ? readInput() : { throttle: 0, steer: 0 };
+    const input = racing ? readInput() : { throttle: 0, steer: 0, drift: false };
     R.simAcc += Math.min(dt, 0.1);
     while (R.simAcc >= DT) {
       R.simAcc -= DT;
+      const allCarStates = [...R.cars.values()].map(e => e.car);
       for (const e of R.cars.values()) {
         if (!e.simulated) continue;
         const done = e.finishTime != null;
         const inp = !racing ? { throttle: 0, steer: 0 }
-          : e.bot ? (done ? { throttle: 0.2, steer: botInput(e.car, R.T, e.skill, e.lane).steer } : botInput(e.car, R.T, e.skill, e.lane))
+          : e.bot ? (done ? { throttle: 0.2, steer: botInput(e.car, R.T, e.skill, e.lane).steer } : botInput(e.car, R.T, e.skill, e.lane, allCarStates))
           : done ? { throttle: 0, steer: 0 } : input;
         stepCar(e.car, inp, R.T, DT);
+
+        if (e.local) {
+          if (e.car.justBoosted) { sound.playBoost(1); showBanner('BOOST!', 900); }
+          else if (e.car.justDrifted) sound.playBoost(e.car.justDrifted);
+          if (e.car.bump > 0.25 && e.prevBump <= 0.1) sound.playBump(e.car.bump);
+          e.prevBump = e.car.bump;
+        }
+
+        if (racing && !done && e.car.lap > e.prevLap) {
+          const lapMs = Math.round(t - (e.lapStart || R.startAt));
+          e.lapStart = t;
+          const isBest = e.bestLap == null || lapMs < e.bestLap;
+          if (isBest) e.bestLap = lapMs;
+          e.prevLap = e.car.lap;
+          if (e.car.lap < R.laps && e.local) {
+            const isFinal = e.car.lap === R.laps - 1;
+            sound.playLap(isFinal);
+            showBanner(
+              isFinal ? `FINAL LAP! · ${fmtTime(lapMs)}`
+              : isBest && e.car.lap > 1 ? `NEW BEST LAP! · ${fmtTime(lapMs)}`
+              : `LAP ${e.car.lap + 1} / ${R.laps} · ${fmtTime(lapMs)}`,
+              1900
+            );
+          }
+        }
         if (racing && !done && e.car.lap >= R.laps) finish(e);
       }
+      applySlipstream(allCarStates, R.T, DT);
       // collisions: simulated cars push each other; remote cars push us but we can't move them
       const list = [...R.cars.values()];
       for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
         const a = list[i], b = list[j];
         if (!a.simulated && !b.simulated) continue;
         const A = a.simulated ? a.car : b.car, B = a.simulated ? b : a;
-        collideCars(A, B.simulated ? B.car : remotePose(B), B.simulated);
+        if (collideCars(A, B.simulated ? B.car : remotePose(B), B.simulated)) {
+          const mx = (A.x + (B.simulated ? B.car.x : B.net?.x || A.x)) / 2;
+          const mz = (A.z + (B.simulated ? B.car.z : B.net?.z || A.z)) / 2;
+          scene.emitBump(mx, mz);
+          if (a.local || b.local) sound.playBump(0.75);
+        }
       }
     }
     // remote cars: extrapolate from the last state, then ease toward it
@@ -712,7 +910,12 @@ export function mount(root) {
       c.h += Math.atan2(Math.sin(p.h - c.h), Math.cos(p.h - c.h)) * k;
       c.vx = p.vx; c.vz = p.vz; c.steer = p.steer; c.prog = e.net.prog; c.lap = e.net.lap; c.wheelSpin = e.net.spin;
     }
-    for (const e of R.cars.values()) scene.poseCar(e.id, e.car);
+    for (const e of R.cars.values()) {
+      scene.poseCar(e.id, e.car);
+      if (e.car.drifting) scene.emitDriftSparks(e.car);
+      if (e.car.boost > 0) scene.emitBoostFlame(e.car);
+      if (e.car.offroad && Math.hypot(e.car.vx, e.car.vz) > 10 && Math.random() < 0.45) scene.emitDust(e.car);
+    }
     // network
     R.sendAcc += dt;
     if (R.sendAcc >= 1 / SEND_HZ) {
@@ -727,10 +930,18 @@ export function mount(root) {
     }
     // results timeout (host/solo): everyone gets 25 s after the first finisher
     if (role !== 'guest' && R.firstFinish && R.phase === 'race' && t - R.firstFinish > 25000) closeRace();
-    // camera + HUD
+    // camera + HUD + engine audio
     const mine = R.cars.get(me.id) || R.cars.values().next().value;
     if (mine) {
       if (R.phase === 'done' && !mine.local) scene.orbit(t / 1000); else scene.follow(mine.car, dt);
+      sound.updateEngine({
+        speed: Math.hypot(mine.car.vx || 0, mine.car.vz || 0),
+        throttle: R.phase === 'countdown' && R.countdownGas ? 1 : input.throttle,
+        boost: mine.car.boost || 0,
+        drifting: !!mine.car.drifting,
+        slip: mine.car.slip || 0,
+        offroad: !!mine.car.offroad,
+      });
     }
     updateHud(mine, t);
   }
@@ -745,8 +956,17 @@ export function mount(root) {
     e.finishTime = Math.round(now() - race.startAt);
     if (!race.firstFinish) race.firstFinish = now();
     if (e.local) {
-      toast(`Finished! ${fmtTime(e.finishTime)}`);
-      beep(660, 0.15); setTimeout(() => beep(990, 0.3), 160);
+      scene.emitConfetti(e.car.x, e.car.z);
+      const place = order().indexOf(e) + 1;
+      sound.playFinish(place === 1);
+      const tid = race.def.id;
+      const rec = records[tid] || (records[tid] = {});
+      let pbNote = '';
+      if (rec.bestRaceMs == null || e.finishTime < rec.bestRaceMs) { rec.bestRaceMs = e.finishTime; pbNote = ' · New Track Best!'; }
+      if (e.bestLap != null && (rec.bestLapMs == null || e.bestLap < rec.bestLapMs)) rec.bestLapMs = e.bestLap;
+      persist();
+      renderPB();
+      toast(`Finished ${ordinal(place)}! ${fmtTime(e.finishTime)}${pbNote}`);
       if (role === 'guest') { session?.send({ t: 'fin', time: e.finishTime }); setTimeout(() => session?.send({ t: 'fin', time: e.finishTime }), 600); }
     }
     checkRaceOver();
@@ -771,7 +991,7 @@ export function mount(root) {
 
   function closeRace() {
     if (!race || race.phase === 'done') return;
-    const list = order().map(e => ({ id: e.id, name: e.name, time: e.finishTime }));
+    const list = order().map(e => ({ id: e.id, name: e.name, time: e.finishTime, bestLap: e.bestLap }));
     if (role === 'host') session?.broadcast({ t: 'res', order: list });
     showResults(list);
   }
@@ -779,10 +999,11 @@ export function mount(root) {
   function showResults(list) {
     if (!race) return;
     race.phase = 'done';
-    const rows = (Array.isArray(list) ? list : []).slice(0, MAX_PLAYERS).map((r, i) => `<tr${r.id === me.id ? ' class="is-me"' : ''}><td>${ordinal(i + 1)}</td><td>${esc(cleanName(r.name))}</td><td>${typeof r.time === 'number' ? fmtTime(r.time) : 'DNF'}</td></tr>`).join('');
+    const rows = (Array.isArray(list) ? list : []).slice(0, MAX_PLAYERS).map((r, i) => `<tr${r.id === me.id ? ' class="is-me"' : ''}><td>${ordinal(i + 1)}</td><td>${esc(cleanName(r.name))}</td><td>${typeof r.time === 'number' ? fmtTime(r.time) : 'DNF'}</td><td>${typeof r.bestLap === 'number' ? fmtTime(r.bestLap) : '—'}</td></tr>`).join('');
     const box = $(root, '[data-br-results]');
     $(box, 'tbody').innerHTML = rows;
     $(box, '[data-br-again]').hidden = role === 'guest';
+    $(box, '[data-br-next-track]').hidden = role !== 'solo';
     $(box, '[data-br-results-note]').textContent = role === 'guest' ? 'Waiting for the host to start the next race…' : '';
     box.hidden = false;
     if (role === 'host') { lobby.phase = 'lobby'; pushLobby(); }
@@ -791,6 +1012,15 @@ export function mount(root) {
   $(root, '[data-br-again]').addEventListener('click', () => {
     if (role === 'solo') { startRace(makeGo()); return; }
     endRaceView(); showLobby(); pushLobby();
+  });
+  $(root, '[data-br-next-track]').addEventListener('click', () => {
+    if (role !== 'solo') return;
+    const idx = TRACKS.findIndex(t => t.id === lobby.track);
+    const next = TRACKS[(idx + 1) % TRACKS.length];
+    lobby.track = next.id;
+    soloTrackSel.value = next.id;
+    renderPB();
+    startRace(makeGo());
   });
   $(root, '[data-br-quit]').addEventListener('click', () => {
     const wasSolo = role === 'solo';
@@ -822,10 +1052,14 @@ export function mount(root) {
 
   function endRaceView() {
     race = null;
+    sound.stopEngine();
     overlay(false);
     root.classList.remove('br-racing');
     hud.hidden = true;
     countEl.hidden = true;
+    bannerEl.hidden = true;
+    wrongWayEl.hidden = true;
+    turboEl.hidden = true;
     $(root, '[data-br-results]').hidden = true;
     keys.clear();
   }
@@ -841,6 +1075,25 @@ export function mount(root) {
     const time = mine.finishTime ?? (R.phase === 'race' ? t - R.startAt : 0);
     $(root, '[data-br-hud-time]').textContent = fmtTime(Math.max(0, time));
     $(root, '[data-br-hud-speed]').textContent = Math.round(Math.hypot(mine.car.vx, mine.car.vz) * 3.6 * 1.4);
+
+    // Drift / Boost bar
+    const c = mine.car;
+    if (c.boost > 0) {
+      turboEl.hidden = false;
+      turboEl.className = 'br-turbo is-boost';
+      turboLabel.textContent = 'Boost!';
+      turboFill.style.width = `${Math.min(100, Math.round((c.boost / 1.05) * 100))}%`;
+    } else if (c.drifting) {
+      turboEl.hidden = false;
+      const tier = c.driftCharge >= 1.35 ? 'is-drift-2' : c.driftCharge >= 0.65 ? 'is-drift-1' : '';
+      turboEl.className = `br-turbo${tier ? ' ' + tier : ''}`;
+      turboLabel.textContent = c.driftCharge >= 1.35 ? 'Super!' : c.driftCharge >= 0.65 ? 'Turbo!' : 'Drift';
+      turboFill.style.width = `${Math.min(100, Math.round((c.driftCharge / 1.4) * 100))}%`;
+    } else {
+      turboEl.hidden = true;
+    }
+
+    wrongWayEl.hidden = !c.wrongWay || R.phase !== 'race';
     drawMinimap(mine);
   }
 
@@ -861,6 +1114,11 @@ export function mount(root) {
     for (let i = 0; i <= T.N; i += 2) { const [px, py] = mapXf(T.xs[i % T.N], T.zs[i % T.N]); i ? g.lineTo(px, py) : g.moveTo(px, py); }
     g.closePath(); g.stroke();
     g.strokeStyle = 'rgba(20,24,32,.9)'; g.lineWidth = 4; g.stroke();
+    for (const pad of T.boosts || []) {
+      const [bx, by] = mapXf(pad.x, pad.z);
+      g.fillStyle = '#00e5ff';
+      g.fillRect(bx - 2, by - 2, 4, 4);
+    }
     const [sx, sy] = mapXf(T.xs[0], T.zs[0]);
     g.fillStyle = '#ffd400'; g.fillRect(sx - 3, sy - 3, 6, 6);
     minimap.width = minimap.height = size;
@@ -871,25 +1129,32 @@ export function mount(root) {
     g.clearRect(0, 0, minimap.width, minimap.height);
     g.drawImage(mapBase, 0, 0);
     for (const e of race.cars.values()) {
+      if (e === mine) continue;
       const [px, py] = mapXf(e.car.x, e.car.z);
-      g.beginPath(); g.arc(px, py, e === mine ? 5.5 : 4, 0, Math.PI * 2);
+      g.beginPath(); g.arc(px, py, 3.8, 0, Math.PI * 2);
       g.fillStyle = e.color; g.fill();
-      g.lineWidth = e === mine ? 2.5 : 1.2; g.strokeStyle = e === mine ? '#fff' : 'rgba(0,0,0,.7)'; g.stroke();
+      g.lineWidth = 1.2; g.strokeStyle = 'rgba(0,0,0,.7)'; g.stroke();
     }
-  }
-
-  // sound: just countdown and finish beeps
-  let actx = null;
-  function beep(freq, dur) {
-    try {
-      actx ||= new (window.AudioContext || window.webkitAudioContext)();
-      const o = actx.createOscillator(), g = actx.createGain();
-      o.type = 'square'; o.frequency.value = freq;
-      g.gain.setValueAtTime(0.06, actx.currentTime);
-      g.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime + dur);
-      o.connect(g).connect(actx.destination);
-      o.start(); o.stop(actx.currentTime + dur);
-    } catch { /* no audio */ }
+    if (mine) {
+      const [px, py] = mapXf(mine.car.x, mine.car.z);
+      const [hx, hy] = mapXf(mine.car.x + Math.sin(mine.car.h), mine.car.z + Math.cos(mine.car.h));
+      const ang = Math.atan2(hy - py, hx - px);
+      g.save();
+      g.translate(px, py);
+      g.rotate(ang);
+      g.beginPath();
+      g.moveTo(7.5, 0);
+      g.lineTo(-5, -4.5);
+      g.lineTo(-3, 0);
+      g.lineTo(-5, 4.5);
+      g.closePath();
+      g.fillStyle = mine.color;
+      g.fill();
+      g.lineWidth = 2;
+      g.strokeStyle = '#fff';
+      g.stroke();
+      g.restore();
+    }
   }
 
   // ------------------------------------------------------------------ garage scene + loop
@@ -907,7 +1172,7 @@ export function mount(root) {
     const dt = Math.min(0.1, (t - last) / 1000);
     last = t;
     if (race) tickRace(dt);
-    scene.render();
+    scene.render(dt);
     schedule();
   }
   const schedule = () => (window.SimKit?.frame ? window.SimKit.frame(canvas, loop) : requestAnimationFrame(loop));
@@ -926,8 +1191,8 @@ export function mount(root) {
   schedule();
   const joinCode = cleanCode((location.hash.match(/join=([A-Za-z]{4})/) || [])[1]);
   if (joinCode) { show('play'); join(joinCode); }
-  window.addEventListener('pagehide', () => { session?.close?.(); net?.bus?.close(); });
-  root.brickRally = { get race() { return race; }, get lobby() { return lobby; }, get role() { return role; }, me, scene, scanner };
+  window.addEventListener('pagehide', () => { sound.dispose(); session?.close?.(); net?.bus?.close(); });
+  root.brickRally = { get race() { return race; }, get lobby() { return lobby; }, get role() { return role; }, me, scene, scanner, sound };
 }
 
 export { makeCode };

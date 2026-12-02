@@ -6,14 +6,27 @@ export const TRACKS = [
   {
     id: 'baseplate', name: 'Baseplate Loop', width: 16, theme: 'baseplate',
     points: [[0, -70], [60, -70], [100, -45], [105, 10], [80, 55], [30, 60], [0, 35], [-30, 60], [-80, 60], [-105, 20], [-100, -40], [-60, -70]],
+    boosts: [{ frac: 0.14, lane: 0 }, { frac: 0.46, lane: 1.8 }, { frac: 0.78, lane: -1.8 }],
   },
   {
     id: 'snake', name: 'Snake Canyon', width: 15, theme: 'desert',
     points: [[0, -90], [70, -95], [110, -60], [80, -25], [110, 15], [95, 70], [40, 90], [10, 55], [-25, 90], [-90, 85], [-115, 35], [-75, 0], [-110, -45], [-70, -90]],
+    boosts: [{ frac: 0.16, lane: -1.5 }, { frac: 0.48, lane: 1.5 }, { frac: 0.82, lane: 0 }],
   },
   {
     id: 'volcano', name: 'Volcano Ring', width: 17, theme: 'volcano',
     points: [[0, -85], [65, -75], [95, -25], [85, 40], [40, 80], [-20, 85], [-75, 55], [-95, 0], [-70, -60]],
+    boosts: [{ frac: 0.2, lane: 0 }, { frac: 0.55, lane: 2.0 }, { frac: 0.85, lane: -2.0 }],
+  },
+  {
+    id: 'alpine', name: 'Alpine Frost', width: 16, theme: 'alpine',
+    points: [[0, -85], [75, -85], [115, -45], [95, 5], [115, 55], [70, 95], [10, 75], [-45, 95], [-100, 65], [-110, 10], [-70, -25], [-105, -65], [-60, -85]],
+    boosts: [{ frac: 0.12, lane: 0 }, { frac: 0.42, lane: -2.0 }, { frac: 0.72, lane: 2.0 }],
+  },
+  {
+    id: 'neon', name: 'Brick City Night', width: 16, theme: 'neon',
+    points: [[0, -90], [85, -90], [110, -55], [110, 20], [80, 65], [35, 35], [-15, 35], [-45, 80], [-105, 70], [-115, 10], [-95, -55], [-65, -90]],
+    boosts: [{ frac: 0.10, lane: 0 }, { frac: 0.38, lane: 2.0 }, { frac: 0.68, lane: -1.8 }, { frac: 0.90, lane: 0 }],
   },
 ];
 
@@ -61,7 +74,15 @@ export function buildTrack(def) {
     const a1 = Math.atan2(tx[a], tz[a]), a2 = Math.atan2(tx[b], tz[b]);
     curv[i] = Math.abs(angleDiff(a2, a1)) / 6;
   }
-  return { def, N, xs, zs, tx, tz, s, curv, length: len, half: def.width / 2, wall: def.width / 2 + WALL_GAP };
+  const track = { def, N, xs, zs, tx, tz, s, curv, length: len, half: def.width / 2, wall: def.width / 2 + WALL_GAP, boosts: [] };
+  const maxLane = track.half * 0.45;
+  track.boosts = (def.boosts || []).map((b) => {
+    const sb = ((b.frac % 1) + 1) % 1 * len;
+    const lane = Math.max(-maxLane, Math.min(maxLane, b.lane || 0));
+    const p = pointAt(track, sb);
+    return { s: sb, x: p.x + p.tz * lane, z: p.z - p.tx * lane, tx: p.tx, tz: p.tz, h: Math.atan2(p.tx, p.tz), lane };
+  });
+  return track;
 }
 
 export function angleDiff(a, b) {

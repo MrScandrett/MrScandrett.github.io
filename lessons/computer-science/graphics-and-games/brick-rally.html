@@ -42,17 +42,27 @@
               <canvas class="br-canvas" tabindex="0" aria-label="3D view: your car in the garage, or the race track while racing"></canvas>
 
               <div class="br-hud" data-br-hud hidden>
-                <div class="br-hud-row">
-                  <div><span>Position</span><b data-br-hud-pos>1st</b></div>
-                  <div><span>Lap</span><b data-br-hud-lap>1 / 3</b></div>
-                  <div><span>Time</span><b data-br-hud-time>0:00.00</b></div>
-                  <div><span>km/h</span><b data-br-hud-speed>0</b></div>
+                <div class="br-hud-top">
+                  <div class="br-hud-row">
+                    <div><span>Position</span><b data-br-hud-pos>1st</b></div>
+                    <div><span>Lap</span><b data-br-hud-lap>1 / 3</b></div>
+                    <div><span>Time</span><b data-br-hud-time>0:00.00</b></div>
+                    <div><span>km/h</span><b data-br-hud-speed>0</b></div>
+                  </div>
+                  <div class="br-turbo" data-br-turbo hidden>
+                    <span data-br-turbo-label>Drift</span>
+                    <div class="br-turbo-track"><div class="br-turbo-fill" data-br-turbo-fill></div></div>
+                  </div>
                 </div>
                 <canvas class="br-minimap" width="150" height="150" aria-hidden="true"></canvas>
                 <div class="br-hud-actions">
+                  <button type="button" data-br-cam title="Switch camera (C)">📷 Cam</button>
+                  <button type="button" data-br-mute title="Mute or unmute sound (M)">🔊 Sound</button>
                   <button type="button" data-br-respawn title="Back on the road (R)">↺ Reset car</button>
                   <button type="button" data-br-exit-race>Exit race</button>
                 </div>
+                <div class="br-banner" data-br-banner aria-live="polite" hidden></div>
+                <div class="br-wrongway" data-br-wrongway aria-live="assertive" hidden>WRONG WAY ↺</div>
                 <div class="br-pads" aria-hidden="true">
                   <div><button type="button" data-br-pad="left" tabindex="-1">◀</button><button type="button" data-br-pad="right" tabindex="-1">▶</button></div>
                   <div><button type="button" data-br-pad="brake" tabindex="-1">Brake</button><button type="button" data-br-pad="gas" tabindex="-1">Gas</button></div>
@@ -62,10 +72,11 @@
 
               <div class="br-results" data-br-results role="dialog" aria-label="Race results" hidden>
                 <h2>Results</h2>
-                <table><thead><tr><th scope="col">Place</th><th scope="col">Driver</th><th scope="col">Time</th></tr></thead><tbody></tbody></table>
+                <table><thead><tr><th scope="col">Place</th><th scope="col">Driver</th><th scope="col">Time</th><th scope="col">Best lap</th></tr></thead><tbody></tbody></table>
                 <p class="br-muted" data-br-results-note></p>
                 <div class="br-row">
                   <button type="button" class="br-primary" data-br-again>Race again</button>
+                  <button type="button" data-br-next-track hidden>Next track →</button>
                   <button type="button" data-br-quit>Back</button>
                 </div>
               </div>
@@ -89,12 +100,21 @@
                 <div data-br-pane="presets" role="tabpanel">
                   <p class="br-muted">Start from a car, then change it in <b>Build</b>.</p>
                   <div class="br-presets" data-br-presets></div>
+                  <div class="br-share-row">
+                    <button type="button" data-br-copy-car>Copy car code</button>
+                    <button type="button" data-br-load-car aria-expanded="false">Load car code</button>
+                  </div>
+                  <form class="br-code-box" data-br-code-box hidden>
+                    <input type="text" data-br-car-code placeholder="Paste v1:... car code" autocomplete="off" spellcheck="false" aria-label="Brick car code" />
+                    <button type="submit" class="br-primary">Apply</button>
+                  </form>
                 </div>
 
                 <div data-br-pane="build" role="tabpanel" hidden>
                   <div class="br-seg" role="group" aria-label="Tool">
                     <button type="button" data-br-tool="add" aria-pressed="true">＋ Add</button>
                     <button type="button" data-br-tool="paint" aria-pressed="false">🖌 Paint</button>
+                    <button type="button" data-br-tool="fill" aria-pressed="false">🪣 Fill</button>
                     <button type="button" data-br-tool="remove" aria-pressed="false">✕ Remove</button>
                   </div>
                   <div class="br-swatches" data-br-swatches role="group" aria-label="Brick colour"></div>
@@ -104,7 +124,7 @@
                     <button type="button" data-br-redo disabled><span aria-hidden="true">↷</span> Redo</button>
                     <button type="button" data-br-clear>Start over</button>
                   </div>
-                  <p class="br-muted">Click a brick face to build on it. Drag to turn the car.</p>
+                  <p class="br-muted">Click to build · Right-click removes · Alt+click picks colour · Drag to turn.</p>
                 </div>
 
                 <div data-br-pane="scan" role="tabpanel" hidden>
@@ -162,6 +182,7 @@
                     <label>Laps <select data-br-solo-laps><option>1</option><option>2</option><option selected>3</option><option>5</option></select></label>
                     <label>Bots <select data-br-solo-bots><option>0</option><option>1</option><option>3</option><option selected>5</option><option>7</option></select></label>
                   </div>
+                  <p class="br-muted br-pb" data-br-pb></p>
                   <button type="button" class="br-wide br-solid" data-br-solo>Race the bots</button>
                 </div>
               </section>
@@ -194,7 +215,7 @@
 
         <section class="br-intro">
           <h2>Build it, scan it, race it</h2>
-          <p>Pick a car or build one brick by brick, or photograph a real brick car and let the game rebuild it. Then race the bots, or press <b>Host a race</b> and everyone on the same WiFi sees your race appear in their list. Arrow keys or WASD drive, Space brakes, R puts you back on the road. Phones get on-screen pedals, and a game controller works too.</p>
+          <p>Pick a car or build one brick by brick, or photograph a real brick car and let the game rebuild it. Then race the bots, or press <b>Host a race</b> and everyone on the same WiFi sees your race appear in their list. Arrow keys or WASD drive, hold <b>Shift</b> (or <b>Space</b> while turning) to drift into a mini-turbo, <b>C</b> switches camera, <b>M</b> toggles sound, and <b>R</b> puts you back on the road. Phones get on-screen pedals, and a game controller works too.</p>
         </section>
 
         <section class="br-section">

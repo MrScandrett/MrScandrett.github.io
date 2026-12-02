@@ -45,8 +45,10 @@
               <button type="button" data-view="side">Side</button>
               <button type="button" data-view="top">Top</button>
               <button type="button" data-view="reset">Fit</button>
+              <button type="button" data-control="cutaway" aria-pressed="false">Cutaway</button>
               <button type="button" data-control="silhouette" aria-pressed="false">Silhouette</button>
               <button type="button" data-control="raking" aria-pressed="false">Raking light</button>
+              <button type="button" data-control="ghost" aria-pressed="false" hidden>Wet size</button>
             </div>
           </div>
           <div class="clay-controls">
@@ -58,7 +60,11 @@
             </div>
             <div class="clay-row" data-control="tools" role="group" aria-label="Clay tools"></div>
             <p class="clay-hint" data-control="hint"></p>
-            <label>Tool width <input data-control="size" type="range" min="0" max="100" value="42"></label>
+            <small class="clay-nav-tip">Right-drag to orbit · Scroll to zoom · Space toggles wheel · [ ] tool width</small>
+            <div class="clay-sliders">
+              <label>Tool width <input data-control="size" type="range" min="0" max="100" value="42"></label>
+              <label>Wheel speed <input data-control="speed" type="range" min="15" max="100" value="55"></label>
+            </div>
             <div class="clay-row">
               <button type="button" data-control="symmetry" aria-pressed="false" hidden>X Symmetry</button>
               <button type="button" data-control="spin" hidden>Start wheel</button>
@@ -68,6 +74,12 @@
               <label>Clay body <select data-control="body"></select></label>
               <label>Fired finish <select data-control="finish"></select></label>
             </div>
+            <ol class="clay-stages" data-control="stages" aria-label="Clay drying and firing stage">
+              <li data-state="active">1. Wet</li>
+              <li data-state="todo">2. Leather</li>
+              <li data-state="todo">3. Dry</li>
+              <li data-state="todo">4. Fired</li>
+            </ol>
             <div class="clay-row"><button type="button" data-control="advance">Firm to leather-hard</button></div>
           </div>
         </div>
@@ -82,6 +94,7 @@
             <option value="obj">OBJ · Mesh</option>
           </select></label>
           <button type="button" data-control="export" class="clay-action">Export model</button>
+          <button type="button" data-control="printprep" title="Send a closed STL straight to Print Prep">Send to Print Prep</button>
         </div>
         <p class="clay-status" data-control="status" role="status"></p>
         <noscript>Enable JavaScript to shape clay and download models.</noscript>
@@ -108,7 +121,7 @@
       <section id="jomon-pottery" aria-labelledby="jomon-title">
         <h2 id="jomon-title">Jōmon pottery · What was for dinner?</h2>
         <p>A broken pot can keep two kinds of evidence. On the outside, a potter could press twisted cord into soft clay. That pattern gives Jōmon its name, “cord-marked.” On the inside, burnt food sometimes survives. Researchers analyzed fats in early pots from Japan and found traces of aquatic animals. People were cooking their catch in pottery thousands of years before farming spread through Japan.</p>
-        <p><strong>Build a cooking vessel.</strong> Choose <em>Coil bowl base</em>, press <em>Start form</em>, then use <em>Add coil</em> to raise the walls. View it from above. Could you reach inside to stir? Compare your model with the linked cord-marked pot. Which clues could you recover from a drawing of the rim, and which would need a lab?</p>
+        <p><strong>Build a cooking vessel.</strong> Choose <em>Coil bowl base</em>, press <em>Start form</em>, then use <em>Add coil</em> to raise the walls—or open the <em>Jōmon cooking pot</em> preset to study its silhouette. Press <em>Cord / Groove</em> along the wet wall to impress cord-marked bands. View it from above or toggle <em>Cutaway</em> to inspect wall thickness. Could you reach inside to stir? Compare your model with the linked cord-marked pot. Which clues could you recover from a drawing of the rim, and which would need a lab?</p>
         <p><a href="https://smarthistory.org/jomon-pottery/">Examine a cord-marked Jōmon pot</a> · <a href="https://www.nature.com/articles/nature12109">Read the food-residue study</a> · <a href="../../humanities/the-ages.html#grand-timeline">Explore the Grand Timeline</a></p>
       </section>
       <section class="object-lesson">
@@ -134,9 +147,9 @@
       <section aria-labelledby="challenge-title">
         <h2 id="challenge-title">Studio challenge</h2>
         <ol>
-          <li><strong>Throw a vessel.</strong> Choose <em>Wheel lump</em> and start the wheel. Touch the lump with Center, then Open. Use Pull wall and drag upward near the side. Move right to widen, or left to bring the wall in.</li>
-          <li><strong>Build another by hand.</strong> Stop the wheel. Start with a pinch cup and work the rim, or build height on the coil bowl base one coil at a time. Smooth the raised seams with the rib.</li>
-          <li><strong>Trim and fire.</strong> Compare both vessels from above in Orbit. Firm one to leather-hard and trim its foot on the wheel. Pick a finish, dry it, and fire it. Compare the wet and fired heights.</li>
+          <li><strong>Throw a vessel.</strong> Choose <em>Wheel lump</em> and start the wheel. Hold and press the lump with <em>Center</em> until it settles, then <em>Open</em>. Use <em>Pull wall</em> and drag upward near the side—drag outward from the center axis to widen, or inward to collar.</li>
+          <li><strong>Build another by hand.</strong> Stop the wheel. Start with a pinch cup and work the rim, or build height on the coil bowl base one coil at a time. Smooth raised seams with the rib, or impress bands with <em>Cord / Groove</em>. Toggle <em>Cutaway</em> to check your wall thickness and floor depth.</li>
+          <li><strong>Trim and fire.</strong> Compare both vessels from above in <em>Top</em> or <em>Orbit</em>. Firm one to leather-hard and trim a foot ring on the wheel. Pick a clay body and fired finish, dry it, and fire it in the kiln. Toggle <em>Wet size</em> to see how much the clay shrank.</li>
         </ol>
         <p>The firing preview uses a fixed shrinkage estimate for each clay body and previews the chosen finish. Actual results depend on the clay, glaze and firing process.</p>
       </section>
@@ -145,7 +158,7 @@
         <ul>
           <li><strong>Keep editing.</strong> Save a .clay project to keep your geometry, clay body, and firing stage. Open it here to continue.</li>
           <li><strong>Bring in your own mesh.</strong> Open a closed STL, OBJ, 3MF, or self-contained GLB. The studio turns it into editable clay you can add to, scoop, and smooth. Imported surfaces lose textures and may lose very thin details.</li>
-          <li><strong>Print a study.</strong> Export STL and open it in your slicer. Confirm the size, thin walls, and any supports with the layer preview.</li>
+          <li><strong>Print a study.</strong> Press <em>Send to Print Prep</em> to orient and check your vessel, or export STL directly for your slicer. Exports always produce a closed 360° solid even when Cutaway is active.</li>
           <li><strong>Make a game prop.</strong> Export GLB for a Y-up model in metres with its clay color and finish, or OBJ for geometry you can texture yourself.</li>
         </ul>
       </section>

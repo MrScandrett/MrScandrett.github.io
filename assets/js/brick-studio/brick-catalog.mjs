@@ -1,0 +1,225 @@
+/* brick-catalog.mjs — LEGO System-compatible part definitions, colors, and starter kits.
+ *
+ * Pure DOM-free data module so both the browser studio and `node --test` can share
+ * exact dimensions and catalog metadata.
+ *
+ * Standard interlocking brick geometry (published tolerances):
+ *   Stud pitch = 8.0 mm
+ *   Plate height = 3.2 mm (1 brick = 3 plates = 9.6 mm)
+ *   Per-side wall clearance = 0.1 mm (e.g. a 2x4 brick is 15.8 mm x 31.8 mm)
+ *   Stud = 4.8 mm diameter x 1.7 mm height
+ *   Underside tube = 6.51 mm OD / 4.8 mm ID
+ *
+ * "LEGO" is a trademark of the LEGO Group. ClassroomOS parts are sized to be
+ * LEGO System-compatible and carry no official branding.
+ */
+
+export const SYSTEM_SPECS = Object.freeze({
+  studPitch: 8.0,
+  plateHeight: 3.2,
+  brickHeight: 9.6,
+  wallClearance: 0.1,
+  studDiameter: 4.8,
+  studHeight: 1.7,
+  wallThickness: 1.5,
+  roofThickness: 1.2,
+  tubeOuterDiameter: 6.51,
+  tubeInnerDiameter: 4.8,
+  pinHoleDiameter: 4.8,
+  gridSize: { x: 16, z: 16 },
+});
+
+export const CATEGORIES = Object.freeze([
+  { id: 'all', label: 'All' },
+  { id: 'bricks', label: 'Bricks' },
+  { id: 'plates', label: 'Plates' },
+  { id: 'tiles', label: 'Tiles' },
+  { id: 'slopes', label: 'Slopes' },
+  { id: 'special', label: 'Special' },
+]);
+
+export const COLORS = Object.freeze([
+  { id: 'red', name: 'Bright Red', hex: '#c91a09', darkText: false },
+  { id: 'blue', name: 'Bright Blue', hex: '#0055bf', darkText: false },
+  { id: 'yellow', name: 'Bright Yellow', hex: '#f2cd37', darkText: true },
+  { id: 'green', name: 'Dark Green', hex: '#237841', darkText: false },
+  { id: 'orange', name: 'Orange', hex: '#fe8a18', darkText: true },
+  { id: 'white', name: 'White', hex: '#f4f4f4', darkText: true },
+  { id: 'lbg', name: 'Light Bluish Gray', hex: '#a0a5a9', darkText: true },
+  { id: 'dbg', name: 'Dark Bluish Gray', hex: '#6c6e68', darkText: false },
+  { id: 'black', name: 'Black', hex: '#1b2a34', darkText: false },
+  { id: 'tan', name: 'Tan', hex: '#e4cd9e', darkText: true },
+  { id: 'brown', name: 'Reddish Brown', hex: '#582a12', darkText: false },
+  { id: 'transBlue', name: 'Trans-Light Blue', hex: '#7ec8e3', darkText: true, transparent: true, opacity: 0.72 },
+]);
+
+export const COLOR_MAP = Object.freeze(Object.fromEntries(COLORS.map((c) => [c.id, c])));
+
+export const PARTS = Object.freeze([
+  // Standard Bricks (3 plates = 9.6 mm tall)
+  { id: 'brick-1x1', code: '3005', name: 'Brick 1×1', category: 'bricks', studsX: 1, studsZ: 1, plates: 3, shape: 'rect', hasStuds: true, massG: 0.44, description: 'Single-stud pillar brick for corners and accents.' },
+  { id: 'brick-1x2', code: '3004', name: 'Brick 1×2', category: 'bricks', studsX: 2, studsZ: 1, plates: 3, shape: 'rect', hasStuds: true, massG: 0.82, description: 'Core masonry brick for interlocking running bond.' },
+  { id: 'brick-1x3', code: '3622', name: 'Brick 1×3', category: 'bricks', studsX: 3, studsZ: 1, plates: 3, shape: 'rect', hasStuds: true, massG: 1.22, description: 'Odd-length wall brick for centering openings.' },
+  { id: 'brick-1x4', code: '3010', name: 'Brick 1×4', category: 'bricks', studsX: 4, studsZ: 1, plates: 3, shape: 'rect', hasStuds: true, massG: 1.58, description: 'Long wall brick for clean straight spans.' },
+  { id: 'brick-1x6', code: '3009', name: 'Brick 1×6', category: 'bricks', studsX: 6, studsZ: 1, plates: 3, shape: 'rect', hasStuds: true, massG: 2.34, description: 'Structural beam brick for bridging wide walls.' },
+  { id: 'brick-2x2', code: '3003', name: 'Brick 2×2', category: 'bricks', studsX: 2, studsZ: 2, plates: 3, shape: 'rect', hasStuds: true, massG: 1.15, description: 'Square column brick with central coupling tube.' },
+  { id: 'brick-2x3', code: '3002', name: 'Brick 2×3', category: 'bricks', studsX: 3, studsZ: 2, plates: 3, shape: 'rect', hasStuds: true, massG: 1.72, description: 'Medium two-stud-wide structural block.' },
+  { id: 'brick-2x4', code: '3001', name: 'Brick 2×4', category: 'bricks', studsX: 4, studsZ: 2, plates: 3, shape: 'rect', hasStuds: true, massG: 2.32, description: 'Iconic 8-stud interlocking brick with three tubes.' },
+  { id: 'brick-2x6', code: '2456', name: 'Brick 2×6', category: 'bricks', studsX: 6, studsZ: 2, plates: 3, shape: 'rect', hasStuds: true, massG: 3.45, description: 'Heavy girder brick for bases and hulls.' },
+  { id: 'corner-2x2', code: '2357', name: 'Corner Brick 2×2', category: 'bricks', studsX: 2, studsZ: 2, plates: 3, shape: 'corner', cells: [[0, 0], [1, 0], [0, 1]], hasStuds: true, massG: 0.96, description: 'L-shaped brick that locks two walls at 90 degrees.' },
+
+  // Plates (1 plate = 3.2 mm tall)
+  { id: 'plate-1x1', code: '3024', name: 'Plate 1×1', category: 'plates', studsX: 1, studsZ: 1, plates: 1, shape: 'rect', hasStuds: true, massG: 0.18, description: 'Thin 1/3-height spacer and micro-detail plate.' },
+  { id: 'plate-1x2', code: '3023', name: 'Plate 1×2', category: 'plates', studsX: 2, studsZ: 1, plates: 1, shape: 'rect', hasStuds: true, massG: 0.34, description: 'Two-stud tie plate for locking adjacent bricks.' },
+  { id: 'plate-1x4', code: '3710', name: 'Plate 1×4', category: 'plates', studsX: 4, studsZ: 1, plates: 1, shape: 'rect', hasStuds: true, massG: 0.65, description: 'Long trim plate and structural strap.' },
+  { id: 'plate-2x2', code: '3022', name: 'Plate 2×2', category: 'plates', studsX: 2, studsZ: 2, plates: 1, shape: 'rect', hasStuds: true, massG: 0.48, description: 'Square platform and cap plate.' },
+  { id: 'plate-2x4', code: '3020', name: 'Plate 2×4', category: 'plates', studsX: 4, studsZ: 2, plates: 1, shape: 'rect', hasStuds: true, massG: 0.95, description: 'Versatile sub-assembly baseplate.' },
+  { id: 'plate-4x4', code: '3031', name: 'Plate 4×4', category: 'plates', studsX: 4, studsZ: 4, plates: 1, shape: 'rect', hasStuds: true, massG: 1.88, description: 'Deck plate for floors, roofs, and chassis.' },
+  { id: 'plate-4x8', code: '3035', name: 'Plate 4×8', category: 'plates', studsX: 8, studsZ: 4, plates: 1, shape: 'rect', hasStuds: true, massG: 3.72, description: 'Foundation plate for large scenes and vehicles.' },
+
+  // Smooth Tiles (1 plate = 3.2 mm tall, studless top)
+  { id: 'tile-1x2', code: '3069', name: 'Tile 1×2', category: 'tiles', studsX: 2, studsZ: 1, plates: 1, shape: 'tile', hasStuds: false, massG: 0.28, description: 'Smooth studless cap for decks, signs, and docks.' },
+  { id: 'tile-1x4', code: '2431', name: 'Tile 1×4', category: 'tiles', studsX: 4, studsZ: 1, plates: 1, shape: 'tile', hasStuds: false, massG: 0.56, description: 'Smooth 4-stud trim plank or stripe.' },
+  { id: 'tile-2x2', code: '3068', name: 'Tile 2×2', category: 'tiles', studsX: 2, studsZ: 2, plates: 1, shape: 'tile', hasStuds: false, massG: 0.42, description: 'Smooth square floor tile or panel.' },
+
+  // Slopes & Arches (3 plates = 9.6 mm tall)
+  { id: 'slope-1x2', code: '3040', name: 'Slope 45° 1×2', category: 'slopes', studsX: 1, studsZ: 2, plates: 3, shape: 'slope', hasStuds: true, massG: 0.58, description: 'Narrow 45-degree wedge with one top stud.' },
+  { id: 'slope-2x2', code: '3039', name: 'Slope 45° 2×2', category: 'slopes', studsX: 2, studsZ: 2, plates: 3, shape: 'slope', hasStuds: true, massG: 1.02, description: 'Classic roof and cockpit 45-degree slope.' },
+  { id: 'slope-2x4', code: '3037', name: 'Slope 45° 2×4', category: 'slopes', studsX: 4, studsZ: 2, plates: 3, shape: 'slope', hasStuds: true, massG: 2.02, description: 'Wide 4-stud roof pitch slope.' },
+  { id: 'arch-1x4', code: '3659', name: 'Arch 1×4', category: 'slopes', studsX: 4, studsZ: 1, plates: 3, shape: 'arch', hasStuds: true, massG: 1.15, description: 'Spans a 2-stud opening while carrying weight above.' },
+
+  // Special & Technic
+  { id: 'round-1x1', code: '3062', name: 'Round Brick 1×1', category: 'special', studsX: 1, studsZ: 1, plates: 3, shape: 'round', hasStuds: true, massG: 0.36, description: 'Cylindrical post, lantern, or thruster barrel.' },
+  { id: 'window-1x4x2', code: '60592', name: 'Window Frame 1×4×2', category: 'special', studsX: 4, studsZ: 1, plates: 6, shape: 'window', hasStuds: true, massG: 1.48, description: 'Two-brick-tall hollow frame for walls and cabins.' },
+  { id: 'technic-1x4', code: '3701', name: 'Technic Brick 1×4', category: 'special', studsX: 4, studsZ: 1, plates: 3, shape: 'technic', hasStuds: true, massG: 1.42, description: 'Brick with three 4.8 mm cross-pin holes for axles.' },
+]);
+
+export const PART_MAP = Object.freeze(Object.fromEntries(PARTS.map((p) => [p.id, p])));
+
+export const STARTER_KITS = Object.freeze({
+  lighthouse: {
+    id: 'lighthouse',
+    name: 'Micro Lighthouse',
+    subtitle: 'Striped coastal tower with rock plinth, wooden dock, and glowing lantern room.',
+    bricks: [
+      // Foundation rock & dock (y = 0)
+      { partId: 'plate-4x8', colorId: 'dbg', x: 4, y: 0, z: 4, rot: 0 },
+      { partId: 'plate-4x8', colorId: 'dbg', x: 4, y: 0, z: 8, rot: 0 },
+      { partId: 'plate-2x4', colorId: 'tan', x: 12, y: 0, z: 6, rot: 0 },
+      // Plinth, dock planks & bollard (y = 1)
+      { partId: 'plate-4x4', colorId: 'lbg', x: 6, y: 1, z: 6, rot: 0 },
+      { partId: 'tile-1x4', colorId: 'brown', x: 12, y: 1, z: 6, rot: 0 },
+      { partId: 'tile-1x4', colorId: 'brown', x: 12, y: 1, z: 7, rot: 0 },
+      { partId: 'round-1x1', colorId: 'yellow', x: 11, y: 1, z: 5, rot: 0 },
+      // Course 1: white tower walls (y = 2..4)
+      { partId: 'brick-1x4', colorId: 'white', x: 6, y: 2, z: 6, rot: 0 },
+      { partId: 'brick-1x4', colorId: 'white', x: 6, y: 2, z: 9, rot: 0 },
+      { partId: 'brick-1x2', colorId: 'white', x: 6, y: 2, z: 7, rot: 90 },
+      { partId: 'brick-1x2', colorId: 'white', x: 9, y: 2, z: 7, rot: 90 },
+      // Course 2: red stripe, rotated 90° bond (y = 5..7)
+      { partId: 'brick-1x4', colorId: 'red', x: 6, y: 5, z: 6, rot: 90 },
+      { partId: 'brick-1x4', colorId: 'red', x: 9, y: 5, z: 6, rot: 90 },
+      { partId: 'brick-1x2', colorId: 'red', x: 7, y: 5, z: 6, rot: 0 },
+      { partId: 'brick-1x2', colorId: 'red', x: 7, y: 5, z: 9, rot: 0 },
+      // Course 3: white stripe (y = 8..10)
+      { partId: 'brick-1x4', colorId: 'white', x: 6, y: 8, z: 6, rot: 0 },
+      { partId: 'brick-1x4', colorId: 'white', x: 6, y: 8, z: 9, rot: 0 },
+      { partId: 'brick-1x2', colorId: 'white', x: 6, y: 8, z: 7, rot: 90 },
+      { partId: 'brick-1x2', colorId: 'white', x: 9, y: 8, z: 7, rot: 90 },
+      // Course 4: red stripe (y = 11..13)
+      { partId: 'brick-1x4', colorId: 'red', x: 6, y: 11, z: 6, rot: 90 },
+      { partId: 'brick-1x4', colorId: 'red', x: 9, y: 11, z: 6, rot: 90 },
+      { partId: 'brick-1x2', colorId: 'red', x: 7, y: 11, z: 6, rot: 0 },
+      { partId: 'brick-1x2', colorId: 'red', x: 7, y: 11, z: 9, rot: 0 },
+      // Gallery deck (y = 14)
+      { partId: 'plate-4x4', colorId: 'black', x: 6, y: 14, z: 6, rot: 0 },
+      // Lantern room (y = 15..17)
+      { partId: 'brick-2x2', colorId: 'yellow', x: 7, y: 15, z: 7, rot: 0 },
+      { partId: 'round-1x1', colorId: 'transBlue', x: 6, y: 15, z: 6, rot: 0 },
+      { partId: 'round-1x1', colorId: 'transBlue', x: 9, y: 15, z: 6, rot: 0 },
+      { partId: 'round-1x1', colorId: 'transBlue', x: 6, y: 15, z: 9, rot: 0 },
+      { partId: 'round-1x1', colorId: 'transBlue', x: 9, y: 15, z: 9, rot: 0 },
+      // Roof cap & finial (y = 18..25)
+      { partId: 'plate-4x4', colorId: 'black', x: 6, y: 18, z: 6, rot: 0 },
+      { partId: 'slope-2x2', colorId: 'red', x: 6, y: 19, z: 6, rot: 180 },
+      { partId: 'slope-2x2', colorId: 'red', x: 8, y: 19, z: 6, rot: 180 },
+      { partId: 'slope-2x2', colorId: 'red', x: 6, y: 19, z: 8, rot: 0 },
+      { partId: 'slope-2x2', colorId: 'red', x: 8, y: 19, z: 8, rot: 0 },
+      { partId: 'plate-2x2', colorId: 'black', x: 7, y: 22, z: 7, rot: 0 },
+      { partId: 'round-1x1', colorId: 'yellow', x: 7, y: 23, z: 7, rot: 0 },
+    ],
+  },
+  rover: {
+    id: 'rover',
+    name: 'Dream Space Rover',
+    subtitle: 'Exploration rover with Technic axle beams, sloped canopy, and sensor mast.',
+    bricks: [
+      // Chassis foundation (y = 0)
+      { partId: 'plate-4x8', colorId: 'dbg', x: 4, y: 0, z: 6, rot: 0 },
+      // Wheel-pod Technic beams (y = 1..3)
+      { partId: 'technic-1x4', colorId: 'black', x: 4, y: 1, z: 6, rot: 0 },
+      { partId: 'technic-1x4', colorId: 'black', x: 8, y: 1, z: 6, rot: 0 },
+      { partId: 'technic-1x4', colorId: 'black', x: 4, y: 1, z: 9, rot: 0 },
+      { partId: 'technic-1x4', colorId: 'black', x: 8, y: 1, z: 9, rot: 0 },
+      // Core hull (y = 1..3)
+      { partId: 'brick-2x6', colorId: 'white', x: 5, y: 1, z: 7, rot: 0 },
+      { partId: 'brick-1x2', colorId: 'orange', x: 4, y: 1, z: 7, rot: 90 },
+      { partId: 'brick-1x2', colorId: 'orange', x: 11, y: 1, z: 7, rot: 90 },
+      // Upper deck plates (y = 4)
+      { partId: 'plate-4x4', colorId: 'lbg', x: 5, y: 4, z: 6, rot: 0 },
+      { partId: 'plate-2x4', colorId: 'orange', x: 9, y: 4, z: 7, rot: 0 },
+      { partId: 'tile-1x2', colorId: 'yellow', x: 4, y: 4, z: 7, rot: 90 },
+      // Cockpit canopy & cargo bay (y = 5..7)
+      { partId: 'slope-2x2', colorId: 'transBlue', x: 9, y: 5, z: 7, rot: 270 },
+      { partId: 'brick-2x3', colorId: 'white', x: 6, y: 5, z: 7, rot: 0 },
+      { partId: 'brick-1x2', colorId: 'orange', x: 5, y: 5, z: 7, rot: 90 },
+      // Sensor roof & radar mast (y = 8..13)
+      { partId: 'plate-2x2', colorId: 'dbg', x: 6, y: 8, z: 7, rot: 0 },
+      { partId: 'tile-1x2', colorId: 'blue', x: 8, y: 8, z: 7, rot: 90 },
+      { partId: 'round-1x1', colorId: 'lbg', x: 6, y: 9, z: 7, rot: 0 },
+      { partId: 'round-1x1', colorId: 'yellow', x: 6, y: 12, z: 7, rot: 0 },
+      { partId: 'tile-1x2', colorId: 'red', x: 11, y: 5, z: 7, rot: 90 },
+    ],
+  },
+  cottage: {
+    id: 'cottage',
+    name: 'Cozy Arch Cottage',
+    subtitle: 'Garden cottage with arched doorway, window frame, sloped red roof, and chimney.',
+    bricks: [
+      // Lawn foundation (y = 0)
+      { partId: 'plate-4x8', colorId: 'green', x: 4, y: 0, z: 4, rot: 0 },
+      { partId: 'plate-4x8', colorId: 'green', x: 4, y: 0, z: 8, rot: 0 },
+      // Garden walk & porch floor (y = 1)
+      { partId: 'tile-1x2', colorId: 'lbg', x: 7, y: 1, z: 10, rot: 0 },
+      { partId: 'plate-4x4', colorId: 'tan', x: 6, y: 1, z: 5, rot: 0 },
+      // Lower walls (y = 2..4)
+      { partId: 'brick-1x4', colorId: 'tan', x: 6, y: 2, z: 5, rot: 0 },
+      { partId: 'brick-1x2', colorId: 'tan', x: 6, y: 2, z: 6, rot: 90 },
+      { partId: 'brick-1x2', colorId: 'tan', x: 9, y: 2, z: 6, rot: 90 },
+      { partId: 'arch-1x4', colorId: 'brown', x: 6, y: 2, z: 8, rot: 0 },
+      // Upper walls + window (y = 5..7)
+      { partId: 'brick-1x4', colorId: 'tan', x: 6, y: 5, z: 5, rot: 0 },
+      { partId: 'brick-1x2', colorId: 'tan', x: 6, y: 5, z: 6, rot: 90 },
+      { partId: 'brick-1x2', colorId: 'tan', x: 9, y: 5, z: 6, rot: 90 },
+      { partId: 'brick-1x4', colorId: 'tan', x: 6, y: 5, z: 8, rot: 0 },
+      // Roof eaves plate (y = 8)
+      { partId: 'plate-4x4', colorId: 'brown', x: 6, y: 8, z: 5, rot: 0 },
+      // Pitched red roof & chimney (y = 9..14)
+      { partId: 'slope-2x4', colorId: 'red', x: 6, y: 9, z: 5, rot: 180 },
+      { partId: 'slope-2x4', colorId: 'red', x: 6, y: 9, z: 7, rot: 0 },
+      { partId: 'brick-1x1', colorId: 'dbg', x: 6, y: 12, z: 6, rot: 0 },
+      { partId: 'round-1x1', colorId: 'lbg', x: 6, y: 15, z: 6, rot: 0 },
+      // Garden flower & tree post (y = 1..6)
+      { partId: 'round-1x1', colorId: 'brown', x: 4, y: 1, z: 5, rot: 0 },
+      { partId: 'brick-2x2', colorId: 'green', x: 4, y: 4, z: 4, rot: 0 },
+      { partId: 'plate-1x1', colorId: 'yellow', x: 10, y: 1, z: 10, rot: 0 },
+      { partId: 'plate-1x1', colorId: 'red', x: 11, y: 1, z: 9, rot: 0 },
+    ],
+  },
+  blank: {
+    id: 'blank',
+    name: 'Empty 16×16 Baseplate',
+    subtitle: 'Start from scratch on a clean 16×16 stud baseplate.',
+    bricks: [],
+  },
+});

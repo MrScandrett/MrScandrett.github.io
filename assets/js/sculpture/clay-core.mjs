@@ -10,22 +10,39 @@ const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 const mix = (a, b, t) => a + (b - a) * t;
 
 export const BODIES = {
-  earthenware: { label: 'Red earthenware', wet: '#9b6050', fired: '#bd6042', shrink: 0.08 },
-  stoneware: { label: 'Buff stoneware', wet: '#8b7466', fired: '#ba9677', shrink: 0.12 },
-  porcelain: { label: 'White porcelain', wet: '#a9a5a0', fired: '#eee4d3', shrink: 0.14 },
+  earthenware: { label: 'Red earthenware', wet: '#9b6050', fired: '#bd6042', shrink: 0.08, cone: 'Cone 04 · 1060 °C' },
+  stoneware: { label: 'Buff stoneware', wet: '#8b7466', fired: '#ba9677', shrink: 0.12, cone: 'Cone 6 · 1222 °C' },
+  speckled: { label: 'Speckled stoneware', wet: '#7e6b5d', fired: '#c7b39a', shrink: 0.12, cone: 'Cone 6 · 1222 °C', speckle: true },
+  porcelain: { label: 'White porcelain', wet: '#a9a5a0', fired: '#eee4d3', shrink: 0.14, cone: 'Cone 10 · 1305 °C' },
 };
 export const FINISHES = {
-  bare: { label: 'Bare clay', roughness: 0.84 },
-  burnished: { label: 'Burnished clay', roughness: 0.38, color: '#44352f' },
-  clear: { label: 'Clear glaze', roughness: 0.22 },
-  jade: { label: 'Jade glaze', roughness: 0.2, color: '#799483' },
+  bare: { label: 'Bare clay', roughness: 0.84, clearcoat: 0, clearcoatRoughness: 0.6 },
+  burnished: { label: 'Burnished clay', roughness: 0.38, clearcoat: 0.3, clearcoatRoughness: 0.35, color: '#44352f', pattern: 'burnished' },
+  clear: { label: 'Clear glaze', roughness: 0.22, clearcoat: 0.85, clearcoatRoughness: 0.1 },
+  jade: { label: 'Jade celadon', roughness: 0.2, clearcoat: 0.88, clearcoatRoughness: 0.1, color: '#799483', pattern: 'celadon' },
+  cobalt: { label: 'Cobalt & white', roughness: 0.16, clearcoat: 0.9, clearcoatRoughness: 0.08, color: '#efeae0', pattern: 'cobalt' },
+  tenmoku: { label: 'Tenmoku iron', roughness: 0.17, clearcoat: 0.88, clearcoatRoughness: 0.1, color: '#2b201b', pattern: 'tenmoku' },
+  ash: { label: 'Wood ash glaze', roughness: 0.34, clearcoat: 0.42, clearcoatRoughness: 0.25, color: '#cfc4b1', pattern: 'ash' },
+  attic: { label: 'Attic black slip', roughness: 0.3, clearcoat: 0.48, clearcoatRoughness: 0.22, color: '#b85c3f', pattern: 'attic' },
 };
 export const STAGES = ['Wet clay', 'Leather-hard', 'Bone dry', 'Fired'];
 export const POT_PRESETS = {
   lump: { label: 'Wheel lump', height: 0.8, profile: [0.56, 0.79, 0.76, 0.5], open: false, wobble: 0.19 },
   pinch: { label: 'Pinch cup', height: 0.89, profile: [0.48, 0.56, 0.66, 0.72], wobble: 0.08 },
   coil: { label: 'Coil bowl base', height: 0.39, profile: [0.68, 0.8, 0.91], wobble: 0.028 },
-  greek: { label: 'Greek neck jar study', height: 2.48, profile: [0.61, 0.69, 1.03, 1.12, 1.0, 0.64, 0.49, 0.54] },
+  vase: { label: 'Cylinder vase', height: 2.15, profile: [0.66, 0.67, 0.67, 0.66, 0.66, 0.68], body: 'stoneware', finish: 'jade' },
+  tea: { label: 'Tea bowl (Chawan)', height: 1.05, profile: [0.46, 0.64, 0.88, 0.96, 0.94], body: 'stoneware', finish: 'tenmoku', wobble: 0.022 },
+  jomon: {
+    label: 'Jōmon cooking pot', height: 2.05, profile: [0.54, 0.64, 0.84, 0.92, 0.88, 1.06],
+    body: 'earthenware', finish: 'bare', wobble: 0.024,
+    bands: [
+      { at: 0.42, depth: -0.024, style: 'cord' },
+      { at: 0.56, depth: -0.026, style: 'cord' },
+      { at: 0.72, depth: -0.028, style: 'cord' },
+      { at: 0.86, depth: -0.022, style: 'cord' },
+    ],
+  },
+  greek: { label: 'Greek neck jar study', height: 2.48, profile: [0.61, 0.69, 1.03, 1.12, 1.0, 0.64, 0.49, 0.54], body: 'earthenware', finish: 'attic' },
   moon: { label: 'Joseon moon jar study', height: 2.55, profile: [0.58, 0.82, 1.16, 1.29, 1.26, 1.06, 0.69, 0.53], body: 'porcelain', finish: 'clear', wobble: 0.026 },
 };
 export const SCULPT_PRESETS = {
@@ -39,35 +56,75 @@ function interpolate(values, t) {
   return mix(values[index], values[index + 1], position - index);
 }
 
+/** Clamped Catmull-Rom spline interpolation for smooth ceramic wall profiles. */
+export function interpolateSmooth(values, t) {
+  const n = values.length;
+  if (n < 2) return values[0] ?? 0;
+  if (n === 2) return interpolate(values, t);
+  const position = clamp(t, 0, 1) * (n - 1);
+  const i = Math.min(n - 2, Math.floor(position));
+  const u = position - i;
+  const p0 = values[Math.max(0, i - 1)];
+  const p1 = values[i];
+  const p2 = values[i + 1];
+  const p3 = values[Math.min(n - 1, i + 2)];
+  const u2 = u * u, u3 = u2 * u;
+  const v = 0.5 * (
+    2 * p1 +
+    (-p0 + p2) * u +
+    (2 * p0 - 5 * p1 + 4 * p2 - p3) * u2 +
+    (-p0 + 3 * p1 - 3 * p2 + p3) * u3
+  );
+  const lo = Math.min(p1, p2) - Math.abs(p2 - p1) * 0.2;
+  const hi = Math.max(p1, p2) + Math.abs(p2 - p1) * 0.2;
+  return clamp(v, lo, hi);
+}
+
 export function newPot(preset) {
-  const { profile, height, open = true, wobble = 0, body = 'earthenware', finish = 'bare' } = POT_PRESETS[preset];
+  const { profile, height, open = true, wobble = 0, body = 'earthenware', finish = 'bare', bands = [] } = POT_PRESETS[preset];
   return {
     kind: 'pot', body, finish, stage: 0, heightMm: 120,
     pot: {
       height, open, wobble, coils: [], pinches: [],
-      radius: Array.from({ length: 25 }, (_, i) => interpolate(profile, i / 24)),
+      bands: bands.map(band => ({ ...band })),
+      foot: 0,
+      radius: Array.from({ length: 25 }, (_, i) => interpolateSmooth(profile, i / 24)),
       wall: Array(25).fill(preset === 'pinch' ? 0.23 : 0.16),
     },
   };
 }
 
 export function potProfile(pot) {
-  const { height, open, wobble, radius, wall, coils } = pot;
+  const { height, open, wobble, radius, wall, coils, bands = [], foot = 0 } = pot;
   const outer = [], inner = [];
   const steps = Math.max(70, Math.ceil(height * 35));
   const floor = Math.min(height * 0.46, 0.15);
   for (let i = 0; i <= steps; i++) {
     const t = i / steps;
-    const ridge = coils.reduce((sum, coil) => sum + coil.depth * Math.exp(-((t - coil.at) ** 2) / (2 * (0.042 / height) ** 2)), 0);
-    outer.push([interpolate(radius, t) + ridge, t * height]);
+    const coilRidge = coils.reduce((sum, coil) => sum + coil.depth * Math.exp(-((t - coil.at) ** 2) / (2 * (0.042 / height) ** 2)), 0);
+    const bandRidge = bands.reduce((sum, band) => sum + band.depth * Math.exp(-((t - band.at) ** 2) / (2 * (0.028 / height) ** 2)), 0);
+    const outerR = Math.max(0.18, interpolateSmooth(radius, t) + coilRidge + bandRidge);
+    outer.push([outerR, t * height]);
     if (open) {
       const y = mix(floor, height, t), u = y / height;
-      inner.push([Math.max(0.12, interpolate(radius, u) - interpolate(wall, u)), y]);
+      const baseR = interpolateSmooth(radius, u);
+      const wallT = interpolateSmooth(wall, u);
+      const innerR = clamp(baseR - wallT, 0.12, Math.max(0.12, outerR - 0.045));
+      inner.push([innerR, y]);
     }
   }
   const rim = outer.at(-1)[0];
-  const lip = open ? (rim - inner.at(-1)[0]) / 2 : Math.min(0.07, height * 0.1);
-  const profile = [[0, 0], ...outer];
+  const lip = open ? Math.max(0.022, (rim - inner.at(-1)[0]) / 2) : Math.min(0.07, height * 0.1);
+  const footOuter = outer[0][0];
+  const profile = [];
+  if (foot > 0.005 && footOuter > 0.24) {
+    const recess = Math.min(floor * 0.45, foot * 0.55);
+    const footInner = Math.max(0.14, footOuter * 0.62);
+    profile.push([0, recess], [footInner * 0.92, recess], [footInner, 0], [footOuter, 0]);
+  } else {
+    profile.push([0, 0]);
+  }
+  profile.push(...outer);
   if (open) {
     for (let i = 1; i < 8; i++) {
       const angle = Math.PI * i / 8;
@@ -85,24 +142,64 @@ export function addCoil(pot) {
   const oldHeight = pot.height;
   pot.height = Math.min(3.45, oldHeight + 0.18);
   const ratio = oldHeight / pot.height;
-  pot.radius = pot.radius.map((_, i) => interpolate(pot.radius, i / (24 * ratio)));
-  pot.wall = pot.wall.map((_, i) => interpolate(pot.wall, i / (24 * ratio)));
+  pot.radius = pot.radius.map((_, i) => interpolateSmooth(pot.radius, i / (24 * ratio)));
+  pot.wall = pot.wall.map((_, i) => interpolateSmooth(pot.wall, i / (24 * ratio)));
   pot.pinches = pot.pinches.map(mark => ({ ...mark, at: mark.at * ratio }));
   pot.coils = [...pot.coils.map(coil => ({ ...coil, at: coil.at * ratio })), { at: (1 + ratio) / 2, depth: 0.065 }];
+  if (Array.isArray(pot.bands)) {
+    pot.bands = pot.bands.map(band => ({ ...band, at: band.at * ratio }));
+  }
   return true;
 }
 
-export function shapePot(pot, tool, y, across, up, size, angle = 0) {
+export function shapePot(pot, tool, y, across, up, size, angle = 0, amount = 1) {
   if (tool === 'center') {
-    pot.wobble = 0;
-    pot.pinches = [];
+    if (amount >= 1) {
+      pot.wobble = 0;
+      pot.pinches = [];
+      return;
+    }
+    pot.wobble = pot.wobble * (1 - amount);
+    if (pot.wobble < 0.012) pot.wobble = 0;
+    for (const mark of pot.pinches) mark.depth *= (1 - amount);
+    pot.pinches = pot.pinches.filter(mark => Math.abs(mark.depth) > 0.004);
+    if (up) {
+      const cone = clamp(up * 0.004, -0.06, 0.06);
+      pot.height = clamp(pot.height + cone, 0.35, 3.45);
+      for (let i = 0; i < pot.radius.length; i++) {
+        const t = i / (pot.radius.length - 1);
+        pot.radius[i] = clamp(pot.radius[i] - cone * (0.25 + 0.55 * t), 0.22, 1.68);
+        pot.wall[i] = Math.min(pot.wall[i], pot.radius[i] - 0.12);
+      }
+    }
     return;
   }
   if (tool === 'open') {
     pot.open = true;
+    if (across || up) {
+      const openWiden = clamp((Math.abs(across) + Math.max(0, -up)) * 0.002, 0, 0.08);
+      for (let i = 8; i < pot.wall.length; i++) {
+        const w = (i - 7) / (pot.wall.length - 8);
+        pot.wall[i] = clamp(pot.wall[i] - openWiden * w, 0.055, pot.radius[i] - 0.12);
+      }
+    }
     return;
   }
   const t = clamp(y / pot.height, 0, 1);
+  if (tool === 'groove') {
+    if (!Array.isArray(pot.bands)) pot.bands = [];
+    const style = amount === 'cord' ? 'cord' : 'groove';
+    const deltaDepth = style === 'cord' ? -0.018 : -0.014;
+    const hit = pot.bands.find(band => Math.abs(band.at - t) < 0.045);
+    if (hit) {
+      hit.depth = clamp(hit.depth + deltaDepth * 0.55, -0.055, 0.055);
+      hit.style = style;
+    } else {
+      pot.bands.push({ at: t, depth: deltaDepth, style });
+      if (pot.bands.length > 24) pot.bands.shift();
+    }
+    return;
+  }
   const range = 0.1 + size * 0.23;
   const outer = pot.radius.slice();
   const wall = pot.wall.slice();
@@ -124,20 +221,50 @@ export function shapePot(pot, tool, y, across, up, size, angle = 0) {
     if (tool === 'pull' || tool === 'pinch') pot.radius[i] = clamp(outer[i] + delta * weight * (tool === 'pinch' ? 0.52 : 1), 0.22, 1.68);
     if (tool === 'pinch') pot.wall[i] = clamp(wall[i] - (Math.abs(delta) * 0.28 + 0.003) * weight, 0.045, pot.radius[i] - 0.12);
     if (tool === 'pull' && up > 0) pot.wall[i] = clamp(wall[i] - up * weight * 0.0012, 0.045, pot.radius[i] - 0.12);
-    if (tool === 'trim' && i < 7) {
+    if (tool === 'trim' && i < 8) {
       const removed = Math.max(0, Math.min(wall[i] - 0.045, weight * (0.006 + Math.abs(delta) * 0.33)));
       pot.radius[i] -= removed;
       pot.wall[i] -= removed;
     }
     pot.wall[i] = Math.min(pot.wall[i], pot.radius[i] - 0.12);
   }
+  if (tool === 'trim' && t < 0.35) {
+    pot.foot = clamp((pot.foot || 0) + (0.006 + Math.abs(delta) * 0.2), 0, 0.14);
+  }
   if (tool === 'pull' && up > 0) pot.height = clamp(pot.height + up * 0.008 * (0.2 + t * 0.8), 0.3, 3.45);
   if (tool === 'rib') {
     pot.wobble *= 0.96;
-    for (const marks of [pot.coils, pot.pinches]) {
+    for (const marks of [pot.coils, pot.pinches, pot.bands || []]) {
       for (const mark of marks) if (Math.abs(mark.at - t) < range) mark.depth *= 0.75;
     }
   }
+}
+
+/** Compute real-world ceramic dimensions and interior volume (mL) for a vessel. */
+export function potMetrics(pot, heightMm, scale = 1) {
+  const finishedHeight = heightMm * scale;
+  const mmPerUnit = finishedHeight / pot.height;
+  const maxOuter = Math.max(...pot.radius);
+  const rimOuter = pot.radius.at(-1);
+  const minWall = pot.open ? Math.min(...pot.wall) * mmPerUnit : 0;
+  let volumeMl = 0;
+  if (pot.open) {
+    const floor = Math.min(pot.height * 0.46, 0.15);
+    const samples = 48;
+    const dyCm = ((pot.height - floor) * mmPerUnit / 10) / samples;
+    for (let i = 0; i < samples; i++) {
+      const u = mix(floor, pot.height, (i + 0.5) / samples) / pot.height;
+      const rInCm = Math.max(0.12, interpolateSmooth(pot.radius, u) - interpolateSmooth(pot.wall, u)) * mmPerUnit / 10;
+      volumeMl += Math.PI * rInCm * rInCm * dyCm;
+    }
+  }
+  return {
+    heightMm: finishedHeight,
+    maxDiameterMm: maxOuter * 2 * mmPerUnit,
+    rimDiameterMm: rimOuter * 2 * mmPerUnit,
+    minWallMm: minWall,
+    volumeMl,
+  };
 }
 
 function emptyGrid() {
@@ -312,7 +439,10 @@ export function openClay(json) {
       [pot.radius, pot.wall].every(values => Array.isArray(values) && values.length === 25 && values.every(v => within(v, 0.04, 2))) &&
       Array.isArray(pot.coils) && pot.coils.length <= 30 && pot.coils.every(c => c && within(c.at, 0, 1) && within(c.depth, 0, 0.07)) &&
       Array.isArray(pot.pinches) && pot.pinches.length <= 28 && pot.pinches.every(m => m && within(m.at, 0, 1) &&
-        within(m.angle, -Math.PI, Math.PI) && within(m.range, 0.1, 0.34) && within(m.depth, -0.2, 0.2))) {
+        within(m.angle, -Math.PI, Math.PI) && within(m.range, 0.1, 0.34) && within(m.depth, -0.2, 0.2)) &&
+      (pot.bands === undefined || (Array.isArray(pot.bands) && pot.bands.length <= 24 && pot.bands.every(b => b && within(b.at, 0, 1) &&
+        within(b.depth, -0.08, 0.08) && (b.style === 'groove' || b.style === 'cord')))) &&
+      (pot.foot === undefined || within(pot.foot, 0, 0.15))) {
     return { ...settings, pot };
   }
   if (kind === 'volume' && typeof field === 'string' && field.length === 4 * Math.ceil(VOLUME_GRID.density.length * 4 / 3)) {

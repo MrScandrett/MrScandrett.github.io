@@ -5,7 +5,7 @@ import { bounds, edgeReport, write3mf, writeBinaryStl, writeObj } from '../asset
 import { readMesh, UNIT_MM } from '../assets/js/mesh-import.mjs';
 import {
   POT_PRESETS, SCULPT_PRESETS, addCoil, brushClay, importClay, newPot, newSculpture,
-  openClay, saveClay, shapePot,
+  openClay, potMetrics, saveClay, shapePot,
 } from '../assets/js/sculpture/clay-core.mjs';
 import {
   clayGeometry, clayGlb, potGeometry, prepareClayExport, prepareClayImport, printableClay, readGlb,
@@ -117,4 +117,32 @@ test('GLB preserves scene height and can return as editable clay', async t => {
   assert.ok(clayGeometry(importClay(imported.positions, input.up).field));
   geometry.dispose();
   material.dispose();
+});
+
+test('cord/groove bands, trimmed foot ring, cutaway view, metrics, and legacy v1 saves work cleanly', () => {
+  const project = newPot('vase');
+  const { pot } = project;
+  shapePot(pot, 'groove', pot.height * 0.65, 0, 0, 0.5, 0, 'cord');
+  assert.equal(pot.bands.length, 1);
+  assert.equal(pot.bands[0].style, 'cord');
+  shapePot(pot, 'trim', pot.height * 0.1, 14, 0, 0.5);
+  assert.ok(pot.foot > 0);
+  assertPrintable(potGeometry(pot));
+
+  const cutaway = potGeometry(pot, { cutaway: true });
+  assert.ok(cutaway.attributes.position.count > 0);
+  assert.ok(cutaway.attributes.cutMask);
+  cutaway.dispose();
+
+  const metrics = potMetrics(pot, 120, 1);
+  assert.ok(metrics.maxDiameterMm > 0 && metrics.minWallMm > 0 && metrics.volumeMl > 0);
+  const closedMetrics = potMetrics(newPot('lump').pot, 120, 1);
+  assert.equal(closedMetrics.volumeMl, 0);
+
+  const legacy = JSON.parse(saveClay(project));
+  delete legacy.pot.bands;
+  delete legacy.pot.foot;
+  const reopened = openClay(JSON.stringify(legacy));
+  assert.equal(reopened.kind, 'pot');
+  assertPrintable(potGeometry(reopened.pot));
 });

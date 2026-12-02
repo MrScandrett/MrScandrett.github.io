@@ -1,41 +1,21 @@
 <!doctype html>
-<html lang="en"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="referrer" content="no-referrer">
-<title>Shared SSH Terminal · ClassroomOS</title>
-<meta name="description" content="Pair two devices with a temporary tmate invitation and identify which computer runs your commands.">
-<link rel="stylesheet" href="../../../assets/css/classroom-home.css">
-<link rel="stylesheet" href="../../../assets/css/creation-app.css">
-<style>
-/* From Uiverse.io by mahiatlinux - https://uiverse.io/mahiatlinux/tender-dolphin-38
-MIT License, Copyright (c) Kemboi-Dun (Priest), mahiatlinux (Maheswar Kumar) */
-main{max-width:1080px;margin:auto;padding:1rem;font:1rem/1.55 system-ui}
-.workspace{color:#eee}
-.ssh-window{overflow:hidden;border-radius:10px;background:#1e1e1e;box-shadow:0 10px 30px rgba(0,0,0,.3)}
-.ssh-bar{display:flex;height:35px;align-items:center;justify-content:space-between;padding:0 15px;background:#2d2d2d;color:white;font: bold 14px Consolas,monospace}
-.ssh-lights{display:flex;gap:8px}
-.ssh-lights i{width:13px;height:13px;border-radius:50%;background:#ff5f56;transition:transform .2s ease}
-.ssh-lights i:nth-child(2){background:#ffbd2e}.ssh-lights i:nth-child(3){background:#27c93f}
-.ssh-lights i:hover{transform:scale(1.1)}
-.ssh-bar .ssh-new{background:#3a3a3a;color:white;text-decoration:none;padding:3px 10px;border-radius:5px;font:16px monospace;transition:background .2s ease}
-.ssh-bar .ssh-new:hover{background:#4a4a4a}
-.ssh-body{box-sizing:border-box;min-height:265px;padding:15px;background:#1e1e1e;color:#eee;font:14px/1.5 Consolas,monospace}
-.ssh-body h1{font:600 clamp(20px,3vw,29px)/1.2 Consolas,monospace}
-.ssh-prompt{display:flex;align-items:center;gap:5px;margin-bottom:10px;color:#00ff9c}
-.ssh-prompt b{color:#619dff}.ssh-prompt em{color:#ff00ff;font-style:normal}
-.ssh-cursor{width:8px;height:18px;background:white;animation:ssh-blink 1s step-end infinite}
-@keyframes ssh-blink{50%{opacity:0}}
-@media(prefers-reduced-motion:reduce){.ssh-cursor{animation:none}}
-.ssh-body input{background:#272727;color:white;min-height:44px}.ssh-body button{background:#acf4d3}
-.ssh-body #status{color:#c5cac8}
-.workspace h1{margin:0;color:inherit}.workspace label{display:block;font-weight:650}
-.controls{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem;margin:.5rem 0}
-input,button{font:inherit;padding:.65rem .85rem;border-radius:6px;border:1px solid #759198}
-input{flex:1 1 18rem;min-width:0;color:#112635;background:white}
-button{cursor:pointer;background:#aff1d8;color:#102d26}
-.workspace a{color:#aff1d8}iframe{display:block;width:100%;height:clamp(230px,43vh,520px);border:1px solid #759198;background:#101820}
-details{margin:.5rem 0;padding:.5rem .8rem;border:1px solid currentColor;border-radius:8px}summary{cursor:pointer;font-weight:650}section+section{margin:2rem 0}li{margin:.55rem 0}[hidden]{display:none!important}
-</style></head><body>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="referrer" content="no-referrer" />
+  <title>Shared SSH Terminal · ClassroomOS</title>
+  <meta name="description" content="Pair two devices with a temporary tmate invitation, practice remote shell diagnostics in a dual-screen simulator, and identify which computer runs your commands." />
+  <link rel="icon" href="../../../assets/images/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="../../../assets/css/classroom-home.css" />
+  <link rel="stylesheet" href="../../../assets/css/lesson-layout.css" />
+  <link rel="stylesheet" href="../../../assets/css/lesson-print.css" media="print" />
+  <link rel="stylesheet" href="../../../assets/css/creation-app.css" />
+  <link rel="stylesheet" href="../../../assets/css/lessons/shared-ssh-terminal.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to lesson</a>
+
   <header class="site-header">
     <div class="nav-wrap">
       <a class="brand" href="../../../index.html">Mr. Scandrett's ClassroomOS</a>
@@ -52,118 +32,603 @@ details{margin:.5rem 0;padding:.5rem .8rem;border:1px solid currentColor;border-
       </nav>
     </div>
   </header>
-<main>
-<section class="workspace creation-app" data-creation-app data-creation-fit aria-label="SSH workspace">
-<!-- From Uiverse.io by mahiatlinux - https://uiverse.io/mahiatlinux/tender-dolphin-38
-MIT License, Copyright (c) Kemboi-Dun (Priest), mahiatlinux (Maheswar Kumar) -->
-<div class="ssh-window" data-creation-primary>
-<div class="ssh-bar"><span class="ssh-lights" aria-hidden="true"><i></i><i></i><i></i></span><span>classroom@console: ~</span><a class="ssh-new" href="shared-ssh-terminal.html" target="_blank" rel="noopener" aria-label="Open a new terminal tab" title="Open a new terminal tab">+</a></div>
-<div class="ssh-body">
-<h1>Shared SSH Terminal</h1>
-<p>Keep this page on the working device. At the old computer’s keyboard, follow the <a href="#setup">terminal-only setup commands</a>. Return here with its invitation.</p>
-<form id="join" autocomplete="off">
-<div class="ssh-prompt" aria-hidden="true"><span>classroom@console:</span><b>~</b><em>$</em><span class="ssh-cursor"></span></div>
-<label for="invite">Host’s web session link</label>
-<div class="controls"><input id="invite" type="password" required placeholder="https://tmate.io/t/…" spellcheck="false" autocomplete="off"><button>Open terminal</button></div>
-</form>
-<div id="session" hidden>
-<div class="controls"><button id="leave" type="button">Leave terminal</button><a id="external" target="_blank" rel="noopener noreferrer">Open directly if the terminal is blank ↗</a></div>
-<div id="screen"></div>
-</div>
-<p id="status" role="status">Waiting for a host invitation.</p>
-</div></div></section>
-<section id="setup"><h2>Bring an old computer online from its terminal</h2>
-<p>You need a computer that boots to a login prompt, an account you can use, and internet access. Plug in Ethernet if available. Read these commands on the working device and type them one at a time on the old computer. Start with <code>command -v tmate</code> on Linux or Mac. If it prints a path, skip straight to <a href="#pair">pairing</a>.</p>
-<h3>Windows recovery walkthroughs</h3>
-<p>At the old PC, press <kbd>Windows</kbd> + <kbd>R</kbd>, type <code>cmd</code>, and press Enter. Run <code>systeminfo</code> to find the OS name, build, processor type and available physical memory. Choose that version below.</p>
-<details><summary>Windows 7</summary><p>On Windows 7 you can also open Command Prompt from Start → All Programs → Accessories.</p><ol>
-<li>Run <code>dir %SystemDrive%\</code> in Command Prompt. The last line shows free bytes on the Windows drive.</li>
-<li>Run <code>tasklist</code> to see running programs and their memory use. Run <code>ipconfig</code> and find the active adapter’s IPv4 address and default gateway.</li>
-<li>For browser pairing, follow <a href="#usb">the recovery USB steps</a>.</li></ol></details>
-<details><summary>Windows 8</summary><p>On the Windows 8 Start screen, typing cmd also finds Command Prompt.</p><ol>
-<li>Run <code>dir %SystemDrive%\</code> in Command Prompt. The last line shows free bytes on the Windows drive.</li>
-<li>Run <code>tasklist</code> to see running programs and their memory use. Run <code>ipconfig</code> and find the active adapter’s IPv4 address and default gateway.</li>
-<li>For browser pairing, follow <a href="#usb">the recovery USB steps</a>.</li></ol></details>
-<details><summary>Windows 8.1</summary><p>On Windows 8.1, Start search also finds Command Prompt.</p><ol>
-<li>Run <code>dir %SystemDrive%\</code> in Command Prompt. The last line shows free bytes on the Windows drive.</li>
-<li>Run <code>tasklist</code> to see running programs and their memory use. Run <code>ipconfig</code> and find the active adapter’s IPv4 address and default gateway.</li>
-<li>For browser pairing, follow <a href="#usb">the recovery USB steps</a>.</li></ol></details>
-<details><summary>Windows 10</summary><p>Check the OS build in systeminfo. For build 19041 or newer, follow the Ubuntu-on-Windows steps below. For earlier builds, use the recovery USB route.</p><ol>
-<li>Run <code>dir %SystemDrive%\</code> in Command Prompt. The last line shows free bytes on the Windows drive.</li>
-<li>Run <code>tasklist</code> to see running programs and their memory use. Run <code>ipconfig</code> and find the active adapter’s IPv4 address and default gateway.</li>
-<li><a href="#wsl">Ubuntu on Windows</a> · <a href="#usb">Recovery USB</a></li></ol></details>
-<details><summary>Windows 11</summary><p>Open Terminal or PowerShell from Start. Follow the Ubuntu-on-Windows steps below to share a Linux shell on this PC.</p><ol>
-<li>Run <code>dir %SystemDrive%\</code> in Command Prompt. The last line shows free bytes on the Windows drive.</li>
-<li>Run <code>tasklist</code> to see running programs and their memory use. Run <code>ipconfig</code> and find the active adapter’s IPv4 address and default gateway.</li>
-<li><a href="#wsl">Ubuntu on Windows</a> · <a href="#usb">Recovery USB</a></li></ol></details>
-<h4 id="wsl">Windows 10 build 19041+ and Windows 11 · Ubuntu on Windows</h4>
-<ol><li>On the host, open PowerShell and run <code>wsl --list --verbose</code>. If Ubuntu is already listed, start it with <code>wsl -d Ubuntu</code> and skip installation.</li>
-<li>For a new installation, open PowerShell as administrator and run <code>wsl --install -d Ubuntu</code>. Restart when prompted, launch Ubuntu, and create its Linux username and password. Installation requires internet access and compatible hardware. If virtualization is unavailable, use the USB route below.</li>
-<li>Inside Ubuntu, run <code>sudo apt update</code>, then <code>sudo apt install tmate</code>. Follow <a href="#pair">Pair the devices</a>. Your partner enters the Ubuntu shell. Windows files accessible to your account can also be available under <code>/mnt/c</code>.</li></ol>
-<p><a href="https://learn.microsoft.com/en-us/windows/wsl/install">Microsoft’s WSL installation guide</a></p>
-<h4 id="usb">Windows 7, 8, 8.1 or earlier Windows 10 builds · Recovery USB</h4>
-<ol><li>On the working computer, prepare a bootable Linux live USB compatible with the old PC’s processor and firmware. Writing the image erases the selected USB drive. <a href="https://ubuntu.com/tutorials/try-ubuntu-before-you-install">Ubuntu’s live USB walkthrough</a></li>
-<li>Plug it into the old PC, restart, and select the USB from its boot menu. Choose the live or “Try” option. Leave the internal drive untouched.</li>
-<li>Connect Ethernet, open the live terminal and follow the Debian/Ubuntu commands below. The shared shell runs in the temporary Linux environment. Restart and remove the USB to return to Windows. Live-session package installs typically disappear on reboot.</li></ol>
-<h3>Debian, Ubuntu or Raspberry Pi OS</h3>
-<ol>
-<li><code>cat /etc/os-release</code> shows the installed system and version. <code>uname -m</code> shows the processor architecture.</li>
-<li><code>df -h /</code> shows free space under <strong>Avail</strong>. <code>free -h</code> shows usable memory under <strong>available</strong>. If the disk is full, back up files before installing packages.</li>
-<li><code>ip -br address</code> lists network interfaces. Look for an address on Ethernet or Wi-Fi. <code>ip route</code> should show a default route, and <code>getent hosts tmate.io</code> should return an address.</li>
-<li><code>sudo apt update</code> refreshes the package list. If it reports network errors, check the connection. If the release repositories have expired, use the working device to prepare supported installation or recovery media for that architecture and back up the old computer before reinstalling.</li>
-<li><code>sudo apt install tmate</code> installs the terminal-sharing tool. Review the space required before confirming.</li>
-</ol>
-<details><summary>Using a Mac?</summary><ol>
-<li><code>sw_vers</code> shows the macOS version. <code>df -h /</code> checks disk space.</li>
-<li><code>command -v brew</code> checks for Homebrew. If present, run <code>brew install tmate</code>. This route requires a macOS version supported by your Homebrew installation.</li>
-</ol></details>
-<h3 id="pair">Pair the devices</h3>
-<ol><li>Run <code>tmate</code> in a terminal and keep the session open. To see the invitations again, run <code>tmate show-messages</code> inside that session.</li>
-<li>Privately share the <strong>web session</strong> URL with your partner for keyboard control. Choose <strong>web session read only</strong> for a demonstration. Anyone holding the writable link can run commands as your account.</li></ol>
-<p>Only the controller opens this lesson. The host makes an outbound SSH connection to tmate’s relay. The browser reaches the shared terminal through tmate’s web service. Both devices need internet access.</p></section>
-<section><h2>Find what makes the host slow</h2>
-<p>In the connected terminal, type <code>uptime</code> to see how long the machine has been running. Then type <code>top</code>, let it refresh twice, and look for a process that repeatedly uses the most CPU. Press <kbd>q</kbd> to leave. On Linux, compare that observation with <code>free -h</code> and <code>df -h /</code>. Record whether CPU, memory, or disk space deserves a closer look before changing the machine.</p></section>
-<section><h2>Which machine ran the command?</h2><p>Predict what <code>hostname</code> will print. Run it from the browser and compare the answer with the host computer’s name. Next run <code>whoami</code> and <code>pwd</code> to identify the remote account and working folder. Ask the host to type <code>echo hello</code> and watch both screens.</p>
-<h2>End the invitation</h2><p><strong>Leave terminal</strong> closes this page’s viewer. The host ends access for everyone by running <code>tmate kill-session</code> inside the shared session. Try opening the old invitation again to verify it has expired.</p>
-<a href="operating-systems-and-terminal.html">Practice terminal commands</a> · <a href="../../../steam-lessons.html">Lesson catalog</a></section>
-</main><script src="../../../assets/js/creation-app.js"></script><script src="../../../assets/js/photo-lightbox.js"></script>
-<script>
-const join = document.querySelector('#join');
-const invite = document.querySelector('#invite');
-const session = document.querySelector('#session');
-const screenArea = document.querySelector('#screen');
-const external = document.querySelector('#external');
-const message = document.querySelector('#status');
-join.addEventListener('submit', event => {
-  event.preventDefault();
-  const url = invite.value.trim();
-  if (!/^https:\/\/tmate\.io\/t\/[A-Za-z0-9_-]+$/.test(url)) {
-    message.textContent = 'Paste the full https://tmate.io/t/ web session link from the host.';
-    invite.focus();
-    return;
-  }
-  const frame = document.createElement('iframe');
-  frame.title = 'Live tmate terminal';
-  frame.referrerPolicy = 'no-referrer';
-  frame.src = url;
-  external.href = url;
-  invite.value = '';
-  join.hidden = true;
-  session.hidden = false;
-  screenArea.replaceChildren(frame);
-  message.textContent = 'The terminal service will show whether the invitation is active.';
-  frame.focus();
-});
-document.querySelector('#leave').addEventListener('click', () => {
-  screenArea.replaceChildren();
-  external.removeAttribute('href');
-  session.hidden = true;
-  join.hidden = false;
-  message.textContent = 'Viewer closed. The host can end the shared session.';
-  invite.focus();
-});
-</script>
-<script src="../../../assets/js/lesson-print-button.js"></script>
-<script src="../../../assets/js/theme-registry.js"></script>
-<script src="../../../assets/js/nav-mobile.js"></script>
-</body></html>
+
+  <main id="main-content" class="ssh-lesson-main">
+    <!-- ===================================================================
+         1. FIRST-VIEW FITTED SHARED SSH STUDIO
+         From Uiverse.io by mahiatlinux - https://uiverse.io/mahiatlinux/tender-dolphin-38
+         MIT License, Copyright (c) Kemboi-Dun (Priest), mahiatlinux (Maheswar Kumar)
+         =================================================================== -->
+    <section id="ssh-studio" class="ssh-studio creation-app" data-creation-app data-creation-fit aria-labelledby="ssh-studio-title">
+      <div class="ssh-studio__header">
+        <div class="ssh-studio__title-wrap">
+          <span class="ssh-lights" aria-hidden="true"><i></i><i></i><i></i></span>
+          <h1 id="ssh-studio-title">Shared SSH Terminal</h1>
+          <span class="ssh-studio__sub">tmate Pairing · Dual-Screen Lab · Relay Explorer</span>
+        </div>
+        <div class="ssh-studio__header-actions">
+          <a class="ssh-studio__new-tab" href="shared-ssh-terminal.html" target="_blank" rel="noopener" aria-label="Open a new terminal tab" title="Open a new terminal tab">+</a>
+          <a class="ssh-studio__read-link" href="#lesson-reading">Read the lesson &darr;</a>
+        </div>
+      </div>
+
+      <div id="ssh-studio-primary" class="ssh-studio__primary" data-creation-primary>
+        <div class="ssh-mode-tabs" role="tablist" aria-label="Shared SSH studio modes">
+          <button type="button" class="ssh-mode-tab is-active" role="tab" aria-selected="true" aria-controls="panel-live" id="tab-live" data-ssh-tab="live" tabindex="0">
+            1. Live Terminal
+          </button>
+          <button type="button" class="ssh-mode-tab" role="tab" aria-selected="false" aria-controls="panel-sim" id="tab-sim" data-ssh-tab="sim" tabindex="-1">
+            2. Practice Lab
+          </button>
+          <button type="button" class="ssh-mode-tab" role="tab" aria-selected="false" aria-controls="panel-relay" id="tab-relay" data-ssh-tab="relay" tabindex="-1">
+            3. How It Connects
+          </button>
+          <button type="button" class="ssh-mode-tab" role="tab" aria-selected="false" aria-controls="panel-wizard" id="tab-wizard" data-ssh-tab="wizard" tabindex="-1">
+            4. Host Setup Wizard
+          </button>
+          <button type="button" id="ssh-mission-pill" class="ssh-mission-pill" aria-expanded="false" aria-controls="ssh-missions-drawer">
+            Missions: 0 / 5
+          </button>
+        </div>
+
+        <!-- Mastery Missions Drawer -->
+        <div id="ssh-missions-drawer" class="ssh-missions-drawer" role="region" aria-label="Shared SSH mastery missions" hidden>
+          <div class="ssh-missions-head">
+            <h2>Shared SSH Mastery Missions</h2>
+            <div class="ssh-missions-actions">
+              <button type="button" id="ssh-missions-reset" class="ssh-mini-btn">Reset progress</button>
+              <button type="button" id="ssh-missions-close" class="ssh-mini-btn">Close</button>
+            </div>
+          </div>
+          <ol id="ssh-missions-list" class="ssh-missions-list"></ol>
+        </div>
+
+        <!-- TAB 1: LIVE TMATE TERMINAL -->
+        <section id="panel-live" class="ssh-mode-panel" role="tabpanel" aria-labelledby="tab-live" data-ssh-panel="live">
+          <div class="ssh-live-grid">
+            <div class="ssh-live-stage">
+              <div class="ssh-prompt-line" aria-hidden="true">
+                <span>classroom@console:</span><b>~</b><em>$</em><span class="ssh-cursor"></span>
+              </div>
+              <p class="ssh-live-lead">
+                Keep this page on the working device. At the old computer’s keyboard, follow the
+                <a href="#setup">terminal-only setup commands</a> (or open Tab 4), then return here with its invitation.
+              </p>
+
+              <form id="join" class="ssh-join-form" autocomplete="off">
+                <label class="ssh-join-label" for="invite">Host’s web session link (masked for projector privacy)</label>
+                <div class="ssh-controls-row">
+                  <input id="invite" class="ssh-input" type="password" required placeholder="https://tmate.io/t/…" spellcheck="false" autocomplete="off" />
+                  <button type="button" id="toggle-invite" class="ssh-btn" aria-pressed="false">Show link</button>
+                  <button type="submit" class="ssh-btn ssh-btn--primary">Open terminal</button>
+                </div>
+                <p class="ssh-privacy-note">
+                  Accepts a full <code>https://tmate.io/t/…</code> URL or a pasted <code>web session:</code> line. Sent directly to tmate with <code>no-referrer</code>.
+                </p>
+              </form>
+
+              <div id="session" class="ssh-session-box" hidden>
+                <div class="ssh-session-bar">
+                  <button id="leave" class="ssh-btn ssh-btn--danger" type="button">Leave terminal</button>
+                  <span id="live-mode-pill" class="ssh-pill">Disconnected</span>
+                  <span id="live-timer" class="ssh-session-timer" aria-label="Session duration">00:00</span>
+                  <a id="external" class="ssh-external-link" target="_blank" rel="noopener noreferrer">Open directly if blank ↗</a>
+                </div>
+                <div id="screen" class="ssh-screen"></div>
+              </div>
+
+              <p id="status" class="ssh-status-line" role="status">Waiting for a host invitation.</p>
+            </div>
+
+            <aside class="ssh-live-rail" aria-label="Quick command reference">
+              <div class="ssh-rail-head">
+                <h2>Remote Command Deck</h2>
+                <span class="ssh-pill">Click to copy</span>
+              </div>
+              <p id="live-copy-status" class="ssh-rail-note" role="status">
+                Click any diagnostic command to copy it, then paste it into the shared shell.
+              </p>
+              <div class="ssh-cmd-deck">
+                <button type="button" class="ssh-cmd-chip" data-copy="hostname"><code>hostname</code><span>Which PC is running?</span></button>
+                <button type="button" class="ssh-cmd-chip" data-copy="whoami"><code>whoami</code><span>Active host account</span></button>
+                <button type="button" class="ssh-cmd-chip" data-copy="pwd"><code>pwd</code><span>Current directory</span></button>
+                <button type="button" class="ssh-cmd-chip" data-copy="uptime"><code>uptime</code><span>Run time &amp; load</span></button>
+                <button type="button" class="ssh-cmd-chip" data-copy="top"><code>top</code><span>Live CPU (q to quit)</span></button>
+                <button type="button" class="ssh-cmd-chip" data-copy="free -h"><code>free -h</code><span>Available memory</span></button>
+                <button type="button" class="ssh-cmd-chip" data-copy="df -h /"><code>df -h /</code><span>Free disk space</span></button>
+                <button type="button" class="ssh-cmd-chip" data-copy="tmate show-messages"><code>tmate show-messages</code><span>Print session URLs</span></button>
+                <button type="button" class="ssh-cmd-chip" data-copy="tmate kill-session"><code>tmate kill-session</code><span>End access for all</span></button>
+                <button type="button" class="ssh-cmd-chip" data-copy="ip -br address"><code>ip -br address</code><span>Network interfaces</span></button>
+              </div>
+              <div class="ssh-rail-cta">
+                <span>No second PC nearby?</span>
+                <button type="button" class="ssh-mini-btn" data-jump-tab="sim">Open Practice Lab →</button>
+              </div>
+            </aside>
+          </div>
+        </section>
+
+        <!-- TAB 2: DUAL-SCREEN PRACTICE LAB -->
+        <section id="panel-sim" class="ssh-mode-panel" role="tabpanel" aria-labelledby="tab-sim" data-ssh-panel="sim" hidden>
+          <div class="ssh-sim-layout">
+            <div class="ssh-sim-toolbar">
+              <div class="ssh-sim-status-group">
+                <span id="sim-conn-pill" class="ssh-pill">Not Paired</span>
+                <span id="sim-relay-badge" class="ssh-studio__sub">Tunnel: Offline</span>
+              </div>
+              <div class="ssh-sim-actions">
+                <button type="button" id="sim-connect-rw" class="ssh-mini-btn" disabled>Connect Read-Write</button>
+                <button type="button" id="sim-connect-ro" class="ssh-mini-btn" disabled>Connect Read-Only</button>
+                <button type="button" id="sim-test-expired" class="ssh-mini-btn" hidden>Test old link</button>
+                <button type="button" id="sim-reset-btn" class="ssh-mini-btn">Reset Lab</button>
+              </div>
+            </div>
+
+            <div class="ssh-dual-screens">
+              <!-- Left: Simulated Old Host PC -->
+              <div class="ssh-term-pane" aria-label="Simulated Old Host PC terminal">
+                <div class="ssh-term-pane__bar">
+                  <span>1. Old Host PC · student@old-dell-lab</span>
+                  <span>Runs commands locally</span>
+                </div>
+                <pre id="sim-host-log" class="ssh-term-pane__log" role="log" aria-live="polite"></pre>
+                <div class="ssh-term-pane__chips">
+                  <button type="button" class="ssh-mini-btn" data-sim-host-cmd="command -v tmate">command -v tmate</button>
+                  <button type="button" class="ssh-mini-btn" data-sim-host-cmd="tmate">tmate</button>
+                  <button type="button" class="ssh-mini-btn" data-sim-host-cmd="echo hello">echo hello</button>
+                  <button type="button" class="ssh-mini-btn" data-sim-host-cmd="tmate kill-session">tmate kill-session</button>
+                </div>
+                <form id="sim-host-form" class="ssh-term-pane__form" autocomplete="off">
+                  <label class="ssh-sr-only" for="sim-host-input">Host terminal command</label>
+                  <span class="ssh-term-pane__prompt" aria-hidden="true">host$</span>
+                  <input id="sim-host-input" class="ssh-input" type="text" placeholder="Type tmate, uptime, help…" spellcheck="false" />
+                  <button type="submit" class="ssh-mini-btn">Run</button>
+                </form>
+              </div>
+
+              <!-- Right: Simulated Controller Browser -->
+              <div class="ssh-term-pane" aria-label="Simulated Controller Browser viewer">
+                <div class="ssh-term-pane__bar">
+                  <span>2. Controller Browser · controller-chromebook</span>
+                  <span>Views &amp; sends keys</span>
+                </div>
+                <pre id="sim-browser-log" class="ssh-term-pane__log" role="log" aria-live="polite"></pre>
+                <div class="ssh-term-pane__chips">
+                  <button type="button" class="ssh-mini-btn" data-sim-browser-cmd="hostname">hostname</button>
+                  <button type="button" class="ssh-mini-btn" data-sim-browser-cmd="uptime">uptime</button>
+                  <button type="button" class="ssh-mini-btn" data-sim-browser-cmd="top">top</button>
+                  <button type="button" class="ssh-mini-btn" data-sim-browser-cmd="free -h">free -h</button>
+                  <button type="button" class="ssh-mini-btn" data-sim-browser-cmd="df -h /">df -h /</button>
+                </div>
+                <form id="sim-browser-form" class="ssh-term-pane__form" autocomplete="off">
+                  <label class="ssh-sr-only" for="sim-browser-input">Browser viewer command or invitation link</label>
+                  <span class="ssh-term-pane__prompt" aria-hidden="true">web&gt;</span>
+                  <input id="sim-browser-input" class="ssh-input" type="text" placeholder="Run hostname, top, or paste https://tmate.io/t/…" spellcheck="false" />
+                  <button type="submit" class="ssh-mini-btn">Send</button>
+                </form>
+              </div>
+            </div>
+
+            <div class="ssh-sim-checks">
+              <div class="ssh-sim-check-group">
+                <label for="sim-predict-host"><strong>Predict hostname:</strong></label>
+                <select id="sim-predict-host" class="ssh-mini-btn">
+                  <option value="">Choose…</option>
+                  <option value="old-dell-lab">old-dell-lab (Host)</option>
+                  <option value="controller-chromebook">controller-chromebook (Browser)</option>
+                </select>
+                <span id="sim-predict-feedback" class="ssh-inline-feedback" role="status">Choose a prediction, then run hostname on the right.</span>
+              </div>
+              <div class="ssh-sim-check-group">
+                <label for="sim-diag-pick"><strong>Bottleneck:</strong></label>
+                <select id="sim-diag-pick" class="ssh-mini-btn">
+                  <option value="">Diagnose after top…</option>
+                  <option value="cpu">CPU (update-indexer)</option>
+                  <option value="ram">Memory (out of RAM)</option>
+                  <option value="disk">Disk (drive full)</option>
+                </select>
+                <span id="sim-diag-feedback" class="ssh-inline-feedback" role="status">Run top and free -h / df -h / first.</span>
+                <button type="button" id="sim-send-diag" class="ssh-mini-btn">Copy to Log ↓</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 3: RELAY & SECURITY VISUALIZER -->
+        <section id="panel-relay" class="ssh-mode-panel" role="tabpanel" aria-labelledby="tab-relay" data-ssh-panel="relay" hidden>
+          <div class="ssh-relay-layout">
+            <div class="ssh-relay-bar">
+              <div class="ssh-relay-scenarios" role="group" aria-label="Relay scenarios">
+                <button type="button" class="ssh-mini-btn" data-relay-scenario="outbound" aria-pressed="true">1. Outbound Tunnel</button>
+                <button type="button" class="ssh-mini-btn" data-relay-scenario="hostname" aria-pressed="false">2. Typing hostname</button>
+                <button type="button" class="ssh-mini-btn" data-relay-scenario="permissions" aria-pressed="false">3. Read-Only vs Write</button>
+                <button type="button" class="ssh-mini-btn" data-relay-scenario="kill" aria-pressed="false">4. Leave vs Kill</button>
+              </div>
+              <span class="ssh-pill">Encrypted SSH + HTTPS</span>
+            </div>
+
+            <div class="ssh-relay-stage">
+              <div class="ssh-relay-diagram">
+                <svg viewBox="0 0 760 280" role="img" aria-label="Interactive diagram of Browser, tmate Relay, and Old Host Computer">
+                  <rect width="760" height="280" rx="14" fill="#f8faf7" />
+                  <!-- Nodes -->
+                  <rect id="relay-node-browser" x="24" y="54" width="185" height="142" rx="14" fill="#dcecf9" stroke="#176b5e" stroke-width="3" />
+                  <text x="116" y="88" text-anchor="middle" font-size="14" font-weight="700" fill="#1e5da8" font-family="Arial, sans-serif">CONTROLLER</text>
+                  <text x="116" y="114" text-anchor="middle" font-size="18" font-weight="700" fill="#10283d" font-family="Arial, sans-serif">Browser Tab</text>
+                  <text x="116" y="140" text-anchor="middle" font-size="13" fill="#183449" font-family="Arial, sans-serif">Sends keystrokes</text>
+                  <text x="116" y="160" text-anchor="middle" font-size="13" fill="#183449" font-family="Arial, sans-serif">Displays text</text>
+
+                  <rect id="relay-node-relay" x="288" y="54" width="184" height="142" rx="14" fill="#e8e5f5" stroke="#176b5e" stroke-width="3" />
+                  <text x="380" y="88" text-anchor="middle" font-size="14" font-weight="700" fill="#5b469c" font-family="Arial, sans-serif">RELAY</text>
+                  <text x="380" y="114" text-anchor="middle" font-size="18" font-weight="700" fill="#10283d" font-family="Arial, sans-serif">tmate.io</text>
+                  <text x="380" y="140" text-anchor="middle" font-size="13" fill="#183449" font-family="Arial, sans-serif">Checks token mode</text>
+                  <text x="380" y="160" text-anchor="middle" font-size="13" fill="#183449" font-family="Arial, sans-serif">(RW vs /t/ro-)</text>
+
+                  <rect id="relay-node-host" x="551" y="54" width="185" height="142" rx="14" fill="#e4f3ee" stroke="#176b5e" stroke-width="3" />
+                  <text x="643" y="88" text-anchor="middle" font-size="14" font-weight="700" fill="#176b5e" font-family="Arial, sans-serif">OLD HOST PC</text>
+                  <text x="643" y="114" text-anchor="middle" font-size="18" font-weight="700" fill="#10283d" font-family="Arial, sans-serif">old-dell-lab</text>
+                  <text x="643" y="140" text-anchor="middle" font-size="13" fill="#183449" font-family="Arial, sans-serif">CPU &amp; shell live here</text>
+                  <text x="643" y="160" text-anchor="middle" font-size="13" fill="#183449" font-family="Arial, sans-serif">Runs commands</text>
+
+                  <!-- Links -->
+                  <line id="relay-link-left" x1="212" y1="125" x2="285" y2="125" stroke="#176b5e" stroke-width="4" />
+                  <line id="relay-link-right" x1="475" y1="125" x2="548" y2="125" stroke="#176b5e" stroke-width="4" />
+
+                  <!-- Packet Status Banner -->
+                  <rect x="130" y="218" width="500" height="40" rx="10" fill="#10283d" />
+                  <text id="relay-packet-text" x="380" y="244" text-anchor="middle" font-size="15" font-weight="700" fill="#9de5d1" font-family="monospace">Outbound SSH →</text>
+                </svg>
+              </div>
+
+              <div class="ssh-relay-narration">
+                <span id="relay-step-tag" class="ssh-relay-step-tag">Step 1 of 3</span>
+                <h2 id="relay-step-title">Outbound SSH Tunnel</h2>
+                <p id="relay-step-text"></p>
+              </div>
+            </div>
+
+            <div class="ssh-relay-controls">
+              <div class="ssh-relay-nav">
+                <button type="button" id="relay-prev" class="ssh-btn">← Step Back</button>
+                <button type="button" id="relay-next" class="ssh-btn ssh-btn--primary">Next Step →</button>
+                <button type="button" id="relay-auto" class="ssh-btn" aria-pressed="false">Auto-Play: Off</button>
+              </div>
+              <span class="ssh-studio__sub">Tip: Compare Step 2 of “Typing hostname” with the Practice Lab.</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 4: INTERACTIVE HOST SETUP WIZARD -->
+        <section id="panel-wizard" class="ssh-mode-panel" role="tabpanel" aria-labelledby="tab-wizard" data-ssh-panel="wizard" hidden>
+          <div class="ssh-wizard-layout">
+            <div class="ssh-wizard-bar">
+              <div class="ssh-wizard-platforms" role="group" aria-label="Select the old computer operating system">
+                <button type="button" class="ssh-mini-btn" data-wizard-os="linux" aria-pressed="true">Debian / Ubuntu / Pi</button>
+                <button type="button" class="ssh-mini-btn" data-wizard-os="win10" aria-pressed="false">Windows 10 / 11</button>
+                <button type="button" class="ssh-mini-btn" data-wizard-os="win7" aria-pressed="false">Windows 7 / 8 / 8.1</button>
+                <button type="button" class="ssh-mini-btn" data-wizard-os="mac" aria-pressed="false">macOS</button>
+                <button type="button" class="ssh-mini-btn" data-wizard-os="unsure" aria-pressed="false">Not sure yet</button>
+              </div>
+              <span id="wizard-progress" class="ssh-wizard-progress" role="status">0 / 6 steps checked</span>
+            </div>
+
+            <div class="ssh-wizard-body">
+              <div id="wizard-win-sub" class="ssh-wizard-subbar" hidden>
+                <strong>Windows 10/11 route:</strong>
+                <button type="button" class="ssh-mini-btn" data-wizard-win-route="wsl" aria-pressed="true">Build 19041+ → WSL Ubuntu</button>
+                <button type="button" class="ssh-mini-btn" data-wizard-win-route="usb" aria-pressed="false">Earlier build → Recovery Live USB</button>
+              </div>
+              <ol id="wizard-steps" class="ssh-wizard-steps"></ol>
+            </div>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         2. PRINTABLE LESSON GUIDE & ASSESSMENT
+         =================================================================== -->
+    <div id="lesson-reading" class="ssh-lesson">
+      <p class="ssh-breadcrumb"><a href="../computer-science-pathway.html">Computer Science pathway</a> / Foundations</p>
+
+      <header class="ssh-hero">
+        <p class="ssh-hero__eyebrow">COMPUTER CONFIDENCE / REMOTE SHELL &amp; HARDWARE TRIAGE</p>
+        <h2>Shared SSH Terminal</h2>
+        <p>Rescue an older computer using its terminal, pair it temporarily with a working browser over <code>tmate</code>, and prove which machine actually runs every command.</p>
+        <p>Grades 6–12 · 2 × 50 min · Works offline in Practice Lab or live with two computers</p>
+        <div class="ssh-hero__actions">
+          <a class="ssh-hero__cta" href="#ssh-studio">Open the terminal studio ↑</a>
+          <a class="ssh-hero__link" href="#setup">Jump to host setup guide ↓</a>
+        </div>
+      </header>
+
+      <nav class="ssh-jump" aria-label="Lesson sections">
+        <a href="#how-it-works">01 Architecture</a>
+        <a href="#setup">02 Host Setup</a>
+        <a href="#diagnose">03 Diagnostics</a>
+        <a href="#safety">04 Safety &amp; Cleanup</a>
+        <a href="#check">05 Knowledge Check</a>
+      </nav>
+
+      <div class="ssh-callout">
+        <strong>Your goal:</strong> Keep this page open on a working device, run <code>tmate</code> on a second computer (or practice inside Tab 2), diagnose why a host feels slow using <code>uptime</code>, <code>top</code>, <code>free -h</code>, and <code>df -h /</code>, and expire the invitation with <code>tmate kill-session</code>.
+      </div>
+
+      <div class="ssh-session-plan" aria-label="Lesson plan">
+        <article class="ssh-plan-card">
+          <span>STAGE 01 · PREPARE</span>
+          <h3>Check the host terminal</h3>
+          <p>Identify the OS, available RAM, disk space, and network route before installing anything.</p>
+          <a href="#setup">Host setup checklist →</a>
+        </article>
+        <article class="ssh-plan-card">
+          <span>STAGE 02 · PAIR &amp; TEST</span>
+          <h3>Predict before running</h3>
+          <p>Compare writable vs. read-only invitations and predict what <code>hostname</code> will print.</p>
+          <a href="#how-it-works">How tmate pairs →</a>
+        </article>
+        <article class="ssh-plan-card">
+          <span>STAGE 03 · DIAGNOSE</span>
+          <h3>Find the real bottleneck</h3>
+          <p>Separate CPU, memory, and storage symptoms, record evidence, then kill the shared session.</p>
+          <a href="#diagnose">Diagnostic triage →</a>
+        </article>
+      </div>
+
+      <!-- SECTION 01 -->
+      <section id="how-it-works" class="ssh-section">
+        <h2>01 / How a shared SSH terminal connects two devices</h2>
+        <p>Only the controller opens this lesson in a browser. The host computer makes an <strong>outbound SSH connection</strong> to <code>tmate</code>’s relay server, which means you do not have to configure router port forwarding. Your browser reaches the shared terminal over HTTPS and WebSocket through <code>tmate</code>’s web relay. Both devices need internet access.</p>
+
+        <figure class="textbook-figure" data-zoomable data-lightbox-group="ssh-field-guide">
+          <img src="../../../assets/images/lessons/shared-ssh-terminal/ssh-relay-architecture.svg" width="1200" height="650" loading="lazy" alt="Diagram showing the controller browser communicating over HTTPS and WebSocket with the tmate relay, which connects through an outbound SSH tunnel initiated by the old host computer where commands execute." />
+          <figcaption>
+            <span class="figure-kind">Field guide · click to enlarge</span>
+            <p>Keystrokes travel from your browser through the tmate relay to the host shell. The host computer’s CPU, memory, and filesystem execute every command.</p>
+            <span class="figure-credit">Original ClassroomOS diagram · <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0 1.0 (public-domain dedication)</a> · <a href="../../../assets/images/lessons/shared-ssh-terminal/ssh-relay-architecture.svg" download>Download SVG</a></span>
+          </figcaption>
+        </figure>
+      </section>
+
+      <!-- SECTION 02 -->
+      <section id="setup" class="ssh-section">
+        <h2>02 / Bring an old computer online from its terminal</h2>
+        <p>You need a computer that boots to a login prompt, an account you can use, and internet access. Plug in Ethernet if available. Read these commands on the working device and type them one at a time on the old computer. Start with <code>command -v tmate</code> on Linux or Mac. If it prints a path, skip straight to <a href="#pair">pairing</a>.</p>
+
+        <h3>Debian, Ubuntu, or Raspberry Pi OS</h3>
+        <ol>
+          <li><code>cat /etc/os-release</code> shows the installed system and version. <code>uname -m</code> shows the processor architecture.</li>
+          <li><code>df -h /</code> shows free space under <strong>Avail</strong>. <code>free -h</code> shows usable memory under <strong>available</strong>. If the disk is full, back up files before installing packages.</li>
+          <li><code>ip -br address</code> lists network interfaces. Look for an address on Ethernet or Wi-Fi. <code>ip route</code> should show a default route, and <code>getent hosts tmate.io</code> should return an address.</li>
+          <li><code>sudo apt update</code> refreshes the package list. If it reports network errors, check the connection. If the release repositories have expired, use the working device to prepare supported installation or recovery media for that architecture and back up the old computer before reinstalling.</li>
+          <li><code>sudo apt install tmate</code> installs the terminal-sharing tool. Review the space required before confirming.</li>
+        </ol>
+        <div class="ssh-cmd-row">
+          <code>sudo apt update &amp;&amp; sudo apt install tmate</code>
+          <button type="button" class="ssh-copy-btn" data-copy="sudo apt update && sudo apt install tmate">Copy command</button>
+        </div>
+
+        <h3>Windows triage &amp; version routing</h3>
+        <p>At the old PC, press <kbd>Windows</kbd> + <kbd>R</kbd>, type <code>cmd</code>, and press <kbd>Enter</kbd>. Run these three baseline checks first, then match your Windows version in the table below:</p>
+        <ol>
+          <li><code>systeminfo</code> — find the OS name, build number, processor type, and available physical memory.</li>
+          <li><code>dir %SystemDrive%\</code> — check free bytes on the Windows drive (shown on the last line).</li>
+          <li><code>tasklist</code> &amp; <code>ipconfig</code> — see running memory-heavy programs and find the active adapter’s IPv4 address and default gateway.</li>
+        </ol>
+
+        <div class="ssh-table-wrap">
+          <table>
+            <caption>Windows version routing for browser pairing</caption>
+            <thead>
+              <tr>
+                <th>Windows version</th>
+                <th>How to open Command Prompt</th>
+                <th>Recommended path</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Windows 7</td>
+                <td>Start → All Programs → Accessories → Command Prompt</td>
+                <td><a href="#usb">Recovery USB route</a></td>
+              </tr>
+              <tr>
+                <td>Windows 8 / 8.1</td>
+                <td>Start screen search → type <code>cmd</code></td>
+                <td><a href="#usb">Recovery USB route</a></td>
+              </tr>
+              <tr>
+                <td>Windows 10 (before build 19041)</td>
+                <td>Start search → <code>cmd</code> (check build via <code>systeminfo</code>)</td>
+                <td><a href="#usb">Recovery USB route</a></td>
+              </tr>
+              <tr>
+                <td>Windows 10 (build 19041+) &amp; Windows 11</td>
+                <td>Start → Terminal or PowerShell</td>
+                <td><a href="#wsl">Ubuntu on Windows (WSL)</a> · <a href="#usb">Recovery USB</a></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h4 id="wsl">Windows 10 build 19041+ and Windows 11 · Ubuntu on Windows</h4>
+        <ol>
+          <li>On the host, open PowerShell and run <code>wsl --list --verbose</code>. If Ubuntu is already listed, start it with <code>wsl -d Ubuntu</code> and skip installation.</li>
+          <li>For a new installation, open PowerShell as administrator and run <code>wsl --install -d Ubuntu</code>. Restart when prompted, launch Ubuntu, and create its Linux username and password. Installation requires internet access and compatible hardware. If virtualization is unavailable, use the USB route below.</li>
+          <li>Inside Ubuntu, run <code>sudo apt update</code>, then <code>sudo apt install tmate</code>. Follow <a href="#pair">Pair the devices</a>. Your partner enters the Ubuntu shell. Windows files accessible to your account can also be available under <code>/mnt/c</code>.</li>
+        </ol>
+        <p><a href="https://learn.microsoft.com/en-us/windows/wsl/install" target="_blank" rel="noopener noreferrer">Microsoft’s WSL installation guide ↗</a></p>
+
+        <h4 id="usb">Windows 7, 8, 8.1 or earlier Windows 10 builds · Recovery USB</h4>
+        <ol>
+          <li>On the working computer, prepare a bootable Linux live USB compatible with the old PC’s processor and firmware. Writing the image erases the selected USB drive. <a href="https://ubuntu.com/tutorials/try-ubuntu-before-you-install" target="_blank" rel="noopener noreferrer">Ubuntu’s live USB walkthrough ↗</a></li>
+          <li>Plug it into the old PC, restart, and select the USB from its boot menu. Choose the live or “Try” option. Leave the internal drive untouched.</li>
+          <li>Connect Ethernet, open the live terminal and follow the Debian/Ubuntu commands above. The shared shell runs in the temporary Linux environment. Restart and remove the USB to return to Windows. Live-session package installs typically disappear on reboot.</li>
+        </ol>
+
+        <details class="ssh-details">
+          <summary>Using a Mac as the host?</summary>
+          <ol>
+            <li><code>sw_vers</code> shows the macOS version. <code>df -h /</code> checks disk space.</li>
+            <li><code>command -v brew</code> checks for Homebrew. If present, run <code>brew install tmate</code>. This route requires a macOS version supported by your Homebrew installation.</li>
+          </ol>
+        </details>
+
+        <h3 id="pair">Pair the devices</h3>
+        <ol>
+          <li>Run <code>tmate</code> in a terminal on the host and keep the session open. To print the invitations again later, run <code>tmate show-messages</code> inside that session.</li>
+          <li>Privately share the <strong>web session</strong> URL with your partner for keyboard control, or share <strong>web session read only</strong> (<code>/t/ro-…</code>) for a live demonstration.</li>
+        </ol>
+      </section>
+
+      <!-- SECTION 03 -->
+      <section id="diagnose" class="ssh-section">
+        <h2>03 / Identify the host &amp; diagnose slowdowns</h2>
+
+        <h3>Which machine ran the command?</h3>
+        <p>Before running a command through the shared viewer, <strong>predict</strong> what <code>hostname</code> will print. Run it from the browser and compare the answer with the host computer’s name. Next run <code>whoami</code> and <code>pwd</code> to identify the remote account and working folder. Ask the host to type <code>echo hello</code> at the physical keyboard and watch both screens update together.</p>
+
+        <h3>Find what makes the host slow</h3>
+        <p>In the connected terminal, run <code>uptime</code> to see how long the machine has been running and inspect the 1-, 5-, and 15-minute load averages. Then type <code>top</code>, let it refresh twice, and look for a process that repeatedly uses the most CPU. Press <kbd>q</kbd> to leave. On Linux, compare that observation with <code>free -h</code> and <code>df -h /</code>. Record whether CPU, memory, or disk space deserves a closer look before changing the machine.</p>
+
+        <figure class="textbook-figure" data-zoomable data-lightbox-group="ssh-field-guide">
+          <img src="../../../assets/images/lessons/shared-ssh-terminal/host-diagnostics-checklist.svg" width="1200" height="650" loading="lazy" alt="Four-step terminal diagnostic checklist showing uptime, top, free -h, and df -h / to distinguish CPU, memory, and disk bottlenecks before modifying a machine." />
+          <figcaption>
+            <span class="figure-kind">Field guide · click to enlarge</span>
+            <p>Check workload trend (<code>uptime</code>), CPU consumers (<code>top</code>), available RAM (<code>free -h</code>), and disk space (<code>df -h /</code>) before restarting services or deleting files.</p>
+            <span class="figure-credit">Original ClassroomOS diagram · <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0 1.0 (public-domain dedication)</a> · <a href="../../../assets/images/lessons/shared-ssh-terminal/host-diagnostics-checklist.svg" download>Download SVG</a></span>
+          </figcaption>
+        </figure>
+
+        <h3>Host Diagnostic Observation Log</h3>
+        <form id="diag-form" class="ssh-diag-form">
+          <div class="ssh-diag-grid">
+            <div class="ssh-field">
+              <label for="diag-host">Hostname &amp; user</label>
+              <input id="diag-host" type="text" placeholder="e.g. old-dell-lab (student)" />
+            </div>
+            <div class="ssh-field">
+              <label for="diag-cpu">Top CPU process (from top)</label>
+              <input id="diag-cpu" type="text" placeholder="e.g. update-indexer · 94.2%" />
+            </div>
+            <div class="ssh-field">
+              <label for="diag-ram">Available RAM (from free -h)</label>
+              <input id="diag-ram" type="text" placeholder="e.g. 910 MiB / 1.9 GiB" />
+            </div>
+            <div class="ssh-field">
+              <label for="diag-disk">Free disk / (from df -h /)</label>
+              <input id="diag-disk" type="text" placeholder="e.g. 18 GiB avail (38%)" />
+            </div>
+            <div class="ssh-field">
+              <label for="diag-bottleneck">Primary bottleneck</label>
+              <select id="diag-bottleneck">
+                <option value="">Select…</option>
+                <option value="CPU">CPU (runaway process)</option>
+                <option value="Memory">Memory (RAM / swap pressure)</option>
+                <option value="Disk">Disk space (drive nearly full)</option>
+                <option value="Network">Network / DNS connectivity</option>
+              </select>
+            </div>
+          </div>
+          <div class="ssh-field">
+            <label for="diag-notes">Evidence &amp; recommended next step</label>
+            <textarea id="diag-notes" placeholder="Summarize what you observed across two refreshes before making changes…"></textarea>
+          </div>
+          <div class="ssh-form-actions" style="margin-top: 0.75rem;">
+            <button type="submit" class="ssh-lesson-btn">Copy diagnostic report</button>
+            <button type="button" id="diag-fill-sim" class="ssh-lesson-btn ssh-lesson-btn--ghost">Fill from Practice Lab</button>
+          </div>
+          <p id="diag-status" class="ssh-status-banner" role="status"></p>
+        </form>
+      </section>
+
+      <!-- SECTION 04 -->
+      <section id="safety" class="ssh-section">
+        <h2>04 / Security, trust &amp; ending the invitation</h2>
+        <div class="ssh-callout ssh-callout--warn">
+          <strong>Protect the host account:</strong> Anyone holding the writable <strong>web session</strong> link can run commands as the signed-in host user. Never post a writable link in a public chat, and mask the link when projecting (Tab 1 keeps it masked by default).
+        </div>
+        <div class="ssh-grid">
+          <article class="ssh-card">
+            <h3>Writable vs. Read-Only</h3>
+            <p>A standard <code>https://tmate.io/t/&lt;token&gt;</code> invitation grants full keyboard control. A <code>https://tmate.io/t/ro-&lt;token&gt;</code> invitation lets viewers watch output live while blocking remote typing.</p>
+          </article>
+          <article class="ssh-card">
+            <h3>Leave terminal vs. Kill session</h3>
+            <p><strong>Leave terminal</strong> only closes this page’s viewer. The host ends access for everyone by running <code>tmate kill-session</code> inside the shared session. Always try opening the old invitation again to verify it has expired.</p>
+          </article>
+          <article class="ssh-card">
+            <h3>Why this page uses no-referrer</h3>
+            <p>This lesson includes <code>meta name="referrer" content="no-referrer"</code> and sets <code>referrerPolicy="no-referrer"</code> on the embedded frame so external links never leak classroom page paths or session context.</p>
+          </article>
+        </div>
+      </section>
+
+      <!-- SECTION 05 -->
+      <section id="check" class="ssh-section">
+        <h2>05 / Check your understanding</h2>
+        <form id="ssh-quiz" class="ssh-quiz-form">
+          <fieldset class="ssh-fieldset">
+            <legend>1. You are controlling an old Ubuntu laptop from a Chromebook browser. Where does <code>hostname</code> actually run?</legend>
+            <label><input type="radio" name="q1" value="a" required />Inside the Chromebook’s browser tab</label>
+            <label><input type="radio" name="q1" value="b" />On the old Ubuntu host computer</label>
+            <p class="ssh-quiz-note" data-quiz-feedback="q1"></p>
+          </fieldset>
+
+          <fieldset class="ssh-fieldset">
+            <legend>2. A teacher shares a <code>https://tmate.io/t/ro-…</code> link on the classroom projector. What can students do with it?</legend>
+            <label><input type="radio" name="q2" value="a" required />Watch terminal output live without sending keystrokes</label>
+            <label><input type="radio" name="q2" value="b" />Install packages and edit host files remotely</label>
+            <p class="ssh-quiz-note" data-quiz-feedback="q2"></p>
+          </fieldset>
+
+          <fieldset class="ssh-fieldset">
+            <legend>3. Why can <code>tmate</code> pair two machines across different networks without configuring router port forwarding?</legend>
+            <label><input type="radio" name="q3" value="a" required />It disables the school firewall automatically</label>
+            <label><input type="radio" name="q3" value="b" />The host opens an outbound SSH tunnel to the tmate relay</label>
+            <p class="ssh-quiz-note" data-quiz-feedback="q3"></p>
+          </fieldset>
+
+          <fieldset class="ssh-fieldset">
+            <legend>4. You click “Leave terminal” in this lesson. Has access to the host computer ended for everyone?</legend>
+            <label><input type="radio" name="q4" value="a" required />Yes — closing the iframe stops the host’s tmate server</label>
+            <label><input type="radio" name="q4" value="b" />No — only <code>tmate kill-session</code> (or exiting on the host) ends the invitation</label>
+            <p class="ssh-quiz-note" data-quiz-feedback="q4"></p>
+          </fieldset>
+
+          <fieldset class="ssh-fieldset">
+            <legend>5. An old PC feels sluggish. Which diagnostic sequence identifies whether CPU, memory, or storage is the bottleneck?</legend>
+            <label><input type="radio" name="q5" value="a" required />Run <code>uptime</code>, watch two refreshes of <code>top</code>, then check <code>free -h</code> and <code>df -h /</code></label>
+            <label><input type="radio" name="q5" value="b" />Immediately run <code>sudo apt install</code> and reboot without checking disk space</label>
+            <p class="ssh-quiz-note" data-quiz-feedback="q5"></p>
+          </fieldset>
+
+          <button type="submit" class="ssh-lesson-btn">Check understanding</button>
+          <p id="ssh-quiz-result" class="ssh-status-banner" role="status"></p>
+        </form>
+
+        <details class="ssh-details">
+          <summary>Teacher plan &amp; assessment</summary>
+          <p><strong>Session 1 (50 min):</strong> 10 min architecture discussion (Tab 3 + Field Guide diagram), 25 min dual-screen Practice Lab missions (Tab 2: pair, predict <code>hostname</code>, compare Read-Only vs Read-Write, diagnose <code>update-indexer</code>, kill session), 15 min Host Setup Wizard walkthrough for classroom hardware.</p>
+          <p><strong>Session 2 (50 min):</strong> Pair real machines in teams using Tab 1 (or continue in Practice Lab on restricted networks), complete the Diagnostic Observation Log, verify link expiration with <code>tmate kill-session</code>, and finish the 5-question Knowledge Check.</p>
+          <p><strong>Assessment:</strong> Students explain where commands execute, distinguish writable vs. read-only links, identify a host bottleneck from evidence, and prove an expired link cannot reconnect.</p>
+        </details>
+
+        <h3>Continue exploring</h3>
+        <p>
+          <a href="operating-systems-and-terminal.html">Practice terminal commands</a> ·
+          <a href="anatomy-of-a-computer.html">Explore computer hardware</a> ·
+          <a href="../../../steam-lessons.html">Lesson catalog</a>
+        </p>
+      </section>
+    </div>
+  </main>
+
+  <script src="../../../assets/js/creation-app.js"></script>
+  <script src="../../../assets/js/photo-lightbox.js"></script>
+  <script src="../../../assets/js/lessons/shared-ssh-terminal.js"></script>
+  <script src="../../../assets/js/lesson-print-button.js"></script>
+  <script src="../../../assets/js/theme-registry.js"></script>
+  <script src="../../../assets/js/nav-mobile.js"></script>
+</body>
+</html>

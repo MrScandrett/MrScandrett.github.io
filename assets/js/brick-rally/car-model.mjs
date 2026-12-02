@@ -105,7 +105,7 @@ export function carStats(cells) {
   const grip = 2.0 + (width / W) * 0.9 - cg * 1.2 + (mass - 0.6) * 1.4;
   const norm = (v, lo, hi) => Math.max(1, Math.min(10, Math.round(1 + 9 * (v - lo) / (hi - lo))));
   return {
-    bricks, topSpeed, accel, grip: Math.max(1.4, grip), mass,
+    bricks, topSpeed, accel, grip: Math.max(1.4, grip), mass, aero, cg,
     bars: { speed: norm(topSpeed, 37, 48), accel: norm(accel, 16, 36), grip: norm(grip, 1.8, 4.2), weight: norm(mass, 0.6, 1.6) },
   };
 }
@@ -224,6 +224,25 @@ export const PRESETS = [
       return c;
     },
   },
+  {
+    id: 'formula', name: 'Formula',
+    build() {
+      const c = emptyCar();
+      fillBox(c, 1, 0, 14, 8, 0, 15, 6);           // front wing
+      fillBox(c, 3, 0, 2, 6, 0, 13, 5);            // floor & monocoque
+      fillBox(c, 4, 1, 11, 5, 1, 14, 8);           // narrow nose
+      fillBox(c, 1, 0, 4, 8, 1, 9, 8);             // sidepods
+      fillBox(c, 2, 1, 2, 7, 1, 10, 8);            // body shell
+      fillBox(c, 4, 1, 6, 5, 1, 8, 5);             // cockpit tub
+      fillBox(c, 4, 2, 9, 5, 2, 9, 15);            // visor
+      fillBox(c, 4, 2, 7, 5, 2, 7, 3);             // helmet
+      fillBox(c, 4, 2, 3, 5, 3, 5, 8);             // airbox
+      fillBox(c, 2, 1, 0, 2, 2, 1, 5);             // left wing pylon
+      fillBox(c, 7, 1, 0, 7, 2, 1, 5);             // right wing pylon
+      fillBox(c, 1, 3, 0, 8, 3, 1, 6);             // rear wing
+      return c;
+    },
+  },
 ];
 
 export function preset(id) {
@@ -234,6 +253,32 @@ export function mirrorX(cells) {
   const out = emptyCar();
   for (let y = 0; y < H; y++) for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) out[idx(W - 1 - x, y, z)] = cells[idx(x, y, z)];
   return out;
+}
+
+/** 6-connected flood paint starting at (x, y, z). Returns the number of cells painted. */
+export function floodPaint(cells, x, y, z, color) {
+  const target = get(cells, x, y, z);
+  if (!target || target === color) return 0;
+  const queue = [[x, y, z]];
+  const seen = new Uint8Array(cells.length);
+  seen[idx(x, y, z)] = 1;
+  let count = 0;
+  while (queue.length) {
+    const [cx, cy, cz] = queue.pop();
+    if (get(cells, cx, cy, cz) !== target) continue;
+    set(cells, cx, cy, cz, color);
+    count++;
+    for (const [dx, dy, dz] of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]) {
+      const nx = cx + dx, ny = cy + dy, nz = cz + dz;
+      if (nx < 0 || ny < 0 || nz < 0 || nx >= W || ny >= H || nz >= L) continue;
+      const ni = idx(nx, ny, nz);
+      if (!seen[ni] && cells[ni] === target) {
+        seen[ni] = 1;
+        queue.push([nx, ny, nz]);
+      }
+    }
+  }
+  return count;
 }
 
 // ---------------------------------------------------------------------------------------
@@ -255,18 +300,28 @@ export function hexToRgb(hex) {
   return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255];
 }
 
-export function buildCarMesh(cells, { studs = true, studSides = 8, fixedOrigin = false } = {}) {
+const GLASS = 15;
+
+export function buildCarMesh(cells, { studs = true, studSides = 8, fixedOrigin = false, excludeGlass = false, onlyGlass = false } = {}) {
   const pos = [], nrm = [], col = [];
   const b = bounds(cells) || { x0: 0, x1: W - 1, z0: 0, z1: L - 1, y0: 0, y1: 0 };
   const ox = fixedOrigin ? W / 2 : (b.x0 + b.x1 + 1) / 2, oz = fixedOrigin ? L / 2 : (b.z0 + b.z1 + 1) / 2, oy = fixedOrigin ? 0 : b.y0;
   const push = (p, n, c) => { pos.push(p[0], p[1], p[2]); nrm.push(n[0], n[1], n[2]); col.push(c[0], c[1], c[2]); };
   const quad = (a, bb, cc, d, n, c) => { push(a, n, c); push(bb, n, c); push(cc, n, c); push(a, n, c); push(cc, n, c); push(d, n, c); };
+  const occludes = (nb) => {
+    if (!nb) return false;
+    if (onlyGlass) return nb === GLASS;
+    if (excludeGlass) return nb !== GLASS;
+    return true;
+  };
   for (let y = 0; y < H; y++) for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) {
     const v = cells[idx(x, y, z)];
     if (!v) continue;
+    if (excludeGlass && v === GLASS) continue;
+    if (onlyGlass && v !== GLASS) continue;
     const rgb = hexToRgb(PALETTE[v].hex);
     for (const f of FACES) {
-      if (get(cells, x + f.n[0], y + f.n[1], z + f.n[2])) continue;
+      if (occludes(get(cells, x + f.n[0], y + f.n[1], z + f.n[2]))) continue;
       // darken bottoms and sides a touch so the blocks read without heavy lighting
       const shade = f.n[1] < 0 ? 0.7 : 1;
       const c = [rgb[0] * shade, rgb[1] * shade, rgb[2] * shade];

@@ -4,25 +4,98 @@ import { potProfile, volumeMesh } from './clay-core.mjs';
 
 export const MAX_TRIANGLES = 150000;
 
-export function potGeometry(pot) {
-  const { profile, wobble } = potProfile(pot);
-  const geometry = new THREE.LatheGeometry(profile.map(([r, y]) => new THREE.Vector2(r, y)), 112);
+function radialFactor(pot, y, angle) {
+  const { wobble = 0, pinches = [], bands = [], height } = pot;
+  const local = pinches.reduce((sum, mark) => {
+    const vertical = (y / height - mark.at) / mark.range;
+    const angular = 1 - Math.cos(angle - mark.angle);
+    return sum + mark.depth * Math.exp(-2.2 * vertical ** 2 - 5 * angular);
+  }, 0);
+  const cord = bands.reduce((sum, band) => {
+    if (band.style !== 'cord') return sum;
+    const t = y / height;
+    const w = Math.exp(-((t - band.at) ** 2) / (2 * (0.028 / height) ** 2));
+    return sum + Math.sin(angle * 36 + y * 58) * Math.abs(band.depth) * 0.55 * w;
+  }, 0);
+  const wFactor = wobble ? wobble * (0.52 * Math.cos(angle + y) + 0.26 * Math.sin(3 * angle + y * 2)) : 0;
+  return 1 + wFactor + cord + Math.max(-0.26, Math.min(0.26, local));
+}
+
+function applyRadialDeformation(geometry, pot) {
   const p = geometry.attributes.position;
-  if (wobble || pot.pinches.length) {
-    for (let i = 0; i < p.count; i++) {
-      const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
-      const angle = Math.atan2(x, z);
-      const local = pot.pinches.reduce((sum, mark) => {
-        const vertical = (y / pot.height - mark.at) / mark.range;
-        const angular = 1 - Math.cos(angle - mark.angle);
-        return sum + mark.depth * Math.exp(-2.2 * vertical ** 2 - 5 * angular);
-      }, 0);
-      const factor = 1 + wobble * (0.52 * Math.cos(angle + y) + 0.26 * Math.sin(3 * angle + y * 2)) +
-        Math.max(-0.26, Math.min(0.26, local));
-      p.setXYZ(i, x * factor, y, z * factor);
-    }
-    geometry.computeVertexNormals();
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+    if (x === 0 && z === 0) continue;
+    const angle = Math.atan2(x, z);
+    const factor = radialFactor(pot, y, angle);
+    p.setXYZ(i, x * factor, y, z * factor);
   }
+  geometry.computeVertexNormals();
+}
+
+function buildCapTriangles(profile, pot, side) {
+  const phi = side > 0 ? Math.PI / 2 : 3 * Math.PI / 2;
+  const contour = [];
+  for (const [r, y] of profile) {
+    const scaledR = r > 0 ? r * radialFactor(pot, y, phi) : 0;
+    const prev = contour.at(-1);
+    if (!prev || Math.hypot(scaledR - prev.x, y - prev.y) > 1e-4) {
+      contour.push(new THREE.Vector2(scaledR, y));
+    }
+  }
+  if (contour.length > 2 && Math.hypot(contour[0].x - contour.at(-1).x, contour[0].y - contour.at(-1).y) < 1e-4) {
+    contour.pop();
+  }
+  if (contour.length < 3) return [];
+  const faces = THREE.ShapeUtils.triangulateShape(contour, []);
+  const out = [];
+  for (const [ia, ib, ic] of faces) {
+    const a = contour[ia], b = contour[ib], c = contour[ic];
+    const ax = side * a.x, ay = a.y;
+    const bx = side * b.x, by = b.y;
+    const cx = side * c.x, cy = c.y;
+    const cross = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
+    if (Math.abs(cross) < 1e-9) continue;
+    if (cross > 0) out.push(ax, ay, 0, bx, by, 0, cx, cy, 0);
+    else out.push(ax, ay, 0, cx, cy, 0, bx, by, 0);
+  }
+  return out;
+}
+
+export function potGeometry(pot, { cutaway = false } = {}) {
+  const { profile, wobble } = potProfile(pot);
+  const vectors = profile.map(([r, y]) => new THREE.Vector2(r, y));
+  const hasCord = Array.isArray(pot.bands) && pot.bands.some(b => b.style === 'cord');
+  if (!cutaway) {
+    const geometry = new THREE.LatheGeometry(vectors, 112);
+    if (wobble || pot.pinches.length || hasCord) applyRadialDeformation(geometry, pot);
+    return geometry;
+  }
+  const lathe = new THREE.LatheGeometry(vectors, 56, Math.PI / 2, Math.PI);
+  applyRadialDeformation(lathe, pot);
+  const back = lathe.index ? lathe.toNonIndexed() : lathe;
+  if (back !== lathe) lathe.dispose();
+  const backPos = back.attributes.position.array;
+  const backNorm = back.attributes.normal.array;
+  const capVerts = [...buildCapTriangles(profile, pot, 1), ...buildCapTriangles(profile, pot, -1)];
+  const backCount = backPos.length / 3;
+  const capCount = capVerts.length / 3;
+  const totalVerts = backCount + capCount;
+  const positions = new Float32Array(totalVerts * 3);
+  const normals = new Float32Array(totalVerts * 3);
+  const cutMask = new Float32Array(totalVerts);
+  positions.set(backPos, 0);
+  normals.set(backNorm, 0);
+  positions.set(capVerts, backPos.length);
+  for (let i = 0; i < capCount; i++) {
+    normals[(backCount + i) * 3 + 2] = 1;
+    cutMask[backCount + i] = 1;
+  }
+  back.dispose();
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geometry.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
+  geometry.setAttribute('cutMask', new THREE.BufferAttribute(cutMask, 1));
   return geometry;
 }
 

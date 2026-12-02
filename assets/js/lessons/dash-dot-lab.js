@@ -68,6 +68,8 @@
   let micTimeout;
   let micGeneration = 0;
   let gamepadIndex = null;
+  let gamepadNeedsNeutral = true;
+  let lastHeadStick = [0, 0];
   let drivePointerId = null;
   let headPointerId = null;
   const driveVec = { x: 0, y: 0 };
@@ -122,8 +124,12 @@
     $('stop').disabled = !busy || activeRun.signal.aborted;
     $('reset').disabled = busy;
     $('reset').hidden = arcade;
+    const driveView = roaming && !arcade;
+    const armSlot = $(driveView ? 'drive-arm-slot' : 'program-arm-slot');
+    if ($('arm-label').parentElement !== armSlot) armSlot.append($('arm-label'));
     $('arm-label').hidden = robot !== 'dash' || !connected ||
       (roaming && $('roam-target').value !== 'live');
+    $('drive-arm-slot').hidden = !driveView || $('arm-label').hidden;
     $('arm').disabled = busy;
     for (const block of $('palette').children) block.disabled = busy || projects[robot].steps.length >= maxSteps;
     for (const id of ['hardware-mode', 'game-mode', 'game', 'start-game']) $(id).disabled = busy;
@@ -346,6 +352,7 @@
     document.querySelector('.dd-grid').dataset.mode = (roaming && !game) ? 'roam' : (game ? 'arcade' : 'program');
     $('progress').textContent = roaming ? 'Free Roam ready.' : 'Program ready.';
     refreshControls();
+    if (freeRoam && !game && !hardware) activateGamepad();
   }
 
   $('hardware-mode').onclick = () => setMode(false, false, true);
@@ -361,6 +368,7 @@
     lastBleDriveMs = 0;
     $('arm').checked = false;
     refreshControls();
+    activateGamepad();
   });
   $('robot').addEventListener('change', switchRobot);
   $('repeat').addEventListener('change', () => {
@@ -904,6 +912,16 @@
     renderEyeRing(button.querySelector('.dd-eye-ticks'), mask, 10.2, 7.6);
   }
 
+  $('arm').addEventListener('change', () => {
+    if (!roaming || arcade) return;
+    gamepadNeedsNeutral = true;
+    if ($('arm').checked) $('joy-drive').focus({ preventScroll: true });
+    else {
+      stopContinuousDrive();
+      activateGamepad();
+    }
+  });
+
   function isLiveMotionArmed() {
     if ($('roam-target').value !== 'live') return true;
     if (!writeCommand) return false;
@@ -958,9 +976,18 @@
         $('progress').textContent = 'Gamepad disconnected.';
         return;
       }
+      if (headPointerId === null && pad.axes.length >= 4) {
+        const x = Math.abs(pad.axes[2]) < 0.12 ? 0 : pad.axes[2];
+        const y = Math.abs(pad.axes[3]) < 0.12 ? 0 : pad.axes[3];
+        if (x !== lastHeadStick[0] || y !== lastHeadStick[1]) {
+          lastHeadStick = [x, y];
+          setHeadAim(x, y);
+        }
+      }
       if (drivePointerId === null && !heldKeys.size) {
         vec = { x: pad.axes[0], y: pad.axes[1] };
         const length = Math.hypot(vec.x, vec.y);
+        if (length < 0.12) gamepadNeedsNeutral = false;
         if (length > 1) { vec.x /= length; vec.y /= length; }
       }
     }
@@ -978,6 +1005,12 @@
       }
       stopContinuousDrive();
       $('progress').textContent = 'Free Roam ready.';
+      return;
+    }
+    if (gamepadIndex !== null && $('roam-target').value === 'live' &&
+        (!$('arm').checked || gamepadNeedsNeutral)) {
+      syncDriveKnob(vec.x, vec.y);
+      joyRaf = requestAnimationFrame(stepDriveLoop);
       return;
     }
     if (!isLiveMotionArmed()) {
@@ -1050,27 +1083,37 @@
     catch { return []; }
   }
 
+  window.addEventListener('gamepadconnected', ({ gamepad }) => {
+    if (gamepadIndex === null) activateGamepad(gamepad);
+  });
+
+  window.addEventListener('gamepaddisconnected', ({ gamepad }) => {
+    if (gamepad.index === gamepadIndex) stopContinuousDrive();
+    if (gamepadIndex === null) $('gamepad').textContent = 'Use gamepad';
+  });
+
   $('gamepad').addEventListener('click', () => {
     if (gamepadIndex !== null) {
       stopContinuousDrive();
       return;
     }
-    const pad = Array.from(readGamepads()).find(p => p?.connected && p.axes.length >= 2);
-    if (!pad) {
-      $('progress').textContent = 'Press a controller button, then click Use gamepad again. Set your USB adapter to PC mode if available.';
-      return;
+    if (!activateGamepad()) {
+      $('gamepad').textContent = navigator.getGamepads ? 'Press a controller button' : 'Gamepads unavailable';
     }
-    if (Math.hypot(pad.axes[0], pad.axes[1]) >= 0.12) {
-      $('progress').textContent = 'Center the left stick, then click Use gamepad again.';
-      return;
-    }
-    if (!isLiveMotionArmed()) return;
+  });
+
+  function activateGamepad(pad = Array.from(readGamepads()).find(p => p?.connected && p.axes.length >= 2)) {
+    if (!roaming || arcade || robot !== 'dash' || activeRun || document.hidden || !pad?.connected || pad.axes.length < 2) return false;
+    gamepadNeedsNeutral = true;
+    lastHeadStick = [0, 0];
+    $('gamepad').title = pad.id;
     gamepadIndex = pad.index;
     $('gamepad').setAttribute('aria-pressed', 'true');
     $('gamepad').textContent = 'Stop gamepad';
     $('progress').textContent = 'Steer with the left stick. Release it to stop.';
     ensureDriveLoop();
-  });
+    return true;
+  }
 
   function ensureDriveLoop() {
     if (!joyRaf) {

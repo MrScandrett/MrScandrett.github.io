@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="650" viewBox="0 0 1200 650" role="img" aria-labelledby="title desc">
+  <title id="title">How a shared SSH terminal connects two devices</title>
+  <desc id="desc">Diagram showing the controller browser communicating over HTTPS and WebSocket with the tmate relay, which connects through an outbound SSH tunnel initiated by the old host computer where commands execute.</desc>
+  <metadata>Original ClassroomOS educational illustration. Dedicated to the public domain under CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/</metadata>
+  <defs>
+    <marker id="arrow-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#176b5e"/>
+    </marker>
+    <marker id="arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1e5da8"/>
+    </marker>
+  </defs>
+  <rect width="1200" height="650" rx="20" fill="#f8faf7"/>
+  <g font-family="Arial, Helvetica, sans-serif">
+    <text x="45" y="48" font-size="17" fill="#247568" font-weight="700" letter-spacing="1.2">COMPUTER FIELD GUIDE / SHARED SSH ARCHITECTURE</text>
+    <text x="45" y="94" font-size="34" fill="#10283d" font-weight="700">Where do your commands actually run?</text>
+
+    <!-- Left Card: Controller Browser -->
+    <rect x="48" y="138" width="315" height="330" rx="16" fill="#dcecf9" stroke="#1e5da8" stroke-width="2.5"/>
+    <text x="72" y="176" font-size="15" fill="#1e5da8" font-weight="700">1. WORKING DEVICE</text>
+    <text x="72" y="208" font-size="24" fill="#10283d" font-weight="700">Controller Browser</text>
+    <text x="72" y="236" font-size="17" fill="#183449">Chromebook, laptop, or tablet</text>
+    <rect x="72" y="258" width="267" height="106" rx="10" fill="#10283d"/>
+    <text x="88" y="286" font-size="15" fill="#9de5d1" font-family="monospace">viewer: https://tmate.io/t/…</text>
+    <text x="88" y="314" font-size="15" fill="#f1f7ff" font-family="monospace">$ hostname</text>
+    <text x="88" y="342" font-size="15" fill="#ffd97d" font-family="monospace">old-dell-lab</text>
+    <text x="72" y="395" font-size="16" fill="#183449" font-weight="700">Sends keystrokes only.</text>
+    <text x="72" y="420" font-size="16" fill="#183449">Displays text streamed back.</text>
+    <text x="72" y="446" font-size="15" fill="#1e5da8" font-weight="700">Does NOT run the command locally.</text>
+
+    <!-- Arrow: Browser <-> Relay -->
+    <line x1="368" y1="262" x2="438" y2="262" stroke="#1e5da8" stroke-width="3.5" marker-end="url(#arrow-blue)"/>
+    <text x="403" y="246" font-size="13" fill="#1e5da8" font-weight="700" text-anchor="middle">Keys</text>
+    <line x1="438" y1="316" x2="368" y2="316" stroke="#1e5da8" stroke-width="3.5" marker-end="url(#arrow-blue)"/>
+    <text x="403" y="342" font-size="13" fill="#1e5da8" font-weight="700" text-anchor="middle">Screen</text>
+    <text x="403" y="370" font-size="13" fill="#496174" text-anchor="middle">HTTPS / WS</text>
+
+    <!-- Middle Card: tmate Relay -->
+    <rect x="444" y="138" width="292" height="330" rx="16" fill="#e8e5f5" stroke="#5b469c" stroke-width="2.5"/>
+    <text x="468" y="176" font-size="15" fill="#5b469c" font-weight="700">2. PUBLIC RELAY</text>
+    <text x="468" y="208" font-size="24" fill="#10283d" font-weight="700">tmate.io Relay</text>
+    <text x="468" y="236" font-size="17" fill="#183449">Meeting point on the internet</text>
+    <rect x="468" y="258" width="244" height="122" rx="10" fill="#ffffff" stroke="#b9b0db" stroke-width="1.5"/>
+    <text x="484" y="286" font-size="16" fill="#10283d" font-weight="700">Permission Gate</text>
+    <text x="484" y="314" font-size="15" fill="#176b5e" font-weight="700">• Web session = Read / Write</text>
+    <text x="484" y="340" font-size="15" fill="#8f5a00" font-weight="700">• /t/ro-… = Read-Only view</text>
+    <text x="484" y="366" font-size="14" fill="#496174">Encrypted tunnel in transit</text>
+    <text x="468" y="410" font-size="16" fill="#183449">Bridges two networks without</text>
+    <text x="468" y="434" font-size="16" fill="#183449">opening router firewall ports.</text>
+
+    <!-- Arrow: Relay <-> Host -->
+    <line x1="816" y1="262" x2="742" y2="262" stroke="#176b5e" stroke-width="3.5" marker-end="url(#arrow-teal)"/>
+    <text x="779" y="242" font-size="13" fill="#176b5e" font-weight="700" text-anchor="middle">Outbound</text>
+    <text x="779" y="256" font-size="13" fill="#176b5e" font-weight="700" text-anchor="middle">SSH</text>
+    <line x1="742" y1="318" x2="816" y2="318" stroke="#176b5e" stroke-width="3.5" marker-end="url(#arrow-teal)"/>
+    <text x="779" y="344" font-size="13" fill="#176b5e" font-weight="700" text-anchor="middle">Shell I/O</text>
+    <rect x="748" y="368" width="62" height="46" rx="8" fill="#fff0cf" stroke="#b07b16" stroke-width="1.5"/>
+    <text x="779" y="389" font-size="12" fill="#6b4700" font-weight="700" text-anchor="middle">NAT /</text>
+    <text x="779" y="405" font-size="12" fill="#6b4700" font-weight="700" text-anchor="middle">Firewall</text>
+
+    <!-- Right Card: Host Computer -->
+    <rect x="822" y="138" width="330" height="330" rx="16" fill="#e4f3ee" stroke="#176b5e" stroke-width="2.5"/>
+    <text x="846" y="176" font-size="15" fill="#176b5e" font-weight="700">3. OLD COMPUTER (HOST)</text>
+    <text x="846" y="208" font-size="24" fill="#10283d" font-weight="700">Target Shell &amp; CPU</text>
+    <text x="846" y="236" font-size="17" fill="#183449">Ubuntu, macOS, WSL, or Live USB</text>
+    <rect x="846" y="258" width="282" height="106" rx="10" fill="#10283d"/>
+    <text x="862" y="286" font-size="15" fill="#9de5d1" font-family="monospace">$ tmate</text>
+    <text x="862" y="314" font-size="15" fill="#f1f7ff" font-family="monospace">Executes: hostname, top, df</text>
+    <text x="862" y="342" font-size="15" fill="#ffd97d" font-family="monospace">$ tmate kill-session</text>
+    <text x="846" y="395" font-size="17" fill="#10283d" font-weight="700">Commands execute HERE.</text>
+    <text x="846" y="420" font-size="16" fill="#183449">Uses this host’s CPU, RAM, and disk.</text>
+    <text x="846" y="446" font-size="15" fill="#176b5e" font-weight="700">Host controls when access ends.</text>
+
+    <!-- Bottom Takeaways Banner -->
+    <rect x="48" y="492" width="1104" height="96" rx="14" fill="#fff0cf" stroke="#b07b16" stroke-width="2"/>
+    <text x="74" y="526" font-size="20" fill="#10283d" font-weight="700">Key rule: Leaving the browser tab only closes your screen. Only the host ends the session.</text>
+    <text x="74" y="556" font-size="18" fill="#183449">Run <tspan font-family="monospace" font-weight="700">tmate kill-session</tspan> on the host when finished so old invitation links stop working immediately.</text>
+
+    <text x="45" y="622" font-size="16" fill="#496174">ClassroomOS · Original diagram · CC0 1.0 / Free to reuse</text>
+  </g>
+</svg>
