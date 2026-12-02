@@ -54,6 +54,10 @@ for name,folder,pattern,pitches in [
         if path not in paths: continue
         # VSCO names middle C C3, whereas scientific pitch notation names it C4.
         jobs.append((name,midi(p)+12,VSCO+urllib.parse.quote(path,safe='/'),'CC0'))
+# tonejs-instruments' bassoon stops at G2; the instrument goes down to B-flat 1 (Tchaikovsky's
+# Bassoon II lives there). VSCO's own bassoon sustains fill the bottom fourth.
+for p in ['A#0','C#1']:
+    jobs.append(('bassoon',midi(p)+12,VSCO+urllib.parse.quote(f'Woodwinds/Bassoon/sus/PSBassoon_{p}_v1_1.wav',safe='/'),'CC0'))
 # Dedicated orchestral sections retain the ensemble recording and stereo room image.
 tree=json.loads(get('https://api.github.com/repos/sgossner/VSCO-2-CE/git/trees/440300901dfe9275fd84e0b7763af1f8443ae62e?recursive=1'))
 for name,folder,velocity in [

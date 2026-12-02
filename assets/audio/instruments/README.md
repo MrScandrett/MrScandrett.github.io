@@ -17,7 +17,7 @@ eviction. Active voices retain their buffers until released.
 - **VSCO 2 Community Edition**, recorded by Sam Gossner and Simon Dalzell;
   sample cutting by Elan Hickler / Soundemote:
   https://github.com/sgossner/VSCO-2-CE
-  Oboe, viola, dedicated violin/viola/cello sections, and timpani recordings are **CC0 1.0** (VSCO-LICENSE.txt).
+  Oboe, viola, the bassoon's lowest notes (B♭1 and C♯2), dedicated violin/viola/cello sections, and timpani recordings are **CC0 1.0** (VSCO-LICENSE.txt).
 
 `manifest.json` records each original file URL, pinned revision, root pitch,
 license, file size and SHA-256. `sources.json` locks the upstream revisions.
