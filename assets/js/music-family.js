@@ -191,10 +191,24 @@
     row.appendChild(more);
     var phone = window.matchMedia('(max-width: 720px)');
     function fit() {
+      var body = row.closest('.mf-body');
+      if (body) body.classList.remove('mf-tight');
+      fold();
+      // Every topic folded and the strip still runs past the edge: hide the group labels
+      // (the menus name themselves) and fit again, since that frees room for topics.
+      if (body && !phone.matches && body.scrollWidth > body.clientWidth + 1) {
+        body.classList.add('mf-tight');
+        fold();
+      }
+    }
+    function fold() {
+      row.classList.remove('mf-folded');
       links.forEach(function (a) { a.hidden = false; });
       moreList.textContent = '';
       more.hidden = true;
-      if (phone.matches || !wrap.clientWidth) return;
+      // Skip while the strip isn't laid out. A displayed row can still be 0 wide when the
+      // menus beside it take all the room; folding is exactly what that case needs.
+      if (phone.matches || !row.getClientRects().length) return;
       if (wrap.scrollWidth <= wrap.clientWidth + 1) return;
       more.hidden = false;
       var order = links.slice().reverse().filter(function (a) { return !a.hasAttribute('aria-current'); });
@@ -208,6 +222,7 @@
       });
       // On a narrow strip every topic can fold away; "More" beside nothing reads oddly.
       moreSum.textContent = moved.length === links.length ? 'All topics' : 'More';
+      row.classList.toggle('mf-folded', moved.length === links.length);
     }
     row._fit = fit;
     return row;
@@ -262,6 +277,9 @@
       '.music-family .mf-body{display:flex;align-items:center;gap:.25rem 1rem;max-width:1440px;margin:0 auto;min-width:0}' +
       '.music-family .mf-group{display:flex;align-items:center;gap:.4rem;min-width:0;flex:0 0 auto}' +
       '.music-family .mf-group:first-child{flex:1 1 auto}' +
+      // Too tight even with every theory topic folded (tablets): drop the small group labels.
+      '.music-family .mf-tight .mf-title{display:none}' +
+      '.music-family .mf-folded .mf-links{flex:0 0 0}' +
       '.music-family .mf-group+.mf-group{padding-left:1rem;border-left:1px solid var(--mf-line)}' +
       '.music-family .mf-title{flex:0 0 auto;color:var(--mf-muted);font-size:.64rem;font-weight:800;letter-spacing:.09em;text-transform:uppercase}' +
       '.music-family .mf-theory{display:flex;align-items:center;gap:.25rem;min-width:0;flex:1 1 auto}' +
