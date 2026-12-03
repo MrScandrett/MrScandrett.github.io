@@ -79,7 +79,9 @@ test('shared instrument controls support keyboard play, stopping and deep links'
       assert.equal(await picker.inputValue(), '0', `${name}: deep link reveals activity`);
       await page.locator('.creation-app-fullscreen').click();
       await page.getByRole('link', { name: 'Lesson steps', exact: true }).click();
-      assert.equal(await page.evaluate(() => !!document.fullscreenElement || !!document.querySelector('.creation-app-expanded')), false, `${name}: lesson navigation exits full screen`);
+      // The link's handler awaits exitFullscreen(), so it finishes after click() returns.
+      const exited = await page.waitForFunction(() => !document.fullscreenElement && !document.querySelector('.creation-app-expanded'), null, { timeout: 3000 }).then(() => true, () => false);
+      assert.ok(exited, `${name}: lesson navigation exits full screen`);
       await page.waitForFunction(() => document.activeElement?.id === 'instrument-pathway');
       assert.deepEqual(errors, [], `${name}: no runtime errors`);
       await page.close();
