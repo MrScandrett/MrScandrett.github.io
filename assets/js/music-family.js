@@ -12,18 +12,22 @@
     { file: 'lessons/music/theory/circle-of-fifths.html', label: 'Circle of Fifths' },
     { file: 'lessons/music/theory/sheet-music-trainer.html', label: 'Sheet Music' },
     { file: 'lessons/music/theory/rhythm-values.html', label: 'Rhythm Values' },
-    { file: 'lessons/music/instruments/piano.html', label: 'Piano' },
     { file: 'lessons/music/theory/music-modes-evolution.html', label: 'Modes' },
     { file: 'lessons/music/theory/chord-progressions.html', label: 'Chord Progressions' },
     { file: 'lessons/music/theory/drop-voicings.html', label: 'Drop Voicings' },
-    { file: 'lessons/music/instruments/guitar.html', label: 'Guitar' },
-    { file: 'lessons/music/instruments/ukulele.html', label: 'Ukulele' },
-    { file: 'lessons/music/instruments/kalimba.html', label: 'Kalimba' },
-    { file: 'lessons/music/instruments/violin-fingerboard.html', label: 'Violin' },
-    { file: 'lessons/music/instruments/drums.html', label: 'Drums' },
-    { file: 'lessons/music/instruments/saxophone.html', label: 'Saxophone' },
     { file: 'lessons/music/theory/fake-book.html', label: 'Fake Book' },
     { file: 'music-lab.html', label: 'Music Lab' }
+  ];
+  // Instruments get their own menu, so a student on one can see and switch to the others
+  // (they used to be mixed into the theory row, where most of them folded into "More").
+  var INSTRUMENTS = [
+    { file: 'lessons/music/instruments/piano.html', label: 'Piano', icon: '🎹' },
+    { file: 'lessons/music/instruments/guitar.html', label: 'Guitar', icon: '🎸' },
+    { file: 'lessons/music/instruments/ukulele.html', label: 'Ukulele', icon: '🪕' },
+    { file: 'lessons/music/instruments/kalimba.html', label: 'Kalimba', icon: '🎶' },
+    { file: 'lessons/music/instruments/violin-fingerboard.html', label: 'Violin', icon: '🎻' },
+    { file: 'lessons/music/instruments/saxophone.html', label: 'Saxophone', icon: '🎷' },
+    { file: 'lessons/music/instruments/drums.html', label: 'Drums', icon: '🥁' }
   ];
   // The composer route: eras in date order, composers in birth order within each.
   // composer-route.js builds each lesson's era strip and "What came next" card from this.
@@ -89,7 +93,7 @@
     return path.slice(-file.length) === file;
   }
 
-  window.MusicFamily = { base: base, eras: ERAS, composers: COMPOSERS, here: here };
+  window.MusicFamily = { base: base, eras: ERAS, composers: COMPOSERS, instruments: INSTRUMENTS, here: here };
 
   function link(it) {
     var a = document.createElement('a');
@@ -136,6 +140,13 @@
       }
       sec.items.forEach(function (it) {
         var a = link(it);
+        if (it.icon) {
+          var ic = document.createElement('span');
+          ic.className = 'mf-icon';
+          ic.setAttribute('aria-hidden', 'true');
+          ic.textContent = it.icon;
+          a.insertBefore(ic, a.firstChild);
+        }
         if (it.era) {
           list.classList.add('mf-composers');
           a.dataset.era = it.era.id;
@@ -176,6 +187,7 @@
     var more = dropdown('More', 'More music theory and instruments', [{ items: [] }]);
     more.classList.add('mf-more');
     var moreList = more.querySelector('.mf-menu-list');
+    var moreSum = more.querySelector('summary');
     row.appendChild(more);
     var phone = window.matchMedia('(max-width: 720px)');
     function fit() {
@@ -194,6 +206,8 @@
       moved.forEach(function (a) {
         var c = a.cloneNode(true); c.hidden = false; moreList.appendChild(c);
       });
+      // On a narrow strip every topic can fold away; "More" beside nothing reads oddly.
+      moreSum.textContent = moved.length === links.length ? 'All topics' : 'More';
     }
     row._fit = fit;
     return row;
@@ -212,14 +226,15 @@
     var fold = document.createElement('details');
     fold.className = 'mf-fold';
     var foldSum = document.createElement('summary');
-    var all = THEORY.concat(COMPOSERS, SCIENCE);
+    var all = THEORY.concat(INSTRUMENTS, COMPOSERS, SCIENCE);
     var now = all.filter(function (it) { return here(it.file); })[0];
     foldSum.textContent = '♪ Music' + (now ? ' · ' + now.label : '');
     fold.appendChild(foldSum);
     var body = document.createElement('div');
     body.className = 'mf-body';
     var theory = theoryRow();
-    body.appendChild(titled('Music theory & instruments', 'Theory', theory));
+    body.appendChild(titled('Music theory', 'Theory', theory));
+    body.appendChild(titled('Instruments', 'Instruments', dropdown('Instruments', 'Instruments', [{ items: INSTRUMENTS }])));
     body.appendChild(titled('Composers', 'Composers', dropdown('Composers', 'Composers', ERAS.map(function (era) {
       return { id: era.id, label: era.label, items: era.composers };
     }))));
@@ -267,6 +282,7 @@
       '.music-family .mf-menu summary:hover{background:color-mix(in srgb,var(--mf-ink) 12%,transparent)}' +
       '.music-family .mf-menu-list{position:absolute;left:0;top:calc(100% + .3rem);z-index:40;display:grid;min-width:min(14rem,calc(100vw - 2rem));max-height:min(32rem,65vh);overflow-y:auto;overscroll-behavior:contain;padding:.4rem;border-radius:calc(var(--mf-r) + 4px);background:var(--surface-elevated,var(--bg,#fff));color:var(--text,inherit);border:1px solid var(--mf-line);box-shadow:var(--skin-shadow,0 12px 30px rgba(0,0,0,.28))}' +
       '.music-family .mf-menu-list a{display:flex;color:var(--text,inherit)}' +
+      '.music-family .mf-icon{width:1.6rem;flex:0 0 auto}' +
       '.music-family .mf-menu-era{padding:.45rem .55rem .1rem;color:var(--mf-muted);font-size:.62rem;font-weight:800;letter-spacing:.09em;text-transform:uppercase}' +
       '.music-family .mf-menu-era:first-child{padding-top:.15rem}' +
       '.mf-composers [data-era=baroque]{--era:#b77b1c}.mf-composers [data-era=classical]{--era:#4184c4}.mf-composers [data-era=romantic]{--era:#c65a81}.mf-composers [data-era=modern]{--era:#9067bb}.mf-composers [data-era=jazz]{--era:#24988a}' +

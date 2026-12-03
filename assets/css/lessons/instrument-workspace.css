@@ -309,3 +309,18 @@ body:has(.instrument-workspace) [data-iw-fold="open"] { padding-block: .35rem 1.
 .instrument-workspace > .creation-app-toolbar, .ll-sim .instrument-workspace > .creation-app-toolbar { top: var(--iw-sticky-top, 0px); }
 html[data-header-hidden="true"] .instrument-workspace > .creation-app-toolbar,
 .instrument-workspace:is(:fullscreen, .creation-app-expanded) > .creation-app-toolbar { top: 0; }
+
+/* ---- Phones: one compact toolbar, in the flow ----
+   The toolbar isn't sticky on phones, but the sticky offset above still applied to it as a relative
+   offset, pushing it ~45px down over the top of Home. Below 600px it also stacked into five rows of
+   full-width buttons; now every control is a small pill and they wrap only when they must. */
+@media (max-width: 600px) {
+  .instrument-workspace > .creation-app-toolbar,
+  .ll-sim .instrument-workspace > .creation-app-toolbar { top: 0; justify-content: flex-start; gap: .35rem; padding: .35rem .4rem; }
+  /* The two button groups share the toolbar's rows instead of each starting its own. */
+  .instrument-workspace > .creation-app-toolbar > :is(.iw-navigation, .pr-entry) { display: contents; }
+  .instrument-workspace .iw-settings .iw-long { display: none; }
+  .instrument-workspace > .creation-app-toolbar :is(.iw-navigation button, .iw-lesson-link, .pr-entry a, .creation-app-fullscreen) {
+    flex: 0 0 auto; padding: .25rem .6rem; font-size: .85rem; white-space: nowrap;
+  }
+}

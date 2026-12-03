@@ -155,10 +155,7 @@
       start && tile(start, { icon: '🌱', short: start.label, blurb: 'New here? Start here.' }, 'iw-tile iw-start'),
       ...modules.map(i => tile(i, i.info, 'iw-tile')),
     ].filter(Boolean));
-    grid('Tools', [
-      ...quick.map(i => tile(i, i.info, 'iw-tile')),
-      ...helps.map(i => tile(i, { icon: '❓', short: i.label, blurb: 'How this works.' }, 'iw-tile')),
-    ]);
+    grid('Tools', quick.map(i => tile(i, i.info, 'iw-tile')));
     function line(name, entries) {
       if (!entries.length) return;
       const wrap = el('div', 'iw-row');
@@ -175,6 +172,9 @@
       });
       panel.append(wrap);
     }
+    // Help pages explain a tool; as full tiles they looked like more tools ("Guitar help — How this
+    // works." beside "Chord builder"), so they sit on one small line of their own.
+    line('How it works', helps.map(i => ['❓', i.label.replace(/\s*help$/i, '') || i.label, i.label, () => show(i.panel)]));
     line('Lesson chapters', [...document.querySelectorAll('main details.instrument-chapter[id^="unit-"]')].map(ch => {
       const sum = ch.querySelector(':scope > summary');
       const name = sum.querySelector('.instrument-chapter-title')?.textContent || sum.textContent.trim();
@@ -186,8 +186,10 @@
     pages.push({ panel, label: 'Home' });
     back.addEventListener('click', () => show(panel));
     if (settings) {
-      const gear = el('button', 'iw-settings', '⚙ Sound & display');
+      const gear = el('button', 'iw-settings', '⚙ Sound');
+      gear.append(el('span', 'iw-long', ' & display'));
       gear.type = 'button';
+      gear.setAttribute('aria-label', 'Sound & display');
       gear.addEventListener('click', () => show(settings.panel));
       stop.after(gear);
     }
