@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Black Holes · Mr. Scandrett's ClassroomOS</title>
+  <link rel="icon" type="image/svg+xml" href="../../../assets/images/favicon.svg" />
+  <meta name="description" content="Explore a real-time relativistic black hole observatory: bend starlight around the photon sphere, inspect Doppler beaming, test gravitational time dilation, and compare Sagittarius A*, Cygnus X-1, and M87*." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../../../assets/css/classroom-home.css" />
+  <link rel="stylesheet" href="../../../assets/css/lesson-layout.css" />
+  <link rel="stylesheet" href="../../../assets/css/lessons/solar-voyage.css" />
+  <link rel="stylesheet" href="../../../assets/css/lessons/black-holes.css" />
+</head>
+<body data-solar-stop="black-holes">
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <div class="ll-viewport">
+    <header class="site-header">
+      <div class="nav-wrap">
+        <a class="brand" href="../../../index.html">Mr. Scandrett's ClassroomOS</a>
+        <nav class="site-nav" aria-label="Primary">
+          <ul>
+            <li><a href="../../../index.html">Home</a></li>
+            <li><a href="../../../steam-lessons.html" aria-current="page">Lessons</a></li>
+            <li><a href="../../../paths.html">Paths</a></li>
+            <li><a href="../../../showcase.html">Showcase</a></li>
+            <li><a href="../../../applications.html">Apps</a></li>
+            <li><a href="../../../library.html">Library</a></li>
+            <li><a href="../../../about.html">About</a></li>
+          </ul>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main-content" class="cl-page">
+      <nav class="sv-route" aria-label="Solar system destinations">
+        <a href="mercury.html">Mercury</a>
+        <a href="venus.html">Venus</a>
+        <a href="earth.html">Earth</a>
+        <a href="mars.html">Mars</a>
+        <a href="asteroid-belt.html">Asteroid belt</a>
+        <a href="jupiter.html">Jupiter</a>
+        <a href="saturn.html">Saturn</a>
+        <a href="uranus.html">Uranus</a>
+        <a href="neptune.html">Neptune</a>
+        <a href="kuiper-belt.html">Kuiper Belt</a>
+        <a href="heliopause.html">Heliosphere &amp; Heliopause</a>
+        <a href="black-holes.html" aria-current="page">Black holes</a>
+      </nav>
+
+      <section class="bh-deck" aria-label="Relativistic black hole observatory">
+        <div class="bh-stage">
+          <canvas id="bh-canvas" tabindex="0" aria-label="Sagittarius A* interactive relativistic black hole simulation"></canvas>
+          <svg id="bh-anatomy-overlay" class="bh-anatomy-overlay" aria-hidden="true" hidden></svg>
+        </div>
+
+        <header class="bh-header">
+          <p class="bh-eyebrow">Deep-space observatory · General relativity</p>
+          <h1>Black Holes</h1>
+          <p id="target-scale" class="bh-scale-line">4.3 million Suns · 26,670 light-years away</p>
+          <p class="bh-drag-hint">Drag to orbit · Scroll to zoom · Arrow keys to steer</p>
+        </header>
+
+        <aside class="bh-hud" aria-label="Black hole telemetry" aria-live="polite">
+          <p class="bh-hud-kicker">Active Telemetry</p>
+          <p class="bh-hud-title" id="hud-name">Sagittarius A*</p>
+          <dl>
+            <div><dt>Mass</dt><dd id="hud-mass">4.3 × 10⁶ M☉</dd></div>
+            <div><dt>Horizon r_s</dt><dd id="hud-rs">12.7M km</dd></div>
+            <div><dt>Shadow</dt><dd id="hud-shadow">~66M km</dd></div>
+            <div><dt>Distance</dt><dd id="hud-dist">26,670 ly</dd></div>
+            <div><dt>Camera / Spin</dt><dd id="hud-view">72° · a* 0.70</dd></div>
+          </dl>
+        </aside>
+
+        <div class="bh-controls" role="region" aria-label="Observatory controls">
+          <div class="bh-controls-row">
+            <div class="bh-control-field bh-control-field--target">
+              <label for="destination">Destination</label>
+              <select id="destination">
+                <option value="sgr">Sagittarius A* (Galactic Center)</option>
+                <option value="cygnus">Cygnus X-1 (X-Ray Binary)</option>
+                <option value="m87">M87* (Jet &amp; EHT Target)</option>
+              </select>
+            </div>
+            <div class="bh-control-field">
+              <label for="flight">Inclination <output id="flight-out" for="flight">72°</output></label>
+              <input id="flight" type="range" min="5" max="88" value="72" />
+            </div>
+            <div class="bh-control-field">
+              <label for="bh-spin">Spin (ISCO) <output id="spin-out" for="bh-spin">a* = 0.70</output></label>
+              <input id="bh-spin" type="range" min="0" max="0.98" step="0.02" value="0.70" />
+            </div>
+          </div>
+          <div class="bh-controls-actions">
+            <button type="button" class="bh-dock-btn" id="btn-doppler" aria-pressed="true">Doppler: ON</button>
+            <button type="button" class="bh-dock-btn" id="btn-anatomy" aria-pressed="false">Anatomy</button>
+            <button type="button" class="bh-dock-btn" id="btn-radio" aria-pressed="false">EHT 1.3 mm</button>
+            <button type="button" class="bh-dock-btn" id="motion" aria-pressed="false">Pause</button>
+            <button type="button" class="bh-dock-btn" id="btn-reset">Reset view</button>
+            <button type="button" class="bh-dock-btn bh-dock-btn--right" id="btn-fullscreen" aria-pressed="false">Full screen</button>
+          </div>
+        </div>
+      </section>
+
+      <div class="bh-shell">
+        <section class="bh-card" aria-labelledby="target-name">
+          <div class="bh-target-head">
+            <div>
+              <p class="bh-kicker" id="target-kind">Supermassive · Milky Way Galactic Center</p>
+              <h2 id="target-name">Sagittarius A*</h2>
+            </div>
+            <a class="bh-source-link" id="target-source" href="https://www.eso.org/public/science/EHT-MilkyWay/" target="_blank" rel="noopener noreferrer">ESO / EHT Observation Record</a>
+          </div>
+
+          <p id="target-note">At the center of our galaxy, S-stars orbit an unseen 4.3-million-solar-mass compact object. In 2022 the Event Horizon Telescope resolved a bright ring of 1.3 mm radio emission surrounding its dark central shadow.</p>
+
+          <div class="bh-stats" aria-label="Core black hole reference facts">
+            <div class="bh-stat"><span>Shadow vs Horizon</span><strong>2.6× wider apparent radius</strong></div>
+            <div class="bh-stat"><span>Photon Sphere</span><strong>1.5 r_s (light-orbit shell)</strong></div>
+            <div class="bh-stat"><span>Doppler Beaming</span><strong>Approaching side brighter</strong></div>
+          </div>
+
+          <div class="bh-prompt-box">
+            <p><strong>Flight investigation:</strong> Start near face-on at <code>10°</code>, then drag upward or slide toward <code>82°</code>. Which part of the accretion disk narrows into a bright horizontal stripe, and why do glowing arches stay visible both <em>above</em> and <em>below</em> the dark shadow?</p>
+            <p>Next, toggle <strong>Doppler: ON / OFF</strong> and switch to <strong>EHT 1.3 mm</strong> to compare what relativistic plasma looks like in optical light versus the 230 GHz radio ring imaged by the Event Horizon Telescope.</p>
+          </div>
+
+          <details class="bh-details">
+            <summary>Why can one flat disk look like a stripe and two arches?</summary>
+            <p>Light from the front half of the accretion disk travels straight toward your camera. Light emitted from the far side behind the black hole bends steeply over the top and underneath the bottom of the gravitational well, creating two gravitationally lensed images—one arching over the shadow and one curving under it. Meanwhile, gas rushing toward you at nearly half the speed of light receives a relativistic Doppler boost, making the approaching side brighter and bluer while the receding side dims and reddens.</p>
+          </details>
+        </section>
+
+        <section class="bh-card" aria-labelledby="ray-lab-title">
+          <p class="bh-kicker">Interactive Lab 1 · Null Geodesics</p>
+          <h2 id="ray-lab-title">How Gravity Bends Light to Carve a Shadow</h2>
+          <p>Drag vertically on the canvas or sweep the impact parameter <code>b</code> below. Rays aiming closer than the critical boundary <code>b_crit = 2.60 r_s</code> spiral into the black hole—even though the event horizon itself is only <code>1.0 r_s</code> wide. Grazing rays just outside <code>2.60 r_s</code> loop around the photon sphere (<code>1.5 r_s</code>) before escaping.</p>
+
+          <div class="bh-sim-grid">
+            <div class="bh-canvas-wrap" data-present>
+              <canvas id="ray-canvas" class="bh-ray-canvas" height="320" aria-label="2D Schwarzschild light-bending ray-tracing sandbox"></canvas>
+            </div>
+            <div class="bh-lab-panel">
+              <div class="bh-ctrl">
+                <label for="ray-b">Impact Parameter (b) <output id="ray-b-out" for="ray-b">2.72 r_s</output></label>
+                <input id="ray-b" type="range" min="0.40" max="6.00" step="0.02" value="2.72" />
+              </div>
+
+              <div class="bh-btn-row">
+                <button type="button" class="bh-btn" id="ray-fan-btn" aria-pressed="true">Beam Fan: ON</button>
+                <button type="button" class="bh-btn" data-ray-b="1.80">Captured (1.80 r_s)</button>
+                <button type="button" class="bh-btn" data-ray-b="2.60">Photon Loop (2.60 r_s)</button>
+                <button type="button" class="bh-btn" data-ray-b="3.10">Strong Lens (3.10 r_s)</button>
+                <button type="button" class="bh-btn" data-ray-b="5.00">Weak Lens (5.00 r_s)</button>
+              </div>
+
+              <div class="bh-readouts" aria-live="polite">
+                <div class="bh-readout"><span>Aim Offset (b)</span><strong id="ray-out-b">—</strong></div>
+                <div class="bh-readout"><span>Closest Approach</span><strong id="ray-out-rmin">—</strong></div>
+                <div class="bh-readout"><span>Deflection Angle</span><strong id="ray-out-deflect">—</strong></div>
+                <div class="bh-readout"><span>Photon Fate</span><strong id="ray-out-fate">—</strong></div>
+              </div>
+
+              <p class="bh-note">Because photons at <code>b = 2.598 r_s</code> are captured before reaching <code>r = 1.5 r_s</code>, the dark shadow of any non-spinning black hole always looks <strong>2.6× larger</strong> in radius than its event horizon.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="bh-card" aria-labelledby="scale-lab-title">
+          <p class="bh-kicker">Interactive Lab 2 · Scale, Clocks &amp; Tides</p>
+          <h2 id="scale-lab-title">Size, Time Dilation &amp; Tidal Stretch</h2>
+          <p>Every black hole has a Schwarzschild radius proportional to its mass (<code>r_s ≈ 2.95 km × M/M☉</code>), yet tidal stretching across a 2-meter astronaut at the horizon drops as <code>1 / M²</code>. Compare a city-sized stellar black hole against monsters wider than Neptune’s orbit—and watch a hovering probe’s clock slow down relative to Earth.</p>
+
+          <div class="bh-sim-grid">
+            <div class="bh-visual-stack" data-present>
+              <div class="bh-canvas-wrap">
+                <p class="bh-subpanel-label">Scale Comparison (Event Horizon vs Reference)</p>
+                <canvas id="scale-canvas" height="170" aria-label="Black hole event horizon diameter compared to familiar astronomical scales"></canvas>
+              </div>
+              <div class="bh-canvas-wrap">
+                <p class="bh-subpanel-label">Gravitational Time Dilation (Live Clocks)</p>
+                <canvas id="clock-canvas" height="175" aria-label="Side-by-side comparison of a hovering probe clock and distant Earth clock"></canvas>
+              </div>
+            </div>
+
+            <div class="bh-lab-panel">
+              <div class="bh-ctrl">
+                <label for="bh-mass-log">Black Hole Mass <output id="bh-mass-out" for="bh-mass-log">4.30 million M☉</output></label>
+                <input id="bh-mass-log" type="range" min="0.48" max="10.60" step="0.02" value="6.63" />
+              </div>
+
+              <div class="bh-btn-row">
+                <button type="button" class="bh-btn" data-mass-log="1.326">Cygnus X-1 (21 M☉)</button>
+                <button type="button" class="bh-btn" data-mass-log="1.792">GW150914 (62 M☉)</button>
+                <button type="button" class="bh-btn" data-mass-log="6.633">Sgr A* (4.3M M☉)</button>
+                <button type="button" class="bh-btn" data-mass-log="9.813">M87* (6.5B M☉)</button>
+              </div>
+
+              <div class="bh-ctrl">
+                <label for="bh-probe-r">Probe Hover Distance <output id="bh-probe-out" for="bh-probe-r">1.35 r_s</output></label>
+                <input id="bh-probe-r" type="range" min="1.05" max="10.00" step="0.05" value="1.35" />
+              </div>
+
+              <div class="bh-readouts" aria-live="polite">
+                <div class="bh-readout"><span>Schwarzschild r_s</span><strong id="scale-out-rs">—</strong></div>
+                <div class="bh-readout"><span>Escape Speed at Probe</span><strong id="scale-out-vesc">—</strong></div>
+                <div class="bh-readout"><span>Clock Slowdown</span><strong id="scale-out-time">—</strong></div>
+                <div class="bh-readout"><span>2 m Tidal Stretch at r_s</span><strong id="scale-out-tide">—</strong></div>
+              </div>
+
+              <p class="bh-note">Surprise check: Crossing Cygnus X-1’s horizon shreds matter with billions of <em>g</em>’s of tidal force, whereas crossing M87*’s horizon produces less tidal pull than standing on Earth—though you still can never leave.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="bh-card" aria-labelledby="anatomy-title">
+          <p class="bh-kicker">Spacetime Architecture</p>
+          <h2 id="anatomy-title">Anatomy of a Black Hole</h2>
+          <p>Select each radial zone—from the central singularity out to the accretion disk—to inspect what physics happens there.</p>
+
+          <div class="bh-btn-row" role="tablist" aria-label="Black hole structural zones">
+            <button type="button" class="bh-btn" role="tab" aria-selected="false" data-zone="singularity">Singularity</button>
+            <button type="button" class="bh-btn" role="tab" aria-selected="false" data-zone="horizon">Event Horizon</button>
+            <button type="button" class="bh-btn" role="tab" aria-selected="false" data-zone="photon">Photon Sphere</button>
+            <button type="button" class="bh-btn" role="tab" aria-selected="true" data-zone="shadow">Apparent Shadow</button>
+            <button type="button" class="bh-btn" role="tab" aria-selected="false" data-zone="isco">ISCO</button>
+            <button type="button" class="bh-btn" role="tab" aria-selected="false" data-zone="disk">Accretion Disk &amp; Jets</button>
+          </div>
+
+          <div class="bh-anatomy-grid">
+            <div class="bh-canvas-wrap" data-present>
+              <canvas id="anatomy-canvas" height="250" aria-label="Labeled radial cross-section diagram of black hole zones"></canvas>
+            </div>
+            <div class="bh-anatomy-detail" role="tabpanel" aria-live="polite">
+              <h3 id="zone-title">Apparent Shadow Edge (2.60 r_s)</h3>
+              <div class="bh-anatomy-meta">
+                <div><strong>Location / Scale</strong><span id="zone-radius">b_crit = (3√3 / 2) r_s ≈ 2.60 r_s</span></div>
+                <div><strong>Key Behavior</strong><span id="zone-escape">Boundary between capture and escape</span></div>
+              </div>
+              <p id="zone-fact">Because black hole gravity bends passing rays inward like a magnifying lens, the dark silhouette seen by a distant telescope appears 2.6 times wider in radius than the event horizon itself.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="bh-card" aria-labelledby="evidence-title">
+          <p class="bh-kicker">Multi-Messenger Astronomy</p>
+          <h2 id="evidence-title">How Astronomers Observe Invisible Objects</h2>
+          <p>Even though no light escapes from inside the event horizon, black holes leave unmistakable signatures across gravity, radio waves, X-rays, and spacetime ripples.</p>
+
+          <div class="bh-channels-grid">
+            <article class="bh-channel-card">
+              <p class="bh-channel-tag">Channel 1 · Infrared Orbits</p>
+              <h3>Kepler’s Laws Around an Unseen Anchor</h3>
+              <p>For decades, infrared telescopes tracked stars like <strong>S2</strong> whipping around the center of the Milky Way at over 7,600 km/s in a tight 16-year ellipse. Applying Kepler’s third law proved 4.3 million solar masses sit inside a region smaller than our solar system.</p>
+            </article>
+            <article class="bh-channel-card">
+              <p class="bh-channel-tag">Channel 2 · 1.3 mm VLBI</p>
+              <h3>Event Horizon Telescope Shadow Rings</h3>
+              <p>By linking radio dishes across Earth with atomic clocks, the Event Horizon Telescope synthesized an Earth-sized aperture capable of resolving the <code>42 μas</code> shadow of M87* (2019) and the <code>52 μas</code> ring of Sagittarius A* (2022).</p>
+            </article>
+            <article class="bh-channel-card">
+              <p class="bh-channel-tag">Channel 3 · X-Rays &amp; Jets</p>
+              <h3>Superheated Accretion &amp; Plasma Jets</h3>
+              <p>In X-ray binaries like Cygnus X-1, gas torn from a companion star compresses and heats to tens of millions of kelvin before crossing the ISCO. Around spinning supermassive black holes, twisted magnetic fields launch particle jets thousands of light-years into space.</p>
+            </article>
+            <article class="bh-channel-card">
+              <p class="bh-channel-tag">Channel 4 · Gravitational Waves</p>
+              <h3>Spacetime Chirps from Colliding Horizons</h3>
+              <p>When two black holes spiral together and merge, they radiate more power in gravitational ripples than all the stars in the observable universe combined. LIGO and Virgo laser interferometers measure mirror shifts smaller than 1/10,000th of a proton’s width.</p>
+            </article>
+          </div>
+        </section>
+
+        <section class="bh-card" aria-labelledby="quiz-title">
+          <p class="bh-kicker">Check Your Understanding</p>
+          <h2 id="quiz-title">Mission Debrief</h2>
+
+          <div class="bh-quiz-item">
+            <p>1. When you view an accretion disk almost edge-on, why does part of the disk appear to arch above and below the black shadow?</p>
+            <div class="bh-btn-row">
+              <button type="button" class="bh-btn" data-correct="true" data-explain="Gravity bends light emitted by the far side of the flat disk over the top and underneath the bottom of the black hole toward your eyes.">Gravity bends light from the flat disk’s far side around the top and bottom of the black hole</button>
+              <button type="button" class="bh-btn" data-correct="false" data-explain="Accretion disks remain relatively thin and flat in the equatorial plane; the arch is an optical gravitational-lensing effect.">The gas physically orbits in vertical loops over the poles</button>
+              <button type="button" class="bh-btn" data-correct="false" data-explain="Light cannot pass out from inside the event horizon; the arch light originates outside the horizon behind the black hole.">Light bounces off the inside of the event horizon like a mirror</button>
+            </div>
+            <p class="bh-quiz-status" role="status">Choose an answer.</p>
+          </div>
+
+          <div class="bh-quiz-item">
+            <p>2. Why is one side of a tilted accretion disk dramatically brighter than the opposite side?</p>
+            <div class="bh-btn-row">
+              <button type="button" class="bh-btn" data-correct="true" data-explain="Relativistic Doppler beaming boosts the brightness and shifts the color of gas orbiting rapidly toward the observer.">Gas orbiting toward you is brightened by relativistic Doppler beaming</button>
+              <button type="button" class="bh-btn" data-correct="false" data-explain="The disk is roughly axisymmetric on average; the strong left-right brightness asymmetry reverses if you orbit to the opposite side.">One side of space always contains twice as much hydrogen</button>
+              <button type="button" class="bh-btn" data-correct="false" data-explain="Black holes do not emit sunlight; the brightness asymmetry depends on the observer’s viewing direction.">Sunlight shines onto one side of the black hole</button>
+            </div>
+            <p class="bh-quiz-status" role="status">Choose an answer.</p>
+          </div>
+
+          <div class="bh-quiz-item">
+            <p>3. Which black hole has gentler tidal forces right at its event horizon—a 21 M☉ stellar black hole or 6.5-billion-M☉ M87*?</p>
+            <div class="bh-btn-row">
+              <button type="button" class="bh-btn" data-correct="true" data-explain="Horizon tidal stretch scales as 1/M². Because M87* is hundreds of millions of times wider, gravity changes very gradually across 2 meters at its horizon.">M87* (6.5 billion M☉), because horizon tidal gradient drops as 1/M²</button>
+              <button type="button" class="bh-btn" data-correct="false" data-explain="Total mass is larger for M87*, but its radius r_s is proportionally larger too, making the spatial gradient of gravity much gentler at the horizon.">M87* has stronger tides because it is more massive</button>
+              <button type="button" class="bh-btn" data-correct="false" data-explain="Tidal forces at the event horizon vary dramatically with black hole mass—from lethal spaghettification to imperceptible pull.">Both have identical tidal forces at the event horizon</button>
+            </div>
+            <p class="bh-quiz-status" role="status">Choose an answer.</p>
+          </div>
+
+          <div class="bh-voyage-links">
+            <a href="heliopause.html">← Previous: Heliopause</a>
+            <a href="../event-horizon-telescope.html">Event Horizon Telescope Lesson →</a>
+            <a href="https://science.nasa.gov/universe/black-holes/" target="_blank" rel="noopener noreferrer">NASA Black Holes Guide</a>
+            <a href="https://www.eso.org/public/science/EHT-MilkyWay/" target="_blank" rel="noopener noreferrer">ESO Sagittarius A*</a>
+          </div>
+
+          <p class="sv-model-note">Observatory model note: Real-time WebGL shader integrates spatial null geodesics in a Schwarzschild metric (with spin-adjusted ISCO inner disk radius) so lensed disk arches, photon-ring brightening, and background starlight arcs arise directly from curved ray paths. Companion star and jet geometry are scaled for visibility; colors, Doppler contrast, and radio false-color mode are illustrative. Sky panorama adapted from ESO / S. Brunier (CC BY 4.0). <a href="https://science.nasa.gov/svs/black-hole-accretion-disk-visualization/">Explore NASA’s visualization</a>.</p>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script src="../../../assets/js/sim-kit.js"></script>
+  <script src="../../../assets/js/photo-lightbox.js"></script>
+  <script src="../../../assets/js/lesson-layout.js"></script>
+  <script src="../../../assets/js/theme-registry.js"></script>
+  <script src="../../../assets/js/nav-mobile.js"></script>
+  <script src="../../../assets/js/lessons/black-holes.js"></script>
+  <script src="../../../assets/js/lesson-print-button.js"></script>
+</body>
+</html>

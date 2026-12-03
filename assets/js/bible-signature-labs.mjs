@@ -380,6 +380,86 @@ function parableStudio() {
   });
 }
 
+// Two photographs, one visible difference, and what that difference can (and can't) establish.
+const MANUSCRIPT_PHOTOS = [
+  {
+    title: 'The Great Isaiah Scroll', date: 'Hebrew · Dead Sea Scrolls · c. 125 BCE',
+    src: '../../assets/images/lessons/bible-pathway/great-isaiah-scroll-27774b6.webp',
+    alt: 'An opened leather scroll showing several columns of Hebrew handwriting',
+    caption: 'Sheets of leather are sewn into one long roll, about 7 m (24 ft) when opened. Read it by unrolling sideways; the Hebrew letters hang from ruled lines.',
+    credit: 'Israel Museum, Jerusalem / Ardon Bar Hama', page: 'https://commons.wikimedia.org/wiki/File:Great_Isaiah_Scroll.jpg'
+  },
+  {
+    title: 'Codex Sinaiticus', date: 'Greek · 4th century CE',
+    src: '../../assets/images/lessons/bible-pathway/codex-sinaiticus-matthew-6-4-32-7ee2a68.webp',
+    alt: 'A parchment page with four narrow columns of Greek capital letters',
+    caption: 'One page of a bound book (a codex), with four narrow columns of Greek capitals and no spaces between words. This page holds Matthew 6:4–32.',
+    credit: 'British Library / Codex Sinaiticus Project', page: 'https://commons.wikimedia.org/wiki/File:Codex_Sinaiticus_Matthew_6,4-32.JPG'
+  }
+];
+
+function choiceSet(name, legend, prompt, options) {
+  const box = element('fieldset', 'bible-lab-prediction');
+  box.append(element('legend', '', legend), element('p', '', prompt));
+  const result = element('div', 'bible-lab-result');
+  result.setAttribute('aria-live', 'polite');
+  for (const [i, [text]] of options.entries()) {
+    const label = element('label');
+    const radio = element('input');
+    radio.type = 'radio';
+    radio.name = name;
+    radio.addEventListener('change', () => result.replaceChildren(element('p', '', options[i][1])));
+    label.append(radio, element('span', '', text));
+    box.append(label);
+  }
+  box.append(result);
+  return box;
+}
+
+function photoEvidence() {
+  const pair = element('div', 'bible-lab-comparison');
+  for (const photo of MANUSCRIPT_PHOTOS) {
+    const figure = element('figure', 'bible-lab-figure');
+    figure.setAttribute('data-zoomable', '');
+    figure.dataset.lightboxGroup = 'manuscript-evidence';
+    const img = element('img');
+    img.src = photo.src;
+    img.alt = photo.alt;
+    img.loading = 'lazy';
+    const cap = element('figcaption', 'bible-lab-caption');
+    const credit = element('small', '');
+    credit.setAttribute('data-no-glossary', '');
+    const source = element('a', '', 'Source');
+    source.href = photo.page;
+    credit.append(photo.credit + ' · Public domain · ', source);
+    cap.append(element('strong', '', photo.title + ' · ' + photo.date), document.createElement('br'), photo.caption + ' ', credit);
+    figure.append(img, cap);
+    pair.append(figure);
+  }
+  const notes = element('label', 'bible-lab-select', 'In your own words: one difference you can see');
+  const area = element('textarea');
+  area.rows = 2;
+  notes.append(area);
+  return [
+    element('h3', '', 'Look first · Two manuscripts, two photographs'),
+    pair,
+    choiceSet('manuscript-difference', 'Step 1 · See', 'Which of these can you actually see in the photographs?', [
+      ['One is a long roll of sewn sheets; the other is one page of a bound book with four narrow columns.', 'Yes. That is the format, and you can see it: scroll versus codex.'],
+      ['The letters differ: Hebrew on the scroll, Greek capitals on the codex page.', 'Yes. Script and language are visible on the surface.'],
+      ['One copy is more accurate than the other.', 'A photo can’t show accuracy. You would need to compare the words with other copies, as in the Mark 16:8 lab below.'],
+      ['The scroll was written by Isaiah himself.', 'Nothing in the photo shows who wrote it. Both of these are copies made centuries after the books were first written.']
+    ]),
+    notes,
+    choiceSet('manuscript-claim', 'Step 2 · Reason', 'You noticed the scroll-versus-book difference. What can that evidence establish?', [
+      ['By the 300s, Christian scribes were copying Scripture in bound books with columns, not only on scrolls.', 'Supported. The codex page itself is the evidence for the format, and its date comes from experts’ study of the handwriting and materials.'],
+      ['Sinaiticus is closer to the original wording than the Isaiah Scroll.', 'Not supported. They hold different books in different languages, and format says nothing about wording.'],
+      ['Book format proves the codex was copied more carefully.', 'Not supported. Careful copying is judged by comparing texts, not by whether a copy is rolled or bound.'],
+      ['Both photos show the authors’ original manuscripts.', 'Not supported. Both are later copies; no original manuscript of any biblical book is known to survive.']
+    ]),
+    caption('A photograph is evidence about the object: its format, script, material, layout and condition. Claims about wording need the text itself, which is what the next lab compares.')
+  ];
+}
+
 function manuscripts() {
   const lab = mount('Compare manuscript witnesses and translations', 'Inspect two copies of Mark side by side. Then compare English editions and test what their wording communicates.');
   const panel = element('div', 'bible-lab-comparison');
@@ -406,7 +486,7 @@ function manuscripts() {
     picker.input.value = choices[side];
     controls.append(picker.wrapper);
   });
-  lab.append(element('h3', '', 'Manuscripts · Mark 16:8'), controls, panel,
+  lab.append(...photoEvidence(), element('h3', '', 'Manuscripts · Mark 16:8'), controls, panel,
     caption('The displayed Greek gives the final two words of verse 8 in normalized lowercase, “for they were afraid.” Inspect what follows the shared words. Three witnesses give a sample of the evidence about Mark’s ending.'),
     element('h3', '', 'Translation choices'));
   compare();

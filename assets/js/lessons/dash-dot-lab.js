@@ -11,7 +11,7 @@
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   if (!canPair) {
     $('link').textContent = appleMobile
-      ? 'Simulator ready. To drive a physical robot, open the HTTPS lesson in Bluefy and tap Connect Bluetooth.'
+      ? 'Simulator ready. iPads can\'t reach the robot over Bluetooth: build and test here, then run it at the robot station.'
       : 'Simulator ready. For Bluetooth, open this lab in desktop Chrome or Edge over HTTPS or localhost.';
     $('ipad-app').hidden = !appleMobile;
   }
@@ -76,6 +76,7 @@
   const heldKeys = new Set();
   let joyRaf = 0;
   let lastFrameTime = 0;
+  let readoutMs = 0;
   let lastBleDriveMs = 0;
   let lastBleHeadMs = 0;
   let lastBleColorMs = 0;
@@ -946,6 +947,7 @@
       joyRaf = 0;
     }
     syncDriveKnob(0, 0);
+    driveReadout('none', { x: 0, y: 0 }, 'stopped', true);
     if ($('roam-target').value === 'live' && writeCommand) {
       queueBle(stopMotors);
     }
@@ -963,12 +965,44 @@
     return { x, y };
   }
 
+  // Live readout under the robot: what input is driving, the stick, the target,
+  // and the exact command (or why nothing is going out). Throttled to ~10 Hz.
+  function driveReadout(input, vec, cmd, force) {
+    const now = performance.now();
+    if (!force && now - readoutMs < 100) return;
+    readoutMs = now;
+    const live = $('roam-target').value === 'live';
+    $('ro-input').textContent = input;
+    $('ro-stick').textContent = 'x ' + vec.x.toFixed(2) + ' · y ' + vec.y.toFixed(2);
+    $('ro-target').textContent = live ? (writeCommand ? 'Bluetooth robot' : 'Bluetooth robot (not connected)') : 'Simulator';
+    $('ro-cmd').textContent = cmd;
+    $('drive-readout').dataset.held = /^held/.test(cmd) ? 'true' : 'false';
+  }
+
+  function padName(pad) {
+    const name = (pad.id || 'Gamepad').replace(/\s*\(.*$/, '').trim() || 'Gamepad';
+    return 'Gamepad · ' + name + (pad.mapping === 'standard' ? '' : ' (raw)');
+  }
+
+  // D-pad (standard mapping buttons 12-15) drives too: an F310 with its MODE
+  // light on swaps the left stick onto the d-pad.
+  function padDpad(pad) {
+    if (pad.mapping !== 'standard' || pad.buttons.length < 16) return null;
+    const on = i => pad.buttons[i]?.pressed;
+    const x = (on(15) ? 1 : 0) - (on(14) ? 1 : 0);
+    const y = (on(13) ? 1 : 0) - (on(12) ? 1 : 0);
+    if (!x && !y) return null;
+    const len = Math.hypot(x, y);
+    return { x: x / len, y: y / len };
+  }
+
   function stepDriveLoop(now) {
     if (!roaming || arcade || robot !== 'dash' || activeRun || document.hidden) {
       stopContinuousDrive();
       return;
     }
     let vec = drivePointerId !== null ? driveVec : keyDriveVector();
+    let input = drivePointerId !== null ? 'Touch / mouse' : heldKeys.size ? 'Keyboard' : 'none';
     if (gamepadIndex !== null) {
       const pad = readGamepads()[gamepadIndex];
       if (!pad?.connected) {
@@ -985,7 +1019,8 @@
         }
       }
       if (drivePointerId === null && !heldKeys.size) {
-        vec = { x: pad.axes[0], y: pad.axes[1] };
+        vec = padDpad(pad) || { x: pad.axes[0], y: pad.axes[1] };
+        input = padName(pad);
         const length = Math.hypot(vec.x, vec.y);
         if (length < 0.12) gamepadNeedsNeutral = false;
         if (length > 1) { vec.x /= length; vec.y /= length; }
@@ -995,6 +1030,7 @@
     if (mag < 0.12) {
       if (drivePointerId !== null || gamepadIndex !== null) {
         syncDriveKnob(0, 0);
+        driveReadout(input, vec, $('roam-target').value === 'live' && writeCommand ? 'stop (0, 0)' : 'stopped');
         lastFrameTime = now;
         if ($('roam-target').value === 'live' && writeCommand && lastBleDriveMs) {
           lastBleDriveMs = 0;
@@ -1004,17 +1040,22 @@
         return;
       }
       stopContinuousDrive();
+      driveReadout(input, { x: 0, y: 0 }, 'stopped', true);
       $('progress').textContent = 'Free Roam ready.';
       return;
     }
     if (gamepadIndex !== null && $('roam-target').value === 'live' &&
         (!$('arm').checked || gamepadNeedsNeutral)) {
       syncDriveKnob(vec.x, vec.y);
+      driveReadout(input, vec, !$('arm').checked
+        ? 'held · tick "Dash is in a clear floor area"'
+        : 'held · let go of the stick once to start');
       joyRaf = requestAnimationFrame(stepDriveLoop);
       return;
     }
     if (!isLiveMotionArmed()) {
       stopContinuousDrive();
+      driveReadout(input, vec, writeCommand ? 'held · tick "Dash is in a clear floor area"' : 'held · not connected', true);
       return;
     }
 
@@ -1068,11 +1109,19 @@
     $('progress').textContent = ($('roam-target').value === 'live' ? 'Robot' : 'Simulator') +
       ' · ' + (steerMode === 'world' ? 'Compass' : 'Drive') + ' · Speed ' + Math.round(speedPct) + '%';
 
-    if ($('roam-target').value === 'live' && now - lastBleDriveMs >= 80) {
-      lastBleDriveMs = now;
+    if ($('roam-target').value === 'live') {
       const maxMm = 320 * speedFactor;
       const maxAng = 320 * (0.5 + 0.5 * speedFactor);
-      queueBle(drivePacket(linearRatio * maxMm, -angularRatio * maxAng));
+      const lin = Math.round(linearRatio * maxMm);
+      const ang = Math.round(-angularRatio * maxAng);
+      if (now - lastBleDriveMs >= 80) {
+        lastBleDriveMs = now;
+        queueBle(drivePacket(lin, ang));
+      }
+      driveReadout(input, vec, 'drive ' + lin + ' mm/s · turn ' + ang);
+    } else {
+      driveReadout(input, vec, 'simulator · ' + Math.round(linearRatio * 100) + '% forward · ' +
+        Math.round(angularRatio * 100) + '% turn');
     }
 
     joyRaf = requestAnimationFrame(stepDriveLoop);
@@ -1110,7 +1159,8 @@
     gamepadIndex = pad.index;
     $('gamepad').setAttribute('aria-pressed', 'true');
     $('gamepad').textContent = 'Stop gamepad';
-    $('progress').textContent = 'Steer with the left stick. Release it to stop.';
+    $('progress').textContent = 'Steer with the left stick or d-pad. Release it to stop.';
+    driveReadout(padName(pad), { x: 0, y: 0 }, 'stopped', true);
     ensureDriveLoop();
     return true;
   }

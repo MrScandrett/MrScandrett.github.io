@@ -239,7 +239,7 @@
           </h1>
           <div class="stl-tip" id="stl-tip" role="status" aria-live="polite"></div>
         </div>
-        <p class="lessons-library-count" id="lessons-library-count">537 available lessons &amp; resources</p>
+        <p class="lessons-library-count" id="lessons-library-count">539 available lessons &amp; resources</p>
       </div>
       <div class="search-container">
         <label class="search-label" for="lesson-search">Find a lesson</label>
@@ -296,6 +296,13 @@
           <button type="button" class="grade-band-option" data-grade-choice="35" aria-pressed="false"><strong>3–5</strong></button>
           <button type="button" class="grade-band-option" data-grade-choice="68" aria-pressed="false"><strong>6–8</strong></button>
           <button type="button" class="grade-band-option" data-grade-choice="912" aria-pressed="false"><strong>9–12</strong></button>
+        </div>
+        <div class="device-choice" role="group" aria-labelledby="device-choice-label">
+          <strong id="device-choice-label">Devices</strong>
+          <button type="button" data-device-choice="all" aria-pressed="true">Any</button>
+          <button type="button" data-device-choice="screen" aria-pressed="false" title="No Bluetooth or USB hardware: works on school iPads and Chromebooks">iPad-ready</button>
+          <button type="button" data-device-choice="media" aria-pressed="false">Uses mic or camera</button>
+          <button type="button" data-device-choice="hardware" aria-pressed="false" title="Bluetooth robots or USB boards; most also have a simulator">Robots &amp; boards</button>
         </div>
       </div>
     </section>
@@ -1782,7 +1789,7 @@
       <div class="compendium-volume-copy">
         <span class="compendium-volume-eyebrow">Volume I · Foundations</span>
         <h2 id="volume-1-title">Mathematical Thinking, Measurement &amp; Astronomy</h2>
-        <p>66 lessons · 2 modules · organized from foundations toward application</p>
+        <p>68 lessons · 2 modules · organized from foundations toward application</p>
         <nav aria-label="Modules in Volume I">
           <a href="#module-math">Mathematics &amp; Quantitative Reasoning</a>
           <a href="#module-space">Astronomy &amp; Space Science</a>
@@ -2132,7 +2139,7 @@
           <p class="module-banner-sub">Constellations, planetary orbits, telescopes, and the expanding universe.</p>
           <span class="module-banner-level">K–12 Progression · Earth &amp; Space Science</span>
         </div>
-        <span class="module-banner-count">27 live · 6 chapters</span>
+        <span class="module-banner-count">29 live · 6 chapters</span>
         <span class="module-chevron" aria-hidden="true">▾</span>
       </div>
       <div class="module-drawer">
@@ -2255,6 +2262,14 @@
           <span class="tile-kicker">Skill · Kuiper Belt · Pluto · Resonance</span>
           <strong>The Kuiper Belt</strong>
           <small>Explore the icy disk beyond Neptune. Model Pluto, Eris, Makemake, Haumea, orbital resonances, the scattered disk, and New Horizons' flybys of Pluto and Arrokoth.</small>
+        </a>
+        <a class="tile" href="lessons/cosmology/solar-system/heliopause.html">
+          <span class="tile-kicker">Space Science · Voyager flight deck</span>
+          <strong>The Heliosphere &amp; Heliopause</strong><small>Explore the 3D heliosphere and fly a probe across the termination shock and heliopause into interstellar plasma.</small>
+        </a>
+        <a class="tile" href="lessons/cosmology/solar-system/black-holes.html">
+          <span class="tile-kicker">Space Science · Deep-space observatory</span>
+          <strong>Black Holes</strong><small>Tilt the orbit of glowing gas into view. Follow the far side of the disk as gravity bends its light around the black hole.</small>
         </a>
         <a class="tile" href="lessons/cosmology/keplers-laws.html" style="border-left:3.5px solid #f4c430;" data-added="2026-06-02">
           <span class="tile-kicker">Skill · Orbital Mechanics · Ellipses · T²∝a³ · Kepler</span>
@@ -6516,6 +6531,25 @@
     var filterStatus = document.getElementById('lesson-filter-status');
     var activeGrade = gradeFilter ? gradeFilter.value : 'all';
     var activeTheme = subjectFilter ? subjectFilter.value : 'all';
+    // Device features each lesson uses (data/lesson-needs.json, built by
+    // scripts/build-lesson-needs.mjs). Unlisted lessons need only a screen.
+    var activeDevice = 'all';
+    var lessonNeeds = {};
+    var deviceChoices = Array.prototype.slice.call(document.querySelectorAll('[data-device-choice]'));
+    var deviceLabels = { screen: 'iPad-ready', media: 'mic or camera', hardware: 'robots & boards' };
+    fetch('data/lesson-needs.json').then(function (r) { return r.ok ? r.json() : null; }).then(function (data) {
+      lessonNeeds = (data && data.needs) || {};
+      if (activeDevice !== 'all') applyFilters();
+    }).catch(function () {});
+
+    function deviceMatches(href) {
+      if (activeDevice === 'all') return true;
+      var needs = lessonNeeds[(href || '').split(/[?#]/)[0]] || [];
+      var hardware = needs.indexOf('bluetooth') >= 0 || needs.indexOf('usb') >= 0;
+      if (activeDevice === 'screen') return !hardware;
+      if (activeDevice === 'media') return needs.indexOf('mic') >= 0 || needs.indexOf('camera') >= 0;
+      return hardware;
+    }
     var gradeRanges = {
       k2: [0, 2],
       35: [3, 5],
@@ -6558,7 +6592,8 @@
           var pathway = tile.closest('.lesson-pathway');
           var tileGrade = tile.dataset.catalogGrade || (pathway && pathway.dataset.gradeBand) || 'all';
           var available = !tile.classList.contains('tile-coming-soon') || showPlanned;
-          var showTile = themeMatch && available && gradeMatches(tileGrade, activeGrade);
+          var showTile = themeMatch && available && gradeMatches(tileGrade, activeGrade) &&
+            deviceMatches(tile.getAttribute('href'));
           tile.classList.toggle('grade-hidden', !showTile);
           if (!showTile) return;
           hasVisible = true;
@@ -6599,13 +6634,14 @@
         var qualifiers = [];
         if (subjectFilter && activeTheme !== 'all') qualifiers.push(subjectFilter.options[subjectFilter.selectedIndex].text);
         if (gradeFilter && activeGrade !== 'all') qualifiers.push('grades ' + gradeFilter.options[gradeFilter.selectedIndex].text);
+        if (activeDevice !== 'all') qualifiers.push(deviceLabels[activeDevice]);
         filterStatus.textContent = 'Showing ' + visibleLessonUrls.size + ' lesson' + (visibleLessonUrls.size === 1 ? '' : 's') + (qualifiers.length ? ' for ' + qualifiers.join(', ') + '.' : '.');
       }
       var gradeHint = document.querySelector('.grade-band-intro span');
       if (gradeHint) gradeHint.textContent = activeGrade === 'all' ?
         'Choose a subject below.' :
         visibleLessonUrls.size + (visibleLessonUrls.size === 1 ? ' lesson' : ' lessons') + ' for this grade. Choose a subject below.';
-      if (filterReset) filterReset.hidden = activeGrade === 'all' && activeTheme === 'all';
+      if (filterReset) filterReset.hidden = activeGrade === 'all' && activeTheme === 'all' && activeDevice === 'all';
       if (typeof updateActiveFromScroll === 'function' && Array.isArray(subjectLinks)) updateActiveFromScroll();
       if (typeof window.refreshCatalogModuleView === 'function') window.refreshCatalogModuleView();
     }
@@ -6634,6 +6670,21 @@
       });
     });
 
+    function syncDeviceChoices() {
+      deviceChoices.forEach(function (button) {
+        button.setAttribute('aria-pressed', String(button.dataset.deviceChoice === activeDevice));
+      });
+    }
+    deviceChoices.forEach(function (button) {
+      button.addEventListener('click', function () {
+        activeDevice = button.dataset.deviceChoice;
+        syncDeviceChoices();
+        if (typeof window.setCompendiumVolume === 'function') window.setCompendiumVolume('all');
+        applyFilters();
+        refreshActiveSearch();
+      });
+    });
+
     if (gradeFilter) {
       gradeFilter.addEventListener('change', function () {
         activeGrade = gradeFilter.value;
@@ -6657,6 +6708,8 @@
       filterReset.addEventListener('click', function () {
         activeGrade = 'all';
         activeTheme = 'all';
+        activeDevice = 'all';
+        syncDeviceChoices();
         if (gradeFilter) gradeFilter.value = 'all';
         syncGradeChoices();
         if (subjectFilter) subjectFilter.value = 'all';

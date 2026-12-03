@@ -1,0 +1,1062 @@
+/* Do Atoms Make Music? — Interactive Quantum & Acoustic Studio + Lesson Styles */
+
+.atoms-page {
+  padding-bottom: 1.5rem;
+}
+
+.ll-viewport {
+  --ll-panel-w: 270px;
+  --ll-accent: #14b8a6;
+  --ll-tab-active: #0d9488;
+  --ll-tab-active-bg: rgba(20, 184, 166, 0.12);
+}
+
+[data-lighting="night"] .ll-viewport,
+[data-lighting="night"] .amm-studio {
+  color-scheme: dark;
+  --ll-tab-active: #2dd4bf;
+}
+
+[data-lighting="day"] .amm-studio {
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  html:not([data-lighting]) .amm-studio {
+    color-scheme: dark;
+  }
+}
+
+/* ── Unified Interactive Studio (First View) ─────────────────────────────── */
+
+.amm-studio {
+  background: var(--surface-elevated, var(--white, #fff));
+  border: 1px solid var(--line, #d2d2d7);
+  border-left: 3.5px solid #14b8a6;
+  border-radius: var(--radius, 18px);
+  box-shadow: var(--shadow, 0 12px 34px rgba(0, 0, 0, 0.08));
+  padding: 0.72rem clamp(0.75rem, 1.8vw, 1.2rem) 0.78rem;
+  margin-bottom: 1.15rem;
+}
+
+.amm-studio-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.45rem 1rem;
+  padding-right: 7.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.amm-studio-title-wrap {
+  min-width: 0;
+}
+
+.amm-studio-head .eyebrow {
+  margin: 0 0 0.1rem;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: light-dark(#0e8174, #2dd4bf);
+}
+
+.amm-studio-head h1 {
+  margin: 0;
+  font-size: clamp(1.25rem, 2.2vw, 1.72rem);
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+  color: var(--text, #1d1d1f);
+}
+
+.amm-global-audio {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.45rem 0.65rem;
+}
+
+.amm-master-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--text-secondary, #3f4f65);
+}
+
+.amm-master-wrap input[type="range"] {
+  width: 82px;
+  accent-color: #14b8a6;
+}
+
+.amm-master-wrap output {
+  min-width: 2.3rem;
+  font-variant-numeric: tabular-nums;
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 0.74rem;
+}
+
+.amm-stop-all {
+  border: 1px solid var(--line, #d2d2d7);
+  border-radius: 9px;
+  padding: 0.34rem 0.7rem;
+  min-height: 32px;
+  background: var(--bg, #f5f5f7);
+  color: var(--text, #1d1d1f);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.amm-stop-all:hover:not(:disabled) {
+  border-color: #dc2626;
+  color: #dc2626;
+}
+
+.amm-stop-all:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.amm-status-pill {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 0.22rem 0.6rem;
+  border-radius: 999px;
+  border: 1px solid rgba(20, 184, 166, 0.35);
+  background: rgba(20, 184, 166, 0.1);
+  color: light-dark(#0f766e, #5eead4);
+  white-space: nowrap;
+}
+
+#amm-studio-primary {
+  max-width: 1220px;
+  margin-inline: auto;
+}
+
+.amm-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-bottom: 0.5rem;
+}
+
+.amm-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border: 1px solid var(--line, #d2d2d7);
+  border-radius: 10px;
+  padding: 0.34rem 0.72rem;
+  min-height: 34px;
+  background: var(--bg, #f5f5f7);
+  color: var(--text, #1d1d1f);
+  font: inherit;
+  font-size: 0.79rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.amm-tab:hover {
+  border-color: #14b8a6;
+}
+
+.amm-tab[aria-selected="true"] {
+  background: #0d9488;
+  border-color: #0d9488;
+  color: #ffffff;
+}
+
+.amm-tab:focus-visible,
+.amm-studio button:focus-visible,
+.amm-studio input:focus-visible,
+.amm-studio select:focus-visible {
+  outline: 2.5px solid #2dd4bf;
+  outline-offset: 2px;
+}
+
+/* Dark Instrument Bezel inside active panel */
+.amm-panel {
+  --amm-bezel: #0b1220;
+  --amm-canvas: #020617;
+  --amm-ink: #f8fafc;
+  --amm-muted: #cbd5e1;
+  --amm-border: rgba(148, 163, 184, 0.22);
+  border-radius: 16px;
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  background: radial-gradient(circle at 18% 0%, rgba(20, 184, 166, 0.18), transparent 46%),
+    linear-gradient(180deg, #0f172a, #020617);
+  color: var(--amm-ink);
+  padding: 0.58rem;
+  box-shadow: 0 14px 34px rgba(2, 6, 23, 0.24);
+}
+
+.amm-panel[hidden] {
+  display: none;
+}
+
+.amm-panel-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(265px, 1fr);
+  gap: 0.65rem;
+  align-items: stretch;
+}
+
+.amm-visual-col {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.36rem;
+}
+
+.amm-controls-col {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.38rem;
+  background: rgba(15, 23, 42, 0.7);
+  border: 1px solid var(--amm-border);
+  border-radius: 12px;
+  padding: 0.5rem 0.6rem;
+}
+
+.amm-canvas-box {
+  position: relative;
+  min-width: 0;
+  width: 100%;
+  height: 274px;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: var(--amm-canvas);
+}
+
+.amm-canvas-box canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.amm-pane-label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--amm-muted);
+}
+
+.amm-pane-label span:last-child {
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  color: #94a3b8;
+  text-align: right;
+}
+
+/* Controls inside dark bezel */
+.amm-btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.amm-dark-btn {
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 8px;
+  padding: 0.28rem 0.58rem;
+  min-height: 30px;
+  background: rgba(15, 23, 42, 0.9);
+  color: #f8fafc;
+  font: inherit;
+  font-weight: 700;
+  font-size: 0.74rem;
+  cursor: pointer;
+}
+
+.amm-dark-btn:hover {
+  border-color: #5eead4;
+  background: rgba(20, 184, 166, 0.24);
+}
+
+.amm-dark-btn.active,
+.amm-dark-btn[aria-pressed="true"] {
+  background: #14b8a6;
+  border-color: #5eead4;
+  color: #042f2e;
+}
+
+.amm-dark-btn.is-primary {
+  background: #0d9488;
+  border-color: #2dd4bf;
+  color: #ffffff;
+}
+
+.amm-dark-btn.is-primary:hover {
+  background: #14b8a6;
+  color: #042f2e;
+}
+
+.amm-control {
+  display: flex;
+  flex-direction: column;
+  gap: 0.18rem;
+  min-width: 0;
+}
+
+.amm-control-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.35rem;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--amm-muted);
+}
+
+.amm-control-head output {
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 0.72rem;
+  color: #5eead4;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.amm-slider-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.36rem 0.55rem;
+}
+
+.amm-control input[type="range"] {
+  width: 100%;
+  min-width: 0;
+  height: 22px;
+  accent-color: #14b8a6;
+  margin: 0;
+}
+
+.amm-chip-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.28rem;
+}
+
+.amm-chip {
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 999px;
+  padding: 0.2rem 0.56rem;
+  min-height: 26px;
+  background: rgba(15, 23, 42, 0.85);
+  color: #e2e8f0;
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.amm-chip:hover {
+  border-color: #5eead4;
+}
+
+.amm-chip[aria-pressed="true"],
+.amm-chip.is-hot {
+  background: #14b8a6;
+  border-color: #5eead4;
+  color: #042f2e;
+}
+
+.amm-readouts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.32rem;
+  margin-top: auto;
+}
+
+.amm-stat {
+  background: rgba(2, 6, 23, 0.75);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  border-radius: 8px;
+  padding: 0.3rem 0.48rem;
+  min-width: 0;
+}
+
+.amm-stat span {
+  display: block;
+  font-size: 0.61rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #94a3b8;
+}
+
+.amm-stat strong {
+  display: block;
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 0.76rem;
+  color: #5eead4;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.amm-bezel-note {
+  margin: 0;
+  font-size: 0.74rem;
+  line-height: 1.42;
+  color: #cbd5e1;
+  border-left: 2.5px solid #14b8a6;
+  padding-left: 0.5rem;
+}
+
+.amm-challenge-box {
+  border: 1px solid rgba(94, 234, 212, 0.26);
+  border-radius: 10px;
+  background: rgba(20, 184, 166, 0.08);
+  padding: 0.44rem 0.55rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.amm-challenge-box p {
+  margin: 0;
+  font-size: 0.73rem;
+  line-height: 1.4;
+  color: #e2e8f0;
+}
+
+.amm-challenge-feedback {
+  color: #fde68a !important;
+  font-weight: 600;
+  min-height: 1.2em;
+}
+
+/* ── Below-the-Fold Lesson Cards ─────────────────────────────────────────── */
+
+.amm-card {
+  background: var(--surface-elevated, var(--white, #fff));
+  border: 1px solid var(--line, #d2d2d7);
+  border-left: 3.5px solid var(--card-accent, #14b8a6);
+  border-radius: var(--radius, 18px);
+  box-shadow: var(--shadow, 0 8px 26px rgba(0, 0, 0, 0.06));
+  padding: clamp(1rem, 2.2vw, 1.45rem);
+  margin-bottom: 1.1rem;
+}
+
+.amm-card h2 {
+  margin: 0 0 0.55rem;
+  font-size: clamp(1.18rem, 2vw, 1.48rem);
+  letter-spacing: -0.02em;
+  color: var(--text, #1d1d1f);
+}
+
+.amm-card h3 {
+  margin: 0.9rem 0 0.35rem;
+  font-size: 1rem;
+  color: var(--text, #1d1d1f);
+}
+
+.amm-card p,
+.amm-card li {
+  color: var(--text-secondary, #3f4f65);
+  font-size: 0.94rem;
+  line-height: 1.65;
+}
+
+.amm-kicker {
+  margin: 0 0 0.35rem;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: light-dark(#0e8174, #2dd4bf);
+}
+
+.amm-answer-banner {
+  margin: 0.8rem 0;
+  padding: 0.9rem 1rem;
+  border-left: 4px solid #f59e0b;
+  border-radius: 12px;
+  background: rgba(245, 158, 11, 0.1);
+  color: var(--text, #1d1d1f);
+  font-size: 0.95rem;
+  line-height: 1.6;
+}
+
+.amm-two-col {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.95rem;
+  margin-top: 0.75rem;
+}
+
+.amm-subpanel {
+  border: 1px solid var(--line, #d2d2d7);
+  border-radius: 14px;
+  padding: 0.9rem 1rem;
+  background: var(--bg, #f8fafc);
+}
+
+.amm-subpanel h3 {
+  margin-top: 0;
+}
+
+.amm-equation-bar {
+  margin: 0.9rem 0 0.25rem;
+  padding: 0.9rem 1rem;
+  border-radius: 12px;
+  background: #081316;
+  color: #e2e8f0;
+  text-align: center;
+  border: 1px solid rgba(94, 234, 212, 0.28);
+}
+
+.amm-equation-bar strong {
+  display: block;
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  color: #5eead4;
+  font-size: 1.08rem;
+  margin-bottom: 0.2rem;
+}
+
+.amm-equation-bar span {
+  font-size: 0.84rem;
+  color: #cbd5e1;
+}
+
+.amm-launch-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border: 1px solid rgba(20, 184, 166, 0.45);
+  border-radius: 9px;
+  padding: 0.36rem 0.75rem;
+  background: rgba(20, 184, 166, 0.12);
+  color: light-dark(#0f766e, #5eead4);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.amm-launch-btn:hover {
+  background: #0d9488;
+  border-color: #0d9488;
+  color: #ffffff;
+}
+
+/* ── Interactive Frequency Ladder ────────────────────────────────────────── */
+
+.amm-ladder-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin: 0.85rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.amm-rung {
+  width: 100%;
+  text-align: left;
+  border: 1px solid var(--line, #d2d2d7);
+  border-radius: 12px;
+  padding: 0.6rem 0.72rem;
+  background: var(--bg, #f8fafc);
+  color: var(--text, #1d1d1f);
+  font: inherit;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 0.16rem;
+  transition: border-color 140ms ease, transform 140ms ease;
+}
+
+.amm-rung:hover {
+  border-color: #14b8a6;
+}
+
+.amm-rung[aria-pressed="true"] {
+  border-color: #0d9488;
+  background: rgba(20, 184, 166, 0.14);
+  box-shadow: 0 0 0 2px rgba(20, 184, 166, 0.25);
+}
+
+.amm-rung-index {
+  font-size: 0.68rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: light-dark(#0e8174, #2dd4bf);
+}
+
+.amm-rung strong {
+  font-size: 0.86rem;
+  line-height: 1.25;
+}
+
+.amm-rung small {
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 0.72rem;
+  color: var(--text-muted, #64748b);
+}
+
+.amm-ladder-inspector {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem 1rem;
+  border: 1px solid rgba(20, 184, 166, 0.35);
+  border-radius: 14px;
+  padding: 0.85rem 1rem;
+  background: rgba(20, 184, 166, 0.07);
+}
+
+.amm-ladder-inspector h3 {
+  margin: 0 0 0.2rem;
+  font-size: 1rem;
+}
+
+.amm-ladder-inspector p {
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+.amm-ladder-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-top: 0.4rem;
+}
+
+.amm-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.16rem 0.52rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  background: rgba(14, 165, 233, 0.14);
+  color: light-dark(#0369a1, #7dd3fc);
+}
+
+/* ── Zoomable Spectral Figures ───────────────────────────────────────────── */
+
+.amm-figure-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.amm-figure {
+  margin: 0;
+  border: 1px solid var(--line, #d2d2d7);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--surface-elevated, var(--white, #fff));
+  display: flex;
+  flex-direction: column;
+}
+
+.amm-figure img {
+  width: 100%;
+  height: 195px;
+  object-fit: contain;
+  background: #070b12;
+  padding: 0.5rem;
+  display: block;
+}
+
+.amm-figure.is-light-img img {
+  background: #f8fafc;
+}
+
+.amm-figure figcaption {
+  padding: 0.65rem 0.85rem;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: var(--text-secondary, #3f4f65);
+  border-top: 1px solid var(--line, #d2d2d7);
+  flex-grow: 1;
+}
+
+/* ── Arduino Code Lab ────────────────────────────────────────────────────── */
+
+.amm-code-box {
+  border: 1px solid var(--line, #d2d2d7);
+  border-radius: 12px;
+  overflow: hidden;
+  background: #0b1220;
+  color: #e2e8f0;
+  margin: 0.6rem 0;
+}
+
+.amm-code-line {
+  display: block;
+  padding: 0.22rem 0.85rem;
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  border-left: 3px solid transparent;
+}
+
+.amm-code-line.is-active {
+  background: rgba(20, 184, 166, 0.22);
+  border-left-color: #5eead4;
+  color: #ffffff;
+}
+
+/* ── Worked Example, Practice, Glossary & Quiz ───────────────────────────── */
+
+.amm-worked-math {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0.8rem 0;
+  padding: 0.9rem 1rem;
+  border-radius: 12px;
+  border-left: 4px solid #14b8a6;
+  background: rgba(20, 184, 166, 0.08);
+  font-size: 0.9rem;
+  line-height: 1.65;
+}
+
+.amm-worked-math strong.amm-formula-line {
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 1rem;
+  color: light-dark(#0f766e, #5eead4);
+}
+
+.amm-practice-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.7rem;
+}
+
+.amm-practice-head h2 {
+  margin: 0;
+}
+
+.amm-score-badge {
+  font-size: 0.78rem;
+  font-weight: 800;
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  background: rgba(14, 165, 233, 0.14);
+  color: light-dark(#0369a1, #7dd3fc);
+}
+
+.amm-problem {
+  border: 1px solid var(--line, #d2d2d7);
+  border-radius: 12px;
+  padding: 0.85rem 1rem;
+  margin-bottom: 0.65rem;
+}
+
+.amm-problem-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.45rem;
+}
+
+.amm-input {
+  width: 126px;
+  border: 1px solid var(--line, #d2d2d7);
+  border-radius: 8px;
+  padding: 0.36rem 0.6rem;
+  background: var(--bg, #fff);
+  color: var(--text, #1d1d1f);
+  font: inherit;
+  font-size: 0.86rem;
+}
+
+.amm-btn {
+  border: 0;
+  border-radius: 8px;
+  padding: 0.4rem 0.85rem;
+  background: #0e8174;
+  color: #ffffff;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.amm-btn:hover {
+  background: #0f766e;
+}
+
+.amm-feedback {
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+
+.amm-feedback.ok {
+  color: light-dark(#15803d, #4ade80);
+}
+
+.amm-feedback.err {
+  color: light-dark(#b91c1c, #fca5a5);
+}
+
+.amm-hint {
+  display: none;
+  margin-top: 0.42rem;
+  font-size: 0.82rem;
+  color: var(--text-muted, #64748b);
+}
+
+.diff-easy {
+  background: rgba(52, 199, 89, 0.16);
+  color: light-dark(#166534, #86efac);
+  border-radius: 5px;
+  padding: 0.1rem 0.4rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  margin-right: 0.4rem;
+}
+
+.diff-mid {
+  background: rgba(255, 149, 0, 0.16);
+  color: light-dark(#9a3412, #fdba74);
+  border-radius: 5px;
+  padding: 0.1rem 0.4rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  margin-right: 0.4rem;
+}
+
+.diff-hard {
+  background: rgba(255, 59, 48, 0.16);
+  color: light-dark(#991b1b, #fca5a5);
+  border-radius: 5px;
+  padding: 0.1rem 0.4rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  margin-right: 0.4rem;
+}
+
+.amm-glossary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.65rem 1.1rem;
+  margin: 0.8rem 0 0;
+}
+
+.amm-term {
+  border-bottom: 1px dashed var(--line, #d2d2d7);
+  padding-bottom: 0.5rem;
+}
+
+.amm-term dt {
+  font-weight: 800;
+  font-size: 0.86rem;
+  color: var(--text, #1d1d1f);
+}
+
+.amm-term dd {
+  margin: 0.18rem 0 0;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: var(--text-muted, #64748b);
+}
+
+.amm-k12-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin-bottom: 0.9rem;
+}
+
+.amm-k12-item {
+  border: 1px solid var(--line, #d2d2d7);
+  border-radius: 12px;
+  padding: 0.8rem 0.95rem;
+}
+
+.amm-k12-item strong {
+  display: block;
+  font-size: 0.88rem;
+  margin-bottom: 0.25rem;
+  color: light-dark(#0e8174, #2dd4bf);
+}
+
+.amm-k12-item p {
+  margin: 0;
+  font-size: 0.84rem;
+}
+
+.amm-quiz {
+  border: 1px solid rgba(20, 184, 166, 0.28);
+  border-radius: 14px;
+  padding: 0.9rem 1rem;
+  margin: 0.85rem 0;
+  background: rgba(20, 184, 166, 0.06);
+}
+
+.amm-quiz-q {
+  margin-bottom: 0.9rem;
+}
+
+.amm-quiz-q:last-child {
+  margin-bottom: 0;
+}
+
+.amm-quiz-q p {
+  font-weight: 700;
+  font-size: 0.88rem;
+  margin: 0 0 0.45rem;
+}
+
+.amm-quiz-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.amm-quiz-options button {
+  border: 1px solid rgba(20, 184, 166, 0.35);
+  border-radius: 9px;
+  padding: 0.38rem 0.72rem;
+  background: var(--surface-elevated, var(--white, #fff));
+  color: var(--text, #1d1d1f);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.amm-quiz-options button.correct {
+  background: #15803d;
+  border-color: #15803d;
+  color: #ffffff;
+}
+
+.amm-quiz-options button.wrong {
+  background: #b91c1c;
+  border-color: #b91c1c;
+  color: #ffffff;
+}
+
+.amm-quiz-explain {
+  margin-top: 0.38rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-secondary, #3f4f65);
+}
+
+.amm-footer-callout {
+  padding: 1rem 1.15rem;
+  border-radius: 14px;
+  background: #081316;
+  color: #e2e8f0;
+  border: 1px solid rgba(94, 234, 212, 0.25);
+}
+
+.amm-footer-callout p {
+  margin: 0.25rem 0;
+  color: #e2e8f0;
+  font-size: 0.9rem;
+}
+
+/* ── Responsive Breakpoints ──────────────────────────────────────────────── */
+
+@media (max-width: 960px) {
+  .amm-panel-grid,
+  .amm-ladder-grid,
+  .amm-glossary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .amm-panel-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 720px) {
+  .ll-viewport {
+    --ll-drawer-h: 16vh;
+  }
+
+  .ll-panel {
+    overflow-y: auto;
+  }
+
+  .ll-panel .ll-panel-section:nth-of-type(2) {
+    display: none;
+  }
+
+  .ll-panel .ll-tab {
+    padding: 0.32rem 0.45rem;
+    font-size: 0.58rem;
+    letter-spacing: 0.05em;
+  }
+
+  .amm-studio {
+    padding: 0.65rem;
+  }
+
+  .amm-studio-head {
+    padding-right: 0;
+  }
+
+  .amm-studio-title-wrap {
+    padding-right: 6.8rem;
+  }
+
+  .amm-tab {
+    min-height: 44px;
+    font-size: 0.76rem;
+    padding: 0.36rem 0.6rem;
+  }
+
+  .amm-canvas-box {
+    height: 220px;
+  }
+
+  .amm-two-col,
+  .amm-slider-grid,
+  .amm-readouts,
+  .amm-ladder-grid,
+  .amm-glossary,
+  .amm-k12-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .amm-dark-btn,
+  .amm-chip,
+  .amm-stop-all,
+  .amm-launch-btn,
+  .amm-btn,
+  .amm-rung,
+  .amm-quiz-options button {
+    min-height: 44px;
+  }
+}
+
+#amm-line-chips .amm-chip::before {
+  content: "";
+  display: inline-block;
+  width: .34em;
+  height: .95em;
+  margin-right: .45em;
+  vertical-align: -.12em;
+  border-radius: 2px;
+  background: var(--line-color);
+  box-shadow: 0 0 4px var(--line-color);
+}

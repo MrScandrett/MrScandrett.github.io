@@ -1,0 +1,1199 @@
+/*
+ * when-tools-think.css — Humanities Inquiry Lesson
+ * ClassroomOS · Mr. Scandrett's STEAM Lessons
+ *
+ * Uses semantic ClassroomOS tokens so all 12 themes + day/night lighting
+ * maintain WCAG AA+ contrast without sacrificing archival print clarity.
+ */
+
+:root {
+  --wtt-phil-bg: #e8eef8;
+  --wtt-phil-fg: #1c3d72;
+  --wtt-phil-bd: #b6c8e8;
+
+  --wtt-labor-bg: #f9ecdd;
+  --wtt-labor-fg: #6b3608;
+  --wtt-labor-bd: #e3c19b;
+
+  --wtt-panic-bg: #fbe6e4;
+  --wtt-panic-fg: #7e1c17;
+  --wtt-panic-bd: #e8b3ae;
+
+  --wtt-rights-bg: #e3f3eb;
+  --wtt-rights-fg: #145437;
+  --wtt-rights-bd: #a9d6bf;
+
+  --wtt-verdict-panic: #b8322a;
+  --wtt-verdict-tradeoff: #1e5ea8;
+  --wtt-verdict-urgent: #1b6d49;
+
+  --wtt-mat-bg: #f4f1ea;
+  --wtt-mat-ink: #2c261f;
+  --wtt-shadow: 0 18px 44px rgba(17, 24, 39, 0.08);
+}
+
+html[data-lighting="night"],
+html[data-theme="bark"],
+html[data-theme="vaporwave"],
+html[data-theme="mandelbrot"],
+html[data-theme="lavalamp"] {
+  --wtt-phil-bg: #1c2c44;
+  --wtt-phil-fg: #cbe0ff;
+  --wtt-phil-bd: #395580;
+
+  --wtt-labor-bg: #3b2613;
+  --wtt-labor-fg: #ffd9b3;
+  --wtt-labor-bd: #704922;
+
+  --wtt-panic-bg: #3e1918;
+  --wtt-panic-fg: #ffc9c5;
+  --wtt-panic-bd: #783330;
+
+  --wtt-rights-bg: #153427;
+  --wtt-rights-fg: #bcefd6;
+  --wtt-rights-bd: #2a634b;
+
+  --wtt-verdict-panic: #e26d66;
+  --wtt-verdict-tradeoff: #66a8f2;
+  --wtt-verdict-urgent: #4cc28b;
+
+  --wtt-shadow: 0 20px 50px rgba(0, 0, 0, 0.42);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body.wtt-page {
+  margin: 0;
+  font-family: "DM Sans", var(--font-sans), system-ui, -apple-system, sans-serif;
+  color: var(--text);
+  background: var(--bg);
+}
+
+.wtt-page .site-header,
+.wtt-page .site-footer {
+  background: var(--surface-1, var(--surface-panel, var(--bg)));
+}
+
+.wtt-page main a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.wtt-shell,
+.wtt-shell * {
+  min-width: 0;
+}
+
+.wtt-shell {
+  width: min(1140px, calc(100% - 2rem));
+  margin: 0 auto;
+  padding: 1.2rem 0 3.6rem;
+  display: grid;
+  gap: 1.25rem;
+}
+
+[id] {
+  scroll-margin-top: 84px;
+}
+
+/* ── Sub-navigation ribbon (static, sits cleanly under sticky .site-header) ── */
+.wtt-subnav {
+  background: var(--surface-1, var(--surface-panel, var(--bg)));
+  border-bottom: 1px solid var(--border-subtle, var(--line));
+}
+
+.wtt-subnav-inner {
+  width: min(1140px, calc(100% - 2rem));
+  margin: 0 auto;
+  padding: 0.5rem 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.55rem 0.9rem;
+}
+
+.wtt-back-link {
+  color: var(--text);
+  text-decoration: none;
+  font-size: 0.85rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.wtt-back-link:hover,
+.wtt-back-link:focus-visible {
+  text-decoration: underline;
+}
+
+.wtt-jump-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.wtt-jump-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.3rem 0.65rem;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle, var(--line));
+  background: var(--surface-2, var(--bg));
+  color: var(--text);
+  text-decoration: none;
+  font-size: 0.8rem;
+  font-weight: 600;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.wtt-jump-pill:hover {
+  border-color: var(--border-strong, var(--text));
+  background: var(--theme-accent-soft, var(--surface-2));
+}
+
+.wtt-progress {
+  font-family: "JetBrains Mono", var(--font-mono), monospace;
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 0.3rem 0.7rem;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong, var(--line));
+  background: var(--surface-2, var(--bg));
+  color: var(--text);
+  white-space: nowrap;
+}
+
+/* ── Base Cards & Editorial Typography ── */
+.wtt-card {
+  border-radius: 20px;
+  border: 1px solid var(--border-subtle, var(--line));
+  background: var(--surface-1, var(--surface-panel, var(--bg)));
+  box-shadow: var(--wtt-shadow);
+  padding: clamp(1.15rem, 2.5vw, 2rem);
+}
+
+.wtt-eyebrow {
+  margin: 0 0 0.45rem;
+  font-size: 0.76rem;
+  font-weight: 800;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  color: var(--text-muted, var(--text));
+}
+
+.wtt-card h1,
+.wtt-card h2,
+.wtt-card h3 {
+  font-family: "Fraunces", Georgia, serif;
+  color: var(--text);
+  line-height: 1.12;
+}
+
+.wtt-card h1 {
+  margin: 0;
+  font-size: clamp(2rem, 4.4vw, 3.25rem);
+  letter-spacing: -0.025em;
+}
+
+.wtt-card h2 {
+  margin: 0 0 0.45rem;
+  font-size: clamp(1.45rem, 2.6vw, 2rem);
+}
+
+.wtt-card h3 {
+  margin: 0 0 0.35rem;
+  font-size: clamp(1.18rem, 2vw, 1.48rem);
+}
+
+.wtt-card p {
+  line-height: 1.65;
+  color: var(--text);
+}
+
+.wtt-section-intro {
+  margin: 0 0 1.15rem;
+  max-width: 72ch;
+  color: var(--text);
+}
+
+/* ── Focus & Interactive Controls ── */
+.wtt-page :is(a, button, select, input, textarea, summary, [tabindex]):focus-visible {
+  outline: 3px solid var(--text);
+  outline-offset: 2px;
+}
+
+.wtt-btn,
+.wtt-pill-btn {
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 700;
+  min-height: 40px;
+  padding: 0.45rem 0.9rem;
+  border-radius: 999px;
+  border: 1.5px solid var(--border-strong, var(--line));
+  background: var(--surface-2, var(--bg));
+  color: var(--text);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  text-decoration: none;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease, transform 120ms ease;
+}
+
+.wtt-btn {
+  border-radius: 10px;
+}
+
+.wtt-btn:hover,
+.wtt-pill-btn:hover {
+  border-color: var(--text);
+  background: var(--theme-accent-soft, var(--surface-2));
+}
+
+.wtt-btn[aria-pressed="true"],
+.wtt-pill-btn[aria-pressed="true"],
+.wtt-btn--primary {
+  background: var(--text);
+  color: var(--bg);
+  border-color: var(--text);
+}
+
+.wtt-btn--primary:hover {
+  opacity: 0.9;
+  background: var(--text);
+  color: var(--bg);
+}
+
+/* ── Section 1: Hero ── */
+.wtt-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(250px, 0.85fr);
+  gap: 1.35rem;
+  align-items: start;
+}
+
+@media (max-width: 820px) {
+  .wtt-hero {
+    grid-template-columns: 1fr;
+  }
+}
+
+.wtt-lede {
+  margin: 0.85rem 0 0;
+  font-family: "Fraunces", Georgia, serif;
+  font-size: clamp(1.08rem, 1.7vw, 1.24rem);
+  line-height: 1.62;
+  max-width: 60ch;
+}
+
+.wtt-hero-note {
+  margin: 0.75rem 0 0;
+  max-width: 66ch;
+}
+
+.wtt-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin: 1rem 0;
+}
+
+.wtt-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.28rem 0.7rem;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle, var(--line));
+  background: var(--surface-2, var(--bg));
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.wtt-callout {
+  margin-top: 0.9rem;
+  padding: 0.85rem 1rem;
+  border-radius: 12px;
+  border: 1px solid var(--border-subtle, var(--line));
+  border-left: 5px solid var(--text);
+  background: var(--surface-2, var(--bg));
+}
+
+.wtt-callout strong {
+  display: block;
+  font-size: 0.76rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 0.25rem;
+}
+
+.wtt-callout p {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.wtt-hero-side {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.wtt-side-box {
+  padding: 0.95rem 1.05rem;
+  border-radius: 14px;
+  border: 1px solid var(--border-subtle, var(--line));
+  background: var(--surface-2, var(--bg));
+}
+
+.wtt-side-box strong {
+  display: block;
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted, var(--text));
+  margin-bottom: 0.35rem;
+}
+
+.wtt-side-box p {
+  margin: 0;
+  font-size: 0.96rem;
+}
+
+.wtt-side-list {
+  margin: 0;
+  padding-left: 1.15rem;
+  display: grid;
+  gap: 0.35rem;
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+
+/* ── Section 2: Evidence Framework ── */
+.wtt-lens-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0.85rem;
+}
+
+.wtt-lens-card {
+  padding: 1rem;
+  border-radius: 14px;
+  border: 1px solid var(--border-subtle, var(--line));
+  background: var(--surface-2, var(--bg));
+  display: grid;
+  gap: 0.55rem;
+  align-content: space-between;
+}
+
+.wtt-lens-card p {
+  margin: 0;
+  font-size: 0.92rem;
+  line-height: 1.55;
+}
+
+.wtt-lens-meta {
+  font-size: 0.8rem;
+  color: var(--text-muted, var(--text));
+}
+
+/* ── Evidence & Capacity Badges ── */
+.wtt-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.22rem 0.62rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  border: 1px solid transparent;
+  width: fit-content;
+}
+
+.wtt-tag--philosophy {
+  background: var(--wtt-phil-bg);
+  color: var(--wtt-phil-fg);
+  border-color: var(--wtt-phil-bd);
+}
+
+.wtt-tag--labor {
+  background: var(--wtt-labor-bg);
+  color: var(--wtt-labor-fg);
+  border-color: var(--wtt-labor-bd);
+}
+
+.wtt-tag--panic {
+  background: var(--wtt-panic-bg);
+  color: var(--wtt-panic-fg);
+  border-color: var(--wtt-panic-bd);
+}
+
+.wtt-tag--rights {
+  background: var(--wtt-rights-bg);
+  color: var(--wtt-rights-fg);
+  border-color: var(--wtt-rights-bd);
+}
+
+.wtt-tag--capacity {
+  background: var(--surface-1, var(--bg));
+  color: var(--text);
+  border-color: var(--border-strong, var(--line));
+}
+
+/* ── Section 3: Timeline Toolbar & Pattern Ledger ── */
+.wtt-toolbar {
+  display: grid;
+  gap: 0.85rem;
+  padding: 1rem;
+  border-radius: 14px;
+  border: 1px solid var(--border-subtle, var(--line));
+  background: var(--surface-2, var(--bg));
+  margin-bottom: 1rem;
+}
+
+.wtt-filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.wtt-filter-label {
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted, var(--text));
+  margin-right: 0.2rem;
+}
+
+.wtt-toolbar-bottom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--border-subtle, var(--line));
+}
+
+.wtt-select-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.wtt-select-group label {
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+
+.wtt-select,
+.wtt-input {
+  font: inherit;
+  font-size: 0.92rem;
+  min-height: 40px;
+  padding: 0.42rem 0.7rem;
+  border-radius: 10px;
+  border: 1.5px solid var(--border-strong, var(--line));
+  background: var(--surface-1, var(--bg));
+  color: var(--text);
+}
+
+.wtt-era-jumps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.7rem;
+  font-size: 0.85rem;
+}
+
+.wtt-filter-status-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.9rem;
+}
+
+.wtt-filter-status {
+  margin: 0;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--text-muted, var(--text));
+}
+
+/* ── Verdict Pattern Ledger ── */
+.wtt-ledger {
+  padding: 0.95rem 1.05rem;
+  border-radius: 14px;
+  border: 1px solid var(--border-subtle, var(--line));
+  background: var(--surface-2, var(--bg));
+  margin-bottom: 1.35rem;
+  display: grid;
+  gap: 0.65rem;
+}
+
+.wtt-ledger-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.wtt-ledger-head strong {
+  font-size: 0.88rem;
+}
+
+.wtt-ledger-bar {
+  display: flex;
+  height: 10px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--border-subtle, var(--line));
+}
+
+.wtt-ledger-seg {
+  height: 100%;
+  transition: width 220ms ease;
+}
+
+.wtt-ledger-seg--panic { background: var(--wtt-verdict-panic); }
+.wtt-ledger-seg--tradeoff { background: var(--wtt-verdict-tradeoff); }
+.wtt-ledger-seg--urgent { background: var(--wtt-verdict-urgent); }
+
+.wtt-ledger-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.1rem;
+  font-size: 0.84rem;
+}
+
+.wtt-ledger-dot {
+  display: inline-block;
+  width: 0.65rem;
+  height: 0.65rem;
+  border-radius: 50%;
+  margin-right: 0.35rem;
+  vertical-align: middle;
+}
+
+.wtt-ledger-dot--panic { background: var(--wtt-verdict-panic); }
+.wtt-ledger-dot--tradeoff { background: var(--wtt-verdict-tradeoff); }
+.wtt-ledger-dot--urgent { background: var(--wtt-verdict-urgent); }
+
+.wtt-ledger-summary {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--text);
+}
+
+/* ── Timeline Case List ── */
+.wtt-cases {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 1.35rem;
+}
+
+.wtt-case {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(260px, 0.95fr);
+  gap: 1.25rem;
+  padding: 1.2rem;
+  border-radius: 16px;
+  border: 1px solid var(--border-subtle, var(--line));
+  border-left: 5px solid var(--border-strong, var(--text));
+  background: var(--surface-2, var(--bg));
+  align-items: start;
+}
+
+.wtt-case[hidden] {
+  display: none !important;
+}
+
+@media (max-width: 820px) {
+  .wtt-case {
+    grid-template-columns: 1fr;
+  }
+}
+
+.wtt-case-body {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.wtt-case-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.wtt-era {
+  font-family: "JetBrains Mono", var(--font-mono), monospace;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--text);
+}
+
+.wtt-case h3 {
+  margin: 0;
+  font-size: clamp(1.25rem, 2.2vw, 1.6rem);
+}
+
+.wtt-case-copy {
+  margin: 0;
+  max-width: 68ch;
+}
+
+.wtt-aftermath {
+  padding: 0.75rem 0.9rem;
+  border-radius: 10px;
+  border: 1px solid var(--border-subtle, var(--line));
+  background: var(--surface-1, var(--bg));
+  font-size: 0.92rem;
+  line-height: 1.55;
+}
+
+.wtt-aftermath strong {
+  display: inline-block;
+  margin-right: 0.35rem;
+  font-size: 0.8rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.wtt-case details {
+  border-top: 1px solid var(--border-subtle, var(--line));
+  border-bottom: 1px solid var(--border-subtle, var(--line));
+  padding: 0.55rem 0;
+}
+
+.wtt-case summary {
+  cursor: pointer;
+  font-weight: 700;
+  padding: 0.25rem 0;
+}
+
+.wtt-case details p {
+  margin: 0.5rem 0 0.2rem;
+  font-size: 0.94rem;
+}
+
+.wtt-verdict-box {
+  display: grid;
+  gap: 0.45rem;
+}
+
+.wtt-verdict-label {
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted, var(--text));
+}
+
+.wtt-verdict-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.wtt-verdict-btn {
+  font-size: 0.82rem;
+  min-height: 36px;
+  padding: 0.32rem 0.75rem;
+}
+
+.wtt-verdict-note {
+  margin: 0;
+  font-size: 0.88rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 8px;
+  border-left: 3px solid var(--text);
+  background: var(--surface-1, var(--bg));
+}
+
+.wtt-verdict-note[hidden] {
+  display: none;
+}
+
+.wtt-source-link {
+  font-size: 0.88rem;
+  font-weight: 700;
+  width: fit-content;
+}
+
+/* ── Figures & Archival Mat (keeps transparent ink woodcuts/diagrams legible in dark themes) ── */
+.wtt-figure {
+  margin: 0;
+  display: grid;
+  gap: 0.6rem;
+}
+
+.wtt-figure-frame {
+  background: var(--wtt-mat-bg);
+  border: 1px solid var(--border-subtle, var(--line));
+  border-radius: 12px;
+  padding: 0.45rem;
+}
+
+.wtt-figure img {
+  display: block;
+  width: 100%;
+  height: clamp(12.5rem, 26vw, 19rem);
+  object-fit: contain;
+  cursor: zoom-in;
+}
+
+.wtt-figure figcaption {
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: var(--text);
+}
+
+.wtt-figure .plate-kind {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted, var(--text));
+  margin-bottom: 0.2rem;
+}
+
+.wtt-figure .plate-credit {
+  display: block;
+  margin-top: 0.3rem;
+  font-size: 0.8rem;
+  color: var(--text-muted, var(--text));
+}
+
+.wtt-empty {
+  padding: 1.5rem;
+  border-radius: 14px;
+  border: 1.5px dashed var(--border-strong, var(--line));
+  text-align: center;
+  display: grid;
+  gap: 0.75rem;
+  justify-items: center;
+}
+
+.wtt-empty[hidden] {
+  display: none;
+}
+
+/* ── Section 4: Pattern Mirror Lab (Mini-ELIZA X-Ray) ── */
+.wtt-prompt-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-bottom: 0.85rem;
+}
+
+.wtt-mirror-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  align-items: center;
+  margin-bottom: 1rem;
+}
+
+.wtt-mirror-form label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+
+.wtt-mirror-form .wtt-input {
+  flex: 1 1 260px;
+}
+
+.wtt-mirror-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+@media (max-width: 780px) {
+  .wtt-mirror-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.wtt-mirror-panel {
+  padding: 1rem 1.1rem;
+  border-radius: 14px;
+  border: 1px solid var(--border-subtle, var(--line));
+  background: var(--surface-2, var(--bg));
+  display: grid;
+  gap: 0.65rem;
+  align-content: start;
+}
+
+.wtt-mirror-bubble {
+  padding: 0.8rem 0.95rem;
+  border-radius: 12px;
+  border: 1px solid var(--border-strong, var(--line));
+  background: var(--surface-1, var(--bg));
+  font-family: "Fraunces", Georgia, serif;
+  font-size: 1.08rem;
+  line-height: 1.45;
+}
+
+.wtt-xray {
+  margin: 0;
+  padding: 0.75rem 0.85rem;
+  border-radius: 10px;
+  border: 1px solid var(--border-subtle, var(--line));
+  background: var(--surface-1, var(--bg));
+  font-family: "JetBrains Mono", var(--font-mono), monospace;
+  font-size: 0.8rem;
+  line-height: 1.55;
+  display: grid;
+  gap: 0.25rem;
+}
+
+.wtt-human-list {
+  margin: 0;
+  padding-left: 1.15rem;
+  display: grid;
+  gap: 0.5rem;
+  font-size: 0.94rem;
+  line-height: 1.55;
+}
+
+.wtt-lab-footer {
+  margin-top: 0.95rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  font-size: 0.9rem;
+}
+
+/* ── Section 5: Cross-Era Dialogue Builder ── */
+.wtt-pair-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-bottom: 0.9rem;
+}
+
+.wtt-pair-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.75rem;
+  padding: 0.9rem 1rem;
+  border-radius: 14px;
+  border: 1px solid var(--border-subtle, var(--line));
+  background: var(--surface-2, var(--bg));
+  margin-bottom: 1rem;
+}
+
+.wtt-field {
+  display: grid;
+  gap: 0.3rem;
+  flex: 1 1 220px;
+}
+
+.wtt-field label {
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted, var(--text));
+}
+
+.wtt-pair-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+@media (max-width: 760px) {
+  .wtt-pair-cards {
+    grid-template-columns: 1fr;
+  }
+}
+
+.wtt-critic-card {
+  padding: 1rem 1.1rem;
+  border-radius: 14px;
+  border: 1px solid var(--border-subtle, var(--line));
+  border-top: 5px solid var(--text);
+  background: var(--surface-2, var(--bg));
+  display: grid;
+  gap: 0.5rem;
+  align-content: start;
+}
+
+.wtt-critic-card p {
+  margin: 0;
+  font-size: 0.94rem;
+}
+
+.wtt-synthesis {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.85rem;
+}
+
+@media (max-width: 820px) {
+  .wtt-synthesis {
+    grid-template-columns: 1fr;
+  }
+}
+
+.wtt-synth-box {
+  padding: 0.9rem 1rem;
+  border-radius: 12px;
+  border: 1px solid var(--border-subtle, var(--line));
+  background: var(--surface-2, var(--bg));
+}
+
+.wtt-synth-box strong {
+  display: block;
+  font-size: 0.76rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted, var(--text));
+  margin-bottom: 0.3rem;
+}
+
+.wtt-synth-box p {
+  margin: 0;
+  font-size: 0.93rem;
+  line-height: 1.55;
+}
+
+/* ── Section 6 & 7: Check & Tool Charter Exit Ticket ── */
+.wtt-charter-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.85rem;
+  margin-bottom: 1rem;
+}
+
+@media (max-width: 720px) {
+  .wtt-charter-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.wtt-charter-field {
+  display: grid;
+  gap: 0.3rem;
+}
+
+.wtt-charter-field--wide {
+  grid-column: 1 / -1;
+}
+
+.wtt-charter-field label {
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.wtt-charter-preview {
+  padding: 1rem 1.15rem;
+  border-radius: 14px;
+  border: 1.5px solid var(--border-strong, var(--line));
+  background: var(--surface-2, var(--bg));
+  font-family: "Fraunces", Georgia, serif;
+  font-size: 1.06rem;
+  line-height: 1.6;
+  margin-bottom: 0.85rem;
+}
+
+.wtt-charter-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.wtt-copy-status {
+  font-size: 0.86rem;
+  font-weight: 700;
+}
+
+/* ── Section 8: Related Lessons ── */
+.wtt-related-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0.85rem;
+}
+
+.wtt-related-card {
+  display: grid;
+  gap: 0.3rem;
+  padding: 0.95rem 1rem;
+  border-radius: 14px;
+  border: 1px solid var(--border-subtle, var(--line));
+  background: var(--surface-2, var(--bg));
+  text-decoration: none !important;
+  color: var(--text);
+  transition: border-color 140ms ease, transform 140ms ease;
+}
+
+.wtt-related-card:hover {
+  border-color: var(--text);
+  transform: translateY(-2px);
+}
+
+.wtt-related-kicker {
+  font-size: 0.74rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted, var(--text));
+}
+
+.wtt-related-card strong {
+  font-size: 1rem;
+}
+
+.wtt-related-card span:last-child {
+  font-size: 0.88rem;
+  line-height: 1.45;
+  color: var(--text-muted, var(--text));
+}
+
+/* ── Print Handout Rules ── */
+@media print {
+  .wtt-subnav,
+  .wtt-toolbar,
+  .wtt-verdict-box,
+  .wtt-prompt-chips,
+  .wtt-mirror-form,
+  .wtt-pair-presets,
+  .wtt-pair-controls,
+  .wtt-charter-actions,
+  .wtt-lens-card .wtt-btn,
+  .wtt-ledger-head .wtt-btn,
+  .wtt-lab-footer,
+  .wtt-empty {
+    display: none !important;
+  }
+
+  .wtt-case[hidden] {
+    display: grid !important;
+  }
+
+  .wtt-card,
+  .wtt-case,
+  .wtt-critic-card,
+  .wtt-synth-box,
+  .wtt-mirror-panel {
+    box-shadow: none !important;
+    background: #fff !important;
+    color: #111 !important;
+    border-color: #cbd5e1 !important;
+    break-inside: avoid;
+  }
+
+  .wtt-figure img {
+    height: auto;
+    max-height: 2.2in;
+  }
+
+  .wtt-case details[open] p,
+  .wtt-case details p {
+    display: block !important;
+  }
+
+  .wtt-charter-field input {
+    border: 0 !important;
+    border-bottom: 1.5px solid #111 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+  }
+}
+
+/* Exhibition cover and reading plates */
+.wtt-cover-plate {
+  margin: 0;
+  overflow: hidden;
+  border-radius: 4px;
+  background: #242b29;
+  color: #fff8e8;
+  cursor: zoom-in;
+}
+.wtt-cover-plate img {
+  display: block;
+  width: 100%;
+  height: clamp(9rem, 17vw, 13rem);
+  object-fit: contain;
+  padding: .8rem;
+}
+.wtt-cover-plate figcaption {
+  padding: .8rem 1rem;
+  border-top: 1px solid #687069;
+  font: 1.05rem/1.4 Georgia, serif;
+  color: inherit;
+}
+.wtt-cover-plate small {
+  display: block;
+  margin-top: .4rem;
+  font: .75rem/1.45 system-ui, sans-serif;
+}
+.wtt-objectives summary {
+  cursor: pointer;
+  padding: .7rem 0;
+  font-weight: 700;
+}
+@media screen {
+  .wtt-hero {
+    gap: clamp(1rem, 4vw, 3.5rem);
+    border-top: 5px solid #ab7950;
+    border-radius: 4px 4px 14px 14px;
+  }
+  .wtt-hero h1 {
+    max-width: 12ch;
+    margin-block: .35em;
+    font-size: clamp(3rem, 6vw, 5.25rem);
+    line-height: .98;
+    letter-spacing: -.05em;
+    text-wrap: balance;
+  }
+  .wtt-hero .wtt-lede {
+    font-size: clamp(1.15rem, 1.8vw, 1.45rem);
+    line-height: 1.45;
+  }
+  .wtt-card h2, .wtt-case h3 { text-wrap: balance; }
+  .wtt-case {
+    border-radius: 4px;
+    border-left-color: var(--case-rule);
+    padding: clamp(1rem, 2.4vw, 2rem);
+  }
+  .wtt-case[data-evidence="philosophy"] { --case-rule: var(--wtt-phil-fg); }
+  .wtt-case[data-evidence="labor"] { --case-rule: var(--wtt-labor-fg); }
+  .wtt-case[data-evidence="panic"] { --case-rule: var(--wtt-panic-fg); }
+  .wtt-case[data-evidence="rights"] { --case-rule: var(--wtt-rights-fg); }
+  .wtt-case-meta .wtt-era {
+    flex-basis: 100%;
+    color: var(--text);
+    font-size: .95rem;
+  }
+  .wtt-case-copy, .wtt-hero-note { line-height: 1.65; }
+}

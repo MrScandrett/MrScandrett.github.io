@@ -5,159 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Physics of Music · Mr. Scandrett's ClassroomOS</title>
   <link rel="icon" type="image/svg+xml" href="../../../assets/images/favicon.svg" />
-  <meta name="description" content="Physics Lesson 14 — from the first musical scales to equal temperament: harmonics, resonance, ratios, tuning systems, and the ancient idea of the music of the spheres." />
+  <meta name="description" content="Physics Lesson 14 — interactive plucked-string wave simulation, Fourier oscilloscope/synthesizer, tuning ratios, resonance lab, and the physics behind musical sound." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="../../../assets/css/classroom-home.css" />
   <link rel="stylesheet" href="../../../assets/css/lesson-layout.css" />
-  <style>
-    .music-page { padding-bottom: 0; }
-    .ll-viewport { --ll-panel-w: 280px; --ll-accent: #14b8a6; --ll-tab-active: #14b8a6; --ll-tab-active-bg: rgba(20,184,166,0.12); }
-    .music-hero { padding: 0.4rem 0 1.3rem; }
-    .music-hero h1 { max-width: 34ch; margin: 0; font-size: clamp(1.55rem,3.5vw,2.35rem); letter-spacing: -0.03em; }
-    .music-meta { display:flex; flex-wrap:wrap; gap:0.4rem 0.7rem; margin:0.55rem 0 0; font-size:0.82rem; color: var(--text-muted, #64748b); }
-    .music-meta .dot { width:3px; height:3px; border-radius:50%; background:currentColor; opacity:0.42; display:inline-block; align-self:center; }
-    .music-lede { margin:0.7rem 0 0; max-width:72ch; color: var(--text-secondary, #3f4f65); font-size:0.96rem; line-height:1.62; }
-    [data-lighting="night"] .music-lede,
-    [data-theme="vaporwave"] .music-lede,
-    [data-theme="bark"] .music-lede { color:rgba(245,245,247,0.72); }
-    .music-card { background:var(--white,#fff); border:1px solid var(--line,#d2d2d7); border-left:3.5px solid var(--card-accent,#14b8a6); border-radius:var(--radius,18px); box-shadow:var(--shadow,0 12px 34px rgba(0,0,0,0.08)); padding:1.2rem 1.4rem; margin-bottom:1rem; }
-    [data-lighting="night"] .music-card,
-    [data-theme="vaporwave"] .music-card,
-    [data-theme="bark"] .music-card { background:#2c2c2e; }
-    .music-card h2 { margin:0 0 0.55rem; font-size:1.2rem; letter-spacing:-0.02em; }
-    .music-card h3 { margin:0.95rem 0 0.32rem; font-size:1rem; }
-    .music-card p, .music-card li { color: var(--text-secondary, #3f4f65); font-size:0.88rem; line-height:1.65; margin:0 0 0.6rem; }
-    [data-lighting="night"] .music-card p,
-    [data-theme="vaporwave"] .music-card p,
-    [data-theme="bark"] .music-card p,
-    [data-lighting="night"] .music-card li,
-    [data-theme="vaporwave"] .music-card li,
-    [data-theme="bark"] .music-card li { color:rgba(245,245,247,0.72); }
-    .music-card p:last-child { margin-bottom:0; }
-    .music-card ul { margin:0.4rem 0 0; padding-left:1.35rem; }
-    .music-callout { border-radius:12px; padding:0.85rem 1rem; margin:0.8rem 0; font-size:0.84rem; line-height:1.6; background:rgba(20,184,166,0.1); border-left:3px solid #14b8a6; }
-    .music-formula { display:grid; gap:0.25rem; text-align:center; margin:0.85rem 0; padding:1rem; border-radius:14px; border:1px solid rgba(20,184,166,0.25); background:linear-gradient(135deg,rgba(20,184,166,0.08),rgba(99,102,241,0.06)); }
-    .music-formula strong { font-family:"IBM Plex Mono",ui-monospace,monospace; font-size:clamp(1rem,2.5vw,1.35rem); color:var(--text,#1d1d1f); }
-    .music-formula span { font-size:0.8rem; color: var(--text-muted, #64748b); }
-    .music-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0.7rem; margin:0.85rem 0; }
-    .music-mini { border:1px solid var(--line,#d2d2d7); border-radius:12px; padding:0.82rem; background:rgba(20,184,166,0.04); }
-    [data-lighting="night"] .music-mini,
-    [data-theme="vaporwave"] .music-mini,
-    [data-theme="bark"] .music-mini { background:rgba(20,184,166,0.08); }
-    .music-mini strong { display:block; font-size:0.86rem; margin-bottom:0.2rem; color:var(--text,#1d1d1f); }
-    .music-mini small { display:block; font-size:0.78rem; line-height:1.5; color: var(--text-muted, #64748b); }
-    [data-lighting="night"] .music-mini strong,
-    [data-theme="vaporwave"] .music-mini strong,
-    [data-theme="bark"] .music-mini strong { color:#f8fafc; }
-    .music-lab { border-radius:20px; overflow:hidden; margin:0.9rem 0; border:1px solid rgba(148,163,184,0.2); background:radial-gradient(circle at 20% 0%,rgba(20,184,166,0.22),transparent 45%),linear-gradient(180deg,#0f172a,#020617); color:#e2e8f0; box-shadow:0 18px 44px rgba(2,6,23,0.26); }
-    .music-stage { padding:1rem; }
-    #music-canvas, #interference-canvas { width:100%; height:260px; display:block; border-radius:14px; background:rgba(0,0,0,0.24); border:1px solid rgba(255,255,255,0.08); }
-    #music-canvas { cursor:grab; touch-action:none; }
-    #music-canvas:active { cursor:grabbing; }
-    #music-harmonics-canvas { width:100%; height:64px; display:block; margin-top:0.6rem; border-radius:12px; background:rgba(0,0,0,0.24); border:1px solid rgba(255,255,255,0.08); }
-    .music-controls { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:0.7rem; padding:0 1rem 1rem; }
-    .music-control { display:flex; flex-direction:column; gap:0.35rem; }
-    .music-control label { font-size:0.68rem; font-weight:800; letter-spacing:0.1em; text-transform:uppercase; color: var(--text-muted, #64748b); }
-    .music-control input, .music-control select { accent-color:#14b8a6; border:1px solid rgba(255,255,255,0.14); border-radius:10px; background:rgba(15,23,42,0.72); color:#f8fafc; padding:0.4rem 0.55rem; font:inherit; font-size:0.84rem; }
-    .music-readouts { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:0.65rem; padding:1rem; border-top:1px solid rgba(148,163,184,0.14); background:rgba(2,6,23,0.72); }
-    .music-stat { border:1px solid rgba(148,163,184,0.16); border-radius:12px; padding:0.75rem; background:rgba(15,23,42,0.62); }
-    .music-stat span { display:block; font-size:0.64rem; font-weight:800; letter-spacing:0.1em; text-transform:uppercase; color: var(--text-muted, #64748b); margin-bottom:0.25rem; }
-    .music-stat strong { color:#f8fafc; font-size:0.94rem; }
-    .music-lab-title { display:flex; justify-content:space-between; align-items:flex-start; gap:1rem; flex-wrap:wrap; padding:1rem 1rem 0; }
-    .music-lab-title h3 { margin:0; color:#f8fafc; font-size:1.05rem; }
-    .music-lab-title p { margin:0.25rem 0 0; color: var(--text-muted, #64748b); font-size:0.8rem; line-height:1.45; max-width:68ch; }
-    .music-panel-actions { display:flex; flex-wrap:wrap; gap:0.5rem; }
-    .music-dark-btn { border:1px solid rgba(255,255,255,0.16); border-radius:10px; padding:0.45rem 0.7rem; background:rgba(15,23,42,0.76); color:#f8fafc; font-weight:800; font-size:0.8rem; cursor:pointer; }
-    .music-dark-btn:hover, .music-dark-btn.active { background:#14b8a6; border-color:#5eead4; color:#042f2e; }
-    .music-scope-grid { display:grid; grid-template-columns:1fr 1fr; gap:0.85rem; padding:1rem; }
-    .music-scope-pane { min-width:0; }
-    .music-scope-pane canvas { width:100%; height:220px; display:block; border-radius:14px; background:#020617; border:1px solid rgba(255,255,255,0.08); }
-    .music-pane-label { display:flex; justify-content:space-between; gap:0.75rem; color: var(--text-muted, #64748b); font-size:0.68rem; font-weight:800; letter-spacing:0.1em; text-transform:uppercase; margin-bottom:0.35rem; }
-    .music-mode-grid { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:0.6rem; padding:0 1rem 1rem; }
-    .music-mode-btn { border:1px solid rgba(148,163,184,0.18); border-radius:12px; background:rgba(15,23,42,0.64); color:#e2e8f0; padding:0.65rem; text-align:left; cursor:pointer; font:inherit; }
-    .music-mode-btn strong { display:block; font-size:0.78rem; margin-bottom:0.2rem; }
-    .music-mode-btn small { display:block; color: var(--text-muted, #64748b); font-size:0.68rem; line-height:1.35; }
-    .music-mode-btn:hover, .music-mode-btn.active { border-color:#5eead4; background:rgba(20,184,166,0.18); }
-    .music-equation-art { display:grid; grid-template-columns:1fr 1fr; gap:0.75rem; margin:0.85rem 0; }
-    .music-equation-card { border:1px solid rgba(20,184,166,0.22); border-radius:14px; padding:0.9rem; background:linear-gradient(135deg,rgba(20,184,166,0.08),rgba(14,165,233,0.06)); }
-    .music-equation-card strong { display:block; font-family:"IBM Plex Mono",ui-monospace,monospace; font-size:1.05rem; margin-bottom:0.3rem; color:var(--text,#1d1d1f); }
-    .music-equation-card svg { width:100%; height:92px; display:block; }
-    .music-timeline { display:grid; gap:0.55rem; margin:0.85rem 0; }
-    .music-era { display:grid; grid-template-columns:130px 1fr; gap:0.75rem; align-items:start; border:1px solid var(--line,#d2d2d7); border-radius:12px; padding:0.75rem; }
-    .music-era time { font-weight:800; color:#0e8174; font-size:0.82rem; }
-:where(html[data-lighting="night"]) .music-era time { color: #14b8a6; }
-@media (prefers-color-scheme: dark) { :where(html:not([data-lighting])) .music-era time { color: #14b8a6; } }
-    .music-era strong { display:block; font-size:0.86rem; margin-bottom:0.15rem; }
-    .music-era small { display:block; color: var(--text-muted, #64748b); line-height:1.45; }
-    .music-instrument-grid, .music-experiment-grid, .music-bio-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:0.7rem; margin:0.85rem 0; }
-    .music-cutaway, .music-experiment, .music-bio { border:1px solid var(--line,#d2d2d7); border-radius:12px; padding:0.85rem; background:rgba(15,23,42,0.03); }
-    [data-lighting="night"] .music-cutaway,
-    [data-theme="vaporwave"] .music-cutaway,
-    [data-theme="bark"] .music-cutaway,
-    [data-lighting="night"] .music-experiment,
-    [data-theme="vaporwave"] .music-experiment,
-    [data-theme="bark"] .music-experiment,
-    [data-lighting="night"] .music-bio,
-    [data-theme="vaporwave"] .music-bio,
-    [data-theme="bark"] .music-bio { background:rgba(255,255,255,0.04); }
-    .music-icon { font-size:1.45rem; margin-bottom:0.25rem; }
-    .music-cutaway strong, .music-experiment strong, .music-bio strong { display:block; font-size:0.86rem; margin-bottom:0.22rem; }
-    .music-cutaway small, .music-experiment small, .music-bio small { display:block; color: var(--text-muted, #64748b); font-size:0.76rem; line-height:1.48; }
-    .music-prediction { border:1px solid rgba(245,158,11,0.28); border-radius:14px; padding:0.9rem; margin:0.85rem 0; background:rgba(245,158,11,0.08); }
-    .music-prediction h3 { margin-top:0; }
-    .music-predict-buttons { display:flex; flex-wrap:wrap; gap:0.5rem; margin:0.5rem 0; }
-    .music-predict-buttons button { border:1px solid rgba(245,158,11,0.35); border-radius:9px; padding:0.38rem 0.65rem; background:var(--white,#fff); color:var(--text,#1d1d1f); font-weight:700; cursor:pointer; }
-    .music-predict-buttons button:hover { background:#f59e0b; color:#111827; }
-    .music-answer { min-height:1.4rem; font-size:0.82rem; font-weight:700; color:#b45309; }
-    .music-sim-note { margin:0.7rem 1rem 1rem; color: var(--text-muted, #64748b); font-size:0.76rem; line-height:1.45; }
-    .music-practice .music-problem { border:1px solid var(--line,#d2d2d7); border-radius:12px; padding:0.9rem 1rem; margin-bottom:0.7rem; }
-    .music-row { display:flex; align-items:center; flex-wrap:wrap; gap:0.5rem; }
-    .music-input { width:116px; border:1px solid var(--line,#d2d2d7); border-radius:8px; padding:0.35rem 0.6rem; background:var(--white,#fff); color:var(--text,#1d1d1f); }
-    .music-btn { border:0; border-radius:8px; padding:0.38rem 0.85rem; background:#0e8174; color:white; font-weight:700; cursor:pointer; }
-    .music-feedback { font-size:0.82rem; font-weight:700; }
-    .music-feedback.ok { color:#16a34a; }
-    .music-feedback.err { color:#dc2626; }
-    .music-hint { display:none; margin-top:0.4rem; font-size:0.78rem; color: var(--text-muted, #64748b); }
-    .diff-easy { background:rgba(52,199,89,0.15); color:#248a3d; border-radius:5px; padding:0.1rem 0.4rem; font-size:0.72rem; font-weight:700; margin-right:0.4rem; }
-    .diff-mid { background:rgba(255,149,0,0.15); color:#c07000; border-radius:5px; padding:0.1rem 0.4rem; font-size:0.72rem; font-weight:700; margin-right:0.4rem; }
-    .diff-hard { background:rgba(255,59,48,0.15); color:#c0292b; border-radius:5px; padding:0.1rem 0.4rem; font-size:0.72rem; font-weight:700; margin-right:0.4rem; }
-    .music-glossary { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0.55rem 1.2rem; margin:0.85rem 0; }
-    .music-term { border-bottom:1px dashed var(--line,#d2d2d7); padding-bottom:0.5rem; }
-    .music-term dt { font-weight:800; font-size:0.86rem; color:var(--text,#1d1d1f); }
-    .music-term dd { margin:0.15rem 0 0; font-size:0.82rem; line-height:1.5; color: var(--text-muted, #64748b); }
-    [data-lighting="night"] .music-term dt,
-    [data-theme="vaporwave"] .music-term dt,
-    [data-theme="bark"] .music-term dt { color:#f8fafc; }
-    .music-summary-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:0.7rem; margin:0.85rem 0; }
-    .music-summary-item { border:1px solid var(--line,#d2d2d7); border-radius:12px; padding:0.85rem; }
-    .music-summary-item strong { display:block; font-size:0.86rem; margin-bottom:0.25rem; color:#0e8174; }
-:where(html[data-lighting="night"]) .music-summary-item strong { color: #14b8a6; }
-@media (prefers-color-scheme: dark) { :where(html:not([data-lighting])) .music-summary-item strong { color: #14b8a6; } }
-    .music-summary-item small { display:block; color: var(--text-muted, #64748b); font-size:0.78rem; line-height:1.5; }
-    .music-review-quiz { border:1px solid rgba(20,184,166,0.28); border-radius:14px; padding:0.9rem 1rem; margin:0.85rem 0; background:rgba(20,184,166,0.06); }
-    .music-review-q { margin-bottom:0.85rem; }
-    .music-review-q:last-child { margin-bottom:0; }
-    .music-review-q p { font-weight:700; font-size:0.86rem; margin:0 0 0.4rem; }
-    .music-review-options { display:flex; flex-wrap:wrap; gap:0.45rem; }
-    .music-review-options button { border:1px solid rgba(20,184,166,0.35); border-radius:9px; padding:0.36rem 0.65rem; background:var(--white,#fff); color:var(--text,#1d1d1f); font-size:0.8rem; font-weight:600; cursor:pointer; }
-    .music-review-options button.correct { background:#16a34a; border-color:#16a34a; color:#fff; }
-    .music-review-options button.wrong { background:#dc2626; border-color:#dc2626; color:#fff; }
-    @media (max-width:720px) {
-      .ll-viewport { --ll-drawer-h: 16vh; }
-      .ll-panel { overflow-y:auto; }
-      .ll-panel .ll-panel-section:nth-of-type(2) { display:none; }
-      .ll-panel .ll-tab { padding:0.32rem 0.45rem; font-size:0.58rem; letter-spacing:0.05em; }
-      .music-grid, .music-controls, .music-readouts, .music-scope-grid, .music-mode-grid, .music-equation-art, .music-instrument-grid, .music-experiment-grid, .music-bio-grid, .music-glossary, .music-summary-grid { grid-template-columns:1fr; }
-      .music-era { grid-template-columns:1fr; }
-      #music-canvas, #interference-canvas { height:220px; }
-      #music-harmonics-canvas { height:52px; }
-    }
-  </style>
   <link rel="stylesheet" href="../../../assets/css/music-notation.css" />
-  <script src="../../../assets/js/music-notation.js"></script>
   <link rel="stylesheet" href="../../../assets/css/creation-app.css" />
+  <link rel="stylesheet" href="../../../assets/css/lessons/physics-of-music.css" />
+  <script src="../../../assets/js/music-notation.js"></script>
 </head>
 <body class="theme-liquid-woodland theme-steam">
   <a class="skip-link" href="#main-content">Skip to content</a>
@@ -181,9 +38,288 @@
   <div class="ll-stage">
     <div class="ll-sim">
       <main id="main-content" class="music-page">
-        <section class="hero music-hero">
-          <p class="eyebrow">Physics · Lesson 14</p>
-          <h1>Physics of Music</h1>
+
+        <section class="pom-studio" id="pom-studio" data-creation-app data-creation-fit aria-labelledby="pom-studio-title">
+          <div class="pom-studio-head">
+            <div class="pom-studio-title-wrap">
+              <p class="eyebrow">Physics · Lesson 14 · Interactive Acoustics Studio</p>
+              <h1 id="pom-studio-title">Physics of Music</h1>
+            </div>
+            <div class="pom-global-audio">
+              <label class="pom-master-wrap" for="pom-master-vol">
+                <span>Level</span>
+                <input id="pom-master-vol" type="range" min="0" max="100" value="55" />
+                <output id="pom-master-out" for="pom-master-vol">55%</output>
+              </label>
+              <button type="button" class="pom-stop-all" id="pom-stop-all" disabled>Stop Sound</button>
+              <span class="pom-status-pill" id="pom-audio-status" role="status">Audio ready</span>
+            </div>
+          </div>
+
+          <div id="pom-studio-primary" data-creation-primary data-no-glossary>
+            <div class="pom-tabs" role="tablist" aria-label="Acoustics lab stations">
+              <button type="button" class="pom-tab" role="tab" id="pom-tab-string" aria-controls="pom-panel-string" aria-selected="true" data-tab="string">1. Pythagorean Monochord</button>
+              <button type="button" class="pom-tab" role="tab" id="pom-tab-scope" aria-controls="pom-panel-scope" aria-selected="false" tabindex="-1" data-tab="scope">2. Scope &amp; Fourier</button>
+              <button type="button" class="pom-tab" role="tab" id="pom-tab-tuning" aria-controls="pom-panel-tuning" aria-selected="false" tabindex="-1" data-tab="tuning">3. Tuning &amp; Ratios</button>
+              <button type="button" class="pom-tab" role="tab" id="pom-tab-resonance" aria-controls="pom-panel-resonance" aria-selected="false" tabindex="-1" data-tab="resonance">4. Interference &amp; Resonance</button>
+            </div>
+
+            <!-- Tab 1: Pythagorean Monochord -->
+            <div class="pom-panel" id="pom-panel-string" role="tabpanel" aria-labelledby="pom-tab-string" data-panel="string">
+              <div class="pom-panel-grid">
+                <div class="pom-visual-col">
+                  <div class="pom-canvas-box pom-string-box">
+                    <canvas id="music-canvas" aria-label="Pythagorean monochord soundbox with draggable wooden bridge and vibrating string"></canvas>
+                  </div>
+                  <div class="pom-pane-label">
+                    <span>Live Harmonic Content</span>
+                    <span>Drag wooden bridge to set ratio · pluck either side of the bridge</span>
+                  </div>
+                  <div class="pom-canvas-box pom-harmonics-box">
+                    <canvas id="music-harmonics-canvas" aria-label="Live bar chart of harmonic amplitudes present in the string"></canvas>
+                  </div>
+                </div>
+                <div class="pom-controls-col">
+                  <div class="pom-control">
+                    <div class="pom-control-head"><span>Instrument Presets</span></div>
+                    <div class="pom-chip-group">
+                      <button type="button" class="pom-chip active" data-string-preset="a3" aria-pressed="true">Monochord A3</button>
+                      <button type="button" class="pom-chip" data-string-preset="guitar-e" aria-pressed="false">Guitar E2</button>
+                      <button type="button" class="pom-chip" data-string-preset="violin-g" aria-pressed="false">Violin G3</button>
+                      <button type="button" class="pom-chip" data-string-preset="bass-e" aria-pressed="false">Bass E1</button>
+                    </div>
+                  </div>
+                  <div class="pom-control">
+                    <div class="pom-control-head"><span>Bridge Ratio (Kanōn)</span></div>
+                    <div class="pom-chip-group">
+                      <button type="button" class="pom-chip active" data-bridge-ratio="1" aria-pressed="true">1:1</button>
+                      <button type="button" class="pom-chip" data-bridge-ratio="0.8889" aria-pressed="false">8/9</button>
+                      <button type="button" class="pom-chip" data-bridge-ratio="0.8" aria-pressed="false">4/5</button>
+                      <button type="button" class="pom-chip" data-bridge-ratio="0.75" aria-pressed="false">3/4</button>
+                      <button type="button" class="pom-chip" data-bridge-ratio="0.6667" aria-pressed="false">2/3</button>
+                      <button type="button" class="pom-chip" data-bridge-ratio="0.5" aria-pressed="false">1/2</button>
+                    </div>
+                  </div>
+                  <div class="pom-btn-row">
+                    <button type="button" class="music-dark-btn" id="music-pluck-center">Pluck Mid</button>
+                    <button type="button" class="music-dark-btn" id="music-pluck-bridge">Pluck Bridge</button>
+                    <button type="button" class="music-dark-btn" id="music-play-harmonic">Pure Mode</button>
+                  </div>
+                  <div class="pom-control">
+                    <div class="pom-control-head"><span>Touch Node (Natural Harmonic)</span></div>
+                    <div class="pom-chip-group">
+                      <button type="button" class="pom-chip active" data-node-touch="0" aria-pressed="true">Open</button>
+                      <button type="button" class="pom-chip" data-node-touch="2" aria-pressed="false">L/2 (2f)</button>
+                      <button type="button" class="pom-chip" data-node-touch="3" aria-pressed="false">L/3 (3f)</button>
+                      <button type="button" class="pom-chip" data-node-touch="4" aria-pressed="false">L/4 (4f)</button>
+                    </div>
+                  </div>
+                  <div class="pom-slider-grid">
+                    <div class="pom-control">
+                      <label class="pom-control-head" for="music-length"><span>Length <span class="pom-sym">L</span></span><output id="music-length-out" for="music-length">100.0 cm</output></label>
+                      <input id="music-length" type="range" min="25" max="100" step="0.1" value="100" />
+                    </div>
+                    <div class="pom-control">
+                      <label class="pom-control-head" for="music-tension"><span>Tension <span class="pom-sym">T</span></span><output id="music-tension-out" for="music-tension">97 N</output></label>
+                      <input id="music-tension" type="range" min="30" max="180" value="97" />
+                    </div>
+                    <div class="pom-control">
+                      <label class="pom-control-head" for="music-mu"><span>Density <span class="pom-sym">μ</span></span><output id="music-mu-out" for="music-mu">0.5 g/m</output></label>
+                      <input id="music-mu" type="range" min="0.5" max="25.0" step="0.1" value="0.5" />
+                    </div>
+                    <div class="pom-control">
+                      <label class="pom-control-head" for="music-harmonic"><span>Mode <span class="pom-sym">n</span></span></label>
+                      <select id="music-harmonic">
+                        <option value="1">1 · fundamental</option>
+                        <option value="2">2 · octave</option>
+                        <option value="3">3 · fifth color</option>
+                        <option value="4">4 · 2 octaves</option>
+                        <option value="5">5 · major 3rd</option>
+                        <option value="6">6 · bright overtone</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div class="pom-readouts">
+                    <div class="music-stat"><span><span class="pom-sym">f₁</span></span><strong id="music-r-f0">220 Hz</strong></div>
+                    <div class="music-stat"><span>Active <span class="pom-sym">f</span></span><strong id="music-r-fn">220 Hz</strong></div>
+                    <div class="music-stat"><span><span class="pom-sym">λ</span></span><strong id="music-r-wave">200 cm</strong></div>
+                    <div class="music-stat"><span>State</span><strong id="music-r-pattern">1 loop</strong></div>
+                  </div>
+                  <div class="pom-staff-wrap">
+                    <div class="pom-staff-meta">
+                      <span>Written Pitch</span>
+                      <strong id="pom-string-pitch">A3</strong>
+                    </div>
+                    <div class="pom-staff-svg" id="pom-string-staff"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Tab 2: Oscilloscope & Fourier Synth -->
+            <div class="pom-panel" id="pom-panel-scope" role="tabpanel" aria-labelledby="pom-tab-scope" data-panel="scope" hidden>
+              <div class="pom-panel-grid">
+                <div class="pom-visual-col">
+                  <div class="pom-scope-pair">
+                    <div>
+                      <div class="pom-pane-label"><span>Oscilloscope</span><span id="scope-label">sine</span></div>
+                      <div class="pom-canvas-box pom-scope-box">
+                        <canvas id="scope-canvas" aria-label="Oscilloscope waveform display"></canvas>
+                      </div>
+                    </div>
+                    <div>
+                      <div class="pom-pane-label"><span>Spectrum</span><span>FFT / harmonics</span></div>
+                      <div class="pom-canvas-box pom-scope-box">
+                        <canvas id="spectrum-canvas" aria-label="Frequency spectrum analyzer display"></canvas>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="pom-harmonic-bank" aria-label="Fourier harmonic amplitude sliders">
+                    <div class="pom-harm-col"><label for="harm-slider-1">1f</label><input id="harm-slider-1" type="range" min="0" max="100" value="100" /><output id="harm-out-1" for="harm-slider-1">100%</output></div>
+                    <div class="pom-harm-col"><label for="harm-slider-2">2f</label><input id="harm-slider-2" type="range" min="0" max="100" value="0" /><output id="harm-out-2" for="harm-slider-2">0%</output></div>
+                    <div class="pom-harm-col"><label for="harm-slider-3">3f</label><input id="harm-slider-3" type="range" min="0" max="100" value="0" /><output id="harm-out-3" for="harm-slider-3">0%</output></div>
+                    <div class="pom-harm-col"><label for="harm-slider-4">4f</label><input id="harm-slider-4" type="range" min="0" max="100" value="0" /><output id="harm-out-4" for="harm-slider-4">0%</output></div>
+                    <div class="pom-harm-col"><label for="harm-slider-5">5f</label><input id="harm-slider-5" type="range" min="0" max="100" value="0" /><output id="harm-out-5" for="harm-slider-5">0%</output></div>
+                    <div class="pom-harm-col"><label for="harm-slider-6">6f</label><input id="harm-slider-6" type="range" min="0" max="100" value="0" /><output id="harm-out-6" for="harm-slider-6">0%</output></div>
+                    <div class="pom-harm-col"><label for="harm-slider-7">7f</label><input id="harm-slider-7" type="range" min="0" max="100" value="0" /><output id="harm-out-7" for="harm-slider-7">0%</output></div>
+                    <div class="pom-harm-col"><label for="harm-slider-8">8f</label><input id="harm-slider-8" type="range" min="0" max="100" value="0" /><output id="harm-out-8" for="harm-slider-8">0%</output></div>
+                  </div>
+                </div>
+                <div class="pom-controls-col">
+                  <div class="pom-btn-row">
+                    <button type="button" class="music-dark-btn" id="audio-play" aria-pressed="false">Play Tone</button>
+                    <button type="button" class="music-dark-btn" id="audio-stop" disabled>Stop</button>
+                    <button type="button" class="music-dark-btn" id="audio-mic" aria-pressed="false">Mic Input</button>
+                  </div>
+                  <div class="pom-control">
+                    <div class="pom-control-head"><span>Waveform Presets</span></div>
+                    <div class="pom-chip-group" role="group" aria-label="Waveform presets">
+                      <button type="button" class="pom-chip active" data-wave="sine" aria-pressed="true">Sine</button>
+                      <button type="button" class="pom-chip" data-wave="square" aria-pressed="false">Square</button>
+                      <button type="button" class="pom-chip" data-wave="sawtooth" aria-pressed="false">Sawtooth</button>
+                      <button type="button" class="pom-chip" data-wave="triangle" aria-pressed="false">Triangle</button>
+                      <button type="button" class="pom-chip" data-wave="noise" aria-pressed="false">Noise</button>
+                      <button type="button" class="pom-chip" data-wave="custom" aria-pressed="false">Custom</button>
+                    </div>
+                  </div>
+                  <div class="pom-control">
+                    <label class="pom-control-head" for="scope-freq"><span>Fundamental Pitch</span><output id="scope-freq-out" for="scope-freq">220 Hz (A3)</output></label>
+                    <input id="scope-freq" type="range" min="110" max="880" step="1" value="220" />
+                  </div>
+                  <p class="pom-sim-note"><strong>Fourier synthesis:</strong> Drag any vertical harmonic slider (1f–8f) on the left to build a custom timbre in real time, or tap Mic Input to inspect your voice or an instrument in the room.</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Tab 3: Tuning & Ratios -->
+            <div class="pom-panel" id="pom-panel-tuning" role="tabpanel" aria-labelledby="pom-tab-tuning" data-panel="tuning" hidden>
+              <div class="pom-panel-grid">
+                <div class="pom-visual-col">
+                  <div class="pom-canvas-box pom-tuning-box">
+                    <canvas id="tuning-canvas" aria-label="Lissajous phase portrait, beat envelope, and cents deviation gauge"></canvas>
+                  </div>
+                  <p class="pom-sim-note" id="tuning-desc">Pure 3:2 is dead-still; 12-TET narrows it by 1.96¢, creating a gentle shimmer.</p>
+                </div>
+                <div class="pom-controls-col">
+                  <div class="pom-control">
+                    <div class="pom-control-head"><span>Tuning System (switch live!)</span></div>
+                    <div class="pom-chip-group">
+                      <button type="button" class="pom-chip active" data-tuning-sys="just" aria-pressed="true">Just Intonation</button>
+                      <button type="button" class="pom-chip" data-tuning-sys="tet" aria-pressed="false">12-TET (Modern)</button>
+                      <button type="button" class="pom-chip" data-tuning-sys="pythagorean" aria-pressed="false">Pythagorean</button>
+                    </div>
+                  </div>
+                  <div class="pom-interval-grid">
+                    <button type="button" class="music-mode-btn" data-interval="octave" aria-pressed="false"><strong>Octave</strong><small>2:1 unison double</small></button>
+                    <button type="button" class="music-mode-btn active" data-interval="fifth" aria-pressed="true"><strong>Perfect Fifth</strong><small>3:2 vs 700¢</small></button>
+                    <button type="button" class="music-mode-btn" data-interval="fourth" aria-pressed="false"><strong>Perfect Fourth</strong><small>4:3 vs 500¢</small></button>
+                    <button type="button" class="music-mode-btn" data-interval="major-third" aria-pressed="false"><strong>Major Third</strong><small>5:4 vs 81:64 vs 400¢</small></button>
+                    <button type="button" class="music-mode-btn" data-interval="major-triad" aria-pressed="false"><strong>Major Triad</strong><small>4:5:6 three-note chord</small></button>
+                    <button type="button" class="music-mode-btn" data-interval="pythagorean-comma" aria-pressed="false"><strong>Pyth. Comma</strong><small>12 fifths vs 7 octaves</small></button>
+                    <button type="button" class="music-mode-btn" data-interval="beating" aria-pressed="false"><strong>4 Hz Beating</strong><small>440 Hz vs 444 Hz</small></button>
+                  </div>
+                  <div class="pom-btn-row">
+                    <button type="button" class="music-dark-btn" id="tuning-play" aria-pressed="false">Play / Hold</button>
+                    <button type="button" class="music-dark-btn" id="tuning-stop" disabled>Stop</button>
+                  </div>
+                  <div class="pom-readouts">
+                    <div class="music-stat"><span>Ratio</span><strong id="tuning-r-name">3:2</strong></div>
+                    <div class="music-stat"><span>Width</span><strong id="tuning-r-cents">702.0 ¢</strong></div>
+                    <div class="music-stat"><span>vs 12-TET</span><strong id="tuning-r-delta">+1.96 ¢</strong></div>
+                    <div class="music-stat"><span>Beat Rate</span><strong id="tuning-r-beat">0 Hz (pure)</strong></div>
+                  </div>
+                  <div class="pom-staff-wrap">
+                    <div class="pom-staff-meta">
+                      <span>Notes (A3 base)</span>
+                      <strong id="pom-tuning-pitch">A3 · E4</strong>
+                    </div>
+                    <div class="pom-staff-svg" id="pom-tuning-staff"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Tab 4: Interference & Resonance -->
+            <div class="pom-panel" id="pom-panel-resonance" role="tabpanel" aria-labelledby="pom-tab-resonance" data-panel="resonance" hidden>
+              <div class="pom-panel-grid">
+                <div class="pom-visual-col">
+                  <div class="pom-canvas-box pom-interference-box">
+                    <canvas id="interference-canvas" aria-label="Two-wave interference and live driven oscillator resonance visualizer"></canvas>
+                  </div>
+                  <p class="pom-sim-note">Orange curve: steady-state theory. White ring: live semi-implicit Euler integration of a damped driven oscillator ringing toward resonance.</p>
+                </div>
+                <div class="pom-controls-col">
+                  <div class="pom-control">
+                    <label class="pom-control-head" for="phase-slider"><span>Phase Offset</span><output id="phase-out" for="phase-slider">0°</output></label>
+                    <input id="phase-slider" type="range" min="0" max="360" step="1" value="0" />
+                    <div class="pom-chip-group" style="margin-top:0.25rem;">
+                      <button type="button" class="pom-chip" data-phase-deg="0">0° Constructive</button>
+                      <button type="button" class="pom-chip" data-phase-deg="90">90°</button>
+                      <button type="button" class="pom-chip" data-phase-deg="180">180° Cancel</button>
+                    </div>
+                  </div>
+                  <div class="pom-control">
+                    <label class="pom-control-head" for="drive-slider"><span>Drive Frequency</span><output id="drive-out" for="drive-slider">260 Hz</output></label>
+                    <input id="drive-slider" type="range" min="100" max="700" step="1" value="260" />
+                  </div>
+                  <div class="pom-slider-grid">
+                    <div class="pom-control">
+                      <label class="pom-control-head" for="natural-freq-select"><span>Natural <span class="pom-sym">f₀</span></span></label>
+                      <select id="natural-freq-select">
+                        <option value="220">220 Hz (A3)</option>
+                        <option value="330">330 Hz (E4)</option>
+                        <option value="440" selected>440 Hz (A4)</option>
+                      </select>
+                    </div>
+                    <div class="pom-control">
+                      <label class="pom-control-head" for="damping-slider"><span>Damping <span class="pom-sym">ζ</span></span><output id="damping-out" for="damping-slider">ζ=0.08 (Q=6.3)</output></label>
+                      <input id="damping-slider" type="range" min="0.04" max="0.25" step="0.01" value="0.08" />
+                    </div>
+                  </div>
+                  <div class="pom-control">
+                    <div class="pom-control-head"><span>Audio Monitor</span></div>
+                    <div class="pom-chip-group">
+                      <button type="button" class="pom-chip active" data-res-listen="off" aria-pressed="true">Silent</button>
+                      <button type="button" class="pom-chip" data-res-listen="interference" aria-pressed="false">Hear Cancellation</button>
+                      <button type="button" class="pom-chip" data-res-listen="resonance" aria-pressed="false">Hear Resonance</button>
+                    </div>
+                  </div>
+                  <div class="music-stat">
+                    <span>Resonance Response</span>
+                    <strong id="resonance-readout">34% theory · 0% live @ 260 Hz</strong>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="pom-studio-footer">
+            <span>Drag the string, build custom Fourier tones, compare tuning ratios live, or sweep into resonance.</span>
+            <a href="#pom-sound">Read the lesson &amp; worked example ↓</a>
+          </div>
+        </section>
+
+        <section class="hero music-hero" id="pom-overview">
           <div class="music-meta">
             <span>Oscillation</span><span class="dot"></span>
             <span>Harmonics</span><span class="dot"></span>
@@ -197,239 +333,212 @@
           <h2>From Noise to Notes</h2>
           <p>Sound begins as an oscillation. A string, reed, drumhead, vocal fold, or speaker cone moves back and forth, compressing and rarefying the air. Your ear turns those pressure waves into nerve signals, and your brain hears pitch, loudness, and tone color.</p>
           <div class="music-formula" role="img" aria-label="Frequency equals wave speed divided by wavelength">
-            <strong>f = v / lambda</strong>
+            <strong>f = v / λ</strong>
             <span>frequency is cycles per second; wavelength is the distance from crest to crest</span>
           </div>
           <div class="music-equation-art" aria-label="Wave equations shown as geometry">
             <div class="music-equation-card">
-              <strong>f = v / lambda</strong>
-              <svg viewBox="0 0 320 92" role="img" aria-label="A sine wave with wavelength marked">
-                <path d="M10 48 C35 10, 65 10, 90 48 S145 86, 170 48 S225 10, 250 48 S295 86, 310 48" fill="none" stroke="#14b8a6" stroke-width="5" />
-                <path d="M90 76 L250 76" stroke="#f59e0b" stroke-width="3" />
-                <path d="M90 68 L90 84 M250 68 L250 84" stroke="#f59e0b" stroke-width="3" />
-                <text x="152" y="69" text-anchor="middle" fill="#64748b" font-size="14" font-weight="700">lambda</text>
+              <strong>f = v / λ</strong>
+              <svg viewBox="0 0 320 92" role="img" aria-label="A sine wave with one full wavelength lambda marked">
+                <path d="M10 48 C35 10, 65 10, 90 48 S145 86, 170 48 S225 10, 250 48 S295 86, 310 48" fill="none" stroke="#14b8a6" stroke-width="4.5" />
+                <path d="M90 76 L250 76" stroke="#f59e0b" stroke-width="2.5" />
+                <path d="M90 68 L90 84 M250 68 L250 84" stroke="#f59e0b" stroke-width="2.5" />
+                <text x="170" y="69" text-anchor="middle" fill="currentColor" font-size="14" font-weight="700">λ</text>
               </svg>
             </div>
             <div class="music-equation-card">
-              <strong>L = n(lambda / 2)</strong>
-              <svg viewBox="0 0 320 92" role="img" aria-label="A fixed string divided into three standing wave loops">
-                <path d="M20 46 L300 46" stroke="#94a3b8" stroke-width="2" />
-                <path d="M20 46 C66 6, 113 6, 160 46 S253 86, 300 46" fill="none" stroke="#6366f1" stroke-width="5" />
-                <circle cx="20" cy="46" r="6" fill="#f8fafc" /><circle cx="160" cy="46" r="5" fill="#f59e0b" /><circle cx="300" cy="46" r="6" fill="#f8fafc" />
-                <text x="160" y="82" text-anchor="middle" fill="#64748b" font-size="14" font-weight="700">whole string length L fits half-waves</text>
+              <strong>L = n(λ / 2)</strong>
+              <svg viewBox="0 0 320 92" role="img" aria-label="A fixed string divided into two standing wave loops (n = 2)">
+                <path d="M20 46 L300 46" stroke="#94a3b8" stroke-width="2" stroke-dasharray="4 4" />
+                <path d="M20 46 C66 6, 113 6, 160 46 S253 86, 300 46" fill="none" stroke="#6366f1" stroke-width="4.5" />
+                <circle cx="20" cy="46" r="5.5" fill="#0f172a" stroke="#f8fafc" stroke-width="2" />
+                <circle cx="160" cy="46" r="5.5" fill="#f59e0b" stroke="#0f172a" stroke-width="1.5" />
+                <circle cx="300" cy="46" r="5.5" fill="#0f172a" stroke="#f8fafc" stroke-width="2" />
+                <text x="160" y="82" text-anchor="middle" fill="currentColor" font-size="13" font-weight="700">n = 2 half-waves fit inside string length L</text>
               </svg>
             </div>
           </div>
-          <p>Pitch mostly follows <strong>frequency</strong>. A 440 Hz A vibrates 440 times per second. Loudness follows <strong>amplitude</strong>. Timbre, the reason a flute and guitar can play the same note but sound different, comes from the mixture of harmonics riding on top of the fundamental frequency.</p>
-        </section>
-
-        <section class="music-card" style="--card-accent:#22c55e;" id="pom-scope">
-          <h2>See Sound: Oscilloscope and Spectrum Analyzer</h2>
-          <p>Waveform shape is timbre made visible. A sine wave sounds pure because it has one strong frequency. A square wave sounds hollow because it emphasizes odd harmonics. A sawtooth sounds buzzy because it contains a full harmonic stack. Noise looks chaotic because its energy is spread across many frequencies.</p>
-          <div class="music-lab">
-            <div class="music-lab-title">
-              <div>
-                <h3>Live Audio Workbench</h3>
-                <p>Choose a waveform, press play, and compare the oscilloscope shape with the frequency peaks. The microphone mode draws your real room sound when browser permission is available.</p>
-              </div>
-              <div class="music-panel-actions">
-                <button class="music-dark-btn" id="audio-play">Play</button>
-                <button class="music-dark-btn" id="audio-stop">Stop</button>
-                <button class="music-dark-btn" id="audio-mic">Mic Input</button>
-              </div>
-            </div>
-            <div class="music-mode-grid" role="group" aria-label="Waveform choices">
-              <button class="music-mode-btn active" data-wave="sine"><strong>Sine</strong><small>pure tone, flute-like</small></button>
-              <button class="music-mode-btn" data-wave="square"><strong>Square</strong><small>odd harmonics</small></button>
-              <button class="music-mode-btn" data-wave="sawtooth"><strong>Sawtooth</strong><small>full harmonic stack</small></button>
-              <button class="music-mode-btn" data-wave="triangle"><strong>Triangle</strong><small>soft odd harmonics</small></button>
-              <button class="music-mode-btn" data-wave="noise"><strong>Noise</strong><small>chaotic frequencies</small></button>
-            </div>
-            <div class="music-scope-grid">
-              <div class="music-scope-pane">
-                <div class="music-pane-label"><span>Oscilloscope</span><span id="scope-label">sine</span></div>
-                <canvas id="scope-canvas" aria-label="Oscilloscope waveform display"></canvas>
-              </div>
-              <div class="music-scope-pane">
-                <div class="music-pane-label"><span>Spectrum</span><span>frequency peaks</span></div>
-                <canvas id="spectrum-canvas" aria-label="Frequency spectrum analyzer display"></canvas>
-              </div>
-            </div>
-          </div>
-          <div class="music-callout"><strong>Fourier bridge:</strong> the oscilloscope shows pressure changing through time. The spectrum analyzer shows the same sound broken into frequency ingredients.</div>
+          <p>Pitch mostly follows <strong>frequency</strong>. A 440 Hz A vibrates 440 times per second. Loudness follows <strong>amplitude</strong>. Timbre, the reason a flute and guitar can play the same note at the same loudness and still sound completely different, comes from the mixture of harmonics riding on top of the fundamental frequency.</p>
+          <p><button type="button" class="pom-launch-btn" data-open-tab="scope">Open Scope &amp; Fourier Synth ↑</button></p>
         </section>
 
         <section class="music-card" style="--card-accent:#14b8a6;" id="pom-harmonics">
           <h2>Harmonics: The Hidden Chord Inside One Note</h2>
-          <p>A stretched string does not only vibrate as one whole piece. It can also vibrate in halves, thirds, fourths, and more. These standing-wave patterns create the <strong>harmonic series</strong>.</p>
-          <div class="music-grid">
-            <div class="music-mini"><strong>1st harmonic</strong><small>The fundamental. The whole string vibrates once: f.</small></div>
-            <div class="music-mini"><strong>2nd harmonic</strong><small>Two vibrating segments. Frequency doubles: 2f, an octave above.</small></div>
-            <div class="music-mini"><strong>3rd harmonic</strong><small>Three segments. Frequency triples: 3f, related to the perfect fifth.</small></div>
-            <div class="music-mini"><strong>4th harmonic</strong><small>Four segments. Frequency quadruples: 4f, two octaves above.</small></div>
-          </div>
-          <div class="music-callout"><strong>Standing wave rule:</strong> a string fixed at both ends can hold only wavelengths that fit exactly: L = n(lambda/2). That one constraint is why instruments produce stable notes instead of random sliding noise.</div>
-        </section>
-
-        <section class="music-card" style="--card-accent:#6366f1;" id="pom-string-lab">
-          <h2>Harmonic String Lab</h2>
-          <p style="font-size:0.84rem;color: var(--text-muted, #64748b);">Change the string length and tension, then either isolate a pure harmonic or click-and-drag the string itself to pluck it. This string is a live finite-difference simulation of the wave equation, not a canned animation, and a pluck is voiced with the Karplus-Strong algorithm, the same physical-modeling technique real plucked-string synthesizers use.</p>
+          <p>A stretched string does not only vibrate as one whole piece. It can also vibrate in halves, thirds, fourths, and more at the exact same time. These standing-wave patterns create the <strong>harmonic series</strong>.</p>
           <div class="music-formula" role="img" data-formula="string-harmonics" aria-label="String frequency equals harmonic number divided by two times length times square root of tension divided by linear density">
             <strong>f_n = n / (2L) x sqrt(T / mu)</strong>
-            <span>L = vibrating length, T = tension, mu = string mass per metre</span>
+            <span>L = vibrating length, T = tension, μ = string mass per metre</span>
           </div>
-          <div class="music-lab">
-            <div class="music-lab-title">
-              <div>
-                <h3>Plucked String Simulator</h3>
-                <p>Drag the string to pull it out of place, then release to pluck. Where you pluck changes which harmonics ring loudest, watch the bar chart react.</p>
-              </div>
-              <div class="music-panel-actions">
-                <button class="music-dark-btn" id="music-pluck-center">Pluck Center</button>
-                <button class="music-dark-btn" id="music-play-harmonic">Play Isolated Harmonic</button>
-              </div>
-            </div>
-            <div class="music-stage">
-              <canvas id="music-canvas" aria-label="Vibrating string simulated by solving the wave equation, draggable to pluck"></canvas>
-              <div class="music-pane-label" style="margin-top:0.6rem;"><span>Live Harmonic Content</span><span>Fourier decomposition of the string's shape</span></div>
-              <canvas id="music-harmonics-canvas" aria-label="Live bar chart of harmonic amplitudes present in the vibrating string"></canvas>
-            </div>
-            <div class="music-controls">
-              <div class="music-control">
-                <label for="music-length">String length</label>
-                <input id="music-length" type="range" min="40" max="100" value="70" />
-              </div>
-              <div class="music-control">
-                <label for="music-tension">Tension</label>
-                <input id="music-tension" type="range" min="40" max="160" value="100" />
-              </div>
-              <div class="music-control">
-                <label for="music-harmonic">Isolate harmonic</label>
-                <select id="music-harmonic">
-                  <option value="1">1 - fundamental</option>
-                  <option value="2">2 - octave</option>
-                  <option value="3">3 - fifth color</option>
-                  <option value="4">4 - two octaves</option>
-                  <option value="5">5 - major third color</option>
-                  <option value="6">6 - bright overtone</option>
-                </select>
-              </div>
-            </div>
-            <div class="music-readouts">
-              <div class="music-stat"><span>Fundamental</span><strong id="music-r-f0">220 Hz</strong></div>
-              <div class="music-stat"><span>Selected</span><strong id="music-r-fn">220 Hz</strong></div>
-              <div class="music-stat"><span>Wavelength</span><strong id="music-r-wave">140 cm</strong></div>
-              <div class="music-stat"><span>Mode</span><strong id="music-r-pattern">1 loop</strong></div>
-            </div>
-            <p class="music-sim-note" id="music-string-note">The string is 96 mass points integrated against the wave equation every frame. Plucks decay naturally in time and are voiced through a real Karplus-Strong delay-line synthesizer; isolated harmonics ring forever because they are exact eigenmodes of the simulated string.</p>
+          <div class="music-grid">
+            <div class="music-mini"><strong>1st harmonic (f)</strong><small>The fundamental. One loop across the whole string. Sets the main perceived pitch.</small></div>
+            <div class="music-mini"><strong>2nd harmonic (2f)</strong><small>Two vibrating loops with a center node at L/2. Frequency doubles: one octave above.</small></div>
+            <div class="music-mini"><strong>3rd harmonic (3f)</strong><small>Three loops with nodes at L/3 and 2L/3. Frequency triples: an octave plus a fifth.</small></div>
+            <div class="music-mini"><strong>4th harmonic (4f)</strong><small>Four loops with nodes at L/4, L/2, 3L/4. Frequency quadruples: two octaves above.</small></div>
           </div>
+          <div class="music-callout"><strong>Standing wave rule:</strong> a string fixed at both ends can hold only wavelengths that fit exactly: <i>L</i> = <i>n</i>(<i>λ</i>/2). Where you pluck suppresses harmonics whose nodes sit under your finger; touching lightly at <i>L</i>/2 or <i>L</i>/3 silences the fundamental and lets that harmonic chime like a bell. <button type="button" class="pom-launch-btn" data-open-tab="string" style="margin-left:0.35rem;">Try in String Lab ↑</button></div>
+
           <div class="music-prediction">
             <h3>Predict, Test, Correct</h3>
-            <p>If the same string is shortened to half its length while tension stays the same, what should happen to the fundamental frequency?</p>
+            <p>If the same string is shortened to half its length while tension and linear density stay the same, what happens to the fundamental frequency?</p>
             <div class="music-predict-buttons">
-              <button onclick="musicPredict('half-low')">It halves</button>
-              <button onclick="musicPredict('half-high')">It doubles</button>
-              <button onclick="musicPredict('same')">It stays the same</button>
+              <button type="button" data-predict="half-low" aria-pressed="false">It halves</button>
+              <button type="button" data-predict="half-high" aria-pressed="false">It doubles</button>
+              <button type="button" data-predict="same" aria-pressed="false">It stays the same</button>
             </div>
-            <div class="music-answer" id="music-predict-answer"></div>
+            <div class="music-answer" id="music-predict-answer" role="status" aria-live="polite"></div>
           </div>
         </section>
 
         <section class="music-card" style="--card-accent:#ef4444;" id="pom-tuning">
           <h2>Scales: Ratios You Can Hear</h2>
-          <p>Ancient musicians noticed that simple frequency ratios sound especially stable. An octave is 2:1. A perfect fifth is 3:2. A perfect fourth is 4:3. These ratios were central to Pythagorean tuning, where a scale is built by stacking fifths.</p>
-          <p>But there is a catch: twelve pure fifths do not land exactly on seven pure octaves. The small mismatch is the <strong>Pythagorean comma</strong>. Tuning therefore involves compromise as well as discovery.</p>
+          <p>Ancient musicians noticed that simple frequency ratios sound especially smooth and stable. An octave is 2:1. A perfect fifth is 3:2. A perfect fourth is 4:3. A pure major third is 5:4. These ratios were central to Pythagorean and Just intonation scales.</p>
+          <p>But there is a mathematical catch: twelve pure 3:2 fifths multiply frequency by (3/2)<sup>12</sup> ≈ 129.746, while seven pure octaves multiply by 2<sup>7</sup> = 128. The mismatch (531441 / 524288, about +23.46 cents) is the <strong>Pythagorean comma</strong>.</p>
           <h3>Equal temperament</h3>
-          <p>Modern pianos usually use <strong>12-tone equal temperament</strong>. The octave is divided into twelve equal frequency steps. Each semitone multiplies frequency by the same number:</p>
+          <p>Modern pianos use <strong>12-tone equal temperament (12-TET)</strong>. The octave is divided into twelve equal multiplicative steps so each semitone scales frequency by the same number:</p>
           <div class="music-formula" role="img" aria-label="Equal temperament semitone ratio is the twelfth root of two">
-            <strong>semitone ratio = 2^(1/12) ~= 1.05946</strong>
-            <span>after 12 steps: (2^(1/12))^12 = 2, exactly one octave</span>
+            <strong>semitone ratio = 2^(1/12) ≈ 1.05946</strong>
+            <span>after 12 steps: (2^(1/12))^12 = 2, closing the octave cleanly in every key</span>
           </div>
-          <p>Equal temperament slightly detunes the pure ratios so that instruments can play in every key. It trades perfect local purity for global freedom.</p>
-          <div class="music-lab">
-            <div class="music-lab-title">
-              <div>
-                <h3>Comparative Listening</h3>
-                <p>Each button plays two notes together. Listen for smoothness, roughness, and beating as the ratios shift.</p>
-              </div>
-            </div>
-            <div class="music-mode-grid">
-              <button class="music-mode-btn" onclick="playInterval(3/2,'Pure fifth')"><strong>Pure fifth</strong><small>3:2, very stable</small></button>
-              <button class="music-mode-btn" onclick="playInterval(Math.pow(2,7/12),'Equal fifth')"><strong>Equal fifth</strong><small>12-TET compromise</small></button>
-              <button class="music-mode-btn" onclick="playInterval(81/64,'Pythagorean third')"><strong>Pythagorean</strong><small>bright stacked fifths</small></button>
-              <button class="music-mode-btn" onclick="playInterval(5/4,'Just third')"><strong>Just intonation</strong><small>simple 5:4 ratio</small></button>
-              <button class="music-mode-btn" onclick="playBeating()"><strong>Beating</strong><small>440 Hz vs 444 Hz</small></button>
-            </div>
+          <div class="pom-table-wrap">
+            <table class="pom-interval-table">
+              <thead>
+                <tr>
+                  <th>Interval</th>
+                  <th>Just Ratio</th>
+                  <th>12-TET</th>
+                  <th>Pythagorean</th>
+                  <th>Listen</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Octave</td>
+                  <td>2:1 (1200.0¢)</td>
+                  <td>1200.0¢</td>
+                  <td>2:1 (1200.0¢)</td>
+                  <td><button type="button" class="pom-launch-btn" data-open-interval="octave" data-open-system="just">Hear ↑</button></td>
+                </tr>
+                <tr>
+                  <td>Perfect Fifth</td>
+                  <td>3:2 (701.96¢)</td>
+                  <td>700.00¢ (−1.96¢)</td>
+                  <td>3:2 (701.96¢)</td>
+                  <td><button type="button" class="pom-launch-btn" data-open-interval="fifth" data-open-system="just">Hear ↑</button></td>
+                </tr>
+                <tr>
+                  <td>Perfect Fourth</td>
+                  <td>4:3 (498.04¢)</td>
+                  <td>500.00¢ (+1.96¢)</td>
+                  <td>4:3 (498.04¢)</td>
+                  <td><button type="button" class="pom-launch-btn" data-open-interval="fourth" data-open-system="just">Hear ↑</button></td>
+                </tr>
+                <tr>
+                  <td>Major Third</td>
+                  <td>5:4 (386.31¢)</td>
+                  <td>400.00¢ (+13.69¢)</td>
+                  <td>81:64 (407.82¢)</td>
+                  <td><button type="button" class="pom-launch-btn" data-open-interval="major-third" data-open-system="just">Hear ↑</button></td>
+                </tr>
+                <tr>
+                  <td>Pythagorean Comma</td>
+                  <td>1:1 (0.0¢)</td>
+                  <td>0.0¢ (closed)</td>
+                  <td>531441:524288 (+23.46¢)</td>
+                  <td><button type="button" class="pom-launch-btn" data-open-interval="pythagorean-comma" data-open-system="pythagorean">Hear ↑</button></td>
+                </tr>
+              </tbody>
+            </table>
           </div>
+          <p>Equal temperament slightly detunes pure ratios—especially major thirds (+13.69¢ sharp)—so instruments can modulate freely into any key without harsh wolf intervals.</p>
         </section>
 
         <section class="music-card" style="--card-accent:#f97316;" id="pom-resonance">
           <h2>Interference and Resonance</h2>
-          <p>When two waves overlap, they add. Crest plus crest makes constructive interference. Crest plus trough makes destructive interference. Resonance happens when a system is driven near its natural frequency, so energy builds instead of canceling away.</p>
-          <div class="music-lab">
-            <div class="music-lab-title">
-              <div>
-                <h3>Two-Wave Interference and Resonance Game</h3>
-                <p>Move the phase slider to turn addition into cancellation. Then hunt for the resonant frequency where the response meter grows largest.</p>
-              </div>
-            </div>
-            <div class="music-stage">
-              <canvas id="interference-canvas" aria-label="Two wave interference visualizer"></canvas>
-            </div>
-            <div class="music-controls">
-              <div class="music-control"><label for="phase-slider">Phase</label><input id="phase-slider" type="range" min="0" max="628" value="0" /></div>
-              <div class="music-control"><label for="drive-slider">Drive frequency</label><input id="drive-slider" type="range" min="100" max="700" value="260" /></div>
-              <div class="music-control"><label>Resonance response</label><strong id="resonance-readout" style="color:#f8fafc;">0%</strong></div>
-            </div>
-            <p class="music-sim-note">Orange curve is the closed-form driven-oscillator response A = 1 / sqrt((1 - r^2)^2 + (2 zeta r)^2), with r = drive frequency / natural frequency. The white ring is a live numerical integration of an actual damped, driven oscillator (x'' + 2 zeta omega0 x' + omega0^2 x = omega0^2 cos(omega_d t)), so it visibly rings and settles toward the theory instead of snapping straight to it.</p>
-          </div>
+          <p>When two waves overlap, their displacements add point by point. Crest plus crest makes <strong>constructive interference</strong>; crest plus trough (180° out of phase) makes <strong>destructive interference</strong>. <strong>Resonance</strong> happens when a system is driven near its natural frequency <i>f</i><sub>0</sub>, so energy builds cycle after cycle instead of canceling out. <button type="button" class="pom-launch-btn" data-open-tab="resonance" style="margin-left:0.3rem;">Open Resonance Lab ↑</button></p>
           <div class="music-grid">
-            <div class="music-mini"><strong>Sympathetic vibration</strong><small>One tuned object can make another vibrate without touching it, like an open guitar string responding to a matching note.</small></div>
-            <div class="music-mini"><strong>Feedback</strong><small>A microphone hears a speaker, sends that signal back into the speaker, and resonance grows into a squeal.</small></div>
-            <div class="music-mini"><strong>Room acoustics</strong><small>Walls reflect waves. Some frequencies build up, some cancel, and every room gets its own tone color.</small></div>
-            <div class="music-mini"><strong>EQ</strong><small>Equalizers reshape the spectrum by boosting or cutting selected frequency bands.</small></div>
+            <div class="music-mini"><strong>Sympathetic vibration</strong><small>One tuned object can set another vibrating across the air, like an open guitar string singing back to a matching note.</small></div>
+            <div class="music-mini"><strong>Acoustic feedback</strong><small>A microphone picks up a speaker, amplifies it, and drives a room resonance into a self-reinforcing squeal.</small></div>
+            <div class="music-mini"><strong>Room modes</strong><small>Parallel walls trap standing pressure waves at specific frequencies, giving every room its own bass color.</small></div>
+            <div class="music-mini"><strong>EQ &amp; damping</strong><small>Equalizers and acoustic absorbers boost or damp resonant peaks across the audible spectrum.</small></div>
           </div>
         </section>
 
         <section class="music-card" id="binaural-lesson" style="--card-accent:#6366f1;">
           <h2>Two Ears, Two Tones: Binaural Beats</h2>
-          <p>The beats in the interference lab above happen in the air: both tones reach the same ear and add into a loud–soft pulse. What if each tone goes to a <em>different</em> ear, so they never meet? Many listeners still hear a slow wobble at the difference frequency, made by the auditory system comparing the two ears.</p>
-          <p><a href="binaural-beats.html"><strong>Open the Binaural Beats lesson →</strong></a> Compare binaural, acoustic and same-tone conditions in a listening lab, then weigh the evidence behind claims that these sounds change brainwaves.</p>
+          <p>The beats in the tuning and interference labs happen in the air: both tones reach the same ear and add into a loud–soft pulse. What if each tone goes to a <em>different</em> ear, so they never meet physically? Many listeners still perceive a slow wobble at the difference frequency, created inside the auditory system as it compares the two ears.</p>
+          <p><a href="binaural-beats.html"><strong>Open the Binaural Beats lesson →</strong></a> Compare binaural, acoustic, and same-tone conditions in a listening lab, then weigh the evidence behind claims about brainwaves.</p>
         </section>
 
         <section class="music-card" style="--card-accent:#0ea5e9;" id="pom-instruments">
           <h2>Real Instrument Physics</h2>
+          <p>Every acoustic instrument combines an <strong>energy source</strong> (pluck, bow, hammer, buzz, reed) with a <strong>resonator</strong> (string, air column, soundboard, membrane) that filters which frequencies survive. Click <strong>Hear Timbre</strong> to preview each spectral signature.</p>
           <div class="music-instrument-grid">
-            <div class="music-cutaway"><div class="music-icon">🎸</div><strong>Guitar string</strong><small>Length, tension, and mass set the pitch; the wooden body amplifies the air motion.</small></div>
-            <div class="music-cutaway"><div class="music-icon">🎹</div><strong>Piano hammer</strong><small>A felt hammer strikes a string, then escapes so the string can ring freely.</small></div>
-            <div class="music-cutaway"><div class="music-icon">🎺</div><strong>Brass column</strong><small>Lips buzz into a tube. Valves change tube length and select standing air waves.</small></div>
-            <div class="music-cutaway"><div class="music-icon">🎷</div><strong>Reed oscillation</strong><small>A reed opens and closes rapidly, chopping airflow into pressure pulses.</small></div>
-            <div class="music-cutaway"><div class="music-icon">🥁</div><strong>Drum membrane</strong><small>A circular skin vibrates in complex two-dimensional modes, not just one line.</small></div>
-            <div class="music-cutaway"><div class="music-icon">🗣</div><strong>Vocal folds</strong><small>Air pressure from lungs drives folds into self-sustaining oscillation; mouth shape filters the spectrum.</small></div>
+            <div class="music-cutaway">
+              <div class="music-icon">🎸</div>
+              <strong>Guitar string</strong>
+              <span class="pom-harmonic-badge">1f, 2f, 3f, 4f… (all harmonics)</span>
+              <small>Length, tension, and mass set pitch; plucking near the bridge boosts high harmonics while the hollow wooden body radiates bass.</small>
+              <button type="button" class="pom-hear-btn" data-instrument="guitar">Hear Timbre</button>
+            </div>
+            <div class="music-cutaway">
+              <div class="music-icon">🎹</div>
+              <strong>Piano hammer</strong>
+              <span class="pom-harmonic-badge">1f, 2.002f, 3.008f… (stretched)</span>
+              <small>A felt hammer strikes steel strings and rebounds; stiffness causes upper partials to run slightly sharp (stretch tuning).</small>
+              <button type="button" class="pom-hear-btn" data-instrument="piano">Hear Timbre</button>
+            </div>
+            <div class="music-cutaway">
+              <div class="music-icon">🎺</div>
+              <strong>Brass column</strong>
+              <span class="pom-harmonic-badge">1f, 2f, 3f… (flared bell)</span>
+              <small>Lips buzz into a conical-flared tube. Valves change tube length while lip tension selects which standing wave harmonic speaks.</small>
+              <button type="button" class="pom-hear-btn" data-instrument="brass">Hear Timbre</button>
+            </div>
+            <div class="music-cutaway">
+              <div class="music-icon">🎷</div>
+              <strong>Reed oscillation</strong>
+              <span class="pom-harmonic-badge">1f, 3f, 5f, 7f… (odd dominant)</span>
+              <small>A reed chops airflow into pulses; cylindrical closed-end pipes (like clarinet) strongly emphasize odd harmonics.</small>
+              <button type="button" class="pom-hear-btn" data-instrument="reed">Hear Timbre</button>
+            </div>
+            <div class="music-cutaway">
+              <div class="music-icon">🥁</div>
+              <strong>Drum membrane</strong>
+              <span class="pom-harmonic-badge">1.00, 1.59, 2.14, 2.30 (2D)</span>
+              <small>A circular skin vibrates in two-dimensional Bessel modes with non-integer ratios, giving a percussive thump rather than a clear pitch.</small>
+              <button type="button" class="pom-hear-btn" data-instrument="drum">Hear Timbre</button>
+            </div>
+            <div class="music-cutaway">
+              <div class="music-icon">🗣️</div>
+              <strong>Vocal folds</strong>
+              <span class="pom-harmonic-badge">Harmonics + formant peaks</span>
+              <small>Lung pressure drives vocal folds into oscillation; tongue and mouth shape act as movable bandpass filters (formants) to form vowels.</small>
+              <button type="button" class="pom-hear-btn" data-instrument="voice">Hear Timbre</button>
+            </div>
           </div>
         </section>
 
         <section class="music-card" style="--card-accent:#84cc16;" id="pom-experiments">
           <h2>Touchable Experiments</h2>
           <div class="music-experiment-grid">
-            <div class="music-experiment"><strong>Rubber band shoebox guitar</strong><small>Stretch bands over a box. Change length and tension, then predict pitch changes before plucking.</small></div>
-            <div class="music-experiment"><strong>Water glass resonance</strong><small>Tap glasses with different water levels and compare pitch using your ears or a phone analyzer.</small></div>
-            <div class="music-experiment"><strong>Tuning fork in water</strong><small>Strike a fork and dip it in water to reveal invisible vibration as splashes.</small></div>
-            <div class="music-experiment"><strong>Straw pan flute</strong><small>Cut straws to different lengths. Shorter air columns produce higher notes.</small></div>
-            <div class="music-experiment"><strong>Desk-edge ruler</strong><small>Let more or less ruler hang off the desk. Predict pitch before flicking it.</small></div>
-            <div class="music-experiment"><strong>Phone spectrum activity</strong><small>Use a spectrum analyzer app to compare voice, whistle, clap, instrument, and room noise.</small></div>
+            <div class="music-experiment"><strong>Rubber band shoebox guitar</strong><small>Stretch bands of different widths over a box. Change length and tension, then predict pitch before plucking.</small></div>
+            <div class="music-experiment"><strong>Water glass resonance</strong><small>Tap glasses with different water levels and compare pitch using your ears or the Mic Input tab above.</small></div>
+            <div class="music-experiment"><strong>Tuning fork in water</strong><small>Strike a fork and dip the tines into water to reveal invisible mechanical oscillation as ripples and spray.</small></div>
+            <div class="music-experiment"><strong>Straw pan flute</strong><small>Cut drinking straws to different lengths. Shorter air columns fit shorter wavelengths and produce higher notes.</small></div>
+            <div class="music-experiment"><strong>Desk-edge ruler</strong><small>Clamp a ruler to a desk with different overhang lengths. Predict how pitch changes before flicking it.</small></div>
+            <div class="music-experiment"><strong>Live room spectrum</strong><small>Switch to Tab 2 (Scope &amp; Fourier) and click Mic Input to watch vowels, whistles, and claps on the FFT.</small></div>
           </div>
         </section>
 
         <section class="music-card" style="--card-accent:#ec4899;" id="pom-body">
           <h2>Music in the Body</h2>
           <div class="music-bio-grid">
-            <div class="music-bio"><strong>Cochlea map</strong><small>The inner ear is tonotopic: high frequencies peak near the base, low frequencies deeper inside.</small></div>
-            <div class="music-bio"><strong>Beating</strong><small>Close frequencies interfere slowly, creating a pulsing loud-soft pattern your brain notices.</small></div>
-            <div class="music-bio"><strong>Dissonance</strong><small>Roughness often comes from partials that are close enough to beat but not close enough to fuse.</small></div>
+            <div class="music-bio"><strong>Cochlea map</strong><small>The inner ear is tonotopic: high frequencies peak near the stiff base, low frequencies deeper toward the apex.</small></div>
+            <div class="music-bio"><strong>Beating</strong><small>Close frequencies interfere slowly, creating a pulsing loud-soft envelope your ear tracks directly.</small></div>
+            <div class="music-bio"><strong>Dissonance</strong><small>Sensory roughness peaks when two tones sit within a critical bandwidth—close enough to beat rapidly without fusing.</small></div>
             <div class="music-bio"><strong>Binaural effects</strong><small>Your brain compares timing and loudness between ears to locate sound in space. See <a href="binaural-beats.html">Binaural Beats</a>.</small></div>
-            <div class="music-bio"><strong>Bass feels physical</strong><small>Low frequencies have long wavelengths and can move enough air to be felt through the body.</small></div>
-            <div class="music-bio"><strong>Psychoacoustics</strong><small>Hearing is not a microphone. The brain predicts, groups, masks, and interprets sound.</small></div>
+            <div class="music-bio"><strong>Bass feels physical</strong><small>Low frequencies have long wavelengths (343 / 40 ≈ 8.6 m) and move large air volumes you feel through your ribcage.</small></div>
+            <div class="music-bio"><strong>Psychoacoustics</strong><small>Hearing is not a passive microphone: the brain groups harmonics, fills in missing fundamentals, and masks quiet sounds.</small></div>
           </div>
         </section>
 
@@ -442,22 +551,22 @@
             <li data-when="c. 500 BC" data-label="Pythagoras’ string ratios" class="music-era"><div><strong>Pythagoras</strong><small>Simple ratios connect string length, pitch, and consonance.</small></div></li>
             <li data-when="500–1500" data-label="Gregorian chant modes" class="music-era"><div><strong>Gregorian chant</strong><small>Modal systems organize melody before modern major-minor harmony.</small></div></li>
             <li data-when="1722" data-label="Bach &amp; well temperament" class="music-era"><div><strong>Bach and well temperament</strong><small>Keyboard tuning becomes flexible enough to move through every key.</small></div></li>
-            <li data-when="1822" data-label="Fourier wave analysis" class="music-era"><div><strong>Fourier analysis</strong><small>Complex waves can be decomposed into simple sine components.</small></div></li>
-            <li data-when="1863" data-label="Helmholtz acoustics" class="music-era"><div><strong>Helmholtz acoustics</strong><small>Resonators and physiology connect tone color, hearing, and harmonic content.</small></div></li>
-            <li data-when="1960s" data-label="Analog synthesis" class="music-era"><div><strong>Analog synthesis</strong><small>Oscillators, filters, and envelopes turn circuits into instruments.</small></div></li>
-            <li data-when="1980s" data-label="Digital sampling" class="music-era"><div><strong>Digital sampling</strong><small>Sound becomes data: recorded, chopped, stretched, and transformed.</small></div></li>
-            <li data-when="present" data-label="DAWs &amp; live FFTs" class="music-era"><div><strong>DAWs and FFTs</strong><small>Modern studios display waveforms and spectra as everyday creative tools.</small></div></li>
+            <li data-when="1822" data-label="Fourier wave analysis" class="music-era"><div><strong>Fourier analysis</strong><small>Complex periodic waves decompose into sums of simple sine components.</small></div></li>
+            <li data-when="1863" data-label="Helmholtz acoustics" class="music-era"><div><strong>Helmholtz acoustics</strong><small>Resonators and ear physiology connect tone color, hearing, and harmonic content.</small></div></li>
+            <li data-when="1960s" data-label="Analog synthesis" class="music-era"><div><strong>Analog synthesis</strong><small>Oscillators, filters, and envelopes turn electronic circuits into expressive instruments.</small></div></li>
+            <li data-when="1980s" data-label="Digital sampling" class="music-era"><div><strong>Digital sampling</strong><small>Sound becomes numerical data: recorded, looped, filtered, and transformed.</small></div></li>
+            <li data-when="present" data-label="DAWs &amp; live FFTs" class="music-era"><div><strong>DAWs and FFTs</strong><small>Modern studios display waveforms and real-time spectra as everyday creative tools.</small></div></li>
           </ol>
-          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:1rem; margin-top:1.2rem;">
-            <figure data-zoomable data-lightbox-group="physics-of-music" data-full="https://commons.wikimedia.org/wiki/Special:FilePath/Chladni_figures.jpg?width=1600" style="margin:0; border:1px solid var(--line,#d2d2d7); border-radius:12px; overflow:hidden; background:var(--white,#fff); display:flex; flex-direction:column;">
-              <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Chladni_figures.jpg?width=600" alt="Engraving of Chladni acoustic nodal patterns on vibrating metal plates from 1787" style="width:100%; height:230px; object-fit:contain; background:#f8fafc; padding:0.5rem; display:block;" loading="lazy" />
-              <figcaption style="padding:0.6rem 0.85rem; font-size:0.78rem; line-height:1.5; color:var(--text-secondary,#3f4f65); border-top:1px solid var(--line,#d2d2d7); flex-grow:1;">
+          <div class="pom-figure-grid">
+            <figure class="pom-figure" data-zoomable data-lightbox-group="physics-of-music" data-full="https://commons.wikimedia.org/wiki/Special:FilePath/Chladni_figures.jpg?width=1600">
+              <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Chladni_figures.jpg?width=600" alt="Engraving of Chladni acoustic nodal patterns on vibrating metal plates from 1787" loading="lazy" />
+              <figcaption>
                 <strong>Ernst Chladni's Acoustic Nodal Patterns (1787).</strong> Sand dusted onto vibrating metal plates bowed by a violin bow settles along nodal lines where vibration is zero, visualizing two-dimensional standing acoustic wave modes. Ernst Chladni / Wikimedia Commons · Public domain.
               </figcaption>
             </figure>
-            <figure data-zoomable data-lightbox-group="physics-of-music" data-full="https://commons.wikimedia.org/wiki/Special:FilePath/Helmholtz-Resonatoren.jpg?width=1600" style="margin:0; border:1px solid var(--line,#d2d2d7); border-radius:12px; overflow:hidden; background:var(--white,#fff); display:flex; flex-direction:column;">
-              <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Helmholtz-Resonatoren.jpg?width=600" alt="Set of brass spherical Helmholtz resonators in the Deutsches Museum" style="width:100%; height:230px; object-fit:contain; background:#f8fafc; padding:0.5rem; display:block;" loading="lazy" />
-              <figcaption style="padding:0.6rem 0.85rem; font-size:0.78rem; line-height:1.5; color:var(--text-secondary,#3f4f65); border-top:1px solid var(--line,#d2d2d7); flex-grow:1;">
+            <figure class="pom-figure" data-zoomable data-lightbox-group="physics-of-music" data-full="https://commons.wikimedia.org/wiki/Special:FilePath/Helmholtz-Resonatoren.jpg?width=1600">
+              <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Helmholtz-Resonatoren.jpg?width=600" alt="Set of brass spherical Helmholtz resonators in the Deutsches Museum" loading="lazy" />
+              <figcaption>
                 <strong>Spherical Brass Helmholtz Resonators (Deutsches Museum).</strong> Hermann von Helmholtz designed these tuned acoustic cavities to isolate and measure individual harmonic partials in complex musical tones, laying the groundwork for spectral audio analysis. Deutsches Museum / Wikimedia Commons · CC BY-SA 3.0.
               </figcaption>
             </figure>
@@ -467,54 +576,66 @@
         <section class="music-card" style="--card-accent:#8b5cf6;" id="pom-spheres">
           <h2>Music of the Spheres</h2>
           <p>The ancient phrase <strong>music of the spheres</strong> did not mean planets literally made audible songs in space. It meant the cosmos seemed to obey the same deep logic as music: proportion, cycle, resonance, and ordered motion.</p>
-          <p>That idea still has scientific descendants. Planets orbit periodically. Atoms absorb and emit only certain frequencies. Stars ring with pressure waves that reveal their interiors. Gravitational waves are spacetime oscillations. Quantum fields are often described through modes, frequencies, and vibrations.</p>
+          <p>That idea still has scientific descendants. Planets lock into orbital resonances. Atoms absorb and emit only quantized frequencies. Stars ring with pressure waves that reveal their interiors. Gravitational waves are ripples of spacetime oscillation.</p>
           <div class="music-grid">
-            <div class="music-mini"><strong>Pulsars</strong><small>Rapidly spinning neutron stars produce clock-like pulses that can be shifted into audible rhythms.</small></div>
-            <div class="music-mini"><strong>Black hole sonification</strong><small>X-ray and telescope data can be mapped into pitch and loudness so patterns become listenable.</small></div>
-            <div class="music-mini"><strong>Stellar oscillations</strong><small>Asteroseismology studies star vibrations to infer size, age, and interior structure.</small></div>
-            <div class="music-mini"><strong>Gravitational wave chirps</strong><small>Merging black holes create a rising frequency sweep as spacetime itself oscillates.</small></div>
+            <div class="music-mini"><strong>Pulsars</strong><small>Rapidly spinning neutron stars sweep radio beams past Earth at clock-like intervals that can be shifted into audible rhythms.</small></div>
+            <div class="music-mini"><strong>Black hole sonification</strong><small>X-ray and telescope spectra can be mapped into pitch and loudness so invisible astrophysical structure becomes listenable.</small></div>
+            <div class="music-mini"><strong>Stellar oscillations</strong><small>Asteroseismology studies standing pressure waves inside stars to infer their radius, age, and core composition.</small></div>
+            <div class="music-mini"><strong>Gravitational wave chirps</strong><small>Inspiral and merger of binary black holes produce a rising frequency sweep ("chirp") in spacetime strain.</small></div>
           </div>
           <div class="music-callout"><strong>Big idea:</strong> the universe is full of oscillators. Music is one human-scale doorway into a much larger pattern: nature stores, moves, and transforms energy through waves.</div>
         </section>
 
         <section class="music-card" style="--card-accent:#0ea5e9;" id="pom-practice">
-          <h2>Practice Problems</h2>
+          <div class="pom-practice-head">
+            <h2>Practice Problems</h2>
+            <span class="pom-score-badge" id="pom-practice-score">0 / 5 solved</span>
+          </div>
           <div class="music-practice">
             <div class="music-problem">
-              <p><span class="diff-easy">Easy</span>1. A note at 220 Hz is raised one octave. What is the new frequency?</p>
+              <p><span class="diff-easy">Easy</span><label for="music-ans-1">1. A note at 220 Hz is raised one octave. What is the new frequency (Hz)?</label></p>
               <div class="music-row">
-                <input type="number" class="music-input" id="music-ans-1" placeholder="Hz" />
-                <button class="music-btn" onclick="musicCheck(1,440,0.5)">Check</button>
-                <span class="music-feedback" id="music-fb-1"></span>
+                <input type="number" class="music-input" id="music-ans-1" placeholder="Hz" step="any" />
+                <button type="button" class="music-btn pom-check-btn" data-prob="1" data-ans="440" data-tol="0.5">Check</button>
+                <span class="music-feedback" id="music-fb-1" role="status" aria-live="polite"></span>
               </div>
               <div class="music-hint" id="music-hint-1">An octave has a 2:1 ratio, so double 220 Hz.</div>
             </div>
             <div class="music-problem">
-              <p><span class="diff-easy">Easy</span>2. A perfect fifth above 200 Hz has ratio 3:2. What frequency is it?</p>
+              <p><span class="diff-easy">Easy</span><label for="music-ans-2">2. A perfect fifth above 200 Hz has ratio 3:2. What frequency is it (Hz)?</label></p>
               <div class="music-row">
-                <input type="number" class="music-input" id="music-ans-2" placeholder="Hz" />
-                <button class="music-btn" onclick="musicCheck(2,300,0.5)">Check</button>
-                <span class="music-feedback" id="music-fb-2"></span>
+                <input type="number" class="music-input" id="music-ans-2" placeholder="Hz" step="any" />
+                <button type="button" class="music-btn pom-check-btn" data-prob="2" data-ans="300" data-tol="0.5">Check</button>
+                <span class="music-feedback" id="music-fb-2" role="status" aria-live="polite"></span>
               </div>
-              <div class="music-hint" id="music-hint-2">Multiply 200 by 3/2.</div>
+              <div class="music-hint" id="music-hint-2">Multiply 200 by 3/2 (= 1.5).</div>
             </div>
             <div class="music-problem">
-              <p><span class="diff-mid">Medium</span>3. In equal temperament, one semitone multiplies frequency by about 1.05946. About what is one semitone above 440 Hz?</p>
+              <p><span class="diff-mid">Medium</span><label for="music-ans-3">3. In equal temperament, one semitone multiplies frequency by 2<sup>1/12</sup> ≈ 1.05946. What is one semitone above 440 Hz (Hz)?</label></p>
               <div class="music-row">
-                <input type="number" class="music-input" id="music-ans-3" placeholder="Hz" />
-                <button class="music-btn" onclick="musicCheck(3,466.16,0.5)">Check</button>
-                <span class="music-feedback" id="music-fb-3"></span>
+                <input type="number" class="music-input" id="music-ans-3" placeholder="Hz" step="any" />
+                <button type="button" class="music-btn pom-check-btn" data-prob="3" data-ans="466.16" data-tol="0.5">Check</button>
+                <span class="music-feedback" id="music-fb-3" role="status" aria-live="polite"></span>
               </div>
-              <div class="music-hint" id="music-hint-3">440 x 1.05946 = about 466.16 Hz.</div>
+              <div class="music-hint" id="music-hint-3">440 × 1.05946 ≈ 466.16 Hz (A♯4 / B♭4).</div>
             </div>
             <div class="music-problem">
-              <p><span class="diff-hard">Hard</span>4. A guitar string's fundamental is 110 Hz. If the string is shortened to two-thirds of its original vibrating length (same tension), what is the new fundamental?</p>
+              <p><span class="diff-hard">Hard</span><label for="music-ans-4">4. A guitar string's fundamental is 110 Hz. If the string is pressed at a fret that leaves two-thirds of its original length (same tension), what is the new fundamental (Hz)?</label></p>
               <div class="music-row">
-                <input type="number" class="music-input" id="music-ans-4" placeholder="Hz" />
-                <button class="music-btn" onclick="musicCheck(4,165,0.5)">Check</button>
-                <span class="music-feedback" id="music-fb-4"></span>
+                <input type="number" class="music-input" id="music-ans-4" placeholder="Hz" step="any" />
+                <button type="button" class="music-btn pom-check-btn" data-prob="4" data-ans="165" data-tol="0.5">Check</button>
+                <span class="music-feedback" id="music-fb-4" role="status" aria-live="polite"></span>
               </div>
-              <div class="music-hint" id="music-hint-4">Frequency is inversely proportional to length: f is proportional to 1/L, so shrinking L to 2/3 multiplies f by 3/2. 110 x 3/2 = 165 Hz.</div>
+              <div class="music-hint" id="music-hint-4">Frequency is inversely proportional to length (f ∝ 1/L), so shrinking L to 2/3 multiplies f by 3/2: 110 × 3/2 = 165 Hz.</div>
+            </div>
+            <div class="music-problem">
+              <p><span class="diff-mid">Medium</span><label for="music-ans-5">5. Two tuning forks ring at 440 Hz and 443.5 Hz in the same room. How many acoustic beats per second (Hz) do you hear?</label></p>
+              <div class="music-row">
+                <input type="number" class="music-input" id="music-ans-5" placeholder="beats/s" step="any" />
+                <button type="button" class="music-btn pom-check-btn" data-prob="5" data-ans="3.5" data-tol="0.1">Check</button>
+                <span class="music-feedback" id="music-fb-5" role="status" aria-live="polite"></span>
+              </div>
+              <div class="music-hint" id="music-hint-5">Acoustic beat frequency is |f₂ − f₁| = |443.5 − 440| = 3.5 Hz.</div>
             </div>
           </div>
         </section>
@@ -522,93 +643,97 @@
         <section class="music-card" style="--card-accent:#14b8a6;" id="pom-glossary">
           <h2>Key Vocabulary</h2>
           <dl class="music-glossary">
-            <div class="music-term"><dt>Fundamental</dt><dd>The lowest, loudest frequency a vibrating object produces; the 1st harmonic.</dd></div>
-            <div class="music-term"><dt>Harmonic series</dt><dd>The family of frequencies (f, 2f, 3f...) a fixed-length vibrator can sustain.</dd></div>
-            <div class="music-term"><dt>Timbre</dt><dd>The mixture of harmonic amplitudes that lets your ear tell instruments apart at the same pitch.</dd></div>
-            <div class="music-term"><dt>Resonance</dt><dd>Large-amplitude response when a driving frequency matches a system's natural frequency.</dd></div>
-            <div class="music-term"><dt>Beating</dt><dd>A slow loud-soft pulsing heard when two close frequencies interfere over time.</dd></div>
-            <div class="music-term"><dt>Equal temperament</dt><dd>A tuning system that divides the octave into twelve equal frequency ratios of 2^(1/12).</dd></div>
-            <div class="music-term"><dt>Consonance</dt><dd>A stable, pleasant-sounding interval, often tied to simple whole-number frequency ratios.</dd></div>
-            <div class="music-term"><dt>Fourier analysis</dt><dd>Breaking a complex wave into a sum of simple sine wave components.</dd></div>
+            <div class="music-term"><dt>Fundamental</dt><dd>The lowest, usually loudest frequency a vibrating object produces; the 1st harmonic (<i>f</i><sub>1</sub>).</dd></div>
+            <div class="music-term"><dt>Harmonic series</dt><dd>The integer-multiple family of frequencies (<i>f</i>, 2<i>f</i>, 3<i>f</i>…) a fixed-length resonator can sustain.</dd></div>
+            <div class="music-term"><dt>Timbre</dt><dd>The mixture of harmonic amplitudes and attack transients that lets your ear tell instruments apart at the same pitch.</dd></div>
+            <div class="music-term"><dt>Resonance</dt><dd>Large-amplitude response when a driving frequency matches a system's natural frequency <i>f</i><sub>0</sub>.</dd></div>
+            <div class="music-term"><dt>Beating</dt><dd>A slow loud-soft pulsing at |<i>f</i><sub>2</sub> − <i>f</i><sub>1</sub>| heard when two close frequencies interfere over time.</dd></div>
+            <div class="music-term"><dt>Equal temperament</dt><dd>A tuning system dividing the octave into twelve equal multiplicative steps of 2<sup>1/12</sup>.</dd></div>
+            <div class="music-term"><dt>Consonance</dt><dd>A smooth, low-roughness interval associated with simple whole-number frequency ratios like 2:1 and 3:2.</dd></div>
+            <div class="music-term"><dt>Fourier analysis</dt><dd>Breaking any complex periodic wave into a sum of pure sine wave components.</dd></div>
           </dl>
         </section>
 
         <section class="music-card" id="worked-example" style="--card-accent:#6366f1;">
-          <h2>Worked Example: Standing Wave Harmonics &amp; Frequencies on a String</h2>
-          <p>A string clamped at both ends (like on a guitar, violin, or piano) only supports standing waves that have displacement nodes (points of zero motion) at both ends. This boundary condition requires that an exact integer number \(n\) of half-wavelengths fit the vibrating string length \(L\):</p>
-          <div class="music-formula">
-            <strong>\(L = n \frac{\lambda_n}{2} \quad \implies \quad f_n = n \frac{v}{2L} = n \cdot f_1\)</strong>
-            <span>where \(n = 1, 2, 3, \dots\) is the harmonic number, \(v\) is wave speed, and \(f_1\) is the fundamental frequency</span>
+          <h2>Worked Example: Standing Wave Harmonics on a Guitar String</h2>
+          <p>A string clamped at both ends (like on a guitar, violin, or piano) only supports standing waves with displacement nodes (points of zero motion) at both ends. This boundary condition requires that an exact integer number <i>n</i> of half-wavelengths fit inside the vibrating string length <i>L</i>:</p>
+          <div class="pom-worked-math">
+            <strong><i>L</i> = <i>n</i> (<i>λ</i><sub>n</sub> / 2) &nbsp;⇒&nbsp; <i>f</i><sub>n</sub> = <i>n</i> · (<i>v</i> / 2<i>L</i>) = <i>n</i> · <i>f</i><sub>1</sub></strong>
+            <span>where <i>n</i> = 1, 2, 3… is the harmonic number, <i>v</i> is wave speed, and <i>f</i><sub>1</sub> is the fundamental frequency</span>
           </div>
-          <p><strong>Sample Problem:</strong> A concert classical guitar low E string has a vibrating scale length \(L = 0.65\text{ m}\) (\(65\text{ cm}\)) and is tuned to fundamental frequency \(f_1 = 82.4\text{ Hz}\).</p>
-          <ol style="margin:0.4rem 0 0.8rem 1.4rem;line-height:1.6;font-size:0.88rem;color:var(--text-secondary,#3f4f65);">
-            <li>Calculate the transverse wave propagation speed \(v\) along the string.</li>
-            <li>Calculate the frequencies of the 2nd harmonic (octave) and 3rd harmonic (fifth above the octave).</li>
+          <p><strong>Sample Problem:</strong> A concert classical guitar low E string has vibrating scale length <i>L</i> = 0.65 m (65 cm) and is tuned to fundamental frequency <i>f</i><sub>1</sub> = 82.4 Hz. <button type="button" class="pom-launch-btn" id="pom-load-worked" style="margin-left:0.35rem;">Load 65 cm Guitar E + L/3 Node ↑</button></p>
+          <ol>
+            <li>Calculate the transverse wave propagation speed <i>v</i> along the string.</li>
+            <li>Calculate the frequencies of the 2nd harmonic (octave) and 3rd harmonic (octave + fifth).</li>
             <li>Identify the physical node locations along the string for the 3rd harmonic.</li>
           </ol>
-          <div style="background:rgba(99,102,241,0.06);border-left:3px solid #6366f1;border-radius:10px;padding:0.9rem;margin:0.8rem 0;font-size:0.86rem;line-height:1.65;">
-            <p style="margin:0 0 0.5rem;"><strong>Step 1: Calculate wave speed on the string.</strong></p>
-            <p style="margin:0 0 0.5rem;">For the fundamental mode (\(n=1\)), the wavelength is \(\lambda_1 = 2L = 2 \times 0.65\text{ m} = 1.30\text{ m}\).<br/>
-            Substitute into the wave equation \(v = f_1 \cdot \lambda_1\):<br/>
-            \(v = 82.4\text{ s}^{-1} \times 1.30\text{ m} \approx 107.1\text{ m/s}\).</p>
-            <p style="margin:0 0 0.5rem;"><strong>Step 2: Calculate harmonic frequencies.</strong></p>
-            <p style="margin:0 0 0.5rem;">Harmonic frequencies are exact integer multiples of the fundamental:<br/>
-            &bull; 2nd harmonic: \(f_2 = 2 \cdot f_1 = 2 \times 82.4\text{ Hz} = 164.8\text{ Hz}\) (E3, one octave higher).<br/>
-            &bull; 3rd harmonic: \(f_3 = 3 \cdot f_1 = 3 \times 82.4\text{ Hz} = 247.2\text{ Hz}\) (B3, an octave plus a perfect fifth).</p>
-            <p style="margin:0 0 0.5rem;"><strong>Step 3: Locate nodes for the 3rd harmonic (\(n=3\)).</strong></p>
-            <p style="margin:0;">The wavelength is \(\lambda_3 = \frac{2L}{3} = \frac{1.30}{3} \approx 0.433\text{ m}\). Nodes occur every half-wavelength (\(\lambda_3 / 2 = L/3 = 0.217\text{ m}\)):<br/>
-            Nodes are located at \(x = 0\text{ m}\) (nut), \(x = 0.217\text{ m}\) (\(1/3\) length, near 7th fret), \(x = 0.433\text{ m}\) (\(2/3\) length, near 19th fret), and \(x = 0.65\text{ m}\) (bridge). Lightly touching the string at one of these node points silences lower harmonics while letting the 3rd harmonic ring pure and clear!</p>
+          <div class="pom-worked-steps">
+            <p><strong>Step 1: Calculate wave speed on the string.</strong><br />
+            For the fundamental mode (<i>n</i> = 1), the wavelength is <i>λ</i><sub>1</sub> = 2<i>L</i> = 2 × 0.65 m = 1.30 m.<br />
+            Substitute into the wave equation <i>v</i> = <i>f</i><sub>1</sub> · <i>λ</i><sub>1</sub>:<br />
+            <i>v</i> = 82.4 s<sup>−1</sup> × 1.30 m ≈ <strong>107.1 m/s</strong>.</p>
+
+            <p><strong>Step 2: Calculate harmonic frequencies.</strong><br />
+            Harmonic frequencies are exact integer multiples of the fundamental:<br />
+            • 2nd harmonic: <i>f</i><sub>2</sub> = 2 · <i>f</i><sub>1</sub> = 2 × 82.4 Hz = <strong>164.8 Hz</strong> (E3, one octave higher).<br />
+            • 3rd harmonic: <i>f</i><sub>3</sub> = 3 · <i>f</i><sub>1</sub> = 3 × 82.4 Hz = <strong>247.2 Hz</strong> (B3, an octave plus a perfect fifth).</p>
+
+            <p><strong>Step 3: Locate nodes for the 3rd harmonic (<i>n</i> = 3).</strong><br />
+            The wavelength is <i>λ</i><sub>3</sub> = 2<i>L</i> / 3 = 1.30 / 3 ≈ 0.433 m. Nodes occur every half-wavelength (<i>λ</i><sub>3</sub> / 2 = <i>L</i> / 3 = 0.217 m):<br />
+            Nodes lie at <i>x</i> = 0 m (nut), <i>x</i> = 0.217 m (1/3 length, directly over the 7th fret), <i>x</i> = 0.433 m (2/3 length, near the 19th fret), and <i>x</i> = 0.65 m (bridge). Lightly touching the string at <i>L</i>/3 silences the 1st and 2nd harmonics while letting the 3rd harmonic chime pure and clear!</p>
           </div>
-          <details class="music-callout" style="background:rgba(20,184,166,0.08);border-left:3px solid #14b8a6;cursor:pointer;">
+          <details class="music-callout" style="cursor:pointer;">
             <summary><strong>Check your understanding:</strong> Where must a violinist or guitarist touch a string to isolate the 2nd harmonic (octave)?</summary>
-            <p style="margin:0.5rem 0 0;font-size:0.84rem;color:var(--text-secondary,#3f4f65);">At the exact center of the string (\(x = L/2 = 0.325\text{ m}\), right above the 12th fret). This forces a node at the midpoint, damping the fundamental while allowing the 2nd harmonic to vibrate in two loops with double the frequency (\(164.8\text{ Hz}\)).</p>
+            <p style="margin:0.5rem 0 0;">At the exact midpoint of the string (<i>x</i> = <i>L</i>/2 = 0.325 m, right above the 12th fret). That forces a node at the center, damping the fundamental while allowing the 2nd harmonic to vibrate in two loops at double the frequency (164.8 Hz).</p>
           </details>
         </section>
 
         <section class="music-card" style="--card-accent:#f59e0b;" id="pom-summary">
           <h2>Lesson Summary</h2>
           <div class="music-summary-grid">
-            <div class="music-summary-item"><strong>Sound is oscillation</strong><small>Vibrating matter pushes air into pressure waves; frequency gives pitch, amplitude gives loudness.</small></div>
-            <div class="music-summary-item"><strong>Standing waves make notes</strong><small>Fixed-length vibrators only support wavelengths that fit L = n(lambda/2), which is why pitch is stable.</small></div>
-            <div class="music-summary-item"><strong>Ratios shape scales</strong><small>Simple ratios (2:1, 3:2, 4:3) sound consonant; equal temperament trades purity for playing in any key.</small></div>
+            <div class="music-summary-item"><strong>Sound is oscillation</strong><small>Vibrating matter pushes air into pressure waves; frequency gives pitch, amplitude gives loudness, and spectrum gives timbre.</small></div>
+            <div class="music-summary-item"><strong>Standing waves make notes</strong><small>Fixed-length vibrators only support wavelengths fitting <i>L</i> = <i>n</i>(<i>λ</i>/2), which stabilizes musical pitch.</small></div>
+            <div class="music-summary-item"><strong>Ratios shape scales</strong><small>Simple ratios (2:1, 3:2, 5:4) lock smoothly; 12-TET trades slight mistuning for freedom to play in any key.</small></div>
           </div>
           <div class="music-review-quiz">
             <div class="music-review-q">
-              <p>1. Doubling a string's tension while keeping length and mass per metre fixed does what to the fundamental frequency?</p>
-              <div class="music-review-options" data-answer="b">
-                <button data-choice="a">Doubles it</button>
-                <button data-choice="b">Multiplies it by sqrt(2)</button>
-                <button data-choice="c">Leaves it unchanged</button>
+              <p>1. Doubling a string's tension while keeping length and linear density fixed does what to the fundamental frequency?</p>
+              <div class="music-review-options" data-q="1" data-answer="b">
+                <button type="button" data-choice="a" aria-pressed="false">Doubles it</button>
+                <button type="button" data-choice="b" aria-pressed="false">Multiplies it by √2</button>
+                <button type="button" data-choice="c" aria-pressed="false">Leaves it unchanged</button>
               </div>
+              <div class="pom-quiz-explain" id="pom-quiz-explain-1" role="status" aria-live="polite"></div>
             </div>
             <div class="music-review-q">
               <p>2. Which waveform contains only odd-numbered harmonics?</p>
-              <div class="music-review-options" data-answer="a">
-                <button data-choice="a">Square wave</button>
-                <button data-choice="b">Sawtooth wave</button>
-                <button data-choice="c">Sine wave</button>
+              <div class="music-review-options" data-q="2" data-answer="a">
+                <button type="button" data-choice="a" aria-pressed="false">Square wave</button>
+                <button type="button" data-choice="b" aria-pressed="false">Sawtooth wave</button>
+                <button type="button" data-choice="c" aria-pressed="false">Sine wave</button>
               </div>
+              <div class="pom-quiz-explain" id="pom-quiz-explain-2" role="status" aria-live="polite"></div>
             </div>
             <div class="music-review-q">
               <p>3. Why does 12-tone equal temperament exist at all?</p>
-              <div class="music-review-options" data-answer="c">
-                <button data-choice="a">It sounds purer than just intonation</button>
-                <button data-choice="b">It was easier to build instruments for</button>
-                <button data-choice="c">It lets instruments play in any key without retuning</button>
+              <div class="music-review-options" data-q="3" data-answer="c">
+                <button type="button" data-choice="a" aria-pressed="false">It sounds purer than just intonation</button>
+                <button type="button" data-choice="b" aria-pressed="false">It was easier to build instruments for</button>
+                <button type="button" data-choice="c" aria-pressed="false">It lets instruments play in any key without retuning</button>
               </div>
+              <div class="pom-quiz-explain" id="pom-quiz-explain-3" role="status" aria-live="polite"></div>
             </div>
           </div>
         </section>
       </main>
     </div>
 
-    <aside class="ll-panel" aria-label="Lesson controls">
+    <aside class="ll-panel" aria-label="Lesson navigation and key notes">
       <div class="ll-panel-section">
         <span class="ll-panel-label">Sections</span>
-        <a class="ll-tab" href="#pom-sound" aria-selected="true">Sound</a>
-        <a class="ll-tab" href="#pom-scope">Scope</a>
+        <a class="ll-tab" href="#pom-studio" aria-selected="true">Studio</a>
+        <a class="ll-tab" href="#pom-sound">Sound</a>
         <a class="ll-tab" href="#pom-harmonics">Harmonics</a>
-        <a class="ll-tab" href="#pom-string-lab">String Lab</a>
         <a class="ll-tab" href="#pom-tuning">Tuning</a>
         <a class="ll-tab" href="#pom-resonance">Resonance</a>
         <a class="ll-tab" href="#binaural-lesson">Binaural</a>
@@ -619,776 +744,29 @@
         <a class="ll-tab" href="#pom-spheres">Spheres</a>
         <a class="ll-tab" href="#pom-practice">Practice</a>
         <a class="ll-tab" href="#pom-glossary">Glossary</a>
+        <a class="ll-tab" href="#worked-example">Worked Example</a>
         <a class="ll-tab" href="#pom-summary">Summary</a>
       </div>
       <div class="ll-panel-section">
         <span class="ll-panel-label">Big Ideas</span>
         <p class="ll-panel-note">Vibration becomes sound. Simple ratios become consonance. Equal temperament is an engineered compromise that lets music move freely through keys.</p>
       </div>
+      <div class="ll-panel-section">
+        <span class="ll-panel-label">Listening Safety</span>
+        <p class="ll-panel-note">Keep speaker or headphone volume modest. Every lab visualization works silently too—use Stop Sound anytime.</p>
+      </div>
     </aside>
   </div>
 </div>
 
 <script src="../../../assets/js/sim-kit.js"></script>
-<script>
-(function() {
-  let audioCtx = null;
-  let sourceNode = null;
-  let gainNode = null;
-  let analyser = null;
-  let micStream = null;
-  let noiseTimer = null;
-  let activeWave = 'sine';
-  const scopeCanvas = document.getElementById('scope-canvas');
-  const spectrumCanvas = document.getElementById('spectrum-canvas');
-  const scopeCtx = scopeCanvas.getContext('2d');
-  const spectrumCtx = spectrumCanvas.getContext('2d');
-  const scopeLabel = document.getElementById('scope-label');
-  const waveButtons = Array.from(document.querySelectorAll('[data-wave]'));
-
-  function ensureAudio() {
-    if (!audioCtx) {
-      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      analyser = audioCtx.createAnalyser();
-      analyser.fftSize = 2048;
-      analyser.smoothingTimeConstant = 0.78;
-      gainNode = audioCtx.createGain();
-      gainNode.gain.value = 0.16;
-      gainNode.connect(analyser);
-      analyser.connect(audioCtx.destination);
-    }
-    if (audioCtx.state === 'suspended') audioCtx.resume();
-  }
-
-  function stopAudio() {
-    if (sourceNode) {
-      try { sourceNode.stop && sourceNode.stop(); } catch (e) {}
-      try { sourceNode.disconnect(); } catch (e) {}
-      sourceNode = null;
-    }
-    if (noiseTimer) {
-      clearInterval(noiseTimer);
-      noiseTimer = null;
-    }
-    if (micStream) {
-      micStream.getTracks().forEach((track) => track.stop());
-      micStream = null;
-    }
-  }
-
-  function makeNoiseNode(ctx) {
-    const bufferSize = 2 * ctx.sampleRate;
-    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-    const data = buffer.getChannelData(0);
-    for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
-    const noise = ctx.createBufferSource();
-    noise.buffer = buffer;
-    noise.loop = true;
-    return noise;
-  }
-
-  function harmonicAmplitudes(wave) {
-    const amps = [];
-    for (let n = 1; n <= 16; n++) {
-      let amp = 0;
-      if (wave === 'sine') amp = n === 1 ? 1 : 0;
-      if (wave === 'square') amp = n % 2 ? 1 / n : 0;
-      if (wave === 'sawtooth') amp = 1 / n;
-      if (wave === 'triangle') amp = n % 2 ? 1 / (n * n) : 0;
-      amps.push({ harmonic: n, amp });
-    }
-    return amps;
-  }
-
-  function playWave(wave) {
-    ensureAudio();
-    stopAudio();
-    activeWave = wave;
-    scopeLabel.textContent = wave;
-    if (wave === 'noise') {
-      sourceNode = makeNoiseNode(audioCtx);
-    } else {
-      sourceNode = audioCtx.createOscillator();
-      sourceNode.type = wave;
-      sourceNode.frequency.value = 220;
-    }
-    sourceNode.connect(gainNode);
-    sourceNode.start();
-  }
-
-  async function useMic() {
-    ensureAudio();
-    stopAudio();
-    scopeLabel.textContent = 'microphone';
-    try {
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('Microphone API unavailable');
-      micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      sourceNode = audioCtx.createMediaStreamSource(micStream);
-      sourceNode.connect(analyser);
-    } catch (error) {
-      scopeLabel.textContent = 'mic unavailable';
-    }
-  }
-
-  function sizeCanvas(c, ctx) {
-    const rect = c.getBoundingClientRect();
-    const dpr = window.devicePixelRatio || 1;
-    c.width = Math.max(1, Math.round(rect.width * dpr));
-    c.height = Math.max(1, Math.round(rect.height * dpr));
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  }
-
-  function drawScopeFallback(ctx, w, h, wave) {
-    ctx.beginPath();
-    for (let x = 0; x < w; x++) {
-      const p = x / w;
-      let y = Math.sin(p * Math.PI * 4);
-      if (wave === 'square') y = y >= 0 ? 0.72 : -0.72;
-      if (wave === 'sawtooth') y = 2 * (p * 4 - Math.floor(0.5 + p * 4));
-      if (wave === 'triangle') y = (2 / Math.PI) * Math.asin(Math.sin(p * Math.PI * 4));
-      if (wave === 'noise') y = Math.sin(x * 19.17) * Math.sin(x * 0.71);
-      const py = h * 0.5 + y * h * 0.32;
-      if (x === 0) ctx.moveTo(x, py);
-      else ctx.lineTo(x, py);
-    }
-    ctx.stroke();
-  }
-
-  function drawGrid(ctx, w, h, axisY) {
-    ctx.strokeStyle = 'rgba(148,163,184,0.16)';
-    ctx.lineWidth = 1;
-    for (let x = 0; x <= w; x += Math.max(40, w / 8)) {
-      ctx.beginPath();
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x, h);
-      ctx.stroke();
-    }
-    for (let y = 0; y <= h; y += Math.max(36, h / 5)) {
-      ctx.beginPath();
-      ctx.moveTo(0, y);
-      ctx.lineTo(w, y);
-      ctx.stroke();
-    }
-    ctx.strokeStyle = 'rgba(226,232,240,0.32)';
-    ctx.beginPath();
-    ctx.moveTo(0, axisY);
-    ctx.lineTo(w, axisY);
-    ctx.stroke();
-  }
-
-  function drawTriggeredWaveform(timeData, w, h) {
-    const center = 128;
-    let start = 0;
-    for (let i = 1; i < timeData.length - 1; i++) {
-      if (timeData[i - 1] < center && timeData[i] >= center && timeData[i + 1] > timeData[i]) {
-        start = i;
-        break;
-      }
-    }
-    const usable = Math.min(timeData.length - start, Math.floor(timeData.length * 0.55));
-    scopeCtx.beginPath();
-    for (let i = 0; i < usable; i++) {
-      const x = i / (usable - 1) * w;
-      const normalized = (timeData[start + i] - 128) / 128;
-      const y = h * 0.5 + normalized * h * 0.38;
-      if (i === 0) scopeCtx.moveTo(x, y);
-      else scopeCtx.lineTo(x, y);
-    }
-    scopeCtx.stroke();
-  }
-
-  function drawLogSpectrum(freqData, w, h) {
-    const minHz = 40;
-    const maxHz = 8000;
-    const sampleRate = audioCtx ? audioCtx.sampleRate : 44100;
-    const nyquist = sampleRate / 2;
-    const bars = 92;
-    for (let i = 0; i < bars; i++) {
-      const a = i / bars;
-      const b = (i + 1) / bars;
-      const lowHz = minHz * Math.pow(maxHz / minHz, a);
-      const highHz = minHz * Math.pow(maxHz / minHz, b);
-      const lowBin = Math.max(0, Math.floor(lowHz / nyquist * freqData.length));
-      const highBin = Math.min(freqData.length - 1, Math.ceil(highHz / nyquist * freqData.length));
-      let peak = 0;
-      for (let j = lowBin; j <= highBin; j++) peak = Math.max(peak, freqData[j]);
-      const val = Math.pow(peak / 255, 0.72);
-      const bh = val * (h - 34);
-      spectrumCtx.fillStyle = `hsl(${174 + val * 42}, 82%, ${40 + val * 28}%)`;
-      spectrumCtx.fillRect(i * w / bars, h - bh - 18, Math.max(1, w / bars - 2), bh);
-    }
-    spectrumCtx.fillStyle = '#94a3b8';
-    spectrumCtx.font = '700 10px Inter, sans-serif';
-    [
-      [100, '100 Hz'],
-      [1000, '1 kHz'],
-      [5000, '5 kHz']
-    ].forEach(([hz, label]) => {
-      const x = Math.log(hz / minHz) / Math.log(maxHz / minHz) * w;
-      spectrumCtx.fillText(label, x + 3, h - 4);
-      spectrumCtx.fillRect(x, h - 18, 1, 5);
-    });
-  }
-
-  function drawIdealSpectrum(w, h, wave) {
-    if (wave === 'noise') {
-      for (let i = 0; i < 96; i++) {
-        const pseudo = (Math.sin(i * 78.233) * 43758.5453) % 1;
-        const val = 0.28 + Math.abs(pseudo) * 0.62;
-        spectrumCtx.fillStyle = '#5eead4';
-        spectrumCtx.fillRect(i * w / 96, h - val * (h - 34) - 18, Math.max(1, w / 96 - 2), val * (h - 34));
-      }
-      return;
-    }
-    harmonicAmplitudes(wave).forEach(({ harmonic, amp }) => {
-      if (!amp) return;
-      const x = harmonic / 17 * w;
-      const bh = Math.min(1, amp) * (h - 36);
-      spectrumCtx.fillStyle = harmonic === 1 ? '#f59e0b' : '#5eead4';
-      spectrumCtx.fillRect(x, h - bh - 18, 10, bh);
-      spectrumCtx.fillStyle = '#94a3b8';
-      spectrumCtx.font = '700 10px Inter, sans-serif';
-      spectrumCtx.fillText(`${harmonic}f`, x - 2, h - 4);
-    });
-  }
-
-  function drawAudioPanels() {
-    sizeCanvas(scopeCanvas, scopeCtx);
-    sizeCanvas(spectrumCanvas, spectrumCtx);
-    const sw = scopeCanvas.clientWidth;
-    const sh = scopeCanvas.clientHeight;
-    const fw = spectrumCanvas.clientWidth;
-    const fh = spectrumCanvas.clientHeight;
-    scopeCtx.clearRect(0, 0, sw, sh);
-    spectrumCtx.clearRect(0, 0, fw, fh);
-    scopeCtx.fillStyle = '#020617';
-    spectrumCtx.fillStyle = '#020617';
-    scopeCtx.fillRect(0, 0, sw, sh);
-    spectrumCtx.fillRect(0, 0, fw, fh);
-    drawGrid(scopeCtx, sw, sh, sh / 2);
-    scopeCtx.strokeStyle = '#5eead4';
-    scopeCtx.lineWidth = 3;
-
-    if (analyser && audioCtx) {
-      const timeData = new Uint8Array(analyser.fftSize);
-      analyser.getByteTimeDomainData(timeData);
-      drawTriggeredWaveform(timeData, sw, sh);
-      const freqData = new Uint8Array(analyser.frequencyBinCount);
-      analyser.getByteFrequencyData(freqData);
-      drawLogSpectrum(freqData, fw, fh);
-    } else {
-      drawScopeFallback(scopeCtx, sw, sh, activeWave);
-      drawIdealSpectrum(fw, fh, activeWave);
-    }
-    spectrumCtx.fillStyle = '#94a3b8';
-    spectrumCtx.font = '700 11px Inter, sans-serif';
-    spectrumCtx.fillText(analyser && audioCtx ? 'log frequency axis' : 'ideal harmonic amplitudes', 10, 16);
-    spectrumCtx.fillText('level', Math.max(90, fw * 0.72), 16);
-  }
-
-  waveButtons.forEach((btn) => {
-    btn.addEventListener('click', () => {
-      waveButtons.forEach((b) => b.classList.remove('active'));
-      btn.classList.add('active');
-      activeWave = btn.dataset.wave;
-      scopeLabel.textContent = activeWave;
-      if (sourceNode) playWave(activeWave);
-    });
-  });
-  document.getElementById('audio-play').addEventListener('click', () => playWave(activeWave));
-  document.getElementById('audio-stop').addEventListener('click', stopAudio);
-  document.getElementById('audio-mic').addEventListener('click', useMic);
-  SimKit.loop(drawAudioPanels, { el: SimKit.stage('#scope-canvas', '#spectrum-canvas', '#music-canvas') });
-
-  const canvas = document.getElementById('music-canvas');
-  const ctx = canvas.getContext('2d');
-  const harmCanvas = document.getElementById('music-harmonics-canvas');
-  const harmCtx = harmCanvas.getContext('2d');
-  const length = document.getElementById('music-length');
-  const tension = document.getElementById('music-tension');
-  const harmonic = document.getElementById('music-harmonic');
-  const rF0 = document.getElementById('music-r-f0');
-  const rFn = document.getElementById('music-r-fn');
-  const rWave = document.getElementById('music-r-wave');
-  const rPattern = document.getElementById('music-r-pattern');
-  let t = 0;
-
-  // --- Real wave-equation string simulation --------------------------------
-  // 96 mass points, fixed at both ends, integrated with the exact discrete
-  // d'Alembert solution (Courant number r = c*dt/dx pinned to 1):
-  //   y_new[i] = y[i-1] + y[i+1] - y_prev[i]
-  // This scheme has zero numerical dispersion, so an isolated harmonic mode
-  // stays a pure eigenmode forever instead of drifting or bleeding energy
-  // into neighbouring harmonics.
-  const N = 96;
-  const stringMu = 0.005;
-  const stringY = new Float32Array(N);
-  const stringYPrev = new Float32Array(N);
-  const stringScratch = new Float32Array(N);
-  let stringMode = 'harmonic'; // 'harmonic' isolates a pure mode, 'plucked' decays
-  let dragging = false;
-  let dragD = 0;
-
-  function currentWaveSpeed() {
-    return Math.sqrt(Number(tension.value) / stringMu);
-  }
-
-  function currentLength() {
-    return Number(length.value) / 100;
-  }
-
-  function seedHarmonic(n) {
-    stringMode = 'harmonic';
-    const amp = 42 / Math.sqrt(n);
-    for (let i = 0; i < N; i++) stringY[i] = Math.sin(n * Math.PI * i / (N - 1)) * amp;
-    stringYPrev.set(stringY);
-  }
-
-  function seedPluck(p, d) {
-    stringMode = 'plucked';
-    const peakIndex = Math.min(N - 2, Math.max(1, Math.round(p * (N - 1))));
-    for (let i = 0; i < N; i++) {
-      stringY[i] = i <= peakIndex ? d * (i / peakIndex) : d * ((N - 1 - i) / (N - 1 - peakIndex));
-    }
-    stringY[0] = 0;
-    stringY[N - 1] = 0;
-    stringYPrev.set(stringY);
-  }
-
-  function stepString(realDt) {
-    const speed = currentWaveSpeed();
-    const dx = currentLength() / (N - 1);
-    const dt = dx / speed; // Courant number 1: exact, dispersion-free, unconditionally stable
-    const steps = Math.max(1, Math.min(500, Math.round(realDt / dt)));
-    for (let s = 0; s < steps; s++) {
-      for (let i = 1; i < N - 1; i++) stringScratch[i] = stringY[i - 1] + stringY[i + 1] - stringYPrev[i];
-      stringScratch[0] = 0;
-      stringScratch[N - 1] = 0;
-      stringYPrev.set(stringY);
-      stringY.set(stringScratch);
-    }
-    if (stringMode === 'plucked') {
-      // Decay is scaled to real elapsed seconds, not physics substeps, so a
-      // taut (many-substep) string doesn't die out faster than a slack one.
-      // Both buffers are scaled together so the implied velocity (the
-      // difference between them) decays smoothly instead of jumping.
-      const retainPerSecond = 0.22;
-      const factor = Math.pow(retainPerSecond, realDt);
-      for (let i = 1; i < N - 1; i++) {
-        stringY[i] *= factor;
-        stringYPrev[i] *= factor;
-      }
-    }
-  }
-
-  function harmonicContent() {
-    const amps = [];
-    for (let n = 1; n <= 8; n++) {
-      let sum = 0;
-      for (let i = 0; i < N; i++) sum += stringY[i] * Math.sin(n * Math.PI * i / (N - 1));
-      amps.push(Math.abs(sum) * (2 / N));
-    }
-    return amps;
-  }
-
-  // --- Karplus-Strong plucked-string synthesis ------------------------------
-  // Classic 1983 physical-modeling algorithm: a noise burst circulates through
-  // a delay line the length of one period, averaged and decayed on every pass,
-  // which converges to the fundamental while shedding high harmonics fastest.
-  function playPluckedString(f0, amplitude) {
-    ensureAudio();
-    const sr = audioCtx.sampleRate;
-    const clampedF0 = Math.max(40, Math.min(1200, f0));
-    const bufferLen = Math.max(4, Math.round(sr / clampedF0));
-    const durationSeconds = Math.min(3.2, 1.1 + 260 / clampedF0);
-    const totalSamples = Math.floor(sr * durationSeconds);
-    const ring = new Float32Array(bufferLen);
-    for (let i = 0; i < bufferLen; i++) ring[i] = Math.random() * 2 - 1;
-    const decay = 0.9935;
-    const audioBuffer = audioCtx.createBuffer(1, totalSamples, sr);
-    const channel = audioBuffer.getChannelData(0);
-    const fadeSamples = Math.min(totalSamples, Math.floor(sr * 0.06));
-    const gain = Math.max(0.18, Math.min(1, amplitude)) * 0.55;
-    let readPos = 0;
-    for (let n = 0; n < totalSamples; n++) {
-      const current = ring[readPos];
-      const next = ring[(readPos + 1) % bufferLen];
-      ring[readPos] = 0.5 * (current + next) * decay;
-      let sample = current * gain;
-      if (n > totalSamples - fadeSamples) sample *= (totalSamples - n) / fadeSamples;
-      channel[n] = sample;
-      readPos = (readPos + 1) % bufferLen;
-    }
-    const source = audioCtx.createBufferSource();
-    source.buffer = audioBuffer;
-    source.connect(analyser);
-    source.start();
-    scopeLabel.textContent = 'plucked string (Karplus-Strong)';
-  }
-
-  function playIsolatedHarmonic() {
-    ensureAudio();
-    const now = audioCtx.currentTime;
-    const n = Number(harmonic.value);
-    const fn = (currentWaveSpeed() / (2 * currentLength())) * n;
-    const osc = audioCtx.createOscillator();
-    const g = audioCtx.createGain();
-    osc.type = 'sine';
-    osc.frequency.value = fn;
-    g.gain.setValueAtTime(0.0001, now);
-    g.gain.exponentialRampToValueAtTime(0.14, now + 0.04);
-    g.gain.exponentialRampToValueAtTime(0.0001, now + 1.8);
-    osc.connect(g);
-    g.connect(analyser);
-    osc.start(now);
-    osc.stop(now + 1.85);
-    scopeLabel.textContent = `isolated harmonic ${n}`;
-  }
-
-  // --- Pointer-driven plucking ------------------------------------------------
-  function pointerToPluck(evt) {
-    const rect = canvas.getBoundingClientRect();
-    const w = canvas.clientWidth;
-    const h = canvas.clientHeight;
-    const left = 38;
-    const right = w - 38;
-    const mid = h * 0.52;
-    const p = Math.min(0.92, Math.max(0.08, ((evt.clientX - rect.left) - left) / Math.max(1, right - left)));
-    dragD = Math.max(-64, Math.min(64, (evt.clientY - rect.top) - mid));
-    seedPluck(p, dragD);
-  }
-
-  canvas.addEventListener('pointerdown', (evt) => {
-    dragging = true;
-    canvas.setPointerCapture(evt.pointerId);
-    pointerToPluck(evt);
-  });
-  canvas.addEventListener('pointermove', (evt) => { if (dragging) pointerToPluck(evt); });
-  canvas.addEventListener('pointerup', () => {
-    if (!dragging) return;
-    dragging = false;
-    playPluckedString(currentWaveSpeed() / (2 * currentLength()), Math.abs(dragD) / 64);
-  });
-  canvas.addEventListener('pointercancel', () => { dragging = false; });
-
-  document.getElementById('music-pluck-center').addEventListener('click', () => {
-    seedPluck(0.5, 46);
-    playPluckedString(currentWaveSpeed() / (2 * currentLength()), 0.7);
-  });
-  document.getElementById('music-play-harmonic').addEventListener('click', () => {
-    seedHarmonic(Number(harmonic.value));
-    playIsolatedHarmonic();
-  });
-  harmonic.addEventListener('change', () => { if (!dragging) seedHarmonic(Number(harmonic.value)); });
-
-  seedHarmonic(Number(harmonic.value));
-
-  function drawHarmonicBars() {
-    const w = harmCanvas.clientWidth;
-    const h = harmCanvas.clientHeight;
-    harmCtx.clearRect(0, 0, w, h);
-    harmCtx.fillStyle = '#020617';
-    harmCtx.fillRect(0, 0, w, h);
-    const amps = harmonicContent();
-    const maxAmp = Math.max(1, ...amps);
-    const gap = 6;
-    const barW = (w - gap * (amps.length + 1)) / amps.length;
-    amps.forEach((amp, idx) => {
-      const norm = amp / maxAmp;
-      const barH = norm * (h - 22);
-      const x = gap + idx * (barW + gap);
-      harmCtx.fillStyle = idx === 0 ? '#f59e0b' : `hsl(${174 + norm * 40}, 78%, ${42 + norm * 26}%)`;
-      harmCtx.fillRect(x, h - barH - 14, barW, barH);
-      harmCtx.fillStyle = '#94a3b8';
-      harmCtx.font = '700 9px Inter, sans-serif';
-      harmCtx.fillText(`${idx + 1}f`, x + barW / 2 - 6, h - 3);
-    });
-  }
-
-  function draw(realDt) {
-    sizeCanvas(canvas, ctx);
-    sizeCanvas(harmCanvas, harmCtx);
-    const w = canvas.clientWidth;
-    const h = canvas.clientHeight;
-    const L = currentLength();
-    const speed = currentWaveSpeed();
-    const n = Number(harmonic.value);
-    const f0 = speed / (2 * L);
-    const fn = stringMode === 'harmonic' ? f0 * n : f0;
-    const wavelength = (stringMode === 'harmonic' ? (2 * L / n) : 2 * L) * 100;
-    const left = 38;
-    const right = w - 38;
-    const mid = h * 0.52;
-
-    if (!dragging) stepString(realDt);
-
-    ctx.clearRect(0, 0, w, h);
-    ctx.fillStyle = '#020617';
-    ctx.fillRect(0, 0, w, h);
-    ctx.strokeStyle = 'rgba(148,163,184,0.25)';
-    ctx.lineWidth = 1;
-    for (let y = 36; y < h; y += 42) {
-      ctx.beginPath();
-      ctx.moveTo(20, y);
-      ctx.lineTo(w - 20, y);
-      ctx.stroke();
-    }
-
-    ctx.beginPath();
-    for (let i = 0; i < N; i++) {
-      const x = left + (right - left) * (i / (N - 1));
-      const y = mid + stringY[i];
-      if (i === 0) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
-    }
-    ctx.strokeStyle = '#5eead4';
-    ctx.lineWidth = 4;
-    ctx.shadowColor = 'rgba(45,212,191,0.65)';
-    ctx.shadowBlur = 14;
-    ctx.stroke();
-    ctx.shadowBlur = 0;
-
-    ctx.fillStyle = dragging ? '#f59e0b' : '#f8fafc';
-    ctx.beginPath();
-    ctx.arc(left, mid, 5, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.beginPath();
-    ctx.arc(right, mid, 5, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.fillStyle = 'rgba(226,232,240,0.72)';
-    ctx.font = '700 12px Inter, sans-serif';
-    ctx.fillText('fixed end', left - 24, mid + 30);
-    ctx.fillText('fixed end', right - 28, mid + 30);
-    ctx.fillText(`T = ${Number(tension.value).toFixed(0)} N`, left, 26);
-    ctx.fillText(`mu = ${stringMu.toFixed(3)} kg/m`, left + 90, 26);
-    ctx.fillText(`v = ${speed.toFixed(0)} m/s`, left + 225, 26);
-    if (dragging) {
-      ctx.fillStyle = '#f59e0b';
-      ctx.fillText('release to pluck', left, mid - 58);
-    }
-
-    rF0.textContent = `${Math.round(f0)} Hz`;
-    rFn.textContent = `${Math.round(fn)} Hz`;
-    rWave.textContent = `${Math.round(wavelength)} cm`;
-    rPattern.textContent = stringMode === 'harmonic' ? `${n} ${n === 1 ? 'loop' : 'loops'}` : 'plucked, mixed modes';
-
-    drawHarmonicBars();
-  }
-
-  SimKit.loop((dt) => {
-    draw(Math.min(0.05, Math.max(0, dt)));
-    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      t += 1;
-    }
-  }, { el: SimKit.stage('#music-canvas', '#interference-canvas') });
-
-  const interferenceCanvas = document.getElementById('interference-canvas');
-  const interferenceCtx = interferenceCanvas.getContext('2d');
-  const phaseSlider = document.getElementById('phase-slider');
-  const driveSlider = document.getElementById('drive-slider');
-  const resonanceReadout = document.getElementById('resonance-readout');
-  const NATURAL_FREQ = 432;
-  const DAMPING = 0.08;
-
-  function oscillatorResponse(freq) {
-    const r = freq / NATURAL_FREQ;
-    const denominator = Math.sqrt((1 - r * r) ** 2 + (2 * DAMPING * r) ** 2);
-    const peak = 1 / (2 * DAMPING);
-    return Math.min(1, (1 / denominator) / peak);
-  }
-
-  // Live driven oscillator, actually integrated (semi-implicit Euler) rather
-  // than snapped straight to the closed-form curve above, so sweeping through
-  // resonance visibly rings and settles the way a real driven system does.
-  const OSC_VIS = 0.0049; // maps the slider's stylized "Hz" onto a legible on-screen rate
-  let oscX = 0;
-  let oscV = 0;
-  let drivePhase = 0;
-  let responseEnvelope = 0;
-
-  function stepDrivenOscillator(realDt) {
-    const omega0 = NATURAL_FREQ * OSC_VIS;
-    const omegaD = Number(driveSlider.value) * OSC_VIS;
-    const subSteps = 8;
-    const h = realDt / subSteps;
-    for (let s = 0; s < subSteps; s++) {
-      const accel = -omega0 * omega0 * oscX - 2 * DAMPING * omega0 * oscV + omega0 * omega0 * Math.cos(drivePhase);
-      oscV += accel * h;
-      oscX += oscV * h;
-      drivePhase += omegaD * h;
-    }
-    const peak = 1 / (2 * DAMPING);
-    responseEnvelope = responseEnvelope * 0.985 + Math.abs(oscX / peak) * 0.015;
-  }
-
-  function drawInterference(realDt) {
-    stepDrivenOscillator(Math.min(0.05, Math.max(0, realDt)));
-    sizeCanvas(interferenceCanvas, interferenceCtx);
-    const w = interferenceCanvas.clientWidth;
-    const h = interferenceCanvas.clientHeight;
-    const phase = Number(phaseSlider.value) / 100;
-    const drive = Number(driveSlider.value);
-    const response = oscillatorResponse(drive);
-    const topH = h * 0.55;
-    const bottomTop = h * 0.62;
-    const bottomH = h * 0.3;
-    interferenceCtx.clearRect(0, 0, w, h);
-    interferenceCtx.fillStyle = '#020617';
-    interferenceCtx.fillRect(0, 0, w, h);
-    interferenceCtx.strokeStyle = 'rgba(148,163,184,0.22)';
-    interferenceCtx.beginPath();
-    interferenceCtx.moveTo(0, topH / 2);
-    interferenceCtx.lineTo(w, topH / 2);
-    interferenceCtx.moveTo(0, bottomTop + bottomH);
-    interferenceCtx.lineTo(w, bottomTop + bottomH);
-    interferenceCtx.stroke();
-    function wave(color, offset, amp) {
-      interferenceCtx.beginPath();
-      for (let x = 0; x < w; x++) {
-        const y = topH / 2 + Math.sin(x * 0.035 + offset + t * 0.035) * amp;
-        if (x === 0) interferenceCtx.moveTo(x, y);
-        else interferenceCtx.lineTo(x, y);
-      }
-      interferenceCtx.strokeStyle = color;
-      interferenceCtx.lineWidth = 2;
-      interferenceCtx.stroke();
-    }
-    wave('rgba(96,165,250,0.75)', 0, 32);
-    wave('rgba(248,113,113,0.75)', phase, 32);
-    interferenceCtx.beginPath();
-    for (let x = 0; x < w; x++) {
-      const y1 = Math.sin(x * 0.035 + t * 0.035);
-      const y2 = Math.sin(x * 0.035 + phase + t * 0.035);
-      const y = topH / 2 + (y1 + y2) * 24;
-      if (x === 0) interferenceCtx.moveTo(x, y);
-      else interferenceCtx.lineTo(x, y);
-    }
-    interferenceCtx.strokeStyle = '#f59e0b';
-    interferenceCtx.lineWidth = 4;
-    interferenceCtx.stroke();
-
-    interferenceCtx.beginPath();
-    for (let x = 0; x < w; x++) {
-      const freq = 100 + (x / w) * 600;
-      const amp = oscillatorResponse(freq);
-      const y = bottomTop + bottomH - amp * bottomH;
-      if (x === 0) interferenceCtx.moveTo(x, y);
-      else interferenceCtx.lineTo(x, y);
-    }
-    interferenceCtx.strokeStyle = '#f59e0b';
-    interferenceCtx.lineWidth = 3;
-    interferenceCtx.stroke();
-    const driveX = ((drive - 100) / 600) * w;
-    const driveY = bottomTop + bottomH - response * bottomH;
-    interferenceCtx.fillStyle = '#5eead4';
-    interferenceCtx.beginPath();
-    interferenceCtx.arc(driveX, driveY, 6, 0, Math.PI * 2);
-    interferenceCtx.fill();
-
-    const measuredY = bottomTop + bottomH - Math.min(1.15, responseEnvelope) * bottomH;
-    interferenceCtx.strokeStyle = '#f8fafc';
-    interferenceCtx.lineWidth = 2;
-    interferenceCtx.beginPath();
-    interferenceCtx.arc(driveX, measuredY, 8, 0, Math.PI * 2);
-    interferenceCtx.stroke();
-
-    interferenceCtx.fillStyle = '#94a3b8';
-    interferenceCtx.font = '700 11px Inter, sans-serif';
-    interferenceCtx.fillText('wave addition: blue + red = orange', 12, 18);
-    interferenceCtx.fillText(`resonance curve, natural frequency ${NATURAL_FREQ} Hz — teal dot = theory, white ring = live integrated oscillator`, 12, bottomTop - 8);
-    resonanceReadout.textContent = `${Math.round(response * 100)}% theory · ${Math.round(Math.min(115, responseEnvelope * 100))}% measured at ${drive} Hz`;
-  }
-  SimKit.loop(drawInterference, { el: SimKit.stage('#interference-canvas', '#music-canvas', '#scope-canvas') });
-
-  window.musicCheck = function(n, answer, tol) {
-    const input = document.getElementById(`music-ans-${n}`);
-    const fb = document.getElementById(`music-fb-${n}`);
-    const hint = document.getElementById(`music-hint-${n}`);
-    const value = parseFloat(input.value);
-    if (Number.isNaN(value)) {
-      fb.textContent = 'Enter a number.';
-      fb.className = 'music-feedback err';
-      return;
-    }
-    if (Math.abs(value - answer) <= tol) {
-      fb.textContent = 'Correct.';
-      fb.className = 'music-feedback ok';
-    } else {
-      fb.textContent = 'Try again.';
-      fb.className = 'music-feedback err';
-      hint.style.display = 'block';
-    }
-  };
-
-  window.musicPredict = function(choice) {
-    const answer = document.getElementById('music-predict-answer');
-    if (choice === 'half-high') {
-      answer.textContent = 'Correct. Frequency is inversely proportional to string length, so half the length gives twice the frequency.';
-    } else {
-      answer.textContent = 'Not quite. Shorter string means shorter wavelength; with the same wave speed, frequency rises. Half length gives double frequency.';
-    }
-  };
-
-  window.playInterval = function(ratio, label) {
-    ensureAudio();
-    const now = audioCtx.currentTime;
-    const g = audioCtx.createGain();
-    g.gain.setValueAtTime(0.0001, now);
-    g.gain.exponentialRampToValueAtTime(0.12, now + 0.03);
-    g.gain.exponentialRampToValueAtTime(0.0001, now + 2.2);
-    g.connect(analyser);
-    [220, 220 * ratio].forEach((freq) => {
-      const osc = audioCtx.createOscillator();
-      osc.type = 'sine';
-      osc.frequency.value = freq;
-      osc.connect(g);
-      osc.start(now);
-      osc.stop(now + 2.25);
-    });
-    scopeLabel.textContent = label;
-  };
-
-  window.playBeating = function() {
-    ensureAudio();
-    const now = audioCtx.currentTime;
-    const g = audioCtx.createGain();
-    g.gain.setValueAtTime(0.0001, now);
-    g.gain.exponentialRampToValueAtTime(0.12, now + 0.03);
-    g.gain.exponentialRampToValueAtTime(0.0001, now + 3.2);
-    g.connect(analyser);
-    [440, 444].forEach((freq) => {
-      const osc = audioCtx.createOscillator();
-      osc.type = 'sine';
-      osc.frequency.value = freq;
-      osc.connect(g);
-      osc.start(now);
-      osc.stop(now + 3.25);
-    });
-    scopeLabel.textContent = 'beating';
-  };
-
-  document.querySelectorAll('.music-review-options').forEach((group) => {
-    const answer = group.dataset.answer;
-    group.querySelectorAll('button').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        group.querySelectorAll('button').forEach((b) => b.classList.remove('correct', 'wrong'));
-        if (btn.dataset.choice === answer) {
-          btn.classList.add('correct');
-        } else {
-          btn.classList.add('wrong');
-          group.querySelector(`[data-choice="${answer}"]`).classList.add('correct');
-        }
-      });
-    });
-  });
-})();
-</script>
+<script src="../../../assets/js/lessons/physics-of-music-math.js"></script>
+<script src="../../../assets/js/lessons/physics-of-music.js"></script>
 <script src="../../../assets/js/creation-app.js"></script>
 <script src="../../../assets/js/classroom-animations.js"></script>
 <script src="../../../assets/js/lesson-layout.js"></script>
 <script src="../../../assets/js/lesson-print-button.js"></script>
-  <script src="../../../assets/js/music-family.js"></script>
+<script src="../../../assets/js/music-family.js"></script>
 <script src="../../../assets/js/photo-lightbox.js"></script>
 <script src="../../../assets/js/theme-registry.js"></script>
 <script src="../../../assets/js/nav-mobile.js"></script>

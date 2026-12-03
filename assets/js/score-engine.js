@@ -3150,7 +3150,7 @@
     // sheets, one sheet filling the pane at a time, like a printed part or MuseScore's page view.
     // Line view is the older layout that reflows lines to the pane. Remembered per browser.
     var view = readView(options && options.defaultLayout), pageZoom = null, pageSnapEls = [], pageIndex = 0;
-    function paged() { return !screenFit && !!practiceId && view.layout === 'page' && (view.chosen || options.defaultLayout === 'page' || (paper.clientWidth || 1e4) >= 600); }
+    function paged() { return !screenFit && !!practiceId && view.layout === 'page' && (view.chosen || (options && options.defaultLayout) === 'page' || (paper.clientWidth || 1e4) >= 600); }
     function pageScale() {
       var pages = layout.pages, pw = Math.max(120, paper.clientWidth - 24), ph = Math.max(160, paper.clientHeight);
       var widthScale = pw / pages.page.width;

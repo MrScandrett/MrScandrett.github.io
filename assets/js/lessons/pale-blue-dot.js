@@ -197,12 +197,13 @@
 
   /* ── Milestones & Speech ranges ── */
   var INTRO_STAGE_FILES = [
-    ['Your Desk', 'scene-desk.svg', 1.5],
-    ['Your Classroom', 'scene-classroom.svg', 10],
-    ['Your School', 'scene-school.svg', 200],
-    ['Your Neighborhood', 'scene-neighborhood.svg', 1500],
-    ['Your Town', 'scene-town.svg', 8e3],
-    ['Your City', 'scene-city.svg', 5e4],
+    /* desk → city are one continuous world drawn by pale-blue-dot-intro.js (no file) */
+    ['Your Desk', null, 1.5],
+    ['Your Classroom', null, 10],
+    ['Your School', null, 200],
+    ['Your Neighborhood', null, 1500],
+    ['Your Town', null, 8e3],
+    ['Your City', null, 5e4],
     ['Example: New York State', 'scene-state.svg', 6e5],
     ['Example: United States', 'scene-country.svg', 4.5e6],
     ['Example: North America', 'scene-continent.svg', 9e6]
@@ -329,8 +330,10 @@
 
   /* ── Lazy Procedural Art (<15 ms each, built only when zoomed to that scale) ── */
   var galaxyArt = null;
+  var galaxySmall = null;
   var webArt = null;
   var cmbImg = null;
+  var cmbRing = null;
   var cmbLoading = false;
 
   var MW_ART_N = 1024;
@@ -473,20 +476,37 @@
     return c;
   }
 
-  /* Fast periodic Worley/Voronoi dark-matter cosmic web via 4x4 spatial hash (<10 ms) */
+  /* Small copy of the Milky Way art for drawing galaxies a few dozen pixels wide
+     (scaling the 1024 px original down that far shimmers). */
+  function getGalaxySmall() {
+    if (galaxySmall) return galaxySmall;
+    var c = document.createElement('canvas');
+    c.width = c.height = 160;
+    var g = c.getContext('2d');
+    g.imageSmoothingEnabled = true;
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(getGalaxyArt(), 0, 0, 160, 160);
+    galaxySmall = c;
+    return c;
+  }
+
+  /* Periodic cosmic-web tile: a Voronoi skeleton (dark matter gathers on cell edges, galaxies
+     pile up where edges meet). Each filament gets its own strength so some are bright highways
+     and some faint threads, galaxies are sprinkled where the web is dense, and the result is
+     softened so it reads as glowing gas rather than a wire mesh. */
   function getWebArt() {
     if (webArt) return webArt;
-    var G = 256;
-    var GRID = 4;
+    var G = 320;
+    var GRID = 5;
     var cellSize = G / GRID;
     var rnd = M.mulberry32(93000);
     var cells = Array.from({ length: GRID * GRID }, function () { return []; });
-    for (var i = 0; i < 48; i++) {
+    for (var i = 0; i < 70; i++) {
       var sx = rnd() * G;
       var sy = rnd() * G;
       var cx = Math.floor(sx / cellSize) % GRID;
       var cy = Math.floor(sy / cellSize) % GRID;
-      cells[cy * GRID + cx].push([sx, sy]);
+      cells[cy * GRID + cx].push([sx, sy, 0.25 + 0.75 * rnd()]);
     }
 
     var small = document.createElement('canvas');
@@ -494,14 +514,13 @@
     var sg = small.getContext('2d');
     var img = sg.createImageData(G, G);
     var d = img.data;
+    var dens = new Float32Array(G * G);
 
     for (var y = 0; y < G; y++) {
       var cy0 = Math.floor(y / cellSize);
       for (var x = 0; x < G; x++) {
         var cx0 = Math.floor(x / cellSize);
-        var d1 = 1e9;
-        var d2 = 1e9;
-        var d3 = 1e9;
+        var d1 = 1e9, d2 = 1e9, d3 = 1e9, w1 = 0, w2 = 0;
         for (var oy = -1; oy <= 1; oy++) {
           var ny = (cy0 + oy + GRID) % GRID;
           for (var ox = -1; ox <= 1; ox++) {
@@ -514,35 +533,59 @@
               var dy = Math.abs(y - s[1]);
               if (dy > G * 0.5) dy = G - dy;
               var dist2 = dx * dx + dy * dy;
-              if (dist2 < d1) { d3 = d2; d2 = d1; d1 = dist2; }
-              else if (dist2 < d2) { d3 = d2; d2 = dist2; }
+              if (dist2 < d1) { d3 = d2; d2 = d1; w2 = w1; d1 = dist2; w1 = s[2]; }
+              else if (dist2 < d2) { d3 = d2; d2 = dist2; w2 = s[2]; }
               else if (dist2 < d3) { d3 = dist2; }
             }
           }
         }
         var r1 = Math.sqrt(d1);
-        var r2 = Math.sqrt(d2);
-        var r3 = Math.sqrt(d3);
-        var edge = r2 - r1;
-        var knot = r3 - r1;
-        var fil = Math.exp(-edge / 2.3);
-        var node = Math.exp(-knot / 3.4);
-        var speckle = 0.72 + 0.28 * rnd();
-        var lum = Math.min(1, (fil * 0.65 + node * 0.85) * speckle);
+        var edge = Math.sqrt(d2) - r1;
+        var knot = Math.sqrt(d3) - r1;
+        var strand = Math.sqrt(w1 * w2);
+        var fil = Math.exp(-edge / 2.6) * strand;
+        var haze = Math.exp(-edge / 10) * 0.22 * strand;
+        var node = Math.exp(-knot / 4.2);
+        var lum = Math.min(1, fil * 0.6 + haze + node * 0.85);
+        var warm = node / (node + fil + haze + 1e-6);
+        dens[y * G + x] = lum;
         var idx = (y * G + x) << 2;
-        d[idx] = Math.round((165 * fil + 255 * node) * speckle);
-        d[idx + 1] = Math.round((175 * fil + 228 * node) * speckle);
-        d[idx + 2] = Math.round((255 * fil + 200 * node) * speckle);
-        d[idx + 3] = Math.round(lum * 240);
+        d[idx] = Math.round(140 + 115 * warm);
+        d[idx + 1] = Math.round(150 + 80 * warm);
+        d[idx + 2] = Math.round(255 - 60 * warm);
+        d[idx + 3] = Math.round(Math.pow(lum, 1.35) * 175);
       }
     }
     sg.putImageData(img, 0, 0);
 
+    var OUT = 640;
+    var k2 = OUT / G;
     var out = document.createElement('canvas');
-    out.width = out.height = 512;
+    out.width = out.height = OUT;
     var og = out.getContext('2d');
     og.imageSmoothingEnabled = true;
-    og.drawImage(small, 0, 0, 512, 512);
+    og.imageSmoothingQuality = 'high';
+    if ('filter' in og) og.filter = 'blur(1.6px)';
+    /* Draw the tile with its neighbours so the blur wraps and the pattern stays seamless. */
+    for (var ty = -1; ty <= 1; ty++) {
+      for (var tx = -1; tx <= 1; tx++) og.drawImage(small, tx * OUT, ty * OUT, OUT, OUT);
+    }
+    if ('filter' in og) og.filter = 'none';
+    og.globalAlpha = 0.6;
+    og.drawImage(small, 0, 0, OUT, OUT);
+    og.globalAlpha = 1;
+
+    /* Galaxies: points that crowd into the knots and line the filaments. */
+    for (var p = 0; p < 9000; p++) {
+      var px = rnd() * G;
+      var py = rnd() * G;
+      var rho = dens[(py | 0) * G + (px | 0)];
+      if (rnd() > rho * rho) continue;
+      var big = rnd() < 0.08;
+      og.fillStyle = big ? 'rgba(255,238,215,0.9)' : 'rgba(225,230,255,' + (0.35 + 0.5 * rho) + ')';
+      var sz = big ? 1.8 : 1;
+      og.fillRect(px * k2 - sz / 2, py * k2 - sz / 2, sz, sz);
+    }
     webArt = out;
     return out;
   }
@@ -553,12 +596,77 @@
     var im = new Image();
     im.onload = function () {
       cmbImg = im;
+      whenIdle(getCmbRing);
       scheduleDraw();
     };
     im.onerror = function () {
       cmbLoading = false;
     };
     im.src = '../../assets/images/cmb-planck-esa.jpg';
+  }
+
+  /* Build the big textures in idle time as the view approaches their scale, so zooming out
+     doesn't hitch on a Chromebook the first time (the cosmic web is ~300 ms at 4× throttle). */
+  function whenIdle(fn) {
+    if (window.requestIdleCallback) window.requestIdleCallback(function () { fn(); }, { timeout: 2000 });
+    else setTimeout(fn, 200);
+  }
+  var prewarmed = {};
+  function prewarm(viewM) {
+    if (viewM > 1.5e23 && !prewarmed.web) { prewarmed.web = true; whenIdle(getWebArt); }
+    if (viewM > 5e24) ensureCmbImage();
+  }
+
+  /* Planck's all-sky map is an oval (Mollweide) picture of the whole sky. Wrap its middle band
+     around the edge of the sphere: angle around the ring walks across the map, depth into the
+     ring walks across latitude. The walk goes there and back (0 → 1 → 0) so there is no seam. */
+  var CMB_RING_INNER = 0.86;
+  function getCmbRing() {
+    if (cmbRing) return cmbRing;
+    if (!cmbImg || !cmbImg.naturalWidth) return null;
+    var sw = 640;
+    var sh = 320;
+    var src = document.createElement('canvas');
+    src.width = sw;
+    src.height = sh;
+    var sctx = src.getContext('2d');
+    sctx.drawImage(cmbImg, 0, 0, sw, sh);
+    var sd;
+    try { sd = sctx.getImageData(0, 0, sw, sh).data; } catch (e) { return null; }
+
+    var S = 900;
+    var R = S / 2;
+    var ring = document.createElement('canvas');
+    ring.width = ring.height = S;
+    var rg = ring.getContext('2d');
+    var img = rg.createImageData(S, S);
+    var d = img.data;
+    var smooth = function (a, b, t) { t = Math.max(0, Math.min(1, (t - a) / (b - a))); return t * t * (3 - 2 * t); };
+    for (var y = 0; y < S; y++) {
+      for (var x = 0; x < S; x++) {
+        var dx = x + 0.5 - R;
+        var dy = y + 0.5 - R;
+        var rr = Math.sqrt(dx * dx + dy * dy) / R;
+        if (rr < CMB_RING_INNER || rr > 1) continue;
+        var t = (rr - CMB_RING_INNER) / (1 - CMB_RING_INNER);
+        var u = (Math.atan2(dy, dx) / (Math.PI * 2) + 1) % 1;
+        var tri = 1 - Math.abs(2 * u - 1);
+        var v = 0.5 + (t - 0.5) * 0.6;
+        var lat = (v - 0.5) * 2;
+        var halfW = Math.sqrt(Math.max(0, 1 - lat * lat));
+        var mx = 0.5 + (tri * 2 - 1) * 0.46 * halfW;
+        var si = ((Math.min(sh - 1, (v * sh) | 0)) * sw + Math.min(sw - 1, (mx * sw) | 0)) << 2;
+        var a = smooth(0, 0.45, t) * (1 - 0.35 * smooth(0.85, 1, t));
+        var di = (y * S + x) << 2;
+        d[di] = sd[si];
+        d[di + 1] = sd[si + 1];
+        d[di + 2] = sd[si + 2];
+        d[di + 3] = Math.round(255 * a);
+      }
+    }
+    rg.putImageData(img, 0, 0);
+    cmbRing = ring;
+    return ring;
   }
 
   /* ── Lazy Intro Stage SVG Loader ── */
@@ -571,7 +679,7 @@
       var i = idx + offset;
       if (i < 0 || i >= INTRO_STAGES.length) continue;
       var st = INTRO_STAGES[i];
-      if (st.requested) continue;
+      if (st.requested || !st.file) continue;
       st.requested = true;
       var img = new Image();
       img.onload = function () { scheduleDraw(); };
@@ -579,7 +687,6 @@
       st.img = img;
     }
   }
-  ensureIntroStage(0);
 
   function withZoom(c2d, W, H, scaleVal, fn) {
     c2d.save();
@@ -590,8 +697,29 @@
     c2d.restore();
   }
 
+  /* Where the drawn world hands over to the reference maps (New York State onward). */
+  var MAP_FADE_IN = 1.5e5;
+  var FIRST_MAP = 6;
+
   function drawIntroScene(c2d, W, H, viewM) {
     var n = INTRO_STAGES.length;
+    if (window.PbdIntro && viewM < INTRO_STAGES[FIRST_MAP].width) {
+      window.PbdIntro.prepare(viewM * 2.5);
+      window.PbdIntro.draw(c2d, W, H, viewM);
+      if (viewM > MAP_FADE_IN / 3) ensureIntroStage(FIRST_MAP);
+      var mapAlpha = M.fade(viewM, MAP_FADE_IN, INTRO_STAGES[FIRST_MAP].width * 0.75);
+      var mapStage = INTRO_STAGES[FIRST_MAP];
+      if (mapAlpha > 0 && mapStage.img && mapStage.img.complete && mapStage.img.naturalWidth) {
+        c2d.save();
+        c2d.globalAlpha = mapAlpha;
+        c2d.fillStyle = mapStage.bg;
+        c2d.fillRect(0, 0, W, H);
+        withZoom(c2d, W, H, 1.5, function () { c2d.drawImage(mapStage.img, 0, 0, W, H); });
+        c2d.restore();
+      }
+      drawHereMarker(c2d, W, H, viewM);
+      return;
+    }
     var idx = 0;
     while (idx < n - 1 && viewM >= INTRO_STAGES[idx + 1].width) idx++;
     ensureIntroStage(idx);
@@ -619,20 +747,34 @@
       }
     }
 
-    var sNorm = M.fade(viewM, 1.5, INTRO_END_M);
-    var r = 13 - sNorm * 10;
+    drawHereMarker(c2d, W, H, viewM);
+  }
+
+  /* "You are here": hidden while the desk itself fills the view, then a small bright
+     dot in a ring, so it marks the spot without covering the picture. */
+  function drawHereMarker(c2d, W, H, viewM) {
+    var a = M.fade(viewM, 3, 9);
+    if (a <= 0) return;
     var cx = W / 2;
     var cy = H / 2;
-    var glow = c2d.createRadialGradient(cx, cy, 0, cx, cy, r * 2.4);
-    glow.addColorStop(0, 'rgba(255,214,120,0.5)');
+    var glow = c2d.createRadialGradient(cx, cy, 0, cx, cy, 16);
+    glow.addColorStop(0, 'rgba(255,214,120,' + (0.55 * a) + ')');
     glow.addColorStop(1, 'rgba(255,214,120,0)');
     c2d.fillStyle = glow;
     c2d.beginPath();
-    c2d.arc(cx, cy, r * 2.4, 0, Math.PI * 2);
+    c2d.arc(cx, cy, 16, 0, Math.PI * 2);
     c2d.fill();
-    c2d.fillStyle = 'rgba(255,224,150,0.95)';
+    c2d.strokeStyle = 'rgba(30,24,10,' + (0.55 * a) + ')';
+    c2d.lineWidth = 3.5;
     c2d.beginPath();
-    c2d.arc(cx, cy, Math.max(1.5, r), 0, Math.PI * 2);
+    c2d.arc(cx, cy, 8, 0, Math.PI * 2);
+    c2d.stroke();
+    c2d.strokeStyle = 'rgba(255,224,150,' + a + ')';
+    c2d.lineWidth = 1.8;
+    c2d.stroke();
+    c2d.fillStyle = 'rgba(255,232,170,' + a + ')';
+    c2d.beginPath();
+    c2d.arc(cx, cy, 2.6, 0, Math.PI * 2);
     c2d.fill();
   }
 
@@ -894,8 +1036,8 @@
 
   function dotField(c2d, points, ox, oy, scaleVal, alpha, rgb, size, lo, hi) {
     if (alpha <= 0.01) return;
-    var W2 = c2d.canvas.width;
-    var H2 = c2d.canvas.height;
+    var W2 = W;
+    var H2 = H;
     for (var lvl = 0; lvl < 4; lvl++) {
       c2d.beginPath();
       for (var i = 0; i < points.length; i++) {
@@ -943,8 +1085,12 @@
   function resize() {
     W = Math.max(300, wrap.clientWidth);
     H = Math.max(280, Math.min(500, wrap.clientHeight || Math.round(W * 0.5)));
-    canvas.width = W;
-    canvas.height = H;
+    /* Draw at the screen's pixel density (capped at 2×) so the scenes stay sharp on
+       Retina laptops and projectors; everything below still works in CSS pixels. */
+    var dpr = Math.min(2, window.devicePixelRatio || 1);
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+    ctx.setTransform(canvas.width / W, 0, 0, canvas.height / H, 0, 0);
     if (earthRenderer) earthRenderer.resize(W, H);
     draw();
   }
@@ -1026,27 +1172,43 @@
         }
       }
 
+      prewarm(viewM);
+
       /* Cosmic Web */
       var webAlpha = M.fade(viewM, 1.5e24, 8e24);
       var obsPx = OBSERVABLE_R * scale;
       if (webAlpha > 0) {
         var wArt = getWebArt();
-        var pat = ctx.createPattern(wArt, 'repeat');
-        var tilePx = WEB_TILE_M * scale;
-        if (pat && pat.setTransform) {
-          pat.setTransform(new DOMMatrix().translate(cx0, cy0).scale(tilePx / wArt.width));
-        }
+        /* Below ~170 px a real cell is too small to read, so the texture stops shrinking:
+           the pattern is typical, not a survey map (the note under the view says so). */
+        var tilePx = Math.max(WEB_TILE_M * scale, 170);
         ctx.save();
         ctx.beginPath();
         ctx.arc(cx0, cy0, obsPx, 0, Math.PI * 2);
         ctx.clip();
-        var fine = Math.max(0, Math.min(1, (tilePx - 6) / 30));
-        ctx.globalAlpha = webAlpha * (0.25 + 0.75 * fine);
-        ctx.fillStyle = pat || 'rgb(120,120,200)';
-        ctx.fillRect(0, 0, W, H);
-        ctx.globalAlpha = webAlpha * (1 - fine) * 0.35;
-        ctx.fillStyle = 'rgb(120,120,200)';
-        ctx.fillRect(0, 0, W, H);
+        ctx.globalCompositeOperation = 'lighter';
+        /* One pattern layer: a second copy at another scale hid the repeat better but cost
+           ~17 ms a frame at 4× CPU throttle, which the journey animation can't spare. */
+        var pat = ctx.createPattern(wArt, 'repeat');
+        if (pat) {
+          if (pat.setTransform) {
+            pat.setTransform(new DOMMatrix().translate(cx0, cy0).scale(tilePx / wArt.width));
+          }
+          ctx.globalAlpha = webAlpha * 0.78;
+          ctx.fillStyle = pat;
+          ctx.fillRect(0, 0, W, H);
+        }
+        /* Looking outward is looking back in time: the web thins toward the edge, through the
+           first galaxies and the dark ages, to the glowing wall of the CMB. */
+        if (obsPx < Math.hypot(W, H)) {
+          ctx.globalCompositeOperation = 'source-over';
+          ctx.globalAlpha = 1;
+          var back = ctx.createRadialGradient(cx0, cy0, obsPx * 0.5, cx0, cy0, obsPx * 0.9);
+          back.addColorStop(0, 'rgba(1,3,12,0)');
+          back.addColorStop(1, 'rgba(1,3,12,0.97)');
+          ctx.fillStyle = back;
+          ctx.fillRect(0, 0, W, H);
+        }
         ctx.restore();
         notes.add('web');
       }
@@ -1058,17 +1220,27 @@
         var gx = toX(GALACTIC_CENTER);
         var gy = toY(GALACTIC_CENTER);
         var rot = Math.atan2(cy0 - gy, cx0 - gx) - Math.PI / 2;
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        if (mwPx < 180) {
+          /* From far away a galaxy is mostly its glow: give the small Milky Way a bulge and halo. */
+          var glowR = Math.max(mwPx * 0.6, 5);
+          var mwGlow = ctx.createRadialGradient(gx, gy, 0, gx, gy, glowR);
+          mwGlow.addColorStop(0, 'rgba(255,236,205,' + (0.85 * mwAlpha) + ')');
+          mwGlow.addColorStop(0.22, 'rgba(235,215,240,' + (0.32 * mwAlpha) + ')');
+          mwGlow.addColorStop(1, 'rgba(170,185,255,0)');
+          ctx.fillStyle = mwGlow;
+          ctx.beginPath();
+          ctx.arc(gx, gy, glowR, 0, Math.PI * 2);
+          ctx.fill();
+        }
         if (mwPx > 3) {
-          ctx.save();
           ctx.globalAlpha = mwAlpha;
-          ctx.globalCompositeOperation = 'lighter';
           ctx.translate(gx, gy);
           ctx.rotate(rot);
-          ctx.drawImage(getGalaxyArt(), -mwPx / 2, -mwPx / 2, mwPx, mwPx);
-          ctx.restore();
-        } else {
-          dot(gx, gy, 0, 'rgba(240,225,200,' + mwAlpha + ')', 1.5);
+          ctx.drawImage(mwPx > 200 ? getGalaxyArt() : getGalaxySmall(), -mwPx / 2, -mwPx / 2, mwPx, mwPx);
         }
+        ctx.restore();
         var partsAlpha = mwAlpha * M.fade(viewM, 2.5e21, 9e20);
         if (partsAlpha > 0) {
           MW_ARMS.forEach(function (arm) {
@@ -1102,34 +1274,53 @@
 
       var lgAlpha = Math.min(M.fade(viewM, 4e20, 4e21), M.fade(viewM, 3e25, 3e24));
       if (lgAlpha > 0) {
-        GALAXIES.forEach(function (gal) {
+        GALAXIES.forEach(function (gal, gi) {
           var x = toX(gal.pos);
           var y = toY(gal.pos);
           if (!onCanvas(x, y, 200)) return;
-          var rx = Math.max((gal.d * scale) / 2, 1.2);
+          var trueRx = (gal.d * scale) / 2;
+          var rx = Math.max(trueRx, gal.dwarf ? 1.6 : 2.6);
           var ry = Math.max(rx * gal.ratio, 1);
-          if (rx < 1.5) notes.add('dots');
-          var g = ctx.createRadialGradient(x, y, 0, x, y, rx);
-          g.addColorStop(0, 'rgba(' + gal.color + ',' + (0.9 * lgAlpha) + ')');
-          g.addColorStop(0.35, 'rgba(' + gal.color + ',' + (0.35 * lgAlpha) + ')');
-          g.addColorStop(1, 'rgba(' + gal.color + ',0)');
+          if (rx > trueRx * 1.5) notes.add('dots');
           ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
           ctx.translate(x, y);
           ctx.rotate(gal.angle);
           ctx.scale(1, ry / rx);
+          /* Glow in the galaxy's own frame (it was built in screen space before the translate,
+             which left it hundreds of pixels away and every galaxy invisible). */
+          var haloR = rx * (gal.dwarf ? 1.4 : 1.25);
+          var g = ctx.createRadialGradient(0, 0, 0, 0, 0, haloR);
+          g.addColorStop(0, 'rgba(' + gal.color + ',' + (0.95 * lgAlpha) + ')');
+          g.addColorStop(0.3, 'rgba(' + gal.color + ',' + (0.38 * lgAlpha) + ')');
+          g.addColorStop(1, 'rgba(' + gal.color + ',0)');
           ctx.fillStyle = g;
           ctx.beginPath();
-          ctx.arc(0, 0, Math.max(rx, 2), 0, Math.PI * 2);
+          ctx.arc(0, 0, haloR, 0, Math.PI * 2);
           ctx.fill();
-          if (gal.kind === 'spiral' && rx > 10) {
-            ctx.strokeStyle = 'rgba(' + gal.color + ',' + (0.28 * lgAlpha) + ')';
-            ctx.lineWidth = Math.max(1, rx * 0.08);
-            ctx.beginPath();
-            ctx.arc(0, 0, rx * 0.58, 0.2, Math.PI * 1.35);
-            ctx.stroke();
-            ctx.beginPath();
-            ctx.arc(0, 0, rx * 0.62, Math.PI + 0.2, Math.PI * 2.35);
-            ctx.stroke();
+          if (gal.kind === 'spiral' && rx > 5) {
+            /* Spirals reuse the Milky Way artwork, tilted by their axis ratio. */
+            ctx.globalAlpha = lgAlpha * 0.9;
+            ctx.rotate(gi * 1.7);
+            ctx.drawImage(rx > 100 ? getGalaxyArt() : getGalaxySmall(), -rx, -rx, rx * 2, rx * 2);
+          } else if (gal.kind === 'irregular' && rx > 3) {
+            /* Irregulars are lumpy: a few star-forming knots off centre. */
+            var kr = M.mulberry32(500 + gi);
+            for (var kn = 0; kn < 6; kn++) {
+              var ka = kr() * Math.PI * 2;
+              var kd = kr() * rx * 0.65;
+              var ks = rx * (0.18 + kr() * 0.22);
+              var kx = Math.cos(ka) * kd;
+              var ky = Math.sin(ka) * kd;
+              var kg = ctx.createRadialGradient(kx, ky, 0, kx, ky, ks);
+              var pink = kn % 3 === 0;
+              kg.addColorStop(0, (pink ? 'rgba(255,150,200,' : 'rgba(215,225,255,') + (0.5 * lgAlpha) + ')');
+              kg.addColorStop(1, 'rgba(215,225,255,0)');
+              ctx.fillStyle = kg;
+              ctx.beginPath();
+              ctx.arc(kx, ky, ks, 0, Math.PI * 2);
+              ctx.fill();
+            }
           }
           ctx.restore();
           var show = lgAlpha * (gal.major ? M.fade(viewM, 1e24, 3e23) : M.fade(viewM, 3e22, 3e21));
@@ -1648,24 +1839,23 @@
         ctx.fillStyle = 'rgba(0,0,0,' + (0.92 * edgeAlpha) + ')';
         ctx.fill('evenodd');
 
-        if (cmbImg && cmbImg.complete && cmbImg.naturalWidth && edgeAlpha > 0.05) {
+        var cmbArt = cmbImg && cmbImg.complete && edgeAlpha > 0.05 ? getCmbRing() : null;
+        if (cmbArt) {
           ctx.save();
-          ctx.beginPath();
-          ctx.arc(cx0, cy0, obsPx * 1.005, 0, Math.PI * 2);
-          ctx.arc(cx0, cy0, obsPx * 0.945, 0, Math.PI * 2, true);
-          ctx.clip('evenodd');
-          ctx.globalAlpha = 0.55 * edgeAlpha;
-          ctx.drawImage(cmbImg, cx0 - obsPx * 1.05, cy0 - obsPx * 0.55, obsPx * 2.1, obsPx * 1.1);
+          ctx.globalAlpha = 0.92 * edgeAlpha;
+          ctx.imageSmoothingEnabled = true;
+          ctx.drawImage(cmbArt, cx0 - obsPx, cy0 - obsPx, obsPx * 2, obsPx * 2);
           ctx.restore();
         }
 
-        var ring = ctx.createRadialGradient(cx0, cy0, obsPx * 0.94, cx0, cy0, obsPx * 1.015);
-        ring.addColorStop(0, 'rgba(255,140,80,0)');
-        ring.addColorStop(0.75, 'rgba(255,155,95,' + (0.48 * edgeAlpha) + ')');
+        /* Soft glow just outside the wall, so the edge reads as light, not a cut-out. */
+        var ring = ctx.createRadialGradient(cx0, cy0, obsPx * 0.97, cx0, cy0, obsPx * 1.05);
+        ring.addColorStop(0, 'rgba(255,150,90,0)');
+        ring.addColorStop(0.35, 'rgba(255,165,105,' + ((cmbArt ? 0.22 : 0.48) * edgeAlpha) + ')');
         ring.addColorStop(1, 'rgba(255,150,90,0)');
         ctx.fillStyle = ring;
         ctx.beginPath();
-        ctx.arc(cx0, cy0, obsPx * 1.015, 0, Math.PI * 2);
+        ctx.arc(cx0, cy0, obsPx * 1.05, 0, Math.PI * 2);
         ctx.fill();
 
         if (!cmbImg) {

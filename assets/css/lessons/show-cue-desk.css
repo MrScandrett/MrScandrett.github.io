@@ -122,3 +122,34 @@
   .cue-desk td button { min-height: 44px; }
   .cue-desk .transport { grid-template-columns: 70px minmax(0, 1fr); }
 }
+
+/* Newsies Jr. rehearsal (cue-rehearsal.js) */
+.cue-rehearsal [hidden] { display: none !important; }
+.cue-rehearsal .cr-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1rem; margin: 0.6rem 0; color: var(--te-muted); font-size: 0.88rem; }
+.cue-rehearsal select, .cue-rehearsal button { font: inherit; }
+.cue-rehearsal .cr-stage { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 0.8rem; }
+.cue-rehearsal .cr-script { margin: 0; padding: 0.6rem 0.8rem 0.6rem 2rem; height: 15rem; overflow-y: auto; border: 1px solid var(--te-line); border-radius: 12px; background: rgba(7, 11, 16, 0.55); }
+.cue-rehearsal .cr-script li { margin: 0.25rem 0; color: var(--te-muted); font-style: italic; }
+.cue-rehearsal .cr-script li.is-current { color: var(--te-text); }
+.cue-rehearsal .cr-script li[data-warn]::after,
+.cue-rehearsal .cr-script li[data-go]::after { margin-left: 0.5rem; padding: 0.05rem 0.45rem; border-radius: 6px; font-style: normal; font-size: 0.75rem; font-weight: 800; }
+.cue-rehearsal .cr-script li[data-warn]::after { content: "STANDBY " attr(data-warn); background: rgba(240, 180, 72, 0.22); color: var(--te-accent); }
+.cue-rehearsal .cr-script li[data-go]::after { content: "GO " attr(data-go); background: rgba(102, 210, 138, 0.22); color: var(--te-good); }
+.cue-rehearsal .cr-calls { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; align-content: start; }
+.cue-rehearsal .cr-standby, .cue-rehearsal .cr-go { min-height: 4rem; border-radius: 12px; font-size: 1.3rem; font-weight: 850; cursor: pointer; color: var(--te-text); }
+.cue-rehearsal .cr-standby { border: 3px solid var(--te-accent); background: rgba(240, 180, 72, 0.16); }
+.cue-rehearsal .cr-go { border: 3px solid var(--te-good); background: rgba(102, 210, 138, 0.2); }
+.cue-rehearsal .cr-standby:disabled, .cue-rehearsal .cr-go:disabled { opacity: 0.45; cursor: default; }
+.cue-rehearsal kbd { font-size: 0.7rem; opacity: 0.75; }
+.cue-rehearsal .cr-operator { grid-column: 1 / -1; margin: 0; padding: 0.5rem 0.7rem; min-height: 3.2rem; border: 1px solid var(--te-line); border-radius: 10px; color: var(--te-text); }
+.cue-rehearsal .cr-operator[data-tone="warn"] { border-color: var(--te-accent); }
+.cue-rehearsal .cr-operator[data-tone="bad"] { border-color: #ff7a7a; }
+.cue-rehearsal .cr-recover { grid-column: 1 / -1; display: grid; gap: 0.4rem; padding: 0.6rem; border: 2px solid #ff7a7a; border-radius: 10px; }
+.cue-rehearsal .cr-recover button { min-height: 2.6rem; padding: 0.35rem 0.7rem; text-align: left; border: 1px solid var(--te-line); border-radius: 8px; background: rgba(255, 255, 255, 0.06); color: var(--te-text); cursor: pointer; }
+.cue-rehearsal .cr-recover button:hover { border-color: var(--te-accent); }
+.cue-rehearsal :focus-visible { outline: 3px solid var(--te-accent-2); outline-offset: 1px; }
+.cue-rehearsal .cr-report { margin-top: 0.8rem; overflow-x: auto; }
+.cue-rehearsal .cr-report table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+.cue-rehearsal .cr-report th, .cue-rehearsal .cr-report td { padding: 0.3rem 0.5rem; border-bottom: 1px solid var(--te-line); text-align: left; color: var(--te-text); }
+.cue-rehearsal .cr-why { margin-top: 0.8rem; }
+@media (max-width: 760px) { .cue-rehearsal .cr-stage { grid-template-columns: 1fr; } .cue-rehearsal .cr-script { height: 11rem; } }

@@ -5,649 +5,569 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Do Atoms Make Music? · Mr. Scandrett's ClassroomOS</title>
   <link rel="icon" type="image/svg+xml" href="../../../assets/images/favicon.svg" />
-  <meta name="description" content="A STEAM lesson connecting music, sound, oscillation, resonance, heat, light, radio waves, molecules, and atoms." />
+  <meta name="description" content="An interactive STEAM physics lesson connecting musical oscillation, resonance, thermal motion, infrared molecular vibrations, and quantized atomic spectra." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="../../../assets/css/classroom-home.css" />
   <link rel="stylesheet" href="../../../assets/css/lesson-layout.css" />
-  <style>
-    :root {
-      --atom-music-bg: #071013;
-      --atom-music-panel: rgba(255, 255, 255, 0.92);
-      --atom-music-line: rgba(15, 23, 42, 0.14);
-      --atom-music-text: #172126;
-      --atom-music-muted: #51606a;
-      --atom-music-teal: #12b8a6;
-      --atom-music-amber: #f59e0b;
-      --atom-music-blue: #2563eb;
-      --atom-music-rose: #e11d48;
-      --atom-music-radius: 8px;
-    }
-
-    body.theme-steam {
-      color: var(--atom-music-text);
-      background:
-        radial-gradient(circle at 12% 0%, rgba(18, 184, 166, 0.16), transparent 32rem),
-        radial-gradient(circle at 88% 12%, rgba(245, 158, 11, 0.14), transparent 30rem),
-        linear-gradient(180deg, #f8fbf9 0%, #eef6f5 46%, #f8fafc 100%);
-    }
-
-    .atom-music-shell {
-      width: min(1180px, calc(100% - 2rem));
-      margin: 0 auto;
-      padding: 1.2rem 0 4rem;
-    }
-
-    .atom-music-hero {
-      display: grid;
-      grid-template-columns: minmax(0, 1.15fr) minmax(280px, 0.85fr);
-      gap: 1rem;
-      align-items: stretch;
-      min-height: min(min(560px, calc(100vh - 96px)), 26rem);
-      padding: 1rem 0 1.2rem;
-    }
-
-    .atom-music-copy,
-    .atom-music-visual,
-    .atom-music-card,
-    .atom-music-ladder {
-      border: 1px solid var(--atom-music-line);
-      border-radius: var(--atom-music-radius);
-      background: var(--atom-music-panel);
-      box-shadow: 0 18px 48px rgba(15, 23, 42, 0.1);
-    }
-
-    .atom-music-copy {
-      padding: clamp(1.25rem, 4vw, 2.6rem);
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-    }
-
-    .atom-music-copy h1 {
-      margin: 0;
-      max-width: 12ch;
-      font-size: min(clamp(2.25rem, 8vw, 5.6rem), 2.75rem, 1.25rem + 4.5vw);
-      line-height: 0.94;
-      letter-spacing: 0;
-    }
-
-    .atom-music-copy p {
-      max-width: 72ch;
-      color: var(--atom-music-muted);
-      font-size: 1rem;
-      line-height: 1.7;
-    }
-
-    .atom-music-eyebrow,
-    .atom-music-kicker {
-      margin: 0 0 0.7rem;
-      color: var(--atom-music-teal);
-      font-size: 0.75rem;
-      font-weight: 800;
-      letter-spacing: 0.09em;
-      text-transform: uppercase;
-    }
-
-    .atom-music-answer {
-      margin-top: 1rem;
-      padding: 1rem;
-      border-left: 4px solid var(--atom-music-amber);
-      background: rgba(245, 158, 11, 0.1);
-      border-radius: var(--atom-music-radius);
-      color: #54320a;
-      line-height: 1.6;
-    }
-
-    .atom-music-visual {
-      position: relative;
-      overflow: hidden;
-      min-height: 360px;
-      background:
-        linear-gradient(rgba(255,255,255,0.08) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(255,255,255,0.08) 1px, transparent 1px),
-        radial-gradient(circle at 50% 44%, #123b44 0%, #081316 70%);
-      background-size: 34px 34px, 34px 34px, auto;
-    }
-
-    .atom-music-wave {
-      position: absolute;
-      inset: 12%;
-      border: 2px solid rgba(18, 184, 166, 0.42);
-      border-radius: 50%;
-      animation: pulse-ring 3.6s ease-in-out infinite;
-    }
-
-    .atom-music-wave:nth-child(2) { inset: 22%; border-color: rgba(245, 158, 11, 0.44); animation-delay: -1.2s; }
-    .atom-music-wave:nth-child(3) { inset: 33%; border-color: rgba(96, 165, 250, 0.48); animation-delay: -2.4s; }
-
-    .atom-music-nucleus {
-      position: absolute;
-      left: 50%;
-      top: 50%;
-      width: 6.8rem;
-      height: 6.8rem;
-      transform: translate(-50%, -50%);
-      border-radius: 50%;
-      background: radial-gradient(circle, #fef3c7, #12b8a6 56%, #0f766e);
-      box-shadow: 0 0 46px rgba(18, 184, 166, 0.46);
-    }
-
-    .atom-music-orbit {
-      position: absolute;
-      left: 50%;
-      top: 50%;
-      width: 18rem;
-      height: 7rem;
-      margin: -3.5rem 0 0 -9rem;
-      border: 1px solid rgba(226, 232, 240, 0.36);
-      border-radius: 50%;
-      transform: rotate(var(--turn));
-    }
-
-    .atom-music-orbit::after {
-      content: "";
-      position: absolute;
-      left: 1.2rem;
-      top: 50%;
-      width: 0.85rem;
-      height: 0.85rem;
-      border-radius: 50%;
-      background: #f59e0b;
-      box-shadow: 0 0 18px rgba(245, 158, 11, 0.75);
-    }
-
-    .atom-music-visual-note {
-      position: absolute;
-      left: 1rem;
-      right: 1rem;
-      bottom: 1rem;
-      padding: 0.85rem;
-      border-radius: var(--atom-music-radius);
-      background: rgba(2, 6, 23, 0.66);
-      color: #dbeafe;
-      font-size: 0.84rem;
-      line-height: 1.5;
-    }
-
-    @keyframes pulse-ring {
-      0%, 100% { transform: scale(0.94); opacity: 0.55; }
-      50% { transform: scale(1.04); opacity: 1; }
-    }
-
-    .atom-music-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 1rem;
-      margin-top: 1rem;
-    }
-
-    .atom-music-card {
-      padding: 1.15rem;
-      border-top: 4px solid var(--accent, var(--atom-music-teal));
-    }
-
-    .atom-music-card h2 {
-      margin: 0 0 0.65rem;
-      font-size: 1.25rem;
-      letter-spacing: 0;
-    }
-
-    .atom-music-card h3 {
-      margin: 1rem 0 0.35rem;
-      font-size: 1rem;
-    }
-
-    .atom-music-card p,
-    .atom-music-card li {
-      color: var(--atom-music-muted);
-      font-size: 0.92rem;
-      line-height: 1.65;
-    }
-
-    .atom-music-card ul,
-    .atom-music-card ol {
-      margin: 0.5rem 0 0;
-      padding-left: 1.25rem;
-    }
-
-    .atom-music-vocab {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 0.7rem;
-      margin-top: 0.8rem;
-    }
-
-    .atom-music-term {
-      padding: 0.8rem;
-      border: 1px solid var(--atom-music-line);
-      border-radius: var(--atom-music-radius);
-      background: rgba(18, 184, 166, 0.06);
-    }
-
-    .atom-music-term strong {
-      display: block;
-      margin-bottom: 0.25rem;
-      font-size: 0.86rem;
-    }
-
-    .atom-music-term small {
-      color: var(--atom-music-muted);
-      line-height: 1.45;
-    }
-
-    .atom-music-ladder {
-      margin-top: 1rem;
-      padding: 1.15rem;
-    }
-
-    .atom-music-ladder ol {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 0.5rem;
-      padding: 0;
-      margin: 0.8rem 0 0;
-      list-style: none;
-      counter-reset: ladder;
-    }
-
-    .atom-music-ladder li {
-      counter-increment: ladder;
-      padding: 0.72rem;
-      border-radius: var(--atom-music-radius);
-      border: 1px solid var(--atom-music-line);
-      background: linear-gradient(135deg, rgba(18, 184, 166, 0.08), rgba(37, 99, 235, 0.06));
-      color: var(--atom-music-muted);
-      font-size: 0.86rem;
-    }
-
-    .atom-music-ladder li::before {
-      content: counter(ladder) ". ";
-      color: var(--atom-music-teal);
-      font-weight: 800;
-    }
-
-    .atom-music-equation {
-      display: grid;
-      gap: 0.25rem;
-      margin: 0.75rem 0;
-      padding: 0.85rem;
-      border-radius: var(--atom-music-radius);
-      background: #081316;
-      color: #e2e8f0;
-      text-align: center;
-    }
-
-    .atom-music-equation strong {
-      font-family: "IBM Plex Mono", ui-monospace, monospace;
-      color: #5eead4;
-      font-size: 1.15rem;
-    }
-
-    .atom-music-footer {
-      margin-top: 1rem;
-      padding: 1.2rem;
-      border-radius: var(--atom-music-radius);
-      background: #081316;
-      color: #dbeafe;
-    }
-
-    .atom-music-footer p {
-      margin: 0;
-      line-height: 1.65;
-    }
-
-    .sound-lab {
-      margin: 1.4rem 0 2rem;
-      overflow: hidden;
-      border: 1px solid rgba(89, 224, 217, 0.35);
-      border-radius: 14px;
-      background: #071319;
-      color: #eefcff;
-      box-shadow: 0 24px 70px rgba(4, 18, 28, 0.28);
-    }
-    .sound-lab-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1rem; align-items: end; padding: 1.2rem 1.3rem; border-bottom: 1px solid rgba(118, 218, 229, 0.2); }
-    .sound-lab-head h2 { margin: 0 0 .35rem; font-size: clamp(1.35rem, 3vw, 2rem); color: #fff; }
-    .sound-lab-head p { max-width: 66ch; margin: 0; color: #b8d4d9; line-height: 1.55; }
-    .sound-lab-start { min-height: 44px; padding: .7rem 1rem; border: 1px solid #78eee1; border-radius: 8px; background: #78eee1; color: #062127; font: 800 .88rem/1 inherit; cursor: pointer; }
-    .sound-lab-start[aria-pressed="true"] { background: transparent; color: #bffbf4; }
-    .sound-lab-grid { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(250px, .75fr); }
-    .sound-lab-scope { position: relative; min-width: 0; min-height: 360px; background: radial-gradient(circle at 50% 45%, rgba(31, 173, 185, .12), transparent 62%), #020a0e; }
-    #sound-lab-canvas { display: block; width: 100%; max-width: 100%; height: 100%; min-height: 360px; }
-    .sound-lab-readout { position: absolute; inset: auto 1rem 1rem; display: flex; flex-wrap: wrap; gap: .45rem; pointer-events: none; }
-    .sound-lab-readout span { padding: .28rem .55rem; border: 1px solid rgba(163, 237, 242, .25); border-radius: 5px; background: rgba(2, 10, 14, .82); color: #ccecef; font-size: .75rem; }
-    .sound-lab-controls { display: grid; align-content: start; gap: 1rem; padding: 1.1rem; border-left: 1px solid rgba(118, 218, 229, .2); background: #0b1c22; }
-    .sound-control { display: grid; gap: .38rem; }
-    .sound-control label, .sound-control legend { color: #dff9fb; font-weight: 700; font-size: .82rem; }
-    .sound-control output { color: #ffcf70; font-variant-numeric: tabular-nums; }
-    .sound-control input[type="range"] { width: 100%; accent-color: #69ded7; }
-    .wave-buttons { display: grid; grid-template-columns: repeat(2, 1fr); gap: .4rem; border: 0; margin: 0; padding: 0; }
-    .wave-buttons button { min-height: 38px; border: 1px solid rgba(178, 226, 232, .28); border-radius: 6px; background: #102a32; color: #d7eff2; cursor: pointer; }
-    .wave-buttons button[aria-pressed="true"] { border-color: #ffcb63; background: #493916; color: #fff4d1; }
-    .resonance-strip { padding: 1rem 1.3rem 1.25rem; border-top: 1px solid rgba(118, 218, 229, .2); }
-    .resonance-strip h3 { margin: 0 0 .35rem; color: #fff; }
-    .resonance-strip p { margin: 0 0 .8rem; color: #b8d4d9; line-height: 1.55; }
-    .resonance-track { display: grid; grid-template-columns: repeat(5, 1fr); gap: .45rem; }
-    .resonance-track button { min-height: 48px; border: 1px solid rgba(255, 205, 100, .35); border-radius: 7px; background: #17262b; color: #f3e3ba; font-weight: 700; cursor: pointer; }
-    .resonance-track button.is-hot { border-color: #ffd166; background: #5a4212; box-shadow: 0 0 22px rgba(255, 209, 102, .28); }
-    .sound-challenge { margin-top: 1rem; padding: .9rem 1rem; border-left: 3px solid #69ded7; background: rgba(105, 222, 215, .08); }
-    .sound-challenge p { margin: 0 0 .65rem; color: #d7eff2; }
-    .sound-challenge button { min-height: 40px; padding: .55rem .8rem; border: 1px solid #69ded7; border-radius: 6px; background: transparent; color: #c7fffa; font-weight: 700; cursor: pointer; }
-    .sound-feedback { min-height: 1.5em; margin: .65rem 0 0 !important; color: #ffdb8a !important; }
-
-    @media (max-width: 840px) {
-      .atom-music-hero,
-      .atom-music-grid,
-      .atom-music-vocab,
-      .atom-music-ladder ol {
-        grid-template-columns: 1fr;
-      }
-
-      .atom-music-copy h1 {
-        max-width: 13ch;
-      }
-      .sound-lab-head, .sound-lab-grid { grid-template-columns: 1fr; }
-      .sound-lab-controls { border-left: 0; border-top: 1px solid rgba(118, 218, 229, .2); }
-    }
-
-    @media (prefers-reduced-motion: reduce) { .atom-music-wave { animation: none; } }
-  </style>
+  <link rel="stylesheet" href="../../../assets/css/creation-app.css" />
   <link rel="stylesheet" href="../../../assets/css/music-notation.css" />
+  <link rel="stylesheet" href="../../../assets/css/lessons/do-atoms-make-music.css" />
   <script src="../../../assets/js/music-notation.js"></script>
 </head>
 <body class="theme-liquid-woodland theme-steam">
   <a class="skip-link" href="#main-content">Skip to content</a>
 
-  <header class="site-header">
-    <div class="nav-wrap">
-      <a class="brand" href="../../../index.html">Mr. Scandrett's ClassroomOS</a>
-      <nav class="site-nav" aria-label="Primary">
-        <ul>
-          <li><a href="../../../index.html">Home</a></li>
-          <li><a href="../../../steam-lessons.html" aria-current="page">Lessons</a></li>
-          <li><a href="../../../paths.html">Paths</a></li>
-          <li><a href="../../../showcase.html">Showcase</a></li>
-          <li><a href="../../../applications.html">Apps</a></li>
-          <li><a href="../../../library.html">Library</a></li>
-          <li><a href="../../../about.html">About</a></li>
-        </ul>
-      </nav>
+  <div class="ll-viewport">
+    <header class="site-header">
+      <div class="nav-wrap">
+        <a class="brand" href="../../../index.html">Mr. Scandrett's ClassroomOS</a>
+        <nav class="site-nav" aria-label="Primary">
+          <ul>
+            <li><a href="../../../index.html">Home</a></li>
+            <li><a href="../../../steam-lessons.html" aria-current="page">Lessons</a></li>
+            <li><a href="../../../paths.html">Paths</a></li>
+            <li><a href="../../../showcase.html">Showcase</a></li>
+            <li><a href="../../../applications.html">Apps</a></li>
+            <li><a href="../../../library.html">Library</a></li>
+            <li><a href="../../../about.html">About</a></li>
+          </ul>
+        </nav>
+      </div>
+    </header>
+
+    <div class="ll-stage">
+      <div class="ll-sim">
+        <main id="main-content" class="atoms-page">
+
+          <section class="amm-studio" id="amm-studio" data-creation-app data-creation-fit aria-labelledby="amm-studio-title">
+            <div class="amm-studio-head">
+              <div class="amm-studio-title-wrap">
+                <p class="eyebrow">Physics · Music · Matter</p>
+                <h1 id="amm-studio-title">Do Atoms Make Music?</h1>
+              </div>
+              <div class="amm-global-audio">
+                <label class="amm-master-wrap" for="amm-master-vol">
+                  <span>Level</span>
+                  <input id="amm-master-vol" type="range" min="0" max="100" value="55" />
+                  <output id="amm-master-out" for="amm-master-vol">55%</output>
+                </label>
+                <button type="button" class="amm-stop-all" id="amm-stop-all" disabled>Stop Sound</button>
+                <span class="amm-status-pill" id="amm-audio-status" role="status">Audio ready</span>
+              </div>
+            </div>
+
+            <div id="amm-studio-primary" data-creation-primary data-no-glossary>
+              <div class="amm-tabs" role="tablist" aria-label="Quantum and acoustic lab stations">
+                <button type="button" class="amm-tab" role="tab" id="amm-tab-spectra" aria-controls="amm-panel-spectra" aria-selected="true" data-amm-tab="spectra">1. Atomic Spectra</button>
+                <button type="button" class="amm-tab" role="tab" id="amm-tab-bonds" aria-controls="amm-panel-bonds" aria-selected="false" tabindex="-1" data-amm-tab="bonds">2. Molecular Bonds</button>
+                <button type="button" class="amm-tab" role="tab" id="amm-tab-thermal" aria-controls="amm-panel-thermal" aria-selected="false" tabindex="-1" data-amm-tab="thermal">3. Thermal Matter</button>
+                <button type="button" class="amm-tab" role="tab" id="amm-tab-resonance" aria-controls="amm-panel-resonance" aria-selected="false" tabindex="-1" data-amm-tab="resonance">4. Oscillation &amp; Resonance</button>
+              </div>
+
+              <!-- Tab 1: Atomic Spectra -->
+              <div class="amm-panel" id="amm-panel-spectra" role="tabpanel" aria-labelledby="amm-tab-spectra" data-amm-panel="spectra">
+                <div class="amm-panel-grid">
+                  <div class="amm-visual-col">
+                    <div class="amm-canvas-box">
+                      <canvas id="amm-spectra-canvas" role="img" aria-label="Atomic emission or absorption spectrum paired with an energy-level diagram showing the selected photon energy and direction of transition"></canvas>
+                    </div>
+                    <div class="amm-pane-label">
+                      <span>Light into pitch</span>
+                      <span>Play two lines. Which has the larger energy gap? Each octave down halves the light frequency until you can hear its pitch.</span>
+                    </div>
+                  </div>
+                  <div class="amm-controls-col">
+                    <div class="amm-control">
+                      <div class="amm-control-head"><span>Element</span></div>
+                      <div class="amm-chip-group">
+                        <button type="button" class="amm-chip" data-amm-element="hydrogen" aria-pressed="true">Hydrogen (H)</button>
+                        <button type="button" class="amm-chip" data-amm-element="helium" aria-pressed="false">Helium (He)</button>
+                        <button type="button" class="amm-chip" data-amm-element="sodium" aria-pressed="false">Sodium (Na)</button>
+                        <button type="button" class="amm-chip" data-amm-element="neon" aria-pressed="false">Neon (Ne)</button>
+                        <button type="button" class="amm-chip" data-amm-element="mercury" aria-pressed="false">Mercury (Hg)</button>
+                      </div>
+                    </div>
+                    <div class="amm-control">
+                      <div class="amm-control-head"><span>Spectrum Mode &amp; Audition</span></div>
+                      <div class="amm-btn-row">
+                        <button type="button" class="amm-dark-btn" data-amm-spec-mode="emission" aria-pressed="true">Emission</button>
+                        <button type="button" class="amm-dark-btn" data-amm-spec-mode="absorption" aria-pressed="false">Absorption</button>
+                        <button type="button" class="amm-dark-btn is-primary" id="amm-play-chord">Play Quantum Chord</button>
+                        <button type="button" class="amm-dark-btn" id="amm-arpeggiate">Arpeggiate</button>
+                      </div>
+                    </div>
+                    <div class="amm-control">
+                      <div class="amm-control-head"><span>Spectral Transitions</span></div>
+                      <div class="amm-chip-group" id="amm-line-chips"></div>
+                    </div>
+                    <div class="amm-readouts">
+                      <div class="amm-stat"><span>Selected Line</span><strong id="amm-spec-line">656.3 nm (Hα)</strong></div>
+                      <div class="amm-stat"><span>Light Frequency</span><strong id="amm-spec-freq">456.8 THz</strong></div>
+                      <div class="amm-stat"><span>Photon Energy</span><strong id="amm-spec-energy">1.89 eV</strong></div>
+                      <div class="amm-stat"><span>Audible Mapping</span><strong id="amm-spec-audio">415.4 Hz</strong></div>
+                    </div>
+                    <p class="amm-bezel-note" id="amm-spec-note"></p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Tab 2: Molecular Bonds -->
+              <div class="amm-panel" id="amm-panel-bonds" role="tabpanel" aria-labelledby="amm-tab-bonds" data-amm-panel="bonds" hidden>
+                <div class="amm-panel-grid">
+                  <div class="amm-visual-col">
+                    <div class="amm-canvas-box">
+                      <canvas id="amm-bonds-canvas" role="img" aria-label="Animated ball-and-spring molecular vibration showing symmetric stretch, asymmetric stretch, or bending"></canvas>
+                    </div>
+                    <div class="amm-pane-label">
+                      <span>Infrared Bond Oscillator</span>
+                      <span>Chemical bonds behave like tiny stiff springs oscillating at terahertz frequencies</span>
+                    </div>
+                  </div>
+                  <div class="amm-controls-col">
+                    <div class="amm-control">
+                      <div class="amm-control-head"><span>Molecule</span></div>
+                      <div class="amm-chip-group">
+                        <button type="button" class="amm-chip" data-amm-molecule="co2" aria-pressed="true">CO₂ (Linear)</button>
+                        <button type="button" class="amm-chip" data-amm-molecule="h2o" aria-pressed="false">H₂O (Bent)</button>
+                        <button type="button" class="amm-chip" data-amm-molecule="o2" aria-pressed="false">O₂ (Symmetric)</button>
+                      </div>
+                    </div>
+                    <div class="amm-control">
+                      <div class="amm-control-head"><span>Normal Mode</span></div>
+                      <div class="amm-chip-group" id="amm-mode-chips"></div>
+                    </div>
+                    <div class="amm-slider-grid">
+                      <div class="amm-control">
+                        <label class="amm-control-head" for="amm-bond-k"><span>Bond Stiffness k</span><output id="amm-bond-k-out" for="amm-bond-k">1.00×</output></label>
+                        <input id="amm-bond-k" type="range" min="0.5" max="2.0" step="0.05" value="1.0" />
+                      </div>
+                      <div class="amm-control">
+                        <label class="amm-control-head" for="amm-bond-m"><span>Atomic Mass m</span><output id="amm-bond-m-out" for="amm-bond-m">1.00×</output></label>
+                        <input id="amm-bond-m" type="range" min="0.5" max="2.0" step="0.05" value="1.0" />
+                      </div>
+                    </div>
+                    <div class="amm-btn-row">
+                      <button type="button" class="amm-dark-btn is-primary" id="amm-hear-bond">Hear Mode</button>
+                      <button type="button" class="amm-dark-btn" id="amm-play-all-modes">Play All Modes</button>
+                      <button type="button" class="amm-dark-btn" id="amm-compare-a4">Compare A₄ (440 Hz)</button>
+                    </div>
+                    <div class="amm-readouts">
+                      <div class="amm-stat"><span>IR Frequency</span><strong id="amm-bond-freq">70.0 THz</strong></div>
+                      <div class="amm-stat"><span>Bond Period</span><strong id="amm-bond-period">14.3 fs</strong></div>
+                      <div class="amm-stat"><span>IR Activity</span><strong id="amm-bond-ir">IR-Active</strong></div>
+                      <div class="amm-stat"><span>Audible Mapping</span><strong id="amm-bond-audio">509.3 Hz</strong></div>
+                    </div>
+                    <p class="amm-bezel-note" id="amm-bond-note"></p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Tab 3: Thermal Matter -->
+              <div class="amm-panel" id="amm-panel-thermal" role="tabpanel" aria-labelledby="amm-tab-thermal" data-amm-panel="thermal" hidden>
+                <div class="amm-panel-grid">
+                  <div class="amm-visual-col">
+                    <div class="amm-canvas-box">
+                      <canvas id="amm-thermal-canvas" role="img" aria-label="Particle chamber showing atoms vibrating in a solid lattice, sliding in a liquid, or colliding in a gas"></canvas>
+                    </div>
+                    <div class="amm-pane-label">
+                      <span>Heat &amp; Microscopic Motion</span>
+                      <span>Temperature measures average atomic kinetic energy across solid, liquid, and gas</span>
+                    </div>
+                  </div>
+                  <div class="amm-controls-col">
+                    <div class="amm-control">
+                      <label class="amm-control-head" for="amm-temp"><span>Temperature</span><output id="amm-temp-out" for="amm-temp">60 K</output></label>
+                      <input id="amm-temp" type="range" min="10" max="1200" step="5" value="60" />
+                    </div>
+                    <div class="amm-control">
+                      <div class="amm-control-head"><span>Phase Presets</span></div>
+                      <div class="amm-chip-group">
+                        <button type="button" class="amm-chip" data-amm-temp-preset="50" aria-pressed="true">Solid (50 K)</button>
+                        <button type="button" class="amm-chip" data-amm-temp-preset="320" aria-pressed="false">Liquid (320 K)</button>
+                        <button type="button" class="amm-chip" data-amm-temp-preset="900" aria-pressed="false">Gas (900 K)</button>
+                      </div>
+                    </div>
+                    <div class="amm-btn-row">
+                      <button type="button" class="amm-dark-btn is-primary" id="amm-hear-thermal" aria-pressed="false">Hear Thermal Motion</button>
+                    </div>
+                    <div class="amm-readouts">
+                      <div class="amm-stat"><span>Phase</span><strong id="amm-therm-phase">Solid</strong></div>
+                      <div class="amm-stat"><span>Celsius</span><strong id="amm-therm-celsius">-213 °C</strong></div>
+                      <div class="amm-stat"><span>RMS Speed</span><strong id="amm-therm-speed">0.45×</strong></div>
+                      <div class="amm-stat"><span>Acoustic Character</span><strong id="amm-therm-order">Ordered</strong></div>
+                    </div>
+                    <p class="amm-bezel-note" id="amm-therm-note"></p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Tab 4: Oscillation & Resonance -->
+              <div class="amm-panel" id="amm-panel-resonance" role="tabpanel" aria-labelledby="amm-tab-resonance" data-amm-panel="resonance" hidden>
+                <div class="amm-panel-grid">
+                  <div class="amm-visual-col">
+                    <div class="amm-canvas-box">
+                      <canvas id="amm-res-canvas" role="img" aria-label="Live waveform, longitudinal air particle row, and driven resonance response curve peaking at 440 Hz"></canvas>
+                    </div>
+                    <div class="amm-pane-label">
+                      <span>Oscillation &amp; Resonance Bench</span>
+                      <span>Top: pressure wave &amp; air molecules · Bottom: receiver gain curve (peak f₀ = 440 Hz)</span>
+                    </div>
+                  </div>
+                  <div class="amm-controls-col">
+                    <div class="amm-btn-row">
+                      <button type="button" class="amm-dark-btn is-primary" id="sound-lab-start" aria-pressed="false">Start Tone</button>
+                    </div>
+                    <div class="amm-slider-grid">
+                      <div class="amm-control">
+                        <label class="amm-control-head" for="sound-frequency"><span>Frequency</span><output id="sound-frequency-output" for="sound-frequency">220 Hz</output></label>
+                        <input id="sound-frequency" type="range" min="80" max="880" step="1" value="220" />
+                      </div>
+                      <div class="amm-control">
+                        <label class="amm-control-head" for="sound-amplitude"><span>Amplitude</span><output id="sound-amplitude-output" for="sound-amplitude">50%</output></label>
+                        <input id="sound-amplitude" type="range" min="0" max="100" step="1" value="50" />
+                      </div>
+                    </div>
+                    <div class="amm-slider-grid">
+                      <div class="amm-control">
+                        <label class="amm-control-head" for="sound-damping"><span>Damping</span><output id="sound-damping-output" for="sound-damping">20%</output></label>
+                        <input id="sound-damping" type="range" min="5" max="90" step="1" value="20" />
+                      </div>
+                      <div class="amm-control">
+                        <div class="amm-control-head"><span>Wave Shape</span></div>
+                        <div class="amm-chip-group">
+                          <button type="button" class="amm-chip" data-wave="sine" aria-pressed="true">Sine</button>
+                          <button type="button" class="amm-chip" data-wave="square" aria-pressed="false">Square</button>
+                          <button type="button" class="amm-chip" data-wave="triangle" aria-pressed="false">Tri</button>
+                          <button type="button" class="amm-chip" data-wave="sawtooth" aria-pressed="false">Saw</button>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="amm-control">
+                      <div class="amm-control-head"><span>Test Resonance (Natural f₀ = 440 Hz)</span></div>
+                      <div class="amm-chip-group">
+                        <button type="button" class="amm-chip" data-resonance="220">220 Hz</button>
+                        <button type="button" class="amm-chip" data-resonance="330">330 Hz</button>
+                        <button type="button" class="amm-chip" data-resonance="415">415 Hz</button>
+                        <button type="button" class="amm-chip" data-resonance="440">440 Hz</button>
+                        <button type="button" class="amm-chip" data-resonance="660">660 Hz</button>
+                      </div>
+                    </div>
+                    <div class="amm-challenge-box">
+                      <p><strong>Predict → test → explain:</strong> Which change raises pitch without making the wave taller? <button type="button" class="amm-dark-btn" id="sound-check">Check my settings</button></p>
+                      <p class="amm-challenge-feedback" id="sound-feedback" role="status"></p>
+                    </div>
+                    <div class="amm-readouts">
+                      <div class="amm-stat"><span>Pitch</span><strong id="sound-frequency-readout">220 Hz (A3)</strong></div>
+                      <div class="amm-stat"><span>Period</span><strong id="sound-period-readout">4.55 ms</strong></div>
+                      <div class="amm-stat"><span>Energy</span><strong id="sound-energy-readout">25% rel. energy</strong></div>
+                      <div class="amm-stat"><span>Receiver Gain</span><strong id="sound-q-readout">15%</strong></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="amm-card" id="amm-answer" style="--card-accent: #f59e0b;">
+            <p class="amm-kicker">Core Idea &amp; Lesson Hook</p>
+            <h2>Zoom Into a Guitar String — Then Keep Zooming</h2>
+            <p>Pluck a guitar string at concert A. The string completes 440 cycles each second, setting the surrounding air in motion. Those pressure changes reach your ear as sound.</p>
+            <div class="amm-answer-banner">
+              <strong>Better answer:</strong> Atoms moving together can carry a sound wave. A single excited atom can also release energy as light. In the spectra lab, the speaker plays a scaled-down copy of that light frequency so you can compare the intervals between spectral lines.
+            </div>
+            <div class="amm-two-col">
+              <div class="amm-subpanel">
+                <h3>From Pluck to Brain</h3>
+                <p>When you pluck a guitar string, the string moves back and forth. That movement pushes air molecules, which bump into neighboring air molecules until the pressure wave reaches your eardrum and your brain interprets pitch and timbre.</p>
+              </div>
+              <div class="amm-subpanel">
+                <h3>Patterns Across Every Scale</h3>
+                <p>If you zoom past the string into heat, light, radio waves, or chemical bonds, vibration never stops: heat is atoms jiggling faster, light is an oscillating electromagnetic field, and electrons form standing waves inside atoms.</p>
+              </div>
+            </div>
+            <div class="amm-equation-bar">
+              <strong>Music = audible oscillation (20 Hz – 20,000 Hz)</strong>
+              <span>Physics = oscillation, energy, and resonance from orbital years down to femtosecond atomic bonds</span>
+            </div>
+          </section>
+
+          <section class="amm-card" id="amm-ladder" style="--card-accent: #14b8a6;">
+            <p class="amm-kicker">Classroom Activity</p>
+            <h2>Cosmic Frequency Ladder (10⁻⁸ Hz to 10¹⁸ Hz)</h2>
+            <p>Select any rung from slowest to fastest to inspect its period, physical medium, and how humans detect it—or press <strong>Sonify Rung</strong> to shift that cosmic rhythm into audible sound.</p>
+            <ol class="amm-ladder-grid" id="amm-ladder-grid"></ol>
+            <div class="amm-ladder-inspector" id="amm-ladder-inspector">
+              <div>
+                <h3 id="amm-rung-title">10. CO₂ molecular bond</h3>
+                <p id="amm-rung-desc">159 billion times faster than concert A4 (440 Hz).</p>
+                <div class="amm-ladder-meta">
+                  <span class="amm-badge" id="amm-rung-freq">7.0 × 10¹³ Hz</span>
+                  <span class="amm-badge" id="amm-rung-period">Period: 14.3 fs</span>
+                  <span class="amm-badge" id="amm-rung-medium">Chemical bond + IR photon</span>
+                  <span class="amm-badge" id="amm-rung-sense">Infrared spectrometer</span>
+                </div>
+              </div>
+              <button type="button" class="amm-launch-btn" id="amm-ladder-sonify">Sonify Rung ♪</button>
+            </div>
+          </section>
+
+          <section class="amm-card" id="amm-spectra" style="--card-accent: #2563eb;">
+            <p class="amm-kicker">Quantum Harmonics</p>
+            <h2>The Quantum Chords: Atomic Spectra as Harmonic Signatures</h2>
+            <p>Just as a guitar string clamped at both ends supports only discrete standing-wave harmonics rather than a muddy smear of noise, electrons bound inside an atom occupy discrete standing-wave energy levels. When an electron jumps between levels, the atom emits or absorbs light only at exact quantized frequencies—an elemental chord.
+              <button type="button" class="amm-launch-btn" data-launch-tab="spectra" data-launch-element="hydrogen">Load Hydrogen Balmer Chord ↑</button>
+            </p>
+            <div class="amm-figure-grid">
+              <figure class="amm-figure" data-zoomable data-lightbox-group="atoms-music" data-full="https://commons.wikimedia.org/wiki/Special:FilePath/Emission_spectrum-H.png?width=1600">
+                <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Emission_spectrum-H.png?width=600" alt="Hydrogen emission spectrum showing discrete colored lines of the Balmer series on a dark background" loading="lazy" />
+                <figcaption>
+                  <strong>Hydrogen Emission Spectrum (Balmer Series).</strong> When an energized hydrogen atom's electron drops between discrete energy levels, it emits photons at discrete frequencies (red 656.3 nm, cyan 486.1 nm, blue 434.0 nm, violet 410.2 nm). The gaps between these energy levels determine the colors of the lines. Wikimedia Commons · Public domain.
+                </figcaption>
+              </figure>
+              <figure class="amm-figure is-light-img" data-zoomable data-lightbox-group="atoms-music" data-full="https://commons.wikimedia.org/wiki/Special:FilePath/Fraunhofer_lines.svg?width=1600">
+                <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Fraunhofer_lines.svg?width=600" alt="Solar spectrum with dark Fraunhofer absorption lines labeled with element symbols" loading="lazy" />
+                <figcaption>
+                  <strong>Solar Fraunhofer Absorption Lines.</strong> Cool gases in the Sun's outer atmosphere absorb the exact resonant frequencies of light that match their internal atomic transitions, leaving dark gaps across the solar rainbow. Just as a tuning fork absorbs sound at its own resonant pitch, atoms resonate with specific light waves. Wikimedia Commons · Public domain.
+                </figcaption>
+              </figure>
+            </div>
+          </section>
+
+          <section class="amm-card" id="amm-matter" style="--card-accent: #0ea5e9;">
+            <p class="amm-kicker">Thermodynamics &amp; Bonds</p>
+            <h2>Atomic Connection, Heat &amp; The Music Analogy</h2>
+            <div class="amm-two-col">
+              <div class="amm-subpanel">
+                <h3>Heat Is Microscopic Motion</h3>
+                <p>Atoms are never sitting completely still. In solids, atoms are locked into crystal lattices yet still jiggle in place; in liquids they slide past neighbors; in gases they fly freely. When matter gets hotter, particles move faster—order gives way to broadband thermal motion.</p>
+                <button type="button" class="amm-launch-btn" data-launch-tab="thermal" data-launch-temp="900">Open Hot Gas Chamber (900 K) ↑</button>
+              </div>
+              <div class="amm-subpanel">
+                <h3>Molecular Fingerprints (IR Spectroscopy)</h3>
+                <p>Molecules behave like masses connected by chemical springs: they stretch, bend, and rock at tens of terahertz. When a vibration shifts electric charge (like CO₂'s asymmetric stretch), it absorbs infrared light—allowing satellites to identify greenhouse gases and astronomers to read distant exoplanet atmospheres.</p>
+                <button type="button" class="amm-launch-btn" data-launch-tab="bonds" data-launch-molecule="h2o" data-launch-mode="0">Inspect Water (H₂O) Modes ↑</button>
+              </div>
+            </div>
+          </section>
+
+          <section class="amm-card" id="amm-demos" style="--card-accent: #e11d48;">
+            <p class="amm-kicker">Hands-On &amp; Code Lab</p>
+            <h2>Classroom Demonstrations &amp; Arduino Tone Lab</h2>
+            <div class="amm-two-col">
+              <div class="amm-subpanel">
+                <h3>1. The Ruler Oscillator</h3>
+                <p>Hold part of a ruler flat against a desk edge and flick the overhanging end. More overhang vibrates slower (lower pitch); less overhang vibrates faster (higher pitch). Shorter oscillators vibrate faster.</p>
+                <h3>2. Pitch, Volume &amp; Timbre</h3>
+                <p>Pluck a rubber-band box guitar: tighter or shorter bands raise frequency; pulling farther raises amplitude; different wave shapes (sine vs. sawtooth) give different timbre on the same note.</p>
+                <h3>3. Sympathetic Resonance &amp; Chladni Plates</h3>
+                <p>Sing near a tuned guitar string to wake it up by resonance, or sprinkle salt over a vibrating plate—vibration organizes matter into standing geometric patterns (<a href="../../technical-elements/audio-engineering/cymatics.html">explore the 3D Cymatics Lab</a>).</p>
+              </div>
+              <div class="amm-subpanel">
+                <h3>Arduino Tone Lab</h3>
+                <p>An Arduino creates electrical oscillations on pin 8. A speaker converts electrical oscillation into air pressure waves, and your ear turns those waves into music.</p>
+                <div class="amm-code-box" aria-label="Arduino C-D-E tone sketch">
+                  <code class="amm-code-line" data-arduino-step="1">tone(8, 262); // C4 (262 Hz)</code>
+                  <code class="amm-code-line" data-arduino-step="1">delay(500);</code>
+                  <code class="amm-code-line" data-arduino-step="2">tone(8, 294); // D4 (294 Hz)</code>
+                  <code class="amm-code-line" data-arduino-step="2">delay(500);</code>
+                  <code class="amm-code-line" data-arduino-step="3">tone(8, 330); // E4 (330 Hz)</code>
+                  <code class="amm-code-line" data-arduino-step="3">delay(500);</code>
+                  <code class="amm-code-line">noTone(8);</code>
+                </div>
+                <button type="button" class="amm-launch-btn" id="amm-arduino-play">Play Sketch (C4–D4–E4) ♪</button>
+              </div>
+            </div>
+          </section>
+
+          <section class="amm-card" id="worked-example" style="--card-accent: #14b8a6;">
+            <p class="amm-kicker">Quantitative Physics</p>
+            <h2>Worked Example: Comparing Musical Notes to Molecular Vibrations</h2>
+            <p>Both musical instruments and molecules oscillate, yet their frequencies differ by eleven orders of magnitude. Let us compare an audible concert tone with an infrared molecular vibration using wave mechanics.
+              <button type="button" class="amm-launch-btn" data-launch-tab="bonds" data-launch-molecule="co2" data-launch-mode="0">Load CO₂ Asymmetric Stretch in Studio ↑</button>
+            </p>
+            <div class="amm-worked-math">
+              <strong class="amm-formula-line"><i>T</i> = 1 / <i>f</i> &nbsp;&nbsp;|&nbsp;&nbsp; <i>E</i> = <i>h</i> · <i>f</i></strong>
+              <span>where <i>T</i> is period (s), <i>f</i> is frequency (Hz), <i>E</i> is quantum energy (J), and Planck's constant <i>h</i> ≈ 6.626 × 10<sup>−34</sup> J·s</span>
+            </div>
+            <p><strong>Sample Problem:</strong> A concert pitch tone has frequency <i>f</i><sub>sound</sub> = 440 Hz (A<sub>4</sub>). A carbon dioxide (CO<sub>2</sub>) molecule absorbs greenhouse infrared radiation by stretching its chemical bonds asymmetrically at frequency <i>f</i><sub>IR</sub> = 7.0 × 10<sup>13</sup> Hz (wavelength <i>λ</i> ≈ 4.28 μm).</p>
+            <ol>
+              <li>Calculate the oscillation period <i>T</i> for each system.</li>
+              <li>Calculate how many cycles the CO<sub>2</sub> bond completes during one cycle of the A<sub>4</sub> sound wave.</li>
+              <li>Using Planck's equation <i>E</i> = <i>h</i> · <i>f</i>, calculate the energy of one vibrational quantum in Joules and electron-volts (1 eV = 1.602 × 10<sup>−19</sup> J).</li>
+            </ol>
+            <div class="amm-subpanel">
+              <p><strong>Step 1: Calculate period <i>T</i> = 1 / <i>f</i>.</strong><br />
+              • Sound wave: <i>T</i><sub>sound</sub> = 1 / (440 s<sup>−1</sup>) ≈ 2.27 × 10<sup>−3</sup> s = <strong>2.27 milliseconds</strong>.<br />
+              • Molecular bond: <i>T</i><sub>IR</sub> = 1 / (7.0 × 10<sup>13</sup> s<sup>−1</sup>) ≈ 1.43 × 10<sup>−14</sup> s = <strong>14.3 femtoseconds</strong>.</p>
+              <p><strong>Step 2: Frequency comparison ratio.</strong><br />
+              <i>f</i><sub>IR</sub> / <i>f</i><sub>sound</sub> = (7.0 × 10<sup>13</sup> Hz) / (440 Hz) ≈ <strong>1.59 × 10<sup>11</sup></strong>.<br />
+              In the time one A<sub>4</sub> crest reaches your ear, the CO<sub>2</sub> bond oscillates approximately <strong>159 billion times</strong>!</p>
+              <p><strong>Step 3: Calculate quantum vibrational energy.</strong><br />
+              <i>E</i> = (6.626 × 10<sup>−34</sup> J·s) × (7.0 × 10<sup>13</sup> s<sup>−1</sup>) ≈ <strong>4.64 × 10<sup>−20</sup> Joules</strong>.<br />
+              In electron-volts: <i>E</i> ≈ (4.64 × 10<sup>−20</sup> J) / (1.602 × 10<sup>−19</sup> J/eV) ≈ <strong>0.29 eV</strong>.</p>
+            </div>
+            <details class="amm-answer-banner" style="cursor:pointer;">
+              <summary><strong>Check your understanding:</strong> Why can't human ears hear molecular vibrations directly as sound?</summary>
+              <p style="margin:0.5rem 0 0;">Sound is a mechanical pressure wave through bulk air between roughly 20 Hz and 20,000 Hz that vibrates your eardrum. Molecular bond vibrations occur around 10<sup>13</sup>–10<sup>14</sup> Hz, coupling to infrared electromagnetic photons rather than audible air pressure waves.</p>
+            </details>
+          </section>
+
+          <section class="amm-card" id="amm-practice" style="--card-accent: #6366f1;">
+            <div class="amm-practice-head">
+              <h2>Practice Problems</h2>
+              <span class="amm-score-badge" id="amm-practice-score" role="status">0 / 4 solved</span>
+            </div>
+
+            <div class="amm-problem" data-amm-problem="1" data-answer="1.0" data-tol="0.05">
+              <p><span class="diff-easy">Easy</span><strong>1. Period of a Musical Tone:</strong> What is the oscillation period (in milliseconds) of a tone at <i>f</i> = 1,000 Hz?</p>
+              <div class="amm-problem-row">
+                <label for="amm-p1-in">Period (ms):</label>
+                <input id="amm-p1-in" class="amm-input" type="number" step="any" />
+                <button type="button" class="amm-btn" data-check-problem>Check</button>
+                <button type="button" class="amm-launch-btn" data-hint-problem>Hint</button>
+                <span class="amm-feedback" role="status"></span>
+              </div>
+              <div class="amm-hint">Use <i>T</i> = 1 / <i>f</i> = 1 / 1,000 s = 0.001 s, then multiply by 1,000 to convert seconds to milliseconds.</div>
+            </div>
+
+            <div class="amm-problem" data-amm-problem="2" data-answer="1.89" data-tol="0.05">
+              <p><span class="diff-mid">Medium</span><strong>2. Hydrogen Alpha Photon Energy:</strong> Hydrogen's red Hα line has frequency <i>f</i> = 4.57 × 10<sup>14</sup> Hz. Calculate the photon energy in electron-volts (eV).</p>
+              <div class="amm-problem-row">
+                <label for="amm-p2-in">Energy (eV):</label>
+                <input id="amm-p2-in" class="amm-input" type="number" step="any" />
+                <button type="button" class="amm-btn" data-check-problem>Check</button>
+                <button type="button" class="amm-launch-btn" data-hint-problem>Hint</button>
+                <span class="amm-feedback" role="status"></span>
+              </div>
+              <div class="amm-hint">First find <i>E</i> = (6.626 × 10<sup>−34</sup>) × (4.57 × 10<sup>14</sup>) ≈ 3.03 × 10<sup>−19</sup> J, then divide by 1.602 × 10<sup>−19</sup> J/eV.</div>
+            </div>
+
+            <div class="amm-problem" data-amm-problem="3" data-answer="2.0" data-tol="0.05">
+              <p><span class="diff-mid">Medium</span><strong>3. Bond Stiffness Scaling:</strong> Molecular bond frequency scales as <i>f</i> ∝ √(<i>k</i> / <i>m</i>). If a triple bond is 4× stiffer than a single bond of the same mass, by what factor does its vibrational frequency increase?</p>
+              <div class="amm-problem-row">
+                <label for="amm-p3-in">Frequency factor:</label>
+                <input id="amm-p3-in" class="amm-input" type="number" step="any" />
+                <button type="button" class="amm-btn" data-check-problem>Check</button>
+                <button type="button" class="amm-launch-btn" data-hint-problem>Hint</button>
+                <span class="amm-feedback" role="status"></span>
+              </div>
+              <div class="amm-hint">Take √4 with mass held constant at 1×.</div>
+            </div>
+
+            <div class="amm-problem" data-amm-problem="4" data-answer="1.6" data-tol="0.03">
+              <p><span class="diff-hard">Challenge</span><strong>4. Balmer Interval Ratio:</strong> Divide Hydrogen's violet Hδ frequency (7.31 × 10<sup>14</sup> Hz, 410.2 nm) by its red Hα frequency (4.57 × 10<sup>14</sup> Hz, 656.3 nm) to find the musical interval ratio (8:5).</p>
+              <div class="amm-problem-row">
+                <label for="amm-p4-in">Ratio:</label>
+                <input id="amm-p4-in" class="amm-input" type="number" step="any" />
+                <button type="button" class="amm-btn" data-check-problem>Check</button>
+                <button type="button" class="amm-launch-btn" data-hint-problem>Hint</button>
+                <span class="amm-feedback" role="status"></span>
+              </div>
+              <div class="amm-hint">Compute 7.31 / 4.57 (or 656.3 / 410.2) — both give the same ratio because <i>f</i> = <i>c</i> / <i>λ</i>.</div>
+            </div>
+          </section>
+
+          <section class="amm-card" id="amm-vocab" style="--card-accent: #14b8a6;">
+            <h2>Key Vocabulary</h2>
+            <dl class="amm-glossary">
+              <div class="amm-term"><dt>Oscillation</dt><dd>A repeating back-and-forth motion around an equilibrium point.</dd></div>
+              <div class="amm-term"><dt>Frequency (Hz)</dt><dd>How many full cycles happen per second, measured in Hertz.</dd></div>
+              <div class="amm-term"><dt>Amplitude</dt><dd>The maximum displacement or strength of an oscillation.</dd></div>
+              <div class="amm-term"><dt>Resonance</dt><dd>Strong energy absorption when a driver matches a system's natural frequency.</dd></div>
+              <div class="amm-term"><dt>Timbre</dt><dd>The tone color of a sound determined by wave shape and harmonic overtones.</dd></div>
+              <div class="amm-term"><dt>Standing wave</dt><dd>A trapped oscillation with fixed nodes—seen on guitar strings and electron orbitals.</dd></div>
+              <div class="amm-term"><dt>Quantized spectrum</dt><dd>Discrete light frequencies emitted or absorbed when atomic electrons jump levels.</dd></div>
+              <div class="amm-term"><dt>Infrared spectroscopy</dt><dd>Identifying molecules by measuring which IR light frequencies excite their bond vibrations.</dd></div>
+              <div class="amm-term"><dt>Sonification</dt><dd>Translating non-audible data (like light or molecules) into audible pitch ratios.</dd></div>
+            </dl>
+          </section>
+
+          <section class="amm-card" id="amm-summary" style="--card-accent: #f59e0b;">
+            <h2>K–12 Ladder &amp; Quick Check</h2>
+            <div class="amm-k12-grid">
+              <div class="amm-k12-item"><strong>Younger Students</strong><p>Everything wiggles. Sound is wiggles in air. Fast wiggles sound high; slow wiggles sound low.</p></div>
+              <div class="amm-k12-item"><strong>Middle School</strong><p>Vibration creates waves with frequency and amplitude. Matter resonates, and atoms move faster when heated.</p></div>
+              <div class="amm-k12-item"><strong>High School</strong><p>Oscillation unifies mechanics, acoustics, thermal phonons, IR molecular bonds, and quantized atomic spectra.</p></div>
+              <div class="amm-k12-item"><strong>Whiteboard Chain</strong><p>Oscillation → Wave → Frequency → Resonance → Music → Matter → Universe</p></div>
+            </div>
+
+            <div class="amm-quiz">
+              <div class="amm-quiz-q">
+                <p>1. Which change raises musical pitch without making the sound wave taller?</p>
+                <div class="amm-quiz-options" data-q="1" data-answer="b">
+                  <button type="button" data-choice="a" aria-pressed="false">Increasing amplitude</button>
+                  <button type="button" data-choice="b" aria-pressed="false">Increasing frequency</button>
+                  <button type="button" data-choice="c" aria-pressed="false">Increasing damping</button>
+                </div>
+                <div class="amm-quiz-explain" id="amm-quiz-explain-1" role="status" aria-live="polite"></div>
+              </div>
+              <div class="amm-quiz-q">
+                <p>2. Why do glowing hydrogen atoms emit narrow colored lines instead of a smooth continuous rainbow?</p>
+                <div class="amm-quiz-options" data-q="2" data-answer="a">
+                  <button type="button" data-choice="a" aria-pressed="false">Electrons jump only between discrete quantized energy levels</button>
+                  <button type="button" data-choice="b" aria-pressed="false">Hydrogen molecules melt above 100 K</button>
+                  <button type="button" data-choice="c" aria-pressed="false">Air molecules block every other color</button>
+                </div>
+                <div class="amm-quiz-explain" id="amm-quiz-explain-2" role="status" aria-live="polite"></div>
+              </div>
+              <div class="amm-quiz-q">
+                <p>3. What happens to atomic motion as a cold solid crystal heats up into a hot gas?</p>
+                <div class="amm-quiz-options" data-q="3" data-answer="c">
+                  <button type="button" data-choice="a" aria-pressed="false">Atoms freeze in place</button>
+                  <button type="button" data-choice="b" aria-pressed="false">Every atom locks into one single musical note</button>
+                  <button type="button" data-choice="c" aria-pressed="false">Ordered lattice vibrations break into fast random thermal collisions</button>
+                </div>
+                <div class="amm-quiz-explain" id="amm-quiz-explain-3" role="status" aria-live="polite"></div>
+              </div>
+            </div>
+
+            <div class="amm-footer-callout">
+              <p><strong>Exit question:</strong> What is one thing in the universe that oscillates without making audible music?</p>
+              <p><strong>Final takeaway:</strong> Atoms do not play songs, yet music reveals the exact principles that govern matter: vibration, frequency, standing waves, and resonance.</p>
+            </div>
+          </section>
+        </main>
+      </div>
+
+      <aside class="ll-panel" aria-label="Lesson navigation and key notes">
+        <div class="ll-panel-section">
+          <span class="ll-panel-label">Sections</span>
+          <a class="ll-tab" href="#amm-studio" aria-selected="true">Studio</a>
+          <a class="ll-tab" href="#amm-answer">Core Idea</a>
+          <a class="ll-tab" href="#amm-ladder">Frequency Ladder</a>
+          <a class="ll-tab" href="#amm-spectra">Quantum Chords</a>
+          <a class="ll-tab" href="#amm-matter">Heat &amp; Bonds</a>
+          <a class="ll-tab" href="#amm-demos">Demos &amp; Code</a>
+          <a class="ll-tab" href="#worked-example">Worked Example</a>
+          <a class="ll-tab" href="#amm-practice">Practice</a>
+          <a class="ll-tab" href="#amm-vocab">Vocabulary</a>
+          <a class="ll-tab" href="#amm-summary">K–12 &amp; Quiz</a>
+        </div>
+        <div class="ll-panel-section">
+          <span class="ll-panel-label">Big Ideas</span>
+          <p class="ll-panel-note">Audible music spans 20 Hz to 20 kHz, while molecular bonds vibrate around 10¹³ Hz and atomic transitions oscillate around 10¹⁴–10¹⁵ Hz. Octave down-scaling preserves exact ratios so light and bonds can be heard.</p>
+        </div>
+        <div class="ll-panel-section">
+          <span class="ll-panel-label">Listening Safety</span>
+          <p class="ll-panel-note">Keep speaker or headphone volume modest. Every spectrum, molecule, and thermal simulation works visually too—press Stop Sound anytime.</p>
+        </div>
+      </aside>
     </div>
-  </header>
+  </div>
 
-  <main id="main-content" class="atom-music-shell">
-    <section class="atom-music-hero">
-      <div class="atom-music-copy">
-        <p class="atom-music-eyebrow">Physics · Music · Matter</p>
-        <h1>Do Atoms Make Music?</h1>
-        <p>Everything that exists is moving, vibrating, cycling, pulsing, rotating, orbiting, or oscillating. Music is not separate from physics. Music is one of the clearest ways humans experience vibration directly.</p>
-        <div class="atom-music-answer"><strong>Better answer:</strong> atoms do not usually make audible music, but they do vibrate, resonate, absorb energy, release energy, and form patterns. Music is the human-scale version of a much deeper law: oscillation.</div>
-      </div>
-      <div class="atom-music-visual" aria-label="Animated atom-like resonance diagram">
-        <div class="atom-music-wave"></div>
-        <div class="atom-music-wave"></div>
-        <div class="atom-music-wave"></div>
-        <div class="atom-music-orbit" style="--turn: 18deg;"></div>
-        <div class="atom-music-orbit" style="--turn: 78deg;"></div>
-        <div class="atom-music-orbit" style="--turn: 138deg;"></div>
-        <div class="atom-music-nucleus"></div>
-        <div class="atom-music-visual-note">Musical tones come from vibrations. Atoms in molecules also vibrate, though their frequencies are usually far above the range of human hearing.</div>
-      </div>
-    </section>
-
-    <section class="sound-lab" aria-labelledby="sound-lab-title">
-      <div class="sound-lab-head">
-        <div><h2 id="sound-lab-title">Oscillation bench</h2><p>Start the muted instrument, then change one variable at a time. The trace shows air pressure; the particle row shows how nearby matter responds.</p></div>
-        <button class="sound-lab-start" id="sound-lab-start" type="button" aria-pressed="false">Start sound</button>
-      </div>
-      <div class="sound-lab-grid">
-        <div class="sound-lab-scope">
-          <canvas id="sound-lab-canvas" width="900" height="430" role="img" aria-label="Live waveform and particle vibration display"></canvas>
-          <div class="sound-lab-readout" aria-live="polite"><span id="sound-frequency-readout">220 Hz</span><span id="sound-period-readout">Period 4.55 ms</span><span id="sound-energy-readout">Relative energy 25%</span></div>
-        </div>
-        <div class="sound-lab-controls">
-          <div class="sound-control"><label for="sound-frequency">Frequency <output id="sound-frequency-output">220 Hz</output></label><input id="sound-frequency" type="range" min="80" max="880" value="220" step="1"></div>
-          <div class="sound-control"><label for="sound-amplitude">Amplitude <output id="sound-amplitude-output">50%</output></label><input id="sound-amplitude" type="range" min="0" max="100" value="50" step="1"></div>
-          <div class="sound-control"><label for="sound-damping">Damping <output id="sound-damping-output">20%</output></label><input id="sound-damping" type="range" min="0" max="90" value="20" step="1"></div>
-          <fieldset class="wave-buttons sound-control"><legend>Wave shape</legend><button type="button" data-wave="sine" aria-pressed="true">Sine</button><button type="button" data-wave="square" aria-pressed="false">Square</button><button type="button" data-wave="triangle" aria-pressed="false">Triangle</button><button type="button" data-wave="sawtooth" aria-pressed="false">Sawtooth</button></fieldset>
-        </div>
-      </div>
-      <div class="resonance-strip">
-        <h3>Find the resonant frequency</h3>
-        <p>The test object naturally vibrates at 440 Hz. Try each driver frequency. Near resonance, the receiving oscillator grows even though the input amplitude stays the same.</p>
-        <div class="resonance-track" aria-label="Resonance test frequencies"><button type="button" data-resonance="220">220 Hz</button><button type="button" data-resonance="330">330 Hz</button><button type="button" data-resonance="415">415 Hz</button><button type="button" data-resonance="440">440 Hz</button><button type="button" data-resonance="660">660 Hz</button></div>
-        <div class="sound-challenge"><p><strong>Predict → test → explain:</strong> Which change raises pitch without making the wave taller?</p><button type="button" id="sound-check">Check my settings</button><p class="sound-feedback" id="sound-feedback" role="status"></p></div>
-      </div>
-    </section>
-
-    <section class="atom-music-card" style="--accent: var(--atom-music-amber);">
-      <p class="atom-music-kicker">Lesson Hook</p>
-      <h2>Zoom Into a Guitar String</h2>
-      <p>Ask students: <strong>If you zoomed into a guitar string while it was making sound, what would you see?</strong> The answer is vibration.</p>
-      <p>Then ask: <strong>If you zoomed into heat, light, atoms, or electricity, would you also find vibration?</strong> Yes. Not always sound, but oscillation.</p>
-    </section>
-
-    <section class="atom-music-grid">
-      <article class="atom-music-card">
-        <h2>Key Vocabulary</h2>
-        <div class="atom-music-vocab">
-          <div class="atom-music-term"><strong>Oscillation</strong><small>A back-and-forth repeating motion.</small></div>
-          <div class="atom-music-term"><strong>Vibration</strong><small>Fast oscillation through matter.</small></div>
-          <div class="atom-music-term"><strong>Frequency</strong><small>How many cycles happen per second, measured in Hertz.</small></div>
-          <div class="atom-music-term"><strong>Amplitude</strong><small>How strong or large the vibration is.</small></div>
-          <div class="atom-music-term"><strong>Resonance</strong><small>When something vibrates strongly at its natural frequency.</small></div>
-          <div class="atom-music-term"><strong>Wave</strong><small>A moving pattern of energy.</small></div>
-          <div class="atom-music-term"><strong>Sound</strong><small>A vibration traveling through matter, usually air.</small></div>
-          <div class="atom-music-term"><strong>Pitch</strong><small>How high or low a sound seems, based on frequency.</small></div>
-          <div class="atom-music-term"><strong>Timbre</strong><small>The character or color of a sound, based on wave shape.</small></div>
-        </div>
-      </article>
-
-      <article class="atom-music-card" style="--accent: var(--atom-music-blue);">
-        <h2>Student-Friendly Explanation</h2>
-        <p>When you pluck a guitar string, the string moves back and forth. That movement pushes air molecules. The air molecules bump into other air molecules. Those bumps travel to your ear. Your eardrum vibrates. Your brain turns those vibrations into sound.</p>
-        <p>That is music. But this same basic idea appears everywhere: heat is atoms moving faster, light is an electromagnetic wave, electricity involves moving charges, radio uses oscillating electromagnetic fields, a heartbeat is a rhythm, and a pendulum swings.</p>
-      </article>
-    </section>
-
-    <section class="atom-music-card" style="--accent: var(--atom-music-teal);">
-      <h2>Main Concept: The Universe Runs on Patterns of Motion</h2>
-      <div class="atom-music-grid">
-        <div>
-          <h3>Slow oscillations</h3>
-          <ul>
-            <li>A swing moving back and forth</li>
-            <li>A clock pendulum</li>
-            <li>A person breathing</li>
-            <li>Day and night</li>
-            <li>The moon's orbit</li>
-          </ul>
-        </div>
-        <div>
-          <h3>Fast oscillations</h3>
-          <ul>
-            <li>A guitar string</li>
-            <li>A speaker cone</li>
-            <li>A tuning fork</li>
-            <li>A radio wave</li>
-            <li>A vibrating molecule or light wave</li>
-          </ul>
-        </div>
-      </div>
-      <div class="atom-music-equation">
-        <strong>Music = audible oscillation</strong>
-        <span>Physics = oscillation, energy, and pattern across every scale</span>
-      </div>
-    </section>
-
-    <section class="atom-music-grid">
-      <article class="atom-music-card" style="--accent: var(--atom-music-rose);">
-        <h2>Demonstration 1: The Ruler Oscillator</h2>
-        <p><strong>Materials:</strong> ruler and desk.</p>
-        <p>Hold part of a ruler against the edge of a desk and flick the loose end. More ruler hanging off the desk vibrates slower and makes a lower pitch. Less ruler hanging off the desk vibrates faster and makes a higher pitch.</p>
-        <p><strong>Lesson point:</strong> shorter vibrating objects usually vibrate faster. Faster vibration means higher pitch.</p>
-      </article>
-
-      <article class="atom-music-card">
-        <h2>Demonstration 2: Pitch, Volume, Timbre</h2>
-        <p>Use a guitar, rubber band, ukulele, tuning fork, piano string, or phone tone generator.</p>
-        <ul>
-          <li>Low pitch means slower vibration.</li>
-          <li>High pitch means faster vibration.</li>
-          <li>Louder sound means bigger amplitude.</li>
-          <li>Different instruments have different wave shapes.</li>
-        </ul>
-        <p>A flute and guitar can play the same note, but they sound different because their vibrations are shaped differently. That is timbre.</p>
-      </article>
-
-      <article class="atom-music-card" style="--accent: var(--atom-music-amber);">
-        <h2>Demonstration 3: Resonance</h2>
-        <p>Use a guitar or piano. Play or sing near a string tuned to the same note. If possible, let students observe that the string may begin vibrating sympathetically.</p>
-        <p><strong>Resonance</strong> means the object wakes up because it is receiving energy at the frequency it naturally likes to vibrate. Bridges, buildings, instruments, atoms, radio antennas, and molecules can resonate.</p>
-      </article>
-
-      <article class="atom-music-card" style="--accent: var(--atom-music-blue);">
-        <h2>Atomic Connection</h2>
-        <p>Atoms are not little balls sitting still. They move, vibrate, and interact. In solids, atoms are locked into structures but still jiggle in place. In liquids, they slide past each other. In gases, they fly around freely.</p>
-        <p>When matter gets hotter, particles move more. Heat is microscopic motion. Molecules also vibrate in specific ways: stretching, bending, and twisting. Scientists can study these vibrations with infrared spectroscopy, using light to read a vibrational fingerprint of matter.</p>
-      </article>
-    </section>
-
-    <section class="atom-music-card" style="--accent: var(--atom-music-blue);">
-      <h2>The Quantum Chords: Atomic Spectra as Harmonic Signatures</h2>
-      <p>Just as a guitar string vibrating in air produces distinct musical harmonics rather than a random smear of noise, atoms emit and absorb light only at discrete, quantized frequencies. Each element in the periodic table has its own unique spectral chord produced by electrons shifting between discrete energy levels.</p>
-      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:1rem; margin-top:1.2rem;">
-        <figure data-zoomable data-lightbox-group="atoms-music" data-full="https://commons.wikimedia.org/wiki/Special:FilePath/Emission_spectrum-H.png?width=1600" style="margin:0; border:1px solid var(--atom-music-line); border-radius:var(--atom-music-radius); overflow:hidden; background:#000; display:flex; flex-direction:column;">
-          <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Emission_spectrum-H.png?width=600" alt="Hydrogen emission spectrum showing discrete colored lines of the Balmer series on a dark background" style="width:100%; height:180px; object-fit:contain; background:#000; padding:0.5rem; display:block;" loading="lazy" />
-          <figcaption style="padding:0.6rem 0.85rem; font-size:0.78rem; line-height:1.5; color:var(--atom-music-muted); border-top:1px solid var(--atom-music-line); background:var(--atom-music-panel); flex-grow:1;">
-            <strong>Hydrogen Emission Spectrum (Balmer Series).</strong> When an energized hydrogen atom's electron drops between quantized orbits, it emits photons at discrete frequencies (red 656.3 nm, cyan 486.1 nm, blue 434.0 nm, violet 410.2 nm). Like standing wave overtones on a vibrating string, atoms emit pure, individual frequency "notes." Wikimedia Commons · Public domain.
-          </figcaption>
-        </figure>
-        <figure data-zoomable data-lightbox-group="atoms-music" data-full="https://commons.wikimedia.org/wiki/Special:FilePath/Fraunhofer_lines.svg?width=1600" style="margin:0; border:1px solid var(--atom-music-line); border-radius:var(--atom-music-radius); overflow:hidden; background:#fff; display:flex; flex-direction:column;">
-          <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Fraunhofer_lines.svg?width=600" alt="Solar spectrum with dark Fraunhofer absorption lines labeled with element symbols" style="width:100%; height:180px; object-fit:contain; background:#f8fafc; padding:0.5rem; display:block;" loading="lazy" />
-          <figcaption style="padding:0.6rem 0.85rem; font-size:0.78rem; line-height:1.5; color:var(--atom-music-muted); border-top:1px solid var(--atom-music-line); background:var(--atom-music-panel); flex-grow:1;">
-            <strong>Solar Fraunhofer Absorption Lines.</strong> Cool gases in the Sun's outer atmosphere absorb the exact resonant frequencies of light that match their internal atomic transitions, leaving dark gaps across the solar rainbow. Just as an acoustic tuning fork absorbs sound at its own resonant pitch, atoms resonate with specific light waves. Wikimedia Commons · Public domain.
-          </figcaption>
-        </figure>
-      </div>
-    </section>
-
-    <section class="atom-music-card" style="--accent: var(--atom-music-teal);">
-      <h2>The Music Analogy</h2>
-      <p>A musical instrument works because it organizes vibration. A guitar string alone is quiet. The wooden body resonates and amplifies it. The air carries the vibration. The ear receives it. The brain interprets it.</p>
-      <p>The universe does something similar. Energy moves through systems. Matter responds. Patterns form. Some patterns stabilize. Some patterns collapse. Some patterns become waves, sounds, structures, or life.</p>
-      <p>Music gives students a doorway into that larger truth.</p>
-    </section>
-
-    <section class="atom-music-ladder">
-      <p class="atom-music-kicker">Classroom Activity</p>
-      <h2>Build a Frequency Ladder</h2>
-      <p>Have students arrange examples from slowest to fastest, then ask which ones humans can hear, which ones humans can see, and which ones need machines to detect.</p>
-      <ol>
-        <li>Seasons</li>
-        <li>Day and night</li>
-        <li>Heartbeat</li>
-        <li>Pendulum</li>
-        <li>Guitar string</li>
-        <li>Human voice</li>
-        <li>Ultrasonic sound</li>
-        <li>Radio waves</li>
-        <li>Infrared light</li>
-        <li>Visible light</li>
-        <li>X-rays</li>
-        <li>Atomic and molecular transitions</li>
-      </ol>
-    </section>
-
-    <section class="atom-music-grid">
-      <article class="atom-music-card">
-        <h2>Hands-On Projects</h2>
-        <h3>Rubber Band Guitar</h3>
-        <p>Stretch rubber bands over a box and test tight versus loose, short versus long, thin versus thick, quiet versus loud. Record which changes raise or lower pitch.</p>
-        <h3>Speaker Patterns</h3>
-        <p>Place a thin plate, tray, or membrane over a speaker and play tones. Add sand, salt, or light particles. Vibration can organize matter into visible geometry.</p>
-      </article>
-
-      <article class="atom-music-card" style="--accent: var(--atom-music-blue);">
-        <h2>Code and Sound Design</h2>
-        <h3>Arduino Tone Lab</h3>
-        <p>The Arduino creates electrical oscillations. The speaker turns electrical oscillation into air vibration. The ear turns air vibration into music.</p>
-        <pre><code>tone(8, 262); // C
-delay(500);
-tone(8, 294); // D
-delay(500);
-tone(8, 330); // E
-delay(500);
-noTone(8);</code></pre>
-        <h3>Synthesizer Oscillator Lab</h3>
-        <p>Compare sine, square, triangle, and sawtooth waves. Same frequency, different shape. Same pitch, different tone color.</p>
-      </article>
-    </section>
-
-    <section class="atom-music-card" id="worked-example" style="--accent: var(--atom-music-teal);">
-      <h2>Worked Example: Comparing Musical Notes to Molecular Vibrations</h2>
-      <p>Both musical instruments and molecules oscillate, but their frequencies differ by twelve orders of magnitude. Let's compare an audible sound wave with an infrared molecular vibration using wave mechanics:</p>
-      <div style="background:rgba(18,184,166,0.08);border-left:3px solid var(--atom-music-teal);border-radius:var(--atom-music-radius);padding:1rem;margin:0.8rem 0;font-size:0.88rem;line-height:1.65;">
-        <p style="margin:0 0 0.5rem;"><strong>Sample Problem:</strong> A concert pitch tone has frequency \(f_{\text{sound}} = 440\text{ Hz}\) (\(A_4\)). A carbon dioxide (\(\text{CO}_2\)) molecule absorbs greenhouse infrared radiation by stretching its chemical bonds at frequency \(f_{\text{IR}} = 7.0 \times 10^{13}\text{ Hz}\) (wavelength \(\lambda \approx 4.28\text{ \mu m}\)).</p>
-        <ol style="margin:0 0 0.6rem 1.4rem;padding:0;">
-          <li>Calculate the oscillation period \(T\) for each system.</li>
-          <li>Calculate how many cycles the \(\text{CO}_2\) bond completes in the time it takes the guitar string to complete one cycle.</li>
-          <li>Using Planck's equation \(E = h \cdot f\) (\(h \approx 6.626 \times 10^{-34}\text{ J}\cdot\text{s}\)), calculate the energy of one vibrational quantum of the molecule.</li>
-        </ol>
-        <p style="margin:0 0 0.4rem;"><strong>Step 1: Calculate period \(T = 1/f\).</strong></p>
-        <p style="margin:0 0 0.6rem;">&bull; Sound wave: \(T_{\text{sound}} = \frac{1}{440\text{ s}^{-1}} \approx 2.27 \times 10^{-3}\text{ s} = 2.27\text{ milliseconds}\).<br/>
-        &bull; Molecular bond: \(T_{\text{IR}} = \frac{1}{7.0 \times 10^{13}\text{ s}^{-1}} \approx 1.43 \times 10^{-14}\text{ s} = 14.3\text{ femtoseconds}\).</p>
-        <p style="margin:0 0 0.4rem;"><strong>Step 2: Frequency comparison ratio.</strong></p>
-        <p style="margin:0 0 0.6rem;">Substitute the two frequencies to find the ratio:<br/>
-        \(\frac{f_{\text{IR}}}{f_{\text{sound}}} = \frac{7.0 \times 10^{13}\text{ Hz}}{440\text{ Hz}} \approx 1.59 \times 10^{11}\).<br/>
-        In the time a single \(A_4\) sound wave crest reaches your ear, the chemical bond has oscillated approximately <strong>159 billion times</strong>!</p>
-        <p style="margin:0 0 0.4rem;"><strong>Step 3: Calculate quantum vibrational energy.</strong></p>
-        <p style="margin:0 0 0.5rem;">Substitute Planck's constant and frequency into \(E = h \cdot f\):<br/>
-        \(E = (6.626 \times 10^{-34}\text{ J}\cdot\text{s}) \times (7.0 \times 10^{13}\text{ s}^{-1}) \approx 4.64 \times 10^{-20}\text{ Joules}\).<br/>
-        In electron-volts (\(1\text{ eV} = 1.602 \times 10^{-19}\text{ J}\)):<br/>
-        \(E \approx \frac{4.64 \times 10^{-20}}{1.602 \times 10^{-19}} \approx 0.29\text{ eV}\).</p>
-      </div>
-      <details class="atom-music-answer" style="cursor:pointer;margin-top:0.8rem;">
-        <summary><strong>Check your understanding:</strong> Why can't human ears hear molecular vibrations directly as sound?</summary>
-        <p style="margin:0.5rem 0 0;font-size:0.86rem;color:#54320a;">Sound is a mechanical longitudinal wave traveling through bulk air molecules between 20 Hz and 20,000 Hz that vibrates your eardrum. Molecular vibrations are sub-microscopic chemical bonds wiggling at tens of terahertz (\(10^{13}\text{ Hz}\)), emitting or absorbing electromagnetic infrared photons rather than mechanical air pressure waves.</p>
-      </details>
-    </section>
-
-    <section class="atom-music-card" style="--accent: var(--atom-music-amber);">
-      <h2>K-12 Ladder</h2>
-      <div class="atom-music-grid">
-        <div>
-          <h3>Younger students</h3>
-          <p>Everything wiggles. Sound is wiggles in the air. Fast wiggles sound high. Slow wiggles sound low.</p>
-        </div>
-        <div>
-          <h3>Middle school</h3>
-          <p>Vibration creates waves. Waves have frequency and amplitude. Matter can resonate. Atoms move more when heated.</p>
-        </div>
-        <div>
-          <h3>High school</h3>
-          <p>Oscillation appears in mechanical systems, sound waves, electromagnetic waves, molecular vibration, quantum energy transitions, and signal processing.</p>
-        </div>
-        <div>
-          <h3>Whiteboard Structure</h3>
-          <p>Oscillation -> Wave -> Frequency -> Resonance -> Music -> Matter -> Universe</p>
-        </div>
-      </div>
-    </section>
-
-    <section class="atom-music-footer">
-      <p><strong>Exit question:</strong> What is one thing in the universe that oscillates but does not make audible music?</p>
-      <p><strong>Final takeaway:</strong> atoms do not play songs, but music reveals the same principle that moves atoms: vibration, frequency, and resonance.</p>
-    </section>
-  </main>
+  <script src="../../../assets/js/sim-kit.js"></script>
+  <script src="../../../assets/js/lessons/do-atoms-make-music-math.js"></script>
+  <script src="../../../assets/js/lessons/atoms-music-lab.js"></script>
+  <script src="../../../assets/js/creation-app.js"></script>
+  <script src="../../../assets/js/classroom-animations.js"></script>
+  <script src="../../../assets/js/lesson-layout.js"></script>
+  <script src="../../../assets/js/lesson-print-button.js"></script>
+  <script src="../../../assets/js/music-family.js"></script>
+  <script src="../../../assets/js/photo-lightbox.js"></script>
   <script src="../../../assets/js/theme-registry.js"></script>
   <script src="../../../assets/js/theme-lighting.js"></script>
   <script src="../../../assets/js/nav-mobile.js"></script>
-  <script src="../../../assets/js/sim-kit.js"></script>
-  <script src="../../../assets/js/lessons/atoms-music-lab.js"></script>
-<script src="../../../assets/js/lesson-print-button.js"></script>
-  <script src="../../../assets/js/music-family.js"></script>
-  <script src="../../../assets/js/photo-lightbox.js"></script>
 </body>
 </html>

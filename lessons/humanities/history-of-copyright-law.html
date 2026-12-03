@@ -7,676 +7,18 @@
   <link rel="icon" type="image/svg+xml" href="../../assets/images/favicon.svg" />
   <meta
     name="description"
-    content="A Systems and Society lesson on the history of copyright law, from early printing and the Statute of Anne to modern fair use, public domain, and digital culture."
+    content="A Systems and Society inquiry lesson on copyright law from early printing and the Statute of Anne to fair use, the public domain, Creative Commons, and digital culture."
   />
+  <script src="../../assets/js/theme-registry.js"></script>
   <link rel="stylesheet" href="../../assets/css/lesson-fonts.css" />
   <link rel="stylesheet" href="../../assets/css/classroom-home.css" />
   <link rel="stylesheet" href="../../assets/css/lesson-layout.css" />
   <link rel="stylesheet" href="../../assets/css/lessons/humanities-inquiry.css" />
-  <style>
-    :root {
-      --folio-ink: #18263a;
-      --folio-muted: #536579;
-      --folio-line: rgba(90, 107, 131, 0.2);
-      --folio-panel: rgba(255, 255, 255, 0.94);
-      --folio-panel-soft: rgba(247, 249, 253, 0.94);
-      --folio-shadow: 0 22px 50px rgba(24, 38, 58, 0.08);
-      --folio-gold: #c98b2e;
-      --folio-blue: #286fb8;
-      --folio-green: #2f8c69;
-      --folio-red: #bc5a4e;
-    }
-
-    body {
-      margin: 0;
-      color: var(--folio-ink);
-      font-family: "Crimson Pro", "Fraunces", Georgia, serif;
-      background:
-        radial-gradient(940px 520px at 0% 0%, rgba(201, 139, 46, 0.16), transparent 58%),
-        radial-gradient(880px 420px at 100% 0%, rgba(40, 111, 184, 0.14), transparent 56%),
-        linear-gradient(180deg, #f8fbff 0%, #eef3f8 100%);
-    }
-
-    .folio-topbar {
-      position: sticky;
-      top: 0;
-      z-index: 40;
-      backdrop-filter: blur(14px) saturate(150%);
-      background: rgba(248, 251, 255, 0.86);
-      border-bottom: 1px solid var(--folio-line);
-    }
-
-    .folio-topbar-inner {
-      width: min(1160px, calc(100% - 2rem));
-      margin: 0 auto;
-      min-height: 54px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 1rem;
-    }
-
-    .folio-topbar a {
-      color: #1d5d96;
-      text-decoration: none;
-      font-size: 0.84rem;
-      font-weight: 700;
-    }
-
-    .folio-topbar a:hover { color: #12395c; }
-
-    .folio-topbar-title {
-      font-size: 0.92rem;
-      font-weight: 800;
-      letter-spacing: -0.01em;
-      text-align: center;
-    }
-
-    .folio-shell {
-      width: min(1160px, calc(100% - 2rem));
-      margin: 0 auto;
-      padding: 2rem 0 3rem;
-      display: grid;
-      gap: 1rem;
-    }
-
-    .folio-card {
-      border-radius: 24px;
-      border: 1px solid var(--folio-line);
-      background: linear-gradient(180deg, var(--folio-panel), var(--folio-panel-soft));
-      box-shadow: var(--folio-shadow);
-    }
-
-    .folio-hero {
-      display: grid;
-      grid-template-columns: minmax(0, 1.35fr) minmax(300px, 0.95fr);
-      gap: 1rem;
-      padding: 1.35rem;
-    }
-
-    .folio-eyebrow,
-    .folio-kicker {
-      margin: 0 0 0.45rem;
-      color: #5c7186;
-      font-size: 0.76rem;
-      font-weight: 800;
-      letter-spacing: 0.11em;
-      text-transform: uppercase;
-    }
-
-    .folio-hero h1 {
-      margin: 0;
-      font-size: min(clamp(2rem, 4vw, 3.3rem), 2.75rem, 1.25rem + 4.5vw);
-      line-height: 1.02;
-      letter-spacing: -0.04em;
-      max-width: 13ch;
-    }
-
-    .folio-lede {
-      margin: 0.95rem 0 0;
-      max-width: 62ch;
-      font-size: 1.02rem;
-      line-height: 1.72;
-      color: var(--folio-muted);
-    }
-
-    .folio-meta,
-    .folio-chip-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.5rem;
-      margin-top: 1rem;
-    }
-
-    .folio-meta span,
-    .folio-chip {
-      display: inline-flex;
-      align-items: center;
-      min-height: 1.8rem;
-      padding: 0.3rem 0.7rem;
-      border-radius: 999px;
-      border: 1px solid rgba(112, 142, 173, 0.28);
-      background: rgba(245, 249, 255, 0.96);
-      color: #245179;
-      font-size: 0.76rem;
-      font-weight: 700;
-    }
-
-    .folio-side {
-      display: grid;
-      gap: 0.8rem;
-      align-content: start;
-    }
-
-    .folio-side-box,
-    .folio-section,
-    .folio-mini-card,
-    .folio-compare-card,
-    .folio-quote-card {
-      border-radius: 20px;
-      border: 1px solid var(--folio-line);
-      background: rgba(255, 255, 255, 0.8);
-      position: relative;
-    }
-
-    .folio-side-box,
-    .folio-quote-card {
-      padding: 1rem 1.05rem;
-    }
-
-    .folio-side-box h2,
-    .folio-section h2,
-    .folio-mini-card h3,
-    .folio-compare-card h3,
-    .folio-quote-card h3 {
-      margin: 0 0 0.45rem;
-      letter-spacing: -0.02em;
-    }
-
-    .folio-side-box p,
-    .folio-section p,
-    .folio-section li,
-    .folio-mini-card p,
-    .folio-compare-card p,
-    .folio-quote-card p {
-      color: var(--folio-muted);
-      line-height: 1.68;
-    }
-
-    .folio-section {
-      padding: 1.2rem 1.25rem;
-    }
-
-    .folio-seal::after {
-      content: "";
-      position: absolute;
-      width: 74px;
-      height: 74px;
-      right: 18px;
-      top: 18px;
-      border-radius: 50%;
-      background:
-        radial-gradient(circle at 35% 35%, rgba(255,255,255,0.24), transparent 24%),
-        radial-gradient(circle at center, rgba(138, 24, 24, 0.88), rgba(108, 17, 17, 0.96));
-      box-shadow:
-        inset 0 3px 8px rgba(255,255,255,0.18),
-        inset 0 -8px 10px rgba(68,8,8,0.24),
-        0 8px 20px rgba(107, 24, 24, 0.16);
-      opacity: 0.2;
-      filter: saturate(0.9);
-      pointer-events: none;
-    }
-
-    .folio-typewriter {
-      font-family: "Special Elite", "JetBrains Mono", "IBM Plex Mono", monospace;
-      letter-spacing: 0.01em;
-    }
-
-    .folio-scroll-shell {
-      display: grid;
-      gap: 1rem;
-    }
-
-    .folio-scroll {
-      border-radius: 20px;
-      border: 1px solid rgba(201, 139, 46, 0.22);
-      background:
-        linear-gradient(180deg, rgba(255,250,240,0.98), rgba(248,241,226,0.96));
-      padding: 1.1rem 1.2rem;
-      box-shadow: inset 0 0 0 1px rgba(255,255,255,0.45);
-    }
-
-    .folio-scroll-svg {
-      width: 100%;
-      height: 170px;
-      display: block;
-    }
-
-    .folio-timer-lab {
-      display: grid;
-      grid-template-columns: minmax(0, 1.3fr) minmax(260px, 0.7fr);
-      gap: 1rem;
-      align-items: start;
-    }
-
-    .folio-slider-wrap {
-      display: grid;
-      gap: 0.8rem;
-    }
-
-    .folio-slider-wrap input[type="range"] {
-      width: 100%;
-      accent-color: var(--folio-blue);
-    }
-
-    .folio-duration-meter {
-      position: relative;
-      min-height: 120px;
-      border-radius: 16px;
-      border: 1px solid rgba(90, 107, 131, 0.14);
-      background:
-        linear-gradient(180deg, rgba(255,255,255,0.72), rgba(249,250,252,0.96));
-      padding: 1rem;
-      overflow: hidden;
-    }
-
-    .folio-duration-bar {
-      height: 26px;
-      border-radius: 999px;
-      background: linear-gradient(90deg, #286fb8, #79b5ea);
-      box-shadow: 0 10px 18px rgba(40,111,184,0.16);
-      width: 10%;
-      transition: width 0.35s ease;
-    }
-
-    .folio-duration-scale {
-      display: flex;
-      justify-content: space-between;
-      margin-top: 0.8rem;
-      color: var(--folio-muted);
-      font-size: 0.78rem;
-      font-weight: 600;
-    }
-
-    .folio-mickey {
-      position: absolute;
-      top: 0.8rem;
-      right: 1rem;
-      font-size: 1.6rem;
-      opacity: 0;
-      transform: scale(0.8);
-      transition: opacity 0.25s ease, transform 0.25s ease;
-      filter: drop-shadow(0 4px 10px rgba(201,139,46,0.22));
-    }
-
-    .folio-mickey.is-visible {
-      opacity: 1;
-      transform: scale(1);
-    }
-
-    .folio-public-domain {
-      margin-top: 0.95rem;
-      display: inline-flex;
-      align-items: center;
-      gap: 0.45rem;
-      padding: 0.45rem 0.75rem;
-      border-radius: 999px;
-      border: 1px solid rgba(201,139,46,0.24);
-      background: rgba(255,255,255,0.76);
-      font-size: 0.8rem;
-      font-weight: 700;
-      color: #7b5b1e;
-      transition: box-shadow 0.3s ease, background 0.3s ease;
-    }
-
-    .folio-public-domain.is-glowing {
-      background: rgba(255,247,204,0.92);
-      box-shadow: 0 0 26px rgba(232, 194, 92, 0.45);
-    }
-
-    .folio-fair-use-lab {
-      display: grid;
-      grid-template-columns: minmax(0, 1.1fr) minmax(300px, 0.9fr);
-      gap: 1rem;
-      align-items: start;
-    }
-
-    .folio-case-list {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.5rem;
-      margin-bottom: 0.8rem;
-    }
-
-    .folio-case-btn,
-    .folio-factor-btn,
-    .folio-remix-btn {
-      border: 1px solid rgba(90, 107, 131, 0.18);
-      background: rgba(255,255,255,0.9);
-      border-radius: 999px;
-      padding: 0.48rem 0.8rem;
-      font: inherit;
-      font-size: 0.8rem;
-      font-weight: 700;
-      color: #23496f;
-      cursor: pointer;
-      transition: background 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
-    }
-
-    .folio-case-btn.is-active,
-    .folio-factor-btn.is-active,
-    .folio-remix-btn.is-active {
-      background: rgba(40,111,184,0.12);
-      border-color: rgba(40,111,184,0.4);
-      transform: translateY(-1px);
-    }
-
-    .folio-justice-scale {
-      border-radius: 18px;
-      border: 1px solid rgba(90,107,131,0.14);
-      background: linear-gradient(180deg, rgba(248,251,255,0.94), rgba(242,245,250,0.98));
-      padding: 1rem;
-    }
-
-    .folio-scale-svg {
-      width: 100%;
-      height: 250px;
-      display: block;
-    }
-
-    .folio-scale-label {
-      font-family: "Special Elite", "JetBrains Mono", monospace;
-      font-size: 12px;
-      fill: #44556a;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-    }
-
-    .folio-scale-needle {
-      transform-origin: 180px 115px;
-      transition: transform 0.35s ease;
-    }
-
-    .folio-verdict {
-      display: grid;
-      gap: 0.35rem;
-      padding: 0.85rem 0.95rem;
-      border-radius: 14px;
-      background: rgba(255,255,255,0.76);
-      border: 1px solid rgba(90,107,131,0.14);
-    }
-
-    .folio-verdict strong {
-      font-size: 1rem;
-      color: var(--folio-ink);
-    }
-
-    .folio-factor-list {
-      display: grid;
-      gap: 0.45rem;
-      margin-top: 0.8rem;
-    }
-
-    .folio-factor-item {
-      display: grid;
-      gap: 0.22rem;
-      padding: 0.75rem 0.85rem;
-      border-radius: 14px;
-      border: 1px solid rgba(90,107,131,0.14);
-      background: rgba(255,255,255,0.74);
-    }
-
-    .folio-factor-item strong {
-      font-size: 0.92rem;
-    }
-
-    .folio-remix-lab {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) minmax(300px, 0.9fr);
-      gap: 1rem;
-      align-items: start;
-    }
-
-    .folio-remix-stage {
-      border-radius: 20px;
-      border: 1px solid rgba(90,107,131,0.14);
-      background:
-        linear-gradient(180deg, rgba(255,255,255,0.84), rgba(246,248,251,0.96));
-      padding: 1rem;
-      display: grid;
-      gap: 0.9rem;
-    }
-
-    .folio-remix-canvas {
-      min-height: 250px;
-      border-radius: 18px;
-      border: 1px solid rgba(90,107,131,0.12);
-      background:
-        radial-gradient(circle at top, rgba(40,111,184,0.18), transparent 44%),
-        linear-gradient(135deg, #cad9ea 0%, #f0e1b7 48%, #c88457 100%);
-      overflow: hidden;
-      position: relative;
-    }
-
-    .folio-artwork {
-      position: absolute;
-      inset: 26px 22px;
-      border-radius: 18px;
-      background:
-        linear-gradient(135deg, rgba(25, 88, 146, 0.86), rgba(251, 191, 36, 0.72), rgba(170, 49, 89, 0.74));
-      box-shadow: 0 16px 34px rgba(24,38,58,0.18);
-      transition: clip-path 0.25s ease, filter 0.25s ease, transform 0.25s ease, box-shadow 0.25s ease;
-      display: grid;
-      place-items: end start;
-      padding: 1rem;
-      color: #fffef7;
-      font-size: 1.05rem;
-      font-weight: 700;
-    }
-    .folio-artwork-label {
-      display: inline-block;
-      padding: 0.28rem 0.65rem;
-      border-radius: 8px;
-      background: rgba(15, 23, 42, 0.82);
-      color: #fffef7;
-    }
-
-    .folio-artwork.is-cropped {
-      clip-path: inset(12% 18% 16% 10% round 18px);
-      transform: rotate(-2deg) scale(0.92);
-    }
-
-    .folio-artwork.is-filtered {
-      filter: sepia(0.65) contrast(1.15) saturate(0.86);
-    }
-
-    .folio-artwork.is-contextualized::after {
-      content: "Used in a classroom critique about authorship, satire, and remix culture.";
-      position: absolute;
-      right: 14px;
-      top: 14px;
-      width: 42%;
-      font-size: 0.72rem;
-      line-height: 1.5;
-      background: rgba(15,23,42,0.72);
-      border-radius: 12px;
-      padding: 0.65rem 0.72rem;
-    }
-
-    .folio-transform-meter {
-      border-radius: 14px;
-      border: 1px solid rgba(90,107,131,0.14);
-      background: rgba(255,255,255,0.78);
-      padding: 0.85rem;
-      display: grid;
-      gap: 0.55rem;
-    }
-
-    .folio-meter-bar {
-      height: 16px;
-      border-radius: 999px;
-      background: #e8edf4;
-      overflow: hidden;
-    }
-
-    .folio-meter-fill {
-      height: 100%;
-      width: 10%;
-      border-radius: 999px;
-      background: linear-gradient(90deg, #bc5a4e, #c98b2e, #2f8c69);
-      transition: width 0.35s ease;
-    }
-
-    .folio-guthrie-letter {
-      background:
-        linear-gradient(180deg, rgba(250,244,227,0.98), rgba(242,233,208,0.96));
-      border-color: rgba(162, 116, 50, 0.26);
-      overflow: hidden;
-    }
-
-    .folio-guthrie-letter::before {
-      content: "";
-      position: absolute;
-      inset: 0;
-      background:
-        repeating-linear-gradient(180deg, rgba(109, 85, 46, 0.06) 0 2px, transparent 2px 32px);
-      pointer-events: none;
-    }
-
-    .folio-handwritten {
-      font-family: "Caveat", "Fraunces", Georgia, serif;
-      font-size: 1.45rem;
-      line-height: 1.6;
-      color: #4d3720;
-    }
-
-    .folio-timeline {
-      list-style: none;
-      margin: 1rem 0 0;
-      padding: 0;
-      display: grid;
-      gap: 0.8rem;
-    }
-
-    .folio-timeline li {
-      display: grid;
-      grid-template-columns: 132px 1fr;
-      gap: 0.95rem;
-      align-items: start;
-      padding: 0.95rem 0;
-      border-top: 1px solid rgba(90, 107, 131, 0.12);
-    }
-
-    .folio-timeline li:first-child {
-      border-top: none;
-      padding-top: 0;
-    }
-
-    .folio-year {
-      font-size: 0.8rem;
-      font-weight: 900;
-      letter-spacing: 0.04em;
-      color: var(--folio-blue);
-      text-transform: uppercase;
-    }
-
-    .folio-grid-3,
-    .folio-grid-2 {
-      display: grid;
-      gap: 0.85rem;
-    }
-
-    .folio-grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    .folio-grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-
-    .folio-mini-card,
-    .folio-compare-card {
-      padding: 1rem;
-    }
-
-    .folio-list {
-      margin: 0.75rem 0 0;
-      padding-left: 1.1rem;
-    }
-
-    .folio-quote-card {
-      background:
-        linear-gradient(180deg, rgba(255, 250, 240, 0.98), rgba(250, 246, 236, 0.94));
-      border-color: rgba(201, 139, 46, 0.24);
-    }
-
-    .folio-quote {
-      margin: 0.85rem 0 0;
-      padding: 1rem 1.05rem;
-      border-left: 4px solid rgba(201, 139, 46, 0.55);
-      background: rgba(255, 255, 255, 0.56);
-      border-radius: 14px;
-      color: #3d4d61;
-      line-height: 1.72;
-      white-space: pre-line;
-    }
-
-    .folio-prompt-grid {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 0.85rem;
-    }
-
-    .folio-prompt {
-      border-radius: 18px;
-      border: 1px solid rgba(90, 107, 131, 0.14);
-      background: rgba(255, 255, 255, 0.72);
-      padding: 1rem;
-      display: grid;
-      gap: 0.4rem;
-    }
-
-    .folio-prompt strong {
-      font-size: 0.96rem;
-      color: var(--folio-ink);
-    }
-
-    .folio-prompt span {
-      color: var(--folio-muted);
-      line-height: 1.62;
-    }
-
-    .folio-compare-card.right {
-      border-color: rgba(47, 140, 105, 0.24);
-      background: linear-gradient(180deg, rgba(239, 250, 245, 0.96), rgba(255, 255, 255, 0.88));
-    }
-
-    .folio-compare-card.tension {
-      border-color: rgba(188, 90, 78, 0.22);
-      background: linear-gradient(180deg, rgba(255, 243, 241, 0.96), rgba(255, 255, 255, 0.88));
-    }
-
-    @media (max-width: 920px) {
-      .folio-hero,
-      .folio-grid-3,
-      .folio-grid-2,
-      .folio-prompt-grid,
-      .folio-timer-lab,
-      .folio-fair-use-lab,
-      .folio-remix-lab {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    @media (max-width: 480px) {
-      .folio-topbar-inner {
-        width: calc(100% - 1rem);
-        flex-wrap: wrap;
-        justify-content: center;
-        padding: 0.55rem 0;
-        text-align: center;
-      }
-
-      .folio-shell { width: calc(100% - 1rem); }
-
-      .folio-timeline li {
-        grid-template-columns: 1fr;
-        gap: 0.3rem;
-      }
-    }
-    .folio-lesson-nav { display:flex; flex-wrap:wrap; gap:.6rem; padding:.5rem 0; }
-    .folio-lesson-nav a { color:#234d72; background:#fff; border:1px solid var(--folio-line); border-radius:8px; padding:.65rem .85rem; text-decoration:none; font:600 .9rem Georgia,serif; }
-    .folio-learning { display:grid; gap:.45rem; padding:1.1rem 1.3rem; background:#eaf2ee; border-left:4px solid #357356; border-radius:8px; color:#203e31; }
-    .folio-learning small { font-size:.9rem; }
-    .folio-section h2[id] { scroll-margin-top:90px; }
-    .folio-section { padding:clamp(1.1rem,3vw,2rem); }
-    .folio-section p, .folio-section li { font-size:1.08rem; }
-    .folio-case-btn,.folio-factor-btn,.folio-remix-btn { min-height:44px; font-size:.95rem; }
-    button[aria-pressed="true"] { background:#e1edf8; border-color:#286fb8; color:#163f66; }
-    :is(a,button,input,summary):focus-visible { outline:3px solid #286fb8; outline-offset:4px; }
-    details { margin-top:1.2rem; padding:1rem; border:1px solid var(--folio-line); border-radius:12px; }
-    summary { cursor:pointer; font-weight:700; }
-    .folio-public-domain { border-radius:10px; }
-    @media(prefers-reduced-motion:reduce) { *,*::before,*::after { transition:none!important; scroll-behavior:auto!important; } }
-  </style>
+  <link rel="stylesheet" href="../../assets/css/lessons/history-of-copyright-law.css" />
 </head>
-<body class="theme-liquid-woodland theme-steam">
+<body class="cpy-page">
   <a class="skip-link" href="#main-content">Skip to content</a>
+
   <header class="site-header">
     <div class="nav-wrap">
       <a class="brand" href="../../index.html">Mr. Scandrett's ClassroomOS</a>
@@ -694,300 +36,694 @@
     </div>
   </header>
 
-
-  <header class="folio-topbar">
-    <div class="folio-topbar-inner">
-      <a href="../../steam-lessons.html#module-systems">← Systems &amp; Society</a>
-      <div class="folio-topbar-title">The History of Copyright Law</div>
-      <a href="../../index.html">ClassroomOS Home</a>
+  <nav class="cpy-subnav" aria-label="Lesson sections">
+    <div class="cpy-subnav-inner">
+      <a class="cpy-back-link" href="../../steam-lessons.html#module-systems">&larr; Systems &amp; Society</a>
+      <div class="cpy-jump-strip">
+        <a class="cpy-jump-pill" href="#timeline">Timeline</a>
+        <a class="cpy-jump-pill" href="#boundaries">Boundaries</a>
+        <a class="cpy-jump-pill" href="#fair-use">Fair Use</a>
+        <a class="cpy-jump-pill" href="#remix">Remix Studio</a>
+        <a class="cpy-jump-pill" href="#sharing">Sharing &amp; CC</a>
+        <a class="cpy-jump-pill" href="#copyright-check">Check</a>
+        <a class="cpy-jump-pill" href="#clearance">Clearance Brief</a>
+      </div>
+      <span class="cpy-progress" id="cpy-progress" aria-live="polite">Bench cases weighed: 0 / 5</span>
     </div>
-  </header>
+  </nav>
 
-  <main id="main-content">
-    <div class="folio-shell">
-      <section class="folio-card folio-hero">
+  <main id="main-content" class="cpy-shell">
+    <!-- ── HERO ────────────────────────────────────────────────────── -->
+    <section class="cpy-card cpy-hero" aria-labelledby="cpy-title">
+      <div>
+        <p class="cpy-eyebrow">Systems &amp; Society · Lesson 05</p>
+        <h1 id="cpy-title">The History of Copyright Law</h1>
+        <p class="cpy-lede">
+          A student quotes three lines from a novel in an essay, crops a poster for a video review, or sings a song written eighty years ago. Which acts are encouraged by law, which require permission, and why do those rules expire at all?
+        </p>
+        <p class="cpy-hero-note">
+          Copyright law sits at the intersection of creativity, technology, money, and power. Every new copying machine—from Gutenberg’s movable type to networked servers and generative AI—forced lawmakers to renegotiate the line between rewarding creators and keeping culture open to the public.
+        </p>
+        <div class="cpy-chip-row" aria-label="Lesson highlights" data-no-glossary>
+          <span class="cpy-chip">500+ years of law</span>
+          <span class="cpy-chip">9 statutory milestones</span>
+          <span class="cpy-chip">Fair Use courtroom</span>
+          <span class="cpy-chip">Remix studio</span>
+          <span class="cpy-chip">Creative Commons guide</span>
+          <span class="cpy-chip">Grades 7–12</span>
+        </div>
+        <div class="cpy-callout">
+          <strong>Big Idea</strong>
+          <p>
+            Copyright is not permanent property like land. It is a temporary legal bargain: society grants creators exclusive control for a limited time so they can earn a living, on the condition that their work eventually enters the public domain for everyone to teach, preserve, and build upon.
+          </p>
+        </div>
+      </div>
+
+      <aside class="cpy-hero-side" aria-label="Inquiry overview">
+        <figure class="cpy-cover-plate" data-zoomable data-lightbox-group="copyright">
+          <img
+            src="../../assets/images/lessons/bible-pathway/gutenberg-bible-library-of-congress-06615fa.webp"
+            alt="Open printed folio pages of the 15th-century Gutenberg Bible with two columns of Latin text and hand-painted initials"
+            width="1050"
+            height="1400"
+          />
+          <figcaption>
+            Before printing presses, copying a book took months by hand. Once Gutenberg’s press could produce hundreds of identical folios, governments and printers scrambled to control who had the right to copy.
+            <small>Credit: Library of Congress · Public domain.</small>
+          </figcaption>
+        </figure>
+        <div class="cpy-side-box">
+          <h2>Essential Question</h2>
+          <p>Who should control creative work, and for how long—and where does an owner’s control end so future creators can learn, critique, and build?</p>
+        </div>
+        <details class="cpy-objectives">
+          <summary>Learning objectives &amp; mission</summary>
+          <ul>
+            <li>Trace why copyright terms expanded from 14 years to life plus 70 years as media industries grew.</li>
+            <li>Distinguish copyright from trademark, patents, and uncopyrightable ideas or facts.</li>
+            <li>Weigh the four statutory fair-use factors (17 U.S.C. &sect; 107) using real legal tensions.</li>
+            <li>Select an open license or draft an evidence-based reuse clearance brief for a project.</li>
+          </ul>
+          <small>British origins &rarr; U.S. law · About 35 minutes · Partner &amp; seminar discussion</small>
+        </details>
+      </aside>
+    </section>
+
+    <!-- ── SECTION 1: TIMELINE & TERM ESCALATOR ────────────────────── -->
+    <section class="cpy-card" id="timeline" aria-labelledby="cpy-timeline-title">
+      <p class="cpy-eyebrow">01 · Statutory Timeline</p>
+      <h2 id="cpy-timeline-title">From Guild Monopolies to the Public Domain</h2>
+      <p class="cpy-section-intro">
+        Copyright expanded alongside new copying technologies—printing presses, sheet music, phonographs, cinema, broadcasting, and the Internet. Select any milestone on the chart, use the buttons, or drag the slider to watch how the maximum U.S. term grew from 28 years to over a century.
+      </p>
+
+      <div class="cpy-timeline-stage">
+        <div class="cpy-chart-frame">
+          <svg
+            id="copyrightScroll"
+            class="cpy-scroll-svg"
+            viewBox="0 0 1040 230"
+            role="img"
+            aria-label="Interactive chart showing U.S. and British copyright term expansion from 1557 to 2024+"
+          ></svg>
+        </div>
+
+        <div class="cpy-timer-lab">
+          <div class="cpy-slider-wrap">
+            <label for="copyrightYear" class="cpy-slider-label">Explore 9 historical milestones</label>
+            <input id="copyrightYear" type="range" min="0" max="8" step="1" value="2" />
+            <div id="copyrightStops" class="cpy-pill-group" role="group" aria-label="Timeline milestone years"></div>
+
+            <div class="cpy-duration-meter">
+              <div class="cpy-meter-header">
+                <span>Illustrative term length comparison</span>
+                <span id="copyrightTermSummary">Up to 28 years</span>
+              </div>
+              <div class="cpy-duration-track" aria-hidden="true">
+                <div id="copyrightDurationBar" class="cpy-duration-bar"></div>
+              </div>
+              <div class="cpy-duration-scale">
+                <span>0 yrs (Guild monopoly)</span>
+                <span>56 yrs (1909 Act)</span>
+                <span>~120 yrs / Life + 70</span>
+              </div>
+              <div id="publicDomainBadge" class="cpy-pd-badge">
+                Short terms return works to the public within a single generation
+              </div>
+            </div>
+          </div>
+
+          <article class="cpy-law-card" aria-live="polite">
+            <p class="cpy-eyebrow">Selected Milestone</p>
+            <h3 id="copyrightLawTitle">1790 · First U.S. Copyright Act</h3>
+            <p id="copyrightLawSummary">
+              Acting under the Constitution’s Progress Clause, the first Congress protects books, maps, and charts for 14 years, renewable once for 14 more if the author is alive.
+            </p>
+            <div class="cpy-law-chips">
+              <span class="cpy-law-chip" id="copyrightTermChip">Term: 14 + 14 years</span>
+              <span class="cpy-law-chip" id="copyrightTriggerChip">Trigger: Print publishing</span>
+              <span class="cpy-law-chip" id="copyrightLobbyChip">Pressure: Early U.S. authors</span>
+            </div>
+            <p class="cpy-caveat">
+              Note: Historical snapshots only. Whether a specific work is protected today depends on publication date, formal renewal, corporate vs. individual authorship, and national law.
+            </p>
+          </article>
+        </div>
+
+        <div class="cpy-pd-tracker" id="pdTracker">
+          <div class="cpy-pd-tracker-head">
+            <h3>Track a Work Into the Public Domain</h3>
+            <span class="cpy-caveat">See how changing statutes shifted when the exact same work opens for free reuse.</span>
+          </div>
+          <div id="pdWorkButtons" class="cpy-pill-group" role="group" aria-label="Choose a creative work to track"></div>
+          <div id="pdWorkResults" class="cpy-pd-grid" aria-live="polite"></div>
+          <p id="pdWorkNote" class="cpy-caveat"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── SECTION 2: EVIDENCE, PROGRESS CLAUSE & BOUNDARIES ───────── -->
+    <section class="cpy-card" id="boundaries" aria-labelledby="cpy-boundaries-title">
+      <p class="cpy-eyebrow">02 · Evidence &amp; Legal Boundaries</p>
+      <h2 id="cpy-boundaries-title">What Copyright Balances—and What It Does Not Cover</h2>
+      <p class="cpy-section-intro">
+        Understanding copyright means knowing both why it exists and where its borders stop. Inspect the archival evidence below, read the constitutional rule, and test the boundary between protected expression and free ideas.
+      </p>
+
+      <div class="cpy-grid-3">
+        <article class="cpy-mini-card">
+          <h3>1. Incentive</h3>
+          <p>Exclusive rights give authors, musicians, filmmakers, and publishers a financial window to recover the cost of creating new work.</p>
+        </article>
+        <article class="cpy-mini-card">
+          <h3>2. Access</h3>
+          <p>Education, journalism, criticism, libraries, and future art depend on people being able to quote, study, and reference existing culture.</p>
+        </article>
+        <article class="cpy-mini-card">
+          <h3>3. Limited Time</h3>
+          <p>Copyright is built to expire. Once a work enters the public domain, anyone can republish, adapt, translate, or perform it freely.</p>
+        </article>
+      </div>
+
+      <aside class="cpy-clause-box" aria-label="Primary source constitutional clause">
+        <p class="cpy-eyebrow">Primary Source · U.S. Constitution, Article I, Section 8, Clause 8 (1787)</p>
+        <blockquote>
+          &ldquo;To promote the Progress of Science and useful Arts, by securing for limited Times to Authors and Inventors the exclusive Right to their respective Writings and Discoveries.&rdquo;
+        </blockquote>
+        <p>Notice the order of priorities: the goal is public <strong>progress</strong> in knowledge and art; exclusive rights for <strong>limited times</strong> are the tool used to achieve it.</p>
+      </aside>
+
+      <div class="cpy-artifacts-grid">
+        <figure data-zoomable data-lightbox-group="copyright" class="cpy-figure">
+          <img
+            src="../../assets/images/lessons/the-ages/medieval-scriptorium-mielot.webp"
+            alt="15th-century miniature of scribe Jean Miélot copying manuscripts by hand in his study"
+            width="1200"
+            height="1007"
+            loading="lazy"
+          />
+          <figcaption>
+            <span><strong>Before Copyright: Hand-Copied Manuscripts (c. 1454).</strong> When every book was copied letter by letter, reproduction itself was slow and costly—so rules regulated scribes and monastery libraries rather than mass copying.</span>
+            <span class="cpy-credit">Credit: Jean Le Tavernier / Bibliothèque nationale de France · Public domain.</span>
+          </figcaption>
+        </figure>
+
+        <figure data-zoomable data-lightbox-group="copyright" class="cpy-figure">
+          <img
+            src="../../assets/images/lessons/the-ages/gutenberg-press.webp"
+            alt="Wooden printing press replica at the Gutenberg Museum in Mainz"
+            width="600"
+            height="800"
+            loading="lazy"
+          />
+          <figcaption>
+            <span><strong>The Mechanical Shock: Movable Type (c. 1440s).</strong> Gutenberg’s press made rapid, identical copies possible, prompting royal monopolies, guild censorship (Stationers’ Company, 1557), and eventually modern copyright statutes.</span>
+            <span class="cpy-credit">Credit: dronepicr / Gutenberg Museum Mainz · CC BY 2.0.</span>
+          </figcaption>
+        </figure>
+
+        <figure data-zoomable data-lightbox-group="copyright" class="cpy-figure">
+          <img
+            src="../../assets/images/lessons/composers/bwv1001-adagio-autograph-manuscript-1720.webp"
+            alt="Handwritten 1720 musical manuscript by Johann Sebastian Bach showing stacked notes for solo violin"
+            width="820"
+            height="1267"
+            loading="lazy"
+          />
+          <figcaption>
+            <span><strong>Two Layers of Rights: Score vs. Recording (1720).</strong> Bach’s 1720 sheet music is in the public domain—anyone can play it. Yet a violinist’s 2024 studio recording of those exact notes creates a brand-new sound-recording copyright.</span>
+            <span class="cpy-credit">Credit: J. S. Bach / Staatsbibliothek zu Berlin · Public domain.</span>
+          </figcaption>
+        </figure>
+
+        <figure data-zoomable data-lightbox-group="copyright" class="cpy-figure">
+          <img
+            src="../../assets/images/lessons/the-ages/information-age-servers.webp"
+            alt="Rows of networked computer servers inside a modern data center"
+            width="594"
+            height="900"
+            loading="lazy"
+          />
+          <figcaption>
+            <span><strong>The Digital Shock: Networked Servers (1990s–Present).</strong> When digital files copy at nearly zero cost and cross borders in milliseconds, laws like the 1998 DMCA tried to extend copyright enforcement into code, platforms, and networks.</span>
+            <span class="cpy-credit">Credit: Tony Webster · CC BY 2.0.</span>
+          </figcaption>
+        </figure>
+      </div>
+
+      <h3 class="cpy-boundary-head">Three Different Kinds of Intellectual Property</h3>
+      <div class="cpy-grid-3">
+        <article class="cpy-mini-card">
+          <h3>Copyright</h3>
+          <p><strong>Protects:</strong> Original creative expression fixed in a medium (books, music, art, films, software code).</p>
+          <p><strong>Duration:</strong> Life + 70 years (or 95 years from publication for many corporate works).</p>
+        </article>
+        <article class="cpy-mini-card">
+          <h3>Trademark</h3>
+          <p><strong>Protects:</strong> Brand names, logos, slogans, and mascots that identify who sells a product or service.</p>
+          <p><strong>Duration:</strong> Can last indefinitely as long as it is actively used in commerce—which is why Disney still holds Mickey Mouse trademarks after 1928’s copyright expired.</p>
+        </article>
+        <article class="cpy-mini-card">
+          <h3>Patent</h3>
+          <p><strong>Protects:</strong> Useful inventions, machines, chemical processes, and technical designs.</p>
+          <p><strong>Duration:</strong> Typically 20 years from filing, in exchange for publishing the invention’s blueprint so others can improve on it.</p>
+        </article>
+      </div>
+
+      <h3 class="cpy-boundary-head">Quick Check: Protected Expression or Free Idea?</h3>
+      <p class="cpy-section-intro">
+        Copyright protects the <em>specific expression</em> an author creates—not underlying facts, ideas, methods, or titles. Click each pair to reveal what copyright covers and what remains free for everyone.
+      </p>
+      <div id="ideaExpressionLab" class="cpy-idea-grid"></div>
+    </section>
+
+    <!-- ── SECTION 3: FAIR USE JUDGE'S BENCH ───────────────────────── -->
+    <section class="cpy-card" id="fair-use" aria-labelledby="cpy-fair-use-title">
+      <p class="cpy-eyebrow">03 · Fair Use Judge’s Bench</p>
+      <h2 id="cpy-fair-use-title">Weigh the Four Statutory Factors (17 U.S.C. &sect; 107)</h2>
+      <p class="cpy-section-intro">
+        Fair use lets people reuse copyrighted material without permission for purposes such as criticism, commentary, news reporting, teaching, scholarship, or parody. Courts weigh four factors together in context—no single factor or second-count rule decides a case automatically. Select a case, examine both sides of each factor, and weigh the evidence.
+      </p>
+
+      <div class="cpy-fair-use-lab">
         <div>
-          <p class="folio-eyebrow">Systems &amp; Society · Lesson 05</p>
-          <h1>The History of Copyright Law</h1>
-          <p class="folio-lede">Copyright law sits at the intersection of creativity, technology, money, and power. It was built to encourage people to create and publish new work, but every era has argued about where the line should be between protecting creators and allowing the public to learn, remix, preserve, and build on culture.</p>
-          <div class="folio-meta">
-            <span>Law</span>
-            <span>History</span>
-            <span>Media</span>
-            <span>Creators' rights</span>
-            <span>Public domain</span>
+          <div class="cpy-pill-group" id="fairUseCases" role="group" aria-label="Select a fair use case"></div>
+          <div class="cpy-case-box">
+            <p class="cpy-eyebrow">Case File</p>
+            <h3 id="fairUseCaseTitle">The Meme Case</h3>
+            <p id="fairUseCaseText">A user adds a humorous caption to a copyrighted movie screenshot and posts it on social media.</p>
           </div>
+          <div class="cpy-factor-list" id="fairUseFactors"></div>
         </div>
 
-        <div class="folio-side">
-          <div class="folio-side-box">
-            <p class="folio-kicker">Big Question</p>
-            <h2>Who should control creative work, and for how long?</h2>
-            <p>Copyright is not just about ownership. It is a system for deciding how society rewards creators while still making knowledge, art, and culture available to future generations.</p>
-          </div>
-          <div class="folio-side-box">
-            <p class="folio-kicker">Core Tension</p>
-            <p>Too little protection can make it harder for authors, musicians, and artists to earn a living. Too much protection can lock up culture, slow education, and keep old work from returning to the public.</p>
-          </div>
-        </div>
-      </section>
+        <aside class="cpy-justice-scale" aria-label="Fair use balance bench">
+          <svg class="cpy-scale-svg" viewBox="0 0 360 230" role="img" aria-label="Balance scale tilting toward Fair Use or Infringement based on your factor choices">
+            <!-- Base and central pillar -->
+            <rect x="128" y="198" width="104" height="12" rx="6" fill="var(--cpy-scale-pillar)"></rect>
+            <line x1="180" y1="42" x2="180" y2="198" stroke="var(--cpy-scale-pillar)" stroke-width="8" stroke-linecap="round"></line>
+            <!-- Tilting beam -->
+            <g id="fairUseBeam" class="cpy-scale-beam">
+              <line x1="76" y1="72" x2="284" y2="72" stroke="var(--cpy-scale-beam)" stroke-width="7" stroke-linecap="round"></line>
+              <circle cx="76" cy="72" r="5" fill="var(--cpy-scale-beam)"></circle>
+              <circle cx="284" cy="72" r="5" fill="var(--cpy-scale-beam)"></circle>
+            </g>
+            <!-- Central pivot cap -->
+            <circle cx="180" cy="72" r="9" fill="var(--cpy-scale-beam)" stroke="var(--surface-1, var(--bg))" stroke-width="2.5"></circle>
+            <!-- Left pan (Fair Use) -->
+            <g id="fairUseLeftPan" class="cpy-scale-pan">
+              <line x1="76" y1="72" x2="50" y2="138" stroke="var(--cpy-scale-pan)" stroke-width="2.2"></line>
+              <line x1="76" y1="72" x2="102" y2="138" stroke="var(--cpy-scale-pan)" stroke-width="2.2"></line>
+              <path d="M 44 138 Q 76 168 108 138 Z" fill="var(--cpy-green-soft)" stroke="var(--cpy-green)" stroke-width="2.5"></path>
+            </g>
+            <!-- Right pan (Infringement) -->
+            <g id="fairUseRightPan" class="cpy-scale-pan">
+              <line x1="284" y1="72" x2="258" y2="138" stroke="var(--cpy-scale-pan)" stroke-width="2.2"></line>
+              <line x1="284" y1="72" x2="310" y2="138" stroke="var(--cpy-scale-pan)" stroke-width="2.2"></line>
+              <path d="M 252 138 Q 284 168 316 138 Z" fill="var(--cpy-red-soft)" stroke="var(--cpy-red)" stroke-width="2.5"></path>
+            </g>
+            <text class="cpy-scale-label" x="76" y="188" text-anchor="middle">Fair Use</text>
+            <text class="cpy-scale-label" x="284" y="188" text-anchor="middle">Infringement</text>
+          </svg>
 
-      <nav class="folio-lesson-nav" aria-label="In this lesson"><a href="#timeline">01 · Explore the timeline</a><a href="#ideas">02 · Investigate the evidence</a><a href="#fair-use">03 · Build an argument</a><a href="#remix">04 · Try a remix</a><a href="#discussion">05 · Discuss</a></nav>
-      <aside class="folio-learning"><strong>Your mission</strong><span>Explain why copyright has time limits, distinguish permission from fair use, and support a reuse decision with evidence.</span><small>British origins → U.S. law · About 30 minutes · Work with a partner</small></aside>
-      <section class="folio-section folio-card folio-seal">
-        <p class="folio-kicker">Timeline</p>
-        <h2 id="timeline">From the printing press to the public domain</h2>
-        <p>Copyright did not appear out of nowhere. It grew as printing, publishing, recording, film, photocopying, and the Internet made copying easier and easier. Choose a milestone to see what changed. The British starting point is followed by U.S. law; these are historical snapshots, not a calculator for individual works.</p>
-        <div class="folio-scroll-shell">
-          <div class="folio-scroll">
-            <svg id="copyrightScroll" class="folio-scroll-svg" viewBox="0 0 1040 170" role="img" aria-label="Illustrated copyright timeline scroll"></svg>
+          <div class="cpy-verdict" aria-live="polite">
+            <strong id="fairUseVerdict">Mixed factors · Context needed</strong>
+            <span id="fairUseReason">Adjust the four factors on the left to see how your reasoning shifts the balance.</span>
           </div>
-          <div class="folio-timer-lab">
-            <div class="folio-slider-wrap">
-              <label for="copyrightYear" class="folio-kicker">Explore seven milestones</label>
-              <input id="copyrightYear" type="range" min="0" max="6" step="1" value="1" aria-label="Select copyright milestone">
-              <div id="copyrightStops" class="folio-case-list" aria-label="Timeline milestones"></div><div class="folio-duration-meter">
-                <div id="copyrightDurationBar" class="folio-duration-bar"></div>
-                <div id="copyrightMickey" class="folio-mickey" aria-hidden="true">🐭</div>
-                <div class="folio-duration-scale">
-                  <span>Illustrative term comparison</span>
-                  <span>Life + 70</span>
-                </div>
-                <div id="publicDomainBadge" class="folio-public-domain">Public Domain Window: waiting</div>
-              </div>
+
+          <details class="cpy-precedent" id="fairUsePrecedent">
+            <summary>Compare with court precedent &amp; legal consensus</summary>
+            <p id="fairUsePrecedentText"></p>
+          </details>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ── SECTION 4: TRANSFORMATION STUDIO ────────────────────────── -->
+    <section class="cpy-card" id="remix" aria-labelledby="cpy-remix-title">
+      <p class="cpy-eyebrow">04 · Transformation Studio</p>
+      <h2 id="cpy-remix-title">Cosmetic Edit or New Purpose?</h2>
+      <p class="cpy-section-intro">
+        Students often hear that changing an image by 10% or adding a filter makes it legal to reuse. Courts reject fixed percentage myths. Compare changing how an artwork <em>looks</em> with changing its <em>purpose</em> in the real world—including whether your new version steals sales from the original creator’s licensing market.
+      </p>
+
+      <div class="cpy-remix-lab">
+        <div class="cpy-remix-stage">
+          <div class="cpy-remix-canvas">
+            <div id="remixArtwork" class="cpy-artwork">
+              <svg viewBox="0 0 420 280" role="img" aria-label="Original classroom exhibition poster titled STEAM Night 2026 Light and Optics">
+                <defs>
+                  <linearGradient id="cpyPosterBg" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#194a7a" />
+                    <stop offset="55%" stop-color="#2c7da0" />
+                    <stop offset="100%" stop-color="#e09f3e" />
+                  </linearGradient>
+                </defs>
+                <rect width="420" height="280" fill="url(#cpyPosterBg)" />
+                <circle cx="315" cy="84" r="46" fill="#ffd166" opacity="0.92" />
+                <polygon points="85,235 160,92 235,235" fill="#0f2942" opacity="0.9" />
+                <polygon points="160,92 315,84 268,162" fill="#ffffff" opacity="0.24" />
+                <line x1="28" y1="145" x2="160" y2="92" stroke="#f8fafc" stroke-width="5" opacity="0.88" />
+                <line x1="160" y1="92" x2="395" y2="128" stroke="#ff6b6b" stroke-width="4" opacity="0.85" />
+                <line x1="160" y1="92" x2="395" y2="152" stroke="#ffd166" stroke-width="4" opacity="0.85" />
+                <line x1="160" y1="92" x2="395" y2="176" stroke="#4ecdc4" stroke-width="4" opacity="0.85" />
+                <rect x="24" y="20" width="196" height="26" rx="13" fill="#0f172a" opacity="0.84" />
+                <text x="38" y="37" fill="#f8fafc" font-family="system-ui, sans-serif" font-size="11" font-weight="700" letter-spacing="1.2">ORIGINAL POSTER · © ARTIST</text>
+                <text x="26" y="236" fill="#ffffff" font-family="Georgia, serif" font-size="25" font-weight="700">Light &amp; Optics</text>
+                <text x="26" y="258" fill="#fef3c7" font-family="system-ui, sans-serif" font-size="12" font-weight="700">STEAM NIGHT EXHIBITION · 2026</text>
+              </svg>
             </div>
-            <div class="folio-side-box folio-typewriter" aria-live="polite">
-              <p class="folio-kicker">Current Law Stop</p>
-              <h2 id="copyrightLawTitle">1790 · The first U.S. Copyright Act</h2>
-              <p id="copyrightLawSummary">The early law protects maps, charts, and books for 14 years, renewable once if the author is still alive.</p>
-              <div class="folio-chip-row">
-                <span id="copyrightTermChip">14 years + 14 renewal</span>
-                <span id="copyrightLobbyChip">Low corporate pressure</span>
-              </div>
+            <div id="remixOverlay" class="cpy-remix-overlay" aria-live="polite"></div>
+          </div>
+
+          <div class="cpy-control-group">
+            <span class="cpy-control-label">1. Visual edits (surface appearance)</span>
+            <div class="cpy-pill-group" id="remixVisualTools">
+              <button class="cpy-btn" data-tool="crop" type="button" aria-pressed="false">Crop framing</button>
+              <button class="cpy-btn" data-tool="filter" type="button" aria-pressed="false">Pop-art filter</button>
+              <button class="cpy-btn" data-tool="collage" type="button" aria-pressed="false">Accent stripes</button>
             </div>
           </div>
-        </div>
-      </section>
 
-      <section class="folio-section folio-card">
-        <p class="folio-kicker">Key Ideas</p>
-        <h2 id="ideas">What Copyright Is Trying to Balance</h2>
-        <div class="folio-grid-3">
-          <article class="folio-mini-card">
-            <h3>1. Incentive</h3>
-            <p>One purpose of copyright is to encourage authors, artists, and publishers to invest time and money in making new work.</p>
-          </article>
-          <article class="folio-mini-card">
-            <h3>2. Access</h3>
-            <p>Society also needs readers, listeners, students, libraries, and future creators to be able to learn from existing culture.</p>
-          </article>
-          <article class="folio-mini-card">
-            <h3>3. Time Limits</h3>
-            <p>Because copyright is meant to serve the public, it eventually expires and work enters the public domain where everyone can use it.</p>
-          </article>
-        </div>
-        <div class="folio-artifacts-grid" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; margin-top: 1.2rem;">
-          <figure data-zoomable data-lightbox-group="copyright" class="folio-artifact-figure" style="margin: 0; border-radius: 16px; overflow: hidden; border: 1px solid var(--folio-line); background: var(--folio-panel-soft); display:flex; flex-direction:column;">
-            <img src="../../assets/images/lessons/the-ages/medieval-scriptorium-mielot.webp" alt="15th-century miniature of scribe Jean Miélot copying manuscripts by hand in his study" width="1200" height="1007" loading="lazy" style="display:block; width:100%; height:220px; object-fit:cover; cursor:zoom-in;" />
-            <figcaption style="padding: 0.75rem 1rem; font-size: 0.82rem; line-height: 1.5; color: var(--folio-muted); border-top: 1px solid var(--folio-line); flex:1; display:flex; flex-direction:column; justify-content:space-between;">
-              <span><strong style="color:var(--folio-ink);">Before Copyright: Hand-Copied Manuscripts (c. 1454).</strong> When every book was copied letter by letter, reproduction itself was slow and costly — so laws focused on regulating scribes and church libraries, not mass copying.</span>
-              <span style="display:block; margin-top:0.4rem; font-size:0.75rem; color:#70869d;">Credit: Jean Le Tavernier / Bibliothèque nationale de France · Public domain.</span>
-            </figcaption>
-          </figure>
-          <figure data-zoomable data-lightbox-group="copyright" class="folio-artifact-figure" style="margin: 0; border-radius: 16px; overflow: hidden; border: 1px solid var(--folio-line); background: var(--folio-panel-soft); display:flex; flex-direction:column;">
-            <img src="../../assets/images/lessons/the-ages/gutenberg-press.webp" alt="Wooden printing press replica at the Gutenberg Museum in Mainz" width="600" height="400" loading="lazy" style="display:block; width:100%; height:220px; object-fit:cover; cursor:zoom-in;" />
-            <figcaption style="padding: 0.75rem 1rem; font-size: 0.82rem; line-height: 1.5; color: var(--folio-muted); border-top: 1px solid var(--folio-line); flex:1; display:flex; flex-direction:column; justify-content:space-between;">
-              <span><strong style="color:var(--folio-ink);">The Mechanical Shock: Gutenberg's Movable Type (c. 1440s).</strong> Gutenberg's movable metal type enabled rapid, identical reproduction, triggering monarchical monopolies, guild controls, and eventually modern copyright statutes.</span>
-              <span style="display:block; margin-top:0.4rem; font-size:0.75rem; color:#70869d;">Credit: dronepicr / Gutenberg Museum Mainz · CC BY 2.0.</span>
-            </figcaption>
-          </figure>
-          <figure data-zoomable data-lightbox-group="copyright" class="folio-artifact-figure" style="margin: 0; border-radius: 16px; overflow: hidden; border: 1px solid var(--folio-line); background: var(--folio-panel-soft); display:flex; flex-direction:column;">
-            <img src="../../assets/images/lessons/the-ages/information-age-servers.webp" alt="Rows of networked computer servers inside a modern data center" width="594" height="900" loading="lazy" style="display:block; width:100%; height:220px; object-fit:cover; cursor:zoom-in;" />
-            <figcaption style="padding: 0.75rem 1rem; font-size: 0.82rem; line-height: 1.5; color: var(--folio-muted); border-top: 1px solid var(--folio-line); flex:1; display:flex; flex-direction:column; justify-content:space-between;">
-              <span><strong style="color:var(--folio-ink);">The Digital Shock: Networked Servers (1990s–Present).</strong> When a digital copy costs almost zero to reproduce and crosses borders instantly, laws like the 1998 DMCA tried to extend copyright rules into software and networks.</span>
-              <span style="display:block; margin-top:0.4rem; font-size:0.75rem; color:#70869d;">Credit: Tony Webster · CC BY 2.0.</span>
-            </figcaption>
-          </figure>
-        </div>
-        <div class="folio-grid-2" style="margin-top: 1rem;">
-          <article class="folio-mini-card">
-              <span><strong style="color:var(--folio-ink);">Guild Monopolies: Stationers' Hall, London (1557).</strong> The Crown granted the Stationers' Company exclusive rights to print books and seize illicit presses. Rights belonged to the printer guild, not the author, operating as a censorship mechanism.</span>
-          </article>
-          <article class="folio-mini-card">
-              <span><strong style="color:var(--folio-ink);">First Copyright Statute: The Statute of Anne (1710).</strong> Entitled "An Act for the Encouragement of Learning," this landmark law recognized authors as legal rights holders for 14 years, setting a time limit after which the protected works could be freely reprinted.</span>
-          </article>
-          <article class="folio-mini-card">
-              <span><strong style="color:var(--folio-ink);">American Copyright Act of 1790.</strong> Enacted under the Constitution's Progress Clause and signed by President George Washington, establishing 14-year protection for authors of maps, charts, and books to incentivize learning.</span>
-          </article>
-          <article class="folio-mini-card">
-              <span><strong style="color:var(--folio-ink);">Berne Convention: Victor Hugo (1886).</strong> Novelist Victor Hugo led the International Literary and Artistic Association, helping build the movement for international protection. The 1886 Berne Convention established reciprocal protection among its member countries.</span>
-          </article>
-        </div>
-      </section>
-
-      <section class="folio-section folio-card folio-seal">
-        <p class="folio-kicker">Important Distinctions</p>
-        <h2 id="fair-use">The Fair Use Judge's Bench</h2>
-        <p>Courts consider four factors together; they do not count votes or use fixed weights. Read a case, then mark your interpretation of each factor. The bench summarizes your argument, not a legal verdict. Be ready to defend each choice with evidence.</p>
-        <div class="folio-fair-use-lab">
-          <div>
-            <div class="folio-case-list" id="fairUseCases"></div>
-            <div class="folio-side-box">
-              <p class="folio-kicker">Case File</p>
-              <h2 id="fairUseCaseTitle">The Meme Case</h2>
-              <p id="fairUseCaseText">A user adds text to a copyrighted movie screenshot to make a joke on social media.</p>
-            </div>
-            <div class="folio-factor-list" id="fairUseFactors"></div>
-          </div>
-          <div class="folio-justice-scale">
-            <svg class="folio-scale-svg" viewBox="0 0 360 250" aria-hidden="true">
-              <line x1="180" y1="36" x2="180" y2="180" stroke="#6b7280" stroke-width="8" stroke-linecap="round"></line>
-              <line x1="110" y1="70" x2="250" y2="70" stroke="#6b7280" stroke-width="8" stroke-linecap="round"></line>
-              <g id="fairUseNeedle" class="folio-scale-needle">
-                <line x1="180" y1="115" x2="280" y2="115" stroke="#c98b2e" stroke-width="6" stroke-linecap="round"></line>
-                <circle cx="180" cy="115" r="10" fill="#c98b2e"></circle>
-              </g>
-              <path d="M 78 140 Q 108 172 138 140" fill="none" stroke="#94a3b8" stroke-width="4"></path>
-              <path d="M 222 140 Q 252 172 282 140" fill="none" stroke="#94a3b8" stroke-width="4"></path>
-              <text class="folio-scale-label" x="108" y="196" text-anchor="middle">Fair Use</text>
-              <text class="folio-scale-label" x="252" y="196" text-anchor="middle">Infringement</text>
-            </svg>
-            <div class="folio-verdict" aria-live="polite">
-              <strong id="fairUseVerdict">Legal Gray Area</strong>
-              <span id="fairUseReason">Balanced evidence. A judge would want more context.</span>
+          <div class="cpy-control-group">
+            <span class="cpy-control-label">2. Intended purpose (why you are using it)</span>
+            <div class="cpy-pill-group" id="remixPurposeTools">
+              <button class="cpy-btn" data-purpose="merch" type="button" aria-pressed="true">Sell as posters &amp; stickers</button>
+              <button class="cpy-btn" data-purpose="critique" type="button" aria-pressed="false">Design critique essay</button>
+              <button class="cpy-btn" data-purpose="parody" type="button" aria-pressed="false">Parody of tech hype</button>
+              <button class="cpy-btn" data-purpose="news" type="button" aria-pressed="false">School newspaper review</button>
             </div>
           </div>
         </div>
-      </section>
 
-      <section class="folio-section folio-card">
-        <p class="folio-kicker">Transformation Lab</p>
-        <h2 id="remix">A new look or a new purpose?</h2>
-        <p>Try editing this original classroom illustration. Compare a cosmetic change with using an image as evidence in criticism. A new look or message alone does not settle fair use: the particular purpose and all four factors still matter.</p>
-        <div class="folio-remix-lab">
-          <div class="folio-remix-stage">
-            <div class="folio-remix-canvas">
-              <div id="remixArtwork" class="folio-artwork">
-                <span class="folio-artwork-label">Original classroom poster</span>
-              </div>
-            </div>
-            <div class="folio-case-list" id="remixTools">
-              <button class="folio-remix-btn" data-tool="crop" type="button">Crop</button>
-              <button class="folio-remix-btn" data-tool="filter" type="button">Filter</button>
-              <button class="folio-remix-btn" data-tool="context" type="button">Add Context</button>
-            </div>
+        <div class="cpy-diagnostic-grid" aria-live="polite">
+          <div class="cpy-diag-card">
+            <strong>Factor 1 · Purpose &amp; Character</strong>
+            <p id="remixDiagFactor1"></p>
           </div>
-          <div class="folio-transform-meter" aria-live="polite">
-            <strong id="remixVerdict">Appearance is only part of the story</strong>
-            <div class="folio-meter-bar" hidden>
-              <div id="remixMeterFill" class="folio-meter-fill"></div>
-            </div>
-            <p id="remixMeterNote">Right now this still looks like a straightforward copy of the original work.</p>
+          <div class="cpy-diag-card">
+            <strong>Factor 3 · Amount &amp; Substantiality</strong>
+            <p id="remixDiagFactor3"></p>
+          </div>
+          <div class="cpy-diag-card">
+            <strong>Factor 4 · Market Substitution</strong>
+            <p id="remixDiagFactor4"></p>
+          </div>
+          <div class="cpy-diag-card">
+            <strong>Courtroom Takeaway</strong>
+            <p id="remixDiagTakeaway"></p>
           </div>
         </div>
-      </section>
+      </div>
+    </section>
 
-      <section class="folio-section folio-card folio-guthrie-letter">
-        <p class="folio-kicker">Case Study</p>
-        <h2>Woody Guthrie and the Idea of Sharing Culture</h2>
-        <p>Not every artist sees copyright the same way. Some creators strongly defend exclusive control. Others see songs and stories as things that should move freely through the public. Woody Guthrie became famous for taking a much more open, almost rebellious stance toward copying and performance.</p>
-        <div class="folio-quote-card">
-          <h3>Guthrie's anti-copyright notice</h3>
-          <p>This notice flips the usual logic of copyright. Instead of threatening people for singing the song, it invites them in.</p>
-          <blockquote class="folio-quote folio-handwritten">Woody Guthrie used an anti-copyright notice on his songs:
+    <!-- ── SECTION 5: SHARING CULTURE, CREATIVE COMMONS & FRONTIER ─── -->
+    <section class="cpy-card cpy-guthrie-card" aria-labelledby="cpy-guthrie-title">
+      <p class="cpy-eyebrow">05 · Sharing Culture &amp; Open Licensing</p>
+      <h2 id="cpy-guthrie-title">Woody Guthrie and the Choice to Share</h2>
+      <p>
+        Not every artist treats copyright as a wall. Folk singer Woody Guthrie wrote songs to travel from porch to union hall to campfire. Even though his publisher registered copyrights, Guthrie famously stamped an anti-copyright challenge onto his own songsheets.
+      </p>
+      <blockquote class="cpy-guthrie-quote">
+        This song is Copyrighted in U.S., under Seal of Copyright # 154085, for a period of 28 years, and anybody caught singin it without our permission, will be mighty good friends of ourn, cause we don&rsquo;t give a dern. Publish it. Write it. Sing it. Swing to it. Yodel it. We wrote it, that&rsquo;s all we wanted to do.
+      </blockquote>
+      <p>
+        Today, creators do not have to choose blindly between &ldquo;lock everything down&rdquo; and &ldquo;give up all rules.&rdquo; Open licensing systems like <strong>Creative Commons (CC)</strong> let authors keep copyright while granting clear, advance permissions to the public.
+      </p>
+    </section>
 
-This song is Copyrighted in U.S., under Seal of Copyright # 154085, for a period of 28 years, and anybody caught singin it without our permission, will be mighty good friends of ourn, cause we don't give a dern. Publish it. Write it. Sing it. Swing to it. Yodel it. We wrote it, that's all we wanted to do.</blockquote>
+    <section class="cpy-card" id="sharing" aria-labelledby="cpy-cc-title">
+      <p class="cpy-eyebrow">Modern Licensing Spectrum</p>
+      <h2 id="cpy-cc-title">Compare Copyright, Creative Commons, and the Public Domain</h2>
+      <p class="cpy-section-intro">
+        Select a license tier below to see what you must do and what you are allowed to make. Look at the photo credits earlier in this lesson—you will spot both <strong>CC BY 2.0</strong> and <strong>Public domain</strong> in action right here on this page.
+      </p>
+
+      <div class="cpy-cc-box" id="ccSpectrum">
+        <div id="ccButtons" class="cpy-pill-group" role="group" aria-label="Select a licensing tier"></div>
+        <div>
+          <h3 id="ccTitle">CC BY · Attribution</h3>
+          <p id="ccSummary"></p>
         </div>
-        <p>That attitude helps us see the deeper Systems &amp; Society question: is culture something to lock down, something to license carefully, or something that becomes richer when it spreads? Copyright law answers one part of that question, but artists, audiences, and communities keep debating the rest.</p>
-      </section>
-
-      <section class="folio-section folio-card">
-        <p class="folio-kicker">Compare</p>
-        <h2>Two Ways to Think About Creative Control</h2>
-        <div class="folio-grid-2">
-          <article class="folio-compare-card">
-            <h3>Strong control model</h3>
-            <ul class="folio-list">
-              <li>Creators and publishers should decide how work is copied and sold.</li>
-              <li>Longer terms give more chances to earn money from successful work.</li>
-              <li>Unauthorized copying may reduce incentives to make new work.</li>
-            </ul>
-          </article>
-          <article class="folio-compare-card">
-            <h3>Open culture model</h3>
-            <ul class="folio-list">
-              <li>Culture grows by borrowing, quoting, parodying, teaching, and remixing.</li>
-              <li>Long terms can keep old work locked away too long.</li>
-              <li>Libraries, classrooms, historians, and new artists all benefit from broader access.</li>
-            </ul>
-          </article>
-        </div>
-      </section>
-
-      <section class="folio-section folio-card">
-        <p class="folio-kicker">Think</p>
-        <h2 id="discussion">Discussion Prompts</h2>
-        <p>Use these questions to connect copyright history to the media world students live in now.</p>
-        <div class="folio-prompt-grid">
-          <div class="folio-prompt">
-            <strong>How long is too long?</strong>
-            <span>If copyright lasts for generations, does it still mainly help the original creator, or mostly heirs and corporations?</span>
+        <div class="cpy-cc-matrix" aria-live="polite">
+          <div class="cpy-cc-cell">
+            <span>Must Credit Author?</span>
+            <strong id="ccCredit">Yes</strong>
           </div>
-          <div class="folio-prompt">
-            <strong>When is copying actually useful?</strong>
-            <span>Think about quoting in essays, using clips in class, parody, fan edits, preservation, and research.</span>
+          <div class="cpy-cc-cell">
+            <span>Can Remix / Adapt?</span>
+            <strong id="ccRemix">Yes</strong>
           </div>
-          <div class="folio-prompt">
-            <strong>What would Woody Guthrie say about the Internet?</strong>
-            <span>Would he see it as a dream for sharing songs, or would he worry about companies controlling distribution anyway?</span>
+          <div class="cpy-cc-cell">
+            <span>Commercial Use?</span>
+            <strong id="ccCommercial">Yes</strong>
+          </div>
+          <div class="cpy-cc-cell">
+            <span>Must Share Alike?</span>
+            <strong id="ccShareAlike">No</strong>
           </div>
         </div>
-      </section>
-      <section class="folio-section folio-card" aria-labelledby="reuse-heading">
-        <p class="folio-kicker">Take it into your next project</p><h2 id="reuse-heading">Before you reuse something</h2>
-        <div class="folio-grid-3"><article class="folio-mini-card"><h3>1. Identify the work</h3><p>Who made it? Which version are you using? An old composition and a recent recording can have different rights.</p></article><article class="folio-mini-card"><h3>2. Find your basis</h3><p>Is it your own work, public domain, used with permission, or licensed for your intended use? Otherwise, explain your fair-use reasoning.</p></article><article class="folio-mini-card"><h3>3. Record your evidence</h3><p>Save the source, creator, license, and required credit. Giving credit is good practice, but credit alone is not permission.</p></article></div>
-        <details><summary>Exit ticket · Can you explain the difference?</summary><p>A classmate says, “I credited the artist and changed the colors, so I can sell it.” Explain what information is still missing. Use at least two fair-use factors.</p><p><strong>Check your reasoning:</strong> Ask about the purpose of the sale, the original work, how much was used, and whether the new product competes with the original or its licensing market. Color changes and credit do not establish permission.</p></details>
-      </section>
-      <section class="folio-section folio-card" aria-labelledby="copyright-check">
-        <p class="folio-kicker">Check your understanding</p>
-        <h2 id="copyright-check">Check the rules and tradeoffs</h2>
-        <form class="lesson-check">
-          <fieldset data-answer="1" data-explanation="Both the Statute of Anne (1710) and the 1790 U.S. Copyright Act set limited terms so works eventually entered the public domain.">
-            <legend>1. What major shift did the 1710 Statute of Anne and the 1790 U.S. Copyright Act introduce?</legend>
-            <label><input type="radio" name="copy-0" value="0" /> Perpetual monopolies owned forever by printing guilds</label>
-            <label><input type="radio" name="copy-0" value="1" /> Time-limited rights held by authors, followed by the public domain</label>
-            <label><input type="radio" name="copy-0" value="2" /> Instant protection for digital streams and memes</label>
-            <p data-check-feedback></p>
-          </fieldset>
-          <fieldset data-answer="2" data-explanation="In 17 U.S.C. § 107, courts weigh all four factors together — purpose, nature, amount, and market effect — rather than applying a fixed rule.">
-            <legend>2. How does a U.S. court decide whether a use qualifies as fair use?</legend>
-            <label><input type="radio" name="copy-1" value="0" /> Any clip shorter than 10 seconds is automatically fair use</label>
-            <label><input type="radio" name="copy-1" value="1" /> Giving credit to the creator always grants permission</label>
-            <label><input type="radio" name="copy-1" value="2" /> It weighs the four statutory factors together in context</label>
-            <p data-check-feedback></p>
-          </fieldset>
-          <fieldset data-answer="0" data-explanation="A later adaptation or separate trademark right can remain protected even after the original 1928 work enters the public domain.">
-            <legend>3. Why must creators still check carefully when reusing a work whose earliest version entered the public domain (like the 1928 Steamboat Willie)?</legend>
-            <label><input type="radio" name="copy-2" value="0" /> Later updated versions and separate trademark rights can still apply</label>
-            <label><input type="radio" name="copy-2" value="1" /> Public domain works require paying a fee to the Library of Congress</label>
-            <label><input type="radio" name="copy-2" value="2" /> Only museums may display public domain films</label>
-            <p data-check-feedback></p>
-          </fieldset>
-          <button type="submit">Check answers</button> <button type="reset">Start again</button>
-          <p data-check-summary role="status"></p>
-          <noscript><p>Discuss your reasoning with a partner using the fair-use factors above.</p></noscript>
-        </form>
-      </section>
-      <section class="folio-section folio-card" aria-labelledby="sources-heading"><p class="folio-kicker">Read the evidence</p><h2 id="sources-heading">Sources &amp; further investigation</h2><p>This lesson focuses on U.S. copyright after its British origins. Rules differ across countries.</p><ul class="folio-list"><li><a href="https://www.copyright.gov/history/copyright-exhibit/lifecycle/">U.S. Copyright Office · The lifecycle of copyright</a> — historical terms and renewals.</li><li><a href="https://www.copyright.gov/help/faq/faq-duration.html">U.S. Copyright Office · How long protection lasts</a> — life plus 70 and exceptions.</li><li><a href="https://www.copyright.gov/fair-use/more-info.html">U.S. Copyright Office · The four fair-use factors</a> — why every use needs context.</li><li><a href="https://uscode.house.gov/view.xhtml?req=granuleid:USC-prelim-title17-section107&amp;num=0&amp;edition=prelim">17 U.S.C. § 107</a> — read the actual fair-use provision.</li></ul></section>
-    </div>
+        <p id="ccExample" class="cpy-caveat"></p>
+      </div>
+
+      <h3 class="cpy-boundary-head">Two Models of Creative Control</h3>
+      <div class="cpy-grid-2">
+        <article class="cpy-mini-card">
+          <h3>Strong control model</h3>
+          <ul class="cpy-list">
+            <li>Creators and publishers decide exactly how work is copied, licensed, and sold.</li>
+            <li>Longer terms protect ongoing revenue streams for studios, labels, and estates.</li>
+            <li>Strict enforcement deters free-riding on expensive creative investments.</li>
+          </ul>
+        </article>
+        <article class="cpy-mini-card">
+          <h3>Open culture model</h3>
+          <ul class="cpy-list">
+            <li>Culture grows by quoting, parodying, translating, teaching, and remixing earlier work.</li>
+            <li>Overly long terms lock up &ldquo;orphan works&rdquo; whose owners cannot even be found to ask permission.</li>
+            <li>Libraries, archives, classrooms, and new artists thrive when works enter the public domain cleanly.</li>
+          </ul>
+        </article>
+      </div>
+
+      <h3 class="cpy-boundary-head">Today’s Unsettled Frontier</h3>
+      <div class="cpy-grid-2">
+        <article class="cpy-mini-card">
+          <h3>Ownership vs. Streaming Licenses</h3>
+          <p>Under the <strong>First Sale Doctrine</strong>, if you buy a physical book, you can lend it to a friend or sell it to a used bookstore. When you stream a movie or buy an e-book, you usually pay for a revocable <em>license</em> governed by platform terms—not ownership of a copy.</p>
+        </article>
+        <article class="cpy-mini-card">
+          <h3>Generative AI &amp; Authorship</h3>
+          <p>Two major legal battles are unfolding right now: U.S. Copyright Office guidance holds that purely machine-generated output lacks the <strong>human authorship</strong> required for copyright, while authors, artists, and AI companies are arguing in federal courts over whether training models on copyrighted books and images is transformative fair use.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- ── SECTION 6: DISCUSSION, REUSE WORKFLOW, CHECK & EXIT TICKET ─ -->
+    <section class="cpy-card" id="discussion" aria-labelledby="cpy-discussion-title">
+      <p class="cpy-eyebrow">06 · Seminar &amp; Practical Workflow</p>
+      <h2 id="cpy-discussion-title">Discussion Prompts</h2>
+      <p class="cpy-section-intro">
+        Use these seminar questions to connect copyright history to the music, video, and software platforms you use every day.
+      </p>
+      <div class="cpy-prompt-grid">
+        <div class="cpy-prompt">
+          <strong>1. How long is too long?</strong>
+          <p>When copyright lasts for an author’s entire life plus 70 years, does it still mainly incentivize the creator to make the work, or protect corporate catalogs and heirs?</p>
+        </div>
+        <div class="cpy-prompt">
+          <strong>2. When is copying socially valuable?</strong>
+          <p>Compare quoting a paragraph in a research paper, preserving a decaying 1930s film reel, and reposting someone else’s whole video without commentary.</p>
+        </div>
+        <div class="cpy-prompt">
+          <strong>3. What would Woody Guthrie think of streaming?</strong>
+          <p>Would he celebrate instant sharing across the globe, or criticize algorithms and licensing walls that sit between singers and listeners?</p>
+        </div>
+        <div class="cpy-prompt">
+          <strong>4. Should AI training count as fair use?</strong>
+          <p>Is an AI model studying millions of artworks like a student reading in a public library, or like building a commercial substitute that competes with working artists?</p>
+        </div>
+      </div>
+
+      <h3 class="cpy-boundary-head" id="reuse-heading">Before You Reuse Something in a Project</h3>
+      <div class="cpy-grid-3">
+        <article class="cpy-mini-card">
+          <h3>1. Identify the work &amp; layer</h3>
+          <p>Who created it, and which version are you touching? A 1720 Bach score is public domain, while a 2024 studio recording has its own sound-recording copyright.</p>
+        </article>
+        <article class="cpy-mini-card">
+          <h3>2. Find your legal basis</h3>
+          <p>Is it your own original work, in the public domain, covered by an open Creative Commons license, permitted by the owner, or a strong fair-use case?</p>
+        </article>
+        <article class="cpy-mini-card">
+          <h3>3. Record credit &amp; evidence</h3>
+          <p>Save the title, creator, URL, and exact license terms. Always give honest credit—while remembering that <strong>credit alone is not permission</strong>.</p>
+        </article>
+      </div>
+
+      <details class="cpy-details">
+        <summary>Quick partner puzzle &middot; Why &ldquo;I gave credit and changed the colors&rdquo; fails</summary>
+        <p>A classmate says, &ldquo;I credited the illustrator and shifted the hue to neon green, so I can sell T-shirts with their drawing.&rdquo; Explain what is wrong using at least two fair-use factors.</p>
+        <p><strong>Check your reasoning:</strong> Under Factor 1, selling T-shirts is commercial and uses the art for the same decorative appeal rather than criticizing or parodying it. Under Factor 4, unauthorized merch competes directly in the illustrator’s licensing market. Attribution is ethical, not a legal substitute for permission.</p>
+      </details>
+    </section>
+
+    <section class="cpy-card" id="copyright-check" aria-labelledby="cpy-check-heading">
+      <p class="cpy-eyebrow">Check Your Understanding</p>
+      <h2 id="cpy-check-heading">Test the Rules and Tradeoffs</h2>
+      <form class="lesson-check">
+        <fieldset data-answer="1" data-explanation="Both the Statute of Anne (1710) and the 1790 U.S. Copyright Act set limited terms held by authors so works eventually entered the public domain.">
+          <legend>1. What major shift did the 1710 Statute of Anne and the 1790 U.S. Copyright Act introduce?</legend>
+          <label><input type="radio" name="copy-0" value="0" /> Perpetual monopolies owned forever by printing guilds</label>
+          <label><input type="radio" name="copy-0" value="1" /> Time-limited rights held by authors, followed by the public domain</label>
+          <label><input type="radio" name="copy-0" value="2" /> Immediate global protection for digital streams and memes</label>
+          <p data-check-feedback></p>
+        </fieldset>
+
+        <fieldset data-answer="0" data-explanation="Copyright protects specific creative expression (like exact wording, illustrations, or arrangements), while underlying facts, scientific principles, and bare ingredient lists remain free for everyone.">
+          <legend>2. Which of the following can be protected by copyright?</legend>
+          <label><input type="radio" name="copy-1" value="0" /> An author’s original illustrated essay explaining how sourdough fermentation works</label>
+          <label><input type="radio" name="copy-1" value="1" /> The scientific fact that yeast produces carbon dioxide gas</label>
+          <label><input type="radio" name="copy-1" value="2" /> A plain list of three ingredients: flour, water, and salt</label>
+          <p data-check-feedback></p>
+        </fieldset>
+
+        <fieldset data-answer="2" data-explanation="Under 17 U.S.C. § 107, courts weigh all four factors together in context—purpose, nature, amount, and market effect—rather than relying on a fixed clip length or surface filter.">
+          <legend>3. How does a U.S. court decide whether a use qualifies as fair use?</legend>
+          <label><input type="radio" name="copy-2" value="0" /> Any clip shorter than 10 seconds or edited by 10% is automatically fair use</label>
+          <label><input type="radio" name="copy-2" value="1" /> Giving credit to the creator always grants legal permission</label>
+          <label><input type="radio" name="copy-2" value="2" /> It weighs all four statutory factors together in light of the specific purpose and market impact</label>
+          <p data-check-feedback></p>
+        </fieldset>
+
+        <fieldset data-answer="0" data-explanation="Later versions (like modern colorized cartoons) can retain separate copyright protection, and brand identifiers can remain protected by trademark law even after the 1928 work expires.">
+          <legend>4. Why must creators still check carefully when reusing a work whose earliest version entered the public domain (like 1928’s Steamboat Willie)?</legend>
+          <label><input type="radio" name="copy-3" value="0" /> Later updated versions and separate trademark rights can still restrict how you use it</label>
+          <label><input type="radio" name="copy-3" value="1" /> Public domain works require paying a fee to the Library of Congress</label>
+          <label><input type="radio" name="copy-3" value="2" /> Only museums and libraries may display public domain films</label>
+          <p data-check-feedback></p>
+        </fieldset>
+
+        <fieldset data-answer="1" data-explanation="A CC BY license gives advance permission to share, remix, and even use a work commercially, provided you give clear attribution to the creator and note any changes.">
+          <legend>5. What does a Creative Commons Attribution (CC BY) license allow you to do with a photograph?</legend>
+          <label><input type="radio" name="copy-4" value="0" /> Use it without mentioning the photographer at all</label>
+          <label><input type="radio" name="copy-4" value="1" /> Share and adapt it—even in a commercial project—as long as you credit the creator properly</label>
+          <label><input type="radio" name="copy-4" value="2" /> Claim copyright over the original photographer’s unmodified photo as your own</label>
+          <p data-check-feedback></p>
+        </fieldset>
+
+        <button type="submit">Check answers</button>
+        <button type="reset">Start again</button>
+        <p data-check-summary role="status"></p>
+        <noscript><p>Discuss your reasoning with a partner using the fair-use factors above.</p></noscript>
+      </form>
+    </section>
+
+    <section class="cpy-card" id="clearance" aria-labelledby="cpy-clearance-title">
+      <p class="cpy-eyebrow">Exit Ticket</p>
+      <h2 id="cpy-clearance-title">Draft a Project Reuse Clearance Brief</h2>
+      <p class="cpy-section-intro">
+        Before placing an outside photo, music clip, or quote into your next presentation or app, document why your use is lawful. Load a sample scenario or enter your own asset below.
+      </p>
+
+      <div class="cpy-brief-presets" role="group" aria-label="Load a sample reuse scenario">
+        <button type="button" class="cpy-btn" data-brief-preset="gutenberg">Preset: Gutenberg Bible photo</button>
+        <button type="button" class="cpy-btn" data-brief-preset="press">Preset: CC BY 2.0 printing press</button>
+        <button type="button" class="cpy-btn" data-brief-preset="film">Preset: 12-second film critique clip</button>
+      </div>
+
+      <form id="cpy-brief-form">
+        <div class="cpy-brief-grid">
+          <div class="cpy-brief-field">
+            <label for="cpy-brief-asset">Work &amp; creator</label>
+            <input id="cpy-brief-asset" class="cpy-input" type="text" placeholder="e.g., Gutenberg Press photo by dronepicr" />
+          </div>
+          <div class="cpy-brief-field">
+            <label for="cpy-brief-layer">Version / rights layer</label>
+            <input id="cpy-brief-layer" class="cpy-input" type="text" placeholder="e.g., Modern photograph of a 15th-century replica" />
+          </div>
+          <div class="cpy-brief-field">
+            <label for="cpy-brief-basis">Legal basis for reuse</label>
+            <select id="cpy-brief-basis" class="cpy-select">
+              <option value="Public Domain">Public Domain (copyright expired or dedicated)</option>
+              <option value="Creative Commons License">Creative Commons License (advance permission)</option>
+              <option value="Fair Use (17 U.S.C. § 107)">Fair Use (criticism, commentary, teaching, parody)</option>
+              <option value="Direct Written Permission">Direct Written Permission from rights holder</option>
+              <option value="Original Student Work">Original Student Work (created myself)</option>
+            </select>
+          </div>
+          <div class="cpy-brief-field">
+            <label for="cpy-brief-credit">Attribution / credit line</label>
+            <input id="cpy-brief-credit" class="cpy-input" type="text" placeholder="e.g., Photo by dronepicr · CC BY 2.0" />
+          </div>
+          <div class="cpy-brief-field cpy-brief-field--wide">
+            <label for="cpy-brief-evidence">Evidence &amp; reasoning</label>
+            <input id="cpy-brief-evidence" class="cpy-input" type="text" placeholder="e.g., Licensed CC BY 2.0; attribution retained and not claiming endorsement." />
+          </div>
+        </div>
+
+        <div class="cpy-brief-preview" id="cpy-brief-preview" aria-live="polite"></div>
+
+        <div class="cpy-brief-actions">
+          <button type="submit" class="cpy-btn cpy-btn--primary" id="cpy-brief-copy">Copy clearance brief</button>
+          <button type="reset" class="cpy-btn">Reset</button>
+          <span class="cpy-copy-status" id="cpy-brief-status" role="status" aria-live="polite"></span>
+        </div>
+      </form>
+    </section>
+
+    <section class="cpy-card" aria-labelledby="sources-heading">
+      <p class="cpy-eyebrow">Read the Evidence</p>
+      <h2 id="sources-heading">Sources &amp; Further Investigation</h2>
+      <p>This lesson focuses on U.S. copyright after its British origins. National copyright terms and exceptions differ around the world.</p>
+      <ul class="cpy-list">
+        <li><a href="https://www.copyright.gov/history/copyright-exhibit/lifecycle/">U.S. Copyright Office &middot; The Lifecycle of Copyright</a> — historical terms, renewals, and statutes.</li>
+        <li><a href="https://www.copyright.gov/help/faq/faq-duration.html">U.S. Copyright Office &middot; How Long Does Copyright Protection Last?</a> — life plus 70, corporate works, and exceptions.</li>
+        <li><a href="https://www.copyright.gov/fair-use/more-info.html">U.S. Copyright Office &middot; Fair Use Index &amp; Four Factors</a> — statutory guidance and case summaries.</li>
+        <li><a href="https://uscode.house.gov/view.xhtml?req=granuleid:USC-prelim-title17-section107&amp;num=0&amp;edition=prelim">17 U.S.C. &sect; 107</a> — read the actual federal fair-use provision.</li>
+        <li><a href="https://creativecommons.org/share-your-work/cclicenses/">Creative Commons &middot; About CC Licenses</a> — how open licenses work alongside copyright.</li>
+        <li><a href="https://web.law.duke.edu/cspd/publicdomainday/">Duke Center for the Study of the Public Domain</a> — annual public-domain releases and legal notes.</li>
+      </ul>
+    </section>
+
+    <section class="cpy-card" aria-labelledby="cpy-related-title">
+      <p class="cpy-eyebrow">Companion Lessons</p>
+      <h2 id="cpy-related-title">Continue Exploring in ClassroomOS</h2>
+      <div class="cpy-related-grid">
+        <a class="cpy-related-card" href="when-tools-think.html">
+          <span class="cpy-related-kicker">Technology &amp; Evidence</span>
+          <strong>When Tools Think for Us</strong>
+          <span>Trace debates over writing, printing, recorded music, and AI from Plato to today.</span>
+        </a>
+        <a class="cpy-related-card" href="frankfurt-school-culture-industry.html">
+          <span class="cpy-related-kicker">Critical Theory</span>
+          <strong>The Frankfurt School &amp; Culture Industry</strong>
+          <span>See how mass reproduction turned art, music, and film into commercial formulas.</span>
+        </a>
+        <a class="cpy-related-card" href="tragedy-of-the-commons.html">
+          <span class="cpy-related-kicker">Systems &amp; Society</span>
+          <strong>Tragedy of the Commons</strong>
+          <span>Compare finite physical pastures with shared cultural commons that grow when used.</span>
+        </a>
+        <a class="cpy-related-card" href="the-ages.html">
+          <span class="cpy-related-kicker">World Timeline</span>
+          <strong>The Ages</strong>
+          <span>Place the 1440s printing press and 1710 Statute of Anne in the broader sweep of civilization.</span>
+        </a>
+      </div>
+    </section>
   </main>
-  <script src="../../assets/js/theme-registry.js"></script>
-  <script src="../../assets/js/nav-mobile.js"></script>
-  <script src="../../assets/js/lessons/history-of-copyright-law.js"></script>
-  <script src="../../assets/js/lessons/humanities-check.js"></script>
-  <script src="../../assets/js/classroom-animations.js"></script>
-  <script src="../../assets/js/canvas-bg.js"></script>
+
+  <footer class="site-footer">
+    <p>Mr. Scandrett's ClassroomOS &mdash; <a href="../../index.html">Home</a> &middot; <a href="../../steam-lessons.html">Lessons</a></p>
+  </footer>
+
+  <script src="../../assets/js/nav-mobile.js" defer></script>
+  <script src="../../assets/js/lessons/history-of-copyright-law.js" defer></script>
+  <script src="../../assets/js/lessons/humanities-check.js" defer></script>
+  <script src="../../assets/js/classroom-animations.js" defer></script>
+  <script src="../../assets/js/canvas-bg.js" defer></script>
   <script src="../../assets/js/lesson-print-button.js"></script>
-  <script src="../../assets/js/photo-lightbox.js"></script>
+  <script src="../../assets/js/photo-lightbox.js" defer></script>
 </body>
 </html>

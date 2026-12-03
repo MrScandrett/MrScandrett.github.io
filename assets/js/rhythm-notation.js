@@ -9,54 +9,143 @@ const rhythmOutlines = {
   "rest8": "M27 56c-15 12 -27 30 -27 51c0 37 30 67 67 67s67 -30 67 -67v-10c33 0 83 60 90 66c6 4 9 4 11 4c2 -1 12 -6 12 -16c-1 -5 -6 -21 -10 -39c0 0 -98 -351 -101 -353c-10 -8 -24 -10 -35 -10c-6 0 -29 1 -29 13c18 66 90 265 93 280c1 4 1 8 1 11c0 5 -1 9 -5 9 c-1 0 -3 0 -5 -1c-13 -7 -22 -11 -36 -15c-11 -4 -25 -7 -39 -7c-19 0 -38 6 -54 17z",
   "rest16": "M80 -209c-38 0 -80 27 -80 68c0 38 30 68 68 68c37 0 68 -30 68 -68c0 -3 0 -6 -1 -10c14 0 41 12 49 31c7 15 58 164 58 180c0 5 -2 7 -5 7c-2 0 -4 -1 -7 -2c-23 -13 -51 -22 -78 -22c-38 0 -80 27 -80 68c0 38 31 68 68 68c38 0 68 -30 68 -68v-10c34 1 84 61 91 67 c3 2 6 4 11 4c2 -1 10 -5 10 -11c0 -1 -1 -2 -1 -4c-2 -13 -27 -101 -27 -101s-19 -67 -45 -152l-116 -381c-4 -11 -9 -23 -38 -23c-22 0 -31 10 -31 18c0 1 1 2 1 3l95 283c0 1 1 2 1 3c0 3 -2 5 -4 5c-23 -12 -49 -21 -75 -21z"
 };
+
 // A single-line rhythm staff. Each event carries a printed value and a time span,
 // which differ for triplets. Bravura outlines keep enlarged scores self-contained.
-function drawRhythm(id, signature, lanes, caption) {
+function drawRhythm(id, signature, lanes, caption, opts = {}) {
   const figure = document.getElementById(id);
-  const total = lanes[0].notes.reduce((sum, note) => sum + note.span, 0);
-  const longest = Math.max(...lanes.map(lane => lane.notes.length));
+  if (!figure) return null;
+  const total = Math.max(0.25, opts.total || lanes[0].notes.reduce((sum, note) => sum + note.span, 0));
+  const longest = Math.max(...lanes.map(lane => lane.notes.length), 1);
   const start = lanes.length > 1 ? 92 : 54;
-  const width = start + Math.max(230, longest * 31);
-  const height = lanes.length * 93 + 8;
+  const width = Math.max(296, start + Math.max(240, longest * 32));
+  const height = lanes.length * 93 + 12;
+  const endX = width - 18;
   const ink = '#173d38';
-  const parts = [`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><rect width="100%" height="100%" fill="#fffdf5"/><g fill="${ink}" font-family="sans-serif">`];
-  const xAt = t => start + t / total * (width-start-14);
-  const line = (x,y,end,bottom,color=ink,weight=1) => parts.push(`<path d="M${x} ${y} L${end} ${bottom}" stroke="${color}" stroke-width="${weight}"/>`);
-  const label = (x,y,value,size) => parts.push(`<text x="${x}" y="${y}" text-anchor="middle" font-size="${size}">${String(value).replaceAll('&','&amp;')}</text>`);
-  const glyph = (key,x,y) => parts.push(`<path transform="translate(${x} ${y}) scale(.037 -.037)" d="${rhythmOutlines[key]}"/>`);
-  lanes.forEach((lane,index) => {
-    const y = 55 + index*93;
-    if (lane.name) label(24,y+4,lane.name,12);
-    const left = start-42;
-    line(left,y,width-6,y,'#a8b8ac');
-    line(width-6,y-10,width-6,y+10);
-    signature.split('/').forEach((n,i) => label(left+12,y-2+i*17,n,18));
+  const parts = [
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">`,
+    `<rect width="100%" height="100%" fill="#fffdf5"/>`,
+    `<g fill="${ink}" font-family="system-ui,-apple-system,sans-serif">`
+  ];
+  const xAt = t => start + (t / total) * (endX - start);
+  const line = (x, y, end, bottom, color = ink, weight = 1) =>
+    parts.push(`<path d="M${x.toFixed(1)} ${y.toFixed(1)} L${end.toFixed(1)} ${bottom.toFixed(1)}" stroke="${color}" stroke-width="${weight}"/>`);
+  const label = (x, y, value, size, weight = 'normal') =>
+    parts.push(`<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="middle" font-size="${size}" font-weight="${weight}">${String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;')}</text>`);
+  const glyph = (key, x, y) => {
+    if (key === 'rest1') {
+      line(x - 2, y, x + 15, y, ink, 1.5);
+      parts.push(`<rect x="${(x + 1).toFixed(1)}" y="${y}" width="11" height="6" rx="0.5"/>`);
+      return;
+    }
+    if (key === 'rest2') {
+      line(x - 2, y, x + 15, y, ink, 1.5);
+      parts.push(`<rect x="${(x + 1).toFixed(1)}" y="${y - 6}" width="11" height="6" rx="0.5"/>`);
+      return;
+    }
+    const d = rhythmOutlines[key] || rhythmOutlines.note4;
+    parts.push(`<path transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(.037 -.037)" d="${d}"/>`);
+  };
+
+  lanes.forEach((lane, index) => {
+    const y = 56 + index * 93;
+    if (lane.name) label(24, y + 4, lane.name, 12, '700');
+    const left = start - 42;
+    line(left, y, width - 5, y, '#9fb2a5', 1.2);
+
+    if (opts.beatTicks) {
+      const ticks = Array.isArray(opts.beatTicks)
+        ? opts.beatTicks
+        : Array.from({ length: Math.max(0, Math.floor(total) - 1) }, (_, b) => b + 1);
+      for (const b of ticks) {
+        if (b > 0 && b < total) {
+          const tx = xAt(b);
+          line(tx, y - 4, tx, y + 4, '#c7d2c8', 1);
+        }
+      }
+    }
+
+    if (opts.doubleBar) {
+      line(width - 9, y - 10, width - 9, y + 10, ink, 1.1);
+      line(width - 4.5, y - 10, width - 4.5, y + 10, ink, 2.8);
+    } else {
+      line(width - 6, y - 10, width - 6, y + 10, ink, 1.4);
+    }
+
+    signature.split('/').forEach((n, i) => label(left + 12, y - 2 + i * 17, n, 17, '700'));
+
     let at = 0;
-    let beamStart = 0, previousGroup;
-    for (const note of lane.notes) {
+    let beamStart = 0;
+    let previousGroup;
+    let previousValue = 0;
+
+    for (let idx = 0; idx < lane.notes.length; idx++) {
+      const note = lane.notes[idx];
+      const next = lane.notes[idx + 1];
+      const prev = lane.notes[idx - 1];
       const x = xAt(at);
-      if (note.beam !== undefined) {
-        glyph('note4',x,y);
-        const stem = x+11.7;
-        if (previousGroup === note.beam) line(beamStart,y-31,stem,y-31,ink,4);
+      const hasPrevInBeam = Boolean(!note.rest && note.beam !== undefined && prev && !prev.rest && prev.beam === note.beam);
+      const hasNextInBeam = Boolean(!note.rest && note.beam !== undefined && next && !next.rest && next.beam === note.beam);
+      const isBeamed = hasPrevInBeam || hasNextInBeam;
+
+      if (isBeamed) {
+        glyph('note4', x, y);
+        const stem = x + 11.7;
+        if (previousGroup === note.beam) {
+          line(beamStart, y - 31, stem, y - 31, ink, 4);
+          if (note.value === 16 && previousValue === 16) {
+            line(beamStart, y - 24, stem, y - 24, ink, 3.5);
+          } else if (note.value === 16 && !hasNextInBeam) {
+            line(stem - 7.5, y - 24, stem, y - 24, ink, 3.5);
+          } else if (previousValue === 16 && (idx === 1 || lane.notes[idx - 2]?.beam !== note.beam || lane.notes[idx - 2]?.rest || lane.notes[idx - 2]?.value !== 16)) {
+            line(beamStart, y - 24, beamStart + 7.5, y - 24, ink, 3.5);
+          }
+        } else {
+          beamStart = stem;
+        }
         beamStart = stem;
         previousGroup = note.beam;
+        previousValue = note.value;
       } else {
-        glyph((note.rest ? 'rest' : 'note')+note.value,x,y);
+        glyph((note.rest ? 'rest' : 'note') + note.value, x, y);
+        previousGroup = undefined;
+        previousValue = 0;
       }
-      if (note.dot) parts.push(`<circle cx="${x+19}" cy="${y-4}" r="2.6"/>`);
-      if (note.count) label(x+5,y+23,note.count,13);
+
+      if (note.dot) parts.push(`<circle cx="${(x + 19).toFixed(1)}" cy="${y - 4}" r="2.6"/>`);
+      if (note.count !== undefined && note.count !== '') label(x + 5, y + 24, note.count, 13, '600');
+
+      if (note.tieToNext && next) {
+        const nextX = xAt(at + note.span);
+        const midX = (x + 7 + nextX + 2) / 2;
+        parts.push(`<path d="M${(x + 7).toFixed(1)} ${(y + 9).toFixed(1)} Q${midX.toFixed(1)} ${(y + 21).toFixed(1)} ${(nextX + 2).toFixed(1)} ${(y + 9).toFixed(1)}" fill="none" stroke="${ink}" stroke-width="1.8" stroke-linecap="round"/>`);
+      }
+
       if (note.triplet) {
-        const end = xAt(at+1)-4, mid = (x+end)/2;
-        line(x, y-40,mid-7,y-40); line(mid+7,y-40,end,y-40);
-        line(x,y-40,x,y-36); line(end,y-40,end,y-36); label(mid,y-36,'3',12);
+        const end = xAt(at + 1) - 4;
+        const mid = (x + end) / 2;
+        line(x, y - 40, mid - 7, y - 40, ink, 1);
+        line(mid + 7, y - 40, end, y - 40, ink, 1);
+        line(x, y - 40, x, y - 36, ink, 1);
+        line(end, y - 40, end, y - 36, ink, 1);
+        label(mid, y - 36, '3', 12, '700');
       }
       at += note.span;
     }
   });
+
   parts.push('</g></svg>');
   const img = figure.querySelector('img');
-  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(parts.join(''));
-  img.alt = caption;
-  figure.querySelector('figcaption').textContent = caption;
+  if (img) {
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(parts.join(''));
+    img.alt = caption;
+  }
+  const cap = figure.querySelector('figcaption');
+  if (cap) cap.textContent = caption;
+
+  figure.dataset.playStart = (start / width * 100).toFixed(3);
+  figure.dataset.playEnd = (endX / width * 100).toFixed(3);
+  figure.dataset.totalBeats = String(total);
+
+  return { start, end: endX, total, width, height };
 }

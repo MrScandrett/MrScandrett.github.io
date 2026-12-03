@@ -1,0 +1,1421 @@
+/*
+ * history-of-copyright-law.css — Systems & Society Humanities Lesson
+ * ClassroomOS · Mr. Scandrett's STEAM Lessons
+ *
+ * Uses semantic ClassroomOS tokens so all 12 themes + day/night lighting
+ * maintain WCAG AA+ contrast alongside archival editorial typography.
+ */
+
+:root {
+  --cpy-gold: #9a6513;
+  --cpy-gold-soft: #fdf5e4;
+  --cpy-gold-bd: #d8b577;
+  --cpy-blue: #1c5da6;
+  --cpy-blue-soft: #e9f1fc;
+  --cpy-blue-bd: #aac5e8;
+  --cpy-green: #166a48;
+  --cpy-green-soft: #e5f5ec;
+  --cpy-green-bd: #9fd3b8;
+  --cpy-red: #9f2d27;
+  --cpy-red-soft: #fcebe9;
+  --cpy-red-bd: #e5b0ab;
+  --cpy-parchment-bg: linear-gradient(180deg, #fcf7ea 0%, #f5ebd2 100%);
+  --cpy-parchment-bd: #d7bc83;
+  --cpy-parchment-ink: #382714;
+  --cpy-parchment-quote-bg: rgba(255, 255, 255, 0.72);
+  --cpy-scale-pillar: #526277;
+  --cpy-scale-beam: #8f5c11;
+  --cpy-scale-pan: #475569;
+  --cpy-shadow: 0 18px 44px rgba(17, 24, 39, 0.08);
+}
+
+html[data-lighting="night"],
+html[data-theme="bark"],
+html[data-theme="vaporwave"],
+html[data-theme="mandelbrot"],
+html[data-theme="lavalamp"] {
+  --cpy-gold: #f0b956;
+  --cpy-gold-soft: #312410;
+  --cpy-gold-bd: #6b4d1d;
+  --cpy-blue: #7ab8ff;
+  --cpy-blue-soft: #172a43;
+  --cpy-blue-bd: #355887;
+  --cpy-green: #64d4a1;
+  --cpy-green-soft: #133124;
+  --cpy-green-bd: #29664c;
+  --cpy-red: #ff8e86;
+  --cpy-red-soft: #3c1918;
+  --cpy-red-bd: #793532;
+  --cpy-parchment-bg: linear-gradient(180deg, #2b2217 0%, #211910 100%);
+  --cpy-parchment-bd: #6b522c;
+  --cpy-parchment-ink: #f7ead1;
+  --cpy-parchment-quote-bg: rgba(18, 13, 8, 0.55);
+  --cpy-scale-pillar: #94a3b8;
+  --cpy-scale-beam: #f0b956;
+  --cpy-scale-pan: #cbd5e1;
+  --cpy-shadow: 0 20px 50px rgba(0, 0, 0, 0.44);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body.cpy-page {
+  margin: 0;
+  font-family: "DM Sans", var(--font-sans), system-ui, -apple-system, sans-serif;
+  color: var(--text);
+  background: var(--bg);
+}
+
+.cpy-page .site-header,
+.cpy-page .site-footer {
+  background: var(--surface-1, var(--surface-panel, var(--bg)));
+}
+
+.cpy-page main a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.cpy-shell,
+.cpy-shell * {
+  min-width: 0;
+}
+
+.cpy-shell {
+  width: min(1140px, calc(100% - 2rem));
+  margin: 0 auto;
+  padding: 1.25rem 0 3.6rem;
+  display: grid;
+  gap: 1.25rem;
+}
+
+[id] {
+  scroll-margin-top: 84px;
+}
+
+/* ── Static Sub-navigation Ribbon ── */
+.cpy-subnav {
+  background: var(--surface-1, var(--surface-panel, var(--bg)));
+  border-bottom: 1px solid var(--border-subtle, var(--line));
+}
+
+.cpy-subnav-inner {
+  width: min(1140px, calc(100% - 2rem));
+  margin: 0 auto;
+  padding: 0.55rem 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.55rem 0.9rem;
+}
+
+.cpy-back-link {
+  color: var(--text);
+  text-decoration: none;
+  font-size: 0.86rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.cpy-back-link:hover,
+.cpy-back-link:focus-visible {
+  text-decoration: underline;
+}
+
+.cpy-jump-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.cpy-jump-pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0.3rem 0.72rem;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle, var(--line));
+  background: var(--surface-2, var(--bg));
+  color: var(--text);
+  text-decoration: none;
+  font-size: 0.82rem;
+  font-weight: 600;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.cpy-jump-pill:hover {
+  border-color: var(--border-strong, var(--text));
+  background: var(--theme-accent-soft, var(--surface-2));
+}
+
+.cpy-progress {
+  font-family: "JetBrains Mono", var(--font-mono), monospace;
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 0.34rem 0.75rem;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong, var(--line));
+  background: var(--surface-2, var(--bg));
+  color: var(--text);
+  white-space: nowrap;
+}
+
+/* ── Base Cards & Editorial Typography ── */
+.cpy-card {
+  border-radius: 20px;
+  border: 1px solid var(--border-subtle, var(--line));
+  background: var(--surface-1, var(--surface-panel, var(--bg)));
+  box-shadow: var(--cpy-shadow);
+  padding: clamp(1.15rem, 2.5vw, 2rem);
+}
+
+.cpy-eyebrow {
+  margin: 0 0 0.45rem;
+  font-size: 0.76rem;
+  font-weight: 800;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  color: var(--text-muted, var(--text));
+}
+
+.cpy-card h1,
+.cpy-card h2,
+.cpy-card h3 {
+  font-family: "Fraunces", Georgia, serif;
+  color: var(--text);
+  line-height: 1.14;
+  text-wrap: balance;
+}
+
+.cpy-card h1 {
+  margin: 0.25rem 0 0;
+  font-size: clamp(2.1rem, 4.6vw, 3.6rem);
+  letter-spacing: -0.035em;
+  max-width: 14ch;
+}
+
+.cpy-card h2 {
+  margin: 0 0 0.5rem;
+  font-size: clamp(1.45rem, 2.6vw, 2.05rem);
+}
+
+.cpy-card h3 {
+  margin: 0 0 0.38rem;
+  font-size: clamp(1.12rem, 1.9vw, 1.38rem);
+}
+
+.cpy-card p,
+.cpy-card li {
+  line-height: 1.65;
+  color: var(--text);
+}
+
+.cpy-section-intro {
+  margin: 0 0 1.2rem;
+  max-width: 72ch;
+}
+
+/* ── Focus & Interactive Controls ── */
+.cpy-page :is(a, button, select, input, textarea, summary, [tabindex]):focus-visible {
+  outline: 3px solid var(--text);
+  outline-offset: 2px;
+}
+
+.cpy-btn,
+.cpy-pill-btn {
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 700;
+  min-height: 44px;
+  padding: 0.48rem 0.95rem;
+  border-radius: 999px;
+  border: 1.5px solid var(--border-strong, var(--line));
+  background: var(--surface-2, var(--bg));
+  color: var(--text);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.38rem;
+  text-decoration: none;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease, transform 120ms ease;
+}
+
+.cpy-btn {
+  border-radius: 10px;
+}
+
+.cpy-btn:hover,
+.cpy-pill-btn:hover {
+  border-color: var(--text);
+  background: var(--theme-accent-soft, var(--surface-2));
+}
+
+.cpy-btn[aria-pressed="true"],
+.cpy-pill-btn[aria-pressed="true"],
+.cpy-btn--primary {
+  background: var(--text);
+  color: var(--bg);
+  border-color: var(--text);
+}
+
+.cpy-btn--primary:hover {
+  opacity: 0.92;
+  background: var(--text);
+  color: var(--bg);
+}
+
+/* ── Hero ── */
+.cpy-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.32fr) minmax(260px, 0.88fr);
+  gap: clamp(1.1rem, 3vw, 2.2rem);
+  align-items: start;
+  border-top: 5px solid var(--cpy-gold);
+}
+
+.cpy-lede {
+  margin: 0.85rem 0 0;
+  font-family: "Fraunces", Georgia, serif;
+  font-size: clamp(1.08rem, 1.75vw, 1.28rem);
+  line-height: 1.55;
+  max-width: 58ch;
+}
+
+.cpy-hero-note {
+  margin: 0.75rem 0 0;
+  max-width: 66ch;
+}
+
+.cpy-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin: 1rem 0;
+}
+
+.cpy-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.3rem 0.72rem;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle, var(--line));
+  background: var(--surface-2, var(--bg));
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.cpy-callout {
+  padding: 0.95rem 1.1rem;
+  border-radius: 14px;
+  border: 1px solid var(--cpy-gold-bd);
+  border-left: 4px solid var(--cpy-gold);
+  background: var(--cpy-gold-soft);
+}
+
+.cpy-callout strong {
+  display: block;
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 0.25rem;
+}
+
+.cpy-callout p {
+  margin: 0;
+  font-size: 0.96rem;
+}
+
+.cpy-hero-side {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.cpy-cover-plate {
+  margin: 0;
+  overflow: hidden;
+  border-radius: 14px;
+  border: 1px solid var(--border-subtle, var(--line));
+  background: #221d18;
+  color: #fdf6e4;
+  cursor: zoom-in;
+}
+
+.cpy-cover-plate img {
+  display: block;
+  width: 100%;
+  height: clamp(10.5rem, 19vw, 14.5rem);
+  object-fit: cover;
+}
+
+.cpy-cover-plate figcaption {
+  padding: 0.85rem 1rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.16);
+  font-size: 0.92rem;
+  line-height: 1.48;
+  color: #fdf6e4;
+}
+
+.cpy-cover-plate small {
+  display: block;
+  margin-top: 0.4rem;
+  font-size: 0.76rem;
+  color: #e6d7b8;
+}
+
+.cpy-side-box {
+  padding: 0.95rem 1.05rem;
+  border-radius: 14px;
+  border: 1px solid var(--border-subtle, var(--line));
+  background: var(--surface-2, var(--bg));
+}
+
+.cpy-side-box h3,
+.cpy-side-box strong {
+  display: block;
+  margin-bottom: 0.3rem;
+}
+
+.cpy-side-box p {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.cpy-objectives {
+  padding: 0.65rem 0.95rem;
+  border-radius: 12px;
+  border: 1px solid var(--border-subtle, var(--line));
+  background: var(--surface-2, var(--bg));
+}
+
+.cpy-objectives summary {
+  cursor: pointer;
+  font-weight: 700;
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+}
+
+.cpy-objectives ul {
+  margin: 0.65rem 0 0.25rem;
+  padding-left: 1.2rem;
+  display: grid;
+  gap: 0.35rem;
+}
+
+.cpy-objectives small {
+  display: block;
+  margin-top: 0.5rem;
+  color: var(--text-muted, var(--text));
+  font-size: 0.82rem;
+}
+
+/* ── Section 1: Interactive Statutory Timeline ── */
+.cpy-timeline-stage {
+  display: grid;
+  gap: 1rem;
+}
+
+.cpy-chart-frame {
+  border-radius: 16px;
+  border: 1px solid var(--border-subtle, var(--line));
+  background: var(--surface-2, var(--bg));
+  padding: 0.9rem 1rem 0.7rem;
+}
+
+.cpy-scroll-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  overflow: visible;
+}
+
+.cpy-axis-line {
+  stroke: var(--border-subtle, var(--line));
+  stroke-width: 1;
+  stroke-dasharray: 4 4;
+}
+
+.cpy-axis-text {
+  fill: var(--text-muted, var(--text));
+  font-family: "JetBrains Mono", var(--font-mono), monospace;
+  font-size: 11px;
+}
+
+.cpy-freeze-band {
+  fill: var(--cpy-red-soft);
+  stroke: var(--cpy-red-bd);
+  stroke-width: 1;
+  opacity: 0.85;
+}
+
+.cpy-freeze-label {
+  fill: var(--cpy-red);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.cpy-term-area {
+  fill: var(--cpy-blue-soft);
+  opacity: 0.72;
+}
+
+.cpy-term-path {
+  fill: none;
+  stroke: var(--cpy-blue);
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.cpy-tl-group {
+  cursor: pointer;
+}
+
+.cpy-tl-group:focus-visible {
+  outline: none;
+}
+
+.cpy-tl-hit {
+  fill: transparent;
+}
+
+.cpy-tl-node {
+  fill: var(--cpy-blue);
+  stroke: var(--surface-1, var(--bg));
+  stroke-width: 2.5;
+  transition: r 150ms ease, fill 150ms ease;
+}
+
+.cpy-tl-group.is-active .cpy-tl-node {
+  fill: var(--cpy-gold);
+  stroke: var(--text);
+  stroke-width: 3;
+}
+
+.cpy-tl-group:focus-visible .cpy-tl-node {
+  stroke: var(--text);
+  stroke-width: 4;
+}
+
+.cpy-tl-year {
+  fill: var(--text);
+  font-family: "JetBrains Mono", var(--font-mono), monospace;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.cpy-tl-group.is-active .cpy-tl-year {
+  fill: var(--cpy-gold);
+  font-size: 13.5px;
+}
+
+.cpy-timer-lab {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(280px, 0.95fr);
+  gap: 1rem;
+  align-items: start;
+}
+
+.cpy-slider-wrap {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.cpy-slider-label {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--text-muted, var(--text));
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.cpy-slider-wrap input[type="range"] {
+  width: 100%;
+  min-height: 36px;
+  accent-color: var(--cpy-blue);
+  cursor: pointer;
+}
+
+.cpy-pill-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.cpy-duration-meter {
+  border-radius: 14px;
+  border: 1px solid var(--border-subtle, var(--line));
+  background: var(--surface-2, var(--bg));
+  padding: 0.95rem 1rem;
+  display: grid;
+  gap: 0.6rem;
+}
+
+.cpy-meter-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.86rem;
+  font-weight: 700;
+}
+
+.cpy-duration-track {
+  height: 20px;
+  border-radius: 999px;
+  background: var(--surface-1, var(--bg));
+  border: 1px solid var(--border-subtle, var(--line));
+  overflow: hidden;
+}
+
+.cpy-duration-bar {
+  height: 100%;
+  width: 14%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--cpy-blue), var(--cpy-gold));
+  transition: width 260ms ease;
+}
+
+.cpy-duration-scale {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.78rem;
+  color: var(--text-muted, var(--text));
+  font-weight: 600;
+}
+
+.cpy-pd-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.48rem 0.8rem;
+  border-radius: 10px;
+  border: 1px solid var(--cpy-gold-bd);
+  background: var(--cpy-gold-soft);
+  color: var(--text);
+  font-size: 0.86rem;
+  font-weight: 700;
+}
+
+.cpy-law-card {
+  padding: 1.05rem 1.15rem;
+  border-radius: 16px;
+  border: 1px solid var(--border-subtle, var(--line));
+  background: var(--surface-2, var(--bg));
+  display: grid;
+  gap: 0.55rem;
+}
+
+.cpy-law-card h3 {
+  margin: 0;
+}
+
+.cpy-law-card p {
+  margin: 0;
+}
+
+.cpy-law-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-top: 0.25rem;
+}
+
+.cpy-law-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.3rem 0.68rem;
+  border-radius: 999px;
+  border: 1px solid var(--cpy-blue-bd);
+  background: var(--cpy-blue-soft);
+  color: var(--text);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.cpy-caveat {
+  font-size: 0.82rem;
+  color: var(--text-muted, var(--text));
+  margin: 0.2rem 0 0;
+}
+
+/* ── Public Domain Work Tracker ── */
+.cpy-pd-tracker {
+  margin-top: 0.4rem;
+  padding-top: 1.1rem;
+  border-top: 1px solid var(--border-subtle, var(--line));
+  display: grid;
+  gap: 0.85rem;
+}
+
+.cpy-pd-tracker-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+
+.cpy-pd-tracker-head h3 {
+  margin: 0;
+}
+
+.cpy-pd-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.8rem;
+}
+
+.cpy-pd-col {
+  padding: 0.9rem 1rem;
+  border-radius: 14px;
+  border: 1px solid var(--border-subtle, var(--line));
+  background: var(--surface-2, var(--bg));
+  display: grid;
+  gap: 0.3rem;
+  align-content: start;
+}
+
+.cpy-pd-col strong {
+  font-size: 0.82rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--cpy-blue);
+}
+
+.cpy-pd-year {
+  font-family: "Fraunces", Georgia, serif;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.cpy-pd-col p {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+/* ── Section 2: Archival Evidence & IP Boundaries ── */
+.cpy-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.9rem;
+}
+
+.cpy-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.9rem;
+}
+
+.cpy-mini-card {
+  padding: 1rem 1.05rem;
+  border-radius: 14px;
+  border: 1px solid var(--border-subtle, var(--line));
+  background: var(--surface-2, var(--bg));
+}
+
+.cpy-mini-card p,
+.cpy-mini-card ul {
+  margin: 0.35rem 0 0;
+}
+
+.cpy-clause-box {
+  margin: 1.1rem 0;
+  padding: 1rem 1.15rem;
+  border-radius: 14px;
+  border: 1px solid var(--cpy-blue-bd);
+  border-left: 4px solid var(--cpy-blue);
+  background: var(--cpy-blue-soft);
+}
+
+.cpy-clause-box blockquote {
+  margin: 0.4rem 0;
+  font-family: "Fraunces", Georgia, serif;
+  font-size: 1.08rem;
+  line-height: 1.55;
+  color: var(--text);
+}
+
+.cpy-artifacts-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(235px, 1fr));
+  gap: 0.95rem;
+  margin-top: 1.15rem;
+}
+
+.cpy-figure {
+  margin: 0;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid var(--border-subtle, var(--line));
+  background: var(--surface-2, var(--bg));
+  display: flex;
+  flex-direction: column;
+}
+
+.cpy-figure img {
+  display: block;
+  width: 100%;
+  height: 210px;
+  object-fit: cover;
+  cursor: zoom-in;
+}
+
+.cpy-figure figcaption {
+  padding: 0.8rem 0.95rem;
+  border-top: 1px solid var(--border-subtle, var(--line));
+  font-size: 0.86rem;
+  line-height: 1.5;
+  color: var(--text);
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.45rem;
+}
+
+.cpy-credit {
+  font-size: 0.76rem;
+  color: var(--text-muted, var(--text));
+}
+
+.cpy-boundary-head {
+  margin-top: 1.3rem;
+  margin-bottom: 0.7rem;
+}
+
+.cpy-idea-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.8rem;
+  margin-top: 0.8rem;
+}
+
+.cpy-idea-card {
+  text-align: left;
+  width: 100%;
+  padding: 0.95rem 1rem;
+  border-radius: 14px;
+  border: 1.5px solid var(--border-subtle, var(--line));
+  background: var(--surface-2, var(--bg));
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+  display: grid;
+  gap: 0.4rem;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.cpy-idea-card:hover {
+  border-color: var(--text);
+}
+
+.cpy-idea-card[aria-expanded="true"] {
+  border-color: var(--cpy-blue);
+  background: var(--cpy-blue-soft);
+}
+
+.cpy-idea-prompt {
+  font-weight: 700;
+  font-size: 0.98rem;
+}
+
+.cpy-idea-hint {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--cpy-blue);
+}
+
+.cpy-idea-answer {
+  margin: 0;
+  padding-top: 0.4rem;
+  border-top: 1px solid var(--border-subtle, var(--line));
+  font-size: 0.92rem;
+  line-height: 1.55;
+}
+
+/* ── Section 3: Fair Use Judge's Bench ── */
+.cpy-fair-use-lab {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(290px, 0.85fr);
+  gap: 1.1rem;
+  align-items: start;
+}
+
+.cpy-case-box {
+  padding: 0.95rem 1.05rem;
+  border-radius: 14px;
+  border: 1px solid var(--border-subtle, var(--line));
+  background: var(--surface-2, var(--bg));
+  margin-top: 0.75rem;
+}
+
+.cpy-case-box h3 {
+  margin: 0.15rem 0 0.35rem;
+}
+
+.cpy-case-box p {
+  margin: 0;
+}
+
+.cpy-factor-list {
+  display: grid;
+  gap: 0.65rem;
+  margin-top: 0.85rem;
+}
+
+.cpy-factor-item {
+  padding: 0.85rem 0.95rem;
+  border-radius: 14px;
+  border: 1px solid var(--border-subtle, var(--line));
+  background: var(--surface-2, var(--bg));
+  display: grid;
+  gap: 0.45rem;
+}
+
+.cpy-factor-title {
+  font-size: 0.96rem;
+  font-weight: 800;
+}
+
+.cpy-factor-sides {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.55rem;
+  font-size: 0.86rem;
+  line-height: 1.48;
+}
+
+.cpy-factor-side {
+  padding: 0.5rem 0.65rem;
+  border-radius: 10px;
+  background: var(--surface-1, var(--bg));
+  border: 1px solid var(--border-subtle, var(--line));
+}
+
+.cpy-factor-side strong {
+  display: block;
+  font-size: 0.74rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted, var(--text));
+  margin-bottom: 0.15rem;
+}
+
+.cpy-factor-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.cpy-justice-scale {
+  border-radius: 16px;
+  border: 1px solid var(--border-subtle, var(--line));
+  background: var(--surface-2, var(--bg));
+  padding: 1rem;
+  display: grid;
+  gap: 0.85rem;
+}
+
+.cpy-scale-svg {
+  width: 100%;
+  height: 230px;
+  display: block;
+}
+
+.cpy-scale-label {
+  font-family: "JetBrains Mono", var(--font-mono), monospace;
+  font-size: 11px;
+  font-weight: 700;
+  fill: var(--text);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.cpy-scale-beam {
+  transform-origin: 180px 72px;
+  transition: transform 280ms ease;
+}
+
+.cpy-scale-pan {
+  transition: transform 280ms ease;
+}
+
+.cpy-verdict {
+  padding: 0.9rem 1rem;
+  border-radius: 12px;
+  border: 1px solid var(--border-subtle, var(--line));
+  background: var(--surface-1, var(--bg));
+  display: grid;
+  gap: 0.35rem;
+}
+
+.cpy-verdict strong {
+  font-size: 1.02rem;
+  color: var(--text);
+}
+
+.cpy-verdict span {
+  font-size: 0.92rem;
+  line-height: 1.55;
+}
+
+.cpy-precedent {
+  border-radius: 12px;
+  border: 1px solid var(--border-subtle, var(--line));
+  background: var(--surface-1, var(--bg));
+  padding: 0.75rem 0.95rem;
+}
+
+.cpy-precedent summary {
+  cursor: pointer;
+  font-weight: 700;
+  font-size: 0.92rem;
+}
+
+.cpy-precedent p {
+  margin: 0.55rem 0 0;
+  font-size: 0.9rem;
+}
+
+/* ── Section 4: Transformation Studio ── */
+.cpy-remix-lab {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(290px, 0.95fr);
+  gap: 1.1rem;
+  align-items: start;
+}
+
+.cpy-remix-stage {
+  border-radius: 16px;
+  border: 1px solid var(--border-subtle, var(--line));
+  background: var(--surface-2, var(--bg));
+  padding: 1rem;
+  display: grid;
+  gap: 0.85rem;
+}
+
+.cpy-remix-canvas {
+  position: relative;
+  min-height: 290px;
+  border-radius: 14px;
+  border: 1px solid var(--border-subtle, var(--line));
+  background: #172334;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+}
+
+.cpy-artwork {
+  position: relative;
+  width: 100%;
+  max-width: 390px;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 16px 34px rgba(0, 0, 0, 0.32);
+  transition: clip-path 240ms ease, filter 240ms ease, transform 240ms ease;
+}
+
+.cpy-artwork svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.cpy-artwork.is-cropped {
+  clip-path: inset(12% 16% 14% 12% round 10px);
+  transform: scale(0.95) rotate(-1.5deg);
+}
+
+.cpy-artwork.is-filtered {
+  filter: hue-rotate(125deg) contrast(1.22) saturate(1.45);
+}
+
+.cpy-artwork.is-collage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    -35deg,
+    rgba(255, 214, 70, 0.22) 0 14px,
+    transparent 14px 36px
+  );
+  pointer-events: none;
+}
+
+.cpy-remix-overlay {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  padding: 0.65rem 0.85rem;
+  border-radius: 10px;
+  background: rgba(15, 23, 42, 0.9);
+  color: #f8fafc;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  font-size: 0.84rem;
+  line-height: 1.45;
+}
+
+.cpy-remix-overlay strong {
+  display: block;
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #ffd166;
+  margin-bottom: 0.15rem;
+}
+
+.cpy-control-group {
+  display: grid;
+  gap: 0.45rem;
+}
+
+.cpy-control-label {
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--text-muted, var(--text));
+}
+
+.cpy-diagnostic-grid {
+  display: grid;
+  gap: 0.7rem;
+}
+
+.cpy-diag-card {
+  padding: 0.85rem 0.95rem;
+  border-radius: 12px;
+  border: 1px solid var(--border-subtle, var(--line));
+  background: var(--surface-2, var(--bg));
+}
+
+.cpy-diag-card strong {
+  display: block;
+  font-size: 0.78rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--cpy-blue);
+  margin-bottom: 0.2rem;
+}
+
+.cpy-diag-card p {
+  margin: 0;
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+
+/* ── Section 5: Guthrie, Creative Commons & Frontier ── */
+.cpy-guthrie-card {
+  background: var(--cpy-parchment-bg);
+  border-color: var(--cpy-parchment-bd);
+  color: var(--cpy-parchment-ink);
+}
+
+.cpy-guthrie-card h2,
+.cpy-guthrie-card h3,
+.cpy-guthrie-card p,
+.cpy-guthrie-card .cpy-eyebrow {
+  color: var(--cpy-parchment-ink);
+}
+
+.cpy-guthrie-quote {
+  margin: 0.95rem 0;
+  padding: 1rem 1.15rem;
+  border-left: 4px solid var(--cpy-gold);
+  border-radius: 12px;
+  background: var(--cpy-parchment-quote-bg);
+  font-family: "Fraunces", Georgia, serif;
+  font-size: 1.08rem;
+  line-height: 1.65;
+  white-space: pre-line;
+  color: var(--cpy-parchment-ink);
+}
+
+.cpy-cc-box {
+  margin-top: 1.15rem;
+  padding: 1.05rem 1.1rem;
+  border-radius: 16px;
+  border: 1px solid var(--border-subtle, var(--line));
+  background: var(--surface-2, var(--bg));
+  display: grid;
+  gap: 0.85rem;
+}
+
+.cpy-cc-matrix {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.65rem;
+}
+
+.cpy-cc-cell {
+  padding: 0.7rem 0.8rem;
+  border-radius: 12px;
+  border: 1px solid var(--border-subtle, var(--line));
+  background: var(--surface-1, var(--bg));
+  display: grid;
+  gap: 0.2rem;
+}
+
+.cpy-cc-cell span {
+  font-size: 0.76rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted, var(--text));
+}
+
+.cpy-cc-cell strong {
+  font-size: 0.96rem;
+}
+
+/* ── Section 6: Discussion, Check & Clearance Brief ── */
+.cpy-prompt-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.85rem;
+}
+
+.cpy-prompt {
+  padding: 0.95rem 1.05rem;
+  border-radius: 14px;
+  border: 1px solid var(--border-subtle, var(--line));
+  background: var(--surface-2, var(--bg));
+  display: grid;
+  gap: 0.35rem;
+}
+
+.cpy-prompt strong {
+  font-size: 1rem;
+}
+
+.cpy-prompt p {
+  margin: 0;
+  font-size: 0.94rem;
+}
+
+.cpy-details {
+  margin-top: 1rem;
+  padding: 0.85rem 1rem;
+  border-radius: 12px;
+  border: 1px solid var(--border-subtle, var(--line));
+  background: var(--surface-2, var(--bg));
+}
+
+.cpy-details summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.cpy-details p {
+  margin: 0.6rem 0 0;
+}
+
+.cpy-brief-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-bottom: 0.9rem;
+}
+
+.cpy-brief-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.85rem;
+  margin-bottom: 0.95rem;
+}
+
+.cpy-brief-field {
+  display: grid;
+  gap: 0.3rem;
+}
+
+.cpy-brief-field--wide {
+  grid-column: 1 / -1;
+}
+
+.cpy-brief-field label {
+  font-size: 0.86rem;
+  font-weight: 700;
+}
+
+.cpy-input,
+.cpy-select {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.55rem 0.75rem;
+  border-radius: 10px;
+  border: 1.5px solid var(--border-strong, var(--line));
+  background: var(--surface-2, var(--bg));
+  color: var(--text);
+  font: inherit;
+  font-size: 0.94rem;
+}
+
+.cpy-brief-preview {
+  padding: 1rem 1.15rem;
+  border-radius: 14px;
+  border: 1.5px solid var(--border-strong, var(--line));
+  background: var(--surface-2, var(--bg));
+  font-family: "Fraunces", Georgia, serif;
+  font-size: 1.04rem;
+  line-height: 1.58;
+  margin-bottom: 0.85rem;
+}
+
+.cpy-brief-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.cpy-copy-status {
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+
+/* ── Sources & Companion Lessons ── */
+.cpy-list {
+  margin: 0.6rem 0 0;
+  padding-left: 1.2rem;
+  display: grid;
+  gap: 0.45rem;
+}
+
+.cpy-related-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0.85rem;
+}
+
+.cpy-related-card {
+  display: grid;
+  gap: 0.3rem;
+  padding: 0.95rem 1rem;
+  border-radius: 14px;
+  border: 1px solid var(--border-subtle, var(--line));
+  background: var(--surface-2, var(--bg));
+  text-decoration: none !important;
+  color: var(--text);
+  transition: border-color 140ms ease, transform 140ms ease;
+}
+
+.cpy-related-card:hover {
+  border-color: var(--text);
+  transform: translateY(-2px);
+}
+
+.cpy-related-kicker {
+  font-size: 0.74rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted, var(--text));
+}
+
+.cpy-related-card span:last-child {
+  font-size: 0.88rem;
+  line-height: 1.45;
+  color: var(--text-muted, var(--text));
+}
+
+/* ── Responsive Breakpoints ── */
+@media (max-width: 900px) {
+  .cpy-hero,
+  .cpy-timer-lab,
+  .cpy-fair-use-lab,
+  .cpy-remix-lab,
+  .cpy-grid-3,
+  .cpy-pd-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .cpy-cc-matrix {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 680px) {
+  .cpy-shell {
+    width: min(1140px, calc(100% - 1.1rem));
+  }
+
+  .cpy-grid-2,
+  .cpy-idea-grid,
+  .cpy-prompt-grid,
+  .cpy-brief-grid,
+  .cpy-factor-sides {
+    grid-template-columns: 1fr;
+  }
+
+  .cpy-cc-matrix {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ── Reduced Motion ── */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ── Print Handout Rules ── */
+@media print {
+  .cpy-subnav,
+  .cpy-brief-presets,
+  .cpy-brief-actions,
+  .cpy-pill-group {
+    display: none !important;
+  }
+
+  .cpy-card,
+  .cpy-mini-card,
+  .cpy-side-box,
+  .cpy-law-card,
+  .cpy-factor-item,
+  .cpy-justice-scale,
+  .cpy-guthrie-card {
+    box-shadow: none !important;
+    background: #ffffff !important;
+    color: #111111 !important;
+    border-color: #cbd5e1 !important;
+    break-inside: avoid;
+  }
+
+  .cpy-guthrie-card h2,
+  .cpy-guthrie-card h3,
+  .cpy-guthrie-card p,
+  .cpy-guthrie-quote {
+    color: #111111 !important;
+  }
+
+  .cpy-figure img {
+    height: auto;
+    max-height: 2.2in;
+  }
+
+  .cpy-input,
+  .cpy-select {
+    border: 0 !important;
+    border-bottom: 1.5px solid #111111 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+  }
+}

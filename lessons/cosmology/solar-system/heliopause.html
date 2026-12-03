@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>The Heliosphere &amp; Heliopause · Mr. Scandrett's ClassroomOS</title>
+  <link rel="icon" type="image/svg+xml" href="../../../assets/images/favicon.svg" />
+  <meta name="description" content="Explore the 3D heliosphere and pilot a probe across the termination shock and heliopause into interstellar plasma." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../../../assets/css/classroom-home.css" />
+  <link rel="stylesheet" href="../../../assets/css/lesson-layout.css" />
+
+<link rel="stylesheet" href="../../../assets/css/lessons/solar-voyage.css">
+<link rel="stylesheet" href="../../../assets/css/lessons/deep-space.css">
+</head>
+<body data-solar-stop="heliopause">
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <div class="ll-viewport">
+  <header class="site-header">
+    <div class="nav-wrap">
+      <a class="brand" href="../../../index.html">Mr. Scandrett's ClassroomOS</a>
+      <nav class="site-nav" aria-label="Primary">
+        <ul>
+          <li><a href="../../../index.html">Home</a></li>
+          <li><a href="../../../steam-lessons.html" aria-current="page">Lessons</a></li>
+          <li><a href="../../../paths.html">Paths</a></li>
+          <li><a href="../../../showcase.html">Showcase</a></li>
+          <li><a href="../../../applications.html">Apps</a></li>
+          <li><a href="../../../library.html">Library</a></li>
+          <li><a href="../../../about.html">About</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+    <main id="main-content" class="cl-page">
+      <nav class="sv-route" aria-label="Solar system destinations"><a href="mercury.html">Mercury</a><a href="venus.html">Venus</a><a href="earth.html">Earth</a><a href="mars.html">Mars</a><a href="asteroid-belt.html">Asteroid belt</a><a href="jupiter.html">Jupiter</a><a href="saturn.html">Saturn</a><a href="uranus.html">Uranus</a><a href="neptune.html">Neptune</a><a href="kuiper-belt.html">Kuiper Belt</a><a href="heliopause.html" aria-current="page">Heliosphere &amp; Heliopause</a><a href="black-holes.html">Black holes</a></nav>
+      <section class="deep-deck deep-deck--3d">
+        <div class="deep-sky"><canvas aria-label="The Heliosphere and Heliopause interactive 3D scientific simulation"></canvas></div>
+        <div class="hp-labels" aria-hidden="true"></div>
+        <header>
+          <p>Voyager flight deck</p>
+          <h1>The Heliosphere &amp; Heliopause</h1>
+          <p class="hp-hint">Drag to orbit 3D heliosphere · Scroll to zoom</p>
+        </header>
+        <aside class="hp-telemetry" aria-label="Live probe telemetry">
+          <p class="hp-telemetry-kicker">Plasma Telemetry</p>
+          <dl>
+            <div><dt>Region</dt><dd data-tel="region">Heliosheath</dd></div>
+            <div><dt>Solar wind</dt><dd data-tel="speed">110 km/s (subsonic)</dd></div>
+            <div><dt>Plasma density</dt><dd data-tel="density">0.0063 cm⁻³</dd></div>
+            <div><dt>Cosmic rays</dt><dd data-tel="gcr">Rising (48% unshielded)</dd></div>
+            <div><dt>Trajectory</dt><dd data-tel="bearing">β +5.2° · TS 90 / HP 120 AU</dd></div>
+          </dl>
+          <div class="hp-legend" aria-label="Plasma flow color key">
+            <span><i class="hp-swatch hp-swatch--sw" aria-hidden="true"></i>Solar wind</span>
+            <span><i class="hp-swatch hp-swatch--hs" aria-hidden="true"></i>Heliosheath</span>
+            <span><i class="hp-swatch hp-swatch--lism" aria-hidden="true"></i>Interstellar</span>
+            <span><i class="hp-swatch hp-swatch--gcr" aria-hidden="true"></i>Cosmic rays</span>
+          </div>
+        </aside>
+        <div class="deep-controls">
+          <div class="hp-toolbar">
+            <div class="hp-selects">
+              <label for="reference-frame">View</label>
+              <select id="reference-frame">
+                <option value="travel">Traveling through local gas</option>
+                <option value="sun">Sun-centered orbits</option>
+              </select>
+              <label for="probe-path">Path</label>
+              <select id="probe-path">
+                <option value="nose">Model nose (90 / 120 AU)</option>
+                <option value="v1">Voyager 1 (94 / 122 AU)</option>
+                <option value="v2">Voyager 2 (84 / 119 AU)</option>
+              </select>
+            </div>
+            <div class="hp-buttons" role="group" aria-label="3D camera and cutaway controls">
+              <button type="button" data-cam="oblique" aria-pressed="true">3D</button>
+              <button type="button" data-cam="side" aria-pressed="false">Side</button>
+              <button type="button" data-cam="top" aria-pressed="false">Top</button>
+              <button type="button" data-cam="nose" aria-pressed="false">Nose</button>
+              <button type="button" id="cutaway" aria-pressed="false">Cutaway</button>
+              <button type="button" id="particles-toggle" aria-pressed="true">Plasma flow</button>
+              <button type="button" id="motion">Pause motion</button>
+            </div>
+          </div>
+          <div class="hp-slider-head">
+            <label for="flight">Probe distance</label>
+            <output for="flight"></output>
+          </div>
+          <input id="flight" type="range" min="50" max="150" value="100">
+        </div>
+      </section>
+      <section class="sv-question"><h2>Flight investigation</h2><p>Pilot a probe through the outer solar wind in 3D. Watch its plasma telemetry and particle environment change as it crosses the termination shock and heliopause into interstellar space.</p><p>Start at 80 AU and fly outward along the model nose, then switch paths to Voyager 1 (+34.9° north of the ecliptic) and Voyager 2 (−32.2° south). Why did Voyager 2 cross the termination shock 10 AU closer to the Sun than Voyager 1?</p>
+        <h2>Why do the trails curl, and how is the 3D ecliptic tilted?</h2><p>In space, the Sun moves through the Local Interstellar Cloud at ~25.4 km/s (5.4 AU/yr) tilted just 5.2° to the planetary ecliptic plane—not 90° perpendicular to it—while the Milky Way’s galactic plane slices across the sky at 60.2°. Switch between <strong>Traveling through local gas</strong> and <strong>Sun-centered orbits</strong>, and orbit the camera or toggle <strong>Cutaway</strong> to see the inclined 3D planetary helices, Neptune at 30.1 AU, and the Kuiper Belt (30–50 AU) nested deep inside the heliosphere.</p>
+        <h2>How could Voyager detect an invisible boundary?</h2><details><summary>Reveal the explanation</summary><p>At the termination shock, the supersonic solar wind (~400 km/s) slows abruptly into the turbulent, subsonic heliosheath (~120 km/s). Beyond the heliopause, solar-wind particles drop sharply while galactic cosmic rays surge and cold, denser interstellar plasma (~0.08–0.11 cm⁻³) dominates. Voyager 1 crossed the heliopause in 2012 (122 AU) and Voyager 2 in 2018 (119 AU); pressure from the tilted interstellar magnetic field compresses the southern flank, pulling Voyager 2’s termination shock inward to 84 AU compared with 94 AU for Voyager 1. Beyond the nose, the heliopause sweeps back into an open heliotail, preceded upstream by an interstellar bow wave detected by IBEX.</p></details>
+        <p class="sv-model-note">3D heliocentric model (1 unit = 1 AU) aligned to the interstellar inflow nose (λ = 255.4°, β = +5.2°). Outer solar-system distances—Neptune (30.1 AU), Kuiper Belt (30–50 AU), termination shock (90 AU nose; 94 AU Voyager 1; 84 AU Voyager 2), and heliopause (120 AU nose; 122 AU Voyager 1; 119 AU Voyager 2)—are to proportional AU scale, while planet sizes and inner-planet orbit radii are expanded for visibility. Trails show up to 20 model years of travel at 5.4 AU/yr. Sky panorama adapted from ESO / S. Brunier (CC BY 4.0) in true galactic orientation. <a href="https://science.nasa.gov/mission/voyager/">Explore with NASA</a>.</p>
+      </section>
+    </main></div>
+  <script src="../../../assets/js/sim-kit.js"></script>
+  <script src="../../../assets/js/photo-lightbox.js"></script>
+  <script src="../../../assets/js/lesson-layout.js"></script>
+  <script src="../../../assets/js/theme-registry.js"></script>
+  <script src="../../../assets/js/nav-mobile.js"></script>
+  <script type="module" src="../../../assets/js/lessons/heliopause-3d.mjs"></script>
+
+<script src="../../../assets/js/lesson-print-button.js"></script>
+</body></html>

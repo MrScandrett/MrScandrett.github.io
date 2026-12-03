@@ -31,6 +31,7 @@ notation retains that licence; guides are ClassroomOS teaching annotations.
 | Toccata and Fugue, BWV 565 | BWV565 | 1780 | Anonymous | Public domain |
 | Sheep May Safely Graze, BWV 208 | BWV208 | 1794 | Jeremy Visser | Public domain |
 | Minuet in G, BWV Anh. 114 (Petzold) | BWVAnh114 | 75 | Allen Garvin | Public domain |
+| St. Matthew Passion chorale “O Haupt voll Blut und Wunden”, BWV 244 No. 54 | BWV244 | 107 | dwb (after Edition Peters) | Public domain |
 
 Source pages use `https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=ID`.
 [CC BY-SA 3.0 licence](https://creativecommons.org/licenses/by-sa/3.0/).

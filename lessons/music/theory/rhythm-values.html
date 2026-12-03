@@ -1,10 +1,19 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Rhythm Values · STEAM Lab</title><meta name="description" content="Hear note values, slice a pizza cookie into musical fractions, and echo rhythms by ear.">
-<link rel="stylesheet" href="../../../assets/css/lessons/rhythm-values.css">
-<script defer src="../../../assets/js/rhythm-notation.js"></script><script defer src="../../../assets/js/rhythm-values.js"></script><script defer src="../../../assets/js/photo-lightbox.js"></script>  <link rel="stylesheet" href="../../../assets/css/classroom-home.css" />
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Rhythm Values · Mr. Scandrett's ClassroomOS</title>
+  <meta name="description" content="Slice one bar into musical fractions, compose custom rhythms, compare simple and compound meters, feel dots and ties, edit drum grooves, and clap patterns by ear." />
+  <link rel="icon" type="image/svg+xml" href="../../../assets/images/favicon.svg" />
+  <link rel="stylesheet" href="../../../assets/css/classroom-home.css" />
+  <link rel="stylesheet" href="../../../assets/css/creation-app.css" />
+  <link rel="stylesheet" href="../../../assets/css/lessons/rhythm-values.css" />
+  <link rel="stylesheet" href="../../../assets/css/lesson-print.css" media="print" />
 </head>
-<body>
+<body class="theme-liquid-woodland theme-steam">
+  <a class="skip-link" href="#main-content">Skip to content</a>
+
   <header class="site-header">
     <div class="nav-wrap">
       <a class="brand" href="../../../index.html">Mr. Scandrett's ClassroomOS</a>
@@ -21,30 +30,363 @@
       </nav>
     </div>
   </header>
-<main><a href="../../../steam-lessons.html#module-music">← Music lessons</a><header><small>MUSIC THEORY</small><h1>Rhythm Values</h1><p>Slice one bar of 4/4 into note values, read time signatures, feel dotted rhythms and grooves, then echo rhythms by ear.</p></header>
-<section><div class="lab"><div><h2>Rhythm pyramid</h2><p>Pick a row. Each row fills one bar of 4/4. A quarter note gets one beat.</p><div id="rows"></div></div>
-<div class="bakery"><h2>Pizza cookie</h2><button id="cookie" aria-label="Cut every cookie slice in half"></button><div><button id="join">Join pairs</button> <button id="cut">Cut in half</button></div><p id="fraction" role="status"></p></div></div>
-<figure class="rhythm-score" id="slice-staff" data-zoomable><img alt=""><figcaption></figcaption></figure>
-<button id="hear">Hear this row</button> <label>Tempo <select id="tempo"><option>60</option><option selected>84</option><option>108</option></select> BPM</label></section>
-<section><h2>Read the time signature</h2>
-<p>The top number tells how many note units fill a bar. The bottom number names the unit. Each box starts on an accent. Tap the numbered counts inside it.</p>
-<div class="groove-tools"><label>Meter <select id="meter-choice"></select></label><button id="hear-meter">Hear two bars</button></div>
-<figure class="rhythm-score" id="meter-staff" data-zoomable><img alt=""><figcaption></figcaption></figure>
-<div class="meter-example"><div id="written-meter" aria-hidden="true"><b></b><b></b></div><div id="meter-groups"></div></div>
-<p id="meter-guide"></p><details><summary>Why do 3/4 and 6/8 feel different?</summary><p>Both bars contain six eighth notes. In 3/4, clap them in pairs: ONE-and TWO-and THREE-and. In 6/8, clap them in threes: ONE-la-li TWO-la-li. Tap your foot on each capitalized number.</p></details></section>
-<section><h2>Feel the dot</h2><p>A dot adds half the note’s own length. Tap your foot on each number and sing “daa” until the next attack.</p><label>Compare <select id="pair"><option>Quarter + quarter</option><option>Dotted quarter + eighth</option><option>Dotted eighth + sixteenth</option></select></label> <button id="demo">Listen</button><figure class="rhythm-score" id="dot-staff" data-zoomable><img alt=""><figcaption></figcaption></figure>
-<div id="lengths" aria-label="Relative note durations"></div><p id="count"></p></section>
-<section><h2>Inside the groove</h2><p>These grooves use 4/4. Each column is one equal slice of time. Read across to follow one instrument. Read down to see which sounds land together.</p>
-<div class="groove-tools"><label>Groove <select id="groove"><option>Rock backbeat</option><option>Shuffle</option><option>Syncopated funk</option></select></label>
-<label>Practice <select id="practice"><option>Full kit</option><option>Clap the snare</option><option>Fill the missing snare</option></select></label>
-<button id="play-groove">Play 4 bars</button></div>
-<figure class="rhythm-score" id="groove-staff" data-zoomable><img alt=""><figcaption></figcaption></figure>
-<div id="score" role="table" aria-label="One bar of drum hits"></div><p id="coach"></p><p id="task"></p></section>
-<section><h2>Rhythm clap-along</h2><p>Listen for one bar, then echo it for one bar. Clap with the class or tap the pad once per clap to score your timing. The low click keeps the beat.</p>
-<label>Pattern <select id="level"><option>Steady pulse</option><option>Offbeat echo</option><option>Dotted challenge</option></select></label> <button id="start">Start round</button>
-<figure class="rhythm-score" id="echo-staff" data-zoomable><img alt=""><figcaption></figcaption></figure>
-<div class="meter" aria-hidden="true"><i></i><i></i><i></i><i></i></div><button id="pad" disabled>Clap · Space</button><p id="result" role="status">Ready to listen.</p></section><button id="stop" hidden>Stop playback</button><footer>Music symbols from Bravura · Steinberg · <a href="../../../assets/fonts/BRAVURA-LICENSE.txt">SIL Open Font License</a></footer></main><script src="../../../assets/js/theme-registry.js"></script>
-<script src="../../../assets/js/nav-mobile.js"></script>
 
-<script src="../../../assets/js/lesson-print-button.js"></script>
-</body></html>
+  <main id="main-content" class="rv-shell">
+    <section id="rhythm-studio" class="rv-studio creation-app" data-creation-app data-creation-fit aria-labelledby="rv-studio-title">
+      <div id="rv-studio-primary" class="rv-primary" data-creation-primary>
+        <div class="rv-studio-bar">
+          <div class="rv-studio-title-group">
+            <h2 id="rv-studio-title">Rhythm Values Studio</h2>
+            <span id="rv-status" class="rv-status" role="status" aria-live="polite">Quarter notes · 4 per bar</span>
+          </div>
+        </div>
+
+        <div class="rv-tabs" role="tablist" aria-label="Rhythm studio tools">
+          <button type="button" class="rv-tab" id="tab-pyramid" role="tab" aria-selected="true" aria-controls="panel-pyramid">Pizza &amp; Pyramid</button>
+          <button type="button" class="rv-tab" id="tab-builder" role="tab" aria-selected="false" aria-controls="panel-builder" tabindex="-1">Build a Bar</button>
+          <button type="button" class="rv-tab" id="tab-meter" role="tab" aria-selected="false" aria-controls="panel-meter" tabindex="-1">Time Signatures</button>
+          <button type="button" class="rv-tab" id="tab-dots" role="tab" aria-selected="false" aria-controls="panel-dots" tabindex="-1">Dots &amp; Ties</button>
+          <button type="button" class="rv-tab" id="tab-grooves" role="tab" aria-selected="false" aria-controls="panel-grooves" tabindex="-1">Drum Grooves</button>
+          <button type="button" class="rv-tab" id="tab-echo" role="tab" aria-selected="false" aria-controls="panel-echo" tabindex="-1">Clap Echo</button>
+        </div>
+
+        <div class="rv-transport" aria-label="Playback controls">
+          <button type="button" id="rv-play" class="rv-btn rv-btn-primary">▶ Hear row</button>
+          <button type="button" id="rv-stop" class="rv-btn" hidden>■ Stop <small>Esc</small></button>
+          <label class="rv-toggle"><input type="checkbox" id="rv-loop" /> <span>Loop</span></label>
+          <label class="rv-tempo-wrap" for="tempo">
+            <span>Tempo</span>
+            <input id="tempo" type="range" min="50" max="144" step="2" value="84" />
+            <output id="tempo-out" for="tempo">84 BPM</output>
+          </label>
+          <button type="button" id="rv-tap-tempo" class="rv-btn">Tap BPM</button>
+          <label class="rv-select-wrap" for="rv-sound">
+            <span>Sound</span>
+            <select id="rv-sound">
+              <option value="piano">Piano</option>
+              <option value="xylophone">Marimba</option>
+              <option value="woodblock">Woodblock</option>
+              <option value="organ">Organ</option>
+            </select>
+          </label>
+          <label class="rv-toggle"><input type="checkbox" id="rv-metronome" checked /> <span>Click</span></label>
+        </div>
+
+        <div class="rv-panels">
+          <section id="panel-pyramid" class="rv-panel" role="tabpanel" aria-labelledby="tab-pyramid">
+            <div class="rv-pyramid-grid">
+              <div class="rv-pyramid-col">
+                <div class="rv-subbar">
+                  <span class="rv-sublabel">Pick a row · 1 bar of 4/4</span>
+                  <button type="button" id="rv-rest-toggle" class="rv-btn rv-btn-sm" aria-pressed="false">Show rests</button>
+                </div>
+                <div id="rows" class="rv-rows" role="group" aria-label="Note value rows"></div>
+              </div>
+              <div class="rv-bakery">
+                <svg id="cookie-svg" viewBox="0 0 220 220" role="img" aria-label="Pizza cookie divided into musical note fractions"></svg>
+                <div class="rv-cookie-actions">
+                  <button type="button" id="join" class="rv-btn rv-btn-sm">− Join pairs</button>
+                  <button type="button" id="cut" class="rv-btn rv-btn-sm">+ Cut in half</button>
+                </div>
+                <p id="fraction" class="rv-fraction" role="status"></p>
+              </div>
+            </div>
+            <div class="rv-score-wrap">
+              <figure class="rhythm-score" id="slice-staff" data-zoomable data-lightbox-group="rhythm-scores"><img alt="" /><figcaption></figcaption></figure>
+              <span class="rv-playhead" aria-hidden="true"></span>
+            </div>
+          </section>
+
+          <section id="panel-builder" class="rv-panel" role="tabpanel" aria-labelledby="tab-builder" hidden>
+            <div class="rv-panel-bar">
+              <label class="rv-field">
+                <span>Meter</span>
+                <select id="b-meter">
+                  <option value="4/4">4/4</option>
+                  <option value="3/4">3/4</option>
+                  <option value="6/8">6/8</option>
+                </select>
+              </label>
+              <label class="rv-field">
+                <span>Preset</span>
+                <select id="b-preset">
+                  <option value="custom">Custom</option>
+                  <option value="march">March (4/4)</option>
+                  <option value="syncopated">Pop syncopation (4/4)</option>
+                  <option value="dotted">Dotted march (4/4)</option>
+                  <option value="waltz">Waltz bounce (3/4)</option>
+                  <option value="jig">Jig sway (6/8)</option>
+                </select>
+              </label>
+              <button type="button" id="b-undo" class="rv-btn rv-btn-sm">Undo</button>
+              <button type="button" id="b-clear" class="rv-btn rv-btn-sm">Clear</button>
+              <button type="button" id="b-to-echo" class="rv-btn rv-btn-sm rv-btn-accent">Clap this →</button>
+            </div>
+            <div id="b-palette" class="rv-palette" role="group" aria-label="Add notes and rests to your bar"></div>
+            <div class="rv-budget-row">
+              <div class="rv-budget-track" aria-hidden="true"><div id="b-budget-fill" class="rv-budget-fill"></div></div>
+              <span id="b-budget-text" class="rv-budget-text" role="status">0 of 4 beats used</span>
+            </div>
+            <div id="b-tokens" class="rv-tokens" role="group" aria-label="Notes in your bar"></div>
+            <div class="rv-score-wrap">
+              <figure class="rhythm-score" id="builder-staff" data-zoomable data-lightbox-group="rhythm-scores"><img alt="" /><figcaption></figcaption></figure>
+              <span class="rv-playhead" aria-hidden="true"></span>
+            </div>
+          </section>
+
+          <section id="panel-meter" class="rv-panel" role="tabpanel" aria-labelledby="tab-meter" hidden>
+            <div class="rv-panel-bar">
+              <label class="rv-field">
+                <span>Meter</span>
+                <select id="meter-choice"></select>
+              </label>
+              <label class="rv-field" id="meter-grouping-wrap" hidden>
+                <span>Grouping</span>
+                <select id="meter-grouping"></select>
+              </label>
+              <button type="button" id="meter-compare" class="rv-btn rv-btn-sm">Compare 3/4 ↔ 6/8</button>
+              <button type="button" id="hear-meter" class="rv-btn rv-btn-sm rv-btn-accent">▶ Hear 2 bars</button>
+            </div>
+            <div class="meter-example">
+              <div id="written-meter" aria-hidden="true"><b></b><b></b></div>
+              <div id="meter-groups"></div>
+            </div>
+            <p id="meter-guide" class="rv-guide"></p>
+            <div class="rv-score-wrap">
+              <figure class="rhythm-score" id="meter-staff" data-zoomable data-lightbox-group="rhythm-scores"><img alt="" /><figcaption></figcaption></figure>
+              <span class="rv-playhead" aria-hidden="true"></span>
+            </div>
+          </section>
+
+          <section id="panel-dots" class="rv-panel" role="tabpanel" aria-labelledby="tab-dots" hidden>
+            <div class="rv-panel-bar">
+              <label class="rv-field">
+                <span>Compare</span>
+                <select id="pair">
+                  <option value="qq">Quarter + quarter</option>
+                  <option value="dqe">Dotted quarter + eighth</option>
+                  <option value="des">Dotted eighth + sixteenth</option>
+                  <option value="dhq">Dotted half + quarter</option>
+                  <option value="tie">Tied quarter + eighth (= dotted quarter)</option>
+                </select>
+              </label>
+              <button type="button" id="demo" class="rv-btn rv-btn-sm rv-btn-accent">▶ Listen</button>
+            </div>
+            <div id="lengths" class="rv-lengths" aria-label="Relative note durations"></div>
+            <div id="dot-ticks" class="rv-dot-ticks" aria-hidden="true"></div>
+            <p id="count" class="rv-guide"></p>
+            <div class="rv-score-wrap">
+              <figure class="rhythm-score" id="dot-staff" data-zoomable data-lightbox-group="rhythm-scores"><img alt="" /><figcaption></figcaption></figure>
+              <span class="rv-playhead" aria-hidden="true"></span>
+            </div>
+          </section>
+
+          <section id="panel-grooves" class="rv-panel" role="tabpanel" aria-labelledby="tab-grooves" hidden>
+            <div class="rv-panel-bar">
+              <label class="rv-field">
+                <span>Groove</span>
+                <select id="groove">
+                  <option value="rock">Rock backbeat</option>
+                  <option value="shuffle">Shuffle</option>
+                  <option value="funk">Syncopated funk</option>
+                  <option value="tresillo">Tresillo / Pop</option>
+                </select>
+              </label>
+              <label class="rv-field">
+                <span>Practice</span>
+                <select id="practice">
+                  <option value="full">Full kit</option>
+                  <option value="solo">Solo snare</option>
+                  <option value="mute">Mute snare — clap it!</option>
+                </select>
+              </label>
+              <button type="button" id="play-groove" class="rv-btn rv-btn-sm rv-btn-accent">▶ Play 4 bars</button>
+              <button type="button" id="groove-reset" class="rv-btn rv-btn-sm" hidden>Reset edits</button>
+            </div>
+            <div id="score" role="grid" aria-label="One bar of editable drum hits"></div>
+            <p id="coach" class="rv-guide"></p>
+            <p id="task" class="rv-subnote"></p>
+            <div class="rv-score-wrap">
+              <figure class="rhythm-score" id="groove-staff" data-zoomable data-lightbox-group="rhythm-scores"><img alt="" /><figcaption></figcaption></figure>
+              <span class="rv-playhead" aria-hidden="true"></span>
+            </div>
+          </section>
+
+          <section id="panel-echo" class="rv-panel" role="tabpanel" aria-labelledby="tab-echo" hidden>
+            <div class="rv-panel-bar">
+              <label class="rv-field">
+                <span>Pattern</span>
+                <select id="level">
+                  <option value="0">Steady pulse</option>
+                  <option value="1">Eighth-note bounce</option>
+                  <option value="2">Offbeat echo</option>
+                  <option value="3">Dotted challenge</option>
+                  <option value="4">Syncopated groove</option>
+                  <option value="5">Sixteenth sprint</option>
+                </select>
+              </label>
+              <button type="button" id="start" class="rv-btn rv-btn-sm rv-btn-accent">▶ Start round</button>
+              <span id="echo-streak" class="rv-streak" aria-live="polite"></span>
+            </div>
+            <div class="rv-echo-stage">
+              <div class="rv-echo-meta">
+                <div class="meter" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+                <span id="echo-phase" class="rv-echo-phase">Idle</span>
+              </div>
+              <button type="button" id="pad" disabled>Clap · Space</button>
+              <div id="echo-timeline" class="rv-echo-timeline" aria-hidden="true"></div>
+            </div>
+            <p id="result" class="rv-guide" role="status">Ready to listen. Press Start round, listen for 1 bar, then echo on Space or the Clap pad.</p>
+            <div class="rv-score-wrap">
+              <figure class="rhythm-score" id="echo-staff" data-zoomable data-lightbox-group="rhythm-scores"><img alt="" /><figcaption></figcaption></figure>
+              <span class="rv-playhead" aria-hidden="true"></span>
+            </div>
+          </section>
+        </div>
+      </div>
+    </section>
+
+    <header class="rv-lesson-header">
+      <a class="rv-back" href="../../../steam-lessons.html#module-music">← Music lessons</a>
+      <p class="rv-eyebrow">MUSIC THEORY · RHYTHM &amp; METER</p>
+      <h1>Rhythm Values</h1>
+      <p class="rv-lede">Slice one bar into musical fractions, compose your own rhythms, compare simple and compound meters, feel dots and ties, edit drum grooves, and test your timing by ear.</p>
+    </header>
+
+    <section class="rv-section rv-reference" aria-labelledby="ref-title">
+      <h2 id="ref-title">Note &amp; Rest Values Chart (in 4/4 time)</h2>
+      <p>Each step down the chart cuts the sound (or silence) exactly in half. Click <strong>Hear</strong> on any row to audition one full bar at your studio tempo.</p>
+      <div class="rv-table-wrap">
+        <table class="rv-table">
+          <thead>
+            <tr>
+              <th>Note</th>
+              <th>Rest</th>
+              <th>Name (US / UK)</th>
+              <th>Beats in 4/4</th>
+              <th>Fraction of bar</th>
+              <th>How to count</th>
+              <th>Preview</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="rv-glyph-cell" aria-label="Whole note">&#xE1D2;</td>
+              <td class="rv-glyph-cell" aria-label="Whole rest">&#xE4E3;</td>
+              <td>Whole / Semibreve</td>
+              <td>4 beats</td>
+              <td>1/1</td>
+              <td>1 (hold 2, 3, 4)</td>
+              <td><button type="button" class="rv-btn rv-btn-sm" data-preview-beats="4">▶ Hear</button></td>
+            </tr>
+            <tr>
+              <td class="rv-glyph-cell" aria-label="Half note">&#xE1D3;</td>
+              <td class="rv-glyph-cell" aria-label="Half rest">&#xE4E4;</td>
+              <td>Half / Minim</td>
+              <td>2 beats</td>
+              <td>1/2</td>
+              <td>1 (2) · 3 (4)</td>
+              <td><button type="button" class="rv-btn rv-btn-sm" data-preview-beats="2">▶ Hear</button></td>
+            </tr>
+            <tr>
+              <td class="rv-glyph-cell" aria-label="Quarter note">&#xE1D5;</td>
+              <td class="rv-glyph-cell" aria-label="Quarter rest">&#xE4E5;</td>
+              <td>Quarter / Crotchet</td>
+              <td>1 beat</td>
+              <td>1/4</td>
+              <td>1 · 2 · 3 · 4</td>
+              <td><button type="button" class="rv-btn rv-btn-sm" data-preview-beats="1">▶ Hear</button></td>
+            </tr>
+            <tr>
+              <td class="rv-glyph-cell" aria-label="Eighth note">&#xE1D7;</td>
+              <td class="rv-glyph-cell" aria-label="Eighth rest">&#xE4E6;</td>
+              <td>Eighth / Quaver</td>
+              <td>1/2 beat</td>
+              <td>1/8</td>
+              <td>1 &amp; 2 &amp; 3 &amp; 4 &amp;</td>
+              <td><button type="button" class="rv-btn rv-btn-sm" data-preview-beats="0.5">▶ Hear</button></td>
+            </tr>
+            <tr>
+              <td class="rv-glyph-cell" aria-label="Sixteenth note">&#xE1D9;</td>
+              <td class="rv-glyph-cell" aria-label="Sixteenth rest">&#xE4E7;</td>
+              <td>Sixteenth / Semiquaver</td>
+              <td>1/4 beat</td>
+              <td>1/16</td>
+              <td>1 e &amp; a 2 e &amp; a …</td>
+              <td><button type="button" class="rv-btn rv-btn-sm" data-preview-beats="0.25">▶ Hear</button></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="rv-section rv-concepts" aria-labelledby="concepts-title">
+      <h2 id="concepts-title">Four Core Ideas</h2>
+      <div class="rv-concept-grid">
+        <article class="rv-card">
+          <h3>1. The Halving Tree (Powers of Two)</h3>
+          <p>Every standard note value splits into two equal pieces of the next smaller value: 1 whole = 2 halves = 4 quarters = 8 eighths = 16 sixteenths. Notice why the UK names match fractions—a quarter note is literally 1/4 of a 4/4 bar.</p>
+          <button type="button" class="rv-btn rv-btn-sm rv-jump-btn" data-jump-tab="pyramid" data-jump-action="cut-tree">Explore in Pizza &amp; Pyramid ↑</button>
+        </article>
+        <article class="rv-card">
+          <h3>2. Why 3/4 and 6/8 Feel Different</h3>
+          <p>Both 3/4 and 6/8 contain six eighth notes per bar, yet they dance differently. In <strong>3/4 (simple triple)</strong>, eighths group in pairs: <em>ONE-and TWO-and THREE-and</em>. In <strong>6/8 (compound duple)</strong>, eighths group in threes: <em>ONE-la-li TWO-la-li</em>.</p>
+          <button type="button" class="rv-btn rv-btn-sm rv-jump-btn" data-jump-tab="meter" data-jump-action="compare-34-68">Compare 3/4 &amp; 6/8 in Studio ↑</button>
+        </article>
+        <article class="rv-card">
+          <h3>3. Dots Multiply by 1.5 (and Ties Cross Lines)</h3>
+          <p>A dot after a notehead adds half of that note's own duration: 1 + 0.5 = 1.5 beats for a dotted quarter, or 0.5 + 0.25 = 0.75 for a dotted eighth. A <strong>tie</strong> connects two notes of the same pitch into one unbroken sound—so a quarter tied to an eighth lasts the exact same 1.5 beats.</p>
+          <button type="button" class="rv-btn rv-btn-sm rv-jump-btn" data-jump-tab="dots" data-jump-action="tied">Hear Dot vs. Tie ↑</button>
+        </article>
+        <article class="rv-card">
+          <h3>4. Reading Drum Grooves &amp; Syncopation</h3>
+          <p>On a rhythm grid, read horizontally to follow one voice (hi-hat, snare, or kick) and vertically to see which hits lock together. Placing an accent between main beats—like the kick on the <em>a</em> of 2 in funk—creates syncopation.</p>
+          <button type="button" class="rv-btn rv-btn-sm rv-jump-btn" data-jump-tab="grooves" data-jump-action="mute-snare">Try Mute-Snare Challenge ↑</button>
+        </article>
+      </div>
+    </section>
+
+    <section class="rv-section rv-challenges" aria-labelledby="challenges-title">
+      <h2 id="challenges-title">Classroom &amp; Practice Challenges</h2>
+      <div class="rv-challenge-grid">
+        <article class="rv-card">
+          <h3>Challenge A · Compose &amp; Echo</h3>
+          <p>Open <strong>Build a Bar</strong>, fill four beats using at least one dotted note and one rest, then click <strong>Clap this →</strong> to test your own rhythm in Clap Echo.</p>
+          <button type="button" class="rv-btn rv-btn-sm rv-jump-btn" data-jump-tab="builder" data-jump-action="dotted-preset">Open Build a Bar ↑</button>
+        </article>
+        <article class="rv-card">
+          <h3>Challenge B · Asymmetric 7/8</h3>
+          <p>Switch <strong>Time Signatures</strong> to 7/8 and toggle between <code>2 + 2 + 3</code> and <code>3 + 2 + 2</code>. Tap your foot only on the numbered accent boxes.</p>
+          <button type="button" class="rv-btn rv-btn-sm rv-jump-btn" data-jump-tab="meter" data-jump-action="meter-78">Try 7/8 Meter ↑</button>
+        </article>
+        <article class="rv-card">
+          <h3>Challenge C · Build a Tresillo Groove</h3>
+          <p>In <strong>Drum Grooves</strong>, load Tresillo / Pop or click the grid cells directly to turn Rock into a custom groove—watch the staff notation update live.</p>
+          <button type="button" class="rv-btn rv-btn-sm rv-jump-btn" data-jump-tab="grooves" data-jump-action="tresillo">Edit Drum Groove ↑</button>
+        </article>
+        <article class="rv-card">
+          <h3>Challenge D · Beat the Sixteenth Sprint</h3>
+          <p>Test your steady internal clock in <strong>Clap Echo</strong>. Aim for 100% Spot-On hits on Dotted challenge before tackling Sixteenth sprint.</p>
+          <button type="button" class="rv-btn rv-btn-sm rv-jump-btn" data-jump-tab="echo" data-jump-action="dotted-echo">Launch Clap Echo ↑</button>
+        </article>
+      </div>
+    </section>
+
+    <footer class="rv-footer">
+      Music symbols from Bravura · Steinberg · <a href="../../../assets/fonts/BRAVURA-LICENSE.txt">SIL Open Font License</a>
+    </footer>
+  </main>
+
+  <script src="../../../assets/js/audio-kit.js"></script>
+  <script src="../../../assets/js/music-synth.js"></script>
+  <script src="../../../assets/js/drum-engine.js"></script>
+  <script src="../../../assets/js/rhythm-notation.js"></script>
+  <script src="../../../assets/js/rhythm-values.js"></script>
+  <script src="../../../assets/js/creation-app.js"></script>
+  <script src="../../../assets/js/photo-lightbox.js"></script>
+  <script src="../../../assets/js/music-family.js"></script>
+  <script src="../../../assets/js/theme-registry.js"></script>
+  <script src="../../../assets/js/nav-mobile.js"></script>
+  <script src="../../../assets/js/lesson-print-button.js"></script>
+</body>
+</html>

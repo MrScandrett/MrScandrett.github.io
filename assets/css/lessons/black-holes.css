@@ -1,0 +1,819 @@
+/* SpaceEngine-inspired Relativistic Black Hole Observatory & Astrophysics Field Guide */
+
+.bh-deck {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  height: clamp(460px, calc(100vh - 148px), 650px);
+  min-height: 460px;
+  background: #020307;
+  color: #f4f7ff;
+  border: 1px solid #33465e;
+  border-radius: 12px;
+  margin-top: 8px;
+}
+
+.bh-deck.is-full {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  height: 100vh;
+  height: 100dvh;
+  margin-top: 0;
+  border: 0;
+  border-radius: 0;
+}
+
+.bh-deck:fullscreen {
+  width: 100vw;
+  height: 100vh;
+  margin-top: 0;
+  border: 0;
+  border-radius: 0;
+}
+
+.bh-stage {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 48%, #0b1322 0%, #020307 72%);
+}
+
+#bh-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: none;
+  outline: none;
+}
+
+.bh-deck.is-dragging #bh-canvas {
+  cursor: grabbing;
+}
+
+#bh-canvas:focus-visible {
+  box-shadow: inset 0 0 0 2px #ffd48a;
+}
+
+.bh-anatomy-overlay {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.bh-header {
+  position: relative;
+  z-index: 3;
+  padding: 16px 22px;
+  max-width: 540px;
+  pointer-events: none;
+}
+
+.bh-eyebrow {
+  margin: 0;
+  color: #c2ddf0;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-shadow: 0 1px 10px #000;
+}
+
+.bh-header h1 {
+  color: #ffffff;
+  margin: 0.14em 0 0.12em;
+  font-size: clamp(1.75rem, 3.6vw, 2.9rem);
+  line-height: 1.06;
+  letter-spacing: -0.03em;
+  text-shadow: 0 2px 18px #000;
+}
+
+.bh-scale-line {
+  margin: 0;
+  color: #d9eaf7;
+  font-size: 0.9rem;
+  line-height: 1.4;
+  text-shadow: 0 1px 10px #000;
+}
+
+.bh-drag-hint {
+  margin: 6px 0 0;
+  color: #a9cce3;
+  font-size: 0.76rem;
+  letter-spacing: 0.02em;
+  text-shadow: 0 1px 8px #000;
+}
+
+/* Top-right SpaceEngine Telemetry HUD */
+.bh-hud {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 3;
+  width: min(306px, 39vw);
+  padding: 10px 13px;
+  background: rgba(5, 11, 22, 0.86);
+  border: 1px solid #35577a;
+  border-radius: 9px;
+  backdrop-filter: blur(6px);
+  font-size: 12px;
+  color: #e6f2ff;
+}
+
+.bh-hud-kicker {
+  margin: 0;
+  font: 700 10px/1.3 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #9ec8e6;
+}
+
+.bh-hud-title {
+  margin: 2px 0 6px;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #ffffff;
+  letter-spacing: -0.01em;
+}
+
+.bh-hud dl {
+  margin: 0;
+  display: grid;
+  gap: 3px;
+}
+
+.bh-hud dl > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+  gap: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  padding-top: 3px;
+}
+
+.bh-hud dt {
+  color: #a7c5df;
+}
+
+.bh-hud dd {
+  margin: 0;
+  text-align: right;
+  color: #ffe4ab;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Bottom Control Dock */
+.bh-controls {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 3;
+  width: min(96%, 940px);
+  box-sizing: border-box;
+  background: rgba(8, 17, 32, 0.91);
+  border: 1px solid #456180;
+  border-radius: 10px;
+  padding: 9px 14px;
+  backdrop-filter: blur(8px);
+  display: grid;
+  gap: 8px;
+}
+
+.bh-controls-row {
+  display: grid;
+  grid-template-columns: minmax(175px, 1.15fr) minmax(170px, 1.3fr) minmax(145px, 1fr);
+  align-items: center;
+  gap: 6px 14px;
+}
+
+.bh-control-field {
+  display: grid;
+  gap: 3px;
+}
+
+.bh-control-field label {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #e4f1ff;
+}
+
+.bh-control-field output {
+  color: #a9ddff;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.bh-control-field select {
+  width: 100%;
+  min-height: 34px;
+  background: #14273b;
+  color: #f4f9ff;
+  border: 1px solid #65819d;
+  border-radius: 6px;
+  padding: 5px 8px;
+  font: inherit;
+  font-size: 0.86rem;
+}
+
+.bh-control-field input[type="range"] {
+  width: 100%;
+  min-height: 28px;
+  margin: 0;
+  accent-color: #a9ddff;
+  cursor: pointer;
+}
+
+.bh-controls-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.bh-dock-btn {
+  background: #172b42;
+  color: #edf5ff;
+  border: 1px solid #597696;
+  border-radius: 6px;
+  padding: 6px 11px;
+  min-height: 32px;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.bh-dock-btn:hover {
+  background: #233f60;
+  color: #ffffff;
+}
+
+.bh-dock-btn[aria-pressed="true"] {
+  background: #1c4a75;
+  color: #ffffff;
+  border-color: #88d0ff;
+}
+
+.bh-dock-btn--right {
+  margin-left: auto;
+}
+
+/* Main Field Guide & Labs Shell */
+.bh-shell {
+  max-width: 1080px;
+  margin: 24px auto 0;
+  display: grid;
+  gap: 24px;
+}
+
+.bh-card {
+  background: #0c1626;
+  border: 1px solid #33465e;
+  border-radius: 14px;
+  padding: clamp(20px, 3vw, 30px);
+  color: #edf4ff;
+}
+
+.bh-kicker {
+  margin: 0 0 8px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  color: #a9ddff;
+}
+
+.bh-card h2 {
+  margin: 0 0 10px;
+  font-size: clamp(1.3rem, 2.4vw, 1.75rem);
+  color: #ffffff;
+  letter-spacing: -0.02em;
+}
+
+.bh-card h3 {
+  margin: 0 0 6px;
+  font-size: 1.05rem;
+  color: #ffffff;
+}
+
+.bh-card p,
+.bh-card li {
+  color: #d4e3f3;
+  font-size: 0.96rem;
+  line-height: 1.7;
+  max-width: 74ch;
+}
+
+.bh-target-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.bh-source-link {
+  display: inline-flex;
+  align-items: center;
+  padding: 8px 13px;
+  background: #162844;
+  border: 1px solid #4c6991;
+  border-radius: 8px;
+  color: #c7e7ff;
+  text-decoration: none;
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+.bh-source-link:hover {
+  background: #223b62;
+  color: #ffffff;
+}
+
+.bh-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 16px 0;
+}
+
+.bh-stat {
+  background: #111f36;
+  border: 1px solid #314866;
+  border-radius: 10px;
+  padding: 11px 13px;
+}
+
+.bh-stat span {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #bdd2ea;
+}
+
+.bh-stat strong {
+  display: block;
+  margin-top: 4px;
+  font-size: 1rem;
+  color: #ffe2a8;
+  font-variant-numeric: tabular-nums;
+}
+
+.bh-prompt-box {
+  margin: 16px 0 0;
+  padding: 13px 16px;
+  background: #122139;
+  border-left: 4px solid #ffd48a;
+  border-radius: 6px;
+  color: #edf4ff;
+}
+
+.bh-prompt-box p {
+  margin: 0 0 8px;
+  max-width: none;
+}
+
+.bh-prompt-box p:last-child {
+  margin-bottom: 0;
+}
+
+.bh-details {
+  margin-top: 14px;
+  border-left: 3px solid #a9ddff;
+  padding: 12px 18px;
+  background: #111f36;
+  border-radius: 0 8px 8px 0;
+}
+
+.bh-details summary {
+  cursor: pointer;
+  color: #a9ddff;
+  font-weight: 600;
+}
+
+.bh-details p {
+  margin: 10px 0 0;
+}
+
+/* Lab Grid & Canvases */
+.bh-sim-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(270px, 1fr);
+  gap: 18px;
+  align-items: start;
+  margin-top: 14px;
+}
+
+.bh-canvas-wrap {
+  background: #030711;
+  border: 1px solid #314866;
+  border-radius: 12px;
+  overflow: hidden;
+  position: relative;
+}
+
+.bh-canvas-wrap canvas {
+  display: block;
+  width: 100%;
+}
+
+.bh-ray-canvas {
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.bh-lab-panel {
+  background: #111f36;
+  border: 1px solid #314866;
+  border-radius: 12px;
+  padding: 16px;
+  display: grid;
+  gap: 12px;
+}
+
+.bh-ctrl label {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #edf4ff;
+  margin-bottom: 4px;
+}
+
+.bh-ctrl output {
+  color: #ffe2a8;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.bh-ctrl input[type="range"] {
+  width: 100%;
+  accent-color: #a9ddff;
+  cursor: pointer;
+}
+
+.bh-btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.bh-btn {
+  background: #182c48;
+  color: #edf4ff;
+  border: 1px solid #607da3;
+  border-radius: 8px;
+  padding: 9px 13px;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  min-height: 38px;
+}
+
+.bh-btn:hover {
+  background: #233f66;
+}
+
+.bh-btn[aria-pressed="true"],
+.bh-btn[aria-selected="true"],
+.bh-btn.is-active {
+  background: #a9ddff;
+  color: #06101e;
+  border-color: #a9ddff;
+  font-weight: 700;
+}
+
+.bh-readouts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.bh-readout {
+  background: #081120;
+  border: 1px solid #2b4160;
+  border-radius: 8px;
+  padding: 9px 11px;
+}
+
+.bh-readout span {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #bdd2ea;
+}
+
+.bh-readout strong {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.94rem;
+  color: #ffe2a8;
+  font-variant-numeric: tabular-nums;
+}
+
+.bh-note {
+  margin: 4px 0 0;
+  font-size: 0.86rem;
+  line-height: 1.55;
+  color: #cfe0f2;
+  border-left: 3px solid #a9ddff;
+  padding-left: 12px;
+}
+
+/* Lab 2 Visuals Stack (Scale + Dual Clocks) */
+.bh-visual-stack {
+  display: grid;
+  gap: 14px;
+}
+
+.bh-subpanel-label {
+  margin: 0;
+  padding: 10px 14px 0;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #a9ddff;
+}
+
+/* Anatomy Tabbed Explorer */
+.bh-anatomy-grid {
+  display: grid;
+  grid-template-columns: minmax(240px, 0.95fr) minmax(0, 1.15fr);
+  gap: 18px;
+  align-items: center;
+  margin-top: 14px;
+}
+
+.bh-anatomy-detail {
+  background: #111f36;
+  border: 1px solid #314866;
+  border-radius: 12px;
+  padding: 16px;
+}
+
+.bh-anatomy-meta {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 10px 0;
+}
+
+.bh-anatomy-meta div {
+  background: #081120;
+  border: 1px solid #2b4160;
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 0.84rem;
+  color: #d6e4f7;
+}
+
+.bh-anatomy-meta strong {
+  display: block;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #ffe2a8;
+  margin-bottom: 2px;
+}
+
+/* 4-Channel Observational Evidence Grid */
+.bh-channels-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.bh-channel-card {
+  background: #111f36;
+  border: 1px solid #314866;
+  border-top: 3px solid #a9ddff;
+  border-radius: 12px;
+  padding: 15px;
+}
+
+.bh-channel-tag {
+  margin: 0 0 4px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #9ed4ff;
+}
+
+.bh-channel-card h3 {
+  font-size: 1.02rem;
+  color: #ffe2a8;
+  margin: 0 0 6px;
+}
+
+.bh-channel-card p {
+  margin: 0;
+  font-size: 0.89rem;
+  line-height: 1.6;
+  color: #d4e3f3;
+}
+
+/* Mission Debrief Quiz */
+.bh-quiz-item {
+  background: #111f36;
+  border: 1px solid #314866;
+  border-radius: 12px;
+  padding: 14px 16px;
+  margin-top: 12px;
+}
+
+.bh-quiz-item p {
+  margin: 0 0 10px;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.bh-quiz-status {
+  margin: 10px 0 0 !important;
+  font-weight: 500 !important;
+  font-size: 0.88rem !important;
+  color: #cde0f5 !important;
+}
+
+.bh-quiz-status.is-correct {
+  color: #9ff0b9 !important;
+}
+
+.bh-quiz-status.is-wrong {
+  color: #ffc2b8 !important;
+}
+
+.bh-voyage-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.bh-voyage-links a {
+  display: inline-flex;
+  align-items: center;
+  padding: 9px 14px;
+  background: #162844;
+  border: 1px solid #4c6991;
+  border-radius: 8px;
+  color: #c7e7ff;
+  text-decoration: none;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.bh-voyage-links a:hover {
+  background: #223b62;
+  color: #ffffff;
+}
+
+.bh-card .sv-model-note {
+  padding-bottom: 0;
+  margin: 14px 0 0;
+}
+
+/* Responsive Breakpoints */
+@media (max-width: 900px) {
+  .bh-controls-row {
+    grid-template-columns: 1fr 1fr;
+  }
+  .bh-control-field--target {
+    grid-column: 1 / -1;
+  }
+  .bh-sim-grid,
+  .bh-anatomy-grid {
+    grid-template-columns: 1fr;
+  }
+  .bh-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .bh-deck {
+    height: auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .bh-stage {
+    position: relative;
+    height: 360px;
+    order: 1;
+  }
+  .bh-header {
+    padding: 14px 16px 10px;
+    max-width: none;
+    background: #060d18;
+    border-bottom: 1px solid #24374f;
+    order: 0;
+  }
+  .bh-drag-hint {
+    display: none;
+  }
+  .bh-hud {
+    position: static;
+    width: auto;
+    border: 0;
+    border-top: 1px solid #24374f;
+    border-radius: 0;
+    background: #07101f;
+    order: 2;
+  }
+  .bh-controls {
+    position: static;
+    transform: none;
+    width: 100%;
+    border: 0;
+    border-top: 1px solid #355070;
+    border-radius: 0;
+    order: 3;
+    padding: 12px 14px;
+  }
+  .bh-controls-row {
+    grid-template-columns: 1fr;
+  }
+  .bh-dock-btn {
+    min-height: 40px;
+    padding: 8px 12px;
+  }
+  .bh-dock-btn--right {
+    margin-left: 0;
+  }
+  .bh-channels-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 560px) {
+  .bh-stats,
+  .bh-readouts,
+  .bh-anatomy-meta {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media print {
+  .bh-deck {
+    height: 320px !important;
+    background: #ffffff !important;
+    color: #111111 !important;
+    border-color: #cbd5e1 !important;
+  }
+  .bh-header h1,
+  .bh-eyebrow,
+  .bh-scale-line {
+    color: #111111 !important;
+    text-shadow: none !important;
+  }
+  .bh-controls,
+  .bh-drag-hint,
+  .bh-btn-row,
+  .bh-voyage-links,
+  .bh-source-link {
+    display: none !important;
+  }
+  .bh-card,
+  .bh-stat,
+  .bh-channel-card,
+  .bh-anatomy-detail,
+  .bh-quiz-item,
+  .bh-prompt-box,
+  .bh-details,
+  .bh-hud {
+    background: #ffffff !important;
+    color: #111111 !important;
+    border-color: #cbd5e1 !important;
+  }
+  .bh-card p,
+  .bh-card li,
+  .bh-stat span,
+  .bh-hud dt,
+  .bh-channel-card p {
+    color: #222222 !important;
+  }
+  .bh-stat strong,
+  .bh-hud dd,
+  .bh-channel-card h3 {
+    color: #111111 !important;
+  }
+}

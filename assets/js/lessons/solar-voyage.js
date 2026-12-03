@@ -1,6 +1,8 @@
 /* Rounded heliocentric distances, not an ephemeris or spacecraft flight model. */
 (() => {
   'use strict';
+  const route = document.querySelector('.sv-route');
+  if (route) route.insertAdjacentHTML('beforeend', '<a href="heliopause.html">Heliosphere &amp; Heliopause</a><a href="black-holes.html">Black holes</a>');
   const range = document.getElementById('sv-range');
   if (!range) return;
   const initial = range.value;

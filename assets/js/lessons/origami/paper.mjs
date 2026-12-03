@@ -27,7 +27,9 @@ export function foldPanels(panels,fold,angle=180) {
   });
   return [...fixed,...moving.reverse()];
 }
-export function commit(panels,fold) {return foldPanels(panels,fold).map(p=>({points:p.points.map(v=>v.slice(0,2)),face:p.moving?1-p.face:p.face}));}
+// A flap turned over is mirrored, so its corners come back clockwise. Re-order them counter-clockwise:
+// `face` already records that the paper's other side is up, and the renderer reads winding as the paper's front.
+export function commit(panels,fold) {return foldPanels(panels,fold).map(p=>{const points=p.points.map(v=>v.slice(0,2));return {points:p.moving?points.reverse():points,face:p.moving?1-p.face:p.face};});}
 export function validFold(panels,f) {
   if(Math.hypot(f.b[0]-f.a[0],f.b[1]-f.a[1])<.1) return false;
   let positive=0,negative=0;

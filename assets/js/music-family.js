@@ -11,6 +11,7 @@
   var THEORY = [
     { file: 'lessons/music/theory/circle-of-fifths.html', label: 'Circle of Fifths' },
     { file: 'lessons/music/theory/sheet-music-trainer.html', label: 'Sheet Music' },
+    { file: 'lessons/music/theory/rhythm-values.html', label: 'Rhythm Values' },
     { file: 'lessons/music/instruments/piano.html', label: 'Piano' },
     { file: 'lessons/music/theory/music-modes-evolution.html', label: 'Modes' },
     { file: 'lessons/music/theory/chord-progressions.html', label: 'Chord Progressions' },

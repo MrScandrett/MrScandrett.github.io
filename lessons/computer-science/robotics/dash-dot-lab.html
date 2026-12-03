@@ -26,7 +26,7 @@
     <div class="dd-bar">
       <label>Robot <select id="dd-robot"><option value="dash">Dash</option><option value="dot">Dot</option></select></label>
       <button id="dd-connect" type="button">Connect Bluetooth</button>
-      <a id="dd-ipad-app" href="https://apps.apple.com/us/app/bluefy-web-ble-browser/id1492822055" hidden>Get Bluefy for iPad</a>
+      <a id="dd-ipad-app" href="#dd-ipad-path" hidden>Using an iPad?</a>
       <a href="#dd-setup">Connection help</a>
     </div>
   </div>
@@ -214,6 +214,12 @@
       </div>
 
       <p id="dd-dot-help" class="dd-go-dot-banner" hidden>Dot stays in place. Try its lights, eye patterns, emotes, and sounds.</p>
+      <output id="dd-drive-readout" class="dd-go-readout" aria-label="Drive input and command readout">
+        <span><b>Input</b> <span id="dd-ro-input">none</span></span>
+        <span><b>Stick</b> <span id="dd-ro-stick">x 0.00 · y 0.00</span></span>
+        <span><b>Target</b> <span id="dd-ro-target">Simulator</span></span>
+        <span><b>Sending</b> <span id="dd-ro-cmd">stopped</span></span>
+      </output>
 
       <div class="dd-go-controls">
         <div class="dd-go-left-rail">
@@ -365,12 +371,20 @@
   <p>Choose <strong>Dot</strong> and load <strong>Blink signal</strong>. Make a short-short-long flash using eye brightness and wait steps. Have a partner count the pulses. Dot stays in place, so its program uses lights, sound and timing.</p>
   <h2>Free Roam</h2>
   <p>Open <strong>Drive</strong> to steer with dual joysticks or WASD / arrow keys. Drag the left stick to drive and turn, switch between robot-relative and compass 360 steering with the globe toggle, and adjust driving speed with the right dial. Drag the right stick to aim Dash’s head, sweep the rainbow bar to change ear and chest LEDs, choose an eye ring pattern or expression, record custom voice clips with the microphone into slots 1–5, or switch between <strong>Drive</strong>, <strong>Gripper</strong>, and <strong>Launcher</strong> attachments. Connect Dash, select <strong>Bluetooth robot</strong>, and confirm the floor is clear to drive the physical robot.</p>
+  <h2 id="dd-ipad-path">On a school iPad</h2>
+  <p>Safari on iPad can't talk to robots over Bluetooth, so on an iPad everything here runs in the simulator, and that is the whole job: build your sequence in <strong>Block studio</strong>, press <strong>Run simulator</strong>, and fix it until Dash reaches the finish on the mat. Then take your iPad to the robot station. Enter the same steps on the teacher computer and run them on the real Dash while you watch whether it matches the simulator.</p>
+  <ol>
+    <li>Build and test one mission in the simulator. Write down your steps (or screenshot the sequence).</li>
+    <li>Predict: which step will the real robot get wrong first? Surfaces and battery level change distances.</li>
+    <li>At the robot station, compare the real run with the mat and change one number.</li>
+  </ol>
   <h2 id="dd-setup">Connect a classroom robot</h2>
   <ol>
-    <li>On iPad, open the <a href="https://mrscandrett.github.io/lessons/computer-science/robotics/dash-dot-lab.html">published HTTPS lesson</a> in Bluefy. On a computer, use Chrome or Edge over HTTPS or localhost. Turn on Bluetooth and the robot. Close Wonder or Blockly if it is already using the robot.</li>
+    <li>Use a computer with Chrome or Edge over HTTPS or localhost (the published lesson works). Turn on Bluetooth and the robot. Close Wonder or Blockly if it is already using the robot.</li>
     <li>Select Dash or Dot in the editor, then choose <strong>Connect Bluetooth</strong> and pick that robot by name. Start with an eye or color command to confirm you selected the right device.</li>
     <li>For motion, put Dash in a clear floor area away from stairs and edges. Start with one short move and stay within reach. Keep the tab visible while running. <strong>Stop</strong> or <strong>Esc</strong> cancels the sequence and requests a motor stop while connected. If the link drops and Dash keeps moving, use its power button.</li>
   </ol>
+  <p><strong>Check the drive before a class.</strong> In Drive, the readout under the robot shows the input (touch, keys or the gamepad's name), the stick values, the target, and the exact command going out. With the target on <strong>Bluetooth robot</strong>, test one forward, one turn, then let go and confirm Dash stops. If the readout says <em>held</em>, it tells you why (the clear-floor box, or let go of the stick once after connecting). On a Logitech F310, if the stick moves the readout but not Dash, turn the MODE light off; the d-pad also drives.</p>
   <p>The browser sends commands in order over Bluetooth Low Energy. Keep it connected during a run. The mat shows an ideal path during simulation, and live runs do not measure the robot's actual position. Compare a move on two surfaces and change one variable at a time.</p>
   <p>Each robot keeps its own program in this browser. Bluetooth supports one robot at a time. If the picker is unavailable, use the simulator or check the browser's Bluetooth permissions.</p>
   <p>Protocol references: <a href="https://maissan.net/articles/dash-and-dot/3">Connecting to Dash or Dot</a> and <a href="https://www.robopenguins.com/reverse-dash/">Dash command reference</a>.</p>

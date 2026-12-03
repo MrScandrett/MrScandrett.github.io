@@ -2790,8 +2790,24 @@
     update();
   }
 
-  initWaterScene();
-  initBenchScene();
-  initGridScene();
+  // Build each instrument as its workspace approaches the viewport.
+  function mountNearby(id, initialize) {
+    var canvas = document.getElementById(id);
+    if (!canvas) return;
+    if (!window.IntersectionObserver) {
+      initialize();
+      return;
+    }
+    var observer = new IntersectionObserver(function (entries) {
+      if (!entries.some(function (entry) { return entry.isIntersecting; })) return;
+      observer.disconnect();
+      initialize();
+    }, { rootMargin: '400px' });
+    observer.observe(canvas);
+  }
+
+  mountNearby('we-water-canvas', initWaterScene);
+  mountNearby('we-mat-canvas', initBenchScene);
+  mountNearby('we-grid-canvas', initGridScene);
   initLemonStack();
 })();

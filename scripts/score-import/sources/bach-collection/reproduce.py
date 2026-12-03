@@ -19,6 +19,7 @@ python = os.environ.get('PYTHON', sys.executable)
 labels = {'bach-air-score': 'Violin I,Violin II,Viola,Continuo',
           'ToccataFugue': 'Manual I,Manual II,Pedal',
           'Sheep': 'Flute 1,Flute 2,Soprano (Pales),Continuo',
+          'O_Haupt_voll_Blut': 'Soprano and alto,Tenor and bass',
           'crab': 'Violin I · forwards,Violin II · backwards',
           'jesu': 'Soprano and alto,Tenor and bass,Keyboard right hand,Keyboard left hand'}
 entries = sorted(p for p in HERE.rglob('*.ly') if p.stem not in
