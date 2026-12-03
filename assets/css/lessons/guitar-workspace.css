@@ -72,17 +72,26 @@
 .tech-options-body { max-height: 30dvh; overflow: auto; padding: .4rem; }
 .tech-options-body p { font-size: .85rem; margin: .4rem 0; }
 #guitarWorkspace[data-score-view="true"]:is(:fullscreen,.creation-app-expanded) { overflow: hidden; }
-#guitarWorkspace[data-score-view="true"]:is(:fullscreen,.creation-app-expanded) > .iw-panel:not([hidden]) { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-#guitarWorkspace[data-score-view="true"]:is(:fullscreen,.creation-app-expanded) #guitarTechnique { flex: 1; min-height: 0; }
+#guitarWorkspace[data-score-view="true"]:is(:fullscreen,.creation-app-expanded) > .iw-panel:not([hidden]) { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: .25rem .4rem; }
+#guitarWorkspace[data-score-view="true"]:is(:fullscreen,.creation-app-expanded) #guitarTechnique { flex: 1; min-height: 0; gap: .3rem; padding: .25rem !important; }
+#guitarWorkspace[data-score-view="true"]:is(:fullscreen,.creation-app-expanded) .tech-levels { display: none; }
 #guitarWorkspace[data-score-view="true"]:is(:fullscreen,.creation-app-expanded) #techTab { height: 0; }
 @media (max-width: 600px) {
-  #guitarWorkspace[data-score-view="true"] .iw-lesson-link { display: none; }
-  #guitarWorkspace[data-score-view="true"] .iw-navigation { display: flex; flex-wrap: nowrap; flex-basis: auto; }
-  #guitarWorkspace[data-score-view="true"] .iw-navigation label { flex-wrap: nowrap; font-size: .8rem; flex-basis: 0; }
-  #guitarWorkspace[data-score-view="true"] .iw-navigation button { font-size: .8rem; }
-  #guitarWorkspace[data-score-view="true"] .creation-app-fullscreen { padding: .3rem; font-size: .75rem; }
+  #guitarWorkspace[data-score-view="true"] .iw-lesson-link,
+  #guitarWorkspace[data-score-view="true"] .iw-title,
+  #guitarWorkspace[data-score-view="true"] .iw-settings .iw-long { display: none; }
+  #guitarWorkspace[data-score-view="true"] > .creation-app-toolbar { flex-wrap: wrap; gap: .3rem; }
+  #guitarWorkspace[data-score-view="true"] .iw-navigation { display: flex; flex-wrap: wrap; gap: .25rem; flex: 1 1 auto; }
+  #guitarWorkspace[data-score-view="true"] .iw-navigation button { font-size: .8rem; padding: .25rem .45rem; min-height: 40px; }
+  #guitarWorkspace[data-score-view="true"] .creation-app-fullscreen { padding: .3rem .45rem; font-size: .78rem; min-height: 40px; }
+  #guitarWorkspace[data-score-view="true"]:is(:fullscreen,.creation-app-expanded) > .creation-app-toolbar { flex-wrap: nowrap; gap: .25rem; padding: .25rem .4rem; }
+  #guitarWorkspace[data-score-view="true"]:is(:fullscreen,.creation-app-expanded) .iw-navigation { flex-wrap: nowrap; }
+  #guitarWorkspace[data-score-view="true"]:is(:fullscreen,.creation-app-expanded) .iw-navigation button { min-height: 36px; font-size: .75rem; padding: .2rem .4rem; }
+  #guitarWorkspace[data-score-view="true"]:is(:fullscreen,.creation-app-expanded) .creation-app-fullscreen { flex: 0 0 70px; line-height: 1.1; min-height: 36px; font-size: .75rem; padding: .2rem .35rem; }
+  .tech-toolbar { gap: .25rem; }
   .tech-toolbar label:first-child { flex-basis: 100%; }
-  #guitarTechnique .tech-toolbar :is(button,input) { font-size: .75rem; }
+  #guitarTechnique .tech-toolbar :is(button,input) { font-size: .75rem; padding-inline: .35rem; }
+  #guitarTechnique .tech-toolbar input { width: 3rem; }
 }
 @media print {
   #guitarTechnique :is(.tech-toolbar,.tech-footer) { display: none; }
@@ -91,17 +100,6 @@
 }
 #guitarTechnique > .music-section-navigation { display: none; }
 #guitarTechnique .tech-toolbar select { width: 0; }
-@media (max-width: 600px) {
-  #guitarWorkspace[data-score-view="true"] > .creation-app-toolbar { flex-wrap: nowrap; gap: .25rem; }
-  #guitarWorkspace[data-score-view="true"] .iw-navigation label { font-size: 0; gap: 0; }
-  #guitarWorkspace[data-score-view="true"] .iw-navigation select { font-size: .75rem; width: 0; }
-  #guitarWorkspace[data-score-view="true"] .iw-navigation button { font-size: 0; padding: .25rem; }
-  #guitarWorkspace[data-score-view="true"] .iw-navigation button::after { content: 'Stop'; font-size: .75rem; }
-  #guitarWorkspace[data-score-view="true"] .creation-app-fullscreen { flex: 0 0 70px; line-height: 1.1; }
-  #guitarTechnique .tech-toolbar { gap: .25rem; }
-  #guitarTechnique .tech-toolbar :is(button,input) { font-size: .7rem; padding-inline: .35rem; }
-  #guitarTechnique .tech-toolbar input { width: 3rem; }
-}
 
 /* Chord reference: put the playable library ahead of the lesson prose. */
 #guitarWorkspace[data-library-view="true"] > .iw-guide { display: none; }
@@ -129,3 +127,6 @@
 .tech-plan summary { cursor: pointer; padding: .3rem 0; font-weight: 600; }
 .tech-plan[open] { flex: 1 1 100%; }
 @media print { #guitarTechnique .tech-levels, #guitarTechnique .tech-plan { display: none; } }
+
+/* Prevent 38px page jump when focus leaves the hidden Jump-to menu onto a workspace button. */
+#guitarWorkspace .iw-navigation .iw-jump:focus-within { position: absolute; left: 0; top: 100%; z-index: 70; padding: .35rem .55rem; border: 1px solid currentColor; border-radius: 8px; background: var(--bg); box-shadow: 0 8px 20px rgba(0, 0, 0, .18); }

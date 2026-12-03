@@ -7,30 +7,51 @@
     const T = window.ViolinTheory;
     const get = id => document.getElementById('vt' + id);
     const status = get('Status'), notes = get('Notes');
-    let sequence = [], cursor = 0, timer = null;
+    let sequence = [], cursor = 0, timer = null, activeIndex = -1;
+    const miniStaff = get('MiniStaff');
+    function drawMiniStaff() {
+      if (!miniStaff || !window.MusicNotation || !sequence.length) return;
+      const MN = window.MusicNotation;
+      const space = 8, bottom = 50, stepPx = space / 2;
+      const colW = 24, x0 = 38;
+      const width = Math.max(220, x0 + sequence.length * colW + 14);
+      let svg = '<svg viewBox="0 0 ' + width + ' 76" role="img" aria-label="Exercise staff">';
+      for (let li = 0; li < 5; li++) {
+        const y = bottom - li * space;
+        svg += '<line x1="8" x2="' + (width - 6) + '" y1="' + y + '" y2="' + y + '" stroke="currentColor" stroke-width="0.9" opacity="0.55"/>';
+      }
+      svg += MN.clef('treble', 12, bottom, stepPx);
+      sequence.forEach((n, idx) => {
+        const x = x0 + idx * colW;
+        const p = MN.parsePitch(n.name) || MN.fromMidi(n.midi);
+        const step = p.diatonic - MN.clefs.treble.bottom;
+        const y = bottom - step * stepPx;
+        const isCurrent = idx === activeIndex;
+        MN.ledgerSteps(step).forEach(s => {
+          const ly = bottom - s * stepPx;
+          svg += '<line x1="' + (x - 8) + '" x2="' + (x + 8) + '" y1="' + ly + '" y2="' + ly + '" stroke="currentColor" stroke-width="1"/>';
+        });
+        const col = isCurrent ? '#0066cc' : '#1d1d1f';
+        svg += '<g style="color:' + col + '">' + MN.note(x, y, space, 1, false, step < 4, isCurrent ? 'is-on' : '', step % 2 === 0);
+        if (MN.preferredHead) svg += MN.preferredHead(p, x, y, 1, space, 'mn-nhead');
+        if (p.a) svg += MN.accidental(p.a, x - 11, y, space);
+        svg += '</g>';
+      });
+      svg += '</svg>';
+      miniStaff.innerHTML = svg;
+    }
+    if (window.MusicNotation?.onPreferencesChange) window.MusicNotation.onPreferencesChange(drawMiniStaff);
+
     function stop() {
       clearTimeout(timer); timer = null;
       if (cursor >= sequence.length) cursor = 0;
+      activeIndex = -1;
       get('Play').textContent = 'Play exercise';
       window.dispatchEvent(new Event('violin-technique-stop'));
       notes.querySelectorAll('[aria-current]').forEach(n => n.removeAttribute('aria-current'));
+      drawMiniStaff();
       status.textContent = 'Paused. Choose a note, continue, or change the activity.';
     }
-    const views = [...document.querySelectorAll('[data-vln-view]')];
-    function selectView(selected) {
-      views.forEach(button => {
-        const active = button === selected;
-        button.setAttribute('aria-pressed', String(active));
-        button.classList.toggle('is-active', active);
-        document.getElementById(button.dataset.vlnView).hidden = !active;
-      });
-    }
-    views.forEach(button => button.addEventListener('click', () => {
-      if (button.getAttribute('aria-pressed') === 'true') return;
-      window.AudioKit?.stopAll();
-      selectView(button);
-    }));
-    selectView(views[0]);
     function location(midi) {
       // Highest available open string avoids unnecessary fourth-finger crossings.
       const string = [...T.STRINGS].reverse().find(s => midi >= s.openMidi && midi <= s.openMidi + 7);
@@ -94,6 +115,7 @@
         notes.append(b);
       });
       status.textContent = sequence.length + ' notes ready. Choose Play exercise or Next note. ↓ down bow · ↑ up bow.';
+      drawMiniStaff();
     }
     function tempo() {
       const value = Math.max(30, Math.min(160, Number(get('Tempo').value) || 60));
@@ -101,10 +123,12 @@
     }
     function show(i) {
       const n = sequence[i];
+      activeIndex = i;
       window.dispatchEvent(new CustomEvent('violin-technique-note', { detail: n }));
       notes.querySelectorAll('button').forEach((b, j) => {
         if (i === j) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
       });
+      drawMiniStaff();
       if (!document.getElementById('vlnMute').checked) window.ViolinFingerboard.Audio.blip(T.freqOfMidi(n.midi), tempo() * .8);
       status.textContent = 'Note ' + (i + 1) + ' / ' + sequence.length + ': ' + n.name + ' · ' + n.label + ' string · finger ' + T.fingerForOffset(n.offset);
     }

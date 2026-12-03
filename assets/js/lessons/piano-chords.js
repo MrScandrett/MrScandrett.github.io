@@ -21,13 +21,23 @@
     { suffix: 'aug', name: 'Augmented', intervals: [0, 4, 8] },
     { suffix: '6', name: 'Major 6th', intervals: [0, 4, 7, 9] },
     { suffix: 'm6', name: 'Minor 6th', intervals: [0, 3, 7, 9] },
+    { suffix: 'm7♭5', name: 'Half-Diminished 7th', intervals: [0, 3, 6, 10] },
+    { suffix: 'dim7', name: 'Diminished 7th', intervals: [0, 3, 6, 9] },
     { suffix: 'add9', name: 'Add 9', intervals: [0, 4, 7, 2] },
+    { suffix: '9', name: 'Dominant 9th', intervals: [0, 4, 7, 10, 2] },
+    { suffix: 'maj9', name: 'Major 9th', intervals: [0, 4, 7, 11, 2] },
+    { suffix: 'm9', name: 'Minor 9th', intervals: [0, 3, 7, 10, 2] },
     { suffix: '5', name: 'Power Chord', intervals: [0, 7] }
   ];
 
   /* When voicing a chord for display, some intervals read better stacked an
      octave up (e.g. the 9th in add9) even though detection still works mod 12. */
-  var VOICE_BUMP = { 'add9': { 2: 14 } };
+  var VOICE_BUMP = {
+    'add9': { 2: 14 },
+    '9': { 2: 14 },
+    'maj9': { 2: 14 },
+    'm9': { 2: 14 }
+  };
 
   var SCALE_TYPES = [
     { key: 'ionian', name: 'Major (Ionian)', intervals: [0, 2, 4, 5, 7, 9, 11], degrees: ['1', '2', '3', '4', '5', '6', '7'], mode: 1, desc: 'The reference scale everything else is measured against — bright and fully resolved.' },
@@ -44,7 +54,7 @@
     { key: 'melodicMinor', name: 'Melodic Minor (ascending form)', intervals: [0, 2, 3, 5, 7, 9, 11], degrees: ['1', '2', '♭3', '4', '5', '6', '7'], mode: null, desc: 'This ascending form raises the 6th and 7th; here it is played in both directions, as in jazz. Classical descending melodic minor instead uses natural minor.' }
   ];
 
-  var INVERSION_LABELS = ['Root position', '1st inversion', '2nd inversion', '3rd inversion'];
+  var INVERSION_LABELS = ['Root position', '1st inversion', '2nd inversion', '3rd inversion', '4th inversion'];
 
   function mod12(n) { return ((n % 12) + 12) % 12; }
 
@@ -73,9 +83,9 @@
     return PITCHES[rootPC] + (chordType.suffix === '' ? '' : chordType.suffix);
   }
 
-  function noteLabel(absIndex) {
+  function noteLabel(absIndex, baseOctave) {
     var pc = mod12(absIndex);
-    var octave = 4 + Math.floor(absIndex / 12);
+    var octave = (baseOctave != null ? baseOctave : 4) + Math.floor(absIndex / 12);
     return PITCHES[pc] + octave;
   }
 
@@ -159,12 +169,14 @@
       if (noteCount <= 1) return [5];
       if (noteCount === 2) return [5, 1];
       if (noteCount === 3) return [5, 3, 1];
-      return [5, 4, 2, 1];
+      if (noteCount === 4) return [5, 4, 2, 1];
+      return [5, 4, 3, 2, 1];
     }
     if (noteCount <= 1) return [1];
     if (noteCount === 2) return [1, 5];
     if (noteCount === 3) return [1, 3, 5];
-    return [1, 2, 4, 5];
+    if (noteCount === 4) return [1, 2, 4, 5];
+    return [1, 2, 3, 4, 5];
   }
 
   /* Detect chords from a set of absolute key indices (0..24), order-independent. */
@@ -373,11 +385,17 @@ document.addEventListener('DOMContentLoaded', function () {
     return map;
   }
 
+  var pcStaffHosts = [];
   function renderKeyboard(container, opts) {
     opts = opts || {};
     var active = opts.active || {}; /* map absIndex -> true */
     var fingerMap = opts.fingerMap || {}; /* map absIndex -> finger number */
     var qualityMap = opts.qualityMap || {}; /* map absIndex -> {label, quality, iv} */
+    var landmarks = opts.landmarks || {};
+    var badges = opts.badges || {};
+    var targetKey = opts.targetKey;
+    var baseOctave = opts.baseOctave != null ? opts.baseOctave : 4;
+    var pitchOffset = opts.pitchOffset || 0;
     var interactive = !!opts.interactive;
     var onToggle = opts.onToggle;
     /* Read-only keyboards still let a student click any active key to hear its
@@ -394,19 +412,27 @@ document.addEventListener('DOMContentLoaded', function () {
       var btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'pc-key pc-white';
+      btn.setAttribute('data-abs', String(k.absIndex));
       if (active[k.absIndex]) btn.classList.add('is-active');
+      if (landmarks[k.absIndex]) btn.classList.add('is-landmark');
+      if (targetKey === k.absIndex) btn.classList.add('is-target');
       if (active[k.absIndex] && qualityMap[k.absIndex]) {
         btn.setAttribute('data-quality', qualityMap[k.absIndex].quality);
         btn.style.setProperty('--pc-hue', rainbowHue(qualityMap[k.absIndex].iv));
       }
-      btn.setAttribute('aria-label', PT.noteLabel(k.absIndex) + (fingerMap[k.absIndex] ? ', finger ' + fingerMap[k.absIndex] : ''));
+      btn.setAttribute('aria-label', PT.noteLabel(k.absIndex, baseOctave) + (fingerMap[k.absIndex] ? ', finger ' + fingerMap[k.absIndex] : ''));
       if (k.isC) {
         var tag = document.createElement('span');
         tag.className = 'pc-key-tag';
-        tag.textContent = 'C' + (4 + k.octave);
+        tag.textContent = 'C' + (baseOctave + k.octave);
         btn.appendChild(tag);
       }
-      if (fingerMap[k.absIndex]) {
+      if (badges[k.absIndex] != null) {
+        var bw = document.createElement('span');
+        bw.className = 'pc-semitone-badge';
+        bw.textContent = badges[k.absIndex];
+        btn.appendChild(bw);
+      } else if (fingerMap[k.absIndex]) {
         var fw = document.createElement('span');
         fw.className = 'pc-finger-num pc-finger-white';
         fw.textContent = fingerMap[k.absIndex];
@@ -417,7 +443,7 @@ document.addEventListener('DOMContentLoaded', function () {
         btn.addEventListener('click', function () { onToggle(k.absIndex); });
       } else if (playable && active[k.absIndex]) {
         btn.addEventListener('click', function () {
-          if (window.PianoAudio) window.PianoAudio.tone(PT.noteFreq(k.absIndex));
+          if (window.PianoAudio) window.PianoAudio.tone(PT.noteFreq(k.absIndex + pitchOffset));
         });
       } else {
         btn.disabled = true;
@@ -434,15 +460,23 @@ document.addEventListener('DOMContentLoaded', function () {
       var btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'pc-key pc-black';
+      btn.setAttribute('data-abs', String(k.absIndex));
       if (active[k.absIndex]) btn.classList.add('is-active');
+      if (landmarks[k.absIndex]) btn.classList.add('is-landmark');
+      if (targetKey === k.absIndex) btn.classList.add('is-target');
       if (active[k.absIndex] && qualityMap[k.absIndex]) {
         btn.setAttribute('data-quality', qualityMap[k.absIndex].quality);
         btn.style.setProperty('--pc-hue', rainbowHue(qualityMap[k.absIndex].iv));
       }
-      btn.setAttribute('aria-label', PT.noteLabel(k.absIndex) + (fingerMap[k.absIndex] ? ', finger ' + fingerMap[k.absIndex] : ''));
+      btn.setAttribute('aria-label', PT.noteLabel(k.absIndex, baseOctave) + (fingerMap[k.absIndex] ? ', finger ' + fingerMap[k.absIndex] : ''));
       btn.style.left = ((k.leftWhiteIdx + 1) * whiteWidth - blackWidth / 2) + '%';
       btn.style.width = blackWidth + '%';
-      if (fingerMap[k.absIndex]) {
+      if (badges[k.absIndex] != null) {
+        var bb = document.createElement('span');
+        bb.className = 'pc-semitone-badge';
+        bb.textContent = badges[k.absIndex];
+        btn.appendChild(bb);
+      } else if (fingerMap[k.absIndex]) {
         var fb = document.createElement('span');
         fb.className = 'pc-finger-num pc-finger-black';
         fb.textContent = fingerMap[k.absIndex];
@@ -454,7 +488,7 @@ document.addEventListener('DOMContentLoaded', function () {
       } else if (playable && active[k.absIndex]) {
         btn.addEventListener('click', function (e) {
           e.stopPropagation();
-          if (window.PianoAudio) window.PianoAudio.tone(PT.noteFreq(k.absIndex));
+          if (window.PianoAudio) window.PianoAudio.tone(PT.noteFreq(k.absIndex + pitchOffset));
         });
       } else {
         btn.disabled = true;
@@ -464,6 +498,24 @@ document.addEventListener('DOMContentLoaded', function () {
     kb.appendChild(blackLayer);
 
     container.appendChild(kb);
+  }
+
+  var COMPUTER_KEY_MAP = {
+    KeyA: 0, KeyW: 1, KeyS: 2, KeyE: 3, KeyD: 4, KeyF: 5,
+    KeyT: 6, KeyG: 7, KeyY: 8, KeyH: 9, KeyU: 10, KeyJ: 11,
+    KeyK: 12, KeyO: 13, KeyL: 14, KeyP: 15, Semicolon: 16
+  };
+  function bindComputerKeys(board, handler) {
+    if (!board) return;
+    board.addEventListener('keydown', function (e) {
+      if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+      var abs = COMPUTER_KEY_MAP[e.code];
+      if (abs === undefined) return;
+      e.preventDefault();
+      handler(abs);
+      var keyBtn = board.querySelector('[data-abs="' + abs + '"]');
+      if (keyBtn) keyBtn.focus({ preventScroll: true });
+    });
   }
 
   function buildFingerMap(sortedAbsIndices, hand) {
@@ -539,6 +591,55 @@ document.addEventListener('DOMContentLoaded', function () {
   var builderBoard = document.getElementById('pcBuilderBoard');
   var builderResult = document.getElementById('pcBuilderResult');
   var builderNotes = document.getElementById('pcBuilderNotes');
+  var builderStaffWrap = document.getElementById('pcBuilderStaffWrap');
+  var builderStaff = document.getElementById('pcBuilderStaff');
+  var builderAddToProgBtn = document.getElementById('pcBuilderAddToProg');
+  var activeChallenge = null;
+  var challengesSolved = 0;
+
+  function renderChordStaff(container, absIndices) {
+    if (!container || !window.MusicNotation) return;
+    remember(container, function () { renderChordStaff(container, absIndices); });
+    var MN = window.MusicNotation, space = 12, hs = space / 2;
+    var sorted = absIndices.slice().sort(function (a, b) { return a - b; });
+    var pitches = sorted.map(function (idx) { return MN.fromMidi(60 + idx); });
+    var steps = pitches.map(function (p) { return p.diatonic - MN.clefs.treble.bottom; });
+    var top = Math.max(12, Math.max.apply(null, steps) + 3) * hs + 8;
+    var lowest = Math.min.apply(null, steps);
+    var height = top + Math.max(4, -lowest) * hs + 20;
+    var x = 112, width = 220;
+    var svg = '<svg class="pc-staff-svg" viewBox="0 0 ' + width + ' ' + height + '" width="' + width + '" height="' + height + '" role="img" aria-label="Treble chord: ' + MN.escape(sorted.map(function (idx) { return PT.noteLabel(idx); }).join(', ')) + '">';
+    for (var li = 0; li < 5; li++) svg += '<line class="pc-staff-line" x1="8" x2="' + (width - 8) + '" y1="' + (top - li * space) + '" y2="' + (top - li * space) + '"/>';
+    svg += MN.clef('treble', 14, top, hs);
+    var nudgedPrev = false;
+    var accSlot = 0;
+    pitches.forEach(function (p, i) {
+      var step = steps[i], y = top - step * hs;
+      var isSecond = i > 0 && (step - steps[i - 1]) <= 1 && !nudgedPrev;
+      nudgedPrev = isSecond;
+      var nx = x + (isSecond ? 13 : 0);
+      svg += '<g class="pc-note-group">';
+      MN.ledgerSteps(step).forEach(function (st) {
+        svg += '<line class="pc-staff-ledger" x1="' + (nx - 13) + '" x2="' + (nx + 13) + '" y1="' + (top - st * hs) + '" y2="' + (top - st * hs) + '"/>';
+      });
+      if (p.a) {
+        svg += MN.accidental(p.a, x - 24 - (accSlot % 2) * 14, y, space);
+        accSlot++;
+      }
+      svg += '<g class="mn-note">' + MN.note(nx, y, space, 4, false, true, '', step % 2 === 0) + '</g>';
+      if (MN.preferredHead) svg += MN.preferredHead(p, nx, y, 4, space, 'mn-nhead');
+      svg += '</g>';
+    });
+    container.innerHTML = svg + '</svg>';
+  }
+
+  function toggleBuilderKey(absIndex) {
+    var turningOn = !builderActive[absIndex];
+    if (builderActive[absIndex]) delete builderActive[absIndex];
+    else builderActive[absIndex] = true;
+    renderBuilder();
+    if (turningOn && window.PianoAudio) window.PianoAudio.tone(PT.noteFreq(absIndex));
+  }
 
   function renderBuilder() {
     if (!builderBoard) return;
@@ -553,13 +654,7 @@ document.addEventListener('DOMContentLoaded', function () {
       fingerMap: buildFingerMap(sortedIndices),
       qualityMap: qualityMap,
       interactive: true,
-      onToggle: function (absIndex) {
-        var turningOn = !builderActive[absIndex];
-        if (builderActive[absIndex]) delete builderActive[absIndex];
-        else builderActive[absIndex] = true;
-        renderBuilder();
-        if (turningOn && window.PianoAudio) window.PianoAudio.tone(PT.noteFreq(absIndex));
-      }
+      onToggle: toggleBuilderKey
     });
     updateBuilderResult();
     if (focusedLabel) {
@@ -567,11 +662,17 @@ document.addEventListener('DOMContentLoaded', function () {
       if (focusedKey) focusedKey.focus({ preventScroll: true });
     }
   }
+  bindComputerKeys(builderBoard, toggleBuilderKey);
 
   function updateBuilderResult() {
     if (!builderResult) return;
-    var indices = Object.keys(builderActive).map(Number);
+    var indices = Object.keys(builderActive).map(Number).sort(function (a, b) { return a - b; });
     var detection = PT.detectChords(indices);
+    if (builderAddToProgBtn) builderAddToProgBtn.disabled = indices.length < 2;
+    if (builderStaffWrap && builderStaff) {
+      builderStaffWrap.hidden = indices.length === 0;
+      if (indices.length > 0) renderChordStaff(builderStaff, indices);
+    }
 
     if (detection.notes.length === 0) {
       builderResult.innerHTML = '<p class="pc-result-empty">Click keys on the keyboard above to select notes. Select three or more to see chord names appear.</p>';
@@ -581,6 +682,18 @@ document.addEventListener('DOMContentLoaded', function () {
 
     var noteNames = detection.notes.map(function (n) { return PT.noteLabel(n.absIndex); });
     if (builderNotes) builderNotes.textContent = 'Notes played (low to high): ' + noteNames.join(' – ');
+
+    if (activeChallenge && detection.matches.length > 0) {
+      var hit = detection.matches.filter(function (m) {
+        return m.root === activeChallenge.root && m.chordType.suffix === activeChallenge.type.suffix;
+      })[0];
+      if (hit && challengeReadout) {
+        challengesSolved++;
+        challengeReadout.className = 'pc-challenge-ok';
+        challengeReadout.textContent = '✓ Nailed it! You built ' + (hit.isRootPosition ? hit.name + ' (root position)' : hit.slashName + ' (inversion)') + '. Solved: ' + challengesSolved + '. Click “Give me a chord to build” for another!';
+        activeChallenge = null;
+      }
+    }
 
     if (detection.matches.length === 0) {
       builderResult.innerHTML = '<p class="pc-result-none"><strong>Not a standard chord in our dictionary.</strong> That\'s OK — not every combination of notes has a name. Try matching it against the chord types below.</p>';
@@ -616,8 +729,22 @@ document.addEventListener('DOMContentLoaded', function () {
     var root = Math.floor(Math.random() * 12);
     var typeList = [PT.CHORD_TYPES[0], PT.CHORD_TYPES[1], PT.CHORD_TYPES[2], PT.CHORD_TYPES[3], PT.CHORD_TYPES[4]];
     var type = typeList[Math.floor(Math.random() * typeList.length)];
+    activeChallenge = { root: root, type: type };
     if (challengeReadout) {
-      challengeReadout.textContent = 'Build a ' + PT.chordDisplayName(root, type) + ' (' + type.name + '). Select keys so the intervals from your lowest note match: ' + type.intervals.join(', ') + ' semitones.';
+      challengeReadout.className = 'pc-challenge-hint';
+      challengeReadout.textContent = 'Build a ' + PT.chordDisplayName(root, type) + ' (' + type.name + '). Select keys so the intervals from the root match ' + type.intervals.join(', ') + ' semitones.';
+    }
+  });
+
+  if (builderAddToProgBtn) builderAddToProgBtn.addEventListener('click', function () {
+    var indices = Object.keys(builderActive).map(Number).sort(function (a, b) { return a - b; });
+    if (indices.length < 2) return;
+    var detection = PT.detectChords(indices);
+    var label = detection.matches.length
+      ? (detection.matches[0].isRootPosition ? detection.matches[0].name : detection.matches[0].slashName)
+      : indices.map(function (idx) { return PT.noteLabel(idx); }).join('–');
+    if (addProgressionEntry(label, indices)) {
+      flashButton(builderAddToProgBtn, '✓ Added as bar ' + pcProgression.length);
     }
   });
 
@@ -1147,6 +1274,7 @@ document.addEventListener('DOMContentLoaded', function () {
   document.addEventListener('click', function (event) {
     var btn = event.target.closest('button');
     if (btn && btn.id !== 'pcPlayProg' && btn.id !== 'pcPiecePlay' &&
+        !btn.closest('#pcBuilderBoard, #pcAnatomyBoard, #pcPieceKeyboard') &&
         (/Play|Broken|Hear/i.test(btn.textContent) || btn.classList.contains('pc-key'))) studioStop();
   }, true);
 
@@ -1326,9 +1454,20 @@ document.addEventListener('DOMContentLoaded', function () {
     var title = document.createElement('p'); title.className = 'studio-now-title'; title.textContent = 'Now: ' + entry.name;
     var board = document.createElement('div');
     progNowBoard.replaceChildren(title, board);
+    var sorted = entry.abs.slice().sort(function (a, b) { return a - b; });
     var active = {};
-    entry.abs.forEach(function (idx) { active[idx] = true; });
-    renderKeyboard(board, { active: active, interactive: false, playable: false });
+    sorted.forEach(function (idx) { active[idx] = true; });
+    var detection = PT.detectChords(sorted);
+    var qualityMap = detection.matches.length
+      ? buildQualityMap(detection.matches[0].root, detection.matches[0].chordType, sorted)
+      : {};
+    renderKeyboard(board, {
+      active: active,
+      fingerMap: buildFingerMap(sorted),
+      qualityMap: qualityMap,
+      interactive: false,
+      playable: false
+    });
   }
 
   function renderProgression() {
@@ -1385,8 +1524,38 @@ document.addEventListener('DOMContentLoaded', function () {
     if (progPlayBtn) progPlayBtn.textContent = 'Play progression';
   }
 
+  var FRIENDLY_KEYS = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
   var pcKeySel = document.getElementById('pcKey');
-  if (pcKeySel) PT.PITCHES.forEach(function (name, idx) { var o = document.createElement('option'); o.value = idx; o.textContent = name; pcKeySel.appendChild(o); });
+  if (pcKeySel) FRIENDLY_KEYS.forEach(function (name, idx) { var o = document.createElement('option'); o.value = idx; o.textContent = name; pcKeySel.appendChild(o); });
+  var progQuickEl = document.getElementById('pcProgQuickChords');
+  var PROG_DIATONIC = [
+    [0, '', 'I'], [2, 'm', 'ii'], [4, 'm', 'iii'], [5, '', 'IV'],
+    [7, '', 'V'], [9, 'm', 'vi'], [11, 'dim', 'vii°']
+  ];
+  function renderProgQuickChords() {
+    if (!progQuickEl || !pcKeySel) return;
+    var root = Number(pcKeySel.value) || 0;
+    progQuickEl.replaceChildren();
+    PROG_DIATONIC.forEach(function (item) {
+      var pc = PT.mod12(root + item[0]);
+      var ct = progressionChordType(item[1]);
+      var name = PT.chordDisplayName(pc, ct);
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'pc-pick-btn';
+      btn.textContent = item[2] + ' · ' + name;
+      btn.setAttribute('aria-label', 'Add ' + name + ' (' + item[2] + ' in ' + FRIENDLY_KEYS[root] + ') to progression');
+      btn.addEventListener('click', function () {
+        var abs = PT.voiceChord(pc, ct, 0);
+        if (addProgressionEntry(name + ' (' + item[2] + ')', abs)) {
+          flashButton(btn, '✓ ' + name);
+        }
+      });
+      progQuickEl.appendChild(btn);
+    });
+  }
+  if (pcKeySel) pcKeySel.addEventListener('change', renderProgQuickChords);
+  renderProgQuickChords();
   var pcLoadBtn = document.getElementById('pcLoad');
   if (pcLoadBtn) pcLoadBtn.addEventListener('click', loadProgressionPreset);
   var pcClearProgBtn = document.getElementById('pcClearProg');
@@ -1669,6 +1838,125 @@ document.addEventListener('DOMContentLoaded', function () {
     window.PianoAudio.broken(pos.order.slice().reverse().map(function (idx) { return PT.noteFreq(idx); }), { interval: 0.32 });
   });
 
+  /* ---------- Keyboard anatomy explorer (#anatomy) ---------- */
+  var anatomyBoard = document.getElementById('pcAnatomyBoard');
+  var anatomyFindC = document.getElementById('pcAnatomyFindC');
+  var anatomyWalk12 = document.getElementById('pcAnatomyWalk12');
+  var anatomyClear = document.getElementById('pcAnatomyClear');
+  var anatomyStatus = document.getElementById('pcAnatomyStatus');
+  var anatomyHighlight = {};
+  var anatomyLandmarks = {};
+  var anatomyBadges = {};
+  var anatomyFindingC = false;
+  var anatomyWalkTimers = [];
+
+  function stopAnatomyWalk() {
+    anatomyWalkTimers.forEach(clearTimeout);
+    anatomyWalkTimers = [];
+  }
+  window.addEventListener('piano-studio-stop', stopAnatomyWalk);
+
+  function renderAnatomyBoard() {
+    if (!anatomyBoard) return;
+    renderKeyboard(anatomyBoard, {
+      active: anatomyHighlight,
+      landmarks: anatomyLandmarks,
+      badges: anatomyBadges,
+      interactive: true,
+      onToggle: function (absIndex) {
+        stopAnatomyWalk();
+        anatomyFindingC = false;
+        if (anatomyFindC) anatomyFindC.setAttribute('aria-pressed', 'false');
+        anatomyLandmarks = {};
+        anatomyBadges = {};
+        anatomyHighlight = {};
+        anatomyHighlight[absIndex] = true;
+        renderAnatomyBoard();
+        if (window.PianoAudio) window.PianoAudio.tone(PT.noteFreq(absIndex));
+        if (anatomyStatus) {
+          var isBlack = [1, 3, 6, 8, 10].indexOf(PT.mod12(absIndex)) !== -1;
+          anatomyStatus.textContent = PT.noteLabel(absIndex) + ' — ' +
+            (isBlack ? 'black key (sharp/flat)' : 'white key (natural)') +
+            ' · ' + absIndex + (absIndex === 1 ? ' semitone' : ' semitones') + ' above Middle C (C4).';
+        }
+      }
+    });
+  }
+
+  bindComputerKeys(anatomyBoard, function (absIndex) {
+    stopAnatomyWalk();
+    anatomyFindingC = false;
+    if (anatomyFindC) anatomyFindC.setAttribute('aria-pressed', 'false');
+    anatomyLandmarks = {};
+    anatomyBadges = {};
+    anatomyHighlight = {};
+    anatomyHighlight[absIndex] = true;
+    renderAnatomyBoard();
+    if (window.PianoAudio) window.PianoAudio.tone(PT.noteFreq(absIndex));
+    if (anatomyStatus) {
+      var isBlack = [1, 3, 6, 8, 10].indexOf(PT.mod12(absIndex)) !== -1;
+      anatomyStatus.textContent = PT.noteLabel(absIndex) + ' — ' +
+        (isBlack ? 'black key (sharp/flat)' : 'white key (natural)') +
+        ' · ' + absIndex + (absIndex === 1 ? ' semitone' : ' semitones') + ' above Middle C (C4).';
+    }
+  });
+
+  if (anatomyFindC) anatomyFindC.addEventListener('click', function () {
+    stopAnatomyWalk();
+    anatomyFindingC = !anatomyFindingC;
+    anatomyFindC.setAttribute('aria-pressed', String(anatomyFindingC));
+    anatomyBadges = {};
+    if (anatomyFindingC) {
+      anatomyHighlight = { 0: true, 12: true, 24: true };
+      anatomyLandmarks = { 1: true, 3: true, 13: true, 15: true };
+      if (window.PianoAudio) window.PianoAudio.broken([0, 12, 24].map(PT.noteFreq), { interval: 0.25 });
+      if (anatomyStatus) anatomyStatus.textContent = 'Three Cs on this two-octave keyboard (C4, C5, C6) — each sits just left of a pair of two black keys (gold).';
+    } else {
+      anatomyHighlight = {};
+      anatomyLandmarks = {};
+      if (anatomyStatus) anatomyStatus.textContent = 'Click any key to hear its pitch and see its distance from Middle C (C4).';
+    }
+    renderAnatomyBoard();
+  });
+
+  if (anatomyWalk12) anatomyWalk12.addEventListener('click', function () {
+    stopAnatomyWalk();
+    anatomyFindingC = false;
+    if (anatomyFindC) anatomyFindC.setAttribute('aria-pressed', 'false');
+    anatomyLandmarks = {};
+    anatomyHighlight = {};
+    anatomyBadges = {};
+    if (!window.PianoAudio || !window.PianoAudio.getContext()) return;
+    for (var s = 0; s <= 12; s++) {
+      (function (step) {
+        anatomyWalkTimers.push(setTimeout(function () {
+          anatomyHighlight = {};
+          anatomyHighlight[step] = true;
+          anatomyBadges[step] = String(step);
+          renderAnatomyBoard();
+          window.PianoAudio.tone(PT.noteFreq(step), { duration: 0.45 });
+          if (anatomyStatus) {
+            var extra = step === 5 ? ' — E to F has no black key between!' : (step === 12 ? ' — B to C has no black key between: 12 semitones = 1 octave!' : '');
+            anatomyStatus.textContent = 'Semitone ' + step + ' of 12: ' + PT.noteLabel(step) + extra;
+          }
+        }, step * 280));
+      })(s);
+    }
+  });
+
+  if (anatomyClear) anatomyClear.addEventListener('click', function () {
+    stopAnatomyWalk();
+    anatomyFindingC = false;
+    if (anatomyFindC) anatomyFindC.setAttribute('aria-pressed', 'false');
+    anatomyHighlight = {};
+    anatomyLandmarks = {};
+    anatomyBadges = {};
+    renderAnatomyBoard();
+    if (anatomyStatus) anatomyStatus.textContent = 'Click any key to hear its pitch and see its distance from Middle C (C4).';
+  });
+
+  renderAnatomyBoard();
+
   /* ---------- Staff notation engine ----------
      A simplified single-clef (treble) engraving: this whole lesson's keyboard
      never goes below Middle C, so every note that needs drawing lands on or
@@ -1702,7 +1990,6 @@ document.addEventListener('DOMContentLoaded', function () {
      under each note; opts.onNoteClick(index) makes every notehead clickable;
      opts.currentIndex highlights one note (the playback cursor). */
   // Note names / colours: staffs drawn here redraw when the student changes them.
-  var pcStaffHosts = [];
   if (window.MusicNotation && window.MusicNotation.onPreferencesChange) window.MusicNotation.onPreferencesChange(function () {
     pcStaffHosts.forEach(function (c) { if (c.isConnected && c._pcRedraw) c._pcRedraw(); });
   });
@@ -1745,30 +2032,50 @@ document.addEventListener('DOMContentLoaded', function () {
   var readBoard = document.getElementById('pcReadBoard');
   var readStaff = document.getElementById('pcReadStaff');
   var readLabel = document.getElementById('pcReadLabel');
+  var readClef = 'treble';
   var readActive = { 4: true };
 
   function renderReading() {
     if (!readBoard) return;
+    var isBass = readClef === 'bass';
+    var baseOct = isBass ? 2 : 4;
+    var offset = isBass ? -24 : 0;
     renderKeyboard(readBoard, {
       active: readActive,
+      baseOctave: baseOct,
+      pitchOffset: offset,
       interactive: true,
       onToggle: function (absIndex) {
         readActive = {};
         readActive[absIndex] = true;
         renderReading();
-        if (window.PianoAudio) window.PianoAudio.tone(PT.noteFreq(absIndex));
+        if (window.PianoAudio) window.PianoAudio.tone(PT.noteFreq(absIndex + offset));
       }
     });
     var idx = Number(Object.keys(readActive)[0]);
-    if (readStaff) renderStaff(readStaff, [{ absIndex: idx, dur: 1 }], { showLabels: false, cellWidth: 90, plain: true });
+    var actualIdx = idx + offset;
+    if (readStaff) renderStaff(readStaff, [{ absIndex: actualIdx, dur: 1 }], { clef: readClef, showLabels: false, cellWidth: 90, plain: true });
     if (readLabel) {
-      var info = PC_TO_LETTER[PT.mod12(idx)];
-      var step = diatonicStep(idx);
+      var info = PC_TO_LETTER[PT.mod12(actualIdx)];
+      var MN = window.MusicNotation;
+      var step = MN ? MN.fromMidi(60 + actualIdx).diatonic - MN.clefs[readClef].bottom : diatonicStep(actualIdx);
       var where = step === 0 ? 'the bottom line' : (Math.abs(step) % 2 === 0 ? 'a line' : 'a space');
-      if (step < -1 || step > 8) where = 'a ledger line ' + (step < 0 ? 'below' : 'above') + ' the staff';
-      readLabel.textContent = PT.noteLabel(idx) + (info.acc ? ' (sharp)' : '') + ' — sits on ' + where + '.';
+      if (step < -1 || step > 8) where = 'a ledger line ' + (step < 0 ? 'below' : 'above') + ' the ' + readClef + ' staff';
+      readLabel.textContent = PT.noteLabel(idx, baseOct) + (info.acc ? ' (sharp)' : '') + ' — sits on ' + where + '.';
     }
   }
+  document.querySelectorAll('.pc-read-clef').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      readClef = btn.getAttribute('data-clef') === 'bass' ? 'bass' : 'treble';
+      document.querySelectorAll('.pc-read-clef').forEach(function (b) {
+        var on = b === btn;
+        b.classList.toggle('is-active', on);
+        b.setAttribute('aria-pressed', String(on));
+      });
+      readActive = readClef === 'bass' ? { 12: true } : { 4: true };
+      renderReading();
+    });
+  });
   renderReading();
 
   /* ---------- Note-ID flashcard quiz ---------- */
@@ -1778,16 +2085,46 @@ document.addEventListener('DOMContentLoaded', function () {
   var quizScoreEl = document.getElementById('pcQuizNoteScore');
   var quizNextBtn = document.getElementById('pcNoteQuizNext');
   var quizScore = { right: 0, total: 0 };
+  var quizStreak = 0;
   var quizAnswer = null;
+  var quizClefMode = 'treble';
+  var quizActiveClef = 'treble';
+  var quizLocked = false;
+  var quizTimer = null;
 
   /* Natural (white-key) notes only, so the quiz never hinges on sharp
      spelling — the point here is reading lines/spaces, not accidentals. */
-  var QUIZ_POOL = PT.buildKeys().white.map(function (k) { return k.absIndex; });
+  var QUIZ_TREBLE_POOL = PT.buildKeys().white.map(function (k) { return k.absIndex; });
+  var QUIZ_BASS_POOL = PT.buildKeys().white.filter(function (k) { return k.absIndex >= 7; }).map(function (k) { return k.absIndex - 24; });
 
   function nextQuizNote() {
-    quizAnswer = QUIZ_POOL[Math.floor(Math.random() * QUIZ_POOL.length)];
-    if (quizStaffEl) renderStaff(quizStaffEl, [{ absIndex: quizAnswer, dur: 1 }], { cellWidth: 90, plain: true });
+    clearTimeout(quizTimer);
+    quizLocked = false;
+    quizActiveClef = quizClefMode === 'both' ? (Math.random() < 0.5 ? 'treble' : 'bass') : quizClefMode;
+    var pool = quizActiveClef === 'bass' ? QUIZ_BASS_POOL : QUIZ_TREBLE_POOL;
+    var pick = pool[Math.floor(Math.random() * pool.length)];
+    if (pool.length > 1 && pick === quizAnswer) pick = pool[(pool.indexOf(pick) + 1) % pool.length];
+    quizAnswer = pick;
+    if (quizStaffEl) renderStaff(quizStaffEl, [{ absIndex: quizAnswer, dur: 1 }], { clef: quizActiveClef, cellWidth: 90, plain: true });
     if (quizResultEl) quizResultEl.textContent = '';
+  }
+
+  function answerQuizLetter(letter) {
+    if (quizLocked || quizAnswer == null) return;
+    quizLocked = true;
+    quizScore.total++;
+    var correctLetter = PC_TO_LETTER[PT.mod12(quizAnswer)].letter;
+    if (letter === correctLetter) {
+      quizScore.right++;
+      quizStreak++;
+      if (quizResultEl) quizResultEl.textContent = 'Correct — that\'s ' + PT.noteLabel(quizAnswer) + ' (' + quizActiveClef + ' clef).';
+    } else {
+      quizStreak = 0;
+      if (quizResultEl) quizResultEl.textContent = 'Not quite — that note is ' + PT.noteLabel(quizAnswer) + ' (' + quizActiveClef + ' clef).';
+    }
+    if (window.PianoAudio) window.PianoAudio.tone(PT.noteFreq(quizAnswer));
+    if (quizScoreEl) quizScoreEl.textContent = 'Score: ' + quizScore.right + ' / ' + quizScore.total + ' · Streak: ' + quizStreak;
+    quizTimer = setTimeout(nextQuizNote, 1100);
   }
 
   if (quizLetters) {
@@ -1796,23 +2133,34 @@ document.addEventListener('DOMContentLoaded', function () {
       btn.type = 'button';
       btn.className = 'pc-btn';
       btn.textContent = letter;
-      btn.addEventListener('click', function () {
-        if (quizAnswer == null) return;
-        quizScore.total++;
-        var correctLetter = PC_TO_LETTER[PT.mod12(quizAnswer)].letter;
-        if (letter === correctLetter) {
-          quizScore.right++;
-          if (quizResultEl) quizResultEl.textContent = 'Correct — that\'s ' + PT.noteLabel(quizAnswer) + '.';
-        } else if (quizResultEl) {
-          quizResultEl.textContent = 'Not quite — that note is ' + PT.noteLabel(quizAnswer) + '.';
-        }
-        if (window.PianoAudio) window.PianoAudio.tone(PT.noteFreq(quizAnswer));
-        if (quizScoreEl) quizScoreEl.textContent = 'Score: ' + quizScore.right + ' / ' + quizScore.total;
-        setTimeout(nextQuizNote, 1100);
-      });
+      btn.addEventListener('click', function () { answerQuizLetter(letter); });
       quizLetters.appendChild(btn);
     });
+    var quizWrap = quizLetters.closest('.pc-staff-wrap');
+    if (quizWrap) {
+      quizWrap.addEventListener('keydown', function (e) {
+        if (e.metaKey || e.ctrlKey || e.altKey) return;
+        var ch = String(e.key || '').toUpperCase();
+        if (LETTER_ORDER.indexOf(ch) !== -1 && !e.target.closest('button')) return;
+        if (LETTER_ORDER.indexOf(ch) !== -1) {
+          e.preventDefault();
+          answerQuizLetter(ch);
+        }
+      });
+    }
   }
+  document.querySelectorAll('.pc-quiz-clef').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var mode = btn.getAttribute('data-clef');
+      quizClefMode = (mode === 'bass' || mode === 'both') ? mode : 'treble';
+      document.querySelectorAll('.pc-quiz-clef').forEach(function (b) {
+        var on = b === btn;
+        b.classList.toggle('is-active', on);
+        b.setAttribute('aria-pressed', String(on));
+      });
+      nextQuizNote();
+    });
+  });
   if (quizNextBtn) quizNextBtn.addEventListener('click', nextQuizNote);
   nextQuizNote();
 
@@ -1900,9 +2248,24 @@ document.addEventListener('DOMContentLoaded', function () {
     {
       id: 'furelise', title: 'Für Elise (opening motif)', composer: 'Ludwig van Beethoven (c. 1810)',
       notes: [
-        { absIndex: 16, dur: 0.5 }, { absIndex: 15, dur: 0.5 }, { absIndex: 16, dur: 0.5 }, { absIndex: 15, dur: 0.5 },
+        { absIndex: 16, dur: 0.5 }, { absIndex: 15, spelling: 'D♯5', dur: 0.5 }, { absIndex: 16, dur: 0.5 }, { absIndex: 15, spelling: 'D♯5', dur: 0.5 },
         { absIndex: 16, dur: 0.5 }, { absIndex: 11, dur: 0.5 }, { absIndex: 14, dur: 0.5 }, { absIndex: 12, dur: 0.5 },
         { absIndex: 9, dur: 1.5, dotted: true }
+      ]
+    },
+    {
+      id: 'frere', title: 'Frère Jacques (opening)', composer: 'Traditional French round (18th c.)',
+      notes: [
+        { absIndex: 0, dur: 1 }, { absIndex: 2, dur: 1 }, { absIndex: 4, dur: 1 }, { absIndex: 0, dur: 1 },
+        { absIndex: 0, dur: 1 }, { absIndex: 2, dur: 1 }, { absIndex: 4, dur: 1 }, { absIndex: 0, dur: 1 },
+        { absIndex: 4, dur: 1 }, { absIndex: 5, dur: 1 }, { absIndex: 7, dur: 2 }
+      ]
+    },
+    {
+      id: 'minuet', title: 'Minuet in G (opening)', composer: 'Christian Petzold — Notebook for Anna Magdalena Bach (1725)',
+      notes: [
+        { absIndex: 14, dur: 1 }, { absIndex: 7, dur: 0.5 }, { absIndex: 9, dur: 0.5 }, { absIndex: 11, dur: 0.5 }, { absIndex: 12, dur: 0.5 },
+        { absIndex: 14, dur: 1 }, { absIndex: 7, dur: 1 }, { absIndex: 7, dur: 1 }
       ]
     },
     {
@@ -1915,8 +2278,9 @@ document.addEventListener('DOMContentLoaded', function () {
     {
       id: 'amazinggrace', title: 'Amazing Grace (opening phrase)', composer: 'Traditional American hymn tune "New Britain" (19th c.)',
       notes: [
-        { absIndex: 7, dur: 1.5, dotted: true }, { absIndex: 0, dur: 0.5 }, { absIndex: 4, dur: 1 },
-        { absIndex: 0, dur: 1 }, { absIndex: 4, dur: 1 }, { absIndex: 2, dur: 1 }, { absIndex: 0, dur: 2 }
+        { absIndex: 0, dur: 1 }, { absIndex: 5, dur: 2 }, { absIndex: 9, dur: 0.5 }, { absIndex: 5, dur: 0.5 },
+        { absIndex: 9, dur: 2 }, { absIndex: 7, dur: 1 }, { absIndex: 5, dur: 2 },
+        { absIndex: 2, dur: 1 }, { absIndex: 0, dur: 2 }
       ]
     }
   ];
@@ -1930,19 +2294,85 @@ document.addEventListener('DOMContentLoaded', function () {
   var pieceTempoOut = document.getElementById('pcPieceTempoOut');
   var pieceShowNames = document.getElementById('pcPieceShowNames');
   var piecePlayBtn = document.getElementById('pcPiecePlay');
+  var piecePracticeBtn = document.getElementById('pcPiecePractice');
+  var pieceLoopIn = document.getElementById('pcPieceLoop');
   var pieceCurrent = PIECES[0];
   var piecePlaying = false;
+  var piecePracticeMode = false;
+  var piecePracticeStep = 0;
   var pieceTimers = [];
 
   function renderPieceStaff(currentIndex) {
-    if (pieceStaff) renderStaff(pieceStaff, pieceCurrent.notes, { showLabels: !!(pieceShowNames && pieceShowNames.checked), cellWidth: 50, currentIndex: currentIndex });
+    if (!pieceStaff) return;
+    renderStaff(pieceStaff, pieceCurrent.notes, {
+      showLabels: !!(pieceShowNames && pieceShowNames.checked),
+      cellWidth: 50,
+      currentIndex: currentIndex,
+      onNoteClick: function (idx) {
+        if (piecePlaying) { studioStop(); stopPiece(); }
+        var note = pieceCurrent.notes[idx];
+        if (!note) return;
+        if (window.PianoAudio) window.PianoAudio.tone(PT.noteFreq(note.absIndex));
+        if (piecePracticeMode) {
+          piecePracticeStep = idx;
+          renderPiecePracticeBoard();
+          if (pieceTransport) pieceTransport.textContent = 'Target note ' + (idx + 1) + ' of ' + pieceCurrent.notes.length + ': press ' + (note.spelling || PT.noteLabel(note.absIndex)) + '.';
+          return;
+        }
+        renderPieceStaff(idx);
+        if (pieceKeyboardEl) {
+          var active = {};
+          active[note.absIndex] = true;
+          renderKeyboard(pieceKeyboardEl, { active: active, interactive: false, playable: false });
+        }
+        if (pieceTransport) pieceTransport.textContent = 'Note ' + (idx + 1) + ' of ' + pieceCurrent.notes.length + ' — ' + (note.spelling || PT.noteLabel(note.absIndex)) + '.';
+      }
+    });
+  }
+
+  function renderPiecePracticeBoard() {
+    if (!pieceKeyboardEl) return;
+    var target = pieceCurrent.notes[piecePracticeStep];
+    renderPieceStaff(piecePracticeStep);
+    renderKeyboard(pieceKeyboardEl, {
+      active: {},
+      targetKey: target ? target.absIndex : null,
+      interactive: true,
+      onToggle: function (absIndex) {
+        if (piecePlaying) { studioStop(); stopPiece(); }
+        if (window.PianoAudio) window.PianoAudio.tone(PT.noteFreq(absIndex));
+        var want = pieceCurrent.notes[piecePracticeStep];
+        if (!want) return;
+        if (absIndex === want.absIndex) {
+          piecePracticeStep++;
+          if (piecePracticeStep >= pieceCurrent.notes.length) {
+            piecePracticeStep = 0;
+            renderPiecePracticeBoard();
+            if (pieceTransport) pieceTransport.textContent = '🎉 You played all ' + pieceCurrent.notes.length + ' notes of ' + pieceCurrent.title + '! Tap the gold key to go again.';
+          } else {
+            var nextNote = pieceCurrent.notes[piecePracticeStep];
+            renderPiecePracticeBoard();
+            if (pieceTransport) pieceTransport.textContent = '✓ Good! Next note (' + (piecePracticeStep + 1) + ' of ' + pieceCurrent.notes.length + '): ' + (nextNote.spelling || PT.noteLabel(nextNote.absIndex)) + '.';
+          }
+        } else if (pieceTransport) {
+          pieceTransport.textContent = 'You pressed ' + PT.noteLabel(absIndex) + '. Aim for ' + (want.spelling || PT.noteLabel(want.absIndex)) + ' (' + (absIndex < want.absIndex ? 'higher' : 'lower') + ').';
+        }
+      }
+    });
   }
 
   function renderPiece() {
+    piecePracticeStep = 0;
     if (pieceCardEl) pieceCardEl.innerHTML = '<h3>' + pieceCurrent.title + '</h3><p>' + pieceCurrent.composer + ' — public domain.</p>';
-    renderPieceStaff(-1);
-    if (pieceKeyboardEl) renderKeyboard(pieceKeyboardEl, { active: {}, interactive: false, playable: false });
-    if (pieceTransport) pieceTransport.textContent = 'Ready. Press Play to hear it, and watch the note light up on the staff and keyboard.';
+    if (piecePracticeMode) {
+      renderPiecePracticeBoard();
+      var first = pieceCurrent.notes[0];
+      if (pieceTransport) pieceTransport.textContent = 'Step-by-step practice: tap the highlighted key (' + (first.spelling || PT.noteLabel(first.absIndex)) + ').';
+    } else {
+      renderPieceStaff(-1);
+      if (pieceKeyboardEl) renderKeyboard(pieceKeyboardEl, { active: {}, interactive: false, playable: false });
+      if (pieceTransport) pieceTransport.textContent = 'Ready. Press Play to hear it, click any note on the staff, or try Step-by-step practice.';
+    }
     Array.prototype.forEach.call(document.querySelectorAll('.pc-piece-pick'), function (btn) {
       btn.classList.toggle('is-active', btn.getAttribute('data-piece') === pieceCurrent.id);
     });
@@ -1953,8 +2383,11 @@ document.addEventListener('DOMContentLoaded', function () {
     piecePlaying = false;
     pieceTimers.forEach(clearTimeout); pieceTimers = [];
     if (piecePlayBtn) piecePlayBtn.textContent = '▶ Play';
-    renderPieceStaff(-1);
-    if (pieceKeyboardEl) renderKeyboard(pieceKeyboardEl, { active: {}, interactive: false, playable: false });
+    if (piecePracticeMode) renderPiecePracticeBoard();
+    else {
+      renderPieceStaff(-1);
+      if (pieceKeyboardEl) renderKeyboard(pieceKeyboardEl, { active: {}, interactive: false, playable: false });
+    }
     if (wasPlaying && pieceTransport) pieceTransport.textContent = 'Stopped. Replay starts at the first note.';
   }
 
@@ -1975,15 +2408,19 @@ document.addEventListener('DOMContentLoaded', function () {
   }
   renderPiece();
 
-  if (pieceShowNames) pieceShowNames.addEventListener('change', function () { renderPieceStaff(-1); });
+  if (pieceShowNames) pieceShowNames.addEventListener('change', function () { renderPieceStaff(piecePracticeMode ? piecePracticeStep : -1); });
   if (pieceTempoIn) pieceTempoIn.addEventListener('input', function () {
     if (pieceTempoOut) pieceTempoOut.textContent = pieceTempoIn.value + ' BPM';
   });
+  if (piecePracticeBtn) piecePracticeBtn.addEventListener('click', function () {
+    if (piecePlaying) { studioStop(); stopPiece(); }
+    piecePracticeMode = !piecePracticeMode;
+    piecePracticeBtn.setAttribute('aria-pressed', String(piecePracticeMode));
+    renderPiece();
+  });
 
-  if (piecePlayBtn) piecePlayBtn.addEventListener('click', function () {
-    if (piecePlaying) { studioStop(); stopPiece(); if (pieceTransport) pieceTransport.textContent = 'Stopped.'; return; }
+  function startPiecePlayback() {
     if (!window.PianoAudio || !window.PianoAudio.getContext()) { if (pieceTransport) pieceTransport.textContent = 'Audio is unavailable in this browser.'; return; }
-    studioStop();
     piecePlaying = true;
     piecePlayBtn.textContent = '■ Stop';
     var bpm = Math.max(40, Math.min(180, Number(pieceTempoIn ? pieceTempoIn.value : 96) || 96));
@@ -1996,24 +2433,49 @@ document.addEventListener('DOMContentLoaded', function () {
         pieceTimers.push(setTimeout(function () {
           renderPieceStaff(idx);
           if (pieceKeyboardEl) { var active = {}; active[note.absIndex] = true; renderKeyboard(pieceKeyboardEl, { active: active, interactive: false, playable: false }); }
-          if (pieceTransport) pieceTransport.textContent = 'Playing note ' + (idx + 1) + ' of ' + pieceCurrent.notes.length + ' — ' + PT.noteLabel(note.absIndex) + '.';
+          if (pieceTransport) pieceTransport.textContent = 'Playing note ' + (idx + 1) + ' of ' + pieceCurrent.notes.length + ' — ' + (note.spelling || PT.noteLabel(note.absIndex)) + '.';
         }, delay * 1000));
       })(i, when);
       t += note.dur * beat;
     });
     pieceTimers.push(setTimeout(function () {
+      if (pieceLoopIn && pieceLoopIn.checked && piecePlaying) {
+        startPiecePlayback();
+        return;
+      }
       piecePlaying = false;
       if (piecePlayBtn) piecePlayBtn.textContent = '▶ Play';
-      renderPieceStaff(-1);
-      if (pieceKeyboardEl) renderKeyboard(pieceKeyboardEl, { active: {}, interactive: false, playable: false });
+      if (piecePracticeMode) renderPiecePracticeBoard();
+      else {
+        renderPieceStaff(-1);
+        if (pieceKeyboardEl) renderKeyboard(pieceKeyboardEl, { active: {}, interactive: false, playable: false });
+      }
       if (pieceTransport) pieceTransport.textContent = 'Finished. Try a slower tempo, or follow along on a real keyboard.';
     }, t * 1000));
+  }
+
+  if (piecePlayBtn) piecePlayBtn.addEventListener('click', function () {
+    if (piecePlaying) { studioStop(); stopPiece(); if (pieceTransport) pieceTransport.textContent = 'Stopped.'; return; }
+    if (piecePracticeMode) {
+      piecePracticeMode = false;
+      if (piecePracticeBtn) piecePracticeBtn.setAttribute('aria-pressed', 'false');
+    }
+    studioStop();
+    startPiecePlayback();
   });
 
   var oldStudioStop = studioStop;
   studioStop = function () { oldStudioStop(); stopPiece(); };
 
   /* ---------- Quiz ---------- */
+  var QUIZ_EXPLANATIONS = {
+    qh1: 'Cristofori’s hammers struck softer or louder depending on key velocity — “piano e forte” literally means “soft and loud.”',
+    qh2: 'The escapement lets the hammer fall back immediately after striking so the string can keep vibrating freely.',
+    q1: 'Major is 0–4–7 and minor is 0–3–7: lowering the 3rd by one semitone turns a major triad into a minor triad.',
+    q2: 'E–F and B–C are natural half steps with no black key between them.',
+    q3: 'Any note other than the root in the bass creates an inversion (written as a slash chord like C/E).',
+    q4: 'D Dorian keeps D as the tonic and lowers the 3rd (F♯→F) and 7th (C♯→C) compared to D Ionian.'
+  };
   var checkBtn = document.getElementById('pcCheckQuiz');
   if (checkBtn) checkBtn.addEventListener('click', function () {
     var quiz = document.getElementById('pcQuiz');
@@ -2021,9 +2483,22 @@ document.addEventListener('DOMContentLoaded', function () {
     var correct = 0;
     quiz.querySelectorAll('fieldset').forEach(function (fs) {
       var picked = fs.querySelector('input:checked');
-      if (picked && picked.value === 'correct') correct++;
+      var isRight = !!(picked && picked.value === 'correct');
+      if (isRight) correct++;
+      fs.classList.toggle('is-correct', isRight);
+      fs.classList.toggle('is-wrong', !isRight);
+      var input = fs.querySelector('input[name]');
+      var name = input ? input.name : '';
+      var fb = fs.querySelector('.quiz-feedback');
+      if (!fb) {
+        fb = document.createElement('p');
+        fb.className = 'quiz-feedback';
+        fs.appendChild(fb);
+      }
+      var note = QUIZ_EXPLANATIONS[name] || '';
+      fb.textContent = (isRight ? '✓ Correct. ' : (picked ? '✗ Not quite. ' : 'Choose an option. ')) + note;
     });
     var out = document.getElementById('pcQuizResult');
-    out.textContent = correct === total ? 'All ' + total + ' correct — you can read a keyboard chord like a pianist now.' : correct + ' of ' + total + ' correct. Review the sections above and try again.';
+    out.textContent = correct === total ? 'All ' + total + ' correct — you can read a keyboard chord like a pianist now.' : correct + ' of ' + total + ' correct. Review the feedback under each question and try again.';
   });
 });

@@ -635,34 +635,207 @@ body.vln-app-body {
 .vln-quiz legend + * { clear: both; }
 
 /* Practice stays beside the playable fingerboard in its workspace activity. */
-.vln-technique { margin-top: 1rem; padding: 1rem; border: 1px solid var(--border, #888); border-radius: 12px; color: var(--text); background: var(--bg); }
-.vln-technique h2 { margin-top: 0; }
-.vln-tech-controls { display: flex; flex-wrap: wrap; gap: .75rem; align-items: end; }
-.vln-tech-controls label { display: grid; gap: .3rem; font-size: .9rem; }
-.vln-tech-controls select, .vln-tech-controls input[type="number"] { max-width: 100%; min-height: 44px; padding: .4rem; color: var(--text); background: var(--bg); border: 1px solid var(--border, #888); border-radius: 5px; }
-.vln-tech-controls input[type="number"] { width: 7rem; }
-.vln-tech-notes { display: flex; flex-wrap: wrap; gap: .4rem; margin: .75rem 0; max-height: 240px; overflow: auto; padding: .25rem; }
-.vln-tech-notes button { display: grid; gap: .2rem; min-width: 76px; min-height: 68px; padding: .5rem; border: 1px solid var(--border, #888); border-radius: 6px; background: var(--bg); color: var(--text); cursor: pointer; }
-.vln-tech-notes button[aria-current="step"] { outline: 3px solid var(--accent, #176354); outline-offset: -3px; font-weight: bold; }
-.vln-tech-notes small { font-size: .75rem; }
-.vln-technique details { margin-top: .75rem; }
-
-.vln-practice-desk { min-width: 0; min-height: 0; overflow: auto; }
-.vln-practice-desk > .vln-seg { margin-bottom: .6rem; }
-.vln-practice-desk > [hidden] { display: none; }
-.vln-practice-desk .vln-technique { margin: 0; padding: .65rem; }
-.vln-practice-desk summary { cursor: pointer; padding-block: .4rem; }
-.vln-practice-desk .vln-tech-controls label { min-width: 0; }
-
-#main-content.vln-lesson [data-creation-app].instrument-workspace > .creation-app-toolbar {
-  position: relative; inset: auto; flex-wrap: wrap; padding: .35rem .6rem;
+.vln-technique { margin: 0; padding: .5rem; border: 1px solid #d2d2d7; border-radius: 12px; color: #1d1d1f; background: #fff; }
+.vln-technique h2, .vln-riffs h2, .vln-pane h2 { margin: 0 0 .3rem; font-size: 1rem; color: #1d1d1f; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; letter-spacing: -.02em; }
+.vln-tech-controls { display: flex; flex-wrap: wrap; gap: .5rem; align-items: end; }
+.vln-tech-controls label { display: grid; gap: .2rem; font-size: .78rem; font-weight: 600; color: #424248; min-width: 0; }
+.vln-tech-controls select, .vln-tech-controls input[type="number"],
+.vln-riffs select, .vln-lesson select, .vln-gloss-filter input {
+  max-width: 100%; min-height: 36px; padding: .3rem .5rem;
+  color: #1d1d1f; background: #fff; border: 1px solid #c4c4cc; border-radius: 8px;
+  font: 600 .8rem -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
-.vln-lesson .vln-main-head .vln-intro { font-size: 1rem; line-height: 1.4; }
-.vln-practice-desk > .vln-seg, .riff-actions { display: flex; flex-wrap: wrap; gap: .4rem; }
-#violinRiffs :is(button,select) { min-height: 44px; font: inherit; max-width: 100%; }
-#violinRiffs label { display: inline-flex; align-items: center; gap: .4rem; }
+.vln-tech-controls input[type="number"] { width: 5.8rem; }
+.vln-tech-notes { display: flex; flex-wrap: wrap; gap: .35rem; margin: .5rem 0; max-height: 155px; overflow: auto; padding: .2rem; }
+.vln-tech-notes button { display: grid; gap: .12rem; min-width: 68px; min-height: 54px; padding: .35rem .45rem; border: 1px solid #d2d2d7; border-radius: 8px; background: #f8f8fa; color: #1d1d1f; cursor: pointer; font-size: .78rem; }
+.vln-tech-notes button[aria-current="step"], .vln-riff-notes button[aria-current="step"] { outline: 3px solid #0066cc; outline-offset: -3px; background: #e8f2ff; font-weight: 700; }
+.vln-tech-notes small { font-size: .68rem; color: #52525b; }
+.vln-technique details { margin-top: .45rem; font-size: .78rem; color: #424248; }
+.vln-technique details summary { cursor: pointer; font-weight: 600; color: #0055ad; padding-block: .25rem; }
+
+/* Unified top workspace & 1280x720 fit */
+.vln-app-body .vln-topbar-inner { min-height: 40px; font-size: .82rem; }
+.vln-app-body .vln-topbar-title { font-size: .95rem; }
+#main-content.vln-lesson [data-creation-app].instrument-workspace { margin-bottom: .75rem; }
+#main-content.vln-lesson [data-creation-app].instrument-workspace > .creation-app-toolbar {
+  position: relative; inset: auto; flex-wrap: wrap; padding: .3rem .5rem; gap: .35rem;
+}
+.vln-lesson .vln-main { gap: .4rem; }
+.vln-lesson .vln-head-top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .25rem .75rem; }
+.vln-lesson .vln-main-head .vln-intro { margin: 0; font-size: .95rem !important; line-height: 1.3; font-weight: 600; color: #1d1d1f !important; }
+.vln-lesson .vln-guide { margin: 0; }
+.vln-lesson .vln-guide summary { min-height: 28px; padding: .15rem 0; font-size: .8rem; font-weight: 600; color: #0055ad; }
+.vln-lesson .vln-guide[open] { width: 100%; margin-top: .2rem; padding: .4rem .6rem; border-radius: 8px; background: #eef6ff; }
+.vln-lesson .vln-controls-row { margin: .35rem 0 .2rem; gap: .4rem; justify-content: space-between; align-items: center; }
+.vln-lesson .vln-controls-row .vln-seg button { min-height: 32px; padding: .25rem .6rem; font-size: .76rem; }
+.vln-lesson .vln-controls-row .vln-btn { min-height: 32px; padding: .25rem .6rem; font-size: .76rem; }
+.vln-lesson .vln-topbar-quick { gap: .55rem; }
+.vln-lesson .vln-topbar-quick label { min-height: 32px; padding: .1rem; font-size: .76rem; color: #424248; }
+.vln-controls-actions { display: inline-flex; gap: .35rem; align-items: center; }
+.vln-controls-actions button:disabled { opacity: .48; cursor: default; }
+
+/* Primary fitted pair: fingerboard + unified practice desk */
+.vln-app-body .instrument-workspace .vln-instrument-pair {
+  grid-template-columns: minmax(300px, 390px) minmax(0, 1fr);
+  height: clamp(350px, calc(100dvh - 305px), 520px);
+  min-height: 340px;
+  gap: 1rem;
+  align-items: stretch;
+}
+.vln-app-body .instrument-workspace:is(:fullscreen, .creation-app-expanded) .vln-instrument-pair {
+  height: clamp(460px, calc(100dvh - 190px), 760px);
+}
+.vln-app-body .instrument-workspace .vln-board-outer {
+  height: 100%; min-height: 0; display: flex; flex-direction: column; align-items: center;
+}
+.vln-app-body .vln-view-label { width: 100%; margin: 0 0 .25rem; font-size: .72rem; font-weight: 700; color: #424248; text-align: center; }
+.vln-app-body .vln-view-label span { display: inline; margin-left: .35rem; font-size: .7rem; font-weight: 500; color: #606067; }
+.vln-app-body .vln-open-controls { width: min(100%, 370px); padding: 0 10px .35rem; }
+.vln-app-body .vln-open-strings { padding: 0 6%; }
+.vln-app-body .vln-open-btn { min-height: 40px; padding: .15rem .1rem; }
+.vln-app-body .vln-open-name { font-size: .95rem; }
+.vln-app-body .vln-open-hz { font-size: .52rem; }
+.vln-app-body .vln-neck { width: min(100%, 370px); flex: 1 1 0; min-height: 0; padding: 0 10px; }
+.vln-app-body .vln-fingerboard { padding: 0 6%; }
+.vln-app-body .vln-track { margin: 20px 0 24px; }
+.vln-app-body .vln-body-shoulder { height: 18px; margin: 0 -10px; }
+
+/* Clean fingerboard tick geometry — zero overlaps between string, finger badge, note pill & degree */
+.vln-app-body .vln-string-line { left: 40%; top: -20px; bottom: -24px; }
+.vln-app-body .vln-teaching-dot::before { display: none; }
+.vln-app-body .vln-teaching-dot .vln-finger {
+  left: 40%; top: 0; transform: translate(-50%, -50%);
+  width: 22px; height: 22px; font-size: .64rem;
+  border: 1px solid rgba(9, 35, 46, .2);
+}
+.vln-app-body .vln-tick-name {
+  left: calc(40% + 13px); right: auto; top: 0; transform: translateY(-50%);
+  font-size: .6rem; padding: 1px 4px; border-radius: 4px;
+  background: #f5f5f7; color: #1d1d1f; font-weight: 700;
+}
+.vln-app-body .vln-degree {
+  left: 2px; top: 0; transform: translateY(-50%);
+  font-size: .52rem; padding: 1px 3px; line-height: 1.1;
+}
+.vln-app-body .vln-lanes[data-span="full"] .vln-tick-name {
+  left: calc(40% + 9px); top: 0; transform: translateY(-50%); font-size: .54rem; padding: 0 3px;
+}
+.vln-app-body .vln-lanes[data-span="full"] .vln-degree {
+  left: 2px; top: 0; transform: translateY(-50%); font-size: .48rem;
+}
+.vln-app-body .vln-lanes[data-span="full"] .vln-tick.is-hl::before {
+  left: 40%; width: 12px; height: 12px;
+}
+.vln-app-body .vln-tick.is-hl::before { left: 40%; width: 22px; height: 22px; }
+.vln-app-body .vln-tick.is-played::after { left: 40%; width: 26px; height: 26px; }
+.vln-app-body .vln-tick.is-step::after { left: 40%; width: 28px; height: 28px; }
+.vln-app-body .vln-ghost { left: 40%; width: 20px; height: 20px; }
+.vln-app-body .vln-ghost-label { left: calc(40% + 15px); font-size: .66rem; }
+
+/* Learning tapes across the ebony fingerboard (semitones 2, 4, 5, 7 in First Position) */
+.vln-tape {
+  position: absolute; left: 0; right: 0; height: 2px;
+  transform: translateY(-50%);
+  background: linear-gradient(90deg, rgba(247, 235, 200, .14), rgba(247, 235, 200, .48) 18%, rgba(247, 235, 200, .48) 82%, rgba(247, 235, 200, .14));
+  pointer-events: none; z-index: 0;
+}
+.vln-app-body .vln-tick-name { z-index: 2; }
+.vln-lanes.no-tapes .vln-tape,
+.vln-lanes[data-span="full"] .vln-tape { display: none; }
+
+/* Practice desk: 7-tab unified studio beside the fingerboard */
+.vln-practice-desk {
+  display: flex; flex-direction: column; min-width: 0; min-height: 0; height: 100%;
+  border: 1px solid #dcdce2; border-radius: 14px; background: #fff; padding: .55rem; overflow: hidden;
+}
+.vln-desk-tabs {
+  flex: 0 0 auto; display: flex; flex-wrap: wrap; gap: 3px;
+  margin-bottom: .5rem; padding: 3px; border-radius: 10px; background: #e8e8ed;
+}
+.vln-desk-tabs button {
+  flex: 1 1 auto; min-height: 32px; padding: .28rem .5rem; border: 0; border-radius: 7px;
+  background: transparent; color: #3a3a40; font: 600 .74rem -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  cursor: pointer; white-space: nowrap;
+}
+.vln-desk-tabs button:hover { background: rgba(255, 255, 255, .6); }
+.vln-desk-tabs button.is-active { background: #fff; color: #0055ad; box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }
+.vln-desk-body { flex: 1 1 0; min-height: 0; overflow-y: auto; padding-right: .15rem; }
+.vln-desk-body > [hidden] { display: none !important; }
+.vln-desk-body > .vln-pane:not([hidden]) { display: block; }
+
+.vln-practice-desk .vln-live-score { justify-content: flex-start; gap: .35rem; padding: .15rem; }
+.vln-score-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .25rem .75rem; }
+.vln-practice-desk #vlnLiveStaff svg { max-height: 155px; width: auto; max-width: 100%; margin: 0 auto; }
+.vln-cents-wrap { display: grid; gap: .2rem; padding: .35rem .5rem; border-radius: 9px; background: #f5f5f7; }
+.vln-cents-meter { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: .45rem; font: 700 .75rem "JetBrains Mono", monospace; color: #424248; }
+.vln-cents-track { position: relative; height: 8px; border-radius: 999px; background: linear-gradient(90deg, #f3c7c7, #f7e3b8 35%, #bfe6cc 45% 55%, #f7e3b8 65%, #f3c7c7); }
+.vln-cents-track::after { content: ""; position: absolute; left: 50%; top: -2px; bottom: -2px; width: 2px; background: #1f8a4c; transform: translateX(-50%); }
+.vln-cents-track i { position: absolute; left: 50%; top: -3px; width: 8px; height: 14px; border-radius: 4px; background: #1d1d1f; transform: translateX(-50%); transition: left .08s linear; }
+.vln-cents-track i.is-in-tune { background: #1f8a4c; }
+.vln-cents-text { margin: 0; font: 600 .74rem "JetBrains Mono", monospace; color: #424248; text-align: center; }
+.vln-score-ratio { margin: 0; font-size: .76rem; color: #424248; }
+.vln-practice-desk .vln-score-help { font-size: .74rem; color: #52525b; }
+
+.vln-pattern-fingers { margin: .35rem 0; font: 600 .76rem "JetBrains Mono", monospace; color: #003c78; background: #eef6ff; padding: .4rem .55rem; border-radius: 8px; }
+.vln-pattern-fingers:empty { display: none; }
+.vln-mini-staff { margin: .4rem 0; padding: .25rem; border: 1px solid #e4e4ea; border-radius: 9px; background: #fffdf8; overflow-x: auto; }
+.vln-mini-staff svg { display: block; height: 74px; width: auto; max-width: 100%; }
+.vln-riffs { display: grid; gap: .45rem; }
+.riff-actions { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; }
+.vln-riffs label { display: inline-flex; align-items: center; gap: .35rem; font-size: .8rem; font-weight: 600; color: #424248; }
+.vln-riff-notes { display: flex; flex-wrap: wrap; gap: .3rem; max-height: 135px; overflow-y: auto; padding: .15rem; }
+.vln-riff-notes button { display: grid; gap: .08rem; min-width: 56px; min-height: 44px; padding: .28rem .4rem; border: 1px solid #d2d2d7; border-radius: 7px; background: #f8f8fa; color: #1d1d1f; cursor: pointer; font-size: .74rem; }
+.vln-riff-notes button small { font-size: .64rem; color: #52525b; }
+.vln-riff-link { justify-self: start; font-weight: 700; font-size: .82rem; color: #0055ad; }
+
 .vln-lesson .vln-open-btn.is-step, .vln-lesson .vln-tick.is-step .vln-tick-name,
 .vln-lesson .vln-tick.is-step .vln-finger { background: #ffe66a !important; color: #201800 !important; outline: 3px solid #664400; box-shadow: 0 0 12px #ffbb00; }
+
+/* Anatomy X-ray, Tuning beat wave, Fifths map, Finger Pattern cards, Song bank actions, Quiz explanations */
+.vln-xray-layer { transition: opacity .2s ease; }
+.vln-anatomy-art.is-xray .vln-anat-body-plate { opacity: .32; }
+.vln-tunegame-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; margin-bottom: .4rem; }
+.vln-tunegame-head h3 { margin: 0; }
+.vln-tune-auto { display: inline-flex; align-items: center; gap: .35rem; font-size: .84rem; font-weight: 600; cursor: pointer; min-height: 44px; }
+.vln-beat-lab { margin: .6rem 0; padding: .5rem .7rem; border-radius: 10px; background: #fff; border: 1px solid #e0d6c8; }
+.vln-beat-lab svg { display: block; width: 100%; max-width: 460px; height: 54px; }
+.vln-beat-rate { margin: .25rem 0 0; font: 700 .78rem "JetBrains Mono", monospace; color: #4a2c18; }
+
+.vln-fifths-map { margin-top: 1.2rem; padding: 1rem; border: 1px solid #e0d6c8; border-radius: 14px; background: #fbf7f1; }
+.vln-fifths-map h3 { margin: 0 0 .35rem; font: 700 1.05rem "Fraunces", serif; }
+.vln-fifths-grid { display: grid; gap: .3rem; margin: .8rem 0; overflow-x: auto; }
+.vln-fifths-row { display: grid; grid-template-columns: 3.2rem repeat(5, minmax(74px, 1fr)); gap: .35rem; align-items: center; padding: .35rem .5rem; border-radius: 8px; background: #fff; border-left: 4px solid var(--string-color, #ccc); font-size: .8rem; }
+.vln-fifths-row.is-head { background: transparent; border-left: 4px solid transparent; font-weight: 700; font-size: .72rem; color: #6b5644; text-transform: uppercase; letter-spacing: .04em; }
+.vln-fifths-row strong { font-family: "Fraunces", serif; font-size: 1rem; }
+.vln-studio-jumps { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .8rem; }
+
+.vln-pattern-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .9rem; margin: 1rem 0; }
+.vln-fp-shape { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem; padding: .45rem .6rem; border-radius: 8px; background: #f5f5f7; font-size: .85rem; }
+.vln-fp-shape code { display: inline-grid; place-items: center; min-width: 1.55rem; height: 1.55rem; padding: 0 .3rem; border-radius: 999px; background: #0066cc; color: #fff; font-weight: 700; font-size: .76rem; }
+.vln-triad-callout { margin-top: 1rem; }
+
+.vln-song-actions { display: flex; flex-wrap: wrap; gap: .45rem; align-items: center; margin-top: .25rem; }
+.vln-song-actions .vln-btn { min-height: 36px; padding: .25rem .65rem; font-size: .78rem; }
+.vln-song-actions a { font-weight: 700; font-size: .8rem; color: #0055ad; }
+
+.vln-q-explain { margin: .35rem 0 0; padding: .35rem .55rem; border-radius: 6px; font-size: .8rem; line-height: 1.4; background: rgba(0, 0, 0, .04); color: #241408; }
+.vln-gloss-filter { display: grid; gap: .3rem; max-width: 340px; margin: .6rem 0 1rem; font-size: .84rem; font-weight: 700; }
+
+@media (max-width: 860px) {
+  .vln-pattern-cards { grid-template-columns: minmax(0, 1fr); }
+}
 @media (max-width: 600px) {
-  .vln-lesson .instrument-workspace .vln-board-outer { height: clamp(330px, 45svh, 460px); }
+  .vln-app-body .instrument-workspace .vln-instrument-pair {
+    grid-template-columns: minmax(0, 1fr);
+    height: auto;
+    min-height: 0;
+    gap: .85rem;
+  }
+  .vln-app-body .instrument-workspace .vln-board-outer { height: clamp(360px, 56svh, 460px); }
+  .vln-app-body .vln-neck, .vln-app-body .vln-open-controls { width: 100%; max-width: 340px; }
+  .vln-app-body .vln-open-hz { display: none; }
+  .vln-practice-desk { height: auto; max-height: none; overflow: visible; }
+  .vln-desk-body { overflow: visible; }
+  .vln-desk-tabs button { flex: 1 1 30%; min-height: 38px; font-size: .74rem; }
+  .vln-app-body .vln-tick-name { left: calc(40% + 11px); font-size: .56rem; padding: 1px 2px; }
 }

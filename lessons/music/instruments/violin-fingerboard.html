@@ -59,25 +59,38 @@
 <div data-first-sound="violin"></div>
 <section class="vln-main" aria-label="Interactive fingerboard">
         <div class="vln-main-head">
-          <p class="vln-intro">Tap G, D, A or E to hear an open string. Slide down its string to play higher.</p>
-          <details class="vln-guide"><summary>How to use the fingerboard</summary>
-          <p class="vln-coach"><span aria-hidden="true">1</span><strong>Choose a string.</strong> Tap its open-string label, or drag along the string to hear pitch change continuously.</p>
-          <p class="vln-coach"><span aria-hidden="true">2</span><strong>Find the center.</strong> Drag toward the body to raise pitch. Arrow keys move by semitone; Shift + arrows move a fifth. Release snaps to a note.</p>
-          </details>
+          <div class="vln-head-top">
+            <p class="vln-intro">Tap G, D, A or E for an open string, or slide down a string to hear pitch rise continuously.</p>
+            <details class="vln-guide"><summary>How to use</summary>
+              <p class="vln-coach"><span aria-hidden="true">1</span><strong>Choose a string.</strong> Tap an open-string button, or drag along a string to slide smoothly.</p>
+              <p class="vln-coach"><span aria-hidden="true">2</span><strong>Center the pitch.</strong> Drag toward the body to raise pitch; release snaps to the nearest note. Arrow keys move by semitone; Shift + arrows jump a fifth; Enter or Space re-bows.</p>
+            </details>
+          </div>
           <div class="vln-controls-row">
             <div class="vln-seg" role="group" aria-label="Fingerboard span">
               <button type="button" data-vln-span="full" aria-pressed="false">Two octaves</button>
               <button type="button" data-vln-span="first" class="is-active" aria-pressed="true">First position</button>
             </div>
-            <div class="vln-topbar-quick"><label><input type="checkbox" id="vlnShowNames" checked /> <span>Note names</span></label><label><input type="checkbox" id="vlnMute" /> <span>Mute</span></label></div>
-            <button type="button" class="vln-btn" id="vlnClear">Reset notes</button>
+            <div class="vln-seg" role="group" aria-label="Sound style">
+              <button type="button" data-vln-bow="arco" class="is-active" aria-pressed="true">Arco</button>
+              <button type="button" data-vln-bow="pizz" aria-pressed="false">Pizz.</button>
+            </div>
+            <div class="vln-topbar-quick">
+              <label><input type="checkbox" id="vlnShowNames" checked /> <span>Names</span></label>
+              <label><input type="checkbox" id="vlnShowTapes" checked /> <span>Tapes</span></label>
+              <label><input type="checkbox" id="vlnMute" /> <span>Mute</span></label>
+            </div>
+            <div class="vln-controls-actions">
+              <button type="button" class="vln-btn" id="vlnPlayAll" disabled title="Sound all placed strings together">Bow chord</button>
+              <button type="button" class="vln-btn" id="vlnClear">Reset</button>
+            </div>
           </div>
         </div>
 
         <div class="vln-instrument-pair" data-creation-primary>
         <div class="vln-board-outer">
-          <p class="vln-view-label">Fingerboard close-up <span>Scroll ↑ · Body ↓</span></p>
-          <div class="vln-open-controls" role="group" aria-label="Open strings — no finger down"><span class="vln-open-caption">Open strings · no finger down</span><div id="vlnOpenStrings" class="vln-open-strings"></div></div>
+          <p class="vln-view-label">Open strings (0) <span>Scroll ↑ · Body ↓</span></p>
+          <div class="vln-open-controls" role="group" aria-label="Open strings — no finger down"><div id="vlnOpenStrings" class="vln-open-strings"></div></div>
           <div class="vln-neck">
             <svg class="vln-grain" aria-hidden="true" preserveAspectRatio="none" viewBox="0 0 100 100">
               <filter id="vlnGrainMaple" x="-20%" y="-20%" width="140%" height="140%">
@@ -122,52 +135,131 @@
         </div>
 
         <div class="vln-practice-desk">
-          <div class="vln-seg" role="group" aria-label="Practice view">
-            <button type="button" data-vln-view="vlnStaffView" aria-controls="vlnStaffView" class="is-active" aria-pressed="true">Read a note</button>
-            <button type="button" data-vln-view="violinTechnique" aria-controls="violinTechnique" aria-pressed="false">Play an exercise</button>
-            <button type="button" data-vln-view="violinRiffs" aria-controls="violinRiffs" aria-pressed="false">Learn a riff</button>
+          <div class="vln-seg vln-desk-tabs" role="tablist" aria-label="Practice view">
+            <button type="button" id="tab-staff" role="tab" data-vln-view="vlnStaffView" aria-controls="vlnStaffView" class="is-active" aria-selected="true" aria-pressed="true">Read a note</button>
+            <button type="button" id="tab-highlight" role="tab" data-vln-view="pane-highlight" aria-controls="pane-highlight" aria-selected="false" aria-pressed="false">Patterns</button>
+            <button type="button" id="tab-technique" role="tab" data-vln-view="violinTechnique" aria-controls="violinTechnique" aria-selected="false" aria-pressed="false">Exercises</button>
+            <button type="button" id="tab-riffs" role="tab" data-vln-view="violinRiffs" aria-controls="violinRiffs" aria-selected="false" aria-pressed="false">Melodies</button>
+            <button type="button" id="tab-practice" role="tab" data-vln-view="pane-practice" aria-controls="pane-practice" aria-selected="false" aria-pressed="false">Challenges</button>
+            <button type="button" id="tab-triads" role="tab" data-vln-view="pane-triads" aria-controls="pane-triads" aria-selected="false" aria-pressed="false">Triads</button>
+            <button type="button" id="tab-range" role="tab" data-vln-view="pane-range" aria-controls="pane-range" aria-selected="false" aria-pressed="false">Range</button>
           </div>
-          <section id="violinRiffs" hidden aria-label="Follow a violin phrase">
-            <label>Melody <select id="riffChoice"></select></label>
-            <p>Watch the glowing finger, then echo the phrase on your violin.</p>
-            <div class="riff-actions">
-              <button type="button" class="vln-btn" id="riffPlay">Play phrase</button>
-              <button type="button" class="vln-btn" id="riffStep">Next note</button>
-              <label><input type="checkbox" id="riffLoop"> Loop</label>
-              <label>Speed <select id="riffSpeed"><option value="60">Slow</option><option value="90">Medium</option><option value="120">Fast</option></select></label>
-            </div>
-            <p id="riffStatus" role="status"></p>
-            <a id="riffLesson">Composer lesson</a>
-          </section>
-        <section id="vlnStaffView" class="vln-live-score" aria-labelledby="vlnScoreHeading">
-          <h2 id="vlnScoreHeading">Your note on the staff</h2>
-          <p class="vln-score-note" id="vlnScoreNote" aria-live="polite"></p>
-          <div id="vlnLiveStaff"></div>
-          <p id="vlnScorePlacement" class="vln-score-placement"></p>
-          <p class="vln-score-help">Lines: E · G · B · D · F<br>Spaces: F · A · C · E<br>Read from bottom to top.</p>
-          <p class="vln-score-help">Extra short lines extend the staff. A ♯ or ♭ changes pitch, not the note’s line or space.</p>
-        </section>
-        <section class="vln-technique" id="violinTechnique" aria-labelledby="vlnTechniqueTitle">
-          <h2 id="vlnTechniqueTitle">Guided practice</h2>
-          <div class="vln-tech-controls">
-            <label>Activity<select id="vtActivity"><option value="scale">Scale · up and down</option><option value="sequence">Hanon-style · four-note sequences</option><option value="thirds">Scale in thirds</option><option value="triad">Triad · root, third, fifth</option><option value="ladder">Diatonic triad ladder</option><option value="lifts">Finger lifts · 0–1–2–3–4</option><option value="crossing">Open-string crossings</option></select></label>
-            <label>Starting note<select id="vtRoot"><option value="55">G</option><option value="62" selected>D</option><option value="69">A</option></select></label>
+          <div class="vln-desk-body">
+            <section id="vlnStaffView" class="vln-live-score" role="tabpanel" aria-labelledby="tab-staff">
+              <div class="vln-score-head">
+                <h2 id="vlnScoreHeading">Your note on the staff</h2>
+                <p class="vln-score-note" id="vlnScoreNote" aria-live="polite"></p>
+              </div>
+              <div id="vlnLiveStaff"></div>
+              <div class="vln-cents-wrap" id="vlnCentsWrap">
+                <div class="vln-cents-meter" aria-hidden="true">
+                  <span class="vln-cents-flat">♭</span>
+                  <div class="vln-cents-track"><i id="vlnCentsNeedle"></i></div>
+                  <span class="vln-cents-sharp">♯</span>
+                </div>
+                <p class="vln-cents-text" id="vlnCentsText">Drag along a string to test pitch centering.</p>
+              </div>
+              <p id="vlnScorePlacement" class="vln-score-placement"></p>
+              <p id="vlnScoreRatio" class="vln-score-ratio"></p>
+              <p class="vln-score-help">Lines (bottom → top): E · G · B · D · F · Spaces: F · A · C · E. A ♯ or ♭ changes pitch, not the line or space.</p>
+            </section>
+
+            <section class="vln-pane" id="pane-highlight" role="tabpanel" aria-labelledby="tab-highlight" hidden>
+              <h2>Scales &amp; arpeggios</h2>
+              <p class="vln-pane-lede">Pick a root and pattern to light up its notes across all four strings. Play walks one octave in first position.</p>
+              <div class="vln-pick-row">
+                <button type="button" class="vln-btn is-active" id="vlnHighlightOff" aria-pressed="true">Free explore</button>
+                <button type="button" class="vln-btn vln-btn-primary" id="vlnPlayPattern" disabled>▶ Play</button>
+              </div>
+              <p class="vln-pattern-key">Blue = pattern notes · R = root. Faded notes are outside the pattern.</p>
+              <p class="vln-pick-label">Root note</p>
+              <div class="vln-pick-row" id="vlnRootPicker"></div>
+              <p class="vln-pick-label">Scale / arpeggio</p>
+              <div class="vln-pick-row" id="vlnPatternPicker"></div>
+              <div class="vln-formula" id="vlnFormula" aria-live="polite"></div>
+              <p id="vlnPatternFingers" class="vln-pattern-fingers"></p>
+              <p class="vln-finger-key"><strong>First-position badges:</strong> 0 = open · L = low · H = high. Based on distance from each open string.</p>
+            </section>
+
+            <section class="vln-technique" id="violinTechnique" role="tabpanel" aria-labelledby="tab-technique" hidden>
+              <h2 id="vlnTechniqueTitle">Guided practice</h2>
+              <div class="vln-tech-controls">
+                <label>Activity<select id="vtActivity"><option value="scale">Scale · up and down</option><option value="sequence">Hanon-style · four-note sequences</option><option value="thirds">Scale in thirds</option><option value="triad">Triad · root, third, fifth</option><option value="ladder">Diatonic triad ladder</option><option value="lifts">Finger lifts · 0–1–2–3–4</option><option value="crossing">Open-string crossings</option></select></label>
+                <label>Starting note<select id="vtRoot"><option value="55">G</option><option value="62" selected>D</option><option value="69">A</option></select></label>
+              </div>
+              <details><summary>Scale, tempo and bowing</summary><div class="vln-tech-controls">
+                <label>Scale<select id="vtMode"><option value="major">Major</option><option value="minor">Natural minor</option></select></label>
+                <label>Tempo · notes/min<input id="vtTempo" type="number" min="30" max="160" step="5" value="60"></label>
+                <label>Bowing<select id="vtBowing"><option value="1">Separate bows</option><option value="2">Slur two notes</option><option value="4">Slur four notes</option></select></label>
+                <label><input id="vtLoop" type="checkbox"> Repeat</label>
+              </div></details>
+              <p id="vtCoach"></p>
+              <div id="vtMiniStaff" class="vln-mini-staff" aria-hidden="true"></div>
+              <div class="vln-tech-controls"><button type="button" class="vln-btn vln-btn-primary" id="vtPlay">Play exercise</button><button type="button" class="vln-btn" id="vtStop">Stop</button><button type="button" class="vln-btn" id="vtNext">Next note</button></div>
+              <p id="vtStatus" role="status">Ready.</p>
+              <div id="vtNotes" class="vln-tech-notes" role="group" aria-label="Exercise notes: choose a note to hear and locate it"></div>
+              <details><summary>Practice with your violin</summary><p>Listen, sing, then play. Each tile shows pitch, string and a suggested first-position finger: 0 = open, L = low, H = high. Prefer open strings at crossings; compare fourth finger with the next open string by ear. Fingerings are suggestions, not fixed rules.</p><p>For slurs, change bow only at the start of each numbered group; keep the bow moving through the other notes. The audio models pitches at equal spacing, not a real slurred bow. Broken triads sound one note at a time, not as three-string chords.</p><p>These are original violin patterns inspired by Hanon’s sequencing approach, not transcriptions of his piano exercises. Work slowly with a free thumb and light fingers. After three comfortable, accurate repetitions, try 5 more notes per minute. Pause if tension builds; stop if anything hurts.</p></details>
+            </section>
+
+            <section id="violinRiffs" class="vln-riffs" role="tabpanel" aria-labelledby="tab-riffs" hidden aria-label="Follow a violin phrase">
+              <h2>Learn a melody</h2>
+              <div class="vln-tech-controls">
+                <label>Melody <select id="riffChoice"></select></label>
+                <label>Speed <select id="riffSpeed"><option value="60">Slow (60)</option><option value="90">Medium (90)</option><option value="120">Fast (120)</option></select></label>
+              </div>
+              <p class="vln-pane-lede">Watch the glowing finger on the board and staff, then echo the phrase on your violin.</p>
+              <div id="riffStaff" class="vln-mini-staff" aria-label="Melody staff"></div>
+              <div class="riff-actions">
+                <button type="button" class="vln-btn vln-btn-primary" id="riffPlay">Play phrase</button>
+                <button type="button" class="vln-btn" id="riffStep">Next note</button>
+                <label><input type="checkbox" id="riffLoop"> Loop</label>
+              </div>
+              <p id="riffStatus" role="status"></p>
+              <div id="riffNotes" class="vln-riff-notes" role="group" aria-label="Melody notes: choose a note to hear and locate it"></div>
+              <a id="riffLesson" class="vln-riff-link">Composer lesson</a>
+            </section>
+
+            <section class="vln-pane" id="pane-practice" role="tabpanel" aria-labelledby="tab-practice" hidden>
+              <h2>Find notes without frets</h2>
+              <p class="vln-pane-lede">Pressing a string shortens its vibrating length and raises its pitch. Use your ear to place each target note on the fingerboard.</p>
+              <div class="vln-practice-card">
+                <p class="vln-pick-label" id="vlnPracticeProgress"></p>
+                <h3 id="vlnPracticeTitle"></h3>
+                <p id="vlnPracticePrompt"></p>
+                <div class="vln-pick-row">
+                  <button type="button" class="vln-btn vln-btn-primary" id="vlnHearTarget">Hear target</button>
+                  <button type="button" class="vln-btn" id="vlnPracticeHint">Show hint</button>
+                </div>
+                <p id="vlnPracticeFeedback" role="status"></p>
+                <button type="button" class="vln-btn" id="vlnPracticeNext" disabled>Next challenge →</button>
+              </div>
+              <details class="vln-acc">
+                <summary><span class="vln-acc-emoji" aria-hidden="true">🖐️</span><span class="vln-acc-title">Read the finger numbers</span></summary>
+                <div class="vln-acc-body"><p>0 = open string; 1 = index, 2 = middle, 3 = ring, 4 = little finger. L/H mean a lower/higher placement than the reference pattern.</p><p>On D: D4 (0) → E4 (1) → F♯4 (2) → G4 (3) → A4 (4). E–F♯ is a whole step; F♯–G is a half step, so fingers 2 and 3 sit closer together.</p></div>
+              </details>
+            </section>
+
+            <section class="vln-pane" id="pane-triads" role="tabpanel" aria-labelledby="tab-triads" hidden>
+              <div data-triad-assistant="violin"></div>
+            </section>
+
+            <section class="vln-pane" id="pane-range" role="tabpanel" aria-labelledby="tab-range" hidden>
+              <h2>Displayed span &amp; treble clef</h2>
+              <p class="vln-pane-lede">Each note head is color-matched to a string. Pale band = two-octave explorer span; solid band = first position (open through 4th finger).</p>
+              <div class="vln-staff-wrap">
+                <div id="vlnStaff"></div>
+                <div class="vln-legend">
+                  <span class="vln-hue-g"><i></i>G3–G5</span>
+                  <span class="vln-hue-d"><i></i>D4–D6</span>
+                  <span class="vln-hue-a"><i></i>A4–A6</span>
+                  <span class="vln-hue-e"><i></i>E5–E7</span>
+                </div>
+              </div>
+            </section>
           </div>
-          <details><summary>Scale, tempo and bowing</summary><div class="vln-tech-controls">
-            <label>Scale<select id="vtMode"><option value="major">Major</option><option value="minor">Natural minor</option></select></label>
-            <label>Tempo · notes/min<input id="vtTempo" type="number" min="30" max="160" step="5" value="60"></label>
-            <label>Bowing<select id="vtBowing"><option value="1">Separate bows</option><option value="2">Slur two notes</option><option value="4">Slur four notes</option></select></label>
-            <label><input id="vtLoop" type="checkbox"> Repeat</label>
-          </div></details>
-          <p id="vtCoach"></p>
-          <div class="vln-tech-controls"><button type="button" class="vln-btn" id="vtPlay">Play exercise</button><button type="button" class="vln-btn" id="vtStop">Stop</button><button type="button" class="vln-btn" id="vtNext">Next note</button></div>
-          <p id="vtStatus" role="status">Ready.</p>
-          <div id="vtNotes" class="vln-tech-notes" role="group" aria-label="Exercise notes: choose a note to hear and locate it"></div>
-          <details><summary>Practice with your violin</summary><p>Listen, sing, then play. Each tile shows pitch, string and a suggested first-position finger: 0 = open, L = low, H = high. Prefer open strings at crossings; compare fourth finger with the next open string by ear. Fingerings are suggestions, not fixed rules.</p><p>For slurs, change bow only at the start of each numbered group; keep the bow moving through the other notes. The audio models pitches at equal spacing, not a real slurred bow. Broken triads sound one note at a time, not as three-string chords.</p><p>These are original violin patterns inspired by Hanon’s sequencing approach, not transcriptions of his piano exercises. Work slowly with a free thumb and light fingers. After three comfortable, accurate repetitions, try 5 more notes per minute. Pause if tension builds; stop if anything hurts.</p></details>
-        </section>
         </div>
         </div>
-        <p class="vln-material-note">Note names and finger numbers are learning guides, not frets. Spacing follows equal-tempered pitch; each span is enlarged to fill the view.</p>
+        <p class="vln-material-note">Note names, tapes, and finger numbers are learning guides, not frets. Spacing follows equal-tempered pitch; each span fills the view.</p>
         <p class="vln-readout" id="vlnReadout" role="status" aria-live="polite"></p>
 
                   </section>
@@ -220,6 +312,7 @@
                   <div class="vln-part-tabs" role="group" aria-label="Show parts of">
                     <button type="button" class="vln-btn is-active" data-anat-group="violin" aria-pressed="true">The violin</button>
                     <button type="button" class="vln-btn" data-anat-group="bow" aria-pressed="false">The bow</button>
+                    <button type="button" class="vln-btn" id="vlnXrayBtn" aria-pressed="false">Peek inside</button>
                   </div>
                   <div id="vlnPartList" class="vln-part-list" role="group" aria-label="Violin parts"></div>
                   <div id="vlnPartInfo" class="vln-part-info" aria-live="polite"></div>
@@ -335,7 +428,7 @@
             </div>
           </section>
 
-          <section class="vln-sec" id="bow-ready" data-stage="setup" data-stage-label="Bow ready">
+          <section class="vln-sec" id="bow-ready" data-stage="setup" data-stage-label="Bow ready" data-stage-summary="Tighten the bow hair to a pencil-width gap, rosin lightly, and loosen after play.">
             <div class="vln-sec-label"><span>03</span><p>Bow ready</p></div>
             <div class="vln-sec-body">
               <p class="vln-kicker">Before every practice</p>
@@ -363,7 +456,7 @@
             </div>
           </section>
 
-          <section class="vln-sec" id="bridge" data-stage="setup" data-stage-label="Bridge">
+          <section class="vln-sec" id="bridge" data-stage="setup" data-stage-label="Bridge" data-stage-summary="Keep the unglued maple bridge standing upright between the f-hole notches.">
             <div class="vln-sec-label"><span>04</span><p>Bridge</p></div>
             <div class="vln-sec-body">
               <p class="vln-kicker">Check it every week</p>
@@ -409,7 +502,7 @@
             </div>
           </section>
 
-          <section class="vln-sec" id="tune" data-stage="setup" data-stage-label="Tune">
+          <section class="vln-sec" id="tune" data-stage="setup" data-stage-label="Tune" data-stage-summary="Tune A to 440 Hz, then match D, G, and E in fifths until beating stops.">
             <div class="vln-sec-label"><span>05</span><p>Tune</p></div>
             <div class="vln-sec-body">
               <p class="vln-kicker">Use your ears</p>
@@ -439,15 +532,27 @@
                 </article>
               </div>
               <div class="vln-tunegame" data-memory-ignore>
-                <h3>Try it: tune the D string</h3>
-                <p>This D string is out of tune. Play it with the A string, listen for the wobble, and use the peg for big moves and the fine tuner for small ones until the two strings ring together.</p>
+                <div class="vln-tunegame-head">
+                  <h3 id="vlnTuneTitle">Try it: tune the D string against A</h3>
+                  <div class="vln-pick-row" role="group" aria-label="Choose string pair to tune">
+                    <button type="button" class="vln-btn is-active" data-tune-pair="DA" aria-pressed="true">D against A</button>
+                    <button type="button" class="vln-btn" data-tune-pair="GD" aria-pressed="false">G against D</button>
+                    <button type="button" class="vln-btn" data-tune-pair="EA" aria-pressed="false">E against A</button>
+                  </div>
+                </div>
+                <p id="vlnTuneDesc">This D string is out of tune. Play it with the A string, listen for the wobble, and use the peg for big moves and the fine tuner for small ones until the two strings ring together.</p>
                 <div class="vln-pick-row">
-                  <button type="button" class="vln-btn" id="vlnTunePlay">▶ Play D and A together</button>
-                  <button type="button" class="vln-btn" id="vlnTuneNew">New string</button>
+                  <button type="button" class="vln-btn vln-btn-primary" id="vlnTunePlay">▶ Play D and A together</button>
+                  <button type="button" class="vln-btn" id="vlnTuneNew">New out-of-tune string</button>
+                  <label class="vln-tune-auto"><input type="checkbox" id="vlnTuneAuto" checked /> <span>Hear after each turn</span></label>
                 </div>
                 <div class="vln-tune-controls">
                   <div role="group" aria-label="Peg: big steps"><span>Peg</span><button type="button" class="vln-btn" data-tune="-12">− down</button><button type="button" class="vln-btn" data-tune="12">+ up</button></div>
                   <div role="group" aria-label="Fine tuner: small steps"><span>Fine tuner</span><button type="button" class="vln-btn" data-tune="-2">− down</button><button type="button" class="vln-btn" data-tune="2">+ up</button></div>
+                </div>
+                <div class="vln-beat-lab" aria-hidden="true">
+                  <svg id="vlnBeatSvg" viewBox="0 0 420 58"></svg>
+                  <p id="vlnBeatRate" class="vln-beat-rate"></p>
                 </div>
                 <div class="vln-tune-meter" aria-hidden="true"><i id="vlnTuneNeedle"></i></div>
                 <p id="vlnTuneState" class="vln-state" aria-live="polite"></p>
@@ -467,199 +572,223 @@
                 <article><h3>Hear it first</h3><p>Sing or imagine the note before you place the finger. Your ear guides the finger to the right spot, and you correct a note you can hear is off. This is called <span data-glossary="intonation">intonation</span>.</p></article>
                 <article><h3>Two hands, two jobs</h3><p>The left hand chooses the <strong>pitch</strong>. The right hand, with the bow, makes the <strong>sound</strong>: loud or soft, smooth or short. The bow is the violin’s breath.</p></article>
               </div>
-              <p>Now try it on the explorer. Drag along a string to hear the pitch slide, then use <strong>Patterns</strong> to light up a scale and see the gaps and touches.</p>
-
-              <div class="vln-app vln-explorer">
-                <div class="vln-appgrid">
-
-
-                  <aside class="vln-side" aria-label="Reference panels">
-        <div class="vln-tabs" role="tablist" aria-label="Learning tools">
-          <button type="button" id="tab-practice" class="vln-tab is-active" data-tab="practice" role="tab" aria-selected="true">Practice</button>
-          <button type="button" id="tab-highlight" class="vln-tab" data-tab="highlight" role="tab" aria-selected="false">Patterns</button>
-          <button type="button" id="tab-triads" class="vln-tab" data-tab="triads" role="tab" aria-selected="false">Triads</button>
-          <button type="button" id="tab-range" class="vln-tab" data-tab="range" role="tab" aria-selected="false">Notation</button>
-          <button type="button" id="tab-glossary" class="vln-tab" data-tab="glossary" role="tab" aria-selected="false">Terms</button>
-          <button type="button" id="tab-songbank" class="vln-tab" data-tab="songbank" role="tab" aria-selected="false">Repertoire</button>
-        </div>
-
-        <div class="vln-panes">
-          <div class="vln-pane is-active" id="pane-practice" role="tabpanel" aria-labelledby="tab-practice">
-            <h2>A fingerboard without frets</h2>
-            <p class="vln-pane-lede">Pressing a string shortens its vibrating length and raises its pitch. The marks here are learning guides; a real violin has no frets. This tool uses synthesized sound and equal-tempered pitch targets.</p>
-            <p class="vln-practice-link"><a href="../../../practice-room.html#start=violin">Practice today in the Practice Room →</a></p>
-            <div class="vln-practice-card">
-              <p class="vln-pick-label" id="vlnPracticeProgress"></p>
-              <h3 id="vlnPracticeTitle"></h3>
-              <p id="vlnPracticePrompt"></p>
-              <div class="vln-pick-row">
-                <button type="button" class="vln-btn" id="vlnHearTarget">Hear target</button>
-                <button type="button" class="vln-btn" id="vlnPracticeHint">Show hint</button>
-              </div>
-              <p id="vlnPracticeFeedback" role="status"></p>
-              <button type="button" class="vln-btn" id="vlnPracticeNext" disabled>Next challenge →</button>
-            </div>
-            <details class="vln-acc" open>
-              <summary><span class="vln-acc-emoji" aria-hidden="true">🖐️</span><span class="vln-acc-title">Read the finger numbers</span></summary>
-              <div class="vln-acc-body"><p>0 = open string; 1 = index, 2 = middle, 3 = ring, 4 = little finger. L/H mean a lower/higher placement than the reference pattern.</p><p>On D: D4 (0) → E4 (1) → F♯4 (2) → G4 (3) → A4 (4). E–F♯ is a whole step; F♯–G is a half step, so fingers 2 and 3 sit closer together.</p></div>
-            </details>
-            <p class="vln-finger-key">Next: explore <strong>Patterns</strong> to connect finger placement to scale degrees, then use <strong>Notation</strong> and <strong>Check</strong>.</p>
-          </div>
-          <div class="vln-pane" id="pane-highlight" role="tabpanel" aria-labelledby="tab-highlight" data-stage="build" data-stage-label="Scales &amp; arpeggios" data-stage-summary="Map scales, arpeggios and triads across the four strings.">
-            <h2>Scales &amp; arpeggios</h2><aside class="fs-plain" data-level="intermediate" aria-label="In plain words"><p class="fs-plain-tag">🌿 In plain words · a next step</p><p>A <span data-glossary="musical scale">scale</span> is a family of notes in order from low to high. Choose one and the fingerboard shows where every note in that family lives.</p><p><strong>Try this:</strong> Choose a scale that starts on an open string, then find its first three notes.</p></aside>
-            <p class="vln-pane-lede">Choose a root and pattern to map its pitch classes everywhere they occur. Play follows one octave in pitch order and favors open strings and first-position choices.</p>
-            <div class="vln-pick-row"><button type="button" class="vln-btn is-active" id="vlnHighlightOff" aria-pressed="true">Free explore</button></div>
-            <p class="vln-pattern-key">Blue = pattern notes · R = root. Faded notes are outside the pattern.</p>
-            <p class="vln-pick-label">Root note</p>
-            <div class="vln-pick-row" id="vlnRootPicker"></div>
-            <p class="vln-pick-label">Scale / arpeggio</p>
-            <div class="vln-pick-row" id="vlnPatternPicker"></div>
-            <p class="vln-formula" id="vlnFormula" aria-live="polite"></p>
-            <p class="vln-finger-key"><strong>First-position badges:</strong> 0 = open; L = low finger; H = high finger. These are common choices based on distance from each open string, not scale degree; your teacher may choose an alternate fingering.</p>
-            <div class="vln-pick-row"><button type="button" class="vln-btn" id="vlnPlayPattern" disabled>▶ Play</button></div>
-          </div>
-
-          <div class="vln-pane" id="pane-triads" role="tabpanel" aria-labelledby="tab-triads" data-stage="build" data-stage-label="Triads"><div data-triad-assistant="violin"></div></div>
-          <div class="vln-pane" id="pane-range" role="tabpanel" aria-labelledby="tab-range">
-            <h2>Displayed span &amp; treble clef</h2>
-            <p class="vln-pane-lede">Each note head is color-matched to a string. Pale band = the explorer's two-octave-per-string span; solid band = open string through fourth finger in first position. This is a practice map, not the violin's complete playable range.</p>
-            <div class="vln-staff-wrap">
-              <div id="vlnStaff"></div>
-              <div class="vln-legend">
-                <span class="vln-hue-g"><i></i>G3–G5</span>
-                <span class="vln-hue-d"><i></i>D4–D6</span>
-                <span class="vln-hue-a"><i></i>A4–A6</span>
-                <span class="vln-hue-e"><i></i>E5–E7</span>
-              </div>
-            </div>
-          </div>
-
-          <div class="vln-pane" id="pane-glossary" role="tabpanel" aria-labelledby="tab-glossary">
-            <h2>Glossary</h2>
-            <details class="vln-acc" open>
-              <summary><span class="vln-acc-emoji" aria-hidden="true">🎻</span><span class="vln-acc-title">Bowing (right hand)</span></summary>
-              <div class="vln-acc-body">
-                <div class="vln-gloss-row"><b>Arco</b><span>Played with the bow — the default, unless a piece says otherwise.</span></div>
-                <div class="vln-gloss-row"><b>Pizzicato (pizz.)</b><span>Plucked with a finger instead of bowed, until "arco" returns.</span></div>
-                <div class="vln-gloss-row"><b>Détaché</b><span>Smooth, separate bow strokes — one note per bow direction.</span></div>
-                <div class="vln-gloss-row"><b>Legato</b><span>Notes connected smoothly. A slur often asks a string player to connect several notes in one bow.</span></div>
-                <div class="vln-gloss-row"><b>Staccato</b><span>Short, clearly separated notes. They may use separate bows or several stopped strokes in one bow.</span></div>
-                <div class="vln-gloss-row"><b>Spiccato</b><span>A bouncing bow stroke where the bow leaves the string.</span></div>
-                <div class="vln-gloss-row"><b>Tremolo</b><span>Rapidly repeated bow strokes on one note; notation may specify a measured rhythm or an unmeasured shimmer.</span></div>
-                <div class="vln-gloss-row"><b>Sul ponticello / sul tasto</b><span>Bowing near the bridge for a bright, glassy color, or over the fingerboard for a soft, flute-like color.</span></div>
-              </div>
-            </details>
-            <details class="vln-acc">
-              <summary><span class="vln-acc-emoji" aria-hidden="true">🎵</span><span class="vln-acc-title">Left hand &amp; pitch</span></summary>
-              <div class="vln-acc-body">
-                <div class="vln-gloss-row"><b>Position</b><span>Where the whole left hand sits on the neck.</span></div>
-                <div class="vln-gloss-row"><b>Shifting</b><span>Sliding the hand from one position to another.</span></div>
-                <div class="vln-gloss-row"><b>Vibrato</b><span>A small, controlled pitch oscillation from rocking the finger.</span></div>
-                <div class="vln-gloss-row"><b>Glissando (gliss.)</b><span>An audible slide between two pitches — try it on the fingerboard.</span></div>
-                <div class="vln-gloss-row"><b>Double stop</b><span>Two strings stopped and bowed together, sounding two notes.</span></div>
-                <div class="vln-gloss-row"><b>Harmonic</b><span>A bell-like overtone from touching a string lightly, not pressing.</span></div>
-                <div class="vln-gloss-row"><b>Intonation</b><span>How accurately a stopped note matches its true pitch.</span></div>
-                <div class="vln-gloss-row"><b>Open string</b><span>Played with no finger down; a tuning reference for nearby notes.</span></div>
-              </div>
-            </details>
-            <details class="vln-acc">
-              <summary><span class="vln-acc-emoji" aria-hidden="true">🛠️</span><span class="vln-acc-title">Instrument &amp; setup</span></summary>
-              <div class="vln-acc-body">
-                <div class="vln-gloss-row"><b>Bridge</b><span>The upright piece strings pass over, driving the body's vibration.</span></div>
-                <div class="vln-gloss-row"><b>Soundpost</b><span>A fitted dowel inside the body near the treble foot of the bridge; it couples the top and back plates and shapes resonance.</span></div>
-                <div class="vln-gloss-row"><b>F-holes</b><span>The f-shaped openings that help the top plate flex and help set the body's air resonance.</span></div>
-                <div class="vln-gloss-row"><b>Fine tuners</b><span>Small tailpiece screws for precise pitch adjustment.</span></div>
-                <div class="vln-gloss-row"><b>Rosin</b><span>Resin rubbed on the bow hair so it grips the string.</span></div>
-                <div class="vln-gloss-row"><b>Chin/shoulder rest</b><span>Supports that balance the violin, freeing the left hand.</span></div>
-              </div>
-            </details>
-          </div>
-
-          <div class="vln-pane" id="pane-songbank" role="tabpanel" aria-labelledby="tab-songbank" data-stage="play" data-stage-label="Song bank" data-stage-summary="Pick a tune from the song bank at your level and play it.">
-            <h2>Song bank</h2><aside class="fs-plain" data-level="beginner" aria-label="In plain words"><p class="fs-plain-tag">🌱 In plain words</p><p>Songs are listed from easier to harder. Start with one you can already hum, so your ears can tell your fingers when a note is right.</p><p><strong>Try this:</strong> Pick one song and sing it before you play it.</p></aside>
-            <p class="vln-pane-lede">A suggested progression, not a universal grading system. Editions and teachers introduce techniques in different orders.</p>
-            <details class="vln-acc" open>
-              <summary><span class="vln-acc-emoji" aria-hidden="true">🎻</span><span class="vln-acc-title">Lvl 1 · Open strings &amp; rhythm</span></summary>
-              <div class="vln-acc-body">
-                <div class="vln-song-row"><b>Twinkle, Twinkle, Little Star</b><span>Trad. (Suzuki rhythm variations)</span><em>Bow distribution, string crossing</em></div>
-                <div class="vln-song-row"><b>Hot Cross Buns</b><span>Trad.</span><em>Three-note first-position start</em></div>
-                <div class="vln-song-row"><b>Mary Had a Little Lamb</b><span>Trad.</span><em>Stepwise first-position reading</em></div>
-                <div class="vln-song-row"><b>Long, Long Ago</b><span>T. H. Bayly</span><em>Longer phrases, dynamics</em></div>
-              </div>
-            </details>
-            <details class="vln-acc">
-              <summary><span class="vln-acc-emoji" aria-hidden="true">🖐️</span><span class="vln-acc-title">Lvl 2 · First position, simple keys</span></summary>
-              <div class="vln-acc-body">
-                <div class="vln-song-row"><b>Lightly Row</b><span>Trad.</span><em>Slurs across the bow</em></div>
-                <div class="vln-song-row"><b>Go Tell Aunt Rhody</b><span>Trad.</span><em>Low 2nd finger pattern</em></div>
-                <div class="vln-song-row"><b>The Happy Farmer</b><span>R. Schumann</span><em>Faster string crossings</em></div>
-                <div class="vln-song-row"><b>French Folk Song</b><span>Trad.</span><em>Bow changes, stepwise motion, phrase shape</em></div>
-              </div>
-            </details>
-            <details class="vln-acc">
-              <summary><span class="vln-acc-emoji" aria-hidden="true">🎼</span><span class="vln-acc-title">Lvl 3 · Early intermediate</span></summary>
-              <div class="vln-acc-body">
-                <div class="vln-song-row"><b>Gavotte</b><span>L. Becker</span><em>Third-position introduction</em></div>
-                <div class="vln-song-row"><b>Minuets 1–3 (Suzuki Book 1)</b><span>Bach-family notebook sources; one attributed to C. Petzold</span><em>Dance pulse, bow retakes, phrase shape</em></div>
-                <div class="vln-song-row"><b>Humoresque (simplified)</b><span>A. Dvořák</span><em>Rhythmic snap, expressive phrasing</em></div>
-                <div class="vln-song-row"><b>Perpetual Motion</b><span>S. Suzuki</span><em>Even detaché strokes and steady pulse</em></div>
-              </div>
-            </details>
-            <details class="vln-acc">
-              <summary><span class="vln-acc-emoji" aria-hidden="true">🎶</span><span class="vln-acc-title">Lvl 4 · Intermediate</span></summary>
-              <div class="vln-acc-body">
-                <div class="vln-song-row"><b>Gavotte from <cite>Mignon</cite></b><span>A. Thomas</span><em>Articulation, hooked bows, longer form</em></div>
-                <div class="vln-song-row"><b>Student Concerto No. 2 &amp; 5</b><span>F. Seitz</span><em>Concerto form, accompaniment</em></div>
-                <div class="vln-song-row"><b>Concerto in A minor, RV 356 (mvt. 1)</b><span>A. Vivaldi</span><em>Double stops, arpeggios</em></div>
-                <div class="vln-song-row"><b>Air Varié</b><span>C. Dancla</span><em>Theme-and-variations technique</em></div>
-              </div>
-            </details>
-            <details class="vln-acc">
-              <summary><span class="vln-acc-emoji" aria-hidden="true">🔀</span><span class="vln-acc-title">Lvl 5 · Upper intermediate</span></summary>
-              <div class="vln-acc-body">
-                <div class="vln-song-row"><b>Concerto in A minor, BWV 1041</b><span>J. S. Bach</span><em>Baroque phrasing, stamina</em></div>
-                <div class="vln-song-row"><b>Violin Sonatas</b><span>G. F. Handel</span><em>Ornamentation, continuo playing</em></div>
-                <div class="vln-song-row"><b>Concertos (student editions)</b><span>O. Rieding</span><em>Romantic-style lyricism</em></div>
-                <div class="vln-song-row"><b>Concerto in C major, Op. 48</b><span>D. Kabalevsky</span><em>20th-century rhythm and color</em></div>
-              </div>
-            </details>
-            <details class="vln-acc">
-              <summary><span class="vln-acc-emoji" aria-hidden="true">✨</span><span class="vln-acc-title">Lvl 6 · Advanced</span></summary>
-              <div class="vln-acc-body">
-                <div class="vln-song-row"><b>Sonatas &amp; Partitas, Solo Violin</b><span>J. S. Bach</span><em>Unaccompanied polyphony</em></div>
-                <div class="vln-song-row"><b>Violin Concertos No. 3–5</b><span>W. A. Mozart</span><em>Classical style, cadenzas</em></div>
-                <div class="vln-song-row"><b>Violin Concerto in E minor</b><span>F. Mendelssohn</span><em>Romantic virtuosity</em></div>
-                <div class="vln-song-row"><b>Violin Concerto No. 1, Op. 26</b><span>M. Bruch</span><em>Large-scale lyrical playing</em></div>
-                <div class="vln-song-row"><b>Etudes</b><span>Kreutzer / Rode / Dont</span><em>The technique behind it all</em></div>
-              </div>
-            </details>
-          </div>
-
-
-                    </div>
-                  </aside>
+              <div class="vln-fifths-map" data-memory-ignore>
+                <h3>How the four strings overlap in first position</h3>
+                <p>Each string reaches up a perfect fifth to its fourth finger — the exact same pitch as the next open string. Comparing finger 4 to the open string above it is your built-in tuning check.</p>
+                <div class="vln-fifths-grid" role="table" aria-label="First-position finger map across G, D, A, and E strings">
+                  <div class="vln-fifths-row is-head" role="row">
+                    <span role="columnheader">String</span>
+                    <span role="columnheader">0 · Open</span>
+                    <span role="columnheader">1</span>
+                    <span role="columnheader">L2 / 2</span>
+                    <span role="columnheader">3</span>
+                    <span role="columnheader">4 · Matches next 0</span>
+                  </div>
+                  <div class="vln-fifths-row vln-hue-g" role="row"><strong>G</strong><span>G3</span><span>A3</span><span>B♭3 / B3</span><span>C4</span><span>D4 (= open D)</span></div>
+                  <div class="vln-fifths-row vln-hue-d" role="row"><strong>D</strong><span>D4</span><span>E4</span><span>F4 / F♯4</span><span>G4</span><span>A4 (= open A)</span></div>
+                  <div class="vln-fifths-row vln-hue-a" role="row"><strong>A</strong><span>A4</span><span>B4</span><span>C5 / C♯5</span><span>D5</span><span>E5 (= open E)</span></div>
+                  <div class="vln-fifths-row vln-hue-e" role="row"><strong>E</strong><span>E5</span><span>F♯5</span><span>G5 / G♯5</span><span>A5</span><span>B5</span></div>
+                </div>
+                <div class="vln-studio-jumps">
+                  <button type="button" class="vln-btn vln-btn-primary" data-studio-view="vlnStaffView">Open Staff &amp; Intonation ↑</button>
+                  <button type="button" class="vln-btn" data-studio-view="pane-practice">Open Ear Challenges ↑</button>
+                  <button type="button" class="vln-btn" data-studio-view="pane-range">View Full Range Staff ↑</button>
                 </div>
               </div>
             </div>
           </section>
 
+          <section class="vln-sec" id="patterns-guide" data-stage="build" data-stage-label="Finger patterns &amp; scales" data-stage-summary="Learn the four first-position finger patterns, scales, and triads across four strings.">
+            <div class="vln-sec-label"><span>07</span><p>Build</p></div>
+            <div class="vln-sec-body">
+              <p class="vln-kicker">Build the patterns</p>
+              <h2>Four first-position finger patterns unlock almost every beginner piece.</h2>
+              <aside class="fs-plain" data-level="intermediate" aria-label="In plain words"><p class="fs-plain-tag">🌿 In plain words · a next step</p><p>A <span data-glossary="musical scale">scale</span> is a family of notes in order from low to high. Choose one of the finger shapes below, hear how the half step moves, then light it up across all four strings.</p><p><strong>Try this:</strong> Listen to High 2 vs. Low 2 on the D string and spot which two fingers move closer together.</p></aside>
+              <p>Instead of memorizing dozens of separate fret numbers, violinists group first position into four hand shapes based on where the <strong>half step</strong> (touching fingers) lands:</p>
+              <div class="vln-pattern-cards" data-memory-ignore>
+                <article class="vln-card">
+                  <h3>1 · High 2 (2–3 touch)</h3>
+                  <p class="vln-fp-shape"><code>0</code> — <code>1</code> — <code>2</code><code>3</code> — <code>4</code></p>
+                  <p>Used for <strong>D major</strong> (on D &amp; A) and <strong>A major</strong> (on A &amp; E). Fingers 2 and 3 sit together; 1–2 and 3–4 have whole-step gaps.</p>
+                  <div class="vln-pick-row">
+                    <button type="button" class="vln-btn" data-demo-pattern="high2">▶ Hear on D</button>
+                    <button type="button" class="vln-btn" data-load-pattern="D:major">Show on fingerboard ↑</button>
+                  </div>
+                </article>
+                <article class="vln-card">
+                  <h3>2 · Low 2 (1–2 touch)</h3>
+                  <p class="vln-fp-shape"><code>0</code> — <code>1</code><code>L2</code> — <code>3</code> — <code>4</code></p>
+                  <p>Used for <strong>G major</strong> (on A &amp; E) and <strong>D minor</strong>. Pulling 2 back against 1 turns a major third into a minor third.</p>
+                  <div class="vln-pick-row">
+                    <button type="button" class="vln-btn" data-demo-pattern="low2">▶ Hear on D</button>
+                    <button type="button" class="vln-btn" data-load-pattern="D:natminor">Show on fingerboard ↑</button>
+                  </div>
+                </article>
+                <article class="vln-card">
+                  <h3>3 · High 3 (3–4 touch)</h3>
+                  <p class="vln-fp-shape"><code>0</code> — <code>1</code> — <code>2</code> — <code>H3</code><code>4</code></p>
+                  <p>Used for <strong>A major</strong> on the D string (G♯4) and <strong>E major</strong> on the A string (D♯5). Finger 3 stretches up to touch finger 4.</p>
+                  <div class="vln-pick-row">
+                    <button type="button" class="vln-btn" data-demo-pattern="high3">▶ Hear on D</button>
+                    <button type="button" class="vln-btn" data-load-pattern="A:major">Show on fingerboard ↑</button>
+                  </div>
+                </article>
+                <article class="vln-card">
+                  <h3>4 · Low 1 (nut–1 touch)</h3>
+                  <p class="vln-fp-shape"><code>0</code><code>L1</code> — <code>2</code> — <code>3</code> — <code>4</code></p>
+                  <p>Used in flat keys like <strong>F major</strong> and <strong>B♭ major</strong>. Finger 1 drops back right next to the nut (E♭4 on D, B♭4 on A, F5 on E).</p>
+                  <div class="vln-pick-row">
+                    <button type="button" class="vln-btn" data-demo-pattern="low1">▶ Hear on D</button>
+                    <button type="button" class="vln-btn" data-load-pattern="B♭:major">Show on fingerboard ↑</button>
+                  </div>
+                </article>
+              </div>
+              <div class="vln-card vln-triad-callout">
+                <h3>Scales, arpeggios, and triads</h3>
+                <p>Switch the top studio desk to <strong>Patterns</strong> to map any root and scale or arpeggio, <strong>Exercises</strong> for Hanon-style drills and slurs, or <strong>Triads</strong> to plan smooth arpeggio voice-leading across the four strings.</p>
+                <div class="vln-studio-jumps">
+                  <button type="button" class="vln-btn vln-btn-primary" data-studio-view="pane-highlight">Open Patterns ↑</button>
+                  <button type="button" class="vln-btn" data-studio-view="violinTechnique">Open Exercises ↑</button>
+                  <button type="button" class="vln-btn" data-studio-view="pane-triads">Open Triads ↑</button>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="vln-sec" id="pane-songbank" data-stage="play" data-stage-label="Song bank" data-stage-summary="Pick a tune at your level, hear starter phrases, and build repertoire.">
+            <div class="vln-sec-label"><span>08</span><p>Play</p></div>
+            <div class="vln-sec-body">
+              <p class="vln-kicker">Repertoire roadmap</p>
+              <h2>Song bank: from open strings to concertos.</h2><aside class="fs-plain" data-level="beginner" aria-label="In plain words"><p class="fs-plain-tag">🌱 In plain words</p><p>Songs are listed from easier to harder. Start with one you can already hum, so your ears can tell your fingers when a note is right.</p><p><strong>Try this:</strong> Pick one song and sing it before you play it.</p></aside>
+              <p>A suggested progression, not a universal grading system. Editions and teachers introduce techniques in different orders. Use <strong>Play phrase ↑</strong> on highlighted pieces to follow them on the live fingerboard.</p>
+              <details class="vln-acc" open>
+                <summary><span class="vln-acc-emoji" aria-hidden="true">🎻</span><span class="vln-acc-title">Lvl 1 · Open strings &amp; rhythm</span></summary>
+                <div class="vln-acc-body">
+                  <div class="vln-song-row"><b>Twinkle, Twinkle, Little Star</b><span>Trad. / Mozart (<cite>Ah, vous dirai-je, maman</cite>)</span><em>Bow distribution, string crossing</em><span class="vln-song-actions"><button type="button" class="vln-btn" data-open-riff="maman">▶ Play phrase ↑</button><a href="../pioneers/mozart.html#piece-maman">Mozart lesson</a></span></div>
+                  <div class="vln-song-row"><b>Hot Cross Buns</b><span>Trad.</span><em>Three-note first-position start</em></div>
+                  <div class="vln-song-row"><b>Mary Had a Little Lamb</b><span>Trad.</span><em>Stepwise first-position reading</em></div>
+                  <div class="vln-song-row"><b>Long, Long Ago</b><span>T. H. Bayly</span><em>Longer phrases, dynamics</em></div>
+                </div>
+              </details>
+              <details class="vln-acc" open>
+                <summary><span class="vln-acc-emoji" aria-hidden="true">🖐️</span><span class="vln-acc-title">Lvl 2 · First position, simple keys</span></summary>
+                <div class="vln-acc-body">
+                  <div class="vln-song-row"><b>Ode to Joy (theme)</b><span>L. van Beethoven</span><em>First-position D major, smooth string crossings</em><span class="vln-song-actions"><button type="button" class="vln-btn" data-open-riff="joy">▶ Play phrase ↑</button><a href="../pioneers/beethoven.html#piece-joy">Beethoven lesson</a></span></div>
+                  <div class="vln-song-row"><b>Lightly Row</b><span>Trad.</span><em>Slurs across the bow</em></div>
+                  <div class="vln-song-row"><b>Go Tell Aunt Rhody</b><span>Trad.</span><em>Low 2nd finger pattern</em></div>
+                  <div class="vln-song-row"><b>The Happy Farmer</b><span>R. Schumann</span><em>Faster string crossings</em></div>
+                  <div class="vln-song-row"><b>French Folk Song</b><span>Trad.</span><em>Bow changes, stepwise motion, phrase shape</em></div>
+                </div>
+              </details>
+              <details class="vln-acc">
+                <summary><span class="vln-acc-emoji" aria-hidden="true">🎼</span><span class="vln-acc-title">Lvl 3 · Early intermediate</span></summary>
+                <div class="vln-acc-body">
+                  <div class="vln-song-row"><b>Minuets 1–3 (Suzuki Book 1)</b><span>Bach-family notebook sources; one attributed to C. Petzold</span><em>Dance pulse, bow retakes, phrase shape</em><span class="vln-song-actions"><button type="button" class="vln-btn" data-open-riff="minuet-g">▶ Play phrase ↑</button><a href="../pioneers/bach.html#piece-minuet-g">Bach lesson</a></span></div>
+                  <div class="vln-song-row"><b>Spring (opening theme)</b><span>A. Vivaldi</span><em>Bright E-string detaché and lifted bow strokes</em><span class="vln-song-actions"><button type="button" class="vln-btn" data-open-riff="spring">▶ Play phrase ↑</button><a href="../pioneers/vivaldi.html#piece-spring">Vivaldi lesson</a></span></div>
+                  <div class="vln-song-row"><b>Gavotte</b><span>L. Becker</span><em>Third-position introduction</em></div>
+                  <div class="vln-song-row"><b>Humoresque (simplified)</b><span>A. Dvořák</span><em>Rhythmic snap, expressive phrasing</em></div>
+                  <div class="vln-song-row"><b>Perpetual Motion</b><span>S. Suzuki</span><em>Even detaché strokes and steady pulse</em></div>
+                </div>
+              </details>
+              <details class="vln-acc">
+                <summary><span class="vln-acc-emoji" aria-hidden="true">🎶</span><span class="vln-acc-title">Lvl 4 · Intermediate</span></summary>
+                <div class="vln-acc-body">
+                  <div class="vln-song-row"><b>Eine kleine Nachtmusik (opening)</b><span>W. A. Mozart</span><em>Crisp string crossings and arpeggio bounce</em><span class="vln-song-actions"><button type="button" class="vln-btn" data-open-riff="nachtmusik">▶ Play phrase ↑</button><a href="../pioneers/mozart.html#piece-nachtmusik">Mozart lesson</a></span></div>
+                  <div class="vln-song-row"><b>Gavotte from <cite>Mignon</cite></b><span>A. Thomas</span><em>Articulation, hooked bows, longer form</em></div>
+                  <div class="vln-song-row"><b>Student Concerto No. 2 &amp; 5</b><span>F. Seitz</span><em>Concerto form, accompaniment</em></div>
+                  <div class="vln-song-row"><b>Concerto in A minor, RV 356 (mvt. 1)</b><span>A. Vivaldi</span><em>Double stops, arpeggios</em><span class="vln-song-actions"><a href="../pioneers/vivaldi.html">Vivaldi lesson</a></span></div>
+                  <div class="vln-song-row"><b>Air Varié</b><span>C. Dancla</span><em>Theme-and-variations technique</em></div>
+                </div>
+              </details>
+              <details class="vln-acc">
+                <summary><span class="vln-acc-emoji" aria-hidden="true">🔀</span><span class="vln-acc-title">Lvl 5 · Upper intermediate</span></summary>
+                <div class="vln-acc-body">
+                  <div class="vln-song-row"><b>Concerto in A minor, BWV 1041</b><span>J. S. Bach</span><em>Baroque phrasing, stamina</em><span class="vln-song-actions"><a href="../pioneers/bach.html">Bach lesson</a></span></div>
+                  <div class="vln-song-row"><b>Violin Sonatas</b><span>G. F. Handel</span><em>Ornamentation, continuo playing</em><span class="vln-song-actions"><a href="../pioneers/handel.html">Handel lesson</a></span></div>
+                  <div class="vln-song-row"><b>Concertos (student editions)</b><span>O. Rieding</span><em>Romantic-style lyricism</em></div>
+                  <div class="vln-song-row"><b>Concerto in C major, Op. 48</b><span>D. Kabalevsky</span><em>20th-century rhythm and color</em></div>
+                </div>
+              </details>
+              <details class="vln-acc">
+                <summary><span class="vln-acc-emoji" aria-hidden="true">✨</span><span class="vln-acc-title">Lvl 6 · Advanced</span></summary>
+                <div class="vln-acc-body">
+                  <div class="vln-song-row"><b>Sonatas &amp; Partitas, Solo Violin</b><span>J. S. Bach</span><em>Unaccompanied polyphony</em><span class="vln-song-actions"><a href="../pioneers/bach.html">Bach lesson</a></span></div>
+                  <div class="vln-song-row"><b>Violin Concertos No. 3–5</b><span>W. A. Mozart</span><em>Classical style, cadenzas</em><span class="vln-song-actions"><a href="../pioneers/mozart.html">Mozart lesson</a></span></div>
+                  <div class="vln-song-row"><b>Violin Concerto in E minor</b><span>F. Mendelssohn</span><em>Romantic virtuosity</em><span class="vln-song-actions"><a href="../pioneers/mendelssohn.html">Mendelssohn lesson</a></span></div>
+                  <div class="vln-song-row"><b>Violin Concerto No. 1, Op. 26</b><span>M. Bruch</span><em>Large-scale lyrical playing</em></div>
+                  <div class="vln-song-row"><b>Etudes &amp; Caprices</b><span>Kreutzer / Rode / Paganini</span><em>The technique behind it all</em><span class="vln-song-actions"><a href="../pioneers/paganini.html">Paganini lesson</a></span></div>
+                </div>
+              </details>
+            </div>
+          </section>
+
           <section class="vln-sec" id="check" data-stage="check" data-stage-label="Check" data-stage-summary="Eight questions on holding, tuning and finding notes.">
-            <div class="vln-sec-label"><span>07</span><p>Check</p></div>
+            <div class="vln-sec-label"><span>09</span><p>Check</p></div>
             <div class="vln-sec-body">
               <p class="vln-kicker">Exit ticket</p>
               <h2>Eight quick questions.</h2><aside class="fs-plain" data-level="beginner" aria-label="In plain words"><p class="fs-plain-tag">🌱 In plain words</p><p>This is not a test. These questions show what to look at again. Tell someone one thing you learned too.</p><p><strong>Try this:</strong> Teach a friend or grown-up the names of the four strings.</p></aside>
               <div class="vln-quiz" id="vlnQuiz">
-                <fieldset><legend>1. What does the bridge do?</legend><label><input type="radio" name="q1" value="wrong" /> Holds the strings at the scroll end</label><label><input type="radio" name="q1" value="correct" /> Passes the strings’ vibration into the top of the violin</label><label><input type="radio" name="q1" value="wrong" /> Keeps the bow from slipping</label></fieldset>
-                <fieldset><legend>2. In a good bow hold, the thumb is…</legend><label><input type="radio" name="q2" value="wrong" /> straight and pressed hard</label><label><input type="radio" name="q2" value="correct" /> bent, with its tip where the stick meets the frog</label><label><input type="radio" name="q2" value="wrong" /> under the hair</label></fieldset>
-                <fieldset><legend>3. How tight should the bow hair be?</legend><label><input type="radio" name="q3" value="wrong" /> Until the stick is perfectly straight</label><label><input type="radio" name="q3" value="correct" /> About a pencil’s width from the stick at the middle, with the stick still curved</label><label><input type="radio" name="q3" value="wrong" /> Loose enough to touch the stick</label></fieldset>
-                <fieldset><legend>4. Why loosen the bow after playing?</legend><label><input type="radio" name="q4" value="correct" /> So the stick keeps its curve and spring</label><label><input type="radio" name="q4" value="wrong" /> So the rosin falls off</label><label><input type="radio" name="q4" value="wrong" /> So it fits in the case</label></fieldset>
-                <fieldset><legend>5. A well-set bridge, seen from the side, has its back face…</legend><label><input type="radio" name="q5" value="wrong" /> leaning toward the fingerboard</label><label><input type="radio" name="q5" value="correct" /> standing straight up from the top</label><label><input type="radio" name="q5" value="wrong" /> leaning toward the tailpiece</label></fieldset>
-                <fieldset><legend>6. Which string do violinists usually tune first?</legend><label><input type="radio" name="q6" value="wrong" /> G</label><label><input type="radio" name="q6" value="correct" /> A</label><label><input type="radio" name="q6" value="wrong" /> E</label></fieldset>
-                <fieldset><legend>7. What interval apart are neighbouring open strings?</legend><label><input type="radio" name="q7" value="wrong" /> A major third</label><label><input type="radio" name="q7" value="correct" /> A perfect fifth</label><label><input type="radio" name="q7" value="wrong" /> An octave</label></fieldset>
-                <fieldset><legend>8. Two fingers a half step apart on the same string…</legend><label><input type="radio" name="q8" value="correct" /> touch</label><label><input type="radio" name="q8" value="wrong" /> have a gap between them</label><label><input type="radio" name="q8" value="wrong" /> must be on different strings</label></fieldset>
-                <button type="button" class="vln-btn vln-btn-primary" id="vlnCheckQuiz">Check my answers</button><p id="vlnQuizResult" aria-live="polite"></p>
+                <fieldset data-explain="The bridge rocks as strings vibrate and drives the spruce top plate."><legend>1. What does the bridge do?</legend><label><input type="radio" name="q1" value="wrong" /> Holds the strings at the scroll end</label><label><input type="radio" name="q1" value="correct" /> Passes the strings’ vibration into the top of the violin</label><label><input type="radio" name="q1" value="wrong" /> Keeps the bow from slipping</label></fieldset>
+                <fieldset data-explain="A curved thumb tip at the corner of the frog keeps the whole bow hand flexible."><legend>2. In a good bow hold, the thumb is…</legend><label><input type="radio" name="q2" value="wrong" /> straight and pressed hard</label><label><input type="radio" name="q2" value="correct" /> bent, with its tip where the stick meets the frog</label><label><input type="radio" name="q2" value="wrong" /> under the hair</label></fieldset>
+                <fieldset data-explain="A pencil-width gap at the middle preserves the stick’s springy inward camber."><legend>3. How tight should the bow hair be?</legend><label><input type="radio" name="q3" value="wrong" /> Until the stick is perfectly straight</label><label><input type="radio" name="q3" value="correct" /> About a pencil’s width from the stick at the middle, with the stick still curved</label><label><input type="radio" name="q3" value="wrong" /> Loose enough to touch the stick</label></fieldset>
+                <fieldset data-explain="Leaving tension on the bow stretches the hair and slowly straightens the wood’s curve."><legend>4. Why loosen the bow after playing?</legend><label><input type="radio" name="q4" value="correct" /> So the stick keeps its curve and spring</label><label><input type="radio" name="q4" value="wrong" /> So the rosin falls off</label><label><input type="radio" name="q4" value="wrong" /> So it fits in the case</label></fieldset>
+                <fieldset data-explain="The tailpiece-facing side stands at 90° to the top; tuning pulls the top forward over time."><legend>5. A well-set bridge, seen from the side, has its back face…</legend><label><input type="radio" name="q5" value="wrong" /> leaning toward the fingerboard</label><label><input type="radio" name="q5" value="correct" /> standing straight up from the top</label><label><input type="radio" name="q5" value="wrong" /> leaning toward the tailpiece</label></fieldset>
+                <fieldset data-explain="Violinists tune A4 = 440 Hz first, then match D, G, and E in fifths from it."><legend>6. Which string do violinists usually tune first?</legend><label><input type="radio" name="q6" value="wrong" /> G</label><label><input type="radio" name="q6" value="correct" /> A</label><label><input type="radio" name="q6" value="wrong" /> E</label></fieldset>
+                <fieldset data-explain="G–D–A–E are seven semitones apart: a perfect fifth between each pair."><legend>7. What interval apart are neighbouring open strings?</legend><label><input type="radio" name="q7" value="wrong" /> A major third</label><label><input type="radio" name="q7" value="correct" /> A perfect fifth</label><label><input type="radio" name="q7" value="wrong" /> An octave</label></fieldset>
+                <fieldset data-explain="A half step is the smallest distance on the string, so the two fingertips touch side-by-side."><legend>8. Two fingers a half step apart on the same string…</legend><label><input type="radio" name="q8" value="correct" /> touch</label><label><input type="radio" name="q8" value="wrong" /> have a gap between them</label><label><input type="radio" name="q8" value="wrong" /> must be on different strings</label></fieldset>
+                <div class="vln-pick-row">
+                  <button type="button" class="vln-btn vln-btn-primary" id="vlnCheckQuiz">Check my answers</button>
+                  <button type="button" class="vln-btn" id="vlnResetQuiz">Try again</button>
+                </div>
+                <p id="vlnQuizResult" aria-live="polite"></p>
               </div>
               <details class="vln-fixes"><summary>Sources and scope</summary><p>Holds and setup steps describe common beginner teaching (a Franco-Belgian style bow hold, tuning A to 440 Hz first). Teachers vary in details such as thumb placement and shoulder rests; follow your teacher where they differ. Pitch in the explorer is synthesized in equal temperament.</p></details>
+            </div>
+          </section>
+
+          <section class="vln-sec" id="pane-glossary" data-reference-label="Glossary" data-stage-summary="Bowing strokes, left-hand pitch terms, and violin setup vocabulary.">
+            <div class="vln-sec-label"><span>Ref</span><p>Glossary</p></div>
+            <div class="vln-sec-body">
+              <p class="vln-kicker">Violin dictionary</p>
+              <h2>Glossary of bowing, pitch, and setup terms.</h2>
+              <label class="vln-gloss-filter"><span>Filter terms</span><input type="search" id="vlnGlossFilter" placeholder="Type e.g. pizzicato, vibrato, soundpost…" /></label>
+              <details class="vln-acc" open>
+                <summary><span class="vln-acc-emoji" aria-hidden="true">🎻</span><span class="vln-acc-title">Bowing (right hand)</span></summary>
+                <div class="vln-acc-body">
+                  <div class="vln-gloss-row"><b>Arco</b><span>Played with the bow — the default, unless a piece says otherwise.</span></div>
+                  <div class="vln-gloss-row"><b>Pizzicato (pizz.)</b><span>Plucked with a finger instead of bowed, until "arco" returns.</span></div>
+                  <div class="vln-gloss-row"><b>Détaché</b><span>Smooth, separate bow strokes — one note per bow direction.</span></div>
+                  <div class="vln-gloss-row"><b>Legato</b><span>Notes connected smoothly. A slur often asks a string player to connect several notes in one bow.</span></div>
+                  <div class="vln-gloss-row"><b>Staccato</b><span>Short, clearly separated notes. They may use separate bows or several stopped strokes in one bow.</span></div>
+                  <div class="vln-gloss-row"><b>Spiccato</b><span>A bouncing bow stroke where the bow leaves the string.</span></div>
+                  <div class="vln-gloss-row"><b>Tremolo</b><span>Rapidly repeated bow strokes on one note; notation may specify a measured rhythm or an unmeasured shimmer.</span></div>
+                  <div class="vln-gloss-row"><b>Sul ponticello / sul tasto</b><span>Bowing near the bridge for a bright, glassy color, or over the fingerboard for a soft, flute-like color.</span></div>
+                </div>
+              </details>
+              <details class="vln-acc">
+                <summary><span class="vln-acc-emoji" aria-hidden="true">🎵</span><span class="vln-acc-title">Left hand &amp; pitch</span></summary>
+                <div class="vln-acc-body">
+                  <div class="vln-gloss-row"><b>Position</b><span>Where the whole left hand sits on the neck.</span></div>
+                  <div class="vln-gloss-row"><b>Shifting</b><span>Sliding the hand from one position to another.</span></div>
+                  <div class="vln-gloss-row"><b>Vibrato</b><span>A small, controlled pitch oscillation from rocking the finger.</span></div>
+                  <div class="vln-gloss-row"><b>Glissando (gliss.)</b><span>An audible slide between two pitches — try it on the fingerboard.</span></div>
+                  <div class="vln-gloss-row"><b>Double stop</b><span>Two strings stopped and bowed together, sounding two notes.</span></div>
+                  <div class="vln-gloss-row"><b>Harmonic</b><span>A bell-like overtone from touching a string lightly, not pressing.</span></div>
+                  <div class="vln-gloss-row"><b>Intonation</b><span>How accurately a stopped note matches its true pitch.</span></div>
+                  <div class="vln-gloss-row"><b>Open string</b><span>Played with no finger down; a tuning reference for nearby notes.</span></div>
+                </div>
+              </details>
+              <details class="vln-acc">
+                <summary><span class="vln-acc-emoji" aria-hidden="true">🛠️</span><span class="vln-acc-title">Instrument &amp; setup</span></summary>
+                <div class="vln-acc-body">
+                  <div class="vln-gloss-row"><b>Bridge</b><span>The upright piece strings pass over, driving the body's vibration.</span></div>
+                  <div class="vln-gloss-row"><b>Soundpost</b><span>A fitted dowel inside the body near the treble foot of the bridge; it couples the top and back plates and shapes resonance.</span></div>
+                  <div class="vln-gloss-row"><b>F-holes</b><span>The f-shaped openings that help the top plate flex and help set the body's air resonance.</span></div>
+                  <div class="vln-gloss-row"><b>Fine tuners</b><span>Small tailpiece screws for precise pitch adjustment.</span></div>
+                  <div class="vln-gloss-row"><b>Rosin</b><span>Resin rubbed on the bow hair so it grips the string.</span></div>
+                  <div class="vln-gloss-row"><b>Chin/shoulder rest</b><span>Supports that balance the violin, freeing the left hand.</span></div>
+                </div>
+              </details>
             </div>
           </section>
         

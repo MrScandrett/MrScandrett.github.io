@@ -220,5 +220,64 @@ document.addEventListener('DOMContentLoaded', function () {
       $('pnoIntervalStatus').textContent = btn.textContent.replace('Hear ', '') + ' · ' + interval + ' semitone steps. Listen separately, then together.';
     };
   });
+  document.querySelectorAll('[data-piano-chord]').forEach(function (btn) {
+    btn.onclick = function () {
+      stopAll();
+      if (!audio.getContext()) return;
+      var steps = btn.dataset.pianoChord.split(',').map(Number);
+      var freqs = steps.map(function (iv) { return PT.noteFreq(iv); });
+      audio.block(freqs, { duration: 1.1 });
+      freqs.forEach(function (f, i) { audio.tone(f, { delay: 1.25 + i * 0.22, duration: 0.7 }); });
+      var card = btn.closest('article');
+      var heading = card ? card.querySelector('strong').textContent : btn.textContent.replace(/^▶\s*Hear\s*/, '');
+      if ($('pnoChordTypeStatus')) {
+        $('pnoChordTypeStatus').textContent = heading + ' (' + steps.join('–') + ' semitones): heard together, then one note at a time.';
+      }
+    };
+  });
+  document.querySelectorAll('[data-piano-tech]').forEach(function (btn) {
+    btn.onclick = function () {
+      stopAll();
+      if (!audio.getContext()) return;
+      var kind = btn.dataset.pianoTech;
+      var statusEl = $('pnoTechStatus');
+      var setStatus = function (msg) { if (statusEl) statusEl.textContent = msg; };
+      if (kind === 'legato' || kind === 'staccato') {
+        var phrase = [0, 2, 4, 2], beat = 0.55, dur = kind === 'legato' ? 0.62 : 0.17;
+        phrase.forEach(function (iv, i) { audio.tone(PT.noteFreq(iv), { delay: i * beat, duration: dur, gain: 0.26 }); });
+        setStatus(kind === 'legato'
+          ? 'Legato: each note meets the next without gaps (same 4-beat pulse).'
+          : 'Staccato: short, crisp releases leave silence between notes at the exact same tempo.');
+      } else if (kind === 'rhythm') {
+        var eighths = [0, 2, 4, 2];
+        eighths.forEach(function (iv, i) { audio.tone(PT.noteFreq(iv), { delay: i * 0.28, duration: 0.24, gain: 0.25 }); });
+        audio.tone(PT.noteFreq(0), { delay: 1.12, duration: 0.50, gain: 0.28 });
+        audio.tone(PT.noteFreq(0), { delay: 2.24, duration: 0.60, gain: 0.30 });
+        setStatus('Rhythm & rest: four eighth notes (1 & 2 &), held C (beat 3), silent rest (beat 4), then beat 1 lands on time.');
+      } else if (kind === 'twohands') {
+        audio.tone(PT.noteFreq(-12), { delay: 0, duration: 2.3, gain: 0.15 });
+        [0, 2, 4, 2].forEach(function (iv, i) { audio.tone(PT.noteFreq(iv), { delay: i * 0.55, duration: 0.52, gain: 0.28 }); });
+        setStatus('Two hands: left hand holds quiet C3 while the right hand plays C4–D4–E4–D4 clearly above it.');
+      } else if (kind === 'crossing') {
+        var scaleNotes = [0, 2, 4, 5, 7, 9, 11, 12];
+        scaleNotes.forEach(function (iv, i) { audio.tone(PT.noteFreq(iv), { delay: i * 0.38, duration: 0.36, gain: 0.26 }); });
+        setStatus('C major ascending: fingers 1–2–3 on C–D–E…');
+        later(function () { setStatus('Thumb crosses under to F4 (finger 1), then fingers 2–3–4–5 finish G–A–B–C.'); }, 3 * 380);
+      } else if (kind === 'phrase') {
+        var arch = [0, 2, 4, 7, 4, 2, 0];
+        var gains = [0.10, 0.16, 0.24, 0.34, 0.24, 0.16, 0.10];
+        arch.forEach(function (iv, i) { audio.tone(PT.noteFreq(iv), { delay: i * 0.44, duration: 0.44, gain: gains[i] }); });
+        setStatus('Shaped phrase: grows gently toward the peak on G, then eases back home to C.');
+      } else if (kind === 'pedal-dry') {
+        audio.block([0, 4, 7].map(PT.noteFreq), { delay: 0, duration: 0.65, gain: 0.24 });
+        audio.block([0, 5, 9].map(PT.noteFreq), { delay: 1.0, duration: 0.85, gain: 0.24 });
+        setStatus('Without pedal: notice the clear gap when your fingers lift between C major and F major.');
+      } else if (kind === 'pedal-wet') {
+        audio.block([0, 4, 7].map(PT.noteFreq), { delay: 0, duration: 1.05, gain: 0.24 });
+        audio.block([0, 5, 9].map(PT.noteFreq), { delay: 1.0, duration: 1.5, gain: 0.24 });
+        setStatus('With clean pedal: C major rings right into F major, then lifting the pedal clears the old chord.');
+      }
+    };
+  });
   refresh();
 });

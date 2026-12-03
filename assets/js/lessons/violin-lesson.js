@@ -1,5 +1,5 @@
 /* violin-lesson.js — the lesson around the fingerboard explorer: anatomy, bow tension,
-   bridge lean and tuning by ear. Sound goes through AudioKit's violin voice, like violin.js. */
+   bridge lean, tuning by ear, and first-position finger patterns. Sound goes through AudioKit's violin voice. */
 (function () {
   'use strict';
 
@@ -43,11 +43,24 @@
       { id: 'screw', name: 'Screw', x: 604, y: 50, text: 'Turning the screw moves the frog. Clockwise tightens the hair before playing; counter-clockwise loosens it afterwards.' }
     ]
   };
+  var INSIDE_PARTS = {
+    bassbar: { id: 'bassbar', name: 'Bass bar (inside)', text: 'A carved strip of spruce glued lengthwise under the G-string foot of the bridge. It supports the bass side and spreads low-frequency vibrations across the top plate.' },
+    soundpost: { id: 'soundpost', name: 'Soundpost (inside)', text: 'A thin spruce dowel wedged by pressure between the top and back just behind the E-string foot of the bridge. Luthiers call it “the soul of the violin” because moving it even a millimeter changes the tone.' }
+  };
 
-  function drawViolin(svg) {
+  function drawViolin(svg, xrayOn) {
     svg.setAttribute('viewBox', '0 0 300 600');
     var g = el('g', {}, svg);
-    el('path', { d: 'M150 230 C108 230 80 240 78 275 C76 302 96 318 102 330 C108 342 98 352 98 368 C98 384 108 394 102 406 C92 422 62 432 62 478 C62 530 102 560 150 560 C198 560 238 530 238 478 C238 432 208 422 198 406 C192 394 202 384 202 368 C202 352 192 342 198 330 C204 318 224 302 222 275 C220 240 192 230 150 230 Z', fill: '#b5652a', stroke: '#5c2f12', 'stroke-width': 3, class: 'vln-anat-part', 'data-part': 'body' }, g);
+    el('path', { d: 'M150 230 C108 230 80 240 78 275 C76 302 96 318 102 330 C108 342 98 352 98 368 C98 384 108 394 102 406 C92 422 62 432 62 478 C62 530 102 560 150 560 C198 560 238 530 238 478 C238 432 208 422 198 406 C192 394 202 384 202 368 C202 352 192 342 198 330 C204 318 224 302 222 275 C220 240 192 230 150 230 Z', fill: '#b5652a', stroke: '#5c2f12', 'stroke-width': 3, class: 'vln-anat-part vln-anat-body-plate', 'data-part': 'body' }, g);
+
+    var xray = el('g', { class: 'vln-xray-layer', opacity: xrayOn ? '1' : '0', 'pointer-events': xrayOn ? 'auto' : 'none' }, g);
+    el('rect', { x: 131, y: 274, width: 7, height: 222, rx: 3, fill: '#f3d79e', stroke: '#7a4a12', 'stroke-width': 1.5, class: 'vln-anat-part', 'data-part': 'bassbar' }, xray);
+    el('circle', { cx: 169, cy: 422, r: 6, fill: '#ffe8a8', stroke: '#7a4a12', 'stroke-width': 1.5, class: 'vln-anat-part', 'data-part': 'soundpost' }, xray);
+    var lbl1 = el('text', { x: 72, y: 472, fill: '#241408', 'font-size': 11, 'font-weight': 700, 'font-family': 'DM Sans, sans-serif' }, xray);
+    lbl1.textContent = 'Bass bar →';
+    var lbl2 = el('text', { x: 180, y: 426, fill: '#241408', 'font-size': 11, 'font-weight': 700, 'font-family': 'DM Sans, sans-serif' }, xray);
+    lbl2.textContent = '← Soundpost';
+
     el('path', { d: 'M112 360 c-8 10 -6 22 2 30 c6 6 4 18 -4 22 M188 360 c8 10 6 22 -2 30 c-6 6 -4 18 4 22', fill: 'none', stroke: '#2a1405', 'stroke-width': 4, 'stroke-linecap': 'round', class: 'vln-anat-part', 'data-part': 'fholes' }, g);
     el('rect', { x: 139, y: 108, width: 22, height: 132, rx: 3, fill: '#b5652a', stroke: '#5c2f12', 'stroke-width': 2 }, g);
     el('path', { d: 'M138 112 L162 112 L170 330 L130 330 Z', fill: '#15110e', class: 'vln-anat-part', 'data-part': 'fingerboard' }, g);
@@ -70,13 +83,19 @@
     });
   }
 
-  function drawBow(svg, tension) {
+  function drawBow(svg, tension, showGuide) {
     svg.textContent = '';
     svg.setAttribute('viewBox', '0 0 640 120');
     var t = Math.max(0, Math.min(100, tension)) / 100;
     var hairY = 84;
     var sag = 26 - t * 44; /* stick bends toward the hair when loose, straightens and bows away when overtightened */
     var stickMid = hairY - 34 + sag;
+    if (showGuide) {
+      var guideColor = tension < 30 ? '#b7791f' : tension <= 62 ? '#1f8a4c' : '#b23b3b';
+      el('rect', { x: 293, y: hairY - 17, width: 14, height: 14, rx: 7, fill: guideColor, opacity: '0.24', stroke: guideColor, 'stroke-width': 1.4 }, svg);
+      var gl = el('text', { x: 314, y: hairY - 6, fill: guideColor, 'font-size': 10, 'font-weight': 700, 'font-family': 'DM Sans, sans-serif' }, svg);
+      gl.textContent = 'pencil width';
+    }
     el('path', { d: 'M28 40 Q300 ' + (stickMid * 2 - 40) + ' 560 40', fill: 'none', stroke: '#6b3412', 'stroke-width': 7, 'stroke-linecap': 'round', class: 'vln-anat-part', 'data-part': 'stick' }, svg);
     el('path', { d: 'M18 36 L40 34 L44 54 L26 56 Z', fill: '#efe4cc', stroke: '#6b3412', 'stroke-width': 2, class: 'vln-anat-part', 'data-part': 'tip' }, svg);
     var hairSag = (1 - Math.min(1, t * 3)) * 12;
@@ -93,9 +112,12 @@
   var anatSvg = document.getElementById('vlnAnatomySvg');
   var list = document.getElementById('vlnPartList');
   var info = document.getElementById('vlnPartInfo');
+  var xrayBtn = document.getElementById('vlnXrayBtn');
   var group = 'violin';
+  var xrayOn = false;
+
   function selectPart(id) {
-    var part = PARTS[group].filter(function (p) { return p.id === id; })[0];
+    var part = PARTS[group].filter(function (p) { return p.id === id; })[0] || INSIDE_PARTS[id];
     if (!part) return;
     list.querySelectorAll('button').forEach(function (b) {
       b.setAttribute('aria-pressed', String(b.getAttribute('data-part') === id));
@@ -106,12 +128,27 @@
     info.innerHTML = '';
     var h = document.createElement('h3'); h.textContent = part.name; info.appendChild(h);
     var p = document.createElement('p'); p.textContent = part.text; info.appendChild(p);
+    if (id === 'strings') {
+      var hearBtn = document.createElement('button');
+      hearBtn.type = 'button';
+      hearBtn.className = 'vln-btn';
+      hearBtn.textContent = '▶ Hear G–D–A–E';
+      hearBtn.style.marginTop = '.55rem';
+      hearBtn.addEventListener('click', function () {
+        [55, 62, 69, 76].forEach(function (m, idx) { play(midiHz(m), 0.7, idx * 0.36); });
+      });
+      info.appendChild(hearBtn);
+    }
   }
+
   function showGroup(next) {
     group = next;
     anatSvg.textContent = '';
-    if (group === 'violin') drawViolin(anatSvg); else drawBow(anatSvg, 40);
+    if (group === 'violin') drawViolin(anatSvg, xrayOn);
+    else drawBow(anatSvg, 40, false);
     anatSvg.parentNode.classList.toggle('is-bow', group === 'bow');
+    anatSvg.parentNode.classList.toggle('is-xray', group === 'violin' && xrayOn);
+    if (xrayBtn) xrayBtn.hidden = group !== 'violin';
     list.textContent = '';
     list.setAttribute('aria-label', group === 'violin' ? 'Violin parts' : 'Bow parts');
     PARTS[group].forEach(function (part, i) {
@@ -129,6 +166,7 @@
     });
     selectPart(PARTS[group][0].id);
   }
+
   if (anatSvg && list && info) {
     anatSvg.addEventListener('click', function (e) {
       var hit = e.target.closest && e.target.closest('[data-part]');
@@ -144,6 +182,15 @@
         showGroup(btn.getAttribute('data-anat-group'));
       });
     });
+    if (xrayBtn) {
+      xrayBtn.addEventListener('click', function () {
+        xrayOn = !xrayOn;
+        xrayBtn.classList.toggle('is-active', xrayOn);
+        xrayBtn.setAttribute('aria-pressed', String(xrayOn));
+        showGroup('violin');
+        if (xrayOn) selectPart('soundpost');
+      });
+    }
     showGroup('violin');
   }
 
@@ -153,7 +200,7 @@
   var bowState = document.getElementById('vlnBowState');
   function updateBow() {
     var v = Number(bowRange.value);
-    drawBow(bowSvg, v);
+    drawBow(bowSvg, v, true);
     var msg, cls;
     if (v < 30) { msg = 'Too loose. The hair sags and nearly touches the stick, so it will drag on the string and the stick will scrape it.'; cls = 'is-low'; }
     else if (v <= 62) { msg = 'Just right. About a pencil’s width between hair and stick at the middle, and the stick still curves toward the hair.'; cls = 'is-good'; }
@@ -214,33 +261,124 @@
     pairs.appendChild(b);
   });
 
+  var TUNE_PAIRS = {
+    DA: { title: 'Try it: tune the D string against A', desc: 'This D string is out of tune. Play it with the A string, listen for the wobble, and use the peg and fine tuner until the two strings ring together.', low: 62, high: 69, move: 'low', label: 'D and A' },
+    GD: { title: 'Try it: tune the G string against D', desc: 'This G string is out of tune. Match it to the open D string until the wobble disappears.', low: 55, high: 62, move: 'low', label: 'G and D' },
+    EA: { title: 'Try it: tune the E string against A', desc: 'This E string is out of tune. Match it to the open A string using small fine-tuner steps.', low: 69, high: 76, move: 'high', label: 'A and E' }
+  };
+  var activePairKey = 'DA';
   var tuneState = document.getElementById('vlnTuneState');
   var needle = document.getElementById('vlnTuneNeedle');
+  var beatSvg = document.getElementById('vlnBeatSvg');
+  var beatRate = document.getElementById('vlnBeatRate');
+  var tunePlay = document.getElementById('vlnTunePlay');
+  var tuneTitle = document.getElementById('vlnTuneTitle');
+  var tuneDesc = document.getElementById('vlnTuneDesc');
+  var tuneAuto = document.getElementById('vlnTuneAuto');
   var cents = 0;
+
+  function pairFreqs() {
+    var p = TUNE_PAIRS[activePairKey];
+    var fLow = midiHz(p.low) * (p.move === 'low' ? Math.pow(2, cents / 1200) : 1);
+    var fHigh = midiHz(p.high) * (p.move === 'high' ? Math.pow(2, cents / 1200) : 1);
+    return { fLow: fLow, fHigh: fHigh };
+  }
+
+  function drawBeatWave(beatHz) {
+    if (!beatSvg) return;
+    beatSvg.textContent = '';
+    var w = 420, h = 58, mid = h / 2;
+    var cycles = Math.min(10, beatHz * 0.45);
+    var pts = [];
+    for (var x = 0; x <= w; x += 3) {
+      var t = x / w;
+      var env = Math.cos(Math.PI * cycles * t);
+      var wave = Math.sin(2 * Math.PI * 18 * t);
+      var y = mid - 22 * env * wave;
+      pts.push((x === 0 ? 'M' : 'L') + x + ' ' + y.toFixed(1));
+    }
+    el('line', { x1: 0, x2: w, y1: mid, y2: mid, stroke: '#e0d6c8', 'stroke-width': 1 }, beatSvg);
+    el('path', { d: pts.join(' '), fill: 'none', stroke: beatHz < 0.8 ? '#1f8a4c' : '#0066cc', 'stroke-width': 1.8 }, beatSvg);
+    if (beatRate) {
+      beatRate.textContent = '~' + beatHz.toFixed(1) + ' beats/sec · ' + (beatHz < 0.8 ? 'steady 3:2 fifth' : beatHz < 4 ? 'slow pulse' : 'fast wobble');
+    }
+  }
+
   function newString() {
-    var mag = 18 + Math.round(Math.random() * 40);
+    var mag = 18 + Math.round(Math.random() * 38);
     cents = Math.random() < 0.5 ? -mag : mag;
     showTune();
   }
+
+  function playCurrentPair(dur) {
+    var f = pairFreqs();
+    play(f.fLow, dur);
+    play(f.fHigh, dur);
+  }
+
   function showTune() {
+    var p = TUNE_PAIRS[activePairKey];
+    if (tuneTitle) tuneTitle.textContent = p.title;
+    if (tuneDesc) tuneDesc.textContent = p.desc;
+    if (tunePlay) tunePlay.textContent = '▶ Play ' + p.label + ' together';
+
     var c = Math.max(-60, Math.min(60, cents));
     if (needle) needle.style.left = (50 + c / 60 * 50) + '%';
+    var f = pairFreqs();
+    var beatHz = Math.abs(3 * f.fLow - 2 * f.fHigh);
+    drawBeatWave(beatHz);
+
     if (!tuneState) return;
     var off = Math.abs(cents);
     if (off <= 3) { tuneState.textContent = 'In tune. Play them together: the wobble is gone and the fifth rings.'; tuneState.className = 'vln-state is-good'; }
-    else if (off <= 12) { tuneState.textContent = 'Close. The wobble is slow now. Use the fine tuner.'; tuneState.className = 'vln-state is-low'; }
-    else { tuneState.textContent = 'Out of tune. Listen for a fast wobble, then use the peg to get closer.'; tuneState.className = 'vln-state is-high'; }
+    else if (off <= 12) { tuneState.textContent = 'Close (' + (cents > 0 ? '+' : '') + cents + '¢). The wobble is slow now — use the fine tuner.'; tuneState.className = 'vln-state is-low'; }
+    else { tuneState.textContent = 'Out of tune (' + (cents > 0 ? '+' : '') + cents + '¢). Listen for a fast wobble, then use the peg to get closer.'; tuneState.className = 'vln-state is-high'; }
   }
-  var tunePlay = document.getElementById('vlnTunePlay');
+
   if (tunePlay) {
-    tunePlay.addEventListener('click', function () {
-      play(midiHz(62) * Math.pow(2, cents / 1200), 2.4);
-      play(midiHz(69), 2.4);
-    });
+    tunePlay.addEventListener('click', function () { playCurrentPair(2.4); });
     document.getElementById('vlnTuneNew').addEventListener('click', newString);
     document.querySelectorAll('[data-tune]').forEach(function (b) {
-      b.addEventListener('click', function () { cents += Number(b.getAttribute('data-tune')); showTune(); });
+      b.addEventListener('click', function () {
+        cents += Number(b.getAttribute('data-tune'));
+        showTune();
+        if (tuneAuto && tuneAuto.checked) playCurrentPair(1.3);
+      });
+    });
+    document.querySelectorAll('[data-tune-pair]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        activePairKey = btn.getAttribute('data-tune-pair');
+        document.querySelectorAll('[data-tune-pair]').forEach(function (b) {
+          var on = b === btn;
+          b.classList.toggle('is-active', on);
+          b.setAttribute('aria-pressed', String(on));
+        });
+        newString();
+      });
     });
     newString();
   }
+
+  /* ---------------- First-position finger pattern demos ---------------- */
+  var PATTERN_DEMOS = {
+    high2: [62, 64, 66, 67, 69],
+    low2: [62, 64, 65, 67, 69],
+    high3: [62, 64, 66, 68, 69],
+    low1: [62, 63, 65, 67, 69]
+  };
+  document.querySelectorAll('[data-demo-pattern]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var seq = PATTERN_DEMOS[btn.getAttribute('data-demo-pattern')];
+      if (!seq) return;
+      seq.forEach(function (m, idx) { play(midiHz(m), 0.45, idx * 0.38); });
+    });
+  });
+  document.querySelectorAll('[data-load-pattern]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var parts = btn.getAttribute('data-load-pattern').split(':');
+      if (window.ViolinDesk && window.ViolinDesk.loadPattern) {
+        window.ViolinDesk.loadPattern(parts[0], parts[1]);
+      }
+    });
+  });
 })();

@@ -512,57 +512,82 @@
   };
 })();
 
-/* guitar-chords.js — plucked-string tone (Karplus-Strong), no audio assets. The
-   string model is the site's shared one (MusicSynth.pluckBuffer in music-synth.js:
-   a ring buffer of noise, averaged and damped one period at a time, which is what
-   makes this sound like a plucked string rather than a synth tone). Notes play
-   through AudioKit's shared context and limiter (audio-kit.js). */
+/* guitar-chords.js — plucked-string tone (multisampled acoustic guitar via AudioKit + MusicSynth,
+   preloading the local 'pluck' multisample bank and falling back to
+   Karplus-Strong synthesis if samples cannot load). */
 (function () {
   'use strict';
 
-  var sources = new Set(), volume = 0.45;
-  function stop() { sources.forEach(function(src) { try { src.stop(); } catch(e) {} }); sources.clear(); }
-  if (window.AudioKit) window.AudioKit.onStop(stop);
+  var volume = 0.75, activeVoices = new Set(), generation = 0, warmPromise = null, held = new Set();
+  var LOOKAHEAD = 0.6;
+
   function getContext() {
-    return window.AudioKit && window.MusicSynth ? window.AudioKit.context() : null;
+    var ctx = window.AudioKit && window.MusicSynth ? window.AudioKit.context() : null;
+    if (ctx && !warmPromise && window.MusicSynth.prepare) {
+      warmPromise = window.MusicSynth.prepare(ctx, [
+        { instrument: 'pluck', pitches: [40, 45, 52, 57, 64, 69, 76, 82] }
+      ]).catch(function () { return null; });
+    }
+    return ctx;
   }
+
+  function setVolume(v) {
+    volume = v;
+    if (window.AudioKit) window.AudioKit.setVolume(v);
+  }
+
+  function stop() {
+    generation++;
+    held.forEach(clearTimeout);
+    held.clear();
+    var ctx = window.AudioKit && window.AudioKit.peek ? window.AudioKit.peek() : null;
+    var now = ctx ? ctx.currentTime : 0;
+    activeVoices.forEach(function (v) { try { v.kill(now); } catch (e) { /* already stopped */ } });
+    activeVoices.clear();
+  }
+  if (window.AudioKit) window.AudioKit.onStop(stop);
 
   /* Pluck one note. `opts.delay` offsets the start time (seconds from now) so
      chords can be strummed or arpeggiated by calling this repeatedly. */
-  function pluck(freq, opts) {
+  async function pluck(freq, opts) {
     opts = opts || {};
     var audioCtx = getContext();
     if (!audioCtx || !freq) return;
-    var now = audioCtx.currentTime + (opts.delay || 0);
-    var duration = opts.duration || 1.7;
-    var src = audioCtx.createBufferSource();
-    src.buffer = window.MusicSynth.pluckBuffer(audioCtx, freq, duration);
-
-    var body = audioCtx.createBiquadFilter();
-    body.type = 'lowpass';
-    body.frequency.value = Math.min(9000, freq * 9 + 1200);
-
-    var gain = audioCtx.createGain();
-    var peak = (opts.gain != null ? opts.gain : 0.32) * volume;
-    gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.linearRampToValueAtTime(peak, now + 0.006);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-
-    src.connect(body);
-    body.connect(gain);
-    gain.connect(window.AudioKit.output());
-    sources.add(src);
-    src.onended = function() { sources.delete(src); src.disconnect(); body.disconnect(); gain.disconnect(); };
-    src.start(now);
-    src.stop(now + duration + 0.05);
+    var token = generation;
+    if (warmPromise) {
+      await warmPromise;
+      if (token !== generation) return;
+    }
+    var at = audioCtx.currentTime + (opts.delay || 0);
+    var wait = at - audioCtx.currentTime - LOOKAHEAD;
+    if (wait > 0) {
+      await new Promise(function (resolve) {
+        var id = setTimeout(function () { held.delete(id); resolve(); }, wait * 1000);
+        held.add(id);
+      });
+      if (token !== generation) return;
+    }
+    var duration = opts.duration || 1.9;
+    var vel = Math.max(0.1, Math.min(1, ((opts.gain != null ? opts.gain : 0.32) / 0.35) * volume));
+    var voice = window.AudioKit.note({
+      instrument: 'pluck',
+      hz: freq,
+      velocity: vel,
+      at: at,
+      duration: duration,
+      onEnded: function (v) { activeVoices.delete(v); }
+    });
+    if (voice) activeVoices.add(voice);
   }
 
-  /* All notes together with a short low-to-high offset, like a downstroke. */
+  /* All notes together with a short sweep offset: downstroke (low→high) or upstroke (reverse). */
   function strum(freqs, opts) {
     opts = opts || {};
     var spread = opts.spread != null ? opts.spread : 0.02;
-    freqs.forEach(function (f, i) {
-      pluck(f, { delay: i * spread, duration: opts.duration, gain: opts.gain });
+    var baseDelay = opts.delay || 0;
+    var list = opts.reverse ? freqs.slice().reverse() : freqs;
+    list.forEach(function (f, i) {
+      pluck(f, { delay: baseDelay + i * spread, duration: opts.duration, gain: opts.gain });
     });
   }
 
@@ -570,12 +595,13 @@
   function sequence(freqs, opts) {
     opts = opts || {};
     var interval = opts.interval != null ? opts.interval : 0.26;
+    var baseDelay = opts.delay || 0;
     freqs.forEach(function (f, i) {
-      pluck(f, { delay: i * interval, duration: opts.duration || interval * 2.6, gain: opts.gain });
+      pluck(f, { delay: baseDelay + i * interval, duration: opts.duration || interval * 2.6, gain: opts.gain });
     });
   }
 
-  window.GuitarAudio = { stop: stop, setVolume: function(v) { volume = v; }, pluck: pluck, strum: strum, sequence: sequence, getContext: getContext };
+  window.GuitarAudio = { stop: stop, setVolume: setVolume, pluck: pluck, strum: strum, sequence: sequence, getContext: getContext };
 })();
 
 document.addEventListener('DOMContentLoaded', function () {
@@ -654,15 +680,21 @@ document.addEventListener('DOMContentLoaded', function () {
       var fingerNum = (typeof fingerVal === 'number') ? fingerVal : null;
       var degreeVal = degrees ? degrees[stringIndexLowToHigh] : null;
 
-      function dotInnerHTML() {
+      function dotInnerHTML(fretNum) {
+        var pitchName = typeof fretNum === 'number' ? GT.PITCHES[GT.mod12(str.openPC + fretNum)] : '';
         var dotCls = 'gc-dot' + (degreeVal && degreeVal.isRoot ? ' gc-dot-root' : '');
         var attrs = degreeVal ? ' data-quality="' + GT.degreeQuality(degreeVal.label) + '" style="--gc-hue:' + rainbowHue(degreeVal.iv) + '"' : '';
         var html = '';
         if (degreeVal) {
-          html += '<span class="gc-degree-label">' + degreeVal.label + '</span>';
+          html += '<span class="gc-degree-label">' + (gcLabelMode === 'notes' && pitchName ? pitchName : degreeVal.label) + '</span>';
+          if (fingerNum) html += '<span class="gc-finger-badge">' + fingerNum + '</span>';
+        } else if (gcLabelMode === 'notes' && pitchName) {
+          html += '<span class="gc-degree-label">' + pitchName + '</span>';
           if (fingerNum) html += '<span class="gc-finger-badge">' + fingerNum + '</span>';
         } else if (fingerNum) {
           html += '<span class="gc-finger-num">' + fingerNum + '</span>';
+        } else if (pitchName) {
+          html += '<span class="gc-degree-label">' + pitchName + '</span>';
         }
         return { cls: dotCls, attrs: attrs, html: html };
       }
@@ -676,7 +708,7 @@ document.addEventListener('DOMContentLoaded', function () {
       if (val === 0) openCell.classList.add('is-open');
       if (val === 'x' || val === null || val === undefined) openCell.classList.add('is-muted');
       if (val === 0) {
-        var openDot = dotInnerHTML();
+        var openDot = dotInnerHTML(0);
         openCell.innerHTML = '<span class="gc-string-tag">' + str.label + '</span>' +
           '<span class="' + openDot.cls + ' gc-open-dot"' + openDot.attrs + '>' + openDot.html + '</span>';
       } else {
@@ -702,7 +734,7 @@ document.addEventListener('DOMContentLoaded', function () {
         if (interactive) cell.setAttribute('aria-pressed', String(val === fret));
         if (val === fret) {
           cell.classList.add('has-note');
-          var fretDot = dotInnerHTML();
+          var fretDot = dotInnerHTML(fret);
           cell.innerHTML = '<span class="' + fretDot.cls + '"' + fretDot.attrs + '>' + fretDot.html + '</span>';
         }
         if (interactive) {
@@ -790,6 +822,50 @@ document.addEventListener('DOMContentLoaded', function () {
   }
   applyColorMode();
 
+  var LABEL_MODES = [
+    { key: 'degrees', label: 'Intervals (R, 3, 5)' },
+    { key: 'notes', label: 'Note names (C, E, G)' }
+  ];
+  var labelModePicker = document.getElementById('gcLabelModePicker');
+  var gcLabelMode = 'degrees';
+  try {
+    var savedLabelMode = localStorage.getItem('gcLabelMode');
+    if (savedLabelMode && LABEL_MODES.some(function (m) { return m.key === savedLabelMode; })) gcLabelMode = savedLabelMode;
+  } catch (e) { /* ignore */ }
+
+  function applyLabelMode() {
+    if (labelModePicker) {
+      Array.prototype.forEach.call(labelModePicker.children, function (btn) {
+        btn.classList.toggle('is-active', btn.getAttribute('data-label-mode') === gcLabelMode);
+        btn.setAttribute('aria-pressed', String(btn.getAttribute('data-label-mode') === gcLabelMode));
+      });
+    }
+  }
+  function refreshAllBoards() {
+    if (typeof renderBuilder === 'function') renderBuilder();
+    if (typeof renderEncyclopedia === 'function') renderEncyclopedia();
+    if (typeof renderLadderStrip === 'function') renderLadderStrip('gcLadderStrip', ladderInversion);
+    if (typeof renderScales === 'function') renderScales();
+    if (typeof updateVoice === 'function') updateVoice(false);
+  }
+  if (labelModePicker) {
+    LABEL_MODES.forEach(function (mode) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'gc-pick-btn gc-type-btn';
+      btn.textContent = mode.label;
+      btn.setAttribute('data-label-mode', mode.key);
+      btn.addEventListener('click', function () {
+        gcLabelMode = mode.key;
+        try { localStorage.setItem('gcLabelMode', gcLabelMode); } catch (e) { /* ignore */ }
+        applyLabelMode();
+        refreshAllBoards();
+      });
+      labelModePicker.appendChild(btn);
+    });
+  }
+  applyLabelMode();
+
   /* ---------- Chord/arpeggio playback (shared by builder + encyclopedia) ---------- */
 
   function fretsToFreqs(frets) {
@@ -871,6 +947,8 @@ document.addEventListener('DOMContentLoaded', function () {
   function updateBuilderResult(detection) {
     if (!builderResult) return;
     detection = detection || GT.detectChords(builderState);
+    var builderAddBtn = document.getElementById('gcBuilderAddToProg');
+    if (builderAddBtn) builderAddBtn.disabled = detection.notes.length === 0;
 
     if (detection.notes.length === 0) {
       builderResult.innerHTML = (challenge ? '<p class="gc-challenge-status">Place notes to build ' + GT.chordDisplayName(challenge.root, challenge.type) + '.</p>' : '') + '<p class="gc-result-empty">Click frets on the board above to place notes. Click a string\'s label to toggle it between muted (&times;) and open.</p>';
@@ -1274,9 +1352,10 @@ document.addEventListener('DOMContentLoaded', function () {
     }
     board.appendChild(head);
 
-    function dotHTML(tone) {
+    function dotHTML(tone, pitchName) {
       var attrs = ' data-quality="' + GT.degreeQuality(tone.label) + '" style="--gc-hue:' + rainbowHue(tone.iv) + '"';
-      return '<span class="gc-dot' + (tone.isRoot ? ' gc-dot-root' : '') + '"' + attrs + '><span class="gc-degree-label">' + tone.label + '</span></span>';
+      var text = gcLabelMode === 'notes' && pitchName ? pitchName : tone.label;
+      return '<span class="gc-dot' + (tone.isRoot ? ' gc-dot-root' : '') + '"' + attrs + '><span class="gc-degree-label">' + text + '</span></span>';
     }
 
     GT.STRINGS_TOPDOWN.forEach(function (str) {
@@ -1288,11 +1367,14 @@ document.addEventListener('DOMContentLoaded', function () {
       /* Open strings only sound at fret 0 — once the window starts higher up the
          neck, that column is just a position marker, not a playable open note. */
       var openTone = startFret === 0 ? toneMap[GT.mod12(str.openPC)] : null;
+      var openPitch = GT.PITCHES[GT.mod12(str.openPC)];
       var openCell = document.createElement('button');
       openCell.type = 'button';
       openCell.className = 'gc-cell gc-open-cell';
-      openCell.setAttribute('aria-label', str.label + ' string, open' + (openTone ? ', scale tone ' + openTone.label : ''));
-      openCell.innerHTML = '<span class="gc-string-tag">' + str.label + '</span>' + (openTone ? dotHTML(openTone) : '');
+      openCell.setAttribute('data-string-idx', String(stringIndexLowToHigh));
+      openCell.setAttribute('data-fret', '0');
+      openCell.setAttribute('aria-label', str.label + ' string, open' + (openTone ? ', ' + openPitch + ', scale tone ' + openTone.label : ''));
+      openCell.innerHTML = '<span class="gc-string-tag">' + str.label + '</span>' + (openTone ? dotHTML(openTone, openPitch) : '');
       if (playable && openTone) {
         openCell.addEventListener('click', function () {
           if (window.GuitarAudio) window.GuitarAudio.pluck(GT.noteFreq(stringIndexLowToHigh, 0));
@@ -1304,13 +1386,16 @@ document.addEventListener('DOMContentLoaded', function () {
 
       for (var fret = startFret + 1; fret <= startFret + span; fret++) {
         var tone = toneMap[GT.mod12(str.openPC + fret)];
+        var pitchName = GT.PITCHES[GT.mod12(str.openPC + fret)];
         var cell = document.createElement('button');
         cell.type = 'button';
         cell.className = 'gc-cell';
-        cell.setAttribute('aria-label', str.label + ' string, fret ' + fret + (tone ? ', scale tone ' + tone.label : ''));
+        cell.setAttribute('data-string-idx', String(stringIndexLowToHigh));
+        cell.setAttribute('data-fret', String(fret));
+        cell.setAttribute('aria-label', str.label + ' string, fret ' + fret + (tone ? ', ' + pitchName + ', scale tone ' + tone.label : ''));
         if (tone) {
           cell.classList.add('has-note');
-          cell.innerHTML = dotHTML(tone);
+          cell.innerHTML = dotHTML(tone, pitchName);
           if (playable) {
             cell.addEventListener('click', function (fretNum) {
               return function () {
@@ -1477,10 +1562,16 @@ document.addEventListener('DOMContentLoaded', function () {
     paths.sort(function(a,b) { return a.cost-b.cost; });
     return paths[0].notes;
   }
+  var scaleRouteNotes = [], scaleNotation = null;
+  function clearScaleHighlights() {
+    if (scaleBoard) scaleBoard.querySelectorAll('.is-sounding').forEach(function (el) { el.classList.remove('is-sounding'); });
+    if (scaleNotation) scaleNotation.highlight(-1, false);
+  }
   function renderScaleRoute() {
     var host=document.getElementById('studioScaleRoute');
     if(!host) { host=document.createElement('div'); host.id='studioScaleRoute'; scaleBoard.parentElement.parentElement.appendChild(host); }
     var route=makeScaleRoute(scaleCurrentRoot,scaleCurrentType);
+    scaleRouteNotes = route;
     var handStart=1;
     route.forEach(function(n) {
       if(n.fret===0) { n.finger=0; return; }
@@ -1497,6 +1588,7 @@ document.addEventListener('DOMContentLoaded', function () {
       root:scaleCurrentRoot,scale:scaleCurrentType,
       onSelect:function(index) { studioStop(); window.GuitarAudio.pluck(GT.noteFreq(route[index].string,route[index].fret)); notation.highlight(index); }
     });
+    scaleNotation = notation;
     var row=document.createElement('div'); row.className='gc-pick-row';
     route.forEach(function(n,i) { var b=document.createElement('button'); b.type='button'; b.className='gc-btn'; b.textContent=(i+1)+'. String '+(6-n.string)+', fret '+n.fret+', '+(n.finger ? 'finger '+n.finger : 'open'); b.onclick=function() { studioStop(); window.GuitarAudio.pluck(GT.noteFreq(n.string,n.fret)); }; row.appendChild(b); });
     var controls=document.createElement('details');
@@ -1548,22 +1640,41 @@ document.addEventListener('DOMContentLoaded', function () {
     return makeScaleRoute(rootPC,scaleType).map(function(n) { return GT.noteFreq(n.string,n.fret); });
   }
 
+  function playScaleOrder(indices) {
+    if (!window.GuitarAudio || !scaleRouteNotes.length) return;
+    studioStop();
+    var step = 0.22;
+    var freqs = indices.map(function (idx) {
+      var n = scaleRouteNotes[idx];
+      return GT.noteFreq(n.string, n.fret);
+    });
+    window.GuitarAudio.sequence(freqs, { interval: step });
+    indices.forEach(function (idx, pos) {
+      later(function () {
+        clearScaleHighlights();
+        var n = scaleRouteNotes[idx];
+        if (scaleNotation) scaleNotation.highlight(idx);
+        if (scaleBoard && n) {
+          var cell = scaleBoard.querySelector('[data-string-idx="' + n.string + '"][data-fret="' + n.fret + '"]');
+          if (cell) cell.classList.add('is-sounding');
+        }
+      }, pos * step * 1000);
+    });
+    later(clearScaleHighlights, indices.length * step * 1000 + 350);
+  }
+
   var scalePlayUp = document.getElementById('gcScalePlayUp');
   var scalePlayDown = document.getElementById('gcScalePlayDown');
   var scalePlayUpDown = document.getElementById('gcScalePlayUpDown');
   if (scalePlayUp) scalePlayUp.addEventListener('click', function () {
-    if (!window.GuitarAudio) return;
-    window.GuitarAudio.sequence(scaleFrequencies(scaleCurrentRoot, scaleCurrentType), { interval: 0.22 });
+    playScaleOrder(scaleRouteNotes.map(function (_, i) { return i; }));
   });
   if (scalePlayDown) scalePlayDown.addEventListener('click', function () {
-    if (!window.GuitarAudio) return;
-    window.GuitarAudio.sequence(scaleFrequencies(scaleCurrentRoot, scaleCurrentType).slice().reverse(), { interval: 0.22 });
+    playScaleOrder(scaleRouteNotes.map(function (_, i) { return i; }).reverse());
   });
   if (scalePlayUpDown) scalePlayUpDown.addEventListener('click', function () {
-    if (!window.GuitarAudio) return;
-    window.GuitarAudio.stop();
-    var freqs = scaleFrequencies(scaleCurrentRoot, scaleCurrentType);
-    window.GuitarAudio.sequence(freqs.concat(freqs.slice(0, -1).reverse()), { interval: 0.22 });
+    var up = scaleRouteNotes.map(function (_, i) { return i; });
+    playScaleOrder(up.concat(up.slice(0, -1).reverse()));
   });
 
   /* ---------- Practice list: pick specific chords/scales, print a worksheet ---------- */
@@ -1862,6 +1973,7 @@ document.addEventListener('DOMContentLoaded', function () {
     window.dispatchEvent(new Event('guitar-studio-stop'));
     studioTimers.forEach(clearTimeout); studioTimers = [];
     window.GuitarAudio.stop();
+    clearScaleHighlights();
     document.querySelectorAll('.studio-playing').forEach(function(el) { el.classList.remove('studio-playing'); });
     if (progressionPlaying) $('studioTransport').textContent = 'Stopped. Press Play progression to start again from bar 1.';
     progressionPlaying = false;
@@ -1911,6 +2023,14 @@ document.addEventListener('DOMContentLoaded', function () {
     var shape=GT.getChordShape(encCurrentRoot,encCurrentType,encCurrentInversion,encCurrentForm);
     var bass=GT.detectChords(shape.frets).bassPC;
     if (addProgression(GT.chordDisplayName(encCurrentRoot,encCurrentType)+(bass!==encCurrentRoot ? '/'+GT.PITCHES[bass] : ''),shape.frets)) flashButton(this,'✓ Added as bar '+progression.length);
+  };
+  var builderAddToProg = $('gcBuilderAddToProg');
+  if (builderAddToProg) builderAddToProg.onclick = function() {
+    var det = GT.detectChords(builderState);
+    if (!det.notes.length) return;
+    var best = det.matches[0];
+    var label = best ? (best.isRootPosition ? best.name : best.slashName) : 'Custom grip';
+    if (addProgression(label, builderState)) flashButton(this, '✓ Added as bar ' + progression.length);
   };
   function renderProgression() {
     var list=$('studioProgression'); list.replaceChildren();
