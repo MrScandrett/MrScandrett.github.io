@@ -333,7 +333,7 @@
 
     function drawScore() {
       const ex = state.current;
-      const r = X.engrave(ex, MN, { label: ex.title + ', notation for both hands' });
+      const r = X.engrave(ex, MN, { label: ex.title + ', notation for both hands', names: !!prefs().pitchNames, colors: !!prefs().noteColors });
       score.innerHTML = r.svg;
       score.dataset.hands = state.hands;
       score.scrollLeft = 0;
@@ -441,7 +441,7 @@
     const setPref = (k, v) => { if (MN.setPreferences) MN.setPreferences({ [k]: v }); else { MN.preferences = Object.assign({}, prefs(), { [k]: v }); renderSheet(); } };
     wsNamesIn.addEventListener('change', () => setPref('pitchNames', wsNamesIn.checked));
     wsColorsIn.addEventListener('change', () => setPref('noteColors', wsColorsIn.checked));
-    if (MN.onPreferencesChange) MN.onPreferencesChange(p => { wsNamesIn.checked = !!p.pitchNames; wsColorsIn.checked = !!p.noteColors; renderSheet(); });
+    if (MN.onPreferencesChange) MN.onPreferencesChange(p => { wsNamesIn.checked = !!p.pitchNames; wsColorsIn.checked = !!p.noteColors; renderSheet(); if (state.current && !state.current.interactive && score.isConnected) drawScore(); });
     wsGoalsIn.addEventListener('change', () => { state.goals = wsGoalsIn.checked; save(); paper.classList.toggle('show-goals', state.goals); });
     wsName.addEventListener('input', () => { paperFor.textContent = wsName.value.trim(); });
     wsClear.addEventListener('click', () => {

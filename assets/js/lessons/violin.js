@@ -517,6 +517,8 @@
   /* ---------------- Treble-clef range staff (compact, sized for a side panel) ---------------- */
 
   function buildRangeStaff(container) {
+    // Note names / colours: rebuild when the student changes them.
+    if (!container._vlnPrefs && window.MusicNotation.onPreferencesChange) container._vlnPrefs = window.MusicNotation.onPreferencesChange(function () { buildRangeStaff(container); });
     var REF = diatonicStep(64); /* E4 = bottom line */
     var LINE_SPACING = 13;
     var STEP_PX = LINE_SPACING / 2;
@@ -577,6 +579,7 @@
         }
         var info = pcInfo(pt.midi);
         svg += window.MusicNotation.glyph('quarter', x - 7, ny, LINE_SPACING, 'vln-notehead vln-hue-' + str.hue);
+        if (window.MusicNotation.preferredHead) svg += window.MusicNotation.preferredHead(window.MusicNotation.fromMidi(pt.midi), x, ny, 1, LINE_SPACING, 'mn-nhead');
         if (info.accidental) svg += window.MusicNotation.accidental(1, x - 22, ny, LINE_SPACING);
         svg += '<text x="' + x + '" y="' + (ny - 8) + '" class="vln-note-label">' + noteName(pt.midi) + '</text>';
       });
@@ -603,8 +606,11 @@ document.addEventListener('DOMContentLoaded', function () {
   var score = document.getElementById('vlnLiveStaff');
   var scoreNote = document.getElementById('vlnScoreNote');
   var scorePlacement = document.getElementById('vlnScorePlacement');
+  var liveArgs = null;
+  if (window.MusicNotation && window.MusicNotation.onPreferencesChange) window.MusicNotation.onPreferencesChange(function () { if (liveArgs) drawLiveScore(liveArgs[0], liveArgs[1]); });
   function drawLiveScore(label, raw) {
     if (!score) return;
+    liveArgs = [label, raw];
     var MN = window.MusicNotation;
     var str = VT.STRINGS.find(function (s) { return s.label === label; });
     var selected = str && raw !== undefined;
@@ -637,6 +643,7 @@ document.addEventListener('DOMContentLoaded', function () {
       svg += '<path d="M90 ' + y + ' H207" stroke="#9b3535" stroke-dasharray="3 4" opacity=".5"/>';
       MN.ledgerSteps(step).forEach(function (s) { var ly = bottom - s * space / 2; svg += '<line x1="129" x2="164" y1="' + ly + '" y2="' + ly + '" stroke="currentColor" stroke-width="1.5"/>'; });
       svg += '<g style="color:' + ({G:'#6f470f',D:'#176354',A:'#65418d',E:'#8d2e46'}[label]) + '">' + MN.note(x, y, space, 1, false, step < 4, '', step % 2 === 0);
+      if (MN.preferredHead) svg += MN.preferredHead(pitch, x, y, 1, space, 'mn-nhead');
       if (pitch.a) svg += MN.accidental(pitch.a, x - 33, y, space);
       svg += '</g>';
     }

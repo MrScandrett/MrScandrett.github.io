@@ -180,7 +180,11 @@
       const name = sum.querySelector('.instrument-chapter-title')?.textContent || sum.textContent.trim();
       return [sum.querySelector('.instrument-chapter-emoji')?.textContent || '📖', name,
         sum.querySelector('.instrument-chapter-description')?.textContent || '',
-        () => { ch.open = true; ch.scrollIntoView({ block: 'start' }); sum.focus({ preventScroll: true }); }];
+        () => {
+          const stations = window.InstrumentStations;
+          if (stations && stations.reveal('#' + ch.id)) return;
+          ch.open = true; ch.scrollIntoView({ block: 'start' }); sum.focus({ preventScroll: true });
+        }];
     }));
     picker.add(new Option('Home', String(pages.length)));
     pages.push({ panel, label: 'Home' });
@@ -321,54 +325,8 @@
     if (hint) hint.textContent = 'New to piano? Follow the glowing keys. Already play? Go ‹ Home and pick Chord builder, Chord library or Scales.';
   }
 
-  // ---- Long lesson sections fold to one line each ------------------------------------------
-  // Sax and violin sections run 1,000–2,400px each and piano's technique lab 1,400px. Each now
-  // shows one header line until opened. The section element (its id, and the pathway signs
-  // beside it) stays where it was; only its contents move into the fold body.
-  function setFold(section, open) {
-    const body = section.querySelector(':scope > .iw-fold-body');
-    const head = section.querySelector(':scope > .iw-fold-head');
-    if (!body || !head) return;
-    if (open) body.removeAttribute('hidden'); else body.setAttribute('hidden', 'until-found');
-    section.dataset.iwFold = open ? 'open' : 'closed';
-    head.setAttribute('aria-expanded', String(open));
-    head.querySelector('.iw-fold-icon').textContent = open ? 'Close ▴' : 'Open ▾';
-    if (open) window.dispatchEvent(new Event('resize'));
-  }
-  function fold(section) {
-    if (!section || section.dataset.iwFold || app.contains(section)) return;
-    const h2 = section.querySelector('h2');
-    const kicker = section.querySelector('.sax-kicker, .eyebrow, .vln-kicker, .section-kicker');
-    const label = section.dataset.stageLabel || section.dataset.routeLabel || '';
-    const body = el('div', 'iw-fold-body');
-    body.id = (section.id || 'section') + '-fold';
-    body.append(...section.childNodes);
-    const head = el('button', 'iw-fold-head');
-    head.type = 'button';
-    head.setAttribute('aria-controls', body.id);
-    head.append(el('span', 'iw-fold-label', label || (kicker ? kicker.textContent.trim() : '')),
-      el('span', 'iw-fold-title', h2 ? h2.textContent.trim() : label), el('span', 'iw-fold-icon'));
-    section.append(head, body);
-    head.addEventListener('click', () => setFold(section, section.dataset.iwFold !== 'open'));
-    body.addEventListener('beforematch', () => setFold(section, true));
-    setFold(section, false);
-  }
-  function openAround(target) {
-    for (let node = target; node && node !== document.body; node = node.parentElement) {
-      if (node.dataset?.iwFold === 'closed') setFold(node, true);
-      if (node.tagName === 'DETAILS' && !node.open) node.open = true;
-    }
-  }
-  document.querySelectorAll('main .sax-section, main .vln-sec, main #technique-lab').forEach(fold);
-  // Chapters start closed too: the Home chips and pathway open the one you want.
-  document.querySelectorAll('main details.instrument-chapter[id^="unit-"][open]').forEach(ch => { ch.open = false; });
-  // Printing is a handout of the whole lesson: open everything before the print planner measures.
-  let printed = [];
-  window.addEventListener('classroomos:print-prepare', () => {
-    printed = [...document.querySelectorAll('[data-iw-fold="closed"]')];
-    printed.forEach(section => setFold(section, true));
-  });
-  window.addEventListener('afterprint', () => { printed.forEach(section => setFold(section, false)); printed = []; });
+  // Lesson sections below the studio are stations (instrument-stations.js): one open at a time, so
+  // nothing here folds them, and printing the page puts them all back in place.
   buildHome();
   const home = pages[pages.length - 1].panel;
   const initial = pages.find(item => item.label === app.dataset.initialActivity);
@@ -379,7 +337,7 @@
   function reveal(hash) {
     let target;
     try { target = document.getElementById(decodeURIComponent(hash.replace(/^#/, ''))); } catch { return; }
-    if (target) openAround(target);
+    if (!target) return;
     const item = pages.find(item => item.panel.contains(target));
     if (item) {
       show(item.panel);
