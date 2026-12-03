@@ -40,7 +40,16 @@ try {
         if (await settings.count() && await settings.getAttribute('open') === null) {
           await settings.locator(':scope > summary').click();
         }
-        await figure.locator('.se-note-list-toggle').click();
+        // Composer pages keep score settings in a dialog (⚙ Settings) split into panes behind
+        // an icon rail; the note list toggle lives in the Notation pane.
+        const toggle = figure.locator('.se-note-list-toggle');
+        if (!(await toggle.isVisible())) {
+          const dialog = figure.locator('dialog.se-settings');
+          if (await dialog.count() && !(await dialog.evaluate((node) => node.open))) await figure.locator('.se-settings-button').click();
+          const paneId = await toggle.evaluate((node) => node.closest('[id^="se-pane-"]')?.id || '');
+          if (paneId && !(await toggle.isVisible())) await page.locator(`.se-rail-btn[aria-controls="${paneId}"]`).click();
+        }
+        await toggle.click();
         await page.evaluate(() => window.MusicNotation.setPreferences({ pitchNames: true, noteColors: true }));
         await page.waitForTimeout(100);
         assert.ok(await figure.locator('.se-pitch-label').count(), `${lesson}: pitch labels did not render`);

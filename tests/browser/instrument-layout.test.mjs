@@ -4,6 +4,12 @@ import { chromium } from 'playwright';
 import { findChromium } from '../../lib/find-chromium.mjs';
 
 // Run against node serve-local.js. Exercises real layouts and preserved live controls.
+
+// Pages that open on an activity instead of Home (data-initial-activity on the workspace).
+const OPENS_ON = { 'violin-fingerboard': 'Fingerboard' };
+const goHome = async (page, name) => {
+  if (OPENS_ON[name]) await page.locator('.iw-navigation select').selectOption({ label: 'Home' });
+};
 test('instrument activities remain accessible at phone, tablet and desktop widths', async () => {
   const browser = await chromium.launch({ executablePath: findChromium(), headless: true });
   try {
@@ -13,7 +19,9 @@ test('instrument activities remain accessible at phone, tablet and desktop width
         await page.goto(`http://127.0.0.1:8080/lessons/music/instruments/${name}.html`);
         const picker = page.locator('.iw-navigation select');
         await picker.waitFor();
-        assert.equal(await page.locator('.iw-panel:not([hidden])').getAttribute('aria-label'), 'Instrument home', `${name}: opens on Home`);
+        const opensOn = OPENS_ON[name] || 'Instrument home';
+        assert.equal(await page.locator('.iw-panel:not([hidden])').getAttribute('aria-label'), opensOn, `${name}: opens on ${opensOn}`);
+        await goHome(page, name);
         assert.ok(await page.locator('.iw-home .iw-start').isVisible(), `${name}: Home offers First sound`);
         await page.locator('.iw-home .iw-start').click();
         assert.equal(await picker.inputValue(), '0', `${name}: Start tile opens First sound`);
@@ -47,6 +55,7 @@ test('shared instrument controls support keyboard play, stopping and deep links'
       await page.goto(`http://127.0.0.1:8080/lessons/music/instruments/${name}.html`);
       const picker = page.locator('.iw-navigation select');
       await picker.waitFor();
+      await goHome(page, name);
       await page.locator('.iw-home .iw-start').click();
       if (name === 'guitar') {
         const reference = page.locator('.gt-string-pick').first();
@@ -70,7 +79,9 @@ test('shared instrument controls support keyboard play, stopping and deep links'
       assert.equal(await picker.inputValue(), '0', `${name}: deep link reveals activity`);
       await page.locator('.creation-app-fullscreen').click();
       await page.getByRole('link', { name: 'Lesson steps', exact: true }).click();
-      assert.equal(await page.evaluate(() => !!document.fullscreenElement || !!document.querySelector('.creation-app-expanded')), false, `${name}: lesson navigation exits full screen`);
+      // The link's handler awaits exitFullscreen(), so it finishes after click() returns.
+      const exited = await page.waitForFunction(() => !document.fullscreenElement && !document.querySelector('.creation-app-expanded'), null, { timeout: 3000 }).then(() => true, () => false);
+      assert.ok(exited, `${name}: lesson navigation exits full screen`);
       await page.waitForFunction(() => document.activeElement?.id === 'instrument-pathway');
       assert.deepEqual(errors, [], `${name}: no runtime errors`);
       await page.close();
