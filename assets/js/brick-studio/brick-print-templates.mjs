@@ -19,7 +19,13 @@ import {
   writeZip,
 } from '../fab-io.mjs';
 import { COLOR_MAP, PART_MAP, SYSTEM_SPECS } from './brick-catalog.mjs';
-import { bagPlanToMarkdown, getPartFootprint, normalizeRotation, partsListToCsv } from './brick-model.mjs';
+import {
+  bagPlanToHtmlBooklet,
+  bagPlanToMarkdown,
+  getPartFootprint,
+  normalizeRotation,
+  partsListToCsv,
+} from './brick-model.mjs';
 
 export const PRINT_PRINTERS = Object.freeze({
   'makerbot-sketch-large': PRINTERS['makerbot-sketch-large'],
@@ -210,9 +216,10 @@ function appendHollowPrism(out, outerPoly, innerPoly, z0, z1, roofThick) {
 
 /* Closed prism extruded along Y across [y0, y1] from a CCW polygon in XZ (X right, Z up).
    Outward normal on front (y0) is -Y, back (y1) is +Y. */
-function appendExtrudedXZ(out, polyXZ, y0, y1) {
+function appendExtrudedXZ(out, polyXZ, y0, y1, skipEdges = null) {
   const n = polyXZ.length;
   for (let i = 0; i < n; i++) {
+    if (skipEdges && skipEdges.has(i)) continue;
     const j = (i + 1) % n;
     const [x0, z0] = polyXZ[i];
     const [x1, z1] = polyXZ[j];
@@ -228,9 +235,10 @@ function appendExtrudedXZ(out, polyXZ, y0, y1) {
 }
 
 /* Closed prism extruded along X across [x0, x1] from a CCW polygon in YZ (Y right, Z up). */
-function appendExtrudedYZ(out, polyYZ, x0, x1) {
+function appendExtrudedYZ(out, polyYZ, x0, x1, skipEdges = null) {
   const n = polyYZ.length;
   for (let i = 0; i < n; i++) {
+    if (skipEdges && skipEdges.has(i)) continue;
     const j = (i + 1) % n;
     const [y0, z0] = polyYZ[i];
     const [y1, z1] = polyYZ[j];
@@ -245,8 +253,101 @@ function appendExtrudedYZ(out, polyYZ, x0, x1) {
   }
 }
 
+/* Hollow shell extruded along X from matching CCW outerYZ & innerYZ profiles open along bottom edge 0->1 at z=0. */
+function appendHollowExtrudedYZ(out, outerYZ, innerYZ, x0, x1, wall) {
+  const n = outerYZ.length;
+  for (let i = 1; i < n; i++) {
+    const j = (i + 1) % n;
+    const [y0, z0] = outerYZ[i];
+    const [y1, z1] = outerYZ[j];
+    pushQuad(out, x0, y0, z0, x0, y1, z1, x1, y1, z1, x1, y0, z0);
+  }
+  for (const [a, b, c] of triangulateCCW(outerYZ)) {
+    pushTri(out, x0, outerYZ[a][0], outerYZ[a][1], x0, outerYZ[c][0], outerYZ[c][1], x0, outerYZ[b][0], outerYZ[b][1]);
+    pushTri(out, x1, outerYZ[a][0], outerYZ[a][1], x1, outerYZ[b][0], outerYZ[b][1], x1, outerYZ[c][0], outerYZ[c][1]);
+  }
+
+  const m = innerYZ.length;
+  const xi0 = x0 + wall;
+  const xi1 = x1 - wall;
+  for (let i = 1; i < m; i++) {
+    const j = (i + 1) % m;
+    const [y0, z0] = innerYZ[i];
+    const [y1, z1] = innerYZ[j];
+    pushQuad(out, xi0, y0, z0, xi1, y0, z0, xi1, y1, z1, xi0, y1, z1);
+  }
+  for (const [a, b, c] of triangulateCCW(innerYZ)) {
+    pushTri(out, xi0, innerYZ[a][0], innerYZ[a][1], xi0, innerYZ[b][0], innerYZ[b][1], xi0, innerYZ[c][0], innerYZ[c][1]);
+    pushTri(out, xi1, innerYZ[a][0], innerYZ[a][1], xi1, innerYZ[c][0], innerYZ[c][1], xi1, innerYZ[b][0], innerYZ[b][1]);
+  }
+
+  // Bottom rim annulus at z = 0 (4 mitered quads facing -Z)
+  const O = [
+    [x0, outerYZ[0][0]],
+    [x1, outerYZ[0][0]],
+    [x1, outerYZ[1][0]],
+    [x0, outerYZ[1][0]],
+  ];
+  const I = [
+    [xi0, innerYZ[0][0]],
+    [xi1, innerYZ[0][0]],
+    [xi1, innerYZ[1][0]],
+    [xi0, innerYZ[1][0]],
+  ];
+  for (let k = 0; k < 4; k++) {
+    const nxt = (k + 1) % 4;
+    pushQuad(out, O[k][0], O[k][1], 0, I[k][0], I[k][1], 0, I[nxt][0], I[nxt][1], 0, O[nxt][0], O[nxt][1], 0);
+  }
+}
+
+/* Recessed rectangular underside stud pocket replacing a flat bottom face at z0. */
+function appendBottomPocketRect(out, rx0, rx1, ry0, ry1, z0, wall, depth, xSplits = null) {
+  const zTop = z0 + depth;
+  if (!xSplits || xSplits.length <= 2) {
+    const O = [
+      [rx0, ry0],
+      [rx1, ry0],
+      [rx1, ry1],
+      [rx0, ry1],
+    ];
+    const I = [
+      [rx0 + wall, ry0 + wall],
+      [rx1 - wall, ry0 + wall],
+      [rx1 - wall, ry1 - wall],
+      [rx0 + wall, ry1 - wall],
+    ];
+    for (let k = 0; k < 4; k++) {
+      const nxt = (k + 1) % 4;
+      pushQuad(out, O[k][0], O[k][1], z0, I[k][0], I[k][1], z0, I[nxt][0], I[nxt][1], z0, O[nxt][0], O[nxt][1], z0);
+      pushQuad(out, I[nxt][0], I[nxt][1], z0, I[k][0], I[k][1], z0, I[k][0], I[k][1], zTop, I[nxt][0], I[nxt][1], zTop);
+    }
+    pushQuad(out, I[0][0], I[0][1], zTop, I[3][0], I[3][1], zTop, I[2][0], I[2][1], zTop, I[1][0], I[1][1], zTop);
+    return;
+  }
+
+  const ix = xSplits.map((v, idx) =>
+    idx === 0 ? v + wall : idx === xSplits.length - 1 ? v - wall : v
+  );
+  const iy0 = ry0 + wall;
+  const iy1 = ry1 - wall;
+  // Left & Right rim + walls
+  pushQuad(out, rx0, ry0, z0, rx0, ry1, z0, ix[0], iy1, z0, ix[0], iy0, z0);
+  pushQuad(out, rx1, ry1, z0, rx1, ry0, z0, ix[ix.length - 1], iy0, z0, ix[ix.length - 1], iy1, z0);
+  pushQuad(out, ix[0], iy0, z0, ix[0], iy1, z0, ix[0], iy1, zTop, ix[0], iy0, zTop);
+  pushQuad(out, ix[ix.length - 1], iy1, z0, ix[ix.length - 1], iy0, z0, ix[ix.length - 1], iy0, zTop, ix[ix.length - 1], iy1, zTop);
+
+  // Split front, back, and ceiling across columns so every xSplits vertex matches 1-to-1
+  for (let c = 0; c < xSplits.length - 1; c++) {
+    pushQuad(out, xSplits[c], ry0, z0, ix[c], iy0, z0, ix[c + 1], iy0, z0, xSplits[c + 1], ry0, z0);
+    pushQuad(out, xSplits[c + 1], ry1, z0, ix[c + 1], iy1, z0, ix[c], iy1, z0, xSplits[c], ry1, z0);
+    pushQuad(out, ix[c + 1], iy0, z0, ix[c], iy0, z0, ix[c], iy0, zTop, ix[c + 1], iy0, zTop);
+    pushQuad(out, ix[c], iy1, z0, ix[c + 1], iy1, z0, ix[c + 1], iy1, zTop, ix[c], iy1, zTop);
+    pushQuad(out, ix[c], iy0, zTop, ix[c], iy1, zTop, ix[c + 1], iy1, zTop, ix[c + 1], iy0, zTop);
+  }
+}
+
 /* Single closed rectangular frame extruded along Y across [y0, y1] with a rectangular window cutout. */
-function appendFrameExtrudedY(out, outerXZ, innerXZ, y0, y1) {
+function appendFrameExtrudedY(out, outerXZ, innerXZ, y0, y1, skipOuterBottom = false) {
   const n = outerXZ.length;
   for (let i = 0; i < n; i++) {
     const j = (i + 1) % n;
@@ -255,7 +356,9 @@ function appendFrameExtrudedY(out, outerXZ, innerXZ, y0, y1) {
     const [ix0, iz0] = innerXZ[i];
     const [ix1, iz1] = innerXZ[j];
     // Outer wall (outward)
-    pushQuad(out, ox0, y0, oz0, ox0, y1, oz0, ox1, y1, oz1, ox1, y0, oz1);
+    if (!(skipOuterBottom && i === 0)) {
+      pushQuad(out, ox0, y0, oz0, ox0, y1, oz0, ox1, y1, oz1, ox1, y0, oz1);
+    }
     // Inner hole wall (inward toward cutout)
     pushQuad(out, ix0, y0, iz0, ix1, y0, iz1, ix1, y1, iz1, ix0, y1, iz0);
     // Front face strip (-Y)
@@ -266,7 +369,7 @@ function appendFrameExtrudedY(out, outerXZ, innerXZ, y0, y1) {
 }
 
 /* Single closed manifold rectangular block extruded along Y across [y0, y1] with N circular holes in XZ. */
-function appendTechnicBeamY(out, w, h, y0, y1, holesX, cz, rHole, segments = 24) {
+function appendTechnicBeamY(out, w, h, y0, y1, holesX, cz, rHole, segments = 24, hollowWall = 0, pocketDepth = 0) {
   const xMin = -w / 2;
   const xMax = w / 2;
   const zMin = 0;
@@ -282,8 +385,12 @@ function appendTechnicBeamY(out, w, h, y0, y1, holesX, cz, rHole, segments = 24)
   splits.push(xMax);
 
   // Outer perimeter walls (CCW in XZ: bottom -> right -> top -> left)
-  for (let c = 0; c < splits.length - 1; c++) {
-    pushQuad(out, splits[c], y0, zMin, splits[c], y1, zMin, splits[c + 1], y1, zMin, splits[c + 1], y0, zMin);
+  if (hollowWall > 0 && pocketDepth > 0) {
+    appendBottomPocketRect(out, xMin, xMax, y0, y1, zMin, hollowWall, pocketDepth, splits);
+  } else {
+    for (let c = 0; c < splits.length - 1; c++) {
+      pushQuad(out, splits[c], y0, zMin, splits[c], y1, zMin, splits[c + 1], y1, zMin, splits[c + 1], y0, zMin);
+    }
   }
   pushQuad(out, xMax, y0, zMin, xMax, y1, zMin, xMax, y1, zMax, xMax, y0, zMax);
   for (let c = splits.length - 1; c > 0; c--) {
@@ -397,36 +504,35 @@ export function buildBrickPrintSoup(partId, opts = {}) {
 
   const P = SYSTEM_SPECS.studPitch * scale;
   const wallGap = SYSTEM_SPECS.wallClearance * scale;
-  const wall = SYSTEM_SPECS.wallThickness * scale;
+  const fitGap = clearance * 0.5;
+  const wall = Math.max(1.0 * scale, (SYSTEM_SPECS.wallThickness - fitGap) * scale);
   const roof = SYSTEM_SPECS.roofThickness * scale;
   const W = part.studsX * P - 2 * wallGap;
   const D = part.studsZ * P - 2 * wallGap;
   const H = part.plates * SYSTEM_SPECS.plateHeight * scale;
-  const studR = (SYSTEM_SPECS.studDiameter * scale) / 2 - (clearance - 0.15) * 0.25;
+  const studR = (SYSTEM_SPECS.studDiameter * scale) / 2;
   const studH = SYSTEM_SPECS.studHeight * scale;
   const chamfer = 0.2 * scale;
-  const tubeROut = (SYSTEM_SPECS.tubeOuterDiameter * scale) / 2;
-  const tubeRIn = (SYSTEM_SPECS.tubeInnerDiameter * scale) / 2 + clearance * 0.5;
+  const tubeROut = (SYSTEM_SPECS.tubeOuterDiameter * scale) / 2 - fitGap * scale;
+  const tubeRIn = (SYSTEM_SPECS.tubeInnerDiameter * scale) / 2 + fitGap * scale;
+  const pinR = Math.max(1.0 * scale, (1.59 - fitGap) * scale);
 
   const out = [];
 
-  if (part.shape === 'round') {
+  if (part.shape === 'round' || part.shape === 'roundTile') {
     if (underside === 'hollow') {
-      appendHollowRoundBrick(out, W / 2, studR + clearance * 0.65, H, roof, 28);
+      if (part.studsX >= 2 && part.studsZ >= 2) {
+        appendHollowRoundBrick(out, W / 2, W / 2 - wall, H, roof, 28);
+        if (H - roof > 0.8 * scale) {
+          appendHollowTube(out, 0, 0, 0, H - roof + EMBED, tubeROut, tubeRIn, 20);
+        }
+      } else {
+        appendHollowRoundBrick(out, W / 2, studR + fitGap * scale, H, roof, 28);
+      }
     } else {
       appendClosedCylinder(out, 0, 0, 0, H, W / 2, 28, 0);
     }
   } else if (part.shape === 'corner') {
-    const x0 = -W / 2;
-    const y0 = -D / 2;
-    const outer = [
-      [x0, y0 + D],
-      [x0, y0],
-      [x0 + W, y0],
-      [x0 + W, y0 + P - wallGap],
-      [x0 + P - wallGap, y0 + P - wallGap],
-      [x0 + P - wallGap, y0 + D],
-    ];
     // Fix orientation so dz=0 (+Y) is the 2-wide arm and dz=1 (-Y) has 1 stud on left (-X):
     // Cells are [0,0], [1,0], [0,1]. So +Y has [-W/2..+W/2], -Y has [-W/2..-W/2+P].
     const outerCorner = [
@@ -450,16 +556,60 @@ export function buildBrickPrintSoup(partId, opts = {}) {
     } else {
       appendClosedPolygonPrism(out, outerCorner, 0, H);
     }
-  } else if (part.shape === 'slope') {
+  } else if (part.shape === 'slope' || part.shape === 'cheese') {
+    const isCheese = part.shape === 'cheese';
+    const lip = (isCheese ? 1.6 : 1.8) * scale;
+    const yFront = -D / 2;
+    const yBack = D / 2;
+    const yRidge = isCheese ? yBack - 1.4 * scale : yBack - P + wallGap;
+    const outerYZ = [
+      [yFront, 0],
+      [yBack, 0],
+      [yBack, H],
+      [yRidge, H],
+      [yFront, lip],
+    ];
+    if (underside === 'hollow') {
+      const shellRoof = isCheese ? Math.min(roof, 0.95 * scale) : roof;
+      const dy = yRidge - yFront;
+      const dz = H - lip;
+      const dZ = shellRoof * (Math.hypot(dy, dz) / dy);
+      const slopeRatio = dz / dy;
+      const zSlopeAt = (y) => lip + (y - yFront) * slopeRatio - dZ;
+      const yIn0 = yFront + wall;
+      const yIn1 = yBack - wall;
+      const zCeil = H - shellRoof;
+      const yTopIn = yFront + (zCeil + dZ - lip) / slopeRatio;
+      const innerYZ = [
+        [yIn0, 0],
+        [yIn1, 0],
+      ];
+      if (yTopIn < yIn1 - 0.1 * scale) {
+        innerYZ.push([yIn1, zCeil], [yTopIn, zCeil]);
+      } else {
+        innerYZ.push([yIn1, Math.min(zCeil, zSlopeAt(yIn1))]);
+      }
+      innerYZ.push([yIn0, Math.max(0.4 * scale, zSlopeAt(yIn0))]);
+      appendHollowExtrudedYZ(out, outerYZ, innerYZ, -W / 2, W / 2, wall);
+    } else {
+      appendExtrudedYZ(out, outerYZ, -W / 2, W / 2);
+    }
+  } else if (part.shape === 'invSlope') {
     const lip = 1.8 * scale;
-    const polyYZ = [
-      [-D / 2, 0],
+    const backBottom = D / 2 - P + wallGap;
+    const outerYZ = [
+      [backBottom, 0],
       [D / 2, 0],
       [D / 2, H],
-      [D / 2 - P + wallGap, H],
-      [-D / 2, lip],
+      [-D / 2, H],
+      [-D / 2, H - lip],
     ];
-    appendExtrudedYZ(out, polyYZ, -W / 2, W / 2);
+    if (underside === 'hollow') {
+      appendExtrudedYZ(out, outerYZ, -W / 2, W / 2, new Set([0]));
+      appendBottomPocketRect(out, -W / 2, W / 2, backBottom, D / 2, 0, wall, Math.min(2.4 * scale, H - roof));
+    } else {
+      appendExtrudedYZ(out, outerYZ, -W / 2, W / 2);
+    }
   } else if (part.shape === 'arch') {
     const pillar = P - wallGap;
     const archR = W / 2 - pillar;
@@ -477,7 +627,14 @@ export function buildBrickPrintSoup(partId, opts = {}) {
     }
     if (zSpring > 0.2) polyXZ.push([W / 2 - pillar, zSpring]);
     polyXZ.push([W / 2 - pillar, 0], [W / 2, 0], [W / 2, H], [-W / 2, H]);
-    appendExtrudedXZ(out, polyXZ, -D / 2, D / 2);
+    if (underside === 'hollow') {
+      appendExtrudedXZ(out, polyXZ, -D / 2, D / 2, new Set([0, polyXZ.length - 4]));
+      const pDepth = Math.min(2.2 * scale, H - roof);
+      appendBottomPocketRect(out, -W / 2, -W / 2 + pillar, -D / 2, D / 2, 0, wall, pDepth);
+      appendBottomPocketRect(out, W / 2 - pillar, W / 2, -D / 2, D / 2, 0, wall, pDepth);
+    } else {
+      appendExtrudedXZ(out, polyXZ, -D / 2, D / 2);
+    }
   } else if (part.shape === 'window') {
     const frameW = 2.6 * scale;
     const outerXZ = [
@@ -492,7 +649,12 @@ export function buildBrickPrintSoup(partId, opts = {}) {
       [W / 2 - frameW, H - frameW],
       [-W / 2 + frameW, H - frameW],
     ];
-    appendFrameExtrudedY(out, outerXZ, innerXZ, -D / 2, D / 2);
+    if (underside === 'hollow') {
+      appendFrameExtrudedY(out, outerXZ, innerXZ, -D / 2, D / 2, true);
+      appendBottomPocketRect(out, -W / 2, W / 2, -D / 2, D / 2, 0, wall, 2.2 * scale);
+    } else {
+      appendFrameExtrudedY(out, outerXZ, innerXZ, -D / 2, D / 2, false);
+    }
   } else if (part.shape === 'technic') {
     const holesX = [];
     for (let i = 0; i < part.studsX - 1; i++) {
@@ -500,7 +662,19 @@ export function buildBrickPrintSoup(partId, opts = {}) {
     }
     const rPin = (SYSTEM_SPECS.pinHoleDiameter * scale + clearance * 0.6) / 2;
     const holeCz = 5.8 * scale;
-    appendTechnicBeamY(out, W, H, -D / 2, D / 2, holesX, holeCz, rPin, 24);
+    appendTechnicBeamY(
+      out,
+      W,
+      H,
+      -D / 2,
+      D / 2,
+      holesX,
+      holeCz,
+      rPin,
+      24,
+      underside === 'hollow' ? wall : 0,
+      underside === 'hollow' ? 2.2 * scale : 0
+    );
   } else {
     // Standard rectangular brick, plate, or tile
     const outerRect = [
@@ -526,6 +700,20 @@ export function buildBrickPrintSoup(partId, opts = {}) {
             const tx = (ix - (part.studsX - 2) / 2) * P;
             const ty = ((part.studsZ - 2) / 2 - iz) * P;
             appendHollowTube(out, tx, ty, 0, zTubeTop, tubeROut, tubeRIn, 16);
+          }
+        }
+      } else if (((part.studsX === 1 && part.studsZ >= 2) || (part.studsZ === 1 && part.studsX >= 2)) && H - roof > 0.8 * scale) {
+        // 1xN underside center clutch pins between studs
+        const zPinTop = H - roof + EMBED;
+        if (part.studsX >= 2) {
+          for (let ix = 0; ix < part.studsX - 1; ix++) {
+            const px = (ix - (part.studsX - 2) / 2) * P;
+            appendClosedCylinder(out, px, 0, 0, zPinTop, pinR, 14, 0);
+          }
+        } else {
+          for (let iz = 0; iz < part.studsZ - 1; iz++) {
+            const py = ((part.studsZ - 2) / 2 - iz) * P;
+            appendClosedCylinder(out, 0, py, 0, zPinTop, pinR, 14, 0);
           }
         }
       }
@@ -728,6 +916,10 @@ export function packPrintPlates(bricks, opts = {}) {
       }));
       const estMassG = Number(centered.reduce((s, p) => s + p.massG, 0).toFixed(1));
       const estMinutes = Math.max(4, Math.round(estMassG * 2.4 + centered.length * 1.1));
+      const estFilamentM = Number((estMassG / 2.98).toFixed(2));
+      const usedArea = centered.reduce((s, p) => s + p.w * p.d, 0);
+      const bedArea = Math.max(1, printer.build.x * printer.build.y);
+      const bedUtilizationPct = Number(((usedArea / bedArea) * 100).toFixed(1));
       const fit = printerFit([pl.maxX, pl.maxY, Math.max(...centered.map((p) => p.h), 0)], printer);
       return {
         index: idx + 1,
@@ -736,6 +928,8 @@ export function packPrintPlates(bricks, opts = {}) {
         depthMm: Number(pl.maxY.toFixed(1)),
         estMassG,
         estMinutes,
+        estFilamentM,
+        bedUtilizationPct,
         fit,
       };
     }),
@@ -1018,6 +1212,7 @@ export function buildCompleteKitZip(project, bom, bagPlan, opts = {}) {
 
   files.push({ name: 'parts-list.csv', data: partsListToCsv(bom) });
   files.push({ name: 'bagging-and-build-guide.md', data: bagPlanToMarkdown(project, bom, bagPlan) });
+  files.push({ name: 'assembly-booklet.html', data: bagPlanToHtmlBooklet(project, bom, bagPlan) });
   files.push({
     name: 'project.brickkit.json',
     data: JSON.stringify({ name: project.name, bricks: project.bricks }, null, 2),

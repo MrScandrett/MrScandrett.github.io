@@ -7,10 +7,10 @@ every strain), and link each from `lessons/music/pioneers/morton.html` with
 
 | Piece | Source (all public domain in the US) | Status |
 | --- | --- | --- |
-| King Porter Stomp | IMSLP #589177 (Blues and Stomps, Melrose 1925 print), PDF pages 5–6 | intro, A, B and interlude read; Trio and Stomp not yet |
-| New Orleans Blues | same PDF, page 8 | not started |
-| Black Bottom Stomp | same PDF, pages 9–10 | not started |
-| Original Jelly Roll Blues | Lilly Library LL-SDV-023048 (Rossiter 1915) | not started; low-res scan, look for a better one |
+| King Porter Stomp | IMSLP #589177 (Blues and Stomps, Melrose 1925 print), PDF pages 5–6 | Complete · 106 bars |
+| New Orleans Blues | same PDF, page 8 | Complete · 48 bars |
+| Black Bottom Stomp | same PDF, pages 9–10 | Complete · 103 bars |
+| Original Jelly Roll Blues | Lilly Library LL-SDV-023048 (Rossiter 1915) | Complete · 104 bars |
 
 ## King Porter Stomp
 

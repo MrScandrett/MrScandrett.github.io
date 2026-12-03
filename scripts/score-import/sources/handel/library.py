@@ -85,13 +85,14 @@ extra_file = os.path.join(os.path.dirname(__file__), 'library_extra.py')
 if os.path.exists(extra_file):
     exec(open(extra_file).read())
 META.update(EXTRA)
+exec(open(os.path.join(os.path.dirname(__file__), "library_more.py")).read())
 
 GROUPS = [
-  ('messiah', 'Messiah, HWV 56 (1741)', 'The complete “Hallelujah” chorus in full score: orchestra, trumpets and timpani, and the four choir voices. Choose a voice as the source staff to follow it alone.', ['handel-hallelujah']),
+  ('messiah', 'Messiah, HWV 56 (1741)', 'Explore the overture, solos and choruses. Choose a source staff to follow one line.', ['handel-hallelujah']),
   ('coronation', 'Zadok the Priest, HWV 258 (1727)', 'The coronation anthem for George II, in full score, in its three sections. Play them in order for the complete anthem.', ['handel-zadok-1', 'handel-zadok-2', 'handel-zadok-3']),
   ('fireworks', 'Music for the Royal Fireworks, HWV 351 (1749)', 'La Réjouissance (“The Rejoicing”) for the 1749 fireworks in Green Park.', ['handel-rejouissance']),
-  ('opera', 'Opera', '“Ombra mai fu” from Serse (1738).', ['handel-ombra-mai-fu']),
-  ('keyboard', 'Harpsichord pieces', 'The Sarabande theme from the Suite in D minor, HWV 437, then complete short pieces: two Aylesford Pieces and a sonatina.', ['handel-sarabande', 'handel-air', 'handel-gavotte', 'handel-sonatina']),
+  ('opera', 'Opera', 'Compare the trumpet gavotta from Atalanta with the alternating ensembles in Deidamia.', []),
+  ('keyboard', 'Harpsichord pieces', 'The Sarabande theme from the Suite in D minor, HWV 437, plus dances, an air with variations and a sonatina.', ['handel-sarabande', 'handel-air', 'handel-gavotte', 'handel-sonatina']),
 ]
 
 lib_path = os.path.join(REPO, 'data/score-library.json')
@@ -99,6 +100,8 @@ lib = json.load(open(lib_path))
 done = []
 for sid, meta in META.items():
     path = os.path.join(OUT, sid + '.json')
+    if sid in {item for group in more_groups.values() for item in group} and not os.path.exists(path):
+        path = os.path.join(os.path.dirname(__file__), 'more-wip', 'converted', sid + '.json')
     if not os.path.exists(path):
         print('skip (not converted):', sid); continue
     conv = json.load(open(path))
@@ -128,7 +131,7 @@ open(lib_path, 'w').write(json.dumps(lib, indent=2, ensure_ascii=False) + '\n')
 
 ws_path = os.path.join(REPO, 'data/composer-workspaces.json')
 ws = json.load(open(ws_path))
-groups = [dict(key=k, label=l, hint=h, scores=[s for s in ids if s in lib['scores']]) for k, l, h, ids in GROUPS]
+groups = [dict(key=k, label=l, hint=h, scores=[s for s in ids + more_groups.get(k, []) if s in lib['scores']]) for k, l, h, ids in GROUPS]
 groups = [g for g in groups if g['scores']]
 ws['handel'] = dict(scores=[s for g in groups for s in g['scores']], groups=groups)
 open(ws_path, 'w').write(json.dumps(ws, indent=2, ensure_ascii=False) + '\n')

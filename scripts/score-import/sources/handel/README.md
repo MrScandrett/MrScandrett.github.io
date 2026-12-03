@@ -45,3 +45,5 @@ B♭ for B♭ trumpet, and the orchestral edition is closer to Handel.
 Playback: the choir staves use the clarinet (S, A, T) and bassoon (B) samples, as the Fauré Pavane does, since
 there are no voice recordings; La Réjouissance's contrabassoon reaches A1, below the bassoon samples, so it plays
 with the double-bass recordings (`tests/score-ensemble-tuning.test.mjs`).
+
+The [17 additional Mutopia scores and MIDI comparison results](more-wip/NOTES.md) are included by the same rebuild. The importer uses the archived conversions when fresh ones are absent.

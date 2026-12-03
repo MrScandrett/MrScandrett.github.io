@@ -61,6 +61,7 @@ function start(root) {
       standby = Math.min(Math.max(0, liveCue + 1), Math.max(0, show.cues.length - 1));
       selected = show.surfaces[0]?.id || null;
     } else {
+      $('#pm-first-map').hidden = false;
       liveCue = 1; standby = 2; // the demo opens on "Night falls"
     }
   } catch { /* keep the demo */ }
@@ -339,6 +340,7 @@ function start(root) {
 
   let drag = null;
   els.overlay.addEventListener('pointerdown', (e) => {
+    $('#pm-first-map').hidden = true;
     if (!handlesOn || e.button !== 0) return;
     els.overlay.focus({ preventScroll: true });
     const [x, y] = outPoint(e);

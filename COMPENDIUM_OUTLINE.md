@@ -144,7 +144,7 @@ Theme: **Physical Science** · Accent: `#1f4e79` · Secondary: `#b45f32` · 57 l
 - **PHY-15** — Huygens' Principle
 - **PHY-16** — Physics of Music — _also indexed in Audio, Lighting & Production Technology, Music: Theory, Instruments & Sound_
 - **PHY-17** — Binaural Beats: Two Ears, Two Tones — _also indexed in Audio, Lighting & Production Technology, Music: Theory, Instruments & Sound_
-- **PHY-18** — Do Atoms Make Music? — _also indexed in Music: Theory, Instruments & Sound_
+- **PHY-18** — Do Atoms & Outer Space Make Music? — _also indexed in Music: Theory, Instruments & Sound_
 - **PHY-19** — The Speed of Light
 - **PHY-20** — Digital Signal Processing — _also indexed in Engineering Systems & Electronics, Audio, Lighting & Production Technology, Music: Theory, Instruments & Sound_
 - **PHY-21** — Seeing Breath in Wi-Fi — _also indexed in Engineering Systems & Electronics_

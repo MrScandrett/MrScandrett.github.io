@@ -76,3 +76,56 @@ test('springFreqRatio and thermalState obey physical scaling', () => {
   assert.equal(M.thermalState(320).phase, 'liquid');
   assert.equal(M.thermalState(900).phase, 'gas');
 });
+
+test('shiftByOctaves scales Perseus black hole sound wave +57 octaves to B-flat 4', () => {
+  const perseus = M.COSMIC_SOURCES.perseus.baseFreqHz;
+  const shifted = M.shiftByOctaves(perseus, 57);
+  assert.ok(Math.abs(shifted - 466.16) < 1.0, `expected ~466.16 Hz, got ${shifted}`);
+  const restored = M.shiftByOctaves(shifted, -57);
+  assert.ok(Math.abs(restored - perseus) / perseus < 1e-12);
+});
+
+test('plasmaFrequencyHz matches electron plasma oscillation law', () => {
+  assert.equal(M.plasmaFrequencyHz(0.09), 2694);
+  assert.ok(Math.abs(M.plasmaFrequencyHz(0.08) - 2539.93) < 0.2);
+  assert.equal(M.plasmaFrequencyHz(0), 0);
+});
+
+test('gwChirpParams scales inversely with binary black hole mass', () => {
+  const gw150914 = M.gwChirpParams(65);
+  assert.ok(Math.abs(gw150914.peakHz - 250) < 1e-6);
+  assert.ok(Math.abs(gw150914.startHz - 35) < 0.1);
+  assert.ok(Math.abs(gw150914.iscoHz - 67.646) < 0.05);
+
+  const halfMass = M.gwChirpParams(32.5);
+  assert.ok(Math.abs(halfMass.peakHz - 2 * gw150914.peakHz) < 1e-6);
+});
+
+test('orbitalFreqHz and TRAPPIST-1 sonification preserve orbital resonance ratios', () => {
+  const periods = M.COSMIC_SOURCES.trappist.planets.map((p) => p.periodDays);
+  const freqs = periods.map((d) => M.orbitalFreqHz(d));
+  const chord = M.sonifyGroup(freqs, 170);
+  assert.equal(chord.audibleHz.length, 7);
+
+  const origBC = freqs[0] / freqs[1];
+  const audioBC = chord.audibleHz[0] / chord.audibleHz[1];
+  assert.ok(Math.abs(origBC - 1.6029) < 0.01);
+  assert.ok(Math.abs(origBC - audioBC) < 1e-9);
+
+  const origDE = freqs[2] / freqs[3];
+  const audioDE = chord.audibleHz[2] / chord.audibleHz[3];
+  assert.ok(Math.abs(origDE - 1.5068) < 0.01);
+  assert.ok(Math.abs(origDE - audioDE) < 1e-9);
+});
+
+test('FREQUENCY_LADDER spans 16 strictly ascending rungs from Perseus to X-rays', () => {
+  assert.equal(M.FREQUENCY_LADDER.length, 16);
+  assert.ok(M.FREQUENCY_LADDER[0].freqHz < 1e-14);
+  assert.ok(M.FREQUENCY_LADDER[15].freqHz > 1e18);
+  for (let i = 1; i < M.FREQUENCY_LADDER.length; i++) {
+    assert.ok(
+      M.FREQUENCY_LADDER[i].freqHz > M.FREQUENCY_LADDER[i - 1].freqHz,
+      `rung ${i} (${M.FREQUENCY_LADDER[i].id}) must exceed rung ${i - 1}`
+    );
+  }
+});

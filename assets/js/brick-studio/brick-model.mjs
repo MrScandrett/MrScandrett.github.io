@@ -134,6 +134,54 @@ export function findLandingY(bricks, partId, x, z, rot = 0, minY = 0, gridSize =
   return null;
 }
 
+export function findLandingYFromSurface(bricks, partId, x, z, rot = 0, surfaceY = 0, gridSize = SYSTEM_SPECS.gridSize) {
+  const part = PART_MAP[partId];
+  if (!part) return null;
+  const { cells } = getPartFootprint(partId, rot);
+  for (const [dx, dz] of cells) {
+    const gx = x + dx;
+    const gz = z + dz;
+    if (gx < 0 || gz < 0 || gx >= gridSize.x || gz >= gridSize.z) return null;
+  }
+
+  let candidateY = Math.max(0, Math.floor(surfaceY));
+  for (let guard = 0; guard < 120; guard++) {
+    const test = { partId, colorId: 'red', x, y: candidateY, z, rot };
+    if (canPlace(bricks, test, gridSize).ok) return candidateY;
+    candidateY++;
+  }
+  return null;
+}
+
+export function mirrorBrickPlacement(candidate, gridSize = SYSTEM_SPECS.gridSize) {
+  const part = PART_MAP[candidate.partId];
+  if (!part) throw new Error(`Unknown brick part: ${candidate.partId}`);
+  const rot = normalizeRotation(candidate.rot);
+  const { spanX } = getPartFootprint(candidate.partId, rot);
+  const mx = gridSize.x - candidate.x - spanX;
+
+  let mRot = rot;
+  if (part.shape === 'slope' || part.shape === 'invSlope' || part.shape === 'cheese') {
+    if (rot === 90) mRot = 270;
+    else if (rot === 270) mRot = 90;
+  } else if (part.shape === 'corner') {
+    if (rot === 0) mRot = 90;
+    else if (rot === 90) mRot = 0;
+    else if (rot === 180) mRot = 270;
+    else if (rot === 270) mRot = 180;
+  }
+
+  const mirrored = {
+    ...candidate,
+    x: mx,
+    rot: mRot,
+  };
+
+  const primaryCells = new Set(occupiedCells(candidate).map((c) => cellKey(c.x, c.y, c.z)));
+  const overlapsPrimary = occupiedCells(mirrored).some((c) => primaryCells.has(cellKey(c.x, c.y, c.z)));
+  return { brick: mirrored, overlapsPrimary };
+}
+
 export function supportReport(bricks) {
   if (!bricks.length) {
     return { supportedCount: 0, floatingIds: [], warnings: [] };
@@ -725,4 +773,257 @@ export function bagPlanToMarkdown(project, bom, bagPlan) {
     lines.push('');
   }
   return lines.join('\n');
+}
+
+export function analyzeLotEfficiency(bom) {
+  const items = bom?.items || [];
+  let singleUseLots = 0;
+  const uniqueMolds = new Set();
+  const colorTotals = new Map();
+  let totalPieces = 0;
+
+  for (const item of items) {
+    if (item.count === 1) singleUseLots++;
+    uniqueMolds.add(item.partId);
+    totalPieces += item.count;
+    const prev = colorTotals.get(item.colorId) || {
+      colorId: item.colorId,
+      colorName: item.colorName,
+      colorHex: item.colorHex,
+      count: 0,
+    };
+    prev.count += item.count;
+    colorTotals.set(item.colorId, prev);
+  }
+
+  const colorBreakdown = [...colorTotals.values()]
+    .map((entry) => ({
+      ...entry,
+      percent: totalPieces ? Number(((entry.count / totalPieces) * 100).toFixed(1)) : 0,
+    }))
+    .sort((a, b) => b.count - a.count || a.colorName.localeCompare(b.colorName));
+
+  return {
+    singleUseLots,
+    totalLots: items.length,
+    totalMolds: uniqueMolds.size,
+    colorBreakdown,
+  };
+}
+
+function escapeHtml(text) {
+  return String(text ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function renderStepSvgDiagram(allBricks, placedSoFar, stepBricks, gridSize = SYSTEM_SPECS.gridSize) {
+  const cell = 14;
+  const pad = 10;
+  const gw = gridSize.x || 16;
+  const gz = gridSize.z || 16;
+  const vw = gw * cell + pad * 2;
+  const vh = gz * cell + pad * 2;
+  const currentSet = new Set(stepBricks.map((b) => b.id));
+
+  let gridLines = '';
+  for (let i = 0; i <= gw; i++) {
+    const x = pad + i * cell;
+    gridLines += `<line x1="${x}" y1="${pad}" x2="${x}" y2="${pad + gz * cell}" stroke="#cbd5e1" stroke-width="0.6"/>`;
+  }
+  for (let j = 0; j <= gz; j++) {
+    const y = pad + j * cell;
+    gridLines += `<line x1="${pad}" y1="${y}" x2="${pad + gw * cell}" y2="${y}" stroke="#cbd5e1" stroke-width="0.6"/>`;
+  }
+
+  const drawBrick = (b, isCurrent) => {
+    const part = PART_MAP[b.partId];
+    const col = COLOR_MAP[b.colorId] || { hex: '#a0a5a9' };
+    if (!part) return '';
+    const { cells, spanX, spanZ } = getPartFootprint(part.id, b.rot);
+    const opacity = isCurrent ? '0.96' : '0.26';
+    const stroke = isCurrent ? '#0f172a' : '#64748b';
+    const strokeW = isCurrent ? '1.8' : '0.8';
+
+    let shapeSvg = '';
+    if (part.shape === 'round' || part.shape === 'roundTile') {
+      const cx = pad + (b.x + spanX / 2) * cell;
+      const cy = pad + (b.z + spanZ / 2) * cell;
+      const r = (Math.min(spanX, spanZ) * cell) / 2 - 1;
+      shapeSvg += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${col.hex}" fill-opacity="${opacity}" stroke="${stroke}" stroke-width="${strokeW}"/>`;
+    } else if (part.shape === 'corner') {
+      for (const [dx, dz] of cells) {
+        const px = pad + (b.x + dx) * cell + 0.6;
+        const py = pad + (b.z + dz) * cell + 0.6;
+        shapeSvg += `<rect x="${px}" y="${py}" width="${cell - 1.2}" height="${cell - 1.2}" fill="${col.hex}" fill-opacity="${opacity}" stroke="${stroke}" stroke-width="${strokeW}"/>`;
+      }
+    } else {
+      const px = pad + b.x * cell + 0.8;
+      const py = pad + b.z * cell + 0.8;
+      shapeSvg += `<rect x="${px}" y="${py}" width="${spanX * cell - 1.6}" height="${spanZ * cell - 1.6}" rx="2" fill="${col.hex}" fill-opacity="${opacity}" stroke="${stroke}" stroke-width="${strokeW}"/>`;
+    }
+
+    if (isCurrent && part.hasStuds) {
+      const studCells = part.shape === 'slope'
+        ? (() => {
+            const r = normalizeRotation(b.rot);
+            if (r === 90) return cells.filter(([dx]) => dx === spanX - 1);
+            if (r === 180) return cells.filter(([, dz]) => dz === spanZ - 1);
+            if (r === 270) return cells.filter(([dx]) => dx === 0);
+            return cells.filter(([, dz]) => dz === 0);
+          })()
+        : cells;
+      for (const [dx, dz] of studCells) {
+        const sx = pad + (b.x + dx + 0.5) * cell;
+        const sy = pad + (b.z + dz + 0.5) * cell;
+        shapeSvg += `<circle cx="${sx}" cy="${sy}" r="2.6" fill="none" stroke="#0f172a" stroke-width="1"/>`;
+      }
+    }
+
+    if (isCurrent) {
+      const hx = pad + b.x * cell - 1;
+      const hy = pad + b.z * cell - 1;
+      shapeSvg += `<rect x="${hx}" y="${hy}" width="${spanX * cell + 2}" height="${spanZ * cell + 2}" rx="3" fill="none" stroke="#eab308" stroke-width="1.8"/>`;
+    }
+    return shapeSvg;
+  };
+
+  const orderedPrev = [...placedSoFar]
+    .filter((b) => !currentSet.has(b.id))
+    .sort((a, b) => a.y - b.y);
+
+  const prevSvg = orderedPrev.map((b) => drawBrick(b, false)).join('');
+  const currSvg = stepBricks.map((b) => drawBrick(b, true)).join('');
+
+  return `<svg viewBox="0 0 ${vw} ${vh}" width="${vw}" height="${vh}" role="img" aria-label="Top-down step placement diagram">${
+    `<rect x="${pad}" y="${pad}" width="${gw * cell}" height="${gz * cell}" fill="#f8fafc" stroke="#94a3b8" stroke-width="1"/>` +
+    gridLines +
+    prevSvg +
+    currSvg
+  }</svg>`;
+}
+
+export function bagPlanToHtmlBooklet(project, bom, bagPlan) {
+  const title = escapeHtml(project?.name || 'Brick Kit');
+  const gridSize = project?.gridSize || SYSTEM_SPECS.gridSize;
+  const allBricks = project?.bricks || [];
+  const placedSoFar = [];
+
+  const bagsHtml = (bagPlan?.bags || [])
+    .map((bag) => {
+      const checklistHtml = bag.parts
+        .map(
+          (item) =>
+            `<li><span class="chk" aria-hidden="true">&#9744;</span> <span class="dot" style="background:${escapeHtml(
+              item.colorHex
+            )}"></span> <strong>${item.count}&times;</strong> ${escapeHtml(item.colorName)} ${escapeHtml(
+              item.name
+            )} <code>#${escapeHtml(item.code)}</code></li>`
+        )
+        .join('');
+
+      const stepsHtml = bag.steps
+        .map((step) => {
+          for (const b of step.bricks) placedSoFar.push(b);
+          const svg = renderStepSvgDiagram(allBricks, placedSoFar, step.bricks, gridSize);
+          const chips = step.parts
+            .map(
+              (p) =>
+                `<span class="chip"><span class="dot" style="background:${escapeHtml(
+                  p.colorHex
+                )}"></span><strong>${p.count}&times;</strong> ${escapeHtml(p.colorName)} ${escapeHtml(p.name)}</span>`
+            )
+            .join(' ');
+          return `
+            <article class="step">
+              <div class="step-head">
+                <h4>Step ${step.stepNumber} &middot; Layer ${step.layerY + 1}</h4>
+                <div class="chips">${chips}</div>
+              </div>
+              <div class="step-diagram">${svg}</div>
+            </article>`;
+        })
+        .join('');
+
+      return `
+        <section class="bag-section">
+          <header class="bag-head">
+            <h2>Bag ${bag.bagNumber}: ${escapeHtml(bag.title)}</h2>
+            <p>${bag.pieceCount} pieces &middot; ${bag.uniqueLots} unique lots &middot; ${bag.massG} g</p>
+          </header>
+          <div class="checklist-box">
+            <h3>Packing Checklist</h3>
+            <ul class="checklist">${checklistHtml}</ul>
+          </div>
+          <div class="steps-grid">${stepsHtml}</div>
+        </section>`;
+    })
+    .join('');
+
+  return `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>${title} — Visual Assembly Booklet</title>
+  <style>
+    :root { --ink: #0f172a; --dim: #475569; --line: #cbd5e1; --bg: #f8fafc; --card: #ffffff; --accent: #0e7490; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font: 400 15px/1.5 system-ui, -apple-system, sans-serif; color: var(--ink); background: var(--bg); padding: 1.5rem; }
+    .wrap { max-width: 960px; margin: 0 auto; }
+    .cover { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 1.4rem 1.6rem; margin-bottom: 1.5rem; }
+    .cover-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75rem; }
+    h1 { margin: 0; font-size: 1.75rem; }
+    .print-btn { border: 1px solid var(--accent); background: var(--accent); color: #fff; font: 700 14px/1 system-ui, sans-serif; padding: 0.65rem 1rem; border-radius: 8px; cursor: pointer; }
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.65rem; margin-top: 1rem; }
+    .kpi { background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 0.6rem 0.8rem; }
+    .kpi span { display: block; font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--dim); }
+    .kpi strong { font-size: 1.1rem; }
+    .note { color: var(--dim); margin: 0.8rem 0 0; }
+    .bag-section { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 1.25rem; margin-bottom: 1.5rem; break-inside: avoid-page; }
+    .bag-head { border-bottom: 1px solid var(--line); padding-bottom: 0.5rem; margin-bottom: 0.8rem; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0.5rem; }
+    .bag-head h2 { margin: 0; font-size: 1.25rem; color: var(--accent); }
+    .bag-head p { margin: 0; color: var(--dim); font-size: 0.9rem; }
+    .checklist-box { background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 0.75rem 1rem; margin-bottom: 1rem; }
+    .checklist-box h3 { margin: 0 0 0.45rem; font-size: 0.9rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--dim); }
+    .checklist { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 0.35rem 1rem; font-size: 0.92rem; }
+    .chk { font-size: 1rem; color: var(--dim); margin-right: 0.2rem; }
+    .dot { display: inline-block; width: 0.75rem; height: 0.75rem; border-radius: 50%; border: 1px solid rgba(15,23,42,0.35); vertical-align: -0.1rem; }
+    .steps-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0.9rem; }
+    .step { border: 1px solid var(--line); border-radius: 10px; padding: 0.75rem; break-inside: avoid; }
+    .step h4 { margin: 0 0 0.4rem; font-size: 0.98rem; }
+    .chips { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-bottom: 0.55rem; }
+    .chip { display: inline-flex; align-items: center; gap: 0.25rem; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 0.15rem 0.45rem; font-size: 0.8rem; }
+    .step-diagram svg { display: block; width: 100%; height: auto; max-width: 244px; margin: 0 auto; }
+    @media print {
+      body { background: #fff; padding: 0; }
+      .print-btn { display: none; }
+      .bag-section { border-color: #94a3b8; page-break-after: always; }
+      .bag-section:last-child { page-break-after: auto; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="cover">
+      <div class="cover-top">
+        <h1>${title} &mdash; Assembly Booklet</h1>
+        <button type="button" class="print-btn" onclick="window.print()">Print Booklet</button>
+      </div>
+      <div class="kpis">
+        <div class="kpi"><span>Total Pieces</span><strong>${bom.summary.totalPieces}</strong></div>
+        <div class="kpi"><span>Unique Lots</span><strong>${bom.summary.uniqueLots} (${bom.summary.uniqueMolds} molds)</strong></div>
+        <div class="kpi"><span>Est. Mass</span><strong>${bom.summary.totalMassG} g</strong></div>
+        <div class="kpi"><span>Model Size</span><strong>${bom.summary.dimensionsMm.x} &times; ${bom.summary.dimensionsMm.z} &times; ${bom.summary.dimensionsMm.y} mm</strong></div>
+        <div class="kpi"><span>Bagging Plan</span><strong>${escapeHtml(bagPlan.strategy.toUpperCase())} &middot; ${bagPlan.metrics.bagCount} bags</strong></div>
+      </div>
+      <p class="note">${escapeHtml(bagPlan.metrics.notes)}</p>
+    </header>
+    ${bagsHtml || '<p>No bricks placed in this model yet.</p>'}
+  </div>
+</body>
+</html>`;
 }

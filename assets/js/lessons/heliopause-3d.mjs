@@ -34,7 +34,7 @@ const COS_L = Math.cos(NOSE_LON);
 const SIN_L = Math.sin(NOSE_LON);
 const COS_B = Math.cos(NOSE_LAT);
 const SIN_B = Math.sin(NOSE_LAT);
-const LISM_AU_PER_YR = 5.4;
+const LISM_AU_PER_YR = 5.36;
 
 /**
  * Transform ecliptic Cartesian coordinates (xe, ye, ze) into scene coordinates:
@@ -108,7 +108,7 @@ function telemetryFor(distanceAu, pathKey) {
     return {
       region: 'Solar wind',
       speed: `${Math.round(415 - 25 * t)} km/s (supersonic)`,
-      density: `${(0.0022 * Math.pow(80 / Math.max(40, distanceAu), 2)).toFixed(4)} cm⁻³`,
+      density: `${(0.0010 * Math.pow(80 / Math.max(40, distanceAu), 2)).toFixed(4)} cm⁻³`,
       gcr: 'Low (magnetically shielded)',
       ts,
       hp,
@@ -119,7 +119,7 @@ function telemetryFor(distanceAu, pathKey) {
     return {
       region: 'Heliosheath',
       speed: `${Math.round(135 - 70 * t)} km/s (subsonic)`,
-      density: `${(0.0055 + 0.003 * t).toFixed(4)} cm⁻³`,
+      density: `${(0.0020 + 0.0008 * t).toFixed(4)} cm⁻³`,
       gcr: `Rising (${Math.round(35 + 40 * t)}% unshielded)`,
       ts,
       hp,
@@ -128,8 +128,8 @@ function telemetryFor(distanceAu, pathKey) {
   const beyond = Math.min(1, (distanceAu - hp) / 30);
   return {
     region: 'Interstellar plasma',
-    speed: '< 5 km/s solar · 25.4 km/s LISM',
-    density: `${(0.08 + 0.03 * beyond).toFixed(2)} cm⁻³`,
+    speed: '0 km/s solar · ~25.4 km/s LISM',
+    density: `${(0.055 + 0.055 * beyond).toFixed(2)} cm⁻³`,
     gcr: 'High (interstellar flux)',
     ts,
     hp,
@@ -178,7 +178,7 @@ const controls = new OrbitControls(camera, canvas);
 controls.enablePan = false;
 controls.enableDamping = true;
 controls.dampingFactor = 0.08;
-controls.minDistance = 105;
+controls.minDistance = 18;
 controls.maxDistance = 680;
 controls.target.set(-22, 0, 0);
 
@@ -644,11 +644,13 @@ function addShellContours() {
 }
 addShellContours();
 
-// Draped Interstellar Magnetic Field (ISMF) lines tilted ~40° to the LISM inflow
+// Draped Interstellar Magnetic Field (ISMF) lines from IBEX (λ ≈ 227.3°, β ≈ +34.6°; ~39° to LISM inflow)
 const ismfFrontLines = [];
 function buildIsmfLines() {
-  const bTilt = new THREE.Vector3(0.32, 0.72, 0.61).normalize();
-  const ortho = new THREE.Vector3(-0.78, 0.51, -0.36).normalize();
+  const bTilt = eclToScene(227.3, 34.6, 1).normalize();
+  const noseVec = new THREE.Vector3(1, 0, 0);
+  const ortho1 = noseVec.clone().addScaledVector(bTilt, -bTilt.x).normalize();
+  const ortho2 = new THREE.Vector3().crossVectors(bTilt, ortho1).normalize();
   const offsets = [
     [-1.1, -0.5], [-0.55, -0.45], [0.0, -0.4], [0.55, -0.4], [1.1, -0.45],
     [-0.75, 0.45], [0.0, 0.45], [0.75, 0.45],
@@ -660,13 +662,24 @@ function buildIsmfLines() {
       const s = (i / 44 - 0.5) * 380;
       const base = new THREE.Vector3()
         .addScaledVector(bTilt, s)
-        .addScaledVector(ortho, oB * 85)
-        .add(new THREE.Vector3(145 + oZ * 35, 0, oZ * 70));
-      // Drape smoothly around the heliopause nose
-      const dLen = base.length() || 1;
-      const dir = base.clone().divideScalar(dLen);
-      const minR = hpRadius(dir.x, dir.y, dir.z) + 18;
-      if (dLen < minR) base.copy(dir).multiplyScalar(minR);
+        .addScaledVector(ortho1, oB * 90)
+        .addScaledVector(ortho2, oZ * 95)
+        .add(new THREE.Vector3(148, 0, 0));
+      // Drape smoothly outside the heliopause on both nose and tail sides
+      if (base.x >= 0) {
+        const dLen = base.length() || 1;
+        const dir = base.clone().divideScalar(dLen);
+        const minR = hpRadius(dir.x, dir.y, dir.z) + 18;
+        if (dLen < minR) base.copy(dir).multiplyScalar(minR);
+      } else {
+        const yz = Math.hypot(base.y, base.z) || 1;
+        const minYZ = hpRadius(0, base.y / yz, base.z / yz) + Math.min(35, -base.x * 0.14) + 18;
+        if (yz < minYZ) {
+          const scale = minYZ / yz;
+          base.y *= scale;
+          base.z *= scale;
+        }
+      }
       pts.push(base);
     }
     const geo = new THREE.BufferGeometry().setFromPoints(pts);
@@ -759,34 +772,34 @@ function makeGlowTexture(inner, mid, outer) {
 }
 
 const sunMesh = new THREE.Mesh(
-  new THREE.SphereGeometry(2.3, 24, 16),
+  new THREE.SphereGeometry(0.20, 24, 16),
   new THREE.MeshBasicMaterial({ color: 0xfff5d4 })
 );
 scene.add(sunMesh);
 
 const sunCorona = new THREE.Sprite(new THREE.SpriteMaterial({
-  map: makeGlowTexture('rgba(255,248,220,1)', 'rgba(255,190,85,0.48)', 'rgba(255,130,20,0)'),
+  map: makeGlowTexture('rgba(255,248,220,1)', 'rgba(255,190,85,0.32)', 'rgba(255,130,20,0)'),
   transparent: true,
   blending: THREE.AdditiveBlending,
   depthWrite: false,
 }));
-sunCorona.scale.set(22, 22, 1);
+sunCorona.scale.set(11, 11, 1);
 scene.add(sunCorona);
 
-// ---------- 8 Planets in True 3D Inclined Orbits + Helical / Sun-Centered Trails ----------
-// [periodYr, displayAU, color, dotSize, incDeg, nodeDeg]
+// ---------- 8 Planets in True 3D Inclined Orbits (1:1 AU scale) + Helical / Sun-Centered Trails ----------
+// [periodYr, meanAU, color, dotSize, incDeg, nodeDeg]
 const PLANET_SPECS = [
-  [0.241, 4.2, '#bab5ad', 0.9, 7.005, 48.331],
-  [0.615, 5.8, '#edca91', 1.15, 3.395, 76.680],
-  [1.000, 7.5, '#87cdff', 1.25, 0.000, 0.000],
-  [1.881, 9.6, '#ee9978', 1.05, 1.850, 49.558],
-  [11.86, 14.8, '#eac096', 2.0, 1.304, 100.474],
-  [29.45, 19.8, '#efdbad', 1.7, 2.486, 113.662],
-  [84.02, 25.0, '#8cdfe4', 1.4, 0.773, 74.017],
-  [164.8, 30.1, '#84a9ff', 1.4, 1.770, 131.784],
+  [0.2408, 0.387, '#bab5ad', 0.12, 7.005, 48.331],
+  [0.6152, 0.723, '#edca91', 0.19, 3.395, 76.680],
+  [1.0000, 1.000, '#87cdff', 0.21, 0.000, 0.000],
+  [1.8808, 1.524, '#ee9978', 0.17, 1.850, 49.558],
+  [11.862, 5.204, '#eac096', 1.35, 1.304, 100.474],
+  [29.457, 9.582, '#efdbad', 1.15, 2.485, 113.665],
+  [84.021, 19.218, '#8cdfe4', 0.95, 0.773, 74.006],
+  [164.79, 30.110, '#84a9ff', 0.95, 1.770, 131.784],
 ];
 
-const TRAIL_STEPS = 160;
+const TRAIL_STEPS = 260;
 const planetObjs = PLANET_SPECS.map((spec, index) => {
   const [period, radius, hex, size, incDeg, nodeDeg] = spec;
   const inc = incDeg * D2R;
@@ -804,12 +817,13 @@ const planetObjs = PLANET_SPECS.map((spec, index) => {
 
   let ring = null;
   if (index === 5) {
-    // Saturn ring tilted ~26.7° relative to ecliptic
+    // Saturn ring plane oriented to IAU J2000 north pole (ecliptic λ = 79.53°, β = +61.95°)
     ring = new THREE.Mesh(
       new THREE.RingGeometry(size * 1.35, size * 2.3, 32),
       new THREE.MeshBasicMaterial({ color: 0xe6d3a7, side: THREE.DoubleSide, transparent: true, opacity: 0.78 })
     );
-    ring.rotation.x = Math.PI * 0.5 - 26.7 * D2R;
+    const saturnPole = eclToScene(79.53, 61.95, 1).normalize();
+    ring.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), saturnPole);
     mesh.add(ring);
   }
 
@@ -845,12 +859,29 @@ const planetObjs = PLANET_SPECS.map((spec, index) => {
   return { index, period, mesh, posArr, trailGeo, eclPointAt };
 });
 
+// 20-year Sun travel path in the LISM frame (visible when traveling)
+const sunTrailGeo = new THREE.BufferGeometry();
+sunTrailGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array([
+  -20 * LISM_AU_PER_YR, 0, 0,
+  0, 0, 0,
+]), 3));
+sunTrailGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array([
+  0.05, 0.10, 0.18,
+  1.0, 0.85, 0.59,
+]), 3));
+const sunTrailLine = new THREE.Line(
+  sunTrailGeo,
+  new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.42, depthWrite: false })
+);
+scene.add(sunTrailLine);
+
 function updatePlanetsAndTrails(years, traveling) {
+  sunTrailLine.visible = traveling;
   const tmp = new THREE.Vector3();
   for (const p of planetObjs) {
     const phase = p.index * 2.4 + (years * TAU) / p.period;
     p.eclPointAt(phase, p.mesh.position);
-    const history = traveling ? Math.min(20, Math.max(4.5, p.period * 2.6)) : p.period;
+    const history = traveling ? Math.min(20, p.period * 12) : p.period;
     for (let s = 0; s <= TRAIL_STEPS; s++) {
       const ago = history * (1 - s / TRAIL_STEPS);
       const ang = phase - (ago * TAU) / p.period;
@@ -936,14 +967,15 @@ const probeDish = new THREE.Mesh(
   new THREE.ConeGeometry(2.4, 1.3, 16, 1, true),
   new THREE.MeshBasicMaterial({ color: 0xf8f3df, side: THREE.DoubleSide })
 );
-probeDish.rotation.z = Math.PI * 0.5;
+// lookAt points +Z outward along dir; open dish face (-Y in ConeGeometry) points back toward Earth (-Z)
+probeDish.rotation.x = Math.PI * 0.5;
 probeGroup.add(probeDish);
 const probeBody = new THREE.Mesh(
   new THREE.CylinderGeometry(0.9, 0.9, 2.2, 8),
   new THREE.MeshBasicMaterial({ color: 0xfbd99a })
 );
-probeBody.rotation.z = Math.PI * 0.5;
-probeBody.position.x = -1.2;
+probeBody.rotation.x = Math.PI * 0.5;
+probeBody.position.z = 1.2;
 probeGroup.add(probeBody);
 const probeGlow = new THREE.Sprite(new THREE.SpriteMaterial({
   map: makeGlowTexture('rgba(255,255,245,1)', 'rgba(255,224,140,0.65)', 'rgba(255,180,60,0)'),
@@ -1225,7 +1257,7 @@ const labelSpecs = [
   { text: 'Heliopause', pos: new THREE.Vector3(62, 114, 0), cls: 'hp-label--hp' },
   { text: 'Voyager 1 (+34.9° N)', pos: PROBE_PATHS.v1.dir.clone().multiplyScalar(134), cls: 'hp-label--v1' },
   { text: 'Voyager 2 (−32.2° S)', pos: PROBE_PATHS.v2.dir.clone().multiplyScalar(126), cls: 'hp-label--v2' },
-  { text: 'Bow wave · LISM inflow ←', pos: new THREE.Vector3(162, -26, 0), cls: 'hp-label--lism' },
+  { text: 'Bow wave · LISM inflow', pos: new THREE.Vector3(162, -26, 0), cls: 'hp-label--lism' },
   { text: 'Heliotail', pos: new THREE.Vector3(-165, 58, 0), cls: 'hp-label--hp' },
 ];
 

@@ -51,6 +51,12 @@ export const COLORS = Object.freeze([
   { id: 'tan', name: 'Tan', hex: '#e4cd9e', darkText: true },
   { id: 'brown', name: 'Reddish Brown', hex: '#582a12', darkText: false },
   { id: 'transBlue', name: 'Trans-Light Blue', hex: '#7ec8e3', darkText: true, transparent: true, opacity: 0.72 },
+  { id: 'lime', name: 'Lime Green', hex: '#bbe90b', darkText: true },
+  { id: 'azure', name: 'Medium Azure', hex: '#36aebf', darkText: true },
+  { id: 'purple', name: 'Dark Purple', hex: '#6b3296', darkText: false },
+  { id: 'coral', name: 'Coral', hex: '#ff6d77', darkText: true },
+  { id: 'gold', name: 'Warm Gold', hex: '#dba11c', darkText: true },
+  { id: 'transYellow', name: 'Trans-Yellow', hex: '#f5cd2f', darkText: true, transparent: true, opacity: 0.72 },
 ]);
 
 export const COLOR_MAP = Object.freeze(Object.fromEntries(COLORS.map((c) => [c.id, c])));
@@ -71,25 +77,34 @@ export const PARTS = Object.freeze([
   // Plates (1 plate = 3.2 mm tall)
   { id: 'plate-1x1', code: '3024', name: 'Plate 1×1', category: 'plates', studsX: 1, studsZ: 1, plates: 1, shape: 'rect', hasStuds: true, massG: 0.18, description: 'Thin 1/3-height spacer and micro-detail plate.' },
   { id: 'plate-1x2', code: '3023', name: 'Plate 1×2', category: 'plates', studsX: 2, studsZ: 1, plates: 1, shape: 'rect', hasStuds: true, massG: 0.34, description: 'Two-stud tie plate for locking adjacent bricks.' },
+  { id: 'plate-1x3', code: '3623', name: 'Plate 1×3', category: 'plates', studsX: 3, studsZ: 1, plates: 1, shape: 'rect', hasStuds: true, massG: 0.50, description: 'Three-stud trim plate and offset tie bar.' },
   { id: 'plate-1x4', code: '3710', name: 'Plate 1×4', category: 'plates', studsX: 4, studsZ: 1, plates: 1, shape: 'rect', hasStuds: true, massG: 0.65, description: 'Long trim plate and structural strap.' },
   { id: 'plate-2x2', code: '3022', name: 'Plate 2×2', category: 'plates', studsX: 2, studsZ: 2, plates: 1, shape: 'rect', hasStuds: true, massG: 0.48, description: 'Square platform and cap plate.' },
+  { id: 'plate-2x3', code: '3021', name: 'Plate 2×3', category: 'plates', studsX: 3, studsZ: 2, plates: 1, shape: 'rect', hasStuds: true, massG: 0.72, description: 'Medium two-stud-wide baseplate and wing mount.' },
   { id: 'plate-2x4', code: '3020', name: 'Plate 2×4', category: 'plates', studsX: 4, studsZ: 2, plates: 1, shape: 'rect', hasStuds: true, massG: 0.95, description: 'Versatile sub-assembly baseplate.' },
   { id: 'plate-4x4', code: '3031', name: 'Plate 4×4', category: 'plates', studsX: 4, studsZ: 4, plates: 1, shape: 'rect', hasStuds: true, massG: 1.88, description: 'Deck plate for floors, roofs, and chassis.' },
   { id: 'plate-4x8', code: '3035', name: 'Plate 4×8', category: 'plates', studsX: 8, studsZ: 4, plates: 1, shape: 'rect', hasStuds: true, massG: 3.72, description: 'Foundation plate for large scenes and vehicles.' },
+  { id: 'plate-round-1x1', code: '4073', name: 'Round Plate 1×1', category: 'plates', studsX: 1, studsZ: 1, plates: 1, shape: 'round', hasStuds: true, massG: 0.16, description: 'Tiny round 1-plate stud for lights, buttons, and nozzles.' },
 
   // Smooth Tiles (1 plate = 3.2 mm tall, studless top)
+  { id: 'tile-1x1', code: '3070', name: 'Tile 1×1', category: 'tiles', studsX: 1, studsZ: 1, plates: 1, shape: 'tile', hasStuds: false, massG: 0.14, description: 'Smooth 1×1 mosaic tile and crisp pixel cap.' },
   { id: 'tile-1x2', code: '3069', name: 'Tile 1×2', category: 'tiles', studsX: 2, studsZ: 1, plates: 1, shape: 'tile', hasStuds: false, massG: 0.28, description: 'Smooth studless cap for decks, signs, and docks.' },
   { id: 'tile-1x4', code: '2431', name: 'Tile 1×4', category: 'tiles', studsX: 4, studsZ: 1, plates: 1, shape: 'tile', hasStuds: false, massG: 0.56, description: 'Smooth 4-stud trim plank or stripe.' },
   { id: 'tile-2x2', code: '3068', name: 'Tile 2×2', category: 'tiles', studsX: 2, studsZ: 2, plates: 1, shape: 'tile', hasStuds: false, massG: 0.42, description: 'Smooth square floor tile or panel.' },
+  { id: 'tile-round-1x1', code: '98138', name: 'Round Tile 1×1', category: 'tiles', studsX: 1, studsZ: 1, plates: 1, shape: 'roundTile', hasStuds: false, massG: 0.13, description: 'Smooth circular 1×1 cap for gauges, vents, and lenses.' },
 
-  // Slopes & Arches (3 plates = 9.6 mm tall)
+  // Slopes & Arches (2–3 plates tall)
+  { id: 'slope-1x1', code: '54200', name: 'Cheese Slope 30° 1×1', category: 'slopes', studsX: 1, studsZ: 1, plates: 2, shape: 'cheese', hasStuds: false, massG: 0.22, description: 'Compact 2-plate wedge for sleek noses, fins, and roofs.' },
   { id: 'slope-1x2', code: '3040', name: 'Slope 45° 1×2', category: 'slopes', studsX: 1, studsZ: 2, plates: 3, shape: 'slope', hasStuds: true, massG: 0.58, description: 'Narrow 45-degree wedge with one top stud.' },
   { id: 'slope-2x2', code: '3039', name: 'Slope 45° 2×2', category: 'slopes', studsX: 2, studsZ: 2, plates: 3, shape: 'slope', hasStuds: true, massG: 1.02, description: 'Classic roof and cockpit 45-degree slope.' },
   { id: 'slope-2x4', code: '3037', name: 'Slope 45° 2×4', category: 'slopes', studsX: 4, studsZ: 2, plates: 3, shape: 'slope', hasStuds: true, massG: 2.02, description: 'Wide 4-stud roof pitch slope.' },
+  { id: 'slope-inv-1x2', code: '3665', name: 'Inverted Slope 45° 1×2', category: 'slopes', studsX: 1, studsZ: 2, plates: 3, shape: 'invSlope', hasStuds: true, massG: 0.56, description: 'Under-wing and hull overhang slope with two top studs.' },
+  { id: 'slope-inv-2x2', code: '3660', name: 'Inverted Slope 45° 2×2', category: 'slopes', studsX: 2, studsZ: 2, plates: 3, shape: 'invSlope', hasStuds: true, massG: 0.98, description: 'Wide inverted overhang slope for wings, hulls, and bridges.' },
   { id: 'arch-1x4', code: '3659', name: 'Arch 1×4', category: 'slopes', studsX: 4, studsZ: 1, plates: 3, shape: 'arch', hasStuds: true, massG: 1.15, description: 'Spans a 2-stud opening while carrying weight above.' },
 
   // Special & Technic
   { id: 'round-1x1', code: '3062', name: 'Round Brick 1×1', category: 'special', studsX: 1, studsZ: 1, plates: 3, shape: 'round', hasStuds: true, massG: 0.36, description: 'Cylindrical post, lantern, or thruster barrel.' },
+  { id: 'round-2x2', code: '3941', name: 'Round Brick 2×2', category: 'special', studsX: 2, studsZ: 2, plates: 3, shape: 'round', hasStuds: true, massG: 0.95, description: 'Cylindrical tower drum, booster, or silo column.' },
   { id: 'window-1x4x2', code: '60592', name: 'Window Frame 1×4×2', category: 'special', studsX: 4, studsZ: 1, plates: 6, shape: 'window', hasStuds: true, massG: 1.48, description: 'Two-brick-tall hollow frame for walls and cabins.' },
   { id: 'technic-1x4', code: '3701', name: 'Technic Brick 1×4', category: 'special', studsX: 4, studsZ: 1, plates: 3, shape: 'technic', hasStuds: true, massG: 1.42, description: 'Brick with three 4.8 mm cross-pin holes for axles.' },
 ]);
@@ -214,6 +229,53 @@ export const STARTER_KITS = Object.freeze({
       { partId: 'brick-2x2', colorId: 'green', x: 4, y: 4, z: 4, rot: 0 },
       { partId: 'plate-1x1', colorId: 'yellow', x: 10, y: 1, z: 10, rot: 0 },
       { partId: 'plate-1x1', colorId: 'red', x: 11, y: 1, z: 9, rot: 0 },
+    ],
+  },
+  starfighter: {
+    id: 'starfighter',
+    name: 'Micro Starfighter',
+    subtitle: 'Symmetric delta-wing starfighter with inverted wing slopes, cheese bevels, and glowing thrusters.',
+    bricks: [
+      // Landing skids & keel (y = 0)
+      { partId: 'plate-2x4', colorId: 'dbg', x: 7, y: 0, z: 4, rot: 90 },
+      { partId: 'plate-2x4', colorId: 'dbg', x: 7, y: 0, z: 8, rot: 90 },
+      { partId: 'plate-1x2', colorId: 'lbg', x: 5, y: 0, z: 7, rot: 0 },
+      { partId: 'plate-1x2', colorId: 'lbg', x: 9, y: 0, z: 7, rot: 0 },
+      // Delta wing & nose deck (y = 1)
+      { partId: 'plate-4x8', colorId: 'lbg', x: 4, y: 1, z: 6, rot: 0 },
+      { partId: 'plate-2x3', colorId: 'azure', x: 7, y: 1, z: 3, rot: 90 },
+      { partId: 'plate-2x2', colorId: 'dbg', x: 7, y: 1, z: 10, rot: 0 },
+      // Fuselage, nose cone & wingtip inverted slopes (y = 2..4)
+      { partId: 'brick-2x6', colorId: 'white', x: 7, y: 2, z: 5, rot: 90 },
+      { partId: 'slope-2x2', colorId: 'azure', x: 7, y: 2, z: 3, rot: 180 },
+      { partId: 'plate-2x2', colorId: 'dbg', x: 7, y: 2, z: 11, rot: 0 },
+      { partId: 'slope-inv-2x2', colorId: 'azure', x: 3, y: 2, z: 7, rot: 90 },
+      { partId: 'slope-inv-2x2', colorId: 'azure', x: 11, y: 2, z: 7, rot: 270 },
+      // Leading-edge cheese slopes & wing pods (y = 2)
+      { partId: 'slope-1x1', colorId: 'white', x: 5, y: 2, z: 6, rot: 90 },
+      { partId: 'slope-1x1', colorId: 'white', x: 6, y: 2, z: 6, rot: 180 },
+      { partId: 'slope-1x1', colorId: 'white', x: 9, y: 2, z: 6, rot: 180 },
+      { partId: 'slope-1x1', colorId: 'white', x: 10, y: 2, z: 6, rot: 270 },
+      { partId: 'round-1x1', colorId: 'dbg', x: 5, y: 2, z: 8, rot: 0 },
+      { partId: 'round-1x1', colorId: 'dbg', x: 10, y: 2, z: 8, rot: 0 },
+      { partId: 'plate-round-1x1', colorId: 'transYellow', x: 5, y: 2, z: 9, rot: 0 },
+      { partId: 'plate-round-1x1', colorId: 'transYellow', x: 10, y: 2, z: 9, rot: 0 },
+      // Rear twin thrusters (y = 3)
+      { partId: 'round-1x1', colorId: 'dbg', x: 7, y: 3, z: 11, rot: 0 },
+      { partId: 'round-1x1', colorId: 'dbg', x: 8, y: 3, z: 11, rot: 0 },
+      { partId: 'plate-round-1x1', colorId: 'transYellow', x: 7, y: 3, z: 12, rot: 0 },
+      { partId: 'plate-round-1x1', colorId: 'transYellow', x: 8, y: 3, z: 12, rot: 0 },
+      // Canopy, spine & wingtip accents (y = 5)
+      { partId: 'slope-2x2', colorId: 'transBlue', x: 7, y: 5, z: 5, rot: 180 },
+      { partId: 'tile-2x2', colorId: 'white', x: 7, y: 5, z: 7, rot: 0 },
+      { partId: 'plate-2x2', colorId: 'azure', x: 7, y: 5, z: 9, rot: 0 },
+      { partId: 'tile-1x2', colorId: 'coral', x: 3, y: 5, z: 7, rot: 90 },
+      { partId: 'tile-1x2', colorId: 'coral', x: 12, y: 5, z: 7, rot: 90 },
+      { partId: 'plate-round-1x1', colorId: 'transBlue', x: 5, y: 5, z: 8, rot: 0 },
+      { partId: 'plate-round-1x1', colorId: 'transBlue', x: 10, y: 5, z: 8, rot: 0 },
+      // Dorsal twin stabilizer fins (y = 6..8)
+      { partId: 'slope-1x2', colorId: 'azure', x: 7, y: 6, z: 9, rot: 180 },
+      { partId: 'slope-1x2', colorId: 'azure', x: 8, y: 6, z: 9, rot: 180 },
     ],
   },
   blank: {

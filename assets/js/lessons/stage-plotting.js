@@ -24,7 +24,7 @@
     route:{label:'Movement arrow',w:6,d:1,fill:'#23674f',stroke:'#23674f'},
     custom:{label:'Custom item',w:3,d:3,fill:'#f0d5df',stroke:'#754559'}
   };
-  const fresh=()=>({version:1,width:30,depth:20,unit:'ft',grid:2,snap:true,meta:{production:'',student:'',scene:'',revision:''},notes:'',items:[],nextId:1});
+  const fresh=()=>({version:1,venue:'champion',width:32,depth:18,unit:'ft',grid:1,snap:true,meta:{production:'',student:'',scene:'',revision:''},notes:'',items:[],nextId:1});
   let state=fresh(), selected=null, undo=[],redo=[],drag=null;
   const n=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
   const s=(tag,attrs={},text)=>{const e=document.createElementNS(NS,tag);Object.entries(attrs).forEach(([k,v])=>e.setAttribute(k,v));if(text!==undefined)e.textContent=text;return e;};
@@ -227,6 +227,10 @@
   Object.entries(types).forEach(([key,v])=>{const o=n('option',v.label);o.value=key;$('item-type').append(o);});
   [['Scenery / furniture','#f7d797'],['Performers','#c7daef'],['Equipment','#d8d0ed'],['Clear areas / arrows','#ddf0e8'],['Custom','#f0d5df']].forEach(([label,color])=>{const span=n('span'),swatch=n('i');swatch.style.background=color;span.append(swatch,n('span',label));$('map-key').append(span);});
   function newItem(type,x=state.width/2,y=state.depth/2,label){const spec=types[type],factor=state.unit==='m'?.3048:1;return {id:state.nextId++,type,label:label||spec.label,x,y,w:num(spec.w*factor),d:num(spec.d*factor),angle:0,notes:''};}
+  $('item-type').value='skirted_riser';
+  const labelAddButton=()=>{$('add').textContent=$('item-type').value==='skirted_riser'?'Add a riser':'Add item';};
+  $('item-type').addEventListener('change',labelAddButton);
+  labelAddButton();
   $('add').addEventListener('click',()=>{if(state.items.length>=200){$('save-status').textContent='This plan has 200 items. Start a separate plan for another scene.';return;}change(()=>{const i=newItem($('item-type').value);state.items.push(i);selected=i.id;});$('item-label').focus();});
   $('item-select').addEventListener('change',e=>select(e.target.value));
   ['label','width','depth','x','y','angle','notes'].forEach(f=>{

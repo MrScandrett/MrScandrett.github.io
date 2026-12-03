@@ -1,6 +1,28 @@
 (function () {
   "use strict";
 
+  var subjectLabels = {
+    "math": "Math · Explore patterns",
+    "space": "Space · Visit a planet",
+    "physics": "Physics · Explore motion",
+    "chemistry": "Chemistry · Explore elements",
+    "lifesci": "Biology · Look inside a cell",
+    "earth": "Earth science · Explore a globe",
+    "engineering": "Engineering · Build a circuit",
+    "fabrication": "Fabrication · Fold paper",
+    "technical-elements": "Stagecraft · Plan a show",
+    "design2d": "2D design · Draw",
+    "design3d": "3D design · Sculpt",
+    "cs": "Coding · Write a program",
+    "robotics": "Robotics · Drive Dash",
+    "web": "Web design · Build a page",
+    "gamedev": "Game design · Make a game",
+    "art": "Art · Explore a painting",
+    "music": "Music · Play a rhythm",
+    "language": "Language & media · Analyze a message",
+    "systems": "History & economics · Explore trade",
+    "bible": "Bible · Explore Scripture"
+};
   var directory = document.getElementById("catalog-module-directory");
   var browser = document.getElementById("catalog-browser");
   var backButton = document.getElementById("catalog-directory-button");
@@ -71,7 +93,7 @@
 
     members.forEach(function (section) {
       var button = document.createElement("button");
-      var title = text(section, ".module-banner-title");
+      var title = subjectLabels[section.id.slice(7)] || text(section, ".module-banner-title");
       var count = text(section, ".module-banner-count");
       var subtitle = text(section, ".module-banner-sub");
       var icon = text(section, ".module-banner-icon");

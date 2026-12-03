@@ -1,13 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { PARTS, STARTER_KITS } from '../assets/js/brick-studio/brick-catalog.mjs';
+import { COLORS, PARTS, STARTER_KITS } from '../assets/js/brick-studio/brick-catalog.mjs';
 import {
+  analyzeLotEfficiency,
+  bagPlanToHtmlBooklet,
   buildPartsList,
   canPlace,
   createProject,
   findLandingY,
+  findLandingYFromSurface,
   getPartFootprint,
+  mirrorBrickPlacement,
   occupiedCells,
   parseProject,
   partsListToCsv,
@@ -169,5 +173,69 @@ test('calibration strip, packed plates, sprue kit, assembled model, and complete
   assert.ok(zip.fileList.includes('00-calibration-test.stl'));
   assert.ok(zip.fileList.includes('parts-list.csv'));
   assert.ok(zip.fileList.includes('bagging-and-build-guide.md'));
+  assert.ok(zip.fileList.includes('assembly-booklet.html'));
   assert.ok(zip.fileList.includes('assembled-display-model.3mf'));
+});
+
+test('expanded catalog and clearance sensitivity behave accurately', () => {
+  assert.equal(PARTS.length, 36);
+  assert.equal(COLORS.length, 18);
+  assert.ok(STARTER_KITS.starfighter);
+
+  const tight = buildBrickPrintSoup('brick-1x2', { clearance: 0.1, underside: 'hollow' });
+  const loose = buildBrickPrintSoup('brick-1x2', { clearance: 0.2, underside: 'hollow' });
+  assert.equal(edgeReport(tight).watertight, true);
+  assert.equal(edgeReport(loose).watertight, true);
+  // Larger clearance narrows the walls & center clutch pin, reducing solid volume
+  assert.ok(signedVolume(tight) > signedVolume(loose), 'hollow brick volume must respond to clearance');
+
+  const packed = packPrintPlates(createProject('starfighter').bricks, { printerKey: 'makerbot-sketch-large' });
+  assert.ok(packed.plates[0].bedUtilizationPct > 0 && packed.plates[0].bedUtilizationPct < 100);
+  assert.ok(packed.plates[0].estFilamentM > 0);
+});
+
+test('mirrorBrickPlacement and findLandingYFromSurface support symmetry and overhang building', () => {
+  const sym = mirrorBrickPlacement({ partId: 'brick-2x4', colorId: 'red', x: 2, y: 0, z: 4, rot: 0 });
+  assert.equal(sym.brick.x, 10);
+  assert.equal(sym.brick.rot, 0);
+  assert.equal(sym.overlapsPrimary, false);
+
+  const centerOverlap = mirrorBrickPlacement({ partId: 'brick-2x4', colorId: 'red', x: 6, y: 0, z: 4, rot: 0 });
+  assert.equal(centerOverlap.overlapsPrimary, true);
+
+  const slope90 = mirrorBrickPlacement({ partId: 'slope-1x2', colorId: 'azure', x: 3, y: 2, z: 7, rot: 90 });
+  assert.equal(slope90.brick.x, 11);
+  assert.equal(slope90.brick.rot, 270);
+
+  const corner0 = mirrorBrickPlacement({ partId: 'corner-2x2', colorId: 'white', x: 1, y: 0, z: 5, rot: 0 });
+  assert.equal(corner0.brick.rot, 90);
+  const corner180 = mirrorBrickPlacement({ partId: 'corner-2x2', colorId: 'white', x: 1, y: 0, z: 5, rot: 180 });
+  assert.equal(corner180.brick.rot, 270);
+
+  // Place a brick on top of a floor plate under an elevated overhang bridge without jumping to the roof
+  const overhangScene = [
+    { id: 1, partId: 'plate-4x4', colorId: 'tan', x: 6, y: 0, z: 6, rot: 0 },
+    { id: 2, partId: 'brick-1x1', colorId: 'brown', x: 6, y: 1, z: 6, rot: 0 },
+    { id: 3, partId: 'plate-4x4', colorId: 'tan', x: 6, y: 4, z: 6, rot: 0 },
+  ];
+  assert.equal(findLandingY(overhangScene, 'plate-1x2', 7, 6, 0), 5);
+  const yUnderBridge = findLandingYFromSurface(overhangScene, 'plate-1x2', 7, 6, 0, 1);
+  assert.equal(yUnderBridge, 1, 'should land under overhang bridge at y=1 instead of jumping to roof y=5');
+});
+
+test('analyzeLotEfficiency and bagPlanToHtmlBooklet output valid metrics and HTML', () => {
+  const proj = createProject('starfighter');
+  const plan = planKitBags(proj.bricks, { strategy: 'phase', targetPerBag: 12 });
+  const bom = buildPartsList(proj.bricks, { bagMap: plan.bagByBrickId });
+  const eff = analyzeLotEfficiency(bom);
+  assert.equal(eff.totalLots, bom.summary.uniqueLots);
+  assert.ok(eff.colorBreakdown.length > 0);
+  const pctSum = eff.colorBreakdown.reduce((s, c) => s + c.percent, 0);
+  assert.ok(pctSum > 99 && pctSum <= 101);
+
+  const html = bagPlanToHtmlBooklet(proj, bom, plan);
+  assert.ok(html.includes('<!doctype html>'));
+  assert.ok(html.includes('Micro Starfighter'));
+  assert.ok(html.includes('<svg'));
+  assert.ok(html.includes('window.print()'));
 });

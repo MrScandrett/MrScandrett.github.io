@@ -119,7 +119,7 @@
     const connected = Boolean(writeCommand);
     $('robot').disabled = busy || connecting || connected;
     $('connect').disabled = !canPair || connecting || busy;
-    $('connect').textContent = connected ? 'Disconnect' : 'Connect Bluetooth';
+    $('connect').textContent = connected ? 'Disconnect' : 'Connect a real ' + (robot === 'dash' ? 'Dash' : 'Dot');
     $('sim').disabled = busy || !projects[robot].steps.length;
     $('run').disabled = busy || !connected || !projects[robot].steps.length;
     $('stop').disabled = !busy || activeRun.signal.aborted;

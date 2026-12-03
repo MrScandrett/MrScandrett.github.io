@@ -13,12 +13,16 @@ import {
   SYSTEM_SPECS,
 } from './brick-catalog.mjs';
 import {
+  analyzeLotEfficiency,
+  bagPlanToHtmlBooklet,
   bagPlanToMarkdown,
   buildPartsList,
   canPlace,
   createProject,
   findLandingY,
+  findLandingYFromSurface,
   getPartFootprint,
+  mirrorBrickPlacement,
   normalizeRotation,
   parseProject,
   partsListToCsv,
@@ -58,8 +62,11 @@ function svgIconForPart(part) {
   let shapes = '';
   if (part.shape === 'corner') {
     shapes += `<path d="M${ox},${oy} h${2 * cell} v${cell} h${-cell} v${cell} h${-cell} Z" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="1.5"/>`;
-  } else if (part.shape === 'round') {
-    shapes += `<circle cx="${ox + cell / 2}" cy="${oy + cell / 2}" r="${cell * 0.45}" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="1.5"/>`;
+  } else if (part.shape === 'round' || part.shape === 'roundTile') {
+    shapes += `<circle cx="${ox + (w * cell) / 2}" cy="${oy + (d * cell) / 2}" r="${Math.min(w, d) * cell * 0.45}" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="1.5"/>`;
+    if (part.shape === 'roundTile') {
+      shapes += `<circle cx="${ox + (w * cell) / 2}" cy="${oy + (d * cell) / 2}" r="${cell * 0.2}" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="2 1.5"/>`;
+    }
   } else {
     shapes += `<rect x="${ox}" y="${oy}" width="${w * cell}" height="${d * cell}" rx="2" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="1.5"/>`;
   }
@@ -75,6 +82,11 @@ function svgIconForPart(part) {
   }
   if (part.shape === 'slope') {
     shapes += `<line x1="${ox}" y1="${oy + cell}" x2="${ox + w * cell}" y2="${oy + cell}" stroke="currentColor" stroke-width="1.1" stroke-dasharray="2 2"/>`;
+  } else if (part.shape === 'cheese') {
+    shapes += `<line x1="${ox}" y1="${oy + 3}" x2="${ox + cell}" y2="${oy + 3}" stroke="currentColor" stroke-width="1.2"/>`;
+    shapes += `<path d="M${ox + 3},${oy + cell - 2} L${ox + cell / 2},${oy + 5} L${ox + cell - 3},${oy + cell - 2}" fill="none" stroke="currentColor" stroke-width="1.1"/>`;
+  } else if (part.shape === 'invSlope') {
+    shapes += `<line x1="${ox}" y1="${oy + cell}" x2="${ox + w * cell}" y2="${oy + cell}" stroke="currentColor" stroke-width="1.1" stroke-dasharray="3 1.5"/>`;
   }
   return `<svg viewBox="0 0 ${vw} ${Math.max(vh, 22)}" aria-hidden="true">${shapes}</svg>`;
 }
@@ -97,16 +109,31 @@ function slugify(text) {
     .replace(/^-+|-+$/g, '') || 'brick-kit';
 }
 
+let sharedStudGeo = null;
+function getSharedStudGeo() {
+  if (!sharedStudGeo) {
+    const ch = 0.024;
+    const pts = [
+      new THREE.Vector2(0, -STUD_H / 2),
+      new THREE.Vector2(STUD_R, -STUD_H / 2),
+      new THREE.Vector2(STUD_R, STUD_H / 2 - ch),
+      new THREE.Vector2(STUD_R - ch, STUD_H / 2),
+      new THREE.Vector2(0, STUD_H / 2),
+    ];
+    sharedStudGeo = new THREE.LatheGeometry(pts, 18);
+  }
+  return sharedStudGeo;
+}
+
 /* Build reusable Three.js BufferGeometry parts anchored at local origin [0..spanX, 0..height, 0..spanZ] for rot=0. */
 function createThreePartGeometry(part) {
   const W = part.studsX - WALL_GAP * 2;
   const D = part.studsZ - WALL_GAP * 2;
   const H = part.plates * PLATE_U;
-  const group = new THREE.Group();
 
   let bodyGeo;
-  if (part.shape === 'round') {
-    bodyGeo = new THREE.CylinderGeometry(W / 2, W / 2, H, 20);
+  if (part.shape === 'round' || part.shape === 'roundTile') {
+    bodyGeo = new THREE.CylinderGeometry(W / 2, W / 2, H, 24);
     bodyGeo.translate(part.studsX / 2, H / 2, part.studsZ / 2);
   } else if (part.shape === 'corner') {
     const s = new THREE.Shape();
@@ -127,18 +154,34 @@ function createThreePartGeometry(part) {
     s.closePath();
     bodyGeo = new THREE.ExtrudeGeometry(s, { depth: H, bevelEnabled: false });
     bodyGeo.rotateX(-Math.PI / 2);
-  } else if (part.shape === 'slope') {
+  } else if (part.shape === 'slope' || part.shape === 'cheese') {
     const s = new THREE.Shape();
     const zBack = WALL_GAP;
     const zFront = part.studsZ - WALL_GAP;
-    const zRidge = zBack + (1 - WALL_GAP * 2);
-    const lip = 0.225;
+    const isCheese = part.shape === 'cheese';
+    const zRidge = isCheese ? zBack + 0.175 : zBack + (1 - WALL_GAP * 2);
+    const lip = isCheese ? 0.2 : 0.225;
     // Profile in (-z, y) extruded along +X
     s.moveTo(-zFront, 0);
     s.lineTo(-zBack, 0);
     s.lineTo(-zBack, H);
     s.lineTo(-zRidge, H);
     s.lineTo(-zFront, lip);
+    s.closePath();
+    bodyGeo = new THREE.ExtrudeGeometry(s, { depth: W, bevelEnabled: false });
+    bodyGeo.rotateY(Math.PI / 2);
+    bodyGeo.translate(WALL_GAP, 0, 0);
+  } else if (part.shape === 'invSlope') {
+    const s = new THREE.Shape();
+    const zBack = WALL_GAP;
+    const zFront = part.studsZ - WALL_GAP;
+    const zBackBot = zBack + (1 - WALL_GAP * 2);
+    const lip = 0.225;
+    s.moveTo(-zBackBot, 0);
+    s.lineTo(-zBack, 0);
+    s.lineTo(-zBack, H);
+    s.lineTo(-zFront, H);
+    s.lineTo(-zFront, H - lip);
     s.closePath();
     bodyGeo = new THREE.ExtrudeGeometry(s, { depth: W, bevelEnabled: false });
     bodyGeo.rotateY(Math.PI / 2);
@@ -203,7 +246,7 @@ function createThreePartGeometry(part) {
     bodyGeo.translate(part.studsX / 2, H / 2, part.studsZ / 2);
   }
 
-  const studGeo = part.hasStuds ? new THREE.CylinderGeometry(STUD_R, STUD_R, STUD_H, 16) : null;
+  const studGeo = part.hasStuds ? getSharedStudGeo() : null;
   const studPositions = [];
   if (part.hasStuds) {
     const cells = part.cells
@@ -228,13 +271,18 @@ class BrickSystemStudio {
     this.mode = 'build'; // 'build' | 'bom' | 'bagging' | 'print'
     this.tool = 'place'; // 'place' | 'paint' | 'pick' | 'erase'
     this.selectedCategory = 'all';
+    this.partQuery = '';
     this.selectedPartId = 'brick-2x4';
     this.selectedColorId = 'red';
     this.rotation = 0;
+    this.mirrorX = false;
+    this.explodeView = false;
     this.layerSlice = 0; // 0 = show all
     this.cursor = { x: 7, z: 7 };
     this.hoverCell = null;
+    this.hoveredBrickId = null;
     this.highlightFloating = false;
+    this.highlightLotKey = null;
 
     this.bomSort = 'category';
     this.bomFilterCat = 'all';
@@ -243,6 +291,8 @@ class BrickSystemStudio {
     this.bagStrategy = 'phase';
     this.bagTargetSize = 12;
     this.activeStepIndex = 0;
+    this.dimPrevSteps = false;
+    this.playbackSpeed = 1;
     this.isPlayingSteps = false;
     this.playTimer = null;
 
@@ -253,12 +303,30 @@ class BrickSystemStudio {
     this.printScale = 1;
     this.printUnderside = 'hollow';
     this.activePlateIndex = 0;
+    this.printViewMode = '2d'; // '2d' | '3d'
+    this.printFlipped = false;
+    this.printThree = null;
+    this.printCanvasRects = [];
 
     this.partGeometries = new Map();
     this.materials = new Map();
-    this.edgeMaterial = new THREE.LineBasicMaterial({ color: 0x0f172a, transparent: true, opacity: 0.25 });
+    this.ghostMats = new Map();
+    this.ghostInvalidMat = new THREE.MeshStandardMaterial({
+      color: 0xef4444,
+      transparent: true,
+      opacity: 0.56,
+      roughness: 0.35,
+      depthWrite: false,
+    });
+    this.edgeMaterial = new THREE.LineBasicMaterial({ color: 0x0f172a, transparent: true, opacity: 0.24 });
     this.stepEdgeMaterial = new THREE.LineBasicMaterial({ color: 0xfacc15, linewidth: 2 });
     this.floatEdgeMaterial = new THREE.LineBasicMaterial({ color: 0xf87171, linewidth: 2 });
+    this.hoverEdgeMaterial = new THREE.LineBasicMaterial({ color: 0x38bdf8, linewidth: 2 });
+    this.ghostOkEdgeMaterial = new THREE.LineBasicMaterial({ color: 0x4ade80, linewidth: 2 });
+    this.ghostBadEdgeMaterial = new THREE.LineBasicMaterial({ color: 0xf87171, linewidth: 2 });
+
+    this.brickEdgeLinesById = new Map();
+    this.brickBaseEdgeMatById = new Map();
 
     this.renderShell();
     this.initThree();
@@ -284,16 +352,37 @@ class BrickSystemStudio {
     }
   }
 
+  snapshotState() {
+    return JSON.stringify({
+      name: this.project.name,
+      nextId: this.project.nextId,
+      bricks: this.project.bricks,
+    });
+  }
+
+  restoreSnapshot(raw) {
+    const snap = JSON.parse(raw);
+    if (Array.isArray(snap)) {
+      this.project.bricks = snap;
+    } else {
+      this.project.name = snap.name ?? this.project.name;
+      this.project.nextId = snap.nextId ?? this.project.nextId;
+      this.project.bricks = snap.bricks || [];
+      const nameInput = this.root.querySelector('[data-bs-name]');
+      if (nameInput) nameInput.value = this.project.name;
+    }
+  }
+
   pushUndoSnapshot() {
-    this.history.push(JSON.stringify(this.project.bricks));
+    this.history.push(this.snapshotState());
     if (this.history.length > 50) this.history.shift();
     this.redoStack.length = 0;
   }
 
   undo() {
     if (!this.history.length) return;
-    this.redoStack.push(JSON.stringify(this.project.bricks));
-    this.project.bricks = JSON.parse(this.history.pop());
+    this.redoStack.push(this.snapshotState());
+    this.restoreSnapshot(this.history.pop());
     this.persistProject();
     this.refreshAll();
     this.setStatus('Undid last edit.');
@@ -301,8 +390,8 @@ class BrickSystemStudio {
 
   redo() {
     if (!this.redoStack.length) return;
-    this.history.push(JSON.stringify(this.project.bricks));
-    this.project.bricks = JSON.parse(this.redoStack.pop());
+    this.history.push(this.snapshotState());
+    this.restoreSnapshot(this.redoStack.pop());
     this.persistProject();
     this.refreshAll();
     this.setStatus('Redid edit.');
@@ -345,6 +434,7 @@ class BrickSystemStudio {
         <section id="bs-panel-build" class="bs-panel bs-build-panel" role="tabpanel" aria-labelledby="bs-tab-build" data-bs-panel="build">
           <aside class="bs-palette" aria-label="Brick parts and colors">
             <div class="bs-cat-pills" role="group" aria-label="Part categories" data-bs-cats></div>
+            <input type="search" class="bs-part-search" data-bs-part-search placeholder="Filter parts (e.g. slope, 2x4)…" aria-label="Filter brick shapes" />
             <div class="bs-part-list" role="listbox" aria-label="Brick shapes" data-bs-parts></div>
             <div class="bs-color-block">
               <div class="bs-color-head"><span>Color</span><strong data-bs-color-name>Bright Red</strong></div>
@@ -354,15 +444,17 @@ class BrickSystemStudio {
 
           <div class="bs-viewport-slot" data-bs-build-slot>
             <div class="bs-canvas-wrap" data-bs-canvas-wrap>
-              <canvas class="bs-canvas" data-bs-canvas tabindex="0" aria-label="3D Brick System builder. Drag to orbit, right-drag to pan, scroll to zoom. Click baseplate or bricks to place, R to rotate, arrow keys to move cursor, Enter to place."></canvas>
+              <canvas class="bs-canvas" data-bs-canvas tabindex="0" aria-label="3D Brick System builder. Drag to orbit, right-drag to pan, scroll to zoom. Click baseplate or bricks to place, R to rotate, M for mirror, X to explode, arrow keys to move cursor, Enter to place."></canvas>
               <div class="bs-cam-bar" role="group" aria-label="Camera views">
                 <button type="button" data-bs-cam="iso">Iso</button>
                 <button type="button" data-bs-cam="top">Top</button>
                 <button type="button" data-bs-cam="front">Front</button>
                 <button type="button" data-bs-cam="side">Side</button>
+                <button type="button" data-bs-explode aria-pressed="false" title="Spread vertical layers (X)">Explode</button>
               </div>
               <div class="bs-step-banner" data-bs-step-banner hidden></div>
-              <p class="bs-status" role="status" data-bs-status>Click baseplate to place · Right-drag or two-finger to orbit/pan · R rotates</p>
+              <div class="bs-lot-banner" data-bs-lot-banner hidden></div>
+              <p class="bs-status" role="status" data-bs-status>Click baseplate to place · Shift+Click erases · Alt+Click picks · R rotates · M mirrors</p>
             </div>
           </div>
 
@@ -376,7 +468,8 @@ class BrickSystemStudio {
                 <button type="button" class="bs-tool" data-bs-tool="erase" aria-pressed="false">Erase</button>
               </div>
               <div class="bs-row-tight">
-                <button type="button" class="bs-btn bs-wide" data-bs-rotate>Rotate 90° (<span data-bs-rot-val>0°</span>)</button>
+                <button type="button" class="bs-btn bs-wide" data-bs-rotate title="Rotate 90° (R)">Rot (<span data-bs-rot-val>0°</span>)</button>
+                <button type="button" class="bs-btn" data-bs-mirror aria-pressed="false" title="Mirror across center X=8 (M)">Mirror X</button>
                 <button type="button" class="bs-btn" data-bs-clear title="Clear baseplate">Clear</button>
               </div>
             </div>
@@ -427,6 +520,7 @@ class BrickSystemStudio {
               <button type="button" class="bs-btn" data-bs-copy-bom>Copy List</button>
             </div>
           </div>
+          <div class="bs-bom-insights" data-bs-bom-insights></div>
           <div class="bs-table-wrap">
             <table class="bs-bom-table">
               <thead>
@@ -438,6 +532,7 @@ class BrickSystemStudio {
                   <th scope="col">Qty</th>
                   <th scope="col">Bag(s)</th>
                   <th scope="col">Mass</th>
+                  <th scope="col">Actions</th>
                 </tr>
               </thead>
               <tbody data-bs-bom-body></tbody>
@@ -461,7 +556,10 @@ class BrickSystemStudio {
               </label>
               <div class="bs-scorecard" data-bs-bag-scorecard></div>
               <p class="bs-note" data-bs-bag-note></p>
-              <button type="button" class="bs-btn bs-wide" data-bs-export-guide>Download Packing &amp; Build Guide (.md)</button>
+              <div class="bs-guide-exports">
+                <button type="button" class="bs-btn-primary bs-wide" data-bs-export-booklet>Visual Booklet (.html)</button>
+                <button type="button" class="bs-btn bs-wide" data-bs-export-guide>Packing Guide (.md)</button>
+              </div>
             </div>
             <div class="bs-bag-cards" data-bs-bag-cards></div>
           </div>
@@ -473,6 +571,12 @@ class BrickSystemStudio {
                 <button type="button" class="bs-btn-primary" data-bs-step-play>Play Build</button>
                 <button type="button" class="bs-btn" data-bs-step-next>Next →</button>
                 <button type="button" class="bs-btn" data-bs-step-all>Show All</button>
+                <button type="button" class="bs-btn" data-bs-dim-prev aria-pressed="false" title="Dim bricks from earlier steps">Dim prev</button>
+                <select data-bs-play-speed aria-label="Playback speed" title="Playback speed">
+                  <option value="0.5">0.5×</option>
+                  <option value="1" selected>1×</option>
+                  <option value="2">2×</option>
+                </select>
               </div>
               <div class="bs-step-scrubber">
                 <span data-bs-step-label>Step 1 / 1</span>
@@ -541,10 +645,19 @@ class BrickSystemStudio {
           <div class="bs-print-preview">
             <div class="bs-plate-bar">
               <div class="bs-plate-tabs" data-bs-plate-tabs></div>
+              <div class="bs-print-view-controls">
+                <div class="bs-view-toggle" role="group" aria-label="Print preview mode">
+                  <button type="button" class="bs-mini" data-bs-print-view="2d" aria-pressed="true">2D Bed</button>
+                  <button type="button" class="bs-mini" data-bs-print-view="3d" aria-pressed="false">3D Mesh</button>
+                </div>
+                <button type="button" class="bs-mini" data-bs-print-flip aria-pressed="false" hidden>Flip Underside</button>
+              </div>
               <div class="bs-mesh-diag" data-bs-mesh-diag></div>
             </div>
-            <div class="bs-bed-wrap">
+            <div class="bs-bed-wrap" data-bs-bed-wrap>
               <canvas class="bs-bed-canvas" data-bs-bed-canvas aria-label="2D printer bed layout preview"></canvas>
+              <canvas class="bs-bed-3d-canvas" data-bs-bed-3d-canvas hidden aria-label="3D printable mesh inspector"></canvas>
+              <div class="bs-bed-tooltip" data-bs-bed-tooltip hidden></div>
             </div>
           </div>
         </section>
@@ -585,6 +698,7 @@ class BrickSystemStudio {
     key.position.set(16, 26, 18);
     key.castShadow = true;
     key.shadow.mapSize.set(1024, 1024);
+    key.shadow.bias = -0.0008;
     key.shadow.camera.near = 4;
     key.shadow.camera.far = 65;
     key.shadow.camera.left = -14;
@@ -632,7 +746,7 @@ class BrickSystemStudio {
     this.baseGroup.add(this.floorCollider);
     scene.add(this.baseGroup);
 
-    // Keyboard grid cursor
+    // Keyboard grid cursor & X-symmetry center line
     this.cursorRing = new THREE.Mesh(
       new THREE.RingGeometry(0.36, 0.48, 24),
       new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide, transparent: true, opacity: 0.85 })
@@ -640,6 +754,14 @@ class BrickSystemStudio {
     this.cursorRing.rotation.x = -Math.PI / 2;
     this.cursorRing.position.set(this.cursor.x + 0.5, 0.04, this.cursor.z + 0.5);
     scene.add(this.cursorRing);
+
+    this.mirrorLine = new THREE.Mesh(
+      new THREE.BoxGeometry(0.06, 0.05, 16),
+      new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.8 })
+    );
+    this.mirrorLine.position.set(8, 0.03, 8);
+    this.mirrorLine.visible = false;
+    scene.add(this.mirrorLine);
 
     // Bricks & Ghost containers
     this.bricksGroup = new THREE.Group();
@@ -676,12 +798,21 @@ class BrickSystemStudio {
 
   getMaterial(colorId, { ghost = false, ghostOk = true, dimmed = false } = {}) {
     if (ghost) {
-      return new THREE.MeshStandardMaterial({
-        color: ghostOk ? 0x22c55e : 0xef4444,
-        transparent: true,
-        opacity: 0.55,
-        roughness: 0.4,
-      });
+      if (!ghostOk) return this.ghostInvalidMat;
+      if (!this.ghostMats.has(colorId)) {
+        const col = COLOR_MAP[colorId] || COLORS[0];
+        this.ghostMats.set(
+          colorId,
+          new THREE.MeshStandardMaterial({
+            color: col.hex,
+            transparent: true,
+            opacity: 0.56,
+            roughness: 0.3,
+            depthWrite: false,
+          })
+        );
+      }
+      return this.ghostMats.get(colorId);
     }
     const key = `${colorId}:${dimmed ? 'dim' : 'full'}`;
     if (!this.materials.has(key)) {
@@ -690,10 +821,10 @@ class BrickSystemStudio {
         key,
         new THREE.MeshStandardMaterial({
           color: col.hex,
-          roughness: col.transparent ? 0.18 : 0.36,
-          metalness: 0.04,
+          roughness: col.transparent ? 0.16 : 0.24,
+          metalness: 0.05,
           transparent: Boolean(col.transparent || dimmed),
-          opacity: dimmed ? 0.25 : col.opacity ?? 1,
+          opacity: dimmed ? 0.35 : col.opacity ?? 1,
         })
       );
     }
@@ -705,6 +836,10 @@ class BrickSystemStudio {
       this.partGeometries.set(partId, createThreePartGeometry(PART_MAP[partId]));
     }
     return this.partGeometries.get(partId);
+  }
+
+  getLayerStepY() {
+    return this.explodeView ? PLATE_U + 0.16 : PLATE_U;
   }
 
   buildBrickMesh(brick, opts = {}) {
@@ -728,13 +863,23 @@ class BrickSystemStudio {
     body.userData.brickId = brick.id;
     inner.add(body);
 
-    const edgeMat = opts.isStepCurrent
+    const baseEdgeMat = opts.ghost
+      ? opts.ghostOk
+        ? this.ghostOkEdgeMaterial
+        : this.ghostBadEdgeMaterial
+      : opts.isStepCurrent || opts.isLotHighlighted
       ? this.stepEdgeMaterial
       : opts.isFloating
       ? this.floatEdgeMaterial
       : this.edgeMaterial;
+    const activeEdgeMat =
+      !opts.ghost && brick.id === this.hoveredBrickId ? this.hoverEdgeMaterial : baseEdgeMat;
+    const edgeLines = new THREE.LineSegments(geo.edgesGeo, activeEdgeMat);
+    inner.add(edgeLines);
+
     if (!opts.ghost) {
-      inner.add(new THREE.LineSegments(geo.edgesGeo, edgeMat));
+      this.brickEdgeLinesById.set(brick.id, edgeLines);
+      this.brickBaseEdgeMatById.set(brick.id, baseEdgeMat);
     }
 
     if (geo.studGeo) {
@@ -749,17 +894,34 @@ class BrickSystemStudio {
     }
 
     root.add(inner);
-    root.position.set(brick.x, brick.y * PLATE_U, brick.z);
+    root.position.set(brick.x, brick.y * this.getLayerStepY(), brick.z);
     root.userData.brickId = brick.id;
     root.userData.spanX = spanX;
     root.userData.spanZ = spanZ;
     return root;
   }
 
+  setHoveredBrick(nextId) {
+    if (this.hoveredBrickId === nextId) return;
+    if (this.hoveredBrickId !== null) {
+      const prevLine = this.brickEdgeLinesById.get(this.hoveredBrickId);
+      const prevMat = this.brickBaseEdgeMatById.get(this.hoveredBrickId);
+      if (prevLine && prevMat) prevLine.material = prevMat;
+    }
+    this.hoveredBrickId = nextId;
+    if (nextId !== null) {
+      const nextLine = this.brickEdgeLinesById.get(nextId);
+      if (nextLine) nextLine.material = this.hoverEdgeMaterial;
+    }
+  }
+
   rebuildSceneBricks() {
     while (this.bricksGroup.children.length) {
       this.bricksGroup.remove(this.bricksGroup.children[0]);
     }
+    this.brickEdgeLinesById.clear();
+    this.brickBaseEdgeMatById.clear();
+
     const sup = supportReport(this.project.bricks);
     const floatingSet = new Set(this.highlightFloating ? sup.floatingIds : []);
 
@@ -774,15 +936,25 @@ class BrickSystemStudio {
       }
       for (const brick of this.project.bricks) {
         if (!visibleIds.has(brick.id)) continue;
+        const isCurrent = currentIds.has(brick.id);
         this.bricksGroup.add(
-          this.buildBrickMesh(brick, { isStepCurrent: currentIds.has(brick.id) })
+          this.buildBrickMesh(brick, {
+            isStepCurrent: isCurrent,
+            dimmed: this.dimPrevSteps && !isCurrent,
+          })
         );
       }
     } else {
       for (const brick of this.project.bricks) {
         if (this.layerSlice > 0 && brick.y >= this.layerSlice) continue;
+        const lotKey = `${brick.partId}::${brick.colorId}`;
+        const isLotHighlighted = Boolean(this.highlightLotKey && lotKey === this.highlightLotKey);
         this.bricksGroup.add(
-          this.buildBrickMesh(brick, { isFloating: floatingSet.has(brick.id) })
+          this.buildBrickMesh(brick, {
+            isFloating: floatingSet.has(brick.id),
+            isLotHighlighted,
+            dimmed: Boolean(this.highlightLotKey && !isLotHighlighted),
+          })
         );
       }
     }
@@ -808,6 +980,16 @@ class BrickSystemStudio {
     };
     const check = canPlace(this.project.bricks, candidate, this.project.gridSize);
     this.ghostGroup.add(this.buildBrickMesh(candidate, { ghost: true, ghostOk: check.ok }));
+
+    if (this.mirrorX) {
+      const mirrored = mirrorBrickPlacement(candidate, this.project.gridSize);
+      if (!mirrored.overlapsPrimary) {
+        const mCheck = canPlace(this.project.bricks, mirrored.brick, this.project.gridSize);
+        this.ghostGroup.add(
+          this.buildBrickMesh({ ...mirrored.brick, id: -2 }, { ghost: true, ghostOk: mCheck.ok })
+        );
+      }
+    }
   }
 
   bindEvents() {
@@ -861,15 +1043,23 @@ class BrickSystemStudio {
       }
     });
 
-    // Tools & camera
+    // Tools, search & camera
+    this.root.querySelector('[data-bs-part-search]').addEventListener('input', (e) => {
+      this.partQuery = e.target.value.trim().toLowerCase();
+      this.renderPalette();
+    });
     this.root.querySelectorAll('[data-bs-tool]').forEach((btn) => {
       btn.addEventListener('click', () => this.setTool(btn.dataset.bsTool));
     });
     this.root.querySelector('[data-bs-rotate]').addEventListener('click', () => this.rotatePart());
+    this.root.querySelector('[data-bs-mirror]').addEventListener('click', () => this.toggleMirror());
+    this.root.querySelector('[data-bs-explode]').addEventListener('click', () => this.toggleExplode());
     this.root.querySelector('[data-bs-clear]').addEventListener('click', () => {
       if (!this.project.bricks.length) return;
       this.pushUndoSnapshot();
       this.project.bricks = [];
+      this.highlightLotKey = null;
+      this.updateLotBanner();
       this.persistProject();
       this.refreshAll();
       this.setStatus('Cleared baseplate.');
@@ -894,6 +1084,7 @@ class BrickSystemStudio {
     });
     this.canvas.addEventListener('pointerleave', () => {
       this.hoverCell = null;
+      this.setHoveredBrick(null);
       this.updateGhost();
     });
     this.canvas.addEventListener('pointerup', (e) => {
@@ -905,34 +1096,71 @@ class BrickSystemStudio {
       this.handleCanvasClick(e);
     });
 
-    // Keyboard shortcuts inside 3D canvas
-    this.canvas.addEventListener('keydown', (e) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') {
+    // Keyboard shortcuts across studio (ignored inside text inputs/selects)
+    this.root.addEventListener('keydown', (e) => {
+      const tag = e.target?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      const k = e.key.toLowerCase();
+      if ((e.metaKey || e.ctrlKey) && k === 'z') {
         e.preventDefault();
-        this.undo();
+        if (e.shiftKey) this.redo();
+        else this.undo();
+        return;
+      }
+      if ((e.metaKey || e.ctrlKey) && k === 'y') {
+        e.preventDefault();
+        this.redo();
+        return;
+      }
+      if (this.mode === 'bagging') {
+        if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          this.stepBy(-1);
+        } else if (e.key === 'ArrowRight') {
+          e.preventDefault();
+          this.stepBy(1);
+        } else if (k === 'x') {
+          e.preventDefault();
+          this.toggleExplode();
+        }
         return;
       }
       if (this.mode !== 'build') return;
-      const k = e.key;
-      if (k.toLowerCase() === 'r') {
+      if (k === 'r') {
         e.preventDefault();
         this.rotatePart();
-      } else if (k === 'ArrowLeft') {
+      } else if (k === 'm') {
+        e.preventDefault();
+        this.toggleMirror();
+      } else if (k === 'x') {
+        e.preventDefault();
+        this.toggleExplode();
+      } else if (k === '1') {
+        this.setTool('place');
+      } else if (k === '2') {
+        this.setTool('paint');
+      } else if (k === '3') {
+        this.setTool('pick');
+      } else if (k === '4') {
+        this.setTool('erase');
+      } else if (e.key === 'ArrowLeft') {
         e.preventDefault();
         this.moveCursor(-1, 0);
-      } else if (k === 'ArrowRight') {
+      } else if (e.key === 'ArrowRight') {
         e.preventDefault();
         this.moveCursor(1, 0);
-      } else if (k === 'ArrowUp') {
+      } else if (e.key === 'ArrowUp') {
         e.preventDefault();
         this.moveCursor(0, -1);
-      } else if (k === 'ArrowDown') {
+      } else if (e.key === 'ArrowDown') {
         e.preventDefault();
         this.moveCursor(0, 1);
-      } else if (k === 'Enter' || k === ' ') {
-        e.preventDefault();
-        this.placeAtCursor();
-      } else if (k === 'Backspace' || k === 'Delete') {
+      } else if (e.key === 'Enter' || e.key === ' ') {
+        if (e.target === this.canvas) {
+          e.preventDefault();
+          this.placeAtCursor();
+        }
+      } else if (e.key === 'Backspace' || e.key === 'Delete') {
         e.preventDefault();
         this.eraseTopAtCursor();
       }
@@ -991,14 +1219,32 @@ class BrickSystemStudio {
       this.activeStepIndex = Math.max(0, total - 1);
       this.updateBagStepUI();
     });
+    this.root.querySelector('[data-bs-dim-prev]').addEventListener('click', (e) => {
+      this.dimPrevSteps = !this.dimPrevSteps;
+      e.currentTarget.setAttribute('aria-pressed', String(this.dimPrevSteps));
+      this.rebuildSceneBricks();
+    });
+    this.root.querySelector('[data-bs-play-speed]').addEventListener('change', (e) => {
+      this.playbackSpeed = Number(e.target.value) || 1;
+      if (this.isPlayingSteps) {
+        this.stopPlayback();
+        this.togglePlayback();
+      }
+    });
     this.root.querySelector('[data-bs-step-play]').addEventListener('click', () => this.togglePlayback());
     this.root.querySelector('[data-bs-step-range]').addEventListener('input', (e) => {
       this.stopPlayback();
       this.activeStepIndex = Number(e.target.value);
       this.updateBagStepUI();
     });
+    this.root.querySelector('[data-bs-export-booklet]').addEventListener('click', () => {
+      const fullBom = buildPartsList(this.project.bricks, { bagMap: this.bagPlan.bagByBrickId });
+      const html = bagPlanToHtmlBooklet(this.project, fullBom, this.bagPlan);
+      downloadBlob(new Blob([html], { type: 'text/html;charset=utf-8' }), `${slugify(this.project.name)}-assembly-booklet.html`);
+    });
     this.root.querySelector('[data-bs-export-guide]').addEventListener('click', () => {
-      const md = bagPlanToMarkdown(this.project, this.bom, this.bagPlan);
+      const fullBom = buildPartsList(this.project.bricks, { bagMap: this.bagPlan.bagByBrickId });
+      const md = bagPlanToMarkdown(this.project, fullBom, this.bagPlan);
       downloadBlob(new Blob([md], { type: 'text/markdown;charset=utf-8' }), `${slugify(this.project.name)}-bagging-guide.md`);
     });
 
@@ -1037,17 +1283,90 @@ class BrickSystemStudio {
       this.printUnderside = e.target.value;
       this.refreshPrint();
     });
+    this.root.querySelectorAll('[data-bs-print-view]').forEach((btn) => {
+      btn.addEventListener('click', () => this.setPrintViewMode(btn.dataset.bsPrintView));
+    });
+    this.root.querySelector('[data-bs-print-flip]').addEventListener('click', (e) => {
+      this.printFlipped = !this.printFlipped;
+      e.currentTarget.setAttribute('aria-pressed', String(this.printFlipped));
+      this.syncPrintThreeScene();
+    });
     this.root.querySelectorAll('[data-bs-dl]').forEach((btn) => {
       btn.addEventListener('click', () => this.downloadPrintArtifact(btn.dataset.bsDl));
+    });
+
+    const bedCanvas = this.root.querySelector('[data-bs-bed-canvas]');
+    const bedTooltip = this.root.querySelector('[data-bs-bed-tooltip]');
+    bedCanvas.addEventListener('pointermove', (e) => {
+      if (this.printViewMode !== '2d' || !this.printCanvasRects.length) {
+        bedTooltip.hidden = true;
+        return;
+      }
+      const rect = bedCanvas.getBoundingClientRect();
+      const px = e.clientX - rect.left;
+      const py = e.clientY - rect.top;
+      const hit = this.printCanvasRects.find(
+        (r) => px >= r.x && px <= r.x + r.pw && py >= r.y && py <= r.y + r.pd
+      );
+      if (!hit) {
+        bedTooltip.hidden = true;
+        return;
+      }
+      const p = hit.p;
+      bedTooltip.hidden = false;
+      bedTooltip.textContent = `${p.name}${p.colorName ? ` · ${p.colorName}` : ''} · ${p.w.toFixed(1)}×${p.d.toFixed(1)} mm`;
+      bedTooltip.style.left = `${Math.min(rect.width - 170, Math.max(8, px + 10))}px`;
+      bedTooltip.style.top = `${Math.max(8, py - 26)}px`;
+    });
+    bedCanvas.addEventListener('pointerleave', () => {
+      bedTooltip.hidden = true;
     });
 
     document.addEventListener('creation-app-resize', () => this.resizeCanvases());
     window.addEventListener('resize', () => this.resizeCanvases());
   }
 
+  toggleMirror() {
+    this.mirrorX = !this.mirrorX;
+    this.mirrorLine.visible = this.mirrorX;
+    const btn = this.root.querySelector('[data-bs-mirror]');
+    if (btn) btn.setAttribute('aria-pressed', String(this.mirrorX));
+    this.updateGhost();
+    this.setStatus(this.mirrorX ? 'Mirror X enabled across center line.' : 'Mirror X disabled.');
+  }
+
+  toggleExplode() {
+    this.explodeView = !this.explodeView;
+    const btn = this.root.querySelector('[data-bs-explode]');
+    if (btn) btn.setAttribute('aria-pressed', String(this.explodeView));
+    this.rebuildSceneBricks();
+    this.setStatus(this.explodeView ? 'Exploded layer view enabled.' : 'Standard stacked view.');
+  }
+
+  updateLotBanner() {
+    const banner = this.root.querySelector('[data-bs-lot-banner]');
+    if (!banner) return;
+    if (!this.highlightLotKey || this.mode !== 'build') {
+      banner.hidden = true;
+      banner.innerHTML = '';
+      return;
+    }
+    const [partId, colorId] = this.highlightLotKey.split('::');
+    const part = PART_MAP[partId];
+    const col = COLOR_MAP[colorId];
+    banner.hidden = false;
+    banner.innerHTML = `<span>Highlighting: <strong>${col?.name || colorId} ${part?.name || partId}</strong></span> <button type="button" class="bs-mini" data-bs-clear-lot>Clear</button>`;
+    banner.querySelector('[data-bs-clear-lot]')?.addEventListener('click', () => {
+      this.highlightLotKey = null;
+      this.updateLotBanner();
+      this.rebuildSceneBricks();
+    });
+  }
+
   switchMode(nextMode) {
     this.mode = nextMode;
     this.stopPlayback();
+    this.setHoveredBrick(null);
     this.root.querySelectorAll('[data-bs-tab]').forEach((btn) => {
       btn.setAttribute('aria-selected', String(btn.dataset.bsTab === nextMode));
     });
@@ -1063,11 +1382,14 @@ class BrickSystemStudio {
       buildSlot.appendChild(this.canvasWrap);
       stepBanner.hidden = true;
       this.cursorRing.visible = true;
+      this.mirrorLine.visible = this.mirrorX;
     } else if (nextMode === 'bagging') {
       bagSlot.appendChild(this.canvasWrap);
       stepBanner.hidden = false;
       this.cursorRing.visible = false;
+      this.mirrorLine.visible = false;
     }
+    this.updateLotBanner();
 
     if (nextMode === 'bom') this.renderBom();
     if (nextMode === 'bagging') this.refreshBagging();
@@ -1082,7 +1404,11 @@ class BrickSystemStudio {
       this.sceneKit.syncSize();
     }
     if (this.mode === 'print') {
-      this.drawPrintBedCanvas();
+      if (this.printViewMode === '3d' && this.printThree) {
+        this.printThree.sceneKit.syncSize();
+      } else {
+        this.drawPrintBedCanvas();
+      }
     }
   }
 
@@ -1149,29 +1475,55 @@ class BrickSystemStudio {
     const hits = this.raycastFromEvent(e);
     if (!hits.length) {
       this.hoverCell = null;
+      this.setHoveredBrick(null);
       this.updateGhost();
       return;
     }
     const hit = hits[0];
+    const hitBrickId = hit.object.userData?.brickId;
+
+    if (this.tool !== 'place') {
+      this.setHoveredBrick(hitBrickId ?? null);
+      this.hoverCell = null;
+      this.updateGhost();
+      if (hitBrickId !== undefined) {
+        const b = this.project.bricks.find((item) => item.id === hitBrickId);
+        if (b) {
+          this.setStatus(`${this.tool.toUpperCase()}: ${COLOR_MAP[b.colorId]?.name || b.colorId} ${PART_MAP[b.partId]?.name || b.partId} (L${b.y + 1})`);
+        }
+      }
+      return;
+    }
+
+    this.setHoveredBrick(null);
     const p = hit.point;
     const n = hit.face ? hit.face.normal.clone().transformDirection(hit.object.matrixWorld) : new THREE.Vector3(0, 1, 0);
-
-    let gx = Math.floor(p.x + n.x * 0.08);
-    let gz = Math.floor(p.z + n.z * 0.08);
-    gx = Math.max(0, Math.min(15, gx));
-    gz = Math.max(0, Math.min(15, gz));
+    const hitBrick = hitBrickId !== undefined ? this.project.bricks.find((b) => b.id === hitBrickId) : null;
+    const hitPart = hitBrick ? PART_MAP[hitBrick.partId] : null;
 
     const part = PART_MAP[this.selectedPartId];
     const { spanX, spanZ } = getPartFootprint(this.selectedPartId, this.rotation);
+
+    let gx = Math.floor(p.x + n.x * 0.08);
+    let gz = Math.floor(p.z + n.z * 0.08);
+    if (n.x < -0.5) gx -= spanX - 1;
+    if (n.z < -0.5) gz -= spanZ - 1;
     gx = Math.max(0, Math.min(16 - spanX, gx));
     gz = Math.max(0, Math.min(16 - spanZ, gz));
 
-    let gy = Math.max(0, Math.round((p.y + n.y * 0.08) / PLATE_U));
-    if (hit.object === this.floorCollider || Math.abs(n.y) > 0.5) {
+    const stepY = this.getLayerStepY();
+    let gy = Math.max(0, Math.round((p.y + n.y * 0.08) / stepY));
+    if (hit.object === this.floorCollider) {
       const landed = findLandingY(this.project.bricks, this.selectedPartId, gx, gz, this.rotation, 0);
       if (landed !== null) gy = landed;
-    } else if (n.y < -0.5) {
-      gy = Math.max(0, gy - part.plates);
+    } else if (n.y > 0.5 && hitBrick && hitPart) {
+      const surfaceY = hitBrick.y + hitPart.plates;
+      const landed = findLandingYFromSurface(this.project.bricks, this.selectedPartId, gx, gz, this.rotation, surfaceY);
+      gy = landed !== null ? landed : surfaceY;
+    } else if (n.y < -0.5 && hitBrick) {
+      gy = Math.max(0, hitBrick.y - part.plates);
+    } else if (hitBrick) {
+      gy = hitBrick.y;
     }
 
     this.hoverCell = { x: gx, y: gy, z: gz };
@@ -1180,38 +1532,65 @@ class BrickSystemStudio {
     this.updateGhost();
   }
 
+  findMirroredMatch(target) {
+    const m = mirrorBrickPlacement(target, this.project.gridSize);
+    if (m.overlapsPrimary) return null;
+    return this.project.bricks.find(
+      (b) =>
+        b.id !== target.id &&
+        b.partId === m.brick.partId &&
+        b.x === m.brick.x &&
+        b.y === m.brick.y &&
+        b.z === m.brick.z &&
+        normalizeRotation(b.rot) === m.brick.rot
+    ) || null;
+  }
+
   handleCanvasClick(e) {
     const hits = this.raycastFromEvent(e);
     if (!hits.length) return;
     const hit = hits[0];
     const brickId = hit.object.userData?.brickId;
+    const effectiveTool = e.shiftKey ? 'erase' : e.altKey ? 'pick' : this.tool;
 
-    if (this.tool === 'erase') {
+    if (effectiveTool === 'erase') {
       if (brickId !== undefined) {
+        const target = this.project.bricks.find((b) => b.id === brickId);
+        if (!target) return;
+        const mirrorTarget = this.mirrorX ? this.findMirroredMatch(target) : null;
         this.pushUndoSnapshot();
-        this.project.bricks = this.project.bricks.filter((b) => b.id !== brickId);
+        const dropIds = new Set([target.id]);
+        if (mirrorTarget) dropIds.add(mirrorTarget.id);
+        this.project.bricks = this.project.bricks.filter((b) => !dropIds.has(b.id));
+        this.setHoveredBrick(null);
         this.persistProject();
         this.refreshAll();
-        this.setStatus('Removed brick.');
+        this.setStatus(mirrorTarget ? 'Removed brick + mirror pair.' : 'Removed brick.');
       }
       return;
     }
 
-    if (this.tool === 'paint') {
+    if (effectiveTool === 'paint') {
       if (brickId !== undefined) {
         const target = this.project.bricks.find((b) => b.id === brickId);
-        if (target && target.colorId !== this.selectedColorId) {
+        const mirrorTarget = target && this.mirrorX ? this.findMirroredMatch(target) : null;
+        const needPrimary = target && target.colorId !== this.selectedColorId;
+        const needMirror = mirrorTarget && mirrorTarget.colorId !== this.selectedColorId;
+        if (needPrimary || needMirror) {
           this.pushUndoSnapshot();
-          target.colorId = this.selectedColorId;
+          if (needPrimary) target.colorId = this.selectedColorId;
+          if (needMirror) mirrorTarget.colorId = this.selectedColorId;
           this.persistProject();
           this.refreshAll();
-          this.setStatus(`Painted ${PART_MAP[target.partId].name} ${COLOR_MAP[this.selectedColorId].name}.`);
+          this.setStatus(
+            `Painted ${PART_MAP[target.partId].name} ${COLOR_MAP[this.selectedColorId].name}${needMirror ? ' (+ mirror)' : ''}.`
+          );
         }
       }
       return;
     }
 
-    if (this.tool === 'pick') {
+    if (effectiveTool === 'pick') {
       if (brickId !== undefined) {
         const target = this.project.bricks.find((b) => b.id === brickId);
         if (target) {
@@ -1252,9 +1631,25 @@ class BrickSystemStudio {
     this.pushUndoSnapshot();
     this.project.nextId += 1;
     this.project.bricks.push(candidate);
+
+    let placedMirror = false;
+    if (this.mirrorX) {
+      const m = mirrorBrickPlacement(candidate, this.project.gridSize);
+      if (!m.overlapsPrimary) {
+        const mirrorCandidate = { ...m.brick, id: this.project.nextId };
+        if (canPlace(this.project.bricks, mirrorCandidate, this.project.gridSize).ok) {
+          this.project.nextId += 1;
+          this.project.bricks.push(mirrorCandidate);
+          placedMirror = true;
+        }
+      }
+    }
+
     this.persistProject();
     this.refreshAll();
-    this.setStatus(`Placed ${COLOR_MAP[this.selectedColorId].name} ${PART_MAP[this.selectedPartId].name} at (${x}, ${z}, L${y + 1}).`);
+    this.setStatus(
+      `Placed ${COLOR_MAP[this.selectedColorId].name} ${PART_MAP[this.selectedPartId].name} at (${x}, ${z}, L${y + 1})${placedMirror ? ' + mirror' : ''}.`
+    );
   }
 
   setStatus(msg) {
@@ -1300,18 +1695,30 @@ class BrickSystemStudio {
     });
 
     const partsBox = this.root.querySelector('[data-bs-parts]');
-    const filtered = PARTS.filter(
-      (p) => this.selectedCategory === 'all' || p.category === this.selectedCategory
-    );
-    partsBox.innerHTML = filtered
-      .map(
-        (p) => `
-      <button type="button" class="bs-part-item" role="option" aria-selected="${p.id === this.selectedPartId}" data-bs-part="${p.id}">
+    const prevScrollTop = partsBox.scrollTop;
+    const q = this.partQuery;
+    const filtered = PARTS.filter((p) => {
+      const catOk = this.selectedCategory === 'all' || p.category === this.selectedCategory;
+      if (!catOk) return false;
+      if (!q) return true;
+      return (
+        p.name.toLowerCase().includes(q) ||
+        p.code.toLowerCase().includes(q) ||
+        p.description.toLowerCase().includes(q)
+      );
+    });
+    partsBox.innerHTML = filtered.length
+      ? filtered
+          .map(
+            (p) => `
+      <button type="button" class="bs-part-item" role="option" aria-selected="${p.id === this.selectedPartId}" data-bs-part="${p.id}" title="${this.escapeAttr(p.description)}">
         <span class="bs-part-svg">${svgIconForPart(p)}</span>
         <span class="bs-part-meta"><strong>${p.name}</strong><small>#${p.code} · ${p.plates}p</small></span>
       </button>`
-      )
-      .join('');
+          )
+          .join('')
+      : '<p class="bs-note">No matching parts.</p>';
+    partsBox.scrollTop = prevScrollTop;
     partsBox.querySelectorAll('[data-bs-part]').forEach((btn) => {
       btn.addEventListener('click', () => {
         this.selectedPartId = btn.dataset.bsPart;
@@ -1385,17 +1792,44 @@ class BrickSystemStudio {
       <span><strong>${s.dimensionsMm.x}×${s.dimensionsMm.z}×${s.dimensionsMm.y} mm</strong></span>
     `;
 
+    const eff = analyzeLotEfficiency(fullBom);
+    const insightsBox = this.root.querySelector('[data-bs-bom-insights]');
+    if (eff.colorBreakdown.length) {
+      const barSegs = eff.colorBreakdown
+        .map(
+          (c) =>
+            `<span class="bs-color-seg" style="width:${Math.max(1.5, c.percent)}%;background:${c.colorHex};" title="${this.escapeAttr(c.colorName)}: ${c.count} pcs (${c.percent}%)"></span>`
+        )
+        .join('');
+      const tipText =
+        eff.singleUseLots > 0
+          ? `${eff.singleUseLots} single-piece lot(s) — merge colors below to cut unique lots.`
+          : 'Great lot reuse — zero single-piece orphan lots!';
+      insightsBox.hidden = false;
+      insightsBox.innerHTML = `
+        <div class="bs-color-bar" role="img" aria-label="Color distribution across ${s.totalPieces} pieces">${barSegs}</div>
+        <span class="bs-pill ${eff.singleUseLots > 0 ? '' : 'is-good'}">${tipText}</span>
+      `;
+    } else {
+      insightsBox.hidden = true;
+      insightsBox.innerHTML = '';
+    }
+
     const tbody = this.root.querySelector('[data-bs-bom-body]');
     if (!this.bom.items.length) {
-      tbody.innerHTML = `<tr><td colspan="7" class="bs-empty-cell">No parts match the current filter.</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="8" class="bs-empty-cell">No parts match the current filter.</td></tr>`;
       return;
     }
     tbody.innerHTML = this.bom.items
       .map((item) => {
         const part = PART_MAP[item.partId];
+        const lotKey = `${item.partId}::${item.colorId}`;
         const bagsHtml = item.bags.length
           ? item.bags.map((n) => `<span class="bs-bag-chip">Bag ${n}</span>`).join(' ')
           : '<span class="bs-muted">—</span>';
+        const colorOpts = COLORS.map(
+          (c) => `<option value="${c.id}"${c.id === item.colorId ? ' selected' : ''}>${c.name}</option>`
+        ).join('');
         return `
         <tr>
           <td><div class="bs-bom-part">${svgIconForPart(part)}<span>${item.name}</span></div></td>
@@ -1405,9 +1839,43 @@ class BrickSystemStudio {
           <td><strong>${item.count}</strong></td>
           <td>${bagsHtml}</td>
           <td>${item.totalMassG.toFixed(1)} g</td>
+          <td>
+            <div class="bs-bom-actions">
+              <button type="button" class="bs-mini" data-bs-find-lot="${lotKey}" title="Highlight these bricks in 3D">Find</button>
+              <select class="bs-recolor-sel" data-bs-recolor-lot="${lotKey}" aria-label="Recolor all ${this.escapeAttr(item.colorName)} ${this.escapeAttr(item.name)}">${colorOpts}</select>
+            </div>
+          </td>
         </tr>`;
       })
       .join('');
+
+    tbody.querySelectorAll('[data-bs-find-lot]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.highlightLotKey = btn.dataset.bsFindLot;
+        this.switchMode('build');
+      });
+    });
+
+    tbody.querySelectorAll('[data-bs-recolor-lot]').forEach((sel) => {
+      sel.addEventListener('change', (e) => {
+        const [partId, fromColor] = sel.dataset.bsRecolorLot.split('::');
+        const toColor = e.target.value;
+        if (!toColor || toColor === fromColor) return;
+        this.pushUndoSnapshot();
+        let count = 0;
+        for (const brick of this.project.bricks) {
+          if (brick.partId === partId && brick.colorId === fromColor) {
+            brick.colorId = toColor;
+            count++;
+          }
+        }
+        this.persistProject();
+        this.refreshAll();
+        this.setStatus(
+          `Recolored ${count}× ${PART_MAP[partId]?.name || partId} to ${COLOR_MAP[toColor]?.name || toColor}.`
+        );
+      });
+    });
   }
 
   getTotalSteps() {
@@ -1449,18 +1917,18 @@ class BrickSystemStudio {
             .map((p) => `<li><strong>${p.count}×</strong> ${p.colorName} ${p.name}</li>`)
             .join('');
           return `
-            <article class="bs-bag-card">
-              <header>
+            <article class="bs-bag-card" data-bs-bag-card="${bag.bagNumber}">
+              <button type="button" class="bs-bag-card-btn" data-bs-jump-step="${startIdx}">
                 <h3>Bag ${bag.bagNumber} · ${bag.title}</h3>
                 <span>${bag.pieceCount} pcs · ${bag.uniqueLots} lots · ${bag.massG} g</span>
-              </header>
+              </button>
               <div class="bs-bag-colors">${dots}</div>
               <ul>${list}</ul>
             </article>`;
         })
         .join('');
       jumpBox.innerHTML = jumpHtml.join('');
-      jumpBox.querySelectorAll('[data-bs-jump-step]').forEach((btn) => {
+      this.root.querySelectorAll('[data-bs-jump-step]').forEach((btn) => {
         btn.addEventListener('click', () => {
           this.stopPlayback();
           this.activeStepIndex = Number(btn.dataset.bsJumpStep);
@@ -1501,6 +1969,9 @@ class BrickSystemStudio {
     range.value = String(idx);
     label.textContent = `Step ${step.stepNumber} / ${allSteps.length}`;
     banner.textContent = `Bag ${bag.bagNumber} (${bag.title}) · Step ${step.stepNumber} · Layer ${step.layerY + 1}`;
+    this.root.querySelectorAll('[data-bs-bag-card]').forEach((card) => {
+      card.classList.toggle('is-active', Number(card.dataset.bsBagCard) === bag.bagNumber);
+    });
     callout.innerHTML = `
       <strong>Step ${step.stepNumber} parts (Layer ${step.layerY + 1}):</strong>
       <div class="bs-step-parts">
@@ -1534,6 +2005,7 @@ class BrickSystemStudio {
     this.isPlayingSteps = true;
     this.root.querySelector('[data-bs-step-play]').textContent = 'Pause';
     this.updateBagStepUI();
+    const intervalMs = Math.round(1100 / (this.playbackSpeed || 1));
     this.playTimer = setInterval(() => {
       if (this.activeStepIndex >= total - 1) {
         this.stopPlayback();
@@ -1541,7 +2013,7 @@ class BrickSystemStudio {
       }
       this.activeStepIndex += 1;
       this.updateBagStepUI();
-    }, 1100);
+    }, intervalMs);
   }
 
   stopPlayback() {
@@ -1561,6 +2033,163 @@ class BrickSystemStudio {
       return bag ? bag.bricks : [];
     }
     return this.project.bricks;
+  }
+
+  setPrintViewMode(nextView) {
+    this.printViewMode = nextView === '3d' ? '3d' : '2d';
+    this.root.querySelectorAll('[data-bs-print-view]').forEach((btn) => {
+      btn.setAttribute('aria-pressed', String(btn.dataset.bsPrintView === this.printViewMode));
+    });
+    const canvas2d = this.root.querySelector('[data-bs-bed-canvas]');
+    const canvas3d = this.root.querySelector('[data-bs-bed-3d-canvas]');
+    const flipBtn = this.root.querySelector('[data-bs-print-flip]');
+    const tooltip = this.root.querySelector('[data-bs-bed-tooltip]');
+    tooltip.hidden = true;
+
+    if (this.printViewMode === '3d') {
+      canvas2d.hidden = true;
+      canvas3d.hidden = false;
+      flipBtn.hidden = false;
+      if (!this.printThree) this.initPrintThree();
+      this.syncPrintThreeScene(true);
+    } else {
+      canvas2d.hidden = false;
+      canvas3d.hidden = true;
+      flipBtn.hidden = true;
+      this.drawPrintBedCanvas();
+    }
+  }
+
+  initPrintThree() {
+    const canvas3d = this.root.querySelector('[data-bs-bed-3d-canvas]');
+    if (!canvas3d) return;
+    try {
+      const sceneKit = createScene(canvas3d, {
+        THREE,
+        fov: 40,
+        near: 0.5,
+        far: 1500,
+        clearColor: 0x0f141c,
+      });
+      const { scene, camera } = sceneKit;
+      camera.position.set(140, 130, 160);
+
+      const controls = new OrbitControls(camera, canvas3d);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.08;
+      controls.minDistance = 20;
+      controls.maxDistance = 600;
+
+      scene.add(new THREE.HemisphereLight(0xf8fafc, 0x334155, 1.05));
+      const key = new THREE.DirectionalLight(0xffffff, 1.25);
+      key.position.set(120, 180, 140);
+      scene.add(key);
+      const under = new THREE.DirectionalLight(0x93c5fd, 0.65);
+      under.position.set(-100, -140, -90);
+      scene.add(under);
+
+      const bedGroup = new THREE.Group();
+      const meshGroup = new THREE.Group();
+      scene.add(bedGroup);
+      scene.add(meshGroup);
+
+      this.printThree = { sceneKit, controls, bedGroup, meshGroup, lastKey: '' };
+
+      const tick = () => {
+        this.printRafId = requestAnimationFrame(tick);
+        if (document.hidden || this.mode !== 'print' || this.printViewMode !== '3d' || !this.printThree) return;
+        this.printThree.sceneKit.syncSize();
+        this.printThree.controls.update();
+        this.printThree.sceneKit.renderer.render(this.printThree.sceneKit.scene, this.printThree.sceneKit.camera);
+      };
+      tick();
+    } catch {
+      this.printThree = null;
+      this.setPrintViewMode('2d');
+      this.setStatus('3D mesh inspector unavailable — showing 2D bed layout.');
+    }
+  }
+
+  disposeGroupChildren(group) {
+    while (group.children.length) {
+      const child = group.children[0];
+      group.remove(child);
+      child.traverse?.((node) => {
+        if (node.geometry) node.geometry.dispose();
+        if (node.material) {
+          if (Array.isArray(node.material)) node.material.forEach((m) => m.dispose());
+          else node.material.dispose();
+        }
+      });
+    }
+  }
+
+  syncPrintThreeScene(resetCam = false) {
+    if (!this.printThree || !this.activePrintData) return;
+    const { sceneKit, controls, bedGroup, meshGroup } = this.printThree;
+    sceneKit.syncSize();
+    this.disposeGroupChildren(bedGroup);
+    this.disposeGroupChildren(meshGroup);
+
+    const printer = this.activePrintData.printer || DEFAULT_PRINTER;
+    const bw = printer.build.x;
+    const bd = printer.build.y;
+
+    const bedPlane = new THREE.Mesh(
+      new THREE.PlaneGeometry(bw, bd),
+      new THREE.MeshBasicMaterial({ color: 0x16202e, side: THREE.DoubleSide })
+    );
+    bedPlane.rotation.x = -Math.PI / 2;
+    bedPlane.position.y = -0.15;
+    bedGroup.add(bedPlane);
+
+    const gridSpan = Math.max(bw, bd);
+    const grid = new THREE.GridHelper(gridSpan, Math.max(8, Math.round(gridSpan / 20)), 0x3b82f6, 0x293548);
+    bedGroup.add(grid);
+
+    const data = this.activePrintData;
+    const bodies = data.mode === 'calibration' ? data.calib?.bodies : data.bodies;
+    if (!bodies || !bodies.length) return;
+
+    for (const body of bodies) {
+      const src = body.positions;
+      const converted = new Float32Array(src.length);
+      for (let i = 0; i < src.length; i += 3) {
+        converted[i] = src[i];
+        converted[i + 1] = src[i + 2]; // Z-up -> Y-up
+        converted[i + 2] = -src[i + 1];
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(converted, 3));
+      geo.computeVertexNormals();
+      const mat = new THREE.MeshStandardMaterial({
+        color: body.color || '#a0a5a9',
+        roughness: 0.34,
+        metalness: 0.06,
+      });
+      meshGroup.add(new THREE.Mesh(geo, mat));
+    }
+
+    meshGroup.rotation.set(this.printFlipped ? Math.PI : 0, 0, 0);
+    meshGroup.position.set(0, 0, 0);
+    meshGroup.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(meshGroup);
+    if (this.printFlipped && Number.isFinite(box.min.y)) {
+      meshGroup.position.y = 4 - box.min.y;
+      meshGroup.updateMatrixWorld(true);
+    }
+
+    const viewKey = `${data.mode}:${this.activePlateIndex}:${this.printTarget}`;
+    if (resetCam || this.printThree.lastKey !== viewKey) {
+      this.printThree.lastKey = viewKey;
+      const b2 = new THREE.Box3().setFromObject(meshGroup);
+      const size = b2.getSize(new THREE.Vector3());
+      const center = b2.getCenter(new THREE.Vector3());
+      const dist = Math.max(55, Math.max(size.x, size.y, size.z) * 1.45);
+      sceneKit.camera.position.set(center.x + dist * 0.72, center.y + dist * 0.65, center.z + dist * 0.85);
+      controls.target.copy(center);
+      controls.update();
+    }
   }
 
   refreshPrint() {
@@ -1643,7 +2272,7 @@ class BrickSystemStudio {
         this.activePrintData.bodies = sprue.bodies;
         this.activePrintData.soup = sprue.soup;
         this.activePrintData.diag = diag;
-        diagBox.innerHTML = this.formatDiagPills(diag, `${sprue.gateCount} snap gates`);
+        diagBox.innerHTML = this.formatDiagPills(diag, `${sprue.gateCount} snap gates · ${plate.bedUtilizationPct}% bed`);
         noteBox.textContent = 'Break-away 1.6 mm gates hold every part in a flat model-kit runner frame so tiny 1×1 bricks never detach mid-print.';
       } else {
         const bodies = buildPlateBodies(plate, opts);
@@ -1652,12 +2281,16 @@ class BrickSystemStudio {
         this.activePrintData.bodies = bodies;
         this.activePrintData.soup = soup;
         this.activePrintData.diag = diag;
-        diagBox.innerHTML = this.formatDiagPills(diag, `~${plate.estMassG} g · ~${plate.estMinutes} min`);
+        diagBox.innerHTML = this.formatDiagPills(diag, `~${plate.estMassG} g (${plate.estFilamentM} m PLA) · ${plate.bedUtilizationPct}% bed`);
         noteBox.textContent = 'Auto-packed onto the printer bed with 4 mm part spacing. Export .3MF to preserve separate colored bodies in your slicer.';
       }
     }
 
-    this.drawPrintBedCanvas();
+    if (this.printViewMode === '3d') {
+      this.syncPrintThreeScene();
+    } else {
+      this.drawPrintBedCanvas();
+    }
   }
 
   formatDiagPills(diag, extra = '') {
@@ -1681,6 +2314,7 @@ class BrickSystemStudio {
     const ctx = canvas.getContext('2d');
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
+    this.printCanvasRects = [];
     const w = rect.width;
     const h = rect.height;
     ctx.fillStyle = '#0f141c';
@@ -1699,7 +2333,7 @@ class BrickSystemStudio {
     const toPxX = (mmX) => ox + (mmX + bedW / 2) * scale;
     const toPxY = (mmY) => oy + (bedH / 2 - mmY) * scale;
 
-    // Build plate grid
+    // Build plate grid & mm ticks
     ctx.fillStyle = '#182230';
     ctx.fillRect(ox, oy, drawW, drawH);
     ctx.strokeStyle = 'rgba(148, 163, 184, 0.16)';
@@ -1710,6 +2344,11 @@ class BrickSystemStudio {
       ctx.moveTo(px, oy);
       ctx.lineTo(px, oy + drawH);
       ctx.stroke();
+      if (x % 40 === 0) {
+        ctx.fillStyle = '#64748b';
+        ctx.font = '500 9px system-ui, sans-serif';
+        ctx.fillText(`${x}`, px + 2, oy + drawH + 11);
+      }
     }
     for (let y = 0; y <= bedH; y += 20) {
       const py = oy + y * scale;
@@ -1758,18 +2397,41 @@ class BrickSystemStudio {
   }
 
   drawPlacements2D(ctx, placements, scale, toPxX, toPxY) {
+    const pitch = SYSTEM_SPECS.studPitch * this.printScale;
     for (const p of placements) {
       const x = toPxX(p.cx - p.w / 2);
       const y = toPxY(p.cy + p.d / 2);
       const pw = p.w * scale;
       const pd = p.d * scale;
+      this.printCanvasRects.push({ x, y, pw, pd, p });
+
       ctx.fillStyle = p.colorHex || '#a0a5a9';
       ctx.fillRect(x, y, pw, pd);
       ctx.strokeStyle = '#0f172a';
       ctx.lineWidth = 1.2;
       ctx.strokeRect(x, y, pw, pd);
+
+      const part = PART_MAP[p.partId];
+      const darkText = p.colorId ? COLOR_MAP[p.colorId]?.darkText !== false : true;
+      if (part?.hasStuds && pw >= 12 && pd >= 12) {
+        ctx.strokeStyle = darkText ? 'rgba(15,23,42,0.32)' : 'rgba(248,250,252,0.45)';
+        ctx.lineWidth = 1;
+        const cols = part.studsX;
+        const rows = part.shape === 'slope' ? 1 : part.studsZ;
+        const r = Math.max(1.5, Math.min(4, pitch * scale * 0.24));
+        for (let ix = 0; ix < cols; ix++) {
+          for (let iz = 0; iz < rows; iz++) {
+            const sx = x + ((ix + 0.5) / cols) * pw;
+            const sy = y + ((iz + 0.5) / part.studsZ) * pd;
+            ctx.beginPath();
+            ctx.arc(sx, sy, r, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+        }
+      }
+
       if (pw >= 22 && pd >= 14) {
-        ctx.fillStyle = '#0f172a';
+        ctx.fillStyle = darkText ? '#0f172a' : '#f8fafc';
         ctx.font = '700 9px system-ui, sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
@@ -1790,7 +2452,8 @@ class BrickSystemStudio {
         this.setStatus('Place at least one brick before exporting a full kit bundle.');
         return;
       }
-      const { bytes, fileList } = buildCompleteKitZip(this.project, this.bom, this.bagPlan, data.opts);
+      const fullBom = buildPartsList(this.project.bricks, { bagMap: this.bagPlan.bagByBrickId });
+      const { bytes, fileList } = buildCompleteKitZip(this.project, fullBom, this.bagPlan, data.opts);
       downloadBlob(new Blob([bytes], { type: 'application/zip' }), `${slug}-brick-kit.zip`);
       this.setStatus(`Exported complete kit ZIP (${fileList.length} files).`);
       return;

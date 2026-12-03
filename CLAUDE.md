@@ -956,4 +956,4 @@ Mutopia), follow `scripts/scan-transcribe/README.md`: `fetch-imslp.mjs` download
 `omr.sh` runs Audiveris for a MusicXML draft (pitches mostly right; fix durations, 8va and key
 changes), and `zoom.py` checks each bar against the scan. Don't read noteheads by eye from scratch;
 it's far slower. Jazz standards go to `data/fake-book.json` as lead sheets.
-`scripts/scan-transcribe/morton-notes.md` tracks the unfinished Morton pieces.
+`scripts/scan-transcribe/morton-notes.md` documents the four completed Morton lead sheets.

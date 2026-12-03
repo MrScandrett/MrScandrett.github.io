@@ -21,6 +21,7 @@
   var activeVoices = [];
   var activeThermal = null;
   var activeResVoice = null;
+  var activeSpaceAudio = null;
   var oneShotCount = 0;
   var scheduledTimers = [];
 
@@ -48,7 +49,8 @@
   function syncAudioButtons() {
     var thermalOn = Boolean(activeThermal);
     var resOn = Boolean(activeResVoice);
-    var any = activeVoices.length > 0 || thermalOn || resOn || oneShotCount > 0;
+    var spaceOn = Boolean(activeSpaceAudio);
+    var any = activeVoices.length > 0 || thermalOn || resOn || spaceOn || oneShotCount > 0;
     if (stopAllBtn) stopAllBtn.disabled = !any;
 
     var thermalBtn = document.getElementById('amm-hear-thermal');
@@ -60,6 +62,10 @@
     if (resBtn) {
       resBtn.setAttribute('aria-pressed', String(resOn));
       resBtn.textContent = resOn ? 'Mute Tone' : 'Start Tone';
+    }
+    var spaceBtn = document.getElementById('amm-space-play');
+    if (spaceBtn && typeof syncSpacePlayLabel === 'function') {
+      syncSpacePlayLabel(spaceOn);
     }
   }
 
@@ -115,11 +121,36 @@
     syncAudioButtons();
   }
 
+  function stopSpaceAudio() {
+    if (activeSpaceAudio) {
+      if (activeSpaceAudio.cleanup) {
+        try { activeSpaceAudio.cleanup(); } catch (e) {}
+      }
+      if (audioCtx && activeSpaceAudio.outGain) {
+        var now = audioCtx.currentTime;
+        try {
+          activeSpaceAudio.outGain.gain.cancelScheduledValues(now);
+          activeSpaceAudio.outGain.gain.setValueAtTime(Math.max(0.0001, activeSpaceAudio.outGain.gain.value), now);
+          activeSpaceAudio.outGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.05);
+        } catch (e) {}
+      }
+      if (audioCtx && Array.isArray(activeSpaceAudio.nodes)) {
+        var stopAt = audioCtx.currentTime + 0.06;
+        activeSpaceAudio.nodes.forEach(function (node) {
+          try { if (node && node.stop) node.stop(stopAt); } catch (e) {}
+        });
+      }
+    }
+    activeSpaceAudio = null;
+    syncAudioButtons();
+  }
+
   function stopAllAudio() {
     clearScheduledTimers();
     stopVoices();
     stopThermalAudio();
     stopResAudio();
+    stopSpaceAudio();
     oneShotCount = 0;
     setStatus('Audio ready');
     syncAudioButtons();
@@ -145,7 +176,7 @@
     syncAudioButtons();
     var timer = setTimeout(function () {
       oneShotCount = Math.max(0, oneShotCount - 1);
-      if (oneShotCount === 0 && !activeThermal && !activeResVoice && activeVoices.length === 0) {
+      if (oneShotCount === 0 && !activeThermal && !activeResVoice && !activeSpaceAudio && activeVoices.length === 0) {
         setStatus('Audio ready');
       }
       syncAudioButtons();
@@ -191,6 +222,7 @@
     });
     if (tabId !== 'thermal' && activeThermal) stopThermalAudio();
     if (tabId !== 'resonance' && activeResVoice) stopResAudio();
+    if (tabId !== 'space' && activeSpaceAudio) stopSpaceAudio();
     resizeAllCanvases();
   }
 
@@ -1231,6 +1263,734 @@
     SimKit.loop(drawResonance, { el: SimKit.stage('#amm-res-canvas') });
   }
 
+  // ── Tab 5: Outer Space Sound Observatory ──────────────────────────────────
+
+  var spaceCanvas = document.getElementById('amm-space-canvas');
+  var spaceState = {
+    sourceId: 'perseus',
+    values: {
+      perseus: 1.0,
+      pulsar: 30.2,
+      ligo: 65,
+      trappist: 27,
+      plasma: 0.08
+    },
+    pulsarPresetIdx: 1, // Crab Pulsar by default
+    phase: 0,
+    chirpTimer: 0,
+    chirpDuration: 0.9,
+    transitAngles: [0, 1.1, 2.2, 3.4, 4.3, 5.1, 5.8],
+    transitFlash: 0,
+    lastTransitIndex: -1,
+    stars: []
+  };
+
+  for (var si = 0; si < 42; si++) {
+    spaceState.stars.push({
+      x: ((si * 73 + 17) % 100) / 100,
+      y: ((si * 41 + 29) % 100) / 100,
+      r: (si % 3 === 0) ? 1.5 : 0.9,
+      alpha: 0.25 + (si % 5) * 0.12
+    });
+  }
+
+  function getActiveSpaceSource() {
+    return M.COSMIC_SOURCES[spaceState.sourceId] || M.COSMIC_SOURCES.perseus;
+  }
+
+  function getSpaceParamValue() {
+    var src = getActiveSpaceSource();
+    var val = spaceState.values[src.id];
+    return typeof val === 'number' ? val : src.paramDefault;
+  }
+
+  var SUP_DIGITS = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+  function formatSciHz(hz) {
+    var parts = hz.toExponential(2).split('e');
+    var expNum = Number(parts[1]);
+    var sign = expNum < 0 ? '⁻' : '';
+    var digits = String(Math.abs(expNum)).split('').map(function (d) { return SUP_DIGITS[Number(d)] || d; }).join('');
+    return parts[0] + ' × 10' + sign + digits + ' Hz';
+  }
+
+  function getSpaceMetrics() {
+    var id = spaceState.sourceId;
+    var val = getSpaceParamValue();
+    var src = getActiveSpaceSource();
+
+    if (id === 'perseus') {
+      var trueHz = src.baseFreqHz / val;
+      var audHz = M.shiftByOctaves(trueHz, src.shiftOctaves);
+      var pitch = M.freqToPitchInfo(audHz);
+      return {
+        trueFreqText: formatSciHz(trueHz),
+        shiftText: '+57 octaves (×2⁵⁷)',
+        audibleHz: audHz,
+        pitchText: audHz.toFixed(1) + ' Hz (' + pitch.flatName + ')',
+        subtitle: 'Real plasma ripples (' + Math.round(src.wavelengthLy * val).toLocaleString() + ' ly) shifted +57 octaves',
+        paramText: val.toFixed(2) + '×',
+        altText: 'Compare A₄ (440 Hz)'
+      };
+    }
+
+    if (id === 'pulsar') {
+      var spinHz = val;
+      var pitchP = M.freqToPitchInfo(spinHz);
+      var pulsarLabel = spinHz < 20 ? 'Sub-audible drumroll' : (spinHz.toFixed(1) + ' Hz (' + pitchP.noteName + ')');
+      return {
+        trueFreqText: spinHz.toFixed(1) + ' Hz (' + (1000 / spinHz).toFixed(1) + ' ms)',
+        shiftText: '1:1 EM beam → audio',
+        audibleHz: spinHz,
+        pitchText: pulsarLabel,
+        subtitle: 'Spinning neutron star sweeps EM pulses at ' + spinHz.toFixed(1) + ' rotations/s',
+        paramText: spinHz.toFixed(1) + ' Hz',
+        altText: 'Next Pulsar (Vela / Crab / MSP)'
+      };
+    }
+
+    if (id === 'ligo') {
+      var chirp = M.gwChirpParams(val);
+      return {
+        trueFreqText: Math.round(chirp.startHz) + ' → ' + Math.round(chirp.peakHz) + ' Hz',
+        shiftText: '1:1 spacetime strain → audio',
+        audibleHz: chirp.peakHz,
+        pitchText: 'Peak ' + Math.round(chirp.peakHz) + ' Hz (' + M.freqToPitchInfo(chirp.peakHz).noteName + ')',
+        subtitle: 'Binary black hole (' + Math.round(val) + ' M☉) chirp sweeps human bass–tenor band',
+        paramText: Math.round(val) + ' M☉',
+        altText: 'Compare A₄ (440 Hz)'
+      };
+    }
+
+    if (id === 'trappist') {
+      var oct = Math.round(val);
+      var bFreq = M.orbitalFreqHz(src.planets[0].periodDays);
+      var hFreq = M.orbitalFreqHz(src.planets[6].periodDays);
+      var bAud = M.shiftByOctaves(bFreq, oct);
+      var hAud = M.shiftByOctaves(hFreq, oct);
+      return {
+        trueFreqText: '0.62–7.66 × 10⁻⁶ Hz',
+        shiftText: '+' + oct + ' octaves (×2^' + oct + ')',
+        audibleHz: bAud,
+        pitchText: Math.round(hAud) + '–' + Math.round(bAud) + ' Hz chord',
+        subtitle: '7-planet resonance chain (8:5, 5:3, 3:2, 3:2, 4:3, 3:2) shifted +' + oct + ' octaves',
+        paramText: '+' + oct + ' oct',
+        altText: 'Play 7-Planet Chord'
+      };
+    }
+
+    // plasma (Voyager)
+    var fp = M.plasmaFrequencyHz(val);
+    var pitchPl = M.freqToPitchInfo(fp);
+    return {
+      trueFreqText: (fp / 1000).toFixed(2) + ' kHz (nₑ=' + val.toFixed(3) + ')',
+      shiftText: '1:1 EM antenna → audio',
+      audibleHz: fp,
+      pitchText: Math.round(fp) + ' Hz (' + pitchPl.noteName + ')',
+      subtitle: 'Interstellar electron density nₑ = ' + val.toFixed(3) + ' cm⁻³ rings at ' + Math.round(fp) + ' Hz',
+      paramText: val.toFixed(3) + ' cm⁻³',
+      altText: 'Compare A₄ (440 Hz)'
+    };
+  }
+
+  function syncSpacePlayLabel(isPlaying) {
+    var playBtn = document.getElementById('amm-space-play');
+    if (!playBtn) return;
+    if (spaceState.sourceId === 'ligo') {
+      playBtn.setAttribute('aria-pressed', 'false');
+      playBtn.textContent = 'Trigger Merger Chirp';
+      return;
+    }
+    playBtn.setAttribute('aria-pressed', String(Boolean(isPlaying)));
+    if (isPlaying) {
+      playBtn.textContent = 'Mute Cosmic Audio';
+    } else if (spaceState.sourceId === 'trappist') {
+      playBtn.textContent = 'Start Transit Chimes';
+    } else {
+      playBtn.textContent = 'Start Cosmic Audio';
+    }
+  }
+
+  function syncSpaceControlsConfig() {
+    var src = getActiveSpaceSource();
+    var slider = document.getElementById('amm-space-param');
+    var label = document.getElementById('amm-space-param-label');
+    if (label) label.textContent = src.paramLabel;
+    if (slider) {
+      slider.min = String(src.paramMin);
+      slider.max = String(src.paramMax);
+      slider.step = String(src.paramStep);
+      slider.value = String(getSpaceParamValue());
+    }
+  }
+
+  function updateSpaceAudioLive() {
+    if (!activeSpaceAudio || !audioCtx) return;
+    var now = audioCtx.currentTime;
+    var m = getSpaceMetrics();
+    if (activeSpaceAudio.sourceId === 'perseus' && activeSpaceAudio.oscs) {
+      activeSpaceAudio.oscs[0].frequency.setTargetAtTime(m.audibleHz, now, 0.04);
+      activeSpaceAudio.oscs[1].frequency.setTargetAtTime(m.audibleHz * 0.5, now, 0.04);
+    } else if (activeSpaceAudio.sourceId === 'pulsar') {
+      activeSpaceAudio.spinHz = getSpaceParamValue();
+      if (activeSpaceAudio.tonalOsc) {
+        activeSpaceAudio.tonalOsc.frequency.setTargetAtTime(Math.max(20, activeSpaceAudio.spinHz), now, 0.02);
+      }
+      if (activeSpaceAudio.lfoOsc) {
+        activeSpaceAudio.lfoOsc.frequency.setTargetAtTime(Math.max(2, activeSpaceAudio.spinHz), now, 0.02);
+      }
+      var blend = Math.max(0, Math.min(1, (activeSpaceAudio.spinHz - 22) / 28));
+      if (activeSpaceAudio.tickBus && activeSpaceAudio.tonalBus) {
+        activeSpaceAudio.tickBus.gain.setTargetAtTime((1 - blend) * 0.65, now, 0.03);
+        activeSpaceAudio.tonalBus.gain.setTargetAtTime(blend * 0.42, now, 0.03);
+      }
+    } else if (activeSpaceAudio.sourceId === 'plasma' && activeSpaceAudio.filter) {
+      var fp = Math.max(150, Math.min(3500, m.audibleHz));
+      activeSpaceAudio.filter.frequency.setTargetAtTime(fp, now, 0.04);
+      if (activeSpaceAudio.toneOsc) {
+        activeSpaceAudio.toneOsc.frequency.setTargetAtTime(fp, now, 0.04);
+      }
+    }
+  }
+
+  function updateSpaceReadouts() {
+    var src = getActiveSpaceSource();
+    var m = getSpaceMetrics();
+
+    var subEl = document.getElementById('amm-space-subtitle');
+    var paramOut = document.getElementById('amm-space-param-out');
+    var medEl = document.getElementById('amm-space-medium');
+    var freqEl = document.getElementById('amm-space-freq');
+    var shiftEl = document.getElementById('amm-space-shift');
+    var pitchEl = document.getElementById('amm-space-pitch');
+    var noteEl = document.getElementById('amm-space-note');
+    var altBtn = document.getElementById('amm-space-alt');
+
+    if (subEl) subEl.textContent = m.subtitle;
+    if (paramOut) paramOut.textContent = m.paramText;
+    if (medEl) medEl.textContent = src.medium;
+    if (freqEl) freqEl.textContent = m.trueFreqText;
+    if (shiftEl) shiftEl.textContent = m.shiftText;
+    if (pitchEl) pitchEl.textContent = m.pitchText;
+    if (noteEl) noteEl.textContent = src.note;
+    if (altBtn) altBtn.textContent = m.altText;
+
+    document.querySelectorAll('[data-amm-space-source]').forEach(function (btn) {
+      btn.setAttribute('aria-pressed', String(btn.dataset.ammSpaceSource === spaceState.sourceId));
+    });
+
+    syncSpacePlayLabel(Boolean(activeSpaceAudio && activeSpaceAudio.sourceId === spaceState.sourceId));
+    updateSpaceAudioLive();
+  }
+
+  function startCosmicAudio() {
+    var id = spaceState.sourceId;
+    if (id === 'ligo') {
+      stopSpaceAudio();
+      var chirp = M.gwChirpParams(getSpaceParamValue());
+      var ctx = ensureAudio();
+      var now = ctx.currentTime;
+      var dur = chirp.durationSec;
+      var osc = ctx.createOscillator();
+      var gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(chirp.startHz, now);
+      osc.frequency.exponentialRampToValueAtTime(Math.max(40, chirp.iscoHz), now + dur * 0.55);
+      osc.frequency.exponentialRampToValueAtTime(Math.min(1800, chirp.peakHz), now + dur * 0.88);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(0.28, now + dur * 0.4);
+      gain.gain.exponentialRampToValueAtTime(0.68, now + dur * 0.86);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      osc.connect(gain).connect(masterGain);
+      osc.start(now);
+      osc.stop(now + dur + 0.04);
+
+      spaceState.chirpDuration = dur;
+      spaceState.chirpTimer = 1.0;
+      oneShotCount += 1;
+      syncAudioButtons();
+      setStatus('LIGO GW chirp: ' + Math.round(chirp.startHz) + ' → ' + Math.round(chirp.peakHz) + ' Hz');
+      var t = setTimeout(function () {
+        oneShotCount = Math.max(0, oneShotCount - 1);
+        syncAudioButtons();
+        if (oneShotCount === 0 && !activeSpaceAudio) setStatus('Audio ready');
+      }, (dur + 0.08) * 1000);
+      scheduledTimers.push(t);
+      return;
+    }
+
+    if (activeSpaceAudio && activeSpaceAudio.sourceId === id) {
+      stopSpaceAudio();
+      setStatus('Audio ready');
+      return;
+    }
+
+    stopSpaceAudio();
+    var ctxA = ensureAudio();
+    var outGain = ctxA.createGain();
+    outGain.gain.value = 0.52;
+    outGain.connect(masterGain);
+
+    if (id === 'perseus') {
+      var m = getSpaceMetrics();
+      var osc1 = ctxA.createOscillator();
+      var osc2 = ctxA.createOscillator();
+      var g1 = ctxA.createGain();
+      var g2 = ctxA.createGain();
+      var filterP = ctxA.createBiquadFilter();
+      osc1.type = 'sine';
+      osc2.type = 'triangle';
+      osc1.frequency.value = m.audibleHz;
+      osc2.frequency.value = m.audibleHz * 0.5;
+      filterP.type = 'lowpass';
+      filterP.frequency.value = 900;
+      g1.gain.value = 0.45;
+      g2.gain.value = 0.25;
+      osc1.connect(g1).connect(filterP);
+      osc2.connect(g2).connect(filterP);
+      filterP.connect(outGain);
+      osc1.start();
+      osc2.start();
+      activeSpaceAudio = { sourceId: 'perseus', outGain: outGain, oscs: [osc1, osc2], nodes: [osc1, osc2] };
+      setStatus('Perseus Black Hole (+57 oct → ' + m.audibleHz.toFixed(1) + ' Hz)');
+    } else if (id === 'pulsar') {
+      var spin = getSpaceParamValue();
+      var tickBus = ctxA.createGain();
+      var tonalBus = ctxA.createGain();
+      var blend = Math.max(0, Math.min(1, (spin - 22) / 28));
+      tickBus.gain.value = (1 - blend) * 0.65;
+      tonalBus.gain.value = blend * 0.42;
+      tickBus.connect(outGain);
+      tonalBus.connect(outGain);
+
+      var tonalOsc = ctxA.createOscillator();
+      tonalOsc.type = 'sawtooth';
+      tonalOsc.frequency.value = Math.max(20, spin);
+      var toneLp = ctxA.createBiquadFilter();
+      toneLp.type = 'lowpass';
+      toneLp.frequency.value = 1800;
+      tonalOsc.connect(toneLp).connect(tonalBus);
+      tonalOsc.start();
+
+      var lfoOsc = ctxA.createOscillator();
+      lfoOsc.type = 'sine';
+      lfoOsc.frequency.value = Math.max(2, spin);
+      lfoOsc.start();
+
+      var pulseInterval = null;
+      var nextClickTime = ctxA.currentTime;
+      pulseInterval = setInterval(function () {
+        if (!activeSpaceAudio || activeSpaceAudio.sourceId !== 'pulsar') return;
+        var s = getSpaceParamValue();
+        if (s > 50) {
+          nextClickTime = ctxA.currentTime;
+          return;
+        }
+        var period = 1 / Math.max(2, s);
+        while (nextClickTime < ctxA.currentTime + 0.1) {
+          var pOsc = ctxA.createOscillator();
+          var pGain = ctxA.createGain();
+          pOsc.type = 'triangle';
+          pOsc.frequency.setValueAtTime(140, nextClickTime);
+          pOsc.frequency.exponentialRampToValueAtTime(55, nextClickTime + 0.025);
+          pGain.gain.setValueAtTime(0.0001, nextClickTime);
+          pGain.gain.exponentialRampToValueAtTime(0.65, nextClickTime + 0.003);
+          pGain.gain.exponentialRampToValueAtTime(0.0001, nextClickTime + 0.032);
+          pOsc.connect(pGain).connect(tickBus);
+          pOsc.start(nextClickTime);
+          pOsc.stop(nextClickTime + 0.036);
+          nextClickTime += period;
+        }
+      }, 25);
+
+      activeSpaceAudio = {
+        sourceId: 'pulsar',
+        outGain: outGain,
+        tonalOsc: tonalOsc,
+        lfoOsc: lfoOsc,
+        tickBus: tickBus,
+        tonalBus: tonalBus,
+        spinHz: spin,
+        nodes: [tonalOsc, lfoOsc],
+        cleanup: function () { if (pulseInterval) clearInterval(pulseInterval); }
+      };
+      setStatus('Pulsar beam: ' + spin.toFixed(1) + ' Hz');
+    } else if (id === 'trappist') {
+      activeSpaceAudio = { sourceId: 'trappist', outGain: outGain, nodes: [] };
+      setStatus('TRAPPIST-1 orbital transit chimes active');
+    } else if (id === 'plasma') {
+      var fpHz = Math.max(150, Math.min(3500, M.plasmaFrequencyHz(getSpaceParamValue())));
+      var bufSize = ctxA.sampleRate;
+      var buf = ctxA.createBuffer(1, bufSize, ctxA.sampleRate);
+      var ch = buf.getChannelData(0);
+      for (var k = 0; k < bufSize; k++) ch[k] = Math.random() * 2 - 1;
+      var noise = ctxA.createBufferSource();
+      noise.buffer = buf;
+      noise.loop = true;
+
+      var bp = ctxA.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.value = fpHz;
+      bp.Q.value = 10;
+
+      var noiseG = ctxA.createGain();
+      noiseG.gain.value = 0.45;
+      noise.connect(bp).connect(noiseG).connect(outGain);
+      noise.start();
+
+      var toneOsc = ctxA.createOscillator();
+      toneOsc.type = 'sine';
+      toneOsc.frequency.value = fpHz;
+      var toneG = ctxA.createGain();
+      toneG.gain.value = 0.22;
+      toneOsc.connect(toneG).connect(outGain);
+      toneOsc.start();
+
+      activeSpaceAudio = {
+        sourceId: 'plasma',
+        outGain: outGain,
+        filter: bp,
+        toneOsc: toneOsc,
+        nodes: [noise, toneOsc]
+      };
+      setStatus('Voyager plasma hum: ' + Math.round(fpHz) + ' Hz');
+    }
+
+    syncAudioButtons();
+  }
+
+  function triggerSpaceAltAction() {
+    var id = spaceState.sourceId;
+    var src = getActiveSpaceSource();
+    if (id === 'pulsar') {
+      spaceState.pulsarPresetIdx = (spaceState.pulsarPresetIdx + 1) % src.presets.length;
+      var preset = src.presets[spaceState.pulsarPresetIdx];
+      spaceState.values.pulsar = preset.hz;
+      var slider = document.getElementById('amm-space-param');
+      if (slider) slider.value = String(preset.hz);
+      updateSpaceReadouts();
+      setStatus(preset.name + ': ' + preset.hz + ' Hz');
+      return;
+    }
+
+    if (id === 'trappist') {
+      var oct = Math.round(getSpaceParamValue());
+      var freqs = src.planets.map(function (p) { return M.shiftByOctaves(M.orbitalFreqHz(p.periodDays), oct); });
+      var g = 0.85 / freqs.length;
+      freqs.forEach(function (hz) {
+        playTone(hz, 1.35, 'triangle', g);
+      });
+      setStatus('TRAPPIST-1 7-planet harmonic chord (+' + oct + ' oct)');
+      return;
+    }
+
+    var m = getSpaceMetrics();
+    var targetHz = Math.max(40, Math.min(3500, m.audibleHz));
+    playTone(440, 0.55, 'sine', 0.42, 0);
+    playTone(targetHz, 0.75, 'triangle', 0.45, 0.62);
+    setStatus('A4 (440 Hz) vs. ' + src.name + ' (' + Math.round(targetHz) + ' Hz)');
+  }
+
+  if (spaceCanvas) {
+    var spaceSurface = SimKit.canvas2d(spaceCanvas, { box: spaceCanvas.parentElement, dpr: 2 });
+    resizeHooks.push(spaceSurface.resize);
+
+    function drawSpace() {
+      if (activeTab !== 'space') return;
+      var ctx = spaceSurface.ctx;
+      var w = spaceSurface.width;
+      var h = spaceSurface.height;
+      ctx.clearRect(0, 0, w, h);
+
+      var cx = w * 0.5;
+      var cy = h * 0.48;
+      var id = spaceState.sourceId;
+      var val = getSpaceParamValue();
+      var motion = reducedMotion() ? 0 : 1;
+
+      // Starfield backdrop
+      spaceState.stars.forEach(function (st) {
+        ctx.fillStyle = 'rgba(226, 232, 240, ' + st.alpha + ')';
+        ctx.beginPath();
+        ctx.arc(st.x * w, st.y * h, st.r, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      if (id === 'perseus') {
+        var maxR = Math.min(w, h) * 0.44;
+        var spacing = 22 * val;
+        var count = Math.max(4, Math.ceil(maxR / spacing) + 1);
+        for (var i = 0; i < count; i++) {
+          var prog = ((i * spacing + spaceState.phase * 18 / val) % maxR) / maxR;
+          var r = 16 + prog * maxR;
+          var alpha = Math.max(0, (1 - prog) * 0.72);
+          ctx.strokeStyle = 'rgba(94, 234, 212, ' + alpha.toFixed(2) + ')';
+          ctx.lineWidth = 2.6 - prog * 1.5;
+          ctx.beginPath();
+          ctx.arc(cx, cy, r, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        // Central black hole & accretion glow
+        var glow = ctx.createRadialGradient(cx, cy, 6, cx, cy, 26);
+        glow.addColorStop(0, 'rgba(251, 146, 60, 0.95)');
+        glow.addColorStop(0.5, 'rgba(56, 189, 248, 0.35)');
+        glow.addColorStop(1, 'rgba(2, 6, 23, 0)');
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 26, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#020617';
+        ctx.beginPath();
+        ctx.arc(cx, cy, 9, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#e2e8f0';
+        ctx.font = '700 11px system-ui, sans-serif';
+        ctx.fillText('PERSEUS CLUSTER · SOUND WAVES IN HOT PLASMA', 16, 20);
+        ctx.fillStyle = '#5eead4';
+        ctx.font = '600 11px "IBM Plex Mono", monospace';
+        ctx.fillText('λ ≈ ' + Math.round(30000 * val).toLocaleString() + ' ly · T ≈ ' + (9.8 * val).toFixed(1) + ' Myr · ×2⁵⁷ → ' + (466.1 / val).toFixed(1) + ' Hz (B♭4)', 16, h - 12);
+      } else if (id === 'pulsar') {
+        var spinHz = val;
+        var visSpeed = Math.min(0.45, 0.03 + Math.log10(spinHz) * 0.09);
+        var theta = spaceState.phase * visSpeed * 8;
+        var beamLen = Math.min(w, h) * 0.42;
+
+        // Magnetic dipole loops
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.25)';
+        ctx.lineWidth = 1.4;
+        [-1, 1].forEach(function (side) {
+          ctx.beginPath();
+          ctx.ellipse(cx + Math.cos(theta + Math.PI / 2) * side * 24, cy - 16 + Math.sin(theta + Math.PI / 2) * side * 24, 24, 15, theta, 0, Math.PI * 2);
+          ctx.stroke();
+        });
+
+        // Two rotating lighthouse cones
+        [0, Math.PI].forEach(function (off) {
+          var a = theta + off;
+          ctx.fillStyle = 'rgba(94, 234, 212, 0.26)';
+          ctx.beginPath();
+          ctx.moveTo(cx, cy - 16);
+          ctx.lineTo(cx + Math.cos(a - 0.16) * beamLen, cy - 16 + Math.sin(a - 0.16) * beamLen);
+          ctx.lineTo(cx + Math.cos(a + 0.16) * beamLen, cy - 16 + Math.sin(a + 0.16) * beamLen);
+          ctx.closePath();
+          ctx.fill();
+        });
+
+        ctx.fillStyle = '#f8fafc';
+        ctx.beginPath();
+        ctx.arc(cx, cy - 16, 10, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Bottom pulse train trace
+        var traceY = h - 34;
+        var pulses = Math.max(3, Math.min(34, Math.round(spinHz / 12 + 2)));
+        ctx.strokeStyle = '#fbbf24';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        for (var px = 18; px <= w - 18; px += 2) {
+          var u = (px - 18) / (w - 36);
+          var ph = (u * pulses - spaceState.phase * 0.9) % 1;
+          if (ph < 0) ph += 1;
+          var spike = Math.exp(-Math.pow((ph - 0.5) * 10, 2)) * 20;
+          var py = traceY - spike;
+          if (px === 18) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+
+        ctx.fillStyle = '#e2e8f0';
+        ctx.font = '700 11px system-ui, sans-serif';
+        ctx.fillText('NEUTRON STAR PULSAR LIGHTHOUSE', 16, 20);
+        ctx.fillStyle = '#fde68a';
+        ctx.font = '600 11px "IBM Plex Mono", monospace';
+        ctx.fillText(spinHz < 20 ? 'Rhythm (' + spinHz.toFixed(1) + ' Hz): distinct beats' : 'Pitch (' + spinHz.toFixed(1) + ' Hz): pulses fuse into tone', 16, h - 10);
+      } else if (id === 'ligo') {
+        var chirp = M.gwChirpParams(val);
+        var merging = spaceState.chirpTimer > 0;
+        var progM = merging ? (1 - spaceState.chirpTimer) : ((spaceState.phase * 0.28) % 1);
+        var sep = Math.max(8, 52 * (1 - progM * 0.84));
+        var orbitAng = spaceState.phase * (1.2 + progM * 7);
+
+        // Quadrupole spiral ripples
+        ctx.strokeStyle = 'rgba(167, 139, 250, 0.35)';
+        ctx.lineWidth = 1.8;
+        for (var ring = 1; ring <= 4; ring++) {
+          var rr = 28 + ((ring * 32 + spaceState.phase * 22) % 128);
+          ctx.beginPath();
+          ctx.ellipse(cx, cy - 16, rr, rr * 0.72, orbitAng * 0.25, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        var bh1x = cx + Math.cos(orbitAng) * sep;
+        var bh1y = cy - 16 + Math.sin(orbitAng) * sep * 0.58;
+        var bh2x = cx - Math.cos(orbitAng) * sep;
+        var bh2y = cy - 16 - Math.sin(orbitAng) * sep * 0.58;
+
+        [ [bh1x, bh1y], [bh2x, bh2y] ].forEach(function (pos) {
+          ctx.fillStyle = '#020617';
+          ctx.strokeStyle = '#c084fc';
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.arc(pos[0], pos[1], 10, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        });
+
+        // Bottom chirp waveform
+        var baseY = h - 32;
+        ctx.strokeStyle = '#5eead4';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        for (var gx = 18; gx <= w - 18; gx += 2) {
+          var t = (gx - 18) / (w - 36);
+          var env = t < 0.85 ? Math.pow(t / 0.85, 1.35) : Math.exp(-(t - 0.85) * 20);
+          var instFreq = 3 + Math.pow(t, 2.2) * 26;
+          var gy = baseY + Math.sin(t * instFreq * Math.PI * 2 - spaceState.phase * 2) * env * 18;
+          if (gx === 18) ctx.moveTo(gx, gy);
+          else ctx.lineTo(gx, gy);
+        }
+        ctx.stroke();
+
+        ctx.fillStyle = '#e2e8f0';
+        ctx.font = '700 11px system-ui, sans-serif';
+        ctx.fillText('LIGO BINARY BLACK HOLE MERGER (' + Math.round(val) + ' M☉)', 16, 20);
+        ctx.fillStyle = '#c084fc';
+        ctx.font = '600 11px "IBM Plex Mono", monospace';
+        ctx.fillText('Chirp sweep: ' + Math.round(chirp.startHz) + ' Hz → ' + Math.round(chirp.peakHz) + ' Hz (1:1 audible spacetime wave)', 16, h - 9);
+
+        if (merging && motion) {
+          spaceState.chirpTimer = Math.max(0, spaceState.chirpTimer - (1 / (60 * spaceState.chirpDuration)));
+        }
+      } else if (id === 'trappist') {
+        var planets = M.COSMIC_SOURCES.trappist.planets;
+        var octShift = Math.round(val);
+        var maxOrb = Math.min(w, h) * 0.41;
+
+        // Transit detection line (right horizontal axis)
+        ctx.strokeStyle = spaceState.transitFlash > 0 ? 'rgba(250, 204, 21, 0.85)' : 'rgba(148, 163, 184, 0.35)';
+        ctx.lineWidth = spaceState.transitFlash > 0 ? 2.4 : 1.2;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(cx + maxOrb + 10, cy);
+        ctx.stroke();
+
+        // Red dwarf star
+        var starGrad = ctx.createRadialGradient(cx, cy, 2, cx, cy, 15);
+        starGrad.addColorStop(0, '#fef08a');
+        starGrad.addColorStop(0.5, '#ef4444');
+        starGrad.addColorStop(1, 'rgba(239, 68, 68, 0)');
+        ctx.fillStyle = starGrad;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 15, 0, Math.PI * 2);
+        ctx.fill();
+
+        planets.forEach(function (pl, idx) {
+          var r = 24 + idx * ((maxOrb - 24) / (planets.length - 1));
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.arc(cx, cy, r, 0, Math.PI * 2);
+          ctx.stroke();
+
+          var prevA = spaceState.transitAngles[idx];
+          var dTheta = (0.048 / pl.periodDays) * motion;
+          var nextA = prevA + dTheta;
+          if (Math.floor(nextA / (Math.PI * 2)) > Math.floor(prevA / (Math.PI * 2))) {
+            spaceState.transitFlash = 1;
+            spaceState.lastTransitIndex = idx;
+            if (activeSpaceAudio && activeSpaceAudio.sourceId === 'trappist') {
+              var hz = M.shiftByOctaves(M.orbitalFreqHz(pl.periodDays), octShift);
+              playTone(hz, 0.42, 'sine', 0.28);
+            }
+          }
+          spaceState.transitAngles[idx] = nextA;
+
+          var px = cx + Math.cos(nextA) * r;
+          var py = cy + Math.sin(nextA) * r;
+          ctx.fillStyle = pl.color;
+          ctx.beginPath();
+          ctx.arc(px, py, idx === spaceState.lastTransitIndex && spaceState.transitFlash > 0.2 ? 6.5 : 4.5, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        ctx.fillStyle = '#e2e8f0';
+        ctx.font = '700 11px system-ui, sans-serif';
+        ctx.fillText('TRAPPIST-1 SEVEN-PLANET RESONANCE CHAIN', 16, 20);
+        ctx.fillStyle = '#fde68a';
+        ctx.font = '600 11px "IBM Plex Mono", monospace';
+        ctx.fillText('Period ratios: 8:5 · 5:3 · 3:2 · 3:2 · 4:3 · 3:2  (+' + octShift + ' octaves)', 16, h - 12);
+        spaceState.transitFlash = Math.max(0, spaceState.transitFlash - 0.06);
+      } else {
+        // Plasma (Voyager)
+        var fpHz = M.plasmaFrequencyHz(val);
+        var midY = cy - 12;
+        var cyclesP = 2 + (fpHz / 500);
+        // Electron dots oscillating longitudinally
+        for (var eIdx = 0; eIdx < 24; eIdx++) {
+          var exBase = 28 + (eIdx * (w - 56)) / 23;
+          var dx = Math.sin(eIdx * 0.65 - spaceState.phase * 2.2) * 8;
+          var ey = midY + ((eIdx % 3) - 1) * 28 + Math.cos(eIdx + spaceState.phase) * 4;
+          ctx.fillStyle = eIdx % 2 === 0 ? '#38bdf8' : '#5eead4';
+          ctx.beginPath();
+          ctx.arc(exBase + dx, ey, 4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        // Electric plasma wave
+        ctx.strokeStyle = '#fbbf24';
+        ctx.lineWidth = 2.3;
+        ctx.beginPath();
+        for (var wx = 18; wx <= w - 18; wx += 2) {
+          var u = (wx - 18) / (w - 36);
+          var wy = midY + Math.sin(u * cyclesP * Math.PI * 2 - spaceState.phase * 3) * 26;
+          if (wx === 18) ctx.moveTo(wx, wy);
+          else ctx.lineTo(wx, wy);
+        }
+        ctx.stroke();
+
+        ctx.fillStyle = '#e2e8f0';
+        ctx.font = '700 11px system-ui, sans-serif';
+        ctx.fillText('VOYAGER INTERSTELLAR PLASMA OSCILLATIONS (122 AU)', 16, 20);
+        ctx.fillStyle = '#7dd3fc';
+        ctx.font = '600 11px "IBM Plex Mono", monospace';
+        ctx.fillText('fₚ = 8980 √' + val.toFixed(3) + ' = ' + Math.round(fpHz) + ' Hz (EM wave in ionized gas)', 16, h - 12);
+      }
+
+      if (motion) spaceState.phase += 0.04;
+    }
+
+    document.querySelectorAll('[data-amm-space-source]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        stopSpaceAudio();
+        spaceState.sourceId = btn.dataset.ammSpaceSource;
+        syncSpaceControlsConfig();
+        updateSpaceReadouts();
+      });
+    });
+
+    var spaceSlider = document.getElementById('amm-space-param');
+    if (spaceSlider) {
+      spaceSlider.addEventListener('input', function () {
+        spaceState.values[spaceState.sourceId] = Number(spaceSlider.value);
+        updateSpaceReadouts();
+      });
+    }
+
+    var spacePlayBtn = document.getElementById('amm-space-play');
+    if (spacePlayBtn) {
+      spacePlayBtn.addEventListener('click', startCosmicAudio);
+    }
+
+    var spaceAltBtn = document.getElementById('amm-space-alt');
+    if (spaceAltBtn) {
+      spaceAltBtn.addEventListener('click', triggerSpaceAltAction);
+    }
+
+    syncSpaceControlsConfig();
+    updateSpaceReadouts();
+    SimKit.loop(drawSpace, { el: SimKit.stage('#amm-space-canvas') });
+  }
+
   // ── Below-the-Fold Studio Launchers ───────────────────────────────────────
 
   document.querySelectorAll('[data-launch-tab]').forEach(function (btn) {
@@ -1255,6 +2015,12 @@
         if (ts) ts.value = String(thermState.tempK);
         updateThermalReadouts();
       }
+      if (btn.dataset.launchSpace) {
+        stopSpaceAudio();
+        spaceState.sourceId = btn.dataset.launchSpace;
+        syncSpaceControlsConfig();
+        updateSpaceReadouts();
+      }
       var studio = document.getElementById('amm-studio');
       if (studio) studio.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
@@ -1263,7 +2029,7 @@
   // ── Interactive Cosmic Frequency Ladder ───────────────────────────────────
 
   var ladderGrid = document.getElementById('amm-ladder-grid');
-  var selectedRungIdx = 9; // CO2 molecular bond by default
+  var selectedRungIdx = 0; // Perseus black hole wave by default
 
   function renderLadderInspector() {
     var rung = M.FREQUENCY_LADDER[selectedRungIdx] || M.FREQUENCY_LADDER[0];
@@ -1363,8 +2129,10 @@
 
   var solvedProblems = new Set();
   var practiceBadge = document.getElementById('amm-practice-score');
+  var problemNodes = document.querySelectorAll('[data-amm-problem]');
+  var totalProblems = problemNodes.length;
 
-  document.querySelectorAll('[data-amm-problem]').forEach(function (box) {
+  problemNodes.forEach(function (box) {
     var id = box.dataset.ammProblem;
     var expected = Number(box.dataset.answer);
     var tol = Number(box.dataset.tol || 0.05);
@@ -1397,7 +2165,7 @@
           fb.textContent = 'Not quite—check the units or use the hint.';
           fb.className = 'amm-feedback err';
         }
-        if (practiceBadge) practiceBadge.textContent = solvedProblems.size + ' / 4 solved';
+        if (practiceBadge) practiceBadge.textContent = solvedProblems.size + ' / ' + totalProblems + ' solved';
       });
     }
   });
@@ -1405,7 +2173,9 @@
   var QUIZ_EXPLAINS = {
     1: 'Higher frequency means more wave cycles per second, which we hear as a higher pitch without changing amplitude.',
     2: 'Electrons occupy discrete energy levels, so atoms emit and absorb light only at specific quantized photon frequencies.',
-    3: 'As temperature rises, thermal energy breaks rigid crystal order into fast, random kinetic collisions—noise rather than a pure note.'
+    3: 'As temperature rises, thermal energy breaks rigid crystal order into fast, random kinetic collisions—noise rather than a pure note.',
+    4: 'Space is a near-vacuum, yet galaxy clusters contain hot ionized gas dense enough to carry real acoustic pressure ripples over millions of years.',
+    5: 'GW150914 swept spacetime strain from 35 Hz to 250 Hz in 0.2 s—directly inside the 20–20,000 Hz human hearing band at 1:1 speed.'
   };
 
   document.querySelectorAll('.amm-quiz-options[data-q]').forEach(function (group) {

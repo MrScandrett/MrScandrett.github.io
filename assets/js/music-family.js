@@ -80,7 +80,7 @@
   var SCIENCE = [
     { file: 'lessons/physics/waves-and-sound/physics-of-music.html', label: 'Physics of Music' },
     { file: 'lessons/physics/waves-and-sound/binaural-beats.html', label: 'Binaural Beats' },
-    { file: 'lessons/physics/waves-and-sound/do-atoms-make-music.html', label: 'Do Atoms Make Music?' },
+    { file: 'lessons/physics/waves-and-sound/do-atoms-make-music.html', label: 'Atoms & Space Music' },
     { file: 'lessons/technical-elements/audio-engineering/cymatics.html', label: 'Cymatics' }
   ];
 
