@@ -173,6 +173,7 @@
           ledgerYs(p.d, clef).forEach(ly2 => out.push(`<line x1="${f(x - 0.35)}" x2="${f(x + HEAD + 0.35)}" y1="${f(ly2)}" y2="${f(ly2)}" class="hs-ledger"/>`));
           out.push(MN.glyph('quarter', f(x), f(y), S, 'hs-head'));
           if (a != null) out.push(MN.glyph(ACC[a], f(x - 1.15), f(y), S));
+          if (MN.preferredHead && opts.decorate !== false) out.push(MN.preferredHead({ l: p.letter, a: p.alt, o: p.octave }, f(x + HEAD / 2), f(y), 1, S, 'mn-nhead'));
         }
         xs.push(x); ry.push(yr); ly.push(yl);
         x += gap;

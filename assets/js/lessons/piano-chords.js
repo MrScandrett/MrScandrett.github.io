@@ -1701,8 +1701,15 @@ document.addEventListener('DOMContentLoaded', function () {
      is [{absIndex, dur, dotted}]. opts.showLabels prints the letter name
      under each note; opts.onNoteClick(index) makes every notehead clickable;
      opts.currentIndex highlights one note (the playback cursor). */
+  // Note names / colours: staffs drawn here redraw when the student changes them.
+  var pcStaffHosts = [];
+  if (window.MusicNotation && window.MusicNotation.onPreferencesChange) window.MusicNotation.onPreferencesChange(function () {
+    pcStaffHosts.forEach(function (c) { if (c.isConnected && c._pcRedraw) c._pcRedraw(); });
+  });
+  function remember(container, fn) { container._pcRedraw = fn; if (pcStaffHosts.indexOf(container) === -1) pcStaffHosts.push(container); }
   function renderStaff(container, notes, opts) {
     opts = opts || {};
+    remember(container, function () { renderStaff(container, notes, opts); });
     var MN = window.MusicNotation, space = 14, hs = space / 2;
     var cellW = Math.max(42, opts.cellWidth || 54);
     var spelled = notes.map(function(n) { return n.spelling ? MN.parsePitch(n.spelling) : MN.fromMidi(n.absIndex + 60); });
@@ -1722,6 +1729,8 @@ document.addEventListener('DOMContentLoaded', function () {
       // and explicitly cancel an earlier accidental at the same written pitch.
       if(pitch.a || spelled.slice(0,i).some(function(prev){return prev.l===pitch.l && prev.o===pitch.o && prev.a;})) svg += MN.accidental(pitch.a,x-26,y,space);
       svg += '<g class="mn-note">' + MN.note(x,y,space,n.dur||1,!!n.dotted,step<4,'',step%2===0) + '</g>';
+      // Reading quizzes stay plain: a lettered head would give the answer away.
+      if (MN.preferredHead && !opts.plain) svg += MN.preferredHead(pitch, x, y, n.dur || 1, space, 'mn-nhead');
       if (/^[1-5]$/.test(String(n.finger || ''))) svg += '<text class="pc-note-label pc-fingering" x="' + x + '" y="' + (height-30) + '">' + n.finger + '</text>';
       if(opts.showLabels) svg += '<text class="pc-note-label" x="' + x + '" y="' + (height-10) + '">' + MN.escape(n.spelling || PT.noteLabel(n.absIndex)) + '</text>';
       svg += '</g>';
@@ -1751,7 +1760,7 @@ document.addEventListener('DOMContentLoaded', function () {
       }
     });
     var idx = Number(Object.keys(readActive)[0]);
-    if (readStaff) renderStaff(readStaff, [{ absIndex: idx, dur: 1 }], { showLabels: false, cellWidth: 90 });
+    if (readStaff) renderStaff(readStaff, [{ absIndex: idx, dur: 1 }], { showLabels: false, cellWidth: 90, plain: true });
     if (readLabel) {
       var info = PC_TO_LETTER[PT.mod12(idx)];
       var step = diatonicStep(idx);
@@ -1777,7 +1786,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
   function nextQuizNote() {
     quizAnswer = QUIZ_POOL[Math.floor(Math.random() * QUIZ_POOL.length)];
-    if (quizStaffEl) renderStaff(quizStaffEl, [{ absIndex: quizAnswer, dur: 1 }], { cellWidth: 90 });
+    if (quizStaffEl) renderStaff(quizStaffEl, [{ absIndex: quizAnswer, dur: 1 }], { cellWidth: 90, plain: true });
     if (quizResultEl) quizResultEl.textContent = '';
   }
 
@@ -1816,6 +1825,7 @@ document.addEventListener('DOMContentLoaded', function () {
   var SHARP_ORDER = [3, 0, 4, 1, 5, 2, 6]; /* F C G D A E B */
   var FLAT_ORDER = [6, 2, 5, 1, 4, 0, 3];  /* B E A D G C F */
   function renderScaleStaff(container, rootPC, type) {
+    remember(container, function () { renderScaleStaff(container, rootPC, type); });
     var MN = window.MusicNotation, space = 14, hs = space / 2, treble = MN.clefs.treble;
     var names = spelledScale(rootPC, type);
     var pitches = names.map(function (n) { return MN.parsePitch(n); });
@@ -1848,6 +1858,7 @@ document.addEventListener('DOMContentLoaded', function () {
       if (p.a !== inForce) svg += MN.accidental(p.a, x - 27, y, space);
       current[slot] = p.a;
       svg += '<g class="mn-note">' + MN.note(x, y, space, 4, false, true, '', steps[i] % 2 === 0) + '</g>';
+      if (MN.preferredHead) svg += MN.preferredHead(p, x, y, 4, space, 'mn-nhead');
       svg += '<text class="pc-note-label pc-scale-note-name" x="' + x + '" y="' + labelY + '">' + MN.escape(MN.pitchName(p)) + '</text>';
       svg += '</g>';
     });

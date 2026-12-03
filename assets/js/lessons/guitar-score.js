@@ -33,6 +33,9 @@
 
   function render(host, notes, options = {}) {
     host._guitarScoreObserver?.disconnect();
+    host._guitarScorePrefs?.();
+    // Note names / colours: redraw this score when the student changes them.
+    host._guitarScorePrefs = MN.onPreferencesChange ? MN.onPreferencesChange(() => { if (!host.isConnected) return; lastBars = 0; draw(); }) : null;
     host.classList.add('guitar-score');
     let active = -1, lastBars = 0;
     const subdivision = Number(options.subdivision) === 2 ? 2 : 1;
@@ -94,6 +97,7 @@
             if (showAccidental) svg += MN.accidental(pitch.a, x - 23, y, space);
             // Eighth-note stems and beams are drawn together below.
             svg += subdivision === 2 ? MN.glyph('quarter', x - 7.08, y, space) : MN.note(x, y, space, 1, false, true);
+            if (MN.preferredHead) svg += MN.preferredHead(pitch, x, y, 1, space, 'mn-nhead');
             svg += text(x, Math.min(78, y - 63), n.finger || '0', 'gs-finger');
             if (!options.printCompact) svg += text(x, 216, MN.pitchName(pitch), 'gs-pitch');
             const tabY = tabTop + (5 - n.string) * tabGap;

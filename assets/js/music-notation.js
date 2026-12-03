@@ -112,6 +112,20 @@ function setNotationPreferences(next) {
   preferenceListeners.slice().forEach(function (fn) { fn(notationPreferences); });
   return notationPreferences;
 }
+/* The student's Note names / Note colors choice on any staff: draw this over a plain head (centred on cx, cy).
+   Names on: the Fake Book's lettered head (coloured if colors are on). Colors only: the head tinted by its letter.
+   Both off: nothing. Renderers redraw from onPreferencesChange. */
+function preferredHead(pitch,cx,cy,base,space,cls) {
+  if(!notationPreferences.pitchNames&&!notationPreferences.noteColors) return '';
+  var p=typeof pitch==='string'?parsePitch(pitch):pitch;
+  if(!p||typeof p.l!=='number') return '';
+  base=base||1;
+  if(notationPreferences.pitchNames) return namedHead(p,cx,cy,base,false,space,cls||'mn-nhead',notationPreferences.noteColors);
+  var col=NAME_COLORS[p.l],hollow=base>=2,rx=(base>=4?0.78:0.62)*space,ry=0.47*space;
+  return '<ellipse class="'+escape(cls||'mn-chead')+'" data-contrast-guard-skip cx="'+cx.toFixed(1)+'" cy="'+cy.toFixed(1)+'" rx="'+rx.toFixed(2)+'" ry="'+ry.toFixed(2)+'"'+
+    (base>=4?'':' transform="rotate(-20 '+cx.toFixed(1)+' '+cy.toFixed(1)+')"')+' fill="'+(hollow?'#fffdf7':col)+'" stroke="'+col+'" stroke-width="'+((hollow?0.2:0.06)*space).toFixed(2)+'"/>';
+}
+function notationDecorated() { return !!(notationPreferences.pitchNames||notationPreferences.noteColors); }
 function onNotationPreferences(fn) { if (typeof fn==='function') preferenceListeners.push(fn); return function(){ preferenceListeners=preferenceListeners.filter(function (item){return item!==fn;}); }; }
 function spellPattern(rootPitch, semitones, letterOffsets) {
   var tonic=typeof rootPitch==='string'?parsePitch(rootPitch):rootPitch;
@@ -140,7 +154,7 @@ function note(x,y,space,beats,dotted,up,cls,onLine) {
   if(dotted)out+='<circle cx="'+(x+headWidth/2+.45*space)+'" cy="'+(y-(onLine ? .5 : 0)*space)+'" r="'+(.16*space)+'" fill="currentColor"/>';
   return out;
 }
-root.MusicNotation={clefs:CLEFS,glyph:glyph,clef:clef,accidental:accidental,ledgerSteps:ledgerSteps,parsePitch:parsePitch,fromMidi:fromMidi,writtenOctave:writtenOctave,pitchName:pitchName,pitchNameWithOctave:pitchNameWithOctave,pitchClass:pitchClass,solfegeName:solfegeName,solfegeColor:solfegeColor,solfegeColors:SOLFEGE_COLORS.slice(),namedHead:namedHead,namedHeadColors:NAME_COLORS.slice(),preferences:notationPreferences,setPreferences:setNotationPreferences,onPreferencesChange:onNotationPreferences,spellPattern:spellPattern,duration:duration,note:note,escape:escape};
+root.MusicNotation={clefs:CLEFS,glyph:glyph,clef:clef,accidental:accidental,ledgerSteps:ledgerSteps,parsePitch:parsePitch,fromMidi:fromMidi,writtenOctave:writtenOctave,pitchName:pitchName,pitchNameWithOctave:pitchNameWithOctave,pitchClass:pitchClass,solfegeName:solfegeName,solfegeColor:solfegeColor,solfegeColors:SOLFEGE_COLORS.slice(),namedHead:namedHead,namedHeadColors:NAME_COLORS.slice(),preferences:notationPreferences,preferredHead:preferredHead,decorated:notationDecorated,setPreferences:setNotationPreferences,onPreferencesChange:onNotationPreferences,spellPattern:spellPattern,duration:duration,note:note,escape:escape};
 if (typeof document !== 'undefined') document.addEventListener('DOMContentLoaded', function(){
   document.querySelectorAll('[data-mn-clef]').forEach(function(el){
     el.innerHTML=clef(el.dataset.mnClef,Number(el.dataset.mnX||0),Number(el.dataset.mnBottom),Number(el.dataset.mnSpace));

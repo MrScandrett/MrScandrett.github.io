@@ -84,6 +84,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   keySel.addEventListener('change', () => { state.key = keySel.value; draw(); });
+  if (MN.onPreferencesChange) MN.onPreferencesChange(draw);
   fingerBox.addEventListener('change', draw);
   const syncStudent = () => { $('[data-hs-for]').textContent = studentIn.value.trim() ? `for ${studentIn.value.trim()}` : ''; };
   studentIn.addEventListener('input', syncStudent);

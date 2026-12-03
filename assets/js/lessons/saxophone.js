@@ -72,7 +72,12 @@
     later(()=>{if(ticket===generation){say('Phrase complete. Try counting it yourself.');host?.querySelectorAll('.active').forEach(n=>n.classList.remove('active'));}},(start-ctx.currentTime+cursor*beat)*1000);
   }
   const cursorLabel=(notes,i)=>notes.slice(0,i).reduce((s,n)=>s+n.beats,1);
+  // Note names / colours: every staff drawn here redraws when the student changes them.
+  const staffHosts = new Set();
+  if (MN.onPreferencesChange) MN.onPreferencesChange(() => { staffHosts.forEach(h => { if (h.isConnected) staff(h, h._sxNotes, h._sxNames); }); try { chart(); } catch (e) { /* not built yet */ } });
   function staff(host, notes, names=true) {
+    if (!host) return;
+    host._sxNotes = notes; host._sxNames = names; staffHosts.add(host);
     const space=14, bottom=112, width=Math.max(340,100+notes.length*58), height=160;
     let svg=`<svg xmlns="http://www.w3.org/2000/svg" class="sax-staff" viewBox="0 0 ${width} ${height}" role="img" aria-label="Written treble staff in four-four: ${notes.map(n=>(n.pitch||'rest')+' for '+n.beats+' beats').join(', ')}">`;
     for(let l=0;l<5;l++)svg+=`<line x1="8" x2="${width-8}" y1="${bottom-l*space}" y2="${bottom-l*space}"/>`;
@@ -86,6 +91,7 @@
         MN.ledgerSteps(step).forEach(s=>{svg+=`<line x1="${x-12}" x2="${x+12}" y1="${bottom-s*space/2}" y2="${bottom-s*space/2}"/>`;});
         if(p.a || notes.slice(0,i).some(prev=>prev.pitch && MN.parsePitch(prev.pitch).l===p.l && MN.parsePitch(prev.pitch).o===p.o && MN.parsePitch(prev.pitch).a))svg+=MN.accidental(p.a,x-24,y,space);
         svg+=MN.note(x,y,space,n.beats,false,step<4,'',step%2===0);
+        if(MN.preferredHead)svg+=MN.preferredHead(p,x,y,n.beats,space,'mn-nhead');
       }else svg+=MN.glyph('restQuarter',x-7,bottom-2*space,space);
       if(names)svg+=`<text x="${x}" y="145">${n.pitch||'rest'}</text>`;
       svg+='</g>';beats+=n.beats;
@@ -211,7 +217,7 @@
         svg+=`<g class="sx-staff-note" data-midi="${n.midi}" role="button" tabindex="0" aria-current="${current}" aria-label="Choose written ${name}: ${fingeringCode(n.variants[0].keys)}"><rect class="sx-staff-note-hit" x="${x-(compact?19:24)}" y="5" width="${compact?38:48}" height="112" rx="5"/>`;
         MN.ledgerSteps(step).forEach(s=>{svg+=`<line class="sx-dictionary-ledger" x1="${x-14}" x2="${x+14}" y1="${bottom-s*space/2}" y2="${bottom-s*space/2}"/>`;});
         if(parsed.a)svg+=MN.accidental(parsed.a,x-20,y,space);
-        svg+=MN.note(x,y,space,4,false,step<4,'',step%2===0)+`<text class="sx-staff-note-name" x="${x}" y="116">${name}</text></g>`;
+        svg+=MN.note(x,y,space,4,false,step<4,'',step%2===0)+(MN.preferredHead?MN.preferredHead(parsed,x,y,4,space,'mn-nhead'):'')+`<text class="sx-staff-note-name" x="${x}" y="116">${name}</text></g>`;
       });
       return svg+'</svg>';
     }).join('');
