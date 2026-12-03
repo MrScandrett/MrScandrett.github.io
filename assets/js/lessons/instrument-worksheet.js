@@ -58,7 +58,12 @@
     const past = [], future = [];
     const snap = () => JSON.stringify(sheet);
     function save() {
-      try { localStorage.setItem(STORE, JSON.stringify(sheet)); } catch (e) { /* private mode */ }
+      try {
+        localStorage.setItem(STORE, JSON.stringify(sheet));
+        saveWarning.hidden = true;
+      } catch {
+        saveWarning.hidden = false;
+      }
       document.dispatchEvent(new CustomEvent('instrument-worksheet-count', {
         detail: { count: sheet.items.length, stations: sheet.items.filter(i => i.t === 'station').map(i => i.id) }
       }));
@@ -222,6 +227,10 @@
     const printBtn = button('ist-btn ist-btn-main', '🖨 Print', sbar);
     const linkBtn = button('ist-btn', '🔗 Copy link', sbar);
     const clearBtn = button('ist-btn', 'Start over', sbar);
+
+    const saveWarning = el('p', 'iws-save-warning', 'Saved for this session only. Use Copy link or Print to keep your worksheet.', paperWrap);
+    saveWarning.setAttribute('role', 'status');
+    saveWarning.hidden = true;
 
     const sbar2 = el('div', 'iws-sheet-bar is-second', null, paperWrap);
     const titleField = el('label', 'iws-field is-title', null, sbar2);
@@ -558,7 +567,7 @@
       el('p', null, S.instrumentName + ' lesson · ' + location.hostname.replace(/^www\./, '') + location.pathname.replace(/^.*\/lessons\//, '/lessons/'), pfoot).dataset.part = 'foot';
       // A long sheet's link outgrows a small QR code; then the code opens the lesson instead.
       if (window.QR && sheet.items.length) {
-        const url = shareUrl(true);
+        const url = shareUrl();
         let qr = null, what = 'this worksheet';
         try { qr = window.QR.encode(url, 'L'); } catch (e) {
           try { qr = window.QR.encode(url.replace(/#.*$/, '#stations'), 'M'); what = 'this lesson'; } catch (e2) { qr = null; }
@@ -744,13 +753,13 @@
     });
 
     /* ------------------------------------------------------------- link, print, start over */
-    function shareUrl(publicSite) {
+    function shareUrl() {
       const h = location.hostname, local = !h || h === 'localhost' || h === '127.0.0.1' || location.protocol === 'file:';
-      const base = publicSite && local ? 'https://mrscandrett.github.io' + location.pathname.replace(/^.*?(\/lessons\/)/, '$1') : location.origin + location.pathname;
+      const base = local ? 'https://mrscandrett.github.io' + location.pathname.replace(/^.*?(\/lessons\/)/, '$1') : location.origin + location.pathname;
       return base + '#worksheet=' + W.encodeSheet(sheet);
     }
     linkBtn.addEventListener('click', async () => {
-      const url = shareUrl(false);
+      const url = shareUrl();
       try { await navigator.clipboard.writeText(url); toast('Link copied: it opens this worksheet, edits and all, on any device.'); }
       catch (e) { window.prompt('Copy this link', url); }
     });

@@ -149,6 +149,17 @@
     const rail = el('nav', 'ist-rail', null, root);
     rail.setAttribute('aria-label', instName + ' stations');
     const homeBtn = button('ist-btn ist-home', '☰ All stations', rail);
+    const jump = el('select', 'ist-jump ist-btn', null, rail);
+    jump.setAttribute('aria-label', 'Jump to station');
+    jump.add(new Option('Jump to station…', ''));
+    for (const stage of Core.STAGES) {
+      const members = stations.filter(s => s.stage === stage.id);
+      if (!members.length) continue;
+      const group = el('optgroup', '', null, jump);
+      group.label = stage.name;
+      members.forEach(s => group.append(new Option(s.num + '. ' + s.label, s.id)));
+    }
+    jump.addEventListener('change', () => { if (jump.value) open(jump.value); });
     const dots = el('ol', 'ist-dots', null, rail);
     let lastStageDot = '';
     const dotFor = new Map();
@@ -160,6 +171,7 @@
         el('span', 'ist-dot-stage', STAGE[s.stage].icon, li).title = STAGE[s.stage].name;
       }
       const b = button('ist-dot', null, li, s.num + '. ' + s.label);
+      b.tabIndex = dotFor.size ? -1 : 0;
       b.dataset.station = s.id;
       b.title = STAGE[s.stage].name + ' · ' + s.label;
       el('span', 'ist-dot-num', String(s.num), b).setAttribute('aria-hidden', 'true');
@@ -174,6 +186,8 @@
       if (i < 0) return;
       e.preventDefault();
       const n = all[Math.max(0, Math.min(all.length - 1, i + (e.key === 'ArrowRight' ? 1 : -1)))];
+      all[i].tabIndex = -1;
+      n.tabIndex = 0;
       n.focus();
       n.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     });
@@ -249,6 +263,7 @@
     addButtons.push(addBtn);
     const inside = el('nav', 'ist-inside', null, view);
     inside.setAttribute('aria-label', 'In this station');
+    const visual = el('div', 'ist-visual', null, view);
     const body = el('div', 'ist-body', null, view);
     const links = el('aside', 'ist-links', null, view);
     links.setAttribute('aria-label', 'Connections');
@@ -307,6 +322,7 @@
       Object.keys(views).forEach(k => { views[k].hidden = k !== (name === 'station' ? 'view' : name); });
       head.hidden = name !== 'board';
       root.dataset.view = name;
+      jump.value = name === 'station' && current ? current.id : '';
       xrefBtn.setAttribute('aria-pressed', String(name === 'xref'));
       sheetBtn.setAttribute('aria-pressed', String(name === 'worksheet'));
       homeBtn.setAttribute('aria-pressed', String(name === 'board'));
@@ -387,6 +403,7 @@
     }
     function render(s) {
       const i = stations.indexOf(s), prev = stations[i - 1], next = stations[i + 1];
+      visual.replaceChildren(window.instrumentVisualGuide(s, inst));
       whereIcon.textContent = STAGE[s.stage].icon;
       whereText.textContent = '';
       el('span', 'ist-where-stage', STAGE[s.stage].name + ' · station ' + s.num + ' of ' + stations.length, whereText);
@@ -394,6 +411,7 @@
       dots.querySelectorAll('[aria-current]').forEach(d => d.removeAttribute('aria-current'));
       const dot = dotFor.get(s.id);
       if (dot) {
+        dotFor.forEach(b => { b.tabIndex = b === dot ? 0 : -1; });
         dot.setAttribute('aria-current', 'step');
         const r = dot.getBoundingClientRect(), box = dots.getBoundingClientRect();
         if (r.left < box.left || r.right > box.right) dots.scrollLeft += r.left - box.left - box.width / 2 + r.width / 2;
