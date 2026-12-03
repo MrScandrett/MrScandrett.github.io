@@ -82,7 +82,9 @@
     const nav = el('nav', 'px-nav');
     nav.setAttribute('aria-label', 'Exercises');
     const card = el('article', 'px-card');
-    main.append(nav, card);
+    const chooser = el('details', 'px-chooser');
+    chooser.append(el('summary', '', 'Choose an exercise or routine'), presetWrap, nav);
+    main.append(card);
 
     /* Worksheet: exercises the teacher adds, shown as the printed page, in print order. */
     const ws = el('section', 'px-ws');
@@ -122,7 +124,7 @@
     const paperList = el('ol', 'px-ws-list');
     paper.append(paperHead, paperList);
     ws.append(wsBar, wsEmpty, paper);
-    host.append(bar, presetWrap, routineBar, main, ws);
+    host.append(bar, chooser, main, routineBar, ws);
 
     /* ---------- Card parts (built once, filled per exercise) ---------- */
     const cardHead = el('header', 'px-card-head');
@@ -194,7 +196,7 @@
     const link = el('a', 'px-link');
     checkBox.append(checkText, masterBtn);
     details.append(howBox, checkBox);
-    card.append(cardHead, transport, score, ear, details, tip);
+    card.append(cardHead, score, transport, ear, details, tip);
 
     /* ---------- Rendering ---------- */
     const handsList = () => state.hands === 'both' ? ['rh', 'lh'] : [state.hands];
@@ -225,7 +227,7 @@
         copy.append(el('strong', '', p.label), el('span', '', p.blurb), el('span', 'px-preset-meta', steps.length + ' steps · ' + Math.round(minutes) + ' min'));
         b.append(copy);
         if (state.routine && state.routine.id === p.id) b.setAttribute('aria-pressed', 'true');
-        b.addEventListener('click', () => startRoutine(p.id));
+        b.addEventListener('click', () => { chooser.open = false; startRoutine(p.id); });
         presetRow.append(b);
       });
     }
@@ -254,7 +256,7 @@
             b.setAttribute('aria-label', e.title + ', mastered');
           }
           if (e.id === state.ex) b.setAttribute('aria-current', 'true');
-          b.addEventListener('click', () => select(e.id, { focus: true }));
+          b.addEventListener('click', () => { chooser.open = false; select(e.id, { focus: true }); });
           li.append(b);
           list.append(li);
         });
@@ -335,6 +337,8 @@
       const ex = state.current;
       const r = X.engrave(ex, MN, { label: ex.title + ', notation for both hands', names: !!prefs().pitchNames, colors: !!prefs().noteColors });
       score.innerHTML = r.svg;
+      const staff = score.querySelector('svg');
+      if (staff) staff.style.minWidth = staff.viewBox.baseVal.width * 1.35 + 'px';
       score.dataset.hands = state.hands;
       score.scrollLeft = 0;
     }
@@ -489,8 +493,9 @@
       hits.forEach(n => n.classList.add('is-on'));
       const first = hits[0];
       if (first) {
-        const box = first.getBBox ? first.getBBox() : null;
-        if (box && (box.x < score.scrollLeft + 40 || box.x > score.scrollLeft + score.clientWidth - 80)) score.scrollLeft = Math.max(0, box.x - 80);
+        const box = first.getBoundingClientRect();
+        const viewport = score.getBoundingClientRect();
+        if (box.left < viewport.left || box.right > viewport.right) score.scrollLeft += box.left - viewport.left - 40;
       }
     }
 

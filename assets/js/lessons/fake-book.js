@@ -3506,7 +3506,7 @@
     ['Hanukkah', ''], ['Passover', ''], ['New Year', ''], ['Spring', ''], ['Other seasonal songs', '']
   ]);
   var FOLK_GROUPS = [
-    ['Children’s songs & rounds', ['Round', 'Nursery song', 'French folk song']],
+    ['Children’s songs & rounds', ['Round', 'Nursery song', 'French folk song', 'Counting song', 'Sing-along']],
     ['Ballads & airs', ['Folk ballad', 'Farewell ballad', 'Ballad', 'Modal ballad', 'Scottish air']],
     ['American folk, work songs & blues', ['Railroad song', 'Fingerstyle folk', 'Work song', 'Blues folk', 'Folk blues']],
     ['Dance tunes & waltzes', ['Double jig', 'Folk waltz', 'Hora', 'Reel']]
