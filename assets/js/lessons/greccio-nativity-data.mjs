@@ -87,7 +87,7 @@ export const STATIONS = [
     id: 'francis',
     layer: '1223',
     title: 'Francis sings the Gospel',
-    view: [2.8, -2.4], look: [1.4, 1.5, -6.4],
+    view: [1.65, -4.65], look: [1.4, 1.48, -6.4],
     target: [1.4, 2.05, -6.4],
     text: [
       'Francis was a deacon, not a priest, so his part was to sing the Gospel reading, Luke’s account of the birth, and then to preach.',

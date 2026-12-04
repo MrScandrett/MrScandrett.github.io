@@ -12,6 +12,9 @@ import { createScene } from '../sim-kit-three.mjs';
 import { createRig, createPointer, mountVRButton, createPanel } from '../xr-kit.mjs';
 import { STATIONS, TIMES, PATH, CAVE, BOUNDS, LAYERS, clampToBounds, insideCave, stationsFor } from './greccio-nativity-data.mjs';
 
+import { createHumanRenderer } from '../lesson-humans.mjs';
+
+const humans = createHumanRenderer(THREE);
 const TAU = Math.PI * 2;
 const reduceMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
@@ -241,7 +244,7 @@ function makePerson(opts, flames, glowMat) {
   if (kneel) robeMesh.scale.y = 0.65;
   body.add(robeMesh);
   if (over) {
-    const o = mesh(geo('over', () => new THREE.CylinderGeometry(0.2, 0.33, 0.8, 9)), mat(over.color), 0, 0.92 + lift, 0);
+    const o = mesh(geo('over', () => new THREE.CylinderGeometry(0.2, 0.33, 0.8, 32)), surface('tan-fabric', over.color, 2, 2, .003), 0, 0.92 + lift, 0);
     body.add(o);
     if (over.stripe) {
       const s1 = mesh(geo('stripe', () => new THREE.BoxGeometry(0.035, 0.78, 0.02)), mat(over.stripe), -0.1, 0.92 + lift, 0.27);
@@ -251,7 +254,7 @@ function makePerson(opts, flames, glowMat) {
     }
   }
   if (cloak) {
-    const c = mesh(geo('cloak', () => new THREE.CylinderGeometry(0.24, 0.36, 1.05, 9, 1, true, Math.PI * 0.15, Math.PI * 1.7)), mat(cloak, { side: THREE.DoubleSide }), 0, 0.82 + lift, 0);
+    const c = mesh(geo('cloak', () => new THREE.CylinderGeometry(0.24, 0.36, 1.05, 32, 1, true, Math.PI * 0.15, Math.PI * 1.7)), mat(cloak, { side: THREE.DoubleSide }), 0, 0.82 + lift, 0);
     c.rotation.y = Math.PI;
     body.add(c);
   }
@@ -260,28 +263,21 @@ function makePerson(opts, flames, glowMat) {
     b.rotation.x = Math.PI / 2;
     body.add(b);
   }
-  const torso = mesh(geo('torso', () => new THREE.SphereGeometry(0.2, 9, 6)), mat(over ? over.color : cloak || robe), 0, 1.24 + lift, 0);
+  const torso = mesh(geo('torso', () => new THREE.SphereGeometry(0.2, 24, 16)), surface('tan-fabric', over ? over.color : cloak || robe, 2, 2, .003), 0, 1.24 + lift, 0);
   torso.scale.set(1.05, 0.85, 0.8);
   body.add(torso);
-  const head = mesh(geo('head', () => new THREE.SphereGeometry(0.115, 12, 9)), mat(skin, { flatShading: false }), 0, 1.5 + lift, 0.01);
+  const head = humans.createHead({ skin, hair, scalp: hood || veil ? 'covered' : tonsure ? 'tonsure' : 'crop',
+    profile: opts.profile ?? (tonsure ? 1 : veil ? -1 : 0) });
+  head.position.set(0, 1.5 + lift, 0.01);
   body.add(head);
   if (hood) {
     const h = mesh(geo('hood', () => new THREE.SphereGeometry(0.15, 10, 8, 0, TAU, 0, Math.PI * 0.62)), mat(robe, { side: THREE.DoubleSide }), 0, 1.51 + lift, -0.02);
-    h.rotation.x = -0.35;
+    h.rotation.x = -0.9;
     body.add(h);
   } else if (veil) {
     const h = mesh(geo('veil', () => new THREE.SphereGeometry(0.145, 10, 8, 0, TAU, 0, Math.PI * 0.7)), mat(veil, { side: THREE.DoubleSide }), 0, 1.52 + lift, -0.025);
-    h.rotation.x = -0.45;
+    h.rotation.x = -1.05;
     body.add(h);
-  } else {
-    const cap = mesh(geo('hair', () => new THREE.SphereGeometry(0.122, 10, 6, 0, TAU, 0, Math.PI * 0.5)), mat(hair), 0, 1.51 + lift, -0.005);
-    cap.rotation.x = -0.25;
-    body.add(cap);
-    if (tonsure) {
-      const top = mesh(geo('crown-skin', () => new THREE.CircleGeometry(0.07, 12)), mat(skin), 0, 1.625 + lift, -0.02);
-      top.rotation.x = -Math.PI / 2 - 0.25;
-      body.add(top);
-    }
   }
   if (crown) {
     const cr = mesh(geo('crown', () => new THREE.CylinderGeometry(0.11, 0.1, 0.09, 8, 1, true)), mat(crown, { metalness: 0.7, roughness: 0.35, side: THREE.DoubleSide }), 0, 1.64 + lift, 0);
@@ -289,13 +285,28 @@ function makePerson(opts, flames, glowMat) {
   }
 
   // Arms pivot at the shoulders; userData.arms lets the loop gesture with them.
-  const armGeo = geo('arm', () => new THREE.CapsuleGeometry(0.05, 0.42, 3, 6).translate(0, -0.24, 0));
-  const handGeo = geo('hand', () => new THREE.SphereGeometry(0.045, 8, 6));
+  const armGeo = geo('sleeve', () => {
+    // Sleeve follows the deltoid and elbow, then falls into folds at the cuff.
+    const outline = [[.047, -.46], [.055, -.44], [.047, -.414], [.058, -.39],
+      [.053, -.36], [.06, -.31], [.057, -.265], [.063, -.24], [.059, -.22],
+      [.07, -.16], [.076, -.095], [.079, -.045], [.069, 0], [.045, .031], [.002, .044]];
+    const sleeve = new THREE.LatheGeometry(outline.map(([r, y]) => new THREE.Vector2(r, y)), 20);
+    const vertices = sleeve.attributes.position;
+    for (let i = 0; i < vertices.count; i++) {
+      const y = vertices.getY(i);
+      const angle = Math.atan2(vertices.getZ(i), vertices.getX(i));
+      const fold = 1 + .055 * Math.cos(6 * angle + 3 * y);
+      vertices.setXYZ(i, vertices.getX(i) * fold, y, vertices.getZ(i) * fold + Math.max(0, -.22 - y) * .32);
+    }
+    sleeve.computeVertexNormals();
+    return sleeve;
+  });
   const arms = [-1, 1].map(side => {
     const pivot = new THREE.Group();
     pivot.position.set(side * 0.21, 1.33 + lift, 0);
-    const arm = mesh(armGeo, mat(over ? over.color : cloak || robe));
-    const hand = mesh(handGeo, mat(skin), 0, -0.5, 0);
+    const arm = mesh(armGeo, surface('tan-fabric', over ? over.color : cloak || robe, 2, 2, .003));
+    const hand = humans.createHand(side, mat(skin, { flatShading: false }));
+    hand.position.set(0, -.45, .075);
     pivot.add(arm, hand);
     pivot.userData.hand = hand;
     body.add(pivot);
@@ -320,7 +331,7 @@ function makePerson(opts, flames, glowMat) {
     flame.position.y = torch ? 0.58 : 0.2;
     item.add(flame);
     flames.push({ sprite: flame, size, phase: Math.random() * 100 });
-    item.position.y = -0.5;
+    item.position.set(0, -.51, .085);
     item.rotation.x = 1.0;              // stay upright against the raised forearm
     Rt.add(item);
   }
@@ -713,6 +724,7 @@ function mount(root) {
     const woman = rand() < 0.5;
     const child = rand() < 0.18;
     const opts = {
+      profile: i % 3 - 1,
       robe: robes[Math.floor(rand() * robes.length)],
       skin: ['#c4946c', '#b88660', '#d2a37f'][Math.floor(rand() * 3)],
       hair: ['#2c2018', '#4a3626', '#6b5440', '#1e1915'][Math.floor(rand() * 4)],
@@ -784,7 +796,14 @@ function mount(root) {
   const babyGeo = geo('baby', () => new THREE.CapsuleGeometry(0.1, 0.28, 4, 8));
   const glowChild = mesh(babyGeo, new THREE.MeshStandardMaterial({ color: '#fff4d6', emissive: '#ffd27a', emissiveIntensity: 1.4 }), 0, 0.9, -8.3);
   glowChild.rotation.z = Math.PI / 2;
-  const glowHead = mesh(geo('baby-head', () => new THREE.SphereGeometry(0.09, 10, 8)), glowChild.material, 0.27, 0.92, -8.3);
+  const infantHead = humans.createHead({ skin: '#d6a782', scalp: 'covered', profile: -1, infant: true, size: .16 });
+  infantHead.rotation.set(-1.0, 0, -Math.PI / 2);
+  infantHead.position.set(.26, .93, 0);
+  const glowHead = infantHead.clone();
+  glowHead.material = infantHead.material.clone();
+  glowHead.material.emissive.set('#ffcb8a');
+  glowHead.material.emissiveIntensity = .65;
+  glowHead.position.z = -8.3;
   const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowMat.map, color: '#ffe4a0', blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.8 }));
   halo.scale.setScalar(1.8);
   halo.position.set(0, 1.0, -8.3);
@@ -806,7 +825,7 @@ function mount(root) {
   const child = new THREE.Group();
   const swaddle = mesh(babyGeo, mat('#f1ead8', { flatShading: false }), 0, 0.9, 0);
   swaddle.rotation.z = Math.PI / 2;
-  child.add(swaddle, mesh(geo('baby-head', () => new THREE.SphereGeometry(0.09, 10, 8)), mat('#d6a782', { flatShading: false }), 0.27, 0.92, 0));
+  child.add(swaddle, infantHead);
   child.position.set(0, 0, -8.3);
   laterGroup.add(child);
   addLater(makePerson({ robe: '#8c7b5c', cloak: '#5e4e36', hair: '#3a2a1e', staff: true, pose: 'down' }, flames, glowMat), -3.1, -7.3, 0, -8.3);
