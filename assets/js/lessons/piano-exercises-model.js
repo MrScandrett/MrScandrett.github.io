@@ -1220,7 +1220,107 @@
       }
     });
     out.push('</svg>');
-    return { svg: out.join(''), width, height };
+    // bars: x of each inner bar line (where a printed sheet may start a new system);
+    // lead: width of the clef + key signature that a new system repeats.
+    return { svg: out.join(''), width, height, bars, lead: timeX - 4 };
+  }
+
+  /* ---- Printed worksheet layout -------------------------------------------------------------
+     A worksheet is read from a music stand, so a long exercise is never shrunk to the paper:
+     it is cut at bar lines into as many systems as it needs (each later system starts again
+     with the clef and key), and every exercise on the sheet shares one staff size, the
+     largest that still fits the sheet on the fewest pages without dropping below 0.75 (a
+     staff about 8 mm tall, the size of printed piano music). Sizes are CSS px on US Letter
+     inside lesson-print.css's margins (7.23 × 9.76 in), narrowed to fit A4 too and with room
+     for browser headers. */
+  const SHEET = { width: 670, height: 900, head: 50, item: 30, goal: 20, gap: 16, sysGap: 10, min: 0.75, max: 1.25, step: 0.05 };
+  function segWidth(r, a, b) { return (b - a) + (a > 0 ? r.lead : 0); }
+  function breakSystems(r, limit) {
+    const cuts = [0, ...(r.bars || []).filter(c => c > 1 && c < r.width - 1).sort((x, y) => x - y)];
+    const fits = (a, b) => segWidth(r, a, b) <= limit + 0.5;
+    // Fewest systems first (greedy: each takes as many bars as fit; a bar wider than the
+    // line still gets a system of its own and is scaled down later).
+    let k = 0;
+    for (let a = 0; ;) {
+      k++;
+      if (fits(a, r.width)) break;
+      const after = cuts.filter(c => c > a);
+      const ok = after.filter(c => fits(a, c));
+      const next = ok.length ? ok[ok.length - 1] : after[0];
+      if (next == null) break;
+      a = next;
+    }
+    if (k < 2) return [[0, r.width]];
+    // Then the same number of systems, as even as they can be: the cuts that make the
+    // widest system narrowest (linear partition over the bar lines).
+    const ends = [...cuts.slice(1), r.width], n = ends.length;
+    let best = ends.map((e, i) => ({ w: segWidth(r, 0, e), from: -1, i }));
+    for (let j = 2; j <= k; j++) {
+      best = ends.map((e, i) => {
+        let pick = { w: Infinity, from: -1, i };
+        for (let p = 0; p < i; p++) {
+          if (!best[p] || best[p].w === Infinity) continue;
+          const w = Math.max(best[p].w, segWidth(r, ends[p], e));
+          if (w < pick.w) pick = { w, from: p, i, prev: best[p] };
+        }
+        return pick;
+      });
+    }
+    const segs = [];
+    for (let node = best[n - 1], end = r.width; node; node = node.prev) {
+      const start = node.from < 0 ? 0 : ends[node.from];
+      segs.unshift([start, end]); end = start;
+      if (node.from < 0) break;
+    }
+    return segs.length === k ? segs : [[0, r.width]];
+  }
+  function planSheet(rs, scale, o) {
+    const items = rs.map(r => {
+      const segs = breakSystems(r, o.width / scale);
+      const widest = Math.max(...segs.map(([a, b]) => segWidth(r, a, b)));
+      const sc = Math.min(scale, o.width / widest);
+      const sysH = r.height * sc;
+      return { segs, scale: sc, sysH };
+    });
+    // Pages break between systems, never inside one, and a title stays with its first system.
+    let pages = 1, used = o.head;
+    items.forEach(it => {
+      it.segs.forEach((seg, i) => {
+        const h = i ? o.sysGap + it.sysH : o.gap + o.item + (o.goals ? o.goal : 0) + it.sysH;
+        if (used + h > o.height) { pages++; used = h - (i ? o.sysGap : o.gap); } else used += h;
+      });
+    });
+    return { scale, pages, items };
+  }
+  function layoutSheet(rs, opts) {
+    const o = Object.assign({}, SHEET, opts || {});
+    if (!rs.length) return { scale: 1, pages: 0, items: [] };
+    // Growing past the engraved size (1) is only worth it while no exercise needs another
+    // system for it: one bar per line reads worse than slightly smaller notes.
+    const base = planSheet(rs, 1, o).items.map(it => it.segs.length);
+    const plans = [];
+    for (let s = o.max; s > o.min - 1e-6; s = Math.round((s - o.step) * 100) / 100) {
+      const plan = planSheet(rs, s, o);
+      if (s <= 1 || plan.items.every((it, i) => it.segs.length <= base[i])) plans.push(plan);
+    }
+    const fewest = Math.min(...plans.map(p => p.pages));
+    return plans.find(p => p.pages === fewest);
+  }
+  /* One system of an engraved exercise as its own <svg>, drawn at `scale`: [a, b] in the
+     engraving's units; a later system shows the clef and key, then the music from bar line a. */
+  let sysId = 0;
+  function systemSvg(r, seg, scale, label) {
+    const [a, b] = seg, H = r.height, first = a <= 0;
+    const inner = r.svg.slice(r.svg.indexOf('>') + 1, r.svg.lastIndexOf('</svg>'));
+    const x0 = first ? 0 : a + 1, x1 = b >= r.width ? r.width : b + 1;
+    const lead = first ? 0 : r.lead, w = lead + (x1 - x0), id = 'pxsys' + (++sysId);
+    const n = v => Math.round(v * 100) / 100;
+    let s = '<svg class="pxs-svg pxs-system" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + n(w) + ' ' + H + '" width="' + Math.round(w * scale) + '" height="' + Math.round(H * scale) + '" role="img" aria-label="' + esc(label || 'Exercise') + '"><defs>';
+    if (lead) s += '<clipPath id="' + id + 'a"><rect x="0" y="0" width="' + n(lead) + '" height="' + H + '"/></clipPath>';
+    s += '<clipPath id="' + id + 'b"><rect x="' + n(x0) + '" y="0" width="' + n(x1 - x0) + '" height="' + H + '"/></clipPath></defs>';
+    if (lead) s += '<g clip-path="url(#' + id + 'a)">' + inner + '</g>';
+    s += '<g transform="translate(' + n(lead - x0) + ' 0)"><g clip-path="url(#' + id + 'b)">' + inner + '</g></g></svg>';
+    return s;
   }
 
   /* ---- Playback plan (the page turns this into sound) ----------------------------------- */
@@ -1245,7 +1345,7 @@
     return { notes, beat, total: end * beat, onsets: [...new Set(notes.map(n => n.t))].sort((a, b) => a - b) };
   }
 
-  const api = { KEYS, TIERS, CATEGORIES, EXERCISES, PRESETS, RHYTHMS, SCALES, keyById, exerciseById, build, routine, variantsFor, defaultVariant, earMelody, engrave, schedule, spell, voiceLead, freq };
+  const api = { KEYS, TIERS, CATEGORIES, EXERCISES, PRESETS, RHYTHMS, SCALES, keyById, exerciseById, build, routine, variantsFor, defaultVariant, earMelody, engrave, layoutSheet, systemSvg, SHEET, schedule, spell, voiceLead, freq };
   root.PianoExercises = api;
   if (typeof module === 'object' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

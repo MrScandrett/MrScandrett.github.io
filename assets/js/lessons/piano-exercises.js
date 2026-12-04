@@ -383,15 +383,19 @@
       paper.classList.toggle('show-goals', state.goals);
       paperFor.textContent = wsName.value.trim();
       paperList.innerHTML = '';
-      state.sheet.forEach((it, i) => {
+      const built = state.sheet.map(it => {
         const ex = X.build(it.ex, it.key, it.tier, it.variant);
+        return { ex, r: X.engrave(ex, MN, { label: ex.title + ' in ' + ex.keyLabel, names: !!prefs().pitchNames, colors: !!prefs().noteColors }) };
+      });
+      // One staff size for the whole sheet, long exercises wrapped at bar lines (see layoutSheet).
+      const plan = X.layoutSheet(built.map(b => b.r), { goals: state.goals });
+      paper.dataset.pages = String(plan.pages);
+      state.sheet.forEach((it, i) => {
+        const { ex, r } = built[i], lay = plan.items[i];
         const meta = X.exerciseById(it.ex);
         const vLabel = ex.variants && (ex.variants.find(v => v[0] === ex.variant) || [])[1];
-        const r = X.engrave(ex, MN, { label: ex.title + ' in ' + ex.keyLabel, names: !!prefs().pitchNames, colors: !!prefs().noteColors });
         const li = el('li', 'px-ws-item');
-        li.dataset.printKeep = '';
         li.draggable = true;
-        li.style.setProperty('--w', r.width + 'px');
         const top = el('div', 'px-ws-top');
         const name = el('span', 'px-ws-name');
         name.append(el('b', '', (i + 1) + '. ' + ex.title), document.createTextNode('\u2003' + [vLabel, ex.title.includes(ex.keyLabel) ? '' : ex.keyLabel, '♩ = ' + (it.tempo || ex.tempo)].filter(Boolean).join(' · ')));
@@ -411,7 +415,7 @@
         top.append(name, days, ctl);
         const goalLine = el('p', 'px-ws-goal', meta.goal);
         const notes = el('div', 'px-ws-notes');
-        notes.innerHTML = r.svg;
+        notes.innerHTML = lay.segs.map((seg, k) => X.systemSvg(r, seg, lay.scale, ex.title + ' in ' + ex.keyLabel + (lay.segs.length > 1 ? ', line ' + (k + 1) + ' of ' + lay.segs.length : ''))).join('');
         li.append(top, goalLine, notes);
         li.addEventListener('dragstart', e => { li.classList.add('is-drag'); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', String(i)); });
         li.addEventListener('dragend', () => li.classList.remove('is-drag'));
@@ -446,7 +450,7 @@
     wsNamesIn.addEventListener('change', () => setPref('pitchNames', wsNamesIn.checked));
     wsColorsIn.addEventListener('change', () => setPref('noteColors', wsColorsIn.checked));
     if (MN.onPreferencesChange) MN.onPreferencesChange(p => { wsNamesIn.checked = !!p.pitchNames; wsColorsIn.checked = !!p.noteColors; renderSheet(); if (state.current && !state.current.interactive && score.isConnected) drawScore(); });
-    wsGoalsIn.addEventListener('change', () => { state.goals = wsGoalsIn.checked; save(); paper.classList.toggle('show-goals', state.goals); });
+    wsGoalsIn.addEventListener('change', () => { state.goals = wsGoalsIn.checked; save(); renderSheet(); });
     wsName.addEventListener('input', () => { paperFor.textContent = wsName.value.trim(); });
     wsClear.addEventListener('click', () => {
       if (!confirm('Take all ' + state.sheet.length + ' exercises off the worksheet?')) return;

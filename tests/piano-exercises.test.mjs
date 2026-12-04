@@ -206,3 +206,37 @@ test('worksheet note help: colored heads and named heads', () => {
   const both = X.engrave(ex, MN, { names: true, colors: true }).svg;
   assert.match(both, /fill="#e0244f"|stroke="#e0244f"/, 'colored named heads');
 });
+
+test('printed worksheet: readable staff size, wrapped at bar lines, sized to the page count', () => {
+  const S = X.SHEET;
+  const pool = [];
+  for (const { key, e, tier, variant } of everyCase()) {
+    if (e.interactive || key.id.length > 2 || pool.some(p => p.id === e.id && p.tier === tier)) continue;
+    pool.push({ id: e.id, tier, r: X.engrave(X.build(e.id, key.id, tier, variant), MN) });
+  }
+  for (const n of [1, 2, 4, 8, 16]) {
+    const rs = pool.slice(0, n * 3).filter((_, i) => i % 3 === 0).map(p => p.r);
+    const plan = X.layoutSheet(rs);
+    assert.ok(plan.scale >= S.min && plan.scale <= S.max, `${n}: sheet scale ${plan.scale} in range`);
+    plan.items.forEach((it, i) => {
+      const r = rs[i];
+      assert.equal(it.segs[0][0], 0, 'starts at the beginning');
+      assert.equal(it.segs[it.segs.length - 1][1], r.width, 'ends at the final bar line');
+      it.segs.forEach(([a, b], k) => {
+        if (k) assert.equal(a, it.segs[k - 1][1], 'systems follow on with nothing missing');
+        if (a > 0) assert.ok(r.bars.includes(a), 'systems start at a bar line');
+        const svg = X.systemSvg(r, [a, b], it.scale, 'x');
+        const w = Number(svg.match(/ width="(\d+)"/)[1]);
+        assert.ok(w <= S.width + 1, `${n}: system ${k + 1} (${w}px) fits the paper`);
+        assert.ok(!/NaN|undefined/.test(svg));
+      });
+      // One bar per line is never the price of bigger notes.
+      if (it.scale > 1) assert.ok(it.segs.length <= X.layoutSheet([r], { max: 1 }).items[0].segs.length);
+    });
+    // The fewest pages any readable size allows.
+    assert.ok(plan.pages <= X.layoutSheet(rs, { max: S.min }).pages, `${n}: no extra pages`);
+  }
+  // A short sheet gets bigger notes than a long one.
+  const one = X.layoutSheet([pool[0].r]), many = X.layoutSheet(pool.slice(0, 16).map(p => p.r));
+  assert.ok(one.scale > many.scale, `1 exercise (${one.scale}) prints larger than 16 (${many.scale})`);
+});

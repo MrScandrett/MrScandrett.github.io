@@ -2,7 +2,7 @@
 
 Status: **draft-for-review**
 
-This metadata-only draft organizes 539 public lessons and classifies 17 supporting pages. It does not alter lesson HTML, simulations, or existing lesson artwork.
+This metadata-only draft organizes 540 public lessons and classifies 17 supporting pages. It does not alter lesson HTML, simulations, or existing lesson artwork.
 
 ## Organizing Principles
 
@@ -634,7 +634,7 @@ Theme: **Computing & Digital Creation** · Accent: `#7046b3` · Secondary: `#087
 
 # Volume VI — Visual Design, Communication & Human Systems
 
-Theme: **Arts, Communication & Society** · Accent: `#8a3f55` · Secondary: `#a3782f` · 150 lessons
+Theme: **Arts, Communication & Society** · Accent: `#8a3f55` · Secondary: `#a3782f` · 151 lessons
 
 ## Visual Art & Design (DES)
 
@@ -815,19 +815,20 @@ Theme: **Arts, Communication & Society** · Accent: `#8a3f55` · Secondary: `#a3
 - **BIB-19** — Ezekiel: God’s Presence & a People Renewed
 - **BIB-20** — Lamentations: Grief, Prayer & Persistent Hope
 - **BIB-21** — Daniel: Faithfulness in Exile
-- **BIB-22** — The World of Jesus
-- **BIB-23** — Jesus’ Ministry: The Kingdom Arrives
-- **BIB-24** — Jesus' Parables Lab
-- **BIB-25** — Holy Week: The Final Days of Jesus
-- **BIB-26** — Acts: Jerusalem to the Nations
-- **BIB-27** — Paul's Missionary Journeys
-- **BIB-28** — The Epistles: Gospel Communities in Practice
-- **BIB-29** — Job: Suffering, Wisdom & Faithful Speech
-- **BIB-30** — Proverbs: Depth, Beauty & Context
-- **BIB-31** — Psalms: Learning to Pray the Whole Life
-- **BIB-32** — Revelation: Witness, Worship & New Creation
-- **BIB-33** — The Sermon on the Mount
-- **BIB-34** — The Lord’s Prayer: Words with a History
+- **BIB-22** — The Birth of Jesus and the First Nativity Scene
+- **BIB-23** — The World of Jesus
+- **BIB-24** — Jesus’ Ministry: The Kingdom Arrives
+- **BIB-25** — Jesus' Parables Lab
+- **BIB-26** — Holy Week: The Final Days of Jesus
+- **BIB-27** — Acts: Jerusalem to the Nations
+- **BIB-28** — Paul's Missionary Journeys
+- **BIB-29** — The Epistles: Gospel Communities in Practice
+- **BIB-30** — Job: Suffering, Wisdom & Faithful Speech
+- **BIB-31** — Proverbs: Depth, Beauty & Context
+- **BIB-32** — Psalms: Learning to Pray the Whole Life
+- **BIB-33** — Revelation: Witness, Worship & New Creation
+- **BIB-34** — The Sermon on the Mount
+- **BIB-35** — The Lord’s Prayer: Words with a History
 
 # Supporting Pages
 
