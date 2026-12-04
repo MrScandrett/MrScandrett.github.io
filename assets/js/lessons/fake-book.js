@@ -3500,7 +3500,7 @@
   }
 
   // ---- library
-  var LIBRARY_CATEGORIES = ['Traditional & folk', 'Hymns & spirituals', 'Classical themes', 'Seasonal songs', 'Early popular & ragtime', 'Jazz standards', 'Jazz practice charts', 'Original exercises'];
+  var LIBRARY_CATEGORIES = ['Traditional & folk', 'Hymns & spirituals', 'Classical themes', 'Seasonal songs', 'Early popular & ragtime', 'Jazz standards', 'Jazz practice charts', 'Original exercises', 'Instrument warm-ups'];
   var SEASONAL_GROUPS = new Map([
     ['Christmas (Sacred)', '✝️'], ['Christmas (Secular)', '🎅'],
     ['Hanukkah', ''], ['Passover', ''], ['New Year', ''], ['Spring', ''], ['Other seasonal songs', '']
@@ -3526,7 +3526,7 @@
   STYLE_GROUPS['Jazz standards'] = STYLE_GROUPS['Jazz practice charts'] = JAZZ_GROUPS;
   var GENRE_SHORT = { 'Traditional & folk': 'Folk', 'Hymns & spirituals': 'Hymns', 'Classical themes': 'Classical',
     'Seasonal songs': 'Seasonal', 'Early popular & ragtime': 'Ragtime', 'Jazz standards': 'Jazz standards',
-    'Jazz practice charts': 'Jazz practice', 'Original exercises': 'Exercises' };
+    'Jazz practice charts': 'Jazz practice', 'Original exercises': 'Exercises', 'Instrument warm-ups': 'Warm-ups' };
   var libOpenGroups = new Set(), libFiltering = false;   // panels a search opened aren't remembered
   var libQuery = '', libLevel = '', libGenre = '', libHas = { lyrics: false, melody: false }, libraryCategories = [];
   var libListSort = { col: 'title', dir: 1 };
