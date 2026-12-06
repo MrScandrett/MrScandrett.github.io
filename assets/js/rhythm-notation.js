@@ -164,6 +164,8 @@ function drawRhythm(id, signature, lanes, caption, opts = {}) {
   if (img) {
     img.src = built.uri;
     img.alt = caption;
+    // Lets CSS scale the score past its drawn size without stretching it (full screen).
+    img.style.setProperty('--rv-ar', (built.width / built.height).toFixed(4));
   }
   const cap = figure.querySelector('figcaption');
   if (cap) cap.textContent = caption;

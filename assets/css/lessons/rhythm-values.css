@@ -1044,12 +1044,323 @@ html[data-theme="vaporwave"] .rv-shell {
   gap: 12px;
 }
 
-[data-creation-app]:is(:fullscreen, .creation-app-expanded) .rhythm-score img {
-  max-height: 180px;
+/* Full screen Fruit Beats: fruits, basket and score grow with the screen so the
+   class can read them from the back of the room. Sizes follow the screen height
+   (the part that runs out first on a projector); --rv-ar keeps the score's shape. */
+[data-creation-app]:is(:fullscreen, .creation-app-expanded) .rv-fruit-tip {
+  font-size: clamp(0.9rem, 2vh, 1.3rem);
 }
 
-[data-creation-app]:is(:fullscreen, .creation-app-expanded) #panel-grooves .rhythm-score img {
-  max-height: 290px;
+[data-creation-app]:is(:fullscreen, .creation-app-expanded) .rv-fruit-palette {
+  gap: clamp(8px, 1.2vw, 16px);
+}
+
+[data-creation-app]:is(:fullscreen, .creation-app-expanded) .rv-fruit-card {
+  padding: clamp(6px, 1vh, 14px) 6px;
+  border-radius: 20px;
+}
+
+[data-creation-app]:is(:fullscreen, .creation-app-expanded) .rv-fruit-palette .rv-fruit-art svg {
+  width: clamp(54px, min(11vh, 8vw), 150px);
+  height: clamp(54px, min(11vh, 8vw), 150px);
+}
+
+[data-creation-app]:is(:fullscreen, .creation-app-expanded) .rv-fruit-word {
+  font-size: clamp(0.95rem, 2.8vh, 1.9rem);
+}
+
+[data-creation-app]:is(:fullscreen, .creation-app-expanded) .rv-fruit-hint {
+  font-size: clamp(0.7rem, 1.8vh, 1.15rem);
+}
+
+[data-creation-app]:is(:fullscreen, .creation-app-expanded) .rv-fruit-basket {
+  gap: clamp(7px, 1vw, 14px);
+  padding: clamp(7px, 1vh, 12px);
+}
+
+[data-creation-app]:is(:fullscreen, .creation-app-expanded) .rv-basket-slot {
+  min-height: clamp(66px, 12vh, 160px);
+  column-gap: clamp(6px, 0.8vw, 14px);
+  padding: 6px clamp(8px, 1vw, 16px);
+}
+
+[data-creation-app]:is(:fullscreen, .creation-app-expanded) .rv-basket-slot .rv-fruit-art svg,
+[data-creation-app]:is(:fullscreen, .creation-app-expanded) .rv-basket-empty {
+  width: clamp(50px, min(9vh, 5vw), 120px);
+  height: clamp(50px, min(9vh, 5vw), 120px);
+}
+
+[data-creation-app]:is(:fullscreen, .creation-app-expanded) .rv-basket-sylls b {
+  font-size: clamp(1rem, min(3.4vh, 1.7vw), 2.3rem);
+}
+
+[data-creation-app]:is(:fullscreen, .creation-app-expanded) .rv-basket-num {
+  width: 26px;
+  height: 26px;
+  font-size: 0.9rem;
+}
+
+[data-creation-app]:is(:fullscreen, .creation-app-expanded) .rv-fruit-actions .rv-btn {
+  font-size: clamp(0.85rem, 2vh, 1.25rem);
+  padding: 0.6em 1em;
+}
+
+/* Every station: the score takes whatever height is left, so the whole studio fits
+   one screen. studio → primary → panels → open panel are a chain of 1fr rows, the
+   score wrap is the panel's growing last item, and it is a size container the image
+   fits by its own aspect ratio (--rv-ar, set by drawRhythm). */
+[data-creation-app]:is(:fullscreen, .creation-app-expanded) {
+  --rv-fs-score-min: 120px;
+  display: flex;
+  flex-direction: column;
+}
+
+[data-creation-app]:is(:fullscreen, .creation-app-expanded) .rv-primary {
+  flex: 1 1 auto;
+  min-height: 0;
+  grid-template-rows: auto auto auto minmax(0, 1fr);
+}
+
+[data-creation-app]:is(:fullscreen, .creation-app-expanded) .rv-panels {
+  display: grid;
+  min-height: 0;
+}
+
+[data-creation-app]:is(:fullscreen, .creation-app-expanded) .rv-panel:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(8px, 1.4vh, 18px);
+  min-height: 0;
+}
+
+[data-creation-app]:is(:fullscreen, .creation-app-expanded) .rv-panel > * {
+  flex: 0 0 auto;
+}
+
+[data-creation-app]:is(:fullscreen, .creation-app-expanded) .rv-panel > .rv-score-wrap {
+  flex: 1 1 0;
+  min-height: var(--rv-fs-score-min);
+  container-type: size;
+  overflow: hidden;
+}
+
+[data-creation-app]:is(:fullscreen, .creation-app-expanded) .rv-panel .rhythm-score {
+  --rv-pad: clamp(6px, 1.2vh, 16px);
+  --rv-cap: clamp(0.8rem, 2vh, 1.3rem);
+  box-sizing: border-box;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: var(--rv-pad) 12px;
+}
+
+[data-creation-app]:is(:fullscreen, .creation-app-expanded) .rv-panel .rhythm-score img {
+  /* room left for the image once the frame's padding, border and caption are taken */
+  width: min(100cqw - 30px, (100cqh - 2 * var(--rv-pad) - var(--rv-cap) * 1.4 - 12px) * var(--rv-ar, 7));
+  height: auto;
+  max-width: none;
+  max-height: none;
+}
+
+[data-creation-app]:is(:fullscreen, .creation-app-expanded) .rv-panel .rhythm-score figcaption {
+  font-size: var(--rv-cap);
+  line-height: 1.4;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Full screen, the other stations: their controls, labels and notation glyphs grow
+   with the screen height too (same idea as Fruit Beats above). */
+[data-creation-app]:is(:fullscreen, .creation-app-expanded) :is(.rv-sublabel, .rv-guide, .rv-subnote, .rv-budget-text, .rv-fraction, .rv-streak, .rv-echo-phase) {
+  font-size: clamp(0.85rem, 2vh, 1.3rem);
+}
+
+[data-creation-app]:is(:fullscreen, .creation-app-expanded) .rv-panel :is(.rv-btn-sm, .rv-treat-btn, .rv-field select) {
+  font-size: clamp(0.8rem, 1.9vh, 1.2rem);
+}
+
+[data-creation-app]:is(:fullscreen, .creation-app-expanded) .rv-field > span {
+  font-size: clamp(0.75rem, 1.7vh, 1.1rem);
+}
+
+/* Pizza & Pyramid */
+[data-creation-app]:is(:fullscreen, .creation-app-expanded) .rv-pyramid-grid {
+  gap: clamp(12px, 1.6vw, 28px);
+}
+
+[data-creation-app]:is(:fullscreen, .creation-app-expanded) .rv-rows {
+  gap: clamp(4px, 0.8vh, 10px);
+}
+
+[data-creation-app]:is(:fullscreen, .creation-app-expanded) .rv-rows .row {
+  min-height: clamp(33px, 5.4vh, 68px);
+  grid-template-columns: 6.2em minmax(0, 1fr);
+}
+
+[data-creation-app]:is(:fullscreen, .creation-app-expanded) .rv-row-name {
+  font-size: clamp(0.8rem, 2.2vh, 1.4rem);
+}
+
+[data-creation-app]:is(:fullscreen, .creation-app-expanded) .strip b {
+  font-size: clamp(18px, 4.4vh, 52px);
+  line-height: 1.45;
+}
+
+[data-creation-app]:is(:fullscreen, .creation-app-expanded) .rv-bakery {
+  gap: clamp(5px, 1vh, 12px);
+  padding: clamp(6px, 1.2vh, 16px);
+}
+
+[data-creation-app]:is(:fullscreen, .creation-app-expanded) #cookie-svg {
+  width: clamp(150px, 26vh, 360px);
+  height: clamp(150px, 26vh, 360px);
+}
+
+/* Build a Bar */
+[data-creation-app]:is(:fullscreen, .creation-app-expanded) .rv-palette {
+  gap: clamp(5px, 0.8vw, 12px);
+}
+
+[data-creation-app]:is(:fullscreen, .creation-app-expanded) .rv-tile {
+  min-height: clamp(40px, 7vh, 84px);
+  padding: 4px clamp(8px, 1vw, 16px);
+  gap: 8px;
+}
+
+[data-creation-app]:is(:fullscreen, .creation-app-expanded) .rv-glyph {
+  font-size: clamp(20px, 4.2vh, 48px);
+}
+
+[data-creation-app]:is(:fullscreen, .creation-app-expanded) .rv-tile-label,
+[data-creation-app]:is(:fullscreen, .creation-app-expanded) .rv-token-toggle,
+[data-creation-app]:is(:fullscreen, .creation-app-expanded) .rv-token-remove,
+[data-creation-app]:is(:fullscreen, .creation-app-expanded) .rv-tokens-empty {
+  font-size: clamp(0.75rem, 1.9vh, 1.2rem);
+}
+
+[data-creation-app]:is(:fullscreen, .creation-app-expanded) .rv-budget-track {
+  height: clamp(10px, 1.6vh, 20px);
+}
+
+[data-creation-app]:is(:fullscreen, .creation-app-expanded) .rv-tokens {
+  min-height: clamp(38px, 7vh, 84px);
+  gap: clamp(6px, 0.8vw, 12px);
+}
+
+[data-creation-app]:is(:fullscreen, .creation-app-expanded) .rv-token-toggle,
+[data-creation-app]:is(:fullscreen, .creation-app-expanded) .rv-token-remove {
+  min-height: clamp(26px, 5vh, 60px);
+}
+
+/* Time Signatures */
+[data-creation-app]:is(:fullscreen, .creation-app-expanded) .meter-example {
+  padding: clamp(8px, 1.6vh, 20px) clamp(12px, 1.6vw, 28px);
+  gap: clamp(14px, 2vh, 28px) clamp(22px, 3vw, 48px);
+}
+
+[data-creation-app]:is(:fullscreen, .creation-app-expanded) #written-meter {
+  font-size: clamp(2.1rem, 8vh, 5.5rem);
+}
+
+[data-creation-app]:is(:fullscreen, .creation-app-expanded) #meter-groups {
+  gap: clamp(8px, 1.2vw, 20px);
+}
+
+[data-creation-app]:is(:fullscreen, .creation-app-expanded) #meter-groups span {
+  font-size: clamp(0.92rem, 3vh, 2rem);
+  padding: 4px clamp(4px, 0.6vw, 12px);
+}
+
+/* Dots & Ties */
+[data-creation-app]:is(:fullscreen, .creation-app-expanded) .rv-lengths,
+[data-creation-app]:is(:fullscreen, .creation-app-expanded) .rv-dot-ticks {
+  max-width: min(100%, 1100px);
+}
+
+[data-creation-app]:is(:fullscreen, .creation-app-expanded) .rv-len-block {
+  font-size: clamp(0.82rem, 2.4vh, 1.6rem);
+}
+
+[data-creation-app]:is(:fullscreen, .creation-app-expanded) :is(.rv-len-base, .rv-len-ext) {
+  padding-block: clamp(7px, 2vh, 26px);
+}
+
+[data-creation-app]:is(:fullscreen, .creation-app-expanded) .rv-dot-ticks {
+  font-size: clamp(0.75rem, 1.9vh, 1.2rem);
+}
+
+/* Drum Grooves */
+[data-creation-app]:is(:fullscreen, .creation-app-expanded) #score {
+  padding: clamp(6px, 1vh, 14px);
+}
+
+[data-creation-app]:is(:fullscreen, .creation-app-expanded) #score [role="row"] {
+  grid-template-columns: 5.4em repeat(var(--steps), minmax(20px, 1fr));
+  gap: clamp(2px, 0.3vw, 5px);
+  margin-bottom: clamp(2px, 0.4vh, 6px);
+}
+
+[data-creation-app]:is(:fullscreen, .creation-app-expanded) #score strong {
+  font-size: clamp(0.78rem, 2vh, 1.3rem);
+}
+
+[data-creation-app]:is(:fullscreen, .creation-app-expanded) #score span[role="columnheader"] {
+  min-height: clamp(24px, 3.6vh, 44px);
+  font-size: clamp(0.75rem, 1.9vh, 1.25rem);
+}
+
+[data-creation-app]:is(:fullscreen, .creation-app-expanded) #score button[role="gridcell"] {
+  min-height: clamp(30px, 6vh, 72px);
+  font-size: clamp(0.82rem, 2vh, 1.3rem);
+}
+
+/* The groove score is three stacked staves (taller than wide), so in full screen it
+   sits beside the drum grid and gets the panel's whole height. */
+@media (min-width: 900px) {
+  [data-creation-app]:is(:fullscreen, .creation-app-expanded) #panel-grooves:not([hidden]) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto auto auto minmax(0, 1fr);
+    column-gap: clamp(12px, 1.6vw, 28px);
+    align-content: start;
+  }
+
+  [data-creation-app]:is(:fullscreen, .creation-app-expanded) #panel-grooves > :not(.rv-score-wrap) {
+    grid-column: 1;
+  }
+
+  [data-creation-app]:is(:fullscreen, .creation-app-expanded) #panel-grooves > .rv-score-wrap {
+    grid-column: 2;
+    grid-row: 1 / -1;
+    height: 100%;
+  }
+}
+
+/* Clap Echo */
+[data-creation-app]:is(:fullscreen, .creation-app-expanded) .rv-echo-stage {
+  gap: clamp(8px, 1.4vh, 18px);
+}
+
+[data-creation-app]:is(:fullscreen, .creation-app-expanded) .meter {
+  gap: clamp(6px, 0.8vw, 12px);
+}
+
+[data-creation-app]:is(:fullscreen, .creation-app-expanded) .meter i {
+  width: clamp(36px, 5vw, 90px);
+  height: clamp(10px, 1.6vh, 20px);
+}
+
+[data-creation-app]:is(:fullscreen, .creation-app-expanded) .rv-echo-timeline {
+  max-width: min(100%, clamp(520px, 60vw, 1000px));
+}
+
+[data-creation-app]:is(:fullscreen, .creation-app-expanded) #pad {
+  width: min(100%, clamp(380px, 50vw, 820px));
+  height: clamp(50px, 11vh, 130px);
+  font-size: clamp(1rem, 3.2vh, 2rem);
+  border-radius: 16px;
 }
 
 /* ── Editorial Hero & Section Architecture ── */
