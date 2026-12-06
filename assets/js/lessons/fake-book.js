@@ -910,7 +910,7 @@
     var cBase = baseOctave(cOut, ins.sound), wBase = baseOctave(wOut, ins.center);
     var wWant = wBase + opts.octave, wK = fitOctave(wOut, wWant, ins.range);
     // The sounding line follows the written one, so what you hear is what the sheet shows.
-    var cK = ins.range ? cBase + (wK - wBase) : cBase + opts.octave;
+    var cK = ins.range ? wK + (ws.semis - cs.semis - ins.semis) / 12 : cBase + opts.octave;
     octaves(cOut, cK); octaves(wOut, wK);
     var octaveShift = wK - wBase;                 // octaves from the original, for the second voice
     var octaveLimited = !!ins.range && wK !== wWant, octaveOut = 0;
@@ -3953,7 +3953,7 @@
     }
   }
 
-  function selectTune(id, reset) {
+  function selectTune(id, reset, practice) {
     var raw = tunes.filter(function (x) { return x.id === id; })[0] || tunes[0];
     if (!raw) return;
     var parsed;
@@ -3988,6 +3988,31 @@
       opts.key = raw.key; opts.from = 1; opts.to = tune.bars; opts.tempo = raw.tempo;
       opts.style = raw.band; opts.feel = raw.feel;
     }
+    var pathway = window.BeginnerPianoPath;
+    var step = practice && practice.has('bars') && raw.id === pathway?.tune && pathway.current?.mode ? pathway.current : null;
+    if (pathway) pathway.showGuide(step);
+    if (practice && practice.has('bars')) {
+      var bars = Number(practice.get('bars')), key = practice.get('key'), first = Number(practice.get('first'));
+      if (Number.isInteger(bars) && bars >= 1 && bars <= tune.bars && MAJOR_KEYS.includes(key)) {
+        opts.from = 1; opts.to = bars; opts.loop = true;
+        opts.instr = practice.get('part') === 'eb' ? 'eb' : 'concert';
+        opts.key = key; opts.octave = 0; opts.mode = 'all'; opts.sheetView = 'lead';
+        opts.melody = 'original'; opts.rhythm = 'written'; opts.feel = 'straight';
+        if (step) {
+          opts.mode = step.mode; opts.lead = 'piano'; opts.names = true; opts.click = 'all';
+          opts.player = 'piano'; opts.engineInst = opts.posInst = 'piano';
+          opts.showPos = opts.saxFingers = false; opts.showTab = null;
+        }
+        var tempo = Number(practice.get('tempo'));
+        if (tempo >= 30 && tempo <= 220) opts.tempo = tempo;
+        computeView();
+        var opening = view.written.find(function (event) { return event.p; });
+        if (opening && first >= 21 && first <= 108) {
+          var octaves = (first - opening.p.midi) / 12;
+          if (Number.isInteger(octaves) && Math.abs(octaves) <= 2) opts.octave = octaves;
+        }
+      }
+    }
     if (!styleFitsTune(opts.style)) opts.style = raw.band;
     if (!opts.tempo) opts.tempo = raw.tempo;
     if (!opts.feel) opts.feel = raw.feel;
@@ -4003,7 +4028,7 @@
     renderLiner(raw.liner);
     el('[data-fb-source]').textContent = raw.source + (tune.lyrics && tune.lyrics.credit ? ' Lyrics: ' + tune.lyrics.credit : '');
     el('[data-fb-live]').textContent = raw.title + ' loaded.';
-    if (history.replaceState && (!location.hash || /tune=/.test(location.hash))) history.replaceState(null, '', '#tune=' + raw.id);
+    if (!step && history.replaceState && (!location.hash || /tune=/.test(location.hash))) history.replaceState(null, '', '#tune=' + raw.id);
     if (was) play();
   }
 
@@ -6928,13 +6953,15 @@
     if (!consumeSongHandoff()) {
       var startId = (location.hash.match(/tune=([\w-]+)/) || [])[1] || opts.tune;
       if (!tunes.some(function (x) { return x.id === startId; })) startId = tunes[0].id;
-      selectTune(startId, startId !== opts.tune || !opts.key);
+      var practice = new URLSearchParams(location.hash.slice(1));
+      selectTune(startId, practice.has('bars') || startId !== opts.tune || !opts.key, practice);
     }
     root.classList.add('is-ready');
     window.addEventListener('hashchange', function () {
       if (/handoff=1/.test(location.hash) && consumeSongHandoff()) return;
       var id = (location.hash.match(/tune=([\w-]+)/) || [])[1];
-      if (id && id !== opts.tune && tunes.some(function (x) { return x.id === id; })) selectTune(id, true);
+      var params = new URLSearchParams(location.hash.slice(1));
+      if (id && (id !== opts.tune || params.has('bars')) && tunes.some(function (x) { return x.id === id; })) selectTune(id, true, params);
     });
   }).catch(function (err) {
     sheetEl.innerHTML = '<p class="fb-error">The tune library could not load (' + MN.escape(err.message) + '). Open this page from the class site or a local server.</p>';

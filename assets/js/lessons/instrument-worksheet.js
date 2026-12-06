@@ -21,7 +21,7 @@
     const inst = S.instrument;
     const P = W.PROFILES[inst] || W.PROFILES.piano;
     const pitched = P.pitched && !!MN;
-    const STORE = 'classroomos:worksheet:v1:' + inst;
+    const STORE = 'classroomos:worksheet:v1:' + (S.sheetKey || inst);
     const H = window.HanonSheet;
 
     const el = (tag, cls, text, parent) => {

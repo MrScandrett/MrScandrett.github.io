@@ -773,7 +773,484 @@
     render();
   }
 
-  /* ---------------------------------------------------------------- 08 tuning */
+  /* ---------------------------------------------------------------- 08 melakarta */
+  /* The 72 Carnatic parent scales. Sa (0) and Pa (7) are fixed; Ma is 5 or 6;
+     Ri–Ga and Dha–Ni each take 2 of the 4 semitones in their gap, in order. */
+  var MK_PAIRS = [[1, 2], [1, 3], [1, 4], [2, 3], [2, 4], [3, 4]];
+  var MK_CHAKRAS = [['Indu', 'the moon: one'], ['Netra', 'eyes: two'], ['Agni', 'the fires: three'], ['Veda', 'the Vedas: four'], ['Bana', 'Kama’s arrows: five'], ['Rutu', 'the seasons: six'],
+    ['Rishi', 'the sages: seven'], ['Vasu', 'the Vasus: eight'], ['Brahma', 'the Brahmas: nine'], ['Disi', 'the directions: ten'], ['Rudra', 'the Rudras: eleven'], ['Aditya', 'the Adityas: twelve']];
+  var MK_NAMES = ['Kanakangi', 'Ratnangi', 'Ganamurti', 'Vanaspati', 'Manavati', 'Tanarupi', 'Senavati', 'Hanumatodi', 'Dhenuka', 'Natakapriya', 'Kokilapriya', 'Rupavati',
+    'Gayakapriya', 'Vakulabharanam', 'Mayamalavagowla', 'Chakravakam', 'Suryakantam', 'Hatakambari', 'Jhankaradhvani', 'Natabhairavi', 'Keeravani', 'Kharaharapriya', 'Gourimanohari', 'Varunapriya',
+    'Mararanjani', 'Charukesi', 'Sarasangi', 'Harikambhoji', 'Dheerasankarabharanam', 'Naganandini', 'Yagapriya', 'Ragavardhini', 'Gangeyabhushani', 'Vagadheeswari', 'Shulini', 'Chalanata',
+    'Salagam', 'Jalarnavam', 'Jhalavarali', 'Navaneetam', 'Pavani', 'Raghupriya', 'Gavambhodi', 'Bhavapriya', 'Shubhapantuvarali', 'Shadvidamargini', 'Suvarnangi', 'Divyamani',
+    'Dhavalambari', 'Namanarayani', 'Kamavardhini', 'Ramapriya', 'Gamanashrama', 'Vishwambari', 'Shamalangi', 'Shanmukhapriya', 'Simhendramadhyamam', 'Hemavati', 'Dharmavati', 'Neetimati',
+    'Kantamani', 'Rishabhapriya', 'Latangi', 'Vachaspati', 'Mechakalyani', 'Chitrambari', 'Sucharitra', 'Jyotiswarupini', 'Dhatuvardhani', 'Nasikabhushani', 'Kosalam', 'Rasikapriya'];
+  var MK_SWARA = {
+    R1: 'Shuddha Ri', R2: 'Chatushruti Ri', R3: 'Shatshruti Ri', G1: 'Shuddha Ga', G2: 'Sadharana Ga', G3: 'Antara Ga', M1: 'Shuddha Ma', M2: 'Prati Ma',
+    D1: 'Shuddha Dha', D2: 'Chatushruti Dha', D3: 'Shatshruti Dha', N1: 'Shuddha Ni', N2: 'Kaisiki Ni', N3: 'Kakali Ni'
+  };
+  /* Western scales with the same steps. Modes come first; Locrian has none (its ♭5 moves Pa). */
+  var MK_WEST = [
+    [65, 'Lydian'], [29, 'Ionian (major)'], [28, 'Mixolydian'], [22, 'Dorian'], [20, 'Aeolian (natural minor)'], [8, 'Phrygian'],
+    [21, 'Harmonic minor'], [23, 'Melodic minor (rising)'], [14, 'Phrygian dominant'], [64, 'Lydian dominant'], [15, 'Double harmonic'], [57, 'Hungarian minor']
+  ];
+  function melakarta(n) {
+    var k = n - 1, half = k < 36 ? 0 : 1, rg = Math.floor((k % 36) / 6), dn = k % 6;
+    var p = MK_PAIRS[rg], q = MK_PAIRS[dn];
+    var west = MK_WEST.filter(function (w) { return w[0] === n; })[0];
+    return {
+      n: n, name: MK_NAMES[k], chakra: Math.floor(k / 6), rg: rg, ma: half, dn: dn,
+      steps: [0, p[0], p[1], 5 + half, 7, 7 + q[0], 7 + q[1]],
+      swaras: ['S', 'R' + p[0], 'G' + (p[1] - 1), 'M' + (half + 1), 'P', 'D' + q[0], 'N' + (q[1] - 1)],
+      west: west ? west[1] : null
+    };
+  }
+  function melakartaNumber(ma, rg, dn) { return 36 * ma + 6 * rg + dn + 1; }
+
+  function initMelakarta() {
+    var host = $('#mkLab'); if (!host) return;
+    var kb = new Keyboard($('#mkKb'), { low: 60, high: 84, label: 'Keyboard showing the selected Melakarta scale' });
+    var n = 29;
+    var rgLabel = function (i) { var p = MK_PAIRS[i]; return 'R' + p[0] + ' G' + (p[1] - 1); };
+    var dnLabel = function (i) { var q = MK_PAIRS[i]; return 'D' + q[0] + ' N' + (q[1] - 1); };
+    $('#mkRg').innerHTML = MK_PAIRS.map(function (p, i) { return '<button type="button" class="mm-seg-btn" data-mk-rg="' + i + '">' + rgLabel(i) + '</button>'; }).join('');
+    $('#mkMa').innerHTML = '<button type="button" class="mm-seg-btn" data-mk-ma="0">M1 shuddha (4)</button><button type="button" class="mm-seg-btn" data-mk-ma="1">M2 prati (♯4)</button>';
+    $('#mkDn').innerHTML = MK_PAIRS.map(function (q, i) { return '<button type="button" class="mm-seg-btn" data-mk-dn="' + i + '">' + dnLabel(i) + '</button>'; }).join('');
+    $('#mkWest').innerHTML = '<span class="mk-step">Find a Western scale</span>' + MK_WEST.map(function (w) {
+      return '<button type="button" class="mm-chip-btn" data-mk-go="' + w[0] + '">' + w[1] + '</button>';
+    }).join('') + '<button type="button" class="mm-chip-btn" data-mk-go="locrian">Locrian?</button>';
+
+    var grid = $('#mkGrid'), html = '';
+    [0, 1].forEach(function (half) {
+      html += '<div class="mk-half" role="grid" aria-label="Melakartas ' + (half ? '37 to 72, prati Ma (♯4)' : '1 to 36, shuddha Ma (4)') + '">' +
+        '<div class="mk-row mk-head" role="row"><span class="mk-chakra" role="columnheader">' + (half ? 'Prati Ma · M2 (♯4)' : 'Shuddha Ma · M1 (4)') + '</span>' +
+        MK_PAIRS.map(function (q, i) { return '<span role="columnheader">' + dnLabel(i) + '</span>'; }).join('') + '</div>';
+      for (var rg = 0; rg < 6; rg++) {
+        var c = half * 6 + rg;
+        html += '<div class="mk-row" role="row"><span class="mk-chakra" role="rowheader"><b>' + (c + 1) + ' ' + MK_CHAKRAS[c][0] + '</b><small>' + rgLabel(rg) + '</small></span>';
+        for (var dn = 0; dn < 6; dn++) {
+          var m = melakarta(melakartaNumber(half, rg, dn));
+          html += '<span role="gridcell"><button type="button" class="mk-cell' + (m.west ? ' is-west' : '') + '" data-mk="' + m.n + '" tabindex="-1" aria-label="' + m.n + ' ' + m.name + ': ' + m.swaras.join(' ') + (m.west ? ', same steps as ' + m.west : '') + '">' +
+            '<b>' + m.n + '</b><span class="mk-name">' + m.name + '</span></button></span>';
+        }
+        html += '</div>';
+      }
+      html += '</div>';
+    });
+    grid.innerHTML = html;
+
+    /* ---- Interactive 72-Melakarta Chakra wheel ---- */
+    var wheel = $('#mkWheel'), wheelStage = $('#mkWheelStage');
+    var cx = 560, cy = 460;
+    var R_HUB = 96, R_CHAKRA = 172, R_RG = 210, R_DN = 278, R_NUM = 314, R_LABEL = 340;
+    var SUBS = { 1: '₁', 2: '₂', 3: '₃' };
+    function sub(d) { return SUBS[d] || String(d); }
+    function pt(r, deg) {
+      var rad = deg * Math.PI / 180;
+      return [cx + r * Math.cos(rad), cy + r * Math.sin(rad)];
+    }
+    function f2(v) { return v.toFixed(2); }
+    function arcPath(rIn, rOut, deg0, deg1) {
+      var p0 = pt(rOut, deg0), p1 = pt(rOut, deg1), p2 = pt(rIn, deg1), p3 = pt(rIn, deg0);
+      var lg = Math.abs(deg1 - deg0) > 180 ? 1 : 0;
+      return 'M' + f2(p0[0]) + ',' + f2(p0[1]) +
+        ' A' + rOut + ',' + rOut + ' 0 ' + lg + ' 1 ' + f2(p1[0]) + ',' + f2(p1[1]) +
+        ' L' + f2(p2[0]) + ',' + f2(p2[1]) +
+        ' A' + rIn + ',' + rIn + ' 0 ' + lg + ' 0 ' + f2(p3[0]) + ',' + f2(p3[1]) + ' Z';
+    }
+    function outerArcPath(r, deg0, deg1) {
+      var p0 = pt(r, deg0), p1 = pt(r, deg1);
+      return 'M' + f2(p0[0]) + ',' + f2(p0[1]) + ' A' + r + ',' + r + ' 0 0 1 ' + f2(p1[0]) + ',' + f2(p1[1]);
+    }
+
+    if (wheel) {
+      var hubSvg = '<g class="mk-w-hub">' +
+        '<g class="mk-w-half" data-mk-ma-half="0" role="button" tabindex="0" aria-pressed="false" aria-label="Shuddha Madhyama, M1 natural 4th, scales 1 to 36">' +
+        '<path d="' + arcPath(0.01, R_HUB, -90, 90) + '"/>' +
+        '<text class="mk-w-hub-kicker" x="' + (cx + 22) + '" y="' + cy + '" transform="rotate(90 ' + (cx + 22) + ' ' + cy + ')" text-anchor="middle" dominant-baseline="central">MELAKARTAS</text>' +
+        '<text class="mk-w-hub-main" x="' + (cx + 44) + '" y="' + cy + '" transform="rotate(90 ' + (cx + 44) + ' ' + cy + ')" text-anchor="middle" dominant-baseline="central">Shuddha Madhyama</text>' +
+        '<text class="mk-w-hub-sub" x="' + (cx + 66) + '" y="' + cy + '" transform="rotate(90 ' + (cx + 66) + ' ' + cy + ')" text-anchor="middle" dominant-baseline="central">M1 (4) · 1–36</text>' +
+        '</g>' +
+        '<g class="mk-w-half" data-mk-ma-half="1" role="button" tabindex="0" aria-pressed="false" aria-label="Prati Madhyama, M2 sharp 4th, scales 37 to 72">' +
+        '<path d="' + arcPath(0.01, R_HUB, 90, 270) + '"/>' +
+        '<text class="mk-w-hub-kicker" x="' + (cx - 22) + '" y="' + cy + '" transform="rotate(-90 ' + (cx - 22) + ' ' + cy + ')" text-anchor="middle" dominant-baseline="central">MELAKARTAS</text>' +
+        '<text class="mk-w-hub-main" x="' + (cx - 44) + '" y="' + cy + '" transform="rotate(-90 ' + (cx - 44) + ' ' + cy + ')" text-anchor="middle" dominant-baseline="central">Prati Madhyama</text>' +
+        '<text class="mk-w-hub-sub" x="' + (cx - 66) + '" y="' + cy + '" transform="rotate(-90 ' + (cx - 66) + ' ' + cy + ')" text-anchor="middle" dominant-baseline="central">M2 (♯4) · 37–72</text>' +
+        '</g></g>';
+
+      var chSvg = '<g class="mk-w-chakras">';
+      var rgSvg = '<g class="mk-w-rgs">';
+      for (var c = 0; c < 12; c++) {
+        var c0 = -90 + c * 30, c1 = c0 + 30, cm = c0 + 15;
+        var rgIdx = c % 6, pair = MK_PAIRS[rgIdx], ri = pair[0], ga = pair[1] - 1;
+        var pNum = pt(158.5, cm), pName = pt(133, cm);
+        chSvg += '<g class="mk-w-chakra" data-mk-chakra="' + c + '" role="button" tabindex="0" aria-pressed="false" aria-label="Chakra ' + (c + 1) + ' ' + MK_CHAKRAS[c][0] + ', Ri' + ri + ' Ga' + ga + ', scales ' + (c * 6 + 1) + ' to ' + (c * 6 + 6) + '">' +
+          '<path d="' + arcPath(R_HUB, R_CHAKRA, c0, c1) + '"/>' +
+          '<text class="mk-w-ch-num" x="' + f2(pNum[0]) + '" y="' + f2(pNum[1]) + '" text-anchor="middle" dominant-baseline="central">' + (c + 1) + '</text>' +
+          '<text class="mk-w-ch-name" x="' + f2(pName[0]) + '" y="' + f2(pName[1]) + '" text-anchor="middle" dominant-baseline="central">' + MK_CHAKRAS[c][0] + '</text>' +
+          '</g>';
+        var pRi = pt(191, c0 + 8.5), pGa = pt(191, c0 + 21.5);
+        rgSvg += '<g class="mk-w-rg" data-mk-chakra="' + c + '" aria-hidden="true">' +
+          '<path d="' + arcPath(R_CHAKRA, R_RG, c0, c1) + '"/>' +
+          '<text class="mk-w-rg-txt" x="' + f2(pRi[0]) + '" y="' + f2(pRi[1]) + '" text-anchor="middle" dominant-baseline="central">ri' + sub(ri) + '</text>' +
+          '<text class="mk-w-rg-txt" x="' + f2(pGa[0]) + '" y="' + f2(pGa[1]) + '" text-anchor="middle" dominant-baseline="central">ga' + sub(ga) + '</text>' +
+          '</g>';
+      }
+      chSvg += '</g>';
+      rgSvg += '</g>';
+
+      var dnSvg = '<g class="mk-w-dns">';
+      var numSvg = '<g class="mk-w-nums">';
+      var lblSvg = '<g class="mk-w-labels">';
+      var yTop = 36, yBot = 884, dy = (yBot - yTop) / 35;
+
+      for (var k = 0; k < 72; k++) {
+        var num = k + 1, mk = melakarta(num);
+        var a0 = -90 + k * 5, a1 = a0 + 5, am = a0 + 2.5;
+        var q = MK_PAIRS[mk.dn], daSub = q[0], niSub = q[1] - 1;
+        var pDn = pt(244, am), dnRot = k < 36 ? am : am + 180;
+        var pN = pt(296, am);
+        var westCls = mk.west ? ' is-west' : '';
+
+        dnSvg += '<g class="mk-w-dn" data-mk="' + num + '" aria-hidden="true">' +
+          '<path d="' + arcPath(R_RG, R_DN, a0, a1) + '"/>' +
+          '<text class="mk-w-dn-txt" x="' + f2(pDn[0]) + '" y="' + f2(pDn[1]) + '" transform="rotate(' + f2(dnRot) + ' ' + f2(pDn[0]) + ' ' + f2(pDn[1]) + ')" text-anchor="middle" dominant-baseline="central">da' + sub(daSub) + ' ni' + sub(niSub) + '</text>' +
+          '</g>';
+
+        numSvg += '<g class="mk-w-num' + westCls + '" data-mk="' + num + '" data-mk-wheel-btn="' + num + '" role="button" tabindex="-1" aria-pressed="false" aria-label="' + num + ' ' + mk.name + ', Chakra ' + (mk.chakra + 1) + ' ' + MK_CHAKRAS[mk.chakra][0] + ': ' + mk.swaras.join(' ') + (mk.west ? ', Western match: ' + mk.west : '') + '">' +
+          '<path d="' + arcPath(R_DN, R_NUM, a0, a1) + '"/>' +
+          (mk.west ? '<path class="mk-w-west-edge" d="' + outerArcPath(R_NUM - 2, a0 + 0.3, a1 - 0.3) + '"/>' : '') +
+          '<text class="mk-w-num-txt" x="' + f2(pN[0]) + '" y="' + f2(pN[1]) + '" text-anchor="middle" dominant-baseline="central">' + num + '</text>' +
+          '</g>';
+
+        var axPt = pt(R_NUM, am), ax = axPt[0], ay = axPt[1];
+        var isRight = k < 36;
+        var row = isRight ? k : 71 - k;
+        var ly = yTop + row * dy;
+        var lx, leaderD, anchor;
+        if (isRight) {
+          anchor = 'start';
+          if (k <= 5 || k >= 30) {
+            lx = ax + 6;
+            leaderD = 'M' + f2(ax) + ',' + f2(ay) + ' L' + f2(ax) + ',' + f2(ly) + ' L' + f2(lx - 2) + ',' + f2(ly);
+          } else {
+            var xArcR = cx + Math.sqrt(Math.max(0, R_LABEL * R_LABEL - (ly - cy) * (ly - cy)));
+            lx = xArcR + 4;
+            leaderD = 'M' + f2(ax) + ',' + f2(ay) + ' L' + f2(xArcR - 2) + ',' + f2(ly) + ' L' + f2(lx - 2) + ',' + f2(ly);
+          }
+        } else {
+          anchor = 'end';
+          if (k >= 66 || k <= 41) {
+            lx = ax - 6;
+            leaderD = 'M' + f2(ax) + ',' + f2(ay) + ' L' + f2(ax) + ',' + f2(ly) + ' L' + f2(lx + 2) + ',' + f2(ly);
+          } else {
+            var xArcL = cx - Math.sqrt(Math.max(0, R_LABEL * R_LABEL - (ly - cy) * (ly - cy)));
+            lx = xArcL - 4;
+            leaderD = 'M' + f2(ax) + ',' + f2(ay) + ' L' + f2(xArcL + 2) + ',' + f2(ly) + ' L' + f2(lx + 2) + ',' + f2(ly);
+          }
+        }
+        var pillW = mk.name.length * 7.2 + 12;
+        var pillX = isRight ? lx - 4 : lx - pillW + 4;
+        lblSvg += '<g class="mk-w-label' + westCls + '" data-mk="' + num + '" data-side="' + (isRight ? 'r' : 'l') + '" aria-hidden="true">' +
+          '<path class="mk-w-leader" d="' + leaderD + '"/>' +
+          '<circle class="mk-w-dot" cx="' + f2(ax) + '" cy="' + f2(ay) + '" r="2.2"/>' +
+          '<rect class="mk-w-pill" x="' + f2(pillX) + '" y="' + f2(ly - 9.5) + '" width="' + f2(pillW) + '" height="19" rx="5"/>' +
+          '<text class="mk-w-name" x="' + f2(lx) + '" y="' + f2(ly) + '" text-anchor="' + anchor + '" dominant-baseline="central">' + mk.name + '</text>' +
+          '</g>';
+      }
+      dnSvg += '</g>';
+      numSvg += '</g>';
+      lblSvg += '</g>';
+
+      var divSvg = '<g class="mk-w-dividers" pointer-events="none">';
+      [R_HUB, R_CHAKRA, R_RG, R_DN, R_NUM].forEach(function (r) {
+        divSvg += '<circle class="mk-w-ring" cx="' + cx + '" cy="' + cy + '" r="' + r + '"/>';
+      });
+      for (var s = 0; s < 12; s++) {
+        var sd = -90 + s * 30, sp0 = pt(R_HUB, sd), sp1 = pt(R_NUM, sd);
+        divSvg += '<line class="mk-w-ch-spoke" x1="' + f2(sp0[0]) + '" y1="' + f2(sp0[1]) + '" x2="' + f2(sp1[0]) + '" y2="' + f2(sp1[1]) + '"/>';
+      }
+      divSvg += '<line class="mk-w-axis" x1="' + cx + '" y1="' + (cy - R_NUM) + '" x2="' + cx + '" y2="' + (cy + R_NUM) + '"/>';
+      divSvg += '</g>';
+
+      var overlaySvg = '<g class="mk-w-overlay" pointer-events="none">' +
+        '<path id="mkTwinArc" class="mk-w-twin-arc" d=""/>' +
+        '<path id="mkActiveArc" class="mk-w-active-arc" d=""/>' +
+        '</g>';
+
+      wheel.innerHTML = hubSvg + chSvg + rgSvg + dnSvg + numSvg + divSvg + overlaySvg + lblSvg;
+
+      // Refine pill backgrounds to tightly hug rendered text widths when visible
+      $$('.mk-w-label', wheel).forEach(function (g) {
+        var txt = $('.mk-w-name', g), pill = $('.mk-w-pill', g);
+        if (!txt || !pill || !txt.getBBox) return;
+        try {
+          var bb = txt.getBBox();
+          if (bb && bb.width > 0) {
+            pill.setAttribute('x', (bb.x - 5).toFixed(1));
+            pill.setAttribute('y', (bb.y - 2).toFixed(1));
+            pill.setAttribute('width', (bb.width + 10).toFixed(1));
+            pill.setAttribute('height', (bb.height + 4).toFixed(1));
+          }
+        } catch (err) { /* fallback width already set */ }
+      });
+    }
+
+    function tonic() { return +$('#mkTonic').value; }
+    function cell(num) { return grid.querySelector('[data-mk="' + num + '"]'); }
+    function render() {
+      var m = melakarta(n), t = tonic(), names = spell(t, m.steps.concat([12]));
+      setPressed($('#mkRg'), 'data-mk-rg', m.rg);
+      setPressed($('#mkMa'), 'data-mk-ma', m.ma);
+      setPressed($('#mkDn'), 'data-mk-dn', m.dn);
+      $$('.mk-cell', grid).forEach(function (b) {
+        var on = +b.dataset.mk === n;
+        b.setAttribute('aria-pressed', String(on));
+        b.tabIndex = on ? 0 : -1;
+      });
+      var ch = MK_CHAKRAS[m.chakra], twin = n <= 36 ? n + 36 : n - 36;
+      if (wheel) {
+        $$('[data-mk-ma-half]', wheel).forEach(function (el) {
+          var on = +el.getAttribute('data-mk-ma-half') === m.ma;
+          el.classList.toggle('is-active', on);
+          el.setAttribute('aria-pressed', String(on));
+        });
+        $$('[data-mk-chakra]', wheel).forEach(function (el) {
+          var on = +el.getAttribute('data-mk-chakra') === m.chakra;
+          el.classList.toggle('is-active', on);
+          if (el.hasAttribute('aria-pressed')) el.setAttribute('aria-pressed', String(on));
+        });
+        $$('[data-mk]', wheel).forEach(function (el) {
+          var num = +el.getAttribute('data-mk');
+          var isAct = num === n, isTwin = num === twin;
+          el.classList.toggle('is-active', isAct);
+          el.classList.toggle('is-twin', isTwin);
+          if (el.hasAttribute('data-mk-wheel-btn')) {
+            el.setAttribute('aria-pressed', String(isAct));
+            el.tabIndex = isAct ? 0 : -1;
+          }
+        });
+        var a0 = -90 + (n - 1) * 5, t0 = -90 + (twin - 1) * 5;
+        var activeArc = $('#mkActiveArc'), twinArc = $('#mkTwinArc');
+        if (activeArc) activeArc.setAttribute('d', arcPath(R_RG, R_NUM, a0, a0 + 5));
+        if (twinArc) twinArc.setAttribute('d', arcPath(R_RG, R_NUM, t0, t0 + 5));
+        var expTitle = $('#mkExpandTitle');
+        if (expTitle) expTitle.textContent = n + ' · ' + m.name + ' — Chakra ' + (m.chakra + 1) + ' ' + ch[0] + ' (' + m.swaras.join(' ') + ')';
+      }
+      kb.clear();
+      m.steps.concat([12]).forEach(function (s, i) {
+        kb.mark(t + s, i === 0 || i === 4 || i === 7 ? 'is-final' : i === 3 ? 'is-char' : 'is-modern', i === 7 ? 'S' : m.swaras[i]);
+      });
+      $('#mkCard').innerHTML = '<h4>' + n + ' · ' + m.name + '</h4>' +
+        '<p class="mm-notes mk-swaras">' + m.swaras.map(function (s, i) { return '<span><b>' + (i === 3 ? '<mark>' + s + '</mark>' : s) + '</b><small>' + names[i] + '</small></span>'; }).join('') + '<span><b>Ṡ</b><small>' + names[7] + '</small></span></p>' +
+        '<p><b>Chakra ' + (m.chakra + 1) + ', ' + ch[0] + '</b> (' + ch[1] + '), scale ' + (m.dn + 1) + ' of 6. ' +
+        m.swaras.slice(1).filter(function (s) { return s !== 'P'; }).map(function (s) { return s + ' = ' + MK_SWARA[s]; }).join(' · ') + '.</p>' +
+        '<p><b>Steps in semitones:</b> <code>' + m.steps.concat([12]).slice(1).map(function (s, i) { return s - m.steps[i]; }).join(' ') + '</code>. ' +
+        (m.west ? '<b>Western twin:</b> ' + m.west + '.' : '<b>No common Western name.</b> Most of the 72 scales have none.') +
+        ' <b>Flip the Ma:</b> ' + twin + ' ' + MK_NAMES[twin - 1] + '.</p>';
+    }
+    function select(num, focusEl) {
+      n = Math.max(1, Math.min(72, num));
+      render();
+      if (focusEl === 'grid') cell(n).focus();
+      else if (focusEl === 'wheel' && wheel) {
+        var wb = wheel.querySelector('[data-mk-wheel-btn="' + n + '"]');
+        if (wb) wb.focus();
+      }
+    }
+    function withDrone(fn) {
+      Sound.stopAll();
+      if ($('#mkDrone').checked) Sound.droneStart(etFreq(tonic() - 12));
+      return fn();
+    }
+    function scale(num) { return melakarta(num).steps.concat([12]).map(function (s) { return tonic() + s; }); }
+    function playQuick(num) {
+      var up = scale(num);
+      withDrone(function () {
+        playSeq(up.map(function (k) { return { freq: etFreq(k), key: k }; }), { step: 0.22, onNote: function (i, x) { kb.flash(x.key); }, onDone: Sound.droneStop });
+      });
+      var m = melakarta(num);
+      status('mkStatus', 'Playing <b>' + num + ' ' + m.name + '</b> (' + m.swaras.join(' ') + ').');
+    }
+    function maybePlay(num) {
+      if ($('#mkTapPlay') && $('#mkTapPlay').checked) playQuick(num);
+      else {
+        var m = melakarta(num);
+        status('mkStatus', '<b>' + num + ' ' + m.name + '</b> (' + m.swaras.join(' ') + ').');
+      }
+    }
+
+    function onSeg(e, attr) {
+      var b = e.target.closest('[' + attr + ']'); if (!b) return;
+      var m = melakarta(n), v = +b.getAttribute(attr);
+      select(melakartaNumber(attr === 'data-mk-ma' ? v : m.ma, attr === 'data-mk-rg' ? v : m.rg, attr === 'data-mk-dn' ? v : m.dn));
+    }
+    $('#mkRg').addEventListener('click', function (e) { onSeg(e, 'data-mk-rg'); });
+    $('#mkMa').addEventListener('click', function (e) { onSeg(e, 'data-mk-ma'); });
+    $('#mkDn').addEventListener('click', function (e) { onSeg(e, 'data-mk-dn'); });
+    grid.addEventListener('click', function (e) { var b = e.target.closest('[data-mk]'); if (b) select(+b.dataset.mk); });
+    // One tab stop for the 72 cells: arrows move through rows (6 across) and between halves.
+    grid.addEventListener('keydown', function (e) {
+      if (!e.target.closest('[data-mk]')) return;
+      var d = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 6, ArrowUp: -6, Home: 1 - n, End: 72 - n }[e.key];
+      if (d === undefined) return;
+      e.preventDefault();
+      select(n + d, 'grid');
+    });
+
+    if (wheel) {
+      var hoverN = null;
+      function setHover(num) {
+        if (hoverN === num) return;
+        if (hoverN !== null) $$('[data-mk="' + hoverN + '"]', wheel).forEach(function (el) { el.classList.remove('is-hover'); });
+        hoverN = num;
+        if (hoverN !== null) $$('[data-mk="' + hoverN + '"]', wheel).forEach(function (el) { el.classList.add('is-hover'); });
+      }
+      wheel.addEventListener('pointerover', function (e) {
+        var el = e.target.closest('[data-mk]');
+        setHover(el ? +el.getAttribute('data-mk') : null);
+      });
+      wheel.addEventListener('pointerleave', function () { setHover(null); });
+      function activateWheelTarget(target) {
+        var mkEl = target.closest('[data-mk]');
+        if (mkEl) {
+          var num = +mkEl.getAttribute('data-mk');
+          select(num);
+          maybePlay(num);
+          return true;
+        }
+        var chEl = target.closest('[data-mk-chakra]');
+        if (chEl) {
+          var chIdx = +chEl.getAttribute('data-mk-chakra');
+          var targetNum = chIdx * 6 + melakarta(n).dn + 1;
+          select(targetNum);
+          maybePlay(targetNum);
+          return true;
+        }
+        var maEl = target.closest('[data-mk-ma-half]');
+        if (maEl) {
+          var half = +maEl.getAttribute('data-mk-ma-half');
+          var cur = melakarta(n);
+          var flipped = melakartaNumber(half, cur.rg, cur.dn);
+          select(flipped);
+          maybePlay(flipped);
+          return true;
+        }
+        return false;
+      }
+      wheel.addEventListener('click', function (e) { activateWheelTarget(e.target); });
+      wheel.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') {
+          var btn = e.target.closest('[data-mk-wheel-btn], [data-mk-chakra], [data-mk-ma-half]');
+          if (!btn) return;
+          e.preventDefault();
+          if (btn.hasAttribute('data-mk-wheel-btn')) {
+            select(+btn.getAttribute('data-mk-wheel-btn'));
+            playQuick(n);
+          } else {
+            activateWheelTarget(btn);
+          }
+          return;
+        }
+        if (!e.target.closest('[data-mk-wheel-btn]')) return;
+        var next = null;
+        if (e.key === 'ArrowRight' || e.key === 'ArrowDown') next = (n % 72) + 1;
+        else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') next = ((n - 2 + 72) % 72) + 1;
+        else if (e.key === 'PageDown') next = ((n - 1 + 6) % 72) + 1;
+        else if (e.key === 'PageUp') next = ((n - 1 - 6 + 72) % 72) + 1;
+        else if (e.key === 'Home') next = 1;
+        else if (e.key === 'End') next = 72;
+        if (next === null) return;
+        e.preventDefault();
+        select(next, 'wheel');
+      });
+    }
+
+    var expandBtn = $('#mkExpand'), expandClose = $('#mkExpandClose');
+    function setExpanded(on) {
+      if (!wheelStage || !expandBtn) return;
+      wheelStage.classList.toggle('is-expanded', on);
+      expandBtn.setAttribute('aria-expanded', String(on));
+      document.body.classList.toggle('mk-wheel-locked', on);
+      if (on && expandClose) expandClose.focus();
+      else if (!on) expandBtn.focus();
+    }
+    if (expandBtn) expandBtn.addEventListener('click', function () { setExpanded(!wheelStage.classList.contains('is-expanded')); });
+    if (expandClose) expandClose.addEventListener('click', function () { setExpanded(false); });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && wheelStage && wheelStage.classList.contains('is-expanded')) setExpanded(false);
+    });
+    $$('[data-mk-proxy]', host).forEach(function (b) {
+      b.addEventListener('click', function () {
+        var target = $('#' + b.getAttribute('data-mk-proxy'));
+        if (target) target.click();
+      });
+    });
+
+    $$('[data-mk-view]', host).forEach(function (b) {
+      b.addEventListener('click', function () {
+        var mode = b.getAttribute('data-mk-view');
+        var isWheel = mode === 'wheel';
+        if (wheelStage) wheelStage.hidden = !isWheel;
+        grid.hidden = isWheel;
+        if (expandBtn) expandBtn.hidden = !isWheel;
+        if (!isWheel && wheelStage && wheelStage.classList.contains('is-expanded')) setExpanded(false);
+        $$('[data-mk-view]', host).forEach(function (btn) {
+          btn.setAttribute('aria-pressed', String(btn === b));
+        });
+      });
+    });
+
+    $('#mkWest').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-mk-go]'); if (!b) return;
+      if (b.dataset.mkGo === 'locrian') {
+        status('mkStatus', 'Locrian is <b>1 ♭2 ♭3 4 ♭5 ♭6 ♭7</b>. Its 5th is lowered, and Pa never moves in a Melakarta, so Locrian is not one of the 72.');
+        return;
+      }
+      select(+b.dataset.mkGo);
+      var m = melakarta(n);
+      status('mkStatus', '<b>' + m.west + '</b> is Melakarta ' + n + ', ' + m.name + ' (' + m.swaras.join(' ') + ').');
+      if (!grid.hidden) cell(n).scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      else if (wheelStage) {
+        var rect = wheelStage.getBoundingClientRect();
+        if (rect.top < 0 || rect.bottom > window.innerHeight) wheelStage.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      }
+    });
+    $('#mkTonic').addEventListener('change', render);
+
+    $('#mkPlay').addEventListener('click', function () {
+      var up = scale(n);
+      withDrone(function () {
+        playSeq(up.concat(up.slice(0, -1).reverse()).map(function (k) { return { freq: etFreq(k), key: k }; }), { step: 0.36, onNote: function (i, x) { kb.flash(x.key); }, onDone: Sound.droneStop });
+      });
+      status('mkStatus', 'Playing <b>' + n + ' ' + melakarta(n).name + '</b> up and down.');
+    });
+    function sequence(list, msg) {
+      withDrone(function () {
+        var at = 0;
+        list.forEach(function (num) {
+          Sound.later(function () { select(num); status('mkStatus', msg(num)); }, at * 1000);
+          scale(num).forEach(function (k, i) {
+            Sound.tone(etFreq(k), { at: at + i * 0.22, dur: 0.8 });
+            Sound.later(function () { kb.flash(k); }, (at + i * 0.22) * 1000);
+          });
+          at += 8 * 0.22 + 0.5;
+        });
+        Sound.later(Sound.droneStop, at * 1000);
+      });
+    }
+    $('#mkChakra').addEventListener('click', function () {
+      var first = n - melakarta(n).dn, list = [0, 1, 2, 3, 4, 5].map(function (i) { return first + i; });
+      sequence(list, function (num) { var m = melakarta(num); return 'Chakra ' + (m.chakra + 1) + ', scale ' + (m.dn + 1) + ' of 6: <b>' + num + ' ' + m.name + '</b>. Only Dha and Ni change (' + dnLabel(m.dn) + ').'; });
+    });
+    $('#mkFlip').addEventListener('click', function () {
+      var twin = n <= 36 ? n + 36 : n - 36;
+      sequence([n, twin], function (num) { var m = melakarta(num); return '<b>' + num + ' ' + m.name + '</b>: Ma is ' + m.swaras[3] + ' (' + MK_SWARA[m.swaras[3]] + '). Everything else stays.'; });
+    });
+    render();
+  }
+
+  /* ---------------------------------------------------------------- 09 tuning */
   function initTuning() {
     var host = $('#tuneLab'); if (!host) return;
     var C4 = etFreq(60);
@@ -806,7 +1283,7 @@
     });
   }
 
-  /* ---------------------------------------------------------------- 08 ear training */
+  /* ---------------------------------------------------------------- 10 ear training */
   function initEar() {
     var host = $('#earLab'); if (!host) return;
     var game = 'mode', round = null, score = 0, total = 0;
@@ -894,7 +1371,7 @@
     setGame('mode');
   }
 
-  /* ---------------------------------------------------------------- 09 playing lab */
+  /* ---------------------------------------------------------------- 11 playing lab */
   var SAILOR_DORIAN = [69, 69, 69, 69, 69, 69, 69, 62, 65, 69, 67, 67, 67, 67, 67, 67, 67, 60, 64, 67, 69, 69, 69, 69, 69, 69, 69, 71, 72, 74, 72, 69, 67, 64, 62, 62];
   var EXERCISES = [
     { id: 'greek-dorian', title: 'Greek Dorian, the Greek way: E down to E', goal: 'Play the Greek Dorian octave from the top down, the way Greek theorists listed it. These are white keys only.', notes: [76, 74, 72, 71, 69, 67, 65, 64] },
@@ -957,7 +1434,7 @@
     load(0);
   }
 
-  /* ---------------------------------------------------------------- 10 composition */
+  /* ---------------------------------------------------------------- 12 composition */
   function initCompose() {
     var host = $('#composeLab'); if (!host) return;
     var STEPS = 16, grid = new Array(STEPS).fill(null), playing = false, col = -1, timer = null;
@@ -1136,7 +1613,7 @@
     // enters the viewport, while startup is no longer one monolithic task.
     var labs = [
       ['genera', initGenus], ['species', initSpecies], ['ethos', initEthos],
-      ['boethius', initChurch], ['modern', initModern], ['wild', initWild], ['temperament', initTuning],
+      ['boethius', initChurch], ['modern', initModern], ['wild', initWild], ['melakarta', initMelakarta], ['temperament', initTuning],
       ['listen', initEar], ['play', initPlay], ['compose', initCompose]
     ].map(function (item) { return { id: item[0], init: item[1], done: false }; });
     function run(lab) {
@@ -1168,5 +1645,5 @@
     scheduleIdle(fillIdle);
   });
 
-  window.MusicModes = { species: species, tetrachord: tetrachord, gps: gps, MODES: MODES, spell: spell, VAMPS: VAMPS, triadOn: triadOn };
+  window.MusicModes = { species: species, tetrachord: tetrachord, gps: gps, MODES: MODES, spell: spell, VAMPS: VAMPS, triadOn: triadOn, melakarta: melakarta, melakartaNumber: melakartaNumber, MK_WEST: MK_WEST };
 })();

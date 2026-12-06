@@ -421,10 +421,15 @@ document.addEventListener('DOMContentLoaded', function () {
         btn.style.setProperty('--pc-hue', rainbowHue(qualityMap[k.absIndex].iv));
       }
       btn.setAttribute('aria-label', PT.noteLabel(k.absIndex, baseOctave) + (fingerMap[k.absIndex] ? ', finger ' + fingerMap[k.absIndex] : ''));
-      if (k.isC) {
+      if (opts.labelWhiteKeys || k.isC) {
         var tag = document.createElement('span');
-        tag.className = 'pc-key-tag';
-        tag.textContent = 'C' + (baseOctave + k.octave);
+        tag.className = opts.labelWhiteKeys ? 'pc-ladder-key-name' : 'pc-key-tag';
+        tag.textContent = opts.labelWhiteKeys ? PT.PITCHES[k.pc] : 'C' + (baseOctave + k.octave);
+        if (opts.labelWhiteKeys && k.isC) {
+          var octave = document.createElement('small');
+          octave.textContent = baseOctave + k.octave;
+          tag.appendChild(octave);
+        }
         btn.appendChild(tag);
       }
       if (badges[k.absIndex] != null) {
@@ -921,7 +926,6 @@ document.addEventListener('DOMContentLoaded', function () {
       var sortedAbs = abs.slice().sort(function (a, b) { return a - b; });
       var active = {};
       abs.forEach(function (idx) { active[idx] = true; });
-      var fingerMap = buildFingerMap(sortedAbs);
       var qualityMap = buildQualityMap(entry.root, ct, sortedAbs);
 
       var card = document.createElement('div');
@@ -932,7 +936,11 @@ document.addEventListener('DOMContentLoaded', function () {
       card.appendChild(label);
       var boardHost = document.createElement('div');
       card.appendChild(boardHost);
-      renderKeyboard(boardHost, { active: active, fingerMap: fingerMap, qualityMap: qualityMap, interactive: false });
+      renderKeyboard(boardHost, { active: active, qualityMap: qualityMap, labelWhiteKeys: true });
+      var notes = document.createElement('p');
+      notes.className = 'pc-ladder-notes';
+      notes.textContent = sortedAbs.map(function (idx) { return PT.noteLabel(idx); }).join(' · ');
+      card.appendChild(notes);
       strip.appendChild(card);
     });
   }
@@ -2473,7 +2481,7 @@ document.addEventListener('DOMContentLoaded', function () {
     qh2: 'The escapement lets the hammer fall back immediately after striking so the string can keep vibrating freely.',
     q1: 'Major is 0–4–7 and minor is 0–3–7: lowering the 3rd by one semitone turns a major triad into a minor triad.',
     q2: 'E–F and B–C are natural half steps with no black key between them.',
-    q3: 'Any note other than the root in the bass creates an inversion (written as a slash chord like C/E).',
+    q3: 'E–G–C contains the notes of C major. E, its third, is the lowest note, so this is first inversion (C/E).',
     q4: 'D Dorian keeps D as the tonic and lowers the 3rd (F♯→F) and 7th (C♯→C) compared to D Ionian.'
   };
   var checkBtn = document.getElementById('pcCheckQuiz');

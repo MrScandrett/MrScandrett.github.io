@@ -3,7 +3,7 @@
  * one localStorage key, and sheets travel inside the link / QR code. Text from a link is only
  * ever rendered with textContent. */
 import { INSTRUMENTS, KINDS, MOVES, cardsFor } from './cards.mjs';
-import { blankSheet, encodeSheet, decodeSheet, resolveItem, autoPlan, shareMinutes, dayKey, streak, weekOf, chunkStages, ladderStep, cardMidi, noteToMidi, CHORDS, kindOf, LIMITS } from './core.mjs';
+import { blankSheet, encodeSheet, decodeSheet, resolveItem, autoPlan, shareMinutes, dayKey, streak, weekOf, chunkStages, ladderStep, cardMidi, noteToMidi, CHORDS, UKULELE_CHORDS, kindOf, LIMITS } from './core.mjs';
 
 const $ = (id) => document.getElementById(id);
 const instOf = (id) => INSTRUMENTS.find((i) => i.id === id) || INSTRUMENTS[0];
@@ -53,9 +53,10 @@ const audio = {
   ctx: null, nodes: [], timers: [], metro: null,
   get() { if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)(); if (this.ctx.state === 'suspended') this.ctx.resume(); return this.ctx; },
   out() { const c = this.get(); if (!this.master) { this.master = c.createGain(); this.master.gain.value = 0.5; this.master.connect(c.destination); } return this.master; },
-  tone(midi, t, dur, vol = 0.35) {
+  tone(midi, t, dur, vol = 0.35, sustain = false) {
     const c = this.get(); const f = 440 * 2 ** ((midi - 69) / 12);
-    const g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    const g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.012); if (sustain) g.gain.setValueAtTime(vol * 0.8, t + dur * 0.9);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     g.connect(this.out());
     for (const [type, mult, v] of [['triangle', 1, 1], ['sine', 2, 0.25]]) { const o = c.createOscillator(); o.type = type; o.frequency.value = f * mult; const og = c.createGain(); og.gain.value = v; o.connect(og).connect(g); o.start(t); o.stop(t + dur + 0.05); this.nodes.push(o); }
   },
@@ -95,11 +96,25 @@ function listen(card, bpm, range, onStep, onEnd) {
     }
   } else if (card.chords) {
     card.chords.forEach((name, i) => {
-      for (let b = 0; b < 4; b++) { (CHORDS[name] || []).forEach((n, j) => audio.tone(noteToMidi(n), t + j * 0.018, beat * 0.95, 0.12)); if (b === 0) audio.later(() => onStep(i), t); t += beat; }
+      const voicing = (card.inst === 'ukulele' ? UKULELE_CHORDS : CHORDS)[name];
+      const strokes = card.strokes || ['↓', '', '↓', '', '↓', '', '↓', ''];
+      audio.later(() => onStep(i), t);
+      strokes.forEach((stroke) => {
+        if (stroke) {
+          const strings = stroke === '↑' ? voicing.slice().reverse() : voicing;
+          strings.forEach((n, j) => audio.tone(noteToMidi(n), t + j * 0.012, beat * 0.8, 0.12));
+        }
+        t += beat / 2;
+      });
     });
   } else {
     const midi = cardMidi(card); const [from, to] = range || [0, midi.length];
-    for (let i = from; i < to; i++) { audio.tone(midi[i], t, beat * 0.9); audio.later(() => onStep(i), t); t += beat; }
+    for (let i = from; i < to; i++) {
+      const duration = beat * (card.beats?.[i] ?? card.beatsPerNote ?? 1);
+      audio.tone(midi[i], t, duration * 0.98, 0.35, true);
+      audio.later(() => onStep(i), t);
+      t += duration;
+    }
   }
   audio.later(() => { onStep(-1); onEnd?.(); }, t);
 }
@@ -156,6 +171,16 @@ function picture(card, { small = false } = {}) {
     box.append(el('ol', { class: 'pr-chords', 'aria-label': 'Chords' }, card.chords.map((c, i) => el('li', { 'data-i': i, text: c }))), el('p', { class: 'pr-strum', text: 'Strum: ' + card.strum }));
   }
   return box;
+}
+
+function scoreLink(card, tempo) {
+  if (!card.tune) return null;
+  const key = { sax: 'Bb', violin: 'A' }[card.inst] || 'C';
+  const first = cardMidi(card)[0] + (card.inst === 'sax' ? 9 : 0);
+  const params = new URLSearchParams({ tune: card.tune, bars: card.bars, key,
+    part: card.inst === 'sax' ? 'eb' : 'concert', first, tempo });
+  return el('a', { href: 'lessons/music/theory/fake-book.html#' + params, target: '_blank', rel: 'noopener' },
+    card.bars === 1 ? 'Open measure 1 in the Fake Book' : 'Open measures 1–' + card.bars + ' in the Fake Book');
 }
 
 function highlight(box, i, card) {
@@ -256,7 +281,7 @@ function renderCard() {
     el('div', { class: `pr-card-head k-${card.kind}` }, el('span', { class: 'pr-kind' }, kind.emoji + ' ' + kind.name), el('span', { class: 'pr-of', text: `${S.i + 1} of ${S.plan.length} · about ${card.min} min` })),
     el('h2', { class: 'pr-title', tabindex: '-1', text: card.title }),
     el('p', { class: 'pr-do', text: card.do }),
-    pic, tools, moveBox,
+    pic, tools, scoreLink(card, S.bpm), moveBox,
     el('p', { class: 'pr-why' }, el('span', { 'aria-hidden': 'true', text: move.emoji + ' ' }), el('b', { text: move.name + ': ' }), move.why),
     el('div', { class: 'pr-card-foot' }, S.i > 0 ? el('button', { type: 'button', class: 'pr-quiet', onclick: () => { S.i--; renderCard(); } }, '← Back') : el('span'), goalBtn));
 
@@ -408,7 +433,7 @@ function renderSheet() {
       el('div', { class: 'pr-sheet-num', text: String(idx + 1) }),
       el('div', { class: 'pr-sheet-body' },
         el('div', { class: 'pr-sheet-title' }, el('span', { class: 'pr-sheet-kind', text: k.emoji + ' ' + k.name }), el('b', { text: card.title }), el('span', { class: 'pr-sheet-min', text: `${timed[idx].min} min` })),
-        el('p', { text: card.do }),
+        el('p', { text: card.do }), scoreLink(card, card.tempo),
         card.keys || card.tab || card.grid || card.chords || card.notes ? picture(card, { small: true }) : null,
         el('p', { class: 'pr-sheet-move' }, el('span', { text: `${move.emoji} ${move.name}: ${move.how}` }), tempoCtl)),
       el('div', { class: 'pr-sheet-days', 'aria-label': 'Check off each day' }, sheet.days.map((d) => el('span', {}, el('i', { text: DAY_LETTERS[d] }), el('span', { class: 'pr-box' })))),

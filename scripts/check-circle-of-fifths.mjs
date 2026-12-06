@@ -13,7 +13,7 @@ const result=await page.evaluate(()=>{
  let checked=0;
  for(let key=0;key<13;key++){
   if(key===12)document.querySelector('#switch-spelling').click();
-  else document.querySelectorAll('.wheel-key')[key===12?6:key===6?11:key===11?6:key].click();
+  else document.querySelectorAll('.wheel-tonic')[key===12?6:key===6?11:key===11?6:key].dispatchEvent(new MouseEvent('click',{bubbles:true}));
   for(let d=0;d<7;d++){
    const select=document.querySelector('#diagram-chord');select.value=d;select.dispatchEvent(new Event('change'));
    const summary=document.querySelector('#diagram-summary').textContent;
@@ -47,6 +47,20 @@ assert.equal(await page.locator('#diagram-chord').inputValue(),'4');
 await page.locator('#stop-audio').click();
 await page.setViewportSize({width:390,height:844});
 assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+const cell=name=>page.locator('#fifths-circle').getByRole('button',{name,exact:true});
+async function tap(name){
+ const bounds=await cell(name).locator('text').first().boundingBox();
+ await page.mouse.click(bounds.x+bounds.width/2,bounds.y+bounds.height/2);
+ assert.equal(await page.locator('#key-detail h2').textContent(),name);
+}
+await tap('A minor');
+await page.locator('#toggle-modes').click();
+assert.equal(await page.locator('.wheel-cell').count(),84);
+for(const name of ['C Ionian','D Dorian','E Phrygian','F Lydian','G Mixolydian','A Aeolian','B Locrian'])await tap(name);
+await cell('B Locrian').press('ArrowRight');
+assert.equal(await page.locator('#mode-name').textContent(),'F♯ Locrian');
+await page.locator('#toggle-modes').click();
+assert.equal(await page.locator('.wheel-cell').count(),24);
 assert.deepEqual(errors,[]);
 console.log('PASS: 91 key/chord combinations, exact guitar pitches, piano tones, fret bounds, instrument playback, progression sync, and mobile width.');
 await browser.close();

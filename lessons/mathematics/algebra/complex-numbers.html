@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Complex Numbers &amp; the Complex Plane · Mr. Scandrett's ClassroomOS</title>
+  <link rel="icon" type="image/svg+xml" href="../../../assets/images/favicon.svg" />
+  <meta name="description" content="Explore complex numbers a + bi where i² = −1, plot points like 3 + 4i on the 2D complex plane, rotate by powers of i, and see why the Riemann hypothesis centers on the vertical line Re(s) = ½." />
+  <link rel="stylesheet" href="../../../assets/css/classroom-home.css" />
+  <link rel="stylesheet" href="../../../assets/css/lesson-layout.css" />
+  <style>
+    .ll-viewport { --ll-panel-w: 304px; --ll-accent: #7c3aed; --ll-tab-active: #6d28d9; --ll-tab-active-bg: rgba(124,58,237,0.12); }
+    .tc-page { padding-bottom: 3.5rem; --cn-re: #1d4ed8; --cn-im: #6d28d9; --cn-orange: #c2410c; --cn-green: #15803d; --cn-cyan: #0369a1; }
+    :where(html[data-lighting="night"]) .tc-page,
+    [data-lighting="night"] .cn-page,
+    [data-theme="vaporwave"] .cn-page,
+    [data-theme="bark"] .cn-page {
+      --cn-re: #7fb0ff;
+      --cn-im: #c4a5ff;
+      --cn-orange: #ff9f5f;
+      --cn-green: #4ade80;
+      --cn-cyan: #38bdf8;
+    }
+    @media (prefers-color-scheme: dark) {
+      :where(html:not([data-lighting])) .tc-page {
+        --cn-re: #7fb0ff;
+        --cn-im: #c4a5ff;
+        --cn-orange: #ff9f5f;
+        --cn-green: #4ade80;
+        --cn-cyan: #38bdf8;
+      }
+    }
+
+    .tc-hero { padding: 0.4rem 0 1.3rem; text-align: left; }
+    .tc-hero h1 { max-width: 28ch; margin: 0; font-size: clamp(1.55rem, 3.5vw, 2.35rem); }
+    .tc-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.7rem; margin: 0.55rem 0 0; font-size: 0.82rem; color: var(--text-muted, #64748b); }
+    .tc-meta .dot { width: 3px; height: 3px; border-radius: 50%; background: currentColor; opacity: 0.45; }
+    .tc-lede { max-width: 72ch; margin: 0.7rem 0 0; color: var(--text-secondary, #3f4f65); font-size: 0.96rem; line-height: 1.62; }
+
+    .tc-card { background: var(--white, #fff); border: 1px solid var(--line, #d2d2d7); border-left: 3.5px solid var(--card-accent, #2563eb); border-radius: var(--radius, 18px); box-shadow: var(--shadow, 0 12px 34px rgba(0,0,0,0.08)); padding: 1.2rem 1.4rem; margin-bottom: 1rem; }
+    .tc-card h2 { margin: 0 0 0.55rem; font-size: 1.2rem; letter-spacing: -0.02em; }
+    .tc-card h3 { margin: 0.95rem 0 0.35rem; font-size: 1rem; }
+    .tc-card p, .tc-card li { color: var(--text-secondary, #3f4f65); font-size: 0.88rem; line-height: 1.65; }
+    .tc-card p { margin: 0 0 0.62rem; }
+    .tc-card p:last-child { margin-bottom: 0; }
+    .tc-mono { font-family: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace; }
+
+    .cn-re { color: var(--cn-re); font-weight: 700; }
+    .cn-im { color: var(--cn-im); font-weight: 700; }
+    .cn-orange { color: var(--cn-orange); font-weight: 700; }
+    .cn-cyan { color: var(--cn-cyan); font-weight: 700; }
+
+    .cn-parts-banner {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 0.65rem;
+      margin: 0.85rem 0 0;
+    }
+    .cn-part-box {
+      padding: 0.7rem 0.85rem;
+      border: 1px solid var(--line, #d2d2d7);
+      border-radius: 12px;
+      background: var(--white, #fff);
+    }
+    .cn-part-box small { display: block; font-size: 0.74rem; color: var(--text-muted, #64748b); }
+    .cn-part-box strong { display: block; margin-top: 0.15rem; font-size: 1rem; color: var(--text-main, #1d1d1f); }
+
+    .tc-cv { position: relative; height: 360px; border: 1px solid var(--line, #d2d2d7); border-radius: 12px; overflow: hidden; margin: 0.8rem 0; }
+    .tc-cv.short { height: 320px; }
+    .tc-cv canvas { display: block; touch-action: none; }
+    .tc-cv.drag canvas { cursor: grab; }
+
+    .tc-controls { display: flex; flex-wrap: wrap; gap: 0.6rem 1.2rem; align-items: center; margin: 0.55rem 0; }
+    .tc-controls label { display: flex; align-items: center; gap: 0.5rem; font-size: 0.82rem; font-weight: 600; color: var(--text-main, #1d1d1f); }
+    .tc-controls input[type=range] { width: min(220px, 60vw); accent-color: var(--card-accent, #2563eb); }
+    .tc-controls input[type=number] { width: 5.2rem; padding: 0.28rem 0.45rem; border: 1px solid var(--line, #d2d2d7); border-radius: 8px; background: transparent; color: var(--text-main, #1d1d1f); font: 600 0.88rem "IBM Plex Mono", ui-monospace, monospace; }
+
+    .tc-btns { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.55rem 0; align-items: center; }
+    .tc-btn { padding: 0.34rem 0.74rem; border: 1px solid var(--line, #d2d2d7); border-radius: 999px; background: transparent; color: var(--text-main, #1d1d1f); font: inherit; font-size: 0.78rem; font-weight: 600; cursor: pointer; }
+    .tc-btn:hover, .tc-btn:focus-visible { border-color: var(--card-accent, #2563eb); }
+    .tc-btn.primary { background: var(--card-accent, #1d4ed8); border-color: var(--card-accent, #1d4ed8); color: #fff; }
+    .tc-btns [aria-pressed="true"] { background: var(--card-accent, #6d28d9); border-color: var(--card-accent, #6d28d9); color: #fff; }
+
+    .cn-check { display: inline-flex; align-items: center; gap: 0.45rem; font-size: 0.82rem; font-weight: 600; color: var(--text-main, #1d1d1f); cursor: pointer; }
+
+    .tc-read { display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 0.5rem; margin: 0.65rem 0; }
+    .tc-read div { padding: 0.55rem 0.7rem; border: 1px solid var(--line, #d2d2d7); border-radius: 10px; font-size: 0.73rem; color: var(--text-muted, #64748b); }
+    .tc-read strong { display: block; margin-top: 0.14rem; font-size: 0.98rem; color: var(--text-main, #1d1d1f); font-family: "IBM Plex Mono", ui-monospace, monospace; overflow-wrap: anywhere; }
+
+    .cn-steps-box {
+      margin: 0.65rem 0;
+      padding: 0.7rem 0.9rem;
+      border: 1px dashed var(--line, #d2d2d7);
+      border-radius: 10px;
+      font: 500 0.86rem/1.65 "IBM Plex Mono", ui-monospace, monospace;
+      color: var(--text-main, #1d1d1f);
+      overflow-wrap: anywhere;
+    }
+
+    .cn-mistakes { display: grid; gap: 0.5rem; margin: 0.4rem 0 0; padding: 0; list-style: none; }
+    .cn-mistakes li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.6rem; padding: 0.55rem 0.7rem; border: 1px solid var(--line, #d2d2d7); border-radius: 10px; }
+    .cn-mistakes .bad { text-decoration: line-through; text-decoration-color: #dc2626; text-decoration-thickness: 2px; }
+    .cn-mistakes span { font: 600 0.84rem "IBM Plex Mono", ui-monospace, monospace; overflow-wrap: anywhere; color: var(--text-main, #1d1d1f); }
+    .cn-mistakes small { grid-column: 1 / -1; font-size: 0.8rem; color: var(--text-muted, #64748b); }
+    @media (max-width: 560px) { .cn-mistakes li { grid-template-columns: minmax(0, 1fr); } }
+
+    .tc-practice-item { display: grid; grid-template-columns: 1fr auto auto; gap: 0.6rem; align-items: center; padding: 0.6rem 0; border-bottom: 1px solid var(--line, #d2d2d7); }
+    .tc-practice-item:last-child { border-bottom: 0; }
+    .tc-practice-item p { margin: 0; }
+    .tc-practice-item input { width: 7.5rem; padding: 0.32rem 0.48rem; border: 1px solid var(--line, #d2d2d7); border-radius: 8px; background: transparent; color: var(--text-main, #1d1d1f); font: 600 0.88rem "IBM Plex Mono", ui-monospace, monospace; }
+    .tc-practice-item .fb { grid-column: 1 / -1; font-size: 0.8rem; font-weight: 700; }
+    .tc-practice-item .fb.ok { color: #15803d; }
+    .tc-practice-item .fb.no { color: #b45309; }
+    @media (max-width: 520px) { .tc-practice-item { grid-template-columns: 1fr; } }
+
+    [data-lighting="night"] .tc-lede, [data-theme="vaporwave"] .tc-lede, [data-theme="bark"] .tc-lede,
+    [data-lighting="night"] .tc-card p, [data-theme="vaporwave"] .tc-card p, [data-theme="bark"] .tc-card p,
+    [data-lighting="night"] .tc-card li, [data-theme="vaporwave"] .tc-card li, [data-theme="bark"] .tc-card li { color: rgba(245,245,247,0.78); }
+    [data-lighting="night"] .tc-card, [data-theme="vaporwave"] .tc-card, [data-theme="bark"] .tc-card,
+    [data-lighting="night"] .cn-part-box, [data-theme="vaporwave"] .cn-part-box, [data-theme="bark"] .cn-part-box { background: var(--white, #2c2c2e); }
+    [data-lighting="night"] .tc-controls label, [data-theme="vaporwave"] .tc-controls label, [data-theme="bark"] .tc-controls label,
+    [data-lighting="night"] .tc-controls input[type=number], [data-theme="vaporwave"] .tc-controls input[type=number], [data-theme="bark"] .tc-controls input[type=number],
+    [data-lighting="night"] .tc-read strong, [data-theme="vaporwave"] .tc-read strong, [data-theme="bark"] .tc-read strong,
+    [data-lighting="night"] .tc-btn, [data-theme="vaporwave"] .tc-btn, [data-theme="bark"] .tc-btn,
+    [data-lighting="night"] .cn-check, [data-theme="vaporwave"] .cn-check, [data-theme="bark"] .cn-check,
+    [data-lighting="night"] .cn-part-box strong, [data-theme="vaporwave"] .cn-part-box strong, [data-theme="bark"] .cn-part-box strong,
+    [data-lighting="night"] .cn-steps-box, [data-theme="vaporwave"] .cn-steps-box, [data-theme="bark"] .cn-steps-box,
+    [data-lighting="night"] .cn-mistakes span, [data-theme="vaporwave"] .cn-mistakes span, [data-theme="bark"] .cn-mistakes span,
+    [data-lighting="night"] .tc-practice-item input, [data-theme="vaporwave"] .tc-practice-item input, [data-theme="bark"] .tc-practice-item input { color: rgba(245,245,247,0.92); }
+    [data-lighting="night"] .tc-btn.primary, [data-theme="vaporwave"] .tc-btn.primary, [data-theme="bark"] .tc-btn.primary,
+    [data-lighting="night"] .tc-btns [aria-pressed="true"], [data-theme="vaporwave"] .tc-btns [aria-pressed="true"], [data-theme="bark"] .tc-btns [aria-pressed="true"] { color: #fff; }
+    [data-lighting="night"] .tc-practice-item .fb.ok, [data-theme="vaporwave"] .tc-practice-item .fb.ok, [data-theme="bark"] .tc-practice-item .fb.ok { color: #4ade80; }
+    [data-lighting="night"] .tc-practice-item .fb.no, [data-theme="vaporwave"] .tc-practice-item .fb.no, [data-theme="bark"] .tc-practice-item .fb.no { color: #fbbf24; }
+  </style>
+</head>
+<body class="theme-liquid-woodland theme-steam">
+  <a class="skip-link" href="#main-content">Skip to content</a>
+
+<div class="ll-viewport">
+  <header class="site-header">
+    <div class="nav-wrap">
+      <a class="brand" href="../../../index.html">Mr. Scandrett's ClassroomOS</a>
+      <nav class="site-nav" aria-label="Primary">
+        <ul>
+          <li><a href="../../../index.html">Home</a></li>
+          <li><a href="../../../steam-lessons.html" aria-current="page">Lessons</a></li>
+          <li><a href="../../../paths.html">Paths</a></li>
+          <li><a href="../../../showcase.html">Showcase</a></li>
+          <li><a href="../../../applications.html">Apps</a></li>
+          <li><a href="../../../library.html">Library</a></li>
+          <li><a href="../../../about.html">About</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <div class="ll-stage">
+    <div class="ll-sim">
+      <main id="main-content" class="tc-page cn-page">
+        <section class="hero tc-hero">
+          <p class="eyebrow">Mathematics · Algebra 2</p>
+          <h1>Complex Numbers &amp; the Complex Plane</h1>
+          <div class="tc-meta">
+            <span>Form a + bi</span><span class="dot"></span>
+            <span>Imaginary unit i² = −1</span><span class="dot"></span>
+            <span>2D complex plane</span><span class="dot"></span>
+            <span>Bridge to Riemann Hypothesis</span>
+          </div>
+          <p class="tc-lede">A <strong>complex number</strong> is a number made of two parts — a regular real number and an imaginary number — written in the form <span class="tc-mono">a + bi</span>, where <span class="tc-mono">a</span> and <span class="tc-mono">b</span> are real numbers and <span class="tc-mono">i</span> is the imaginary unit defined by <span class="tc-mono">i² = −1</span>. In <span class="tc-mono">3 + 4i</span>, <span class="cn-re">3</span> is the real part and <span class="cn-im">4i</span> is the imaginary part. Because it has two components, you can plot any complex number as a point on a 2D grid called the <strong>complex plane</strong>.</p>
+          <div class="cn-parts-banner">
+            <div class="cn-part-box">
+              <small>Standard form</small>
+              <strong class="tc-mono"><span class="cn-re">a</span> + <span class="cn-im">b</span>i</strong>
+            </div>
+            <div class="cn-part-box">
+              <small>Defining rule</small>
+              <strong class="tc-mono">i = √(−1), &nbsp;i² = −1</strong>
+            </div>
+            <div class="cn-part-box">
+              <small>Example: 3 + 4i</small>
+              <strong class="tc-mono"><span class="cn-re">3</span> across, <span class="cn-im">4</span> up</strong>
+            </div>
+          </div>
+        </section>
+
+        <section class="tc-card">
+          <h2>Learning Targets</h2>
+          <ul>
+            <li>Identify the real part <span class="tc-mono">a</span> and imaginary part <span class="tc-mono">bi</span> (with coordinate <span class="tc-mono">b</span>) of any complex number <span class="tc-mono">a + bi</span>.</li>
+            <li>Plot complex numbers on the 2D complex plane and compute their distance from zero <span class="tc-mono">|z| = √(a² + b²)</span>.</li>
+            <li>Simplify powers of <span class="tc-mono">i</span> using the 90° rotation cycle (<span class="tc-mono">1, i, −1, −i</span>) and add or multiply complex numbers algebraically.</li>
+            <li>Explain why fixing the real part (such as <span class="tc-mono">Re(s) = ½</span> in the Riemann hypothesis) forms a vertical line on the complex plane.</li>
+          </ul>
+          <p>Prerequisites: <a href="completing-the-square.html">Completing the Square</a> and <a href="../geometry-and-trigonometry/pythagoras.html">Pythagoras &amp; Triangles</a>. Next: <a href="circles-and-complex-roots.html">Circles &amp; Complex Roots</a>, <a href="../geometry-and-trigonometry/unit-circle-waves.html">The Unit Circle &amp; Waves</a>, and <a href="../advanced-and-calculus/riemann-hypothesis.html">The Riemann Hypothesis</a>.</p>
+        </section>
+
+        <section class="tc-card" id="plane" style="--card-accent:#1d4ed8;">
+          <h2>Lab 1 · Meet the Complex Plane</h2>
+          <p>Real numbers live on a single left-to-right number line. Adding <span class="cn-im">bi</span> opens up a second, vertical direction. Put the <span class="cn-re">real part a</span> on the horizontal axis and the <span class="cn-im">imaginary part b</span> on the vertical axis. Drag the point on the grid or adjust the sliders below.</p>
+          <div class="tc-cv drag" id="cn-plane-box"><canvas id="cn-plane-canvas" aria-label="Interactive complex plane showing the point z = a + bi with horizontal real axis and vertical imaginary axis"></canvas></div>
+          <div class="tc-controls">
+            <label>Real part a <input id="cn-a" type="range" min="-6" max="6" step="0.5" value="3" /> <span id="cn-av" class="tc-mono">3</span></label>
+            <label>Imaginary part b <input id="cn-b" type="range" min="-6" max="6" step="0.5" value="4" /> <span id="cn-bv" class="tc-mono">4i</span></label>
+            <label class="cn-check"><input id="cn-show-tri" type="checkbox" checked /> Right triangle</label>
+            <label class="cn-check"><input id="cn-show-conj" type="checkbox" /> Conjugate (a − bi)</label>
+          </div>
+          <div class="tc-btns">
+            <button class="tc-btn" type="button" data-cn-preset data-a="3" data-b="4">3 + 4i</button>
+            <button class="tc-btn" type="button" data-cn-preset data-a="-2" data-b="3">−2 + 3i</button>
+            <button class="tc-btn" type="button" data-cn-preset data-a="4" data-b="0">4 (pure real)</button>
+            <button class="tc-btn" type="button" data-cn-preset data-a="0" data-b="3">3i (pure imaginary)</button>
+            <button class="tc-btn" type="button" data-cn-preset data-a="0.5" data-b="3">½ + 3i</button>
+            <button class="tc-btn" type="button" data-cn-preset data-a="-3" data-b="-4">−3 − 4i</button>
+          </div>
+          <div class="tc-read">
+            <div>Complex number<strong id="cn-z-form">3 + 4i</strong></div>
+            <div>Real part Re(z)<strong id="cn-re-val">3</strong></div>
+            <div>Imaginary Im(z)<strong id="cn-im-val">4 (part 4i)</strong></div>
+            <div>Distance |z| = √(a² + b²)<strong id="cn-mod-val">5</strong></div>
+            <div>Angle θ<strong id="cn-ang-val">53.1°</strong></div>
+          </div>
+          <p><strong>Notice:</strong> For <span class="tc-mono">3 + 4i</span>, walking 3 across and 4 up creates a 3-4-5 right triangle, so its distance from the origin (called its <strong>modulus</strong> <span class="tc-mono">|z|</span>) is <span class="tc-mono">√(3² + 4²) = 5</span>. Every regular real number is just a complex number with <span class="tc-mono">b = 0</span> sitting on the horizontal axis.</p>
+        </section>
+
+        <section class="tc-card" id="powers" style="--card-accent:#6d28d9;">
+          <h2>Lab 2 · Powers of i: Why i² = −1 Is a 90° Turn</h2>
+          <p>Multiplying a real number by <span class="tc-mono">−1</span> flips it <strong>180°</strong> across zero (from <span class="tc-mono">+1</span> to <span class="tc-mono">−1</span>). What could you do <em>twice</em> to turn 180°? Turn <strong>90°</strong> counterclockwise! That is what multiplying by <span class="tc-mono">i</span> does on the complex plane.</p>
+          <div class="tc-cv short" id="cn-powers-box"><canvas id="cn-powers-canvas" aria-label="Rotation diagram showing successive 90 degree counterclockwise turns as powers of i increase"></canvas></div>
+          <div class="tc-btns">
+            <button class="tc-btn primary" id="cn-turn-i" type="button">× i (turn 90°)</button>
+            <button class="tc-btn" id="cn-turn-reset" type="button">Reset (n = 0)</button>
+            <button class="tc-btn" type="button" data-cn-base data-a="1" data-b="0" aria-pressed="true">Start at 1</button>
+            <button class="tc-btn" type="button" data-cn-base data-a="2" data-b="1" aria-pressed="false">Start at 2 + i</button>
+            <button class="tc-btn" type="button" data-cn-base data-a="3" data-b="4" aria-pressed="false">Start at 3 + 4i</button>
+          </div>
+          <div class="tc-controls">
+            <label>Power n <input id="cn-n" type="range" min="0" max="8" step="1" value="1" /> <span id="cn-nv" class="tc-mono">1</span></label>
+            <label>Test any integer power i^n <input id="cn-any-n" type="number" value="23" step="1" aria-label="Any integer exponent n for i to the n" /></label>
+          </div>
+          <div class="tc-read">
+            <div>Power of i<strong id="cn-pow-i">i^1 = i</strong></div>
+            <div>Rotated result<strong id="cn-pow-res"></strong></div>
+            <div>Total rotation<strong id="cn-pow-turn">90°</strong></div>
+          </div>
+          <p class="cn-steps-box" id="cn-any-out"></p>
+          <p><strong>The 4-step cycle:</strong> <span class="tc-mono">i⁰ = 1</span>, <span class="tc-mono">i¹ = i</span>, <span class="tc-mono">i² = −1</span>, <span class="tc-mono">i³ = −i</span>, and <span class="tc-mono">i⁴ = 1</span>. To simplify any big power like <span class="tc-mono">i²³</span>, divide the exponent by 4 and look at the remainder.</p>
+        </section>
+
+        <section class="tc-card" id="ops" style="--card-accent:#c2410c;">
+          <h2>Lab 3 · Adding &amp; Multiplying Complex Numbers</h2>
+          <p><strong>Adding</strong> combines real with real and imaginary with imaginary — geometrically, you place the two arrows tip-to-tail. <strong>Multiplying</strong> uses ordinary distribution (FOIL) plus <span class="tc-mono">i² = −1</span> — geometrically, lengths multiply and angles add. Drag the blue (<span class="cn-re">z₁</span>) or orange (<span class="cn-orange">z₂</span>) dot on the plane.</p>
+          <div class="tc-cv drag" id="cn-ops-box"><canvas id="cn-ops-canvas" aria-label="Complex plane showing z1, z2, and their sum or product"></canvas></div>
+          <div class="tc-btns" role="group" aria-label="Operation mode">
+            <button class="tc-btn" type="button" data-cn-op="add" aria-pressed="true">Add (z₁ + z₂)</button>
+            <button class="tc-btn" type="button" data-cn-op="mul" aria-pressed="false">Multiply (z₁ · z₂)</button>
+          </div>
+          <div class="tc-btns">
+            <button class="tc-btn" type="button" data-cn-op-preset data-mode="add" data-a1="3" data-b1="2" data-a2="1" data-b2="2">(3 + 2i) + (1 + 2i)</button>
+            <button class="tc-btn" type="button" data-cn-op-preset data-mode="mul" data-a1="3" data-b1="4" data-a2="3" data-b2="-4">Conjugates (3 + 4i)(3 − 4i)</button>
+            <button class="tc-btn" type="button" data-cn-op-preset data-mode="mul" data-a1="1" data-b1="1" data-a2="1" data-b2="1">Square (1 + i)²</button>
+            <button class="tc-btn" type="button" data-cn-op-preset data-mode="mul" data-a1="3" data-b1="4" data-a2="0" data-b2="1">Turn by i: (3 + 4i)·i</button>
+          </div>
+          <div class="tc-read">
+            <div>Blue z₁<strong id="cn-ops-z1">3 + 2i</strong></div>
+            <div>Orange z₂<strong id="cn-ops-z2">1 + 2i</strong></div>
+            <div>Result<strong id="cn-ops-res">4 + 4i</strong></div>
+          </div>
+          <div class="cn-steps-box" id="cn-ops-steps"></div>
+        </section>
+
+        <section class="tc-card" id="riemann-bridge" style="--card-accent:#0369a1;">
+          <h2>Lab 4 · Why a Vertical Line at ½? The Riemann Connection</h2>
+          <p>In the <a href="../advanced-and-calculus/riemann-hypothesis.html">Riemann Hypothesis</a>, inputs to the zeta function <span class="tc-mono">ζ(s)</span> are complex numbers <span class="tc-mono">s = a + bi</span>. If you lock the horizontal real part at <span class="tc-mono">a = ½</span> and let the imaginary part <span class="tc-mono">b</span> vary freely, every point <span class="tc-mono">½ + bi</span> lies on a single <strong>vertical line</strong> at <span class="cn-cyan">Re(s) = ½</span>.</p>
+          <div class="tc-cv drag" id="cn-rh-box"><canvas id="cn-rh-canvas" aria-label="Complex plane zoomed onto the critical strip from 0 to 1, highlighting the vertical line Re(s) = 1/2 and the first Riemann zeros"></canvas></div>
+          <div class="tc-controls">
+            <label>Real part Re(s) <input id="cn-rh-re" type="range" min="-0.5" max="1.5" step="0.05" value="0.5" /> <span id="cn-rh-rev" class="tc-mono">0.5</span></label>
+            <label>Imaginary Im(s) <input id="cn-rh-im" type="range" min="0" max="34" step="0.05" value="14.13" /> <span id="cn-rh-imv" class="tc-mono">14.13i</span></label>
+            <label class="cn-check"><input id="cn-rh-lock" type="checkbox" checked /> Lock to vertical line Re(s) = ½</label>
+          </div>
+          <div class="tc-btns">
+            <button class="tc-btn" type="button" data-cn-rh-zero data-re="0.5" data-im="14.13">Zero 1: ½ + 14.13i</button>
+            <button class="tc-btn" type="button" data-cn-rh-zero data-re="0.5" data-im="21.02">Zero 2: ½ + 21.02i</button>
+            <button class="tc-btn" type="button" data-cn-rh-zero data-re="0.5" data-im="25.01">Zero 3: ½ + 25.01i</button>
+            <button class="tc-btn" type="button" data-cn-rh-zero data-re="0.5" data-im="30.42">Zero 4: ½ + 30.42i</button>
+            <button class="tc-btn" type="button" data-cn-rh-zero data-re="0.8" data-im="14.13">Off-line test: 0.8 + 14.13i</button>
+          </div>
+          <div class="tc-read">
+            <div>Current coordinate s<strong id="cn-rh-s">0.5 + 14.13i</strong></div>
+            <div>What this line means<strong id="cn-rh-note" style="font-family:inherit;font-size:0.84rem;font-weight:600;"></strong></div>
+          </div>
+          <p>Just like <span class="tc-mono">x = ½</span> draws a vertical line on a standard <span class="tc-mono">(x, y)</span> graph, <span class="tc-mono">Re(s) = ½</span> draws a vertical line in the complex plane. Every known non-trivial zero of <span class="tc-mono">ζ(s)</span> sits on that line — explore the prime-number waves they create in the <a href="../advanced-and-calculus/riemann-hypothesis.html">Riemann Hypothesis lesson</a>.</p>
+        </section>
+
+        <section class="tc-card" id="mistakes" style="--card-accent:#dc2626;">
+          <h2>Slips to Watch For</h2>
+          <ul class="cn-mistakes">
+            <li><span class="bad">✗ "Imaginary means fake or useless"</span><span>✓ i is a 90° rotation unit in 2D</span><small>"Imaginary" was a skeptical nickname from the 1600s. Complex numbers power AC circuits, signal processing, and quantum mechanics.</small></li>
+            <li><span class="bad">✗ i² = 1 or i = −1</span><span>✓ i = √(−1), so i² = −1</span><small>Squaring i lands on −1, not +1. That minus sign is why (bi)(di) becomes −bd when multiplying.</small></li>
+            <li><span class="bad">✗ √(−4)·√(−9) = √36 = 6</span><span>✓ (2i)(3i) = 6i² = −6</span><small>Pull out i from each negative square root before multiplying.</small></li>
+            <li><span class="bad">✗ (3 + 4i)² = 9 + 16i² = −7</span><span>✓ (3 + 4i)² = 9 + 24i − 16 = −7 + 24i</span><small>Don't drop the middle cross-term 2(3)(4i) = 24i when squaring a binomial.</small></li>
+            <li><span class="bad">✗ Re(s) = ½ is horizontal</span><span>✓ Re(s) = ½ is vertical</span><small>The real part is the horizontal x-coordinate. Holding x = ½ constant while y changes moves straight up and down.</small></li>
+          </ul>
+        </section>
+
+        <section class="tc-card cn-practice" id="practice" style="--card-accent:#15803d;">
+          <h2>Practice</h2>
+          <p>Enter real or complex answers like <span class="tc-mono">3</span>, <span class="tc-mono">−1</span>, <span class="tc-mono">1/2</span>, or <span class="tc-mono">6 + 2i</span>.</p>
+          <div>
+            <div class="tc-practice-item" data-answer="3" data-hint="In a + bi, a is the real part."><p>1. What is the real part of 3 + 4i?</p><input type="text" aria-label="Answer 1" /><button class="tc-btn" type="button">Check</button><span class="fb"></span></div>
+            <div class="tc-practice-item" data-answer="4" data-hint="In 3 + 4i, how many units up on the vertical axis do you plot it?"><p>2. What is the vertical coordinate b of 3 + 4i?</p><input type="text" aria-label="Answer 2" /><button class="tc-btn" type="button">Check</button><span class="fb"></span></div>
+            <div class="tc-practice-item" data-answer="5" data-hint="Use Pythagoras: √(3² + 4²) = √25."><p>3. What is the distance |3 + 4i| from the origin?</p><input type="text" aria-label="Answer 3" /><button class="tc-btn" type="button">Check</button><span class="fb"></span></div>
+            <div class="tc-practice-item" data-answer="-1" data-hint="i is defined so that i² = −1."><p>4. What is i²?</p><input type="text" aria-label="Answer 4" /><button class="tc-btn" type="button">Check</button><span class="fb"></span></div>
+            <div class="tc-practice-item" data-answer="-1" data-hint="14 ÷ 4 has remainder 2, so i^14 = i² = −1."><p>5. Simplify i^14.</p><input type="text" aria-label="Answer 5" /><button class="tc-btn" type="button">Check</button><span class="fb"></span></div>
+            <div class="tc-practice-item" data-answer="6 + 2i" data-hint="Add real parts (2 + 4) and imaginary parts (3 − 1)i."><p>6. Add (2 + 3i) + (4 − i).</p><input type="text" aria-label="Answer 6" /><button class="tc-btn" type="button">Check</button><span class="fb"></span></div>
+            <div class="tc-practice-item" data-answer="1 + 7i" data-hint="FOIL: 3 + i + 6i + 2i² = 3 + 7i − 2."><p>7. Multiply (1 + 2i)(3 + i).</p><input type="text" aria-label="Answer 7" /><button class="tc-btn" type="button">Check</button><span class="fb"></span></div>
+            <div class="tc-practice-item" data-answer="5 + 2i" data-hint="The conjugate flips only the sign of the imaginary part: a − bi becomes a + bi."><p>8. What is the complex conjugate of 5 − 2i?</p><input type="text" aria-label="Answer 8" /><button class="tc-btn" type="button">Check</button><span class="fb"></span></div>
+            <div class="tc-practice-item" data-answer="1/2" data-hint="Every point on the critical line Re(s) = ½ has real part 1/2 (or 0.5)."><p>9. A Riemann zero sits at ½ + 21.022i. What is its real part?</p><input type="text" aria-label="Answer 9" /><button class="tc-btn" type="button">Check</button><span class="fb"></span></div>
+          </div>
+        </section>
+
+        <section class="tc-card" style="--card-accent:#dc2626;">
+          <h2>Exit Ticket</h2>
+          <ul>
+            <li>Plot <span class="tc-mono">−3 + 4i</span> and its conjugate <span class="tc-mono">−3 − 4i</span> on a sketch of the complex plane, and find the distance of each from the origin.</li>
+            <li>Explain why multiplying any complex number by <span class="tc-mono">i</span> rotates it 90° counterclockwise, and why doing it twice gives <span class="tc-mono">−z</span>.</li>
+            <li>In one sentence, explain why all complex numbers with real part <span class="tc-mono">½</span> form a vertical line rather than a horizontal line.</li>
+          </ul>
+        </section>
+      </main>
+    </div>
+
+    <aside class="ll-panel" aria-label="Lesson panel">
+      <div class="ll-panel-inner">
+        <div class="ll-tabs" role="tablist" aria-label="Complex numbers panel tabs">
+          <button class="ll-tab active" type="button" data-ll-tab="guide">Guide</button>
+          <button class="ll-tab" type="button" data-ll-tab="controls">Teacher</button>
+        </div>
+        <div class="ll-pane active" data-ll-panel="guide">
+          <span class="ll-label">Complex Numbers</span>
+          <div class="ll-info"><strong>Form</strong> z = a + bi (a, b real)</div>
+          <div class="ll-info"><strong>Unit</strong> i = √(−1), so i² = −1</div>
+          <div class="ll-info"><strong>Plane</strong> a goes right/left; b goes up/down</div>
+          <div class="ll-info"><strong>Modulus</strong> |a + bi| = √(a² + b²)</div>
+          <div class="ll-info"><strong>Conjugate</strong> a + bi ↔ a − bi</div>
+          <span class="ll-label">Powers of i</span>
+          <div class="ll-info">i⁰ = 1 · i¹ = i · i² = −1 · i³ = −i</div>
+          <div class="ll-info">Divide exponent by 4 and read the remainder.</div>
+          <span class="ll-label">Arithmetic</span>
+          <div class="ll-info"><strong>Add</strong> (a + bi) + (c + di) = (a + c) + (b + d)i</div>
+          <div class="ll-info"><strong>Multiply</strong> (a + bi)(c + di) = (ac − bd) + (ad + bc)i</div>
+          <div class="ll-info"><strong>Conjugates</strong> (a + bi)(a − bi) = a² + b²</div>
+        </div>
+        <div class="ll-pane" data-ll-panel="controls">
+          <span class="ll-label">Lesson Flow</span>
+          <div class="ll-info"><strong>Warm-up</strong> Ask: what number squared equals −1? Why can't it live on the standard real number line?</div>
+          <div class="ll-info"><strong>Lab 1</strong> Start at 3 + 4i so students immediately recognize the 3-4-5 right triangle. Toggle the conjugate box to show mirror symmetry.</div>
+          <div class="ll-info"><strong>Lab 2</strong> Click "× i (turn 90°)" four times and let students predict where each step lands before clicking.</div>
+          <div class="ll-info"><strong>Lab 3</strong> Compare "Conjugates (3 + 4i)(3 − 4i)" with "Square (1 + i)²" to show imaginary parts cancelling vs. rotating to 2i.</div>
+          <div class="ll-info"><strong>Lab 4</strong> Unlock Re(s) and drag sideways to show why Re(s) = ½ is a vertical line, then hand off to the Riemann Hypothesis lesson.</div>
+        </div>
+      </div>
+    </aside>
+
+    <button class="ll-open-btn" aria-label="Open panel">
+      <span class="ll-open-dot"></span><span class="ll-open-dot"></span><span class="ll-open-dot"></span>
+    </button>
+  </div>
+</div>
+
+  <footer class="site-footer">
+    <p>Mr. Scandrett's ClassroomOS &mdash; <a href="../../../index.html">Home</a> · <a href="../../../steam-lessons.html">Lessons</a></p>
+  </footer>
+
+  <script src="../../../assets/js/theme-registry.js"></script>
+  <script src="../../../assets/js/nav-mobile.js"></script>
+  <script src="../../../assets/js/sim-kit.js"></script>
+  <script src="../../../assets/js/lessons/complex-numbers-math.js"></script>
+  <script src="../../../assets/js/lessons/complex-numbers.js"></script>
+  <script src="../../../assets/js/classroom-animations.js"></script>
+  <script src="../../../assets/js/lesson-layout.js"></script>
+  <script src="../../../assets/js/math-pathway-nav.js"></script>
+  <script src="../../../assets/js/lesson-print-button.js"></script>
+</body>
+</html>

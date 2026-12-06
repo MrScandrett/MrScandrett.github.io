@@ -213,14 +213,25 @@ body[data-pc-color-mode="bw"] .pc-key-tag, body[data-pc-color-mode="bw"] .pc-fin
 .pc-ladder-row + .pc-ladder-row { margin-top: 1rem; }
 .pc-ladder-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; margin-bottom: .5rem; }
 .pc-ladder-title { font: 800 .78rem "DM Sans",sans-serif; color: var(--pno-ink); text-transform: uppercase; letter-spacing: .04em; }
-.pc-ladder-strip { display: flex; gap: .5rem; overflow-x: auto; padding-bottom: .3rem; }
-.pc-ladder-chord { flex: 0 0 auto; width: 150px; padding: .5rem; border-radius: 10px; background: #fff; border: 1px solid rgba(108,92,231,.16); }
+.pc-ladder-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, max(13rem, 22%)), 1fr)); gap: .65rem; }
+.pc-ladder-chord { min-width: 0; padding: .6rem; border-radius: 10px; background: #fff; border: 1px solid rgba(108,92,231,.2); }
 .pc-ladder-chord-label { display: flex; align-items: baseline; justify-content: space-between; margin: 0 0 .35rem; }
 .pc-ladder-chord-label strong { font-family: "JetBrains Mono",monospace; font-size: .85rem; color: var(--pno-ink); }
 .pc-ladder-chord-label span { color: var(--text-muted,#64748b); font-size: .68rem; font-weight: 700; }
-.pc-ladder-chord .pc-keyboard { height: 70px; }
-.pc-ladder-chord .pc-finger-num { display: none; }
-.pc-ladder-chord .pc-key-tag { font-size: .5rem; bottom: 4px; }
+.pc-ladder-chord .pc-keyboard { height: 78px; }
+.pc-ladder-chord .pc-key { min-width: 0; min-height: 0; padding: 0; letter-spacing: normal; }
+.pc-ladder-chord .pc-white { border-radius: 0 0 2px 2px; }
+.pc-ladder-chord .pc-white:disabled { background: #fff; border: 1px solid #707784; }
+.pc-ladder-chord .pc-black-layer { height: 54%; }
+.pc-ladder-chord .pc-black { border-radius: 0 0 2px 2px; }
+.pc-ladder-chord .pc-black:disabled { background: #242831; border: 1px solid #161922; }
+.pc-ladder-key-name { position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%); padding: 1px; font-size: .625rem; font-weight: 700; line-height: 1; letter-spacing: normal; color: #394251; }
+.pc-ladder-key-name small { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); font-size: .5rem; line-height: 1; }
+.pc-ladder-chord .pc-white.is-active .pc-ladder-key-name,
+.pc-ladder-chord .pc-white.is-active .pc-ladder-key-name small { border-radius: 2px; background: #fff; color: #121722; font-weight: 900; }
+.pc-ladder-chord .pc-key.is-active:focus-visible { outline: 2px solid #161922; outline-offset: 1px; }
+body.pc-large .pc-ladder-chord .pc-keyboard { height: 106px; }
+html body .pc-ladder-chord .pc-ladder-notes { margin: .45rem 0 0; color: #273142; font-size: .85rem; font-weight: 750; line-height: 1.35; letter-spacing: normal; }
 
 .quiz { display: grid; gap: .7rem; }
 .quiz fieldset { display: grid; gap: .35rem; margin: 0; padding: .9rem 1rem; border: 1px solid var(--line,#d2d2d7); border-radius: 11px; }

@@ -2276,6 +2276,7 @@ document.addEventListener('DOMContentLoaded', function () {
   /* Notes are [string low→high, fret, finger]; one inner array per beat. */
   var EM = [[0,0,0],[1,2,2],[2,2,3],[3,0,0],[4,0,0],[5,0,0]], AM = [[1,0,0],[2,2,2],[3,2,3],[4,1,1],[5,0,0]];
   var TAB_EXAMPLES = [
+    { name: 'Ode to Joy', beats: [[[4,0,0]],[[4,0,0]],[[4,1,1]],[[4,3,3]]] },
     { name: 'Single notes', beats: [[[5,0,0]],[[5,1,1]],[[5,3,3]],[[5,0,0]]] },
     { name: 'Across strings', beats: [[[0,0,0]],[[0,3,3]],[[1,0,0]],[[1,2,2]],[[2,0,0]],[[2,2,2]],[[3,0,0]],[[3,2,2]]] },
     { name: 'Stacked = chord', beats: [EM, EM, AM, AM] },

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Learning Paths · Mr. Scandrett's ClassroomOS</title>
   <link rel="icon" type="image/svg+xml" href="assets/images/favicon.svg" />
-  <meta name="description" content="Fourteen learning paths through the ClassroomOS lesson library — from waves and signals to 3D design, AI, and civilization." />
+  <meta name="description" content="Learning paths through the ClassroomOS lesson library — from waves and signals to 3D design, AI, and civilization." />
   <link rel="stylesheet" href="assets/css/main.css" />
   <link rel="stylesheet" href="assets/css/classroom-home.css" />
   <link rel="stylesheet" href="assets/css/liquid-woodland.css" />
@@ -37,7 +37,7 @@
     <section class="paths-hero">
       <p class="eyebrow">Cross-Disciplinary</p>
       <h1>Learning Paths</h1>
-      <p><span id="paths-count">Fourteen</span> curated arcs through the lesson library. Each path connects lessons across subjects into a coherent sequence — from opening questions to capstone understanding.</p>
+      <p><span id="paths-count">Sixteen</span> curated arcs through the lesson library. Each path connects lessons across subjects into a coherent sequence — from opening questions to capstone understanding.</p>
     </section>
 
     <nav class="paths-index" aria-label="Choose a learning path" id="paths-index"></nav>
@@ -46,8 +46,20 @@
     </div>
   </main>
 
+  <script src="assets/js/lessons/beginner-piano-path.js"></script>
   <script>
     const PATHS = [
+      {
+        id: 'beginner-piano',
+        title: 'Beginner Piano',
+        icon: '🎹',
+        color: '#496584',
+        colorBg: 'rgba(73,101,132,0.1)',
+        colorBorder: 'rgba(73,101,132,0.22)',
+        description: 'Learn “Mary Had a Little Lamb” by ear, find it on the keys, then play the melody with a backing band.',
+        badges: ['Music', 'First piano lesson'],
+        steps: window.BeginnerPianoPath.steps,
+      },
       {
         id: 'computing-pioneers',
         title: 'Computing Pioneers',
@@ -466,6 +478,7 @@
     }
 
     function buildPathSection(path, lessonMap, isLast) {
+      const lessons = path.steps || path.sequence.map(id => lessonMap[id]);
       const section = document.createElement('section');
       section.className = 'path-section';
       section.id = path.id;
@@ -517,7 +530,7 @@
 
       const kicker = document.createElement('p');
       kicker.className = 'path-kicker';
-      kicker.textContent = `PATH ${String(PATHS.indexOf(path) + 1).padStart(2, '0')} / ${path.sequence.length} LESSONS`;
+      kicker.textContent = `PATH ${String(PATHS.indexOf(path) + 1).padStart(2, '0')} / ${lessons.length} ${path.steps ? 'STEPS' : 'LESSONS'}`;
       metaEl.appendChild(kicker);
       metaEl.appendChild(titleEl);
       metaEl.appendChild(descEl);
@@ -527,7 +540,7 @@
 
       const start = document.createElement('a');
       start.className = 'path-start';
-      start.href = lessonMap[path.sequence[0]]?.url || '#';
+      start.href = lessons[0]?.url || '#';
       start.textContent = 'Start path ↗';
       start.setAttribute('aria-label', `Start ${path.title}`);
       header.appendChild(start);
@@ -538,11 +551,10 @@
       rail.setAttribute('role', 'group');
       rail.setAttribute('aria-label', `${path.title} lesson sequence`);
 
-      path.sequence.forEach((id, i) => {
-        const lesson = lessonMap[id] || null;
+      lessons.forEach((lesson, i) => {
         const card = buildStepCard(i + 1, lesson, path.color);
         rail.appendChild(card);
-        if (i < path.sequence.length - 1) {
+        if (i < lessons.length - 1) {
           rail.appendChild(buildConnector());
         }
       });
@@ -551,7 +563,7 @@
       section.appendChild(rail);
 
       const credited = new Map();
-      [path.cover, ...path.sequence.map(id => lessonMap[id]?.preview)].filter(Boolean).forEach(image => {
+      [path.cover, ...lessons.map(lesson => lesson?.preview)].filter(Boolean).forEach(image => {
         if (image.creditUrl) credited.set(image.src, image);
       });
       if (credited.size) {
@@ -623,6 +635,7 @@
           index.appendChild(jump);
           container.appendChild(buildPathSection(path, lessonMap, i === PATHS.length - 1));
         });
+        if (location.hash === '#beginner-piano') document.getElementById('beginner-piano').scrollIntoView();
         (function () {
           var countEl = document.getElementById("paths-count");
           var words = ["Zero","One","Two","Three","Four","Five","Six","Seven","Eight","Nine","Ten","Eleven","Twelve","Thirteen","Fourteen","Fifteen","Sixteen","Seventeen","Eighteen","Nineteen","Twenty"];

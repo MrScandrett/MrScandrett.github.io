@@ -3111,6 +3111,14 @@
       'aria-label': 'Resize the score pane. Up and down arrows change its height; double-click or Home resets it.', title: 'Drag to resize · double-click to reset' });
     workspace.append(toolbar, paper, grip);
     toolbar.append(bar, timeline, practiceId ? settingsSummary : settings);
+    if (practiceId) {
+      var toolsButton = el('button', { type: 'button', class: 'se-tools-button', 'aria-expanded': 'false' }, 'Tools');
+      toolsButton.addEventListener('click', function () {
+        var open = toolbar.classList.toggle('se-tools-open');
+        toolsButton.setAttribute('aria-expanded', String(open));
+      });
+      bar.appendChild(toolsButton);
+    }
     if (practiceId) { workspace.appendChild(settings); if (root.ResizeObserver) new root.ResizeObserver(function () { syncPalette(); }).observe(workspace); syncPalette(); }
     fig.insertBefore(status, cap);
     fig.insertBefore(help, cap);

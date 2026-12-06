@@ -179,6 +179,8 @@ export function cardMidi(card) {
   return [];
 }
 
+export const UKULELE_CHORDS = { C: ['G4', 'C4', 'E4', 'C5'], F: ['A4', 'C4', 'F4', 'A4'], G7: ['G4', 'D4', 'F4', 'B4'] };
+
 export const CHORDS = { G: ['G2', 'B2', 'D3', 'G3', 'B3', 'G4'], C: ['C3', 'E3', 'G3', 'C4', 'E4'], D: ['D3', 'A3', 'D4', 'F#4'], Em: ['E2', 'B2', 'E3', 'G3', 'B3', 'E4'], Am: ['A2', 'E3', 'A3', 'C4', 'E4'], E: ['E2', 'B2', 'E3', 'G#3', 'B3', 'E4'], A: ['A2', 'E3', 'A3', 'C#4', 'E4'] };
 
 export const kindOf = (id) => KINDS.find((x) => x.id === id) || KINDS[1];

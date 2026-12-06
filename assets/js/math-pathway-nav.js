@@ -65,7 +65,7 @@
     box.setAttribute("data-no-print", "");
     const summary = node("summary", "math-scratchpad-summary");
     summary.append(
-      node("span", "math-scratchpad-title", "Open Math Scratchpad · Draw, calculate & work it out"),
+      node("span", "math-scratchpad-title", "Math scratchpad"),
       node("span", "math-scratchpad-hint", "Grid / Lined paper")
     );
     box.append(summary);
@@ -244,23 +244,12 @@
       }, []);
       if (!indices.length) return;
 
-      const guidePanel = node("section", "math-lesson-guide");
-      guidePanel.setAttribute("aria-label", "Start this mathematics lesson");
+      const guidePanel = node("details", "math-lesson-guide");
+      guidePanel.append(node("summary", "math-tools-summary", "Lesson guide & tools"));
+      main.append(guidePanel);
 
-      const topbar = node("div", "math-guide-topbar");
-      const backLink = node("a", "math-guide-back", "← All Math Lessons");
-      backLink.href = pageUrl("steam-lessons.html#module-math");
-      const crumb = node("span", "math-guide-crumb");
-      const quickNav = node("div", "math-guide-quicknav");
-      topbar.append(backLink, crumb, quickNav);
-      guidePanel.append(topbar);
-
-      const header = node("div", "math-lesson-guide-header");
-      const kickerEl = node("span", "math-lesson-guide-kicker");
-      header.append(kickerEl);
-      const levelLabel = node("span", "math-lesson-guide-level");
-      header.append(levelLabel);
-      guidePanel.append(header);
+      const scratchpad = createScratchpad();
+      if (scratchpad) guidePanel.append(scratchpad);
 
       const body = node("div", "math-lesson-guide-body");
       const overview = node("div", "math-lesson-guide-overview");
@@ -291,9 +280,6 @@
       checkRow.append(checkLabel);
       guidePanel.append(checkRow);
 
-      const scratchpad = createScratchpad();
-      if (scratchpad) guidePanel.append(scratchpad);
-
       let reviewEl = null;
       if (baseGuide.review) {
         reviewEl = node("p", "math-lesson-guide-review");
@@ -304,16 +290,9 @@
         guidePanel.append(reviewEl);
       }
 
-      const title = main.querySelector("h1");
-      const hero = title && title.closest("section, header");
-      const creationApp = main.querySelector(":scope > [data-creation-app]");
-      if (creationApp) creationApp.insertAdjacentElement("afterend", guidePanel);
-      else if (hero && main.contains(hero)) hero.insertAdjacentElement("afterend", guidePanel);
-      else main.prepend(guidePanel);
-
       const nav = node("nav", "math-pathway");
       nav.setAttribute("aria-label", "Continue learning mathematics");
-      main.append(nav);
+      guidePanel.append(nav);
 
       function currentIndex() {
         const exact = indices.find((index) => steps[index].page === lessonPath + location.hash);
@@ -376,32 +355,6 @@
 
         syncCheckState(isLabHub ? lessonPath : step.page, isLab && !isLabHub);
 
-        crumb.textContent = isLabHub
-          ? "K–12 Interactive Hub · 10 Stations"
-          : "Level " + level.id + " · Step " + (index + 1) + " of " + steps.length;
-
-        quickNav.replaceChildren();
-        if (!isLabHub) {
-          const prevStep = steps[index - 1];
-          const nextStep = steps[index + 1];
-          if (prevStep) {
-            const prevLink = node("a", "math-guide-quicklink", "‹ Prev");
-            prevLink.href = pageUrl(prevStep.page);
-            prevLink.title = "Previous: " + prevStep.title;
-            prevLink.setAttribute("aria-label", "Previous lesson: " + prevStep.title);
-            quickNav.append(prevLink);
-          }
-          if (nextStep) {
-            const nextLink = node("a", "math-guide-quicklink is-next", "Next ›");
-            nextLink.href = pageUrl(nextStep.page);
-            nextLink.title = "Next: " + nextStep.title;
-            nextLink.setAttribute("aria-label", "Next lesson: " + nextStep.title);
-            quickNav.append(nextLink);
-          }
-        }
-
-        kickerEl.textContent = "Your learning route · " + activeGuide.role;
-        levelLabel.textContent = isLabHub ? "K–12 starting points" : "Level " + level.id + " · " + level.name + " (" + level.grades + ")";
         goalEl.textContent = activeGuide.goal;
 
         readiness.replaceChildren(

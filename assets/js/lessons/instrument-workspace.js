@@ -37,8 +37,8 @@
   title.className = 'iw-title';
   nav.append(title);
   const lessonLink = document.createElement('a');
-  lessonLink.href = '#instrument-pathway';
-  lessonLink.textContent = 'Lesson steps';
+  lessonLink.href = '#stations';
+  lessonLink.textContent = 'Concepts';
   lessonLink.className = 'iw-lesson-link';
   lessonLink.addEventListener('click', async event => {
     event.preventDefault();
@@ -46,10 +46,10 @@
     else if (app.classList.contains('creation-app-expanded')) bar.querySelector('.creation-app-fullscreen').click();
     // Let the fullscreen controller restore its focus before moving into the lesson.
     await new Promise(resolve => requestAnimationFrame(resolve));
-    const target = document.getElementById('instrument-pathway');
+    const target = document.getElementById('stations');
     if (target) { target.tabIndex = -1; target.focus(); target.scrollIntoView({ block: 'start' }); }
   });
-  if (document.getElementById('instrument-pathway')) nav.append(lessonLink);
+  nav.append(lessonLink);
   const practiceLinks = app.querySelector(':scope > .pr-entry');
   if (practiceLinks) nav.after(practiceLinks);
   const status = document.createElement('span');

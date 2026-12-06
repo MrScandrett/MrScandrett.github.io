@@ -989,3 +989,38 @@ html.se-expanded-lock, html.se-expanded-lock body { overflow: hidden; }
 [data-composer-studio]:has(.se-controls .se-full):not(:fullscreen, .creation-app-expanded) > .creation-app-toolbar .creation-app-fullscreen {
   display: none;
 }
+
+/* Keep playback, seeking and page turns together when the reader is narrow. */
+.se-reading .se-toolbar .se-tools-button { display: none; }
+@container se-ws (max-width: 840px) {
+  .se-reading .se-toolbar {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: .25rem;
+  }
+  .se-reading .se-toolbar::before, .se-reading .se-toolbar::after { content: none; }
+  .se-reading .se-toolbar .se-tools-button { display: block; order: 4; }
+  .se-reading .se-toolbar > .se-timeline { order: 5; grid-column: 1 / -1; }
+  .se-reading .se-toolbar .se-pager { order: 6; grid-column: 1 / -1; justify-content: center; }
+  .se-reading .se-toolbar .se-timeline, .se-reading .se-toolbar .se-timeline input { min-height: 32px; }
+  .se-reading .se-toolbar .se-timeline output:first-child { display: block; }
+  .se-reading .se-toolbar .se-controls .se-play { min-width: 0; }
+  .se-reading .se-toolbar .se-play .se-label { display: inline; }
+  .se-reading .se-toolbar .se-play .se-narrow-icon { display: none; }
+  .se-reading .se-toolbar .se-check { justify-content: center; }
+  .se-reading .se-toolbar .sn-zoom { grid-column: span 3; }
+  .se-reading .se-toolbar .se-screen-fit { order: 10; }
+  .se-reading .se-toolbar .sn-zoom { order: 11; margin: 0; justify-content: end; }
+  .se-reading .se-toolbar .se-practice, .se-reading .se-toolbar .se-roll-toggle,
+  .se-reading .se-toolbar .se-settings-button, .se-reading .se-toolbar .se-controls .se-full { order: 12; margin: 0; }
+  .se-reading .se-toolbar .sn-goto, .se-reading .se-toolbar [data-sn-step], .se-reading .se-toolbar .sn-follow { order: 13; }
+  .se-reading .se-toolbar .score-nav .sn-map { order: 14; grid-column: 1 / -1; }
+  .se-reading .se-toolbar :is(.sn-resume, .se-clear-loop) { grid-column: 1 / -1; }
+  .se-reading .se-toolbar:not(.se-tools-open) :is(.score-nav, .se-settings-button, .se-full, .se-practice, .se-roll-toggle, .se-screen-fit) { display: none; }
+}
+
+@container se-ws (min-width: 500px) and (max-width: 840px) {
+  .se-reading .se-toolbar > .se-timeline { grid-column: 1 / 3; }
+  .se-reading .se-toolbar .se-pager { grid-column: 3 / 5; justify-content: end; }
+  .se-reading .se-toolbar:not(:has(.se-pager:not([hidden]))) > .se-timeline { grid-column: 1 / -1; }
+}

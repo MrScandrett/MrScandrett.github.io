@@ -90,6 +90,27 @@
       function label(text,control){var l=el('label',text);l.appendChild(control);return l;}
       function select(items){var s=el('select');items.forEach(function(item){var o=el('option',item[1]);o.value=item[0];s.appendChild(o);});return s;}
       host.appendChild(el('h2','Triad assistant'));
+      if (instrument === 'piano') {
+        var firstChange = el('section', null, 'ta-first-change');
+        firstChange.appendChild(el('h3', 'Can you hear which note moves?'));
+        firstChange.appendChild(el('p', 'Listen once and sing back the moving note. Then try the change on your keyboard.'));
+        var listenChange = btn('Hear the two chords', function () {
+          document.getElementById('pcStop').click();
+          stop();
+          playing = true;
+          // Hold C4 and E4 across the change. Only the upper voice reattacks.
+          [[60, 0, 2], [64, 0, 2], [67, 0, 1], [69, 1, 1]].forEach(function (note) {
+            window.PianoAudio.tone(440 * Math.pow(2, (note[0] - 69) / 12), {delay: note[1], duration: note[2]});
+          });
+          timers.push(setTimeout(function () { playing = false; }, 2100));
+        });
+        firstChange.appendChild(listenChange);
+        var reveal = el('details');
+        reveal.appendChild(el('summary', 'Check your ear and try it'));
+        reveal.appendChild(el('p', 'Play C–E–G together. Hold C and E while you move G up to A. The second chord is A minor with C in the bass (first inversion). Switch back. Can you make the change without striking C or E again?'));
+        firstChange.appendChild(reveal);
+        host.appendChild(firstChange);
+      }
       host.appendChild(el('p','Build a route from any roots and qualities. Compare root position with nearby inversions; keep shared tones in view. Root, third, and fifth define the chord even when their order changes.','ta-lede'));
       var controls=el('div',null,'ta-controls');host.appendChild(controls);
       var root=select(roots.map(function(r,i){return [i,r];})),quality=select(menu.map(function(q){return[q,q];}));

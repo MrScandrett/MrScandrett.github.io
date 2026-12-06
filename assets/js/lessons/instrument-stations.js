@@ -13,8 +13,6 @@
  * Sections move into the station viewer while open and go back to their place when closed, so ids,
  * listeners and links keep working: #reading still opens Reading, and #stage-read the Read stage.
  *
- * A sticky rail on every view lists every station by number (‹ › step, arrow keys walk it), the Ideas
- * cross-reference, the Worksheet, and the note names / colors switch every staff on the page follows.
  * Each move is a browser history entry, so Back and Forward step through the stations a student visited.
  *
  * window.InstrumentStations: { instrument, stations, tools, open(id), show(view), points(id), registerView(name, el) }
@@ -27,9 +25,16 @@
     const main = document.querySelector('main');
     if (!Core || !main || document.getElementById('stations')) return;
     const app = main.querySelector('[data-creation-app]');
+    // A lesson outside instruments/ opts in with <main data-stations-name="Modes" data-stations-icon="♪"
+    // data-stations-instrument="piano">: the instrument picks the worksheet's diagrams, the name titles the board.
+    const opt = main.dataset;
     const file = (location.pathname.match(/instruments\/([\w-]+)\.html/) || [])[1] || '';
-    const inst = { 'violin-fingerboard': 'violin' }[file] || file || 'piano';
-    const instName = { piano: 'Piano', guitar: 'Guitar', violin: 'Violin', saxophone: 'Saxophone', drums: 'Drums', ukulele: 'Ukulele', kalimba: 'Kalimba' }[inst] || 'Instrument';
+    const inst = opt.stationsInstrument || { 'violin-fingerboard': 'violin' }[file] || file || 'piano';
+    const instName = opt.stationsName || { piano: 'Piano', guitar: 'Guitar', violin: 'Violin', saxophone: 'Saxophone', drums: 'Drums', ukulele: 'Ukulele', kalimba: 'Kalimba' }[inst] || 'Instrument';
+    const icon = opt.stationsIcon || { piano: '🎹', guitar: '🎸', violin: '🎻', saxophone: '🎷', drums: '🥁', ukulele: '🪕', kalimba: '🎵' }[inst] || '🎵';
+    // Where the worksheet is saved: one per instrument lesson, and its own for an opted-in lesson.
+    const sheetKey = opt.stationsName ? inst + ':' + (location.pathname.match(/([\w-]+)\.html$/) || [, 'lesson'])[1] : inst;
+    const directoryLabel = icon + ' Concepts';
     const STAGE = {};
     Core.STAGES.forEach(s => { STAGE[s.id] = s; });
 
@@ -72,6 +77,22 @@
       const out = Core.brief(ps[0] || items[0] || text(n.querySelector('h2')), 96);
       return out.toLowerCase() === labelOf(n).toLowerCase() ? '' : out;
     }
+    // Short notation marks stay legible at menu size.
+    const stageMarks = { meet: '♩', setup: '♮', read: '𝄞', build: '♫', play: '♪', check: '✓', reference: '§' };
+    const topicMarks = [
+      [/chord|triad|voicing|progression/i, 'triad'],
+      [/scale|mode|transpos|why the notes/i, '♯♭'],
+      [/rhythm|beat|fill|rudiment/i, '♫'],
+      [/reading tab/i, 'TAB'],
+      [/read|notation/i, '𝄞'],
+      [/finger|hanon/i, '1–2'],
+      [/tune|tuning/i, '♮'],
+      [/song|piece|repertoire|compose/i, '♪']
+    ];
+    function drawMark(element, mark) {
+      element.classList.toggle('ist-triad-mark', mark === 'triad');
+      element.textContent = mark === 'triad' ? '' : mark;
+    }
     let lastStage = 'build';
     const stations = found.map((n, i) => {
       let stage = n.dataset.stage;
@@ -86,6 +107,7 @@
         sign: prev && prev.classList.contains('ip-sign') && !prev.classList.contains('ip-finish') ? prev : null,
         finish: next && next.classList.contains('ip-finish') ? next : null
       };
+      s.symbol = topicMarks.find(([pattern]) => pattern.test(s.label))?.[1] || stageMarks[stage];
       s.concepts = Core.tag(s);
       return s;
     });
@@ -128,8 +150,11 @@
     const root = el('section', 'ist');
     root.id = 'stations';
     root.setAttribute('aria-labelledby', 'istTitle');
-    const anchor = main.querySelector(':scope > #instrument-pathway') || (app && app.parentElement === main ? app : null);
-    if (anchor) anchor.after(root); else main.append(root);
+    const marker = main.querySelector('[data-instrument-pathway]');
+    if (marker && marker.parentElement === main) marker.replaceWith(root);
+    else if (app && app.parentElement === main) app.after(root);
+    else main.append(root);
+    marker?.remove();
 
     // The rail sticks just under the site header (when the header itself sticks).
     function stickTop() {
@@ -142,61 +167,13 @@
 
     const head = el('div', 'ist-head', null, root);
     const titleWrap = el('div', 'ist-title', null, head);
-    el('h2', null, instName + ' stations', titleWrap).id = 'istTitle';
-    el('p', 'ist-lede', 'Pick a station. The bar below follows you: jump to any station by number, step with ‹ ›, or use your browser’s Back button.', titleWrap);
+    el('h2', null, instName + ' concepts', titleWrap).id = 'istTitle';
+    el('p', 'ist-lede', 'Choose a concept to practice, or use + to add it to your worksheet.', titleWrap);
 
-    // One sticky bar on every view: all stations by number, step, Ideas, Worksheet, and the note display.
     const rail = el('nav', 'ist-rail', null, root);
-    rail.setAttribute('aria-label', instName + ' stations');
-    const homeBtn = button('ist-btn ist-home', '☰ All stations', rail);
-    const jump = el('select', 'ist-jump ist-btn', null, rail);
-    jump.setAttribute('aria-label', 'Jump to station');
-    jump.add(new Option('Jump to station…', ''));
-    for (const stage of Core.STAGES) {
-      const members = stations.filter(s => s.stage === stage.id);
-      if (!members.length) continue;
-      const group = el('optgroup', '', null, jump);
-      group.label = stage.name;
-      members.forEach(s => group.append(new Option(s.num + '. ' + s.label, s.id)));
-    }
-    jump.addEventListener('change', () => { if (jump.value) open(jump.value); });
-    const dots = el('ol', 'ist-dots', null, rail);
-    let lastStageDot = '';
-    const dotFor = new Map();
-    stations.forEach(s => {
-      const li = el('li', 'ist-dot-row', null, dots);
-      if (s.stage !== lastStageDot) {
-        lastStageDot = s.stage;
-        li.classList.add('is-stage-start');
-        el('span', 'ist-dot-stage', STAGE[s.stage].icon, li).title = STAGE[s.stage].name;
-      }
-      const b = button('ist-dot', null, li, s.num + '. ' + s.label);
-      b.tabIndex = dotFor.size ? -1 : 0;
-      b.dataset.station = s.id;
-      b.title = STAGE[s.stage].name + ' · ' + s.label;
-      el('span', 'ist-dot-num', String(s.num), b).setAttribute('aria-hidden', 'true');
-      el('span', 'ist-dot-label', s.label, b).setAttribute('aria-hidden', 'true');
-      b.addEventListener('click', () => open(s.id));
-      dotFor.set(s.id, b);
-    });
-    // Arrow keys walk the numbers; Enter opens.
-    dots.addEventListener('keydown', e => {
-      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
-      const all = [...dots.querySelectorAll('.ist-dot')], i = all.indexOf(document.activeElement);
-      if (i < 0) return;
-      e.preventDefault();
-      const n = all[Math.max(0, Math.min(all.length - 1, i + (e.key === 'ArrowRight' ? 1 : -1)))];
-      all[i].tabIndex = -1;
-      n.tabIndex = 0;
-      n.focus();
-      n.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-    });
-    const stepWrap = el('span', 'ist-step', null, rail);
-    const prevBtn = button('ist-btn ist-arrow', '‹', stepWrap, 'Previous station');
-    const nextBtn = button('ist-btn ist-arrow', '›', stepWrap, 'Next station');
+    rail.setAttribute('aria-label', instName + ' concepts');
+    const homeBtn = button('ist-btn ist-home', directoryLabel, rail);
     const tabs = el('span', 'ist-tabs', null, rail);
-    const xrefBtn = button('ist-btn ist-tab', '🔗 Ideas', tabs);
-    xrefBtn.title = 'Cross-reference: every idea and where it is taught';
     const sheetBtn = button('ist-btn ist-tab', '🖨 Worksheet', tabs);
     const sheetCount = el('span', 'ist-count', '', sheetBtn);
     let namesBtn = null, colorsBtn = null;
@@ -230,15 +207,15 @@
     groups.forEach(g => {
       const box = el('div', 'ist-group', null, board);
       box.dataset.stage = g.st.id;
-      const h = el('h3', 'ist-group-name', null, box);
-      el('span', 'ist-group-icon', g.st.icon, h).setAttribute('aria-hidden', 'true');
-      h.append(g.st.name);
+      el('h3', 'ist-group-name', g.st.name, box);
       const ol = el('ol', 'ist-cards', null, box);
       g.list.forEach(s => {
         const li = el('li', 'ist-card-row', null, ol);
         const card = button('ist-card', null, li);
         card.dataset.station = s.id;
-        el('span', 'ist-num', String(s.num), card).setAttribute('aria-hidden', 'true');
+        const symbol = el('span', 'ist-symbol', null, card);
+        symbol.setAttribute('aria-hidden', 'true');
+        drawMark(symbol, s.symbol);
         const copy = el('span', 'ist-card-copy', null, card);
         el('strong', null, s.label, copy);
         if (s.summary) el('span', 'ist-card-sum', s.summary, copy);
@@ -272,30 +249,6 @@
     const footNext = button('ist-foot-btn is-next', 'Next station ›', foot);
     footPrev.hidden = footNext.hidden = true;
 
-    /* ------------------------------------------------------------- cross-reference */
-    const xref = el('div', 'ist-xref', null, root);
-    xref.hidden = true;
-    const xhead = el('div', 'ist-xhead', null, xref);
-    el('h2', 'ist-xtitle', 'Ideas: every idea, and every station and tool that teaches it', xhead);
-    const xfind = el('input', 'ist-find', null, xhead);
-    xfind.type = 'search';
-    xfind.placeholder = 'Find an idea…';
-    xfind.setAttribute('aria-label', 'Find an idea');
-    const table = el('div', 'ist-xtable', null, xref);
-    const rows = Core.index(everything).map(row => {
-      const r = el('div', 'ist-xrow', null, table);
-      r.id = 'concept-' + row.concept.id;
-      r.dataset.concept = row.concept.id;
-      el('p', 'ist-xname', row.concept.label, r);
-      const chips = el('div', 'ist-chips', null, r);
-      row.ids.forEach(id => chipFor(everything.find(x => x.id === id), chips));
-      return { r, words: (row.concept.label + ' ' + row.concept.re).toLowerCase() };
-    });
-    xfind.addEventListener('input', () => {
-      const q = xfind.value.trim().toLowerCase();
-      rows.forEach(({ r, words }) => { r.hidden = !!q && !words.includes(q) && !r.textContent.toLowerCase().includes(q); });
-    });
-
     function chipFor(item, parent) {
       if (!item) return null;
       const b = button('ist-chip' + (item.tool ? ' is-tool' : ''), null, parent);
@@ -311,10 +264,10 @@
     }
 
     /* ------------------------------------------------------------- views and history */
-    // Every move (open a station, Ideas, Worksheet, All stations) is a browser history entry, so the
+    // Every move (open a station, Worksheet, Concepts) is a browser history entry, so the
     // Back and Forward buttons (and a phone's back swipe) step through what the student looked at.
-    const views = { board, view, xref };
-    const HASH = { board: '#stations', xref: '#ideas', worksheet: '#worksheet' };
+    const views = { board, view };
+    const HASH = { board: '#stations', worksheet: '#worksheet' };
     let shown = 'board';
     function show(name) {
       if (name !== 'station' && current) close();
@@ -322,12 +275,8 @@
       Object.keys(views).forEach(k => { views[k].hidden = k !== (name === 'station' ? 'view' : name); });
       head.hidden = name !== 'board';
       root.dataset.view = name;
-      jump.value = name === 'station' && current ? current.id : '';
-      xrefBtn.setAttribute('aria-pressed', String(name === 'xref'));
       sheetBtn.setAttribute('aria-pressed', String(name === 'worksheet'));
       homeBtn.setAttribute('aria-pressed', String(name === 'board'));
-      if (name !== 'station') dots.querySelectorAll('[aria-current]').forEach(d => d.removeAttribute('aria-current'));
-      syncStep();
     }
     function record(hash, state, how) {
       if (how === 'none') return;
@@ -344,7 +293,6 @@
       if (top < 0 || top > innerHeight * 0.6) root.scrollIntoView({ block: 'start' });
     }
     homeBtn.addEventListener('click', () => { go('board'); focusCard(); });
-    xrefBtn.addEventListener('click', () => { if (shown === 'xref') return go('board'); go('xref'); xfind.focus({ preventScroll: true }); });
     sheetBtn.addEventListener('click', () => (shown === 'worksheet' ? go('board') : go('worksheet')));
     function focusCard() {
       const card = last && board.querySelector('.ist-card[data-station="' + CSS.escape(last) + '"]');
@@ -394,28 +342,13 @@
         if (c) { c.hidden = false; c.inert = false; }
       }
     }
-    function syncStep() {
-      const i = current ? stations.indexOf(current) : -1;
-      prevBtn.disabled = i <= 0;
-      nextBtn.disabled = i < 0 || i >= stations.length - 1;
-      prevBtn.title = i > 0 ? 'Previous: ' + stations[i - 1].label : '';
-      nextBtn.title = i >= 0 && i < stations.length - 1 ? 'Next: ' + stations[i + 1].label : '';
-    }
     function render(s) {
       const i = stations.indexOf(s), prev = stations[i - 1], next = stations[i + 1];
-      visual.replaceChildren(window.instrumentVisualGuide(s, inst));
-      whereIcon.textContent = STAGE[s.stage].icon;
+      visual.replaceChildren(window.instrumentVisualGuide ? window.instrumentVisualGuide(s, inst) : '');
+      drawMark(whereIcon, s.symbol);
       whereText.textContent = '';
       el('span', 'ist-where-stage', STAGE[s.stage].name + ' · station ' + s.num + ' of ' + stations.length, whereText);
       el('span', 'ist-where-name', s.label, whereText);
-      dots.querySelectorAll('[aria-current]').forEach(d => d.removeAttribute('aria-current'));
-      const dot = dotFor.get(s.id);
-      if (dot) {
-        dotFor.forEach(b => { b.tabIndex = b === dot ? 0 : -1; });
-        dot.setAttribute('aria-current', 'step');
-        const r = dot.getBoundingClientRect(), box = dots.getBoundingClientRect();
-        if (r.left < box.left || r.right > box.right) dots.scrollLeft += r.left - box.left - box.width / 2 + r.width / 2;
-      }
       footPrev.hidden = !prev;
       footNext.hidden = !next;
       footPrev.textContent = prev ? '‹ ' + prev.num + '. ' + prev.label : '';
@@ -446,31 +379,12 @@
         chip.title += ' · shares: ' + r.shared.map(c => Core.concept(c).label.toLowerCase()).join(', ');
       });
       else el('p', 'ist-none', 'This station stands on its own.', c1);
-      if (s.concepts.length) {
-        const box2 = el('div', 'ist-links-box', null, links);
-        el('h3', null, 'Ideas in this station', box2);
-        const c2 = el('div', 'ist-chips', null, box2);
-        s.concepts.forEach(cid => {
-          const b = button('ist-chip is-idea', Core.concept(cid).label, c2);
-          b.title = 'See every station and tool with this idea';
-          b.addEventListener('click', () => showConcept(cid));
-        });
-      }
-    }
-    function showConcept(cid) {
-      go('xref');
-      xfind.value = '';
-      rows.forEach(({ r }) => { r.hidden = false; r.classList.toggle('is-lit', r.dataset.concept === cid); });
-      const row = document.getElementById('concept-' + cid);
-      if (row) { row.scrollIntoView({ block: 'center' }); }
     }
     const step = d => {
       const i = stations.indexOf(current);
       const s = stations[i + d];
       if (s) open(s.id);
     };
-    prevBtn.addEventListener('click', () => step(-1));
-    nextBtn.addEventListener('click', () => step(1));
     footPrev.addEventListener('click', () => step(-1));
     footNext.addEventListener('click', () => step(1));
     addBtn.addEventListener('click', () => current && toggleSheet(current, addBtn));
@@ -532,8 +446,11 @@
       if (!hash || hash === '#') return false;
       let id;
       try { id = decodeURIComponent(hash.slice(1)); } catch (e) { return false; }
-      if (id === 'stations') { show('board'); return true; }
-      if (id === 'ideas') { show('xref'); return true; }
+      if (['stations', 'ideas', 'instrument-pathway'].includes(id)) {
+        show('board');
+        scrollToRoot();
+        return true;
+      }
       if (id === 'worksheet') { show('worksheet'); return true; }
       const target = document.getElementById(id);
       const s = stationFor(target);
@@ -584,11 +501,12 @@
 
     /* ------------------------------------------------------------- public */
     window.InstrumentStations = {
-      instrument: inst, instrumentName: instName, stations, tools, open, points, root, reveal, rail,
+      instrument: inst, instrumentName: instName, sheetKey, stations, tools, open, points, root, reveal, rail,
       show(name) { go(name); },
       stage: id => STAGE[id],
       registerView(name, node) { views[name] = node; root.append(node); node.hidden = shown !== name; }
     };
+    document.querySelectorAll('a.iw-lesson-link, .ip-finish-copy a[href="#stations"]').forEach(link => { link.textContent = directoryLabel; });
     stow();
     show('board');
     if (location.hash && !/^#worksheet=/.test(location.hash)) reveal(location.hash);
