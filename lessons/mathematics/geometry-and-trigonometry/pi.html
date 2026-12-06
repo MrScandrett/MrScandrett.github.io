@@ -8,6 +8,8 @@
   <meta name="description" content="Mathematics Lesson 06 — explore Pi, circles, circumference, and area with interactive tools, a digit explorer, and practice problems." />
   <link rel="stylesheet" href="../../../assets/css/classroom-home.css" />
   <link rel="stylesheet" href="../../../assets/css/lesson-layout.css" />
+  <link rel="stylesheet" href="../../../assets/css/creation-app.css" />
+  <link rel="stylesheet" href="../../../assets/css/lessons/pi-cosmos.css" />
   <style>
     .ll-viewport { --ll-panel-w: 300px; --ll-accent: #af52de; --ll-tab-active: #af52de; --ll-tab-active-bg: rgba(175,82,222,0.12); }
     /* ── Page ─────────────────────────────────────────── */
@@ -727,20 +729,122 @@
   <div class="ll-sim">
   <main id="main-content" class="pi-page">
 
-    <!-- ── Hero ── -->
-    <section class="hero pi-hero">
-      <p class="eyebrow">Mathematics · Geometry &amp; Circles</p>
-      <h1>Pi &amp; Circles</h1>
-      <div class="pi-hero-meta">
+    <!-- ── Pi Cosmos Infinite Visualizer (First View Creation Workspace) ── -->
+    <section class="pi-cosmos-studio" id="pi-cosmos-studio" data-creation-app data-creation-fit aria-labelledby="pi-cosmos-title">
+      <div class="pi-cosmos-head">
+        <div class="pi-cosmos-title-wrap">
+          <p class="eyebrow">Mathematics · Geometry, Vectors &amp; Infinite Order</p>
+          <h1 id="pi-cosmos-title">Pi &amp; Circles</h1>
+        </div>
+        <div class="pi-cosmos-badges">
+          <span class="pi-engine-badge" id="pi-engine-badge" role="status">100k Instant · Ready ∞</span>
+        </div>
+      </div>
+
+      <div id="pi-cosmos-primary" data-creation-primary data-no-glossary>
+        <div class="pi-cosmos-tabs" role="tablist" aria-label="Pi Cosmos dimension and geometry views">
+          <button type="button" class="pi-cosmos-tab" role="tab" id="pi-tab-walk3d" aria-selected="true" data-pi-mode="walk3d">1. 3D Vector Walk</button>
+          <button type="button" class="pi-cosmos-tab" role="tab" id="pi-tab-walk2d" aria-selected="false" tabindex="-1" data-pi-mode="walk2d">2. 2D Compass</button>
+          <button type="button" class="pi-cosmos-tab" role="tab" id="pi-tab-mandala" aria-selected="false" tabindex="-1" data-pi-mode="mandala">3. Chord Mandala</button>
+          <button type="button" class="pi-cosmos-tab" role="tab" id="pi-tab-hyper4d" aria-selected="false" tabindex="-1" data-pi-mode="hyper4d">4. 4D Hyper-Tunnel</button>
+        </div>
+
+        <div class="pi-cosmos-bezel">
+          <div class="pi-cosmos-grid">
+            <div class="pi-visual-col">
+              <div class="pi-canvas-box">
+                <canvas id="pi-cosmos-canvas" role="img" aria-label="Infinite interactive Pi visualizer mapping digits 0 through 9 to balanced vectors, direction, spatial depth, music, and color"></canvas>
+                <span class="pi-canvas-hint">Drag to orbit · Scroll to zoom</span>
+              </div>
+              <div class="pi-digit-ribbon" id="pi-digit-ribbon" aria-live="off"></div>
+              <div class="pi-freq-strip" id="pi-freq-strip" aria-label="Live digit frequency and musical scale mapping for digits 0 through 9"></div>
+              <p class="pi-pane-summary" id="pi-pane-summary">10 antiprism unit vectors (0–9) walk infinitely through 3D depth with zero directional drift.</p>
+            </div>
+
+            <div class="pi-controls-col">
+              <div class="pi-ctrl-block">
+                <div class="pi-ctrl-head"><span>Infinite Stream</span></div>
+                <div class="pi-btn-row">
+                  <button type="button" class="pi-dark-btn is-primary" id="pi-play-btn" aria-pressed="true">Pause</button>
+                  <button type="button" class="pi-dark-btn" id="pi-step-btn">Step +1</button>
+                  <button type="button" class="pi-dark-btn" id="pi-reset-btn">Reset</button>
+                  <button type="button" class="pi-dark-btn" id="pi-cam-reset-btn">View</button>
+                </div>
+              </div>
+
+              <div class="pi-ctrl-block">
+                <label class="pi-ctrl-head" for="pi-speed-slider"><span>Stream Speed</span><output id="pi-speed-out" for="pi-speed-slider">12 d/s</output></label>
+                <input class="pi-range" id="pi-speed-slider" type="range" min="0" max="100" value="20" aria-label="Pi digit stream speed" />
+              </div>
+
+              <div class="pi-ctrl-row-2">
+                <div class="pi-ctrl-block">
+                  <label class="pi-ctrl-head" for="pi-palette-select"><span>Colors</span></label>
+                  <select class="pi-select" id="pi-palette-select" aria-label="Color palette">
+                    <option value="spectral" selected>Spectral 0-9</option>
+                    <option value="plasma">Solar Plasma</option>
+                    <option value="biolum">Bioluminescent</option>
+                    <option value="aurora">Aurora Borealis</option>
+                  </select>
+                </div>
+                <div class="pi-ctrl-block">
+                  <label class="pi-ctrl-head" for="pi-colorby-select"><span>Color By</span></label>
+                  <select class="pi-select" id="pi-colorby-select" aria-label="Color encoding">
+                    <option value="digit" selected>Digit (0-9)</option>
+                    <option value="depth">Spatial Depth</option>
+                    <option value="turn">Turn Angle</option>
+                    <option value="time">Time Flow</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="pi-ctrl-row-2">
+                <div class="pi-ctrl-block">
+                  <label class="pi-ctrl-head" for="pi-scale-select"><span>Music Scale</span></label>
+                  <select class="pi-select" id="pi-scale-select" aria-label="Musical scale">
+                    <option value="pentatonic" selected>C Pentatonic</option>
+                    <option value="lydian">C Lydian</option>
+                    <option value="dorian">D Dorian</option>
+                    <option value="chromatic">Chromatic 0-9</option>
+                  </select>
+                </div>
+                <div class="pi-ctrl-block">
+                  <label class="pi-ctrl-head" for="pi-volume-slider"><span>Audio Level</span></label>
+                  <input class="pi-range" id="pi-volume-slider" type="range" min="0" max="100" value="55" aria-label="Audio volume" />
+                </div>
+              </div>
+
+              <div class="pi-btn-row">
+                <button type="button" class="pi-dark-btn" id="pi-sound-btn" aria-pressed="false">Sound: Off</button>
+                <button type="button" class="pi-dark-btn" id="pi-bass-toggle" aria-pressed="true">Bass Drone: On</button>
+                <button type="button" class="pi-dark-btn" id="pi-depth-toggle" aria-pressed="true">Depth FX: On</button>
+              </div>
+
+              <div class="pi-tel-grid" aria-live="off">
+                <div class="pi-tel-stat"><span>Active Step</span><strong id="pi-tel-index">#64 · Digit 2</strong></div>
+                <div class="pi-tel-stat"><span>Vector v⃗</span><strong id="pi-tel-vector">(0.00, 0.00, 0.00)</strong></div>
+                <div class="pi-tel-stat"><span>Order / Entropy</span><strong id="pi-tel-order">3.24 bits · 97.5%</strong></div>
+                <div class="pi-tel-stat"><span>Pitch &amp; Stereo</span><strong id="pi-tel-music">E4 · 330 Hz</strong></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── Overview ── -->
+    <section class="pi-card" style="--card-accent:#5856d6;">
+      <h2>Chaos Inside an Ordered Frame</h2>
+      <div class="pi-hero-meta" style="margin-bottom:0.55rem;">
         <span>π = 3.14159…</span>
         <span class="dot"></span>
-        <span>Circumference &amp; area</span>
+        <span>Vectors &amp; 4D depth</span>
         <span class="dot"></span>
-        <span>Infinite digits</span>
+        <span>Harmonic sonification</span>
         <span class="dot"></span>
-        <span>Practice problems</span>
+        <span>Infinite Chudnovsky stream ∞</span>
       </div>
-      <p class="pi-lede">Pi is one of the most famous numbers in all of mathematics — and it shows up everywhere, from the orbit of planets to the waves in your earbuds. In this lesson you'll discover what Pi really is, why it never ends, and how to use it.</p>
+      <p class="pi-lede">Pi is one of the most famous numbers in all of mathematics — deterministic yet endlessly surprising. Above, every digit 0–9 maps to a balanced unit vector, spatial direction, depth-cued color, and musical note. Even as individual steps wander unpredictably, the 10-spoke compass and Shannon entropy show hidden statistical symmetry converging toward 10% per digit forever.</p>
     </section>
 
     <!-- ── What is Pi? ── -->
@@ -1125,6 +1229,10 @@
       <div class="ll-pane" id="pi-guide">
         <span class="ll-label">What is Pi?</span>
         <div class="ll-info">
+          <strong>Pi Cosmos Visualizer</strong>
+          Maps digits 0–9 to balanced 2D/3D/4D unit vectors, Bézier chord transitions, colors, and stereo music while streaming digits infinitely.
+        </div>
+        <div class="ll-info">
           <strong>Unrolling proof</strong>
           Roll one full circumference onto a ruler and the straightened distance always lands at π times the diameter.
         </div>
@@ -1162,7 +1270,10 @@
   <script src="../../../assets/js/theme-registry.js"></script>
   <script src="../../../assets/js/nav-mobile.js"></script>
   <script src="../../../assets/js/sim-kit.js"></script>
+  <script src="../../../assets/js/creation-app.js"></script>
   <script src="../../../assets/js/lessons/pi-digits-100k.js"></script>
+  <script src="../../../assets/js/lessons/pi-cosmos-math.js"></script>
+  <script src="../../../assets/js/lessons/pi-cosmos-visualizer.js"></script>
   <script>
   (function () {
     const PI = Math.PI;
