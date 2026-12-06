@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Scatter Plots, Correlation &amp; Regression · Mr. Scandrett's ClassroomOS</title>
+  <link rel="icon" type="image/svg+xml" href="../../../assets/images/favicon.svg" />
+  <meta name="description" content="Drag points on a scatter plot and watch the line of best fit and the correlation r respond. Fit a line by eye, guess r, see why correlation is not causation, and catch charts that mislead." />
+  <link rel="stylesheet" href="../../../assets/css/classroom-home.css" />
+  <link rel="stylesheet" href="../../../assets/css/lesson-layout.css" />
+  <link rel="stylesheet" href="../../../assets/css/lessons/scatter-plots-correlation.css" />
+</head>
+<body class="theme-liquid-woodland theme-steam">
+  <a class="skip-link" href="#main-content">Skip to content</a>
+
+<div class="ll-viewport">
+  <header class="site-header">
+    <div class="nav-wrap">
+      <a class="brand" href="../../../index.html">Mr. Scandrett's ClassroomOS</a>
+      <nav class="site-nav" aria-label="Primary">
+        <ul>
+          <li><a href="../../../index.html">Home</a></li>
+          <li><a href="../../../steam-lessons.html" aria-current="page">Lessons</a></li>
+          <li><a href="../../../paths.html">Paths</a></li>
+          <li><a href="../../../showcase.html">Showcase</a></li>
+          <li><a href="../../../applications.html">Apps</a></li>
+          <li><a href="../../../library.html">Library</a></li>
+          <li><a href="../../../about.html">About</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <div class="ll-stage">
+    <div class="ll-sim">
+      <main id="main-content" class="sc-page">
+        <section class="hero sc-hero">
+          <p class="eyebrow">Mathematics · Statistics</p>
+          <h1>Scatter Plots, Correlation &amp; Regression</h1>
+          <div class="sc-meta">
+            <span>Scatter plots</span><span class="dot"></span>
+            <span>Line of best fit</span><span class="dot"></span>
+            <span>Correlation r</span><span class="dot"></span>
+            <span>Correlation vs causation</span><span class="dot"></span>
+            <span>Misleading charts</span>
+          </div>
+          <p class="sc-lede">Do students who study longer score higher? A scatter plot puts one dot per student on a grid and lets you <em>see</em> the answer. Then you can measure how strong the pattern is, draw the line that fits it best, and decide whether one thing really causes the other.</p>
+        </section>
+
+        <section class="sc-card" id="fit" data-present data-memory-ignore style="--card-accent:#2563eb;">
+          <div class="sc-lab-head">
+            <h2>Lab 1 · Plot &amp; Fit</h2>
+            <span class="sc-mission-pill" id="sc-mission-pill">Missions: 0/4</span>
+          </div>
+          <p>Each dot is one person or one thing measured twice. <strong>Drag a dot</strong> to move it, <strong>click an empty spot</strong> to add one, and <strong>double-click a dot</strong> to remove it. The <span class="sc-blue">blue line</span> is the line of best fit, and <strong>r</strong> measures how tightly the dots hug a straight line.</p>
+          <div class="sc-btns" id="fit-presets">
+            <button class="sc-btn primary" type="button" data-set="study">Study time vs score</button>
+            <button class="sc-btn" type="button" data-set="phone">Phone time vs sleep</button>
+            <button class="sc-btn" type="button" data-set="none">Birthday vs height</button>
+            <button class="sc-btn" type="button" data-set="curve">A thrown ball</button>
+            <button class="sc-btn" type="button" data-set="outlier">One wild point</button>
+            <button class="sc-btn" type="button" id="fit-clear">Clear</button>
+          </div>
+          <div class="sc-cv drag" id="fit-box"><canvas id="fit-canvas" aria-label="Scatter plot with draggable points and a line of best fit"></canvas></div>
+          <div class="sc-read">
+            <div>Points (n)<strong id="fit-n">0</strong></div>
+            <div>Correlation r<strong id="fit-r">0</strong></div>
+            <div>r&sup2;<strong id="fit-r2">0</strong></div>
+            <div>Best-fit line<strong id="fit-eq">ŷ = 0x + 0</strong></div>
+            <div>Squared error (best)<strong id="fit-sse">0</strong></div>
+            <div>Squared error (yours)<strong id="fit-mine-sse">—</strong></div>
+          </div>
+          <p id="fit-note" aria-live="polite" class="sc-note"></p>
+          <div class="sc-controls">
+            <label><input id="fit-show-line" type="checkbox" checked /> Show the line of best fit</label>
+            <label><input id="fit-show-res" type="checkbox" /> Show residuals (misses)</label>
+            <label><input id="fit-show-sq" type="checkbox" /> Show the squares</label>
+            <label><input id="fit-mine" type="checkbox" /> Draw my own line (drag its two handles)</label>
+            <label><input id="fit-keyboard" type="checkbox" /> Keyboard mode</label>
+          </div>
+          <div class="sc-controls" id="fit-kb" hidden>
+            <label>Point <input id="fit-idx" type="range" min="1" max="14" step="1" value="1" /> <span id="fit-idxv" class="sc-mono">1</span></label>
+            <label>x <input id="fit-kx" type="range" min="0" max="10" step="0.1" value="5" /> <span id="fit-kxv" class="sc-mono">5</span></label>
+            <label>y <input id="fit-ky" type="range" min="0" max="10" step="0.1" value="5" /> <span id="fit-kyv" class="sc-mono">5</span></label>
+          </div>
+          <div class="sc-controls">
+            <label>Predict at x = <input id="fit-px" class="sc-num-input" type="number" step="0.5" value="4" /></label>
+            <span class="sc-mono" id="fit-pred" aria-live="polite"></span>
+          </div>
+          <div class="sc-missions" id="sc-missions" aria-label="Discovery missions"></div>
+        </section>
+
+        <section class="sc-card" id="guess" data-present data-memory-ignore style="--card-accent:#7c3aed;">
+          <h2>Lab 2 · Guess the Correlation</h2>
+          <p>r runs from <strong>&minus;1</strong> (a perfect downhill line) through <strong>0</strong> (no straight-line pattern) to <strong>+1</strong> (a perfect uphill line). Look at the cloud, set your guess, then reveal. Within 0.05 scores 3 points, within 0.15 scores 2, within 0.3 scores 1.</p>
+          <div class="sc-cv square" id="guess-box"><canvas id="guess-canvas" aria-label="Scatter plot of a random data set for guessing the correlation"></canvas></div>
+          <div class="sc-controls">
+            <label>My guess r <input id="guess-r" type="range" min="-1" max="1" step="0.01" value="0" style="--card-accent:#7c3aed" /> <span id="guess-rv" class="sc-mono">0.00</span></label>
+          </div>
+          <div class="sc-btns">
+            <button class="sc-btn primary" type="button" id="guess-reveal">Reveal</button>
+            <button class="sc-btn" type="button" id="guess-next">Next plot</button>
+          </div>
+          <div class="sc-read">
+            <div>Round<strong id="guess-round">1</strong></div>
+            <div>Score<strong id="guess-score">0</strong></div>
+            <div>Average miss<strong id="guess-avg">—</strong></div>
+          </div>
+          <p id="guess-out" aria-live="polite" class="sc-note"></p>
+        </section>
+
+        <section class="sc-card" id="cause" data-present data-memory-ignore style="--card-accent:#ea580c;">
+          <h2>Lab 3 · Correlation Is Not Causation</h2>
+          <p>A beach town logged 36 weeks of <strong>ice cream sales</strong> and <strong>lifeguard rescues</strong>. The two rise and fall together. Does ice cream make people need rescuing? Switch on the hidden variable to see what is really going on. (The data are made up for this lesson, but the pattern is a classic one.)</p>
+          <div class="sc-btns" role="group" aria-label="View of the beach data">
+            <button class="sc-btn primary" type="button" id="cause-raw" aria-pressed="true">Ice cream vs rescues</button>
+            <button class="sc-btn" type="button" id="cause-color" aria-pressed="false">Colour by temperature</button>
+            <button class="sc-btn" type="button" id="cause-control" aria-pressed="false">Take away the heat</button>
+          </div>
+          <div class="sc-cv" id="cause-box"><canvas id="cause-canvas" aria-label="Scatter plot of weekly ice cream sales against lifeguard rescues"></canvas></div>
+          <div class="sc-read">
+            <div>Ice cream vs rescues<strong id="cause-r-raw">r = 0</strong></div>
+            <div>Temperature vs ice cream<strong id="cause-r-ice">r = 0</strong></div>
+            <div>Temperature vs rescues<strong id="cause-r-res">r = 0</strong></div>
+            <div>After taking away heat<strong id="cause-r-ctl">r = 0</strong></div>
+          </div>
+          <p id="cause-note" aria-live="polite" class="sc-note"></p>
+          <h3>Four ways two things can move together</h3>
+          <ul class="sc-ways">
+            <li><strong>A causes B.</strong> Pressing the gas pedal makes a car go faster.</li>
+            <li><strong>B causes A (reverse).</strong> The arrow points the other way from what you assumed.</li>
+            <li><strong>A third thing causes both.</strong> A hidden (confounding) variable, like heat above.</li>
+            <li><strong>Coincidence.</strong> Search enough data sets and some will match by chance, especially two things that both grow over time.</li>
+          </ul>
+          <p>Only a controlled experiment, where you change one thing and keep everything else the same, can show cause. Sort each claim:</p>
+          <div id="cause-quiz" class="sc-quiz"></div>
+        </section>
+
+        <section class="sc-card" id="mislead" data-present data-memory-ignore style="--card-accent:#dc2626;">
+          <h2>Lab 4 · Charts That Mislead</h2>
+          <h3>Trick 1: chop the axis</h3>
+          <p>A survey found 52% of students prefer Brand A and 48% prefer Brand B. Slide where the bars start and watch a tiny gap turn into a landslide. The numbers never change; only the picture does.</p>
+          <div class="sc-split">
+            <div class="sc-cv short" id="axis-box"><canvas id="axis-canvas" aria-label="Bar chart of 52 percent and 48 percent with an adjustable axis start"></canvas></div>
+            <div>
+              <div class="sc-controls">
+                <label>Bars start at <input id="axis-start" type="range" min="0" max="47" step="1" value="0" style="--card-accent:#dc2626" /> <span id="axis-startv" class="sc-mono">0%</span></label>
+              </div>
+              <div class="sc-read">
+                <div>A is really<strong id="axis-real">1.08&times; B</strong></div>
+                <div>A's bar looks<strong id="axis-drawn">1.08&times; B</strong></div>
+              </div>
+              <p id="axis-note" aria-live="polite" class="sc-note"></p>
+            </div>
+          </div>
+          <h3>Trick 2: stretch the line past the data</h3>
+          <p>A line fits a child's height from age 2 to 12 very well (r &gt; 0.99). Use it to predict heights at older ages. A line only describes the range of data it was fitted on; going beyond it is called <strong>extrapolation</strong>.</p>
+          <div class="sc-cv short" id="extra-box"><canvas id="extra-canvas" aria-label="Line fitted to a child's heights from age 2 to 12, extended to adult ages"></canvas></div>
+          <div class="sc-controls">
+            <label>Predict at age <input id="extra-age" type="range" min="2" max="40" step="1" value="10" style="--card-accent:#dc2626" /> <span id="extra-agev" class="sc-mono">10</span></label>
+            <span class="sc-mono" id="extra-out" aria-live="polite"></span>
+          </div>
+          <p><strong>Spot the trick:</strong> other ways to mislead with a true chart include picking only the dates that tell your story (cherry-picking), leaving out the outlier that ruins the pattern, and using a picture whose area grows when only its height should.</p>
+        </section>
+
+        <section class="sc-card" style="--card-accent:#4f46e5;">
+          <h2>Learning Targets &amp; How It Works</h2>
+          <ul>
+            <li><strong>Scatter plot</strong>: one dot per case, with the explanatory variable across (x) and the response up (y). Describe it by <em>direction</em> (positive or negative), <em>form</em> (straight or curved), <em>strength</em> (tight or loose) and <em>outliers</em>.</li>
+            <li><strong>Residual</strong> = actual y &minus; predicted ŷ. A positive residual sits above the line.</li>
+            <li><strong>Least squares</strong>: the line of best fit is the one line that makes the sum of the squared residuals as small as possible. Its slope is m = &Sigma;(x &minus; x̄)(y &minus; ȳ) &divide; &Sigma;(x &minus; x̄)&sup2;, and it always passes through the point (x̄, ȳ).</li>
+            <li><strong>Correlation r</strong> (Pearson's r) measures the strength and direction of a <em>straight-line</em> pattern, from &minus;1 to +1. It has no units, and swapping x and y does not change it. A curve can have r near 0 even when the pattern is perfect.</li>
+            <li><strong>r&sup2;</strong> is the fraction of the spread in y that the line accounts for. r = 0.8 gives r&sup2; = 0.64: the line explains 64% of the variation.</li>
+            <li><strong>Correlation is not causation.</strong> Look for reverse cause, a hidden third variable, or coincidence before believing that A causes B.</li>
+          </ul>
+          <h3>Where the word "regression" comes from</h3>
+          <p>In the 1880s Francis Galton measured the heights of parents and their grown children. Very tall parents tended to have children who were tall, but less extremely tall; very short parents had children who were short, but closer to average. He called this "regression towards mediocrity", and the name stuck to the line-fitting method itself. Karl Pearson later turned Galton's idea into the formula for r that we use today. <strong>Regression to the mean</strong> still fools people: a team after a record season, or a student after a lucky test, will usually do a bit closer to average next time, with no cause needed.</p>
+          <p>Prerequisites: <a href="how-spread-out.html">How Spread Out?</a> and <a href="../algebra/linear-equations-slope.html">Linear Equations &amp; Slope</a>. Next: <a href="probability-simulator.html">Probability Simulator</a>.</p>
+        </section>
+
+        <section class="sc-card" id="practice" style="--card-accent:#0ea5e9;">
+          <h2>Practice</h2>
+          <p>Answers within 0.05 count.</p>
+          <div id="sc-practice">
+            <div class="sc-practice-item" data-answer="2" data-hint="Every step of 1 in x adds 2 to y."><p>1. The points (1, 2), (2, 4) and (3, 6) lie on one line. What is its slope?</p><input type="number" step="any" aria-label="Answer 1" /><button class="sc-btn" type="button">Check</button><span class="fb" aria-live="polite"></span></div>
+            <div class="sc-practice-item" data-answer="17" data-hint="ŷ = 3 × 4 + 5."><p>2. The best-fit line is ŷ = 3x + 5. What does it predict when x = 4?</p><input type="number" step="any" aria-label="Answer 2" /><button class="sc-btn" type="button">Check</button><span class="fb" aria-live="polite"></span></div>
+            <div class="sc-practice-item" data-answer="3" data-hint="Residual = actual − predicted = 20 − 17."><p>3. A student at x = 4 actually scored 20. Using the same line, what is the residual?</p><input type="number" step="any" aria-label="Answer 3" /><button class="sc-btn" type="button">Check</button><span class="fb" aria-live="polite"></span></div>
+            <div class="sc-practice-item" data-answer="0.64" data-hint="r² = 0.8 × 0.8."><p>4. A data set has r = 0.8. What is r&sup2;?</p><input type="number" step="any" aria-label="Answer 4" /><button class="sc-btn" type="button">Check</button><span class="fb" aria-live="polite"></span></div>
+            <div class="sc-practice-item" data-answer="2.5" data-hint="Means are x̄ = 2, ȳ = 4. Σ(x − x̄)(y − ȳ) = (−1)(−2) + 0 + (1)(3) = 5 and Σ(x − x̄)² = 2, so m = 5 ÷ 2."><p>5. Data: (1, 2), (2, 3), (3, 7). What is the slope of the least-squares line?</p><input type="number" step="any" aria-label="Answer 5" /><button class="sc-btn" type="button">Check</button><span class="fb" aria-live="polite"></span></div>
+            <div class="sc-practice-item" data-answer="-1" data-hint="The line passes through (x̄, ȳ) = (2, 4): b = 4 − 2.5 × 2."><p>6. For the same data, what is the y-intercept b?</p><input type="number" step="any" aria-label="Answer 6" /><button class="sc-btn" type="button">Check</button><span class="fb" aria-live="polite"></span></div>
+            <div class="sc-practice-item" data-answer="3" data-hint="Drawn bars are 52 − 46 = 6 and 48 − 46 = 2 tall."><p>7. Bars of 52% and 48% are drawn on an axis that starts at 46%. How many times taller does the 52% bar look?</p><input type="number" step="any" aria-label="Answer 7" /><button class="sc-btn" type="button">Check</button><span class="fb" aria-live="polite"></span></div>
+            <div class="sc-practice-item" data-answer="260" data-hint="6.1 × 30 + 77 = 183 + 77. (No adult is 260 cm tall: that is extrapolation.)"><p>8. In Lab 4 the child's height fits ŷ = 6.1x + 77 (cm) for ages 2 to 12. What does the line predict at age 30?</p><input type="number" step="any" aria-label="Answer 8" /><button class="sc-btn" type="button">Check</button><span class="fb" aria-live="polite"></span></div>
+          </div>
+        </section>
+
+        <section class="sc-card" style="--card-accent:#16a34a;">
+          <h2>Exit Ticket</h2>
+          <ul>
+            <li>Sketch a scatter plot with a clear pattern but r close to 0. Why does r miss it?</li>
+            <li>Towns with more libraries have more crime. Name a hidden variable that could explain this.</li>
+            <li>Why did one wild point in Lab 1 change the line so much, and what should you do before deleting an outlier?</li>
+          </ul>
+        </section>
+      </main>
+    </div>
+
+    <aside class="ll-panel" aria-hidden="true">
+      <div class="ll-panel-head">
+        <div class="ll-tabs" role="tablist" aria-label="Scatter plot panel tabs">
+          <button class="ll-tab" type="button" role="tab" aria-selected="true" data-pane="sc-guide-pane">Guide</button>
+          <button class="ll-tab" type="button" role="tab" aria-selected="false" data-pane="sc-teacher-pane">Teacher</button>
+        </div>
+        <button class="ll-panel-close" type="button" aria-label="Close panel">&#x2715;</button>
+      </div>
+      <div class="ll-panel-body">
+        <div class="ll-pane ll-active" id="sc-guide-pane" aria-hidden="false">
+          <span class="ll-label">Lab 1 Telemetry</span>
+          <div class="ll-readouts">
+            <div class="ll-readout">
+              <span class="ll-readout-lbl">r</span>
+              <span class="ll-readout-val" id="sc-p-r">0</span>
+            </div>
+            <div class="ll-readout">
+              <span class="ll-readout-lbl">r&sup2;</span>
+              <span class="ll-readout-val" id="sc-p-r2">0</span>
+            </div>
+            <div class="ll-readout">
+              <span class="ll-readout-lbl">Slope</span>
+              <span class="ll-readout-val" id="sc-p-m">0</span>
+            </div>
+            <div class="ll-readout">
+              <span class="ll-readout-lbl">Points</span>
+              <span class="ll-readout-val" id="sc-p-n">0</span>
+            </div>
+          </div>
+
+          <hr class="ll-hr" />
+          <span class="ll-label">Reading r</span>
+          <div class="ll-info"><strong>&plusmn;0.8 to &plusmn;1</strong> strong</div>
+          <div class="ll-info"><strong>&plusmn;0.5 to &plusmn;0.8</strong> moderate</div>
+          <div class="ll-info"><strong>&plusmn;0.1 to &plusmn;0.5</strong> weak</div>
+          <div class="ll-info"><strong>near 0</strong> no straight-line pattern</div>
+          <span class="ll-label">The Line</span>
+          <div class="ll-info"><strong>ŷ = mx + b</strong> predicted y</div>
+          <div class="ll-info"><strong>Residual</strong> y &minus; ŷ</div>
+          <div class="ll-info"><strong>Least squares</strong> smallest &Sigma;(residual)&sup2;</div>
+          <span class="ll-label">Before you believe it</span>
+          <div class="ll-info"><strong>Reverse?</strong> Third variable? Coincidence?</div>
+        </div>
+        <div class="ll-pane" id="sc-teacher-pane" aria-hidden="true">
+          <span class="ll-label">Lesson Flow</span>
+          <div class="ll-info"><strong>Warm-up</strong> Poll the class: does more phone time mean less sleep? Plot a few hands-up answers.</div>
+          <div class="ll-info"><strong>Lab 1</strong> Have students fit a line by eye first, then reveal least squares and compare squared error.</div>
+          <div class="ll-info"><strong>Lab 1 (ball)</strong> Ask why a perfect pattern can have r near 0.</div>
+          <div class="ll-info"><strong>Lab 2</strong> Play as a class: everyone writes a guess before Reveal.</div>
+          <div class="ll-info"><strong>Lab 3</strong> Predict the leftovers' r before pressing "Take away the heat".</div>
+          <div class="ll-info"><strong>Lab 4</strong> Bring in a chart from an ad or the news and find the trick.</div>
+        </div>
+      </div>
+    </aside>
+
+    <button class="ll-open-btn" type="button" aria-label="Open panel">
+      <span class="ll-open-dot"></span><span class="ll-open-dot"></span><span class="ll-open-dot"></span>
+    </button>
+  </div>
+</div>
+
+  <footer class="site-footer">
+    <p>Mr. Scandrett's ClassroomOS &mdash; <a href="../../../index.html">Home</a> · <a href="../../../steam-lessons.html">Lessons</a></p>
+  </footer>
+
+  <script src="../../../assets/js/theme-registry.js"></script>
+  <script src="../../../assets/js/nav-mobile.js"></script>
+  <script src="../../../assets/js/sim-kit.js"></script>
+  <script src="../../../assets/js/lessons/scatter-correlation-core.js"></script>
+  <script src="../../../assets/js/lessons/scatter-correlation.js"></script>
+  <script src="../../../assets/js/classroom-animations.js"></script>
+  <script src="../../../assets/js/lesson-layout.js"></script>
+  <script src="../../../assets/js/math-pathway-nav.js"></script>
+  <script src="../../../assets/js/lesson-print-button.js"></script>
+</body>
+</html>
