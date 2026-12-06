@@ -12,16 +12,14 @@ const rhythmOutlines = {
 
 // A single-line rhythm staff. Each event carries a printed value and a time span,
 // which differ for triplets. Bravura outlines keep enlarged scores self-contained.
-function drawRhythm(id, signature, lanes, caption, opts = {}) {
-  const figure = document.getElementById(id);
-  if (!figure) return null;
+function buildRhythmSvg(signature, lanes, opts = {}) {
   const total = Math.max(0.25, opts.total || lanes[0].notes.reduce((sum, note) => sum + note.span, 0));
   const longest = Math.max(...lanes.map(lane => lane.notes.length), 1);
   const start = lanes.length > 1 ? 92 : 54;
-  const width = Math.max(296, start + Math.max(240, longest * 32));
+  const width = Math.max(opts.minWidth || 296, start + Math.max(240, longest * 32));
   const height = lanes.length * 93 + 12;
   const endX = width - 18;
-  const ink = '#173d38';
+  const ink = opts.ink || '#173d38';
   const parts = [
     `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">`,
     `<rect width="100%" height="100%" fill="#fffdf5"/>`,
@@ -61,6 +59,15 @@ function drawRhythm(id, signature, lanes, caption, opts = {}) {
         if (b > 0 && b < total) {
           const tx = xAt(b);
           line(tx, y - 4, tx, y + 4, '#c7d2c8', 1);
+        }
+      }
+    }
+
+    if (Array.isArray(opts.barlines)) {
+      for (const b of opts.barlines) {
+        if (b > 0 && b < total) {
+          const bx = xAt(b) - 7;
+          line(bx, y - 11, bx, y + 11, ink, 1.4);
         }
       }
     }
@@ -112,7 +119,10 @@ function drawRhythm(id, signature, lanes, caption, opts = {}) {
         previousValue = 0;
       }
 
-      if (note.dot) parts.push(`<circle cx="${(x + 19).toFixed(1)}" cy="${y - 4}" r="2.6"/>`);
+      if (note.dot) {
+        const dotX = note.rest ? x + 17 : x + 19;
+        parts.push(`<circle cx="${dotX.toFixed(1)}" cy="${y - 4}" r="2.6"/>`);
+      }
       if (note.count !== undefined && note.count !== '') label(x + 5, y + 24, note.count, 13, '600');
 
       if (note.tieToNext && next) {
@@ -135,17 +145,38 @@ function drawRhythm(id, signature, lanes, caption, opts = {}) {
   });
 
   parts.push('</g></svg>');
+  return { svg: parts.join(''), start, end: endX, total, width, height };
+}
+
+function rhythmSvgDataUri(signature, lanes, opts = {}) {
+  const built = buildRhythmSvg(signature, lanes, opts);
+  return {
+    ...built,
+    uri: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(built.svg)
+  };
+}
+
+function drawRhythm(id, signature, lanes, caption, opts = {}) {
+  const figure = document.getElementById(id);
+  if (!figure) return null;
+  const built = rhythmSvgDataUri(signature, lanes, opts);
   const img = figure.querySelector('img');
   if (img) {
-    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(parts.join(''));
+    img.src = built.uri;
     img.alt = caption;
   }
   const cap = figure.querySelector('figcaption');
   if (cap) cap.textContent = caption;
 
-  figure.dataset.playStart = (start / width * 100).toFixed(3);
-  figure.dataset.playEnd = (endX / width * 100).toFixed(3);
-  figure.dataset.totalBeats = String(total);
+  figure.dataset.playStart = (built.start / built.width * 100).toFixed(3);
+  figure.dataset.playEnd = (built.end / built.width * 100).toFixed(3);
+  figure.dataset.totalBeats = String(built.total);
 
-  return { start, end: endX, total, width, height };
+  return { start: built.start, end: built.end, total: built.total, width: built.width, height: built.height };
+}
+
+if (typeof window !== 'undefined') {
+  window.buildRhythmSvg = buildRhythmSvg;
+  window.rhythmSvgDataUri = rhythmSvgDataUri;
+  window.drawRhythm = drawRhythm;
 }

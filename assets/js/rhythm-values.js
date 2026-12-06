@@ -1,26 +1,16 @@
 (() => {
   'use strict';
 
-  const $ = id => document.getElementById(id);
-  const NS = 'http://www.w3.org/2000/svg';
+  const M = window.RhythmValuesModel;
+  if (!M) return;
 
-  const NAMES = ['Whole', 'Half', 'Quarter', 'Eighth', 'Sixteenth'];
-  const NOTE_GLYPHS = ['\uE1D2', '\uE1D3', '\uE1D5', '\uE1D7', '\uE1D9'];
-  const REST_GLYPHS = ['\uE4E3', '\uE4E4', '\uE4E5', '\uE4E6', '\uE4E7'];
-  const ROW_SHAPES = [
-    'An open head with no stem.',
-    'An open head with a stem.',
-    'A filled head with a stem.',
-    'Beamed in pairs with one flag/beam.',
-    'Beamed in fours with two flags/beams.'
-  ];
-  const REST_SHAPES = [
-    'Whole rest hangs down from the line.',
-    'Half rest sits on top of the line.',
-    'Quarter rest is a curved bolt.',
-    'Eighth rest has one flag.',
-    'Sixteenth rest has two flags.'
-  ];
+  const $ = id => document.getElementById(id);
+
+  const NAMES = M.NOTE_VALUES.map(v => v.name);
+  const NOTE_GLYPHS = M.NOTE_VALUES.map(v => v.noteGlyph);
+  const REST_GLYPHS = M.NOTE_VALUES.map(v => v.restGlyph);
+  const ROW_SHAPES = M.NOTE_VALUES.map(v => v.noteShape);
+  const REST_SHAPES = M.NOTE_VALUES.map(v => v.restShape);
 
   const TABS = ['pyramid', 'builder', 'meter', 'dots', 'grooves', 'echo'];
   const PLAY_LABELS = {
@@ -35,6 +25,7 @@
   let activeTab = 'pyramid';
   let row = 2;
   let showRests = false;
+  let countSystem = 'numbers';
   let fallbackCtx = null;
   let origin = 0;
   let beat = 60 / 84;
@@ -44,9 +35,17 @@
   let inStop = false;
   let echoStreak = 0;
   let customEchoPattern = null;
+  let customEchoItems = null;
 
   const dots = [...document.querySelectorAll('.meter i')];
   const tapTimes = [];
+
+  try {
+    const savedSys = localStorage.getItem('rv-count-system-v1');
+    if (savedSys && ['numbers', 'takadimi', 'kodaly'].includes(savedSys)) {
+      countSystem = savedSys;
+    }
+  } catch (_e) { /* storage unavailable */ }
 
   function setStatus(text) {
     const el = $('rv-status');
@@ -54,9 +53,13 @@
   }
 
   function updatePlayButtons(playing) {
-    $('rv-play').textContent = playing ? '■ Stop' : PLAY_LABELS[activeTab];
-    $('rv-play').setAttribute('aria-pressed', String(playing));
-    $('rv-stop').hidden = !playing;
+    const playBtn = $('rv-play');
+    const stopBtn = $('rv-stop');
+    if (playBtn) {
+      playBtn.textContent = playing ? '■ Stop' : PLAY_LABELS[activeTab];
+      playBtn.setAttribute('aria-pressed', String(playing));
+    }
+    if (stopBtn) stopBtn.hidden = !playing;
   }
 
   function clearPlayheads() {
@@ -93,11 +96,11 @@
       try { AudioKit.stopAll(); } catch (_e) { /* safe stop */ }
     }
     if (round) {
-      $('result').textContent = 'Round stopped.';
-      $('echo-phase').textContent = 'Stopped';
+      if ($('result')) $('result').textContent = 'Round stopped.';
+      if ($('echo-phase')) $('echo-phase').textContent = 'Stopped';
       round = null;
     }
-    $('pad').disabled = true;
+    if ($('pad')) $('pad').disabled = true;
     dots.forEach(dot => dot.classList.remove('on'));
     updatePlayButtons(false);
     inStop = false;
@@ -109,7 +112,7 @@
     });
   }
 
-  async function begin() {
+  async function begin(customBpm = null) {
     stop();
     const token = version;
     let ctx = null;
@@ -126,7 +129,8 @@
     }
     if (token !== version || !ctx) return null;
     origin = ctx.currentTime + 0.12;
-    beat = 60 / Number($('tempo').value);
+    const bpm = customBpm || Number($('tempo')?.value || 84);
+    beat = 60 / bpm;
     updatePlayButtons(true);
     return { ctx, token };
   }
@@ -147,7 +151,7 @@
   function scheduleNote(ctx, atBeat, durBeats, midi = 69, velocity = 0.72) {
     const start = origin + atBeat * beat;
     const durSec = Math.max(0.06, durBeats * beat * 0.92);
-    const sound = $('rv-sound').value;
+    const sound = $('rv-sound')?.value || 'piano';
     if (window.AudioKit) {
       if (sound === 'woodblock' && window.DrumEngine) {
         const kit = AudioKit.drums();
@@ -169,7 +173,7 @@
   }
 
   function scheduleClick(ctx, atBeat, accent = false, force = false) {
-    if (!force && !$('rv-metronome').checked) return;
+    if (!force && !$('rv-metronome')?.checked) return;
     const start = origin + atBeat * beat;
     if (window.AudioKit) {
       AudioKit.click({ at: start, accent, level: accent ? 0.65 : 0.4 });
@@ -193,7 +197,7 @@
       if (token !== version) return;
       const position = (ctx.currentTime - origin) / beat;
       if (position >= endBeats) {
-        if (loopFn && $('rv-loop').checked) {
+        if (loopFn && $('rv-loop')?.checked) {
           loopFn();
           return;
         }
@@ -210,6 +214,7 @@
   // ── 1. Pizza & Pyramid ────────────────────────────────────────────────────
   function renderCookieSvg(pieces) {
     const svg = $('cookie-svg');
+    if (!svg) return;
     const cx = 110;
     const cy = 110;
     const r = 90;
@@ -272,8 +277,8 @@
     const { ctx, token } = session;
     const pieces = 2 ** row;
     const dur = 4 / pieces;
-    const slice = $('cookie-svg').querySelector(`[data-slice="${sliceIndex}"]`);
-    const cell = $('rows').children[row]?.querySelectorAll('b')[sliceIndex];
+    const slice = $('cookie-svg')?.querySelector(`[data-slice="${sliceIndex}"]`);
+    const cell = $('rows')?.children[row]?.querySelectorAll('b')[sliceIndex];
     if (showRests) {
       scheduleClick(ctx, 0, true, true);
     } else {
@@ -287,6 +292,7 @@
 
   function renderPyramidRows() {
     const container = $('rows');
+    if (!container) return;
     container.replaceChildren();
     const glyphs = showRests ? REST_GLYPHS : NOTE_GLYPHS;
     const kind = showRests ? 'rests' : 'notes';
@@ -315,12 +321,16 @@
     const span = 4 / pieces;
     const notes = Array.from({ length: pieces }, (_, i) => {
       const pos = i * span;
-      const sub = pos % 1;
-      const count = sub === 0 ? Math.floor(pos) + 1 : ['', 'e', '&', 'a'][Math.round(sub * 4)];
       let beam;
       if (!showRests && pieces === 8) beam = Math.floor(i / 2);
       if (!showRests && pieces === 16) beam = Math.floor(i / 4);
-      return { value: pieces, span, rest: showRests, beam, count };
+      return {
+        value: pieces,
+        span,
+        rest: showRests,
+        beam,
+        count: M.formatCountLabel(pos, '4/4', countSystem, { span, rest: showRests })
+      };
     });
 
     const beatText = { 4: '4 beats', 2: '2 beats', 1: '1 beat', 0.5: '½ beat', 0.25: '¼ beat' }[span];
@@ -339,15 +349,17 @@
     }
   }
 
-  $('rv-rest-toggle').onclick = () => {
-    showRests = !showRests;
-    $('rv-rest-toggle').setAttribute('aria-pressed', String(showRests));
-    $('rv-rest-toggle').textContent = showRests ? 'Show notes' : 'Show rests';
-    renderPyramidRows();
-    selectRow(row);
-  };
-  $('cut').onclick = () => selectRow(row + 1);
-  $('join').onclick = () => selectRow(row - 1);
+  if ($('rv-rest-toggle')) {
+    $('rv-rest-toggle').onclick = () => {
+      showRests = !showRests;
+      $('rv-rest-toggle').setAttribute('aria-pressed', String(showRests));
+      $('rv-rest-toggle').textContent = showRests ? 'Show notes' : 'Show rests';
+      renderPyramidRows();
+      selectRow(row);
+    };
+  }
+  if ($('cut')) $('cut').onclick = () => selectRow(row + 1);
+  if ($('join')) $('join').onclick = () => selectRow(row - 1);
 
   async function playPyramid() {
     const session = await begin();
@@ -377,62 +389,15 @@
   }
 
   // ── 2. Build a Bar Composer ───────────────────────────────────────────────
-  const BUILDER_TILES = [
-    { id: 'w', label: 'Whole', value: 1, span: 4, dot: false, rest: false, glyph: '\uE1D2' },
-    { id: 'dh', label: 'Dot Half', value: 2, span: 3, dot: true, rest: false, glyph: '\uE1D3.' },
-    { id: 'h', label: 'Half', value: 2, span: 2, dot: false, rest: false, glyph: '\uE1D3' },
-    { id: 'dq', label: 'Dot Qtr', value: 4, span: 1.5, dot: true, rest: false, glyph: '\uE1D5.' },
-    { id: 'q', label: 'Quarter', value: 4, span: 1, dot: false, rest: false, glyph: '\uE1D5' },
-    { id: 'de', label: 'Dot 8th', value: 8, span: 0.75, dot: true, rest: false, glyph: '\uE1D7.' },
-    { id: 'e', label: 'Eighth', value: 8, span: 0.5, dot: false, rest: false, glyph: '\uE1D7' },
-    { id: 's', label: '16th', value: 16, span: 0.25, dot: false, rest: false, glyph: '\uE1D9' },
-    { id: 'rh', label: 'Half Rest', value: 2, span: 2, dot: false, rest: true, glyph: '\uE4E4' },
-    { id: 'rq', label: 'Qtr Rest', value: 4, span: 1, dot: false, rest: true, glyph: '\uE4E5' },
-    { id: 're', label: '8th Rest', value: 8, span: 0.5, dot: false, rest: true, glyph: '\uE4E6' },
-    { id: 'rs', label: '16th Rest', value: 16, span: 0.25, dot: false, rest: true, glyph: '\uE4E7' }
-  ];
-
-  const BUILDER_PRESETS = {
-    march: { meter: '4/4', items: [
-      { value: 4, span: 1, rest: false, dot: false, label: 'Quarter' },
-      { value: 4, span: 1, rest: false, dot: false, label: 'Quarter' },
-      { value: 8, span: 0.5, rest: false, dot: false, label: 'Eighth' },
-      { value: 8, span: 0.5, rest: false, dot: false, label: 'Eighth' },
-      { value: 4, span: 1, rest: false, dot: false, label: 'Quarter' }
-    ]},
-    syncopated: { meter: '4/4', items: [
-      { value: 4, span: 1.5, rest: false, dot: true, label: 'Dot Qtr' },
-      { value: 8, span: 0.5, rest: false, dot: false, label: 'Eighth' },
-      { value: 4, span: 1, rest: true, dot: false, label: 'Qtr Rest' },
-      { value: 4, span: 1, rest: false, dot: false, label: 'Quarter' }
-    ]},
-    dotted: { meter: '4/4', items: [
-      { value: 4, span: 1.5, rest: false, dot: true, label: 'Dot Qtr' },
-      { value: 8, span: 0.5, rest: false, dot: false, label: 'Eighth' },
-      { value: 8, span: 0.75, rest: false, dot: true, label: 'Dot 8th' },
-      { value: 16, span: 0.25, rest: false, dot: false, label: '16th' },
-      { value: 4, span: 1, rest: false, dot: false, label: 'Quarter' }
-    ]},
-    waltz: { meter: '3/4', items: [
-      { value: 4, span: 1, rest: false, dot: false, label: 'Quarter' },
-      { value: 8, span: 0.5, rest: false, dot: false, label: 'Eighth' },
-      { value: 8, span: 0.5, rest: false, dot: false, label: 'Eighth' },
-      { value: 4, span: 1, rest: false, dot: false, label: 'Quarter' }
-    ]},
-    jig: { meter: '6/8', items: [
-      { value: 4, span: 1.5, rest: false, dot: true, label: 'Dot Qtr' },
-      { value: 8, span: 0.5, rest: false, dot: false, label: 'Eighth' },
-      { value: 8, span: 0.5, rest: false, dot: false, label: 'Eighth' },
-      { value: 8, span: 0.5, rest: false, dot: false, label: 'Eighth' }
-    ]}
-  };
+  const BUILDER_TILES = M.BUILDER_TILES;
+  const BUILDER_PRESETS = M.BUILDER_PRESETS;
 
   let builderMeter = '4/4';
   let builderItems = BUILDER_PRESETS.march.items.map(item => ({ ...item }));
 
   try {
     const saved = JSON.parse(localStorage.getItem('rv-custom-bar-v1') || 'null');
-    if (saved && Array.isArray(saved.items) && ['4/4', '3/4', '6/8'].includes(saved.meter)) {
+    if (saved && Array.isArray(saved.items) && ['4/4', '3/4', '2/4', '6/8'].includes(saved.meter)) {
       builderMeter = saved.meter;
       builderItems = saved.items;
     }
@@ -445,51 +410,11 @@
   }
 
   function builderCapacity() {
-    return builderMeter === '4/4' ? 4 : 3;
+    return M.capacityForMeter(builderMeter);
   }
 
   function builderUsed() {
-    return Math.round(builderItems.reduce((sum, item) => sum + item.span, 0) * 100) / 100;
-  }
-
-  function formatBeatLabel(pos, meter) {
-    if (meter === '6/8') {
-      const eighthIdx = Math.round(pos * 2);
-      return ['1', 'la', 'li', '2', 'la', 'li'][eighthIdx] || '';
-    }
-    const sub = Math.round((pos % 1) * 4);
-    if (sub === 0) return String(Math.floor(pos) + 1);
-    return ['', 'e', '&', 'a'][sub] || '';
-  }
-
-  function buildStaffNotesFromItems(items, meter) {
-    const groupSize = meter === '6/8' ? 1.5 : 1;
-    let at = 0;
-    const mapped = items.map(item => {
-      const bucket = Math.floor((at + 0.0001) / groupSize);
-      const count = formatBeatLabel(at, meter);
-      const note = {
-        value: item.value,
-        span: item.span,
-        dot: Boolean(item.dot),
-        rest: Boolean(item.rest),
-        count,
-        _bucket: bucket
-      };
-      at += item.span;
-      return note;
-    });
-
-    for (let i = 0; i < mapped.length; i++) {
-      const cur = mapped[i];
-      if (cur.rest || cur.value < 8) continue;
-      const prev = mapped[i - 1];
-      const next = mapped[i + 1];
-      const samePrev = prev && !prev.rest && prev.value >= 8 && prev._bucket === cur._bucket;
-      const sameNext = next && !next.rest && next.value >= 8 && next._bucket === cur._bucket;
-      if (samePrev || sameNext) cur.beam = cur._bucket;
-    }
-    return mapped;
+    return M.sumSpans(builderItems);
   }
 
   function glyphForItem(item) {
@@ -501,6 +426,7 @@
 
   function renderBuilderPalette() {
     const pal = $('b-palette');
+    if (!pal) return;
     pal.replaceChildren();
     for (const tile of BUILDER_TILES) {
       const btn = document.createElement('button');
@@ -522,6 +448,7 @@
   }
 
   function renderBuilder() {
+    if (!$('b-meter')) return;
     $('b-meter').value = builderMeter;
     const cap = builderCapacity();
     const used = builderUsed();
@@ -561,10 +488,7 @@
         toggle.innerHTML = `<span class="rv-glyph" aria-hidden="true">${glyphForItem(item)}</span><span>${item.rest ? 'Rest' : 'Note'}</span>`;
         toggle.onclick = () => {
           stop();
-          item.rest = !item.rest;
-          if (item.rest && item.dot) {
-            item.dot = false;
-          }
+          builderItems[idx] = M.toggleItemRest(item);
           $('b-preset').value = 'custom';
           saveBuilder();
           renderBuilder();
@@ -597,8 +521,8 @@
       : 'Fill a 4/4 bar with at least one note to send to Clap Echo';
 
     const staffNotes = builderItems.length
-      ? buildStaffNotesFromItems(builderItems, builderMeter)
-      : [{ value: 1, span: cap, rest: true, count: '1' }];
+      ? M.buildStaffNotesFromItems(builderItems, builderMeter, countSystem)
+      : [{ value: 1, span: cap, rest: true, count: M.formatCountLabel(0, builderMeter, countSystem, { span: cap, rest: true }) }];
 
     const capText = builderItems.length
       ? `Click any chip above to switch Note ↔ Rest. ${used === cap ? 'Bar complete!' : `Add ${builderMeter === '6/8' ? `${Math.round(rem * 2)} more eighth(s)` : `${rem} more beat(s)`} to finish the bar.`}`
@@ -615,61 +539,72 @@
     }
   }
 
-  $('b-meter').onchange = () => {
-    stop();
-    builderMeter = $('b-meter').value;
-    const cap = builderCapacity();
-    while (builderUsed() > cap + 0.001) builderItems.pop();
-    $('b-preset').value = 'custom';
-    saveBuilder();
-    renderBuilder();
-  };
-
-  $('b-preset').onchange = () => {
-    stop();
-    const key = $('b-preset').value;
-    if (BUILDER_PRESETS[key]) {
-      builderMeter = BUILDER_PRESETS[key].meter;
-      builderItems = BUILDER_PRESETS[key].items.map(item => ({ ...item }));
+  if ($('b-meter')) {
+    $('b-meter').onchange = () => {
+      stop();
+      builderMeter = $('b-meter').value;
+      const cap = builderCapacity();
+      while (builderUsed() > cap + 0.001) builderItems.pop();
+      $('b-preset').value = 'custom';
       saveBuilder();
       renderBuilder();
-    }
-  };
+    };
+  }
 
-  $('b-undo').onclick = () => {
-    stop();
-    builderItems.pop();
-    $('b-preset').value = 'custom';
-    saveBuilder();
-    renderBuilder();
-  };
+  if ($('b-preset')) {
+    $('b-preset').onchange = () => {
+      stop();
+      const key = $('b-preset').value;
+      if (BUILDER_PRESETS[key]) {
+        builderMeter = BUILDER_PRESETS[key].meter;
+        builderItems = BUILDER_PRESETS[key].items.map(item => ({ ...item }));
+        saveBuilder();
+        renderBuilder();
+      }
+    };
+  }
 
-  $('b-clear').onclick = () => {
-    stop();
-    builderItems = [];
-    $('b-preset').value = 'custom';
-    saveBuilder();
-    renderBuilder();
-  };
+  if ($('b-undo')) {
+    $('b-undo').onclick = () => {
+      stop();
+      builderItems.pop();
+      $('b-preset').value = 'custom';
+      saveBuilder();
+      renderBuilder();
+    };
+  }
 
-  $('b-to-echo').onclick = () => {
-    const attacks = [];
-    let at = 0;
-    for (const item of builderItems) {
-      if (!item.rest) attacks.push(Math.round(at * 100) / 100);
-      at += item.span;
-    }
-    if (!attacks.length) return;
-    customEchoPattern = attacks;
-    let opt = $('level').querySelector('option[value="custom"]');
-    if (!opt) {
-      opt = new Option('My Build-a-Bar rhythm', 'custom');
-      $('level').add(opt);
-    }
-    $('level').value = 'custom';
-    selectTab('echo');
-    showEcho();
-  };
+  if ($('b-clear')) {
+    $('b-clear').onclick = () => {
+      stop();
+      builderItems = [];
+      $('b-preset').value = 'custom';
+      saveBuilder();
+      renderBuilder();
+    };
+  }
+
+  if ($('b-to-echo')) {
+    $('b-to-echo').onclick = () => {
+      const attacks = [];
+      let at = 0;
+      for (const item of builderItems) {
+        if (!item.rest) attacks.push(Math.round(at * 100) / 100);
+        at += item.span;
+      }
+      if (!attacks.length) return;
+      customEchoPattern = attacks;
+      customEchoItems = builderItems.map(item => ({ ...item }));
+      let opt = $('level').querySelector('option[value="custom"]');
+      if (!opt) {
+        opt = new Option('My Build-a-Bar rhythm', 'custom');
+        $('level').add(opt);
+      }
+      $('level').value = 'custom';
+      selectTab('echo');
+      showEcho();
+    };
+  }
 
   async function playBuilder() {
     const session = await begin();
@@ -704,21 +639,15 @@
   }
 
   // ── 3. Time Signatures ────────────────────────────────────────────────────
-  const METERS = [
-    ['2/4', [[1, 1]]],
-    ['3/4', [[1, 1, 1]]],
-    ['4/4', [[1, 1, 1, 1]]],
-    ['5/4', [[3, 2], [2, 3]]],
-    ['6/8', [[3, 3]]],
-    ['7/8', [[2, 2, 3], [3, 2, 2]]],
-    ['9/8', [[3, 3, 3]]],
-    ['12/8', [[3, 3, 3, 3]]]
-  ];
+  const METERS = M.METERS;
 
-  for (const [sig] of METERS) $('meter-choice').add(new Option(sig, sig));
-  $('meter-choice').value = '3/4';
+  if ($('meter-choice')) {
+    for (const [sig] of METERS) $('meter-choice').add(new Option(sig, sig));
+    $('meter-choice').value = '3/4';
+  }
 
   function syncGroupingOptions() {
+    if (!$('meter-choice')) return;
     const [, options] = METERS[$('meter-choice').selectedIndex];
     const sel = $('meter-grouping');
     const wrap = $('meter-grouping-wrap');
@@ -735,25 +664,13 @@
   }
 
   function meterPattern() {
-    const [signature, groupOptions] = METERS[$('meter-choice').selectedIndex];
-    const gIdx = Math.max(0, $('meter-grouping').selectedIndex);
-    const groups = groupOptions[gIdx] || groupOptions[0];
-    const [top, bottom] = signature.split('/').map(Number);
-    const simple = bottom === 4;
-    const eighths = [];
-    groups.forEach((size, group) => {
-      const count = simple ? size * 2 : size;
-      for (let i = 0; i < count; i++) {
-        const label = simple
-          ? (i % 2 ? '&' : String(eighths.length / 2 + 1))
-          : (i === 0 ? String(group + 1) : (size === 2 ? '&' : ['', 'la', 'li'][i]));
-        eighths.push({ label, group, accent: i === 0, pulse: simple && i % 2 === 0 });
-      }
-    });
-    return { signature, top, bottom, groups, eighths };
+    const signature = $('meter-choice')?.value || '3/4';
+    const gIdx = Math.max(0, $('meter-grouping')?.selectedIndex || 0);
+    return M.buildMeterPattern(signature, gIdx, countSystem);
   }
 
   function showMeter() {
+    if (!$('meter-choice')) return;
     stop();
     syncGroupingOptions();
     const { signature, top, bottom, groups, eighths } = meterPattern();
@@ -793,11 +710,13 @@
     if (activeTab === 'meter') setStatus(`Time Signatures · ${signature}`);
   }
 
-  $('meter-choice').onchange = () => {
-    $('meter-grouping').selectedIndex = 0;
-    showMeter();
-  };
-  $('meter-grouping').onchange = showMeter;
+  if ($('meter-choice')) {
+    $('meter-choice').onchange = () => {
+      $('meter-grouping').selectedIndex = 0;
+      showMeter();
+    };
+  }
+  if ($('meter-grouping')) $('meter-grouping').onchange = showMeter;
 
   async function playMeter() {
     const session = await begin();
@@ -829,88 +748,95 @@
     );
   }
 
-  $('hear-meter').onclick = playMeter;
-  $('meter-compare').onclick = () => {
-    $('meter-choice').value = $('meter-choice').value === '3/4' ? '6/8' : '3/4';
+  async function playEqualEighthCompare() {
+    $('meter-choice').value = '3/4';
     showMeter();
-    playMeter();
-  };
+    const session = await begin();
+    if (!session) return;
+    const { ctx, token } = session;
+    const cmp = M.buildEqualEighthComparison(countSystem);
+    cmp.events.forEach(ev => {
+      scheduleNote(ctx, ev.at, ev.dur, ev.midi, ev.velocity);
+    });
+    let switchedTo68 = false;
+    animate(
+      ctx,
+      token,
+      cmp.totalBeats,
+      pos => {
+        if (pos < 0) return;
+        if (pos >= 3 && !switchedTo68) {
+          switchedTo68 = true;
+          $('meter-choice').value = '6/8';
+          syncGroupingOptions();
+          const { eighths, top, bottom } = meterPattern();
+          drawRhythm(
+            'meter-staff',
+            '6/8',
+            [{ notes: eighths.map(step => ({ value: 8, span: 1, count: step.label, beam: step.group })) }],
+            'Now 6/8 at the exact same eighth-note speed (3 + 3).',
+            { doubleBar: true }
+          );
+          const written = $('written-meter').children;
+          written[0].textContent = top;
+          written[1].textContent = bottom;
+          const strip = $('meter-groups');
+          strip.replaceChildren();
+          for (const step of eighths) {
+            if (step.accent) strip.append(document.createElement('div'));
+            const cell = document.createElement('span');
+            cell.textContent = step.label;
+            strip.lastChild.append(cell);
+          }
+          setStatus('Comparing 3/4 → 6/8 at identical eighth-note speed');
+        }
+        const cells = [...$('meter-groups').querySelectorAll('span')];
+        const barPos = pos >= 3 ? pos - 3 : pos;
+        const stepIdx = Math.min(cells.length - 1, Math.floor(barPos / cmp.unit));
+        cells.forEach((c, i) => c.classList.toggle('current', i === stepIdx));
+        setPlayhead('meter-staff', barPos, 3);
+      }
+    );
+  }
+
+  if ($('hear-meter')) $('hear-meter').onclick = playMeter;
+  if ($('meter-compare')) $('meter-compare').onclick = playEqualEighthCompare;
 
   // ── 4. Dots & Ties ────────────────────────────────────────────────────────
-  const PAIR_DEFS = [
-    {
-      durations: [1, 1],
-      base: [1, 1],
-      ext: [0, 0],
-      labels: ['1 beat', '1 beat'],
-      desc: 'Attack on 1 and 2. Both notes last one beat.',
-      caption: 'Four quarter notes. Clap once on each number.',
-      ticks: ['1', '2', '3', '4'],
-      tied: false
-    },
-    {
-      durations: [1.5, 0.5],
-      base: [1, 0.5],
-      ext: [0.5, 0],
-      labels: ['1 + ½ beat', '½ beat'],
-      desc: 'Count “1 & 2 &”. Attack on 1, hold through 2, then attack on the & of 2.',
-      caption: 'The dot adds half of a quarter note (+½ beat). Clap again on “&”.',
-      ticks: ['1', '&', '2', '&', '3', '&', '4', '&'],
-      tied: false
-    },
-    {
-      durations: [0.75, 0.25],
-      base: [0.5, 0.25],
-      ext: [0.25, 0],
-      labels: ['½ + ¼ beat', '¼ beat'],
-      desc: 'Count “1 e & a”. Attack on 1, hold through &, then attack on a.',
-      caption: 'The dot adds half of an eighth note (+¼ beat). Clap again on “a”.',
-      ticks: ['1', 'e', '&', 'a'],
-      tied: false
-    },
-    {
-      durations: [3, 1],
-      base: [2, 1],
-      ext: [1, 0],
-      labels: ['2 + 1 beats', '1 beat'],
-      desc: 'Count “1 2 3 4”. Hold the dotted half for beats 1–3, then attack beat 4.',
-      caption: 'The dot adds half of a half note (+1 beat), making 3 beats.',
-      ticks: ['1', '2', '3', '4'],
-      tied: false
-    },
-    {
-      durations: [1.5, 0.5],
-      base: [1, 0.5],
-      ext: [0.5, 0],
-      labels: ['1 tied to ½', '½ beat'],
-      desc: 'A quarter tied to an eighth lasts 1½ beats—identical in sound to a dotted quarter!',
-      caption: 'Tied quarter + eighth equals a dotted quarter. Only strike the first note of each tie.',
-      ticks: ['1', '&', '2', '&', '3', '&', '4', '&'],
-      tied: true
-    }
-  ];
+  const PAIR_DEFS = M.PAIR_DEFS;
 
   function showDots() {
+    if (!$('pair')) return;
     stop();
-    const def = PAIR_DEFS[$('pair').selectedIndex];
+    const def = PAIR_DEFS[$('pair').selectedIndex] || PAIR_DEFS[0];
     $('count').textContent = def.desc;
-    const notes = [];
-    const [first, second] = def.durations;
-    for (let at = 0; at < 4; at += first + second) {
-      if (def.tied) {
-        notes.push(
-          { value: 4, span: 1, tieToNext: true, count: at + 1 },
-          { value: 8, span: 0.5, count: `(${at + 2})` },
-          { value: 8, span: 0.5, count: '&' }
-        );
-      } else {
-        const firstVal = first === 3 ? 2 : first === 0.75 ? 8 : 4;
-        const secondVal = second === 1 ? 4 : second === 0.5 ? 8 : 16;
-        const secondCount = first === 1 ? at + 2 : first === 3 ? 4 : first === 1.5 ? '&' : 'a';
-        notes.push(
-          { value: firstVal, span: first, dot: def.ext[0] > 0, count: at + 1 },
-          { value: secondVal, span: second, count: secondCount }
-        );
+    let notes = [];
+    if (def.syncopated) {
+      notes = [
+        { value: 4, span: 1, count: M.formatCountLabel(0, '4/4', countSystem, { span: 1 }) },
+        { value: 8, span: 0.5, beam: 1, count: M.formatCountLabel(1, '4/4', countSystem, { span: 0.5 }) },
+        { value: 8, span: 0.5, beam: 1, tieToNext: true, count: M.formatCountLabel(1.5, '4/4', countSystem, { span: 0.5 }) },
+        { value: 8, span: 0.5, beam: 2, count: `(${M.formatCountLabel(2, '4/4', countSystem, { span: 0.5 })})` },
+        { value: 8, span: 0.5, beam: 2, count: M.formatCountLabel(2.5, '4/4', countSystem, { span: 0.5 }) },
+        { value: 4, span: 1, count: M.formatCountLabel(3, '4/4', countSystem, { span: 1 }) }
+      ];
+    } else {
+      const [first, second] = def.durations;
+      for (let at = 0; at < 4; at += first + second) {
+        if (def.tied) {
+          notes.push(
+            { value: 4, span: 1, tieToNext: true, count: M.formatCountLabel(at, '4/4', countSystem, { span: 1 }) },
+            { value: 8, span: 0.5, count: `(${M.formatCountLabel(at + 1, '4/4', countSystem, { span: 0.5 })})` },
+            { value: 8, span: 0.5, count: M.formatCountLabel(at + 1.5, '4/4', countSystem, { span: 0.5 }) }
+          );
+        } else {
+          const firstVal = first === 3 ? 2 : first === 0.75 ? 8 : 4;
+          const secondVal = second === 1 ? 4 : second === 0.5 ? 8 : 16;
+          notes.push(
+            { value: firstVal, span: first, dot: def.ext[0] > 0, count: M.formatCountLabel(at, '4/4', countSystem, { span: first }) },
+            { value: secondVal, span: second, count: M.formatCountLabel(at + first, '4/4', countSystem, { span: second }) }
+          );
+        }
       }
     }
 
@@ -945,17 +871,21 @@
     if (activeTab === 'dots') setStatus(`Dots & Ties · ${$('pair').selectedOptions[0].textContent}`);
   }
 
-  $('pair').onchange = showDots;
+  if ($('pair')) $('pair').onchange = showDots;
 
   async function playDots() {
     const session = await begin();
     if (!session) return;
     const { ctx, token } = session;
-    const durations = PAIR_DEFS[$('pair').selectedIndex].durations;
+    const def = PAIR_DEFS[$('pair').selectedIndex] || PAIR_DEFS[0];
+    const durations = def.durations;
     for (let b = 0; b < 4; b++) scheduleClick(ctx, b, b === 0);
+    const spans = [];
     let at = 0;
     while (at < 4 - 0.001) {
-      for (const dur of durations) {
+      for (let i = 0; i < durations.length; i++) {
+        const dur = durations[i];
+        spans.push({ start: at, end: at + dur, idx: i });
         scheduleNote(ctx, at, dur, 69, 0.78);
         at += dur;
       }
@@ -967,8 +897,8 @@
       4,
       pos => {
         if (pos < 0) return;
-        const phase = pos % (durations[0] + durations[1]);
-        const activeIdx = phase >= durations[0] ? 1 : 0;
+        const found = spans.find(s => pos >= s.start && pos < s.end);
+        const activeIdx = found ? found.idx : 0;
         blocks.forEach((el, i) => el.classList.toggle('current', i === activeIdx));
         setPlayhead('dot-staff', pos, 4);
       },
@@ -977,40 +907,10 @@
     );
   }
 
-  $('demo').onclick = playDots;
+  if ($('demo')) $('demo').onclick = playDots;
 
   // ── 5. Drum Grooves ───────────────────────────────────────────────────────
-  const GROOVE_PRESETS = [
-    {
-      count: ['', '&'],
-      hat: [0, 1, 2, 3, 4, 5, 6, 7],
-      snare: [2, 6],
-      kick: [0, 4],
-      cue: 'Rock • Say “1 & 2 & 3 & 4 &”. Step on every number. Clap on 2 and 4 to feel the backbeat.'
-    },
-    {
-      count: ['', 'trip', 'let'],
-      hat: [0, 2, 3, 5, 6, 8, 9, 11],
-      snare: [3, 9],
-      kick: [0, 6],
-      cue: 'Shuffle • Say “1-trip-let” evenly. Pat your leg on “1” and “let”. The silent middle slot creates a swing lilt.'
-    },
-    {
-      count: ['', 'e', '&', 'a'],
-      hat: [0, 2, 4, 6, 8, 10, 12, 14],
-      snare: [4, 12],
-      kick: [0, 7, 10],
-      cue: 'Funk • Count “2 e & a 3”. Feel the kick land on the “a” of 2, one sixteenth before beat 3.'
-    },
-    {
-      count: ['', '&'],
-      hat: [0, 1, 2, 3, 4, 5, 6, 7],
-      snare: [4],
-      kick: [0, 3, 6],
-      cue: 'Tresillo • Count “1 & 2 & 3 & 4 &”. The kick spells 3 + 3 + 2 eighth notes (1, & of 2, 4) under a steady hi-hat.'
-    }
-  ];
-
+  const GROOVE_PRESETS = M.GROOVE_PRESETS;
   const VOICES = [['Hi-hat', 'hat'], ['Snare', 'snare'], ['Kick', 'kick']];
   let workingGrooves = GROOVE_PRESETS.map(g => ({
     ...g,
@@ -1021,35 +921,16 @@
   }));
 
   function currentGroove() {
-    return workingGrooves[$('groove').selectedIndex];
+    return workingGrooves[$('groove')?.selectedIndex || 0];
   }
 
   function renderGroove() {
+    if (!$('groove') || !$('score')) return;
     stop();
     const g = currentGroove();
     const n = g.count.length;
     const mode = $('practice').selectedIndex;
-
-    const lanes = VOICES.map(([name, key]) => {
-      const notes = [];
-      for (let beatIdx = 0; beatIdx < 4; beatIdx++) {
-        const hits = [...g[key]].filter(step => Math.floor(step / n) === beatIdx).sort((a, b) => a - b);
-        if (!hits.length || (hits.length === 1 && hits[0] === beatIdx * n)) {
-          notes.push({ value: 4, span: 1, rest: !hits.length, count: beatIdx + 1 });
-          continue;
-        }
-        for (let i = 0; i < n; i++) {
-          notes.push({
-            value: n === 4 ? 16 : 8,
-            span: 1 / n,
-            rest: !hits.includes(beatIdx * n + i),
-            triplet: n === 3 && i === 0,
-            count: g.count[i] || beatIdx + 1
-          });
-        }
-      }
-      return { name, notes };
-    });
+    const lanes = M.buildGrooveLanes(g, countSystem);
 
     drawRhythm(
       'groove-staff',
@@ -1120,19 +1001,21 @@
     }
   }
 
-  $('groove').onchange = $('practice').onchange = renderGroove;
-  $('groove-reset').onclick = () => {
-    const idx = $('groove').selectedIndex;
-    const orig = GROOVE_PRESETS[idx];
-    workingGrooves[idx] = {
-      ...orig,
-      hat: new Set(orig.hat),
-      snare: new Set(orig.snare),
-      kick: new Set(orig.kick),
-      edited: false
+  if ($('groove') && $('practice')) $('groove').onchange = $('practice').onchange = renderGroove;
+  if ($('groove-reset')) {
+    $('groove-reset').onclick = () => {
+      const idx = $('groove').selectedIndex;
+      const orig = GROOVE_PRESETS[idx];
+      workingGrooves[idx] = {
+        ...orig,
+        hat: new Set(orig.hat),
+        snare: new Set(orig.snare),
+        kick: new Set(orig.kick),
+        edited: false
+      };
+      renderGroove();
     };
-    renderGroove();
-  };
+  }
 
   async function playGroove() {
     const session = await begin();
@@ -1170,7 +1053,7 @@
     );
   }
 
-  $('play-groove').onclick = playGroove;
+  if ($('play-groove')) $('play-groove').onclick = playGroove;
 
   // ── 6. Clap Echo ──────────────────────────────────────────────────────────
   const ECHO_PATTERNS = [
@@ -1183,12 +1066,13 @@
   ];
 
   function selectedEchoPattern() {
-    if ($('level').value === 'custom' && customEchoPattern?.length) return customEchoPattern;
-    return ECHO_PATTERNS[Number($('level').value) || 0] || ECHO_PATTERNS[0];
+    if ($('level')?.value === 'custom' && customEchoPattern?.length) return customEchoPattern;
+    return ECHO_PATTERNS[Number($('level')?.value) || 0] || ECHO_PATTERNS[0];
   }
 
   function renderEchoTimeline(pattern, plotted = []) {
     const tl = $('echo-timeline');
+    if (!tl) return;
     tl.replaceChildren();
     for (const at of pattern) {
       const tick = document.createElement('span');
@@ -1205,20 +1089,12 @@
   }
 
   function showEcho() {
+    if (!$('level')) return;
     stop();
     const pattern = selectedEchoPattern();
-    const notes = pattern.map((at, i) => {
-      const span = (pattern[i + 1] ?? 4) - at;
-      const sub = at % 1;
-      const count = sub === 0 ? at + 1 : sub === 0.5 ? '&' : sub === 0.25 ? 'e' : 'a';
-      return {
-        span,
-        value: span >= 1 ? 4 : span >= 0.5 ? 8 : 16,
-        dot: Math.abs(span - 1.5) < 0.01 || Math.abs(span - 0.75) < 0.01,
-        count
-      };
-    });
-    drawRhythm('echo-staff', '4/4', [{ notes }], 'Clap once at each notehead. Keep counting through the space before your next clap.', {
+    const isCustom = $('level').value === 'custom' && customEchoItems?.length;
+    const notes = M.echoPatternToStaffNotes(pattern, countSystem, isCustom ? customEchoItems : null);
+    drawRhythm('echo-staff', '4/4', [{ notes }], 'Clap once at each notehead. Keep counting through rests and holds.', {
       beatTicks: true,
       doubleBar: true
     });
@@ -1227,7 +1103,7 @@
     if (activeTab === 'echo') setStatus(`Clap Echo · ${$('level').selectedOptions[0].textContent}`);
   }
 
-  $('level').onchange = showEcho;
+  if ($('level')) $('level').onchange = showEcho;
 
   async function startEcho() {
     const session = await begin();
@@ -1275,7 +1151,7 @@
     );
   }
 
-  $('start').onclick = startEcho;
+  if ($('start')) $('start').onclick = startEcho;
 
   function clap() {
     if (!round || $('pad').disabled) return;
@@ -1306,12 +1182,475 @@
     scheduleDrum(round.ctx, 'clap', pos + 4, 0.72);
   }
 
-  $('pad').onpointerdown = clap;
-  $('pad').onclick = event => {
-    if (event.detail === 0) clap();
-  };
+  if ($('pad')) {
+    $('pad').onpointerdown = clap;
+    $('pad').onclick = event => {
+      if (event.detail === 0) clap();
+    };
+  }
 
-  // ── Global Tabs, Transport, Tap Tempo & Lesson Jump Links ─────────────────
+  // ── 7. Hero & First-Test Listening Lab ────────────────────────────────────
+  document.querySelectorAll('[data-hero-feel]').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const feel = btn.dataset.heroFeel;
+      const session = await begin(feel === 'compound' ? 104 : 96);
+      if (!session) return;
+      const { ctx, token } = session;
+      if (feel === 'straight') {
+        for (let b = 0; b < 4; b++) scheduleClick(ctx, b, b === 0, true);
+        for (let i = 0; i < 8; i++) scheduleNote(ctx, i * 0.5, 0.35, i % 2 === 0 ? 74 : 67, i === 0 ? 0.85 : i % 2 === 0 ? 0.65 : 0.4);
+        animate(ctx, token, 4, () => {});
+      } else if (feel === 'compound') {
+        for (let i = 0; i < 6; i++) {
+          const accent = i === 0 || i === 3;
+          scheduleNote(ctx, i * 0.5, 0.38, i === 0 ? 76 : accent ? 71 : 64, accent ? 0.86 : 0.42);
+        }
+        animate(ctx, token, 3, () => {});
+      } else {
+        [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5].forEach(at => scheduleDrum(ctx, 'hat', at, 0.45));
+        [0, 1.5, 3].forEach(at => scheduleDrum(ctx, 'kick', at, 0.9));
+        animate(ctx, token, 4, () => {});
+      }
+    });
+  });
+
+  document.querySelectorAll('[data-first-meter]').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const sig = btn.dataset.firstMeter;
+      const session = await begin(100);
+      if (!session) return;
+      const { ctx, token } = session;
+      const cmp = M.buildEqualEighthComparison(countSystem);
+      const subset = cmp.events.filter(e => e.bar === sig);
+      const offset = sig === '6/8' ? 3 : 0;
+      subset.forEach(ev => scheduleNote(ctx, ev.at - offset, ev.dur, ev.midi, ev.velocity));
+      if ($('firstNow')) {
+        $('firstNow').textContent = sig === '3/4'
+          ? 'Playing 3/4 (three pairs: 1 & · 2 & · 3 &)…'
+          : 'Playing 6/8 (two threes: 1 la li · 2 la li)…';
+      }
+      animate(ctx, token, 3, () => {});
+    });
+  });
+
+  if ($('firstMeterBoth')) {
+    $('firstMeterBoth').addEventListener('click', async () => {
+      const session = await begin(100);
+      if (!session) return;
+      const { ctx, token } = session;
+      const cmp = M.buildEqualEighthComparison(countSystem);
+      cmp.events.forEach(ev => scheduleNote(ctx, ev.at, ev.dur, ev.midi, ev.velocity));
+      if ($('firstNow')) $('firstNow').textContent = 'Playing Bar 1 in 3/4 (2+2+2), then Bar 2 in 6/8 (3+3) at the exact same eighth speed…';
+      animate(ctx, token, cmp.totalBeats, pos => {
+        if (pos >= 3 && $('firstNow')) $('firstNow').textContent = 'Now in 6/8: notice how the pulse widens to two big beats!';
+      });
+    });
+  }
+
+  if ($('firstReveal')) {
+    $('firstReveal').addEventListener('click', () => {
+      const box = $('firstExplanation');
+      if (!box) return;
+      const willOpen = box.hidden;
+      box.hidden = !willOpen;
+      $('firstReveal').setAttribute('aria-expanded', String(willOpen));
+      const picked = document.querySelector('input[name="meterPrediction"]:checked')?.value;
+      if ($('firstNow')) {
+        if (picked === 'grouping') $('firstNow').textContent = 'Spot on! Six eighths can group into three pairs (3/4) or two threes (6/8).';
+        else if (picked) $('firstNow').textContent = 'Compare your prediction with the grouping explanation below.';
+      }
+    });
+  }
+
+  // ── 8. Section 04 Beaming Comparison Staves ───────────────────────────────
+  function renderBeamingComparison() {
+    if (!window.drawRhythm) return;
+    drawRhythm(
+      'beaming-bad-staff',
+      '4/4',
+      [{
+        notes: [
+          { value: 4, span: 1, count: M.formatCountLabel(0, '4/4', countSystem, { span: 1 }) },
+          { value: 8, span: 0.5, count: M.formatCountLabel(1, '4/4', countSystem, { span: 0.5 }) },
+          { value: 4, span: 1, count: M.formatCountLabel(1.5, '4/4', countSystem, { span: 0.5 }) },
+          { value: 8, span: 0.5, count: M.formatCountLabel(2.5, '4/4', countSystem, { span: 0.5 }) },
+          { value: 4, span: 1, count: M.formatCountLabel(3, '4/4', countSystem, { span: 1 }) }
+        ]
+      }],
+      'Harder to read: the quarter note on “2 &” hides where beat 3 falls.',
+      { beatTicks: true, doubleBar: true }
+    );
+
+    drawRhythm(
+      'beaming-good-staff',
+      '4/4',
+      [{
+        notes: [
+          { value: 4, span: 1, count: M.formatCountLabel(0, '4/4', countSystem, { span: 1 }) },
+          { value: 8, span: 0.5, beam: 1, count: M.formatCountLabel(1, '4/4', countSystem, { span: 0.5 }) },
+          { value: 8, span: 0.5, beam: 1, tieToNext: true, count: M.formatCountLabel(1.5, '4/4', countSystem, { span: 0.5 }) },
+          { value: 8, span: 0.5, beam: 2, count: `(${M.formatCountLabel(2, '4/4', countSystem, { span: 0.5 })})` },
+          { value: 8, span: 0.5, beam: 2, count: M.formatCountLabel(2.5, '4/4', countSystem, { span: 0.5 }) },
+          { value: 4, span: 1, count: M.formatCountLabel(3, '4/4', countSystem, { span: 1 }) }
+        ]
+      }],
+      'Clear engraving: tying across beat 3 keeps beats 1–2 and 3–4 cleanly separated.',
+      { beatTicks: true, doubleBar: true }
+    );
+  }
+
+  // ── 9. Section 06 Triplets & Swing Lab ────────────────────────────────────
+  let activeSwingId = 'straight';
+
+  function currentSwingMode() {
+    return M.SUBDIVISION_MODES.find(s => s.id === activeSwingId) || M.SUBDIVISION_MODES[0];
+  }
+
+  function renderSwingLab() {
+    const segHost = $('swingModes');
+    const barHost = $('swingBar');
+    if (!segHost || !barHost) return;
+    if (!segHost.children.length) {
+      M.SUBDIVISION_MODES.forEach(mode => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'rv-seg-btn';
+        btn.dataset.swingId = mode.id;
+        btn.textContent = mode.label;
+        btn.onclick = () => {
+          stop();
+          activeSwingId = mode.id;
+          renderSwingLab();
+        };
+        segHost.append(btn);
+      });
+    }
+    [...segHost.children].forEach(btn => {
+      btn.setAttribute('aria-pressed', String(btn.dataset.swingId === activeSwingId));
+    });
+
+    const mode = currentSwingMode();
+    barHost.replaceChildren();
+    mode.ratios.forEach((pct, idx) => {
+      const seg = document.createElement('div');
+      seg.className = 'rv-swing-seg';
+      seg.style.flexGrow = String(pct);
+      seg.textContent = `${mode.syllables[idx] || ''} (${Math.round(pct)}%)`;
+      barHost.append(seg);
+    });
+    if ($('swingReadout')) $('swingReadout').textContent = mode.desc;
+  }
+
+  async function playSwingLab() {
+    const mode = currentSwingMode();
+    const session = await begin(96);
+    if (!session) return;
+    const { ctx, token } = session;
+    const events = [];
+    for (let b = 0; b < 8; b++) {
+      scheduleClick(ctx, b, b % 4 === 0, true);
+      mode.offsets.forEach((off, idx) => {
+        const at = b + off;
+        const nextOff = idx + 1 < mode.offsets.length ? mode.offsets[idx + 1] : 1;
+        const dur = (nextOff - off) * 0.8;
+        scheduleNote(ctx, at, dur, idx === 0 ? 74 : 69, idx === 0 ? 0.84 : 0.62);
+        events.push({ start: at, end: b + nextOff, idx });
+      });
+    }
+    const segs = [...($('swingBar')?.children || [])];
+    animate(ctx, token, 8, pos => {
+      if (pos < 0) return;
+      const found = events.find(e => pos >= e.start && pos < e.end);
+      const activeIdx = found ? found.idx : 0;
+      segs.forEach((el, i) => el.classList.toggle('is-lit', i === activeIdx));
+    });
+  }
+
+  if ($('swingPlay')) $('swingPlay').onclick = playSwingLab;
+  if ($('swingStop')) $('swingStop').onclick = stop;
+
+  // ── 10. Section 07 Rhythms in the Wild Table ──────────────────────────────
+  function renderWildTable() {
+    const tbody = $('wildTableBody');
+    if (!tbody) return;
+    tbody.replaceChildren();
+    M.WILD_RHYTHMS.forEach(item => {
+      const tr = document.createElement('tr');
+      const tdName = document.createElement('td');
+      tdName.innerHTML = `<strong>${item.name}</strong><br><small>${item.description}</small>`;
+      const tdTrad = document.createElement('td');
+      tdTrad.textContent = item.tradition;
+      const tdMeter = document.createElement('td');
+      tdMeter.innerHTML = `<code>${item.meter}</code>`;
+      const tdGrp = document.createElement('td');
+      tdGrp.textContent = item.grouping;
+      const tdCount = document.createElement('td');
+      tdCount.innerHTML = `<code>${item.countText}</code>`;
+      const tdBtn = document.createElement('td');
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'rv-btn rv-btn-sm';
+      btn.textContent = '▶ Hear';
+      btn.setAttribute('aria-label', `Hear ${item.name} in ${item.meter}`);
+      btn.onclick = async () => {
+        const session = await begin(item.bpm);
+        if (!session) return;
+        const { ctx, token } = session;
+        const repeats = item.totalBeats <= 4 ? 2 : 1;
+        for (let r = 0; r < repeats; r++) {
+          const offset = r * item.totalBeats;
+          item.events.forEach(ev => {
+            if (ev.voice) scheduleDrum(ctx, ev.voice, offset + ev.at, ev.velocity);
+            else scheduleNote(ctx, offset + ev.at, ev.dur, ev.midi || 69, ev.velocity || 0.75);
+          });
+        }
+        animate(ctx, token, repeats * item.totalBeats, () => {});
+      };
+      tdBtn.append(btn);
+      tr.append(tdName, tdTrad, tdMeter, tdGrp, tdCount, tdBtn);
+      tbody.append(tr);
+    });
+  }
+
+  // ── 11. Section 09 Ear Training Lab ───────────────────────────────────────
+  let earGame = 'value';
+  let earCurrent = null;
+  let earSolved = 0;
+  let earAttempts = 0;
+  let earAnsweredThisRound = false;
+
+  function updateEarScore() {
+    if ($('earScore')) $('earScore').textContent = `Score: ${earSolved} / ${earAttempts}`;
+  }
+
+  function shuffleArray(arr) {
+    const copy = [...arr];
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy;
+  }
+
+  async function playEarExample(roundObj) {
+    if (!roundObj) return;
+    const session = await begin(88);
+    if (!session) return;
+    const { ctx, token } = session;
+    if (roundObj.game === 'value') {
+      const span = roundObj.target.span;
+      for (let b = 0; b < 4; b++) scheduleClick(ctx, b, b === 0, true);
+      for (let t = 0; t < 4 - 0.001; t += span) {
+        scheduleNote(ctx, t, span * 0.85, 72, 0.8);
+      }
+      animate(ctx, token, 4, () => {});
+    } else if (roundObj.game === 'meter') {
+      const pat = M.buildMeterPattern(roundObj.target.signature, roundObj.target.groupIndex, countSystem);
+      const unit = pat.bottom === 4 || pat.groups.includes(2) ? 0.5 : 1 / 3;
+      const barBeats = pat.eighths.length * unit;
+      for (let bar = 0; bar < 2; bar++) {
+        pat.eighths.forEach((step, idx) => {
+          const strong = step.accent || step.pulse;
+          const midi = idx === 0 ? 76 : step.accent ? 71 : strong ? 67 : 60;
+          scheduleNote(ctx, bar * barBeats + idx * unit, unit * 0.65, midi, strong ? 0.82 : 0.36);
+        });
+      }
+      animate(ctx, token, 2 * barBeats, () => {});
+    } else {
+      for (let b = 0; b < 4; b++) scheduleClick(ctx, b, b === 0, true);
+      let at = 0;
+      for (const item of roundObj.target.items) {
+        if (!item.rest) scheduleNote(ctx, at, item.span * 0.88, 72, 0.82);
+        at += item.span;
+      }
+      animate(ctx, token, 4, () => {});
+    }
+  }
+
+  function renderEarChoices(roundObj) {
+    const host = $('earAnswers');
+    if (!host) return;
+    host.replaceChildren();
+    roundObj.choices.forEach(choice => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'rv-ear-choice';
+      if (roundObj.game === 'pattern' && window.rhythmSvgDataUri) {
+        const staffNotes = M.buildStaffNotesFromItems(choice.items, '4/4', countSystem);
+        const svgData = window.rhythmSvgDataUri('4/4', [{ notes: staffNotes }], {
+          beatTicks: true,
+          doubleBar: true,
+          minWidth: 260
+        });
+        const img = document.createElement('img');
+        img.src = svgData.uri;
+        img.alt = choice.label;
+        const lbl = document.createElement('span');
+        lbl.textContent = choice.label;
+        btn.append(img, lbl);
+      } else {
+        btn.textContent = choice.label;
+      }
+      btn.onclick = () => {
+        if (!earCurrent) return;
+        const ok = choice.id === earCurrent.target.id;
+        if (!earAnsweredThisRound) {
+          earAnsweredThisRound = true;
+          earAttempts++;
+          if (ok) earSolved++;
+          updateEarScore();
+        }
+        [...host.children].forEach(c => { c.classList.remove('is-correct', 'is-wrong'); });
+        btn.classList.add(ok ? 'is-correct' : 'is-wrong');
+        if ($('earFeedback')) {
+          $('earFeedback').textContent = ok
+            ? `Correct! ${earCurrent.target.label}. ${earCurrent.target.hint}`
+            : `Not quite — listen again! Hint: ${earCurrent.target.hint}`;
+        }
+      };
+      host.append(btn);
+    });
+  }
+
+  function newEarRound() {
+    earAnsweredThisRound = false;
+    if (earGame === 'value') {
+      const target = M.EAR_VALUE_BANK[Math.floor(Math.random() * M.EAR_VALUE_BANK.length)];
+      earCurrent = { game: 'value', target, choices: M.EAR_VALUE_BANK };
+      if ($('earPrompt')) $('earPrompt').textContent = 'Which note value fills this 4/4 bar?';
+    } else if (earGame === 'meter') {
+      const target = M.EAR_METER_BANK[Math.floor(Math.random() * M.EAR_METER_BANK.length)];
+      earCurrent = { game: 'meter', target, choices: M.EAR_METER_BANK };
+      if ($('earPrompt')) $('earPrompt').textContent = 'Which time signature matches the accents you hear?';
+    } else {
+      const pool = shuffleArray(M.EAR_PATTERN_BANK);
+      const target = pool[0];
+      const choices = shuffleArray(pool.slice(0, 3));
+      earCurrent = { game: 'pattern', target, choices };
+      if ($('earPrompt')) $('earPrompt').textContent = 'Which written 4/4 bar matches what you hear?';
+    }
+    if ($('earReplay')) $('earReplay').disabled = false;
+    if ($('earFeedback')) $('earFeedback').textContent = 'Listening… choose your answer below.';
+    renderEarChoices(earCurrent);
+    playEarExample(earCurrent);
+  }
+
+  document.querySelectorAll('[data-ear-game]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      stop();
+      earGame = btn.dataset.earGame;
+      document.querySelectorAll('[data-ear-game]').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+      earCurrent = null;
+      if ($('earReplay')) $('earReplay').disabled = true;
+      if ($('earAnswers')) $('earAnswers').replaceChildren();
+      if ($('earFeedback')) $('earFeedback').textContent = '';
+      if ($('earPrompt')) $('earPrompt').textContent = 'Press New round to hear an example.';
+    });
+  });
+
+  if ($('earNew')) $('earNew').onclick = newEarRound;
+  if ($('earReplay')) $('earReplay').onclick = () => playEarExample(earCurrent);
+
+  // ── 12. Section 10 Exit Ticket Quiz ───────────────────────────────────────
+  function renderQuiz() {
+    const host = $('rvQuiz');
+    if (!host) return;
+    host.replaceChildren();
+    M.QUIZ_QUESTIONS.forEach(q => {
+      const fs = document.createElement('fieldset');
+      fs.className = 'rv-quiz-item';
+      fs.dataset.qid = q.id;
+      const legend = document.createElement('legend');
+      legend.textContent = q.prompt;
+      fs.append(legend);
+      q.choices.forEach((choiceText, idx) => {
+        const lbl = document.createElement('label');
+        const input = document.createElement('input');
+        input.type = 'radio';
+        input.name = q.id;
+        input.value = String(idx);
+        const span = document.createElement('span');
+        span.textContent = choiceText;
+        lbl.append(input, span);
+        fs.append(lbl);
+      });
+      const fb = document.createElement('p');
+      fb.className = 'rv-quiz-fb';
+      fb.hidden = true;
+      fs.append(fb);
+      host.append(fs);
+    });
+  }
+
+  if ($('rvQuizCheck')) {
+    $('rvQuizCheck').onclick = () => {
+      const answers = {};
+      M.QUIZ_QUESTIONS.forEach(q => {
+        const checked = document.querySelector(`input[name="${q.id}"]:checked`);
+        if (checked) answers[q.id] = Number(checked.value);
+      });
+      const result = M.gradeQuiz(answers);
+      result.details.forEach(d => {
+        const fs = document.querySelector(`.rv-quiz-item[data-qid="${d.id}"]`);
+        if (!fs) return;
+        fs.classList.toggle('is-ok', d.ok);
+        fs.classList.toggle('is-bad', !d.ok);
+        const fb = fs.querySelector('.rv-quiz-fb');
+        if (fb) {
+          fb.hidden = false;
+          fb.textContent = (d.ok ? '✓ Correct — ' : '✗ Check again — ') + d.explain;
+        }
+      });
+      if ($('rvQuizResult')) {
+        $('rvQuizResult').textContent = `Score: ${result.score} / ${result.total}`;
+      }
+    };
+  }
+
+  if ($('rvQuizReset')) {
+    $('rvQuizReset').onclick = () => {
+      document.querySelectorAll('#rvQuiz input[type="radio"]').forEach(r => { r.checked = false; });
+      document.querySelectorAll('.rv-quiz-item').forEach(fs => {
+        fs.classList.remove('is-ok', 'is-bad');
+        const fb = fs.querySelector('.rv-quiz-fb');
+        if (fb) { fb.hidden = true; fb.textContent = ''; }
+      });
+      if ($('rvQuizResult')) $('rvQuizResult').textContent = '';
+    };
+  }
+
+  // ── Global Tabs, Transport, Counting Sync, Tap Tempo & Jump Links ─────────
+  function setCountSystem(sys) {
+    countSystem = ['numbers', 'takadimi', 'kodaly'].includes(sys) ? sys : 'numbers';
+    if ($('rv-count-system')) $('rv-count-system').value = countSystem;
+    document.querySelectorAll('[data-set-count]').forEach(btn => {
+      btn.setAttribute('aria-pressed', String(btn.dataset.setCount === countSystem));
+    });
+    try {
+      localStorage.setItem('rv-count-system-v1', countSystem);
+    } catch (_e) { /* ignore */ }
+    selectRow(row);
+    renderBuilder();
+    showMeter();
+    showDots();
+    renderGroove();
+    showEcho();
+    renderBeamingComparison();
+    if (earCurrent && earCurrent.game === 'pattern') renderEarChoices(earCurrent);
+  }
+
+  if ($('rv-count-system')) {
+    $('rv-count-system').value = countSystem;
+    $('rv-count-system').onchange = () => setCountSystem($('rv-count-system').value);
+  }
+
+  document.querySelectorAll('[data-set-count]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      setCountSystem(btn.dataset.setCount);
+      $('rhythm-studio')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  });
+
   function selectTab(tabName) {
     if (!TABS.includes(tabName)) return;
     stop();
@@ -1320,9 +1659,11 @@
       const tab = $(`tab-${name}`);
       const panel = $(`panel-${name}`);
       const on = name === tabName;
-      tab.setAttribute('aria-selected', String(on));
-      tab.tabIndex = on ? 0 : -1;
-      panel.hidden = !on;
+      if (tab) {
+        tab.setAttribute('aria-selected', String(on));
+        tab.tabIndex = on ? 0 : -1;
+      }
+      if (panel) panel.hidden = !on;
     });
     updatePlayButtons(false);
     if (tabName === 'pyramid') setStatus(`${NAMES[row]} ${showRests ? 'rests' : 'notes'} · ${2 ** row} per bar`);
@@ -1335,6 +1676,7 @@
 
   TABS.forEach((name, idx) => {
     const tab = $(`tab-${name}`);
+    if (!tab) return;
     tab.onclick = () => selectTab(name);
     tab.addEventListener('keydown', event => {
       if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
@@ -1342,12 +1684,12 @@
       const nextIdx = (idx + (event.key === 'ArrowRight' ? 1 : -1) + TABS.length) % TABS.length;
       const nextName = TABS[nextIdx];
       selectTab(nextName);
-      $(`tab-${nextName}`).focus();
+      $(`tab-${nextName}`)?.focus();
     });
   });
 
   function playActiveTab() {
-    if (!$('rv-stop').hidden) { stop(); return; }
+    if (!$('rv-stop')?.hidden) { stop(); return; }
     if (activeTab === 'pyramid') playPyramid();
     else if (activeTab === 'builder') playBuilder();
     else if (activeTab === 'meter') playMeter();
@@ -1356,31 +1698,34 @@
     else if (activeTab === 'echo') startEcho();
   }
 
-  $('rv-play').onclick = playActiveTab;
-  $('rv-stop').onclick = stop;
+  if ($('rv-play')) $('rv-play').onclick = playActiveTab;
+  if ($('rv-stop')) $('rv-stop').onclick = stop;
 
-  $('tempo').oninput = () => {
-    $('tempo-out').textContent = `${$('tempo').value} BPM`;
-    if (!$('rv-stop').hidden) stop();
-  };
+  if ($('tempo')) {
+    $('tempo').oninput = () => {
+      $('tempo-out').textContent = `${$('tempo').value} BPM`;
+      if (!$('rv-stop')?.hidden) stop();
+    };
+  }
 
-  $('rv-tap-tempo').onclick = () => {
-    const now = performance.now();
-    if (tapTimes.length && now - tapTimes[tapTimes.length - 1] > 2400) tapTimes.length = 0;
-    tapTimes.push(now);
-    if (tapTimes.length > 5) tapTimes.shift();
-    if (tapTimes.length >= 2) {
-      let sum = 0;
-      for (let i = 1; i < tapTimes.length; i++) sum += tapTimes[i] - tapTimes[i - 1];
-      const avgMs = sum / (tapTimes.length - 1);
-      const bpm = Math.max(50, Math.min(144, Math.round(60000 / avgMs / 2) * 2));
-      $('tempo').value = String(bpm);
-      $('tempo-out').textContent = `${bpm} BPM`;
-      setStatus(`Tempo set to ${bpm} BPM`);
-    }
-  };
+  if ($('rv-tap-tempo')) {
+    $('rv-tap-tempo').onclick = () => {
+      const now = performance.now();
+      if (tapTimes.length && now - tapTimes[tapTimes.length - 1] > 2400) tapTimes.length = 0;
+      tapTimes.push(now);
+      if (tapTimes.length > 5) tapTimes.shift();
+      if (tapTimes.length >= 2) {
+        let sum = 0;
+        for (let i = 1; i < tapTimes.length; i++) sum += tapTimes[i] - tapTimes[i - 1];
+        const avgMs = sum / (tapTimes.length - 1);
+        const bpm = Math.max(50, Math.min(144, Math.round(60000 / avgMs / 2) * 2));
+        $('tempo').value = String(bpm);
+        $('tempo-out').textContent = `${bpm} BPM`;
+        setStatus(`Tempo set to ${bpm} BPM`);
+      }
+    };
+  }
 
-  // Reference chart preview buttons
   document.querySelectorAll('[data-preview-beats]').forEach(btn => {
     btn.addEventListener('click', async () => {
       const dur = Number(btn.dataset.previewBeats);
@@ -1393,7 +1738,6 @@
     });
   });
 
-  // Concept & challenge quick-jump buttons
   document.querySelectorAll('[data-jump-tab]').forEach(btn => {
     btn.addEventListener('click', () => {
       const tab = btn.dataset.jumpTab;
@@ -1403,6 +1747,7 @@
       else if (action === 'compare-34-68') { $('meter-choice').value = '6/8'; showMeter(); }
       else if (action === 'meter-78') { $('meter-choice').value = '7/8'; showMeter(); }
       else if (action === 'tied') { $('pair').value = 'tie'; showDots(); }
+      else if (action === 'sync-tie') { $('pair').value = 'syncTie'; showDots(); }
       else if (action === 'mute-snare') { $('practice').value = 'mute'; renderGroove(); }
       else if (action === 'tresillo') { $('groove').value = 'tresillo'; renderGroove(); }
       else if (action === 'dotted-preset') {
@@ -1415,12 +1760,12 @@
         $('level').value = '3';
         showEcho();
       }
-      $('rhythm-studio').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      $('rhythm-studio')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
   });
 
   document.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && !$('rv-stop').hidden) {
+    if (event.key === 'Escape' && (!$('rv-stop')?.hidden || version > 0)) {
       stop();
     }
     if (round && event.code === 'Space' && !['SELECT', 'INPUT'].includes(event.target.tagName)) {
@@ -1435,12 +1780,11 @@
 
   // Initial render
   renderPyramidRows();
-  selectRow(row);
   renderBuilderPalette();
-  renderBuilder();
-  showMeter();
-  showDots();
-  renderGroove();
-  showEcho();
+  setCountSystem(countSystem);
+  renderSwingLab();
+  renderWildTable();
+  renderQuiz();
+  updateEarScore();
   selectTab('pyramid');
 })();
