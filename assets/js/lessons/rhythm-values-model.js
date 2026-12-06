@@ -948,7 +948,73 @@
     return { score, total: QUIZ_QUESTIONS.length, details };
   }
 
+  // ── Fruit Beats: word rhythms for younger grades ─────────────────────────
+  // Every fruit fills exactly one quarter-note beat; its syllables are the notes.
+  // Say the word in time with the click and you are playing the rhythm.
+  const FRUITS = [
+    {
+      id: 'pear', name: 'Pear', syllables: ['Pear'], hint: '1 sound',
+      notes: [{ value: 4, span: 1 }],
+      music: 'quarter note'
+    },
+    {
+      id: 'apple', name: 'Apple', syllables: ['Ap', 'ple'], hint: '2 even sounds',
+      notes: [{ value: 8, span: 0.5 }, { value: 8, span: 0.5 }],
+      music: 'two eighth notes'
+    },
+    {
+      id: 'blueberry', name: 'Blueberry', syllables: ['Blue', 'ber', 'ry'], hint: '3 even sounds',
+      notes: [{ value: 8, span: 1 / 3, triplet: true }, { value: 8, span: 1 / 3 }, { value: 8, span: 1 / 3 }],
+      music: 'an eighth-note triplet'
+    },
+    {
+      id: 'pineapple', name: 'Pineapple', syllables: ['Pine', 'ap', 'ple'], hint: 'long, quick-quick',
+      notes: [{ value: 8, span: 0.5 }, { value: 16, span: 0.25 }, { value: 16, span: 0.25 }],
+      music: 'an eighth and two sixteenths'
+    },
+    {
+      id: 'watermelon', name: 'Watermelon', syllables: ['Wa', 'ter', 'mel', 'on'], hint: '4 quick sounds',
+      notes: [{ value: 16, span: 0.25 }, { value: 16, span: 0.25 }, { value: 16, span: 0.25 }, { value: 16, span: 0.25 }],
+      music: 'four sixteenth notes'
+    },
+    {
+      id: 'shh', name: 'Shh', syllables: ['shh'], hint: 'empty plate = quiet',
+      notes: [{ value: 4, span: 1, rest: true }],
+      music: 'a quarter rest'
+    }
+  ];
+
+  const FRUIT_BY_ID = Object.fromEntries(FRUITS.map(f => [f.id, f]));
+
+  // One basket slot per beat of 4/4. Empty slots (null) are left out of the staff.
+  function fruitBarToNotes(slots) {
+    const notes = [];
+    slots.forEach((id, beatIndex) => {
+      const fruit = FRUIT_BY_ID[id];
+      if (!fruit) return;
+      let at = beatIndex;
+      fruit.notes.forEach((n, i) => {
+        notes.push({
+          value: n.value,
+          span: n.span,
+          rest: Boolean(n.rest),
+          triplet: Boolean(n.triplet),
+          beam: n.rest || fruit.notes.length < 2 ? undefined : beatIndex,
+          count: fruit.syllables[i],
+          fruit: fruit.id,
+          beat: beatIndex,
+          syllable: i,
+          at
+        });
+        at += n.span;
+      });
+    });
+    return notes;
+  }
+
   return {
+    FRUITS,
+    fruitBarToNotes,
     NOTE_VALUES,
     COUNT_SYSTEMS,
     BUILDER_TILES,

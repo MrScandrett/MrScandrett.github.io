@@ -85,7 +85,7 @@
   }
 
   /* ---------- engraving (units: staff spaces; S = SVG units per space) ---------- */
-  const S = 10, HEAD = 1.18, GAP = 2.3, STEM = 3.3;
+  const S = 10, HEAD = 1.18, GAP = 2.3, STEM = 3.1;
   const CLEF = { treble: { bottom: 30, w: 2.7, top: -1.6, low: 5.7 }, bass: { bottom: 18, w: 2.8, top: -0.2, low: 4.1 } };
   const ACC = { '-2': 'doubleFlat', '-1': 'flat', 0: 'natural', 1: 'sharp', 2: 'doubleSharp' };
   const yOf = (d, clef) => 4 - (d - CLEF[clef].bottom) / 2;   // staff top line y = 0
@@ -133,7 +133,8 @@
   }
 
   function beam(xs, ys, up) {
-    const slope = Math.max(-0.5, Math.min(0.5, (ys[ys.length - 1] - ys[0]) / 2)) / (xs[xs.length - 1] - xs[0]);
+    /* Engravers keep beams over a run nearly flat: at most a quarter space of rise across the group. */
+    const slope = Math.max(-0.25, Math.min(0.25, (ys[ys.length - 1] - ys[0]) / 4)) / (xs[xs.length - 1] - xs[0]);
     const need = ys.map((y, i) => (up ? y - STEM : y + STEM) - slope * (xs[i] - xs[0]));
     const b0 = up ? Math.min(...need) : Math.max(...need);
     return x => b0 + slope * (x - xs[0]);

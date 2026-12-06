@@ -12,8 +12,9 @@
   const ROW_SHAPES = M.NOTE_VALUES.map(v => v.noteShape);
   const REST_SHAPES = M.NOTE_VALUES.map(v => v.restShape);
 
-  const TABS = ['pyramid', 'builder', 'meter', 'dots', 'grooves', 'echo'];
+  const TABS = ['fruit', 'pyramid', 'builder', 'meter', 'dots', 'grooves', 'echo'];
   const PLAY_LABELS = {
+    fruit: '▶ Play fruits',
     pyramid: '▶ Hear row',
     builder: '▶ Hear bar',
     meter: '▶ Hear 2 bars',
@@ -22,7 +23,7 @@
     echo: '▶ Start round'
   };
 
-  let activeTab = 'pyramid';
+  let activeTab = 'fruit';
   let row = 2;
   let showRests = false;
   let countSystem = 'numbers';
@@ -212,64 +213,152 @@
   }
 
   // ── 1. Pizza & Pyramid ────────────────────────────────────────────────────
+  // The bar is drawn as a real treat: each slice is its own group (crust, sauce,
+  // cheese, toppings clipped to the wedge), nudged apart so the cuts read clearly.
+  // The playing slice slides out of the pie.
+  let treat = 'pizza';
+  try {
+    const savedTreat = localStorage.getItem('rv-treat-v1');
+    if (savedTreat === 'pizza' || savedTreat === 'cookie') treat = savedTreat;
+  } catch (_e) { /* storage unavailable */ }
+
+  const PIE = { cx: 110, cy: 110 };
+
+  function wedgePath(r, a0, a1) {
+    const { cx, cy } = PIE;
+    if (a1 - a0 >= Math.PI * 2 - 1e-6) {
+      return `M${cx - r} ${cy} A${r} ${r} 0 1 0 ${cx + r} ${cy} A${r} ${r} 0 1 0 ${cx - r} ${cy} Z`;
+    }
+    const x0 = cx + r * Math.cos(a0);
+    const y0 = cy + r * Math.sin(a0);
+    const x1 = cx + r * Math.cos(a1);
+    const y1 = cy + r * Math.sin(a1);
+    const large = a1 - a0 > Math.PI ? 1 : 0;
+    return `M${cx} ${cy} L${x0.toFixed(2)} ${y0.toFixed(2)} A${r} ${r} 0 ${large} 1 ${x1.toFixed(2)} ${y1.toFixed(2)} Z`;
+  }
+
+  function pizzaToppings() {
+    const out = [];
+    const bubbles = [[92, 60, 7, 4], [148, 98, 6, 3.5], [78, 140, 8, 4], [128, 146, 6, 3], [60, 92, 5, 3], [162, 140, 5, 3], [118, 80, 6, 3]];
+    for (const [x, y, rx, ry] of bubbles) out.push(`<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="#fff4c2" opacity="0.75"/>`);
+    const pepperoni = [[110, 46], [156, 70], [168, 120], [136, 164], [84, 164], [52, 122], [64, 70], [108, 106], [142, 120], [80, 104]];
+    for (const [x, y] of pepperoni) {
+      out.push(
+        `<circle cx="${x}" cy="${y + 1.5}" r="10.5" fill="#8f2219" opacity="0.35"/>`,
+        `<circle cx="${x}" cy="${y}" r="10.5" fill="#b8322a"/>`,
+        `<circle cx="${x}" cy="${y}" r="8.2" fill="#cf4a3c"/>`,
+        `<circle cx="${x - 3}" cy="${y - 2}" r="1.5" fill="#9a2a20"/>`,
+        `<circle cx="${x + 3}" cy="${y + 2.5}" r="1.3" fill="#9a2a20"/>`,
+        `<circle cx="${x + 2.5}" cy="${y - 3.5}" r="1.1" fill="#9a2a20"/>`,
+        `<ellipse cx="${x - 3}" cy="${y - 4}" rx="3" ry="1.6" fill="#fff" opacity="0.28"/>`
+      );
+    }
+    const basil = [[90, 82, 30], [134, 92, -25], [100, 136, 65], [150, 146, 10], [70, 96, -50], [128, 58, 40], [176, 96, 80]];
+    for (const [x, y, rot] of basil) {
+      out.push(`<g transform="rotate(${rot} ${x} ${y})"><ellipse cx="${x}" cy="${y}" rx="7" ry="3.6" fill="#2f8a3a"/><path d="M${x - 6} ${y} L${x + 6} ${y}" stroke="#7fc77f" stroke-width="0.8"/></g>`);
+    }
+    const olives = [[124, 72], [92, 120], [158, 98], [118, 132], [68, 148], [96, 64], [146, 46], [42, 100], [178, 148]];
+    for (const [x, y] of olives) out.push(`<circle cx="${x}" cy="${y}" r="3.6" fill="none" stroke="#2b2523" stroke-width="2.6"/>`);
+    return out.join('');
+  }
+
+  function cookieToppings() {
+    const out = [];
+    const chips = [[108, 50, 0], [152, 68, 30], [170, 112, -20], [140, 156, 10], [92, 164, -30], [56, 132, 20], [56, 84, -10], [86, 92, 40], [126, 102, -40], [104, 128, 15], [142, 128, 50], [76, 114, 0], [124, 74, 25], [164, 88, 0]];
+    for (const [x, y, rot] of chips) {
+      out.push(
+        `<g transform="rotate(${rot} ${x} ${y})">`,
+        `<path d="M${x} ${y - 7} C${x + 5} ${y - 2} ${x + 7} ${y + 5} ${x} ${y + 5} C${x - 7} ${y + 5} ${x - 5} ${y - 2} ${x} ${y - 7} Z" fill="#5a3320"/>`,
+        `<ellipse cx="${x - 1.8}" cy="${y - 0.5}" rx="1.4" ry="2.4" fill="#a8775a" opacity="0.7"/>`,
+        '</g>'
+      );
+    }
+    const sprinkles = [[96, 72, '#ff6fa8', 30], [136, 86, '#5ec8ff', -40], [74, 152, '#ffd54a', 70], [160, 132, '#7ad66b', 10], [118, 148, '#ff6fa8', -20], [68, 104, '#5ec8ff', 50], [150, 50, '#ffd54a', -60], [114, 116, '#7ad66b', 80], [46, 110, '#ff6fa8', 0], [176, 98, '#5ec8ff', 35]];
+    for (const [x, y, color, rot] of sprinkles) {
+      out.push(`<rect x="${x - 4.5}" y="${y - 1.4}" width="9" height="2.8" rx="1.4" fill="${color}" transform="rotate(${rot} ${x} ${y})"/>`);
+    }
+    return out.join('');
+  }
+
   function renderCookieSvg(pieces) {
     const svg = $('cookie-svg');
     if (!svg) return;
-    const cx = 110;
-    const cy = 110;
-    const r = 90;
-    const parts = [
-      `<circle cx="${cx}" cy="${cy}" r="102" fill="#ad703a" stroke="#7c4e24" stroke-width="2"/>`,
-      `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#e5a65c"/>`
+    const isPizza = treat === 'pizza';
+    const { cx, cy } = PIE;
+    const defs = [
+      '<defs>',
+      `<radialGradient id="rvCrust" gradientUnits="userSpaceOnUse" cx="${cx}" cy="${cy}" r="100">`,
+      isPizza
+        ? '<stop offset="0.82" stop-color="#f0c27a"/><stop offset="0.93" stop-color="#dc9a4c"/><stop offset="1" stop-color="#b8722f"/>'
+        : '<stop offset="0" stop-color="#f7d79c"/><stop offset="0.8" stop-color="#e9b36a"/><stop offset="0.95" stop-color="#d0904a"/><stop offset="1" stop-color="#b37436"/>',
+      '</radialGradient>',
+      `<radialGradient id="rvCheese" gradientUnits="userSpaceOnUse" cx="${cx - 18}" cy="${cy - 22}" r="96">`,
+      '<stop offset="0" stop-color="#ffe9a3"/><stop offset="0.7" stop-color="#fdd062"/><stop offset="1" stop-color="#f3b544"/>',
+      '</radialGradient>',
+      '<filter id="rvLift" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="4" stdDeviation="3.5" flood-color="#3a1a05" flood-opacity="0.4"/></filter>',
+      `<g id="rvTops">${isPizza ? pizzaToppings() : cookieToppings()}</g>`,
+      '</defs>'
     ];
+    const plate = isPizza
+      ? `<circle cx="${cx}" cy="${cy + 3}" r="109" fill="#000" opacity="0.12"/><circle cx="${cx}" cy="${cy}" r="108" fill="#8a5a33" stroke="#6b4325" stroke-width="2"/><circle cx="${cx}" cy="${cy}" r="104" fill="none" stroke="#a06c40" stroke-width="1.2" stroke-dasharray="10 6"/>`
+      : `<circle cx="${cx}" cy="${cy + 3}" r="109" fill="#000" opacity="0.12"/><circle cx="${cx}" cy="${cy}" r="108" fill="#f5f7fb" stroke="#c9d3df" stroke-width="2"/><circle cx="${cx}" cy="${cy}" r="96" fill="none" stroke="#dfe6ee" stroke-width="2"/>`;
 
-    if (pieces === 1) {
-      parts.push(`<circle class="rv-slice" data-slice="0" cx="${cx}" cy="${cy}" r="${r}" fill="#eab068" stroke="#7c4e24" stroke-width="1.5"/>`);
-    } else {
-      const step = (Math.PI * 2) / pieces;
-      for (let i = 0; i < pieces; i++) {
-        const a0 = -Math.PI / 2 + i * step;
-        const a1 = a0 + step;
-        const x0 = cx + r * Math.cos(a0);
-        const y0 = cy + r * Math.sin(a0);
-        const x1 = cx + r * Math.cos(a1);
-        const y1 = cy + r * Math.sin(a1);
-        const large = step > Math.PI ? 1 : 0;
-        const fill = i % 2 === 0 ? '#eab068' : '#df9f53';
-        parts.push(
-          `<path class="rv-slice" data-slice="${i}" d="M${cx} ${cy} L${x0.toFixed(2)} ${y0.toFixed(2)} A${r} ${r} 0 ${large} 1 ${x1.toFixed(2)} ${y1.toFixed(2)} Z" fill="${fill}" stroke="#7c4e24" stroke-width="${pieces === 16 ? 1.2 : 1.8}"/>`
+    const step = (Math.PI * 2) / pieces;
+    const gap = pieces === 1 ? 0 : pieces >= 16 ? 1.6 : 3;
+    const labelText = { 1: '1 whole', 2: '½', 4: '¼', 8: '⅛' }[pieces];
+    const labelR = { 1: 0, 2: 50, 4: 56, 8: 66 }[pieces];
+    const slices = [];
+    for (let i = 0; i < pieces; i++) {
+      const a0 = -Math.PI / 2 + i * step;
+      const a1 = a0 + step;
+      const mid = (a0 + a1) / 2;
+      const ux = pieces === 1 ? 0 : Math.cos(mid);
+      const uy = pieces === 1 ? 0 : Math.sin(mid);
+      const inner = isPizza ? 82 : 92;
+      const g = [
+        `<g class="rv-slice" data-slice="${i}" style="${['rest', 'hover', 'lift'].map((k, n) => {
+          const d = [gap, gap + 4, gap + 10][n];
+          return `--${k}:translate(${(ux * d).toFixed(2)}px, ${(uy * d).toFixed(2)}px)`;
+        }).join(';')}">`,
+        `<clipPath id="rvClip${i}"><path d="${wedgePath(inner, a0, a1)}"/></clipPath>`,
+        `<path d="${wedgePath(100, a0, a1)}" fill="url(#rvCrust)" stroke="${isPizza ? '#a5652a' : '#a8692c'}" stroke-width="1.2" stroke-linejoin="round"/>`
+      ];
+      if (isPizza) {
+        g.push(
+          `<path d="${wedgePath(87, a0, a1)}" fill="#d8452b"/>`,
+          `<path d="${wedgePath(inner, a0, a1)}" fill="url(#rvCheese)"/>`
         );
       }
-    }
-
-    const chips = [
-      [78, 72, 6], [142, 76, 5.5], [76, 140, 6.5],
-      [138, 138, 6], [110, 56, 5], [108, 160, 5.5],
-      [58, 108, 5], [160, 112, 5.5]
-    ];
-    parts.push('<g class="rv-chip" opacity="0.65">');
-    for (const [x, y, cr] of chips) {
-      parts.push(`<circle cx="${x}" cy="${y}" r="${cr}" fill="#59351e"/>`);
-    }
-    parts.push('</g>');
-
-    if (pieces <= 8) {
-      const labelText = { 1: '1', 2: '½', 4: '¼', 8: '⅛' }[pieces];
-      const step = (Math.PI * 2) / pieces;
-      const lr = pieces === 1 ? 0 : pieces === 2 ? 44 : 56;
-      for (let i = 0; i < pieces; i++) {
-        const ang = -Math.PI / 2 + (i + 0.5) * step;
-        const lx = cx + lr * Math.cos(ang);
-        const ly = cy + lr * Math.sin(ang);
-        parts.push(`<text class="rv-slice-label" x="${lx.toFixed(1)}" y="${ly.toFixed(1)}">${labelText}</text>`);
+      g.push(`<use href="#rvTops" clip-path="url(#rvClip${i})"/>`);
+      if (labelText) {
+        const lx = cx + labelR * Math.cos(mid);
+        const ly = cy + labelR * Math.sin(mid);
+        const w = pieces === 1 ? 64 : 26;
+        g.push(
+          `<g class="rv-slice-label"><rect x="${(lx - w / 2).toFixed(1)}" y="${(ly - 11).toFixed(1)}" width="${w}" height="22" rx="11" fill="#fffaf0" opacity="0.94"/>`,
+          `<text x="${lx.toFixed(1)}" y="${(ly + 0.5).toFixed(1)}">${labelText}</text></g>`
+        );
       }
+      g.push('</g>');
+      slices.push(g.join(''));
     }
 
-    svg.innerHTML = parts.join('');
+    svg.innerHTML = defs.join('') + plate + slices.join('');
+    svg.setAttribute('aria-label', `A ${treat} cut into ${pieces} equal ${pieces === 1 ? 'piece' : 'slices'}, one ${pieces === 1 ? 'piece' : 'slice'} per note. Press a slice to hear it.`);
     svg.querySelectorAll('.rv-slice').forEach(el => {
       el.addEventListener('click', () => previewSlice(Number(el.dataset.slice)));
     });
   }
+
+  document.querySelectorAll('[data-treat]').forEach(btn => {
+    btn.setAttribute('aria-pressed', String(btn.dataset.treat === treat));
+    btn.addEventListener('click', () => {
+      treat = btn.dataset.treat;
+      try { localStorage.setItem('rv-treat-v1', treat); } catch (_e) { /* ignore */ }
+      document.querySelectorAll('[data-treat]').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+      renderCookieSvg(2 ** row);
+    });
+  });
 
   async function previewSlice(sliceIndex) {
     const session = await begin();
@@ -386,6 +475,225 @@
       () => {},
       playPyramid
     );
+  }
+
+
+  // ── 0. Fruit Beats (younger grades) ───────────────────────────────────────
+  const FRUITS = M.FRUITS;
+  const FRUIT_BY_ID = Object.fromEntries(FRUITS.map(f => [f.id, f]));
+  let fruitSlots = ['pear', 'apple', 'pear', 'apple'];
+  let fruitCursor = 0;
+  try {
+    const saved = JSON.parse(localStorage.getItem('rv-fruit-bar-v1') || 'null');
+    if (Array.isArray(saved) && saved.length === 4 && saved.every(id => id === null || FRUIT_BY_ID[id])) fruitSlots = saved;
+  } catch (_e) { /* storage unavailable */ }
+
+  function fruitArt(id) {
+    const open = '<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false">';
+    const shadow = '<ellipse cx="32" cy="58" rx="17" ry="3.5" fill="#000" opacity="0.13"/>';
+    if (id === 'apple') {
+      return open + shadow +
+        '<path d="M32 19c-4-4-12-5-17-1-7 6-7 18-3 27 4 9 10 13 15 13 2 0 3-1 5-1s3 1 5 1c5 0 11-4 15-13 4-9 4-21-3-27-5-4-13-3-17 1z" fill="#e8413c"/>' +
+        '<path d="M44 20c5 2 8 9 7 17-1 7-5 14-10 18 6-6 9-21 3-35z" fill="#c22f2b"/>' +
+        '<ellipse cx="21" cy="30" rx="3.5" ry="7" fill="#fff" opacity="0.4" transform="rotate(20 21 30)"/>' +
+        '<path d="M32 20c0-5 1-9 4-12" stroke="#6b4423" stroke-width="3" stroke-linecap="round" fill="none"/>' +
+        '<path d="M35 12c4-5 11-6 15-4-2 5-9 8-15 4z" fill="#4caf50"/></svg>';
+    }
+    if (id === 'pear') {
+      return open + shadow +
+        '<path d="M32 13c-5 0-7 5-7 10 0 5-3 8-7 13-4 6-4 14 1 19 4 4 9 5 13 5s9-1 13-5c5-5 5-13 1-19-4-5-7-8-7-13 0-5-2-10-7-10z" fill="#bcd640"/>' +
+        '<path d="M39 25c1 4 4 7 7 11 4 6 4 14-1 19-3 3-7 4-11 5 9-5 12-18 5-35z" fill="#9fbd2c"/>' +
+        '<ellipse cx="25" cy="40" rx="3" ry="7" fill="#fff" opacity="0.38" transform="rotate(12 25 40)"/>' +
+        '<path d="M32 14c0-4 1-7 3-9" stroke="#6b4423" stroke-width="3" stroke-linecap="round" fill="none"/>' +
+        '<path d="M34 9c3-4 9-5 12-3-2 4-7 6-12 3z" fill="#4caf50"/></svg>';
+    }
+    if (id === 'pineapple') {
+      const marks = [];
+      for (let row = 0; row < 5; row++) {
+        for (let col = 0; col < 4; col++) {
+          const x = 22 + col * 6.5 + (row % 2 ? 3.2 : 0);
+          const y = 30 + row * 5.8;
+          if (((x - 32) / 13) ** 2 + ((y - 41) / 16) ** 2 < 0.8) {
+            marks.push(`<path d="M${x - 2} ${y - 1.5} L${x} ${y + 1.5} L${x + 2} ${y - 1.5}" stroke="#b8730f" stroke-width="1.4" fill="none" stroke-linecap="round"/>`);
+          }
+        }
+      }
+      return open + shadow +
+        '<path d="M32 26 L20 10 L29 21 L27 4 L33 19 L40 5 L36 21 L45 11 Z" fill="#3c9a3f"/>' +
+        '<path d="M32 26 L26 13 L32 20 L38 13 Z" fill="#5cbf55"/>' +
+        '<ellipse cx="32" cy="41" rx="14" ry="17" fill="#f6b62d"/>' +
+        '<path d="M40 27c5 4 7 9 6 15-1 8-6 14-12 16 7-6 10-19 6-31z" fill="#e39a18"/>' +
+        marks.join('') + '</svg>';
+    }
+    if (id === 'watermelon') {
+      return open + shadow +
+        '<path d="M5 22 A27 27 0 0 0 59 22 Z" fill="#2e8b3e"/>' +
+        '<path d="M8 22 A24 24 0 0 0 56 22 Z" fill="#e7f4c9"/>' +
+        '<path d="M11 22 A21 21 0 0 0 53 22 Z" fill="#f2485b"/>' +
+        '<path d="M11 22 L53 22" stroke="#ff8a97" stroke-width="2"/>' +
+        '<g fill="#2a1a1a"><ellipse cx="22" cy="28" rx="1.5" ry="2.4" transform="rotate(-20 22 28)"/><ellipse cx="32" cy="31" rx="1.5" ry="2.4"/><ellipse cx="42" cy="28" rx="1.5" ry="2.4" transform="rotate(20 42 28)"/><ellipse cx="27" cy="37" rx="1.5" ry="2.4" transform="rotate(-10 27 37)"/><ellipse cx="37" cy="37" rx="1.5" ry="2.4" transform="rotate(10 37 37)"/></g></svg>';
+    }
+    if (id === 'blueberry') {
+      const berry = (x, y, r) =>
+        `<circle cx="${x}" cy="${y}" r="${r}" fill="#4558c4"/>` +
+        `<path d="M${x + r * 0.2} ${y - r * 0.9} a${r} ${r} 0 0 1 ${r * 0.75} ${r * 1.5}" stroke="#2f3f99" stroke-width="${r * 0.35}" fill="none" opacity="0.6"/>` +
+        `<circle cx="${x - r * 0.4}" cy="${y - r * 0.35}" r="${r * 0.22}" fill="#fff" opacity="0.5"/>` +
+        `<path d="M${x - 2.5} ${y - r + 1.5} l2.5 2 l2.5 -2 M${x} ${y - r + 1} v3" stroke="#22306f" stroke-width="1.3" stroke-linecap="round" fill="none"/>`;
+      return open + shadow + berry(22, 42, 11) + berry(42, 42, 11) + berry(32, 25, 11) +
+        '<path d="M38 13c3-4 9-5 12-3-2 4-7 6-12 3z" fill="#4caf50"/></svg>';
+    }
+    // shh: an empty plate is a quiet beat
+    return open +
+      '<ellipse cx="32" cy="40" rx="26" ry="11" fill="#e8edf2" stroke="#b6c2cc" stroke-width="2"/>' +
+      '<ellipse cx="32" cy="39" rx="16" ry="6" fill="#f8fafc" stroke="#d3dbe2" stroke-width="1.5"/>' +
+      '<text x="32" y="22" text-anchor="middle" font-size="15" font-weight="800" fill="#7b8a96" font-family="system-ui, sans-serif">shh…</text></svg>';
+  }
+
+  function saveFruit() {
+    try { localStorage.setItem('rv-fruit-bar-v1', JSON.stringify(fruitSlots)); } catch (_e) { /* ignore */ }
+  }
+
+  function renderFruitPalette() {
+    const pal = $('fruit-palette');
+    if (!pal) return;
+    pal.replaceChildren();
+    FRUITS.forEach(fruit => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `rv-fruit-card is-${fruit.id}`;
+      btn.dataset.fruit = fruit.id;
+      btn.setAttribute('aria-label', `${fruit.name}: ${fruit.syllables.join('-')}, ${fruit.hint}. Add to basket.`);
+      btn.innerHTML =
+        `<span class="rv-fruit-art">${fruitArt(fruit.id)}</span>` +
+        `<span class="rv-fruit-word">${fruit.syllables.join('<i>·</i>')}</span>` +
+        `<span class="rv-fruit-hint">${fruit.hint}</span>`;
+      btn.addEventListener('click', () => addFruit(fruit.id));
+      pal.append(btn);
+    });
+  }
+
+  function addFruit(id) {
+    let slot = fruitSlots[fruitCursor] === null ? fruitCursor : fruitSlots.indexOf(null);
+    if (slot < 0) slot = fruitCursor;
+    fruitSlots[slot] = id;
+    fruitCursor = (slot + 1) % 4;
+    saveFruit();
+    renderFruit();
+    previewFruit(id);
+  }
+
+  async function previewFruit(id) {
+    const fruit = FRUIT_BY_ID[id];
+    const session = await begin();
+    if (!session || !fruit) return;
+    const { ctx, token } = session;
+    scheduleClick(ctx, 0, true);
+    let at = 0;
+    fruit.notes.forEach(n => {
+      if (!n.rest) scheduleNote(ctx, at, n.span, 69, 0.78);
+      at += n.span;
+    });
+    animate(ctx, token, 1, () => {});
+  }
+
+  function renderFruit() {
+    const basket = $('fruit-basket');
+    if (!basket) return;
+    basket.replaceChildren();
+    fruitSlots.forEach((id, i) => {
+      const fruit = FRUIT_BY_ID[id];
+      const box = document.createElement('button');
+      box.type = 'button';
+      box.className = `rv-basket-slot${fruit ? ` is-${fruit.id}` : ' is-empty'}${i === fruitCursor ? ' is-next' : ''}`;
+      box.dataset.beat = String(i);
+      box.setAttribute('aria-label', fruit
+        ? `Beat ${i + 1}: ${fruit.name}. Tap to take it out.`
+        : `Beat ${i + 1}: empty. Tap a fruit to fill it.`);
+      const num = `<span class="rv-basket-num">${i + 1}</span>`;
+      if (fruit) {
+        const sylls = fruit.syllables.map((syl, k) => `<b data-syl="${k}">${syl}</b>`).join('');
+        box.innerHTML = `${num}<span class="rv-fruit-art">${fruitArt(fruit.id)}</span><span class="rv-basket-sylls">${sylls}</span>`;
+      } else {
+        box.innerHTML = `${num}<span class="rv-basket-empty">?</span><span class="rv-basket-sylls"><b>…</b></span>`;
+      }
+      box.addEventListener('click', () => {
+        stop();
+        fruitSlots[i] = null;
+        fruitCursor = i;
+        saveFruit();
+        renderFruit();
+      });
+      basket.append(box);
+    });
+
+    // Staff: empty beats show as a quarter rest so every fruit stays on its own beat.
+    const notes = M.fruitBarToNotes(fruitSlots.map(id => id || 'shh'))
+      .map(n => (fruitSlots[n.beat] ? n : { ...n, count: '' }));
+    const words = fruitSlots.map(id => (id ? FRUIT_BY_ID[id].syllables.join('-') : '(empty)')).join(' | ');
+    drawRhythm('fruit-staff', '4/4', [{ notes }], `Your fruit bar in music notes: ${words}`, { beatTicks: true, doubleBar: true, minWidth: 560 });
+    const filled = fruitSlots.filter(Boolean).length;
+    if (activeTab === 'fruit') {
+      setStatus(filled === 4 ? 'Fruit Beats · basket full, press Play!' : `Fruit Beats · ${filled} of 4 beats filled`);
+    }
+  }
+
+  async function playFruit() {
+    const session = await begin();
+    if (!session) return;
+    const { ctx, token } = session;
+    const notes = M.fruitBarToNotes(fruitSlots);
+    for (let b = 0; b < 4; b++) scheduleClick(ctx, b, b === 0, true);
+    notes.forEach(n => { if (!n.rest) scheduleNote(ctx, n.at, n.span, 69, n.syllable === 0 ? 0.8 : 0.66); });
+    const boxes = [...($('fruit-basket')?.children || [])];
+    animate(
+      ctx,
+      token,
+      4,
+      pos => {
+        if (pos < 0) return;
+        const beatNow = Math.min(3, Math.floor(pos));
+        boxes.forEach((box, i) => box.classList.toggle('is-lit', i === beatNow));
+        let current = null;
+        for (const n of notes) if (n.at <= pos + 1e-6) current = n;
+        boxes.forEach(box => box.querySelectorAll('b').forEach(b => b.classList.remove('lit')));
+        if (current && current.beat === beatNow) {
+          boxes[beatNow]?.querySelector(`[data-syl="${current.syllable}"]`)?.classList.add('lit');
+        }
+        setPlayhead('fruit-staff', pos, 4);
+      },
+      () => {},
+      playFruit
+    );
+  }
+
+  if ($('fruit-mix')) {
+    $('fruit-mix').onclick = () => {
+      stop();
+      const pool = FRUITS.filter(f => f.id !== 'shh').map(f => f.id);
+      fruitSlots = Array.from({ length: 4 }, () => pool[Math.floor(Math.random() * pool.length)]);
+      if (Math.random() < 0.3) fruitSlots[1 + Math.floor(Math.random() * 3)] = 'shh';
+      fruitCursor = 0;
+      saveFruit();
+      renderFruit();
+    };
+  }
+  if ($('fruit-clear')) {
+    $('fruit-clear').onclick = () => {
+      stop();
+      fruitSlots = [null, null, null, null];
+      fruitCursor = 0;
+      saveFruit();
+      renderFruit();
+    };
+  }
+
+  if ($('rv-more-toggle')) {
+    $('rv-more-toggle').onclick = () => {
+      const more = $('rv-more');
+      const open = more.hidden;
+      more.hidden = !open;
+      $('rv-more-toggle').setAttribute('aria-expanded', String(open));
+    };
   }
 
   // ── 2. Build a Bar Composer ───────────────────────────────────────────────
@@ -1666,6 +1974,7 @@
       if (panel) panel.hidden = !on;
     });
     updatePlayButtons(false);
+    if (tabName === 'fruit') renderFruit();
     if (tabName === 'pyramid') setStatus(`${NAMES[row]} ${showRests ? 'rests' : 'notes'} · ${2 ** row} per bar`);
     if (tabName === 'builder') renderBuilder();
     if (tabName === 'meter') setStatus(`Time Signatures · ${$('meter-choice').value}`);
@@ -1690,7 +1999,8 @@
 
   function playActiveTab() {
     if (!$('rv-stop')?.hidden) { stop(); return; }
-    if (activeTab === 'pyramid') playPyramid();
+    if (activeTab === 'fruit') playFruit();
+    else if (activeTab === 'pyramid') playPyramid();
     else if (activeTab === 'builder') playBuilder();
     else if (activeTab === 'meter') playMeter();
     else if (activeTab === 'dots') playDots();
@@ -1780,11 +2090,13 @@
 
   // Initial render
   renderPyramidRows();
+  renderFruitPalette();
   renderBuilderPalette();
   setCountSystem(countSystem);
   renderSwingLab();
   renderWildTable();
   renderQuiz();
   updateEarScore();
-  selectTab('pyramid');
+  selectRow(row);
+  selectTab('fruit');
 })();

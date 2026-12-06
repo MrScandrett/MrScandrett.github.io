@@ -2,7 +2,7 @@
 
 Status: **draft-for-review**
 
-This metadata-only draft organizes 542 public lessons and classifies 17 supporting pages. It does not alter lesson HTML, simulations, or existing lesson artwork.
+This metadata-only draft organizes 543 public lessons and classifies 17 supporting pages. It does not alter lesson HTML, simulations, or existing lesson artwork.
 
 ## Organizing Principles
 
@@ -15,7 +15,7 @@ This metadata-only draft organizes 542 public lessons and classifies 17 supporti
 
 # Volume I — Mathematical Thinking, Measurement & Astronomy
 
-Theme: **Foundations** · Accent: `#3157a4` · Secondary: `#1597a8` · 70 lessons
+Theme: **Foundations** · Accent: `#3157a4` · Secondary: `#1597a8` · 71 lessons
 
 ## Mathematics & Quantitative Reasoning (MAT)
 
@@ -49,31 +49,32 @@ Theme: **Foundations** · Accent: `#3157a4` · Secondary: `#1597a8` · 70 lesson
 - **MAT-20** — Scatter Plots, Correlation & Regression
 - **MAT-21** — Probability Simulator
 - **MAT-22** — Galton Board & Pachinko Lab
+- **MAT-23** — Conditional Probability, Bayes & Risk
 
 ### Algebra, Trigonometry & Structure
 
-- **MAT-23** — Algebra Tiles: Factoring
-- **MAT-24** — Completing the Square
-- **MAT-25** — Complex Numbers & the Complex Plane
-- **MAT-26** — Circles & Complex Roots
-- **MAT-27** — Logarithm Explorer: Powers & Scales
-- **MAT-28** — Smart Blackboard: Geometry & 3D Nets Studio
-- **MAT-29** — SOH-CAH-TOA
-- **MAT-30** — The Unit Circle & Waves
-- **MAT-31** — Matrix Transformations & Linear Algebra
-- **MAT-32** — Fibonacci Sequence
-- **MAT-33** — The Math of the Rubik's Cube
+- **MAT-24** — Algebra Tiles: Factoring
+- **MAT-25** — Completing the Square
+- **MAT-26** — Complex Numbers & the Complex Plane
+- **MAT-27** — Circles & Complex Roots
+- **MAT-28** — Logarithm Explorer: Powers & Scales
+- **MAT-29** — Smart Blackboard: Geometry & 3D Nets Studio
+- **MAT-30** — SOH-CAH-TOA
+- **MAT-31** — The Unit Circle & Waves
+- **MAT-32** — Matrix Transformations & Linear Algebra
+- **MAT-33** — Fibonacci Sequence
+- **MAT-34** — The Math of the Rubik's Cube
 
 ### Calculus, Wave Analysis & Open Problems
 
-- **MAT-34** — How 𝑒 Was Discovered
-- **MAT-35** — Slope of a Curve
-- **MAT-36** — Snap, Crackle, Pop: The Ladder of Time Derivatives
-- **MAT-37** — Minecraft Calculus: Terrain & Water Flow
-- **MAT-38** — Area Under a Curve: Accumulation & Integrals
-- **MAT-39** — Fourier Series & Transform — _also indexed in Audio, Lighting & Production Technology_
-- **MAT-40** — The Equations Iceberg
-- **MAT-41** — Riemann Hypothesis
+- **MAT-35** — How 𝑒 Was Discovered
+- **MAT-36** — Slope of a Curve
+- **MAT-37** — Snap, Crackle, Pop: The Ladder of Time Derivatives
+- **MAT-38** — Minecraft Calculus: Terrain & Water Flow
+- **MAT-39** — Area Under a Curve: Accumulation & Integrals
+- **MAT-40** — Fourier Series & Transform — _also indexed in Audio, Lighting & Production Technology_
+- **MAT-41** — The Equations Iceberg
+- **MAT-42** — Riemann Hypothesis
 
 ## Astronomy & Space Science (COS)
 

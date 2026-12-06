@@ -115,3 +115,24 @@ test('quiz has 10 well-formed questions and gradeQuiz scores accurately', () => 
   assert.equal(result.score, 10);
   assert.equal(result.total, 10);
 });
+
+test('every fruit fills exactly one beat, with one syllable per note', () => {
+  for (const fruit of M.FRUITS) {
+    const total = fruit.notes.reduce((s, n) => s + n.span, 0);
+    assert.ok(Math.abs(total - 1) < 1e-9, `${fruit.id} fills ${total} beats`);
+    assert.equal(fruit.syllables.length, fruit.notes.length, `${fruit.id} syllables`);
+  }
+});
+
+test('fruitBarToNotes lays fruits on their own beats and skips empty slots', () => {
+  const notes = M.fruitBarToNotes(['apple', null, 'watermelon', 'shh']);
+  assert.deepEqual(notes.map(n => n.count), ['Ap', 'ple', 'Wa', 'ter', 'mel', 'on', 'shh']);
+  assert.equal(notes[2].at, 2);
+  assert.equal(notes[6].rest, true);
+  assert.equal(notes[6].beam, undefined);
+  assert.equal(notes[0].beam, 0);
+  assert.equal(notes[2].beam, 2);
+  const full = M.fruitBarToNotes(['pear', 'blueberry', 'pineapple', 'apple']);
+  assert.ok(Math.abs(full.reduce((s, n) => s + n.span, 0) - 4) < 1e-9);
+  assert.equal(full.filter(n => n.triplet).length, 1);
+});

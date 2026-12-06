@@ -43,21 +43,22 @@
               <div class="rv-studio-bar">
                 <div class="rv-studio-title-group">
                   <h2 id="rv-studio-title">Rhythm Values Studio</h2>
-                  <span id="rv-status" class="rv-status" role="status" aria-live="polite">Quarter notes · 4 per bar</span>
+                  <span id="rv-status" class="rv-status" role="status" aria-live="polite">Fruit Beats · say it to the beat</span>
                 </div>
               </div>
 
               <div class="rv-tabs" role="tablist" aria-label="Rhythm studio tools">
-                <button type="button" class="rv-tab" id="tab-pyramid" role="tab" aria-selected="true" aria-controls="panel-pyramid">Pizza &amp; Pyramid</button>
-                <button type="button" class="rv-tab" id="tab-builder" role="tab" aria-selected="false" aria-controls="panel-builder" tabindex="-1">Build a Bar</button>
-                <button type="button" class="rv-tab" id="tab-meter" role="tab" aria-selected="false" aria-controls="panel-meter" tabindex="-1">Time Signatures</button>
-                <button type="button" class="rv-tab" id="tab-dots" role="tab" aria-selected="false" aria-controls="panel-dots" tabindex="-1">Dots &amp; Ties</button>
-                <button type="button" class="rv-tab" id="tab-grooves" role="tab" aria-selected="false" aria-controls="panel-grooves" tabindex="-1">Drum Grooves</button>
-                <button type="button" class="rv-tab" id="tab-echo" role="tab" aria-selected="false" aria-controls="panel-echo" tabindex="-1">Clap Echo</button>
+                <button type="button" class="rv-tab" id="tab-fruit" role="tab" aria-selected="true" aria-controls="panel-fruit"><span aria-hidden="true">🍎</span> Fruit Beats</button>
+                <button type="button" class="rv-tab" id="tab-pyramid" role="tab" aria-selected="false" aria-controls="panel-pyramid" tabindex="-1"><span aria-hidden="true">🍕</span> Pizza &amp; Pyramid</button>
+                <button type="button" class="rv-tab" id="tab-builder" role="tab" aria-selected="false" aria-controls="panel-builder" tabindex="-1"><span aria-hidden="true">🧱</span> Build a Bar</button>
+                <button type="button" class="rv-tab" id="tab-meter" role="tab" aria-selected="false" aria-controls="panel-meter" tabindex="-1"><span aria-hidden="true">🎼</span> Time Signatures</button>
+                <button type="button" class="rv-tab" id="tab-dots" role="tab" aria-selected="false" aria-controls="panel-dots" tabindex="-1"><span aria-hidden="true">⏳</span> Dots &amp; Ties</button>
+                <button type="button" class="rv-tab" id="tab-grooves" role="tab" aria-selected="false" aria-controls="panel-grooves" tabindex="-1"><span aria-hidden="true">🥁</span> Drum Grooves</button>
+                <button type="button" class="rv-tab" id="tab-echo" role="tab" aria-selected="false" aria-controls="panel-echo" tabindex="-1"><span aria-hidden="true">👏</span> Clap Echo</button>
               </div>
 
               <div class="rv-transport" aria-label="Playback controls">
-                <button type="button" id="rv-play" class="rv-btn rv-btn-primary">▶ Hear row</button>
+                <button type="button" id="rv-play" class="rv-btn rv-btn-primary">▶ Play fruits</button>
                 <button type="button" id="rv-stop" class="rv-btn" hidden>■ Stop <small>Esc</small></button>
                 <label class="rv-toggle"><input type="checkbox" id="rv-loop" /> <span>Loop</span></label>
                 <label class="rv-tempo-wrap" for="tempo">
@@ -65,6 +66,8 @@
                   <input id="tempo" type="range" min="50" max="144" step="2" value="84" />
                   <output id="tempo-out" for="tempo">84 BPM</output>
                 </label>
+                <button type="button" id="rv-more-toggle" class="rv-btn rv-btn-ghost" aria-expanded="false" aria-controls="rv-more">⚙ More</button>
+                <span id="rv-more" class="rv-transport-more" hidden>
                 <button type="button" id="rv-tap-tempo" class="rv-btn">Tap BPM</button>
                 <label class="rv-select-wrap" for="rv-sound">
                   <span>Sound</span>
@@ -84,10 +87,27 @@
                   </select>
                 </label>
                 <label class="rv-toggle"><input type="checkbox" id="rv-metronome" checked /> <span>Click</span></label>
+                </span>
               </div>
 
               <div class="rv-panels">
-                <section id="panel-pyramid" class="rv-panel" role="tabpanel" aria-labelledby="tab-pyramid">
+                <section id="panel-fruit" class="rv-panel rv-fruit" role="tabpanel" aria-labelledby="tab-fruit">
+                  <p class="rv-fruit-tip"><b>Say the fruit names to the beat.</b> Each fruit fills one beat. Tap a fruit to put it in the basket, then press Play.</p>
+                  <div id="fruit-palette" class="rv-fruit-palette" role="group" aria-label="Fruits: tap one to add it to the basket"></div>
+                  <div class="rv-fruit-basket-row">
+                    <div id="fruit-basket" class="rv-fruit-basket" role="group" aria-label="Your fruit basket: 4 beats. Tap a box to empty it."></div>
+                    <div class="rv-fruit-actions">
+                      <button type="button" id="fruit-mix" class="rv-btn rv-btn-sm rv-btn-accent">🎲 Mix it up</button>
+                      <button type="button" id="fruit-clear" class="rv-btn rv-btn-sm">Empty basket</button>
+                    </div>
+                  </div>
+                  <div class="rv-score-wrap">
+                    <figure class="rhythm-score" id="fruit-staff" data-zoomable data-lightbox-group="rhythm-scores"><img alt="" /><figcaption></figcaption></figure>
+                    <span class="rv-playhead" aria-hidden="true"></span>
+                  </div>
+                </section>
+
+                <section id="panel-pyramid" class="rv-panel" role="tabpanel" aria-labelledby="tab-pyramid" hidden>
                   <div class="rv-pyramid-grid">
                     <div class="rv-pyramid-col">
                       <div class="rv-subbar">
@@ -97,7 +117,11 @@
                       <div id="rows" class="rv-rows" role="group" aria-label="Note value rows"></div>
                     </div>
                     <div class="rv-bakery">
-                      <svg id="cookie-svg" viewBox="0 0 220 220" role="img" aria-label="Pizza cookie divided into musical note fractions"></svg>
+                      <div class="rv-treat-pick" role="group" aria-label="Pick a treat to slice">
+                        <button type="button" class="rv-treat-btn" data-treat="pizza" aria-pressed="true">🍕 Pizza</button>
+                        <button type="button" class="rv-treat-btn" data-treat="cookie" aria-pressed="false">🍪 Cookie</button>
+                      </div>
+                      <svg id="cookie-svg" viewBox="-6 -6 232 232" role="img" aria-label="A pizza cut into equal slices, one slice per note"></svg>
                       <div class="rv-cookie-actions">
                         <button type="button" id="join" class="rv-btn rv-btn-sm">− Join pairs</button>
                         <button type="button" id="cut" class="rv-btn rv-btn-sm">+ Cut in half</button>
@@ -265,9 +289,9 @@
 
           <section class="rv-hero" aria-labelledby="rv-hero-title">
             <div class="rv-hero-copy">
-              <p class="rv-eyebrow">Music Theory Lab · Rhythm, Meter &amp; Notation · Grades 4–12</p>
+              <p class="rv-eyebrow">Music Theory Lab · Rhythm, Meter &amp; Notation · Grades K–12</p>
               <h1 id="rv-hero-title">One steady beat. <span>Infinite ways to divide it.</span></h1>
-              <p class="rv-lede">Pitch tells you <em>which</em> note to play; rhythm tells you <em>when</em> and for <em>how long</em>. Slice a bar like a pizza, count across three classroom systems, compare simple and compound meters at the exact same speed, feel swing and syncopation, and test your ear in real time.</p>
+              <p class="rv-lede">Pitch tells you <em>which</em> note to play; rhythm tells you <em>when</em> and for <em>how long</em>. Clap fruit words like <em>ap-ple</em> and <em>wa-ter-mel-on</em>, slice a bar like a pizza, count across three classroom systems, compare simple and compound meters at the exact same speed, feel swing and syncopation, and test your ear in real time.</p>
               <div class="rv-hero-actions">
                 <a class="rv-primary-link" href="#first-test">Start 2-minute listening test</a>
                 <a class="rv-secondary-link" href="#listen">Ear training</a>
@@ -343,6 +367,7 @@
               <aside class="rv-plain" aria-label="In plain words">
                 <p class="rv-plain-tag">🌱 In plain words</p>
                 <p>Think of one bar of music as a whole pizza. Cut it in half and you get two half notes. Cut those in half and you get four quarter notes. Every step down cuts the slice—and its silence—in half.</p>
+                <p><strong>Younger musicians:</strong> start with <em>Fruit Beats</em> in the studio. <em>Pear</em> is one sound in a beat, <em>Ap-ple</em> is two, <em>Wa-ter-mel-on</em> is four. Say the words while you tap and you are already reading rhythm.</p>
                 <p><strong>Try this:</strong> Tap a steady beat on your desk for 1–2–3–4. Clap once on beat 1 and hold your hands together for 2–3–4 (whole note), then clap on every number (quarter notes).</p>
               </aside>
               <p>In <strong>4/4 time</strong>, one bar holds four quarter-note beats. Notice how the UK names (semibreve, minim, crotchet, quaver, semiquaver) sit alongside US names that directly match the fraction of a 4/4 bar (<code>1/1, 1/2, 1/4, 1/8, 1/16</code>). Silence gets equal precision: every note value has a matching <strong>rest</strong>.</p>
@@ -748,6 +773,7 @@
             </ul>
             <p class="ll-pane-title panel-gap">Suggested pacing</p>
             <ul class="ll-guide-list">
+              <li><b>K–3 warm-up:</b> Fruit Beats. Chant a basket together, then let a student build the next one</li>
               <li><b>Day 1:</b> Pizza &amp; Pyramid, 3/4 vs 6/8 test, Sections 01–04, Build a Bar</li>
               <li><b>Day 2:</b> Dots &amp; Ties, Swing Lab, Drum Grooves, Wild Rhythms, Ear Training, Exit Ticket</li>
             </ul>

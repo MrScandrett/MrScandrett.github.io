@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Conditional Probability, Bayes &amp; Risk · Mr. Scandrett's ClassroomOS</title>
+  <link rel="icon" type="image/svg+xml" href="../../../assets/images/favicon.svg" />
+  <meta name="description" content="Probability changes when you learn something. Filter a two-way table, see why a 95% accurate test can be wrong most of the time, update your belief about a mystery coin flip by flip, and read risk headlines with absolute numbers." />
+  <link rel="stylesheet" href="../../../assets/css/classroom-home.css" />
+  <link rel="stylesheet" href="../../../assets/css/lesson-layout.css" />
+  <link rel="stylesheet" href="../../../assets/css/lessons/conditional-probability-bayes.css" />
+</head>
+<body class="theme-liquid-woodland theme-steam">
+  <a class="skip-link" href="#main-content">Skip to content</a>
+
+<div class="ll-viewport">
+  <header class="site-header">
+    <div class="nav-wrap">
+      <a class="brand" href="../../../index.html">Mr. Scandrett's ClassroomOS</a>
+      <nav class="site-nav" aria-label="Primary">
+        <ul>
+          <li><a href="../../../index.html">Home</a></li>
+          <li><a href="../../../steam-lessons.html" aria-current="page">Lessons</a></li>
+          <li><a href="../../../paths.html">Paths</a></li>
+          <li><a href="../../../showcase.html">Showcase</a></li>
+          <li><a href="../../../applications.html">Apps</a></li>
+          <li><a href="../../../library.html">Library</a></li>
+          <li><a href="../../../about.html">About</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <div class="ll-stage">
+    <div class="ll-sim">
+      <main id="main-content" class="cb-page">
+        <section class="hero cb-hero">
+          <p class="eyebrow">Mathematics · Probability</p>
+          <h1>Conditional Probability, Bayes &amp; Risk</h1>
+          <div class="cb-meta">
+            <span>Two-way tables</span><span class="dot"></span>
+            <span>P(A | B)</span><span class="dot"></span>
+            <span>Bayes' rule</span><span class="dot"></span>
+            <span>Base rates</span><span class="dot"></span>
+            <span>Relative vs absolute risk</span>
+          </div>
+          <p class="cb-lede">A test for a rare disease is 95% accurate, and your result comes back positive. How worried should you be? Most people say "95%". The real answer is usually much lower. This lesson shows why: a probability changes when you learn something, and the bar "|" in P(A | B) means <em>given that we already know B</em>.</p>
+        </section>
+
+        <section class="cb-card" id="table" data-present data-memory-ignore style="--card-accent:#2563eb;">
+          <h2>Lab 1 · Given That…</h2>
+          <p>One hundred students, two yes/no questions. Each dot is one student. Press <strong>Given&nbsp;A</strong> or <strong>Given&nbsp;B</strong> to keep only the students you know about: the dots outside the group fade, and the probability is counted <em>inside the group only</em>. Slide the counts to make your own table.</p>
+          <div class="cb-btns" id="tw-presets">
+            <button class="cb-btn primary" type="button" data-set="clubs">Band and sport</button>
+            <button class="cb-btn" type="button" data-set="rain">Clouds and rain</button>
+            <button class="cb-btn" type="button" data-set="coins">Two coins</button>
+          </div>
+          <div class="cb-btns" role="group" aria-label="Which group to look inside">
+            <button class="cb-btn primary" type="button" data-given="all" aria-pressed="true">Everyone</button>
+            <button class="cb-btn" type="button" data-given="a" aria-pressed="false">Given A</button>
+            <button class="cb-btn" type="button" data-given="b" aria-pressed="false">Given B</button>
+          </div>
+          <div class="cb-split">
+            <div class="cb-cv" id="tw-box"><canvas id="tw-canvas" aria-label="One hundred dots coloured by the four cells of a two-way table"></canvas></div>
+            <div>
+              <table class="cb-table" id="tw-table">
+                <caption class="cb-sr">Two-way table of counts</caption>
+                <thead><tr><th scope="col"></th><th scope="col" id="tw-hb">B</th><th scope="col" id="tw-hnb">not B</th><th scope="col">Total</th></tr></thead>
+                <tbody>
+                  <tr><th scope="row" id="tw-ha">A</th><td class="c-ab" id="tw-ab">0</td><td class="c-a" id="tw-a-only">0</td><td id="tw-a">0</td></tr>
+                  <tr><th scope="row" id="tw-hna">not A</th><td class="c-b" id="tw-b-only">0</td><td class="c-n" id="tw-neither">0</td><td id="tw-na">0</td></tr>
+                  <tr><th scope="row">Total</th><td id="tw-b">0</td><td id="tw-nb">0</td><td id="tw-total">0</td></tr>
+                </tbody>
+              </table>
+              <div class="cb-controls cb-stack">
+                <label><span class="cb-key c-ab"></span>A and B <input id="tw-s-ab" type="range" min="0" max="60" step="1" value="12" /> <span id="tw-v-ab" class="cb-mono">12</span></label>
+                <label><span class="cb-key c-a"></span>A only <input id="tw-s-a" type="range" min="0" max="60" step="1" value="18" /> <span id="tw-v-a" class="cb-mono">18</span></label>
+                <label><span class="cb-key c-b"></span>B only <input id="tw-s-b" type="range" min="0" max="60" step="1" value="28" /> <span id="tw-v-b" class="cb-mono">28</span></label>
+                <label><span class="cb-key c-n"></span>Neither <input id="tw-s-n" type="range" min="0" max="60" step="1" value="42" /> <span id="tw-v-n" class="cb-mono">42</span></label>
+              </div>
+            </div>
+          </div>
+          <div class="cb-read">
+            <div>P(A)<strong id="tw-pa">0</strong></div>
+            <div>P(B)<strong id="tw-pb">0</strong></div>
+            <div>P(A and B)<strong id="tw-pab">0</strong></div>
+            <div>P(A | B)<strong id="tw-pagb">0</strong></div>
+            <div>P(B | A)<strong id="tw-pbga">0</strong></div>
+            <div>Independent?<strong id="tw-ind">—</strong></div>
+          </div>
+          <p id="tw-note" aria-live="polite" class="cb-note"></p>
+        </section>
+
+        <section class="cb-card" id="test" data-present data-memory-ignore style="--card-accent:#dc2626;">
+          <div class="cb-lab-head">
+            <h2>Lab 2 · The Test That Cries Wolf</h2>
+            <span class="cb-mission-pill" id="cb-mission-pill">Missions: 0/3</span>
+          </div>
+          <p>A thousand people take a medical test. Set how common the disease is, how often the test catches it (<strong>sensitivity</strong>), and how often it correctly clears a healthy person (<strong>specificity</strong>). Then look only at the people who tested positive and count how many are really sick.</p>
+          <div class="cb-btns" id="bt-presets">
+            <button class="cb-btn primary" type="button" data-set="rare">Rare disease</button>
+            <button class="cb-btn" type="button" data-set="flu">Flu season</button>
+            <button class="cb-btn" type="button" data-set="screen">Airport scanner</button>
+          </div>
+          <div class="cb-controls">
+            <label>How common <input id="bt-prev" type="range" min="0" max="9" step="1" value="3" /> <span id="bt-prevv" class="cb-mono">1%</span></label>
+            <label>Sensitivity <input id="bt-sens" type="range" min="50" max="100" step="1" value="90" /> <span id="bt-sensv" class="cb-mono">90%</span></label>
+            <label>Specificity <input id="bt-spec" type="range" min="50" max="99.9" step="0.1" value="91" /> <span id="bt-specv" class="cb-mono">91%</span></label>
+          </div>
+          <div class="cb-controls">
+            <label><input id="bt-only-pos" type="checkbox" /> Show only people who tested positive</label>
+          </div>
+          <div class="cb-legend" aria-hidden="true">
+            <span><i class="sw tp"></i>Sick, tested positive</span>
+            <span><i class="sw fn"></i>Sick, missed</span>
+            <span><i class="sw fp"></i>Healthy, false alarm</span>
+            <span><i class="sw tn"></i>Healthy, cleared</span>
+          </div>
+          <div class="cb-cv tall" id="bt-box"><canvas id="bt-canvas" aria-label="Icon array of 1,000 people coloured by disease and test result"></canvas></div>
+          <h3>The same thousand people as a tree</h3>
+          <div class="cb-cv short" id="tree-box"><canvas id="tree-canvas" aria-label="Frequency tree splitting 1,000 people by disease, then by test result"></canvas></div>
+          <div class="cb-read">
+            <div>Tested positive<strong id="bt-pos">0</strong></div>
+            <div>…and really sick<strong id="bt-tp">0</strong></div>
+            <div>P(sick | positive)<strong id="bt-ppv">0</strong></div>
+            <div>P(healthy | negative)<strong id="bt-npv">0</strong></div>
+          </div>
+          <p id="bt-note" aria-live="polite" class="cb-note"></p>
+          <h3>Test again</h3>
+          <p>A doctor who gets a surprising positive orders a second, independent test. Yesterday's answer becomes today's starting point (the new <em>prior</em>).</p>
+          <div class="cb-btns" role="group" aria-label="Number of positive tests in a row">
+            <button class="cb-btn primary" type="button" data-tests="1" aria-pressed="true">1 positive</button>
+            <button class="cb-btn" type="button" data-tests="2" aria-pressed="false">2 positives in a row</button>
+            <button class="cb-btn" type="button" data-tests="3" aria-pressed="false">3 positives in a row</button>
+          </div>
+          <div class="cb-ladder" id="bt-ladder" aria-live="polite"></div>
+          <div class="cb-missions" id="cb-missions" aria-label="Discovery missions"></div>
+        </section>
+
+        <section class="cb-card" id="coin" data-present data-memory-ignore style="--card-accent:#7c3aed;">
+          <h2>Lab 3 · Fair or Loaded?</h2>
+          <p>The computer hides one coin in its hand. It is either <strong>fair</strong> (heads half the time) or <strong>loaded</strong> (heads 75% of the time). Set your starting belief, then flip. Every flip is evidence: heads nudges you towards "loaded", tails towards "fair". This is Bayes' rule run over and over.</p>
+          <div class="cb-controls">
+            <label>My starting belief it's loaded <input id="coin-prior" type="range" min="1" max="99" step="1" value="50" style="--card-accent:#7c3aed" /> <span id="coin-priorv" class="cb-mono">50%</span></label>
+          </div>
+          <div class="cb-btns">
+            <button class="cb-btn primary" type="button" id="coin-flip">Flip once</button>
+            <button class="cb-btn" type="button" id="coin-flip10">Flip 10</button>
+            <button class="cb-btn" type="button" id="coin-reveal">Reveal the coin</button>
+            <button class="cb-btn" type="button" id="coin-new">New coin</button>
+          </div>
+          <div class="cb-flips cb-mono" id="coin-flips" aria-label="Flips so far"></div>
+          <div class="cb-cv short" id="coin-box"><canvas id="coin-canvas" aria-label="Line showing the probability the coin is loaded after each flip"></canvas></div>
+          <div class="cb-read">
+            <div>Flips<strong id="coin-n">0</strong></div>
+            <div>Heads<strong id="coin-h">0</strong></div>
+            <div>P(loaded) now<strong id="coin-p">50%</strong></div>
+            <div>Score (correct calls)<strong id="coin-score">0 / 0</strong></div>
+          </div>
+          <p id="coin-note" aria-live="polite" class="cb-note"></p>
+        </section>
+
+        <section class="cb-card" id="risk" data-present data-memory-ignore style="--card-accent:#ea580c;">
+          <h2>Lab 4 · Reading Risk Headlines</h2>
+          <p>"Eating X <strong>doubles</strong> your risk of Y!" Doubled from what? A headline usually gives the <strong>relative</strong> change. To decide whether to care, you also need the <strong>absolute</strong> change: how many extra people out of 10,000 are affected. Each grid below is 10,000 people.</p>
+          <div class="cb-controls">
+            <label>Cases per 10,000 without X <input id="risk-base" type="range" min="1" max="400" step="1" value="2" style="--card-accent:#ea580c" /> <span id="risk-basev" class="cb-mono">2</span></label>
+            <label>Relative risk with X <input id="risk-rr" type="range" min="0.5" max="4" step="0.1" value="2" style="--card-accent:#ea580c" /> <span id="risk-rrv" class="cb-mono">2.0×</span></label>
+          </div>
+          <div class="cb-cv" id="risk-box"><canvas id="risk-canvas" aria-label="Two grids of 10,000 people showing cases without and with the exposure"></canvas></div>
+          <div class="cb-read">
+            <div>The headline says<strong id="risk-rel">+100%</strong></div>
+            <div>Without X<strong id="risk-before">2 in 10,000</strong></div>
+            <div>With X<strong id="risk-after">4 in 10,000</strong></div>
+            <div>Extra cases<strong id="risk-extra">2 in 10,000</strong></div>
+            <div>People exposed per extra case<strong id="risk-nnh">5,000</strong></div>
+          </div>
+          <p id="risk-note" aria-live="polite" class="cb-note"></p>
+          <h3>Spot the slip</h3>
+          <p>Each claim below gets the reasoning right, or flips the bar (treats P(A | B) as if it were P(B | A)), or forgets how rare something is to begin with. Sort them.</p>
+          <div id="cb-quiz" class="cb-quiz"></div>
+        </section>
+
+        <section class="cb-card" style="--card-accent:#4f46e5;">
+          <h2>Learning Targets &amp; How It Works</h2>
+          <ul>
+            <li><strong>Conditional probability</strong>: P(A | B) = P(A and B) &divide; P(B). Read it "the probability of A, given B". You shrink the world to the cases where B happened and ask how often A happens there.</li>
+            <li><strong>Order matters.</strong> P(A | B) and P(B | A) share a top (A and B) but have different bottoms. Most sick people test positive does not mean most people who test positive are sick.</li>
+            <li><strong>Multiplication rule</strong>: P(A and B) = P(A) &times; P(B | A). A tree diagram multiplies along its branches.</li>
+            <li><strong>Independence</strong>: A and B are independent when knowing B doesn't change A, so P(A | B) = P(A). Then P(A and B) = P(A) &times; P(B).</li>
+            <li><strong>Bayes' rule</strong>: P(H | E) = P(E | H) &times; P(H) &divide; P(E). The starting belief P(H) is the <em>prior</em>; the updated belief P(H | E) is the <em>posterior</em>.</li>
+            <li><strong>Base rates</strong>: when something is rare, even a good test's false alarms can outnumber its true finds. Counting a whole crowd (natural frequencies) makes this easy to see.</li>
+            <li><strong>Risk</strong>: relative risk compares two rates (&times;2); absolute risk is the actual difference (2 more in 10,000). Report both.</li>
+          </ul>
+          <h3>Where Bayes' rule comes from</h3>
+          <p>Thomas Bayes was an English minister and amateur mathematician. He worked out how to reason backwards from evidence to causes, but never published it. After he died in 1761 his friend Richard Price found the essay among his papers, edited it, and read it to the Royal Society in 1763. A few years later, and on his own, the French mathematician Pierre-Simon Laplace worked out the same idea in general form and used it on real data, such as birth records and the motions of the planets. Today the same rule runs spam filters, medical diagnosis, weather forecasts and the robots that work out where they are on a map.</p>
+          <p>Prerequisites: <a href="probability-simulator.html">Probability Simulator</a> and <a href="probability-pachinko.html">Probability Pachinko</a>. Related: <a href="scatter-plots-correlation.html">Scatter Plots, Correlation &amp; Regression</a>. Bayes at work: <a href="../../computer-science/algorithms-and-ai/twenty-questions-information-theory.html">Twenty Questions</a> and <a href="../../computer-science/robotics/robot-mapping-localization.html">Robot Mapping &amp; Localization</a>.</p>
+        </section>
+
+        <section class="cb-card" id="practice" style="--card-accent:#0ea5e9;">
+          <h2>Practice</h2>
+          <p>Give probabilities as decimals (0.4, not 40%) unless a question asks for a percent.</p>
+          <div id="cb-practice">
+            <div class="cb-practice-item" data-answer="0.4" data-hint="Look only at the 30 band members: 12 of them play a sport. 12 ÷ 30."><p>1. Of 100 students, 30 are in the band and 12 of those also play a sport. What is P(sport | band)?</p><input type="number" step="any" aria-label="Answer 1" /><button class="cb-btn" type="button">Check</button><span class="fb" aria-live="polite"></span></div>
+            <div class="cb-practice-item" data-answer="0.3" data-hint="Now the group is the 40 who play a sport, and 12 of them are in the band. 12 ÷ 40."><p>2. In the same school, 40 students play a sport. What is P(band | sport)?</p><input type="number" step="any" aria-label="Answer 2" /><button class="cb-btn" type="button">Check</button><span class="fb" aria-live="polite"></span></div>
+            <div class="cb-practice-item" data-answer="0.2" data-hint="Multiplication rule: P(A) × P(B | A) = 0.5 × 0.4."><p>3. P(A) = 0.5 and P(B | A) = 0.4. What is P(A and B)?</p><input type="number" step="any" aria-label="Answer 3" /><button class="cb-btn" type="button">Check</button><span class="fb" aria-live="polite"></span></div>
+            <div class="cb-practice-item" data-answer="98" data-hint="10 are sick and 9 of them test positive. 990 are healthy and 9% of them, about 89, get a false alarm. 9 + 89."><p>4. 1,000 people are tested. 1% have the disease, the test catches 90% of sick people, and it wrongly flags 9% of healthy people. How many test positive?</p><input type="number" step="any" aria-label="Answer 4" /><button class="cb-btn" type="button">Check</button><span class="fb" aria-live="polite"></span></div>
+            <div class="cb-practice-item" data-answer="9" data-tol="0.6" data-hint="9 of the 98 positives are sick. 9 ÷ 98 ≈ 0.092."><p>5. Of those positives, what percent are really sick? (Nearest whole percent.)</p><input type="number" step="any" aria-label="Answer 5" /><button class="cb-btn" type="button">Check</button><span class="fb" aria-live="polite"></span></div>
+            <div class="cb-practice-item" data-answer="0.6" data-hint="Loaded and heads: 0.5 × 0.75 = 0.375. Fair and heads: 0.5 × 0.5 = 0.25. 0.375 ÷ (0.375 + 0.25)."><p>6. You start 50/50 between a fair coin and one that lands heads 75% of the time. You flip a head. What is P(loaded) now?</p><input type="number" step="any" aria-label="Answer 6" /><button class="cb-btn" type="button">Check</button><span class="fb" aria-live="polite"></span></div>
+            <div class="cb-practice-item" data-answer="2" data-hint="Doubling 2 in 10,000 gives 4 in 10,000: 4 − 2."><p>7. A risk of 2 in 10,000 is doubled. How many extra cases is that per 10,000 people?</p><input type="number" step="any" aria-label="Answer 7" /><button class="cb-btn" type="button">Check</button><span class="fb" aria-live="polite"></span></div>
+            <div class="cb-practice-item" data-answer="5000" data-hint="2 extra cases for every 10,000 people means one for every 10,000 ÷ 2."><p>8. For that same doubled risk, how many people must be exposed for one extra case?</p><input type="number" step="any" aria-label="Answer 8" /><button class="cb-btn" type="button">Check</button><span class="fb" aria-live="polite"></span></div>
+          </div>
+        </section>
+
+        <section class="cb-card" style="--card-accent:#16a34a;">
+          <h2>Exit Ticket</h2>
+          <ul>
+            <li>Explain to a friend, without formulas, why a positive result on a 95% accurate test for a rare disease is probably a false alarm.</li>
+            <li>Write one everyday example where P(A | B) is high but P(B | A) is low.</li>
+            <li>A news story says a habit "raises your risk by 50%". What two questions would you ask before changing your habits?</li>
+          </ul>
+        </section>
+      </main>
+    </div>
+
+    <aside class="ll-panel" aria-hidden="true">
+      <div class="ll-panel-head">
+        <div class="ll-tabs" role="tablist" aria-label="Bayes panel tabs">
+          <button class="ll-tab" type="button" role="tab" aria-selected="true" data-pane="cb-guide-pane">Guide</button>
+          <button class="ll-tab" type="button" role="tab" aria-selected="false" data-pane="cb-teacher-pane">Teacher</button>
+        </div>
+        <button class="ll-panel-close" type="button" aria-label="Close panel">&#x2715;</button>
+      </div>
+      <div class="ll-panel-body">
+        <div class="ll-pane ll-active" id="cb-guide-pane" aria-hidden="false">
+          <span class="ll-label">Lab 2 Telemetry</span>
+          <div class="ll-readouts">
+            <div class="ll-readout">
+              <span class="ll-readout-lbl">Prior</span>
+              <span class="ll-readout-val" id="cb-p-prior">1%</span>
+            </div>
+            <div class="ll-readout">
+              <span class="ll-readout-lbl">Posterior</span>
+              <span class="ll-readout-val" id="cb-p-post">0%</span>
+            </div>
+            <div class="ll-readout">
+              <span class="ll-readout-lbl">True +</span>
+              <span class="ll-readout-val" id="cb-p-tp">0</span>
+            </div>
+            <div class="ll-readout">
+              <span class="ll-readout-lbl">False +</span>
+              <span class="ll-readout-val" id="cb-p-fp">0</span>
+            </div>
+          </div>
+
+          <hr class="ll-hr" />
+          <span class="ll-label">The Rules</span>
+          <div class="ll-info"><strong>P(A | B)</strong> P(A and B) &divide; P(B)</div>
+          <div class="ll-info"><strong>P(A and B)</strong> P(A) &times; P(B | A)</div>
+          <div class="ll-info"><strong>Independent</strong> P(A | B) = P(A)</div>
+          <div class="ll-info"><strong>Bayes</strong> P(H | E) = P(E | H) P(H) &divide; P(E)</div>
+          <span class="ll-label">Test words</span>
+          <div class="ll-info"><strong>Sensitivity</strong> P(positive | sick)</div>
+          <div class="ll-info"><strong>Specificity</strong> P(negative | healthy)</div>
+          <div class="ll-info"><strong>Base rate</strong> how common it is to begin with</div>
+          <span class="ll-label">Before you believe it</span>
+          <div class="ll-info"><strong>Flipped?</strong> Which way does the bar go?</div>
+          <div class="ll-info"><strong>Out of how many?</strong> Absolute, not just relative</div>
+        </div>
+        <div class="ll-pane" id="cb-teacher-pane" aria-hidden="true">
+          <span class="ll-label">Lesson Flow</span>
+          <div class="ll-info"><strong>Warm-up</strong> Ask the hero question and collect guesses before any maths.</div>
+          <div class="ll-info"><strong>Lab 1</strong> Have students say each probability as a sentence: "of the band members, how many…".</div>
+          <div class="ll-info"><strong>Lab 2</strong> Tick "only positives" and count the red dots out loud. Then raise "How common" step by step.</div>
+          <div class="ll-info"><strong>Lab 3</strong> Everyone writes a call (fair or loaded) after 5 flips, then again after 20.</div>
+          <div class="ll-info"><strong>Lab 4</strong> Bring a real health headline and find the absolute numbers in the study.</div>
+        </div>
+      </div>
+    </aside>
+
+    <button class="ll-open-btn" type="button" aria-label="Open panel">
+      <span class="ll-open-dot"></span><span class="ll-open-dot"></span><span class="ll-open-dot"></span>
+    </button>
+  </div>
+</div>
+
+  <footer class="site-footer">
+    <p>Mr. Scandrett's ClassroomOS &mdash; <a href="../../../index.html">Home</a> · <a href="../../../steam-lessons.html">Lessons</a></p>
+  </footer>
+
+  <script src="../../../assets/js/theme-registry.js"></script>
+  <script src="../../../assets/js/nav-mobile.js"></script>
+  <script src="../../../assets/js/sim-kit.js"></script>
+  <script src="../../../assets/js/lessons/conditional-bayes-core.js"></script>
+  <script src="../../../assets/js/lessons/conditional-bayes.js"></script>
+  <script src="../../../assets/js/classroom-animations.js"></script>
+  <script src="../../../assets/js/lesson-layout.js"></script>
+  <script src="../../../assets/js/math-pathway-nav.js"></script>
+  <script src="../../../assets/js/lesson-print-button.js"></script>
+</body>
+</html>

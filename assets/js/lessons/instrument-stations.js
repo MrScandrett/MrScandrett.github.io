@@ -77,22 +77,8 @@
       const out = Core.brief(ps[0] || items[0] || text(n.querySelector('h2')), 96);
       return out.toLowerCase() === labelOf(n).toLowerCase() ? '' : out;
     }
-    // Short notation marks stay legible at menu size.
-    const stageMarks = { meet: '♩', setup: '♮', read: '𝄞', build: '♫', play: '♪', check: '✓', reference: '§' };
-    const topicMarks = [
-      [/chord|triad|voicing|progression/i, 'triad'],
-      [/scale|mode|transpos|why the notes/i, '♯♭'],
-      [/rhythm|beat|fill|rudiment/i, '♫'],
-      [/reading tab/i, 'TAB'],
-      [/read|notation/i, '𝄞'],
-      [/finger|hanon/i, '1–2'],
-      [/tune|tuning/i, '♮'],
-      [/song|piece|repertoire|compose/i, '♪']
-    ];
-    function drawMark(element, mark) {
-      element.classList.toggle('ist-triad-mark', mark === 'triad');
-      element.textContent = mark === 'triad' ? '' : mark;
-    }
+    // Each station's emblem is a drawn icon for its topic, never shared with another station here.
+    function drawMark(element, mark) { element.innerHTML = Core.iconSvg(mark); }
     let lastStage = 'build';
     const stations = found.map((n, i) => {
       let stage = n.dataset.stage;
@@ -107,7 +93,6 @@
         sign: prev && prev.classList.contains('ip-sign') && !prev.classList.contains('ip-finish') ? prev : null,
         finish: next && next.classList.contains('ip-finish') ? next : null
       };
-      s.symbol = topicMarks.find(([pattern]) => pattern.test(s.label))?.[1] || stageMarks[stage];
       s.concepts = Core.tag(s);
       return s;
     });
@@ -115,6 +100,7 @@
     const ORDER = Core.STAGES.map(s => s.id);
     stations.sort((a, b) => ORDER.indexOf(a.stage) - ORDER.indexOf(b.stage) || found.indexOf(a.el) - found.indexOf(b.el));
     stations.forEach((s, i) => { s.num = i + 1; });
+    Core.emblems(stations).forEach((name, i) => { stations[i].symbol = name; });
     const byId = new Map(stations.map(s => [s.id, s]));
 
     // Studio tools (the instrument home's activities) are cross-reference targets too.
@@ -168,7 +154,7 @@
     const head = el('div', 'ist-head', null, root);
     const titleWrap = el('div', 'ist-title', null, head);
     el('h2', null, instName + ' concepts', titleWrap).id = 'istTitle';
-    el('p', 'ist-lede', 'Choose a concept to practice, or use + to add it to your worksheet.', titleWrap);
+    el('p', 'ist-lede', 'Pick a concept to open it.', titleWrap);
 
     const rail = el('nav', 'ist-rail', null, root);
     rail.setAttribute('aria-label', instName + ' concepts');
@@ -182,12 +168,10 @@
       const notation = el('span', 'ist-notation', null, rail);
       notation.setAttribute('role', 'group');
       notation.setAttribute('aria-label', 'Notes on every staff');
-      namesBtn = button('ist-toggle', 'A B C', notation);
+      namesBtn = button('ist-toggle', 'Note names', notation);
       namesBtn.title = 'Note names: print the letter inside every note on this page’s staffs';
-      namesBtn.setAttribute('aria-label', 'Note names');
-      colorsBtn = button('ist-toggle is-colors', 'Colors', notation);
+      colorsBtn = button('ist-toggle is-colors', 'Note colors', notation);
       colorsBtn.title = 'Note colors: C red, D orange, E yellow, F green, G teal, A blue, B violet';
-      colorsBtn.setAttribute('aria-label', 'Note colors');
       const sync = () => {
         const p = MN.preferences || {};
         namesBtn.setAttribute('aria-pressed', String(!!p.pitchNames));
@@ -220,10 +204,6 @@
         el('strong', null, s.label, copy);
         if (s.summary) el('span', 'ist-card-sum', s.summary, copy);
         card.addEventListener('click', () => open(s.id));
-        const add = button('ist-add', '＋', li);
-        add.dataset.station = s.id;
-        add.addEventListener('click', () => toggleSheet(s, add));
-        addButtons.push(add);
       });
     });
 
@@ -236,7 +216,7 @@
     const whereIcon = el('span', 'ist-where-icon', '', where);
     whereIcon.setAttribute('aria-hidden', 'true');
     const whereText = el('span', 'ist-where-text', 'Station', where);
-    const addBtn = button('ist-btn ist-sheet-toggle', '＋ Worksheet', vhead);
+    const addBtn = button('ist-btn ist-sheet-toggle', '＋ Add to worksheet', vhead);
     addButtons.push(addBtn);
     const inside = el('nav', 'ist-inside', null, view);
     inside.setAttribute('aria-label', 'In this station');
@@ -252,7 +232,9 @@
     function chipFor(item, parent) {
       if (!item) return null;
       const b = button('ist-chip' + (item.tool ? ' is-tool' : ''), null, parent);
-      el('span', 'ist-chip-icon', item.tool ? '🛠' : STAGE[item.stage].icon, b).setAttribute('aria-hidden', 'true');
+      const chipIcon = el('span', 'ist-chip-icon', item.tool ? '🛠' : null, b);
+      chipIcon.setAttribute('aria-hidden', 'true');
+      if (!item.tool) drawMark(chipIcon, item.symbol);
       b.append(item.tool ? item.label : item.num + '. ' + item.label);
       b.title = item.tool ? 'Studio tool' : STAGE[item.stage].name + ' · station ' + item.num;
       b.addEventListener('click', () => (item.tool ? openTool(item) : open(item.id)));
@@ -390,7 +372,7 @@
     addBtn.addEventListener('click', () => current && toggleSheet(current, addBtn));
 
     /* ------------------------------------------------------------- worksheet hand-off */
-    // ＋ adds a station's notes to the worksheet; on a station already there it shows ✓ and takes it off.
+    // ＋ Add to worksheet puts an open station's notes on the worksheet; pressed again it takes them off.
     function toggleSheet(s, from) {
       const type = onSheet.has(s.id) ? 'instrument-worksheet-remove' : 'instrument-worksheet-add';
       document.dispatchEvent(new CustomEvent(type, { detail: { item: { t: 'station', id: s.id }, from } }));
@@ -401,8 +383,7 @@
         if (!s) return;
         const on = onSheet.has(s.id);
         b.classList.toggle('is-on', on);
-        if (b === addBtn) b.textContent = on ? '✓ On worksheet' : '＋ Worksheet';
-        else b.textContent = on ? '✓' : '＋';
+        b.textContent = on ? '✓ On worksheet' : '＋ Add to worksheet';
         b.setAttribute('aria-label', (on ? 'Take ' + s.label + ' off the worksheet' : 'Add ' + s.label + ' to the worksheet'));
         b.title = on ? 'On the worksheet: press to take it off' : 'Add to the worksheet';
       });
