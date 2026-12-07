@@ -1,17 +1,20 @@
 @font-face { font-family: 'Board Hand'; src: url('../../fonts/patrick-hand-latin-400-normal.woff2') format('woff2'); font-display: swap; }
 @font-face { font-family: 'Board Sans'; src: url('../../fonts/lesson-fonts/dm-sans-latin.woff2') format('woff2'); font-display: swap; }
+#smart-blackboard-app > .bb-intro {
+  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.35rem 1rem; margin-bottom: 0.35rem;
+}
 /* The teaching surface is intentionally constant across the site's themes. */
 #smart-blackboard-app.bb-studio {
   --board: #232730; --board-ink: #f3f4f7; --board-muted: #a8adba; --studio-blue: #356ce5;
   --white: #f8f9fc; --text-main: #232b3b; --text-secondary: #485265; --text-muted: #5d6677; --line: #d9deea;
-  position: relative; isolation: isolate; height: clamp(560px, calc(100dvh - 104px), 1060px); min-height: 0;
+  position: relative; isolation: isolate; height: clamp(460px, calc(100dvh - 104px), 1060px); min-height: 0;
   overflow: hidden; border: 1px solid #343843; border-radius: 16px; background: var(--board); color: var(--board-ink);
   box-shadow: 0 16px 40px #10142124; font-family: 'Board Sans', system-ui, -apple-system, 'Segoe UI Symbol', 'Apple Color Emoji', sans-serif;
 }
 #smart-blackboard-app.bb-studio *, #smart-blackboard-app.bb-studio button, #smart-blackboard-app.bb-studio input, #smart-blackboard-app.bb-studio select, #smart-blackboard-app.bb-studio textarea {
   font-family: 'Board Sans', system-ui, -apple-system, 'Segoe UI Symbol', 'Apple Color Emoji', sans-serif !important;
 }
-#smart-blackboard-app.bb-studio > header { display: none; }
+#smart-blackboard-app.bb-studio > .bb-intro { display: none; }
 #smart-blackboard-app.bb-studio button { cursor: pointer; }
 #smart-blackboard-app.bb-studio button:focus-visible, #smart-blackboard-app.bb-studio a:focus-visible, #smart-blackboard-app.bb-studio input:focus-visible, #smart-blackboard-app.bb-studio select:focus-visible { outline: 3px solid #62b9ff; outline-offset: 2px; }
 #smart-blackboard-app.bb-studio [hidden] { display: none !important; }
@@ -42,6 +45,16 @@
 #smart-blackboard-app.bb-studio .bb-eyebrow { display: block; color: #b8bfce; font-size: 9px; font-weight: 600; letter-spacing: 0.18em; }
 #smart-blackboard-app.bb-studio h1 { margin: 3px 0 0; color: #f1f2f6; font-size: 17px; line-height: 1.2; font-weight: 500; letter-spacing: -0.025em; }
 
+#smart-blackboard-app.bb-studio #btn-air-chalk {
+  position: absolute; top: 68px; left: 20px; z-index: 36;
+  display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin: 0; padding: 6px 12px;
+  border: 1px solid #b9cafd; border-radius: 10px; background: #e7eeff; color: #244b9c;
+  font-size: 13px; font-weight: 700; white-space: nowrap;
+}
+#smart-blackboard-app.bb-studio #btn-air-chalk svg { width: 20px; height: 20px; }
+#smart-blackboard-app.bb-studio #btn-air-chalk:hover { background: #d9e5ff; }
+#smart-blackboard-app.bb-studio #btn-air-chalk[aria-pressed='true'] { background: #256747; border-color: #91c9a6; color: #fff; animation: none; }
+
 /* Bottom Dock */
 #smart-blackboard-app.bb-studio .bb-toolbar {
   position: absolute; z-index: 35; left: 50%; bottom: 20px; transform: translateX(-50%);
@@ -59,8 +72,7 @@
 #smart-blackboard-app.bb-studio .bb-toolbar button:active { transform: scale(0.97); }
 #smart-blackboard-app.bb-studio .bb-toolbar button.active { background: transparent; color: #465064; }
 #smart-blackboard-app.bb-studio .bb-toolbar button.bb-dock-selected,
-#smart-blackboard-app.bb-studio .bb-toolbar button[aria-expanded='true'],
-#smart-blackboard-app.bb-studio .bb-toolbar button.air-active {
+#smart-blackboard-app.bb-studio .bb-toolbar button[aria-expanded='true'] {
   background: #356ce5; color: #fff; animation: none; border-color: transparent; box-shadow: 0 3px 10px rgba(53, 108, 229, 0.28);
 }
 #smart-blackboard-app.bb-studio .bb-dock-sep {
@@ -217,10 +229,9 @@
   transition: transform 160ms ease, opacity 180ms ease;
 }
 #smart-blackboard-app.bb-studio .bb-orbit-reset:hover { transform: scale(1.04); }
-#smart-blackboard-app.bb-studio .air-pip-widget { right: 86px; bottom: 126px; border-color: #617499; background: #303745; }
+#smart-blackboard-app.bb-studio .air-pip-widget { top: 120px; bottom: auto; left: 20px; right: auto; width: 212px; border-color: #617499; background: #303745; }
 #smart-blackboard-app.bb-studio.bb-panel-open .bb-color-rail { right: 395px; }
 #smart-blackboard-app.bb-studio.bb-panel-open .bb-board-equation, #smart-blackboard-app.bb-studio.bb-panel-open .bb-orbit-reset { visibility: hidden; }
-#smart-blackboard-app.bb-studio.bb-panel-open .air-pip-widget { right: auto; left: 24px; }
 #smart-blackboard-app.bb-studio .ai-toast {
   top: 72px; background: rgba(228, 237, 255, 0.96); color: #244b8f; font-size: 12px; font-weight: 600;
   max-width: calc(100% - 48px); text-align: center; border-radius: 10px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
@@ -240,6 +251,7 @@
 @media (max-width: 700px) {
   #smart-blackboard-app.bb-studio { height: max(620px, calc(100dvh - 96px)); border-radius: 12px; }
   #smart-blackboard-app.bb-studio .bb-board-heading { left: 14px; top: 14px; }
+  #smart-blackboard-app.bb-studio #btn-air-chalk { top: 54px; left: 14px; }
   #smart-blackboard-app.bb-studio .bb-studio-mark { display: none; }
   #smart-blackboard-app.bb-studio h1 { font-size: 15px; }
   #smart-blackboard-app.bb-studio .bb-eyebrow { font-size: 7px; }
@@ -251,7 +263,7 @@
   #smart-blackboard-app.bb-studio .bb-dock-sep { display: none; }
   #smart-blackboard-app.bb-studio .bb-toolbar button { min-width: 0; min-height: 50px; padding: 4px; font-size: 9px; }
   #smart-blackboard-app.bb-studio .bb-toolbar svg { width: 20px; height: 20px; }
-  #smart-blackboard-app.bb-studio .bb-color-rail { right: auto; left: 14px; top: 68px; transform: none; flex-direction: row; padding: 2px; }
+  #smart-blackboard-app.bb-studio .bb-color-rail { right: auto; left: 14px; top: 106px; transform: none; flex-direction: row; padding: 2px; }
   #smart-blackboard-app.bb-studio .bb-color-dot { min-width: 48px; width: 48px; height: 48px; padding: 14px; }
   #smart-blackboard-app.bb-studio .bb-context-bar {
     bottom: 128px; left: 50%; flex-wrap: wrap; justify-content: center; max-width: calc(100% - 20px);
@@ -259,11 +271,11 @@
   #smart-blackboard-app.bb-studio.bb-panel-open .bb-context-bar { opacity: 0; pointer-events: none; }
   #smart-blackboard-app.bb-studio .bb-quick-scrub input[type='range'] { width: 84px; }
   #smart-blackboard-app.bb-studio .bb-shape-menu { bottom: 132px; }
-  #smart-blackboard-app.bb-studio .bb-inspector { top: 66px; right: 10px; bottom: 132px; max-width: calc(100% - 20px); }
+  #smart-blackboard-app.bb-studio .bb-inspector { top: 106px; right: 10px; bottom: 132px; max-width: calc(100% - 20px); }
   #smart-blackboard-app.bb-studio.bb-panel-open .bb-color-rail { visibility: hidden; }
   #smart-blackboard-app.bb-studio .bb-grid-toggle { right: 8px; bottom: 132px; }
   #smart-blackboard-app.bb-studio .bb-orbit-reset { right: 62px; bottom: 194px; width: 60px; height: 60px; }
-  #smart-blackboard-app.bb-studio .air-pip-widget { left: 14px; right: auto; bottom: 190px; width: 165px; }
+  #smart-blackboard-app.bb-studio .air-pip-widget { top: 164px; left: 14px; width: 200px; }
   #smart-blackboard-app.bb-studio .bb-object-controls { max-width: calc(100% - 24px); white-space: nowrap; }
 }
 @media print { #smart-blackboard-app.bb-studio { height: 700px; box-shadow: none; } #smart-blackboard-app.bb-studio .bb-toolbar, #smart-blackboard-app.bb-studio .bb-context-bar { display: none; } }

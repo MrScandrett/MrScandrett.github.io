@@ -4,10 +4,20 @@ import { findChromium } from '../lib/find-chromium.mjs';
 import { chooseShape, openControls } from './helpers/blackboard-studio.mjs';
 const browser=await chromium.launch({executablePath:findChromium(),headless:true});
 try {
-  const page=await browser.newPage({viewport:{width:1440,height:1000}}),errors=[];
+  const page=await browser.newPage({viewport:{width:1280,height:720}}),errors=[];
   page.on('pageerror',e=>errors.push(e.message));
   await page.goto('http://127.0.0.1:8080/lessons/mathematics/geometry-and-trigonometry/smart-blackboard.html');
   await page.waitForSelector('.bb-studio');await page.evaluate(()=>document.fonts.ready);
+  const camera = page.getByRole('button', { name: 'Camera Draw', exact: true });
+  const freeInk = page.getByRole('button', { name: 'Free Ink', exact: true });
+  for (const button of [camera, freeInk]) {
+    assert.ok(await button.evaluate(el => {
+      const rect = el.getBoundingClientRect();
+      return rect.top >= 0 && rect.bottom <= innerHeight &&
+        el.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2));
+    }), 'Camera Draw and Free Ink are reachable on the first laptop screen');
+  }
+  await page.setViewportSize({width:1440,height:1000});
   assert.equal(await page.locator('#bb-studio-panel').isVisible(),false);
   assert.equal(await page.locator('#bb-shape-menu').isVisible(),false);
   const canvas=page.locator('#chalk-canvas');

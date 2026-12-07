@@ -4,7 +4,7 @@ const icons = {
   shapes: '<path d="m4 4 8 1-4 8Z"/><rect x="13" y="13" width="8" height="8" rx="1"/><circle cx="18" cy="6" r="4"/>',
   ink: '<path d="M3 17c4-12 5-12 5-3s3-5 5-5-1 10 3 8l5-4"/>',
   erase: '<path d="m4 13 9-9a2 2 0 0 1 3 0l4 4a2 2 0 0 1 0 3l-9 9H8l-4-4a2 2 0 0 1 0-3Z"/><path d="m10 7 7 7M11 20h10"/>',
-  air: '<path d="M8 12V6a2 2 0 0 1 4 0v5-7a2 2 0 0 1 4 0v8-5a2 2 0 0 1 4 0v8c0 5-3 7-7 7-3 0-5-2-7-5l-3-4a2 2 0 0 1 3-2l2 2"/>',
+  camera: '<rect x="2" y="6" width="14" height="12" rx="2"/><path d="m16 10 6-3v10l-6-3"/>',
   undo: '<path d="M9 5 3 11l6 6M3 11h12a6 6 0 0 1 6 6v2"/>',
   settings: '<path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/>',
   cube: '<path d="m12 2 9 5v10l-9 5-9-5V7Z"/><path d="m3 7 9 5 9-5M12 12v10"/>',
@@ -83,18 +83,21 @@ export function initBoardStudio(readState, actions = {}) {
 
   const draw = $('btn-mode-draw'); draw.innerHTML = icon('pen') + '<span>Pen</span>'; draw.removeAttribute('style');
   const undo = $('btn-undo'); undo.innerHTML = icon('undo') + '<span>Undo</span>'; undo.removeAttribute('style');
-  const air = $('btn-air-chalk'); air.innerHTML = icon('air') + '<span>Air Chalk</span>'; air.removeAttribute('style');
+  const air = $('btn-air-chalk');
+  air.innerHTML = icon('camera') + '<span>Camera Draw</span>';
+  frame.insertBefore(air, stage);
   const clear = $('btn-clear'); clear.innerHTML = 'Clear board';
   const select = button('bb-select-tool', 'Select', 'select');
   const shapesButton = button('bb-shapes-toggle', 'Shapes', 'shapes');
   shapesButton.setAttribute('aria-expanded', 'false');
   shapesButton.setAttribute('aria-controls', shapeMenu.id);
-  const ink = button('bb-ink-tool', 'Ink', 'ink');
+  const ink = button('bb-ink-tool', 'Free Ink', 'ink');
+  ink.title = 'Draw freehand with a mouse, pen or touch. Choose Camera Draw to use hand gestures.';
   const erase = button('bb-eraser-tool', 'Eraser', 'erase');
   const controls = button('bb-controls-toggle', 'Controls', 'settings');
   controls.setAttribute('aria-expanded', 'false');
   controls.setAttribute('aria-controls', 'bb-studio-panel');
-  dock.replaceChildren(select, draw, shapesButton, ink, erase, sep(), air, undo, sep(), controls);
+  dock.replaceChildren(select, draw, shapesButton, ink, erase, sep(), undo, controls);
 
   function setPointerTool(tool) {
     app.dataset.pointerTool = tool;
@@ -181,7 +184,15 @@ export function initBoardStudio(readState, actions = {}) {
   }
   controls.addEventListener('click', () => (inspector.hidden ? openPanel() : closePanel()));
   close.addEventListener('click', closePanel);
-  air.addEventListener('click', () => openPanel('air'));
+  air.addEventListener('click', () => {
+    if (inspector.hidden || air.getAttribute('aria-pressed') === 'true') return;
+    closePanel();
+    air.focus({ preventScroll: true });
+  }, { capture: true });
+  $('air-settings').addEventListener('click', () => {
+    openPanel('air');
+    $('air-tool').focus({ preventScroll: true });
+  });
 
   const grid = button('bb-grid-toggle', 'Grid', 'grid');
   grid.className = 'bb-grid-toggle';
@@ -344,9 +355,8 @@ export function initBoardStudio(readState, actions = {}) {
   // A single listener keeps the native camera lifecycle label in the compact dock.
   new MutationObserver(() => {
     const active = air.getAttribute('aria-pressed') === 'true';
-    const label = air.disabled ? 'Starting…' : active ? 'Air on' : 'Air Chalk';
-    if (air.querySelector('span')?.textContent !== label || !air.querySelector('svg')) air.innerHTML = icon('air') + '<span>' + label + '</span>';
-  }).observe(air, { childList: true, attributes: true, attributeFilter: ['aria-pressed', 'disabled'] });
+    air.querySelector('span').textContent = air.disabled ? 'Starting…' : active ? 'Camera On' : 'Camera Draw';
+  }).observe(air, { attributes: true, attributeFilter: ['aria-pressed', 'disabled'] });
 
   app.addEventListener('keydown', event => {
     if (event.key === 'Escape') {

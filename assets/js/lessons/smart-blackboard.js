@@ -2314,6 +2314,7 @@ import { analyzeHand, assessFrame, PoseStabilizer, CommandDetector, SwipeDetecto
 
       /* ── Air Chalk: Real-Time Camera & 3D Hand Gesture Tracking Engine ── */
       var isAirActive = false;
+      var airSession = 0, airTrackerReady = false, airStartupTimer = null;
       var airGestureMode = "auto"; // "auto" (pinch OR index-point), "hold" (pinch only), "point" (index point only), "tap" (pinch tap latch)
       var isAirPenDown = false;
       var airMediaStream = null;
@@ -2333,6 +2334,19 @@ import { analyzeHand, assessFrame, PoseStabilizer, CommandDetector, SwipeDetecto
       var airLastSeen = 0, airLastSendAt = 0;
       function airCoach(message) {
         if ($("air-coach").textContent !== message) $("air-coach").textContent = message;
+      }
+      function airCameraMessage(message) {
+        $("air-camera-message").textContent = message;
+      }
+      function showAirGestureHint() {
+        if (!airTrackerReady) return;
+        var hints = {
+          auto: "Open your hand to hover. Pinch or point to draw.",
+          hold: "Hold a pinch to draw. Release to lift the pen.",
+          point: "Point with one finger to draw. Open your hand to lift the pen.",
+          tap: "Tap thumb and index together to turn the pen on or off."
+        };
+        airCameraMessage(hints[airGestureMode]);
       }
       function resetAirInteraction(commit) {
         if (commit && isAirPenDown) endAirStroke();
@@ -2581,19 +2595,22 @@ import { analyzeHand, assessFrame, PoseStabilizer, CommandDetector, SwipeDetecto
       }
 
       async function startAirChalk() {
-        if (isAirActive) return;
+        if (isAirActive || btnAirChalk.disabled) return;
+        airPip.hidden = false;
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-          showToast("⚠️ Webcam is not supported in this browser environment.");
+          var message = window.isSecureContext
+            ? "Camera access is unavailable here. Open this lesson directly in a browser with webcam support."
+            : "Camera access requires HTTPS or a localhost address.";
+          airCameraMessage(message);
+          airCoach(message);
           return;
         }
 
-        if (btnAirChalk) {
-          btnAirChalk.textContent = "⏳ Starting Camera...";
-          btnAirChalk.disabled = true;
-        }
-
+        var session = ++airSession;
+        btnAirChalk.disabled = true;
+        airCameraMessage("Allow camera access when your browser asks.");
+        airCoach("Waiting for camera permission.");
         try {
-          showToast("📹 Requesting camera access...");
           var stream = await navigator.mediaDevices.getUserMedia({
             video: {
               width: { ideal: 640 },
@@ -2603,16 +2620,30 @@ import { analyzeHand, assessFrame, PoseStabilizer, CommandDetector, SwipeDetecto
             },
             audio: false
           });
-          airMediaStream = stream;
-          if (airVideo) {
-            airVideo.srcObject = stream;
-            await airVideo.play();
+          if (session !== airSession) {
+            stream.getTracks().forEach(function (track) { track.stop(); });
+            return;
           }
-
-          showToast("🤖 Loading AI Hand Tracking model...");
-          await loadMediaPipeHands();
-
-          airHandsInstance = new window.Hands({
+          airMediaStream = stream;
+          stream.getVideoTracks().forEach(function (track) {
+            track.addEventListener("ended", function () {
+              if (session === airSession) failAirChalk("The camera disconnected. Reconnect it, then choose Camera Draw.");
+            });
+          });
+          airVideo.srcObject = stream;
+          $("air-preview").hidden = false;
+          $("air-camera-dot").hidden = false;
+          airStatus.textContent = "Starting camera…";
+          airCameraMessage("Loading hand tracking…");
+          airCoach("The camera is on. Loading the hand-tracking model.");
+          airStartupTimer = setTimeout(function () {
+            failAirChalk("Hand tracking took too long to load. Check your connection, then choose Camera Draw again.");
+          }, 20000);
+          await airVideo.play();
+          if (session !== airSession) return;
+          var Hands = await loadMediaPipeHands();
+          if (session !== airSession) return;
+          airHandsInstance = new Hands({
             locateFile: function (file) {
               return "https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/" + file;
             }
@@ -2625,42 +2656,56 @@ import { analyzeHand, assessFrame, PoseStabilizer, CommandDetector, SwipeDetecto
             minTrackingConfidence: 0.65
           });
 
-          airHandsInstance.onResults(onAirHandResults);
+          airHandsInstance.onResults(function (results) {
+            if (session !== airSession) return;
+            if (!airTrackerReady) {
+              airTrackerReady = true;
+              clearTimeout(airStartupTimer);
+              showAirGestureHint();
+            }
+            onAirHandResults(results);
+          });
 
           isAirActive = true;
           airRequireRelease = true; airPaused = false;
           $("air-pause").setAttribute("aria-pressed", "false"); $("air-pause").textContent = "Pause gestures";
-          airCoach("Camera ready. Open your hand, then engage your selected pen gesture. Use Pause gestures to reposition.");
           smoothedPinchRatio = 0.55;
           penDownConfirmCount = 0;
           penUpGraceCount = 0;
           handLostFrames = 0;
 
-          if (btnAirChalk) {
-            btnAirChalk.textContent = "📹 Air Chalk ON";
-            btnAirChalk.classList.add("air-active"); btnAirChalk.setAttribute("aria-pressed", "true");
-            btnAirChalk.disabled = false;
-          }
-          if (airPip) airPip.style.display = "flex";
+          btnAirChalk.classList.add("air-active");
+          btnAirChalk.setAttribute("aria-pressed", "true");
+          btnAirChalk.disabled = false;
           resizeChalk();
-          showToast("✨ Air Chalk Ready! Pinch thumb+index or point index finger to draw.");
-
           runAirLoop();
         } catch (err) {
-          console.error("Air chalk start error:", err);
-          stopAirChalk();
-          if (btnAirChalk) {
-            btnAirChalk.disabled = false;
-            btnAirChalk.textContent = "📹 Air Chalk";
-            btnAirChalk.classList.remove("air-active"); btnAirChalk.setAttribute("aria-pressed", "false");
+          if (session !== airSession) return;
+          var message = "Hand tracking could not start. Check your connection, then choose Camera Draw again.";
+          if (!airMediaStream) {
+            if (err.name === "NotAllowedError" || err.name === "SecurityError") {
+              message = "Camera access was blocked. Open the lesson directly in your browser and allow camera access in site settings.";
+            } else if (err.name === "NotFoundError") {
+              message = "No camera found. Connect a camera, then choose Camera Draw again.";
+            } else {
+              message = "The camera could not open. Close other apps using it, then choose Camera Draw again.";
+            }
           }
-          var msg = err.name === "NotAllowedError" ? "Camera permission denied" : (err.message || "Failed to initialize");
-          airCoach("Air Chalk could not start: " + msg + ". Check camera access and your connection, then try again. Touch and mouse tools remain available.");
-          showToast("⚠️ Air Chalk: " + msg);
+          failAirChalk(message);
         }
       }
 
+      function failAirChalk(message) {
+        stopAirChalk();
+        airPip.hidden = false;
+        airCameraMessage(message);
+        airCoach(message);
+      }
+
       function stopAirChalk() {
+        airSession++;
+        clearTimeout(airStartupTimer);
+        airTrackerReady = false;
         resetAirInteraction(true);
         isAirActive = false;
         airCalibrating = false; airCalibrationFirst = null; airRawPoint = null;
@@ -2672,12 +2717,16 @@ import { analyzeHand, assessFrame, PoseStabilizer, CommandDetector, SwipeDetecto
           } catch (e) {}
           airMediaStream = null;
         }
+        airVideo.srcObject = null;
+        $("air-preview").hidden = true;
+        $("air-camera-dot").hidden = true;
+        if (pipCtx) pipCtx.clearRect(0, 0, airPipCanvas.width, airPipCanvas.height);
         if (airRafId) {
           cancelAnimationFrame(airRafId);
           airRafId = null;
         }
         if (airHandsInstance && typeof airHandsInstance.close === "function") {
-          try { airHandsInstance.close(); } catch (e) {}
+          try { Promise.resolve(airHandsInstance.close()).catch(function () {}); } catch (e) {}
         }
         airHandsInstance = null;
         isProcessingFrame = false;
@@ -2700,9 +2749,8 @@ import { analyzeHand, assessFrame, PoseStabilizer, CommandDetector, SwipeDetecto
         if (airCursorCtx && airCursorCanvas) {
           airCursorCtx.clearRect(0, 0, airCursorCanvas.width, airCursorCanvas.height);
         }
-        if (airPip) airPip.style.display = "none";
+        airPip.hidden = true;
         if (btnAirChalk) {
-          btnAirChalk.textContent = "📹 Air Chalk";
           btnAirChalk.classList.remove("air-active"); btnAirChalk.setAttribute("aria-pressed", "false");
           btnAirChalk.disabled = false;
         }
@@ -2714,12 +2762,18 @@ import { analyzeHand, assessFrame, PoseStabilizer, CommandDetector, SwipeDetecto
         if (!document.hidden && now - airLastSendAt >= 1000 / 24 && airVideo && airVideo.readyState >= 2 && !isProcessingFrame && airHandsInstance) {
           airLastSendAt = now;
           isProcessingFrame = true;
+          var session = airSession;
           airHandsInstance.send({ image: airVideo }).catch(function (e) {
+            if (session !== airSession) return;
+            if (!airTrackerReady) {
+              failAirChalk("Hand tracking could not load. Check your connection, then choose Camera Draw again.");
+              return;
+            }
             resetAirInteraction(false);
             airCoach("Tracking interrupted. Open your hand to resume, or restart Air Chalk if the camera has stopped.");
             console.warn("Hand tracking frame send error:", e);
           }).finally(function () {
-            isProcessingFrame = false;
+            if (session === airSession) isProcessingFrame = false;
           });
         }
         airRafId = requestAnimationFrame(runAirLoop);
@@ -3097,15 +3151,6 @@ import { analyzeHand, assessFrame, PoseStabilizer, CommandDetector, SwipeDetecto
         var pw = airPipCanvas.width, ph = airPipCanvas.height;
         pipCtx.clearRect(0, 0, pw, ph);
 
-        // Mirrored camera video
-        pipCtx.save();
-        pipCtx.translate(pw, 0);
-        pipCtx.scale(-1, 1);
-        try {
-          pipCtx.drawImage(airVideo, 0, 0, pw, ph);
-        } catch (e) {}
-        pipCtx.restore();
-
         // High contrast dark tint
         pipCtx.fillStyle = "rgba(2, 18, 11, 0.28)";
         pipCtx.fillRect(0, 0, pw, ph);
@@ -3280,32 +3325,16 @@ import { analyzeHand, assessFrame, PoseStabilizer, CommandDetector, SwipeDetecto
       if (btnAirClose) {
         btnAirClose.addEventListener("click", function () {
           stopAirChalk();
-          showToast("📹 Air Chalk Closed");
+          btnAirChalk.focus({ preventScroll: true });
         });
       }
 
       if (btnAirModeToggle) {
-        var modeCycle = [
-          { id: "auto", label: "Auto", msg: "Air Chalk Mode: Auto (Pinch 🤏 OR Index Point ☝️ to Draw)" },
-          { id: "hold", label: "Pinch", msg: "Air Chalk Mode: Hold Pinch 🤏 to Draw" },
-          { id: "point", label: "Point", msg: "Air Chalk Mode: Index Finger Point ☝️ to Draw (Open Hand 🖐️ to Hover)" },
-          { id: "tap", label: "Tap", msg: "Air Chalk Mode: Pinch Tap to Latch Pen ON/OFF" }
-        ];
+        var modeCycle = ["auto", "hold", "point", "tap"];
         btnAirModeToggle.addEventListener("click", function () {
-          var idx = 0;
-          for (var i = 0; i < modeCycle.length; i++) {
-            if (modeCycle[i].id === airGestureMode) { idx = i; break; }
-          }
-          var next = modeCycle[(idx + 1) % modeCycle.length];
-          resetAirInteraction(true);
-          airGestureMode = next.id;
-          $("air-input-mode").value = next.id;
-          btnAirModeToggle.textContent = next.label;
-          if (isAirPenDown) {
-            isAirPenDown = false;
-            endAirStroke();
-          }
-          showToast(next.msg);
+          var input = $("air-input-mode");
+          input.value = modeCycle[(modeCycle.indexOf(airGestureMode) + 1) % modeCycle.length];
+          input.dispatchEvent(new Event("change"));
         });
       }
 
@@ -3313,6 +3342,7 @@ import { analyzeHand, assessFrame, PoseStabilizer, CommandDetector, SwipeDetecto
         resetAirInteraction(true);
         airGestureMode = this.value;
         if (btnAirModeToggle) btnAirModeToggle.textContent = { auto: "Auto", hold: "Pinch", point: "Point", tap: "Tap" }[this.value];
+        showAirGestureHint();
         airCoach("Pen gesture changed. Open your hand before drawing.");
       });
 

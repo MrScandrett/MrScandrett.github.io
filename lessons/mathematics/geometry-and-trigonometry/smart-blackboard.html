@@ -137,6 +137,7 @@
       display: inline-block;
       box-shadow: 0 0 6px #10b981;
     }
+    .air-pip-widget[hidden], .air-pip-view[hidden], .air-pip-dot[hidden] { display: none; }
     .air-pip-title {
       font-weight: 700;
       letter-spacing: 0.02em;
@@ -175,12 +176,18 @@
       background: #02120b;
       overflow: hidden;
     }
-    #air-pip-canvas {
+    #air-video, #air-pip-canvas {
+      position: absolute;
+      inset: 0;
       width: 100%;
       height: 100%;
       display: block;
-      object-fit: cover;
+      object-fit: fill;
     }
+    #air-video { transform: scaleX(-1); }
+    .air-pip-help { margin: 0; padding: 0.45rem 0.55rem; color: #ecfdf5; font-size: 0.72rem; line-height: 1.35; }
+    .air-pip-close, .air-pip-mode-btn { min-height: 32px; }
+    .air-pip-close { min-width: 32px; }
     .air-pip-overlay {
       position: absolute;
       bottom: 5px;
@@ -291,7 +298,7 @@
 
         <!-- ══ CREATION APP: AI SMART BLACKBOARD WORKSPACE ═══════════════ -->
         <section class="creation-app" data-creation-app data-creation-fit id="smart-blackboard-app">
-          <header style="display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:0.35rem 1rem; margin-bottom:0.35rem;">
+          <header class="bb-intro">
             <h1 style="margin:0; font-size:clamp(1.25rem, 2.4vw, 1.65rem); letter-spacing:-0.02em;">Smart Blackboard: Geometry &amp; 3D Nets Studio</h1>
             <p style="margin:0; font-size:0.86rem; color:var(--text-muted, #64748b);">Sketch clean 2D shapes, unfold 3D solids into flat nets, and slice cross-sections.</p>
           </header>
@@ -329,7 +336,7 @@
 
                 <button type="button" class="bb-tool-btn" id="btn-undo" title="Undo last change (Ctrl+Z, or thumbs-down in Air Chalk)" aria-label="Undo last change" style="margin-left:0.4rem;"><span aria-hidden="true">↩️</span> Undo</button>
                 <button type="button" class="bb-tool-btn" id="btn-clear" title="Clear Blackboard" style="margin-left:0.4rem;"><span aria-hidden="true">🧹</span> Clear</button>
-                <button type="button" class="bb-tool-btn" id="btn-air-chalk" aria-pressed="false" title="Toggle camera and hand gesture Air Drawing" aria-label="Toggle camera and hand gesture Air Chalk" style="margin-left:0.4rem; border-color:rgba(52,211,153,0.45);"><span aria-hidden="true">📹</span> Air Chalk</button>
+                <button type="button" class="bb-tool-btn" id="btn-air-chalk" aria-pressed="false" aria-controls="air-pip" title="Toggle camera drawing with hand gestures"><span aria-hidden="true">📹</span> Camera Draw</button>
               </div>
 
               <!-- Canvas Staging Area -->
@@ -345,19 +352,20 @@
                 <canvas id="air-cursor-canvas" class="bb-canvas-layer" aria-hidden="true"></canvas>
 
                 <!-- Picture-in-Picture Vision Box -->
-                <div class="air-pip-widget" id="air-pip" style="display:none;" role="group" aria-label="Camera Hand Tracking Preview">
+                <div class="air-pip-widget" id="air-pip" hidden role="group" aria-label="Camera drawing preview">
                   <div class="air-pip-header">
                     <div style="display:flex; align-items:center; gap:0.35rem;">
-                      <span class="air-pip-dot"></span>
-                      <span class="air-pip-title">Air Vision</span>
+                      <span class="air-pip-dot" id="air-camera-dot" hidden></span>
+                      <span class="air-pip-title">Air Chalk</span>
                     </div>
                     <div style="display:flex; align-items:center; gap:0.3rem;">
                       <button type="button" class="air-pip-mode-btn" id="btn-air-mode-toggle" aria-label="Switch gesture mode: Auto (Pinch or Point), Pinch Hold, Index Point, or Pinch Tap" title="Cycle Gesture Mode: Auto (Pinch or Point) · Pinch Hold · Index Point · Pinch Tap">Auto</button>
-                      <button type="button" class="air-pip-close" id="btn-air-close" aria-label="Close Air Chalk camera" title="Turn off camera">✕</button>
+                      <button type="button" class="air-pip-mode-btn" id="air-settings" aria-label="Camera drawing settings">Settings</button>
+                      <button type="button" class="air-pip-close" id="btn-air-close" aria-label="Close camera drawing preview" title="Close camera preview">✕</button>
                     </div>
                   </div>
-                  <div class="air-pip-view">
-                    <video id="air-video" playsinline muted autoplay style="display:none;"></video>
+                  <div class="air-pip-view" id="air-preview" hidden>
+                    <video id="air-video" playsinline muted autoplay aria-hidden="true"></video>
                     <canvas id="air-pip-canvas" width="180" height="135" aria-hidden="true"></canvas>
                     <div class="air-pip-overlay">
                       <span class="air-pip-status" id="air-status" role="status">Searching hand...</span>
@@ -366,6 +374,7 @@
                   <div class="air-pinch-bar-wrap" title="Pinch Distance: Thumb & Index together triggers pen">
                     <div class="air-pinch-bar" id="air-pinch-meter"></div>
                   </div>
+                  <p class="air-pip-help" id="air-camera-message" role="status">Camera off.</p>
                 </div>
               </div>
             </div>
@@ -492,14 +501,14 @@
 
               <section class="bb-deconstruct-ctrls" aria-labelledby="air-tools-title">
                 <h3 id="air-tools-title" style="margin:0;">Air Chalk studio</h3>
-                <p id="air-coach" role="status" aria-live="polite">Start Air Chalk in the toolbar. Choose Geometry to build shapes, Ink to annotate, or Laser to present.</p>
+                <p id="air-coach" role="status" aria-live="polite">Choose Camera Draw at the top of the board. Use Geometry to build shapes, Free Ink to annotate, or Laser to present.</p>
                 <div class="bb-view-buttons">
                   <button type="button" id="air-pause" aria-pressed="false">Pause gestures</button>
                   <button type="button" id="air-undo-ink">Undo ink</button>
                   <button type="button" id="air-clear-ink">Clear ink</button>
                 </div>
                 <label for="air-tool">2D tool</label>
-                <select id="air-tool"><option value="geometry">Geometry: recognize shapes &amp; drag handles</option><option value="ink">Ink: freehand annotations</option><option value="erase">Eraser: remove ink strokes</option><option value="laser">Laser: point without changing the board</option></select>
+                <select id="air-tool"><option value="geometry">Geometry: recognize shapes &amp; drag handles</option><option value="ink">Free Ink: freehand annotations</option><option value="erase">Eraser: remove ink strokes</option><option value="laser">Laser: point without changing the board</option></select>
                 <label for="air-input-mode">Pen gesture</label>
                 <select id="air-input-mode"><option value="auto">Auto: pinch or point</option><option value="hold">Hold pinch</option><option value="point">Point with index finger</option><option value="tap">Pinch tap: toggle pen on/off</option></select>
                 <label class="bb-gesture-toggle"><input type="checkbox" id="chk-air-commands" checked /> Enable gesture commands (hold the pose about 0.7 s, a ring fills to confirm)</label>
@@ -549,7 +558,7 @@
 
         <section class="tc-card">
           <h2>Real-Time Air Chalk: Computer Vision &amp; Spatial Gestures</h2>
-          <p>Clicking <strong>📹 Air Chalk</strong> activates your webcam and launches client-side 3D hand tracking powered by Google MediaPipe. The vision model calculates the 3D coordinates (<i>x</i>, <i>y</i>, <i>z</i>) of 21 skeletal landmarks on your hand in real time:</p>
+          <p>Choose <strong>Camera Draw</strong> at the top of the board to turn on your webcam and start hand tracking. Google MediaPipe estimates 21 hand landmarks in your browser:</p>
           <ul>
             <li><strong>Pinch Detection (Pen Down):</strong> The distance between your <em>Thumb Tip</em> (Landmark 4) and <em>Index Fingertip</em> (Landmark 8) is continuously measured and scaled to your hand size. Bringing your thumb and pointer finger together activates <strong>Chalk Down</strong> mode.</li>
             <li><strong>Spatial Movement &amp; Smoothing:</strong> The midpoint of your pinch maps directly across the blackboard canvas in mirrored selfie space. An adaptive velocity filter removes natural hand tremors while preserving responsive stroke paths.</li>
