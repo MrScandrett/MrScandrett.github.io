@@ -2,7 +2,7 @@
 
 Status: **draft-for-review**
 
-This metadata-only draft organizes 543 public lessons and classifies 17 supporting pages. It does not alter lesson HTML, simulations, or existing lesson artwork.
+This metadata-only draft organizes 544 public lessons and classifies 17 supporting pages. It does not alter lesson HTML, simulations, or existing lesson artwork.
 
 ## Organizing Principles
 
@@ -485,7 +485,7 @@ Theme: **Engineering & Design** · Accent: `#c75a1b` · Secondary: `#526575` · 
 
 # Volume V — Computer Science, AI & Interactive Media
 
-Theme: **Computing & Digital Creation** · Accent: `#7046b3` · Secondary: `#087f8c` · 95 lessons
+Theme: **Computing & Digital Creation** · Accent: `#7046b3` · Secondary: `#087f8c` · 96 lessons
 
 ## Computer Science & Artificial Intelligence (CSC)
 
@@ -532,16 +532,17 @@ Theme: **Computing & Digital Creation** · Accent: `#7046b3` · Secondary: `#087
 - **CSC-30** — Perceptron Lab
 - **CSC-31** — Seq2Seq: Encoders, Decoders & Attention
 - **CSC-32** — Attention Is All You Need: The Transformer
-- **CSC-33** — Chess: Origins and How to Play
-- **CSC-34** — 1v1 Game AI: Minimax
-- **CSC-35** — Chess: Play & Practice · ChessOS
-- **CSC-36** — Deep Blue to AlphaGo: The Go Challenge
+- **CSC-33** — Growing Neural Cellular Automata
+- **CSC-34** — Chess: Origins and How to Play
+- **CSC-35** — 1v1 Game AI: Minimax
+- **CSC-36** — Chess: Play & Practice · ChessOS
+- **CSC-37** — Deep Blue to AlphaGo: The Go Challenge
 
 ### People Who Changed Computing
 
-- **CSC-37** — Grace Hopper
-- **CSC-38** — Margaret Hamilton: Software for the Moon
-- **CSC-39** — Steve Jobs
+- **CSC-38** — Grace Hopper
+- **CSC-39** — Margaret Hamilton: Software for the Moon
+- **CSC-40** — Steve Jobs
 
 ## Robotics (ROB)
 

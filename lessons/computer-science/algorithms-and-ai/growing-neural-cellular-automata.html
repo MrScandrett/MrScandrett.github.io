@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Growing Neural Cellular Automata: The Lizard That Grows Back · Mr. Scandrett's ClassroomOS</title>
+  <link rel="icon" type="image/svg+xml" href="../../../assets/images/favicon.svg" />
+  <meta name="description" content="Run Google Research's published Growing Neural Cellular Automata lizard in your browser: every pixel sees only its 8 neighbours and runs the same tiny neural network, yet a whole lizard grows from one cell and regrows when you cut it." />
+  <link rel="stylesheet" href="../../../assets/css/classroom-home.css" />
+  <link rel="stylesheet" href="../../../assets/css/lesson-print.css" />
+  <link rel="stylesheet" href="../../../assets/css/lessons/algorithms-ai-module.css" />
+  <link rel="stylesheet" href="../../../assets/css/lessons/growing-nca.css" />
+</head>
+<body class="gnca-page">
+  <a class="skip-link" href="#main-content">Skip to content</a>
+  <header class="site-header">
+    <div class="nav-wrap">
+      <a class="brand" href="../../../index.html">Mr. Scandrett's ClassroomOS</a>
+      <nav class="site-nav" aria-label="Primary">
+        <ul>
+          <li><a href="../../../index.html">Home</a></li>
+          <li><a href="../../../steam-lessons.html" aria-current="page">Lessons</a></li>
+          <li><a href="../../../paths.html">Paths</a></li>
+          <li><a href="../../../showcase.html">Showcase</a></li>
+          <li><a href="../../../applications.html">Apps</a></li>
+          <li><a href="../../../library.html">Library</a></li>
+          <li><a href="../../../about.html">About</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content" class="container">
+    <section class="hero gnca-hero">
+      <p class="eyebrow">AI · Self-organizing systems · Distill 2020</p>
+      <h1>Growing Neural Cellular Automata</h1>
+      <p class="lede">Cut this pixel lizard in half and it grows back. No cell can see the lizard: each one sees only its 8 neighbours and runs the same tiny neural network. Where, then, is the lizard kept?</p>
+      <p class="gnca-paper">Mordvintsev, Randazzo, Niklasson &amp; Levin · <em>Growing Neural Cellular Automata</em> · Distill, 2020 · Google Research. The lab below runs their rule with the weights they published. Nothing here was trained by us.</p>
+    </section>
+
+    <section class="section" id="lab">
+      <div class="section-head">
+        <h2>Lab 1: grow it, cut it, watch it heal</h2>
+        <p>Press <strong>Grow from one cell</strong>, wait for the lizard, then hurt it. Drag across it to take bites, or use the buttons. Every step, about half the cells (picked at random) update themselves.</p>
+      </div>
+
+      <div class="gnca-lab" data-gnca data-weights="../../../assets/data/nca/lizard-regenerating.json" data-memory-ignore>
+        <figure class="gnca-stage" data-present>
+          <canvas id="gnca-canvas" width="72" height="72" aria-label="The cellular automaton grid, 72 by 72 cells. Drag to erase cells." role="img"></canvas>
+          <p class="gnca-status" id="gnca-status" aria-live="polite">Loading the published weights…</p>
+        </figure>
+
+        <div class="gnca-panel">
+          <div class="gnca-readout" aria-live="off">
+            <div><span>Step</span><strong id="gnca-steps">0</strong></div>
+            <div><span>Living cells</span><strong id="gnca-alive">0</strong></div>
+            <div><span>Rule size</span><strong id="gnca-params">8,336</strong></div>
+          </div>
+
+          <div class="gnca-row">
+            <button type="button" id="gnca-play" aria-pressed="true">⏸ Pause</button>
+            <button type="button" id="gnca-step">Step once</button>
+            <button type="button" id="gnca-seed">🌱 Grow from one cell</button>
+          </div>
+
+          <p class="gnca-label">Hurt it</p>
+          <div class="gnca-row">
+            <button type="button" id="gnca-cut">✂️ Cut in half</button>
+            <button type="button" id="gnca-keep">Keep only <span id="gnca-keep-n">64</span> pixels</button>
+            <button type="button" id="gnca-forget">Wipe the hidden memory</button>
+            <button type="button" id="gnca-restore" disabled>↺ Undo the damage</button>
+          </div>
+
+          <fieldset class="gnca-tools">
+            <legend>Dragging on the grid</legend>
+            <label><input type="radio" name="gnca-tool" value="bite" checked /> Bite (erase)</label>
+            <label><input type="radio" name="gnca-tool" value="inspect" /> Inspect a cell</label>
+            <label><input type="radio" name="gnca-tool" value="seed" /> Plant a seed</label>
+          </fieldset>
+
+          <label class="gnca-slider">Pixels kept <input type="range" id="gnca-keep-range" min="1" max="256" step="1" value="64" /> <output id="gnca-keep-out">64</output></label>
+          <label class="gnca-slider">Speed <input type="range" id="gnca-speed" min="1" max="8" step="1" value="2" /> <output id="gnca-speed-out">2 steps / frame</output></label>
+          <label class="gnca-slider">Fire rate <input type="range" id="gnca-fire" min="0.1" max="1" step="0.05" value="0.5" /> <output id="gnca-fire-out">50% of cells</output></label>
+          <label class="gnca-slider">Turn its eyes <input type="range" id="gnca-angle" min="0" max="360" step="15" value="0" /> <output id="gnca-angle-out">0°</output></label>
+        </div>
+      </div>
+
+      <div class="columns">
+        <article class="card">
+          <h3>Try it</h3>
+          <ul>
+            <li>Bite off a leg. Count the steps until it is back. Is the regrown leg in the same place?</li>
+            <li>Cut it in half, then cut the other half off the survivor. How small a piece can still heal?</li>
+            <li>Set <strong>Fire rate</strong> to 100%, so every cell updates every step. The rule was trained at 50%. What happens?</li>
+            <li>Turn its eyes 90° and press Grow. The rule was never shown a sideways lizard.</li>
+          </ul>
+        </article>
+        <article class="card">
+          <h3>The rules of this world</h3>
+          <ul>
+            <li>The grid is 72 × 72 cells. Each cell is a list of <strong>16 numbers</strong>: red, green, blue, alpha (how alive it is) and 12 hidden numbers.</li>
+            <li>A cell is <strong>alive</strong> if its alpha, or any neighbour's, is above 0.1. Dead cells are reset to zero, so empty space stays empty.</li>
+            <li>No cell knows its position, the time, or what the lizard looks like.</li>
+            <li>There is no clock: cells fire at random, like real cells, so the rule cannot depend on everyone moving together.</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <section class="section" id="cell">
+      <div class="section-head">
+        <h2>What one cell does</h2>
+        <p>Every step, every living cell runs the same four moves. Choose <strong>Inspect a cell</strong> above and click a cell to watch its numbers live.</p>
+      </div>
+
+      <div class="gnca-steps">
+        <article class="card">
+          <h3><span class="gnca-num">1</span> Perceive</h3>
+          <p>For each of its 16 channels the cell measures three things: its own value, how it changes left to right, and how it changes top to bottom. The slopes come from the <strong>Sobel filter</strong>, the same 3 × 3 edge detector used in photo apps. 16 × 3 = <strong>48 numbers</strong>, and that is all it sees.</p>
+        </article>
+        <article class="card">
+          <h3><span class="gnca-num">2</span> Think</h3>
+          <p>The 48 numbers go through a tiny neural network: 128 neurons (each a weighted sum, with negatives set to zero), then 16 outputs. That is <strong>8,336 learned numbers</strong>, shared by every cell.</p>
+        </article>
+        <article class="card">
+          <h3><span class="gnca-num">3</span> Fire (maybe)</h3>
+          <p>A coin is tossed. Heads: the cell adds the 16 outputs to its own 16 numbers. Tails: it waits. Half the grid moves each step.</p>
+        </article>
+        <article class="card">
+          <h3><span class="gnca-num">4</span> Live or die</h3>
+          <p>If a cell has no neighbour with alpha above 0.1, before and after the update, it is wiped. This rule and the fixed Sobel filters are the only parts a person chose; everything else was learned.</p>
+        </article>
+      </div>
+
+      <div class="gnca-inspect" id="gnca-inspect" data-memory-ignore>
+        <div class="gnca-inspect-empty" id="gnca-inspect-empty">Choose <strong>Inspect a cell</strong> in the lab and click a cell on the lizard.</div>
+        <div class="gnca-inspect-body" id="gnca-inspect-body" hidden>
+          <div class="gnca-eye">
+            <div class="gnca-eye-box"><canvas id="gnca-eye" width="3" height="3" aria-label="The 3 by 3 neighbourhood the selected cell can see" role="img"></canvas></div>
+            <p>Everything it can see. <span id="gnca-cell-pos"></span></p>
+          </div>
+          <div class="gnca-flow">
+            <div class="gnca-flow-col">
+              <h4>Its 16 numbers</h4>
+              <ol class="gnca-bars" id="gnca-state"></ol>
+            </div>
+            <div class="gnca-flow-col">
+              <h4>128 neurons <small id="gnca-active"></small></h4>
+              <div class="gnca-neurons" id="gnca-neurons" aria-hidden="true"></div>
+              <p class="gnca-note">Lit = firing. Most cells use only a few dozen; which ones light up depends on where in the body the cell is.</p>
+            </div>
+            <div class="gnca-flow-col">
+              <h4>The change it proposes</h4>
+              <ol class="gnca-bars" id="gnca-update"></ol>
+              <p class="gnca-note" id="gnca-update-note"></p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="memory">
+      <div class="section-head">
+        <h2>Lab 2: where is the lizard kept?</h2>
+        <p>Here is the puzzle from the video that sent us to the paper. Keep just 64 of the lizard's roughly 680 pixels, scattered at random. No head, no tail, no eyes. Surely nothing is left to remember the shape?</p>
+      </div>
+
+      <div class="columns">
+        <article class="card">
+          <h3>Predict first</h3>
+          <label class="gnca-predict">What will 64 scattered pixels turn into, and why?
+            <textarea rows="3" placeholder="My prediction…"></textarea>
+          </label>
+          <label class="gnca-predict">Now predict the opposite experiment: keep every pixel's colour but wipe the 12 hidden numbers.
+            <textarea rows="3" placeholder="My prediction…"></textarea>
+          </label>
+          <p>Then try both in the lab with <strong>Keep only 64 pixels</strong> and <strong>Wipe the hidden memory</strong>. Slide <strong>Pixels kept</strong> down to 16, 4, 1.</p>
+        </article>
+        <article class="card">
+          <h3>What we found</h3>
+          <details>
+            <summary>Open after you have tried it</summary>
+            <p><strong>64 pixels grow back into the lizard.</strong> So did a single surviving cell, most of the time. That was the wrong question to be surprised by: the shape was never stored in the pixels. It is stored in the 8,336 numbers of the rule, and every cell carries a full copy. Any cell left alive is a seed.</p>
+            <p><strong>Wiping the hidden numbers is worse than cutting.</strong> Every cell still shows the right colour, but has forgotten where it is in the body. Cells that think they are a fresh seed start growing a new lizard on top of the old one. The colours are the body; the hidden channels are its sense of place.</p>
+            <p>With only 4 or 16 pixels, several pieces may each try to become the lizard and grow into each other. Run it a few times: the outcome changes, because the cells fire at random.</p>
+          </details>
+        </article>
+      </div>
+
+      <div class="gnca-strips">
+        <figure data-zoomable data-lightbox-group="gnca">
+          <img src="../../../assets/images/lessons/growing-nca/growth.png" alt="Five frames: one cell grows into a blurry blob, then a green lizard with legs, eyes and a curled tail." width="1216" height="240" />
+          <figcaption>Growth from one cell, steps 0, 15, 30, 60 and 200. The colour arrives last; the body plan is laid out first in the hidden channels.</figcaption>
+        </figure>
+        <figure data-zoomable data-lightbox-group="gnca">
+          <img src="../../../assets/images/lessons/growing-nca/regrow.png" alt="Four frames: the adult lizard, the lizard with its right half cut away, a blurry regrowth 40 steps later, and the healed lizard." width="972" height="240" />
+          <figcaption>Cut in half, then 40 and 300 steps later. The cells along the wound are the only ones that can tell anything is missing, and they rebuild the missing half.</figcaption>
+        </figure>
+        <figure data-zoomable data-lightbox-group="gnca">
+          <img src="../../../assets/images/lessons/growing-nca/sixty-four.png" alt="Three frames: 64 scattered green dots, a patchy partial lizard 60 steps later, and a complete lizard." width="728" height="240" />
+          <figcaption>Keep 64 random pixels: 60 steps later and 600 steps later. Each survivor carries the whole rule, so each one can restart growth.</figcaption>
+        </figure>
+        <figure data-zoomable data-lightbox-group="gnca">
+          <img src="../../../assets/images/lessons/growing-nca/memory-wiped.png" alt="Two frames: the healthy lizard, then a tangle of two overlapping lizards after the hidden channels were wiped." width="604" height="300" />
+          <figcaption>Same colours, hidden channels wiped, 300 steps later: two lizards grown into each other. Losing your sense of place is worse than losing half your body.</figcaption>
+        </figure>
+      </div>
+      <p class="gnca-credit" data-no-glossary>Frames rendered by this site from the published Growing Neural Cellular Automata weights (Google Research, Apache 2.0). The lizard target is Noto Color Emoji U+1F98E (Google, Apache 2.0).</p>
+
+      <div class="gnca-hidden-wrap" data-memory-ignore>
+        <h3>The 12 hidden channels, live</h3>
+        <p>These are the numbers no human named. Orange is positive, blue negative. Watch them during growth: some light up the head end, some the tail, some only the edges. Together they act like a coordinate system the cells invented for themselves.</p>
+        <div class="gnca-hidden" id="gnca-hidden"></div>
+      </div>
+    </section>
+
+    <section class="section" id="training">
+      <div class="section-head">
+        <h2>How a rule learns to grow a lizard</h2>
+        <p>Nobody wrote the 8,336 numbers. They were found by gradient descent, the same training that tunes the <a href="perceptron-lab.html">perceptron</a> and every large language model.</p>
+      </div>
+      <div class="gnca-steps">
+        <article class="card">
+          <h3>Experiment 1: grow</h3>
+          <p>Start from one seed cell, run 64 to 96 steps, then compare the picture with the lizard emoji. The error, pixel by pixel, is the <strong>loss</strong>. Nudge all 8,336 weights to shrink it. Repeat 8,000 times.</p>
+          <p class="gnca-note">Result: a lizard around step 80 that then falls apart or keeps growing past its outline.</p>
+        </article>
+        <article class="card">
+          <h3>Experiment 2: persist</h3>
+          <p>Keep a <strong>pool</strong> of earlier results and start some training runs from them instead of from a seed. Now the rule is punished if a finished lizard drifts, so it learns to grow <em>and then stop</em>.</p>
+          <p class="gnca-note">Result: a stable lizard, a dynamic equilibrium the paper calls an attractor.</p>
+        </article>
+        <article class="card">
+          <h3>Experiment 3: regenerate</h3>
+          <p>Before some training runs, erase a random circle of the pool's lizards. The rule must fix the wound to score well. This is the version in our lab.</p>
+          <p class="gnca-note">Result: a rule that heals damage it has never seen, including straight cuts.</p>
+        </article>
+      </div>
+      <div class="columns">
+        <article class="card">
+          <h3>Why train at all?</h3>
+          <p>In <a href="life-lab.html">Conway's Game of Life</a> a person writes the rule and asks what shapes appear. This paper runs the question backwards: here is the shape I want, <strong>find me the local rule that builds it</strong>. Writing that rule by hand would be nearly impossible; searching for it is a training problem.</p>
+        </article>
+        <article class="card">
+          <h3>Why it matters to biology</h3>
+          <p>Every cell in your body has the same DNA, yet they build one body, in the right shape, and some animals rebuild lost parts: a salamander regrows a leg, a planarian flatworm cut into pieces grows a whole worm from each. Michael Levin, a co-author, studies how cells communicate to know <em>what to build and when to stop</em>. This model is a toy version of that question, not an answer to it.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="section" id="discuss">
+      <div class="section-head"><h2>Think it through</h2></div>
+      <div class="columns">
+        <article class="card">
+          <h3>Check your understanding</h3>
+          <ol>
+            <li>How many numbers does one cell perceive, and where does each come from?</li>
+            <li>Why can't the shape of the lizard be stored in any one cell's 16 numbers?</li>
+            <li>Why did the authors make cells fire at random instead of all together?</li>
+            <li>What did the "pool" trick change about what the rule was rewarded for?</li>
+          </ol>
+        </article>
+        <article class="card">
+          <h3>Discuss</h3>
+          <ul>
+            <li>The rule is 8,336 numbers; the lizard is 40 × 40 pixels × 4 colours = 6,400 numbers. Is the rule a <em>compressed picture</em> of the lizard, or something else? (Hint: it also knows how to heal.)</li>
+            <li>A human genome is about 3 billion letters. Is a genome a blueprint of a body, or a rule for cells, like this one?</li>
+            <li>"Cut it in half and it grows back" is a claim the video made. You have now tested it yourself. Which claim in the video did you think was wrong before trying it?</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <section class="section" id="sources">
+      <div class="section-head"><h2>Sources &amp; further reading</h2></div>
+      <article class="card">
+        <ul class="rhythm">
+          <li><span>2020</span><strong>Mordvintsev, A., Randazzo, E., Niklasson, E., &amp; Levin, M. "Growing Neural Cellular Automata." Distill, 2020. doi:10.23915/distill.00023. distill.pub/2020/growing-ca</strong></li>
+          <li><span>Code</span><strong>google-research/self-organising-systems on GitHub (Apache 2.0). The lab's weights are the "regenerating" lizard, run 0, from assets/growing_ca/models.zip at commit 3d5547c, unchanged.</strong></li>
+          <li><span>1952</span><strong>Turing, A. M. "The Chemical Basis of Morphogenesis." Philosophical Transactions of the Royal Society B 237: 37–72. The first mathematical model of how identical cells could make a pattern.</strong></li>
+          <li><span>1970</span><strong>Gardner, M. "The fantastic combinations of John Conway's new solitaire game 'life'." Scientific American 223 (4): 120–123.</strong></li>
+          <li><span>2021</span><strong>Levin, M. "Bioelectric signaling: Reprogrammable circuits underlying embryogenesis, regeneration, and cancer." Cell 184 (8): 1971–1989.</strong></li>
+        </ul>
+      </article>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p><a href="../../../steam-lessons.html">Back to Lessons</a></p>
+  </footer>
+
+  <script src="../../../assets/js/sim-kit.js"></script>
+  <script src="../../../assets/js/lessons/growing-nca-core.js"></script>
+  <script src="../../../assets/js/lessons/growing-nca.js"></script>
+  <script src="../../../assets/js/theme-registry.js"></script>
+  <script src="../../../assets/js/nav-mobile.js"></script>
+  <script src="../../../assets/js/lesson-print-button.js"></script>
+  <script src="../../../assets/js/lessons/algorithms-ai-module.js"></script>
+  <script src="../../../assets/js/photo-lightbox.js"></script>
+</body>
+</html>

@@ -1,0 +1,255 @@
+/* Growing Neural Cellular Automata lesson (gnca-*). */
+
+.gnca-page {
+  --gnca-accent: var(--accent, #2f8a3a);
+  --gnca-panel: var(--surface-elevated, #fff);
+  --gnca-line: var(--border-subtle, rgba(15, 23, 42, 0.14));
+  --gnca-muted: var(--text-muted, #5b6474);
+  --gnca-pos: #e8772e;
+  --gnca-neg: #3b7ddd;
+}
+
+.gnca-hero { padding: 2rem 0 1.25rem; }
+.gnca-hero .eyebrow {
+  margin: 0 0 .4rem;
+  font-size: .78rem;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--gnca-muted);
+}
+.gnca-hero h1 { font-size: min(2.75rem, 1.25rem + 4.5vw); line-height: 1.08; margin: 0 0 .6rem; }
+.gnca-hero .lede { font-size: 1.15rem; max-width: 46rem; margin: 0; }
+.gnca-paper { margin: .8rem 0 0; font-size: .92rem; color: var(--gnca-muted); max-width: 52rem; }
+
+/* ── Lab ───────────────────────────────────────────── */
+
+.gnca-lab {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 1.25rem;
+  align-items: start;
+  margin: 0 0 1.25rem;
+  padding: 1rem;
+  border: 1px solid var(--gnca-line);
+  border-radius: 16px;
+  background: var(--gnca-panel);
+}
+
+.gnca-stage { margin: 0; }
+.gnca-stage canvas {
+  display: block;
+  width: 100%;
+  max-width: 560px;
+  aspect-ratio: 1;
+  margin: 0 auto;
+  border-radius: 12px;
+  image-rendering: pixelated;
+  touch-action: none;
+  cursor: crosshair;
+  /* faint cell grid so empty cells still read as a world */
+  background-color: color-mix(in srgb, var(--text, #111) 4%, var(--gnca-panel));
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--text, #111) 6%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--text, #111) 6%, transparent) 1px, transparent 1px);
+  background-size: calc(100% / 36) calc(100% / 36);
+  border: 1px solid var(--gnca-line);
+}
+.gnca-stage canvas[data-tool="inspect"] { cursor: help; }
+.gnca-stage canvas[data-tool="seed"] { cursor: cell; }
+.gnca-status { min-height: 2.6em; margin: .6rem 0 0; font-size: .92rem; color: var(--gnca-muted); text-align: center; }
+
+.gnca-panel { display: grid; gap: .7rem; min-width: 0; }
+
+.gnca-readout { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; }
+.gnca-readout div {
+  padding: .5rem .6rem;
+  border: 1px solid var(--gnca-line);
+  border-radius: 10px;
+}
+.gnca-readout span { display: block; font-size: .72rem; text-transform: uppercase; letter-spacing: .06em; color: var(--gnca-muted); }
+.gnca-readout strong { font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+
+.gnca-row { display: flex; flex-wrap: wrap; gap: .45rem; }
+.gnca-row button {
+  min-height: 40px;
+  padding: .45rem .8rem;
+  border: 1px solid var(--gnca-line);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--gnca-accent) 8%, var(--gnca-panel));
+  color: var(--text, inherit);
+  font: inherit;
+  font-size: .9rem;
+  cursor: pointer;
+}
+.gnca-row button:hover:not(:disabled) { border-color: var(--gnca-accent); }
+.gnca-row button:disabled { opacity: .5; cursor: default; }
+.gnca-row button[aria-pressed="true"] { background: color-mix(in srgb, var(--gnca-accent) 18%, var(--gnca-panel)); }
+
+.gnca-label { margin: .2rem 0 -.3rem; font-size: .78rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--gnca-muted); }
+
+.gnca-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .3rem 1rem;
+  margin: 0;
+  padding: .5rem .75rem .6rem;
+  border: 1px solid var(--gnca-line);
+  border-radius: 10px;
+}
+.gnca-tools legend { padding: 0 .3rem; font-size: .78rem; font-weight: 700; color: var(--gnca-muted); }
+.gnca-tools label { display: inline-flex; align-items: center; gap: .35rem; min-height: 32px; font-size: .92rem; cursor: pointer; }
+
+.gnca-slider {
+  display: grid;
+  grid-template-columns: 7.5rem minmax(0, 1fr) 8.5rem;
+  align-items: center;
+  gap: .6rem;
+  font-size: .9rem;
+}
+.gnca-slider input { width: 100%; accent-color: var(--gnca-accent); }
+.gnca-slider output { font-variant-numeric: tabular-nums; color: var(--gnca-muted); font-size: .85rem; }
+
+/* ── The four moves ─────────────────────────────────── */
+
+.gnca-steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 1rem;
+  margin: 0 0 1.25rem;
+}
+.gnca-num {
+  display: inline-grid;
+  place-items: center;
+  width: 1.6em;
+  height: 1.6em;
+  margin-right: .35rem;
+  border-radius: 50%;
+  background: var(--gnca-accent);
+  color: #fff;
+  font-size: .85em;
+}
+.gnca-note { font-size: .88rem; color: var(--gnca-muted); }
+
+/* ── Cell's-eye view ───────────────────────────────── */
+
+.gnca-inspect {
+  padding: 1rem;
+  border: 1px dashed var(--gnca-line);
+  border-radius: 16px;
+  background: var(--gnca-panel);
+}
+.gnca-inspect-empty { padding: 1.5rem; text-align: center; color: var(--gnca-muted); }
+.gnca-inspect-body { display: grid; grid-template-columns: 11rem minmax(0, 1fr); gap: 1.25rem; align-items: start; }
+.gnca-inspect-body[hidden] { display: none; }
+.gnca-eye-box { position: relative; }
+.gnca-eye-box canvas {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  image-rendering: pixelated;
+  border-radius: 8px;
+  border: 1px solid var(--gnca-line);
+  background-color: color-mix(in srgb, var(--text, #111) 5%, var(--gnca-panel));
+}
+/* outline the centre cell: the one doing the looking */
+.gnca-eye-box::after {
+  content: "";
+  position: absolute;
+  inset: 33.333%;
+  border: 3px solid var(--gnca-accent);
+  border-radius: 4px;
+  pointer-events: none;
+}
+.gnca-eye p { margin: .5rem 0 0; font-size: .85rem; color: var(--gnca-muted); }
+
+.gnca-flow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+.gnca-flow h4 { margin: 0 0 .4rem; font-size: .92rem; }
+.gnca-flow h4 small { font-weight: 400; color: var(--gnca-muted); }
+
+.gnca-bars { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.gnca-bars li {
+  display: grid;
+  grid-template-columns: 4.6rem minmax(0, 1fr) 3.2rem;
+  align-items: center;
+  gap: .35rem;
+  font-size: .74rem;
+  font-variant-numeric: tabular-nums;
+}
+.gnca-bars li.is-hidden-ch .gnca-bar-name { color: var(--gnca-muted); }
+.gnca-bar { position: relative; height: 9px; border-radius: 3px; background: color-mix(in srgb, var(--text, #111) 7%, transparent); }
+.gnca-bar::before { content: ""; position: absolute; left: 50%; top: -2px; bottom: -2px; width: 1px; background: var(--gnca-line); }
+.gnca-bar i { position: absolute; top: 0; bottom: 0; border-radius: 3px; }
+.gnca-bar i.pos { background: var(--gnca-pos); }
+.gnca-bar i.neg { background: var(--gnca-neg); }
+.gnca-bar-val { text-align: right; color: var(--gnca-muted); }
+
+.gnca-neurons { display: grid; grid-template-columns: repeat(16, minmax(0, 1fr)); gap: 3px; }
+.gnca-neurons i {
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--text, #111) 12%, transparent);
+}
+.gnca-neurons i.on { background: var(--gnca-accent); }
+
+/* ── Lab 2 ─────────────────────────────────────────── */
+
+.gnca-predict { display: grid; gap: .35rem; margin: 0 0 .8rem; font-weight: 600; }
+.gnca-predict textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: .5rem .6rem;
+  border: 1px solid var(--gnca-line);
+  border-radius: 8px;
+  font: inherit;
+  font-weight: 400;
+  background: var(--gnca-panel);
+  color: var(--text, inherit);
+}
+
+.gnca-strips { display: grid; gap: 1rem; margin: 1.25rem 0 .4rem; }
+.gnca-strips figure { margin: 0; }
+.gnca-strips img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border-radius: 10px;
+  border: 1px solid var(--gnca-line);
+  image-rendering: pixelated;
+}
+.gnca-strips figcaption { margin-top: .35rem; font-size: .92rem; }
+.gnca-credit { font-size: .8rem; color: var(--gnca-muted); margin: 0 0 1.25rem; }
+
+.gnca-hidden-wrap {
+  padding: 1rem;
+  border: 1px solid var(--gnca-line);
+  border-radius: 16px;
+  background: var(--gnca-panel);
+}
+.gnca-hidden-wrap h3 { margin-top: 0; }
+.gnca-hidden { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .6rem; }
+.gnca-hidden-cell { display: grid; gap: .2rem; text-align: center; font-size: .75rem; color: var(--gnca-muted); }
+.gnca-hidden-cell canvas {
+  width: 100%;
+  aspect-ratio: 1;
+  image-rendering: pixelated;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--text, #111) 6%, var(--gnca-panel));
+}
+
+@media (max-width: 860px) {
+  .gnca-lab { grid-template-columns: minmax(0, 1fr); }
+  .gnca-inspect-body { grid-template-columns: minmax(0, 1fr); }
+  .gnca-eye { max-width: 11rem; }
+  .gnca-flow { grid-template-columns: minmax(0, 1fr); }
+  .gnca-hidden { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (max-width: 480px) {
+  .gnca-slider { grid-template-columns: 6rem minmax(0, 1fr); }
+  .gnca-slider output { grid-column: 2; }
+  .gnca-readout strong { font-size: 1.05rem; }
+}
+
+@media print {
+  .gnca-lab, .gnca-inspect, .gnca-hidden-wrap { display: none; }
+  .gnca-strips img { max-width: 100%; }
+}

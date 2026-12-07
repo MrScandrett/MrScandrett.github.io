@@ -16,6 +16,9 @@
       ['computer-science/algorithms-and-ai/seq2seq-attention.html', 'Seq2Seq: Encoders, Decoders & Attention', 'From counting the last two words to reading the whole sentence: how neural translators work.'],
       ['computer-science/algorithms-and-ai/attention-is-all-you-need.html', 'Attention Is All You Need: The Transformer', 'The next-word predictor grown up: the 2017 architecture behind GPT.']
     ],
+    'computer-science/algorithms-and-ai/life-lab.html': [
+      ['computer-science/algorithms-and-ai/growing-neural-cellular-automata.html', 'Growing Neural Cellular Automata', 'Run Life backwards: start from the shape you want and train the local rule that grows it, then cut it and watch it heal.']
+    ],
     'computer-science/algorithms-and-ai/perceptron-lab.html': [
       ['computer-science/algorithms-and-ai/seq2seq-attention.html', 'Seq2Seq: Encoders, Decoders & Attention', 'Stack neurons into a network that reads and writes sentences, then give it attention.']
     ],

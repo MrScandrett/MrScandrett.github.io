@@ -27,6 +27,7 @@
       title: '3 · Simulation, Graphics & Shaders',
       lessons: [
         ['algorithms-and-ai/life-lab', 'Cellular automata (Life Lab)', 'Show how complex patterns can emerge from local rules and repeated updates.', 'Does surprising behavior require a complicated designer?'],
+        ['algorithms-and-ai/growing-neural-cellular-automata', 'Growing Neural Cellular Automata', 'Explain how one learned local rule, copied into every cell, can grow a shape and repair damage to it.', 'If no cell can see the whole lizard, where is the lizard kept?'],
         ['graphics-and-games/ascii-art-and-games', 'ASCII art & roguelikes', 'Decode characters into binary, shade 3D shapes with text, and map a dungeon grid.', 'Why separate how a world is stored in memory from how it is drawn on screen?'],
         ['graphics-and-games/perlin-noise', 'Perlin noise', 'Combine smooth gradients and octaves to generate natural procedural terrain and textures.', 'Why does plain randomness look unnatural compared to gradient noise?'],
         ['graphics-and-games/demoscene', 'The Demoscene', 'Explore how mathematical formulas generate real-time plasma, tunnels, and 3D worlds in tiny files.', 'How can math replace megabytes of stored art and video?'],
