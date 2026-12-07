@@ -1,0 +1,199 @@
+/* Library storefront (assets/js/pages/library-store.js).
+   Big covers on genre shelves, a See-all grid and a book sheet. Colours come from the
+   site theme (--text, --bg, --line), so Day, Night and every skin restyle it. */
+
+.ls-store, .ls-sheet {
+  --ls-ink: var(--text, #1b1b1f);
+  --ls-muted: var(--text-muted, color-mix(in srgb, var(--ls-ink) 62%, transparent));
+  --ls-line: color-mix(in srgb, var(--ls-ink) 14%, transparent);
+  --ls-cover-w: clamp(132px, 36vw, 188px);
+}
+
+/* ── Quiet the page around the store ── */
+body.lib-store-on:not(.lib-store-legacy) :is(
+  .library-hero-guide, .library-kicker, .library-hero-lead, .library-hero-actions,
+  .library-stat-row, .lib-back-btn, .catalog-sidebar, .lib-entry-section, .lib-anchor,
+  [data-room-extra]) { display: none !important; }
+body.lib-store-on:not(.lib-store-legacy) .recipe-catalog-hero { padding-block: 1.25rem .25rem; min-height: 0; }
+body.lib-store-on:not(.lib-store-legacy) .library-hero-layout { display: block; }
+body.lib-store-on:not(.lib-store-legacy) #library-title {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", Inter, "Segoe UI", sans-serif;
+  font-weight: 800; letter-spacing: -.02em; font-size: min(2.6rem, 2.75rem, 1.25rem + 4.5vw); margin: 0;
+}
+body.lib-store-legacy .ls-store { display: none; }
+.ls-legacy-back { display: none; }
+body.lib-store-legacy .ls-legacy-back {
+  display: inline-flex; align-items: center; gap: .3rem; margin: .5rem 0 1rem; min-height: 44px;
+  padding: .45rem 1.1rem; border-radius: 999px; border: 1px solid var(--line, #8884);
+  background: color-mix(in srgb, var(--text, #000) 6%, transparent); color: var(--text, inherit);
+  font: 600 .95rem/1 system-ui, sans-serif; cursor: pointer;
+}
+
+/* The store spans the whole catalogue width, under the search bar. */
+body.lib-store-on .ls-store { grid-column: 1 / -1; min-width: 0; color: var(--ls-ink); }
+.ls-store[hidden] { display: none; }
+
+/* ── Shelves ── */
+.ls-shelf { margin: 1.4rem 0 1.9rem; min-width: 0; }
+.ls-shelf-head {
+  display: inline-flex; align-items: center; gap: .35rem; padding: 0; border: 0; background: none;
+  color: inherit; font: inherit; cursor: pointer; text-align: left;
+}
+div.ls-shelf-head { cursor: default; }
+.ls-shelf-title {
+  margin: 0; font: 700 clamp(1.3rem, 1rem + 1.2vw, 1.65rem)/1.2 -apple-system, BlinkMacSystemFont, Inter, "Segoe UI", sans-serif;
+  letter-spacing: -.015em; color: var(--ls-ink);
+}
+.ls-chev { font: 600 1.7rem/1 system-ui, sans-serif; color: var(--ls-muted); transform: translateY(-1px); }
+.ls-shelf-head:hover .ls-chev { color: var(--ls-ink); }
+.ls-shelf-blurb { margin: .15rem 0 0; color: var(--ls-muted); font-size: .95rem; }
+.ls-row {
+  display: grid; grid-auto-flow: column; grid-auto-columns: var(--ls-cover-w); gap: clamp(1rem, 3vw, 1.6rem);
+  overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none;
+  padding: 1rem 1.25rem 1.1rem; margin: 0 -1.25rem; scroll-padding-inline: 1.25rem;
+}
+.ls-row::-webkit-scrollbar { display: none; }
+.ls-row > * { scroll-snap-align: start; }
+
+/* ── Book card ── */
+.ls-book {
+  display: grid; grid-template-rows: auto auto; align-content: start; gap: .7rem; min-width: 0;
+  padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer;
+}
+.ls-book:focus-visible { outline: none; }
+.ls-book:focus-visible .ls-cover { outline: 3px solid var(--accent, #0a84ff); outline-offset: 4px; }
+.ls-book-meta { display: grid; gap: .1rem; min-width: 0; }
+.ls-book-title {
+  font: 600 1.02rem/1.25 -apple-system, BlinkMacSystemFont, Inter, "Segoe UI", sans-serif; color: var(--ls-ink);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.ls-book-author { color: var(--ls-muted); font-size: .92rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ls-pill {
+  justify-self: start; margin-top: .35rem; padding: .12rem .6rem; border: 1.5px solid currentColor; border-radius: 999px;
+  font: 600 .8rem/1.3 -apple-system, BlinkMacSystemFont, Inter, "Segoe UI", sans-serif; color: var(--ls-ink); white-space: nowrap;
+}
+
+/* ── Covers: real art on top of a typeset cover in the book's own colour ── */
+.ls-cover {
+  position: relative; display: block; aspect-ratio: 2 / 3; width: 100%; overflow: hidden; border-radius: 3px 5px 5px 3px;
+  background:
+    linear-gradient(90deg, #0000004d, #ffffff1f 2.5%, #0000 6%, #0000 94%, #0000002e),
+    linear-gradient(160deg, color-mix(in srgb, var(--ls-c) 78%, white), var(--ls-c) 55%, color-mix(in srgb, var(--ls-c) 70%, black));
+  box-shadow: 0 1px 2px #0003, 0 10px 24px -6px #0006;
+  transition: transform .2s ease, box-shadow .2s ease;
+  container-type: inline-size;
+}
+@media (hover: hover) {
+  .ls-book:hover .ls-cover { transform: translateY(-4px); box-shadow: 0 2px 4px #0003, 0 18px 32px -8px #0007; }
+}
+.ls-cover-type {
+  position: absolute; inset: 0; display: grid; grid-template-rows: auto 1fr auto; align-items: center; justify-items: center;
+  gap: 4cqi; padding: 11cqi 9cqi 10cqi; text-align: center; color: #fffaf0; text-shadow: 0 1px 2px #0006;
+}
+.ls-cover-kicker { font: 700 6.2cqi/1.2 system-ui, sans-serif; letter-spacing: .14em; text-transform: uppercase; opacity: .85; }
+.ls-cover-title { font: 600 12.5cqi/1.12 Georgia, "Times New Roman", serif; overflow-wrap: anywhere; }
+.ls-cover-title.is-long { font-size: 9.5cqi; }
+.ls-cover-author { font: italic 7.2cqi/1.2 Georgia, serif; opacity: .9; }
+.ls-cover img {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .25s ease;
+}
+.ls-cover.has-art img { opacity: 1; }
+.ls-cover.has-art .ls-cover-type { visibility: hidden; }
+.ls-cover-progress {
+  position: absolute; left: 8%; right: 8%; bottom: 6%; height: 4px; border-radius: 4px; background: #ffffff55;
+  box-shadow: 0 0 0 1px #0003;
+}
+.ls-cover-progress::after {
+  content: ""; position: absolute; inset: 0; width: calc(var(--p) * 100%); border-radius: inherit; background: #fff;
+}
+
+/* ── See all / search results ── */
+.ls-page-bar { display: flex; align-items: center; gap: 1rem; margin: 1rem 0 .25rem; }
+.ls-back {
+  flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%;
+  border: 1px solid var(--ls-line); background: color-mix(in srgb, var(--ls-ink) 7%, transparent);
+  color: var(--ls-ink); font: 500 2rem/1 system-ui, sans-serif; padding-bottom: 4px; cursor: pointer;
+}
+.ls-back:hover { background: color-mix(in srgb, var(--ls-ink) 12%, transparent); }
+.ls-page-title {
+  margin: 0; font: 700 clamp(1.5rem, 1.1rem + 1.6vw, 2rem)/1.15 Georgia, "Times New Roman", serif; letter-spacing: -.01em; color: var(--ls-ink);
+}
+.ls-store .ls-page-title:is(:focus, :focus-visible) { outline: none; box-shadow: none; }
+.ls-page-blurb { margin: .25rem 0 1.25rem; color: var(--ls-muted); }
+.ls-results > .ls-page-title { margin-top: 1rem; }
+.ls-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(min(170px, 42%), 1fr)); gap: 2.2rem clamp(1.1rem, 4vw, 2rem);
+  padding: .5rem 0 2rem;
+}
+@media (max-width: 560px) { .ls-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* ── More in the library ── */
+.ls-more-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr)); gap: .75rem; margin-top: .9rem; }
+.ls-more-tile {
+  display: flex; align-items: center; gap: .9rem; min-height: 64px; padding: .8rem 1rem; border-radius: 14px;
+  border: 1px solid var(--ls-line); background: color-mix(in srgb, var(--ls-ink) 4%, transparent);
+  color: var(--ls-ink); font: inherit; text-align: left; text-decoration: none; cursor: pointer;
+}
+.ls-more-tile:hover { background: color-mix(in srgb, var(--ls-ink) 9%, transparent); }
+.ls-more-icon {
+  display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 10px;
+  background: color-mix(in srgb, var(--ls-ink) 10%, transparent); font-size: 1.2rem;
+}
+.ls-more-text { display: grid; gap: .1rem; }
+.ls-more-text span { color: var(--ls-muted); font-size: .85rem; }
+
+/* ── Book sheet ── */
+.ls-sheet {
+  width: min(640px, calc(100vw - 2rem)); max-height: min(88vh, 900px); padding: clamp(1.25rem, 4vw, 2rem);
+  border: 1px solid var(--ls-line); border-radius: 22px; color: var(--ls-ink);
+  background: var(--surface-elevated, var(--bg, #fff)); box-shadow: 0 30px 80px #0008; overflow: auto;
+}
+.ls-sheet::backdrop { background: #000a; backdrop-filter: blur(6px); }
+.ls-sheet-close {
+  position: sticky; top: 0; float: right; width: 40px; height: 40px; margin: -.5rem -.5rem 0 0; border-radius: 50%;
+  border: 0; background: color-mix(in srgb, var(--ls-ink) 10%, transparent); color: var(--ls-ink); font-size: 1rem; cursor: pointer; z-index: 1;
+}
+.ls-sheet-body { display: grid; grid-template-columns: minmax(0, 200px) minmax(0, 1fr); gap: 1.5rem; align-items: end; }
+.ls-cover--sheet { --ls-cover-w: 200px; }
+.ls-sheet-title { margin: 0; font: 700 clamp(1.35rem, 1rem + 1.5vw, 1.8rem)/1.15 Georgia, serif; }
+.ls-sheet-author { margin: .35rem 0 0; color: var(--ls-muted); font-size: 1.05rem; }
+.ls-sheet-tags { display: flex; flex-wrap: wrap; gap: .4rem; margin: .6rem 0 0; }
+.ls-sheet-tags .ls-pill { margin: 0; }
+.ls-sheet-actions { display: grid; gap: .55rem; margin-top: 1.2rem; }
+.ls-btn {
+  min-height: 46px; padding: .6rem 1rem; border-radius: 12px; border: 1px solid var(--ls-line);
+  background: color-mix(in srgb, var(--ls-ink) 7%, transparent); color: var(--ls-ink);
+  font: 600 .98rem/1.2 -apple-system, BlinkMacSystemFont, Inter, "Segoe UI", sans-serif; cursor: pointer;
+}
+.ls-btn:hover { background: color-mix(in srgb, var(--ls-ink) 12%, transparent); }
+.ls-btn[aria-pressed="true"] { border-color: currentColor; }
+.ls-btn--primary { border: 0; background: var(--ls-ink); color: var(--bg, #fff); }
+.ls-btn--primary:hover { background: color-mix(in srgb, var(--ls-ink) 85%, transparent); }
+.ls-btn:focus-visible, .ls-sheet-close:focus-visible, .ls-back:focus-visible, .ls-shelf-head:focus-visible,
+.ls-more-tile:focus-visible, .ls-sheet-lesson:focus-visible { outline: 3px solid var(--accent, #0a84ff); outline-offset: 3px; }
+.ls-sheet-desc { margin: 1.4rem 0 0; font-size: 1.02rem; line-height: 1.6; }
+.ls-sheet-lesson { display: inline-block; margin-top: .9rem; color: var(--accent, inherit); font-weight: 600; }
+@media (max-width: 520px) {
+  .ls-sheet { margin: auto 0 0; width: 100vw; max-width: 100vw; border-radius: 22px 22px 0 0; max-height: 92vh; }
+  .ls-sheet-body { grid-template-columns: 1fr; justify-items: center; text-align: center; }
+  .ls-sheet-body .ls-cover { width: 58vw; }
+  .ls-sheet-tags { justify-content: center; }
+  .ls-sheet-actions { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) { .ls-cover, .ls-cover img { transition: none; } }
+@media print { .ls-store, .ls-sheet { display: none !important; } }
+
+/* Grid placement inside the catalogue layout (library-shelves.css puts the sidebar in column 1). */
+body.lib-store-on:not(.lib-store-legacy) .catalog-search { grid-column: 1 / -1; }
+body.lib-store-on #catalogPersonal { grid-column: 1 / -1; }
+body.lib-store-legacy .ls-legacy-back { grid-column: 1 / -1; justify-self: start; }
+.catalog-personal-view .ls-store, .catalog-personal-view .ls-legacy-back { display: none !important; }
+
+/* The sheet lives on <body>, outside the library's type rules; the site's typography
+   guard sets every element to var(--font-sans), so give the sheet the library's stack. */
+.ls-sheet { --font-sans: -apple-system, BlinkMacSystemFont, Inter, "Segoe UI", Roboto, system-ui, sans-serif; letter-spacing: normal; }
+.ls-sheet * { letter-spacing: inherit; }
+
+/* Recipes and manuals: just the room, no filters around it. */
+body.lib-store-legacy :is(.catalog-sidebar, .library-discovery, .lib-bible-feature) { display: none !important; }
+body.lib-store-legacy :is(.catalog-search, .lib-entry-section, .lib-anchor, [data-room-extra]) { grid-column: 1 / -1; }

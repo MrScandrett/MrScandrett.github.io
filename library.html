@@ -2603,6 +2603,7 @@
     }
   </style>
   <link rel="stylesheet" href="assets/css/pages/library-shelves.css" />
+  <link rel="stylesheet" href="assets/css/pages/library-store.css" />
 </head>
 <body class="library-page library-catalog">
   <a class="skip-link" href="#main-content">Skip to content</a>
@@ -2692,16 +2693,19 @@
       </div>
       <p class="lib-empty-state" id="libEmptyState">Try a different keyword or <button type="button" class="lib-empty-clear" onclick="document.getElementById('librarySearchClear').click()">clear the search</button> to browse the current collection.</p>
     </div>
+    <!-- Storefront (assets/js/pages/library-store.js): genre shelves built from the catalogue below. -->
+    <div class="ls-store" id="libStore" aria-label="Browse books by genre"></div>
+    <button class="ls-legacy-back" id="libStoreBack" type="button">‹ All books</button>
     <aside class="catalog-sidebar" aria-label="Library filters">
       <details class="lib-reading-path" id="libGradeOptions" open>
-        <summary id="readingPathTitle">Reading grade <span class="catalog-selection" id="libSelectedGrade">Kindergarten</span></summary>
+        <summary id="readingPathTitle">Reading grade <span class="catalog-selection" id="libSelectedGrade">All grades</span></summary>
         <div class="lib-seg lib-grade-options" role="group" aria-labelledby="readingPathTitle">
-          <button type="button" data-grade="0-0" aria-pressed="true">Kindergarten</button>
+          <button type="button" data-grade="0-0" aria-pressed="false">Kindergarten</button>
           <button type="button" data-grade="1-2" aria-pressed="false">Grades 1–2</button>
           <button type="button" data-grade="3-5" aria-pressed="false">Grades 3–5</button>
           <button type="button" data-grade="6-8" aria-pressed="false">Grades 6–8</button>
           <button type="button" data-grade="9-12" aria-pressed="false">Grades 9–12</button>
-          <button type="button" data-grade="all" aria-pressed="false">Educator: all grades</button>
+          <button type="button" data-grade="all" aria-pressed="true">All grades</button>
         </div>
         <p id="libGradeStatus" role="status"></p>
         <details class="lib-reading-filters">
@@ -6482,9 +6486,9 @@
       gradeButtons.forEach(function (btn) {
         btn.addEventListener('click', function () { applyGrade(btn.dataset.grade); });
       });
-      var savedGrade = '0-0';
+      var savedGrade = 'all';
       readingDemand.addEventListener('change', function () {
-        applyGrade(document.documentElement.dataset.libraryGrade || '0-0');
+        applyGrade(document.documentElement.dataset.libraryGrade || 'all');
       });
 
       function popupActions(book) {
@@ -7046,5 +7050,6 @@
 
     }());
   </script>
+  <script src="assets/js/pages/library-store.js" defer></script>
 </body>
 </html>
