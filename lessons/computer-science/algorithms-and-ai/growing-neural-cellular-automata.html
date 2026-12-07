@@ -41,26 +41,72 @@
     <section class="section" id="lab">
       <div class="section-head">
         <h2>Lab 1: grow it, cut it, watch it heal</h2>
-        <p>Press <strong>Grow from one cell</strong>, wait for the lizard, then hurt it. Drag across it to take bites, or use the buttons. Every step, about half the cells (picked at random) update themselves.</p>
+        <p>Press <strong>Grow from one cell</strong> (or <strong>Fast-grow adult</strong>), then slice, bite, or reprogram it. Every step, about half the cells update using the same tiny neural network.</p>
       </div>
 
-      <div class="gnca-lab" data-gnca data-weights="../../../assets/data/nca/lizard-regenerating.json" data-memory-ignore>
-        <figure class="gnca-stage" data-present>
-          <canvas id="gnca-canvas" width="72" height="72" aria-label="The cellular automaton grid, 72 by 72 cells. Drag to erase cells." role="img"></canvas>
+      <div class="gnca-lab" data-gnca data-weights="../../../assets/data/nca/lizard-regenerating.json" data-present data-memory-ignore>
+        <div class="gnca-model-bar">
+          <div class="gnca-model-row">
+            <span class="gnca-bar-label">Organism</span>
+            <div class="gnca-pill-group" role="group" aria-label="Organism">
+              <button type="button" data-organism="lizard" aria-pressed="true">🦎 Lizard</button>
+              <button type="button" data-organism="butterfly" aria-pressed="false">🦋 Butterfly</button>
+              <button type="button" data-organism="ladybug" aria-pressed="false">🐞 Ladybug</button>
+              <button type="button" data-organism="fish" aria-pressed="false">🐠 Fish</button>
+              <button type="button" data-organism="smiley" aria-pressed="false">😀 Smiley</button>
+              <button type="button" data-organism="tree" aria-pressed="false">🎄 Tree</button>
+            </div>
+          </div>
+          <div class="gnca-model-row">
+            <span class="gnca-bar-label">Training rule</span>
+            <div class="gnca-pill-group" role="group" aria-label="Training experiment">
+              <button type="button" data-regime="growing" aria-pressed="false">Exp 1: Grow</button>
+              <button type="button" data-regime="persistent" aria-pressed="false">Exp 2: Persist</button>
+              <button type="button" data-regime="regenerating" aria-pressed="true">Exp 3: Regenerate</button>
+            </div>
+            <label class="gnca-morph-toggle"><input type="checkbox" id="gnca-morph" /> Keep cells when switching (reprogram DNA)</label>
+            <span class="gnca-rule-badge"><strong id="gnca-params">8,336</strong> weights · 48→128→16</span>
+          </div>
+        </div>
+
+        <figure class="gnca-stage">
+          <div class="gnca-views" role="group" aria-label="Canvas view">
+            <button type="button" data-view="rgb" aria-pressed="true">Organism</button>
+            <button type="button" data-view="activity" aria-pressed="false">Activity (Δ)</button>
+            <button type="button" data-view="alpha" aria-pressed="false">Alive mask</button>
+            <button type="button" data-view="hidden" aria-pressed="false">Hidden ch.</button>
+            <select id="gnca-view-ch" aria-label="Hidden channel" hidden></select>
+          </div>
+          <div class="gnca-canvas-wrap">
+            <canvas id="gnca-canvas" width="72" height="72" aria-label="The cellular automaton grid, 72 by 72 cells. Drag to erase cells." role="img"></canvas>
+            <canvas id="gnca-overlay" aria-hidden="true"></canvas>
+          </div>
+          <p class="gnca-legend" id="gnca-legend" hidden></p>
           <p class="gnca-status" id="gnca-status" aria-live="polite">Loading the published weights…</p>
+          <p class="gnca-inspect-jump" id="gnca-inspect-jump" hidden><span id="gnca-inspect-summary"></span> <a href="#cell">View cell inspector ↓</a></p>
         </figure>
 
         <div class="gnca-panel">
           <div class="gnca-readout" aria-live="off">
             <div><span>Step</span><strong id="gnca-steps">0</strong></div>
             <div><span>Living cells</span><strong id="gnca-alive">0</strong></div>
-            <div><span>Rule size</span><strong id="gnca-params">8,336</strong></div>
+            <div><span>Activity</span><strong id="gnca-activity">0.000</strong></div>
+            <div><span>Match</span><strong id="gnca-match">—</strong></div>
+          </div>
+
+          <div class="gnca-spark-wrap">
+            <div class="gnca-spark-head">
+              <span>Living cells &amp; activity over time</span>
+              <span class="gnca-spark-key"><i class="is-alive" aria-hidden="true"></i>Living <i class="is-act" aria-hidden="true"></i>Activity Δ</span>
+            </div>
+            <canvas id="gnca-spark" width="320" height="68" aria-label="Live chart of living cells and cell activity over time" role="img"></canvas>
           </div>
 
           <div class="gnca-row">
             <button type="button" id="gnca-play" aria-pressed="true">⏸ Pause</button>
             <button type="button" id="gnca-step">Step once</button>
             <button type="button" id="gnca-seed">🌱 Grow from one cell</button>
+            <button type="button" id="gnca-fast">⚡ Fast-grow adult</button>
           </div>
 
           <p class="gnca-label">Hurt it</p>
@@ -74,6 +120,12 @@
           <fieldset class="gnca-tools">
             <legend>Dragging on the grid</legend>
             <label><input type="radio" name="gnca-tool" value="bite" checked /> Bite (erase)</label>
+            <span class="gnca-brush-group" id="gnca-brush-group" role="group" aria-label="Bite brush size">
+              <button type="button" data-brush="2" aria-pressed="false" aria-label="Small bite brush">S</button>
+              <button type="button" data-brush="4" aria-pressed="true" aria-label="Medium bite brush">M</button>
+              <button type="button" data-brush="8" aria-pressed="false" aria-label="Large bite brush">L</button>
+            </span>
+            <label><input type="radio" name="gnca-tool" value="slice" /> Slice (drag a line)</label>
             <label><input type="radio" name="gnca-tool" value="inspect" /> Inspect a cell</label>
             <label><input type="radio" name="gnca-tool" value="seed" /> Plant a seed</label>
           </fieldset>
@@ -89,8 +141,9 @@
         <article class="card">
           <h3>Try it</h3>
           <ul>
-            <li>Bite off a leg. Count the steps until it is back. Is the regrown leg in the same place?</li>
-            <li>Cut it in half, then cut the other half off the survivor. How small a piece can still heal?</li>
+            <li>Bite off a leg or switch to <strong>Slice</strong> and drag diagonally across the body. Watch the <strong>Match</strong> readout climb back toward 100%.</li>
+            <li>Switch to <strong>Activity (Δ)</strong> view and cut the lizard in half: the healthy side stays dark while the wound edge glows white-hot as cells rebuild.</li>
+            <li>Check <strong>Keep cells when switching (reprogram DNA)</strong>, grow a lizard, then click <strong>Butterfly</strong>. Watch living lizard tissue morph straight into a butterfly.</li>
             <li>Set <strong>Fire rate</strong> to 100%, so every cell updates every step. The rule was trained at 50%. What happens?</li>
             <li>Turn its eyes 90° and press Grow. The rule was never shown a sideways lizard.</li>
           </ul>
@@ -133,11 +186,29 @@
       </div>
 
       <div class="gnca-inspect" id="gnca-inspect" data-memory-ignore>
-        <div class="gnca-inspect-empty" id="gnca-inspect-empty">Choose <strong>Inspect a cell</strong> in the lab and click a cell on the lizard.</div>
+        <div class="gnca-inspect-empty" id="gnca-inspect-empty">Choose <strong>Inspect a cell</strong> in the lab and click a cell on the organism.</div>
         <div class="gnca-inspect-body" id="gnca-inspect-body" hidden>
           <div class="gnca-eye">
             <div class="gnca-eye-box"><canvas id="gnca-eye" width="3" height="3" aria-label="The 3 by 3 neighbourhood the selected cell can see" role="img"></canvas></div>
+            <div class="gnca-nudge" role="group" aria-label="Nudge inspected cell">
+              <button type="button" data-nudge="-1,0" aria-label="Move inspected cell left">←</button>
+              <button type="button" data-nudge="0,-1" aria-label="Move inspected cell up">↑</button>
+              <button type="button" data-nudge="0,1" aria-label="Move inspected cell down">↓</button>
+              <button type="button" data-nudge="1,0" aria-label="Move inspected cell right">→</button>
+            </div>
             <p>Everything it can see. <span id="gnca-cell-pos"></span></p>
+            <div class="gnca-sobel">
+              <p class="gnca-sobel-title">Sobel perception: <strong id="gnca-sobel-ch">Alpha</strong></p>
+              <div class="gnca-sobel-row">
+                <canvas id="gnca-grad" width="72" height="72" aria-hidden="true"></canvas>
+                <dl class="gnca-sobel-vals">
+                  <div><dt>Self</dt><dd id="gnca-sobel-self">0.00</dd></div>
+                  <div><dt>Sobel-X</dt><dd id="gnca-sobel-gx">0.00</dd></div>
+                  <div><dt>Sobel-Y</dt><dd id="gnca-sobel-gy">0.00</dd></div>
+                </dl>
+              </div>
+              <p class="gnca-note">Click any row in "Its 16 numbers" to inspect its gradient.</p>
+            </div>
           </div>
           <div class="gnca-flow">
             <div class="gnca-flow-col">
@@ -169,12 +240,20 @@
         <article class="card">
           <h3>Predict first</h3>
           <label class="gnca-predict">What will 64 scattered pixels turn into, and why?
-            <textarea rows="3" placeholder="My prediction…"></textarea>
+            <textarea id="gnca-pred-64" rows="3" placeholder="My prediction…"></textarea>
           </label>
           <label class="gnca-predict">Now predict the opposite experiment: keep every pixel's colour but wipe the 12 hidden numbers.
-            <textarea rows="3" placeholder="My prediction…"></textarea>
+            <textarea id="gnca-pred-wipe" rows="3" placeholder="My prediction…"></textarea>
           </label>
-          <p>Then try both in the lab with <strong>Keep only 64 pixels</strong> and <strong>Wipe the hidden memory</strong>. Slide <strong>Pixels kept</strong> down to 16, 4, 1.</p>
+          <div class="gnca-pred-bar">
+            <span id="gnca-pred-saved" aria-live="polite">Saved locally in this browser</span>
+            <button type="button" id="gnca-pred-clear">Clear notes</button>
+          </div>
+          <div class="gnca-pred-actions">
+            <button type="button" id="gnca-run-64">Run 64-pixel test in Lab 1 ↑</button>
+            <button type="button" id="gnca-run-wipe">Run memory-wipe test in Lab 1 ↑</button>
+          </div>
+          <p>Or slide <strong>Pixels kept</strong> down to 16, 4, or 1 in Lab 1.</p>
         </article>
         <article class="card">
           <h3>What we found</h3>
@@ -205,11 +284,11 @@
           <figcaption>Same colours, hidden channels wiped, 300 steps later: two lizards grown into each other. Losing your sense of place is worse than losing half your body.</figcaption>
         </figure>
       </div>
-      <p class="gnca-credit" data-no-glossary>Frames rendered by this site from the published Growing Neural Cellular Automata weights (Google Research, Apache 2.0). The lizard target is Noto Color Emoji U+1F98E (Google, Apache 2.0).</p>
+      <p class="gnca-credit" data-no-glossary>Frames and live organisms run the 8 published Growing Neural Cellular Automata weight sets from Google Research (Apache 2.0). Target icons are Noto Color Emoji (Google, Apache 2.0).</p>
 
       <div class="gnca-hidden-wrap" data-memory-ignore>
         <h3>The 12 hidden channels, live</h3>
-        <p>These are the numbers no human named. Orange is positive, blue negative. Watch them during growth: some light up the head end, some the tail, some only the edges. Together they act like a coordinate system the cells invented for themselves.</p>
+        <p>These are the numbers no human named. Orange is positive, blue negative. Watch them during growth, or click any channel to open it full-size in Lab 1.</p>
         <div class="gnca-hidden" id="gnca-hidden"></div>
       </div>
     </section>
@@ -224,16 +303,19 @@
           <h3>Experiment 1: grow</h3>
           <p>Start from one seed cell, run 64 to 96 steps, then compare the picture with the lizard emoji. The error, pixel by pixel, is the <strong>loss</strong>. Nudge all 8,336 weights to shrink it. Repeat 8,000 times.</p>
           <p class="gnca-note">Result: a lizard around step 80 that then falls apart or keeps growing past its outline.</p>
+          <button type="button" class="gnca-try-btn" data-try-regime="growing">Try Exp 1 in the lab ↑</button>
         </article>
         <article class="card">
           <h3>Experiment 2: persist</h3>
           <p>Keep a <strong>pool</strong> of earlier results and start some training runs from them instead of from a seed. Now the rule is punished if a finished lizard drifts, so it learns to grow <em>and then stop</em>.</p>
           <p class="gnca-note">Result: a stable lizard, a dynamic equilibrium the paper calls an attractor.</p>
+          <button type="button" class="gnca-try-btn" data-try-regime="persistent">Try Exp 2 in the lab ↑</button>
         </article>
         <article class="card">
           <h3>Experiment 3: regenerate</h3>
-          <p>Before some training runs, erase a random circle of the pool's lizards. The rule must fix the wound to score well. This is the version in our lab.</p>
+          <p>Before some training runs, erase a random circle of the pool's lizards. The rule must fix the wound to score well. This is the default version in our lab.</p>
           <p class="gnca-note">Result: a rule that heals damage it has never seen, including straight cuts.</p>
+          <button type="button" class="gnca-try-btn" data-try-regime="regenerating">Try Exp 3 in the lab ↑</button>
         </article>
       </div>
       <div class="columns">
@@ -253,11 +335,43 @@
       <div class="columns">
         <article class="card">
           <h3>Check your understanding</h3>
-          <ol>
-            <li>How many numbers does one cell perceive, and where does each come from?</li>
-            <li>Why can't the shape of the lizard be stored in any one cell's 16 numbers?</li>
-            <li>Why did the authors make cells fire at random instead of all together?</li>
-            <li>What did the "pool" trick change about what the rule was rewarded for?</li>
+          <ol class="gnca-quiz" id="gnca-quiz">
+            <li data-quiz="0" data-answer="1">
+              <p class="gnca-quiz-q">How many numbers does one cell perceive each step, and where do they come from?</p>
+              <div class="gnca-quiz-opts">
+                <button type="button" data-choice="0">16 numbers — its own R, G, B, Alpha, and 12 hidden values.</button>
+                <button type="button" data-choice="1">48 numbers — its own 16 values plus Sobel-X and Sobel-Y gradients for each channel.</button>
+                <button type="button" data-choice="2">128 numbers — one input from every cell in the entire 72 × 72 grid.</button>
+              </div>
+              <p class="gnca-quiz-fb" aria-live="polite" hidden></p>
+            </li>
+            <li data-quiz="1" data-answer="2">
+              <p class="gnca-quiz-q">Why can 64 scattered pixels still regrow the whole organism?</p>
+              <div class="gnca-quiz-opts">
+                <button type="button" data-choice="0">The 64 pixels triangulate their grid coordinates and look up a hidden blueprint image.</button>
+                <button type="button" data-choice="1">Empty cells remember what colour used to sit on top of them.</button>
+                <button type="button" data-choice="2">Every living cell runs a full copy of the 8,336-weight rule, so any survivor is a viable seed.</button>
+              </div>
+              <p class="gnca-quiz-fb" aria-live="polite" hidden></p>
+            </li>
+            <li data-quiz="2" data-answer="0">
+              <p class="gnca-quiz-q">Why did the authors make cells fire at random (50% per step) instead of all together?</p>
+              <div class="gnca-quiz-opts">
+                <button type="button" data-choice="0">To remove any global clock so the learned rule stays robust when cells update asynchronously.</button>
+                <button type="button" data-choice="1">Because graphics cards can only update half a canvas at a time.</button>
+                <button type="button" data-choice="2">To cut the number of weights in the neural network in half.</button>
+              </div>
+              <p class="gnca-quiz-fb" aria-live="polite" hidden></p>
+            </li>
+            <li data-quiz="3" data-answer="1">
+              <p class="gnca-quiz-q">What did the training "pool" in Experiment 2 change about what the rule learned?</p>
+              <div class="gnca-quiz-opts">
+                <button type="button" data-choice="0">It taught the rule to grow twice as fast by skipping hidden channels.</button>
+                <button type="button" data-choice="1">It rewarded staying stable after reaching the target shape, turning the lizard into an attractor.</button>
+                <button type="button" data-choice="2">It allowed cells to see across the entire grid instead of just 8 neighbours.</button>
+              </div>
+              <p class="gnca-quiz-fb" aria-live="polite" hidden></p>
+            </li>
           </ol>
         </article>
         <article class="card">
@@ -276,7 +390,7 @@
       <article class="card">
         <ul class="rhythm">
           <li><span>2020</span><strong>Mordvintsev, A., Randazzo, E., Niklasson, E., &amp; Levin, M. "Growing Neural Cellular Automata." Distill, 2020. doi:10.23915/distill.00023. distill.pub/2020/growing-ca</strong></li>
-          <li><span>Code</span><strong>google-research/self-organising-systems on GitHub (Apache 2.0). The lab's weights are the "regenerating" lizard, run 0, from assets/growing_ca/models.zip at commit 3d5547c, unchanged.</strong></li>
+          <li><span>Code</span><strong>google-research/self-organising-systems on GitHub (Apache 2.0). All 8 weight sets (lizard Exp 1–3 plus butterfly, ladybug, fish, smiley, and tree) are extracted from assets/growing_ca/models.zip at commit 3d5547c, run 0, unchanged.</strong></li>
           <li><span>1952</span><strong>Turing, A. M. "The Chemical Basis of Morphogenesis." Philosophical Transactions of the Royal Society B 237: 37–72. The first mathematical model of how identical cells could make a pattern.</strong></li>
           <li><span>1970</span><strong>Gardner, M. "The fantastic combinations of John Conway's new solitaire game 'life'." Scientific American 223 (4): 120–123.</strong></li>
           <li><span>2021</span><strong>Levin, M. "Bioelectric signaling: Reprogrammable circuits underlying embryogenesis, regeneration, and cancer." Cell 184 (8): 1971–1989.</strong></li>

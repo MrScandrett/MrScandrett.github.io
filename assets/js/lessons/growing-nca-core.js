@@ -78,12 +78,14 @@
     var x = new Float32Array(cells * CH);
     var next = new Float32Array(cells * CH);
     var preLife = new Uint8Array(cells);
+    var postLife = new Uint8Array(cells);
+    var activity = new Float32Array(cells);
     var percep = new Float32Array(PER);
     var hidden = new Float32Array(HID);
     var delta = new Float32Array(CH);
     var random = opts.random || rng(opts.seed || 1);
     var W1 = weights.w1, B1 = weights.b1, W2 = weights.w2, B2 = weights.b2;
-    var ca = { size: N, channels: CH, state: x, steps: 0, angle: 0, fireRate: 0.5 };
+    var ca = { size: N, channels: CH, state: x, activity: activity, steps: 0, angle: 0, fireRate: 0.5 };
 
     function aliveMask(src, out) {
       for (var y = 0; y < N; y++) {
@@ -105,11 +107,26 @@
     }
 
     // The 48 numbers cell (cx, cy) perceives. Zero padding outside the grid, like TF 'SAME'.
-    function perceive(cx, cy, out) {
+    function perceive(cx, cy, out, cosA, sinA) {
       out = out || new Float32Array(PER);
-      var c = Math.cos(ca.angle), s = Math.sin(ca.angle);
-      for (var ch = 0; ch < CH; ch++) {
-        var gx = 0, gy = 0;
+      var c = cosA == null ? Math.cos(ca.angle) : cosA;
+      var s = sinA == null ? Math.sin(ca.angle) : sinA;
+      if (cx > 0 && cx < N - 1 && cy > 0 && cy < N - 1) {
+        var rowPrev = (cy - 1) * N, rowCurr = cy * N, rowNext = (cy + 1) * N;
+        var nNW = (rowPrev + cx - 1) * CH, nN = (rowPrev + cx) * CH, nNE = (rowPrev + cx + 1) * CH;
+        var nW = (rowCurr + cx - 1) * CH, nC = (rowCurr + cx) * CH, nE = (rowCurr + cx + 1) * CH;
+        var nSW = (rowNext + cx - 1) * CH, nS = (rowNext + cx) * CH, nSE = (rowNext + cx + 1) * CH;
+        for (var ch = 0; ch < CH; ch++) {
+          var gx = 0.125 * (x[nNE + ch] - x[nNW + ch] + x[nSE + ch] - x[nSW + ch]) + 0.25 * (x[nE + ch] - x[nW + ch]);
+          var gy = 0.125 * (x[nSW + ch] - x[nNW + ch] + x[nSE + ch] - x[nNE + ch]) + 0.25 * (x[nS + ch] - x[nN + ch]);
+          out[ch * 3] = x[nC + ch];
+          out[ch * 3 + 1] = c * gx - s * gy;
+          out[ch * 3 + 2] = s * gx + c * gy;
+        }
+        return out;
+      }
+      for (var ch2 = 0; ch2 < CH; ch2++) {
+        var gx2 = 0, gy2 = 0;
         for (var ky = -1; ky <= 1; ky++) {
           var yy = cy + ky;
           if (yy < 0 || yy >= N) continue;
@@ -118,7 +135,7 @@
             var xn = cx + kx;
             if (xn < 0 || xn >= N) continue;
             // Sobel-x / 8: [[-1,0,1],[-2,0,2],[-1,0,1]] / 8
-            gx += kx * (ky === 0 ? 0.25 : 0.125) * x[(yy * N + xn) * CH + ch];
+            gx2 += kx * (ky === 0 ? 0.25 : 0.125) * x[(yy * N + xn) * CH + ch2];
           }
         }
         for (var kx2 = -1; kx2 <= 1; kx2++) {
@@ -128,12 +145,12 @@
             var yy2 = cy + ky2;
             if (yy2 < 0 || yy2 >= N) continue;
             // Sobel-y / 8 is the transpose
-            gy += ky2 * (kx2 === 0 ? 0.25 : 0.125) * x[(yy2 * N + xn2) * CH + ch];
+            gy2 += ky2 * (kx2 === 0 ? 0.25 : 0.125) * x[(yy2 * N + xn2) * CH + ch2];
           }
         }
-        out[ch * 3] = x[(cy * N + cx) * CH + ch];
-        out[ch * 3 + 1] = c * gx - s * gy;
-        out[ch * 3 + 2] = s * gx + c * gy;
+        out[ch2 * 3] = x[(cy * N + cx) * CH + ch2];
+        out[ch2 * 3 + 1] = c * gx2 - s * gy2;
+        out[ch2 * 3 + 2] = s * gx2 + c * gy2;
       }
       return out;
     }
@@ -161,35 +178,53 @@
     ca.step = function () {
       aliveMask(x, preLife);
       var fire = ca.fireRate;
+      var cosA = Math.cos(ca.angle), sinA = Math.sin(ca.angle);
       for (var i = 0; i < cells; i++) {
         var base = i * CH;
         if (!preLife[i]) {
           for (var z = 0; z < CH; z++) next[base + z] = 0;
+          activity[i] = 0;
           continue;
         }
         if (random() >= fire) {
           for (var k = 0; k < CH; k++) next[base + k] = x[base + k];
+          activity[i] *= 0.88;
           continue;
         }
-        perceive(i % N, (i / N) | 0, percep);
+        perceive(i % N, (i / N) | 0, percep, cosA, sinA);
         think(percep, delta);
-        for (var c = 0; c < CH; c++) next[base + c] = x[base + c] + delta[c];
+        var act = 0;
+        for (var c = 0; c < CH; c++) {
+          var d = delta[c];
+          next[base + c] = x[base + c] + d;
+          act += d < 0 ? -d : d;
+        }
+        activity[i] = act / CH;
       }
       // A cell must be alive before and after the update.
-      var postLife = aliveMask(next, new Uint8Array(cells));
+      aliveMask(next, postLife);
       for (var j = 0; j < cells; j++) {
         if (preLife[j] && postLife[j]) continue;
         var b = j * CH;
         for (var q = 0; q < CH; q++) next[b + q] = 0;
+        activity[j] = 0;
       }
       x.set(next);
       ca.steps++;
       return ca;
     };
 
+    // Swap learned rule weights in place without clearing cells (genetic reprogramming).
+    ca.setWeights = function (newWeights) {
+      W1 = newWeights.w1; B1 = newWeights.b1;
+      W2 = newWeights.w2; B2 = newWeights.b2;
+      return ca;
+    };
+
     // One living cell in the middle: alpha and every hidden channel = 1, colour 0.
     ca.seed = function (sx, sy) {
       x.fill(0);
+      activity.fill(0);
       var cx = sx == null ? N >> 1 : sx, cy = sy == null ? N >> 1 : sy;
       for (var c = 3; c < CH; c++) x[(cy * N + cx) * CH + c] = 1;
       ca.steps = 0;
@@ -203,9 +238,10 @@
         for (var xx = Math.max(0, Math.floor(cx - r)); xx <= Math.min(N - 1, Math.ceil(cx + r)); xx++) {
           var dx = xx - cx, dy = y - cy;
           if (dx * dx + dy * dy > r2) continue;
-          var b = (y * N + xx) * CH;
+          var idx = y * N + xx, b = idx * CH;
           if (x[b + 3] > ALIVE) n++;
           for (var c = 0; c < CH; c++) x[b + c] = 0;
+          activity[idx] = 0;
         }
       }
       return n;
@@ -218,11 +254,39 @@
         for (var xx = 0; xx < N; xx++) {
           var kill = side === 'left' ? xx < mid : side === 'right' ? xx >= mid : side === 'top' ? y < mid : y >= mid;
           if (!kill) continue;
-          var b = (y * N + xx) * CH;
+          var idx = y * N + xx, b = idx * CH;
           for (var c = 0; c < CH; c++) x[b + c] = 0;
+          activity[idx] = 0;
         }
       }
       return ca;
+    };
+
+    // Slice along an arbitrary line segment (x0,y0) -> (x1,y1), removing the smaller half of living cells.
+    ca.cutLine = function (x0, y0, x1, y1) {
+      var dx = x1 - x0, dy = y1 - y0;
+      if (dx * dx + dy * dy < 1) return 0;
+      var posAlive = 0, negAlive = 0;
+      for (var y = 0; y < N; y++) {
+        for (var xx = 0; xx < N; xx++) {
+          if (x[(y * N + xx) * CH + 3] <= ALIVE) continue;
+          var cross = dx * (y - y0) - dy * (xx - x0);
+          if (cross >= 0) posAlive++; else negAlive++;
+        }
+      }
+      var killPos = posAlive < negAlive;
+      var removed = 0;
+      for (var yy = 0; yy < N; yy++) {
+        for (var x2 = 0; x2 < N; x2++) {
+          var cr = dx * (yy - y0) - dy * (x2 - x0);
+          if ((cr >= 0) !== killPos) continue;
+          var idx = yy * N + x2, b = idx * CH;
+          if (x[b + 3] > ALIVE) removed++;
+          for (var c = 0; c < CH; c++) x[b + c] = 0;
+          activity[idx] = 0;
+        }
+      }
+      return removed;
     };
 
     // Keep `count` random mature cells (alpha > 0.1) with all 16 channels; zero the rest.
@@ -240,6 +304,7 @@
         if (keep[q]) continue;
         var b = q * CH;
         for (var c = 0; c < CH; c++) x[b + c] = 0;
+        activity[q] = 0;
       }
       return Math.min(count, alive.length);
     };
@@ -258,6 +323,32 @@
       return n;
     };
 
+    ca.meanActivity = function () {
+      var sum = 0, n = 0;
+      for (var i = 0; i < cells; i++) {
+        if (x[i * CH + 3] > ALIVE) { sum += activity[i]; n++; }
+      }
+      return n ? sum / n : 0;
+    };
+
+    // Visible RGBA similarity (0..100%) compared to a reference state over living union cells.
+    ca.visibleSimilarity = function (refState) {
+      if (!refState || refState.length !== x.length) return 0;
+      var sum = 0, count = 0;
+      for (var i = 0; i < cells; i++) {
+        var b = i * CH;
+        if (x[b + 3] <= ALIVE && refState[b + 3] <= ALIVE) continue;
+        for (var c = 0; c < 4; c++) {
+          var d = x[b + c] - refState[b + c];
+          sum += d * d;
+        }
+        count++;
+      }
+      if (!count) return 0;
+      var rmse = Math.sqrt(sum / (count * 4));
+      return Math.max(0, Math.min(100, (1 - rmse) * 100));
+    };
+
     // RGBA bytes (length N*N*4). The colour channels are premultiplied by alpha, as trained;
     // writing rgb/alpha with alpha lets the canvas composite the creature onto any background.
     ca.paint = function (rgba) {
@@ -273,6 +364,48 @@
           rgba[o + c] = (u > 1 ? 1 : u) * 255;
         }
         rgba[o + 3] = a * 255;
+      }
+      return rgba;
+    };
+
+    // Thermal heatmap of smoothed cell update magnitude (activity) over living cells.
+    ca.paintActivity = function (rgba, scale) {
+      var S = scale || 0.04;
+      for (var i = 0; i < cells; i++) {
+        var a = x[i * CH + 3], act = activity[i], o = i * 4;
+        if (a <= 0.004 && act <= 0) { rgba[o] = rgba[o + 1] = rgba[o + 2] = rgba[o + 3] = 0; continue; }
+        var t = Math.min(1, Math.sqrt(Math.max(0, act) / S));
+        if (a <= ALIVE && t < 0.08) { rgba[o] = rgba[o + 1] = rgba[o + 2] = rgba[o + 3] = 0; continue; }
+        if (t < 0.5) {
+          var k = t * 2;
+          rgba[o] = 28 + 205 * k;
+          rgba[o + 1] = 44 + 74 * k;
+          rgba[o + 2] = 92 - 62 * k;
+        } else {
+          var k2 = (t - 0.5) * 2;
+          rgba[o] = 233 + 22 * k2;
+          rgba[o + 1] = 118 + 132 * k2;
+          rgba[o + 2] = 30 + 185 * k2;
+        }
+        rgba[o + 3] = Math.max(a > ALIVE ? 155 : 0, Math.min(255, 110 + 145 * t));
+      }
+      return rgba;
+    };
+
+    // Alive mask: living cells (alpha > 0.1) in bright emerald-cyan, sub-threshold halo faint.
+    ca.paintAlpha = function (rgba) {
+      for (var i = 0; i < cells; i++) {
+        var a = x[i * CH + 3], o = i * 4;
+        if (a <= 0.004) { rgba[o] = rgba[o + 1] = rgba[o + 2] = rgba[o + 3] = 0; continue; }
+        if (a > ALIVE) {
+          var k = Math.min(1, (a - ALIVE) / (1 - ALIVE));
+          rgba[o] = 24 + 34 * k;
+          rgba[o + 1] = 175 + 65 * k;
+          rgba[o + 2] = 140 + 45 * k;
+          rgba[o + 3] = 190 + 65 * k;
+        } else {
+          rgba[o] = 110; rgba[o + 1] = 140; rgba[o + 2] = 165; rgba[o + 3] = 95;
+        }
       }
       return rgba;
     };
@@ -303,8 +436,13 @@
       return { state: self, perception: p, hidden: h, update: d, activeNeurons: active };
     };
 
-    ca.snapshot = function () { return { state: x.slice(), steps: ca.steps }; };
-    ca.restore = function (snap) { x.set(snap.state); ca.steps = snap.steps; return ca; };
+    ca.snapshot = function () { return { state: x.slice(), activity: activity.slice(), steps: ca.steps }; };
+    ca.restore = function (snap) {
+      x.set(snap.state);
+      if (snap.activity) activity.set(snap.activity); else activity.fill(0);
+      ca.steps = snap.steps;
+      return ca;
+    };
 
     return ca;
   }
