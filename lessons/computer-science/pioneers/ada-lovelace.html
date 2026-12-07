@@ -76,47 +76,35 @@
         <section id="al-panel-engine" class="al-mode-panel" role="tabpanel" aria-labelledby="al-tab-engine" data-al-panel="engine">
           <div class="al-engine-grid">
             <div class="al-stage-col">
-              <div class="al-toolbar" role="group" aria-label="Analytical Engine controls">
+              <div class="al-toolbar al-toolbar--compact" role="group" aria-label="Analytical Engine controls">
                 <label for="al-preset-select">
                   <span>Program</span>
                   <select id="al-preset-select" class="al-select" aria-label="Choose Analytical Engine program"></select>
                 </label>
+                <div class="al-transport-group" role="group" aria-label="Playback stepping">
+                  <button type="button" id="al-back" class="al-btn al-icon-btn" title="Step back (Left arrow)" aria-label="Step back">&#9664;</button>
+                  <button type="button" id="al-play" class="al-btn al-btn--primary" aria-pressed="false" title="Play or pause (Space)">Play</button>
+                  <button type="button" id="al-next" class="al-btn" title="Step forward (Right arrow)">Step</button>
+                  <button type="button" id="al-reset" class="al-btn al-icon-btn" title="Reset (R)" aria-label="Reset">&#8634;</button>
+                </div>
                 <button type="button" id="al-bug-toggle" class="al-btn al-btn--bug" aria-pressed="false" title="Inject the historic 1843 Operation 4 printing typo (V5 / V4)">1843 Op 4 Bug: Off</button>
-                <button type="button" id="al-back" class="al-btn" title="Step back">Back</button>
-                <button type="button" id="al-play" class="al-btn al-btn--primary" aria-pressed="false" title="Play or pause (Space)">Play</button>
-                <button type="button" id="al-next" class="al-btn" title="Step forward">Step</button>
-                <button type="button" id="al-reset" class="al-btn" title="Reset (R)">Reset</button>
-                <label for="al-speed-select">
-                  <span>Speed</span>
-                  <select id="al-speed-select" class="al-select" aria-label="Playback speed">
-                    <option value="1">Slow</option>
-                    <option value="2" selected>Normal</option>
-                    <option value="3">Fast</option>
-                    <option value="4">Quick</option>
-                  </select>
-                </label>
-                <button type="button" id="al-sound-toggle" class="al-btn" aria-pressed="false">Sound FX: Off</button>
+                <select id="al-speed-select" class="al-select" aria-label="Playback speed" title="Playback speed">
+                  <option value="1">0.5&times;</option>
+                  <option value="2" selected>1&times;</option>
+                  <option value="3">2&times;</option>
+                  <option value="4">4&times;</option>
+                </select>
+                <button type="button" id="al-sound-toggle" class="al-btn al-icon-btn" aria-pressed="false" title="Toggle sound effects" aria-label="Toggle sound effects">&#128264;</button>
               </div>
 
               <div class="al-canvas-shell">
                 <canvas id="al-engine-canvas" tabindex="0" aria-label="Analytical Engine Store columns and Mill arithmetic visualization. Use Space to play or pause, arrow keys to step, R to reset."></canvas>
-                <div class="al-canvas-hud" aria-hidden="true">
-                  <span id="al-hud-left" class="al-hud-pill">1843 Note G &middot; n = 1</span>
-                  <span id="al-hud-right" class="al-hud-pill">Exact Fractions</span>
-                </div>
               </div>
 
               <div class="al-scrubber-row">
                 <label for="al-seek">Scrub</label>
                 <input id="al-seek" type="range" min="1" max="10" value="1" />
-                <span>Keys: Space / &larr; &rarr; / R</span>
-              </div>
-
-              <div class="al-telemetry-strip" aria-label="Current instruction telemetry">
-                <div class="al-stat"><span class="al-stat-label">Step</span><span class="al-stat-val" id="al-stat-step">1 / 10</span></div>
-                <div class="al-stat"><span class="al-stat-label">Operation</span><span class="al-stat-val" id="al-stat-op">Setup</span></div>
-                <div class="al-stat"><span class="al-stat-label">Reading</span><span class="al-stat-val" id="al-stat-read">&mdash;</span></div>
-                <div class="al-stat"><span class="al-stat-label">Writing</span><span class="al-stat-val" id="al-stat-write">V1, V2, V3</span></div>
+                <span id="al-step-readout" class="al-step-readout">Step 1 / 10</span>
               </div>
             </div>
 
@@ -246,6 +234,10 @@
                 </select>
                 <button type="submit" class="al-btn al-btn--brass">+ Add Card</button>
               </form>
+
+              <div class="al-deck-stage">
+                <canvas id="al-deck-canvas" aria-label="Live Analytical Engine card reader and Mill animating the current operation card"></canvas>
+              </div>
             </div>
 
             <div class="al-cards-right">
@@ -276,10 +268,18 @@
 
               <div id="al-deck-status" class="al-narration-text" role="status" aria-live="polite"></div>
 
-              <div id="al-deck-list" class="al-deck-list" aria-label="Program card sequence"></div>
+              <div class="al-subtabs" role="tablist" aria-label="Card deck views">
+                <button type="button" class="al-subtab is-active" role="tab" aria-selected="true" data-al-deck-tab="deck">Card Deck</button>
+                <button type="button" class="al-subtab" role="tab" aria-selected="false" data-al-deck-tab="python">Python Equivalent</button>
+              </div>
 
-              <div class="al-inspector-body" style="flex:1 1 auto;">
-                <pre class="al-code-pre"><code id="al-deck-python"></code></pre>
+              <div class="al-inspector-body" style="flex:1 1 0;">
+                <div class="al-subpanel" data-al-deck-panel="deck">
+                  <div id="al-deck-list" class="al-deck-list" aria-label="Program card sequence"></div>
+                </div>
+                <div class="al-subpanel" data-al-deck-panel="python" hidden>
+                  <pre class="al-code-pre"><code id="al-deck-python"></code></pre>
+                </div>
               </div>
             </div>
           </div>

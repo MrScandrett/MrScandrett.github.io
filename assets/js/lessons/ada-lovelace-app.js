@@ -130,6 +130,12 @@ import {
   challengePill?.addEventListener('click', () => toggleChallengesDrawer());
   challengeCloseBtn?.addEventListener('click', () => toggleChallengesDrawer(false));
 
+  function resizeAllCanvases() {
+    engineSim2d?.resize();
+    deckSim2d?.resize();
+    loomSim2d?.resize();
+  }
+
   function switchModeTab(tabId) {
     activeTab = tabId;
     modeTabs.forEach((btn) => {
@@ -144,11 +150,14 @@ import {
     if (tabId !== 'engine') pauseEngine();
     if (tabId !== 'loom') stopLoomPlayback();
     requestAnimationFrame(() => {
-      engineSim2d?.resize();
-      loomSim2d?.resize();
+      resizeAllCanvases();
       window.dispatchEvent(new Event('resize'));
     });
   }
+
+  document.addEventListener('creation-app-resize', () => {
+    requestAnimationFrame(resizeAllCanvases);
+  });
 
   modeTabs.forEach((btn, idx) => {
     btn.addEventListener('click', () => switchModeTab(btn.dataset.alTab));
@@ -179,6 +188,7 @@ import {
   const soundBtn = document.getElementById('al-sound-toggle');
   const seekSlider = document.getElementById('al-seek');
 
+  const stepReadout = document.getElementById('al-step-readout');
   const hudLeft = document.getElementById('al-hud-left');
   const hudRight = document.getElementById('al-hud-right');
   const statStep = document.getElementById('al-stat-step');
@@ -208,6 +218,9 @@ import {
   let gearAngle = 0;
   let transitionStart = -Infinity;
   let engineSim2d = null;
+  let deckSim2d = null;
+  let colHitboxes = [];
+  let hoveredColId = null;
 
   if (presetSelect) {
     PRESET_ORDER.forEach((id) => {
@@ -341,11 +354,50 @@ import {
     });
   }
 
+  function drawSpurGear(ctx, cx, cy, r, teeth, angle, fillCol, strokeCol) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(angle);
+    ctx.fillStyle = fillCol;
+    ctx.strokeStyle = strokeCol;
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    for (let t = 0; t < teeth; t++) {
+      const a0 = (t * Math.PI * 2) / teeth;
+      const a1 = a0 + (Math.PI * 2) / (teeth * 4);
+      const a2 = a0 + (Math.PI * 2) / (teeth * 2);
+      const a3 = a0 + (Math.PI * 6) / (teeth * 4);
+      if (t === 0) ctx.moveTo(Math.cos(a0) * (r - 3), Math.sin(a0) * (r - 3));
+      ctx.lineTo(Math.cos(a1) * (r + 2.5), Math.sin(a1) * (r + 2.5));
+      ctx.lineTo(Math.cos(a2) * (r + 2.5), Math.sin(a2) * (r + 2.5));
+      ctx.lineTo(Math.cos(a3) * (r - 3), Math.sin(a3) * (r - 3));
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.42, 0, Math.PI * 2);
+    ctx.fillStyle = '#16110a';
+    ctx.fill();
+    ctx.stroke();
+
+    for (let s = 0; s < 4; s++) {
+      const sa = (s * Math.PI) / 2;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(sa) * (r * 0.42), Math.sin(sa) * (r * 0.42));
+      ctx.lineTo(Math.cos(sa) * (r - 3.5), Math.sin(sa) * (r - 3.5));
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   function drawEngineFrame() {
     if (!engineCanvas) return;
     const ctx = engineCanvas.getContext('2d');
     const W = engineSim2d ? engineSim2d.width : engineCanvas.clientWidth || 680;
-    const H = engineSim2d ? engineSim2d.height : engineCanvas.clientHeight || 340;
+    const H = engineSim2d ? engineSim2d.height : engineCanvas.clientHeight || 360;
+    if (W < 40 || H < 40) return;
     if (!engineSim2d) {
       engineCanvas.width = W;
       engineCanvas.height = H;
@@ -357,51 +409,87 @@ import {
     const nCols = cols.length;
 
     const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
-    bgGrad.addColorStop(0, '#21190f');
-    bgGrad.addColorStop(1, '#0e0b08');
+    bgGrad.addColorStop(0, '#22190e');
+    bgGrad.addColorStop(1, '#0d0a07');
     ctx.fillStyle = bgGrad;
     ctx.fillRect(0, 0, W, H);
 
-    // 1. Punched Card Reader Bar (top)
+    // Subtle mechanical blueprint framing lines
+    ctx.strokeStyle = 'rgba(251, 191, 36, 0.06)';
+    ctx.lineWidth = 1;
+    for (let y = 32; y < H; y += 36) {
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(W, y);
+      ctx.stroke();
+    }
+
+    // 1. Jacquard Operation Card Carriage (top)
     const padX = W < 440 ? 8 : 14;
-    const cardY = 34;
-    const cardH = 34;
+    const cardY = 10;
+    const cardH = 38;
+    const animT = prefersReducedMotion()
+      ? 1
+      : Math.min(1, (performance.now() - transitionStart) / 550);
+
+    // Brass guide rails behind card
+    ctx.fillStyle = '#785520';
+    ctx.fillRect(padX - 4, cardY + 5, 4, cardH - 10);
+    ctx.fillRect(W - padX, cardY + 5, 4, cardH - 10);
+
     ctx.fillStyle = step.bugActive ? '#fde2e4' : '#f4e6c7';
     ctx.beginPath();
     ctx.roundRect(padX, cardY, W - padX * 2, cardH, 6);
     ctx.fill();
     ctx.strokeStyle = step.bugActive ? '#be123c' : '#a16207';
-    ctx.lineWidth = 1.5;
+    ctx.lineWidth = 1.6;
     ctx.stroke();
 
-    // Decorative punched card notches along left edge
-    ctx.fillStyle = '#1c1306';
+    // Sprocket punch holes along left & right edges
+    ctx.fillStyle = '#291a05';
     for (let h = 0; h < 3; h++) {
       ctx.beginPath();
-      ctx.arc(padX + 14 + (h % 2) * 9, cardY + 10 + h * 7, 2.3, 0, Math.PI * 2);
+      ctx.arc(padX + 12 + (h % 2) * 8, cardY + 11 + h * 8, 2.2, 0, Math.PI * 2);
+      ctx.arc(W - padX - 12 - (h % 2) * 8, cardY + 11 + h * 8, 2.2, 0, Math.PI * 2);
       ctx.fill();
     }
 
-    ctx.fillStyle = step.bugActive ? '#881337' : '#291a05';
-    ctx.font = `700 ${W < 500 ? 11 : 12.5}px ui-monospace, Menlo, monospace`;
+    // Integrated status pill on right inside card carriage
+    const badgeW = W < 480 ? 86 : 114;
+    const badgeX = W - padX - 28 - badgeW;
+    ctx.fillStyle = step.bugActive || injectOp4Bug ? '#9f1239' : '#0f5952';
+    ctx.beginPath();
+    ctx.roundRect(badgeX, cardY + 8, badgeW, cardH - 16, 10);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '700 9px ui-monospace, monospace';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
+    ctx.fillText(
+      step.bugActive || injectOp4Bug ? `n=${step.n} · OP 4 BUG` : `n=${step.n} · EXACT`,
+      badgeX + badgeW / 2,
+      cardY + cardH / 2,
+      badgeW - 8,
+    );
+
+    ctx.fillStyle = step.bugActive ? '#881337' : '#291a05';
+    ctx.font = `800 ${W < 500 ? 10.5 : 12}px ui-monospace, Menlo, monospace`;
+    ctx.textAlign = 'left';
     const cardLabel = step.opNum === 0
       ? step.cardText
       : `OP ${step.opNum} (${step.opSymbol}): ${step.cardText}`;
-    ctx.fillText(cardLabel, W / 2, cardY + cardH / 2, W - 96);
+    ctx.fillText(cardLabel, padX + 32, cardY + cardH / 2, Math.max(120, badgeX - (padX + 42)));
 
-    // 2. Store Gear Columns
-    const storeTop = cardY + cardH + 18;
-    const millH = 54;
-    const millY = H - millH - 12;
+    // 2. Cylindrical Brass Number-Wheel Store Columns
+    const storeTop = cardY + cardH + 22;
+    const millH = 60;
+    const millY = H - millH - 10;
     const railY = millY - 22;
-    const colH = Math.max(82, railY - storeTop - 22);
+    const colH = Math.max(88, railY - storeTop - 22);
     const availW = W - padX * 2;
     const colGap = W < 440 ? (nCols > 10 ? 2 : 5) : (nCols > 10 ? 4 : 8);
     const colW = Math.max(12, (availW - colGap * (nCols - 1)) / nCols);
 
-    // Group brackets for Note G
     if (nCols > 10) {
       const drawGroupLabel = (startIdx, count, label, color) => {
         const gx = padX + startIdx * (colW + colGap);
@@ -409,53 +497,59 @@ import {
         ctx.fillStyle = color;
         ctx.font = `700 ${W < 440 ? 8 : 9.5}px sans-serif`;
         ctx.textAlign = 'center';
-        ctx.fillText(label, gx + gw / 2, storeTop - 8, gw);
+        ctx.fillText(label, gx + gw / 2, storeTop - 10, gw);
       };
       drawGroupLabel(0, 3, 'DATA', '#5eead4');
       drawGroupLabel(3, 10, 'WORKING STORE', '#fbbf24');
       drawGroupLabel(13, 4, 'RESULTS', '#c4b5fd');
     }
 
-    const animT = prefersReducedMotion()
-      ? 1
-      : Math.min(1, (performance.now() - transitionStart) / 550);
-
+    colHitboxes = [];
     const colCenters = {};
+    const activeCallouts = [];
+
     cols.forEach((col, i) => {
       const x = padX + i * (colW + colGap);
       const cx = x + colW / 2;
       colCenters[col.id] = cx;
+      colHitboxes.push({ col, x, y: storeTop, w: colW, h: colH + 18 });
+
       const isRead = step.reads.includes(col.id);
       const isWrite = step.writes.includes(col.id);
+      const isHovered = hoveredColId === col.id;
       const isBug = step.bugActive && (isRead || isWrite);
+      const isIdleZero = !isRead && !isWrite && !isHovered && (col.value === '0' || col.value === '—') && col.group === 'work';
 
-      // Brass/Teal column body
+      ctx.save();
+      if (isIdleZero) ctx.globalAlpha = 0.56;
+
+      // Brass/Teal 3D cylindrical wheel body
       const cGrad = ctx.createLinearGradient(x, 0, x + colW, 0);
       if (isBug && isWrite) {
         cGrad.addColorStop(0, '#881337');
-        cGrad.addColorStop(0.5, '#be123c');
+        cGrad.addColorStop(0.5, '#e11d48');
         cGrad.addColorStop(1, '#881337');
       } else if (isWrite) {
-        cGrad.addColorStop(0, '#92400e');
-        cGrad.addColorStop(0.5, '#d97706');
-        cGrad.addColorStop(1, '#92400e');
+        cGrad.addColorStop(0, '#78350f');
+        cGrad.addColorStop(0.5, '#f59e0b');
+        cGrad.addColorStop(1, '#78350f');
       } else if (isRead) {
-        cGrad.addColorStop(0, '#115e59');
-        cGrad.addColorStop(0.5, '#0f766e');
-        cGrad.addColorStop(1, '#115e59');
+        cGrad.addColorStop(0, '#0f4c47');
+        cGrad.addColorStop(0.5, '#14b8a6');
+        cGrad.addColorStop(1, '#0f4c47');
       } else if (col.group === 'result') {
         cGrad.addColorStop(0, '#2e1d4a');
-        cGrad.addColorStop(0.5, '#432b6d');
+        cGrad.addColorStop(0.5, '#5b3c8f');
         cGrad.addColorStop(1, '#2e1d4a');
       } else {
-        cGrad.addColorStop(0, '#2a2012');
-        cGrad.addColorStop(0.5, '#3e2f1a');
-        cGrad.addColorStop(1, '#2a2012');
+        cGrad.addColorStop(0, '#241b10');
+        cGrad.addColorStop(0.5, '#46351e');
+        cGrad.addColorStop(1, '#241b10');
       }
 
       ctx.fillStyle = cGrad;
       ctx.beginPath();
-      ctx.roundRect(x, storeTop + 18, colW, colH - 18, 5);
+      ctx.roundRect(x, storeTop + 20, colW, colH - 20, 5);
       ctx.fill();
       ctx.strokeStyle = isBug
         ? '#fda4af'
@@ -463,21 +557,23 @@ import {
           ? '#fbbf24'
           : isRead
             ? '#5eead4'
-            : 'rgba(251,191,36,0.28)';
-      ctx.lineWidth = isRead || isWrite ? 1.8 : 1;
+            : isHovered
+              ? '#fde68a'
+              : 'rgba(251,191,36,0.3)';
+      ctx.lineWidth = isRead || isWrite || isHovered ? 1.8 : 1;
       ctx.stroke();
 
-      // Gear teeth rings on the wheel column
-      const ringCount = 4;
+      // Notched decimal gear wheel rings
+      const ringCount = 5;
       for (let g = 0; g < ringCount; g++) {
         const gy = storeTop + 34 + g * ((colH - 46) / Math.max(1, ringCount - 1));
         const shift = (isRead || isWrite) && !prefersReducedMotion()
-          ? Math.sin(gearAngle + g * 0.9) * 2.5
+          ? Math.sin(gearAngle * 1.4 + g * 1.1) * 2.8
           : 0;
         ctx.strokeStyle = isWrite
-          ? 'rgba(254, 240, 138, 0.55)'
+          ? 'rgba(254, 240, 138, 0.65)'
           : isRead
-            ? 'rgba(94, 234, 212, 0.55)'
+            ? 'rgba(204, 251, 241, 0.6)'
             : 'rgba(217, 119, 6, 0.25)';
         ctx.lineWidth = 1.2;
         ctx.beginPath();
@@ -486,10 +582,10 @@ import {
         ctx.stroke();
       }
 
-      // Value Pill at top of column
+      // Value cap at top of column
       ctx.fillStyle = isWrite ? '#1c1204' : '#120e09';
       ctx.beginPath();
-      ctx.roundRect(x - 1, storeTop, colW + 2, 24, 4);
+      ctx.roundRect(x - 1, storeTop, colW + 2, 23, 4);
       ctx.fill();
       ctx.strokeStyle = isWrite ? '#fbbf24' : isRead ? '#5eead4' : '#574429';
       ctx.lineWidth = 1.2;
@@ -505,34 +601,60 @@ import {
       ctx.font = `700 ${colW < 22 ? 8 : colW < 34 ? 9.5 : 11}px ui-monospace, monospace`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(col.value, cx, storeTop + 12, colW - 2);
+      ctx.fillText(col.value, cx, storeTop + 11.5, colW - 2);
 
       // Register Name below column
       ctx.fillStyle = isWrite ? '#fde047' : isRead ? '#5eead4' : '#d6cbba';
       ctx.font = `700 ${colW < 22 ? 7.5 : colW < 34 ? 9 : 10.5}px sans-serif`;
       ctx.textBaseline = 'top';
       ctx.fillText(col.id, cx, storeTop + colH + 3, colW + 2);
+      ctx.restore();
+
+      if ((isRead || isWrite) && nCols > 10) {
+        activeCallouts.push({ col, cx, isWrite, isBug });
+      }
     });
 
-    // 3. Ingress / Egress Rails to The Mill
+    // Floating legible callout badges for active narrow Note G columns
+    activeCallouts.slice(0, 3).forEach((c, idx) => {
+      const tag = `${c.col.id}=${c.col.value}`;
+      const pillW = Math.max(54, tag.length * 7 + 16);
+      const px = Math.max(padX + 2, Math.min(W - padX - pillW - 2, c.cx - pillW / 2));
+      const py = storeTop + colH * 0.48 + (idx % 2) * 20 - 10;
+      ctx.fillStyle = c.isBug ? '#881337' : c.isWrite ? '#78350f' : '#115e59';
+      ctx.beginPath();
+      ctx.roundRect(px, py, pillW, 18, 9);
+      ctx.fill();
+      ctx.strokeStyle = c.isBug ? '#fda4af' : c.isWrite ? '#fbbf24' : '#5eead4';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '700 9.5px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(tag, px + pillW / 2, py + 9, pillW - 6);
+    });
+
+    // 3. Ingress / Egress Brass Transfer Rails to The Mill (sequential data orbs)
     const millCenter = W / 2;
     step.reads.forEach((regId) => {
       const rx = colCenters[regId];
       if (rx == null) return;
       ctx.strokeStyle = step.bugActive ? '#fda4af' : '#2dd4bf';
-      ctx.lineWidth = 1.8;
+      ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.moveTo(rx, storeTop + colH + 14);
+      ctx.moveTo(rx, storeTop + colH + 15);
       ctx.lineTo(rx, railY);
-      ctx.lineTo(millCenter - 36, railY);
-      ctx.lineTo(millCenter - 36, millY);
+      ctx.lineTo(millCenter - 40, railY);
+      ctx.lineTo(millCenter - 40, millY);
       ctx.stroke();
 
-      if (animT < 1) {
-        const bx = rx + (millCenter - 36 - rx) * animT;
+      if (animT < 0.55 && !prefersReducedMotion()) {
+        const t = Math.min(1, animT / 0.5);
+        const bx = rx + (millCenter - 40 - rx) * t;
         ctx.fillStyle = step.bugActive ? '#ffe4e6' : '#99f6e4';
         ctx.beginPath();
-        ctx.arc(bx, railY, 3.2, 0, Math.PI * 2);
+        ctx.arc(bx, railY, 4, 0, Math.PI * 2);
         ctx.fill();
       }
     });
@@ -541,63 +663,77 @@ import {
       const wx = colCenters[regId];
       if (wx == null) return;
       ctx.strokeStyle = step.bugActive ? '#fb7185' : '#fbbf24';
-      ctx.lineWidth = 1.8;
-      ctx.beginPath();
-      ctx.moveTo(millCenter + 36, millY);
-      ctx.lineTo(millCenter + 36, railY + 4);
-      ctx.lineTo(wx, railY + 4);
-      ctx.lineTo(wx, storeTop + colH + 14);
-      ctx.stroke();
-    });
-
-    // 4. The Mill Processor Box (bottom)
-    ctx.fillStyle = '#1d160d';
-    ctx.beginPath();
-    ctx.roundRect(padX, millY, W - padX * 2, millH, 8);
-    ctx.fill();
-    ctx.strokeStyle = step.bugActive ? '#fda4af' : '#d97706';
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-
-    // Animated rotating cogwheels left & right inside The Mill
-    const drawCog = (cx, cy, r, angle, color) => {
-      ctx.save();
-      ctx.translate(cx, cy);
-      ctx.rotate(angle);
-      ctx.strokeStyle = color;
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.arc(0, 0, r - 3, 0, Math.PI * 2);
+      ctx.moveTo(millCenter + 40, millY);
+      ctx.lineTo(millCenter + 40, railY + 4);
+      ctx.lineTo(wx, railY + 4);
+      ctx.lineTo(wx, storeTop + colH + 15);
       ctx.stroke();
-      for (let t = 0; t < 8; t++) {
-        const a = (t * Math.PI) / 4;
+
+      if (animT >= 0.45 && animT < 1 && !prefersReducedMotion()) {
+        const t = Math.min(1, (animT - 0.45) / 0.55);
+        const bx = millCenter + 40 + (wx - (millCenter + 40)) * t;
+        ctx.fillStyle = '#fef08a';
         ctx.beginPath();
-        ctx.moveTo(Math.cos(a) * (r - 4), Math.sin(a) * (r - 4));
-        ctx.lineTo(Math.cos(a) * (r + 2), Math.sin(a) * (r + 2));
-        ctx.stroke();
+        ctx.arc(bx, railY + 4, 4, 0, Math.PI * 2);
+        ctx.fill();
       }
-      ctx.restore();
-    };
-    drawCog(padX + 26, millY + millH / 2, 13, gearAngle, '#fbbf24');
-    drawCog(W - padX - 26, millY + millH / 2, 13, -gearAngle, '#5eead4');
+    });
+
+    // 4. The Mill Mechanical Gear Assembly (bottom)
+    ctx.fillStyle = '#1b150c';
+    ctx.beginPath();
+    ctx.roundRect(padX, millY, W - padX * 2, millH, 9);
+    ctx.fill();
+    ctx.strokeStyle = step.bugActive ? '#fda4af' : '#d97706';
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+
+    // Two interlocking pairs of meshing spur gears
+    drawSpurGear(ctx, padX + 26, millY + millH / 2, 15, 10, gearAngle, '#451a03', '#fbbf24');
+    drawSpurGear(ctx, padX + 52, millY + millH / 2 + 6, 10, 8, -gearAngle * 1.25 + 0.3, '#134e4a', '#5eead4');
+    drawSpurGear(ctx, W - padX - 26, millY + millH / 2, 15, 10, -gearAngle, '#451a03', '#fbbf24');
+    drawSpurGear(ctx, W - padX - 52, millY + millH / 2 + 6, 10, 8, gearAngle * 1.25 - 0.3, '#134e4a', '#5eead4');
 
     ctx.fillStyle = step.bugActive ? '#fecdd3' : '#fef3c7';
-    ctx.font = `700 ${W < 500 ? 11 : 12.5}px ui-monospace, monospace`;
+    ctx.font = `800 ${W < 500 ? 10.5 : 12.5}px ui-monospace, monospace`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(`THE MILL: ${step.millText}`, W / 2, millY + 19, W - 110);
+    ctx.fillText(`THE MILL: ${step.millText}`, W / 2, millY + 21, W - 156);
 
-    // Overwrite or Branch pill inside Mill
     let subNote = `Pass counter n = ${step.n}`;
     if (step.bugActive) subNote = step.bugNote?.message || '1843 Op 4 typo active!';
     else if (step.overwrote) {
-      subNote = `Overwrite: ${step.overwrote.reg} replaced ${step.overwrote.oldVal} → ${step.overwrote.newVal}`;
+      subNote = `OVERWRITE: ${step.overwrote.reg} replaced ${step.overwrote.oldVal} → ${step.overwrote.newVal}`;
     } else if (prior && step.branchTaken) {
       subNote = `Branch decision: ${step.branchTaken}`;
     }
-    ctx.fillStyle = step.bugActive ? '#fda4af' : '#99f6e4';
+    ctx.fillStyle = step.bugActive ? '#fda4af' : step.overwrote ? '#fde68a' : '#99f6e4';
     ctx.font = '600 10.5px sans-serif';
-    ctx.fillText(subNote, W / 2, millY + 39, W - 110);
+    ctx.fillText(subNote, W / 2, millY + 42, W - 156);
+
+    // Optional hover tooltip for inspecting any Store wheel
+    if (hoveredColId) {
+      const hit = colHitboxes.find((b) => b.col.id === hoveredColId);
+      if (hit) {
+        const tip = `${hit.col.id} (${hit.col.role}): ${hit.col.value}`;
+        const tw = Math.min(W - 24, tip.length * 6.8 + 18);
+        const tx = Math.max(12, Math.min(W - tw - 12, hit.x + hit.w / 2 - tw / 2));
+        const ty = Math.max(cardY + cardH + 2, storeTop - 22);
+        ctx.fillStyle = 'rgba(16, 13, 9, 0.95)';
+        ctx.beginPath();
+        ctx.roundRect(tx, ty, tw, 19, 6);
+        ctx.fill();
+        ctx.strokeStyle = '#fbbf24';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.fillStyle = '#fef3c7';
+        ctx.font = '700 10px ui-monospace, monospace';
+        ctx.fillText(tip, tx + tw / 2, ty + 9.5, tw - 10);
+      }
+    }
+
     ctx.textBaseline = 'alphabetic';
   }
 
@@ -615,6 +751,9 @@ import {
       seekSlider.max = String(total);
       seekSlider.value = String(stepIdx + 1);
       seekSlider.setAttribute('aria-valuetext', `Step ${stepIdx + 1} of ${total}: ${step.cardText}`);
+    }
+    if (stepReadout) {
+      stepReadout.textContent = `Step ${stepIdx + 1} / ${total}`;
     }
 
     if (hudLeft) hudLeft.textContent = `${NOTE_G_PRESETS[currentPresetId].badge} · n = ${step.n}`;
@@ -663,8 +802,9 @@ import {
               : isRead
                 ? 'Read'
                 : 'Idle';
-          const cls = isWrite ? 'is-write' : isRead ? 'is-read' : '';
-          return `<tr class="${cls}">
+          const isIdleZero = !isRead && !isWrite && (col.value === '0' || col.value === '—');
+          const cls = isWrite ? 'is-write' : isRead ? 'is-read' : isIdleZero ? 'is-idle-zero' : '';
+          return `<tr class="${cls}" data-store-row="${col.id}">
             <th scope="row">${col.id}</th>
             <td>${col.role}</td>
             <td>${col.value}</td>
@@ -673,6 +813,11 @@ import {
           </tr>`;
         })
         .join('');
+      const storePanel = storeBody.closest('[data-al-insp-panel="store"]');
+      if (storePanel && !storePanel.hidden && activeTab === 'engine') {
+        const focusRow = storeBody.querySelector('tr.is-write') || storeBody.querySelector('tr.is-read');
+        if (focusRow) focusRow.scrollIntoView({ block: 'nearest' });
+      }
     }
 
     // Highlight active 1843 Table row
@@ -718,7 +863,9 @@ import {
   soundBtn?.addEventListener('click', () => {
     engineSound = !engineSound;
     soundBtn.setAttribute('aria-pressed', String(engineSound));
-    soundBtn.textContent = `Sound FX: ${engineSound ? 'On' : 'Off'}`;
+    soundBtn.classList.toggle('is-active', engineSound);
+    soundBtn.innerHTML = engineSound ? '&#128266;' : '&#128264;';
+    soundBtn.setAttribute('aria-label', engineSound ? 'Sound effects on' : 'Sound effects off');
     if (engineSound) playTone(440, 0.08, 'triangle', 0.04);
   });
   copyPythonBtn?.addEventListener('click', () => {
@@ -739,6 +886,34 @@ import {
         p.hidden = p.dataset.alInspPanel !== target;
       });
     });
+  });
+
+  engineCanvas?.addEventListener('pointermove', (e) => {
+    const rect = engineCanvas.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    const hit = colHitboxes.find((b) => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h);
+    const nextHover = hit ? hit.col.id : null;
+    if (nextHover !== hoveredColId) {
+      hoveredColId = nextHover;
+      drawEngineFrame();
+    }
+  });
+
+  engineCanvas?.addEventListener('pointerleave', () => {
+    if (hoveredColId) {
+      hoveredColId = null;
+      drawEngineFrame();
+    }
+  });
+
+  engineCanvas?.addEventListener('click', (e) => {
+    const rect = engineCanvas.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    const hit = colHitboxes.find((b) => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h);
+    hoveredColId = hit ? (hoveredColId === hit.col.id ? null : hit.col.id) : null;
+    drawEngineFrame();
   });
 
   engineCanvas?.addEventListener('keydown', (e) => {
@@ -791,6 +966,9 @@ import {
   const binaryValBadge = document.getElementById('al-binary-val');
 
   const deckAddForm = document.getElementById('al-deck-form');
+  const deckCanvas = document.getElementById('al-deck-canvas');
+  const deckTabs = [...document.querySelectorAll('[data-al-deck-tab]')];
+  const deckPanels = [...document.querySelectorAll('[data-al-deck-panel]')];
   const deckOpSel = document.getElementById('al-deck-op');
   const deckASel = document.getElementById('al-deck-a');
   const deckBSel = document.getElementById('al-deck-b');
@@ -812,6 +990,121 @@ import {
   let deckExecResult = executeCardDeck(deckState);
   let deckStepCursor = -1; // -1 = initial state before step 0
   let binaryBits = encodeBinaryCard(10);
+  let deckAnimStart = -Infinity;
+  let deckGearAngle = 0;
+
+  function drawDeckFrame() {
+    if (!deckCanvas) return;
+    const ctx = deckCanvas.getContext('2d');
+    const W = deckSim2d ? deckSim2d.width : deckCanvas.clientWidth || 520;
+    const H = deckSim2d ? deckSim2d.height : deckCanvas.clientHeight || 160;
+    if (W < 40 || H < 40) return;
+    if (!deckSim2d) {
+      deckCanvas.width = W;
+      deckCanvas.height = H;
+    }
+
+    ctx.fillStyle = '#120e09';
+    ctx.fillRect(0, 0, W, H);
+
+    const activeStep =
+      deckStepCursor >= 0 ? deckExecResult.steps[deckStepCursor] : null;
+    const padX = 12;
+    const midY = H / 2;
+
+    // 1. Left: Punched Operation Card
+    const cardW = Math.min(155, Math.max(105, W * 0.3));
+    const cardH = Math.min(82, H - 30);
+    const cardX = padX;
+    const cardY = midY - cardH / 2;
+    ctx.fillStyle = activeStep?.error ? '#fde2e4' : '#f4e6c7';
+    ctx.beginPath();
+    ctx.roundRect(cardX, cardY, cardW, cardH, 7);
+    ctx.fill();
+    ctx.strokeStyle = activeStep?.error ? '#be123c' : '#b48a3e';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // Decorative punch holes
+    ctx.fillStyle = '#291a05';
+    for (let h = 0; h < 4; h++) {
+      ctx.beginPath();
+      ctx.arc(cardX + 12 + h * 11, cardY + 12, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.fillStyle = '#78350f';
+    ctx.font = '800 8.5px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(
+      activeStep ? `CARD ${activeStep.cardIndex + 1} · PASS ${activeStep.pass}/${deckExecResult.repeatCount}` : 'CARD READER IDLE',
+      cardX + cardW / 2,
+      cardY + 27,
+      cardW - 12,
+    );
+
+    const cardOpText = activeStep
+      ? `${activeStep.dest} ← ${activeStep.card.a} ${activeStep.card.op === '*' ? '×' : activeStep.card.op === '/' ? '÷' : activeStep.card.op === '-' ? '−' : '+'} ${activeStep.card.b}`
+      : deckState.cards.length
+        ? `${deckState.cards.length} card(s) ready`
+        : 'Add a card';
+    ctx.fillStyle = activeStep?.error ? '#881337' : '#291a05';
+    ctx.font = '800 11.5px ui-monospace, monospace';
+    ctx.fillText(cardOpText, cardX + cardW / 2, cardY + cardH * 0.66, cardW - 12);
+
+    // 2. Right: Destination Register Wheel
+    const regW = Math.min(130, Math.max(92, W * 0.25));
+    const regH = cardH;
+    const regX = W - padX - regW;
+    const regY = midY - regH / 2;
+
+    ctx.fillStyle = activeStep?.error ? '#4c0519' : activeStep ? '#2c1e0c' : '#1a140d';
+    ctx.beginPath();
+    ctx.roundRect(regX, regY, regW, regH, 8);
+    ctx.fill();
+    ctx.strokeStyle = activeStep?.error ? '#fda4af' : activeStep ? '#fbbf24' : 'rgba(251, 191, 36, 0.3)';
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+
+    const destName = activeStep ? activeStep.dest : 'STORE';
+    const destVal = activeStep
+      ? (activeStep.error ? 'ERR' : activeStep.newVal)
+      : `V1=${deckExecResult.initialRegisters.V1}`;
+    ctx.fillStyle = '#fde68a';
+    ctx.font = '800 10px ui-monospace, monospace';
+    ctx.fillText(destName, regX + regW / 2, regY + 18, regW - 10);
+    ctx.fillStyle = activeStep?.error ? '#fecdd3' : '#5eead4';
+    ctx.font = '800 16px ui-monospace, monospace';
+    ctx.fillText(destVal, regX + regW / 2, regY + regH * 0.56, regW - 10);
+    if (activeStep?.overwrote) {
+      ctx.fillStyle = '#fbbf24';
+      ctx.font = '700 8.5px ui-monospace, monospace';
+      ctx.fillText(`OVERWRITE (${activeStep.prevVal}→)`, regX + regW / 2, regY + regH - 12, regW - 8);
+    }
+
+    // 3. Center: Interlocking Mill Gear & Live Equation
+    const cx = (cardX + cardW + regX) / 2;
+    ctx.strokeStyle = activeStep ? '#5eead4' : 'rgba(94, 234, 212, 0.35)';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(cardX + cardW, midY);
+    ctx.lineTo(regX, midY);
+    ctx.stroke();
+
+    drawSpurGear(ctx, cx, midY - 6, 22, 12, deckGearAngle, '#332411', activeStep?.error ? '#fda4af' : '#fbbf24');
+    drawSpurGear(ctx, cx + 24, midY + 14, 12, 8, -deckGearAngle * 1.5, '#134e4a', '#5eead4');
+
+    const eqLabel = activeStep
+      ? activeStep.error
+        ? 'Divide by zero!'
+        : activeStep.calcText.split('← ')[1] || activeStep.calcText
+      : 'Press Step Card or Run Deck';
+    ctx.fillStyle = activeStep?.error ? '#fda4af' : '#e7decb';
+    ctx.font = '700 10px ui-monospace, monospace';
+    ctx.fillText(eqLabel, W / 2, H - 10, W - padX * 2);
+    ctx.textBaseline = 'alphabetic';
+  }
 
   function renderNumberCardUI() {
     const targetReg = cardTargetReg?.value || 'V1';
@@ -966,6 +1259,7 @@ import {
     if (deckPythonEl) {
       deckPythonEl.textContent = generateDeckPython(deckState);
     }
+    drawDeckFrame();
   }
 
   cardModeDecimalBtn?.addEventListener('click', () => {
@@ -1045,6 +1339,8 @@ import {
     if (!deckExecResult.steps.length) return;
     deckStepCursor =
       deckStepCursor >= deckExecResult.steps.length - 1 ? 0 : deckStepCursor + 1;
+    deckAnimStart = performance.now();
+    deckGearAngle += 0.8;
     markChallenge('program-mill');
     renderDeckUI();
     playTone(380, 0.08, 'triangle', 0.035);
@@ -1053,6 +1349,8 @@ import {
   deckRunBtn?.addEventListener('click', () => {
     if (!deckExecResult.steps.length) return;
     deckStepCursor = deckExecResult.steps.length - 1;
+    deckAnimStart = performance.now();
+    deckGearAngle += 1.4;
     markChallenge('program-mill');
     renderDeckUI();
     playTone(540, 0.14, 'sine', 0.045);
@@ -1062,6 +1360,37 @@ import {
     deckStepCursor = -1;
     renderDeckUI();
   });
+
+  deckTabs.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const target = btn.dataset.alDeckTab;
+      deckTabs.forEach((b) => {
+        const active = b.dataset.alDeckTab === target;
+        b.classList.toggle('is-active', active);
+        b.setAttribute('aria-selected', String(active));
+      });
+      deckPanels.forEach((p) => {
+        p.hidden = p.dataset.alDeckPanel !== target;
+      });
+    });
+  });
+
+  if (deckCanvas && window.SimKit?.canvas2d) {
+    deckSim2d = window.SimKit.canvas2d(deckCanvas, {
+      dpr: 2,
+      onResize: () => drawDeckFrame(),
+    });
+    window.SimKit.loop(
+      (dt) => {
+        if (activeTab !== 'cards' || prefersReducedMotion()) return;
+        if (performance.now() - deckAnimStart < 650) {
+          deckGearAngle += dt * 3.2;
+          drawDeckFrame();
+        }
+      },
+      { el: window.SimKit.stage(deckCanvas), maxDt: 0.05 },
+    );
+  }
 
   /* ============================================================================
      TAB 3: POETICAL SCIENCE JACQUARD LOOM
@@ -1144,11 +1473,14 @@ import {
     });
   }
 
+  let loomCellBoxes = [];
+
   function drawLoomCanvas() {
     if (!loomCanvas) return;
     const ctx = loomCanvas.getContext('2d');
     const W = loomSim2d ? loomSim2d.width : loomCanvas.clientWidth || 560;
-    const H = loomSim2d ? loomSim2d.height : loomCanvas.clientHeight || 240;
+    const H = loomSim2d ? loomSim2d.height : loomCanvas.clientHeight || 250;
+    if (W < 40 || H < 40) return;
     if (!loomSim2d) {
       loomCanvas.width = W;
       loomCanvas.height = H;
@@ -1157,82 +1489,136 @@ import {
     ctx.fillStyle = '#120e09';
     ctx.fillRect(0, 0, W, H);
 
-    const padX = 18;
-    const padY = 22;
-    const weaveW = W - padX * 2;
-    const weaveH = H - padY * 2;
+    const padX = 28;
+    const harnessY = 14;
+    const padY = 34;
+    const weaveW = W - padX - 16;
+    const weaveH = H - padY - 22;
     const colW = weaveW / LOOM_COLS;
     const rowH = weaveH / LOOM_NOTES.length;
 
-    // Vertical warp threads
+    // Top Brass Heddle & Harness Bar (lifts active row hooks)
+    ctx.fillStyle = '#241a0d';
+    ctx.fillRect(padX, 6, weaveW, 18);
+    ctx.strokeStyle = 'rgba(251, 191, 36, 0.35)';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(padX, 6, weaveW, 18);
+
+    LOOM_NOTES.forEach((note, r) => {
+      const lifted = Boolean(loomGrid[r][loomBeat]);
+      const hx = padX + 18 + r * Math.min(44, (weaveW - 36) / LOOM_NOTES.length);
+      const hy = lifted ? harnessY - 4 : harnessY + 3;
+      ctx.fillStyle = lifted ? note.color : '#574429';
+      ctx.beginPath();
+      ctx.roundRect(hx, hy - 3, 18, 6, 3);
+      ctx.fill();
+    });
+
+    // Vertical silk warp threads
     ctx.strokeStyle = 'rgba(247, 241, 227, 0.16)';
     ctx.lineWidth = 1.5;
-    for (let x = padX + 8; x < W - padX; x += 14) {
+    for (let x = padX + 8; x < padX + weaveW; x += 13) {
       ctx.beginPath();
-      ctx.moveTo(x, padY);
-      ctx.lineTo(x, H - padY);
+      ctx.moveTo(x, padY - 6);
+      ctx.lineTo(x, padY + weaveH + 4);
       ctx.stroke();
     }
 
     // Active beat column highlight
-    ctx.fillStyle = 'rgba(124, 58, 237, 0.18)';
+    ctx.fillStyle = 'rgba(124, 58, 237, 0.2)';
     ctx.fillRect(padX + loomBeat * colW, padY - 4, colW, weaveH + 8);
+    ctx.strokeStyle = 'rgba(196, 181, 253, 0.5)';
+    ctx.lineWidth = 1.2;
+    ctx.strokeRect(padX + loomBeat * colW, padY - 4, colW, weaveH + 8);
 
-    // Horizontal weft threads woven per punched card column
+    loomCellBoxes = [];
+
+    // Horizontal silk weft threads woven over & under per punched card column
     LOOM_NOTES.forEach((note, r) => {
       const y = padY + r * rowH + rowH / 2;
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
-      ctx.lineWidth = 2;
+      const lifted = Boolean(loomGrid[r][loomBeat]);
+
+      ctx.strokeStyle = lifted ? 'rgba(251, 191, 36, 0.28)' : 'rgba(255, 255, 255, 0.08)';
+      ctx.lineWidth = lifted ? 2.4 : 1.6;
       ctx.beginPath();
       ctx.moveTo(padX, y);
-      ctx.lineTo(W - padX, y);
+      ctx.lineTo(padX + weaveW, y);
       ctx.stroke();
 
       for (let c = 0; c < LOOM_COLS; c++) {
-        if (!loomGrid[r][c]) continue;
         const x0 = padX + c * colW + 4;
         const wCell = colW - 8;
-        ctx.fillStyle = note.color;
+        const y0 = y - rowH * 0.29;
+        const hCell = rowH * 0.58;
+        loomCellBoxes.push({ r, c, x: x0, y: y0, w: wCell, h: hCell });
+
+        if (!loomGrid[r][c]) continue;
+
+        // Silk thread shading gradient
+        const sGrad = ctx.createLinearGradient(0, y0, 0, y0 + hCell);
+        sGrad.addColorStop(0, note.color);
+        sGrad.addColorStop(0.5, note.color);
+        sGrad.addColorStop(1, 'rgba(10, 7, 3, 0.45)');
+        ctx.fillStyle = sGrad;
         ctx.beginPath();
-        ctx.roundRect(x0, y - rowH * 0.28, wCell, rowH * 0.56, 5);
+        ctx.roundRect(x0, y0, wCell, hCell, 5);
         ctx.fill();
 
-        // Interwoven warp thread accents & gold brocade nodes
-        ctx.strokeStyle = 'rgba(255, 248, 225, 0.32)';
-        ctx.lineWidth = 1.4;
-        for (let wx = x0 + 9; wx < x0 + wCell - 4; wx += 14) {
+        // Over-under warp interlacing ribs
+        for (let wx = x0 + 8; wx < x0 + wCell - 4; wx += 13) {
+          ctx.strokeStyle = ((Math.floor(wx) + r) % 2 === 0)
+            ? 'rgba(255, 248, 225, 0.45)'
+            : 'rgba(15, 10, 5, 0.35)';
+          ctx.lineWidth = 1.6;
           ctx.beginPath();
-          ctx.moveTo(wx, y - rowH * 0.28);
-          ctx.lineTo(wx, y + rowH * 0.28);
+          ctx.moveTo(wx, y0);
+          ctx.lineTo(wx, y0 + hCell);
           ctx.stroke();
         }
-        ctx.fillStyle = c === loomBeat ? '#fef08a' : 'rgba(254, 243, 199, 0.8)';
-        ctx.beginPath();
-        ctx.arc(x0 + wCell / 2, y, 2.2, 0, Math.PI * 2);
-        ctx.fill();
 
-        // Gold brocade highlight when active beat passes
+        // Harmonic ring + gold brocade glint on active beat
         if (c === loomBeat) {
+          const ringR = Math.max(2, Math.min(wCell, hCell) * 0.46);
+          ctx.strokeStyle = 'rgba(254, 240, 138, 0.45)';
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.arc(x0 + wCell / 2, y, ringR, 0, Math.PI * 2);
+          ctx.stroke();
           ctx.strokeStyle = '#fef08a';
           ctx.lineWidth = 1.8;
-          ctx.strokeRect(x0, y - rowH * 0.28, wCell, rowH * 0.56);
+          ctx.strokeRect(x0, y0, wCell, hCell);
         }
+
+        ctx.fillStyle = c === loomBeat ? '#fef08a' : 'rgba(254, 243, 199, 0.85)';
+        ctx.beginPath();
+        ctx.arc(x0 + wCell / 2, y, 2.3, 0, Math.PI * 2);
+        ctx.fill();
       }
 
-      ctx.fillStyle = '#e7decb';
+      ctx.fillStyle = lifted ? '#fef08a' : '#e7decb';
       ctx.font = '700 9.5px ui-monospace, monospace';
       ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
       ctx.fillText(note.name, 4, y);
     });
 
-    // Animated wooden shuttle
+    // Animated wooden boat shuttle & luminous gold weft thread
     if (loomPlaying && !prefersReducedMotion()) {
       const sx = padX + shuttleProgress * weaveW;
+      ctx.strokeStyle = 'rgba(251, 191, 36, 0.65)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(padX, H - 10);
+      ctx.lineTo(sx, H - 10);
+      ctx.stroke();
+
       ctx.fillStyle = '#d97706';
       ctx.beginPath();
-      ctx.ellipse(sx, H - 10, 14, 5, 0, 0, Math.PI * 2);
+      ctx.ellipse(sx, H - 10, 15, 5.5, 0, 0, Math.PI * 2);
       ctx.fill();
+      ctx.strokeStyle = '#fde68a';
+      ctx.lineWidth = 1;
+      ctx.stroke();
     }
     ctx.textBaseline = 'alphabetic';
   }
@@ -1303,6 +1689,23 @@ import {
       updateLoomEncoding(0);
       drawLoomCanvas();
     });
+  });
+
+  loomCanvas?.addEventListener('click', (e) => {
+    const rect = loomCanvas.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    const hit = loomCellBoxes.find((b) => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h);
+    if (hit) {
+      const wasOn = Boolean(loomGrid[hit.r][hit.c]);
+      loomGrid[hit.r][hit.c] = wasOn ? 0 : 1;
+      loomBeat = hit.c;
+      if (!wasOn && !loomMuted) playTone(LOOM_NOTES[hit.r].freq, 0.3, 'sine', 0.06);
+      markChallenge('weave-music');
+      renderLoomMatrix();
+      updateLoomEncoding(loomBeat);
+      drawLoomCanvas();
+    }
   });
 
   if (loomCanvas && window.SimKit?.canvas2d) {
