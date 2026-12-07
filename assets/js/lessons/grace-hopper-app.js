@@ -201,6 +201,7 @@ import {
   const soundBtn = document.getElementById('gh-sound-toggle');
   const seekSlider = document.getElementById('gh-seek');
 
+  const stepReadout = document.getElementById('gh-step-readout');
   const hudLeft = document.getElementById('gh-hud-left');
   const hudRight = document.getElementById('gh-hud-right');
   const statStage = document.getElementById('gh-stat-stage');
@@ -356,56 +357,171 @@ import {
     if (!compilerCanvas) return;
     const ctx = compilerCanvas.getContext('2d');
     const W = compilerSim2d ? compilerSim2d.width : compilerCanvas.clientWidth || 640;
-    const H = compilerSim2d ? compilerSim2d.height : compilerCanvas.clientHeight || 310;
+    const H = compilerSim2d ? compilerSim2d.height : compilerCanvas.clientHeight || 340;
+    if (W < 40 || H < 40) return;
     if (!compilerSim2d) {
       compilerCanvas.width = W;
       compilerCanvas.height = H;
     }
 
     const bg = ctx.createLinearGradient(0, 0, 0, H);
-    bg.addColorStop(0, '#101a2e');
-    bg.addColorStop(1, '#070c17');
+    bg.addColorStop(0, '#0f1b30');
+    bg.addColorStop(1, '#060b14');
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, W, H);
+
+    // Subtle PCB trace grid
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.05)';
+    ctx.lineWidth = 1;
+    for (let x = 20; x < W; x += 28) {
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, H);
+      ctx.stroke();
+    }
+    for (let y = 20; y < H; y += 28) {
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(W, y);
+      ctx.stroke();
+    }
 
     if (!compiledProg.ok) {
       ctx.fillStyle = '#fda4af';
       ctx.font = '700 13px ui-monospace, monospace';
       ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
       ctx.fillText('Compiler halted — fix syntax in the COBOL editor →', W / 2, H / 2);
+      ctx.textBaseline = 'alphabetic';
       return;
     }
 
     const step = execResult.steps[stepIdx] || execResult.steps[0];
     const insn = step.insnIndex >= 0 ? compiledProg.instructions[step.insnIndex] : null;
     const padX = 12;
-    const topY = 28;
+    const topY = 10;
 
-    // 1. Source Statement Banner
-    const bannerH = 30;
-    ctx.fillStyle = step.bugActive ? '#4c0519' : '#0f1d35';
+    // 1. 4-Stage Pipeline Chevron Bar
+    const stages = [
+      { id: 'compile-lex', label: '1. Lexer' },
+      { id: 'compile-sym', label: '2. Symbols' },
+      { id: 'compile-gen', label: '3. Code Gen' },
+      { id: 'execute', label: '4. CPU Run' },
+    ];
+    const activeStageIdx = Math.max(0, stages.findIndex((s) => s.id === step.stage));
+    const badgeW = W < 500 ? 96 : 124;
+    const pipeTotalW = W - padX * 2 - badgeW - 8;
+    const pipeGap = 5;
+    const pipeW = (pipeTotalW - pipeGap * 3) / 4;
+    const pipeH = 22;
+
+    stages.forEach((st, idx) => {
+      const sx = padX + idx * (pipeW + pipeGap);
+      const isActive = idx === activeStageIdx;
+      const isDone = idx < activeStageIdx;
+      ctx.fillStyle = isActive
+        ? (step.bugActive ? '#9f1239' : '#0f766e')
+        : isDone
+          ? 'rgba(15, 118, 110, 0.28)'
+          : '#0e1729';
+      ctx.beginPath();
+      ctx.roundRect(sx, topY, pipeW, pipeH, 5);
+      ctx.fill();
+      ctx.strokeStyle = isActive
+        ? (step.bugActive ? '#fda4af' : '#5eead4')
+        : isDone
+          ? 'rgba(94, 234, 212, 0.42)'
+          : 'rgba(56, 189, 248, 0.2)';
+      ctx.lineWidth = isActive ? 1.5 : 1;
+      ctx.stroke();
+
+      ctx.fillStyle = isActive ? '#ffffff' : isDone ? '#99f6e4' : '#94a3b8';
+      ctx.font = `700 ${W < 480 ? 8.5 : 10}px ui-monospace, monospace`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(st.label, sx + pipeW / 2, topY + pipeH / 2, pipeW - 6);
+    });
+
+    // Clean / Bug status pill top-right
+    const statusX = padX + pipeTotalW + 8;
+    ctx.fillStyle = injectHandCodeBug ? 'rgba(159, 18, 57, 0.85)' : 'rgba(15, 89, 82, 0.55)';
     ctx.beginPath();
-    ctx.roundRect(padX, topY, W - padX * 2, bannerH, 6);
+    ctx.roundRect(statusX, topY, badgeW, pipeH, 5);
     ctx.fill();
-    ctx.strokeStyle = step.bugActive ? '#fda4af' : '#38bdf8';
-    ctx.lineWidth = 1.4;
+    ctx.strokeStyle = injectHandCodeBug ? '#fda4af' : 'rgba(94, 234, 212, 0.5)';
+    ctx.lineWidth = 1.1;
+    ctx.stroke();
+    ctx.fillStyle = injectHandCodeBug ? '#ffe4e6' : '#ccfbf1';
+    ctx.font = `700 ${W < 480 ? 8.5 : 9.5}px ui-monospace, monospace`;
+    ctx.fillText(injectHandCodeBug ? 'HEX BUG ON' : 'COMPILER CLEAN', statusX + badgeW / 2, topY + pipeH / 2, badgeW - 8);
+
+    // 2. Stage-Aware Translation Strip (Tokens / Symbol Map / Active Assembly)
+    const transY = topY + pipeH + 8;
+    const transH = 34;
+    ctx.fillStyle = step.bugActive ? '#4c0519' : '#0b1528';
+    ctx.beginPath();
+    ctx.roundRect(padX, transY, W - padX * 2, transH, 6);
+    ctx.fill();
+    ctx.strokeStyle = step.bugActive ? '#fda4af' : 'rgba(56, 189, 248, 0.35)';
+    ctx.lineWidth = 1.3;
     ctx.stroke();
 
-    ctx.fillStyle = step.bugActive ? '#ffe4e6' : '#e0f2fe';
-    ctx.font = `700 ${W < 480 ? 10.5 : 12}px ui-monospace, monospace`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    const bannerTxt = insn
-      ? `LINE ${insn.sourceLine}: ${insn.sourceText}  →  ${insn.opcode} ${insn.operands}`
-      : `${step.phase}: ${compiledProg.statements.length} statements → ${compiledProg.instructions.length} instructions`;
-    ctx.fillText(bannerTxt, W / 2, topY + bannerH / 2, W - padX * 2 - 16);
+    if (step.stage === 'compile-lex') {
+      const firstStmt = compiledProg.statements[0];
+      const toks = firstStmt.tokens.slice(0, 6);
+      const pillGap = 6;
+      const avail = W - padX * 2 - 20;
+      const pillW = Math.min(96, (avail - pillGap * (toks.length - 1)) / Math.max(1, toks.length));
+      const startX = W / 2 - (toks.length * pillW + (toks.length - 1) * pillGap) / 2;
+      toks.forEach((tok, i) => {
+        const px = startX + i * (pillW + pillGap);
+        const isNum = /^-?\d/.test(tok);
+        const isVerb = i === 0 || tok === 'TO' || tok === 'BY' || tok === 'FROM' || tok === 'GIVING';
+        ctx.fillStyle = isNum ? '#451a03' : isVerb ? '#134e4a' : '#1e293b';
+        ctx.beginPath();
+        ctx.roundRect(px, transY + 5, pillW, transH - 10, 4);
+        ctx.fill();
+        ctx.strokeStyle = isNum ? '#fbbf24' : isVerb ? '#5eead4' : '#7dd3fc';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = '700 10px ui-monospace, monospace';
+        ctx.fillText(tok, px + pillW / 2, transY + transH / 2, pillW - 6);
+      });
+    } else if (step.stage === 'compile-sym') {
+      const syms = compiledProg.symbolTable.slice(0, 4);
+      const pillGap = 8;
+      const avail = W - padX * 2 - 20;
+      const pillW = Math.min(132, (avail - pillGap * (syms.length - 1)) / Math.max(1, syms.length));
+      const startX = W / 2 - (syms.length * pillW + (syms.length - 1) * pillGap) / 2;
+      syms.forEach((sym, i) => {
+        const px = startX + i * (pillW + pillGap);
+        ctx.fillStyle = '#13213a';
+        ctx.beginPath();
+        ctx.roundRect(px, transY + 5, pillW, transH - 10, 4);
+        ctx.fill();
+        ctx.strokeStyle = '#fbbf24';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.fillStyle = '#fde68a';
+        ctx.font = '700 9.5px ui-monospace, monospace';
+        ctx.fillText(`${sym.name} → ${sym.hexAddr}`, px + pillW / 2, transY + transH / 2, pillW - 6);
+      });
+    } else {
+      ctx.fillStyle = step.bugActive ? '#ffe4e6' : '#e0f2fe';
+      ctx.font = `700 ${W < 480 ? 10 : 11.5}px ui-monospace, monospace`;
+      const bannerTxt = insn
+        ? `L${insn.sourceLine}: ${insn.sourceText}   ⇒   ${insn.opcode} ${insn.operands}`
+        : `Generated ${compiledProg.instructions.length} 32-bit machine instructions`;
+      ctx.fillText(bannerTxt, W / 2, transY + transH / 2, W - padX * 2 - 16);
+    }
 
-    // 2. Memory Slots (Symbol Table Columns)
+    // 3. Magnetic Core Memory Modules
     const memEntries = Object.entries(step.memory);
-    const memTop = topY + bannerH + 16;
+    const memTop = transY + transH + 10;
     const memH = 54;
     const maxSlots = Math.min(6, Math.max(1, memEntries.length));
-    const slotGap = 6;
+    const slotGap = 7;
     const availW = W - padX * 2;
     const slotW = (availW - slotGap * (maxSlots - 1)) / maxSlots;
     const slotCenters = {};
@@ -421,10 +537,10 @@ import {
       ctx.fillStyle = isBugSlot
         ? '#4c0519'
         : isWrite
-          ? '#451a03'
+          ? '#422006'
           : isRead
-            ? '#134e4a'
-            : '#111b2e';
+            ? '#0f3f3c'
+            : '#0f182a';
       ctx.beginPath();
       ctx.roundRect(sx, memTop, slotW, memH, 7);
       ctx.fill();
@@ -435,75 +551,87 @@ import {
           : isRead
             ? '#5eead4'
             : 'rgba(56, 189, 248, 0.28)';
-      ctx.lineWidth = isRead || isWrite ? 2 : 1;
+      ctx.lineWidth = isRead || isWrite || isBugSlot ? 2 : 1;
       ctx.stroke();
 
-      ctx.fillStyle = '#93c5fd';
+      // Header address band
+      ctx.fillStyle = isBugSlot ? 'rgba(190, 18, 60, 0.5)' : 'rgba(15, 23, 42, 0.72)';
+      ctx.beginPath();
+      ctx.roundRect(sx + 1, memTop + 1, slotW - 2, 15, [6, 6, 0, 0]);
+      ctx.fill();
+
+      ctx.fillStyle = isBugSlot ? '#fecdd3' : '#93c5fd';
       ctx.font = `700 ${slotW < 85 ? 8.5 : 9.5}px ui-monospace, monospace`;
-      ctx.fillText(addr, cx, memTop + 12, slotW - 6);
+      ctx.fillText(isBugSlot ? `${addr} WRONG!` : addr, cx, memTop + 8.5, slotW - 6);
 
       ctx.fillStyle = '#f8fafc';
-      ctx.font = `800 ${slotW < 85 ? 11 : 13}px ui-monospace, monospace`;
-      ctx.fillText(String(info.value), cx, memTop + 30, slotW - 6);
+      ctx.font = `800 ${slotW < 85 ? 12 : 14}px ui-monospace, monospace`;
+      ctx.fillText(String(info.value), cx, memTop + 29, slotW - 8);
 
       ctx.fillStyle = isWrite ? '#fde68a' : isRead ? '#5eead4' : '#cbd5e1';
       ctx.font = `700 ${slotW < 85 ? 8.5 : 9.5}px sans-serif`;
       ctx.fillText(info.name, cx, memTop + 45, slotW - 6);
+
+      // Gold connector pin tab on bottom edge
+      ctx.fillStyle = isWrite ? '#fbbf24' : isRead ? '#5eead4' : '#475569';
+      ctx.fillRect(cx - 8, memTop + memH - 1, 16, 3);
     });
 
-    // 3. UNIVAC CPU & ALU Box
-    const cpuTop = memTop + memH + 26;
+    // 4. UNIVAC CPU & ALU Box + 32-Bit Binary LED Strip
     const outH = 34;
-    const outY = H - outH - 10;
-    const cpuH = Math.max(66, outY - cpuTop - 10);
-
-    // Draw data bus lines between memory and CPU
-    const busY = memTop + memH + 12;
+    const outY = H - outH - 8;
+    const busGap = 20;
+    const cpuTop = memTop + memH + busGap;
+    const cpuH = Math.max(78, outY - cpuTop - 8);
+    const busY = memTop + memH + busGap / 2;
     const animT = prefersReducedMotion()
       ? 1
       : Math.min(1, (performance.now() - compilerAnimStart) / 480);
 
+    // Curved data bus traces
     if (step.readAddr && slotCenters[step.readAddr] !== undefined) {
       const rx = slotCenters[step.readAddr];
+      const targetX = W / 2 - 46;
       ctx.strokeStyle = step.bugActive ? '#fda4af' : '#2dd4bf';
-      ctx.lineWidth = 2;
+      ctx.lineWidth = 2.2;
       ctx.beginPath();
-      ctx.moveTo(rx, memTop + memH);
+      ctx.moveTo(rx, memTop + memH + 2);
       ctx.lineTo(rx, busY);
-      ctx.lineTo(W / 2 - 42, busY);
-      ctx.lineTo(W / 2 - 42, cpuTop);
+      ctx.lineTo(targetX, busY);
+      ctx.lineTo(targetX, cpuTop);
       ctx.stroke();
 
       if (animT < 1) {
-        const px = rx + (W / 2 - 42 - rx) * animT;
+        const px = rx + (targetX - rx) * animT;
         ctx.fillStyle = step.bugActive ? '#ffe4e6' : '#99f6e4';
         ctx.beginPath();
-        ctx.arc(px, busY, 3.8, 0, Math.PI * 2);
+        ctx.arc(px, busY, 4.2, 0, Math.PI * 2);
         ctx.fill();
       }
     }
 
     if (step.writeAddr && slotCenters[step.writeAddr] !== undefined) {
       const wx = slotCenters[step.writeAddr];
+      const srcX = W / 2 + 46;
       ctx.strokeStyle = '#fbbf24';
-      ctx.lineWidth = 2;
+      ctx.lineWidth = 2.2;
       ctx.beginPath();
-      ctx.moveTo(W / 2 + 42, cpuTop);
-      ctx.lineTo(W / 2 + 42, busY + 4);
-      ctx.lineTo(wx, busY + 4);
-      ctx.lineTo(wx, memTop + memH);
+      ctx.moveTo(srcX, cpuTop);
+      ctx.lineTo(srcX, busY + 3);
+      ctx.lineTo(wx, busY + 3);
+      ctx.lineTo(wx, memTop + memH + 2);
       ctx.stroke();
 
       if (animT < 1) {
-        const px = W / 2 + 42 + (wx - (W / 2 + 42)) * animT;
+        const px = srcX + (wx - srcX) * animT;
         ctx.fillStyle = '#fef08a';
         ctx.beginPath();
-        ctx.arc(px, busY + 4, 3.8, 0, Math.PI * 2);
+        ctx.arc(px, busY + 3, 4.2, 0, Math.PI * 2);
         ctx.fill();
       }
     }
 
-    ctx.fillStyle = '#111b2e';
+    ctx.fillStyle = '#0f182a';
     ctx.beginPath();
     ctx.roundRect(padX, cpuTop, W - padX * 2, cpuH, 9);
     ctx.fill();
@@ -511,65 +639,113 @@ import {
     ctx.lineWidth = 1.5;
     ctx.stroke();
 
-    // CPU Registers pills
+    // CPU Registers + Central ALU Plaque
     const regItems = [
       { label: 'R1 (Acc)', val: String(step.regs.R1), col: '#5eead4' },
       { label: 'R2 (ALU)', val: String(step.regs.R2), col: '#7dd3fc' },
-      { label: 'PC', val: insn ? `#${insn.index}` : '—', col: '#fde68a' },
+      { label: 'ALU Op', val: insn ? insn.opcode : step.stage.replace('compile-', '').toUpperCase(), col: step.bugActive ? '#fda4af' : '#fde68a' },
+      { label: 'PC', val: insn ? `#${insn.index}` : '—', col: '#e2e8f0' },
       { label: 'FLAGS', val: step.regs.FLAGS, col: '#c4b5fd' },
     ];
-    const regGap = 8;
-    const regW = Math.min(130, (W - padX * 2 - 24 - regGap * 3) / 4);
-    const totalRegW = regW * 4 + regGap * 3;
+    const regGap = 6;
+    const regW = Math.min(116, (W - padX * 2 - 20 - regGap * 4) / 5);
+    const totalRegW = regW * 5 + regGap * 4;
     const regStartX = (W - totalRegW) / 2;
+    const regH = Math.min(44, Math.max(32, cpuH - 64));
 
     regItems.forEach((r, idx) => {
       const rx = regStartX + idx * (regW + regGap);
       const ry = cpuTop + 10;
-      const rh = Math.min(44, cpuH - 20);
-      ctx.fillStyle = '#080e1a';
+      ctx.fillStyle = idx === 2 ? '#16243d' : '#070c16';
       ctx.beginPath();
-      ctx.roundRect(rx, ry, regW, rh, 6);
+      ctx.roundRect(rx, ry, regW, regH, 6);
       ctx.fill();
-      ctx.strokeStyle = 'rgba(148, 163, 184, 0.28)';
+      ctx.strokeStyle = idx === 2
+        ? (step.bugActive ? '#fda4af' : 'rgba(251, 191, 36, 0.5)')
+        : 'rgba(148, 163, 184, 0.25)';
       ctx.lineWidth = 1;
       ctx.stroke();
 
       ctx.fillStyle = '#94a3b8';
-      ctx.font = '700 9px sans-serif';
-      ctx.fillText(r.label, rx + regW / 2, ry + 12);
+      ctx.font = '700 8.5px sans-serif';
+      ctx.fillText(r.label, rx + regW / 2, ry + 11, regW - 6);
 
       ctx.fillStyle = r.col;
-      ctx.font = '800 12px ui-monospace, monospace';
-      ctx.fillText(r.val, rx + regW / 2, ry + rh - 12);
+      ctx.font = `800 ${regW < 80 ? 10.5 : 12}px ui-monospace, monospace`;
+      ctx.fillText(r.val, rx + regW / 2, ry + regH - 11, regW - 6);
     });
 
-    if (cpuH > 80) {
-      ctx.fillStyle = step.bugActive ? '#fda4af' : '#94a3b8';
-      ctx.font = '600 10.5px ui-monospace, monospace';
-      ctx.fillText(
-        insn ? `32-bit word: ${insn.binary}` : 'A-0 / FLOW-MATIC compiler pipeline active',
-        W / 2,
-        cpuTop + cpuH - 12,
-        W - padX * 2 - 20,
-      );
+    // 32-bit Binary LED strip + Instruction Decoder Breakdown inside CPU box
+    const ledY = cpuTop + regH + 22;
+    const bitStr = insn ? insn.binary.replace(/\s+/g, '') : '0'.repeat(32);
+    const ledSpan = Math.min(W - padX * 2 - 36, 420);
+    const ledStartX = W / 2 - ledSpan / 2;
+    const bitStep = ledSpan / 35;
+
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '700 8.5px ui-monospace, monospace';
+    ctx.textAlign = 'right';
+    if (ledStartX - 10 > padX + 42) {
+      ctx.fillText('32-BIT:', ledStartX - 6, ledY);
+    }
+    ctx.textAlign = 'center';
+
+    let gx = 0;
+    for (let b = 0; b < 32; b++) {
+      if (b > 0 && b % 8 === 0) gx += bitStep;
+      const bx = ledStartX + b * bitStep + gx;
+      const isOne = bitStr[b] === '1';
+      ctx.fillStyle = isOne
+        ? (b < 8 ? '#5eead4' : b < 16 ? '#7dd3fc' : '#fbbf24')
+        : '#1e293b';
+      ctx.beginPath();
+      ctx.arc(bx, ledY, W < 460 ? 2.6 : 3.4, 0, Math.PI * 2);
+      ctx.fill();
     }
 
-    // 4. Teletype Output Strip (Bottom)
-    ctx.fillStyle = '#0d1525';
+    if (cpuH > regH + 48) {
+      const decY = ledY + 18;
+      ctx.font = '600 9.5px ui-monospace, monospace';
+      if (insn) {
+        const hexParts = insn.hex.split(' ');
+        ctx.fillStyle = '#5eead4';
+        ctx.fillText(`OP ${hexParts[0] || '00'}`, W / 2 - 115, decY, 90);
+        ctx.fillStyle = '#7dd3fc';
+        ctx.fillText(`REG ${hexParts[1] || '00'}`, W / 2 - 20, decY, 90);
+        ctx.fillStyle = step.bugActive ? '#fda4af' : '#fde68a';
+        ctx.fillText(`OPERAND ${hexParts[2] || '00'}${hexParts[3] || '00'}`, W / 2 + 100, decY, 130);
+      } else {
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillText('A-0 / FLOW-MATIC compiler pipeline translating source into 32-bit words', W / 2, decY, W - padX * 2 - 24);
+      }
+    }
+
+    // 5. Perforated Teletype Paper Tape (Bottom)
+    const hasOut = step.output.length > 0;
+    ctx.fillStyle = hasOut ? (injectHandCodeBug ? '#4c0519' : '#f4ecd8') : '#0c1424';
     ctx.beginPath();
     ctx.roundRect(padX, outY, W - padX * 2, outH, 7);
     ctx.fill();
-    ctx.strokeStyle = step.output.length ? '#fbbf24' : 'rgba(148, 163, 184, 0.28)';
-    ctx.lineWidth = 1.2;
+    ctx.strokeStyle = hasOut ? (injectHandCodeBug ? '#fda4af' : '#d97706') : 'rgba(148, 163, 184, 0.25)';
+    ctx.lineWidth = 1.3;
     ctx.stroke();
 
-    ctx.fillStyle = step.output.length ? (injectHandCodeBug ? '#fda4af' : '#fde68a') : '#94a3b8';
+    // Sprocket holes on teletype paper
+    const holeColor = hasOut ? (injectHandCodeBug ? 'rgba(253, 164, 175, 0.4)' : 'rgba(120, 53, 15, 0.35)') : 'rgba(148, 163, 184, 0.2)';
+    ctx.fillStyle = holeColor;
+    for (let i = 0; i < 3; i++) {
+      ctx.beginPath();
+      ctx.arc(padX + 12, outY + 9 + i * 8, 1.8, 0, Math.PI * 2);
+      ctx.arc(W - padX - 12, outY + 9 + i * 8, 1.8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.fillStyle = hasOut ? (injectHandCodeBug ? '#ffe4e6' : '#291a05') : '#94a3b8';
     ctx.font = '700 11.5px ui-monospace, monospace';
-    const outSummary = step.output.length
-      ? `TELETYPE OUT: ${step.output.join('  |  ')}`
-      : 'TELETYPE OUT: waiting for DISPLAY instruction…';
-    ctx.fillText(outSummary, W / 2, outY + outH / 2, W - padX * 2 - 16);
+    const outSummary = hasOut
+      ? `TELETYPE PRINT:  ${step.output.join('   |   ')}`
+      : 'TELETYPE PAPER: waiting for DISPLAY instruction…';
+    ctx.fillText(outSummary, W / 2, outY + outH / 2, W - padX * 2 - 44);
     ctx.textBaseline = 'alphabetic';
   }
 
@@ -602,6 +778,9 @@ import {
       seekSlider.max = String(total);
       seekSlider.value = String(stepIdx + 1);
       seekSlider.setAttribute('aria-valuetext', `Step ${stepIdx + 1} of ${total}: ${step.phase}`);
+    }
+    if (stepReadout) {
+      stepReadout.textContent = `Step ${stepIdx + 1} / ${total}`;
     }
 
     if (hudLeft) {
@@ -729,7 +908,9 @@ import {
   soundBtn?.addEventListener('click', () => {
     compilerSound = !compilerSound;
     soundBtn.setAttribute('aria-pressed', String(compilerSound));
-    soundBtn.textContent = `Sound FX: ${compilerSound ? 'On' : 'Off'}`;
+    soundBtn.classList.toggle('is-active', compilerSound);
+    soundBtn.innerHTML = compilerSound ? '&#128266;' : '&#128264;';
+    soundBtn.setAttribute('aria-label', compilerSound ? 'Sound effects on' : 'Sound effects off');
     if (compilerSound) playTone(440, 0.08, 'triangle', 0.04);
   });
   copyPythonBtn?.addEventListener('click', () => {
@@ -805,7 +986,17 @@ import {
   const wireStatDist = document.getElementById('gh-wire-stat-dist');
   const wireStatVac = document.getElementById('gh-wire-stat-vac');
   const wireStatFreq = document.getElementById('gh-wire-stat-freq');
+  const wireStatTime = document.getElementById('gh-wire-stat-time');
   const wireStatStatus = document.getElementById('gh-wire-stat-status');
+
+  const WIRE_SHORT_LABELS = {
+    'ns-1': '1 ns · Hopper’s Wire',
+    'ghz-3': '3 GHz CPU (0.33 ns)',
+    univac: 'UNIVAC I (444 ns)',
+    'us-1': '1 µs · 984-ft Coil',
+    'ms-1': '1 ms · 186 Miles',
+    'sec-1': '1 s · 7.5× Earth',
+  };
 
   const sliderToNs = (v) => Math.pow(10, -0.7 + (Number(v) / 1000) * 9.7);
   const nsToSlider = (ns) =>
@@ -830,7 +1021,8 @@ import {
       btn.type = 'button';
       btn.className = `gh-mini-btn${id === wireState.presetId ? ' is-active' : ''}`;
       btn.dataset.wirePreset = id;
-      btn.textContent = p.label;
+      btn.textContent = WIRE_SHORT_LABELS[id] || p.label;
+      btn.title = p.label;
       btn.addEventListener('click', () => {
         wireState = {
           presetId: id,
@@ -880,6 +1072,7 @@ import {
     const ctx = wireCanvas.getContext('2d');
     const W = wireSim2d ? wireSim2d.width : wireCanvas.clientWidth || 620;
     const H = wireSim2d ? wireSim2d.height : wireCanvas.clientHeight || 280;
+    if (W < 40 || H < 40) return;
     if (!wireSim2d) {
       wireCanvas.width = W;
       wireCanvas.height = H;
@@ -891,47 +1084,173 @@ import {
     ctx.fillRect(0, 0, W, H);
 
     // Subtle oscilloscope grid
-    ctx.strokeStyle = 'rgba(56, 189, 248, 0.08)';
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.07)';
     ctx.lineWidth = 1;
-    for (let x = 24; x < W; x += 36) {
+    for (let x = 24; x < W; x += 32) {
       ctx.beginPath();
       ctx.moveTo(x, 0);
       ctx.lineTo(x, H);
       ctx.stroke();
     }
-    for (let y = 24; y < H; y += 36) {
+    for (let y = 24; y < H; y += 32) {
       ctx.beginPath();
       ctx.moveTo(0, y);
       ctx.lineTo(W, y);
       ctx.stroke();
     }
 
-    const padX = 36;
-    const txX = padX + 26;
-    const rxX = W - padX - 26;
-    const trackW = Math.max(80, rxX - txX);
+    const padX = 28;
+    const txX = padX + 34;
+    const rxX = W - padX - 34;
+    const trackW = Math.max(90, rxX - txX);
     const wireY = Math.round(H * 0.46);
 
-    // Wire Conductor Bar
-    ctx.fillStyle = '#1e293b';
+    // Top integrated header bar inside canvas
+    ctx.fillStyle = '#0e1729';
     ctx.beginPath();
-    ctx.roundRect(txX, wireY - 7, trackW, 14, 7);
+    ctx.roundRect(padX, 10, W - padX * 2, 24, 6);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.25)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.fillStyle = '#bae6fd';
+    ctx.font = '700 10.5px ui-monospace, monospace';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(`${phys.medium.label} · ${phys.frequencyLabel}`, padX + 10, 22);
+    ctx.fillStyle = phys.arrivesInTick ? '#86efac' : '#fda4af';
+    ctx.textAlign = 'right';
+    ctx.fillText(phys.arrivesInTick ? 'SYNC OK' : 'TIMING VIOLATION', W - padX - 10, 22);
+
+    // Clock Tick Countdown Dial at top-left near TX
+    const dialX = txX;
+    const dialY = wireY - 52;
+    const dialR = 14;
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.28)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(dialX, dialY, dialR, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = phys.arrivesInTick ? '#5eead4' : '#fb923c';
+    ctx.beginPath();
+    ctx.arc(dialX, dialY, dialR, -Math.PI / 2, -Math.PI / 2 + wirePulseT * Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = '#e2e8f0';
+    ctx.font = '700 8px ui-monospace, monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('TICK', dialX, dialY);
+
+    // Ghost Vacuum 1.00c Photon Race Track (when slower medium selected)
+    if (phys.medium.factor < 0.99) {
+      const vacRatio = Math.min(1, phys.vacuumCm / phys.wireLengthCm) * wirePulseT;
+      const vacX = txX + trackW * vacRatio;
+      const ghostY = wireY - 32;
+
+      ctx.strokeStyle = 'rgba(251, 191, 36, 0.36)';
+      ctx.setLineDash([4, 4]);
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(txX, ghostY);
+      ctx.lineTo(vacX, ghostY);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = '#fde68a';
+      ctx.beginPath();
+      ctx.arc(vacX, ghostY, 4.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.font = '700 9px ui-monospace, monospace';
+      ctx.textAlign = vacRatio > 0.65 ? 'right' : 'left';
+      ctx.fillText(
+        `1.00c vacuum (${formatDistance(phys.vacuumMeters).split(' (')[0]})`,
+        vacRatio > 0.65 ? vacX - 8 : vacX + 8,
+        ghostY - 11,
+      );
+    }
+
+    // Physical Medium Conductor Track
+    const barH = 18;
+    if (phys.medium.id === 'copper') {
+      const cuGrad = ctx.createLinearGradient(0, wireY - barH / 2, 0, wireY + barH / 2);
+      cuGrad.addColorStop(0, '#7c2d12');
+      cuGrad.addColorStop(0.5, '#ea580c');
+      cuGrad.addColorStop(1, '#7c2d12');
+      ctx.fillStyle = cuGrad;
+    } else if (phys.medium.id === 'pcb') {
+      ctx.fillStyle = '#064e3b';
+    } else if (phys.medium.id === 'fiber') {
+      ctx.fillStyle = '#0f2942';
+    } else {
+      ctx.fillStyle = '#0f172a';
+    }
+    ctx.beginPath();
+    ctx.roundRect(txX, wireY - barH / 2, trackW, barH, 8);
     ctx.fill();
     ctx.strokeStyle = phys.arrivesInTick ? '#2dd4bf' : '#fb923c';
-    ctx.lineWidth = 1.5;
+    ctx.lineWidth = 1.4;
     ctx.stroke();
 
-    // Progress of the electromagnetic wave up to fractionReached
+    // Medium internal visual detail
+    if (phys.medium.id === 'pcb') {
+      ctx.fillStyle = '#d97706';
+      ctx.fillRect(txX + 4, wireY - 2, trackW - 8, 4);
+      for (let vx = txX + 36; vx < rxX - 24; vx += 46) {
+        ctx.fillStyle = '#fbbf24';
+        ctx.beginPath();
+        ctx.arc(vx, wireY, 3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (phys.medium.id === 'fiber') {
+      ctx.strokeStyle = 'rgba(125, 211, 252, 0.24)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let fx = txX + 10; fx <= rxX - 10; fx += 20) {
+        if (fx === txX + 10) ctx.moveTo(fx, wireY - 5);
+        else ctx.lineTo(fx, ((fx - txX) / 20) % 2 === 0 ? wireY - 5 : wireY + 5);
+      }
+      ctx.stroke();
+    }
+
+    // Traveling EM Pulse Wavefront
     const reachedRatio = Math.min(1, phys.fractionReached) * wirePulseT;
     const pulseX = txX + trackW * reachedRatio;
-
-    const grad = ctx.createLinearGradient(txX, 0, pulseX, 0);
-    grad.addColorStop(0, '#0284c7');
+    const grad = ctx.createLinearGradient(txX, 0, Math.max(txX + 6, pulseX), 0);
+    grad.addColorStop(0, 'rgba(2, 132, 199, 0.85)');
     grad.addColorStop(1, phys.arrivesInTick ? '#5eead4' : '#fb7185');
     ctx.fillStyle = grad;
     ctx.beginPath();
-    ctx.roundRect(txX, wireY - 5, Math.max(4, pulseX - txX), 10, 5);
+    ctx.roundRect(txX + 2, wireY - 5, Math.max(4, pulseX - txX - 2), 10, 5);
     ctx.fill();
+
+    // Wave ripple trail
+    if (pulseX > txX + 24) {
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      for (let wx = txX + 8; wx < pulseX - 4; wx += 4) {
+        const wy = wireY + Math.sin((wx - pulseX) * 0.25) * 3.5;
+        if (wx === txX + 8) ctx.moveTo(wx, wy);
+        else ctx.lineTo(wx, wy);
+      }
+      ctx.stroke();
+    }
+
+    // Unreached shortfall indicator on Timing Violation
+    if (!phys.arrivesInTick && wirePulseT >= 0.99 && pulseX < rxX - 12) {
+      ctx.strokeStyle = 'rgba(253, 164, 175, 0.72)';
+      ctx.setLineDash([4, 4]);
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(pulseX + 8, wireY);
+      ctx.lineTo(rxX - 26, wireY);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      const shortCm = Math.max(0, phys.wireLengthCm - phys.mediumCm);
+      ctx.fillStyle = '#fda4af';
+      ctx.font = '700 9.5px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(`Short by ${formatDistance(shortCm / 100).split(' (')[0]}`, (pulseX + rxX) / 2, wireY - 15);
+    }
 
     // Glowing wavefront head
     ctx.fillStyle = phys.arrivesInTick ? '#ccfbf1' : '#ffe4e6';
@@ -939,7 +1258,31 @@ import {
     ctx.arc(pulseX, wireY, 8, 0, Math.PI * 2);
     ctx.fill();
 
-    // Hopper 11.8-inch (29.98 cm) reference tick when wire length is within 2m
+    // Scale Ruler below wire
+    const rulerY = wireY + 22;
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(txX, rulerY);
+    ctx.lineTo(rxX, rulerY);
+    ctx.stroke();
+    for (let t = 0; t <= 4; t++) {
+      const rx = txX + (trackW * t) / 4;
+      ctx.beginPath();
+      ctx.moveTo(rx, rulerY - 3);
+      ctx.lineTo(rx, rulerY + 4);
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '600 8.5px ui-monospace, monospace';
+    ctx.textAlign = 'left';
+    ctx.fillText('0', txX, rulerY + 13);
+    ctx.textAlign = 'center';
+    ctx.fillText(formatDistance((phys.wireLengthCm / 100) * 0.5).split(' (')[0], txX + trackW / 2, rulerY + 13);
+    ctx.textAlign = 'right';
+    ctx.fillText(formatDistance(phys.wireLengthCm / 100).split(' (')[0], rxX, rulerY + 13);
+
+    // Hopper 11.8-inch (29.98 cm) reference marker when wire length is within 2.5m
     if (phys.wireLengthCm >= 10 && phys.wireLengthCm <= 250) {
       const hopperFrac = 29.98 / phys.wireLengthCm;
       if (hopperFrac > 0.05 && hopperFrac < 0.98) {
@@ -947,14 +1290,14 @@ import {
         ctx.strokeStyle = '#fbbf24';
         ctx.setLineDash([4, 3]);
         ctx.beginPath();
-        ctx.moveTo(hx, wireY - 42);
-        ctx.lineTo(hx, wireY + 34);
+        ctx.moveTo(hx, wireY - 46);
+        ctx.lineTo(hx, rulerY + 2);
         ctx.stroke();
         ctx.setLineDash([]);
         ctx.fillStyle = '#fde68a';
-        ctx.font = '700 10px ui-monospace, monospace';
+        ctx.font = '700 9.5px ui-monospace, monospace';
         ctx.textAlign = 'center';
-        ctx.fillText('Hopper 1 ns (11.8 in)', hx, wireY - 48);
+        ctx.fillText('Hopper 1 ns (11.8 in)', hx, wireY - 54);
       }
     }
 
@@ -963,13 +1306,15 @@ import {
     ctx.beginPath();
     ctx.roundRect(txX - 24, wireY - 22, 48, 44, 8);
     ctx.fill();
+    ctx.strokeStyle = '#5eead4';
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
     ctx.fillStyle = '#ffffff';
     ctx.font = '700 10px sans-serif';
     ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('TX', txX, wireY - 4);
+    ctx.fillText('TX', txX, wireY - 5);
     ctx.font = '600 9px ui-monospace, monospace';
-    ctx.fillText('t = 0', txX, wireY + 10);
+    ctx.fillText('t = 0', txX, wireY + 9);
 
     ctx.fillStyle = phys.arrivesInTick ? '#14532d' : '#7f1d1d';
     ctx.beginPath();
@@ -982,23 +1327,23 @@ import {
     ctx.font = '700 10px sans-serif';
     ctx.fillText('RX', rxX, wireY - 5);
     ctx.font = '600 8.5px ui-monospace, monospace';
-    ctx.fillText(formatDistance(phys.wireLengthCm / 100).split(' (')[0], rxX, wireY + 10, 50);
+    ctx.fillText(formatDistance(phys.wireLengthCm / 100).split(' (')[0], rxX, wireY + 9, 50);
 
-    // Distance & Timing Status Readout Banner on Canvas
-    const statusY = Math.round(H * 0.78);
-    ctx.fillStyle = phys.arrivesInTick ? 'rgba(20, 83, 45, 0.7)' : 'rgba(136, 19, 55, 0.78)';
+    // Distance & Timing Status Banner
+    const statusY = Math.round(H * 0.84);
+    ctx.fillStyle = phys.arrivesInTick ? 'rgba(20, 83, 45, 0.72)' : 'rgba(136, 19, 55, 0.8)';
     ctx.beginPath();
-    ctx.roundRect(padX, statusY - 18, W - padX * 2, 36, 8);
+    ctx.roundRect(padX, statusY - 17, W - padX * 2, 34, 8);
     ctx.fill();
     ctx.strokeStyle = phys.arrivesInTick ? '#86efac' : '#fda4af';
     ctx.lineWidth = 1.4;
     ctx.stroke();
 
     ctx.fillStyle = '#f8fafc';
-    ctx.font = '700 11.5px ui-monospace, monospace';
+    ctx.font = '700 11px ui-monospace, monospace';
     const msg = phys.arrivesInTick
-      ? `SYNC OK: Pulse arrives in ${formatDurationNs(phys.requiredTimeNs)} (within ${phys.durationLabel} clock tick)`
-      : `TIMING VIOLATION: Wire needs ${formatDurationNs(phys.requiredTimeNs)}, exceeds ${phys.durationLabel} tick!`;
+      ? `SYNC OK: Arrives in ${formatDurationNs(phys.requiredTimeNs)} (within ${phys.durationLabel} tick) · Click canvas to re-fire`
+      : `TIMING VIOLATION: Needs ${formatDurationNs(phys.requiredTimeNs)}, exceeds ${phys.durationLabel} clock tick!`;
     ctx.fillText(msg, W / 2, statusY, W - padX * 2 - 16);
     ctx.textBaseline = 'alphabetic';
   }
@@ -1024,6 +1369,7 @@ import {
     if (wireStatDist) wireStatDist.textContent = formatDistance(phys.mediumMeters);
     if (wireStatVac) wireStatVac.textContent = formatDistance(phys.vacuumMeters);
     if (wireStatFreq) wireStatFreq.textContent = phys.frequencyLabel;
+    if (wireStatTime) wireStatTime.textContent = `${formatDurationNs(phys.requiredTimeNs)} / ${phys.durationLabel}`;
     if (wireStatStatus) {
       wireStatStatus.textContent = phys.arrivesInTick ? 'Arrives OK' : 'Too Slow!';
       wireStatStatus.classList.toggle('is-warn', !phys.arrivesInTick);
@@ -1056,6 +1402,11 @@ import {
   });
 
   wirePulseBtn?.addEventListener('click', () => {
+    playTone(540, 0.08, 'sine', 0.03);
+    triggerWirePulse();
+  });
+
+  wireCanvas?.addEventListener('click', () => {
     playTone(540, 0.08, 'sine', 0.03);
     triggerWirePulse();
   });
@@ -1125,19 +1476,42 @@ import {
     if (!bugCanvas) return;
     const ctx = bugCanvas.getContext('2d');
     const W = bugSim2d ? bugSim2d.width : bugCanvas.clientWidth || 620;
-    const H = bugSim2d ? bugSim2d.height : bugCanvas.clientHeight || 300;
+    const H = bugSim2d ? bugSim2d.height : bugCanvas.clientHeight || 310;
+    if (W < 40 || H < 40) return;
     if (!bugSim2d) {
       bugCanvas.width = W;
       bugCanvas.height = H;
     }
 
     const sim = simulateMarkIIRelays(bugCaseId, bugInputVal, bugRepaired);
-    ctx.fillStyle = '#080e1a';
+    ctx.fillStyle = '#070d18';
     ctx.fillRect(0, 0, W, H);
 
     const padX = 12;
-    const topY = 30;
-    const bankH = Math.round((H - topY - 18) * 0.54);
+    const headerY = 8;
+    const headerH = 22;
+
+    // Top Panel F Header Bar
+    ctx.fillStyle = '#0e1729';
+    ctx.beginPath();
+    ctx.roundRect(padX, headerY, W - padX * 2, headerH, 6);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.25)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    ctx.fillStyle = '#e2e8f0';
+    ctx.font = '700 10px ui-monospace, monospace';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(`PANEL F · ${sim.caseInfo.shortTitle}`, padX + 10, headerY + headerH / 2);
+
+    ctx.fillStyle = sim.allMatch ? '#86efac' : '#fda4af';
+    ctx.textAlign = 'right';
+    ctx.fillText(sim.allMatch ? 'OUTPUT VERIFIED' : 'FAULT DETECTED', W - padX - 10, headerY + headerH / 2);
+
+    const topY = headerY + headerH + 8;
+    const bankH = Math.round((H - topY - 12) * 0.54);
     const gap = 6;
     const cardW = (W - padX * 2 - gap * 5) / 6;
 
@@ -1150,7 +1524,7 @@ import {
       relayHitboxes.push({ id: relay.id, x: rx, y: ry, w: cardW, h: bankH });
 
       const selected = relay.id === bugSelectedRelay;
-      ctx.fillStyle = selected ? '#1e293b' : '#111b2e';
+      ctx.fillStyle = selected ? '#18263f' : '#0f182a';
       ctx.beginPath();
       ctx.roundRect(rx, ry, cardW, bankH, 8);
       ctx.fill();
@@ -1158,123 +1532,263 @@ import {
         ? '#fda4af'
         : selected
           ? '#fbbf24'
-          : 'rgba(56, 189, 248, 0.3)';
+          : 'rgba(56, 189, 248, 0.28)';
       ctx.lineWidth = selected || relay.isFaulty ? 2 : 1;
       ctx.stroke();
 
+      // Corner rack screws
+      ctx.fillStyle = '#475569';
+      ctx.beginPath();
+      ctx.arc(rx + 6, ry + 6, 1.5, 0, Math.PI * 2);
+      ctx.arc(rx + cardW - 6, ry + 6, 1.5, 0, Math.PI * 2);
+      ctx.fill();
+
       // Relay Header
       ctx.fillStyle = selected ? '#fde68a' : '#e2e8f0';
-      ctx.font = `800 ${cardW < 70 ? 10 : 11.5}px ui-monospace, monospace`;
+      ctx.font = `800 ${cardW < 70 ? 10 : 11}px ui-monospace, monospace`;
       ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(relay.id, rx + cardW / 2, ry + 14);
+      ctx.fillText(relay.id, rx + cardW / 2, ry + 13);
 
       ctx.fillStyle = '#94a3b8';
-      ctx.font = `600 ${cardW < 70 ? 8.5 : 9.5}px sans-serif`;
-      ctx.fillText(relay.label, rx + cardW / 2, ry + 28, cardW - 6);
+      ctx.font = `600 ${cardW < 70 ? 8 : 9}px sans-serif`;
+      ctx.fillText(relay.label, rx + cardW / 2, ry + 26, cardW - 6);
 
-      // Coil & Mechanical Contact Graphic
+      // Wire-wound copper electromagnet coil
       const cx = rx + cardW / 2;
-      const cy = ry + bankH * 0.56;
-      ctx.fillStyle = relay.coilEnergized ? '#0f766e' : '#1e293b';
+      const cy = ry + bankH * 0.52;
+      const coilW = Math.min(30, cardW * 0.44);
+      const coilH = 22;
+
+      if (relay.coilEnergized) {
+        ctx.strokeStyle = 'rgba(94, 234, 212, 0.35)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.arc(cx, cy, coilW * 0.72, -0.5, 0.5);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(cx, cy, coilW * 0.72, Math.PI - 0.5, Math.PI + 0.5);
+        ctx.stroke();
+      }
+
+      const cuGrad = ctx.createLinearGradient(cx - coilW / 2, 0, cx + coilW / 2, 0);
+      cuGrad.addColorStop(0, relay.coilEnergized ? '#9a3412' : '#334155');
+      cuGrad.addColorStop(0.5, relay.coilEnergized ? '#fb923c' : '#475569');
+      cuGrad.addColorStop(1, relay.coilEnergized ? '#9a3412' : '#334155');
+      ctx.fillStyle = cuGrad;
       ctx.beginPath();
-      ctx.roundRect(cx - 14, cy - 12, 28, 20, 4);
+      ctx.roundRect(cx - coilW / 2, cy - coilH / 2, coilW, coilH, 3);
       ctx.fill();
-      ctx.strokeStyle = relay.coilEnergized ? '#5eead4' : '#475569';
-      ctx.lineWidth = 1.2;
+      ctx.strokeStyle = relay.coilEnergized ? '#fdba74' : '#64748b';
+      ctx.lineWidth = 1;
       ctx.stroke();
 
-      // Contact arm
+      // Coil copper winding lines
+      ctx.strokeStyle = 'rgba(15, 23, 42, 0.45)';
+      for (let wy = cy - coilH / 2 + 4; wy < cy + coilH / 2 - 2; wy += 4) {
+        ctx.beginPath();
+        ctx.moveTo(cx - coilW / 2 + 2, wy);
+        ctx.lineTo(cx + coilW / 2 - 2, wy);
+        ctx.stroke();
+      }
+
+      // Mechanical contact terminals & pivoting brass armature
+      const contY = cy + 20;
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(cx - 14, contY - 1, 5, 3);
+      ctx.fillRect(cx + 9, contY - 1, 5, 3);
+
       ctx.strokeStyle = relay.isFaulty ? '#fb7185' : relay.contactClosed ? '#86efac' : '#94a3b8';
       ctx.lineWidth = 2.6;
       ctx.beginPath();
-      ctx.moveTo(cx - 14, cy + 20);
-      ctx.lineTo(cx + 14, relay.contactClosed ? cy + 20 : cy + 12);
+      ctx.moveTo(cx - 12, contY);
+      ctx.lineTo(cx + 12, relay.contactClosed ? contY : contY - 8);
       ctx.stroke();
 
-      // Output Lamp
-      ctx.fillStyle = relay.actualOut ? '#22c55e' : '#334155';
+      // Output Jeweled Pilot Lamp
+      const lampY = ry + bankH - 13;
+      ctx.fillStyle = relay.actualOut ? '#22c55e' : '#1e293b';
       ctx.beginPath();
-      ctx.arc(cx, ry + bankH - 14, 5.5, 0, Math.PI * 2);
+      ctx.arc(cx, lampY, 6, 0, Math.PI * 2);
       ctx.fill();
+      if (relay.actualOut) {
+        ctx.fillStyle = 'rgba(220, 252, 231, 0.7)';
+        ctx.beginPath();
+        ctx.arc(cx - 1.5, lampY - 1.5, 2, 0, Math.PI * 2);
+        ctx.fill();
+      }
       if (relay.isFaulty) {
         ctx.strokeStyle = '#fda4af';
         ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(cx, lampY, 7.5, 0, Math.PI * 2);
         ctx.stroke();
       }
     });
 
-    // Bottom Zoomed Mechanical Inspection Chamber
-    const magY = topY + bankH + 10;
-    const magH = H - magY - 10;
-    const selRelay = sim.relays.find((r) => r.id === bugSelectedRelay) || sim.relays[3];
+    // Visual jumper / timing coil overlays on Rack for Case 3 & Case 4
+    if (!bugRepaired && bugCaseId === 'swapped-wire' && relayHitboxes[1] && relayHitboxes[2]) {
+      const r68 = relayHitboxes[1];
+      const r69 = relayHitboxes[2];
+      ctx.strokeStyle = '#fb7185';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(r68.x + r68.w / 2, r68.y + 32);
+      ctx.quadraticCurveTo((r68.x + r69.x + r69.w) / 2, r68.y + 18, r69.x + r69.w / 2, r69.y + 32);
+      ctx.stroke();
+    } else if (!bugRepaired && bugCaseId === 'clock-skew' && relayHitboxes[5]) {
+      const r72 = relayHitboxes[5];
+      ctx.strokeStyle = '#fb7185';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(r72.x + r72.w / 2 + 12, r72.y + 36, 6, 0, Math.PI * 2);
+      ctx.stroke();
+    }
 
-    ctx.fillStyle = '#111b2e';
+    // Bottom Illuminated Brass Inspection Loupe
+    const magY = topY + bankH + 10;
+    const magH = H - magY - 8;
+    const selRelay = sim.relays.find((r) => r.id === bugSelectedRelay) || sim.relays[3];
+    const selBox = relayHitboxes.find((b) => b.id === bugSelectedRelay);
+
+    if (selBox) {
+      ctx.strokeStyle = selRelay.isFaulty ? 'rgba(253, 164, 175, 0.55)' : 'rgba(251, 191, 36, 0.45)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(selBox.x + selBox.w / 2, selBox.y + selBox.h);
+      ctx.lineTo(selBox.x + selBox.w / 2, magY);
+      ctx.stroke();
+    }
+
+    ctx.fillStyle = '#0e1729';
     ctx.beginPath();
     ctx.roundRect(padX, magY, W - padX * 2, magH, 9);
     ctx.fill();
     ctx.strokeStyle = selRelay.isFaulty ? '#fda4af' : '#fbbf24';
-    ctx.lineWidth = 1.4;
+    ctx.lineWidth = 1.5;
     ctx.stroke();
 
-    // Left text inside magnifier
+    const textMaxW = Math.max(180, W - padX * 2 - 190);
     ctx.textAlign = 'left';
     ctx.fillStyle = '#fde68a';
-    ctx.font = '800 11.5px ui-monospace, monospace';
-    ctx.fillText(`MAGNIFIER · ${selRelay.id} (${selRelay.role})`, padX + 12, magY + 18);
+    ctx.font = '800 11px ui-monospace, monospace';
+    ctx.fillText(`BRASS LOUPE · ${selRelay.id} (${selRelay.role})`, padX + 12, magY + 18, textMaxW);
 
-    ctx.fillStyle = selRelay.isFaulty ? '#ffe4e6' : '#cbd5e1';
-    ctx.font = '600 11px sans-serif';
-    const statusLine = bugInspected
-      ? selRelay.faultSummary
-      : 'Click "Inspect Selected" or tap a relay to open its dust cover.';
-    ctx.fillText(statusLine, padX + 12, magY + 38, W - padX * 2 - 145);
+    ctx.fillStyle = selRelay.isFaulty ? '#ffe4e6' : bugRepaired ? '#bbf7d0' : '#cbd5e1';
+    ctx.font = '600 10.5px sans-serif';
+    const statusLine = bugRepaired
+      ? `REPAIRED & LOGGED ✓ — ${selRelay.faultSummary}`
+      : bugInspected
+        ? selRelay.faultSummary
+        : 'Click "Inspect Selected" or tap a relay above to inspect its contacts.';
+    ctx.fillText(statusLine, padX + 12, magY + 38, textMaxW);
 
     ctx.fillStyle = '#93c5fd';
-    ctx.font = '600 10.5px ui-monospace, monospace';
+    ctx.font = '600 10px ui-monospace, monospace';
     ctx.fillText(
-      `Coil: ${selRelay.coilEnergized ? 'ENERGIZED' : 'IDLE'}   Contacts: ${selRelay.contactClosed ? 'CLOSED' : 'OPEN'}   Out: ${selRelay.actualOut}`,
+      `Coil: ${selRelay.coilEnergized ? 'ENERGIZED' : 'IDLE'}  ·  Armature: ${selRelay.contactClosed ? 'CLOSED' : 'OPEN'}  ·  Out: ${selRelay.actualOut}`,
       padX + 12,
       magY + Math.min(magH - 14, 58),
-      W - padX * 2 - 145,
+      textMaxW,
     );
 
-    // Right enlarged contact illustration
-    const iconCx = W - padX - 66;
-    const iconCy = magY + magH / 2 + 4;
+    // Illuminated Circular Loupe Chamber on Right
+    const loupeR = Math.min(42, Math.max(26, magH * 0.42));
+    const iconCx = W - padX - loupeR - 22;
+    const iconCy = magY + magH / 2;
+
+    ctx.fillStyle = '#070d18';
+    ctx.beginPath();
+    ctx.arc(iconCx, iconCy, loupeR, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = selRelay.isFaulty ? '#fda4af' : '#d97706';
+    ctx.lineWidth = 2.6;
+    ctx.stroke();
+
+    // Stationary silver contact posts inside loupe
     ctx.strokeStyle = '#cbd5e1';
     ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.moveTo(iconCx - 38, iconCy + 6);
-    ctx.lineTo(iconCx - 10, iconCy + 6);
-    ctx.moveTo(iconCx + 10, iconCy + 6);
-    ctx.lineTo(iconCx + 38, iconCy + 6);
+    ctx.moveTo(iconCx - loupeR + 10, iconCy + 8);
+    ctx.lineTo(iconCx - 9, iconCy + 8);
+    ctx.moveTo(iconCx + 9, iconCy + 8);
+    ctx.lineTo(iconCx + loupeR - 10, iconCy + 8);
     ctx.stroke();
 
-    // Moving armature bar
-    ctx.strokeStyle = selRelay.isFaulty ? '#fb7185' : '#5eead4';
-    ctx.lineWidth = 4;
+    ctx.fillStyle = '#f8fafc';
     ctx.beginPath();
-    ctx.moveTo(iconCx - 16, selRelay.contactClosed ? iconCy + 4 : iconCy - 8);
-    ctx.lineTo(iconCx + 16, selRelay.contactClosed ? iconCy + 4 : iconCy - 12);
+    ctx.arc(iconCx - 9, iconCy + 8, 3.2, 0, Math.PI * 2);
+    ctx.arc(iconCx + 9, iconCy + 8, 3.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Moving brass armature bar
+    ctx.strokeStyle = selRelay.isFaulty ? '#fb7185' : '#5eead4';
+    ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    ctx.moveTo(iconCx - 16, selRelay.contactClosed ? iconCy + 6 : iconCy - 7);
+    ctx.lineTo(iconCx + 16, selRelay.contactClosed ? iconCy + 6 : iconCy - 10);
     ctx.stroke();
 
-    // Draw moth silhouette when inspecting Relay #70 with moth fault active!
-    if (bugInspected && selRelay.isFaulty && sim.caseInfo.faultType === 'moth') {
-      ctx.fillStyle = '#fbbf24';
-      ctx.beginPath();
-      ctx.ellipse(iconCx - 6, iconCy - 2, 7, 4, -0.4, 0, Math.PI * 2);
-      ctx.ellipse(iconCx + 6, iconCy - 2, 7, 4, 0.4, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#78350f';
-      ctx.beginPath();
-      ctx.ellipse(iconCx, iconCy - 1, 2.5, 6, 0, 0, Math.PI * 2);
-      ctx.fill();
-    } else if (bugInspected && selRelay.isFaulty && sim.caseInfo.faultType === 'stuck-closed') {
-      ctx.fillStyle = '#fb7185';
-      ctx.beginPath();
-      ctx.arc(iconCx, iconCy + 4, 6, 0, Math.PI * 2);
-      ctx.fill();
+    // Detailed fault visuals when inspected
+    if (bugInspected && selRelay.isFaulty) {
+      if (sim.caseInfo.faultType === 'moth') {
+        // Sepia moth wedged between contacts
+        ctx.fillStyle = 'rgba(251, 191, 36, 0.85)';
+        ctx.beginPath();
+        ctx.ellipse(iconCx - 7, iconCy - 1, 9, 5, -0.42, 0, Math.PI * 2);
+        ctx.ellipse(iconCx + 7, iconCy - 1, 9, 5, 0.42, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#78350f';
+        ctx.lineWidth = 0.9;
+        ctx.stroke();
+        ctx.fillStyle = '#451a03';
+        ctx.beginPath();
+        ctx.ellipse(iconCx, iconCy, 2.6, 7, 0, 0, Math.PI * 2);
+        ctx.fill();
+        // Antennae
+        ctx.strokeStyle = '#fde68a';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(iconCx - 1, iconCy - 6);
+        ctx.lineTo(iconCx - 5, iconCy - 12);
+        ctx.moveTo(iconCx + 1, iconCy - 6);
+        ctx.lineTo(iconCx + 5, iconCy - 12);
+        ctx.stroke();
+      } else if (sim.caseInfo.faultType === 'stuck-closed') {
+        // Welded arc glow
+        ctx.fillStyle = 'rgba(251, 113, 133, 0.45)';
+        ctx.beginPath();
+        ctx.arc(iconCx, iconCy + 6, 11, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#fb923c';
+        ctx.beginPath();
+        ctx.arc(iconCx, iconCy + 6, 5, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (sim.caseInfo.faultType === 'swapped-wire') {
+        // Crossed copper jumper loop
+        ctx.strokeStyle = '#fb923c';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(iconCx - 16, iconCy - 12);
+        ctx.bezierCurveTo(iconCx - 4, iconCy - 24, iconCx + 10, iconCy - 4, iconCx + 16, iconCy + 6);
+        ctx.stroke();
+      } else if (sim.caseInfo.faultType === 'timing-skew') {
+        // Delayed strobe waveform
+        ctx.strokeStyle = '#fbbf24';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(iconCx - 20, iconCy - 8);
+        ctx.lineTo(iconCx - 8, iconCy - 8);
+        ctx.lineTo(iconCx - 8, iconCy - 18);
+        ctx.lineTo(iconCx + 4, iconCy - 18);
+        ctx.stroke();
+        ctx.strokeStyle = '#fb7185';
+        ctx.beginPath();
+        ctx.moveTo(iconCx + 2, iconCy - 2);
+        ctx.lineTo(iconCx + 14, iconCy - 2);
+        ctx.lineTo(iconCx + 14, iconCy - 12);
+        ctx.lineTo(iconCx + 22, iconCy - 12);
+        ctx.stroke();
+      }
     }
 
     ctx.textBaseline = 'alphabetic';

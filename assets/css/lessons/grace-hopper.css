@@ -29,7 +29,10 @@
 .gh-studio {
   --bg: #0b1220;
   --surface-elevated: #16233b;
+  --reading-inset: #0e1729;
+  --control-border: rgba(56, 189, 248, 0.25);
   --text: #f1f5f9;
+  --text-muted: #94a3b8;
   --accent: #2dd4bf;
   --gh-bg: #0b1220;
   --gh-panel: #111b2e;
@@ -61,10 +64,10 @@
 
 .gh-studio__header {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.35rem 0.8rem;
+  gap: 0.5rem 0.8rem;
   padding: 0.35rem 9.2rem 0.35rem 0.85rem;
   background: linear-gradient(180deg, #16233b, #0b1220);
   border-bottom: 1px solid var(--gh-border);
@@ -74,7 +77,7 @@
 
 .gh-studio__title-wrap {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: baseline;
   gap: 0.35rem 0.75rem;
   min-width: 0;
@@ -82,16 +85,21 @@
 
 .gh-studio__header h1 {
   margin: 0;
-  font-size: clamp(0.9rem, 1.35vw, 1.04rem);
+  max-width: none;
+  font-size: clamp(0.92rem, 1.35vw, 1.05rem);
   font-weight: 800;
   letter-spacing: -0.01em;
   color: #fef3c7;
+  white-space: nowrap;
 }
 
 .gh-studio__sub {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 0.72rem;
   color: #cbd5e1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .gh-studio__read-link {
@@ -333,10 +341,19 @@
   border-color: #7dd3fc;
 }
 
-.gh-btn:disabled,
-.gh-mini-btn:disabled {
-  opacity: 0.45;
+.gh-studio .gh-btn:disabled,
+.gh-studio .gh-mini-btn:disabled {
+  background: #131f35;
+  color: #64748b;
+  border-color: rgba(56, 189, 248, 0.16);
+  opacity: 0.55;
   cursor: not-allowed;
+}
+
+.gh-studio .gh-btn--primary:disabled {
+  background: #0d3b38;
+  color: #94a3b8;
+  border-color: rgba(94, 234, 212, 0.2);
 }
 
 .gh-btn.is-active,
@@ -396,6 +413,21 @@
   min-width: 0;
 }
 
+.gh-toolbar--compact {
+  gap: 0.28rem;
+}
+
+.gh-transport-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.22rem;
+}
+
+.gh-icon-btn {
+  padding-inline: 0.44rem;
+  min-width: 30px;
+}
+
 .gh-toolbar label {
   display: inline-flex;
   align-items: center;
@@ -411,6 +443,10 @@
   gap: 0.32rem;
   flex-shrink: 0;
   min-width: 0;
+}
+
+.gh-telemetry-strip--3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
 .gh-stat {
@@ -540,10 +576,18 @@
   accent-color: #2dd4bf;
 }
 
+.gh-step-readout {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.71rem;
+  font-weight: 700;
+  color: #5eead4;
+  white-space: nowrap;
+}
+
 .gh-ctrl-col {
   display: grid;
-  grid-template-rows: auto auto auto auto minmax(0, 1fr);
-  gap: 0.34rem;
+  grid-template-rows: auto auto auto minmax(0, 1fr);
+  gap: 0.36rem;
   padding: 0.46rem 0.6rem;
   background: var(--gh-panel-2);
   min-width: 0;
@@ -572,20 +616,30 @@
   color: #7dd3fc;
 }
 
+.gh-editor-status {
+  margin-left: auto;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.66rem;
+  color: #cbd5e1;
+  text-transform: none;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+
 .gh-code-editor {
   width: 100%;
-  min-height: 76px;
-  max-height: 110px;
+  min-height: 112px;
+  max-height: 144px;
   resize: vertical;
   box-sizing: border-box;
   border: 1px solid rgba(56, 189, 248, 0.22);
   border-radius: 6px;
   background: #050a14;
   color: #f8fafc;
-  padding: 0.34rem 0.45rem;
+  padding: 0.38rem 0.48rem;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 0.72rem;
-  line-height: 1.42;
+  line-height: 1.44;
 }
 
 .gh-error-banner {
@@ -815,9 +869,15 @@
 }
 
 .gh-preset-pills {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.28rem;
+}
+
+.gh-preset-pills .gh-mini-btn {
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .gh-slider-card {
@@ -913,6 +973,22 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 0.3rem;
+}
+
+.gh-switch-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #cbd5e1;
+}
+
+.gh-bug-section-lbl {
+  display: block;
+  font-size: 0.68rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #93c5fd;
+  margin-bottom: 0.24rem;
 }
 
 .gh-bit-btn {
@@ -1698,7 +1774,17 @@ html[data-lighting="night"] .gh-badge.hard { background: rgba(185, 28, 28, 0.45)
 
 @media (max-width: 919px) {
   .gh-studio__header {
+    flex-wrap: wrap;
     padding: 0.45rem 8.2rem 0.45rem 0.75rem;
+  }
+
+  .gh-studio__title-wrap {
+    flex-wrap: wrap;
+  }
+
+  .gh-studio__header h1,
+  .gh-studio__sub {
+    white-space: normal;
   }
 
   .gh-studio__primary {

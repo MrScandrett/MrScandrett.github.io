@@ -1132,9 +1132,9 @@ export function formatDurationNs(timeNs) {
 
 export function formatFrequency(hz) {
   if (!Number.isFinite(hz) || hz <= 0) return '—';
-  if (hz >= 1e9) return `${(hz / 1e9).toFixed(2)} GHz`;
-  if (hz >= 1e6) return `${(hz / 1e6).toFixed(2)} MHz`;
-  if (hz >= 1e3) return `${(hz / 1e3).toFixed(2)} kHz`;
+  if (hz >= 999.995e6) return `${(hz / 1e9).toFixed(2)} GHz`;
+  if (hz >= 999.995e3) return `${(hz / 1e6).toFixed(2)} MHz`;
+  if (hz >= 999.995) return `${(hz / 1e3).toFixed(2)} kHz`;
   return `${hz.toFixed(2)} Hz`;
 }
 

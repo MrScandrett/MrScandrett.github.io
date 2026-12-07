@@ -76,47 +76,38 @@
         <section id="gh-panel-compiler" class="gh-mode-panel" role="tabpanel" aria-labelledby="gh-tab-compiler" data-gh-panel="compiler">
           <div class="gh-compiler-grid">
             <div class="gh-stage-col">
-              <div class="gh-toolbar" role="group" aria-label="Compiler execution controls">
+              <div class="gh-toolbar gh-toolbar--compact" role="group" aria-label="Compiler execution controls">
                 <label for="gh-preset-select">
                   <span>Preset</span>
                   <select id="gh-preset-select" class="gh-select" aria-label="Choose COBOL sample program"></select>
                 </label>
-                <button type="button" id="gh-compile-btn" class="gh-btn gh-btn--primary">Compile &amp; Run</button>
-                <button type="button" id="gh-back" class="gh-btn" title="Step back">Back</button>
-                <button type="button" id="gh-play" class="gh-btn gh-btn--brass" aria-pressed="false" title="Play or pause (Space)">Play</button>
-                <button type="button" id="gh-next" class="gh-btn" title="Step forward">Step</button>
-                <button type="button" id="gh-reset" class="gh-btn" title="Reset (R)">Reset</button>
+                <div class="gh-transport-group" role="group" aria-label="Playback stepping">
+                  <button type="button" id="gh-back" class="gh-btn gh-icon-btn" title="Step back (Left arrow)" aria-label="Step back">&#9664;</button>
+                  <button type="button" id="gh-play" class="gh-btn gh-btn--brass" aria-pressed="false" title="Play or pause (Space)">Play</button>
+                  <button type="button" id="gh-next" class="gh-btn" title="Step forward (Right arrow)">Step</button>
+                  <button type="button" id="gh-reset" class="gh-btn gh-icon-btn" title="Reset to step 1 (R)" aria-label="Reset">&#8634;</button>
+                </div>
                 <button type="button" id="gh-bug-toggle" class="gh-btn gh-btn--bug" aria-pressed="false" title="Simulate a manual hand-coded hex address mistake">Hand-Code Bug: Off</button>
-                <button type="button" id="gh-sound-toggle" class="gh-btn" aria-pressed="false">Sound FX: Off</button>
+                <button type="button" id="gh-sound-toggle" class="gh-btn gh-icon-btn" aria-pressed="false" title="Toggle sound effects" aria-label="Toggle sound effects">&#128264;</button>
               </div>
 
               <div class="gh-canvas-shell">
-                <canvas id="gh-compiler-canvas" tabindex="0" aria-label="Compiler translation pipeline, symbol table memory slots, CPU registers, and teletype output. Use Space to play or pause, arrow keys to step, R to reset."></canvas>
-                <div class="gh-canvas-hud" aria-hidden="true">
-                  <span id="gh-hud-left" class="gh-hud-pill">Payroll Calculation &middot; Step 1</span>
-                  <span id="gh-hud-right" class="gh-hud-pill">Compiler Clean</span>
-                </div>
+                <canvas id="gh-compiler-canvas" tabindex="0" aria-label="Compiler translation pipeline, symbol table memory slots, CPU registers, 32-bit binary LEDs, and teletype output. Use Space to play or pause, arrow keys to step, R to reset."></canvas>
               </div>
 
               <div class="gh-scrubber-row">
                 <label for="gh-seek">Scrub</label>
                 <input id="gh-seek" type="range" min="1" max="10" value="1" />
-                <span>Keys: Space / &larr; &rarr; / R</span>
-              </div>
-
-              <div class="gh-telemetry-strip" aria-label="Compiler and CPU telemetry">
-                <div class="gh-stat"><span class="gh-stat-label">Stage</span><span class="gh-stat-val" id="gh-stat-stage">Compile</span></div>
-                <div class="gh-stat"><span class="gh-stat-label">Registers</span><span class="gh-stat-val" id="gh-stat-regs">R1=0 R2=0</span></div>
-                <div class="gh-stat"><span class="gh-stat-label">Memory Bus</span><span class="gh-stat-val" id="gh-stat-bus">Internal</span></div>
-                <div class="gh-stat"><span class="gh-stat-label">Latest Out</span><span class="gh-stat-val is-brass" id="gh-stat-out">&mdash;</span></div>
+                <span id="gh-step-readout" class="gh-step-readout">Step 1 / 14</span>
               </div>
             </div>
 
             <div class="gh-ctrl-col">
               <div class="gh-editor-box">
                 <div class="gh-editor-head">
-                  <label for="gh-code-editor">English-Like Source Code (Editable COBOL / FLOW-MATIC)</label>
-                  <span id="gh-editor-status">Ready</span>
+                  <label for="gh-code-editor">COBOL / FLOW-MATIC Source</label>
+                  <span id="gh-editor-status" class="gh-editor-status">Ready</span>
+                  <button type="button" id="gh-compile-btn" class="gh-mini-btn gh-btn--primary">Compile &amp; Run</button>
                 </div>
                 <textarea id="gh-code-editor" class="gh-code-editor" spellcheck="false" aria-label="Editable COBOL and FLOW-MATIC source code"></textarea>
                 <div id="gh-compile-errors" class="gh-error-banner" role="alert" hidden></div>
@@ -125,10 +116,6 @@
               <div id="gh-narration-box" class="gh-narration-box" role="status" aria-live="polite">
                 <span id="gh-phase-pill" class="gh-phase-pill">Compiler &middot; 1. Lexer</span>
                 <p id="gh-narration-text" class="gh-narration-text"></p>
-              </div>
-
-              <div id="gh-teletype-bar" class="gh-teletype-bar" aria-live="polite">
-                <span>Teletype output: waiting for DISPLAY&hellip;</span>
               </div>
 
               <div class="gh-subtabs" role="tablist" aria-label="Compiler output views">
@@ -214,18 +201,13 @@
 
             <div class="gh-wire-right">
               <div class="gh-wire-stage">
-                <canvas id="gh-wire-canvas" aria-label="Signal pulse propagation along a scaled conductor with 11.8-inch nanosecond benchmark"></canvas>
-                <div class="gh-canvas-hud" aria-hidden="true">
-                  <span id="gh-wire-hud-left" class="gh-hud-pill">Vacuum (1.00c) &middot; 1.00 GHz</span>
-                  <span id="gh-wire-hud-right" class="gh-hud-pill is-bug">TIMING VIOLATION</span>
-                </div>
+                <canvas id="gh-wire-canvas" aria-label="Signal pulse propagation along a scaled conductor with vacuum photon benchmark and 11.8-inch nanosecond marker"></canvas>
               </div>
 
-              <div class="gh-telemetry-strip" aria-label="Signal propagation telemetry">
-                <div class="gh-stat"><span class="gh-stat-label">Medium Reach</span><span class="gh-stat-val" id="gh-wire-stat-dist">29.98 cm</span></div>
-                <div class="gh-stat"><span class="gh-stat-label">Vacuum Limit</span><span class="gh-stat-val is-brass" id="gh-wire-stat-vac">29.98 cm</span></div>
-                <div class="gh-stat"><span class="gh-stat-label">Clock Freq</span><span class="gh-stat-val" id="gh-wire-stat-freq">1.00 GHz</span></div>
-                <div class="gh-stat"><span class="gh-stat-label">Tick Check</span><span class="gh-stat-val" id="gh-wire-stat-status">Too Slow!</span></div>
+              <div class="gh-telemetry-strip gh-telemetry-strip--3" aria-label="Signal propagation telemetry">
+                <div class="gh-stat"><span class="gh-stat-label">Max Reach</span><span class="gh-stat-val" id="gh-wire-stat-dist">29.98 cm</span></div>
+                <div class="gh-stat"><span class="gh-stat-label">Travel Time</span><span class="gh-stat-val is-brass" id="gh-wire-stat-time">0.997 ns / 1 ns</span></div>
+                <div class="gh-stat"><span class="gh-stat-label">Clock Verdict</span><span class="gh-stat-val" id="gh-wire-stat-status">Arrives OK</span></div>
               </div>
             </div>
           </div>
@@ -235,19 +217,18 @@
         <section id="gh-panel-bug" class="gh-mode-panel" role="tabpanel" aria-labelledby="gh-tab-bug" data-gh-panel="bug" hidden>
           <div class="gh-bug-grid">
             <div class="gh-bug-left">
-              <div class="gh-toolbar" role="group" aria-label="Harvard Mark II debugger controls">
+              <div class="gh-toolbar gh-toolbar--compact" role="group" aria-label="Harvard Mark II debugger controls">
                 <label for="gh-bug-case">
                   <span>Fault Case</span>
                   <select id="gh-bug-case" class="gh-select" aria-label="Choose Harvard Mark II fault case"></select>
                 </label>
-                <button type="button" id="gh-bug-run-btn" class="gh-btn gh-btn--primary">Run Test</button>
                 <button type="button" id="gh-bug-inspect-btn" class="gh-btn gh-btn--brass">Inspect Selected</button>
-                <button type="button" id="gh-bug-repair-btn" class="gh-btn" disabled>Repair &amp; Log</button>
+                <button type="button" id="gh-bug-repair-btn" class="gh-btn gh-btn--primary" disabled>Repair &amp; Log</button>
                 <button type="button" id="gh-bug-reset-btn" class="gh-btn">Reset</button>
               </div>
 
               <div class="gh-switch-bank" role="group" aria-label="4-bit binary input switches">
-                <span style="font-size:0.72rem;font-weight:700;color:#cbd5e1;">Input Switches:</span>
+                <span class="gh-switch-label">Input Switches:</span>
                 <button type="button" class="gh-bit-btn" data-gh-bit="3" aria-pressed="true">Bit 3 (8)</button>
                 <button type="button" class="gh-bit-btn" data-gh-bit="2" aria-pressed="true">Bit 2 (4)</button>
                 <button type="button" class="gh-bit-btn" data-gh-bit="1" aria-pressed="false">Bit 1 (2)</button>
@@ -255,17 +236,13 @@
               </div>
 
               <div class="gh-canvas-shell">
-                <canvas id="gh-bug-canvas" aria-label="Harvard Mark II Panel F relay bank R67 through R72 and mechanical contact magnifier"></canvas>
-                <div class="gh-canvas-hud" aria-hidden="true">
-                  <span id="gh-bug-hud-left" class="gh-hud-pill">Case 1 &middot; Relay #70 (Moth)</span>
-                  <span id="gh-bug-hud-right" class="gh-hud-pill is-bug">FAULT DETECTED</span>
-                </div>
+                <canvas id="gh-bug-canvas" aria-label="Harvard Mark II Panel F relay bank R67 through R72 and illuminated brass contact magnifier"></canvas>
               </div>
             </div>
 
             <div class="gh-bug-right">
               <div>
-                <span style="display:block;font-size:0.7rem;font-weight:800;text-transform:uppercase;color:#93c5fd;margin-bottom:0.24rem;">Select Relay to Inspect (Keyboard or Click)</span>
+                <span class="gh-bug-section-lbl">Panel F Relays (Click on Rack or Below)</span>
                 <div id="gh-relay-pills" class="gh-relay-pills" role="group" aria-label="Panel F relays R67 to R72"></div>
               </div>
 
