@@ -1,0 +1,1215 @@
+/* Stage Lighting Design Lab (lx-*) — cinema-first 3D Virtual Light Lab */
+
+.lx-shell {
+  width: min(1460px, calc(100% - 1.4rem));
+  padding: 0.55rem 0 3rem;
+}
+
+.te-topbar.lx-topbar {
+  min-height: 38px;
+  padding: 0.25rem max(1rem, calc((100vw - 1460px) / 2));
+  position: static;
+}
+
+.lx-app {
+  --lx-amber: #f0b448;
+  --lx-cyan: #59c8d8;
+  --lx-good: #66d28a;
+  --lx-bad: #ff766c;
+  --lx-panel: #0d1018;
+  --lx-panel-2: #141824;
+  --lx-border: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 12px;
+  background: #040508;
+  color: #eef1f6;
+  padding: 0.35rem 0.45rem 0.42rem;
+  margin-bottom: 1.5rem;
+  font-size: 0.78rem;
+}
+
+.lx-app :is(button, select, input) {
+  font: inherit;
+  color: inherit;
+}
+
+/* High specificity overrides so Day/Light themes never paint dark-booth buttons white */
+html body.lx-page .lx-app button {
+  min-height: 28px;
+  padding: 0.2rem 0.52rem;
+  border-radius: 7px;
+  cursor: pointer;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: #171c28;
+  color: #edf1f7;
+  font-weight: 650;
+  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+html body.lx-page .lx-app button:hover:not(:disabled):not([aria-disabled="true"]) {
+  border-color: var(--lx-cyan);
+  background: #1f2738;
+  color: #ffffff;
+}
+
+html[data-theme] body.lx-page .lx-app button:disabled,
+html[data-theme] body.lx-page .lx-app button[aria-disabled="true"],
+html body.lx-page .lx-app button:disabled {
+  background: #10131b;
+  color: rgba(220, 226, 236, 0.38);
+  border-color: rgba(255, 255, 255, 0.08);
+  cursor: default;
+  opacity: 1;
+}
+
+html body.lx-page .lx-app button[aria-pressed="true"] {
+  background: #1b4450;
+  border-color: var(--lx-cyan);
+  color: #ffffff;
+}
+
+.lx-app select,
+.lx-app input:not([type="checkbox"], [type="range"]) {
+  min-height: 28px;
+  padding: 0.18rem 0.42rem;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: #080b11;
+  color: #eef2f7;
+  min-width: 0;
+}
+
+.lx-app input[type="range"] {
+  accent-color: var(--lx-cyan);
+  width: 100%;
+  margin: 0;
+  cursor: pointer;
+}
+
+.lx-app :focus-visible {
+  outline: 3px solid var(--lx-amber);
+  outline-offset: 2px;
+}
+
+/* ── Titlebar (single compact line on desktop) ── */
+.lx-titlebar {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 30px;
+  padding: 0 6.8rem 0.3rem 0.15rem;
+  flex-wrap: nowrap;
+  overflow: hidden;
+}
+
+.lx-titlebar h1 {
+  margin: 0;
+  font-size: 0.94rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--lx-amber);
+  white-space: nowrap;
+}
+
+.lx-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  background: #0e121b;
+  border: 1px solid rgba(240, 180, 72, 0.32);
+  border-radius: 999px;
+  padding: 0.14rem 0.6rem;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #f4dfba;
+  white-space: nowrap;
+}
+
+.lx-fade-meter {
+  --k: 0;
+  width: 3rem;
+  height: 5px;
+  border-radius: 99px;
+  background: linear-gradient(90deg, var(--lx-amber) calc(var(--k) * 100%), rgba(255, 255, 255, 0.18) 0);
+}
+
+.lx-fade-meter[hidden] {
+  display: none;
+}
+
+.lx-sel-summary {
+  font-size: 0.71rem;
+  color: #b4c0cf;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.lx-mini-transport {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+html body.lx-page .lx-app .lx-go-pill {
+  background: #1b6436;
+  border-color: var(--lx-good);
+  color: #ffffff;
+  font-weight: 800;
+  padding: 0.18rem 0.65rem;
+}
+
+html body.lx-page .lx-app .lx-go-pill:hover:not(:disabled) {
+  background: #238246;
+  border-color: #9ff0b9;
+}
+
+/* ── Primary fitted cinema workspace ── */
+.lx-desk-primary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 56px;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 0;
+  background: #000000;
+  border-radius: 9px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  min-width: 0;
+}
+
+@media (min-width: 901px) {
+  .lx-desk-primary {
+    height: clamp(460px, calc(100dvh - 178px), 545px);
+  }
+}
+
+.lx-app:is(:fullscreen, .creation-app-expanded) {
+  background: #040508;
+  padding: 0.45rem;
+  border-radius: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.lx-app:is(:fullscreen, .creation-app-expanded) .lx-desk-primary {
+  flex: 1 1 auto;
+  height: calc(100dvh - 4.4rem);
+  max-height: none;
+}
+
+/* ── 3D Stage Viewport ── */
+.lx-stage-wrap {
+  grid-column: 1;
+  grid-row: 1;
+  position: relative;
+  min-width: 0;
+  min-height: 260px;
+  background: #000000;
+  overflow: hidden;
+}
+
+#lx-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+}
+
+.lx-stage-readout {
+  position: absolute;
+  top: 8px;
+  left: 10px;
+  z-index: 4;
+  max-width: min(350px, calc(100% - 280px));
+  background: rgba(6, 8, 13, 0.72);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  border-left: 3px solid var(--lx-amber);
+  border-radius: 7px;
+  padding: 0.28rem 0.55rem;
+  font-size: 0.68rem;
+  line-height: 1.35;
+  color: #dce3ed;
+  pointer-events: none;
+}
+
+.lx-stage-readout strong {
+  color: #ffffff;
+}
+
+/* ── Floating Color, Intensity & Gobo Card (matches screenshot top-right) ── */
+.lx-color-card {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 6;
+  width: 256px;
+  background: rgba(16, 18, 25, 0.92);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 8px;
+  padding: 6px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.7);
+  display: grid;
+  gap: 5px;
+}
+
+.lx-color-card[hidden] {
+  display: none;
+}
+
+.lx-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.lx-card-title {
+  font-size: 0.67rem;
+  font-weight: 750;
+  color: #e6ebf4;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lx-card-tools {
+  display: inline-flex;
+  gap: 3px;
+}
+
+html body.lx-page .lx-app .lx-card-mini {
+  min-height: 20px;
+  padding: 0.08rem 0.36rem;
+  font-size: 0.62rem;
+  border-radius: 5px;
+}
+
+.lx-picker-row {
+  display: grid;
+  grid-template-columns: 164px 26px 40px;
+  gap: 6px;
+  align-items: stretch;
+}
+
+.lx-wheel-wrap {
+  position: relative;
+  width: 164px;
+  height: 96px;
+  border-radius: 5px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+#lx-color-wheel {
+  display: block;
+  width: 164px;
+  height: 96px;
+  cursor: crosshair;
+  touch-action: none;
+}
+
+/* Vertical intensity fader */
+.lx-vfade {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px;
+}
+
+.lx-vfade output {
+  font: 700 0.6rem ui-monospace, monospace;
+  color: #edf1f7;
+}
+
+.lx-vtrack {
+  position: relative;
+  width: 14px;
+  height: 76px;
+  border-radius: 4px;
+  background: #0a0c12;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  cursor: ns-resize;
+  touch-action: none;
+  overflow: hidden;
+}
+
+.lx-vfill {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 75%;
+  background: linear-gradient(180deg, #ffffff, #8aa4d0);
+  pointer-events: none;
+}
+
+.lx-vthumb {
+  position: absolute;
+  left: -1px;
+  right: -1px;
+  height: 4px;
+  background: var(--lx-amber);
+  bottom: 75%;
+  transform: translateY(50%);
+  pointer-events: none;
+}
+
+.lx-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* 3 circular gobo quick buttons */
+.lx-gobo-col {
+  display: grid;
+  gap: 4px;
+  align-content: space-between;
+}
+
+html body.lx-page .lx-app .lx-gobo-btn {
+  width: 34px;
+  height: 28px;
+  min-height: 28px;
+  padding: 2px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto;
+  background: #090c12;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+}
+
+html body.lx-page .lx-app .lx-gobo-btn[aria-pressed="true"] {
+  border-color: var(--lx-amber);
+  box-shadow: 0 0 0 1px var(--lx-amber);
+  background: #232a3a;
+}
+
+.lx-gobo-btn svg {
+  width: 18px;
+  height: 18px;
+  display: block;
+}
+
+.lx-card-hint {
+  font-size: 0.61rem;
+  color: #aab5c5;
+  text-align: center;
+  line-height: 1.25;
+}
+
+/* Expandable Gel & Extra Gobo drawer inside color card */
+.lx-gel-drawer {
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+  padding-top: 5px;
+  display: grid;
+  gap: 5px;
+}
+
+.lx-gel-drawer[hidden] {
+  display: none;
+}
+
+.lx-gel-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 3px;
+}
+
+html body.lx-page .lx-app .gel-btn {
+  min-height: 24px;
+  padding: 2px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  border-radius: 4px;
+  font-size: 0.55rem;
+  background: #0a0d14;
+}
+
+.gel-chip {
+  width: 100%;
+  height: 8px;
+  border-radius: 2px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+}
+
+.lx-extra-gobos {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.lx-extra-gobos span {
+  font-size: 0.62rem;
+  color: #aeb8c7;
+}
+
+html body.lx-page .lx-app .lx-pill-sm {
+  min-height: 21px;
+  padding: 0.08rem 0.36rem;
+  font-size: 0.61rem;
+  border-radius: 999px;
+}
+
+.lx-card-actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.lx-mix-text {
+  font-size: 0.63rem;
+  line-height: 1.3;
+  color: #c2ccd9;
+}
+
+/* ── Slide-Over Right Drawer (Cues / Stage / Looks / Missions) ── */
+.lx-drawer {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  bottom: 8px;
+  z-index: 8;
+  width: min(296px, calc(100% - 16px));
+  background: rgba(11, 14, 21, 0.95);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 9px;
+  padding: 0.55rem;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.78);
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  overflow-y: auto;
+}
+
+.lx-drawer[hidden] {
+  display: none;
+}
+
+.lx-drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  padding-bottom: 0.35rem;
+}
+
+.lx-drawer-head h2 {
+  margin: 0;
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--lx-amber);
+}
+
+.lx-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  min-height: 0;
+  flex: 1 1 auto;
+}
+
+.lx-pane[hidden] {
+  display: none;
+}
+
+/* Cues pane inside drawer */
+.lx-cue-controls {
+  display: flex;
+  gap: 4px;
+}
+
+.lx-cue-controls button {
+  flex: 1;
+  font-size: 0.68rem;
+}
+
+.lx-fade-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  font-size: 0.69rem;
+  color: #c8d2df;
+}
+
+.lx-fade-line input[type="number"] {
+  width: 3.8rem;
+  text-align: right;
+  font-size: 0.7rem;
+}
+
+.lx-cue-list {
+  flex: 1 1 auto;
+  min-height: 110px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.lx-cue-item {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) 3rem auto;
+  align-items: center;
+  gap: 4px;
+  background: #080b11;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 7px;
+  padding: 0.24rem 0.32rem;
+  cursor: pointer;
+}
+
+.lx-cue-item.live {
+  border-color: var(--lx-good);
+  background: rgba(27, 100, 54, 0.28);
+}
+
+.lx-cue-item.standby {
+  box-shadow: inset 3px 0 0 var(--lx-amber);
+}
+
+.cue-num {
+  font: 800 0.64rem ui-monospace, monospace;
+  color: var(--lx-amber);
+  white-space: nowrap;
+}
+
+.cue-chips {
+  display: flex;
+  gap: 2px;
+}
+
+.cue-chip {
+  width: 6px;
+  height: 11px;
+  border-radius: 2px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+}
+
+.lx-app .cue-name-input {
+  min-height: 22px;
+  padding: 0.08rem 0.22rem;
+  font-size: 0.68rem;
+  background: transparent;
+  border-color: transparent;
+}
+
+.lx-app .cue-name-input:focus {
+  background: #121723;
+  border-color: rgba(89, 200, 216, 0.5);
+}
+
+.lx-app .cue-fade-input {
+  min-height: 22px;
+  padding: 0.08rem 0.18rem;
+  font-size: 0.66rem;
+  text-align: right;
+}
+
+.cue-row-tools {
+  display: flex;
+  gap: 2px;
+}
+
+html body.lx-page .lx-app .cue-mini {
+  min-height: 22px;
+  min-width: 21px;
+  padding: 0 0.2rem;
+  font-size: 0.62rem;
+}
+
+html body.lx-page .lx-app .cue-del {
+  color: #ff9c94;
+}
+
+.cue-empty,
+.cue-status {
+  font-size: 0.68rem;
+  color: #aab6c6;
+  line-height: 1.4;
+  margin: 0;
+}
+
+.lx-cue-io {
+  display: grid;
+  grid-template-columns: 1fr auto auto auto;
+  gap: 4px;
+  margin-top: auto;
+}
+
+.lx-cue-io button {
+  font-size: 0.66rem;
+  padding: 0.16rem 0.42rem;
+}
+
+#cue-send-status {
+  font-size: 0.68rem;
+  color: #d6e4f2;
+  min-height: 1em;
+}
+
+#cue-send-status a {
+  color: var(--lx-amber);
+  font-weight: 700;
+}
+
+/* Stage Settings pane */
+.lx-field {
+  display: grid;
+  gap: 0.24rem;
+}
+
+.lx-field-label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.69rem;
+  font-weight: 700;
+  color: #cfd8e4;
+}
+
+.lx-field-label output {
+  font: 700 0.68rem ui-monospace, monospace;
+  color: var(--lx-cyan);
+}
+
+.lx-btn-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.lx-btn-grid-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.lx-btn-grid button {
+  font-size: 0.67rem;
+  padding: 0.22rem 0.35rem;
+}
+
+/* Looks pane */
+.lx-preset-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+}
+
+html body.lx-page .lx-app .preset-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.38rem;
+  padding: 0.34rem 0.42rem;
+  min-height: 34px;
+  text-align: left;
+  background: #090c13;
+  font-size: 0.68rem;
+  line-height: 1.2;
+}
+
+.preset-dot {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  flex-shrink: 0;
+}
+
+.lx-shows-box {
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  padding-top: 0.45rem;
+  display: grid;
+  gap: 4px;
+}
+
+.lx-shows-box h3 {
+  margin: 0;
+  font-size: 0.67rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--lx-cyan);
+}
+
+.lx-shows-box button {
+  text-align: left;
+  font-size: 0.68rem;
+}
+
+/* Missions pane */
+.lx-missions {
+  display: grid;
+  gap: 0.38rem;
+}
+
+.lx-mission {
+  background: #090c13;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 7px;
+  padding: 0.38rem 0.45rem;
+  display: grid;
+  gap: 0.16rem;
+}
+
+.lx-mission.is-done {
+  border-color: var(--lx-good);
+  background: rgba(102, 210, 138, 0.12);
+}
+
+.lx-mission-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  font-size: 0.7rem;
+  font-weight: 750;
+  color: #f4efe4;
+}
+
+.lx-mission-state {
+  font-size: 0.61rem;
+  font-weight: 800;
+  padding: 0.06rem 0.34rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.09);
+  color: #b7c2d0;
+}
+
+.lx-mission.is-done .lx-mission-state {
+  background: rgba(102, 210, 138, 0.24);
+  color: var(--lx-good);
+}
+
+.lx-mission p {
+  margin: 0;
+  font-size: 0.65rem;
+  line-height: 1.35;
+  color: #aebac8;
+}
+
+/* ── Slim Right-Edge Icon Rail (matches screenshot right strip) ── */
+.lx-rail {
+  grid-column: 2;
+  grid-row: 1 / -1;
+  background: #07090f;
+  border-left: 1px solid rgba(255, 255, 255, 0.12);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 6px 3px 52px;
+  gap: 3px;
+  overflow-y: auto;
+}
+
+html body.lx-page .lx-app .lx-rail-btn {
+  width: 48px;
+  min-height: 42px;
+  padding: 3px 2px;
+  border: 1px solid transparent;
+  background: transparent;
+  border-radius: 7px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  color: #b8c2d1;
+  font-size: 0.53rem;
+  font-weight: 750;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  line-height: 1.1;
+  text-align: center;
+}
+
+html body.lx-page .lx-app .lx-rail-btn:hover {
+  background: #141926;
+  border-color: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+}
+
+html body.lx-page .lx-app .lx-rail-btn[aria-pressed="true"] {
+  background: #182334;
+  border-color: var(--lx-cyan);
+  color: #ffffff;
+}
+
+html body.lx-page .lx-app .lx-rail-btn.lx-rail-dbo[aria-pressed="true"] {
+  background: #6d1917;
+  border-color: var(--lx-bad);
+  color: #ffffff;
+}
+
+.lx-rail-btn svg {
+  width: 17px;
+  height: 17px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.8;
+}
+
+.lx-rail-badge {
+  font-size: 0.52rem;
+  color: var(--lx-good);
+}
+
+/* ── Bottom Circular Channel Strip (matches screenshot channel bar) ── */
+.lx-channel-bar {
+  grid-column: 1;
+  grid-row: 2;
+  background: #05060a;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  padding: 6px 8px 5px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 10px;
+  overflow-x: auto;
+}
+
+.lx-ch-group {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.lx-ch-circles {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+html body.lx-page .lx-app .lx-ch-btn {
+  --ch-rgb: 255, 255, 255;
+  --ch-a: 0;
+  width: 28px;
+  height: 28px;
+  min-height: 28px;
+  padding: 0;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font: 700 0.66rem ui-monospace, monospace;
+  color: #cbd4e1;
+  background: radial-gradient(circle, rgba(var(--ch-rgb), calc(var(--ch-a) * 0.65)) 0%, #090b10 78%);
+  border: 1.5px solid rgba(var(--ch-rgb), calc(0.28 + var(--ch-a) * 0.72));
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+html body.lx-page .lx-app .lx-ch-btn:hover {
+  transform: translateY(-1px);
+  color: #ffffff;
+}
+
+html body.lx-page .lx-app .lx-ch-btn.is-selected {
+  box-shadow: 0 0 0 2px var(--lx-amber), 0 0 12px rgba(var(--ch-rgb), 0.55);
+  color: #ffffff;
+}
+
+html body.lx-page .lx-app .lx-grp-btn {
+  width: 100%;
+  min-width: 44px;
+  min-height: 17px;
+  padding: 2px 4px 0;
+  border: 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.34);
+  border-radius: 0;
+  background: transparent;
+  color: #aeb8c7;
+  font-size: 0.58rem;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
+html body.lx-page .lx-app .lx-grp-btn:hover {
+  background: transparent;
+  color: var(--lx-amber);
+  border-top-color: var(--lx-amber);
+}
+
+html body.lx-page .lx-app .lx-grp-btn.is-group-selected {
+  color: var(--lx-amber);
+  border-top-color: var(--lx-amber);
+}
+
+/* ── Responsive tablet & phone layouts ── */
+@media (max-width: 900px) {
+  .lx-titlebar {
+    flex-wrap: wrap;
+    padding-right: 0.15rem;
+  }
+
+  .lx-desk-primary {
+    height: auto;
+  }
+
+  .lx-stage-wrap {
+    aspect-ratio: 16 / 10;
+    min-height: 280px;
+  }
+
+  .lx-channel-bar {
+    justify-content: flex-start;
+  }
+}
+
+@media (max-width: 680px) {
+  .lx-shell {
+    width: calc(100% - 0.8rem);
+  }
+
+  .lx-desk-primary {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto auto;
+  }
+
+  .lx-stage-wrap {
+    grid-column: 1;
+    grid-row: 1;
+    aspect-ratio: 4 / 3;
+    min-height: 240px;
+  }
+
+  .lx-stage-readout {
+    max-width: calc(100% - 20px);
+  }
+
+  .lx-color-card {
+    position: static;
+    width: 100%;
+    border-radius: 0;
+    border-left: 0;
+    border-right: 0;
+    box-shadow: none;
+  }
+
+  .lx-picker-row {
+    grid-template-columns: 1fr 28px 42px;
+  }
+
+  #lx-color-wheel,
+  .lx-wheel-wrap {
+    width: 100%;
+  }
+
+  .lx-drawer {
+    position: static;
+    width: 100%;
+    max-height: 360px;
+    border-radius: 0;
+    border-left: 0;
+    border-right: 0;
+  }
+
+  .lx-rail {
+    grid-column: 1;
+    grid-row: 2;
+    border-left: 0;
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+    flex-direction: row;
+    overflow-x: auto;
+    justify-content: flex-start;
+    padding: 4px 6px;
+  }
+
+  html body.lx-page .lx-app .lx-rail-btn {
+    min-height: 38px;
+    flex: 0 0 auto;
+    width: auto;
+    padding: 4px 8px;
+  }
+
+  .lx-channel-bar {
+    grid-column: 1;
+    grid-row: 3;
+  }
+
+  html body.lx-page .lx-app .lx-ch-btn {
+    width: 34px;
+    height: 34px;
+    min-height: 34px;
+  }
+}
+
+/* ── Lesson guide & gallery below console ── */
+.lx-lesson {
+  display: grid;
+  gap: 1.15rem;
+}
+
+.lx-lesson-hero {
+  margin-bottom: 0.2rem;
+}
+
+.lx-lesson-hero p {
+  max-width: 74ch;
+}
+
+.lx-teach-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(225px, 1fr));
+  gap: 0.85rem;
+}
+
+.lx-teach-item {
+  background: rgba(7, 11, 18, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 12px;
+  padding: 0.9rem 1rem;
+}
+
+.lx-teach-item h3 {
+  margin: 0 0 0.45rem;
+  font-size: 0.92rem;
+  color: var(--te-accent, #f0b448);
+}
+
+.lx-teach-item p {
+  margin: 0 0 0.45rem;
+  font-size: 0.84rem;
+}
+
+.lx-teach-item p:last-child {
+  margin-bottom: 0;
+}
+
+.lx-lesson a {
+  color: var(--te-accent-2, #59c8d8);
+}
+
+.lx-briefs-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 0.8rem;
+}
+
+.lx-brief-card {
+  background: rgba(7, 11, 18, 0.55);
+  border: 1px solid rgba(240, 180, 72, 0.18);
+  border-radius: 12px;
+  padding: 0.9rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.lx-brief-card h3 {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.lx-brief-card p {
+  margin: 0;
+  font-size: 0.83rem;
+}
+
+.lx-brief-card a {
+  margin-top: auto;
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+/* Printable Instrument Schedule & Cue Sheet */
+.lx-print-summary {
+  background: #ffffff;
+  color: #111827;
+  border-radius: 12px;
+  padding: 1.25rem;
+  border: 1px solid #cbd5e1;
+}
+
+.lx-print-summary h2,
+.lx-print-summary h3 {
+  color: #0f172a;
+  margin: 0 0 0.5rem;
+}
+
+.lx-print-summary h3 {
+  margin-top: 1rem;
+  font-size: 0.95rem;
+}
+
+.lx-print-summary p {
+  color: #334155;
+  margin: 0 0 0.75rem;
+  font-size: 0.85rem;
+}
+
+.lx-print-table-wrap {
+  overflow-x: auto;
+}
+
+.lx-print-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+}
+
+.lx-print-table th,
+.lx-print-table td {
+  border: 1px solid #94a3b8;
+  padding: 0.4rem 0.55rem;
+  text-align: left;
+  color: #0f172a;
+  background: #ffffff;
+}
+
+.lx-print-table th {
+  background: #e2e8f0;
+  font-weight: 700;
+}
+
+@media print {
+  body.lx-page {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  .lx-shell {
+    width: auto !important;
+    padding: 0 !important;
+  }
+
+  .lx-print-summary {
+    border: 0;
+    padding: 0;
+  }
+
+  .lx-print-table th,
+  .lx-print-table td {
+    border: 1px solid #444 !important;
+    color: #000 !important;
+    background: #fff !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

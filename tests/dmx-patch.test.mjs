@@ -136,3 +136,73 @@ test('checkLine knows the data-line rules', () => {
   const kinds = D.checkLine({ devices: 40, terminated: false, cable: 'mic', split: 'y', lengthM: 400 }).issues.map(i => i.kind);
   assert.deepEqual(kinds.sort(), ['cable', 'length', 'loads', 'split', 'terminator']);
 });
+
+test('MULTI_UNIVERSE_RIG and DOUBLED_RIG analyze cleanly', () => {
+  const multi = D.analyze(D.MULTI_UNIVERSE_RIG);
+  assert.ok(multi.ok, 'multi-universe rig should have no faults');
+  assert.ok(multi.usage[2] > 0, 'multi-universe rig spills cleanly into universe 2');
+
+  const doubled = D.analyze(D.DOUBLED_RIG);
+  assert.ok(doubled.ok, 'intentional double is not a fault');
+  assert.equal(doubled.issues[0].kind, 'double');
+});
+
+test('decodeFixture decodes all fixture profiles and handles unpatched or off-end truncation', () => {
+  const bufs = { 1: D.createUniverseBuffer() };
+  const dim = { label: 'FOH warm', type: 'dimmer', mode: '1ch', universe: 1, address: 1 };
+  D.writeFixtureParam(bufs, dim, 0, 255);
+  assert.equal(D.decodeFixture(dim, bufs).intensity, 1);
+
+  const par3 = { label: 'Par 3', type: 'par', mode: '3ch', universe: 1, address: 5 };
+  D.writeFixtureParam(bufs, par3, 0, 200);
+  D.writeFixtureParam(bufs, par3, 2, 100);
+  assert.deepEqual(D.decodeFixture(par3, bufs).rgb, [200, 0, 100]);
+
+  const ers = { label: 'ERS', type: 'ers', mode: 'hsi', universe: 1, address: 10 };
+  D.writeFixtureParam(bufs, ers, 0, 255);
+  assert.equal(D.decodeFixture(ers, bufs).active, true);
+
+  const cyc12 = { label: 'Cyc 12', type: 'cyc', mode: '12ch', universe: 1, address: 20 };
+  D.writeFixtureParam(bufs, cyc12, 8, 220);
+  const decCyc = D.decodeFixture(cyc12, bufs);
+  assert.equal(decCyc.cells.length, 3);
+  assert.equal(decCyc.cells[2][0], 220);
+
+  const mover = { label: 'M1', type: 'mover', mode: 'extended', universe: 1, address: 50 };
+  D.writeFixtureParam(bufs, mover, 5, 255);
+  D.writeFixtureParam(bufs, mover, 8, 200);
+  const decMov = D.decodeFixture(mover, bufs);
+  assert.ok(decMov.active);
+
+  const hazer = { label: 'Haze', type: 'hazer', mode: '2ch', universe: 1, address: 80 };
+  D.writeFixtureParam(bufs, hazer, 0, 128);
+  assert.ok(D.decodeFixture(hazer, bufs).haze > 0.49);
+
+  assert.equal(D.decodeFixture({ type: 'hazer', mode: '2ch', universe: 1, address: null }, bufs).unpatched, true);
+  assert.equal(D.decodeFixture({ type: 'cyc', mode: '4ch', universe: 1, address: 510 }, bufs).truncated, true);
+});
+
+test('applyPresetLook test-sl-wash demonstrates SL/SR overlap collision on BROKEN_RIG', () => {
+  const bufs = D.applyPresetLook(D.BROKEN_RIG, 'test-sl-wash');
+  const srDecoded = D.decodeFixture(D.BROKEN_RIG[8], bufs);
+  assert.ok(srDecoded.rgb[2] > 200, 'SL dimmer overwrote SR blue channel at 24');
+  const cols = D.detectBufferCollisions(D.BROKEN_RIG, bufs);
+  assert.deepEqual(cols.map(c => c.channel), [24, 25]);
+});
+
+test('applyPresetLook test-mover-color triggers active mover collision on BROKEN_RIG', () => {
+  const bufs = D.applyPresetLook(D.BROKEN_RIG, 'test-mover-color');
+  const cols = D.detectBufferCollisions(D.BROKEN_RIG, bufs);
+  assert.ok(cols.some(c => c.channel >= 110 && c.channel <= 116));
+  const m2 = D.decodeFixture(D.BROKEN_RIG[14], bufs);
+  assert.ok(m2.active && m2.pan > 0.5, 'Mover 1 channels hijacked Mover 2');
+});
+
+test('dipHintSteps decomposes binary place values and toCsv formats patch sheet', () => {
+  const steps = D.dipHintSteps(37);
+  const sum = steps.filter(s => s.on).reduce((acc, s) => acc + s.weight, 0);
+  assert.equal(sum, 37);
+  const csv = D.toCsv(D.PIRATES_RIG.slice(0, 2), { production: 'Pirates', names: 'Stage Crew', revision: 'Rev 1' });
+  assert.match(csv, /^Production,Pirates/);
+  assert.match(csv, /FOH area 1 warm/);
+});

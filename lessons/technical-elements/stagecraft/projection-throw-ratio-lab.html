@@ -3,85 +3,18 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Projection &amp; Throw-Ratio Lab · Mr. Scandrett's ClassroomOS</title>
+  <title>Projection &amp; Throw-Ratio Lab · Technical Elements</title>
+  <meta name="description" content="Pick a projector lens, throw distance, pipe height, and brightness to fit a real stage screen without actor shadows, spill, or washout." />
   <link rel="icon" type="image/svg+xml" href="../../../assets/images/favicon.svg" />
-  <meta name="description" content="Pick a projector lens and throw distance to fit a real venue screen without shadows, spill, or an image too small or too large for the wall." />
   <link rel="stylesheet" href="../../../assets/css/classroom-home.css" />
-  <link rel="stylesheet" href="../../../assets/css/lesson-layout.css" />
+  <link rel="stylesheet" href="../../../assets/css/lessons/technical-elements.css" />
+  <link rel="stylesheet" href="../../../assets/css/creation-app.css" />
   <link rel="stylesheet" href="../../../assets/css/components/photo-gallery.css" />
   <link rel="stylesheet" href="../../../assets/css/lessons/projection-throw-lab.css" />
-  <style>
-    .cl-page { padding-bottom: 0; }
-    .ll-viewport { --ll-panel-w: 300px; }
-
-    .cl-hero { padding: 0.4rem 0 1.3rem; text-align: left; }
-    .cl-hero h1 { max-width: 32ch; margin-left: 0; margin-right: 0; font-size: clamp(1.5rem, 3.5vw, 2.2rem); }
-    .cl-hero-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.7rem; margin: 0.5rem 0 0; font-size: 0.82rem; color: var(--text-muted, #64748b); }
-    .cl-hero-meta .dot { width: 3px; height: 3px; border-radius: 50%; background: currentColor; opacity: 0.4; display: inline-block; vertical-align: middle; }
-    .cl-lede { margin: 0.65rem 0 0; max-width: 68ch; color: var(--text-secondary, #3f4f65); font-size: 0.96rem; line-height: 1.62; }
-    [data-lighting="night"] .cl-lede, [data-theme="vaporwave"] .cl-lede, [data-theme="bark"] .cl-lede { color: rgba(245,245,247,0.7); }
-
-    .cl-card { background: var(--white,#fff); border: 1px solid var(--line,#d2d2d7); border-left: 3.5px solid var(--card-accent,#c084fc); border-radius: var(--radius,18px); box-shadow: var(--shadow,0 12px 34px rgba(0,0,0,0.08)); padding: 1.2rem 1.4rem; margin-bottom: 1rem; }
-    .cl-card h2 { margin: 0 0 0.55rem; font-size: 1.2rem; letter-spacing: -0.02em; }
-    .cl-card p  { margin: 0 0 0.6rem; color: var(--text-secondary, #3f4f65); font-size: 0.88rem; line-height: 1.65; }
-    .cl-card p:last-child { margin-bottom: 0; }
-    [data-lighting="night"] .cl-card, [data-theme="vaporwave"] .cl-card, [data-theme="bark"] .cl-card { background: var(--white,#2c2c2e); }
-    [data-lighting="night"] .cl-card p, [data-theme="vaporwave"] .cl-card p, [data-theme="bark"] .cl-card p { color: rgba(245,245,247,0.72); }
-
-    .ptr-lens-btns { display: grid; grid-template-columns: repeat(3,1fr); gap: 0.5rem; margin-bottom: 0.8rem; }
-    .ptr-lens-btn { padding: 0.6rem 0.4rem; border: 1px solid var(--line,#d2d2d7); border-radius: 10px; font-size: 0.8rem; font-weight: 700; cursor: pointer; background: var(--white,#fff); color: var(--text,#1d1d1f); text-align: center; }
-    .ptr-lens-btn.selected { background: #9e42f6; color: #fff; border-color: #a855f7; }
-    .ptr-lens-btn small { display: block; font-weight: 500; font-size: 0.68rem; margin-top: 0.15rem; opacity: 0.8; }
-
-    .ptr-lab { border: 1px solid var(--line,#d2d2d7); border-radius: 14px; padding: 1rem; margin: 0.8rem 0; background: #f7f8fa; }
-    [data-lighting="night"] .ptr-lab, [data-theme="vaporwave"] .ptr-lab, [data-theme="bark"] .ptr-lab { background: #1c1c1e; }
-
-    .ptr-stage { position: relative; height: 130px; margin-bottom: 1rem; overflow: hidden; border-radius: 10px; background: linear-gradient(180deg, rgba(0,0,0,0.03), transparent); }
-    .ptr-screen { position: absolute; right: 8px; top: 10px; bottom: 10px; width: 10px; background: #94a3b8; border-radius: 3px; }
-    .ptr-screen-label { position: absolute; right: 4px; top: -2px; font-size: 0.62rem; color: var(--text-muted, #64748b); }
-    .ptr-image-bar { position: absolute; right: 22px; background: rgba(168,85,247,0.35); border: 1px solid #a855f7; border-radius: 3px; transition: all 0.25s ease; }
-    .ptr-projector { position: absolute; left: 10px; bottom: 14px; font-size: 1.6rem; transition: left 0.25s ease; }
-    .ptr-cone { position: absolute; bottom: 24px; height: 2px; background: repeating-linear-gradient(90deg, rgba(168,85,247,0.5) 0 6px, transparent 6px 12px); transition: all 0.25s ease; }
-
-    .ptr-slider-row { margin: 0.7rem 0; }
-    .ptr-slider-row label { display: flex; justify-content: space-between; font-size: 0.85rem; font-weight: 700; margin-bottom: 0.3rem; }
-    .ptr-slider-row input[type="range"] { width: 100%; }
-
-    .ptr-readouts { display: grid; grid-template-columns: repeat(3,1fr); gap: 0.5rem; margin: 0.7rem 0; }
-    .ptr-readout { background: rgba(0,0,0,0.04); border: 1px solid var(--line,#d2d2d7); border-radius: 10px; padding: 0.55rem 0.6rem; text-align: center; }
-    [data-lighting="night"] .ptr-readout, [data-theme="vaporwave"] .ptr-readout, [data-theme="bark"] .ptr-readout { background: rgba(255,255,255,0.06); }
-    .ptr-readout-label { font-size: 0.62rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted, #64748b); display: block; margin-bottom: 0.2rem; }
-    .ptr-readout-val { font-size: 0.88rem; font-weight: 700; color: #a855f7; }
-
-    .ptr-constraint { margin-bottom: 0.6rem; }
-    .ptr-constraint-label { display: flex; justify-content: space-between; font-size: 0.8rem; font-weight: 700; margin-bottom: 0.3rem; }
-    .ptr-bar-track { height: 10px; border-radius: 999px; background: rgba(0,0,0,0.08); overflow: hidden; }
-    .ptr-bar-fill { height: 100%; border-radius: 999px; background: #94a3b8; transition: width 0.3s ease, background 0.3s ease; }
-    .ptr-bar-fill.pass { background: #34c759; }
-    .ptr-bar-fill.fail { background: #ff3b30; }
-    .ptr-verdict { margin-top: 0.6rem; padding: 0.6rem 0.8rem; border-radius: 10px; font-weight: 700; font-size: 0.86rem; }
-    .ptr-verdict.pass { background: rgba(52,199,89,0.14); color: #248a3d; }
-    .ptr-verdict.fail { background: rgba(255,59,48,0.12); color: #c0392b; }
-
-    .cl-practice .cl-problem { border: 1px solid var(--line,#d2d2d7); border-radius: 12px; padding: 0.9rem 1rem; margin-bottom: 0.7rem; }
-    .cl-practice .cl-problem p { margin-bottom: 0.5rem; }
-    .cl-problem-row { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
-    .cl-ans-input { border: 1px solid var(--line,#d2d2d7); border-radius: 8px; padding: 0.35rem 0.6rem; font-size: 0.88rem; width: 220px; background: var(--white,#fff); color: var(--text,#1d1d1f); }
-    .cl-check-btn { background: #9e42f6; color: #fff; border: none; border-radius: 8px; padding: 0.35rem 0.8rem; font-size: 0.84rem; font-weight: 600; cursor: pointer; }
-    .cl-check-btn:hover { background: #9333ea; }
-    .cl-feedback { font-size: 0.82rem; font-weight: 600; }
-    .cl-feedback.ok  { color: #34c759; }
-    .cl-feedback.err { color: #ff3b30; }
-    .cl-hint { font-size: 0.78rem; color: var(--text-muted, #64748b); margin-top: 0.4rem; display: none; }
-    .diff-easy { background: rgba(52,199,89,0.15);  color: #248a3d; border-radius: 5px; padding: 0.1rem 0.4rem; font-size: 0.72rem; font-weight: 700; margin-right: 0.4rem; }
-    .diff-mid  { background: rgba(255,149,0,0.15);  color: #c07000; border-radius: 5px; padding: 0.1rem 0.4rem; font-size: 0.72rem; font-weight: 700; margin-right: 0.4rem; }
-    .diff-hard { background: rgba(255,59,48,0.12);  color: #c0392b; border-radius: 5px; padding: 0.1rem 0.4rem; font-size: 0.72rem; font-weight: 700; margin-right: 0.4rem; }
-  </style>
+  <link rel="stylesheet" href="../../../assets/css/lesson-print.css" media="print" />
 </head>
-<body class="theme-liquid-woodland theme-steam">
-  <a class="skip-link" href="#main-content">Skip to content</a>
-
-<div class="ll-viewport">
+<body class="te-page">
+  <a class="skip-link" href="#main-content">Skip to lesson</a>
 
   <header class="site-header">
     <div class="nav-wrap">
@@ -100,224 +33,359 @@
     </div>
   </header>
 
-  <div class="ll-stage">
-    <div class="ll-sim">
-      <main id="main-content" class="cl-page">
+  <nav class="te-topbar te-topbar-compact" aria-label="Visual stagecraft lesson sequence" data-no-print>
+    <a href="dmx-patch-lab.html">← DMX Patch Lab</a>
+    <span>Unit II · Lab 05 · <a href="../technical-elements.html">Technical Elements Hub</a></span>
+    <a href="projection-mapping.html">Next: Projection Mapping →</a>
+  </nav>
 
-        <nav aria-label="Technical Elements pathway" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.85rem;padding:0.55rem 0.85rem;border:1px solid var(--line,#d2d2d7);border-radius:10px;font-size:0.82rem;font-weight:700;">
-          <a href="dmx-patch-lab.html" style="text-decoration:none;">← DMX Patch Lab</a>
-          <a href="../technical-elements.html" style="text-decoration:none;">Technical Elements Curriculum Hub</a>
-          <a href="../audio-engineering/cymatics.html" style="text-decoration:none;">Next: Cymatics &amp; Sound →</a>
-        </nav>
+  <main id="main-content" class="te-shell">
+    <section id="ptr-workbench" class="te-workbench" data-creation-app data-creation-fit aria-labelledby="ptr-title">
+      <div class="te-wb-header">
+        <div class="te-wb-title-wrap">
+          <h1 id="ptr-title">Projection &amp; Throw-Ratio Lab</h1>
+          <span class="te-wb-sub">Throw Optics · Shadow Ray-Tracer · Brightness &amp; Contrast · Load-In Missions</span>
+        </div>
+        <a class="te-wb-jump" href="#ptr-guide">Read the lesson ↓</a>
+      </div>
 
-        <section class="hero cl-hero">
-          <p class="eyebrow">Audio, Lighting &amp; Production Technology · Grades 9–12</p>
-          <h1>Projection &amp; Throw-Ratio Lab</h1>
-          <div class="cl-hero-meta">
-            <span>Throw Ratio</span><span class="dot"></span>
-            <span>Throw Distance</span><span class="dot"></span>
-            <span>Image Width</span><span class="dot"></span>
-            <span>Venue Fit</span>
+      <div class="te-wb-primary" data-creation-primary>
+        <div class="te-wb-tabs" role="tablist" aria-label="Optical views">
+          <button type="button" class="te-wb-tab" role="tab" aria-selected="true" data-view="split">Dual Blueprint</button>
+          <button type="button" class="te-wb-tab" role="tab" aria-selected="false" data-view="plan">Plan View</button>
+          <button type="button" class="te-wb-tab" role="tab" aria-selected="false" data-view="section">Side Section (Shadows)</button>
+          <button type="button" class="te-wb-tab" role="tab" aria-selected="false" data-view="screen">Stage Screen &amp; Wash</button>
+        </div>
+
+        <div class="te-wb-split">
+          <div class="te-wb-stage">
+            <div class="ptr-canvas-wrap">
+              <canvas id="ptr-canvas" role="img" aria-label="Interactive scaled stage projection diagram showing plan throw cone, side elevation actor shadow ray-tracing, and screen brightness simulation"></canvas>
+            </div>
+
+            <div class="ptr-stage-bar">
+              <div class="ptr-legend" aria-label="Diagram key">
+                <span><i class="ptr-key beam"></i>Beam</span>
+                <span><i class="ptr-key screen"></i>Screen</span>
+                <span><i class="ptr-key spill"></i>Spill / Shadow</span>
+                <span><i class="ptr-key deadzone"></i>Dead-Zone</span>
+                <span><i class="ptr-key spike"></i>Spike Line</span>
+              </div>
+              <div class="ptr-quick-actions">
+                <button type="button" class="ptr-quick-btn is-primary" id="ptr-snap-btn" title="Solve throw distance and lens zoom for an exact screen fit">Snap Exact Fit</button>
+                <button type="button" class="ptr-quick-btn" id="ptr-scene-btn" title="Cycle projected artwork for Stage Screen view">Scene: Newsies</button>
+                <button type="button" class="ptr-quick-btn" id="ptr-copy-spec" title="Copy pre-production rig specification to clipboard">Copy Rig Spec</button>
+                <span class="ptr-spec-toast" id="ptr-spec-toast" aria-live="polite"></span>
+              </div>
+            </div>
+
+            <div class="te-stat-grid ptr-stats">
+              <div class="te-stat" id="ptr-box-size"><span>Image Size</span><strong id="ptr-stat-size">10.0 × 5.6 ft</strong></div>
+              <div class="te-stat" id="ptr-box-spike"><span>Shadow Spike</span><strong id="ptr-stat-spike">6.0 ft DS</strong></div>
+              <div class="te-stat" id="ptr-box-ftl"><span>Brightness</span><strong id="ptr-stat-ftl">89 ft-L</strong></div>
+              <div class="te-stat" id="ptr-box-cr"><span>Contrast</span><strong id="ptr-stat-cr">157:1</strong></div>
+            </div>
           </div>
-          <p class="cl-lede">A projector's lens and its distance from the screen aren't independent choices — together they determine exactly how wide the image lands. Pick a lens, slide the projector's distance from the screen, and see whether the image actually fits the venue in front of you.</p>
-        </section>
 
-        <section class="cl-card" style="--card-accent:#a855f7;">
-          <h2>Interactive: Fit the Venue</h2>
-          <p style="font-size:0.84rem;color: var(--text-muted, #64748b);"><strong>The venue:</strong> a 10 ft wide screen, with 24 ft of usable stage depth behind the audience for the projector.</p>
-
-          <div class="ptr-lens-btns" id="ptr-lens-btns"></div>
-
-          <div class="ptr-lab">
-            <div class="ptr-plan-wrap">
-              <svg id="ptr-plan-svg" viewBox="0 0 760 270" role="img" aria-label="Scaled plan-view projector throw diagram showing throw distance and screen width"></svg>
+          <div class="te-wb-controls ptr-controls">
+            <div class="ptr-row-2">
+              <div class="te-control">
+                <label for="ptr-venue">Venue</label>
+                <select id="ptr-venue">
+                  <option value="standard">Standard Lab (10 ft / 24 ft)</option>
+                  <option value="blackbox">Black Box (12 ft / 14 ft)</option>
+                  <option value="newsies">Newsies Stage (16 ft / 26 ft)</option>
+                  <option value="gym">Gym Assembly (20 ft / 45 ft)</option>
+                  <option value="rear">Rear-Proj Cyc (14 ft / 12 ft)</option>
+                </select>
+              </div>
+              <div class="te-control">
+                <label for="ptr-mission">Mission</label>
+                <select id="ptr-mission">
+                  <option value="sandbox">Free Sandbox</option>
+                  <option value="m1">1 · Tight Black Box</option>
+                  <option value="m2">2 · Newsies Dance Line</option>
+                  <option value="m3">3 · Fight Stage Wash</option>
+                  <option value="m4">4 · Zero-Shadow Rear</option>
+                </select>
+              </div>
             </div>
 
-            <div class="ptr-slider-row">
-              <label><span>Throw Distance</span><span id="ptr-distance-val">15 ft</span></label>
-              <input type="range" min="4" max="30" value="15" id="ptr-distance-slider" oninput="ptrUpdate()" />
+            <div class="ptr-seg-group">
+              <span class="ptr-seg-label" id="ptr-rig-label">Rigging Position</span>
+              <div class="ptr-seg-row" role="group" aria-labelledby="ptr-rig-label">
+                <button type="button" class="ptr-seg-btn" data-rig="overhead" aria-pressed="true">Overhead</button>
+                <button type="button" class="ptr-seg-btn" data-rig="house" aria-pressed="false">House FOH</button>
+                <button type="button" class="ptr-seg-btn" data-rig="rear" aria-pressed="false">Rear (RP)</button>
+              </div>
             </div>
 
-            <div class="ptr-readouts">
-              <div class="ptr-readout"><span class="ptr-readout-label">Throw Ratio</span><span class="ptr-readout-val" id="ptr-r-ratio">1.5:1</span></div>
-              <div class="ptr-readout"><span class="ptr-readout-label">Image Width</span><span class="ptr-readout-val" id="ptr-r-width">10.0 ft</span></div>
-              <div class="ptr-readout"><span class="ptr-readout-label">Distance Used</span><span class="ptr-readout-val" id="ptr-r-distance">15 / 24 ft</span></div>
+            <div class="ptr-seg-group">
+              <span class="ptr-seg-label" id="ptr-lens-label">Lens Family (Throw Ratio Range)</span>
+              <div class="ptr-seg-row" role="group" aria-labelledby="ptr-lens-label">
+                <button type="button" class="ptr-seg-btn" data-lens="ust" aria-pressed="false">UST<small>0.38:1</small></button>
+                <button type="button" class="ptr-seg-btn" data-lens="short" aria-pressed="false">Short<small>0.65–0.85</small></button>
+                <button type="button" class="ptr-seg-btn" data-lens="standard" aria-pressed="true">Std<small>1.3–1.8</small></button>
+                <button type="button" class="ptr-seg-btn" data-lens="long" aria-pressed="false">Long<small>2.0–2.8</small></button>
+              </div>
             </div>
 
-            <div id="ptr-constraints"></div>
-            <div class="ptr-verdict" id="ptr-verdict">—</div>
+            <div class="ptr-row-2">
+              <div class="te-control">
+                <label for="ptr-dist"><span>Throw Dist (D)</span><output id="ptr-dist-out">15.0 ft</output></label>
+                <input id="ptr-dist" type="range" min="3" max="48" step="0.5" value="15" />
+              </div>
+              <div class="te-control">
+                <label for="ptr-ratio"><span>Zoom Ratio</span><output id="ptr-ratio-out">1.50:1</output></label>
+                <input id="ptr-ratio" type="range" min="1.30" max="1.80" step="0.05" value="1.50" />
+              </div>
+            </div>
+
+            <div class="ptr-row-2">
+              <div class="te-control">
+                <label for="ptr-screen-w"><span>Screen Width</span><output id="ptr-screen-w-out">10 ft</output></label>
+                <input id="ptr-screen-w" type="range" min="6" max="24" step="1" value="10" />
+              </div>
+              <div class="te-control">
+                <label for="ptr-aspect">Aspect</label>
+                <select id="ptr-aspect">
+                  <option value="16:9">16:9 (HD / 4K)</option>
+                  <option value="16:10">16:10 (WUXGA)</option>
+                  <option value="4:3">4:3 (Classic)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="ptr-row-2">
+              <div class="te-control">
+                <label for="ptr-hproj"><span>Pipe Height</span><output id="ptr-hproj-out">16 ft</output></label>
+                <input id="ptr-hproj" type="range" min="8" max="28" step="1" value="16" />
+              </div>
+              <div class="te-control">
+                <label for="ptr-actor-x"><span>Actor Pos (DS)</span><output id="ptr-actor-x-out">3.5 ft</output></label>
+                <input id="ptr-actor-x" type="range" min="1" max="20" step="0.5" value="3.5" />
+              </div>
+            </div>
+
+            <div class="ptr-row-2">
+              <div class="te-control">
+                <label for="ptr-hactor"><span>Actor + Hat</span><output id="ptr-hactor-out">6.0 ft</output></label>
+                <input id="ptr-hactor" type="range" min="4.5" max="7.5" step="0.5" value="6.0" />
+              </div>
+              <div class="te-control">
+                <label for="ptr-lumens"><span>Lumens</span><output id="ptr-lumens-out">5,000 lm</output></label>
+                <input id="ptr-lumens" type="range" min="2500" max="15000" step="500" value="5000" />
+              </div>
+            </div>
+
+            <div class="te-control">
+              <label for="ptr-wash"><span>Ambient Stage Wash on Screen</span><output id="ptr-wash-out">15%</output></label>
+              <input id="ptr-wash" type="range" min="0" max="80" step="5" value="15" />
+            </div>
+
+            <div id="ptr-mission-pills" class="ptr-mission-pills" hidden></div>
+            <div id="ptr-readout" class="te-readout good" aria-live="polite"></div>
           </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="te-grid">
+      <div class="te-stack">
+        <section class="te-card" id="ptr-guide">
+          <h2>1. Throw Ratio, Optical Zoom &amp; Brightness</h2>
+          <div class="ptr-concept-grid">
+            <div>
+              <h3>Throw Ratio (D ÷ W)</h3>
+              <p>A lens's throw ratio locks the geometry between throw distance <strong>D</strong> and image width <strong>W</strong>. A 1.50:1 lens at 15 ft always makes a 10.0 ft wide picture (15 ÷ 1.50 = 10).</p>
+            </div>
+            <div>
+              <h3>Optical Zoom vs. Crop</h3>
+              <p>Real zoom lenses shift glass elements across a small band (like 1.30:1–1.80:1) without losing pixels. Shrinking with digital keystone throws away resolution and leaves a gray glow border.</p>
+            </div>
+            <div>
+              <h3>Inverse-Square Brightness</h3>
+              <p>Doubling image width quadruples screen area, cutting luminance in foot-lamberts (<strong>ft-L</strong>) to one quarter. Ambient stage light raises black levels and crushes contrast.</p>
+            </div>
+          </div>
+          <code class="te-formula ptr-formula-bar">W = D ÷ Ratio · d<sub>shadow</sub> = D × (H<sub>actor</sub> ÷ H<sub>proj</sub>) · ft-L = (Lumens × Gain) ÷ (W × H)</code>
+          <p><strong>Direct manipulation:</strong> Drag the <strong>projector</strong> horizontally in <em>Dual Blueprint</em> or <em>Plan View</em> to test venue depth and spill. Drag the projector vertically in <em>Side Section</em> to change pipe height, or drag the <strong>performer</strong> across the deck to trace head shadows onto the backdrop.</p>
         </section>
 
-        <section class="cl-card" style="--card-accent:#34c759;">
-          <h2>Go Deeper: The Throw-Ratio Formula</h2>
-          <p><strong>Throw ratio = distance ÷ image width.</strong> A 1.5:1 lens set 15 ft from the screen throws a 10 ft wide image (15 ÷ 1.5 = 10). A "short-throw" lens (around 0.8:1) fills the same 10 ft screen from only 8 ft away — perfect for a shallow stage. A "long-throw" lens (around 2.5:1) needs 25 ft of distance for that same image — the right call in a large auditorium where the projector sits far from the screen, but useless in a cramped room.</p>
-        </section>
-
-        <section class="cl-card" style="--card-accent:#f59e0b;">
-          <h2>Musical Stagecraft: Actor Shadow Dead-Zone &amp; Front vs. Rear Projection</h2>
-          <p>When a school musical projects animated backdrops (such as newspaper headlines in <em>Newsies</em> or the Cornwall sea horizon in <em>The Pirates of Penzance</em>), the scenic and lighting crew must solve two stage problems during pre-production:</p>
-          <ul style="font-size:0.88rem;line-height:1.6;">
-            <li><strong>1. The Actor Shadow Dead-Zone:</strong> If a front-projection lens hangs on an overhead pipe at height <em>H<sub>proj</sub></em> and throws down toward the upstage screen at distance <em>D<sub>throw</sub></em>, any performer of height <em>H<sub>actor</sub></em> who steps too close to the backdrop intercepts the beam. By similar triangles, the downstage shadow dead-zone is <strong><em>d<sub>shadow</sub> = D<sub>throw</sub> × (H<sub>actor</sub> ÷ H<sub>proj</sub>)</em></strong>. The Stage Manager spikes a glow-tape line at this distance on the <a href="stage-plotting.html">Stage Plot</a> so dancers never cross upstage into the beam.</li>
-            <li><strong>2. Rear Projection (RP) vs. Ultra-Short-Throw (UST):</strong> Rear projection hides the projector behind a translucent upstage screen (zero actor shadows!), but requires empty backstage depth behind the cyc. Where backstage depth is tight, hanging a <strong>0.5:1–0.8:1 short-throw projector</strong> high on the 1st or 2nd Electric keeps the shadow zone under 4 feet.</li>
-            <li><strong>3. Stage Wash Spill &amp; Shutter Cuts:</strong> Even an 8,000-lumen laser projector looks washed out if front stage lights hit the screen. During focus (<a href="stage-lighting-design-lab.html">Stage Lighting Lab</a>), use Leko framing shutters and Fresnel barn doors to keep stage light off the top 80% of the projection surface.</li>
+        <section class="te-card" id="ptr-stagecraft">
+          <h2>2. Musical Stagecraft: Shadow Dead-Zones, Rear Projection &amp; Shutter Cuts</h2>
+          <p>When a school musical projects animated scenery (such as newspaper headlines in <em>Newsies</em> or the Cornwall sea horizon in <em>The Pirates of Penzance</em>), the scenic and lighting crew must solve three physical constraints before load-in:</p>
+          <ul>
+            <li><strong>1. The Actor Shadow Dead-Zone:</strong> If a front-projection lens hangs on an overhead pipe at height <em>H<sub>proj</sub></em> and throws down toward the upstage screen at distance <em>D</em>, any performer of height <em>H<sub>actor</sub></em> who steps too close to the backdrop intercepts the beam. By similar triangles, the downstage shadow dead-zone is <strong><em>d<sub>shadow</sub> = D × (H<sub>actor</sub> ÷ H<sub>proj</sub>)</em></strong>. The Stage Manager spikes a glow-tape keep-clear line at this distance on the <a href="stage-plotting.html">Stage Plot</a> so dancers never cross upstage into the beam.</li>
+            <li><strong>2. Rear Projection (RP) vs. Short-Throw Overhead:</strong> Rear projection hides the projector behind a translucent upstage screen (zero actor shadows!), but requires clear backstage depth behind the cyc and typically passes ~72% of front-screen gain. Where backstage depth is tight, hanging a <strong>0.65:1–0.85:1 short-throw lens</strong> high on the 1st or 2nd Electric keeps the shadow zone under 4 feet.</li>
+            <li><strong>3. Stage Wash Spill &amp; Shutter Cuts:</strong> Even an 8,000-lumen laser projector looks washed out if front stage lights hit the screen. During focus (<a href="stage-lighting-design-lab.html">Stage Lighting Lab</a>), use Leko framing shutters and Fresnel barn doors to cut acting-area light off the backdrop, then fine-tune masks in <a href="projection-mapping.html">Projection Mapping</a>.</li>
           </ul>
 
-          <div class="ptr-lab" style="margin-top:0.85rem;">
-            <h3 style="margin:0 0 0.5rem;font-size:0.96rem;">Interactive Pre-Production Tool: Upstage Shadow Buffer Calculator</h3>
-            <div class="ptr-shadow-wrap">
-              <svg id="ptr-shadow-svg" viewBox="0 0 760 275" role="img" aria-label="Scaled side-elevation stage diagram showing overhead projector cone and actor shadow dead-zone"></svg>
-              <p class="ptr-drag-hint">Drag the performer left/right across the stage deck or move the slider below to see when head shadows reach the screen.</p>
-            </div>
-            <div class="ptr-slider-row">
-              <label><span>Performer Position Downstage of Screen</span><span id="ptr-sh-actor-x-val">3.5 ft DS</span></label>
-              <input type="range" min="1" max="18" step="0.5" value="3.5" id="ptr-sh-actor-x" oninput="ptrShadowUpdate()" />
-            </div>
-            <div class="ptr-slider-row">
-              <label><span>Projector Pipe Height (<em>H<sub>proj</sub></em>)</span><span id="ptr-sh-hproj-val">16 ft</span></label>
-              <input type="range" min="10" max="26" step="1" value="16" id="ptr-sh-hproj" oninput="ptrShadowUpdate()" />
-            </div>
-            <div class="ptr-slider-row">
-              <label><span>Projector-to-Screen Throw (<em>D<sub>throw</sub></em>)</span><span id="ptr-sh-dist-val">12 ft</span></label>
-              <input type="range" min="5" max="24" step="1" value="12" id="ptr-sh-dist" oninput="ptrShadowUpdate()" />
-            </div>
-            <div class="ptr-slider-row">
-              <label><span>Tallest Performer + Hat Height (<em>H<sub>actor</sub></em>)</span><span id="ptr-sh-hactor-val">6.0 ft</span></label>
-              <input type="range" min="4.5" max="7.5" step="0.5" value="6.0" id="ptr-sh-hactor" oninput="ptrShadowUpdate()" />
-            </div>
-            <div class="ptr-readouts">
-              <div class="ptr-readout"><span class="ptr-readout-label">Shadow Dead-Zone</span><span class="ptr-readout-val" id="ptr-sh-zone">4.5 ft</span></div>
-              <div class="ptr-readout"><span class="ptr-readout-label">Recommended Spike Line</span><span class="ptr-readout-val" id="ptr-sh-spike">5.0 ft DS of Screen</span></div>
-              <div class="ptr-readout"><span class="ptr-readout-label">Stage Depth Left for Cast</span><span class="ptr-readout-val" id="ptr-sh-usable">15.5 / 20 ft</span></div>
-            </div>
-            <div class="ptr-verdict pass" id="ptr-sh-verdict">✓ Spike a keep-clear buffer 5.0 ft downstage of the backdrop so performers never cast head shadows on the projection.</div>
-          </div>
           <div class="pg-grid" style="margin-top:1rem;">
             <figure class="pg-card pg-contain" data-zoomable data-lightbox-group="projection-throw">
               <img src="../../../assets/images/lessons/projection-throw/front-vs-rear-projection-diagram.svg" alt="Architectural cross-section comparing long house front throw, overhead short-throw 0.8:1 rigging, and rear projection zero-shadow stage geometry." loading="lazy" />
-              <figcaption><strong>Front, Overhead Short-Throw &amp; Rear Projection</strong> Raising an overhead short-throw projector shrinks the actor dead-zone; rear projection removes shadows altogether when backstage depth allows.</figcaption>
+              <figcaption><strong>Front, Overhead Short-Throw &amp; Rear Projection</strong><span>Raising an overhead short-throw projector shrinks the actor dead-zone; rear projection removes shadows altogether when backstage depth allows.</span></figcaption>
             </figure>
             <figure class="pg-card" data-zoomable data-lightbox-group="projection-throw">
               <img src="../../../assets/images/lessons/stage-plotting/royal-alexandra-stage.jpg" alt="Royal Alexandra Theatre stage in Toronto viewed from a high balcony showing proscenium depth, scenic wings, and overhead lighting positions." loading="lazy" />
-              <figcaption><strong>Real Venue Sightlines &amp; Depth</strong> Reading stage depth, trim height, and overhead battens lets crew pick a throw lens before load-in day. <small class="photo-credit">Photo: Mack Male · <a href="https://creativecommons.org/licenses/by-sa/2.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 2.0</a> · <a href="https://commons.wikimedia.org/wiki/File:Royal_Alexandra_Stage.jpg" target="_blank" rel="noopener noreferrer">Wikimedia Commons</a></small></figcaption>
+              <figcaption><strong>Real Venue Sightlines &amp; Depth</strong><span>Reading stage depth, trim height, and overhead battens lets crew pick a throw lens before load-in day.</span>
+                <span class="pg-credit" data-no-glossary>Mack Male · CC BY-SA 2.0 · <a href="https://commons.wikimedia.org/wiki/File:Royal_Alexandra_Stage.jpg" target="_blank" rel="noopener noreferrer">Wikimedia Commons ↗</a></span></figcaption>
             </figure>
           </div>
         </section>
 
-        <!-- Practice Problems -->
-        <section class="cl-card" style="--card-accent:#007aff;">
-          <h2>Practice Problems</h2>
-          <div class="cl-practice">
+        <section class="te-card" id="ptr-practice">
+          <div class="ptr-quiz-head">
+            <h2>3. Crew Math &amp; Pre-Production Checks</h2>
+            <div class="ptr-quiz-meta">
+              <span class="ptr-quiz-score" id="ptr-quiz-score">0 / 7 solved</span>
+              <button type="button" class="ptr-quick-btn" id="ptr-quiz-reset">Reset</button>
+            </div>
+          </div>
 
-            <div class="cl-problem">
-              <p><span class="diff-easy">Easy</span>1. A short-throw lens is the right pick for a stage with...</p>
-              <div class="cl-problem-row">
-                <select class="cl-ans-input" id="ptrans-1">
+          <div class="ptr-quiz">
+            <div class="ptr-problem" data-problem="1">
+              <p><span class="ptr-diff easy">Easy</span>1. A short-throw lens is the right pick for a stage with...</p>
+              <div class="ptr-problem-row">
+                <label class="visually-hidden" for="ptrans-1">Answer to question 1</label>
+                <select class="ptr-ans-input" id="ptrans-1">
                   <option value="">Choose…</option>
                   <option value="shallow">Very little depth behind the audience</option>
                   <option value="deep">A huge amount of depth to work with</option>
                   <option value="none">It never matters how deep the stage is</option>
                 </select>
-                <button class="cl-check-btn" onclick="ptrCheckText(1,'shallow')">Check</button>
-                <span class="cl-feedback" id="ptrfb-1"></span>
+                <button type="button" class="ptr-check-btn" data-quiz-check="1" data-type="text" data-answer="shallow">Check</button>
+                <span class="ptr-feedback" id="ptrfb-1" aria-live="polite"></span>
               </div>
-              <div class="cl-hint" id="ptrhint-1">Hint: "Short throw" means the projector doesn't need much distance to fill the screen.</div>
+              <div class="ptr-hint" id="ptrhint-1">Hint: "Short throw" means the projector needs much less distance to fill the screen width.</div>
             </div>
 
-            <div class="cl-problem">
-              <p><span class="diff-easy">Easy</span>2. With a 1.5:1 lens at 15 ft, what's the image width? (Width = Distance ÷ Ratio)</p>
-              <div class="cl-problem-row">
-                <input type="number" class="cl-ans-input" id="ptrans-2" step="0.1" placeholder="ft" style="width:100px;" />
-                <button class="cl-check-btn" onclick="ptrCheck(2, 10, 0.2)">Check</button>
-                <span class="cl-feedback" id="ptrfb-2"></span>
+            <div class="ptr-problem" data-problem="2">
+              <p><span class="ptr-diff easy">Easy</span>2. With a 1.5:1 lens at 15 ft, what is the image width in feet? (Width = Distance ÷ Ratio)</p>
+              <div class="ptr-problem-row">
+                <label class="visually-hidden" for="ptrans-2">Answer to question 2 in feet</label>
+                <input type="number" class="ptr-ans-input is-num" id="ptrans-2" step="0.1" placeholder="ft" />
+                <button type="button" class="ptr-check-btn" data-quiz-check="2" data-type="num" data-answer="10" data-tol="0.2">Check</button>
+                <span class="ptr-feedback" id="ptrfb-2" aria-live="polite"></span>
               </div>
-              <div class="cl-hint" id="ptrhint-2">Hint: 15 ÷ 1.5 = 10.</div>
+              <div class="ptr-hint" id="ptrhint-2">Hint: 15 ft ÷ 1.5 = 10 ft.</div>
             </div>
 
-            <div class="cl-problem">
-              <p><span class="diff-mid">Medium</span>3. If you move a fixed lens closer to the screen, the image gets...</p>
-              <div class="cl-problem-row">
-                <select class="cl-ans-input" id="ptrans-3" style="width:160px;">
+            <div class="ptr-problem" data-problem="3">
+              <p><span class="ptr-diff mid">Medium</span>3. If you move a fixed lens closer to the screen, the image gets...</p>
+              <div class="ptr-problem-row">
+                <label class="visually-hidden" for="ptrans-3">Answer to question 3</label>
+                <select class="ptr-ans-input" id="ptrans-3">
                   <option value="">Choose…</option>
                   <option value="smaller">Smaller</option>
                   <option value="bigger">Bigger</option>
                   <option value="same">Exactly the same</option>
                 </select>
-                <button class="cl-check-btn" onclick="ptrCheckText(3,'smaller')">Check</button>
-                <span class="cl-feedback" id="ptrfb-3"></span>
+                <button type="button" class="ptr-check-btn" data-quiz-check="3" data-type="text" data-answer="smaller">Check</button>
+                <span class="ptr-feedback" id="ptrfb-3" aria-live="polite"></span>
               </div>
-              <div class="cl-hint" id="ptrhint-3">Hint: Width = Distance ÷ Ratio — with the ratio fixed, less distance means a narrower image.</div>
+              <div class="ptr-hint" id="ptrhint-3">Hint: Width = Distance ÷ Ratio — with the ratio fixed, less distance means a narrower image.</div>
             </div>
 
-            <div class="cl-problem">
-              <p><span class="diff-mid">Medium</span>4. A venue only has 8 ft of usable throw distance but needs a 10 ft wide image. Which lens type is the only realistic option?</p>
-              <div class="cl-problem-row">
-                <select class="cl-ans-input" id="ptrans-4" style="width:180px;">
+            <div class="ptr-problem" data-problem="4">
+              <p><span class="ptr-diff mid">Medium</span>4. A venue only has 8 ft of usable throw distance but needs a 10 ft wide image. Which lens type is the realistic option?</p>
+              <div class="ptr-problem-row">
+                <label class="visually-hidden" for="ptrans-4">Answer to question 4</label>
+                <select class="ptr-ans-input" id="ptrans-4">
                   <option value="">Choose…</option>
                   <option value="short">Short-throw</option>
                   <option value="standard">Standard-throw</option>
                   <option value="long">Long-throw</option>
                 </select>
-                <button class="cl-check-btn" onclick="ptrCheckText(4,'short')">Check</button>
-                <span class="cl-feedback" id="ptrfb-4"></span>
+                <button type="button" class="ptr-check-btn" data-quiz-check="4" data-type="text" data-answer="short">Check</button>
+                <span class="ptr-feedback" id="ptrfb-4" aria-live="polite"></span>
               </div>
-              <div class="cl-hint" id="ptrhint-4">Hint: 8 ft ÷ 0.8 ratio = 10 ft image — exactly what a short-throw lens is built for.</div>
+              <div class="ptr-hint" id="ptrhint-4">Hint: 8 ft ÷ 0.80 ratio = 10 ft image — a short-throw lens hits that width inside 8 ft.</div>
             </div>
 
-            <div class="cl-problem">
-              <p><span class="diff-hard">Challenge</span>5. Using a long-throw (2.5:1) lens in this lab's 24 ft deep venue, what's the widest image you could ever project without running out of room?</p>
-              <div class="cl-problem-row">
-                <input type="number" class="cl-ans-input" id="ptrans-5" step="0.1" placeholder="ft" style="width:100px;" />
-                <button class="cl-check-btn" onclick="ptrCheck(5, 9.6, 0.3)">Check</button>
-                <span class="cl-feedback" id="ptrfb-5"></span>
+            <div class="ptr-problem" data-problem="5">
+              <p><span class="ptr-diff hard">Challenge</span>5. Using a long-throw (2.5:1) lens in a 24 ft deep venue, what is the widest image (in ft) you could ever project without hitting the back wall?</p>
+              <div class="ptr-problem-row">
+                <label class="visually-hidden" for="ptrans-5">Answer to question 5 in feet</label>
+                <input type="number" class="ptr-ans-input is-num" id="ptrans-5" step="0.1" placeholder="ft" />
+                <button type="button" class="ptr-check-btn" data-quiz-check="5" data-type="num" data-answer="9.6" data-tol="0.3">Check</button>
+                <span class="ptr-feedback" id="ptrfb-5" aria-live="polite"></span>
               </div>
-              <div class="cl-hint" id="ptrhint-5">Hint: 24 ft max distance ÷ 2.5 ratio = 9.6 ft — and this venue's screen is 10 ft wide, so a long-throw lens can't quite fill it here.</div>
+              <div class="ptr-hint" id="ptrhint-5">Hint: 24 ft max distance ÷ 2.5 ratio = 9.6 ft — just short of a 10 ft screen.</div>
             </div>
 
+            <div class="ptr-problem" data-problem="6">
+              <p><span class="ptr-diff mid">Medium</span>6. An overhead short-throw projector hangs 16 ft high, 12 ft downstage of the backdrop. What is the shadow dead-zone (ft) for a 6.0 ft tall performer?</p>
+              <div class="ptr-problem-row">
+                <label class="visually-hidden" for="ptrans-6">Answer to question 6 in feet</label>
+                <input type="number" class="ptr-ans-input is-num" id="ptrans-6" step="0.1" placeholder="ft" />
+                <button type="button" class="ptr-check-btn" data-quiz-check="6" data-type="num" data-answer="4.5" data-tol="0.15">Check</button>
+                <span class="ptr-feedback" id="ptrfb-6" aria-live="polite"></span>
+              </div>
+              <div class="ptr-hint" id="ptrhint-6">Hint: d<sub>shadow</sub> = 12 × (6.0 ÷ 16) = 4.5 ft downstage of the screen.</div>
+            </div>
+
+            <div class="ptr-problem" data-problem="7">
+              <p><span class="ptr-diff hard">Challenge</span>7. A 6,000-lumen projector fills a 16 ft × 9 ft front matte screen (gain 1.0). What is the image brightness in foot-lamberts (ft-L)?</p>
+              <div class="ptr-problem-row">
+                <label class="visually-hidden" for="ptrans-7">Answer to question 7 in foot-lamberts</label>
+                <input type="number" class="ptr-ans-input is-num" id="ptrans-7" step="0.1" placeholder="ft-L" />
+                <button type="button" class="ptr-check-btn" data-quiz-check="7" data-type="num" data-answer="41.7" data-tol="1.0">Check</button>
+                <span class="ptr-feedback" id="ptrfb-7" aria-live="polite"></span>
+              </div>
+              <div class="ptr-hint" id="ptrhint-7">Hint: Area = 16 × 9 = 144 sq ft. Brightness = 6,000 ÷ 144 ≈ 41.7 ft-L.</div>
+            </div>
           </div>
         </section>
-
-        <footer class="site-footer">
-          <p>Mr. Scandrett's ClassroomOS &mdash; <a href="../../../index.html">Home</a> · <a href="../../../steam-lessons.html">Lessons</a></p>
-        </footer>
-      </main>
-    </div><!-- .ll-sim -->
-
-    <aside class="ll-panel" aria-hidden="false">
-      <div class="ll-panel-head">
-        <div class="ll-tabs">
-          <button class="ll-tab" aria-selected="true"  data-pane="ptr-pane-sim">Controls</button>
-          <button class="ll-tab" aria-selected="false" data-pane="ptr-pane-guide">Summary</button>
-        </div>
-        <button class="ll-panel-close" aria-label="Close panel">&#x2715;</button>
       </div>
-      <div class="ll-panel-body">
-        <div class="ll-pane ll-active" id="ptr-pane-sim">
-          <div class="ll-info"><strong>Try this</strong> Switch to the Long-Throw lens and drag the slider all the way — the image never quite reaches the full 10 ft screen width in this venue.</div>
-          <div class="ll-info"><strong>Try this too</strong> Switch to Short-Throw and find the exact distance that fills the screen perfectly.</div>
-        </div>
-        <div class="ll-pane" id="ptr-pane-guide">
-          <div class="ll-info"><strong>Throw ratio</strong> Distance ÷ image width. A fixed property of the lens.</div>
-          <div class="ll-info"><strong>Short-throw</strong> ~0.8:1 — fills a screen from very close.</div>
-          <div class="ll-info"><strong>Standard-throw</strong> ~1.5:1 — the common middle ground.</div>
-          <div class="ll-info"><strong>Long-throw</strong> ~2.5:1 — needs a lot of distance behind the projector.</div>
-        </div>
-      </div>
-    </aside>
 
-    <button class="ll-open-btn" aria-label="Open panel">
-      <span class="ll-open-dot"></span><span class="ll-open-dot"></span><span class="ll-open-dot"></span>
-    </button>
+      <aside class="te-stack">
+        <section class="te-card">
+          <h2>Lens &amp; Brightness Reference</h2>
+          <table class="ptr-ref-table">
+            <thead>
+              <tr><th>Lens Type</th><th>Throw Ratio</th><th>Best Position</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>UST</strong></td><td>~0.38:1</td><td>Tight RP or close ceiling pipe</td></tr>
+              <tr><td><strong>Short</strong></td><td>0.65–0.85:1</td><td>1st / 2nd Electric above stage</td></tr>
+              <tr><td><strong>Standard</strong></td><td>1.30–1.80:1</td><td>Small booth or proscenium bridge</td></tr>
+              <tr><td><strong>Long</strong></td><td>2.00–2.80:1</td><td>Rear auditorium / balcony FOH</td></tr>
+            </tbody>
+          </table>
+          <p style="margin-top:0.75rem;"><strong>Target brightness:</strong> Aim for <strong>≥ 25 ft-L</strong> on theatrical cycs under stage wash, and keep contrast above <strong>12:1</strong> so dark scenic looks read crisply from the back row.</p>
+        </section>
 
-  </div><!-- .ll-stage -->
-</div><!-- .ll-viewport -->
+        <section class="te-card">
+          <h2>Load-In Checklist</h2>
+          <div class="te-brief"><h3>Spike the glow-tape line</h3><p>Mark <em>d<sub>shadow</sub> + 0.5 ft</em> on the stage deck before blocking rehearsal so performers know their upstage limit.</p></div>
+          <div class="te-brief"><h3>Cut stage wash off the cyc</h3><p>Shutters and barn doors protect blacks far more effectively than buying a brighter projector.</p></div>
+          <div class="te-brief"><h3>Optical shift before keystone</h3><p>Use vertical lens shift or drop the pipe instead of digital keystone (> 24° tilt softens focus and wastes pixels).</p></div>
+          <div class="te-brief"><h3>Check under show lighting</h3><p>Verify brightness with full acting-area wash cues turned on, never in a pitch-black worklight room.</p></div>
+        </section>
 
-<script src="../../../assets/js/theme-registry.js"></script>
-<script src="../../../assets/js/nav-mobile.js"></script>
-<script src="../../../assets/js/lessons/projection-throw-lab.js"></script>
-<script src="../../../assets/js/classroom-animations.js"></script>
-<script src="../../../assets/js/lesson-layout.js"></script>
-<script src="../../../assets/js/lesson-print-button.js"></script>
-<script src="../../../assets/js/photo-lightbox.js"></script>
+        <section class="te-card">
+          <h2>Safety &amp; Next Studio</h2>
+          <p>Never look directly into a high-lumen laser projector lens, secure overhead rigging with a rated safety cable, and tape down power/HDMI runs across walkways.</p>
+          <p>Once your throw geometry fits the stage, open the mapping desk to warp content onto angled flats and mask doors.</p>
+          <a class="ptr-cta-link" href="projection-mapping.html">Open Projection Mapping Studio →</a>
+        </section>
+      </aside>
+    </div>
+
+    <nav class="te-footer-nav" aria-label="Visual stagecraft sequence">
+      <a href="dmx-patch-lab.html">← DMX Patch Lab</a>
+      <a href="../technical-elements.html">Technical Elements Hub</a>
+      <a href="projection-mapping.html">Next: Projection Mapping →</a>
+    </nav>
+  </main>
+
+  <script src="../../../assets/js/sim-kit.js"></script>
+  <script src="../../../assets/js/lessons/projection-throw-lab.js"></script>
+  <script src="../../../assets/js/creation-app.js"></script>
+  <script src="../../../assets/js/photo-lightbox.js"></script>
+  <script src="../../../assets/js/lesson-print-button.js"></script>
+  <script src="../../../assets/js/theme-registry.js"></script>
+  <script src="../../../assets/js/nav-mobile.js"></script>
 </body>
 </html>

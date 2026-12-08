@@ -3,16 +3,17 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>DMX Lighting &amp; Addressing · Technical Elements</title>
-<meta name="description" content="Patch a school musical's lighting rig: give every fixture a DMX start address, read channel footprints, find address collisions, set DIP switches in binary, and build a terminated data line.">
+<meta name="description" content="Patch a school musical's lighting rig: give every fixture a DMX start address, test channel collisions on a live virtual stage, set DIP switches in binary, and build a terminated data line.">
 <link rel="icon" type="image/svg+xml" href="../../../assets/images/favicon.svg">
+<link rel="stylesheet" href="../../../assets/css/classroom-home.css" />
 <link rel="stylesheet" href="../../../assets/css/lessons/technical-elements.css">
 <link rel="stylesheet" href="../../../assets/css/creation-app.css">
-<link rel="stylesheet" href="../../../assets/css/lesson-print.css" media="print">
-<link rel="stylesheet" href="../../../assets/css/lessons/dmx-patch-lab.css">
 <link rel="stylesheet" href="../../../assets/css/components/photo-gallery.css">
-<link rel="stylesheet" href="../../../assets/css/classroom-home.css" />
+<link rel="stylesheet" href="../../../assets/css/lessons/dmx-patch-lab.css">
+<link rel="stylesheet" href="../../../assets/css/lesson-print.css" media="print">
 </head>
 <body class="te-page dmx-page">
+  <a class="skip-link" href="#main-content">Skip to lesson</a>
   <header class="site-header">
     <div class="nav-wrap">
       <a class="brand" href="../../../index.html">Mr. Scandrett's ClassroomOS</a>
@@ -30,15 +31,243 @@
     </div>
   </header>
 
-<nav class="te-topbar" data-no-print><a href="stage-lighting-design-lab.html">← Stage Lighting Lab</a><a href="#patch-lab">Patch the rig</a><a href="projection-throw-ratio-lab.html">Next: Projection Lab →</a></nav>
-<main class="te-shell">
+<nav class="te-topbar te-topbar-compact" data-no-print aria-label="Stagecraft lesson sequence">
+  <a href="stage-lighting-design-lab.html">← Stage Lighting Lab</a>
+  <span>Stagecraft · <a href="../technical-elements.html">Technical Elements Hub</a></span>
+  <a href="projection-throw-ratio-lab.html">Next: Projection Lab →</a>
+</nav>
 
-<header class="dmx-hero">
+<main id="main-content" class="te-shell">
+
+<section class="te-workbench dmx-lab" id="patch-lab" aria-labelledby="patch-title" data-memory-ignore data-creation-app data-creation-fit>
+  <div class="te-wb-header">
+    <div class="te-wb-title-wrap">
+      <h1 id="patch-title">DMX Lighting &amp; Addressing</h1>
+      <span class="te-wb-sub">512-Channel Universe · Live Stage · Binary DIP · RS-485 Line</span>
+    </div>
+    <div class="dmx-wb-right">
+      <span class="dmx-score" id="dmx-score" role="status"></span>
+      <a class="te-wb-jump" href="#learn">Lesson guide ↓</a>
+    </div>
+  </div>
+
+  <div class="dmx-studio-primary" id="dmx-studio-primary" data-creation-primary>
+    <div class="dmx-studio-bar" data-no-print>
+      <div class="te-wb-tabs" role="tablist" aria-label="DMX lab tools">
+        <button type="button" class="te-wb-tab" role="tab" id="tab-patch" aria-controls="panel-patch" aria-selected="true">Patch &amp; Universe</button>
+        <button type="button" class="te-wb-tab" role="tab" id="tab-stage" aria-controls="panel-stage" aria-selected="false">Live Stage &amp; Console</button>
+        <button type="button" class="te-wb-tab" role="tab" id="tab-dip" aria-controls="panel-dip" aria-selected="false">DIP Switches</button>
+        <button type="button" class="te-wb-tab" role="tab" id="tab-line" aria-controls="panel-line" aria-selected="false">Data Line &amp; Packet</button>
+      </div>
+      <div class="dmx-actions">
+        <button type="button" class="te-button" id="load-pirates">Pirates rig</button>
+        <button type="button" class="te-button dmx-btn-faults" id="load-broken">Rushed load-in (4 faults)</button>
+        <button type="button" class="te-button primary" id="add-fixture">+ Fixture</button>
+        <button type="button" class="te-button" id="auto-patch">Auto-patch</button>
+        <button type="button" class="te-button" id="undo-patch" disabled title="Undo last patch change (Ctrl/Cmd+Z)">↶ Undo</button>
+        <details class="dmx-more-menu" id="more-menu">
+          <summary class="te-button">More ▾</summary>
+          <div class="dmx-menu-pop">
+            <label class="dmx-inline">Auto-patch step
+              <select id="auto-align">
+                <option value="1">Next free (1)</option>
+                <option value="10" selected>Round tens (1, 11, 21…)</option>
+                <option value="16">Blocks of 16</option>
+              </select>
+            </label>
+            <hr>
+            <button type="button" class="te-button" id="load-multi">Load 2-universe musical</button>
+            <button type="button" class="te-button" id="load-doubled">Load doubled side booms</button>
+            <hr>
+            <button type="button" class="te-button" id="export-json">Export JSON backup</button>
+            <button type="button" class="te-button" id="import-json">Import JSON</button>
+            <button type="button" class="te-button" id="export-csv">Export CSV sheet</button>
+            <button type="button" class="te-button dmx-btn-danger" id="clear-patch">Clear patch</button>
+            <input type="file" id="import-json-file" accept=".json,application/json" hidden>
+          </div>
+        </details>
+      </div>
+    </div>
+
+    <div class="te-wb-panel" role="tabpanel" id="panel-patch" aria-labelledby="tab-patch">
+      <div class="dmx-workspace">
+        <figure class="dmx-map-figure" data-present>
+          <div class="dmx-map-head">
+            <label class="dmx-inline">Universe
+              <select id="map-universe"><option value="1">1</option></select>
+            </label>
+            <div class="dmx-usage-wrap">
+              <span id="map-usage" class="dmx-usage"></span>
+              <div class="dmx-usage-meter" aria-hidden="true"><i id="map-usage-bar"></i></div>
+            </div>
+          </div>
+          <div class="dmx-map" id="dmx-map" role="img" aria-label="Universe map: 512 channel cells coloured by the fixture that uses them"></div>
+          <div class="dmx-legend" id="dmx-legend" aria-hidden="true"></div>
+          <figcaption class="dmx-map-foot">
+            <div class="dmx-lookup-row">
+              <label class="dmx-lookup">Ch
+                <input id="lookup-address" type="number" min="1" max="512" step="1" value="103" inputmode="numeric">
+              </label>
+              <output id="lookup-result" for="lookup-address" aria-live="polite"></output>
+            </div>
+            <div class="dmx-sel-strip" id="dmx-sel-strip" aria-live="polite"></div>
+          </figcaption>
+        </figure>
+
+        <div class="dmx-patch-panel">
+          <div class="dmx-fault-banner" id="fault-banner" hidden role="status"></div>
+          <div class="dmx-table-wrap">
+            <table class="dmx-table" id="patch-table">
+              <caption>Patch: one row per fixture (click a row to inspect)</caption>
+              <thead>
+                <tr>
+                  <th scope="col">#</th>
+                  <th scope="col">Fixture</th>
+                  <th scope="col">Type</th>
+                  <th scope="col">Mode</th>
+                  <th scope="col">U</th>
+                  <th scope="col">Addr</th>
+                  <th scope="col">Uses</th>
+                  <th scope="col"><span class="visually-hidden">Status and actions</span></th>
+                </tr>
+              </thead>
+              <tbody id="patch-rows"></tbody>
+            </table>
+          </div>
+          <div class="te-readout" id="patch-issues" aria-live="polite"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="te-wb-panel" role="tabpanel" id="panel-stage" aria-labelledby="tab-stage" hidden>
+      <div class="dmx-stage-workspace">
+        <div class="dmx-stage-col">
+          <div class="dmx-stage-frame" id="stage-frame">
+            <canvas id="dmx-stage-canvas" role="img" aria-label="Live stage lighting preview driven by the 512-channel DMX universe buffer"></canvas>
+            <div class="dmx-stage-badge" id="stage-look-badge">Look: Act I Opening</div>
+            <div class="dmx-collision-banner" id="stage-collision-banner" hidden role="status"></div>
+          </div>
+          <div class="dmx-monitor-bar">
+            <span class="dmx-monitor-label">Universe <b id="stage-uni-label">1</b> live 512-ch output</span>
+            <div class="dmx-bar-wrap"><canvas id="dmx-bar-canvas" aria-hidden="true"></canvas></div>
+          </div>
+        </div>
+
+        <div class="dmx-console-col">
+          <div class="dmx-look-grid" role="group" aria-label="Console looks and collision tests">
+            <button type="button" class="te-button" data-look="opening" aria-pressed="true">Act I Opening</button>
+            <button type="button" class="te-button" data-look="ruth" aria-pressed="false">Ruth’s Solo</button>
+            <button type="button" class="te-button" data-look="moonlight" aria-pressed="false">Moonlight + Haze</button>
+            <button type="button" class="te-button" data-look="test-sl-wash" aria-pressed="false">Test SL Wash</button>
+            <button type="button" class="te-button" data-look="test-mover-color" aria-pressed="false">Test Mover 1</button>
+            <button type="button" class="te-button" data-look="blackout" aria-pressed="false">Blackout</button>
+          </div>
+          <div class="dmx-console-mode">
+            <div class="dmx-seg" role="group" aria-label="Console fader mode">
+              <button type="button" class="te-button" id="mode-fixture" aria-pressed="true">Fixture Faders</button>
+              <button type="button" class="te-button" id="mode-raw" aria-pressed="false">Raw DMX (1–512)</button>
+            </div>
+            <div id="console-fixture-picker">
+              <label class="visually-hidden" for="stage-fixture-select">Select fixture to control</label>
+              <select id="stage-fixture-select"></select>
+            </div>
+            <div id="console-raw-picker" hidden>
+              <button type="button" class="te-button" id="raw-prev" aria-label="Previous 8 DMX channels">−8</button>
+              <label class="dmx-inline">Start <input id="raw-start" type="number" min="1" max="505" step="1" value="1"></label>
+              <button type="button" class="te-button" id="raw-next" aria-label="Next 8 DMX channels">+8</button>
+            </div>
+          </div>
+          <div class="dmx-faders" id="console-faders"></div>
+          <div class="te-readout dmx-stage-readout" id="stage-readout" aria-live="polite"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="te-wb-panel" role="tabpanel" id="panel-dip" aria-labelledby="tab-dip" hidden>
+      <div class="dmx-dip-workspace">
+        <div class="dmx-dip-card">
+          <div class="dmx-dip-head">
+            <span class="dmx-dip-title">9-Switch Binary Address Block (2⁰ to 2⁸)</span>
+            <code class="dmx-dip-binary" id="dip-binary">000100101₂</code>
+          </div>
+          <div class="dmx-dip" id="dip-bank" role="group" aria-label="DIP switch bank, switch 1 on the left"></div>
+          <p class="dmx-dip-sum" id="dip-sum" aria-live="polite"></p>
+          <p class="dmx-dip-note">Why stop at 511? Nine binary switches add up to 1 + 2 + 4 + … + 256 = <strong>511</strong>. On a real 10-switch fixture, Switch 10 usually turns DMX mode ON or selects stand-alone mode.</p>
+        </div>
+
+        <div class="dmx-dip-side">
+          <div class="dmx-dip-field">
+            <label for="dip-fixture-pick">Load from your rig</label>
+            <select id="dip-fixture-pick"><option value="">Custom address</option></select>
+          </div>
+          <div class="dmx-dip-field">
+            <label for="dip-address">Address (1–511)</label>
+            <div class="dmx-dip-num-row">
+              <input id="dip-address" type="number" min="1" max="511" step="1" value="37" inputmode="numeric">
+              <div class="dmx-dip-presets" aria-label="Quick addresses">
+                <button type="button" class="te-button" data-dip-preset="1">1</button>
+                <button type="button" class="te-button" data-dip-preset="11">11</button>
+                <button type="button" class="te-button" data-dip-preset="26">26</button>
+                <button type="button" class="te-button" data-dip-preset="101">101</button>
+                <button type="button" class="te-button" data-dip-preset="256">256</button>
+                <button type="button" class="te-button" data-dip-preset="511">511</button>
+              </div>
+            </div>
+          </div>
+          <div class="dmx-dip-challenge-box">
+            <div class="dmx-dip-challenge-bar">
+              <button type="button" class="te-button primary" id="dip-challenge">Give me a challenge</button>
+              <button type="button" class="te-button" id="dip-hint-btn" hidden>Show binary hint</button>
+              <button type="button" class="te-button" id="dip-check" hidden>Check switches</button>
+              <span class="dmx-dip-streak" id="dip-streak">Streak: 0</span>
+            </div>
+            <div class="dmx-dip-hint" id="dip-hint-box" hidden aria-live="polite"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="te-wb-panel" role="tabpanel" id="panel-line" aria-labelledby="tab-line" hidden>
+      <div class="dmx-line-workspace">
+        <div class="dmx-line-controls">
+          <label>Fixtures on this line <output id="line-devices-out">8</output>
+            <input id="line-devices" type="range" min="1" max="48" value="8"></label>
+          <label>Cable
+            <select id="line-cable"><option value="dmx">DMX data cable (110–120 Ω)</option><option value="mic">Microphone cable (45–70 Ω)</option></select></label>
+          <label>Branching
+            <select id="line-split"><option value="none">One chain, no branches</option><option value="y">Y-cable to two pipes</option><option value="opto">Opto-splitter to two pipes</option></select></label>
+          <label>Total cable length <output id="line-length-out">60 m</output>
+            <input id="line-length" type="range" min="10" max="500" step="10" value="60"></label>
+          <label class="dmx-check"><input id="line-term" type="checkbox" checked> 120 Ω terminator in last fixture’s THRU</label>
+          <hr class="dmx-line-sep">
+          <label>Channels sent per packet <output id="rate-slots-out">512</output>
+            <input id="rate-slots" type="range" min="24" max="512" step="1" value="512"></label>
+          <label>Break pulse <output id="rate-break-out">176 µs</output>
+            <input id="rate-break" type="range" min="88" max="200" step="4" value="176"></label>
+        </div>
+
+        <div class="dmx-line-visuals">
+          <figure class="dmx-line-figure">
+            <svg id="line-svg" viewBox="0 0 640 165" role="img" aria-labelledby="line-svg-title"><title id="line-svg-title">Diagram of the DMX line you built</title></svg>
+            <figcaption id="line-verdict" class="te-readout" aria-live="polite"></figcaption>
+          </figure>
+          <div class="dmx-rate-compact">
+            <svg id="packet-svg" viewBox="0 0 640 78" role="img" aria-labelledby="packet-svg-title"><title id="packet-svg-title">DMX512 RS-485 packet timing diagram</title></svg>
+            <p class="dmx-rate-out" id="rate-out" aria-live="polite"></p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p class="dmx-save" id="save-status" role="status" data-no-print>Your patch saves on this browser and device.</p>
+</section>
+
+<div class="dmx-lesson-body">
+<section class="dmx-hero" aria-labelledby="intro-title">
   <div>
     <p class="course-line">School musical production · Grades 8–12 · 45–60 minutes · <a href="../technical-elements.html">Technical Elements</a></p>
-    <h1>DMX lighting &amp; addressing</h1>
+    <h2 id="intro-title">One cable, 512 channels, and opening night</h2>
     <p>The lighting console in the booth talks to every light in the theatre down <strong>one data cable</strong>. That cable carries <strong>512 numbered channels</strong>, over and over, about 44 times a second. Each light listens to its own block of numbers and ignores the rest. Getting those numbers right is called <strong>patching</strong>, and it is the job that decides whether opening night’s first cue works.</p>
-    
   </div>
   <aside class="dmx-callout" aria-label="How one fixture reads the data line">
     <span>Mover 1 · start address 101 · 16 channels</span>
@@ -47,59 +276,6 @@
     </ol>
     <p>It listens to <strong>101 through 116</strong>. The next free address is <strong>117</strong>.</p>
   </aside>
-</header>
-
-<section class="lesson-block dmx-lab" id="patch-lab" aria-labelledby="patch-title" data-memory-ignore data-creation-app>
-  <div class="dmx-lab-head">
-    <div>
-      <h2 id="patch-title">Patch lab: the <cite>Pirates of Penzance</cite> rig</h2>
-      <p>This is the Act I rig for the same rocky-shore set as the <a href="stage-plotting.html">Stage Plotting</a> ground plan and the <a href="theatre-cue-sheets.html">Cue Sheets</a> prompt book. Every row is one fixture. Change a type, mode or address and watch the universe map. New to DMX? Read <a href="#learn">Three numbers run every light</a> just below first.</p>
-    </div>
-    <span class="dmx-score" id="dmx-score" role="status"></span>
-  </div>
-
-  <div class="dmx-toolbar" data-no-print>
-    <button type="button" class="te-button" id="load-pirates">Load Pirates rig</button>
-    <button type="button" class="te-button" id="load-broken">Load the rushed load-in (find 4 faults)</button>
-    <button type="button" class="te-button" id="add-fixture">Add fixture</button>
-    <label class="dmx-inline">Auto-patch from
-      <select id="auto-align"><option value="1">next free address</option><option value="10" selected>round tens (1, 11, 21…)</option></select>
-    </label>
-    <button type="button" class="te-button" id="auto-patch">Auto-patch</button>
-    <button type="button" class="te-button" id="clear-patch">Clear</button>
-  </div>
-
-  <div class="dmx-workspace">
-    <figure class="dmx-map-figure" data-present>
-      <div class="dmx-map-head">
-        <label class="dmx-inline">Universe
-          <select id="map-universe"><option value="1">1</option></select>
-        </label>
-        <span id="map-usage" class="dmx-usage"></span>
-      </div>
-      <div class="dmx-map" id="dmx-map" role="img" aria-label="Universe map: 512 channel cells coloured by the fixture that uses them"></div>
-      <div class="dmx-legend" id="dmx-legend" aria-hidden="true"></div>
-      <figcaption>
-        <label class="dmx-lookup">What does channel
-          <input id="lookup-address" type="number" min="1" max="512" step="1" value="103" inputmode="numeric">
-          do?</label>
-        <output id="lookup-result" for="lookup-address" aria-live="polite"></output>
-        <span class="dmx-hint">Click any cell to ask the same question.</span>
-      </figcaption>
-    </figure>
-
-    <div class="dmx-patch-panel">
-      <div class="dmx-table-wrap">
-        <table class="dmx-table" id="patch-table">
-          <caption>Patch: one row per fixture</caption>
-          <thead><tr><th scope="col">#</th><th scope="col">Fixture</th><th scope="col">Type</th><th scope="col">Mode</th><th scope="col">Univ.</th><th scope="col">Address</th><th scope="col">Uses</th><th scope="col"><span class="visually-hidden">Status and remove</span></th></tr></thead>
-          <tbody id="patch-rows"></tbody>
-        </table>
-      </div>
-      <div class="te-readout" id="patch-issues" aria-live="polite"></div>
-    </div>
-  </div>
-  <p class="dmx-save" id="save-status" role="status" data-no-print>Your patch saves on this browser and device.</p>
 </section>
 
 <section class="lesson-block" aria-labelledby="learn">
@@ -107,7 +283,7 @@
   <div class="teach-grid">
     <article>
       <h3>1 · The universe</h3>
-      <p>One DMX line is a <strong>universe</strong>: 512 channels, numbered 1 to 512. Each channel is one number from 0 to 255, like a fader from off to full. A bigger show uses more universes, and each starts again at 1.</p>
+      <p>One DMX line is a <strong>universe</strong>: 512 channels, numbered 1 to 512. Each channel is one byte from 0 to 255, like a fader from off to full. A bigger show uses more universes, and each starts again at 1.</p>
     </article>
     <article>
       <h3>2 · The footprint</h3>
@@ -124,62 +300,85 @@
   </details>
 </section>
 
-
-
-<section class="lesson-block" aria-labelledby="dip-title" data-memory-ignore>
-  <h2 id="dip-title">Set the address on the fixture: DIP switches are binary</h2>
-  <p>Fixtures with a screen let you type the address. Older and cheaper ones use a row of tiny <strong>DIP switches</strong>. Switch 1 is worth 1, switch 2 is worth 2, then 4, 8, 16, 32, 64, 128 and 256. Add up the switches that are ON. That is base 2, the same place value a computer uses. Nine switches reach 1 + 2 + … + 256 = <strong>511</strong>.</p>
-  <div class="dmx-dip-card">
-    <div class="dmx-dip-controls">
-      <label class="dmx-inline">Address
-        <input id="dip-address" type="number" min="1" max="511" step="1" value="37" inputmode="numeric">
-      </label>
-      <button type="button" class="te-button" id="dip-challenge">Give me a challenge</button>
-      <button type="button" class="te-button" id="dip-check" hidden>Check my switches</button>
-    </div>
-    <div class="dmx-dip" id="dip-bank" role="group" aria-label="DIP switch bank, switch 1 on the left"></div>
-    <p class="dmx-dip-sum" id="dip-sum" aria-live="polite"></p>
+<section class="lesson-block" aria-labelledby="modes-title">
+  <h2 id="modes-title">Fixture modes &amp; channel footprints</h2>
+  <p>Most intelligent lights let you choose a <strong>DMX mode</strong> on the fixture menu. Smaller modes save universe space; larger modes give finer 16-bit motion, per-cell pixel control, or direct colour mixing.</p>
+  <div class="dmx-table-wrap">
+    <table class="dmx-sheet">
+      <caption>Modes available in the Patch Lab</caption>
+      <thead><tr><th scope="col">Fixture type</th><th scope="col">Mode</th><th scope="col">Footprint</th><th scope="col">What it gives you</th></tr></thead>
+      <tbody>
+        <tr><td>Conventional dimmer</td><td>1 ch</td><td>1</td><td>Intensity only (0–255). Classic incandescent or relay channel.</td></tr>
+        <tr><td>LED PAR wash</td><td>3 ch / 5 ch / 8 ch</td><td>3 / 5 / 8</td><td>3 ch = RGB; 5 ch adds master Dimmer + White; 8 ch adds strobe &amp; macros.</td></tr>
+        <tr><td>LED ERS (profile)</td><td>HSI / Direct</td><td>3 / 6</td><td>HSI uses Intensity, Hue, Saturation; Direct lets you balance Red, Lime, Amber, Cyan, Blue.</td></tr>
+        <tr><td>LED cyc strip</td><td>4 ch / 12 ch</td><td>4 / 12</td><td>4 ch = whole strip RGBA; 12 ch splits the strip into 3 independent RGBA cells.</td></tr>
+        <tr><td>Moving-head spot</td><td>Basic / Extended</td><td>12 / 16</td><td>Extended adds 16-bit Pan/Tilt/Dimmer fine channels and Frost for smooth slow fades.</td></tr>
+        <tr><td>Hazer</td><td>2 ch</td><td>2</td><td>Channel 1 sets haze output; channel 2 sets fan speed to carry the mist onstage.</td></tr>
+      </tbody>
+    </table>
   </div>
 </section>
 
-<section class="lesson-block" aria-labelledby="line-title" data-memory-ignore>
-  <h2 id="line-title">The data line: daisy-chain, terminate, don’t Y-split</h2>
-  <p>DMX travels from the console’s <strong>DMX OUT</strong> into the first fixture’s <strong>IN</strong>, out of its <strong>THRU</strong>, into the next, and so on: a <strong>daisy chain</strong>. Every fixture hears the whole universe and picks out its own channels. Build a line and see what the electrician would say.</p>
-  <div class="dmx-line-grid">
-    <div class="dmx-line-controls">
-      <label>Fixtures on this line <output id="line-devices-out">8</output>
-        <input id="line-devices" type="range" min="1" max="48" value="8"></label>
-      <label>Cable
-        <select id="line-cable"><option value="dmx">DMX data cable (110–120 Ω)</option><option value="mic">Microphone cable</option></select></label>
-      <label>Branching
-        <select id="line-split"><option value="none">One chain, no branches</option><option value="y">Y-cable to two pipes</option><option value="opto">Opto-splitter to two pipes</option></select></label>
-      <label>Total cable length <output id="line-length-out">60 m</output>
-        <input id="line-length" type="range" min="10" max="500" step="10" value="60"></label>
-      <label class="dmx-check"><input id="line-term" type="checkbox"> 120 Ω terminator in the last fixture’s THRU</label>
-    </div>
-    <figure class="dmx-line-figure">
-      <svg id="line-svg" viewBox="0 0 640 170" role="img" aria-labelledby="line-svg-title"><title id="line-svg-title">Diagram of the DMX line you built</title></svg>
-      <figcaption id="line-verdict" class="te-readout" aria-live="polite"></figcaption>
+<section class="lesson-block" aria-labelledby="wiring-title">
+  <h2 id="wiring-title">Connector pinout &amp; RS-485 data rules</h2>
+  <p>DMX512 uses differential signalling (RS-485) over 110–120 Ω twisted-pair cable. Even though 3-pin XLR looks identical to a microphone cable, mic cable has ~45–70 Ω impedance and blurs fast 250 kbps square waves on long runs.</p>
+  <div class="dmx-pinout-grid">
+    <figure class="dmx-pinout-fig">
+      <svg viewBox="0 0 220 150" role="img" aria-label="5-pin XLR DMX female connector pinout: Pin 1 Shield, Pin 2 Data minus, Pin 3 Data plus, Pins 4 and 5 Secondary data">
+        <circle cx="80" cy="75" r="56" fill="#0b121b" stroke="#6a7d93" stroke-width="3"/>
+        <circle cx="80" cy="75" r="44" fill="#172334" stroke="#344558" stroke-width="2"/>
+        <circle cx="48" cy="72" r="7" fill="#f4c86d"/><text x="48" y="76" text-anchor="middle" fill="#10151d" font-size="10" font-weight="700">1</text>
+        <circle cx="58" cy="98" r="7" fill="#ff8aa8"/><text x="58" y="102" text-anchor="middle" fill="#10151d" font-size="10" font-weight="700">2</text>
+        <circle cx="80" cy="108" r="7" fill="#59c8d8"/><text x="80" y="112" text-anchor="middle" fill="#10151d" font-size="10" font-weight="700">3</text>
+        <circle cx="102" cy="98" r="7" fill="#9aa7b6"/><text x="102" y="102" text-anchor="middle" fill="#10151d" font-size="10" font-weight="700">4</text>
+        <circle cx="112" cy="72" r="7" fill="#9aa7b6"/><text x="112" y="76" text-anchor="middle" fill="#10151d" font-size="10" font-weight="700">5</text>
+        <text x="148" y="42" fill="#f4c86d" font-size="11" font-weight="700">1 · Shield / Common</text>
+        <text x="148" y="62" fill="#ff8aa8" font-size="11" font-weight="700">2 · Data − (Cold)</text>
+        <text x="148" y="82" fill="#59c8d8" font-size="11" font-weight="700">3 · Data + (Hot)</text>
+        <text x="148" y="102" fill="#c2ccd6" font-size="11">4 · Secondary −</text>
+        <text x="148" y="122" fill="#c2ccd6" font-size="11">5 · Secondary +</text>
+      </svg>
     </figure>
-  </div>
-  <div class="dmx-rate">
-    <h3>How fast is a universe?</h3>
-    <p>DMX sends 250,000 bits a second. Each channel takes 11 bits (a start bit, 8 data bits, 2 stop bits), so 44 µs. A packet is a <em>break</em> (the “start of packet” signal), a short mark, a start code, then every channel in order.</p>
-    <label>Channels sent <output id="rate-slots-out">512</output>
-      <input id="rate-slots" type="range" min="24" max="512" step="1" value="512"></label>
-    <p class="dmx-rate-out" id="rate-out" aria-live="polite"></p>
+    <div class="dmx-pinout-notes">
+      <h3>Four rules for a rock-solid data line</h3>
+      <ul>
+        <li><strong>Daisy-chain only:</strong> IN → THRU → IN → THRU. Never use a passive Y-cable.</li>
+        <li><strong>Terminate the end:</strong> Put a 120 Ω resistor across Data + and Data − in the last fixture’s THRU port.</li>
+        <li><strong>Max 32 unit loads per run:</strong> Past 32 devices (or ~300 m), add an opto-splitter to buffer fresh lines.</li>
+        <li><strong>True 110 Ω DMX cable:</strong> Keep microphone cables in the sound rack, even when 3-pin connectors fit.</li>
+      </ul>
+    </div>
   </div>
 </section>
 
 <section class="lesson-block" aria-labelledby="trouble-title">
   <h2 id="trouble-title">Tech-week troubleshooting: symptom → cause</h2>
-  <p>Every one of these happens in school theatres. Read the symptom and predict the cause before you open it.</p>
+  <p>Every one of these happens in school theatres. Read the symptom, predict the cause, then test it live in the lab above.</p>
   <div class="dmx-trouble">
-    <details><summary>When the lighting op fades up the stage-left side wash, the stage-right wash turns a little blue.</summary><p><strong>Overlapping addresses.</strong> SR is a 5-channel wash at 21 (21–25). SL was set to 24, so SL’s Dimmer and Red are SR’s Blue and White channels. Move SL to 26. Load the rushed load-in above and look for the red cells.</p></details>
-    <details><summary>Mover 2 swings toward the audience every time Mover 1 changes colour.</summary><p><strong>Overlap again, with a moving light.</strong> Mover 1 uses 101–116 in its 16-channel mode. Mover 2 was set to 110, so Mover 1’s colour wheel channel is Mover 2’s Tilt. Movers that jump are a safety problem: stop and fix the patch before anyone stands under them.</p></details>
-    <details><summary>The two movers are patched correctly on paper, but one ignores most of its channels and acts strangely.</summary><p><strong>Wrong mode.</strong> The console expects 16 channels but the fixture is set to 12-channel mode, so every channel after the first few means something else. Check the mode on the fixture’s menu matches the profile in the console.</p></details>
-    <details><summary>The fixtures nearest the booth are fine; the last three on the pipe flicker randomly.</summary><p><strong>No terminator, or microphone cable.</strong> The signal reflects off the open end of the line. Plug a 120 Ω terminator into the last THRU, and swap any mic cable for DMX cable.</p></details>
-    <details><summary>Everything on the new upstage pipe is dead, but the old pipes work.</summary><p><strong>The new pipe was fed with a Y-cable, or it is on universe 2 and the console only outputs universe 1.</strong> Use an opto-splitter for branches, and check which universe each output port sends.</p></details>
+    <details>
+      <summary>When the lighting op fades up the stage-left side wash, the stage-right wash turns a little blue.</summary>
+      <p><strong>Overlapping addresses.</strong> SR is a 5-channel wash at 21 (21–25). SL was set to 24, so SL’s Dimmer and Red are SR’s Blue and White channels. Move SL to 26.</p>
+      <button type="button" class="te-button" data-demo-fault="sl-wash">Test this collision in Live Stage ↑</button>
+    </details>
+    <details>
+      <summary>Mover 2 swings toward the audience every time Mover 1 changes colour.</summary>
+      <p><strong>Overlap again, with a moving light.</strong> Mover 1 uses 101–116 in its 16-channel mode. Mover 2 was set to 110, so Mover 1’s colour wheel and gobo channels hijack Mover 2’s Pan and Tilt. Movers that jump are a safety problem: stop and fix the patch before anyone stands under them.</p>
+      <button type="button" class="te-button" data-demo-fault="mover-color">Test this collision in Live Stage ↑</button>
+    </details>
+    <details>
+      <summary>The two movers are patched correctly on paper, but one ignores most of its channels and acts strangely.</summary>
+      <p><strong>Wrong mode.</strong> The console expects 16 channels but the fixture is set to 12-channel mode, so every channel after the first few means something else. Check the mode on the fixture’s menu matches the profile in the console.</p>
+    </details>
+    <details>
+      <summary>The fixtures nearest the booth are fine; the last three on the pipe flicker randomly.</summary>
+      <p><strong>No terminator, or microphone cable.</strong> The signal reflects off the open end of the line. Plug a 120 Ω terminator into the last THRU, and swap any mic cable for DMX cable.</p>
+      <button type="button" class="te-button" data-demo-fault="line-unterminated">See reflection in Data Line ↑</button>
+    </details>
+    <details>
+      <summary>Everything on the new upstage pipe is dead, but the old pipes work.</summary>
+      <p><strong>The new pipe was fed with a Y-cable, or it is on universe 2 and the console only outputs universe 1.</strong> Use an opto-splitter for branches, and check which universe each output port sends.</p>
+      <button type="button" class="te-button" data-demo-fault="line-y">See Y-cable vs Opto in Data Line ↑</button>
+    </details>
   </div>
 </section>
 
@@ -204,6 +403,7 @@
   <div class="dmx-sheet-head">
     <h2 id="sheet-title">Your patch sheet</h2>
     <div class="dmx-toolbar" data-no-print>
+      <button type="button" class="te-button" id="sheet-csv">Export CSV</button>
       <button type="button" class="te-button primary" id="print-sheet">Print patch sheet</button>
       <span data-print-ink-toggle></span>
     </div>
@@ -223,16 +423,18 @@
 <section class="lesson-block" aria-labelledby="task-title">
   <h2 id="task-title">Your production task</h2>
   <ol>
-    <li>Load the rushed load-in. Find and fix all four faults, then explain each one to a partner in one sentence: what the crew would have seen on stage, and why.</li>
+    <li>Load the <strong>Rushed load-in</strong>. Open the <strong>Live Stage &amp; Console</strong> tab and click <strong>Test SL Wash</strong> and <strong>Test Mover 1</strong> to watch the collisions happen on stage before you fix them.</li>
+    <li>Return to <strong>Patch &amp; Universe</strong>, fix all four faults, and explain each one to a partner in one sentence: what the crew would have seen on stage, and why.</li>
     <li>Add your school’s real fixtures (ask your teacher which lights the booth controls). Choose a mode for each LED and moving light and say why you picked it.</li>
     <li>Patch them with round-tens start addresses, and leave a gap after each group for lights you might add during tech week.</li>
-    <li>Pick one fixture with DIP switches and write down which switches are ON.</li>
-    <li>Print your patch sheet. In the <a href="stage-lighting-design-lab.html">Stage Lighting Lab</a>, design your looks and send them to your <a href="theatre-cue-sheets.html">Cue Sheet</a>.</li>
+    <li>Open <strong>DIP Switches</strong>, load one of your fixtures, and verify its ON switches. Then print or export your patch sheet and design your cues in the <a href="stage-lighting-design-lab.html">Stage Lighting Lab</a> and <a href="theatre-cue-sheets.html">Cue Sheets</a>.</li>
   </ol>
   <p class="source-note">Further reading: <a href="https://en.wikipedia.org/wiki/DMX512" target="_blank" rel="noopener">Wikipedia: DMX512</a> and the standard itself, ANSI E1.11, free from <a href="https://tsp.esta.org/tsp/documents/published_docs.php" target="_blank" rel="noopener">ESTA’s Technical Standards Program</a>. Fixture modes here are simplified examples; always use the manufacturer’s chart for your real fixtures. Never stand or work under a moving light that is behaving unpredictably.</p>
 </section>
+</div>
 
 </main>
+<script src="../../../assets/js/sim-kit.js"></script>
 <script src="../../../assets/js/lessons/dmx-patch.js"></script>
 <script src="../../../assets/js/lessons/dmx-patch-lab.js"></script>
 <script src="../../../assets/js/creation-app.js"></script>

@@ -7,533 +7,210 @@
   <link rel="icon" type="image/svg+xml" href="../../assets/images/favicon.svg" />
   <meta
     name="description"
-    content="The science, math, people, and computers behind the Apollo 11 moon landing — orbital mechanics, trajectory math, Katherine Johnson, and why the Apollo Guidance Computer had less memory than a modern key fob."
+    content="Interactive Apollo 11 engineering lab and lesson: simulate aiming ahead of a moving Moon, pilot Eagle through the 1202 program alarm, explore Saturn V staging, and weave core rope memory."
   />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="../../assets/css/classroom-home.css" />
   <link rel="stylesheet" href="../../assets/css/lesson-layout.css" />
-  <style>
-    .sm-page {
-      width: min(100%, 1180px);
-      margin: 0 auto;
-      padding: 1rem clamp(1rem, 3vw, 1.6rem) 1.5rem;
-    }
-    .ll-viewport { --ll-panel-w: 310px; }
-
-    /* ── Hero ── */
-    .sm-hero {
-      position: relative;
-      overflow: hidden;
-      margin: 0 0 1rem;
-      padding: clamp(1.1rem, 3vw, 1.7rem);
-      border: 1px solid color-mix(in srgb, var(--line, #d2d2d7) 80%, transparent);
-      border-radius: 18px;
-      background:
-        radial-gradient(circle at 90% 10%, rgba(100,116,255,0.22), transparent 36%),
-        radial-gradient(circle at 10% 90%, rgba(255,204,0,0.14), transparent 36%),
-        linear-gradient(135deg, rgba(8,8,28,0.96), rgba(18,18,60,0.92));
-      box-shadow: var(--shadow, 0 12px 34px rgba(0,0,0,.22));
-      text-align: left;
-    }
-    .sm-hero h1,
-    .sm-hero .eyebrow { color: #f5f5f7; }
-    .sm-hero-layout {
-      display: grid;
-      grid-template-columns: minmax(0, 1.15fr) minmax(250px, 0.85fr);
-      gap: clamp(1rem, 3vw, 1.6rem);
-      align-items: center;
-    }
-    .sm-hero-copy { min-width: 0; }
-    .sm-hero h1 {
-      max-width: 22ch;
-      margin-left: 0;
-      margin-right: 0;
-      font-size: clamp(1.7rem, 4vw, 2.55rem);
-    }
-    .sm-hero-meta {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.35rem 0.55rem;
-      margin: 0.55rem 0 0.75rem;
-      font-size: 0.78rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: rgba(245,245,247,0.6);
-    }
-    .sm-hero-meta .dot {
-      width: 3px;
-      height: 3px;
-      border-radius: 50%;
-      background: currentColor;
-      align-self: center;
-    }
-    .sm-lede {
-      max-width: 72ch;
-      margin: 0 0 0.95rem;
-      color: rgba(245,245,247,0.76);
-      font-size: 0.97rem;
-      line-height: 1.68;
-    }
-    .sm-back-link {
-      font-size: 0.82rem;
-      font-weight: 700;
-      color: #ffcc00;
-      text-decoration: none;
-    }
-    .sm-back-link:hover { text-decoration: underline; }
-
-    .sm-feature-panel {
-      border: 1px solid rgba(255,255,255,0.12);
-      border-radius: 16px;
-      background: rgba(255,255,255,0.06);
-      backdrop-filter: blur(8px);
-      padding: 0.9rem;
-      box-shadow: inset 0 1px 0 rgba(255,255,255,0.1);
-    }
-    .sm-feature-emoji {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      width: 100%;
-      height: clamp(150px, 24vw, 220px);
-      border-radius: 12px;
-      background: radial-gradient(circle at 40% 30%, rgba(100,116,255,0.3), transparent 50%),
-                  radial-gradient(circle at 80% 80%, rgba(255,204,0,0.2), transparent 40%),
-                  rgba(8,8,28,0.8);
-      font-size: 5rem;
-    }
-    .sm-feature-kicker {
-      margin: 0.7rem 0 0.35rem;
-      color: rgba(245,245,247,0.5);
-      font-size: 0.7rem;
-      font-weight: 800;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-    }
-    .sm-feature-panel strong {
-      display: block;
-      color: #f5f5f7;
-      font-size: 1rem;
-      line-height: 1.25;
-    }
-    .sm-feature-panel small {
-      display: block;
-      margin-top: 0.25rem;
-      color: rgba(245,245,247,0.62);
-      font-size: 0.8rem;
-      line-height: 1.45;
-    }
-    .sm-signal-strip {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 0.45rem;
-      margin-top: 0.75rem;
-    }
-    .sm-signal-strip span {
-      min-width: 0;
-      border: 1px solid rgba(255,204,0,0.22);
-      border-radius: 10px;
-      background: rgba(255,204,0,0.1);
-      color: #ffcc00;
-      padding: 0.45rem 0.5rem;
-      font-size: 0.68rem;
-      font-weight: 800;
-      text-align: center;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-    }
-
-    /* ── Cards ── */
-    .sm-card,
-    .sm-quiz {
-      background: var(--white, #fff);
-      border: 1px solid var(--line, #d2d2d7);
-      border-left: 3.5px solid var(--sm-accent, #007aff);
-      border-radius: var(--radius, 18px);
-      box-shadow: var(--shadow, 0 12px 34px rgba(0,0,0,.08));
-      padding: 1.35rem 1.55rem;
-      margin-bottom: 1rem;
-    }
-/* Dark surface at night: keep night text tokens. */
-:where(html[data-lighting="night"]) .sm-card, :where(html[data-lighting="night"]) .sm-quiz { --text: #f5f5f7; --muted: #98989d; --text-primary: #f5f5f7; --text-secondary: #dddde4; --text-muted: #98989d; --text-subtle: #b3b3ba; --ink: #f5f5f7; --ink-2: #dddde4; --ink-muted: #98989d; --accent: #69a8ff; --accent-strong: #8ec0ff; --accent-hover: #8ec0ff; --info: #69a8ff; --success: #4dbd87; --warning: #e0a84b; --danger: #f06a6a; --lesson-violet-text: #c4b5fd; --lesson-orange-text: #ffbd66; --blue: #69a8ff; --accent-gold: #69a8ff; }
-@media (prefers-color-scheme: dark) { :where(html:not([data-lighting])) .sm-card, :where(html:not([data-lighting])) .sm-quiz { --text: #f5f5f7; --muted: #98989d; --text-primary: #f5f5f7; --text-secondary: #dddde4; --text-muted: #98989d; --text-subtle: #b3b3ba; --ink: #f5f5f7; --ink-2: #dddde4; --ink-muted: #98989d; --accent: #69a8ff; --accent-strong: #8ec0ff; --accent-hover: #8ec0ff; --info: #69a8ff; --success: #4dbd87; --warning: #e0a84b; --danger: #f06a6a; --lesson-violet-text: #c4b5fd; --lesson-orange-text: #ffbd66; --blue: #69a8ff; --accent-gold: #69a8ff; } }
-    .sm-quiz { border-left-color: #ff375f; }
-    .sm-card h2, .sm-quiz h2 {
-      margin: 0 0 0.55rem;
-      font-size: clamp(1.08rem, 2vw, 1.28rem);
-      font-weight: 800;
-      letter-spacing: -0.02em;
-    }
-    .sm-card h3 { margin: 0.95rem 0 0.35rem; font-size: 0.98rem; }
-    .sm-card p, .sm-quiz p {
-      margin: 0 0 0.7rem;
-      color: #415266;
-      font-size: 0.9rem;
-      line-height: 1.66;
-    }
-:where(html[data-lighting="night"]) .sm-card p, :where(html[data-lighting="night"]) .sm-quiz p { color: #8297af; }
-@media (prefers-color-scheme: dark) { :where(html:not([data-lighting])) .sm-card p, :where(html:not([data-lighting])) .sm-quiz p { color: #8297af; } }
-    [data-lighting="night"] .sm-card p,
-    [data-theme="vaporwave"] .sm-card p,
-    [data-theme="bark"] .sm-card p,
-    [data-lighting="night"] .sm-quiz p,
-    [data-theme="vaporwave"] .sm-quiz p,
-    [data-theme="bark"] .sm-quiz p,
-    [data-lighting="night"] .sm-lede,
-    [data-theme="vaporwave"] .sm-lede,
-    [data-theme="bark"] .sm-lede { color: rgba(245,245,247,0.74); }
-
-    /* ── Callouts ── */
-    .sm-callout {
-      border-radius: 12px;
-      padding: 0.9rem 1rem;
-      margin: 0.8rem 0;
-      font-size: 0.84rem;
-      line-height: 1.62;
-    }
-    .sm-callout strong {
-      display: block;
-      margin-bottom: 0.2rem;
-      font-size: 0.76rem;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: var(--text-muted, #64748b);
-    }
-    .sm-callout.warn  { background: rgba(255,149,0,0.12);  border-left: 3px solid #ff9500; }
-    .sm-callout.info  { background: rgba(0,122,255,0.08);  border-left: 3px solid #007aff; }
-    .sm-callout.gold  { background: rgba(255,204,0,0.12);  border-left: 3px solid #ffcc00; }
-    .sm-callout.space {
-      background: linear-gradient(135deg, rgba(18,18,60,0.06), rgba(100,116,255,0.06));
-      border-left: 3px solid #6474ff;
-    }
-
-    /* ── Grids ── */
-    .sm-overview-grid,
-    .sm-category-grid,
-    .sm-project-grid,
-    .sm-trouble-grid,
-    .sm-people-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 0.8rem;
-      margin-top: 0.85rem;
-    }
-    .sm-overview-card,
-    .sm-category-card,
-    .sm-project-card,
-    .sm-trouble-card {
-      border: 1px solid var(--line, #d2d2d7);
-      border-radius: 14px;
-      padding: 0.95rem 1rem;
-      background: linear-gradient(180deg, rgba(255,255,255,0.96), rgba(245,247,250,0.94));
-    }
-    .sm-overview-card strong,
-    .sm-project-card strong,
-    .sm-trouble-card strong { display: block; margin-bottom: 0.24rem; font-size: 0.9rem; }
-    .sm-overview-card small,
-    .sm-project-card small,
-    .sm-trouble-card small { display: block; color: var(--text-muted, #64748b); font-size: 0.8rem; line-height: 1.56; }
-    .sm-card-thumb {
-      display: block;
-      width: 100%;
-      aspect-ratio: 16 / 9;
-      margin: 0 0 0.65rem;
-      overflow: hidden;
-      border: 1px solid rgba(255,149,0,0.2);
-      border-radius: 12px;
-      background: #101426;
-    }
-    .sm-card-thumb img {
-      display: block;
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-      object-position: center;
-    }
-    .sm-rocket-figure {
-      margin: 0.95rem 0 1rem;
-      overflow: hidden;
-      border: 1px solid var(--line, #d2d2d7);
-      border-radius: 16px;
-      background: linear-gradient(180deg, rgba(8,18,38,0.96), rgba(28,38,58,0.94));
-      box-shadow: var(--shadow, 0 12px 34px rgba(0,0,0,.08));
-    }
-    .sm-rocket-figure img {
-      display: block;
-      width: 100%;
-      max-height: 380px;
-      object-fit: contain;
-      object-position: center;
-      padding: 0.75rem;
-    }
-    .sm-rocket-figure figcaption {
-      margin: 0;
-      padding: 0.72rem 0.9rem;
-      border-top: 1px solid rgba(255,255,255,0.14);
-      color: rgba(245,245,247,0.78);
-      font-size: 0.78rem;
-      line-height: 1.45;
-    }
-    .sm-category-card h3 { margin: 0 0 0.2rem; font-size: 0.98rem; }
-    .sm-category-count {
-      display: inline-block;
-      margin-bottom: 0.6rem;
-      padding: 0.2rem 0.5rem;
-      border-radius: 999px;
-      background: rgba(0,122,255,0.1);
-      color: #007aff;
-      font-size: 0.7rem;
-      font-weight: 800;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-    }
-
-    /* ── People cards ── */
-    .sm-person-card {
-      border: 1px solid var(--line, #d2d2d7);
-      border-radius: 14px;
-      padding: 1rem;
-      background: linear-gradient(180deg, rgba(255,255,255,0.96), rgba(245,247,250,0.94));
-    }
-    .sm-person-role {
-      display: inline-block;
-      margin-bottom: 0.45rem;
-      padding: 0.18rem 0.48rem;
-      border-radius: 999px;
-      background: rgba(100,116,255,0.1);
-      color: #3a3fcf;
-      font-size: 0.68rem;
-      font-weight: 800;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-    }
-    .sm-person-card strong { display: block; font-size: 0.95rem; margin-bottom: 0.2rem; }
-    .sm-person-card p { margin: 0; color: #415266; font-size: 0.82rem; line-height: 1.55; }
-    .sm-card-thumb figcaption { color: rgba(245,245,247,0.85); }
-
-    /* ── Math block ── */
-    .sm-math-block {
-      margin: 0.75rem 0;
-      border-radius: 12px;
-      background: linear-gradient(135deg, rgba(8,8,28,0.04), rgba(100,116,255,0.05));
-      border: 1px solid rgba(100,116,255,0.16);
-      padding: 0.9rem 1rem;
-    }
-    .sm-math-label {
-      display: block;
-      margin-bottom: 0.4rem;
-      font-size: 0.7rem;
-      font-weight: 800;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: #6474ff;
-    }
-    .sm-math-eq {
-      font-family: "Courier New", Courier, monospace;
-      font-size: 1rem;
-      font-weight: 700;
-      color: #1d1d1f;
-      letter-spacing: 0.02em;
-    }
-    .sm-math-desc {
-      display: block;
-      margin-top: 0.4rem;
-      font-size: 0.8rem;
-      color: #415266;
-      line-height: 1.55;
-    }
-
-    /* ── Spec bar ── */
-    .sm-spec-bar {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-      gap: 0.6rem;
-      margin-top: 0.85rem;
-    }
-    .sm-spec-item {
-      border: 1px solid var(--line, #d2d2d7);
-      border-radius: 12px;
-      padding: 0.75rem 0.85rem;
-      background: linear-gradient(180deg, rgba(255,255,255,0.98), rgba(245,247,250,0.96));
-    }
-    .sm-spec-label {
-      display: block;
-      font-size: 0.68rem;
-      font-weight: 800;
-      letter-spacing: 0.07em;
-      text-transform: uppercase;
-      color: var(--text-muted, #64748b);
-      margin-bottom: 0.2rem;
-    }
-    .sm-spec-value {
-      display: block;
-      font-size: 1.18rem;
-      font-weight: 800;
-      color: var(--text, #1d1d1f);
-      letter-spacing: -0.02em;
-      line-height: 1.1;
-    }
-    .sm-spec-sub {
-      display: block;
-      font-size: 0.74rem;
-      color: var(--text-muted, #64748b);
-      margin-top: 0.15rem;
-      line-height: 1.38;
-    }
-
-    /* ── Comparison table chip ── */
-    .chip {
-      display: inline-block;
-      padding: 0.15rem 0.42rem;
-      border-radius: 999px;
-      font-size: 0.7rem;
-      font-weight: 800;
-      letter-spacing: 0.04em;
-    }
-    .chip-old { background: rgba(100,116,255,0.12); color: #3a3fcf; }
-    .chip-new { background: rgba(52,199,89,0.12); color: #248a3d; }
-
-    /* ── Lists ── */
-    .sm-list {
-      margin: 0;
-      padding-left: 1rem;
-      color: #415266;
-      font-size: 0.83rem;
-      line-height: 1.58;
-    }
-    .sm-list li + li { margin-top: 0.28rem; }
-
-    /* ── Table ── */
-    .sm-table {
-      width: 100%;
-      border-collapse: collapse;
-      margin-top: 0.8rem;
-      font-size: 0.84rem;
-    }
-    .sm-table th, .sm-table td {
-      text-align: left;
-      vertical-align: top;
-      padding: 0.62rem 0.65rem;
-      border-bottom: 1px solid var(--line, #d2d2d7);
-    }
-    .sm-table th {
-      font-size: 0.76rem;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: var(--text-muted, #64748b);
-    }
-    .sm-table tr:last-child td { border-bottom: none; }
-
-    /* ── Quiz ── */
-    .sm-question { margin-bottom: 1.1rem; }
-    .sm-question:last-child { margin-bottom: 0; }
-    .sm-question p { margin: 0 0 0.5rem; font-size: 0.91rem; font-weight: 700; }
-    .sm-options { display: flex; flex-direction: column; gap: 0.4rem; }
-    .sm-option {
-      padding: 0.48rem 0.75rem;
-      border-radius: 9px;
-      border: 1.5px solid var(--line, #d2d2d7);
-      background: var(--surface, #f5f5f7);
-      color: var(--text, #1d1d1f);
-      font: inherit;
-      font-size: 0.86rem;
-      text-align: left;
-      cursor: pointer;
-    }
-/* Light surface in every theme: keep day text tokens. */
-.sm-option { --text: #1d1d1f; --muted: #5f5f64; --text-primary: #1d1d1f; --text-secondary: #434349; --text-muted: #5f5f64; --text-subtle: #73737a; --ink: #1d1d1f; --ink-2: #434349; --ink-muted: #5f5f64; --accent: #0066cc; --accent-strong: #005ec3; --accent-hover: #005ec3; --info: #0066cc; --success: #1c8257; --warning: #8f5d0b; --danger: #c23b3b; --lesson-violet-text: #6d28d9; --lesson-orange-text: #8a4500; --blue: #0066cc; --accent-gold: #0066cc; }
-:where(html[data-lighting="night"]) .sm-option { color: #1d1d1f; }
-@media (prefers-color-scheme: dark) { :where(html:not([data-lighting])) .sm-option { color: #1d1d1f; } }
-    .sm-option:hover:not(:disabled) { border-color: #007aff; }
-    .sm-option.is-correct { background: #34c75914; border-color: #34c759; color: #248a3d; }
-    .sm-option.is-wrong   { background: #ff3b3014; border-color: #ff3b30; color: #c0392b; }
-    .sm-q-feedback { min-height: 1rem; margin-top: 0.35rem; font-size: 0.82rem; font-weight: 700; color: var(--text-muted, #64748b); }
-
-    @media (max-width: 820px) {
-      .sm-hero-layout { grid-template-columns: 1fr; }
-    }
-      .sm-timeline .sm-tl-thumb { max-width: 220px; margin: 0.4rem 0; }
-    .sm-timeline .sm-tl-thumb img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; object-position: center top; border-radius: 8px; }
-  </style>
+  <link rel="stylesheet" href="../../assets/css/lesson-print.css" media="print" />
+  <link rel="stylesheet" href="../../assets/css/lessons/apollo-moon-landing.css" />
 </head>
-<body class="theme-liquid-woodland theme-steam">
+<body class="theme-liquid-woodland theme-steam ap-page">
   <a class="skip-link" href="#main-content">Skip to content</a>
 
   <div class="ll-viewport">
     <header class="site-header">
-    <div class="nav-wrap">
-      <a class="brand" href="../../index.html">Mr. Scandrett's ClassroomOS</a>
-      <nav class="site-nav" aria-label="Primary">
-        <ul>
-          <li><a href="../../index.html">Home</a></li>
-          <li><a href="../../steam-lessons.html" aria-current="page">Lessons</a></li>
-          <li><a href="../../paths.html">Paths</a></li>
-          <li><a href="../../showcase.html">Showcase</a></li>
-          <li><a href="../../applications.html">Apps</a></li>
-          <li><a href="../../library.html">Library</a></li>
-          <li><a href="../../about.html">About</a></li>
-        </ul>
-      </nav>
-    </div>
-  </header>
+      <div class="nav-wrap">
+        <a class="brand" href="../../index.html">Mr. Scandrett's ClassroomOS</a>
+        <nav class="site-nav" aria-label="Primary">
+          <ul>
+            <li><a href="../../index.html">Home</a></li>
+            <li><a href="../../steam-lessons.html" aria-current="page">Lessons</a></li>
+            <li><a href="../../paths.html">Paths</a></li>
+            <li><a href="../../showcase.html">Showcase</a></li>
+            <li><a href="../../applications.html">Apps</a></li>
+            <li><a href="../../library.html">Library</a></li>
+            <li><a href="../../about.html">About</a></li>
+          </ul>
+        </nav>
+      </div>
+    </header>
 
     <div class="ll-stage">
       <div class="ll-sim">
-        <main id="main-content" class="sm-page">
+        <main id="main-content" class="ap-page-wrap">
 
-          <!-- ── Hero ── -->
-          <section class="hero sm-hero">
-            <div class="sm-hero-layout">
-              <div class="sm-hero-copy">
-                <p class="eyebrow">Science &amp; Engineering · Space History</p>
+          <!-- ── Compact Hero ── -->
+          <section class="ap-hero">
+            <div class="ap-hero-layout">
+              <div>
+                <p class="ap-hero-eyebrow">Cosmology &amp; Aerospace Engineering · July 20, 1969</p>
                 <h1>How America Got to the Moon</h1>
-                <div class="sm-hero-meta">
+                <div class="ap-hero-meta">
                   <span>Apollo 11</span><span class="dot"></span>
                   <span>Orbital Mechanics</span><span class="dot"></span>
-                  <span>Computing</span><span class="dot"></span>
-                  <span>Human Computers</span>
+                  <span>Rocket Equation</span><span class="dot"></span>
+                  <span>Human &amp; Digital Computers</span>
                 </div>
-                <p class="sm-lede">In July 1969, humans walked on the Moon for the first time — the result of nearly a decade of engineering, physics, mathematics, and the work of hundreds of thousands of people. This lesson covers the mission, the science, the people who did the math by hand, and why the computer on board had less memory than the cheapest toy you own today.</p>
-                <a class="sm-back-link" href="../../steam-lessons.html#module-space">&larr; Back to Cosmology &amp; Planetary Science</a>
+                <p class="ap-lede">Landing two astronauts 238,855 miles away and bringing them home required Newton's laws, a three-stage rocket, hand-verified trajectories, and a 4-KB flight computer that kept running during a real-time overload. Test each piece in Mission Control below, then dig into the physics and history.</p>
+                <div class="ap-hero-actions">
+                  <a class="ap-back-link" href="../../steam-lessons.html#module-space">&larr; Back to Cosmology &amp; Planetary Science</a>
+                  <a class="ap-jump-lab-btn" href="#apollo-lab">Jump to Mission Control Lab &darr;</a>
+                </div>
               </div>
-              <aside class="sm-feature-panel" aria-label="Apollo 11 mission">
-                <div class="sm-feature-emoji" aria-hidden="true">🌕</div>
-                <p class="sm-feature-kicker">Apollo 11 · July 20, 1969</p>
-                <strong>"The Eagle has landed."</strong>
-                <small>Commander Neil Armstrong's words to Mission Control after touching down in the Sea of Tranquility, 238,855 miles from Earth.</small>
-                <div class="sm-signal-strip" aria-label="Mission legs">
-                  <span>Launch</span>
-                  <span>Transit</span>
-                  <span>Landing</span>
+              <figure class="ap-hero-figure" data-zoomable data-lightbox-group="apollo-moon-landing">
+                <img src="../../assets/thumbs/Apollo11.jpg" alt="Buzz Aldrin standing on the lunar surface near the lunar module leg during Apollo 11, photographed by Neil Armstrong" />
+                <figcaption>
+                  "The Eagle has landed." Buzz Aldrin at Tranquility Base, July 20, 1969.
+                  <span class="credit">NASA / Neil Armstrong (AS11-40-5903), public domain.</span>
+                </figcaption>
+              </figure>
+            </div>
+          </section>
+
+          <!-- ── Interactive Mission Control Lab ── -->
+          <section id="apollo-lab" class="ap-lab" data-skin-keep aria-label="Apollo 11 Mission Control Lab">
+            <div class="ap-lab-head">
+              <div class="ap-lab-title-group">
+                <h2>Apollo 11 Mission Control Lab</h2>
+                <p>Switch between the 8-phase Lunar Orbit Rendezvous replay, the Translunar Lead-Shot simulator, and the Eagle Descent + DSKY trainer.</p>
+              </div>
+              <div class="ap-lab-tabs" role="tablist" aria-label="Mission Control simulations">
+                <button type="button" class="ap-lab-tab" role="tab" aria-selected="true" data-lab-tab="replay">1. Mission Replay</button>
+                <button type="button" class="ap-lab-tab" role="tab" aria-selected="false" data-lab-tab="tli">2. Aim Ahead of Moon</button>
+                <button type="button" class="ap-lab-tab" role="tab" aria-selected="false" data-lab-tab="descent">3. Eagle Descent &amp; 1202</button>
+              </div>
+            </div>
+
+            <div class="ap-lab-grid">
+              <div class="ap-canvas-frame" tabindex="0" aria-label="Apollo 11 interactive trajectory and descent simulation canvas">
+                <canvas id="ap-lab-canvas"></canvas>
+              </div>
+
+              <div class="ap-lab-side">
+                <!-- Tab 1 Side Panel: Mission Replay -->
+                <div class="ap-panel-section" data-lab-panel="replay">
+                  <p class="ap-side-kicker">Lunar Orbit Rendezvous (LOR)</p>
+                  <h3 class="ap-side-title" id="ap-replay-title">Saturn V Liftoff &amp; Earth Orbit</h3>
+                  <p class="ap-side-copy" id="ap-replay-summary"></p>
+                  <div class="ap-phase-pills" id="ap-phase-pills" role="group" aria-label="Apollo 11 mission phases"></div>
+                  <div class="ap-btn-row">
+                    <button type="button" class="ap-lab-btn" id="ap-replay-prev">&larr; Prev</button>
+                    <button type="button" class="ap-lab-btn ap-btn-primary" id="ap-replay-play" aria-pressed="false">Play Mission</button>
+                    <button type="button" class="ap-lab-btn" id="ap-replay-next">Next &rarr;</button>
+                  </div>
                 </div>
-              </aside>
+
+                <!-- Tab 2 Side Panel: Aim Ahead of the Moon -->
+                <div class="ap-panel-section" data-lab-panel="tli" hidden>
+                  <p class="ap-side-kicker">3-Body Orbital Intercept (RK4)</p>
+                  <h3 class="ap-side-title">Aim Where the Moon Will Be</h3>
+                  <p class="ap-side-copy">The Moon moves ~2,288 mph along its orbit. Aim directly at where it sits today (0°), and your spacecraft arrives 3 days late to empty space.</p>
+                  <div class="ap-btn-row" role="group" aria-label="Trajectory presets">
+                    <button type="button" class="ap-lab-btn" data-tli-preset="apollo" aria-pressed="true">Apollo 11 (39°)</button>
+                    <button type="button" class="ap-lab-btn" data-tli-preset="directAim" aria-pressed="false">Aim at Moon (0°)</button>
+                    <button type="button" class="ap-lab-btn" data-tli-preset="underBurn" aria-pressed="false">Under-Burn</button>
+                    <button type="button" class="ap-lab-btn" data-tli-preset="overBurn" aria-pressed="false">Over-Burn</button>
+                  </div>
+                  <div class="ap-slider-group">
+                    <div class="ap-slider-row">
+                      <label for="ap-lead-slider"><span>Lead Angle Ahead of Moon</span><span id="ap-lead-val">39°</span></label>
+                      <input type="range" id="ap-lead-slider" min="0" max="65" step="1" value="39" />
+                    </div>
+                    <div class="ap-slider-row">
+                      <label for="ap-speed-slider"><span>TLI Burn Power</span><span id="ap-speed-val">100%</span></label>
+                      <input type="range" id="ap-speed-slider" min="90" max="110" step="1" value="100" />
+                    </div>
+                  </div>
+                  <div class="ap-btn-row">
+                    <button type="button" class="ap-lab-btn ap-btn-primary" id="ap-tli-fire">Fire TLI Burn</button>
+                  </div>
+                  <div class="ap-verdict-box is-good" id="ap-tli-verdict" aria-live="polite"></div>
+                </div>
+
+                <!-- Tab 3 Side Panel: Eagle Powered Descent + DSKY -->
+                <div class="ap-panel-section" data-lab-panel="descent" hidden>
+                  <div class="ap-dsky" data-skin-keep aria-label="Apollo Guidance Computer DSKY display">
+                    <div class="ap-dsky-top">
+                      <div class="ap-dsky-lamps">
+                        <span class="ap-lamp" id="ap-lamp-comp">COMP ACTY</span>
+                        <span class="ap-lamp" id="ap-lamp-prog">PROG</span>
+                      </div>
+                      <button type="button" class="ap-lab-btn" id="ap-dsky-pro" title="Acknowledge 1202 alarm">PRO</button>
+                    </div>
+                    <div class="ap-dsky-vn">
+                      <div class="ap-dsky-cell"><span>PROG</span><strong id="ap-dsky-prog">P66</strong></div>
+                      <div class="ap-dsky-cell"><span>VERB</span><strong id="ap-dsky-verb">06</strong></div>
+                      <div class="ap-dsky-cell"><span>NOUN</span><strong id="ap-dsky-noun">68</strong></div>
+                    </div>
+                    <div class="ap-dsky-regs">
+                      <div class="ap-dsky-reg"><span>R1 ALT (×0.1 m)</span><strong id="ap-dsky-r1">+01300</strong></div>
+                      <div class="ap-dsky-reg"><span>R2 V_VERT (×0.01)</span><strong id="ap-dsky-r2">-00550</strong></div>
+                      <div class="ap-dsky-reg"><span>R3 FUEL (×0.1 s)</span><strong id="ap-dsky-r3">+01050</strong></div>
+                    </div>
+                  </div>
+                  <div class="ap-btn-row" style="margin-top:0.45rem;">
+                    <button type="button" class="ap-lab-btn" id="ap-descent-radar" aria-pressed="false">Radar: OFF</button>
+                    <button type="button" class="ap-lab-btn ap-btn-primary" id="ap-descent-auto" aria-pressed="false">Autopilot Demo</button>
+                    <button type="button" class="ap-lab-btn" id="ap-descent-reset">Reset</button>
+                  </div>
+                  <div class="ap-flight-controls" role="group" aria-label="Lander flight controls">
+                    <button type="button" class="ap-flight-btn" data-flight-cmd="left">&larr; Tilt L (A)</button>
+                    <button type="button" class="ap-flight-btn" data-flight-cmd="up">&uarr; Thrust+ (W)</button>
+                    <button type="button" class="ap-flight-btn" data-flight-cmd="down">&darr; Thrust- (S)</button>
+                    <button type="button" class="ap-flight-btn" data-flight-cmd="right">Tilt R &rarr; (D)</button>
+                  </div>
+                  <div class="ap-verdict-box" id="ap-descent-status" aria-live="polite" style="margin-top:0.45rem;"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="ap-telemetry-strip" aria-live="polite">
+              <div class="ap-telem-cell">
+                <span class="ap-telem-label" id="ap-t1-label">Mission Elapsed Time</span>
+                <span class="ap-telem-value" id="ap-t1-val">00:00 → 00:12</span>
+              </div>
+              <div class="ap-telem-cell">
+                <span class="ap-telem-label" id="ap-t2-label">Peak Velocity</span>
+                <span class="ap-telem-value" id="ap-t2-val">17,400 mph</span>
+              </div>
+              <div class="ap-telem-cell">
+                <span class="ap-telem-label" id="ap-t3-label">Distance / Altitude</span>
+                <span class="ap-telem-value" id="ap-t3-val">115 mi altitude</span>
+              </div>
+              <div class="ap-telem-cell">
+                <span class="ap-telem-label" id="ap-t4-label">Key Physics / Stack</span>
+                <span class="ap-telem-value" id="ap-t4-val">S-IC · S-II · S-IVB · CSM · LM</span>
+              </div>
             </div>
           </section>
 
           <!-- ── Timeline: The Race to the Moon ── -->
-          <section class="sm-card" style="--sm-accent:#6474ff;">
+          <section id="sec-race" class="ap-card" style="--ap-accent:#6366f1;">
             <h2>The Race to the Moon</h2>
-            <p>The Apollo program did not begin in a vacuum. It was born out of Cold War competition, national pride, and a direct challenge from President Kennedy. Here is how a decade of work made July 20, 1969 possible.</p>
+            <p>Apollo did not begin in a vacuum. It grew out of Cold War competition, rapid engineering steps from Mercury through Gemini, and hard lessons learned from catastrophe.</p>
 
-            <p>People were imagining the trip long before anyone could make it. In 1902 the French filmmaker Georges Méliès fired his explorers to the Moon from a giant cannon. Watch his launch, then keep a list of what he got wrong and what he got right as you read about the real mission.</p>
+            <p>People imagined going to the Moon long before rockets existed. In 1902, French filmmaker Georges Méliès fired explorers from a giant cannon. Watch his launch, then compare what he got wrong (like air resistance and lethal cannon acceleration) against the real mission.</p>
             <figure data-video="trip-to-the-moon-1902">
               <figcaption>Georges Méliès, <cite>Le Voyage dans la Lune</cite> (<cite>A Trip to the Moon</cite>), 1902, silent (clip 4:00–7:00). Public domain, via Wikimedia Commons.</figcaption>
             </figure>
 
-            <ul class="sm-timeline" data-timeline>
+            <ul class="ap-timeline" data-timeline data-timeline-title="The Race to the Moon" data-timeline-tour>
               <li>
                 <span class="sm-tl-date">Oct 1957</span>
                 <div class="sm-tl-dot-col"><div class="sm-tl-dot"></div><div class="sm-tl-line"></div></div>
                 <div class="sm-tl-body">
                   <strong>Sputnik shocks the world</strong>
-                  <figure data-zoomable data-lightbox-group="apollo-moon-landing" class="sm-tl-thumb">
-                    <img src="../../assets/thumbs/sputnik17.jpg" alt="Sputnik satellite in orbit" />
-                    <figcaption>Sputnik satellite in orbit</figcaption>
-</figure>
-                  <small>The Soviet Union launches the first artificial satellite. The United States realizes it is behind in the space race and immediately accelerates its own program.</small>
+                  <figure data-zoomable data-lightbox-group="apollo-moon-landing" class="ap-tl-thumb">
+                    <img src="../../assets/thumbs/sputnik17.jpg" alt="Full-scale replica of the Sputnik 1 satellite with four radio antennas" />
+                    <figcaption>
+                      Sputnik 1 proved orbital launch was possible and ignited the Space Race.
+                      <span class="credit">NASA / NSSDC, public domain.</span>
+                    </figcaption>
+                  </figure>
+                  <small>The Soviet Union launches the first artificial satellite. The United States realizes it trails in orbital rocketry and accelerates its space program.</small>
                 </div>
               </li>
               <li>
@@ -541,11 +218,14 @@
                 <div class="sm-tl-dot-col"><div class="sm-tl-dot"></div><div class="sm-tl-line"></div></div>
                 <div class="sm-tl-body">
                   <strong>Yuri Gagarin orbits Earth</strong>
-                  <figure data-zoomable data-lightbox-group="apollo-moon-landing" class="sm-tl-thumb">
-                    <img loading="lazy" decoding="async" src="../../assets/thumbs/yurigagarin.jpg" alt="Portrait of Yuri Gagarin" />
-                    <figcaption>Portrait of Yuri Gagarin</figcaption>
-</figure>
-                  <small>Soviet cosmonaut Yuri Gagarin becomes the first human in space, orbiting Earth once in 108 minutes. The pressure on NASA intensifies.</small>
+                  <figure data-zoomable data-lightbox-group="apollo-moon-landing" class="ap-tl-thumb">
+                    <img loading="lazy" decoding="async" src="../../assets/thumbs/yurigagarin.jpg" alt="Portrait of Soviet cosmonaut Yuri Gagarin in flight helmet" />
+                    <figcaption>
+                      Yuri Gagarin completed one orbit of Earth in 108 minutes aboard Vostok 1.
+                      <span class="credit">Public domain archival photograph via Wikimedia Commons.</span>
+                    </figcaption>
+                  </figure>
+                  <small>Soviet cosmonaut Yuri Gagarin becomes the first human in space. Pressure on NASA to achieve a bold milestone intensifies.</small>
                 </div>
               </li>
               <li>
@@ -553,11 +233,14 @@
                 <div class="sm-tl-dot-col"><div class="sm-tl-dot"></div><div class="sm-tl-line"></div></div>
                 <div class="sm-tl-body">
                   <strong>Kennedy's challenge</strong>
-                  <figure data-zoomable data-lightbox-group="apollo-moon-landing" class="sm-tl-thumb">
-                    <img loading="lazy" decoding="async" src="../../assets/thumbs/JFKmoonmission.jpg" alt="President John F. Kennedy speaking about the Moon mission" />
-                    <figcaption>President John F. Kennedy speaking about the Moon mission</figcaption>
-</figure>
-                  <small>President Kennedy addresses Congress: "I believe that this nation should commit itself to achieving the goal, before this decade is out, of landing a man on the Moon and returning him safely to the Earth." NASA now has a deadline.</small>
+                  <figure data-zoomable data-lightbox-group="apollo-moon-landing" class="ap-tl-thumb">
+                    <img loading="lazy" decoding="async" src="../../assets/thumbs/JFKmoonmission.jpg" alt="President John F. Kennedy addressing Congress about landing on the Moon" />
+                    <figcaption>
+                      President Kennedy sets a national deadline: land on the Moon and return safely before 1970.
+                      <span class="credit">JFK Presidential Library / NASA, public domain.</span>
+                    </figcaption>
+                  </figure>
+                  <small>President Kennedy addresses Congress: "I believe that this nation should commit itself to achieving the goal, before this decade is out, of landing a man on the Moon and returning him safely to the Earth."</small>
                 </div>
               </li>
               <li>
@@ -565,23 +248,29 @@
                 <div class="sm-tl-dot-col"><div class="sm-tl-dot"></div><div class="sm-tl-line"></div></div>
                 <div class="sm-tl-body">
                   <strong>Mercury &amp; Gemini programs</strong>
-                  <figure data-zoomable data-lightbox-group="apollo-moon-landing" class="sm-tl-thumb">
-                    <img loading="lazy" decoding="async" src="../../assets/thumbs/mercurygeminiapollo.jpg" alt="Mercury Gemini and Apollo spacecraft progression" />
-                    <figcaption>Mercury Gemini and Apollo spacecraft progression</figcaption>
-</figure>
-                  <small>Mercury puts Americans in orbit. Gemini proves the skills needed for the Moon: spacewalking, orbital rendezvous, and long-duration flight. Each mission is a stepping stone.</small>
+                  <figure data-zoomable data-lightbox-group="apollo-moon-landing" class="ap-tl-thumb">
+                    <img loading="lazy" decoding="async" src="../../assets/thumbs/mercurygeminiapollo.jpg" alt="Scale comparison of Mercury, Gemini, and Apollo spacecraft and launch vehicles" />
+                    <figcaption>
+                      Each program stepped up crew size, duration, orbital rendezvous, and docking.
+                      <span class="credit">NASA, public domain.</span>
+                    </figcaption>
+                  </figure>
+                  <small>Mercury puts Americans in orbit; Gemini masters spacewalking, orbital rendezvous, docking, and multi-week flights needed for lunar travel.</small>
                 </div>
               </li>
               <li>
                 <span class="sm-tl-date">Jan 1967</span>
-                <div class="sm-tl-dot-col"><div class="sm-tl-dot" style="background:#ff3b30;"></div><div class="sm-tl-line"></div></div>
+                <div class="sm-tl-dot-col"><div class="sm-tl-dot" style="background:#ef4444;"></div><div class="sm-tl-line"></div></div>
                 <div class="sm-tl-body">
                   <strong>Apollo 1 tragedy</strong>
-                  <figure data-zoomable data-lightbox-group="apollo-moon-landing" class="sm-tl-thumb">
-                    <img loading="lazy" decoding="async" src="../../assets/thumbs/apollo1.jpg" alt="Apollo 1 crew portrait" />
-                    <figcaption>Apollo 1 crew portrait</figcaption>
-</figure>
-                  <small>A cabin fire during a launch rehearsal kills astronauts Gus Grissom, Ed White, and Roger Chaffee. NASA spends 18 months redesigning the spacecraft. The loss makes every subsequent mission possible — the program learns from catastrophe.</small>
+                  <figure data-zoomable data-lightbox-group="apollo-moon-landing" class="ap-tl-thumb">
+                    <img loading="lazy" decoding="async" src="../../assets/thumbs/apollo1.jpg" alt="Apollo 1 crew portrait of Gus Grissom, Ed White, and Roger Chaffee" />
+                    <figcaption>
+                      Gus Grissom, Ed White, and Roger Chaffee died in a pad test fire, driving a total cabin safety redesign.
+                      <span class="credit">NASA, public domain.</span>
+                    </figcaption>
+                  </figure>
+                  <small>A pure-oxygen cabin fire during a launch rehearsal kills astronauts Gus Grissom, Ed White, and Roger Chaffee. NASA spends 18 months redesigning wiring, hatches, and cabin atmosphere.</small>
                 </div>
               </li>
               <li>
@@ -589,412 +278,554 @@
                 <div class="sm-tl-dot-col"><div class="sm-tl-dot"></div><div class="sm-tl-line"></div></div>
                 <div class="sm-tl-body">
                   <strong>Apollo 8: humans reach the Moon</strong>
-                  <figure data-zoomable data-lightbox-group="apollo-moon-landing" class="sm-tl-thumb">
-                    <img loading="lazy" decoding="async" src="../../assets/thumbs/apollo8.jpg" alt="Apollo 8 spacecraft orbiting the Moon" />
-                    <figcaption>Apollo 8 spacecraft orbiting the Moon</figcaption>
-</figure>
-                  <small>Frank Borman, Jim Lovell, and Bill Anders become the first humans to orbit the Moon and photograph Earth rising over the lunar horizon. The photo, "Earthrise," becomes one of the most influential images ever taken.</small>
+                  <figure data-zoomable data-lightbox-group="apollo-moon-landing" class="ap-tl-thumb">
+                    <img loading="lazy" decoding="async" src="../../assets/thumbs/apollo8.jpg" alt="Earth rising above the cratered lunar horizon photographed by Apollo 8" />
+                    <figcaption>
+                      Apollo 8's "Earthrise" showed our home planet from lunar orbit for the first time.
+                      <span class="credit">NASA / Bill Anders (AS08-14-2383), public domain.</span>
+                    </figcaption>
+                  </figure>
+                  <small>Frank Borman, Jim Lovell, and Bill Anders become the first humans to leave Earth's gravity, orbit the Moon, and capture "Earthrise."</small>
                 </div>
               </li>
               <li>
                 <span class="sm-tl-date">Jul 1969</span>
-                <div class="sm-tl-dot-col"><div class="sm-tl-dot" style="background:#ffcc00;"></div><div class="sm-tl-line"></div></div>
+                <div class="sm-tl-dot-col"><div class="sm-tl-dot" style="background:#eab308;"></div><div class="sm-tl-line"></div></div>
                 <div class="sm-tl-body">
                   <strong>Apollo 11: humans land on the Moon</strong>
-                  <figure data-zoomable data-lightbox-group="apollo-moon-landing" class="sm-tl-thumb">
-                    <img loading="lazy" decoding="async" src="../../assets/thumbs/Apollo11.jpg" alt="Apollo 11 astronaut on the lunar surface" />
-                    <figcaption>Apollo 11 astronaut on the lunar surface</figcaption>
-</figure>
-                  <small>Neil Armstrong and Buzz Aldrin land on the Sea of Tranquility. Armstrong steps onto the surface at 10:56 PM EDT on July 20. Michael Collins orbits overhead in the Command Module. They collect 47.5 pounds of lunar rock and return safely on July 24.</small>
+                  <figure data-zoomable data-lightbox-group="apollo-moon-landing" class="ap-tl-thumb">
+                    <img loading="lazy" decoding="async" src="../../assets/thumbs/Apollo11.jpg" alt="Apollo 11 astronaut standing on the Moon" />
+                    <figcaption>
+                      Armstrong and Aldrin spent 21.5 hours on the Moon while Collins orbited in Columbia.
+                      <span class="credit">NASA (AS11-40-5903), public domain.</span>
+                    </figcaption>
+                  </figure>
+                  <small>Neil Armstrong and Buzz Aldrin land on the Sea of Tranquility on July 20, 1969, collect 21.55 kg (47.5 lb) of lunar rock, and splash down safely with Michael Collins on July 24.</small>
                 </div>
               </li>
             </ul>
           </section>
 
-          <!-- ── The Mission: How It Actually Worked ── -->
-          <section class="sm-card" style="--sm-accent:#ff9500;">
+          <!-- ── The Mission: How Apollo 11 Actually Worked ── -->
+          <section id="sec-mission" class="ap-card" style="--ap-accent:#f59e0b;">
             <h2>The Mission: How Apollo 11 Actually Worked</h2>
-            <p>Going to the Moon took a carefully planned sequence of burns, separations, and rendezvous maneuvers, each one needing to work perfectly or the crew would not come home.</p>
+            <p>Going to the Moon took NASA's boldest architectural choice: <strong>Lunar Orbit Rendezvous (LOR)</strong>. Instead of landing one giant rocket on the Moon, Apollo split into two craft — Command/Service Module <em>Columbia</em> stayed in lunar orbit while lightweight Lunar Module <em>Eagle</em> descended and climbed back up to dock.</p>
 
-            <figure data-zoomable data-lightbox-group="apollo-moon-landing" class="sm-rocket-figure">
-              <img loading="lazy" decoding="async" src="../../assets/thumbs/saturnV.jpg" alt="Saturn V rocket standing on the launch pad" />
-              <figcaption>Saturn V was the launch vehicle that lifted Apollo 11 from Earth before the spacecraft separated and continued toward the Moon.</figcaption>
+            <figure data-zoomable data-lightbox-group="apollo-moon-landing" class="ap-rocket-figure">
+              <img loading="lazy" decoding="async" src="../../assets/thumbs/saturnV.jpg" alt="Saturn V rocket on Launch Pad 39A before Apollo 11 liftoff" />
+              <figcaption>
+                Standing 363 feet tall and weighing 6.2 million lb fueled, the three-stage Saturn V was built to throw ~100,000 lb of spacecraft toward the Moon.
+                <span class="credit">NASA, public domain.</span>
+              </figcaption>
             </figure>
 
-            <div class="sm-overview-grid">
-              <div class="sm-overview-card">
-                <strong>Saturn V rocket</strong>
-                <small>The most powerful rocket ever flown. 363 feet tall, 6.2 million pounds of thrust at liftoff — enough to push 310,000 lb of spacecraft off the ground and out of the atmosphere in about 12 minutes. It burned through 20 tons of fuel per second.</small>
+            <div class="ap-overview-grid">
+              <div class="ap-subcard">
+                <strong>1. Saturn V Liftoff</strong>
+                <small>Five F-1 engines generated <strong>7.5 million lb of thrust</strong> to lift <strong>6.2 million lb</strong> of rocket off Pad 39A, burning roughly <strong>15 tons of fuel per second</strong> in Stage 1 to push ~310,000 lb (including the S-IVB third stage) into Earth orbit.</small>
               </div>
-              <div class="sm-overview-card">
-                <strong>Trans-Lunar Injection (TLI)</strong>
-                <figure data-zoomable data-lightbox-group="apollo-moon-landing" class="sm-card-thumb">
-                  <img loading="lazy" decoding="async" src="../../assets/thumbs/TLI.png" alt="Diagram of Apollo 11 trans-lunar injection trajectory" />
-                  <figcaption>Diagram of Apollo 11 trans-lunar injection trajectory</figcaption>
-</figure>
-                <small>Once in Earth orbit, the third stage engine fired again for about 6 minutes, accelerating the spacecraft to 24,500 mph — enough to escape Earth's gravity well and coast most of the way to the Moon.</small>
+              <div class="ap-subcard">
+                <strong>2. Trans-Lunar Injection (TLI)</strong>
+                <figure data-zoomable data-lightbox-group="apollo-moon-landing" class="ap-card-thumb">
+                  <img loading="lazy" decoding="async" src="../../assets/thumbs/TLI.png" alt="Diagram of Apollo 11 trans-lunar injection trajectory from Earth orbit toward the Moon" />
+                  <figcaption>
+                    Diagram of the Trans-Lunar Injection burn leaving Earth parking orbit.
+                    <span class="credit">NASA / Wikimedia Commons, public domain.</span>
+                  </figcaption>
+                </figure>
+                <small>Once in Earth orbit, the third stage fired for nearly 6 minutes, accelerating ~100,000 lb of Apollo spacecraft to ~24,200–24,500 mph so it could coast up out of Earth's gravity well.</small>
               </div>
-              <div class="sm-overview-card">
-                <strong>Lunar Orbit Insertion (LOI)</strong>
-                <small>After a 3-day coast, the Service Module engine fired in the opposite direction, slowing the spacecraft enough for lunar gravity to capture it into orbit around the Moon.</small>
+              <div class="ap-subcard">
+                <strong>3. Lunar Orbit Insertion (LOI)</strong>
+                <small>After a 76-hour coast, the Service Module engine fired retrograde behind the Moon, braking enough for lunar gravity to capture Apollo 11 into a ~69-mile orbit at ~3,650 mph.</small>
               </div>
-              <div class="sm-overview-card">
-                <strong>Powered Descent</strong>
-                <small>The Lunar Module separated and fired its descent engine, slowing from 3,700 mph orbital speed to zero over 12 minutes — threading a narrow corridor that if missed by too little meant crashing, and by too much meant skipping back to space.</small>
+              <div class="ap-subcard">
+                <strong>4. Powered Descent (Vacuum Braking)</strong>
+                <small>Because the Moon has no atmosphere, parachutes do nothing. <em>Eagle</em> fired its throttleable descent engine for 12 minutes to drop from ~3,700 mph to zero, skimming past West Crater boulders with ~25 seconds of landing fuel left.</small>
               </div>
-              <div class="sm-overview-card">
-                <strong>Ascent and rendezvous</strong>
-                <small>After 21 hours on the surface, the ascent stage engine fired and had to reach exactly the right orbit to dock with Collins in the Command Module. There was no rescue mission — this had to work.</small>
+              <div class="ap-subcard">
+                <strong>5. Ascent &amp; Lunar Rendezvous</strong>
+                <small>After 21.5 hours on the surface, the ascent stage fired a single hypergolic engine to climb back to ~3,650 mph and dock with Michael Collins in <em>Columbia</em>. There was no backup engine.</small>
               </div>
-              <div class="sm-overview-card">
-                <strong>Reentry</strong>
-                <small>The Command Module hit Earth's atmosphere at 25,000 mph. The heat shield absorbed temperatures of 5,000 °F — hotter than the surface of the Sun. Parachutes slowed the capsule to 20 mph before splashdown in the Pacific Ocean.</small>
+              <div class="ap-subcard">
+                <strong>6. Earth Reentry Corridor</strong>
+                <small>Returning at ~25,000 mph, <em>Columbia</em> had to thread a narrow ~2° atmospheric corridor — too steep meant crushing G-forces, too shallow meant skipping back into space. Its ablative heat shield endured ~5,000 °F (about half as hot as the Sun's 9,940 °F surface) before parachutes slowed splashdown to 20 mph.</small>
               </div>
             </div>
 
-            <div class="sm-callout gold">
-              <strong>How Far Is the Moon?</strong>
-              The Moon is an average of 238,855 miles (384,400 km) from Earth. Light takes 1.3 seconds to travel that distance. Apollo 11 took about 76 hours to make the trip — roughly 3 days of coasting through empty space before entering lunar orbit.
-            </div>
-
-            <h3>Watch the Landing</h3>
-            <p>NASA filmed the landing on 16 mm film from the lunar module window. This clip runs from the powered descent through touchdown and the first moonwalk. While you watch the surface rush up, remember the 1202 alarms going off inside the cabin (see the guidance computer section below).</p>
+            <h3>Watch the Real Powered Descent</h3>
+            <p>NASA filmed the landing on 16 mm film from <em>Eagle</em>'s right-hand window. Notice the dust kicking up near touchdown — and listen for Mission Control calling out the 1202 alarms you tested in Tab 3 above.</p>
             <figure data-video="apollo-11-eagle-has-landed">
-              <figcaption>NASA, <cite>The Eagle Has Landed: The Flight of Apollo 11</cite> (film HQ-194, 1969), clip 9:00–19:40. Public domain (NASA, U.S. government work), from the NASA Image and Video Library.</figcaption>
+              <figcaption>NASA, <cite>The Eagle Has Landed: The Flight of Apollo 11</cite> (film HQ-194, 1969), clip 9:00–19:40. Public domain (NASA, U.S. government work).</figcaption>
             </figure>
           </section>
 
-          <!-- ── The Physics ── -->
-          <section class="sm-card" style="--sm-accent:#34c759;">
-            <h2>The Physics That Made It Possible</h2>
-            <p>Apollo relied on physics that Isaac Newton worked out in 1687. Every maneuver — from launch to splashdown — was governed by just a few fundamental laws applied to an extraordinary situation.</p>
+          <!-- ── The Physics & Rocket Equation Explorer ── -->
+          <section id="sec-physics" class="ap-card" style="--ap-accent:#16a34a;">
+            <h2>The Physics &amp; Math That Made It Possible</h2>
+            <p>Every maneuver from Pad 39A to Pacific splashdown followed the laws Isaac Newton published in 1687 plus Konstantin Tsiolkovsky's 1903 rocket equation.</p>
 
-            <h3>Newton's Laws of Motion</h3>
-            <div class="sm-math-block">
-              <span class="sm-math-label">First Law — Inertia</span>
-              <span class="sm-math-eq">An object in motion stays in motion unless acted on by a force.</span>
-              <span class="sm-math-desc">In space there is no air resistance. Once the spacecraft coasted to the Moon, it kept moving without any engine. The engines only fired to change direction or speed.</span>
-            </div>
-            <div class="sm-math-block">
-              <span class="sm-math-label">Second Law — F = ma</span>
-              <span class="sm-math-eq">Force = Mass × Acceleration</span>
-              <span class="sm-math-desc">Every engine burn had a precise duration calculated from this equation. Engineers knew the engine's thrust (Force) and the spacecraft's mass, so they could calculate exactly how much velocity the burn would add.</span>
-            </div>
-            <div class="sm-math-block">
-              <span class="sm-math-label">Third Law — Action &amp; Reaction</span>
-              <span class="sm-math-eq">For every action there is an equal and opposite reaction.</span>
-              <span class="sm-math-desc">Rocket engines work entirely on this principle — burning exhaust gases push backward, so the rocket accelerates forward. No air is needed. This is why rockets work in the vacuum of space.</span>
-            </div>
-
-            <h3>The Rocket Equation (Tsiolkovsky)</h3>
-            <div class="sm-math-block">
-              <span class="sm-math-label">Tsiolkovsky Rocket Equation</span>
-              <span class="sm-math-eq">Δv = v<sub style="font-size:0.7em;">e</sub> × ln(m<sub style="font-size:0.7em;">0</sub> / m<sub style="font-size:0.7em;">f</sub>)</span>
-              <span class="sm-math-desc">This tells engineers how much velocity change (Δv) a rocket can achieve given its exhaust speed and how much propellant it burns. The brutal truth: most of a rocket's mass is fuel. Saturn V at launch was 85% propellant by weight. The payload that reached the Moon was less than 4% of the original liftoff mass.</span>
-            </div>
-
-            <h3>Orbital Mechanics</h3>
-            <div class="sm-math-block">
-              <span class="sm-math-label">Circular Orbit Speed</span>
-              <span class="sm-math-eq">v = √(GM / r)</span>
-              <span class="sm-math-desc">The speed needed to maintain a circular orbit depends on the planet's mass (M) and the orbit's radius (r). Lower orbits are faster; higher orbits are slower. The Moon orbits Earth at about 2,288 mph — the Lunar Module had to match that speed exactly to dock.</span>
+            <div class="ap-formula-grid">
+              <div class="ap-formula-card">
+                <strong>Newton's 1st &amp; 2nd Laws</strong>
+                <span class="ap-formula-eq">F = m · a &nbsp;|&nbsp; v = constant (coast)</span>
+                <p>With zero air drag in space, Apollo coasted for 76 hours with main engines off. Engine burns used known thrust <em>F</em> and changing mass <em>m</em> to hit an exact velocity change.</p>
+              </div>
+              <div class="ap-formula-card">
+                <strong>Newton's 3rd Law (Vacuum Thrust)</strong>
+                <span class="ap-formula-eq">F<sub>rocket</sub> = &minus;F<sub>exhaust</sub></span>
+                <p>Rockets do not push against air; throwing hot exhaust backward pushes the spacecraft forward in a pure vacuum — the same reason <em>Eagle</em> could brake and lift off the airless Moon.</p>
+              </div>
+              <div class="ap-formula-card">
+                <strong>Tsiolkovsky Rocket Equation</strong>
+                <span class="ap-formula-eq">&Delta;v = v<sub>e</sub> &middot; ln(m<sub>0</sub> / m<sub>f</sub>)</span>
+                <p>Velocity change depends on exhaust speed <em>v<sub>e</sub></em> and the natural log of wet liftoff mass <em>m<sub>0</sub></em> divided by empty burnout mass <em>m<sub>f</sub></em>. Most of the rocket must be propellant.</p>
+              </div>
+              <div class="ap-formula-card">
+                <strong>Circular Orbit Speed</strong>
+                <span class="ap-formula-eq">v = &radic;(GM / r)</span>
+                <p>Orbit speed depends only on the central body's mass <em>M</em> and orbit radius <em>r</em>. The Moon orbits Earth at ~2,288 mph; <em>Columbia</em> orbited the Moon 69 miles up at ~3,650 mph.</p>
+              </div>
             </div>
 
-            <div class="sm-callout space">
-              <strong>Why You Aim Ahead of the Moon</strong>
-              The Moon moves about 2,288 mph in its orbit. A direct shot at where the Moon is now would miss — by the time the spacecraft arrived 3 days later, the Moon would be somewhere else entirely. Trajectory planners aimed at where the Moon would be 76 hours in the future. Getting this calculation wrong by a fraction of a degree could miss the Moon by thousands of miles.
+            <div class="ap-worked-grid">
+              <article class="ap-worked-card">
+                <h3>Worked Example 1: Saturn V Stage 1 (Tsiolkovsky)</h3>
+                <p>At liftoff, Saturn V weighed ~2,970,000 kg (<em>m<sub>0</sub></em>), burned 2,160,000 kg of kerosene/LOX in Stage 1 leaving <em>m<sub>f</sub></em> = 810,000 kg (exhaust speed <em>v<sub>e</sub></em> = 2,780 m/s).</p>
+                <ol class="ap-step-list">
+                  <li><strong>Mass ratio:</strong> m<sub>0</sub> / m<sub>f</sub> = 2,970,000 / 810,000 = <strong>3.67</strong>.</li>
+                  <li><strong>Natural log:</strong> ln(3.67) &approx; <strong>1.30</strong>.</li>
+                  <li><strong>Stage 1 &Delta;v:</strong> 2,780 &times; 1.30 &approx; <strong>3,610 m/s</strong> (~8,075 mph) before gravity and air drag — then dropping the empty 131-ton S-IC shell lets Stage 2 accelerate from a much smaller mass.</li>
+                </ol>
+              </article>
+              <article class="ap-worked-card">
+                <h3>Worked Example 2: Columbia's Lunar Orbit Speed</h3>
+                <p>Find how fast <em>Columbia</em> orbited the Moon 69 miles (111 km) above the lunar radius of 1,737 km (<em>r</em> = 1.848 &times; 10<sup>6</sup> m, lunar <em>GM</em> = 4.905 &times; 10<sup>12</sup> m<sup>3</sup>/s<sup>2</sup>).</p>
+                <ol class="ap-step-list">
+                  <li><strong>Divide GM by r:</strong> (4.905 &times; 10<sup>12</sup>) / (1.848 &times; 10<sup>6</sup>) = <strong>2.654 &times; 10<sup>6</sup> m<sup>2</sup>/s<sup>2</sup></strong>.</li>
+                  <li><strong>Square root:</strong> &radic;(2.654 &times; 10<sup>6</sup>) = <strong>1,629 m/s</strong>.</li>
+                  <li><strong>Convert to mph:</strong> 1,629 m/s &times; 2.237 &approx; <strong>3,644 mph</strong> (~3,650 mph) — which <em>Eagle</em>'s ascent stage had to match to dock!</li>
+                </ol>
+              </article>
             </div>
 
-            <h3>Key Numbers from Apollo 11</h3>
-            <div class="sm-spec-bar">
-              <div class="sm-spec-item">
-                <span class="sm-spec-label">Launch Speed</span>
-                <span class="sm-spec-value">24,500</span>
-                <span class="sm-spec-sub">mph to escape Earth's gravity</span>
+            <!-- Interactive Saturn V Staging Explorer -->
+            <div class="ap-explorer-box" id="ap-stage-explorer">
+              <div class="ap-explorer-head">
+                <h3>Interactive Saturn V Staging &amp; Rocket Equation Explorer</h3>
+                <div class="ap-chip-group" role="group" aria-label="Rocket staging mode">
+                  <button type="button" class="ap-chip" data-stage-mode="three-stage" aria-pressed="true">3-Stage Saturn V</button>
+                  <button type="button" class="ap-chip" data-stage-mode="single" aria-pressed="false">Single Giant Stage</button>
+                </div>
               </div>
-              <div class="sm-spec-item">
-                <span class="sm-spec-label">Reentry Speed</span>
-                <span class="sm-spec-value">25,000</span>
-                <span class="sm-spec-sub">mph hitting Earth's atmosphere</span>
+              <p>Why didn't NASA build one giant single-stage rocket? Toggle to <strong>Single Giant Stage</strong> to see how hauling empty fuel tanks kills your mass ratio — and why shedding stages is required to hit 12,400 m/s (LEO + TLI).</p>
+
+              <div class="ap-explorer-sliders">
+                <div class="ap-range-field">
+                  <label for="ap-payload-slider"><span>Apollo Payload (CSM + LM)</span><span id="ap-payload-val">45,000 kg</span></label>
+                  <input type="range" id="ap-payload-slider" min="20000" max="75000" step="1000" value="45000" />
+                </div>
+                <div class="ap-range-field">
+                  <label for="ap-exhaust-slider"><span>Engine Exhaust Efficiency (v<sub>e</sub>)</span><span id="ap-exhaust-val">100%</span></label>
+                  <input type="range" id="ap-exhaust-slider" min="80" max="115" step="1" value="100" />
+                </div>
               </div>
-              <div class="sm-spec-item">
-                <span class="sm-spec-label">Reentry Heat</span>
-                <span class="sm-spec-value">5,000 °F</span>
-                <span class="sm-spec-sub">hotter than the Sun's surface</span>
+
+              <div class="ap-dv-meter">
+                <div class="ap-dv-track"><div class="ap-dv-fill is-go" id="ap-dv-fill"></div></div>
+                <div class="ap-dv-labels">
+                  <span id="ap-dv-total">Total Δv: 12,795 m/s</span>
+                  <span id="ap-dv-target">LEO + TLI Target: 12,400 m/s</span>
+                </div>
               </div>
-              <div class="sm-spec-item">
-                <span class="sm-spec-label">Distance</span>
-                <span class="sm-spec-value">238,855</span>
-                <span class="sm-spec-sub">miles to the Moon (average)</span>
+
+              <div class="ap-mass-bar" aria-label="Rocket liftoff mass breakdown">
+                <div class="ap-mass-prop" id="ap-mass-prop" style="width:91%;"></div>
+                <div class="ap-mass-dry" id="ap-mass-dry" style="width:7%;"></div>
+                <div class="ap-mass-pay" id="ap-mass-pay" style="width:2%;"></div>
               </div>
-              <div class="sm-spec-item">
-                <span class="sm-spec-label">Transit Time</span>
-                <span class="sm-spec-value">76 hrs</span>
-                <span class="sm-spec-sub">Earth to lunar orbit</span>
+              <div class="ap-mass-legend">
+                <span><i class="ap-swatch ap-mass-prop"></i>Propellant</span>
+                <span><i class="ap-swatch ap-mass-dry"></i>Empty Tanks &amp; Engines</span>
+                <span><i class="ap-swatch ap-mass-pay"></i>Payload (&lt;2% at liftoff!)</span>
+                <span id="ap-mass-summary"></span>
               </div>
-              <div class="sm-spec-item">
-                <span class="sm-spec-label">Rocket Height</span>
-                <span class="sm-spec-value">363 ft</span>
-                <span class="sm-spec-sub">taller than the Statue of Liberty</span>
+
+              <div class="ap-callout space" style="margin:0.4rem 0 0.65rem;">
+                <strong>Staging Verdict</strong>
+                <span id="ap-stage-verdict"></span>
+              </div>
+
+              <div class="ap-table-wrap">
+                <table class="ap-table" aria-label="Rocket stage delta-v breakdown">
+                  <thead>
+                    <tr>
+                      <th>Stage</th>
+                      <th>Propellant</th>
+                      <th>Exhaust Speed (v<sub>e</sub>)</th>
+                      <th>Stage &Delta;v</th>
+                    </tr>
+                  </thead>
+                  <tbody id="ap-stage-breakdown"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <h3>Proof on the Moon: Vacuum Free-Fall</h3>
+            <p>Two years after Apollo 11, Apollo 15 Commander David Scott dropped a geologic hammer and a falcon feather at the exact same moment on the airless Moon. Predict which hits first before watching.</p>
+            <figure data-video="apollo-15-hammer-feather">
+              <figcaption>NASA, <cite>Apollo 15 — The Hammer and the Feather</cite> (1971). Public domain (U.S. government work).</figcaption>
+            </figure>
+
+            <div class="ap-spec-bar">
+              <div class="ap-spec-item">
+                <span class="ap-spec-label">TLI Escape Speed</span>
+                <span class="ap-spec-value">~24,200</span>
+                <span class="ap-spec-sub">mph leaving Earth orbit</span>
+              </div>
+              <div class="ap-spec-item">
+                <span class="ap-spec-label">Reentry Speed</span>
+                <span class="ap-spec-value">~25,000</span>
+                <span class="ap-spec-sub">mph hitting Earth's atmosphere</span>
+              </div>
+              <div class="ap-spec-item">
+                <span class="ap-spec-label">Reentry Heat</span>
+                <span class="ap-spec-value">~5,000 °F</span>
+                <span class="ap-spec-sub">half as hot as the Sun's surface</span>
+              </div>
+              <div class="ap-spec-item">
+                <span class="ap-spec-label">Average Distance</span>
+                <span class="ap-spec-value">238,855</span>
+                <span class="ap-spec-sub">miles (1.3 light-seconds)</span>
+              </div>
+              <div class="ap-spec-item">
+                <span class="ap-spec-label">Transit Time</span>
+                <span class="ap-spec-value">76 hrs</span>
+                <span class="ap-spec-sub">coasting to lunar orbit</span>
+              </div>
+              <div class="ap-spec-item">
+                <span class="ap-spec-label">Saturn V Height</span>
+                <span class="ap-spec-value">363 ft</span>
+                <span class="ap-spec-sub">taller than the Statue of Liberty</span>
               </div>
             </div>
           </section>
 
           <!-- ── The People Who Did the Math ── -->
-          <section class="sm-card" style="--sm-accent:#af52de;">
-            <h2>The People Who Did the Math</h2>
-            <p>Behind every mission was an enormous team. Before digital computers could be fully trusted, a group of mathematicians — mostly women, many of them Black women — calculated trajectories, orbital paths, and abort scenarios by hand. They were called <strong>human computers</strong>.</p>
+          <section id="sec-people" class="ap-card" style="--ap-accent:#a855f7;">
+            <h2>The People Behind the Mission</h2>
+            <p>At its peak, Apollo employed more than 400,000 engineers, machinists, programmers, and mathematicians. Before electronic computers were fully trusted, NASA's "human computers" — many of them Black women working at Langley — verified the orbital math by hand.</p>
 
-            <div class="sm-people-grid">
-              <div class="sm-person-card">
-                <span class="sm-person-role">Human Computer · Mathematician</span>
+            <div class="ap-people-grid">
+              <div class="ap-person-card">
+                <span class="ap-person-role">Human Computer · Mathematician</span>
                 <strong>Katherine Johnson</strong>
-                <p>Calculated the trajectory for Alan Shepard's first American spaceflight, and then for Apollo 11. When NASA switched to electronic computers for John Glenn's orbital flight in 1962, Glenn refused to launch until Johnson personally re-verified the computer's numbers by hand. Her calculations were that trusted. She worked at NASA for 33 years and received the Presidential Medal of Freedom in 2015.</p>
+                <p>Calculated orbital trajectories for Alan Shepard and Apollo 11. Before John Glenn's 1962 orbital flight, he insisted Johnson personally re-check the IBM mainframe's numbers by hand before he would launch. She worked at NASA for 33 years and received the Presidential Medal of Freedom in 2015.</p>
               </div>
-              <div class="sm-person-card">
-                <span class="sm-person-role">Human Computer · Supervisor</span>
+              <div class="ap-person-card">
+                <span class="ap-person-role">Human Computer · Supervisor</span>
                 <strong>Dorothy Vaughan</strong>
-                <p>Became NASA's first Black supervisor in 1949, leading the West Area Computing unit at Langley. When electronic computers arrived, she taught herself and her team FORTRAN programming before NASA management even realized the transition was coming — making her unit indispensable. She is a founder of American aerospace computing.</p>
+                <p>Became NACA/NASA's first Black supervisor in 1949, leading the West Area Computing unit at Langley. Seeing electronic computers coming, she taught herself and her team FORTRAN early — keeping her group at the center of aerospace computing.</p>
               </div>
-              <div class="sm-person-card">
-                <span class="sm-person-role">Human Computer · Engineer</span>
+              <div class="ap-person-card">
+                <span class="ap-person-role">Human Computer · Engineer</span>
                 <strong>Mary Jackson</strong>
-                <p>NASA's first Black female engineer. She analyzed data from wind tunnel experiments and flight tests, and fought — literally petitioned a court — to be allowed to take advanced engineering courses at a segregated school. She later moved into management specifically to help other women and minorities advance at NASA.</p>
+                <p>NASA's first Black female engineer. She analyzed supersonic wind-tunnel data, petitioned a Virginia court to attend segregated engineering night classes, and later led programs expanding opportunities for women and minority engineers at NASA.</p>
               </div>
-              <div class="sm-person-card">
-                <span class="sm-person-role">Software Engineer</span>
+              <div class="ap-person-card">
+                <span class="ap-person-role">Software Engineering Pioneer</span>
                 <strong>Margaret Hamilton</strong>
-                <p>Led the team that wrote the flight software for the Apollo Guidance Computer. She coined the term "software engineering" because she wanted the discipline to be taken as seriously as hardware engineering. During Apollo 11's final landing, her team's priority-scheduling code saved the mission by shedding lower-priority tasks when the computer overloaded — the famous "1202 alarm" — allowing the landing to continue.</p>
+                <p>Directed flight software development for the Apollo Guidance Computer at MIT and helped coin the term "software engineering." Her team's priority-scheduling Executive allowed the AGC to shed low-priority radar tasks and continue landing during the 1202 alarms.</p>
               </div>
-              <div class="sm-person-card">
-                <span class="sm-person-role">Flight Director</span>
+              <div class="ap-person-card">
+                <span class="ap-person-role">Mission Architecture</span>
+                <strong>John Houbolt</strong>
+                <p>Championed Lunar Orbit Rendezvous (LOR) when most NASA leaders favored launching a single massive lander. By proving a dedicated lightweight Lunar Module saved tens of thousands of pounds, Houbolt's design made Apollo feasible on a single Saturn V.</p>
+              </div>
+              <div class="ap-person-card">
+                <span class="ap-person-role">1202 Alarm "GO" Call</span>
+                <strong>Jack Garman &amp; Steve Bales</strong>
+                <p>When the 1202 alarm flashed minutes before touchdown, 24-year-old software specialist Jack Garman checked his handwritten cheat-sheet of safe restart codes and told Guidance Officer Steve Bales to call "GO" — saving Apollo 11 from an unnecessary abort.</p>
+              </div>
+              <div class="ap-person-card">
+                <span class="ap-person-role">Flight Director</span>
                 <strong>Gene Kranz</strong>
-                <p>NASA Flight Director for Apollo 11 and later Apollo 13. Made hundreds of real-time decisions during descent and landing. His rule for Mission Control — "Tough and competent" — was the standard for everyone in the room. He famously declared "Failure is not an option" when engineers worked to bring the Apollo 13 crew home alive.</p>
+                <p>Led Mission Control's White Team during Apollo 11 and Apollo 13. His rule for flight controllers — "Tough and competent" — became Mission Control's standard (and "Failure is not an option," a line written for the 1995 film, later became the title of his memoir).</p>
               </div>
-              <div class="sm-person-card">
-                <span class="sm-person-role">Rocket Engineer</span>
+              <div class="ap-person-card">
+                <span class="ap-person-role">Rocket Architect</span>
                 <strong>Wernher von Braun</strong>
-                <p>Chief architect of the Saturn V rocket. Led the team at NASA's Marshall Space Flight Center that designed, tested, and refined the rocket that made the Moon landing possible. The Saturn V flew 13 times and never lost a crew — an extraordinary record for the most powerful rocket ever built.</p>
+                <p>Chief architect of the Saturn V at Marshall Space Flight Center, which flew 13 times without losing a crew. Earlier in World War II, he had led Germany's V-2 rocket program using forced labor before being brought to the U.S. under Operation Paperclip.</p>
               </div>
-            </div>
-
-            <div class="sm-callout info">
-              <strong>Scale of the Apollo Program</strong>
-              At its peak, the Apollo program employed more than 400,000 engineers, scientists, and technicians across NASA and its contractors. The computing workload they managed with pencils, slide rules, mechanical calculators, and eventually early mainframe computers would barely challenge a modern spreadsheet.
             </div>
           </section>
 
           <!-- ── The Apollo Guidance Computer ── -->
-          <section class="sm-card" style="--sm-accent:#30b0c7;">
+          <section id="sec-agc" class="ap-card" style="--ap-accent:#0ea5e9;">
             <h2>The Apollo Guidance Computer</h2>
-            <p>The Apollo Guidance Computer (AGC) was one of the most revolutionary machines ever built — not because it was powerful, but because it was small enough to fly. It was the first computer to use integrated circuits (silicon chips) instead of vacuum tubes, and it fit inside a spacecraft cockpit. It also had less computing power than almost anything with a battery today.</p>
+            <p>The Apollo Guidance Computer (AGC) was revolutionary not for raw speed, but because it miniaturized integrated circuits (silicon chips) into a rugged 70-lb flight computer that fit inside the cockpit and ran on 55 watts.</p>
 
-            <div class="sm-spec-bar">
-              <div class="sm-spec-item">
-                <span class="sm-spec-label">Clock Speed</span>
-                <span class="sm-spec-value">2.048</span>
-                <span class="sm-spec-sub">MHz — your phone runs at ~3,000 MHz</span>
+            <div class="ap-spec-bar">
+              <div class="ap-spec-item">
+                <span class="ap-spec-label">Clock Speed</span>
+                <span class="ap-spec-value">2.048</span>
+                <span class="ap-spec-sub">MHz — a phone runs at ~3,200 MHz</span>
               </div>
-              <div class="sm-spec-item">
-                <span class="sm-spec-label">RAM (Erasable)</span>
-                <span class="sm-spec-value">4 KB</span>
-                <span class="sm-spec-sub">your phone has ~6,000,000 KB of RAM</span>
+              <div class="ap-spec-item">
+                <span class="ap-spec-label">RAM (Erasable)</span>
+                <span class="ap-spec-value">4 KB</span>
+                <span class="ap-spec-sub">2,048 × 16-bit magnetic core words</span>
               </div>
-              <div class="sm-spec-item">
-                <span class="sm-spec-label">ROM (Fixed)</span>
-                <span class="sm-spec-value">72 KB</span>
-                <span class="sm-spec-sub">one low-resolution photo today is ~3,000 KB</span>
+              <div class="ap-spec-item">
+                <span class="ap-spec-label">ROM (Fixed Rope)</span>
+                <span class="ap-spec-value">72 KB</span>
+                <span class="ap-spec-sub">36,864 words woven by hand</span>
               </div>
-              <div class="sm-spec-item">
-                <span class="sm-spec-label">Weight</span>
-                <span class="sm-spec-value">70 lb</span>
-                <span class="sm-spec-sub">your phone weighs less than half a pound</span>
+              <div class="ap-spec-item">
+                <span class="ap-spec-label">Weight</span>
+                <span class="ap-spec-value">70 lb</span>
+                <span class="ap-spec-sub">a smartphone weighs ~0.4 lb</span>
               </div>
-              <div class="sm-spec-item">
-                <span class="sm-spec-label">Power Draw</span>
-                <span class="sm-spec-value">55 W</span>
-                <span class="sm-spec-sub">about the same as a light bulb</span>
+              <div class="ap-spec-item">
+                <span class="ap-spec-label">Power Draw</span>
+                <span class="ap-spec-value">55 W</span>
+                <span class="ap-spec-sub">about the power of one incandescent bulb</span>
               </div>
-              <div class="sm-spec-item">
-                <span class="sm-spec-label">Integrated Circuits</span>
-                <span class="sm-spec-value">4,100</span>
-                <span class="sm-spec-sub">chips; a modern phone has billions of transistors</span>
+              <div class="ap-spec-item">
+                <span class="ap-spec-label">Logic ICs</span>
+                <span class="ap-spec-value">~4,100</span>
+                <span class="ap-spec-sub">NOR-gate chips; modern CPUs hold billions</span>
               </div>
             </div>
 
-            <h3>How the Memory Was Actually Used</h3>
-            <p>The AGC had two types of memory. ROM (Read-Only Memory) was woven by hand — thin copper wires threaded through or around tiny magnetic cores, literally "core rope memory." Each wire represented a 0 or a 1. This memory was permanent; it held the navigation and control programs. It could not be changed in flight.</p>
-            <p>RAM (Random Access Memory) — called erasable memory — was only 4,096 15-bit words. That is 4 kilobytes. Everything the computer needed to track in real time: the spacecraft's position, velocity, attitude, fuel levels, and abort modes, had to fit in that space. Margaret Hamilton's team spent years compressing code to make it fit.</p>
-
-            <div class="sm-callout warn">
-              <strong>The 1202 Alarm — Software That Saved Apollo 11</strong>
-              During the final 3 minutes of powered descent, the guidance computer started throwing a "1202 program alarm." The crew had accidentally left a radar switch on, flooding the computer with extra data. The AGC was overloading. Hamilton's priority-scheduling system recognized that landing was more important than the radar jobs, dropped the low-priority tasks, and restarted the critical navigation loop. Mission Control — because they had studied exactly this scenario in training — told Armstrong to continue. The software saved the landing.
+            <!-- Interactive Core Rope Weaver -->
+            <div class="ap-explorer-box" id="ap-rope-weaver">
+              <div class="ap-explorer-head">
+                <h3>Core Rope Memory Weaver (Click Rings to Thread Copper Wire)</h3>
+              </div>
+              <p>AGC read-only software was woven by hand by skilled textile workers (often called "LOL memory" — Little Old Ladies): threading a copper wire <em>through</em> a magnetic ferrite ring stored a <strong>1</strong>; bypassing it stored a <strong>0</strong>. Click any ring below to weave an 8-bit instruction byte.</p>
+              <div class="ap-rope-grid" role="group" aria-label="8-bit core rope memory rings">
+                <button type="button" class="ap-core-btn" data-core-bit="0" aria-pressed="false"><span class="ap-core-ring">OUT</span><span class="ap-core-bit">0</span><small>Bit 7</small></button>
+                <button type="button" class="ap-core-btn" data-core-bit="1" aria-pressed="true"><span class="ap-core-ring">IN</span><span class="ap-core-bit">1</span><small>Bit 6</small></button>
+                <button type="button" class="ap-core-btn" data-core-bit="2" aria-pressed="true"><span class="ap-core-ring">IN</span><span class="ap-core-bit">1</span><small>Bit 5</small></button>
+                <button type="button" class="ap-core-btn" data-core-bit="3" aria-pressed="false"><span class="ap-core-ring">OUT</span><span class="ap-core-bit">0</span><small>Bit 4</small></button>
+                <button type="button" class="ap-core-btn" data-core-bit="4" aria-pressed="false"><span class="ap-core-ring">OUT</span><span class="ap-core-bit">0</span><small>Bit 3</small></button>
+                <button type="button" class="ap-core-btn" data-core-bit="5" aria-pressed="true"><span class="ap-core-ring">IN</span><span class="ap-core-bit">1</span><small>Bit 2</small></button>
+                <button type="button" class="ap-core-btn" data-core-bit="6" aria-pressed="false"><span class="ap-core-ring">OUT</span><span class="ap-core-bit">0</span><small>Bit 1</small></button>
+                <button type="button" class="ap-core-btn" data-core-bit="7" aria-pressed="true"><span class="ap-core-ring">IN</span><span class="ap-core-bit">1</span><small>Bit 0</small></button>
+              </div>
+              <div class="ap-rope-readout" aria-live="polite">
+                <span>Binary: <strong id="ap-rope-bin">01100101</strong></span>
+                <span>Decimal: <strong id="ap-rope-dec">101</strong></span>
+                <span>Hex: <strong id="ap-rope-hex">0x65</strong></span>
+                <span id="ap-rope-note"></span>
+              </div>
             </div>
 
-            <h3>How It Compares to Everyday Technology</h3>
-            <table class="sm-table" aria-label="AGC vs modern device comparison">
-              <thead>
-                <tr>
-                  <th>Device</th>
-                  <th>Year</th>
-                  <th>RAM</th>
-                  <th>Clock Speed</th>
-                  <th>Comparison</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td>Apollo Guidance Computer</td>
-                  <td>1969</td>
-                  <td>4 KB</td>
-                  <td>2 MHz</td>
-                  <td><span class="chip chip-old">Baseline</span></td>
-                </tr>
-                <tr>
-                  <td>Nintendo Game Boy (1989)</td>
-                  <td>1989</td>
-                  <td>8 KB</td>
-                  <td>4 MHz</td>
-                  <td><span class="chip chip-new">2× more RAM</span></td>
-                </tr>
-                <tr>
-                  <td>Modern smart key fob</td>
-                  <td>2020s</td>
-                  <td>~64 KB</td>
-                  <td>~16 MHz</td>
-                  <td><span class="chip chip-new">16× more RAM</span></td>
-                </tr>
-                <tr>
-                  <td>Arduino Uno</td>
-                  <td>2010s</td>
-                  <td>2 KB</td>
-                  <td>16 MHz</td>
-                  <td><span class="chip chip-old">Less RAM, 8× faster</span></td>
-                </tr>
-                <tr>
-                  <td>Raspberry Pi Zero</td>
-                  <td>2015</td>
-                  <td>512,000 KB</td>
-                  <td>1,000 MHz</td>
-                  <td><span class="chip chip-new">125,000× more RAM</span></td>
-                </tr>
-                <tr>
-                  <td>Modern smartphone</td>
-                  <td>2024</td>
-                  <td>~6,000,000 KB</td>
-                  <td>~3,200 MHz</td>
-                  <td><span class="chip chip-new">1.5 billion× more RAM</span></td>
-                </tr>
-              </tbody>
-            </table>
+            <!-- Interactive 1202 Executive Scheduler -->
+            <div class="ap-explorer-box" id="ap-scheduler-table">
+              <div class="ap-explorer-head">
+                <h3>How Priority Scheduling Saved the 1202 Overload</h3>
+                <button type="button" class="ap-chip" id="ap-scheduler-slew" aria-pressed="false">Rendezvous Radar: OFF (Normal)</button>
+              </div>
+              <p>During descent, the Rendezvous Radar switch was left in <code>SLEW</code>, stealing extra CPU cycles from the AGC. Toggle <strong>Rendezvous Radar</strong> to watch Margaret Hamilton's Executive shed non-essential tasks so landing guidance never stopped.</p>
+              <p><strong id="ap-scheduler-load"></strong></p>
+              <div class="ap-table-wrap">
+                <table class="ap-table" aria-label="AGC Executive priority job table">
+                  <thead>
+                    <tr>
+                      <th>Flight Task</th>
+                      <th>Priority Level</th>
+                      <th>CPU Demand</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody id="ap-scheduler-body"></tbody>
+                </table>
+              </div>
+            </div>
 
-            <div class="sm-callout space">
-              <strong>What This Really Means</strong>
-              A single emoji in a text message — stored as a Unicode character — takes up about 4 bytes of memory. The entire Apollo Guidance Computer had room for roughly 1,000 emojis worth of working memory. The people who programmed it had to be so precise, so efficient, that every single byte had a purpose. Today's software engineers have billions of times more space and still sometimes run out of memory.
+            <h3>How the AGC Compares to Everyday Technology</h3>
+            <div class="ap-table-wrap">
+              <table class="ap-table" aria-label="AGC vs modern device comparison">
+                <thead>
+                  <tr>
+                    <th>Device</th>
+                    <th>Year</th>
+                    <th>RAM</th>
+                    <th>Clock Speed</th>
+                    <th>RAM vs. AGC</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>Apollo Guidance Computer</td>
+                    <td>1969</td>
+                    <td>4 KB</td>
+                    <td>2.048 MHz</td>
+                    <td><span class="ap-chip-badge">Baseline (1&times;)</span></td>
+                  </tr>
+                  <tr>
+                    <td>Arduino Uno</td>
+                    <td>2010s</td>
+                    <td>2 KB</td>
+                    <td>16 MHz</td>
+                    <td><span class="ap-chip-badge">0.5&times; RAM, 8&times; faster</span></td>
+                  </tr>
+                  <tr>
+                    <td>Nintendo Game Boy</td>
+                    <td>1989</td>
+                    <td>8 KB</td>
+                    <td>4.19 MHz</td>
+                    <td><span class="ap-chip-badge is-kept">2&times; RAM</span></td>
+                  </tr>
+                  <tr>
+                    <td>Modern smart key fob</td>
+                    <td>2020s</td>
+                    <td>~64 KB</td>
+                    <td>~16 MHz</td>
+                    <td><span class="ap-chip-badge is-kept">16&times; RAM</span></td>
+                  </tr>
+                  <tr>
+                    <td>Raspberry Pi Zero</td>
+                    <td>2015</td>
+                    <td>512,000 KB</td>
+                    <td>1,000 MHz</td>
+                    <td><span class="ap-chip-badge is-kept">128,000&times; RAM</span></td>
+                  </tr>
+                  <tr>
+                    <td>Modern smartphone (6 GB)</td>
+                    <td>2024</td>
+                    <td>6,000,000 KB</td>
+                    <td>~3,200 MHz</td>
+                    <td><span class="ap-chip-badge is-kept">1.5 million&times; RAM</span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="ap-callout space">
+              <strong>What 4 KB Really Means</strong>
+              A single UTF-8 emoji takes 4 bytes. The entire Apollo Guidance Computer had 4,096 bytes of working RAM — enough space for about 1,024 emojis, yet it guided three humans 238,855 miles to the Moon and back because every instruction had a clear purpose.
             </div>
           </section>
 
-          <!-- ── Lessons From Apollo ── -->
-          <section class="sm-card" style="--sm-accent:#ff375f;">
+          <!-- ── Legacy ── -->
+          <section id="sec-legacy" class="ap-card" style="--ap-accent:#ec4899;">
             <h2>What Apollo Taught the World</h2>
-            <p>The Moon program left behind more than footprints. It changed computing, engineering culture, materials science, and our understanding of Earth itself.</p>
+            <p>Apollo left behind more than footprints and flags. It reshaped electronics, software design, planetary science, and how humanity sees Earth.</p>
 
-            <div class="sm-project-grid">
-              <div class="sm-project-card">
-                <strong>Integrated circuits went mainstream</strong>
-                <small>NASA's demand for reliable, miniaturized chips drove the semiconductor industry to scale. The price of integrated circuits dropped 90% between 1962 and 1968, making the personal computer revolution possible a decade later.</small>
+            <h3>Seeing Home from the Moon</h3>
+            <p>NASA recreated Apollo 8's 1968 "Earthrise" moment using modern lunar terrain maps and the crew's original cockpit audio. Listen to Bill Anders scramble for color film as Earth rises over the cratered horizon.</p>
+            <figure data-video="earthrise-apollo-8">
+              <figcaption>NASA Scientific Visualization Studio, <cite>Earthrise: The 45th Anniversary</cite> (2013). Public domain (NASA, U.S. government work).</figcaption>
+            </figure>
+
+            <div class="ap-legacy-grid">
+              <div class="ap-subcard">
+                <strong>Integrated circuits scaled up</strong>
+                <small>NASA bought huge volumes of early silicon chips and demanded strict reliability, helping drive integrated-circuit prices down ~90% between 1962 and 1968 and paving the way for personal computers.</small>
               </div>
-              <div class="sm-project-card">
-                <strong>Software engineering was born</strong>
-                <small>Margaret Hamilton's insistence that software be designed, tested, and documented like hardware engineering created the discipline as we know it. Every line of code in every app today traces a lineage back to those principles.</small>
+              <div class="ap-subcard">
+                <strong>Software engineering matured</strong>
+                <small>Apollo proved software needed formal requirements, simulation testing, priority scheduling, and fault recovery just like hardware.</small>
               </div>
-              <div class="sm-project-card">
-                <strong>Earth seen from space</strong>
-                <small>The photograph "Earthrise" taken by Apollo 8's crew in 1968 showed Earth as a fragile sphere in the void. Many historians credit it with launching the modern environmental movement — the first Earth Day followed in 1970.</small>
+              <div class="ap-subcard">
+                <strong>382 kg (842 lb) of Moon rock</strong>
+                <small>Six Apollo landings returned 382 kg of lunar samples (including 21.55 kg on Apollo 11), confirming the Moon formed from debris after a giant impact struck early Earth.</small>
               </div>
-              <div class="sm-project-card">
-                <strong>Diversity built the mission</strong>
-                <small>The human computers at NASA — many of them Black women working in segregated facilities — proved that mathematical talent has no demographic. Their contributions were hidden for decades and are only now being widely recognized.</small>
-              </div>
-              <div class="sm-project-card">
-                <strong>Fail-safe thinking</strong>
-                <small>Apollo engineers invented redundancy as a design philosophy — every critical system had a backup. This mindset now appears in aviation, medicine, nuclear power, and the internet's own packet-routing architecture.</small>
-              </div>
-              <div class="sm-project-card">
-                <strong>45+ kg of Moon rock</strong>
-                <small>Apollo missions brought back 842 pounds (382 kg) of lunar samples. They confirmed the Moon formed from debris after a Mars-sized object struck early Earth, and they are still being studied today — revealing new science 55 years later.</small>
+              <div class="ap-subcard">
+                <strong>Fail-safe redundancy</strong>
+                <small>Designing critical systems with backups and graceful degradation spread from spacecraft into aviation, medical devices, and network engineering.</small>
               </div>
             </div>
           </section>
 
           <!-- ── Quiz ── -->
-          <section class="sm-quiz">
-            <h2>Quick Check</h2>
-
-            <div class="sm-question" data-answer="b" data-explanation="President Kennedy challenged the nation in May 1961, shortly after Soviet cosmonaut Yuri Gagarin became the first human in space. Kennedy set the goal of landing on the Moon before the end of the 1960s.">
-              <p>1. What event prompted President Kennedy to challenge the nation to reach the Moon?</p>
-              <div class="sm-options" role="group">
-                <button class="sm-option" data-choice="a">The Soviet Union testing an atomic bomb</button>
-                <button class="sm-option" data-choice="b">Soviet cosmonaut Yuri Gagarin becoming the first human in space</button>
-                <button class="sm-option" data-choice="c">The United States losing a satellite launch</button>
-                <button class="sm-option" data-choice="d">The invention of the Saturn V rocket</button>
+          <section id="ap-quiz" class="ap-quiz" style="--ap-accent:#e11d48;">
+            <div class="ap-quiz-head">
+              <h2>Quick Check</h2>
+              <div class="ap-quiz-controls">
+                <span class="ap-quiz-score" id="ap-quiz-score" aria-live="polite">Score: 0 / 7 (0 answered)</span>
+                <button type="button" class="ap-chip" id="ap-quiz-reset">Reset Quiz</button>
               </div>
-              <div class="sm-q-feedback" aria-live="polite"></div>
             </div>
 
-            <div class="sm-question" data-answer="c" data-explanation="Katherine Johnson calculated the trajectories for Mercury and Apollo missions. John Glenn specifically asked her to verify the electronic computer's numbers by hand before his 1962 orbital flight — he trusted her calculations over the machine.">
-              <p>2. Why did astronaut John Glenn insist Katherine Johnson personally verify the computer's numbers before his 1962 orbital flight?</p>
-              <div class="sm-options" role="group">
-                <button class="sm-option" data-choice="a">The computer had never been used before</button>
-                <button class="sm-option" data-choice="b">NASA regulations required a human to check every calculation</button>
-                <button class="sm-option" data-choice="c">He trusted her mathematical accuracy more than the electronic computer</button>
-                <button class="sm-option" data-choice="d">The computer was broken and she was the only replacement</button>
+            <div class="ap-question" data-answer="b" data-explanation="President Kennedy challenged Congress in May 1961, one month after Soviet cosmonaut Yuri Gagarin became the first human in space.">
+              <p>1. What event prompted President Kennedy to challenge the nation to reach the Moon before 1970?</p>
+              <div class="ap-options" role="group">
+                <button type="button" class="ap-option" data-choice="a">The invention of the Saturn V rocket</button>
+                <button type="button" class="ap-option" data-choice="b">Soviet cosmonaut Yuri Gagarin becoming the first human in space</button>
+                <button type="button" class="ap-option" data-choice="c">The Apollo 8 "Earthrise" photograph</button>
+                <button type="button" class="ap-option" data-choice="d">The completion of the Apollo Guidance Computer</button>
               </div>
-              <div class="sm-q-feedback" aria-live="polite"></div>
+              <div class="ap-q-feedback" aria-live="polite"></div>
             </div>
 
-            <div class="sm-question" data-answer="d" data-explanation="The Apollo Guidance Computer had only 4 KB of RAM — about the size of a very small text file today. Your smartphone has roughly 6,000,000 KB (6 GB) of RAM, which is about 1.5 billion times more.">
-              <p>3. How much RAM (erasable working memory) did the Apollo Guidance Computer have?</p>
-              <div class="sm-options" role="group">
-                <button class="sm-option" data-choice="a">1 GB — the same as an early smartphone</button>
-                <button class="sm-option" data-choice="b">64 KB — similar to a key fob</button>
-                <button class="sm-option" data-choice="c">512 KB — similar to a Raspberry Pi</button>
-                <button class="sm-option" data-choice="d">4 KB — less than a single emoji stored 1,000 times over</button>
+            <div class="ap-question" data-answer="c" data-explanation="Because the Moon moves at ~2,288 mph along its orbit, a 76-hour translunar trajectory must aim ahead to where the Moon will be upon arrival — not where it sits at launch.">
+              <p>2. In the Translunar Lead-Shot simulator, why does aiming straight at the Moon's launch position (0°) miss?</p>
+              <div class="ap-options" role="group">
+                <button type="button" class="ap-option" data-choice="a">Earth's atmosphere pushes the spacecraft off course</button>
+                <button type="button" class="ap-option" data-choice="b">The spacecraft travels faster than light</button>
+                <button type="button" class="ap-option" data-choice="c">During the 76-hour coast, the Moon moves far ahead along its orbit</button>
+                <button type="button" class="ap-option" data-choice="d">Parachutes fail to deploy in space</button>
               </div>
-              <div class="sm-q-feedback" aria-live="polite"></div>
+              <div class="ap-q-feedback" aria-live="polite"></div>
             </div>
 
-            <div class="sm-question" data-answer="a" data-explanation="The 1202 alarm triggered because an extra radar system flooded the computer with data. Margaret Hamilton's priority-scheduling code recognized that landing navigation was more critical, dropped the lower-priority tasks, and restarted the essential programs — saving the mission.">
-              <p>4. What was the 1202 program alarm during Apollo 11's landing, and what saved the mission?</p>
-              <div class="sm-options" role="group">
-                <button class="sm-option" data-choice="a">A computer overload caused by an extra radar; Hamilton's priority software dropped low-priority tasks and kept landing navigation running</button>
-                <button class="sm-option" data-choice="b">A fuel warning that triggered an abort; Mission Control manually guided the lander down</button>
-                <button class="sm-option" data-choice="c">A navigation error caused by a typo; Katherine Johnson corrected it from the ground in real time</button>
-                <button class="sm-option" data-choice="d">A power failure; the crew switched to backup batteries and landed manually</button>
+            <div class="ap-question" data-answer="d" data-explanation="The AGC had 2,048 16-bit words (4 KB) of erasable RAM. A 6 GB (6,000,000 KB) smartphone has roughly 1.5 million times more working RAM.">
+              <p>3. How much erasable RAM did the Apollo Guidance Computer have, and how does a 6 GB phone compare?</p>
+              <div class="ap-options" role="group">
+                <button type="button" class="ap-option" data-choice="a">1 GB — roughly equal to an early smartphone</button>
+                <button type="button" class="ap-option" data-choice="b">64 KB — about 100 times less than a phone</button>
+                <button type="button" class="ap-option" data-choice="c">4 KB — about 1.5 billion times less than a 6 GB phone</button>
+                <button type="button" class="ap-option" data-choice="d">4 KB — about 1.5 million times less than a 6 GB phone</button>
               </div>
-              <div class="sm-q-feedback" aria-live="polite"></div>
+              <div class="ap-q-feedback" aria-live="polite"></div>
             </div>
 
-            <div class="sm-question" data-answer="b" data-explanation="Rockets work on Newton's Third Law — exhaust gases are expelled backward with great force, and the equal and opposite reaction pushes the rocket forward. No air is needed; the exhaust pushing against itself is enough.">
-              <p>5. Which of Newton's Laws explains how a rocket engine works in the vacuum of space?</p>
-              <div class="sm-options" role="group">
-                <button class="sm-option" data-choice="a">First Law — objects in motion stay in motion</button>
-                <button class="sm-option" data-choice="b">Third Law — every action has an equal and opposite reaction</button>
-                <button class="sm-option" data-choice="c">Second Law — force equals mass times acceleration</button>
-                <button class="sm-option" data-choice="d">The Law of Gravity — Earth's gravity pulls the rocket upward</button>
+            <div class="ap-question" data-answer="a" data-explanation="When an extra radar switch flooded the CPU, Margaret Hamilton's Executive shed low-priority radar jobs and kept high-priority landing guidance running while Jack Garman and Steve Bales called GO.">
+              <p>4. What happened during the 1202 program alarm as Eagle descended toward Tranquility Base?</p>
+              <div class="ap-options" role="group">
+                <button type="button" class="ap-option" data-choice="a">Priority-scheduling software dropped low-priority radar tasks and kept landing navigation alive</button>
+                <button type="button" class="ap-option" data-choice="b">The computer erased its core rope ROM and had to reboot from Earth</button>
+                <button type="button" class="ap-option" data-choice="c">Eagle deployed backup parachutes to slow down in the lunar atmosphere</button>
+                <button type="button" class="ap-option" data-choice="d">Katherine Johnson remotely steered the spacecraft from Langley</button>
               </div>
-              <div class="sm-q-feedback" aria-live="polite"></div>
+              <div class="ap-q-feedback" aria-live="polite"></div>
             </div>
 
-            <div class="sm-question" data-answer="c" data-explanation="Dorothy Vaughan taught herself and her entire computing unit FORTRAN before NASA management had even finished transitioning to electronic computers. This made her team indispensable and ensured they kept their jobs and influence through the transition.">
-              <p>6. What did Dorothy Vaughan do when NASA began transitioning from human computers to electronic computers?</p>
-              <div class="sm-options" role="group">
-                <button class="sm-option" data-choice="a">She retired rather than learn the new technology</button>
-                <button class="sm-option" data-choice="b">She lobbied NASA to keep using human computers for accuracy</button>
-                <button class="sm-option" data-choice="c">She taught herself FORTRAN and trained her entire team before the transition was complete</button>
-                <button class="sm-option" data-choice="d">She transferred to a different department that still used manual calculation</button>
+            <div class="ap-question" data-answer="b" data-explanation="Shedding empty lower-stage tanks drops the remaining dry mass (m_f) dramatically, letting upper stages reach the ~12,400 m/s needed for LEO plus Trans-Lunar Injection.">
+              <p>5. According to the Tsiolkovsky rocket equation Δv = vₑ ln(m₀ / m_f), why did Saturn V use three stages?</p>
+              <div class="ap-options" role="group">
+                <button type="button" class="ap-option" data-choice="a">Three stages kept the rocket shorter than the Statue of Liberty</button>
+                <button type="button" class="ap-option" data-choice="b">Dropping empty tanks shrinks m_f so upper stages don't waste fuel accelerating dead weight</button>
+                <button type="button" class="ap-option" data-choice="c">Each stage pushed harder against Earth's upper atmosphere</button>
+                <button type="button" class="ap-option" data-choice="d">Federal law required separate engines for daytime and nighttime burns</button>
               </div>
-              <div class="sm-q-feedback" aria-live="polite"></div>
+              <div class="ap-q-feedback" aria-live="polite"></div>
+            </div>
+
+            <div class="ap-question" data-answer="c" data-explanation="John Glenn trusted Katherine Johnson's hand calculations more than the brand-new electronic computer and asked her to re-verify the reentry trajectory before launching.">
+              <p>6. Why did astronaut John Glenn ask Katherine Johnson to verify the computer's numbers before his 1962 orbital flight?</p>
+              <div class="ap-options" role="group">
+                <button type="button" class="ap-option" data-choice="a">The IBM computer could only store core rope memory</button>
+                <button type="button" class="ap-option" data-choice="b">NASA had no digital computers at all until 1969</button>
+                <button type="button" class="ap-option" data-choice="c">He trusted her mathematical accuracy more than the electronic computer</button>
+                <button type="button" class="ap-option" data-choice="d">She was the Commander of the Mercury spacecraft</button>
+              </div>
+              <div class="ap-q-feedback" aria-live="polite"></div>
+            </div>
+
+            <div class="ap-question" data-answer="c" data-explanation="Dorothy Vaughan anticipated the shift to electronic computers, taught herself FORTRAN, and trained her West Area Computing team early so they stayed essential.">
+              <p>7. How did Dorothy Vaughan prepare her West Area Computing team when NASA transitioned to electronic computers?</p>
+              <div class="ap-options" role="group">
+                <button type="button" class="ap-option" data-choice="a">She moved her team exclusively to rocket fuel chemistry</button>
+                <button type="button" class="ap-option" data-choice="b">She retired rather than adopt programming languages</button>
+                <button type="button" class="ap-option" data-choice="c">She taught herself FORTRAN and trained her entire unit before the transition was complete</button>
+                <button type="button" class="ap-option" data-choice="d">She wired core rope memory modules by hand inside the Saturn V</button>
+              </div>
+              <div class="ap-q-feedback" aria-live="polite"></div>
             </div>
           </section>
 
@@ -1012,98 +843,81 @@
         </div>
         <div class="ll-panel-body">
           <div class="ll-pane ll-active" id="sm-outline">
-            <span class="ll-label">This Module Covers</span>
+            <span class="ll-label">Lesson Sections</span>
             <div class="ll-info">
-              <strong>The race to the Moon</strong>
-              Sputnik → Kennedy's challenge → Mercury → Gemini → Apollo, including the Apollo 1 tragedy.
+              <a class="ap-side-link" href="#apollo-lab">1. Mission Control Lab &rarr;</a>
+              Interactive LOR replay, RK4 lead-shot trajectory, and playable Eagle Descent + DSKY.
             </div>
             <div class="ll-info">
-              <strong>How the mission worked</strong>
-              Saturn V, Trans-Lunar Injection, Lunar Orbit Insertion, powered descent, rendezvous, and reentry.
+              <a class="ap-side-link" href="#sec-race">2. The Race to the Moon &rarr;</a>
+              Sputnik, Gagarin, Kennedy's deadline, Mercury/Gemini, Apollo 1, Apollo 8, and Apollo 11.
             </div>
             <div class="ll-info">
-              <strong>The physics</strong>
-              Newton's three laws, the Tsiolkovsky rocket equation, and orbital mechanics.
+              <a class="ap-side-link" href="#sec-mission">3. How Apollo 11 Worked &rarr;</a>
+              Saturn V, TLI, LOI, vacuum descent, ascent rendezvous, and the 2° reentry corridor.
             </div>
             <div class="ll-info">
-              <strong>The people</strong>
-              Katherine Johnson, Dorothy Vaughan, Mary Jackson, Margaret Hamilton, Gene Kranz, and the 400,000-person team.
+              <a class="ap-side-link" href="#sec-physics">4. Physics &amp; Staging Explorer &rarr;</a>
+              Newton's laws, circular orbit speed, worked examples, and single vs. 3-stage rocket math.
             </div>
             <div class="ll-info">
-              <strong>The Apollo Guidance Computer</strong>
-              4 KB of RAM, core rope memory, and how the 1202 alarm was handled by software.
+              <a class="ap-side-link" href="#sec-people">5. People Behind the Mission &rarr;</a>
+              Katherine Johnson, Dorothy Vaughan, Mary Jackson, Margaret Hamilton, John Houbolt, Kranz &amp; Garman.
             </div>
             <div class="ll-info">
-              <strong>Apollo's legacy</strong>
-              Integrated circuits, software engineering, environmental awareness, and diversity.
+              <a class="ap-side-link" href="#sec-agc">6. Apollo Guidance Computer &rarr;</a>
+              4 KB RAM, 72 KB core rope weaver, 1202 scheduler table, and modern device scale.
+            </div>
+            <div class="ll-info">
+              <a class="ap-side-link" href="#ap-quiz">7. Quick Check Quiz &rarr;</a>
+              7 questions checking orbital lead, staging, AGC memory, and human computers.
             </div>
           </div>
+
           <div class="ll-pane" id="sm-notes">
+            <span class="ll-label">Key Ideas &amp; Quick Jumps</span>
             <div class="ll-info">
               <strong>Aim ahead of the Moon</strong>
-              The Moon is always moving. Trajectories targeted where the Moon would be 76 hours in the future, not where it was at launch.
+              The Moon travels ~2,288 mph in orbit.
+              <a class="ap-side-link" href="#apollo-lab" data-open-lab-tab="tli">Try the Lead-Shot Simulator &rarr;</a>
             </div>
             <div class="ll-info">
-              <strong>4 KB to the Moon and back</strong>
-              The entire AGC had 4 KB of working memory. A single photo on your phone is thousands of times larger.
+              <strong>Survive the 1202 alarm</strong>
+              Priority scheduling shed radar work so landing guidance kept running.
+              <a class="ap-side-link" href="#apollo-lab" data-open-lab-tab="descent">Fly Eagle &amp; Trigger 1202 &rarr;</a>
             </div>
             <div class="ll-info">
-              <strong>Human computers were essential</strong>
-              Katherine Johnson's hand calculations were trusted over the electronic computer. Accuracy came from people first.
+              <strong>4 KB RAM = 1.5 million&times; less than a phone</strong>
+              The AGC held 2,048 16-bit erasable words and 36,864 words of hand-woven core rope ROM.
             </div>
             <div class="ll-info">
-              <strong>Software saved Apollo 11</strong>
-              The 1202 alarm during landing was handled automatically by priority-scheduling code written by Margaret Hamilton's team — without it, the mission would have aborted.
+              <strong>Less than 2% payload at liftoff</strong>
+              Staging drops empty tanks so upper stages hit ~12,400 m/s total &Delta;v for LEO + TLI.
             </div>
             <div class="ll-info">
-              <strong>85% fuel by weight</strong>
-              Saturn V was mostly propellant. The payload that reached the Moon was less than 4% of the rocket's mass at liftoff.
-            </div>
-            <div class="ll-info">
-              <strong>Newton's laws, no exceptions</strong>
-              Every single maneuver from liftoff to splashdown followed the same three laws of motion Newton published in 1687.
+              <strong>5,000 °F reentry heat</strong>
+              About half as hot as the Sun's 9,940 °F surface — shed by an ablative shield inside a ~2° corridor.
             </div>
           </div>
         </div>
       </aside>
+
+      <button class="ll-open-btn" aria-label="Open panel">
+        <span class="ll-open-dot"></span>
+        <span class="ll-open-dot"></span>
+        <span class="ll-open-dot"></span>
+      </button>
     </div>
   </div>
 
-  <script>
-    (function () {
-      document.querySelectorAll('.sm-question').forEach(function (question) {
-        const answer = question.dataset.answer;
-        const explanation = question.dataset.explanation;
-        const feedback = question.querySelector('.sm-q-feedback');
-        const options = question.querySelectorAll('.sm-option');
-
-        options.forEach(function (option) {
-          option.addEventListener('click', function () {
-            if (option.disabled) return;
-            options.forEach(function (item) {
-              item.disabled = true;
-              item.classList.remove('is-correct', 'is-wrong');
-              if (item.dataset.choice === answer) item.classList.add('is-correct');
-            });
-            if (option.dataset.choice !== answer) option.classList.add('is-wrong');
-            if (option.dataset.choice === answer) {
-              feedback.textContent = 'Correct. ' + explanation;
-              feedback.style.color = '#248a3d';
-            } else {
-              feedback.textContent = 'Not quite. ' + explanation;
-              feedback.style.color = '#c0392b';
-            }
-          });
-        });
-      });
-    })();
-  </script>
+  <script src="../../assets/js/sim-kit.js"></script>
+  <script type="module" src="../../assets/js/lessons/apollo-moon-landing.mjs"></script>
   <script src="../../assets/js/classroom-animations.js"></script>
   <script src="../../assets/js/lesson-layout.js"></script>
-<script src="../../assets/js/lesson-print-button.js"></script>
-<script src="../../assets/js/photo-lightbox.js"></script>
-<script src="../../assets/js/video-embed.js"></script>
-<script src="../../assets/js/theme-registry.js"></script>
-<script src="../../assets/js/nav-mobile.js"></script>
+  <script src="../../assets/js/lesson-print-button.js"></script>
+  <script src="../../assets/js/photo-lightbox.js"></script>
+  <script src="../../assets/js/video-embed.js"></script>
+  <script src="../../assets/js/theme-registry.js"></script>
+  <script src="../../assets/js/nav-mobile.js"></script>
 </body>
 </html>

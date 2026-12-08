@@ -3,202 +3,19 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Stage Lighting Design Lab · Mr. Scandrett's ClassroomOS</title>
+  <title>Stage Lighting Design Lab · Technical Elements</title>
   <link rel="icon" type="image/svg+xml" href="../../../assets/images/favicon.svg" />
-  <meta name="description" content="Light a virtual stage: mix RGB washes, aim front, side, and back light at a performer, build cues, and play back your own lighting design." />
+  <meta name="description" content="Light a 3D proscenium theatre stage in real time: sculpt performers with 14 channels, mix colors on a 2D rainbow picker, project gobos with soft shadows, switch 3D scenery sets, record cues, and send your stack to your Cue Sheet." />
   <link rel="stylesheet" href="../../../assets/css/classroom-home.css" />
-  <link rel="stylesheet" href="../../../assets/css/lesson-layout.css" />
-  <style>
-    body { background: #08070c; color: #eae6f2; margin: 0; overflow-x: hidden; }
-
-    /* ── Topbar ── */
-    .lx-topbar {
-      position: sticky; top: 0; z-index: 40;
-      backdrop-filter: blur(14px);
-      background: rgba(10, 9, 16, 0.94);
-      border-bottom: 1px solid rgba(168, 120, 240, 0.24);
-    }
-    .lx-topbar-inner {
-      width: min(1440px, calc(100% - 2rem));
-      margin: 0 auto; min-height: 48px;
-      display: flex; align-items: center; justify-content: space-between; gap: 1rem;
-    }
-    .lx-topbar a { color: #b48ef0; text-decoration: none; font-size: 0.82rem; }
-    .lx-topbar a:hover { color: #fff; }
-    .lx-topbar-title { font-size: 0.9rem; font-weight: 700; color: #ece4fa; }
-
-    /* ── Hero ── */
-    .lx-hero { padding: 0.8rem 1.5rem 0.5rem; text-align: center; max-width: 740px; margin: 0 auto; }
-    .lx-hero h1 { font-size: clamp(1.4rem, 3.2vw, 2rem); font-weight: 800; color: #fff; margin: 0 0 0.4rem; }
-    .lx-hero p { font-size: 0.86rem; color: rgba(234, 230, 242, 0.66); margin: 0; line-height: 1.55; }
-
-    .lx-wrap { padding: 0 1.1rem 1rem; max-width: 1440px; margin: 0 auto; }
-
-    /* ── Stage canvas ── */
-    .stage-outer {
-      position: relative;
-      border-radius: 18px; overflow: hidden;
-      background: #05050a;
-      aspect-ratio: 16/9;
-      max-height: calc(100dvh - 210px);
-      border: 1px solid rgba(168, 120, 240, 0.18);
-      box-shadow: 0 0 60px rgba(110, 70, 190, 0.12), inset 0 0 40px rgba(0,0,0,0.55);
-      margin: 0 auto;
-    }
-    #lx-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-    .stage-badge {
-      position: absolute; top: 12px; left: 14px; z-index: 3;
-      background: rgba(8, 6, 14, 0.78); backdrop-filter: blur(8px);
-      border: 1px solid rgba(168, 120, 240, 0.35);
-      border-radius: 999px; padding: 5px 14px;
-      font-size: 0.74rem; font-weight: 700; letter-spacing: 0.04em; color: #c9aaf5;
-    }
-    .stage-readout {
-      position: absolute; right: 14px; bottom: 12px; z-index: 3; max-width: min(440px, calc(100% - 28px));
-      background: rgba(8, 6, 14, 0.82); backdrop-filter: blur(8px);
-      border: 1px solid rgba(168, 120, 240, 0.28); border-radius: 11px; padding: 7px 10px;
-      font-size: 0.72rem; line-height: 1.4; color: rgba(234,230,242,0.82); text-align: right;
-    }
-    .stage-readout strong { color: #fff; }
-
-    /* ── Control cards ── */
-    .lx-card {
-      background: rgba(14, 12, 22, 0.75);
-      border: 1px solid rgba(168, 120, 240, 0.16);
-      border-radius: 15px; padding: 1rem 1.1rem; margin-bottom: 0.85rem;
-    }
-    .lx-card:last-child { margin-bottom: 0; }
-    .lx-card h3 {
-      font-size: 0.7rem; font-weight: 800; letter-spacing: 0.08em;
-      color: rgba(190, 165, 230, 0.55); text-transform: uppercase; margin: 0 0 0.85rem;
-    }
-
-    .board-grid { display: grid; grid-template-columns: 1fr; gap: 0.85rem; margin-top: 0.85rem; }
-    @media (min-width: 900px) { .board-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
-
-    /* Fixture selector */
-    .fixture-row { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 6px; margin-bottom: 0.9rem; }
-    .fx-btn {
-      border: 1px solid rgba(160,140,200,0.25); border-radius: 11px;
-      background: rgba(10, 8, 18, 0.7); color: #d8ccf0;
-      padding: 8px 4px; font-size: 0.66rem; font-weight: 800; cursor: pointer;
-      display: flex; flex-direction: column; align-items: center; gap: 4px;
-      transition: border-color 0.2s, background 0.2s;
-    }
-    .fx-btn .fx-ico { font-size: 1.05rem; line-height: 1; }
-    .fx-btn:hover { border-color: rgba(180,142,240,0.55); }
-    .fx-btn.active { border-color: #b48ef0; background: rgba(52, 36, 84, 0.65); color: #fff; }
-    .fx-swatch { width: 100%; height: 6px; border-radius: 99px; background: #333; }
-    .fx-btn .fx-onoff { font-size: 0.55rem; letter-spacing: 0.05em; color: rgba(200,180,240,0.5); }
-
-    .ctl-row { margin-bottom: 0.75rem; }
-    .ctl-row:last-child { margin-bottom: 0; }
-    .ctl-label { display: flex; justify-content: space-between; align-items: baseline; font-size: 0.72rem; font-weight: 700; color: rgba(234,230,242,0.75); margin-bottom: 5px; }
-    .ctl-label output { font-variant-numeric: tabular-nums; font-size: 0.72rem; }
-    .ctl-row input[type="range"] { width: 100%; }
-    #s-r { accent-color: #f05050; } #s-g { accent-color: #40c860; } #s-b { accent-color: #4880f0; }
-    #s-int, #s-mast { accent-color: #b48ef0; }
-
-    .mix-preview {
-      display: flex; align-items: center; gap: 10px; margin-top: 0.7rem;
-      background: rgba(8,6,14,0.7); border: 1px solid rgba(160,140,200,0.2);
-      border-radius: 11px; padding: 8px 12px;
-    }
-    .mix-chip { width: 42px; height: 42px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.18); flex-shrink: 0; }
-    .mix-text { font-size: 0.72rem; line-height: 1.45; color: rgba(234,230,242,0.72); }
-    .mix-text strong { color: #fff; }
-
-    .onoff-btn {
-      width: 100%; margin-top: 0.6rem;
-      border: 1px solid rgba(160,140,200,0.3); border-radius: 999px;
-      background: rgba(10,8,18,0.7); color: #d8ccf0;
-      padding: 7px 0; font-size: 0.72rem; font-weight: 800; cursor: pointer;
-    }
-    .onoff-btn.on { background: linear-gradient(180deg, #7a52c8, #5636a0); border-color: transparent; color: #fff; }
-
-    /* Presets */
-    .preset-grid { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 6px; }
-    @media (max-width: 640px) { .preset-grid { grid-template-columns: repeat(2, minmax(0,1fr)); } }
-    .preset-btn {
-      border: 1px solid rgba(160,140,200,0.22); border-radius: 11px;
-      background: rgba(10,8,18,0.7); color: #e4dcf5;
-      padding: 8px 4px 7px; font-size: 0.62rem; font-weight: 800; cursor: pointer; line-height: 1.3;
-      display: flex; flex-direction: column; align-items: center; gap: 5px;
-      transition: border-color 0.2s, transform 0.15s;
-    }
-    .preset-btn:hover { border-color: rgba(180,142,240,0.6); transform: translateY(-1px); }
-    .preset-dot { width: 22px; height: 12px; border-radius: 99px; border: 1px solid rgba(255,255,255,0.2); }
-
-    /* Cue list */
-    .cue-actions { display: flex; gap: 8px; margin-bottom: 0.7rem; }
-    .cue-btn {
-      border: none; border-radius: 999px; padding: 8px 16px;
-      font-size: 0.74rem; font-weight: 800; letter-spacing: 0.03em; cursor: pointer;
-    }
-    .cue-btn-save { background: linear-gradient(180deg, #7a52c8, #5636a0); color: #fff; box-shadow: 0 4px 14px rgba(120, 80, 200, 0.35); }
-    .cue-btn-go { background: linear-gradient(180deg, #3fae5a, #237a3c); color: #fff; box-shadow: 0 4px 14px rgba(45, 150, 80, 0.35); flex: 1; }
-    .cue-btn:disabled { opacity: 0.4; cursor: default; box-shadow: none; }
-    .cue-btn:not(:disabled):hover { filter: brightness(1.12); }
-    .cue-list { display: flex; flex-direction: column; gap: 5px; }
-    .cue-item {
-      display: flex; align-items: center; gap: 9px;
-      background: rgba(8,6,14,0.7); border: 1px solid rgba(160,140,200,0.18);
-      border-radius: 10px; padding: 6px 9px;
-    }
-    .cue-item.live { border-color: #4cc060; box-shadow: 0 0 12px rgba(70,190,95,0.2); }
-    .cue-item.standby { border-color: #eec83a; }
-    .cue-num { font-size: 0.68rem; font-weight: 800; color: #b48ef0; width: 46px; flex-shrink: 0; white-space: nowrap; }
-    .cue-fade-input { width: 3.6rem; flex-shrink: 0; background: rgba(8,6,14,0.7); border: 1px solid rgba(160,140,200,0.3); border-radius: 5px; color: #eae6f2; font-size: 0.7rem; padding: 2px 4px; }
-    .cue-send-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 0.7rem; }
-    .cue-send-row button { border: 1px solid rgba(180,142,240,0.45); background: rgba(120,80,200,0.15); color: #eae6f2; border-radius: 8px; padding: 6px 10px; font: inherit; font-size: 0.72rem; font-weight: 700; cursor: pointer; }
-    .cue-send-row button:disabled { opacity: 0.45; cursor: default; }
-    #cue-send-status { font-size: 0.7rem; color: rgba(220,205,250,0.85); }
-    #cue-send-status a { color: #f5c36a; }
-    .cue-chips { display: flex; gap: 3px; flex-shrink: 0; }
-    .cue-chip { width: 13px; height: 13px; border-radius: 4px; border: 1px solid rgba(255,255,255,0.18); }
-    .cue-name-input {
-      flex: 1; min-width: 0; background: transparent; border: none; color: #eae6f2;
-      font-size: 0.72rem; font-weight: 600; padding: 2px 4px; border-radius: 5px;
-    }
-    .cue-name-input:focus { background: rgba(120,80,200,0.15); outline: 1px solid rgba(180,142,240,0.5); }
-    .cue-del {
-      border: none; background: transparent; color: rgba(255,120,100,0.6);
-      cursor: pointer; font-size: 0.85rem; padding: 2px 5px; border-radius: 5px; flex-shrink: 0;
-    }
-    .cue-del:hover { color: #ff7860; background: rgba(255,90,60,0.12); }
-    .cue-empty { font-size: 0.72rem; color: rgba(200,180,240,0.75); line-height: 1.5; }
-    .cue-status { font-size: 0.68rem; color: rgba(200,180,240,0.8); margin-top: 0.55rem; }
-    .design-read { border-left: 3px solid #b48ef0; padding-left: 0.75rem; }
-    .design-read p { font-size: 0.76rem; color: rgba(234,230,242,0.73); line-height: 1.5; margin: 0; }
-    .design-read strong { color: #fff; }
-    button:focus-visible, input:focus-visible { outline: 3px solid #f2ce68; outline-offset: 3px; }
-
-    /* Guide info cards */
-    .info-row { display: grid; grid-template-columns: 1fr; gap: 0.7rem; }
-    .info-card { background: rgba(14,12,22,0.75); border: 1px solid rgba(168,120,240,0.14); border-radius: 13px; padding: 1rem; }
-    .info-card h4 { font-size: 0.8rem; font-weight: 700; color: #b48ef0; margin: 0 0 0.4rem; }
-    .info-card p  { font-size: 0.77rem; color: rgba(234,230,242,0.66); margin: 0 0 0.4rem; line-height: 1.55; }
-    .info-card p:last-child { margin-bottom: 0; }
-
-    /* ── ll-panel theming ── */
-    .ll-viewport {
-      --ll-panel-bg:      rgba(10, 8, 16, 0.97);
-      --ll-panel-border:  rgba(168, 120, 240, 0.22);
-      --ll-tab-color:     rgba(190, 165, 230, 0.6);
-      --ll-tab-active-bg: rgba(168, 120, 240, 0.18);
-      --ll-tab-active:    #b48ef0;
-      --ll-toggle-bg:     rgba(10, 8, 16, 0.97);
-    }
-    @media (max-width: 640px) {
-      .stage-readout { font-size: 0.64rem; padding: 5px 8px; }
-      .stage-badge { top: 8px; left: 8px; padding: 4px 9px; }
-    }
-    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; } }
-  </style>
+  <link rel="stylesheet" href="../../../assets/css/lessons/technical-elements.css" />
+  <link rel="stylesheet" href="../../../assets/css/creation-app.css" />
+  <link rel="stylesheet" href="../../../assets/css/lesson-print.css" media="print" />
+  <link rel="stylesheet" href="../../../assets/css/components/photo-gallery.css" />
+  <link rel="stylesheet" href="../../../assets/css/lessons/stage-lighting-design-lab.css" />
 </head>
-<body>
-<a class="skip-link" href="#main-content">Skip to content</a>
-<div class="ll-viewport ll-dark">
+<body class="te-page lx-page">
+  <a class="skip-link" href="#main-content">Skip to content</a>
+
   <header class="site-header">
     <div class="nav-wrap">
       <a class="brand" href="../../../index.html">Mr. Scandrett's ClassroomOS</a>
@@ -216,200 +33,385 @@
     </div>
   </header>
 
-
-  <nav class="lx-topbar ll-topbar">
-    <div class="lx-topbar-inner">
-      <a href="theatre-cue-sheets.html">← Theatre Cue Sheets</a>
-      <span class="lx-topbar-title">💡 Stage Lighting Design Lab · <a href="../technical-elements.html">Technical Elements</a></span>
-      <a href="dmx-patch-lab.html">Next: DMX Patching →</a>
-    </div>
+  <nav class="te-topbar lx-topbar" data-no-print aria-label="Stagecraft unit navigation">
+    <a href="theatre-cue-sheets.html">← Theatre Cue Sheets</a>
+    <a href="#lx-studio">3D Light Lab</a>
+    <a href="#lx-learn">Lesson Guide</a>
+    <a href="dmx-patch-lab.html">Next: DMX Patching →</a>
   </nav>
 
-  <div class="ll-stage" id="main-content">
+  <main id="main-content" class="te-shell lx-shell">
 
-    <div class="ll-sim">
-      <header class="lx-hero">
-        <h1>💡 Stage Lighting Design Lab</h1>
-        <p>You're at the lighting console. Mix red, green, and blue light into any color, aim it from the front, sides, or behind your performer, save every look as a cue — then press GO and run your show.</p>
+    <section id="lx-studio" class="lx-app" data-creation-app data-creation-fit data-memory-ignore data-no-print aria-labelledby="lx-app-heading">
+      <div class="lx-titlebar">
+        <h1 id="lx-app-heading">Stage Lighting Design Lab</h1>
+        <span class="lx-badge">
+          <span id="look-badge">Sculptural Contrast</span>
+          <span class="lx-fade-meter" id="fade-bar" hidden aria-hidden="true"></span>
+        </span>
+        <span class="lx-sel-summary" id="sel-summary">Ch 41 Center Special · 92%</span>
+        <div class="lx-mini-transport" role="group" aria-label="Cue playback">
+          <button type="button" id="cue-back-top" disabled title="Step standby cue back">◀</button>
+          <button type="button" class="lx-go-pill" id="cue-go-top" disabled title="Run standby cue (Space)">▶ GO</button>
+          <button type="button" id="cue-save-top" title="Record current look as a cue">＋ Cue</button>
+        </div>
+      </div>
+
+      <div class="lx-desk-primary" data-creation-primary>
+
+        <!-- 3D STAGE VIEWPORT -->
+        <div class="lx-stage-wrap" id="lx-outer">
+          <canvas id="lx-canvas" tabindex="0" role="img" aria-label="3D virtual theatre stage lit by fourteen adjustable channels."></canvas>
+
+          <div class="lx-stage-readout" id="stage-readout" aria-live="polite">
+            <strong>Sculptural Study:</strong> Directional side light wraps the cylinder and open hand while backlight casts twin shadows forward.
+          </div>
+
+          <!-- FLOATING COLOR / INTENSITY / GOBO INSPECTOR -->
+          <section class="lx-color-card" id="lx-color-card" aria-label="Color, intensity, and gobo picker">
+            <div class="lx-card-head">
+              <span class="lx-card-title" id="color-target">Ch 41 · Center Special</span>
+              <div class="lx-card-tools">
+                <button type="button" class="lx-card-mini" id="gel-toggle-btn" aria-expanded="false" aria-controls="lx-gel-drawer">Gels</button>
+                <button type="button" class="lx-card-mini" id="color-close-btn" aria-label="Hide color picker">✕</button>
+              </div>
+            </div>
+
+            <div class="lx-picker-row">
+              <div class="lx-wheel-wrap">
+                <canvas id="lx-color-wheel" width="164" height="96" role="slider" tabindex="0" aria-label="Color hue and saturation picker" aria-valuemin="0" aria-valuemax="360" aria-valuenow="42"></canvas>
+              </div>
+
+              <div class="lx-vfade">
+                <output id="v-int" for="s-int">92%</output>
+                <div class="lx-vtrack" id="lx-vtrack" title="Drag vertically to adjust intensity">
+                  <div class="lx-vfill" id="lx-vfill"></div>
+                  <div class="lx-vthumb" id="lx-vthumb"></div>
+                </div>
+                <input class="lx-sr-only" type="range" id="s-int" min="0" max="100" value="92" aria-label="Selected channel intensity" />
+              </div>
+
+              <div class="lx-gobo-col" role="group" aria-label="Gobo patterns">
+                <button type="button" class="lx-gobo-btn" data-gobo="open" aria-pressed="true" title="Open Beam (no gobo)">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="#ffffff" /></svg>
+                </button>
+                <button type="button" class="lx-gobo-btn" data-gobo="geometric" aria-pressed="false" title="Geometric Breakup Gobo">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="#181c26" stroke="#fff" stroke-width="1.5"/><path d="M5 10l7-5 7 5-3 8H8z" fill="#fff" opacity="0.85"/><path d="M4 14l16-4" stroke="#181c26" stroke-width="2.2"/></svg>
+                </button>
+                <button type="button" class="lx-gobo-btn" data-gobo="foliage" aria-pressed="false" title="Foliage Breakup Gobo">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="#181c26" stroke="#fff" stroke-width="1.5"/><circle cx="9" cy="9" r="2.2" fill="#fff"/><circle cx="15" cy="10" r="2" fill="#fff"/><circle cx="11" cy="14" r="2.3" fill="#fff"/><circle cx="15.5" cy="15" r="1.7" fill="#fff"/></svg>
+                </button>
+              </div>
+            </div>
+
+            <div class="lx-card-hint">Select channels below · drag picker to tint &amp; dim</div>
+
+            <div class="lx-gel-drawer" id="lx-gel-drawer" hidden>
+              <div class="lx-gel-grid" id="gel-grid"></div>
+              <div class="lx-extra-gobos">
+                <span>More gobos:</span>
+                <button type="button" class="lx-pill-sm" data-gobo="window" aria-pressed="false">Window</button>
+                <button type="button" class="lx-pill-sm" data-gobo="stars" aria-pressed="false">Stars</button>
+              </div>
+              <div class="lx-card-actions">
+                <button type="button" class="lx-pill-sm" id="onoff-btn">Turn Off</button>
+                <button type="button" class="lx-pill-sm" id="solo-btn" aria-pressed="false">Solo (S)</button>
+                <button type="button" class="lx-pill-sm" id="zero-sel-btn">Zero Sel</button>
+              </div>
+              <div class="lx-mix-text" id="mix-text"><strong>Warm key.</strong> Balanced amber for natural skin tone.</div>
+            </div>
+          </section>
+
+          <!-- RIGHT-EDGE SLIDE-OVER DRAWER (CUES / STAGE / LOOKS / MISSIONS) -->
+          <aside class="lx-drawer" id="lx-drawer" hidden aria-label="Console panel">
+            <div class="lx-drawer-head">
+              <h2 id="drawer-title">Cue Stack</h2>
+              <button type="button" class="lx-card-mini" id="drawer-close" aria-label="Close drawer">✕</button>
+            </div>
+
+            <!-- Cues Pane -->
+            <section class="lx-pane" id="drawer-cues" hidden aria-label="Record and view cues">
+              <div class="lx-cue-controls">
+                <button type="button" class="lx-go-pill" id="cue-go" disabled>▶ GO</button>
+                <button type="button" id="cue-back" disabled>◀ Back</button>
+                <button type="button" id="cue-save">＋ Save</button>
+                <button type="button" id="cue-update" disabled>Update</button>
+              </div>
+              <label class="lx-fade-line">
+                <span>Next cue fade time (s)</span>
+                <input type="number" id="s-fade" min="0" max="30" step="0.5" value="2.0" />
+              </label>
+              <div class="lx-cue-list" id="cue-list"></div>
+              <p class="cue-status" id="cue-status"></p>
+              <div class="lx-cue-io">
+                <button type="button" id="cue-send" disabled>📋 To Cue Sheet</button>
+                <button type="button" id="cue-export">Save</button>
+                <button type="button" id="cue-import">Open</button>
+                <button type="button" id="cue-print">Print</button>
+              </div>
+              <div id="cue-send-status" role="status"></div>
+              <input type="file" id="lx-import-file" accept=".json,application/json" hidden />
+            </section>
+
+            <!-- Stage Settings Pane -->
+            <section class="lx-pane" id="drawer-stage" hidden aria-label="Stage setting and performers">
+              <div class="lx-field">
+                <span class="lx-field-label"><span>Stage Setting</span></span>
+                <div class="lx-btn-grid" id="scene-btns">
+                  <button type="button" data-scene="sculptures" aria-pressed="true">Sculptural Study</button>
+                  <button type="button" data-scene="columns" aria-pressed="false">Classical Columns</button>
+                  <button type="button" data-scene="arches" aria-pressed="false">Timber Arches</button>
+                  <button type="button" data-scene="pirates" aria-pressed="false">Pirates Seashore</button>
+                  <button type="button" data-scene="bare" aria-pressed="false">Black Box</button>
+                </div>
+              </div>
+
+              <div class="lx-field">
+                <span class="lx-field-label"><span>Camera View</span></span>
+                <div class="lx-btn-grid" id="cam-btns">
+                  <button type="button" data-cam="audience" aria-pressed="true">Audience</button>
+                  <button type="button" data-cam="balcony" aria-pressed="false">Balcony</button>
+                  <button type="button" data-cam="orbit" aria-pressed="false">Orbit 3D</button>
+                  <button type="button" data-cam="plot" aria-pressed="false">Light Plot</button>
+                </div>
+              </div>
+
+              <div class="lx-field">
+                <span class="lx-field-label"><span>Skin Tone</span></span>
+                <div class="lx-btn-grid lx-btn-grid-3" id="skin-btns">
+                  <button type="button" data-skin="light" aria-pressed="false">Light</button>
+                  <button type="button" data-skin="medium" aria-pressed="true">Medium</button>
+                  <button type="button" data-skin="deep" aria-pressed="false">Deep</button>
+                </div>
+              </div>
+
+              <label class="lx-field">
+                <span class="lx-field-label"><span>Costume Reflectance</span></span>
+                <select id="lx-costume">
+                  <option value="neutral">Neutral Cream</option>
+                  <option value="red">Crimson Jacket</option>
+                  <option value="blue">Cobalt Coat</option>
+                  <option value="emerald">Emerald Tunic</option>
+                </select>
+              </label>
+
+              <label class="lx-field">
+                <span class="lx-field-label"><span>Atmospheric Haze</span><output id="v-haze">30%</output></span>
+                <input type="range" id="s-haze" min="0" max="100" value="30" />
+              </label>
+
+              <label class="lx-field">
+                <span class="lx-field-label"><span>Grand Master</span><output id="v-master">100%</output></span>
+                <input type="range" id="s-master" min="0" max="100" value="100" />
+              </label>
+
+              <label class="lx-field">
+                <span class="lx-field-label"><span>Performer Blocking</span><output id="v-block">Center</output></span>
+                <input type="range" id="s-block" min="-85" max="85" value="0" />
+              </label>
+            </section>
+
+            <!-- Looks Pane -->
+            <section class="lx-pane" id="drawer-looks" hidden aria-label="Lighting looks and starter shows">
+              <div class="lx-preset-grid" id="preset-grid"></div>
+              <div class="lx-shows-box">
+                <h3>Starter Cue Stacks</h3>
+                <button type="button" id="load-show-pirates">🏴‍☠️ Pirates of Penzance Act I (4 cues)</button>
+                <button type="button" id="load-show-story">🎭 Story Contrast Arc (4 cues)</button>
+              </div>
+            </section>
+
+            <!-- Missions Pane -->
+            <section class="lx-pane" id="drawer-missions" hidden aria-label="Lighting design missions">
+              <div class="lx-missions" id="mission-list"></div>
+              <button type="button" id="demo-absorption">🧪 Demo: Red Jacket + Green Light</button>
+            </section>
+          </aside>
+        </div>
+
+        <!-- RIGHT-EDGE ICON RAIL -->
+        <nav class="lx-rail" aria-label="Console tools">
+          <button type="button" class="lx-rail-btn" id="rail-color" aria-pressed="true" title="Color, Intensity &amp; Gobo Picker">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="9.5" cy="10" r="1.4" fill="currentColor"/><circle cx="14.5" cy="10" r="1.4" fill="currentColor"/><circle cx="12" cy="14.5" r="1.4" fill="currentColor"/></svg>
+            <span>Color</span>
+          </button>
+          <button type="button" class="lx-rail-btn" id="rail-cues" aria-pressed="false" title="Record &amp; View Cues">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M8 10h8M8 14h5"/></svg>
+            <span>Cues</span>
+          </button>
+          <button type="button" class="lx-rail-btn" id="rail-stage" aria-pressed="false" title="Stage Setting, Skin Tone &amp; Camera">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18h18M5 18V7l7-3 7 3v11"/><path d="M9 18v-5a3 3 0 0 1 6 0v5"/></svg>
+            <span>Stage</span>
+          </button>
+          <button type="button" class="lx-rail-btn" id="rail-looks" aria-pressed="false" title="One-Click Looks &amp; Starter Shows">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v3M5.6 5.6l2.1 2.1M3 12h3M18 12h3M16.3 7.7l2.1-2.1"/><circle cx="12" cy="13" r="4"/></svg>
+            <span>Looks</span>
+          </button>
+          <button type="button" class="lx-rail-btn" id="rail-missions" aria-pressed="false" title="Design Missions">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l3 3 8-8"/><path d="M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"/></svg>
+            <span>Goals <span class="lx-rail-badge" id="mission-pill">0/5</span></span>
+          </button>
+          <button type="button" class="lx-rail-btn" id="rail-release" title="Release Selection &amp; Solo">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M9 9l6 6M15 9l-6 6"/></svg>
+            <span>Release</span>
+          </button>
+          <button type="button" class="lx-rail-btn lx-rail-dbo" id="rail-dbo" aria-pressed="false" title="Toggle Dead Blackout (B)">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5"/></svg>
+            <span>Blackout</span>
+          </button>
+        </nav>
+
+        <!-- BOTTOM CIRCULAR CHANNEL STRIP -->
+        <div class="lx-channel-bar" id="channel-bar" role="group" aria-label="Lighting channels by hanging position"></div>
+
+      </div><!-- .lx-desk-primary -->
+    </section>
+
+    <div class="lx-lesson">
+      <header class="te-hero lx-lesson-hero" id="lx-learn" data-no-print>
+        <p class="te-kicker">Stagecraft &amp; Lighting Design · Grades 7–12 · 1–2 class periods</p>
+        <h2>How Light Sculpting, Color, and Timing Tell the Story</h2>
+        <p>A theatrical lighting rig does more than turn the room bright. By balancing color temperature, beam direction, real shadows, gobo texture, and cue timing across the stage, the Lighting Designer shapes three-dimensional space and guides where the audience looks.</p>
       </header>
 
-      <div class="lx-wrap">
-
-        <div class="stage-outer" id="lx-outer">
-          <canvas id="lx-canvas" role="img" aria-label="Virtual stage showing one performer and the effect of four adjustable stage lights."></canvas>
-          <span class="stage-badge" id="look-badge">🎭 Design your first look</span>
-          <div class="stage-readout" id="stage-readout" aria-live="polite"><strong>Start with a prediction:</strong> What will happen if you turn off front light and raise back light?</div>
+      <section class="te-card" data-no-print aria-labelledby="principles-h">
+        <h2 id="principles-h">Five Principles Behind the 3D Console</h2>
+        <div class="lx-teach-grid">
+          <article class="lx-teach-item">
+            <h3>1. McCandless 45° Warm / Cool Key &amp; Fill</h3>
+            <p>In 1932, Stanley McCandless showed that a single center front light (Ch <strong>02</strong>) flattens facial features. Hang two front instruments <strong>45° above and 45° stage right/left</strong> (Ch <strong>01</strong> &amp; <strong>03</strong>)—one <strong>warm key</strong> and one <strong>cool fill</strong>—to sculpt natural three-dimensional depth.</p>
+          </article>
+          <article class="lx-teach-item">
+            <h3>2. Additive Light vs. Subtractive Costumes</h3>
+            <p>Stage lights mix <strong>additively</strong> toward white, while fabric pigments mix <strong>subtractively</strong>. Open <strong>Stage</strong> → set Costume to <strong>Crimson Jacket</strong> → test pure green light (or click the Demo in <strong>Goals</strong>) to watch the fabric turn muddy dark brown because it absorbs green wavelengths.</p>
+          </article>
+          <article class="lx-teach-item">
+            <h3>3. Direction &amp; Real Shadows Carve Space</h3>
+            <p><strong>Backlight</strong> (Ch <strong>31</strong>) lifts performers off the cyclorama and throws dramatic shadows downstage toward the audience. <strong>Side Booms</strong> (Ch <strong>21</strong> &amp; <strong>22</strong>) carve dancers and architecture from the wings without flooding the background.</p>
+          </article>
+          <article class="lx-teach-item">
+            <h3>4. Gobos, Cycloramas &amp; Atmospheric Haze</h3>
+            <p>Select <strong>High Sides</strong> (<strong>11</strong>/<strong>12</strong>) or <strong>Specials</strong> (<strong>41</strong>/<strong>42</strong>) and click a circular gobo icon to project crisp texture across floor and scenery. Split <strong>Cyclorama Top</strong> (<strong>51</strong>) and <strong>Bottom</strong> (<strong>52</strong>) into two colors to paint realistic sunrise or sunset skies.</p>
+          </article>
+          <article class="lx-teach-item">
+            <h3>5. Cues, Fade Times &amp; the Prompt Book</h3>
+            <p>Save every look into <strong>Cues</strong> with its own fade duration, fire transitions with <kbd>Space</kbd> or <strong>▶ GO</strong>, and click <strong>To Cue Sheet</strong> to send your LX stack straight into your <a href="theatre-cue-sheets.html">Theatre Cue Sheet</a>.</p>
+          </article>
         </div>
+      </section>
 
-        <div class="board-grid">
-
-          <div class="lx-card">
-            <h3>💡 Fixtures — pick a light, then mix its color</h3>
-            <div class="fixture-row" id="fixture-row"></div>
-            <div class="ctl-row">
-              <div class="ctl-label"><span style="color:#ff8a80">Red</span><output id="v-r">255</output></div>
-              <input type="range" id="s-r" min="0" max="255" value="255" aria-label="Red level for the selected light" />
-            </div>
-            <div class="ctl-row">
-              <div class="ctl-label"><span style="color:#8ae09a">Green</span><output id="v-g">180</output></div>
-              <input type="range" id="s-g" min="0" max="255" value="180" aria-label="Green level for the selected light" />
-            </div>
-            <div class="ctl-row">
-              <div class="ctl-label"><span style="color:#90b4ff">Blue</span><output id="v-b">80</output></div>
-              <input type="range" id="s-b" min="0" max="255" value="80" aria-label="Blue level for the selected light" />
-            </div>
-            <div class="ctl-row">
-              <div class="ctl-label"><span>Fixture intensity</span><output id="v-int">80%</output></div>
-              <input type="range" id="s-int" min="0" max="100" value="80" aria-label="Intensity of the selected light" />
-            </div>
-            <button class="onoff-btn" id="onoff-btn" type="button">Turn Fixture Off</button>
-            <div class="mix-preview">
-              <div class="mix-chip" id="mix-chip"></div>
-              <div class="mix-text" id="mix-text"><strong>Warm amber.</strong> High red, medium green, low blue — the classic "warm" stage wash.</div>
-            </div>
-          </div>
-
-          <div>
-            <div class="lx-card">
-              <h3>🎨 Looks — one-click starting points</h3>
-              <div class="preset-grid" id="preset-grid"></div>
-            </div>
-            <div class="lx-card">
-              <h3>🎬 Cue Stack — save looks, then run the show</h3>
-              <div class="ctl-row">
-                <div class="ctl-label"><span>Fade time for the next saved cue</span><output id="v-fade">2.0 s</output></div>
-                <input type="range" id="s-fade" min="0" max="8" step="0.5" value="2" aria-label="Cue fade time in seconds" />
-              </div>
-              <div class="cue-actions">
-                <button class="cue-btn cue-btn-save" id="cue-save" type="button">＋ Save Look as Cue</button>
-                <button class="cue-btn cue-btn-go" id="cue-go" type="button" disabled>▶ GO</button>
-              </div>
-              <div class="cue-list" id="cue-list"><div class="cue-empty">No cues yet. Design a look above, then save it. Save two or more and the GO button will fade between them — exactly how a real show runs.</div></div>
-              <div class="cue-status" id="cue-status"></div>
-              <div class="cue-send-row"><button type="button" id="cue-send" disabled>📋 Send cues to my Cue Sheet</button><span id="cue-send-status" role="status"></span></div>
-            </div>
-            <div class="lx-card design-read" aria-live="polite">
-              <h3>Designer’s Read</h3>
-              <p id="design-read"><strong>Observe:</strong> Front light is doing the storytelling work now. Add a side fixture, then compare the performer’s shape.</p>
-            </div>
-          </div>
-
-        </div><!-- .board-grid -->
-
-        <div class="lx-card" style="margin-top:1rem;">
-          <h3>📐 Pre-Production Lighting Craft: McCandless Angles, Fixtures &amp; DMX Patching</h3>
-          <div class="info-row" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:0.75rem;">
-            <div class="info-card">
-              <h4>1. The McCandless 45° Method (1932)</h4>
-              <p>Stanley McCandless showed that a single dead-center front light flattens an actor’s face, while a steep 90° top light casts hollow eye-socket shadows. Hang <strong>two front lights at 45° above and 45° left/right</strong> of each acting area—one <strong>warm key</strong> (e.g., R02 Bastard Amber) and one <strong>cool fill</strong> (e.g., L201 Steel Blue)—to sculpt natural 3D faces.</p>
-            </div>
-            <div class="info-card">
-              <h4>2. Four Stage Fixture Families</h4>
-              <p><strong>ERS / Leko (Ellipsoidal):</strong> Sharp beam, 4 framing shutters to cut spill off the pit/arch, and a slot for metal or glass <em>gobos</em>.<br>
-              <strong>Fresnel:</strong> Stepped lens with a soft, blendable edge and rotatable <em>barn doors</em>.<br>
-              <strong>PAR / LED Wash:</strong> Punchy, saturated color washes for musical numbers.<br>
-              <strong>Cyc / Strip Light:</strong> Asymmetric flood banks for the upstage sky drop.</p>
-            </div>
-            <div class="info-card">
-              <h4>3. Light Plot, Hang, Focus &amp; DMX512</h4>
-              <p>In pre-production, the Lighting Designer drafts a scaled <strong>Light Plot</strong> and <strong>Instrument Schedule</strong> listing every fixture’s electric pipe (<em>FOH Cove</em>, <em>1st Electric</em>), unit number, lens angle, gel, <strong>control channel</strong>, and <strong>DMX512 address</strong> (512 channels per universe; an RGBW LED fixture uses 4+ consecutive addresses). Patch a full rig in the <a href="dmx-patch-lab.html" style="color:#f59e0b;">DMX Patch Lab</a>.</p>
-            </div>
-            <div class="info-card">
-              <h4>4. Connect to Ground Plan &amp; Cue Sheet</h4>
-              <p>Match your lighting specials to the exact acting areas on your <a href="stage-plotting.html" style="color:#f59e0b;">Stage Plot</a> (such as the R.C. rocky arch in <em>The Pirates of Penzance</em>), then record every saved cue number and fade time into your <a href="theatre-cue-sheets.html" style="color:#f59e0b;">Theatre Cue Sheet</a>.</p>
-            </div>
-          </div>
+      <section class="te-card" data-no-print aria-labelledby="craft-h">
+        <h2 id="craft-h">Pre-Production Craft: Fixtures, Light Plot &amp; DMX512</h2>
+        <div class="lx-teach-grid">
+          <article class="lx-teach-item">
+            <h3>Console Channel Groups</h3>
+            <p><strong>Front (01–03):</strong> 26° ERS / Leko key &amp; fill.<br>
+            <strong>High Sides (11–12) &amp; Side Booms (21–22):</strong> Sculptural wing lighting.<br>
+            <strong>Backlight (31–32) &amp; Specials (41–42):</strong> Rim separation and projective gobo breakup.<br>
+            <strong>Cyclorama (51–52) &amp; Footlight (61):</strong> Dual-zone sky drop and downstage apron uplight.</p>
+          </article>
+          <article class="lx-teach-item">
+            <h3>Inspecting in 3D &amp; Top-Down Light Plot</h3>
+            <p>Open <strong>Stage</strong> on the right icon rail to switch between <strong>Audience</strong>, <strong>Balcony</strong>, interactive <strong>Orbit 3D</strong>, and top-down <strong>Light Plot</strong> cameras—plus 5 sets including <em>Sculptural Study</em>, <em>Classical Columns</em>, <em>Timber Arches</em>, and <em>Pirates Seashore</em>.</p>
+          </article>
+          <article class="lx-teach-item">
+            <h3>Patching Channels &amp; DMX512</h3>
+            <p>Each RGB+Intensity fixture consumes 4 consecutive DMX512 addresses (DMX 001–056 across this 14-channel rig). Practice resolving address collisions in the <a href="dmx-patch-lab.html">DMX Patch Lab</a>, lay out acting areas in <a href="stage-plotting.html">Stage Plotting</a>, and prevent stage spill on screens in <a href="projection-throw-ratio-lab.html">Projection Throw Ratio</a>.</p>
+          </article>
         </div>
+      </section>
 
-      </div><!-- .lx-wrap -->
-    </div><!-- .ll-sim -->
-
-    <aside class="ll-panel" aria-hidden="true">
-      <div class="ll-panel-head">
-        <div class="ll-tabs">
-          <button class="ll-tab" aria-selected="true"  data-pane="lx-pane-guide">Guide</button>
-          <button class="ll-tab" aria-selected="false" data-pane="lx-pane-teacher">Design Briefs</button>
+      <section class="te-card" data-no-print aria-labelledby="lx-gallery-h">
+        <h2 id="lx-gallery-h">Real Theatres &amp; Lighting Consoles</h2>
+        <p>Compare the 3D virtual light lab above with real theatre rigs and control booths. Click any photo to enlarge it for class discussion.</p>
+        <div class="pg-grid">
+          <figure class="pg-card" data-zoomable data-lightbox-group="lighting-lab">
+            <img src="../../../assets/images/lessons/stage-plotting/royal-alexandra-stage.jpg" alt="The stage of the Royal Alexandra Theatre in Toronto seen from a high balcony, with a small set of furniture lit in cool blue" loading="lazy" />
+            <figcaption><strong>Cool wash on a real proscenium stage</strong><span>From the balcony of Toronto’s Royal Alexandra Theatre, notice how blue side and back washes define the furniture and black masking legs while keeping the edges of the stage dark.</span>
+              <span class="pg-credit" data-no-glossary>Mack Male · CC BY-SA 2.0 · <a href="https://commons.wikimedia.org/wiki/File:Royal_Alexandra_Stage.jpg" target="_blank" rel="noopener">Wikimedia Commons ↗</a></span></figcaption>
+          </figure>
+          <figure class="pg-card" data-zoomable data-lightbox-group="lighting-lab">
+            <img src="../../../assets/images/lessons/theatre-cue-sheets/napier-lighting-controller-1920.jpg" alt="A tall black theatre lighting controller from about 1920 with rows of metal levers" loading="lazy" />
+            <figcaption><strong>1920s resistance dimmer board</strong><span>Before computerized cues, crew pulled physical metal levers wired directly to each circuit. A slow sunset crossfade required multiple operators moving interlocking handles in unison.</span>
+              <span class="pg-credit" data-no-glossary>Daderot, Faraday Museum of Technology, Napier · CC0 · <a href="https://commons.wikimedia.org/wiki/File:Theatre_Lights_Controller%2C_installed_in_the_Municipal_Theatre_c._1920_-_Faraday_Museum_of_Technology_-_Napier%2C_NZ_-_DSC05419.jpg" target="_blank" rel="noopener">Wikimedia Commons ↗</a></span></figcaption>
+          </figure>
+          <figure class="pg-card" data-zoomable data-lightbox-group="lighting-lab">
+            <img src="../../../assets/images/lessons/theatre-cue-sheets/etc-ion-xe20-console.jpg" alt="An ETC Ion XE 20 lighting console with faders, buttons and two screens in an auditorium control booth" loading="lazy" />
+            <figcaption><strong>Modern booth console (ETC Ion XE 20)</strong><span>Today’s consoles store hundreds of cues with per-channel RGB levels, gobo parameters, and fade times—all fired with one press of the GO button.</span>
+              <span class="pg-credit" data-no-glossary>Masonvanmeurs · CC BY-SA 4.0 · <a href="https://commons.wikimedia.org/wiki/File:ETC_Ion_XE20.jpg" target="_blank" rel="noopener">Wikimedia Commons ↗</a></span></figcaption>
+          </figure>
         </div>
-        <button class="ll-panel-close" aria-label="Close panel">&#x2715;</button>
-      </div>
-      <div class="ll-panel-body">
+      </section>
 
-        <div class="ll-pane ll-active" id="lx-pane-guide">
-          <div class="lx-card" style="margin-bottom:1rem">
-            <h3>Lighting Design Essentials</h3>
-            <div class="info-row">
-              <div class="info-card">
-                <h4>🔴🟢🔵 Light Adds Up</h4>
-                <p>Stage lights mix <em>additively</em> — the opposite of paint. Red + green light makes <strong>yellow</strong>, green + blue makes <strong>cyan</strong>, red + blue makes <strong>magenta</strong>, and all three at full power make <strong>white</strong>. Try it on the sliders: start at zero and build colors up.</p>
-              </div>
-              <div class="info-card">
-                <h4>🔥❄️ Warm vs. Cool</h4>
-                <p>When a director asks for a "warm" scene, they mean amber, gold, and soft pink — colors that read as sunlight, candlelight, comfort, and energy. "Cool" means blues and lavenders — night, moonlight, sadness, distance. The same set can feel like a summer afternoon or a lonely midnight with nothing changed but the color of the light.</p>
-              </div>
-              <div class="info-card">
-                <h4>🧭 Direction Tells the Story</h4>
-                <p><strong>Front light</strong> makes faces visible — necessary, but flat on its own. <strong>Side light</strong> sculpts: it carves out bodies in space, which is why dance is lit almost entirely from the sides. <strong>Back light</strong> separates the performer from the background with a rim of light — kill the front light and it becomes pure silhouette, the most dramatic look on stage.</p>
-              </div>
-              <div class="info-card">
-                <h4>🎚 Intensity Is Time of Day</h4>
-                <p>A wash at 100% feels like noon; the same color at 40% feels like evening. Brightness sets energy: full intensity for a dance number, a dim pool of light for a confession. If a scene feels wrong and the color is right, try the intensity before anything else.</p>
-              </div>
-              <div class="info-card">
-                <h4>🎬 Cues Are Storytelling</h4>
-                <p>A lighting cue is a saved "look" — every fixture's color and level — that plays back on the word <strong>GO</strong>. Shows are a stack of cues fired in order, each fade timed to the scene. A slow 5-second sunset fade and a snap blackout tell completely different stories with the same two looks.</p>
-              </div>
-            </div>
-          </div>
-        </div><!-- #lx-pane-guide -->
+      <section class="te-card" data-no-print aria-labelledby="briefs-h">
+        <h2 id="briefs-h">Production Design Briefs</h2>
+        <div class="lx-briefs-grid">
+          <article class="lx-brief-card">
+            <h3>1. Sculptural Study (Form &amp; Shadow)</h3>
+            <p>Use the default <strong>Sculptural Study</strong> set (Cube, Cone, Cylinder, Hand). Kill all front light and use <strong>Side Booms (21/22)</strong> + <strong>Backlight (31)</strong> to reveal three-dimensional curvature through highlight and shadow alone.</p>
+            <a href="#lx-studio">Open in console ↑</a>
+          </article>
+          <article class="lx-brief-card">
+            <h3>2. Classical Columns + Gobo Floor</h3>
+            <p>Switch Stage Setting to <strong>Classical Columns</strong>. Paint the cyclorama magenta/violet (<strong>51/52</strong>), project a crisp geometric gobo across the floor (<strong>42</strong>), and isolate the two performers in a bright white pool (<strong>41</strong>).</p>
+            <a href="#lx-studio">Open in console ↑</a>
+          </article>
+          <article class="lx-brief-card">
+            <h3>3. Timber Arches at Sunrise</h3>
+            <p>Switch Stage Setting to <strong>Timber Arches</strong>. Blend <strong>Cyc Top (51)</strong> violet-blue into <strong>Cyc Bottom (52)</strong> fiery orange-gold, then bring up warm <strong>Footlight (61)</strong> and center special (<strong>41</strong>).</p>
+            <a href="#lx-studio">Open in console ↑</a>
+          </article>
+          <article class="lx-brief-card">
+            <h3>4. Newsboy Dawn vs. Revolution</h3>
+            <p>Build a hopeful amber dawn cue (<em>Carrying the Banner</em>) and contrast it with a crimson-side-lit defiance cue (<em>The World Will Know</em>) using strong <strong>Backlight (31)</strong>.</p>
+            <a href="#lx-studio">Open in console ↑</a>
+          </article>
+          <article class="lx-brief-card">
+            <h3>5. Pirates of Penzance Act I</h3>
+            <p>Switch Stage Setting to <strong>Pirates Seashore</strong>. Program a coastal daylight cue, then fade into an isolated Stage-Right rocky arch special while dimming the rest of the stage by 40%.</p>
+            <a href="#lx-studio">Open in console ↑</a>
+          </article>
+          <article class="lx-brief-card">
+            <h3>6. Run &amp; Export Your Show</h3>
+            <p>Save 3+ cues with contrasting fade times, step through them with <kbd>Space</kbd>, then click <strong>To Cue Sheet</strong> in the Cues drawer to merge your LX stack into <a href="theatre-cue-sheets.html">Theatre Cue Sheets</a>.</p>
+            <a href="#lx-studio">Open in console ↑</a>
+          </article>
+        </div>
+      </section>
 
-        <div class="ll-pane" id="lx-pane-teacher">
-          <div class="lx-card" style="margin-bottom:1rem">
-            <h3>Production Design Briefs</h3>
-            <div class="info-row">
-              <div class="info-card">
-                <h4>🗞 Brief 1 — Newsboy Energy</h4>
-                <p>It's 1899 New York at dawn and the newsboys are waking up the city. Build a look that says <em>grit, hope, and hustle</em> — think warm but not cozy. Save it as a cue named "Carrying the Banner."</p>
-              </div>
-              <div class="info-card">
-                <h4>✊ Brief 2 — Revolution</h4>
-                <p>The strike begins. What RGB values say <em>defiance</em>? Design the biggest, boldest look you can, then decide: does the back light make them heroes or shadows? Save it as "The World Will Know."</p>
-              </div>
-              <div class="info-card">
-                <h4>🍫 Brief 3 — Pure Imagination</h4>
-                <p>Now flip worlds completely: the gates of the Chocolate Factory swing open. Candy-colored, saturated, magical — nothing that could ever appear in 1899 New York. Save it as "The Factory Reveal."</p>
-              </div>
-              <div class="info-card">
-                <h4>🏚 Brief 4 — The Bucket Shack</h4>
-                <p>Poverty, cold, and love in a broken little house. How <em>little</em> color can still be beautiful? Dim, grey-blue, one fixture doing most of the work. Save it as "Bucket Shack," then GO between it and "The Factory Reveal" — that contrast is the whole show.</p>
-              </div>
-              <div class="info-card">
-                <h4>🌇 Brief 5 — Run Your Show</h4>
-                <p>Put all four cues in order and press GO through the sequence. Watch the fades: does each transition serve the story? The audience watches the changes as well as the looks, so the <em>fades between cues</em> are part of the design.</p>
-              </div>
-            </div>
-          </div>
-        </div><!-- #lx-pane-teacher -->
+      <section class="lx-print-summary" id="lx-print-summary" aria-labelledby="print-summary-h">
+        <h2 id="print-summary-h">Lighting Instrument Schedule &amp; Cue Stack</h2>
+        <p>Print this page to submit your 14-channel DMX instrument schedule and programmed cue stack.</p>
+        <h3>Instrument Schedule (Current Rig State)</h3>
+        <div class="lx-print-table-wrap">
+          <table class="lx-print-table">
+            <thead>
+              <tr><th scope="col">Ch</th><th scope="col">Instrument</th><th scope="col">Group</th><th scope="col">DMX Address</th><th scope="col">Color (RGB)</th><th scope="col">Level</th></tr>
+            </thead>
+            <tbody id="print-instrument-rows"></tbody>
+          </table>
+        </div>
+        <h3>Programmed Cue Stack</h3>
+        <div class="lx-print-table-wrap">
+          <table class="lx-print-table">
+            <thead>
+              <tr><th scope="col">Cue</th><th scope="col">Label</th><th scope="col">Fade (s)</th><th scope="col">Active Channels &amp; Levels</th></tr>
+            </thead>
+            <tbody id="print-cue-rows"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
 
-      </div><!-- .ll-panel-body -->
-    </aside><!-- .ll-panel -->
+  </main>
 
-    <button class="ll-open-btn" aria-label="Open panel">
-      <span class="ll-open-dot"></span>
-      <span class="ll-open-dot"></span>
-      <span class="ll-open-dot"></span>
-    </button>
-
-  </div><!-- .ll-stage -->
-
-</div><!-- .ll-viewport -->
-
-<script src="../../../assets/js/sim-kit.js"></script>
-<script src="../../../assets/js/lessons/stage-lighting-design-lab.js"></script>
-<script src="../../../assets/js/classroom-animations.js"></script>
-<script src="../../../assets/js/lesson-layout.js"></script>
-<script src="../../../assets/js/lesson-print-button.js"></script>
-
-<script src="../../../assets/js/theme-registry.js"></script>
-<script src="../../../assets/js/nav-mobile.js"></script>
+  <script src="../../../assets/js/sim-kit.js"></script>
+  <script src="../../../assets/js/creation-app.js"></script>
+  <script src="../../../assets/js/photo-lightbox.js"></script>
+  <script type="module" src="../../../assets/js/lessons/stage-lighting-design-lab.js"></script>
+  <script src="../../../assets/js/classroom-animations.js"></script>
+  <script src="../../../assets/js/lesson-print-button.js"></script>
+  <script src="../../../assets/js/theme-registry.js"></script>
+  <script src="../../../assets/js/nav-mobile.js"></script>
 </body>
 </html>
