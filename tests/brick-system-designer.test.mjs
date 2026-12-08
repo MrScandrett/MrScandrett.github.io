@@ -8,24 +8,32 @@ import {
   buildPartsList,
   canPlace,
   createProject,
+  duplicateSelectedBricks,
   findLandingY,
   findLandingYFromSurface,
   getPartFootprint,
   mirrorBrickPlacement,
+  moveSelectedBricks,
   occupiedCells,
   parseProject,
   partsListToCsv,
   planKitBags,
+  resizeProjectGrid,
+  rotateSelectedBricks,
   serializeProject,
   supportReport,
 } from '../assets/js/brick-studio/brick-model.mjs';
 import {
+  PRINT_PRINTERS,
   buildAssembledModelBodies,
   buildBrickPrintSoup,
   buildCalibrationTemplate,
   buildCompleteKitZip,
   buildPlateBodies,
   buildSprueKit,
+  countShells,
+  inspectMeshDiagnostics,
+  isManifoldActive,
   packPrintPlates,
 } from '../assets/js/brick-studio/brick-print-templates.mjs';
 import { bounds, edgeReport, readBinaryStl, signedVolume, write3mf, writeBinaryStl, writeGlb } from '../assets/js/fab-io.mjs';
@@ -125,12 +133,16 @@ test('kit bagging covers every brick once and phase strategy has zero order conf
   }
 });
 
-test('every catalog brick builds a watertight outward-wound Z-up mesh on Z = 0', () => {
+test('every catalog brick builds a watertight single-shell outward-wound Z-up mesh on Z = 0', () => {
+  assert.equal(isManifoldActive(), true);
+  assert.deepEqual(PRINT_PRINTERS['makerbot-sketch-large'].build, { x: 220, y: 200, z: 250 });
+
   for (const part of PARTS) {
     for (const underside of ['hollow', 'solid']) {
       const soup = buildBrickPrintSoup(part.id, { clearance: 0.15, scale: 1, underside });
       const rep = edgeReport(soup);
       assert.equal(rep.watertight, true, `${part.id} (${underside}) not watertight: ${JSON.stringify(rep)}`);
+      assert.equal(countShells(soup), 1, `${part.id} (${underside}) must be a single unified CSG shell`);
       assert.ok(signedVolume(soup) > 0, `${part.id} (${underside}) must have positive signed volume`);
       const b = bounds(soup);
       assert.ok(Math.abs(b.min[2]) < 1e-4, `${part.id} (${underside}) must rest on Z = 0, got ${b.min[2]}`);
@@ -138,19 +150,26 @@ test('every catalog brick builds a watertight outward-wound Z-up mesh on Z = 0',
   }
 });
 
-test('calibration strip, packed plates, sprue kit, assembled model, and complete ZIP export cleanly', () => {
-  const calib = buildCalibrationTemplate({ clearance: 0.15 });
+test('calibration strip, packed plates, sprue kit, fused assembled model, and complete ZIP export cleanly', () => {
+  const calib = buildCalibrationTemplate({ clearance: 0.15, printerKey: 'makerbot-sketch-large' });
   assert.equal(edgeReport(calib.soup).watertight, true);
   assert.equal(calib.fit.fits, true);
+  // Tactile notches make Tight (1), Nominal (2), and Loose (3) caps visibly & measurably distinct
+  const cap1 = buildBrickPrintSoup('brick-1x2', { clearance: 0.15, notchCount: 1 });
+  const cap2 = buildBrickPrintSoup('brick-1x2', { clearance: 0.15, notchCount: 2 });
+  const cap3 = buildBrickPrintSoup('brick-1x2', { clearance: 0.15, notchCount: 3 });
+  assert.ok(signedVolume(cap1) > signedVolume(cap2) && signedVolume(cap2) > signedVolume(cap3));
 
   const proj = createProject('cottage');
-  const packed = packPrintPlates(proj.bricks, { printerKey: 'makerbot-sketch-large' });
+  const packed = packPrintPlates(proj.bricks, { printerKey: 'makerbot-sketch-large', forSprue: true });
   assert.ok(packed.plates.length >= 1);
   const plateBodies = buildPlateBodies(packed.plates[0], {});
   assert.equal(plateBodies.length, packed.plates[0].placements.length);
 
   const sprue = buildSprueKit(packed.plates[0], { printerKey: 'makerbot-sketch-large' });
   assert.equal(edgeReport(sprue.soup).watertight, true);
+  assert.equal(countShells(sprue.soup), 1, 'sprue sheet must be CSG-unioned into 1 single solid');
+  assert.equal(sprue.fit.fits, true);
   assert.equal(sprue.gateCount, packed.plates[0].placements.length);
 
   const stlBuf = writeBinaryStl(sprue.soup, 'Sprue Test');
@@ -162,6 +181,11 @@ test('calibration strip, packed plates, sprue kit, assembled model, and complete
   assert.equal(mf[0], 0x50);
   assert.equal(mf[1], 0x4b);
 
+  const fused = buildAssembledModelBodies(proj.bricks, { fused: true });
+  assert.equal(fused.length, 1);
+  assert.equal(edgeReport(fused[0].positions).watertight, true);
+  assert.ok(signedVolume(fused[0].positions) > 0);
+
   const glb = new Uint8Array(writeGlb(assembled));
   assert.equal(String.fromCharCode(glb[0], glb[1], glb[2], glb[3]), 'glTF');
 
@@ -171,16 +195,26 @@ test('calibration strip, packed plates, sprue kit, assembled model, and complete
   assert.equal(zip.bytes[0], 0x50);
   assert.equal(zip.bytes[1], 0x4b);
   assert.ok(zip.fileList.includes('00-calibration-test.stl'));
+  assert.ok(zip.fileList.includes('README-MakerBot-Sketch-Large.txt'));
+  assert.ok(zip.fileList.includes('assembled-display-fused.stl'));
   assert.ok(zip.fileList.includes('parts-list.csv'));
   assert.ok(zip.fileList.includes('bagging-and-build-guide.md'));
   assert.ok(zip.fileList.includes('assembly-booklet.html'));
   assert.ok(zip.fileList.includes('assembled-display-model.3mf'));
 });
 
-test('expanded catalog and clearance sensitivity behave accurately', () => {
-  assert.equal(PARTS.length, 36);
-  assert.equal(COLORS.length, 18);
+test('expanded catalog, Sketch Large minimum wall enforcement, and clearance sensitivity behave accurately', () => {
+  assert.equal(PARTS.length, 52);
+  assert.equal(COLORS.length, 26);
   assert.ok(STARTER_KITS.starfighter);
+  assert.ok(STARTER_KITS.gate);
+
+  for (const c of [0.05, 0.15, 0.25, 0.35]) {
+    const soup = buildBrickPrintSoup('brick-2x4', { clearance: c, underside: 'hollow' });
+    const diag = inspectMeshDiagnostics(soup, PRINT_PRINTERS['makerbot-sketch-large'], { clearance: c });
+    assert.equal(diag.watertight, true);
+    assert.ok(diag.minWallMm >= 0.80, `wall ${diag.minWallMm} mm must be >= 0.80 mm at clearance ${c}`);
+  }
 
   const tight = buildBrickPrintSoup('brick-1x2', { clearance: 0.1, underside: 'hollow' });
   const loose = buildBrickPrintSoup('brick-1x2', { clearance: 0.2, underside: 'hollow' });
@@ -192,6 +226,46 @@ test('expanded catalog and clearance sensitivity behave accurately', () => {
   const packed = packPrintPlates(createProject('starfighter').bricks, { printerKey: 'makerbot-sketch-large' });
   assert.ok(packed.plates[0].bedUtilizationPct > 0 && packed.plates[0].bedUtilizationPct < 100);
   assert.ok(packed.plates[0].estFilamentM > 0);
+});
+
+test('CAD selection transforms (move, rotate, duplicate, grid resize) enforce collisions and bounds', () => {
+  const proj = createProject('blank');
+  proj.bricks = [
+    { id: 1, partId: 'brick-2x4', colorId: 'red', x: 4, y: 0, z: 6, rot: 0 },
+    { id: 2, partId: 'brick-1x2', colorId: 'blue', x: 8, y: 0, z: 6, rot: 0 },
+  ];
+  proj.nextId = 3;
+
+  // Move selected brick #1 into empty space vs colliding with #2
+  const mvOk = moveSelectedBricks(proj.bricks, new Set([1]), { dx: 0, dy: 0, dz: 2 }, proj.gridSize);
+  assert.equal(mvOk.ok, true);
+  assert.equal(mvOk.bricks[0].z, 8);
+  const mvBad = moveSelectedBricks(proj.bricks, new Set([1]), { dx: 2, dy: 0, dz: 0 }, proj.gridSize);
+  assert.equal(mvBad.ok, false);
+
+  // Rotate brick #2 by 90 deg
+  const rotOk = rotateSelectedBricks(mvOk.bricks, new Set([2]), 90, proj.gridSize);
+  assert.equal(rotOk.ok, true);
+  assert.equal(rotOk.bricks[1].rot, 90);
+
+  // Duplicate brick #1
+  const dupOk = duplicateSelectedBricks(rotOk.bricks, new Set([1]), proj.nextId, proj.gridSize);
+  assert.equal(dupOk.ok, true);
+  assert.equal(dupOk.bricks.length, 3);
+  assert.equal(dupOk.newIds.length, 1);
+
+  // Grid resize fits 12x12 when centered, fails if model exceeds span
+  const smallOk = resizeProjectGrid(proj, 12);
+  assert.equal(smallOk.ok, true);
+  assert.equal(smallOk.gridSize.x, 12);
+
+  const wide = createProject('blank');
+  wide.bricks = [
+    { id: 1, partId: 'plate-4x8', colorId: 'lbg', x: 0, y: 0, z: 0, rot: 0 },
+    { id: 2, partId: 'plate-4x8', colorId: 'lbg', x: 8, y: 0, z: 0, rot: 0 },
+  ];
+  const tooSmall = resizeProjectGrid(wide, 12);
+  assert.equal(tooSmall.ok, false);
 });
 
 test('mirrorBrickPlacement and findLandingYFromSurface support symmetry and overhang building', () => {

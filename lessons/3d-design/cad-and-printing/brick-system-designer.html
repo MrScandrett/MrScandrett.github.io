@@ -31,7 +31,7 @@
   </header>
 
   <main id="main-content" class="bs-page" data-glossary-root>
-    <div class="creation-app bs-workspace" data-creation-app data-creation-fit data-night-keep aria-label="Brick System Designer workspace">
+    <div class="creation-app bs-workspace" data-creation-app data-creation-fit data-night-keep data-present="off" aria-label="Brick System Designer workspace">
       <section id="brick-studio" class="bs-primary" data-creation-primary data-brick-studio aria-label="Brick System Designer">
         <noscript><p>Brick System Designer requires JavaScript to run the 3D builder, parts list, kit bagger, and STL/3MF exporter.</p></noscript>
       </section>
@@ -72,7 +72,7 @@
     <section id="bom-bagging" class="bs-section" aria-labelledby="bom-bagging-title">
       <p class="bs-kicker">2 · Bill of Materials &amp; Bagging Logistics</p>
       <h2 id="bom-bagging-title">How real kits organize pieces into numbered bags</h2>
-      <p>Once your dream model is built in Tab 1 (using tools like <strong>Mirror X</strong> symmetry, <strong>Explode</strong> layer inspection, and surface-aware overhang placement), Tab 2 compiles a <strong>Bill of Materials (BOM)</strong>—the master inventory factory pickers and 3D-print operators use. Notice the difference between <strong>total pieces</strong>, <strong>unique molds</strong> (the shape of the brick), and <strong>unique lots</strong> (a specific shape in a specific color). You can click <strong>Find</strong> on any row to highlight those bricks in 3D or use inline <strong>Recolor</strong> to merge lots and shrink your inventory.</p>
+      <p>Once your dream model is built in Tab 1 (using CAD tools like <strong>Select &amp; Nudge</strong>, the interactive <strong>ViewCube</strong>, <strong>3D Part Thumbnails</strong> across 52 parts, <strong>Mirror X</strong> symmetry, and <strong>Explode</strong> layer inspection), Tab 2 compiles a <strong>Bill of Materials (BOM)</strong>—the master inventory factory pickers and 3D-print operators use. Notice the difference between <strong>total pieces</strong>, <strong>unique molds</strong> (the shape of the brick), and <strong>unique lots</strong> (a specific shape in a specific color). You can click <strong>Find</strong> on any row to highlight those bricks in 3D or use inline <strong>Recolor</strong> to merge lots and shrink your inventory.</p>
       <p>Dumping 200 loose bricks onto a table slows every builder down. Real model kits solve this with <strong>bottom-up dependency bagging</strong> in Tab 3:</p>
       <div class="bs-grid">
         <article class="bs-card">
@@ -97,15 +97,15 @@
     <section id="print-kits" class="bs-section" aria-labelledby="print-kits-title">
       <p class="bs-kicker">3 · Fabrication &amp; 3D Print Kit Templates</p>
       <h2 id="print-kits-title">Turning digital bricks into 3D-printable model kits</h2>
-      <p>Real injection-molded bricks hold tolerances of ±0.01 mm, while classroom filament (FDM) printers expand slightly as hot plastic cools. Tab 4 gives you four manufacturing templates so your digital design snaps together in the real world:</p>
+      <p>Real injection-molded bricks hold tolerances of ±0.01 mm, while classroom filament (FDM) printers expand slightly as hot plastic cools. Tab 4 uses true <strong>CSG manifold booleans</strong> tuned for our classroom <strong>MakerBot Sketch Large</strong> (<code>220 × 200 × 250 mm</code> build volume, <code>0.4 mm</code> nozzle, <strong>MakerBot CloudPrint</strong> Balanced <code>0.20 mm</code> layers) with automatic <code>≥ 0.84 mm</code> 2-perimeter walls and 45° bottom <strong>elephant-foot chamfers</strong>:</p>
       <figure class="bs-fig" data-zoomable data-lightbox-group="brick-system">
         <img src="../../../assets/images/lessons/brick-system/print-kit-templates.svg" alt="Three printable kit templates: Fit Calibration Strip with three clearances, Auto-Packed Build Plate on a printer bed grid, and a Model Kit Sprue Sheet with runner frame and snap gates." width="1000" height="420" loading="lazy" />
         <figcaption><strong>Three fabrication templates.</strong> Print the calibration strip first to tune stud clearance, then export either loose .3MF build plates or a connected model-kit sprue sheet. Original ClassroomOS diagram.</figcaption>
       </figure>
       <ol>
-        <li><strong>Print the Fit Calibration Strip first:</strong> One 2×4 base plate plus three 1×2 test bricks stepped at <code>−0.05 mm</code>, nominal, and <code>+0.05 mm</code> clearance. Snap them onto a real brick and pick the clearance that holds firmly without splitting—hollow 1×N clutch pins, 2×N coupling tubes, and slope cavities adjust automatically.</li>
-        <li><strong>Choose Auto-Packed Build Plates or Sprue Sheets:</strong> Build Plates arrange parts flat on Z = 0 with 4 mm gaps as named objects inside a <code>.3MF</code> file. Sprue Sheets join every part to a flat 2.0 mm runner frame using 1.6 mm break-away gates so tiny 1×1 bricks never pop off the print bed and can be gifted like a real model kit. Switch the preview to <strong>3D Mesh</strong> and click <strong>Flip Underside</strong> to inspect hollow cavities before slicing.</li>
-        <li><strong>Download the Complete Kit Bundle (.ZIP):</strong> Packages the calibration STL, per-mold master STLs, per-bag build plates, sprue sheets, assembled display model, CSV parts list, Markdown guide, and a printable <strong>Visual Assembly Booklet (.html)</strong> with step-by-step layer diagrams in one archive.</li>
+        <li><strong>Print the Fit Calibration Strip first:</strong> One 2×4 base plate plus three 1×2 test bricks stepped at <code>−0.05 mm</code>, nominal, and <code>+0.05 mm</code> clearance. Tactile front notches (<strong>1 notch = Tight</strong>, <strong>2 = Nominal</strong>, <strong>3 = Loose</strong>) stay readable even in single-color PLA. Snap them onto the base plate and pick the clearance that holds firmly without splitting—hollow clutch pins, coupling tubes, and slope cavities adjust automatically.</li>
+        <li><strong>Choose Auto-Packed Build Plates, Sprue Sheets, or Fused Display:</strong> Build Plates arrange parts flat on Z = 0 inside the Sketch Large <code>220 × 200 mm</code> bed with adjustable spacing as named objects inside a <code>.3MF</code> file. Sprue Sheets boolean-union every part to a flat 2.0 mm runner frame with 1.6 mm break-away gates into one single watertight solid so tiny 1×1 bricks never pop off the bed. Switch to <strong>3D Mesh</strong> and use <strong>Layer Cutaway</strong>, <strong>Overhangs</strong>, and <strong>Flip Underside</strong> to inspect hollow cavities before slicing in CloudPrint.</li>
+        <li><strong>Download the Complete Kit Bundle (.ZIP):</strong> Packages the calibration STL, per-mold master STLs, per-bag build plates, sprue sheets, assembled &amp; fused display models, CSV parts list, <code>README-MakerBot-Sketch-Large.txt</code> slicer guide, and a printable <strong>Visual Assembly Booklet (.html)</strong> in one archive.</li>
       </ol>
       <aside class="bs-safety">
         <strong>Printer handoff &amp; trademark note:</strong> A teacher operates the classroom 3D printer and handles hot nozzles, heated beds, and freshly printed parts until cool. ClassroomOS bricks are sized to be LEGO System-compatible for educational CAD and carry no official LEGO branding.

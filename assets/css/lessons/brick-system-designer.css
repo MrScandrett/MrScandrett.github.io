@@ -51,9 +51,19 @@
   font: 400 0.86rem/1.35 system-ui, -apple-system, sans-serif;
 }
 
+/* Fit the studio to the screen: on wide screens it breaks out of the 1220px lesson
+   column (up to 2400px), and it takes the viewport's height minus the site header,
+   the Workspaces row and a small gap, so the whole app sits on one screen. */
 @media (min-width: 960px) {
+  .bs-workspace:not(:fullscreen, .creation-app-expanded) {
+    --bs-fit-w: min(calc(100vw - 2rem), 2400px);
+    width: var(--bs-fit-w);
+    margin-left: calc((100% - var(--bs-fit-w)) / 2);
+    margin-right: 0;
+  }
+
   [data-creation-app]:not(:fullscreen, .creation-app-expanded) .bs-primary {
-    height: min(605px, calc(100dvh - 5.9rem));
+    height: max(520px, calc(100dvh - 7.5rem));
   }
 }
 
@@ -127,19 +137,38 @@
 .bs-primary select,
 .bs-primary input[type="text"],
 .bs-primary input[type="search"] {
-  padding: 0.28rem 0.48rem;
+  padding: 0.26rem 0.44rem;
   border-radius: 6px;
   border: 1px solid var(--bs-line);
   background: var(--bs-panel-2);
   color: var(--bs-ink);
   min-width: 0;
-  max-width: 11.5rem;
+  max-width: 10rem;
+}
+
+.bs-brand-group [data-bs-preset] {
+  max-width: 9rem;
+}
+
+.bs-brand-group [data-bs-name] {
+  max-width: 7.6rem;
+}
+
+.bs-brand-group [data-bs-grid-size] {
+  max-width: 5.2rem;
+}
+
+.bs-search-row {
+  display: flex;
+  gap: 0.25rem;
+  align-items: center;
 }
 
 .bs-part-search {
+  flex: 1 1 auto;
   width: 100%;
   max-width: none !important;
-  font-size: 0.78rem;
+  font-size: 0.76rem;
 }
 
 .bs-part-search::placeholder {
@@ -271,7 +300,7 @@ html[data-theme] body .bs-workspace :is(button, select, input):disabled {
 /* Tab 1: Build 3D */
 .bs-build-panel {
   display: grid;
-  grid-template-columns: 13.5rem minmax(0, 1fr) 14.5rem;
+  grid-template-columns: clamp(13.5rem, 15vw, 19rem) minmax(0, 1fr) clamp(14.5rem, 16vw, 20rem);
 }
 
 .bs-palette,
@@ -313,14 +342,19 @@ html[data-theme] body .bs-workspace :is(button, select, input):disabled {
   padding-right: 0.15rem;
 }
 
+.bs-part-list.is-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
+}
+
 .bs-part-item {
   appearance: none;
   display: grid;
   grid-template-columns: 2.8rem minmax(0, 1fr);
-  gap: 0.45rem;
+  gap: 0.4rem;
   align-items: center;
   text-align: left;
-  padding: 0.28rem 0.4rem;
+  padding: 0.26rem 0.36rem;
   border-radius: 7px;
   border: 1px solid transparent;
   background: var(--bs-panel-2);
@@ -328,9 +362,20 @@ html[data-theme] body .bs-workspace :is(button, select, input):disabled {
   cursor: pointer;
 }
 
+.bs-part-list.is-grid .bs-part-item {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.18rem;
+  padding: 0.28rem 0.3rem;
+  text-align: center;
+}
+
 .bs-part-item[aria-selected="true"] {
   border-color: var(--bs-accent);
   box-shadow: inset 3px 0 0 var(--bs-accent);
+}
+
+.bs-part-list.is-grid .bs-part-item[aria-selected="true"] {
+  box-shadow: inset 0 0 0 1.5px var(--bs-accent);
 }
 
 .bs-part-svg svg {
@@ -340,47 +385,76 @@ html[data-theme] body .bs-workspace :is(button, select, input):disabled {
   color: var(--bs-ink);
 }
 
+.bs-part-svg img {
+  display: block;
+  width: 100%;
+  height: 2.45rem;
+  object-fit: contain;
+  margin: 0 auto;
+}
+
 .bs-part-meta strong {
   display: block;
-  font-size: 0.8rem;
+  font-size: 0.75rem;
   line-height: 1.15;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .bs-part-meta small {
   color: var(--bs-dim);
-  font-size: 0.71rem;
+  font-size: 0.67rem;
 }
 
 .bs-color-block {
   border-top: 1px solid var(--bs-line);
-  padding-top: 0.45rem;
+  padding-top: 0.4rem;
 }
 
 .bs-color-head {
   display: flex;
   justify-content: space-between;
-  font-size: 0.78rem;
-  margin-bottom: 0.35rem;
+  font-size: 0.76rem;
+  margin-bottom: 0.25rem;
+}
+
+.bs-swatches-grouped {
+  display: grid;
+  gap: 0.32rem;
+}
+
+.bs-swatch-label {
+  display: block;
+  font-size: 0.64rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--bs-dim);
+  margin-bottom: 0.16rem;
 }
 
 .bs-swatches {
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  gap: 0.28rem;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 0.22rem;
 }
 
 .bs-swatch {
   appearance: none;
   width: 100%;
   aspect-ratio: 1;
-  border-radius: 6px;
-  border: 2px solid rgba(255, 255, 255, 0.18);
+  border-radius: 5px;
+  border: 1.5px solid rgba(255, 255, 255, 0.22);
   cursor: pointer;
 }
 
 .bs-swatch.is-trans {
   background-image: linear-gradient(45deg, rgba(255, 255, 255, 0.35) 25%, transparent 25%, transparent 50%, rgba(255, 255, 255, 0.35) 50%, rgba(255, 255, 255, 0.35) 75%, transparent 75%);
   background-size: 8px 8px;
+}
+
+.bs-swatch.is-metal {
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.32);
 }
 
 .bs-swatch[aria-pressed="true"] {
@@ -418,12 +492,14 @@ html[data-theme] body .bs-workspace :is(button, select, input):disabled {
   top: 0.5rem;
   left: 0.5rem;
   display: flex;
+  flex-wrap: wrap;
   gap: 0.25rem;
+  max-width: calc(100% - 6rem);
 }
 
 .bs-cam-bar button {
-  font-size: 0.74rem;
-  padding: 0.22rem 0.45rem;
+  font-size: 0.73rem;
+  padding: 0.2rem 0.44rem;
   background: rgba(17, 22, 31, 0.85);
 }
 
@@ -432,6 +508,30 @@ html[data-theme] body .bs-workspace :is(button, select, input):disabled {
   border-color: var(--bs-accent);
   color: var(--bs-accent-ink);
   font-weight: 800;
+}
+
+.bs-viewcube {
+  position: absolute;
+  top: 0.4rem;
+  right: 0.4rem;
+  width: 76px;
+  height: 76px;
+  cursor: pointer;
+  z-index: 3;
+}
+
+.bs-viewcube[hidden] {
+  display: none;
+}
+
+.bs-triad {
+  position: absolute;
+  left: 0.45rem;
+  bottom: 1.85rem;
+  width: 54px;
+  height: 54px;
+  pointer-events: none;
+  z-index: 3;
 }
 
 .bs-step-banner,
@@ -449,6 +549,7 @@ html[data-theme] body .bs-workspace :is(button, select, input):disabled {
   color: var(--bs-accent);
   font-weight: 700;
   font-size: 0.78rem;
+  z-index: 4;
 }
 
 .bs-btn[aria-pressed="true"] {
@@ -458,38 +559,211 @@ html[data-theme] body .bs-workspace :is(button, select, input):disabled {
   font-weight: 800;
 }
 
-.bs-status {
+.bs-status-bar {
   position: absolute;
-  left: 0.55rem;
-  bottom: 0.45rem;
-  margin: 0;
-  padding: 0.2rem 0.5rem;
-  border-radius: 5px;
-  background: rgba(17, 22, 31, 0.78);
-  color: var(--bs-dim);
-  font-size: 0.75rem;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.22rem 0.55rem;
+  background: rgba(17, 22, 31, 0.86);
+  border-top: 1px solid rgba(52, 65, 87, 0.65);
+  font-size: 0.73rem;
   pointer-events: none;
+  z-index: 3;
+}
+
+.bs-status {
+  margin: 0;
+  color: var(--bs-dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.bs-telemetry {
+  color: var(--bs-ink);
+  font-variant-numeric: tabular-nums;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.71rem;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 /* Inspector */
 .bs-sec h2 {
-  margin: 0 0 0.35rem;
-  font-size: 0.75rem;
+  margin: 0 0 0.32rem;
+  font-size: 0.73rem;
   text-transform: uppercase;
   letter-spacing: 0.06em;
   color: var(--bs-accent);
 }
 
-.bs-tool-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 0.3rem;
+/* Tool strip: a Photoshop / Blender-style column of icon tools beside the 3D view. */
+.bs-viewport-slot {
+  display: flex;
 }
 
-.bs-row-tight {
+.bs-viewport-slot > .bs-canvas-wrap {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.bs-toolstrip {
+  position: relative;
+  z-index: 6;
+  flex: 0 0 auto;
   display: flex;
-  gap: 0.3rem;
-  margin-top: 0.35rem;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+  width: 2.85rem;
+  padding: 0.4rem 0;
+  background: var(--bs-panel);
+  border-right: 1px solid var(--bs-line);
+  box-sizing: border-box;
+}
+
+.bs-toolstrip .bs-tool,
+.bs-color-chip {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 2.2rem;
+  height: 2.2rem;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--bs-dim);
+  cursor: pointer;
+}
+
+.bs-toolstrip .bs-tool:hover {
+  background: var(--bs-panel-2);
+  border-color: var(--bs-line);
+  color: var(--bs-ink);
+}
+
+.bs-toolstrip .bs-tool[aria-pressed="true"] {
+  background: var(--bs-accent);
+  border-color: var(--bs-accent);
+  color: var(--bs-accent-ink);
+}
+
+.bs-tool-badge {
+  position: absolute;
+  right: 1px;
+  bottom: 0;
+  font: 700 0.56rem/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: var(--bs-ink);
+  pointer-events: none;
+}
+
+.bs-toolstrip-sep {
+  width: 1.6rem;
+  height: 1px;
+  margin: 0.25rem 0;
+  background: var(--bs-line);
+}
+
+.bs-toolstrip-fill {
+  flex: 1 1 auto;
+}
+
+.bs-color-chip {
+  border-color: var(--bs-line);
+  background: repeating-conic-gradient(#94a3b8 0 25%, #e2e8f0 0 50%) 0 0 / 8px 8px;
+}
+
+.bs-color-chip > span {
+  position: absolute;
+  inset: 3px;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.45);
+}
+
+/* Hover tooltip with the shortcut, to the right of the strip (Photoshop-style). */
+.bs-toolstrip [data-tip]::after {
+  content: attr(data-tip) "  " attr(data-key);
+  position: absolute;
+  left: calc(100% + 0.5rem);
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 0.25rem 0.5rem;
+  border-radius: 5px;
+  border: 1px solid var(--bs-line);
+  background: #0b0f16;
+  color: var(--bs-ink);
+  font: 600 0.75rem/1.2 system-ui, -apple-system, sans-serif;
+  white-space: pre;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.12s 0.25s;
+}
+
+.bs-toolstrip [data-tip]:is(:hover, :focus-visible)::after {
+  opacity: 1;
+}
+
+/* Each tool shows its own cursor over the model. */
+.bs-canvas-wrap[data-tool="place"] .bs-canvas { cursor: crosshair; }
+.bs-canvas-wrap[data-tool="select"] .bs-canvas { cursor: default; }
+.bs-canvas-wrap[data-tool="paint"] .bs-canvas { cursor: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2224%22 height=%2224%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22m4 11.5 7-7 7.5 7.5-7 7z%22 stroke=%22#000%22 stroke-width=%223.6%22/%3E%3Cpath d=%22M4 11.5h14.5%22 stroke=%22#000%22 stroke-width=%223.6%22/%3E%3Cpath d=%22M20.5 14.5c.9 1.4 1.5 2.4 1.5 3.2a1.5 1.5 0 0 1-3 0c0-.8.6-1.8 1.5-3.2z%22 stroke=%22#000%22 stroke-width=%223.6%22/%3E%3Cpath d=%22m4 11.5 7-7 7.5 7.5-7 7z%22 stroke=%22#fff%22 stroke-width=%221.6%22/%3E%3Cpath d=%22M4 11.5h14.5%22 stroke=%22#fff%22 stroke-width=%221.6%22/%3E%3Cpath d=%22M20.5 14.5c.9 1.4 1.5 2.4 1.5 3.2a1.5 1.5 0 0 1-3 0c0-.8.6-1.8 1.5-3.2z%22 stroke=%22#fff%22 stroke-width=%221.6%22/%3E%3C/svg%3E") 20 20, crosshair; }
+.bs-canvas-wrap[data-tool="pick"] .bs-canvas { cursor: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2224%22 height=%2224%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M16 3a2.1 2.1 0 0 1 3 0l2 2a2.1 2.1 0 0 1 0 3l-2.5 2.5-5-5z%22 stroke=%22#000%22 stroke-width=%223.6%22/%3E%3Cpath d=%22M13.5 8.5 5 17l-1.5 3.5 3.5-1.5 8.5-8.5%22 stroke=%22#000%22 stroke-width=%223.6%22/%3E%3Cpath d=%22M16 3a2.1 2.1 0 0 1 3 0l2 2a2.1 2.1 0 0 1 0 3l-2.5 2.5-5-5z%22 stroke=%22#fff%22 stroke-width=%221.6%22/%3E%3Cpath d=%22M13.5 8.5 5 17l-1.5 3.5 3.5-1.5 8.5-8.5%22 stroke=%22#fff%22 stroke-width=%221.6%22/%3E%3C/svg%3E") 3 21, crosshair; }
+.bs-canvas-wrap[data-tool="erase"] .bs-canvas { cursor: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2224%22 height=%2224%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M3.5 15.5 12.5 6.5l6 6-7 7H8z%22 stroke=%22#000%22 stroke-width=%223.6%22/%3E%3Cpath d=%22m8 11 6 6%22 stroke=%22#000%22 stroke-width=%223.6%22/%3E%3Cpath d=%22M3.5 15.5 12.5 6.5l6 6-7 7H8z%22 stroke=%22#fff%22 stroke-width=%221.6%22/%3E%3Cpath d=%22m8 11 6 6%22 stroke=%22#fff%22 stroke-width=%221.6%22/%3E%3C/svg%3E") 6 18, crosshair; }
+
+/* Inspector: the active tool's name and how to use it (the options bar). */
+.bs-tool-name {
+  margin: 0;
+  font-weight: 800;
+  font-size: 0.92rem;
+  color: var(--bs-ink);
+}
+
+.bs-tool-hint {
+  margin: 0.2rem 0 0;
+  color: var(--bs-dim);
+  font-size: 0.78rem;
+  line-height: 1.4;
+}
+
+.bs-clear-btn {
+  width: 100%;
+  margin-top: 0.45rem;
+}
+
+.bs-sel-box {
+  padding: 0.42rem;
+  border-radius: 8px;
+  background: #141b26;
+  border: 1px solid rgba(56, 189, 248, 0.45);
+}
+
+.bs-sel-meta {
+  margin: 0 0 0.35rem;
+  font-size: 0.74rem;
+  color: var(--bs-ink);
+}
+
+.bs-nudge-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.24rem;
+}
+
+.bs-nudge-grid .bs-mini {
+  padding: 0.22rem 0.25rem;
+  font-size: 0.74rem;
+}
+
+.bs-mini.is-danger {
+  border-color: rgba(248, 113, 113, 0.5);
+  color: #fca5a5;
 }
 
 .bs-wide {
@@ -707,7 +981,7 @@ html[data-theme] body .bs-workspace :is(button, select, input):disabled {
 /* Tab 3: Kit Bagging */
 .bs-bagging-panel {
   display: grid;
-  grid-template-columns: 20.5rem minmax(0, 1fr);
+  grid-template-columns: clamp(20.5rem, 22vw, 26rem) minmax(0, 1fr);
 }
 
 .bs-bag-sidebar {
@@ -774,12 +1048,19 @@ html[data-theme] body .bs-workspace :is(button, select, input):disabled {
   box-shadow: inset 3px 0 0 var(--bs-accent);
 }
 
+.bs-bag-card-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.35rem;
+}
+
 .bs-bag-card-btn {
   appearance: none;
   border: 0;
   background: transparent;
   padding: 0;
-  width: 100%;
+  flex: 1 1 auto;
+  min-width: 0;
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
@@ -872,7 +1153,7 @@ html[data-theme] body .bs-workspace :is(button, select, input):disabled {
 /* Tab 4: 3D Print Templates */
 .bs-print-panel {
   display: grid;
-  grid-template-columns: 19.5rem minmax(0, 1fr);
+  grid-template-columns: clamp(19.5rem, 21vw, 25rem) minmax(0, 1fr);
 }
 
 .bs-print-controls {
@@ -913,9 +1194,85 @@ html[data-theme] body .bs-workspace :is(button, select, input):disabled {
 
 .bs-print-preview {
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(0, 1fr);
   min-height: 0;
   min-width: 0;
+}
+
+.bs-check-row {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.78rem;
+  color: var(--bs-ink);
+  cursor: pointer;
+}
+
+.bs-check-row[hidden],
+.bs-slider-label[hidden] {
+  display: none;
+}
+
+.bs-csg-badge {
+  display: inline-block;
+  margin-left: 0.3rem;
+  padding: 0.06rem 0.36rem;
+  border-radius: 999px;
+  font-size: 0.65rem;
+  background: rgba(52, 211, 153, 0.16);
+  color: var(--bs-good);
+  border: 1px solid rgba(52, 211, 153, 0.45);
+  vertical-align: 0.05rem;
+}
+
+.bs-slicer-recipe {
+  margin-top: 0.4rem;
+  padding: 0.38rem 0.5rem;
+  border-radius: 7px;
+  border: 1px solid var(--bs-line);
+  background: #141b26;
+  font-size: 0.75rem;
+}
+
+.bs-slicer-recipe summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--bs-accent);
+}
+
+.bs-slicer-recipe ul {
+  margin: 0.35rem 0 0;
+  padding-left: 1rem;
+  display: grid;
+  gap: 0.18rem;
+  color: var(--bs-dim);
+}
+
+.bs-cutaway-bar {
+  padding: 0.3rem 0.65rem;
+  background: #141b26;
+  border-bottom: 1px solid var(--bs-line);
+}
+
+.bs-cutaway-bar[hidden] {
+  display: none;
+}
+
+.bs-cutaway-label {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.76rem;
+  color: var(--bs-dim);
+}
+
+.bs-cutaway-label strong {
+  color: var(--bs-ink);
+}
+
+.bs-cutaway-label input[type="range"] {
+  flex: 1 1 auto;
+  accent-color: var(--bs-accent);
 }
 
 .bs-plate-bar {
@@ -1007,6 +1364,46 @@ html[data-theme] body .bs-workspace :is(button, select, input):disabled {
     max-height: 11rem;
   }
 
+  .bs-part-list.is-grid {
+    grid-template-columns: repeat(auto-fill, minmax(6.2rem, 1fr));
+  }
+
+  .bs-viewcube {
+    width: 60px;
+    height: 60px;
+  }
+
+  .bs-viewport-slot {
+    flex-direction: column;
+  }
+
+  .bs-toolstrip {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+    width: auto;
+    padding: 0.3rem;
+    border-right: 0;
+    border-bottom: 1px solid var(--bs-line);
+  }
+
+  .bs-toolstrip-sep {
+    width: 1px;
+    height: 1.6rem;
+    margin: 0 0.25rem;
+  }
+
+  .bs-toolstrip-fill,
+  .bs-toolstrip [data-tip]::after {
+    display: none;
+  }
+
+  .bs-toolstrip .bs-tool,
+  .bs-color-chip {
+    width: 44px;
+    height: 44px;
+  }
+
   .bs-canvas-wrap {
     height: 320px;
   }
@@ -1017,6 +1414,12 @@ html[data-theme] body .bs-workspace :is(button, select, input):disabled {
 
   .bs-primary :is(button, select, input[type="text"], input[type="search"]) {
     min-height: 44px;
+  }
+}
+
+@media (max-width: 520px) {
+  .bs-telemetry {
+    display: none;
   }
 }
 

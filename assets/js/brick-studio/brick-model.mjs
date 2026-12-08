@@ -92,7 +92,7 @@ export function canPlace(bricks, candidate, gridSize = SYSTEM_SPECS.gridSize, ig
 
   for (const c of cells) {
     if (c.x < 0 || c.z < 0 || c.x >= gridSize.x || c.z >= gridSize.z) {
-      return { ok: false, reason: 'Part extends outside the 16×16 baseplate.' };
+      return { ok: false, reason: `Part extends outside the ${gridSize.x}×${gridSize.z} baseplate.` };
     }
     if (occupied.has(cellKey(c.x, c.y, c.z))) {
       return { ok: false, reason: 'Overlaps an existing brick.' };
@@ -164,7 +164,7 @@ export function mirrorBrickPlacement(candidate, gridSize = SYSTEM_SPECS.gridSize
   if (part.shape === 'slope' || part.shape === 'invSlope' || part.shape === 'cheese') {
     if (rot === 90) mRot = 270;
     else if (rot === 270) mRot = 90;
-  } else if (part.shape === 'corner') {
+  } else if (part.shape === 'corner' || part.shape === 'slopeCorner') {
     if (rot === 0) mRot = 90;
     else if (rot === 90) mRot = 0;
     else if (rot === 180) mRot = 270;
@@ -285,6 +285,7 @@ export function serializeProject(project) {
     {
       schema: 'classroomos.brickkit.v1',
       name: String(project.name || 'My Brick Kit').slice(0, 80),
+      presetId: project.presetId && STARTER_KITS[project.presetId] ? project.presetId : 'custom',
       gridSize: project.gridSize || { ...SYSTEM_SPECS.gridSize },
       bricks: project.bricks.map(({ id, partId, colorId, x, y, z, rot }) => ({
         id,
@@ -330,14 +331,211 @@ export function parseProject(jsonText) {
     if (!check.ok) throw new Error(`Invalid brick placement (${candidate.partId}): ${check.reason}`);
     accepted.push(candidate);
   }
+  const presetId = data.presetId && STARTER_KITS[data.presetId] ? data.presetId : 'custom';
   return {
     schema: 'classroomos.brickkit.v1',
     name: String(data.name || 'Imported Brick Kit').slice(0, 80),
-    presetId: 'custom',
+    presetId,
     gridSize,
     nextId: maxId + 1,
     bricks: accepted,
   };
+}
+
+function validateSelectionSet(bricks, selectedSet, moved, gridSize) {
+  const stationary = bricks.filter((b) => !selectedSet.has(b.id));
+  const placed = [...stationary];
+  for (const cand of moved) {
+    const check = canPlace(placed, cand, gridSize);
+    if (!check.ok) return check;
+    placed.push(cand);
+  }
+  return { ok: true, reason: '' };
+}
+
+export function moveSelectedBricks(bricks, selectedIds, { dx = 0, dy = 0, dz = 0 } = {}, gridSize = SYSTEM_SPECS.gridSize) {
+  const selectedSet = selectedIds instanceof Set ? selectedIds : new Set(selectedIds);
+  if (!selectedSet.size) return { ok: false, bricks, reason: 'No bricks selected.' };
+  const moved = [];
+  for (const b of bricks) {
+    if (!selectedSet.has(b.id)) continue;
+    moved.push({
+      ...b,
+      x: b.x + Math.trunc(dx),
+      y: b.y + Math.trunc(dy),
+      z: b.z + Math.trunc(dz),
+    });
+  }
+  const check = validateSelectionSet(bricks, selectedSet, moved, gridSize);
+  if (!check.ok) return { ok: false, bricks, reason: check.reason };
+  const byId = new Map(moved.map((b) => [b.id, b]));
+  return {
+    ok: true,
+    bricks: bricks.map((b) => byId.get(b.id) || b),
+    reason: '',
+  };
+}
+
+export function rotateSelectedBricks(bricks, selectedIds, deltaDeg = 90, gridSize = SYSTEM_SPECS.gridSize) {
+  const selectedSet = selectedIds instanceof Set ? selectedIds : new Set(selectedIds);
+  const selected = bricks.filter((b) => selectedSet.has(b.id));
+  if (!selected.length) return { ok: false, bricks, reason: 'No bricks selected.' };
+
+  const delta = normalizeRotation(deltaDeg);
+  if (delta === 0) return { ok: true, bricks, reason: '' };
+
+  let moved;
+  if (selected.length === 1) {
+    const b = selected[0];
+    const oldF = getPartFootprint(b.partId, b.rot);
+    const newRot = normalizeRotation(b.rot + delta);
+    const newF = getPartFootprint(b.partId, newRot);
+    const cx = b.x + oldF.spanX / 2;
+    const cz = b.z + oldF.spanZ / 2;
+    const nx = Math.max(0, Math.min(gridSize.x - newF.spanX, Math.round(cx - newF.spanX / 2)));
+    const nz = Math.max(0, Math.min(gridSize.z - newF.spanZ, Math.round(cz - newF.spanZ / 2)));
+    moved = [{ ...b, x: nx, z: nz, rot: newRot }];
+  } else {
+    let minX = Infinity;
+    let maxX = -Infinity;
+    let minZ = Infinity;
+    let maxZ = -Infinity;
+    for (const b of selected) {
+      const { spanX, spanZ } = getPartFootprint(b.partId, b.rot);
+      minX = Math.min(minX, b.x);
+      maxX = Math.max(maxX, b.x + spanX);
+      minZ = Math.min(minZ, b.z);
+      maxZ = Math.max(maxZ, b.z + spanZ);
+    }
+    const gcx = (minX + maxX) / 2;
+    const gcz = (minZ + maxZ) / 2;
+    moved = selected.map((b) => {
+      const oldF = getPartFootprint(b.partId, b.rot);
+      const newRot = normalizeRotation(b.rot + delta);
+      const newF = getPartFootprint(b.partId, newRot);
+      const rx = b.x + oldF.spanX / 2 - gcx;
+      const rz = b.z + oldF.spanZ / 2 - gcz;
+      let ncx = gcx + rx;
+      let ncz = gcz + rz;
+      if (delta === 90) {
+        ncx = gcx - rz;
+        ncz = gcz + rx;
+      } else if (delta === 180) {
+        ncx = gcx - rx;
+        ncz = gcz - rz;
+      } else if (delta === 270) {
+        ncx = gcx + rz;
+        ncz = gcz - rx;
+      }
+      return {
+        ...b,
+        x: Math.round(ncx - newF.spanX / 2),
+        z: Math.round(ncz - newF.spanZ / 2),
+        rot: newRot,
+      };
+    });
+  }
+
+  const check = validateSelectionSet(bricks, selectedSet, moved, gridSize);
+  if (!check.ok) return { ok: false, bricks, reason: check.reason };
+  const byId = new Map(moved.map((b) => [b.id, b]));
+  return {
+    ok: true,
+    bricks: bricks.map((b) => byId.get(b.id) || b),
+    reason: '',
+  };
+}
+
+export function duplicateSelectedBricks(bricks, selectedIds, nextId, gridSize = SYSTEM_SPECS.gridSize) {
+  const selectedSet = selectedIds instanceof Set ? selectedIds : new Set(selectedIds);
+  const selected = bricks.filter((b) => selectedSet.has(b.id));
+  if (!selected.length) return { ok: false, bricks, newIds: [], nextId, reason: 'No bricks selected.' };
+
+  let maxSpanX = 1;
+  let maxSpanZ = 1;
+  let maxPlates = 1;
+  for (const b of selected) {
+    const f = getPartFootprint(b.partId, b.rot);
+    maxSpanX = Math.max(maxSpanX, f.spanX);
+    maxSpanZ = Math.max(maxSpanZ, f.spanZ);
+    maxPlates = Math.max(maxPlates, f.plates);
+  }
+
+  const offsets = [
+    [1, 0, 0],
+    [-1, 0, 0],
+    [0, 1, 0],
+    [0, -1, 0],
+    [maxSpanX, 0, 0],
+    [0, 0, maxSpanZ],
+    [0, maxPlates, 0],
+  ];
+
+  for (const [dx, dy, dz] of offsets) {
+    let cursorId = nextId;
+    const clones = selected.map((b) => ({
+      ...b,
+      id: cursorId++,
+      x: b.x + dx,
+      y: b.y + dy,
+      z: b.z + dz,
+    }));
+    const placed = [...bricks];
+    let allOk = true;
+    for (const c of clones) {
+      if (!canPlace(placed, c, gridSize).ok) {
+        allOk = false;
+        break;
+      }
+      placed.push(c);
+    }
+    if (allOk) {
+      return {
+        ok: true,
+        bricks: placed,
+        newIds: clones.map((c) => c.id),
+        nextId: cursorId,
+        reason: '',
+      };
+    }
+  }
+  return { ok: false, bricks, newIds: [], nextId, reason: 'No open space nearby to duplicate selection.' };
+}
+
+export function resizeProjectGrid(project, nextDim) {
+  const dim = Math.max(8, Math.min(32, Math.trunc(Number(nextDim) || 16)));
+  const gridSize = { x: dim, z: dim };
+  const bricks = project.bricks || [];
+  if (!bricks.length) return { ok: true, gridSize, bricks: [], reason: '' };
+
+  let minX = Infinity;
+  let maxX = -Infinity;
+  let minZ = Infinity;
+  let maxZ = -Infinity;
+  for (const b of bricks) {
+    const { spanX, spanZ } = getPartFootprint(b.partId, b.rot);
+    minX = Math.min(minX, b.x);
+    maxX = Math.max(maxX, b.x + spanX);
+    minZ = Math.min(minZ, b.z);
+    maxZ = Math.max(maxZ, b.z + spanZ);
+  }
+  const spanW = maxX - minX;
+  const spanD = maxZ - minZ;
+  if (spanW > dim || spanD > dim) {
+    return {
+      ok: false,
+      gridSize: project.gridSize,
+      bricks,
+      reason: `Current model spans ${spanW}×${spanD} studs — too large for a ${dim}×${dim} baseplate.`,
+    };
+  }
+
+  let shiftX = 0;
+  let shiftZ = 0;
+  if (minX < 0 || maxX > dim) shiftX = Math.floor((dim - spanW) / 2) - minX;
+  if (minZ < 0 || maxZ > dim) shiftZ = Math.floor((dim - spanD) / 2) - minZ;
+  const shifted = bricks.map((b) => ({ ...b, x: b.x + shiftX, z: b.z + shiftZ }));
+  return { ok: true, gridSize, bricks: shifted, reason: '' };
 }
 
 export function buildPartsList(bricks, opts = {}) {
@@ -867,14 +1065,23 @@ function renderStepSvgDiagram(allBricks, placedSoFar, stepBricks, gridSize = SYS
     }
 
     if (isCurrent && part.hasStuds) {
+      const r = normalizeRotation(b.rot);
       const studCells = part.shape === 'slope'
         ? (() => {
-            const r = normalizeRotation(b.rot);
             if (r === 90) return cells.filter(([dx]) => dx === spanX - 1);
             if (r === 180) return cells.filter(([, dz]) => dz === spanZ - 1);
             if (r === 270) return cells.filter(([dx]) => dx === 0);
             return cells.filter(([, dz]) => dz === 0);
           })()
+        : part.shape === 'slopeCorner'
+        ? (() => {
+            if (r === 90) return [[spanX - 1, 0]];
+            if (r === 180) return [[spanX - 1, spanZ - 1]];
+            if (r === 270) return [[0, spanZ - 1]];
+            return [[0, 0]];
+          })()
+        : part.shape === 'cone' && part.studsX === 2
+        ? [[0.5, 0.5]]
         : cells;
       for (const [dx, dz] of studCells) {
         const sx = pad + (b.x + dx + 0.5) * cell;
