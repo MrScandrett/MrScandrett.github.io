@@ -1,0 +1,197 @@
+/* From Ox Head to A: how writing evolved (lessons/language-literature/writing-evolution.html) */
+@font-face { font-family: Egyptian; src: url('../../fonts/ancient-scripts/egyptian.ttf'); font-display: swap; }
+
+.wr-page {
+  --wr-ink: var(--text, #1f2933);
+  --wr-muted: var(--text-muted, #52606d);
+  --wr-line: var(--border, #c9ced6);
+  --wr-panel: var(--surface-elevated, #fff);
+  --wr-accent: var(--accent, #b45309);
+  --wr-good: #15803d;
+  --wr-bad: #b91c1c;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 1rem 1rem 4rem;
+  line-height: 1.6;
+  color: var(--wr-ink);
+}
+.wr-page h1 { font-size: min(3.2rem, 2.75rem, 1.25rem + 4.5vw); line-height: 1.08; margin: .2rem 0 .5rem; }
+.wr-page h2 { line-height: 1.25; margin-top: 0; }
+.wr-page h3 { margin-top: 1.6rem; }
+.wr-page a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+.wr-page section { margin: 1.25rem 0; padding: 1.3rem; border: 1px solid var(--wr-line); border-radius: 16px; background: var(--surface-0, var(--bg)); }
+.wr-page :focus-visible { outline: 3px solid var(--wr-accent); outline-offset: 3px; }
+.wr-page button, .wr-page input[type="text"], .wr-page textarea {
+  font: inherit; color: var(--wr-ink); background: var(--wr-panel);
+  border: 1px solid var(--wr-line); border-radius: 10px;
+}
+.wr-page button { min-height: 44px; padding: .5rem .8rem; cursor: pointer; }
+.wr-page button:hover { border-color: var(--wr-ink); }
+.wr-page button[aria-pressed="true"] { border-color: var(--wr-accent); box-shadow: inset 0 0 0 2px var(--wr-accent); font-weight: 700; }
+.wr-page textarea { display: block; width: 100%; min-height: 110px; padding: .7rem; box-sizing: border-box; margin-top: .5rem; }
+.wr-lesson-links { font-size: .85rem; margin-bottom: .8rem; }
+.wr-muted { color: var(--wr-muted); font-size: .9rem; }
+.wr-callout { border-left: 4px solid var(--wr-accent); padding: .7rem 1rem; background: var(--wr-panel); border-radius: 8px; }
+
+/* Hero */
+.wr-hero { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 1.5rem; align-items: center; padding: 1.5rem 0 1rem; }
+.wr-eyebrow { text-transform: uppercase; letter-spacing: .1em; font-size: .78rem; margin: 0; color: var(--wr-muted); }
+.wr-lede { font-size: 1.15rem; margin: 0 0 .6rem; }
+.wr-route { font-size: .88rem; color: var(--wr-muted); margin: 0; }
+.wr-hero-strip { display: flex; align-items: center; justify-content: center; gap: .3rem; padding: 1rem; border-radius: 18px; background: var(--wr-panel); border: 1px solid var(--wr-line); }
+.wr-hero-strip > * { flex: 1 1 0; min-width: 0; text-align: center; }
+.wr-hero-strip .wr-svg { width: 100%; max-width: 72px; height: auto; }
+.wr-hero-strip .wr-hiero { font-size: 2.8rem; }
+.wr-hero-a { font: 700 3.6rem/1 Georgia, 'Times New Roman', serif; font-family: Georgia, 'Times New Roman', serif !important; }
+
+.wr-jump { display: flex; flex-wrap: wrap; gap: .35rem .9rem; font-size: .88rem; padding: .6rem 0; }
+
+/* Shared glyph drawing */
+.wr-svg { width: 60px; height: 60px; fill: none; stroke: currentColor; stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; overflow: visible; }
+.wr-svg--big { width: min(220px, 60vw); height: min(220px, 60vw); stroke-width: 6; }
+/* The site sets every element's font with !important; glyph specimens need their own face. */
+.wr-page .wr-hiero { font-family: Egyptian, serif !important; line-height: 1; }
+.wr-text-glyph { font: 600 3rem/1 Georgia, 'Times New Roman', serif; font-family: Georgia, 'Times New Roman', serif !important; }
+.wr-none { font-size: 2rem; color: var(--wr-muted); }
+
+/* Letter lineage lab */
+.wr-lab { border: 1px solid var(--wr-line); border-radius: 14px; background: var(--wr-panel); padding: 1rem; margin: 1rem 0; }
+.wr-letter-picker { display: flex; flex-wrap: wrap; gap: .35rem; margin-bottom: .8rem; }
+.wr-letter-picker button { min-width: 44px; font: 700 1.15rem/1 Georgia, serif; font-family: Georgia, 'Times New Roman', serif !important; }
+.wr-lab-main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 1.2rem; align-items: start; }
+.wr-morph { display: grid; gap: .5rem; justify-items: center; }
+.wr-morph-stack { position: relative; width: min(240px, 70vw); height: min(240px, 70vw); }
+.wr-morph-layer { position: absolute; inset: 0; display: grid; place-items: center; transform-origin: 50% 50%; will-change: transform, opacity; }
+.wr-morph-layer .wr-hiero { font-size: min(9rem, 40vw); }
+.wr-morph-layer .wr-text-glyph { font-size: min(10rem, 44vw); }
+.wr-morph-layer .wr-none { font-size: 6rem; }
+.wr-morph-readout { margin: 0; font-weight: 700; min-height: 1.6em; }
+.wr-morph input[type="range"] { width: 100%; max-width: 320px; accent-color: var(--wr-accent); }
+.wr-slider-label { font-size: .85rem; color: var(--wr-muted); }
+.wr-letter-info h3 { margin-top: 0; }
+.wr-letter-info h4 { margin: 1rem 0 .4rem; }
+.wr-cousins { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .5rem; }
+.wr-cousin { text-align: center; border: 1px solid var(--wr-line); border-radius: 10px; padding: .4rem .2rem; }
+.wr-cousin-glyph { display: block; font-size: 2rem; line-height: 1.3; }
+.wr-cousin small { color: var(--wr-muted); }
+.wr-stage-strip { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .4rem; margin-top: 1rem; }
+.wr-stage { display: grid; justify-items: center; gap: .15rem; padding: .5rem .25rem; text-align: center; }
+.wr-stage-glyph { display: grid; place-items: center; height: 64px; }
+.wr-stage-glyph .wr-hiero { font-size: 3rem; }
+.wr-stage strong { font-size: .78rem; line-height: 1.2; }
+.wr-stage small { font-size: .72rem; color: var(--wr-muted); }
+.wr-stage.is-near { border-color: var(--wr-accent); box-shadow: inset 0 0 0 2px var(--wr-accent); }
+
+/* Photos */
+.wr-photo-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; margin: 1.2rem 0; }
+.wr-page figure { margin: 1rem 0; }
+.wr-photo-row figure { margin: 0; }
+.wr-page figure img { display: block; width: 100%; height: 240px; object-fit: contain; background: #e8e2d6; border-radius: 12px; cursor: zoom-in; }
+.wr-page figcaption { font-size: .88rem; margin-top: .45rem; }
+.wr-credit { display: block; font-size: .76rem; color: var(--wr-muted); margin-top: .25rem; }
+
+.wr-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: .7rem; }
+.wr-card { border: 1px solid var(--wr-line); border-radius: 12px; padding: .7rem .85rem; background: var(--wr-panel); }
+.wr-card p { margin: .3rem 0 0; font-size: .92rem; }
+
+/* Name machine */
+.wr-lab input[type="text"] { display: block; width: min(100%, 360px); padding: .6rem .75rem; font-size: 1.1rem; margin: .4rem 0 .6rem; box-sizing: border-box; }
+.wr-mode { border: 0; padding: 0; margin: 0 0 .5rem; display: flex; flex-wrap: wrap; gap: .3rem 1.2rem; }
+.wr-mode legend { font-weight: 700; padding: 0; margin-bottom: .2rem; }
+.wr-mode label { display: inline-flex; align-items: center; gap: .4rem; min-height: 44px; }
+.wr-name-row { display: flex; flex-direction: row-reverse; flex-wrap: wrap-reverse; justify-content: flex-start; gap: .3rem; min-height: 90px; padding: .6rem; border-radius: 10px; border: 1px dashed var(--wr-line); }
+.wr-name-glyph { display: grid; justify-items: center; }
+.wr-name-glyph .wr-svg { width: 50px; height: 50px; }
+.wr-name-glyph small { font-size: .7rem; color: var(--wr-muted); }
+.wr-name-gap { width: 1.4rem; }
+.wr-name-note { min-height: 1.6em; font-weight: 600; }
+.wr-name-other { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: .6rem; margin: .5rem 0; }
+.wr-name-other div { border: 1px solid var(--wr-line); border-radius: 10px; padding: .5rem .7rem; }
+.wr-name-other dt { font-size: .8rem; color: var(--wr-muted); }
+.wr-name-other dd { margin: 0; font-size: 1.5rem; }
+
+/* Family trees and timeline sit in their own engines' styles. */
+.wr-page [data-family-tree] { margin-top: 1rem; }
+
+/* Oracle bone cards */
+.wr-hanzi { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: .6rem; }
+.wr-hanzi-card { position: relative; height: 130px; padding: 0; perspective: 600px; }
+.wr-hanzi-face { position: absolute; inset: 0; display: grid; place-items: center; align-content: center; gap: .2rem; backface-visibility: hidden; transition: transform .45s ease; border-radius: 10px; }
+.wr-hanzi-front .wr-svg { width: 70px; height: 70px; color: #8a5a2b; }
+.wr-hanzi-back { transform: rotateY(180deg); }
+.wr-hanzi-card[aria-pressed="true"] .wr-hanzi-front { transform: rotateY(180deg); }
+.wr-hanzi-card[aria-pressed="true"] .wr-hanzi-back { transform: rotateY(360deg); }
+.wr-hanzi-modern { font-size: 3rem; line-height: 1.1; font-weight: 400; }
+.wr-hanzi-back strong { font-size: .8rem; font-weight: 600; }
+.wr-hanzi-note { min-height: 1.6em; font-weight: 600; }
+
+/* Kana */
+.wr-toggle { display: flex; gap: .4rem; margin-bottom: .8rem; }
+.wr-kana-wrap { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1.2rem; align-items: center; margin-bottom: .8rem; }
+.wr-kana-morph { position: relative; width: 150px; height: 150px; border: 1px solid var(--wr-line); border-radius: 14px; }
+.wr-kana-layer { position: absolute; inset: 0; display: grid; place-items: center; font-size: 6rem; line-height: 1; }
+.wr-kana-wrap input[type="range"] { width: 100%; max-width: 320px; accent-color: var(--wr-accent); }
+.wr-kana-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: .35rem; }
+.wr-kana-grid button { display: grid; justify-items: center; padding: .3rem; }
+.wr-kana-grid button span { font-size: 1.5rem; line-height: 1.2; }
+.wr-kana-grid button small { font-size: .7rem; color: var(--wr-muted); }
+
+/* Hangul */
+.wr-hangul { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 1.2rem; align-items: center; }
+.wr-hangul h4 { margin: .4rem 0; }
+.wr-jamo { display: flex; flex-wrap: wrap; gap: .3rem; }
+.wr-jamo button { display: grid; justify-items: center; min-width: 52px; padding: .25rem .4rem; }
+.wr-jamo button span { font-size: 1.5rem; line-height: 1.2; }
+.wr-jamo button small { font-size: .7rem; color: var(--wr-muted); }
+.wr-hangul-out { text-align: center; }
+.wr-hangul-block { display: block; font-size: 7rem; line-height: 1.1; }
+.wr-hangul-out strong { font-size: 1.4rem; }
+
+/* Inventors */
+.wr-inventor { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 1.2rem; align-items: start; }
+.wr-inventor figure { margin: 0; }
+.wr-inventor figure img { height: 360px; }
+
+/* Sorter */
+.wr-sort-card { display: grid; justify-items: center; padding: 1rem; border-radius: 12px; border: 1px dashed var(--wr-line); margin-bottom: .8rem; }
+.wr-sort-text { font-size: 3rem; line-height: 1.3; }
+.wr-sort-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: .4rem; }
+.wr-sort-options button { text-align: left; }
+.wr-page button.is-right { border-color: var(--wr-good); box-shadow: inset 0 0 0 2px var(--wr-good); }
+.wr-page button.is-wrong { border-color: var(--wr-bad); box-shadow: inset 0 0 0 2px var(--wr-bad); }
+.wr-sort-feedback { min-height: 3em; }
+.wr-sort-bar { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
+.wr-table { width: 100%; border-collapse: collapse; margin-top: 1rem; font-size: .92rem; }
+.wr-table caption { text-align: left; font-weight: 700; padding-bottom: .4rem; }
+.wr-table th, .wr-table td { text-align: left; padding: .5rem; border-bottom: 1px solid var(--wr-line); vertical-align: top; }
+
+/* Quiz */
+.wr-quiz { margin: 1rem 0; }
+.wr-quiz button { display: block; width: 100%; text-align: left; margin: .3rem 0; }
+.wr-quiz-feedback { min-height: 1.5em; font-weight: 600; }
+
+@media (max-width: 760px) {
+  .wr-hero, .wr-lab-main, .wr-hangul, .wr-inventor, .wr-kana-wrap { grid-template-columns: minmax(0, 1fr); }
+  .wr-stage-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .wr-inventor figure img { height: 280px; }
+  .wr-page section { padding: 1rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wr-hanzi-face { transition: none; }
+}
+
+@media print {
+  .wr-page { max-width: none; padding: 0; }
+  .wr-jump, .wr-letter-picker, #wr-morph-play, .wr-sort-options, .wr-sort-bar, .wr-toggle { display: none; }
+  .wr-page figure img { height: 200px; background: none; }
+  .wr-hanzi-card .wr-hanzi-back { transform: none; position: static; }
+  .wr-hanzi-card .wr-hanzi-front { position: static; transform: none; }
+  .wr-hanzi-card { height: auto; }
+  .wr-stage-strip { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+}
+
+/* Script specimens: the site's UI face covers only some Greek and Cyrillic letters, so a word would mix two fonts. */
+.wr-page :is(.wr-cousin-glyph, .wr-name-other dd, .wr-hanzi-modern, .wr-kana-layer, .wr-kana-grid span, .wr-jamo span, .wr-hangul-block, .wr-sort-text:not(.wr-hiero)) {
+  font-family: 'Noto Sans', 'Segoe UI', system-ui, -apple-system, 'Noto Sans CJK JP', 'Hiragino Sans', 'Malgun Gothic', sans-serif !important;
+}

@@ -2,7 +2,7 @@
 
 Status: **draft-for-review**
 
-This metadata-only draft organizes 544 public lessons and classifies 17 supporting pages. It does not alter lesson HTML, simulations, or existing lesson artwork.
+This metadata-only draft organizes 545 public lessons and classifies 17 supporting pages. It does not alter lesson HTML, simulations, or existing lesson artwork.
 
 ## Organizing Principles
 
@@ -638,7 +638,7 @@ Theme: **Computing & Digital Creation** · Accent: `#7046b3` · Secondary: `#087
 
 # Volume VI — Visual Design, Communication & Human Systems
 
-Theme: **Arts, Communication & Society** · Accent: `#8a3f55` · Secondary: `#a3782f` · 151 lessons
+Theme: **Arts, Communication & Society** · Accent: `#8a3f55` · Secondary: `#a3782f` · 152 lessons
 
 ## Visual Art & Design (DES)
 
@@ -750,6 +750,7 @@ Theme: **Arts, Communication & Society** · Accent: `#8a3f55` · Secondary: `#a3
 - **LAN-28** — Mark Twain: The Vernacular Voice, Moral Conscience & the River
 - **LAN-29** — Learning Egyptian Hieroglyphs
 - **LAN-30** — Learning Cuneiform
+- **LAN-31** — From Ox Head to A: How Writing Evolved
 
 ## History, Economics & Social Systems (SYS)
 
