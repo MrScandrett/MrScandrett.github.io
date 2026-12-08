@@ -1,5 +1,5 @@
 /**
- * Pure physics, energy-balance, local probe, and inquiry-mission model
+ * Pure physics, energy-balance, local probe, tipping-point, and inquiry-mission model
  * for the Climate Modeling Simulator.
  */
 
@@ -21,6 +21,7 @@ export const PRESETS = Object.freeze({
     deforest: 0,
     ch4: 380,
     ocean: 70,
+    aerosols: 0,
   }),
   preindustrial: Object.freeze({
     label: 'Pre-industrial',
@@ -30,6 +31,7 @@ export const PRESETS = Object.freeze({
     deforest: 0,
     ch4: 722,
     ocean: 70,
+    aerosols: 0,
   }),
   today: Object.freeze({
     label: 'Today',
@@ -39,6 +41,7 @@ export const PRESETS = Object.freeze({
     deforest: 30,
     ch4: 1930,
     ocean: 70,
+    aerosols: 0,
   }),
   paris: Object.freeze({
     label: 'Paris path',
@@ -48,6 +51,7 @@ export const PRESETS = Object.freeze({
     deforest: 40,
     ch4: 2000,
     ocean: 70,
+    aerosols: 0,
   }),
   bau: Object.freeze({
     label: 'Business as usual',
@@ -57,20 +61,42 @@ export const PRESETS = Object.freeze({
     deforest: 70,
     ch4: 3200,
     ocean: 55,
+    aerosols: 0,
+  }),
+  pinatubo: Object.freeze({
+    label: 'Volcanic Pulse',
+    co2: 429,
+    solar: 100,
+    ice: 60,
+    deforest: 30,
+    ch4: 1930,
+    ocean: 70,
+    aerosols: 80,
+  }),
+  petm: Object.freeze({
+    label: 'Hothouse (PETM)',
+    co2: 700,
+    solar: 100,
+    ice: 0,
+    deforest: 80,
+    ch4: 3800,
+    ocean: 45,
+    aerosols: 0,
   }),
 });
 
 /**
  * Calibrated radiative-forcing and two-layer energy-balance climate response.
- * Accepts either (co2, solar, ice, deforest, ch4, ocean) or a state object.
+ * Accepts either (co2, solar, ice, deforest, ch4, ocean, aerosols?) or a state object.
  */
-export function computeClimate(co2OrState, solar, ice, deforest, ch4, ocean) {
+export function computeClimate(co2OrState, solar, ice, deforest, ch4, ocean, aerosolsArg = 0) {
   const s = typeof co2OrState === 'object' && co2OrState !== null
     ? co2OrState
-    : { co2: co2OrState, solar, ice, deforest, ch4, ocean };
+    : { co2: co2OrState, solar, ice, deforest, ch4, ocean, aerosols: aerosolsArg };
 
   const C0 = 280;
   const M0 = 722;
+  const aerosols = clamp(Number(s.aerosols ?? 0), 0, 100);
 
   const co2Force = 5.35 * Math.log(Math.max(150, s.co2) / C0);
   const ch4Force = 0.036 * (Math.sqrt(Math.max(250, s.ch4)) - Math.sqrt(M0));
@@ -78,8 +104,9 @@ export function computeClimate(co2OrState, solar, ice, deforest, ch4, ocean) {
   const solarForce = (s.solar - 100) * 2.38;
   const albedoForce = (100 - s.ice) * 0.012;
   const defoForce = s.deforest * 0.008;
+  const aerosolForce = -(aerosols / 100) * 3.0;
 
-  const rawForcing = co2Force + ch4Force + solarForce + albedoForce + defoForce;
+  const rawForcing = co2Force + ch4Force + solarForce + albedoForce + defoForce + aerosolForce;
 
   const oceanDamping = clamp(1 - 0.25 * (s.ocean / 70), 0.55, 1.0);
   const totalForcing = rawForcing * oceanDamping;
@@ -89,6 +116,8 @@ export function computeClimate(co2OrState, solar, ice, deforest, ch4, ocean) {
     ? 1.0 + 0.068 * Math.max(0, rawForcing - 4.0)
     : 1.0 + 0.045 * Math.max(0, -rawForcing - 3.5);
   const tempAnomaly = clamp(totalForcing * 0.78 * inertiaFactor * feedbackAmp, -15, 15);
+  const equilibriumTemp = clamp(totalForcing * 0.78 * feedbackAmp, -15, 15);
+  const oceanLagC = equilibriumTemp - tempAnomaly;
 
   let seaLevel;
   if (tempAnomaly >= 0) {
@@ -109,9 +138,12 @@ export function computeClimate(co2OrState, solar, ice, deforest, ch4, ocean) {
     solarForce,
     albedoForce,
     defoForce,
+    aerosolForce,
     rawForcing,
     totalForcing,
     tempAnomaly,
+    equilibriumTemp,
+    oceanLagC,
     seaLevel,
     oceanPH,
     iceLeft,
@@ -122,20 +154,25 @@ export function computeClimate(co2OrState, solar, ice, deforest, ch4, ocean) {
  * Computes global mean planetary energy fluxes (W/m²) consistent with Figure 1.
  */
 export function computeEnergyBudget(state, climate) {
+  const SIGMA = 5.670374419e-8;
+  const aerosols = clamp(Number(state.aerosols ?? 0), 0, 100);
   const incomingSolar = 340 * (state.solar / 100);
   const albedo = clamp(
-    0.30 - (100 - state.ice) * 0.000353 + Math.max(0, -climate.tempAnomaly) * 0.012,
+    0.30 - (100 - state.ice) * 0.000353 + Math.max(0, -climate.tempAnomaly) * 0.012 + (aerosols / 100) * 0.012,
     0.18,
     0.58
   );
   const reflectedSolar = incomingSolar * albedo;
   const absorbedSolar = incomingSolar - reflectedSolar;
   const surfaceTempK = 287.15 + climate.tempAnomaly;
-  const surfaceIR = 5.670374419e-8 * Math.pow(Math.max(180, surfaceTempK), 4);
+  const surfaceIR = SIGMA * Math.pow(Math.max(180, surfaceTempK), 4);
   const netImbalance = climate.totalForcing;
   const outgoingIR = Math.max(60, absorbedSolar - netImbalance);
   const greenhouseTrapped = Math.max(0, surfaceIR - outgoingIR);
   const backRadiation = Math.max(80, 333 + (greenhouseTrapped - 147.5) * 1.15);
+  const effectiveTempK = Math.pow(outgoingIR / SIGMA, 0.25);
+  const effectiveTempC = effectiveTempK - 273.15;
+  const greenhouseWarmingC = surfaceTempK - effectiveTempK;
 
   return {
     incomingSolar,
@@ -149,7 +186,99 @@ export function computeEnergyBudget(state, climate) {
     greenhouseTrapped,
     backRadiation,
     netImbalance,
+    effectiveTempK,
+    effectiveTempC,
+    greenhouseWarmingC,
   };
+}
+
+/**
+ * Evaluates 6 major Earth-system tipping elements against current model state.
+ */
+export function evaluateTippingPoints(state, climate) {
+  const t = climate.tempAnomaly;
+  const ph = climate.oceanPH;
+  const iceLeft = climate.iceLeft;
+  const deforest = Number(state.deforest ?? 0);
+
+  return [
+    {
+      id: 'coral',
+      name: 'Tropical Coral Reefs',
+      shortName: 'Coral Reefs',
+      thresholdLabel: '+1.5°C / pH 7.98',
+      status: (t >= 1.5 || ph < 7.98) ? 'crossed' : (t >= 1.2 || ph < 8.05) ? 'stressed' : 'safe',
+      detail: 'Marine heatwaves and aragonite loss bleach warm-water reef ecosystems.',
+      lat: -18,
+      lon: 147,
+    },
+    {
+      id: 'arctic-ice',
+      name: 'Arctic Summer Sea Ice',
+      shortName: 'Arctic Sea Ice',
+      thresholdLabel: '+1.8°C / <28% Ice',
+      status: (t >= 1.8 || iceLeft < 28) ? 'crossed' : (t >= 1.4 || iceLeft < 45) ? 'stressed' : 'safe',
+      detail: 'Exposed dark Arctic ocean absorbs >90% sunlight, multiplying regional warming.',
+      lat: 78,
+      lon: 20,
+    },
+    {
+      id: 'greenland',
+      name: 'Greenland Ice Sheet',
+      shortName: 'Greenland Ice',
+      thresholdLabel: '+1.5–2.0°C',
+      status: t >= 2.0 ? 'crossed' : t >= 1.5 ? 'stressed' : 'safe',
+      detail: 'Surface melt lowers elevation into warmer air, locking in multi-meter sea rise.',
+      lat: 72,
+      lon: -42,
+    },
+    {
+      id: 'permafrost',
+      name: 'Boreal Permafrost',
+      shortName: 'Permafrost',
+      thresholdLabel: '+1.6–2.2°C',
+      status: t >= 2.2 ? 'crossed' : t >= 1.6 ? 'stressed' : 'safe',
+      detail: 'Thawing frozen soils release trapped methane (CH₄) and CO₂ into the air.',
+      lat: 67,
+      lon: 88,
+    },
+    {
+      id: 'wais',
+      name: 'West Antarctic Ice Sheet',
+      shortName: 'West Antarctica',
+      thresholdLabel: '+1.8–2.5°C',
+      status: t >= 2.5 ? 'crossed' : t >= 1.8 ? 'stressed' : 'safe',
+      detail: 'Warming ocean water undermines marine-grounded glaciers from below.',
+      lat: -75,
+      lon: -100,
+    },
+    {
+      id: 'amazon',
+      name: 'Amazon Rainforest',
+      shortName: 'Amazon Basin',
+      thresholdLabel: '+3.0°C or Deforest ≥65%',
+      status: (t >= 3.0 || (deforest >= 65 && t >= 2.0)) ? 'crossed' : (t >= 2.2 || deforest >= 45) ? 'stressed' : 'safe',
+      detail: 'Drought and clearing disrupt moisture recycling, risking savanna shift.',
+      lat: -4,
+      lon: -62,
+    },
+  ];
+}
+
+function classifyProbeRegion(lat, lon, isLand) {
+  if (lat >= 59 && lat <= 84 && lon >= -74 && lon <= -12 && isLand) return 'Greenland';
+  if (lat >= 65 && !isLand) return 'Arctic Ocean';
+  if (lat <= -62 && isLand) return 'Antarctic Ice Sheet';
+  if (lat <= -52 && !isLand) return 'Southern Ocean';
+  if (lat >= -15 && lat <= 10 && lon >= -78 && lon <= -46 && isLand) return 'Amazon Basin';
+  if (lat >= 12 && lat <= 34 && lon >= -16 && lon <= 58 && isLand) return 'Sahara & Arabia';
+  if (lat >= 55 && lon >= 45 && lon <= 170 && isLand) return 'Boreal Siberia';
+  if (lat >= -26 && lat <= -10 && lon >= 142 && lon <= 168 && !isLand) return 'Coral Sea / Reef Belt';
+  if (lat >= 25 && lat <= 64 && lon >= -75 && lon <= -8 && !isLand) return 'North Atlantic';
+  if (Math.abs(lat) <= 15 && !isLand && (lon <= -80 || lon >= 125)) return 'Equatorial Pacific';
+  if (Math.abs(lat) >= 60) return isLand ? 'High-Latitude Land' : 'Polar Seas';
+  if (Math.abs(lat) <= 23.5) return isLand ? 'Tropical Landmass' : 'Tropical Ocean';
+  return isLand ? 'Mid-Latitude Continent' : 'Temperate Ocean';
 }
 
 /**
@@ -175,6 +304,9 @@ export function computeLocalProbe({ lat, lon, isLand, state, climate }) {
     ? (isLand ? 0.78 : 0.62)
     : (isLand ? 0.22 + (state.deforest / 100) * 0.06 : 0.07);
 
+  const regionName = classifyProbeRegion(lat, lon, isLand);
+  const localPH = isLand ? null : climate.oceanPH;
+
   let note;
   if (Math.abs(lat) >= 60) {
     note = isIceCovered
@@ -192,6 +324,8 @@ export function computeLocalProbe({ lat, lon, isLand, state, climate }) {
     isLand,
     isIceCovered,
     surfaceType,
+    regionName,
+    localPH,
     multiplier,
     localAnomaly,
     localAlbedo,
@@ -264,4 +398,52 @@ export function evaluateMissions({
   }
 
   return next;
+}
+
+/**
+ * Returns live per-check progress and quick action metadata for each mission card.
+ */
+export function getMissionProgress({
+  state,
+  climate,
+  mode,
+  feedbackDriftEnabled,
+  probedArctic,
+  probedTropics,
+  userInteracted = true,
+}) {
+  return {
+    'paris-rescue': {
+      summary: `Current ΔT: ${climate.tempAnomaly >= 0 ? '+' : ''}${climate.tempAnomaly.toFixed(2)}°C`,
+      checks: [
+        { label: 'ΔT < +1.5°C', met: userInteracted && climate.tempAnomaly < 1.5 },
+        { label: 'CO₂ < 450 ppm', met: state.co2 < 450 },
+        { label: 'Solar ~100%', met: state.solar >= 99.8 && state.solar <= 100.2 },
+      ],
+    },
+    'snowball-earth': {
+      summary: `Target ≤ −2.0°C (now ${climate.tempAnomaly >= 0 ? '+' : ''}${climate.tempAnomaly.toFixed(1)}°C)`,
+      checks: [
+        { label: 'ΔT ≤ −2.0°C', met: climate.tempAnomaly <= -2.0 },
+      ],
+      action: { label: 'Try Ice Age Preset', type: 'preset', value: 'iceage' },
+    },
+    'arctic-amp': {
+      summary: `${(probedArctic ? 1 : 0) + (probedTropics ? 1 : 0)}/2 zones probed`,
+      checks: [
+        { label: 'Heat Map mode', met: mode === 'temperature' },
+        { label: 'Arctic probed (≥60°N)', met: Boolean(probedArctic) },
+        { label: 'Tropics probed (±25°)', met: Boolean(probedTropics) },
+      ],
+      action: { label: 'Open Heat Map', type: 'mode', value: 'temperature' },
+    },
+    'tipping-drift': {
+      summary: feedbackDriftEnabled ? 'Drift active' : 'Drift on hold',
+      checks: [
+        { label: 'ΔT > +1.8°C', met: climate.tempAnomaly > 1.8 },
+        { label: 'Drift Active', met: Boolean(feedbackDriftEnabled) },
+      ],
+      action: { label: 'Load High Emissions', type: 'preset', value: 'bau' },
+    },
+  };
 }

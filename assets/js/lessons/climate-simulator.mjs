@@ -7,7 +7,10 @@ import {
   computeEnergyBudget,
   computeLocalProbe,
   evaluateMissions,
+  evaluateTippingPoints,
+  getMissionProgress,
 } from './climate-model.mjs';
+import { initMoleculeLab } from './climate-molecule-lab.mjs';
 
 (function () {
   'use strict';
@@ -16,10 +19,23 @@ import {
   function lerp(a, b, t) { return a + (b - a) * t; }
   function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
 
+  function syncRangeVisual(el) {
+    if (!el) return;
+    const min = parseFloat(el.min);
+    const max = parseFloat(el.max);
+    const val = parseFloat(el.value);
+    const lo = Number.isFinite(min) ? min : 0;
+    const hi = Number.isFinite(max) ? max : 100;
+    const v = Number.isFinite(val) ? val : lo;
+    const pct = hi === lo ? 0 : clamp(((v - lo) / (hi - lo)) * 100, 0, 100);
+    el.style.setProperty('--cos-range-progress', pct.toFixed(3) + '%');
+  }
+
   /* ══════════════════════════════════════════
      EARTH TEXTURES & SHADER
   ══════════════════════════════════════════ */
-  let earthMesh, cloudMesh, atmMesh, atmUniforms, earthUniforms, auroraUniforms;
+  let earthMesh, cloudMesh, atmMesh, atmUniforms, earthUniforms, auroraUniforms, cloudUniforms;
+  let graticuleGroup, subsolarMesh;
   let meltFrontVisibility = 1.0;
 
   // Accurate Natural Earth land is available immediately, even offline.
@@ -54,7 +70,7 @@ import {
     return new THREE.CanvasTexture(c);
   }
 
-  // Neutral 1x1 fallback until assets/data/rayleigh-benard.png loads
+  // Neutral 4x4 fallback until assets/data/rayleigh-benard.png loads
   function makeNeutralRbTex() {
     const c = document.createElement('canvas'); c.width = 4; c.height = 4;
     c.getContext('2d').fillStyle = '#808080';
@@ -147,8 +163,8 @@ import {
   fillLight.position.set(-4, -1, -3);
   scene.add(fillLight);
 
-  // Earth — GPU ShaderMaterial with landMask, ocean sun-glint, Rayleigh-Bénard convection,
-  // polar/land amplified GISTEMP anomaly heat map, uniformLit mode, and distinct sea/continental ice
+  // Earth — GPU ShaderMaterial with relief shading, landMask, ocean sun-glint, Rayleigh-Bénard convection,
+  // polar/land amplified GISTEMP anomaly heat map, Energy Absorption view, and aerosol veil
   const earthGeo = new THREE.SphereGeometry(2, 64, 32);
   earthUniforms = {
     dayMap:       { value: makeFallbackDayTex() },
@@ -164,7 +180,9 @@ import {
     tempAnomaly:  { value: 1.34 },
     deforest:     { value: 0.30 },
     oceanHeat:    { value: 0.70 },
+    aerosolLevel: { value: 0.0 },
     heatMap:      { value: 0.0 },
+    energyMode:   { value: 0.0 },
     uniformLit:   { value: 0.0 },
   };
   const earthMat = new THREE.ShaderMaterial({
@@ -196,7 +214,9 @@ import {
       uniform float tempAnomaly;
       uniform float deforest;
       uniform float oceanHeat;
+      uniform float aerosolLevel;
       uniform float heatMap;
+      uniform float energyMode;
       uniform float uniformLit;
       varying vec2 vUv;
       varying vec3 vWorldNormal;
@@ -220,6 +240,19 @@ import {
         return mix(cHot1, cHot2, (x - 0.82) / 0.18);
       }
 
+      // Surface absorption palette for Energy mode (0 = reflective ice .. 1 = hot absorbed surface)
+      vec3 energyPalette(float t) {
+        vec3 cReflect = vec3(0.58, 0.78, 0.99);
+        vec3 cCool    = vec3(0.22, 0.74, 0.97);
+        vec3 cMid     = vec3(0.06, 0.65, 0.91);
+        vec3 cWarm    = vec3(0.96, 0.62, 0.04);
+        vec3 cHot     = vec3(0.94, 0.27, 0.27);
+        if (t < 0.28) return mix(cReflect, cCool, t / 0.28);
+        if (t < 0.50) return mix(cCool, cMid, (t - 0.28) / 0.22);
+        if (t < 0.76) return mix(cMid, cWarm, (t - 0.50) / 0.26);
+        return mix(cWarm, cHot, (t - 0.76) / 0.24);
+      }
+
       void main() {
         vec3  norm   = normalize(vWorldNormal);
         vec3  viewDir= normalize(cameraPosition - vWorldPos);
@@ -229,6 +262,16 @@ import {
         vec4  dayTex   = texture2D(dayMap,   vUv);
         vec4  nightTex = texture2D(nightMap, vUv);
         float land     = texture2D(landMask, vUv).r; // 1.0 = continent, 0.0 = ocean
+
+        // Subtle terrain relief gradient on continents
+        float reliefShift = 0.0;
+        if (land > 0.5) {
+          float lR = dot(texture2D(dayMap, vUv + vec2(0.0018, 0.0)).rgb, vec3(0.3, 0.6, 0.1));
+          float lL = dot(texture2D(dayMap, vUv - vec2(0.0018, 0.0)).rgb, vec3(0.3, 0.6, 0.1));
+          float lU = dot(texture2D(dayMap, vUv + vec2(0.0, 0.0036)).rgb, vec3(0.3, 0.6, 0.1));
+          float lD = dot(texture2D(dayMap, vUv - vec2(0.0, 0.0036)).rgb, vec3(0.3, 0.6, 0.1));
+          reliefShift = clamp(((lR - lL) * sunDir.x + (lU - lD) * sunDir.y) * 1.4, -0.14, 0.14);
+        }
 
         // Rayleigh-Bénard convection cells (The Well) over ocean
         vec2  rbUv1 = vec2(vUv.x * 2.5 + uTime * 0.003, vUv.y * 1.5 - uTime * 0.0015);
@@ -246,10 +289,10 @@ import {
           dayRgb.b = clamp(dayRgb.b - warmSea * 0.03 + convShift * 0.9, 0.0, 1.0);
         }
 
-        // Deforestation & heat-drought dieback — strictly on LAND (never turns oceans brown)
+        // Deforestation & heat-drought dieback — strictly on LAND
         float latNorm    = vUv.y * 2.0 - 1.0; // -1 south pole .. +1 north pole
         float pole       = abs(latNorm);
-        float vegBelt    = smoothstep(0.72, 0.15, pole); // tropical & temperate forests
+        float vegBelt    = smoothstep(0.72, 0.15, pole);
         float heatStress = clamp(max(0.0, tempAnomaly - 0.8) / 4.5, 0.0, 1.0);
         float greenness  = clamp((dayRgb.g - dayRgb.r * 0.65) * 3.0, 0.25, 1.0);
         float dfShift    = land * vegBelt * greenness * clamp(deforest * 0.85 + heatStress * 0.40, 0.0, 1.0) * 0.42;
@@ -257,8 +300,8 @@ import {
         dayRgb.g = max(0.0, dayRgb.g - dfShift * 0.30);
         dayRgb.b = max(0.0, dayRgb.b - dfShift * 0.22);
 
-        // Lambertian diffuse + twilight terminator warm Rayleigh scatter
-        float NdotL      = max(0.0, sunDot);
+        // Lambertian diffuse + terrain relief + twilight terminator warm Rayleigh scatter
+        float NdotL      = max(0.0, sunDot + reliefShift * 0.65);
         float shadeBase  = clamp(NdotL * sunIntensity + 0.09, 0.0, 1.0);
         float shadeFlat  = clamp(0.76 + NdotL * 0.24 * sunIntensity, 0.68, 1.0);
         float shade      = mix(shadeBase, shadeFlat, uniformLit);
@@ -266,17 +309,19 @@ import {
         float terminator = exp(-(termArg * termArg)) * 0.16 * (1.0 - uniformLit);
         vec3  twilightCol= vec3(1.0, 0.52, 0.22) * terminator * sunIntensity;
 
-        // Cryosphere: Continental ice sheets vs. Polar sea-ice pack with coastline/fracture detail
+        // Cryosphere: Continental ice sheets vs. Polar sea-ice pack with North Atlantic warmth & floe texture
         float lonRad     = vUv.x * 6.2831853;
+        float lonDeg     = vUv.x * 360.0 - 180.0;
+        float nAtlWarm   = exp(-pow((lonDeg + 10.0) / 28.0, 2.0)) * smoothstep(0.52, 0.90, latNorm) * 0.055;
         float waveMod    = (sin(lonRad * 5.0 + 1.2) * 0.022 + cos(lonRad * 11.0 - 0.7) * 0.014 + sin(lonRad * 23.0) * 0.008);
         float landIceBias= land * 0.045;
         float iceLatDeg  = 75.0 - iceLevel * 25.0 + tempAnomaly * 3.5;
-        float iceEdge    = clamp(iceLatDeg / 90.0 - landIceBias + waveMod, 0.05, 0.985);
+        float iceEdge    = clamp(iceLatDeg / 90.0 - landIceBias + waveMod + nAtlWarm, 0.05, 0.985);
         float iceMask    = smoothstep(iceEdge - 0.055, iceEdge + 0.035, pole);
         float packLeads  = (1.0 - land) * smoothstep(iceEdge + 0.06, iceEdge - 0.02, pole) * (0.85 + 0.15 * sin(lonRad * 31.0 + pole * 40.0));
         float finalIce   = clamp(iceMask * mix(1.0, packLeads, 0.35), 0.0, 1.0);
 
-        // Ocean specular sun-glint (only on open liquid water, never on continents or sea ice)
+        // Ocean specular sun-glint
         vec3  halfVec    = normalize(sunDir + viewDir);
         float NdotH      = clamp(dot(norm, halfVec), 0.0, 1.0);
         float NdotV      = clamp(dot(norm, viewDir), 0.0, 1.0);
@@ -294,6 +339,12 @@ import {
         vec3  iceCol     = iceTint * iceLit;
         baseRgb          = mix(baseRgb, iceCol, finalIce);
 
+        // Volcanic sulfate aerosol veil
+        if (aerosolLevel > 0.01) {
+          float veil = aerosolLevel * (0.14 + 0.20 * (1.0 - NdotV));
+          baseRgb = mix(baseRgb, vec3(0.76, 0.84, 0.94) * max(0.25, shade), veil);
+        }
+
         // Heat Map mode — NASA GISTEMP diverging anomaly scale with Arctic & Continental Amplification
         if (heatMap > 0.5) {
           float northPolar = smoothstep(0.35, 0.92, latNorm) * 1.05;
@@ -308,6 +359,18 @@ import {
           float lum        = dot(baseRgb, vec3(0.299, 0.587, 0.114));
           vec3  shadedAnom = anomCol * (0.42 + 0.68 * clamp(lum + 0.18, 0.0, 1.0));
           baseRgb          = mix(baseRgb, shadedAnom, anomWeight);
+        }
+
+        // Energy Balance mode — Albedo reflection vs. Absorbed Shortwave & Trapped IR
+        if (energyMode > 0.5) {
+          float localAlb   = mix(mix(0.07, 0.22 + deforest * 0.06, land), mix(0.62, 0.78, land), finalIce);
+          float insolation = clamp(cos(latNorm * 1.45), 0.12, 1.0);
+          float netAbsorb  = (1.0 - localAlb) * insolation * (1.0 - aerosolLevel * 0.18);
+          float irTrapBoost= clamp(tempAnomaly / 6.0, -0.15, 0.32);
+          float energyIdx  = clamp(netAbsorb * 0.92 + irTrapBoost * 0.35, 0.0, 1.0);
+          vec3  eCol       = energyPalette(energyIdx);
+          float lum        = dot(baseRgb, vec3(0.299, 0.587, 0.114));
+          baseRgb          = mix(baseRgb, eCol * (0.46 + 0.64 * clamp(lum + 0.18, 0.0, 1.0)), 0.68);
         }
 
         gl_FragColor = vec4(clamp(baseRgb, 0.0, 1.0), 1.0);
@@ -345,31 +408,71 @@ import {
     }, undefined, () => {}
   );
 
-  // Clouds — aligned with Earth's rotational axis
+  // Clouds — day/night shaded ShaderMaterial drifting gently eastward relative to surface
   const cloudGeo = new THREE.SphereGeometry(2.026, 64, 32);
   const cloudTex = new THREE.CanvasTexture(buildCloudTexture(9));
   cloudTex.wrapS = THREE.RepeatWrapping;
-  const cloudMat = new THREE.MeshPhongMaterial({
-    color: 0xffffff,
-    alphaMap: cloudTex,
+  cloudUniforms = {
+    cloudMap:     { value: cloudTex },
+    sunDir:       { value: earthUniforms.sunDir.value },
+    sunIntensity: { value: 0.88 },
+    cloudOpacity: { value: 0.54 },
+    aerosolLevel: { value: 0.0 },
+    uniformLit:   { value: 0.0 },
+  };
+  const cloudMat = new THREE.ShaderMaterial({
+    uniforms: cloudUniforms,
+    vertexShader: `
+      varying vec2 vUv;
+      varying vec3 vWorldNormal;
+      void main() {
+        vUv = uv;
+        vWorldNormal = normalize(mat3(modelMatrix) * normal);
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      precision mediump float;
+      uniform sampler2D cloudMap;
+      uniform vec3  sunDir;
+      uniform float sunIntensity;
+      uniform float cloudOpacity;
+      uniform float aerosolLevel;
+      uniform float uniformLit;
+      varying vec2 vUv;
+      varying vec3 vWorldNormal;
+      void main() {
+        float cAlpha = texture2D(cloudMap, vUv).r;
+        float sDot = dot(normalize(vWorldNormal), sunDir);
+        float daySide = mix(clamp(sDot * 1.1 + 0.16, 0.10, 1.0), 0.94, uniformLit);
+        float term = exp(-pow((sDot - 0.02) / 0.18, 2.0)) * 0.25 * (1.0 - uniformLit);
+        vec3 col = mix(vec3(0.95, 0.98, 1.0), vec3(0.84, 0.89, 0.96), aerosolLevel * 0.5) * daySide * max(0.75, sunIntensity);
+        col += vec3(1.0, 0.56, 0.28) * term;
+        gl_FragColor = vec4(col, cAlpha * cloudOpacity);
+      }
+    `,
     transparent: true,
-    opacity: 0.52,
     depthWrite: false,
   });
   cloudMesh = new THREE.Mesh(cloudGeo, cloudMat);
   scene.add(cloudMesh);
 
-  // CloudEngine billows painted into a transparent satellite-style storm atlas.
+  // CloudEngine billows painted into a transparent satellite-style storm atlas (locked to Earth rotation)
   const stormCanvas = document.createElement('canvas');
   stormCanvas.width = 2048;
   stormCanvas.height = 1024;
   const stormTexture = new THREE.CanvasTexture(stormCanvas);
   stormTexture.wrapS = THREE.RepeatWrapping;
   stormTexture.minFilter = THREE.LinearMipmapLinearFilter;
-  const stormMesh = new THREE.Mesh(
-    new THREE.SphereGeometry(2.041, 64, 32),
-    new THREE.MeshPhongMaterial({ map: stormTexture, transparent: true, opacity: 0.94, depthWrite: false })
-  );
+  const stormMat = new THREE.MeshPhongMaterial({
+    map: stormTexture,
+    transparent: true,
+    opacity: 0.94,
+    depthWrite: false,
+    emissive: new THREE.Color(0x9fc4ff),
+    emissiveIntensity: 0.12,
+  });
+  const stormMesh = new THREE.Mesh(new THREE.SphereGeometry(2.041, 64, 32), stormMat);
   scene.add(stormMesh);
 
   function paintStormAtlas() {
@@ -422,6 +525,61 @@ import {
     ctx.globalAlpha = 1;
     stormTexture.needsUpdate = true;
   }
+
+  // 3D Graticule (Equator, Tropics, Polar Circles, 30° meridians) attached to earthMesh
+  graticuleGroup = new THREE.Group();
+  (function buildGraticule() {
+    const r = 2.008;
+    const fineVerts = [];
+    const majorVerts = [];
+    const segs = 96;
+
+    const pushLatRing = (latDeg, target) => {
+      for (let i = 0; i < segs; i++) {
+        const lon1 = -180 + (i / segs) * 360;
+        const lon2 = -180 + ((i + 1) / segs) * 360;
+        const p1 = EarthEngine.lonLatToVector(lon1, latDeg, r);
+        const p2 = EarthEngine.lonLatToVector(lon2, latDeg, r);
+        target.push(p1.x, p1.y, p1.z, p2.x, p2.y, p2.z);
+      }
+    };
+
+    [-60, -30, 30, 60].forEach(lat => pushLatRing(lat, fineVerts));
+    [0, 23.44, -23.44, 66.56, -66.56].forEach(lat => pushLatRing(lat, majorVerts));
+
+    for (let lon = -180; lon < 180; lon += 30) {
+      const target = lon === 0 ? majorVerts : fineVerts;
+      for (let j = 0; j < 48; j++) {
+        const lat1 = -85 + (j / 48) * 170;
+        const lat2 = -85 + ((j + 1) / 48) * 170;
+        const p1 = EarthEngine.lonLatToVector(lon, lat1, r);
+        const p2 = EarthEngine.lonLatToVector(lon, lat2, r);
+        target.push(p1.x, p1.y, p1.z, p2.x, p2.y, p2.z);
+      }
+    }
+
+    const fineGeo = new THREE.BufferGeometry();
+    fineGeo.setAttribute('position', new THREE.Float32BufferAttribute(fineVerts, 3));
+    graticuleGroup.add(new THREE.LineSegments(fineGeo, new THREE.LineBasicMaterial({
+      color: 0x38bdf8, transparent: true, opacity: 0.24
+    })));
+
+    const majorGeo = new THREE.BufferGeometry();
+    majorGeo.setAttribute('position', new THREE.Float32BufferAttribute(majorVerts, 3));
+    graticuleGroup.add(new THREE.LineSegments(majorGeo, new THREE.LineBasicMaterial({
+      color: 0x7dd3fc, transparent: true, opacity: 0.55
+    })));
+
+    graticuleGroup.visible = false;
+    earthMesh.add(graticuleGroup);
+  })();
+
+  // Subsolar point indicator
+  subsolarMesh = new THREE.Mesh(
+    new THREE.SphereGeometry(0.036, 12, 12),
+    new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.88 })
+  );
+  scene.add(subsolarMesh);
 
   // Atmosphere — Rayleigh limb-glow + solar forward-scattering phase function
   const atmGeo = new THREE.SphereGeometry(2.155, 64, 32);
@@ -577,7 +735,9 @@ import {
     sunLight.position.copy(sunVec).multiplyScalar(8);
     earthUniforms.sunDir.value.copy(sunVec);
     atmUniforms.sunDir.value.copy(sunVec);
+    cloudUniforms.sunDir.value.copy(sunVec);
     sunSprite.position.copy(sunVec).multiplyScalar(88);
+    subsolarMesh.position.copy(sunVec).multiplyScalar(2.035);
   }
   updateSolarDeclination(9);
 
@@ -612,8 +772,10 @@ import {
     const targetPhi = clamp((90 - cfg.lat) * Math.PI / 180, controls.minPolarAngle, controls.maxPolarAngle);
     camAnim = {
       startPhi: curSph.phi,
+      startTheta: curSph.theta,
       startDist: curSph.radius,
       targetPhi,
+      targetTheta: null,
       targetDist: cfg.dist,
       progress: 0,
       duration: 0.55,
@@ -621,6 +783,29 @@ import {
     document.querySelectorAll('[data-cam]').forEach(b => {
       b.classList.toggle('active', b.dataset.cam === presetKey);
     });
+  }
+
+  function flyToLatLon(lat, lon, dist = 4.2) {
+    earthMesh.updateMatrixWorld();
+    const localPos = EarthEngine.lonLatToVector(lon, lat, dist);
+    const worldVec = new THREE.Vector3(localPos.x, localPos.y, localPos.z).applyMatrix4(earthMesh.matrixWorld);
+    const targetSph = new THREE.Spherical().setFromVector3(worldVec);
+    const curSph = new THREE.Spherical().setFromVector3(camera.position.clone().sub(controls.target));
+    const targetPhi = clamp(targetSph.phi, controls.minPolarAngle, controls.maxPolarAngle);
+    let deltaTheta = targetSph.theta - curSph.theta;
+    while (deltaTheta > Math.PI) deltaTheta -= Math.PI * 2;
+    while (deltaTheta < -Math.PI) deltaTheta += Math.PI * 2;
+    camAnim = {
+      startPhi: curSph.phi,
+      startTheta: curSph.theta,
+      startDist: curSph.radius,
+      targetPhi,
+      targetTheta: curSph.theta + deltaTheta,
+      targetDist: clamp(dist, controls.minDistance, controls.maxDistance),
+      progress: 0,
+      duration: 0.65,
+    };
+    document.querySelectorAll('[data-cam]').forEach(b => b.classList.remove('active'));
   }
 
   canvas.addEventListener('keydown', e => {
@@ -696,7 +881,15 @@ import {
       { lat: -4, lon: -58, polar: false, label: 'Amazonia' },
       { lat: 15, lon:  20, polar: false, label: 'Sahel' },
       { lat: -25, lon: 134, polar: false, label: 'Australia' },
-    ]
+    ],
+    energyZones: [
+      { lat: 76, lon: -42, kind: 'reflect', label: 'Ice Albedo (~78%)' },
+      { lat: -78, lon: 35, kind: 'reflect', label: 'Antarctic Sheet' },
+      { lat: 23, lon:  12, kind: 'reflect', label: 'Sahara (~35%)' },
+      { lat:  0, lon: -135, kind: 'absorb', label: 'Solar Warm Pool' },
+      { lat: 14, lon: -45, kind: 'absorb', label: 'Atlantic Basin' },
+      { lat: -10, lon: 75, kind: 'absorb', label: 'Indian Ocean Sink' },
+    ],
   };
 
   function geoToSVG(lat, lon) {
@@ -753,6 +946,32 @@ import {
     return { el: g, maxAge: dur };
   }
 
+  function makeEnergyRay(x, y, kind = 'solar') {
+    const g = svgEl('g', { transform: `translate(${x.toFixed(1)},${y.toFixed(1)})`, filter: 'url(#glow)' });
+    const dur = 1.6 + Math.random() * 0.9;
+    let color = '#fde047';
+    let dy = -48;
+    let dx = (Math.random() - 0.5) * 18;
+    if (kind === 'reflect') {
+      color = '#bae6fd';
+      dy = -56;
+    } else if (kind === 'ir-down') {
+      color = '#fb923c';
+      dy = 36;
+      dx = (Math.random() - 0.5) * 12;
+    } else if (kind === 'ir-up') {
+      color = '#f87171';
+      dy = -44;
+    }
+    const dirSign = dy >= 0 ? 1 : -1;
+    g.innerHTML = `
+      <line x1="0" y1="${-dirSign * 10}" x2="0" y2="${dirSign * 10}" stroke="${color}" stroke-width="2" stroke-linecap="round"/>
+      <polygon points="0,${dirSign * 13} -3.5,${dirSign * 6} 3.5,${dirSign * 6}" fill="${color}"/>
+    `;
+    g.style.cssText = `animation: floatUp ${dur.toFixed(2)}s ease-out forwards; --dx:${dx.toFixed(1)}px; --dy:${dy.toFixed(1)}px;`;
+    return { el: g, maxAge: dur };
+  }
+
   function reticleMarkup(r, color, withCircle = true) {
     const t = Math.max(2, r * 0.22);
     const circle = withCircle
@@ -779,6 +998,19 @@ import {
       <circle r="12" fill="none" stroke="${stroke2}" stroke-width="1"
               style="animation:heatRing ${(dur+0.4).toFixed(2)}s ease-in-out ${(delay+0.2).toFixed(2)}s infinite"/>
       ${reticleMarkup(9 * scale, isPolar ? 'rgba(255,120,150,0.48)' : 'rgba(255,140,70,0.42)', false)}
+    `;
+    const labelEl = appendLabel(g, label, 12, 3);
+    return { el: g, labelEl };
+  }
+
+  function makeEnergyMarker(x, y, scale, kind = 'absorb', label = '') {
+    const g = svgEl('g', { transform: `translate(${x.toFixed(1)},${y.toFixed(1)})` });
+    const isReflect = kind === 'reflect';
+    const col = isReflect ? 'rgba(147, 197, 253, 0.85)' : 'rgba(251, 146, 60, 0.85)';
+    g.innerHTML = `
+      <circle r="${(5.5 * scale).toFixed(1)}" fill="none" stroke="${col}" stroke-width="1.4" stroke-dasharray="${isReflect ? '2,2' : 'none'}"/>
+      <circle r="2.5" fill="${col}"/>
+      ${reticleMarkup(9 * scale, col, false)}
     `;
     const labelEl = appendLabel(g, label, 12, 3);
     return { el: g, labelEl };
@@ -882,6 +1114,15 @@ import {
         pRoot.appendChild(el);
         persistentParticles.push({ el, labelEl, lat: pt.lat, lon: pt.lon, type: 'heat' });
       });
+
+    } else if (mode === 'energy') {
+      geoPoints.energyZones.forEach(pt => {
+        const pos = geoToSVG(pt.lat, pt.lon);
+        const { el, labelEl } = makeEnergyMarker(pos ? pos.x : 0, pos ? pos.y : 0, pos ? (0.7 + pos.depth * 0.45) : 0.85, pt.kind, pt.label);
+        if (!pos) el.style.opacity = '0';
+        pRoot.appendChild(el);
+        persistentParticles.push({ el, labelEl, lat: pt.lat, lon: pt.lon, type: 'energy' });
+      });
     }
   }
 
@@ -952,6 +1193,19 @@ import {
           transientParticles.push({ el, age: 0, maxAge });
         }
       }
+    } else if (mode === 'energy') {
+      const eb = computeEnergyBudget(state, climateObj);
+      const src = geoPoints.energyZones[Math.floor(Math.random() * geoPoints.energyZones.length)];
+      const pos = geoToSVG(src.lat + (Math.random() - 0.5) * 6, src.lon + (Math.random() - 0.5) * 6);
+      if (pos) {
+        let kind = src.kind === 'reflect' ? 'reflect' : 'ir-up';
+        if (src.kind === 'absorb' && Math.random() < clamp(eb.greenhouseTrapped / 220, 0.35, 0.78)) {
+          kind = 'ir-down';
+        }
+        const { el, maxAge } = makeEnergyRay(pos.x, pos.y, kind);
+        pRoot.appendChild(el);
+        transientParticles.push({ el, age: 0, maxAge });
+      }
     }
   }
 
@@ -984,6 +1238,9 @@ import {
   let userInteracted = false;
   let probedArctic = false;
   let probedTropics = false;
+  let lastArcticProbe = null;
+  let lastTropicsProbe = null;
+  let pinnedBaseline = null;
   let completedMissions = new Set();
 
   const labels = {
@@ -993,6 +1250,7 @@ import {
     deforest: document.getElementById('v-deforest'),
     ch4: document.getElementById('v-ch4'),
     ocean: document.getElementById('v-ocean'),
+    aerosols: document.getElementById('v-aerosols'),
   };
   const outs = {
     temp: document.getElementById('out-temp'),
@@ -1006,12 +1264,17 @@ import {
   const statusLinesEl = document.getElementById('status-lines');
   const modeBadge = document.getElementById('mode-badge');
   const heatmapLegend = document.getElementById('heatmap-legend');
+  const energyLegend = document.getElementById('energy-legend');
   const feedbackToggleBtn = document.getElementById('feedback-toggle');
   const feedbackStateLbl = document.getElementById('feedback-state');
   const feedbackRatesEl = document.getElementById('feedback-rates');
   const probeCard = document.getElementById('probe-card');
+  const probeCompareEl = document.getElementById('probe-compare');
   const missionListEl = document.getElementById('mission-list');
   const missionBadgeEl = document.getElementById('mission-badge');
+  const tippingGridEl = document.getElementById('tipping-grid');
+  const tippingNoteEl = document.getElementById('tipping-note');
+  const pinBaselineBtn = document.getElementById('btn-pin-baseline');
 
   function fmt(n, dec = 1) { return n.toFixed(dec); }
   function fmtSign(n, dec = 1) { return (n >= 0 ? '+' : '') + n.toFixed(dec); }
@@ -1032,6 +1295,10 @@ import {
     else if (c.iceLeft > 40) lines.push(statusLine('Ice', 'warm', 'Arctic sea ice retreating; polar amplification accelerating.'));
     else if (c.iceLeft > 15) lines.push(statusLine('Ice', 'hot', 'Major cryosphere loss — summer Arctic sea ice near collapse.'));
     else lines.push(statusLine('Ice', 'critical', 'Greenland and West Antarctic ice sheets in critical decline.'));
+
+    if (state.aerosols > 15) {
+      lines.push(statusLine('Haze', 'blue', `Stratospheric aerosols reflect sunlight (${c.aerosolForce.toFixed(1)} W/m² temporary cooling mask).`));
+    }
 
     lines.push(statusLine('Weather', 'blue', `${weather.basins.length} seasonally favored basin examples; cloud symbols are not active storms.`));
     lines.push(statusLine('Moisture', weather.moistureFactor < 1.15 ? 'neutral' : 'warm', `Warmer air can hold about ${Math.round((weather.moistureFactor - 1) * 100)}% more water vapor in this approximation; actual rainfall also depends on circulation.`));
@@ -1066,6 +1333,11 @@ import {
     document.getElementById('eb-backrad').textContent = `${eb.backRadiation.toFixed(1)} W/m²`;
     document.getElementById('eb-outgoing').textContent = `${eb.outgoingIR.toFixed(1)} W/m²`;
 
+    const gapEl = document.getElementById('eb-temp-gap');
+    if (gapEl) {
+      gapEl.textContent = `Effective radiating temp: ${fmtSign(eb.effectiveTempC, 1)}°C · Surface: ${fmtSign(eb.surfaceTempC, 1)}°C · Greenhouse lift: +${eb.greenhouseWarmingC.toFixed(1)}°C`;
+    }
+
     const imbEl = document.getElementById('eb-imbalance');
     imbEl.textContent = `Net Imbalance: ${fmtSign(eb.netImbalance, 1)} W/m²`;
     imbEl.className = 'eb-imbalance ' + (eb.netImbalance > 0.25 ? 'warming' : eb.netImbalance < -0.25 ? 'cooling' : '');
@@ -1090,6 +1362,33 @@ import {
     } else {
       sumEl.textContent = `Earth radiates ${Math.abs(eb.netImbalance).toFixed(1)} W/m² more energy than it absorbs, cooling the surface and expanding ice cover.`;
     }
+
+    const barsEl = document.getElementById('eb-forcing-bars');
+    if (barsEl) {
+      const items = [
+        { label: 'CO₂', val: climate.co2Force },
+        { label: 'Methane CH₄', val: climate.ch4Force },
+        { label: 'Solar TSI', val: climate.solarForce },
+        { label: 'Ice Albedo', val: climate.albedoForce },
+        { label: 'Deforestation', val: climate.defoForce },
+        { label: 'Aerosols', val: climate.aerosolForce },
+      ];
+      barsEl.innerHTML = items.map(it => {
+        const w = clamp(Math.abs(it.val) / 6.0, 0, 1) * 50;
+        const left = it.val >= 0 ? 50 : 50 - w;
+        const color = it.val >= 0 ? '#fb923c' : '#38bdf8';
+        return `
+          <div class="eb-f-row">
+            <span class="eb-f-lbl">${it.label}</span>
+            <div class="eb-f-track">
+              <div class="eb-f-zero"></div>
+              <div class="eb-f-fill" style="left:${left.toFixed(1)}%;width:${w.toFixed(1)}%;background:${color};"></div>
+            </div>
+            <span class="eb-f-val">${fmtSign(it.val, 2)}</span>
+          </div>
+        `;
+      }).join('');
+    }
   }
 
   function updateProbeCard() {
@@ -1101,33 +1400,121 @@ import {
       state,
       climate,
     });
+    if (p.lat >= 60) lastArcticProbe = p;
+    if (Math.abs(p.lat) <= 25) lastTropicsProbe = p;
+
     const latStr = `${Math.abs(p.lat).toFixed(1)}°${p.lat >= 0 ? 'N' : 'S'}`;
     const lonStr = `${Math.abs(p.lon).toFixed(1)}°${p.lon >= 0 ? 'E' : 'W'}`;
     document.getElementById('probe-coords').textContent = `${latStr}, ${lonStr}`;
+    const regionEl = document.getElementById('probe-region');
+    if (regionEl) regionEl.textContent = p.regionName;
     document.getElementById('probe-surface').textContent = p.surfaceType;
     document.getElementById('probe-temp').textContent = `${fmtSign(p.localAnomaly, 1)}°C`;
     document.getElementById('probe-amp').textContent = `${p.multiplier.toFixed(2)}×`;
     document.getElementById('probe-albedo').textContent = `${Math.round(p.localAlbedo * 100)}%`;
+
+    const phWrap = document.getElementById('probe-ph-wrap');
+    const phVal = document.getElementById('probe-ph');
+    if (phWrap && phVal) {
+      if (p.localPH != null) {
+        phWrap.hidden = false;
+        phVal.textContent = p.localPH.toFixed(2);
+      } else {
+        phWrap.hidden = true;
+      }
+    }
+
     document.getElementById('probe-note').textContent = p.note;
+
+    if (probeCompareEl) {
+      if (lastArcticProbe && lastTropicsProbe) {
+        const aNow = computeLocalProbe({ lat: lastArcticProbe.lat, lon: lastArcticProbe.lon, isLand: lastArcticProbe.isLand, state, climate });
+        const tNow = computeLocalProbe({ lat: lastTropicsProbe.lat, lon: lastTropicsProbe.lon, isLand: lastTropicsProbe.isLand, state, climate });
+        const ratio = aNow.multiplier / Math.max(0.1, tNow.multiplier);
+        probeCompareEl.hidden = false;
+        probeCompareEl.textContent = `Arctic vs. Tropics: ${fmtSign(aNow.localAnomaly, 1)}°C vs ${fmtSign(tNow.localAnomaly, 1)}°C (${ratio.toFixed(1)}× ratio)`;
+      } else {
+        probeCompareEl.hidden = true;
+      }
+    }
+
     probeCard.hidden = false;
+  }
+
+  function updateTippingPointsUI() {
+    if (!tippingGridEl) return;
+    const points = evaluateTippingPoints(state, climate);
+    const statusText = { safe: 'Stable', stressed: 'Stressed', crossed: 'Threshold Crossed' };
+    tippingGridEl.innerHTML = points.map(tp => `
+      <button type="button" class="tipping-pill ${tp.status}" data-tip-id="${tp.id}" title="${tp.name}: ${tp.thresholdLabel}">
+        <span class="tipping-pill-name">${tp.shortName}</span>
+        <span class="tipping-pill-state">${statusText[tp.status]}</span>
+      </button>
+    `).join('');
+  }
+
+  if (tippingGridEl) {
+    tippingGridEl.addEventListener('click', e => {
+      const btn = e.target.closest('[data-tip-id]');
+      if (!btn) return;
+      const points = evaluateTippingPoints(state, climate);
+      const tp = points.find(item => item.id === btn.dataset.tipId);
+      if (!tp) return;
+      if (tippingNoteEl) {
+        tippingNoteEl.textContent = `${tp.name} (${tp.thresholdLabel}): ${tp.detail}`;
+      }
+      flyToLatLon(tp.lat, tp.lon, 4.1);
+    });
   }
 
   function renderMissions() {
     if (!missionListEl || !missionBadgeEl) return;
     missionBadgeEl.textContent = `${completedMissions.size}/${MISSIONS.length}`;
+    const progressMap = getMissionProgress({
+      state,
+      climate,
+      mode,
+      feedbackDriftEnabled,
+      probedArctic,
+      probedTropics,
+      userInteracted,
+    });
     missionListEl.innerHTML = MISSIONS.map(m => {
       const done = completedMissions.has(m.id);
+      const prog = progressMap[m.id];
+      const checksHtml = prog?.checks?.length
+        ? `<div class="mission-checks">${prog.checks.map(ch => `<span class="mission-check${ch.met ? ' met' : ''}">${ch.met ? '✓ ' : ''}${ch.label}</span>`).join('')}</div>`
+        : '';
+      const actionHtml = !done && prog?.action
+        ? `<button type="button" class="mission-action-btn" data-mission-action="${prog.action.type}" data-mission-val="${prog.action.value}">${prog.action.label}</button>`
+        : '';
       return `
         <article class="mission-card${done ? ' done' : ''}" data-mission="${m.id}">
           <div class="mission-head">
             <h4 class="mission-title">${m.title}</h4>
-            <span class="mission-status">${done ? '✓ Complete' : 'In Progress'}</span>
+            <span class="mission-status">${done ? '✓ Complete' : (prog?.summary || 'In Progress')}</span>
           </div>
           <p class="mission-goal">${m.goal}</p>
+          ${checksHtml}
           <p class="mission-hint"><strong>Tip:</strong> ${m.hint}</p>
+          ${actionHtml}
         </article>
       `;
     }).join('');
+  }
+
+  if (missionListEl) {
+    missionListEl.addEventListener('click', e => {
+      const act = e.target.closest('[data-mission-action]');
+      if (!act) return;
+      const type = act.dataset.missionAction;
+      const val = act.dataset.missionVal;
+      if (type === 'preset') applyPreset(val, true);
+      else if (type === 'mode') {
+        const modeBtn = document.querySelector(`#mode-tabs [data-mode="${val}"]`);
+        if (modeBtn) modeBtn.click();
+      }
+    });
   }
 
   function refreshMissions() {
@@ -1141,11 +1528,8 @@ import {
       userInteracted,
       completedIds: completedMissions,
     });
-    const changed = next.size !== completedMissions.size;
     completedMissions = next;
-    if (changed || !missionListEl.children.length) {
-      renderMissions();
-    }
+    renderMissions();
   }
 
   function updateFeedbackRatesUI() {
@@ -1173,6 +1557,34 @@ import {
       : 'Holding steady — raise Deforestation >35% or ΔT >1.3°C to trigger drift.';
   }
 
+  function updateDeltaChip(id, diff, dec, unit, eps = 0.005) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    if (!pinnedBaseline) {
+      el.hidden = true;
+      return;
+    }
+    el.hidden = false;
+    if (Math.abs(diff) < eps) {
+      el.textContent = `vs pin: 0`;
+      el.className = 'readout-delta';
+      return;
+    }
+    el.textContent = `vs pin: ${diff >= 0 ? '+' : ''}${diff.toFixed(dec)}${unit}`;
+    el.className = 'readout-delta ' + (diff > 0 ? 'up' : 'down');
+  }
+
+  function updateTelemetryOverlay(c) {
+    const tEl = document.getElementById('gt-temp');
+    const cEl = document.getElementById('gt-co2');
+    const fEl = document.getElementById('gt-forcing');
+    const sEl = document.getElementById('gt-sea');
+    if (tEl) tEl.textContent = fmtSign(c.tempAnomaly) + '°C';
+    if (cEl) cEl.textContent = Math.round(state.co2) + ' ppm';
+    if (fEl) fEl.textContent = fmtSign(c.totalForcing, 1) + ' W/m²';
+    if (sEl) sEl.textContent = fmtSign(c.seaLevel, 2) + ' m';
+  }
+
   function updateReadouts() {
     const c = climate;
     const t = c.tempAnomaly;
@@ -1183,6 +1595,25 @@ import {
     outs.storm.textContent = fmt(weather.moistureFactor, 2) + '×';
     outs.forcing.textContent = fmtSign(c.totalForcing, 1) + ' W/m²';
     outs.icecover.textContent = fmt(c.iceLeft, 0) + '%';
+
+    if (pinnedBaseline) {
+      updateDeltaChip('delta-temp', t - pinnedBaseline.climate.tempAnomaly, 1, '°C', 0.05);
+      updateDeltaChip('delta-sea', c.seaLevel - pinnedBaseline.climate.seaLevel, 2, ' m', 0.005);
+      updateDeltaChip('delta-ph', c.oceanPH - pinnedBaseline.climate.oceanPH, 2, '', 0.005);
+      updateDeltaChip('delta-storm', weather.moistureFactor - pinnedBaseline.moistureFactor, 2, '×', 0.005);
+      updateDeltaChip('delta-forcing', c.totalForcing - pinnedBaseline.climate.totalForcing, 1, ' W/m²', 0.05);
+      updateDeltaChip('delta-icecover', c.iceLeft - pinnedBaseline.climate.iceLeft, 0, '%', 0.5);
+    } else {
+      ['delta-temp', 'delta-sea', 'delta-ph', 'delta-storm', 'delta-forcing', 'delta-icecover'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.hidden = true;
+      });
+    }
+
+    const eqEl = document.getElementById('out-eq-temp');
+    if (eqEl) {
+      eqEl.textContent = `Committed Equilibrium: ${fmtSign(c.equilibriumTemp, 1)}°C (ocean lag ${fmtSign(c.oceanLagC, 1)}°C)`;
+    }
 
     const tempClass = t < 0 ? 'blue' : t < 1.5 ? 'neutral' : t < 2.5 ? 'warm' : t < 4 ? 'hot' : 'critical';
     outs.temp.className = 'readout-val ' + tempClass;
@@ -1203,9 +1634,11 @@ import {
       setAlert('critical', 'Threat Level: Critical', 'Hothouse Earth trajectory — cascading biosphere and cryosphere collapse.');
     }
 
+    updateTelemetryOverlay(c);
     updateStatusPanel(c);
     updateEnergyBudgetUI();
     updateProbeCard();
+    updateTippingPointsUI();
     updateFeedbackRatesUI();
     refreshMissions();
 
@@ -1215,17 +1648,23 @@ import {
   }
 
   function syncVisualUniforms() {
-    earthUniforms.iceLevel.value    = state.ice / 100;
-    earthUniforms.tempAnomaly.value = climate.tempAnomaly;
-    earthUniforms.deforest.value    = state.deforest / 100;
-    earthUniforms.oceanHeat.value   = state.ocean / 100;
+    const aer = (state.aerosols || 0) / 100;
+    earthUniforms.iceLevel.value     = state.ice / 100;
+    earthUniforms.tempAnomaly.value  = climate.tempAnomaly;
+    earthUniforms.deforest.value     = state.deforest / 100;
+    earthUniforms.oceanHeat.value    = state.ocean / 100;
+    earthUniforms.aerosolLevel.value = aer;
+    cloudUniforms.aerosolLevel.value = aer;
 
     const t = clamp(climate.tempAnomaly / 6, 0, 1);
-    atmUniforms.atmColor.value.setRGB(lerp(0.16, 0.65, t), lerp(0.44, 0.24, t), lerp(1.0, 0.12, t));
-    atmUniforms.rimStrength.value = lerp(0.72, 1.12, t);
+    const r = lerp(lerp(0.16, 0.65, t), 0.72, aer * 0.45);
+    const g = lerp(lerp(0.44, 0.24, t), 0.80, aer * 0.45);
+    const b = lerp(lerp(1.00, 0.12, t), 0.94, aer * 0.45);
+    atmUniforms.atmColor.value.setRGB(r, g, b);
+    atmUniforms.rimStrength.value = lerp(0.72, 1.12, t) + aer * 0.16;
 
     updateMeltFront(state.ice / 100, climate.tempAnomaly);
-    cloudMat.opacity = cloudOpacityFor(state.ocean);
+    cloudUniforms.cloudOpacity.value = cloudOpacityFor(state.ocean);
   }
 
   function cloudOpacityFor(ocean) {
@@ -1256,16 +1695,19 @@ import {
     deforest: v => Math.round(v) + '%',
     ch4:      v => Math.round(v).toLocaleString() + ' ppb',
     ocean:    v => Math.round(v) + '%',
+    aerosols: v => Math.round(v) + '%',
   };
 
   let applyingPreset = false;
   function bindSlider(id, key) {
     const el = document.getElementById('s-' + id);
     const lbl = labels[id];
+    if (!el || !lbl) return;
     el.addEventListener('input', () => {
       userInteracted = true;
       state[key] = parseFloat(el.value);
       lbl.textContent = SLIDER_FORMATTERS[key](state[key]);
+      syncRangeVisual(el);
       if (!applyingPreset) {
         setActivePresetButton(null);
         onParamChange(true);
@@ -1279,6 +1721,7 @@ import {
   bindSlider('deforest','deforest');
   bindSlider('ch4',     'ch4');
   bindSlider('ocean',   'ocean');
+  bindSlider('aerosols','aerosols');
 
   const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   document.getElementById('s-month').addEventListener('input', e => {
@@ -1287,6 +1730,7 @@ import {
     cloudTex.needsUpdate = true;
     updateSolarDeclination(month);
     document.getElementById('v-month').textContent = monthNames[month - 1];
+    syncRangeVisual(e.target);
     weather = ClimateWeather.conditions(month, climate.tempAnomaly);
     paintStormAtlas();
     document.getElementById('weather-explainer').textContent = `${weather.basins.map(b => b.name).join(', ') || 'No featured tropical basin'}: seasonally favored examples. Warm water alone cannot produce a cyclone; wind shear and a disturbance matter. These are not active storms.`;
@@ -1301,9 +1745,11 @@ import {
     applyingPreset = true;
     Object.keys(SLIDER_FORMATTERS).forEach(id => {
       const el = document.getElementById('s-' + id);
-      el.value = preset[id];
-      state[id] = preset[id];
+      if (!el) return;
+      el.value = preset[id] ?? 0;
+      state[id] = preset[id] ?? 0;
       labels[id].textContent = SLIDER_FORMATTERS[id](state[id]);
+      syncRangeVisual(el);
     });
     applyingPreset = false;
     setActivePresetButton(presetKey);
@@ -1333,6 +1779,25 @@ import {
     });
   }
 
+  if (pinBaselineBtn) {
+    pinBaselineBtn.addEventListener('click', () => {
+      if (pinnedBaseline) {
+        pinnedBaseline = null;
+        pinBaselineBtn.setAttribute('aria-pressed', 'false');
+        pinBaselineBtn.textContent = '📌 Pin Baseline';
+      } else {
+        pinnedBaseline = {
+          state: { ...state },
+          climate: { ...climate },
+          moistureFactor: weather.moistureFactor,
+        };
+        pinBaselineBtn.setAttribute('aria-pressed', 'true');
+        pinBaselineBtn.textContent = '✕ Clear Pin';
+      }
+      updateReadouts();
+    });
+  }
+
   if (feedbackToggleBtn) {
     feedbackToggleBtn.addEventListener('click', () => {
       userInteracted = true;
@@ -1344,7 +1809,7 @@ import {
     });
   }
 
-  // Mode switching
+  // Mode switching (Weather, Carbon, Heat Map, Energy)
   document.getElementById('mode-tabs').addEventListener('click', e => {
     const btn = e.target.closest('.mode-tab');
     if (!btn) return;
@@ -1354,19 +1819,28 @@ import {
     stormMesh.visible = mode === 'weather';
     document.getElementById('weather-season-card').hidden = mode !== 'weather';
 
-    const modeLabels = { weather: '🌪️ Seasonal storm regions', carbon: '♻️ Carbon Cycle', temperature: '🌡️ Heat Map' };
+    const modeLabels = {
+      weather: '🌪️ Seasonal storm regions',
+      carbon: '♻️ Carbon Cycle',
+      temperature: '🌡️ Heat Map',
+      energy: '⚡ Energy Balance & Albedo',
+    };
     modeBadge.textContent = modeLabels[mode];
     if (heatmapLegend) heatmapLegend.classList.toggle('visible', mode === 'temperature');
+    if (energyLegend) energyLegend.classList.toggle('visible', mode === 'energy');
 
     earthUniforms.heatMap.value = mode === 'temperature' ? 1.0 : 0.0;
+    earthUniforms.energyMode.value = mode === 'energy' ? 1.0 : 0.0;
     spawnPersistent();
     refreshMissions();
   });
 
-  // Globe HUD controls (Spin, Lighting, Labels, Camera Presets)
+  // Globe HUD controls (Spin, Lighting, Labels, Grid, Full screen, Camera Presets)
   const btnSpin = document.getElementById('btn-spin');
   const btnLighting = document.getElementById('btn-lighting');
   const btnLabels = document.getElementById('btn-labels');
+  const btnGrid = document.getElementById('btn-grid');
+  const btnFullscreen = document.getElementById('btn-fullscreen');
 
   if (btnSpin) {
     btnSpin.addEventListener('click', () => {
@@ -1380,6 +1854,9 @@ import {
       const next = earthUniforms.uniformLit.value < 0.5 ? 1.0 : 0.0;
       earthUniforms.uniformLit.value = next;
       atmUniforms.uniformLit.value = next;
+      cloudUniforms.uniformLit.value = next;
+      stormMat.emissiveIntensity = next > 0.5 ? 0.55 : 0.12;
+      subsolarMesh.visible = next < 0.5;
       btnLighting.setAttribute('aria-pressed', String(next > 0.5));
       btnLighting.textContent = next > 0.5 ? '☀ Full Sun' : '☀ Day/Night';
     });
@@ -1389,6 +1866,55 @@ import {
       showLabels = !showLabels;
       btnLabels.setAttribute('aria-pressed', String(showLabels));
       updatePersistentPositions();
+    });
+  }
+  if (btnGrid) {
+    btnGrid.addEventListener('click', () => {
+      const next = !graticuleGroup.visible;
+      graticuleGroup.visible = next;
+      btnGrid.setAttribute('aria-pressed', String(next));
+    });
+  }
+
+  function syncFullscreenBtn() {
+    if (!btnFullscreen) return;
+    const isFs = document.fullscreenElement === globe || globe.classList.contains('globe-expanded');
+    btnFullscreen.setAttribute('aria-pressed', String(isFs));
+    btnFullscreen.textContent = isFs ? '✕ Exit' : '⛶ Full screen';
+    requestAnimationFrame(onResize);
+  }
+
+  if (btnFullscreen) {
+    btnFullscreen.addEventListener('click', async () => {
+      const isExpanded = globe.classList.contains('globe-expanded');
+      if (isExpanded) {
+        globe.classList.remove('globe-expanded');
+        syncFullscreenBtn();
+        return;
+      }
+      if (document.fullscreenElement === globe) {
+        try { await document.exitFullscreen(); } catch {}
+        syncFullscreenBtn();
+        return;
+      }
+      if (globe.requestFullscreen && document.fullscreenEnabled) {
+        try {
+          await globe.requestFullscreen();
+          if (document.fullscreenElement === globe) {
+            syncFullscreenBtn();
+            return;
+          }
+        } catch { /* fallback to CSS expansion */ }
+      }
+      globe.classList.add('globe-expanded');
+      syncFullscreenBtn();
+    });
+    document.addEventListener('fullscreenchange', syncFullscreenBtn);
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && globe.classList.contains('globe-expanded')) {
+        globe.classList.remove('globe-expanded');
+        syncFullscreenBtn();
+      }
     });
   }
 
@@ -1457,6 +1983,7 @@ import {
      ANIMATION LOOP
   ══════════════════════════════════════════ */
   let feedbackSyncAccum = 0;
+  let cloudDrift = 0;
   function animate(dtRaw, ts) {
     const dt = Math.min(dtRaw, 0.05);
     const sec = ts * 0.001;
@@ -1467,6 +1994,9 @@ import {
       const ease = 1 - Math.pow(1 - camAnim.progress, 3);
       const curSph = new THREE.Spherical().setFromVector3(camera.position.clone().sub(controls.target));
       curSph.phi = lerp(camAnim.startPhi, camAnim.targetPhi, ease);
+      if (camAnim.targetTheta !== null) {
+        curSph.theta = lerp(camAnim.startTheta, camAnim.targetTheta, ease);
+      }
       curSph.radius = lerp(camAnim.startDist, camAnim.targetDist, ease);
       curSph.makeSafe();
       camera.position.copy(controls.target).add(new THREE.Vector3().setFromSpherical(curSph));
@@ -1475,9 +2005,10 @@ import {
 
     controls.update();
 
-    // Weather cloud layers share Earth's rotation, keeping basin examples aligned.
+    // Weather cloud layer drifts subtly eastward; storm atlas stays locked to Earth's basins.
     earthMesh.rotation.y += dt * 0.015;
-    cloudMesh.rotation.y = earthMesh.rotation.y;
+    cloudDrift += dt * 0.008;
+    cloudMesh.rotation.y = earthMesh.rotation.y + cloudDrift;
     stormMesh.rotation.y = earthMesh.rotation.y;
     earthUniforms.uTime.value = sec;
     auroraUniforms.uTime.value = sec;
@@ -1489,6 +2020,7 @@ import {
     sunLight.color.setHSL(0.1, sunSat, 0.95);
     earthUniforms.sunIntensity.value = 0.88 * solarFactor;
     earthUniforms.sunColor.value.setHSL(0.1, sunSat, 0.95);
+    cloudUniforms.sunIntensity.value = 0.88 * solarFactor;
 
     // Polar aurora intensity driven by Solar Irradiance
     const solarActivity = clamp((state.solar - 94) / 11, 0.15, 1.0);
@@ -1505,21 +2037,27 @@ import {
       if (state.deforest > 35 && state.co2 < 700) {
         const co2Rate = ((state.deforest - 35) / 65) * 4.5;
         state.co2 = Math.min(700, state.co2 + co2Rate * dt);
-        document.getElementById('s-co2').value = Math.round(state.co2);
+        const co2El = document.getElementById('s-co2');
+        co2El.value = Math.round(state.co2);
+        syncRangeVisual(co2El);
         labels.co2.textContent = SLIDER_FORMATTERS.co2(state.co2);
         changed = true;
       }
       if (climate.tempAnomaly > 1.6 && state.ch4 < 4000) {
         const ch4Rate = (climate.tempAnomaly - 1.6) * 18.0;
         state.ch4 = Math.min(4000, state.ch4 + ch4Rate * dt);
-        document.getElementById('s-ch4').value = Math.round(state.ch4);
+        const ch4El = document.getElementById('s-ch4');
+        ch4El.value = Math.round(state.ch4);
+        syncRangeVisual(ch4El);
         labels.ch4.textContent = SLIDER_FORMATTERS.ch4(state.ch4);
         changed = true;
       }
       if (climate.tempAnomaly > 1.3 && state.ice > 5) {
         const meltRate = (climate.tempAnomaly - 1.3) * 0.55;
         state.ice = Math.max(0, state.ice - meltRate * dt);
-        document.getElementById('s-ice').value = Math.round(state.ice);
+        const iceEl = document.getElementById('s-ice');
+        iceEl.value = Math.round(state.ice);
+        syncRangeVisual(iceEl);
         labels.ice.textContent = SLIDER_FORMATTERS.ice(state.ice);
         changed = true;
       }
@@ -1545,6 +2083,25 @@ import {
   /* ══════════════════════════════════════════
      INIT
   ══════════════════════════════════════════ */
+  function openDesktopPanel() {
+    if (window.innerWidth > 960 && window.LessonLayout?.openPanel) {
+      window.LessonLayout.openPanel(true);
+      requestAnimationFrame(onResize);
+    }
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => setTimeout(openDesktopPanel, 0));
+  } else {
+    setTimeout(openDesktopPanel, 0);
+  }
+
+  const panelEl = document.querySelector('.ll-panel');
+  if (panelEl) {
+    panelEl.addEventListener('ll:panel', () => setTimeout(onResize, 260));
+  }
+
+  initMoleculeLab(document.getElementById('ir-molecule-lab'));
+
   onResize();
   renderMissions();
   onParamChange(true);

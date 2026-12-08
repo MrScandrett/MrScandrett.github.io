@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Climate Modeling Simulator · Mr. Scandrett's ClassroomOS</title>
   <link rel="icon" type="image/svg+xml" href="../../assets/images/favicon.svg" />
-  <meta name="description" content="Manipulate CO₂, solar output, ice coverage, methane, and deforestation to model climate change on a live 3D Earth with interactive surface probing and energy budget diagnostics." />
+  <meta name="description" content="Manipulate CO₂, solar output, ice coverage, methane, deforestation, and aerosols to model climate change on a live 3D Earth with surface probing, energy budget diagnostics, and tipping-point tracking." />
   <link rel="stylesheet" href="../../assets/css/classroom-home.css" />
   <link rel="stylesheet" href="../../assets/css/lesson-layout.css" />
   <link rel="stylesheet" href="../../assets/css/lessons/phase3-labs.css" />
@@ -48,7 +48,7 @@
         <!-- Hero -->
         <header class="cs-hero">
           <h1>🌍 Climate Modeling Simulator</h1>
-          <p>Adjust CO₂, solar irradiance, ice coverage, deforestation, and methane to explore a simplified climate system. Click anywhere on the globe to probe local amplification, or switch between seasonal storm regions, carbon fluxes, and the anomaly heat map.</p>
+          <p>Adjust CO₂, solar output, ice cover, deforestation, methane, and aerosols to explore planetary energy balance. Click anywhere on the globe to probe local amplification, or switch between Weather, Carbon, Heat Map, and Energy Balance modes.</p>
         </header>
 
         <!-- App -->
@@ -75,9 +75,19 @@
 
             <div class="mode-badge" id="mode-badge">🌪️ Seasonal storm regions</div>
 
+            <div class="globe-telemetry" id="globe-telemetry" aria-live="polite">
+              <div class="gt-item"><span>ΔT</span><strong id="gt-temp">+1.3°C</strong></div>
+              <div class="gt-item"><span>CO₂</span><strong id="gt-co2">429 ppm</strong></div>
+              <div class="gt-item"><span>Forcing</span><strong id="gt-forcing">+2.7 W/m²</strong></div>
+              <div class="gt-item"><span>Sea Level</span><strong id="gt-sea">+0.28 m</strong></div>
+            </div>
+
             <div class="probe-card" id="probe-card" hidden aria-live="polite">
               <div class="probe-head">
-                <span class="probe-coords" id="probe-coords">0.0°N, 0.0°E</span>
+                <div class="probe-head-meta">
+                  <span class="probe-coords" id="probe-coords">0.0°N, 0.0°E</span>
+                  <span class="probe-region" id="probe-region">Open Ocean</span>
+                </div>
                 <button type="button" class="probe-close" id="probe-close" aria-label="Close surface probe">✕</button>
               </div>
               <div class="probe-surface" id="probe-surface">Open Ocean</div>
@@ -85,8 +95,10 @@
                 <div class="probe-metric"><span>Local ΔT</span><strong id="probe-temp">+1.0°C</strong></div>
                 <div class="probe-metric"><span>Polar Amp</span><strong id="probe-amp">0.8×</strong></div>
                 <div class="probe-metric"><span>Albedo</span><strong id="probe-albedo">7%</strong></div>
+                <div class="probe-metric" id="probe-ph-wrap"><span>Ocean pH</span><strong id="probe-ph">8.06</strong></div>
               </div>
               <p class="probe-note" id="probe-note"></p>
+              <div class="probe-compare" id="probe-compare" hidden></div>
             </div>
 
             <div class="heatmap-legend" id="heatmap-legend" aria-hidden="true">
@@ -95,10 +107,18 @@
               <div class="heatmap-ticks"><span>-2°C</span><span>0°C</span><span>+2°C</span><span>+4°C</span><span>+6°C</span></div>
             </div>
 
+            <div class="heatmap-legend energy-legend" id="energy-legend" aria-hidden="true">
+              <span class="heatmap-legend-title">Net Surface Energy Absorption</span>
+              <div class="energy-bar"></div>
+              <div class="heatmap-ticks"><span>Reflective Ice</span><span>Balanced</span><span>Heat Absorbed</span></div>
+            </div>
+
             <div class="globe-hud" role="toolbar" aria-label="Globe controls">
               <button type="button" class="hud-btn" id="btn-spin" aria-pressed="true" title="Toggle globe auto-rotation">⏸ Pause</button>
               <button type="button" class="hud-btn" id="btn-lighting" aria-pressed="false" title="Switch between realistic day/night terminator and uniform full-globe illumination">☀ Day/Night</button>
               <button type="button" class="hud-btn" id="btn-labels" aria-pressed="true" title="Show or hide geographic feature labels">🏷 Labels</button>
+              <button type="button" class="hud-btn" id="btn-grid" aria-pressed="false" title="Toggle 3D latitude/longitude graticule and climate zones">🌐 Grid</button>
+              <button type="button" class="hud-btn" id="btn-fullscreen" aria-pressed="false" title="Expand globe full screen">⛶ Full screen</button>
               <span class="globe-hud-sep" aria-hidden="true"></span>
               <button type="button" class="hud-btn active" data-cam="global" title="Center globe view">Global</button>
               <button type="button" class="hud-btn" data-cam="arctic" title="Inspect Arctic polar amplification">Arctic</button>
@@ -117,6 +137,8 @@
           <p>Earth's climate is governed by the law of conservation of energy. In order to maintain a stable planetary temperature, incoming shortwave solar energy must be balanced exactly by outgoing longwave thermal infrared radiation according to the Stefan-Boltzmann law (<em>F</em> = σ<em>T</em><sup>4</sup>). When atmospheric greenhouse gases increase, they disrupt this equilibrium because they absorb outgoing infrared radiation and re-emit thermal energy back down toward the surface.</p>
           <p><strong>Why Molecular Structure Matters:</strong> Nitrogen (N₂) and oxygen (O₂) make up 99% of Earth's atmosphere, but because their diatomic bonds are symmetrical, their electrical charges do not create a dipole moment when vibrating. Therefore, N₂ and O₂ are completely transparent to infrared photons. In contrast, triatomic molecules like carbon dioxide (CO₂), water vapor (H₂O), and methane (CH₄) bend and stretch in asymmetric vibrational modes. This means they resonate with and absorb thermal infrared wavelengths (such as the 15-micrometer CO₂ absorption band), which explains why trace gases exert a massive warming effect out of proportion to their concentration.</p>
 
+          <div class="ir-mol-lab" id="ir-molecule-lab"></div>
+
           <div class="eb-live" id="live-energy-budget" aria-live="polite">
             <div class="eb-live-head">
               <h3>Live Planetary Energy Budget (Current Sliders)</h3>
@@ -130,12 +152,19 @@
               <div class="eb-cell"><span>Greenhouse Back-Rad</span><strong id="eb-backrad">338.1 W/m²</strong></div>
               <div class="eb-cell"><span>Outgoing IR to Space</span><strong id="eb-outgoing">240.1 W/m²</strong></div>
             </div>
+            <div class="eb-temp-gap" id="eb-temp-gap">
+              Effective radiating temp: −18.1°C · Surface: +15.3°C · Greenhouse lift: +33.4°C
+            </div>
             <div class="eb-meter-wrap">
               <div class="eb-meter-bar" role="img" aria-label="Energy imbalance equilibrium meter">
                 <div class="eb-meter-center"></div>
                 <div class="eb-meter-fill" id="eb-meter-fill" style="left:50%;width:18%;"></div>
               </div>
               <p class="eb-summary" id="eb-summary">Earth absorbs more energy than it radiates to space, driving gradual warming until outgoing IR catches up.</p>
+            </div>
+            <div class="eb-forcing-wrap">
+              <h4>Radiative Forcing Attribution (relative to 1850)</h4>
+              <div class="eb-forcing-bars" id="eb-forcing-bars"></div>
             </div>
           </div>
 
@@ -166,16 +195,23 @@
 
         <section class="p3-lab" style="--p3-accent:#59d4ff;--p3-bg:#061027;--p3-highlight:#ffd166" aria-labelledby="climate-compare-title">
           <h2 id="climate-compare-title">Compare climate paths through 2100</h2>
-          <p>A globe shows one moment. This chart shows response over time, including ocean lag. Choose a baseline or adjust sliders, and hover or use arrow keys across the chart to inspect any year from 2020 to 2100.</p>
-          <div class="p3-actions" id="climate-p3-actions">
-            <button type="button" data-climate-path="preindustrial">Pre-industrial</button>
-            <button type="button" data-climate-path="today" aria-pressed="true">Current trajectory</button>
-            <button type="button" data-climate-path="paris">Paris-aligned</button>
-            <button type="button" data-climate-path="bau">High emissions</button>
+          <p>A globe shows one moment. This chart shows response over time, including ocean lag. Choose a scenario or metric, or adjust sliders, and hover or use arrow keys across the chart to inspect any year from 2020 to 2100.</p>
+          <div class="p3-toolbar-row">
+            <div class="p3-actions" id="climate-p3-actions">
+              <button type="button" data-climate-path="preindustrial">Pre-industrial</button>
+              <button type="button" data-climate-path="today" aria-pressed="true">Current trajectory</button>
+              <button type="button" data-climate-path="paris">Paris-aligned</button>
+              <button type="button" data-climate-path="bau">High emissions</button>
+            </div>
+            <div class="p3-actions p3-metrics" id="climate-p3-metrics" role="group" aria-label="Chart metric">
+              <button type="button" data-climate-metric="temp" aria-pressed="true">Temp (°C)</button>
+              <button type="button" data-climate-metric="sea" aria-pressed="false">Sea Level (m)</button>
+              <button type="button" data-climate-metric="ph" aria-pressed="false">Ocean pH</button>
+            </div>
           </div>
           <div class="p3-two">
             <div>
-              <canvas class="p3-chart" id="climate-p3-chart" tabindex="0" width="800" height="250" aria-label="Temperature anomaly comparison from 2020 through 2100. Move pointer or press left and right arrow keys to inspect a year."></canvas>
+              <canvas class="p3-chart" id="climate-p3-chart" tabindex="0" width="800" height="250" aria-label="Climate trajectory comparison from 2020 through 2100. Move pointer or press left and right arrow keys to inspect a year."></canvas>
               <p class="p3-chart-hover" id="climate-p3-hover">Hover or press ←/→ over the chart to inspect a year (2020–2100).</p>
             </div>
             <div>
@@ -224,6 +260,8 @@
                 <button class="preset-btn active" data-preset="today" title="2026: CO₂ 429 ppm, current observed conditions">Today</button>
                 <button class="preset-btn" data-preset="paris" title="A ~1.5°C-aligned stabilization path">Paris path</button>
                 <button class="preset-btn" data-preset="bau" title="High-emissions, business-as-usual 2100 case">Business as usual</button>
+                <button class="preset-btn" data-preset="pinatubo" title="Mt. Pinatubo-class stratospheric sulfate aerosol pulse">Volcanic Pulse</button>
+                <button class="preset-btn" data-preset="petm" title="Ice-free Paleocene-Eocene hothouse analogue">Hothouse PETM</button>
               </div>
               <button type="button" class="feedback-toggle" id="feedback-toggle" aria-pressed="false" title="When active, high deforestation and warming slowly drive CO₂, permafrost CH₄, and ice retreat over time">
                 <span>🔁 Coupled Feedback Drift</span>
@@ -236,6 +274,7 @@
               <button class="mode-tab active" data-mode="weather">🌪️ Weather</button>
               <button class="mode-tab" data-mode="carbon">♻️ Carbon</button>
               <button class="mode-tab" data-mode="temperature">🌡️ Heat Map</button>
+              <button class="mode-tab" data-mode="energy">⚡ Energy</button>
             </div>
 
             <div class="ctrl-card" id="weather-season-card">
@@ -286,38 +325,61 @@
                 <input type="range" id="s-ocean" min="0" max="100" value="70" step="1" />
                 <div class="range-ends"><span>0% none</span><span>100% max</span></div>
               </div>
+
+              <div class="param-row">
+                <label class="param-label" for="s-aerosols">Aerosols / Volcanic Haze <strong id="v-aerosols">0%</strong></label>
+                <input type="range" id="s-aerosols" min="0" max="100" value="0" step="1" />
+                <div class="range-ends"><span>0% clear sky</span><span>100% eruption</span></div>
+              </div>
             </div>
 
             <!-- Readouts -->
             <div class="ctrl-card hud-corners">
-              <h3>Climate Projections</h3>
+              <div class="card-head-row">
+                <h3>Climate Projections</h3>
+                <button type="button" class="pin-btn" id="btn-pin-baseline" aria-pressed="false" title="Snapshot current state to measure changes against it">📌 Pin Baseline</button>
+              </div>
               <div class="readout-grid">
                 <div class="readout-card">
                   <span class="readout-lbl">Temp Anomaly</span>
                   <span class="readout-val neutral" id="out-temp">+1.3°C</span>
+                  <span class="readout-delta" id="delta-temp" hidden></span>
                 </div>
                 <div class="readout-card">
                   <span class="readout-lbl">Sea Level</span>
                   <span class="readout-val blue" id="out-sea">+0.28 m</span>
+                  <span class="readout-delta" id="delta-sea" hidden></span>
                 </div>
                 <div class="readout-card">
                   <span class="readout-lbl">Ocean pH</span>
                   <span class="readout-val neutral" id="out-ph">8.06</span>
+                  <span class="readout-delta" id="delta-ph" hidden></span>
                 </div>
                 <div class="readout-card">
                   <span class="readout-lbl">Moisture capacity</span>
                   <span class="readout-val neutral" id="out-storm">1.10×</span>
+                  <span class="readout-delta" id="delta-storm" hidden></span>
                 </div>
                 <div class="readout-card">
                   <span class="readout-lbl">Radiative Forcing</span>
                   <span class="readout-val warm" id="out-forcing">+2.7 W/m²</span>
+                  <span class="readout-delta" id="delta-forcing" hidden></span>
                 </div>
                 <div class="readout-card">
                   <span class="readout-lbl">Polar Ice Left</span>
                   <span class="readout-val blue" id="out-icecover">56%</span>
+                  <span class="readout-delta" id="delta-icecover" hidden></span>
                 </div>
               </div>
+              <div class="eq-temp-line" id="out-eq-temp">Committed Equilibrium: +2.0°C (ocean lag +0.7°C)</div>
               <div class="alert-bar safe" id="alert-bar" style="margin-top:10px"></div>
+            </div>
+
+            <!-- Tipping Points -->
+            <div class="ctrl-card hud-corners">
+              <h3>Earth Tipping Points</h3>
+              <div class="tipping-grid" id="tipping-grid"></div>
+              <p class="tipping-note" id="tipping-note">Click any tipping element to inspect it on the globe.</p>
             </div>
 
             <!-- Reactive status report -->
@@ -343,7 +405,7 @@
             <div class="info-grid">
               <div class="info-card">
                 <h4>🌿 Carbon &amp; Methane Forcing</h4>
-                <p>CO₂ and CH₄ trap outgoing longwave radiation. The model combines logarithmic CO₂ forcing (<em>ΔF = 5.35 × ln(C/280)</em>, Myhre et al. 1998) with square-root CH₄ absorption band scaling (<em>0.036 × (√M − √722)</em>), solar irradiance scaling (<em>~2.38 W/m² per 1% TSI change</em>), and land-use carbon sink loss. At high warming, thawing Arctic permafrost releases additional CH₄.</p>
+                <p>CO₂ and CH₄ trap outgoing longwave radiation. The model combines logarithmic CO₂ forcing (<em>ΔF = 5.35 × ln(C/280)</em>, Myhre et al. 1998) with square-root CH₄ absorption band scaling (<em>0.036 × (√M − √722)</em>), solar irradiance scaling (<em>~2.38 W/m² per 1% TSI change</em>), sulfate aerosol cooling (up to −3.0 W/m²), and land-use carbon sink loss.</p>
               </div>
               <div class="info-card">
                 <h4>☀️ Albedo &amp; Polar Amplification</h4>
