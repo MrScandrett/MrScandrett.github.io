@@ -8,6 +8,7 @@ import {
 } from './warp.mjs';
 import { KINDS, createSource, createMediaSource, updateSource, sourceReady, sourceSize } from './sources.mjs';
 import { MapRenderer } from './renderer.mjs';
+import { PRESET_SHOWS } from './presets.mjs';
 
 const root = document.querySelector('[data-stage-mapper]');
 if (root) start(root);
@@ -661,6 +662,7 @@ function start(root) {
         const v = src.params[q.key];
         if (q.type === 'range') html += field(`${q.label} <output>${v}</output>`, `<input type="range" data-p="${q.key}" min="${q.min}" max="${q.max}" step="${q.step}" value="${v}">`);
         else if (q.type === 'color') html += field(q.label, `<input type="color" data-p="${q.key}" value="${escapeHtml(v)}">`);
+        else if (q.type === 'select') html += field(q.label, `<select data-p="${q.key}">${q.options.map(([o, l]) => `<option value="${escapeHtml(o)}" ${o === v ? 'selected' : ''}>${escapeHtml(l)}</option>`).join('')}</select>`);
         else html += field(q.label, `<input data-p="${q.key}" maxlength="80" value="${escapeHtml(v)}">`);
       }
     }
@@ -908,6 +910,35 @@ function start(root) {
       case 'back': if (liveCue > 0) go(liveCue - 1); break;
     }
   });
+  /* Preset shows: a cue list on one backdrop surface, with each look's settings reset to
+   * its defaults (plus the preset's own) so the show runs as designed. */
+  const presetSel = $('#pm-preset');
+  if (presetSel) {
+    for (const [id, p] of Object.entries(PRESET_SHOWS)) presetSel.add(new Option(p.label, id));
+    presetSel.addEventListener('change', () => {
+      const p = PRESET_SHOWS[presetSel.value];
+      presetSel.value = '';
+      if (!p) return;
+      if (show.surfaces.length && !confirm(`Load “${p.label}”? It replaces the surfaces and cues on stage. (Undo brings them back.)`)) return;
+      remember();
+      const d = sanitizeShow(p.make());
+      show.surfaces = d.surfaces; show.cues = d.cues; show.output = d.output; show.title = d.title; show.params = d.params;
+      for (const src of sources.values()) {
+        if (src.media) continue;
+        for (const q of KINDS[src.kind]?.params || []) src.params[q.key] = q.def;
+        src.dirty = true;
+      }
+      applyParams();
+      show.surfaces.forEach(touch); xfs.clear();
+      selected = show.surfaces[0]?.id || null; liveCue = -1; standby = 0;
+      els.title.value = show.title;
+      if (back.kind === 'set') { back.kind = 'none'; els.backdrop.value = 'none'; } // a full-frame look reads best on black
+      go(0);
+      syncRes(); drawBackdrop(); fit(); changed(true);
+      status(`Loaded “${p.label}”: ${show.cues.length} cues on one backdrop. Drag its corners to fit your screen or cyc, then press GO. Click a look under Sources to change its words, fonts and colors.`);
+    });
+  }
+
   function toggleBlackout() {
     blackout = !blackout;
     const b = root.querySelector('[data-act="blackout"]');

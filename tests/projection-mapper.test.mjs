@@ -131,3 +131,31 @@ test('cue fades run linearly and a zero fade snaps', () => {
   assert.equal(fadeProgress(1, 4), 0.25);
   assert.equal(fadeProgress(9, 4), 1);
 });
+
+test('holiday presets and lettering: every cue names a real look, and every setting is valid', async () => {
+  const { KINDS } = await import('../assets/js/lessons/projection-mapper/sources.mjs');
+  const { PRESET_SHOWS } = await import('../assets/js/lessons/projection-mapper/presets.mjs');
+  const { titleLines, FONTS } = await import('../assets/js/lessons/projection-mapper/lettering.mjs');
+  for (const [id, p] of Object.entries(PRESET_SHOWS)) {
+    const raw = p.make(), show = sanitizeShow(raw);
+    assert.equal(show.cues.length, raw.cues.length, id);
+    for (const c of show.cues) for (const st of Object.values(c.states)) assert.ok(KINDS[st.source], `${id} cue ${c.number}: ${st.source}`);
+    for (const [src, params] of Object.entries(show.params)) {
+      assert.ok(KINDS[src], `${id} params for ${src}`);
+      for (const k of Object.keys(params)) assert.ok(KINDS[src].params.some((q) => q.key === k), `${src}.${k}`);
+    }
+  }
+  for (const [kind, def] of Object.entries(KINDS)) {
+    const params = def.params || [];
+    assert.ok(params.length <= 16, `${kind}: show files keep at most 16 settings per look`);
+    for (const q of params) {
+      if (q.type === 'select') assert.ok(q.options.some(([v]) => v === q.def), `${kind}.${q.key} default is an option`);
+      if (q.type === 'range') assert.ok(q.def >= q.min && q.def <= q.max, `${kind}.${q.key} default in range`);
+    }
+  }
+  for (const f of Object.values(FONTS)) if (f.file) {
+    const { existsSync } = await import('node:fs');
+    assert.ok(existsSync(new URL(`../assets/fonts/${f.file}`, import.meta.url)), f.file);
+  }
+  assert.deepEqual(titleLines('Before| Christmas |'), ['Before', 'Christmas']);
+});
