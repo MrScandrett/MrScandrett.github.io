@@ -1,0 +1,432 @@
+/* Music Lab · "Match site theme" atmosphere (the default; music-daw.js sets
+   data-studio-theme="site" on #trackStudio and <body>).
+
+   A flat, dense, hardware-like studio in the spirit of a desktop DAW: hairline
+   borders, near-square corners, small boxed buttons, amber "on" toggles,
+   colour-filled track headers and alternating bar shading in the arrangement.
+   Every colour is mixed from the site theme's tokens (--surface-elevated, --text,
+   --accent, --bg), so Night, Vaporwave, Sakura, Bark… each give their own studio,
+   and the page background/animated mesh shows in the gaps between panels.
+   Canvas colours (ruler, piano roll, waveforms) come from the --daw-cv-* tokens
+   below: music-daw.js resolves them and repaints when the theme changes.
+   Graphite / Midnight / Daylight in Settings → Atmosphere still work as before. */
+
+body.theme-music-lab[data-studio-theme="site"] {
+  --abl-surface: color-mix(in oklab, var(--surface-elevated, #fff) 82%, var(--bg, #e9f2fb));
+  --abl-ink: var(--text-primary, var(--text, #1d1d1f));
+  --abl-tint: var(--accent, #0066cc);
+  --abl-deep: var(--abl-ink);
+  --abl-chrome: color-mix(in oklab, var(--abl-surface) 84%, var(--abl-tint) 16%);
+  --abl-chrome-2: color-mix(in oklab, var(--abl-surface) 70%, var(--abl-tint) 30%);
+  --abl-hair: color-mix(in oklab, var(--abl-chrome) 66%, var(--abl-ink) 34%);
+  --abl-on: #ffb02e;
+  --abl-on-ink: #1b1305;
+  --abl-value: #22c3dd;
+  --abl-value-ink: #04191d;
+  --studio-bg: transparent;
+  --studio-surface: var(--abl-chrome);
+  --studio-surface-2: var(--abl-chrome-2);
+  --studio-border: var(--abl-hair);
+  --studio-border-strong: color-mix(in oklab, var(--abl-chrome) 45%, var(--abl-ink) 55%);
+  --studio-ink: var(--abl-ink);
+  --studio-muted: color-mix(in oklab, var(--abl-ink) 64%, var(--abl-chrome));
+  --studio-accent: var(--abl-tint);
+  color: var(--abl-ink);
+  color-scheme: light;
+}
+html[data-lighting="night"] body.theme-music-lab[data-studio-theme="site"] {
+  /* In dark themes "deeper" means darker, not toward the (light) ink. */
+  --abl-deep: #000;
+  --abl-alt: 14%;
+  color-scheme: dark;
+}
+
+/* ── Page shell: panels float on the site background ───────────────────── */
+body.theme-music-lab[data-studio-theme="site"] .lab-intro,
+body.theme-music-lab[data-studio-theme="site"] .lab-pillar {
+  border-radius: 4px;
+}
+body.theme-music-lab[data-studio-theme="site"] .pillar-daw {
+  padding: 0;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+body.theme-music-lab[data-studio-theme="site"] .lab-intro {
+  border: 1px solid var(--abl-hair);
+  background: var(--abl-chrome);
+}
+body.theme-music-lab[data-studio-theme="site"] .lab-intro .eyebrow {
+  border-radius: 2px;
+  background: var(--abl-on);
+  border-color: color-mix(in oklab, var(--abl-on) 60%, #000);
+  color: var(--abl-on-ink);
+}
+body.theme-music-lab[data-studio-theme="site"] :is(.lab-route-link, [data-creation-app] > .creation-app-toolbar .creation-app-fullscreen) {
+  border-radius: 2px;
+  border-color: var(--studio-border-strong);
+  background: var(--abl-chrome-2);
+  color: var(--abl-ink);
+}
+
+/* ── Tokens for the studio itself ──────────────────────────────────────── */
+#trackStudio[data-studio-theme="site"]:not(.qu-console) {
+  --daw-panel: var(--abl-chrome);
+  --daw-panel-2: var(--abl-chrome-2);
+  --daw-panel-3: color-mix(in oklab, var(--abl-surface) 58%, var(--abl-tint) 42%);
+  --daw-bg: color-mix(in oklab, var(--abl-chrome) 90%, var(--abl-deep) 10%);
+  --daw-line: var(--abl-hair);
+  --daw-line-strong: color-mix(in oklab, var(--abl-chrome) 45%, var(--abl-ink) 55%);
+  --daw-text: var(--abl-ink);
+  --daw-muted: color-mix(in oklab, var(--abl-ink) 64%, var(--abl-chrome));
+  --daw-accent: var(--abl-tint);
+  --daw-accent-ink: var(--accent-contrast, #fff);
+  --daw-green: #2fbf62;
+  --daw-amber: var(--abl-on);
+  --daw-rec: #e5484d;
+  --daw-on: var(--abl-on);
+  --daw-on-ink: var(--abl-on-ink);
+  --daw-field: color-mix(in oklab, var(--abl-surface) 92%, var(--abl-ink) 4%);
+  /* Canvas colours (read by sitePalette() in music-daw.js). */
+  --daw-cv-ruler: var(--daw-panel);
+  --daw-cv-bar: color-mix(in oklab, var(--daw-bg) 45%, var(--abl-ink) 55%);
+  --daw-cv-beat: color-mix(in oklab, var(--daw-bg) 74%, var(--abl-ink) 26%);
+  --daw-cv-sub: color-mix(in oklab, var(--daw-bg) 88%, var(--abl-ink) 12%);
+  --daw-cv-row-a: var(--daw-bg);
+  --daw-cv-row-b: color-mix(in oklab, var(--daw-bg) 90%, var(--abl-deep) 10%);
+  --daw-cv-marker: #e0559a;
+  --daw-cv-shade: color-mix(in srgb, var(--abl-deep) 22%, transparent);
+  --daw-cv-key-white: color-mix(in oklab, var(--abl-surface) 30%, #fff);
+  --daw-cv-key-black: color-mix(in oklab, var(--abl-ink) 20%, #111);
+  /* Arrangement: alternate bars a shade apart, like a desktop DAW. */
+  --daw-alt-bar: color-mix(in srgb, var(--abl-deep) var(--abl-alt, 5%), transparent);
+  gap: 4px;
+  color-scheme: inherit;
+  font-size: 0.8rem;
+}
+
+/* ── Panels: flat, hairline, near-square ───────────────────────────────── */
+#trackStudio[data-studio-theme="site"]:not(.qu-console) :is(.daw-bar, .daw-editor, .daw-effects, .daw-play, .daw-mixer, .daw-tabs, .daw-region, .daw-module, .daw-experience-catalog, .daw-chead, .daw-quick-start, .daw-input, .daw-scroll, .daw-panel, .daw-workflow) {
+  border: 1px solid var(--daw-line-strong);
+  border-radius: 4px;
+  box-shadow: none;
+}
+#trackStudio[data-studio-theme="site"]:not(.qu-console) :is(.daw-bar, .daw-tabs, .daw-panel, .daw-quick-start, .daw-input, .daw-workflow) {
+  background: var(--daw-panel);
+}
+#trackStudio[data-studio-theme="site"]:not(.qu-console) .daw-command-strip > details {
+  border: 1px solid var(--daw-line-strong);
+  border-radius: 3px;
+  background: var(--daw-panel);
+}
+#trackStudio[data-studio-theme="site"]:not(.qu-console) .daw-command-strip > details > :not(summary) {
+  border-radius: 4px;
+  border-color: var(--daw-line-strong);
+  background: var(--daw-panel);
+  box-shadow: 0 10px 28px color-mix(in srgb, #000 30%, transparent);
+}
+#trackStudio[data-studio-theme="site"]:not(.qu-console) .daw-command-strip > details > summary { border-radius: 2px; }
+#trackStudio[data-studio-theme="site"]:not(.qu-console) .daw-command-strip > details[open] > summary {
+  background: var(--daw-on);
+  color: var(--daw-on-ink);
+}
+
+/* ── Buttons and fields: small boxes ───────────────────────────────────── */
+#trackStudio[data-studio-theme="site"]:not(.qu-console) :is(.daw-btn, .daw-mini, .daw-menu button, .daw-tab, .daw-step, .daw-tile) {
+  border: 1px solid var(--daw-line-strong);
+  border-radius: 2px;
+  background: var(--daw-panel-2);
+  color: var(--daw-text);
+  font-weight: 500;
+  letter-spacing: 0.01em;
+}
+#trackStudio[data-studio-theme="site"]:not(.qu-console) :is(.daw-btn, .daw-mini, .daw-menu button, .daw-tab):hover:not(:disabled, [aria-pressed="true"], [aria-selected="true"], .is-on, .daw-quick-add) {
+  background: var(--daw-panel-3);
+  border-color: var(--daw-text);
+}
+#trackStudio[data-studio-theme="site"]:not(.qu-console) :is(.daw-field input[type="number"], .daw-field input[type="text"], .daw-field select, .daw-th select, .daw-strip-head .daw-th-name, .daw-strip-head select, .daw-note-row input) {
+  border: 1px solid var(--daw-line-strong);
+  border-radius: 2px;
+  background: var(--daw-field);
+  color: var(--daw-text);
+}
+#trackStudio[data-studio-theme="site"]:not(.qu-console) .daw-field { color: var(--daw-muted); font-weight: 500; }
+@media (pointer: fine) {
+  #trackStudio[data-studio-theme="site"]:not(.qu-console) :is(.daw-btn, .daw-menu button) { min-height: 24px; padding: 0.1rem 0.45rem; font-size: 0.74rem; }
+  #trackStudio[data-studio-theme="site"]:not(.qu-console) .daw-tab { min-height: 24px; font-size: 0.74rem; }
+  #trackStudio[data-studio-theme="site"]:not(.qu-console) .daw-command-strip > details > summary { min-height: 24px; padding: 3px 8px; font-size: 0.72rem; }
+  #trackStudio[data-studio-theme="site"]:not(.qu-console) :is(.daw-field input[type="number"], .daw-field input[type="text"], .daw-field select, .daw-th select) { min-height: 22px; font-size: 0.74rem; }
+  #trackStudio[data-studio-theme="site"]:not(.qu-console) .daw-mini { width: 1.35rem; height: 1.25rem; font-size: 0.68rem; }
+}
+
+/* Toggles that are on: amber with dark ink (loop, click, count-in, punch, monitor, views, tabs).
+   !important so no module's own on-state colours can override the amber. */
+#trackStudio[data-studio-theme="site"]:not(.qu-console) :is(.daw-toggle[aria-pressed="true"], [data-act="loop"][aria-pressed="true"], .daw-views [aria-pressed="true"], .daw-tab[aria-selected="true"], .daw-mini.is-on, .daw-tile.is-on, .daw-step[aria-pressed="true"], .daw-mini[data-tr="mute"][aria-pressed="true"]) {
+  background: var(--daw-on) !important;
+  border-color: color-mix(in oklab, var(--daw-on) 55%, #000) !important;
+  color: var(--daw-on-ink) !important;
+}
+#trackStudio[data-studio-theme="site"]:not(.qu-console) .daw-tile.is-on small { color: var(--daw-on-ink); }
+#trackStudio[data-studio-theme="site"]:not(.qu-console) :is(.daw-views, .daw-tabs) {
+  gap: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+}
+#trackStudio[data-studio-theme="site"]:not(.qu-console) :is(.daw-views .daw-btn, .daw-tab) {
+  border-color: var(--daw-line-strong);
+  background: var(--daw-panel-2);
+  color: var(--daw-text);
+  border-radius: 0;
+}
+#trackStudio[data-studio-theme="site"]:not(.qu-console) :is(.daw-views .daw-btn, .daw-tab) + :is(.daw-btn, .daw-tab) { margin-left: -1px; }
+#trackStudio[data-studio-theme="site"]:not(.qu-console) :is(.daw-views .daw-btn, .daw-tab):first-child { border-radius: 2px 0 0 2px; }
+#trackStudio[data-studio-theme="site"]:not(.qu-console) :is(.daw-views .daw-btn, .daw-tab):last-child { border-radius: 0 2px 2px 0; }
+#trackStudio[data-studio-theme="site"]:not(.qu-console) :is(.daw-views .daw-btn[aria-pressed="true"], .daw-tab[aria-selected="true"]) {
+  background: var(--daw-on);
+  border-color: color-mix(in oklab, var(--daw-on) 55%, #000);
+  color: var(--daw-on-ink);
+  position: relative;
+  z-index: 1;
+}
+
+/* Primary action keeps the theme accent. */
+#trackStudio[data-studio-theme="site"]:not(.qu-console) .daw-btn.daw-quick-add {
+  background: var(--daw-accent);
+  border-color: color-mix(in oklab, var(--daw-accent) 60%, #000);
+  color: var(--daw-accent-ink);
+}
+
+/* ── Transport ─────────────────────────────────────────────────────────── */
+#trackStudio[data-studio-theme="site"]:not(.qu-console) .daw-transport { padding: 3px 6px; gap: 4px 6px; }
+#trackStudio[data-studio-theme="site"]:not(.qu-console) .daw-transport > .daw-group + .daw-group { border-left: 1px solid var(--daw-line); padding-left: 6px; }
+#trackStudio[data-studio-theme="site"]:not(.qu-console) .daw-transport-btns { gap: 2px; }
+#trackStudio[data-studio-theme="site"]:not(.qu-console) .daw-transport-btns .daw-btn {
+  min-width: 1.9rem;
+  background: transparent;
+  border-color: transparent;
+  font-size: 0.95rem;
+}
+#trackStudio[data-studio-theme="site"]:not(.qu-console) .daw-transport-btns .daw-btn:hover:not(:disabled) { background: var(--daw-panel-2); border-color: var(--daw-line-strong); }
+#trackStudio[data-studio-theme="site"]:not(.qu-console) .daw-play.is-on { background: transparent; border-color: transparent; color: var(--daw-green); }
+#trackStudio[data-studio-theme="site"]:not(.qu-console) .daw-rec { color: var(--daw-rec); }
+#trackStudio[data-studio-theme="site"]:not(.qu-console) .daw-rec.is-on { background: var(--daw-rec); border-color: var(--daw-rec); color: #fff; }
+
+/* Position / time readouts: boxed digits. */
+#trackStudio[data-studio-theme="site"]:not(.qu-console) .daw-lcd-capsule {
+  padding: 0;
+  gap: 4px;
+  background: transparent;
+  border: 0;
+}
+#trackStudio[data-studio-theme="site"]:not(.qu-console) .daw-lcd {
+  min-width: 6.2rem;
+  padding: 1px 8px;
+  border: 1px solid var(--daw-line-strong);
+  border-radius: 2px;
+  background: var(--daw-field);
+}
+#trackStudio[data-studio-theme="site"]:not(.qu-console) .daw-lcd-pos { color: var(--daw-text); font-size: 0.92rem; font-weight: 500; letter-spacing: 0.08em; }
+#trackStudio[data-studio-theme="site"]:not(.qu-console) .daw-lcd-time { color: var(--daw-muted); font-size: 0.64rem; }
+#trackStudio[data-studio-theme="site"]:not(.qu-console) .daw-lcd-capsule .daw-field input[type="number"] { font-family: var(--font-mono); text-align: center; }
+
+/* Master level and meters. */
+#trackStudio[data-studio-theme="site"]:not(.qu-console) .daw-meter,
+#trackStudio[data-studio-theme="site"]:not(.qu-console) .daw-input-level {
+  border-radius: 1px;
+  border-color: var(--daw-line-strong);
+  background: color-mix(in oklab, var(--daw-bg) 70%, #000 30%);
+}
+#trackStudio[data-studio-theme="site"]:not(.qu-console) .daw-meter i { background: linear-gradient(90deg, #2fbf62 0 70%, #f5c518 70% 90%, #e5484d 90%); }
+
+/* Sliders: thin track, small square thumb. */
+#trackStudio[data-studio-theme="site"]:not(.qu-console) input[type="range"]::-webkit-slider-runnable-track {
+  height: 3px;
+  border: 0;
+  border-radius: 0;
+  background: color-mix(in oklab, var(--daw-bg) 50%, var(--abl-ink) 50%);
+}
+#trackStudio[data-studio-theme="site"]:not(.qu-console) input[type="range"]::-webkit-slider-thumb {
+  width: 8px;
+  height: 14px;
+  margin-top: -6px;
+  border: 1px solid color-mix(in oklab, var(--abl-value) 50%, #000);
+  border-radius: 1px;
+  background: var(--abl-value);
+  box-shadow: none;
+}
+#trackStudio[data-studio-theme="site"]:not(.qu-console) input[type="range"]::-moz-range-track {
+  height: 3px;
+  border: 0;
+  border-radius: 0;
+  background: color-mix(in oklab, var(--daw-bg) 50%, var(--abl-ink) 50%);
+}
+#trackStudio[data-studio-theme="site"]:not(.qu-console) input[type="range"]::-moz-range-thumb {
+  width: 8px;
+  height: 14px;
+  border: 1px solid color-mix(in oklab, var(--abl-value) 50%, #000);
+  border-radius: 1px;
+  background: var(--abl-value);
+  box-shadow: none;
+}
+
+/* ── Arrangement ───────────────────────────────────────────────────────── */
+#trackStudio[data-studio-theme="site"]:not(.qu-console) .daw-scroll { background: var(--daw-bg); }
+#trackStudio[data-studio-theme="site"]:not(.qu-console) :is(.daw-corner, .daw-ruler) {
+  background: var(--daw-panel);
+  border-color: var(--daw-line-strong);
+}
+#trackStudio[data-studio-theme="site"]:not(.qu-console) .daw-corner { color: var(--daw-muted); font-size: 0.7rem; }
+#trackStudio[data-studio-theme="site"]:not(.qu-console) .daw-corner output { color: var(--daw-text); }
+
+#trackStudio[data-studio-theme="site"]:not(.qu-console) .daw-lane {
+  background-color: var(--daw-bg);
+  background-image:
+    linear-gradient(90deg, var(--daw-cv-bar) 1px, transparent 1px),
+    linear-gradient(90deg, var(--daw-cv-sub) 1px, transparent 1px),
+    linear-gradient(90deg, transparent 50%, var(--daw-alt-bar) 50%);
+  background-size: var(--daw-bar) 100%, var(--daw-beat) 100%, calc(var(--daw-bar) * 2) 100%;
+  border-bottom: 1px solid var(--daw-line-strong);
+}
+#trackStudio[data-studio-theme="site"]:not(.qu-console) .daw-lane.is-selected {
+  background-color: color-mix(in oklab, var(--daw-bg) 72%, var(--abl-surface) 28%);
+}
+#trackStudio[data-studio-theme="site"]:not(.qu-console) .daw-lane-add { background-image: none; color: var(--daw-muted); }
+#trackStudio[data-studio-theme="site"]:not(.qu-console) .daw-clip { border-radius: 2px; }
+#trackStudio[data-studio-theme="site"]:not(.qu-console) .daw-clip.is-selected { outline: 1px solid var(--daw-text); outline-offset: 0; }
+#trackStudio[data-studio-theme="site"]:not(.qu-console) .daw-playhead { box-shadow: none; width: 1px; }
+
+/* Track headers: the track's colour fills the header, like a hardware scribble strip. */
+#trackStudio[data-studio-theme="site"]:not(.qu-console) .daw-th {
+  --th-fill: color-mix(in oklab, var(--tc, var(--daw-accent)) 82%, #fff 18%);
+  --th-ink: color-mix(in oklab, var(--tc, #000) 18%, #0d0d0d);
+  gap: 3px;
+  padding: 4px 6px;
+  background: var(--daw-panel);
+  border-right: 1px solid var(--daw-line-strong);
+  border-bottom: 1px solid var(--daw-line-strong);
+  box-shadow: inset 3px 0 0 var(--tc, transparent);
+}
+#trackStudio[data-studio-theme="site"]:not(.qu-console) .daw-th:not(.daw-th-add) > .daw-th-row:first-child,
+#trackStudio[data-studio-theme="site"]:not(.qu-console) .daw-th.is-overview {
+  margin: -4px -6px 0 -6px;
+  padding: 3px 6px 3px 8px;
+  background: var(--th-fill);
+  color: var(--th-ink);
+}
+#trackStudio[data-studio-theme="site"]:not(.qu-console) .daw-th.is-overview { margin: 0; box-shadow: none; }
+#trackStudio[data-studio-theme="site"]:not(.qu-console) .daw-th.is-selected {
+  background: color-mix(in oklab, var(--daw-panel) 78%, var(--tc, var(--daw-accent)) 22%);
+}
+#trackStudio[data-studio-theme="site"]:not(.qu-console) .daw-th.is-selected > .daw-th-row:first-child,
+#trackStudio[data-studio-theme="site"]:not(.qu-console) .daw-th.is-overview.is-selected {
+  box-shadow: inset 0 -2px 0 color-mix(in oklab, var(--tc, #000) 40%, #000);
+}
+#trackStudio[data-studio-theme="site"]:not(.qu-console) :is(.daw-th:not(.daw-th-add) > .daw-th-row:first-child, .daw-th.is-overview) .daw-th-name {
+  border: 1px solid transparent;
+  border-radius: 1px;
+  background: transparent;
+  color: var(--th-ink);
+  font-weight: 600;
+}
+#trackStudio[data-studio-theme="site"]:not(.qu-console) :is(.daw-th:not(.daw-th-add) > .daw-th-row:first-child, .daw-th.is-overview) .daw-th-name:focus {
+  background: color-mix(in oklab, var(--th-fill) 60%, #fff);
+  border-color: var(--th-ink);
+}
+#trackStudio[data-studio-theme="site"]:not(.qu-console) .daw-th:not(.daw-th-add) > .daw-th-row:first-child .daw-del {
+  color: var(--th-ink);
+  background: transparent;
+  border-color: transparent;
+}
+#trackStudio[data-studio-theme="site"]:not(.qu-console) .daw-th.is-overview .daw-mini {
+  background: color-mix(in oklab, var(--th-fill) 70%, #fff);
+  border-color: color-mix(in oklab, var(--th-ink) 50%, var(--th-fill));
+  color: var(--th-ink);
+}
+#trackStudio[data-studio-theme="site"]:not(.qu-console) .daw-th.is-armed { box-shadow: inset 3px 0 0 var(--daw-rec); }
+#trackStudio[data-studio-theme="site"]:not(.qu-console) .daw-track-color { border-radius: 1px; border-color: var(--th-ink, var(--daw-line-strong)); }
+
+/* Mute = amber, Solo = cyan, Arm = red. */
+#trackStudio[data-studio-theme="site"]:not(.qu-console) .daw-mini[data-tr="mute"][aria-pressed="true"] {
+  background: var(--daw-on);
+  border-color: color-mix(in oklab, var(--daw-on) 55%, #000);
+  color: var(--daw-on-ink);
+}
+#trackStudio[data-studio-theme="site"]:not(.qu-console) .daw-mini[data-tr="solo"][aria-pressed="true"] {
+  background: var(--abl-value);
+  border-color: color-mix(in oklab, var(--abl-value) 55%, #000);
+  color: var(--abl-value-ink);
+}
+#trackStudio[data-studio-theme="site"]:not(.qu-console) .daw-arm[aria-pressed="true"] {
+  background: var(--daw-rec);
+  border-color: color-mix(in oklab, var(--daw-rec) 60%, #000);
+  color: #fff;
+}
+
+/* ── Detail view (dock) and info bar ───────────────────────────────────── */
+#trackStudio[data-studio-theme="site"]:not(.qu-console) .daw-dock { gap: 4px; }
+#trackStudio[data-studio-theme="site"]:not(.qu-console) :is(.daw-roll, .daw-wave, .daw-analysis canvas) {
+  border: 1px solid var(--daw-line-strong);
+  border-radius: 2px;
+}
+#trackStudio[data-studio-theme="site"]:not(.qu-console) .daw-strip {
+  border-radius: 3px;
+  border-color: var(--daw-line-strong);
+  border-top: 3px solid var(--tc, var(--daw-accent));
+  background: var(--daw-panel);
+  box-shadow: none;
+}
+#trackStudio[data-studio-theme="site"]:not(.qu-console) .daw-strip-fader output {
+  border-radius: 1px;
+  background: var(--abl-value);
+  border-color: color-mix(in oklab, var(--abl-value) 55%, #000);
+  color: var(--abl-value-ink);
+}
+#trackStudio[data-studio-theme="site"]:not(.qu-console) .daw-step[aria-pressed="true"] {
+  background: var(--daw-on);
+  border-color: color-mix(in oklab, var(--daw-on) 55%, #000);
+  color: var(--daw-on-ink);
+}
+#trackStudio[data-studio-theme="site"]:not(.qu-console) .daw-step:nth-of-type(4n+1) { border-left-color: var(--daw-text); }
+#trackStudio[data-studio-theme="site"]:not(.qu-console) .daw-pad {
+  border-radius: 3px;
+  background: var(--daw-panel-2);
+  border-color: var(--daw-line-strong);
+}
+#trackStudio[data-studio-theme="site"]:not(.qu-console) .daw-pad.is-down {
+  background: var(--daw-on);
+  border-color: color-mix(in oklab, var(--daw-on) 55%, #000);
+  color: var(--daw-on-ink);
+}
+#trackStudio[data-studio-theme="site"]:not(.qu-console) :is(.daw-effects a, .daw-channel a, .daw-status) { color: var(--daw-text); }
+
+/* The status line becomes a full-width info bar along the bottom. */
+#trackStudio[data-studio-theme="site"]:not(.qu-console) .daw-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 22px;
+  margin: 0;
+  padding: 2px 8px;
+  border: 1px solid var(--daw-line-strong);
+  border-radius: 3px;
+  background: var(--daw-field);
+  font-size: 0.72rem;
+}
+#trackStudio[data-studio-theme="site"]:not(.qu-console) .daw-status::before {
+  content: "i";
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--daw-muted);
+  color: var(--daw-field);
+  font: 700 0.6rem/1 var(--font-mono);
+}
+#trackStudio[data-studio-theme="site"]:not(.qu-console) .daw-status:empty::after { content: "Ready"; color: var(--daw-muted); }
+
+@media (prefers-reduced-motion: no-preference) {
+  #trackStudio[data-studio-theme="site"]:not(.qu-console) :is(.daw-btn, .daw-mini, .daw-tab) { transition: background-color 90ms linear, border-color 90ms linear; }
+}

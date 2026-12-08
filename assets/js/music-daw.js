@@ -52,28 +52,83 @@
   let trackDensity = 'compact';
   try { trackDensity = localStorage.getItem('music-lab-track-density') || 'compact'; } catch (_) { /* storage unavailable */ }
   if (!['compact', 'detailed', 'fit'].includes(trackDensity)) trackDensity = 'compact';
-  let studioTheme = 'graphite';
-  try { studioTheme = localStorage.getItem('music-lab-studio-theme') || 'graphite'; } catch (_) { /* storage unavailable */ }
-  if (!['graphite', 'midnight', 'daylight'].includes(studioTheme)) studioTheme = 'graphite';
+  // 'site' (the default) takes its colours from the site theme, so the studio follows
+  // Night, Vaporwave, Sakura… and the animated background shows around its panels.
+  // The key is v2 because older visits saved 'graphite' on every load.
+  const STUDIO_THEMES = ['site', 'graphite', 'midnight', 'daylight'];
+  let studioTheme = 'site';
+  try { studioTheme = localStorage.getItem('music-lab-studio-theme-v2') || 'site'; } catch (_) { /* storage unavailable */ }
+  if (!STUDIO_THEMES.includes(studioTheme)) studioTheme = 'site';
+  let sitePaletteCache = null;
+  function redrawCanvases() {
+    drawRuler();
+    drawRoll();
+    const wave = R.editor?.querySelector('.daw-wave');
+    const selClip = selected();
+    if (wave && selClip?.clip.type === 'audio') drawBigWave(wave, selClip.clip);
+  }
   function applyStudioTheme(theme, redraw = true) {
-    if (!['graphite', 'midnight', 'daylight'].includes(theme)) theme = 'graphite';
+    if (!STUDIO_THEMES.includes(theme)) theme = 'site';
     studioTheme = theme;
-    try { localStorage.setItem('music-lab-studio-theme', studioTheme); } catch (_) { /* storage unavailable */ }
+    sitePaletteCache = null;
+    try { localStorage.setItem('music-lab-studio-theme-v2', studioTheme); } catch (_) { /* storage unavailable */ }
     if (!quConsole) {
       root.dataset.studioTheme = studioTheme;
       document.body.dataset.studioTheme = studioTheme;
+      // The site-theme studio is already mixed from the theme's colours; contrast-guard's
+      // surface pass would only re-tone its amber toggles brown. Its text pass still runs.
+      if (studioTheme === 'site') root.dataset.nightKeep = '';
+      else delete root.dataset.nightKeep;
     }
     const sel = root.querySelector('[data-studio-theme-select]');
     if (sel && sel.value !== studioTheme) sel.value = studioTheme;
-    if (redraw) {
-      drawRuler();
-      drawRoll();
-      const wave = R.editor?.querySelector('.daw-wave');
-      const selClip = selected();
-      if (wave && selClip?.clip.type === 'audio') drawBigWave(wave, selClip.clip);
-    }
+    if (redraw) redrawCanvases();
+  }
+  // Canvas needs plain colours, but the site-theme palette is color-mix() of theme tokens.
+  // Resolve each --daw-cv-* through a probe element and a 1×1 canvas into rgba().
+  function sitePalette() {
+    if (sitePaletteCache) return sitePaletteCache;
+    const probe = document.createElement('span');
+    probe.hidden = true;
+    root.append(probe);
+    const px = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+    const read = (name, fallback, alpha = 1) => {
+      probe.style.color = fallback;
+      probe.style.color = `var(${name}, ${fallback})`;
+      px.clearRect(0, 0, 1, 1);
+      px.fillStyle = fallback;
+      px.fillStyle = getComputedStyle(probe).color;
+      px.fillRect(0, 0, 1, 1);
+      const [r, g, b, a] = px.getImageData(0, 0, 1, 1).data;
+      return `rgba(${r}, ${g}, ${b}, ${+((a / 255) * alpha).toFixed(3)})`;
+    };
+    const pal = {
+      rulerBg: read('--daw-cv-ruler', '#181c24'), barTick: read('--daw-cv-bar', '#4c5567'), beatTick: read('--daw-cv-beat', '#2b313f'), barText: read('--daw-text', '#b8c2d2'),
+      loopOn: read('--daw-on', '#e6a952', 0.9), loopOff: read('--daw-muted', '#8f99aa', 0.3), sel: read('--daw-accent', '#58b8d6', 0.6), marker: read('--daw-cv-marker', '#e56b96'),
+      rollBg: read('--daw-bg', '#12151b'), rowEven: read('--daw-cv-row-a', '#191e27'), rowOdd: read('--daw-cv-row-b', '#141820'), rowWhite: read('--daw-cv-row-a', '#191e27'), rowBlack: read('--daw-cv-row-b', '#13171e'),
+      octaveLine: read('--daw-cv-bar', '#2f3747'), beyondClip: read('--daw-cv-shade', 'rgba(0,0,0,0.45)'), gridBar: read('--daw-cv-bar', '#3f485b'), gridBeat: read('--daw-cv-beat', '#282f3c'), gridSub: read('--daw-cv-sub', '#1d222c'),
+      noteSel: read('--daw-text', '#ffffff'), keyDrumBg: read('--daw-panel-2', '#1d222c'), keyWhite: read('--daw-cv-key-white', '#e8e8ea'), keyBlack: read('--daw-cv-key-black', '#1b202a'), keyLine: read('--daw-line', '#4a5365'), keyTextDrum: read('--daw-text', '#e6eaf0'), keyText: read('--daw-cv-key-black', '#141820'),
+      playhead: read('--daw-rec', '#e55365'), waveBg: read('--daw-bg', '#12151b'), specBg: read('--daw-bg', '#12151b'), specGrid: read('--daw-cv-beat', '#282f3c'), specText: read('--daw-muted', '#8591a4'), specLine: read('--daw-accent', '#58b8d6'),
+      stereoBg: read('--daw-bg', '#12151b', 0.4), stereoDot: read('--daw-accent', '#68d3a8'),
+    };
+    probe.remove();
+    sitePaletteCache = pal;
+    return pal;
+  }
+  // Site theme changes (Settings, another tab, the theme cycler) repaint the canvases.
+  if (typeof MutationObserver === 'function') {
+    let themeFrame = 0;
+    new MutationObserver(() => {
+      if (studioTheme !== 'site' || themeFrame) return;
+      themeFrame = requestAnimationFrame(() => {
+        themeFrame = 0;
+        sitePaletteCache = null;
+        try { redrawCanvases(); } catch (_) { /* studio not built yet */ }
+      });
+    }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-lighting', 'data-skin', 'class', 'style'] });
   }
   function canvasPalette() {
+    if (!quConsole && studioTheme === 'site') return sitePalette();
     if (quConsole) {
       return {
         rulerBg: '#1b2233', barTick: '#94a3b8', beatTick: '#475569', barText: '#e2e8f0',
@@ -1886,7 +1941,7 @@
     settingsBody.append(root.querySelector('[data-act="punch"]'));
     const themeField = document.createElement('label');
     themeField.className = 'daw-field';
-    themeField.innerHTML = '<span>Atmosphere</span><select data-studio-theme-select aria-label="Studio atmosphere"><option value="graphite">Graphite Zen</option><option value="midnight">Midnight</option><option value="daylight">Daylight Paper</option></select>';
+    themeField.innerHTML = '<span>Atmosphere</span><select data-studio-theme-select aria-label="Studio atmosphere"><option value="site">Match site theme</option><option value="graphite">Graphite Zen</option><option value="midnight">Midnight</option><option value="daylight">Daylight Paper</option></select>';
     const themeSelect = themeField.querySelector('select');
     themeSelect.value = studioTheme;
     themeSelect.addEventListener('change', event => {
