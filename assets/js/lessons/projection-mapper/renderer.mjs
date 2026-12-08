@@ -19,7 +19,7 @@ varying vec2 vUv; varying vec2 vLoc;
 uniform sampler2D uTex; uniform float uOpacity; uniform vec3 uRGB; uniform vec4 uSoft;
 uniform float uEllipse; uniform float uMask;
 void main() {
-  if (uMask > 0.5) { gl_FragColor = vec4(0.0, 0.0, 0.0, uOpacity); return; }
+  if (uMask > 0.5) { gl_FragColor = vec4(0.0, 0.0, 0.0, uOpacity * smoothstep(0.0, 1.0, vLoc.x)); return; }
   float a = uOpacity;
   if (uEllipse > 0.5) {
     vec2 d = vLoc - 0.5;

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   homography, applyH, UNIT_SQUARE, baseMapper, isConvexQuad, makeMesh, offsetAt, resizeMesh,
   meshPoints, setMeshPoint, surfacePoint, tessellate, earClip, polygonArea, pointInPolygon,
-  sanitizeShow, fadeProgress, outline, simplifyPath,
+  sanitizeShow, fadeProgress, outline, simplifyPath, maskGeometry,
 } from '../assets/js/lessons/projection-mapper/warp.mjs';
 
 const near = (a, b, eps = 1e-6) => assert.ok(Math.abs(a - b) < eps, `${a} ≈ ${b}`);
@@ -170,4 +170,29 @@ test('a traced outline is simplified to at most 64 points and keeps its shape', 
   assert.ok(area > full * 0.95 && area < full * 1.01, `area ${area} vs ${full}`);
   assert.ok(earClip(out).length / 3 === out.length - 2, 'the mask still triangulates');
   assert.deepEqual(simplifyPath([[0, 0], [10, 0], [10, 10]]), [[0, 0], [10, 0], [10, 10]]);
+});
+
+test('a feathered mask fades outward from its outline, whichever way it was traced', () => {
+  const sq = [[100, 100], [300, 100], [300, 300], [100, 300]];
+  const ell = [[100, 100], [400, 100], [400, 200], [200, 200], [200, 400], [100, 400]]; // concave L
+  for (const pts of [sq, [...sq].reverse(), ell, [...ell].reverse()]) {
+    const hard = maskGeometry(pts, 0);
+    assert.equal(hard.pos.length, pts.length * 2);
+    assert.ok([...hard.loc].filter((_, i) => i % 2 === 0).every((v) => v === 1), 'no feather: full strength everywhere');
+    const g = maskGeometry(pts, 20), n = pts.length;
+    assert.equal(g.pos.length, n * 4);
+    const outer = [];
+    for (let i = 0; i < n; i++) {
+      assert.equal(g.loc[i * 2], 1, 'outline vertices are full strength');
+      assert.equal(g.loc[(n + i) * 2], 0, 'outer ring fades to nothing');
+      outer.push([g.pos[(n + i) * 2], g.pos[(n + i) * 2 + 1]]);
+    }
+    const a0 = Math.abs(polygonArea(pts)), a1 = Math.abs(polygonArea(outer));
+    assert.ok(a1 > a0, `ring grows outward (${a1} > ${a0})`);
+    for (const p of outer) assert.ok(!pointInPolygon(pts, p[0], p[1]), 'outer vertex lies outside the outline');
+    assert.equal(g.idx.length, (n - 2) * 3 + n * 6);
+  }
+  // A 90° corner pushed out by 20 px along its bisector lands 20 px out on both axes.
+  const g = maskGeometry(sq, 20);
+  near(g.pos[8], 80, 1e-6); near(g.pos[9], 80, 1e-6);
 });

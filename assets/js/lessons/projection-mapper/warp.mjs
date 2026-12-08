@@ -192,13 +192,7 @@ export function tessellationSteps(surface) {
 export function tessellate(surface) {
   const flipH = !!surface.flipH, flipV = !!surface.flipV;
   const input = surface.input || { x: 0, y: 0, w: 1, h: 1 };
-  if (surface.shape === 'mask') {
-    const pts = surface.points;
-    const pos = new Float32Array(pts.flat());
-    const idx = new Uint16Array(earClip(pts));
-    const zeros = new Float32Array(pts.length * 2);
-    return { pos, uv: zeros, loc: zeros, idx };
-  }
+  if (surface.shape === 'mask') return maskGeometry(surface.points, surface.feather || 0);
   if (surface.shape === 'triangle') {
     const [top, br, bl] = surface.corners;
     const local = [[0.5, 0], [1, 1], [0, 1]];
@@ -411,3 +405,39 @@ export function simplifyPath(points, maxPoints = 64, minGap = 2) {
   while (out.length > maxPoints) { eps *= 1.4; out = rdp(pts, eps); }
   return out.length >= 3 ? out : pts.slice(0, 3);
 }
+
+/* A mask's triangles. loc.x is the mask's strength at each vertex: 1 on the outline the
+ * student placed. With a feather, a ring of quads runs `feather` output pixels outward from
+ * the outline with strength 0 on its outer edge, so the black fades out instead of cutting off.
+ * Each outer vertex sits along its corner's bisector (miter, capped at 2× so sharp spikes
+ * don't shoot off); concave notches may overlap a little, which only darkens them slightly. */
+export function maskGeometry(pts, feather = 0) {
+  const n = pts.length;
+  const inner = earClip(pts);
+  if (!(feather > 0) || n < 3) {
+    const loc = new Float32Array(n * 2);
+    for (let i = 0; i < n; i++) loc[i * 2] = 1;
+    return { pos: new Float32Array(pts.flat()), uv: new Float32Array(n * 2), loc, idx: new Uint16Array(inner) };
+  }
+  const sign = polygonArea(pts) > 0 ? 1 : -1; // y-down screen space
+  const outer = pts.map((p, i) => {
+    const a = pts[(i - 1 + n) % n], b = pts[(i + 1) % n];
+    const e1 = norm(p[0] - a[0], p[1] - a[1]), e2 = norm(b[0] - p[0], b[1] - p[1]);
+    // Outward normals of the two edges meeting here.
+    const n1 = [e1[1] * sign, -e1[0] * sign], n2 = [e2[1] * sign, -e2[0] * sign];
+    let m = norm(n1[0] + n2[0], n1[1] + n2[1]);
+    if (!m[0] && !m[1]) m = n1;
+    const cos = Math.max(0.5, m[0] * n1[0] + m[1] * n1[1]);
+    return [p[0] + m[0] * feather / cos, p[1] + m[1] * feather / cos];
+  });
+  const pos = new Float32Array([...pts.flat(), ...outer.flat()]);
+  const loc = new Float32Array(n * 4);
+  for (let i = 0; i < n; i++) loc[i * 2] = 1;
+  const idx = [...inner];
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n;
+    idx.push(i, j, n + j, i, n + j, n + i);
+  }
+  return { pos, uv: new Float32Array(n * 4), loc, idx: new Uint16Array(idx) };
+}
+function norm(x, y) { const l = Math.hypot(x, y); return l ? [x / l, y / l] : [0, 0]; }

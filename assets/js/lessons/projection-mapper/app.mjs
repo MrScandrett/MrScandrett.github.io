@@ -362,7 +362,7 @@ function start(root) {
     show.surfaces.push(s);
     selected = s.id; handle = null; touch(s);
     changed(true);
-    status(`${s.name} added (${pts.length} points) on top of everything, so no light lands on that prop. Rename it after the prop and drag points to refine. Trace a finger-width outside the edge: light spills a little past where you click.`);
+    status(`${s.name} added (${pts.length} points) on top of everything, so no light lands on that prop. Rename it after the prop and drag points to refine. Trace a finger-width outside the edge, or raise Soft edge so the light fades out around the prop instead of stopping at a hard line.`);
   }
   function traceAdd(x, y) {
     const last = trace.pts[trace.pts.length - 1];
@@ -582,6 +582,7 @@ function start(root) {
       html += `<p class="pm-mini">Input region: ${pct(s.input.x)}%, ${pct(s.input.y)}% · ${pct(s.input.w)} × ${pct(s.input.h)}% of the source <button type="button" data-do="full-input">Use whole source</button></p>`;
     } else {
       html += field(`Strength <output>${pct(s.opacity)}%</output>`, `<input type="range" data-k="opacity" min="0" max="1" step="0.01" value="${s.opacity}">`);
+      html += field(`Soft edge <output>${Math.round(s.feather || 0)} px</output>`, `<input type="range" data-k="feather" min="0" max="200" step="1" value="${s.feather || 0}" title="Fade the mask's edge outward over this many output pixels">`);
       html += `<p class="pm-mini">A mask paints black on top of everything below it in the list. Double-click an edge to add a point; Alt/Option-click a point to remove it.</p>`;
     }
     if (s.shape === 'quad' || s.shape === 'circle') {
@@ -617,7 +618,7 @@ function start(root) {
       if (cols >= 1 && rows >= 1) s.mesh = resizeMesh(s.mesh, Math.min(MAX_SUBDIV, cols), Math.min(MAX_SUBDIV, rows), s.smooth);
     }
     const out = t.closest('label')?.querySelector('output');
-    if (out && t.type === 'range') out.textContent = `${Math.round(+t.value * 100)}%`;
+    if (out && t.type === 'range') out.textContent = t.dataset.k === 'feather' ? `${Math.round(+t.value)} px` : `${Math.round(+t.value * 100)}%`;
     touch(s);
     changed();
   });
