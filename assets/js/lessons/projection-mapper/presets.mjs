@@ -28,7 +28,7 @@ export const PRESET_SHOWS = {
       ['4', 'Stockings hung by the chimney', 3, 'xmasHearth'],
       ['5', 'Visions of sugar-plums', 4, 'nutFairy'],
       ['6', 'Out on the lawn: the sleigh', 4, 'xmasEve'],
-      ['7', 'The first Christmas: nativity', 6, 'nativity'],
+      ['7', 'The first Christmas: the star', 6, 'bethlehemStar'],
       ['8', 'Glory to God in the highest', 3, 'nativityVerse'],
       ['9', 'Christmas morning lights', 2, 'xmasLights'],
       ['10', 'Finale: Merry Christmas to all', 4, 'twasEnd'],

@@ -550,6 +550,96 @@ function starryNight(c, t, p, st) {
   }
 }
 
+/* ── Star of Bethlehem: only the night sky and one great star ───────────────────── */
+function bethlehemSky() {
+  const L = makeCanvas(W, H), c = L.getContext('2d');
+  c.fillStyle = lin(c, 0, H, [[0, '#010208'], [0.5, '#060b26'], [0.85, '#101a46'], [1, '#18245a']]);
+  c.fillRect(0, 0, W, H);
+  // A faint band of the Milky Way crossing the sky.
+  const FW = 256, FH = 144, n = makeCanvas(FW, FH), nc = n.getContext('2d'), img = nc.createImageData(FW, FH), d = img.data;
+  for (let y = 0; y < FH; y++) for (let x = 0; x < FW; x++) {
+    const u = x / FW, v = y / FH, band = Math.exp(-(((v - 0.75 + u * 0.55) / 0.16) ** 2));
+    const i = (y * FW + x) * 4, k = band * (0.4 + 0.6 * fbm(x / 14, y / 10));
+    d[i] = 170; d[i + 1] = 180; d[i + 2] = 230; d[i + 3] = k * 46;
+  }
+  nc.putImageData(img, 0, 0);
+  c.imageSmoothingEnabled = true; c.drawImage(n, 0, 0, W, H);
+  // Hundreds of quiet stars: mostly white, some blue, some gold; a few big enough for tiny glints.
+  for (let i = 0; i < 520; i++) {
+    const x = hash(i + 1000) * W, y = hash(i + 2000) * H, m = hash(i + 3000) ** 3;
+    const col = [[255, 255, 255], [200, 220, 255], [255, 236, 200]][i % 3];
+    const r = 0.5 + m * 2.2, a = 0.35 + hash(i + 4000) * 0.6;
+    c.fillStyle = `rgba(${col},${a})`; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill();
+    if (m > 0.55) {
+      c.strokeStyle = `rgba(${col},${a * 0.6})`; c.lineWidth = 0.6;
+      c.beginPath(); c.moveTo(x - r * 4, y); c.lineTo(x + r * 4, y); c.moveTo(x, y - r * 4); c.lineTo(x, y + r * 4); c.stroke();
+    }
+  }
+  return L;
+}
+
+/* A tapered spike from the centre along +x, bright at the root, fading to nothing at the tip. */
+function spike(c, len, wd, a) {
+  const g = c.createLinearGradient(0, 0, len, 0);
+  g.addColorStop(0, `rgba(255,252,240,${a})`); g.addColorStop(0.35, `rgba(255,240,205,${a * 0.55})`); g.addColorStop(1, 'rgba(255,230,180,0)');
+  c.fillStyle = g;
+  c.beginPath(); c.moveTo(0, -wd); c.quadraticCurveTo(len * 0.3, -wd * 0.25, len, 0); c.quadraticCurveTo(len * 0.3, wd * 0.25, 0, wd); c.closePath(); c.fill();
+}
+
+const STAR_SPOTS = { top: [512, 150], center: [512, 250], left: [300, 150], right: [724, 150] };
+
+function bethlehem(c, t, p, st) {
+  st.sky ||= bethlehemSky();
+  c.drawImage(st.sky, 0, 0, W, H);
+  for (let i = 0; i < 36; i++) {
+    const a = Math.max(0, Math.sin(t * (0.35 + hash(i + 5000) * 0.4) + i * 2.7)) ** 10 * p.twinkle;
+    if (a < 0.05) continue;
+    const x = hash(i + 5100) * W, y = hash(i + 5200) * H;
+    c.save(); c.translate(x, y); for (let k = 0; k < 4; k++) { spike(c, 9, 1.1, a); c.rotate(Math.PI / 2); } c.restore();
+  }
+  const [x, y] = STAR_SPOTS[p.place] || STAR_SPOTS.top, s = p.size;
+  const breath = 1 + 0.06 * Math.sin(t * 0.7) + 0.03 * Math.sin(t * 1.9);
+  if (p.beam) {
+    // A soft column of light falling from the star, as if over the stable below.
+    const g = c.createLinearGradient(0, y, 0, H);
+    g.addColorStop(0, `rgba(255,240,200,${0.28 * p.beam})`); g.addColorStop(1, 'rgba(255,240,200,0)');
+    c.fillStyle = g;
+    c.beginPath(); c.moveTo(x - 8 * s, y); c.lineTo(x + 8 * s, y); c.lineTo(x + 170 * s, H); c.lineTo(x - 170 * s, H); c.closePath(); c.fill();
+  }
+  // Wide warm halo, then a tighter white one.
+  for (const [r, col, a] of [[340, '255,225,160', 0.3], [130, '255,248,225', 0.6]]) {
+    const R = r * s * breath, g = c.createRadialGradient(x, y, 0, x, y, R);
+    g.addColorStop(0, `rgba(${col},${a})`); g.addColorStop(0.2, `rgba(${col},${a * 0.45})`);
+    g.addColorStop(0.5, `rgba(${col},${a * 0.12})`); g.addColorStop(1, `rgba(${col},0)`);
+    c.globalCompositeOperation = 'lighter';
+    c.fillStyle = g; c.beginPath(); c.arc(x, y, R, 0, TAU); c.fill();
+    c.globalCompositeOperation = 'source-over';
+  }
+  c.save(); c.translate(x, y);
+  // The glory: many hairline rays turning very slowly.
+  if (p.glory > 0) {
+    c.save(); c.rotate(t * 0.015);
+    for (let i = 0; i < 36; i++) {
+      const len = (90 + hash(i + 6000) * 170) * s * (0.85 + 0.15 * Math.sin(t * 0.5 + i));
+      c.save(); c.rotate(i * TAU / 36 + hash(i + 6100) * 0.08); spike(c, len, 1.3 * s, 0.32 * p.glory); c.restore();
+    }
+    c.restore();
+  }
+  // The great cross: longest ray points down to the earth.
+  const cross = [[Math.PI / 2, 400], [-Math.PI / 2, 190], [0, 250], [Math.PI, 250]];
+  for (const [rot, len] of cross) {
+    c.save(); c.rotate(rot);
+    spike(c, len * s * breath, 16 * s, 0.35);     // soft outer
+    spike(c, len * s * breath * 0.9, 5 * s, 0.95); // bright inner
+    c.restore();
+  }
+  for (let i = 0; i < 4; i++) { c.save(); c.rotate(Math.PI / 4 + i * Math.PI / 2); spike(c, 110 * s * breath, 4 * s, 0.7); c.restore(); }
+  // The core.
+  glow(c, 0, 0, 34 * s, 'rgba(255,255,255,A)', 1);
+  c.fillStyle = '#ffffff'; c.beginPath(); c.arc(0, 0, 9 * s, 0, TAU); c.fill();
+  c.restore();
+}
+
 const G1 = "Holiday · 'Twas the Night Before Christmas";
 const G2 = 'Holiday · The Nutcracker';
 const range = (key, label, min, max, step, def) => ({ key, label, type: 'range', min, max, step, def });
@@ -572,6 +662,13 @@ export const holidayLooks = {
     range('snow', 'Falling snow', 0, 1, 0.05, 0.5),
   ], { icon: '🏠' }),
   xmasHearth: scene('Stockings by the chimney', G1, hearth, [], { icon: '🧦' }),
+  bethlehemStar: scene('Star of Bethlehem (stars only)', G1, bethlehem, [
+    select('place', 'Where the star shines', [['top', 'Top centre'], ['center', 'Centre'], ['left', 'Upper left'], ['right', 'Upper right']], 'top'),
+    range('size', 'Star size', 0.5, 1.6, 0.05, 1),
+    range('glory', 'Fine rays around the star', 0, 1, 0.05, 0.7),
+    range('beam', 'Beam of light down to the stage', 0, 1, 0.05, 0),
+    range('twinkle', 'Twinkle of the other stars', 0, 1, 0.05, 0.5),
+  ], { icon: '✴' }),
   nativity: scene('Nativity: star over Bethlehem', G1, nativity, [
     range('bright', 'Star brightness', 0.2, 1.5, 0.05, 1),
     range('beam', 'Light beam on the stable (0 off, 1 on)', 0, 1, 1, 1),
