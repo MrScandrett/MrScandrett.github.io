@@ -4,7 +4,7 @@
  * Everything is original and procedural, drawn in a 1024 × 576 design space.
  * Nothing flashes faster than once a second (photosensitivity: stay under 3 per second). */
 
-import { snowfall, starField, shiningStar, drawGarland } from './lettering.mjs';
+import { snowfall, starField, shiningStar, drawGarland, makeCanvas } from './lettering.mjs';
 
 const TAU = Math.PI * 2;
 const W = 1024, H = 576;
@@ -432,12 +432,136 @@ function twinkleLights(c, t, p) {
   }
 }
 
+/* ── Blank starry night: a painted backdrop look (gradient, mottled cloth, sparkle stars, crescent) ── */
+function valueNoise(x, y) {
+  const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi;
+  const h = (a, b) => hash(a * 57.31 + b * 311.7);
+  const s = (v) => v * v * (3 - 2 * v);
+  const top = h(xi, yi) + (h(xi + 1, yi) - h(xi, yi)) * s(xf);
+  const bot = h(xi, yi + 1) + (h(xi + 1, yi + 1) - h(xi, yi + 1)) * s(xf);
+  return top + (bot - top) * s(yf);
+}
+const fbm = (x, y) => { let v = 0, a = 0.5, f = 1; for (let i = 0; i < 4; i++) { v += a * valueNoise(x * f, y * f); f *= 2.03; a *= 0.5; } return v / 0.9375; };
+
+function star5(c, x, y, r) {
+  c.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.42 : r;
+    c.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
+  }
+  c.closePath(); c.fill();
+}
+
+function sparkleStar(c, x, y, len, a = 1) {
+  glow(c, x, y, len * 0.35, 'rgba(255,245,225,A)', 0.55 * a);
+  c.save(); c.translate(x, y);
+  c.fillStyle = `rgba(255,250,238,${a})`;
+  for (const [l, wd, rot] of [[len, len * 0.035, 0], [len * 0.45, len * 0.03, Math.PI / 4]]) {
+    for (let i = 0; i < 4; i++) {
+      c.save(); c.rotate(rot + i * Math.PI / 2);
+      c.beginPath(); c.moveTo(0, -wd); c.lineTo(l, 0); c.lineTo(0, wd); c.closePath(); c.fill();
+      c.restore();
+    }
+  }
+  c.fillStyle = `rgba(255,255,255,${a})`; c.beginPath(); c.arc(0, 0, len * 0.07, 0, TAU); c.fill();
+  c.restore();
+}
+
+function crescent(c, x, y, r) {
+  const m = makeCanvas(Math.ceil(r * 3), Math.ceil(r * 3)), mc = m.getContext('2d'), o = r * 1.5;
+  // Teal rim first, then the white face, then bite the inside out.
+  mc.fillStyle = '#7fd6d6'; mc.beginPath(); mc.arc(o - r * 0.04, o, r, 0, TAU); mc.fill();
+  mc.fillStyle = '#fbfbf2'; mc.beginPath(); mc.arc(o, o, r * 0.97, 0, TAU); mc.fill();
+  mc.globalCompositeOperation = 'destination-out';
+  mc.beginPath(); mc.arc(o + r * 0.3, o - r * 0.17, r * 0.95, 0, TAU); mc.fill();
+  glow(c, x, y, r * 2.2, 'rgba(200,230,255,A)', 0.18);
+  c.save(); c.translate(x - o, y - o); c.rotate(0); c.drawImage(m, 0, 0); c.restore();
+}
+
+function starryLayer(p) {
+  const L = makeCanvas(W, H), c = L.getContext('2d');
+  c.fillStyle = lin(c, 0, H, [[0, '#0b1236'], [0.45, '#18307f'], [0.8, '#2552b8'], [1, '#1d3f95']]);
+  c.fillRect(0, 0, W, H);
+  // The glow and faint rays rising from the bottom centre, like light behind the drop.
+  const g = c.createRadialGradient(512, 520, 10, 512, 470, 560);
+  g.addColorStop(0, `rgba(70,140,255,${0.75 * p.glow})`); g.addColorStop(0.5, `rgba(45,100,230,${0.3 * p.glow})`); g.addColorStop(1, 'rgba(30,60,180,0)');
+  c.fillStyle = g; c.fillRect(0, 0, W, H);
+  for (let i = 0; i < 14; i++) {
+    const a = -Math.PI / 2 + (i - 6.5) * 0.12 + (hash(i + 70) - 0.5) * 0.05, wd = 0.015 + hash(i + 80) * 0.02;
+    c.fillStyle = `rgba(120,170,255,${0.05 * p.glow})`;
+    c.beginPath(); c.moveTo(512, 560);
+    c.lineTo(512 + Math.cos(a - wd) * 700, 560 + Math.sin(a - wd) * 700);
+    c.lineTo(512 + Math.cos(a + wd) * 700, 560 + Math.sin(a + wd) * 700); c.closePath(); c.fill();
+  }
+  // Mottled painted cloth: darker drifts and lighter flecks.
+  const FW = 256, FH = 144, n = makeCanvas(FW, FH), nc = n.getContext('2d'), img = nc.createImageData(FW, FH), d = img.data;
+  for (let y = 0; y < FH; y++) for (let x = 0; x < FW; x++) {
+    const v = fbm(x / 22, y / 16), fleck = fbm(x / 4 + 40, y / 4) > 0.68 ? 1 : 0;
+    const i = (y * FW + x) * 4, dark = Math.max(0, Math.min(1, (v - 0.48) * 3.2));
+    d[i] = fleck ? 150 : 8; d[i + 1] = fleck ? 180 : 14; d[i + 2] = fleck ? 255 : 55;
+    d[i + 3] = fleck ? 40 * (1 - y / FH) : dark * 120 * (1 - 0.6 * y / FH);
+  }
+  nc.putImageData(img, 0, 0);
+  c.imageSmoothingEnabled = true; c.drawImage(n, 0, 0, W, H);
+  // Darker top corners.
+  const v = c.createRadialGradient(512, 420, 200, 512, 300, 760);
+  v.addColorStop(0, 'rgba(0,0,20,0)'); v.addColorStop(1, 'rgba(4,6,28,0.55)');
+  c.fillStyle = v; c.fillRect(0, 0, W, H);
+  // Leafy silhouettes along the bottom, faint, as on the painted drop.
+  if (p.foliage) {
+    // Leaves gather in a few faint bushes so they read as shapes in the paint, not confetti.
+    for (let b = 0; b < 9; b++) {
+      const bx = 40 + hash(b + 300) * 944, by = H - 20 - hash(b + 310) * 70, br = 50 + hash(b + 320) * 60;
+      for (let i = 0; i < 70; i++) {
+        const a = hash(b * 97 + i + 400) * Math.PI, rr = Math.sqrt(hash(b * 97 + i + 500)) * br;
+        const x = bx + Math.cos(a) * rr * 1.3, y = by - Math.sin(a) * rr, r = 2.5 + hash(b * 97 + i + 600) * 4.5;
+        c.fillStyle = `rgba(20,42,105,${0.18 + hash(b * 97 + i + 700) * 0.2})`;
+        c.save(); c.translate(x, y); c.rotate(hash(b * 97 + i + 800) * TAU);
+        c.beginPath(); c.ellipse(0, 0, r, r * 0.5, 0, 0, TAU); c.fill(); c.restore();
+      }
+    }
+  }
+  // Small painted five-point stars, fewer toward the bottom.
+  for (let i = 0; i < 260; i++) {
+    const x = hash(i + 1) * W, y = Math.pow(hash(i + 2), 1.25) * H * 0.92, r = 1.6 + hash(i + 3) * 3.2;
+    c.fillStyle = `rgba(255,255,248,${0.6 + hash(i + 4) * 0.4})`;
+    star5(c, x, y, r);
+  }
+  if (p.moon !== 'none') crescent(c, p.moon === 'right' ? 800 : 225, 135, 54);
+  return L;
+}
+
+const SPARKLES = [[70, 175, 60], [192, 125, 42], [395, 280, 34], [470, 230, 22], [640, 115, 26], [655, 375, 38],
+  [757, 225, 50], [845, 100, 30], [905, 255, 28], [960, 410, 46], [1010, 70, 24], [300, 420, 20], [560, 60, 18]];
+
+function starryNight(c, t, p, st) {
+  const key = `${p.moon}|${p.glow}|${p.foliage}`;
+  if (st.key !== key) { st.key = key; st.layer = starryLayer(p); }
+  c.drawImage(st.layer, 0, 0, W, H);
+  // Big sparkle stars breathe slowly; a few small ones twinkle (each well under one blink a second).
+  SPARKLES.forEach(([x, y, len], i) => {
+    const k = 1 - p.sparkle * 0.35 * (0.5 + 0.5 * Math.sin(t * (0.5 + hash(i) * 0.4) + i * 2));
+    sparkleStar(c, x, y, len * k, 0.75 + 0.25 * k);
+  });
+  for (let i = 0; i < 40; i++) {
+    const a = Math.max(0, Math.sin(t * (0.4 + hash(i + 900) * 0.5) + i * 3)) ** 8 * p.sparkle;
+    if (a < 0.05) continue;
+    sparkleStar(c, hash(i + 901) * W, hash(i + 902) * H * 0.8, 10, a);
+  }
+}
+
 const G1 = "Holiday · 'Twas the Night Before Christmas";
 const G2 = 'Holiday · The Nutcracker';
 const range = (key, label, min, max, step, def) => ({ key, label, type: 'range', min, max, step, def });
 const select = (key, label, options, def) => ({ key, label, type: 'select', options, def });
 
 export const holidayLooks = {
+  starryNight: scene('Starry night (blank backdrop)', G1, starryNight, [
+    select('moon', 'Crescent moon', [['left', 'Upper left'], ['right', 'Upper right'], ['none', 'No moon']], 'left'),
+    range('sparkle', 'Twinkle', 0, 1, 0.05, 0.6),
+    range('glow', 'Blue glow from below', 0, 1, 0.05, 0.7),
+    range('foliage', 'Leafy silhouettes at the bottom (0 off, 1 on)', 0, 1, 1, 1),
+  ], { icon: '✦' }),
   xmasSnow: scene('Snowfall', G1, snowfallLook, [
     range('amount', 'How much snow', 0.05, 1, 0.05, 0.6),
     range('wind', 'Wind (− left, + right)', -1, 1, 0.05, 0.15),
