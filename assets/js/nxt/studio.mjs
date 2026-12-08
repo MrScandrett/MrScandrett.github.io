@@ -18,9 +18,31 @@ export function setupAdvanced(h){
  function ensureBlocks(){if(!blocks){blocks=createBlocks($('nxt-blocks'),changed);blocks.load(fromSequence(h.getSequence(),h.getPower(),sensorConfig()));}return blocks;}
  function current(){if(operation)throw Error('Wait for the current device or audio operation to finish.');return checkProgram(ensureBlocks().program(sensorConfig()));}
  function changed(){if(mode!=='blocks')return;try{const p=current();$('program-tree').value=JSON.stringify(p,null,2);$('code').textContent=toNxc(p);note('Ready · every block is connected. Motor power is limited to ±60; each move to 720°.');try{localStorage.setItem('nxt-blocks-v2',JSON.stringify(p));}catch{note('Ready · browser storage unavailable. Save a project file.');}}catch(e){note(e.message);}}
- function switchMode(next){if(h.getBusy()||operation)return;mode=next;$('sequence-controls').hidden=next!=='sequence';$('blocks-controls').hidden=next!=='blocks';document.querySelector('.nxt-app').classList.toggle('nxt-block-mode',next==='blocks');$('mode-sequence').setAttribute('aria-pressed',String(next==='sequence'));$('mode-blocks').setAttribute('aria-pressed',String(next==='blocks'));if(next==='blocks'){ensureBlocks();changed();requestAnimationFrame(()=>blocks.resize());}else{$('code').textContent='Sequence mode · choose Blocks to view the generated program.';}}
+ function showBrief(key){const p=projects[key];if(p&&$('project-brief'))$('project-brief').textContent=p.needs+' · '+p.description;}
+ $('project-starter').onchange=()=>showBrief($('project-starter').value);
+ function syncSensorStrip(){
+  const touchOn=!!$('sim-touch')?.checked;
+  if($('quick-touch')){$('quick-touch').setAttribute('aria-pressed',String(touchOn));$('quick-touch').textContent=touchOn?'Touch: on':'Touch: off';}
+  if($('quick-sound')&&$('sim-sound')){$('quick-sound').value=$('sim-sound').value;$('quick-sound-val').textContent=$('sim-sound').value+'%';}
+  if($('quick-manual')&&$('manual-sensors'))$('quick-manual').checked=$('manual-sensors').checked;
+ }
+ $('quick-touch')?.addEventListener('click',()=>{if(!$('sim-touch'))return;$('sim-touch').checked=!$('sim-touch').checked;syncSensorStrip();});
+ $('quick-sound')?.addEventListener('input',()=>{if(!$('sim-sound'))return;$('sim-sound').value=$('quick-sound').value;$('quick-sound-val').textContent=$('quick-sound').value+'%';});
+ $('sim-sound')?.addEventListener('input',syncSensorStrip);
+ $('quick-manual')?.addEventListener('change',()=>{if(!$('manual-sensors'))return;$('manual-sensors').checked=$('quick-manual').checked;});
+ $('manual-sensors')?.addEventListener('change',syncSensorStrip);
+ let lastLightTxt='',lastDistTxt='';
+ function updateTelemetry(pose){
+  if(mode!=='blocks'||!pose)return;
+  const manual=$('manual-sensors')?.checked;
+  const lv=(manual?Number($('sim-light').value):worldReading('light',pose))+'%';
+  const dv=(manual?Number($('sim-distance').value):worldReading('ultrasonic',pose))+' cm';
+  if(lv!==lastLightTxt&&$('quick-light-val')){$('quick-light-val').textContent=lv;lastLightTxt=lv;}
+  if(dv!==lastDistTxt&&$('quick-dist-val')){$('quick-dist-val').textContent=dv;lastDistTxt=dv;}
+ }
+ function switchMode(next){if(h.getBusy()||operation)return;mode=next;$('sequence-controls').hidden=next!=='sequence';$('blocks-controls').hidden=next!=='blocks';document.querySelector('.nxt-app').classList.toggle('nxt-block-mode',next==='blocks');$('mode-sequence').setAttribute('aria-pressed',String(next==='sequence'));$('mode-blocks').setAttribute('aria-pressed',String(next==='blocks'));if(next==='blocks'){ensureBlocks();if(!$('project-brief').textContent)showBrief($('project-starter').value);syncSensorStrip();changed();requestAnimationFrame(()=>blocks.resize());h.onModeChange?.();}else{h.onSequenceMode?.();}}
  $('mode-sequence').onclick=()=>switchMode('sequence');$('mode-blocks').onclick=()=>switchMode('blocks');
- $('load-project').onclick=()=>{try{const key=$('project-starter').value,p=starterProgram(key,sensorConfig());applyConfig(p.sensors);ensureBlocks().load(p);$('project-brief').textContent=projects[key].needs+' · '+projects[key].description;changed();}catch(e){note(e.message);}};
+ $('load-project').onclick=()=>{try{const key=$('project-starter').value,p=starterProgram(key,sensorConfig());applyConfig(p.sensors);ensureBlocks().load(p);showBrief(key);changed();}catch(e){note(e.message);}};
  $('convert-sequence').onclick=()=>{try{ensureBlocks().load(fromSequence(h.getSequence(),h.getPower(),sensorConfig()));changed();}catch(e){note(e.message);}};
  $('apply-tree').onclick=()=>{try{const p=checkProgram(JSON.parse($('program-tree').value));applyConfig(p.sensors);ensureBlocks().load(p);changed();}catch(e){note('Could not apply program: '+e.message);}};
  function showCompiler(result){$('compiler-state').textContent=result.message;$('compiler-state').dataset.state=result.state;if(result.state!=='ready')$('compiler-setup').open=true;h.status(result.message);}
@@ -80,5 +102,5 @@ export function setupAdvanced(h){
  });}
  function importProgram(p){const valid=checkProgram(p);switchMode('blocks');applyConfig(valid.sensors);ensureBlocks().load(valid);changed();}
  try{const saved=localStorage.getItem('nxt-blocks-v2');if(saved){const p=checkProgram(JSON.parse(saved));applyConfig(p.sensors);/* Restore lazily so Sequence remains an easy entry point. */$('mode-blocks').onclick=()=>{switchMode('blocks');if(!blocks._restored){blocks.load(p);blocks._restored=true;changed();}};}}catch{note('A previous blocks project could not be restored. Open a saved project file.');}
- return {sync,current,isBlocks:()=>mode==='blocks',useSequence:()=>switchMode('sequence'),worldEnabled:()=>mode==='blocks',execute,brick,importProgram,unlockAudio,playTone,clearHighlight:()=>{blocks?.highlight(null);for(const o of playing){try{o.stop();}catch{}}playing.clear();},save:()=>saveFile('my-nxt-blocks.json',JSON.stringify(current(),null,2),'application/json')};
+ return {sync,current,isBlocks:()=>mode==='blocks',useSequence:()=>switchMode('sequence'),worldEnabled:()=>mode==='blocks',execute,brick,importProgram,unlockAudio,playTone,syncSensorStrip,updateTelemetry,clearHighlight:()=>{blocks?.highlight(null);for(const o of playing){try{o.stop();}catch{}}playing.clear();},save:()=>saveFile('my-nxt-blocks.json',JSON.stringify(current(),null,2),'application/json')};
 }

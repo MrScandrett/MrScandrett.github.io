@@ -1,6 +1,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {SPEC,motorModel,touchModel,lightModel,soundModel,ultrasonicModel,linkModel,lcdLines,toneModel,turnDegrees,travelMm} from '../assets/js/nxt/hardware.mjs';
+import {hasGlyph,drawLcdText,drawLcdHeader} from '../assets/js/nxt/lcd-font.mjs';
+import {COURSES,getCourse,setCourse,worldReading,sensorGeometry,predictSequencePath} from '../assets/js/nxt/world.mjs';
 
 test('motor model: rated no-load speed, slows with load and low batteries, stalls at its limit',()=>{
  assert.equal(motorModel({power:100,volts:9}).rpm,SPEC.motorNoLoadRpm);
@@ -42,3 +44,30 @@ test('LCD holds 8 lines of 16 printable characters; tones respect brick and lab 
  assert.deepEqual(toneModel(5000),{hz:5000,brickCanPlay:true,labAllows:false});assert.equal(toneModel(100).brickCanPlay,false);
 });
 test('lab geometry matches the lesson: 90° turn = 193° motor, 360° motor ≈ 176 mm',()=>{assert.equal(turnDegrees(90),193);assert.equal(travelMm(360),176);assert.equal(turnDegrees(45),96);});
+
+test('LCD bitmap font covers printable ASCII and draws crisp integer pixels',()=>{
+ for(let c=32;c<=126;c++)assert.equal(hasGlyph(String.fromCharCode(c)),true,`missing glyph for ${c}`);
+ const rects=[];const ctx={fillStyle:'',fillRect:(x,y,w,h)=>rects.push([x,y,w,h])};
+ drawLcdHeader(ctx,'MOTOR B','9.0V');
+ drawLcdText(ctx,'Pwr 35%',2,11);
+ assert.ok(rects.length>20);
+ assert.ok(rects.every(([x,y,w,h])=>Number.isInteger(x)&&Number.isInteger(y)&&w>=1&&h>=1));
+});
+
+test('world predictor & mat courses compute kinematics and sensor geometry accurately',()=>{
+ const fwd=predictSequencePath({repeat:1,steps:[{type:'forward',value:360}]});
+ assert.equal(Math.round(-fwd.endPose.y),travelMm(360));
+ const sq=predictSequencePath({repeat:4,steps:[{type:'forward',value:360},{type:'right',value:193}]});
+ assert.ok(Math.hypot(sq.endPose.x,sq.endPose.y)<5,`square returns near origin (${sq.endPose.x}, ${sq.endPose.y})`);
+ assert.equal(getCourse(),'default');
+ const geo=sensorGeometry({x:0,y:0,a:-Math.PI/2},'default');
+ assert.equal(geo.light,24);assert.equal(geo.onLine,true);assert.equal(geo.ultrasonicCm,255);
+ const echoGeo=sensorGeometry({x:-50,y:0,a:-Math.PI/2},'default');
+ assert.equal(echoGeo.hasEcho,true);assert.ok(echoGeo.ultrasonicCm<20);
+ const offGeo=sensorGeometry({x:80,y:0,a:-Math.PI/2},'default');
+ assert.equal(offGeo.light,76);assert.equal(offGeo.onLine,false);
+ setCourse('fll');assert.equal(worldReading('light',{x:0,y:0,a:-Math.PI/2}),24);
+ setCourse('oval');assert.equal(worldReading('light',{x:0,y:0,a:-Math.PI/2}),24);
+ assert.ok(COURSES.slalom.obstacles.length>=4);
+ setCourse('default');
+});

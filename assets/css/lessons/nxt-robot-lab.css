@@ -495,7 +495,17 @@ main {
   background: linear-gradient(180deg, #f7f9fb, #e2e8ee);
   border: 1px solid var(--nxt-line-soft);
   border-radius: 6px;
-  gap: 8px;
+  gap: 6px;
+}
+
+.nxt-app #seq-undo,
+.nxt-app #seq-redo {
+  min-height: 26px;
+  width: 28px;
+  padding: 0;
+  font-size: 14px;
+  display: grid;
+  place-items: center;
 }
 
 .nxt-g-file-tab {
@@ -522,7 +532,7 @@ main {
   flex: 1;
   min-height: 155px;
   display: grid;
-  grid-template-columns: 112px minmax(0, 1fr);
+  grid-template-columns: 126px minmax(0, 1fr);
   border: 1px solid var(--nxt-line);
   border-radius: 7px;
   overflow: hidden;
@@ -539,9 +549,9 @@ main {
 
 .nxt-g-cat-bar {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 2px;
-  padding: 4px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 3px;
+  padding: 3px 4px;
   border-bottom: 1px solid var(--nxt-line-soft);
   background: #cdd6df;
 }
@@ -549,11 +559,19 @@ main {
 .nxt-app .nxt-g-cat-btn {
   display: grid;
   place-items: center;
-  padding: 3px;
-  min-height: 26px;
+  min-width: 0;
+  padding: 2px;
+  min-height: 24px;
   border-radius: 4px;
   border: 1px solid #8a97a5;
   background: #eef2f6;
+  overflow: hidden;
+}
+
+.nxt-g-cat-btn svg {
+  width: 16px;
+  height: 16px;
+  display: block;
 }
 
 .nxt-app .nxt-g-cat-btn[aria-pressed=true] {
@@ -568,8 +586,8 @@ main {
   overflow-y: auto;
   display: grid;
   grid-template-columns: 1fr;
-  gap: 4px;
-  padding: 5px;
+  gap: 3px;
+  padding: 4px;
   align-content: start;
 }
 
@@ -578,13 +596,13 @@ main {
   align-items: center;
   gap: 5px;
   width: 100%;
-  min-height: 32px;
-  padding: 3px 5px;
+  min-height: 27px;
+  padding: 2px 5px;
   border-radius: 5px;
   border: 1px solid #6b7988;
   background: linear-gradient(180deg, #ffffff 0%, #e4eaf0 100%);
   color: #14202b;
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 700;
   text-align: left;
   cursor: grab;
@@ -609,8 +627,8 @@ main {
 .nxt-g-tile-icon {
   display: grid;
   place-items: center;
-  width: 28px;
-  height: 24px;
+  width: 24px;
+  height: 20px;
   border-radius: 4px;
   flex-shrink: 0;
   background: #256e25;
@@ -625,8 +643,8 @@ main {
 }
 
 .nxt-g-tile-icon svg {
-  width: 24px;
-  height: 20px;
+  width: 20px;
+  height: 17px;
 }
 
 .nxt-g-tile-label {
@@ -1139,6 +1157,23 @@ main {
   font-weight: 600;
 }
 
+.nxt-g-cfg-math {
+  display: inline-block;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: #e9f3f8;
+  color: #0c4766;
+  border: 1px solid #96bdd1;
+  font: 700 10px/1.2 var(--font-mono);
+  white-space: nowrap;
+}
+
+.nxt-app .nxt-g-cfg-dup {
+  min-height: 22px;
+  padding: 1px 7px;
+  font-size: 10px;
+}
+
 .nxt-g-loop-box {
   display: flex;
   flex-direction: column;
@@ -1255,7 +1290,7 @@ main {
   flex: 1;
   flex-direction: column;
   min-height: 0;
-  gap: 6px;
+  gap: 5px;
 }
 
 #blocks-controls > .nxt-toolbar {
@@ -1264,6 +1299,60 @@ main {
 
 #project-brief {
   margin: 0;
+  font-size: 10.5px;
+  line-height: 1.35;
+}
+
+.nxt-sensor-strip {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  padding: 3px 8px;
+  background: #e8eef4;
+  border: 1px solid var(--nxt-line-soft);
+  border-radius: 5px;
+  font-size: 10.5px;
+}
+
+.nxt-app .nxt-sensor-strip button {
+  min-height: 22px;
+  padding: 1px 7px;
+  font-size: 10.5px;
+}
+
+.nxt-app .nxt-sensor-strip button[aria-pressed=true] {
+  background: #b84a06;
+  color: #ffffff;
+  border-color: #7d3103;
+}
+
+.nxt-sensor-pill {
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: #ffffff;
+  border: 1px solid #9eb0c0;
+  color: #0f2d3f;
+  font: 600 10px var(--font-mono);
+}
+
+.nxt-app .nxt-sensor-sound,
+.nxt-app .nxt-sensor-manual {
+  font-size: 10.5px;
+  font-weight: 600;
+  gap: 4px;
+  flex-wrap: nowrap;
+  white-space: nowrap;
+}
+
+.nxt-sensor-sound input[type=range] {
+  width: 68px;
+  accent-color: var(--nxt-orange-dk);
+}
+
+.nxt-sensor-sound output {
+  font: 700 10px var(--font-mono);
+  min-width: 28px;
 }
 
 #nxt-blocks {
@@ -1351,18 +1440,28 @@ main {
 .nxt-preview {
   display: flex;
   flex-direction: column;
+  padding: 8px 10px;
   border-bottom: 1px solid var(--nxt-line);
   background: #eef2f6;
 }
 
+.nxt-preview > .nxt-panel-title {
+  margin-bottom: 5px;
+}
+
 .nxt-canvas {
   position: relative;
-  height: 196px;
+  height: 180px;
   overflow: hidden;
   border-radius: 6px;
   border: 1px solid #758392;
   background: #d3d5cb;
   box-shadow: inset 0 2px 8px #00000022;
+  cursor: grab;
+}
+
+.nxt-canvas.is-dragging-rover {
+  cursor: grabbing;
 }
 
 .nxt-canvas canvas {
@@ -1371,9 +1470,9 @@ main {
 }
 
 #pose {
-  font: 10px/1.4 var(--font-mono);
-  margin: 6px 0 4px;
-  padding: 4px 7px;
+  font: 10px/1.35 var(--font-mono);
+  margin: 4px 0 3px;
+  padding: 3px 6px;
   background: #ffffff;
   color: #16202a;
   border: 1px solid var(--nxt-line-soft);
@@ -1381,8 +1480,19 @@ main {
 }
 
 .nxt-mat-actions {
-  margin: 4px 0;
+  margin: 3px 0;
   justify-content: space-between;
+  font-size: 10.5px;
+}
+
+.nxt-mat-actions select {
+  font-size: 10.5px;
+  padding: 2px 5px;
+}
+
+.nxt-preview-toggle[hidden],
+.nxt-mat-course[hidden] {
+  display: none;
 }
 
 .sequence-power {
@@ -1399,13 +1509,16 @@ main {
 .nxt-app .nxt-check {
   display: flex;
   align-items: flex-start;
-  margin: 5px 0;
+  flex-wrap: nowrap;
+  gap: 6px;
+  margin: 3px 0;
   font-size: 10px;
+  line-height: 1.3;
   color: #24313f;
 }
 
 .nxt-run-bar {
-  margin: 4px 0;
+  margin: 3px 0;
 }
 
 .nxt-app .nxt-run {
@@ -1413,7 +1526,7 @@ main {
   color: #ffffff;
   border-color: #144419;
   flex: 1;
-  min-height: 32px;
+  min-height: 30px;
   box-shadow: none;
 }
 
@@ -1426,7 +1539,7 @@ main {
   background: linear-gradient(180deg, #ba2c38 0%, #8f1d27 100%);
   color: #ffffff;
   border-color: #69131b;
-  min-height: 32px;
+  min-height: 30px;
   box-shadow: none;
 }
 
@@ -1534,6 +1647,18 @@ main {
   font-size: 11px;
   font-weight: 700;
   color: #16202a;
+}
+
+.nxt-code-head {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 4px;
+}
+
+.nxt-app .nxt-copy-btn {
+  min-height: 22px;
+  padding: 1px 8px;
+  font-size: 10px;
 }
 
 .nxt-app pre {
@@ -1661,11 +1786,50 @@ main {
 }
 
 .nxt-app .nxt-dpad button {
-  min-height: 54px;
-  font-size: 24px;
+  min-height: 52px;
+  font-size: 22px;
+  line-height: 1;
   border-radius: 10px;
   background: linear-gradient(180deg, #ffffff, #d3dce6);
   border-color: #657687;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+
+.nxt-dpad button kbd {
+  font: 700 9px/1 var(--font-mono);
+  color: #465768;
+  background: #e9eff5;
+  border: 1px solid #b5c1cd;
+  border-radius: 3px;
+  padding: 1px 4px;
+}
+
+.nxt-drive-rec-bar {
+  margin: 0;
+  padding: 5px 8px;
+  background: #e9eff5;
+  border: 1px solid var(--nxt-line-soft);
+  border-radius: 5px;
+}
+
+.nxt-app #drive-record[aria-pressed=true] {
+  background: #a8202c;
+  color: #ffffff;
+  border-color: #6b141c;
+}
+
+.nxt-trip-pill {
+  margin-left: auto;
+  font: 700 10.5px var(--font-mono);
+  color: #183042;
+  background: #ffffff;
+  border: 1px solid #9eb0c0;
+  padding: 2px 7px;
+  border-radius: 4px;
 }
 
 .nxt-dpad [data-drive=forward] { grid-area: f; }
@@ -1710,6 +1874,120 @@ main {
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 12px;
   align-items: start;
+}
+
+.nxt-hw-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 226px;
+}
+
+.nxt-hw-visual {
+  padding: 7px 8px;
+  border-radius: 6px;
+  background: #ffffff;
+  border: 1px solid var(--nxt-line-soft);
+  font-size: 10.5px;
+  color: var(--nxt-ink);
+}
+
+.nxt-hw-visual[hidden],
+.nxt-hw-brick-keys[hidden] {
+  display: none;
+}
+
+.nxt-hw-meter-track {
+  height: 10px;
+  border-radius: 999px;
+  background: #dfe6ee;
+  border: 1px solid #96a4b2;
+  overflow: hidden;
+  position: relative;
+  margin-top: 4px;
+}
+
+.nxt-hw-meter-fill {
+  height: 100%;
+  background: #1f6e27;
+  transition: width 0.1s ease;
+}
+
+.nxt-hw-meter-fill.is-warn {
+  background: #c85207;
+}
+
+.nxt-hw-meter-fill.is-danger {
+  background: #a8202c;
+}
+
+.nxt-hw-brick-keys {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+}
+
+.nxt-app .nxt-hw-brick-keys button {
+  min-height: 26px;
+  padding: 2px 4px;
+  font-size: 11px;
+}
+
+.nxt-app .nxt-hw-brick-keys button[data-hw-key=enter] {
+  background: #ff8a2b;
+  color: #3b1700;
+  border-color: #b75710;
+}
+
+.nxt-arcade-card {
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #ffffff;
+  border: 1px solid var(--nxt-line-soft);
+  border-left: 4px solid #c85207;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.nxt-arcade-card strong {
+  font-size: 12px;
+  color: #14202b;
+}
+
+.nxt-arcade-best {
+  font: 700 10.5px var(--font-mono);
+  color: #0c4766;
+  background: #e9f3f8;
+  border: 1px solid #96bdd1;
+  padding: 2px 7px;
+  border-radius: 4px;
+  align-self: flex-start;
+}
+
+.nxt-park-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #ffffff;
+  border: 1px solid var(--nxt-line-soft);
+}
+
+.nxt-park-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.nxt-park-hint {
+  font: 10.5px/1.4 var(--font-mono);
+  color: #2f4354;
+  background: #eef3f7;
+  padding: 5px 8px;
+  border-radius: 4px;
 }
 
 .nxt-hw-inputs {
@@ -1889,7 +2167,7 @@ main {
 
 @media (min-width: 1500px) and (min-height: 860px) {
   .nxt-canvas {
-    height: 240px;
+    height: 234px;
   }
 }
 
@@ -2030,8 +2308,16 @@ main {
   .nxt-hw-bench {
     grid-template-columns: minmax(0, 1fr);
   }
+  .nxt-hw-stage {
+    width: 100%;
+    max-width: 240px;
+    justify-self: center;
+  }
   .nxt-lcd {
     justify-self: center;
+  }
+  .nxt-trip-pill {
+    margin-left: 0;
   }
   .nxt-statusbar span:nth-child(2) {
     display: none;
