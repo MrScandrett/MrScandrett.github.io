@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Cymatics: The Geometry of Sound · Mr. Scandrett's ClassroomOS</title>
   <link rel="icon" type="image/svg+xml" href="../../../assets/images/favicon.svg" />
-  <meta name="description" content="Physics Lesson — Cymatics: a real Chladni plate simulator. Solves the Kirchhoff plate equation for steel, aluminium, brass, glass and acrylic plates in real units, with sand that hops by real physics, Faraday's powder, water and oobleck." />
+  <meta name="description" content="Physics Lesson — Cymatics: a real Chladni plate simulator. Solves the Kirchhoff plate equation for square, hexagonal, and circular plates of steel, aluminium, brass, glass and acrylic in real units, with sand that hops by real physics, Faraday's powder, water and oobleck." />
   <link rel="stylesheet" href="../../../assets/css/classroom-home.css" />
   <link rel="stylesheet" href="../../../assets/css/lesson-layout.css" />
   <link rel="stylesheet" href="../../../assets/css/components/photo-gallery.css" />
@@ -53,16 +53,25 @@
       <div class="cy-primary" data-creation-primary>
         <div class="cy-stage-col">
           <div class="cy-view-toggle">
-            <button class="cy-view-btn active" id="cy-view-3d-btn" type="button" aria-pressed="true">🧊 3D plate</button>
-            <button class="cy-view-btn" id="cy-view-2d-btn" type="button" aria-pressed="false">⬜ Top-down</button>
-            <button class="cy-view-btn" id="cy-audio-btn" type="button" aria-pressed="false" title="Hear the drive oscillator and plate ring-down">🔇 Sound: Off</button>
-            <label class="cy-check"><input type="checkbox" id="cy-overlay" /> Predict: where Γ &lt; 1 (sand can rest)</label>
+            <button class="cy-view-btn active" id="cy-view-3d-btn" type="button" aria-pressed="true">🧊 3D</button>
+            <button class="cy-view-btn" id="cy-view-2d-btn" type="button" aria-pressed="false">⬜ 2D</button>
+            <button class="cy-view-btn" id="cy-audio-btn" type="button" aria-pressed="false" title="Hear the resonant plate, drive tone, and Q-factor ring-down">🔇 Sound</button>
+            <button class="cy-view-btn cy-view-btn--icon" id="cy-cam-reset" type="button" title="Reset 3D camera angle">↺</button>
+            <button class="cy-view-btn cy-view-btn--icon" id="cy-save-btn" type="button" title="Save pattern snapshot as PNG">📸</button>
+            <div class="cy-overlay-seg" role="group" aria-label="Surface field overlay">
+              <span class="cy-overlay-label">Overlay</span>
+              <button class="cy-seg-btn active" id="cy-ov-off" type="button" aria-pressed="true">Off</button>
+              <button class="cy-seg-btn" id="cy-ov-quiet" type="button" aria-pressed="false" title="Highlight quiet rest zones where acceleration Γ < 1">Γ &lt; 1</button>
+              <button class="cy-seg-btn" id="cy-ov-phase" type="button" aria-pressed="false" title="Color instantaneous strobe crests (+ cyan) and troughs (− rose)">± Phase</button>
+            </div>
           </div>
           <figure class="cy-canvas-wrap" data-present>
-            <canvas id="cy-canvas3d" aria-label="3D view of the vibrating plate, drag to orbit. With the violin bow selected, click near the edge to move the bow."></canvas>
-            <canvas id="cy-canvas2d" aria-label="Top-down view of the vibrating plate and the material on it. With the violin bow selected, click near the edge to move the bow." hidden></canvas>
+            <canvas id="cy-canvas3d" aria-label="3D view of the vibrating plate, drag to orbit, double-click to reset view. With the violin bow selected, drag near the edge to move the bow."></canvas>
+            <canvas id="cy-canvas2d" aria-label="Top-down view of the vibrating plate and the material on it. Hover to probe acceleration; with the violin bow selected, drag near the edge to move the bow." hidden></canvas>
             <div class="cy-solving" id="cy-solving" hidden>Solving the plate equation…</div>
             <div class="cy-3d-scale" id="cy-3d-scale" hidden></div>
+            <div class="cy-hud-pill" id="cy-ringdown-hud" hidden></div>
+            <div class="cy-hud-pill cy-hud-probe" id="cy-probe-hud" hidden></div>
             <div class="cy-webgl-fallback" id="cy-webgl-fallback" hidden>WebGL is required for the 3D view and isn't available here. The top-down view works everywhere.</div>
           </figure>
           <div class="cy-readouts">
@@ -74,8 +83,8 @@
             <div class="cy-readout"><span class="cy-readout-label">Airborne</span><span class="cy-readout-val" id="cy-r-air">—</span></div>
           </div>
           <div class="cy-frf" data-present="off">
-            <div class="cy-frf-head"><strong>Response curve</strong><span id="cy-frf-caption">RMS acceleration across frequency · dashed = 1 g · click to tune</span></div>
-            <canvas id="cy-frf" aria-label="Frequency response of the plate from 20 Hz to 20 kHz. Peaks are resonances. Click to set the drive frequency."></canvas>
+            <div class="cy-frf-head"><strong>Response curve</strong><span id="cy-frf-caption">RMS acceleration · dashed = 1 g · hover to inspect, click peak to snap</span></div>
+            <canvas id="cy-frf" aria-label="Frequency response of the plate from 20 Hz to 20 kHz. Peaks are resonances. Hover to inspect and click to set or snap to a mode."></canvas>
           </div>
         </div>
 
@@ -83,6 +92,7 @@
           <div class="cy-panel-tabs" role="tablist" aria-label="Cymatics lab tabs">
             <button class="cy-tab-btn" type="button" role="tab" aria-selected="true" data-pane="cy-pane-controls">Controls</button>
             <button class="cy-tab-btn" type="button" role="tab" aria-selected="false" data-pane="cy-pane-modes">Modes</button>
+            <button class="cy-tab-btn" type="button" role="tab" aria-selected="false" data-pane="cy-pane-demos">Demos</button>
             <button class="cy-tab-btn" type="button" role="tab" aria-selected="false" data-pane="cy-pane-guide">Guide</button>
           </div>
           <div class="cy-panel-body">
@@ -91,6 +101,7 @@
                 <span class="cy-section-label">Signal Generator</span>
                 <div class="cy-freq-readout-row">
                   <span class="cy-freq-big" id="cy-freq-big">— Hz</span>
+                  <span class="cy-freq-note-pill" id="cy-freq-note-pill">—</span>
                   <span class="cy-freq-status unlocked" id="cy-freq-status">…</span>
                 </div>
                 <input type="range" id="cy-freq-slider" min="0" max="3000" step="1" value="1500" style="width:100%;" aria-label="Drive frequency, logarithmic from 20 Hz to 20 kHz" />
@@ -133,6 +144,7 @@
               <span class="cy-section-label">Plate</span>
               <div class="cy-btn-row">
                 <button class="cy-opt-btn active" id="cy-shape-square" type="button" aria-pressed="true">Square</button>
+                <button class="cy-opt-btn" id="cy-shape-hexagon" type="button" aria-pressed="false">Hexagon</button>
                 <button class="cy-opt-btn" id="cy-shape-circle" type="button" aria-pressed="false">Circle</button>
               </div>
               <div class="cy-field-row">
@@ -172,19 +184,55 @@
             </div>
 
             <div class="cy-pane" id="cy-pane-modes" hidden>
-              <p class="cy-freq-note" id="cy-modes-note" style="margin-top:0;"></p>
+              <div class="cy-mode-filter" role="group" aria-label="Filter modes">
+                <button class="cy-mode-filter-btn active" type="button" data-filter="all" aria-pressed="true">All modes</button>
+                <button class="cy-mode-filter-btn" type="button" data-filter="excitable" aria-pressed="false">Excitable ✓</button>
+              </div>
+              <p class="cy-freq-note" id="cy-modes-note" style="margin-top:0;margin-bottom:0.45rem;"></p>
               <div class="cy-mode-list" id="cy-mode-list"></div>
+            </div>
+
+            <div class="cy-pane" id="cy-pane-demos" hidden>
+              <p class="cy-freq-note" style="margin-top:0;margin-bottom:0.5rem;">Jump straight to six classic cymatics phenomena — each configures real plate parameters and locks onto a resonance.</p>
+              <div class="cy-demo-grid">
+                <button class="cy-demo-card" type="button" data-demo="square-mandala">
+                  <span class="cy-demo-ico">💠</span>
+                  <span><strong>Classic Square Mandala</strong><small>24 cm steel plate on a wave driver. Sand settles into a crisp 4-fold nodal lattice around 310 Hz.</small></span>
+                </button>
+                <button class="cy-demo-card" type="button" data-demo="hex-crystal">
+                  <span class="cy-demo-ico">⬢</span>
+                  <span><strong>Hexagonal Star Crystal</strong><small>6-fold D₆ symmetry on brass. Notice how 60° mirror planes produce 6- and 12-pointed stars.</small></span>
+                </button>
+                <button class="cy-demo-card" type="button" data-demo="bowed-star">
+                  <span class="cy-demo-ico">🎻</span>
+                  <span><strong>Bowed Forbidden Mode</strong><small>A violin bow at the rim excites a 3-diameter star that a centered wave driver can never touch.</small></span>
+                </button>
+                <button class="cy-demo-card" type="button" data-demo="faraday-powder">
+                  <span class="cy-demo-ico">✨</span>
+                  <span><strong>Faraday’s 1831 Powder Paradox</strong><small>Fine powder rides air streaming to the antinodes. Flip Air → Vacuum in Controls to watch it invert!</small></span>
+                </button>
+                <button class="cy-demo-card" type="button" data-demo="faraday-water">
+                  <span class="cy-demo-ico">💧</span>
+                  <span><strong>Faraday Water Ripples</strong><small>Subharmonic f/2 capillary-gravity standing waves shimmer across an aluminium disk wherever Γ &gt; 1.8.</small></span>
+                </button>
+                <button class="cy-demo-card" type="button" data-demo="oobleck-fingers">
+                  <span class="cy-demo-ico">🧪</span>
+                  <span><strong>Oobleck Dancing Fingers</strong><small>Cornstarch suspension shear-thickens into rising 3D solid-like fingers over high-Γ antinodes.</small></span>
+                </button>
+              </div>
             </div>
 
             <div class="cy-pane" id="cy-pane-guide" hidden>
               <div class="cy-guide-item"><strong>Node</strong>A place on the plate that stays (nearly) still. Sand collects in the quiet band around nodal lines.</div>
               <div class="cy-guide-item"><strong>Antinode</strong>A place that swings through the largest displacement: the loudest, most energetic part of the pattern.</div>
               <div class="cy-guide-item"><strong>Γ (gamma)</strong>Peak plate acceleration divided by g, Γ = ω²A/g. A resting grain can only leave the plate where Γ &gt; 1.</div>
+              <div class="cy-guide-item"><strong>± Phase overlay</strong>Colors instantaneous upward crests (+, cyan) and downward troughs (−, rose) under the slow-motion strobe so you can see neighboring regions oscillating 180° out of step.</div>
               <div class="cy-guide-item"><strong>Resonance</strong>Driving at a natural frequency, so every push adds to the wave already there. The plate's response grows about Q times bigger than off resonance.</div>
               <div class="cy-guide-item"><strong>Q factor</strong>How sharp a resonance is: the peak is f/Q wide, and the plate takes about Q/(πf) seconds to ring up or die away. Metal plates with sand on them are roughly 50–500.</div>
               <div class="cy-guide-item"><strong>Eigenmode</strong>A shape the plate can vibrate in all by itself, at one exact frequency set by its geometry, material and mounting.</div>
               <div class="cy-guide-item"><strong>Bending wave</strong>The kind of wave a plate carries. It's dispersive: speed grows as √f, so wavelength shrinks only as 1/√f.</div>
               <div class="cy-guide-item"><strong>Selection rule</strong>A drive can only feed modes it overlaps with. A centred driver can't ring a mode whose up-moving and down-moving halves cancel.</div>
+              <div class="cy-guide-item"><strong>Hexagonal symmetry (D₆)</strong>A regular hexagon splits its modes into 6-fold (A₁, A₂), 3-fold (B₁, B₂), and 60° degenerate pairs (E₁, E₂). Only A₁ moves the center bolt.</div>
               <div class="cy-guide-item"><strong>Chladni's law</strong>Chladni's 1787 rule of thumb for circular plates: f ∝ (n + 2s)², with n nodal diameters and s nodal circles. Compare it with the Modes tab: it's close for big patterns, not exact.</div>
             </div>
           </div>
@@ -192,10 +240,10 @@
       </div>
 
       <div class="cy-lab-foot">
-        <p class="cy-hint">The centre disc is the bolt (it moves with the driver). Drag in 3D to orbit. With the bow selected, click near the edge (in 2D or 3D) or drag Bow Edge Angle to move it. Keyboard: ← → nudge frequency by 1 Hz (Shift: 0.1 Hz), PageUp / PageDown jump between modes.</p>
-        <p>This is a real plate with real numbers. Choose the metal, the size and the thickness, bolt it to a wave driver or pick up a bow, and dial the signal generator anywhere from 20&nbsp;Hz to 20,000&nbsp;Hz. Everything you see comes from the Kirchhoff–Love plate equation explained below, in SI units: frequencies in hertz, displacement in micrometres, acceleration in multiples of <em>g</em>, sand that hops for as long as real sand would. Toggle <strong>Sound</strong> above to hear the oscillator and Q-factor ring-down alongside the plate.</p>
+        <p class="cy-hint">The centre disc is the bolt (it moves with the driver). Drag in 3D to orbit (double-click or ↺ to reset). In 2D, hover to probe local Γ and |w|. With the bow selected, drag near the edge (in 2D or 3D) or adjust Bow Edge Angle. Keyboard: ← → nudge 1 Hz (Shift: 0.1 Hz), PageUp / PageDown jump modes.</p>
+        <p>This is a real plate with real numbers. Choose square, hexagon, or circle; pick the metal, size, and thickness; bolt it to a wave driver or pick up a bow; and dial the signal generator anywhere from 20&nbsp;Hz to 20,000&nbsp;Hz. Everything comes from the Kirchhoff–Love plate equation in SI units: frequencies in hertz (with nearest musical pitch in cents), displacement in micrometres, acceleration in multiples of <em>g</em>, and sand that hops for as long as real sand would. Toggle <strong>Sound</strong> above to hear the resonant plate sing and ring down.</p>
         <div class="cy-callout blue">
-          <strong>Why most frequencies do nothing:</strong> each push from the driver sends a bending wave across the plate. It reflects off the free edges and comes back. At almost any frequency the reflection returns out of step with the next push, partly cancels it, and the plate barely moves. At a natural frequency the reflection comes back exactly in step, so every push adds to the wave that's already there. The amplitude climbs until damping removes energy as fast as the driver adds it: about <strong>Q</strong> times larger than the push alone could make it. Stop the drive and watch it ring down: that takes about Q/(πf) seconds.
+          <strong>Why most frequencies do nothing:</strong> each push from the driver sends a bending wave across the plate. It reflects off the free edges and comes back. At almost any frequency the reflection returns out of step with the next push, partly cancels it, and the plate barely moves. At a natural frequency the reflection comes back exactly in step, so every push adds to the wave that's already there. The amplitude climbs until damping removes energy as fast as the driver adds it: about <strong>Q</strong> times larger than the push alone could make it. Stop the drive and watch the live ring-down stopwatch measure τ = Q/(πf) in real time.
         </div>
       </div>
     </section>
@@ -209,7 +257,7 @@
         <span>Bessel Functions</span><span class="dot"></span>
         <span>Nodes &amp; Antinodes</span>
       </div>
-      <p class="cy-lede">Sprinkle sand on a metal plate, bow the edge, and the chaos-looking grains suddenly leap into a perfect geometric pattern — a mandala drawn by pure vibration. This is <strong>cymatics</strong>: making the invisible shape of a sound wave visible. The simulator above is a physics engine, not a canned animation: it solves the equation for a real bending plate, in real units, for the metal, size and thickness you choose, and the sand obeys the same rule real sand does: it can only leave the plate where the plate accelerates faster than gravity.</p>
+      <p class="cy-lede">Sprinkle sand on a metal plate, bow the edge, and the chaos-looking grains suddenly leap into a perfect geometric pattern — a mandala drawn by pure vibration. This is <strong>cymatics</strong>: making the invisible shape of a sound wave visible. The simulator above is a physics engine, not a canned animation: it solves the equation for a real bending plate, in real units, for the shape, metal, size and thickness you choose, and the sand obeys the same rule real sand does: it can only leave the plate where the plate accelerates faster than gravity.</p>
     </section>
 
     <section class="cy-card" style="--card-accent:#38bdf8;">
@@ -265,9 +313,9 @@
       <h3>Bending waves are dispersive</h3>
       <p>Ripples on a plate are <strong>bending waves</strong>, and high pitches travel faster than low ones: speed = √(2πf) · (D/ρh)<sup>¼</sup>. Their wavelength shrinks only as 1/√f, so going up four times in frequency only halves the spacing between nodal lines. The simulator shows the bending wavelength live; nodal lines sit about half a wavelength apart.</p>
       <h3>Who can ring which mode</h3>
-      <p>A wave driver bolted to the centre shakes the plate straight up and down, so it can only feed a mode that moves the plate's centre of mass. On a perfect square plate that's only the <em>fully symmetric</em> modes; on a circle, only the ring patterns with no diameters. A violin bow on the edge pushes at one point and can ring almost anything except the modes with a node right where you bow. This is a <strong>selection rule</strong>, and you can test it: switch the excitation and watch peaks appear and vanish on the response curve. Real plates are never perfectly symmetric, so in a classroom the "forbidden" modes still show up faintly.</p>
+      <p>A wave driver bolted to the centre shakes the plate straight up and down, so it can only feed a mode that moves the plate's centre of mass. On a perfect square or hexagonal plate that's only the <em>fully symmetric</em> (A₁) modes; on a circle, only the ring patterns with no diameters. A violin bow on the edge pushes at one point and can ring almost anything except the modes with a node right where you bow. This is a <strong>selection rule</strong>, and you can test it: switch the excitation and watch peaks appear and vanish on the response curve. Real plates are never perfectly symmetric, so in a classroom the "forbidden" modes still show up faintly.</p>
       <div class="cy-callout blue">
-        <strong>How the simulator solves it:</strong> the circle's modes split exactly into rings × diameters, R(r)·cos nθ, and each R(r) is solved on the plate outside the bolt with the bolt clamped exactly. The square has no closed-form answer, so the engine solves it with the <em>Rayleigh–Ritz method</em>: it writes the shape as a sum of smooth functions around the bolt and finds the combinations with the least bending energy for their motion. It's checked in the site's test suite against the exact Bessel-function solution for a free circular plate (to 0.001%) and Arthur Leissa's published values for a free square plate. Note the convention: Leissa's dimensionless parameter uses the <strong>full width</strong> <em>a</em> = 2<em>s</em> (λ<sub>L</sub>² = ωa²√(ρh/D) = 13.468, 19.596, 24.270, 34.801 for ν = 0.3), which corresponds to λ = λ<sub>L</sub>² / 4 = 3.367, 4.899, 6.068, 8.700 in the half-width formula above. Every frequency it reports is converged to better than 0.05%.
+        <strong>How the simulator solves it:</strong> the circle's modes split exactly into rings × diameters, R(r)·cos nθ, and each R(r) is solved on the plate outside the bolt with the bolt clamped exactly. The square and regular hexagon have no closed-form answer, so the engine solves both with the <em>polar Rayleigh–Ritz method</em> split by their dihedral symmetry groups (D₄ for the square and D₆ for the hexagon): it writes the shape as a sum of smooth Legendre-polynomial radial functions clamped at the bolt and finds the combinations with the least bending energy for their motion. It's checked in the site's test suite against the exact Bessel-function solution for a free circular plate (to 0.001%) and Arthur Leissa's published values for a free square plate. Note the convention: Leissa's dimensionless parameter uses the <strong>full width</strong> <em>a</em> = 2<em>s</em> (λ<sub>L</sub>² = ωa²√(ρh/D) = 13.468, 19.596, 24.270, 34.801 for ν = 0.3), which corresponds to λ = λ<sub>L</sub>² / 4 = 3.367, 4.899, 6.068, 8.700 in the half-width formula above. Every frequency it reports is converged to better than 0.05%.
       </div>
       <div class="cy-callout amber">
         <strong>What's exact and what's modeled.</strong> Exact (within the thin-plate theory): every mode's frequency and shape, the physical units, how each mode responds to the drive, and how long it takes to ring up and die away. Modeled: material-dependent intrinsic quality factor <em>Q</em> (high <em>Q</em> for metals and glass, low viscoelastic <em>Q</em> ≈ 40 for acrylic, with manual slider override) applied uniformly across modes; the bow as a pure sine push (a real bow's stick-slip locks onto a mode by itself); a perfectly rigid bolt; and sand too light to change the plate's pitch. Kirchhoff theory holds while the plate is much thinner than the bending wavelength, which is true for every setting here.
@@ -324,15 +372,16 @@
 
     <section class="cy-card" style="--card-accent:#14b8a6;">
       <h2>Experiments to Run</h2>
-      <p>Each of these is a real lab you can do with the simulator, then check against a real plate if your class has one. Write your prediction <em>before</em> you try it (notes save automatically in this browser).</p>
+      <p>Each of these is a real lab you can do with the simulator, then check against a real plate if your class has one. Write your prediction <em>before</em> you try it (notes save automatically in this browser), and click <strong>Load setup in lab ↑</strong> on any experiment to configure the plate.</p>
       <ol class="cy-exp">
-        <li><strong>Count the modes.</strong> Square steel plate, 24&nbsp;cm, 0.8&nbsp;mm, wave driver. Use "Mode ▶" to step through the first five resonances. Write down each frequency. Do the patterns get more complicated as the pitch rises? <textarea aria-label="Experiment 1 notes" rows="2"></textarea></li>
-        <li><strong>Thicker plate, higher pitch.</strong> Note the frequency of one mode, then double the thickness. Predict the new frequency first. Then double the plate's width instead. What does the formula say? (Notice the slight extra shift from the fixed 12&nbsp;mm central bolt occupying a smaller fraction of a wider plate.) <textarea aria-label="Experiment 2 notes" rows="2"></textarea></li>
-        <li><strong>Steel vs. aluminium vs. glass.</strong> Aluminium is about a third as stiff as steel, and about a third as heavy. Predict whether its modes will be higher, lower or the same, then test it. Try acrylic too. <textarea aria-label="Experiment 3 notes" rows="2"></textarea></li>
-        <li><strong>Turn it up.</strong> Find a strong resonance with sand, then raise the driver amplitude in steps. Turn on the Γ &lt; 1 overlay. What happens to the width of the sand lines, and why? <textarea aria-label="Experiment 4 notes" rows="2"></textarea></li>
-        <li><strong>The forbidden modes.</strong> With the wave driver, look at the response curve. Switch to the bow. Which new peaks appear? Move the bow along the edge until one of them vanishes: what is special about that spot? <textarea aria-label="Experiment 5 notes" rows="2"></textarea></li>
-        <li><strong>Faraday's vacuum.</strong> Choose fine powder and drive a strong mode. Where does it gather? Now switch to Vacuum and re-sprinkle. Explain the difference in one sentence. <textarea aria-label="Experiment 6 notes" rows="2"></textarea></li>
-        <li><strong>Q and the ring-down.</strong> At a resonance, press "Stop drive" and time how long the displacement takes to fall to about a third. Repeat with Q halved. Compare with Q/(πf). <textarea aria-label="Experiment 7 notes" rows="2"></textarea></li>
+        <li><strong>Count the modes.</strong> Square steel plate, 24&nbsp;cm, 0.8&nbsp;mm, wave driver. Use "Mode ▶" to step through the first five resonances. Write down each frequency. Do the patterns get more complicated as the pitch rises? <button class="cy-exp-load" type="button" data-cy-exp="1">Load setup in lab ↑</button><textarea aria-label="Experiment 1 notes" rows="2"></textarea></li>
+        <li><strong>Thicker plate, higher pitch.</strong> Note the frequency of one mode, then double the thickness. Predict the new frequency first. Then double the plate's width instead. What does the formula say? (Notice the slight extra shift from the fixed 12&nbsp;mm central bolt occupying a smaller fraction of a wider plate.) <button class="cy-exp-load" type="button" data-cy-exp="2">Load setup in lab ↑</button><textarea aria-label="Experiment 2 notes" rows="2"></textarea></li>
+        <li><strong>Steel vs. aluminium vs. glass.</strong> Aluminium is about a third as stiff as steel, and about a third as heavy. Predict whether its modes will be higher, lower or the same, then test it. Try acrylic too. <button class="cy-exp-load" type="button" data-cy-exp="3">Load setup in lab ↑</button><textarea aria-label="Experiment 3 notes" rows="2"></textarea></li>
+        <li><strong>Turn it up.</strong> Find a strong resonance with sand, then raise the driver amplitude in steps. Turn on the Γ &lt; 1 overlay. What happens to the width of the sand lines, and why? <button class="cy-exp-load" type="button" data-cy-exp="4">Load setup in lab ↑</button><textarea aria-label="Experiment 4 notes" rows="2"></textarea></li>
+        <li><strong>The forbidden modes.</strong> With the wave driver, look at the response curve. Switch to the bow. Which new peaks appear? Drag the bow along the edge until one of them vanishes: what is special about that spot? <button class="cy-exp-load" type="button" data-cy-exp="5">Load setup in lab ↑</button><textarea aria-label="Experiment 5 notes" rows="2"></textarea></li>
+        <li><strong>Faraday's vacuum.</strong> Choose fine powder and drive a strong mode. Where does it gather? Now switch to Vacuum and re-sprinkle. Explain the difference in one sentence. <button class="cy-exp-load" type="button" data-cy-exp="6">Load setup in lab ↑</button><textarea aria-label="Experiment 6 notes" rows="2"></textarea></li>
+        <li><strong>Q and the ring-down.</strong> At a resonance, press "Stop drive" and watch the live ring-down stopwatch time how long the amplitude takes to fall to 1/e (37%). Repeat with Q halved. Compare with Q/(πf). <button class="cy-exp-load" type="button" data-cy-exp="7">Load setup in lab ↑</button><textarea aria-label="Experiment 7 notes" rows="2"></textarea></li>
+        <li><strong>Boundary symmetry.</strong> Switch between Square (4-fold), Hexagon (6-fold), and Circle (∞-fold) with the <strong>± Phase</strong> overlay active. How do the nodal lines meet the plate edges, and why do hexagonal plates form 6-pointed stars? <button class="cy-exp-load" type="button" data-cy-exp="8">Load setup in lab ↑</button><textarea aria-label="Experiment 8 notes" rows="2"></textarea></li>
       </ol>
     </section>
 
@@ -377,7 +426,7 @@
     </section>
 
     <section class="cy-card" style="--card-accent:#007aff;">
-      <h2>Practice Problems</h2>
+      <h2>Practice Problems <span class="cy-quiz-score" id="cy-quiz-score" aria-live="polite">0 / 5 solved</span></h2>
       <div class="cy-practice">
         <div class="cy-problem">
           <p><span class="diff-easy">Easy</span>1. A standing wave has adjacent nodes spaced 0.25 m apart. Nodes on a standing wave are spaced λ/2 apart — what is the wavelength λ (in m)?</p>

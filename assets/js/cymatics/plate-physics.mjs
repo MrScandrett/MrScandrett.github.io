@@ -437,19 +437,45 @@ function radialU(r, bolt, span, P, L, U, U1, U2) {
 }
 
 /* Mode value at polar point (r, θ), nondimensional. */
-export function evalPolarMode(mode, r, th) {
+export function evalPolarMode(mode, r, th, partner = false) {
   if (r < mode.bolt) return 0;
   const P = mode.degree;
   const L = scratch(P), U = new Float64Array(P + 1), U1 = new Float64Array(P + 1), U2 = new Float64Array(P + 1);
   radialU(r, mode.bolt, mode.span, P, L, U, U1, U2);
   let v = 0;
-  mode.basis.forEach(({ n, trig, k }, b) => { v += mode.coeffs[b] * U[k] * (trig === 'c' ? Math.cos(n * th) : Math.sin(n * th)); });
+  mode.basis.forEach(({ n, trig, k }, b) => {
+    let ang;
+    if (partner) {
+      const sgn = (n % 6 === 1 || n % 6 === 2) ? 1 : -1;
+      ang = trig === 'c' ? sgn * Math.sin(n * th) : Math.cos(n * th);
+    } else {
+      ang = trig === 'c' ? Math.cos(n * th) : Math.sin(n * th);
+    }
+    v += mode.coeffs[b] * U[k] * ang;
+  });
   return v;
 }
 
 export const SQUARE_TRUST = { A1: 12, B1: 12, A2: 12, B2: 12, E: 26 };
+export const HEX_TRUST = { A1: 12, B1: 12, A2: 11, B2: 12, E1: 24, E2: 24 };
+
+const HEX_APOTHEM = Math.sqrt(3) / 2;
+const HEX_AREA_NORM = (3 * Math.sqrt(3)) / 2;
 
 const squareRho = th => 1 / Math.max(Math.abs(Math.cos(th)), Math.abs(Math.sin(th)));
+
+function hexRho(th) {
+  const p3 = Math.PI / 3;
+  const a = ((th % p3) + p3) % p3;
+  const d = a > Math.PI / 6 ? a - p3 : a;
+  return HEX_APOTHEM / Math.cos(d);
+}
+
+function insideHex(xn, yn) {
+  return Math.abs(xn) <= HEX_APOTHEM
+    && Math.abs(0.5 * xn + HEX_APOTHEM * yn) <= HEX_APOTHEM
+    && Math.abs(0.5 * xn - HEX_APOTHEM * yn) <= HEX_APOTHEM;
+}
 
 /* The bolted square plate, split by the square's symmetry classes so each block
    is small. A₁/A₂/B₁/B₂ are symmetric or antisymmetric about the diagonals too,
@@ -474,15 +500,56 @@ export function squareBoltedModes({ nu, bolt, harmonics = 12, degree = 16 } = {}
   return out.sort((a, b) => a.eig - b.eig);
 }
 
+/* The bolted regular hexagon plate (D6 symmetry), inscribed in the unit circle
+   (circumradius = 1, apothem = √3/2) so coordinates stay within [-1, 1]².
+   Only A₁ modes move the plate's centre of mass and couple to a centred bolt. */
+export function hexBoltedModes({ nu, bolt, harmonics = 10, degree = 15 } = {}) {
+  const H = harmonics, twelfth = [[0, Math.PI / 6, 12]], quarter = [[0, Math.PI / 6, 4], [Math.PI / 6, Math.PI / 2, 4]];
+  const s6 = (start, trig) => Array.from({ length: H / 2 }, (_, m) => ({ n: start + 6 * m, trig }));
+  const eHarm = (r1, r2, trig) => {
+    const out = [];
+    for (let m = 0; m < H / 2; m++) out.push({ n: 6 * m + r1, trig }, { n: 6 * m + r2, trig });
+    return out;
+  };
+  const classes = [
+    { sym: 'A1', harmonics: s6(0, 'c'), sectors: twelfth },
+    { sym: 'B1', harmonics: s6(3, 'c'), sectors: twelfth },
+    { sym: 'A2', harmonics: s6(6, 's'), sectors: twelfth },
+    { sym: 'B2', harmonics: s6(3, 's'), sectors: twelfth },
+    { sym: 'E1', harmonics: eHarm(1, 5, 'c'), sectors: quarter },
+    { sym: 'E2', harmonics: eHarm(2, 4, 'c'), sectors: quarter }
+  ];
+  const out = [];
+  for (const c of classes) {
+    const modes = polarRitz({ nu, bolt, rho: hexRho, rmax: 1, harmonics: c.harmonics, degree, sectors: c.sectors });
+    modes.forEach((m, i) => { if (m.eig > 1e-2) out.push({ ...m, sym: c.sym, classIndex: i }); });
+  }
+  return out.sort((a, b) => a.eig - b.eig);
+}
+
+const NOTE_NAMES = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
+
+/* Nearest 12-TET musical note and cent offset for a frequency in Hz. */
+export function freqToNote(f, a4 = 440) {
+  if (!(f > 0) || !Number.isFinite(f)) return null;
+  const semi = 12 * Math.log2(f / a4);
+  const nearest = Math.round(semi);
+  const midi = 69 + nearest;
+  const cents = Math.round((semi - nearest) * 100);
+  const name = NOTE_NAMES[((midi % 12) + 12) % 12];
+  const octave = Math.floor(midi / 12) - 1;
+  return { name, octave, label: name + octave, cents, midi };
+}
+
 /* ── The physical plate ───────────────────────────────────────── */
 
 /* Build a plate in SI units.
-   opts: { shape: 'square'|'circle', material, size (m: side or diameter),
+   opts: { shape: 'square'|'circle'|'hexagon', material, size (m: side or diameter),
            thickness (m), boltDiameter (m), grid (display samples per side) }
    Mode fields are mass-normalised: ∫ρh φ² dA = 1 (φ in m/√kg). */
 export function buildPlate(opts) {
   const mat = MATERIALS[opts.material] || MATERIALS.steel;
-  const shape = opts.shape === 'circle' ? 'circle' : 'square';
+  const shape = opts.shape === 'circle' ? 'circle' : opts.shape === 'hexagon' ? 'hexagon' : 'square';
   const h = opts.thickness, s = opts.size / 2;
   const D = mat.E * h * h * h / (12 * (1 - mat.nu * mat.nu));
   const rhoH = mat.rho * h;
@@ -503,11 +570,12 @@ export function buildPlate(opts) {
       sampleNd: m.sample // nondimensional (x, y) → nondimensional φ
     };
   });
+  const totalArea = shape === 'circle' ? Math.PI * s * s : shape === 'hexagon' ? HEX_AREA_NORM * s * s : 4 * s * s;
   return {
     shape, material: mat, materialKey: opts.material, h, s, size: opts.size, D, rhoH, bolt, N, modes,
     coords: geom.coords,
-    area: shape === 'circle' ? Math.PI * s * s * (1 - bolt * bolt) : 4 * s * s - Math.PI * (bolt * s) ** 2,
-    mass: rhoH * (shape === 'circle' ? Math.PI * s * s : 4 * s * s),
+    area: totalArea - Math.PI * (bolt * s) ** 2,
+    mass: rhoH * totalArea,
     trustedF: omegaScale * Math.sqrt(geom.trustedEig) / (2 * Math.PI),
     /* bending waves are dispersive: speed grows as √f */
     bendingWavelength(f) { const w = 2 * Math.PI * f; return 2 * Math.PI * Math.pow(D / (rhoH * w * w), 0.25); },
@@ -515,7 +583,9 @@ export function buildPlate(opts) {
     inside(xn, yn) {
       const r2 = xn * xn + yn * yn;
       if (r2 < bolt * bolt) return false;
-      return shape === 'circle' ? r2 <= 1 : Math.abs(xn) <= 1 && Math.abs(yn) <= 1;
+      if (shape === 'circle') return r2 <= 1;
+      if (shape === 'hexagon') return insideHex(xn, yn);
+      return Math.abs(xn) <= 1 && Math.abs(yn) <= 1;
     }
   };
 }
@@ -571,6 +641,29 @@ function buildGeometry(shape, nu, bolt, N) {
       for (let k = 0; k < grid.length; k++) grid[k] = rv[k] * (m.ang === 'c' ? Math.cos(m.n * th[k]) : Math.sin(m.n * th[k])) * inv;
       m.grid = grid;
     }
+  } else if (shape === 'hexagon') {
+    const all = hexBoltedModes({ nu, bolt });
+    trustedEig = Math.min(...Object.entries(HEX_TRUST).map(([sym, idx]) => all.filter(m => m.sym === sym)[idx].eig));
+    const symName = {
+      A1: '6-fold symmetric',
+      B1: '3-fold symmetric (vertex lines)',
+      A2: '6-fold antisymmetric',
+      B2: '3-fold antisymmetric (edge lines)',
+      E1: '2-fold dipole pair (60°)',
+      E2: '4-fold quadrupole pair (60°)'
+    };
+    for (const m of all.filter(m => m.eig <= trustedEig * 1.25).slice(0, 220)) {
+      const pair = (m.sym === 'E1' || m.sym === 'E2') ? [false, true] : [false];
+      for (const partner of pair) {
+        const sample = (x, y) => {
+          if (!insideHex(x, y)) return 0;
+          return evalPolarMode(m, Math.hypot(x, y), Math.atan2(y, x), partner);
+        };
+        raw.push({ eig: m.eig, sym: m.sym, ang: partner ? 's' : 'c', meanNd: m.sym === 'A1' ? m.mean : 0, label: symName[m.sym], mode: m, partner, swap: false, sample });
+      }
+    }
+    raw.sort((a, b) => a.eig - b.eig);
+    fillPolarGrids(raw, N, coords, bolt, 1, 'hexagon');
   } else {
     const all = squareBoltedModes({ nu, bolt });
     // frequencies converged to 0.05% through these per-class indices (see tests)
@@ -583,24 +676,25 @@ function buildGeometry(shape, nu, bolt, N) {
           if (Math.abs(x) > 1 || Math.abs(y) > 1) return 0;
           return swap ? evalPolarMode(m, Math.hypot(x, y), Math.atan2(x, y)) : evalPolarMode(m, Math.hypot(x, y), Math.atan2(y, x));
         };
-        raw.push({ eig: m.eig, sym: m.sym, ang: swap ? 's' : 'c', meanNd: m.sym === 'A1' ? m.mean : 0, label: symName[m.sym], mode: m, swap, sample });
+        raw.push({ eig: m.eig, sym: m.sym, ang: swap ? 's' : 'c', meanNd: m.sym === 'A1' ? m.mean : 0, label: symName[m.sym], mode: m, swap, partner: false, sample });
       }
     }
     raw.sort((a, b) => a.eig - b.eig);
-    fillSquareGrids(raw, N, coords, bolt);
+    fillPolarGrids(raw, N, coords, bolt, Math.SQRT2, 'square');
   }
   return { modes: raw, trustedEig, coords };
 }
 
-/* Each square mode is evaluated on a polar table (separable, cheap) and then
-   resampled onto the display grid; E partners reuse their twin's table with x↔y. */
-function fillSquareGrids(raw, N, coords, bolt) {
-  const NR = 160, NT = 720, span = Math.SQRT2 - bolt;
+/* Each polar-Ritz mode (square or hexagon) is evaluated on a polar table
+   (separable, cheap) and then resampled onto the display grid. */
+function fillPolarGrids(raw, N, coords, bolt, rmax, shape) {
+  const NR = 160, NT = 720, span = rmax - bolt;
   const rs = Float64Array.from({ length: NR }, (_, i) => bolt + span * i / (NR - 1));
   const tables = new Map();
   for (const m of raw) {
     const mode = m.mode;
-    let tab = tables.get(mode);
+    const tabKey = mode.eig + ':' + m.sym + ':' + (m.partner ? 'p' : 'c');
+    let tab = tables.get(tabKey);
     if (!tab) {
       const P = mode.degree, L = scratch(P), U = new Float64Array(P + 1), U1 = new Float64Array(P + 1), U2 = new Float64Array(P + 1);
       const harm = [...new Set(mode.basis.map(b => b.n + b.trig))];
@@ -612,21 +706,26 @@ function fillSquareGrids(raw, N, coords, bolt) {
       tab = new Float32Array(NR * NT);
       harm.forEach((key, h) => {
         const n = parseInt(key, 10), trig = key.slice(-1);
+        const sgn = m.partner && (n % 6 === 1 || n % 6 === 2) ? 1 : -1;
         for (let t = 0; t < NT; t++) {
-          const a = 2 * Math.PI * t / NT, T = trig === 'c' ? Math.cos(n * a) : Math.sin(n * a);
+          const a = 2 * Math.PI * t / NT;
+          const T = m.partner
+            ? (trig === 'c' ? sgn * Math.sin(n * a) : Math.cos(n * a))
+            : (trig === 'c' ? Math.cos(n * a) : Math.sin(n * a));
           for (let i = 0; i < NR; i++) tab[t * NR + i] += radialSum[h][i] * T;
         }
       });
-      tables.set(mode, tab);
+      tables.set(tabKey, tab);
     }
     const grid = new Float32Array(N * N);
     for (let gy = 0; gy < N; gy++) for (let gx = 0; gx < N; gx++) {
       const x = coords[gx], y = coords[gy], r = Math.hypot(x, y);
       if (r < bolt) continue;
+      if (shape === 'hexagon' && r > 1.08) continue;
       let a = m.swap ? Math.atan2(x, y) : Math.atan2(y, x);
       if (a < 0) a += 2 * Math.PI;
       const ft = a / (2 * Math.PI) * NT, t0 = Math.floor(ft) % NT, t1 = (t0 + 1) % NT, wt = ft - Math.floor(ft);
-      const fr = (r - bolt) / span * (NR - 1), i0 = Math.min(NR - 2, Math.floor(fr)), wr = fr - i0;
+      const fr = Math.min(NR - 1.0001, (r - bolt) / span * (NR - 1)), i0 = Math.max(0, Math.min(NR - 2, Math.floor(fr))), wr = fr - i0;
       grid[gy * N + gx] = (tab[t0 * NR + i0] * (1 - wr) + tab[t0 * NR + i0 + 1] * wr) * (1 - wt)
         + (tab[t1 * NR + i0] * (1 - wr) + tab[t1 * NR + i0 + 1] * wr) * wt;
     }

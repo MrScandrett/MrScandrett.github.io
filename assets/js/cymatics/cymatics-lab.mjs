@@ -2,20 +2,22 @@
    Physics lives in plate-physics.mjs (modes, drive, ring-up, Faraday waves)
    and granular.mjs (sand / powder hopping, spatial-hash separation). This file
    wires them to the page: controls, the top-down canvas, the response curve,
-   the mode browser and the lazy 3D view. */
+   the mode browser, presets, live probes, Web Audio synthesis and the 3D view. */
 
-import { MATERIALS, buildPlate, modalForces, relaxAmplitude, steadyAmplitude, rmsDisplacement, faradayWavenumber, G } from './plate-physics.mjs';
+import { MATERIALS, buildPlate, modalForces, relaxAmplitude, steadyAmplitude, rmsDisplacement, faradayWavenumber, freqToNote, G } from './plate-physics.mjs';
 import { GrainBed, sampleField } from './granular.mjs';
 
 const $ = id => document.getElementById(id);
 const F_MIN = 20, F_MAX = 20000;
 const STROBE_PERIOD = 1.6; // seconds per displayed vibration cycle (slow-motion strobe)
+const HEX_APOTHEM = Math.sqrt(3) / 2;
 
 const S = {
   shape: 'square', material: 'steel', size: 0.24, thickness: 0.0008, Q: 500,
   drive: 'driver', driverG: 0.5, bowForce: 0.3, bow: { x: 1, y: 0.42 },
   f: 0, muted: false, sweeping: false, sweepDir: 1,
-  medium: 'sand', air: true, speed: 1, view: '3d', overlay: false
+  medium: 'sand', air: true, speed: 1, view: '3d', overlayMode: 'off',
+  modeFilter: 'all'
 };
 
 let plate = null, amps = [], forces = null, forcesKey = '';
@@ -24,60 +26,164 @@ let peakA = 0, peakGamma = 0, airborne = 0, phase = 0;
 let frfDirty = true, solving = false;
 let frozenEx = 0, drivenPeakRef = 0;
 let lastFrfRenderKey = '';
+let activeModeIndex = -1;
 
-/* ── Optional Web Audio tone + ring-down ──────────────────────── */
-let toneCtx = null, toneOsc = null, toneFilter = null, toneGain = null, toneOn = false;
+// Ring-down stopwatch state
+let ringStartAmp = 0, ringElapsed = 0, ringTau = 0, ringMeasured1e = null;
+
+// FRF hover state
+let frfHover = null; // { f, px }
+
+function hexRho(th) {
+  const p3 = Math.PI / 3;
+  const a = ((th % p3) + p3) % p3;
+  const d = a > Math.PI / 6 ? a - p3 : a;
+  return HEX_APOTHEM / Math.cos(d);
+}
+
+function inOutline(x, y) {
+  if (S.shape === 'circle') return x * x + y * y <= 1;
+  if (S.shape === 'hexagon') {
+    return Math.abs(x) <= HEX_APOTHEM
+      && Math.abs(0.5 * x + HEX_APOTHEM * y) <= HEX_APOTHEM
+      && Math.abs(0.5 * x - HEX_APOTHEM * y) <= HEX_APOTHEM;
+  }
+  return Math.abs(x) <= 1 && Math.abs(y) <= 1;
+}
+
+/* ── Optional Web Audio tone + resonant plate ring-down ───────── */
+let toneCtx = null, toneGain = null, toneOn = false;
+let driveOsc = null, driveGain = null, driveFilter = null;
+let plateOsc = null, shimmerOsc = null, plateGain = null, shimmerGain = null;
+let bowNoiseGain = null;
 
 function ensureTone() {
   if (toneCtx) return toneCtx;
   const AC = window.AudioContext || window.webkitAudioContext;
   if (!AC) return null;
   toneCtx = new AC();
-  toneOsc = toneCtx.createOscillator();
-  toneOsc.type = 'sine';
-  toneOsc.frequency.value = S.f || 440;
-  toneFilter = toneCtx.createBiquadFilter();
-  toneFilter.type = 'lowpass';
-  toneFilter.frequency.value = 3200;
-  toneFilter.Q.value = 0.7;
+
   const limiter = toneCtx.createDynamicsCompressor();
-  limiter.threshold.value = -4;
+  limiter.threshold.value = -6;
   limiter.ratio.value = 12;
   toneGain = toneCtx.createGain();
   toneGain.gain.value = 0;
-  toneOsc.connect(toneFilter);
-  toneFilter.connect(toneGain);
   toneGain.connect(limiter);
   limiter.connect(toneCtx.destination);
-  toneOsc.start();
+
+  // Excitation voice (sine driver or filtered triangle + rosin noise for bow)
+  driveOsc = toneCtx.createOscillator();
+  driveOsc.type = 'sine';
+  driveOsc.frequency.value = S.f || 440;
+  driveFilter = toneCtx.createBiquadFilter();
+  driveFilter.type = 'lowpass';
+  driveFilter.frequency.value = 2800;
+  driveFilter.Q.value = 0.7;
+  driveGain = toneCtx.createGain();
+  driveGain.gain.value = 0;
+  driveOsc.connect(driveFilter);
+  driveFilter.connect(driveGain);
+  driveGain.connect(toneGain);
+  driveOsc.start();
+
+  // Subtle rosin bow friction texture
+  const noiseBuf = toneCtx.createBuffer(1, toneCtx.sampleRate * 2, toneCtx.sampleRate);
+  const ch = noiseBuf.getChannelData(0);
+  for (let i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1;
+  const noiseSrc = toneCtx.createBufferSource();
+  noiseSrc.buffer = noiseBuf;
+  noiseSrc.loop = true;
+  const noiseFilter = toneCtx.createBiquadFilter();
+  noiseFilter.type = 'bandpass';
+  noiseFilter.frequency.value = 1800;
+  noiseFilter.Q.value = 1.6;
+  bowNoiseGain = toneCtx.createGain();
+  bowNoiseGain.gain.value = 0;
+  noiseSrc.connect(noiseFilter);
+  noiseFilter.connect(bowNoiseGain);
+  bowNoiseGain.connect(toneGain);
+  noiseSrc.start();
+
+  // Resonant plate radiation voice (blooms at resonance, sustains during ring-down)
+  plateOsc = toneCtx.createOscillator();
+  plateOsc.type = 'sine';
+  plateOsc.frequency.value = S.f || 440;
+  plateGain = toneCtx.createGain();
+  plateGain.gain.value = 0;
+  plateOsc.connect(plateGain);
+  plateGain.connect(toneGain);
+  plateOsc.start();
+
+  // Subtle metallic inharmonic plate shimmer
+  shimmerOsc = toneCtx.createOscillator();
+  shimmerOsc.type = 'sine';
+  shimmerOsc.frequency.value = (S.f || 440) * 2.756;
+  shimmerGain = toneCtx.createGain();
+  shimmerGain.gain.value = 0;
+  shimmerOsc.connect(shimmerGain);
+  shimmerGain.connect(toneGain);
+  shimmerOsc.start();
+
   return toneCtx;
 }
 
-function updateTone() {
-  if (!toneCtx || !toneOsc || !toneGain) return;
-  const now = toneCtx.currentTime;
-  toneOsc.frequency.setTargetAtTime(Math.max(20, Math.min(18000, S.f)), now, 0.02);
-  let targetGain = 0;
-  if (toneOn && !document.hidden) {
-    // Gentle high-frequency comfort roll-off above 2.5 kHz
-    const comfort = S.f > 2500 ? Math.max(0.25, 2500 / S.f) : 1;
-    const driveLevel = S.drive === 'bow' ? Math.min(1, S.bowForce / 1.5) : Math.min(1, Math.sqrt(S.driverG / 2));
-    if (!S.muted) {
-      targetGain = (0.045 + 0.085 * driveLevel) * comfort;
-    } else if (drivenPeakRef > 0 && peakA > 0) {
-      const ratio = Math.min(1, peakA / drivenPeakRef);
-      targetGain = (0.045 + 0.085 * driveLevel) * comfort * ratio;
-    }
+function dominantActiveMode() {
+  if (!plate || !amps.length) return nearestMode();
+  let best = -1, bestVal = 0;
+  for (let i = 0; i < amps.length; i++) {
+    const v = Math.hypot(amps[i][0], amps[i][1]);
+    if (v > bestVal) { bestVal = v; best = i; }
   }
-  toneGain.gain.setTargetAtTime(targetGain, now, 0.025);
+  return best >= 0 ? plate.modes[best] : nearestMode();
+}
+
+function updateTone() {
+  if (!toneCtx || !toneGain) return;
+  const now = toneCtx.currentTime;
+  const fDrive = Math.max(20, Math.min(18000, S.f || 440));
+  const comfort = fDrive > 2500 ? Math.max(0.22, 2500 / fDrive) : 1;
+  const driveLevel = S.drive === 'bow' ? Math.min(1, S.bowForce / 1.5) : Math.min(1, Math.sqrt(S.driverG / 2));
+
+  driveOsc.type = S.drive === 'bow' ? 'triangle' : 'sine';
+  driveOsc.frequency.setTargetAtTime(fDrive, now, 0.02);
+
+  const dom = S.muted ? dominantActiveMode() : nearestMode();
+  const fPlate = Math.max(20, Math.min(18000, S.muted && dom ? dom.f : fDrive));
+  plateOsc.frequency.setTargetAtTime(fPlate, now, 0.025);
+  shimmerOsc.frequency.setTargetAtTime(Math.min(18000, fPlate * 2.756), now, 0.025);
+
+  if (!toneOn || document.hidden) {
+    toneGain.gain.setTargetAtTime(0, now, 0.025);
+    return;
+  }
+
+  toneGain.gain.setTargetAtTime(1, now, 0.02);
+  const baseDrive = (0.028 + 0.042 * driveLevel) * comfort;
+  const resStrength = Math.min(1, Math.log1p(peakGamma) / Math.log1p(120));
+  const metallic = S.material === 'acrylic' ? 0.04 : S.material === 'glass' ? 0.16 : 0.12;
+
+  if (!S.muted) {
+    driveGain.gain.setTargetAtTime(baseDrive, now, 0.025);
+    bowNoiseGain.gain.setTargetAtTime(S.drive === 'bow' ? 0.008 * driveLevel : 0, now, 0.025);
+    const pGain = (0.015 + 0.11 * resStrength) * comfort;
+    plateGain.gain.setTargetAtTime(pGain, now, 0.025);
+    shimmerGain.gain.setTargetAtTime(pGain * metallic * resStrength, now, 0.025);
+  } else {
+    driveGain.gain.setTargetAtTime(0, now, 0.015);
+    bowNoiseGain.gain.setTargetAtTime(0, now, 0.015);
+    const ratio = drivenPeakRef > 0 && peakA > 0 ? Math.min(1, peakA / drivenPeakRef) : 0;
+    const pGain = 0.12 * comfort * ratio;
+    plateGain.gain.setTargetAtTime(pGain, now, 0.02);
+    shimmerGain.gain.setTargetAtTime(pGain * metallic * ratio, now, 0.02);
+  }
 }
 
 /* ── Plate setup ──────────────────────────────────────────────── */
 
-function rebuildPlate({ keepFrequency = true } = {}) {
+function rebuildPlate({ keepFrequency = true, targetFreq = null, targetModeSym = null } = {}) {
   const solvingEl = $('cy-solving');
   solving = true; solvingEl.hidden = false;
-  // let the "Solving…" note paint before the (up to ~1 s) first solve for a shape
+  // let the "Solving…" note paint before the first solve for a shape
   setTimeout(() => {
     plate = buildPlate({ shape: S.shape, material: S.material, size: S.size, thickness: S.thickness, boltDiameter: 0.012 });
     amps = plate.modes.map(() => [0, 0]);
@@ -87,13 +193,19 @@ function rebuildPlate({ keepFrequency = true } = {}) {
     mask = new Uint8Array(N * N);
     for (let gy = 0; gy < N; gy++) for (let gx = 0; gx < N; gx++) {
       const x = plate.coords[gx], y = plate.coords[gy];
-      mask[gy * N + gx] = (S.shape === 'circle' ? x * x + y * y <= 1 : 1) ? 1 : 0;
+      mask[gy * N + gx] = inOutline(x, y) ? 1 : 0;
     }
     snapBow();
-    if (!keepFrequency || !S.f) {
-      const target = 300;
-      const pick = excitableModes().reduce((best, m) => Math.abs(m.f - target) < Math.abs(best.f - target) ? m : best, excitableModes()[0]);
-      S.f = pick ? Math.round(pick.f * 10) / 10 : 440;
+    if (targetFreq != null) {
+      S.f = targetFreq;
+    } else if (!keepFrequency || !S.f) {
+      const target = targetModeSym ? 520 : 300;
+      const pool = targetModeSym
+        ? excitableModes().filter(m => m.sym === targetModeSym)
+        : excitableModes();
+      const usePool = pool.length ? pool : excitableModes();
+      const pick = usePool.reduce((best, m) => Math.abs(m.f - target) < Math.abs(best.f - target) ? m : best, usePool[0]);
+      S.f = pick ? pick.f : 440;
     }
     resetMedium();
     frfDirty = true;
@@ -106,16 +218,45 @@ function rebuildPlate({ keepFrequency = true } = {}) {
   }, 30);
 }
 
+function bowEdgeNormal() {
+  if (S.shape === 'circle') {
+    const r = Math.hypot(S.bow.x, S.bow.y) || 1;
+    return [S.bow.x / r, S.bow.y / r];
+  }
+  if (S.shape === 'hexagon') {
+    const theta = Math.atan2(S.bow.y, S.bow.x);
+    const p3 = Math.PI / 3;
+    const k = Math.round(theta / p3);
+    const a = k * p3;
+    return [Math.cos(a), Math.sin(a)];
+  }
+  if (Math.abs(S.bow.x) >= Math.abs(S.bow.y)) return [Math.sign(S.bow.x || 1), 0];
+  return [0, Math.sign(S.bow.y || 1)];
+}
+
 function snapBow() {
   let { x, y } = S.bow;
-  if (S.shape === 'circle') { const r = Math.hypot(x, y) || 1; x /= r; y /= r; }
-  else if (Math.abs(x) >= Math.abs(y)) { x = Math.sign(x || 1); y = Math.max(-1, Math.min(1, y)); }
-  else { y = Math.sign(y || 1); x = Math.max(-1, Math.min(1, x)); }
+  if (S.shape === 'circle') {
+    const r = Math.hypot(x, y) || 1;
+    x /= r; y /= r;
+  } else if (S.shape === 'hexagon') {
+    const theta = Math.atan2(y, x);
+    const p3 = Math.PI / 3;
+    const a = Math.round(theta / p3) * p3;
+    const nx = Math.cos(a), ny = Math.sin(a), tx = -ny, ty = nx;
+    const proj = Math.max(-0.5, Math.min(0.5, x * tx + y * ty));
+    x = nx * HEX_APOTHEM + tx * proj;
+    y = ny * HEX_APOTHEM + ty * proj;
+  } else if (Math.abs(x) >= Math.abs(y)) {
+    x = Math.sign(x || 1); y = Math.max(-1, Math.min(1, y));
+  } else {
+    y = Math.sign(y || 1); x = Math.max(-1, Math.min(1, x));
+  }
   S.bow = { x: x * 0.985, y: y * 0.985 };
   forcesKey = '';
   const bowSlider = $('cy-bow-slider');
   if (bowSlider) {
-    let deg = Math.round((Math.atan2(S.bow.y, S.bow.x) * 180 / Math.PI + 360) % 360);
+    const deg = Math.round((Math.atan2(S.bow.y, S.bow.x) * 180 / Math.PI + 360) % 360);
     bowSlider.value = deg;
     const bowOut = $('cy-bow-val');
     if (bowOut) bowOut.textContent = deg + '°';
@@ -129,7 +270,7 @@ const driverStroke = f => S.driverG * G / (2 * Math.PI * f) ** 2;
 
 /* Unit-amplitude coupling of each mode to the current drive (cached). */
 function coupling() {
-  const key = S.drive + ':' + S.bow.x + ':' + S.bow.y;
+  const key = S.drive + ':' + S.bow.x.toFixed(4) + ':' + S.bow.y.toFixed(4);
   if (key !== forcesKey) {
     forcesKey = key;
     forces = S.drive === 'bow'
@@ -247,15 +388,28 @@ const sliderToF = v => F_MIN * Math.pow(F_MAX / F_MIN, v / 3000);
 const fToSlider = f => Math.round(3000 * Math.log(f / F_MIN) / Math.log(F_MAX / F_MIN));
 
 function setFrequency(f, { fromSlider = false } = {}) {
-  S.f = Math.max(F_MIN, Math.min(F_MAX, Math.round(f * 10) / 10));
+  S.f = Math.max(F_MIN, Math.min(F_MAX, Math.round(f * 100) / 100));
   if (!fromSlider) $('cy-freq-slider').value = fToSlider(S.f);
   $('cy-freq-big').textContent = formatHz(S.f);
+  const notePill = $('cy-freq-note-pill');
+  if (notePill) {
+    const note = freqToNote(S.f);
+    if (note) {
+      const cStr = note.cents === 0 ? '0¢' : (note.cents > 0 ? '+' : '−') + Math.abs(note.cents) + '¢';
+      notePill.textContent = note.label + ' ' + cStr;
+      notePill.title = 'Nearest equal-temperament pitch (A4 = 440 Hz): ' + note.label + ' (' + cStr + ')';
+    } else {
+      notePill.textContent = '—';
+    }
+  }
   updateStatus();
   updateDriveNote();
 }
 
 function formatHz(f) {
-  return (f >= 1000 ? f.toLocaleString(undefined, { maximumFractionDigits: 1 }) : f.toFixed(1)) + ' Hz';
+  if (f >= 1000) return f.toLocaleString(undefined, { maximumFractionDigits: 1 }) + ' Hz';
+  const centi = Math.round(f * 100) % 10;
+  return (f < 100 && centi !== 0 ? f.toFixed(2) : f.toFixed(1)) + ' Hz';
 }
 
 function nearestMode() {
@@ -269,10 +423,21 @@ function updateStatus() {
   const m = nearestMode(), el = $('cy-freq-status');
   const bw = m.f / S.Q, det = Math.abs(S.f - m.f) / bw;
   const reachable = Math.abs(coupling()[m.index]) > 1e-9 * Math.max(...coupling().map(Math.abs));
-  if (S.f > plate.trustedF) { el.textContent = 'Beyond the model'; el.className = 'cy-freq-status unlocked'; return; }
-  if (det < 0.5) { el.textContent = reachable ? '● On resonance' : '● Mode the drive can’t reach'; el.className = 'cy-freq-status ' + (reachable ? 'locked' : 'near'); }
+  if (S.f > plate.trustedF) { el.textContent = 'Beyond the model'; el.className = 'cy-freq-status unlocked'; }
+  else if (det < 0.5) { el.textContent = reachable ? '● On resonance' : '● Mode the drive can’t reach'; el.className = 'cy-freq-status ' + (reachable ? 'locked' : 'near'); }
   else if (det < 4) { el.textContent = '◐ Near a mode'; el.className = 'cy-freq-status near'; }
   else { el.textContent = '○ Between modes'; el.className = 'cy-freq-status unlocked'; }
+
+  // Highlight active mode row cheaply without rebuilding thumbnails
+  const nextActive = det < 2 ? m.index : -1;
+  if (nextActive !== activeModeIndex) {
+    activeModeIndex = nextActive;
+    const rows = document.querySelectorAll('#cy-mode-list .cy-mode-row');
+    rows.forEach(r => {
+      const idx = +r.dataset.modeIdx;
+      r.classList.toggle('is-active', idx === activeModeIndex);
+    });
+  }
 }
 
 function jumpMode(dir) {
@@ -286,7 +451,7 @@ function stopSweep() {
   const b = $('cy-sweep-btn'); b.classList.remove('active'); b.setAttribute('aria-pressed', 'false'); b.textContent = '▶ Sweep';
 }
 
-/* ── Readouts and notes ───────────────────────────────────────── */
+/* ── Readouts, Ring-down HUD, and Notes ───────────────────────── */
 
 const fmtLen = m => m >= 1e-3 ? (m * 1000).toFixed(m >= 0.01 ? 1 : 2) + ' mm' : m >= 1e-6 ? (m * 1e6).toFixed(m >= 1e-5 ? 0 : 1) + ' µm' : (m * 1e9).toFixed(0) + ' nm';
 
@@ -300,20 +465,37 @@ function updateReadouts() {
   $('cy-r-air').textContent = bed ? Math.round(airborne * 100) + '%' : '—';
 }
 
+function updateRingdownHUD() {
+  const hud = $('cy-ringdown-hud');
+  if (!hud) return;
+  if (!S.muted || ringStartAmp <= 0) {
+    hud.hidden = true;
+    return;
+  }
+  hud.hidden = false;
+  const pct = Math.max(0, Math.min(100, Math.round((peakA / ringStartAmp) * 100)));
+  if (ringMeasured1e !== null) {
+    hud.textContent = `Ring-down: ${ringElapsed.toFixed(2)} s (${pct}%) · 1/e hit at ${ringMeasured1e.toFixed(2)} s (theory ${ringTau.toFixed(2)} s) ✓`;
+  } else {
+    hud.textContent = `Ring-down: ${ringElapsed.toFixed(2)} s · ${pct}% amp · theory τ = ${ringTau.toFixed(2)} s`;
+  }
+}
+
 function updateDriveNote() {
   if (!plate) return;
   const note = $('cy-drive-note'), over = S.drive === 'driver' && S.driverG > 1;
   note.classList.toggle('cy-warn', over);
   note.textContent = S.drive === 'bow'
-    ? 'A steady sine push at the bow point. Click near the plate’s edge to move the bow.'
+    ? 'A steady sine push at the bow point. Drag along the plate edge (or use Bow Edge Angle) to move it.'
     : 'At ' + formatHz(S.f) + ' the bolt moves ±' + fmtLen(driverStroke(S.f)) + ' (a real driver’s stroke shrinks as 1/f² at a fixed volume). '
       + (over ? 'Over 1 g, the whole plate throws sand, so no pattern can settle. Turn it down.' : 'Resonance multiplies the plate’s motion far beyond that.');
 }
 
 function updatePlateNote() {
   const mat = MATERIALS[S.material];
+  const dimLabel = S.shape === 'hexagon' ? 'vertex diameter' : S.shape === 'circle' ? 'diameter' : 'side';
   $('cy-plate-note').textContent = mat.label + ': E = ' + (mat.E / 1e9).toFixed(mat.E < 1e10 ? 1 : 0) + ' GPa, ρ = ' + mat.rho.toLocaleString() + ' kg/m³, ν = ' + mat.nu
-    + '. Plate mass ' + (plate.mass * 1000).toFixed(0) + ' g. Modes verified to 0.05% up to ' + formatHz(Math.min(plate.trustedF, F_MAX)) + '.';
+    + '. ' + (S.size * 100) + ' cm ' + dimLabel + ', mass ' + (plate.mass * 1000).toFixed(0) + ' g. Verified to 0.05% up to ' + formatHz(Math.min(plate.trustedF, F_MAX)) + '.';
 }
 
 /* ── Mode browser ─────────────────────────────────────────────── */
@@ -322,17 +504,25 @@ function renderModeList() {
   const list = $('cy-mode-list');
   list.textContent = '';
   const c = coupling(), maxC = Math.max(...c.map(Math.abs));
-  const shown = plate.modes.filter(m => m.f <= Math.min(plate.trustedF, F_MAX));
-  $('cy-modes-note').textContent = shown.length + ' modes below ' + formatHz(Math.min(plate.trustedF, F_MAX)) + ' for this plate. Click one to drive it. ✓ = the current excitation can ring it. Pairs with the same frequency are the same pattern turned 90°.';
+  const trustedCap = Math.min(plate.trustedF, F_MAX);
+  const shown = plate.modes.filter(m => m.f <= trustedCap && (S.modeFilter === 'all' || Math.abs(c[m.index]) > 1e-6 * maxC));
+  const totalTrusted = plate.modes.filter(m => m.f <= trustedCap).length;
+  $('cy-modes-note').textContent = S.modeFilter === 'excitable'
+    ? `${shown.length} excitable modes (of ${totalTrusted}) below ${formatHz(trustedCap)}. Click one to drive it.`
+    : `${totalTrusted} modes below ${formatHz(trustedCap)}. Click one to drive it. ✓ = current excitation can ring it.`;
+
+  activeModeIndex = -1;
   for (const m of shown.slice(0, 160)) {
     const row = document.createElement('button');
     row.type = 'button'; row.className = 'cy-mode-row';
+    row.dataset.modeIdx = m.index;
     const thumb = document.createElement('canvas');
     thumb.width = thumb.height = 44;
     drawThumb(thumb, m);
     const reach = Math.abs(c[m.index]) > 1e-6 * maxC;
+    const symTag = m.sym ? (m.sym.length <= 3 ? m.sym : m.n === 0 ? 'n=0' : `n=${m.n}`) : '';
     const text = document.createElement('span');
-    text.innerHTML = '<b>#' + (m.index + 1) + ' · ' + formatHz(m.f) + '</b><small>' + m.label + '</small>';
+    text.innerHTML = '<b>#' + (m.index + 1) + ' · ' + formatHz(m.f) + (symTag ? ' <span class="cy-mode-sym">' + symTag + '</span>' : '') + '</b><small>' + m.label + '</small>';
     const badge = document.createElement('span');
     badge.className = 'cy-mode-badge' + (reach ? ' on' : '');
     badge.textContent = reach ? '✓' : '—';
@@ -341,6 +531,7 @@ function renderModeList() {
     row.addEventListener('click', () => { stopSweep(); setFrequency(m.f); });
     list.appendChild(row);
   }
+  updateStatus();
 }
 
 function drawThumb(canvas, m) {
@@ -349,7 +540,8 @@ function drawThumb(canvas, m) {
   let max = 1e-12;
   for (let k = 0; k < m.grid.length; k++) if (mask[k]) max = Math.max(max, Math.abs(m.grid[k]));
   for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) {
-    const k = Math.round(y / (W - 1) * (N - 1)) * N + Math.round(x / (W - 1) * (N - 1));
+    const gx = Math.round(x / (W - 1) * (N - 1)), gy = Math.round(y / (W - 1) * (N - 1));
+    const k = gy * N + gx;
     const o = (y * W + x) * 4;
     if (!mask[k]) { img.data[o + 3] = 0; continue; }
     const v = m.grid[k] / max, a = Math.abs(v);
@@ -362,17 +554,37 @@ function drawThumb(canvas, m) {
   ctx.putImageData(img, 0, 0);
 }
 
-/* ── Response curve ───────────────────────────────────────────── */
+/* ── Response curve (exact-peak FRF + interactive hover) ──────── */
 
 let frfData = null;
 
-/* RMS acceleration over the plate, in g: what decides whether sand moves. */
+/* RMS acceleration over the plate, in g: what decides whether sand moves.
+   Includes exact mode frequencies + half-power shoulders so narrow high-Q
+   resonance peaks are never clipped between grid points. */
 function computeFRF() {
-  const n = 480, zeta = 1 / (2 * S.Q), c = coupling();
-  const fs = new Float64Array(n), acc = new Float64Array(n);
-  for (let j = 0; j < n; j++) {
-    const f = F_MIN * Math.pow(F_MAX / F_MIN, j / (n - 1)), w = 2 * Math.PI * f;
-    fs[j] = f;
+  const nBase = 360, zeta = 1 / (2 * S.Q), c = coupling();
+  const maxC = Math.max(...c.map(Math.abs));
+  const fSet = [];
+  for (let j = 0; j < nBase; j++) {
+    fSet.push(F_MIN * Math.pow(F_MAX / F_MIN, j / (nBase - 1)));
+  }
+  for (const m of plate.modes) {
+    if (m.f > F_MAX || m.f < F_MIN) continue;
+    if (Math.abs(c[m.index]) < 1e-6 * maxC) continue;
+    const hw = m.f / (2 * S.Q);
+    for (const f of [m.f - 2 * hw, m.f - hw, m.f, m.f + hw, m.f + 2 * hw]) {
+      if (f >= F_MIN && f <= F_MAX) fSet.push(f);
+    }
+  }
+  fSet.sort((a, b) => a - b);
+  const fsArr = [];
+  for (const f of fSet) {
+    if (!fsArr.length || f - fsArr[fsArr.length - 1] > 1e-4) fsArr.push(f);
+  }
+  const fs = Float64Array.from(fsArr);
+  const acc = new Float64Array(fs.length);
+  for (let j = 0; j < fs.length; j++) {
+    const f = fs[j], w = 2 * Math.PI * f;
     const q = plate.modes.map((m, i) => steadyAmplitude(S.drive === 'bow' ? c[i] * S.bowForce : c[i] * S.driverG * G, m.omega, w, zeta));
     acc[j] = w * w * rmsDisplacement(plate, q) / G;
   }
@@ -380,16 +592,30 @@ function computeFRF() {
   frfDirty = false;
 }
 
+function frfAccelAt(f) {
+  if (!frfData) return 0;
+  const { fs, acc } = frfData;
+  let lo = 0, hi = fs.length - 1;
+  while (hi - lo > 1) {
+    const mid = (lo + hi) >> 1;
+    if (fs[mid] <= f) lo = mid; else hi = mid;
+  }
+  const span = fs[hi] - fs[lo];
+  if (!(span > 0)) return acc[lo];
+  const t = (f - fs[lo]) / span;
+  return acc[lo] * (1 - t) + acc[hi] * t;
+}
+
 function drawFRF() {
   const canvas = $('cy-frf'), dpr = Math.min(2, window.devicePixelRatio || 1);
-  const W = Math.max(200, canvas.clientWidth), H = canvas.clientHeight || 150;
-  if (canvas.width !== Math.round(W * dpr)) { canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr); }
+  const W = Math.max(200, canvas.clientWidth), H = canvas.clientHeight || 62;
+  if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) { canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr); }
   const ctx = canvas.getContext('2d');
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   const ink = getComputedStyle(canvas).color || '#334155';
   ctx.clearRect(0, 0, W, H);
   if (!frfData) return;
-  const padL = 44, padR = 8, padT = 8, padB = 20, pw = W - padL - padR, ph = H - padT - padB;
+  const padL = 44, padR = 8, padT = 8, padB = 18, pw = W - padL - padR, ph = H - padT - padB;
   const xOf = f => padL + pw * Math.log(f / F_MIN) / Math.log(F_MAX / F_MIN);
   let top = 1;
   frfData.fs.forEach((f, j) => { if (f <= Math.min(plate.trustedF, F_MAX)) top = Math.max(top, frfData.acc[j]); });
@@ -404,23 +630,33 @@ function drawFRF() {
   ctx.stroke();
   ctx.globalAlpha = 0.75; ctx.fillStyle = ink;
   ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
-  for (let d = decBot; d <= decTop; d++) if ((d - decTop) % 2 === 0 || d === 0) ctx.fillText((10 ** d).toLocaleString(undefined, { maximumSignificantDigits: 1 }) + ' g', padL - 4, yOf(10 ** d));
+  let lastLabelY = -99;
+  for (let d = decTop; d >= decBot; d--) {
+    const y = yOf(10 ** d);
+    if (y - lastLabelY >= 13 || d === 0) {
+      if (d === 0 && y - lastLabelY < 11) continue;
+      ctx.fillText((10 ** d).toLocaleString(undefined, { maximumSignificantDigits: 1 }) + ' g', padL - 4, y);
+      lastLabelY = y;
+    }
+  }
   ctx.textAlign = 'center'; ctx.textBaseline = 'top';
-  for (const [f, t] of [[20, '20'], [100, '100'], [1000, '1k'], [10000, '10k'], [20000, '20 kHz']]) ctx.fillText(t, Math.min(W - 18, xOf(f)), padT + ph + 4);
+  for (const [f, t] of [[20, '20'], [100, '100'], [1000, '1k'], [10000, '10k'], [20000, '20 kHz']]) ctx.fillText(t, Math.min(W - 18, xOf(f)), padT + ph + 3);
   ctx.globalAlpha = 1;
   if (plate.trustedF < F_MAX) {
     const x0 = xOf(plate.trustedF);
     ctx.fillStyle = 'rgba(148,163,184,0.22)'; ctx.fillRect(x0, padT, W - padR - x0, ph);
-    ctx.fillStyle = ink; ctx.globalAlpha = 0.7; ctx.textAlign = 'left'; ctx.fillText('beyond the model', x0 + 4, padT + 2); ctx.globalAlpha = 1;
+    ctx.fillStyle = ink; ctx.globalAlpha = 0.7; ctx.textAlign = 'left'; ctx.fillText('beyond model', x0 + 4, padT + 2); ctx.globalAlpha = 1;
   }
-  // 1 g: below this nothing on the plate can launch a grain
+  // 1 g threshold
   const y1 = Math.round(yOf(1)) + 0.5;
   ctx.setLineDash([4, 3]); ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 1.2;
   ctx.beginPath(); ctx.moveTo(padL, y1); ctx.lineTo(W - padR, y1); ctx.stroke(); ctx.setLineDash([]);
+
   ctx.strokeStyle = '#0891b2'; ctx.lineWidth = 1.6;
   ctx.beginPath();
   frfData.fs.forEach((f, j) => { const x = xOf(f), y = Math.min(padT + ph, yOf(frfData.acc[j])); j ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
   ctx.stroke();
+
   const c = coupling(), maxC = Math.max(...c.map(Math.abs));
   for (const m of plate.modes) {
     if (m.f > F_MAX) continue;
@@ -428,10 +664,50 @@ function drawFRF() {
     ctx.fillStyle = on ? '#0891b2' : 'rgba(148,163,184,0.7)';
     ctx.fillRect(Math.round(xOf(m.f)), padT + ph - (on ? 6 : 3), 1, on ? 6 : 3);
   }
+
+  // Current frequency marker
   const xm = xOf(S.f);
   ctx.strokeStyle = '#ec4899'; ctx.lineWidth = 2;
   ctx.beginPath(); ctx.moveTo(xm, padT); ctx.lineTo(xm, padT + ph); ctx.stroke();
+
+  // Interactive hover crosshair & tooltip
+  if (frfHover && frfHover.px >= padL && frfHover.px <= W - padR) {
+    const nearM = excitableModes().find(m => Math.abs(xOf(m.f) - frfHover.px) < 8);
+    const fDisp = nearM ? nearM.f : frfHover.f;
+    const hx = nearM ? xOf(nearM.f) : frfHover.px;
+    const gVal = frfAccelAt(fDisp);
+    ctx.setLineDash([2, 2]);
+    ctx.strokeStyle = nearM ? '#22d3ee' : ink;
+    ctx.lineWidth = 1.1;
+    ctx.beginPath(); ctx.moveTo(hx, padT); ctx.lineTo(hx, padT + ph); ctx.stroke();
+    ctx.setLineDash([]);
+    const note = freqToNote(fDisp);
+    const label = formatHz(fDisp)
+      + (note ? ' · ' + note.label : '')
+      + (nearM ? ' · #' + (nearM.index + 1) : '')
+      + ' · ' + (gVal >= 10 ? gVal.toFixed(0) : gVal.toFixed(2)) + ' g';
+    ctx.font = '600 10px system-ui, sans-serif';
+    const tw = ctx.measureText(label).width + 10;
+    const bx = Math.min(W - padR - tw, Math.max(padL + 2, hx + 6));
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.86)';
+    ctx.beginPath();
+    ctx.roundRect(bx, padT + 1, tw, 15, 4);
+    ctx.fill();
+    ctx.fillStyle = '#f8fafc';
+    ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    ctx.fillText(label, bx + 5, padT + 8.5);
+  }
+
   canvas._xToF = x => F_MIN * Math.pow(F_MAX / F_MIN, Math.max(0, Math.min(1, (x - padL) / pw)));
+  canvas._snapPeakAt = x => {
+    let best = null, bestPx = 8;
+    for (const m of excitableModes()) {
+      if (m.f > F_MAX) continue;
+      const d = Math.abs(xOf(m.f) - x);
+      if (d < bestPx) { bestPx = d; best = m; }
+    }
+    return best;
+  };
 }
 
 /* ── Top-down canvas ──────────────────────────────────────────── */
@@ -475,8 +751,18 @@ function shade(hex, amt) {
 
 function plateOutline(c, cx, cy, half) {
   c.beginPath();
-  if (S.shape === 'circle') c.arc(cx, cy, half, 0, Math.PI * 2);
-  else c.rect(cx - half, cy - half, half * 2, half * 2);
+  if (S.shape === 'circle') {
+    c.arc(cx, cy, half, 0, Math.PI * 2);
+  } else if (S.shape === 'hexagon') {
+    for (let k = 0; k < 6; k++) {
+      const a = Math.PI / 6 + (k * Math.PI) / 3;
+      const vx = cx + Math.cos(a) * half, vy = cy + Math.sin(a) * half;
+      k ? c.lineTo(vx, vy) : c.moveTo(vx, vy);
+    }
+    c.closePath();
+  } else {
+    c.rect(cx - half, cy - half, half * 2, half * 2);
+  }
 }
 
 function ensurePlateSurface(half, dpr) {
@@ -494,7 +780,6 @@ function ensurePlateSurface(half, dpr) {
   c.clip();
 
   if (clear) {
-    // Optical bench visible faintly behind translucent glass/acrylic
     c.fillStyle = '#111824';
     c.fillRect(0, 0, size, size);
     c.strokeStyle = 'rgba(148,163,184,0.08)';
@@ -512,7 +797,6 @@ function ensurePlateSurface(half, dpr) {
     c.fillStyle = g;
     c.fillRect(0, 0, size, size);
 
-    // Subtle specular reflection sweep across glass/acrylic
     const spec = c.createLinearGradient(0, 0, size, size);
     spec.addColorStop(0, 'rgba(255,255,255,0.16)');
     spec.addColorStop(0.35, 'rgba(255,255,255,0.03)');
@@ -528,7 +812,6 @@ function ensurePlateSurface(half, dpr) {
     c.fillStyle = grad;
     c.fillRect(0, 0, size, size);
 
-    // Anisotropic brushed-metal specular band
     const sheen = c.createLinearGradient(0, size * 0.15, size, size * 0.85);
     sheen.addColorStop(0, 'rgba(255,255,255,0)');
     sheen.addColorStop(0.42, 'rgba(255,255,255,0.09)');
@@ -537,7 +820,6 @@ function ensurePlateSurface(half, dpr) {
     c.fillStyle = sheen;
     c.fillRect(0, 0, size, size);
 
-    // Deterministic brushed metal micro-grain lines
     let seed = 1337;
     const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
     const streaks = 260;
@@ -554,7 +836,6 @@ function ensurePlateSurface(half, dpr) {
     }
   }
 
-  // Chamfered rim highlight / bevel
   c.lineWidth = Math.max(2, size * 0.012);
   if (S.shape === 'circle') {
     const rim = c.createLinearGradient(0, 0, size, size);
@@ -563,6 +844,14 @@ function ensurePlateSurface(half, dpr) {
     rim.addColorStop(1, 'rgba(0,0,0,0.45)');
     c.strokeStyle = rim;
     c.beginPath(); c.arc(cx, cy, r - c.lineWidth * 0.5, 0, Math.PI * 2); c.stroke();
+  } else if (S.shape === 'hexagon') {
+    const rim = c.createLinearGradient(0, 0, size, size);
+    rim.addColorStop(0, clear ? 'rgba(210,245,240,0.48)' : 'rgba(255,255,255,0.32)');
+    rim.addColorStop(0.5, 'rgba(255,255,255,0.08)');
+    rim.addColorStop(1, 'rgba(0,0,0,0.45)');
+    c.strokeStyle = rim;
+    plateOutline(c, cx, cy, r - c.lineWidth * 0.45);
+    c.stroke();
   } else {
     c.strokeStyle = clear ? 'rgba(210,245,240,0.45)' : 'rgba(255,255,255,0.28)';
     c.beginPath(); c.moveTo(0, size); c.lineTo(0, 0); c.lineTo(size, 0); c.stroke();
@@ -582,9 +871,12 @@ function drawSheenAndOverlay() {
   const d = offImg.data, omega = 2 * Math.PI * S.f;
   const cp = Math.cos(phase), sp = Math.sin(phase);
   const showSheen = peakA > 0 && peakGamma > 0.05;
+  const showPhase = S.overlayMode === 'phase' && peakA > 0;
+  const showQuiet = S.overlayMode === 'quiet';
   const sheenGain = showSheen ? Math.min(1, Math.sqrt(peakGamma / 4)) : 0;
-  if (showSheen) {
-    for (let k = 0; k < N * N; k++) sheenTmp[k] = (field.re[k] * cp - field.im[k] * sp) / peakA;
+  if (showSheen || showPhase) {
+    const invP = peakA > 0 ? 1 / peakA : 0;
+    for (let k = 0; k < N * N; k++) sheenTmp[k] = (field.re[k] * cp - field.im[k] * sp) * invP;
   }
   for (let gy = 0; gy < N; gy++) {
     const ym = gy > 0 ? gy - 1 : 0, yp = gy < N - 1 ? gy + 1 : N - 1;
@@ -600,7 +892,18 @@ function drawSheenAndOverlay() {
         if (s > 0.005) { r = 255; g = 255; b = 255; a = Math.min(38, s * 110); }
         else if (s < -0.005) { r = 0; g = 0; b = 0; a = Math.min(34, -s * 100); }
       }
-      if (S.overlay && omega * omega * Math.hypot(field.re[k], field.im[k]) < G) {
+      if (showPhase) {
+        const wNorm = sheenTmp[k];
+        const mag = Math.min(1, Math.abs(wNorm) * 1.25);
+        if (mag > 0.04) {
+          const oa = 0.72 * mag, ia = a / 255, outA = oa + ia * (1 - oa);
+          const pr = wNorm >= 0 ? 34 : 244, pg = wNorm >= 0 ? 211 : 63, pb = wNorm >= 0 ? 238 : 94;
+          r = (pr * oa + r * ia * (1 - oa)) / outA;
+          g = (pg * oa + g * ia * (1 - oa)) / outA;
+          b = (pb * oa + b * ia * (1 - oa)) / outA;
+          a = outA * 255;
+        }
+      } else if (showQuiet && omega * omega * Math.hypot(field.re[k], field.im[k]) < G) {
         const oa = 95 / 255, ia = a / 255, outA = oa + ia * (1 - oa);
         r = (34 * oa + r * ia * (1 - oa)) / outA;
         g = (211 * oa + g * ia * (1 - oa)) / outA;
@@ -626,7 +929,6 @@ function drawWater() {
   const threshold = 1.8 + 0.002 * S.f;
   const visGain = peakA > 0 ? Math.min(1, Math.max(peakGamma / 0.25, peakA / 5e-6)) : 0;
   const activeFaraday = !S.muted && visFactor > 0 && k > 0;
-  // Rotate capillary axes 18 deg off grid axes to prevent raster Moiré while preserving lattice symmetry
   const c1 = 0.95106, s1 = 0.30902, dCos = 0.70711;
   const isCircle = S.shape === 'circle';
   const denom = Math.max(1.5, 0.35 * threshold + 0.07 * peakGamma);
@@ -639,7 +941,7 @@ function drawWater() {
     for (let gx = 0; gx < W_RES; gx++) {
       const idx = gy * W_RES + gx;
       const x = -1 + 2 * gx / (W_RES - 1);
-      if (isCircle && x * x + y * y > 1) {
+      if (!inOutline(x, y)) {
         waterMacro[idx] = 0; waterCap[idx] = 0; waterAmp[idx] = -1;
         continue;
       }
@@ -671,7 +973,6 @@ function drawWater() {
           if (isCircle) {
             pat = 0.60 * pat + 0.40 * Math.cos(k * Math.hypot(xm, ym) - warp * 0.8);
           }
-          // Subharmonic f/2 oscillation + weak nonlinear Stokes rectification so steep crests stay faintly visible at zero-crossing
           cH = fAmp * (pat * cpHalf + 0.22 * (pat * pat - 0.32));
         }
       }
@@ -679,7 +980,6 @@ function drawWater() {
     }
   }
 
-  // Normalize key & rim half-vectors for overhead studio ring/softbox lighting
   const h1Len = Math.hypot(-0.42, -0.52, 1.35), h1x = -0.42 / h1Len, h1y = -0.52 / h1Len, h1z = 1.35 / h1Len;
   const h2Len = Math.hypot(0.52, 0.44, 1.25), h2x = 0.52 / h2Len, h2y = 0.44 / h2Len, h2z = 1.25 / h2Len;
   const d = waterImg.data;
@@ -690,7 +990,6 @@ function drawWater() {
       const env = waterAmp[idx];
       if (env < 0) { d[o + 3] = 0; continue; }
 
-      // Neumann boundary stencil: fall back to center cell outside circular free edge
       const okL = gx > 0 && waterAmp[idx - 1] >= 0;
       const okR = gx < W_RES - 1 && waterAmp[idx + 1] >= 0;
       const okU = gy > 0 && waterAmp[idx - W_RES] >= 0;
@@ -715,7 +1014,6 @@ function drawWater() {
       const spec1 = Math.pow(ndh1, 42);
       const spec2 = Math.pow(Math.max(0, nx * h2x + ny * h2y + nz * h2z), 16);
       const fres = 0.04 + 0.36 * Math.pow(1 - Math.max(0, nz), 2.4);
-      // Steep ripple walls deflect upward light away from the dark optical bench
       const slopeShade = 0.68 + 0.32 * nz;
 
       const crestLift = (0.80 + 0.26 * mC + 0.16 * env) * slopeShade;
@@ -729,15 +1027,26 @@ function drawWater() {
   waterCtx.putImageData(waterImg, 0, 0);
 }
 
-function drawQuietOverlay() {
+function drawWaterOverlay() {
   const N = plate.N;
   if (!offImg || off.width !== N) { off.width = off.height = N; offImg = offCtx.createImageData(N, N); }
   const d = offImg.data, omega = 2 * Math.PI * S.f;
+  const cp = Math.cos(phase), sp = Math.sin(phase);
+  const invP = peakA > 0 ? 1 / peakA : 0;
   for (let k = 0; k < N * N; k++) {
     const o = k * 4;
     if (!mask[k]) { d[o + 3] = 0; continue; }
-    const quiet = omega * omega * Math.hypot(field.re[k], field.im[k]) < G;
-    d[o] = 34; d[o + 1] = 211; d[o + 2] = 238; d[o + 3] = quiet ? 95 : 0;
+    if (S.overlayMode === 'phase' && peakA > 0) {
+      const wNorm = (field.re[k] * cp - field.im[k] * sp) * invP;
+      const mag = Math.min(1, Math.abs(wNorm) * 1.15);
+      d[o] = wNorm >= 0 ? 34 : 244; d[o + 1] = wNorm >= 0 ? 211 : 63; d[o + 2] = wNorm >= 0 ? 238 : 94;
+      d[o + 3] = mag > 0.04 ? Math.round(145 * mag) : 0;
+    } else if (S.overlayMode === 'quiet') {
+      const quiet = omega * omega * Math.hypot(field.re[k], field.im[k]) < G;
+      d[o] = 34; d[o + 1] = 211; d[o + 2] = 238; d[o + 3] = quiet ? 95 : 0;
+    } else {
+      d[o + 3] = 0;
+    }
   }
   offCtx.putImageData(offImg, 0, 0);
 }
@@ -752,7 +1061,6 @@ function draw2D() {
   layout = { cx, cy, half };
   const pxPerM = half / plate.s;
 
-  // Optical-bench drop shadow under the suspended plate
   ctx.save();
   ctx.shadowColor = 'rgba(0,0,0,0.68)';
   ctx.shadowBlur = 22;
@@ -772,10 +1080,10 @@ function draw2D() {
     drawWater();
     ctx.imageSmoothingEnabled = true;
     ctx.drawImage(waterCanvas, cx - half, cy - half, half * 2, half * 2);
-    if (S.overlay) { drawQuietOverlay(); ctx.drawImage(off, cx - half, cy - half, half * 2, half * 2); }
+    if (S.overlayMode !== 'off') { drawWaterOverlay(); ctx.drawImage(off, cx - half, cy - half, half * 2, half * 2); }
   } else {
     ctx.drawImage(plateCache, cx - half, cy - half, half * 2, half * 2);
-    if (S.overlay || (peakA > 0 && peakGamma > 0.05)) {
+    if (S.overlayMode !== 'off' || (peakA > 0 && peakGamma > 0.05)) {
       drawSheenAndOverlay();
       ctx.imageSmoothingEnabled = true;
       ctx.drawImage(off, cx - half, cy - half, half * 2, half * 2);
@@ -794,7 +1102,6 @@ function draw2D() {
 
 function drawBolt(cx, cy, half) {
   const br = Math.max(4, plate.bolt * half);
-  // Machined washer with drop shadow
   ctx.save();
   ctx.shadowColor = 'rgba(0,0,0,0.5)'; ctx.shadowBlur = 5; ctx.shadowOffsetY = 2;
   ctx.beginPath(); ctx.arc(cx, cy, br * 1.45, 0, Math.PI * 2);
@@ -804,7 +1111,6 @@ function drawBolt(cx, cy, half) {
   ctx.restore();
   ctx.strokeStyle = 'rgba(226,232,240,0.45)'; ctx.lineWidth = 0.8; ctx.stroke();
 
-  // Chamfered hex cap head
   ctx.beginPath();
   for (let i = 0; i < 6; i++) {
     const a = i * Math.PI / 3 + 0.26;
@@ -817,7 +1123,6 @@ function drawBolt(cx, cy, half) {
   ctx.fillStyle = hg; ctx.fill();
   ctx.strokeStyle = 'rgba(241,245,249,0.55)'; ctx.lineWidth = 0.9; ctx.stroke();
 
-  // Recessed hex socket
   ctx.beginPath();
   for (let i = 0; i < 6; i++) {
     const a = i * Math.PI / 3 + 0.26;
@@ -841,7 +1146,6 @@ function drawPileRelief(cx, cy, half) {
     pileBuf[idx + PILE_N] += (1 - tx) * ty;
     pileBuf[idx + PILE_N + 1] += tx * ty;
   }
-  // Separable 3-tap blur for smooth sand ridges / velvety powder dunes
   for (let y = 0; y < PILE_N; y++) {
     const row = y * PILE_N;
     for (let x = 0; x < PILE_N; x++) {
@@ -920,7 +1224,6 @@ function drawGrains(cx, cy, half, pxPerM) {
 
   if (flying.length) {
     const poses = flying.map(g => ({ p: bed.pose(g), r: baseR * g.rScale, tone: g.tone }));
-    // Cast shadows on the plate directly under each hopping grain
     ctx.fillStyle = 'rgba(0,0,0,0.32)';
     ctx.beginPath();
     for (const { p, r } of poses) {
@@ -929,7 +1232,6 @@ function drawGrains(cx, cy, half, pxPerM) {
     }
     ctx.fill();
 
-    // Airborne grains lifted above the plate
     ctx.fillStyle = isPowder ? '#fcf5d4' : '#f4e8c6';
     ctx.beginPath();
     for (const { p, r } of poses) {
@@ -942,12 +1244,15 @@ function drawGrains(cx, cy, half, pxPerM) {
 }
 
 function drawSlime(cx, cy, half) {
-  // Continuous creamy cornstarch suspension puddle across the plate
-  const puddleAlpha = S.overlay ? 0.5 : 0.86;
+  const puddleAlpha = S.overlayMode !== 'off' ? 0.5 : 0.86;
   ctx.save();
-  ctx.beginPath();
-  if (S.shape === 'circle') ctx.arc(cx, cy, half * 0.94, 0, Math.PI * 2);
-  else ctx.roundRect(cx - half * 0.92, cy - half * 0.92, half * 1.84, half * 1.84, half * 0.14);
+  if (S.shape === 'hexagon') {
+    plateOutline(ctx, cx, cy, half * 0.93);
+  } else {
+    ctx.beginPath();
+    if (S.shape === 'circle') ctx.arc(cx, cy, half * 0.94, 0, Math.PI * 2);
+    else ctx.roundRect(cx - half * 0.92, cy - half * 0.92, half * 1.84, half * 1.84, half * 0.14);
+  }
   const poolGrad = ctx.createRadialGradient(cx - half * 0.25, cy - half * 0.3, half * 0.08, cx, cy, half);
   poolGrad.addColorStop(0, 'rgba(248, 244, 234, ' + puddleAlpha + ')');
   poolGrad.addColorStop(0.75, 'rgba(232, 224, 206, ' + puddleAlpha + ')');
@@ -959,7 +1264,6 @@ function drawSlime(cx, cy, half) {
   ctx.stroke();
   ctx.clip();
 
-  // Cohesive height-field relief so jammed oobleck ridges merge seamlessly out of the pool
   pileBuf.fill(0);
   const pm = PILE_N - 1;
   for (const p of slime) {
@@ -1008,7 +1312,6 @@ function drawSlime(cx, cy, half) {
   ctx.imageSmoothingEnabled = true;
   ctx.drawImage(pileCanvas, cx - half, cy - half, half * 2, half * 2);
 
-  // Subtle wet glossy crests on the highest jammed DST finger tips
   ctx.fillStyle = 'rgba(255, 253, 246, 0.55)';
   ctx.beginPath();
   for (const p of slime) {
@@ -1023,19 +1326,16 @@ function drawSlime(cx, cy, half) {
 
 function drawBow(cx, cy, half) {
   const x = cx + S.bow.x * half, y = cy + S.bow.y * half;
-  const nx = S.shape === 'circle' ? S.bow.x : (Math.abs(S.bow.x) > Math.abs(S.bow.y) ? Math.sign(S.bow.x) : 0);
-  const ny = S.shape === 'circle' ? S.bow.y : (Math.abs(S.bow.x) > Math.abs(S.bow.y) ? 0 : Math.sign(S.bow.y));
+  const [nx, ny] = bowEdgeNormal();
   const tx = -ny, ty = nx, L = 34;
   const stroke = S.muted ? 0 : Math.sin(phase) * 7;
   const bx = x + tx * stroke, by = y + ty * stroke;
 
-  // Horsehair ribbon tangent to plate edge
   const hx0 = bx - tx * L + nx * 3.5, hy0 = by - ty * L + ny * 3.5;
   const hx1 = bx + tx * L + nx * 3.5, hy1 = by + ty * L + ny * 3.5;
   ctx.strokeStyle = '#f4efe2'; ctx.lineWidth = 2.6; ctx.lineCap = 'round';
   ctx.beginPath(); ctx.moveTo(hx0, hy0); ctx.lineTo(hx1, hy1); ctx.stroke();
 
-  // Arched Pernambuco wooden bow stick
   const sx0 = bx - tx * L + nx * 10, sy0 = by - ty * L + ny * 10;
   const sx1 = bx + tx * L + nx * 10, sy1 = by + ty * L + ny * 10;
   const mx = bx + nx * 13.5, my = by + ny * 13.5;
@@ -1044,13 +1344,11 @@ function drawBow(cx, cy, half) {
   ctx.strokeStyle = '#a14a24'; ctx.lineWidth = 1.2;
   ctx.beginPath(); ctx.moveTo(sx0, sy0); ctx.quadraticCurveTo(mx, my, sx1, sy1); ctx.stroke();
 
-  // Ebony frog & silver ferrule at trailing end
   ctx.fillStyle = '#1c1917';
   ctx.beginPath(); ctx.arc(sx0, sy0, 3.2, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = '#cbd5e1';
   ctx.beginPath(); ctx.arc((sx0 + hx0) * 0.5, (sy0 + hy0) * 0.5, 2, 0, Math.PI * 2); ctx.fill();
 
-  // Rosin contact point
   ctx.fillStyle = 'rgba(255, 244, 214, 0.92)';
   ctx.beginPath(); ctx.arc(x, y, 2.8, 0, Math.PI * 2); ctx.fill();
   ctx.lineCap = 'butt';
@@ -1067,7 +1365,7 @@ function drawScaleBar(W, H, pxPerM) {
   ctx.fillText(MATERIALS[S.material].label + ' · ' + (S.thickness * 1000).toFixed(2) + ' mm · ' + (S.size * 100) + ' cm' + (S.air ? '' : ' · vacuum'), W - 12, y + 4);
 }
 
-/* ── 3D view (Three.js is loaded only when asked for) ─────────── */
+/* ── 3D view (Three.js loaded lazily) ─────────────────────────── */
 
 let three = null;
 
@@ -1081,26 +1379,38 @@ async function init3D() {
     canvas2d.hidden = false;
     canvas.hidden = true;
     $('cy-3d-scale').hidden = true;
+    const rst = $('cy-cam-reset');
+    if (rst) rst.hidden = true;
   };
   let mod;
   try { mod = await import('../../vendor/three-bundle.min.js'); } catch { fallback2D(); return; }
   const { THREE, OrbitControls } = mod;
   let renderer;
-  try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true }); } catch { fallback2D(); return; }
+  try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true }); } catch { fallback2D(); return; }
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x0b0e14);
-  scene.fog = new THREE.FogExp2(0x0b0e14, 0.12);
+  scene.fog = new THREE.FogExp2(0x0b0e14, 0.11);
   const camera = new THREE.PerspectiveCamera(45, 1, 0.05, 100);
-  camera.position.set(1.9, 1.6, 1.9);
-  scene.add(new THREE.AmbientLight(0xffffff, 0.55));
-  const sun = new THREE.DirectionalLight(0xffffff, 1.2); sun.position.set(2, 3, 1.5); scene.add(sun);
-  const rim = new THREE.DirectionalLight(0x88bbff, 0.35); rim.position.set(-2, 1.5, -1.5); scene.add(rim);
-  const controls = new OrbitControls(camera, renderer.domElement);
-  controls.minDistance = 1.1; controls.maxDistance = 5; controls.maxPolarAngle = Math.PI * 0.49;
-  controls.autoRotate = true; controls.autoRotateSpeed = 0.5;
-  renderer.domElement.addEventListener('pointerdown', () => { controls.autoRotate = false; });
+  const CAM_DEFAULT = [1.52, 1.38, 1.56];
+  camera.position.set(...CAM_DEFAULT);
 
+  scene.add(new THREE.AmbientLight(0xffffff, 0.58));
+  const sun = new THREE.DirectionalLight(0xffffff, 1.25); sun.position.set(2, 3, 1.5); scene.add(sun);
+  const rim = new THREE.DirectionalLight(0x88bbff, 0.42); rim.position.set(-2, 1.5, -1.5); scene.add(rim);
+
+  const controls = new OrbitControls(camera, renderer.domElement);
+  controls.minDistance = 0.95; controls.maxDistance = 4.5; controls.maxPolarAngle = Math.PI * 0.49;
+  controls.enableDamping = true; controls.dampingFactor = 0.08;
+  controls.autoRotate = true; controls.autoRotateSpeed = 0.48;
+
+  const resetCamera = () => {
+    camera.position.set(...CAM_DEFAULT);
+    controls.target.set(0, 0, 0);
+    controls.update();
+  };
+
+  // Top plate mesh
   const R = 96;
   const geom = new THREE.BufferGeometry();
   const pos = new Float32Array((R + 1) * (R + 1) * 3);
@@ -1110,34 +1420,82 @@ async function init3D() {
   geom.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   geom.setAttribute('color', new THREE.BufferAttribute(col, 3));
   geom.setIndex(idx);
-  const plateMat = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, color: 0xffffff, metalness: 0.6, roughness: 0.35, vertexColors: true });
+  const plateMat = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, color: 0xffffff, metalness: 0.6, roughness: 0.34, vertexColors: true });
   const waterMat = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, color: 0xffffff, metalness: 0.18, roughness: 0.08, vertexColors: true });
-  const baseCol = new THREE.Color(), waterCol = new THREE.Color(0x247ba0), quietCol = new THREE.Color(0x22d3ee);
+  const baseCol = new THREE.Color(), waterCol = new THREE.Color(0x247ba0), quietCol = new THREE.Color(0x22d3ee), negCol = new THREE.Color(0xf43f5e);
   const mesh = new THREE.Mesh(geom, plateMat);
   scene.add(mesh);
+
+  // Physical plate thickness edge skirt (252 segments divides cleanly by 4 and 6)
+  const P_EDGE = 252;
+  const edgeXZ = new Float32Array((P_EDGE + 1) * 2);
+  const edgePos = new Float32Array((P_EDGE + 1) * 2 * 3);
+  const edgeIdx = [];
+  for (let i = 0; i < P_EDGE; i++) {
+    const a = i * 2, b = a + 1, c = a + 2, d = a + 3;
+    edgeIdx.push(a, b, c, c, b, d);
+  }
+  const edgeGeom = new THREE.BufferGeometry();
+  edgeGeom.setAttribute('position', new THREE.BufferAttribute(edgePos, 3));
+  edgeGeom.setIndex(edgeIdx);
+  const edgeMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.72, roughness: 0.28, side: THREE.DoubleSide });
+  const edgeMesh = new THREE.Mesh(edgeGeom, edgeMat);
+  scene.add(edgeMesh);
+
+  // Bow raycasting & edge-drag in 3D
   const raycaster = new THREE.Raycaster();
   const pointerNdc = new THREE.Vector2();
-  let downPos = null;
-  renderer.domElement.addEventListener('pointerdown', e => {
-    controls.autoRotate = false;
-    downPos = { x: e.clientX, y: e.clientY };
-  });
-  renderer.domElement.addEventListener('pointerup', e => {
-    if (S.drive !== 'bow' || !downPos) return;
-    const moved = Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y);
-    downPos = null;
-    if (moved > 6) return;
+  let draggingBow3D = false, downPos = null;
+  const pickPlatePoint = e => {
     const r = canvas.getBoundingClientRect();
     pointerNdc.x = ((e.clientX - r.left) / r.width) * 2 - 1;
     pointerNdc.y = -((e.clientY - r.top) / r.height) * 2 + 1;
     raycaster.setFromCamera(pointerNdc, camera);
     const hits = raycaster.intersectObject(mesh);
-    if (hits.length) {
-      S.bow = { x: hits[0].point.x, y: hits[0].point.z };
+    return hits.length ? hits[0].point : null;
+  };
+  renderer.domElement.addEventListener('pointerdown', e => {
+    controls.autoRotate = false;
+    downPos = { x: e.clientX, y: e.clientY };
+    if (S.drive === 'bow') {
+      const pt = pickPlatePoint(e);
+      if (pt && Math.hypot(pt.x, pt.z) > 0.72) {
+        draggingBow3D = true;
+        controls.enabled = false;
+        S.bow = { x: pt.x, y: pt.z };
+        snapBow(); updateStatus();
+      }
+    }
+  });
+  renderer.domElement.addEventListener('pointermove', e => {
+    if (!draggingBow3D) return;
+    const pt = pickPlatePoint(e);
+    if (pt) {
+      S.bow = { x: pt.x, y: pt.z };
+      snapBow(); updateStatus();
+    }
+  });
+  renderer.domElement.addEventListener('pointerup', e => {
+    if (draggingBow3D) {
+      draggingBow3D = false;
+      controls.enabled = true;
+      renderModeList();
+      downPos = null;
+      return;
+    }
+    if (S.drive !== 'bow' || !downPos) return;
+    const moved = Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y);
+    downPos = null;
+    if (moved > 6) return;
+    const pt = pickPlatePoint(e);
+    if (pt) {
+      S.bow = { x: pt.x, y: pt.z };
       snapBow(); renderModeList(); updateStatus();
     }
   });
+  renderer.domElement.addEventListener('dblclick', resetCamera);
 
+  // Bolt & washer
   const boltGroup = new THREE.Group();
   const metalDark = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.85, roughness: 0.28 });
   const metalBright = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.85, roughness: 0.25 });
@@ -1152,6 +1510,39 @@ async function init3D() {
   shaft.position.y = -0.06;
   boltGroup.add(washer, hexHead, hexSocket, shaft);
   scene.add(boltGroup);
+
+  // Machined wave-driver voice-coil actuator pedestal (visible when driver mode active)
+  const driverGroup = new THREE.Group();
+  const driverFlange = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.11, 0.13, 0.035, 32),
+    metalBright
+  );
+  driverFlange.position.y = -0.145;
+  const driverBody = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.16, 0.16, 0.22, 32),
+    new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.72, roughness: 0.35 })
+  );
+  driverBody.position.y = -0.27;
+  const driverCoil = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.164, 0.164, 0.04, 32),
+    new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.85, roughness: 0.25 })
+  );
+  driverCoil.position.y = -0.21;
+  const driverBase = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.22, 0.24, 0.04, 32),
+    socketMat
+  );
+  driverBase.position.y = -0.40;
+  driverGroup.add(driverFlange, driverBody, driverCoil, driverBase);
+  scene.add(driverGroup);
+
+  // Bench clamp post (visible when bow mode active)
+  const clampPost = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.05, 0.06, 0.36, 20),
+    metalDark
+  );
+  clampPost.position.y = -0.24;
+  scene.add(clampPost);
 
   // 3D violin bow (local +X = outward radial normal, +Z = plate-edge tangent)
   const bowMesh = new THREE.Group();
@@ -1178,38 +1569,96 @@ async function init3D() {
     new THREE.MeshStandardMaterial({ color: 0x1c1917, roughness: 0.55, metalness: 0.05 })
   );
   bowFrog.position.set(0.055, 0.008, -0.34);
-  const bowFerrule = new THREE.Mesh(
-    new THREE.BoxGeometry(0.022, 0.018, 0.018),
-    metalBright
-  );
+  const bowFerrule = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.018, 0.018), metalBright);
   bowFerrule.position.set(0.032, 0.003, -0.305);
   bowInner.add(bowHair, bowStick, bowTip, bowFrog, bowFerrule);
   bowMesh.add(bowInner);
   scene.add(bowMesh);
 
+  // Soft spherical grain sprite texture + per-grain vertex colors
+  const spriteC = document.createElement('canvas');
+  spriteC.width = spriteC.height = 64;
+  const sctx = spriteC.getContext('2d');
+  const sGrad = sctx.createRadialGradient(22, 20, 4, 32, 32, 30);
+  sGrad.addColorStop(0, 'rgba(255,255,255,1)');
+  sGrad.addColorStop(0.55, 'rgba(240,235,220,0.96)');
+  sGrad.addColorStop(0.85, 'rgba(200,190,170,0.65)');
+  sGrad.addColorStop(1, 'rgba(180,170,150,0)');
+  sctx.fillStyle = sGrad;
+  sctx.fillRect(0, 0, 64, 64);
+  const grainTex = new THREE.CanvasTexture(spriteC);
+
   const ptsGeom = new THREE.BufferGeometry();
-  const MAX_PTS = Math.max(COUNT.sand, COUNT.powder, COUNT.slime);
+  const MAX_PTS = Math.max(COUNT.sand, COUNT.powder);
   ptsGeom.setAttribute('position', new THREE.BufferAttribute(new Float32Array(MAX_PTS * 3), 3));
-  const ptsMat = new THREE.PointsMaterial({ size: 0.016, color: 0xeadbad, sizeAttenuation: true });
+  ptsGeom.setAttribute('color', new THREE.BufferAttribute(new Float32Array(MAX_PTS * 3), 3));
+  const ptsMat = new THREE.PointsMaterial({ size: 0.022, map: grainTex, alphaTest: 0.12, transparent: true, vertexColors: true, sizeAttenuation: true });
   const points = new THREE.Points(ptsGeom, ptsMat);
   scene.add(points);
+
+  // True 3D Oobleck non-Newtonian finger InstancedMesh
+  const slimeGeo = new THREE.CylinderGeometry(0.005, 0.022, 1, 10);
+  slimeGeo.translate(0, 0.5, 0);
+  const slimeMat = new THREE.MeshStandardMaterial({ color: 0xf6f1e4, roughness: 0.25, metalness: 0.04 });
+  const slimeInst = new THREE.InstancedMesh(slimeGeo, slimeMat, COUNT.slime);
+  slimeInst.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  scene.add(slimeInst);
+  const dummy = new THREE.Object3D();
+
   const xz = new Float32Array((R + 1) * (R + 1) * 2);
 
   function rebuild() {
     for (let j = 0, k = 0; j <= R; j++) for (let i = 0; i <= R; i++, k++) {
       const u = i / R * 2 - 1, v = j / R * 2 - 1;
-      // squircle → disk mapping keeps the circle's mesh evenly spaced
-      const x = S.shape === 'circle' ? u * Math.sqrt(Math.max(0, 1 - v * v / 2)) : u;
-      const y = S.shape === 'circle' ? v * Math.sqrt(Math.max(0, 1 - u * u / 2)) : v;
+      const dx = u * Math.sqrt(Math.max(0, 1 - v * v / 2));
+      const dy = v * Math.sqrt(Math.max(0, 1 - u * u / 2));
+      let x, y;
+      if (S.shape === 'circle') {
+        x = dx; y = dy;
+      } else if (S.shape === 'hexagon') {
+        const sc = hexRho(Math.atan2(dy, dx));
+        x = dx * sc; y = dy * sc;
+      } else {
+        x = u; y = v;
+      }
       xz[k * 2] = x; xz[k * 2 + 1] = y;
       pos[k * 3] = x; pos[k * 3 + 2] = y;
     }
+
+    // Trace exact boundary perimeter for thickness skirt
+    for (let i = 0; i <= P_EDGE; i++) {
+      const t = i / P_EDGE;
+      let px, py;
+      if (S.shape === 'circle') {
+        const a = t * Math.PI * 2;
+        px = Math.cos(a); py = Math.sin(a);
+      } else if (S.shape === 'hexagon') {
+        const seg = Math.min(5, Math.floor(t * 6));
+        const local = t * 6 - seg;
+        const a0 = Math.PI / 6 + (seg * Math.PI) / 3;
+        const a1 = Math.PI / 6 + ((seg + 1) * Math.PI) / 3;
+        px = Math.cos(a0) * (1 - local) + Math.cos(a1) * local;
+        py = Math.sin(a0) * (1 - local) + Math.sin(a1) * local;
+      } else {
+        const p4 = t * 4;
+        if (p4 < 1) { px = -1 + 2 * p4; py = -1; }
+        else if (p4 < 2) { px = 1; py = -1 + 2 * (p4 - 1); }
+        else if (p4 < 3) { px = 1 - 2 * (p4 - 2); py = 1; }
+        else { px = -1; py = 1 - 2 * (p4 - 3); }
+      }
+      edgeXZ[i * 2] = px; edgeXZ[i * 2 + 1] = py;
+      edgePos[i * 6] = px; edgePos[i * 6 + 2] = py;
+      edgePos[i * 6 + 3] = px; edgePos[i * 6 + 5] = py;
+    }
+
     const mat = MATERIALS[S.material];
     baseCol.set(mat.color);
+    edgeMat.color.set(mat.color).multiplyScalar(0.75);
     plateMat.color.setHex(0xffffff);
     const clear = S.material === 'glass' || S.material === 'acrylic';
     plateMat.transparent = clear; plateMat.opacity = clear ? 0.72 : 1;
-    plateMat.metalness = clear ? 0.05 : 0.6; plateMat.roughness = clear ? 0.08 : 0.35;
+    plateMat.metalness = clear ? 0.05 : 0.6; plateMat.roughness = clear ? 0.08 : 0.34;
+    edgeMat.transparent = clear; edgeMat.opacity = clear ? 0.85 : 1;
     boltGroup.scale.set(plate.bolt, 1, plate.bolt);
     resize();
   }
@@ -1234,20 +1683,23 @@ async function init3D() {
     const cp = Math.cos(phase), sp = Math.sin(phase), cpHalf = Math.cos(phase * 0.5), N = plate.N;
     const omega = 2 * Math.PI * S.f;
     const isWater = S.medium === 'water';
+    const isSlime = S.medium === 'slime';
     const kFar = isWater ? getFaradayK(omega) : 0;
     const kNyq3d = Math.PI / ((2 * plate.s) / R);
     const vis3d = kFar <= 0.7 * kNyq3d ? 1 : Math.max(0, 1 - (kFar - 0.7 * kNyq3d) / (0.3 * kNyq3d));
     const threshold = 1.8 + 0.002 * S.f;
     const activeFaraday = isWater && !S.muted && vis3d > 0 && kFar > 0;
-    const showOverlay = S.overlay;
+    const ov = S.overlayMode;
 
     const sampleHeightAndAmp = (x, y) => {
-      const fx = (x + 1) / 2 * (N - 1), fy = (y + 1) / 2 * (N - 1);
-      const i0 = Math.max(0, Math.min(N - 2, Math.floor(fx))), j0 = Math.max(0, Math.min(N - 2, Math.floor(fy)));
+      const fx = Math.max(0, Math.min(N - 1.0001, (x + 1) / 2 * (N - 1)));
+      const fy = Math.max(0, Math.min(N - 1.0001, (y + 1) / 2 * (N - 1)));
+      const i0 = Math.floor(fx), j0 = Math.floor(fy);
       const tx = fx - i0, ty = fy - j0, k = j0 * N + i0;
       const reVal = (field.re[k] * (1 - tx) + field.re[k + 1] * tx) * (1 - ty) + (field.re[k + N] * (1 - tx) + field.re[k + N + 1] * tx) * ty;
       const imVal = (field.im[k] * (1 - tx) + field.im[k + 1] * tx) * (1 - ty) + (field.im[k + N] * (1 - tx) + field.im[k + N + 1] * tx) * ty;
-      let h = (reVal * cp - imVal * sp) * ex;
+      const wInst = reVal * cp - imVal * sp;
+      let h = wInst * ex;
       const amp = Math.hypot(reVal, imVal);
       if (activeFaraday) {
         const gamma = omega * omega * amp / G;
@@ -1256,51 +1708,102 @@ async function init3D() {
           h += fAmp * 0.5 * (Math.cos(kFar * x * plate.s) + Math.cos(kFar * y * plate.s)) * cpHalf;
         }
       }
-      return { h, amp };
+      return { h, amp, wInst };
     };
     const heightAt = (x, y) => sampleHeightAndAmp(x, y).h;
 
     const srcCol = isWater ? waterCol : baseCol;
+    const invP = peakA > 0 ? 1 / peakA : 0;
     for (let k = 0; k < xz.length / 2; k++) {
       const sHA = sampleHeightAndAmp(xz[k * 2], xz[k * 2 + 1]);
       pos[k * 3 + 1] = sHA.h;
-      const quiet = showOverlay && omega * omega * sHA.amp < G;
-      const t = quiet ? 0.55 : 0;
-      col[k * 3]     = srcCol.r * (1 - t) + quietCol.r * t;
-      col[k * 3 + 1] = srcCol.g * (1 - t) + quietCol.g * t;
-      col[k * 3 + 2] = srcCol.b * (1 - t) + quietCol.b * t;
+      let r = srcCol.r, g = srcCol.g, b = srcCol.b;
+      if (isSlime && ov === 'off') {
+        r = r * 0.45 + 0.92 * 0.55; g = g * 0.45 + 0.90 * 0.55; b = b * 0.45 + 0.84 * 0.55;
+      } else if (ov === 'quiet' && omega * omega * sHA.amp < G) {
+        r = r * 0.45 + quietCol.r * 0.55; g = g * 0.45 + quietCol.g * 0.55; b = b * 0.45 + quietCol.b * 0.55;
+      } else if (ov === 'phase' && peakA > 0) {
+        const wNorm = sHA.wInst * invP;
+        const m = Math.min(1, Math.abs(wNorm) * 1.25);
+        const tgt = wNorm >= 0 ? quietCol : negCol;
+        const mix = 0.78 * m;
+        r = r * (1 - mix) + tgt.r * mix; g = g * (1 - mix) + tgt.g * mix; b = b * (1 - mix) + tgt.b * mix;
+      }
+      col[k * 3] = r; col[k * 3 + 1] = g; col[k * 3 + 2] = b;
     }
     geom.attributes.position.needsUpdate = true;
     geom.attributes.color.needsUpdate = true;
     geom.computeVertexNormals();
     mesh.material = isWater ? waterMat : plateMat;
+
+    // Update physical plate thickness skirt
+    const visThick = 0.012 + (S.thickness / 0.004) * 0.044;
+    for (let i = 0; i <= P_EDGE; i++) {
+      const h = heightAt(edgeXZ[i * 2], edgeXZ[i * 2 + 1]);
+      edgePos[i * 6 + 1] = h;
+      edgePos[i * 6 + 4] = h - visThick;
+    }
+    edgeGeom.attributes.position.needsUpdate = true;
+    edgeGeom.computeVertexNormals();
+
     const Z = S.drive === 'driver' && !S.muted ? driverStroke(S.f) * cp * ex : 0;
     boltGroup.position.set(0, Z, 0);
+    driverGroup.visible = S.drive === 'driver';
+    clampPost.visible = S.drive === 'bow';
+    driverGroup.position.set(0, Z * 0.5, 0);
+
     bowMesh.visible = S.drive === 'bow';
     if (bowMesh.visible) {
-      const nx = S.shape === 'circle' ? S.bow.x : (Math.abs(S.bow.x) > Math.abs(S.bow.y) ? Math.sign(S.bow.x) : 0);
-      const ny = S.shape === 'circle' ? S.bow.y : (Math.abs(S.bow.x) > Math.abs(S.bow.y) ? 0 : Math.sign(S.bow.y));
-      const nLen = Math.hypot(nx, ny) || 1;
-      const ux = nx / nLen, uz = ny / nLen, tx = -uz, tz = ux;
+      const [nx, ny] = bowEdgeNormal();
+      const tx = -ny, tz = nx;
       const stroke = S.muted ? 0 : Math.sin(phase) * 0.14;
       bowMesh.position.set(S.bow.x + tx * stroke, heightAt(S.bow.x * 0.98, S.bow.y * 0.98) + 0.015, S.bow.y + tz * stroke);
-      bowMesh.rotation.set(0, Math.atan2(-uz, ux), 0);
+      bowMesh.rotation.set(0, Math.atan2(-ny, nx), 0);
     }
-    const p = ptsGeom.attributes.position.array;
-    let n = 0;
+
     if (bed) {
-      ptsMat.color.set(S.medium === 'sand' ? 0xeadbad : 0xfff4c2); ptsMat.size = 0.016;
+      points.visible = true;
+      slimeInst.visible = false;
+      const isSand = S.medium === 'sand';
+      ptsMat.size = isSand ? 0.022 : 0.017;
+      const p = ptsGeom.attributes.position.array;
+      const pc = ptsGeom.attributes.color.array;
+      let n = 0;
       for (const g of bed.grains) {
         const q = bed.pose(g);
         const liftZ = peakA > 0 ? 0.45 * Math.tanh(q.z * ex / 0.35) : q.z / plate.s;
-        p[n * 3] = q.x; p[n * 3 + 1] = heightAt(q.x, q.y) + 0.008 + liftZ; p[n * 3 + 2] = q.y; n++;
+        p[n * 3] = q.x; p[n * 3 + 1] = heightAt(q.x, q.y) + 0.007 + liftZ; p[n * 3 + 2] = q.y;
+        const tint = 0.85 + 0.15 * g.tone;
+        pc[n * 3]     = (isSand ? 0.94 : 0.99) * tint;
+        pc[n * 3 + 1] = (isSand ? 0.84 : 0.95) * tint;
+        pc[n * 3 + 2] = (isSand ? 0.64 : 0.76) * tint;
+        n++;
       }
+      ptsGeom.setDrawRange(0, n);
+      ptsGeom.attributes.position.needsUpdate = true;
+      ptsGeom.attributes.color.needsUpdate = true;
     } else if (slime.length) {
-      ptsMat.color.set(0xf4efe4); ptsMat.size = 0.045;
-      for (const q of slime) { p[n * 3] = q.x; p[n * 3 + 1] = heightAt(q.x, q.y) + 0.01 + q.spike * 0.25; p[n * 3 + 2] = q.y; n++; }
+      points.visible = false;
+      slimeInst.visible = true;
+      for (let i = 0; i < slime.length; i++) {
+        const q = slime[i];
+        const h = heightAt(q.x, q.y);
+        const wobble = Math.sin(phase + q.ang) * q.spike * 0.18;
+        const height = q.spike > 0.03 ? 0.015 + q.spike * 0.24 : 0.004;
+        const rad = q.rad * (q.spike > 0.03 ? 0.85 + q.spike * 0.65 : 0.55);
+        dummy.position.set(q.x, h + 0.002, q.y);
+        dummy.rotation.set(wobble, q.ang, wobble * 0.7);
+        dummy.scale.set(rad, height, rad);
+        dummy.updateMatrix();
+        slimeInst.setMatrixAt(i, dummy.matrix);
+      }
+      slimeInst.count = slime.length;
+      slimeInst.instanceMatrix.needsUpdate = true;
+    } else {
+      points.visible = false;
+      slimeInst.visible = false;
     }
-    ptsGeom.setDrawRange(0, n);
-    ptsGeom.attributes.position.needsUpdate = true;
+
     controls.update();
     renderer.render(scene, camera);
     const label = $('cy-3d-scale');
@@ -1311,7 +1814,10 @@ async function init3D() {
       : 'Plate at rest';
   }
 
-  three = { frame, resize, rebuild };
+  three = {
+    frame, resize, rebuild, resetCamera,
+    renderNow: () => renderer.render(scene, camera)
+  };
   rebuild();
   frame();
   window.addEventListener('resize', resize);
@@ -1324,7 +1830,7 @@ function tick(realDt) {
   if (plate && !solving) {
     const dt = realDt * S.speed;
     if (S.sweeping) {
-      let f = S.f * Math.pow(2, S.sweepDir * realDt / 6); // a sixth of an octave per second
+      let f = S.f * Math.pow(2, S.sweepDir * realDt / 6);
       if (f >= F_MAX) { f = F_MAX; S.sweepDir = -1; }
       if (f <= F_MIN) { f = F_MIN; S.sweepDir = 1; }
       setFrequency(f);
@@ -1332,6 +1838,12 @@ function tick(realDt) {
     stepModes(dt);
     computeField();
     if (!S.muted && peakA > 0) drivenPeakRef = peakA;
+    if (S.muted && ringStartAmp > 0) {
+      ringElapsed += dt;
+      if (ringMeasured1e === null && peakA <= ringStartAmp / Math.E) {
+        ringMeasured1e = ringElapsed;
+      }
+    }
     if (bed) { airborne = bed.step(dt, { field, omega: 2 * Math.PI * S.f, air: S.air }); separateGrains(); }
     else if (slime.length) stepSlime(dt);
     phase = (phase + 2 * Math.PI * realDt / STROBE_PERIOD) % (2 * Math.PI);
@@ -1339,25 +1851,188 @@ function tick(realDt) {
     let frfUpdated = false;
     if (frfDirty) { computeFRF(); frfUpdated = true; }
     const frfCanvas = $('cy-frf');
-    const frfKey = S.f.toFixed(2) + ':' + frfCanvas.clientWidth + ':' + frfCanvas.clientHeight + ':' + (document.documentElement.dataset.lighting || '');
+    const frfKey = S.f.toFixed(2) + ':' + frfCanvas.clientWidth + ':' + frfCanvas.clientHeight + ':' + (document.documentElement.dataset.lighting || '') + ':' + (frfHover ? Math.round(frfHover.px) : -1);
     if (frfUpdated || frfKey !== lastFrfRenderKey) {
       lastFrfRenderKey = frfKey;
       drawFRF();
     }
     updateTone();
     updateReadouts();
+    updateRingdownHUD();
   }
+}
+
+/* ── Demos & Experiment setups ────────────────────────────────── */
+
+const DEMOS = {
+  'square-mandala': {
+    shape: 'square', material: 'steel', size: 0.24, thickness: 0.0008, Q: 500,
+    drive: 'driver', driverG: 0.5, medium: 'sand', air: true, speed: 1, overlayMode: 'off',
+    modeTarget: 310, modeSym: 'A1'
+  },
+  'hex-crystal': {
+    shape: 'hexagon', material: 'brass', size: 0.24, thickness: 0.0008, Q: 400,
+    drive: 'driver', driverG: 0.55, medium: 'sand', air: true, speed: 1, overlayMode: 'off',
+    modeTarget: 550, modeSym: 'A1'
+  },
+  'bowed-star': {
+    shape: 'circle', material: 'brass', size: 0.24, thickness: 0.0008, Q: 400,
+    drive: 'bow', bowForce: 0.45, bowDeg: 23, medium: 'sand', air: true, speed: 1, overlayMode: 'off',
+    modeTarget: 165, modeSym: '3 nodal diameters'
+  },
+  'faraday-powder': {
+    shape: 'square', material: 'steel', size: 0.24, thickness: 0.0008, Q: 500,
+    drive: 'driver', driverG: 0.5, medium: 'powder', air: true, speed: 1, overlayMode: 'off',
+    modeTarget: 310, modeSym: 'A1'
+  },
+  'faraday-water': {
+    shape: 'circle', material: 'aluminum', size: 0.24, thickness: 0.0008, Q: 450,
+    drive: 'driver', driverG: 0.55, medium: 'water', air: true, speed: 1, overlayMode: 'off',
+    modeTarget: 260, modeSym: 'axisymmetric'
+  },
+  'oobleck-fingers': {
+    shape: 'square', material: 'steel', size: 0.24, thickness: 0.0008, Q: 500,
+    drive: 'driver', driverG: 0.9, medium: 'slime', air: true, speed: 1, overlayMode: 'off',
+    modeTarget: 160, modeSym: 'A1'
+  }
+};
+
+const EXP_SETUPS = {
+  1: { shape: 'square', material: 'steel', size: 0.24, thickness: 0.0008, Q: 500, drive: 'driver', driverG: 0.5, medium: 'sand', air: true, modeIndex: 0 },
+  2: { shape: 'square', material: 'steel', size: 0.24, thickness: 0.0008, Q: 500, drive: 'driver', driverG: 0.5, medium: 'sand', air: true, modeTarget: 310, modeSym: 'A1' },
+  3: { shape: 'square', material: 'aluminum', size: 0.24, thickness: 0.0008, Q: 450, drive: 'driver', driverG: 0.5, medium: 'sand', air: true, modeTarget: 310, modeSym: 'A1' },
+  4: { shape: 'square', material: 'steel', size: 0.24, thickness: 0.0008, Q: 500, drive: 'driver', driverG: 0.85, medium: 'sand', air: true, overlayMode: 'quiet', modeTarget: 310, modeSym: 'A1' },
+  5: { shape: 'square', material: 'steel', size: 0.24, thickness: 0.0008, Q: 500, drive: 'bow', bowForce: 0.4, bowDeg: 23, medium: 'sand', air: true, modeTarget: 220 },
+  6: { shape: 'square', material: 'steel', size: 0.24, thickness: 0.0008, Q: 500, drive: 'driver', driverG: 0.5, medium: 'powder', air: true, modeTarget: 310, modeSym: 'A1' },
+  7: { shape: 'square', material: 'steel', size: 0.24, thickness: 0.0008, Q: 500, drive: 'driver', driverG: 0.5, medium: 'sand', air: true, modeTarget: 310, modeSym: 'A1' },
+  8: { shape: 'hexagon', material: 'brass', size: 0.24, thickness: 0.0008, Q: 400, drive: 'driver', driverG: 0.55, medium: 'sand', air: true, modeTarget: 550, modeSym: 'A1' }
+};
+
+function applySetup(cfg) {
+  stopSweep();
+  S.muted = false;
+  const muteBtn = $('cy-mute-btn');
+  if (muteBtn) { muteBtn.classList.remove('active'); muteBtn.setAttribute('aria-pressed', 'false'); muteBtn.textContent = '⏹ Stop drive (watch it ring down)'; }
+  ringStartAmp = 0;
+
+  S.shape = cfg.shape || 'square';
+  S.material = cfg.material || 'steel';
+  S.size = cfg.size || 0.24;
+  S.thickness = cfg.thickness || 0.0008;
+  S.Q = cfg.Q || MATERIALS[S.material].defaultQ || 500;
+  S.drive = cfg.drive || 'driver';
+  if (cfg.driverG != null) S.driverG = cfg.driverG;
+  if (cfg.bowForce != null) S.bowForce = cfg.bowForce;
+  if (cfg.bowDeg != null) {
+    const rad = (cfg.bowDeg * Math.PI) / 180;
+    S.bow = { x: Math.cos(rad), y: Math.sin(rad) };
+  }
+  S.medium = cfg.medium || 'sand';
+  S.air = cfg.air !== false;
+  S.speed = cfg.speed || 1;
+  S.overlayMode = cfg.overlayMode || 'off';
+
+  // Sync UI controls
+  pressGroup(['cy-shape-square', 'cy-shape-hexagon', 'cy-shape-circle'], 'cy-shape-' + S.shape);
+  $('cy-material').value = S.material;
+  $('cy-size').value = String(S.size);
+  $('cy-thick-slider').value = Math.round(S.thickness * 1e5);
+  $('cy-thick-val').textContent = (S.thickness * 1000).toFixed(2) + ' mm';
+  syncQSlider(S.Q);
+
+  pressGroup(['cy-drive-driver', 'cy-drive-bow'], S.drive === 'bow' ? 'cy-drive-bow' : 'cy-drive-driver');
+  const bowWrap = $('cy-bow-pos-wrap');
+  if (bowWrap) bowWrap.hidden = S.drive !== 'bow';
+  syncAmpSlider();
+
+  pressGroup(['cy-mat-sand', 'cy-mat-powder', 'cy-mat-water', 'cy-mat-slime'], 'cy-mat-' + S.medium);
+  pressGroup(['cy-air-on', 'cy-air-off'], S.air ? 'cy-air-on' : 'cy-air-off');
+  pressGroup(['cy-speed-1', 'cy-speed-4'], S.speed === 4 ? 'cy-speed-4' : 'cy-speed-1');
+  pressGroup(['cy-ov-off', 'cy-ov-quiet', 'cy-ov-phase'], 'cy-ov-' + S.overlayMode);
+
+  // Rebuild and jump to target mode
+  const solvingEl = $('cy-solving');
+  solving = true; solvingEl.hidden = false;
+  setTimeout(() => {
+    plate = buildPlate({ shape: S.shape, material: S.material, size: S.size, thickness: S.thickness, boltDiameter: 0.012 });
+    amps = plate.modes.map(() => [0, 0]);
+    forcesKey = '';
+    const N = plate.N;
+    field = { N, re: new Float32Array(N * N), im: new Float32Array(N * N), s: plate.s };
+    mask = new Uint8Array(N * N);
+    for (let gy = 0; gy < N; gy++) for (let gx = 0; gx < N; gx++) {
+      mask[gy * N + gx] = inOutline(plate.coords[gx], plate.coords[gy]) ? 1 : 0;
+    }
+    snapBow();
+    const exc = excitableModes();
+    let pick = exc[0] || plate.modes[0];
+    if (cfg.modeIndex != null && exc[cfg.modeIndex]) {
+      pick = exc[cfg.modeIndex];
+    } else if (cfg.modeTarget != null) {
+      const pool = cfg.modeSym ? exc.filter(m => m.sym === cfg.modeSym) : exc;
+      const usePool = pool.length ? pool : exc;
+      pick = usePool.reduce((b, m) => Math.abs(m.f - cfg.modeTarget) < Math.abs(b.f - cfg.modeTarget) ? m : b, usePool[0]);
+    }
+    S.f = pick ? pick.f : 440;
+    resetMedium();
+    frfDirty = true;
+    renderModeList();
+    updatePlateNote();
+    setFrequency(S.f);
+    if (three) three.rebuild();
+    else if (S.view === '3d') init3D();
+    solving = false; solvingEl.hidden = true;
+  }, 30);
+}
+
+/* ── PNG Snapshot Export ──────────────────────────────────────── */
+
+function savePatternPNG() {
+  if (!plate) return;
+  const src = S.view === '3d' ? $('cy-canvas3d') : canvas2d;
+  if (S.view === '3d' && three) three.renderNow();
+  const w = src.width || 800, h = src.height || 520, foot = 42;
+  const out = document.createElement('canvas');
+  out.width = w; out.height = h + foot;
+  const octx = out.getContext('2d');
+  octx.fillStyle = '#0b0e14';
+  octx.fillRect(0, 0, w, h + foot);
+  octx.drawImage(src, 0, 0, w, h);
+  octx.fillStyle = '#0f172a';
+  octx.fillRect(0, h, w, foot);
+  octx.strokeStyle = 'rgba(34,211,238,0.35)';
+  octx.beginPath(); octx.moveTo(0, h + 0.5); octx.lineTo(w, h + 0.5); octx.stroke();
+
+  const note = freqToNote(S.f);
+  const m = nearestMode();
+  const caption = `Chladni Plate · ${S.shape} ${MATERIALS[S.material].label} ${(S.size * 100)} cm × ${(S.thickness * 1000).toFixed(2)} mm · ${formatHz(S.f)}${note ? ' (' + note.label + ')' : ''} · Mode #${m ? m.index + 1 : '—'} · Γ=${peakGamma.toFixed(1)} g`;
+  octx.fillStyle = '#e2e8f0';
+  octx.font = '600 13px system-ui, -apple-system, sans-serif';
+  octx.textAlign = 'center';
+  octx.textBaseline = 'middle';
+  octx.fillText(caption, w / 2, h + foot / 2);
+
+  const a = document.createElement('a');
+  a.download = `cymatics-${S.shape}-${Math.round(S.f)}hz.png`;
+  a.href = out.toDataURL('image/png');
+  a.click();
 }
 
 /* ── Wiring ───────────────────────────────────────────────────── */
 
 function pressGroup(ids, active) {
-  for (const id of ids) { const b = $(id), on = id === active; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); }
+  for (const id of ids) {
+    const b = $(id);
+    if (!b) continue;
+    const on = id === active;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  }
 }
 
 const ampToValue = {
-  driver: v => 0.01 * Math.pow(500, v / 1000),     // 0.01 g … 5 g at the bolt
-  bow: v => 0.01 * Math.pow(300, v / 1000)         // 0.01 N … 3 N
+  driver: v => 0.01 * Math.pow(500, v / 1000),
+  bow: v => 0.01 * Math.pow(300, v / 1000)
 };
 function syncAmpSlider() {
   const v = S.drive === 'bow'
@@ -1390,6 +2065,16 @@ function wire() {
     S.muted = !S.muted; const b = $('cy-mute-btn');
     b.classList.toggle('active', S.muted); b.setAttribute('aria-pressed', S.muted ? 'true' : 'false');
     b.textContent = S.muted ? '▶ Start drive' : '⏹ Stop drive (watch it ring down)';
+    if (S.muted && peakA > 0) {
+      ringStartAmp = peakA;
+      ringElapsed = 0;
+      const dom = dominantActiveMode();
+      ringTau = S.Q / (Math.PI * (dom ? dom.f : S.f));
+      ringMeasured1e = null;
+    } else {
+      ringStartAmp = 0;
+    }
+    updateRingdownHUD();
   });
   $('cy-pitch-row').addEventListener('click', e => { const c = e.target.closest('.cy-pitch-chip'); if (c) { stopSweep(); setFrequency(+c.dataset.freq); } });
   $('cy-tune-btn').addEventListener('click', () => {
@@ -1455,9 +2140,10 @@ function wire() {
     syncAmpSlider(); updateDriveNote(); frfDirty = true;
   });
 
-  const shapeIds = ['cy-shape-square', 'cy-shape-circle'];
-  for (const [id, shape] of [['cy-shape-square', 'square'], ['cy-shape-circle', 'circle']]) {
-    $(id).addEventListener('click', () => { if (S.shape === shape) return; S.shape = shape; pressGroup(shapeIds, id); rebuildPlate({ keepFrequency: false }); });
+  const shapeIds = ['cy-shape-square', 'cy-shape-hexagon', 'cy-shape-circle'];
+  for (const [id, shape] of [['cy-shape-square', 'square'], ['cy-shape-hexagon', 'hexagon'], ['cy-shape-circle', 'circle']]) {
+    const btn = $(id);
+    if (btn) btn.addEventListener('click', () => { if (S.shape === shape) return; S.shape = shape; pressGroup(shapeIds, id); rebuildPlate({ keepFrequency: false }); });
   }
   matSel.addEventListener('change', () => {
     S.material = matSel.value;
@@ -1485,29 +2171,89 @@ function wire() {
   $('cy-speed-1').addEventListener('click', () => { S.speed = 1; pressGroup(speedIds, 'cy-speed-1'); });
   $('cy-speed-4').addEventListener('click', () => { S.speed = 4; pressGroup(speedIds, 'cy-speed-4'); });
   $('cy-resprinkle-btn').addEventListener('click', resetMedium);
-  $('cy-overlay').addEventListener('change', e => { S.overlay = e.target.checked; });
+
+  const ovIds = ['cy-ov-off', 'cy-ov-quiet', 'cy-ov-phase'];
+  for (const [id, mode] of [['cy-ov-off', 'off'], ['cy-ov-quiet', 'quiet'], ['cy-ov-phase', 'phase']]) {
+    const b = $(id);
+    if (b) b.addEventListener('click', () => { S.overlayMode = mode; pressGroup(ovIds, id); });
+  }
 
   $('cy-view-2d-btn').addEventListener('click', () => {
     S.view = '2d'; pressGroup(['cy-view-2d-btn', 'cy-view-3d-btn'], 'cy-view-2d-btn');
     canvas2d.hidden = false; $('cy-canvas3d').hidden = true; $('cy-3d-scale').hidden = true;
     $('cy-webgl-fallback').hidden = true;
+    const rst = $('cy-cam-reset'); if (rst) rst.hidden = true;
   });
   $('cy-view-3d-btn').addEventListener('click', () => {
     S.view = '3d'; pressGroup(['cy-view-2d-btn', 'cy-view-3d-btn'], 'cy-view-3d-btn');
     canvas2d.hidden = true; $('cy-canvas3d').hidden = false;
+    const probe = $('cy-probe-hud'); if (probe) probe.hidden = true;
+    const rst = $('cy-cam-reset'); if (rst) rst.hidden = false;
     init3D();
   });
 
-  canvas2d.addEventListener('click', e => {
-    if (S.drive !== 'bow') return;
+  const rstBtn = $('cy-cam-reset');
+  if (rstBtn) rstBtn.addEventListener('click', () => { if (three) three.resetCamera(); });
+  const saveBtn = $('cy-save-btn');
+  if (saveBtn) saveBtn.addEventListener('click', savePatternPNG);
+
+  // 2D smooth bow dragging & live local Γ / |w| probe
+  let bowDragging2D = false;
+  const setBowFrom2D = e => {
     const r = canvas2d.getBoundingClientRect();
     S.bow = { x: (e.clientX - r.left - layout.cx) / layout.half, y: (e.clientY - r.top - layout.cy) / layout.half };
-    snapBow(); renderModeList(); updateStatus();
+    snapBow(); updateStatus();
+  };
+  canvas2d.addEventListener('pointerdown', e => {
+    if (S.drive !== 'bow') return;
+    bowDragging2D = true;
+    if (canvas2d.setPointerCapture) canvas2d.setPointerCapture(e.pointerId);
+    setBowFrom2D(e);
   });
-  $('cy-frf').addEventListener('click', e => {
-    const c = $('cy-frf'), r = c.getBoundingClientRect();
-    if (c._xToF) { stopSweep(); setFrequency(c._xToF(e.clientX - r.left)); }
+  canvas2d.addEventListener('pointermove', e => {
+    if (bowDragging2D && S.drive === 'bow') setBowFrom2D(e);
+    const probe = $('cy-probe-hud');
+    if (!probe || !plate || !field) return;
+    const r = canvas2d.getBoundingClientRect();
+    const nx = (e.clientX - r.left - layout.cx) / layout.half;
+    const ny = (e.clientY - r.top - layout.cy) / layout.half;
+    if (!inOutline(nx, ny)) { probe.hidden = true; return; }
+    const smp = sampleField(field, nx, ny, {});
+    const omega = 2 * Math.PI * S.f;
+    const gLoc = omega * omega * smp.A / G;
+    const zone = gLoc < 1 ? 'Node (rest)' : peakA > 0 && smp.A > 0.75 * peakA ? 'Antinode' : 'Active';
+    probe.textContent = `Γ = ${gLoc >= 10 ? gLoc.toFixed(1) : gLoc.toFixed(2)} g · |w| = ${fmtLen(smp.A)} · ${zone}`;
+    probe.hidden = false;
   });
+  const endBow2D = () => {
+    if (!bowDragging2D) return;
+    bowDragging2D = false;
+    renderModeList();
+  };
+  canvas2d.addEventListener('pointerup', endBow2D);
+  canvas2d.addEventListener('pointercancel', endBow2D);
+  canvas2d.addEventListener('pointerleave', () => {
+    const probe = $('cy-probe-hud');
+    if (probe) probe.hidden = true;
+  });
+
+  // FRF interactive hover & peak-snap click
+  const frfEl = $('cy-frf');
+  frfEl.addEventListener('pointermove', e => {
+    if (!frfEl._xToF) return;
+    const r = frfEl.getBoundingClientRect();
+    const px = e.clientX - r.left;
+    frfHover = { px, f: frfEl._xToF(px) };
+  });
+  frfEl.addEventListener('pointerleave', () => { frfHover = null; });
+  frfEl.addEventListener('click', e => {
+    const r = frfEl.getBoundingClientRect();
+    const px = e.clientX - r.left;
+    const snap = !e.shiftKey && frfEl._snapPeakAt ? frfEl._snapPeakAt(px) : null;
+    if (snap) { stopSweep(); setFrequency(snap.f); }
+    else if (frfEl._xToF) { stopSweep(); setFrequency(frfEl._xToF(px)); }
+  });
+
   document.addEventListener('keydown', e => {
     if (e.target.closest && e.target.closest('input, textarea, select')) return;
     const sim = document.querySelector('.cy-sim-card');
@@ -1516,7 +2262,7 @@ function wire() {
     else if (e.key === 'PageUp' || e.key === 'PageDown') { jumpMode(e.key === 'PageUp' ? 1 : -1); e.preventDefault(); }
   });
 
-  // Controls | Modes | Guide tab switching inside #cy-lab
+  // Controls | Modes | Demos | Guide tab switching inside #cy-lab
   const tabBtns = document.querySelectorAll('.cy-tab-btn[data-pane]');
   const panes = document.querySelectorAll('.cy-pane');
   tabBtns.forEach(btn => {
@@ -1524,6 +2270,41 @@ function wire() {
       const targetId = btn.dataset.pane;
       tabBtns.forEach(b => b.setAttribute('aria-selected', b === btn ? 'true' : 'false'));
       panes.forEach(p => { p.hidden = p.id !== targetId; });
+    });
+  });
+
+  // Modes filter pills (All | Excitable ✓)
+  const filterBtns = document.querySelectorAll('.cy-mode-filter-btn[data-filter]');
+  filterBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      S.modeFilter = btn.dataset.filter;
+      filterBtns.forEach(b => {
+        const on = b === btn;
+        b.classList.toggle('active', on);
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+      renderModeList();
+    });
+  });
+
+  // Curated Demo cards
+  document.querySelectorAll('.cy-demo-card[data-demo]').forEach(card => {
+    card.addEventListener('click', () => {
+      const cfg = DEMOS[card.dataset.demo];
+      if (!cfg) return;
+      document.querySelectorAll('.cy-demo-card').forEach(c => c.classList.toggle('active', c === card));
+      applySetup(cfg);
+    });
+  });
+
+  // Experiment "Load setup in lab ↑" buttons
+  document.querySelectorAll('.cy-exp-load[data-cy-exp]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const cfg = EXP_SETUPS[+btn.dataset.cyExp];
+      if (!cfg) return;
+      applySetup(cfg);
+      const lab = $('cy-lab');
+      if (lab) lab.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
   });
 

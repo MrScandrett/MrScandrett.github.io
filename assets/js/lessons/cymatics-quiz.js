@@ -1,8 +1,18 @@
-/* Cymatics lesson quiz handlers & experiment notes persistence */
+/* Cymatics lesson quiz handlers, score counter & experiment notes persistence */
 (function () {
   'use strict';
 
   var NOTES_KEY = 'steam_cymatics_exp_notes_v1';
+  var solved = {};
+  var buttons = Array.prototype.slice.call(document.querySelectorAll('.cy-check-btn[data-cy-problem]'));
+  var scoreEl = document.getElementById('cy-quiz-score');
+
+  function updateScore() {
+    if (!scoreEl || !buttons.length) return;
+    var count = Object.keys(solved).filter(function (k) { return solved[k]; }).length;
+    scoreEl.textContent = count + ' / ' + buttons.length + ' solved';
+    scoreEl.classList.toggle('all-done', count === buttons.length);
+  }
 
   function checkProblem(btn) {
     var n = btn.dataset.cyProblem;
@@ -24,11 +34,14 @@
         fb.textContent = '✓ Correct!';
         fb.className = 'cy-feedback ok';
         if (hint) hint.style.display = 'none';
+        solved[n] = true;
       } else {
         fb.textContent = '✗ Try again.';
         fb.className = 'cy-feedback err';
         if (hint) hint.style.display = 'block';
+        delete solved[n];
       }
+      updateScore();
       return;
     }
 
@@ -37,15 +50,18 @@
         fb.textContent = '✓ Correct!';
         fb.className = 'cy-feedback ok';
         if (hint) hint.style.display = 'none';
+        solved[n] = true;
       } else {
         fb.textContent = '✗ Try again.';
         fb.className = 'cy-feedback err';
         if (hint) hint.style.display = 'block';
+        delete solved[n];
       }
+      updateScore();
     }
   }
 
-  document.querySelectorAll('.cy-check-btn[data-cy-problem]').forEach(function (btn) {
+  buttons.forEach(function (btn) {
     btn.addEventListener('click', function () { checkProblem(btn); });
     var n = btn.dataset.cyProblem;
     var input = document.getElementById('cyans-' + n);
@@ -58,8 +74,9 @@
       });
     }
   });
+  updateScore();
 
-  // Persist Experiment 1-7 reflection notes locally
+  // Persist Experiment reflection notes locally
   var areas = Array.prototype.slice.call(document.querySelectorAll('.cy-exp textarea'));
   if (areas.length) {
     var saved = {};
