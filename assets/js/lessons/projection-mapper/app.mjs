@@ -195,6 +195,8 @@ function start(root) {
     ctx.save();
     ctx.scale(w / 1920, h / 1080);
     ctx.fillStyle = '#08080a'; ctx.fillRect(0, 0, 1920, 1080);
+    if (back.kind === 'cyc') { drawCyc(ctx); ctx.restore(); return; }
+    if (back.kind === 'curtain') { drawCurtain(ctx); ctx.restore(); return; }
     const poly = (pts, fill, stroke) => {
       ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath();
       ctx.fillStyle = fill; ctx.fill();
@@ -1231,6 +1233,57 @@ function distToSegment(x, y, [ax, ay], [bx, by]) {
   const dx = bx - ax, dy = by - ay, l = dx * dx + dy * dy || 1;
   const t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / l));
   return Math.hypot(ax + t * dx - x, ay + t * dy - y);
+}
+
+/* Two more preview sets, drawn in 1920 × 1080 set units. The preview multiplies the
+ * projection by these colours, so their colour is the teaching point: a near-white cyc
+ * shows a look as designed, a red drape keeps the red and swallows blues and greens. */
+function drawCyc(ctx) {
+  // Muslin cyc, a little brighter up high, sweeping darker into the floor.
+  const g = ctx.createLinearGradient(0, 70, 0, 860);
+  g.addColorStop(0, '#dcd9d2'); g.addColorStop(0.55, '#ebe8e1'); g.addColorStop(1, '#c9c5bc');
+  ctx.fillStyle = g; ctx.fillRect(150, 70, 1620, 790);
+  // Faint seams where the muslin panels meet.
+  ctx.strokeStyle = 'rgba(0,0,0,0.05)'; ctx.lineWidth = 2;
+  for (let x = 150 + 405; x < 1770; x += 405) { ctx.beginPath(); ctx.moveTo(x, 70); ctx.lineTo(x, 860); ctx.stroke(); }
+  // Ground row: the low masking piece that hides the cyc's bottom lights.
+  ctx.fillStyle = '#141416'; ctx.fillRect(150, 830, 1620, 40);
+  // Stage floor.
+  const f = ctx.createLinearGradient(0, 870, 0, 1080);
+  f.addColorStop(0, '#2c2925'); f.addColorStop(1, '#3d3832');
+  ctx.fillStyle = f;
+  ctx.beginPath(); ctx.moveTo(150, 870); ctx.lineTo(1770, 870); ctx.lineTo(1920, 1080); ctx.lineTo(0, 1080); ctx.closePath(); ctx.fill();
+  // Black masking: border across the top, legs at each side.
+  ctx.fillStyle = '#060607';
+  ctx.fillRect(0, 0, 1920, 70); ctx.fillRect(0, 0, 150, 900); ctx.fillRect(1770, 0, 150, 900);
+}
+
+function drawCurtain(ctx) {
+  // Red velour main drape. The pile soaks up light, so even the fold crests stay darkish.
+  const folds = (y0, y1, x0, x1, width, crest, trough) => {
+    const g = ctx.createLinearGradient(x0, 0, x1, 0);
+    const n = Math.round((x1 - x0) / width);
+    for (let i = 0; i <= n * 2; i++) g.addColorStop(i / (n * 2), i % 2 ? crest : trough);
+    ctx.fillStyle = g; ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
+  };
+  folds(0, 960, 0, 1920, 120, '#8e141f', '#3c060b');
+  // The hem gathers a little where it meets the floor.
+  ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(0, 940, 1920, 20);
+  // Grand valance across the top, scalloped along its bottom edge.
+  ctx.save();
+  ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(1920, 0); ctx.lineTo(1920, 160);
+  for (let x = 1920; x >= 0; x -= 160) ctx.quadraticCurveTo(x - 80, 210, x - 160, 160);
+  ctx.closePath(); ctx.clip();
+  folds(0, 220, 0, 1920, 80, '#9a1824', '#4a0810');
+  ctx.restore();
+  ctx.strokeStyle = 'rgba(214,170,80,0.55)'; ctx.lineWidth = 6;   // gold trim
+  ctx.beginPath(); ctx.moveTo(1920, 160);
+  for (let x = 1920; x >= 0; x -= 160) ctx.quadraticCurveTo(x - 80, 210, x - 160, 160);
+  ctx.stroke();
+  // Apron floor in front of the curtain.
+  const f = ctx.createLinearGradient(0, 960, 0, 1080);
+  f.addColorStop(0, '#2a2622'); f.addColorStop(1, '#3d3832');
+  ctx.fillStyle = f; ctx.fillRect(0, 960, 1920, 120);
 }
 
 /* The practice show: five surfaces pinned to the drawn set, six cues. */
