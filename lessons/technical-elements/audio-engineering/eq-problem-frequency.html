@@ -50,8 +50,28 @@
       </div>
 
       <div class="te-wb-primary" data-creation-primary>
-        <div class="te-wb-split">
-          <div class="te-wb-stage">
+        <div class="te-wb-split eq-split">
+          <div class="te-wb-stage eq-scope-deck">
+            <div class="te-spectrum" id="spectrum" role="img" aria-label="Animated real-time audio spectrum showing the selected equalizer response. Drag the curve node to adjust frequency and gain, or scroll wheel to adjust Q.">
+              <span class="eq-scope-tag" id="eq-scope-tag" aria-hidden="true">RTA + EQ · DRAG NODE · WHEEL Q</span>
+              <div class="eq-db-axis" aria-hidden="true"><span>+12</span><span>0</span><span>−12</span></div>
+              <svg class="eq-response-overlay" id="eq-response-overlay" viewBox="0 0 1000 180" preserveAspectRatio="none" aria-hidden="true">
+                <line class="eq-grid-line" x1="0" y1="64" x2="1000" y2="64"></line>
+                <line class="eq-zero-line" x1="0" y1="90" x2="1000" y2="90"></line>
+                <line class="eq-grid-line" x1="0" y1="116" x2="1000" y2="116"></line>
+                <line class="eq-dyn-thresh-line" id="eq-dyn-thresh-line" x1="0" y1="90" x2="1000" y2="90" hidden></line>
+                <path class="eq-cut-fill" id="eq-curve-fill"></path>
+                <path class="eq-response-glow" id="eq-curve-glow"></path>
+                <path class="eq-response-line" id="eq-curve"></path>
+                <line class="eq-frequency-marker" id="eq-frequency-marker" x1="500" y1="12" x2="500" y2="168"></line>
+                <g id="eq-curve-node" class="eq-curve-node" transform="translate(500 90)">
+                  <circle class="eq-node-halo" r="13"></circle>
+                  <circle class="eq-node-core" r="6"></circle>
+                </g>
+              </svg>
+              <div class="eq-spectrum-axis" aria-hidden="true"><span>20 Hz</span><span>100</span><span>1k</span><span>10k</span><span>20 kHz</span></div>
+            </div>
+
             <div class="eq-mix-player">
               <div class="eq-player-now"><span class="eq-player-light" aria-hidden="true"></span><div><small>STREAM THROUGH HARDWARE EQ</small><strong id="mix-track-title">“Hush, hush, not a word” / “Softly sighing to the river”</strong><span id="mix-track-detail">Orchestra · soloists · chorus · 1921 recording</span></div><time id="mix-time" aria-live="off">0:00 / 3:59</time></div>
               <label class="eq-track-select" for="example-track"><span>Track</span><select id="example-track"><option value="orchestra">Orchestral cast · 3:59</option><option value="dialogue">Act II dialogue · 45:12</option></select></label>
@@ -60,64 +80,145 @@
             </div>
             <p class="eq-stream-note" id="eq-stream-note" hidden></p>
 
-            <div class="te-spectrum" id="spectrum" role="img" aria-label="Animated real-time audio spectrum showing the selected equalizer response">
-              <svg class="eq-response-overlay" viewBox="0 0 1000 180" preserveAspectRatio="none" aria-hidden="true"><line class="eq-zero-line" x1="0" y1="90" x2="1000" y2="90"></line><path class="eq-cut-fill" id="eq-curve-fill"></path><path class="eq-response-line" id="eq-curve"></path><line class="eq-frequency-marker" id="eq-frequency-marker" x1="500" y1="12" x2="500" y2="168"></line></svg>
-              <div class="eq-spectrum-axis" aria-hidden="true"><span>20 Hz</span><span>100</span><span>1k</span><span>10k</span><span>20 kHz</span></div>
-            </div>
-
-            <div class="eq-filter-status" aria-live="polite" style="margin-top:0.35rem;">
-              <span><small>SHAPE</small><strong id="filter-shape">Bell</strong></span>
-              <span><small>WIDTH</small><strong id="filter-width">Q 2.5</strong></span>
-              <span><small>ACTION</small><strong id="filter-action">Flat · 0 dB</strong></span>
-              <span><small>HPF</small><strong id="filter-hpf">20 Hz</strong></span>
-            </div>
-
-            <div class="te-stat-grid" style="margin-top:0.35rem;">
-              <div class="te-stat" style="padding:0.38rem 0.5rem;"><span>Problem</span><strong id="problem-label">—</strong></div>
-              <div class="te-stat" style="padding:0.38rem 0.5rem;"><span>Your setting</span><strong id="correction-label">—</strong></div>
-              <div class="te-stat" style="padding:0.38rem 0.5rem;"><span>Match score</span><strong id="match-score">—</strong></div>
-            </div>
-
             <div class="eq-local-bar">
               <button type="button" class="te-button audio-toggle" id="eq-local-loop-btn" aria-pressed="false" title="Play a continuous vocal+noise problem loop so you can sweep Frequency &amp; Q in real time">▶ Live Sweep Loop</button>
               <button type="button" class="te-button" id="hear-before">▶ Problem Tone</button>
               <button type="button" class="te-button" id="hear-after">▶ Corrected Tone</button>
               <button type="button" class="te-button primary" id="new-problem">New Hidden Problem</button>
             </div>
-            <div class="te-readout" id="eq-readout" aria-live="polite" style="margin-top:0.35rem;min-height:46px;padding:0.48rem 0.65rem;font-size:0.77rem;"></div>
+
+            <div class="eq-filter-status" aria-live="polite">
+              <span><small>SHAPE</small><strong id="filter-shape">Bell</strong></span>
+              <span><small>WIDTH</small><strong id="filter-width">Q 2.5</strong></span>
+              <span><small>ACTION</small><strong id="filter-action">Flat · 0 dB</strong></span>
+              <span><small>HPF</small><strong id="filter-hpf">20 Hz</strong></span>
+            </div>
+
+            <div class="te-stat-grid eq-stats">
+              <div class="te-stat"><span>Problem</span><strong id="problem-label">—</strong></div>
+              <div class="te-stat"><span>Your setting</span><strong id="correction-label">—</strong></div>
+              <div class="te-stat"><span>Match score</span><strong id="match-score">—</strong></div>
+            </div>
+
+            <div class="te-readout eq-readout" id="eq-readout" aria-live="polite"></div>
           </div>
 
-          <section class="te-card eq-hardware" id="eq-hardware" data-eq-type="parametric" aria-label="Hardware equalizer controls">
+          <section class="eq-hardware" id="eq-hardware" data-eq-type="parametric" aria-label="Hardware equalizer controls">
             <div class="eq-rack-screw top-left" aria-hidden="true"></div><div class="eq-rack-screw top-right" aria-hidden="true"></div><div class="eq-rack-screw bottom-left" aria-hidden="true"></div><div class="eq-rack-screw bottom-right" aria-hidden="true"></div>
             <div class="eq-hardware-header">
               <div class="eq-hardware-brand"><span>Scandrett Audio Lab</span><strong id="eq-model-name">PQ-3 Precision</strong><small id="eq-model-format">1U PARAMETRIC EQUALIZER</small></div>
-              <div class="eq-meter-wrap"><span>OUTPUT</span><div class="eq-led-meter" id="eq-led-meter" aria-label="Output level meter"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><small>−30&nbsp;&nbsp;−12&nbsp;&nbsp;0&nbsp;&nbsp;+3</small></div>
-              <div style="display:flex;gap:0.35rem;align-items:center;">
-                <button class="te-button" id="eq-reset-btn" type="button" style="padding:0.22rem 0.52rem;font-size:0.65rem;">Flat</button>
-                <button class="eq-bypass-switch" id="eq-bypass" type="button" aria-pressed="false"><i aria-hidden="true"></i><span>EQ IN</span></button>
+              <div class="eq-source-wrap">
+                <label for="source">PROBLEM</label>
+                <select id="source"><option value="hidden">Hidden challenge</option><option value="rumble">Rumble (55 Hz)</option><option value="mud">Mud (240 Hz)</option><option value="boxy">Boxiness (520 Hz)</option><option value="nasal">Nasal (1.2 kHz)</option><option value="harsh">Harshness (3.8 kHz)</option><option value="hiss">Hiss (9 kHz)</option></select>
+              </div>
+              <div class="eq-head-actions">
+                <button class="eq-flat-btn" id="eq-reset-btn" type="button" title="Reset all EQ controls to flat">FLAT</button>
+                <button class="eq-bypass-toggle" id="eq-bypass" type="button" aria-pressed="false" title="Toggle hardware EQ bypass">
+                  <span class="eq-jewel" aria-hidden="true"></span>
+                  <span class="eq-toggle-bat" aria-hidden="true"></span>
+                  <span class="eq-toggle-text" id="eq-bypass-label">IN</span>
+                </button>
               </div>
             </div>
-            <div class="te-controls">
-              <div class="te-control" style="grid-column:span 1;"><label for="eq-type">EQ type</label><select id="eq-type"><option value="parametric">Parametric EQ</option><option value="semi">Semi-parametric EQ</option><option value="graphic">Graphic EQ</option><option value="shelf">Shelving EQ</option><option value="dynamic">Dynamic EQ</option><option value="linear">Linear-phase EQ</option><option value="passive">Passive EQ</option></select></div>
-              <div class="te-control" style="grid-column:span 2;"><label for="source">Problem source</label><select id="source"><option value="hidden">Hidden challenge</option><option value="rumble">Rumble (55 Hz)</option><option value="mud">Mud (240 Hz)</option><option value="boxy">Boxiness (520 Hz)</option><option value="nasal">Nasal (1.2 kHz)</option><option value="harsh">Harshness (3.8 kHz)</option><option value="hiss">Hiss (9 kHz)</option></select></div>
-              <div class="te-control" id="frequency-control"><label for="frequency"><span id="frequency-label">Freq</span> <output id="frequency-out"></output></label><input id="frequency" type="range" min="0" max="1000" value="500" /></div>
-              <div class="te-control" id="gain-control"><label for="gain"><span id="gain-label">Gain</span> <output id="gain-out"></output></label><input id="gain" type="range" min="-15" max="12" value="0" step="0.5" /></div>
-              <div class="te-control" id="q-control"><label for="q">Q <output id="q-out"></output></label><input id="q" type="range" min="1" max="100" value="25" /></div>
-              <div class="te-control" id="shelf-control" hidden><label for="shelf-direction">Shelf</label><select id="shelf-direction"><option value="highshelf">High shelf</option><option value="lowshelf">Low shelf</option></select></div>
-              <div class="te-control" id="threshold-control" hidden><label for="threshold">Thresh <output id="threshold-out"></output></label><input id="threshold" type="range" min="-48" max="-6" value="-24" step="1" /></div>
-              <div class="te-control" id="graphic-control" hidden><span class="eq-control-title">8-Band Graphic Faders</span><div class="eq-graphic" id="graphic-sliders">
+
+            <div class="eq-arch-rail" role="group" aria-label="Equalizer architecture">
+              <button class="eq-arch-btn" type="button" data-eq-select="parametric" aria-pressed="true">Parametric</button>
+              <button class="eq-arch-btn" type="button" data-eq-select="semi" aria-pressed="false">Semi-Para</button>
+              <button class="eq-arch-btn" type="button" data-eq-select="graphic" aria-pressed="false">Graphic</button>
+              <button class="eq-arch-btn" type="button" data-eq-select="shelf" aria-pressed="false">Shelving</button>
+              <button class="eq-arch-btn" type="button" data-eq-select="dynamic" aria-pressed="false">Dynamic</button>
+              <button class="eq-arch-btn" type="button" data-eq-select="linear" aria-pressed="false">Linear-Ph</button>
+              <button class="eq-arch-btn" type="button" data-eq-select="passive" aria-pressed="false">Passive</button>
+            </div>
+
+            <div class="eq-rack-bay">
+              <div class="eq-vu-housing">
+                <div class="eq-vu-window">
+                  <svg id="eq-vu-svg" viewBox="0 0 210 88" aria-hidden="true">
+                    <defs>
+                      <radialGradient id="eq-vu-glow" cx="50%" cy="18%" r="72%">
+                        <stop offset="0%" stop-color="#fff4d4" />
+                        <stop offset="56%" stop-color="#f0d594" />
+                        <stop offset="100%" stop-color="#c9a056" />
+                      </radialGradient>
+                    </defs>
+                    <rect x="0" y="0" width="210" height="88" fill="url(#eq-vu-glow)" />
+                    <path class="eq-vu-arc" d="M 60.8 37.0 A 66 66 0 0 1 121.0 22.0" />
+                    <path class="eq-vu-arc-red" d="M 121.0 22.0 A 66 66 0 0 1 145.6 34.0" />
+                    <line class="eq-vu-tick" x1="65.5" y1="42.2" x2="60.2" y2="36.2" />
+                    <line class="eq-vu-tick" x1="81.0" y1="32.1" x2="77.7" y2="24.8" />
+                    <line class="eq-vu-tick" x1="90.7" y1="28.8" x2="88.8" y2="21.0" />
+                    <line class="eq-vu-tick" x1="99.9" y1="27.2" x2="99.2" y2="19.3" />
+                    <line class="eq-vu-tick" x1="109.1" y1="27.1" x2="109.7" y2="19.2" />
+                    <line class="eq-vu-tick" x1="119.3" y1="28.8" x2="121.2" y2="21.0" />
+                    <line class="eq-vu-tick eq-vu-red" x1="131.8" y1="33.4" x2="135.4" y2="26.3" />
+                    <line class="eq-vu-tick eq-vu-red" x1="141.3" y1="39.5" x2="146.3" y2="33.2" />
+                    <text x="54" y="31" text-anchor="end">-20</text>
+                    <text x="73" y="19" text-anchor="end">-10</text>
+                    <text x="87" y="13" text-anchor="middle">-7</text>
+                    <text x="99" y="11" text-anchor="middle">-5</text>
+                    <text x="111" y="11" text-anchor="middle">-3</text>
+                    <text x="124" y="14" text-anchor="start">0</text>
+                    <text class="eq-vu-red-txt" x="139" y="20" text-anchor="start">+2</text>
+                    <text class="eq-vu-red-txt" x="151" y="29" text-anchor="start">+3</text>
+                    <text class="eq-vu-label" x="105" y="50" text-anchor="middle">VU LEVEL (dB)</text>
+                    <line id="eq-vu-peak-pin" class="eq-vu-peak-pin" x1="105" y1="86" x2="105" y2="17" />
+                    <line id="eq-vu-needle" class="eq-vu-needle" x1="105" y1="86" x2="105" y2="13" />
+                    <path class="eq-vu-cap" d="M 88 88 A 17 17 0 0 1 122 88 Z" />
+                  </svg>
+                </div>
+                <div class="eq-vu-foot">
+                  <div class="eq-vu-modes" role="group" aria-label="VU meter source">
+                    <button class="eq-meter-btn" type="button" data-vu-mode="in" aria-pressed="false">IN</button>
+                    <button class="eq-meter-btn" type="button" data-vu-mode="out" aria-pressed="true">OUT</button>
+                  </div>
+                  <span class="eq-vu-num" id="eq-vu-num">−8.0 VU</span>
+                  <div class="eq-meter-leds">
+                    <span class="eq-dyn-led" id="eq-dyn-led" title="Dynamic band trigger indicator" aria-hidden="true"></span>
+                    <span class="eq-clip-led" id="eq-clip-led" title="Output clip indicator" aria-hidden="true"></span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="eq-switch-bay">
+                <span class="eq-switch-title">CHANNEL TOOLS</span>
+                <div class="eq-tool-grid">
+                  <button class="eq-tool-btn" id="eq-solo-btn" type="button" aria-pressed="false" title="Audition only the targeted Freq/Q bandpass slice"><i></i><span>SOLO BAND</span></button>
+                  <button class="eq-tool-btn" id="eq-invert-btn" type="button" title="Flip Gain boost into cut (sweep-and-cut)"><span>± INVERT</span></button>
+                  <button class="eq-tool-btn" id="eq-hpf-snap-btn" type="button" aria-pressed="false" title="Toggle 80 Hz rumble high-pass filter"><i></i><span>80 Hz HPF</span></button>
+                  <button class="eq-tool-btn" id="eq-auto-trim-btn" type="button" title="Match processed output loudness to bypassed signal"><span>AUTO TRIM</span></button>
+                </div>
+              </div>
+            </div>
+
+            <div class="te-controls eq-knob-grid">
+              <div class="te-control" id="frequency-control" data-knob-min="20 Hz" data-knob-max="20 kHz" data-knob-def="500"><label for="frequency"><span id="frequency-label">Center frequency</span> <output id="frequency-out"></output></label><input id="frequency" type="range" min="0" max="1000" value="500" /></div>
+              <div class="te-control" id="gain-control" data-knob-min="−15" data-knob-max="+12" data-knob-def="0" data-knob-bipolar="true"><label for="gain"><span id="gain-label">Gain</span> <output id="gain-out"></output></label><input id="gain" type="range" min="-15" max="12" value="0" step="0.5" /></div>
+              <div class="te-control" id="q-control" data-knob-min="0.1" data-knob-max="10" data-knob-def="25"><label for="q">Q <output id="q-out"></output></label><input id="q" type="range" min="1" max="100" value="25" /></div>
+              <div class="te-control" id="threshold-control" data-knob-min="−48" data-knob-max="−6" data-knob-def="-24" hidden><label for="threshold">Thresh <output id="threshold-out"></output></label><input id="threshold" type="range" min="-48" max="-6" value="-24" step="1" /></div>
+              <div class="te-control eq-shelf-ctl" id="shelf-control" hidden>
+                <span class="eq-control-title">SHELF MODE</span>
+                <div class="eq-shelf-rocker" role="group" aria-label="Shelf direction">
+                  <button type="button" class="eq-shelf-btn" data-shelf="lowshelf" aria-pressed="false">Low Shelf</button>
+                  <button type="button" class="eq-shelf-btn" data-shelf="highshelf" aria-pressed="true">High Shelf</button>
+                </div>
+              </div>
+              <div class="te-control" id="hpf-control" data-knob-min="20 Hz" data-knob-max="250" data-knob-def="20"><label for="hpf">HPF <output id="hpf-out"></output></label><input id="hpf" type="range" min="20" max="250" value="20" /></div>
+              <div class="te-control" id="trim-control" data-knob-min="−12" data-knob-max="+12" data-knob-def="0" data-knob-bipolar="true"><label for="trim">Out Trim <output id="trim-out"></output></label><input id="trim" type="range" min="-12" max="12" value="0" step="0.5" /></div>
+              <div class="te-control" id="graphic-control" hidden><span class="eq-control-title">8-Band Graphic Faders (dB)</span><div class="eq-graphic" id="graphic-sliders">
                 <label><output>0</output><input type="range" min="-12" max="12" value="0" step="1" data-hz="63"><span>63</span></label><label><output>0</output><input type="range" min="-12" max="12" value="0" step="1" data-hz="125"><span>125</span></label><label><output>0</output><input type="range" min="-12" max="12" value="0" step="1" data-hz="250"><span>250</span></label><label><output>0</output><input type="range" min="-12" max="12" value="0" step="1" data-hz="500"><span>500</span></label><label><output>0</output><input type="range" min="-12" max="12" value="0" step="1" data-hz="1000"><span>1k</span></label><label><output>0</output><input type="range" min="-12" max="12" value="0" step="1" data-hz="2000"><span>2k</span></label><label><output>0</output><input type="range" min="-12" max="12" value="0" step="1" data-hz="4000"><span>4k</span></label><label><output>0</output><input type="range" min="-12" max="12" value="0" step="1" data-hz="8000"><span>8k</span></label>
               </div></div>
-              <div class="te-control" id="hpf-control"><label for="hpf">HPF <output id="hpf-out"></output></label><input id="hpf" type="range" min="20" max="250" value="20" /></div>
-              <div class="te-control" id="trim-control"><label for="trim">Out Trim <output id="trim-out"></output></label><input id="trim" type="range" min="-12" max="12" value="0" step="0.5" /></div>
             </div>
-            <div class="eq-type-intro" style="margin:0.55rem 0 0;padding:0.55rem 0.7rem;">
-              <span class="te-kicker" id="eq-family">Core equalizer</span>
-              <h2 id="eq-type-name" style="margin:0.12rem 0 0.2rem;font-size:0.95rem;">Parametric EQ</h2>
-              <p id="eq-type-description" style="font-size:0.75rem;"></p>
-              <div class="eq-type-facts" style="margin-top:0.35rem;"><span id="eq-type-controls"></span><span id="eq-type-use"></span></div>
+
+            <div class="eq-type-intro eq-spec-strip">
+              <div class="eq-spec-head">
+                <span class="te-kicker" id="eq-family">Core equalizer</span>
+                <h2 id="eq-type-name">Parametric EQ</h2>
+                <div class="eq-type-facts"><span id="eq-type-controls"></span><span id="eq-type-use"></span></div>
+              </div>
+              <p id="eq-type-description"></p>
             </div>
-            <div class="eq-rack-footer"><span>INPUT</span><b>●</b><span>TRANSFORMER BALANCED</span><b>●</b><span>OUTPUT</span></div>
+            <div class="eq-rack-footer"><span>INPUT</span><b>●</b><span>DRAG KNOBS · SHIFT FINE · DBL-CLICK DETENT</span><b>●</b><span>OUTPUT</span></div>
           </section>
         </div>
       </div>

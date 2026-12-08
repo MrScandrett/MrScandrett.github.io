@@ -1,4 +1,4 @@
-/* Audio Equalizers: Choose, Hear, and Shape — DSP engine, live sweep loop & scoring */
+/* Audio Equalizers: Choose, Hear, and Shape — Analog Outboard UX, DSP Engine & Scoring */
 (function () {
   'use strict';
 
@@ -7,6 +7,7 @@
   var spectrum = $('spectrum');
   if (!spectrum) return;
 
+  var REDUCED_MOTION = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var bandEls = [];
   for (var bi = 0; bi < bands; bi++) {
     var b = document.createElement('span');
@@ -25,13 +26,13 @@
   };
 
   var typeInfo = {
-    parametric: { name: 'Parametric EQ', model: 'PQ-3 Precision', format: '1U PARAMETRIC EQUALIZER', family: 'Core equalizer', controls: 'Frequency · gain · Q · trim', use: 'Best for surgical problem solving', description: 'Move the center frequency, boost or cut, set Q width, and match loudness with Output Trim.' },
-    semi:       { name: 'Semi-Parametric EQ', model: 'Sweep-Mid 212', format: 'CONSOLE CHANNEL EQUALIZER', family: 'Core equalizer', controls: 'Frequency · gain · fixed Q 1.2', use: 'Best for fast channel shaping', description: 'Frequency and gain sweep freely, while Q stays fixed at 1.2—fast on stage, less surgical on tight rings.' },
-    graphic:    { name: 'Graphic EQ', model: 'GE-8 Room Curve', format: '8-BAND GRAPHIC EQUALIZER', family: 'Core equalizer', controls: 'Eight fixed octave faders', use: 'Best for room & monitor ring-out', description: 'Eight fixed-frequency vertical faders whose tops visually draw the tonal curve.' },
-    shelf:      { name: 'Shelving EQ', model: 'Tone Shelf S2', format: 'DUAL SHELVING EQUALIZER', family: 'Specialized equalizer', controls: 'Corner · gain · high/low', use: 'Best for broad bass or air', description: 'Lifts or lowers all frequencies past a corner frequency rather than carving a narrow notch.' },
-    dynamic:    { name: 'Dynamic EQ', model: 'DYN-EQ 4', format: 'LEVEL-DEPENDENT EQUALIZER', family: 'Advanced equalizer', controls: 'Freq · max cut · Q · threshold', use: 'Best for intermittent harshness', description: 'Watches energy inside the selected frequency band and cuts only when that band crosses Threshold.' },
-    linear:     { name: 'Linear-Phase EQ', model: 'PhaseLine FIR', format: 'DIGITAL MASTERING EQUALIZER', family: 'Advanced equalizer', controls: 'Frequency · gain · Q · phase lock', use: 'Best for mastering & parallel blends', description: 'Preserves phase relationships across frequencies at the cost of look-ahead latency and possible pre-ringing.' },
-    passive:    { name: 'Passive EQ', model: 'Program EQ P1', format: 'PASSIVE PROGRAM EQUALIZER', family: 'Specialized equalizer', controls: 'Broad musical bell (Q 0.65)', use: 'Best for smooth tonal weight', description: 'Passive RC/inductor networks yield wide, gentle musical curves paired with a makeup amplifier.' }
+    parametric: { name: 'Parametric EQ', model: 'PQ-3 Precision', format: '1U PARAMETRIC EQUALIZER', family: 'Core equalizer', controls: 'Freq · Gain · Q · Trim', use: 'Surgical problem solving', description: 'Sweep center frequency, boost or cut, dial Q bandwidth, and match loudness with Output Trim.' },
+    semi:       { name: 'Semi-Parametric EQ', model: 'Sweep-Mid 212', format: 'CONSOLE CHANNEL EQUALIZER', family: 'Core equalizer', controls: 'Freq · Gain · Fixed Q 1.2', use: 'Fast channel shaping', description: 'Frequency and gain sweep freely while Q stays fixed at 1.2—fast on a console, broader on tight rings.' },
+    graphic:    { name: 'Graphic EQ', model: 'GE-8 Room Curve', format: '8-BAND GRAPHIC EQUALIZER', family: 'Core equalizer', controls: '8 fixed octave faders', use: 'Room & monitor ring-out', description: 'Eight fixed-frequency vertical faders whose caps visually draw the tonal response curve.' },
+    shelf:      { name: 'Shelving EQ', model: 'Tone Shelf S2', format: 'DUAL SHELVING EQUALIZER', family: 'Specialized equalizer', controls: 'Corner · Gain · Low/High', use: 'Broad bass or air', description: 'Lifts or lowers all frequencies past a corner frequency rather than carving a narrow notch.' },
+    dynamic:    { name: 'Dynamic EQ', model: 'DYN-EQ 4', format: 'LEVEL-DEPENDENT EQUALIZER', family: 'Advanced equalizer', controls: 'Freq · Max Cut · Q · Thresh', use: 'Intermittent harshness', description: 'Monitors energy inside the selected band and engages gain reduction only above Threshold.' },
+    linear:     { name: 'Linear-Phase EQ', model: 'PhaseLine FIR', format: 'DIGITAL MASTERING EQUALIZER', family: 'Advanced equalizer', controls: 'Freq · Gain · Q · Phase Lock', use: 'Mastering & parallel blends', description: 'Preserves phase alignment across frequencies at the cost of look-ahead latency and pre-ringing.' },
+    passive:    { name: 'Passive EQ', model: 'Program EQ P1', format: 'PASSIVE TUBE PROGRAM EQ', family: 'Specialized equalizer', controls: 'Broad bell (Q 0.65) · Tube stage', use: 'Smooth program weight', description: 'Passive RC/inductor networks yield wide, musical curves paired with a warm makeup gain stage.' }
   };
 
   var mixTracks = {
@@ -51,118 +52,370 @@
     }
   };
 
-  var graphicInputs = Array.prototype.slice.call(document.querySelectorAll('#graphic-sliders input'));
+  var hardware = $('eq-hardware');
+  var archButtons = Array.prototype.slice.call(document.querySelectorAll('.eq-arch-btn[data-eq-select]'));
+  var shelfButtons = Array.prototype.slice.call(document.querySelectorAll('.eq-shelf-btn[data-shelf]'));
+  var meterButtons = Array.prototype.slice.call(document.querySelectorAll('.eq-meter-btn[data-vu-mode]'));
+  var graphicInputs = Array.prototype.slice.call(document.querySelectorAll('#graphic-sliders input[type="range"]'));
   var graphicHz = graphicInputs.map(function (input) { return Number(input.dataset.hz); });
+
   var current = 'mud';
+  var currentType = 'parametric';
+  var currentShelf = 'highshelf';
+  var vuMode = 'out';
+  var bypassed = false;
+  var soloBand = false;
+  var dynamicActive = false;
+
   var displayHeights = new Array(bands).fill(20);
   var lastFrame = 0;
-  var bypassed = false;
-  var dynamicActive = false;
-  var eqState = { type: 'parametric', targetI: 0, chosenI: 0, width: 1, gain: 0, trim: 0, hpfI: 0, threshold: -24, shelf: 'highshelf', graphicGains: new Array(8).fill(0) };
+  var eqState = { type: 'parametric', targetI: 0, chosenPos: 23.5, chosenI: 24, width: 1, gain: 0, trim: 0, hpfI: 0, threshold: -24, shelf: 'highshelf', graphicGains: new Array(8).fill(0) };
 
   var audioCtx = null, preEqSum = null, problemInjectFilter = null;
-  var hpfFilter = null, peakFilter = null, graphicFilters = [], trimGain = null, masterLimiter = null;
-  var postAnalyser = null, scBandpass = null, scAnalyser = null, activeAudio = null;
+  var hpfFilter = null, peakFilter = null, graphicFilters = [], passiveShaper = null;
+  var eqWetGain = null, soloTapGain = null, trimGain = null, masterLimiter = null;
+  var preAnalyser = null, postAnalyser = null, scBandpass = null, scAnalyser = null, activeAudio = null;
   var localLoopOn = false, localSourceGain = null;
+  var linearCurve = null, passiveWarmCurve = null;
   var analyzerData = new Uint8Array(1024);
+  var meterTimeData = new Float32Array(1024);
   var scTimeData = new Float32Array(1024);
   var connectedAudio = new WeakSet();
-  var meterLEDs = Array.prototype.slice.call($('eq-led-meter').children);
+
+  var vuLevelSmoothed = -8;
+  var vuPeakVal = -8;
+  var responseOverlay = $('eq-response-overlay');
   var responseCurve = $('eq-curve');
+  var responseGlow = $('eq-curve-glow');
   var responseFill = $('eq-curve-fill');
   var frequencyMarker = $('eq-frequency-marker');
+  var curveNode = $('eq-curve-node');
+  var dynThreshLine = $('eq-dyn-thresh-line');
+  var scopeTag = $('eq-scope-tag');
+  var vuNeedle = $('eq-vu-needle');
+  var vuPeakPin = $('eq-vu-peak-pin');
+  var vuNumEl = $('eq-vu-num');
+  var clipLed = $('eq-clip-led');
+  var dynLed = $('eq-dyn-led');
 
   function sliderHz(v) { return Math.round(20 * Math.pow(1000, v / 1000)); }
-  function indexFor(f) { return Math.max(0, Math.min(bands - 1, Math.round(Math.log(f / 20) / Math.log(1000) * (bands - 1)))); }
+  function posFor(f) { return Math.max(0, Math.min(bands - 1, Math.log(f / 20) / Math.log(1000) * (bands - 1))); }
+  function indexFor(f) { return Math.round(posFor(f)); }
   function hzLabel(f) { return f >= 1000 ? (f / 1000).toFixed(f % 1000 ? 1 : 0) + ' kHz' : f + ' Hz'; }
   function timeLabel(sec) {
     if (!Number.isFinite(sec)) return '0:00';
     var whole = Math.max(0, Math.floor(sec));
     return Math.floor(whole / 60) + ':' + String(whole % 60).padStart(2, '0');
   }
+  function clamp(v, mn, mx) { return Math.max(mn, Math.min(mx, v)); }
 
-  function syncKnob(input) {
-    var min = Number(input.min), max = Number(input.max);
-    var ratio = (Number(input.value) - min) / (max - min);
-    var knob = input.nextElementSibling;
-    if (knob && knob.classList.contains('eq-knob')) {
-      knob.style.setProperty('--angle', (-135 + ratio * 270) + 'deg');
+  function makeWaveCurve(fn) {
+    var len = 513;
+    var c = new Float32Array(len);
+    for (var i = 0; i < len; i++) {
+      var x = (i * 2) / (len - 1) - 1;
+      c[i] = fn(x);
     }
+    return c;
   }
 
-  function makeRotary(id, minLabel, maxLabel, defaultVal) {
-    var input = $(id), control = input.parentElement, label = control.querySelector('label'), output = label.querySelector('output');
-    var knob = document.createElement('span'), scale = document.createElement('span');
-    control.classList.add('eq-rotary-control');
-    knob.className = 'eq-knob';
-    knob.setAttribute('aria-hidden', 'true');
-    scale.className = 'eq-rotary-scale';
-    scale.innerHTML = '<span>' + minLabel + '</span><span>' + maxLabel + '</span>';
-    label.removeChild(output);
-    input.after(knob);
-    control.append(output, scale);
-    input.dataset.defaultVal = String(defaultVal);
+  function playRelayClick() {
+    if (!audioCtx || audioCtx.state !== 'running' || REDUCED_MOTION) return;
+    try {
+      var now = audioCtx.currentTime;
+      var len = Math.floor(audioCtx.sampleRate * 0.008);
+      var buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+      var data = buf.getChannelData(0);
+      for (var i = 0; i < len; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.25));
+      }
+      var src = audioCtx.createBufferSource();
+      src.buffer = buf;
+      var bp = audioCtx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.value = 1650;
+      bp.Q.value = 1.6;
+      var g = audioCtx.createGain();
+      g.gain.setValueAtTime(0.032, now);
+      src.connect(bp).connect(g).connect(audioCtx.destination);
+      src.start(now);
+    } catch (_) {}
+  }
 
-    // Smooth vertical+horizontal drag interaction while preserving <input type="range"> accessibility
-    var dragState = null;
+  // ── Stationary SVG Faceplate Rotary Knobs ────────────────────────────────
+  var KNOB_R = 21.5;
+  var KNOB_ARC_LEN = 2 * Math.PI * KNOB_R * (270 / 360);
+  var knobSyncers = {};
+
+  function polarPt(deg, r) {
+    var rad = (deg - 90) * Math.PI / 180;
+    return [26 + r * Math.cos(rad), 26 + r * Math.sin(rad)];
+  }
+
+  function arcPath(degStart, degEnd, r) {
+    var p1 = polarPt(degStart, r);
+    var p2 = polarPt(degEnd, r);
+    var large = Math.abs(degEnd - degStart) > 180 ? 1 : 0;
+    return 'M ' + p1[0].toFixed(2) + ' ' + p1[1].toFixed(2) + ' A ' + r + ' ' + r + ' 0 ' + large + ' 1 ' + p2[0].toFixed(2) + ' ' + p2[1].toFixed(2);
+  }
+
+  function initKnob(ctl) {
+    var input = ctl.querySelector('input[type="range"]');
+    var label = ctl.querySelector('label');
+    var output = label ? label.querySelector('output') : null;
+    if (!input || !label) return;
+
+    var minTxt = ctl.dataset.knobMin != null ? ctl.dataset.knobMin : input.min;
+    var maxTxt = ctl.dataset.knobMax != null ? ctl.dataset.knobMax : input.max;
+    var defVal = ctl.dataset.knobDef != null ? ctl.dataset.knobDef : input.value;
+    var isBipolar = ctl.dataset.knobBipolar === 'true';
+
+    ctl.classList.add('eq-knob-ctl');
+    if (output && output.parentNode === label) label.removeChild(output);
+    input.dataset.defaultVal = String(defVal);
+
+    var stage = document.createElement('div');
+    stage.className = 'eq-knob-stage';
+
+    var NS = 'http://www.w3.org/2000/svg';
+    var ring = document.createElementNS(NS, 'svg');
+    ring.setAttribute('class', 'eq-knob-ring');
+    ring.setAttribute('viewBox', '0 0 52 52');
+    ring.setAttribute('aria-hidden', 'true');
+
+    // 11 stationary radial faceplate tick marks (-135° .. +135°)
+    for (var ti = 0; ti <= 10; ti++) {
+      var tickDeg = -135 + ti * 27;
+      var pIn = polarPt(tickDeg, 23.2);
+      var pOut = polarPt(tickDeg, 25.3);
+      var tick = document.createElementNS(NS, 'line');
+      tick.setAttribute('class', 'eq-knob-tick' + (isBipolar && ti === 5 ? ' is-center' : ''));
+      tick.setAttribute('x1', pIn[0].toFixed(2));
+      tick.setAttribute('y1', pIn[1].toFixed(2));
+      tick.setAttribute('x2', pOut[0].toFixed(2));
+      tick.setAttribute('y2', pOut[1].toFixed(2));
+      ring.appendChild(tick);
+    }
+
+    var bgPath = document.createElementNS(NS, 'path');
+    bgPath.setAttribute('class', 'eq-knob-arc-bg');
+    bgPath.setAttribute('d', arcPath(-135, 135, KNOB_R));
+
+    var valPath = document.createElementNS(NS, 'path');
+    valPath.setAttribute('class', 'eq-knob-arc-val');
+    if (!isBipolar) {
+      valPath.setAttribute('d', arcPath(-135, 135, KNOB_R));
+      valPath.setAttribute('stroke-dasharray', KNOB_ARC_LEN.toFixed(2));
+    }
+
+    ring.appendChild(bgPath);
+    ring.appendChild(valPath);
+
+    var dial = document.createElement('span');
+    dial.className = 'eq-knob-dial';
+    dial.setAttribute('aria-hidden', 'true');
+
+    input.parentNode.insertBefore(stage, input);
+    stage.appendChild(input);
+    stage.appendChild(ring);
+    stage.appendChild(dial);
+    if (output) ctl.appendChild(output);
+
+    var scale = document.createElement('div');
+    scale.className = 'eq-knob-scale';
+    scale.setAttribute('aria-hidden', 'true');
+    scale.innerHTML = '<span>' + minTxt + '</span><span>' + maxTxt + '</span>';
+    ctl.appendChild(scale);
+
+    function sync() {
+      var mn = Number(input.min), mx = Number(input.max), val = Number(input.value);
+      var ratio = mx > mn ? clamp((val - mn) / (mx - mn), 0, 1) : 0;
+      var deg = -135 + ratio * 270;
+      dial.style.setProperty('--angle', deg.toFixed(1) + 'deg');
+
+      if (isBipolar) {
+        var zeroRatio = (0 - mn) / (mx - mn);
+        var zeroDeg = -135 + zeroRatio * 270;
+        if (Math.abs(deg - zeroDeg) < 0.8) {
+          valPath.setAttribute('d', '');
+        } else {
+          valPath.setAttribute('d', arcPath(Math.min(zeroDeg, deg), Math.max(zeroDeg, deg), KNOB_R));
+        }
+        valPath.classList.toggle('is-cut', val < 0);
+      } else {
+        valPath.setAttribute('stroke-dashoffset', (KNOB_ARC_LEN * (1 - ratio)).toFixed(2));
+      }
+    }
+
+    var drag = null;
     input.addEventListener('pointerdown', function (e) {
-      if (e.pointerType === 'mouse' || e.pointerType === 'touch' || e.pointerType === 'pen') {
-        dragState = { x: e.clientX, y: e.clientY, startVal: Number(input.value) };
-        input.setPointerCapture(e.pointerId);
+      if (e.button && e.button !== 0) return;
+      e.preventDefault();
+      try { input.focus({ preventScroll: true }); } catch (_) {}
+      drag = { x: e.clientX, y: e.clientY, startVal: Number(input.value) };
+      ctl.classList.add('is-dragging');
+      if (input.setPointerCapture) {
+        try { input.setPointerCapture(e.pointerId); } catch (_) {}
       }
     });
     input.addEventListener('pointermove', function (e) {
-      if (!dragState) return;
+      if (!drag) return;
       e.preventDefault();
-      var min = Number(input.min), max = Number(input.max), step = Number(input.step) || 1;
-      var deltaPx = (dragState.y - e.clientY) + (e.clientX - dragState.x) * 0.6;
-      var next = dragState.startVal + (deltaPx / 150) * (max - min);
-      next = Math.round(next / step) * step;
-      next = Math.max(min, Math.min(max, next));
+      var mn = Number(input.min), mx = Number(input.max), step = Number(input.step) || 1;
+      var fine = e.shiftKey ? 0.25 : 1;
+      var delta = ((drag.y - e.clientY) + (e.clientX - drag.x) * 0.45) * fine;
+      var raw = drag.startVal + (delta / 145) * (mx - mn);
+      if (isBipolar && !e.shiftKey && Math.abs(raw) < (mx - mn) * 0.022) {
+        raw = 0;
+      }
+      var next = clamp(Math.round(raw / step) * step, mn, mx);
       if (next !== Number(input.value)) {
         input.value = next;
         input.dispatchEvent(new Event('input', { bubbles: true }));
       }
     });
-    input.addEventListener('pointerup', function () { dragState = null; });
-    input.addEventListener('pointercancel', function () { dragState = null; });
+    function endDrag() {
+      drag = null;
+      ctl.classList.remove('is-dragging');
+    }
+    input.addEventListener('pointerup', endDrag);
+    input.addEventListener('pointercancel', endDrag);
     input.addEventListener('dblclick', function () {
-      input.value = input.dataset.defaultVal;
+      input.value = defVal;
       input.dispatchEvent(new Event('input', { bubbles: true }));
     });
-    input.addEventListener('input', function () { syncKnob(input); });
-    syncKnob(input);
+    stage.addEventListener('wheel', function (e) {
+      e.preventDefault();
+      var mn = Number(input.min), mx = Number(input.max), step = Number(input.step) || 1;
+      var coarse = (mx - mn) >= 200 ? Math.round((mx - mn) / 50) : step;
+      var inc = e.shiftKey ? step : coarse;
+      var dir = e.deltaY < 0 ? 1 : -1;
+      var next = clamp(Math.round((Number(input.value) + dir * inc) / step) * step, mn, mx);
+      if (next !== Number(input.value)) {
+        input.value = next;
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+    }, { passive: false });
+    input.addEventListener('input', sync);
+    sync();
+    knobSyncers[input.id] = sync;
   }
 
-  // Exact biquad magnitude formulas for graph accuracy
-  function responseDbAt(i) {
-    if (bypassed) return 0;
-    var type = eqState.type, chosenI = eqState.chosenI, gain = eqState.gain, shelf = eqState.shelf, graphicGains = eqState.graphicGains;
+  document.querySelectorAll('.eq-hardware .eq-knob-grid > .te-control[data-knob-def]').forEach(initKnob);
+  function syncKnob(input) {
+    if (input && knobSyncers[input.id]) knobSyncers[input.id]();
+  }
+
+  // ── Sculpted 8-Band Graphic Faders ────────────────────────────────────────
+  function syncGraphicFader(input) {
+    var mn = Number(input.min), mx = Number(input.max), val = Number(input.value);
+    var pct = ((val - mn) / (mx - mn)) * 100;
+    if (input.parentElement && input.parentElement.classList.contains('eq-fader-slot')) {
+      input.parentElement.style.setProperty('--pct', pct.toFixed(1) + '%');
+    }
+    var col = input.closest('.eq-fader-col');
+    if (col) {
+      var out = col.querySelector('output');
+      if (out) out.value = (val > 0 ? '+' : '') + val;
+    }
+  }
+
+  function initGraphicFaders() {
+    graphicInputs.forEach(function (input) {
+      var label = input.parentElement;
+      if (!label) return;
+      label.classList.add('eq-fader-col');
+
+      var slot = document.createElement('div');
+      slot.className = 'eq-fader-slot';
+      var track = document.createElement('div');
+      track.className = 'eq-fader-track';
+      track.setAttribute('aria-hidden', 'true');
+      var cap = document.createElement('div');
+      cap.className = 'eq-fader-cap';
+      cap.setAttribute('aria-hidden', 'true');
+
+      label.insertBefore(slot, input);
+      slot.appendChild(input);
+      slot.appendChild(track);
+      slot.appendChild(cap);
+
+      var drag = null;
+      input.addEventListener('pointerdown', function (e) {
+        if (e.button && e.button !== 0) return;
+        e.preventDefault();
+        try { input.focus({ preventScroll: true }); } catch (_) {}
+        drag = { y: e.clientY, startVal: Number(input.value) };
+        if (input.setPointerCapture) {
+          try { input.setPointerCapture(e.pointerId); } catch (_) {}
+        }
+      });
+      input.addEventListener('pointermove', function (e) {
+        if (!drag) return;
+        e.preventDefault();
+        var mn = Number(input.min), mx = Number(input.max);
+        var fine = e.shiftKey ? 0.35 : 1;
+        var next = clamp(Math.round(drag.startVal + ((drag.y - e.clientY) * fine / 40) * (mx - mn)), mn, mx);
+        if (next !== Number(input.value)) {
+          input.value = next;
+          input.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+      });
+      input.addEventListener('pointerup', function () { drag = null; });
+      input.addEventListener('pointercancel', function () { drag = null; });
+      input.addEventListener('dblclick', function () {
+        input.value = 0;
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+      slot.addEventListener('wheel', function (e) {
+        e.preventDefault();
+        var dir = e.deltaY < 0 ? 1 : -1;
+        var next = clamp(Number(input.value) + dir, Number(input.min), Number(input.max));
+        if (next !== Number(input.value)) {
+          input.value = next;
+          input.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+      }, { passive: false });
+      input.addEventListener('input', function () {
+        syncGraphicFader(input);
+        update();
+      });
+      syncGraphicFader(input);
+    });
+  }
+  initGraphicFaders();
+
+  // ── Biquad Response Curve & Interactive Puck ──────────────────────────────
+  function filterGainAt(i, includeDynamicCheck) {
+    var type = eqState.type, chosenPos = eqState.chosenPos, gain = eqState.gain, shelf = eqState.shelf, graphicGains = eqState.graphicGains;
     var freq = 20 * Math.pow(1000, i / (bands - 1));
     var hpf = Number($('hpf').value);
-    // 12 dB/oct Butterworth HPF matches hpfFilter (Q = -3.0103)
     var db = hpf > 20 ? -10 * Math.log10(1 + Math.pow(hpf / freq, 4)) : 0;
 
-    if (type === 'parametric' || type === 'semi' || type === 'linear' || (type === 'dynamic' && dynamicActive)) {
+    var dynOn = includeDynamicCheck ? dynamicActive : true;
+    if (type === 'parametric' || type === 'semi' || type === 'linear' || (type === 'dynamic' && dynOn)) {
       var q = type === 'semi' ? 1.2 : Number($('q').value) / 10;
       var sigma = Math.max(0.75, 5.5 / q);
-      db += gain * Math.exp(-0.5 * Math.pow((i - chosenI) / sigma, 2));
+      db += gain * Math.exp(-0.5 * Math.pow((i - chosenPos) / sigma, 2));
     }
     if (type === 'passive') {
-      // Broad musical bell matching live audio Q=0.65, 0.85x scaling
-      db += (gain * 0.85) * Math.exp(-0.5 * Math.pow((i - chosenI) / (5.5 / 0.65), 2));
+      db += (gain * 0.85) * Math.exp(-0.5 * Math.pow((i - chosenPos) / (5.5 / 0.65), 2));
     }
     if (type === 'shelf') {
-      var side = shelf === 'highshelf' ? 1 / (1 + Math.exp(-(i - chosenI) / 1.2)) : 1 / (1 + Math.exp((i - chosenI) / 1.2));
+      var side = shelf === 'highshelf' ? 1 / (1 + Math.exp(-(i - chosenPos) / 1.2)) : 1 / (1 + Math.exp((i - chosenPos) / 1.2));
       db += gain * side;
     }
     if (type === 'graphic') {
       graphicGains.forEach(function (g, n) {
-        db += g * Math.exp(-0.5 * Math.pow((i - indexFor(graphicHz[n])) / 1.45, 2));
+        db += g * Math.exp(-0.5 * Math.pow((i - posFor(graphicHz[n])) / 1.45, 2));
       });
     }
-    db += eqState.trim;
-    return Math.max(-18, Math.min(18, db));
+    return db;
+  }
+
+  function responseDbAt(i) {
+    if (bypassed) return 0;
+    return clamp(filterGainAt(i, true) + eqState.trim, -18, 18);
   }
 
   function renderResponseCurve() {
@@ -175,14 +428,129 @@
     }
     var line = 'M' + points.map(function (p) { return p[0].toFixed(1) + ' ' + p[1].toFixed(1); }).join('L');
     responseCurve.setAttribute('d', line);
+    if (responseGlow) responseGlow.setAttribute('d', line);
     responseFill.setAttribute('d', line + 'L1000 90L0 90Z');
-    var mx = (eqState.chosenI / (bands - 1)) * 1000;
+
+    var mx = (eqState.chosenPos / (bands - 1)) * 1000;
     frequencyMarker.setAttribute('x1', mx.toFixed(1));
     frequencyMarker.setAttribute('x2', mx.toFixed(1));
-    frequencyMarker.style.opacity = eqState.type === 'graphic' || bypassed ? '0' : '0.8';
+    var showNode = eqState.type !== 'graphic' && !bypassed;
+    frequencyMarker.style.opacity = showNode ? '0.8' : '0';
     responseCurve.style.opacity = bypassed ? '0.45' : '1';
+    if (responseGlow) responseGlow.style.opacity = bypassed ? '0.2' : '1';
+
+    if (curveNode) {
+      curveNode.style.display = showNode ? '' : 'none';
+      if (showNode) {
+        var nodeDb = clamp(eqState.gain * (eqState.type === 'passive' ? 0.85 : 1) + eqState.trim, -18, 18);
+        var my = 90 - nodeDb * 4.35;
+        curveNode.setAttribute('transform', 'translate(' + mx.toFixed(1) + ' ' + my.toFixed(1) + ')');
+      }
+    }
+
+    if (dynThreshLine) {
+      var isDyn = eqState.type === 'dynamic' && !bypassed;
+      dynThreshLine.hidden = !isDyn;
+      if (isDyn) {
+        var thRatio = (eqState.threshold - (-48)) / (-6 - (-48));
+        var thY = 160 - thRatio * 136;
+        dynThreshLine.setAttribute('y1', thY.toFixed(1));
+        dynThreshLine.setAttribute('y2', thY.toFixed(1));
+      }
+    }
   }
 
+  // Direct Curve Puck & Graphic Fader Dragging on #spectrum
+  (function initSpectrumDrag() {
+    var dragging = false;
+    function applyPointer(e) {
+      var rect = (responseOverlay || spectrum).getBoundingClientRect();
+      var px = clamp((e.clientX - rect.left) / Math.max(1, rect.width), 0, 1);
+      var py = clamp((e.clientY - rect.top) / Math.max(1, rect.height), 0, 1);
+      var svgY = py * 180;
+      var db = (90 - svgY) / 4.35 - (currentType === 'graphic' ? 0 : Number($('trim').value));
+
+      if (currentType === 'graphic') {
+        var bestIdx = 0, bestDist = Infinity;
+        graphicHz.forEach(function (hz, idx) {
+          var bandX = posFor(hz) / (bands - 1);
+          var d = Math.abs(px - bandX);
+          if (d < bestDist) { bestDist = d; bestIdx = idx; }
+        });
+        var inp = graphicInputs[bestIdx];
+        if (inp) {
+          var val = clamp(Math.round(db), -12, 12);
+          if (val !== Number(inp.value)) {
+            inp.value = val;
+            syncGraphicFader(inp);
+            update();
+          }
+        }
+        return;
+      }
+
+      var freqInput = $('frequency');
+      var gainInput = $('gain');
+      var nextF = clamp(Math.round(px * 1000), 0, 1000);
+      var gStep = e.shiftKey ? 0.5 : 0.5;
+      var nextG = clamp(Math.round(db / gStep) * gStep, -15, 12);
+      var changed = false;
+      if (nextF !== Number(freqInput.value)) {
+        freqInput.value = nextF;
+        syncKnob(freqInput);
+        changed = true;
+      }
+      if (nextG !== Number(gainInput.value)) {
+        gainInput.value = nextG;
+        syncKnob(gainInput);
+        changed = true;
+      }
+      if (changed) update();
+    }
+
+    spectrum.addEventListener('pointerdown', function (e) {
+      if (e.button && e.button !== 0) return;
+      e.preventDefault();
+      dragging = true;
+      spectrum.classList.add('is-dragging');
+      if (spectrum.setPointerCapture) {
+        try { spectrum.setPointerCapture(e.pointerId); } catch (_) {}
+      }
+      applyPointer(e);
+    });
+    spectrum.addEventListener('pointermove', function (e) {
+      if (!dragging) return;
+      e.preventDefault();
+      applyPointer(e);
+    });
+    function stopDrag() {
+      dragging = false;
+      spectrum.classList.remove('is-dragging');
+    }
+    spectrum.addEventListener('pointerup', stopDrag);
+    spectrum.addEventListener('pointercancel', stopDrag);
+    spectrum.addEventListener('dblclick', function () {
+      if (currentType === 'graphic') return;
+      $('gain').value = 0;
+      syncKnob($('gain'));
+      update();
+    });
+    spectrum.addEventListener('wheel', function (e) {
+      if (!['parametric', 'dynamic', 'linear'].includes(currentType)) return;
+      e.preventDefault();
+      var qInput = $('q');
+      var step = e.shiftKey ? 1 : 3;
+      var dir = e.deltaY < 0 ? 1 : -1;
+      var next = clamp(Number(qInput.value) + dir * step, 1, 100);
+      if (next !== Number(qInput.value)) {
+        qInput.value = next;
+        syncKnob(qInput);
+        update();
+      }
+    }, { passive: false });
+  }());
+
+  // ── DSP & State Synchronization ───────────────────────────────────────────
   function syncProblemFilter() {
     if (!problemInjectFilter || !audioCtx) return;
     var t = defs[current];
@@ -201,16 +569,20 @@
   }
 
   function setType() {
-    var type = $('eq-type').value;
+    var type = currentType;
     var info = typeInfo[type];
     $('eq-family').textContent = info.family;
     $('eq-type-name').textContent = info.name;
     $('eq-type-description').textContent = info.description;
     $('eq-type-controls').textContent = info.controls;
     $('eq-type-use').textContent = info.use;
-    $('eq-hardware').dataset.eqType = type;
+    hardware.dataset.eqType = type;
     $('eq-model-name').textContent = info.model;
     $('eq-model-format').textContent = info.format;
+
+    archButtons.forEach(function (btn) {
+      btn.setAttribute('aria-pressed', btn.dataset.eqSelect === type ? 'true' : 'false');
+    });
 
     $('frequency-control').hidden = type === 'graphic';
     $('gain-control').hidden = type === 'graphic';
@@ -223,17 +595,48 @@
     update();
   }
 
+  function updateScopeTag(type) {
+    if (!scopeTag) return;
+    if (soloBand && !bypassed && type !== 'graphic') {
+      scopeTag.textContent = 'SOLO AUDITION · DRAG NODE · WHEEL Q';
+    } else if (type === 'graphic') {
+      scopeTag.textContent = '8-BAND GRAPHIC · DRAG FADERS OR BARS';
+    } else if (['parametric', 'dynamic', 'linear'].includes(type)) {
+      scopeTag.textContent = 'RTA + EQ · DRAG NODE · WHEEL Q';
+    } else {
+      scopeTag.textContent = 'RTA + EQ · DRAG NODE TO SWEEP';
+    }
+  }
+
   function update() {
-    var type = $('eq-type').value;
+    var type = currentType;
     var f = sliderHz(Number($('frequency').value));
     var gain = Number($('gain').value);
     var q = type === 'semi' ? 1.2 : Number($('q').value) / 10;
     var hpf = Number($('hpf').value);
     var trim = Number($('trim').value);
     var threshold = Number($('threshold').value);
-    var shelf = $('shelf-direction').value;
+    var shelf = currentShelf;
     var target = defs[current];
     var graphicGains = graphicInputs.map(function (input) { return Number(input.value); });
+
+    if ((type === 'graphic' || bypassed) && soloBand) {
+      soloBand = false;
+    }
+
+    var soloBtn = $('eq-solo-btn');
+    if (soloBtn) {
+      soloBtn.disabled = type === 'graphic' || bypassed;
+      soloBtn.setAttribute('aria-pressed', soloBand ? 'true' : 'false');
+    }
+    var hpfSnapBtn = $('eq-hpf-snap-btn');
+    if (hpfSnapBtn) {
+      hpfSnapBtn.setAttribute('aria-pressed', hpf >= 70 ? 'true' : 'false');
+    }
+
+    spectrum.classList.toggle('is-solo', soloBand && !bypassed && type !== 'graphic');
+    hardware.classList.toggle('is-bypassed', bypassed);
+    updateScopeTag(type);
 
     // Honest scoring: HPF-only solves rumble cleanly; graphic EQ grades nearest octave band; Q & excess-cut moderation graded
     var score = 0;
@@ -278,8 +681,8 @@
     $('correction-label').textContent = correction;
     $('match-score').textContent = ['parametric', 'semi', 'dynamic', 'graphic', 'linear'].includes(type) ? score + '%' : 'Explore';
 
-    var targetI = indexFor(target.f), chosenI = indexFor(f), width = Math.max(1, Math.round(7 / q));
-    eqState = { type: type, targetI: targetI, chosenI: chosenI, width: width, gain: gain, trim: trim, hpfI: indexFor(hpf), threshold: threshold, shelf: shelf, graphicGains: graphicGains };
+    var targetI = indexFor(target.f), chosenPos = posFor(f), chosenI = Math.round(chosenPos), width = Math.max(1, Math.round(7 / q));
+    eqState = { type: type, targetI: targetI, chosenPos: chosenPos, chosenI: chosenI, width: width, gain: gain, trim: trim, hpfI: indexFor(hpf), threshold: threshold, shelf: shelf, graphicGains: graphicGains };
 
     var shapes = { parametric: 'Bell filter', semi: 'Fixed-Q bell', graphic: '8-Band Graphic', shelf: shelf === 'highshelf' ? 'High shelf' : 'Low shelf', dynamic: 'Dynamic bell', linear: 'Linear-phase bell', passive: 'Broad passive bell' };
     var widthText = type === 'graphic' ? '8 octaves' : type === 'shelf' ? 'Shelf slope' : type === 'passive' ? 'Q 0.65' : 'Q ' + q.toFixed(1);
@@ -289,7 +692,7 @@
       : type === 'graphic' ? (activeGraphic ? activeGraphic + ' bands active' : 'All bands flat')
       : (gain === 0 ? 'Flat · 0 dB' : (gain > 0 ? 'Boost ' : 'Cut ') + Math.abs(gain).toFixed(1) + ' dB');
 
-    $('filter-shape').textContent = bypassed ? 'Bypassed' : shapes[type];
+    $('filter-shape').textContent = bypassed ? 'Bypassed' : (soloBand ? 'Solo Band' : shapes[type]);
     $('filter-width').textContent = widthText;
     $('filter-action').textContent = bypassed ? 'Bypassed' : action;
     $('filter-hpf').textContent = bypassed ? 'Bypassed' : hpf + ' Hz';
@@ -304,9 +707,22 @@
     if (peakFilter && audioCtx) {
       var now = audioCtx.currentTime;
       hpfFilter.frequency.setTargetAtTime(bypassed ? 10 : hpf, now, 0.015);
-      hpfFilter.Q.value = -3.0103; // flat Butterworth
+      hpfFilter.Q.value = -3.0103;
       peakFilter.frequency.setTargetAtTime(f, now, 0.015);
-      if (scBandpass) scBandpass.frequency.setTargetAtTime(f, now, 0.015);
+      if (scBandpass) {
+        scBandpass.frequency.setTargetAtTime(f, now, 0.015);
+        scBandpass.Q.setTargetAtTime(soloBand ? clamp(q, 0.7, 10) : 2.0, now, 0.015);
+      }
+
+      if (passiveShaper) {
+        passiveShaper.curve = (!bypassed && type === 'passive') ? passiveWarmCurve : linearCurve;
+      }
+
+      if (eqWetGain && soloTapGain) {
+        var soloNow = soloBand && !bypassed && type !== 'graphic';
+        eqWetGain.gain.setTargetAtTime(soloNow ? 0 : 1, now, 0.02);
+        soloTapGain.gain.setTargetAtTime(soloNow ? 1.35 : 0, now, 0.02);
+      }
 
       graphicFilters.forEach(function (filter, i) {
         filter.gain.setTargetAtTime(!bypassed && type === 'graphic' ? graphicGains[i] : 0, now, 0.015);
@@ -342,17 +758,20 @@
 
     var o = $('eq-readout');
     if (bypassed) {
-      o.className = 'te-readout warn';
-      o.innerHTML = '<strong>EQ Bypassed.</strong> Compare processed vs. bypassed at matched loudness using Output Trim.';
+      o.className = 'te-readout eq-readout warn';
+      o.innerHTML = '<strong>EQ Bypassed.</strong> Compare processed vs. bypassed at matched loudness using Out Trim or AUTO TRIM.';
+    } else if (soloBand) {
+      o.className = 'te-readout eq-readout';
+      o.innerHTML = '<strong>Solo Band (' + hzLabel(f) + ', Q ' + q.toFixed(1) + '):</strong> Auditioning only the target frequency slice—drag the node until the problem jumps out.';
     } else if (score >= 85) {
-      o.className = 'te-readout good';
-      o.innerHTML = '<strong>Surgical fix!</strong> You tamed <em>' + target.name + '</em> cleanly. Toggle Bypass and check Output Trim so both sound equally loud.';
+      o.className = 'te-readout eq-readout good';
+      o.innerHTML = '<strong>Surgical fix!</strong> You tamed <em>' + target.name + '</em> cleanly. Toggle Bypass and hit AUTO TRIM so loudness matches.';
     } else if (gain > 3) {
-      o.className = 'te-readout warn';
-      o.innerHTML = '<strong>Sweep mode:</strong> Boosting makes ugly frequencies stand out—now pull Gain into a modest cut once you locate it.';
+      o.className = 'te-readout eq-readout warn';
+      o.innerHTML = '<strong>Sweep mode:</strong> Boosting makes ugly frequencies pop—click <strong>± INVERT</strong> or drag the node below 0 dB to cut cleanly.';
     } else {
-      o.className = 'te-readout';
-      o.innerHTML = '<strong>' + typeInfo[type].name + ':</strong> Sweep Frequency while listening to the Problem Loop (or music stream), then cut cleanly and level-match Trim.';
+      o.className = 'te-readout eq-readout';
+      o.innerHTML = '<strong>' + typeInfo[type].name + ':</strong> Drag the glowing curve node (or Frequency knob) while listening, then cut cleanly and level-match Trim.';
     }
   }
 
@@ -371,6 +790,17 @@
     peakFilter = AudioEffects.eqNode(audioCtx);
     peakFilter.type = 'peaking';
 
+    linearCurve = makeWaveCurve(function (x) { return x; });
+    passiveWarmCurve = makeWaveCurve(function (x) { return Math.tanh(1.35 * x) / Math.tanh(1.35); });
+    passiveShaper = audioCtx.createWaveShaper();
+    passiveShaper.curve = linearCurve;
+    passiveShaper.oversample = '2x';
+
+    eqWetGain = audioCtx.createGain();
+    eqWetGain.gain.value = 1;
+    soloTapGain = audioCtx.createGain();
+    soloTapGain.gain.value = 0;
+
     trimGain = audioCtx.createGain();
     trimGain.gain.value = 1;
 
@@ -378,11 +808,12 @@
     masterLimiter.threshold.value = -2;
     masterLimiter.ratio.value = 14;
 
+    preAnalyser = audioCtx.createAnalyser();
+    preAnalyser.fftSize = 1024;
     postAnalyser = audioCtx.createAnalyser();
     postAnalyser.fftSize = 2048;
     postAnalyser.smoothingTimeConstant = 0.72;
 
-    // Pre-EQ sidechain detector for Dynamic EQ (measures ONLY energy near chosen f!)
     scBandpass = audioCtx.createBiquadFilter();
     scBandpass.type = 'bandpass';
     scBandpass.frequency.value = 1000;
@@ -390,8 +821,11 @@
     scAnalyser = audioCtx.createAnalyser();
     scAnalyser.fftSize = 1024;
 
+    preEqSum.connect(preAnalyser);
     preEqSum.connect(hpfFilter);
-    preEqSum.connect(scBandpass).connect(scAnalyser);
+    preEqSum.connect(scBandpass);
+    scBandpass.connect(scAnalyser);
+    scBandpass.connect(soloTapGain).connect(trimGain);
 
     hpfFilter.connect(peakFilter);
     var tail = peakFilter;
@@ -404,9 +838,9 @@
       tail = filter;
       return filter;
     });
-    tail.connect(trimGain).connect(postAnalyser).connect(masterLimiter).connect(audioCtx.destination);
+    tail.connect(passiveShaper).connect(eqWetGain).connect(trimGain);
+    trimGain.connect(postAnalyser).connect(masterLimiter).connect(audioCtx.destination);
 
-    // Local sweep-and-cut buffer source routed through problemInjectFilter -> preEqSum
     if (window.AudioLabSynth) {
       var vocal = AudioLabSynth.createVocalPhraseBuffer(audioCtx);
       var pink = AudioLabSynth.createNoiseBuffer(audioCtx, 2.4, 'pink', 912);
@@ -436,19 +870,68 @@
     activeAudio = audio;
   }
 
+  // ── Analog VU Meter Ballistics & Spectrum Animation ───────────────────────
+  var VU_POINTS = [[-20, -42], [-10, -24], [-7, -14], [-5, -5], [-3, 4], [0, 14], [2, 27], [3, 38]];
+  function vuToDeg(vu) {
+    if (vu <= VU_POINTS[0][0]) return VU_POINTS[0][1];
+    for (var i = 1; i < VU_POINTS.length; i++) {
+      if (vu <= VU_POINTS[i][0]) {
+        var frac = (vu - VU_POINTS[i - 1][0]) / (VU_POINTS[i][0] - VU_POINTS[i - 1][0]);
+        return VU_POINTS[i - 1][1] + frac * (VU_POINTS[i][1] - VU_POINTS[i - 1][1]);
+      }
+    }
+    return VU_POINTS[VU_POINTS.length - 1][1];
+  }
+
+  function analyserRmsVu(analyser) {
+    if (!analyser) return -20;
+    analyser.getFloatTimeDomainData(meterTimeData);
+    var sum = 0;
+    for (var k = 0; k < meterTimeData.length; k++) sum += meterTimeData[k] * meterTimeData[k];
+    var rms = Math.sqrt(sum / meterTimeData.length);
+    var dbfs = 20 * Math.log10(Math.max(1e-4, rms));
+    return clamp(dbfs + 18, -22, 4);
+  }
+
+  function avgCurveOffsetDb() {
+    if (bypassed) return 0;
+    var sum = 0, count = 0;
+    for (var idx = 10; idx <= 38; idx += 2) {
+      sum += filterGainAt(idx, true);
+      count++;
+    }
+    return (sum / count) + eqState.trim;
+  }
+
   function animateSpectrum(dt, time) {
     if (time - lastFrame < 38) return;
     lastFrame = time;
     var t = time / 1000;
-    var type = eqState.type, targetI = eqState.targetI, chosenI = eqState.chosenI, width = eqState.width;
+    var type = eqState.type, targetI = eqState.targetI, chosenPos = eqState.chosenPos, width = eqState.width;
     var gain = eqState.gain, hpfI = eqState.hpfI, threshold = eqState.threshold, shelf = eqState.shelf, graphicGains = eqState.graphicGains;
     var isLive = postAnalyser && ((activeAudio && !activeAudio.paused) || localLoopOn);
 
     if (isLive) postAnalyser.getByteFrequencyData(analyzerData);
 
-    var meterPeak = isLive ? Math.max.apply(null, analyzerData) : 85 + 55 * (0.5 + 0.5 * Math.sin(t * 2.7));
-    var lit = Math.max(0, Math.min(10, Math.round((meterPeak / 255) * 11)));
-    meterLEDs.forEach(function (led, i) { led.classList.toggle('on', i < lit); });
+    // VU meter update (IN = pre-EQ, OUT = post-EQ)
+    var targetVu;
+    if (isLive) {
+      targetVu = vuMode === 'in' ? analyserRmsVu(preAnalyser) : analyserRmsVu(postAnalyser);
+    } else {
+      var baseIdle = -8 + 3.1 * Math.sin(t * 2.1) + 1.3 * Math.sin(t * 4.7);
+      targetVu = vuMode === 'in' ? baseIdle : clamp(baseIdle + avgCurveOffsetDb(), -22, 4);
+    }
+    vuLevelSmoothed += (targetVu - vuLevelSmoothed) * 0.28;
+    if (vuLevelSmoothed > vuPeakVal) vuPeakVal = vuLevelSmoothed;
+    else vuPeakVal = Math.max(vuLevelSmoothed, vuPeakVal - 0.14);
+
+    if (vuNeedle) vuNeedle.style.transform = 'rotate(' + vuToDeg(vuLevelSmoothed).toFixed(2) + 'deg)';
+    if (vuPeakPin) vuPeakPin.style.transform = 'rotate(' + vuToDeg(vuPeakVal).toFixed(2) + 'deg)';
+    if (vuNumEl) {
+      var txt = (vuLevelSmoothed >= 0 ? '+' : '−') + Math.abs(vuLevelSmoothed).toFixed(1) + ' VU';
+      vuNumEl.textContent = vuLevelSmoothed <= -20 ? '−20+ VU' : txt;
+    }
+    if (clipLed) clipLed.classList.toggle('is-clip', vuLevelSmoothed > 1.5);
 
     if (type === 'dynamic') {
       var levelDb = -60;
@@ -459,7 +942,6 @@
         var rms = Math.sqrt(sum / scTimeData.length);
         levelDb = 20 * Math.log10(Math.max(1e-4, rms));
       } else {
-        // Synthetic envelope fluctuates between -38 and -10 dBFS so threshold slider responds!
         levelDb = -24 + 14 * Math.sin(t * 2.3);
       }
       var nextActive = !bypassed && levelDb > threshold;
@@ -472,6 +954,7 @@
         peakFilter.gain.setTargetAtTime(dynamicActive ? gain : 0, audioCtx.currentTime, 0.03);
       }
     }
+    if (dynLed) dynLed.classList.toggle('is-active', type === 'dynamic' && dynamicActive && !bypassed);
 
     bandEls.forEach(function (bandEl, i) {
       if (isLive) {
@@ -486,16 +969,16 @@
       var broadMotion = 11 * Math.sin(t * 2.1 + i * 0.43) + 6 * Math.sin(t * 4.7 - i * 0.77);
       var problemPeak = 34 * Math.exp(-Math.pow((i - targetI) / 2.35, 2)) * (0.78 + 0.22 * Math.sin(t * 3.4));
       var h = tilt + lowEnd + broadMotion + problemPeak;
-      var eqShape = Math.max(0, 1 - Math.min(1, Math.abs(i - chosenI) / (width + 1)));
+      var eqShape = Math.max(0, 1 - Math.min(1, Math.abs(i - chosenPos) / (width + 1)));
       if (!bypassed) {
         if (type === 'parametric' || type === 'semi' || type === 'linear') h += gain * 5 * eqShape;
         if (type === 'dynamic' && dynamicActive) h += gain * 5 * eqShape;
-        if (type === 'shelf') h += gain * 4.5 * (shelf === 'highshelf' ? 1 / (1 + Math.exp(-(i - chosenI))) : 1 / (1 + Math.exp(i - chosenI)));
-        if (type === 'passive') h += (gain * 0.85) * 4.2 * Math.exp(-0.5 * Math.pow((i - chosenI) / 8, 2));
-        if (type === 'graphic') graphicGains.forEach(function (g, n) { h += g * 3.2 * Math.exp(-Math.pow((i - indexFor(graphicHz[n])) / 2.2, 2)); });
+        if (type === 'shelf') h += gain * 4.5 * (shelf === 'highshelf' ? 1 / (1 + Math.exp(-(i - chosenPos))) : 1 / (1 + Math.exp(i - chosenPos)));
+        if (type === 'passive') h += (gain * 0.85) * 4.2 * Math.exp(-0.5 * Math.pow((i - chosenPos) / 8, 2));
+        if (type === 'graphic') graphicGains.forEach(function (g, n) { h += g * 3.2 * Math.exp(-Math.pow((i - posFor(graphicHz[n])) / 2.2, 2)); });
         if (i < hpfI) h *= Math.max(0.12, (i + 1) / (hpfI + 1));
       }
-      h = Math.max(5, Math.min(98, h + eqState.trim * 1.5));
+      h = clamp(h + eqState.trim * 1.5, 5, 98);
       displayHeights[i] += (h - displayHeights[i]) * (h > displayHeights[i] ? 0.58 : 0.26);
       bandEl.style.height = displayHeights[i].toFixed(1) + '%';
     });
@@ -506,7 +989,7 @@
     var AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
     var ac = new AC(), now = ac.currentTime, master = ac.createGain(), bus = ac.createGain();
-    var type = $('eq-type').value, f = sliderHz(Number($('frequency').value)), gain = Number($('gain').value);
+    var type = currentType, f = sliderHz(Number($('frequency').value)), gain = Number($('gain').value);
     var q = type === 'semi' ? 1.2 : Math.max(0.3, Number($('q').value) / 10);
     var trim = Number($('trim').value);
     master.gain.setValueAtTime(0.0001, now);
@@ -525,7 +1008,7 @@
         });
       } else {
         var eq = AudioEffects.eqNode(ac);
-        eq.type = type === 'shelf' ? $('shelf-direction').value : 'peaking';
+        eq.type = type === 'shelf' ? currentShelf : 'peaking';
         eq.frequency.value = f;
         eq.Q.value = type === 'passive' ? 0.65 : q;
         var activeGain = type === 'passive' ? gain * 0.85 : (type === 'dynamic' && Number($('threshold').value) > -18 ? gain * 0.3 : gain);
@@ -549,7 +1032,7 @@
     setTimeout(function () { ac.close(); }, 1500);
   }
 
-  // Local Sweep-and-Cut toggle
+  // ── Transport, Rack Switches & Controls ─────────────────────────────────
   var loopBtn = $('eq-local-loop-btn');
   if (loopBtn) {
     loopBtn.addEventListener('click', function () {
@@ -595,25 +1078,116 @@
   mixPlayer.addEventListener('error', function () {
     if (streamNote) {
       streamNote.hidden = false;
-      streamNote.textContent = 'External stream unavailable offline or blocked — use "Live Sweep Loop" above for full real-time EQ audio.';
+      streamNote.textContent = 'External stream unavailable offline or blocked — use "Live Sweep Loop" below for full real-time EQ audio.';
     }
   });
 
-  makeRotary('frequency', '20', '20k', 500);
-  makeRotary('gain', '−15', '+12', 0);
-  makeRotary('q', '.1', '10', 25);
-  makeRotary('threshold', '−48', '−6', -24);
-  makeRotary('hpf', '20', '250', 20);
-  makeRotary('trim', '−12', '+12', 0);
+  ['frequency', 'gain', 'q', 'threshold', 'hpf', 'trim'].forEach(function (id) {
+    $(id).addEventListener('input', update);
+  });
 
-  ['frequency', 'gain', 'q', 'threshold', 'hpf', 'trim'].forEach(function (id) { $(id).addEventListener('input', update); });
-  $('shelf-direction').addEventListener('change', update);
-  graphicInputs.forEach(function (input) {
-    input.addEventListener('input', function () {
-      input.previousElementSibling.value = (Number(input.value) > 0 ? '+' : '') + input.value;
+  archButtons.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      if (currentType === btn.dataset.eqSelect) return;
+      currentType = btn.dataset.eqSelect;
+      playRelayClick();
+      setType();
+    });
+  });
+
+  shelfButtons.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      currentShelf = btn.dataset.shelf;
+      shelfButtons.forEach(function (other) {
+        other.setAttribute('aria-pressed', other === btn ? 'true' : 'false');
+      });
+      playRelayClick();
       update();
     });
   });
+
+  meterButtons.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      vuMode = btn.dataset.vuMode;
+      meterButtons.forEach(function (other) {
+        other.setAttribute('aria-pressed', other === btn ? 'true' : 'false');
+      });
+      playRelayClick();
+    });
+  });
+
+  function flashToolButton(btn) {
+    if (!btn) return;
+    btn.classList.add('is-flash');
+    setTimeout(function () { btn.classList.remove('is-flash'); }, 180);
+  }
+
+  var soloBtn = $('eq-solo-btn');
+  if (soloBtn) {
+    soloBtn.addEventListener('click', function () {
+      if (currentType === 'graphic' || bypassed) return;
+      soloBand = !soloBand;
+      playRelayClick();
+      update();
+    });
+  }
+
+  var invertBtn = $('eq-invert-btn');
+  if (invertBtn) {
+    invertBtn.addEventListener('click', function () {
+      if (currentType === 'graphic') {
+        graphicInputs.forEach(function (inp) {
+          inp.value = clamp(-Number(inp.value), -12, 12);
+          syncGraphicFader(inp);
+        });
+      } else {
+        var g = $('gain');
+        g.value = clamp(-Number(g.value), -15, 12);
+        syncKnob(g);
+      }
+      flashToolButton(invertBtn);
+      playRelayClick();
+      update();
+    });
+  }
+
+  var hpfSnapBtn = $('eq-hpf-snap-btn');
+  if (hpfSnapBtn) {
+    hpfSnapBtn.addEventListener('click', function () {
+      var hpfEl = $('hpf');
+      hpfEl.value = Number(hpfEl.value) >= 70 ? 20 : 80;
+      syncKnob(hpfEl);
+      playRelayClick();
+      update();
+    });
+  }
+
+  var autoTrimBtn = $('eq-auto-trim-btn');
+  if (autoTrimBtn) {
+    autoTrimBtn.addEventListener('click', function () {
+      var isLive = postAnalyser && ((activeAudio && !activeAudio.paused) || localLoopOn);
+      var offset = 0;
+      if (isLive && preAnalyser && postAnalyser) {
+        var inVu = analyserRmsVu(preAnalyser);
+        var outVu = analyserRmsVu(postAnalyser);
+        offset = (outVu - inVu) - Number($('trim').value);
+      } else {
+        var sum = 0, cnt = 0;
+        for (var idx = 10; idx <= 38; idx += 2) {
+          sum += filterGainAt(idx, false);
+          cnt++;
+        }
+        offset = sum / cnt;
+      }
+      var nextTrim = clamp(Math.round(-offset * 2) / 2, -12, 12);
+      var trimEl = $('trim');
+      trimEl.value = nextTrim;
+      syncKnob(trimEl);
+      flashToolButton(autoTrimBtn);
+      playRelayClick();
+      update();
+    });
+  }
 
   var resetBtn = $('eq-reset-btn');
   if (resetBtn) {
@@ -623,18 +1197,25 @@
         el.value = el.dataset.defaultVal;
         syncKnob(el);
       });
-      graphicInputs.forEach(function (inp) { inp.value = 0; inp.previousElementSibling.value = '0'; });
+      graphicInputs.forEach(function (inp) {
+        inp.value = 0;
+        syncGraphicFader(inp);
+      });
       bypassed = false;
+      soloBand = false;
       $('eq-bypass').setAttribute('aria-pressed', 'false');
+      $('eq-bypass-label').textContent = 'IN';
+      playRelayClick();
       update();
     });
   }
 
-  $('eq-type').addEventListener('change', setType);
   $('source').addEventListener('change', function (e) { choose(e.target.value); });
   $('eq-bypass').addEventListener('click', function () {
     bypassed = !bypassed;
     $('eq-bypass').setAttribute('aria-pressed', String(bypassed));
+    $('eq-bypass-label').textContent = bypassed ? 'BYPASS' : 'IN';
+    playRelayClick();
     update();
   });
   $('new-problem').addEventListener('click', function () { $('source').value = 'hidden'; choose('hidden'); });

@@ -1,5 +1,5 @@
 /* Fourier Series lesson labs (lessons/mathematics/advanced-and-calculus/fourier-series.html).
- * Moved out of nine inline <script>s, in the order the page ran them. Needs fourier-kit.js first. */
+ * Needs fourier-kit.js first. */
 /* ── Part 1: HOOK — one circle, unrolled into a sine wave ──────────────────── */
   (function () {
     var canvas = document.getElementById('hook-canvas');
@@ -13,12 +13,10 @@
       var R = Math.min(zoneW / 2 - 14, H / 2 - 22);
       var waveX = zoneW + 16, waveW = Math.max(40, W - waveX - 6);
 
-      // axes
       ctx.strokeStyle = 'rgba(255,255,255,0.16)';
       ctx.lineWidth = 1;
       ctx.beginPath(); ctx.moveTo(waveX, cy); ctx.lineTo(W, cy); ctx.stroke();
 
-      // circle
       ctx.strokeStyle = 'rgba(56,189,248,0.55)';
       ctx.lineWidth = 1.5;
       ctx.beginPath(); ctx.arc(cx, cy, R, 0, FourierKit.TAU); ctx.stroke();
@@ -26,12 +24,10 @@
       var px = cx + R * Math.cos(phase);
       var py = cy - R * Math.sin(phase);
 
-      // radius arm
       ctx.strokeStyle = '#38bdf8';
       ctx.lineWidth = 2;
       ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(px, py); ctx.stroke();
 
-      // the wave: value at phase − u plotted rightwards
       ctx.strokeStyle = '#f97316';
       ctx.lineWidth = 2.5;
       ctx.beginPath();
@@ -44,20 +40,17 @@
       }
       ctx.stroke();
 
-      // tie line from the dot to the start of the trace
       ctx.strokeStyle = 'rgba(249,115,22,0.45)';
       ctx.lineWidth = 1;
       ctx.setLineDash([4, 4]);
       ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(waveX, py); ctx.stroke();
       ctx.setLineDash([]);
 
-      // the two dots
       [[px, py, '#38bdf8'], [waveX, py, '#f97316']].forEach(function (d) {
         ctx.fillStyle = d[2];
         ctx.beginPath(); ctx.arc(d[0], d[1], 4.5, 0, FourierKit.TAU); ctx.fill();
       });
 
-      // height bracket
       ctx.strokeStyle = 'rgba(226,232,240,0.3)';
       ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx, py); ctx.stroke();
     }
@@ -80,7 +73,11 @@
     var dutyVal = document.getElementById('duty-val');
     var speedSlider = document.getElementById('speed-slider');
     var speedVal = document.getElementById('speed-val');
+    var pitchSlider = document.getElementById('builder-pitch');
+    var pitchVal = document.getElementById('builder-pitch-val');
     var soundBtn = document.getElementById('builder-sound');
+    var buildBtn = document.getElementById('builder-build');
+    var scrambleBtn = document.getElementById('builder-scramble');
     var resetBtn = document.getElementById('builder-reset');
     var epiCanvas = document.getElementById('epicycle-canvas');
     var compCanvas = document.getElementById('components-canvas');
@@ -97,17 +94,34 @@
     };
 
     var phase = 0;
-    var muted = {};          // harmonic number → true when silenced
+    var muted = {};
+    var scrambled = false;
+    var phaseOffsets = {};
+    var buildTimer = null;
     var SPEC_BARS = 20;
 
     function type() { return waveSelect.value; }
     function duty() { return parseInt(dutySlider.value, 10) / 100; }
     function count() { return parseInt(hSlider.value, 10); }
+    function getOffset(n) { return scrambled ? (phaseOffsets[n] || 0) : 0; }
+
+    function rawTerms() {
+      return FourierKit.terms(type(), count(), duty()).map(function (h) {
+        return { n: h.n, amp: h.amp, phase: h.phase + getOffset(h.n) };
+      });
+    }
     function active() {
-      return FourierKit.terms(type(), count(), duty()).filter(function (h) { return !muted[h.n]; });
+      return rawTerms().filter(function (h) { return !muted[h.n]; });
     }
 
-    /* ── Epicycles ─────────────────────────────────────── */
+    function stopAutoBuild() {
+      if (buildTimer) { clearInterval(buildTimer); buildTimer = null; }
+      if (buildBtn) {
+        buildBtn.setAttribute('aria-pressed', 'false');
+        buildBtn.textContent = '▶ Step 1→15';
+      }
+    }
+
     function drawEpicycles() {
       var f = FourierKit.fit(epiCanvas, 260), ctx = f.ctx, W = f.w, H = f.h;
       var list = active();
@@ -119,12 +133,10 @@
       var scale = Math.min(58, (Math.min(zoneW, H) / 2 - 16) / reach);
       var waveX = zoneW + 14, waveW = Math.max(50, W - waveX - 6);
 
-      // axis for the wave half
       ctx.strokeStyle = 'rgba(255,255,255,0.14)';
       ctx.lineWidth = 1;
       ctx.beginPath(); ctx.moveTo(waveX, cy); ctx.lineTo(W, cy); ctx.stroke();
 
-      // the chain
       var x = cx, y = cy - dc * scale;
       for (var i = 0; i < list.length; i++) {
         var h = list[i];
@@ -143,7 +155,6 @@
         x = nx; y = ny;
       }
 
-      // the tip, and the trace it drags out
       ctx.strokeStyle = 'rgba(249,115,22,0.4)';
       ctx.lineWidth = 1;
       ctx.setLineDash([4, 4]);
@@ -168,10 +179,9 @@
       ctx.beginPath(); ctx.arc(waveX, y, 4, 0, FourierKit.TAU); ctx.fill();
     }
 
-    /* ── Each harmonic on its own ──────────────────────── */
     function drawComponents() {
       var f = FourierKit.fit(compCanvas, 120), ctx = f.ctx, W = f.w, H = f.h;
-      var list = FourierKit.terms(type(), count(), duty());
+      var list = rawTerms();
       ctx.strokeStyle = 'rgba(255,255,255,0.18)';
       ctx.lineWidth = 1;
       ctx.beginPath(); ctx.moveTo(0, H / 2); ctx.lineTo(W, H / 2); ctx.stroke();
@@ -198,7 +208,6 @@
       ctx.globalAlpha = 1;
     }
 
-    /* ── Partial sum against the ideal ─────────────────── */
     function drawSum() {
       var f = FourierKit.fit(sumCanvas, 170), ctx = f.ctx, W = f.w, H = f.h;
       var wave = FourierKit.WAVES[type()];
@@ -234,10 +243,9 @@
         if (k === 0) ctx.moveTo(pxx, pyy); else ctx.lineTo(pxx, pyy);
       }
       ctx.stroke();
-      return (err / (pts + 1)) * 50;   // mean |error| as a % of the peak-to-peak of 2
+      return (err / (pts + 1)) * 50;
     }
 
-    /* ── Spectrum bars (click to mute) ─────────────────── */
     function buildSpectrum() {
       var wave = FourierKit.WAVES[type()], d = duty(), n = count();
       var live = FourierKit.terms(type(), n, d);
@@ -296,6 +304,7 @@
       }
       if (list.length > 3) parts.push('+ …');
       if (!parts.length) parts.push('0');
+      if (scrambled) parts.push('(phase-scrambled)');
       return parts.join(' ');
     }
 
@@ -321,9 +330,9 @@
       hud.formula.textContent = formula();
       hVal.textContent = count();
       dutyVal.textContent = Math.round(duty() * 100) + '%';
+      if (pitchSlider && pitchVal) pitchVal.textContent = pitchSlider.value + ' Hz';
     }
 
-    /* ── Sound ─────────────────────────────────────────── */
     var osc = null, gain = null;
     function stopTone() {
       if (osc) {
@@ -355,7 +364,7 @@
       osc = ac.createOscillator();
       gain = ac.createGain();
       osc.setPeriodicWave(pw);
-      osc.frequency.value = 180;
+      osc.frequency.value = pitchSlider ? parseFloat(pitchSlider.value) : 180;
       gain.gain.value = 0;
       osc.connect(gain); gain.connect(ac.destination);
       osc.start();
@@ -371,8 +380,45 @@
       if (osc) stopTone(); else startTone();
     });
 
-    /* ── Wiring ────────────────────────────────────────── */
-    hSlider.addEventListener('input', function () { render(); restartToneIfPlaying(); });
+    if (buildBtn) {
+      buildBtn.addEventListener('click', function () {
+        if (buildTimer) { stopAutoBuild(); return; }
+        var cur = 1;
+        hSlider.value = '1';
+        render();
+        restartToneIfPlaying();
+        buildBtn.setAttribute('aria-pressed', 'true');
+        buildBtn.textContent = '⏸ Stop build';
+        buildTimer = setInterval(function () {
+          cur++;
+          if (cur > 15) { stopAutoBuild(); return; }
+          hSlider.value = String(cur);
+          render();
+          restartToneIfPlaying();
+        }, 650);
+      });
+    }
+
+    if (scrambleBtn) {
+      scrambleBtn.addEventListener('click', function () {
+        scrambled = !scrambled;
+        if (scrambled) {
+          for (var n = 1; n <= 400; n++) phaseOffsets[n] = (Math.random() * 2 - 1) * Math.PI;
+        }
+        scrambleBtn.setAttribute('aria-pressed', String(scrambled));
+        render();
+        restartToneIfPlaying();
+      });
+    }
+
+    if (pitchSlider) {
+      pitchSlider.addEventListener('input', function () {
+        pitchVal.textContent = pitchSlider.value + ' Hz';
+        if (osc) osc.frequency.setTargetAtTime(parseFloat(pitchSlider.value), FourierKit.audio().currentTime, 0.02);
+      });
+    }
+
+    hSlider.addEventListener('input', function () { stopAutoBuild(); render(); restartToneIfPlaying(); });
     dutySlider.addEventListener('input', function () { render(); restartToneIfPlaying(); });
     waveSelect.addEventListener('change', function () {
       dutyGroup.hidden = waveSelect.value !== 'pulse';
@@ -384,19 +430,23 @@
       speedVal.textContent = parseFloat(speedSlider.value).toFixed(1) + 'x';
     });
     resetBtn.addEventListener('click', function () {
+      stopAutoBuild();
       waveSelect.value = 'square';
       hSlider.value = 1;
       dutySlider.value = 25;
       speedSlider.value = 1.2;
       speedVal.textContent = '1.2x';
+      if (pitchSlider) { pitchSlider.value = 180; pitchVal.textContent = '180 Hz'; }
       dutyGroup.hidden = true;
       muted = {};
+      scrambled = false;
+      if (scrambleBtn) scrambleBtn.setAttribute('aria-pressed', 'false');
       phase = 0;
       render();
       restartToneIfPlaying();
     });
     FourierKit.onResize(epiCanvas, render);
-    window.addEventListener('pagehide', stopTone);
+    window.addEventListener('pagehide', function () { stopAutoBuild(); stopTone(); });
 
     FourierKit.loop(epiCanvas, function (dt) {
       var spd = parseFloat(speedSlider.value);
@@ -413,8 +463,10 @@
     var slider = document.getElementById('probe-slider');
     var val = document.getElementById('probe-val');
     var snapBtn = document.getElementById('probe-snap');
+    var sweepBtn = document.getElementById('probe-sweep');
     var newBtn = document.getElementById('probe-new');
     var revealBtn = document.getElementById('probe-reveal');
+    var modeBtns = Array.prototype.slice.call(document.querySelectorAll('[data-probe-mode]'));
     var sigCanvas = document.getElementById('probe-signal-canvas');
     var prodCanvas = document.getElementById('probe-product-canvas');
     var respCanvas = document.getElementById('probe-response-canvas');
@@ -429,6 +481,9 @@
 
     var K_MIN = 0.4, K_MAX = 12, SAMPLES = 512;
     var recipe = [], revealed = false, response = null;
+    var probeMode = 'sin'; // 'sin' | 'complex'
+    var sweeping = false, sweepRaf = null, lastSweepTime = 0;
+    var draggingResp = false;
 
     function makeSignal() {
       var pool = [1, 2, 3, 4, 5, 6, 7, 8];
@@ -438,7 +493,10 @@
       }
       var howMany = 2 + Math.floor(Math.random() * 2);
       recipe = pool.slice(0, howMany)
-        .map(function (n) { return { n: n, amp: 0.35 + Math.random() * 0.6 }; })
+        .map(function (n, idx) {
+          var phi = probeMode === 'complex' && idx === 0 ? Math.PI / 2 : (probeMode === 'complex' ? (Math.random() * Math.PI) : 0);
+          return { n: n, amp: 0.35 + Math.random() * 0.6, phi: phi };
+        })
         .sort(function (a, b) { return a.n - b.n; });
       revealed = false;
       response = null;
@@ -446,18 +504,25 @@
 
     function signal(x) {
       var s = 0;
-      for (var i = 0; i < recipe.length; i++) s += recipe[i].amp * Math.sin(recipe[i].n * x);
+      for (var i = 0; i < recipe.length; i++) {
+        var phi = probeMode === 'complex' ? recipe[i].phi : 0;
+        s += recipe[i].amp * Math.sin(recipe[i].n * x + phi);
+      }
       return s;
     }
 
-    /* (1/π)∫₀^2π f(x)·sin(kx) dx, done numerically. */
     function detect(k) {
-      var sum = 0;
+      var sumSin = 0, sumCos = 0;
       for (var i = 0; i < SAMPLES; i++) {
         var x = (i / SAMPLES) * FourierKit.TAU;
-        sum += signal(x) * Math.sin(k * x);
+        var fx = signal(x);
+        sumSin += fx * Math.sin(k * x);
+        if (probeMode === 'complex') sumCos += fx * Math.cos(k * x);
       }
-      return (sum / SAMPLES) * 2;
+      var b = (sumSin / SAMPLES) * 2;
+      if (probeMode === 'sin') return b;
+      var a = (sumCos / SAMPLES) * 2;
+      return Math.hypot(a, b);
     }
 
     function sweep() {
@@ -496,7 +561,6 @@
       }
       var amp = (H * 0.42) / Math.max(0.6, peak);
 
-      // shade above/below the axis separately so the cancellation is visible
       for (var side = 0; side < 2; side++) {
         ctx.fillStyle = side === 0 ? 'rgba(74,222,128,0.32)' : 'rgba(248,113,113,0.32)';
         ctx.beginPath();
@@ -511,7 +575,6 @@
         ctx.fill();
       }
 
-      // the probe wave, faint
       ctx.strokeStyle = 'rgba(226,232,240,0.28)';
       ctx.lineWidth = 1.2;
       ctx.setLineDash([4, 4]);
@@ -539,12 +602,12 @@
       var peak = 0, i;
       for (i = 0; i < response.length; i++) peak = Math.max(peak, Math.abs(response[i]));
       peak = Math.max(peak, 0.2);
-      var base = H - 22, amp = (H - 40) / (peak * 2);
+      var base = H - 22;
+      var mid = probeMode === 'complex' ? base - 8 : base - peak * ((H - 40) / (peak * 2));
+      var amp = probeMode === 'complex' ? (H - 36) / peak : (H - 40) / (peak * 2);
 
-      // zero line + integer ticks
       ctx.strokeStyle = 'rgba(255,255,255,0.18)';
       ctx.lineWidth = 1;
-      var mid = base - peak * amp;
       ctx.beginPath(); ctx.moveTo(0, mid); ctx.lineTo(W, mid); ctx.stroke();
       ctx.fillStyle = 'rgba(226,232,240,0.45)';
       ctx.font = '600 10px "IBM Plex Mono", monospace';
@@ -591,16 +654,85 @@
       var isHit = Math.abs(out) > 0.12;
       hud.verdict.textContent = isHit ? ('Found n = ' + near) : 'Nothing here';
       hud.recipe.textContent = revealed
-        ? recipe.map(function (r) { return r.amp.toFixed(2) + '·sin(' + r.n + 'x)'; }).join(' + ')
+        ? recipe.map(function (r) {
+            var p = probeMode === 'complex' && Math.abs(r.phi) > 0.05 ? '+' + r.phi.toFixed(1) : '';
+            return r.amp.toFixed(2) + '·sin(' + r.n + 'x' + p + ')';
+          }).join(' + ')
         : 'hidden';
     }
 
-    slider.addEventListener('input', render);
+    function stopSweep() {
+      sweeping = false;
+      if (sweepRaf) { cancelAnimationFrame(sweepRaf); sweepRaf = null; }
+      if (sweepBtn) {
+        sweepBtn.setAttribute('aria-pressed', 'false');
+        sweepBtn.textContent = '▶ Auto-sweep';
+      }
+    }
+
+    function tickSweep(now) {
+      if (!sweeping) return;
+      var dt = lastSweepTime ? Math.min(0.05, (now - lastSweepTime) / 1000) : 0.016;
+      lastSweepTime = now;
+      var cur = parseFloat(slider.value) + dt * 1.4;
+      if (cur >= K_MAX) {
+        slider.value = String(K_MAX);
+        render();
+        stopSweep();
+        return;
+      }
+      slider.value = cur.toFixed(2);
+      render();
+      sweepRaf = requestAnimationFrame(tickSweep);
+    }
+
+    function setKFromResp(clientX) {
+      var rect = respCanvas.getBoundingClientRect();
+      var frac = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+      var k = K_MIN + frac * (K_MAX - K_MIN);
+      slider.value = k.toFixed(2);
+      stopSweep();
+      render();
+    }
+
+    respCanvas.addEventListener('pointerdown', function (ev) {
+      draggingResp = true;
+      respCanvas.setPointerCapture(ev.pointerId);
+      setKFromResp(ev.clientX);
+    });
+    respCanvas.addEventListener('pointermove', function (ev) {
+      if (draggingResp) setKFromResp(ev.clientX);
+    });
+    respCanvas.addEventListener('pointerup', function () { draggingResp = false; });
+
+    if (sweepBtn) {
+      sweepBtn.addEventListener('click', function () {
+        if (sweeping) { stopSweep(); return; }
+        if (parseFloat(slider.value) >= K_MAX - 0.1) slider.value = String(K_MIN);
+        sweeping = true;
+        lastSweepTime = 0;
+        sweepBtn.setAttribute('aria-pressed', 'true');
+        sweepBtn.textContent = '⏸ Stop sweep';
+        sweepRaf = requestAnimationFrame(tickSweep);
+      });
+    }
+
+    modeBtns.forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        probeMode = btn.getAttribute('data-probe-mode');
+        modeBtns.forEach(function (b) { b.setAttribute('aria-pressed', String(b === btn)); });
+        response = null;
+        render();
+      });
+    });
+
+    slider.addEventListener('input', function () { stopSweep(); render(); });
     snapBtn.addEventListener('click', function () {
+      stopSweep();
       slider.value = String(Math.max(1, Math.round(parseFloat(slider.value))));
       render();
     });
-    newBtn.addEventListener('click', function () { makeSignal(); render(); });
+    newBtn.addEventListener('click', function () { stopSweep(); makeSignal(); render(); });
     revealBtn.addEventListener('click', function () { revealed = !revealed; render(); });
     FourierKit.onResize(sigCanvas, render);
 
@@ -617,6 +749,7 @@
     var preset = document.getElementById('draw-preset');
     var soundBtn = document.getElementById('draw-sound');
     var flatBtn = document.getElementById('draw-flat');
+    var keepBtns = Array.prototype.slice.call(document.querySelectorAll('[data-draw-keep]'));
     if (!canvas) return;
 
     var hud = {
@@ -627,14 +760,14 @@
       ratio: document.getElementById('draw-hud-ratio')
     };
 
-    var N = 256;              // samples across one period
-    var MAXH = 32;            // harmonics analysed
+    var N = 256;
+    var MAXH = 32;
     var data = new Float64Array(N);
     var dc = 0, an = new Float64Array(MAXH + 1), bn = new Float64Array(MAXH + 1);
+    var keepMode = 'lowest'; // 'lowest' | 'largest'
 
-    /* ── Presets ───────────────────────────────────────── */
     var PRESETS = {
-      heartbeat: function (t) {          // t ∈ [0,1)
+      heartbeat: function (t) {
         function bump(c, w, h) { var d = (t - c) / w; return h * Math.exp(-d * d); }
         return bump(0.30, 0.020, -0.28) + bump(0.35, 0.016, 0.95) +
                bump(0.40, 0.020, -0.42) + bump(0.60, 0.055, 0.32) +
@@ -663,7 +796,6 @@
       analyse();
     }
 
-    /* ── Analysis: the multiply-and-average trick, 32× ─── */
     function analyse() {
       var i, n, sum = 0;
       for (i = 0; i < N; i++) sum += data[i];
@@ -680,15 +812,29 @@
       }
     }
 
-    function rebuild(x, terms) {
+    function amp(n) { return Math.sqrt(an[n] * an[n] + bn[n] * bn[n]); }
+
+    function keptMap(terms) {
+      var map = {};
+      if (keepMode === 'largest') {
+        var order = [];
+        for (var n = 1; n <= MAXH; n++) order.push(n);
+        order.sort(function (a, b) { return amp(b) - amp(a); });
+        for (var k = 0; k < Math.min(terms, MAXH); k++) map[order[k]] = true;
+      } else {
+        for (var m = 1; m <= terms; m++) map[m] = true;
+      }
+      return map;
+    }
+
+    function rebuild(x, kept) {
       var v = dc;
-      for (var n = 1; n <= terms; n++) v += an[n] * Math.cos(n * x) + bn[n] * Math.sin(n * x);
+      for (var n = 1; n <= MAXH; n++) {
+        if (kept[n]) v += an[n] * Math.cos(n * x) + bn[n] * Math.sin(n * x);
+      }
       return v;
     }
 
-    function amp(n) { return Math.sqrt(an[n] * an[n] + bn[n] * bn[n]); }
-
-    /* ── Drawing surface ───────────────────────────────── */
     var lastIdx = null;
     function pointerValue(ev) {
       var rect = canvas.getBoundingClientRect();
@@ -728,9 +874,9 @@
     canvas.addEventListener('pointerup', function () { lastIdx = null; restartIfPlaying(); });
     canvas.addEventListener('pointercancel', function () { lastIdx = null; });
 
-    /* ── Render ────────────────────────────────────────── */
     function render() {
       var terms = parseInt(termsSlider.value, 10);
+      var keptSet = keptMap(terms);
       var f = FourierKit.fit(canvas, 210), ctx = f.ctx, W = f.w, H = f.h;
       FourierKit.plotFrame(ctx, W, H);
       var amps = H * 0.39, i;
@@ -739,7 +885,6 @@
       ctx.font = '600 10px Inter, sans-serif';
       ctx.fillText('drag to draw →', 8, 14);
 
-      // what you drew
       ctx.strokeStyle = '#38bdf8';
       ctx.lineWidth = 2;
       ctx.beginPath();
@@ -749,43 +894,42 @@
       }
       ctx.stroke();
 
-      // the rebuild
       var pts = 480, sqErr = 0;
       ctx.strokeStyle = '#f97316';
       ctx.lineWidth = 2.4;
       ctx.beginPath();
       for (i = 0; i <= pts; i++) {
         var t = i / pts;
-        var v = rebuild(t * FourierKit.TAU, terms);
+        var v = rebuild(t * FourierKit.TAU, keptSet);
         var qx = t * W, qy = H / 2 - v * amps;
         if (i === 0) ctx.moveTo(qx, qy); else ctx.lineTo(qx, qy);
       }
       ctx.stroke();
 
       for (i = 0; i < N; i++) {
-        var d = rebuild((i / N) * FourierKit.TAU, terms) - data[i];
+        var d = rebuild((i / N) * FourierKit.TAU, keptSet) - data[i];
         sqErr += d * d;
       }
-      drawSpectrum(terms);
+      drawSpectrum(keptSet);
 
-      var kept = 0, all = 0;
+      var keptE = 0, allE = 0;
       for (var n = 1; n <= MAXH; n++) {
         var a2 = amp(n) * amp(n);
-        all += a2;
-        if (n <= terms) kept += a2;
+        allE += a2;
+        if (keptSet[n]) keptE += a2;
       }
       var strongest = 1, best = -1;
       for (n = 1; n <= MAXH; n++) if (amp(n) > best) { best = amp(n); strongest = n; }
 
       termsVal.textContent = terms;
-      hud.terms.textContent = terms;
-      hud.energy.textContent = all > 1e-9 ? ((kept / all) * 100).toFixed(1) + '%' : '—';
+      hud.terms.textContent = terms + (keepMode === 'largest' ? ' (top)' : '');
+      hud.energy.textContent = allE > 1e-9 ? ((keptE / allE) * 100).toFixed(1) + '%' : '—';
       hud.error.textContent = Math.sqrt(sqErr / N).toFixed(3);
       hud.big.textContent = best > 1e-4 ? 'n = ' + strongest : 'flat';
       hud.ratio.textContent = (terms * 2 + 1) + ' vs ' + N;
     }
 
-    function drawSpectrum(terms) {
+    function drawSpectrum(keptSet) {
       var f = FourierKit.fit(specCanvas, 130), ctx = f.ctx, W = f.w, H = f.h;
       var peak = 0, n;
       for (n = 1; n <= MAXH; n++) peak = Math.max(peak, amp(n));
@@ -796,7 +940,7 @@
       for (n = 1; n <= MAXH; n++) {
         var hgt = (amp(n) / peak) * (H - 30);
         var x = (n - 1) * slot + slot * 0.15, bw = slot * 0.7;
-        ctx.fillStyle = n <= terms ? '#f97316' : 'rgba(255,255,255,0.16)';
+        ctx.fillStyle = keptSet[n] ? '#f97316' : 'rgba(255,255,255,0.16)';
         ctx.fillRect(x, base - hgt, bw, hgt);
         if (n % 4 === 0 || n === 1) {
           ctx.fillStyle = 'rgba(226,232,240,0.45)';
@@ -806,7 +950,6 @@
       ctx.textAlign = 'left';
     }
 
-    /* ── Sound ─────────────────────────────────────────── */
     var osc = null, gain = null;
     function stopTone() {
       if (osc) {
@@ -827,8 +970,11 @@
       if (!ac) return;
       FourierKit.claim('draw', stopTone);
       var terms = parseInt(termsSlider.value, 10);
-      var real = new Float32Array(terms + 1), imag = new Float32Array(terms + 1);
-      for (var n = 1; n <= terms; n++) { real[n] = an[n]; imag[n] = bn[n]; }
+      var keptSet = keptMap(terms);
+      var real = new Float32Array(MAXH + 1), imag = new Float32Array(MAXH + 1);
+      for (var n = 1; n <= MAXH; n++) {
+        if (keptSet[n]) { real[n] = an[n]; imag[n] = bn[n]; }
+      }
       osc = ac.createOscillator();
       gain = ac.createGain();
       osc.setPeriodicWave(ac.createPeriodicWave(real, imag));
@@ -841,6 +987,15 @@
       soundBtn.textContent = '⏹ Stop';
     }
     function restartIfPlaying() { if (osc) { stopTone(); startTone(); } }
+
+    keepBtns.forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        keepMode = btn.getAttribute('data-draw-keep');
+        keepBtns.forEach(function (b) { b.setAttribute('aria-pressed', String(b === btn)); });
+        render();
+        restartIfPlaying();
+      });
+    });
 
     soundBtn.addEventListener('click', function () { if (osc) stopTone(); else startTone(); });
     flatBtn.addEventListener('click', function () {
@@ -863,6 +1018,8 @@
     var termsVal = document.getElementById('gibbs-terms-val');
     var zoomSlider = document.getElementById('gibbs-zoom');
     var zoomVal = document.getElementById('gibbs-zoom-val');
+    var waveBtns = Array.prototype.slice.call(document.querySelectorAll('[data-gibbs-wave]'));
+    var winBtns = Array.prototype.slice.call(document.querySelectorAll('[data-gibbs-win]'));
     var canvas = document.getElementById('gibbs-canvas');
     var trendCanvas = document.getElementById('gibbs-trend-canvas');
     if (!canvas) return;
@@ -870,43 +1027,81 @@
     var hud = {
       peak: document.getElementById('gibbs-hud-peak'),
       over: document.getElementById('gibbs-hud-over'),
-      width: document.getElementById('gibbs-hud-width')
+      width: document.getElementById('gibbs-hud-width'),
+      limit: document.getElementById('gibbs-hud-limit')
     };
 
-    var LIMIT = 1.1789797;        // (2/π)·Si(π)
+    var LIMIT = 1.1789797;
     var MAXN = 200;
+    var waveMode = 'square'; // 'square' | 'sawtooth' | 'triangle'
+    var winMode = 'raw';     // 'raw' | 'lanczos' | 'fejer'
+    var trendCache = {};
 
-    /* Square wave partial sum with N odd harmonics. */
-    function partial(x, N) {
-      var s = 0;
-      for (var i = 0; i < N; i++) {
-        var n = 2 * i + 1;
-        s += Math.sin(n * x) / n;
+    function partial(x, N, wMode, fMode) {
+      var s = 0, i, n, maxHarm;
+      if (wMode === 'sawtooth') {
+        maxHarm = N;
+        for (n = 1; n <= N; n++) {
+          s += FourierKit.gibbsFactor(fMode, n, maxHarm) * (Math.sin(n * x) / n);
+        }
+        return (2 / Math.PI) * s;
+      }
+      if (wMode === 'triangle') {
+        maxHarm = 2 * N - 1;
+        for (i = 0; i < N; i++) {
+          n = 2 * i + 1;
+          var sign = (i % 2 === 0) ? 1 : -1;
+          s += FourierKit.gibbsFactor(fMode, n, maxHarm) * sign * (Math.sin(n * (x + Math.PI / 2)) / (n * n));
+        }
+        return (8 / (Math.PI * Math.PI)) * s;
+      }
+      // square
+      maxHarm = 2 * N - 1;
+      for (i = 0; i < N; i++) {
+        n = 2 * i + 1;
+        s += FourierKit.gibbsFactor(fMode, n, maxHarm) * (Math.sin(n * x) / n);
       }
       return (4 / Math.PI) * s;
     }
 
-    /* The first maximum sits at x = π/(2N); look around it. */
-    function peakOf(N) {
-      var centre = Math.PI / (2 * N), best = 0, at = centre;
+    function targetVal(x, wMode) {
+      if (wMode === 'sawtooth') return -FourierKit.wrap(x + Math.PI) / Math.PI;
+      if (wMode === 'triangle') return (2 / Math.PI) * Math.asin(Math.sin(x + Math.PI / 2));
+      return x >= 0 ? 1 : -1;
+    }
+
+    function peakOf(N, wMode, fMode) {
+      if (wMode === 'triangle') {
+        return { value: partial(0, N, wMode, fMode), x: 0 };
+      }
+      var centre = wMode === 'sawtooth' ? (Math.PI / N) : (Math.PI / (2 * N));
+      var best = -9, at = centre;
       for (var i = 0; i <= 160; i++) {
-        var x = centre * (0.35 + 1.3 * (i / 160));
-        var v = partial(x, N);
+        var x = centre * (0.25 + 1.6 * (i / 160));
+        var v = partial(x, N, wMode, fMode);
         if (v > best) { best = v; at = x; }
       }
       return { value: best, x: at };
     }
 
-    // Precompute the trend curve once — 200 points, each cheap enough.
-    var trend = new Float64Array(MAXN + 1);
-    (function () {
-      for (var N = 1; N <= MAXN; N++) trend[N] = (peakOf(N).value - 1) / 2 * 100;
-    })();
+    function getTrend(wMode, fMode) {
+      var key = wMode + '|' + fMode;
+      if (trendCache[key]) return trendCache[key];
+      var arr = new Float64Array(MAXN + 1);
+      for (var N = 1; N <= MAXN; N++) {
+        var pk = peakOf(N, wMode, fMode);
+        arr[N] = wMode === 'triangle'
+          ? Math.max(0, (pk.value - 1) * 100)
+          : Math.max(0, ((pk.value - 1) / 2) * 100);
+      }
+      trendCache[key] = arr;
+      return arr;
+    }
 
     function draw() {
       var N = parseInt(termsSlider.value, 10);
       var z = parseInt(zoomSlider.value, 10);
-      var zoom = Math.pow(10, (z / 100) * 2.3);           // 1× → ~200×
+      var zoom = Math.pow(10, (z / 100) * 2.3);
       var half = Math.PI / zoom;
       var f = FourierKit.fit(canvas, 240), ctx = f.ctx, W = f.w, H = f.h;
 
@@ -914,72 +1109,97 @@
       function ty(v) { return H - ((v - bottom) / (top - bottom)) * H; }
       function tx(x) { return ((x + half) / (2 * half)) * W; }
 
-      // grid + reference levels
       ctx.strokeStyle = 'rgba(255,255,255,0.06)';
       ctx.lineWidth = 1;
       [-1, -0.5, 0, 0.5, 1].forEach(function (v) {
         ctx.beginPath(); ctx.moveTo(0, ty(v)); ctx.lineTo(W, ty(v)); ctx.stroke();
       });
 
-      // ideal square
+      // ideal target
       ctx.strokeStyle = 'rgba(255,255,255,0.4)';
       ctx.lineWidth = 2;
       ctx.setLineDash([5, 4]);
       ctx.beginPath();
-      ctx.moveTo(0, ty(-1)); ctx.lineTo(tx(0), ty(-1));
-      ctx.moveTo(tx(0), ty(1)); ctx.lineTo(W, ty(1));
+      if (waveMode === 'square') {
+        ctx.moveTo(0, ty(-1)); ctx.lineTo(tx(0), ty(-1));
+        ctx.moveTo(tx(0), ty(1)); ctx.lineTo(W, ty(1));
+      } else {
+        var tPts = 300;
+        for (var j = 0; j <= tPts; j++) {
+          var xv = -half + (j / tPts) * 2 * half;
+          if (waveMode === 'sawtooth' && j > 0 && (-half + ((j - 1) / tPts) * 2 * half) < 0 && xv >= 0) {
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo((j / tPts) * W, ty(targetVal(xv, waveMode)));
+          } else if (j === 0) {
+            ctx.moveTo(0, ty(targetVal(xv, waveMode)));
+          } else {
+            ctx.lineTo((j / tPts) * W, ty(targetVal(xv, waveMode)));
+          }
+        }
+      }
       ctx.stroke();
       ctx.setLineDash([]);
 
-      // the Gibbs ceiling
-      ctx.strokeStyle = 'rgba(251,191,36,0.7)';
-      ctx.lineWidth = 1.5;
-      ctx.setLineDash([2, 4]);
-      ctx.beginPath(); ctx.moveTo(0, ty(LIMIT)); ctx.lineTo(W, ty(LIMIT)); ctx.stroke();
-      ctx.setLineDash([]);
-      ctx.fillStyle = 'rgba(251,191,36,0.85)';
-      ctx.font = '700 10px "IBM Plex Mono", monospace';
-      ctx.fillText('1.17898  ← the limit', 8, ty(LIMIT) - 6);
+      // Gibbs ceiling (relevant for jumps when raw)
+      if (waveMode !== 'triangle' && winMode === 'raw') {
+        ctx.strokeStyle = 'rgba(251,191,36,0.7)';
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([2, 4]);
+        ctx.beginPath(); ctx.moveTo(0, ty(LIMIT)); ctx.lineTo(W, ty(LIMIT)); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = 'rgba(251,191,36,0.85)';
+        ctx.font = '700 10px "IBM Plex Mono", monospace';
+        ctx.fillText('1.17898  ← the limit', 8, ty(LIMIT) - 6);
+      }
 
-      // partial sum
       var pts = Math.max(600, Math.min(2400, N * 14));
       ctx.strokeStyle = '#f97316';
       ctx.lineWidth = 2.2;
       ctx.beginPath();
       for (var i = 0; i <= pts; i++) {
         var x = -half + (i / pts) * 2 * half;
-        var py = ty(partial(x, N));
+        var py = ty(partial(x, N, waveMode, winMode));
         if (i === 0) ctx.moveTo(0, py); else ctx.lineTo((i / pts) * W, py);
       }
       ctx.stroke();
 
-      // mark the peak
-      var pk = peakOf(N);
+      var pk = peakOf(N, waveMode, winMode);
       if (pk.x < half) {
         ctx.fillStyle = '#fbbf24';
         ctx.beginPath(); ctx.arc(tx(pk.x), ty(pk.value), 4, 0, FourierKit.TAU); ctx.fill();
       }
 
+      var overPct = waveMode === 'triangle'
+        ? Math.max(0, (pk.value - 1) * 100)
+        : Math.max(0, ((pk.value - 1) / 2) * 100);
+
       termsVal.textContent = N;
       zoomVal.textContent = zoom < 10 ? zoom.toFixed(1) + 'x' : Math.round(zoom) + 'x';
       hud.peak.textContent = pk.value.toFixed(5);
-      hud.over.textContent = ((pk.value - 1) / 2 * 100).toFixed(3) + '%';
-      hud.width.textContent = pk.x.toFixed(4) + ' rad';
+      hud.over.textContent = overPct.toFixed(3) + '%';
+      hud.width.textContent = waveMode === 'triangle' ? '0 (no jump)' : pk.x.toFixed(4) + ' rad';
+      if (hud.limit) {
+        hud.limit.textContent = waveMode === 'triangle' ? '0.0000%'
+          : (winMode === 'fejer' ? '0.0000% (Fejér)'
+            : (winMode === 'lanczos' ? '~1.19% (σ)' : '8.9490%'));
+      }
 
       drawTrend(N);
     }
 
     function drawTrend(N) {
       var f = FourierKit.fit(trendCanvas, 140), ctx = f.ctx, W = f.w, H = f.h;
-      // Nearly all of the convergence happens in the first handful of
-      // terms, so a linear x-axis would squash the interesting part into
-      // the leftmost pixel. Log spacing gives every decade equal room.
-      var lo = 8.6, hi = 14.2, padL = 34, padR = 8, plotW = W - padL - padR;
+      var trend = getTrend(waveMode, winMode);
+      var lo = (waveMode === 'triangle' || winMode !== 'raw') ? -0.5 : 8.6;
+      var hi = (waveMode === 'triangle' || winMode !== 'raw') ? 10.5 : 14.2;
+      var padL = 36, padR = 8, plotW = W - padL - padR;
       function ty(v) { return H - 20 - ((v - lo) / (hi - lo)) * (H - 36); }
       function tx(n) { return padL + (Math.log(n) / Math.log(MAXN)) * plotW; }
 
       ctx.font = '600 9px "IBM Plex Mono", monospace';
-      [9, 10, 12, 14].forEach(function (v) {
+      var ticks = (lo < 0) ? [0, 2, 5, 9] : [9, 10, 12, 14];
+      ticks.forEach(function (v) {
         ctx.strokeStyle = 'rgba(255,255,255,0.06)';
         ctx.beginPath(); ctx.moveTo(padL, ty(v)); ctx.lineTo(W - padR, ty(v)); ctx.stroke();
         ctx.fillStyle = 'rgba(226,232,240,0.4)';
@@ -992,16 +1212,18 @@
       });
       ctx.textAlign = 'left';
 
-      ctx.strokeStyle = 'rgba(251,191,36,0.7)';
-      ctx.setLineDash([3, 4]);
-      ctx.lineWidth = 1.4;
-      ctx.beginPath(); ctx.moveTo(padL, ty(8.949)); ctx.lineTo(W - padR, ty(8.949)); ctx.stroke();
-      ctx.setLineDash([]);
-      ctx.fillStyle = 'rgba(251,191,36,0.9)';
-      ctx.font = '700 10px "IBM Plex Mono", monospace';
-      ctx.textAlign = 'right';
-      ctx.fillText('8.949% — it never gets below this', W - padR, ty(8.949) + 14);
-      ctx.textAlign = 'left';
+      if (waveMode !== 'triangle' && winMode === 'raw') {
+        ctx.strokeStyle = 'rgba(251,191,36,0.7)';
+        ctx.setLineDash([3, 4]);
+        ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.moveTo(padL, ty(8.949)); ctx.lineTo(W - padR, ty(8.949)); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = 'rgba(251,191,36,0.9)';
+        ctx.font = '700 10px "IBM Plex Mono", monospace';
+        ctx.textAlign = 'right';
+        ctx.fillText('8.949% — it never gets below this', W - padR, ty(8.949) + 14);
+        ctx.textAlign = 'left';
+      }
 
       ctx.strokeStyle = '#f97316';
       ctx.lineWidth = 2.2;
@@ -1023,6 +1245,21 @@
       ctx.textAlign = 'left';
     }
 
+    waveBtns.forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        waveMode = btn.getAttribute('data-gibbs-wave');
+        waveBtns.forEach(function (b) { b.setAttribute('aria-pressed', String(b === btn)); });
+        draw();
+      });
+    });
+    winBtns.forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        winMode = btn.getAttribute('data-gibbs-win');
+        winBtns.forEach(function (b) { b.setAttribute('aria-pressed', String(b === btn)); });
+        draw();
+      });
+    });
+
     termsSlider.addEventListener('input', draw);
     zoomSlider.addEventListener('input', draw);
     FourierKit.onResize(canvas, draw);
@@ -1033,13 +1270,16 @@
   (function () {
     var playBtn = document.getElementById('spec-play');
     var micBtn = document.getElementById('spec-mic');
+    var freezeBtn = document.getElementById('spec-freeze');
     var freqSlider = document.getElementById('spec-freq');
     var freqVal = document.getElementById('spec-freq-val');
     var status = document.getElementById('spec-status');
     var scopeCanvas = document.getElementById('scope-canvas');
     var fftCanvas = document.getElementById('fft-canvas');
+    var fftProbe = document.getElementById('fft-probe');
     var sgCanvas = document.getElementById('spectrogram-canvas');
     var timbreBtns = Array.prototype.slice.call(document.querySelectorAll('[data-timbre]'));
+    var scaleBtns = Array.prototype.slice.call(document.querySelectorAll('[data-fft-scale]'));
     if (!scopeCanvas) return;
 
     var hud = {
@@ -1052,9 +1292,10 @@
     var analyser = null, gain = null, osc = null, micStream = null, micNode = null;
     var timeData = null, freqData = null;
     var timbre = 'sine';
+    var fftScale = 'linear'; // 'linear' | 'log'
+    var frozen = false;
     var NOTES = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
 
-    /* Harmonic recipes for the two "instrument" timbres. */
     var RECIPES = {
       clarinet: [1, 0, 0.6, 0, 0.35, 0, 0.22, 0, 0.14, 0, 0.08],
       organ: [1, 0.5, 0.35, 0.25, 0, 0.18, 0, 0.12, 0, 0, 0.08]
@@ -1150,7 +1391,7 @@
       navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
         micStream = stream;
         micNode = ac.createMediaStreamSource(stream);
-        micNode.connect(analyser);     // straight to the analyser — never to the speakers
+        micNode.connect(analyser);
         micBtn.setAttribute('aria-pressed', 'true');
         micBtn.textContent = '⏹ Microphone off';
         playBtn.setAttribute('aria-pressed', 'false');
@@ -1164,18 +1405,24 @@
       });
     }
 
-    /* ── Rendering ─────────────────────────────────────── */
     function drawScope() {
       var f = FourierKit.fit(scopeCanvas, 150), ctx = f.ctx, W = f.w, H = f.h;
       FourierKit.plotFrame(ctx, W, H);
       if (!analyser) return;
-      analyser.getByteTimeDomainData(timeData);
+      if (!frozen) analyser.getByteTimeDomainData(timeData);
+
+      // Rising zero-crossing trigger so periodic waves lock steadily
+      var span = 700;
+      var trig = 0;
+      for (var t = 1; t < timeData.length - span; t++) {
+        if (timeData[t - 1] < 128 && timeData[t] >= 128) { trig = t; break; }
+      }
+
       ctx.strokeStyle = '#38bdf8';
       ctx.lineWidth = 2;
       ctx.beginPath();
-      var span = Math.min(timeData.length, 700);
       for (var i = 0; i < span; i++) {
-        var v = (timeData[i] - 128) / 128;
+        var v = (timeData[trig + i] - 128) / 128;
         var x = (i / (span - 1)) * W, y = H / 2 - v * (H * 0.42);
         if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
       }
@@ -1185,29 +1432,59 @@
     function drawFFT() {
       var f = FourierKit.fit(fftCanvas, 150), ctx = f.ctx, W = f.w, H = f.h;
       if (!analyser) return;
-      analyser.getByteFrequencyData(freqData);
+      if (!frozen) analyser.getByteFrequencyData(freqData);
       var ac = FourierKit.audio();
-      var shown = Math.min(freqData.length, 256);       // roughly the lowest 5.5 kHz
-      var bw = W / shown, peakIdx = 0, peakVal = 0;
-      for (var i = 0; i < shown; i++) {
-        var v = freqData[i] / 255;
-        if (freqData[i] > peakVal) { peakVal = freqData[i]; peakIdx = i; }
-        var h = v * (H - 16);
-        ctx.fillStyle = 'hsl(' + (28 + v * 26) + ', 95%, ' + (36 + v * 26) + '%)';
-        ctx.fillRect(i * bw, H - h, Math.max(1, bw - 0.5), h);
+      var binHz = ac.sampleRate / analyser.fftSize;
+      var maxHz = 6000;
+      var minHz = 40;
+      var shown = Math.min(freqData.length, Math.ceil(maxHz / binHz));
+      var peakIdx = 0, peakVal = 0;
+
+      if (fftScale === 'linear') {
+        var bw = W / shown;
+        for (var i = 0; i < shown; i++) {
+          var v = freqData[i] / 255;
+          if (freqData[i] > peakVal) { peakVal = freqData[i]; peakIdx = i; }
+          var h = v * (H - 18);
+          ctx.fillStyle = 'hsl(' + (28 + v * 26) + ', 95%, ' + (36 + v * 26) + '%)';
+          ctx.fillRect(i * bw, H - h, Math.max(1, bw - 0.5), h);
+        }
+        ctx.fillStyle = 'rgba(226,232,240,0.45)';
+        ctx.font = '600 9px "IBM Plex Mono", monospace';
+        [1000, 2000, 3000, 4000, 5000].forEach(function (hz) {
+          if (hz < maxHz) {
+            var tx = (hz / maxHz) * W;
+            ctx.fillRect(tx, 14, 1, H - 14);
+            ctx.fillText((hz / 1000) + 'k', tx + 3, 12);
+          }
+        });
+      } else {
+        // Logarithmic frequency axis (40 Hz .. 6000 Hz)
+        var logMin = Math.log10(minHz), logMax = Math.log10(maxHz);
+        for (var b = 1; b < shown; b++) {
+          var hzLow = Math.max(minHz, (b - 0.5) * binHz);
+          var hzHigh = Math.min(maxHz, (b + 0.5) * binHz);
+          var x0 = ((Math.log10(hzLow) - logMin) / (logMax - logMin)) * W;
+          var x1 = ((Math.log10(hzHigh) - logMin) / (logMax - logMin)) * W;
+          var v2 = freqData[b] / 255;
+          if (freqData[b] > peakVal) { peakVal = freqData[b]; peakIdx = b; }
+          var h2 = v2 * (H - 18);
+          ctx.fillStyle = 'hsl(' + (28 + v2 * 26) + ', 95%, ' + (36 + v2 * 26) + '%)';
+          ctx.fillRect(x0, H - h2, Math.max(1.5, x1 - x0 - 0.4), h2);
+        }
+        ctx.fillStyle = 'rgba(226,232,240,0.45)';
+        ctx.font = '600 9px "IBM Plex Mono", monospace';
+        [100, 250, 500, 1000, 2000, 4000].forEach(function (hz) {
+          var tx = ((Math.log10(hz) - logMin) / (logMax - logMin)) * W;
+          ctx.fillRect(tx, 14, 1, H - 14);
+          ctx.fillText(hz >= 1000 ? (hz / 1000) + 'k' : String(hz), tx + 3, 12);
+        });
       }
-      ctx.fillStyle = 'rgba(226,232,240,0.4)';
-      ctx.font = '600 10px Inter, sans-serif';
-      ctx.fillText('0 Hz', 4, 12);
-      var top = Math.round((shown * ac.sampleRate / analyser.fftSize) / 100) / 10;
-      ctx.textAlign = 'right';
-      ctx.fillText(top + ' kHz', W - 4, 12);
-      ctx.textAlign = 'left';
 
       if (peakVal > 24) {
-        var hz = peakIdx * ac.sampleRate / analyser.fftSize;
-        hud.peak.textContent = Math.round(hz) + ' Hz';
-        hud.note.textContent = noteName(hz);
+        var hzPeak = peakIdx * binHz;
+        hud.peak.textContent = Math.round(hzPeak) + ' Hz';
+        hud.note.textContent = noteName(hzPeak);
       } else {
         hud.peak.textContent = '—';
         hud.note.textContent = '—';
@@ -1220,7 +1497,6 @@
       return NOTES[((midi % 12) + 12) % 12] + (Math.floor(midi / 12) - 1);
     }
 
-    /* The spectrogram scrolls, so it must not be cleared each frame. */
     var sgCtx = null, sgW = 0, sgH = 150, sgDpr = 1;
     function sizeSpectrogram() {
       sgDpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -1235,7 +1511,7 @@
       sgCtx.fillRect(0, 0, sgCanvas.width, sgCanvas.height);
     }
     function drawSpectrogram() {
-      if (!sgCtx || !analyser) return;
+      if (!sgCtx || !analyser || frozen) return;
       var w = sgCanvas.width, h = sgCanvas.height;
       var col = Math.max(1, Math.round(2 * sgDpr));
       sgCtx.drawImage(sgCanvas, -col, 0);
@@ -1256,7 +1532,6 @@
     });
     anim.force(false);
 
-    /* ── Wiring ────────────────────────────────────────── */
     timbreBtns.forEach(function (btn) {
       btn.addEventListener('click', function () {
         timbre = btn.getAttribute('data-timbre');
@@ -1266,6 +1541,33 @@
         if (osc) playTone();
       });
     });
+    scaleBtns.forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        fftScale = btn.getAttribute('data-fft-scale');
+        scaleBtns.forEach(function (b) { b.setAttribute('aria-pressed', String(b === btn)); });
+        drawFFT();
+      });
+    });
+    if (freezeBtn) {
+      freezeBtn.addEventListener('click', function () {
+        frozen = !frozen;
+        freezeBtn.setAttribute('aria-pressed', String(frozen));
+        freezeBtn.textContent = frozen ? '▶ Resume' : '❄ Freeze';
+      });
+    }
+    if (fftCanvas && fftProbe) {
+      fftCanvas.addEventListener('pointermove', function (ev) {
+        var rect = fftCanvas.getBoundingClientRect();
+        var frac = Math.max(0, Math.min(1, (ev.clientX - rect.left) / rect.width));
+        var hz = fftScale === 'linear'
+          ? frac * 6000
+          : Math.pow(10, Math.log10(40) + frac * (Math.log10(6000) - Math.log10(40)));
+        fftProbe.hidden = false;
+        fftProbe.textContent = Math.round(hz) + ' Hz · ' + noteName(hz);
+      });
+      fftCanvas.addEventListener('pointerleave', function () { fftProbe.hidden = true; });
+    }
+
     playBtn.addEventListener('click', function () {
       if (osc) stopAll(); else playTone();
     });
@@ -1278,8 +1580,6 @@
     });
     FourierKit.onResize(sgCanvas, sizeSpectrogram);
     FourierKit.onResize(scopeCanvas, drawScope);
-    // Idle, the FFT panel is blank — but it still has to be sized correctly
-    // so the first frame after pressing play is not stretched.
     FourierKit.onResize(fftCanvas, function () { FourierKit.fit(fftCanvas, 150); });
     window.addEventListener('pagehide', function () { stopAll(true); });
 
@@ -1296,6 +1596,7 @@
     var reconCanvas = document.getElementById('dct-recon');
     var thirdCanvas = document.getElementById('dct-third');
     var thirdLabel = document.getElementById('dct-third-label');
+    var blockInfo = document.getElementById('dct-block-info');
     var sceneBtns = Array.prototype.slice.call(document.querySelectorAll('[data-scene]'));
     var viewBtns = Array.prototype.slice.call(document.querySelectorAll('[data-view]'));
     if (!origCanvas) return;
@@ -1309,11 +1610,11 @@
 
     var SIZE = 128, BLOCK = 8, BLOCKS = SIZE / BLOCK, OUT = 192;
     var scene = 'sunset', view = 'error';
-    var pixels = new Float32Array(SIZE * SIZE);       // luminance 0..255
-    var coeffs = [];                                  // one Float32Array(64) per block
-    var order = [];                                   // coefficient indices sorted by |value|
+    var selBx = 5, selBy = 5;
+    var pixels = new Float32Array(SIZE * SIZE);
+    var coeffs = [];
+    var order = [];
 
-    /* Cosine table: C[u*8+x] = cos((2x+1)uπ/16) */
     var C = new Float32Array(64);
     for (var u = 0; u < 8; u++) {
       for (var x = 0; x < 8; x++) C[u * 8 + x] = Math.cos((2 * x + 1) * u * Math.PI / 16);
@@ -1355,7 +1656,6 @@
       }
     }
 
-    /* ── Test scenes, drawn then read back as luminance ── */
     function buildScene() {
       var c = document.createElement('canvas');
       c.width = SIZE; c.height = SIZE;
@@ -1391,6 +1691,21 @@
         g.font = 'bold 26px sans-serif';
         g.textAlign = 'center';
         g.fillText('FFT', 64, 73);
+      } else if (scene === 'text') {
+        g.fillStyle = '#f8fafc';
+        g.fillRect(0, 0, SIZE, SIZE);
+        g.fillStyle = '#0f172a';
+        g.font = 'bold 34px Georgia, serif';
+        g.textAlign = 'center';
+        g.fillText('JPEG', 64, 54);
+        g.font = 'bold 14px monospace';
+        g.fillText('Gibbs Halos', 64, 80);
+        g.strokeStyle = '#0f172a';
+        g.lineWidth = 2;
+        g.beginPath();
+        g.moveTo(18, 96); g.lineTo(110, 96);
+        g.moveTo(18, 106); g.lineTo(110, 106);
+        g.stroke();
       } else {
         var blobs = [[40, 44, 34, '#f8fafc'], [88, 52, 30, '#64748b'],
                      [58, 92, 38, '#e2e8f0'], [100, 100, 24, '#334155']];
@@ -1431,7 +1746,7 @@
       }
     }
 
-    function paint(canvas, data) {
+    function paint(canvas, data, highlightBlock) {
       var small = document.createElement('canvas');
       small.width = SIZE; small.height = SIZE;
       var sctx = small.getContext('2d');
@@ -1446,13 +1761,25 @@
       ctx.imageSmoothingEnabled = false;
       ctx.clearRect(0, 0, OUT, OUT);
       ctx.drawImage(small, 0, 0, OUT, OUT);
+
+      if (highlightBlock) {
+        var step = OUT / BLOCKS;
+        ctx.strokeStyle = '#f97316';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(selBx * step + 0.5, selBy * step + 0.5, step - 1, step - 1);
+      }
     }
 
-    function drawBasis() {
+    function drawBasis(K) {
       var ctx = thirdCanvas.getContext('2d');
       ctx.imageSmoothingEnabled = false;
       ctx.fillStyle = '#0b1220';
       ctx.fillRect(0, 0, OUT, OUT);
+      var bIdx = selBy * BLOCKS + selBx;
+      var ord = order[bIdx] || [];
+      var keptMap = {};
+      for (var k = 0; k < Math.min(K, ord.length); k++) keptMap[ord[k]] = true;
+
       var tile = OUT / 8, one = new Float32Array(64), out = new Float32Array(64);
       for (var v = 0; v < 8; v++) {
         for (var u = 0; u < 8; u++) {
@@ -1470,6 +1797,11 @@
           }
           sctx.putImageData(img, 0, 0);
           ctx.drawImage(small, u * tile + 1, v * tile + 1, tile - 2, tile - 2);
+          if (keptMap[v * 8 + u]) {
+            ctx.strokeStyle = '#f97316';
+            ctx.lineWidth = 1.6;
+            ctx.strokeRect(u * tile + 1, v * tile + 1, tile - 2, tile - 2);
+          }
         }
       }
     }
@@ -1503,16 +1835,30 @@
       }
       mse /= SIZE * SIZE;
 
-      paint(origCanvas, pixels);
-      paint(reconCanvas, recon);
+      paint(origCanvas, pixels, true);
+      paint(reconCanvas, recon, true);
       if (view === 'basis') {
-        drawBasis();
-        thirdLabel.textContent = 'The 64 patterns every block is built from';
+        drawBasis(K);
+        thirdLabel.textContent = '64 DCT patterns (orange = kept in block ' + selBx + ',' + selBy + ')';
       } else {
         var diff = new Float32Array(SIZE * SIZE);
         for (var q = 0; q < diff.length; q++) diff[q] = Math.abs(recon[q] - pixels[q]) * 4;
-        paint(thirdCanvas, diff);
-        thirdLabel.textContent = 'What was thrown away';
+        paint(thirdCanvas, diff, true);
+        thirdLabel.textContent = 'What was thrown away (4× error)';
+      }
+
+      if (blockInfo) {
+        var selCo = coeffs[selBy * BLOCKS + selBx];
+        var selOrd = order[selBy * BLOCKS + selBx];
+        var selE = 0, selKept = 0;
+        for (var j = 0; j < 64; j++) {
+          var sq = selCo[selOrd[j]] * selCo[selOrd[j]];
+          selE += sq;
+          if (j < K) selKept += sq;
+        }
+        var pct = selE > 1e-6 ? ((selKept / selE) * 100).toFixed(1) : '100.0';
+        blockInfo.textContent = 'Selected block (' + selBx + ', ' + selBy + '): DC=' + Math.round(selCo[0]) +
+          ', top kept energy=' + pct + '% — click any block in Original/Rebuilt to inspect.';
       }
 
       keepVal.textContent = K;
@@ -1521,6 +1867,18 @@
       hud.psnr.textContent = mse < 1e-6 ? 'perfect' : (10 * Math.log10(255 * 255 / mse)).toFixed(1) + ' dB';
       hud.energy.textContent = allE > 0 ? ((keptE / allE) * 100).toFixed(2) + '%' : '—';
     }
+
+    function pickBlock(ev, canvasEl) {
+      var rect = canvasEl.getBoundingClientRect();
+      var fx = Math.max(0, Math.min(0.999, (ev.clientX - rect.left) / rect.width));
+      var fy = Math.max(0, Math.min(0.999, (ev.clientY - rect.top) / rect.height));
+      selBx = Math.floor(fx * BLOCKS);
+      selBy = Math.floor(fy * BLOCKS);
+      render();
+    }
+
+    origCanvas.addEventListener('click', function (ev) { pickBlock(ev, origCanvas); });
+    reconCanvas.addEventListener('click', function (ev) { pickBlock(ev, reconCanvas); });
 
     keepSlider.addEventListener('input', render);
     sceneBtns.forEach(function (btn) {
@@ -1543,7 +1901,7 @@
     render();
   })();
 
-/* ── Part 8: QUIZ + section highlighting ──────────────────── */
+/* ── Part 8: QUIZ ──────────────────── */
   (function () {
     var scoreEl = document.getElementById('quiz-score');
     var resetBtn = document.getElementById('quiz-reset');
@@ -1599,7 +1957,7 @@
     updateScore();
   })();
 
-/* ── Part 9: QUIZ + section highlighting ──────────────────── */
+/* ── Part 9: Section highlighting inside .ll-sim or window ──────────────────── */
   (function () {
     var links = Array.prototype.slice.call(document.querySelectorAll('#four-pane-map .four-panel-link'));
     var sections = links.map(function (l) {
@@ -1608,14 +1966,17 @@
     }).filter(Boolean);
     if (!sections.length) return;
 
+    var scroller = document.querySelector('.ll-sim');
     function onScroll() {
-      var y = window.scrollY + 140, active = sections[0];
+      var baseTop = scroller ? scroller.getBoundingClientRect().top : 0;
+      var active = sections[0];
       sections.forEach(function (s) {
-        if (s.el.getBoundingClientRect().top + window.scrollY <= y) active = s;
+        if (s.el.getBoundingClientRect().top <= baseTop + 140) active = s;
       });
       links.forEach(function (l) { l.classList.remove('active'); });
       active.link.classList.add('active');
     }
+    if (scroller) scroller.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('scroll', onScroll, { passive: true });
     onScroll();
   })();

@@ -1,0 +1,1320 @@
+/* ══════════════════════════════════════════════════════
+   FOURIER SERIES & TRANSFORM — LESSON & STUDIO STYLES
+   Text and surfaces come from foundation tokens
+   (--text, --muted, --line, --surface-1/2) so the page
+   stays legible across every theme, lighting state, and
+   OS dark mode. Lab shells are always dark.
+══════════════════════════════════════════════════════ */
+
+.ll-viewport {
+  --ll-panel-w: 310px;
+  --ll-accent: #f97316;
+  --ll-tab-active: #f97316;
+  --ll-tab-active-bg: rgba(249, 115, 22, 0.12);
+  --ll-drawer-h: 42vh;
+}
+
+.four-page {
+  --four-accent: #f97316;
+  --four-accent-strong: #c2410c;
+  --four-accent-soft: rgba(249, 115, 22, 0.12);
+  --four-accent-line: rgba(249, 115, 22, 0.28);
+  --four-ink: var(--text, #1d1d1f);
+  --four-ink-strong: var(--text, #1d1d1f);
+  --four-ink-mute: var(--muted, #6e6e73);
+  --four-card-bg: var(--surface-1, #ffffff);
+  --four-card-nest: var(--surface-2, #f8fafc);
+  --four-card-line: var(--line, #d2d2d7);
+  --lab-ink: #e2e8f0;
+  --lab-ink-mute: rgba(226, 232, 240, 0.76);
+  --lab-ink-faint: rgba(226, 232, 240, 0.58);
+  --lab-line: rgba(255, 255, 255, 0.12);
+  padding-bottom: 3.5rem;
+}
+
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+body.four-page {
+  margin: 0;
+  font-family: var(--font-sans);
+  background:
+    radial-gradient(900px 420px at 12% 0%, rgba(20, 184, 166, 0.16), transparent 52%),
+    radial-gradient(760px 380px at 88% 8%, rgba(249, 115, 22, 0.16), transparent 48%),
+    var(--bg, #f5f5f7);
+  color: var(--four-ink);
+}
+
+.four-page .ll-sim {
+  background:
+    linear-gradient(90deg, rgba(127, 140, 170, 0.06) 1px, transparent 1px),
+    linear-gradient(180deg, rgba(127, 140, 170, 0.06) 1px, transparent 1px);
+  background-size: 36px 36px;
+}
+
+.four-main {
+  width: min(1060px, calc(100% - 1.5rem));
+  margin: 0 auto;
+  padding: 0.7rem 0 2.3rem;
+}
+
+.four-page .ll-content {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+/* ══════════════════════════════════════════════════════
+   FIRST-VIEW CREATION WORKSPACE: FOURIER STUDIO
+══════════════════════════════════════════════════════ */
+.four-studio {
+  background: var(--four-card-bg);
+  color: var(--four-ink);
+  border: 1px solid var(--four-card-line);
+  border-left: 3.5px solid var(--four-accent);
+  border-radius: var(--radius, 14px);
+  box-shadow: 0 14px 38px rgba(15, 23, 42, 0.08);
+  padding: 0.55rem clamp(0.65rem, 1.4vw, 1.05rem) 0.68rem;
+  margin-bottom: 1rem;
+  box-sizing: border-box;
+}
+
+.four-studio-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.8rem;
+  padding-right: 7.4rem;
+  margin-bottom: 0.4rem;
+}
+
+.four-studio-title-wrap {
+  min-width: 0;
+}
+
+.four-studio-eyebrow {
+  margin: 0 0 0.06rem;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--four-ink-mute);
+}
+
+.four-studio-head h1 {
+  margin: 0;
+  font-size: clamp(1.16rem, 2vw, 1.52rem);
+  line-height: 1.12;
+  letter-spacing: -0.03em;
+  color: var(--four-ink-strong);
+}
+
+.four-studio-actions-top {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+
+.four-studio-badge {
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  border: 1px solid var(--four-accent-line);
+  background: var(--four-accent-soft);
+  color: var(--four-ink-strong);
+  white-space: nowrap;
+}
+
+.four-studio-jump {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--four-ink-strong);
+  text-decoration: none;
+  padding: 0.22rem 0.55rem;
+  border-radius: 999px;
+  border: 1px solid var(--four-card-line);
+  background: var(--four-card-nest);
+  white-space: nowrap;
+}
+
+.four-studio-jump:hover {
+  border-color: var(--four-accent);
+}
+
+.four-studio-primary {
+  width: 100%;
+  min-width: 0;
+}
+
+.four-studio-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.32rem;
+  margin-bottom: 0.42rem;
+}
+
+.four-studio-tab {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--four-card-line);
+  border-radius: 9px;
+  padding: 0.28rem 0.65rem;
+  min-height: 32px;
+  background: var(--four-card-nest);
+  color: var(--four-ink-strong);
+  font: inherit;
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.four-studio-tab:hover {
+  border-color: var(--four-accent);
+}
+
+.four-studio-tab[aria-selected="true"] {
+  background: var(--four-accent-strong);
+  border-color: var(--four-accent-strong);
+  color: #ffffff;
+}
+
+.four-studio-tab:focus-visible,
+.four-studio-btn:focus-visible,
+.four-studio-select:focus-visible,
+.four-studio-jump:focus-visible {
+  outline: 2px solid #fb923c;
+  outline-offset: 2px;
+}
+
+.four-studio-bezel {
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background:
+    linear-gradient(90deg, rgba(148, 163, 184, 0.06) 1px, transparent 1px),
+    linear-gradient(180deg, rgba(148, 163, 184, 0.06) 1px, transparent 1px),
+    radial-gradient(640px 260px at 14% 0%, rgba(56, 189, 248, 0.16), transparent 52%),
+    radial-gradient(560px 260px at 88% 12%, rgba(249, 115, 22, 0.16), transparent 55%),
+    linear-gradient(180deg, #0b1220 0%, #07101c 100%);
+  background-size: 28px 28px, 28px 28px, auto, auto, auto;
+  padding: 0.6rem;
+  color: var(--lab-ink);
+}
+
+.four-studio-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 268px;
+  gap: 0.7rem;
+  align-items: stretch;
+}
+
+.four-studio-stage-col {
+  display: flex;
+  flex-direction: column;
+  gap: 0.42rem;
+  min-width: 0;
+}
+
+.four-studio-canvas-box {
+  position: relative;
+  height: clamp(295px, 47vh, 410px);
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(3, 7, 18, 0.52);
+  overflow: hidden;
+}
+
+.four-studio-canvas-box canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+.four-studio-canvas-box.is-drawable {
+  cursor: crosshair;
+}
+
+.four-studio-canvas-hint {
+  position: absolute;
+  left: 0.55rem;
+  bottom: 0.45rem;
+  padding: 0.16rem 0.5rem;
+  border-radius: 999px;
+  background: rgba(7, 16, 28, 0.8);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: rgba(226, 232, 240, 0.86);
+  font-size: 0.67rem;
+  font-weight: 600;
+  pointer-events: none;
+}
+
+.four-studio-tel {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.35rem;
+}
+
+.four-tel-stat {
+  border-radius: 7px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.04);
+  padding: 0.34rem 0.48rem;
+  min-width: 0;
+}
+
+.four-tel-stat span {
+  display: block;
+  font-size: 0.61rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--lab-ink-faint);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.four-tel-stat strong {
+  display: block;
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #fdba74;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-top: 0.08rem;
+}
+
+.four-studio-summary {
+  margin: 0;
+  font-size: 0.74rem;
+  line-height: 1.38;
+  color: var(--lab-ink-mute);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.four-studio-ctrl-col {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  min-width: 0;
+  max-height: clamp(360px, 58vh, 490px);
+  overflow-y: auto;
+  padding-right: 0.15rem;
+}
+
+.four-mode-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 0.48rem;
+}
+
+.four-mode-controls[hidden] {
+  display: none;
+}
+
+.four-sblock {
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.04);
+  padding: 0.46rem 0.55rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.32rem;
+}
+
+.four-shead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.67rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--lab-ink-faint);
+}
+
+.four-shead output,
+.four-shead span.val {
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  color: #fdba74;
+  font-size: 0.74rem;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.four-studio-select {
+  width: 100%;
+  border-radius: 7px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(15, 23, 42, 0.85);
+  color: #f8fafc;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 0.34rem 0.5rem;
+  cursor: pointer;
+}
+
+.four-studio-range {
+  width: 100%;
+  accent-color: #f97316;
+  cursor: pointer;
+  margin: 0;
+}
+
+.four-studio-btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.32rem;
+}
+
+.four-studio-btn {
+  flex: 1 1 auto;
+  min-height: 30px;
+  border-radius: 7px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.08);
+  color: #f1f5f9;
+  font: inherit;
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 0.26rem 0.5rem;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.15s, border-color 0.15s;
+}
+
+.four-studio-btn:hover {
+  background: rgba(255, 255, 255, 0.15);
+  border-color: rgba(255, 255, 255, 0.35);
+}
+
+.four-studio-btn[aria-pressed="true"],
+.four-studio-btn.is-primary {
+  background: #c2410c;
+  border-color: #f97316;
+  color: #ffffff;
+}
+
+.four-studio-btn.is-chip {
+  flex: 0 1 auto;
+  padding: 0.22rem 0.46rem;
+  font-size: 0.7rem;
+}
+
+/* Fullscreen studio expansion */
+#fourier-studio:is(:fullscreen, .creation-app-expanded) {
+  display: flex;
+  flex-direction: column;
+  padding: 0.7rem 1rem 1rem;
+  gap: 0.5rem;
+}
+
+#fourier-studio:is(:fullscreen, .creation-app-expanded) .four-studio-head {
+  padding-right: 0;
+}
+
+#fourier-studio:is(:fullscreen, .creation-app-expanded) .four-studio-canvas-box {
+  height: calc(100dvh - 14.5rem);
+  min-height: 360px;
+}
+
+#fourier-studio:is(:fullscreen, .creation-app-expanded) .four-studio-ctrl-col {
+  max-height: calc(100dvh - 10.5rem);
+}
+
+/* ── Hero / Overview Card ───────────────────────────── */
+.four-hero {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--four-card-line);
+  border-radius: 8px;
+  padding: clamp(1rem, 2.5vw, 1.55rem);
+  margin: 0 0 1rem;
+  background:
+    linear-gradient(135deg, var(--four-card-bg, rgba(255, 255, 255, 0.92)), var(--four-card-nest, rgba(240, 253, 250, 0.9))),
+    radial-gradient(circle at 75% 16%, rgba(249, 115, 22, 0.15), transparent 32%);
+  box-shadow: 0 14px 38px rgba(15, 23, 42, 0.07);
+}
+
+.four-hero h2 {
+  margin: 0;
+  font-size: clamp(1.3rem, 2.8vw, 1.8rem);
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+  color: var(--four-ink-strong);
+}
+
+.four-hero-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.7rem;
+  margin: 0.5rem 0 0;
+  font-size: 0.82rem;
+  color: var(--four-ink-mute);
+}
+
+.four-hero-meta .dot {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.45;
+}
+
+.four-lede {
+  margin: 0.65rem 0 0;
+  max-width: 66ch;
+  color: var(--four-ink);
+  font-size: clamp(0.94rem, 1.6vw, 1.04rem);
+  line-height: 1.62;
+}
+
+.four-hero-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0.9rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.four-hero-tags li {
+  border: 1px solid var(--four-accent-line);
+  background: var(--four-accent-soft);
+  border-radius: 999px;
+  padding: 0.28rem 0.7rem;
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--four-ink-strong);
+}
+
+/* ── Card ────────────────────────────────────────────── */
+.four-card {
+  background: var(--four-card-bg);
+  border: 1px solid var(--four-card-line);
+  border-radius: 8px;
+  box-shadow: 0 14px 38px rgba(15, 23, 42, 0.07);
+  padding: 1.2rem 1.4rem;
+  margin-bottom: 1rem;
+}
+
+.four-card h2 {
+  margin: 0 0 0.55rem;
+  font-size: 1.18rem;
+  letter-spacing: -0.035em;
+  color: var(--four-ink-strong);
+}
+
+.four-card h3 {
+  margin: 1.1rem 0 0.3rem;
+  font-size: 1rem;
+  letter-spacing: -0.01em;
+  color: var(--four-ink-strong);
+}
+
+.four-card p,
+.four-card li {
+  color: var(--four-ink);
+  font-size: 0.9rem;
+  line-height: 1.66;
+  margin: 0 0 0.6rem;
+}
+
+.four-card p:last-child { margin-bottom: 0; }
+.four-card ul,
+.four-card ol { padding-left: 1.4rem; margin: 0 0 0.6rem; }
+.four-card li { margin-bottom: 0.4rem; }
+.four-card strong { color: var(--four-ink-strong); }
+
+.four-mono {
+  font-family: "IBM Plex Mono", "SF Mono", ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.four-term {
+  border-bottom: 1.5px dotted var(--four-accent);
+  font-weight: 700;
+  color: var(--four-ink-strong);
+}
+
+/* ── Formula box ─────────────────────────────────────── */
+.four-formula {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0.85rem 0;
+  padding: 1rem;
+  border-radius: 8px;
+  border: 1px solid var(--four-accent-line);
+  background: linear-gradient(135deg, rgba(249, 115, 22, 0.09), rgba(245, 158, 11, 0.07));
+  text-align: left;
+}
+
+.four-formula strong {
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: clamp(0.86rem, 2.1vw, 1.18rem);
+  color: var(--four-ink-strong);
+  line-height: 1.5;
+}
+
+.four-formula span {
+  color: var(--four-ink-mute);
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
+/* ── Info grids ──────────────────────────────────────── */
+.four-harmonic-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 0.6rem;
+  margin: 0.85rem 0;
+}
+
+.four-harmonic-item {
+  border-radius: 8px;
+  border: 1px solid var(--four-card-line);
+  background: var(--four-accent-soft);
+  padding: 0.7rem 0.85rem;
+}
+
+.four-harmonic-item .h-label {
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--four-ink);
+  margin-bottom: 0.3rem;
+}
+
+.four-harmonic-item .h-name {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--four-ink-strong);
+  margin-bottom: 0.2rem;
+}
+
+.four-harmonic-item .h-desc {
+  font-size: 0.8rem;
+  color: var(--four-ink);
+  line-height: 1.45;
+}
+
+.four-app-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 0.65rem;
+  margin: 0.85rem 0;
+}
+
+.four-app-chip {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  border-radius: 8px;
+  border: 1px solid var(--four-card-line);
+  background: var(--four-card-nest, #f8fafc);
+  padding: 0.8rem 1rem;
+  min-height: 150px;
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+
+@media (prefers-reduced-motion: reduce) { .four-app-chip { transition: none; } }
+.four-app-chip:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1); }
+.four-app-chip .app-icon { font-size: 1.5rem; line-height: 1; }
+.four-app-chip .app-title { font-size: 0.9rem; font-weight: 700; color: var(--four-ink-strong); }
+.four-app-chip .app-desc { font-size: 0.78rem; color: var(--four-ink); line-height: 1.5; }
+
+/* ── Compare boxes ───────────────────────────────────── */
+.four-compare {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.7rem;
+  margin: 0.85rem 0;
+}
+
+.four-compare-box {
+  border-radius: 8px;
+  border: 1px solid var(--four-card-line);
+  padding: 0.85rem 1rem;
+  background: var(--four-card-nest, #f8fafc);
+}
+
+.four-compare-box .cb-label {
+  font-size: 0.71rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--four-ink-mute);
+  margin-bottom: 0.4rem;
+}
+
+.four-compare-box .cb-title {
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: var(--four-ink-strong);
+  margin-bottom: 0.4rem;
+}
+
+.four-compare-box p {
+  font-size: 0.84rem;
+  color: var(--four-ink);
+  line-height: 1.55;
+  margin: 0;
+}
+
+/* ── Callout ─────────────────────────────────────────── */
+.four-callout {
+  border-radius: 8px;
+  background: var(--four-accent-soft);
+  border: 1px solid var(--four-accent-line);
+  border-left: 3px solid var(--four-accent);
+  padding: 0.85rem 1rem;
+  font-size: 0.88rem;
+  color: var(--four-ink);
+  line-height: 1.62;
+  margin: 0.85rem 0;
+}
+
+.four-callout strong { color: var(--four-ink-strong); }
+.four-callout p { margin: 0 0 0.5rem; }
+.four-callout p:last-child { margin-bottom: 0; }
+
+/* ── Bio portrait + timeline ─────────────────────────── */
+.four-bio-row {
+  display: grid;
+  grid-template-columns: 80px 1fr;
+  gap: 1.1rem;
+  align-items: start;
+  margin: 0.85rem 0;
+}
+
+.four-bio-portrait {
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #f97316, #fbbf24);
+  display: grid;
+  place-items: center;
+  font-size: 2.2rem;
+  flex-shrink: 0;
+}
+
+.four-bio-text { display: grid; gap: 0.3rem; }
+.four-bio-name { font-size: 1rem; font-weight: 800; color: var(--four-ink-strong); }
+.four-bio-dates { font-size: 0.8rem; color: var(--four-ink-mute); font-weight: 700; }
+.four-bio-desc { font-size: 0.88rem; color: var(--four-ink); line-height: 1.6; }
+
+.four-timeline { display: grid; gap: 0; margin: 0.85rem 0; }
+.four-tl-item {
+  display: grid;
+  grid-template-columns: 64px 1fr;
+  gap: 0 0.9rem;
+  align-items: start;
+}
+.four-tl-item + .four-tl-item { margin-top: 0.7rem; }
+.four-tl-year {
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--four-ink-mute);
+  text-align: right;
+  padding-top: 0.1rem;
+}
+.four-tl-body {
+  border-left: 2px solid var(--four-accent-line);
+  padding: 0 0 0.6rem 0.85rem;
+}
+.four-tl-body strong {
+  font-size: 0.9rem;
+  color: var(--four-ink-strong);
+  display: block;
+  margin-bottom: 0.15rem;
+}
+.four-tl-body span {
+  font-size: 0.84rem;
+  color: var(--four-ink-mute);
+  line-height: 1.55;
+}
+
+/* ══════════════════════════════════════════════════════
+   LAB SHELL — always dark
+══════════════════════════════════════════════════════ */
+.four-lab {
+  position: relative;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background:
+    linear-gradient(90deg, rgba(148, 163, 184, 0.08) 1px, transparent 1px),
+    linear-gradient(180deg, rgba(148, 163, 184, 0.08) 1px, transparent 1px),
+    radial-gradient(840px 300px at 8% 0%, rgba(45, 212, 191, 0.2), transparent 48%),
+    radial-gradient(720px 320px at 92% 10%, rgba(249, 115, 22, 0.22), transparent 52%),
+    linear-gradient(180deg, #0b1220 0%, #07111d 100%);
+  background-size: 34px 34px, 34px 34px, auto, auto, auto;
+  color: var(--lab-ink);
+  padding: 1.3rem 1.4rem;
+  margin-bottom: 1rem;
+  box-shadow: 0 18px 44px rgba(3, 7, 18, 0.3);
+}
+
+.four-lab-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  margin-bottom: 1.1rem;
+}
+
+.four-lab-kicker {
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #fdba74;
+  margin-bottom: 0.3rem;
+}
+
+.four-lab h2 {
+  margin: 0;
+  font-size: clamp(1.2rem, 2.5vw, 1.75rem);
+  letter-spacing: -0.035em;
+  color: #f8fafc;
+}
+
+.four-lab h3 {
+  margin: 1rem 0 0.4rem;
+  font-size: 0.94rem;
+  letter-spacing: -0.01em;
+  color: #f8fafc;
+}
+
+.four-lab-lede {
+  margin: 0.4rem 0 0;
+  max-width: 64ch;
+  color: var(--lab-ink-mute);
+  font-size: 0.88rem;
+  line-height: 1.58;
+}
+
+.four-lab p { color: var(--lab-ink-mute); font-size: 0.86rem; line-height: 1.6; }
+
+.four-lab-badge {
+  align-self: flex-start;
+  border: 1px solid rgba(253, 186, 116, 0.4);
+  background: rgba(249, 115, 22, 0.16);
+  color: #fed7aa;
+  border-radius: 999px;
+  padding: 0.3rem 0.75rem;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* ── Lab controls ────────────────────────────────────── */
+.four-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.7rem 1.1rem;
+  align-items: flex-end;
+  margin-bottom: 1rem;
+}
+
+.four-ctrl-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  min-width: 140px;
+}
+
+.four-ctrl-group > label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--lab-ink-faint);
+}
+
+.four-ctrl-group select,
+.four-ctrl-group input[type="range"] {
+  accent-color: #f97316;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 8px;
+  color: #f8fafc;
+  padding: 0.35rem 0.55rem;
+  font-size: 0.84rem;
+  width: 100%;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.four-ctrl-group select option { background: #1e2a3a; color: #f8fafc; }
+.four-ctrl-group input[type="range"] {
+  padding: 0;
+  height: 6px;
+  background: transparent;
+  border: 0;
+}
+
+.four-ctrl-val {
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 0.8rem;
+  color: #fdba74;
+  font-weight: 700;
+  min-width: 4.5ch;
+  text-align: right;
+  align-self: center;
+}
+
+.four-range-row { display: flex; align-items: center; gap: 0.45rem; }
+.four-ctrl-group[hidden] { display: none; }
+
+.four-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  border-radius: 8px;
+  border: 1px solid rgba(253, 186, 116, 0.45);
+  background: rgba(249, 115, 22, 0.18);
+  color: #ffedd5;
+  padding: 0.45rem 0.9rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, transform 0.1s;
+}
+
+@media (prefers-reduced-motion: reduce) { .four-btn { transition: none; } }
+.four-btn:hover { background: rgba(249, 115, 22, 0.3); border-color: #fb923c; }
+.four-btn:active { transform: translateY(1px); }
+.four-btn[aria-pressed="true"] { background: #f97316; border-color: #fdba74; color: #1c1207; }
+
+.four-btn.ghost {
+  border-color: rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--lab-ink);
+}
+
+.four-btn.ghost:hover {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.4);
+}
+
+.four-btn.ghost[aria-pressed="true"] {
+  background: #f97316;
+  border-color: #fdba74;
+  color: #1c1207;
+}
+
+.four-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.four-btn-row { display: flex; flex-wrap: wrap; gap: 0.45rem; align-items: center; }
+
+.four-seg {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  padding: 0.25rem;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.four-seg button {
+  border: 0;
+  background: transparent;
+  color: var(--lab-ink-mute);
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 0.32rem 0.7rem;
+  border-radius: 7px;
+  cursor: pointer;
+}
+
+.four-seg button[aria-pressed="true"] { background: #f97316; color: #1c1207; }
+.four-seg button:hover:not([aria-pressed="true"]) { background: rgba(255, 255, 255, 0.1); color: #f8fafc; }
+
+/* ── Canvases ────────────────────────────────────────── */
+.four-canvas-area { display: grid; grid-template-columns: 1fr; gap: 0.9rem; }
+.four-canvas-block { display: flex; flex-direction: column; gap: 0.35rem; min-width: 0; }
+.four-canvas-label {
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--lab-ink-faint);
+}
+
+.four-canvas-wrap {
+  position: relative;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: rgba(0, 0, 0, 0.28);
+  overflow: hidden;
+}
+
+.four-canvas-wrap.draw { cursor: crosshair; touch-action: none; }
+.four-canvas-wrap.interactive { cursor: pointer; }
+canvas { display: block; width: 100%; }
+
+.four-two-up { display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem; }
+.four-three-up { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.9rem; }
+@media (max-width: 700px) {
+  .four-two-up,
+  .four-three-up { grid-template-columns: 1fr; }
+}
+
+#dct-original,
+#dct-recon,
+#dct-third {
+  image-rendering: pixelated;
+  height: auto;
+}
+
+#dct-original,
+#dct-recon {
+  cursor: crosshair;
+}
+
+.four-fft-probe {
+  position: absolute;
+  top: 0.4rem;
+  right: 0.5rem;
+  padding: 0.15rem 0.45rem;
+  border-radius: 6px;
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid rgba(253, 186, 116, 0.4);
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 0.68rem;
+  color: #fdba74;
+  pointer-events: none;
+}
+
+/* ── Spectrum bars ───────────────────────────────────── */
+.four-spectrum {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  height: 96px;
+  margin-top: 0.85rem;
+  padding: 0.5rem 0.2rem 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.four-spec-bar-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 3px;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.four-spec-bar {
+  width: 100%;
+  border-radius: 4px 4px 0 0;
+  background: linear-gradient(180deg, #fdba74, #f97316);
+  transition: height 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+  min-height: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) { .four-spec-bar { transition: none; } }
+.four-spec-bar.muted { background: rgba(255, 255, 255, 0.14); }
+.four-spec-bar.off {
+  background: repeating-linear-gradient(45deg, rgba(248, 113, 113, 0.55) 0 4px, rgba(248, 113, 113, 0.2) 4px 8px);
+}
+.four-spec-label { font-size: 0.62rem; color: var(--lab-ink-faint); font-weight: 700; }
+.four-spec-bar-wrap:hover .four-spec-bar { filter: brightness(1.2); }
+.four-spec-bar-wrap:focus-visible { outline: 2px solid #fdba74; outline-offset: 2px; border-radius: 6px; }
+.four-spec-hint { margin: 0.5rem 0 0; font-size: 0.76rem; color: var(--lab-ink-faint); }
+
+/* ── HUD ─────────────────────────────────────────────── */
+.four-hud {
+  display: flex;
+  gap: 1.4rem;
+  flex-wrap: wrap;
+  margin-top: 0.9rem;
+  padding-top: 0.8rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.four-hud-stat { display: flex; flex-direction: column; gap: 0.18rem; min-width: 0; }
+.four-hud-stat .s-val {
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #fdba74;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+.four-hud-stat .s-lbl {
+  font-size: 0.68rem;
+  color: var(--lab-ink-faint);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* ── Legend chips ────────────────────────────────────── */
+.four-legend { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; margin-top: 0.6rem; }
+.four-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.75rem;
+  color: var(--lab-ink-mute);
+}
+.four-legend i {
+  width: 16px;
+  height: 3px;
+  border-radius: 2px;
+  display: inline-block;
+}
+.four-legend i.dash {
+  height: 0;
+  border-top: 2px dashed rgba(255, 255, 255, 0.5);
+  border-radius: 0;
+}
+
+/* ── Mini "circle makes a wave" hook ─────────────────── */
+.four-hook {
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: linear-gradient(180deg, #0b1220 0%, #0a1622 100%);
+  padding: 1rem 1.1rem;
+  margin-bottom: 1rem;
+  box-shadow: 0 14px 34px rgba(3, 7, 18, 0.26);
+}
+.four-hook h2 { margin: 0 0 0.3rem; color: #f8fafc; font-size: 1.1rem; letter-spacing: -0.03em; }
+.four-hook p {
+  margin: 0 0 0.75rem;
+  color: var(--lab-ink-mute);
+  font-size: 0.86rem;
+  line-height: 1.6;
+  max-width: 68ch;
+}
+
+/* ── Practice problems ───────────────────────────────── */
+.four-problem {
+  border: 1px solid var(--four-card-line);
+  border-radius: 8px;
+  padding: 0.8rem 1rem;
+  margin-bottom: 0.6rem;
+  background: var(--four-card-nest, #f8fafc);
+}
+.four-problem > p { margin: 0 0 0.5rem; font-size: 0.88rem; color: var(--four-ink); }
+.four-problem summary {
+  cursor: pointer;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--four-ink-strong);
+  list-style: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border: 1px solid var(--four-accent-line);
+  background: var(--four-accent-soft);
+  border-radius: 999px;
+  padding: 0.3rem 0.75rem;
+}
+.four-problem summary::-webkit-details-marker { display: none; }
+.four-problem summary::before { content: "▸"; }
+.four-problem details[open] summary::before { content: "▾"; }
+.four-problem details p {
+  margin: 0.6rem 0 0;
+  font-size: 0.86rem;
+  line-height: 1.62;
+  color: var(--four-ink);
+}
+
+/* ── Quiz ────────────────────────────────────────────── */
+.four-quiz h2 { margin: 0 0 0.55rem; }
+.four-q { margin-bottom: 1.1rem; }
+.four-q > p {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--four-ink-strong);
+  margin: 0 0 0.5rem;
+}
+.four-options { display: grid; gap: 0.4rem; }
+.four-opt {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  border-radius: 8px;
+  border: 1px solid var(--four-card-line);
+  background: var(--four-card-nest, #f8fafc);
+  padding: 0.55rem 0.85rem;
+  cursor: pointer;
+  font-size: 0.87rem;
+  color: var(--four-ink);
+  transition: border-color 0.15s, background 0.15s;
+  text-align: left;
+  font-family: inherit;
+}
+@media (prefers-reduced-motion: reduce) { .four-opt { transition: none; } }
+.four-opt:hover:not(:disabled) { border-color: var(--four-accent); background: var(--four-accent-soft); }
+.four-opt.correct { border-color: #15803d; background: rgba(34, 197, 94, 0.1); }
+.four-opt.wrong { border-color: #b91c1c; background: rgba(239, 68, 68, 0.1); }
+.four-opt .opt-letter {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  flex-shrink: 0;
+  background: var(--four-accent-soft);
+  color: var(--four-ink-strong);
+  font-size: 0.78rem;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+}
+.four-q-feedback {
+  margin-top: 0.45rem;
+  font-size: 0.84rem;
+  font-weight: 600;
+  min-height: 1.1em;
+  color: var(--four-ink-mute);
+  line-height: 1.5;
+}
+.four-score {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  border-radius: 8px;
+  border: 1px solid var(--four-accent-line);
+  background: var(--four-accent-soft);
+  padding: 0.7rem 1rem;
+  margin-bottom: 0.9rem;
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--four-ink-strong);
+}
+.four-score .four-btn {
+  border-color: var(--four-accent);
+  background: var(--four-accent);
+  color: #1c1207;
+}
+
+/* ── Side panel bits ─────────────────────────────────── */
+.four-panel-note {
+  margin: 0 0 0.65rem;
+  font-size: 0.78rem;
+  line-height: 1.55;
+  color: var(--four-ink, #1d1d1f);
+}
+.four-mini-list {
+  margin: 0 0 0.5rem;
+  padding-left: 1.1rem;
+  color: var(--four-ink, #1d1d1f);
+  font-size: 0.78rem;
+  line-height: 1.55;
+}
+.four-mini-list li { margin-bottom: 0.35rem; }
+.four-panel-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.55rem 0.65rem;
+  margin-bottom: 0.45rem;
+  border: 1px solid var(--ll-panel-border);
+  border-radius: 8px;
+  background: var(--four-card-nest, #f8fafc);
+  color: var(--four-ink-strong, #1d1d1f);
+  text-decoration: none;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+.four-panel-link:hover { border-color: var(--four-accent); }
+.four-panel-link.active {
+  border-color: var(--four-accent, #f97316);
+  background: var(--four-accent-soft, rgba(249, 115, 22, 0.12));
+}
+.four-gloss { margin: 0 0 0.7rem; }
+.four-gloss dt {
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: var(--four-ink-strong, #1d1d1f);
+  margin-bottom: 0.15rem;
+}
+.four-gloss dd {
+  margin: 0 0 0.55rem;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--four-ink, #1d1d1f);
+}
+
+.four-page .site-footer {
+  margin-top: 1rem;
+  border-radius: 8px;
+  background: var(--four-card-bg, rgba(255, 255, 255, 0.74));
+}
+
+/* ── Responsive ──────────────────────────────────────── */
+@media (max-width: 860px) {
+  .four-studio-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .four-studio-ctrl-col {
+    max-height: none;
+    overflow-y: visible;
+    padding-right: 0;
+  }
+  .four-studio-canvas-box {
+    height: 270px;
+  }
+  .four-studio-tel {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .four-main {
+    width: min(1060px, calc(100% - 1rem));
+    padding-top: 0.55rem;
+  }
+  .four-studio-head {
+    padding-right: 6.4rem;
+  }
+  .four-studio-tab {
+    padding: 0.34rem 0.55rem;
+    font-size: 0.72rem;
+    min-height: 36px;
+  }
+  .four-studio-btn {
+    min-height: 36px;
+  }
+  .four-compare { grid-template-columns: 1fr; }
+  .four-bio-row { grid-template-columns: 1fr; }
+  .four-tl-item { grid-template-columns: 54px 1fr; }
+  .four-hud { gap: 0.9rem; }
+  .four-hud-stat .s-val { font-size: 1.02rem; }
+  .four-lab { padding: 1.1rem 0.9rem; }
+  .four-spectrum { gap: 2px; }
+  .four-spec-label { font-size: 0.55rem; }
+}

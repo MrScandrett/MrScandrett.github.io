@@ -40,195 +40,504 @@
   </nav>
 
   <main id="main-content" class="te-shell">
-    <section id="studio-workbench" class="te-workbench" data-creation-app data-creation-fit aria-labelledby="rs-title">
+    <section id="studio-workbench" class="te-workbench rs-analog-desk" data-creation-app data-creation-fit aria-labelledby="rs-title">
+      <span class="rs-screw tl" aria-hidden="true"></span>
+      <span class="rs-screw tr" aria-hidden="true"></span>
+      <span class="rs-screw bl" aria-hidden="true"></span>
+      <span class="rs-screw br" aria-hidden="true"></span>
+
       <div class="te-wb-header">
         <div class="te-wb-title-wrap">
+          <span class="rs-nameplate">STUDIO A · IN-LINE</span>
           <h1 id="rs-title">7. The Recording Session: Console, Cues &amp; Print</h1>
           <span class="te-wb-sub">In-Line Console · Solo Modes · TT Patchbay · HearBack · 24/48 Digital</span>
         </div>
-        <a class="te-wb-jump" href="#three-things">Read the lesson ↓</a>
+        <div class="rs-header-actions">
+          <div class="rs-tally-wrap">
+            <span class="rs-tally-lamp" id="rs-tally-lamp" aria-live="polite"><i aria-hidden="true"></i><span>STANDBY</span></span>
+            <button type="button" class="rs-stop-all" id="rs-audio-kill" hidden>■ Stop Audio</button>
+          </div>
+          <a class="te-wb-jump" href="#three-things">Read the lesson ↓</a>
+        </div>
       </div>
 
       <div class="te-wb-primary" data-creation-primary>
         <div class="te-wb-tabs" role="tablist" aria-label="Recording session simulators">
-          <button type="button" class="te-wb-tab" role="tab" aria-selected="true" data-panel="paths">1. Channel &amp; Monitor Paths</button>
+          <button type="button" class="te-wb-tab" role="tab" aria-selected="true" data-panel="paths">1. Console Paths</button>
           <button type="button" class="te-wb-tab" role="tab" aria-selected="false" data-panel="solo">2. Solo (SIP / AFL / PFL)</button>
-          <button type="button" class="te-wb-tab" role="tab" aria-selected="false" data-panel="patchbay">3. TT Patchbay Normals</button>
-          <button type="button" class="te-wb-tab" role="tab" aria-selected="false" data-panel="hearback">4. HearBack Cue Mixer</button>
-          <button type="button" class="te-wb-tab" role="tab" aria-selected="false" data-panel="cue-print">Cue vs. take</button>
-          <button type="button" class="te-wb-tab" role="tab" aria-selected="false" data-panel="bit-depth">5. 24-Bit / 48 kHz Lab</button>
+          <button type="button" class="te-wb-tab" role="tab" aria-selected="false" data-panel="patchbay">3. TT Patchbay</button>
+          <button type="button" class="te-wb-tab" role="tab" aria-selected="false" data-panel="hearback">4. HearBack Cue</button>
+          <button type="button" class="te-wb-tab" role="tab" aria-selected="false" data-panel="cue-print">5. Cue vs. Take</button>
+          <button type="button" class="te-wb-tab" role="tab" aria-selected="false" data-panel="bit-depth">6. 24-Bit / 48 kHz</button>
         </div>
 
         <div id="paths" class="te-wb-panel">
-          <div class="rs-toolbar">
-            <div class="rs-mode" role="group" aria-label="Session stage">
-              <button class="te-button" type="button" data-rs-mode="tracking" aria-pressed="true">Tracking</button>
-              <button class="te-button" type="button" data-rs-mode="mixdown" aria-pressed="false">Mixdown</button>
-            </div>
-            <div class="rs-chop" id="rs-chop-row">
-              <span>CHOP source:</span>
-              <button class="te-button" type="button" data-rs-chop="input" aria-pressed="false">INPUT</button>
-              <button class="te-button" type="button" data-rs-chop="pre" aria-pressed="true">PRE FADE</button>
-              <button class="te-button" type="button" data-rs-chop="post" aria-pressed="false">POST FADE</button>
-              <button class="te-button" type="button" data-rs-chop="efx" aria-pressed="false">EFX</button>
-            </div>
-          </div>
+          <div class="rs-paths-layout">
+            <div class="rs-paths-main">
+              <div class="rs-toolbar">
+                <div class="rs-bezel-group">
+                  <span class="rs-silk-label">SESSION STAGE</span>
+                  <div class="rs-mode" role="group" aria-label="Session stage">
+                    <button class="te-button rs-hw-btn" type="button" data-rs-mode="tracking" aria-pressed="true">Tracking</button>
+                    <button class="te-button rs-hw-btn" type="button" data-rs-mode="mixdown" aria-pressed="false">Mixdown</button>
+                  </div>
+                </div>
+                <div class="rs-bezel-group rs-chop" id="rs-chop-row">
+                  <span class="rs-silk-label">CHOP PICK-OFF</span>
+                  <button class="te-button rs-hw-btn" type="button" data-rs-chop="input" aria-pressed="false">INPUT</button>
+                  <button class="te-button rs-hw-btn" type="button" data-rs-chop="pre" aria-pressed="true">PRE FADE</button>
+                  <button class="te-button rs-hw-btn" type="button" data-rs-chop="post" aria-pressed="false">POST FADE</button>
+                  <button class="te-button rs-hw-btn" type="button" data-rs-chop="efx" aria-pressed="false">EFX</button>
+                </div>
+              </div>
 
-          <div class="rs-console" data-memory-ignore aria-live="polite">
-            <div class="rs-lane" data-lane="channel">
-              <div class="rs-lane-name">Channel path<small>large fader</small></div>
-              <div class="rs-node" data-node="input"><b id="rs-input-label">Mic in</b><small>preamp</small></div>
-              <div class="rs-node" data-node="process"><b>EQ &amp; dynamics</b><small>filters, comp</small></div>
-              <div class="rs-node" data-node="fader"><b>Large fader</b><small>level</small></div>
-              <div class="rs-node" data-node="out"><b id="rs-out-label">CHOP → DAW in</b><small id="rs-out-sub">channel output</small></div>
-            </div>
-            <div class="rs-daw"><b>DAW / recorder</b><small id="rs-daw-sub">records the CHOP, plays back the tracks</small></div>
-            <div class="rs-lane" data-lane="monitor">
-              <div class="rs-lane-name">Monitor path<small>small fader</small></div>
-              <div class="rs-node" data-node="ret"><b id="rs-ret-label">DAW return</b><small>playback</small></div>
-              <div class="rs-node" data-node="small"><b>Small fader</b><small>monitor level</small></div>
-              <div class="rs-node" data-node="bus"><b>Mix bus</b><small>stereo</small></div>
-              <div class="rs-node" data-node="room"><b>Control room</b><small>speakers</small></div>
-            </div>
-          </div>
+              <div class="rs-console" data-memory-ignore aria-live="polite">
+                <div class="rs-lane" data-lane="channel">
+                  <div class="rs-lane-name">Channel path<small>large fader</small></div>
+                  <div class="rs-node" data-node="input"><b id="rs-input-label">Mic in</b><small>preamp</small></div>
+                  <div class="rs-node" data-node="process"><b>EQ &amp; dynamics</b><small id="rs-proc-sub">filters, comp</small></div>
+                  <div class="rs-node" data-node="fader"><b>Large fader</b><small id="rs-lg-fader-sub">0 dB</small></div>
+                  <div class="rs-node" data-node="out"><b id="rs-out-label">CHOP → DAW in</b><small id="rs-out-sub">channel output</small></div>
+                </div>
+                <div class="rs-daw">
+                  <span class="rs-daw-reel" aria-hidden="true"></span>
+                  <div class="rs-daw-core"><b>24-Track Tape / DAW Recorder</b><small id="rs-daw-sub">records the CHOP, plays back the tracks</small></div>
+                  <span class="rs-daw-reel" aria-hidden="true"></span>
+                </div>
+                <div class="rs-lane" data-lane="monitor">
+                  <div class="rs-lane-name">Monitor path<small>small fader</small></div>
+                  <div class="rs-node" data-node="ret"><b id="rs-ret-label">DAW return</b><small>playback</small></div>
+                  <div class="rs-node" data-node="small"><b>Small fader</b><small id="rs-sm-fader-sub">−4 dB</small></div>
+                  <div class="rs-node" data-node="bus"><b>Mix bus</b><small>stereo</small></div>
+                  <div class="rs-node" data-node="room"><b>Control room</b><small>speakers</small></div>
+                </div>
+              </div>
 
-          <div class="rs-legend"><span><i class="rec"></i>What gets recorded</span><span><i class="mon"></i>What you hear</span><span><i class="chop"></i>CHOP pick-off point</span></div>
-          <div class="te-readout" id="rs-path-readout" aria-live="polite" style="margin-top:0.35rem;min-height:46px;padding:0.48rem 0.65rem;"></div>
+              <div class="rs-legend"><span><i class="rec"></i>What gets recorded</span><span><i class="mon"></i>What you hear</span><span><i class="chop"></i>CHOP pick-off point</span></div>
+              <div class="te-readout rs-readout-compact" id="rs-path-readout" aria-live="polite"></div>
+            </div>
+
+            <aside class="rs-paths-live" aria-label="Analog meter bridge and live strip test">
+              <div class="rs-bridge-head">
+                <span class="rs-silk-label">METER BRIDGE · LIVE TEST</span>
+                <button type="button" class="te-button rs-hw-btn rs-btn-amber" id="rs-path-eq" aria-pressed="true">EQ / COMP IN</button>
+              </div>
+              <div class="rs-vu-pair">
+                <div class="rs-vu-unit">
+                  <svg class="rs-vu" id="rs-vu-daw" viewBox="0 0 120 68" role="img" aria-label="DAW record input VU meter">
+                    <rect x="2" y="2" width="116" height="64" rx="5" class="vu-face" />
+                    <path d="M 18 52 A 44 44 0 0 1 82 22" class="vu-arc-safe" />
+                    <path d="M 82 22 A 44 44 0 0 1 102 52" class="vu-arc-hot" />
+                    <text x="20" y="45" class="vu-num">-20</text>
+                    <text x="42" y="29" class="vu-num">-7</text>
+                    <text x="64" y="24" class="vu-num">-3</text>
+                    <text x="80" y="27" class="vu-num vu-red">0</text>
+                    <text x="96" y="44" class="vu-num vu-red">+3</text>
+                    <text x="60" y="54" class="vu-title">VU · REC</text>
+                    <circle cx="106" cy="14" r="3.2" class="vu-peak-led" />
+                    <g class="rs-vu-needle-wrap">
+                      <line x1="60" y1="64" x2="60" y2="15" class="rs-vu-needle" />
+                    </g>
+                    <circle cx="60" cy="64" r="5" class="vu-pivot" />
+                  </svg>
+                  <div class="rs-vu-caption"><span>DAW REC IN</span><output id="rs-vu-daw-db">0 VU</output></div>
+                </div>
+                <div class="rs-vu-unit">
+                  <svg class="rs-vu" id="rs-vu-room" viewBox="0 0 120 68" role="img" aria-label="Control room speakers VU meter">
+                    <rect x="2" y="2" width="116" height="64" rx="5" class="vu-face" />
+                    <path d="M 18 52 A 44 44 0 0 1 82 22" class="vu-arc-safe" />
+                    <path d="M 82 22 A 44 44 0 0 1 102 52" class="vu-arc-hot" />
+                    <text x="20" y="45" class="vu-num">-20</text>
+                    <text x="42" y="29" class="vu-num">-7</text>
+                    <text x="64" y="24" class="vu-num">-3</text>
+                    <text x="80" y="27" class="vu-num vu-red">0</text>
+                    <text x="96" y="44" class="vu-num vu-red">+3</text>
+                    <text x="60" y="54" class="vu-title">VU · MON</text>
+                    <circle cx="106" cy="14" r="3.2" class="vu-peak-led" />
+                    <g class="rs-vu-needle-wrap">
+                      <line x1="60" y1="64" x2="60" y2="15" class="rs-vu-needle" />
+                    </g>
+                    <circle cx="60" cy="64" r="5" class="vu-pivot" />
+                  </svg>
+                  <div class="rs-vu-caption"><span>CTRL ROOM</span><output id="rs-vu-room-db">-4 VU</output></div>
+                </div>
+              </div>
+              <div class="rs-mini-faders" id="rs-path-faders"></div>
+            </aside>
+          </div>
         </div>
 
         <div id="solo" class="te-wb-panel" hidden>
           <div class="rs-solo" data-memory-ignore>
             <div class="rs-toolbar">
-              <div class="rs-mode" role="group" aria-label="Solo mode">
-                <button class="te-button" type="button" data-solo-mode="SIP" aria-pressed="true">SIP · Solo In Place</button>
-                <button class="te-button" type="button" data-solo-mode="AFL" aria-pressed="false">AFL · After-Fade</button>
-                <button class="te-button" type="button" data-solo-mode="PFL" aria-pressed="false">PFL · Pre-Fade</button>
+              <div class="rs-bezel-group">
+                <span class="rs-silk-label">SOLO BUS MODE</span>
+                <div class="rs-mode" role="group" aria-label="Solo mode">
+                  <button class="te-button rs-hw-btn" type="button" data-solo-mode="SIP" aria-pressed="true">SIP · Solo In Place</button>
+                  <button class="te-button rs-hw-btn" type="button" data-solo-mode="AFL" aria-pressed="false">AFL · After-Fade</button>
+                  <button class="te-button rs-hw-btn" type="button" data-solo-mode="PFL" aria-pressed="false">PFL · Pre-Fade</button>
+                </div>
               </div>
-              <div class="te-audio-bar">
-                <button class="te-button audio-toggle" id="rs-solo-audio" type="button" aria-pressed="false">🔊 Listen Live</button>
-                <button class="te-button" id="rs-solo-hear-room" type="button" aria-pressed="true">Control Room</button>
-                <button class="te-button" id="rs-solo-hear-print" type="button" aria-pressed="false">Print Bus</button>
+              <div class="rs-bezel-group te-audio-bar">
+                <span class="rs-silk-label">MONITOR SOURCE</span>
+                <button class="te-button rs-hw-btn audio-toggle" id="rs-solo-audio" type="button" aria-pressed="false">🔊 Listen Live</button>
+                <button class="te-button rs-hw-btn" id="rs-solo-hear-room" type="button" aria-pressed="true">Control Room</button>
+                <button class="te-button rs-hw-btn" id="rs-solo-hear-print" type="button" aria-pressed="false">Print Bus</button>
               </div>
             </div>
-            <div class="rs-strips" id="rs-strips"></div>
-            <div class="rs-buses">
-              <div><h3>Mix bus → print / recorder</h3><div class="rs-meters" id="rs-bus"></div></div>
-              <div><h3>Control-room speakers</h3><div class="rs-meters" id="rs-room"></div></div>
+            <div class="rs-solo-deck">
+              <div class="rs-strips-bay">
+                <div class="rs-strips" id="rs-strips"></div>
+              </div>
+              <div class="rs-buses">
+                <div class="rs-bus-bay">
+                  <div class="rs-bus-head">
+                    <h2>Mix bus → print / recorder</h2>
+                    <span class="rs-print-warn" id="rs-print-warn" hidden>PRINT CUT</span>
+                  </div>
+                  <div class="rs-bus-meter-row">
+                    <svg class="rs-vu rs-vu-sm" id="rs-vu-print" viewBox="0 0 120 68" role="img" aria-label="Mix bus print VU meter">
+                      <rect x="2" y="2" width="116" height="64" rx="5" class="vu-face" />
+                      <path d="M 18 52 A 44 44 0 0 1 82 22" class="vu-arc-safe" />
+                      <path d="M 82 22 A 44 44 0 0 1 102 52" class="vu-arc-hot" />
+                      <text x="20" y="45" class="vu-num">-20</text>
+                      <text x="64" y="24" class="vu-num">-3</text>
+                      <text x="80" y="27" class="vu-num vu-red">0</text>
+                      <text x="96" y="44" class="vu-num vu-red">+3</text>
+                      <text x="60" y="54" class="vu-title">PRINT</text>
+                      <circle cx="106" cy="14" r="3.2" class="vu-peak-led" />
+                      <g class="rs-vu-needle-wrap"><line x1="60" y1="64" x2="60" y2="15" class="rs-vu-needle" /></g>
+                      <circle cx="60" cy="64" r="5" class="vu-pivot" />
+                    </svg>
+                    <div class="rs-meters" id="rs-bus"></div>
+                  </div>
+                </div>
+                <div class="rs-bus-bay">
+                  <div class="rs-bus-head">
+                    <h2>Control-room speakers</h2>
+                  </div>
+                  <div class="rs-bus-meter-row">
+                    <svg class="rs-vu rs-vu-sm" id="rs-vu-ctrl" viewBox="0 0 120 68" role="img" aria-label="Control room VU meter">
+                      <rect x="2" y="2" width="116" height="64" rx="5" class="vu-face" />
+                      <path d="M 18 52 A 44 44 0 0 1 82 22" class="vu-arc-safe" />
+                      <path d="M 82 22 A 44 44 0 0 1 102 52" class="vu-arc-hot" />
+                      <text x="20" y="45" class="vu-num">-20</text>
+                      <text x="64" y="24" class="vu-num">-3</text>
+                      <text x="80" y="27" class="vu-num vu-red">0</text>
+                      <text x="96" y="44" class="vu-num vu-red">+3</text>
+                      <text x="60" y="54" class="vu-title">ROOM</text>
+                      <circle cx="106" cy="14" r="3.2" class="vu-peak-led" />
+                      <g class="rs-vu-needle-wrap"><line x1="60" y1="64" x2="60" y2="15" class="rs-vu-needle" /></g>
+                      <circle cx="60" cy="64" r="5" class="vu-pivot" />
+                    </svg>
+                    <div class="rs-meters" id="rs-room"></div>
+                  </div>
+                </div>
+              </div>
             </div>
-            <div class="te-readout" id="rs-solo-readout" aria-live="polite" style="margin-top:0.45rem;min-height:46px;padding:0.48rem 0.65rem;"></div>
+            <div class="te-readout rs-readout-compact" id="rs-solo-readout" aria-live="polite"></div>
           </div>
         </div>
 
         <div id="patchbay" class="te-wb-panel" hidden>
           <div class="te-wb-split">
             <div class="te-wb-stage">
-              <svg class="rs-pb-svg" viewBox="0 0 560 220" role="img" aria-labelledby="rs-pb-title"><title id="rs-pb-title">Patch point diagram: a preamp output on the top jack normalled to a DAW input on the bottom jack</title>
-                <rect x="20" y="34" width="120" height="44" rx="8" class="pb-dev"/><text x="80" y="61" class="pb-t">Preamp OUT</text>
-                <rect x="20" y="140" width="120" height="44" rx="8" class="pb-dev"/><text x="80" y="167" class="pb-t">DAW IN</text>
-                <rect x="220" y="16" width="120" height="186" rx="10" class="pb-panel"/>
-                <circle cx="280" cy="56" r="15" class="pb-jack" id="pb-jack-top"/><text x="280" y="29" class="pb-s">TOP · output</text>
-                <circle cx="280" cy="162" r="15" class="pb-jack" id="pb-jack-bot"/><text x="280" y="198" class="pb-s">BOTTOM · input</text>
-                <path d="M140 56 H265" class="pb-wire on" id="pb-w-src"/>
-                <path d="M265 162 H140" class="pb-wire" id="pb-w-dst"/>
-                <path d="M300 56 C 316 56 316 162 300 162" class="pb-wire" id="pb-w-norm"/>
-                <path d="M295 56 H470" class="pb-cord" id="pb-cord-top"/>
-                <rect x="470" y="36" width="78" height="40" rx="8" class="pb-dev pb-ext" id="pb-ext-top"/><text x="509" y="60" class="pb-t" id="pb-ext-top-t">Your cable</text>
-                <path d="M470 162 H295" class="pb-cord" id="pb-cord-bot"/>
-                <rect x="470" y="142" width="78" height="40" rx="8" class="pb-dev pb-ext" id="pb-ext-bot"/><text x="509" y="160" class="pb-t" id="pb-ext-bot-t">Compressor</text><text x="509" y="174" class="pb-s">out</text>
-                <text x="338" y="114" class="pb-s" id="pb-norm-t">normal</text>
-              </svg>
-              <div class="te-stat-grid" style="margin-top:0.4rem;">
-                <div class="te-stat" style="padding:0.38rem 0.5rem;"><span>DAW input hears</span><strong id="pb-dest">—</strong></div>
-                <div class="te-stat" style="padding:0.38rem 0.5rem;"><span>Internal link</span><strong id="pb-link">—</strong></div>
-                <div class="te-stat" style="padding:0.38rem 0.5rem;"><span>Top cable carries</span><strong id="pb-cord">—</strong></div>
+              <div class="rs-pb-rack">
+                <svg class="rs-pb-svg" viewBox="0 0 560 226" role="img" aria-labelledby="rs-pb-title"><title id="rs-pb-title">1U TT Patchbay diagram: preamp output on the top jack normalled to a DAW input on the bottom jack</title>
+                  <defs>
+                    <linearGradient id="pb-metal" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stop-color="#353b44" />
+                      <stop offset="50%" stop-color="#22272f" />
+                      <stop offset="100%" stop-color="#171a20" />
+                    </linearGradient>
+                    <radialGradient id="pb-chrome" cx="40%" cy="35%" r="65%">
+                      <stop offset="0%" stop-color="#e8edf2" />
+                      <stop offset="55%" stop-color="#8b949e" />
+                      <stop offset="100%" stop-color="#3c434d" />
+                    </radialGradient>
+                  </defs>
+                  <rect x="16" y="34" width="124" height="46" rx="7" class="pb-dev" />
+                  <circle cx="28" cy="46" r="3" class="pb-led on" id="pb-led-src" />
+                  <text x="82" y="61" class="pb-t">Preamp OUT</text>
+                  <rect x="16" y="144" width="124" height="46" rx="7" class="pb-dev" />
+                  <circle cx="28" cy="156" r="3" class="pb-led" id="pb-led-dst" />
+                  <text x="82" y="171" class="pb-t">DAW IN</text>
+
+                  <rect x="206" y="10" width="148" height="204" rx="8" class="pb-panel" fill="url(#pb-metal)" />
+                  <circle cx="218" cy="22" r="3.5" class="pb-rack-screw" />
+                  <circle cx="342" cy="22" r="3.5" class="pb-rack-screw" />
+                  <circle cx="218" cy="202" r="3.5" class="pb-rack-screw" />
+                  <circle cx="342" cy="202" r="3.5" class="pb-rack-screw" />
+
+                  <rect x="226" y="21" width="108" height="15" rx="2" class="pb-tape" />
+                  <text x="280" y="32" class="pb-tape-t">CH 01 · PREAMP OUT</text>
+                  <rect x="226" y="191" width="108" height="15" rx="2" class="pb-tape" />
+                  <text x="280" y="202" class="pb-tape-t">CH 01 · DAW IN</text>
+
+                  <path d="M140 57 H260" class="pb-wire on" id="pb-w-src" />
+                  <path d="M260 167 H140" class="pb-wire" id="pb-w-dst" />
+                  <path d="M300 57 C 322 57 322 167 300 167" class="pb-wire" id="pb-w-norm" />
+
+                  <path d="M298 57 C 365 57 385 45 470 57" class="pb-cord" id="pb-cord-top" />
+                  <rect x="289" y="50" width="22" height="14" rx="3" class="pb-plug" id="pb-plug-top" />
+                  <rect x="470" y="37" width="78" height="40" rx="7" class="pb-dev pb-ext" id="pb-ext-top" />
+                  <text x="509" y="61" class="pb-t" id="pb-ext-top-t">Your cable</text>
+
+                  <path d="M470 167 C 385 179 365 167 298 167" class="pb-cord" id="pb-cord-bot" />
+                  <rect x="289" y="160" width="22" height="14" rx="3" class="pb-plug" id="pb-plug-bot" />
+                  <rect x="470" y="147" width="78" height="40" rx="7" class="pb-dev pb-ext" id="pb-ext-bot" />
+                  <text x="509" y="165" class="pb-t" id="pb-ext-bot-t">Compressor</text>
+                  <text x="509" y="179" class="pb-s">out</text>
+
+                  <g class="pb-jack-hit" id="pb-jack-top-btn" role="button" tabindex="0" aria-label="Toggle patch cable in TOP output jack">
+                    <circle cx="280" cy="57" r="20" class="pb-nut" fill="url(#pb-chrome)" />
+                    <circle cx="280" cy="57" r="14" class="pb-jack" id="pb-jack-top" />
+                    <circle cx="280" cy="57" r="7" class="pb-bore" />
+                  </g>
+                  <g class="pb-jack-hit" id="pb-jack-bot-btn" role="button" tabindex="0" aria-label="Toggle patch cable in BOTTOM input jack">
+                    <circle cx="280" cy="167" r="20" class="pb-nut" fill="url(#pb-chrome)" />
+                    <circle cx="280" cy="167" r="14" class="pb-jack" id="pb-jack-bot" />
+                    <circle cx="280" cy="167" r="7" class="pb-bore" />
+                  </g>
+
+                  <text x="380" y="116" class="pb-s" id="pb-norm-t">normal</text>
+                </svg>
+              </div>
+              <div class="te-stat-grid rs-pb-stats">
+                <div class="te-stat"><span>DAW input hears</span><strong id="pb-dest">—</strong></div>
+                <div class="te-stat"><span>Internal link</span><strong id="pb-link">—</strong></div>
+                <div class="te-stat"><span>Top cable carries</span><strong id="pb-cord">—</strong></div>
               </div>
             </div>
             <div class="te-wb-controls">
-              <div class="rs-mode" role="group" aria-label="Normalling">
-                <button class="te-button" type="button" data-pb-normal="full" aria-pressed="false">Full normal</button>
-                <button class="te-button" type="button" data-pb-normal="half" aria-pressed="true">Half normal</button>
-                <button class="te-button" type="button" data-pb-normal="none" aria-pressed="false">Denormalled</button>
+              <div class="rs-bezel-group rs-bezel-col">
+                <span class="rs-silk-label">BAY NORMALLING</span>
+                <div class="rs-mode" role="group" aria-label="Normalling">
+                  <button class="te-button rs-hw-btn" type="button" data-pb-normal="full" aria-pressed="false">Full normal</button>
+                  <button class="te-button rs-hw-btn" type="button" data-pb-normal="half" aria-pressed="true">Half normal</button>
+                  <button class="te-button rs-hw-btn" type="button" data-pb-normal="none" aria-pressed="false">Denormalled</button>
+                </div>
               </div>
-              <div class="rs-mode" role="group" aria-label="Patch cables">
-                <button class="te-button" type="button" data-pb-plug="top" aria-pressed="false">Plug TOP (output)</button>
-                <button class="te-button" type="button" data-pb-plug="bottom" aria-pressed="false">Plug BOTTOM (input)</button>
+              <div class="rs-bezel-group rs-bezel-col">
+                <span class="rs-silk-label">TT PATCH CORDS (OR CLICK JACKS)</span>
+                <div class="rs-mode" role="group" aria-label="Patch cables">
+                  <button class="te-button rs-hw-btn" type="button" data-pb-plug="top" aria-pressed="false">Plug TOP (output)</button>
+                  <button class="te-button rs-hw-btn" type="button" data-pb-plug="bottom" aria-pressed="false">Plug BOTTOM (input)</button>
+                </div>
               </div>
-              <div class="te-readout" id="pb-why" aria-live="polite"></div>
+              <div class="rs-bezel-group rs-bezel-col">
+                <span class="rs-silk-label">QUICK PATCH SCENARIOS</span>
+                <div class="rs-mode" role="group" aria-label="Quick patch scenarios">
+                  <button class="te-button rs-hw-btn" type="button" data-pb-preset="normal">Normalled</button>
+                  <button class="te-button rs-hw-btn" type="button" data-pb-preset="split">Tuner Split</button>
+                  <button class="te-button rs-hw-btn" type="button" data-pb-preset="insert">Comp Insert</button>
+                </div>
+              </div>
+              <div class="te-readout rs-readout-compact" id="pb-why" aria-live="polite"></div>
             </div>
           </div>
         </div>
 
         <div id="hearback" class="te-wb-panel" hidden>
           <div class="rs-toolbar">
-            <div class="rs-mode" role="group" aria-label="Console cue send tap point">
-              <button class="te-button" type="button" data-hb-mode="pre" aria-pressed="true">Cue Send: PRE-FADER (Correct)</button>
-              <button class="te-button" type="button" data-hb-mode="post" aria-pressed="false">Cue Send: POST-FADER (Bug!)</button>
+            <div class="rs-bezel-group">
+              <span class="rs-silk-label">CONSOLE CUE SEND TAP</span>
+              <div class="rs-mode" role="group" aria-label="Console cue send tap point">
+                <button class="te-button rs-hw-btn rs-btn-green" type="button" data-hb-mode="pre" aria-pressed="true">Cue Send: PRE-FADER (Correct)</button>
+                <button class="te-button rs-hw-btn rs-btn-red" type="button" data-hb-mode="post" aria-pressed="false">Cue Send: POST-FADER (Bug!)</button>
+              </div>
             </div>
             <div class="te-audio-bar">
-              <button class="te-button audio-toggle" type="button" id="hb-audio-btn" aria-pressed="false">🔊 Hear Singer’s Headphones</button>
+              <button class="te-button rs-hw-btn audio-toggle" type="button" id="hb-audio-btn" aria-pressed="false">🔊 Hear Singer’s Headphones</button>
             </div>
           </div>
-          <div class="hb-grid">
-            <div class="hb-ch">
-              <b>Engineer FOH Fader</b>
-              <small>Moves control-room vocal</small>
-              <input id="hb-foh-fader" type="range" min="-24" max="6" value="0" step="1" aria-label="Engineer control-room vocal fader" />
-              <output id="hb-foh-out">0 dB</output>
+          <div class="hb-desk-grid">
+            <div class="hb-console-unit">
+              <div class="hb-unit-head">
+                <span class="rs-silk-label">CONTROL ROOM STRIP</span>
+                <b>FOH Vocal Fader</b>
+              </div>
+              <div class="hb-console-body">
+                <div class="hb-fader-wrap">
+                  <div id="hb-foh-fader-host"></div>
+                  <input id="hb-foh-fader" class="sr-only" type="range" min="-24" max="6" value="0" step="1" aria-label="Engineer control-room vocal fader" tabindex="-1" />
+                  <output id="hb-foh-out" class="hb-read-db">0 dB</output>
+                </div>
+                <div class="hb-led-col">
+                  <span class="rs-silk-label">CUE BUS SEND</span>
+                  <div class="rs-vmeter" aria-hidden="true"><div class="rs-vmeter-fill" id="hb-send-meter"></div></div>
+                  <small id="hb-send-lbl">Steady</small>
+                </div>
+              </div>
             </div>
-            <div class="hb-ch">
-              <b>Singer HearBack Knob 1</b>
-              <small>My Vocal + Verb</small>
-              <input id="hb-cue-vox" type="range" min="0" max="100" value="75" step="5" aria-label="Singer HearBack vocal knob" />
-              <output id="hb-cue-vox-out">75%</output>
+
+            <div class="hb-cat5-link" aria-hidden="true">
+              <span>CAT5 CUE BUS</span>
+              <i>→</i>
             </div>
-            <div class="hb-ch">
-              <b>Singer HearBack Knob 2</b>
-              <small>Click Track (cue only)</small>
-              <input id="hb-cue-click" type="range" min="0" max="100" value="40" step="5" aria-label="Singer HearBack click knob" />
-              <output id="hb-cue-click-out">40%</output>
-            </div>
-            <div class="hb-ch">
-              <b>Singer Master Volume</b>
-              <small>Headphone amp level</small>
-              <input id="hb-cue-master" type="range" min="0" max="100" value="70" step="5" aria-label="Singer HearBack master volume" />
-              <output id="hb-cue-master-out">70%</output>
+
+            <div class="hb-mixer-unit">
+              <div class="hb-unit-head">
+                <span class="rs-silk-label">HEARBACK · PERSONAL CUE STATION</span>
+                <span class="hb-cans-badge"><span>SINGER CANS</span><i class="hb-cans-bar"><b id="hb-cans-meter"></b></i></span>
+              </div>
+              <div class="hb-knobs-row">
+                <div class="hb-knob-slot">
+                  <div id="hb-vox-knob-host"></div>
+                  <input id="hb-cue-vox" class="sr-only" type="range" min="0" max="100" value="75" step="5" aria-label="Singer HearBack vocal knob" tabindex="-1" />
+                  <output id="hb-cue-vox-out">75%</output>
+                  <span class="rs-scribble">1. MY VOCAL + VERB</span>
+                </div>
+                <div class="hb-knob-slot">
+                  <div id="hb-click-knob-host"></div>
+                  <input id="hb-cue-click" class="sr-only" type="range" min="0" max="100" value="40" step="5" aria-label="Singer HearBack click knob" tabindex="-1" />
+                  <output id="hb-cue-click-out">40%</output>
+                  <span class="rs-scribble">2. CLICK TRACK</span>
+                </div>
+                <div class="hb-knob-slot">
+                  <div id="hb-master-knob-host"></div>
+                  <input id="hb-cue-master" class="sr-only" type="range" min="0" max="100" value="70" step="5" aria-label="Singer HearBack master volume" tabindex="-1" />
+                  <output id="hb-cue-master-out">70%</output>
+                  <span class="rs-scribble">MASTER VOLUME</span>
+                </div>
+              </div>
             </div>
           </div>
-          <div class="te-readout" id="hb-readout" aria-live="polite" style="margin-top:0.5rem;"></div>
+          <div class="te-readout rs-readout-compact" id="hb-readout" aria-live="polite"></div>
         </div>
 
         <div id="cue-print" class="te-wb-panel" hidden>
-          <h2>What made it onto the track?</h2>
-          <p>The vocal splits at the preamp. One cable feeds the recorder. The other feeds the headphones through a reverb return.</p>
-          <label for="rs-room-send">Headphone reverb send</label>
-          <input type="range" id="rs-room-send" min="0" max="100" value="80">
-          <output id="rs-room-value" for="rs-room-send">80%</output>
-          <div class="te-audio-bar">
-            <button class="te-button" id="rs-track">Record phrase &amp; hear cue</button>
-            <button class="te-button" id="rs-replay" disabled>Play recorded take</button>
-            <button class="te-button" id="rs-cue-replay" disabled>Solo recorded headphone mix</button>
+          <div class="rs-cueprint-desk">
+            <div class="rs-split-deck">
+              <div class="rs-split-preamp">
+                <span class="rs-silk-label">MIC PREAMP</span>
+                <h2>What made it onto the track?</h2>
+                <p>The vocal splits at the preamp: one clean cable feeds the recorder, while a parallel feed sends to the singer’s headphones through a reverb return.</p>
+              </div>
+              <div class="rs-split-branches">
+                <div class="rs-split-card">
+                  <div class="rs-split-head">
+                    <span class="rs-tally-dot rec" id="rs-dot-dry" aria-hidden="true"></span>
+                    <b>Path A · Recorder Print (Dry)</b>
+                  </div>
+                  <svg class="rs-vu rs-vu-sm" id="rs-vu-dry" viewBox="0 0 120 68" role="img" aria-label="Dry recorder print VU meter">
+                    <rect x="2" y="2" width="116" height="64" rx="5" class="vu-face" />
+                    <path d="M 18 52 A 44 44 0 0 1 82 22" class="vu-arc-safe" />
+                    <path d="M 82 22 A 44 44 0 0 1 102 52" class="vu-arc-hot" />
+                    <text x="20" y="45" class="vu-num">-20</text>
+                    <text x="64" y="24" class="vu-num">-3</text>
+                    <text x="80" y="27" class="vu-num vu-red">0</text>
+                    <text x="96" y="44" class="vu-num vu-red">+3</text>
+                    <text x="60" y="54" class="vu-title">DRY TAKE</text>
+                    <circle cx="106" cy="14" r="3.2" class="vu-peak-led" />
+                    <g class="rs-vu-needle-wrap"><line x1="60" y1="64" x2="60" y2="15" class="rs-vu-needle" /></g>
+                    <circle cx="60" cy="64" r="5" class="vu-pivot" />
+                  </svg>
+                  <small>Direct preamp feed — zero reverb printed.</small>
+                </div>
+
+                <div class="rs-split-card">
+                  <div class="rs-split-head">
+                    <span class="rs-tally-dot cue" id="rs-dot-wet" aria-hidden="true"></span>
+                    <b>Path B · Headphone Cue (Wet)</b>
+                  </div>
+                  <div class="rs-split-wet-row">
+                    <div class="rs-knob-slot">
+                      <div id="rs-room-knob-host"></div>
+                      <input type="range" class="sr-only" id="rs-room-send" min="0" max="100" value="80" aria-label="Headphone reverb send" tabindex="-1" />
+                      <output id="rs-room-value" for="rs-room-send">80%</output>
+                      <span class="rs-scribble">CUE VERB SEND</span>
+                    </div>
+                    <svg class="rs-vu rs-vu-sm" id="rs-vu-wet" viewBox="0 0 120 68" role="img" aria-label="Wet headphone cue VU meter">
+                      <rect x="2" y="2" width="116" height="64" rx="5" class="vu-face" />
+                      <path d="M 18 52 A 44 44 0 0 1 82 22" class="vu-arc-safe" />
+                      <path d="M 82 22 A 44 44 0 0 1 102 52" class="vu-arc-hot" />
+                      <text x="20" y="45" class="vu-num">-20</text>
+                      <text x="64" y="24" class="vu-num">-3</text>
+                      <text x="80" y="27" class="vu-num vu-red">0</text>
+                      <text x="96" y="44" class="vu-num vu-red">+3</text>
+                      <text x="60" y="54" class="vu-title">CUE CANS</text>
+                      <circle cx="106" cy="14" r="3.2" class="vu-peak-led" />
+                      <g class="rs-vu-needle-wrap"><line x1="60" y1="64" x2="60" y2="15" class="rs-vu-needle" /></g>
+                      <circle cx="60" cy="64" r="5" class="vu-pivot" />
+                    </svg>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="rs-transport-bar">
+              <div class="rs-reels" id="rs-tape-reels" aria-hidden="true">
+                <svg viewBox="0 0 92 42" class="rs-reels-svg">
+                  <g class="rs-reel rs-reel-l">
+                    <circle cx="22" cy="21" r="16" class="reel-rim" />
+                    <circle cx="22" cy="21" r="5" class="reel-hub" />
+                    <line x1="22" y1="7" x2="22" y2="14" class="reel-spoke" />
+                    <line x1="10" y1="28" x2="16" y2="24" class="reel-spoke" />
+                    <line x1="34" y1="28" x2="28" y2="24" class="reel-spoke" />
+                  </g>
+                  <g class="rs-reel rs-reel-r">
+                    <circle cx="70" cy="21" r="16" class="reel-rim" />
+                    <circle cx="70" cy="21" r="5" class="reel-hub" />
+                    <line x1="70" y1="7" x2="70" y2="14" class="reel-spoke" />
+                    <line x1="58" y1="28" x2="64" y2="24" class="reel-spoke" />
+                    <line x1="82" y1="28" x2="76" y2="24" class="reel-spoke" />
+                  </g>
+                  <path d="M 22 37 H 70" class="reel-tape" />
+                </svg>
+              </div>
+              <div class="rs-transport-btns te-audio-bar">
+                <button type="button" class="te-button rs-hw-btn rs-btn-red" id="rs-track">● Record phrase &amp; hear cue</button>
+                <button type="button" class="te-button rs-hw-btn" id="rs-replay" disabled>▶ Play recorded take</button>
+                <button type="button" class="te-button rs-hw-btn" id="rs-cue-replay" disabled>🎧 Solo recorded headphone mix</button>
+              </div>
+            </div>
+            <div class="te-readout rs-readout-compact" id="rs-track-status" role="status">Predict which path will still have sound after the singer stops.</div>
           </div>
-          <p id="rs-track-status" role="status">Predict which path will still have sound after the singer stops.</p>
         </div>
+
         <div id="bit-depth" class="te-wb-panel" hidden>
-          <div class="rs-calc" data-memory-ignore>
-            <div class="te-controls">
+          <div class="rs-calc rs-adc-rack" data-memory-ignore>
+            <div class="rs-adc-head">
+              <span class="rs-silk-label">MASTERING A/D CONVERTER · WORD LENGTH &amp; HEADROOM</span>
+              <span class="rs-adc-ref">0 VU = −18 dBFS</span>
+            </div>
+            <div class="te-controls rs-adc-controls">
               <div class="te-control"><label for="rs-bits">Bit depth</label><select id="rs-bits"><option value="16">16-bit (CD)</option><option value="24" selected>24-bit (studio standard)</option><option value="32f">32-bit float (DAW internal)</option></select></div>
               <div class="te-control"><label for="rs-rate">Sample rate</label><select id="rs-rate"><option value="44100">44.1 kHz (CD, streaming)</option><option value="48000" selected>48 kHz (video, broadcast, film)</option><option value="96000">96 kHz (high resolution)</option></select></div>
               <div class="te-control"><label for="rs-peak">Where you set your peaks <output id="rs-peak-out"></output></label><input id="rs-peak" type="range" min="-30" max="0" step="1" value="-18" /></div>
             </div>
-            <div class="te-stat-grid rs-stats4" style="margin-top:0.5rem;">
-              <div class="te-stat" style="padding:0.4rem;"><span>Dynamic range</span><strong id="rs-dr">—</strong></div>
-              <div class="te-stat" style="padding:0.4rem;"><span>Peaks above noise</span><strong id="rs-snr">—</strong></div>
-              <div class="te-stat" style="padding:0.4rem;"><span>Highest frequency</span><strong id="rs-nyq">—</strong></div>
-              <div class="te-stat" style="padding:0.4rem;"><span>Mono track / min</span><strong id="rs-size">—</strong></div>
+
+            <div class="rs-headroom-box">
+              <div class="rs-headroom-labels">
+                <span>−144 dBFS (24-bit floor)</span>
+                <span>−80 dBFS (Quiet room)</span>
+                <span>−18 dBFS (0 VU)</span>
+                <span>0 dBFS (Clip)</span>
+                <span>+6</span>
+              </div>
+              <div class="rs-headroom-track" aria-hidden="true">
+                <div class="rs-hr-noise" id="rs-hr-noise"></div>
+                <div class="rs-hr-signal" id="rs-hr-signal"></div>
+                <div class="rs-hr-float" id="rs-hr-float"></div>
+                <div class="rs-hr-room-mark" title="Acoustic room floor around -80 dBFS"></div>
+                <div class="rs-hr-clip-mark" title="0 dBFS digital full scale"></div>
+                <div class="rs-hr-peak-pin" id="rs-hr-peak-pin"></div>
+              </div>
             </div>
-            <div class="te-audio-bar" style="margin-top:0.45rem;">
-              <button type="button" class="te-button audio-toggle" data-quant-bits="24" aria-pressed="false">🔊 Audition 24-bit (-24 dBFS boosted)</button>
-              <button type="button" class="te-button audio-toggle" data-quant-bits="16" aria-pressed="false">🔊 Audition 16-bit (-24 dBFS boosted)</button>
-              <button type="button" class="te-button audio-toggle" data-quant-bits="8" aria-pressed="false">🔊 Audition 8-bit Quantized Grit</button>
+
+            <div class="te-stat-grid rs-stats4">
+              <div class="te-stat"><span>Dynamic range</span><strong id="rs-dr">—</strong></div>
+              <div class="te-stat"><span>Peaks above noise</span><strong id="rs-snr">—</strong></div>
+              <div class="te-stat"><span>Highest frequency</span><strong id="rs-nyq">—</strong></div>
+              <div class="te-stat"><span>Mono track / min</span><strong id="rs-size">—</strong></div>
             </div>
-            <div class="te-readout" id="rs-calc-readout" aria-live="polite" style="margin-top:0.45rem;"></div>
+            <div class="te-audio-bar">
+              <button type="button" class="te-button rs-hw-btn audio-toggle" data-quant-bits="24" aria-pressed="false">🔊 Audition 24-bit (−24 dBFS boosted)</button>
+              <button type="button" class="te-button rs-hw-btn audio-toggle" data-quant-bits="16" aria-pressed="false">🔊 Audition 16-bit (−24 dBFS boosted)</button>
+              <button type="button" class="te-button rs-hw-btn audio-toggle" data-quant-bits="8" aria-pressed="false">🔊 Audition 8-bit Quantized Grit</button>
+            </div>
+            <div class="te-readout rs-readout-compact" id="rs-calc-readout" aria-live="polite"></div>
           </div>
         </div>
       </div>
@@ -303,7 +612,7 @@
 
         <section class="te-card" id="session-check">
           <div class="rs-quiz-head">
-            <h2 style="margin:0;">6. Session Check</h2>
+            <h2>6. Session Check</h2>
             <button type="button" class="te-button" id="rs-quiz-reset">↺ Reset Quiz</button>
           </div>
           <div class="rs-quiz" data-memory-ignore>
@@ -330,7 +639,7 @@
         </section>
 
         <section class="te-card" id="studio-hardware-gallery">
-          <h2>12. Studio hardware in the control room</h2>
+          <h2>7. Studio hardware in the control room</h2>
           <p>Click any photograph to enlarge it for class discussion. Notice how the large-format console surface, outboard compressors, and Pultec program EQ patch together via TT normals.</p>
           <div class="pg-grid">
             <figure class="pg-card" data-zoomable data-lightbox-group="recording-studio-hardware">
@@ -370,7 +679,8 @@
             <li><a href="#solo">Solo modes: SIP / AFL / PFL (Tab 2)</a></li>
             <li><a href="#patchbay">TT patchbay normals (Tab 3)</a></li>
             <li><a href="#hearback">HearBack cue mixer (Tab 4)</a></li>
-            <li><a href="#bit-depth">Why 24-bit / 48 kHz (Tab 5)</a></li>
+            <li><a href="#cue-print">Cue vs. take: dry print &amp; wet cans (Tab 5)</a></li>
+            <li><a href="#bit-depth">Why 24-bit / 48 kHz (Tab 6)</a></li>
             <li><a href="#three-things">3 things to make a recording</a></li>
             <li><a href="#chop">All about the CHOP</a></li>
             <li><a href="#fx-sends">FX sends &amp; processor controls</a></li>

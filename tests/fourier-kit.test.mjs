@@ -56,3 +56,75 @@ test('Parseval: square-wave energy in the harmonics adds up to the wave\'s power
   const tail = 8 / (Math.PI * Math.PI * 800);
   assert.ok(Math.abs(energy + tail - 1) < 1e-5, `Σ amp²/2 = ${energy}, tail ≈ ${tail}`);
 });
+
+test('2D complex DFT + evalEpicycles reconstructs every preset contour and preserves Parseval energy', () => {
+  const M = 128;
+  for (const name of Object.keys(K.PRESET_CONTOURS)) {
+    const pts = K.resampleClosedPath(K.PRESET_CONTOURS[name](), M);
+    const coeffs = K.sortEpicycles(K.complexDFT(pts), 'amp');
+    assert.equal(coeffs.length, M);
+
+    const spatialPower = pts.reduce((s, p) => s + p.x * p.x + p.y * p.y, 0) / M;
+    const freqPower = coeffs.reduce((s, c) => s + c.amp * c.amp, 0);
+    assert.ok(Math.abs(spatialPower - freqPower) < 1e-10, `${name}: Parseval mismatch ${spatialPower} vs ${freqPower}`);
+
+    for (let m = 0; m < M; m += 11) {
+      const t = (m / M) * K.TAU;
+      const got = K.evalEpicycles(coeffs, t, M);
+      assert.ok(Math.hypot(got.x - pts[m].x, got.y - pts[m].y) < 1e-9, `${name} sample ${m} mismatch`);
+    }
+  }
+});
+
+test('windingCenter peaks at embedded frequency and vanishes at orthogonal frequencies', () => {
+  const N = 256;
+  const samples = new Float64Array(N);
+  for (let j = 0; j < N; j++) samples[j] = Math.cos(K.TAU * 3 * (j / N));
+  const hit = K.windingCenter(samples, 3);
+  const miss = K.windingCenter(samples, 2);
+  assert.ok(Math.abs(hit.re - 0.5) < 1e-10 && Math.abs(hit.mag - 0.5) < 1e-10);
+  assert.ok(miss.mag < 1e-10);
+});
+
+test('heat equation solver preserves DC average and obeys n² decay rate', () => {
+  const N = 256;
+  const samples = new Float64Array(N);
+  for (let i = 0; i < N; i++) {
+    const x = (i / N) * K.TAU;
+    samples[i] = 0.4 + 0.8 * Math.sin(x) + 0.6 * Math.cos(3 * x);
+  }
+  const model = K.heatAnalyse(samples, 20);
+  assert.ok(Math.abs(model.dc - 0.4) < 1e-10);
+  const alpha = 0.1, t = 0.5;
+  const a1 = K.heatModeAmp(model, 1, t, alpha);
+  const a3 = K.heatModeAmp(model, 3, t, alpha);
+  assert.ok(Math.abs(a1 - 0.8 * Math.exp(-alpha * 1 * t)) < 1e-10);
+  assert.ok(Math.abs(a3 - 0.6 * Math.exp(-alpha * 9 * t)) < 1e-10);
+  // Spatial average remains DC for any t > 0
+  let avg = 0;
+  for (let i = 0; i < N; i++) avg += K.evalHeat(model, (i / N) * K.TAU, t, alpha);
+  avg /= N;
+  assert.ok(Math.abs(avg - model.dc) < 1e-9);
+});
+
+test('gibbsFactor: Fejer eliminates square-wave overshoot and Lanczos shrinks it below 2%', () => {
+  const N = 40;
+  const maxHarm = 2 * N - 1;
+  const rawTerms = K.terms('square', N);
+  const evalWindowed = (mode, x) => {
+    let s = 0;
+    for (const h of rawTerms) {
+      s += K.gibbsFactor(mode, h.n, maxHarm) * h.amp * Math.sin(h.n * x + h.phase);
+    }
+    return s;
+  };
+  let peakFejer = 0, peakLanczos = 0;
+  for (let i = 1; i <= 600; i++) {
+    const x = (i / 600) * Math.PI;
+    peakFejer = Math.max(peakFejer, evalWindowed('fejer', x));
+    peakLanczos = Math.max(peakLanczos, evalWindowed('lanczos', x));
+  }
+  assert.ok(peakFejer <= 1.0001, `Fejer peak was ${peakFejer}`);
+  const lanczosOvershootPct = ((peakLanczos - 1) / 2) * 100;
+  assert.ok(lanczosOvershootPct < 2.0, `Lanczos overshoot was ${lanczosOvershootPct}%`);
+});

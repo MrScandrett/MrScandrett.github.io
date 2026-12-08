@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Types of Waves · Mr. Scandrett's ClassroomOS</title>
+  <link rel="icon" type="image/svg+xml" href="../../../assets/images/favicon.svg" />
+  <meta name="description" content="Transverse, longitudinal and surface waves; mechanical versus electromagnetic; P, S, Love and Rayleigh earthquake waves; and the electromagnetic spectrum. Watch the particles, sort real waves, and locate an earthquake." />
+  <link rel="stylesheet" href="../../../assets/css/classroom-home.css" />
+  <link rel="stylesheet" href="../../../assets/css/lesson-layout.css" />
+  <link rel="stylesheet" href="../../../assets/css/lessons/types-of-waves.css" />
+</head>
+<body class="theme-liquid-woodland theme-steam">
+  <a class="skip-link" href="#main-content">Skip to content</a>
+<div class="ll-viewport tw-viewport">
+  <header class="site-header">
+    <div class="nav-wrap">
+      <a class="brand" href="../../../index.html">Mr. Scandrett's ClassroomOS</a>
+      <nav class="site-nav" aria-label="Primary">
+        <ul>
+          <li><a href="../../../index.html">Home</a></li>
+          <li><a href="../../../steam-lessons.html" aria-current="page">Lessons</a></li>
+          <li><a href="../../../paths.html">Paths</a></li>
+          <li><a href="../../../showcase.html">Showcase</a></li>
+          <li><a href="../../../applications.html">Apps</a></li>
+          <li><a href="../../../library.html">Library</a></li>
+          <li><a href="../../../about.html">About</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+  <div class="ll-stage">
+    <div class="ll-sim">
+      <main id="main-content" class="tw-page">
+        <section class="hero tw-hero">
+          <p class="eyebrow">Physics · Waves &amp; Sound</p>
+          <h1>Types of Waves</h1>
+          <p class="tw-lede">A wave carries <strong>energy</strong> from place to place, but not the stuff it passes through. Watch how the stuff moves, and you can tell one kind of wave from another.</p>
+        </section>
+
+        <!-- ── 1. Wave lab ─────────────────────────────── -->
+        <section class="tw-card tw-lab" id="wave-lab" aria-labelledby="tw-lab-title">
+          <h2 id="tw-lab-title">1. Watch the particles, not the wave</h2>
+          <p>Each dot is a bit of the medium: rope, air, water or rock. Pick a wave type, click any particle on the canvas to track it, and watch how the wave travels while the particle stays home.</p>
+
+          <div class="tw-modes" role="group" aria-label="Wave type" data-memory-ignore>
+            <button type="button" class="tw-mode" data-mode="transverse" aria-pressed="true">↕ Transverse</button>
+            <button type="button" class="tw-mode" data-mode="longitudinal" aria-pressed="false">↔ Longitudinal</button>
+            <button type="button" class="tw-mode" data-mode="water" aria-pressed="false">◯ Water surface</button>
+            <button type="button" class="tw-mode" data-mode="rayleigh" aria-pressed="false">⬭ Ground roll (Rayleigh)</button>
+            <button type="button" class="tw-mode" data-mode="love" aria-pressed="false">〰 Surface shear (Love)</button>
+            <button type="button" class="tw-mode" data-mode="em" aria-pressed="false">⚡ Electromagnetic (E &amp; B)</button>
+          </div>
+
+          <figure class="tw-stage" data-present>
+            <div class="tw-canvas-box"><canvas id="tw-lab-canvas" aria-label="Animated simulation of how particles or electromagnetic fields move as the chosen wave passes. Click to choose a tracked particle."></canvas></div>
+            <figcaption id="tw-lab-caption" aria-live="polite"></figcaption>
+          </figure>
+
+          <div class="tw-controls" data-memory-ignore>
+            <label class="tw-slider">Frequency <output id="tw-f-out">0.60 Hz</output>
+              <input type="range" id="tw-f" min="0.2" max="1.5" step="0.05" value="0.6" />
+            </label>
+            <label class="tw-slider">Wavelength <output id="tw-l-out">2.5 m</output>
+              <input type="range" id="tw-l" min="1" max="4" step="0.1" value="2.5" />
+            </label>
+            <label class="tw-slider">Amplitude <output id="tw-a-out">0.25 m</output>
+              <input type="range" id="tw-a" min="0.05" max="0.4" step="0.01" value="0.25" />
+            </label>
+            <div class="tw-buttons">
+              <button type="button" class="tw-btn" id="tw-play" aria-pressed="false">⏸ Pause</button>
+              <button type="button" class="tw-btn" id="tw-pulse">〰 Send one pulse</button>
+              <label class="tw-check"><input type="checkbox" id="tw-track" checked /> Follow one particle</label>
+              <label class="tw-check"><input type="checkbox" id="tw-annotate" /> Show <span class="tw-sym">λ</span> &amp; <span class="tw-sym">A</span></label>
+              <label class="tw-check"><input type="checkbox" id="tw-lock-v" /> Lock medium speed <span class="tw-sym">v</span></label>
+            </div>
+          </div>
+
+          <div class="tw-readouts" aria-live="polite">
+            <div class="tw-readout"><span>Frequency <span class="tw-sym">f</span></span><strong id="tw-r-f">0.60 Hz</strong></div>
+            <div class="tw-readout"><span>Period <span class="tw-sym">T = 1/f</span></span><strong id="tw-r-t">1.67 s</strong></div>
+            <div class="tw-readout"><span>Wavelength <span class="tw-sym">λ</span></span><strong id="tw-r-l">2.5 m</strong></div>
+            <div class="tw-readout"><span>Speed <span class="tw-sym">v = f λ</span></span><strong id="tw-r-v">1.50 m/s</strong></div>
+          </div>
+
+          <div class="tw-compare">
+            <div class="tw-type" style="--tw-type: #0284c7"><strong>Transverse</strong><span>Particles move <em>across</em> the direction of travel. Rope, guitar string, light, S-waves, Love waves.</span></div>
+            <div class="tw-type" style="--tw-type: #db2777"><strong>Longitudinal</strong><span>Particles move <em>along</em> the direction of travel, making compressions and rarefactions. Sound, slinky push, P-waves.</span></div>
+            <div class="tw-type" style="--tw-type: #0d9488"><strong>Surface</strong><span>At a boundary (water and air, ground and air) particles move in loops or side-to-side surface shear. Ocean waves, Rayleigh and Love waves.</span></div>
+          </div>
+        </section>
+
+        <!-- ── 2. Words for any wave ───────────────────── -->
+        <section class="tw-card" id="anatomy" aria-labelledby="tw-anatomy-title">
+          <h2 id="tw-anatomy-title">2. Five words that describe any wave</h2>
+          <figure data-zoomable class="tw-figure">
+            <img src="../../../assets/images/lessons/types-of-waves/anatomy-of-a-wave.svg" width="960" height="580" alt="A transverse wave above a longitudinal wave aligned vertically: crests match compressions and troughs match rarefactions, with wavelength measured crest to crest and compression to compression, amplitude from rest to trough, and an arrow showing direction of travel." loading="lazy" decoding="async" />
+            <figcaption><strong>Anatomy of a wave.</strong> Wavelength is measured from one crest to the next; amplitude from the rest line to a crest or trough. A longitudinal wave has the same parts: compressions play the role of crests, rarefactions of troughs.</figcaption>
+          </figure>
+          <dl class="tw-terms">
+            <div><dt>Amplitude (A)</dt><dd>How far a particle moves from rest. Bigger amplitude means more energy: a louder sound, a brighter light, a stronger quake.</dd></div>
+            <div><dt>Wavelength (λ)</dt><dd>The distance from one crest to the next, or one compression to the next.</dd></div>
+            <div><dt>Frequency (f)</dt><dd>How many waves pass a point each second, in hertz (Hz). It is set by the source and does not change when the wave enters a new medium.</dd></div>
+            <div><dt>Period (T)</dt><dd>The time for one whole wave to pass: T = 1/f.</dd></div>
+            <div><dt>Speed (v)</dt><dd>How fast the wave pattern travels. It is set by the medium: sound goes about 343 m/s in air, 1,480 m/s in water, and 5,900 m/s in steel.</dd></div>
+          </dl>
+          <p class="tw-formula">v = f λ</p>
+          <p class="tw-note">Every wave in this lesson obeys this one rule. In one second, f waves go by, each λ long, so the pattern moves f × λ metres. Try toggling <strong>Lock medium speed v</strong> in the lab above to see why increasing frequency shrinks wavelength in a fixed medium.</p>
+
+          <h3>How fast do waves travel in real materials?</h3>
+          <p>Stiffer materials spring back faster, so mechanical waves travel much faster through solids and liquids than through air — yet all of them crawl compared to light.</p>
+          <div id="tw-speeds" class="tw-speeds" aria-label="Comparison of wave speeds in different materials"></div>
+        </section>
+
+        <!-- ── 3. Mechanical vs electromagnetic ────────── -->
+        <section class="tw-card" id="mechanical-vs-em" aria-labelledby="tw-sort-title">
+          <h2 id="tw-sort-title">3. Does it need something to travel through?</h2>
+          <p>The second way to sort waves is by what carries them.</p>
+          <div class="tw-two">
+            <div class="tw-side" style="--tw-type: #b45309">
+              <h3>Mechanical waves</h3>
+              <p>Need a <strong>medium</strong>: matter whose particles can bump their neighbours. Sound, water waves, earthquakes and a shaken rope are all mechanical. With no matter there is nothing to pass the push along, so space is silent.</p>
+            </div>
+            <div class="tw-side" style="--tw-type: #7c3aed">
+              <h3>Electromagnetic waves</h3>
+              <p>Need <strong>no medium</strong>. A changing electric field makes a changing magnetic field, which makes a changing electric field, and the pair carry themselves through empty space. They are always transverse, and in a vacuum they all travel at the speed of light, about 300,000 km/s.</p>
+            </div>
+          </div>
+          <div class="tw-callout tw-vacuum-callout">
+            <strong>The vacuum-jar test.</strong> Pump all the air out of a bell jar with a ringing alarm inside: the sound fades to complete silence (no air medium left), while you still see the clapper vibrating through the glass (light needs no medium).
+          </div>
+
+          <h3>Sort these ten waves</h3>
+          <p>For each wave, tap what carries it and how its particles (or fields) move. Then press <strong>Check</strong>.</p>
+          <div id="tw-sort-grid" class="tw-sort-grid"></div>
+          <div class="tw-sort-bar">
+            <button type="button" class="tw-btn tw-btn-primary" id="tw-sort-check">Check</button>
+            <button type="button" class="tw-btn" id="tw-sort-reset">Start over</button>
+            <span id="tw-sort-progress" class="tw-progress-pill" aria-live="polite">0 of 10 answered</span>
+            <span id="tw-sort-score" class="tw-score" aria-live="polite"></span>
+          </div>
+        </section>
+
+        <!-- ── 4. Earthquake waves ─────────────────────── -->
+        <section class="tw-card" id="earthquake-waves" aria-labelledby="tw-seis-title">
+          <h2 id="tw-seis-title">4. One earthquake, four kinds of wave</h2>
+          <p>An earthquake sends out every kind of mechanical wave at once. They travel at different speeds, so a seismometer far away feels them arrive one after another.</p>
+          <div class="tw-quake-types">
+            <div class="tw-qt" style="--tw-type: #db2777"><strong>P-wave <small>primary · ~6 km/s</small></strong><span>Longitudinal: squeezes and stretches the rock. Fastest, so it arrives first. Travels through solids, liquids and gases.</span></div>
+            <div class="tw-qt" style="--tw-type: #0284c7"><strong>S-wave <small>secondary · ~3.5 km/s</small></strong><span>Transverse: shears the rock side to side or up and down. Travels through <em>solids only</em>.</span></div>
+            <div class="tw-qt" style="--tw-type: #ca8a04"><strong>Love wave <small>surface · ~3.2 km/s</small></strong><span>Shakes the ground side to side along the surface, like a snake. Hard on building foundations. Try it in the lab above.</span></div>
+            <div class="tw-qt" style="--tw-type: #0d9488"><strong>Rayleigh wave <small>surface · ~2.9 km/s</small></strong><span>Rolls the ground in backward ellipses, like an ocean wave run in reverse. Usually the biggest shaking. Try it in the lab above.</span></div>
+          </div>
+
+          <div class="tw-seis" data-memory-ignore>
+            <div class="tw-seis-head">
+              <h3 id="tw-seis-mode-label">Seismograph</h3>
+              <div class="tw-buttons">
+                <button type="button" class="tw-btn" id="tw-seis-play">▶ Play the quake</button>
+                <button type="button" class="tw-btn" id="tw-seis-clear">Clear markers</button>
+                <button type="button" class="tw-btn" id="tw-seis-mystery">🔍 Mystery quake</button>
+              </div>
+            </div>
+            <label class="tw-slider" id="tw-seis-dist-wrap">Distance to the quake <output id="tw-seis-dist-out">600 km</output>
+              <input type="range" id="tw-seis-dist" min="50" max="1500" step="10" value="600" />
+            </label>
+            <figure class="tw-stage tw-seis-stage" data-present>
+              <div class="tw-canvas-box"><canvas id="tw-seis-canvas" aria-label="Seismogram: wavefront race strip above ground motion against time, with P, S, Love and Rayleigh waves arriving one after another."></canvas></div>
+              <figcaption id="tw-seis-caption">Hover to read times, and click the trace twice to place Marker 1 and Marker 2.</figcaption>
+            </figure>
+            <div class="tw-readouts tw-seis-readouts" aria-live="polite">
+              <div class="tw-readout"><span>Marker 1</span><strong id="tw-seis-m1">–</strong></div>
+              <div class="tw-readout"><span>Marker 2</span><strong id="tw-seis-m2">–</strong></div>
+              <div class="tw-readout"><span>Gap</span><strong id="tw-seis-gap">–</strong></div>
+              <div class="tw-readout"><span><span class="tw-sym">S − P</span> gap</span><strong id="tw-seis-sp">–</strong></div>
+            </div>
+            <div class="tw-mystery" id="tw-mystery" hidden>
+              <p>A quake just hit somewhere. Put markers on the first <strong>P</strong> wiggle and the first big <strong>S</strong> wiggle, read the gap, and work out the distance.</p>
+              <div class="tw-answer-row">
+                <label for="tw-mystery-km">Distance</label>
+                <input type="number" id="tw-mystery-km" inputmode="decimal" min="0" step="1" /> <span>km</span>
+                <button type="button" class="tw-btn tw-btn-primary" id="tw-mystery-check">Check</button>
+                <button type="button" class="tw-btn" id="tw-mystery-new">↻ New quake</button>
+                <span class="tw-feedback" id="tw-mystery-fb" aria-live="polite"></span>
+              </div>
+            </div>
+          </div>
+          <div class="tw-callout">
+            <strong>The S − P rule.</strong> P-waves gain about 0.12 s on S-waves for every kilometre they travel, so each second of gap means about <strong>8.4 km</strong> to the quake. Three stations, three distances, three circles on a map: where the circles cross is the epicentre.
+          </div>
+
+          <h3>How waves showed us the inside of the Earth</h3>
+          <p>No one has drilled deeper than about 12 km, yet we know the Earth has a liquid outer core and a solid inner core. The evidence is which waves get through. Liquids can be squeezed but not sheared, so S-waves stop at the outer core and leave an <strong>S-wave shadow</strong> on the far side of the planet. Drag the seismometer station below to see where P-waves and S-waves arrive.</p>
+
+          <div class="tw-earth" data-memory-ignore>
+            <div class="tw-earth-controls">
+              <label class="tw-slider">Station angle from quake <output id="tw-earth-angle-out">120°</output>
+                <input type="range" id="tw-earth-angle" min="0" max="180" step="1" value="120" />
+              </label>
+              <div class="tw-earth-toggles">
+                <label class="tw-check"><input type="checkbox" id="tw-earth-p" checked /> Show P-waves</label>
+                <label class="tw-check"><input type="checkbox" id="tw-earth-s" checked /> Show S-waves</label>
+              </div>
+            </div>
+            <figure class="tw-stage tw-earth-stage" data-present>
+              <div class="tw-canvas-box"><canvas id="tw-earth-canvas" aria-label="Cross-section of Earth showing curved P-wave and S-wave ray paths through the mantle and outer core, with shadow zones. Click or drag to move the station."></canvas></div>
+              <figcaption id="tw-earth-caption" aria-live="polite"></figcaption>
+            </figure>
+            <div class="tw-readouts tw-earth-readouts" aria-live="polite">
+              <div class="tw-readout"><span>Station angle</span><strong id="tw-earth-deg">120°</strong></div>
+              <div class="tw-readout"><span><span class="tw-sym">P</span>-wave</span><strong id="tw-earth-p-stat">Shadow</strong></div>
+              <div class="tw-readout"><span><span class="tw-sym">S</span>-wave</span><strong id="tw-earth-s-stat">Shadow</strong></div>
+              <div class="tw-readout"><span>Zone</span><strong id="tw-earth-zone">Shadow zone</strong></div>
+            </div>
+          </div>
+
+          <ol data-timeline data-timeline-title="Seeing inside the Earth with waves">
+            <li data-when="1889" data-label="First far-away quake recorded">Ernst von Rebeur-Paschwitz's instrument in Potsdam records an earthquake in Japan: proof that quake waves cross the whole planet.</li>
+            <li data-when="1906" data-label="Oldham: Earth has a core">Richard Oldham sorts P, S and surface waves on seismograms and finds waves through the centre arrive late, evidence of a core.</li>
+            <li data-when="1909" data-label="Mohorovičić finds the crust's floor">Andrija Mohorovičić sees two sets of waves from one Croatian quake and finds the boundary between crust and mantle, now called the Moho.</li>
+            <li data-when="1914" data-label="Gutenberg: core at 2,900 km">Beno Gutenberg measures the shadow zones and places the edge of the core about 2,900 km down.</li>
+            <li data-when="1926" data-label="Jeffreys: the outer core is liquid">Harold Jeffreys argues that because S-waves never cross the core, it must be liquid.</li>
+            <li data-when="1936" data-label="Lehmann: a solid inner core">Inge Lehmann notices faint P-waves inside the shadow zone and explains them with a solid inner core that bends them back.</li>
+          </ol>
+        </section>
+
+        <!-- ── 5. Electromagnetic spectrum ─────────────── -->
+        <section class="tw-card" id="em-spectrum" aria-labelledby="tw-em-title">
+          <h2 id="tw-em-title">5. The electromagnetic spectrum: one kind of wave, many sizes</h2>
+          <p>Radio, microwaves, infrared, visible light, ultraviolet, X-rays and gamma rays are the <em>same</em> kind of wave. The only difference is wavelength, and so frequency. Drag the slider, click anywhere on the spectrum bar, or jump to a landmark below.</p>
+          <div id="tw-em-landmarks" class="tw-em-landmarks" role="group" aria-label="Spectrum landmarks" data-memory-ignore></div>
+          <figure class="tw-stage tw-em-stage">
+            <div class="tw-canvas-box"><canvas id="tw-em-canvas" aria-label="The electromagnetic spectrum from radio waves on the left to gamma rays on the right, with a marker at the chosen wavelength. Click or drag to select a wavelength."></canvas></div>
+            <figcaption>Each step on this scale is a wavelength 10 times shorter than the step to its left. Visible light is the thin rainbow in the middle.</figcaption>
+          </figure>
+          <div class="tw-vis-strip" id="tw-em-vis-strip" aria-hidden="true">
+            <span class="tw-vis-label">Zoomed visible light (380–750 nm):</span>
+            <div class="tw-vis-bar">
+              <span class="tw-vis-pin" id="tw-vis-pin" hidden></span>
+            </div>
+            <div class="tw-vis-ticks"><span>750 nm Red</span><span>570 nm Yellow-green</span><span>380 nm Violet</span></div>
+          </div>
+          <label class="tw-slider" data-memory-ignore>Wavelength <output id="tw-em-out">500 nm</output>
+            <input type="range" id="tw-em" min="0" max="1000" step="1" value="644" aria-describedby="tw-em-readout" />
+          </label>
+          <div class="tw-em-readout" id="tw-em-readout" aria-live="polite">
+            <div class="tw-readout"><span>Band</span><strong id="tw-em-band">Visible light</strong></div>
+            <div class="tw-readout"><span>Frequency <span class="tw-sym">f = c / λ</span></span><strong id="tw-em-f">600 THz</strong></div>
+            <div class="tw-readout"><span>Photon energy</span><strong id="tw-em-energy">2.48 eV</strong></div>
+            <div class="tw-readout"><span>Safety</span><strong id="tw-em-safety">Non-ionizing</strong></div>
+            <div class="tw-readout tw-readout-wide"><span>About the size of</span><strong id="tw-em-size">about a bacterium</strong></div>
+            <p id="tw-em-example" class="tw-em-example"></p>
+          </div>
+          <p class="tw-formula">c = f λ</p>
+          <p class="tw-note">c is the speed of light, 3 × 10<sup>8</sup> m/s. Shorter wavelength means higher frequency and more energy per photon, which is why ultraviolet can burn skin and X-rays can pass through it, while radio waves pass through you harmlessly all day.</p>
+        </section>
+
+        <!-- ── 6. Practice ─────────────────────────────── -->
+        <section class="tw-card tw-practice" id="practice" aria-labelledby="tw-practice-title">
+          <div class="tw-practice-head">
+            <h2 id="tw-practice-title">6. Practice</h2>
+            <span id="tw-practice-score" class="tw-progress-pill" aria-live="polite">0 / 7 solved</span>
+          </div>
+          <div class="tw-problem" data-answer="10" data-tol="0.02">
+            <p><span class="tw-diff">Easy</span> A rope wave has a frequency of 4 Hz and a wavelength of 2.5 m. How fast does it travel?</p>
+            <div class="tw-answer-row"><input type="number" inputmode="decimal" step="any" aria-label="Answer in metres per second" /> <span>m/s</span> <button type="button" class="tw-btn tw-btn-primary" data-check>Check</button> <button type="button" class="tw-btn tw-btn-hint" data-hint-btn>Hint</button> <span class="tw-feedback" aria-live="polite"></span></div>
+            <p class="tw-hint" hidden>v = f λ = 4 × 2.5 = 10 m/s.</p>
+          </div>
+          <div class="tw-problem" data-answer="0.5" data-tol="0.02">
+            <p><span class="tw-diff">Easy</span> A tuning fork makes a 686 Hz sound in air, where sound travels at 343 m/s. What is the wavelength?</p>
+            <div class="tw-answer-row"><input type="number" inputmode="decimal" step="any" aria-label="Answer in metres" /> <span>m</span> <button type="button" class="tw-btn tw-btn-primary" data-check>Check</button> <button type="button" class="tw-btn tw-btn-hint" data-hint-btn>Hint</button> <span class="tw-feedback" aria-live="polite"></span></div>
+            <p class="tw-hint" hidden>λ = v / f = 343 / 686 = 0.5 m.</p>
+          </div>
+          <div class="tw-problem" data-choice="b">
+            <p><span class="tw-diff tw-mid">Medium</span> A duck floats on a pond as ripples pass under it. How does the duck move?</p>
+            <div class="tw-choices">
+              <button type="button" data-value="a">Along with the ripples, toward the shore</button>
+              <button type="button" data-value="b">Round in a small loop, ending up about where it started</button>
+              <button type="button" data-value="c">Straight up and down only</button>
+            </div>
+            <div class="tw-choice-foot"><button type="button" class="tw-btn tw-btn-hint" data-hint-btn>Hint</button> <span class="tw-feedback" aria-live="polite"></span></div>
+            <p class="tw-hint" hidden>Water near the surface moves in circles: up and forward over a crest, down and back in a trough. The energy travels to the shore; the duck doesn't.</p>
+          </div>
+          <div class="tw-problem" data-choice="b">
+            <p><span class="tw-diff tw-mid">Medium</span> An ocean wave moves from deep water into shallow water and slows down, while its frequency stays the same. What happens to its wavelength?</p>
+            <div class="tw-choices">
+              <button type="button" data-value="a">It gets longer</button>
+              <button type="button" data-value="b">It gets shorter</button>
+              <button type="button" data-value="c">It stays the same</button>
+            </div>
+            <div class="tw-choice-foot"><button type="button" class="tw-btn tw-btn-hint" data-hint-btn>Hint</button> <span class="tw-feedback" aria-live="polite"></span></div>
+            <p class="tw-hint" hidden>Because v = f λ and f does not change, slower speed v means a smaller wavelength λ = v / f — the crests bunch closer together near the beach.</p>
+          </div>
+          <div class="tw-problem" data-answer="3" data-tol="0.03">
+            <p><span class="tw-diff tw-mid">Medium</span> An FM station broadcasts at 100 MHz (100,000,000 Hz). Radio waves travel at 3 × 10<sup>8</sup> m/s. How long is each wave?</p>
+            <div class="tw-answer-row"><input type="number" inputmode="decimal" step="any" aria-label="Answer in metres" /> <span>m</span> <button type="button" class="tw-btn tw-btn-primary" data-check>Check</button> <button type="button" class="tw-btn tw-btn-hint" data-hint-btn>Hint</button> <span class="tw-feedback" aria-live="polite"></span></div>
+            <p class="tw-hint" hidden>λ = c / f = 300,000,000 / 100,000,000 = 3 m: about as long as a car.</p>
+          </div>
+          <div class="tw-problem" data-answer="252" data-tol="0.08">
+            <p><span class="tw-diff tw-hard">Hard</span> A seismometer records the S-wave 30 s after the P-wave. About how far away was the quake? (Use 8.4 km for each second of gap.)</p>
+            <div class="tw-answer-row"><input type="number" inputmode="decimal" step="any" aria-label="Answer in kilometres" /> <span>km</span> <button type="button" class="tw-btn tw-btn-primary" data-check>Check</button> <button type="button" class="tw-btn tw-btn-hint" data-hint-btn>Hint</button> <span class="tw-feedback" aria-live="polite"></span></div>
+            <p class="tw-hint" hidden>30 s × 8.4 km/s ≈ 252 km.</p>
+          </div>
+          <div class="tw-problem" data-choice="c">
+            <p><span class="tw-diff tw-hard">Hard</span> Why do no S-waves reach seismometers on the far side of the Earth from a quake?</p>
+            <div class="tw-choices">
+              <button type="button" data-value="a">They are too slow and fade out before they arrive</button>
+              <button type="button" data-value="b">The inner core is solid and reflects them</button>
+              <button type="button" data-value="c">The outer core is liquid, and liquids can't carry a shearing (transverse) wave</button>
+            </div>
+            <div class="tw-choice-foot"><button type="button" class="tw-btn tw-btn-hint" data-hint-btn>Hint</button> <span class="tw-feedback" aria-live="polite"></span></div>
+            <p class="tw-hint" hidden>A liquid flows when you shear it instead of springing back, so a side-to-side wave has nothing to pull it back. P-waves, which squeeze, still get through.</p>
+          </div>
+          <div class="tw-problem">
+            <p><span class="tw-diff tw-mid">Explain</span> Sound and light both reach you from a thunderstorm. Use the two ways of sorting waves to explain why you see the lightning before you hear the thunder, and why astronauts on the Moon could see an explosion but never hear it.</p>
+            <textarea rows="3" aria-label="Your explanation"></textarea>
+            <details class="tw-rubric">
+              <summary>Check your explanation against these 4 key ideas</summary>
+              <ul>
+                <li><strong>Light is electromagnetic &amp; transverse:</strong> it travels at ~300,000 km/s and needs <em>no medium</em>, so it crosses empty space on the Moon and reaches your eyes almost instantly.</li>
+                <li><strong>Sound is mechanical &amp; longitudinal:</strong> it pushes air molecules at only ~343 m/s, so thunder lags far behind lightning.</li>
+                <li><strong>No air on the Moon:</strong> without a gas/solid/liquid medium to bump neighbouring particles, mechanical sound waves cannot travel at all.</li>
+                <li><strong>Seeing vs. hearing:</strong> both travel as waves carrying energy, but only the electromagnetic wave survives a vacuum.</li>
+              </ul>
+            </details>
+          </div>
+        </section>
+
+        <section class="tw-card" aria-labelledby="tw-more-title">
+          <h2 id="tw-more-title">Continue exploring</h2>
+          <div class="tw-links">
+            <a href="sound-and-vibration.html"><strong>Sound &amp; Vibration</strong><small>A closer look at the longitudinal wave you hear: compressions, rarefactions and sound speed in different materials.</small></a>
+            <a href="point-wave.html"><strong>Point Wave</strong><small>One source, rings spreading outward: why waves get weaker with distance.</small></a>
+            <a href="huygens-principle.html"><strong>Huygens' Principle</strong><small>How every point on a wave acts as a new source, and why waves bend around corners.</small></a>
+            <a href="physics-of-music.html"><strong>Physics of Music</strong><small>Transverse waves on a string, longitudinal waves in the air, and the harmonics that make an instrument sound like itself.</small></a>
+            <a href="../modern-and-thermal/speed-of-light.html"><strong>Speed of Light</strong><small>How fast electromagnetic waves travel, and how people measured it.</small></a>
+            <a href="../pioneers/james-clerk-maxwell.html"><strong>James Clerk Maxwell</strong><small>The physicist who showed that light is an electromagnetic wave.</small></a>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <aside class="ll-panel" aria-hidden="false">
+      <div class="ll-panel-head">
+        <div class="ll-tabs">
+          <button class="ll-tab" aria-selected="true" data-pane="tw-pane-guide">Guide</button>
+          <button class="ll-tab" aria-selected="false" data-pane="tw-pane-ids">Wave IDs</button>
+          <button class="ll-tab" aria-selected="false" data-pane="tw-pane-speeds">Speeds</button>
+        </div>
+        <button class="ll-panel-close" aria-label="Close panel">&#x2715;</button>
+      </div>
+      <div class="ll-panel-body">
+        <div class="ll-pane ll-active" id="tw-pane-guide">
+          <div class="ll-info"><strong>Big idea</strong>A wave moves energy, not matter. The particles of the medium only move back and forth (or round in loops) around where they started.</div>
+          <div class="ll-info"><strong>Question 1: how does the medium move?</strong>Across the travel direction: transverse. Along it: longitudinal. In loops or sideways shear at a boundary: surface wave.</div>
+          <div class="ll-info"><strong>Question 2: does it need a medium?</strong>Yes: mechanical (sound, water, quakes). No: electromagnetic (light, radio, X-rays).</div>
+          <div class="ll-info"><strong>One rule for all</strong>v = f λ. The source sets the frequency; the medium sets the speed.</div>
+          <nav class="tw-jump" aria-label="Lesson sections">
+            <strong>Jump to</strong>
+            <a href="#wave-lab">1. Watch the particles</a>
+            <a href="#anatomy">2. Wave anatomy &amp; speed</a>
+            <a href="#mechanical-vs-em">3. Sort ten waves</a>
+            <a href="#earthquake-waves">4. Earthquakes &amp; Earth's core</a>
+            <a href="#em-spectrum">5. Electromagnetic spectrum</a>
+            <a href="#practice">6. Practice (7 checks)</a>
+          </nav>
+        </div>
+        <div class="ll-pane" id="tw-pane-ids">
+          <div class="ll-info"><strong>Sound</strong>Mechanical · longitudinal</div>
+          <div class="ll-info"><strong>Light, radio, X-rays</strong>Electromagnetic · transverse (E &amp; B fields)</div>
+          <div class="ll-info"><strong>Rope, guitar string</strong>Mechanical · transverse</div>
+          <div class="ll-info"><strong>Ocean waves</strong>Mechanical · surface (circles)</div>
+          <div class="ll-info"><strong>Earthquakes</strong>P: longitudinal · S: transverse · Love: surface shear · Rayleigh: surface roll</div>
+        </div>
+        <div class="ll-pane" id="tw-pane-speeds">
+          <div class="ll-info"><strong>Sound in air (20 °C)</strong>~343 m/s (1 km in ~2.9 s)</div>
+          <div class="ll-info"><strong>Sound in seawater</strong>~1,480 m/s (4.3× faster than air)</div>
+          <div class="ll-info"><strong>Sound in steel</strong>~5,900 m/s (17× faster than air)</div>
+          <div class="ll-info"><strong>Quake P / S / Love / Rayleigh</strong>6.0 / 3.5 / 3.2 / 2.9 km/s</div>
+          <div class="ll-info"><strong>Light &amp; all EM in vacuum</strong>299,792,458 m/s (~300,000 km/s)</div>
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script src="../../../assets/js/sim-kit.js"></script>
+<script src="../../../assets/js/lessons/wave-types-model.js"></script>
+<script src="../../../assets/js/lessons/types-of-waves.js"></script>
+<script src="../../../assets/js/photo-lightbox.js"></script>
+<script src="../../../assets/js/lesson-layout.js"></script>
+<script src="../../../assets/js/lesson-print-button.js"></script>
+<script src="../../../assets/js/theme-registry.js"></script>
+<script src="../../../assets/js/nav-mobile.js"></script>
+</body>
+</html>

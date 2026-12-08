@@ -2,7 +2,7 @@
 
 Status: **draft-for-review**
 
-This metadata-only draft organizes 545 public lessons and classifies 17 supporting pages. It does not alter lesson HTML, simulations, or existing lesson artwork.
+This metadata-only draft organizes 546 public lessons and classifies 17 supporting pages. It does not alter lesson HTML, simulations, or existing lesson artwork.
 
 ## Organizing Principles
 
@@ -118,7 +118,7 @@ Theme: **Foundations** · Accent: `#3157a4` · Secondary: `#1597a8` · 71 lesson
 
 # Volume II — Physics, Chemistry, Matter & Energy
 
-Theme: **Physical Science** · Accent: `#1f4e79` · Secondary: `#b45f32` · 57 lessons
+Theme: **Physical Science** · Accent: `#1f4e79` · Secondary: `#b45f32` · 58 lessons
 
 ## Physics & Physical Systems (PHY)
 
@@ -143,44 +143,45 @@ Theme: **Physical Science** · Accent: `#1f4e79` · Secondary: `#b45f32` · 57 l
 
 ### Waves, Light & Sound
 
-- **PHY-14** — Point Wave — _also indexed in Audio, Lighting & Production Technology_
-- **PHY-15** — Huygens' Principle
-- **PHY-16** — Physics of Music — _also indexed in Audio, Lighting & Production Technology, Music: Theory, Instruments & Sound_
-- **PHY-17** — Binaural Beats: Two Ears, Two Tones — _also indexed in Audio, Lighting & Production Technology, Music: Theory, Instruments & Sound_
-- **PHY-18** — Do Atoms & Outer Space Make Music? — _also indexed in Music: Theory, Instruments & Sound_
-- **PHY-19** — The Speed of Light
-- **PHY-20** — Digital Signal Processing — _also indexed in Engineering Systems & Electronics, Audio, Lighting & Production Technology, Music: Theory, Instruments & Sound_
-- **PHY-21** — Seeing Breath in Wi-Fi — _also indexed in Engineering Systems & Electronics_
+- **PHY-14** — Types of Waves — _also indexed in Earth & Environmental Science_
+- **PHY-15** — Point Wave — _also indexed in Audio, Lighting & Production Technology_
+- **PHY-16** — Huygens' Principle
+- **PHY-17** — Physics of Music — _also indexed in Audio, Lighting & Production Technology, Music: Theory, Instruments & Sound_
+- **PHY-18** — Binaural Beats: Two Ears, Two Tones — _also indexed in Audio, Lighting & Production Technology, Music: Theory, Instruments & Sound_
+- **PHY-19** — Do Atoms & Outer Space Make Music? — _also indexed in Music: Theory, Instruments & Sound_
+- **PHY-20** — The Speed of Light
+- **PHY-21** — Digital Signal Processing — _also indexed in Engineering Systems & Electronics, Audio, Lighting & Production Technology, Music: Theory, Instruments & Sound_
+- **PHY-22** — Seeing Breath in Wi-Fi — _also indexed in Engineering Systems & Electronics_
 
 ### Electricity, Magnetism & Fields
 
-- **PHY-22** — Coulomb's Law
-- **PHY-23** — Van de Graaff Balloon
-- **PHY-24** — Van de Graaff Generator
-- **PHY-25** — Faraday Cage
-- **PHY-26** — The Falling Coil
-- **PHY-27** — Faraday's Law
-- **PHY-28** — James Clerk Maxwell
-- **PHY-29** — AC vs. DC Electricity — _also indexed in Engineering Systems & Electronics_
-- **PHY-30** — Cathode Ray Tube
-- **PHY-31** — What Is Electricity?
+- **PHY-23** — Coulomb's Law
+- **PHY-24** — Van de Graaff Balloon
+- **PHY-25** — Van de Graaff Generator
+- **PHY-26** — Faraday Cage
+- **PHY-27** — The Falling Coil
+- **PHY-28** — Faraday's Law
+- **PHY-29** — James Clerk Maxwell
+- **PHY-30** — AC vs. DC Electricity — _also indexed in Engineering Systems & Electronics_
+- **PHY-31** — Cathode Ray Tube
+- **PHY-32** — What Is Electricity?
 
 ### Heat, Matter & Modern Physics
 
-- **PHY-32** — Thermodynamics
-- **PHY-33** — Entropy
-- **PHY-34** — Fundamental Forces
-- **PHY-35** — Electron Microscopes
-- **PHY-36** — Quantum Physics
-- **PHY-37** — The Standard Model of Particle Physics
+- **PHY-33** — Thermodynamics
+- **PHY-34** — Entropy
+- **PHY-35** — Fundamental Forces
+- **PHY-36** — Electron Microscopes
+- **PHY-37** — Quantum Physics
+- **PHY-38** — The Standard Model of Particle Physics
 
 ### People Who Changed Physics
 
-- **PHY-38** — Nikola Tesla
-- **PHY-39** — Marie Curie — _also indexed in Chemistry & Chemical Systems_
-- **PHY-40** — Albert Einstein
-- **PHY-41** — Benjamin Franklin
-- **PHY-42** — The Wright Brothers: Learning to Fly
+- **PHY-39** — Nikola Tesla
+- **PHY-40** — Marie Curie — _also indexed in Chemistry & Chemical Systems_
+- **PHY-41** — Albert Einstein
+- **PHY-42** — Benjamin Franklin
+- **PHY-43** — The Wright Brothers: Learning to Fly
 
 ## Chemistry & Chemical Systems (CHE)
 

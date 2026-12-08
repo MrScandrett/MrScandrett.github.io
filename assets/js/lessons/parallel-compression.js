@@ -11,6 +11,95 @@
   var X0 = -60, X1 = 0, Y0 = -60, Y1 = 6;
   var $ = function (id) { return document.getElementById(id); };
   var wet = $('pc-wet'), thr = $('pc-threshold'), ratio = $('pc-ratio');
+  var KNOB_ARC_LEN = 2 * Math.PI * 22 * (270 / 360);
+  var pcKnobSyncers = [];
+
+  function initPcKnob(ctl) {
+    var input = ctl.querySelector('input[type="range"]');
+    var label = ctl.querySelector('label');
+    var output = label ? label.querySelector('output') : null;
+    if (!input || !label) return;
+    var minTxt = ctl.dataset.knobMin != null ? ctl.dataset.knobMin : input.min;
+    var maxTxt = ctl.dataset.knobMax != null ? ctl.dataset.knobMax : input.max;
+    var defVal = ctl.dataset.knobDef != null ? ctl.dataset.knobDef : input.value;
+    if (output && output.parentNode === label) label.removeChild(output);
+
+    var stage = document.createElement('div');
+    stage.className = 'cmp-knob-stage';
+    var ring = document.createElementNS(NS, 'svg');
+    ring.setAttribute('class', 'cmp-knob-ring');
+    ring.setAttribute('viewBox', '0 0 52 52');
+    ring.setAttribute('aria-hidden', 'true');
+    var bgPath = document.createElementNS(NS, 'path');
+    bgPath.setAttribute('class', 'cmp-knob-arc-bg');
+    bgPath.setAttribute('d', 'M 10.44 41.56 A 22 22 0 1 1 41.56 41.56');
+    var valPath = document.createElementNS(NS, 'path');
+    valPath.setAttribute('class', 'cmp-knob-arc-val');
+    valPath.setAttribute('d', 'M 10.44 41.56 A 22 22 0 1 1 41.56 41.56');
+    valPath.setAttribute('stroke-dasharray', KNOB_ARC_LEN.toFixed(2));
+    ring.appendChild(bgPath);
+    ring.appendChild(valPath);
+
+    var dial = document.createElement('span');
+    dial.className = 'cmp-knob-dial';
+    dial.setAttribute('aria-hidden', 'true');
+
+    input.parentNode.insertBefore(stage, input);
+    stage.appendChild(input);
+    stage.appendChild(ring);
+    stage.appendChild(dial);
+    if (output) ctl.appendChild(output);
+
+    var scale = document.createElement('div');
+    scale.className = 'cmp-knob-scale';
+    scale.setAttribute('aria-hidden', 'true');
+    scale.innerHTML = '<span>' + minTxt + '</span><span>' + maxTxt + '</span>';
+    ctl.appendChild(scale);
+
+    function sync() {
+      var mn = Number(input.min), mx = Number(input.max);
+      var r = mx > mn ? (Number(input.value) - mn) / (mx - mn) : 0;
+      r = Math.max(0, Math.min(1, r));
+      dial.style.setProperty('--angle', (-135 + r * 270).toFixed(1) + 'deg');
+      valPath.setAttribute('stroke-dashoffset', (KNOB_ARC_LEN * (1 - r)).toFixed(2));
+    }
+
+    var drag = null;
+    input.addEventListener('pointerdown', function (e) {
+      if (e.button && e.button !== 0) return;
+      e.preventDefault();
+      try { input.focus({ preventScroll: true }); } catch (_) {}
+      drag = { x: e.clientX, y: e.clientY, startVal: Number(input.value) };
+      ctl.classList.add('is-dragging');
+      if (input.setPointerCapture) try { input.setPointerCapture(e.pointerId); } catch (_) {}
+    });
+    input.addEventListener('pointermove', function (e) {
+      if (!drag) return;
+      e.preventDefault();
+      var mn = Number(input.min), mx = Number(input.max), step = Number(input.step) || 1;
+      var fine = e.shiftKey ? 0.25 : 1;
+      var delta = ((drag.y - e.clientY) + (e.clientX - drag.x) * 0.45) * fine;
+      var next = drag.startVal + (delta / 145) * (mx - mn);
+      next = Math.round(next / step) * step;
+      next = Math.max(mn, Math.min(mx, next));
+      if (next !== Number(input.value)) {
+        input.value = next;
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+    });
+    function endDrag() { drag = null; ctl.classList.remove('is-dragging'); }
+    input.addEventListener('pointerup', endDrag);
+    input.addEventListener('pointercancel', endDrag);
+    input.addEventListener('dblclick', function () {
+      input.value = defVal;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    input.addEventListener('input', sync);
+    sync();
+    pcKnobSyncers.push(sync);
+  }
+
+  host.querySelectorAll('.cmp-knob-ctl').forEach(initPcKnob);
 
   function sx(db) { return L + (db - X0) / (X1 - X0) * (W - L - R); }
   function sy(db) { return T + (Y1 - Math.max(Y0, Math.min(Y1, db))) / (Y1 - Y0) * (H - T - B); }
@@ -109,17 +198,19 @@
     $('pc-ratio-out').textContent = c.ratio + ':1';
     while (svg.lastChild && svg.lastChild.nodeName !== 'title') svg.removeChild(svg.lastChild);
     for (var g = -60; g <= 0; g += 10) {
-      el('line', { x1: sx(g), x2: sx(g), y1: T, y2: H - B, stroke: 'rgba(255,255,255,.07)' });
-      el('line', { x1: L, x2: W - R, y1: sy(g), y2: sy(g), stroke: g === 0 ? 'rgba(255,118,108,0.45)' : 'rgba(255,255,255,.07)', 'stroke-dasharray': g === 0 ? '4 4' : 'none' });
-      el('text', { x: sx(g), y: H - B + 14, fill: '#aab4c2', 'font-size': 10, 'text-anchor': 'middle' }, g);
-      el('text', { x: L - 6, y: sy(g) + 3, fill: '#aab4c2', 'font-size': 10, 'text-anchor': 'end' }, g);
+      el('line', { x1: sx(g), x2: sx(g), y1: T, y2: H - B, stroke: 'rgba(130, 210, 225, 0.1)' });
+      el('line', { x1: L, x2: W - R, y1: sy(g), y2: sy(g), stroke: g === 0 ? 'rgba(255,118,108,0.45)' : 'rgba(130, 210, 225, 0.1)', 'stroke-dasharray': g === 0 ? '4 4' : 'none' });
+      el('text', { x: sx(g), y: H - B + 14, fill: '#94a3b8', 'font-size': 10, 'text-anchor': 'middle' }, g);
+      el('text', { x: L - 6, y: sy(g) + 3, fill: '#94a3b8', 'font-size': 10, 'text-anchor': 'end' }, g);
     }
     el('text', { x: W - R - 4, y: sy(0) - 4, fill: '#ff948b', 'font-size': 9, 'text-anchor': 'end' }, '0 dBFS ceiling');
-    el('text', { x: (L + W - R) / 2, y: H - 4, fill: '#aab4c2', 'font-size': 10, 'text-anchor': 'middle' }, 'Input level (dB)');
-    el('text', { x: 12, y: (T + H - B) / 2, fill: '#aab4c2', 'font-size': 10, 'text-anchor': 'middle', transform: 'rotate(-90 12 ' + (T + H - B) / 2 + ')' }, 'Output (dB)');
+    el('text', { x: (L + W - R) / 2, y: H - 4, fill: '#b9c4ce', 'font-size': 10, 'text-anchor': 'middle' }, 'Input level (dB)');
+    el('text', { x: 12, y: (T + H - B) / 2, fill: '#b9c4ce', 'font-size': 10, 'text-anchor': 'middle', transform: 'rotate(-90 12 ' + (T + H - B) / 2 + ')' }, 'Output (dB)');
     curve(function (x) { return x; }, '#6f7f8f', 1.6, '5 4');
     curve(function (x) { return S.compress(x, c) + c.wetDb; }, '#ff766c', 1.8);
-    curve(function (x) { return S.parallel(x, c); }, '#59c8d8', 2.8);
+    curve(function (x) { return S.parallel(x, c); }, 'rgba(89, 200, 216, 0.3)', 6);
+    curve(function (x) { return S.parallel(x, c); }, '#6fe2f2', 2.6);
+    pcKnobSyncers.forEach(function (fn) { fn(); });
 
     var quiet = S.parallel(-50, c) + 50, loud = S.parallel(-6, c) + 6;
     $('pc-readout').innerHTML = 'Quiet ghost note (−50 dB) lifts <strong>+' + quiet.toFixed(1) + ' dB</strong>; loud hit (−6 dB) lifts only <strong>+' + loud.toFixed(1) + ' dB</strong>. ' +

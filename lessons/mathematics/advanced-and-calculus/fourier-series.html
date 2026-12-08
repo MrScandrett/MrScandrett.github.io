@@ -8,642 +8,8 @@
   <meta name="description" content="Mathematics Lesson 13 — decompose any wave into pure sine tones. Spin epicycles, hear harmonics stack up, draw your own waveform and read its spectrum, magnify the Gibbs overshoot, analyse live sound, and watch a picture get rebuilt from frequencies the way JPEG does it." />
   <link rel="stylesheet" href="../../../assets/css/classroom-home.css" />
   <link rel="stylesheet" href="../../../assets/css/lesson-layout.css" />
-  <style>
-    /* ══════════════════════════════════════════════════════
-       PAGE TOKENS
-       Text and surfaces come from the foundation tokens
-       (--text, --muted, --line, --surface-1/2) so the
-       page stays legible across every theme, every lighting
-       state, and OS dark mode. Never hardcode a light-mode
-       colour here, and never mix these with the semantic
-       --text-*/--surface-* set, which dark mode updates only
-       partially.
-    ══════════════════════════════════════════════════════ */
-    .ll-viewport {
-      --ll-panel-w: 310px;
-      --ll-accent: #f97316;
-      --ll-tab-active: #f97316;
-      --ll-tab-active-bg: rgba(249,115,22,0.12);
-      --ll-drawer-h: 42vh;
-    }
-    .four-page {
-      --four-accent: #f97316;
-      --four-accent-soft: rgba(249,115,22,0.12);
-      --four-accent-line: rgba(249,115,22,0.28);
-      /* Ink and surface MUST come from tokens that are redefined
-         together in every state. Measured across scheme x lighting x
-         theme, only --text paired with --surface-1/2 holds:
-           --surface-elevated  never follows prefers-color-scheme: dark
-                               (stays #ffffff while --text goes near-white)
-           --white             is never overridden by a theme, so it stays
-                               white under bark/vaporwave's light ink
-         --text + --surface-1 tracks correctly in all 30 combinations. */
-      --four-ink: var(--text, #1d1d1f);
-      --four-ink-strong: var(--text, #1d1d1f);
-      --four-ink-mute: var(--muted, #6e6e73);
-      --four-card-bg: var(--surface-1, #ffffff);
-      --four-card-nest: var(--surface-2, #f8fafc);
-      --four-card-line: var(--line, #d2d2d7);
-      /* Lab shells are always dark, so their ink is fixed. */
-      --lab-ink: #e2e8f0;
-      --lab-ink-mute: rgba(226,232,240,0.72);
-      --lab-ink-faint: rgba(226,232,240,0.55);
-      --lab-line: rgba(255,255,255,0.12);
-      padding-bottom: 3.5rem;
-    }
-
-    html { scroll-behavior: smooth; }
-    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
-
-    body.four-page {
-      margin: 0;
-      font-family: var(--font-sans);
-      background:
-        radial-gradient(900px 420px at 12% 0%, rgba(20,184,166,0.16), transparent 52%),
-        radial-gradient(760px 380px at 88% 8%, rgba(249,115,22,0.16), transparent 48%),
-        var(--bg, #f5f5f7);
-      color: var(--four-ink);
-    }
-    .four-page .ll-sim {
-      background:
-        linear-gradient(90deg, rgba(127,140,170,0.06) 1px, transparent 1px),
-        linear-gradient(180deg, rgba(127,140,170,0.06) 1px, transparent 1px);
-      background-size: 36px 36px;
-    }
-    .four-page .ll-content {
-      width: min(1060px, calc(100% - 2rem));
-      margin: 0 auto;
-      padding: 1.15rem 0 2.3rem;
-    }
-
-    /* ── Hero ────────────────────────────────────────────── */
-    .four-hero {
-      position: relative;
-      overflow: hidden;
-      border: 1px solid var(--four-card-line);
-      border-radius: 8px;
-      padding: clamp(1.1rem, 3vw, 2rem);
-      margin: 0 0 1rem;
-      background:
-        linear-gradient(135deg, var(--four-card-bg, rgba(255,255,255,0.92)), var(--four-card-nest, rgba(240,253,250,0.9))),
-        radial-gradient(circle at 75% 16%, rgba(249,115,22,0.15), transparent 32%);
-      box-shadow: 0 18px 46px rgba(15,23,42,0.08);
-    }
-    .four-hero h1 {
-      margin: 0;
-      max-width: 18ch;
-      font-size: min(clamp(2rem, 5.1vw, 4rem), 2.75rem, 1.25rem + 4.5vw);
-      line-height: 0.96;
-      letter-spacing: -0.04em;
-      color: var(--four-ink-strong);
-    }
-    .four-hero-meta {
-      display: flex; flex-wrap: wrap; align-items: center;
-      gap: 0.4rem 0.7rem; margin: 0.55rem 0 0;
-      font-size: 0.82rem; color: var(--four-ink-mute);
-    }
-    .four-hero-meta .dot {
-      width: 3px; height: 3px; border-radius: 50%;
-      background: currentColor; opacity: 0.45;
-    }
-    .four-lede {
-      margin: 0.7rem 0 0;
-      max-width: 62ch;
-      color: var(--four-ink);
-      font-size: clamp(0.96rem, 1.7vw, 1.08rem);
-      line-height: 1.62;
-    }
-    .four-hero-tags {
-      display: flex; flex-wrap: wrap; gap: 0.4rem;
-      margin: 1rem 0 0; padding: 0; list-style: none;
-    }
-    .four-hero-tags li {
-      border: 1px solid var(--four-accent-line);
-      background: var(--four-accent-soft);
-      border-radius: 999px;
-      padding: 0.28rem 0.7rem;
-      font-size: 0.74rem; font-weight: 700;
-      letter-spacing: 0.02em;
-      color: var(--four-ink-strong);
-    }
-
-    /* ── Card ────────────────────────────────────────────── */
-    .four-card {
-      background: var(--four-card-bg);
-      border: 1px solid var(--four-card-line);
-      border-radius: 8px;
-      box-shadow: 0 14px 38px rgba(15,23,42,0.07);
-      padding: 1.2rem 1.4rem;
-      margin-bottom: 1rem;
-    }
-    .four-card h2 {
-      margin: 0 0 0.55rem;
-      font-size: 1.18rem;
-      letter-spacing: -0.035em;
-      color: var(--four-ink-strong);
-    }
-    .four-card h3 {
-      margin: 1.1rem 0 0.3rem;
-      font-size: 1rem;
-      letter-spacing: -0.01em;
-      color: var(--four-ink-strong);
-    }
-    .four-card p, .four-card li {
-      color: var(--four-ink);
-      font-size: 0.9rem; line-height: 1.66; margin: 0 0 0.6rem;
-    }
-    .four-card p:last-child { margin-bottom: 0; }
-    .four-card ul, .four-card ol { padding-left: 1.4rem; margin: 0 0 0.6rem; }
-    .four-card li { margin-bottom: 0.4rem; }
-    .four-card strong { color: var(--four-ink-strong); }
-
-    .four-mono {
-      font-family: "IBM Plex Mono", "SF Mono", ui-monospace, monospace;
-      font-variant-numeric: tabular-nums;
-    }
-    .four-term {
-      border-bottom: 1.5px dotted var(--four-accent);
-      font-weight: 700;
-      color: var(--four-ink-strong);
-    }
-
-    /* ── Formula box ─────────────────────────────────────── */
-    .four-formula {
-      display: grid; gap: 0.35rem;
-      margin: 0.85rem 0; padding: 1rem;
-      border-radius: 8px;
-      border: 1px solid var(--four-accent-line);
-      background: linear-gradient(135deg, rgba(249,115,22,0.09), rgba(245,158,11,0.07));
-      text-align: left;
-    }
-    .four-formula strong {
-      font-family: "IBM Plex Mono", ui-monospace, monospace;
-      font-size: clamp(0.86rem, 2.1vw, 1.18rem);
-      color: var(--four-ink-strong);
-      line-height: 1.5;
-    }
-    .four-formula span { color: var(--four-ink-mute); font-size: 0.8rem; line-height: 1.5; }
-
-    /* ── Info grids ──────────────────────────────────────── */
-    .four-harmonic-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
-      gap: 0.6rem; margin: 0.85rem 0;
-    }
-    .four-harmonic-item {
-      border-radius: 8px;
-      border: 1px solid var(--four-card-line);
-      background: var(--four-accent-soft);
-      padding: 0.7rem 0.85rem;
-    }
-    .four-harmonic-item .h-label {
-      font-size: 0.72rem; font-weight: 800;
-      letter-spacing: 0.1em; text-transform: uppercase;
-      /* --muted lands at 4.46:1 on the accent-tinted panel, just under
-         the threshold, so this label takes full ink. Its hierarchy
-         comes from the uppercase tracking, not from being paler. */
-      color: var(--four-ink); margin-bottom: 0.3rem;
-    }
-    .four-harmonic-item .h-name {
-      font-size: 0.92rem; font-weight: 700;
-      color: var(--four-ink-strong); margin-bottom: 0.2rem;
-    }
-    .four-harmonic-item .h-desc { font-size: 0.8rem; color: var(--four-ink); line-height: 1.45; }
-
-    .four-app-strip {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
-      gap: 0.65rem; margin: 0.85rem 0;
-    }
-    .four-app-chip {
-      display: flex; flex-direction: column; gap: 0.3rem;
-      border-radius: 8px;
-      border: 1px solid var(--four-card-line);
-      background: var(--four-card-nest, #f8fafc);
-      padding: 0.8rem 1rem;
-      min-height: 150px;
-      transition: transform 0.15s, box-shadow 0.15s;
-    }
-    @media (prefers-reduced-motion: reduce) { .four-app-chip { transition: none; } }
-    .four-app-chip:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,0.1); }
-    .four-app-chip .app-icon { font-size: 1.5rem; line-height: 1; }
-    .four-app-chip .app-title { font-size: 0.9rem; font-weight: 700; color: var(--four-ink-strong); }
-    .four-app-chip .app-desc { font-size: 0.78rem; color: var(--four-ink); line-height: 1.5; }
-
-    /* ── Compare boxes ───────────────────────────────────── */
-    .four-compare {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 0.7rem; margin: 0.85rem 0;
-    }
-    .four-compare-box {
-      border-radius: 8px;
-      border: 1px solid var(--four-card-line);
-      padding: 0.85rem 1rem;
-      background: var(--four-card-nest, #f8fafc);
-    }
-    .four-compare-box .cb-label {
-      font-size: 0.71rem; font-weight: 800;
-      letter-spacing: 0.1em; text-transform: uppercase;
-      color: var(--four-ink-mute); margin-bottom: 0.4rem;
-    }
-    .four-compare-box .cb-title {
-      font-size: 0.95rem; font-weight: 800;
-      color: var(--four-ink-strong); margin-bottom: 0.4rem;
-    }
-    .four-compare-box p { font-size: 0.84rem; color: var(--four-ink); line-height: 1.55; margin: 0; }
-
-    /* ── Callout ─────────────────────────────────────────── */
-    .four-callout {
-      border-radius: 8px;
-      background: var(--four-accent-soft);
-      border: 1px solid var(--four-accent-line);
-      border-left: 3px solid var(--four-accent);
-      padding: 0.85rem 1rem;
-      font-size: 0.88rem; color: var(--four-ink); line-height: 1.62;
-      margin: 0.85rem 0;
-    }
-    .four-callout strong { color: var(--four-ink-strong); }
-    .four-callout p { margin: 0 0 0.5rem; }
-    .four-callout p:last-child { margin-bottom: 0; }
-
-    /* ── Bio portrait + timeline ─────────────────────────── */
-    .four-bio-row {
-      display: grid;
-      grid-template-columns: 80px 1fr;
-      gap: 1.1rem; align-items: start;
-      margin: 0.85rem 0;
-    }
-    .four-bio-portrait {
-      width: 80px; height: 80px; border-radius: 50%;
-      background: linear-gradient(135deg, #f97316, #fbbf24);
-      display: grid; place-items: center;
-      font-size: 2.2rem; flex-shrink: 0;
-    }
-    .four-bio-text { display: grid; gap: 0.3rem; }
-    .four-bio-name { font-size: 1rem; font-weight: 800; color: var(--four-ink-strong); }
-    .four-bio-dates { font-size: 0.8rem; color: var(--four-ink-mute); font-weight: 700; }
-    .four-bio-desc { font-size: 0.88rem; color: var(--four-ink); line-height: 1.6; }
-
-    .four-timeline { display: grid; gap: 0; margin: 0.85rem 0; }
-    .four-tl-item {
-      display: grid;
-      grid-template-columns: 64px 1fr;
-      gap: 0 0.9rem;
-      align-items: start;
-    }
-    .four-tl-item + .four-tl-item { margin-top: 0.7rem; }
-    .four-tl-year {
-      font-family: "IBM Plex Mono", ui-monospace, monospace;
-      font-size: 0.78rem; font-weight: 700;
-      color: var(--four-ink-mute); text-align: right; padding-top: 0.1rem;
-    }
-    .four-tl-body { border-left: 2px solid var(--four-accent-line); padding: 0 0 0.6rem 0.85rem; }
-    .four-tl-body strong { font-size: 0.9rem; color: var(--four-ink-strong); display: block; margin-bottom: 0.15rem; }
-    .four-tl-body span { font-size: 0.84rem; color: var(--four-ink-mute); line-height: 1.55; }
-
-    /* ══════════════════════════════════════════════════════
-       LAB SHELL — always dark, so it reads the same in
-       every theme and never fights the token system.
-    ══════════════════════════════════════════════════════ */
-    .four-lab {
-      position: relative;
-      border-radius: 8px;
-      border: 1px solid rgba(255,255,255,0.12);
-      background:
-        linear-gradient(90deg, rgba(148,163,184,0.08) 1px, transparent 1px),
-        linear-gradient(180deg, rgba(148,163,184,0.08) 1px, transparent 1px),
-        radial-gradient(840px 300px at 8% 0%, rgba(45,212,191,0.2), transparent 48%),
-        radial-gradient(720px 320px at 92% 10%, rgba(249,115,22,0.22), transparent 52%),
-        linear-gradient(180deg, #0b1220 0%, #07111d 100%);
-      background-size: 34px 34px, 34px 34px, auto, auto, auto;
-      color: var(--lab-ink);
-      padding: 1.3rem 1.4rem;
-      margin-bottom: 1rem;
-      box-shadow: 0 18px 44px rgba(3,7,18,0.3);
-    }
-    .four-lab-head {
-      display: flex; justify-content: space-between;
-      gap: 1rem; align-items: flex-start;
-      flex-wrap: wrap; margin-bottom: 1.1rem;
-    }
-    .four-lab-kicker {
-      font-size: 0.72rem; font-weight: 800;
-      letter-spacing: 0.12em; text-transform: uppercase;
-      color: #fdba74; margin-bottom: 0.3rem;
-    }
-    .four-lab h2 {
-      margin: 0; font-size: clamp(1.2rem, 2.5vw, 1.75rem);
-      letter-spacing: -0.035em; color: #f8fafc;
-    }
-    .four-lab h3 {
-      margin: 1rem 0 0.4rem; font-size: 0.94rem;
-      letter-spacing: -0.01em; color: #f8fafc;
-    }
-    .four-lab-lede {
-      margin: 0.4rem 0 0; max-width: 64ch;
-      color: var(--lab-ink-mute); font-size: 0.88rem; line-height: 1.58;
-    }
-    .four-lab p { color: var(--lab-ink-mute); font-size: 0.86rem; line-height: 1.6; }
-    .four-lab-badge {
-      align-self: flex-start;
-      border: 1px solid rgba(253,186,116,0.4);
-      background: rgba(249,115,22,0.16);
-      color: #fed7aa;
-      border-radius: 999px;
-      padding: 0.3rem 0.75rem;
-      font-size: 0.72rem; font-weight: 800;
-      letter-spacing: 0.08em; text-transform: uppercase;
-      white-space: nowrap;
-    }
-
-    /* ── Lab controls ────────────────────────────────────── */
-    .four-controls {
-      display: flex; flex-wrap: wrap; gap: 0.7rem 1.1rem;
-      align-items: flex-end; margin-bottom: 1rem;
-    }
-    .four-ctrl-group { display: flex; flex-direction: column; gap: 0.3rem; min-width: 150px; }
-    .four-ctrl-group > label {
-      font-size: 0.72rem; font-weight: 700;
-      letter-spacing: 0.08em; text-transform: uppercase;
-      color: var(--lab-ink-faint);
-    }
-    .four-ctrl-group select,
-    .four-ctrl-group input[type="range"] {
-      accent-color: #f97316;
-      background: rgba(255,255,255,0.08);
-      border: 1px solid rgba(255,255,255,0.18);
-      border-radius: 8px;
-      color: #f8fafc; padding: 0.35rem 0.55rem;
-      font-size: 0.84rem; width: 100%; cursor: pointer;
-      font-family: inherit;
-    }
-    .four-ctrl-group select option { background: #1e2a3a; color: #f8fafc; }
-    .four-ctrl-group input[type="range"] {
-      padding: 0; height: 6px; background: transparent; border: 0;
-    }
-    .four-ctrl-val {
-      font-family: "IBM Plex Mono", ui-monospace, monospace;
-      font-size: 0.8rem; color: #fdba74; font-weight: 700;
-      min-width: 4.5ch; text-align: right; align-self: center;
-    }
-    .four-range-row { display: flex; align-items: center; gap: 0.45rem; }
-    .four-ctrl-group[hidden] { display: none; }
-
-    .four-btn {
-      display: inline-flex; align-items: center; justify-content: center;
-      gap: 0.4rem;
-      border-radius: 8px;
-      border: 1px solid rgba(253,186,116,0.45);
-      background: rgba(249,115,22,0.18);
-      color: #ffedd5;
-      padding: 0.45rem 0.9rem;
-      font-size: 0.8rem; font-weight: 700; font-family: inherit;
-      cursor: pointer;
-      transition: background 0.15s, border-color 0.15s, transform 0.1s;
-    }
-    @media (prefers-reduced-motion: reduce) { .four-btn { transition: none; } }
-    .four-btn:hover { background: rgba(249,115,22,0.3); border-color: #fb923c; }
-    .four-btn:active { transform: translateY(1px); }
-    .four-btn[aria-pressed="true"] { background: #f97316; border-color: #fdba74; color: #1c1207; }
-    .four-btn.ghost {
-      border-color: rgba(255,255,255,0.22);
-      background: rgba(255,255,255,0.07);
-      color: var(--lab-ink);
-    }
-    .four-btn.ghost:hover { background: rgba(255,255,255,0.14); border-color: rgba(255,255,255,0.4); }
-    .four-btn:disabled { opacity: 0.45; cursor: not-allowed; }
-    .four-btn-row { display: flex; flex-wrap: wrap; gap: 0.45rem; align-items: center; }
-
-    .four-seg {
-      display: inline-flex; flex-wrap: wrap; gap: 0.3rem;
-      padding: 0.25rem;
-      border-radius: 10px;
-      border: 1px solid rgba(255,255,255,0.14);
-      background: rgba(255,255,255,0.05);
-    }
-    .four-seg button {
-      border: 0; background: transparent;
-      color: var(--lab-ink-mute);
-      font-family: inherit; font-size: 0.78rem; font-weight: 700;
-      padding: 0.32rem 0.7rem; border-radius: 7px; cursor: pointer;
-    }
-    .four-seg button[aria-pressed="true"] { background: #f97316; color: #1c1207; }
-    .four-seg button:hover:not([aria-pressed="true"]) { background: rgba(255,255,255,0.1); color: #f8fafc; }
-
-    /* ── Canvases ────────────────────────────────────────── */
-    .four-canvas-area { display: grid; grid-template-columns: 1fr; gap: 0.9rem; }
-    .four-canvas-block { display: flex; flex-direction: column; gap: 0.35rem; min-width: 0; }
-    .four-canvas-label {
-      font-size: 0.7rem; font-weight: 800;
-      letter-spacing: 0.1em; text-transform: uppercase;
-      color: var(--lab-ink-faint);
-    }
-    .four-canvas-wrap {
-      border-radius: 8px;
-      border: 1px solid rgba(255,255,255,0.09);
-      background: rgba(0,0,0,0.28);
-      overflow: hidden;
-    }
-    .four-canvas-wrap.draw { cursor: crosshair; touch-action: none; }
-    canvas { display: block; width: 100%; }
-    .four-two-up { display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem; }
-    @media (max-width: 700px) { .four-two-up { grid-template-columns: 1fr; } }
-
-    /* ── Spectrum bars ───────────────────────────────────── */
-    .four-spectrum {
-      display: flex; align-items: flex-end; gap: 4px;
-      height: 96px; margin-top: 0.85rem;
-      padding: 0.5rem 0.2rem 0;
-      border-top: 1px solid rgba(255,255,255,0.08);
-    }
-    .four-spec-bar-wrap {
-      display: flex; flex-direction: column; align-items: center;
-      justify-content: flex-end; gap: 3px; flex: 1; min-width: 0;
-      height: 100%;
-      background: none; border: 0; padding: 0; cursor: pointer;
-      font-family: inherit;
-    }
-    .four-spec-bar {
-      width: 100%; border-radius: 4px 4px 0 0;
-      background: linear-gradient(180deg, #fdba74, #f97316);
-      transition: height 0.28s cubic-bezier(0.34,1.56,0.64,1);
-      min-height: 3px;
-    }
-    @media (prefers-reduced-motion: reduce) { .four-spec-bar { transition: none; } }
-    .four-spec-bar.muted { background: rgba(255,255,255,0.14); }
-    .four-spec-bar.off { background: repeating-linear-gradient(45deg, rgba(248,113,113,0.55) 0 4px, rgba(248,113,113,0.2) 4px 8px); }
-    .four-spec-label { font-size: 0.62rem; color: var(--lab-ink-faint); font-weight: 700; }
-    .four-spec-bar-wrap:hover .four-spec-bar { filter: brightness(1.2); }
-    .four-spec-bar-wrap:focus-visible { outline: 2px solid #fdba74; outline-offset: 2px; border-radius: 6px; }
-    .four-spec-hint { margin: 0.5rem 0 0; font-size: 0.76rem; color: var(--lab-ink-faint); }
-
-    /* ── HUD ─────────────────────────────────────────────── */
-    .four-hud {
-      display: flex; gap: 1.4rem; flex-wrap: wrap;
-      margin-top: 0.9rem; padding-top: 0.8rem;
-      border-top: 1px solid rgba(255,255,255,0.08);
-    }
-    .four-hud-stat { display: flex; flex-direction: column; gap: 0.18rem; min-width: 0; }
-    .four-hud-stat .s-val {
-      font-family: "IBM Plex Mono", ui-monospace, monospace;
-      font-size: 1.25rem; font-weight: 700; color: #fdba74; line-height: 1.1;
-      overflow-wrap: anywhere;
-    }
-    .four-hud-stat .s-lbl {
-      font-size: 0.68rem; color: var(--lab-ink-faint);
-      letter-spacing: 0.08em; text-transform: uppercase;
-    }
-
-    /* ── Legend chips ────────────────────────────────────── */
-    .four-legend { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; margin-top: 0.6rem; }
-    .four-legend span {
-      display: inline-flex; align-items: center; gap: 0.4rem;
-      font-size: 0.75rem; color: var(--lab-ink-mute);
-    }
-    .four-legend i {
-      width: 16px; height: 3px; border-radius: 2px; display: inline-block;
-    }
-    .four-legend i.dash {
-      height: 0; border-top: 2px dashed rgba(255,255,255,0.5); border-radius: 0;
-    }
-
-    /* ── Mini "circle makes a wave" hook ─────────────────── */
-    .four-hook {
-      border-radius: 8px;
-      border: 1px solid rgba(255,255,255,0.12);
-      background: linear-gradient(180deg, #0b1220 0%, #0a1622 100%);
-      padding: 1rem 1.1rem;
-      margin-bottom: 1rem;
-      box-shadow: 0 14px 34px rgba(3,7,18,0.26);
-    }
-    .four-hook h2 { margin: 0 0 0.3rem; color: #f8fafc; font-size: 1.1rem; letter-spacing: -0.03em; }
-    .four-hook p { margin: 0 0 0.75rem; color: var(--lab-ink-mute); font-size: 0.86rem; line-height: 1.6; max-width: 68ch; }
-
-    /* ── Practice problems ───────────────────────────────── */
-    .four-problem {
-      border: 1px solid var(--four-card-line);
-      border-radius: 8px;
-      padding: 0.8rem 1rem;
-      margin-bottom: 0.6rem;
-      background: var(--four-card-nest, #f8fafc);
-    }
-    .four-problem > p { margin: 0 0 0.5rem; font-size: 0.88rem; color: var(--four-ink); }
-    .four-problem summary {
-      cursor: pointer; font-size: 0.8rem; font-weight: 700;
-      color: var(--four-ink-strong);
-      list-style: none;
-      display: inline-flex; align-items: center; gap: 0.35rem;
-      border: 1px solid var(--four-accent-line);
-      background: var(--four-accent-soft);
-      border-radius: 999px; padding: 0.3rem 0.75rem;
-    }
-    .four-problem summary::-webkit-details-marker { display: none; }
-    .four-problem summary::before { content: "▸"; }
-    .four-problem details[open] summary::before { content: "▾"; }
-    .four-problem details p {
-      margin: 0.6rem 0 0; font-size: 0.86rem; line-height: 1.62;
-      color: var(--four-ink);
-    }
-
-    /* ── Quiz ────────────────────────────────────────────── */
-    .four-quiz h2 { margin: 0 0 0.55rem; }
-    .four-q { margin-bottom: 1.1rem; }
-    .four-q > p {
-      font-size: 0.92rem; font-weight: 700; color: var(--four-ink-strong);
-      margin: 0 0 0.5rem;
-    }
-    .four-options { display: grid; gap: 0.4rem; }
-    .four-opt {
-      display: flex; align-items: center; gap: 0.55rem;
-      border-radius: 8px; border: 1px solid var(--four-card-line);
-      background: var(--four-card-nest, #f8fafc);
-      padding: 0.55rem 0.85rem;
-      cursor: pointer; font-size: 0.87rem; color: var(--four-ink);
-      transition: border-color 0.15s, background 0.15s;
-      text-align: left; font-family: inherit;
-    }
-    @media (prefers-reduced-motion: reduce) { .four-opt { transition: none; } }
-    .four-opt:hover:not(:disabled) { border-color: var(--four-accent); background: var(--four-accent-soft); }
-    .four-opt.correct { border-color: #15803d; background: rgba(34,197,94,0.1); }
-    .four-opt.wrong { border-color: #b91c1c; background: rgba(239,68,68,0.1); }
-    .four-opt .opt-letter {
-      width: 22px; height: 22px; border-radius: 6px; flex-shrink: 0;
-      background: var(--four-accent-soft); color: var(--four-ink-strong);
-      font-size: 0.78rem; font-weight: 800;
-      display: grid; place-items: center;
-    }
-    .four-q-feedback {
-      margin-top: 0.45rem; font-size: 0.84rem; font-weight: 600;
-      min-height: 1.1em; color: var(--four-ink-mute); line-height: 1.5;
-    }
-    .four-score {
-      display: flex; align-items: center; justify-content: space-between;
-      flex-wrap: wrap; gap: 0.6rem;
-      border-radius: 8px;
-      border: 1px solid var(--four-accent-line);
-      background: var(--four-accent-soft);
-      padding: 0.7rem 1rem; margin-bottom: 0.9rem;
-      font-size: 0.86rem; font-weight: 700; color: var(--four-ink-strong);
-    }
-    .four-score .four-btn {
-      border-color: var(--four-accent);
-      background: var(--four-accent);
-      color: #1c1207;
-    }
-
-    /* ── Side panel bits ─────────────────────────────────── */
-    .four-panel-note {
-      margin: 0 0 0.65rem;
-      font-size: 0.78rem; line-height: 1.55;
-      color: var(--four-ink, #1d1d1f);
-    }
-    .four-mini-list {
-      margin: 0 0 0.5rem; padding-left: 1.1rem;
-      color: var(--four-ink, #1d1d1f);
-      font-size: 0.78rem; line-height: 1.55;
-    }
-    .four-mini-list li { margin-bottom: 0.35rem; }
-    .four-panel-link {
-      display: flex; align-items: center; justify-content: space-between;
-      gap: 0.5rem;
-      padding: 0.55rem 0.65rem; margin-bottom: 0.45rem;
-      border: 1px solid var(--ll-panel-border);
-      border-radius: 8px;
-      background: var(--four-card-nest, #f8fafc);
-      color: var(--four-ink-strong, #1d1d1f);
-      text-decoration: none;
-      font-size: 0.78rem; font-weight: 700;
-    }
-    .four-panel-link:hover { border-color: var(--four-accent); }
-    .four-gloss { margin: 0 0 0.7rem; }
-    .four-gloss dt {
-      font-size: 0.78rem; font-weight: 800; color: var(--four-ink-strong, #1d1d1f);
-      margin-bottom: 0.15rem;
-    }
-    .four-gloss dd {
-      margin: 0 0 0.55rem; font-size: 0.75rem; line-height: 1.5;
-      color: var(--four-ink, #1d1d1f);
-    }
-
-    .four-page .site-footer {
-      margin-top: 1rem;
-      border-radius: 8px;
-      background: var(--four-card-bg, rgba(255,255,255,0.74));
-    }
-
-    /* ── Responsive ──────────────────────────────────────── */
-    @media (max-width: 760px) {
-      .four-compare { grid-template-columns: 1fr; }
-      .four-bio-row { grid-template-columns: 1fr; }
-      .four-tl-item { grid-template-columns: 54px 1fr; }
-      .four-hud { gap: 0.9rem; }
-      .four-hud-stat .s-val { font-size: 1.02rem; }
-      .four-lab { padding: 1.1rem 0.9rem; }
-      .four-spectrum { gap: 2px; }
-      .four-spec-label { font-size: 0.55rem; }
-    }
-  </style>
+  <link rel="stylesheet" href="../../../assets/css/creation-app.css" />
+  <link rel="stylesheet" href="../../../assets/css/lessons/fourier-series.css" />
 </head>
 <body class="theme-liquid-woodland theme-steam four-page">
   <a class="skip-link" href="#main-content">Skip to content</a>
@@ -667,12 +33,215 @@
 
     <div class="ll-stage">
       <div class="ll-sim">
-        <main id="main-content">
+        <main id="main-content" class="four-main">
+
+        <!-- ═══════════════ FIRST-VIEW CREATION WORKSPACE: FOURIER STUDIO ═══════════════ -->
+        <section id="fourier-studio" class="four-studio" data-creation-app data-creation-fit aria-labelledby="fourier-studio-title">
+          <div class="four-studio-head">
+            <div class="four-studio-title-wrap">
+              <p class="four-studio-eyebrow">Mathematics · Lesson 13 · Interactive Fourier Studio</p>
+              <h1 id="fourier-studio-title">Fourier Series &amp; the Fourier Transform</h1>
+            </div>
+            <div class="four-studio-actions-top">
+              <span class="four-studio-badge">4 Modes · Live DFT &amp; Heat Lab</span>
+              <a class="four-studio-jump" href="#intro">Read lesson ↓</a>
+            </div>
+          </div>
+
+          <div id="fourier-studio-primary" class="four-studio-primary" data-creation-primary data-no-glossary>
+            <div class="four-studio-tabs" role="tablist" aria-label="Fourier Studio modes">
+              <button type="button" class="four-studio-tab" role="tab" id="tab-epicycles2d" aria-selected="true" data-studio-tab="epicycles2d">1. 2D Epicycles</button>
+              <button type="button" class="four-studio-tab" role="tab" id="tab-winding" aria-selected="false" tabindex="-1" data-studio-tab="winding">2. Complex Winding</button>
+              <button type="button" class="four-studio-tab" role="tab" id="tab-heat" aria-selected="false" tabindex="-1" data-studio-tab="heat">3. Heat Bar 1807</button>
+              <button type="button" class="four-studio-tab" role="tab" id="tab-synth" aria-selected="false" tabindex="-1" data-studio-tab="synth">4. Harmonic Synth</button>
+            </div>
+
+            <div class="four-studio-bezel">
+              <div class="four-studio-grid">
+                <div class="four-studio-stage-col">
+                  <div class="four-studio-canvas-box" id="studio-canvas-box">
+                    <canvas id="studio-canvas" role="img" aria-label="Interactive Fourier Studio canvas for 2D epicycles, complex winding transform, 1D heat diffusion, and harmonic synthesis"></canvas>
+                    <span class="four-studio-canvas-hint" id="studio-canvas-hint">Draw any closed shape directly on the canvas — or pick a preset</span>
+                  </div>
+                  <div class="four-studio-tel" aria-live="off">
+                    <div class="four-tel-stat"><span id="studio-tel-1-lbl">Active Circles</span><strong id="studio-tel-1-val">28 / 256</strong></div>
+                    <div class="four-tel-stat"><span id="studio-tel-2-lbl">Energy Captured</span><strong id="studio-tel-2-val">—</strong></div>
+                    <div class="four-tel-stat"><span id="studio-tel-3-lbl">Compression</span><strong id="studio-tel-3-val">—</strong></div>
+                    <div class="four-tel-stat"><span id="studio-tel-4-lbl">Dominant Freq</span><strong id="studio-tel-4-val">—</strong></div>
+                  </div>
+                  <p class="four-studio-summary" id="studio-summary">Stack rotating complex vectors tip-to-tail: the largest circles carry the outline; tiny fast circles carve sharp corners.</p>
+                </div>
+
+                <div class="four-studio-ctrl-col">
+                  <!-- Mode 1 Controls: 2D Epicycles -->
+                  <div class="four-mode-controls" data-studio-panel="epicycles2d">
+                    <div class="four-sblock">
+                      <label class="four-shead" for="epi-preset"><span>Shape Preset</span></label>
+                      <select id="epi-preset" class="four-studio-select" aria-label="2D shape preset">
+                        <option value="pi" selected>π Symbol</option>
+                        <option value="heart">Heart Curve</option>
+                        <option value="star">5-Point Star</option>
+                        <option value="note">Music Note</option>
+                        <option value="gear">8-Tooth Gear</option>
+                        <option value="knot">Rose Knot</option>
+                      </select>
+                    </div>
+
+                    <div class="four-sblock">
+                      <label class="four-shead" for="epi-terms"><span>Epicycles N</span><output id="epi-terms-val" for="epi-terms">28</output></label>
+                      <input type="range" id="epi-terms" class="four-studio-range" min="1" max="120" value="28" step="1" data-range-skin="native" />
+                      <div class="four-studio-btn-row" role="group" aria-label="Quick epicycle counts">
+                        <button type="button" class="four-studio-btn is-chip" data-epi-quick="3" aria-pressed="false">3</button>
+                        <button type="button" class="four-studio-btn is-chip" data-epi-quick="10" aria-pressed="false">10</button>
+                        <button type="button" class="four-studio-btn is-chip" data-epi-quick="28" aria-pressed="true">28</button>
+                        <button type="button" class="four-studio-btn is-chip" data-epi-quick="80" aria-pressed="false">80</button>
+                      </div>
+                    </div>
+
+                    <div class="four-sblock">
+                      <div class="four-shead"><span>Playback &amp; Draw</span></div>
+                      <div class="four-studio-btn-row">
+                        <button type="button" class="four-studio-btn is-primary" id="epi-play" aria-pressed="true">⏸ Pause</button>
+                        <button type="button" class="four-studio-btn" id="epi-step">Step</button>
+                        <button type="button" class="four-studio-btn" id="epi-reset">Reset</button>
+                        <button type="button" class="four-studio-btn" id="epi-clear">✏️ Draw</button>
+                      </div>
+                    </div>
+
+                    <div class="four-sblock">
+                      <label class="four-shead" for="epi-speed"><span>Spin Speed</span><output id="epi-speed-val" for="epi-speed">0.8×</output></label>
+                      <input type="range" id="epi-speed" class="four-studio-range" min="0.2" max="2.5" value="0.8" step="0.1" data-range-skin="native" />
+                    </div>
+
+                    <div class="four-sblock">
+                      <div class="four-shead"><span>View &amp; Audio</span></div>
+                      <div class="four-studio-btn-row">
+                        <button type="button" class="four-studio-btn" id="epi-follow" aria-pressed="false">🔍 Follow Tip</button>
+                        <button type="button" class="four-studio-btn" id="epi-ghost" aria-pressed="true">Ghost</button>
+                        <button type="button" class="four-studio-btn" id="epi-sort">Sort: Size</button>
+                      </div>
+                      <div class="four-studio-btn-row">
+                        <button type="button" class="four-studio-btn" id="epi-sound" aria-pressed="false">🔊 Hear chord</button>
+                        <button type="button" class="four-studio-btn" id="epi-save">📸 Save PNG</button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Mode 2 Controls: Complex Winding -->
+                  <div class="four-mode-controls" data-studio-panel="winding" hidden>
+                    <div class="four-sblock">
+                      <label class="four-shead" for="wind-preset"><span>Input Signal</span></label>
+                      <select id="wind-preset" class="four-studio-select" aria-label="Winding machine signal preset">
+                        <option value="pure3" selected>Pure Tone (3 Hz)</option>
+                        <option value="fifth">Musical Fifth (2 + 3 Hz)</option>
+                        <option value="triad">Major Triad (4 + 5 + 6 Hz)</option>
+                        <option value="pulse">Short Pulse (Uncertainty!)</option>
+                      </select>
+                    </div>
+
+                    <div class="four-sblock">
+                      <label class="four-shead" for="wind-freq"><span>Winding Freq f</span><output id="wind-freq-val" for="wind-freq">3.00 Hz</output></label>
+                      <input type="range" id="wind-freq" class="four-studio-range" min="0.2" max="10" value="3.0" step="0.02" data-range-skin="native" />
+                      <div class="four-studio-btn-row">
+                        <button type="button" class="four-studio-btn" id="wind-sweep" aria-pressed="false">▶ Sweep</button>
+                        <button type="button" class="four-studio-btn" id="wind-snap">Snap Integer</button>
+                      </div>
+                    </div>
+
+                    <div class="four-sblock" id="wind-width-block" hidden>
+                      <label class="four-shead" for="wind-width"><span>Pulse Duration</span><output id="wind-width-val" for="wind-width">14%</output></label>
+                      <input type="range" id="wind-width" class="four-studio-range" min="4" max="45" value="14" step="1" data-range-skin="native" />
+                    </div>
+
+                    <div class="four-sblock">
+                      <div class="four-shead"><span>Transform Plot</span></div>
+                      <div class="four-studio-btn-row" role="group" aria-label="Complex transform readout">
+                        <button type="button" class="four-studio-btn" data-wind-view="mag" aria-pressed="true">|F̂(f)|</button>
+                        <button type="button" class="four-studio-btn" data-wind-view="re" aria-pressed="false">Real (cos)</button>
+                        <button type="button" class="four-studio-btn" data-wind-view="im" aria-pressed="false">Imag (sin)</button>
+                      </div>
+                      <button type="button" class="four-studio-btn" id="wind-sound" aria-pressed="false">🔊 Hear signal</button>
+                    </div>
+                  </div>
+
+                  <!-- Mode 3 Controls: Heat Bar 1807 -->
+                  <div class="four-mode-controls" data-studio-panel="heat" hidden>
+                    <div class="four-sblock">
+                      <label class="four-shead" for="heat-preset"><span>Initial Temperature</span></label>
+                      <select id="heat-preset" class="four-studio-select" aria-label="Initial temperature preset">
+                        <option value="step" selected>Half Hot / Cold Step</option>
+                        <option value="twins">Twin Hot Spots</option>
+                        <option value="saw">Linear Gradient</option>
+                        <option value="spike">Sharp Center Spike</option>
+                      </select>
+                    </div>
+
+                    <div class="four-sblock">
+                      <div class="four-shead"><span>Simulation</span></div>
+                      <div class="four-studio-btn-row">
+                        <button type="button" class="four-studio-btn is-primary" id="heat-play" aria-pressed="true">⏸ Pause</button>
+                        <button type="button" class="four-studio-btn" id="heat-reset">Reset t=0</button>
+                      </div>
+                    </div>
+
+                    <div class="four-sblock">
+                      <label class="four-shead" for="heat-time"><span>Elapsed Time t</span><output id="heat-time-val" for="heat-time">0.00s</output></label>
+                      <input type="range" id="heat-time" class="four-studio-range" min="0" max="4" value="0" step="0.02" data-range-skin="native" />
+                    </div>
+
+                    <div class="four-sblock">
+                      <label class="four-shead" for="heat-alpha"><span>Diffusivity α</span><output id="heat-alpha-val" for="heat-alpha">0.08</output></label>
+                      <input type="range" id="heat-alpha" class="four-studio-range" min="0.02" max="0.25" value="0.08" step="0.01" data-range-skin="native" />
+                    </div>
+                  </div>
+
+                  <!-- Mode 4 Controls: Harmonic Synth -->
+                  <div class="four-mode-controls" data-studio-panel="synth" hidden>
+                    <div class="four-sblock">
+                      <label class="four-shead" for="synth-preset"><span>Timbre Preset</span></label>
+                      <select id="synth-preset" class="four-studio-select" aria-label="Harmonic synth preset">
+                        <option value="square" selected>Square (odd 1/n)</option>
+                        <option value="saw">Sawtooth (all 1/n)</option>
+                        <option value="triangle">Triangle (odd 1/n²)</option>
+                        <option value="clarinet">Clarinet</option>
+                        <option value="organ">Pipe Organ</option>
+                        <option value="bell">Metallic Bell</option>
+                      </select>
+                    </div>
+
+                    <div class="four-sblock">
+                      <div class="four-shead"><span>Phase Alignment (Ohm's Law)</span></div>
+                      <div class="four-studio-btn-row" role="group" aria-label="Harmonic phase mode">
+                        <button type="button" class="four-studio-btn" data-synth-phase="sine" aria-pressed="true">Sine</button>
+                        <button type="button" class="four-studio-btn" data-synth-phase="cosine" aria-pressed="false">Cosine</button>
+                        <button type="button" class="four-studio-btn" data-synth-phase="scramble" aria-pressed="false">🎲 Scramble!</button>
+                      </div>
+                    </div>
+
+                    <div class="four-sblock">
+                      <label class="four-shead" for="synth-freq"><span>Fundamental Pitch</span><output id="synth-freq-val" for="synth-freq">220 Hz · A3</output></label>
+                      <input type="range" id="synth-freq" class="four-studio-range" min="110" max="440" value="220" step="1" data-range-skin="native" />
+                    </div>
+
+                    <div class="four-sblock">
+                      <div class="four-shead"><span>Audio &amp; Reset</span></div>
+                      <div class="four-studio-btn-row">
+                        <button type="button" class="four-studio-btn" id="synth-play" aria-pressed="false">🔊 Play synth</button>
+                        <button type="button" class="four-studio-btn" id="synth-clear">Pure Sine</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
       <div class="ll-content">
 
-        <!-- ═══════════════ HERO ═══════════════ -->
+        <!-- ═══════════════ OVERVIEW ═══════════════ -->
         <section id="intro" class="four-hero">
-          <h1>Fourier Series &amp; the Fourier Transform</h1>
+          <h2>Inside the Mathematics of Waves &amp; Frequencies</h2>
           <div class="four-hero-meta">
             <span>Mathematics</span>
             <span class="dot"></span>
@@ -682,7 +251,7 @@
             <span class="dot"></span>
             <span>~55 min</span>
             <span class="dot"></span>
-            <span>6 interactive labs</span>
+            <span>Fourier Studio + 6 interactive labs</span>
           </div>
           <p class="four-lede">
             Fourier methods represent signals using sine and cosine components. They help analyze sound, images,
@@ -691,11 +260,11 @@
             with your finger and inspect its frequency recipe, then explore an image-compression model.
           </p>
           <ul class="four-hero-tags">
-            <li>🎡 Spin epicycles</li>
+            <li>🎡 Draw 2D epicycles</li>
+            <li>🌀 Wind the complex plane</li>
+            <li>🔥 Watch heat diffuse</li>
             <li>🔊 Hear each harmonic</li>
-            <li>✏️ Draw your own wave</li>
             <li>🔍 Magnify Gibbs</li>
-            <li>🎤 Analyse live sound</li>
             <li>🖼️ Compress an image</li>
           </ul>
           <div class="lesson-download-card">
@@ -705,6 +274,7 @@
         </section>
 
         <nav class="ll-lesson-steps" aria-label="Lesson sections">
+          <a href="#fourier-studio">Fourier Studio</a>
           <a href="#hook">Circle to Wave</a>
           <a href="#fourier-bio">Who Was Fourier?</a>
           <a href="#series">Fourier Series</a>
@@ -924,6 +494,7 @@
                 <option value="triangle">Triangle wave</option>
                 <option value="sawtooth">Sawtooth wave</option>
                 <option value="pulse">Pulse train</option>
+                <option value="rectified">Half-wave rectifier</option>
               </select>
             </div>
             <div class="four-ctrl-group">
@@ -947,10 +518,19 @@
                 <span class="four-ctrl-val" id="speed-val">1.2x</span>
               </div>
             </div>
+            <div class="four-ctrl-group">
+              <label for="builder-pitch">Audio pitch</label>
+              <div class="four-range-row">
+                <input type="range" id="builder-pitch" min="110" max="440" value="180" step="1" data-range-skin="native" />
+                <span class="four-ctrl-val" id="builder-pitch-val">180 Hz</span>
+              </div>
+            </div>
             <div class="four-ctrl-group" style="min-width:auto">
               <label id="builder-actions-label">Actions</label>
               <div class="four-btn-row" role="group" aria-labelledby="builder-actions-label">
                 <button type="button" class="four-btn" id="builder-sound" aria-pressed="false">🔊 Hear it</button>
+                <button type="button" class="four-btn ghost" id="builder-build" aria-pressed="false">▶ Step 1→15</button>
+                <button type="button" class="four-btn ghost" id="builder-scramble" aria-pressed="false">🎲 Scramble phases</button>
                 <button type="button" class="four-btn ghost" id="builder-reset">Reset</button>
               </div>
             </div>
@@ -1073,7 +653,7 @@
           </div>
 
           <div class="four-controls">
-            <div class="four-ctrl-group" style="flex:1 1 260px">
+            <div class="four-ctrl-group" style="flex:1 1 240px">
               <label for="probe-slider">Probe frequency k</label>
               <div class="four-range-row">
                 <input type="range" id="probe-slider" min="0.4" max="12" value="1" step="0.02" data-range-skin="native" />
@@ -1081,10 +661,18 @@
               </div>
             </div>
             <div class="four-ctrl-group" style="min-width:auto">
+              <label id="probe-mode-label">Probe</label>
+              <div class="four-seg" role="group" aria-labelledby="probe-mode-label">
+                <button type="button" data-probe-mode="sin" aria-pressed="true">Sine sin(kx)</button>
+                <button type="button" data-probe-mode="complex" aria-pressed="false">Complex (sin+cos)</button>
+              </div>
+            </div>
+            <div class="four-ctrl-group" style="min-width:auto">
               <label id="detector-actions-label">Actions</label>
               <div class="four-btn-row" role="group" aria-labelledby="detector-actions-label">
-                <button type="button" class="four-btn" id="probe-snap">Snap to nearest whole k</button>
-                <button type="button" class="four-btn ghost" id="probe-new">New mystery signal</button>
+                <button type="button" class="four-btn" id="probe-snap">Snap whole k</button>
+                <button type="button" class="four-btn ghost" id="probe-sweep" aria-pressed="false">▶ Auto-sweep</button>
+                <button type="button" class="four-btn ghost" id="probe-new">New signal</button>
                 <button type="button" class="four-btn ghost" id="probe-reveal">Reveal recipe</button>
               </div>
             </div>
@@ -1111,8 +699,8 @@
               </div>
             </div>
             <div class="four-canvas-block">
-              <div class="four-canvas-label">③ Detector output for every k — the spectrum, built by sweeping</div>
-              <div class="four-canvas-wrap">
+              <div class="four-canvas-label">③ Detector output for every k — click or drag across the curve to tune</div>
+              <div class="four-canvas-wrap interactive">
                 <canvas id="probe-response-canvas" height="150" role="img"
                   aria-label="A curve of detector output versus probe frequency, spiking at the frequencies that are present in the mystery signal."></canvas>
               </div>
@@ -1156,11 +744,18 @@
           </div>
 
           <div class="four-controls">
-            <div class="four-ctrl-group" style="flex:1 1 240px">
+            <div class="four-ctrl-group" style="flex:1 1 220px">
               <label for="draw-terms">Harmonics used in the rebuild</label>
               <div class="four-range-row">
                 <input type="range" id="draw-terms" min="1" max="32" value="8" step="1" data-range-skin="native" />
                 <span class="four-ctrl-val" id="draw-terms-val">8</span>
+              </div>
+            </div>
+            <div class="four-ctrl-group" style="min-width:auto">
+              <label id="draw-keep-label">Keep strategy</label>
+              <div class="four-seg" role="group" aria-labelledby="draw-keep-label">
+                <button type="button" data-draw-keep="lowest" aria-pressed="true">Lowest N</button>
+                <button type="button" data-draw-keep="largest" aria-pressed="false">Largest N</button>
               </div>
             </div>
             <div class="four-ctrl-group" style="min-width:auto">
@@ -1266,18 +861,34 @@
           </div>
 
           <div class="four-controls">
-            <div class="four-ctrl-group" style="flex:1 1 220px">
-              <label for="gibbs-terms">Odd harmonics included</label>
+            <div class="four-ctrl-group" style="flex:1 1 200px">
+              <label for="gibbs-terms">Harmonics included</label>
               <div class="four-range-row">
                 <input type="range" id="gibbs-terms" min="1" max="200" value="8" step="1" data-range-skin="native" />
                 <span class="four-ctrl-val" id="gibbs-terms-val">8</span>
               </div>
             </div>
-            <div class="four-ctrl-group" style="flex:1 1 220px">
+            <div class="four-ctrl-group" style="flex:1 1 200px">
               <label for="gibbs-zoom">Zoom into the jump</label>
               <div class="four-range-row">
                 <input type="range" id="gibbs-zoom" min="0" max="100" value="0" step="1" data-range-skin="native" />
                 <span class="four-ctrl-val" id="gibbs-zoom-val">1x</span>
+              </div>
+            </div>
+            <div class="four-ctrl-group" style="min-width:auto">
+              <label id="gibbs-wave-label">Waveform</label>
+              <div class="four-seg" role="group" aria-labelledby="gibbs-wave-label">
+                <button type="button" data-gibbs-wave="square" aria-pressed="true">Square (jump)</button>
+                <button type="button" data-gibbs-wave="sawtooth" aria-pressed="false">Saw (jump)</button>
+                <button type="button" data-gibbs-wave="triangle" aria-pressed="false">Triangle (corner)</button>
+              </div>
+            </div>
+            <div class="four-ctrl-group" style="min-width:auto">
+              <label id="gibbs-win-label">Window / Filter</label>
+              <div class="four-seg" role="group" aria-labelledby="gibbs-win-label">
+                <button type="button" data-gibbs-win="raw" aria-pressed="true">Raw</button>
+                <button type="button" data-gibbs-win="lanczos" aria-pressed="false">Lanczos σ</button>
+                <button type="button" data-gibbs-win="fejer" aria-pressed="false">Fejér</button>
               </div>
             </div>
           </div>
@@ -1313,7 +924,7 @@
               <span class="s-lbl">Ripple width</span>
             </div>
             <div class="four-hud-stat">
-              <span class="s-val">8.9490%</span>
+              <span class="s-val" id="gibbs-hud-limit">8.9490%</span>
               <span class="s-lbl">Theoretical limit</span>
             </div>
           </div>
@@ -1434,10 +1045,18 @@
               </div>
             </div>
             <div class="four-ctrl-group" style="min-width:auto">
+              <label id="spec-scale-label">FFT Scale</label>
+              <div class="four-seg" role="group" aria-labelledby="spec-scale-label">
+                <button type="button" data-fft-scale="linear" aria-pressed="true">Linear</button>
+                <button type="button" data-fft-scale="log" aria-pressed="false">Log</button>
+              </div>
+            </div>
+            <div class="four-ctrl-group" style="min-width:auto">
               <label id="spec-actions-label">Actions</label>
               <div class="four-btn-row" role="group" aria-labelledby="spec-actions-label">
                 <button type="button" class="four-btn" id="spec-play" aria-pressed="false">▶ Play tone</button>
                 <button type="button" class="four-btn ghost" id="spec-mic" aria-pressed="false">🎤 Use microphone</button>
+                <button type="button" class="four-btn ghost" id="spec-freeze" aria-pressed="false">❄ Freeze</button>
               </div>
             </div>
           </div>
@@ -1451,10 +1070,11 @@
               </div>
             </div>
             <div class="four-canvas-block">
-              <div class="four-canvas-label">Frequency domain — the FFT view</div>
+              <div class="four-canvas-label">Frequency domain — the FFT view (hover to inspect Hz)</div>
               <div class="four-canvas-wrap">
                 <canvas id="fft-canvas" height="150" role="img"
                   aria-label="Live FFT spectrum of the audio, drawn as bars from low frequency on the left to high on the right."></canvas>
+                <span class="four-fft-probe" id="fft-probe" hidden>—</span>
               </div>
             </div>
           </div>
@@ -1519,6 +1139,7 @@
                 <button type="button" data-scene="sunset" aria-pressed="true">Sunset</button>
                 <button type="button" data-scene="checker" aria-pressed="false">Hard edges</button>
                 <button type="button" data-scene="blobs" aria-pressed="false">Soft blobs</button>
+                <button type="button" data-scene="text" aria-pressed="false">Text "JPEG"</button>
               </div>
             </div>
             <div class="four-ctrl-group" style="min-width:auto">
@@ -1531,9 +1152,9 @@
           </div>
 
           <div class="four-canvas-area">
-            <div class="four-two-up" style="grid-template-columns:1fr 1fr 1fr">
+            <div class="four-three-up">
               <div class="four-canvas-block">
-                <div class="four-canvas-label">Original</div>
+                <div class="four-canvas-label">Original (click a block)</div>
                 <div class="four-canvas-wrap">
                   <canvas id="dct-original" width="192" height="192" role="img" aria-label="The original test image."></canvas>
                 </div>
@@ -1552,6 +1173,7 @@
               </div>
             </div>
           </div>
+          <p class="four-spec-hint" id="dct-block-info">Selected block (5, 5) — click any block in Original or Rebuilt to inspect its kept DCT patterns.</p>
 
           <div class="four-hud">
             <div class="four-hud-stat">
@@ -1695,7 +1317,7 @@
         <section id="quiz" class="four-card four-quiz">
           <h2>✅ Check Your Understanding</h2>
           <div class="four-score">
-            <span id="quiz-score" role="status">0 of 10 answered</span>
+            <span id="quiz-score" role="status">0 of 12 answered</span>
             <button type="button" class="four-btn" id="quiz-reset">Start over</button>
           </div>
 
@@ -1808,6 +1430,28 @@
             </div>
             <div class="four-q-feedback" id="fb-q10" data-why="k-space is the frequency domain. The scanner never sees a picture directly — the picture is what an inverse Fourier transform makes of the measurements."></div>
           </div>
+
+          <div class="four-q" id="q11">
+            <p>11. If you scramble the phases of a sound's harmonics while keeping all their amplitudes identical, what happens?</p>
+            <div class="four-options">
+              <button type="button" class="four-opt" data-q="q11" data-correct="false"><span class="opt-letter">A</span> The sound vanishes completely</button>
+              <button type="button" class="four-opt" data-q="q11" data-correct="true"><span class="opt-letter">B</span> The waveform shape changes dramatically, while the perceived timbre stays nearly the same</button>
+              <button type="button" class="four-opt" data-q="q11" data-correct="false"><span class="opt-letter">C</span> The pitch doubles by an octave</button>
+              <button type="button" class="four-opt" data-q="q11" data-correct="false"><span class="opt-letter">D</span> Only even harmonics remain</button>
+            </div>
+            <div class="four-q-feedback" id="fb-q11" data-why="Ohm's Acoustic Law: human ears act largely like a spectrum analyser that reads amplitudes, while your eyes see the exact time-domain alignment."></div>
+          </div>
+
+          <div class="four-q" id="q12">
+            <p>12. In Fourier's 1807 heat equation, why do sharp temperature corners smooth out almost instantly?</p>
+            <div class="four-options">
+              <button type="button" class="four-opt" data-q="q12" data-correct="false"><span class="opt-letter">A</span> Low frequencies carry all the sharp details</button>
+              <button type="button" class="four-opt" data-q="q12" data-correct="false"><span class="opt-letter">B</span> Every harmonic decays at the exact same speed</button>
+              <button type="button" class="four-opt" data-q="q12" data-correct="true"><span class="opt-letter">C</span> Each mode decays as e^(−αn²t), so high frequencies vanish n² times faster</button>
+              <button type="button" class="four-opt" data-q="q12" data-correct="false"><span class="opt-letter">D</span> Heat increases the amplitude of odd harmonics over time</button>
+            </div>
+            <div class="four-q-feedback" id="fb-q12" data-why="The n² factor in the exponent crushes high-frequency modes rapidly while the broad n=1 mode decays slowly."></div>
+          </div>
         </section>
 
         <p style="margin:1.5rem 0 0;"><a href="../algebra/equations-iceberg.html">See it in context → The Equations Iceberg</a></p>
@@ -1874,22 +1518,23 @@
 
           <div class="ll-pane" id="four-pane-map">
             <span class="ll-label">On This Page</span>
-            <a class="four-panel-link" href="#intro">Introduction <span>01</span></a>
-            <a class="four-panel-link" href="#hook">Circles &amp; Waves <span>02</span></a>
-            <a class="four-panel-link" href="#fourier-bio">Joseph Fourier <span>03</span></a>
-            <a class="four-panel-link" href="#series">Fourier Series <span>04</span></a>
-            <a class="four-panel-link" href="#lab-builder">Lab A · Builder <span>05</span></a>
-            <a class="four-panel-link" href="#coefficients">Finding the Recipe <span>06</span></a>
-            <a class="four-panel-link" href="#lab-detector">Lab B · Detector <span>07</span></a>
-            <a class="four-panel-link" href="#lab-draw">Lab C · Draw a Wave <span>08</span></a>
-            <a class="four-panel-link" href="#gibbs">The Gibbs 9% <span>09</span></a>
-            <a class="four-panel-link" href="#lab-gibbs">Lab D · Magnifier <span>10</span></a>
-            <a class="four-panel-link" href="#transform">The Transform <span>11</span></a>
-            <a class="four-panel-link" href="#lab-spectrum">Lab E · Live Sound <span>12</span></a>
-            <a class="four-panel-link" href="#lab-image">Lab F · Images <span>13</span></a>
-            <a class="four-panel-link" href="#applications">Applications <span>14</span></a>
-            <a class="four-panel-link" href="#practice">Practice <span>15</span></a>
-            <a class="four-panel-link" href="#quiz">Quiz <span>16</span></a>
+            <a class="four-panel-link" href="#fourier-studio">Fourier Studio <span>01</span></a>
+            <a class="four-panel-link" href="#intro">Introduction <span>02</span></a>
+            <a class="four-panel-link" href="#hook">Circles &amp; Waves <span>03</span></a>
+            <a class="four-panel-link" href="#fourier-bio">Joseph Fourier <span>04</span></a>
+            <a class="four-panel-link" href="#series">Fourier Series <span>05</span></a>
+            <a class="four-panel-link" href="#lab-builder">Lab A · Builder <span>06</span></a>
+            <a class="four-panel-link" href="#coefficients">Finding the Recipe <span>07</span></a>
+            <a class="four-panel-link" href="#lab-detector">Lab B · Detector <span>08</span></a>
+            <a class="four-panel-link" href="#lab-draw">Lab C · Draw a Wave <span>09</span></a>
+            <a class="four-panel-link" href="#gibbs">The Gibbs 9% <span>10</span></a>
+            <a class="four-panel-link" href="#lab-gibbs">Lab D · Magnifier <span>11</span></a>
+            <a class="four-panel-link" href="#transform">The Transform <span>12</span></a>
+            <a class="four-panel-link" href="#lab-spectrum">Lab E · Live Sound <span>13</span></a>
+            <a class="four-panel-link" href="#lab-image">Lab F · Images <span>14</span></a>
+            <a class="four-panel-link" href="#applications">Applications <span>15</span></a>
+            <a class="four-panel-link" href="#practice">Practice <span>16</span></a>
+            <a class="four-panel-link" href="#quiz">Quiz <span>17</span></a>
           </div>
 
           <div class="ll-pane" id="four-pane-gloss">
@@ -1940,53 +1585,9 @@
       </button>
     </div><!-- /.ll-stage -->
   </div><!-- /.ll-viewport -->
-  <style>
-    #dct-original, #dct-recon, #dct-third { image-rendering: pixelated; height: auto; }
-    .four-panel-link.active {
-      border-color: var(--four-accent, #f97316);
-      background: var(--four-accent-soft, rgba(249,115,22,0.12));
-    }
-  </style>
-
-  <!-- ════════════════════════════════════════════════════
-       SHARED KIT — canvas sizing, wave maths, visibility
-       aware animation loops, and a single shared
-       AudioContext that only ever has one owner.
-  ════════════════════════════════════════════════════ -->
-
-  <!-- ════════════════════════════════════════════════════
-       HOOK — one circle, unrolled into a sine wave
-  ════════════════════════════════════════════════════ -->
-
-  <!-- ════════════════════════════════════════════════════
-       LAB A — epicycle waveform builder
-  ════════════════════════════════════════════════════ -->
-
-  <!-- ════════════════════════════════════════════════════
-       LAB B — the frequency detector
-  ════════════════════════════════════════════════════ -->
-
-  <!-- ════════════════════════════════════════════════════
-       LAB C — draw a wave, read its recipe
-  ════════════════════════════════════════════════════ -->
-
-  <!-- ════════════════════════════════════════════════════
-       LAB D — the Gibbs magnifier
-  ════════════════════════════════════════════════════ -->
-
-  <!-- ════════════════════════════════════════════════════
-       LAB E — live spectrum, scope and spectrogram
-  ════════════════════════════════════════════════════ -->
-
-  <!-- ════════════════════════════════════════════════════
-       LAB F — 8×8 block DCT, the JPEG idea
-  ════════════════════════════════════════════════════ -->
-
-  <!-- ════════════════════════════════════════════════════
-       QUIZ + section highlighting
-  ════════════════════════════════════════════════════ -->
-
+  <script src="../../../assets/js/creation-app.js"></script>
   <script src="../../../assets/js/lessons/fourier-kit.js"></script>
+  <script src="../../../assets/js/lessons/fourier-studio.js"></script>
   <script src="../../../assets/js/lessons/fourier-series.js"></script>
 
   <script src="../../../assets/js/classroom-animations.js"></script>

@@ -35,7 +35,14 @@
       ['engineering/mechanical-and-civil-design/mechanical-drives.html', 'Mechanical Drives: How Motors Move Things', 'Choose the gearbox for your robot: compare planetary, harmonic, cycloidal and worm drives on backlash, torque and holding.']
     ],
     'physics/waves-and-sound/sound-and-vibration.html': [
-      ['physics/waves-and-sound/binaural-beats.html', 'Binaural Beats: Two Ears, Two Tones', 'Send a different tone to each ear and compare it with ordinary acoustic beats and a same-tone control.']
+      ['physics/waves-and-sound/binaural-beats.html', 'Binaural Beats: Two Ears, Two Tones', 'Send a different tone to each ear and compare it with ordinary acoustic beats and a same-tone control.'],
+      ['physics/waves-and-sound/types-of-waves.html', 'Types of Waves', 'Sound is one kind of wave: compare it side by side with transverse, surface and electromagnetic waves.']
+    ],
+    'physics/waves-and-sound/point-wave.html': [
+      ['physics/waves-and-sound/types-of-waves.html', 'Types of Waves', 'Transverse, longitudinal or surface? Watch how the medium itself moves as a wave passes.']
+    ],
+    'earth-science/structural-geology-modeler.html': [
+      ['physics/waves-and-sound/types-of-waves.html', 'Types of Waves', 'Read P and S waves on a seismograph to locate a quake, and see how S-waves revealed the liquid outer core.']
     ],
     'technical-elements/audio-engineering/cymatics.html': [
       ['physics/waves-and-sound/physics-of-music.html', 'Physics of Music', 'Harmonics, resonance and tuning: the standing waves on a string that match the ones on a Chladni plate.'],
