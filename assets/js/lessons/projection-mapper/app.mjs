@@ -4,7 +4,7 @@
  * Geometry: warp.mjs (tested). Drawing: renderer.mjs. Pictures: sources.mjs. */
 import {
   makeMesh, resizeMesh, meshPoints, setMeshPoint, surfacePoint, tessellate, outline, pointInPolygon,
-  isConvexQuad, sanitizeShow, fadeProgress, MAX_SUBDIV, MAX_PRECISION, BLENDS,
+  isConvexQuad, simplifyPath, sanitizeShow, fadeProgress, MAX_SUBDIV, MAX_PRECISION, BLENDS,
 } from './warp.mjs';
 import { KINDS, createSource, createMediaSource, updateSource, sourceReady, sourceSize } from './sources.mjs';
 import { MapRenderer } from './renderer.mjs';
@@ -164,6 +164,11 @@ function start(root) {
       push(xf.fromSource, Math.min(1, (xf.fromOp * (1 - k)) / Math.max(1e-3, 1 - toOp)));
       push(s.source, toOp);
     }
+    // A mask being traced already keeps light off, so it can be traced by watching the real prop.
+    if (trace && trace.pts.length >= 3) {
+      const pts = trace.pts.map((p) => [...p]);
+      items.push({ key: '__trace', rev: trace.rev, build: () => tessellate({ shape: 'mask', points: pts }), rgb: [1, 1, 1], soft: { l: 0, r: 0, t: 0, b: 0 }, ellipse: false, mask: true, blend: 'over', opacity: 1 });
+    }
     return items;
   }
   function scene(now, preview) {
@@ -308,7 +313,61 @@ function start(root) {
         ctx.beginPath(); ctx.moveTo(h.p[0] - r * 0.6, h.p[1]); ctx.lineTo(h.p[0] + r * 0.6, h.p[1]); ctx.moveTo(h.p[0], h.p[1] - r * 0.6); ctx.lineTo(h.p[0], h.p[1] + r * 0.6); ctx.stroke();
       }
     }
+    if (trace) drawTrace(ctx, lw);
     ctx.restore();
+  }
+  function drawTrace(ctx, lw) {
+    const pts = trace.pts;
+    if (!pts.length) return;
+    ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+    if (trace.hover) ctx.lineTo(...trace.hover);
+    ctx.strokeStyle = '#ffd166'; ctx.lineWidth = lw(2); ctx.stroke();
+    if (pts.length >= 3) {
+      ctx.setLineDash([lw(5), lw(5)]); ctx.beginPath(); ctx.moveTo(...(trace.hover || pts[pts.length - 1])); ctx.lineTo(...pts[0]);
+      ctx.strokeStyle = 'rgba(255,209,102,0.6)'; ctx.stroke(); ctx.setLineDash([]);
+    }
+    pts.forEach(([x, y], i) => {
+      ctx.beginPath(); ctx.arc(x, y, lw(i === 0 ? 9 : 3.5), 0, Math.PI * 2);
+      ctx.fillStyle = i === 0 ? (trace.nearStart ? '#ffd166' : 'rgba(8,11,16,0.6)') : '#ffd166'; ctx.fill();
+      if (i === 0) { ctx.strokeStyle = '#ffd166'; ctx.lineWidth = lw(2); ctx.stroke(); }
+    });
+  }
+
+  /* ── Trace a mask: click around a prop (or hold and drag) to keep light off it ── */
+  let trace = null;
+  const TRACE_TIP = 'Tracing a mask: click around the prop’s outline, or hold and drag to draw it. Click the first point or press Enter to finish · Backspace removes the last point · Esc cancels. With the Projector window on, the traced area goes dark on stage as you go.';
+  function startTrace() {
+    if (!handlesOn) root.querySelector('[data-act="handles"]').click();
+    trace = { pts: [], rev: 0, drawing: false, hover: null, nearStart: false };
+    handle = null;
+    root.querySelector('[data-act="trace"]')?.setAttribute('aria-pressed', 'true');
+    els.overlay.style.cursor = 'crosshair';
+    els.overlay.focus({ preventScroll: true });
+    status(TRACE_TIP);
+  }
+  function stopTrace() {
+    trace = null;
+    root.querySelector('[data-act="trace"]')?.setAttribute('aria-pressed', 'false');
+    els.overlay.style.cursor = 'default';
+  }
+  function finishTrace() {
+    if (!trace) return;
+    const pts = simplifyPath(trace.pts, 64, 2 * cssToOut());
+    if (pts.length < 3) { status('A mask needs at least three points. Keep clicking around the prop, or press Esc to cancel.'); return; }
+    const n = show.surfaces.filter((s) => s.shape === 'mask').length + 1;
+    const raw = { id: uid('s'), name: `Traced mask ${n}`, shape: 'mask', points: pts };
+    const s = sanitizeShow({ format: 'stage-mapper', output: show.output, surfaces: [raw] }).surfaces[0];
+    stopTrace();
+    remember();
+    show.surfaces.push(s);
+    selected = s.id; handle = null; touch(s);
+    changed(true);
+    status(`${s.name} added (${pts.length} points) on top of everything, so no light lands on that prop. Rename it after the prop and drag points to refine. Trace a finger-width outside the edge: light spills a little past where you click.`);
+  }
+  function traceAdd(x, y) {
+    const last = trace.pts[trace.pts.length - 1];
+    if (last && Math.hypot(last[0] - x, last[1] - y) < 2 * cssToOut()) return;
+    trace.pts.push([x, y]); trace.rev++;
   }
 
   /* ── Pointer editing on the output ──────────────────────────── */
@@ -342,6 +401,15 @@ function start(root) {
   let drag = null;
   els.overlay.addEventListener('pointerdown', (e) => {
     $('#pm-first-map').hidden = true;
+    if (trace) {
+      if (e.button !== 0) return;
+      const [x, y] = outPoint(e), first = trace.pts[0];
+      if (first && trace.pts.length >= 3 && Math.hypot(first[0] - x, first[1] - y) < 14 * cssToOut()) { finishTrace(); return; }
+      traceAdd(x, y);
+      trace.drawing = true;
+      els.overlay.setPointerCapture(e.pointerId);
+      return;
+    }
     if (!handlesOn || e.button !== 0) return;
     els.overlay.focus({ preventScroll: true });
     const [x, y] = outPoint(e);
@@ -366,6 +434,14 @@ function start(root) {
     els.overlay.setPointerCapture(e.pointerId);
   });
   els.overlay.addEventListener('pointermove', (e) => {
+    if (trace) {
+      const [x, y] = outPoint(e), first = trace.pts[0];
+      trace.hover = [x, y];
+      trace.nearStart = !!first && trace.pts.length >= 3 && Math.hypot(first[0] - x, first[1] - y) < 14 * cssToOut();
+      // Holding the button down draws freehand: a point every ~10 screen pixels.
+      if (trace.drawing) { const last = trace.pts[trace.pts.length - 1]; if (Math.hypot(last[0] - x, last[1] - y) > 10 * cssToOut()) traceAdd(x, y); }
+      return;
+    }
     if (drag) {
       const [x, y] = outPoint(e);
       if (!drag.moved) { remember(); drag.moved = true; }
@@ -379,10 +455,12 @@ function start(root) {
     const h = handlesOn && s && hitHandle(s, x, y);
     els.overlay.style.cursor = h ? (h.kind === 'move' ? 'move' : 'grab') : 'default';
   });
-  const endDrag = () => { if (drag?.moved) changed(); drag = null; };
+  const endDrag = () => { if (trace) trace.drawing = false; if (drag?.moved) changed(); drag = null; };
   els.overlay.addEventListener('pointerup', endDrag);
   els.overlay.addEventListener('pointercancel', endDrag);
+  els.overlay.addEventListener('pointerleave', () => { if (trace) trace.hover = null; });
   els.overlay.addEventListener('dblclick', (e) => {
+    if (trace) { finishTrace(); return; }
     const s = sel();
     if (!s || s.shape !== 'mask') return;
     const [x, y] = outPoint(e);
@@ -873,6 +951,7 @@ function start(root) {
     const act = b.dataset.act;
     switch (act) {
       case 'quad': case 'triangle': case 'circle': case 'mask': newSurface(act); break;
+      case 'trace': if (trace) { if (trace.pts.length >= 3) finishTrace(); else { stopTrace(); status('Tracing cancelled.'); } } else startTrace(); break;
       case 'undo': restore(undo, redo); break;
       case 'redo': restore(redo, undo); break;
       case 'handles': handlesOn = !handlesOn; b.setAttribute('aria-pressed', String(handlesOn)); break;
@@ -1075,6 +1154,12 @@ function start(root) {
     if ((e.key === ' ' && !onButton) || e.key === 'g' || e.key === 'G') { e.preventDefault(); go(); return; }
     if (e.key === 'b' || e.key === 'B') { toggleBlackout(); return; }
     if (fromProjector) return;
+    if (trace) {
+      if (e.key === 'Enter') { e.preventDefault(); finishTrace(); return; }
+      if (e.key === 'Escape') { e.preventDefault(); stopTrace(); status('Tracing cancelled.'); return; }
+      if (e.key === 'Backspace' || e.key === 'Delete') { e.preventDefault(); trace.pts.pop(); trace.rev++; return; }
+    }
+    if (e.key === 'm' || e.key === 'M') { root.querySelector('[data-act="trace"]').click(); return; }
     if (e.key === 'h' || e.key === 'H') { root.querySelector('[data-act="handles"]').click(); return; }
     if (e.key === 't' || e.key === 'T') { root.querySelector('[data-act="test"]').click(); return; }
     if (t !== els.overlay) return;

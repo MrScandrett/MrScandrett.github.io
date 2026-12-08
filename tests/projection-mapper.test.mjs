@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   homography, applyH, UNIT_SQUARE, baseMapper, isConvexQuad, makeMesh, offsetAt, resizeMesh,
   meshPoints, setMeshPoint, surfacePoint, tessellate, earClip, polygonArea, pointInPolygon,
-  sanitizeShow, fadeProgress, outline,
+  sanitizeShow, fadeProgress, outline, simplifyPath,
 } from '../assets/js/lessons/projection-mapper/warp.mjs';
 
 const near = (a, b, eps = 1e-6) => assert.ok(Math.abs(a - b) < eps, `${a} ≈ ${b}`);
@@ -158,4 +158,16 @@ test('holiday presets and lettering: every cue names a real look, and every sett
     assert.ok(existsSync(new URL(`../assets/fonts/${f.file}`, import.meta.url)), f.file);
   }
   assert.deepEqual(titleLines('Before| Christmas |'), ['Before', 'Christmas']);
+});
+
+test('a traced outline is simplified to at most 64 points and keeps its shape', () => {
+  // A freehand circle of 500 points, plus duplicates from a hand that paused.
+  const pts = [];
+  for (let i = 0; i < 500; i++) { const a = (i / 500) * Math.PI * 2; pts.push([500 + 200 * Math.cos(a), 400 + 150 * Math.sin(a)]); if (i % 50 === 0) pts.push(pts[pts.length - 1]); }
+  const out = simplifyPath(pts, 64, 2);
+  assert.ok(out.length <= 64 && out.length >= 12, `${out.length} points`);
+  const area = Math.abs(polygonArea(out)), full = Math.PI * 200 * 150;
+  assert.ok(area > full * 0.95 && area < full * 1.01, `area ${area} vs ${full}`);
+  assert.ok(earClip(out).length / 3 === out.length - 2, 'the mask still triangulates');
+  assert.deepEqual(simplifyPath([[0, 0], [10, 0], [10, 10]]), [[0, 0], [10, 0], [10, 10]]);
 });

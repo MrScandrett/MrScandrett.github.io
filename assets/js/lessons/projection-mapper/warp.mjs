@@ -383,3 +383,31 @@ export function fadeProgress(elapsed, fade) {
   if (!(fade > 0)) return 1;
   return clamp(elapsed / fade, 0, 1);
 }
+
+/* Traced outlines: drop points closer than `minGap` to their neighbour, then simplify
+ * (Ramer–Douglas–Peucker), loosening the tolerance until at most `maxPoints` remain,
+ * because a show file keeps at most 64 points per mask. */
+export function simplifyPath(points, maxPoints = 64, minGap = 2) {
+  let pts = [];
+  for (const p of points) if (!pts.length || Math.hypot(p[0] - pts[pts.length - 1][0], p[1] - pts[pts.length - 1][1]) >= minGap) pts.push([p[0], p[1]]);
+  if (pts.length <= 3) return pts;
+  const rdp = (list, eps) => {
+    const keep = new Uint8Array(list.length); keep[0] = keep[list.length - 1] = 1;
+    const stack = [[0, list.length - 1]];
+    while (stack.length) {
+      const [a, b] = stack.pop();
+      let best = -1, bestD = eps;
+      for (let i = a + 1; i < b; i++) {
+        const [px, py] = list[i], [ax, ay] = list[a], [bx, by] = list[b];
+        const dx = bx - ax, dy = by - ay, l = Math.hypot(dx, dy) || 1;
+        const d = Math.abs(dy * px - dx * py + bx * ay - by * ax) / l;
+        if (d > bestD) { bestD = d; best = i; }
+      }
+      if (best > 0) { keep[best] = 1; stack.push([a, best], [best, b]); }
+    }
+    return list.filter((_, i) => keep[i]);
+  };
+  let eps = 0.75, out = rdp(pts, eps);
+  while (out.length > maxPoints) { eps *= 1.4; out = rdp(pts, eps); }
+  return out.length >= 3 ? out : pts.slice(0, 3);
+}
