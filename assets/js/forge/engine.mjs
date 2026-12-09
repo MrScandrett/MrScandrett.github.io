@@ -451,5 +451,5 @@ function finish(part, params, settings, rawBodies, built) {
     { label: 'PLA', value: `≈ ${round(grams, grams < 10 ? 1 : 0)} g` },
     { label: 'Print time', value: `≈ ${formatDuration(printMinutes(plastic))}` },
   ];
-  return { bodies, layout, verdicts, stats, notes: built.notes || [], demo: built.demo || null };
+  return { bodies, layout, verdicts, stats, notes: built.notes || [], demo: built.demo || null, cura: built.cura || null };
 }

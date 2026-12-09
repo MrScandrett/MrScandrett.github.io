@@ -22,6 +22,7 @@ globalThis.FidgetRings = createRequire(import.meta.url)('../assets/js/lessons/fi
 /* Parts whose slender posts are known and acceptable, with why. */
 const KNOWN_POSTS = {
   spiral: 'the sleeve\'s fingers above the collar flex by design; the part has its own FINGERS checks',
+  'universal-joint': 'the kit forks\' 2.3 mm prongs were printed and tested; its strengthNote and Cura profile print them solid',
 };
 
 test('slenderPosts finds a thin prong, and ignores walls, rings and stout posts', () => {
@@ -46,8 +47,8 @@ for (const part of PARTS) {
     const r = engine.run(part, resolveParams(part, {}));
     assert.equal(r.error, undefined, r.error);
     const posts = r.bodies.flatMap((b) => (b.posts || []).map((p) => `${b.name}: ${p.width} mm × ${p.height} mm`));
-    const warned = r.verdicts.some((v) => v.tag === 'LAYER DIRECTION');
-    assert.equal(warned, posts.length > 0, 'a LAYER DIRECTION check exactly when posts are found');
+    const warned = r.verdicts.some((v) => v.tag === 'LAYER DIRECTION' || v.tag === 'LAYERS');
+    assert.equal(warned, posts.length > 0, 'a LAYER DIRECTION check (or the part\'s own LAYERS note) exactly when posts are found');
     if (!KNOWN_POSTS[part.id]) assert.deepEqual(posts, []);
   });
 }
@@ -66,10 +67,16 @@ test('separate-piece parts are laid out the way that needs the least support', a
   }
 });
 
-test('universal joint: the fork prongs are no longer slender posts', () => {
+test('universal joint: the kit forks are answered, and stay far stouter than the fork that snapped', () => {
   const part = PARTS.find((p) => p.id === 'universal-joint');
-  const r = engine.run(part, {});
+  const r = engine.run(part, { style: 'kit' });
   const yoke = r.bodies.find((b) => b.name === 'Input yoke');
-  assert.deepEqual(yoke.posts, []);
+  // the first fork broke with 0.8 mm beside the pin hole; this one keeps 1.5 mm there and 2.3 mm through the prong
+  assert.ok(yoke.posts.every((p) => p.width >= 1.5), JSON.stringify(yoke.posts));
+  assert.ok(r.verdicts.some((v) => v.tag === 'LAYERS'), 'the strength note explains the solid print');
+  assert.equal(r.cura.values.infill_sparse_density, 100);
   assert.ok(!r.verdicts.some((v) => v.tone === 'bad'), JSON.stringify(r.verdicts));
+  const pip = engine.run(part, { style: 'pip' });
+  assert.ok(pip.bodies.every((b) => b.posts.length === 0), 'lying on its side, the print-in-place forks have no upright posts');
+  assert.ok(!pip.verdicts.some((v) => v.tone === 'bad' || v.tag === 'NEEDS SUPPORTS'), JSON.stringify(pip.verdicts));
 });

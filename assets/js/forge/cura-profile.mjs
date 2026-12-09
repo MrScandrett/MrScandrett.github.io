@@ -20,6 +20,10 @@
  * designed clearances survive, and gentler cooling when the part has slender
  * upright posts (so their layers fuse). Temperatures and speeds stay with the
  * printer's material profile, where they are safe for that machine.
+ *
+ * A part that has been printed and tuned (the universal joint) may return
+ * build(...).cura = { values, reason }: those values win over the ones worked out
+ * here, except layer height (always Forge's) and supports (always the print checks').
  */
 
 import { writeZip } from '../fab-io.mjs';
@@ -121,6 +125,13 @@ export function curaSettings({ result, settings, group }) {
     reasons.push(`Fan at 40% and a 5 s minimum layer time: ${posts.map((b) => b.name).join(' and ')} has thin upright posts whose tiny layers would otherwise cool before the next one bonds. Printing about 10 °C hotter than your material's default helps too (set that in Cura).`);
   }
   reasons.push('All parts printed together, one layer at a time (one-at-a-time can drive the print head into finished parts).');
+
+  if (result.cura?.values) {
+    const { layer_height: _l, layer_height_0: _l0, support_enable: _s, ...tuned } = result.cura.values;
+    Object.assign(values, tuned);
+    if (values.adhesion_type === 'brim') { delete values.skirt_line_count; values.brim_location ??= 'outside'; }
+    if (result.cura.reason) reasons.push(result.cura.reason);
+  }
 
   return { values, reasons };
 }

@@ -757,41 +757,147 @@ const technicBeam = {
   },
 };
 
+/* ── universal joint ─────────────────────────────────────────────────────
+ * Two forks (yokes) on Technic cross axles, joined by a cross-shaped spider so the drive turns a corner.
+ * Two ways to print it, both tested on a MakerBot Sketch Large:
+ *   kit — upright yokes, a hub and loose pegs. The pegs press into the hub (0.05 mm a side) and turn in
+ *         the yoke (0.1 mm a side). Teardrop holes print round-bottomed with no supports, and the 2.3 mm
+ *         prongs are full height so the pin hole, not a layer line, is their thinnest point.
+ *   pip — print in place: the whole joint lies on its side, turned 45° about its axis so the forks, pins
+ *         and cross holes all lean 45° and nothing needs support; the spider prints captured in the forks.
+ * Everything is built "assembled" with the spider at the origin, the input yoke below (pins along x) and
+ * the output yoke above (pins along y); the demo moves those same solids. */
+const UJ = { socketR: 5.3, socketH: 10, inner: 2.95, outer: 5.25, ear: 2.85, pinR: 1.25,
+  hubR: 2.65, hubH: 4.8, core: 1.4, peg: 3.55, pegFlat: 1.1, ball: 1.7, pipPin: 4.85, pipFlat: 5 };
+
+/* A teardrop (point up) in the (across, up) plane: circle r, sides to an apex `tip` above the centre,
+   cut flat at `cap` when that is lower. */
+function teardrop(CS, r, tip, cap = tip) {
+  const pts = Array.from({ length: 48 }, (_, i) => [r * Math.cos((2 * Math.PI * i) / 48), r * Math.sin((2 * Math.PI * i) / 48)]);
+  let s = CS.ofPolygons([[...pts.slice(0, 13), [0, tip], ...pts.slice(13)]]).hull();
+  if (cap < tip) s = s.intersect(CS.ofPolygons([[[-r - 1, -r - 1], [r + 1, -r - 1], [r + 1, cap], [-r - 1, cap]]]));
+  return s;
+}
+/* Extrude an (across, up) section `len` along x, starting at x = 0: across → y, up → z. */
+const alongX = (section, len) => section.extrude(len).rotate([90, 0, 0]).rotate([0, 0, 90]);
+
+/* One fork, socket down, pin axis along x through the origin. */
+function ujYoke(ctx, { pivot, hole }) {
+  const { Manifold: M, CrossSection: CS } = ctx;
+  const base = -pivot - UJ.socketH;
+  const profile = CS.hull([CS.circle(UJ.ear, 64), CS.square([2 * UJ.ear, 0.01], true).translate([0, -pivot])]);
+  const ear = alongX(profile, UJ.outer - UJ.inner).translate([UJ.inner, 0, 0]);
+  const ears = M.union([ear, ear.rotate([0, 0, 180])]).intersect(M.cylinder(pivot + UJ.ear + 2, UJ.socketR, UJ.socketR, 96).translate([0, 0, -pivot - 1]));
+  const bore = alongX(hole, 2 * UJ.outer + 2).translate([-UJ.outer - 1, 0, 0]);
+  return M.union([M.cylinder(UJ.socketH, UJ.socketR, UJ.socketR, 96).translate([0, 0, base]), ears])
+    .subtract(crossHoleSolid(ctx, UJ.socketH).translate([0, 0, base])).subtract(bore);
+}
+
+/* Cardan kinematics. The input turns θ about z; the output's axis is tilted β about x. The output turns φ with
+   tan φ = cos β · tan θ, and the spider is turned ψ about the input's pin then θ about z. Degrees in and out. */
+export function cardanAngles(thetaDeg, betaDeg) {
+  const t = thetaDeg / DEG, b = betaDeg / DEG;
+  const phi = Math.atan2(Math.cos(b) * Math.sin(t), Math.cos(t)) * DEG;
+  const psi = Math.atan2(Math.cos(t) * Math.sin(b), Math.cos(b)) * DEG;
+  return { phi: thetaDeg - (((thetaDeg - phi) % 360 + 540) % 360 - 180), psi };
+}
+
 const universalJoint = {
-  id: 'universal-joint', name: 'Universal joint axle', group: 'Drives', lesson: LESSON,
-  blurb: 'Join two Technic cross axles at an angle. Print two forked sockets and a four-pin spider, then snap them together.',
-  params: [],
-  build(ctx) {
-    const { Manifold: M } = ctx;
-    // The fork prongs print upright, so layers stack across them and they break between
-    // layers (the first version's 1.5 mm prongs, 0.8 mm beside the pin hole, snapped).
-    // Prongs are 2.6 mm thick with 2.4 mm of plastic round the pin and a fillet at the root,
-    // so engine.mjs's slender-post check passes; the socket widens to carry them.
-    const pivotZ = 14;
-    const pinRadius = 1.25;
-    const inner = 2.65, prong = 2.6, boss = 3.8, socketR = 5.3;
-    const bearing = M.cylinder(12, pinRadius + ctx.settings.clearance / 2,
-      pinRadius + ctx.settings.clearance / 2, 48).rotate([0, 90, 0]).translate([-6, 0, pivotZ]);
-    const ear = M.union([
-      M.hull([
-        M.cube([prong, 2 * boss, 1]).translate([inner, -boss, 7]),
-        M.cylinder(prong, boss, boss, 64).rotate([0, 90, 0]).translate([inner, 0, pivotZ]),
-      ]),
-      // root fillet: a 1 mm chamfer on the inside face where the prong meets the socket
-      M.hull([M.cube([prong, 2 * boss, 0.01]).translate([inner, -boss, 9.5]), M.cube([prong + 1, 2 * boss, 1]).translate([inner - 1, -boss, 7])]),
-    ]);
-    const yoke = M.union([M.cylinder(8, socketR, socketR, 64), ear, ear.rotate([0, 0, 180])])
-      .subtract(crossHoleSolid(ctx, 8)).subtract(bearing);
-    const reach = 2 * (inner + prong - 0.4);   // pin tips stop 0.4 mm inside the prong's outer face
-    const journal = M.cylinder(reach, pinRadius, pinRadius, 48).rotate([0, 90, 0]).translate([-reach / 2, 0, 0]);
-    // A small flat under all four journals gives the spider a continuous first layer.
-    const spider = M.union([M.cylinder(2.2, 2.3, 2.3, 48).translate([0, 0, -1.1]), journal,
-      journal.rotate([0, 0, 90])]).intersect(M.cube([reach, reach, 4]).translate([-reach / 2, -reach / 2, -1]));
+  id: 'universal-joint', name: 'Universal joint (Technic axles)', group: 'Drives', lesson: LESSON,
+  blurb: 'Join two Technic cross axles at an angle, so the drive bends round a corner. Print it as a kit (two forks, a hub and pegs) or in one piece that comes off the bed already moving.',
+  params: [
+    { id: 'style', label: 'How it prints', type: 'select', default: 'kit', options: [
+      { value: 'kit', label: 'Kit: forks, hub and pegs to press together' },
+      { value: 'pip', label: 'Print in place: one piece on its side' }],
+    help: 'The kit is the strongest and easiest to print well. Print in place needs no assembly, but the spider prints captured with only a 0.35 mm gap, so first-layer squish can weld it.' },
+    { id: 'bend', label: 'Demo bend', type: 'range', min: 0, max: 30, step: 1, default: 25, unit: '°', help: 'How far the axles bend when you press Demonstrate. The output speeds up and slows down twice a turn, more the further it bends.' },
+  ],
+  build(ctx, p) {
+    const { Manifold: M, CrossSection: CS } = ctx;
+    const c = ctx.settings.clearance;
+    const beta = p.bend;
+    const turn = (u) => cardanAngles(360 * u, beta);
+    const swing = Math.atan(1 / Math.cos(beta / DEG)) * DEG - 45;    // biggest lead/lag of the output, degrees
+    const speed = `At ${beta}° the output runs up to ${round(100 * (1 / Math.cos(beta / DEG) - 1), 0)}% fast and ${round(100 * (1 - Math.cos(beta / DEG)), 0)}% slow, twice each turn, and leads or lags the input by up to ${round(swing, 1)}°. Two joints in a row, with their inner forks lined up, cancel it out.`;
+
+    if (p.style === 'pip') {
+      const holeR = UJ.pinR + c + 0.05;
+      const yoke = ujYoke(ctx, { pivot: 6, hole: CS.circle(holeR, 48) });
+      const pin = M.hull([M.cylinder(2 * UJ.pipPin - 0.6, UJ.pinR, UJ.pinR, 48, true), M.cylinder(2 * UJ.pipPin, UJ.pinR - 0.3, UJ.pinR - 0.3, 48, true)]);
+      const spider = M.union([M.sphere(UJ.ball, 48), pin.rotate([0, 90, 0]), pin.rotate([90, 0, 0])]);
+      // lie it down: axis along x, forks and pins leaning 45°, then shave the sockets flat top and bottom
+      const toBed = (m) => m.rotate([0, 0, 45]).rotate([0, 90, 0]).translate([0, 0, UJ.pipFlat]);
+      const slab = M.cube([60, 60, 2 * UJ.pipFlat]).translate([-30, -30, 0]);
+      const bodies = [
+        { name: 'Input yoke', manifold: toBed(yoke).intersect(slab) },
+        { name: 'Output yoke', manifold: toBed(yoke.rotate([0, 0, 90]).rotate([180, 0, 0])).intersect(slab) },
+        { name: 'Spider', manifold: toBed(spider) },
+      ];
+      const undo = [['t', 0, 0, -UJ.pipFlat], ['y', -90], ['z', -45]], redo = [['z', 45], ['y', 90], ['t', 0, 0, UJ.pipFlat]];
+      return {
+        layout: 'nested', bodies,
+        verdicts: [
+          { tone: 'info', tag: 'FREE IT', text: `Prints as one moving joint: the spider's pins sit in ${round(2 * holeR, 2)} mm holes with ${round(holeR - UJ.pinR, 2)} mm all round. When it comes off the bed, hold one fork and work the other through every angle until it turns freely. A stuck one usually means the first layer was squashed: raise Clearance or level the bed.` },
+          { tone: 'info', tag: 'SPEED', text: speed },
+        ],
+        cura: { reason: 'Tuned on a Sketch Large: solid (100% infill, 4 walls), slow outer walls, bridging on for the spider, and the first layer pulled in 0.1 mm so it cannot weld to the forks. Slice at 0.15 mm layers (set Layer in Forge).',
+          values: { adhesion_type: 'brim', brim_width: 4, wall_line_count: 4, top_bottom_thickness: 1.2, infill_sparse_density: 100, infill_overlap: 10,
+            speed_print: 45, speed_wall_0: 25, speed_wall_x: 35, speed_layer_0: 20, cool_min_layer_time: 10, cool_min_speed: 10, xy_offset_layer_0: -0.1,
+            bridge_settings_enabled: true, bridge_fan_speed: 100, bridge_skin_speed: 25, z_seam_type: 'back', optimize_wall_printing_order: true,
+            meshfix_maximum_deviation: 0.02, meshfix_maximum_resolution: 0.1 } },
+        demo: {
+          mode: 'spin', input: 'Turn the input axle', note: speed, tolerance: 0.5,
+          pose: (u) => {
+            const { phi, psi } = turn(u);
+            return [[...undo, ['z', 360 * u], ...redo], [...undo, ['z', phi], ['x', beta], ...redo], [...undo, ['x', psi], ['z', 360 * u], ...redo]];
+          },
+        },
+        stats: [{ label: 'Pivot to axle socket', value: '6 mm' }, { label: 'Straight length', value: `${2 * (6 + UJ.socketH)} mm` }, { label: 'Pin hole', value: `${round(2 * holeR, 2)} mm` }],
+      };
+    }
+
+    // kit
+    const yokeHoleR = UJ.pinR + c / 3, socketR = UJ.pinR + c / 6, pivot = 15.75 - UJ.socketH;
+    const yoke = ujYoke(ctx, { pivot, hole: teardrop(CS, yokeHoleR, 1.63 * yokeHoleR) });
+    const socket = alongX(teardrop(CS, socketR, Math.SQRT2 * socketR, socketR + 0.35), UJ.hubR + 1 - UJ.core).translate([UJ.core, 0, 0]);
+    const hub = M.cylinder(UJ.hubH, UJ.hubR, UJ.hubR, 96, true).subtract(M.union([0, 90, 180, 270].map((a) => socket.rotate([0, 0, a]))));
+    const ch = 0.25;
+    const rod = M.hull([M.cylinder(UJ.peg - 2 * ch, UJ.pinR, UJ.pinR, 48, true), M.cylinder(UJ.peg, UJ.pinR - ch, UJ.pinR - ch, 48, true)]).rotate([0, 90, 0])
+      .intersect(M.cube([UJ.peg + 1, 2 * UJ.pinR + 1, 2 * UJ.pegFlat], true));
+    const peg = rod.translate([UJ.core + UJ.peg / 2, 0, 0]);
+    const pegs = [0, 90, 180, 270].map((a) => peg.rotate([0, 0, a]));
+    const spare = rod.translate([UJ.socketR + 5, 0, -pivot - UJ.socketH + UJ.pegFlat]);
+    const bodies = [
+      { name: 'Input yoke', manifold: yoke },
+      { name: 'Output yoke', manifold: yoke.rotate([0, 0, 90]) },
+      { name: 'Hub', manifold: hub },
+      ...pegs.map((m, i) => ({ name: `Peg ${i + 1}`, manifold: m })),
+      { name: 'Spare peg', manifold: spare },
+    ];
+    const verdicts = [
+      { tone: 'info', tag: 'ASSEMBLY', text: 'Push two pegs into opposite hub holes through the first fork\'s eyes (a drop of glue in the hub hole keeps them for good). Turn the second fork a quarter turn and fit it over the two free holes the same way. Press an axle into each socket. It should flop freely through every angle; if a peg is tight in its fork, roll it between finger and thumb on fine sandpaper.' },
+      { tone: 'info', tag: 'SPEED', text: speed },
+    ];
+    if (c < 0.2) verdicts.push({ tone: 'warn', tag: 'TIGHT', text: `With ${c} mm clearance the pegs have only ${round(c / 3, 2)} mm round them in the forks. Most printers need 0.3 mm.` });
     return {
-      bodies: [{ name: 'Input yoke', manifold: yoke }, { name: 'Output yoke', manifold: yoke.rotate([0, 0, 90]) },
-        { name: 'Pivot spider', manifold: spider }],
-      verdicts: [{ tone: 'info', tag: 'ASSEMBLY', text: 'Seat one pair of opposite spider pins in the first fork. Turn the second fork a quarter turn and ease it over the free pins. Insert an axle into each socket up to the base of the fork. Turn by hand to check for binding.' }],
-      stats: [{ label: 'Socket length', value: '8 mm' }, { label: 'Straight assembled length', value: '28 mm' }],
+      bodies, verdicts,
+      // engine.mjs counts the prongs (2.3 mm thick, 1.5 mm each side of the pin hole) as upright posts; this design was
+      // printed and tested that way, and its Cura profile is what makes them strong
+      strengthNote: 'The fork prongs stand upright, 2.3 mm thick and 1.5 mm each side of the pin hole, so layers stack across them. They hold because this part\'s Cura profile prints them solid: 5 walls fill each prong, 100% infill, and slow outer walls with a 12 s minimum layer time so every layer bonds across its whole width. Slice with that profile; a hollow everyday profile can let a prong snap at a layer line.',
+      cura: { reason: 'Tuned on a Sketch Large: solid (100% infill, 5 walls) so the forks and pegs are as strong as PLA gets, slow outer walls, a 4 mm brim for the small pegs, and the first layer pulled in 0.1 mm. Slice at 0.15 mm layers (set Layer in Forge).',
+        values: { adhesion_type: 'brim', brim_width: 4, wall_line_count: 5, top_bottom_thickness: 1.2, infill_sparse_density: 100, infill_overlap: 10,
+          speed_print: 40, speed_wall_0: 22, speed_wall_x: 30, speed_layer_0: 20, cool_min_layer_time: 12, cool_min_speed: 10, xy_offset_layer_0: -0.1,
+          z_seam_type: 'back', optimize_wall_printing_order: true, meshfix_maximum_deviation: 0.02, meshfix_maximum_resolution: 0.05 } },
+      demo: {
+        mode: 'spin', input: 'Turn the input axle', note: speed, tolerance: 0.5,
+        pose: (u) => {
+          const { phi, psi } = turn(u);
+          const spider = [['x', psi], ['z', 360 * u]];
+          return [[['z', 360 * u]], [['x', 180], ['z', phi], ['x', beta]], spider, spider, spider, spider, spider, []];
+        },
+      },
+      stats: [{ label: 'Pivot to axle socket', value: `${round(pivot, 2)} mm` }, { label: 'Straight length', value: `${round(2 * (pivot + UJ.socketH), 1)} mm` },
+        { label: 'Peg in fork / hub', value: `${round(2 * yokeHoleR, 2)} / ${round(2 * socketR, 2)} mm holes, ${2 * UJ.pinR} mm pegs` }],
     };
   },
 };

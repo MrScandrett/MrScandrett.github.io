@@ -13,7 +13,7 @@ const font = JSON.parse(await readFile(new URL('../assets/vendor/fonts/droid-san
 const engine = await createEngine(Module, { font });
 globalThis.FidgetRings = createRequire(import.meta.url)('../assets/js/lessons/fidget-rings.js');
 
-const MOVING = ['rolling-tool', 'wheel-axle', 'bobble-head', 'captured', 'spinner', 'hinge', 'rings', 'gears', 'gear-train', 'helical', 'bevel', 'worm', 'planetary', 'rack', 'cycloidal', 'leadscrew', 'spiral'];
+const MOVING = ['rolling-tool', 'wheel-axle', 'bobble-head', 'captured', 'spinner', 'hinge', 'rings', 'gears', 'gear-train', 'helical', 'bevel', 'worm', 'planetary', 'rack', 'cycloidal', 'leadscrew', 'spiral', 'universal-joint'];
 
 test('every part with moving pieces has a demo with one pose per body', () => {
   for (const id of MOVING) {
@@ -49,6 +49,21 @@ test('drive gears still mesh at the ends of their ranges', () => {
     const r = engine.demoCheck(partById(id), p, {}, 8);
     assert.equal(r.worst, null, `${id} ${JSON.stringify(p)}: ${r.worst && `${r.worst.a} × ${r.worst.b} ${r.worst.volume.toFixed(2)} mm³`}`);
   }
+});
+
+test('universal joint: both styles turn through a full bend without binding, and the output follows Cardan\'s law', async () => {
+  const { cardanAngles } = await import('../assets/js/forge/drive-parts.mjs');
+  for (const style of ['kit', 'pip']) {
+    for (const bend of [0, 30]) {
+      const r = engine.demoCheck(partById('universal-joint'), { style, bend }, {}, 16);
+      assert.equal(r.worst, null, `${style} at ${bend}°: ${r.worst && `${r.worst.a} hits ${r.worst.b}`}`);
+    }
+  }
+  // straight through, the output keeps pace; bent 30°, at 45° in it is behind by tan φ = cos β · tan θ and catches up at 90°
+  assert.ok(Math.abs(cardanAngles(37, 0).phi - 37) < 1e-9);
+  assert.ok(Math.abs(cardanAngles(45, 30).phi - (Math.atan(Math.cos(Math.PI / 6)) * 180) / Math.PI) < 1e-9);
+  assert.ok(Math.abs(cardanAngles(90, 30).phi - 90) < 1e-9);
+  assert.ok(Math.abs(cardanAngles(350, 30).phi - 350) < 5, 'the output angle stays continuous past a full turn');
 });
 
 test('the check catches a design that binds', () => {

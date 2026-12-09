@@ -76,3 +76,17 @@ test('rolling creature: prints on its back, and stands on all four wheels with i
     });
   }
 });
+
+test('universal joint, print in place: forks and spider are separate single solids at every bend', () => {
+  const part = PARTS.find((p) => p.id === 'universal-joint');
+  for (const bend of [0, 30]) {
+    withSolids(part, { ...resolveParams(part, {}), style: 'pip', bend }, (solids, built) => {
+      assert.equal(built.layout, 'nested');
+      solids.forEach((m, i) => assert.equal(m.decompose().length, 1, `${built.bodies[i].name} is in several pieces`));
+      for (let i = 0; i < solids.length; i++) for (let j = i + 1; j < solids.length; j++) {
+        const v = solids[i].intersect(solids[j]).volume();
+        assert.ok(v < 1e-3, `${built.bodies[i].name} and ${built.bodies[j].name} overlap by ${v.toFixed(2)} mm³`);
+      }
+    });
+  }
+});

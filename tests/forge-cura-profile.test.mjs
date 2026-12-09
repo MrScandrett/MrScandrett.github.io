@@ -20,6 +20,11 @@ const KNOWN = {
   brim_location: ['outside', 'inside', 'everywhere'], skirt_line_count: 'int', print_sequence: ['all_at_once', 'one_at_a_time'],
   magic_spiralize: 'bool', xy_offset: 'float', xy_offset_layer_0: 'float', retraction_enable: 'bool', cool_fan_enabled: 'bool',
   cool_fan_speed: 'float', cool_min_layer_time: 'float',
+  // a tuned part's own settings (build(...).cura), e.g. the universal joint's
+  infill_overlap: 'float', speed_print: 'float', speed_wall_0: 'float', speed_wall_x: 'float', speed_layer_0: 'float',
+  cool_min_speed: 'float', z_seam_type: ['back', 'shortest', 'random', 'sharpest_corner'], optimize_wall_printing_order: 'bool',
+  meshfix_maximum_deviation: 'float', meshfix_maximum_resolution: 'float', bridge_settings_enabled: 'bool',
+  bridge_fan_speed: 'float', bridge_skin_speed: 'float',
 };
 
 /* Reads the stored (uncompressed) ZIP writeZip makes. */
