@@ -35,6 +35,14 @@ Retrieved 2026-09-06. These are authentic published NASA photographs, engineerin
 - JPL educational reuse policy above; source-served 2048px image. No alteration to the astronomical image. The activity overlays opaque tiles, revealing portions as a teaching interaction; the complete image remains available by link. Aspect ratio is preserved.
 - This is **not Roman data**, does not reproduce Roman's wavelength coverage or angular footprint, and is not a new observation when the user clicks an exposure button.
 
-## Why the activity does not use Roman science images yet
+### first-carina.jpg, first-lmc.jpg, first-fornax-a.jpg, first-abell-3128.jpg, first-milky-way-core.jpg, first-orion.jpg
+- Retrieved 2026-12-09. **Real Roman observations** (Wide Field Instrument, near-infrared mapped to visible colours) from NASA's first-image release, December 7, 2026 (release 26-101).
+- Credit: **NASA, STScI, Caltech/IPAC** (Abell 3128: NASA, Caltech/IPAC, STScI), with the image-processing names given in each lesson caption.
+- [Source: NASA Releases First Images From Nancy Grace Roman Space Telescope](https://www.nasa.gov/news-release/nasa-releases-first-images-from-nancy-grace-roman-space-telescope/). Exact URLs in downloads.json.
+- Reuse: NASA media guidelines above. STScI and Caltech/IPAC produced these under NASA contract; no copyright or reuse restriction appears on the release. Source-served 1536 × 864 crops (NASA's own 16:9 crops of the full mosaics), re-saved as JPEG quality 84, no other changes.
+- The seventh release item (Beta Carinae coronagraph video) is linked, not copied.
+- News coverage cited in the lesson: Glanze Patrick, "NASA Reveals First Images From Nancy Grace Roman Space Telescope, Offering New Views of the Universe," Science Times, December 8, 2026. Its text is cited, not reproduced; no images were taken from it.
 
-The [NASA launch release](https://www.nasa.gov/news-release/nasas-dark-universe-seeking-nancy-grace-roman-space-telescope-launches/) anticipates Roman's first images by early 2027. No verified released Roman sky observation was located as of this retrieval. The lesson prominently labels the Spitzer substitute. A future replacement must verify the original observing telescope, release provenance, credits, and reuse terms; do not relabel a simulation or another telescope's image as Roman data.
+## Why the survey activity still uses the Spitzer image
+
+The September 2026 version of this lesson predates Roman's first images. The survey activity keeps the clearly labelled Spitzer substitute because its tiles are tuned to that image; the real Roman images now sit in the "First light" section. A future swap must verify the original observing telescope, release provenance, credits, and reuse terms; do not relabel a simulation or another telescope's image as Roman data.

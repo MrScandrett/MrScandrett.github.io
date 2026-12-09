@@ -74,7 +74,7 @@
     if (cap) {
       var clone = cap.cloneNode(true);
       clone.querySelectorAll('[class*="kind"],[class*="credit"]').forEach(function (n) { n.remove(); });
-      clone.querySelectorAll('strong').forEach(function (n) { n.textContent = n.textContent + '. '; });
+      clone.querySelectorAll('strong').forEach(function (n) { var t = n.textContent.replace(/\s+$/, ''); n.textContent = t + (/[.!?:;]$/.test(t) ? ' ' : '. '); });
       text = clone.textContent.trim();
     }
     if (thumb && thumb.alt && !text) text = thumb.alt;
