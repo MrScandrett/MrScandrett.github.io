@@ -2,7 +2,7 @@
 
 Status: **draft-for-review**
 
-This metadata-only draft organizes 546 public lessons and classifies 17 supporting pages. It does not alter lesson HTML, simulations, or existing lesson artwork.
+This metadata-only draft organizes 547 public lessons and classifies 17 supporting pages. It does not alter lesson HTML, simulations, or existing lesson artwork.
 
 ## Organizing Principles
 
@@ -639,7 +639,7 @@ Theme: **Computing & Digital Creation** · Accent: `#7046b3` · Secondary: `#087
 
 # Volume VI — Visual Design, Communication & Human Systems
 
-Theme: **Arts, Communication & Society** · Accent: `#8a3f55` · Secondary: `#a3782f` · 152 lessons
+Theme: **Arts, Communication & Society** · Accent: `#8a3f55` · Secondary: `#a3782f` · 153 lessons
 
 ## Visual Art & Design (DES)
 
@@ -785,16 +785,17 @@ Theme: **Arts, Communication & Society** · Accent: `#8a3f55` · Secondary: `#a3
 - **SYS-20** — Social Media Algorithms
 - **SYS-21** — The Frankfurt School & the Culture Industry
 - **SYS-22** — The 10-80-10 Productivity Process
-- **SYS-23** — The Psychology of Polymaths
-- **SYS-24** — The Nobel Prize — Ideas That Changed the World
+- **SYS-23** — Practice: How to Get Good at Anything
+- **SYS-24** — The Psychology of Polymaths
+- **SYS-25** — The Nobel Prize — Ideas That Changed the World
 
 ### 50 States: Land, Water & People
 
-- **SYS-25** — Florida: Land, Water & People
+- **SYS-26** — Florida: Land, Water & People
 
 ### American History
 
-- **SYS-26** — Thanksgiving
+- **SYS-27** — Thanksgiving
 
 ## Bible Story, Theology & Christian Formation (BIB)
 

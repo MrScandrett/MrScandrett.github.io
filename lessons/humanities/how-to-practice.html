@@ -1,0 +1,569 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Practice: How to Get Good at Anything · Mr. Scandrett's ClassroomOS</title>
+  <link rel="icon" type="image/svg+xml" href="../../assets/images/favicon.svg" />
+  <meta name="description" content="What Malcolm Gladwell's Outliers gets right and wrong about the 10,000-hour rule, and the learning science of practice: deliberate practice, retrieval, spacing, interleaving, sleep and feedback, with a practice planner for any skill." />
+  <link rel="stylesheet" href="../../assets/css/classroom-home.css" />
+  <link rel="stylesheet" href="../../assets/css/lesson-layout.css" />
+  <link rel="stylesheet" href="../../assets/css/lessons/figure-lesson.css" />
+  <style>
+    :root { --fl-accent: #059669; --fl-accent-2: #2563eb; --fl-ink: #10261d; }
+
+    .pr-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.6rem; margin: 0.8rem 0; }
+    .pr-stat { border: 1px solid var(--line, #d2d2d7); border-radius: 12px; padding: 0.65rem 0.8rem; background: var(--surface-elevated, #fff); }
+    .pr-stat strong { display: block; font-size: 1.35rem; line-height: 1.1; color: var(--fl-accent, #059669); font-variant-numeric: tabular-nums; }
+    .pr-stat span { display: block; font-size: 0.76rem; line-height: 1.45; color: var(--text-secondary, #3f4f65); margin-top: 0.2rem; }
+
+    .pr-claims { display: grid; gap: 0.7rem; margin: 0.8rem 0; }
+    .pr-claim { border: 1px solid var(--line, #d2d2d7); border-radius: 12px; padding: 0.8rem 0.95rem; background: var(--surface-elevated, #fff); }
+    .pr-claim h3 { margin: 0 0 0.35rem !important; }
+    .pr-claim .pr-verdict { margin: 0.45rem 0 0; padding-top: 0.45rem; border-top: 1px dashed var(--line, #d2d2d7); font-size: 0.82rem; }
+    .pr-verdict b { color: var(--fl-accent-2, #2563eb); }
+
+    .pr-bars { display: grid; gap: 0.35rem; margin: 0.8rem 0; }
+    .pr-bar-row { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr) 3rem; gap: 0.5rem; align-items: center; font-size: 0.8rem; }
+    .pr-bar-track { height: 0.85rem; border-radius: 999px; background: color-mix(in srgb, var(--fl-accent-2, #2563eb) 12%, transparent); overflow: hidden; }
+    .pr-bar-fill { height: 100%; border-radius: 999px; background: var(--fl-accent-2, #2563eb); }
+    .pr-bar-row b { text-align: right; font-variant-numeric: tabular-nums; }
+
+    .pr-zones { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; margin: 0.8rem 0; }
+    .pr-zone { border-radius: 12px; padding: 0.7rem 0.8rem; font-size: 0.8rem; line-height: 1.5; border: 1px solid var(--line, #d2d2d7); }
+    .pr-zone strong { display: block; font-size: 0.9rem; margin-bottom: 0.2rem; }
+    .pr-zone.comfort { background: color-mix(in srgb, #2563eb 8%, transparent); }
+    .pr-zone.learning { background: color-mix(in srgb, #059669 14%, transparent); border-color: #059669; }
+    .pr-zone.panic { background: color-mix(in srgb, #dc2626 8%, transparent); }
+
+    .pr-tools { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.7rem; margin-top: 0.8rem; }
+    .pr-tool { border: 1px solid var(--line, #d2d2d7); border-radius: 12px; padding: 0.8rem 0.95rem; background: var(--surface-elevated, #fff); }
+    .pr-tool h3 { margin: 0 0 0.3rem !important; font-size: 0.95rem !important; }
+    .pr-tool p { font-size: 0.82rem !important; }
+    .pr-tool .pr-do { font-weight: 700; color: var(--text, #1d1d1f) !important; }
+
+    .pr-hours-row { display: flex; flex-wrap: wrap; gap: 0.6rem 1.4rem; align-items: flex-end; font-size: 0.84rem; }
+    .pr-hours-row label { display: grid; gap: 0.2rem; min-width: 12rem; }
+    .pr-hours-track { height: 0.7rem; border-radius: 999px; background: color-mix(in srgb, var(--fl-accent, #059669) 14%, transparent); overflow: hidden; margin-top: 0.6rem; }
+    .pr-hours-track div { height: 100%; background: var(--fl-accent, #059669); transition: width 0.2s; }
+    .pr-hours-scale { display: flex; justify-content: space-between; font-size: 0.7rem; color: var(--text-muted, #64748b); margin-top: 0.15rem; }
+
+    .pr-planner { border: 1px solid var(--line, #d2d2d7); border-radius: 14px; padding: 1rem; margin-top: 0.9rem; background: color-mix(in srgb, var(--fl-accent, #059669) 5%, transparent); display: grid; gap: 0.75rem; }
+    .pr-planner-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
+    .pr-planner label { display: grid; gap: 0.28rem; font-size: 0.82rem; font-weight: 700; color: var(--text, #1d1d1f); }
+    .pr-planner select, .pr-planner input, .pr-planner textarea, .pr-reflect textarea { width: 100%; box-sizing: border-box; border: 1px solid var(--line, #d2d2d7); border-radius: 8px; padding: 0.45rem 0.65rem; font: inherit; background: var(--surface-elevated, #fff); color: var(--text, #1d1d1f); }
+    .pr-plan-blocks { margin: 0; padding-left: 1.3rem; display: grid; gap: 0.55rem; }
+    .pr-plan-blocks p { margin: 0 !important; font-size: 0.84rem !important; }
+    .pr-plan-head strong { color: var(--text, #1d1d1f); }
+    .pr-plan-time { font-weight: 700; color: var(--fl-accent, #059669); font-variant-numeric: tabular-nums; }
+    .pr-plan-why { display: inline-block; white-space: nowrap; font-size: 0.72rem; padding: 0.08rem 0.45rem; border-radius: 999px; border: 1px solid var(--line, #d2d2d7); color: var(--text-secondary, #3f4f65); }
+    .pr-plan-links { font-size: 0.82rem !important; margin-top: 0.7rem !important; }
+
+    .pr-map { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 0.7rem; margin-top: 0.8rem; }
+    .pr-map-group { border: 1px solid var(--line, #d2d2d7); border-radius: 12px; padding: 0.75rem 0.9rem; background: var(--surface-elevated, #fff); }
+    .pr-map-group h3 { margin: 0 0 0.4rem !important; font-size: 0.92rem !important; }
+    .pr-map-group ul { margin: 0; padding-left: 1.05rem; font-size: 0.8rem; line-height: 1.55; display: grid; gap: 0.25rem; }
+    .pr-map-group li span { color: var(--text-muted, #64748b); }
+
+    .pr-reflect { display: grid; gap: 0.7rem; margin-top: 0.8rem; }
+    .pr-reflect label { display: grid; gap: 0.3rem; font-size: 0.84rem; font-weight: 700; color: var(--text, #1d1d1f); }
+
+    #pr-memory-lab canvas { cursor: crosshair; }
+
+    @media (max-width: 640px) {
+      .pr-tools, .pr-planner-grid, .pr-zones { grid-template-columns: minmax(0, 1fr); }
+      .pr-bar-row { grid-template-columns: 6rem minmax(0, 1fr) 2.6rem; }
+    }
+    @media print {
+      .pr-tools { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+      #pr-memory-lab .fl-lab-buttons { display: none; }
+    }
+  </style>
+</head>
+<body class="theme-liquid-woodland theme-steam">
+  <a class="skip-link" href="#main-content">Skip to content</a>
+<div class="ll-viewport">
+
+  <header class="site-header">
+    <div class="nav-wrap">
+      <a class="brand" href="../../index.html">Mr. Scandrett's ClassroomOS</a>
+      <nav class="site-nav" aria-label="Primary">
+        <ul>
+          <li><a href="../../index.html">Home</a></li>
+          <li><a href="../../steam-lessons.html" aria-current="page">Lessons</a></li>
+          <li><a href="../../paths.html">Paths</a></li>
+          <li><a href="../../showcase.html">Showcase</a></li>
+          <li><a href="../../applications.html">Apps</a></li>
+          <li><a href="../../library.html">Library</a></li>
+          <li><a href="../../about.html">About</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <div class="ll-stage">
+    <div class="ll-sim">
+      <main id="main-content" class="fl-page">
+
+        <nav class="ll-breadcrumb" aria-label="Breadcrumb">
+          <a href="../../index.html">Home</a><span class="ll-crumb-sep" aria-hidden="true">/</span>
+          <a href="../../steam-lessons.html">Lessons</a><span class="ll-crumb-sep" aria-hidden="true">/</span>
+          <span class="ll-crumb-current" aria-current="page">Practice: How to Get Good at Anything</span>
+        </nav>
+
+        <section class="hero fl-hero">
+          <p class="eyebrow">Learning Science · Psychology · Every Subject</p>
+          <h1>Practice: How to Get Good at Anything</h1>
+          <div class="fl-hero-meta">
+            <span>Outliers &amp; the 10,000-Hour Rule</span><span class="dot"></span>
+            <span>Deliberate Practice</span><span class="dot"></span>
+            <span>Retrieval · Spacing · Interleaving</span><span class="dot"></span>
+            <span>Your Practice Plan</span>
+          </div>
+          <p class="fl-lede">Everyone says "practice makes perfect." It doesn't. Practice makes <em>permanent</em>: whatever you repeat, good or bad, is what you get. This lesson starts with the most famous book about practice, checks its claims against the research, and ends with a plan you can use tonight on piano, code, chess, math or anything else on this site.</p>
+        </section>
+
+        <nav class="ll-lesson-steps" aria-label="Lesson sections">
+          <a href="#pr-sec-outliers">Outliers</a>
+          <a href="#pr-sec-cutoff">The Birthday Cutoff</a>
+          <a href="#pr-sec-10000">10,000 Hours?</a>
+          <a href="#pr-sec-deliberate">Deliberate Practice</a>
+          <a href="#pr-sec-toolkit">The Toolkit</a>
+          <a href="#pr-sec-memory">Forgetting Lab</a>
+          <a href="#pr-sec-plan">Your Plan</a>
+          <a href="#pr-sec-site">Practise Here</a>
+          <a href="#pr-sec-practice">Check Yourself</a>
+        </nav>
+
+        <!-- Outliers -->
+        <section class="fl-card" id="pr-sec-outliers" style="--card-accent:#2563eb;">
+          <h2>The Book Everyone Quotes: <em>Outliers</em></h2>
+          <p>In 2008 the journalist Malcolm Gladwell published <em>Outliers: The Story of Success</em>. His argument: we tell success stories about lone geniuses, but extraordinary people are usually <strong>talented people who also got unusual chances and used them</strong>. Success is "not exceptional" so much as "accumulated advantage." Here are his four big claims, each with what researchers say now.</p>
+
+          <div class="pr-claims">
+            <div class="pr-claim">
+              <h3>1. Opportunity and timing</h3>
+              <p>Gladwell noticed that on the 2007 Medicine Hat Tigers, a top Canadian junior hockey team, 17 of the 25 players were born in January, February, March or April. Canadian youth hockey groups children by calendar year, so a child born on January 2 can be almost a year older than a teammate born on December 30. At age nine that year is huge. The older kids look more talented, make the rep teams, and then get better coaching and two or three times as many games. The small edge snowballs. The sociologist Robert Merton called this the <strong>Matthew effect</strong>: "to everyone who has, more will be given."</p>
+              <p>Timing matters on a bigger scale too. Bill Gates (1955), Steve Jobs (1955), Paul Allen (1953), Bill Joy (1954) and Eric Schmidt (1955) were all about twenty when the first personal computers arrived in 1975: old enough to jump in, young enough not to be locked into a career.</p>
+              <p class="pr-verdict"><b>The research:</b> the <em>relative age effect</em> is real and well replicated in hockey, soccer and other sports, and it shows up in school grades and gifted-program selection too. The tech-birthday pattern is a striking story but a handful of famous names, not a study.</p>
+            </div>
+            <div class="pr-claim">
+              <h3>2. The 10,000-hour rule</h3>
+              <p>Mastery, Gladwell writes, takes about 10,000 hours of practice. His examples: the Beatles, who played around 1,200 live shows in Hamburg clubs between 1960 and 1962, often eight hours a night, and Bill Gates, who as a 13-year-old in 1968 got rare access to a time-sharing computer terminal at his school and spent thousands of hours programming before most people had seen a computer.</p>
+              <p class="pr-verdict"><b>The research:</b> the number came from a real study, but it was an <em>average</em>, not a threshold, and the hours were a special kind of practice. More below: this is the claim most worth getting right.</p>
+            </div>
+            <div class="pr-claim">
+              <h3>3. Beyond IQ</h3>
+              <p>Past an IQ of roughly 120, Gladwell argues, more intelligence stops predicting much more success. What matters next is "practical intelligence" (knowing how to talk to a teacher, negotiate, ask for what you need), which he traces to family background and how children are raised.</p>
+              <p class="pr-verdict"><b>The research:</b> mixed. Many studies find that higher ability keeps helping all the way up; there is no hard ceiling at 120. But it is true that ability alone does not decide outcomes, and that opportunity and support make a large difference.</p>
+            </div>
+            <div class="pr-claim">
+              <h3>4. Cultural legacies</h3>
+              <p>Habits passed down through cultures shape how people work. Gladwell links patient effort in math to the year-round labor of rice-paddy farming, and links some airline crashes to cultures where a junior pilot would only hint at a problem to a senior captain instead of saying it plainly. After a 1997 crash in Guam, Korean Air retrained its crews to speak directly in the cockpit, and its safety record became one of the best in the world.</p>
+              <p class="pr-verdict"><b>The research:</b> the cockpit lesson is solid: modern "crew resource management" training teaches every pilot to speak up. The rice-paddy link to math is an interesting idea that is much harder to prove.</p>
+            </div>
+          </div>
+          <div class="fl-callout a2"><strong>The big idea worth keeping:</strong> your results depend on talent, on chances you didn't choose, <em>and</em> on what you do with the hours you get. You can't change your birthday. You can change how you practise.</div>
+        </section>
+
+        <!-- Birthday cutoff lab -->
+        <section class="fl-card" id="pr-sec-cutoff" style="--card-accent:#ea580c;">
+          <h2>Lab: How a Birthday Becomes "Talent"</h2>
+          <p>This model makes 6,000 children with talent spread evenly across birthdays. At a tryout at age nine, older children get a boost from simply being more grown, and the tryout itself is a noisy look at a child's talent. The top 10% make the rep team and get extra coaching every year. At sixteen the size gap has mostly faded. Who ends up on top?</p>
+          <div class="fl-lab" id="pr-age-lab" data-present data-memory-ignore>
+            <div class="fl-lab-stage"><canvas aria-label="Bar chart of players' birth months on the age-9 rep team and among the top players at 16"></canvas></div>
+            <div class="fl-lab-controls">
+              <label for="pr-age-maturity">Size gap at age 9 (Jan vs Dec) <input type="range" id="pr-age-maturity" min="0" max="2.5" step="0.1" value="1.5"><output id="pr-age-maturity-out"></output></label>
+              <label for="pr-age-boost">Extra coaching for the rep team <input type="range" id="pr-age-boost" min="0" max="0.6" step="0.05" value="0.3"><output id="pr-age-boost-out"></output></label>
+            </div>
+            <p class="fl-lab-readout" id="pr-age-out" aria-live="polite"></p>
+          </div>
+          <p>Try it: set the size gap to zero and the team becomes fair. Set coaching to zero and the skew at sixteen shrinks, because the early edge was never real skill. The unfair part isn't that the older kids get coached. It's that the late-born kids who would have become just as good never got the hours. <strong>Talent is often opportunity plus practice that looks like talent from the outside.</strong></p>
+          <p style="font-size:0.78rem;color:var(--text-muted,#64748b);">A teaching model with made-up units (talent is measured in standard deviations), not a fit to real hockey data. Real studies find the same shape.</p>
+        </section>
+
+        <!-- 10,000 hours -->
+        <section class="fl-card" id="pr-sec-10000" style="--card-accent:#7c3aed;">
+          <h2>Where 10,000 Hours Came From (and What It Really Means)</h2>
+          <p>In 1993 the psychologist K. Anders Ericsson and his colleagues Ralf Krampe and Clemens Tesch-Römer studied violinists at a music academy in Berlin. Teachers sorted the students into the best, the good, and those training to become music teachers. Then the researchers asked every student to estimate how much they had practised <em>alone</em>, at every age.</p>
+          <div class="pr-stats">
+            <div class="pr-stat"><strong>≈ 10,000 h</strong><span>average solo practice by age 20 for the best violinists</span></div>
+            <div class="pr-stat"><strong>≈ 8,000 h</strong><span>for the "good" violinists</span></div>
+            <div class="pr-stat"><strong>≈ 4,000 h</strong><span>for the future music teachers</span></div>
+          </div>
+          <p>Gladwell turned that average into a rule. Ericsson spent the rest of his career saying it wasn't one. In his book <em>Peak</em> (2016) he pointed out three problems: 10,000 was an average (some of the best had practised much less); the right number differs by field; and the hours that counted were a special kind called <strong>deliberate practice</strong>, not just time spent playing.</p>
+
+          <h3>How much do hours explain?</h3>
+          <p>In 2014 Brooke Macnamara, David Hambrick and Frederick Oswald pooled 88 studies to ask how much of the difference between people deliberate practice could account for. The answer depended on the field:</p>
+          <div class="pr-bars" role="img" aria-label="Share of differences in performance explained by deliberate practice: games 26 percent, music 21 percent, sports 18 percent, education 4 percent, professions under 1 percent">
+            <div class="pr-bar-row"><span>Games (chess…)</span><div class="pr-bar-track"><div class="pr-bar-fill" style="width:26%"></div></div><b>26%</b></div>
+            <div class="pr-bar-row"><span>Music</span><div class="pr-bar-track"><div class="pr-bar-fill" style="width:21%"></div></div><b>21%</b></div>
+            <div class="pr-bar-row"><span>Sports</span><div class="pr-bar-track"><div class="pr-bar-fill" style="width:18%"></div></div><b>18%</b></div>
+            <div class="pr-bar-row"><span>Education</span><div class="pr-bar-track"><div class="pr-bar-fill" style="width:4%"></div></div><b>4%</b></div>
+            <div class="pr-bar-row"><span>Professions</span><div class="pr-bar-track"><div class="pr-bar-fill" style="width:1%"></div></div><b>&lt;1%</b></div>
+          </div>
+          <p>Practice matters most in fields with fixed rules and clear feedback (a chess move wins or loses; a note is in tune or isn't) and least where the rules shift. A study of chess players found some reached master level in about 3,000 hours, while others had put in more than 20,000 and still hadn't. Starting age, working memory, sleep, coaching, and plain chance all play a part.</p>
+          <div class="fl-callout a1"><strong>So is practice pointless?</strong> No. Read it the other way: in every field, nobody reached the top <em>without</em> a mountain of practice. Practice doesn't guarantee you'll become the best in the world. It does guarantee you'll become much better than you are. And the <em>way</em> you practise changes how far each hour takes you, which is the rest of this lesson.</div>
+
+          <div class="fl-lab" id="pr-hours" data-memory-ignore>
+            <h3>How long is 10,000 hours, really?</h3>
+            <div class="pr-hours-row">
+              <label for="pr-hours-min">Practice per day <input type="range" id="pr-hours-min" min="10" max="480" step="5" value="60"><output id="pr-hours-min-out"></output></label>
+              <label for="pr-hours-days">Days per week <input type="range" id="pr-hours-days" min="1" max="7" step="1" value="5"><output id="pr-hours-days-out"></output></label>
+            </div>
+            <div class="pr-hours-track" aria-hidden="true"><div id="pr-hours-bar"></div></div>
+            <div class="pr-hours-scale" aria-hidden="true"><span>0</span><span>10 years</span><span>20</span><span>30</span><span>40+</span></div>
+            <p class="fl-lab-readout" id="pr-hours-out" aria-live="polite"></p>
+          </div>
+        </section>
+
+        <!-- Deliberate practice -->
+        <section class="fl-card" id="pr-sec-deliberate" style="--card-accent:#059669;">
+          <h2>Naive Practice vs. Deliberate Practice</h2>
+          <p>Most people practise by doing the thing again: playing the song from the top, shooting free throws, rereading notes. That's <strong>naive practice</strong>, and after the first few months it mostly keeps you where you are. Lots of adults have driven for 20 years and are no better drivers than after year two. Ericsson's <strong>deliberate practice</strong> is different in four ways:</p>
+          <div class="pr-tools">
+            <div class="pr-tool"><h3>🎯 A specific goal</h3><p>Not "practise piano" but "play bars 9–12 at 80 bpm with no wrong notes, three times in a row."</p></div>
+            <div class="pr-tool"><h3>🧠 Full focus</h3><p>Hard concentration, so sessions are short. Ericsson's violinists rarely did more than about an hour without a break, and about four hours a day in total.</p></div>
+            <div class="pr-tool"><h3>🔁 Fast feedback</h3><p>You must know right away whether it worked: a teacher, a recording, a metronome, a test case, an answer key.</p></div>
+            <div class="pr-tool"><h3>📈 Just past your edge</h3><p>Work on what you <em>can't</em> do yet. If it feels easy, you're rehearsing, not improving.</p></div>
+          </div>
+          <h3>Find the learning zone</h3>
+          <div class="pr-zones">
+            <div class="pr-zone comfort"><strong>Comfort zone</strong>Feels good, looks productive. Playing the parts you already know. Little growth.</div>
+            <div class="pr-zone learning"><strong>Learning zone</strong>You succeed maybe 70–85% of the time. Effortful, a bit frustrating. This is where skill is built.</div>
+            <div class="pr-zone panic"><strong>Panic zone</strong>So hard you can't tell what's going wrong. Slow it down or break it into smaller pieces.</div>
+          </div>
+          <h3>Chunking: what practice builds in your head</h3>
+          <p>In 1973 William Chase and Herbert Simon showed chess masters a real game position for five seconds. Masters could rebuild it almost perfectly; beginners got a few pieces. With pieces placed <em>randomly</em>, the masters did no better than beginners. Practice hadn't given them a better memory. It had given them thousands of stored patterns, or <strong>chunks</strong>, so they saw "a castled king with a weak pawn" where a beginner saw 20 separate pieces. The same thing happens when a musician sees a chord instead of four notes, or a coder sees a loop instead of five lines.</p>
+          <h3>Practice that changed history</h3>
+          <p>At a Kansas City jam session in the mid-1930s, a teenage saxophonist lost his place so badly that the drummer Jo Jones threw a cymbal at his feet. <a href="../music/pioneers/charlie-parker.html">Charlie Parker</a> went away and practised scales and chord changes in every key, later saying he put in up to 11–15 hours a day for years, and came back to invent bebop. In 1928 a caravan fire left <a href="../music/pioneers/django-reinhardt.html">Django Reinhardt</a> with two fingers of his left hand badly damaged; he rebuilt his guitar technique around the two that worked and became one of the greatest guitarists of the century. And <a href="../humanities/pioneers/leonardo-da-vinci.html">Leonardo da Vinci</a>'s notebooks hold thousands of practice sketches: the same hand, the same horse, the same swirl of water, again and again.</p>
+        </section>
+
+        <!-- Toolkit -->
+        <section class="fl-card" id="pr-sec-toolkit" style="--card-accent:#0891b2;">
+          <h2>The Learning-Science Toolkit</h2>
+          <p>Deliberate practice tells you <em>what</em> to work on. A century of memory research tells you <em>how</em> to arrange it. The odd thing about every tool below: it <strong>feels worse</strong> while you do it and <strong>works better</strong> a week later. The psychologist Robert Bjork calls these <strong>desirable difficulties</strong>. The easy methods (rereading, highlighting, repeating the same thing 30 times) give you a feeling of fluency that fools you into thinking you've learned it.</p>
+          <div class="pr-tools">
+            <div class="pr-tool">
+              <h3>1. Retrieval practice</h3>
+              <p>Pull it <em>out</em> of your memory instead of putting it back in. In a 2006 study by Henry Roediger and Jeffrey Karpicke, students who read a passage and then tested themselves remembered much more a week later than students who reread it, even though the rereaders felt more confident.</p>
+              <p class="pr-do">Do: close the book, then write, play or explain it from memory. Flashcards, blank-page recall, playing without the music.</p>
+            </div>
+            <div class="pr-tool">
+              <h3>2. Spacing</h3>
+              <p>In 1885 Hermann Ebbinghaus memorised lists of nonsense syllables and tested himself over days. Memory fell off a steep <em>forgetting curve</em>, but each review made it fall more slowly. Hundreds of experiments since agree: the same total time, spread out, beats one long session.</p>
+              <p class="pr-do">Do: 20 minutes on four days beats 80 minutes on one. Review after a day, a few days, a week, a month.</p>
+            </div>
+            <div class="pr-tool">
+              <h3>3. Interleaving</h3>
+              <p>Mix different kinds of problems instead of doing one kind in a block. In a 2007 study, students who practised mixed math problems scored about three times higher on a test a week later than students who practised in blocks. In another, people learned painters' styles better from mixed paintings, yet most believed blocks had helped them more.</p>
+              <p class="pr-do">Do: shuffle problem types, pieces, drills. Make yourself choose the method, not just apply it.</p>
+            </div>
+            <div class="pr-tool">
+              <h3>4. Variation</h3>
+              <p>In a 1978 experiment, eight-year-olds threw beanbags at a target 3 feet away. Children who had practised only at 3 feet did <em>worse</em> than children who had practised at 2 and 4 feet and never at 3. Varied practice builds a skill that adapts.</p>
+              <p class="pr-do">Do: change tempo, key, distance, angle, tool or font. Same skill, different conditions.</p>
+            </div>
+            <div class="pr-tool">
+              <h3>5. Slow and correct</h3>
+              <p>Practice makes permanent, so mistakes repeated at full speed get learned too. Professional musicians practise hard passages far below performance tempo, then raise the speed in small steps.</p>
+              <p class="pr-do">Do: find the speed where you make no mistakes. Start there. Speed up only after three clean runs.</p>
+            </div>
+            <div class="pr-tool">
+              <h3>6. Sleep</h3>
+              <p>A lot of learning is finished while you sleep. In a 2002 study led by Matthew Walker, people who learned a finger-tapping sequence got about 20% faster after a night's sleep, with no more practice, while the same hours awake brought no gain.</p>
+              <p class="pr-do">Do: practise, then sleep. An all-nighter before a test throws away the night that would have locked it in.</p>
+            </div>
+            <div class="pr-tool">
+              <h3>7. Feedback and reflection</h3>
+              <p>You can't fix what you can't see. Feedback has to be fast and specific, and the best players review their own play: athletes watch film, chess players replay lost games.</p>
+              <p class="pr-do">Do: record yourself, check the answer key, run the code. End each session with one sentence: what to fix next.</p>
+            </div>
+            <div class="pr-tool">
+              <h3>8. Rest and short sessions</h3>
+              <p>Focus is the real limit, not time. Ericsson's top violinists practised in the morning when fresh and napped more than the other groups. After about an hour of real concentration, quality falls apart.</p>
+              <p class="pr-do">Do: 25–50 minutes of full focus, then a real break. Phone in another room.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- Memory lab -->
+        <section class="fl-card" id="pr-sec-memory" style="--card-accent:#2563eb;">
+          <h2>Lab: Beat the Forgetting Curve</h2>
+          <p>You learn something on day 0 and have a test on day 30. Pick a review schedule, or <strong>click the graph</strong> to add or remove your own review days (green dots). Watch two numbers: how much you remember on test day, and how much is still there a month later.</p>
+          <div class="fl-lab" id="pr-memory-lab" data-present data-memory-ignore>
+            <div class="fl-lab-buttons" role="group" aria-label="Review schedules">
+              <button type="button" data-schedule="none" aria-pressed="false">Study once</button>
+              <button type="button" data-schedule="cram" aria-pressed="false">Cram on day 29</button>
+              <button type="button" data-schedule="spaced" aria-pressed="true">Spaced 1·3·7·14</button>
+              <button type="button" data-schedule="expanding" aria-pressed="false">Expanding 1·3·7·14·28</button>
+              <button type="button" id="pr-memory-clear">Clear</button>
+            </div>
+            <div class="fl-lab-stage" style="margin-top:0.6rem;"><canvas aria-label="Forgetting curve: recall over 60 days with review days marked"></canvas></div>
+            <p class="fl-lab-readout" id="pr-memory-out" aria-live="polite"></p>
+          </div>
+          <p>Notice that cramming really does work for the test: it's why students keep doing it. Then it collapses. Spaced reviews look less impressive the night before and are still standing a month later, when next unit builds on this one. Also notice that a review is worth more when you've forgotten a little: an effortful recall strengthens memory more than an easy one.</p>
+          <p style="font-size:0.78rem;color:var(--text-muted,#64748b);">A simplified model: memory fades exponentially, and each review slows the fading, more so when the review was effortful. It has the shape of Ebbinghaus's curve and the spacing research, but the exact percentages are illustrative.</p>
+        </section>
+
+        <!-- Planner -->
+        <section class="fl-card" id="pr-sec-plan" style="--card-accent:#059669;">
+          <h2>Build Your Practice Session</h2>
+          <p>Every good session has the same shape as the <a href="productivity-10-80-10.html">10-80-10 process</a>: a short start, a long focused middle, a short review. Pick a skill and how long you have. The planner puts each tool from this lesson in its place.</p>
+          <div class="pr-planner" id="pr-planner" data-lessons-base="../">
+            <div class="pr-planner-grid" data-memory-ignore>
+              <label for="pr-plan-skill">What are you practising?
+                <select id="pr-plan-skill"></select>
+              </label>
+              <label for="pr-plan-min">Minutes you have today
+                <input type="number" id="pr-plan-min" min="10" max="180" step="5" value="30" />
+              </label>
+            </div>
+            <div id="pr-plan-out" aria-live="polite"></div>
+            <label for="pr-plan-goal">My specific goal for today (saved in My Stuff)
+              <textarea id="pr-plan-goal" rows="2" placeholder="e.g. Play bars 9–12 at 80 bpm, three clean runs in a row"></textarea>
+            </label>
+          </div>
+        </section>
+
+        <!-- Across the site -->
+        <section class="fl-card" id="pr-sec-site" style="--card-accent:#db2777;">
+          <h2>Practise It Here: Every Lesson Is a Practice Room</h2>
+          <p>The tools in this lesson work in every subject. Here's where they live on this site.</p>
+          <div class="pr-map">
+            <div class="pr-map-group">
+              <h3>🧠 Learning to learn</h3>
+              <ul>
+                <li><a href="psychology-of-polymaths.html">The Psychology of Polymaths</a> <span>why sampling widely, then going deep, beats early specializing</span></li>
+                <li><a href="productivity-10-80-10.html">The 10-80-10 Process</a> <span>the shape of every practice session</span></li>
+                <li><a href="when-tools-think.html">When Tools Think for Us</a> <span>what happens to skill when a machine does the retrieval for you</span></li>
+                <li><a href="nobel-prize.html">The Nobel Prize</a> <span>decades of practice behind each breakthrough</span></li>
+              </ul>
+            </div>
+            <div class="pr-map-group">
+              <h3>🎵 Music</h3>
+              <ul>
+                <li><a href="../music/instruments/piano.html">Piano</a>, <a href="../music/instruments/guitar.html">Guitar</a>, <a href="../music/instruments/ukulele.html">Ukulele</a>, <a href="../music/instruments/kalimba.html">Kalimba</a></li>
+                <li><a href="../music/instruments/drums.html">Drum Lab</a> <span>rudiments are deliberate practice in pure form</span></li>
+                <li><a href="../music/instruments/violin-fingerboard.html">Violin Fingerboard</a> <span>the instrument of the 10,000-hour study</span></li>
+                <li><a href="../music/theory/sheet-music-trainer.html">Sheet Music Trainer</a> <span>retrieval practice with instant feedback</span></li>
+                <li><a href="../music/theory/fake-book.html">Fake Book</a> <span>play along and have your notes graded</span></li>
+              </ul>
+            </div>
+            <div class="pr-map-group">
+              <h3>♟️ Games &amp; strategy</h3>
+              <ul>
+                <li><a href="../computer-science/algorithms-and-ai/chess-origins-how-to-play.html">Chess: Origins and How to Play</a></li>
+                <li><a href="../computer-science/algorithms-and-ai/chess-ai-core.html">Chess: Play &amp; Practice</a> <span>build chunks with puzzles</span></li>
+                <li><a href="game-theory.html">Game Theory</a></li>
+                <li><a href="../../index.html#home-puzzles">Daily Puzzles</a> <span>a spaced, interleaved habit: a new crossword, sudoku and chess puzzle every day</span></li>
+              </ul>
+            </div>
+            <div class="pr-map-group">
+              <h3>💻 Code</h3>
+              <ul>
+                <li><a href="../computer-science/foundations/python-foundations.html">Python Foundations</a></li>
+                <li><a href="../computer-science/graphics-and-games/from-scratch-browser-game.html">From Scratch: Build a Browser Game</a></li>
+                <li><a href="../computer-science/foundations/ai-coding-workflow.html">AI Coding Workflow</a> <span>use AI as a coach, not a replacement for the reps</span></li>
+              </ul>
+            </div>
+            <div class="pr-map-group">
+              <h3>➗ Math</h3>
+              <ul>
+                <li><a href="../mathematics/foundations/math-foundations-lab.html">Math Foundations Lab</a></li>
+                <li><a href="../mathematics/foundations/multiplication.html">Multiplication</a> <span>facts are built by retrieval, not rereading</span></li>
+                <li><a href="../mathematics/advanced-and-calculus/rubiks-cube-math.html">The Math of the Rubik's Cube</a> <span>speedcubers are chunking machines</span></li>
+              </ul>
+            </div>
+            <div class="pr-map-group">
+              <h3>🎨 Art, design &amp; language</h3>
+              <ul>
+                <li><a href="../2d-design/drawing-foundations.html">Drawing Foundations</a></li>
+                <li><a href="../3d-design/blender/blender-pathway.html">3D Modeling Field Guide</a></li>
+                <li><a href="../language-literature/languages/language-foundations-lab.html">Language Foundations Lab</a> <span>spaced flashcards were invented for this</span></li>
+              </ul>
+            </div>
+            <div class="pr-map-group">
+              <h3>🎻 Masters of practice</h3>
+              <ul>
+                <li><a href="../music/pioneers/mozart.html">Mozart</a> <span>a childhood of daily training before the masterpieces</span></li>
+                <li><a href="../music/pioneers/paganini.html">Paganini</a> <span>the violinist people said had sold his soul; he had practised</span></li>
+                <li><a href="../music/pioneers/charlie-parker.html">Charlie Parker</a> and <a href="../music/pioneers/django-reinhardt.html">Django Reinhardt</a></li>
+                <li><a href="pioneers/leonardo-da-vinci.html">Leonardo da Vinci</a> <span>the notebooks are a practice log</span></li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <!-- FAQ -->
+        <section class="fl-card" id="pr-sec-faq" style="--card-accent:#1d4ed8;">
+          <h2>Common Questions</h2>
+          <div class="ll-accordion-group">
+            <details class="ll-accordion">
+              <summary>So is talent real, or is it all practice?</summary>
+              <div class="ll-accordion-body">Both are real. People differ in how fast they learn, and no amount of practice turns everyone into a world champion. But in almost every study, practice is the biggest thing <em>you</em> control, and early "talent" is often an earlier start, an older birthday, or a better teacher. Treat talent as a reason to keep going, never as a reason to quit.</div>
+            </details>
+            <details class="ll-accordion">
+              <summary>Should I pick one thing and practise only that, starting as young as possible?</summary>
+              <div class="ll-accordion-body">Usually not. The <a href="psychology-of-polymaths.html">Polymaths lesson</a> shows that world-class athletes typically sampled several sports and specialized later than the near-misses who specialized early. Range gives you more patterns to transfer. Deliberate practice is how you go deep once you've found your anchor field.</div>
+            </details>
+            <details class="ll-accordion">
+              <summary>Why does good practice feel so bad?</summary>
+              <div class="ll-accordion-body">Because the struggle <em>is</em> the learning. Retrieving something you half-forgot, switching between problem types, playing a passage slowly: all of these feel clumsier than rereading or repeating what you know. That clumsiness is the signal that your brain is building something new. If practice always feels smooth, you're probably in your comfort zone.</div>
+            </details>
+            <details class="ll-accordion">
+              <summary>If AI can write the essay or the code, why practise?</summary>
+              <div class="ll-accordion-body">Because the practice was never only about the essay. Retrieval, struggle and feedback build the chunks that let you judge whether the AI's answer is any good. Use tools to get faster feedback, not to skip the reps. <a href="when-tools-think.html">When Tools Think for Us</a> digs into this.</div>
+            </details>
+          </div>
+        </section>
+
+        <!-- Reflection -->
+        <section class="fl-card" id="pr-sec-reflect" style="--card-accent:#ea580c;">
+          <h2>Your Turn</h2>
+          <div class="fl-callout a1">Pick one skill. For the next two weeks, practise it in short, focused sessions using the planner above. Keep a one-line log after each session. That's the whole assignment.</div>
+          <div class="pr-reflect">
+            <label for="pr-reflect-1">What is one skill where you've been doing naive practice? What would deliberate practice look like instead?
+              <textarea id="pr-reflect-1" rows="3"></textarea>
+            </label>
+            <label for="pr-reflect-2">Think of a time an "unfair advantage" (or disadvantage) like a birthday, a teacher, or a lucky chance shaped what you're good at. What happened?
+              <textarea id="pr-reflect-2" rows="3"></textarea>
+            </label>
+            <label for="pr-reflect-3">Which tool from the toolkit will you try first, and on what?
+              <textarea id="pr-reflect-3" rows="2"></textarea>
+            </label>
+          </div>
+        </section>
+
+        <!-- Practice problems -->
+        <section class="fl-card" id="pr-sec-practice" style="--card-accent:#7c3aed;">
+          <h2>Check Yourself</h2>
+          <p style="color: var(--text-muted, #64748b);font-size:0.84rem;">This is retrieval practice. Try each one from memory before you scroll back up.</p>
+          <label class="ll-toggle" style="margin-bottom:0.8rem;">
+            <input type="checkbox" id="fl-hints-toggle">
+            <span class="ll-toggle-track" aria-hidden="true"></span>
+            <span>Show hints automatically</span>
+          </label>
+          <div class="fl-practice">
+
+            <div class="fl-problem">
+              <p><span class="ll-badge" data-tone="easy">Easy</span>1. Why were so many players on Gladwell's junior hockey team born in January to April?</p>
+              <div class="fl-problem-row">
+                <select class="fl-ans-input" id="flans-1" style="width:min(360px,100%);">
+                  <option value="">Choose…</option>
+                  <option value="a">Children born in winter are naturally more athletic</option>
+                  <option value="b">Age groups start on January 1, so they were the oldest and biggest when teams were picked</option>
+                  <option value="c">Hockey season starts in January</option>
+                  <option value="d">It was a coincidence</option>
+                </select>
+                <button class="fl-check-btn" onclick="flCheckText(1,'b')">Check</button>
+                <span class="fl-feedback" id="flfb-1"></span>
+              </div>
+              <div class="fl-hint" id="flhint-1">Hint: think about who is oldest in a group that starts counting on January 1.</div>
+            </div>
+
+            <div class="fl-problem">
+              <p><span class="ll-badge" data-tone="easy">Easy</span>2. What did "10,000 hours" describe in Ericsson's 1993 violin study?</p>
+              <div class="fl-problem-row">
+                <select class="fl-ans-input" id="flans-2" style="width:min(360px,100%);">
+                  <option value="">Choose…</option>
+                  <option value="a">The minimum anyone needs to become an expert</option>
+                  <option value="b">The average solo practice of the best violinists by age 20</option>
+                  <option value="c">The total hours the violinists spent in lessons</option>
+                  <option value="d">The time it takes to master any skill</option>
+                </select>
+                <button class="fl-check-btn" onclick="flCheckText(2,'b')">Check</button>
+                <span class="fl-feedback" id="flfb-2"></span>
+              </div>
+              <div class="fl-hint" id="flhint-2">Hint: it was an average for one group, not a rule.</div>
+            </div>
+
+            <div class="fl-problem">
+              <p><span class="ll-badge" data-tone="mid">Medium</span>3. You practise 45 minutes a day, 6 days a week, every week of the year. How many hours is that per year?</p>
+              <div class="fl-problem-row">
+                <input type="number" class="fl-ans-input" id="flans-3" step="1" placeholder="hours" />
+                <button class="fl-check-btn" onclick="flCheck(3, 234, 1)">Check</button>
+                <span class="fl-feedback" id="flfb-3"></span>
+              </div>
+              <div class="fl-hint" id="flhint-3">Hint: 45 × 6 = 270 minutes a week. Divide by 60, then multiply by 52.</div>
+            </div>
+
+            <div class="fl-problem">
+              <p><span class="ll-badge" data-tone="mid">Medium</span>4. Which of these is deliberate practice?</p>
+              <div class="fl-problem-row">
+                <select class="fl-ans-input" id="flans-4" style="width:min(360px,100%);">
+                  <option value="">Choose…</option>
+                  <option value="a">Playing your favourite song from start to finish five times</option>
+                  <option value="b">Rereading your notes with a highlighter</option>
+                  <option value="c">Looping the two hardest bars slowly with a metronome, then speeding up</option>
+                  <option value="d">Shooting hoops for an hour while chatting with friends</option>
+                </select>
+                <button class="fl-check-btn" onclick="flCheckText(4,'c')">Check</button>
+                <span class="fl-feedback" id="flfb-4"></span>
+              </div>
+              <div class="fl-hint" id="flhint-4">Hint: look for a specific goal, full focus, feedback, and work at the edge of your skill.</div>
+            </div>
+
+            <div class="fl-problem">
+              <p><span class="ll-badge" data-tone="mid">Medium</span>5. In the 2014 meta-analysis, roughly what percent of the differences between musicians did deliberate practice explain?</p>
+              <div class="fl-problem-row">
+                <input type="number" class="fl-ans-input" id="flans-5" step="1" placeholder="%" />
+                <button class="fl-check-btn" onclick="flCheck(5, 21, 2)">Check</button>
+                <span class="fl-feedback" id="flfb-5"></span>
+              </div>
+              <div class="fl-hint" id="flhint-5">Hint: about one fifth. Games were highest at 26%.</div>
+            </div>
+
+            <div class="fl-problem">
+              <p><span class="ll-badge" data-tone="hard">Challenge</span>6. In the beanbag experiment, children who practised at 2 and 4 feet beat children who practised only at the 3-foot test distance. Which tool does that show?</p>
+              <div class="fl-problem-row">
+                <select class="fl-ans-input" id="flans-6" style="width:min(300px,100%);">
+                  <option value="">Choose…</option>
+                  <option value="a">Sleep</option>
+                  <option value="b">Variation</option>
+                  <option value="c">Spacing</option>
+                  <option value="d">Chunking</option>
+                </select>
+                <button class="fl-check-btn" onclick="flCheckText(6,'b')">Check</button>
+                <span class="fl-feedback" id="flfb-6"></span>
+              </div>
+              <div class="fl-hint" id="flhint-6">Hint: they practised the same skill under different conditions.</div>
+            </div>
+
+            <div class="fl-problem">
+              <p><span class="ll-badge" data-tone="hard">Challenge</span>7. Chess masters could rebuild real game positions after five seconds but did no better than beginners with randomly placed pieces. What does that show practice built?</p>
+              <div class="fl-problem-row">
+                <select class="fl-ans-input" id="flans-7" style="width:min(360px,100%);">
+                  <option value="">Choose…</option>
+                  <option value="a">A better memory for everything</option>
+                  <option value="b">Higher IQ</option>
+                  <option value="c">Stored patterns (chunks) for positions that happen in real games</option>
+                  <option value="d">Faster eyesight</option>
+                </select>
+                <button class="fl-check-btn" onclick="flCheckText(7,'c')">Check</button>
+                <span class="fl-feedback" id="flfb-7"></span>
+              </div>
+              <div class="fl-hint" id="flhint-7">Hint: random positions don't match anything they've seen before.</div>
+            </div>
+
+          </div>
+        </section>
+
+        <footer class="site-footer">
+          <p>Mr. Scandrett's ClassroomOS &mdash; <a href="../../index.html">Home</a> · <a href="../../steam-lessons.html">Lessons</a></p>
+        </footer>
+      </main>
+    </div><!-- .ll-sim -->
+  </div><!-- .ll-stage -->
+  </div><!-- .ll-viewport -->
+
+<script src="../../assets/js/theme-registry.js"></script>
+<script src="../../assets/js/nav-mobile.js"></script>
+<script src="../../assets/js/sim-kit.js"></script>
+<script src="../../assets/js/lessons/practice-core.js"></script>
+<script src="../../assets/js/lessons/how-to-practice.js"></script>
+<script src="../../assets/js/lesson-content.js"></script>
+<script src="../../assets/js/figure-lesson.js"></script>
+<script src="../../assets/js/lesson-print-button.js"></script>
+</body>
+</html>

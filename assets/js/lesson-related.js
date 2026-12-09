@@ -10,8 +10,85 @@
 
   var CONSTELLATIONS = 'cosmology/constellations.html';
   var KHAYYAM = 'language-literature/pioneers/omar-khayyam.html';
+  var PRACTICE = 'humanities/how-to-practice.html';
+  var PRACTICE_TITLE = 'Practice: How to Get Good at Anything';
 
   var LINKS = {
+    'humanities/psychology-of-polymaths.html': [
+      [PRACTICE, PRACTICE_TITLE, 'Range needs depth: how deliberate practice, retrieval and spacing make the hours in your anchor field count.']
+    ],
+    'music/instruments/piano.html': [
+      [PRACTICE, PRACTICE_TITLE, 'Loop the hard bars slowly, space your sessions, and plan a 30-minute practice that actually sticks.']
+    ],
+    'music/instruments/guitar.html': [
+      [PRACTICE, PRACTICE_TITLE, 'Deliberate practice for chord changes: slow and clean first, then raise the metronome.']
+    ],
+    'music/instruments/ukulele.html': [
+      [PRACTICE, PRACTICE_TITLE, 'Turn strumming time into real progress with short, focused, spaced sessions.']
+    ],
+    'music/instruments/kalimba.html': [
+      [PRACTICE, PRACTICE_TITLE, 'Play it from memory first: retrieval practice and a session plan for any instrument.']
+    ],
+    'music/instruments/drums.html': [
+      [PRACTICE, PRACTICE_TITLE, 'Rudiments are deliberate practice in pure form. Learn why, and how to plan each session.']
+    ],
+    'music/instruments/violin-fingerboard.html': [
+      [PRACTICE, PRACTICE_TITLE, 'The violin study behind the 10,000-hour rule, and what it really found.']
+    ],
+    'music/theory/sheet-music-trainer.html': [
+      [PRACTICE, PRACTICE_TITLE, 'Why quick-fire note drills work: retrieval, spacing and the forgetting curve.']
+    ],
+    'music/theory/fake-book.html': [
+      [PRACTICE, PRACTICE_TITLE, 'Get more from every play-along with deliberate practice, variation and recording yourself.']
+    ],
+    'computer-science/algorithms-and-ai/chess-ai-core.html': [
+      [PRACTICE, PRACTICE_TITLE, 'How masters see chunks, not pieces, and how to train with puzzles and reviewed games.']
+    ],
+    'computer-science/algorithms-and-ai/chess-origins-how-to-play.html': [
+      [PRACTICE, PRACTICE_TITLE, 'From knowing the moves to playing well: how chess masters actually practise.']
+    ],
+    'computer-science/foundations/python-foundations.html': [
+      [PRACTICE, PRACTICE_TITLE, 'Rewrite it from a blank file: retrieval practice and a session plan for learning to code.']
+    ],
+    '2d-design/drawing-foundations.html': [
+      [PRACTICE, PRACTICE_TITLE, 'Draw the thing you avoid, from a reference, slowly: deliberate practice for artists.']
+    ],
+    'mathematics/foundations/math-foundations-lab.html': [
+      [PRACTICE, PRACTICE_TITLE, 'Mix problem types and test yourself: the study habits that triple math scores a week later.']
+    ],
+    'mathematics/foundations/multiplication.html': [
+      [PRACTICE, PRACTICE_TITLE, 'Facts stick through retrieval and spacing, not rereading. Plan your practice.']
+    ],
+    'mathematics/advanced-and-calculus/rubiks-cube-math.html': [
+      [PRACTICE, PRACTICE_TITLE, 'Speedcubers are chunking machines: how practice turns algorithms into instant patterns.']
+    ],
+    'language-literature/languages/language-foundations-lab.html': [
+      [PRACTICE, PRACTICE_TITLE, 'Spaced review beats cramming: watch the forgetting curve and plan your vocabulary practice.']
+    ],
+    'humanities/productivity-10-80-10.html': [
+      [PRACTICE, PRACTICE_TITLE, 'Apply 10-80-10 to practice: recall warm-up, deliberate edge work, review and log.']
+    ],
+    'humanities/when-tools-think.html': [
+      [PRACTICE, PRACTICE_TITLE, 'What the reps build that a tool cannot: deliberate practice, retrieval and desirable difficulty.']
+    ],
+    'music/pioneers/charlie-parker.html': [
+      [PRACTICE, PRACTICE_TITLE, 'The cymbal, the woodshed, and the science of how practice builds mastery.']
+    ],
+    'music/pioneers/django-reinhardt.html': [
+      [PRACTICE, PRACTICE_TITLE, 'Rebuilding a technique around two fingers: what deliberate practice can do.']
+    ],
+    'music/pioneers/paganini.html': [
+      [PRACTICE, PRACTICE_TITLE, 'Not a deal with the devil: what research says about practice and virtuosity.']
+    ],
+    'music/pioneers/mozart.html': [
+      [PRACTICE, PRACTICE_TITLE, 'Prodigy or practice? Outliers, the 10,000-hour rule, and what the research says.']
+    ],
+    'humanities/pioneers/leonardo-da-vinci.html': [
+      [PRACTICE, PRACTICE_TITLE, 'The notebooks are a practice log. Learn the methods that make practice work.']
+    ],
+    'humanities/nobel-prize.html': [
+      [PRACTICE, PRACTICE_TITLE, 'Decades of practice behind every prize: how experts actually train.']
+    ],
     'computer-science/algorithms-and-ai/ngram-predictor.html': [
       ['computer-science/algorithms-and-ai/seq2seq-attention.html', 'Seq2Seq: Encoders, Decoders & Attention', 'From counting the last two words to reading the whole sentence: how neural translators work.'],
       ['computer-science/algorithms-and-ai/attention-is-all-you-need.html', 'Attention Is All You Need: The Transformer', 'The next-word predictor grown up: the 2017 architecture behind GPT.']
