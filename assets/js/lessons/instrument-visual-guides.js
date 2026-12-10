@@ -35,6 +35,7 @@
     rudiments: ['R L|Alternate', 'R R|Double right', 'L L|Double left'],
     groove: ['1 · 3 ·|Kick', '· 2 · 4|Snare', '1 2 3 4|Count together'],
     fills: ['🥁|Groove', '♫♫|Short fill', '①|Land on one'],
+    mics: ['🎙️|Overheads first', '🥁|Add close mics', '🎧|Check in mono'],
     compose: ['♫|Make a phrase', '↻|Repeat', '✎|Change the ending'],
     notation: ['✕|Cymbal head', '●|Drum head', '→|Read in time'],
     repertoire: ['👂|Hear the tune', '♫|Copy a phrase', '🔗|Join phrases'],

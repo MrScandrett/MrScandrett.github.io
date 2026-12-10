@@ -968,7 +968,7 @@
 
   /* ---------------------------------------------------- collapsible chapters */
   function initChapters() {
-    var chapterIcons = { anatomy: '🥁', setup: '🪑', notation: '🎼', beats: '🎧', perform: '🎯', rudiments: '🥢', fills: '⚡', build: '🧩', check: '✅' };
+    var chapterIcons = { anatomy: '🥁', setup: '🪑', notation: '🎼', beats: '🎧', perform: '🎯', rudiments: '🥢', fills: '⚡', mics: '🎙️', build: '🧩', check: '✅' };
     var sections = Array.prototype.slice.call(document.querySelectorAll('.lesson-section'));
     function setExpanded(section, expanded, moveFocus) {
       var button = section.querySelector('.dr-chapter-toggle');
