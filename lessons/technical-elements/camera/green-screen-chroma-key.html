@@ -3,33 +3,16 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Green Screens &amp; Chroma Key · Technical Elements</title>
-<meta name="description" content="How a green screen works: why the screen is green, how a keyer turns one colour into a see-through matte, how to light and shoot the screen, and how editors clean up spill and edges to put a presenter anywhere.">
+<meta name="description" content="How a green screen works: why the screen is green, how chroma and colour-difference keyers turn one colour into a see-through matte, how to light and shoot clean edges, and how editors fix spill and 4:2:0 video.">
 <link rel="icon" type="image/svg+xml" href="../../../assets/images/favicon.svg">
 <link rel="stylesheet" href="../../../assets/css/classroom-home.css">
 <link rel="stylesheet" href="../../../assets/css/lessons/technical-elements.css">
+<link rel="stylesheet" href="../../../assets/css/creation-app.css">
 <link rel="stylesheet" href="../../../assets/css/components/photo-gallery.css">
 <link rel="stylesheet" href="../../../assets/css/lesson-print.css" media="print">
 <link rel="stylesheet" href="../../../assets/css/lessons/green-screen.css">
-<style>
-  .gsl-quiz { display: grid; gap: 0.7rem; }
-  .gsl-q { border: 1px solid var(--line, #d2d2d7); border-radius: 12px; padding: 0.8rem 1rem; }
-  .gsl-q p { margin: 0 0 0.5rem; }
-  .gsl-row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
-  .gsl-row select { font: inherit; font-size: 0.88rem; padding: 0.3rem 0.5rem; border-radius: 8px; border: 1px solid var(--line, #d2d2d7); max-width: 100%; background: var(--surface-elevated, #fff); color: inherit; }
-  .gsl-feedback { font-size: 0.85rem; font-weight: 700; }
-  .gsl-feedback.ok { color: #15803d; }
-  .gsl-feedback.err { color: #b91c1c; }
-  [data-lighting="night"] .gsl-feedback.ok { color: #4ade80; }
-  [data-lighting="night"] .gsl-feedback.err { color: #f87171; }
-  .gsl-pipeline { counter-reset: step; list-style: none; padding: 0; display: grid; gap: 0.5rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); }
-  .gsl-pipeline li { border: 1px solid var(--line, #d2d2d7); border-radius: 12px; padding: 0.7rem 0.8rem; font-size: 0.88rem; line-height: 1.5; }
-  .gsl-pipeline li::before { counter-increment: step; content: counter(step); display: inline-grid; place-items: center; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: #16a34a; color: #fff; font-weight: 800; font-size: 0.8rem; margin-right: 0.4rem; }
-  .gsl-q .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  .gsl-terms dt { font-weight: 700; margin-top: 0.4rem; }
-  .gsl-terms dd { margin: 0 0 0 1rem; }
-</style>
 </head>
-<body class="te-page">
+<body class="te-page gs-lesson-page">
   <a class="skip-link" href="#main-content">Skip to content</a>
   <header class="site-header">
     <div class="nav-wrap">
@@ -48,33 +31,68 @@
     </div>
   </header>
 
-<nav class="te-topbar" data-no-print><a href="white-balance-color-temperature.html">← White Balance</a><a href="../technical-elements.html">Technical Elements Hub</a><a href="green-screen-workshop.html">Open the Green Screen Workshop →</a></nav>
+<nav class="te-topbar te-topbar-compact" data-no-print aria-label="Camera lesson sequence">
+  <a href="white-balance-color-temperature.html">← White Balance</a>
+  <span>Camera &amp; Video · <a href="../technical-elements.html">Technical Elements Hub</a></span>
+  <a href="green-screen-workshop.html">Open Full Workshop →</a>
+</nav>
+
 <main id="main-content" class="te-shell">
 
-<section class="te-hero">
-  <p class="te-kicker">Technical Elements · Camera &amp; Video · Grades 6–12</p>
-  <h1>Green Screens &amp; Chroma Key</h1>
-  <p>The weather forecaster points at a map that isn't there. The trick is a <strong>chroma key</strong>: software finds one colour, the screen, and replaces it with another picture. Learn why the screen is green, how the computer decides what to remove, and how to shoot a key that comes out clean.</p>
+<section id="chroma-lab" class="te-workbench gs-lesson-wb" data-creation-app data-creation-fit data-memory-ignore aria-labelledby="gs-lesson-title">
+  <div class="te-wb-header">
+    <div class="te-wb-title-wrap">
+      <h1 id="gs-lesson-title">Green Screens &amp; Chroma Key</h1>
+      <span class="te-wb-sub">Studio Lighting · Chroma &amp; Vlahos Keying · Matte Cleanup · Compositing</span>
+    </div>
+    <div class="gs-wb-right">
+      <span class="gs-status-badge" id="gs-status-badge" role="status">Clean key ✓</span>
+      <a class="te-wb-jump" href="#lesson-guide">Lesson guide ↓</a>
+    </div>
+  </div>
+  <div id="gs-lesson-primary" data-creation-primary>
+    <div data-chroma-studio="mini"><noscript><p>This interactive lab needs JavaScript turned on.</p></noscript></div>
+  </div>
 </section>
 
+<div id="lesson-guide" class="te-stack">
+
 <section class="te-card" aria-labelledby="try-heading">
-  <h2 id="try-heading">Try it: fix it on set, or fix it in post?</h2>
-  <p>Load the <b>Garage shoot</b>. The presenter stands two feet from a wrinkled, badly lit screen, and the meters show what that costs. Fix it twice: once by changing the studio (Shoot), once by changing the keyer (Key &amp; clean). Which was easier?</p>
-  <div data-chroma-studio="mini"><noscript><p>This activity needs JavaScript turned on.</p></noscript></div>
+  <h2 id="try-heading">Fix it on set, or fix it in post?</h2>
+  <p>The weather forecaster points at a map that isn't there. The trick is a <strong>chroma key</strong>: software measures one colour—the screen—turns it into transparency, and drops a new background behind the presenter.</p>
+  <p>Load the <strong>Garage shoot</strong> in the lab above: the presenter stands two feet from a wrinkled, unevenly lit cloth recorded at half colour resolution (4:2:0). Try fixing it twice—once by fixing the studio under <strong>Shoot</strong>, and once by tuning <strong>Key &amp; clean</strong>—and watch the meters and <strong>2× Edge</strong> loupe to see which costs less detail.</p>
+  <div class="gsl-try-bar" data-no-print>
+    <button type="button" class="gsl-try-btn" data-lab-scenario="news-clean">Load clean News Studio ↑</button>
+    <button type="button" class="gsl-try-btn" data-lab-scenario="garage-messy">Load messy Garage Shoot ↑</button>
+  </div>
 </section>
 
 <section class="te-card" aria-labelledby="matte-heading">
   <h2 id="matte-heading">How a computer removes a colour</h2>
-  <p>A keyer looks at every pixel and gives it an <strong>alpha</strong> value from 0 to 1: <b>0</b> means "this is screen, make it see-through", <b>1</b> means "this is the subject, keep it", and anything in between is partly see-through, like a hair or a blurred hand. That black-and-white picture of alphas is called the <strong>matte</strong>. The new background shows through wherever the matte is dark.</p>
-  <p>To decide, the keyer splits each colour into <strong>brightness</strong> and <strong>hue</strong>. The <em>keyer's eye</em> in the activity above plots every pixel by hue alone: the screen piles up in one place and skin in another, far away. The key colour sits in the middle of a circle, and <b>Similarity</b> sets the circle's size. Pixels inside are removed. Because brightness is set aside, a slightly darker patch of screen is still screen.</p>
-  <p>Film used a second method that many keyers still offer: the <strong>colour difference key</strong>. It asks how much greener a pixel is than it is red or blue. Skin is redder than it is green, so it stays; the screen is far greener, so it goes.</p>
+  <p>A keyer gives every pixel an <strong>alpha</strong> value from <code>0</code> to <code>1</code>: <strong>0</strong> means "this is screen, make it see-through," <strong>1</strong> means "this is the subject, keep it solid," and values in between hold delicate edges like hair wisps, motion blur, or clear glass. That black-and-white picture of alpha values is the <strong>matte</strong>. Hover anywhere over the image in the lab above to read a pixel's exact RGB, chroma coordinates, and alpha value in the live probe.</p>
+  <p>To tell the screen apart from shadows on the cloth, keyers look at colour differently from brightness. You can test both major methods in the lab's <strong>Key &amp; clean</strong> tab:</p>
+  <div class="gsl-formula-grid">
+    <div class="gsl-formula">
+      <h3>1. Chroma distance (CbCr circle)</h3>
+      <div class="gsl-math">d = √[(Cb − Cb<sub>key</sub>)² + (Cr − Cr<sub>key</sub>)²]</div>
+      <p>Splits brightness (Y) away from hue (Cb, Cr). The <em>keyer's eye</em> plots every pixel on that hue map: screen pixels cluster in one spot, skin in another. <strong>Similarity</strong> sets the circle's radius; <strong>Smoothness</strong> sets the soft edge ring.</p>
+    </div>
+    <div class="gsl-formula">
+      <h3>2. Colour difference (Vlahos)</h3>
+      <div class="gsl-math">excess = G − mix(R, B)</div>
+      <p>Invented by Petro Vlahos for film: instead of measuring distance in a circle, it asks how much greener (or bluer) a pixel is than its red and blue channels. Skin has more red than green, so it naturally stays opaque.</p>
+    </div>
+  </div>
+  <div class="gsl-try-bar" data-no-print>
+    <button type="button" class="gsl-try-btn" data-lab-scenario="matte-inspect">Inspect Matte view ↑</button>
+    <button type="button" class="gsl-try-btn" data-lab-scenario="vlahos-compare">Compare Vlahos Colour Difference ↑</button>
+  </div>
 </section>
 
 <section class="te-card" aria-labelledby="why-heading">
   <h2 id="why-heading">Why green? And when blue?</h2>
-  <p>Any colour can be keyed, as long as it isn't in the subject. Green and blue win because they are the colours farthest from <strong>skin</strong>, which is mostly red. Green won for video because camera sensors are built to see it best: the colour filter over a sensor has twice as many green squares as red or blue, so green comes through bright and clean. A bright green screen also needs less light.</p>
-  <p><strong>Blue screen</strong> is still used when the subject is green or yellow (blond hair spills less onto blue), for night scenes, and on film. Its drawback is that it's darker, so it needs more light. Whatever colour you use, <strong>nobody in front of it can wear it</strong>: a green shirt on a green screen disappears.</p>
-  <div class="pg-grid" style="margin-top:0.8rem;">
+  <p>Any colour can be keyed as long as it isn't on the subject. Green and blue dominate because they sit farthest from <strong>skin tone</strong>, which is mostly red. Digital video chose <strong>green</strong> because most camera sensors use a Bayer colour filter with twice as many green photosites as red or blue—so green records with half the noise and needs less studio light.</p>
+  <div class="pg-grid" style="margin-top:0.85rem;">
     <figure data-zoomable data-lightbox-group="green-screen">
       <img src="../../../assets/images/lessons/green-screen/why-green.svg" alt="Diagram: a Bayer colour filter with two green squares in every two-by-two block, and bar charts showing skin is mostly red while a green screen is mostly green and a blue screen mostly blue" loading="lazy">
       <figcaption>
@@ -84,21 +102,51 @@
       </figcaption>
     </figure>
   </div>
+  <div class="gsl-table-wrap">
+    <table class="gsl-table">
+      <thead>
+        <tr>
+          <th>Screen</th>
+          <th>Sensor &amp; light</th>
+          <th>Best used for</th>
+          <th>Watch out for</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Green screen</strong></td>
+          <td>Highest sensor detail (2× green photosites); bright reflectance needs less light.</td>
+          <td>Daylight scenes, classrooms, broadcast studios, crisp motion.</td>
+          <td>Green shirts, plants, yellow-green props, or fine blond hair catching green bounce.</td>
+        </tr>
+        <tr>
+          <td><strong>Blue screen</strong></td>
+          <td>Lower luminance; needs stronger lights on the backdrop to stay noise-free.</td>
+          <td>Green costumes/props, outdoor foliage, blond hair, and dark night scenes.</td>
+          <td>Blue jeans, navy suits, or blue eyes—and higher shadow noise on dim cameras.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="gsl-try-bar" data-no-print>
+    <button type="button" class="gsl-try-btn" data-lab-scenario="wardrobe-trap">Test Green Shirt on Green Screen ↑</button>
+    <button type="button" class="gsl-try-btn" data-lab-scenario="blue-blond">Test Blond Hair on Blue Screen ↑</button>
+  </div>
 </section>
 
 <section class="te-card" aria-labelledby="shoot-heading">
-  <h2 id="shoot-heading">Lighting and shooting the screen</h2>
-  <p>Most bad keys are made on set, not in the edit. Professionals say <em>"fix it on set"</em> because a well-shot screen takes one click to key, and a badly shot one can take hours.</p>
+  <h2 id="shoot-heading">Lighting, shooting &amp; colour subsampling</h2>
+  <p>Most bad keys are created on set, not in the edit. Crews say <em>"fix it on set"</em> because an evenly lit, well-separated shot takes seconds to key, while wrinkled shadows and green bounce take hours to paint out.</p>
   <ul>
-    <li><strong>Light the screen and the person separately.</strong> Two soft lights aimed at the screen from the sides keep it the same brightness corner to corner. Hot spots and dark corners make some of the screen too far from the key colour to disappear.</li>
-    <li><strong>Move the person away from the screen.</strong> Six feet or more. Close up, green light bounces off the screen onto skin and hair (<strong>spill</strong>), and the person's shadow lands on the screen.</li>
-    <li><strong>Stretch out wrinkles.</strong> Every fold is a shadow, and every shadow is a different green.</li>
-    <li><strong>Add a backlight.</strong> A light behind the person puts a bright rim on hair and shoulders that drowns out green spill.</li>
-    <li><strong>Match the new world.</strong> Put the key light on the same side as the sun or lamps in the background you'll use, and match its colour (<a href="white-balance-color-temperature.html">white balance</a>).</li>
-    <li><strong>Use a fast shutter.</strong> 1/100 s or faster keeps moving hands sharp. Motion blur mixes hand and screen into a see-through smear (<a href="camera-exposure-triangle.html">exposure triangle</a>).</li>
-    <li><strong>Record the best colour you can.</strong> Most phones store colour at half resolution (<strong>4:2:0</strong>), which makes key edges blocky. Use the highest quality setting, and turn heavy sharpening off.</li>
+    <li><strong>Light the screen and the person separately.</strong> Two soft lights aimed at the screen from opposite sides keep brightness even from corner to corner so the whole backdrop falls inside one tight Similarity circle.</li>
+    <li><strong>Move the person 6 feet or more in front.</strong> Standing close bounces green light onto skin and hair (<strong>spill</strong>) and throws the presenter's shadow across the screen.</li>
+    <li><strong>Stretch out wrinkles.</strong> Every fold casts a darker green band that forces you to push Similarity too wide.</li>
+    <li><strong>Add a rim backlight.</strong> Aiming a soft light behind hair and shoulders creates a bright neutral rim that physically drowns out green spill.</li>
+    <li><strong>Match the new world's light and colour.</strong> Put your key light on the same side as the sun or lamps in the background plate, and lock manual <a href="white-balance-color-temperature.html">white balance</a>.</li>
+    <li><strong>Use a fast shutter (1/100 s or faster).</strong> Slow shutters blur waving hands across the green cloth into semi-transparent smears (<a href="camera-exposure-triangle.html">exposure triangle</a>).</li>
+    <li><strong>Watch out for 4:2:0 colour subsampling.</strong> Most phones and compressed web cameras save full brightness for every pixel, but share one colour sample across every 2 × 2 block of pixels—turning diagonal edges into stair-stepped green blocks.</li>
   </ul>
-  <div class="pg-grid" style="margin-top:0.8rem;">
+  <div class="pg-grid" style="margin-top:0.85rem;">
     <figure data-zoomable data-lightbox-group="green-screen">
       <img src="../../../assets/images/lessons/green-screen/studio-plan.svg" alt="Top-down studio plan: green screen at the top lit by two soft lights from the sides, presenter at least six feet in front with key, fill and backlights, camera at the bottom" loading="lazy">
       <figcaption>
@@ -107,24 +155,95 @@
         <span class="pg-credit" data-no-glossary>ClassroomOS diagram · CC BY 4.0</span>
       </figcaption>
     </figure>
+    <figure data-zoomable data-lightbox-group="green-screen">
+      <img src="../../../assets/images/lessons/green-screen/chroma-subsampling.svg" alt="Diagram comparing 4:4:4, 4:2:2 and 4:2:0 colour subsampling: 4:2:0 shares colour across 2 by 2 blocks, causing stair-stepped green fringe along diagonal edges" loading="lazy">
+      <figcaption>
+        <strong>Why 4:2:0 video makes key edges jagged</strong>
+        <span>Cameras save bandwidth by sharing colour across 2 × 2 squares. At a presenter's outline, green screen colour leaks into subject pixels.</span>
+        <span class="pg-credit" data-no-glossary>ClassroomOS diagram · CC BY 4.0</span>
+      </figcaption>
+    </figure>
+  </div>
+  <div class="gsl-try-bar" data-no-print>
+    <button type="button" class="gsl-try-btn" data-lab-scenario="backlight-demo">Test Backlight Rim at 2 ft ↑</button>
+    <button type="button" class="gsl-try-btn" data-lab-scenario="subsampling-2x">Inspect 4:2:0 Edge at 2× Zoom ↑</button>
+    <button type="button" class="gsl-try-btn" data-lab-scenario="slow-shutter">Test Slow-Shutter Motion Blur ↑</button>
   </div>
 </section>
 
 <section class="te-card" aria-labelledby="post-heading">
-  <h2 id="post-heading">In the edit: the compositing pipeline</h2>
-  <p>Editors and compositors run the same five steps in every program, from free phone apps to film software. The <a href="green-screen-workshop.html">Green Screen Workshop</a> runs them in this order.</p>
+  <h2 id="post-heading">In the edit: the 5-step compositing pipeline</h2>
+  <p>Editors and VFX compositors run the same five stages in every program, from classroom editors to feature-film node graphs. The <a href="green-screen-workshop.html">Green Screen Workshop</a> executes them in this exact order:</p>
   <ol class="gsl-pipeline">
-    <li><strong>Garbage matte.</strong> Crop away everything that isn't screen or subject: light stands, the edge of the cloth.</li>
-    <li><strong>Pull the key.</strong> Pick the screen colour and set Similarity until the screen goes black in the matte and the subject stays white.</li>
-    <li><strong>Refine the matte.</strong> Clip black and white to clean haze and fill holes; choke and feather to set the edge.</li>
-    <li><strong>Suppress spill.</strong> Pull the extra green back out of skin, hair and clothes.</li>
-    <li><strong>Composite.</strong> Match brightness, colour, blur and light direction to the new background, and add light wrap so the edges sit in the scene.</li>
+    <li><strong>Garbage matte.</strong> Crop away light stands, mic booms, and wall edges outside the green cloth.<span class="gsl-pipe-tip">Check in Plate view (dashed pink box).</span></li>
+    <li><strong>Pull the key.</strong> Pick the screen colour and raise Similarity just until the backdrop goes black.<span class="gsl-pipe-tip">Verify pure white/black in Matte view.</span></li>
+    <li><strong>Refine the matte.</strong> Clip black to clear grey haze, Clip white to patch pinholes, then Choke or Feather slightly.<span class="gsl-pipe-tip">Avoid over-choking hair wisps.</span></li>
+    <li><strong>Suppress spill.</strong> Pull reflected green back out of skin, hair, and white shirts using Spill suppression.<span class="gsl-pipe-tip">Check yellow fringe in Problems view.</span></li>
+    <li><strong>Composite.</strong> Match exposure, warmth, and lens blur to the new background, then add subtle <strong>light wrap</strong>.<span class="gsl-pipe-tip">Compare seamlessly in Wipe view.</span></li>
   </ol>
+  <div class="gsl-try-bar" data-no-print>
+    <button type="button" class="gsl-try-btn" data-lab-scenario="night-composite">Try City at Night + Light Wrap &amp; Cool Grade ↑</button>
+  </div>
+</section>
+
+<section class="te-card" aria-labelledby="troubleshoot-heading">
+  <h2 id="troubleshoot-heading">Troubleshooting field guide: spot the fault</h2>
+  <p>When a key looks wrong, switch to <strong>Matte</strong> or <strong>Problems</strong> view first instead of guessing with sliders:</p>
+  <div class="gsl-table-wrap">
+    <table class="gsl-table">
+      <thead>
+        <tr>
+          <th>What you see</th>
+          <th>Why it happens</th>
+          <th>Fix on set</th>
+          <th>Fix in post</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Cyan blotches in background</strong></td>
+          <td>Dark corners, hot spots, or presenter shadow on the cloth.</td>
+          <td>Move presenter ≥ 6 ft forward; add even soft lights to the screen.</td>
+          <td>Raise Similarity slightly, then nudge <strong>Clip black</strong> up.</td>
+        </tr>
+        <tr>
+          <td><strong>Green halo on hair &amp; shoulders</strong></td>
+          <td>Screen light bounces onto edges (spill).</td>
+          <td>Increase distance from screen and turn on a rim <strong>Backlight</strong>.</td>
+          <td>Raise <strong>Spill suppression</strong>; add subtle <strong>Light wrap</strong>.</td>
+        </tr>
+        <tr>
+          <td><strong>Waving hand turns ghostly</strong></td>
+          <td>Slow shutter blends moving skin and green screen together.</td>
+          <td>Raise shutter speed to <strong>1/100 s or faster</strong>.</td>
+          <td>Increase Smoothness slightly and lower Clip black carefully.</td>
+        </tr>
+        <tr>
+          <td><strong>Stair-stepped jagged edges</strong></td>
+          <td>4:2:0 colour compression + heavy in-camera sharpening.</td>
+          <td>Turn sharpening off; record at highest bitrate / 4:2:2 if available.</td>
+          <td>Add 1 px <strong>Feather</strong> and gentle <strong>Choke</strong> (+1 px).</td>
+        </tr>
+        <tr>
+          <td><strong>Holes in clothes or props</strong></td>
+          <td>Wardrobe or prop matches the screen hue, or Similarity is too high.</td>
+          <td>Swap green wardrobe for navy/red, or switch to a <strong>blue screen</strong>.</td>
+          <td>Lower Similarity and raise <strong>Clip white</strong> (never key same-colour cloth).</td>
+        </tr>
+        <tr>
+          <td><strong>Subject looks "pasted on"</strong></td>
+          <td>Foreground lighting, sharpness, and warmth clash with the background.</td>
+          <td>Aim key light from the same direction as the background's sun/lamps.</td>
+          <td>Match <strong>Exposure</strong> &amp; <strong>Warmth</strong>; add <strong>Background blur</strong> &amp; <strong>Light wrap</strong>.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
 </section>
 
 <section class="te-card" aria-labelledby="history-heading">
   <h2 id="history-heading">Where chroma key came from</h2>
-  <ol data-timeline data-timeline-title="Keying people into other worlds">
+  <ol data-timeline data-timeline-title="Keying people into other worlds" data-timeline-gaps data-timeline-tour>
     <li data-when="1903" data-label="Matte shots"><strong>Matte shots.</strong> In <em>The Great Train Robbery</em>, Edwin S. Porter shows a moving train through a window by covering part of the film for one exposure and the rest for another.</li>
     <li data-when="1918" data-label="Williams process"><strong>The travelling matte.</strong> Frank Williams patents a way to film actors against a black backing and turn their outline into a moving matte.</li>
     <li data-when="1940" data-label="Blue screen" data-major><strong>Blue screen in colour.</strong> Larry Butler's blue-screen travelling mattes for <em>The Thief of Bagdad</em> win the Academy Award for special effects.</li>
@@ -137,83 +256,157 @@
 
 <section class="te-card" aria-labelledby="beyond-heading">
   <h2 id="beyond-heading">Beyond the green screen</h2>
-  <p><strong>Virtual backgrounds</strong> in video calls use no screen at all: a trained computer model guesses which pixels are a person. It works without special lighting, but watch the edges of hair, fingers and headphones flicker. <strong>Rotoscoping</strong> is the hand-made version: an artist traces the subject frame by frame. <strong>LED volumes</strong> show the background for real, so actors see where they are and reflections in glasses and armour come out right. A clean green screen is still the cheapest way to get a sharp edge on every frame.</p>
+  <p>Modern productions pick among four different ways to put a subject in another world depending on budget, edge quality, and reflections:</p>
+  <div class="gsl-beyond-grid">
+    <div class="gsl-beyond-card">
+      <h3>Chroma key</h3>
+      <p>Fastest, cheapest way to get a razor-sharp edge on every frame—as long as you light the cloth evenly and control spill.</p>
+    </div>
+    <div class="gsl-beyond-card">
+      <h3>AI / Virtual backgrounds</h3>
+      <p>Zero setup for video calls: a neural model guesses who is foreground. Convenient, but fine hair, fingers, and props often flicker.</p>
+    </div>
+    <div class="gsl-beyond-card">
+      <h3>Rotoscoping</h3>
+      <p>An artist traces the subject frame by frame when there was no green screen on location. Exact control, but labour-intensive.</p>
+    </div>
+    <div class="gsl-beyond-card">
+      <h3>LED volumes (ICVFX)</h3>
+      <p>Giant curved LED walls display the 3D scene behind live actors so reflections in helmets, glasses, and skin are physically real.</p>
+    </div>
+  </div>
 </section>
 
 <section class="te-card" aria-labelledby="practice-heading">
-  <h2 id="practice-heading">Practice</h2>
+  <div class="gsl-quiz-head">
+    <h2 id="practice-heading">Practice: diagnose the shot</h2>
+    <div class="gsl-quiz-meta">
+      <span class="gsl-quiz-score" id="gsl-quiz-score" aria-live="polite">0 / 7 solved</span>
+      <button type="button" class="gs-btn" id="gsl-quiz-reset">Reset quiz</button>
+    </div>
+  </div>
   <div class="gsl-quiz">
-    <div class="gsl-q" data-answer="spill">
-      <p>1. A presenter stands two feet from the screen. Their hair and shoulders look slightly green after the key. What is that called?</p>
-      <div class="gsl-row">
-        <label class="sr-only" for="gsl-q1">Answer to question 1</label>
-        <select id="gsl-q1"><option value="">Choose…</option><option value="spill">Spill: green light bounced onto the person</option><option value="noise">Sensor noise</option><option value="choke">Choke</option></select>
-        <button type="button" class="te-button">Check</button><span class="gsl-feedback" aria-live="polite"></span>
+    <div class="gsl-q" data-qid="q1" data-answer="spill">
+      <p><span class="gsl-diff easy">Easy</span>1. A presenter stands two feet from the screen. Their hair and shoulders look slightly green after the key. What is that called?</p>
+      <div class="gsl-choices" role="group" aria-label="Question 1 choices">
+        <button type="button" class="gsl-choice" data-choice="spill">Spill: green light bounced onto the person</button>
+        <button type="button" class="gsl-choice" data-choice="noise">Sensor noise</button>
+        <button type="button" class="gsl-choice" data-choice="choke">Choke</button>
       </div>
+      <span class="gsl-feedback" aria-live="polite"></span>
     </div>
-    <div class="gsl-q" data-answer="alpha0">
-      <p>2. In a matte, what does a black pixel mean?</p>
-      <div class="gsl-row">
-        <label class="sr-only" for="gsl-q2">Answer to question 2</label>
-        <select id="gsl-q2"><option value="">Choose…</option><option value="alpha1">Keep this pixel of the subject</option><option value="alpha0">Alpha 0: see-through, the background shows</option><option value="half">Half see-through</option></select>
-        <button type="button" class="te-button">Check</button><span class="gsl-feedback" aria-live="polite"></span>
+
+    <div class="gsl-q" data-qid="q2" data-answer="alpha0">
+      <p><span class="gsl-diff easy">Easy</span>2. In the black-and-white Matte view, what does a pure black pixel mean?</p>
+      <div class="gsl-choices" role="group" aria-label="Question 2 choices">
+        <button type="button" class="gsl-choice" data-choice="alpha1">Alpha 1: keep this pixel of the subject</button>
+        <button type="button" class="gsl-choice" data-choice="alpha0">Alpha 0: see-through, so the new background shows</button>
+        <button type="button" class="gsl-choice" data-choice="half">Alpha 0.5: half see-through</button>
       </div>
+      <span class="gsl-feedback" aria-live="polite"></span>
     </div>
-    <div class="gsl-q" data-answer="blue">
-      <p>3. The actor is wearing a bright green costume. Which screen should the crew use?</p>
-      <div class="gsl-row">
-        <label class="sr-only" for="gsl-q3">Answer to question 3</label>
-        <select id="gsl-q3"><option value="">Choose…</option><option value="green">Green, with Similarity turned down</option><option value="blue">Blue</option><option value="white">White</option></select>
-        <button type="button" class="te-button">Check</button><span class="gsl-feedback" aria-live="polite"></span>
+
+    <div class="gsl-q" data-qid="q3" data-answer="blue">
+      <p><span class="gsl-diff easy">Easy</span>3. An actor is wearing a bright emerald-green costume. Which screen should the crew set up?</p>
+      <div class="gsl-choices" role="group" aria-label="Question 3 choices">
+        <button type="button" class="gsl-choice" data-choice="green">Green, with Similarity turned down</button>
+        <button type="button" class="gsl-choice" data-choice="blue">Blue screen (far from green wardrobe)</button>
+        <button type="button" class="gsl-choice" data-choice="white">Plain white wall</button>
       </div>
+      <span class="gsl-feedback" aria-live="polite"></span>
     </div>
-    <div class="gsl-q" data-answer="light">
-      <p>4. The top-left corner of the screen won't key: it's darker than the rest. What's the best fix?</p>
-      <div class="gsl-row">
-        <label class="sr-only" for="gsl-q4">Answer to question 4</label>
-        <select id="gsl-q4"><option value="">Choose…</option><option value="light">Light the screen more evenly on set</option><option value="feather">Feather the matte by 20 pixels</option><option value="spill">Turn spill suppression up</option></select>
-        <button type="button" class="te-button">Check</button><span class="gsl-feedback" aria-live="polite"></span>
+
+    <div class="gsl-q" data-qid="q4" data-answer="light">
+      <p><span class="gsl-diff mid">Medium</span>4. The top-left corner of the screen won't key cleanly because it's much darker than the middle. What is the best fix?</p>
+      <div class="gsl-choices" role="group" aria-label="Question 4 choices">
+        <button type="button" class="gsl-choice" data-choice="light">Light the screen evenly from both sides on set</button>
+        <button type="button" class="gsl-choice" data-choice="feather">Feather the matte by 20 pixels</button>
+        <button type="button" class="gsl-choice" data-choice="spill">Crank spill suppression to 100%</button>
       </div>
+      <span class="gsl-feedback" aria-live="polite"></span>
     </div>
-    <div class="gsl-q" data-answer="shutter">
-      <p>5. A waving hand keeps going see-through in the key. What camera setting causes it?</p>
-      <div class="gsl-row">
-        <label class="sr-only" for="gsl-q5">Answer to question 5</label>
-        <select id="gsl-q5"><option value="">Choose…</option><option value="iso">ISO too low</option><option value="shutter">Shutter too slow, so the hand is motion-blurred into the screen</option><option value="wb">White balance too warm</option></select>
-        <button type="button" class="te-button">Check</button><span class="gsl-feedback" aria-live="polite"></span>
+
+    <div class="gsl-q" data-qid="q5" data-answer="shutter">
+      <p><span class="gsl-diff mid">Medium</span>5. A presenter's waving hand turns partially see-through in the composite. Which camera setting caused it?</p>
+      <div class="gsl-choices" role="group" aria-label="Question 5 choices">
+        <button type="button" class="gsl-choice" data-choice="iso">ISO set too low</button>
+        <button type="button" class="gsl-choice" data-choice="shutter">Shutter speed too slow, blurring the hand into the green screen</button>
+        <button type="button" class="gsl-choice" data-choice="wb">White balance set too warm</button>
       </div>
+      <span class="gsl-feedback" aria-live="polite"></span>
+    </div>
+
+    <div class="gsl-q" data-qid="q6" data-answer="420">
+      <p><span class="gsl-diff hard">Challenge</span>6. When you toggle 2× Edge zoom on phone footage, the shoulder outline breaks into 2 × 2 stair-stepped green blocks. Why?</p>
+      <div class="gsl-choices" role="group" aria-label="Question 6 choices">
+        <button type="button" class="gsl-choice" data-choice="420">4:2:0 colour subsampling averages chroma across 2 × 2 pixel blocks</button>
+        <button type="button" class="gsl-choice" data-choice="bayer">The sensor has too many green Bayer photosites</button>
+        <button type="button" class="gsl-choice" data-choice="wrap">Light wrap is turned too high</button>
+      </div>
+      <span class="gsl-feedback" aria-live="polite"></span>
+    </div>
+
+    <div class="gsl-q" data-qid="q7" data-answer="composite">
+      <p><span class="gsl-diff hard">Challenge</span>7. The matte is crisp with zero spill, yet the presenter still looks "pasted onto" a sunset skyline. Which two adjustments make them sit naturally in the scene?</p>
+      <div class="gsl-choices" role="group" aria-label="Question 7 choices">
+        <button type="button" class="gsl-choice" data-choice="choke">Heavy Choke (+4 px) and Clip white down to 0.5</button>
+        <button type="button" class="gsl-choice" data-choice="composite">Match light direction/warmth and add subtle Background blur + Light wrap</button>
+        <button type="button" class="gsl-choice" data-choice="garbage">Draw a tighter garbage matte</button>
+      </div>
+      <span class="gsl-feedback" aria-live="polite"></span>
     </div>
   </div>
 </section>
 
 <section class="te-card" aria-labelledby="project-heading">
   <h2 id="project-heading">Project: the 30-second report</h2>
-  <p>Film a 30-second weather forecast, travel report or museum tour in front of a green (or blue) screen, then key it in the <a href="green-screen-workshop.html">Green Screen Workshop</a> or your editing app.</p>
+  <p>Film a 30-second weather forecast, travel report, or museum tour in front of a green (or blue) screen, then key and export it in the <a href="green-screen-workshop.html">Green Screen Workshop</a> (where you can upload your own video or use a live camera).</p>
   <ol>
-    <li>Plan the background first, and note where its light comes from.</li>
-    <li>Set up: screen lit evenly, presenter 6 ft or more in front, key light on the same side as the background's light, backlight on.</li>
-    <li>Check wardrobe and props for anything green or shiny.</li>
-    <li>Shoot at 1/100 s or faster with focus on the presenter.</li>
-    <li>Key it: garbage matte, key, refine, despill, composite. Check the Matte view, not only the Composite.</li>
-    <li>Write two sentences: one thing you fixed on set, and one thing you fixed in post.</li>
+    <li>Plan the background first, and note where its light comes from and whether the scene is warm or cool.</li>
+    <li>Set up: screen stretched tight and lit evenly, presenter 6 ft or more forward, key light matching the background's light direction, rim backlight on.</li>
+    <li>Check wardrobe, glasses, and props for anything green or mirror-shiny.</li>
+    <li>Shoot at 1/100 s or faster with manual focus and manual white balance locked.</li>
+    <li>Key in order: garbage matte → pull key → refine matte → despill → composite. Inspect <strong>Matte</strong> and <strong>Problems</strong> view, not only the final composite.</li>
+    <li>Write two sentences in your reflection: one thing you fixed on set, and one thing you fixed in post.</li>
   </ol>
-  <details>
-    <summary>Words to know</summary>
+
+  <div class="gsl-checklist-box" data-no-print>
+    <div class="gsl-checklist-head">
+      <h3>Pre-Shoot &amp; Edit Readiness Checklist</h3>
+      <span class="gs-status-badge" id="gsl-check-count">0 / 6 ready</span>
+    </div>
+    <ul class="gsl-checklist" id="gsl-checklist">
+      <li><label><input type="checkbox" data-chk="even"> Backdrop stretched flat &amp; lit evenly from both sides</label></li>
+      <li><label><input type="checkbox" data-chk="dist"> Presenter stands ≥ 6 ft ahead of the screen</label></li>
+      <li><label><input type="checkbox" data-chk="rim"> Rim backlight on hair/shoulders &amp; zero green wardrobe</label></li>
+      <li><label><input type="checkbox" data-chk="cam"> Shutter ≥ 1/100 s, manual focus &amp; white balance locked</label></li>
+      <li><label><input type="checkbox" data-chk="matte"> Checked pure white/black in Matte view before exporting</label></li>
+      <li><label><input type="checkbox" data-chk="grade"> Matched subject warmth, exposure &amp; light wrap to backdrop</label></li>
+    </ul>
+  </div>
+
+  <details class="gsl-terms-details">
+    <summary>Words to know (14 key terms)</summary>
     <dl class="gsl-terms">
-      <dt>Chroma key</dt><dd>Making one colour see-through so another picture shows in its place.</dd>
-      <dt>Plate</dt><dd>The original shot of the subject in front of the screen.</dd>
-      <dt>Matte</dt><dd>A black-and-white picture saying how see-through each pixel is.</dd>
-      <dt>Alpha</dt><dd>One pixel's see-through value: 0 is clear, 1 is solid.</dd>
-      <dt>Spill</dt><dd>Screen colour bounced onto the subject.</dd>
-      <dt>Despill</dt><dd>Removing that colour cast in the edit.</dd>
-      <dt>Garbage matte</dt><dd>A rough shape that throws away everything outside the action.</dd>
-      <dt>Choke</dt><dd>Shrinking the matte's edge inward.</dd>
-      <dt>Light wrap</dt><dd>Letting the background's light bleed around the subject's edge.</dd>
-      <dt>Composite</dt><dd>The finished picture made of layers.</dd>
+      <div><dt>Chroma key</dt><dd>Making one colour see-through so another picture shows in its place.</dd></div>
+      <div><dt>Plate</dt><dd>The original unkeyed shot of the subject in front of the screen.</dd></div>
+      <div><dt>Matte</dt><dd>A black-and-white picture saying how see-through each pixel is.</dd></div>
+      <div><dt>Alpha</dt><dd>One pixel's opacity value: 0 is clear screen, 1 is solid subject.</dd></div>
+      <div><dt>Spill</dt><dd>Green or blue screen light bounced onto skin, hair, or clothing.</dd></div>
+      <div><dt>Despill</dt><dd>Pulling the excess screen channel colour back down in the edit.</dd></div>
+      <div><dt>Backlight (rim light)</dt><dd>A light behind the presenter that outlines hair and shoulders to drown out spill.</dd></div>
+      <div><dt>Garbage matte</dt><dd>A rough mask that crops away light stands, clamps, and edges outside the cloth.</dd></div>
+      <div><dt>Clip black / Clip white</dt><dd>Pushing faint grey background haze to 0 or semi-transparent subject pinholes to 1.</dd></div>
+      <div><dt>Choke</dt><dd>Shrinking (+) or expanding (−) the matte's edge by whole pixels.</dd></div>
+      <div><dt>Colour difference key</dt><dd>Vlahos method comparing how much stronger the screen channel is than red and blue.</dd></div>
+      <div><dt>4:2:0 subsampling</dt><dd>Video compression that shares one colour sample across every 2 × 2 pixel square.</dd></div>
+      <div><dt>Light wrap</dt><dd>Letting the new background's glow bleed gently around the subject's edges.</dd></div>
+      <div><dt>Composite</dt><dd>The finished layered image combining foreground, matte, and new background.</dd></div>
     </dl>
   </details>
 </section>
 
+</div>
 </main>
 <footer class="site-footer">
   <p>Mr. Scandrett's ClassroomOS &mdash; <a href="../../../index.html">Home</a> · <a href="../../../steam-lessons.html">Lessons</a></p>
@@ -221,6 +414,7 @@
 <script src="../../../assets/js/sim-kit.js"></script>
 <script type="module" src="../../../assets/js/lessons/chroma-key/chroma-studio.mjs"></script>
 <script src="../../../assets/js/lessons/green-screen-lesson.js"></script>
+<script src="../../../assets/js/creation-app.js"></script>
 <script src="../../../assets/js/lesson-print-button.js"></script>
 <script src="../../../assets/js/theme-registry.js"></script>
 <script src="../../../assets/js/nav-mobile.js"></script>

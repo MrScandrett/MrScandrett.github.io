@@ -156,6 +156,42 @@ test('4:2:0 keeps brightness and shares colour across 2×2 blocks', () => {
   assert.ok(Math.abs(cb(0) - cb(12)) < 2.5);
 });
 
+test('backlight rim cuts green spill fringe when standing close to the screen', () => {
+  const noBacklight = C.makePlate(W, H, { distance: 2, evenness: 0.95, backlight: 0 });
+  const withBacklight = C.makePlate(W, H, { distance: 2, evenness: 0.95, backlight: 1 });
+  const sOff = pullKey(noBacklight, {}, {}, 0);
+  const sOn = pullKey(withBacklight, {}, {}, 0);
+  assert.ok(sOn.fringe < sOff.fringe, `expected backlight fringe ${sOn.fringe} < no-backlight ${sOff.fringe}`);
+});
+
+test('makePlate with photo cutout preserves alpha truth, recolours wardrobe, and casts shadow', () => {
+  const sw = 80, sh = 200;
+  const data = new Uint8ClampedArray(sw * sh * 4);
+  for (let y = 10; y < 190; y++) {
+    for (let x = 20; x < 60; x++) {
+      const p = (y * sw + x) * 4;
+      const isHead = y < 30;
+      data[p] = isHead ? 214 : 24;
+      data[p + 1] = isHead ? 160 : 95;
+      data[p + 2] = isHead ? 128 : 196;
+      data[p + 3] = 255;
+    }
+  }
+  const subject = { data, w: sw, h: sh };
+  const cleanPlate = C.makePlate(W, H, { subject, wardrobe: 'red', distance: 8, evenness: 0.95 });
+  assert.ok(C.isClean(pullKey(cleanPlate)), 'red-suit photo cutout keys clean with defaults');
+
+  const greenSuit = C.makePlate(W, H, { subject, wardrobe: 'green', distance: 8, evenness: 0.95 });
+  assert.ok(pullKey(greenSuit).holes > 0.25, 'green-recoloured suit creates key holes on green screen');
+
+  const closePlate = C.makePlate(W, H, { subject, wardrobe: 'navy', distance: 2, evenness: 1 });
+  const farPlate = C.makePlate(W, H, { subject, wardrobe: 'navy', distance: 8, evenness: 1 });
+  // Shadow falls to the right/below the subject (`x - shDx` samples the subject) at 2 ft
+  const sx = Math.round(W * 0.68), sy = Math.round(H * 0.5);
+  const sp = (sy * W + sx) * 4;
+  assert.ok(closePlate.data[sp + 1] < farPlate.data[sp + 1] - 10, 'distance 2 ft casts shadow onto screen');
+});
+
 test('every background draws a full, varied frame', () => {
   for (const { id } of C.BACKGROUNDS) {
     const d = C.makeBackground(id, 96, 54);

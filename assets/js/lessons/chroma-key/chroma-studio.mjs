@@ -8,14 +8,31 @@
  */
 import * as C from './chroma-core.mjs';
 
+const SUBJECT_URL = new URL('../../../images/lessons/green-screen/presenter-astronaut.png', import.meta.url).href;
+let loadedSubject = null;
+const subjectPromise = new Promise(resolve => {
+  const img = new Image();
+  img.onload = () => {
+    const c = document.createElement('canvas');
+    c.width = img.naturalWidth;
+    c.height = img.naturalHeight;
+    const ctx = c.getContext('2d');
+    ctx.drawImage(img, 0, 0);
+    loadedSubject = { data: ctx.getImageData(0, 0, c.width, c.height).data, w: c.width, h: c.height };
+    resolve(loadedSubject);
+  };
+  img.onerror = () => resolve(null);
+  img.src = SUBJECT_URL;
+});
+
 const STORE = 'classroomos:green-screen:v1';
 
 const PRESETS = {
-  news: { label: 'News studio', studio: { screen: 'green', distance: 8, evenness: 0.9, wrinkles: 0, wardrobe: 'navy', hair: 'dark', motion: 0, subsample: false } },
-  garage: { label: 'Garage shoot', studio: { screen: 'green', distance: 2, evenness: 0.35, wrinkles: 0.8, wardrobe: 'red', hair: 'dark', motion: 0, subsample: true } },
-  wardrobe: { label: 'Wardrobe malfunction', studio: { screen: 'green', distance: 6, evenness: 0.8, wrinkles: 0.1, wardrobe: 'green', hair: 'dark', motion: 0, subsample: false } },
-  blue: { label: 'Blue screen, blond hair', studio: { screen: 'blue', distance: 5, evenness: 0.75, wrinkles: 0.2, wardrobe: 'red', hair: 'blond', motion: 0, subsample: false } },
-  wave: { label: 'Big wave (slow shutter)', studio: { screen: 'green', distance: 7, evenness: 0.85, wrinkles: 0, wardrobe: 'white', hair: 'dark', motion: 1, subsample: false } },
+  news: { label: 'News studio', studio: { screen: 'green', distance: 8, evenness: 0.9, wrinkles: 0, backlight: 0.6, wardrobe: 'navy', hair: 'dark', motion: 0, subsample: false } },
+  garage: { label: 'Garage shoot', studio: { screen: 'green', distance: 2, evenness: 0.35, wrinkles: 0.8, backlight: 0, wardrobe: 'red', hair: 'dark', motion: 0, subsample: true } },
+  wardrobe: { label: 'Wardrobe malfunction', studio: { screen: 'green', distance: 6, evenness: 0.8, wrinkles: 0.1, backlight: 0.4, wardrobe: 'green', hair: 'dark', motion: 0, subsample: false } },
+  blue: { label: 'Blue screen, blond hair', studio: { screen: 'blue', distance: 5, evenness: 0.75, wrinkles: 0.2, backlight: 0.5, wardrobe: 'red', hair: 'blond', motion: 0, subsample: false } },
+  wave: { label: 'Big wave (slow shutter)', studio: { screen: 'green', distance: 7, evenness: 0.85, wrinkles: 0, backlight: 0.5, wardrobe: 'white', hair: 'dark', motion: 1, subsample: false } },
 };
 
 const KEY_DEFAULT = { method: 'chroma', similarity: C.KEY_DEFAULTS.similarity, smoothness: C.KEY_DEFAULTS.smoothness, gain: C.KEY_DEFAULTS.gain, balance: C.KEY_DEFAULTS.balance };
@@ -27,9 +44,9 @@ const MISSIONS = [
     check: s => s.started === 'news' && s.view === 'matte' },
   { id: 'garage-post', preset: 'garage', title: 'Rescue the garage shoot in post', hint: 'Leave the Shoot settings alone. Raise Similarity, clip the black, add spill suppression.',
     check: s => s.started === 'garage' && sameStudio(s.studio, PRESETS.garage.studio) },
-  { id: 'garage-set', preset: 'garage', title: 'Fix the garage shoot on set', hint: 'Put the key settings back to default (Reset key) and fix the studio instead: distance, even light, iron the cloth.',
+  { id: 'garage-set', preset: 'garage', title: 'Fix the garage shoot on set', hint: 'Put the key settings back to default (Reset key) and fix the studio instead: distance, even light, iron the cloth, backlight.',
     check: s => s.started === 'garage' && !sameStudio(s.studio, PRESETS.garage.studio) && keyIsDefault(s) },
-  { id: 'wardrobe', preset: 'wardrobe', title: 'Solve the wardrobe malfunction', hint: 'No setting can tell a green shirt from a green screen. Change something on set.',
+  { id: 'wardrobe', preset: 'wardrobe', title: 'Solve the wardrobe malfunction', hint: 'No setting can tell a green shirt from a green screen. Change wardrobe or screen on set.',
     check: s => s.started === 'wardrobe' },
   { id: 'blue', preset: 'blue', title: 'Key blond hair on a blue screen', hint: 'Use the eyedropper or Auto so the key colour is the blue screen.',
     check: s => s.studio.screen === 'blue' && s.studio.hair === 'blond' },
@@ -38,7 +55,7 @@ const MISSIONS = [
 ];
 
 function sameStudio(a, b) {
-  return ['screen', 'distance', 'evenness', 'wrinkles', 'wardrobe', 'hair', 'motion'].every(k => a[k] === b[k]);
+  return ['screen', 'distance', 'evenness', 'wrinkles', 'backlight', 'wardrobe', 'hair', 'motion', 'subsample'].every(k => a[k] === b[k]);
 }
 function keyIsDefault(s) {
   return s.key.method === 'chroma' && s.key.similarity === KEY_DEFAULT.similarity && s.key.smoothness === KEY_DEFAULT.smoothness
@@ -71,7 +88,7 @@ function mount(root) {
     studio: { ...C.STUDIO_DEFAULTS, ...PRESETS.news.studio },
     key: { ...KEY_DEFAULT }, keyColor: [...C.SCREENS.green],
     clean: { ...CLEAN_DEFAULT }, comp: { ...COMP_DEFAULT },
-    view: 'composite', wipe: 0.5, picking: false,
+    view: 'composite', wipe: 0.5, picking: false, zoom: false, probe: null,
   };
   const done = loadDone();
   const ids = () => `gs${++uid}`;
@@ -82,10 +99,12 @@ function mount(root) {
   const fgC = document.createElement('canvas');            // keyed foreground (alpha = matte)
   const layerC = document.createElement('canvas');         // foreground after move/scale
   const bgC = document.createElement('canvas');            // background at working size
+  const paintC = document.createElement('canvas');         // full-frame render buffer for 2x zoom crop
   const wctx = work.getContext('2d', { willReadFrequently: true });
   const fgx = fgC.getContext('2d');
   const lx = layerC.getContext('2d', { willReadFrequently: true });
   const bx = bgC.getContext('2d', { willReadFrequently: true });
+  const pxCtx = paintC.getContext('2d');
   const vx = view.getContext('2d');
 
   let plate = null;          // { data, truth, clean, w, h } for the sample studio
@@ -103,31 +122,41 @@ function mount(root) {
   const controls = el('div', { class: 'gs-controls', 'data-memory-ignore': '' }, tabsBar, panels);
   const viewBar = el('div', { class: 'gs-viewbar', role: 'group', 'aria-label': 'View' });
   const wipeInput = el('input', { type: 'range', min: 0, max: 1, step: 0.01, value: 0.5, class: 'gs-wipe', 'aria-label': 'Wipe position between the plate and the composite', hidden: true });
-  const viewer = el('figure', { class: 'gs-viewer', 'data-present': '' }, view, wipeInput,
-    el('figcaption', { class: 'gs-caption' }));
+  const caption = el('span', { class: 'gs-caption' });
+  const probeEl = el('span', { class: 'gs-probe', 'aria-live': 'off' }, 'Hover image to inspect RGB & alpha');
+  const metaBar = el('figcaption', { class: 'gs-meta-bar' }, caption, probeEl);
+  const viewer = el('figure', { class: 'gs-viewer', 'data-present': '' }, view, wipeInput, metaBar);
   const meters = el('div', { class: 'gs-meters', 'aria-live': 'polite' });
   const missionsBox = mini ? null : el('div', { class: 'gs-missions' });
+  const miniMissionsBox = mini ? el('div', { class: 'gs-missions gs-missions-inline' }) : null;
   const stage = el('div', { class: 'gs-stage' }, viewBar, viewer, meters, missionsBox);
   root.replaceChildren(el('div', { class: 'gs-studio' + (mini ? ' gs-mini' : '') }, stage, controls));
-  const caption = viewer.querySelector('figcaption');
 
   const VIEWS = [
     ['composite', 'Composite'], ['matte', 'Matte'], ['plate', 'Plate'], ['wipe', 'Wipe'], ['problems', 'Problems'],
   ];
   const viewBtns = VIEWS.map(([id, label]) => el('button', { type: 'button', class: 'gs-chip', 'aria-pressed': String(id === S.view), onclick: () => setView(id) }, label));
+  const zoomBtn = el('button', { type: 'button', class: 'gs-chip', 'aria-pressed': 'false', title: 'Zoom 2× into hair, wisps, and shoulder edges', onclick: () => setZoom(!S.zoom) }, '🔍 2× Edge');
   const pickBtn = el('button', { type: 'button', class: 'gs-chip gs-pick', 'aria-pressed': 'false', title: 'Click the screen in the picture to choose the key colour', onclick: () => setPicking(!S.picking) }, '💧 Eyedropper');
-  viewBar.append(...viewBtns, pickBtn);
+  viewBar.append(...viewBtns, zoomBtn, pickBtn);
 
   function setView(id) {
     S.view = id;
     viewBtns.forEach((b, i) => b.setAttribute('aria-pressed', String(VIEWS[i][0] === id)));
     wipeInput.hidden = id !== 'wipe';
+    view.classList.toggle('is-wiping', id === 'wipe' && !S.picking);
+    schedule();
+  }
+  function setZoom(on) {
+    S.zoom = !!on;
+    zoomBtn.setAttribute('aria-pressed', String(S.zoom));
     schedule();
   }
   function setPicking(on) {
     S.picking = on;
     pickBtn.setAttribute('aria-pressed', String(on));
     view.classList.toggle('is-picking', on);
+    view.classList.toggle('is-wiping', S.view === 'wipe' && !on);
     schedule();
   }
   wipeInput.addEventListener('input', () => { S.wipe = +wipeInput.value; schedule(); });
@@ -182,10 +211,12 @@ function mount(root) {
     range('Presenter to screen', () => st.distance, v => { st.distance = v; }, { min: 1, max: 12, step: 1, fmt: ft, on: 'plate', help: 'Closer means more green bounce (spill) and a shadow on the screen.' }),
     range('Screen lighting evenness', () => st.evenness, v => { st.evenness = v; }, { min: 0, max: 1, step: 0.05, fmt: p100, on: 'plate', help: 'Light the screen with its own soft lights, apart from the presenter.' }),
     range('Wrinkles in the cloth', () => st.wrinkles, v => { st.wrinkles = v; }, { min: 0, max: 1, step: 0.05, fmt: p100, on: 'plate' }),
-    select('Wardrobe', [['navy', 'Navy suit'], ['red', 'Red sweater'], ['white', 'White shirt'], ['blue', 'Bright blue'], ['green', 'Green shirt']], () => st.wardrobe, v => { st.wardrobe = v; }, { on: 'plate' }),
-    mini ? null : select('Hair', [['dark', 'Dark'], ['blond', 'Blond']], () => st.hair, v => { st.hair = v; }, { on: 'plate' }),
-    mini ? null : range('Motion blur (slow shutter)', () => st.motion, v => { st.motion = v; }, { min: 0, max: 1, step: 0.1, fmt: p100, on: 'plate', help: 'Shoot green screen at 1/100 s or faster so moving hands stay solid.' }),
-    mini ? null : check('Recorded as 4:2:0 video', () => st.subsample, v => { st.subsample = v; }, { on: 'plate', help: 'Most phones store colour at half resolution, which makes key edges blocky.' }));
+    range('Backlight rim', () => st.backlight, v => { st.backlight = v; }, { min: 0, max: 1, step: 0.05, fmt: p100, on: 'plate', help: 'A rim light behind hair and shoulders counters green spill.' }),
+    select('Wardrobe', [['navy', 'Navy flight suit'], ['red', 'Red flight suit'], ['white', 'White flight suit'], ['blue', 'NASA blue suit'], ['green', 'Green suit']], () => st.wardrobe, v => { st.wardrobe = v; }, { on: 'plate' }),
+    select('Hair', [['dark', 'Dark'], ['blond', 'Blond']], () => st.hair, v => { st.hair = v; }, { on: 'plate' }),
+    range('Motion blur (slow shutter)', () => st.motion, v => { st.motion = v; }, { min: 0, max: 1, step: 0.1, fmt: p100, on: 'plate', help: 'Shoot green screen at 1/100 s or faster so moving edges stay solid.' }),
+    check('Recorded as 4:2:0 video', () => st.subsample, v => { st.subsample = v; }, { on: 'plate', help: 'Most phones store colour at half resolution, which makes key edges blocky.' }),
+    note('Subject photo: NASA Astronaut Jessica Watkins (NASA / Bill Stafford, Public Domain).'));
   const shoot = [sourceRow, mini ? null : note('The sample studio knows the true outline of the presenter, so the meters can grade your key. Your own photos and the camera key the same way, without the meters.'), studioBox];
 
   /* Step 2: key */
@@ -200,22 +231,22 @@ function mount(root) {
     range('Balance', () => S.key.balance, v => { S.key.balance = v; }, { min: 0, max: 1, step: 0.05, fmt: v => v.toFixed(2), help: 'Compare green with the darker (0) or brighter (1) of red and blue.' }));
   const keyStep = [
     el('div', { class: 'gs-keycolor' }, swatch, swatchText, btn('💧 Pick', () => { setPicking(true); }), btn('Auto', () => autoKey())),
-    mini ? null : select('Keyer', [['chroma', 'Chroma (distance from the key colour)'], ['difference', 'Colour difference (Vlahos)']], () => S.key.method, v => { S.key.method = v; showMethod(); }),
-    chromaOnly, mini ? null : diffOnly,
-    el('figure', { class: 'gs-eye-fig' }, eye, el('figcaption', {}, 'The keyer\'s eye: each pixel placed by its hue. Inside the circle is keyed away; the dashed ring is the soft edge.')),
-    mini ? null : btn('Reset key', () => { Object.assign(S.key, KEY_DEFAULT); autoKey(true); refresh(); changed('key'); }),
+    select('Keyer', [['chroma', 'Chroma (distance from the key colour)'], ['difference', 'Colour difference (Vlahos)']], () => S.key.method, v => { S.key.method = v; showMethod(); }),
+    chromaOnly, diffOnly,
+    el('figure', { class: 'gs-eye-fig' }, eye, el('figcaption', {}, 'The keyer\'s eye: each pixel placed by its hue. Inside the circle is keyed away; the dashed ring is the soft edge. Gold dot = hovered pixel.')),
+    btn('Reset key', () => { Object.assign(S.key, KEY_DEFAULT); Object.assign(S.clean, CLEAN_DEFAULT); autoKey(true); refresh(); changed('key'); }),
   ];
   function showMethod() { chromaOnly.hidden = S.key.method !== 'chroma'; diffOnly.hidden = S.key.method === 'chroma'; }
 
   /* Step 3: clean up */
   const cl = S.clean;
   const cleanStep = [
-    mini ? null : range('Clip black', () => cl.clipBlack, v => { cl.clipBlack = v; }, { min: 0, max: 0.6, step: 0.01, fmt: v => v.toFixed(2), help: 'Grey haze in the screen area becomes fully transparent.' }),
-    mini ? null : range('Clip white', () => cl.clipWhite, v => { cl.clipWhite = v; }, { min: 0.4, max: 1, step: 0.01, fmt: v => v.toFixed(2), help: 'See-through patches in the subject become solid.' }),
-    mini ? null : range('Choke', () => cl.choke, v => { cl.choke = v; }, { min: -4, max: 4, step: 1, fmt: px, help: 'Shrink (+) or grow (−) the matte edge by whole pixels.' }),
-    mini ? null : range('Feather', () => cl.feather, v => { cl.feather = v; }, { min: 0, max: 6, step: 1, fmt: v => `${v} px`, help: 'Soften the edge so it blends.' }),
+    range('Clip black', () => cl.clipBlack, v => { cl.clipBlack = v; }, { min: 0, max: 0.6, step: 0.01, fmt: v => v.toFixed(2), help: 'Grey haze in the screen area becomes fully transparent.' }),
+    range('Clip white', () => cl.clipWhite, v => { cl.clipWhite = v; }, { min: 0.4, max: 1, step: 0.01, fmt: v => v.toFixed(2), help: 'See-through patches in the subject become solid.' }),
+    range('Choke', () => cl.choke, v => { cl.choke = v; }, { min: -4, max: 4, step: 1, fmt: px, help: 'Shrink (+) or grow (−) the matte edge by whole pixels.' }),
+    range('Feather', () => cl.feather, v => { cl.feather = v; }, { min: 0, max: 6, step: 1, fmt: v => `${v} px`, help: 'Soften the edge so it blends.' }),
     range('Spill suppression', () => cl.spill, v => { cl.spill = v; }, { min: 0, max: 1, step: 0.05, fmt: p100, help: 'Takes the green cast back off skin, hair and clothes.' }),
-    mini ? null : select('Spill limit', [['average', 'Average of the other two (standard)'], ['max', 'Brighter of the other two (gentle)'], ['min', 'Darker of the other two (strong)']], () => cl.spillMode, v => { cl.spillMode = v; }),
+    select('Spill limit', [['average', 'Average of the other two (standard)'], ['max', 'Brighter of the other two (gentle)'], ['min', 'Darker of the other two (strong)']], () => cl.spillMode, v => { cl.spillMode = v; }),
     mini ? null : el('fieldset', { class: 'gs-garbage' }, el('legend', {}, 'Garbage matte (crop away light stands and screen edges)'),
       range('Left', () => cl.gL, v => { cl.gL = v; }, { min: 0, max: 0.45, step: 0.01, fmt: p100 }),
       range('Right', () => cl.gR, v => { cl.gR = v; }, { min: 0, max: 0.45, step: 0.01, fmt: p100 }),
@@ -229,15 +260,15 @@ function mount(root) {
   bgFile.addEventListener('change', () => bgFile.files[0] && useBgFile(bgFile.files[0]));
   const bgOptions = [...C.BACKGROUNDS.map(b => [b.id, b.label]), ['none', 'Transparent (checkerboard)'], ['upload', 'Your own (upload below)']];
   const compStep = [
-    select('Background', bgOptions, () => cp.bg, v => { cp.bg = v; if (v === 'upload' && !bgMedia) bgFile.click(); }, { on: 'bg' }),
+    select('Background', mini ? bgOptions.slice(0, -1) : bgOptions, () => cp.bg, v => { cp.bg = v; if (v === 'upload' && !bgMedia) bgFile.click(); }, { on: 'bg' }),
     mini ? null : el('label', { class: 'gs-btn gs-upload' }, '📁 Upload a background', bgFile),
     range('Size', () => cp.scale, v => { cp.scale = v; }, { min: 0.4, max: 1.5, step: 0.01, fmt: p100 }),
     range('Move left / right', () => cp.x, v => { cp.x = v; }, { min: -0.5, max: 0.5, step: 0.01, fmt: v => v.toFixed(2) }),
     mini ? null : range('Move up / down', () => cp.y, v => { cp.y = v; }, { min: -0.3, max: 0.5, step: 0.01, fmt: v => v.toFixed(2) }),
-    mini ? null : range('Background blur', () => cp.bgBlur, v => { cp.bgBlur = v; }, { min: 0, max: 12, step: 1, fmt: v => `${v} px`, on: 'bg', help: 'A real lens focused on the presenter blurs what is far behind.' }),
-    mini ? null : range('Light wrap', () => cp.lightWrap, v => { cp.lightWrap = v; }, { min: 0, max: 1, step: 0.05, fmt: p100, help: 'Lets the background glow around the edges, so the subject sits in the scene.' }),
-    mini ? null : range('Subject brightness', () => cp.exposure, v => { cp.exposure = v; }, { min: -1.5, max: 1.5, step: 0.1, fmt: v => `${v > 0 ? '+' : ''}${v.toFixed(1)} stops` }),
-    mini ? null : range('Subject warmth', () => cp.warmth, v => { cp.warmth = v; }, { min: -1, max: 1, step: 0.05, fmt: v => v.toFixed(2), help: 'Match the colour of the light in the new background (sunset warm, night cool).' }),
+    range('Background blur', () => cp.bgBlur, v => { cp.bgBlur = v; }, { min: 0, max: 12, step: 1, fmt: v => `${v} px`, on: 'bg', help: 'A real lens focused on the presenter blurs what is far behind.' }),
+    range('Light wrap', () => cp.lightWrap, v => { cp.lightWrap = v; }, { min: 0, max: 1, step: 0.05, fmt: p100, help: 'Lets the background glow around the edges, so the subject sits in the scene.' }),
+    range('Subject brightness', () => cp.exposure, v => { cp.exposure = v; }, { min: -1.5, max: 1.5, step: 0.1, fmt: v => `${v > 0 ? '+' : ''}${v.toFixed(1)} stops` }),
+    range('Subject warmth', () => cp.warmth, v => { cp.warmth = v; }, { min: -1, max: 1, step: 0.05, fmt: v => v.toFixed(2), help: 'Match the colour of the light in the new background (sunset warm, night cool).' }),
   ];
 
   /* Step 5: export */
@@ -252,8 +283,13 @@ function mount(root) {
     btn('Start over', () => resetAll(), 'gs-quiet'),
   ];
 
+  const miniChallenges = mini ? [
+    miniMissionsBox,
+    el('p', { class: 'gs-more' }, el('a', { href: 'green-screen-workshop.html' }, 'Open full Green Screen Workshop (camera, upload & export) →')),
+  ] : null;
+
   const STEPS = mini
-    ? [['Shoot', shoot], ['Key & clean', [...keyStep, ...cleanStep]], ['Composite', compStep]]
+    ? [['Shoot', shoot], ['Key & clean', [...keyStep, ...cleanStep]], ['Composite', compStep], ['Challenges', miniChallenges]]
     : [['1 Shoot', shoot], ['2 Key', keyStep], ['3 Clean up', cleanStep], ['4 Composite', compStep], ['5 Export', exportStep]];
   const tabBtns = [];
   STEPS.forEach(([label, kids], i) => {
@@ -275,8 +311,9 @@ function mount(root) {
       t.tabIndex = i === j ? 0 : -1;
       panels.children[j].hidden = i !== j;
     });
+    if (i === 1) drawEye(true);
   }
-  if (mini) panels.append(el('p', { class: 'gs-more' }, el('a', { href: 'green-screen-workshop.html' }, 'Open the full Green Screen Workshop →')));
+  if (mini) tabBtns[3].textContent = `Challenges (${MISSIONS.slice(0, 4).filter(m => done.has(m.id)).length}/4)`;
 
   function refresh() {
     sync.forEach(f => f());
@@ -348,15 +385,15 @@ function mount(root) {
     setSize(Math.max(2, Math.round(w * s)), Math.max(2, Math.round(h * s)));
   }
   function setSize(w, h) {
-    if ([view, work, fgC, layerC, bgC].every(c => c.width === w && c.height === h)) return;
-    for (const c of [view, work, fgC, layerC, bgC]) { c.width = w; c.height = h; }
+    if ([view, work, fgC, layerC, bgC, paintC].every(c => c.width === w && c.height === h)) return;
+    for (const c of [view, work, fgC, layerC, bgC, paintC]) { c.width = w; c.height = h; }
     bgCache = '';
   }
   function readSource() {
     if (S.source === 'sample') {
       if (!plate) {
         setSize(640, 360);
-        plate = C.makePlate(640, 360, st);
+        plate = C.makePlate(640, 360, { ...st, subject: loadedSubject });
       }
       src = { data: plate.data, w: plate.w, h: plate.h };
       return;
@@ -443,10 +480,20 @@ function mount(root) {
     last = { alpha, out, fg, score, w, h };
   }
 
+  function zoomRect(w, h) {
+    if (!S.zoom) return { x: 0, y: 0, w, h };
+    const cw = Math.max(2, Math.round(w / 2)), ch = Math.max(2, Math.round(h / 2));
+    if (S.source === 'sample') {
+      return { x: C.clamp(Math.round(w * 0.34), 0, w - cw), y: Math.round(h * 0.01), w: cw, h: ch };
+    }
+    return { x: Math.round((w - cw) / 2), y: Math.round((h - ch) / 2), w: cw, h: ch };
+  }
+
   function paint() {
     if (!last) return;
     const { w, h, alpha, out } = last;
     const showPlate = S.picking || S.view === 'plate';
+    const zr = zoomRect(w, h);
     let img;
     if (showPlate) img = new Uint8ClampedArray(src.data);
     else if (S.view === 'matte') {
@@ -454,7 +501,7 @@ function mount(root) {
       for (let i = 0; i < alpha.length; i++) { const v = alpha[i] * 255; img[i * 4] = img[i * 4 + 1] = img[i * 4 + 2] = v; img[i * 4 + 3] = 255; }
     } else if (S.view === 'wipe') {
       img = new Uint8ClampedArray(out);
-      const cut = Math.round(S.wipe * w);
+      const cut = S.zoom ? zr.x + Math.round(S.wipe * zr.w) : Math.round(S.wipe * w);
       for (let y = 0; y < h; y++) for (let x = 0; x < cut; x++) {
         const p = (y * w + x) * 4;
         img[p] = src.data[p]; img[p + 1] = src.data[p + 1]; img[p + 2] = src.data[p + 2];
@@ -462,18 +509,64 @@ function mount(root) {
     } else if (S.view === 'problems') {
       img = problemMap(w, h, alpha, out);
     } else img = out;
-    vx.putImageData(new ImageData(img, w, h), 0, 0);
+    if (S.zoom) {
+      pxCtx.putImageData(new ImageData(img, w, h), 0, 0);
+      vx.save();
+      vx.imageSmoothingEnabled = false;
+      vx.clearRect(0, 0, w, h);
+      vx.drawImage(paintC, zr.x, zr.y, zr.w, zr.h, 0, 0, w, h);
+      vx.restore();
+    } else {
+      vx.putImageData(new ImageData(img, w, h), 0, 0);
+    }
     if (S.view === 'wipe' && !showPlate) {
       const x = Math.round(S.wipe * w) + 0.5;
-      vx.strokeStyle = '#fff'; vx.lineWidth = 2; vx.beginPath(); vx.moveTo(x, 0); vx.lineTo(x, h); vx.stroke();
+      vx.save();
+      vx.strokeStyle = '#fff'; vx.lineWidth = 2;
+      vx.beginPath(); vx.moveTo(x, 0); vx.lineTo(x, h); vx.stroke();
+      vx.fillStyle = '#fff'; vx.strokeStyle = '#0b121b'; vx.lineWidth = 2;
+      vx.beginPath(); vx.arc(x, h / 2, 11, 0, Math.PI * 2); vx.fill(); vx.stroke();
+      vx.fillStyle = '#0b121b'; vx.font = 'bold 11px system-ui, sans-serif'; vx.textAlign = 'center'; vx.textBaseline = 'middle';
+      vx.fillText('‹›', x, h / 2);
+      const pill = (txt, px0, align) => {
+        vx.font = '700 10px system-ui, sans-serif';
+        const tw = vx.measureText(txt).width + 12;
+        const bx0 = align === 'left' ? px0 : px0 - tw;
+        vx.fillStyle = 'rgba(8, 11, 16, 0.78)';
+        vx.fillRect(bx0, 10, tw, 18);
+        vx.fillStyle = '#f4efe4';
+        vx.textAlign = 'left'; vx.textBaseline = 'middle';
+        vx.fillText(txt, bx0 + 6, 19);
+      };
+      if (S.wipe > 0.14) pill('PLATE', 10, 'left');
+      if (S.wipe < 0.86) pill('COMPOSITE', w - 10, 'right');
+      vx.restore();
     }
     if (showPlate && (cl.gL || cl.gR || cl.gT || cl.gB)) {
       vx.save(); vx.setLineDash([8, 6]); vx.strokeStyle = '#ff2fd0'; vx.lineWidth = 2;
-      vx.strokeRect(cl.gL * w, cl.gT * h, (1 - cl.gL - cl.gR) * w, (1 - cl.gT - cl.gB) * h);
+      const sx0 = ((cl.gL * w) - zr.x) * (w / zr.w);
+      const sy0 = ((cl.gT * h) - zr.y) * (h / zr.h);
+      const sw0 = ((1 - cl.gL - cl.gR) * w) * (w / zr.w);
+      const sh0 = ((1 - cl.gT - cl.gB) * h) * (h / zr.h);
+      vx.strokeRect(sx0, sy0, sw0, sh0);
+      vx.restore();
+    }
+    if (S.zoom) {
+      vx.save();
+      vx.fillStyle = 'rgba(8, 11, 16, 0.82)';
+      vx.fillRect(10, S.view === 'wipe' && !showPlate ? 34 : 10, 102, 20);
+      vx.strokeStyle = 'rgba(240, 180, 72, 0.55)';
+      vx.lineWidth = 1;
+      vx.strokeRect(10.5, (S.view === 'wipe' && !showPlate ? 34.5 : 10.5), 101, 19);
+      vx.fillStyle = '#f0b448';
+      vx.font = '700 10px system-ui, sans-serif';
+      vx.textBaseline = 'middle';
+      vx.fillText('2× EDGE LOUPE', 17, (S.view === 'wipe' && !showPlate ? 44 : 20));
       vx.restore();
     }
     caption.textContent = describe();
     view.setAttribute('aria-label', describe());
+    renderProbe();
     drawMeters();
   }
 
@@ -513,27 +606,50 @@ function mount(root) {
     return v[S.view];
   }
 
+  function renderProbe() {
+    if (!S.probe || !src || !last) {
+      probeEl.textContent = 'Hover image to inspect RGB & alpha';
+      return;
+    }
+    const { x, y } = S.probe;
+    if (x < 0 || x >= src.w || y < 0 || y >= src.h) return;
+    const p = (y * src.w + x) * 4;
+    const r = src.data[p], g = src.data[p + 1], b = src.data[p + 2];
+    const [, cb, cr] = C.toYCbCr(r, g, b);
+    const a = last.alpha[y * src.w + x] ?? 1;
+    const zone = a < 0.05 ? 'screen' : a > 0.95 ? 'subject' : 'edge';
+    S.probe.cb = cb; S.probe.cr = cr;
+    probeEl.textContent = `(${x},${y}) RGB ${r},${g},${b} · Cb ${Math.round(cb)} Cr ${Math.round(cr)} · α ${a.toFixed(2)} (${zone})`;
+  }
+
   function drawMeters() {
     const s = last?.score;
+    const doneCount = (mini ? MISSIONS.slice(0, 4) : MISSIONS).filter(m => done.has(m.id)).length;
+    const totalCount = mini ? 4 : MISSIONS.length;
     if (!s) {
       meters.replaceChildren(el('p', { class: 'gs-note' }, 'Meters grade the sample studio, which knows the presenter\'s true outline. For your own footage, check the Matte and Problems views.'));
+      root.dispatchEvent(new CustomEvent('chroma-status', { bubbles: true, detail: { clean: null, score: null, doneCount, totalCount } }));
       return;
     }
     const row = (label, v, limit, tip) => {
       const ok = v <= limit;
       const fill = Math.min(1, v / (limit * 4));
       return el('div', { class: 'gs-meter' + (ok ? ' is-ok' : ' is-bad'), title: tip },
-        el('span', { class: 'gs-meter-label' }, label),
-        el('span', { class: 'gs-meter-bar', 'aria-hidden': 'true' }, el('span', { style: `width:${(fill * 100).toFixed(1)}%` }), el('i', { style: `left:${25}%` })),
-        el('span', { class: 'gs-meter-val' }, `${pct(v)} ${ok ? '✓' : '✗'}`));
+        el('div', { class: 'gs-meter-top' },
+          el('span', { class: 'gs-meter-label' }, label),
+          el('span', { class: 'gs-meter-val' }, `${pct(v)} ${ok ? '✓' : '✗'}`)),
+        el('span', { class: 'gs-meter-bar', 'aria-hidden': 'true' }, el('span', { style: `width:${(fill * 100).toFixed(1)}%` }), el('i', { style: 'left:25%' })));
     };
     const clean = C.isClean(s);
     meters.replaceChildren(
-      row('Holes in the subject', s.holes, C.CLEAN.holes, 'Solid parts of the presenter the key made see-through. Under 1% passes.'),
-      row('Screen left behind', s.leftovers, C.CLEAN.leftovers, 'Screen pixels that did not key away. Under 0.5% passes.'),
-      row('Green fringe (spill)', s.fringe, C.CLEAN.fringe, 'Subject pixels still tinted by the screen. Under 2% passes.'),
-      el('p', { class: 'gs-verdict ' + (clean ? 'is-ok' : 'is-bad') }, clean ? `Clean key ✓  (matte ${(s.accuracy * 100).toFixed(1)}% accurate)` : 'Not clean yet: open the Problems view to see where.'));
+      el('div', { class: 'gs-meter-grid' },
+        row('Holes in subject', s.holes, C.CLEAN.holes, 'Solid parts of the presenter the key made see-through. Under 1% passes.'),
+        row('Screen leftover', s.leftovers, C.CLEAN.leftovers, 'Screen pixels that did not key away. Under 0.5% passes.'),
+        row('Green fringe', s.fringe, C.CLEAN.fringe, 'Subject pixels still tinted by the screen. Under 2% passes.')),
+      el('p', { class: 'gs-verdict ' + (clean ? 'is-ok' : 'is-bad') }, clean ? `Clean key ✓  (matte ${(s.accuracy * 100).toFixed(1)}% accurate)` : 'Not clean yet: check Problems view or tune Shoot / Key controls.'));
     if (clean) checkMissions();
+    const updatedDone = (mini ? MISSIONS.slice(0, 4) : MISSIONS).filter(m => done.has(m.id)).length;
+    root.dispatchEvent(new CustomEvent('chroma-status', { bubbles: true, detail: { clean, score: s, doneCount: updatedDone, totalCount } }));
   }
 
   function checkMissions() {
@@ -545,10 +661,14 @@ function mount(root) {
     if (changedAny) { saveDone(done); drawMissions(); }
   }
   function drawMissions() {
-    if (!missionsBox) return;
-    missionsBox.replaceChildren(
-      el('h3', {}, `Missions · ${MISSIONS.filter(m => done.has(m.id)).length} of ${MISSIONS.length}`),
-      el('ol', {}, MISSIONS.map(m => el('li', { class: done.has(m.id) ? 'is-done' : '' },
+    const list = mini ? MISSIONS.slice(0, 4) : MISSIONS;
+    const count = list.filter(m => done.has(m.id)).length;
+    if (mini && tabBtns[3]) tabBtns[3].textContent = `Challenges (${count}/${list.length})`;
+    const box = mini ? miniMissionsBox : missionsBox;
+    if (!box) return;
+    box.replaceChildren(
+      el('h3', {}, `Challenges · ${count} of ${list.length} solved`),
+      el('ol', {}, list.map(m => el('li', { class: done.has(m.id) ? 'is-done' : '' },
         el('button', { type: 'button', class: 'gs-mission', onclick: () => { loadPreset(m.preset); selectTab(0); } },
           el('strong', {}, (done.has(m.id) ? '✓ ' : '') + m.title), el('small', {}, m.hint))))));
   }
@@ -589,6 +709,13 @@ function mount(root) {
       ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.arc(kx, ky, r2, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
       ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(kx, ky, 3, 0, Math.PI * 2); ctx.fill();
     }
+    if (S.probe && Number.isFinite(S.probe.cb)) {
+      const px0 = ((S.probe.cb + 128) / 256) * W, py0 = ((128 - S.probe.cr) / 256) * W;
+      ctx.strokeStyle = '#080b10'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(px0, py0, 4.5, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = '#f0b448';
+      ctx.beginPath(); ctx.arc(px0, py0, 3.5, 0, Math.PI * 2); ctx.fill();
+    }
     ctx.fillStyle = 'rgba(255,255,255,0.75)'; ctx.font = '11px system-ui, sans-serif';
     ctx.fillText('blue →', W - 44, W / 2 - 4);
     ctx.fillText('↑ red', W / 2 + 4, 12);
@@ -628,13 +755,59 @@ function mount(root) {
     raf(tick);
   }
 
-  /* ── picking ── */
+  /* ── picking, wipe drag & pixel probe ── */
+  function canvasToSource(clientX, clientY) {
+    const r = view.getBoundingClientRect();
+    if (!r.width || !r.height || !src) return null;
+    const nx = C.clamp((clientX - r.left) / r.width, 0, 0.9999);
+    const ny = C.clamp((clientY - r.top) / r.height, 0, 0.9999);
+    const zr = zoomRect(src.w, src.h);
+    return {
+      x: Math.min(src.w - 1, Math.max(0, Math.floor(zr.x + nx * zr.w))),
+      y: Math.min(src.h - 1, Math.max(0, Math.floor(zr.y + ny * zr.h))),
+      nx,
+    };
+  }
+  let draggingWipe = false, probeAt = 0;
+  function updateWipeFromPointer(e) {
+    const r = view.getBoundingClientRect();
+    if (!r.width) return;
+    S.wipe = C.clamp((e.clientX - r.left) / r.width, 0, 1);
+    wipeInput.value = S.wipe.toFixed(2);
+    schedule();
+  }
+  view.addEventListener('pointerdown', e => {
+    if (S.view === 'wipe' && !S.picking) {
+      draggingWipe = true;
+      view.setPointerCapture?.(e.pointerId);
+      updateWipeFromPointer(e);
+    }
+  });
+  view.addEventListener('pointermove', e => {
+    if (draggingWipe) updateWipeFromPointer(e);
+    const pos = canvasToSource(e.clientX, e.clientY);
+    if (!pos) return;
+    S.probe = { x: pos.x, y: pos.y, cb: NaN, cr: NaN };
+    renderProbe();
+    const now = performance.now();
+    if (now - probeAt > 65) {
+      probeAt = now;
+      drawEye(true);
+    }
+  });
+  const endWipe = () => { draggingWipe = false; };
+  view.addEventListener('pointerup', endWipe);
+  view.addEventListener('pointercancel', endWipe);
+  view.addEventListener('pointerleave', () => {
+    S.probe = null;
+    renderProbe();
+    drawEye(true);
+  });
   view.addEventListener('click', e => {
     if (!S.picking || !src) return;
-    const r = view.getBoundingClientRect();
-    const x = Math.round(((e.clientX - r.left) / r.width) * src.w);
-    const y = Math.round(((e.clientY - r.top) / r.height) * src.h);
-    S.keyColor = C.sampleColor(src, x, y, 3);
+    const pos = canvasToSource(e.clientX, e.clientY);
+    if (!pos) return;
+    S.keyColor = C.sampleColor(src, pos.x, pos.y, 3);
     setPicking(false);
     refresh(); drawEye(true);
   });
@@ -672,11 +845,53 @@ function mount(root) {
     if (S.source !== 'sample') useSample();
   }
 
+  /* ── external lesson bridge ── */
+  root.addEventListener('chroma-apply', e => {
+    const d = e.detail || {};
+    if (d.preset && PRESETS[d.preset]) {
+      S.preset = d.preset; S.started = d.preset;
+      Object.assign(st, PRESETS[d.preset].studio);
+      Object.assign(S.key, KEY_DEFAULT);
+      Object.assign(S.clean, CLEAN_DEFAULT);
+      if (S.source !== 'sample') { stopStream(); S.source = 'sample'; media = null; }
+      S.keyColor = [...C.SCREENS[st.screen]];
+    }
+    if (d.studio) {
+      Object.assign(st, d.studio);
+      if (S.source !== 'sample') { stopStream(); S.source = 'sample'; media = null; }
+      S.keyColor = [...C.SCREENS[st.screen]];
+    }
+    if (d.key) Object.assign(S.key, d.key);
+    if (d.clean) Object.assign(S.clean, d.clean);
+    if (d.comp) { Object.assign(S.comp, d.comp); bgCache = ''; }
+    if (typeof d.zoom === 'boolean') {
+      S.zoom = d.zoom;
+      zoomBtn.setAttribute('aria-pressed', String(S.zoom));
+    }
+    if (d.view) {
+      S.view = d.view;
+      viewBtns.forEach((b, i) => b.setAttribute('aria-pressed', String(VIEWS[i][0] === d.view)));
+      wipeInput.hidden = d.view !== 'wipe';
+      view.classList.toggle('is-wiping', d.view === 'wipe' && !S.picking);
+    }
+    if (typeof d.tab === 'number' && tabBtns[d.tab]) selectTab(d.tab);
+    plate = null;
+    if (d.autoKey) { readSource(); const k = src && C.autoKeyColor(src); if (k) S.keyColor = k; }
+    refresh();
+    process(); paint(); drawEye(true);
+  });
+
   document.addEventListener('creation-app-resize', () => schedule());
   drawMissions();
   showMethod();
   refresh();
   schedule();
+  if (!loadedSubject) {
+    subjectPromise.then(sub => {
+      if (!sub || !root.isConnected) return;
+      if (S.source === 'sample') { plate = null; schedule(); drawEye(true); }
+    });
+  }
 }
 
 function boot() {

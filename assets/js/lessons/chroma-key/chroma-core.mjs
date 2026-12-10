@@ -392,6 +392,7 @@ export const STUDIO_DEFAULTS = Object.freeze({
   distance: 8,         // feet between presenter and screen: closer = more spill and a shadow on the screen
   evenness: 0.9,       // 1 = screen lit perfectly flat, 0 = one hot spot and dark corners
   wrinkles: 0,         // 0 = stretched tight, 1 = badly creased cloth
+  backlight: 0,        // 0 = no rim light, 1 = bright rim light on hair and shoulders that counters spill
   wardrobe: 'navy',    // 'navy' | 'red' | 'white' | 'green' | 'blue'
   hair: 'dark',        // 'dark' | 'blond'
   motion: 0,           // 0 = still, 1 = waving arm shot on a slow shutter
@@ -433,8 +434,137 @@ function sdRoundBox(x, y, cx, cy, hw, hh, r) {
 }
 
 /**
+ * Build a pre-sampled RGBA subject layer + interior distance map from a transparent
+ * RGBA photo cutout (`opts.subject`), applying wardrobe recolouring, optional blond hair
+ * toning, and slow-shutter horizontal motion blur.
+ */
+function preparePhotoSubject(w, h, o) {
+  const subj = o.subject;
+  const sw = subj.w, sh = subj.h, sd = subj.data;
+  const n = w * h;
+  const rgb = new Float32Array(n * 3);
+  const alpha = new Float32Array(n);
+
+  const targetH = h * 0.91;
+  const scale = targetH / sh;
+  const drawW = sw * scale;
+  const x0 = w * 0.57 - drawW * 0.5;
+  const y0 = h * 0.05;
+
+  const yMin = Math.max(0, Math.floor(y0));
+  const yMax = Math.min(h - 1, Math.ceil(y0 + targetH));
+  const xMin = Math.max(0, Math.floor(x0));
+  const xMax = Math.min(w - 1, Math.ceil(x0 + drawW));
+
+  for (let y = yMin; y <= yMax; y++) {
+    const sy = (y - y0) / scale;
+    if (sy < 0 || sy >= sh - 1) continue;
+    const iy = sy | 0, fy = sy - iy;
+    const ny = sy / sh;
+    for (let x = xMin; x <= xMax; x++) {
+      const sx = (x - x0) / scale;
+      if (sx < 0 || sx >= sw - 1) continue;
+      const ix = sx | 0, fx = sx - ix;
+      const p00 = (iy * sw + ix) * 4;
+      const p10 = p00 + 4;
+      const p01 = p00 + sw * 4;
+      const p11 = p01 + 4;
+      const w00 = (1 - fx) * (1 - fy), w10 = fx * (1 - fy), w01 = (1 - fx) * fy, w11 = fx * fy;
+      const a00 = sd[p00 + 3] / 255, a10 = sd[p10 + 3] / 255, a01 = sd[p01 + 3] / 255, a11 = sd[p11 + 3] / 255;
+      const a = a00 * w00 + a10 * w10 + a01 * w01 + a11 * w11;
+      if (a <= 0.002) continue;
+      let r = (sd[p00] * a00 * w00 + sd[p10] * a10 * w10 + sd[p01] * a01 * w01 + sd[p11] * a11 * w11) / a;
+      let g = (sd[p00 + 1] * a00 * w00 + sd[p10 + 1] * a10 * w10 + sd[p01 + 1] * a01 * w01 + sd[p11 + 1] * a11 * w11) / a;
+      let b = (sd[p00 + 2] * a00 * w00 + sd[p10 + 2] * a10 * w10 + sd[p01 + 2] * a01 * w01 + sd[p11 + 2] * a11 * w11) / a;
+
+      if (ny > 0.16 && ny < 0.94 && o.wardrobe !== 'blue') {
+        const suitW = clamp((b - Math.max(r, g) - 3) / 10);
+        if (suitW > 0) {
+          const lum = clamp((0.2126 * r + 0.7152 * g + 0.0722 * b) / 88, 0.25, 1.65);
+          let tr = r, tg = g, tb = b;
+          if (o.wardrobe === 'navy') {
+            tr = r * 0.55; tg = g * 0.54; tb = b * 0.66;
+          } else if (o.wardrobe === 'red') {
+            tr = clamp(186 * lum, 16, 248); tg = clamp(34 * lum, 6, 110); tb = clamp(40 * lum, 8, 120);
+          } else if (o.wardrobe === 'white') {
+            const wv = clamp(180 + 52 * (lum - 0.3), 120, 245);
+            tr = wv; tg = wv + 1; tb = wv - 3;
+          } else if (o.wardrobe === 'green') {
+            tr = clamp(32 * lum + 6, 12, 110); tg = clamp(154 * lum + 22, 50, 235); tb = clamp(58 * lum + 10, 20, 125);
+          }
+          r += (tr - r) * suitW; g += (tg - g) * suitW; b += (tb - b) * suitW;
+        }
+      }
+
+      if (o.hair === 'blond' && ny < 0.19) {
+        const hairW = clamp((105 - r) / 35) * clamp((100 - g) / 35) * clamp((35 - (r - b)) / 20);
+        if (hairW > 0) {
+          const br = clamp(r * 1.9 + 64, 0, 238), bg = clamp(g * 1.7 + 48, 0, 212), bb = clamp(b * 1.15 + 16, 0, 145);
+          r += (br - r) * hairW; g += (bg - g) * hairW; b += (bb - b) * hairW;
+        }
+      }
+
+      const i = y * w + x;
+      alpha[i] = clamp(a);
+      rgb[i * 3] = r; rgb[i * 3 + 1] = g; rgb[i * 3 + 2] = b;
+    }
+  }
+
+  if (o.motion > 0) {
+    const spread = o.motion * (w * 0.026);
+    const outA = new Float32Array(n);
+    const outRGB = new Float32Array(n * 3);
+    const taps = 7;
+    for (let y = 0; y < h; y++) {
+      const row = y * w;
+      for (let x = 0; x < w; x++) {
+        let sa = 0, sr = 0, sg = 0, sb = 0;
+        for (let k = 0; k < taps; k++) {
+          const sx = clamp(Math.round(x + (k / (taps - 1) - 0.5) * spread), 0, w - 1);
+          const si = row + sx;
+          const a = alpha[si];
+          if (a > 0) {
+            sa += a; sr += rgb[si * 3] * a; sg += rgb[si * 3 + 1] * a; sb += rgb[si * 3 + 2] * a;
+          }
+        }
+        const di = row + x;
+        const meanA = sa / taps;
+        outA[di] = meanA;
+        if (sa > 0) {
+          outRGB[di * 3] = sr / sa; outRGB[di * 3 + 1] = sg / sa; outRGB[di * 3 + 2] = sb / sa;
+        }
+      }
+    }
+    alpha.set(outA);
+    rgb.set(outRGB);
+  }
+
+  // Fast 2-pass Chamfer interior distance transform for edge-weighted spill & backlight rim
+  const depthPx = new Float32Array(n);
+  for (let i = 0; i < n; i++) depthPx[i] = alpha[i] >= 0.5 ? 1e6 : 0;
+  for (let y = 1; y < h; y++) {
+    for (let x = 1; x < w - 1; x++) {
+      const i = y * w + x;
+      if (depthPx[i] > 0) {
+        depthPx[i] = Math.min(depthPx[i], depthPx[i - 1] + 1, depthPx[i - w] + 1, depthPx[i - w - 1] + 1.414, depthPx[i - w + 1] + 1.414);
+      }
+    }
+  }
+  for (let y = h - 2; y >= 0; y--) {
+    for (let x = w - 2; x >= 1; x--) {
+      const i = y * w + x;
+      if (depthPx[i] > 0) {
+        depthPx[i] = Math.min(depthPx[i], depthPx[i + 1] + 1, depthPx[i + w] + 1, depthPx[i + w + 1] + 1.414, depthPx[i + w - 1] + 1.414);
+      }
+    }
+  }
+  return { rgb, alpha, depthPx };
+}
+
+/**
  * Draw a presenter in front of a screen. Returns { data, truth, w, h, key } where `truth`
  * is the exact alpha the presenter was drawn with (hair wisps and a glass are partial).
+ * When `opts.subject` is provided ({ data, w, h }), uses that real RGBA photo cutout.
  */
 export function makePlate(w, h, opts = {}) {
   const o = { ...STUDIO_DEFAULTS, ...opts };
@@ -457,6 +587,9 @@ export function makePlate(w, h, opts = {}) {
   });
   const armSamples = o.motion > 0 ? 7 : 1;
   const cover = sd => clamp(0.5 - sd / px);
+  const photo = o.subject?.data ? preparePhotoSubject(w, h, o) : null;
+  const shDx = Math.round((0.08 + 0.04 * shadow) * h);
+  const shDy = Math.round(0.015 * h);
 
   const EMPTY = [0, 0, 0, 0, -1];
   function figure(x, y) {
@@ -528,6 +661,7 @@ export function makePlate(w, h, opts = {}) {
 
   const evenLoss = 1 - clamp(o.evenness);
   const sxH = (w / h) * 0.32, syH = 0.42;  // hot spot, up and left
+  const bl = clamp(o.backlight || 0);
   for (let y = 0; y < h; y++) {
     const fy = y / h;
     for (let x = 0; x < w; x++) {
@@ -541,20 +675,35 @@ export function makePlate(w, h, opts = {}) {
         lit *= 1 - o.wrinkles * 0.34 * Math.max(0, fold) ** 6 + o.wrinkles * 0.05 * Math.max(0, -fold) ** 3;
       }
       if (shadow > 0) {
-        const s = figure(fx - 0.09 - 0.05 * shadow, fy - 0.02)[3];
+        let s = 0;
+        if (photo) {
+          const sx = x - shDx, sy = y - shDy;
+          if (sx >= 0 && sx < w && sy >= 0 && sy < h) s = photo.alpha[sy * w + sx];
+        } else {
+          s = figure(fx - 0.09 - 0.05 * shadow, fy - 0.02)[3];
+        }
         lit *= 1 - 0.55 * shadow * s;
       }
       let r = scr[0] * lit, g = scr[1] * lit, b = scr[2] * lit;
-      const [fr, fg, fb, fa, depth] = figure(fx, fy);
+      let fr, fg, fb, fa, depth;
+      if (photo) {
+        fa = photo.alpha[i];
+        fr = photo.rgb[i * 3]; fg = photo.rgb[i * 3 + 1]; fb = photo.rgb[i * 3 + 2];
+        depth = photo.depthPx[i] / h;
+      } else {
+        [fr, fg, fb, fa, depth] = figure(fx, fy);
+      }
       truth[i] = fa;
       if (fa > 0) {
         clean[i * 3] = fr; clean[i * 3 + 1] = fg; clean[i * 3 + 2] = fb;
-        // spill: the screen's colour bouncing onto the subject, strongest at the edges
+        // spill: the screen's colour bouncing onto the subject, strongest at the edges;
+        // a backlight adds a warm-neutral rim highlight that helps drown out edge spill.
         const rim = depth >= 0 ? Math.exp(-depth / 0.025) : 1;
-        const s = spill * (0.35 + 0.65 * rim);
-        const sr = fr + s * (scr[0] - fr * 0.3) * 0.35;
-        const sg = fg + s * (scr[1] - fg * 0.3) * 0.35;
-        const sb = fb + s * (scr[2] - fb * 0.3) * 0.35;
+        const s = spill * (0.35 + 0.65 * rim) * (1 - 0.68 * bl * rim);
+        const rimLight = bl * rim * 46;
+        const sr = fr + s * (scr[0] - fr * 0.3) * 0.35 + rimLight * 1.04;
+        const sg = fg + s * (scr[1] - fg * 0.3) * 0.35 + rimLight;
+        const sb = fb + s * (scr[2] - fb * 0.3) * 0.35 + rimLight * 0.94;
         r = sr * fa + r * (1 - fa); g = sg * fa + g * (1 - fa); b = sb * fa + b * (1 - fa);
       }
       data[p] = r; data[p + 1] = g; data[p + 2] = b; data[p + 3] = 255;
