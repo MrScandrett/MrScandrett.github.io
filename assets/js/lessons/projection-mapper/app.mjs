@@ -97,7 +97,7 @@ function start(root) {
   // (the composer menu's era colours, in spirit).
   const GROUP_COLORS = [
     [/^Lettering/, '#b77b1c'], [/Twas/, '#c4473f'], [/Nutcracker/, '#9067bb'], [/^Newsies/, '#8a6744'],
-    [/^Generators/, '#4184c4'], [/^Scenes/, '#24988a'], [/^Your media/, '#c65a81'],
+    [/^Generators/, '#4184c4'], [/^Scenes/, '#24988a'], [/^Circular/, '#ad814c'], [/^Your media/, '#c65a81'],
   ];
   const groupColor = (g) => GROUP_COLORS.find(([re]) => re.test(g))?.[1] || '#7a7a80';
   let srcMenu = null;          // open Source picker, if any
@@ -257,9 +257,9 @@ function start(root) {
     const cur = sel();
     if (cur && cur.shape !== 'mask') used.add(cur.source);
     if (activeSource) used.add(activeSource);
-    const thumbs = now - lastThumbs > 0.5;
+    const thumbs = now - lastThumbs > 0.5 && !els.library.closest('[hidden]');
     if (thumbs) lastThumbs = now;
-    for (const src of sources.values()) if (used.has(src.id) || thumbs) updateSource(src, now);
+    for (const src of sources.values()) if (used.has(src.id) || (thumbs && src.thumb && !src.thumb.closest('[hidden]'))) updateSource(src, now);
     return now;
   }
 
@@ -736,6 +736,7 @@ function start(root) {
         <button type="button" class="pm-srcpick-btn" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="pm-srcpick-label pm-srcpick-cur" style="--grp:${groupColor(curGroup)}">
           <span class="pm-srcpick-tag">${escapeHtml(shortGroup(curGroup))}</span><span id="pm-srcpick-cur" class="pm-srcpick-cur">${escapeHtml(cur ? cur.label : `Missing: ${s.source}`)}</span><span class="pm-srcpick-caret" aria-hidden="true">▾</span>
         </button></div></div>`;
+      html += '<div class="pm-btns"><button type="button" data-layer="behind" aria-haspopup="listbox" aria-expanded="false">＋ Layer behind</button><button type="button" data-layer="above" aria-haspopup="listbox" aria-expanded="false">＋ Layer above</button></div>';
       html += field(`Opacity <output>${pct(s.opacity)}%</output>`, `<input type="range" data-k="opacity" min="0" max="1" step="0.01" value="${s.opacity}">`);
       html += field('Blend mode', `<select data-k="blend">${BLENDS.map((b) => `<option ${b === s.blend ? 'selected' : ''} value="${b}">${b[0].toUpperCase() + b.slice(1)}</option>`).join('')}</select>`);
       html += `<div class="pm-mini">Crop: ${pct(s.input.x)}%, ${pct(s.input.y)}% · ${pct(s.input.w)} × ${pct(s.input.h)}% <div class="pm-btns"><button type="button" data-do="edit-input">Crop input →</button><button type="button" data-do="full-input">Use whole source</button></div></div>`;
@@ -862,7 +863,8 @@ function start(root) {
   }
   function openSourceMenu(btn) {
     if (srcMenu) { closeSourceMenu(); return; }
-    const input = btn.parentElement.querySelector('[data-k="source"]');
+    const input = els.inspector.querySelector('[data-k="source"]');
+    const layer = btn.dataset.layer;
     const groups = new Map();
     for (const src of sources.values()) {
       const g = groupOf(src);
@@ -872,10 +874,12 @@ function start(root) {
     const menu = document.createElement('div');
     menu.className = 'pm-srcmenu';
     menu.setAttribute('role', 'listbox');
-    menu.setAttribute('aria-label', 'Source');
+    menu.setAttribute('aria-label', layer ? 'Choose source for layer ' + layer : 'Source');
     menu.tabIndex = -1;
     let n = 0;
-    for (const [g, list] of groups) {
+    const ordered = [...groups];
+    if (sel()?.shape === 'circle') ordered.sort(([a], [b]) => Number(b === 'Circular sources') - Number(a === 'Circular sources'));
+    for (const [g, list] of ordered) {
       const sec = document.createElement('div');
       sec.setAttribute('role', 'group');
       sec.style.setProperty('--grp', groupColor(g));
@@ -892,7 +896,7 @@ function start(root) {
         opt.id = `pm-srco-${n++}`;
         opt.setAttribute('role', 'option');
         opt.dataset.src = src.id;
-        opt.setAttribute('aria-selected', String(src.id === input.value));
+        opt.setAttribute('aria-selected', String(!layer && src.id === input.value));
         const icon = KINDS[src.kind]?.icon;
         opt.innerHTML = `<span class="pm-srcmenu-check" aria-hidden="true">✓</span><span class="pm-srcmenu-name">${escapeHtml(src.label)}</span>${icon ? `<span class="pm-srcmenu-icon" aria-hidden="true">${escapeHtml(icon)}</span>` : ''}`;
         sec.append(opt);
@@ -902,7 +906,7 @@ function start(root) {
     root.append(menu);
     placeSourceMenu(menu, btn);
     btn.setAttribute('aria-expanded', 'true');
-    srcMenu = { menu, btn, input, active: null, typed: '', typedAt: 0 };
+    srcMenu = { menu, btn, input, layer, active: null, typed: '', typedAt: 0 };
     const current = menu.querySelector('[aria-selected="true"]') || menu.querySelector('[role="option"]');
     setActiveOption(current, 'center');
     menu.focus({ preventScroll: true });
@@ -952,8 +956,22 @@ function start(root) {
   }
   function chooseSource(id) {
     if (!srcMenu) return;
-    const { input } = srcMenu;
+    const { input, layer } = srcMenu;
     closeSourceMenu(false);
+    if (layer) {
+      const target = sel();
+      if (!target || target.shape === 'mask') return;
+      remember();
+      const copy = JSON.parse(JSON.stringify(target));
+      Object.assign(copy, { id: uid('s'), name: sourceLabel(id), source: id, visible: true,
+        opacity: 1, blend: 'over', rgb: [1, 1, 1], input: { x: 0, y: 0, w: 1, h: 1 } });
+      const at = show.surfaces.indexOf(target) + (layer === 'above' ? 1 : 0);
+      show.surfaces.splice(at, 0, copy);
+      selected = copy.id; handle = null; touch(copy); changed(true);
+      status(`${copy.name} layered ${layer} ${target.name}.`);
+      els.inspector.querySelector('.pm-srcpick-btn')?.focus({ preventScroll: true });
+      return;
+    }
     if (input.value !== id) {
       input.value = id;
       input.dispatchEvent(new Event('input', { bubbles: true }));
@@ -963,11 +981,11 @@ function start(root) {
     els.inspector.querySelector('.pm-srcpick-btn')?.focus({ preventScroll: true });
   }
   els.inspector.addEventListener('click', (e) => {
-    const btn = e.target.closest('.pm-srcpick-btn');
+    const btn = e.target.closest('.pm-srcpick-btn, [data-layer]');
     if (btn) openSourceMenu(btn);
   });
   els.inspector.addEventListener('keydown', (e) => {
-    const btn = e.target.closest('.pm-srcpick-btn');
+    const btn = e.target.closest('.pm-srcpick-btn, [data-layer]');
     if (btn && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) { e.preventDefault(); openSourceMenu(btn); }
   });
   function selectRightTab(name) {
@@ -1063,11 +1081,12 @@ function start(root) {
     els.library.querySelectorAll('.pm-libitem').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.src === cur)));
   }
   function drawThumbs() {
+    if (els.library.closest('[hidden]')) return;
     for (const src of sources.values()) {
       if (!src.thumb || !sourceReady(src)) continue;
       const ctx = src.thumb.getContext('2d');
       const [sw, sh] = sourceSize(src);
-      const k = Math.max(96 / sw, 54 / sh);
+      const k = KINDS[src.kind]?.square ? Math.min(96 / sw, 54 / sh) : Math.max(96 / sw, 54 / sh);
       ctx.fillStyle = '#000'; ctx.fillRect(0, 0, 96, 54);
       try { ctx.drawImage(src.el, (96 - sw * k) / 2, (54 - sh * k) / 2, sw * k, sh * k); } catch { /* not ready */ }
     }
@@ -1756,13 +1775,13 @@ function demoShow() {
       { id: 'right', name: 'Right flat', shape: 'quad', source: 'nightsky', corners: [[1060, 230], [1740, 140], [1740, 930], [1060, 800]], input: { x: 0.5, y: 0, w: 0.5, h: 1 } },
       { id: 'front', name: 'Platform front', shape: 'quad', source: 'water', corners: [[560, 840], [900, 860], [900, 1040], [560, 1010]] },
       { id: 'top', name: 'Platform top', shape: 'quad', source: 'water', corners: [[650, 805], [990, 820], [900, 860], [560, 840]] },
-      { id: 'moon', name: 'Moon disc', shape: 'circle', source: 'solid', corners: [[865, 30], [1055, 30], [1055, 220], [865, 220]] },
+      { id: 'moon', name: 'Moon disc', shape: 'circle', source: 'lunarDisc', corners: [[865, 30], [1055, 30], [1055, 220], [865, 220]] },
     ],
     params: { solid: { color: '#eef0ff' } },
   };
   const cues = [
     ['1', 'Preshow: black', 0, look('black', 'black', 'black', 'black')],
-    ['2', 'Night falls', 4, look('nightsky', 'water', 'water', 'solid')],
+    ['2', 'Night falls', 4, look('nightsky', 'water', 'water', 'lunarDisc')],
     ['3', 'The storm', 2, look('lightning', 'rain', 'rain', 'black')],
     ['4', 'Fire in the hall', 3, look('fire', 'fire', 'fire', 'black')],
     ['5', 'Morning', 6, look('sunset', 'clouds', 'clouds', 'solid')],

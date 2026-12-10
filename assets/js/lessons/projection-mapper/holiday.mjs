@@ -1,9 +1,10 @@
 /* Stage Mapper holiday looks: snowfall, a Christmas Eve house with Santa's sleigh across the moon,
  * stockings by the fireplace, the nativity under the star, and Nutcracker ambience (the growing
  * tree, the Waltz of the Snowflakes, the Sugar Plum Fairy, the Land of Sweets).
- * Everything is original and procedural, drawn in a 1024 × 576 design space.
+ * Drawn in a 1024 × 576 design space. The hearth uses a credited 1912 book illustration.
  * Nothing flashes faster than once a second (photosensitivity: stay under 3 per second). */
 
+import { noise } from './scenes.mjs';
 import { snowfall, starField, shiningStar, drawGarland, makeCanvas } from './lettering.mjs';
 
 const TAU = Math.PI * 2;
@@ -178,50 +179,73 @@ function snowfallLook(c, t, p, st) {
 }
 
 /* ── The stockings were hung by the chimney with care ─────────────── */
+let stockingPrint;
+
 function hearth(c, t, p, st) {
-  c.fillStyle = lin(c, 0, H, [[0, '#2a1510'], [1, '#120806']]); c.fillRect(0, 0, W, H);
-  // Wallpaper stripes.
-  for (let x = 0; x < W; x += 48) { c.fillStyle = 'rgba(120,30,30,0.18)'; c.fillRect(x, 0, 20, H); }
-  // Brick surround.
-  const fx = 512, top = 210, wd = 520;
-  c.fillStyle = '#5a2418'; c.fillRect(fx - wd / 2, top, wd, H - top);
-  c.save(); c.beginPath(); c.rect(fx - wd / 2, top, wd, H - top); c.clip();
-  for (let r = 0; r * 24 < H - top; r++) for (let k = -1; k * 60 < wd; k++) {
-    const x = fx - wd / 2 + k * 60 + (r % 2 ? 30 : 0), shade = 0.75 + hash(r * 31 + k) * 0.35;
-    c.fillStyle = `rgb(${Math.round(140 * shade)},${Math.round(56 * shade)},${Math.round(38 * shade)})`;
-    c.fillRect(x + 2, top + r * 24 + 2, 56, 20);
+  if (!stockingPrint) {
+    stockingPrint = new Image();
+    stockingPrint.src = new URL('../../../images/projection-scenes/stockings-hearth-cutout.webp', import.meta.url);
   }
-  c.restore();
-  // Firebox and flames.
-  const bx = fx - 150, by = 330, bw = 300, bh = 246;
-  c.fillStyle = '#0b0504'; c.beginPath(); c.moveTo(bx, H); c.lineTo(bx, by + 40); c.quadraticCurveTo(fx, by - 30, bx + bw, by + 40); c.lineTo(bx + bw, H); c.fill();
-  const flick = (k) => 0.85 + 0.15 * Math.sin(t * 7.3 + k) * Math.sin(t * 3.1 + k * 2);
-  glow(c, fx, H - 40, 340, 'rgba(255,130,40,A)', 0.55 * flick(0));
-  for (let i = 0; i < 7; i++) {
-    const x = fx - 110 + i * 37, hgt = (90 + hash(i) * 70) * flick(i), sway = Math.sin(t * 2.3 + i) * 10;
-    for (const [k, col] of [[1, 'rgba(230,70,20,0.85)'], [0.7, 'rgba(255,150,40,0.9)'], [0.4, 'rgba(255,230,140,0.95)']]) {
-      c.fillStyle = col;
-      c.beginPath(); c.moveTo(x - 24 * k, H - 50);
-      c.quadraticCurveTo(x - 20 * k + sway, H - 50 - hgt * k * 0.6, x + sway * 1.6, H - 50 - hgt * k);
-      c.quadraticCurveTo(x + 20 * k + sway, H - 50 - hgt * k * 0.6, x + 24 * k, H - 50); c.fill();
+  c.clearRect(0, 0, W, H);
+  if (!stockingPrint.complete || !stockingPrint.naturalWidth) return;
+  // Keep the scan's proportions. The outer margin is transparent on every frame.
+  const scale = H / 403;
+  c.save();
+  c.translate(W / 2, H / 2);
+  c.scale(scale, scale);
+  c.translate(-325, -275.5);
+  c.drawImage(stockingPrint, 55, 78, 540, 395);
+  c.globalCompositeOperation = 'source-atop';
+  c.fillStyle = 'rgba(12,9,12,' + (1 - p.pageLight) + ')';
+  c.fillRect(55, 78, 540, 395);
+  if (!p.fire) { c.restore(); return; }
+
+  const phase = (t % 60) / 60;
+  const breath = noise(phase * 2, 0.68);
+  glow(c, 324, 424, 142, 'rgba(238,128,45,A)', p.fire * (0.12 + 0.18 * breath));
+  c.globalCompositeOperation = 'screen';
+  // The two long stockings hang in front of the reconstructed fireback.
+  c.beginPath(); c.rect(179, 302, 285, 144);
+  c.moveTo(324, 301); c.lineTo(355, 301); c.lineTo(351, 356);
+  c.lineTo(354, 386); c.lineTo(351, 403); c.lineTo(342, 404);
+  c.lineTo(340, 369); c.lineTo(336, 401); c.lineTo(325, 404);
+  c.lineTo(323, 390); c.lineTo(328, 355); c.closePath(); c.clip('evenodd');
+
+  if (!st.flame) {
+    st.flame = makeCanvas(174, 56).getContext('2d');
+    st.heat = st.flame.createImageData(174, 56);
+  }
+  const {width, height, data} = st.heat;
+  for (let y = 0, i = 0; y < height; y++) {
+    const v = (y + 0.5) / height;
+    for (let x = 0; x < width; x++, i += 4) {
+      const u = (x + 0.5) / width;
+      const base = 0.81 + 0.05 * Math.sin(9 * u);
+      const rise = base - v;
+      const draft = noise(u * 1.4, v * 0.52 + phase * 5);
+      const fuel = noise(u * 2.6 + draft * 0.52, v * 0.6 + phase * 10);
+      const envelope = Math.sin(Math.PI * u) ** 0.7;
+      const wick = 0.5 + 0.5 * Math.sin(TAU * (7 * u + 0.75 * draft + 0.28 * fuel));
+      const tip = (0.15 + 0.83 * wick ** 1.8) * (0.50 + fuel * 0.7) * envelope * p.fire;
+      const heat = Math.max(0, Math.min(1, (tip - Math.max(0, rise)) * 4.5 + (fuel - 0.47) * 1.8));
+      const coals = Math.exp(-Math.abs(rise) * 25) * (0.3 + fuel);
+      const fade = Math.max(0, Math.min(1, (rise + 0.12) * 9));
+      data[i] = 162 + 90 * heat;
+      data[i+1] = 47 + 154 * heat * heat;
+      data[i+2] = 19 + 88 * heat ** 3;
+      data[i+3] = 235 * p.fire * envelope * fade * Math.min(1, heat ** 1.6 + coals);
     }
   }
-  c.fillStyle = '#3a2214'; c.fillRect(fx - 120, H - 52, 240, 16); c.fillRect(fx - 100, H - 40, 200, 14);
-  // Mantel, garland, stockings.
-  c.fillStyle = lin(c, top - 30, top + 10, [[0, '#6b3e22'], [1, '#3a2010']]); c.fillRect(fx - wd / 2 - 30, top - 26, wd + 60, 30);
-  drawGarland(c, fx, top + 4, wd + 40, 70, 3);
-  const cols = ['#c4081e', '#1f6a35', '#c4081e', '#1f6a35'];
-  for (let i = 0; i < 4; i++) {
-    const sx = fx - 190 + i * 127, sy = top + 22, sw = Math.sin(t * 0.8 + i) * 0.03;
-    c.save(); c.translate(sx, sy); c.rotate(sw);
-    c.fillStyle = cols[i];
-    c.beginPath(); c.moveTo(-18, 0); c.lineTo(18, 0); c.lineTo(18, 70); c.quadraticCurveTo(18, 96, 46, 96); c.quadraticCurveTo(58, 96, 56, 110); c.lineTo(-4, 110); c.quadraticCurveTo(-18, 110, -18, 92); c.closePath(); c.fill();
-    c.fillStyle = '#f4efe4'; c.fillRect(-22, -4, 44, 18);
-    c.fillStyle = i % 2 ? '#c4081e' : '#1f6a35'; c.beginPath(); c.arc(30, 104, 5, 0, TAU); c.fill();
-    c.restore();
+  st.flame.putImageData(st.heat, 0, 0);
+  c.drawImage(st.flame.canvas, 195, 350, 254, 96);
+  // Each cinder fades out before its path repeats.
+  for (let i = 0; i < 8; i++) {
+    const age = (phase * (9 + i % 3) + hash(i + 23)) % 1;
+    const x = 211 + hash(i + 41) * 213 + Math.sin(TAU * (age + i)) * 3;
+    c.fillStyle = 'rgba(255,184,97,' + (p.fire * 0.60 * Math.sin(Math.PI * age) ** 2) + ')';
+    c.beginPath(); c.arc(x, 426 - age * (23 + hash(i + 9) * 31), 0.68, 0, TAU); c.fill();
   }
-  // Warm light on the room.
-  c.fillStyle = `rgba(255,150,60,${0.06 * flick(3)})`; c.fillRect(0, 0, W, H);
+  c.restore();
 }
 
 /* ── Nativity: the star over Bethlehem ─────────────────────────────── */
@@ -661,7 +685,10 @@ export const holidayLooks = {
     range('sleigh', "Santa's sleigh every … seconds (0 off)", 0, 60, 1, 18),
     range('snow', 'Falling snow', 0, 1, 0.05, 0.5),
   ], { icon: '🏠' }),
-  xmasHearth: scene('Stockings by the chimney', G1, hearth, [], { icon: '🧦' }),
+  xmasHearth: scene('Stockings by the chimney', G1, hearth, [
+    range('fire', 'Fire intensity', 0, 1, 0.05, 0.75),
+    range('pageLight', 'Fireplace light', 0.25, 1, 0.05, 0.65),
+  ], { icon: '🧦', fps: 30 }),
   bethlehemStar: scene('Star of Bethlehem (stars only)', G1, bethlehem, [
     select('place', 'Where the star shines', [['top', 'Top centre'], ['center', 'Centre'], ['left', 'Upper left'], ['right', 'Upper right']], 'top'),
     range('size', 'Star size', 0.5, 1.6, 0.05, 1),
