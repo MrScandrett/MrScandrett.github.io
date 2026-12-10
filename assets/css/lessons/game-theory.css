@@ -8,6 +8,11 @@
   --gt-tint: color-mix(in srgb, var(--accent) 18%, var(--bg));
 }
 
+.gt-shell .ll-breadcrumb {
+  margin-bottom: 1.1rem;
+  font-size: 0.85rem;
+}
+
 .gt-shell section {
   padding: min(clamp(1.4rem, 4vw, 3rem), 2.5rem) clamp(1.4rem, 4vw, 3rem);
   margin-bottom: 1.8rem;
@@ -281,8 +286,21 @@
 
 .gt-payoffs td {
   text-align: center;
-  transition: background 0.15s;
+  transition: background 0.15s, box-shadow 0.15s;
   vertical-align: middle;
+}
+
+.gt-payoffs td.gt-cell-btn {
+  cursor: pointer;
+}
+
+.gt-payoffs td.gt-cell-btn:hover {
+  background: var(--gt-soft);
+}
+
+.gt-payoffs td.gt-cell-active {
+  outline: 2.5px solid var(--accent);
+  outline-offset: -3px;
 }
 
 .gt-cell-score {
@@ -290,6 +308,59 @@
   font-size: 1.45rem;
   font-weight: 700;
   line-height: 1.25;
+}
+
+.gt-payoff-num {
+  display: inline-block;
+  padding: 0 0.14rem;
+  border-radius: 4px;
+}
+
+.gt-payoff-num.is-br {
+  text-decoration: underline;
+  text-decoration-thickness: 2.5px;
+  text-underline-offset: 4px;
+  text-decoration-color: var(--accent);
+}
+
+.gt-deviation-box {
+  margin: 0.5rem 0 0.9rem;
+  padding: 0.75rem 1rem;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--accent);
+  background: var(--surface-panel, var(--bg));
+  font-size: 0.92rem;
+}
+
+.gt-mixed-box {
+  margin-top: 1.1rem;
+  padding: 1rem 1.15rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-panel, var(--bg));
+}
+
+.gt-mixed-box > p:first-child {
+  margin-top: 0;
+}
+
+.gt-mixed-controls {
+  display: grid;
+  gap: 0.4rem;
+  margin-bottom: 0.6rem;
+}
+
+.gt-mixed-controls label {
+  display: grid;
+  gap: 0.35rem;
+  font-size: 0.9rem;
+  font-weight: 650;
+}
+
+.gt-shell input[type="range"] {
+  width: 100%;
+  accent-color: var(--accent);
 }
 
 .gt-cell-badges {
@@ -594,6 +665,44 @@
   height: 270px;
 }
 
+.gt-canvas-compact {
+  height: 195px;
+}
+
+.gt-h2h-table th,
+.gt-h2h-table td {
+  text-align: center;
+  font-size: 0.85rem;
+  padding: 0.55rem 0.5rem;
+}
+
+.gt-h2h-table th[scope="row"] {
+  text-align: left;
+  white-space: nowrap;
+}
+
+.gt-h2h-win {
+  background: color-mix(in srgb, #16a34a 18%, var(--surface-panel, var(--bg)));
+  font-weight: 700;
+}
+
+.gt-h2h-loss {
+  background: color-mix(in srgb, #dc2626 15%, var(--surface-panel, var(--bg)));
+}
+
+.gt-h2h-tie {
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface-panel, var(--bg)));
+}
+
+.gt-paradox-callout {
+  margin: 0.75rem 0;
+  padding: 0.85rem 1rem;
+  border-radius: 10px;
+  border: 1px solid var(--accent);
+  background: var(--gt-tint);
+  font-size: 0.92rem;
+}
+
 .gt-canvas-wrap canvas {
   display: block;
   width: 100%;
@@ -693,6 +802,117 @@
   fill: var(--gt-tint);
   stroke: var(--accent);
   stroke-width: 2.5;
+}
+
+.gt-tree-leaf[data-leaf-id] {
+  cursor: pointer;
+}
+
+.gt-tree-leaf[data-leaf-id]:hover rect {
+  stroke: var(--accent);
+  stroke-width: 2.2;
+}
+
+/* ── Mechanism Design Studio (Auction & Matching) ──────────────── */
+.gt-mech-tabs [aria-selected="true"] {
+  background: var(--text);
+  color: var(--bg);
+  border-color: var(--text);
+}
+
+.gt-auction-controls {
+  display: grid;
+  gap: 0.6rem;
+  padding: 0.95rem 1.1rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-panel, var(--bg));
+  margin: 0.75rem 0;
+}
+
+.gt-auction-controls label {
+  display: grid;
+  gap: 0.35rem;
+  font-weight: 650;
+  font-size: 0.92rem;
+}
+
+.gt-gs-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.85rem;
+  margin: 0.85rem 0;
+}
+
+.gt-gs-card {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 0.85rem 1rem;
+  background: var(--surface-panel, var(--bg));
+}
+
+.gt-gs-card h4 {
+  margin: 0 0 0.5rem;
+  font-size: 0.95rem;
+}
+
+.gt-gs-card ul {
+  margin: 0;
+  padding-left: 1.15rem;
+  font-size: 0.88rem;
+}
+
+.gt-gs-board {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin: 0.85rem 0;
+}
+
+.gt-gs-slot {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 0.75rem 0.9rem;
+  background: var(--surface-panel, var(--bg));
+}
+
+.gt-gs-slot strong {
+  display: block;
+  font-size: 0.88rem;
+  color: var(--text-secondary, var(--text));
+}
+
+.gt-gs-slot span {
+  display: block;
+  margin-top: 0.25rem;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.gt-gs-slot.is-held {
+  border-color: var(--accent);
+  background: var(--gt-tint);
+}
+
+.gt-gs-log {
+  margin: 0.75rem 0 0;
+  padding-left: 1.35rem;
+  font-size: 0.9rem;
+}
+
+.gt-gs-log li {
+  margin-bottom: 0.35rem;
+}
+
+.gt-shift-banner {
+  display: inline-block;
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  background: var(--gt-tint);
+  border: 1px solid var(--accent);
+  font-size: 0.82rem;
+  font-weight: 700;
+  margin-bottom: 0.5rem;
 }
 
 /* ── Redesign Workshop & Scoreboard Section ────────────────────── */
@@ -881,7 +1101,9 @@
   .gt-custom-grid,
   .gt-lever-grid,
   .gt-glossary,
-  .gt-photo-grid {
+  .gt-photo-grid,
+  .gt-gs-grid,
+  .gt-gs-board {
     grid-template-columns: 1fr;
   }
 }
@@ -945,6 +1167,7 @@
   .gt-rounds,
   .gt-actions,
   .gt-lab select,
+  .gt-lab input[type="range"],
   .gt-inspector-controls,
   form.lesson-check button {
     display: none;

@@ -1262,20 +1262,18 @@
 
   physics({
     id: 'crt-deflection', title: 'Electric deflection in a cathode-ray tube',
-    match: ['y=eEL^2/(4mV)'], y: 'the deflection', first: 'E',
+    match: ['y=EL^2/(4V)'], y: 'the deflection', first: 'E',
     init: { E: 5000, L: 0.05, V: 2000 }, out: ['y', 'm'],
-    f: function (s) { return (1.602e-19 * s.E * s.L * s.L) / (4 * 9.109e-31 * s.V); },
+    f: function (s) { return (s.E * s.L * s.L) / (4 * s.V); },
     line: function (s) {
-      var y = (1.602e-19 * s.E * s.L * s.L) / (4 * 9.109e-31 * s.V);
+      var y = (s.E * s.L * s.L) / (4 * s.V);
       return 'y = ' + fmtNum(y * 1000) + ' mm deflection at the end of the plates';
     },
     tokens: {
-      y: { t: 'Vertical beam deflection', c: 'lhs', role: 'Beam shift', is: 'How far sideways the electron beam bends by the time it exits the plates, in metres.', does: 'Aiming the spot across a TV or oscilloscope screen works by changing E to steer y.' },
-      e: { t: 'Electron charge', c: 'const', role: 'Elementary charge', is: 'Charge of one electron (1.60 × 10⁻¹⁹ C).', does: 'Notice e cancels out when you plug v² = 2eV/m? Here E and V stay separate, so e appears once on top.' },
+      y: { t: 'Vertical beam deflection', c: 'lhs', role: 'Beam shift', is: 'How far sideways the electron beam bends by the time it exits the plates, in metres.', does: 'Notice both e and m cancelled out! Every charged particle accelerated through V bends the exact same distance in a pure electric field.' },
       E: { t: 'Electric field between plates', c: 'drive', role: 'Steering field', is: 'Voltage across the steering plates divided by their gap, in V/m.', does: 'Double the steering field and the deflection doubles.', s: ['E', 500, 20000, 500, 'V/m'] },
       'L^2': { t: 'Plate length squared', c: 'drive', role: 'Plate length', is: 'Length of the deflection plates in metres, squared.', does: 'Longer plates push the electron for more time AND let it drift sideways longer, so doubling L quadruples y.', s: ['L', 0.01, 0.1, 0.005, 'm'], x: 'L' },
       '4': { t: 'Factor of 4', c: 'const', role: 'Kinematics factor', is: 'Combines the ½ from y = ½at² with the 2 from v² = 2eV/m.', does: 'Divides the whole deflection by 4.' },
-      m: { t: 'Electron mass', c: 'const', role: 'Particle mass', is: 'Mass of one electron (9.11 × 10⁻³¹ kg).', does: 'Wait — notice e/m appears together: if you know E, L, V, and y you can measure the charge-to-mass ratio e/m.' },
       V: { t: 'Accelerating voltage', c: 'resist', role: 'Beam energy', is: 'Voltage that launched the electron forward, in volts.', does: 'Faster electrons spend less time between the steering plates, so doubling V cuts the deflection in half.', s: ['V', 500, 10000, 100, 'V'] }
     }
   });

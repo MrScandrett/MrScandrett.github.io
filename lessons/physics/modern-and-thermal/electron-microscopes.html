@@ -5,19 +5,21 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Electron Microscopes · Mr. Scandrett's ClassroomOS</title>
   <link rel="icon" type="image/svg+xml" href="../../../assets/images/favicon.svg" />
-  <meta name="description" content="Physics and biology lesson on electron microscopes: wavelengths, lenses, vacuum columns, SEM vs TEM, and an interactive resolution simulator." />
+  <meta name="description" content="Physics and biology lesson on electron microscopes: Abbe diffraction limit, de Broglie wavelengths, magnetic lenses, vacuum columns, SEM vs TEM vs Cryo-EM, and an interactive resolution simulator." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="../../../assets/css/classroom-home.css" />
   <link rel="stylesheet" href="../../../assets/css/lesson-layout.css" />
   <style>
     .em-page {
       width: min(100%, 1180px);
       margin: 0 auto;
-      padding: 1rem clamp(1rem, 3vw, 1.6rem) 1.5rem;
+      padding: 1rem clamp(1rem, 3vw, 1.6rem) 1.75rem;
     }
-    .ll-viewport { --ll-panel-w: 300px; }
+    .ll-viewport { --ll-panel-w: 312px; }
+
+    /* Hero */
     .em-hero {
       position: relative;
       overflow: hidden;
@@ -26,20 +28,20 @@
       border: 1px solid color-mix(in srgb, var(--line, #d2d2d7) 80%, transparent);
       border-radius: 18px;
       background:
-        radial-gradient(circle at 90% 16%, rgba(20, 184, 166, 0.2), transparent 32%),
-        linear-gradient(135deg, rgba(255,255,255,0.95), rgba(232,248,247,0.9));
+        radial-gradient(circle at 90% 16%, rgba(20, 184, 166, 0.2), transparent 34%),
+        linear-gradient(135deg, rgba(255,255,255,0.96), rgba(232,248,247,0.92));
       box-shadow: var(--shadow, 0 12px 34px rgba(0,0,0,.08));
     }
     .em-hero-grid {
       display: grid;
-      grid-template-columns: minmax(0, 1.1fr) minmax(260px, 0.9fr);
+      grid-template-columns: minmax(0, 1.08fr) minmax(270px, 0.92fr);
       gap: clamp(1rem, 3vw, 1.5rem);
       align-items: center;
     }
     .em-eyebrow {
       margin: 0 0 0.45rem;
       color: #0f766e;
-      font-size: 0.73rem;
+      font-size: 0.74rem;
       font-weight: 800;
       letter-spacing: 0.11em;
       text-transform: uppercase;
@@ -50,6 +52,7 @@
       font-size: clamp(1.75rem, 4vw, 2.65rem);
       line-height: 1.06;
       letter-spacing: -0.02em;
+      color: var(--text, #1d1d1f);
     }
     .em-meta {
       display: flex;
@@ -72,7 +75,7 @@
     .em-lede {
       max-width: 72ch;
       margin: 0 0 0.9rem;
-      color: #415266;
+      color: #38495e;
       font-size: 0.97rem;
       line-height: 1.68;
     }
@@ -84,16 +87,15 @@
     }
     .em-back-link:hover { text-decoration: underline; }
     .em-feature {
-      border: 1px solid rgba(20, 184, 166, 0.25);
+      border: 1px solid rgba(20, 184, 166, 0.28);
       border-radius: 16px;
-      background: linear-gradient(180deg, rgba(255,255,255,0.9), rgba(240,253,250,0.82));
+      background: linear-gradient(180deg, rgba(255,255,255,0.94), rgba(240,253,250,0.86));
       padding: 0.9rem;
     }
-    .em-feature svg text { color: #d7f5f0; }
     .em-feature svg {
       display: block;
       width: 100%;
-      height: clamp(170px, 25vw, 235px);
+      height: clamp(195px, 26vw, 255px);
       border-radius: 12px;
       background: #071013;
     }
@@ -101,14 +103,17 @@
       display: block;
       margin-top: 0.65rem;
       font-size: 0.95rem;
+      color: var(--text, #1d1d1f);
     }
     .em-feature small {
       display: block;
       margin-top: 0.25rem;
       color: #415266;
-      font-size: 0.78rem;
-      line-height: 1.45;
+      font-size: 0.79rem;
+      line-height: 1.48;
     }
+
+    /* Lesson Cards */
     .em-card, .em-quiz {
       margin-bottom: 1rem;
       padding: 1.3rem 1.5rem;
@@ -120,16 +125,22 @@
     }
     .em-card h2, .em-quiz h2 {
       margin: 0 0 0.55rem;
-      font-size: clamp(1.08rem, 2vw, 1.28rem);
+      font-size: clamp(1.08rem, 2vw, 1.3rem);
       letter-spacing: -0.02em;
+      color: var(--text, #1d1d1f);
     }
-    .em-card h3 { margin: 0.95rem 0 0.35rem; font-size: 0.98rem; }
+    .em-card h3 {
+      margin: 0.95rem 0 0.35rem;
+      font-size: 0.98rem;
+      color: var(--text, #1d1d1f);
+    }
     .em-card p, .em-quiz p {
       margin: 0 0 0.7rem;
       color: #415266;
-      font-size: 0.9rem;
+      font-size: 0.91rem;
       line-height: 1.66;
     }
+    .em-card p:last-child { margin-bottom: 0; }
     .em-grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -140,19 +151,276 @@
       border: 1px solid var(--line, #d2d2d7);
       border-radius: 14px;
       padding: 0.9rem;
-      background: rgba(248,250,252,0.88);
+      background: rgba(248,250,252,0.9);
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
     }
     .em-mini strong {
       display: block;
-      margin-bottom: 0.25rem;
-      font-size: 0.86rem;
+      font-size: 0.87rem;
+      color: var(--text, #1d1d1f);
     }
     .em-mini small {
       display: block;
-      color: var(--text-muted, #64748b);
-      font-size: 0.78rem;
-      line-height: 1.5;
+      color: #475569;
+      font-size: 0.79rem;
+      line-height: 1.52;
     }
+
+    /* Interactive Lab Controls & Canvas */
+    .em-lab-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.65rem;
+      margin: 0.75rem 0;
+    }
+    .em-mode-tabs {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+      padding: 0.28rem;
+      border: 1px solid var(--line, #d2d2d7);
+      border-radius: 12px;
+      background: rgba(241, 245, 249, 0.85);
+    }
+    .em-mode-btn {
+      border: 0;
+      border-radius: 9px;
+      background: transparent;
+      color: #334155;
+      cursor: pointer;
+      font: inherit;
+      font-size: 0.8rem;
+      font-weight: 800;
+      padding: 0.44rem 0.78rem;
+      transition: background 140ms ease, color 140ms ease;
+    }
+    .em-mode-btn:hover { background: rgba(20, 184, 166, 0.12); color: #0f766e; }
+    .em-mode-btn.is-active {
+      background: #0f766e;
+      color: #ffffff;
+      box-shadow: 0 2px 6px rgba(15, 118, 110, 0.28);
+    }
+    .em-lab-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.55rem;
+    }
+    .em-specimen-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: #334155;
+    }
+    .em-specimen-label select {
+      border: 1px solid var(--line, #d2d2d7);
+      border-radius: 9px;
+      background: var(--white, #fff);
+      color: var(--text, #1d1d1f);
+      font: inherit;
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding: 0.4rem 0.6rem;
+    }
+    .em-btn-subtle {
+      border: 1px solid rgba(20, 184, 166, 0.45);
+      border-radius: 9px;
+      background: rgba(20, 184, 166, 0.1);
+      color: #0f766e;
+      cursor: pointer;
+      font: inherit;
+      font-size: 0.79rem;
+      font-weight: 800;
+      padding: 0.42rem 0.75rem;
+    }
+    .em-btn-subtle:hover {
+      background: rgba(20, 184, 166, 0.2);
+      border-color: rgba(20, 184, 166, 0.8);
+    }
+
+    .em-sim-wrap {
+      overflow: hidden;
+      margin: 0.75rem 0;
+      height: 410px;
+      border: 1px solid rgba(15, 23, 42, 0.2);
+      border-radius: 14px;
+      background: #061114;
+    }
+    #em-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .em-telemetry {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 0.6rem;
+      margin: 0.75rem 0;
+    }
+    .em-tel-card {
+      border: 1px solid var(--line, #d2d2d7);
+      border-radius: 12px;
+      padding: 0.65rem 0.75rem;
+      background: rgba(248, 250, 252, 0.88);
+    }
+    .em-tel-label {
+      display: block;
+      font-size: 0.67rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted, #64748b);
+    }
+    .em-tel-val {
+      display: block;
+      margin-top: 0.18rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.96rem;
+      font-weight: 800;
+      color: var(--text, #1d1d1f);
+    }
+    .em-tel-sub {
+      display: block;
+      margin-top: 0.15rem;
+      font-size: 0.73rem;
+      font-weight: 700;
+      color: #475569;
+    }
+    .em-tel-sub.is-good { color: #15803d; }
+    .em-tel-sub.is-warn { color: #b45309; }
+    .em-tel-sub.is-bad { color: #be123c; }
+
+    .em-controls {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.75rem;
+      margin-top: 0.75rem;
+    }
+    .em-control {
+      display: grid;
+      gap: 0.25rem;
+      color: #334155;
+      font-size: 0.79rem;
+      font-weight: 700;
+    }
+    .em-control output { color: #0f766e; font-family: 'JetBrains Mono', monospace; }
+    .em-control input {
+      width: 100%;
+      accent-color: #14b8a6;
+    }
+
+    .em-toggles {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.9rem 1.25rem;
+      margin-top: 0.85rem;
+      padding: 0.65rem 0.85rem;
+      border: 1px solid var(--line, #d2d2d7);
+      border-radius: 12px;
+      background: rgba(248, 250, 252, 0.7);
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: #334155;
+    }
+    .em-toggles label {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.42rem;
+      cursor: pointer;
+    }
+    .em-toggles input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      accent-color: #14b8a6;
+    }
+    .em-spec-note {
+      margin: 0.75rem 0 0 !important;
+      padding: 0.68rem 0.9rem;
+      border-left: 3px solid #14b8a6;
+      border-radius: 10px;
+      background: rgba(20, 184, 166, 0.08);
+      font-size: 0.84rem !important;
+      color: #1e293b !important;
+    }
+
+    /* Scale Explorer */
+    .em-scale-bands {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 0.45rem;
+      margin: 0.8rem 0 0.6rem;
+    }
+    .em-band {
+      border-radius: 10px;
+      padding: 0.5rem 0.65rem;
+      font-size: 0.74rem;
+      font-weight: 800;
+      border: 1px solid var(--line, #d2d2d7);
+      background: rgba(248, 250, 252, 0.9);
+      color: #334155;
+    }
+    .em-band small {
+      display: block;
+      margin-top: 0.15rem;
+      font-weight: 600;
+      color: #64748b;
+    }
+    .em-scale-nodes {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      margin: 0.65rem 0 0.85rem;
+    }
+    .em-scale-node {
+      border: 1px solid rgba(20, 184, 166, 0.35);
+      border-radius: 999px;
+      background: rgba(20, 184, 166, 0.08);
+      color: #0f766e;
+      cursor: pointer;
+      font: inherit;
+      font-size: 0.78rem;
+      font-weight: 800;
+      padding: 0.42rem 0.78rem;
+      transition: background 140ms ease, color 140ms ease;
+    }
+    .em-scale-node:hover { background: rgba(20, 184, 166, 0.18); }
+    .em-scale-node.is-active {
+      background: #0f766e;
+      color: #ffffff;
+      border-color: #0f766e;
+    }
+    .em-scale-detail {
+      border: 1px solid var(--line, #d2d2d7);
+      border-radius: 14px;
+      padding: 0.95rem 1.05rem;
+      background: rgba(248, 250, 252, 0.88);
+    }
+    .em-scale-detail-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.6rem;
+      margin-bottom: 0.35rem;
+    }
+    .em-scale-detail h3 { margin: 0; font-size: 0.98rem; }
+    .em-scale-meta {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: #0f766e;
+      margin-bottom: 0.4rem;
+    }
+
+    /* Formula Boxes */
     .em-formula {
       margin: 0.85rem 0;
       padding: 1rem;
@@ -164,23 +432,215 @@
     .em-formula strong {
       display: block;
       color: #0f766e;
-      font-size: clamp(1.05rem, 2.6vw, 1.55rem);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: clamp(1.08rem, 2.6vw, 1.5rem);
       letter-spacing: -0.01em;
     }
     .em-formula span {
       display: block;
       margin-top: 0.35rem;
       color: var(--text-muted, #64748b);
+      font-size: 0.79rem;
+      line-height: 1.48;
+    }
+
+    /* Clean Math Display (non-catalog derived math) */
+    .em-math-display {
+      margin: 0.85rem 0;
+      padding: 1rem;
+      border: 1px solid rgba(236, 72, 153, 0.3);
+      border-radius: 14px;
+      background: rgba(236, 72, 153, 0.07);
+      text-align: center;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: clamp(0.95rem, 2.2vw, 1.15rem);
+      font-weight: 700;
+      color: #be185d;
+      line-height: 1.6;
+    }
+    .em-frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      margin: 0 0.25rem;
+      line-height: 1.15;
+      font-size: 0.92em;
+    }
+    .em-frac > span:first-child {
+      padding: 0 0.35rem 0.14rem;
+      border-bottom: 1.5px solid currentColor;
+    }
+    .em-frac > span:last-child {
+      padding: 0.14rem 0.35rem 0;
+    }
+
+    /* Worked Example & Live Calculator */
+    .em-worked-box {
+      background: rgba(236, 72, 153, 0.06);
+      border-left: 3px solid #ec4899;
+      border-radius: 10px;
+      padding: 0.95rem 1rem;
+      margin: 0.8rem 0;
+      font-size: 0.87rem;
+      line-height: 1.66;
+    }
+    .em-calc {
+      margin-top: 1rem;
+      padding: 1rem;
+      border: 1px solid var(--line, #d2d2d7);
+      border-radius: 14px;
+      background: rgba(248, 250, 252, 0.88);
+    }
+    .em-calc-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.6rem;
+      margin-bottom: 0.65rem;
+    }
+    .em-calc-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+    }
+    .em-calc-pills button {
+      border: 1px solid rgba(236, 72, 153, 0.35);
+      border-radius: 8px;
+      background: rgba(236, 72, 153, 0.08);
+      color: #be185d;
+      cursor: pointer;
+      font: inherit;
+      font-size: 0.76rem;
+      font-weight: 800;
+      padding: 0.28rem 0.55rem;
+    }
+    .em-calc-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 0.6rem;
+      margin-top: 0.7rem;
+    }
+    .em-calc-stat {
+      border: 1px solid var(--line, #d2d2d7);
+      border-radius: 10px;
+      padding: 0.55rem 0.65rem;
+      background: var(--white, #fff);
+    }
+    .em-calc-stat span {
+      display: block;
+      font-size: 0.68rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted, #64748b);
+    }
+    .em-calc-stat strong {
+      display: block;
+      margin-top: 0.16rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.88rem;
+      color: var(--text, #1d1d1f);
+    }
+
+    /* Comparison Table */
+    .em-table-wrap {
+      overflow-x: auto;
+      margin: 1rem 0 0.3rem;
+      border: 1px solid var(--line, #d2d2d7);
+      border-radius: 14px;
+    }
+    .em-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+      text-align: left;
+    }
+    .em-table th, .em-table td {
+      padding: 0.62rem 0.75rem;
+      border-bottom: 1px solid var(--line, #d2d2d7);
+      vertical-align: top;
+    }
+    .em-table thead th {
+      background: rgba(20, 184, 166, 0.1);
+      color: #0f766e;
+      font-weight: 800;
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .em-table tbody tr:last-child th,
+    .em-table tbody tr:last-child td { border-bottom: 0; }
+
+    /* Gallery Figures */
+    .em-gallery {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 1rem;
+      margin-top: 1.15rem;
+    }
+    .em-fig {
+      margin: 0;
+      border: 1px solid var(--line, #d2d2d7);
+      border-radius: 14px;
+      overflow: hidden;
+      background: var(--white, #fff);
+      display: flex;
+      flex-direction: column;
+    }
+    .em-fig img {
+      width: 100%;
+      height: 220px;
+      object-fit: contain;
+      background: #0f172a;
+      padding: 0.45rem;
+      display: block;
+    }
+    .em-fig figcaption {
+      padding: 0.7rem 0.88rem;
+      font-size: 0.79rem;
+      line-height: 1.5;
+      color: var(--text-secondary, #3f4f65);
+      border-top: 1px solid var(--line, #d2d2d7);
+      flex-grow: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+    .em-fig-kind {
+      font-size: 0.68rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #0f766e;
+    }
+    .em-fig-credit {
+      margin-top: auto;
+      padding-top: 0.25rem;
+      font-size: 0.72rem;
+      color: var(--text-muted, #64748b);
+    }
+
+    /* Guided Embed & Checklist */
+    .em-checklist {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+      gap: 0.55rem;
+      margin: 0.75rem 0 0.85rem;
+      padding: 0;
+      list-style: none;
+    }
+    .em-checklist li {
+      border: 1px solid var(--line, #d2d2d7);
+      border-radius: 10px;
+      padding: 0.55rem 0.7rem;
+      background: rgba(6, 182, 212, 0.06);
       font-size: 0.78rem;
       line-height: 1.45;
+      color: #334155;
     }
-    .em-sim-wrap {
-      overflow: hidden;
-      margin: 0.85rem 0;
-      border: 1px solid rgba(15,23,42,0.16);
-      border-radius: 14px;
-      background: #061114;
-    }
+    .em-checklist strong { display: block; color: #0e7490; font-size: 0.79rem; margin-bottom: 0.15rem; }
     .em-embed-wrap {
       overflow: hidden;
       margin: 0.85rem 0;
@@ -214,30 +674,26 @@
       border: 0;
       background: #fff;
     }
-    #em-canvas {
-      display: block;
-      width: 100%;
-      height: 320px;
+
+    /* Quiz & Practice */
+    .em-quiz-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin-bottom: 0.65rem;
     }
-    .em-controls {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 0.75rem;
-      margin-top: 0.75rem;
-    }
-    .em-control {
-      display: grid;
-      gap: 0.25rem;
-      color: #415266;
+    .em-quiz-head h2 { margin: 0; }
+    .em-score-pill {
+      font-family: 'JetBrains Mono', monospace;
       font-size: 0.78rem;
-      font-weight: 700;
-    }
-    .em-control output { color: #0f766e; }
-:where(html[data-lighting="night"]) .em-control output { color: #15a89c; }
-@media (prefers-color-scheme: dark) { :where(html:not([data-lighting])) .em-control output { color: #15a89c; } }
-    .em-control input, .em-control select {
-      width: 100%;
-      accent-color: #14b8a6;
+      font-weight: 800;
+      padding: 0.3rem 0.68rem;
+      border-radius: 999px;
+      background: rgba(225, 29, 72, 0.1);
+      color: #be123c;
+      border: 1px solid rgba(225, 29, 72, 0.28);
     }
     .em-check {
       display: grid;
@@ -247,7 +703,7 @@
     .em-question {
       border: 1px solid var(--line, #d2d2d7);
       border-radius: 12px;
-      padding: 0.85rem 1rem;
+      padding: 0.9rem 1rem;
     }
     .em-question p { margin-bottom: 0.55rem; }
     .em-options {
@@ -261,20 +717,110 @@
       background: rgba(20,184,166,0.08);
       color: #0f766e;
       cursor: pointer;
+      font: inherit;
       font-size: 0.8rem;
       font-weight: 800;
-      padding: 0.42rem 0.65rem;
+      padding: 0.44rem 0.7rem;
     }
-    .em-options button:hover { border-color: rgba(20,184,166,0.7); }
+    .em-options button:hover { border-color: rgba(20,184,166,0.75); }
+    .em-options button.is-right { background: #15803d; color: #fff; border-color: #15803d; }
+    .em-options button.is-wrong { background: #be123c; color: #fff; border-color: #be123c; }
     .em-feedback {
       min-height: 1.2em;
-      margin-top: 0.45rem;
+      margin-top: 0.48rem;
       color: var(--text-muted, #64748b);
-      font-size: 0.8rem;
+      font-size: 0.81rem;
       font-weight: 700;
+      line-height: 1.45;
     }
     .em-feedback.ok { color: #15803d; }
     .em-feedback.err { color: #be123c; }
+
+    .em-problem-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem;
+      margin-top: 0.45rem;
+    }
+    .em-ans-input {
+      border: 1px solid var(--line, #d2d2d7);
+      border-radius: 8px;
+      padding: 0.38rem 0.65rem;
+      font: inherit;
+      font-size: 0.86rem;
+      width: 145px;
+      background: var(--white, #fff);
+      color: var(--text, #1d1d1f);
+    }
+    .em-check-btn {
+      border: 0;
+      border-radius: 8px;
+      background: #0f766e;
+      color: #ffffff;
+      cursor: pointer;
+      font: inherit;
+      font-size: 0.82rem;
+      font-weight: 800;
+      padding: 0.4rem 0.8rem;
+    }
+    .em-hint-btn {
+      border: 1px solid var(--line, #d2d2d7);
+      border-radius: 8px;
+      background: transparent;
+      color: var(--text-muted, #64748b);
+      cursor: pointer;
+      font: inherit;
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 0.38rem 0.68rem;
+    }
+    .em-hint {
+      display: none;
+      margin-top: 0.45rem;
+      padding: 0.55rem 0.75rem;
+      border-radius: 8px;
+      background: rgba(20, 184, 166, 0.08);
+      font-size: 0.8rem;
+      color: #334155;
+    }
+
+    /* Sidebar Presets & Mirror */
+    .em-preset-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+      margin-bottom: 1rem;
+    }
+    .em-preset-btn {
+      background: rgba(20, 184, 166, 0.1);
+      border: 1px solid rgba(20, 184, 166, 0.32);
+      padding: 0.48rem 0.65rem;
+      border-radius: 9px;
+      font: inherit;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: #0f766e;
+      cursor: pointer;
+      text-align: left;
+    }
+    .em-preset-btn:hover {
+      background: rgba(20, 184, 166, 0.2);
+      border-color: rgba(20, 184, 166, 0.65);
+    }
+    .em-side-telemetry {
+      display: grid;
+      gap: 0.3rem;
+      padding: 0.65rem 0.75rem;
+      margin-bottom: 0.85rem;
+      border: 1px solid var(--line, #d2d2d7);
+      border-radius: 10px;
+      background: rgba(20, 184, 166, 0.06);
+      font-size: 0.77rem;
+      line-height: 1.45;
+    }
+
+    /* Dark / Night / Theme Overrides */
     [data-lighting="night"] .em-hero,
     [data-theme="vaporwave"] .em-hero,
     [data-theme="bark"] .em-hero,
@@ -283,8 +829,101 @@
     [data-theme="bark"] .em-feature,
     [data-lighting="night"] .em-mini,
     [data-theme="vaporwave"] .em-mini,
-    [data-theme="bark"] .em-mini {
-      background: rgba(28, 44, 44, 0.76);
+    [data-theme="bark"] .em-mini,
+    [data-lighting="night"] .em-tel-card,
+    [data-theme="vaporwave"] .em-tel-card,
+    [data-theme="bark"] .em-tel-card,
+    [data-lighting="night"] .em-scale-detail,
+    [data-theme="vaporwave"] .em-scale-detail,
+    [data-theme="bark"] .em-scale-detail,
+    [data-lighting="night"] .em-calc,
+    [data-theme="vaporwave"] .em-calc,
+    [data-theme="bark"] .em-calc,
+    [data-lighting="night"] .em-band,
+    [data-theme="vaporwave"] .em-band,
+    [data-theme="bark"] .em-band {
+      background: rgba(24, 38, 42, 0.82);
+    }
+    [data-lighting="night"] .em-card,
+    [data-theme="vaporwave"] .em-card,
+    [data-theme="bark"] .em-card,
+    [data-lighting="night"] .em-quiz,
+    [data-theme="vaporwave"] .em-quiz,
+    [data-theme="bark"] .em-quiz,
+    [data-lighting="night"] .em-fig,
+    [data-theme="vaporwave"] .em-fig,
+    [data-theme="bark"] .em-fig,
+    [data-lighting="night"] .em-calc-stat,
+    [data-theme="vaporwave"] .em-calc-stat,
+    [data-theme="bark"] .em-calc-stat {
+      background: #1b2429;
+    }
+    [data-lighting="night"] .em-mode-tabs,
+    [data-theme="vaporwave"] .em-mode-tabs,
+    [data-theme="bark"] .em-mode-tabs,
+    [data-lighting="night"] .em-toggles,
+    [data-theme="vaporwave"] .em-toggles,
+    [data-theme="bark"] .em-toggles {
+      background: rgba(15, 23, 28, 0.72);
+      color: #e2e8f0;
+    }
+    [data-lighting="night"] .em-mode-btn,
+    [data-theme="vaporwave"] .em-mode-btn,
+    [data-theme="bark"] .em-mode-btn {
+      color: #cbd5e1;
+    }
+    [data-lighting="night"] .em-eyebrow,
+    [data-theme="vaporwave"] .em-eyebrow,
+    [data-theme="bark"] .em-eyebrow,
+    [data-lighting="night"] .em-formula strong,
+    [data-theme="vaporwave"] .em-formula strong,
+    [data-theme="bark"] .em-formula strong,
+    [data-lighting="night"] .em-control output,
+    [data-theme="vaporwave"] .em-control output,
+    [data-theme="bark"] .em-control output,
+    [data-lighting="night"] .em-scale-meta,
+    [data-theme="vaporwave"] .em-scale-meta,
+    [data-theme="bark"] .em-scale-meta,
+    [data-lighting="night"] .em-fig-kind,
+    [data-theme="vaporwave"] .em-fig-kind,
+    [data-theme="bark"] .em-fig-kind,
+    [data-lighting="night"] .em-preset-btn,
+    [data-theme="vaporwave"] .em-preset-btn,
+    [data-theme="bark"] .em-preset-btn,
+    [data-lighting="night"] .em-options button,
+    [data-theme="vaporwave"] .em-options button,
+    [data-theme="bark"] .em-options button,
+    [data-lighting="night"] .em-btn-subtle,
+    [data-theme="vaporwave"] .em-btn-subtle,
+    [data-theme="bark"] .em-btn-subtle,
+    [data-lighting="night"] .em-scale-node,
+    [data-theme="vaporwave"] .em-scale-node,
+    [data-theme="bark"] .em-scale-node {
+      color: #5eead4;
+    }
+    [data-lighting="night"] .em-mode-btn.is-active,
+    [data-lighting="night"] .em-scale-node.is-active,
+    [data-theme="vaporwave"] .em-mode-btn.is-active,
+    [data-theme="vaporwave"] .em-scale-node.is-active,
+    [data-theme="bark"] .em-mode-btn.is-active,
+    [data-theme="bark"] .em-scale-node.is-active {
+      color: #ffffff;
+    }
+    [data-lighting="night"] .em-math-display,
+    [data-theme="vaporwave"] .em-math-display,
+    [data-theme="bark"] .em-math-display,
+    [data-lighting="night"] .em-calc-pills button,
+    [data-theme="vaporwave"] .em-calc-pills button,
+    [data-theme="bark"] .em-calc-pills button {
+      color: #f9a8d4;
+    }
+    [data-lighting="night"] .em-table thead th,
+    [data-theme="vaporwave"] .em-table thead th,
+    [data-theme="bark"] .em-table thead th,
+    [data-lighting="night"] .em-checklist strong,
+    [data-theme="vaporwave"] .em-checklist strong,
+    [data-theme="bark"] .em-checklist strong {
+      color: #67e8f9;
     }
     [data-lighting="night"] .em-lede,
     [data-theme="vaporwave"] .em-lede,
@@ -303,12 +942,41 @@
     [data-theme="bark"] .em-mini small,
     [data-lighting="night"] .em-control,
     [data-theme="vaporwave"] .em-control,
-    [data-theme="bark"] .em-control {
-      color: rgba(245,245,247,0.74);
+    [data-theme="bark"] .em-control,
+    [data-lighting="night"] .em-specimen-label,
+    [data-theme="vaporwave"] .em-specimen-label,
+    [data-theme="bark"] .em-specimen-label,
+    [data-lighting="night"] .em-band,
+    [data-theme="vaporwave"] .em-band,
+    [data-theme="bark"] .em-band,
+    [data-lighting="night"] .em-checklist li,
+    [data-theme="vaporwave"] .em-checklist li,
+    [data-theme="bark"] .em-checklist li,
+    [data-lighting="night"] .em-hint,
+    [data-theme="vaporwave"] .em-hint,
+    [data-theme="bark"] .em-hint,
+    [data-lighting="night"] .em-tel-sub,
+    [data-theme="vaporwave"] .em-tel-sub,
+    [data-theme="bark"] .em-tel-sub {
+      color: rgba(245, 245, 247, 0.78);
     }
-    @media (max-width: 760px) {
-      .em-hero-grid, .em-grid, .em-controls { grid-template-columns: 1fr; }
-      #em-canvas { height: 280px; }
+    [data-lighting="night"] .em-spec-note,
+    [data-theme="vaporwave"] .em-spec-note,
+    [data-theme="bark"] .em-spec-note {
+      color: #e2e8f0 !important;
+    }
+    [data-lighting="night"] .em-tel-sub.is-good { color: #4ade80; }
+    [data-lighting="night"] .em-tel-sub.is-warn { color: #fbbf24; }
+    [data-lighting="night"] .em-tel-sub.is-bad { color: #fb7185; }
+    [data-lighting="night"] .em-feedback.ok { color: #4ade80; }
+    [data-lighting="night"] .em-feedback.err { color: #fb7185; }
+    [data-lighting="night"] .em-score-pill { color: #fda4af; border-color: rgba(251, 113, 133, 0.4); }
+
+    @media (max-width: 820px) {
+      .em-hero-grid, .em-grid, .em-controls, .em-telemetry, .em-scale-bands, .em-calc-grid {
+        grid-template-columns: 1fr;
+      }
+      .em-sim-wrap { height: 520px; }
       .em-embed-toolbar { align-items: flex-start; flex-direction: column; }
       .em-embed-frame { height: 620px; min-height: 620px; }
     }
@@ -319,145 +987,430 @@
 
   <div class="ll-viewport">
     <header class="site-header">
-    <div class="nav-wrap">
-      <a class="brand" href="../../../index.html">Mr. Scandrett's ClassroomOS</a>
-      <nav class="site-nav" aria-label="Primary">
-        <ul>
-          <li><a href="../../../index.html">Home</a></li>
-          <li><a href="../../../steam-lessons.html" aria-current="page">Lessons</a></li>
-          <li><a href="../../../paths.html">Paths</a></li>
-          <li><a href="../../../showcase.html">Showcase</a></li>
-          <li><a href="../../../applications.html">Apps</a></li>
-          <li><a href="../../../library.html">Library</a></li>
-          <li><a href="../../../about.html">About</a></li>
-        </ul>
-      </nav>
-    </div>
-  </header>
+      <div class="nav-wrap">
+        <a class="brand" href="../../../index.html">Mr. Scandrett's ClassroomOS</a>
+        <nav class="site-nav" aria-label="Primary">
+          <ul>
+            <li><a href="../../../index.html">Home</a></li>
+            <li><a href="../../../steam-lessons.html" aria-current="page">Lessons</a></li>
+            <li><a href="../../../paths.html">Paths</a></li>
+            <li><a href="../../../showcase.html">Showcase</a></li>
+            <li><a href="../../../applications.html">Apps</a></li>
+            <li><a href="../../../library.html">Library</a></li>
+            <li><a href="../../../about.html">About</a></li>
+          </ul>
+        </nav>
+      </div>
+    </header>
 
     <div class="ll-stage">
       <div class="ll-sim">
         <main id="main-content" class="em-page">
+
+          <!-- 1. Hero -->
           <section class="em-hero">
             <div class="em-hero-grid">
               <div>
-                <p class="em-eyebrow">Physics + Biology · Lesson</p>
+                <p class="em-eyebrow">Physics + Biology · Interactive Lab</p>
                 <h1>Electron Microscopes</h1>
                 <div class="em-meta">
                   <span>Resolution</span><span class="dot"></span>
                   <span>de Broglie Waves</span><span class="dot"></span>
                   <span>SEM vs TEM</span><span class="dot"></span>
+                  <span>Cryo-EM</span><span class="dot"></span>
                   <span>Vacuum Columns</span>
                 </div>
-                <p class="em-lede">A light microscope is limited by the wavelength of visible light. An electron microscope uses accelerated electrons with much shorter wavelengths, then bends and focuses them with electromagnetic lenses. That swap lets scientists see viruses, cell membranes, nanomaterials, and even individual atoms.</p>
-                <a class="em-back-link" href="../../../steam-lessons.html">Back to Lessons</a>
+                <p class="em-lede">A light microscope hits a hard physics wall around 200 nm because visible light waves simply step over smaller features. Electron microscopes replace photons with high-speed electrons whose quantum wavelengths are over 100,000 times shorter—and steer them with magnetic coils inside a high-vacuum column to reveal viruses, cell membranes, and individual atoms.</p>
+                <a class="em-back-link" href="../../../steam-lessons.html">← Back to Lessons</a>
               </div>
-              <div class="em-feature" aria-label="Electron microscope column diagram">
-                <svg viewBox="0 0 420 260" role="img" aria-label="Stylized electron microscope column with electron beam">
+              <div class="em-feature" aria-label="Labeled electron microscope column diagram">
+                <svg viewBox="0 0 440 265" role="img" aria-label="Cutaway diagram of an electron microscope column showing electron gun, anode, magnetic condenser and objective coils, specimen stage, and detector">
                   <defs>
                     <linearGradient id="beamGrad" x1="0" x2="0" y1="0" y2="1">
                       <stop offset="0" stop-color="#67e8f9" />
                       <stop offset="1" stop-color="#14b8a6" />
                     </linearGradient>
-                    <filter id="glow"><feGaussianBlur stdDeviation="3" result="blur" /><feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge></filter>
+                    <filter id="glow"><feGaussianBlur stdDeviation="2.5" result="blur" /><feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge></filter>
                   </defs>
-                  <rect x="72" y="18" width="276" height="224" rx="24" fill="#0f172a" stroke="#1f3d46" stroke-width="3" />
-                  <rect x="174" y="28" width="72" height="22" rx="11" fill="#fbbf24" />
-                  <path d="M210 50 C205 88 205 126 210 164 C216 126 216 88 210 50Z" fill="url(#beamGrad)" opacity="0.88" filter="url(#glow)" />
-                  <g fill="none" stroke="#5eead4" stroke-width="8" opacity="0.9">
-                    <ellipse cx="210" cy="82" rx="84" ry="15" />
-                    <ellipse cx="210" cy="126" rx="96" ry="17" />
-                    <ellipse cx="210" cy="174" rx="108" ry="19" />
+                  <rect x="115" y="14" width="160" height="236" rx="18" fill="#0f172a" stroke="#1f3d46" stroke-width="2.5" />
+                  <!-- Electron Gun -->
+                  <rect x="163" y="24" width="64" height="18" rx="9" fill="#fbbf24" />
+                  <!-- Anode plates -->
+                  <rect x="130" y="54" width="52" height="5" rx="2" fill="#94a3b8" />
+                  <rect x="208" y="54" width="52" height="5" rx="2" fill="#94a3b8" />
+                  <!-- Electron beam -->
+                  <path d="M195 42 L176 92 L183 142 L195 178 L207 142 L214 92 Z" fill="url(#beamGrad)" opacity="0.86" filter="url(#glow)" />
+                  <path d="M195 178 L170 220 L220 220 Z" fill="url(#beamGrad)" opacity="0.35" />
+                  <!-- Magnetic Coils -->
+                  <g fill="#b45309" stroke="#fbbf24" stroke-width="1.5">
+                    <rect x="128" y="84" width="32" height="16" rx="4" />
+                    <rect x="230" y="84" width="32" height="16" rx="4" />
+                    <rect x="128" y="134" width="32" height="16" rx="4" />
+                    <rect x="230" y="134" width="32" height="16" rx="4" />
                   </g>
-                  <rect x="128" y="166" width="164" height="17" rx="8" fill="#94a3b8" />
-                  <rect x="115" y="195" width="190" height="24" rx="12" fill="#134e4a" stroke="#2dd4bf" />
-                  <g fill="#ccfbf1">
-                    <circle cx="152" cy="207" r="3" /><circle cx="176" cy="205" r="2.5" /><circle cx="205" cy="209" r="3.5" />
-                    <circle cx="232" cy="204" r="2.5" /><circle cx="258" cy="210" r="3" />
+                  <!-- Specimen stage -->
+                  <rect x="135" y="176" width="120" height="8" rx="4" fill="#cbd5e1" />
+                  <!-- Detector -->
+                  <rect x="145" y="218" width="100" height="12" rx="6" fill="#134e4a" stroke="#2dd4bf" stroke-width="1.8" />
+                  <!-- Callout Labels -->
+                  <g font-family="Inter, sans-serif" font-size="10.5" font-weight="700" fill="#d7f5f0">
+                    <text x="288" y="36">Electron Gun</text>
+                    <text x="288" y="60">Anode (+kV)</text>
+                    <text x="288" y="96">Condenser Coil</text>
+                    <text x="288" y="146">Objective Coil</text>
+                    <text x="288" y="184">Specimen Stage</text>
+                    <text x="288" y="228">Detector Screen</text>
+                    <text x="16" y="135" fill="#99f6e4">High</text>
+                    <text x="16" y="149" fill="#99f6e4">Vacuum</text>
                   </g>
-                  <text x="210" y="245" text-anchor="middle" fill="#99f6e4" font-size="15" font-weight="800" font-family="Inter, sans-serif">electrons behave like tiny waves</text>
+                  <g stroke="#5eead4" stroke-width="1.2" opacity="0.7">
+                    <line x1="230" y1="33" x2="283" y2="33" />
+                    <line x1="262" y1="56" x2="283" y2="56" />
+                    <line x1="264" y1="92" x2="283" y2="92" />
+                    <line x1="264" y1="142" x2="283" y2="142" />
+                    <line x1="257" y1="180" x2="283" y2="180" />
+                    <line x1="247" y1="224" x2="283" y2="224" />
+                    <line x1="65" y1="139" x2="112" y2="139" />
+                  </g>
                 </svg>
-                <strong>More magnification is not the real magic.</strong>
-                <small>The breakthrough is resolution: separating two nearby details instead of blurring them into one.</small>
+                <strong>Magnification is easy; resolution is the physics.</strong>
+                <small>Zooming in on a blurry image only makes a bigger blur. Shorter electron wavelengths sharpen what two nearby points can actually separate.</small>
               </div>
             </div>
           </section>
 
-          <section class="em-card" style="--em-accent:#14b8a6;">
-            <h2>Why Electrons Reveal Smaller Things</h2>
-            <p>Microscopes cannot resolve details much smaller than the wavelength of the wave they use. Visible light is hundreds of nanometers wide, so a classroom light microscope cannot clearly separate objects only a few nanometers apart. Fast electrons have de Broglie wavelengths far shorter than visible light, so electron microscopes can resolve structures at the scale of proteins, membranes, and atoms.</p>
-            <div class="em-formula">
-              <strong>lambda = h / p</strong>
-              <span>Wavelength gets smaller as momentum gets larger. Accelerating electrons through a high voltage gives them high momentum and tiny wavelengths.</span>
+          <!-- 2. Interactive Dual-Pane Electron Microscope Lab -->
+          <section class="em-card" style="--em-accent:#8b5cf6;">
+            <h2>Interactive Electron Microscope Lab</h2>
+            <p>Switch between an optical light microscope, a Scanning Electron Microscope (SEM), and a Transmission Electron Microscope (TEM). Tune voltage, focus, and column vacuum to see why each instrument wins—or fails—on different specimens.</p>
+
+            <div class="em-lab-bar">
+              <div class="em-mode-tabs" role="group" aria-label="Microscope mode">
+                <button type="button" class="em-mode-btn" data-em-mode="light" aria-pressed="false">Optical Light</button>
+                <button type="button" class="em-mode-btn is-active" data-em-mode="sem" aria-pressed="true">SEM Surface</button>
+                <button type="button" class="em-mode-btn" data-em-mode="tem" aria-pressed="false">TEM Internal</button>
+              </div>
+              <div class="em-lab-actions">
+                <label class="em-specimen-label">Specimen:
+                  <select id="em-specimen">
+                    <option value="pollen">Pollen Grain (30 µm)</option>
+                    <option value="mitochondrion">Mitochondrion Slice (70 nm)</option>
+                    <option value="phage">Bacteriophage T4 (100 nm)</option>
+                    <option value="gold">Gold Lattice Au [110] (0.235 nm)</option>
+                  </select>
+                </label>
+                <button type="button" id="em-autofocus" class="em-btn-subtle">Auto-Focus</button>
+              </div>
             </div>
-            <p>The tradeoff: electrons are easily scattered by air, glass, and water. That is why electron microscopes need a vacuum column, carefully prepared samples, and electromagnetic lenses instead of ordinary glass lenses.</p>
+
+            <div class="em-sim-wrap">
+              <canvas id="em-canvas" aria-label="Dual-pane electron microscope column optics and live micrograph simulator"></canvas>
+            </div>
+
+            <div class="em-telemetry" aria-live="polite">
+              <div class="em-tel-card">
+                <span class="em-tel-label">Wavelength λ</span>
+                <strong class="em-tel-val" id="em-tel-lambda">6.98 pm</strong>
+                <span class="em-tel-sub" id="em-tel-lambda-sub">71,600× shorter than light</span>
+              </div>
+              <div class="em-tel-card">
+                <span class="em-tel-label">Beam Speed</span>
+                <strong class="em-tel-val" id="em-tel-speed">32.8% c</strong>
+                <span class="em-tel-sub" id="em-tel-speed-sub">Relativistic γ = 1.059</span>
+              </div>
+              <div class="em-tel-card">
+                <span class="em-tel-label">Effective Resolution</span>
+                <strong class="em-tel-val" id="em-tel-res">2.90 nm</strong>
+                <span class="em-tel-sub is-good" id="em-tel-res-status">Resolvable</span>
+              </div>
+              <div class="em-tel-card">
+                <span class="em-tel-label">Vacuum · Signal</span>
+                <strong class="em-tel-val" id="em-tel-vac">10⁻⁶ Pa · 100%</strong>
+                <span class="em-tel-sub" id="em-tel-vac-sub">Mean free path &gt; column length</span>
+              </div>
+            </div>
+
+            <div class="em-controls">
+              <label class="em-control">Accelerating voltage: <output id="em-voltage-out">30 kV</output>
+                <input id="em-voltage" type="range" min="5" max="300" step="5" value="30" />
+              </label>
+              <label class="em-control">Objective lens focus: <output id="em-focus-out">0 (Optimal)</output>
+                <input id="em-focus" type="range" min="-20" max="20" step="1" value="0" />
+              </label>
+              <label class="em-control">Column vacuum: <output id="em-vacuum-out">99% (10⁻⁶ Pa)</output>
+                <input id="em-vacuum" type="range" min="15" max="100" step="1" value="99" />
+              </label>
+            </div>
+
+            <div class="em-toggles">
+              <label><input type="checkbox" id="em-charging" /> Uncoated Insulator (SEM Charging Artifact)</label>
+              <label><input type="checkbox" id="em-biodamage" /> Delicate Bio Sample (High-kV Beam Dose)</label>
+            </div>
+
+            <p class="em-spec-note" id="em-specimen-note"></p>
           </section>
 
+          <!-- 3. Interactive Scale & Resolution Explorer -->
+          <section class="em-card" style="--em-accent:#10b981;">
+            <h2>Scale &amp; Resolution Explorer: What Can Each Microscope See?</h2>
+            <p>Click any biological or atomic landmark across six orders of magnitude (from 80 µm down to 0.235 nm) to see why optical light gives up around 200 nm and where SEM, TEM, and Cryo-EM take over.</p>
+
+            <div class="em-scale-bands">
+              <div class="em-band">Unaided Eye<small>100 µm – mm+</small></div>
+              <div class="em-band">Optical Light<small>~200 nm – 100 µm</small></div>
+              <div class="em-band">SEM Surface<small>~1 nm – 1 mm</small></div>
+              <div class="em-band">TEM &amp; Cryo-EM<small>~0.1 nm – 10 µm</small></div>
+            </div>
+
+            <div class="em-scale-nodes" role="group" aria-label="Scale landmarks">
+              <button type="button" class="em-scale-node" data-em-landmark="hair" aria-pressed="false">Human Hair (80 µm)</button>
+              <button type="button" class="em-scale-node is-active" data-em-landmark="pollen" aria-pressed="true">Pollen Grain (30 µm)</button>
+              <button type="button" class="em-scale-node" data-em-landmark="rbc" aria-pressed="false">Red Blood Cell (8 µm)</button>
+              <button type="button" class="em-scale-node" data-em-landmark="mitochondrion" aria-pressed="false">Mitochondrion (1 µm)</button>
+              <button type="button" class="em-scale-node" data-em-landmark="optical" aria-pressed="false">Optical Limit (200 nm)</button>
+              <button type="button" class="em-scale-node" data-em-landmark="phage" aria-pressed="false">T4 Virus (100 nm)</button>
+              <button type="button" class="em-scale-node" data-em-landmark="ribosome" aria-pressed="false">Ribosome (25 nm)</button>
+              <button type="button" class="em-scale-node" data-em-landmark="atom" aria-pressed="false">Gold Atom (0.235 nm)</button>
+            </div>
+
+            <div class="em-scale-detail">
+              <div class="em-scale-detail-head">
+                <h3 id="em-scale-title">Pollen Grain (~30 µm / 30,000 nm)</h3>
+                <button type="button" id="em-scale-load" class="em-btn-subtle">Load in Simulator ↑</button>
+              </div>
+              <div class="em-scale-meta" id="em-scale-meta">30 µm (3.0 × 10⁻⁵ m)  •  Optical Light · SEM</div>
+              <p id="em-scale-desc" style="margin:0;">Too small for the unaided eye. Light microscopy sees its silhouette, while SEM captures the 3D geometry of spines and pores across the entire curved grain.</p>
+            </div>
+          </section>
+
+          <!-- 4. Wave Physics & Electromagnetic Lenses -->
+          <section class="em-card" style="--em-accent:#14b8a6;">
+            <h2>Why Electrons Reveal Smaller Things</h2>
+            <p>Waves diffract—spread around obstacles—whenever an object is comparable to or smaller than the wave's own wavelength. Abbe's diffraction limit says the tightest separation a microscope can resolve is roughly <strong>d ≈ λ / (2 NA)</strong>. Green light has λ ≈ 500 nm, locking standard optical lenses around 200 nm.</p>
+            <p>In 1924, Louis de Broglie proposed that moving particles also have wave behavior, with wavelength inversely proportional to momentum:</p>
+
+            <div class="em-formula" data-formula="de-broglie">
+              <strong>λ = h / p</strong>
+              <span>Wavelength shrinks as electron momentum grows. Accelerating electrons across tens of thousands of volts pushes λ down to picometers (trillionths of a meter).</span>
+            </div>
+
+            <p>Because electrons carry negative electric charge, ordinary glass lenses scatter them instead of focusing them. Electron microscopes pump the column down to high vacuum (around 10⁻⁶ Pa) so air molecules do not collide with the beam, then use copper wire coils to produce tunable magnetic fields that deflect the moving electrons via the magnetic Lorentz force:</p>
+
+            <div class="em-formula" data-formula="lorentz-magnetic">
+              <strong>F = e v B</strong>
+              <span>A magnetic field B bends moving electrons (speed v, charge e) sideways toward the optical axis—making each solenoid coil act like a variable-power lens.</span>
+            </div>
+          </section>
+
+          <!-- 5. SEM vs TEM vs Cryo-EM + Comparison Table + 4-Figure Gallery -->
           <section class="em-card" style="--em-accent:#0ea5e9;">
-            <h2>SEM vs TEM</h2>
+            <h2>SEM vs. TEM vs. Cryo-EM</h2>
             <div class="em-grid">
               <div class="em-mini">
                 <strong>Scanning Electron Microscope (SEM)</strong>
-                <small>An electron beam scans across the sample surface. Detectors collect emitted electrons to build a detailed 3D-like surface image. Great for pollen, insects, crystals, circuits, and fracture surfaces.</small>
+                <small>Raster-scans a fine electron probe across a specimen's surface. Secondary and backscattered electron detectors map surface topography with deep 3D shadow relief.</small>
               </div>
               <div class="em-mini">
                 <strong>Transmission Electron Microscope (TEM)</strong>
-                <small>Electrons pass through an ultra-thin sample. Dense regions block or scatter more electrons, revealing internal structure. Great for viruses, cell organelles, proteins, and crystal lattices.</small>
+                <small>Fires high-energy electrons (80–300 kV) straight through an ultra-thin slice (&lt;100 nm). Heavy-atom staining and crystal diffraction reveal internal organelles and atomic lattices.</small>
               </div>
               <div class="em-mini">
-                <strong>Electromagnetic Lenses</strong>
-                <small>Coils of wire create magnetic fields that bend electron paths. The microscope column acts like a stack of tunable lenses for charged particles.</small>
+                <strong>Cryo-Electron Microscopy (Cryo-EM)</strong>
+                <small>Flash-freezes biological molecules in non-crystalline vitreous ice without harsh stains or drying, letting computers reconstruct 3D protein structures at near-atomic resolution.</small>
               </div>
               <div class="em-mini">
                 <strong>Sample Preparation</strong>
-                <small>Samples may be dried, sliced, coated with metal, frozen, or stained with heavy atoms. Preparation choices shape what the final image can honestly show.</small>
+                <small>Insulators imaged by SEM are sputter-coated with a few nanometers of gold or carbon to drain static charge. TEM samples are sliced with a diamond knife or milled with an ion beam.</small>
               </div>
             </div>
-            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:1rem; margin-top:1.2rem;">
-              <figure data-zoomable data-lightbox-group="electron-microscopes" data-full="https://commons.wikimedia.org/wiki/Special:FilePath/First_electron_microscope_by_Ernst_Ruska_1933.jpg?width=1600" style="margin:0; border:1px solid var(--line, #d2d2d7); border-radius:14px; overflow:hidden; background:var(--white, #fff); display:flex; flex-direction:column;">
-                <img src="https://commons.wikimedia.org/wiki/Special:FilePath/First_electron_microscope_by_Ernst_Ruska_1933.jpg?width=600" alt="Ernst Ruska's historic first transmission electron microscope from 1933 in the Deutsches Museum" style="width:100%; height:230px; object-fit:contain; background:#f8fafc; padding:0.5rem; display:block;" loading="lazy" />
-                <figcaption style="padding:0.65rem 0.85rem; font-size:0.78rem; line-height:1.5; color:var(--text-secondary, #3f4f65); border-top:1px solid var(--line, #d2d2d7); flex-grow:1;">
-                  <strong>Ernst Ruska's Electron Microscope (1933, Deutsches Museum).</strong> Built by German physicist Ernst Ruska, this pioneering apparatus demonstrated that electromagnetic coils could focus cathode rays into images exceeding the optical diffraction barrier, earning Ruska the 1986 Nobel Prize in Physics. Deutsches Museum / Wikimedia Commons · CC BY-SA 3.0.
+
+            <div class="em-table-wrap">
+              <table class="em-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Instrument</th>
+                    <th scope="col">Wave &amp; Typical λ</th>
+                    <th scope="col">Lenses</th>
+                    <th scope="col">Best Resolution</th>
+                    <th scope="col">What It Reveals</th>
+                    <th scope="col">Living Samples?</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th scope="row">Optical Light</th>
+                    <td>Photons (~400–700 nm)</td>
+                    <td>Curved glass</td>
+                    <td>~200 nm</td>
+                    <td>Whole live cells, dyed tissues, bacteria outlines</td>
+                    <td>Yes</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">SEM</th>
+                    <td>Electrons (5–30 kV, ~7–17 pm)</td>
+                    <td>Electromagnetic coils</td>
+                    <td>~1–5 nm</td>
+                    <td>3D surface topography of insects, pollen, microchips</td>
+                    <td>No (vacuum)</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">TEM</th>
+                    <td>Electrons (80–300 kV, ~2–4 pm)</td>
+                    <td>Electromagnetic coils</td>
+                    <td>~0.05–0.2 nm</td>
+                    <td>Internal organelles, viruses, crystal atomic columns</td>
+                    <td>No (vacuum + thin slice)</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Cryo-EM</th>
+                    <td>Electrons (200–300 kV, ~2 pm)</td>
+                    <td>Electromagnetic coils</td>
+                    <td>~0.15–0.3 nm</td>
+                    <td>Native 3D proteins, ribosomes, viral spikes in ice</td>
+                    <td>Frozen hydrated</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="em-gallery">
+              <figure class="em-fig" data-zoomable data-lightbox-group="electron-microscopes" data-full="https://commons.wikimedia.org/wiki/Special:FilePath/First_electron_microscope_by_Ernst_Ruska_1933.jpg?width=1600">
+                <img src="https://commons.wikimedia.org/wiki/Special:FilePath/First_electron_microscope_by_Ernst_Ruska_1933.jpg?width=600" alt="Ernst Ruska's historic first transmission electron microscope from 1933 in the Deutsches Museum" loading="lazy" />
+                <figcaption>
+                  <span class="em-fig-kind">Instrument History · 1933</span>
+                  <strong>Ernst Ruska's Original TEM</strong>
+                  German physicist Ernst Ruska proved that stacked magnetic coils could focus cathode rays into magnified images beyond light's diffraction limit, earning the 1986 Nobel Prize in Physics.
+                  <span class="em-fig-credit">Deutsches Museum / Wikimedia Commons · CC BY-SA 3.0.</span>
                 </figcaption>
               </figure>
-              <figure data-zoomable data-lightbox-group="electron-microscopes" data-full="https://commons.wikimedia.org/wiki/Special:FilePath/Pollen_SEM.jpg?width=1600" style="margin:0; border:1px solid var(--line, #d2d2d7); border-radius:14px; overflow:hidden; background:var(--white, #fff); display:flex; flex-direction:column;">
-                <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Pollen_SEM.jpg?width=600" alt="Scanning electron microscope micrograph of a variety of pollen grains" style="width:100%; height:230px; object-fit:contain; background:#f8fafc; padding:0.5rem; display:block;" loading="lazy" />
-                <figcaption style="padding:0.65rem 0.85rem; font-size:0.78rem; line-height:1.5; color:var(--text-secondary, #3f4f65); border-top:1px solid var(--line, #d2d2d7); flex-grow:1;">
-                  <strong>SEM Micrograph of Pollen Grains.</strong> Scanning electron microscopy scans an electron probe over conductive surfaces, producing exceptional depth of field and high-contrast 3D topography far beyond the physical resolution limit of optical light. Dartmouth College / Wikimedia Commons · Public domain.
+
+              <figure class="em-fig" data-zoomable data-lightbox-group="electron-microscopes" data-full="https://commons.wikimedia.org/wiki/Special:FilePath/Pollen_SEM.jpg?width=1600">
+                <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Pollen_SEM.jpg?width=600" alt="Scanning electron microscope micrograph of a variety of pollen grains" loading="lazy" />
+                <figcaption>
+                  <span class="em-fig-kind">SEM Topography · Surface Relief</span>
+                  <strong>SEM Micrograph of Pollen Grains</strong>
+                  Scanning a focused probe across metal-coated surfaces yields extraordinary depth of field, keeping both front spines and background walls sharp simultaneously.
+                  <span class="em-fig-credit">Dartmouth College Electron Microscope Facility / Wikimedia Commons · Public domain.</span>
+                </figcaption>
+              </figure>
+
+              <figure class="em-fig" data-zoomable data-lightbox-group="electron-microscopes" data-full="https://commons.wikimedia.org/wiki/Special:FilePath/Butterfly%20magnification%20series%20collage.jpg?width=1400">
+                <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Butterfly%20magnification%20series%20collage.jpg?width=700" alt="Collage showing progressive magnification of a peacock butterfly wing from macroscopic view down to microscopic chitin scales and nanoridges" loading="lazy" />
+                <figcaption>
+                  <span class="em-fig-kind">Multi-Scale SEM · Structural Color</span>
+                  <strong>Peacock Butterfly Wing Hierarchy (1× to 5000×)</strong>
+                  Stepping from naked eye to 5000× SEM magnification reveals overlapping chitin scales grooved with nanometer-scale ridges that create iridescent color by optical interference.
+                  <span class="em-fig-credit">SecretDisc / Howcheng / Michael Apel · Wikimedia Commons · CC BY-SA 3.0.</span>
+                </figcaption>
+              </figure>
+
+              <figure class="em-fig" data-zoomable data-lightbox-group="electron-microscopes" data-full="https://commons.wikimedia.org/wiki/Special:FilePath/P.%20urativorans%2070S%20ribosome%20with%20Balon%20and%20RaiA.jpg?width=1400">
+                <img src="https://commons.wikimedia.org/wiki/Special:FilePath/P.%20urativorans%2070S%20ribosome%20with%20Balon%20and%20RaiA.jpg?width=700" alt="Cryo-electron microscopy 3D density reconstruction of a bacterial 70S ribosome" loading="lazy" />
+                <figcaption>
+                  <span class="em-fig-kind">Cryo-EM · Molecular Machine</span>
+                  <strong>70S Ribosome 3D Density Map</strong>
+                  Combining tens of thousands of noisy low-dose TEM snapshots of flash-frozen molecules reconstructs how the cell's protein factory binds RNA and regulatory factors.
+                  <span class="em-fig-credit">Helena-Bueno et al. · Wikimedia Commons · CC0.</span>
                 </figcaption>
               </figure>
             </div>
           </section>
 
-          <section class="em-card" style="--em-accent:#8b5cf6;">
-            <h2>Interactive Resolution Simulator</h2>
-            <p>Adjust the accelerating voltage, lens focus, and microscope mode. Higher voltage makes the electron wavelength shorter, while focus controls how tightly the beam lands on the sample.</p>
-            <div class="em-sim-wrap">
-              <canvas id="em-canvas" aria-label="Electron microscope resolution simulator"></canvas>
+          <!-- 6. Worked Example & Live Relativistic de Broglie Calculator -->
+          <section class="em-card" style="--em-accent:#ec4899;">
+            <h2>Worked Example &amp; Relativistic de Broglie Calculator</h2>
+            <p>An electron accelerated from rest through a potential difference <strong>V</strong> gains kinetic energy <strong>eV = p² / (2m<sub>e</sub>)</strong> (before relativistic effects). Solving for momentum gives <strong>p = √(2 m<sub>e</sub> e V)</strong> and a convenient shortcut for the electron wavelength:</p>
+
+            <div class="em-math-display" data-formula-skip="1">
+              λ ≈
+              <span class="em-frac"><span>h</span><span>√(2 m<sub>e</sub> e V)</span></span>
+              ≈
+              <span class="em-frac"><span>1.226</span><span>√(V in volts)</span></span>
+              nm =
+              <span class="em-frac"><span>1226</span><span>√(V in volts)</span></span>
+              pm
             </div>
-            <div class="em-controls">
-              <label class="em-control">Accelerating voltage: <output id="em-voltage-out">80 kV</output>
-                <input id="em-voltage" type="range" min="20" max="300" step="10" value="80" />
-              </label>
-              <label class="em-control">Lens focus: <output id="em-focus-out">72%</output>
-                <input id="em-focus" type="range" min="15" max="100" step="1" value="72" />
-              </label>
-              <label class="em-control">Mode:
-                <select id="em-mode">
-                  <option value="sem">SEM surface scan</option>
-                  <option value="tem">TEM thin section</option>
-                </select>
-              </label>
+
+            <p><strong>Sample Problem:</strong> A biological TEM operates at an accelerating voltage of <strong>V = 100 kV = 100,000 V</strong>.</p>
+            <ol style="margin:0.4rem 0 0.8rem 1.4rem;line-height:1.65;font-size:0.89rem;">
+              <li>Calculate the de Broglie wavelength <strong>λ</strong> of the accelerated electrons.</li>
+              <li>Compare this wavelength to green visible light (<strong>λ<sub>light</sub> ≈ 500 nm</strong>).</li>
+            </ol>
+
+            <div class="em-worked-box">
+              <p style="margin:0 0 0.55rem;"><strong>Step 1: Compute wavelength from accelerating voltage.</strong><br />
+                λ ≈ 1.226 / √(100,000) nm = 1.226 / 316.23 nm ≈ <strong>0.00388 nm = 3.88 pm</strong>.<br />
+                <em>Relativistic check:</em> At 100 kV an electron already moves at <strong>54.8% of the speed of light</strong>, increasing its relativistic momentum and shortening its true wavelength slightly to <strong>3.70 pm (0.00370 nm)</strong>.</p>
+
+              <p style="margin:0 0 0.55rem;"><strong>Step 2: Compare to visible green light.</strong><br />
+                λ<sub>light</sub> / λ<sub>electron</sub> = 500 nm / 0.00370 nm ≈ <strong>135,000× shorter!</strong></p>
+
+              <p style="margin:0;"><strong>Key Takeaway:</strong> Because Abbe's limit scales directly with wavelength, shrinking λ by 100,000× pushes theoretical resolving power below atomic dimensions—leaving magnetic lens aberrations, rather than diffraction, as the main engineering hurdle.</p>
+            </div>
+
+            <div class="em-calc">
+              <div class="em-calc-head">
+                <label style="font-size:0.84rem; font-weight:800;">Live Relativistic Voltage Explorer: <output id="em-calc-kv-out" style="color:#be185d; font-family:'JetBrains Mono', monospace;">100 kV (100,000 V)</output></label>
+                <div class="em-calc-pills">
+                  <button type="button" data-calc-kv="5">5 kV</button>
+                  <button type="button" data-calc-kv="30">30 kV</button>
+                  <button type="button" data-calc-kv="100">100 kV</button>
+                  <button type="button" data-calc-kv="200">200 kV</button>
+                  <button type="button" data-calc-kv="300">300 kV</button>
+                </div>
+              </div>
+              <input id="em-calc-kv" type="range" min="5" max="300" step="5" value="100" style="width:100%; accent-color:#ec4899;" />
+              <div class="em-calc-grid">
+                <div class="em-calc-stat"><span>Classical λ</span><strong id="em-calc-nr">3.88 pm</strong></div>
+                <div class="em-calc-stat"><span>Relativistic λ</span><strong id="em-calc-rel">3.70 pm (−4.6%)</strong></div>
+                <div class="em-calc-stat"><span>Electron Speed</span><strong id="em-calc-beta">54.8% of c</strong></div>
+                <div class="em-calc-stat"><span>vs. 500 nm Light</span><strong id="em-calc-ratio">135,041× shorter</strong></div>
+              </div>
             </div>
           </section>
 
+          <!-- 7. What Can Go Wrong? -->
+          <section class="em-card" style="--em-accent:#f97316;">
+            <h2>What Can Go Wrong? Artifacts &amp; Scientific Honesty</h2>
+            <p>Electron micrographs are reconstructed electronic measurements, not casual photographs. A careful scientist always asks what the detector measured and what specimen preparation altered.</p>
+            <div class="em-grid">
+              <div class="em-mini">
+                <strong>Surface Charging</strong>
+                <small>Insulating samples trap beam electrons and build up electric charge, deflecting incoming beams into bright horizontal streaks unless sputter-coated with metal or imaged at low kV.</small>
+                <button type="button" class="em-btn-subtle" style="align-self:flex-start; margin-top:0.25rem;" data-em-preset data-m="sem" data-s="pollen" data-v="30" data-f="0" data-vac="99" data-charge="1" data-scroll-sim="1">Demo Charging in Lab ↑</button>
+              </div>
+              <div class="em-mini">
+                <strong>Radiation &amp; Beam Damage</strong>
+                <small>High-energy electrons break covalent bonds and boil away delicate biological tissue. Cryo-EM solves this by cooling samples in liquid ethane/nitrogen and spreading a tiny electron dose over thousands of copies.</small>
+                <button type="button" class="em-btn-subtle" style="align-self:flex-start; margin-top:0.25rem;" data-em-preset data-m="tem" data-s="mitochondrion" data-v="240" data-f="0" data-vac="99" data-bio="1" data-scroll-sim="1">Demo Beam Dose in Lab ↑</button>
+              </div>
+              <div class="em-mini">
+                <strong>Vacuum Scattering &amp; Contamination</strong>
+                <small>Even small leaks of air or stray oil molecules scatter electrons before they reach the detector, dropping signal-to-noise and depositing dark carbon rings onto the sample.</small>
+                <button type="button" class="em-btn-subtle" style="align-self:flex-start; margin-top:0.25rem;" data-em-preset data-m="tem" data-s="phage" data-v="120" data-f="0" data-vac="42" data-scroll-sim="1">Demo Vacuum Leak in Lab ↑</button>
+              </div>
+              <div class="em-mini">
+                <strong>False Color &amp; Heavy-Metal Stains</strong>
+                <small>Electrons do not carry color—raw EM images are purely grayscale intensity maps. Vibrant SEM insect or pollen colors are painted digitally afterward, and TEM membranes often appear dark only because heavy uranium or osmium atoms were added.</small>
+              </div>
+            </div>
+          </section>
+
+          <!-- 8. Professional SEM Simulator -->
           <section class="em-card" style="--em-accent:#06b6d4;">
-            <h2>Professional SEM Simulator</h2>
-            <p>This embedded MyScope simulator gives you a more instrument-like SEM workflow: vent and evacuate the chamber, choose a detector, tune accelerating voltage, spot size, working distance, brightness, contrast, magnification, focus, stigmators, scan speed, and sample type.</p>
+            <h2>Professional SEM Instrument Simulator (MyScope)</h2>
+            <p>Ready to drive a realistic SEM console? Follow this lab workflow inside the embedded MyScope instrument simulator:</p>
+            <ol class="em-checklist">
+              <li><strong>1. Evacuate Chamber</strong>Click Vent / Load Specimen, then pump down to high vacuum before turning on the beam.</li>
+              <li><strong>2. HV &amp; Spot Size</strong>Start around 10–15 kV and a medium spot size; watch signal vs. charging.</li>
+              <li><strong>3. Focus &amp; Working Distance</strong>Zoom in on an edge, tune coarse/fine Focus, then reduce Working Distance for sharper resolution.</li>
+              <li><strong>4. Stigmator Correction</strong>If blurry streaks stretch diagonally as you pass through focus, adjust X/Y Stigmator until round features look circular.</li>
+              <li><strong>5. SE vs. BSE Detector</strong>Switch between Secondary Electrons (3D surface texture) and Backscattered Electrons (atomic-number contrast).</li>
+            </ol>
             <div class="em-embed-wrap">
               <div class="em-embed-toolbar">
                 <span>Third-party simulation from MyScope Training. Best on a laptop or desktop screen.</span>
-                <a href="https://myscope.training/SEM_simulator.html" target="_blank" rel="noopener noreferrer">Open full simulator</a>
+                <a href="https://myscope.training/SEM_simulator.html" target="_blank" rel="noopener noreferrer">Open full simulator ↗</a>
               </div>
               <iframe
                 class="em-embed-frame"
@@ -468,76 +1421,95 @@
                 allowfullscreen
               ></iframe>
             </div>
-            <p>If the embedded simulator does not load, open it directly using the link above. Some school networks and browser privacy settings block third-party training tools inside iframes.</p>
+            <p>If the embedded simulator does not load on a school network, open it directly in a new tab using the link above.</p>
           </section>
 
-          <section class="em-card" style="--em-accent:#f97316;">
-            <h2>What Can Go Wrong?</h2>
-            <p>Electron microscope images are powerful, but they are not simple photographs. False color is often added after imaging. Vacuum and staining can change delicate biological samples. Too much beam energy can damage what you are trying to observe. A good scientist asks: what did the instrument detect, and what did the sample preparation change?</p>
-            <div class="em-grid">
-              <div class="em-mini"><strong>Charging</strong><small>Nonconductive samples can build up electric charge and distort SEM images unless coated or imaged carefully.</small></div>
-              <div class="em-mini"><strong>Beam damage</strong><small>High-energy electrons can break chemical bonds, especially in biological and soft materials.</small></div>
-            </div>
-          </section>
-
-          <section class="em-card" style="--em-accent:#ec4899;">
-            <h2>Worked Example: Calculating de Broglie Wavelength &amp; Resolving Limit</h2>
-            <p>The wave nature of moving matter was discovered by Louis de Broglie in 1924. An electron accelerated through an electric potential difference \(V\) acquires kinetic energy \(e V = \frac{p^2}{2m_e}\). Its momentum is \(p = \sqrt{2 m_e e V}\), giving a de Broglie wavelength of:</p>
-            <div class="em-formula" style="font-family:'JetBrains Mono',monospace;text-align:center;">
-              \(\lambda = \frac{h}{p} = \frac{h}{\sqrt{2 m_e e V}} \approx \frac{1.226}{\sqrt{V\text{ (in volts)}}}\text{ nm}\)
-            </div>
-            <p><strong>Sample Problem:</strong> A biological TEM operates at an accelerating voltage of \(V = 100\text{ kV} = 100,000\text{ V}\).</p>
-            <ol style="margin:0.4rem 0 0.8rem 1.4rem;line-height:1.6;font-size:0.88rem;color:var(--text-secondary,#3f4f65);">
-              <li>Calculate the de Broglie wavelength \(\lambda\) of the accelerated electrons.</li>
-              <li>Compare this wavelength to green visible light (\(\lambda_{\text{light}} \approx 500\text{ nm}\)).</li>
-            </ol>
-            <div style="background:rgba(236,72,153,0.06);border-left:3px solid #ec4899;border-radius:10px;padding:0.9rem;margin:0.8rem 0;font-size:0.86rem;line-height:1.65;">
-              <p style="margin:0 0 0.5rem;"><strong>Step 1: Compute wavelength from accelerating voltage.</strong><br/>
-              \(\lambda \approx \frac{1.226}{\sqrt{100,000}}\text{ nm} = \frac{1.226}{316.23}\text{ nm} \approx 0.00388\text{ nm} = 3.88\text{ pm}\).<br/>
-              <em>(Relativistic correction lowers this slightly to \(0.00370\text{ nm}\)).</em></p>
-
-              <p style="margin:0 0 0.5rem;"><strong>Step 2: Calculate the ratio compared to visible light.</strong><br/>
-              \(\frac{\lambda_{\text{light}}}{\lambda_{\text{electron}}} = \frac{500\text{ nm}}{0.0037\text{ nm}} \approx 135,000\times\text{ shorter!}\)</p>
-
-              <p style="margin:0;"><strong>Key Takeaway:</strong> Because Abbe's diffraction limit states that minimal resolvable separation is proportional to wavelength (\(d \approx \frac{\lambda}{2\text{NA}}\)), using electrons with wavelengths 100,000 times shorter than light allows electron microscopes to resolve sub-nanometer details and atomic lattices that optical lenses could never reveal.</p>
-            </div>
-          </section>
-
+          <!-- 9. Quick Check & Quantitative Practice -->
           <section class="em-quiz" style="--em-accent:#e11d48;">
-            <h2>Quick Check</h2>
+            <div class="em-quiz-head">
+              <h2>Quick Check &amp; Quantitative Practice</h2>
+              <span class="em-score-pill" id="em-quiz-score">Score: 0 / 7</span>
+            </div>
+
             <div class="em-check">
               <div class="em-question">
-                <p>1. What mainly lets electron microscopes resolve smaller structures than light microscopes?</p>
+                <p>1. What physical property mainly lets electron microscopes resolve smaller structures than optical light microscopes?</p>
                 <div class="em-options">
-                  <button type="button" data-answer="wrong">Brighter lamps</button>
-                  <button type="button" data-answer="right">Shorter electron wavelengths</button>
-                  <button type="button" data-answer="wrong">Larger glass lenses</button>
+                  <button type="button" data-answer="wrong" data-explain="Brightness improves signal, not the diffraction limit set by wavelength.">Brighter illumination</button>
+                  <button type="button" data-answer="right" data-explain="Correct! High-momentum electrons have de Broglie wavelengths over 100,000× shorter than visible photons.">Much shorter electron wavelengths</button>
+                  <button type="button" data-answer="wrong" data-explain="Glass cannot focus electrons; it scatters and absorbs them.">Larger glass objective lenses</button>
                 </div>
                 <div class="em-feedback" aria-live="polite"></div>
               </div>
+
               <div class="em-question">
-                <p>2. Which microscope type is best known for 3D-like surface images?</p>
+                <p>2. Which microscope mode is best suited for imaging internal cristae inside a 70 nm slice of a mitochondrion?</p>
                 <div class="em-options">
-                  <button type="button" data-answer="right">SEM</button>
-                  <button type="button" data-answer="wrong">TEM</button>
-                  <button type="button" data-answer="wrong">Simple magnifier</button>
+                  <button type="button" data-answer="wrong" data-explain="SEM scans the outer surface of a flat resin block and cannot look through internal stained membranes.">SEM</button>
+                  <button type="button" data-answer="right" data-explain="Correct! TEM transmits electrons through ultra-thin heavy-metal-stained slices to reveal internal ultrastructure.">TEM</button>
+                  <button type="button" data-answer="wrong" data-explain="28 nm cristae are ~9× smaller than visible light's 244 nm diffraction limit.">Optical brightfield</button>
                 </div>
                 <div class="em-feedback" aria-live="polite"></div>
               </div>
+
               <div class="em-question">
-                <p>3. Why does the microscope column need a vacuum?</p>
+                <p>3. Why must the microscope column be pumped down to high vacuum?</p>
                 <div class="em-options">
-                  <button type="button" data-answer="wrong">To make the image colorful</button>
-                  <button type="button" data-answer="right">Air molecules scatter electrons</button>
-                  <button type="button" data-answer="wrong">Glass lenses only work in vacuum</button>
+                  <button type="button" data-answer="wrong" data-explain="Electron microscopes produce grayscale intensity maps regardless of vacuum; color is added later.">To create true-color images</button>
+                  <button type="button" data-answer="right" data-explain="Correct! Even thin air molecules collide with and scatter the electron beam before it reaches the sample or detector.">Air molecules collide with and scatter electrons</button>
+                  <button type="button" data-answer="wrong" data-explain="Electron microscopes use magnetic wire coils, not glass lenses.">Glass lenses crack outside a vacuum</button>
                 </div>
+                <div class="em-feedback" aria-live="polite"></div>
+              </div>
+
+              <div class="em-question">
+                <p>4. Why do electron microscopes use copper solenoid coils instead of glass lenses?</p>
+                <div class="em-options">
+                  <button type="button" data-answer="right" data-explain="Correct! Moving electrons carry electric charge, so magnetic fields exert Lorentz force F = evB to bend and focus the beam.">Magnetic fields deflect moving charged electrons via Lorentz force</button>
+                  <button type="button" data-answer="wrong" data-explain="Glass lenses work by refracting electromagnetic light waves, whereas glass absorbs and scatters electrons.">Glass melts under 10 kV light</button>
+                  <button type="button" data-answer="wrong" data-explain="Vacuum removes air; magnetic coils are specifically required to steer charged particles.">Coils create the vacuum inside the column</button>
+                </div>
+                <div class="em-feedback" aria-live="polite"></div>
+              </div>
+
+              <div class="em-question">
+                <p>5. A researcher images an uncoated dried insect wing in an SEM at 25 kV and sees glowing white horizontal streaks. What happened, and what fixes it?</p>
+                <div class="em-options">
+                  <button type="button" data-answer="wrong" data-explain="Diffraction blur softens edges uniformly rather than creating glowing white discharge streaks.">Light diffraction; use a higher-kV glass lens</button>
+                  <button type="button" data-answer="right" data-explain="Correct! Nonconductive chitin traps electrons (charging). Coating with a few nm of gold/carbon or lowering kV drains charge.">Static charging; sputter-coat with gold/carbon or lower kV</button>
+                  <button type="button" data-answer="wrong" data-explain="Too much vacuum is desirable; air leaks dim and blur the image rather than causing localized charging glow.">Excessive vacuum; let air into the column</button>
+                </div>
+                <div class="em-feedback" aria-live="polite"></div>
+              </div>
+
+              <div class="em-question" data-em-problem data-min="5.8" data-max="6.4" data-ok="Correct! λ ≈ 1226 / √40,000 = 1226 / 200 = 6.13 pm (relativistic value: 6.02 pm).">
+                <p><strong>Calculation 1:</strong> Using the non-relativistic formula λ ≈ 1226 / √V pm, calculate the de Broglie wavelength (in <strong>pm</strong>) of an electron accelerated through <strong>40 kV (40,000 V)</strong>.</p>
+                <div class="em-problem-row">
+                  <input type="text" class="em-ans-input" aria-label="Answer in picometers for 40 kV electron wavelength" placeholder="e.g. 6.13" />
+                  <button type="button" class="em-check-btn" data-em-check>Check</button>
+                  <button type="button" class="em-hint-btn" data-em-hint-btn>Show Hint</button>
+                </div>
+                <div class="em-hint">Convert 40 kV to 40,000 V. Since √40,000 = 200, divide 1226 pm by 200.</div>
+                <div class="em-feedback" aria-live="polite"></div>
+              </div>
+
+              <div class="em-question" data-em-problem data-min="185000" data-max="210000" data-ok="Correct! 500 nm = 500,000 pm, and 500,000 / 2.51 ≈ 199,200× shorter than green light.">
+                <p><strong>Calculation 2:</strong> At 200 kV, relativistic electrons have λ ≈ <strong>2.51 pm</strong> (0.00251 nm). Approximately how many times shorter is this wavelength than green visible light (<strong>500 nm</strong>)?</p>
+                <div class="em-problem-row">
+                  <input type="text" class="em-ans-input" aria-label="Factor shorter than 500 nm light" placeholder="e.g. 199000" />
+                  <button type="button" class="em-check-btn" data-em-check>Check</button>
+                  <button type="button" class="em-hint-btn" data-em-hint-btn>Show Hint</button>
+                </div>
+                <div class="em-hint">Divide 500 nm by 0.00251 nm (or 500,000 pm by 2.51 pm). You can check your answer with the Live Relativistic Voltage Explorer above!</div>
                 <div class="em-feedback" aria-live="polite"></div>
               </div>
             </div>
           </section>
+
         </main>
       </div>
 
+      <!-- Sidebar Controls & Guide -->
       <aside class="ll-panel" aria-hidden="true">
         <div class="ll-panel-head">
           <div class="ll-tabs">
@@ -549,21 +1521,32 @@
         <div class="ll-panel-body">
           <div class="ll-pane ll-active" id="em-pane-controls">
             <span class="ll-label">Lab Presets</span>
-            <div style="display:flex; flex-direction:column; gap:0.45rem; margin-bottom:1rem;">
-              <button type="button" class="em-preset-btn" data-v="30" data-f="85" data-m="sem" style="background:rgba(20,184,166,0.1); border:1px solid rgba(20,184,166,0.3); padding:0.4rem 0.6rem; border-radius:8px; font-size:0.8rem; font-weight:700; color:#0f766e; cursor:pointer; text-align:left;">🔍 Surface SEM (Pollen &amp; Insects)</button>
-              <button type="button" class="em-preset-btn" data-v="120" data-f="72" data-m="tem" style="background:rgba(20,184,166,0.1); border:1px solid rgba(20,184,166,0.3); padding:0.4rem 0.6rem; border-radius:8px; font-size:0.8rem; font-weight:700; color:#0f766e; cursor:pointer; text-align:left;">🔬 Standard TEM (Viruses &amp; Organelles)</button>
-              <button type="button" class="em-preset-btn" data-v="300" data-f="95" data-m="tem" style="background:rgba(20,184,166,0.1); border:1px solid rgba(20,184,166,0.3); padding:0.4rem 0.6rem; border-radius:8px; font-size:0.8rem; font-weight:700; color:#0f766e; cursor:pointer; text-align:left;">⚡ High-Res Cryo-EM (Protein Lattice)</button>
+            <div class="em-preset-list">
+              <button type="button" class="em-preset-btn" data-m="light" data-s="phage" data-v="80" data-f="0" data-vac="99">🔦 Optical Limit (T4 Virus Blur)</button>
+              <button type="button" class="em-preset-btn" data-m="sem" data-s="pollen" data-v="25" data-f="0" data-vac="99">🌼 Surface SEM (Pollen 3D Relief)</button>
+              <button type="button" class="em-preset-btn" data-m="sem" data-s="pollen" data-v="30" data-f="0" data-vac="99" data-charge="1">⚡ SEM Artifact (Uncoated Charging)</button>
+              <button type="button" class="em-preset-btn" data-m="tem" data-s="mitochondrion" data-v="120" data-f="0" data-vac="99">🧬 Standard TEM (Mitochondrion Slice)</button>
+              <button type="button" class="em-preset-btn" data-m="tem" data-s="gold" data-v="300" data-f="0" data-vac="99">⚛️ Atomic HRTEM (Gold [110] Lattice)</button>
+              <button type="button" class="em-preset-btn" data-m="tem" data-s="phage" data-v="120" data-f="0" data-vac="42">💨 Vacuum Leak (Air Scattering)</button>
             </div>
 
-            <span class="ll-label">Microscope Columns</span>
-            <div class="ll-info"><strong>SEM Mode:</strong> Emits secondary and backscattered electrons from the specimen surface. Provides exceptional 3D relief and depth of focus.</div>
-            <div class="ll-info"><strong>TEM Mode:</strong> Transmits through ultra-thin slices (&lt;100 nm). Mass-thickness contrast reveals internal organelles and macromolecular complexes.</div>
+            <span class="ll-label">Live Telemetry</span>
+            <div class="em-side-telemetry" id="em-side-telemetry">
+              <div><strong>Mode:</strong> SEM · Pollen Grain</div>
+              <div><strong>Wavelength λ:</strong> 6.98 pm</div>
+              <div><strong>Resolution d:</strong> 2.90 nm</div>
+            </div>
+
+            <span class="ll-label">Column Notes</span>
+            <div class="ll-info"><strong>SEM Mode:</strong> Raster-scans surface secondary electrons for deep 3D relief.</div>
+            <div class="ll-info"><strong>TEM Mode:</strong> Transmits 80–300 kV electrons through &lt;100 nm slices for internal and atomic structure.</div>
           </div>
+
           <div class="ll-pane" id="em-pane-guide">
-            <div class="ll-info"><strong>Resolution Limit</strong>Abbe limit: \(d \approx \frac{\lambda}{2\text{NA}}\). Shorter matter wavelength allows resolving structures down to tenths of a nanometer.</div>
-            <div class="ll-info"><strong>de Broglie Wavelength</strong>\(\lambda = \frac{h}{p}\). Accelerated through \(100\text{ kV}\), electrons have \(\lambda \approx 0.0037\text{ nm}\), over 100,000× smaller than visible photons.</div>
-            <div class="ll-info"><strong>Vacuum Column</strong>Essential so high-speed electrons do not collide with atmospheric nitrogen and oxygen molecules before hitting the specimen.</div>
-            <div class="ll-info"><strong>Teacher Exit Prompt</strong>Why do electron microscopes use magnetic fields rather than optical glass to steer and focus the beam? (Moving electrons are charged particles deflected by Lorentz force \(\vec{F} = q(\vec{v} \times \vec{B})\); glass does not bend matter waves).</div>
+            <div class="ll-info"><strong>Abbe Diffraction Limit</strong>d ≈ λ / (2 NA). Shorter matter wavelength pushes resolving power below 0.2 nm.</div>
+            <div class="ll-info"><strong>de Broglie Wavelength</strong>λ = h / p ≈ 1.226 / √V nm (non-relativistic). At 100 kV, relativistic λ ≈ 3.70 pm—over 135,000× shorter than green light.</div>
+            <div class="ll-info"><strong>Magnetic Lenses</strong>Moving electrons feel Lorentz force F = e v B perpendicular to velocity, letting current through copper coils tune focal length.</div>
+            <div class="ll-info"><strong>Teacher Exit Prompt</strong>Why can't a 100 kV TEM image a whole living bee? (1) Electrons scatter in air and water, requiring vacuum and dried/frozen samples; (2) a whole insect is thousands of times too thick for electrons to transmit through.</div>
           </div>
         </div>
       </aside>
@@ -578,147 +1561,9 @@
   <script src="../../../assets/js/nav-mobile.js"></script>
   <script src="../../../assets/js/theme-lighting.js"></script>
   <script src="../../../assets/js/lesson-layout.js"></script>
-  <script>
-    (function () {
-      const canvas = document.getElementById('em-canvas');
-      const ctx = canvas.getContext('2d');
-      const voltage = document.getElementById('em-voltage');
-      const focus = document.getElementById('em-focus');
-      const mode = document.getElementById('em-mode');
-      const voltageOut = document.getElementById('em-voltage-out');
-      const focusOut = document.getElementById('em-focus-out');
-
-      function resizeCanvas() {
-        const dpr = Math.max(1, window.devicePixelRatio || 1);
-        const rect = canvas.getBoundingClientRect();
-        canvas.width = Math.round(rect.width * dpr);
-        canvas.height = Math.round(rect.height * dpr);
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        draw();
-      }
-
-      function drawSample(w, h, clarity, isTem) {
-        const sampleY = h * 0.64;
-        ctx.save();
-        ctx.translate(w * 0.5, sampleY);
-        ctx.fillStyle = isTem ? 'rgba(148, 163, 184, 0.22)' : 'rgba(20, 184, 166, 0.22)';
-        ctx.strokeStyle = isTem ? 'rgba(203, 213, 225, 0.75)' : 'rgba(94, 234, 212, 0.75)';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.roundRect(-w * 0.34, -20, w * 0.68, 40, 18);
-        ctx.fill();
-        ctx.stroke();
-
-        const dots = isTem ? 48 : 38;
-        for (let i = 0; i < dots; i += 1) {
-          const a = i * 2.399;
-          const r = 14 + (i % 9) * (w * 0.018);
-          const x = Math.cos(a) * r;
-          const y = Math.sin(a) * r * 0.36;
-          const size = Math.max(1.6, 6 - clarity * 4 + (i % 3));
-          ctx.fillStyle = isTem ? `rgba(226,232,240,${0.28 + clarity * 0.6})` : `rgba(153,246,228,${0.3 + clarity * 0.58})`;
-          ctx.beginPath();
-          ctx.arc(x, y, size, 0, Math.PI * 2);
-          ctx.fill();
-        }
-        ctx.restore();
-      }
-
-      function draw() {
-        const w = canvas.clientWidth;
-        const h = canvas.clientHeight;
-        const kv = Number(voltage.value);
-        const focusValue = Number(focus.value);
-        const isTem = mode.value === 'tem';
-        const voltageQuality = (kv - 20) / 280;
-        const focusQuality = focusValue / 100;
-        const clarity = Math.max(0.08, Math.min(1, voltageQuality * 0.55 + focusQuality * 0.55));
-        const blur = (1 - clarity) * 9;
-        voltageOut.textContent = kv + ' kV';
-        focusOut.textContent = focusValue + '%';
-
-        ctx.clearRect(0, 0, w, h);
-        const bg = ctx.createLinearGradient(0, 0, 0, h);
-        bg.addColorStop(0, '#071013');
-        bg.addColorStop(1, '#0f172a');
-        ctx.fillStyle = bg;
-        ctx.fillRect(0, 0, w, h);
-
-        ctx.save();
-        ctx.strokeStyle = 'rgba(45, 212, 191, 0.34)';
-        ctx.lineWidth = 1;
-        for (let x = 0; x < w; x += 28) {
-          ctx.beginPath();
-          ctx.moveTo(x, 0);
-          ctx.lineTo(x + 42, h);
-          ctx.stroke();
-        }
-        ctx.restore();
-
-        const center = w * 0.5;
-        const sourceY = 34;
-        const sampleY = h * 0.64;
-        const beamWidth = 34 - clarity * 24;
-        const beam = ctx.createLinearGradient(0, sourceY, 0, sampleY);
-        beam.addColorStop(0, 'rgba(103,232,249,0.9)');
-        beam.addColorStop(1, 'rgba(20,184,166,0.08)');
-        ctx.fillStyle = beam;
-        ctx.beginPath();
-        ctx.moveTo(center - beamWidth, sourceY);
-        ctx.quadraticCurveTo(center - beamWidth * 0.4, h * 0.32, center - beamWidth * 0.22, sampleY);
-        ctx.lineTo(center + beamWidth * 0.22, sampleY);
-        ctx.quadraticCurveTo(center + beamWidth * 0.4, h * 0.32, center + beamWidth, sourceY);
-        ctx.closePath();
-        ctx.fill();
-
-        ctx.fillStyle = '#fbbf24';
-        ctx.beginPath();
-        ctx.roundRect(center - 38, 20, 76, 22, 11);
-        ctx.fill();
-
-        ctx.strokeStyle = 'rgba(94,234,212,0.8)';
-        ctx.lineWidth = 7;
-        [h * 0.24, h * 0.39, h * 0.53].forEach((y, i) => {
-          ctx.beginPath();
-          ctx.ellipse(center, y, 92 + i * 24, 14 + i * 3, 0, 0, Math.PI * 2);
-          ctx.stroke();
-        });
-
-        ctx.filter = `blur(${blur}px)`;
-        drawSample(w, h, clarity, isTem);
-        ctx.filter = 'none';
-
-        ctx.fillStyle = 'rgba(236,253,245,0.94)';
-        ctx.font = '700 13px Inter, sans-serif';
-        ctx.textAlign = 'left';
-        ctx.fillText(isTem ? 'TEM: internal contrast through a thin slice' : 'SEM: scanning the surface point by point', 18, h - 46);
-        ctx.fillStyle = 'rgba(153,246,228,0.95)';
-        ctx.fillText('Estimated resolving power: ' + Math.round(clarity * 100) + '%', 18, h - 24);
-      }
-
-      [voltage, focus, mode].forEach((control) => control.addEventListener('input', draw));
-      document.querySelectorAll('.em-preset-btn').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          voltage.value = btn.dataset.v;
-          focus.value = btn.dataset.f;
-          mode.value = btn.dataset.m;
-          draw();
-        });
-      });
-      window.addEventListener('resize', resizeCanvas);
-      resizeCanvas();
-
-      document.querySelectorAll('.em-options button').forEach((button) => {
-        button.addEventListener('click', () => {
-          const feedback = button.closest('.em-question').querySelector('.em-feedback');
-          const ok = button.dataset.answer === 'right';
-          feedback.className = 'em-feedback ' + (ok ? 'ok' : 'err');
-          feedback.textContent = ok ? 'Correct.' : 'Try again. Look for the idea the lesson keeps returning to.';
-        });
-      });
-    })();
-  </script>
-<script src="../../../assets/js/lesson-print-button.js"></script>
-<script src="../../../assets/js/photo-lightbox.js"></script>
+  <script src="../../../assets/js/sim-kit.js"></script>
+  <script src="../../../assets/js/lessons/electron-microscopes.js"></script>
+  <script src="../../../assets/js/lesson-print-button.js"></script>
+  <script src="../../../assets/js/photo-lightbox.js"></script>
 </body>
 </html>

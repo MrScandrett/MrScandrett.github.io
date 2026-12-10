@@ -8,6 +8,7 @@
     name="description"
     content="Explore real-life game theory through 2x2 payoff matrices, Nash equilibria, mixed strategies, repeated tournaments, sequential game trees, auctions, matching markets, and C. Thi Nguyen's value capture."
   />
+  <script src="../../assets/js/theme-registry.js"></script>
   <link rel="icon" href="../../assets/images/favicon.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="../../assets/css/classroom-home.css" />
   <link rel="stylesheet" href="../../assets/css/lesson-layout.css" />
@@ -34,6 +35,12 @@
   </header>
 
   <main id="main-content" class="gt-shell">
+    <nav class="ll-breadcrumb" aria-label="Breadcrumb">
+      <a href="../../index.html">Home</a><span class="ll-crumb-sep" aria-hidden="true">/</span>
+      <a href="../../steam-lessons.html">Lessons</a><span class="ll-crumb-sep" aria-hidden="true">/</span>
+      <span class="ll-crumb-current" aria-current="page">Game Theory in Real Life</span>
+    </nav>
+
     <section class="gt-hero">
       <div class="gt-hero-copy">
         <p class="gt-kicker">Human systems · Grades 7–12 · 60 minutes + second session</p>
@@ -240,13 +247,14 @@
           <button type="button" data-preset="coord" aria-pressed="false">Coordination</button>
           <button type="button" data-preset="chicken" aria-pressed="false">Hawk–Dove / Chicken</button>
           <button type="button" data-preset="zero" aria-pressed="false">Penalty Kick (Zero-Sum)</button>
+          <button type="button" id="toggle-matrix-solutions" aria-pressed="true">Show best responses &amp; Nash</button>
         </div>
 
         <p id="preset-story" class="gt-preset-story"></p>
 
         <div class="gt-table gt-payoffs">
           <table id="matrix-table">
-            <caption id="matrix-caption">One-round payoffs: (Your points, Partner’s points)</caption>
+            <caption id="matrix-caption">One-round payoffs: (Row player, Column player). Click any cell to test unilateral deviations.</caption>
             <thead>
               <tr>
                 <th scope="col"><span id="row-player-title">You ↓</span> / <span id="col-player-title">Partner →</span></th>
@@ -257,22 +265,22 @@
             <tbody>
               <tr>
                 <th scope="row" id="row-label-0">Help</th>
-                <td data-r="0" data-c="0">
+                <td data-r="0" data-c="0" class="gt-cell-btn" tabindex="0" role="button">
                   <span class="gt-cell-score">3, 3</span>
                   <span class="gt-cell-badges" aria-label="Equilibrium and efficiency indicators"></span>
                 </td>
-                <td data-r="0" data-c="1">
+                <td data-r="0" data-c="1" class="gt-cell-btn" tabindex="0" role="button">
                   <span class="gt-cell-score">0, 5</span>
                   <span class="gt-cell-badges" aria-label="Equilibrium and efficiency indicators"></span>
                 </td>
               </tr>
               <tr>
                 <th scope="row" id="row-label-1">Hold back</th>
-                <td data-r="1" data-c="0">
+                <td data-r="1" data-c="0" class="gt-cell-btn" tabindex="0" role="button">
                   <span class="gt-cell-score">5, 0</span>
                   <span class="gt-cell-badges" aria-label="Equilibrium and efficiency indicators"></span>
                 </td>
-                <td data-r="1" data-c="1">
+                <td data-r="1" data-c="1" class="gt-cell-btn" tabindex="0" role="button">
                   <span class="gt-cell-score">1, 1</span>
                   <span class="gt-cell-badges" aria-label="Equilibrium and efficiency indicators"></span>
                 </td>
@@ -280,6 +288,10 @@
             </tbody>
           </table>
         </div>
+
+        <p id="cell-deviation-readout" class="gt-deviation-box" role="status" aria-live="polite">
+          Click any cell above to test whether either player can gain by switching moves alone.
+        </p>
 
         <div class="gt-response-lab">
           <p class="gt-kicker">Step 2 · Test best responses (hold one player fixed)</p>
@@ -321,11 +333,26 @@
         </div>
         <p id="diag-takeaway" class="gt-diag-takeaway"></p>
 
+        <div class="gt-mixed-box" id="mixed-explorer">
+          <p class="gt-kicker">Step 3 · Mixed-Strategy Indifference Explorer</p>
+          <div class="gt-mixed-controls">
+            <label for="mix-q-slider">
+              <span id="mix-q-label">Column player mixes: 50% Help / 50% Hold back</span>
+              <input type="range" id="mix-q-slider" min="0" max="100" step="1" value="50" />
+            </label>
+            <p id="mix-q-readout" class="gt-note" role="status" aria-live="polite"></p>
+          </div>
+          <div class="gt-canvas-wrap gt-canvas-compact">
+            <canvas id="mixed-chart" aria-label="Expected payoff lines as column player varies mixing probability"></canvas>
+          </div>
+        </div>
+
         <details id="custom-payoffs-details">
           <summary>Edit payoffs (build a custom 2×2 game)</summary>
           <p class="gt-note">
-            Try changing the Prisoner’s Dilemma into a Stag Hunt by raising mutual Help from <code>3, 3</code> to <code>6, 6</code> (or adding a social-trust bonus). Then click <strong>Apply custom payoffs</strong> to recompute all equilibria live.
+            Try a quick mechanism shift or edit any cell below—all equilibria, Pareto badges, and mixed-strategy lines update live.
           </p>
+          <div class="gt-actions" id="custom-shifts" aria-label="Quick payoff transforms"></div>
           <div class="gt-custom-grid">
             <div class="gt-custom-cell">
               <strong id="custom-label-00">Row 1 / Col 1</strong>
@@ -376,8 +403,10 @@
               <option value="tf2t">Tit for Two Tats (Forgiving): hold back only after two hold-backs in a row</option>
               <option value="grim">Grim Trigger: help until you hold back once, then hold back forever</option>
               <option value="pavlov">Pavlov (Win-Stay, Lose-Shift): repeat move after 3 or 5; switch after 0 or 1</option>
+              <option value="stft">Suspicious Tit for Tat: hold back first, then copy your last move</option>
               <option value="help">Always help</option>
               <option value="hold">Always hold back</option>
+              <option value="random">Coin Flip (50/50): randomizes every round</option>
             </select>
           </div>
           <div>
@@ -466,8 +495,10 @@
           <label><input type="checkbox" name="tourney-strat" value="tf2t" checked /> Tit for Two Tats</label>
           <label><input type="checkbox" name="tourney-strat" value="grim" checked /> Grim Trigger</label>
           <label><input type="checkbox" name="tourney-strat" value="pavlov" checked /> Pavlov</label>
+          <label><input type="checkbox" name="tourney-strat" value="stft" checked /> Suspicious TFT</label>
           <label><input type="checkbox" name="tourney-strat" value="help" checked /> Always Help</label>
           <label><input type="checkbox" name="tourney-strat" value="hold" checked /> Always Hold Back</label>
+          <label><input type="checkbox" name="tourney-strat" value="random" /> Coin Flip (50/50)</label>
         </fieldset>
 
         <div class="gt-controls-row">
@@ -486,20 +517,32 @@
               <option value="0.1">10% (accidental slip)</option>
             </select>
           </div>
+          <div>
+            <label for="tourney-gens">Evolution horizon</label>
+            <select id="tourney-gens">
+              <option value="12" selected>12 generations</option>
+              <option value="25">25 generations</option>
+              <option value="50">50 generations</option>
+            </select>
+          </div>
         </div>
 
         <div class="gt-actions">
           <button type="button" id="run-round-robin" aria-pressed="true">Run Round-Robin</button>
-          <button type="button" id="run-evolution" aria-pressed="false">Simulate 12 Generations (Evolution)</button>
+          <button type="button" id="run-head-to-head" aria-pressed="false">Head-to-Head Matrix</button>
+          <button type="button" id="run-evolution" aria-pressed="false">Simulate Evolution</button>
         </div>
 
         <p id="tournament-summary" role="status" aria-live="polite"></p>
+        <p id="tournament-paradox" class="gt-paradox-callout" hidden></p>
 
-        <div class="gt-diagram" role="region" aria-label="Tournament results chart">
+        <div class="gt-diagram" id="tournament-chart-wrap" role="region" aria-label="Tournament results chart">
           <div class="gt-canvas-wrap gt-canvas-tall">
             <canvas id="tournament-chart" aria-label="Tournament standings or evolutionary population share"></canvas>
           </div>
         </div>
+
+        <div id="tournament-h2h-wrap" class="gt-table" hidden></div>
 
         <div class="gt-table">
           <table>
@@ -533,6 +576,7 @@
         <div class="gt-actions" role="group" aria-label="Sequential game scenarios">
           <button type="button" data-tree-scenario="entry" aria-pressed="true">Market / Club Entry (Credible Threat)</button>
           <button type="button" data-tree-scenario="ultimatum" aria-pressed="false">The Ultimatum Game (Fairness vs. Math)</button>
+          <button type="button" data-tree-scenario="trust" aria-pressed="false">Trust &amp; Reputation Game</button>
         </div>
 
         <div class="gt-actions">
@@ -544,7 +588,7 @@
         <div id="tree-move-controls" class="gt-actions" aria-label="Play a path through the tree"></div>
 
         <div class="gt-diagram gt-tree-wrap" role="region" aria-label="Sequential game tree diagram">
-          <svg id="game-tree-svg" viewBox="0 0 760 320" role="img" aria-label="Interactive sequential game tree"></svg>
+          <svg id="game-tree-svg" viewBox="0 0 780 340" role="img" aria-label="Interactive sequential game tree"></svg>
         </div>
 
         <p id="tree-readout" class="gt-diag-takeaway" role="status" aria-live="polite"></p>
@@ -640,6 +684,78 @@
           <p><em>Model limit:</em> Escalation models can underestimate misreading, domestic politics, and emotional pride. <a href="https://www.nobelprize.org/prizes/economic-sciences/2005/press-release/">Source: Nobel Prize, 2005</a></p>
         </article>
       </div>
+
+      <div class="gt-lab" id="mechanism-lab">
+        <p class="gt-kicker">Interactive Mechanism Design Studio · Auctions &amp; Stable Matching</p>
+        <p>
+          Mechanism design is “reverse game theory”: start with the behavior you want (honest bidding or stable school matches), then design the rules so truth-telling becomes every player’s best response.
+        </p>
+
+        <div class="gt-actions gt-mech-tabs" role="tablist" aria-label="Mechanism design labs">
+          <button type="button" role="tab" id="tab-auction" data-mech-tab="auction" aria-selected="true" aria-pressed="true">Vickrey vs. First-Price Auction</button>
+          <button type="button" role="tab" id="tab-matching" data-mech-tab="matching" aria-selected="false" aria-pressed="false">Gale–Shapley Stable Matching</button>
+        </div>
+
+        <div id="mech-panel-auction" role="tabpanel" aria-labelledby="tab-auction">
+          <p class="gt-note">
+            Suppose a bike is worth <strong>$100</strong> to you. You face a field of rival highest bids spread evenly from $40 to $130. Compare shading, truth-telling ($100), and overbidding under both rules.
+          </p>
+          <div class="gt-actions" role="group" aria-label="Auction rule">
+            <button type="button" data-auction-rule="second" aria-pressed="true">Second-Price (Vickrey) Auction</button>
+            <button type="button" data-auction-rule="first" aria-pressed="false">First-Price Sealed Auction</button>
+          </div>
+          <div class="gt-auction-controls">
+            <label for="auction-bid">
+              <span id="auction-bid-label">Your sealed bid: $100 (True value: $100)</span>
+              <input type="range" id="auction-bid" min="50" max="140" step="5" value="100" />
+            </label>
+            <div class="gt-actions">
+              <button type="button" data-auction-preset="75">Bid $75 (Shade)</button>
+              <button type="button" data-auction-preset="100">Bid $100 (True value)</button>
+              <button type="button" data-auction-preset="120">Bid $120 (Overbid)</button>
+            </div>
+          </div>
+
+          <div class="gt-analysis-grid gt-auction-stats" aria-label="Auction simulation results">
+            <div class="gt-analysis-card">
+              <span>Win rate</span>
+              <strong id="auction-win-rate">66%</strong>
+            </div>
+            <div class="gt-analysis-card">
+              <span>Avg price paid when won</span>
+              <strong id="auction-avg-price">$69.83</strong>
+            </div>
+            <div class="gt-analysis-card">
+              <span>Expected net surplus</span>
+              <strong id="auction-surplus">+$19.78</strong>
+            </div>
+          </div>
+
+          <p id="auction-readout" class="gt-diag-takeaway" role="status" aria-live="polite"></p>
+
+          <div class="gt-diagram" role="region" aria-label="Expected surplus across bids chart">
+            <div class="gt-canvas-wrap gt-canvas-compact">
+              <canvas id="auction-chart" aria-label="Expected net surplus curve from $50 to $140"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <div id="mech-panel-matching" role="tabpanel" aria-labelledby="tab-matching" hidden>
+          <p class="gt-note">
+            Three students (<strong>Maya, Noah, Priya</strong>) apply to three clubs (<strong>Robotics, Debate, Studio</strong>), each with 1 seat. Step through Deferred Acceptance to watch rejections redirect proposals until every pair is stable.
+          </p>
+          <div class="gt-actions">
+            <button type="button" id="gs-step">Next proposal round</button>
+            <button type="button" id="gs-run-all">Run to stability</button>
+            <button type="button" id="gs-reset">Reset</button>
+            <button type="button" id="gs-lie" aria-pressed="false">Test Maya lying about #1 choice</button>
+          </div>
+          <div class="gt-gs-grid" id="gs-prefs-grid"></div>
+          <div class="gt-gs-board" id="gs-board" aria-live="polite"></div>
+          <p id="gs-stability" class="gt-diag-takeaway" role="status" aria-live="polite"></p>
+          <ol id="gs-log" class="gt-gs-log"></ol>
+        </div>
+      </div>
     </section>
 
     <section class="gt-photo-section">
@@ -714,6 +830,7 @@
         </fieldset>
 
         <div class="gt-lever-result" aria-live="polite">
+          <p class="gt-shift-banner" id="redesign-banner"></p>
           <p><strong>Strategic shift:</strong> <span id="redesign-shift"></span></p>
           <p><strong>Why incentives move:</strong> <span id="redesign-mechanism"></span></p>
           <p><strong>Watch out for:</strong> <span id="redesign-risk"></span></p>
@@ -910,8 +1027,11 @@
           </label>
         </div>
         <div class="gt-actions">
+          <button type="button" id="agree-sample">Load sample charter</button>
+          <button type="button" id="agree-copy">Copy agreement text</button>
           <button type="button" id="agree-clear">Clear agreement draft</button>
         </div>
+        <p id="agree-status" class="gt-note" role="status" aria-live="polite"></p>
         <div class="gt-agreement-card" id="agreement-preview" aria-live="polite"></div>
       </div>
 
@@ -1084,9 +1204,9 @@
     <p>Mr. Scandrett’s ClassroomOS · <a href="../../steam-lessons.html">Lessons</a></p>
   </footer>
 
-  <script src="../../assets/js/theme-registry.js"></script>
   <script src="../../assets/js/nav-mobile.js"></script>
   <script src="../../assets/js/sim-kit.js"></script>
+  <script src="../../assets/js/lessons/game-theory-core.js"></script>
   <script src="../../assets/js/lessons/game-theory.js"></script>
   <script src="../../assets/js/lessons/humanities-check.js"></script>
   <script src="../../assets/js/photo-lightbox.js"></script>
