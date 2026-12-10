@@ -51,6 +51,27 @@ export const ORNAMENTS = {
   none: 'None',
 };
 
+export const CREDITS = {
+  off: 'Off',
+  stack: 'On: logo above the words',
+  row: 'On: logo beside the words',
+  words: 'On: words only (no logo)',
+};
+
+/* ── School credit ("… Proudly Presents") ─────────────────────────
+ * One per show, shared by every title card: a logo (a canvas or image, background already
+ * taken off) and the words. Each card chooses whether to show it with its `credit` setting. */
+export const DEFAULT_LOGO = new URL('../../../images/lessons/projection-mapping/champion-prep-seal.png', import.meta.url).href;
+export const DEFAULT_CREDIT_LINE = 'Champion Preparatory Academy|Proudly Presents…';
+const credit = { logo: null, line: DEFAULT_CREDIT_LINE };
+let creditEpoch = 0;
+export function setShowCredit({ logo, line } = {}) {
+  if (logo !== undefined) credit.logo = logo;
+  if (line !== undefined) credit.line = String(line || '');
+  creditEpoch++;
+}
+export const showCredit = () => ({ ...credit });
+
 const opts = (o) => Object.entries(o).map(([v, l]) => [v, typeof l === 'string' ? l : l.label]);
 
 /* ── Fonts ──────────────────────────────────────────────────────── */
@@ -107,6 +128,7 @@ function layout(ctx, p, S, w) {
   const items = [];
   const ornament = ORNAMENTS[p.ornament] ? p.ornament : 'none';
   const sp = (p.spacing ?? 0.04);
+  creditItems(ctx, p, S, w).forEach((i) => items.push(i));
   if (ornament === 'star') items.push({ kind: 'star', h: S * 0.75 });
   if (p.top) items.push({ kind: 'text', font: p.font, ...runsFor(ctx, p.top, p.font, S * 0.55, false, sp), h: S * 0.62, size: S * 0.55 });
   for (const line of titleLines(p.title)) {
@@ -121,6 +143,33 @@ function layout(ctx, p, S, w) {
   const width = Math.max(1, ...items.map((i) => i.width || i.w || 0));
   const height = items.reduce((a, i) => a + i.h, 0);
   return { items, width, height, ornament };
+}
+
+/* The credit block: the school's words (all but the last line in Roman capitals, the last in
+ * script, like "Champion Preparatory Academy / Proudly Presents…") with the logo above or beside. */
+function creditItems(ctx, p, S, w) {
+  const mode = CREDITS[p.credit] ? p.credit : 'off';
+  if (mode === 'off') return [];
+  const lines = titleLines(credit.line);
+  const logo = mode !== 'words' && credit.logo && (credit.logo.width || credit.logo.naturalWidth) ? credit.logo : null;
+  if (!lines.length && !logo) return [];
+  const texts = lines.map((line, i) => {
+    const last = i === lines.length - 1 && lines.length > 1;
+    const font = last ? 'script' : 'roman', size = S * (last ? 0.46 : 0.3);
+    const spacing = last ? 0 : 0.08;
+    return { kind: 'text', font, ...runsFor(ctx, last ? line : line.toUpperCase(), font, size, false, spacing), spacing, h: S * (last ? 0.6 : 0.42), size, sub: true, credit: true };
+  });
+  const aspect = logo ? (logo.width || logo.naturalWidth) / (logo.height || logo.naturalHeight) : 1;
+  const k = p.logoSize ?? 1;
+  const gap = { kind: 'gap', h: S * 0.22 };
+  if (!logo || k <= 0) return [...texts, gap];
+  if (mode === 'row' && texts.length) {
+    const textH = texts.reduce((a, t) => a + t.h, 0), lh = Math.max(S * 0.5, textH * 1.15 * k);
+    const textW = Math.max(...texts.map((t) => t.width)), lw = lh * aspect, pad = S * 0.3;
+    return [{ kind: 'credit-row', logo, lw, lh, texts, textH, width: lw + pad + textW, pad, h: Math.max(lh, textH) + S * 0.05 }, gap];
+  }
+  const lh = S * 1.4 * k;
+  return [{ kind: 'logo', logo, w: lh * aspect, width: lh * aspect, lh, h: lh + S * 0.12 }, ...texts, gap];
 }
 
 /* ── Paint ──────────────────────────────────────────────────────── */
@@ -160,7 +209,7 @@ function drawTextItem(ctx, item, cx, baseline, p, S) {
   const fill = p.fill || '#c8102e', trim = p.trim || '#f2c14e';
   const sub = item.sub;
   let x = cx - item.width / 2;
-  const sp = sub ? 0 : (p.spacing ?? 0.04);
+  const sp = item.spacing ?? (sub ? 0 : (p.spacing ?? 0.04));
   for (const r of item.runs) {
     ctx.font = fontCss(item.font, r.px);
     if ('letterSpacing' in ctx) ctx.letterSpacing = `${(sp * r.px).toFixed(2)}px`;
@@ -451,9 +500,20 @@ function buildLayer(w, h, p) {
   let y = (h - L.height) / 2 + (p.offsetY || 0) * h;
   const cx = w / 2;
   ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
-  const titleWidth = Math.max(S * 2, ...L.items.filter((i) => i.kind === 'text').map((i) => i.width));
+  const titleWidth = Math.max(S * 2, ...L.items.filter((i) => i.kind === 'text' && !i.credit).map((i) => i.width));
+  const logos = [];
+  let starAt = null;
   for (const it of L.items) {
+    if (it.kind === 'star') starAt = y + it.h * 0.55;
     if (it.kind === 'text') drawTextItem(ctx, it, cx, y + it.h * 0.8, p, S);
+    else if (it.kind === 'logo') logos.push([it.logo, cx - it.w / 2, y, it.w, it.lh]);
+    else if (it.kind === 'credit-row') {
+      const left = cx - it.width / 2, top = y + (it.h - it.lh) / 2;
+      logos.push([it.logo, left, top, it.lw, it.lh]);
+      let ty = y + (it.h - it.textH) / 2;
+      const tx = left + it.lw + it.pad + (it.width - it.lw - it.pad) / 2;
+      for (const t of it.texts) { drawTextItem(ctx, t, tx, ty + t.h * 0.8, p, S); ty += t.h; }
+    }
     else if (it.kind === 'garland') drawGarland(ctx, cx, y + it.h * 0.32, it.w, S);
     else if (it.kind === 'flourish') flourish(ctx, cx, y + it.h * 0.5, Math.min(w * 0.8, titleWidth * 0.9), S, p.trim || '#f2c14e');
     else if (it.kind === 'holly') {
@@ -479,13 +539,21 @@ function buildLayer(w, h, p) {
     const step = 6, img = ctx.getImageData(0, 0, w, h).data, R = rng(11);
     for (let yy = 0; yy < h; yy += step) for (let xx = 0; xx < w; xx += step) if (img[(yy * w + xx) * 4 + 3] > 200 && R() < 0.06) glints.push([xx, yy, R() * TAU]);
   } catch { /* tainted or unsupported: no glints */ }
-  return { layer, S, glints: glints.slice(0, 120), starAt: L.items[0]?.kind === 'star' ? (h - L.height) / 2 + (p.offsetY || 0) * h + L.items[0].h * 0.55 : null };
+  // Logos go on after the glints are picked, so no stars twinkle on the school seal.
+  ctx.save();
+  ctx.shadowColor = 'rgba(0,0,0,0.55)'; ctx.shadowBlur = S * 0.12; ctx.shadowOffsetY = S * 0.03;
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+  for (const [img, x, yy, lw, lh] of logos) { try { ctx.drawImage(img, x, yy, lw, lh); } catch { /* not decoded yet */ } }
+  ctx.restore();
+  return { layer, S, glints: glints.slice(0, 120), starAt };
 }
 
 /* Shared draw for every lettering source. */
 export function drawLettering(ctx, w, h, t, p, st) {
-  const ready = ensureFont(p.font) & ensureFont(p.subFont);
-  const key = JSON.stringify([w, h, p.top, p.title, p.sub, p.font, p.subFont, p.style, p.fill, p.trim, p.ornament, p.size, p.initial, p.spacing, fontEpoch, !!ready]);
+  const withCredit = CREDITS[p.credit] && p.credit !== 'off';
+  const ready = ensureFont(p.font) & ensureFont(p.subFont) & (withCredit ? ensureFont('roman') & ensureFont('script') : 1);
+  const key = JSON.stringify([w, h, p.top, p.title, p.sub, p.font, p.subFont, p.style, p.fill, p.trim, p.ornament, p.size, p.initial, p.spacing, fontEpoch, !!ready,
+    withCredit ? [p.credit, p.logoSize, creditEpoch] : 0]);
   if (st.key !== key) { st.key = key; st.L = buildLayer(w, h, p); st.sheen = null; }
   const L = st.L;
   paintBackdrop(ctx, w, h, p.bg, t, st);
@@ -519,11 +587,13 @@ export function drawLettering(ctx, w, h, t, p, st) {
 export function letteringKind(label, defaults = {}, group = 'Lettering') {
   const d = {
     top: '', title: 'Title|Here', sub: '', font: 'victorian', subFont: 'script', style: 'gilded',
-    fill: '#c8102e', trim: '#f2c14e', bg: 'black', ornament: 'garland', size: 0.22, initial: 1, shimmer: 0.6, snow: 0, ...defaults,
+    fill: '#c8102e', trim: '#f2c14e', bg: 'black', ornament: 'garland', size: 0.22, initial: 1, shimmer: 0.6, snow: 0, credit: 'off', logoSize: 1, ...defaults,
   };
   return {
     label, group, icon: 'Aa',
     params: [
+      { key: 'credit', label: 'School credit above the title (logo and words are set once for the show)', type: 'select', options: opts(CREDITS), def: d.credit },
+      { key: 'logoSize', label: 'Logo size', type: 'range', min: 0.3, max: 2.5, step: 0.05, def: d.logoSize },
       { key: 'top', label: 'Small top line', type: 'text', def: d.top },
       { key: 'title', label: 'Title (| starts a new line)', type: 'text', def: d.title },
       { key: 'sub', label: 'Subtitle', type: 'text', def: d.sub },

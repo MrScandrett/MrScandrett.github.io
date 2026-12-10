@@ -12,10 +12,10 @@ const noise = () => globalThis.SimKit?.noise;
 /* Lettering sources: each is its own source, so a show can hold several title cards at once. */
 const LETTERING = 'Lettering · type your own';
 export const letteringLooks = {
-  lettering: letteringKind('Title lettering', { top: 'A', title: 'Christmas|Carol', sub: '' }, LETTERING),
+  lettering: letteringKind('Title lettering', { top: 'A', title: 'Christmas|Carol', sub: '', credit: 'stack' }, LETTERING),
   lettering2: letteringKind('Title lettering 2', { title: 'Act|One', ornament: 'flourish', style: 'goldleaf', font: 'roman', initial: 0, bg: 'velvet' }, LETTERING),
   twasTitle: letteringKind("'Twas the Night: title", {
-    top: "'Twas the Night", title: 'Before|Christmas', sub: 'A Christmas Eve Story', bg: 'midnight', snow: 0.4,
+    top: "'Twas the Night", title: 'Before|Christmas', sub: 'A Christmas Eve Story', bg: 'midnight', snow: 0.4, credit: 'stack',
   }, LETTERING),
   twasEnd: letteringKind("'Twas the Night: finale", {
     title: 'Merry Christmas|to All', sub: 'and to all a good night!', style: 'goldleaf', font: 'swash', ornament: 'star', bg: 'midnight', snow: 0.5, initial: 0,
@@ -24,7 +24,7 @@ export const letteringLooks = {
     title: 'Glory to God|in the Highest', sub: 'and on earth peace, good will toward men', font: 'roman', style: 'goldleaf', ornament: 'star', bg: 'midnight', initial: 0, size: 0.17, trim: '#f6d77a',
   }, LETTERING),
   nutTitle: letteringKind('Nutcracker: title', {
-    top: 'The', title: 'Nutcracker', sub: 'A Christmas Ballet', font: 'swash', fill: '#b0127a', trim: '#f2c14e', bg: 'plum', ornament: 'flourish', snow: 0.25,
+    top: 'The', title: 'Nutcracker', sub: 'A Christmas Ballet', font: 'swash', fill: '#b0127a', trim: '#f2c14e', bg: 'plum', ornament: 'flourish', snow: 0.25, credit: 'stack',
   }, LETTERING),
 };
 

@@ -196,3 +196,21 @@ test('a feathered mask fades outward from its outline, whichever way it was trac
   const g = maskGeometry(sq, 20);
   near(g.pos[8], 80, 1e-6); near(g.pos[9], 80, 1e-6);
 });
+
+test('a logo loses only the background that touches its edges', async () => {
+  const { knockOutBackground } = await import('../assets/js/lessons/projection-mapper/logo-knockout.mjs');
+  // 40×40 white picture: a blue ring (radius 10–16) with a white middle, like a seal with an open book.
+  const w = 40, h = 40, data = new Uint8ClampedArray(w * h * 4).fill(255);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const r = Math.hypot(x - 20, y - 20), i = (y * w + x) * 4;
+    if (r >= 10 && r <= 16) { data[i] = 20; data[i + 1] = 60; data[i + 2] = 160; }
+  }
+  const out = knockOutBackground({ data, width: w, height: h });
+  assert.ok(out.width <= 34 && out.width >= 30, `cropped to the ring (${out.width})`);
+  const a = (x, y) => out.data[(y * out.width + x) * 4 + 3];
+  const c = Math.floor(out.width / 2);
+  assert.equal(a(0, 0), 0, 'outside corner is clear');
+  assert.equal(a(c, c), 255, 'white inside the ring stays');
+  assert.equal(a(c, c - 13), 255, 'the ring itself stays');
+  assert.equal(knockOutBackground({ data: new Uint8ClampedArray(16 * 4).fill(255), width: 4, height: 4 }), null, 'all background: nothing left');
+});

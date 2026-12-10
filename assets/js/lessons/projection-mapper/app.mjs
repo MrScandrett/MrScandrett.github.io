@@ -9,6 +9,8 @@ import {
 import { KINDS, createSource, createMediaSource, updateSource, sourceReady, sourceSize } from './sources.mjs';
 import { MapRenderer } from './renderer.mjs';
 import { PRESET_SHOWS } from './presets.mjs';
+import { setShowCredit, DEFAULT_LOGO, DEFAULT_CREDIT_LINE } from './lettering.mjs';
+import { knockOutBackground } from './logo-knockout.mjs';
 
 const root = document.querySelector('[data-stage-mapper]');
 if (root) start(root);
@@ -19,10 +21,55 @@ function start(root) {
   const els = {
     gl: $('#pm-gl'), overlay: $('#pm-overlay'), stage: $('#pm-stage'), stageWrap: $('#pm-stage-wrap'),
     input: $('#pm-input'), inputLabel: $('#pm-input-label'), outputLabel: $('#pm-output-label'),
-    surfaces: $('#pm-surfaces'), inspector: $('#pm-inspector'), library: $('#pm-library'), params: $('#pm-params'),
-    cues: $('#pm-cuelist'), standby: $('#pm-standby'), go: $('#pm-go'), status: $('#pm-status'),
-    res: $('#pm-res'), backdrop: $('#pm-backdrop'), ambient: $('#pm-ambient'), title: $('#pm-title-input'),
+    surfaces: $('#pm-surfaces'), surfaceCount: $('#pm-surface-count'), inspector: $('#pm-inspector'),
+    library: $('#pm-library'), params: $('#pm-params'), srcSearch: $('#pm-src-search'), srcFilters: $('#pm-src-filters'),
+    cues: $('#pm-cuelist'), cueCount: $('#pm-cue-count'), standby: $('#pm-standby'), go: $('#pm-go'), status: $('#pm-status'),
+    res: $('#pm-res'), backdrop: $('#pm-backdrop'), ambient: $('#pm-ambient'), ambientOut: $('#pm-ambient-out'),
+    stageSummary: $('#pm-stage-summary'), title: $('#pm-title-input'), inputFold: $('#pm-input-fold'),
   };
+
+  /* ── Theme-reactive overlay palette ─────────────────────────── */
+  const overlayTheme = {
+    accent: '#59c8d8',
+    accentDim: 'rgba(89, 200, 216, 0.48)',
+    warn: '#f0b448',
+    warnDim: 'rgba(240, 180, 72, 0.28)',
+    danger: '#ff8a80',
+    dangerDim: 'rgba(255, 110, 110, 0.14)',
+    muted: '#aab4c2',
+  };
+  function parseCssColor(raw) {
+    if (!raw) return null;
+    const hex = raw.trim().match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i);
+    if (hex) {
+      let d = hex[1];
+      if (d.length === 3) d = [...d].map((c) => c + c).join('');
+      return [parseInt(d.slice(0, 2), 16), parseInt(d.slice(2, 4), 16), parseInt(d.slice(4, 6), 16)];
+    }
+    const rgb = raw.trim().match(/^rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)/i);
+    if (rgb) return [+rgb[1], +rgb[2], +rgb[3]];
+    return null;
+  }
+  function liftForStage(raw, fallback) {
+    const rgb = parseCssColor(raw);
+    if (!rgb) return fallback;
+    // Keep saturated theme accents readable against the black stage canvas
+    const luma = (0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2]) / 255;
+    const boost = luma < 0.45 ? Math.min(0.68, (0.45 - luma) * 1.15) : 0;
+    const [r, g, b] = rgb.map((c) => Math.round(c + (255 - c) * boost));
+    return { hex: `rgb(${r}, ${g}, ${b})`, alpha: (a) => `rgba(${r}, ${g}, ${b}, ${a})` };
+  }
+  function syncOverlayTheme() {
+    const cs = getComputedStyle(document.documentElement);
+    const ac = liftForStage(cs.getPropertyValue('--accent'), null);
+    const wn = liftForStage(cs.getPropertyValue('--warning'), null);
+    const dg = liftForStage(cs.getPropertyValue('--danger'), null);
+    if (ac) { overlayTheme.accent = ac.hex; overlayTheme.accentDim = ac.alpha(0.45); }
+    if (wn) { overlayTheme.warn = wn.hex; overlayTheme.warnDim = wn.alpha(0.28); }
+    if (dg) { overlayTheme.danger = dg.hex; overlayTheme.dangerDim = dg.alpha(0.14); }
+  }
+  if (globalThis.SimKit?.theme?.onChange) globalThis.SimKit.theme.onChange(syncOverlayTheme);
+  else syncOverlayTheme();
 
   let renderer;
   try { renderer = new MapRenderer(els.gl); } catch (err) {
@@ -32,6 +79,7 @@ function start(root) {
 
   /* ── State ───────────────────────────────────────────────────── */
   let show = demoShow();
+  let credit = sanitizeCredit(null), creditLogo = null;
   let selected = show.surfaces[0]?.id || null;
   let handle = null;            // { kind: 'corner'|'mesh'|'point'|'move', i }
   let handlesOn = true, blackout = false, testAll = false;
@@ -58,6 +106,7 @@ function start(root) {
     if (saved) {
       const data = JSON.parse(saved);
       show = sanitizeShow(data.show);
+      credit = sanitizeCredit(data.credit);
       liveCue = Math.min(Number.isInteger(data.liveCue) ? data.liveCue : -1, show.cues.length - 1);
       standby = Math.min(Math.max(0, liveCue + 1), Math.max(0, show.cues.length - 1));
       selected = show.surfaces[0]?.id || null;
@@ -68,6 +117,7 @@ function start(root) {
   } catch { /* keep the demo */ }
   applyParams();
   show.surfaces.forEach(touch);
+  applyCredit();
 
   /* ── History ─────────────────────────────────────────────────── */
   const snap = () => JSON.stringify({ surfaces: show.surfaces, cues: show.cues, output: show.output });
@@ -98,10 +148,70 @@ function start(root) {
   function changed(structure = false) {
     clearTimeout(saveTimer);
     saveTimer = setTimeout(() => {
-      try { localStorage.setItem(STORE, JSON.stringify({ show: serialize(false), liveCue })); } catch { /* storage full or blocked */ }
+      try { localStorage.setItem(STORE, JSON.stringify({ show: serialize(false), liveCue, credit })); } catch { /* storage full or blocked */ }
     }, 500);
     if (structure) { renderSurfaceList(); renderInspector(); renderCues(); renderParams(); }
     syncHistoryButtons();
+  }
+
+  /* ── School credit: one logo and one "… Proudly Presents" line for every title card ── */
+  function applyCredit() {
+    const line = credit.line;
+    if (!credit.logo) { creditLogo = null; setShowCredit({ logo: null, line }); paintCreditPreview(); return; }
+    const img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, 600 / Math.max(img.naturalWidth, img.naturalHeight));
+      const w = Math.max(1, Math.round(img.naturalWidth * k)), h = Math.max(1, Math.round(img.naturalHeight * k));
+      let c = document.createElement('canvas'); c.width = w; c.height = h;
+      const cx = c.getContext('2d');
+      cx.drawImage(img, 0, 0, w, h);
+      if (credit.knockout) {
+        try {
+          const out = knockOutBackground(cx.getImageData(0, 0, w, h));
+          if (out) { c = document.createElement('canvas'); c.width = out.width; c.height = out.height; c.getContext('2d').putImageData(new ImageData(out.data, out.width, out.height), 0, 0); }
+        } catch { /* keep the picture as it is */ }
+      }
+      creditLogo = c;
+      setShowCredit({ logo: c, line: credit.line });
+      paintCreditPreview();
+    };
+    img.onerror = () => { creditLogo = null; setShowCredit({ logo: null, line }); paintCreditPreview(); status('That logo picture couldn’t be read.'); };
+    img.src = credit.logo === 'default' ? DEFAULT_LOGO : credit.logo;
+  }
+  function paintCreditPreview() {
+    const c = els.params.querySelector('.pm-credit-logo');
+    if (!c) return;
+    const x = c.getContext('2d');
+    x.clearRect(0, 0, c.width, c.height);
+    if (!creditLogo) { x.fillStyle = 'rgba(255,255,255,0.5)'; x.font = '600 13px system-ui, sans-serif'; x.textAlign = 'center'; x.fillText('No logo', c.width / 2, c.height / 2 + 4); return; }
+    const k = Math.min(c.width / creditLogo.width, c.height / creditLogo.height) * 0.92;
+    x.drawImage(creditLogo, (c.width - creditLogo.width * k) / 2, (c.height - creditLogo.height * k) / 2, creditLogo.width * k, creditLogo.height * k);
+  }
+  async function uploadLogo(file) {
+    if (!file?.type.startsWith('image/')) { status('That file isn’t a picture.'); return; }
+    const img = new Image();
+    img.src = await readDataUrl(file);
+    await img.decode().catch(() => {});
+    if (!img.naturalWidth) { status('That picture couldn’t be read.'); return; }
+    // Keep a small copy (≤ 600 px) so the show file and this browser's draft stay light.
+    const k = Math.min(1, 600 / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement('canvas');
+    c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    credit.logo = c.toDataURL('image/png');
+    applyCredit(); changed();
+    status(`Logo added${credit.knockout ? ' with its background taken off' : ''}. Every title card with “School credit” on shows it.`);
+  }
+  const logoInput = Object.assign(document.createElement('input'), { type: 'file', accept: 'image/*', hidden: true });
+  logoInput.addEventListener('change', () => { const f = logoInput.files[0]; logoInput.value = ''; if (f) uploadLogo(f); });
+  root.append(logoInput);
+  function creditPanel() {
+    return `<div class="pm-credit"><h4>School credit <span class="pm-mini">(every title card)</span></h4>
+      <div class="pm-credit-row"><canvas class="pm-credit-logo" width="96" height="96" aria-label="School logo preview"></canvas>
+      <div class="pm-btns"><button type="button" data-c="upload">Upload logo…</button><button type="button" data-c="default">School seal</button><button type="button" data-c="none">No logo</button></div></div>
+      <label class="pm-inline"><input type="checkbox" data-c="knockout" ${credit.knockout ? 'checked' : ''}> Take off the white background</label>
+      ${field('Words above the title (| starts a new line)', `<input data-c="line" maxlength="120" value="${escapeHtml(credit.line)}">`)}
+      <p class="pm-mini">Turn it on or off per card with “School credit above the title” below.</p></div>`;
   }
 
   /* ── Sources ─────────────────────────────────────────────────── */
@@ -229,9 +339,13 @@ function start(root) {
   const dpr = () => Math.min(2, window.devicePixelRatio || 1);
   function fit() {
     const full = document.fullscreenElement === els.stageWrap;
-    const box = els.stageWrap.getBoundingClientRect();
-    const maxW = full ? window.innerWidth : box.width;
-    const maxH = full ? window.innerHeight : Math.max(220, Math.min(window.innerHeight * (document.fullscreenElement === root || root.classList.contains('creation-app-expanded') ? 0.62 : 0.58), maxW));
+    const desktop = window.innerWidth > 1120;
+    const maxW = full ? window.innerWidth : Math.max(200, els.stageWrap.clientWidth - 4);
+    const maxH = full
+      ? window.innerHeight
+      : desktop
+        ? Math.max(160, els.stageWrap.clientHeight - 4)
+        : Math.max(180, Math.min(window.innerHeight * 0.48, (maxW * H()) / W()));
     let cw = maxW, ch = (cw * H()) / W();
     if (ch > maxH) { ch = maxH; cw = (ch * W()) / H(); }
     for (const c of [els.gl, els.overlay]) {
@@ -239,13 +353,17 @@ function start(root) {
       c.width = Math.round(cw * dpr()); c.height = Math.round(ch * dpr());
     }
     els.stage.style.width = `${cw}px`; els.stage.style.height = `${ch}px`;
-    const ib = els.input.parentElement.getBoundingClientRect();
-    const iw = Math.max(160, ib.width);
-    els.input.style.width = `${iw}px`; els.input.style.height = `${(iw * 9) / 16}px`;
-    els.input.width = Math.round(iw * dpr()); els.input.height = Math.round(((iw * 9) / 16) * dpr());
+    const ib = els.input.parentElement.clientWidth;
+    if (ib > 0) {
+      const iw = Math.max(140, Math.min(250, ib));
+      els.input.style.width = `${iw}px`; els.input.style.height = `${(iw * 9) / 16}px`;
+      els.input.width = Math.round(iw * dpr()); els.input.height = Math.round(((iw * 9) / 16) * dpr());
+    }
     els.outputLabel.textContent = `Output · ${W()} × ${H()}`;
   }
-  new ResizeObserver(() => fit()).observe(els.stageWrap);
+  const ro = new ResizeObserver(() => fit());
+  ro.observe(els.stageWrap);
+  ro.observe(els.input.parentElement);
   window.addEventListener('resize', fit);
   document.addEventListener('creation-app-resize', fit);
   document.addEventListener('fullscreenchange', () => {
@@ -284,16 +402,16 @@ function start(root) {
       const ring = outline(s);
       ctx.beginPath(); ring.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath();
       const isSel = s.id === selected;
-      if (s.shape === 'mask') { ctx.fillStyle = 'rgba(255,80,80,0.12)'; ctx.fill(); ctx.setLineDash([lw(6), lw(4)]); }
-      ctx.strokeStyle = s.shape === 'mask' ? 'rgba(255,110,110,0.9)' : isSel ? '#59c8d8' : 'rgba(89,200,216,0.45)';
+      if (s.shape === 'mask') { ctx.fillStyle = overlayTheme.dangerDim; ctx.fill(); ctx.setLineDash([lw(6), lw(4)]); }
+      ctx.strokeStyle = s.shape === 'mask' ? overlayTheme.danger : isSel ? overlayTheme.accent : overlayTheme.accentDim;
       ctx.lineWidth = lw(isSel ? 2 : 1);
       ctx.stroke(); ctx.setLineDash([]);
       const [cx, cy] = centerOf(s);
       ctx.font = `600 ${lw(11)}px system-ui, sans-serif`; ctx.textAlign = 'center';
-      ctx.fillStyle = isSel ? '#fff' : 'rgba(255,255,255,0.6)';
+      ctx.fillStyle = isSel ? '#fff' : 'rgba(255,255,255,0.65)';
       ctx.fillText(s.name, cx, cy - lw(16));
       if (isSel && s.shape === 'quad' && s.perspective && !isConvexQuad(s.corners)) {
-        ctx.fillStyle = '#ffcc66'; ctx.fillText('Corners crossed: perspective is off until the shape is convex', cx, cy + lw(30));
+        ctx.fillStyle = overlayTheme.warn; ctx.fillText('Corners crossed: perspective is off until the shape is convex', cx, cy + lw(30));
       }
     }
     const s = sel();
@@ -307,9 +425,9 @@ function start(root) {
       const on = handle && handle.kind === h.kind && handle.i === h.i;
       const r = lw(h.kind === 'corner' ? 11 : h.kind === 'move' ? 9 : 6);
       ctx.beginPath(); ctx.arc(h.p[0], h.p[1], r, 0, Math.PI * 2);
-      ctx.fillStyle = on ? '#f0b448' : h.kind === 'move' ? 'rgba(240,180,72,0.25)' : 'rgba(8,11,16,0.55)';
+      ctx.fillStyle = on ? overlayTheme.warn : h.kind === 'move' ? overlayTheme.warnDim : 'rgba(8,11,16,0.6)';
       ctx.fill();
-      ctx.strokeStyle = h.kind === 'point' ? '#ff8a80' : h.kind === 'move' ? '#f0b448' : '#59c8d8';
+      ctx.strokeStyle = h.kind === 'point' ? overlayTheme.danger : h.kind === 'move' ? overlayTheme.warn : overlayTheme.accent;
       ctx.lineWidth = lw(2); ctx.stroke();
       if (h.kind === 'move') {
         ctx.beginPath(); ctx.moveTo(h.p[0] - r * 0.6, h.p[1]); ctx.lineTo(h.p[0] + r * 0.6, h.p[1]); ctx.moveTo(h.p[0], h.p[1] - r * 0.6); ctx.lineTo(h.p[0], h.p[1] + r * 0.6); ctx.stroke();
@@ -323,15 +441,15 @@ function start(root) {
     if (!pts.length) return;
     ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
     if (trace.hover) ctx.lineTo(...trace.hover);
-    ctx.strokeStyle = '#ffd166'; ctx.lineWidth = lw(2); ctx.stroke();
+    ctx.strokeStyle = overlayTheme.warn; ctx.lineWidth = lw(2); ctx.stroke();
     if (pts.length >= 3) {
       ctx.setLineDash([lw(5), lw(5)]); ctx.beginPath(); ctx.moveTo(...(trace.hover || pts[pts.length - 1])); ctx.lineTo(...pts[0]);
-      ctx.strokeStyle = 'rgba(255,209,102,0.6)'; ctx.stroke(); ctx.setLineDash([]);
+      ctx.strokeStyle = overlayTheme.warnDim; ctx.stroke(); ctx.setLineDash([]);
     }
     pts.forEach(([x, y], i) => {
       ctx.beginPath(); ctx.arc(x, y, lw(i === 0 ? 9 : 3.5), 0, Math.PI * 2);
-      ctx.fillStyle = i === 0 ? (trace.nearStart ? '#ffd166' : 'rgba(8,11,16,0.6)') : '#ffd166'; ctx.fill();
-      if (i === 0) { ctx.strokeStyle = '#ffd166'; ctx.lineWidth = lw(2); ctx.stroke(); }
+      ctx.fillStyle = i === 0 ? (trace.nearStart ? overlayTheme.warn : 'rgba(8,11,16,0.6)') : overlayTheme.warn; ctx.fill();
+      if (i === 0) { ctx.strokeStyle = overlayTheme.warn; ctx.lineWidth = lw(2); ctx.stroke(); }
     });
   }
 
@@ -507,15 +625,15 @@ function start(root) {
       ctx.strokeRect(g.x + o.input.x * g.w, g.y + o.input.y * g.h, o.input.w * g.w, o.input.h * g.h);
       ctx.setLineDash([]);
     }
-    ctx.strokeStyle = '#59c8d8'; ctx.lineWidth = 2 * d;
+    ctx.strokeStyle = overlayTheme.accent; ctx.lineWidth = 2 * d;
     if (s.shape === 'triangle') {
       ctx.beginPath(); ctx.moveTo(rx + rw / 2, ry); ctx.lineTo(rx + rw, ry + rh); ctx.lineTo(rx, ry + rh); ctx.closePath(); ctx.stroke();
-      ctx.lineWidth = d; ctx.strokeStyle = 'rgba(89,200,216,0.5)';
+      ctx.lineWidth = d; ctx.strokeStyle = overlayTheme.accentDim;
     }
-    if (s.shape === 'circle') { ctx.beginPath(); ctx.ellipse(rx + rw / 2, ry + rh / 2, rw / 2, rh / 2, 0, 0, Math.PI * 2); ctx.stroke(); ctx.lineWidth = d; ctx.strokeStyle = 'rgba(89,200,216,0.5)'; }
+    if (s.shape === 'circle') { ctx.beginPath(); ctx.ellipse(rx + rw / 2, ry + rh / 2, rw / 2, rh / 2, 0, 0, Math.PI * 2); ctx.stroke(); ctx.lineWidth = d; ctx.strokeStyle = overlayTheme.accentDim; }
     ctx.strokeRect(rx, ry, rw, rh);
     for (const [hx, hy] of [[rx, ry], [rx + rw, ry], [rx + rw, ry + rh], [rx, ry + rh]]) {
-      ctx.beginPath(); ctx.arc(hx, hy, 7 * d, 0, Math.PI * 2); ctx.fillStyle = 'rgba(8,11,16,0.7)'; ctx.fill(); ctx.strokeStyle = '#59c8d8'; ctx.lineWidth = 2 * d; ctx.stroke();
+      ctx.beginPath(); ctx.arc(hx, hy, 7 * d, 0, Math.PI * 2); ctx.fillStyle = 'rgba(8,11,16,0.75)'; ctx.fill(); ctx.strokeStyle = overlayTheme.accent; ctx.lineWidth = 2 * d; ctx.stroke();
     }
   }
   function inputPoint(e, g) {
@@ -555,8 +673,13 @@ function start(root) {
 
   /* ── Surfaces list + inspector ──────────────────────────────── */
   const SHAPE_ICON = { quad: '▱', triangle: '△', circle: '◯', mask: '⬠' };
+  const foldState = new Map();
+  function captureFoldState() {
+    els.inspector.querySelectorAll('details[data-fold]').forEach((d) => foldState.set(d.dataset.fold, d.open));
+  }
   function renderSurfaceList() {
     els.surfaces.innerHTML = '';
+    if (els.surfaceCount) els.surfaceCount.textContent = String(show.surfaces.length);
     [...show.surfaces].reverse().forEach((s) => {
       const li = document.createElement('li');
       li.className = s.id === selected ? 'is-selected' : '';
@@ -565,40 +688,57 @@ function start(root) {
       li.querySelector('input').addEventListener('change', (e) => { remember(); s.visible = e.target.checked; xfs.delete(s.id); changed(true); });
       els.surfaces.append(li);
     });
-    if (!show.surfaces.length) els.surfaces.innerHTML = '<li class="pm-empty">No surfaces yet. Add a quad above.</li>';
+    if (!show.surfaces.length) {
+      els.surfaces.innerHTML = `<li class="pm-empty-card"><p>No surfaces yet. Add a shape above or load the practice set.</p><div class="pm-btns"><button type="button" data-act="quad">＋ Quad</button><button type="button" data-act="demo">Load practice show</button></div></li>`;
+    }
   }
 
   function field(label, html) { return `<label class="pm-field"><span>${label}</span>${html}</label>`; }
+  function fold(id, title, openDefault, body) {
+    const isOpen = foldState.has(id) ? foldState.get(id) : openDefault;
+    return `<details class="pm-fold" data-fold="${id}" ${isOpen ? 'open' : ''}><summary>${title}</summary><div class="pm-fold-body">${body}</div></details>`;
+  }
   function renderInspector() {
     const s = sel();
     const box = els.inspector;
-    if (!s) { box.innerHTML = '<p class="pm-hint">Select a surface to edit it, or add one with the shape buttons.</p>'; return; }
+    captureFoldState();
+    if (!s) {
+      box.innerHTML = show.surfaces.length
+        ? '<p class="pm-hint">Click a surface on the stage or in the list above to edit it.</p>'
+        : '<p class="pm-hint">Tip: start with <b>＋ Quad</b> to pin a rectangle onto a flat or screen.</p>';
+      return;
+    }
     const pct = (v) => Math.round(v * 100);
     let html = field('Name', `<input data-k="name" maxlength="60" value="${escapeHtml(s.name)}">`);
     if (s.shape !== 'mask') {
       html += field('Source', `<select data-k="source">${[...sources.values()].map((o) => `<option value="${o.id}" ${o.id === s.source ? 'selected' : ''}>${escapeHtml(o.label)}</option>`).join('')}${sources.has(s.source) ? '' : `<option selected value="${escapeHtml(s.source)}">Missing: ${escapeHtml(s.source)}</option>`}</select>`);
       html += field(`Opacity <output>${pct(s.opacity)}%</output>`, `<input type="range" data-k="opacity" min="0" max="1" step="0.01" value="${s.opacity}">`);
       html += field('Blend mode', `<select data-k="blend">${BLENDS.map((b) => `<option ${b === s.blend ? 'selected' : ''} value="${b}">${b[0].toUpperCase() + b.slice(1)}</option>`).join('')}</select>`);
-      html += `<div class="pm-rgb">${['Red', 'Green', 'Blue'].map((c, i) => field(`${c} <output>${pct(s.rgb[i])}%</output>`, `<input type="range" data-rgb="${i}" min="0" max="2" step="0.01" value="${s.rgb[i]}">`)).join('')}</div>`;
-      html += `<div class="pm-checks"><label><input type="checkbox" data-k="flipH" ${s.flipH ? 'checked' : ''}> Flip ↔</label><label><input type="checkbox" data-k="flipV" ${s.flipV ? 'checked' : ''}> Flip ↕</label></div>`;
-      html += `<p class="pm-mini">Input region: ${pct(s.input.x)}%, ${pct(s.input.y)}% · ${pct(s.input.w)} × ${pct(s.input.h)}% of the source <button type="button" data-do="full-input">Use whole source</button></p>`;
+      html += `<div class="pm-mini">Crop: ${pct(s.input.x)}%, ${pct(s.input.y)}% · ${pct(s.input.w)} × ${pct(s.input.h)}% <div class="pm-btns"><button type="button" data-do="edit-input">Crop input →</button><button type="button" data-do="full-input">Use whole source</button></div></div>`;
+      const colorCustom = s.flipH || s.flipV || s.rgb.some((v) => Math.abs(v - 1) > 0.01);
+      const colorBody = `<div class="pm-rgb">${['Red', 'Green', 'Blue'].map((c, i) => field(`${c} <output>${pct(s.rgb[i])}%</output>`, `<input type="range" data-rgb="${i}" min="0" max="2" step="0.01" value="${s.rgb[i]}">`)).join('')}</div>
+        <div class="pm-checks"><label><input type="checkbox" data-k="flipH" ${s.flipH ? 'checked' : ''}> Flip ↔</label><label><input type="checkbox" data-k="flipV" ${s.flipV ? 'checked' : ''}> Flip ↕</label></div>`;
+      html += fold('color', 'Color & Flip', colorCustom, colorBody);
     } else {
       html += field(`Strength <output>${pct(s.opacity)}%</output>`, `<input type="range" data-k="opacity" min="0" max="1" step="0.01" value="${s.opacity}">`);
       html += field(`Soft edge <output>${Math.round(s.feather || 0)} px</output>`, `<input type="range" data-k="feather" min="0" max="200" step="1" value="${s.feather || 0}" title="Fade the mask's edge outward over this many output pixels">`);
-      html += `<p class="pm-mini">A mask paints black on top of everything below it in the list. Double-click an edge to add a point; Alt/Option-click a point to remove it.</p>`;
+      html += `<p class="pm-mini">Masks paint black over everything below them. Double-click an edge to add a point; Alt/Option-click to remove.</p>`;
     }
     if (s.shape === 'quad' || s.shape === 'circle') {
-      html += `<fieldset class="pm-group"><legend>Warping</legend>
-        <div class="pm-checks"><label><input type="checkbox" data-k="perspective" ${s.perspective ? 'checked' : ''}> Perspective</label>
+      const warpOpen = !!(s.meshOn || !s.perspective);
+      const warpBody = `<div class="pm-checks"><label><input type="checkbox" data-k="perspective" ${s.perspective ? 'checked' : ''}> Perspective</label>
         <label><input type="checkbox" data-k="meshOn" ${s.meshOn ? 'checked' : ''}> Mesh warping</label>
         <label><input type="checkbox" data-k="smooth" ${s.smooth ? 'checked' : ''}> Smooth (curved)</label></div>
         <div class="pm-row">${field('Columns', `<input type="number" data-mesh="cols" min="1" max="${MAX_SUBDIV}" value="${s.mesh.cols}">`)}${field('Rows', `<input type="number" data-mesh="rows" min="1" max="${MAX_SUBDIV}" value="${s.mesh.rows}">`)}${field('Precision', `<input type="number" data-k="precision" min="1" max="${MAX_PRECISION}" value="${s.precision}">`)}</div>
-        <div class="pm-btns"><button type="button" data-do="reset-mesh">Reset mesh</button><button type="button" data-do="square">Square up</button></div></fieldset>`;
+        <div class="pm-btns"><button type="button" data-do="reset-mesh">Reset mesh</button><button type="button" data-do="square">Square up</button></div>`;
+      html += fold('warp', 'Warping & Mesh', warpOpen, warpBody);
     }
     if (s.shape !== 'mask') {
-      html += `<fieldset class="pm-group"><legend>Soft edge (blend)</legend><div class="pm-row pm-row-4">${[['l', 'Left'], ['r', 'Right'], ['t', 'Top'], ['b', 'Bottom']].map(([k, l]) => field(l, `<input type="range" data-soft="${k}" min="0" max="0.5" step="0.01" value="${s.soft[k]}">`)).join('')}</div></fieldset>`;
+      const softOpen = Object.values(s.soft || {}).some((v) => v > 0.005);
+      const softBody = `<div class="pm-row pm-row-4">${[['l', 'Left'], ['r', 'Right'], ['t', 'Top'], ['b', 'Bottom']].map(([k, l]) => field(l, `<input type="range" data-soft="${k}" min="0" max="0.5" step="0.01" value="${s.soft[k]}">`)).join('')}</div>`;
+      html += fold('soft', 'Soft edge (blend)', softOpen, softBody);
     }
-    html += `<div class="pm-btns"><button type="button" data-do="up">▲ Layer up</button><button type="button" data-do="down">▼ Layer down</button>${s.shape === 'mask' ? '<button type="button" data-do="add-point">＋ Point</button>' : ''}<button type="button" data-do="dup">Duplicate</button><button type="button" data-do="del" class="pm-danger">Delete</button></div>`;
+    html += `<div class="pm-btns"><button type="button" data-do="up">▲ Up</button><button type="button" data-do="down">▼ Down</button>${s.shape === 'mask' ? '<button type="button" data-do="add-point">＋ Point</button>' : ''}<button type="button" data-do="dup">Duplicate</button><button type="button" data-do="del" class="pm-danger">Delete</button></div>`;
     box.innerHTML = html;
   }
   els.inspector.addEventListener('input', (e) => {
@@ -632,6 +772,12 @@ function start(root) {
     remember();
     const i = show.surfaces.indexOf(s);
     switch (b.dataset.do) {
+      case 'edit-input':
+        selectRightTab('sources');
+        if (els.inputFold) els.inputFold.open = true;
+        fit();
+        els.input.scrollIntoView({ block: 'nearest' });
+        return;
       case 'full-input': s.input = { x: 0, y: 0, w: 1, h: 1 }; break;
       case 'reset-mesh': s.mesh = makeMesh(s.mesh.cols, s.mesh.rows); break;
       case 'square': {
@@ -660,6 +806,31 @@ function start(root) {
     changed(true);
   });
 
+  /* ── Right panel tabs + source filtering ────────────────────── */
+  let srcCategory = 'all', srcQuery = '';
+  const shortGroup = (g) => {
+    if (g.startsWith('Holiday · ')) return g.includes('Nutcracker') ? 'Nutcracker' : "'Twas the Night";
+    return g.replace(/ · .*$/, '');
+  };
+  function selectRightTab(name) {
+    root.querySelectorAll('[data-rtab]').forEach((btn) => {
+      const on = btn.dataset.rtab === name;
+      btn.setAttribute('aria-selected', String(on));
+      const panel = $(`#pm-tab-${btn.dataset.rtab}`);
+      if (panel) panel.hidden = !on;
+    });
+    if (name === 'sources') requestAnimationFrame(fit);
+  }
+  root.querySelectorAll('[data-rtab]').forEach((btn) => {
+    btn.addEventListener('click', () => selectRightTab(btn.dataset.rtab));
+    btn.addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      const tabs = [...root.querySelectorAll('[data-rtab]')];
+      const next = tabs[(tabs.indexOf(btn) + (e.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length];
+      if (next) { selectRightTab(next.dataset.rtab); next.focus(); }
+    });
+  });
+
   /* ── Library + source settings ──────────────────────────────── */
   function renderLibrary() {
     const groups = {};
@@ -667,10 +838,28 @@ function start(root) {
       const g = src.media ? 'Your media' : KINDS[src.kind]?.group || 'Other';
       (groups[g] ||= []).push(src);
     }
+    const groupNames = Object.keys(groups);
+    if (srcCategory !== 'all' && !groups[srcCategory]) srcCategory = 'all';
+    if (els.srcFilters) {
+      els.srcFilters.innerHTML = '';
+      for (const [val, label] of [['all', 'All'], ...groupNames.map((g) => [g, shortGroup(g)])]) {
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.textContent = label;
+        chip.setAttribute('aria-pressed', String(srcCategory === val));
+        chip.addEventListener('click', () => {
+          srcCategory = val;
+          els.srcFilters.querySelectorAll('button').forEach((c) => c.setAttribute('aria-pressed', String(c === chip)));
+          filterLibrary();
+        });
+        els.srcFilters.append(chip);
+      }
+    }
     els.library.innerHTML = '';
     for (const [name, list] of Object.entries(groups)) {
       const sec = document.createElement('div');
       sec.className = 'pm-libgroup';
+      sec.dataset.group = name;
       sec.innerHTML = `<h4>${escapeHtml(name)}</h4>`;
       const grid = document.createElement('div');
       grid.className = 'pm-libgrid';
@@ -679,6 +868,7 @@ function start(root) {
         b.type = 'button';
         b.className = 'pm-libitem';
         b.dataset.src = src.id;
+        b.dataset.label = src.label.toLowerCase();
         b.title = `Put “${src.label}” on the selected surface`;
         const thumb = document.createElement('canvas');
         thumb.width = 96; thumb.height = 54;
@@ -691,8 +881,23 @@ function start(root) {
       sec.append(grid);
       els.library.append(sec);
     }
+    filterLibrary();
     markLibrary();
   }
+  function filterLibrary() {
+    const q = srcQuery.trim().toLowerCase();
+    els.library.querySelectorAll('.pm-libgroup').forEach((sec) => {
+      const catMatch = srcCategory === 'all' || sec.dataset.group === srcCategory;
+      let any = false;
+      sec.querySelectorAll('.pm-libitem').forEach((b) => {
+        const showItem = catMatch && (!q || b.dataset.label.includes(q));
+        b.hidden = !showItem;
+        if (showItem) any = true;
+      });
+      sec.hidden = !any;
+    });
+  }
+  els.srcSearch?.addEventListener('input', () => { srcQuery = els.srcSearch.value; filterLibrary(); });
   function markLibrary() {
     const s = sel();
     const cur = s && s.shape !== 'mask' ? s.source : activeSource;
@@ -735,10 +940,11 @@ function start(root) {
     } else if (src.kind === 'camera') {
       html += '<div class="pm-btns"><button type="button" data-v="stopcam">Stop camera</button></div>';
     } else if (src.media) {
-      html += '<p class="pm-mini">A still picture. Crop it with the input region on the left.</p>';
+      html += '<p class="pm-mini">A still picture. Crop it with the Input box above.</p>';
     } else if (!def?.params?.length) {
       html += `<p class="pm-mini">${def?.still ? 'A still look.' : 'This look animates on its own.'} No settings.</p>`;
     } else {
+      if (def.params.some((q) => q.key === 'credit')) html += creditPanel();
       for (const q of def.params) {
         const v = src.params[q.key];
         if (q.type === 'range') html += field(`${q.label} <output>${v}</output>`, `<input type="range" data-p="${q.key}" min="${q.min}" max="${q.max}" step="${q.step}" value="${v}">`);
@@ -749,7 +955,23 @@ function start(root) {
     }
     els.params.innerHTML = html;
     els.params.dataset.src = src.id;
+    paintCreditPreview();
   }
+  els.params.addEventListener('input', (e) => {
+    const t = e.target;
+    if (t.dataset.c === 'line') { credit.line = t.value.slice(0, 120); setShowCredit({ line: credit.line }); changed(); }
+  });
+  els.params.addEventListener('change', (e) => {
+    const t = e.target;
+    if (t.dataset.c === 'knockout') { credit.knockout = t.checked; applyCredit(); changed(); }
+  });
+  els.params.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-c]');
+    if (!b || b.tagName !== 'BUTTON') return;
+    if (b.dataset.c === 'upload') logoInput.click();
+    if (b.dataset.c === 'default') { credit.logo = 'default'; applyCredit(); changed(); }
+    if (b.dataset.c === 'none') { credit.logo = ''; applyCredit(); changed(); status('No logo: title cards show just the words.'); }
+  });
   els.params.addEventListener('input', (e) => {
     const src = sourceOf(els.params.dataset.src), t = e.target;
     if (!src || !t.dataset.p) return;
@@ -860,6 +1082,10 @@ function start(root) {
   function renderCues() {
     const list = els.cues;
     list.innerHTML = '';
+    if (els.cueCount) els.cueCount.textContent = String(show.cues.length);
+    if (!show.cues.length) {
+      list.innerHTML = '<li class="pm-cue-empty">No cues yet — build a look, then press <b>● Record</b>.</li>';
+    }
     show.cues.forEach((c, i) => {
       const li = document.createElement('li');
       li.className = (i === liveCue ? 'is-live ' : '') + (i === standby ? 'is-standby' : '');
@@ -952,7 +1178,20 @@ function start(root) {
     const b = e.target.closest('[data-act]');
     if (!b) return;
     const act = b.dataset.act;
+    if (b.closest('.pm-menu-file')) b.closest('.pm-menu').open = false;
     switch (act) {
+      case 'full-input-global': {
+        e.preventDefault();
+        e.stopPropagation();
+        const s = sel();
+        if (!s || s.shape === 'mask') return;
+        remember();
+        s.input = { x: 0, y: 0, w: 1, h: 1 };
+        touch(s);
+        changed(true);
+        status(`Reset crop on ${s.name} to use the full source.`);
+        break;
+      }
       case 'quad': case 'triangle': case 'circle': case 'mask': newSurface(act); break;
       case 'trace': if (trace) { if (trace.pts.length >= 3) finishTrace(); else { stopTrace(); status('Tracing cancelled.'); } } else startTrace(); break;
       case 'undo': restore(undo, redo); break;
@@ -1039,7 +1278,7 @@ function start(root) {
     img.onload = () => {
       photo = img; back.kind = 'photo';
       if (![...els.backdrop.options].some((o) => o.value === 'photo')) els.backdrop.add(new Option('My stage photo', 'photo'), 1);
-      els.backdrop.value = 'photo'; drawBackdrop();
+      els.backdrop.value = 'photo'; drawBackdrop(); syncStageSummary();
       status('Stage photo loaded. Take it from beside the projector lens so the set lines up with what the projector sees.');
     };
     img.src = URL.createObjectURL(f);
@@ -1053,6 +1292,7 @@ function start(root) {
       const next = sanitizeShow(raw);
       remember();
       show = next;
+      if (raw.credit) { credit = sanitizeCredit(raw.credit); applyCredit(); }
       for (const m of Array.isArray(raw.media) ? raw.media.slice(0, 40) : []) {
         if (typeof m?.data === 'string' && /^data:image\/(png|jpeg|gif|webp);base64,[A-Za-z0-9+/=]+$/.test(m.data) && m.data.length < 9e6 && /^img-[\w-]{1,30}$/.test(m.id)) {
           addImage(m.data, String(m.name || 'picture').slice(0, 80), m.id);
@@ -1069,7 +1309,7 @@ function start(root) {
   });
 
   function serialize(withMedia) {
-    const out = { format: 'stage-mapper', version: 1, title: show.title, output: show.output, surfaces: show.surfaces, cues: show.cues, params: show.params };
+    const out = { format: 'stage-mapper', version: 1, title: show.title, output: show.output, surfaces: show.surfaces, cues: show.cues, params: show.params, credit };
     if (withMedia) out.media = [...sources.values()].filter((s) => s.kind === 'image' && s.dataUrl).map((s) => ({ id: s.id, name: s.name, data: s.dataUrl }));
     return out;
   }
@@ -1107,10 +1347,40 @@ function start(root) {
   els.title.addEventListener('change', () => { show.title = els.title.value.slice(0, 80) || 'Untitled show'; changed(); });
   /* Output resolution. The select holds common projector sizes, the show's own size if it's another,
    * and "Match the projector", which measures the screen the projector window (or this window) is on. */
+  /* ── Stage summary & popover menus ──────────────────────────── */
+  const RES_BADGE = { '1920x1080': '1080p', '1280x720': '720p', '1920x1200': 'WUXGA', '1280x800': 'WXGA', '3840x2160': '4K', '1400x1050': 'SXGA+', '1024x768': 'XGA', '800x600': 'SVGA' };
+  const BACK_BADGE = { set: 'Practice set', cyc: 'Bare cyc', curtain: 'Curtain', none: 'Black', photo: 'Stage photo' };
+  function syncStageSummary() {
+    if (els.stageSummary) {
+      const r = RES_BADGE[`${W()}x${H()}`] || `${W()}×${H()}`;
+      const bk = BACK_BADGE[back.kind] || 'Stage';
+      els.stageSummary.textContent = `${r} · ${bk}`;
+    }
+    if (els.ambientOut) els.ambientOut.textContent = `${Math.round(+els.ambient.value * 100)}%`;
+  }
+  const menus = [...root.querySelectorAll('[data-pm-menu]')];
+  menus.forEach((m) => m.addEventListener('toggle', () => {
+    if (!m.open) return;
+    menus.forEach((other) => { if (other !== m) other.open = false; });
+  }));
+  document.addEventListener('pointerdown', (e) => {
+    menus.forEach((m) => { if (m.open && !m.contains(e.target)) m.open = false; });
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    const open = menus.find((m) => m.open);
+    if (!open) return;
+    e.preventDefault();
+    e.stopPropagation();
+    open.open = false;
+    open.querySelector('summary')?.focus();
+  }, true);
+
   function syncRes() {
     const v = `${W()}x${H()}`;
     if (![...els.res.options].some((o) => o.value === v)) els.res.add(new Option(`${W()} × ${H()}`, v), els.res.querySelector('option[value="match"]'));
     els.res.value = v;
+    syncStageSummary();
   }
   function setOutput(nw, nh) {
     nw = Math.round(Math.min(7680, Math.max(320, nw))); nh = Math.round(Math.min(4320, Math.max(240, nh)));
@@ -1142,7 +1412,8 @@ function start(root) {
     const [nw, nh] = els.res.value.split('x').map(Number);
     setOutput(nw, nh);
   });
-  els.backdrop.addEventListener('change', () => { back.kind = els.backdrop.value; drawBackdrop(); });
+  els.backdrop.addEventListener('change', () => { back.kind = els.backdrop.value; drawBackdrop(); syncStageSummary(); });
+  els.ambient.addEventListener('input', () => syncStageSummary());
 
   /* ── Keyboard ────────────────────────────────────────────────── */
   function keys(e, fromProjector = false) {
@@ -1217,6 +1488,7 @@ function start(root) {
   function status(msg) { els.status.textContent = msg; }
 
   drawBackdrop();
+  syncStageSummary();
   renderLibrary();
   renderSurfaceList(); renderInspector(); renderParams(); renderCues(); syncHistoryButtons();
   fit();
@@ -1225,6 +1497,12 @@ function start(root) {
 }
 
 /* ── Helpers ─────────────────────────────────────────────────── */
+/* The show's school credit: logo is 'default' (the bundled seal), '' (none) or a picture's data URL. */
+function sanitizeCredit(c) {
+  const logo = c?.logo === '' || c?.logo === 'default' ? c.logo
+    : typeof c?.logo === 'string' && c.logo.length < 4e6 && /^data:image\/(png|jpeg|gif|webp);base64,[A-Za-z0-9+/=]+$/.test(c.logo) ? c.logo : 'default';
+  return { logo, knockout: c?.knockout !== false, line: typeof c?.line === 'string' ? c.line.slice(0, 120) : DEFAULT_CREDIT_LINE };
+}
 function escapeHtml(s) { return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 function uid(prefix) { return `${prefix}-${Math.random().toString(36).slice(2, 8)}`; }
 function shortName(n) { return String(n).replace(/\.[^.]+$/, '').slice(0, 24); }
