@@ -432,26 +432,81 @@ function treeLook(c, t, p, st) {
   }
 }
 
-function twinkleLights(c, t, p) {
-  c.fillStyle = '#000'; c.fillRect(0, 0, W, H);
-  const sets = { multi: ['255,70,70', '255,210,90', '90,170,255', '120,230,140', '230,120,255'], warm: ['255,214,150'], redgreen: ['255,60,60', '80,220,110'] };
-  const cols = sets[p.colors] || sets.multi;
-  const rows = Math.max(1, Math.round(p.rows));
-  for (let r = 0; r < rows; r++) {
-    const y0 = (r + 0.5) * H / rows - 30, sag = 50;
-    c.strokeStyle = '#12301a'; c.lineWidth = 2;
-    c.beginPath(); c.moveTo(-10, y0); c.quadraticCurveTo(W / 4, y0 + sag * 2, W / 2, y0); c.quadraticCurveTo(W * 3 / 4, y0 + sag * 2, W + 10, y0); c.stroke();
-    const n = 22;
-    for (let i = 0; i < n; i++) {
-      const u = i / n, half = u < 0.5 ? u * 2 : (u - 0.5) * 2, x = u * W + W / n / 2;
-      const y = y0 + 4 * half * (1 - half) * sag + 6;
-      const col = cols[(i + r) % cols.length];
-      // A slow chase: one wave of brightness travels along the string (well under one flash a second per bulb).
-      const on = 0.35 + 0.65 * (0.5 + 0.5 * Math.cos((u * 6 - t * p.speed) * TAU / 3));
-      glow(c, x, y, 26, `rgba(${col},A)`, 0.55 * on);
-      c.fillStyle = `rgba(${col},${0.4 + 0.6 * on})`;
-      c.beginPath(); c.ellipse(x, y + 6, 6, 10, 0, 0, TAU); c.fill();
-      c.fillStyle = '#1a2a1a'; c.fillRect(x - 3, y - 6, 6, 5);
+const lampColors = {
+  multi: ['224,57,43', '255,173,53', '54,151,225', '75,184,95', '210,95,162'],
+  warm: ['255,192,112'],
+  redgreen: ['224,57,43', '75,184,95'],
+};
+
+// Cache the cut-glass envelope, ridged socket and illuminated glass separately.
+// Only the light changes intensity; the hardware stays anchored to the cord.
+function christmasLamp(rgb) {
+  const glass = makeCanvas(160, 160), lit = makeCanvas(160, 160);
+  const g = glass.getContext('2d'), l = lit.getContext('2d');
+  for (const ctx of [g, l]) { ctx.scale(2, 2); ctx.translate(40, 26); }
+  const shell = ctx => {
+    ctx.beginPath(); ctx.moveTo(-3.6, 5);
+    ctx.bezierCurveTo(-8, 8, -7.5, 15, -4, 21);
+    ctx.quadraticCurveTo(-2, 25, 0, 26);
+    ctx.bezierCurveTo(3, 25, 8, 16, 7, 11);
+    ctx.quadraticCurveTo(6.8, 7, 3.5, 5); ctx.closePath();
+  };
+  const tint = g.createLinearGradient(-8, 0, 8, 0);
+  tint.addColorStop(0, '#332a23'); tint.addColorStop(0.36, 'rgb(' + rgb + ')');
+  tint.addColorStop(0.62, 'rgb(' + rgb + ')'); tint.addColorStop(1, '#49372d');
+  shell(g); g.fillStyle = tint; g.fill();
+  const socket = g.createLinearGradient(-5, 0, 5, 0);
+  socket.addColorStop(0, '#14201a'); socket.addColorStop(0.35, '#58634a'); socket.addColorStop(1, '#19251e');
+  g.fillStyle = socket; g.fillRect(-4.6, -1, 9.2, 7.8);
+  g.fillStyle = '#17241e'; g.fillRect(-5, 4.8, 10, 1.4);
+  for (let x = -3; x < 5; x += 2) g.fillRect(x, 0, 0.6, 4);
+  glow(l, 0, 14, 37, 'rgba(' + rgb + ',A)', 0.38);
+  glow(l, 0, 14, 16, 'rgba(' + rgb + ',A)', 0.65);
+  l.save(); shell(l); l.clip();
+  glow(l, 0, 14, 9, 'rgba(255,235,178,A)', 0.94);
+  l.strokeStyle = '#fff1ce'; l.lineWidth = 0.9;
+  l.beginPath(); l.moveTo(-2.2, 12); l.lineTo(-0.7, 15.5);
+  l.lineTo(0.8, 12.5); l.lineTo(2, 15); l.stroke();
+  l.restore();
+  g.strokeStyle = 'rgba(255,250,228,0.78)'; g.lineWidth = 1;
+  g.beginPath(); g.moveTo(-4.5, 9); g.quadraticCurveTo(-6, 12, -4.7, 15); g.stroke();
+  return { glass, lit };
+}
+
+function twinkleLights(c, t, p, st) {
+  c.clearRect(0, 0, W, H);
+  const colors = lampColors[p.colors] || lampColors.multi;
+  st.lamps ||= new Map();
+  const rows = Math.max(1, Math.min(4, Math.round(p.rows)));
+  const count = 16, speed = Number(p.speed);
+  const cycle = (t * speed / 6) % 1;
+  for (let row = 0; row < rows; row++) {
+    const top = p.placement === 'valance';
+    const band = (top ? H * 0.32 : H) / rows;
+    const sag = Math.min(band * 0.24, top ? 28 : 60);
+    const y0 = (top ? 8 : band * 0.42 - sag / 2) + row * band;
+    const strand = c.createLinearGradient(0, y0 - 2, 0, y0 + sag + 3);
+    strand.addColorStop(0, '#405342'); strand.addColorStop(1, '#20332b');
+    c.beginPath(); c.moveTo(0, y0);
+    for (let j = 0; j < 2; j++) c.quadraticCurveTo((j + 0.5) * W/2, y0 + 2*sag, (j + 1) * W/2, y0);
+    c.strokeStyle = '#132119'; c.lineWidth = 4; c.stroke();
+    c.strokeStyle = strand; c.lineWidth = 1.6; c.stroke();
+    // Draw neighboring bulbs too so their halos continue across adjacent flats.
+    for (let i = -1; i <= count; i++) {
+      const id = (i + count) % count, u = (i + 0.5) / count;
+      const local = 2*u - Math.floor(2*u);
+      const y = y0 + 4*sag*local*(1-local);
+      const seed = hash(id + 37*row + 1);
+      const color = colors[(id + row) % colors.length];
+      if (!st.lamps.has(color)) st.lamps.set(color, christmasLamp(color));
+      const lamp = st.lamps.get(color);
+      const wave = p.motion === 'chase' ? Math.cos(TAU*(id/count*2 - 2*cycle)) :
+        0.65*Math.sin(TAU*(cycle*(2 + id%3) + seed)) + 0.35*Math.sin(TAU*(cycle + seed*3));
+      const level = speed === 0 || p.motion === 'steady' ? 0.9 : 0.64 + 0.34*wave;
+      c.save(); c.translate(u*W, y); c.rotate((seed - 0.5)*0.30);
+      c.drawImage(lamp.glass, -40, -26, 80, 80);
+      c.globalAlpha = level; c.drawImage(lamp.lit, -40, -26, 80, 80);
+      c.restore();
     }
   }
 }
@@ -704,8 +759,10 @@ export const holidayLooks = {
   xmasLights: scene('Twinkle lights', G1, twinkleLights, [
     select('colors', 'Bulbs', [['multi', 'Multicolor'], ['warm', 'Warm white'], ['redgreen', 'Red and green']], 'multi'),
     range('rows', 'Strings', 1, 4, 1, 2),
-    range('speed', 'Chase speed', 0, 1.5, 0.05, 0.4),
-  ], { icon: '💡' }),
+    select('placement', 'Placement', [['spread', 'Across the surface'], ['valance', 'Along the top edge']], 'spread'),
+    select('motion', 'Lighting', [['twinkle', 'Gentle twinkle'], ['chase', 'Traveling chase'], ['steady', 'Steady glow']], 'twinkle'),
+    range('speed', 'Twinkle / chase speed', 0, 1.5, 0.05, 0.4),
+  ], { icon: '💡', fps: 30 }),
   nutTree: scene('Christmas tree (party)', G2, treeLook, [
     range('height', 'Tree size', 0.35, 1, 0.01, 0.6),
   ], { icon: '🎄' }),
