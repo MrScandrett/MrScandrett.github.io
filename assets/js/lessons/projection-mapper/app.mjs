@@ -88,6 +88,19 @@ function start(root) {
   const revs = new Map();       // surface id → geometry revision
   const undo = [], redo = [];
   const sources = new Map();
+  const shortGroup = (g) => {
+    if (g.startsWith('Holiday · ')) return g.includes('Nutcracker') ? 'Nutcracker' : "'Twas the Night";
+    return g.replace(/ · .*$/, '');
+  };
+  const groupOf = (src) => (src.media ? 'Your media' : KINDS[src.kind]?.group || 'Other');
+  // One colour per shelf, shared by the Source picker and the library headings
+  // (the composer menu's era colours, in spirit).
+  const GROUP_COLORS = [
+    [/^Lettering/, '#b77b1c'], [/Twas/, '#c4473f'], [/Nutcracker/, '#9067bb'], [/^Newsies/, '#8a6744'],
+    [/^Generators/, '#4184c4'], [/^Scenes/, '#24988a'], [/^Your media/, '#c65a81'],
+  ];
+  const groupColor = (g) => GROUP_COLORS.find(([re]) => re.test(g))?.[1] || '#7a7a80';
+  let srcMenu = null;          // open Source picker, if any
   let activeSource = null;      // library selection when nothing is selected
   let photo = null;             // { el, rev }
   const back = { canvas: document.createElement('canvas'), rev: 0, kind: 'set' };
@@ -367,7 +380,11 @@ function start(root) {
   window.addEventListener('resize', fit);
   document.addEventListener('creation-app-resize', fit);
   document.addEventListener('fullscreenchange', () => {
-    els.stageWrap.classList.toggle('is-output', document.fullscreenElement === els.stageWrap);
+    const out = document.fullscreenElement === els.stageWrap;
+    els.stageWrap.classList.toggle('is-output', out);
+    // Hand focus to GO: left on the Full-screen output button, Space would press that button
+    // again instead of running the next cue.
+    if (out) els.go.focus({ preventScroll: true });
     fit();
   });
 
@@ -699,6 +716,7 @@ function start(root) {
     return `<details class="pm-fold" data-fold="${id}" ${isOpen ? 'open' : ''}><summary>${title}</summary><div class="pm-fold-body">${body}</div></details>`;
   }
   function renderInspector() {
+    closeSourceMenu(false);
     const s = sel();
     const box = els.inspector;
     captureFoldState();
@@ -711,7 +729,13 @@ function start(root) {
     const pct = (v) => Math.round(v * 100);
     let html = field('Name', `<input data-k="name" maxlength="60" value="${escapeHtml(s.name)}">`);
     if (s.shape !== 'mask') {
-      html += field('Source', `<select data-k="source">${[...sources.values()].map((o) => `<option value="${o.id}" ${o.id === s.source ? 'selected' : ''}>${escapeHtml(o.label)}</option>`).join('')}${sources.has(s.source) ? '' : `<option selected value="${escapeHtml(s.source)}">Missing: ${escapeHtml(s.source)}</option>`}</select>`);
+      const cur = sources.get(s.source);
+      const curGroup = cur ? groupOf(cur) : 'Other';
+      html += `<div class="pm-field"><span id="pm-srcpick-label">Source</span><div class="pm-srcpick">
+        <input type="hidden" data-k="source" value="${escapeHtml(s.source)}">
+        <button type="button" class="pm-srcpick-btn" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="pm-srcpick-label pm-srcpick-cur" style="--grp:${groupColor(curGroup)}">
+          <span class="pm-srcpick-tag">${escapeHtml(shortGroup(curGroup))}</span><span id="pm-srcpick-cur" class="pm-srcpick-cur">${escapeHtml(cur ? cur.label : `Missing: ${s.source}`)}</span><span class="pm-srcpick-caret" aria-hidden="true">▾</span>
+        </button></div></div>`;
       html += field(`Opacity <output>${pct(s.opacity)}%</output>`, `<input type="range" data-k="opacity" min="0" max="1" step="0.01" value="${s.opacity}">`);
       html += field('Blend mode', `<select data-k="blend">${BLENDS.map((b) => `<option ${b === s.blend ? 'selected' : ''} value="${b}">${b[0].toUpperCase() + b.slice(1)}</option>`).join('')}</select>`);
       html += `<div class="pm-mini">Crop: ${pct(s.input.x)}%, ${pct(s.input.y)}% · ${pct(s.input.w)} × ${pct(s.input.h)}% <div class="pm-btns"><button type="button" data-do="edit-input">Crop input →</button><button type="button" data-do="full-input">Use whole source</button></div></div>`;
@@ -808,10 +832,144 @@ function start(root) {
 
   /* ── Right panel tabs + source filtering ────────────────────── */
   let srcCategory = 'all', srcQuery = '';
-  const shortGroup = (g) => {
-    if (g.startsWith('Holiday · ')) return g.includes('Nutcracker') ? 'Nutcracker' : "'Twas the Night";
-    return g.replace(/ · .*$/, '');
-  };
+
+  /* Source picker: a grouped, colour-coded list in place of a long native <select>. */
+  function closeSourceMenu(refocus = true) {
+    if (!srcMenu) return;
+    const { menu, btn } = srcMenu;
+    srcMenu = null;
+    menu.remove();
+    btn.setAttribute('aria-expanded', 'false');
+    document.removeEventListener('pointerdown', onMenuOutside, true);
+    window.removeEventListener('resize', onMenuResize);
+    document.removeEventListener('scroll', onMenuScroll, true);
+    if (refocus && btn.isConnected) btn.focus({ preventScroll: true });
+  }
+  function onMenuOutside(e) {
+    if (srcMenu && !srcMenu.menu.contains(e.target) && !srcMenu.btn.contains(e.target)) closeSourceMenu(false);
+  }
+  function onMenuResize() { closeSourceMenu(false); }
+  function onMenuScroll(e) { if (srcMenu && !srcMenu.menu.contains(e.target)) closeSourceMenu(false); }
+  function placeSourceMenu(menu, btn) {
+    const r = btn.getBoundingClientRect(), vh = window.innerHeight, gap = 4;
+    const below = vh - r.bottom - gap - 8, above = r.top - gap - 8;
+    const up = below < 260 && above > below;
+    menu.style.left = `${Math.max(8, Math.min(r.left, window.innerWidth - Math.max(r.width, 260) - 8))}px`;
+    menu.style.minWidth = `${Math.max(r.width, 260)}px`;
+    menu.style.maxHeight = `${Math.max(160, Math.min(up ? above : below, 560))}px`;
+    menu.style.top = up ? '' : `${r.bottom + gap}px`;
+    menu.style.bottom = up ? `${vh - r.top + gap}px` : '';
+  }
+  function openSourceMenu(btn) {
+    if (srcMenu) { closeSourceMenu(); return; }
+    const input = btn.parentElement.querySelector('[data-k="source"]');
+    const groups = new Map();
+    for (const src of sources.values()) {
+      const g = groupOf(src);
+      if (!groups.has(g)) groups.set(g, []);
+      groups.get(g).push(src);
+    }
+    const menu = document.createElement('div');
+    menu.className = 'pm-srcmenu';
+    menu.setAttribute('role', 'listbox');
+    menu.setAttribute('aria-label', 'Source');
+    menu.tabIndex = -1;
+    let n = 0;
+    for (const [g, list] of groups) {
+      const sec = document.createElement('div');
+      sec.setAttribute('role', 'group');
+      sec.style.setProperty('--grp', groupColor(g));
+      const head = document.createElement('div');
+      head.className = 'pm-srcmenu-head';
+      head.id = `pm-srcg-${n}`;
+      head.textContent = shortGroup(g);
+      head.title = g;
+      sec.setAttribute('aria-labelledby', head.id);
+      sec.append(head);
+      for (const src of list) {
+        const opt = document.createElement('div');
+        opt.className = 'pm-srcmenu-opt';
+        opt.id = `pm-srco-${n++}`;
+        opt.setAttribute('role', 'option');
+        opt.dataset.src = src.id;
+        opt.setAttribute('aria-selected', String(src.id === input.value));
+        const icon = KINDS[src.kind]?.icon;
+        opt.innerHTML = `<span class="pm-srcmenu-check" aria-hidden="true">✓</span><span class="pm-srcmenu-name">${escapeHtml(src.label)}</span>${icon ? `<span class="pm-srcmenu-icon" aria-hidden="true">${escapeHtml(icon)}</span>` : ''}`;
+        sec.append(opt);
+      }
+      menu.append(sec);
+    }
+    root.append(menu);
+    placeSourceMenu(menu, btn);
+    btn.setAttribute('aria-expanded', 'true');
+    srcMenu = { menu, btn, input, active: null, typed: '', typedAt: 0 };
+    const current = menu.querySelector('[aria-selected="true"]') || menu.querySelector('[role="option"]');
+    setActiveOption(current, 'center');
+    menu.focus({ preventScroll: true });
+    document.addEventListener('pointerdown', onMenuOutside, true);
+    window.addEventListener('resize', onMenuResize);
+    document.addEventListener('scroll', onMenuScroll, true);
+    menu.addEventListener('click', (e) => {
+      const opt = e.target.closest('[role="option"]');
+      if (opt) chooseSource(opt.dataset.src);
+    });
+    menu.addEventListener('pointermove', (e) => {
+      const opt = e.target.closest('[role="option"]');
+      if (opt && opt !== srcMenu?.active) setActiveOption(opt, null);
+    });
+    menu.addEventListener('keydown', onMenuKey);
+  }
+  function setActiveOption(opt, scroll = 'nearest') {
+    if (!srcMenu || !opt) return;
+    srcMenu.active?.classList.remove('is-active');
+    srcMenu.active = opt;
+    opt.classList.add('is-active');
+    srcMenu.menu.setAttribute('aria-activedescendant', opt.id);
+    if (scroll) opt.scrollIntoView({ block: scroll });
+  }
+  function onMenuKey(e) {
+    if (!srcMenu) return;
+    const opts = [...srcMenu.menu.querySelectorAll('[role="option"]')];
+    const i = opts.indexOf(srcMenu.active);
+    const step = { ArrowDown: 1, ArrowUp: -1, PageDown: 8, PageUp: -8 }[e.key];
+    if (step) { setActiveOption(opts[Math.max(0, Math.min(opts.length - 1, i + step))]); e.preventDefault(); }
+    else if (e.key === 'Home' || e.key === 'End') { setActiveOption(opts[e.key === 'Home' ? 0 : opts.length - 1]); e.preventDefault(); }
+    else if (e.key === 'Enter' || e.key === ' ') { if (srcMenu.active) chooseSource(srcMenu.active.dataset.src); e.preventDefault(); }
+    else if (e.key === 'Escape') { closeSourceMenu(); e.preventDefault(); }
+    else if (e.key === 'Tab') closeSourceMenu();
+    else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      // Type-ahead, as a native select does
+      const now = performance.now();
+      srcMenu.typed = (now - srcMenu.typedAt < 700 ? srcMenu.typed : '') + e.key.toLowerCase();
+      srcMenu.typedAt = now;
+      const order = [...opts.slice(i + 1), ...opts.slice(0, i + 1)];
+      const hit = (srcMenu.typed.length > 1 ? [srcMenu.active, ...order] : order)
+        .find((o) => o?.querySelector('.pm-srcmenu-name').textContent.toLowerCase().replace(/^['‘’]/, '').startsWith(srcMenu.typed));
+      if (hit) setActiveOption(hit);
+      e.preventDefault();
+    }
+    e.stopPropagation(); // keep Space/B/H/T shortcuts away from the show while picking
+  }
+  function chooseSource(id) {
+    if (!srcMenu) return;
+    const { input } = srcMenu;
+    closeSourceMenu(false);
+    if (input.value !== id) {
+      input.value = id;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    renderInspector();
+    els.inspector.querySelector('.pm-srcpick-btn')?.focus({ preventScroll: true });
+  }
+  els.inspector.addEventListener('click', (e) => {
+    const btn = e.target.closest('.pm-srcpick-btn');
+    if (btn) openSourceMenu(btn);
+  });
+  els.inspector.addEventListener('keydown', (e) => {
+    const btn = e.target.closest('.pm-srcpick-btn');
+    if (btn && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) { e.preventDefault(); openSourceMenu(btn); }
+  });
   function selectRightTab(name) {
     root.querySelectorAll('[data-rtab]').forEach((btn) => {
       const on = btn.dataset.rtab === name;
@@ -860,6 +1018,7 @@ function start(root) {
       const sec = document.createElement('div');
       sec.className = 'pm-libgroup';
       sec.dataset.group = name;
+      sec.style.setProperty('--grp', groupColor(name));
       sec.innerHTML = `<h4>${escapeHtml(name)}</h4>`;
       const grid = document.createElement('div');
       grid.className = 'pm-libgrid';
@@ -1079,6 +1238,23 @@ function start(root) {
     status(`GO: Q${cue.number} ${cue.name}${cue.fade ? ` (${cue.fade} s fade)` : ''}.`);
     changed(true);
   }
+  // Swap a cue with its neighbour. Live and standby follow the cues they point at, and
+  // the numbers stay as typed (renumber by hand, as a stage manager would).
+  function moveCue(i, step) {
+    const j = i + step;
+    if (j < 0 || j >= show.cues.length) return;
+    remember();
+    [show.cues[i], show.cues[j]] = [show.cues[j], show.cues[i]];
+    const follow = (k) => (k === i ? j : k === j ? i : k);
+    liveCue = follow(liveCue); standby = follow(standby);
+    const c = show.cues[j];
+    changed(true);
+    status(`Moved Q${c.number} ${step < 0 ? 'up' : 'down'}. Its number stays ${c.number}; renumber it if the order should read in sequence.`);
+    const row = els.cues.children[j];
+    const btn = row?.querySelector(step < 0 ? '.pm-cue-up' : '.pm-cue-down');
+    (btn && !btn.disabled ? btn : row?.querySelector(step < 0 ? '.pm-cue-down' : '.pm-cue-up'))?.focus();
+  }
+
   function renderCues() {
     const list = els.cues;
     list.innerHTML = '';
@@ -1095,10 +1271,13 @@ function start(root) {
         <label class="pm-cue-fade" title="Fade time in seconds"><input type="number" min="0" max="60" step="0.5" aria-label="Fade seconds" value="${c.fade}">s</label>
         <button type="button" class="pm-cue-go" title="Jump to this cue now">GO</button>
         <button type="button" class="pm-cue-update" title="Save the current look into this cue">Update</button>
+        <span class="pm-cue-move"><button type="button" class="pm-cue-up" title="Move this cue earlier" aria-label="Move cue ${escapeHtml(c.number)} up"${i === 0 ? ' disabled' : ''}>▲</button><button type="button" class="pm-cue-down" title="Move this cue later" aria-label="Move cue ${escapeHtml(c.number)} down"${i === show.cues.length - 1 ? ' disabled' : ''}>▼</button></span>
         <button type="button" class="pm-cue-del" aria-label="Delete cue ${escapeHtml(c.number)}">✕</button>`;
       li.querySelector('.pm-cue-pick').addEventListener('click', () => { standby = i; renderCues(); });
       li.querySelector('.pm-cue-go').addEventListener('click', () => go(i));
       li.querySelector('.pm-cue-update').addEventListener('click', () => { remember(); c.states = captureLook(); status(`Updated Q${c.number} with the current look.`); changed(); });
+      li.querySelector('.pm-cue-up').addEventListener('click', () => moveCue(i, -1));
+      li.querySelector('.pm-cue-down').addEventListener('click', () => moveCue(i, 1));
       li.querySelector('.pm-cue-del').addEventListener('click', () => {
         remember(); show.cues.splice(i, 1);
         if (liveCue >= i) liveCue--;
@@ -1149,6 +1328,9 @@ function start(root) {
     };
     win.requestAnimationFrame(loop);
     syncProjButton();
+    // Focus GO, not the button that now reads "Close projector window": Space is GO, and on
+    // that button it would shut the projector mid-show.
+    els.go.focus({ preventScroll: true });
     status('Projector window open. Move it to the projector’s screen and double-click it for full screen.');
   }
   function syncProjButton() {
