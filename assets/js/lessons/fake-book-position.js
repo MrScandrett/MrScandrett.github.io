@@ -53,28 +53,33 @@
     var c0 = Math.max(1, Math.min.apply(null, cols.concat([base]))), c1 = Math.max.apply(null, cols.concat([c0 + (inst === 'violin' ? 6 : 3)]));
     var from = bar.from;
     var fromIn = from && (from.c === 0 || (from.c >= c0 && from.c <= c1));
-    var ncols = c1 - c0 + 1, pad = 0.8 * S, openW = 3.6 * S, labelH = 2.6 * S;
+    // L sizes what runs across the bar (margins, string names, the label): it follows S, but a narrow
+    // bar (a pickup) scales it down so the board keeps most of the width.
+    var L = Math.min(S, w / 14);
+    var ncols = c1 - c0 + 1, pad = 0.8 * L, openW = 3.6 * L, labelH = 2.6 * S;
     var gx = x + pad + openW, gw = w - 2 * pad - openW, cw = gw / ncols;
     var top = y + labelH + 0.6 * S, bot = y + h - 2.4 * S, step = (bot - top) / (nS - 1);
-    var xOf = function (c) { return c === 0 ? gx - 1.1 * S : gx + (c - c0 + 0.5) * cw; };
+    var xOf = function (c) { return c === 0 ? gx - 1.1 * L : gx + (c - c0 + 0.5) * cw; };
     var yOf = function (s) { return bot - s * step; };               // lowest string at the bottom
     var r = Math.min(0.95 * S, cw * 0.44, step * 0.44), fs = r * 1.25;
     // label: where the hand is, and where it travels to
     var label = bar.positions.length > 1 ? posName(inst, bar.positions[0]) + ' → ' + posName(inst, bar.positions[bar.positions.length - 1]) : posName(inst, bar.positions[0]);
     var shifted = spots[0].shift || bar.positions.length > 1;
-    g.push('<text class="fb-pos-label' + (shifted ? ' is-shift' : '') + '" x="' + (x + pad).toFixed(1) + '" y="' + (y + 1.4 * S).toFixed(1) + '" font-size="' + (1.15 * S).toFixed(1) + '">' +
+    g.push('<text class="fb-pos-label' + (shifted ? ' is-shift' : '') + '" x="' + (x + pad).toFixed(1) + '" y="' + (y + 1.4 * S).toFixed(1) + '" font-size="' + (1.15 * L).toFixed(1) + '">' +
       esc(inst === 'violin' ? label + ' pos.' : (label === 'open' ? 'open pos.' : 'pos. ' + label)) + (spots[0].shift ? ' ⇢ shift' : '') + '</text>');
     g.push('<title>' + esc((inst === 'violin' ? 'Violin' : 'Guitar') + ', position ' + label + '. ' + spots.map(function (n) { return NAMES[inst][n.s] + ' string: ' + (n.c === 0 ? 'open' : 'finger ' + n.finger + (n.place ? ' ' + n.place : '') + ', ' + (inst === 'guitar' ? 'fret ' : 'semitone ') + n.c); }).join('; ')) + '</title>');
     var boardTop = top - 0.65 * S, boardH = bot - top + 1.3 * S;
     g.push('<rect class="fb-pos-board" x="' + gx.toFixed(1) + '" y="' + boardTop.toFixed(1) + '" width="' + gw.toFixed(1) + '" height="' + boardH.toFixed(1) + '" rx="' + (0.45 * S).toFixed(1) + '"/>');
     // Guitar fret wires are physical; violin guides are schematic pitch references.
+    // Column numbers thin out (every 2nd, 3rd…) when a narrow bar has no room for them all.
+    var numFs = 0.9 * S, numEvery = Math.max(1, Math.ceil(numFs * 1.3 / cw));
     for (var k = 0; k < ncols; k++) {
       g.push('<rect class="fb-pos-col' + (k % 2 ? ' is-odd' : '') + '" x="' + (gx + k * cw).toFixed(1) + '" y="' + boardTop.toFixed(1) + '" width="' + cw.toFixed(1) + '" height="' + boardH.toFixed(1) + '"/>');
-      g.push('<text class="fb-pos-colnum" x="' + (gx + (k + 0.5) * cw).toFixed(1) + '" y="' + (y + h - 0.25 * S).toFixed(1) + '" font-size="' + (0.9 * S).toFixed(1) + '">' + (c0 + k) + '</text>');
+      if ((c0 + k) % numEvery === 0 || numEvery === 1) g.push('<text class="fb-pos-colnum" x="' + (gx + (k + 0.5) * cw).toFixed(1) + '" y="' + (y + h - 0.25 * S).toFixed(1) + '" font-size="' + (0.9 * S).toFixed(1) + '">' + (c0 + k) + '</text>');
       if (k > 0 || c0 > 1) g.push('<line class="fb-pos-guide" x1="' + (gx + k * cw).toFixed(1) + '" x2="' + (gx + k * cw).toFixed(1) + '" y1="' + boardTop.toFixed(1) + '" y2="' + (boardTop + boardH).toFixed(1) + '"/>');
     }
     for (var s = 0; s < nS; s++) {
-      g.push('<text class="fb-pos-stringname" x="' + (x + pad + 0.7 * S).toFixed(1) + '" y="' + yOf(s).toFixed(1) + '" font-size="' + (1.05 * S).toFixed(1) + '">' + NAMES[inst][s] + '</text>');
+      g.push('<text class="fb-pos-stringname" x="' + (x + pad + 0.7 * L).toFixed(1) + '" y="' + yOf(s).toFixed(1) + '" font-size="' + (1.05 * L).toFixed(1) + '">' + NAMES[inst][s] + '</text>');
       g.push('<line class="fb-pos-string" x1="' + gx.toFixed(1) + '" y1="' + yOf(s).toFixed(1) + '" x2="' + (gx + gw).toFixed(1) + '" y2="' + yOf(s).toFixed(1) + '" stroke-width="' + (0.07 * S * (1 + (nS - 1 - s) * 0.18)).toFixed(2) + '"/>');
     }
     if (c0 === 1) g.push('<line class="fb-pos-nut" x1="' + gx.toFixed(1) + '" y1="' + boardTop.toFixed(1) + '" x2="' + gx.toFixed(1) + '" y2="' + (boardTop + boardH).toFixed(1) + '"/>');

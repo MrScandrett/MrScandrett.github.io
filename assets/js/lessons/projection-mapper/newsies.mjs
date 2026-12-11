@@ -1,4 +1,8 @@
 /* Scenic drops drawn in a common 1024 × 576 design space. */
+import { paintRooftopSky, rooftopLighting } from './rooftop-sky.mjs';
+import { makeCanvas } from './lettering.mjs';
+import { newsiesPaperLook } from './newsies-paper.mjs';
+
 function look(label, paint, params = []) {
   return {
     label, group: 'Newsies Jr. · New York, 1899', still: true, params,
@@ -22,14 +26,34 @@ function sky(c, top, bottom) {
 let rooftopPlate;
 const TAU = Math.PI * 2;
 
-function rooftops(c, w, h, t, p) {
+function rooftops(c, w, h, t, p, st) {
   if (!rooftopPlate) {
     rooftopPlate = new Image();
-    rooftopPlate.src = new URL('../../../images/projection-scenes/brooklyn-rooftops-dawn.webp', import.meta.url);
+    rooftopPlate.src = new URL('../../../images/projection-scenes/brooklyn-rooftops-foreground.webp', import.meta.url);
   }
   c.save(); c.scale(w / 1024, h / 576);
-  if (rooftopPlate.complete && rooftopPlate.naturalWidth) c.drawImage(rooftopPlate, 0, 0, 1024, 576);
-  else sky(c, '#535b7a', '#ffdda3');
+  const hour = Math.max(0, Math.min(24, Number(p.hour ?? 6))) % 24;
+  const ready = rooftopPlate.complete && rooftopPlate.naturalWidth > 0;
+  const daylight = Math.max(0, Math.min(1, (rooftopLighting(hour).altitude + 0.2)*1.8));
+  if (st.hour !== hour || st.ready !== ready) {
+    st.back ||= makeCanvas(1024,576);
+    const back = st.back.getContext('2d');
+    paintRooftopSky(back,hour);
+    if (ready) {
+      st.city ||= makeCanvas(1024,576);
+      const city=st.city.getContext('2d');
+      city.clearRect(0,0,1024,576);
+      city.drawImage(rooftopPlate,0,0,1024,576);
+      // Grade only the masonry, keeping the alpha of the bridge cables.
+      city.globalCompositeOperation='source-atop';
+      city.fillStyle='rgba(10,18,39,'+((1-daylight)*0.77)+')';city.fillRect(0,0,1024,576);
+      city.globalCompositeOperation='source-over';
+      back.drawImage(st.city,0,0);
+    }
+    st.hour=hour; st.ready=ready;
+  }
+  c.drawImage(st.back,0,0);
+  c.globalAlpha=0.32+0.68*daylight;
   const phase = (t % 72) / 72, wind = Number(p.breeze);
   // Each plume starts at its chimney cap and dissolves before wrapping.
   for (const [x,y,size] of [[200,312,1],[902,347,0.83],[53,476,1.16]]) {
@@ -95,32 +119,18 @@ function bridge(c) {
   c.fillRect(0, 349, 1024, 13);
 }
 
-function frontPage(c, p) {
-  c.fillStyle = '#decda8'; c.fillRect(0, 0, 1024, 576);
-  c.fillStyle = '#342e28'; c.textAlign = 'center';
-  c.font = 'bold 64px Georgia, serif'; c.fillText('The Evening Bulletin', 512, 80);
-  c.font = '20px Georgia, serif'; c.fillText('NEW YORK CITY     •     JULY 1899', 512, 117);
-  c.fillRect(32, 128, 960, 4);
-  c.font = 'bold 78px Georgia, serif'; c.fillText(p.headline, 512, 220, 952);
-  c.fillRect(32, 239, 960, 2);
-  for (let col = 0; col < 5; col++) {
-    const x = 34 + col * 194;
-    for (let row = 0; row < 35; row++) {
-      c.fillRect(x, 262 + row * 9, 174 - (row % 7 === 6 ? 55 : (col + row) % 11), 3);
-    }
-  }
-}
-
 export const newsiesLooks = {
   newsiesRoof: {
     ...look('Tenement rooftops at dawn', rooftops, [
+      { key: 'hour', label: 'Time of day', type: 'range', min: 0, max: 24, step: 0.25, def: 6, format: value => {
+        const minutes = Math.round(Number(value)*60) % 1440;
+        return (Math.floor(minutes/60)%12 || 12) + ':' + String(minutes%60).padStart(2,'0') + (minutes<720?' AM':' PM');
+      } },
       { key: 'breeze', label: 'Clothesline breeze', type: 'range', min: 0, max: 1, step: 0.05, def: 0.65 },
       { key: 'smoke', label: 'Chimney smoke', type: 'range', min: 0, max: 1, step: 0.05, def: 0.75 },
     ]),
     still: false, fps: 24, draw: rooftops,
   },
   newsiesBridge: look('Brooklyn Bridge at dusk', bridge),
-  newsiesPaper: look('Strike edition front page', frontPage, [
-    { key: 'headline', label: 'Headline', type: 'text', def: 'NEWSBOYS ON STRIKE' },
-  ]),
+  newsiesPaper: newsiesPaperLook,
 };

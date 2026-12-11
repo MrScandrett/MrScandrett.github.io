@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 400" font-family="system-ui, -apple-system, Segoe UI, sans-serif">
+  <title>Three ways to wire 8 ohm speakers to one amplifier channel</title>
+  <defs>
+    <g id="spk">
+      <rect x="0" y="0" width="64" height="84" rx="5" fill="#1b2230" stroke="#9aa6b8" stroke-width="2"/>
+      <circle cx="32" cy="50" r="20" fill="#0b0f17" stroke="#5b6678" stroke-width="2"/>
+      <circle cx="32" cy="50" r="7" fill="#2a3242"/>
+      <text x="32" y="18" font-size="14" font-weight="800" fill="#f0b448" text-anchor="middle">8 Ω</text>
+    </g>
+    <g id="amp">
+      <rect x="0" y="0" width="74" height="70" rx="4" fill="#141b28" stroke="#9aa6b8" stroke-width="2"/>
+      <text x="37" y="30" font-size="15" font-weight="800" fill="#dce2ea" text-anchor="middle">AMP</text>
+      <circle cx="74" cy="18" r="5" fill="#e2574c"/>
+      <circle cx="74" cy="52" r="5" fill="#c9d1de"/>
+    </g>
+  </defs>
+  <rect width="960" height="400" fill="#0a0f19"/>
+
+  <!-- Parallel -->
+  <g transform="translate(20 0)">
+    <text x="140" y="36" font-size="20" font-weight="800" fill="#dce2ea" text-anchor="middle">Parallel (daisy-chain)</text>
+    <use href="#amp" x="0" y="110"/>
+    <use href="#spk" x="120" y="100"/>
+    <use href="#spk" x="220" y="100"/>
+    <g fill="none" stroke-width="3">
+      <path d="M74 128 H126 M126 128 V118 M126 92 H226 V118" stroke="#e2574c"/>
+      <path d="M74 162 H110 V172 H126 M110 196 H210 V172 H226" stroke="#c9d1de"/>
+      <path d="M126 92 V118" stroke="#e2574c"/>
+      <path d="M110 172 V196" stroke="#c9d1de"/>
+    </g>
+    <circle cx="126" cy="118" r="4" fill="#e2574c"/><circle cx="226" cy="118" r="4" fill="#e2574c"/>
+    <circle cx="126" cy="172" r="4" fill="#c9d1de"/><circle cx="226" cy="172" r="4" fill="#c9d1de"/>
+    <text x="140" y="250" font-size="17" fill="#dce2ea" text-anchor="middle">8 Ω ÷ 2 = <tspan font-weight="800" fill="#f0b448">4 Ω</tspan></text>
+    <text x="140" y="276" font-size="14" fill="#8d99ab" text-anchor="middle">More boxes → lower load → more current</text>
+    <text x="140" y="300" font-size="14" fill="#8d99ab" text-anchor="middle">Z = Z₁ ÷ n</text>
+  </g>
+
+  <!-- Series -->
+  <g transform="translate(340 0)">
+    <text x="140" y="36" font-size="20" font-weight="800" fill="#dce2ea" text-anchor="middle">Series</text>
+    <use href="#amp" x="0" y="110"/>
+    <use href="#spk" x="120" y="100"/>
+    <use href="#spk" x="220" y="100"/>
+    <g fill="none" stroke-width="3">
+      <path d="M74 128 H126 V118" stroke="#e2574c"/>
+      <path d="M126 172 V194 H200 V108 H226 V118" stroke="#c9d1de"/>
+      <path d="M226 172 V214 H90 V162 H74" stroke="#c9d1de"/>
+    </g>
+    <circle cx="126" cy="118" r="4" fill="#e2574c"/><circle cx="226" cy="118" r="4" fill="#e2574c"/>
+    <circle cx="126" cy="172" r="4" fill="#c9d1de"/><circle cx="226" cy="172" r="4" fill="#c9d1de"/>
+    <text x="140" y="250" font-size="17" fill="#dce2ea" text-anchor="middle">8 Ω + 8 Ω = <tspan font-weight="800" fill="#f0b448">16 Ω</tspan></text>
+    <text x="140" y="276" font-size="14" fill="#8d99ab" text-anchor="middle">Safe for any amp, but quieter</text>
+    <text x="140" y="300" font-size="14" fill="#8d99ab" text-anchor="middle">Z = Z₁ × n</text>
+  </g>
+
+  <!-- Series-parallel -->
+  <g transform="translate(640 0)">
+    <text x="150" y="36" font-size="20" font-weight="800" fill="#dce2ea" text-anchor="middle">Series-parallel</text>
+    <use href="#amp" x="0" y="150"/>
+    <g transform="scale(0.8)">
+      <use href="#spk" x="140" y="70"/><use href="#spk" x="250" y="70"/>
+      <use href="#spk" x="140" y="230"/><use href="#spk" x="250" y="230"/>
+    </g>
+    <g fill="none" stroke-width="2.6">
+      <path d="M74 168 H96 V64 H117 V70" stroke="#e2574c"/>
+      <path d="M96 168 V192 H117 V198" stroke="#e2574c"/>
+      <path d="M117 114 V124 H190 V64 H205 V70" stroke="#c9d1de"/>
+      <path d="M117 242 V256 H190 V192 H205 V198" stroke="#c9d1de"/>
+      <path d="M205 114 V130 H270 V290 H84 V202 H74" stroke="#c9d1de"/>
+      <path d="M205 242 V262 H270" stroke="#c9d1de"/>
+    </g>
+    <g>
+      <circle cx="117" cy="70" r="3.5" fill="#e2574c"/><circle cx="205" cy="70" r="3.5" fill="#e2574c"/>
+      <circle cx="117" cy="198" r="3.5" fill="#e2574c"/><circle cx="205" cy="198" r="3.5" fill="#e2574c"/>
+      <circle cx="117" cy="114" r="3.5" fill="#c9d1de"/><circle cx="205" cy="114" r="3.5" fill="#c9d1de"/>
+      <circle cx="117" cy="242" r="3.5" fill="#c9d1de"/><circle cx="205" cy="242" r="3.5" fill="#c9d1de"/>
+    </g>
+    <text x="150" y="330" font-size="17" fill="#dce2ea" text-anchor="middle">(8 + 8) ÷ 2 = <tspan font-weight="800" fill="#f0b448">8 Ω</tspan></text>
+    <text x="150" y="356" font-size="14" fill="#8d99ab" text-anchor="middle">Four boxes, and the amp still sees 8 Ω</text>
+  </g>
+
+  <text x="480" y="388" font-size="13" fill="#8d99ab" text-anchor="middle">Red = + terminal, white = − terminal. Each box is drawn with + at the top left and − at the bottom left.</text>
+</svg>

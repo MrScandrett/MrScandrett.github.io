@@ -274,6 +274,7 @@ test('sheet engraving renders lyrics on the beat with hyphens, extenders, verse 
 
   ctx.shapesRowOn = () => false;
   ctx.sizeMeasureDiagrams = () => {};
+  ctx.diagramScale = () => 1;
   ctx.afterTabRender = () => {};
   ctx.chordSel = 0;
   ctx.sheetChordLabels = (c) => ({ main: ctx.chordName(c), fn: '' });

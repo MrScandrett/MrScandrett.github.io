@@ -27,6 +27,12 @@
     if (typeof module !== 'undefined' && module.exports) { try { return require('./fake-book-harmony.js'); } catch (e) { return null; } }
     return root.FakeBookHarmony || null;
   }
+  // Loudness of each dynamic as a multiple of forte; accents (sf, fz…) lift only the notes they sit on.
+  var DYN_LEVEL = { pppppp: { level: 0.25 }, ppppp: { level: 0.28 }, pppp: { level: 0.32 }, ppp: { level: 0.38 }, pp: { level: 0.48 }, p: { level: 0.6 },
+    mp: { level: 0.72 }, mf: { level: 0.85 }, f: { level: 1 }, ff: { level: 1.15 }, fff: { level: 1.28 }, ffff: { level: 1.36 }, fffff: { level: 1.42 }, ffffff: { level: 1.48 },
+    fp: { level: 0.6 }, pf: { level: 1 }, n: { level: 0.25 },
+    sf: { level: 1.25, accent: true }, sfz: { level: 1.25, accent: true }, sffz: { level: 1.35, accent: true }, fz: { level: 1.25, accent: true },
+    rf: { level: 1.2, accent: true }, rfz: { level: 1.2, accent: true }, sfp: { level: 1.25, accent: true }, sfpp: { level: 1.25, accent: true }, sfzp: { level: 1.25, accent: true } };
   var U = 12;                       // timeline units per quarter note (sixteenths and triplet eighths both land on it)
   function mod(n, m) { return ((n % m) + m) % m; }
 
@@ -225,8 +231,8 @@
     var staves = {};                 // staff number → { clef: 'G'|'F'|'TAB'|…, lines, tuning: [{line, midi}], capo }
     var staffInfo = function (n) { return staves[n] || (staves[n] = { clef: null, lines: 5, tuning: [], capo: 0 }); };
     kids(part, 'measure').forEach(function (m, mi) {
-      var cur = 0, maxT = 0, lastOnset = 0, notes = [], harms = [];
-      var info = { number: m.attrs.number || String(mi + 1), implicit: m.attrs.implicit === 'yes', notes: notes, harms: harms,
+      var cur = 0, maxT = 0, lastOnset = 0, notes = [], harms = [], graces = [], dyns = [];
+      var info = { number: m.attrs.number || String(mi + 1), implicit: m.attrs.implicit === 'yes', notes: notes, harms: harms, graces: graces, dyns: dyns,
         repeatStart: false, repeatEnd: false, times: 2, endings: null, segno: false, coda: false, tocoda: false, fine: false, dacapo: false, dalsegno: false };
       if (endingOpen) info.endings = endingOpen;
       var soundAttrs = function (s) {
@@ -276,6 +282,11 @@
           if (tok) harms.push({ t: cur + num(c, 'offset', 0) / divisions, tok: tok });
         } else if (c.name === 'direction') {
           kids(c, 'direction-type').forEach(function (dt) {
+            // Dynamics (mf, p, sfz…): where they fall, so playback can follow them and the sheet can print them.
+            kids(dt, 'dynamics').forEach(function (d) {
+              var mark = d.children.map(function (x) { return x.name === 'other-dynamics' ? x.text.trim() : x.name; }).filter(Boolean)[0];
+              if (mark) dyns.push({ t: cur + num(c, 'offset', 0) / divisions, mark: mark, staff: txt(c, 'staff') || '1' });
+            });
             var rehearsal = kids(dt, 'rehearsal').map(function (r) { return r.text.trim(); }).filter(Boolean).join(' · ');
             if (rehearsal) info.section = info.section ? info.section + ' · ' + rehearsal : rehearsal;
             if (kid(dt, 'segno')) info.segno = true;
@@ -310,7 +321,17 @@
           }
           soundAttrs(kid(c, 'sound'));
         } else if (c.name === 'note') {
-          if (kid(c, 'grace')) return;
+          var grace = kid(c, 'grace');
+          if (grace) {
+            // A grace note takes no time: it belongs just before the next note in its voice.
+            var gp = kid(c, 'pitch'), gt = kid(kid(c, 'notations'), 'technical');
+            if (gp && !kid(c, 'cue')) {
+              var gs = transposeSpelled(txt(gp, 'step'), num(gp, 'alter', 0), num(gp, 'octave', 4), transpose);
+              graces.push({ t: cur, midi: gs.midi, step: gs.step, alter: Math.round(gs.alter), octave: gs.octave, voice: txt(c, 'voice') || '1', staff: txt(c, 'staff') || '1', chord: !!kid(c, 'chord'),
+                slash: grace.attrs.slash === 'yes', string: gt && kid(gt, 'string') ? num(gt, 'string', 0) : 0, fret: gt && kid(gt, 'fret') ? num(gt, 'fret', 0) : null });
+            }
+            return;
+          }
           var dur = num(c, 'duration', 0) / divisions, isChord = !!kid(c, 'chord');
           var onset = isChord ? lastOnset : cur;
           if (!isChord) { lastOnset = cur; cur += dur; maxT = Math.max(maxT, cur); }
@@ -329,8 +350,13 @@
           if (kid(c, 'unpitched')) ev.pitched = false;
           var tech = kid(kid(c, 'notations'), 'technical');
           if (tech && kid(tech, 'fret') && kid(tech, 'string')) { ev.string = num(tech, 'string', 0); ev.fret = num(tech, 'fret', 0); }
+          // Strum and pick direction (⊓ down-bow, V up-bow) and rolled chords (arpeggiate up = low note first).
+          if (tech && kid(tech, 'down-bow')) ev.stroke = 'down';
+          else if (tech && kid(tech, 'up-bow')) ev.stroke = 'up';
           var lyr = null;
           var notations = kid(c, 'notations');
+          var arp = notations && kid(notations, 'arpeggiate');
+          if (arp) ev.roll = arp.attrs.direction === 'down' ? 'down' : 'up';
           var slurs = notations ? kids(notations, 'slur') : [];
           ev.slurStart = slurs.some(function (s) { return s.attrs.type === 'start'; });
           ev.slurStop = slurs.some(function (s) { return s.attrs.type === 'stop'; });
@@ -762,7 +788,7 @@
       var melodyBars = buildMelody(events, pickupU, barU, tokEvents);
       var nBars = melodyBars.length - (pickupU ? 1 : 0);
       if (!scoreMode && nBars > MAX_BARS) throw new Error('That song plays out to ' + nBars + ' bars; the fake book holds up to ' + MAX_BARS + '.');
-      var scoreBars = [], scoreParts = [], scoreNotes = [], scoreTime = -(pickup || 0);
+      var scoreBars = [], scoreParts = [], scoreNotes = [], scoreGraces = [], scoreDynamics = [], scoreTime = -(pickup || 0);
       if (scoreMode) {
         melodyBars = []; tokEvents = []; var scoreChords = [];
         var carryScore = carryIn || null;
@@ -795,17 +821,50 @@
         nBars = order.length - (pickupU ? 1 : 0);
         if (nBars > MAX_BARS) throw new Error('That score exceeds the ' + MAX_BARS + '-bar import limit.');
         all.forEach(function (Rp, pi) {
-          var lanes = {}, pending = {};
+          var lanes = {}, pending = {}, dynLine = [];
+          var skipStaff = function (st) { return isTab(Rp, st) && Object.keys(Rp.staves).some(function (x) { return !isTab(Rp, x); }); };
+          // Dynamics in force through the part, in score time (any staff of the part).
           order.forEach(function (mi, k) {
             var m = Rp.measures[mi]; if (!m) return;
+            (m.dyns || []).forEach(function (d) { dynLine.push({ start: starts[k] + d.t - (pickup || 0), mark: d.mark }); });
+          });
+          dynLine.sort(function (a, b) { return a.start - b.start; });
+          if (Rp === R) scoreDynamics = dynLine.filter(function (d) { return DYN_LEVEL[d.mark]; });
+          var levelAt = function (start) {
+            var lv = null;
+            dynLine.forEach(function (d) {
+              var v = DYN_LEVEL[d.mark];
+              if (!v || d.start > start + 1e-6) return;
+              if (v.accent) { if (Math.abs(d.start - start) < 1e-6) lv = (lv || 1) * v.level; }
+              else lv = v.level;
+            });
+            return lv;
+          };
+          order.forEach(function (mi, k) {
+            var m = Rp.measures[mi]; if (!m) return;
+            // Guitar Pro writes the stroke once per beat: every note struck at that moment shares it.
+            var marks = {};
             m.notes.forEach(function (n) {
-              if (!n.pitched || (isTab(Rp, n.staff) && Object.keys(Rp.staves).some(function (st) { return !isTab(Rp, st); }))) return;
+              var mk = n.staff + ':' + n.voice + ':' + n.t.toFixed(4), o = marks[mk] || (marks[mk] = {});
+              if (n.stroke) o.stroke = n.stroke;
+              if (n.roll) o.roll = n.roll;
+            });
+            m.notes.forEach(function (n) {
+              if (!n.pitched || skipStaff(n.staff)) return;
               var id = parts[pi].attrs.id + ':' + n.staff + ':' + n.voice;
               if (!lanes[id]) { lanes[id] = true; scoreParts.push({ id: id, label: (partNames[parts[pi].attrs.id] || 'Part ' + (pi + 1)) + ' · staff ' + n.staff + ', voice ' + n.voice }); }
               var start = starts[k] + n.t - (pickup || 0), key = id + ':' + n.midi, prev = pending[key];
               if (n.tieStop && prev && Math.abs(prev.start + prev.dur - start) < 1e-6) { prev.dur += n.dur; if (!n.tieStart) delete pending[key]; return; }
-              var ev = { part: id, start: start, dur: n.dur, midi: n.midi };
+              var ev = { part: id, start: start, dur: n.dur, midi: n.midi }, mark = marks[n.staff + ':' + n.voice + ':' + n.t.toFixed(4)];
+              if (mark.stroke) ev.stroke = mark.stroke;
+              if (mark.roll) ev.roll = mark.roll;
+              var vel = levelAt(start);
+              if (vel) ev.vel = +vel.toFixed(3);
               scoreNotes.push(ev); if (n.tieStart) pending[key] = ev; else delete pending[key];
+            });
+            (m.graces || []).forEach(function (g) {
+              if (skipStaff(g.staff)) return;
+              scoreGraces.push({ part: parts[pi].attrs.id + ':' + g.staff + ':' + g.voice, start: starts[k] + g.t - (pickup || 0), midi: g.midi, slash: g.slash });
             });
           });
         });
@@ -950,9 +1009,10 @@
       var lastTok = (chordBars.filter(Boolean).pop() || '').split(' ').pop().split(':')[0] || carryIn;
 
       var importedLyrics = buildLyrics(melodyBars, tokEvents);
-      if (scoreMode) warnings.push('Written pitched voices play on synthesized piano. Grace notes, unpitched percussion, dynamics, ornaments and tempo changes are not performed.');
+      if (scoreMode) warnings.push('Written pitched voices play on synthesized piano, with their dynamics, grace notes, strums and rolled chords. Unpitched percussion, other ornaments and tempo changes are not performed.');
       return {
-        score: scoreMode ? { parts: scoreParts, notes: scoreNotes, bars: scoreBars, musicxml: text } : undefined,
+        score: scoreMode ? Object.assign({ parts: scoreParts, notes: scoreNotes, bars: scoreBars, musicxml: text },
+          scoreGraces.length ? { graces: scoreGraces } : {}, scoreDynamics.length ? { dynamics: scoreDynamics } : {}) : undefined,
         title: title, composer: composer,
         key: key, minor: minor, meter: outMeter,
         pickup: scoreMode ? (pickup || 0) : pickupU / U,
@@ -1004,11 +1064,25 @@
         var s = snap(starts[k] + n.t), e = snap(starts[k] + n.t + n.dur);
         if (e <= s) return;
         var o = byOnset[s];
-        if (!o) { o = byOnset[s] = { s: s, e: e, notes: [], tie: true }; out.push(o); }
+        if (!o) { o = byOnset[s] = { s: s, e: e, notes: [], tie: true, t: n.t }; out.push(o); }
         o.e = Math.max(o.e, e);
+        if (n.stroke) o.stroke = n.stroke;
+        if (n.roll) o.roll = n.roll;
         if (o.notes.some(function (x) { return x.midi === n.midi; })) return;
         o.notes.push(n);
         if (!n.tieStart) o.tie = false;
+      });
+    });
+    // Grace notes ride on the note they lead into (frets for tab, pitches for the staff).
+    var atOnset = {};
+    out.forEach(function (o) { atOnset[o.s] = o; });
+    order.forEach(function (mi, k) {
+      var m = Rp.measures[mi];
+      if (!m) return;
+      (m.graces || []).forEach(function (g) {
+        if (g.staff !== staff || (!pick.allVoices && g.voice !== voice)) return;
+        var o = atOnset[snap(starts[k] + g.t)];
+        if (o) (o.graces = o.graces || []).push(g);
       });
     });
     out.sort(function (a, b) { return a.s - b.s; });
@@ -1035,6 +1109,14 @@
       o.notes.sort(function (a, b) { return a.midi - b.midi; });
       var ev = { s: +((o.s - pickupU) / U).toFixed(4), d: +((o.e - o.s) / U).toFixed(4), n: o.notes.map(spellTok).join(' ') };
       if (frets) ev.f = o.notes.filter(function (n) { return n.string; }).map(function (n) { return [n.string, n.fret]; });
+      if (o.stroke) ev.st = o.stroke === 'down' ? 'd' : 'u';
+      if (o.roll) ev.ar = o.roll === 'down' ? 'd' : 'u';
+      if (o.graces) ev.g = o.graces.map(function (g) {
+        var gr = { n: spellTok(g) };
+        if (frets && g.string) gr.f = [g.string, g.fret];
+        if (g.slash) gr.sl = 1;
+        return gr;
+      });
       return ev;
     });
   }

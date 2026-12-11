@@ -151,6 +151,7 @@ test('holiday presets and lettering: every cue names a real look, and every sett
     for (const q of params) {
       if (q.type === 'select') assert.ok(q.options.some(([v]) => v === q.def), `${kind}.${q.key} default is an option`);
       if (q.type === 'range') assert.ok(q.def >= q.min && q.def <= q.max, `${kind}.${q.key} default in range`);
+      if (q.type === 'toggle') assert.ok(q.def === 0 || q.def === 1, `${kind}.${q.key} toggles are stored as 0/1 so show files keep them`);
     }
   }
   for (const f of Object.values(FONTS)) if (f.file) {
@@ -213,4 +214,25 @@ test('a logo loses only the background that touches its edges', async () => {
   assert.equal(a(c, c), 255, 'white inside the ring stays');
   assert.equal(a(c, c - 13), 255, 'the ring itself stays');
   assert.equal(knockOutBackground({ data: new Uint8ClampedArray(16 * 4).fill(255), width: 4, height: 4 }), null, 'all background: nothing left');
+});
+
+test('Newsies front page: every edition, face and picture is real', async () => {
+  const { existsSync } = await import('node:fs');
+  const { EDITIONS, MASTHEADS, LIGHTS, PAPER_CREDITS, newsiesPaperLook } = await import('../assets/js/lessons/projection-mapper/newsies-paper.mjs');
+  const faces = ['pulitzer', 'hearst', 'roosevelt', 'dewey'];
+  for (const [id, ed] of Object.entries(EDITIONS)) {
+    assert.ok(ed.head && ed.deck && ed.lead, id);
+    assert.match(ed.date, /^[A-Z]+DAY, [A-Z]+ \d{1,2}, 1899$/, `${id} date`);
+    assert.equal(ed.faces.length, 2, id);
+    for (const f of ed.faces) assert.ok(faces.includes(f), `${id}: ${f}`);
+  }
+  for (const name of ['liberty', 'newsboys', ...faces]) {
+    assert.ok(existsSync(new URL(`../assets/images/projection-scenes/newsies/${name}.webp`, import.meta.url)), name);
+  }
+  assert.equal(PAPER_CREDITS.length, 6);
+  for (const c of PAPER_CREDITS) assert.match(c.page, /^https:\/\/commons\.wikimedia\.org\/wiki\/File:/);
+  const opts = (key) => newsiesPaperLook.params.find((q) => q.key === key).options.map(([v]) => v);
+  assert.deepEqual(opts('edition'), Object.keys(EDITIONS));
+  assert.deepEqual(opts('paper'), Object.keys(MASTHEADS));
+  assert.deepEqual(opts('light'), Object.keys(LIGHTS));
 });

@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 400" font-family="system-ui, -apple-system, Segoe UI, sans-serif">
+  <title>The impedance triangle and a 2-way speaker crossover</title>
+  <rect width="960" height="400" fill="#0a0f19"/>
+
+  <!-- Left half: Impedance Triangle -->
+  <g transform="translate(24 16)">
+    <rect x="0" y="0" width="444" height="368" rx="12" fill="#101725" stroke="rgba(255,255,255,0.12)" stroke-width="1.5"/>
+    <text x="222" y="34" font-size="20" font-weight="800" fill="#dce2ea" text-anchor="middle">1. The Impedance Triangle</text>
+    <text x="222" y="56" font-size="13" fill="#8d99ab" text-anchor="middle">Resistance and reactance act 90° apart, so they add like a right triangle</text>
+
+    <!-- Axes -->
+    <line x1="60" y1="240" x2="395" y2="240" stroke="rgba(255,255,255,0.22)" stroke-width="1.5"/>
+    <line x1="80" y1="86" x2="80" y2="306" stroke="rgba(255,255,255,0.22)" stroke-width="1.5"/>
+    <text x="90" y="96" font-size="12" font-weight="700" fill="#b79cff">+X (coil · current lags)</text>
+    <text x="90" y="298" font-size="12" font-weight="700" fill="#66d28a">−X (capacitor · current leads)</text>
+
+    <!-- Right triangle: (80,240) -> (320,240) -> (320,115) -->
+    <polygon points="80,240 320,240 320,115" fill="rgba(240,180,72,0.08)"/>
+    <!-- Right-angle corner square -->
+    <polyline points="304,240 304,224 320,224" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="1.5"/>
+    <!-- Legs & hypotenuse -->
+    <line x1="80" y1="240" x2="320" y2="240" stroke="#dce2ea" stroke-width="4" stroke-linecap="round"/>
+    <line x1="320" y1="240" x2="320" y2="115" stroke="#b79cff" stroke-width="4" stroke-linecap="round"/>
+    <line x1="80" y1="240" x2="320" y2="115" stroke="#f0b448" stroke-width="4.5" stroke-linecap="round"/>
+    <!-- Capacitor dashed mirror below -->
+    <line x1="320" y1="240" x2="320" y2="290" stroke="#66d28a" stroke-width="2.5" stroke-dasharray="5 4"/>
+    <line x1="80" y1="240" x2="320" y2="290" stroke="rgba(102,210,138,0.45)" stroke-width="2" stroke-dasharray="5 4"/>
+
+    <!-- Phase angle arc -->
+    <path d="M 134 240 A 54 54 0 0 0 128 215" fill="none" stroke="#59c8d8" stroke-width="2.5"/>
+    <text x="148" y="227" font-size="15" font-weight="800" fill="#59c8d8">φ</text>
+
+    <!-- Labels -->
+    <text x="200" y="262" font-size="15" font-weight="800" fill="#dce2ea" text-anchor="middle">R (resistance)</text>
+    <text x="332" y="176" font-size="14" font-weight="800" fill="#b79cff">X<tspan font-size="11" dy="3">L</tspan><tspan dy="-3"> − X</tspan><tspan font-size="11" dy="3">C</tspan></text>
+    <text x="190" y="164" font-size="16" font-weight="800" fill="#f0b448" text-anchor="middle" transform="rotate(-27.5 190 164)">|Z| = √(R² + X²)</text>
+
+    <rect x="28" y="316" width="388" height="36" rx="8" fill="rgba(255,255,255,0.04)" stroke="rgba(255,255,255,0.1)"/>
+    <text x="222" y="339" font-size="13" font-weight="700" fill="#dce2ea" text-anchor="middle">At resonance f₀: X<tspan font-size="10" dy="3">L</tspan><tspan dy="-3"> = X</tspan><tspan font-size="10" dy="3">C</tspan><tspan dy="-3">, so triangle flattens and |Z| = R</tspan></text>
+  </g>
+
+  <!-- Right half: 2-Way Speaker Crossover -->
+  <g transform="translate(492 16)">
+    <rect x="0" y="0" width="444" height="368" rx="12" fill="#101725" stroke="rgba(255,255,255,0.12)" stroke-width="1.5"/>
+    <text x="222" y="34" font-size="20" font-weight="800" fill="#dce2ea" text-anchor="middle">2. A 2-Way Crossover Splits the Band</text>
+    <text x="222" y="56" font-size="13" fill="#8d99ab" text-anchor="middle">Coils send bass to the woofer; capacitors send treble to the tweeter</text>
+
+    <!-- Amp box -->
+    <rect x="24" y="162" width="76" height="62" rx="6" fill="#141b28" stroke="#9aa6b8" stroke-width="2"/>
+    <text x="62" y="190" font-size="15" font-weight="800" fill="#dce2ea" text-anchor="middle">AMP</text>
+    <text x="62" y="210" font-size="11" font-weight="700" fill="#f0b448" text-anchor="middle">8 Ω flat</text>
+
+    <!-- Split bus -->
+    <line x1="100" y1="193" x2="128" y2="193" stroke="#f0b448" stroke-width="3"/>
+    <circle cx="128" cy="193" r="4" fill="#f0b448"/>
+    <polyline points="128,193 128,125 154,125" fill="none" stroke="#b79cff" stroke-width="3"/>
+    <polyline points="128,193 128,262 166,262" fill="none" stroke="#66d28a" stroke-width="3"/>
+
+    <!-- Top branch: Inductor coil symbol -->
+    <path d="M 154 125 C 154 109, 170 109, 170 125 C 170 109, 186 109, 186 125 C 186 109, 202 109, 202 125 C 202 109, 218 109, 218 125" fill="none" stroke="#b79cff" stroke-width="3.2" stroke-linecap="round"/>
+    <text x="186" y="102" font-size="13" font-weight="800" fill="#b79cff" text-anchor="middle">Coil L</text>
+    <line x1="218" y1="125" x2="262" y2="125" stroke="#b79cff" stroke-width="3"/>
+
+    <!-- Woofer box -->
+    <rect x="262" y="88" width="154" height="76" rx="8" fill="#1b2230" stroke="#b79cff" stroke-width="2"/>
+    <circle cx="298" cy="126" r="24" fill="#0b0f17" stroke="#6b778a" stroke-width="2"/>
+    <circle cx="298" cy="126" r="8" fill="#2a3242"/>
+    <text x="366" y="114" font-size="15" font-weight="800" fill="#dce2ea" text-anchor="middle">Woofer</text>
+    <text x="366" y="134" font-size="12" font-weight="700" fill="#b79cff" text-anchor="middle">Passes bass</text>
+    <text x="366" y="150" font-size="11" fill="#8d99ab" text-anchor="middle">X<tspan font-size="9" dy="2">L</tspan><tspan dy="-2"> blocks highs</tspan></text>
+
+    <!-- Bottom branch: Capacitor symbol -->
+    <line x1="166" y1="244" x2="166" y2="280" stroke="#66d28a" stroke-width="3.5" stroke-linecap="round"/>
+    <line x1="184" y1="244" x2="184" y2="280" stroke="#66d28a" stroke-width="3.5" stroke-linecap="round"/>
+    <text x="175" y="232" font-size="13" font-weight="800" fill="#66d28a" text-anchor="middle">Cap C</text>
+    <line x1="184" y1="262" x2="262" y2="262" stroke="#66d28a" stroke-width="3"/>
+
+    <!-- Tweeter box -->
+    <rect x="262" y="224" width="154" height="76" rx="8" fill="#1b2230" stroke="#66d28a" stroke-width="2"/>
+    <circle cx="298" cy="262" r="14" fill="#0b0f17" stroke="#6b778a" stroke-width="2"/>
+    <circle cx="298" cy="262" r="5" fill="#2a3242"/>
+    <text x="366" y="250" font-size="15" font-weight="800" fill="#dce2ea" text-anchor="middle">Tweeter</text>
+    <text x="366" y="270" font-size="12" font-weight="700" fill="#66d28a" text-anchor="middle">Passes treble</text>
+    <text x="366" y="286" font-size="11" fill="#8d99ab" text-anchor="middle">X<tspan font-size="9" dy="2">C</tspan><tspan dy="-2"> blocks bass</tspan></text>
+
+    <rect x="28" y="316" width="388" height="36" rx="8" fill="rgba(255,255,255,0.04)" stroke="rgba(255,255,255,0.1)"/>
+    <text x="222" y="339" font-size="13" font-weight="700" fill="#dce2ea" text-anchor="middle">Matched at f<tspan font-size="10" dy="3">c</tspan><tspan dy="-3">: L = R ÷ 2πf</tspan><tspan font-size="10" dy="3">c</tspan><tspan dy="-3"> · C = 1 ÷ 2πf</tspan><tspan font-size="10" dy="3">c</tspan><tspan dy="-3">R → amp sees flat R</tspan></text>
+  </g>
+</svg>

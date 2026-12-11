@@ -69,17 +69,33 @@
     return '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(label || 'Violin fingerboard, first position: chord tones with finger numbers') + '">' + o.join('') + '</svg>';
   }
 
-  // Small card version for the bar pop-up.
+  function role(label) {
+    var l = String(label).replace(/[♭♯b#]/g, '');
+    return l === 'R' ? 'root' : l === '3' ? 'third' : l === '5' ? 'fifth' : l === '7' ? 'seventh' : 'other';
+  }
+
+  // Small card version for the sheet and the bar pop-up, drawn upright like a guitar chord chart so it
+  // fits a beat's narrow cell: nut at the top, G D A E left to right, the finger for each row at the
+  // left, open strings as rings above the nut, every chord tone labelled R / 3 / 5 / 7 in its role
+  // colour (the guitar diagrams' colours).
   function mini(rootPC, map) {
-    var list = spots(rootPC, map), nutX = 14, colW = 17, W = nutX + SPAN * colW + 6, strY = [48, 36, 24, 12];
-    var xOf = function (off) { return off === 0 ? 7 : nutX + (off - 0.5) * colW; };
-    var o = [];
-    strY.forEach(function (y) { o.push('<line x1="' + nutX + '" y1="' + y + '" x2="' + (W - 2) + '" y2="' + y + '" class="fb-vv-mstring"/>'); });
-    o.push('<line x1="' + nutX + '" y1="6" x2="' + nutX + '" y2="54" class="fb-vv-nut"/>');
-    list.forEach(function (n) {
-      o.push('<circle cx="' + xOf(n.off).toFixed(1) + '" cy="' + strY[n.s] + '" r="5" class="fb-vv-mdot' + (n.root ? ' is-root' : '') + '"/>');
+    var list = spots(rootPC, map), left = 32, sp = 20, nut = 24, rowH = 15, W = left + 3 * sp + 12, bot = nut + SPAN * rowH, H = bot + 18;
+    var xOf = function (s) { return left + s * sp; };
+    var yOf = function (off) { return off === 0 ? nut - 11 : nut + (off - 0.5) * rowH; };
+    var o = ['<rect class="fb-vv-mboard" x="' + (left - 8) + '" y="' + nut + '" width="' + (3 * sp + 16) + '" height="' + (SPAN * rowH) + '" rx="3"/>'];
+    for (var k = 1; k <= SPAN; k++) o.push('<text class="fb-vv-mcol" x="' + (left - 12) + '" y="' + yOf(k).toFixed(1) + '">' + FINGER[k][0] + (FINGER[k][1] ? (FINGER[k][1] === 'low' ? '↓' : '↑') : '') + '</text>');
+    NAMES.forEach(function (name, s) {
+      o.push('<line x1="' + xOf(s) + '" y1="' + nut + '" x2="' + xOf(s) + '" y2="' + bot + '" class="fb-vv-mstring" stroke-width="' + (0.8 + (3 - s) * 0.35).toFixed(2) + '"/>');
+      o.push('<text class="fb-vv-mtag" x="' + xOf(s) + '" y="' + (bot + 10) + '">' + name + '</text>');
     });
-    return '<svg class="fb-mini-vln" viewBox="0 0 ' + W + ' 60" role="img" aria-label="Violin first-position chord tones">' + o.join('') + '</svg>';
+    o.push('<line x1="' + (left - 8) + '" y1="' + nut + '" x2="' + (left + 3 * sp + 8) + '" y2="' + nut + '" class="fb-vv-mnut"/>');
+    list.forEach(function (n) {
+      var cx = xOf(n.s), cy = yOf(n.off).toFixed(1), open = n.off === 0;
+      o.push('<circle cx="' + cx + '" cy="' + cy + '" r="7.5" class="fb-vv-mdot is-' + role(n.label) + (open ? ' is-open' : '') + '"/>');
+      o.push('<text class="fb-vv-mlbl" x="' + cx + '" y="' + cy + '">' + esc(n.label) + '</text>');
+    });
+    return '<svg class="fb-mini-vln" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Violin first position, chord tones: ' +
+      esc(list.map(function (n) { return n.label + ' on ' + NAMES[n.s] + (n.off ? ' finger ' + n.finger + (n.place ? ' ' + n.place : '') : ' open'); }).join(', ')) + '">' + o.join('') + '</svg>';
   }
 
   var exported = { toneMap: toneMap, spots: spots, climb: climb, draw: draw, mini: mini, OPEN: OPEN, SPAN: SPAN, DEG: DEG };

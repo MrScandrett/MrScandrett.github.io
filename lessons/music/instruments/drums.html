@@ -134,7 +134,8 @@
             <a href="#perform"><b>05</b> Backbeat</a>
             <a href="#rudiments"><b>06</b> Rudiments</a>
             <a href="#fills"><b>07</b> Fills</a>
-            <a href="#build"><b>08</b> Build</a>
+            <a href="#mics"><b>08</b> Mic the kit</a>
+            <a href="#build"><b>★</b> Build</a>
             <a href="#check"><b>09</b> Check</a>
           </nav>
 
@@ -532,41 +533,591 @@
               <h2>Mic a drum kit: get the overheads right, then add one mic at a time.</h2><aside class="fs-plain" data-level="intermediate" aria-label="In plain words"><p class="fs-plain-tag">🌿 In plain words · a next step</p><p>A microphone is an ear for the mixer. Mics above the kit hear all of it; a mic close to one drum hears mostly that drum. Start with a few mics and only add more when something is missing.</p><p><strong>Try this:</strong> Record a beat on a phone from across the room, then from right next to the snare. Listen to how different the same beat sounds.</p></aside>
               <p>To record drums, or to make them louder through a PA, you put <strong>microphones</strong> around the kit. There are two jobs. <strong>Overheads</strong> hang above the kit and hear the whole thing, the way a listener does. <strong>Close mics</strong> sit a few centimetres from one drum, so the engineer can turn that drum up or down by itself. Every extra mic also hears the rest of the kit (called <strong>spill</strong> or bleed), so more mics is not automatically better.</p>
 
-              <h3 class="dr-sub">Mic map: pick a setup, then press a mic</h3>
+              <h3 class="dr-sub">Drum mic studio: pick a setup, press play, and listen</h3>
               <div class="dr-mic-map" id="drMicMap" data-memory-ignore data-present>
                 <div class="dr-mic-setups" data-mic-setups role="group" aria-label="Choose how many microphones"></div>
+                <div class="dr-mic-toolbar">
+                  <button type="button" class="dr-play dr-mic-play" data-mic-play aria-pressed="false"><span aria-hidden="true">▶</span> Listen to kit</button>
+                  <label class="dr-mic-select-wrap"><span>Pattern</span><select data-mic-pattern aria-label="Audition drum pattern"><option value="groove">Groove + tom fill</option><option value="snarehat">Snare &amp; hi-hat check</option></select></label>
+                  <div class="dr-mic-seg" role="group" aria-label="Listen mode">
+                    <button type="button" class="dr-mic-pill" data-mic-mode="mix" aria-pressed="true">Full mix</button>
+                    <button type="button" class="dr-mic-pill" data-mic-mode="solo" aria-pressed="false">Solo selected</button>
+                  </div>
+                  <button type="button" class="dr-mic-pill" data-mic-mono aria-pressed="false">Stereo</button>
+                  <button type="button" class="dr-mini dr-mic-reset" data-mic-reset hidden>Reset adjustments</button>
+                </div>
                 <p class="dr-mic-note" data-mic-note aria-live="polite"></p>
+                <div class="dr-mic-challenge-bar" data-mic-challenge-bar role="status" aria-live="polite" hidden></div>
                 <div class="dr-mic-layout">
                   <figure class="dr-mic-figure" data-night-keep>
-                    <svg class="dr-mic-svg" viewBox="0 0 600 440" role="img" aria-label="Top view of a drum kit with microphones">
-                      <text x="16" y="22" class="dr-mic-edge">▲ Front of the kit (audience)</text>
-                      <circle cx="190" cy="150" r="48" class="dr-kit-cym" /><circle cx="190" cy="150" r="9" class="dr-kit-bell" />
-                      <circle cx="430" cy="175" r="54" class="dr-kit-cym" /><circle cx="430" cy="175" r="10" class="dr-kit-bell" />
-                      <rect x="256" y="175" width="88" height="100" rx="8" class="dr-kit-kick" />
-                      <line x1="256" y1="178" x2="344" y2="178" class="dr-kit-head" />
-                      <circle cx="262" cy="190" r="28" class="dr-kit-drum" />
-                      <circle cx="338" cy="190" r="30" class="dr-kit-drum" />
-                      <circle cx="420" cy="300" r="42" class="dr-kit-drum" />
-                      <circle cx="148" cy="262" r="36" class="dr-kit-cym" /><circle cx="148" cy="262" r="8" class="dr-kit-bell" />
-                      <circle cx="238" cy="306" r="34" class="dr-kit-drum dr-kit-snare" />
-                      <circle cx="300" cy="385" r="26" class="dr-kit-throne" />
-                      <text x="190" y="108" class="dr-kit-label" text-anchor="middle">Crash</text>
-                      <text x="430" y="129" class="dr-kit-label" text-anchor="middle">Ride</text>
+                    <div class="dr-mic-fig-head">
+                      <div class="dr-mic-seg" role="group" aria-label="Diagram view">
+                        <button type="button" class="dr-mic-view-btn" data-mic-view="top" aria-pressed="true">Top view</button>
+                        <button type="button" class="dr-mic-view-btn" data-mic-view="side" aria-pressed="false">Height view (front)</button>
+                      </div>
+                      <label class="dr-mic-polar-toggle"><input type="checkbox" data-mic-polar checked /> Show pickup pattern</label>
+                    </div>
+                    <svg class="dr-mic-svg" data-mic-svg="top" viewBox="0 0 600 440" role="img" aria-label="Top view of a drum kit with microphones">
+                      <defs>
+                        <linearGradient id="dmTop-floor" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stop-color="#191522" />
+                          <stop offset="55%" stop-color="#1e1827" />
+                          <stop offset="100%" stop-color="#14101c" />
+                        </linearGradient>
+                        <pattern id="dmTop-planks" width="60" height="120" patternUnits="userSpaceOnUse">
+                          <path d="M0 0 H60 M0 40 H60 M0 80 H60" stroke="rgba(255,255,255,.024)" stroke-width="1" />
+                          <path d="M22 0 V40 M48 40 V80 M12 80 V120" stroke="rgba(0,0,0,.28)" stroke-width="1" />
+                        </pattern>
+                        <radialGradient id="dmTop-spot" cx="50%" cy="54%" r="54%">
+                          <stop offset="0%" stop-color="rgba(255,214,160,.16)" />
+                          <stop offset="55%" stop-color="rgba(232,89,12,.06)" />
+                          <stop offset="100%" stop-color="rgba(16,12,24,0)" />
+                        </radialGradient>
+                        <linearGradient id="dmTop-rug-grad" x1="0" y1="0" x2="1" y2="1">
+                          <stop offset="0%" stop-color="#31202c" />
+                          <stop offset="50%" stop-color="#281b26" />
+                          <stop offset="100%" stop-color="#201620" />
+                        </linearGradient>
+                        <pattern id="dmTop-rug-weave" width="8" height="8" patternUnits="userSpaceOnUse">
+                          <rect width="8" height="8" fill="none" />
+                          <path d="M0 4 H8 M4 0 V8" stroke="rgba(255,220,185,.035)" stroke-width="0.8" />
+                        </pattern>
+                        <linearGradient id="dmTop-shell-cyl" x1="0" y1="0" x2="1" y2="0">
+                          <stop offset="0%" stop-color="#361307" />
+                          <stop offset="18%" stop-color="#7c2f13" />
+                          <stop offset="46%" stop-color="#c96530" />
+                          <stop offset="68%" stop-color="#9e431a" />
+                          <stop offset="100%" stop-color="#2e1006" />
+                        </linearGradient>
+                        <linearGradient id="dmTop-shell-rim" x1="0" y1="0" x2="1" y2="1">
+                          <stop offset="0%" stop-color="#b45224" />
+                          <stop offset="50%" stop-color="#6c2810" />
+                          <stop offset="100%" stop-color="#3b1407" />
+                        </linearGradient>
+                        <linearGradient id="dmTop-chrome" x1="0" y1="0" x2="1" y2="1">
+                          <stop offset="0%" stop-color="#f2f4f8" />
+                          <stop offset="35%" stop-color="#a8aeb8" />
+                          <stop offset="65%" stop-color="#eef1f6" />
+                          <stop offset="100%" stop-color="#646a76" />
+                        </linearGradient>
+                        <radialGradient id="dmTop-head" cx="42%" cy="38%" r="65%">
+                          <stop offset="0%" stop-color="#fffdf8" />
+                          <stop offset="65%" stop-color="#ede2ce" />
+                          <stop offset="92%" stop-color="#d4c4aa" />
+                          <stop offset="100%" stop-color="#b8a58b" />
+                        </radialGradient>
+                        <radialGradient id="dmTop-cym-bronze" cx="44%" cy="40%" r="60%">
+                          <stop offset="0%" stop-color="#fff0b6" />
+                          <stop offset="38%" stop-color="#e3ad47" />
+                          <stop offset="76%" stop-color="#b57d24" />
+                          <stop offset="100%" stop-color="#754b10" />
+                        </radialGradient>
+                        <radialGradient id="dmTop-cym-bell" cx="38%" cy="35%" r="65%">
+                          <stop offset="0%" stop-color="#fff9db" />
+                          <stop offset="55%" stop-color="#e0ab48" />
+                          <stop offset="100%" stop-color="#875815" />
+                        </radialGradient>
+                        <linearGradient id="dmTop-cym-sheen" x1="0" y1="0" x2="1" y2="1">
+                          <stop offset="0%" stop-color="rgba(255,250,225,.42)" />
+                          <stop offset="50%" stop-color="rgba(255,245,205,.04)" />
+                          <stop offset="100%" stop-color="rgba(255,250,225,.32)" />
+                        </linearGradient>
+                        <radialGradient id="dmTop-throne" cx="40%" cy="35%" r="65%">
+                          <stop offset="0%" stop-color="#4e4652" />
+                          <stop offset="55%" stop-color="#2a2430" />
+                          <stop offset="100%" stop-color="#141118" />
+                        </radialGradient>
+                        <radialGradient id="dmTop-polar-fill" cx="50%" cy="50%" r="55%">
+                          <stop offset="0%" stop-color="rgba(78,175,255,.32)" />
+                          <stop offset="65%" stop-color="rgba(45,140,225,.14)" />
+                          <stop offset="100%" stop-color="rgba(31,95,153,.04)" />
+                        </radialGradient>
+                        <radialGradient id="dmTop-null-fill" cx="15%" cy="50%" r="85%">
+                          <stop offset="0%" stop-color="rgba(255,140,66,.34)" />
+                          <stop offset="70%" stop-color="rgba(232,89,12,.16)" />
+                          <stop offset="100%" stop-color="rgba(232,89,12,.04)" />
+                        </radialGradient>
+                        <filter id="dmTop-sh-ground" x="-40%" y="-40%" width="180%" height="180%">
+                          <feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#05030a" flood-opacity="0.62" />
+                        </filter>
+                        <filter id="dmTop-sh-high" x="-40%" y="-40%" width="180%" height="180%">
+                          <feDropShadow dx="4" dy="8" stdDeviation="5.5" flood-color="#05030a" flood-opacity="0.66" />
+                        </filter>
+                        <filter id="dmTop-glow-hit" x="-50%" y="-50%" width="200%" height="200%">
+                          <feDropShadow dx="0" dy="0" stdDeviation="5" flood-color="#ff8c42" flood-opacity="0.7" />
+                        </filter>
+                      </defs>
+
+                      <!-- Live-room hardwood floor & overhead spot wash -->
+                      <rect x="0" y="0" width="600" height="440" fill="url(#dmTop-floor)" />
+                      <rect x="0" y="0" width="600" height="440" fill="url(#dmTop-planks)" />
+                      <rect x="0" y="0" width="600" height="440" fill="url(#dmTop-spot)" />
+
+                      <!-- Subtle studio XLR snake/cables around perimeter -->
+                      <g fill="none" stroke="#0c0a12" stroke-width="3.2" stroke-linecap="round" opacity="0.78">
+                        <path d="M26 420 C60 390, 44 260, 74 140 C90 78, 120 56, 178 48" />
+                        <path d="M572 424 C544 378, 560 280, 526 205 C508 164, 520 96, 480 54" />
+                      </g>
+                      <g fill="none" stroke="rgba(255,255,255,.06)" stroke-width="1" stroke-linecap="round">
+                        <path d="M26 420 C60 390, 44 260, 74 140 C90 78, 120 56, 178 48" />
+                        <path d="M572 424 C544 378, 560 280, 526 205 C508 164, 520 96, 480 54" />
+                      </g>
+
+                      <!-- Studio drum rug with stitched border & fringe -->
+                      <g filter="url(#dmTop-sh-ground)">
+                        <rect x="58" y="72" width="484" height="354" rx="16" fill="url(#dmTop-rug-grad)" stroke="#4c3342" stroke-width="2" />
+                        <rect x="58" y="72" width="484" height="354" rx="16" fill="url(#dmTop-rug-weave)" />
+                        <rect x="69" y="83" width="462" height="332" rx="11" fill="none" stroke="rgba(218,168,120,.22)" stroke-width="1.4" stroke-dasharray="6 4" />
+                        <rect x="75" y="89" width="450" height="320" rx="8" fill="none" stroke="rgba(218,168,120,.1)" stroke-width="1" />
+                        <!-- Rug fringe ticks -->
+                        <path d="M52 92 H58 M52 108 H58 M52 124 H58 M52 140 H58 M52 156 H58 M52 172 H58 M52 188 H58 M52 204 H58 M52 220 H58 M52 236 H58 M52 252 H58 M52 268 H58 M52 284 H58 M52 300 H58 M52 316 H58 M52 332 H58 M52 348 H58 M52 364 H58 M52 380 H58 M52 396 H58 M52 410 H58
+                                 M542 92 H548 M542 108 H548 M542 124 H548 M542 140 H548 M542 156 H548 M542 172 H548 M542 188 H548 M542 204 H548 M542 220 H548 M542 236 H548 M542 252 H548 M542 268 H548 M542 284 H548 M542 300 H548 M542 316 H548 M542 332 H548 M542 348 H548 M542 364 H548 M542 380 H548 M542 396 H548 M542 410 H548"
+                              stroke="rgba(225,204,175,.38)" stroke-width="1.8" stroke-linecap="round" />
+                      </g>
+
+                      <!-- Stage orientation & 1 m scale indicator -->
+                      <text x="16" y="22" class="dr-mic-edge">▲ FRONT OF STAGE · AUDIENCE</text>
+                      <g class="dr-mic-scale" aria-hidden="true">
+                        <line x1="510" y1="18" x2="582" y2="18" stroke="rgba(235,222,204,.55)" stroke-width="1.6" />
+                        <line x1="510" y1="14" x2="510" y2="22" stroke="rgba(235,222,204,.55)" stroke-width="1.6" />
+                        <line x1="582" y1="14" x2="582" y2="22" stroke="rgba(235,222,204,.55)" stroke-width="1.6" />
+                        <text x="546" y="31" text-anchor="middle" class="dr-mic-scale-label">~1 m</text>
+                      </g>
+
+                      <!-- Grounded stand tripod feet under cymbals & snare -->
+                      <g stroke="url(#dmTop-chrome)" stroke-width="3" stroke-linecap="round" opacity="0.65">
+                        <!-- Crash stand feet -->
+                        <line x1="190" y1="150" x2="170" y2="172" /><line x1="190" y1="150" x2="212" y2="170" /><line x1="190" y1="150" x2="188" y2="124" />
+                        <!-- Ride stand feet -->
+                        <line x1="430" y1="175" x2="408" y2="196" /><line x1="430" y1="175" x2="454" y2="195" /><line x1="430" y1="175" x2="432" y2="148" />
+                        <!-- Hi-hat stand tripod & pedal -->
+                        <line x1="148" y1="262" x2="124" y2="278" /><line x1="148" y1="262" x2="172" y2="276" />
+                        <rect x="148" y="280" width="16" height="32" rx="3" transform="rotate(-18 156 296)" fill="#2a2730" stroke="#757a85" stroke-width="1.3" />
+                      </g>
+
+                      <!-- Kick drum (22" copper-mahogany cylinder + wood hoops + spurs + pedal + tom mount) -->
+                      <g data-drum-visual="kick" filter="url(#dmTop-sh-ground)">
+                        <!-- Stabilizer spurs -->
+                        <line x1="258" y1="192" x2="236" y2="178" stroke="url(#dmTop-chrome)" stroke-width="3.5" stroke-linecap="round" />
+                        <circle cx="235" cy="177" r="3" fill="#18151d" />
+                        <line x1="342" y1="192" x2="364" y2="178" stroke="url(#dmTop-chrome)" stroke-width="3.5" stroke-linecap="round" />
+                        <circle cx="365" cy="177" r="3" fill="#18151d" />
+                        <!-- Bass drum pedal + beater -->
+                        <rect x="287" y="275" width="26" height="40" rx="5" fill="#23202a" stroke="#7f8592" stroke-width="1.5" />
+                        <rect x="292" y="282" width="16" height="27" rx="3" fill="#3a3644" stroke="#9aa0ad" stroke-width="1" />
+                        <line x1="295" y1="290" x2="305" y2="290" stroke="#6d7380" stroke-width="1.2" />
+                        <line x1="295" y1="296" x2="305" y2="296" stroke="#6d7380" stroke-width="1.2" />
+                        <line x1="295" y1="302" x2="305" y2="302" stroke="#6d7380" stroke-width="1.2" />
+                        <circle cx="300" cy="274" r="4.5" fill="#f2ece0" stroke="#48424d" stroke-width="1.2" />
+                        <!-- Cylindrical kick shell -->
+                        <rect x="256" y="176" width="88" height="98" rx="6" fill="url(#dmTop-shell-cyl)" stroke="#230b04" stroke-width="1.8" />
+                        <!-- Front & batter counter hoops -->
+                        <rect x="254" y="172" width="92" height="7" rx="3" fill="#6b2710" stroke="#1e0b05" stroke-width="1.4" />
+                        <rect x="254" y="271" width="92" height="7" rx="3" fill="#6b2710" stroke="#1e0b05" stroke-width="1.4" />
+                        <!-- Resonant & batter head edge rims -->
+                        <line x1="257" y1="173.5" x2="343" y2="173.5" stroke="#f5efe2" stroke-width="2" stroke-linecap="round" opacity="0.85" />
+                        <line x1="257" y1="276.5" x2="343" y2="276.5" stroke="#e2d7c3" stroke-width="1.6" stroke-linecap="round" opacity="0.7" />
+                        <!-- Chrome lugs + claw hooks -->
+                        <g fill="url(#dmTop-chrome)" stroke="#231814" stroke-width="0.8">
+                          <rect x="264" y="178" width="5" height="9" rx="1.5" /><rect x="285" y="178" width="5" height="9" rx="1.5" />
+                          <rect x="310" y="178" width="5" height="9" rx="1.5" /><rect x="331" y="178" width="5" height="9" rx="1.5" />
+                          <rect x="264" y="263" width="5" height="9" rx="1.5" /><rect x="285" y="263" width="5" height="9" rx="1.5" />
+                          <rect x="310" y="263" width="5" height="9" rx="1.5" /><rect x="331" y="263" width="5" height="9" rx="1.5" />
+                        </g>
+                        <!-- Top tom-mount rosette & dual L-arms -->
+                        <circle cx="300" cy="212" r="7.5" fill="url(#dmTop-chrome)" stroke="#231f28" stroke-width="1.3" />
+                        <path d="M300 212 L276 196 M300 212 L324 196" stroke="url(#dmTop-chrome)" stroke-width="4" stroke-linecap="round" />
+                      </g>
+
+                      <!-- Floor tom (16") -->
+                      <g data-drum-visual="tomLo" filter="url(#dmTop-sh-ground)">
+                        <!-- 3 floor leg brackets protruding -->
+                        <g stroke="#c6ccd8" stroke-width="3.5" stroke-linecap="round">
+                          <line x1="420" y1="258" x2="420" y2="251" /><line x1="382" y1="322" x2="375" y2="327" /><line x1="458" y1="322" x2="465" y2="327" />
+                        </g>
+                        <circle cx="420" cy="300" r="44" fill="url(#dmTop-shell-rim)" stroke="#1e0a04" stroke-width="1.6" />
+                        <circle cx="420" cy="300" r="41" fill="url(#dmTop-head)" stroke="url(#dmTop-chrome)" stroke-width="4.2" />
+                        <circle cx="420" cy="300" r="37.5" fill="none" stroke="rgba(45,30,18,.18)" stroke-width="1.4" />
+                        <!-- Subtle center stick-wear zone -->
+                        <ellipse cx="418" cy="298" rx="13" ry="10" fill="rgba(125,105,82,.09)" />
+                        <!-- 8 chrome tension lugs -->
+                        <g fill="url(#dmTop-chrome)" stroke="#231d19" stroke-width="0.7">
+                          <circle cx="420" cy="258" r="2.6" /><circle cx="450" cy="270" r="2.6" /><circle cx="462" cy="300" r="2.6" /><circle cx="450" cy="330" r="2.6" />
+                          <circle cx="420" cy="342" r="2.6" /><circle cx="390" cy="330" r="2.6" /><circle cx="378" cy="300" r="2.6" /><circle cx="390" cy="270" r="2.6" />
+                        </g>
+                      </g>
+
+                      <!-- Snare drum (14" brushed steel + basket arms + throw-off) -->
+                      <g data-drum-visual="snare" filter="url(#dmTop-sh-ground)">
+                        <!-- Snare basket arms underneath -->
+                        <g stroke="#c6ccd8" stroke-width="3" stroke-linecap="round" opacity="0.78">
+                          <line x1="238" y1="306" x2="212" y2="332" /><line x1="238" y1="306" x2="264" y2="332" /><line x1="238" y1="306" x2="238" y2="270" />
+                        </g>
+                        <!-- Throw-off lever -->
+                        <rect x="200" y="302" width="7" height="9" rx="2" fill="url(#dmTop-chrome)" stroke="#222" stroke-width="0.8" />
+                        <circle cx="238" cy="306" r="36" fill="#5e6573" stroke="#1e222b" stroke-width="1.6" />
+                        <circle cx="238" cy="306" r="33.5" fill="url(#dmTop-head)" stroke="url(#dmTop-chrome)" stroke-width="4" />
+                        <circle cx="238" cy="306" r="30.5" fill="none" stroke="rgba(45,30,18,.18)" stroke-width="1.2" />
+                        <ellipse cx="238" cy="305" rx="11" ry="9" fill="rgba(120,102,82,.11)" />
+                        <g fill="url(#dmTop-chrome)" stroke="#22242c" stroke-width="0.7">
+                          <circle cx="238" cy="271.5" r="2.4" class="dr-kit-lug" />
+                          <circle cx="268" cy="289" r="2.4" class="dr-kit-lug" />
+                          <circle cx="268" cy="323" r="2.4" class="dr-kit-lug" />
+                          <circle cx="238" cy="340.5" r="2.4" class="dr-kit-lug" />
+                          <circle cx="208" cy="323" r="2.4" class="dr-kit-lug" />
+                          <circle cx="208" cy="289" r="2.4" class="dr-kit-lug" />
+                        </g>
+                      </g>
+
+                      <!-- Rack tom 1 (12") -->
+                      <g data-drum-visual="tomHi" filter="url(#dmTop-sh-ground)">
+                        <circle cx="262" cy="190" r="30" fill="url(#dmTop-shell-rim)" stroke="#1e0a04" stroke-width="1.5" />
+                        <circle cx="262" cy="190" r="27.5" fill="url(#dmTop-head)" stroke="url(#dmTop-chrome)" stroke-width="3.6" />
+                        <circle cx="262" cy="190" r="24.5" fill="none" stroke="rgba(45,30,18,.18)" stroke-width="1.2" />
+                        <ellipse cx="262" cy="190" rx="8" ry="6.5" fill="rgba(120,102,82,.08)" />
+                        <g fill="url(#dmTop-chrome)" stroke="#231d19" stroke-width="0.6">
+                          <circle cx="262" cy="162" r="2.1" /><circle cx="286" cy="176" r="2.1" /><circle cx="286" cy="204" r="2.1" />
+                          <circle cx="262" cy="218" r="2.1" /><circle cx="238" cy="204" r="2.1" /><circle cx="238" cy="176" r="2.1" />
+                        </g>
+                      </g>
+
+                      <!-- Rack tom 2 (13") -->
+                      <g data-drum-visual="tomMid" filter="url(#dmTop-sh-ground)">
+                        <circle cx="338" cy="190" r="32" fill="url(#dmTop-shell-rim)" stroke="#1e0a04" stroke-width="1.5" />
+                        <circle cx="338" cy="190" r="29.5" fill="url(#dmTop-head)" stroke="url(#dmTop-chrome)" stroke-width="3.8" />
+                        <circle cx="338" cy="190" r="26.5" fill="none" stroke="rgba(45,30,18,.18)" stroke-width="1.2" />
+                        <ellipse cx="338" cy="190" rx="8.5" ry="7" fill="rgba(120,102,82,.08)" />
+                        <g fill="url(#dmTop-chrome)" stroke="#231d19" stroke-width="0.6">
+                          <circle cx="338" cy="160" r="2.1" /><circle cx="364" cy="175" r="2.1" /><circle cx="364" cy="205" r="2.1" />
+                          <circle cx="338" cy="220" r="2.1" /><circle cx="312" cy="205" r="2.1" /><circle cx="312" cy="175" r="2.1" />
+                        </g>
+                      </g>
+
+                      <!-- Drummer's throne (padded stitched leather + tripod) -->
+                      <g filter="url(#dmTop-sh-ground)">
+                        <g stroke="#c6ccd8" stroke-width="3" stroke-linecap="round">
+                          <line x1="300" y1="385" x2="275" y2="404" /><line x1="300" y1="385" x2="325" y2="404" /><line x1="300" y1="385" x2="300" y2="357" />
+                        </g>
+                        <circle cx="300" cy="385" r="27" fill="url(#dmTop-throne)" stroke="#120f17" stroke-width="2" />
+                        <circle cx="300" cy="385" r="23" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="1" stroke-dasharray="3 3" />
+                      </g>
+
+                      <!-- Cymbals rendered ABOVE drums with elevated drop shadows -->
+                      <g data-drum-visual="hat" filter="url(#dmTop-sh-high)">
+                        <circle cx="148" cy="262" r="36" fill="url(#dmTop-cym-bronze)" stroke="#7c5214" stroke-width="1.6" />
+                        <!-- Anisotropic specular reflection wedges -->
+                        <path d="M148 262 L123 236 A36 36 0 0 1 141 227 Z" fill="url(#dmTop-cym-sheen)" />
+                        <path d="M148 262 L173 288 A36 36 0 0 1 155 297 Z" fill="url(#dmTop-cym-sheen)" />
+                        <circle cx="148" cy="262" r="29" class="dr-kit-lathe" />
+                        <circle cx="148" cy="262" r="21" class="dr-kit-lathe" />
+                        <circle cx="148" cy="262" r="14" class="dr-kit-lathe" />
+                        <circle cx="148" cy="262" r="8.5" fill="url(#dmTop-cym-bell)" stroke="#8b5e18" stroke-width="1" />
+                        <circle cx="148" cy="262" r="3.4" fill="#232028" stroke="#c8cdd6" stroke-width="1.2" />
+                      </g>
+
+                      <g data-drum-visual="crash" filter="url(#dmTop-sh-high)">
+                        <circle cx="190" cy="150" r="48" fill="url(#dmTop-cym-bronze)" stroke="#7c5214" stroke-width="1.8" />
+                        <path d="M190 150 L153 119 A48 48 0 0 1 182 103 Z" fill="url(#dmTop-cym-sheen)" />
+                        <path d="M190 150 L227 181 A48 48 0 0 1 198 197 Z" fill="url(#dmTop-cym-sheen)" />
+                        <circle cx="190" cy="150" r="40" class="dr-kit-lathe" />
+                        <circle cx="190" cy="150" r="31" class="dr-kit-lathe" />
+                        <circle cx="190" cy="150" r="21" class="dr-kit-lathe" />
+                        <circle cx="190" cy="150" r="10" fill="url(#dmTop-cym-bell)" stroke="#8b5e18" stroke-width="1" />
+                        <circle cx="190" cy="150" r="3.2" fill="#2a2630" />
+                        <rect x="187.5" y="148.5" width="5" height="3" rx="1" fill="url(#dmTop-chrome)" />
+                      </g>
+
+                      <g data-drum-visual="ride" filter="url(#dmTop-sh-high)">
+                        <circle cx="430" cy="175" r="54" fill="url(#dmTop-cym-bronze)" stroke="#7c5214" stroke-width="1.8" />
+                        <path d="M430 175 L390 139 A54 54 0 0 1 422 122 Z" fill="url(#dmTop-cym-sheen)" />
+                        <path d="M430 175 L470 211 A54 54 0 0 1 438 228 Z" fill="url(#dmTop-cym-sheen)" />
+                        <circle cx="430" cy="175" r="46" class="dr-kit-lathe" />
+                        <circle cx="430" cy="175" r="36" class="dr-kit-lathe" />
+                        <circle cx="430" cy="175" r="25" class="dr-kit-lathe" />
+                        <circle cx="430" cy="175" r="11.5" fill="url(#dmTop-cym-bell)" stroke="#8b5e18" stroke-width="1" />
+                        <circle cx="430" cy="175" r="3.4" fill="#2a2630" />
+                        <rect x="427.5" y="173.5" width="5" height="3" rx="1" fill="url(#dmTop-chrome)" />
+                      </g>
+
+                      <!-- Drum & cymbal labels -->
+                      <text x="190" y="96" class="dr-kit-label" text-anchor="middle">Crash</text>
+                      <text x="430" y="114" class="dr-kit-label" text-anchor="middle">Ride</text>
                       <text x="300" y="266" class="dr-kit-label" text-anchor="middle">Kick</text>
-                      <text x="262" y="226" class="dr-kit-label" text-anchor="middle">Tom 1</text>
-                      <text x="338" y="230" class="dr-kit-label" text-anchor="middle">Tom 2</text>
-                      <text x="420" y="356" class="dr-kit-label" text-anchor="middle">Floor tom</text>
-                      <text x="148" y="312" class="dr-kit-label" text-anchor="middle">Hi-hat</text>
-                      <text x="238" y="354" class="dr-kit-label" text-anchor="middle">Snare</text>
+                      <text x="262" y="232" class="dr-kit-label" text-anchor="middle">Tom 1</text>
+                      <text x="338" y="234" class="dr-kit-label" text-anchor="middle">Tom 2</text>
+                      <text x="420" y="360" class="dr-kit-label" text-anchor="middle">Floor tom</text>
+                      <text x="148" y="314" class="dr-kit-label" text-anchor="middle">Hi-hat</text>
+                      <text x="238" y="357" class="dr-kit-label" text-anchor="middle">Snare</text>
                       <text x="300" y="389" class="dr-kit-label dr-kit-seat" text-anchor="middle">Drummer</text>
+                      <g data-hit-layer></g>
+                      <g data-polar-layer></g>
                       <g data-mic-layer></g>
                     </svg>
-                    <figcaption>Seen from above. A solid circle is a close mic; a dashed one hangs higher up. The tail is the mic’s body, so the capsule points the other way, at the drum.</figcaption>
+                    <svg class="dr-mic-svg dr-mic-svg-side" data-mic-svg="side" viewBox="0 0 600 320" role="img" aria-label="Front height view of the drum kit showing microphone heights" hidden>
+                      <defs>
+                        <linearGradient id="dmSide-wall" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stop-color="#14101c" />
+                          <stop offset="70%" stop-color="#1d1828" />
+                          <stop offset="100%" stop-color="#241c2c" />
+                        </linearGradient>
+                        <pattern id="dmSide-slats" width="22" height="40" patternUnits="userSpaceOnUse">
+                          <rect x="0" y="0" width="12" height="40" fill="rgba(255,214,170,.025)" />
+                          <rect x="12" y="0" width="10" height="40" fill="rgba(0,0,0,.18)" />
+                        </pattern>
+                        <radialGradient id="dmSide-spot" cx="50%" cy="15%" r="72%">
+                          <stop offset="0%" stop-color="rgba(255,216,162,.2)" />
+                          <stop offset="55%" stop-color="rgba(232,89,12,.05)" />
+                          <stop offset="100%" stop-color="rgba(18,14,26,0)" />
+                        </radialGradient>
+                        <linearGradient id="dmSide-floor" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stop-color="#292028" />
+                          <stop offset="100%" stop-color="#120e16" />
+                        </linearGradient>
+                        <linearGradient id="dmSide-shell-cyl" x1="0" y1="0" x2="1" y2="0">
+                          <stop offset="0%" stop-color="#3a1407" />
+                          <stop offset="22%" stop-color="#903917" />
+                          <stop offset="48%" stop-color="#d26c34" />
+                          <stop offset="75%" stop-color="#8b3413" />
+                          <stop offset="100%" stop-color="#2d0f05" />
+                        </linearGradient>
+                        <linearGradient id="dmSide-snare-steel" x1="0" y1="0" x2="1" y2="0">
+                          <stop offset="0%" stop-color="#4e5460" />
+                          <stop offset="24%" stop-color="#aeb5c2" />
+                          <stop offset="46%" stop-color="#f3f5f9" />
+                          <stop offset="74%" stop-color="#8b92a1" />
+                          <stop offset="100%" stop-color="#3e434d" />
+                        </linearGradient>
+                        <linearGradient id="dmSide-chrome" x1="0" y1="0" x2="1" y2="0">
+                          <stop offset="0%" stop-color="#767d8a" />
+                          <stop offset="35%" stop-color="#f2f4f8" />
+                          <stop offset="70%" stop-color="#a2a8b5" />
+                          <stop offset="100%" stop-color="#585e6a" />
+                        </linearGradient>
+                        <radialGradient id="dmSide-kick-head" cx="42%" cy="38%" r="64%">
+                          <stop offset="0%" stop-color="#fffdf8" />
+                          <stop offset="68%" stop-color="#ebe0ca" />
+                          <stop offset="100%" stop-color="#c3b297" />
+                        </radialGradient>
+                        <radialGradient id="dmSide-port-inside" cx="45%" cy="45%" r="60%">
+                          <stop offset="0%" stop-color="#09070c" />
+                          <stop offset="75%" stop-color="#1c161e" />
+                          <stop offset="100%" stop-color="#2c2329" />
+                        </radialGradient>
+                        <linearGradient id="dmSide-cym-profile" x1="0" y1="0" x2="1" y2="0">
+                          <stop offset="0%" stop-color="#9e6b1d" />
+                          <stop offset="35%" stop-color="#f8d878" />
+                          <stop offset="55%" stop-color="#fff4c4" />
+                          <stop offset="80%" stop-color="#cf9734" />
+                          <stop offset="100%" stop-color="#825614" />
+                        </linearGradient>
+                        <radialGradient id="dmSide-polar-fill" cx="50%" cy="50%" r="55%">
+                          <stop offset="0%" stop-color="rgba(78,175,255,.32)" />
+                          <stop offset="65%" stop-color="rgba(45,140,225,.14)" />
+                          <stop offset="100%" stop-color="rgba(31,95,153,.04)" />
+                        </radialGradient>
+                        <radialGradient id="dmSide-null-fill" cx="15%" cy="50%" r="85%">
+                          <stop offset="0%" stop-color="rgba(255,140,66,.34)" />
+                          <stop offset="70%" stop-color="rgba(232,89,12,.16)" />
+                          <stop offset="100%" stop-color="rgba(232,89,12,.04)" />
+                        </radialGradient>
+                        <filter id="dmSide-sh-soft" x="-40%" y="-40%" width="180%" height="180%">
+                          <feDropShadow dx="0" dy="3" stdDeviation="3.5" flood-color="#05030a" flood-opacity="0.6" />
+                        </filter>
+                      </defs>
+
+                      <!-- Live-room acoustic wall & studio timber floor -->
+                      <rect x="0" y="0" width="600" height="282" fill="url(#dmSide-wall)" />
+                      <rect x="28" y="34" width="526" height="248" fill="url(#dmSide-slats)" opacity="0.55" />
+                      <rect x="0" y="0" width="600" height="282" fill="url(#dmSide-spot)" />
+                      <rect x="0" y="282" width="600" height="38" fill="url(#dmSide-floor)" />
+
+                      <!-- Height reference grid (0.5 m to 2.0 m) -->
+                      <line x1="28" y1="222" x2="554" y2="222" class="dr-elev-grid" />
+                      <line x1="28" y1="162" x2="554" y2="162" class="dr-elev-grid" />
+                      <line x1="28" y1="102" x2="554" y2="102" class="dr-elev-grid" />
+                      <line x1="28" y1="42" x2="554" y2="42" class="dr-elev-grid" />
+                      <text x="588" y="225" class="dr-elev-label" text-anchor="end">0.5 m</text>
+                      <text x="588" y="165" class="dr-elev-label" text-anchor="end">1.0 m</text>
+                      <text x="588" y="105" class="dr-elev-label" text-anchor="end">1.5 m</text>
+                      <text x="588" y="45" class="dr-elev-label" text-anchor="end">2.0 m</text>
+
+                      <!-- Drum rug profile & floor line -->
+                      <line x1="20" y1="282" x2="580" y2="282" class="dr-elev-floor" />
+                      <rect x="86" y="279" width="428" height="5" rx="2.5" fill="#3a2532" stroke="#614254" stroke-width="0.9" />
+                      <text x="16" y="22" class="dr-mic-edge">▲ FRONT ELEVATION (HEIGHTS IN METRES)</text>
+
+                      <!-- Contact shadows on rug -->
+                      <g fill="rgba(5,3,10,.62)">
+                        <ellipse cx="148" cy="282" rx="26" ry="3" />
+                        <ellipse cx="190" cy="282" rx="24" ry="3" />
+                        <ellipse cx="238" cy="282" rx="22" ry="3" />
+                        <ellipse cx="300" cy="282" rx="44" ry="4" />
+                        <ellipse cx="420" cy="282" rx="34" ry="3.5" />
+                        <ellipse cx="430" cy="282" rx="22" ry="3" />
+                      </g>
+
+                      <!-- Telescoping chrome stands & double-braced tripods -->
+                      <g class="dr-elev-hardware">
+                        <!-- Hi-hat stand (x=148) -->
+                        <rect x="146.7" y="148" width="2.6" height="118" fill="url(#dmSide-chrome)" />
+                        <rect x="145.8" y="212" width="4.4" height="66" fill="url(#dmSide-chrome)" />
+                        <line x1="148" y1="256" x2="128" y2="281" stroke="#c6ccd8" stroke-width="2.6" stroke-linecap="round" />
+                        <line x1="148" y1="256" x2="168" y2="281" stroke="#c6ccd8" stroke-width="2.6" stroke-linecap="round" />
+                        <rect x="144" y="209" width="8" height="6" rx="1.5" fill="#23202a" stroke="#9aa0ad" stroke-width="0.9" />
+                        <circle cx="128" cy="281" r="2.2" fill="#17141d" /><circle cx="168" cy="281" r="2.2" fill="#17141d" />
+
+                        <!-- Crash stand (x=190) -->
+                        <rect x="188.6" y="116" width="2.8" height="84" fill="url(#dmSide-chrome)" />
+                        <rect x="187.8" y="196" width="4.4" height="80" fill="url(#dmSide-chrome)" />
+                        <line x1="190" y1="254" x2="171" y2="281" stroke="#c6ccd8" stroke-width="2.6" stroke-linecap="round" />
+                        <line x1="190" y1="254" x2="209" y2="281" stroke="#c6ccd8" stroke-width="2.6" stroke-linecap="round" />
+                        <rect x="186" y="193" width="8" height="6" rx="1.5" fill="#23202a" stroke="#9aa0ad" stroke-width="0.9" />
+
+                        <!-- Snare stand (x=238) -->
+                        <rect x="235.8" y="225" width="4.4" height="51" fill="url(#dmSide-chrome)" />
+                        <path d="M214 214 L238 228 L262 214" fill="none" stroke="#c6ccd8" stroke-width="2.6" stroke-linecap="round" />
+                        <line x1="238" y1="258" x2="220" y2="281" stroke="#c6ccd8" stroke-width="2.6" stroke-linecap="round" />
+                        <line x1="238" y1="258" x2="256" y2="281" stroke="#c6ccd8" stroke-width="2.6" stroke-linecap="round" />
+
+                        <!-- Ride stand (x=430) -->
+                        <rect x="428.6" y="124" width="2.8" height="80" fill="url(#dmSide-chrome)" />
+                        <rect x="427.8" y="200" width="4.4" height="76" fill="url(#dmSide-chrome)" />
+                        <line x1="430" y1="254" x2="411" y2="281" stroke="#c6ccd8" stroke-width="2.6" stroke-linecap="round" />
+                        <line x1="430" y1="254" x2="449" y2="281" stroke="#c6ccd8" stroke-width="2.6" stroke-linecap="round" />
+                        <rect x="426" y="197" width="8" height="6" rx="1.5" fill="#23202a" stroke="#9aa0ad" stroke-width="0.9" />
+
+                        <!-- Floor tom legs -->
+                        <line x1="398" y1="224" x2="391" y2="281" stroke="#c6ccd8" stroke-width="2.8" stroke-linecap="round" />
+                        <line x1="442" y1="224" x2="449" y2="281" stroke="#c6ccd8" stroke-width="2.8" stroke-linecap="round" />
+                        <rect x="418.8" y="230" width="2.4" height="51" fill="url(#dmSide-chrome)" opacity="0.65" />
+
+                        <!-- Dual rack-tom mounting tree above kick -->
+                        <rect x="297.8" y="173" width="4.4" height="35" fill="url(#dmSide-chrome)" />
+                        <rect x="278" y="174.4" width="44" height="3.2" rx="1.5" fill="#c6ccd8" />
+                      </g>
+
+                      <!-- Kick drum (floor to 0.56 m, spurs + wood hoop + resonant head + port hole) -->
+                      <g data-drum-visual="kick" filter="url(#dmSide-sh-soft)">
+                        <!-- Kick spurs -->
+                        <line x1="268" y1="260" x2="255" y2="281" stroke="url(#dmSide-chrome)" stroke-width="3" stroke-linecap="round" />
+                        <line x1="332" y1="260" x2="345" y2="281" stroke="url(#dmSide-chrome)" stroke-width="3" stroke-linecap="round" />
+                        <!-- Outer mahogany wood hoop & claw hooks -->
+                        <circle cx="300" cy="244" r="38" fill="#68240d" stroke="#1e0903" stroke-width="2" />
+                        <circle cx="300" cy="244" r="33.5" fill="url(#dmSide-kick-head)" stroke="#b69f80" stroke-width="1.4" />
+                        <path d="M276 232 A26 26 0 0 1 324 232" fill="none" stroke="rgba(45,30,18,.18)" stroke-width="1.2" />
+                        <!-- Port hole with black reinforcement ring -->
+                        <circle cx="316" cy="252" r="9.5" fill="url(#dmSide-port-inside)" stroke="#17141d" stroke-width="2.2" />
+                        <circle cx="316" cy="252" r="10.8" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="0.7" />
+                        <!-- 8 chrome tension claws around kick hoop -->
+                        <g fill="url(#dmSide-chrome)" stroke="#241a14" stroke-width="0.6">
+                          <circle cx="300" cy="208" r="2.1" /><circle cx="325" cy="219" r="2.1" /><circle cx="336" cy="244" r="2.1" /><circle cx="325" cy="269" r="2.1" />
+                          <circle cx="300" cy="280" r="2.1" /><circle cx="275" cy="269" r="2.1" /><circle cx="264" cy="244" r="2.1" /><circle cx="275" cy="219" r="2.1" />
+                        </g>
+                      </g>
+
+                      <!-- Rack tom 1 -->
+                      <g data-drum-visual="tomHi" filter="url(#dmSide-sh-soft)">
+                        <rect x="242" y="164" width="40" height="30" rx="3" fill="url(#dmSide-shell-cyl)" stroke="#240b03" stroke-width="1.3" />
+                        <rect x="240" y="163" width="44" height="4" rx="1.5" fill="url(#dmSide-chrome)" stroke="#2a2d35" stroke-width="0.7" />
+                        <rect x="240" y="191" width="44" height="4" rx="1.5" fill="url(#dmSide-chrome)" stroke="#2a2d35" stroke-width="0.7" />
+                        <g stroke="#d2d8e2" stroke-width="1.4">
+                          <line x1="248" y1="167" x2="248" y2="191" /><line x1="262" y1="167" x2="262" y2="191" /><line x1="276" y1="167" x2="276" y2="191" />
+                        </g>
+                        <g fill="url(#dmSide-chrome)" stroke="#252830" stroke-width="0.6">
+                          <rect x="246" y="175" width="4" height="8" rx="1" /><rect x="260" y="175" width="4" height="8" rx="1" /><rect x="274" y="175" width="4" height="8" rx="1" />
+                        </g>
+                      </g>
+
+                      <!-- Rack tom 2 -->
+                      <g data-drum-visual="tomMid" filter="url(#dmSide-sh-soft)">
+                        <rect x="318" y="160" width="44" height="34" rx="3" fill="url(#dmSide-shell-cyl)" stroke="#240b03" stroke-width="1.3" />
+                        <rect x="316" y="159" width="48" height="4" rx="1.5" fill="url(#dmSide-chrome)" stroke="#2a2d35" stroke-width="0.7" />
+                        <rect x="316" y="191" width="48" height="4" rx="1.5" fill="url(#dmSide-chrome)" stroke="#2a2d35" stroke-width="0.7" />
+                        <g stroke="#d2d8e2" stroke-width="1.4">
+                          <line x1="325" y1="163" x2="325" y2="191" /><line x1="340" y1="163" x2="340" y2="191" /><line x1="355" y1="163" x2="355" y2="191" />
+                        </g>
+                        <g fill="url(#dmSide-chrome)" stroke="#252830" stroke-width="0.6">
+                          <rect x="323" y="173" width="4" height="8" rx="1" /><rect x="338" y="173" width="4" height="8" rx="1" /><rect x="353" y="173" width="4" height="8" rx="1" />
+                        </g>
+                      </g>
+
+                      <!-- Snare drum (brushed steel shell + lugs + strainer + bottom snare wires) -->
+                      <g data-drum-visual="snare" filter="url(#dmSide-sh-soft)">
+                        <rect x="212" y="192" width="52" height="22" rx="2.5" fill="url(#dmSide-snare-steel)" stroke="#252932" stroke-width="1.2" />
+                        <rect x="210" y="191" width="56" height="3.8" rx="1.5" fill="url(#dmSide-chrome)" stroke="#252932" stroke-width="0.7" />
+                        <rect x="210" y="211" width="56" height="3.8" rx="1.5" fill="url(#dmSide-chrome)" stroke="#252932" stroke-width="0.7" />
+                        <!-- Snare lugs & throw-off -->
+                        <g fill="url(#dmSide-chrome)" stroke="#252932" stroke-width="0.6">
+                          <rect x="217" y="199" width="3.5" height="8" rx="1" /><rect x="236.2" y="199" width="3.5" height="8" rx="1" /><rect x="255" y="199" width="3.5" height="8" rx="1" />
+                        </g>
+                        <!-- Coiled snare wires under bottom head -->
+                        <path d="M216 216 Q218 218.5 220 216 Q222 218.5 224 216 Q226 218.5 228 216 Q230 218.5 232 216 Q234 218.5 236 216 Q238 218.5 240 216 Q242 218.5 244 216 Q246 218.5 248 216 Q250 218.5 252 216 Q254 218.5 256 216 Q258 218.5 260 216"
+                              fill="none" stroke="#d4d9e3" stroke-width="1.6" stroke-linecap="round" />
+                      </g>
+
+                      <!-- Floor tom -->
+                      <g data-drum-visual="tomLo" filter="url(#dmSide-sh-soft)">
+                        <rect x="392" y="188" width="56" height="44" rx="3.5" fill="url(#dmSide-shell-cyl)" stroke="#240b03" stroke-width="1.3" />
+                        <rect x="390" y="187" width="60" height="4.2" rx="1.5" fill="url(#dmSide-chrome)" stroke="#2a2d35" stroke-width="0.7" />
+                        <rect x="390" y="229" width="60" height="4.2" rx="1.5" fill="url(#dmSide-chrome)" stroke="#2a2d35" stroke-width="0.7" />
+                        <g stroke="#d2d8e2" stroke-width="1.5">
+                          <line x1="400" y1="191" x2="400" y2="229" /><line x1="420" y1="191" x2="420" y2="229" /><line x1="440" y1="191" x2="440" y2="229" />
+                        </g>
+                        <g fill="url(#dmSide-chrome)" stroke="#252830" stroke-width="0.6">
+                          <rect x="398" y="205" width="4.2" height="10" rx="1" /><rect x="418" y="205" width="4.2" height="10" rx="1" /><rect x="438" y="205" width="4.2" height="10" rx="1" />
+                        </g>
+                        <!-- Tiny brass air vent badge -->
+                        <circle cx="430" cy="202" r="2.2" fill="#e5b95c" stroke="#452c0b" stroke-width="0.6" />
+                      </g>
+
+                      <!-- Cymbals (metallic arched profiles with bells, felts & clutch) -->
+                      <g data-drum-visual="hat" filter="url(#dmSide-sh-soft)">
+                        <path d="M122 158 Q138 154 143 151 L153 151 Q158 154 174 158 Z" fill="url(#dmSide-cym-profile)" stroke="#7c5214" stroke-width="1" />
+                        <path d="M122 162 Q148 168 174 162 Z" fill="url(#dmSide-cym-profile)" stroke="#7c5214" stroke-width="1" />
+                        <rect x="145" y="146" width="6" height="5" rx="1" fill="#23202a" stroke="#c8cdd6" stroke-width="0.8" />
+                      </g>
+                      <g data-drum-visual="crash" filter="url(#dmSide-sh-soft)">
+                        <path d="M150 124 Q176 118 184 114 L196 114 Q204 118 230 124 Q204 122 190 121 Q176 122 150 124 Z" fill="url(#dmSide-cym-profile)" stroke="#7c5214" stroke-width="1.1" />
+                        <rect x="187.5" y="111" width="5" height="3.5" rx="1" fill="#1d1a24" />
+                        <path d="M186 111 L194 111" stroke="#eef1f6" stroke-width="1.8" stroke-linecap="round" />
+                      </g>
+                      <g data-drum-visual="ride" filter="url(#dmSide-sh-soft)">
+                        <path d="M384 132 Q414 125 423 121 L437 121 Q446 125 476 132 Q446 130 430 129 Q414 130 384 132 Z" fill="url(#dmSide-cym-profile)" stroke="#7c5214" stroke-width="1.1" />
+                        <rect x="427.5" y="118" width="5" height="3.5" rx="1" fill="#1d1a24" />
+                        <path d="M426 118 L434 118" stroke="#eef1f6" stroke-width="1.8" stroke-linecap="round" />
+                      </g>
+
+                      <!-- Height-view labels -->
+                      <text x="148" y="178" class="dr-kit-label" text-anchor="middle">Hi-hat</text>
+                      <text x="190" y="105" class="dr-kit-label" text-anchor="middle">Crash</text>
+                      <text x="224" y="233" class="dr-kit-label" text-anchor="middle">Snare</text>
+                      <text x="262" y="206" class="dr-kit-label" text-anchor="middle">Tom 1</text>
+                      <text x="300" y="302" class="dr-kit-label" text-anchor="middle">Kick</text>
+                      <text x="340" y="206" class="dr-kit-label" text-anchor="middle">Tom 2</text>
+                      <text x="420" y="250" class="dr-kit-label" text-anchor="middle">Floor tom</text>
+                      <text x="430" y="111" class="dr-kit-label" text-anchor="middle">Ride</text>
+                      <g data-side-hit-layer></g>
+                      <g data-side-polar-layer></g>
+                      <g data-side-mic-layer></g>
+                    </svg>
+                    <div class="dr-mic-legend" aria-hidden="true">
+                      <span><i class="dr-leg-dot is-close"></i>Dynamic (close)</span>
+                      <span><i class="dr-leg-dot is-oh"></i>Condenser (OH / 48 V)</span>
+                      <span><i class="dr-leg-dot is-under"></i>Under-snare</span>
+                      <span><i class="dr-leg-dot is-on"></i>Selected</span>
+                      <span><i class="dr-leg-swatch is-lobe"></i>Pickup lobe</span>
+                      <span><i class="dr-leg-swatch is-null"></i>Quiet null</span>
+                    </div>
+                    <figcaption data-mic-caption>Seen from above. Dynamic close mics hug each drum; dashed condenser badges hang overhead. The blue field shows pickup sensitivity and the amber wedge shows the cardioid quiet side.</figcaption>
                   </figure>
                   <div class="dr-mic-side">
                     <div class="dr-mic-list" data-mic-list role="group" aria-label="Microphones in this setup"></div>
                     <div class="dr-mic-card" data-mic-card aria-live="polite"><p>Pick a setup above to see where each mic goes.</p></div>
                   </div>
+                </div>
+                <div class="dr-mic-challenges" data-mic-challenges>
+                  <p class="dr-mic-challenges-label"><strong>Soundcheck:</strong> hear and fix 3 classic miking problems</p>
+                  <div class="dr-mic-challenge-row" data-mic-challenge-list role="group" aria-label="Soundcheck troubleshooting challenges"></div>
                 </div>
               </div>
 

@@ -232,3 +232,46 @@ e4 f4 g4 a4
   const song = await GP.parseFile(new exporter.Gp7Exporter().export(source), MX);
   assert.equal(song.melody, 'E4q F4q G4q A4q');
 });
+
+// A rhythm-guitar chart the way guitar books print it: strum marks, a 2/4 bar, a grace note, a rolled chord, dynamics.
+test('strums, rolled chords, grace notes and dynamics reach the lead sheet, tab and playback', async () => {
+  const Fsm = '(2.1 2.2 2.3 4.4 4.5 2.6)', A = '(0.1 2.2 2.3 2.4 0.5)';
+  const source = importer.ScoreLoader.loadAlphaTex(`\\title "Strums" \\tempo 120 \\track "Rhythm Guitar" \\staff {score tabs} \\tuning e4 b3 g3 d3 a2 e2
+    \\ks E \\section "Intro" r.1 | ${Fsm}.4 {ch "F#m" sd} ${Fsm}.8 {sd} ${Fsm}.8 {su} ${Fsm}.4 {sd} ${Fsm}.4 {su} |
+    \\ts 2 4 \\section "Bridge" ${Fsm}.4 {sd} ${Fsm}.4 {su} |
+    \\ts 4 4 4.3.16 {gr} 6.3.4 {dy mf} 4.3.8 2.3.8 {dy mp} ${A}.4 {ad} 2.2.8 2.2.8 |`);
+  const song = await GP.parseFile(new exporter.Gp7Exporter().export(source), MX);
+  const xml = song.score.musicxml;
+  // Standard notation (treble 8vb) over tab; clef and meter only where they change; tempo as a metronome mark.
+  assert.match(xml, /<staves>2<\/staves><clef number="1"><sign>G<\/sign>/);
+  assert.equal((xml.match(/<clef number="1">/g) || []).length, 1);
+  assert.equal((xml.match(/<time>/g) || []).length, 3);
+  assert.match(xml, /<metronome><beat-unit>quarter<\/beat-unit><per-minute>120<\/per-minute>/);
+  assert.deepEqual(song.score.bars.map(b => b.meter.join('/')), ['4/4', '4/4', '2/4', '4/4']);
+  // Every note of a strummed beat carries its direction; the tab event keeps it for drawing.
+  const first = song.score.notes.filter(n => n.start === 4);
+  assert.equal(first.length, 6);
+  assert.ok(first.every(n => n.stroke === 'down'));
+  assert.equal(song.staves.tab.events.find(e => e.s === 5.5).st, 'u');
+  // Guitar Pro's down arpeggio runs low string first: MusicXML direction "up".
+  assert.equal(song.staves.tab.events.find(e => e.s === 12).ar, 'u');
+  assert.deepEqual(song.score.graces.map(g => [g.start, g.midi, g.slash]), [[10, 59, true]]);
+  assert.deepEqual(song.staves.tab.events.find(e => e.s === 10).g, [{ n: 'B3', f: [3, 4], sl: 1 }]);
+  assert.deepEqual(song.score.dynamics.map(d => [d.start, d.mark]), [[10, 'mf'], [11.5, 'mp']]);
+  assert.equal(song.score.notes.find(n => n.start === 10).vel, 0.85);
+  assert.equal(song.score.notes.find(n => n.start === 11.5).vel, 0.72);
+  // Notes come from the notation staff only: the tab copy is never played twice.
+  assert.equal(song.score.notes.filter(n => n.start === 10).length, 1);
+});
+
+test('strummed and rolled chords spread in the stroke direction', () => {
+  const src = fs.readFileSync(new URL('../assets/js/lessons/fake-book.js', import.meta.url), 'utf8');
+  const scoreStrums = new Function(src.slice(src.indexOf('  var strumCache'), src.indexOf('  function appendScore')) + 'return scoreStrums;')();
+  const chord = (start, extra) => [40, 47, 52].map(midi => ({ part: 'p', start, dur: 1, midi, ...extra }));
+  const notes = [...chord(0, { stroke: 'down' }), ...chord(1, { stroke: 'up' }), ...chord(2, { roll: 'up' }), ...chord(3, {})];
+  const off = scoreStrums({ notes });
+  assert.deepEqual([off[0], off[1], off[2]], [undefined, 0.011, 0.022]);     // down stroke: low string first
+  assert.deepEqual([off[3], off[4], off[5]], [0.022, 0.011, undefined]);     // up stroke: top string first
+  assert.ok(off[7] > 0.011 && off[8] > off[7]);                              // a roll spreads wider
+  assert.equal(off[10], undefined);                                          // unmarked chords strike together
+});

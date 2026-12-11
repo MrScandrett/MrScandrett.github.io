@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>3. Room Acoustics, Modes &amp; Reverb Lab · Technical Elements</title>
-  <meta name="description" content="Interactive room acoustics lesson about sound travel, reflections, absorption, Sabine RT60, horizontal room modes in a 3D cutaway, corner antinodes, and live room reverb auralization." />
+  <title>3. Room Acoustics, 3D Modes &amp; Reverb Lab · Technical Elements</title>
+  <meta name="description" content="Interactive room acoustics lab: 3D sound travel, critical distance, 3D axial/tangential/oblique room modes, 6-band octave RT60, Sabine vs. Eyring decay, and live room reverb auralization." />
   <link rel="icon" type="image/svg+xml" href="../../../assets/images/favicon.svg" />
   <link rel="stylesheet" href="../../../assets/css/classroom-home.css" />
   <link rel="stylesheet" href="../../../assets/css/lessons/technical-elements.css" />
@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="../../../assets/css/components/photo-gallery.css" />
   <link rel="stylesheet" href="../../../assets/css/lesson-print.css" media="print" />
 </head>
-<body class="te-page">
+<body class="te-page" data-lesson="room-acoustics">
   <a class="skip-link" href="#main-content">Skip to lesson</a>
 
   <header class="site-header">
@@ -42,42 +42,58 @@
     <section id="acoustics-workbench" class="te-workbench" data-creation-app data-creation-fit aria-labelledby="ra-title">
       <div class="te-wb-header">
         <div class="te-wb-title-wrap">
-          <h1 id="ra-title">3. Room Acoustics, Modes &amp; Reverb Lab</h1>
-          <span class="te-wb-sub">Sabine RT60 · 3D Room Cutaway · Live Room Reverb Auralization</span>
+          <h1 id="ra-title">3. Room Acoustics, 3D Modes &amp; Reverb Lab</h1>
+          <span class="te-wb-sub">Sabine &amp; Eyring RT60 · 3D Sound Travel · Modal Spectrum · Live Auralization</span>
         </div>
         <a class="te-wb-jump" href="#ra-modes-guide">Read the lesson ↓</a>
       </div>
 
       <div class="te-wb-primary" data-creation-primary>
+        <div class="te-wb-tabs" role="tablist" aria-label="Room acoustics lab views">
+          <button type="button" class="te-wb-tab" role="tab" aria-selected="true" data-view="travel" id="ra-tab-travel">1. 3D Sound Travel</button>
+          <button type="button" class="te-wb-tab" role="tab" aria-selected="false" data-view="modes" id="ra-tab-modes">2. 3D Room Modes</button>
+          <button type="button" class="te-wb-tab" role="tab" aria-selected="false" data-view="analysis" id="ra-tab-analysis">3. Decay &amp; Octave RT60</button>
+        </div>
+
         <div class="te-wb-split">
           <div class="te-wb-stage">
-            <div class="te-canvas-wrap acoustic-canvas-wrap" style="height:290px;">
-              <canvas id="room-canvas" style="width:100%;height:100%;aspect-ratio:auto;" role="img" aria-label="Animated 3D cutaway showing direct sound, reflected wavefronts, or standing-wave pressure nodes"></canvas>
+            <div class="te-canvas-wrap acoustic-canvas-wrap">
+              <canvas id="room-canvas" role="img" aria-label="Interactive 3D room acoustics cutaway, modal pressure map, and decay analyzer"></canvas>
             </div>
-            <div class="acoustic-legend" aria-label="Simulation key" style="margin-top:0.35rem;">
+            <div class="acoustic-legend" id="acoustic-legend" aria-label="Simulation key">
               <span><i class="acoustic-key source"></i>Source (drag)</span>
               <span><i class="acoustic-key listener"></i>Listener (drag)</span>
-              <span><i class="acoustic-key compression"></i>Direct</span>
-              <span><i class="acoustic-key reflection"></i>Reflection</span>
+              <span><i class="acoustic-key compression"></i>Direct &amp; D<sub>c</sub></span>
+              <span><i class="acoustic-key reflection"></i>Reflections</span>
               <span><i class="acoustic-key node"></i>Pressure node</span>
             </div>
-            <div class="te-audio-bar" style="margin-top:0.4rem;">
-              <button type="button" class="te-button" id="ra-clap-btn">👏 Clap in Room</button>
-              <button type="button" class="te-button audio-toggle" id="ra-speech-btn" aria-pressed="false">🗣️ Audition Speech</button>
+            <div class="te-audio-bar ra-audio-bar">
+              <button type="button" class="te-button" id="ra-clap-btn">👏 Clap</button>
+              <label class="ra-src-wrap">
+                <span class="ra-sr-only">Audition audio source</span>
+                <select id="ra-audition-src" aria-label="Audition audio source">
+                  <option value="speech">Speech</option>
+                  <option value="drums">Drums</option>
+                  <option value="keys">Keys</option>
+                </select>
+              </label>
+              <button type="button" class="te-button audio-toggle" id="ra-speech-btn" aria-pressed="false">▶ Audition</button>
               <button type="button" class="te-button audio-toggle" id="ra-mode-tone-btn" aria-pressed="false">🔊 Mode Tone</button>
-              <button type="button" class="te-button" id="ra-dry-btn" aria-pressed="false">In-Room Reverb: ON</button>
+              <button type="button" class="te-button" id="ra-dry-btn" aria-pressed="false">In-Room: ON</button>
               <button type="button" class="te-button" id="ra-corner-btn" title="Move Listener into corner antinode">L → Corner</button>
+              <button type="button" class="te-button" id="ra-node-btn" title="Move Listener onto nearest mode pressure null">L → Node</button>
+              <button type="button" class="te-button" id="ra-sweet-btn" title="Move Listener to the 38% mixing sweet spot">L → 38%</button>
             </div>
-            <div class="te-stat-grid acoustic-stats" style="margin-top:0.4rem;">
-              <div class="te-stat" style="padding:0.4rem;"><span>RT60</span><strong id="rt60">—</strong></div>
-              <div class="te-stat" style="padding:0.4rem;"><span>Volume</span><strong id="volume">—</strong></div>
-              <div class="te-stat" style="padding:0.4rem;"><span>Rating</span><strong id="rating">—</strong></div>
-              <div class="te-stat" style="padding:0.4rem;"><span>Nearest mode</span><strong id="nearest-mode">—</strong></div>
+            <div class="te-stat-grid acoustic-stats">
+              <div class="te-stat"><span>RT60 (Sabine)</span><strong id="rt60">—</strong></div>
+              <div class="te-stat"><span>Critical Dist</span><strong id="critical-dist">—</strong></div>
+              <div class="te-stat"><span>Clarity / Rating</span><strong id="rating">—</strong></div>
+              <div class="te-stat"><span>Nearest 3D Mode</span><strong id="nearest-mode">—</strong></div>
             </div>
           </div>
 
-          <div class="te-wb-controls" style="gap:0.38rem;">
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.45rem;">
+          <div class="te-wb-controls ra-controls">
+            <div class="ra-row-2">
               <div class="te-control">
                 <label for="preset">Starting room</label>
                 <select id="preset">
@@ -85,44 +101,59 @@
                   <option value="theatre">Theatre</option>
                   <option value="gym">Gymnasium</option>
                   <option value="studio">Recording room</option>
+                  <option value="bedroom">Bedroom studio</option>
+                  <option value="hall">Concert hall</option>
                 </select>
               </div>
               <div class="te-control">
-                <label for="simulation-view">View</label>
-                <select id="simulation-view">
-                  <option value="travel">Sound travel</option>
-                  <option value="modes">Room modes</option>
+                <label for="mode-filter">Mode class</label>
+                <select id="mode-filter">
+                  <option value="all">All 3D modes</option>
+                  <option value="axial">Axial only</option>
                 </select>
               </div>
             </div>
 
-            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:0.4rem;">
-              <div class="te-control"><label for="length">Len <output id="length-out"></output></label><input id="length" type="range" min="5" max="40" value="10" /></div>
-              <div class="te-control"><label for="width">Wid <output id="width-out"></output></label><input id="width" type="range" min="4" max="30" value="8" /></div>
-              <div class="te-control"><label for="height">Hgt <output id="height-out"></output></label><input id="height" type="range" min="2" max="15" value="3" /></div>
+            <div class="ra-row-3">
+              <div class="te-control"><label for="length">Len <output id="length-out"></output></label><input id="length" type="range" min="3" max="40" step="0.5" value="10" /></div>
+              <div class="te-control"><label for="width">Wid <output id="width-out"></output></label><input id="width" type="range" min="3" max="30" step="0.5" value="8" /></div>
+              <div class="te-control"><label for="height">Hgt <output id="height-out"></output></label><input id="height" type="range" min="2.2" max="18" step="0.2" value="3" /></div>
             </div>
 
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.4rem 0.65rem;">
+            <div class="ra-meta-strip">
+              <span>Vol: <strong id="volume">—</strong></span>
+              <span>Ratio: <strong id="ratio-badge">—</strong></span>
+              <span>f<sub>s</sub>: <strong id="schroeder-out">—</strong></span>
+            </div>
+
+            <div class="ra-row-2">
               <div class="te-control"><label for="panels">Panels ($45/%) <output id="panels-out"></output></label><input id="panels" type="range" min="0" max="100" value="25" /></div>
               <div class="te-control"><label for="curtains">Curtains ($35/%) <output id="curtains-out"></output></label><input id="curtains" type="range" min="0" max="100" value="15" /></div>
-              <div class="te-control"><label for="baffles">QRD/Baffles ($50/%) <output id="baffles-out"></output></label><input id="baffles" type="range" min="0" max="100" value="20" /></div>
+              <div class="te-control"><label for="baffles">Baffles/QRD ($50/%) <output id="baffles-out"></output></label><input id="baffles" type="range" min="0" max="100" value="20" /></div>
               <div class="te-control"><label for="audience">Audience ($5/%) <output id="audience-out"></output></label><input id="audience" type="range" min="0" max="100" value="60" /></div>
             </div>
 
-            <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:0.4rem;">
-              <div class="te-control"><label for="frequency">Mode Hz <output id="frequency-out">80 Hz</output></label><input id="frequency" type="range" min="20" max="300" value="80" /></div>
+            <div class="ra-row-freq">
+              <div class="te-control">
+                <label for="frequency">Mode Hz <output id="frequency-out">80 Hz</output></label>
+                <div class="ra-freq-step-wrap">
+                  <button type="button" class="te-button ra-mini-btn" id="ra-prev-mode" title="Previous room mode" aria-label="Previous room mode">◀</button>
+                  <input id="frequency" type="range" min="20" max="300" step="0.5" value="80" />
+                  <button type="button" class="te-button ra-mini-btn" id="ra-next-mode" title="Next room mode" aria-label="Next room mode">▶</button>
+                </div>
+              </div>
               <div class="te-control"><label for="source-position">Src X <output id="source-position-out">22%</output></label><input id="source-position" type="range" min="3" max="97" value="22" /></div>
               <div class="te-control"><label for="listener-position">Lis X <output id="listener-position-out">72%</output></label><input id="listener-position" type="range" min="3" max="97" value="72" /></div>
             </div>
 
-            <div class="te-audio-bar" style="justify-content:space-between;padding-top:0.2rem;border-top:1px solid rgba(255,255,255,0.08);">
-              <span style="font-size:0.74rem;color:var(--te-muted);">Cost: <strong id="wb-budget" style="color:var(--te-accent);">$2,825</strong> <small id="wb-gym-status"></small></span>
+            <div class="te-audio-bar ra-gym-bar">
+              <span class="ra-budget-label">Cost: <strong id="wb-budget">$2,825</strong> <small id="wb-gym-status"></small></span>
               <div class="te-audio-bar">
-                <button type="button" class="te-button" id="wb-load-gym" style="padding:0.28rem 0.65rem;font-size:0.72rem;">Load Gym</button>
-                <button type="button" class="te-button primary" id="wb-check-gym" style="padding:0.28rem 0.65rem;font-size:0.72rem;">Check Gym</button>
+                <button type="button" class="te-button ra-compact-btn" id="wb-load-gym">Load Gym</button>
+                <button type="button" class="te-button primary ra-compact-btn" id="wb-check-gym">Check Gym</button>
               </div>
             </div>
-            <div class="te-readout" id="acoustic-readout" aria-live="polite" style="margin-top:0;"></div>
+            <div class="te-readout ra-readout" id="acoustic-readout" aria-live="polite"></div>
           </div>
         </div>
       </div>
@@ -131,25 +162,26 @@
     <div class="te-grid">
       <div class="te-stack">
         <section class="te-card" id="ra-modes-guide">
-          <p><strong>Trace a clap.</strong> Cyan connects the source to the listener. Gold follows the ceiling bounce. Raise the ceiling with both markers in place. Which arrival moves later? Watch one slowed pulse. The cyan shell marks places the clap reaches at the same instant. Where it touches a wall, floor, or ceiling, a gold reflected front travels back into the room.</p>
-          <h2>1. Find the room nodes &amp; corner antinodes</h2>
+          <h2>1. Sound travel, critical distance &amp; 3D room modes</h2>
+          <p><strong>Trace a clap in 3D.</strong> Cyan marks the direct wavefront leaving <strong>Source (S)</strong>; gold marks first-order reflections off the six boundaries (four walls, floor, and ceiling). Reflections arriving within ~50 ms fuse with the direct sound in your brain (the Haas fusion zone) and boost clarity; strong reflections arriving past 50 ms sound like a distinct slapback echo.</p>
+          <p>The dashed cyan ring around <strong>S</strong> marks the <strong>Critical Distance (D<sub>c</sub>)</strong>—where direct sound energy equals the room's diffuse reverberant field. Walk <strong>Listener (L)</strong> outside D<sub>c</sub> while auditioning Speech or Drums to hear the dry voice sink into the room tail.</p>
           <div class="room-mode-grid">
             <div>
               <h3>Node</h3>
-              <p>A fixed line or surface where one standing-wave mode has zero pressure variation. At that frequency, bass drops sharply—even though adjacent pitches are loud.</p>
+              <p>A surface inside the room where a standing-wave mode has zero pressure swing. At that frequency, bass seems to vanish even while adjacent pitches boom.</p>
             </div>
             <div>
               <h3>Antinode</h3>
-              <p>Where pressure variation peaks—always strongest against rigid walls and especially in <strong>room corners</strong>, where all axial/tangential modes sum.</p>
+              <p>Where pressure variation peaks—always maximum at rigid boundaries and especially in <strong>room corners</strong>, where axial, tangential, and oblique modes stack.</p>
             </div>
             <div>
-              <h3>Room mode</h3>
-              <p>A resonance formed when waves bounce between opposing walls in phase. Axial modes involve two walls; tangential modes involve four; oblique involve all six.</p>
+              <h3>3D Room modes</h3>
+              <p><strong>Axial</strong> modes bounce between 2 opposing walls (strongest); <strong>tangential</strong> involve 4 surfaces; <strong>oblique</strong> involve all 6. Vertical <em>n<sub>z</sub></em> modes respond directly to room height.</p>
             </div>
           </div>
-          <code class="te-formula room-mode-formula" data-formula="room-modes">f(nₓ,nᵧ,n<sub>z</sub>) = c / 2 × √[(nₓ/L)² + (nᵧ/W)² + (n<sub>z</sub>/H)²]</code>
-          <p>Switch View to <strong>Room modes</strong> above, turn on <strong>Mode Tone</strong>, and drag <strong>L</strong> through a translucent node plane and into a corner (<strong>L → Corner</strong>) to compare pressure levels. These modes vary along length and width. Their node planes extend from floor to ceiling.</p>
-          <div class="te-readout" id="mode-readout" aria-live="polite">Select <strong>Room modes</strong> above to inspect modal excitation and listener pressure.</div>
+          <code class="te-formula room-mode-formula" data-formula="room-modes">f(nₓ, nᵧ, n<sub>z</sub>) = (c / 2) × √[(nₓ / L)² + (nᵧ / W)² + (n<sub>z</sub> / H)²]</code>
+          <p>Open the <strong>2. 3D Room Modes</strong> tab above, click peaks on the live 20–300 Hz modal spectrum strip, turn on <strong>Mode Tone</strong>, and compare <strong>L → Corner</strong> against <strong>L → Node</strong>. Below the <strong>Schroeder frequency (f<sub>s</sub>)</strong>, isolated modes dominate; above f<sub>s</sub>, modes overlap into smooth reverberation.</p>
+          <div class="te-readout" id="mode-readout" aria-live="polite">Select <strong>2. 3D Room Modes</strong> above to inspect 3D modal excitation and listener pressure.</div>
         </section>
 
         <section class="te-card" id="ra-gym-challenge">
@@ -162,10 +194,106 @@
           </div>
           <div class="te-button-row"><button type="button" class="te-button" id="load-gym">Load gym</button><button type="button" class="te-button primary" id="check-design">Check design</button></div>
           <div class="te-readout" id="design-readout" aria-live="polite">Load the gym, then reduce reverberation below 1.20 s within the $8,000 budget.</div>
+          <p class="te-source-note" id="gym-efficiency">Tip: check <strong>3. Decay &amp; Octave RT60</strong> after treating the gym—thin curtains tame high frequencies quickly, while deep baffles prevent bass boom.</p>
+        </section>
+
+        <section class="te-card" id="ra-placement-map">
+          <h2>3. Acoustic treatment placement map</h2>
+          <p>Where you place treatment matters as much as how much you buy. Treating corners and first-reflection mirror points solves problems at a fraction of the cost of blanketing every wall.</p>
+          <svg class="ra-placement-svg" viewBox="0 0 560 230" role="img" aria-label="Top-down acoustic treatment placement diagram showing 38% listener position, corner bass traps, sidewall first-reflection panels, ceiling cloud, and rear diffuser">
+            <rect x="24" y="18" width="512" height="194" rx="8" fill="#0d1620" stroke="#5c7988" stroke-width="2" />
+            <!-- Corner Bass Traps -->
+            <polygon points="24,18 68,18 24,62" fill="#f0b448" fill-opacity="0.32" stroke="#f0b448" stroke-width="1.5" />
+            <polygon points="536,18 492,18 536,62" fill="#f0b448" fill-opacity="0.32" stroke="#f0b448" stroke-width="1.5" />
+            <polygon points="24,212 68,212 24,168" fill="#f0b448" fill-opacity="0.32" stroke="#f0b448" stroke-width="1.5" />
+            <polygon points="536,212 492,212 536,168" fill="#f0b448" fill-opacity="0.32" stroke="#f0b448" stroke-width="1.5" />
+            <!-- Sidewall First-Reflection Panels -->
+            <rect x="128" y="13" width="84" height="9" rx="2" fill="#59c8d8" />
+            <rect x="128" y="208" width="84" height="9" rx="2" fill="#59c8d8" />
+            <!-- Rear Wall QRD Diffuser -->
+            <g fill="#a78bfa" opacity="0.88">
+              <rect x="530" y="72" width="10" height="12" /><rect x="526" y="86" width="14" height="12" />
+              <rect x="532" y="100" width="8" height="12" /><rect x="525" y="114" width="15" height="12" />
+              <rect x="530" y="128" width="10" height="12" /><rect x="527" y="142" width="13" height="12" />
+            </g>
+            <!-- Ceiling Cloud Zone -->
+            <rect x="126" y="64" width="96" height="102" rx="8" fill="none" stroke="#66d28a" stroke-dasharray="5 4" stroke-width="1.5" />
+            <!-- 38% Rule Line -->
+            <line x1="219" y1="22" x2="219" y2="208" stroke="#66d28a" stroke-opacity="0.45" stroke-dasharray="3 4" />
+            <!-- Reflection Ray Paths -->
+            <polyline points="88,78 170,22 219,115" fill="none" stroke="#f0b448" stroke-width="1.4" stroke-dasharray="4 3" opacity="0.85" />
+            <polyline points="88,152 170,208 219,115" fill="none" stroke="#f0b448" stroke-width="1.4" stroke-dasharray="4 3" opacity="0.85" />
+            <line x1="88" y1="78" x2="219" y2="115" stroke="#59c8d8" stroke-width="2" />
+            <line x1="88" y1="152" x2="219" y2="115" stroke="#59c8d8" stroke-width="2" />
+            <!-- Speakers & Listener -->
+            <rect x="74" y="68" width="18" height="20" rx="3" fill="#f0b448" stroke="#071018" stroke-width="1.5" />
+            <rect x="74" y="142" width="18" height="20" rx="3" fill="#f0b448" stroke="#071018" stroke-width="1.5" />
+            <circle cx="219" cy="115" r="11" fill="#66d28a" stroke="#071018" stroke-width="2" />
+            <text x="219" y="119" text-anchor="middle" fill="#071018" font-size="11" font-weight="900">L</text>
+            <!-- Labels -->
+            <text x="170" y="38" text-anchor="middle" fill="#9de2ec" font-size="9" font-weight="700">1st Reflection Panel</text>
+            <text x="170" y="200" text-anchor="middle" fill="#9de2ec" font-size="9" font-weight="700">1st Reflection Panel</text>
+            <text x="174" y="158" text-anchor="middle" fill="#8ce8aa" font-size="9" font-weight="700">Ceiling Cloud</text>
+            <text x="225" y="54" fill="#8ce8aa" font-size="9" font-weight="700">38% Mix Position</text>
+            <text x="48" y="80" fill="#ffd488" font-size="9" font-weight="700">Bass Trap</text>
+            <text x="518" y="118" text-anchor="end" fill="#d8c8ff" font-size="9" font-weight="700">Rear QRD Diffuser</text>
+          </svg>
+          <div class="ra-placement-grid">
+            <div class="te-brief"><h3>Corner bass traps</h3><p>All axial, tangential, and oblique modes reach peak pressure in corners, making corners the highest-leverage spot for thick absorbers.</p></div>
+            <div class="te-brief"><h3>First-reflection panels</h3><p>Use the mirror trick along sidewalls and the ceiling above the mix seat to catch early bounces that smear stereo imaging.</p></div>
+            <div class="te-brief"><h3>38% listening position</h3><p>Sitting at ~38% of room length avoids the 50% fundamental null and keeps you inside the speakers' critical distance.</p></div>
+            <div class="te-brief"><h3>Rear-wall QRD diffuser</h3><p>When a rear wall is ≥ 2 m behind you, stepped wood wells scatter reflections so the room stays lively without slap echo.</p></div>
+          </div>
+        </section>
+
+        <section class="te-card" id="ra-diagnostics-quiz">
+          <h2>4. Room acoustics diagnostics check</h2>
+          <p>Test your acoustic troubleshooting instincts across four real production problems.</p>
+          <div class="ra-quiz-list">
+            <div class="ra-quiz-item" data-quiz="0">
+              <p><strong>Q1.</strong> While playing an 80 Hz bass synth in a small studio, bass sounds almost silent at the center of the room but booms loudly near the back corners. Why?</p>
+              <div class="te-check">
+                <button type="button" data-correct="false">The loudspeaker woofer only aims toward the corners</button>
+                <button type="button" data-correct="true">Center-room sits on an odd-mode pressure node, while corners are pressure antinodes for all modes</button>
+                <button type="button" data-correct="false">Air absorption eliminates 80 Hz in the middle of the room</button>
+              </div>
+              <div class="ra-quiz-feedback" aria-live="polite"></div>
+            </div>
+
+            <div class="ra-quiz-item" data-quiz="1">
+              <p><strong>Q2.</strong> You hang lightweight pleated curtains along all four walls of a noisy classroom. Speech sibilance drops, yet low male voices still sound boomy. What does the 6-band Octave RT60 graph explain?</p>
+              <div class="te-check">
+                <button type="button" data-correct="true">Thin porous drapery absorbs 2–4 kHz strongly while leaving 125–250 Hz RT60 long</button>
+                <button type="button" data-correct="false">Curtains amplify 125 Hz through Sabine resonance</button>
+                <button type="button" data-correct="false">High frequencies travel slower than low frequencies</button>
+              </div>
+              <div class="ra-quiz-feedback" aria-live="polite"></div>
+            </div>
+
+            <div class="ra-quiz-item" data-quiz="2">
+              <p><strong>Q3.</strong> A performer claps in a bare 34 m gymnasium and hears a sharp distinct repeat 65 ms later off the far concrete wall. What is this called, and what fixes it fastest?</p>
+              <div class="te-check">
+                <button type="button" data-correct="false">A normal 0.3 s Haas reflection; add a second microphone</button>
+                <button type="button" data-correct="true">A slapback echo (&gt; 50 ms delay); absorb or diffuse the far wall</button>
+                <button type="button" data-correct="false">Schroeder crossover; raise the ceiling height</button>
+              </div>
+              <div class="ra-quiz-feedback" aria-live="polite"></div>
+            </div>
+
+            <div class="ra-quiz-item" data-quiz="3">
+              <p><strong>Q4.</strong> An empty gymnasium has RT60 = 4.5 s on an $8,000 budget. Which change removes the most reverberation per dollar?</p>
+              <div class="te-check">
+                <button type="button" data-correct="false">Spending all $8,000 on ceiling QRD diffusers alone</button>
+                <button type="button" data-correct="false">Shrinking the room dimensions with the Length slider</button>
+                <button type="button" data-correct="true">Filling padded audience seating ($500) paired with heavy curtains and wall panels</button>
+              </div>
+              <div class="ra-quiz-feedback" aria-live="polite"></div>
+            </div>
+          </div>
         </section>
 
         <section class="te-card">
-          <h2>3. Field measurement &amp; safety</h2>
+          <h2>5. Field measurement &amp; safety</h2>
           <ol>
             <li>Stand near the room center and record one crisp clap or approved sweep impulse.</li>
             <li>Measure how long the tail takes to drop 60 dB into the room noise floor.</li>
@@ -175,7 +303,7 @@
         </section>
 
         <section class="te-card">
-          <h2>4. Real rooms, real fixes</h2>
+          <h2>6. Real rooms, real fixes</h2>
           <p>Every slider in this lab has a physical counterpart. Click any photograph to enlarge it for discussion.</p>
           <div class="pg-grid">
             <figure class="pg-card" data-zoomable data-lightbox-group="room-acoustics">
@@ -185,7 +313,7 @@
             </figure>
             <figure class="pg-card" data-zoomable data-lightbox-group="room-acoustics">
               <img src="../../../assets/images/lessons/room-acoustics/anechoic-chamber-fda.jpg" alt="An anechoic chamber whose walls, ceiling and floor are covered in rows of foam wedges, with a wire walkway" loading="lazy" />
-              <figcaption><strong>Anechoic chamber</strong><span>Deep fiberglass wedges absorb > 99% of reflections on every surface so engineers can test mics and speakers without room color.</span>
+              <figcaption><strong>Anechoic chamber</strong><span>Deep fiberglass wedges absorb &gt; 99% of reflections on every surface so engineers can test mics and speakers without room color.</span>
                 <span class="pg-credit" data-no-glossary>U.S. FDA · Public domain · <a href="https://commons.wikimedia.org/wiki/File:FDA_Bldg_62_-_Anechoic_Chamber_%285160771795%29.jpg" target="_blank" rel="noopener">Wikimedia Commons ↗</a></span></figcaption>
             </figure>
             <figure class="pg-card" data-zoomable data-lightbox-group="room-acoustics">
@@ -209,22 +337,40 @@
 
       <aside class="te-stack">
         <section class="te-card">
-          <h2>The Sabine model</h2>
-          <code class="te-formula">RT60 = 0.161 × V / A</code>
-          <p><strong>V</strong> is room volume (m³). <strong>A</strong> is total equivalent absorption in metric sabins (Σ Sᵢαᵢ). Doubling absorption halves reverberation time.</p>
-          <p>Ideal RT60 depends on purpose: ~0.25–0.45 s for control rooms, ~0.6–1.1 s for classrooms/speech theatres, and ~1.6–2.2 s for symphonic halls.</p>
+          <h2>Acoustic equations</h2>
+          <code class="te-formula">Sabine: RT60 = 0.161 × V / A</code>
+          <code class="te-formula">Eyring: RT60 = −0.161 × V / [S × ln(1 − ᾱ)]</code>
+          <code class="te-formula">Critical Dist: D<sub>c</sub> = 0.057 × √(V / RT60)</code>
+          <code class="te-formula">Schroeder: f<sub>s</sub> = 2000 × √(RT60 / V)</code>
+          <p><strong>V</strong> is volume (m³), <strong>S</strong> is total surface area (m²), and <strong>A</strong> is total metric sabins (Σ Sᵢαᵢ). Eyring diverges below Sabine when average absorption ᾱ is high.</p>
+        </section>
+
+        <section class="te-card">
+          <h2>Target RT60 by room type</h2>
+          <table class="ra-target-table">
+            <thead><tr><th>Space</th><th>Target RT60</th><th>Priority</th></tr></thead>
+            <tbody>
+              <tr><td>Control room</td><td>0.25 – 0.45 s</td><td>Flat bass + dry early zone</td></tr>
+              <tr><td>Classroom</td><td>0.50 – 0.85 s</td><td>High C50 speech clarity</td></tr>
+              <tr><td>Drama theatre</td><td>0.75 – 1.15 s</td><td>Articulate unmic'd voice</td></tr>
+              <tr><td>Recital hall</td><td>1.20 – 1.50 s</td><td>Chamber blend + attack</td></tr>
+              <tr><td>Symphony hall</td><td>1.70 – 2.20 s</td><td>Warmth + bass ratio ~1.2</td></tr>
+            </tbody>
+          </table>
         </section>
 
         <section class="te-card">
           <h2>Diagnose before buying</h2>
-          <div class="te-brief"><h3>Echo or reverberation?</h3><p>An echo is a distinct delayed repeat off a distant flat wall. Reverberation is a smooth, dense decay tail.</p></div>
-          <div class="te-brief"><h3>Absorb or diffuse?</h3><p>Absorption removes energy (shortens RT60). Diffusers scatter energy in space without deadening the room.</p></div>
-          <div class="te-brief"><h3>Source &amp; speaker aim first</h3><p>Aiming speakers at the seated audience rather than bare concrete walls improves speech clarity before adding a single panel.</p></div>
+          <div class="te-brief"><h3>Echo or reverberation?</h3><p>An echo is a distinct delayed repeat (&gt; 50 ms) off a distant flat wall. Reverberation is a smooth, dense decay tail.</p></div>
+          <div class="te-brief"><h3>Absorb or diffuse?</h3><p>Absorption removes energy (shortens RT60). Diffusers scatter energy evenly without deadening the room.</p></div>
+          <div class="te-brief"><h3>Avoid cubic rooms</h3><p>Equal or integer-multiple dimensions stack modes onto the exact same frequency, creating severe boom-and-null swings.</p></div>
+          <div class="te-brief"><h3>Speaker aim first</h3><p>Aiming speakers at the seated audience rather than bare concrete walls keeps listeners inside D<sub>c</sub> before adding a single panel.</p></div>
         </section>
 
         <section class="te-card">
           <h2>Go deeper</h2>
-          <p class="te-source-note">This lab pairs image-source acoustics with Sabine modeling. Researchers simulating wave diffraction off complex furniture train ML models on datasets like <a href="https://polymathic-ai.org/the_well/" target="_blank" rel="noopener noreferrer">The Well</a> by Polymathic AI.</p>
+          <p class="te-source-note">Pair room acoustics with <a href="microphone-polar-patterns.html">Lesson 2: Polar Patterns</a> (directional spill rejection), <a href="eq-problem-frequency.html">Lesson 4: Audio Equalizers</a> (taming residual modal rings), and <a href="cymatics.html">Cymatics</a> (2D standing-wave nodal lines).</p>
+          <p class="te-source-note">Researchers simulating wave diffraction off complex furniture train ML models on datasets like <a href="https://polymathic-ai.org/the_well/" target="_blank" rel="noopener noreferrer">The Well</a> by Polymathic AI.</p>
         </section>
       </aside>
     </div>
@@ -238,6 +384,7 @@
 
   <script src="../../../assets/js/sim-kit.js"></script>
   <script src="../../../assets/js/lessons/audio-lab-synth.js"></script>
+  <script src="../../../assets/js/lessons/room-acoustics-model.js"></script>
   <script src="../../../assets/js/lessons/room-acoustics.js"></script>
   <script src="../../../assets/js/creation-app.js"></script>
   <script src="../../../assets/js/photo-lightbox.js"></script>

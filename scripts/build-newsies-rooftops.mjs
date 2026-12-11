@@ -3,7 +3,6 @@
 // Run from the repo root with node scripts/build-newsies-rooftops.mjs.
 import { createCanvas, loadImage } from '@napi-rs/canvas';
 import sharp from 'sharp';
-import { noise } from '../assets/js/lessons/projection-mapper/scenes.mjs';
 
 const W = 1024, H = 576, scale = 2;
 const canvas = createCanvas(W*scale,H*scale), c = canvas.getContext('2d');
@@ -22,11 +21,6 @@ function wash(x,y,endX,endY,stops) {
   stops.forEach(([s,color])=>g.addColorStop(s,color));
   return g;
 }
-rect(0,0,W,H,wash(0,0,110,400,[[0,'#535b7a'],[0.32,'#a48c98'],[0.62,'#ecb28c'],[0.82,'#ffdda3'],[1,'#be9387']]));
-const sun=c.createRadialGradient(704,244,0,704,244,280);
-sun.addColorStop(0,'#ffe9b8e8');sun.addColorStop(0.5,'#ffd09f72');sun.addColorStop(1,'#ffbe9100');
-rect(0,0,W,H,sun);
-
 // The left-eye photograph gives the perspective, cable lines and actual
 // waterfront skyline. Remove the pale paper sky to admit the dawn wash.
 const photo=await loadImage('assets/images/american-history/brooklyn-bridge-large.webp');
@@ -39,12 +33,6 @@ for(let y=0;y<368;y++)for(let x=0;x<423;x++){
   ink.data[i]=84; ink.data[i+1]=66; ink.data[i+2]=78;
   ink.data[i+3]=Math.round(171*density*Math.min(1,y/12,x/48));
 }
-const skyGrain=createCanvas(1024,345), sc=skyGrain.getContext('2d'), cloud=sc.createImageData(1024,345);
-for(let y=0;y<345;y++)for(let x=0;x<1024;x++){
-  const i=(y*1024+x)*4, n=noise(x/1650+0.09*noise(x/520,y/350),y/230);
-  cloud.data.set([105,93,117,Math.max(0,n-0.33)*115],i);
-}
-sc.putImageData(cloud,0,0);c.drawImage(skyGrain,0,0);
 pc.putImageData(ink,0,0); c.drawImage(plate,472,63,563,490);
 
 // A low skyline seen through river haze. Keep each tier progressively darker.
@@ -132,4 +120,4 @@ polygon([[0,501],[186,448],[447,497],[444,505],[185,458],[0,514]],'#816c61');
 line(0,500,186,447,'#d6ae87',2);line(186,447,447,497,'#ad8874',1.8);
 polygon([[444,505],[444,576],[183,576]],'#564449');
 chimney(32,534,42,55);
-await sharp(canvas.toBuffer('image/png')).webp({quality:93}).toFile('assets/images/projection-scenes/brooklyn-rooftops-dawn.webp');
+await sharp(canvas.toBuffer('image/png')).webp({quality:93}).toFile('assets/images/projection-scenes/brooklyn-rooftops-foreground.webp');

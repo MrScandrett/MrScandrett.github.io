@@ -407,6 +407,21 @@
         events: st.tab.events.map(function (e) { return { start: snap(e.s), dur: snap(e.d), f: (e.f || []).filter(function (sf) { return sf[0] >= 1 && sf[0] <= (st.tab.lines || 6); }) }; })
       };
     }
+    // Performance marks from the score, by onset (concert time, so they survive transposing and re-fingering):
+    // pick/strum direction (st: d ⊓ / u V), rolled chord (ar: u = low note first) and grace notes (g) with
+    // their diatonic step from the top note they lead into.
+    t.marks = null;
+    ((st.tab && st.tab.events) || (treble && treble.events) || []).forEach(function (e) {
+      if (!e.st && !e.ar && !(e.g && e.g.length)) return;
+      var mk = { st: e.st || null, ar: e.ar || null, g: null }, top = notesOf(e.n).pop();
+      if (e.g && e.g.length) mk.g = e.g.map(function (g) {
+        var gp = notesOf(g.n)[0];
+        return { d: gp && top ? gp.dia - top.dia : 0, f: g.f || null, sl: !!g.sl };
+      });
+      (t.marks = t.marks || {})[snap(e.s).toFixed(3)] = mk;
+    });
+    t.dynamics = raw.score && raw.score.dynamics ? raw.score.dynamics.filter(function (d) { return /^[pmfsrnz]+$/.test(d.mark); }) : [];
+    t.firstSound = raw.score && raw.score.notes && raw.score.notes.length ? Math.min.apply(null, raw.score.notes.map(function (n) { return n.start; })) : null;
     // Every note of a guitar part that came without tab (the fake book works the tab out).
     if (st.gtr && st.gtr.events && st.gtr.events.length) {
       t.staves.gtr = { written: st.gtr.written || 0, events: st.gtr.events.map(function (e) { return { start: e.s, dur: e.d, ps: notesOf(e.n) }; }) };
@@ -791,11 +806,11 @@
     showBass: true, bassFor: 'concert', showFingers: false, showTab: null, tabPos: 'auto', tabPosKey: null, tabStyle: null, tabPick: false, tabPins: {}, tabPinScope: 'bar', tabOctave: 0, bassLine: 'score', showPos: false, measureShapes: false, saxFingers: false, showAnalysis: false, showLyrics: true, posInst: 'guitar',
     engineInst: 'piano',
     engineMode: 'voicings',
-    guitarForm: 'open', guitarVoice: 'manual', chordShapes: {}, chordEdits: {}, pianoShapes: {}, saxShapes: {},
+    guitarForm: 'open', guitarVoice: 'manual', guitarMelodyTop: false, chordShapes: {}, chordEdits: {}, pianoShapes: {}, saxShapes: {},
     triadInv: 0,
     triadSet: '123',
     lowBass: true,
-    shapeSize: 'medium',
+    shapeSize: 100,
     scaleType: 'ionian',
     showShapes: true,
     follow: true,
@@ -951,9 +966,14 @@
     });
     view.voicings = voiceChords(view.concertChords, opts.voicing);
     applyPianoShapes();
+    // Chord melody: each grip carries the tune's note on top (the note sounding where the chord starts, else the
+    // chord's first melody note), and the planner keeps those grips moving smoothly.
+    var melodyTop = opts.guitarMelodyTop && opts.posInst === 'guitar';
     view.guitarGrips = window.FakeBookGuitarVoice ? window.FakeBookGuitarVoice.plan(view.concertChords.map(function (c) {
-      return { rootPC: mod(NAT[c.root.l] + c.root.a, 12), type: chordTypeOf(c), bassPC: c.bass ? mod(NAT[c.bass.l] + c.bass.a, 12) : null };
-    }), opts.guitarVoice || 'manual', GT) : [];
+      var g = { rootPC: mod(NAT[c.root.l] + c.root.a, 12), type: chordTypeOf(c), bassPC: c.bass ? mod(NAT[c.bass.l] + c.bass.a, 12) : null };
+      if (melodyTop) { var m = melodyUnder(c); if (m != null) g.melody = m; }
+      return g;
+    }), melodyTop && (!opts.guitarVoice || opts.guitarVoice === 'manual' || opts.guitarVoice === 'tab') ? 'smooth' : opts.guitarVoice || 'manual', GT) : [];
     // Imported bass-clef staff and tab: concert pitch (they're for piano, bass and guitar), moved with the key.
     view.bass = null; view.bassHorn = null; view.tab = null;
     if (t.staves.bass) {
@@ -1013,7 +1033,7 @@
     view.tabShift = null; view.tabWant = null; view.tabShort = 0;
     var tabPos = tabPosition(concertKey);
     if (t.staves.tab) {
-      view.tab = moveTab(t.staves.tab, cs.semis); view.tabLines = t.staves.tab.lines;
+      view.tab = moveTab(t.staves.tab, cs.semis); view.tabLines = t.staves.tab.lines; view.tabShiftSemis = cs.semis;
       var capo = t.staves.tab.capo || 0;
       var rawTuning = t.staves.tab.tuning || window.FakeBookTab.STANDARD;
       var soundingTuning = capo ? rawTuning.map(function (m) { return m + capo; }) : rawTuning;
@@ -1641,6 +1661,31 @@
       var fingerPlan = window.FakeBookMelody.pianoFive(fingerPcs.map(function (fp) { return { dia: fp.p.dia, midi: fp.p.midi, name: fp.p.l }; }), 'right');
       fingerPcs.forEach(function (fp, fi) { if (fingerPlan[fi]) fingerAt[fp.idx] = fingerPlan[fi].finger; });
     }
+    // A change of meter (a 2/4 bar in a 4/4 song) prints a real time signature at the start of its bar, on every staff.
+    if (t.scoreBars) bars.forEach(function (b) {
+      var sbi = -1;
+      t.scoreBars.forEach(function (x, xi) { if (x.bar === b.i && sbi < 0) sbi = xi; });
+      var sb = t.scoreBars[sbi], prevSb = sbi > 0 ? t.scoreBars[sbi - 1] : null;
+      if (sb && prevSb && prevSb.meter.join('/') !== sb.meter.join('/')) { b.tsMeter = sb.meter; b.tsW = (String(sb.meter[0]).length > 1 ? 3.4 : 2.4) * S; }
+    });
+    var marks = t.marks || {}, markAt = function (start) { return marks[(+start).toFixed(3)] || null; };
+    var hasStrokes = Object.keys(marks).some(function (k) { return marks[k].st; });
+    var f1 = function (n) { return n.toFixed(1); };
+    // ⊓ down stroke / V up stroke, the top of the mark at y (guitar books print them over staff and tab).
+    var strokeMark = function (dir, cx, y) {
+      var h = 0.85 * S, sw = (0.13 * S).toFixed(2);
+      if (dir === 'd') return '<g class="fb-stroke"><title>Down stroke</title><path d="M' + f1(cx - 0.55 * S) + ' ' + f1(y + h) + 'V' + f1(y) + 'H' + f1(cx + 0.55 * S) + 'V' + f1(y + h) + '" fill="none" stroke="currentColor" stroke-width="' + sw + '"/>' +
+        '<rect x="' + f1(cx - 0.55 * S) + '" y="' + f1(y) + '" width="' + f1(1.1 * S) + '" height="' + f1(0.24 * S) + '" fill="currentColor"/></g>';
+      return '<g class="fb-stroke"><title>Up stroke</title><path d="M' + f1(cx - 0.45 * S) + ' ' + f1(y) + 'L' + f1(cx) + ' ' + f1(y + h) + 'L' + f1(cx + 0.45 * S) + ' ' + f1(y) + '" fill="none" stroke="currentColor" stroke-width="' + sw + '"/></g>';
+    };
+    // A rolled chord: a wavy line beside it, the arrow pointing the way the roll travels (up = low note first).
+    var rollMark = function (dir, x, y1, y2) {
+      var amp = 0.26 * S, step = 0.45 * S, d = 'M' + f1(x) + ' ' + f1(y1 + (dir === 'u' ? 0.4 * S : 0)), k = 0;
+      for (var yy = y1 + (dir === 'u' ? 0.4 * S : 0); yy < y2 - (dir === 'd' ? 0.4 * S : 0) - 1e-6; yy += step, k++) d += 'L' + f1(x + (k % 2 ? -amp : amp)) + ' ' + f1(Math.min(y2, yy + step));
+      var head = dir === 'u' ? 'M' + f1(x - 0.4 * S) + ' ' + f1(y1 + 0.55 * S) + 'L' + f1(x) + ' ' + f1(y1) + 'L' + f1(x + 0.4 * S) + ' ' + f1(y1 + 0.55 * S)
+        : 'M' + f1(x - 0.4 * S) + ' ' + f1(y2 - 0.55 * S) + 'L' + f1(x) + ' ' + f1(y2) + 'L' + f1(x + 0.4 * S) + ' ' + f1(y2 - 0.55 * S);
+      return '<g class="fb-roll"><title>Rolled chord, ' + (dir === 'u' ? 'lowest' : 'highest') + ' note first</title><path d="' + d + '" fill="none" stroke="currentColor" stroke-width="' + (0.12 * S).toFixed(2) + '"/><path d="' + head + '" fill="none" stroke="currentColor" stroke-width="' + (0.12 * S).toFixed(2) + '"/></g>';
+    };
     // Measure: which notes need an accidental, and how much room each piece wants
     // (longer notes get more space, but not proportionally more, as engravers do).
     bars.forEach(function (b) {
@@ -1686,6 +1731,12 @@
           pc.leftOffset = Math.min.apply(null, pc.heads.map(function (head) { return head.offset; }));
           pc.rightOffset = Math.max.apply(null, pc.heads.map(function (head) { return head.offset; }));
           pc.acc = columns.length * 1.3 * S - pc.leftOffset;
+          // Room ahead of the note for its grace notes and a rolled-chord line.
+          var pmk = !pc.tieFrom ? markAt(b.start + pc.rel) : null;
+          pc.graceW = pmk && pmk.g ? pmk.g.length * 1.15 * S + 0.3 * S : 0;
+          pc.rollW = pmk && pmk.ar && pc.heads.length > 1 ? 1.1 * S : 0;
+          pc.mk = pmk;
+          pc.acc += pc.graceW + pc.rollW;
         }
         var lyrW = 0;
         if (showLyrics && pc.p && !pc.tieFrom && (!stacked || pc.melodyOnset)) {
@@ -1704,7 +1755,7 @@
         pc.nw = Math.max(S * (1.5 + 2.1 * Math.sqrt(pc.whole ? 1 : pc.d)) + pc.acc + (pc.rightOffset || 0), lyrW);
         pc.cum = total; total += pc.nw;
       });
-      b.natural = Math.max(b.i === 0 ? 4 * S : 9 * S, padL + total + padR);
+      b.natural = Math.max(b.i === 0 ? 4 * S : 9 * S, padL + (b.tsW || 0) + total + padR);
     });
     var chordsByBar = {};
     chordSymbolX = {};
@@ -1721,6 +1772,7 @@
     var tabShiftAt = {};
     if (showTab && view.tabShift) view.tabOnsets.forEach(function (o, t) { if (view.tabShift[t]) tabShiftAt[o.start.toFixed(3)] = view.tabShift[t]; });
     var tabOctRow = Object.keys(tabShiftAt).length ? 1.3 * S : 0;
+    var tabMarkRow = showTab && hasStrokes ? 1.5 * S : 0;               // ⊓ / V strum marks over the tab
     renderTabNote();
     if (showBass) layoutBars(bassEvents, t).forEach(function (bb, i) { bars[i].bassBar = bb; });
     var ksw = Math.max(Math.abs(sig), showBass ? Math.abs(sigB) : 0);
@@ -1760,7 +1812,7 @@
       var total = 0;
       slots.forEach(function (sl, i) { sl.cum = total; total += sl.nw; sl.len = (i + 1 < slots.length ? slots[i + 1].rel : b.len) - sl.rel; });
       b.slots = slots; b.slotTotal = total;
-      b.natural = Math.max(b.i === 0 ? 4 * S : 9 * S, padL + total + padR);
+      b.natural = Math.max(b.i === 0 ? 4 * S : 9 * S, padL + (b.tsW || 0) + total + padR);
     });
 
     systems.forEach(function (sys, si) {
@@ -1789,10 +1841,14 @@
           view.voice2[pc.idx].ps.forEach(function (p) { var st = stepOf(p); top = Math.max(top, st + 1); bottom = Math.min(bottom, (BASE[pc.d][0] < 4 ? st - 7 : st) - 1); });
         });
       });
-      var noteTop = (top - 8) * half, noteBot = -bottom * half;
+      var sysStart = sys[0].start, sysEnd = sys[sys.length - 1].start + sys[sys.length - 1].len;
+      var sysDyn = (t.dynamics || []).filter(function (d) { return d.start >= sysStart - EPS && d.start < sysEnd - EPS; });
+      var dynY = 0, noteTop = (top - 8) * half, noteBot = -bottom * half + (sysDyn.length ? 2.3 * S : 0);
+      var strokeRow = hasStrokes && !showTab && sys.some(function (b) { return b.pieces.some(function (pc) { return pc.mk && pc.mk.st; }); }) ? 1.6 * S : 0;
       var secH = t.hasSections ? 1.6 * S : 0;
-      var staffTop = y + 3.6 * S + secH + noteTop, staffBot = staffTop + 4 * S;
-      var chordBase = staffTop - noteTop - 1.4 * S;
+      var staffTop = y + 3.6 * S + secH + noteTop + strokeRow, staffBot = staffTop + 4 * S;
+      var chordBase = staffTop - noteTop - strokeRow - 1.4 * S;
+      dynY = staffBot - bottom * half + 1.9 * S;
       var lyricRowH = 1.65 * S, lyricTop = staffBot + noteBot + (namesUnder ? 3.8 : 2.2) * S;
       var lyricH = showLyrics ? verses.length * lyricRowH + 0.4 * S : 0;
       var rowsBottom = staffBot + noteBot + (namesUnder && !showLyrics ? 2.6 : 1.4) * S + lyricH, bassTop = 0, bassBot = 0, tabTop = 0;
@@ -1810,11 +1866,11 @@
         rowsBottom = bassBot - bbot * half + 1.2 * S + (namesUnder ? (bchord + 0.4) * 1.25 * S : 0);
       }
       if (showTab) {
-        tabTop = (showBass ? rowsBottom + 0.8 * S : staffBot + noteBot + (namesUnder ? 3.8 : 2.4) * S + lyricH) + tabOctRow;
+        tabTop = (showBass ? rowsBottom + 0.8 * S : staffBot + noteBot + (namesUnder ? 3.8 : 2.4) * S + lyricH) + tabOctRow + tabMarkRow;
         rowsBottom = tabTop + (tabLines - 1) * tabGap + (tabPick ? 2.2 : 1.2) * S;      // room for the hand positions
       }
       var helpTop = 0, helpH = 0;
-      var POSH = showPos ? window.FakeBookPosition.height(view.pos.inst, S) : 0, posTop = 0;
+      var posS = S * diagramScale(), POSH = showPos ? window.FakeBookPosition.height(view.pos.inst, posS) : 0, posTop = 0;
       if (showPos) {
         posTop = (showTab || showBass ? rowsBottom : staffBot + noteBot + (namesUnder ? 3.6 : 2.2) * S + lyricH) + 0.4 * S;
         rowsBottom = posTop + POSH + 0.6 * S;
@@ -1831,12 +1887,6 @@
       sys.forEach(function (b, k) {
         var bw = weights[k] * unit;
         b.x = bx; b.w = bw; bx += bw;
-        if (t.scoreBars) {
-          // Only where the meter actually changes (the opening meter is already the time signature).
-          var sbi = -1, sb = t.scoreBars.filter(function (x, xi) { if (x.bar === b.i) sbi = xi; return x.bar === b.i; })[0];
-          var prevSb = sbi > 0 ? t.scoreBars[sbi - 1] : null;
-          if (sb && prevSb && prevSb.meter.join('/') !== sb.meter.join('/')) out.push(txt(b.x + S, chordBase - 2 * S, sb.meter.join('/'), 'fb-meter-label', ' font-size="' + S + '"'));
-        }
         out.push('<rect class="fb-bar" data-bar="' + b.i + '" x="' + b.x.toFixed(1) + '" y="' + (chordBase - 1.6 * S).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + (rowsBottom - chordBase + 1.6 * S).toFixed(1) + '" rx="' + (0.6 * S) + '"><title>Bar ' + (b.i || 'pickup') + '</title></rect>');
       });
       for (var li = 0; li < 5; li++) out.push(line(hx, staffTop + li * S, bx, staffTop + li * S, Math.max(1, S * 0.11), 'fb-staffline'));
@@ -1882,18 +1932,18 @@
 
       sys.forEach(function (b, k) {
         var used = (b.slots ? b.slotTotal : b.pieces.reduce(function (a, pc) { return a + pc.nw; }, 0)) || 1;
-        var k2 = (b.w - padL - padR) / used;
+        var lp = padL + (b.tsW || 0), k2 = (b.w - lp - padR) / used;
         if (b.slots) {
-          b.slots.forEach(function (sl) { sl.x0 = b.x + padL + sl.cum * k2; sl.head = sl.x0 + sl.acc; });
+          b.slots.forEach(function (sl) { sl.x0 = b.x + lp + sl.cum * k2; sl.head = sl.x0 + sl.acc; });
           b.pieces.forEach(function (pc) {
             var sl = b.slots.filter(function (x) { return near(x.rel, pc.rel); })[0];
             pc.x0 = sl.x0; pc.head = sl.head;
           });
-        } else b.pieces.forEach(function (pc) { pc.x0 = b.x + padL + pc.cum * k2; pc.head = pc.x0 + pc.acc; });
+        } else b.pieces.forEach(function (pc) { pc.x0 = b.x + lp + pc.cum * k2; pc.head = pc.x0 + pc.acc; });
         var xAt = function (rel) {                       // x of the musical time rel, for chord symbols
           var ps = b.slots || b.pieces;
           if (!ps || !ps.length) {
-            return b.x + padL + (b.w - padL - padR) * (b.len > 0 ? Math.min(1, Math.max(0, rel / b.len)) : 0);
+            return b.x + lp + (b.w - lp - padR) * (b.len > 0 ? Math.min(1, Math.max(0, rel / b.len)) : 0);
           }
           for (var i = 0; i < ps.length; i++) {
             if (near(ps[i].rel, rel)) return ps[i].head;
@@ -1902,7 +1952,7 @@
             if (ps[i].rel > rel) {
               if (i === 0) {
                 var frac0 = ps[0].rel > EPS ? Math.min(1, Math.max(0, rel / ps[0].rel)) : 0;
-                return (b.x + padL) + (ps[0].head - (b.x + padL)) * frac0;
+                return (b.x + lp) + (ps[0].head - (b.x + lp)) * frac0;
               }
               var a = ps[i - 1];
               var dRel = ps[i].rel - a.rel;
@@ -1915,6 +1965,17 @@
           var frac = lastDur > EPS ? Math.min(1, Math.max(0, (rel - last.rel) / lastDur)) : 0;
           return last.head + (barEnd - last.head) * frac;
         };
+        if (b.tsMeter) {
+          // The new meter, engraved like the opening time signature (and stacked in the tab, as guitar books do).
+          var tsx = b.x + 0.35 * S + b.tsW / 2, tsAttrs = ' font-size="' + (2.75 * S) + '" text-anchor="middle"';
+          var tsPair = function (top, bot, attrs) { out.push(txt(tsx, top, String(b.tsMeter[0]), 'fb-timesig', attrs)); out.push(txt(tsx, bot, String(b.tsMeter[1]), 'fb-timesig', attrs)); };
+          tsPair(staffTop + 2 * S, staffBot, tsAttrs);
+          if (showBass) tsPair(bassTop + 2 * S, bassBot, tsAttrs);
+          if (showTab) {
+            var tabH = (tabLines - 1) * tabGap;
+            tsPair(tabTop + tabH / 2 - 0.05 * S, tabTop + tabH - 0.15 * S, ' font-size="' + Math.min(2.75 * S, tabH * 0.55).toFixed(1) + '" text-anchor="middle"');
+          }
+        }
         var secBoxW = 0;
         if (b.section) {
           var secX = b.x + (k === 0 ? 0.3 * S : 0.1 * S);
@@ -1926,7 +1987,8 @@
         }
         // chord symbols
         var lastChordRight = -Infinity;
-        (chordsByBar[b.i] || []).forEach(function (o, oi) {
+        // An imported score's opening rests (a count-in, a drum intro) carry no chord name: nothing sounds there yet.
+        (chordsByBar[b.i] || []).filter(function (o) { return t.firstSound == null || o.c.start + o.c.dur > t.firstSound + EPS; }).forEach(function (o, oi) {
           var cx = xAt(o.c.start - b.start) - 0.4 * S;
           if (b.section && oi === 0 && cx < b.x + secBoxW + 0.3 * S) {
             cx = b.x + secBoxW + 0.3 * S;
@@ -1939,6 +2001,11 @@
           lastChordRight = cx + textEstWidth;
           chordSymbolX[o.ci] = cx;
           out.push('<text class="fb-chord' + (lab.main ? '' : ' fb-chord-fn') + (o.ci === chordSel ? ' is-sel' : '') + '" data-ci="' + o.ci + '" x="' + cx.toFixed(1) + '" y="' + chordBase.toFixed(1) + '" font-size="' + (1.75 * S) + '" tabindex="0" role="button" aria-label="Chord ' + MN.escape(chordName(o.c)) + (lab.fn ? ', ' + MN.escape(lab.fn) : '') + ', bar ' + b.i + '">' + MN.escape(shown) + (lab.main && lab.fn ? '<tspan class="fb-fn" dx="' + (0.45 * S).toFixed(1) + '" font-size="' + (1.3 * S).toFixed(1) + '">' + MN.escape(lab.fn) + '</tspan>' : '') + '</text>');
+        });
+        // Dynamics under the staff, where each one takes effect.
+        sysDyn.forEach(function (d) {
+          if (d.start < b.start - EPS || d.start >= b.start + b.len - EPS) return;
+          out.push('<text class="fb-dyn" x="' + f1(xAt(d.start - b.start)) + '" y="' + f1(dynY) + '" font-size="' + f1(1.7 * S) + '"><title>Dynamic: ' + MN.escape(d.mark) + '</title>' + MN.escape(d.mark) + '</text>');
         });
         // accidental memory per bar
         var placedBar = [], infoByPiece = new Map();
@@ -1986,6 +2053,20 @@
               g.push('<circle cx="' + (nx + pc.rightOffset + hw / 2 + 0.5 * S).toFixed(1) + '" cy="' + (staffBot - dotStep * half).toFixed(1) + '" r="' + (0.17 * S).toFixed(2) + '" fill="currentColor"/>');
             }
           });
+          if (pc.mk) {
+            var mk = pc.mk, yTop = Math.min.apply(null, heads.map(function (h) { return h.y; })), yBot = Math.max.apply(null, heads.map(function (h) { return h.y; }));
+            if (mk.st && strokeRow) g.push(strokeMark(mk.st, nx, chordBase + 0.55 * S));
+            if (pc.rollW) g.push(rollMark(mk.ar, pc.x0 + pc.graceW + 0.45 * S, yTop - 0.6 * S, yBot + 0.6 * S));
+            // Grace notes: small slashed eighths just ahead of the note, a step count away from its top note.
+            if (pc.graceW) mk.g.forEach(function (gn, gi) {
+              var gStep = pc.heads[0].step + gn.d, gx = pc.x0 + 0.55 * S + gi * 1.15 * S, gy = staffBot - gStep * half, r = 0.4 * S;
+              MN.ledgerSteps(gStep).forEach(function (ls) { var ly = staffBot - ls * half; g.push(line(gx - 0.75 * r - 0.35 * S, ly, gx + 0.75 * r + 0.35 * S, ly, Math.max(1, S * 0.1))); });
+              var sx = gx + 0.36 * S, sTop = gy - 2.3 * S;
+              g.push('<g class="fb-grace"><title>Grace note</title><ellipse cx="' + f1(gx) + '" cy="' + f1(gy) + '" rx="' + f1(r * 1.15) + '" ry="' + f1(r * 0.8) + '" transform="rotate(-20 ' + f1(gx) + ' ' + f1(gy) + ')" fill="currentColor"/>' +
+                '<path d="M' + f1(sx) + ' ' + f1(gy) + 'V' + f1(sTop) + 'q' + f1(0.2 * S) + ' ' + f1(0.6 * S) + ' ' + f1(0.75 * S) + ' ' + f1(1.1 * S) + '" fill="none" stroke="currentColor" stroke-width="' + (0.1 * S).toFixed(2) + '"/>' +
+                (gn.sl ? '<path d="M' + f1(sx - 0.55 * S) + ' ' + f1(sTop + 1.25 * S) + 'l' + f1(1.1 * S) + ' ' + f1(-0.75 * S) + '" stroke="currentColor" stroke-width="' + (0.1 * S).toFixed(2) + '"/>' : '') + '</g>');
+            });
+          }
           var info = { pc: pc, x: nx, y: ny, heads: heads, hw: hw, base: base[0], sys: si, g: g, namedHeads: namedHeads };
           placedBar.push(info);
           infoByPiece.set(pc, info);
@@ -2054,7 +2135,7 @@
         if (showBass) drawStaffLine(b, xAt, { pieces: b.bassBar.pieces, events: bassEvents, bot: bassBot, top: bassTop, clef: CB, sig: sigB, cls: 'fb-bn', placed: bassPlaced, names: true, bbot: bbot });
         if (showV2 && b.v2Bar) drawStaffLine(b, xAt, { pieces: b.v2Bar.pieces, events: view.voice2, bot: staffBot, top: staffTop, clef: C, sig: sig, cls: 'fb-v2n', placed: v2Placed, up: false, skipRests: true });
         if (showTab) drawTabBar(b, xAt);
-        if (showPos && view.pos.bars[b.i]) out.push(window.FakeBookPosition.draw(view.pos.inst, view.pos.bars[b.i], b.x, posTop, b.w, POSH, S));
+        if (showPos && view.pos.bars[b.i]) out.push(window.FakeBookPosition.draw(view.pos.inst, view.pos.bars[b.i], b.x, posTop, b.w, POSH, posS));
         if (shapesRowOn() || (showPos && opts.showAnalysis)) out.push(drawMeasureHelp(b, helpTop, helpH, S, showPos, saxCellsFor(b, placedBar)));
         if (opts.beatCounts !== 'off') beatCountLabels(out, function (rel) { return xAt(rel); }, rowsBottom + 1.25 * S, Math.floor(b.len + EPS), 'fb-lead-count', opts.beatCounts === 'written' ? b.pieces.map(function (pc) { return pc.rel; }) : beatGridPositions(opts.beatCounts, Math.floor(b.len + EPS)), b.pieces, { left: b.x + 2, right: b.x + b.w - 2 });
         // bar line (through each staff of the system)
@@ -2231,12 +2312,27 @@
             out.push('<rect class="fb-tab-bg" x="' + (x - w / 2).toFixed(1) + '" y="' + (ty - 0.62 * S).toFixed(1) + '" width="' + w.toFixed(1) + '" height="' + (1.24 * S).toFixed(1) + '"/>');
             out.push(txt(x, ty + 0.45 * S, label, 'fb-tab-fret', ' font-size="' + (1.25 * S) + '" text-anchor="middle"'));
           });
+          var mk = e.f.length ? markAt(e.start) : null;
+          if (mk) {
+            var strs = e.f.map(function (sf) { return sf[0]; }), hiS = Math.min.apply(null, strs), loS = Math.max.apply(null, strs);
+            if (mk.st && tabMarkRow) out.push(strokeMark(mk.st, x, tabTop - 1.35 * S));
+            if (mk.ar && strs.length > 1) out.push(rollMark(mk.ar, x - 1.15 * S, tabTop + (hiS - 1) * tabGap - 0.5 * S, tabTop + (loS - 1) * tabGap + 0.5 * S));
+            // Grace notes: small frets just ahead of the note, on their own strings (moved with the key).
+            if (mk.g) mk.g.forEach(function (g, gi) {
+              if (!g.f) return;
+              var gf = g.f[1] + (view.tabShiftSemis || 0);
+              if (gf < 0 || gf > 24) return;
+              var gx = x - (mk.ar ? 2.5 : 1.7) * S - gi * 1.1 * S, gy = tabTop + (g.f[0] - 1) * tabGap, gl = String(gf), gw = gl.length * 0.55 * S + 0.2 * S;
+              out.push('<g class="fb-tab-grace"><title>Grace note</title><rect class="fb-tab-bg" x="' + (gx - gw / 2).toFixed(1) + '" y="' + (gy - 0.48 * S).toFixed(1) + '" width="' + gw.toFixed(1) + '" height="' + (0.96 * S).toFixed(1) + '"/>' +
+                txt(gx, gy + 0.33 * S, gl, 'fb-tab-fret fb-tab-grace-fret', ' font-size="' + (0.92 * S).toFixed(1) + '" text-anchor="middle"') + '</g>');
+            });
+          }
           out.push('</g>');
         });
         // 8va ---┐ over each run of beats moved by the same octaves (8vb under-reads the same way on tab)
         runs.forEach(function (r) {
           if (!r.k) return;
-          var y = tabTop - 2.35 * S, label = OCT_MARK[r.k] || '', x1 = r.x1 - 0.7 * S, tw = label.length * 0.78 * S, x2 = Math.max(r.x2 + 0.8 * S, x1 + tw + 0.6 * S);
+          var y = tabTop - 2.35 * S - tabMarkRow, label = OCT_MARK[r.k] || '', x1 = r.x1 - 0.7 * S, tw = label.length * 0.78 * S, x2 = Math.max(r.x2 + 0.8 * S, x1 + tw + 0.6 * S);
           out.push('<g class="fb-tab-oct"><title>' + MN.escape('Tab ' + octaveWords(r.k) + ' than the staff') + '</title>' +
             txt(x1, y + 0.4 * S, label, 'fb-tab-oct-label', ' font-size="' + (1.3 * S).toFixed(1) + '"') +
             (x2 > x1 + tw + 0.3 * S ? '<path class="fb-tab-oct-line" d="M' + (x1 + tw + 0.25 * S).toFixed(1) + ' ' + y.toFixed(1) + 'H' + x2.toFixed(1) + 'v' + ((r.k > 0 ? 0.55 : -0.55) * S).toFixed(1) + '" stroke-width="' + (0.1 * S).toFixed(2) + '"/>' : '') + '</g>');
@@ -3025,14 +3121,46 @@
       return '<fieldset><legend>' + MN.escape(p.label) + '</legend><label><input type="checkbox" data-score-mute="' + i + '"' + (state.mute ? ' checked' : '') + '> Mute</label> <label><input type="checkbox" data-score-solo="' + i + '"' + (state.solo ? ' checked' : '') + '> Solo</label></fieldset>';
     }).join('') + '</details>' : '';
   }
+  // How a guitar chord is struck: seconds after the beat for each note of a strummed or rolled chord.
+  // A down stroke runs from the lowest string up; an up stroke from the top down. A rolled (arpeggiated) chord
+  // spreads wider. Cached per score, since appendScore runs every chorus.
+  var strumCache = { score: null, offsets: null };
+  function scoreStrums(score) {
+    if (strumCache.score === score) return strumCache.offsets;
+    var groups = {}, offsets = {};
+    score.notes.forEach(function (n, i) {
+      if (!n.stroke && !n.roll) return;
+      var k = n.part + '@' + n.start.toFixed(4);
+      (groups[k] = groups[k] || []).push(i);
+    });
+    Object.keys(groups).forEach(function (k) {
+      var ids = groups[k];
+      if (ids.length < 2) return;
+      var first = score.notes[ids[0]], upward = first.roll ? first.roll !== 'down' : first.stroke !== 'up';
+      var per = first.roll ? Math.min(0.06, 0.3 / ids.length) : 0.011;
+      ids.sort(function (a, b) { return (score.notes[a].midi - score.notes[b].midi) * (upward ? 1 : -1); });
+      ids.forEach(function (id, pos) { if (pos) offsets[id] = +(pos * per).toFixed(4); });
+    });
+    strumCache = { score: score, offsets: offsets };
+    return offsets;
+  }
   function appendScore(k) {
     var score = tune.raw.score, pi = passInfo(k), r = pi.rg, span = scoreRange(r), off = pi.off;
     var lo = pi.pickup ? -tune.pickup : span.start, hi = span.start + span.len, add = [];
-    if (opts.mode === 'score') score.notes.forEach(function (n) {
-      if (n.start + n.dur <= lo + EPS || n.start >= hi - EPS) return;
-      var start = Math.max(n.start, lo);
-      add.push({ b: off + start - span.start, kind: 'score', part: n.part, m: n.midi, dur: Math.min(n.start + n.dur, hi) - start });
-    });
+    if (opts.mode === 'score') {
+      var strum = scoreStrums(score);
+      score.notes.forEach(function (n, ni) {
+        if (n.start + n.dur <= lo + EPS || n.start >= hi - EPS) return;
+        var start = Math.max(n.start, lo), ev = { b: off + start - span.start, kind: 'score', part: n.part, m: n.midi, dur: Math.min(n.start + n.dur, hi) - start, vel: n.vel || 1 };
+        if (strum[ni] && start === n.start) ev.dt = strum[ni];
+        add.push(ev);
+      });
+      // Grace notes: a quick note just before the beat (slashed) or on it.
+      (score.graces || []).forEach(function (g) {
+        if (g.start < lo + EPS || g.start >= hi - EPS) return;
+        add.push({ b: off + g.start - span.start, kind: 'score', part: g.part, m: g.midi, dur: 0, sec: 0.075, dt: g.slash ? -0.075 : 0, vel: 0.9 });
+      });
+    }
     if (opts.mode === 'changes') view.concertChords.forEach(function (chord, ci) {
       if (chord.start + chord.dur <= lo + EPS || chord.start >= hi - EPS) return;
       // A reduction is a practice suggestion. Do not add a chord over silent music.
@@ -3161,8 +3289,11 @@
     }
     switch (e.kind) {
       case 'score': {
-        var shift = shiftBetween(tune.key, view.concertKey).semis;
-        voicePiano(P.scoreLanes[e.part], t, timeAt(e.b + e.dur) - t, e.m + shift, 0.32); break;
+        var shift = shiftBetween(tune.key, view.concertKey).semis, lane = P.scoreLanes[e.part];
+        if (!lane) break;
+        var at0 = Math.max(now, t + (e.dt || 0)), until = e.sec ? at0 + e.sec : timeAt(e.b + e.dur);
+        voicePiano(lane, at0, Math.max(0.03, until - at0), e.m + shift, 0.32 * (e.vel || 1));
+        break;
       }
       case 'harmony':
         if (opts.mode !== 'band' && opts.mode !== 'click' && !yours(e.bar, P.range.from))
@@ -4140,7 +4271,12 @@
       root.querySelectorAll('[data-fb-show-shapes]').forEach(function (control) { control.checked = !!opts.measureShapes && !opts.saxFingers; });
       el('[data-fb-show-sax]').checked = !!opts.saxFingers;
       syncSaxKey();
-      el('[data-fb-shape-size]').value = SHAPE_SIZES[opts.shapeSize] ? opts.shapeSize : 'medium';
+      var sizeBox = el('[data-fb-diagram-size]');
+      if (sizeBox) {
+        sizeBox.hidden = !(shapesRowOn() || posOn());
+        el('[data-fb-shape-size]').value = Math.round(diagramScale() * 100);
+        el('[data-fb-shape-size-out]').textContent = Math.round(diagramScale() * 100) + '%';
+      }
       el('[data-fb-low-bass]').checked = opts.lowBass !== false;
       var pil = el('[data-fb-pos-inst]');
       pil.value = opts.saxFingers ? 'sax' : (opts.posInst || 'guitar');
@@ -4180,9 +4316,11 @@
     root.querySelectorAll('input[name="fb-voicing"]').forEach(function (i) { i.checked = i.value === opts.voicing; });
     el('[data-fb-guitar-voice]').value = opts.guitarVoice || 'manual';
     el('[data-fb-guitar-voice]').closest('label').hidden = opts.posInst !== 'guitar';
+    root.querySelectorAll('[data-fb-guitar-melody-top]').forEach(function (box) { box.checked = !!opts.guitarMelodyTop; box.closest('label').hidden = opts.posInst !== 'guitar'; });
     var guitarNote = el('[data-fb-guitar-voice-note]');
-    guitarNote.hidden = opts.posInst !== 'guitar' || !opts.guitarVoice || opts.guitarVoice === 'manual';
-    guitarNote.textContent = (opts.guitarVoice === 'tab' ? 'Match the imported tab: each diagram shows the frets the tab plays under that chord; chords the tab never grips fall back to suggested smooth grips. ' : '') + 'Suggested grips in standard tuning, with a maximum three-fret span. Smooth changes minimize movement on each string; Hold common tones favors keeping shared notes on the same string and fret. Shells omit the fifth of seventh and sixth chords; triads keep all three tones. Slash-chord bass is retained. These choices affect chord diagrams and Guitar previews; the band accompaniment stays on piano. Check each grip for comfort.';
+    guitarNote.hidden = opts.posInst !== 'guitar' || !guitarAuto();
+    var missed = melodyTopOn() && view && view.guitarGrips ? view.guitarGrips.filter(function (g) { return g && g.melodyMissed; }).length : 0;
+    guitarNote.textContent = (melodyTopOn() ? 'Chord melody: each grip puts the tune\'s note on its highest string (sometimes an octave down so it fits), with the chord\'s 3rd and 7th underneath, and grips move smoothly from chord to chord. Play the top string louder so the tune sings. ' + (missed ? missed + (missed === 1 ? ' chord has' : ' chords have') + ' no playable grip under its melody note, so ' + (missed === 1 ? 'it shows' : 'they show') + ' a plain grip: try another chord there (press the chord name). ' : '') : '') + (opts.guitarVoice === 'tab' ? 'Match the imported tab: each diagram shows the frets the tab plays under that chord; chords the tab never grips fall back to suggested smooth grips. ' : '') + 'Suggested grips in standard tuning, with a maximum three-fret span. Smooth changes minimize movement on each string; Hold common tones favors keeping shared notes on the same string and fret. Shells omit the fifth of seventh and sixth chords; triads keep all three tones. Slash-chord bass is retained. These choices affect chord diagrams and Guitar previews; the band accompaniment stays on piano. Check each grip for comfort.';
     el('[data-fb-notation-voicing]').value = opts.voicing;
     el('[data-fb-notation-voicing]').closest('label').hidden = opts.posInst !== 'piano';
     root.querySelectorAll('input[name="fb-melody"], input[name="fb-rhythm"]').forEach(function (i) {
@@ -4567,14 +4705,14 @@
       nWhite++;
     }
     hi++;                                    // the loop below runs up to, not including, hi
-    var wW = 14, x = 0, whites = [], blacks = [];
+    var wW = 16, x = 0, whites = [], blacks = [];
     for (var m = lo; m < hi; m++) {
       var pc = mod(m, 12), isB = [1, 3, 6, 8, 10].indexOf(pc) >= 0, on = notes.indexOf(m) >= 0;
       var cls = on ? ' on-' + roleOf(mod(m - rootPC, 12)) : '';
       if (cls === ' on-other') cls = ' on';
-      var lbl = on ? '<text x="' + (isB ? x : x + wW / 2) + '" y="' + (isB ? 40 : 60) + '" class="fb-key-lbl" font-size="' + (isB ? 6 : 7) + '" data-contrast-guard-skip>' + MN.escape(noteName(spelled(m))) + '</text>' : '';
+      var lbl = on ? '<text x="' + (isB ? x : x + wW / 2) + '" y="' + (isB ? 40 : 60) + '" class="fb-key-lbl" font-size="' + (isB ? 7 : 9) + '" data-contrast-guard-skip>' + MN.escape(noteName(spelled(m))) + '</text>' : '';
       if (!isB) { whites.push('<rect x="' + x + '" y="0" width="' + wW + '" height="70" rx="2" class="fb-wk' + cls + '"' + (on ? palette.style(m, spelled(m)) : '') + '/>' + lbl); x += wW; }
-      else blacks.push('<rect x="' + (x - 4.5) + '" y="0" width="9" height="44" rx="1.5" class="fb-bk' + cls + '"' + (on ? palette.style(m, spelled(m)) : '') + '/>' + lbl);
+      else blacks.push('<rect x="' + (x - 5) + '" y="0" width="10" height="44" rx="1.5" class="fb-bk' + cls + '"' + (on ? palette.style(m, spelled(m)) : '') + '/>' + lbl);
     }
     return '<svg class="fb-mini-keys" viewBox="0 0 ' + x + ' 72" role="img" aria-label="Piano keys: ' +
       notes.map(function (m) { return noteName(spelled(m)); }).join(' ') + '; striped keys are accidentals">' + palette.defs + whites.join('') + blacks.join('') + '</svg>';
@@ -4590,7 +4728,27 @@
   function gripFor(ci) {
     var c = view && view.concertChords[ci], picked = c && opts.engineMode !== 'triads' ? pickedFrets(c) : null;
     if (picked) return { frets: picked, notes: window.FakeBookGuitarVoice ? window.FakeBookGuitarVoice.pitches(picked) : [], source: 'pick' };
+    if (melodyTopOn()) return (view.guitarGrips && view.guitarGrips[ci]) || null;
     return (opts.guitarVoice === 'tab' && view.tabGrips && view.tabGrips[ci]) || (view.guitarGrips && view.guitarGrips[ci]) || null;
+  }
+  function melodyGripDetail(ci) {
+    var g = view.guitarGrips && view.guitarGrips[ci], m = melodyUnder(view.concertChords[ci]);
+    if (!g || m == null) return 'Chord melody: no melody note under this chord, so this is a smooth grip.';
+    if (g.melodyMissed) return 'No playable grip puts ' + noteName(respell(m)) + ' on top of this chord. Try another chord below.';
+    return 'Chord melody: ' + noteName(respell(m)) + ' is the top note' + (g.shift ? ' (an octave ' + (g.shift < 0 ? 'down' : 'up') + ')' : '') + '. ‹ › picks a grip of your own for this chord everywhere.';
+  }
+  function melodyTopOn() { return !!(opts.guitarMelodyTop && opts.posInst === 'guitar'); }
+  // Grips come from the planner (any voice-leading style, or chord melody) rather than one chosen form.
+  function guitarAuto() { return melodyTopOn() || !!(opts.guitarVoice && opts.guitarVoice !== 'manual'); }
+  // The melody note a chord's grip should carry on top: the one sounding as the chord starts, else its first one.
+  function melodyUnder(c) {
+    var end = c.start + c.dur, at = null, first = null;
+    (view.concert || []).forEach(function (e) {
+      if (!e.p || e.p.midi == null) return;
+      if (e.start <= c.start + EPS && e.start + e.dur > c.start + EPS) at = e.p.midi;
+      else if (first == null && e.start > c.start && e.start < end - EPS) first = e.p.midi;
+    });
+    return at != null ? at : first;
   }
   var OPEN_MIDI = [40, 45, 50, 55, 59, 64];
   function bassPCOf(c) { return c && c.bass ? mod(NAT[c.bass.l] + c.bass.a, 12) : null; }
@@ -4641,7 +4799,7 @@
     // A shape picked in "Pick your shapes" beats every automatic choice.
     var picked = c && !ignorePick ? pickedFrets(c) : null;
     if (picked) return { frets: picked, formName: 'your pick', picked: true };
-    if (opts.guitarVoice && opts.guitarVoice !== 'manual' && view && view.guitarGrips) {
+    if (guitarAuto() && view && view.guitarGrips) {
       var grip = gripFor(ci == null ? chordSel : ci);
       if (!grip) return null;
       // A grip lifted from the imported tab is what the tab plays; leave it alone.
@@ -4668,7 +4826,7 @@
     select.closest('label').hidden = opts.posInst !== 'guitar';
     el('[data-fb-tools-guitar-voice]').value = opts.guitarVoice || 'manual';
     var c = view.concertChords[chordSel];
-    var automatic = opts.guitarVoice && opts.guitarVoice !== 'manual';
+    var automatic = guitarAuto();
     var forms = c && GT ? GT.availableForms(mod(NAT[c.root.l] + c.root.a, 12), chordTypeOf(c)) : [];
     select.innerHTML = '<option value="open">Familiar start</option>' + forms.map(function (form) { return '<option value="' + form + '">' + MN.escape(form.toUpperCase() + ' form') + '</option>'; }).join('');
     select.value = forms.indexOf(opts.guitarForm) >= 0 ? opts.guitarForm : 'open';
@@ -4821,14 +4979,15 @@
     return shape && shape.formName ? ' · ' + (opts.guitarVoice && opts.guitarVoice !== 'manual' ? el('[data-fb-guitar-voice] option:checked').textContent :
       (String(shape.formName).includes('family') || shape.formName === 'first voicing') ? shape.formName : String(shape.formName).toUpperCase() + ' form') : ' · no supported compact grip';
   }
-  function miniGuitar(rootPC, cType, ci) {
-    var shape = guitarShapeFor(rootPC, cType, ci);
+  function miniGuitar(rootPC, cType, ci, given) {
+    var shape = given || guitarShapeFor(rootPC, cType, ci);
     if (!shape) return '<span>No supported compact guitar grip.</span>';
     var frets = shape.frets, degs = GT.computeDegrees(rootPC, cType, frets);
     var played = frets.filter(function (f) { return typeof f === 'number' && f > 0; });
     var maxF = played.length ? Math.max.apply(null, played) : 0, minF = played.length ? Math.min.apply(null, played) : 1;
-    var base = maxF <= 5 ? 1 : minF, rows = 5, sp = 16, top = 22, left = 18, w = left + sp * 5 + 30, h = top + rows * 18 + 8;
+    var base = maxF <= 5 ? 1 : minF, rows = 5, sp = 18, top = 22, left = 18, w = left + sp * 5 + (base > 1 ? 30 : 14), h = top + rows * 18 + 20;
     var out = [];
+    ['E', 'A', 'D', 'G', 'B', 'e'].forEach(function (n, st) { out.push('<text x="' + (left + st * sp) + '" y="' + (h - 5) + '" class="fb-mini-str">' + n + '</text>'); });
     for (var r = 0; r <= rows; r++) out.push('<line x1="' + left + '" x2="' + (left + sp * 5) + '" y1="' + (top + r * 18) + '" y2="' + (top + r * 18) + '" stroke="#8a7c66" stroke-width="' + (r === 0 && base === 1 ? 4 : 1) + '"/>');
     for (var st = 0; st < 6; st++) out.push('<line x1="' + (left + st * sp) + '" x2="' + (left + st * sp) + '" y1="' + top + '" y2="' + (top + rows * 18) + '" stroke="#3d352b" stroke-width="1"/>');
     if (base > 1) out.push('<text x="' + (left + sp * 5 + 4) + '" y="' + (top + 13) + '" class="fb-mini-fr">' + base + 'fr</text>');
@@ -4839,8 +4998,8 @@
       else {
         var cy = top + (f - base + 0.5) * 18, d = degs[i];
         var cls = d ? roleOf(d.iv) : 'other';
-        out.push('<circle cx="' + sx + '" cy="' + cy + '" r="7" class="fb-gtr-note-dot' + (cls === 'other' ? '' : ' is-' + cls) + '"/>');
-        if (d) out.push('<text x="' + sx + '" y="' + cy + '" class="fb-gtr-lbl" font-size="7">' + MN.escape(d.label) + '</text>');
+        out.push('<circle cx="' + sx + '" cy="' + cy + '" r="8" class="fb-gtr-note-dot' + (cls === 'other' ? '' : ' is-' + cls) + '"/>');
+        if (d) out.push('<text x="' + sx + '" y="' + cy + '" class="fb-gtr-lbl" font-size="8.5">' + MN.escape(d.label) + '</text>');
       }
     });
     return '<svg class="fb-mini-gtr" viewBox="0 0 ' + w + ' ' + h + '" role="img" aria-label="Guitar shape, low to high: ' +
@@ -4856,10 +5015,16 @@
   }
   // One row of diagrams under each bar, every one the same size, each starting at the x of its chord
   // symbol (so it sits on its beat). rowH/cap are in staff spaces (S); cap limits a diagram's height.
-  var SHAPE_SIZES = { small: { rowH: 12, cap: 9 }, medium: { rowH: 15, cap: 12 }, large: { rowH: 18, cap: 15 } };
+  // The Diagram size slider (60–200 %) scales them, and the finger-position boards, from Medium.
+  // Older saves hold 'small' / 'medium' / 'large'.
+  var OLD_SIZES = { small: 80, medium: 100, large: 125 };
+  function diagramScale() {
+    var v = OLD_SIZES[opts.shapeSize] || Number(opts.shapeSize) || 100;
+    return Math.max(60, Math.min(200, v)) / 100;
+  }
   var chordSymbolX = {};
   var bassPlacedAll = {}, lastS = 10;       // the bass staff's placed notes and the staff size, for the sax fingering row
-  function shapeSize() { return SHAPE_SIZES[opts.shapeSize] || SHAPE_SIZES.medium; }
+  function shapeSize() { var k = diagramScale(); return { rowH: 15 * k, cap: 12 * k }; }
   function sizeMeasureDiagrams(S) {
     var rows = Array.prototype.slice.call(sheetEl.querySelectorAll('.fb-measure-row'));
     if (!rows.length) return;
@@ -5258,6 +5423,76 @@
     else if (again === 'scope' && fingerAt) { var r = root.querySelector('input[name="fb-pin-scope"]:checked'); if (r) r.focus({ preventScroll: true }); }
   }
 
+  // Chords that can stand in for a chord without changing what it does in the tune: richer or plainer colours of
+  // the same chord, and two classic swaps (ø7 = minor 6th on its ♭3 over the root; °7 = rootless 7♭9 a major 3rd
+  // below). Each is [quality text, why, letter steps, semitones, keep the old root in the bass].
+  var CHORD_ALTS = {
+    '': [['6', 'adds the 6th: sweeter'], ['maj7', 'adds the major 7th: dreamier'], ['add9', 'adds the 9th, stays bright'], ['6/9', '6th + 9th, no 7th']],
+    'maj7': [['maj9', 'adds the 9th'], ['6/9', '6th + 9th: the jazz tonic'], ['6', '6th instead of 7th'], ['maj7#11', 'Lydian colour'], ['', 'plain triad']],
+    '6': [['6/9', 'adds the 9th'], ['maj7', 'major 7th instead of 6th'], ['maj9', 'major 9th'], ['', 'plain triad']],
+    'maj9': [['maj7', 'drop the 9th'], ['6/9', '6th + 9th'], ['maj7#11', 'Lydian colour']],
+    '7': [['9', 'adds the 9th'], ['13', 'adds the 13th: the jazz dominant'], ['7sus4', 'suspends the 3rd'], ['7b9', 'darker, pulls to the next chord'], ['7#11', 'Lydian dominant colour']],
+    '9': [['7', 'drop the 9th'], ['13', 'adds the 13th'], ['9sus4', 'suspends the 3rd']],
+    '13': [['9', 'drop the 13th'], ['7', 'plain seventh'], ['13sus4', 'suspends the 3rd']],
+    'm': [['m7', 'adds the ♭7'], ['m6', 'adds the 6th'], ['madd9', 'adds the 9th'], ['m9', 'adds ♭7 and 9th']],
+    'm7': [['m9', 'adds the 9th'], ['m11', 'adds the 11th: open, modern'], ['m6', '6th instead of ♭7'], ['m', 'plain triad']],
+    'm6': [['m7', '♭7 instead of 6th'], ['m69', 'adds the 9th'], ['mmaj7', 'major 7th: film-noir']],
+    'm9': [['m7', 'drop the 9th'], ['m11', 'adds the 11th']],
+    'mmaj7': [['m6', '6th instead'], ['mmaj9', 'adds the 9th']],
+    'm7b5': [['m6', 'minor 6th on the ♭3, root in the bass: same notes, easier', 2, 3, true], ['m11b5', 'adds the 11th']],
+    'dim7': [['7b9', 'rootless 7♭9 a major 3rd below: same notes with a root', -2, -4]],
+    'sus4': [['7sus4', 'adds the ♭7'], ['sus2', '2nd instead of 4th']],
+    '7sus4': [['9sus4', 'adds the 9th'], ['7', 'resolves the 4th to the 3rd']],
+    'sus2': [['add9', 'puts the 3rd back'], ['sus4', '4th instead of 2nd']],
+    'aug': [['aug7', 'adds the ♭7'], ['', 'plain triad']]
+  };
+  // Alternatives for concert chord ci, each with its written-key text (for the chord edit), concert name,
+  // whether it holds the melody note, and the guitar grip it would use.
+  function chordAlternatives(ci) {
+    var c = view.concertChords[ci], w = view.writtenChords[ci];
+    if (!c || !w) return [];
+    var list = CHORD_ALTS[c.q] || (c.q && /^m(?!aj)/.test(c.q) ? CHORD_ALTS.m7 : c.q && /7|9|11|13/.test(c.q) ? (/maj/.test(c.q) ? CHORD_ALTS.maj7 : CHORD_ALTS['7']) : []);
+    var melody = melodyUnder(c), out = [], seen = {};
+    seen[chordName(c)] = 1;
+    list.forEach(function (a) {
+      var move = function (root) { if (!a[2]) return root; var r = pitch(root.l, root.a); var p = spellAt(r.dia + a[2], r.midi + a[3]); return { l: p.l, a: p.a }; };
+      var q;
+      try { q = mapQuality(a[0]); } catch (e) { return; }
+      var alt = { root: move(c.root), q: q, display: formatDisplayQuality(a[0]), bass: a[4] ? c.root : c.bass, start: c.start, dur: c.dur, bar: c.bar };
+      var wAlt = { root: move(w.root), q: q, display: alt.display, bass: a[4] ? w.root : w.bass };
+      var name = chordName(alt);
+      if (seen[name]) return;
+      seen[name] = 1;
+      var rootPC = mod(NAT[alt.root.l] + alt.root.a, 12), type = chordTypeOf(alt);
+      var has = melody != null && Q[q].iv.some(function (iv) { return mod(rootPC + iv - melody, 12) === 0; });
+      var grip = null;
+      if (opts.posInst === 'guitar' && window.FakeBookGuitarVoice && GT) {
+        var g = { rootPC: rootPC, type: type, bassPC: alt.bass ? mod(NAT[alt.bass.l] + alt.bass.a, 12) : null };
+        if (melodyTopOn() && melody != null) g.melody = melody;
+        grip = window.FakeBookGuitarVoice.plan([g], 'smooth', GT)[0] || null;
+      }
+      out.push({ chord: alt, name: name, text: chordEditText(chordName(wAlt)), why: a[1], hasMelody: has, grip: grip, rootPC: rootPC, type: type });
+    });
+    // Chords that hold the melody note come first; they sound right under the tune.
+    return out.sort(function (x, y) { return (y.hasMelody ? 1 : 0) - (x.hasMelody ? 1 : 0); });
+  }
+  // Swap chord ci for an alternative through the normal per-bar chord edit, so Undo and Restore work.
+  function applyAlternative(ci, text) {
+    var c = view.concertChords[ci];
+    if (!c || c.bar < 1) return;
+    var chords = view.writtenChords.filter(function (x) { return x.bar === c.bar; });
+    var even = chords.every(function (x) { return near(x.dur, chords[0].dur); });
+    var bar = chords.map(function (x) {
+      return (x === view.writtenChords[ci] ? text : chordEditText(chordName(x))) + (even ? '' : ':' + Number(x.dur.toFixed(8)));
+    }).join(' ');
+    syncChordEditor(c.bar);
+    el('[data-fb-edit-symbols]').value = bar;
+    saveChordEdit(false);
+    chordSel = ci;
+    renderBarPop();
+    var live = el('[data-fb-live]');
+    if (live) live.textContent = 'Bar ' + c.bar + ' now ' + bar + '. Undo puts it back.';
+  }
   function renderBarPop() {
     var pop = el('[data-fb-barpop]');
     if (!pop || barPopBar === null || !view) return;
@@ -5274,11 +5509,26 @@
         '<strong>' + MN.escape(name) + '</strong>' +
         (written ? '<em>your chart: ' + MN.escape(chordName(view.writtenChords[ci])) + '</em>' : '') +
         (piano ? miniPiano(notes, rootPC, c) : violin ? window.FakeBookViolin.mini(rootPC, window.FakeBookViolin.toneMap(violinTones(c, chordTypeOf(c), 'voicings').intervals)) : miniGuitar(rootPC, chordTypeOf(c), ci)) +
-        '<small>' + MN.escape(piano ? notes.map(function (m) { return noteName(chordPitch(c, m)); }).join(' ') : violin ? Q[c.q].name + ' · first-position tones' : Q[c.q].name + guitarFormLabel(rootPC, c, ci)) + '</small></button>';
+        '<small>' + MN.escape(piano ? notes.map(function (m) { return noteName(chordPitch(c, m)); }).join(' ') : violin ? Q[c.q].name + ' · first-position tones' : Q[c.q].name + guitarFormLabel(rootPC, c, ci)) + '</small></button>' +
+        altRow(ci);
     }).join('');
     el('[data-fb-barpop-note]').textContent = info.held ? 'No new chord here: the chord from bar ' + view.concertChords[info.idx[0]].bar + ' keeps ringing.' :
       (written ? 'Shapes are in concert pitch, as a piano or guitar plays them. ' : '') + 'Click a shape to hear it.' +
       (piano ? '' : violin ? ' Dots are every chord tone in first position; play them one at a time.' : (opts.guitarVoice && opts.guitarVoice !== 'manual' ? ' Connected grips follow Guitar voice leading in Quick settings.' : ' Pick a different guitar form in the Chords tab.'));
+  }
+  function altRow(ci) {
+    var c = view.concertChords[ci];
+    if (!c || c.bar < 1) return '';
+    var alts = chordAlternatives(ci);
+    if (!alts.length) return '';
+    var melody = melodyUnder(c), guitar = opts.posInst === 'guitar';
+    return '<div class="fb-alt-row"><p class="fb-alt-head">Other chords that fit' + (melody != null ? ' <span>(melody ' + MN.escape(noteName(respell(melody))) + ')</span>' : '') + '</p>' +
+      '<div class="fb-alt-list">' + alts.map(function (a) {
+        var grip = guitar && a.grip ? miniGuitar(a.rootPC, a.type, ci, a.grip) : '';
+        var tag = melody == null ? '' : a.hasMelody ? (melodyTopOn() && a.grip && !a.grip.melodyMissed ? 'melody on top' : 'holds the melody') : 'melody not in this chord';
+        return '<button type="button" class="fb-alt' + (a.hasMelody ? ' has-melody' : '') + '" data-alt-ci="' + ci + '" data-alt-text="' + MN.escape(a.text) + '" title="Use ' + MN.escape(a.name) + ' here (Undo puts it back)">' +
+          '<strong>' + MN.escape(a.name) + '</strong>' + grip + '<small>' + MN.escape(a.why) + '</small>' + (tag ? '<em>' + tag + '</em>' : '') + '</button>';
+      }).join('') + '</div></div>';
   }
   function showBarPop(b, barEl) {
     var pop = el('[data-fb-barpop]'), card = root.querySelector('.fb-sheet-card');
@@ -6010,6 +6260,7 @@
       else if (n === 'fb-scale-type') { opts.scaleType = t.value; showChord(false); save(); }
       else if (t.matches('[data-fb-chord-select]')) { chordSel = Number(t.value); showChord(true); }
       else if (t.matches('[data-fb-guitar-voice], [data-fb-tools-guitar-voice]')) { opts.guitarVoice = t.value; refresh(); syncControls(); renderBarPop(); save(); }
+      else if (t.matches('[data-fb-guitar-melody-top]')) { opts.guitarMelodyTop = t.checked; refresh(); syncControls(); renderBarPop(); save(); }
       else if (t.matches('[data-fb-guitar-form-sel], [data-fb-quick-guitar-form]')) { opts.guitarForm = t.value; showChord(false); renderSheet(); renderBarPop(); save(); }
       else if (t.matches('[data-fb-guitar-triad-set]')) { opts.triadSet = t.value; showChord(false); renderSheet(); renderBarPop(); save(); }
       else if (t.matches('[data-fb-player]')) { if (PLAYERS[t.value]) applyPlayer(t.value); }
@@ -6032,7 +6283,6 @@
       else if (t.matches('[data-fb-show-bass]')) { opts.showBass = t.checked; renderSheet(); save(); }
       else if (t.matches('[data-fb-bass-horn]')) { opts.bassFor = t.checked ? 'horn' : 'concert'; renderSheet(); save(); }
       else if (t.matches('[data-fb-show-tab]')) { opts.showTab = t.checked; if (t.checked) opts.showPos = false; syncControls(); refresh(); save(); }
-      else if (t.matches('[data-fb-shape-size]')) { opts.shapeSize = t.value; refresh(); save(); }
       else if (t.matches('[data-fb-low-bass]')) { opts.lowBass = t.checked; showChord(false); refresh(); renderBarPop(); save(); }
       else if (t.matches('[data-fb-show-shapes]')) { opts.measureShapes = t.checked; if (t.checked) opts.saxFingers = false; syncControls(); refresh(); save(); }
       else if (t.matches('[data-fb-show-sax]')) { opts.saxFingers = t.checked; if (t.checked) opts.measureShapes = false; syncControls(); refresh(); save(); }
@@ -6062,6 +6312,7 @@
         paintLoop(); save(); respin();
       }
     });
+    var sizeFrame = 0;
     root.addEventListener('input', function (ev) {
       var t = ev.target;
       if (t.matches('[data-fb-library-search]')) { libQuery = t.value.trim(); renderLibrary(); return; }
@@ -6072,6 +6323,12 @@
         el(t.matches('[data-fb-tempo]') ? '[data-fb-tempo-num]' : '[data-fb-tempo]').value = v;
         save();
       } else if (t.matches('[data-fb-vol]')) { opts.vol[t.getAttribute('data-fb-vol')] = Number(t.value); applyVolumes(); save(); }
+      else if (t.matches('[data-fb-shape-size]')) {
+        // Redraw at most every 40 ms while the slider is dragged.
+        opts.shapeSize = Number(t.value) || 100;
+        el('[data-fb-shape-size-out]').textContent = Math.round(diagramScale() * 100) + '%';
+        if (!sizeFrame) sizeFrame = setTimeout(function () { sizeFrame = 0; refresh(); save(); }, 40);
+      }
     });
     root.addEventListener('click', function (ev) {
       var t = ev.target;
@@ -6306,6 +6563,8 @@
       if (step) { stepChord(Number(step.getAttribute('data-fb-chord-step'))); return; }
       var chip = t.closest('[data-strip-ci]');
       if (chip) { chordSel = Number(chip.getAttribute('data-strip-ci')); showChord(true); return; }
+      var alt = t.closest('[data-alt-ci]');
+      if (alt) { applyAlternative(Number(alt.getAttribute('data-alt-ci')), alt.getAttribute('data-alt-text')); return; }
       var chg = t.closest('[data-chg-ci]');
       if (chg) { chordSel = Number(chg.getAttribute('data-chg-ci')); showChord(true); return; }
       var ch = t.closest('.fb-chord');
@@ -6336,7 +6595,8 @@
       if (opts.posInst === 'guitar') {
         var info = shapeListFor(c, ci);
         return { kind: 'guitar', at: Math.max(0, info.list.findIndex(function (x) { return x.id === (info.pickId || info.autoId); })),
-          count: info.list.length, label: 'Guitar grip', detail: 'The selected grip is used for this chord throughout the tune.', ci: ci, info: info };
+          count: info.list.length, label: 'Guitar grip', ci: ci, info: info,
+          detail: melodyTopOn() && !info.pickId ? melodyGripDetail(ci) : 'The selected grip is used for this chord throughout the tune.' };
       }
       if (opts.posInst === 'piano') {
         var at = pianoShapeIndex(c), names = ['Suggested voicing', 'Root position', '1st inversion', '2nd inversion', '3rd inversion'];
@@ -6364,6 +6624,15 @@
         zoomCard.addEventListener('click', function (event) {
           var btn = event.target.closest('[data-fb-shape-step]');
           if (btn) stepProjectedShape(Number(btn.getAttribute('data-fb-shape-step')));
+          var alt = event.target.closest('[data-alt-ci]');
+          if (alt) {
+            var ci = Number(alt.getAttribute('data-alt-ci'));
+            applyAlternative(ci, alt.getAttribute('data-alt-text'));
+            var again = shapeEls.find(function (x) { return Number(x.getAttribute('data-fb-shape-ci')) === ci; });
+            if (again) showShapeZoom(again, true); else hideShapeZoom();
+            var first = zoomCard.querySelector('[data-alt-ci]');
+            if (first) first.focus({ preventScroll: true });
+          }
         });
         document.body.appendChild(zoomCard);
       }
@@ -6377,7 +6646,7 @@
         '<button type="button" data-fb-shape-step="-1" aria-label="Previous ' + choice.kind + ' shape"' + (choice.count < 2 ? ' disabled' : '') + '>‹</button>' +
         '<span role="status">' + MN.escape(choice.label + ' · ' + (choice.at + 1) + ' of ' + choice.count) + '</span>' +
         '<button type="button" data-fb-shape-step="1" aria-label="Next ' + choice.kind + ' shape"' + (choice.count < 2 ? ' disabled' : '') + '>›</button></div>' +
-        '<p>' + MN.escape(choice.detail) + '</p>';
+        '<p>' + MN.escape(choice.detail) + '</p>' + zoomAlternatives(shape);
       zoomCard.querySelector('.fb-shape-zoom-art').appendChild(big);
       var box = svg.viewBox.baseVal;
       var cardWidth = Math.min(310, Math.max(210, innerWidth * .35, box.width * 3.2));
@@ -6386,6 +6655,18 @@
       big.style.setProperty('height', 'auto', 'important');
       zoomCard.hidden = false;
       positionShapeZoom(shape);
+    }
+    // Under a chord diagram: the same "other chords that fit" as the bar popover, as a compact list.
+    function zoomAlternatives(shape) {
+      var ci = shape.hasAttribute('data-fb-shape-ci') ? Number(shape.getAttribute('data-fb-shape-ci')) : -1;
+      if (ci < 0 || !view || !view.concertChords[ci] || view.concertChords[ci].bar < 1) return '';
+      var alts = chordAlternatives(ci);
+      if (!alts.length) return '';
+      return '<div class="fb-zoom-alts"><p>Try another chord here</p>' + alts.map(function (a) {
+        var tag = a.hasMelody ? (melodyTopOn() && a.grip && !a.grip.melodyMissed ? '♪ on top' : '♪ fits') : '';
+        return '<button type="button" class="fb-zoom-alt' + (a.hasMelody ? ' has-melody' : '') + '" data-alt-ci="' + ci + '" data-alt-text="' + MN.escape(a.text) + '" title="' + MN.escape(a.why + (a.hasMelody ? '; holds the melody note' : '; does not hold the melody note')) + '">' +
+          MN.escape(a.name) + (tag ? ' <em>' + tag + '</em>' : '') + '</button>';
+      }).join('') + '</div>';
     }
     function stepProjectedShape(dir) {
       if (!zoomTarget) return;

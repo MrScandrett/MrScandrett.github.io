@@ -45,6 +45,82 @@
     found.sort(function (a, b) { return a.local - b.local; });
     return found.filter(function (c) { var key = c.position; buckets[key] = (buckets[key] || 0) + 1; return buckets[key] <= 4; });
   }
+  /* Chord-melody grips: the melody note is the highest note of the grip, on the highest string that sounds,
+     with chord tones below it inside one hand position (a four-fret window, open strings allowed). The melody
+     may be any note, chord tone or not (an E over Fmaj7, an A over E♭7♯11). The guitar reads an octave above
+     where it sounds, so the melody is tried at its sounding pitch and an octave down; the octave nearer the
+     middle of the neck wins ties. Every grip keeps the chord's third and seventh (or sixth) unless the melody
+     is that note; the fifth is optional, the root preferred at the bottom, a slash bass required there. */
+  var melodyCache = {}, melodyCacheSize = 0;
+  function melodyCandidates(chord, melodyMidi, GT) {
+    var cacheKey = [chord.rootPC, chord.type.intervals.join(','), chord.bassPC, melodyMidi].join('|');
+    if (melodyCache[cacheKey]) return melodyCache[cacheKey];
+    if (++melodyCacheSize > 2000) { melodyCache = {}; melodyCacheSize = 1; }
+    return (melodyCache[cacheKey] = searchMelodyGrips(chord, melodyMidi, GT));
+  }
+  function searchMelodyGrips(chord, melodyMidi, GT) {
+    var tones = chord.type.intervals.map(function (iv) { return pc(chord.rootPC + iv); });
+    if (chord.bassPC != null && tones.indexOf(chord.bassPC) < 0) tones.push(chord.bassPC);
+    var ivs = chord.type.intervals, mpc = pc(melodyMidi);
+    var third = ivs.filter(function (iv) { return iv === 3 || iv === 4; })[0], seventh = ivs.filter(function (iv) { return iv >= 9 && iv <= 11; })[0];
+    var guide = [third, seventh].filter(function (iv) { return iv !== undefined; }).map(function (iv) { return pc(chord.rootPC + iv); });
+    if (third === undefined && ivs.indexOf(5) >= 0) guide.push(pc(chord.rootPC + 5));            // sus4 keeps its fourth
+    // A ♭5 or ♯5 is what makes ø7, °7 and + chords what they are, so it is kept too (anywhere, melody included).
+    var altered = ivs.indexOf(7) < 0 ? ivs.filter(function (iv) { return iv === 6 || iv === 8; }).map(function (iv) { return pc(chord.rootPC + iv); }) : [];
+    var found = [], seen = {};
+    var keeps = 0;
+    [melodyMidi - 12, melodyMidi].forEach(function (top, octaveTry) {
+      for (var ts = 5; ts >= 1; ts--) {
+        var tf = top - OPEN[ts];
+        if (tf < 0 || tf > 15) continue;
+        for (var lo = Math.max(1, tf - 3); lo <= Math.max(1, tf); lo++) {
+          if (tf > 0 && (tf < lo || tf > lo + 3)) continue;
+          var frets = ['x', 'x', 'x', 'x', 'x', 'x'];
+          frets[ts] = tf;
+          // Down from the melody string: each lower string is left out or plays a lower chord tone.
+          (function walk(s, below, count, skipped) {
+            if (s < 0 || count === 5) { if (count >= 3) keep(frets.slice(), octaveTry, ts); return; }
+            if (count >= 3) keep(frets.slice(), octaveTry, ts);                         // the strings below stay silent
+            if (skipped < 2) walk(s - 1, below, count, skipped + 1);                    // leave this string out
+            for (var f = lo > 5 ? lo : 0; f <= lo + 3; f = f === 0 ? lo : f + 1) {      // open strings only in low positions
+              var n = OPEN[s] + f;
+              if (n >= below || tones.indexOf(pc(n)) < 0) continue;
+              frets[s] = f; walk(s - 1, n, count + 1, skipped); frets[s] = 'x';
+            }
+          })(ts - 1, top, 1, 0);
+        }
+      }
+    });
+    function keep(frets, octaveTry, ts) {
+      var key = frets.join(',');
+      if (seen[key]) return;
+      var notes = pitches(frets);
+      if (notes.length < 3 || notes.length > 5) return;
+      // Strings left out inside the grip: one is fine (fingerstyle), two is a stretch nobody reads.
+      var on = frets.map(function (f) { return typeof f === 'number'; }), first = on.indexOf(true), holes = 0;
+      for (var s = first; s < 6; s++) if (!on[s] && on.slice(s).indexOf(true) >= 0) holes++;
+      if (holes > 1) return;
+      var below = notes.slice(0, -1).map(pc), all = notes.map(pc);
+      if (!guide.every(function (g) { return g === mpc || below.indexOf(g) >= 0; })) return;
+      if (!altered.every(function (a) { return all.indexOf(a) >= 0; })) return;
+      // Three different notes at least: D–A–D–A is a power chord whatever it is called.
+      var distinct = all.filter(function (p, i) { return all.indexOf(p) === i; }).length;
+      if (distinct < 3) return;
+      if (chord.bassPC != null && pc(notes[0]) !== chord.bassPC) return;
+      var nums = frets.filter(function (f) { return typeof f === 'number' && f > 0; });
+      if (nums.length && Math.max.apply(null, nums) - Math.min.apply(null, nums) > 3) return;
+      if (GT && GT.computeFingering && GT.computeFingering(frets).indexOf('?') >= 0) return;
+      seen[key] = true;
+      var rootLow = pc(notes[0]) === pc(chord.rootPC) || pc(notes[0]) === chord.bassPC;
+      var top = notes[notes.length - 1];
+      found.push({ frets: frets, notes: notes, position: position(frets), melody: top, shift: top - melodyMidi,
+        local: (nums.length ? Math.max.apply(null, nums) - Math.min.apply(null, nums) : 0) * .2 + (rootLow ? 0 : 1.6) + Math.abs(notes.length - 4) * .3 +
+          holes * .6 + (notes.length - distinct) * .4 + octaveTry * .5 + Math.abs(top - 67) * .03 + (5 - ts) * .25 });
+    }
+    var buckets = {};
+    found.sort(function (a, b) { return a.local - b.local; });
+    return found.filter(function (c) { var key = c.position; buckets[key] = (buckets[key] || 0) + 1; return buckets[key] <= 5; });
+  }
   /* The grip an imported tab actually plays under each chord, so the diagram can't disagree with the
      tab beside it. tab: [{ start, dur, f: [[string, fret]…] }] (string 1 = highest), tuning: sounding
      MIDI per string, string 1 first. Frets are re-expressed in standard tuning on the same string
@@ -77,9 +153,19 @@
   function plan(chords, mode, GT) {
     if (mode === 'tab') mode = 'smooth';   // 'tab' only changes which grips win; gaps use the smooth plan
     if (!GT || mode === 'manual') return [];
+    // A chord with a `melody` (MIDI) gets chord-melody grips with that note on top; if none fits the hand,
+    // it falls back to ordinary grips, marked melodyMissed so the page can say so.
     var cache = {}, layers = chords.map(function (c) {
-      var key = [c.rootPC, c.type.suffix, c.type.intervals.join(','), c.bassPC].join('|');
-      return (cache[key] || (cache[key] = candidates(c, mode, GT))).map(function (candidate) { return Object.assign({}, candidate); });
+      var key = [c.rootPC, c.type.suffix, c.type.intervals.join(','), c.bassPC, c.melody == null ? '' : c.melody].join('|');
+      if (!cache[key]) {
+        var list = c.melody != null ? melodyCandidates(c, c.melody, GT) : [];
+        if (!list.length) {
+          list = candidates(c, mode, GT);
+          if (c.melody != null) list = list.map(function (g) { return Object.assign({}, g, { melodyMissed: true }); });
+        }
+        cache[key] = list;
+      }
+      return cache[key].map(function (candidate) { return Object.assign({}, candidate); });
     });
     var result = Array(chords.length).fill(null), start = 0;
     // Missing grips break the path, rather than inventing a playable shape.
@@ -92,7 +178,9 @@
           c.cost = end === start ? local : Infinity; c.previous = -1;
           if (end === start) return;
           layers[end - 1].forEach(function (prev, i) {
-            var score = prev.cost + motion(prev.frets, c.frets, mode) + local;
+            // The tune keeps its shape: jumping the melody to the other octave between chords costs a lot.
+            var octaveJump = c.shift !== undefined && prev.shift !== undefined && c.shift !== prev.shift ? 12 : 0;
+            var score = prev.cost + motion(prev.frets, c.frets, mode) + local + octaveJump;
             if (score < c.cost) { c.cost = score; c.previous = i; }
           });
         });
@@ -105,7 +193,7 @@
     }
     return result;
   }
-  var api = { plan: plan, fromTab: fromTab, candidates: candidates, motion: motion, pitches: pitches };
+  var api = { plan: plan, fromTab: fromTab, candidates: candidates, melodyCandidates: melodyCandidates, motion: motion, pitches: pitches };
   host.FakeBookGuitarVoice = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window === 'undefined' ? globalThis : window);

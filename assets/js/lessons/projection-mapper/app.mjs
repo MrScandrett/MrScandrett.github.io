@@ -1125,7 +1125,8 @@ function start(root) {
       if (def.params.some((q) => q.key === 'credit')) html += creditPanel();
       for (const q of def.params) {
         const v = src.params[q.key];
-        if (q.type === 'range') html += field(`${q.label} <output>${v}</output>`, `<input type="range" data-p="${q.key}" min="${q.min}" max="${q.max}" step="${q.step}" value="${v}">`);
+        if (q.type === 'range') html += field(`${q.label} <output>${q.format ? q.format(v) : v}</output>`, `<input type="range" data-p="${q.key}" min="${q.min}" max="${q.max}" step="${q.step}" value="${v}" ${q.format ? `aria-valuetext="${q.format(v)}"` : ''}>`);
+        else if (q.type === 'toggle') html += `<label class="pm-inline"><input type="checkbox" data-p="${q.key}" ${Number(v) ? 'checked' : ''}> ${escapeHtml(q.label)}</label>`;
         else if (q.type === 'color') html += field(q.label, `<input type="color" data-p="${q.key}" value="${escapeHtml(v)}">`);
         else if (q.type === 'select') html += field(q.label, `<select data-p="${q.key}">${q.options.map(([o, l]) => `<option value="${escapeHtml(o)}" ${o === v ? 'selected' : ''}>${escapeHtml(l)}</option>`).join('')}</select>`);
         else html += field(q.label, `<input data-p="${q.key}" maxlength="80" value="${escapeHtml(v)}">`);
@@ -1153,11 +1154,13 @@ function start(root) {
   els.params.addEventListener('input', (e) => {
     const src = sourceOf(els.params.dataset.src), t = e.target;
     if (!src || !t.dataset.p) return;
-    src.params[t.dataset.p] = t.type === 'range' ? +t.value : t.value;
+    src.params[t.dataset.p] = t.type === 'range' ? +t.value : t.type === 'checkbox' ? (t.checked ? 1 : 0) : t.value;
     src.dirty = true;
     (show.params[src.id] ||= {})[t.dataset.p] = src.params[t.dataset.p];
     const out = t.closest('label')?.querySelector('output');
-    if (out) out.textContent = t.value;
+    const format = KINDS[src.kind]?.params?.find(q => q.key === t.dataset.p)?.format;
+    if (out) out.textContent = format ? format(t.value) : t.value;
+    if (format) t.setAttribute('aria-valuetext', format(t.value));
     changed();
   });
   els.params.addEventListener('click', (e) => {

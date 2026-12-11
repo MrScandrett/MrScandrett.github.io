@@ -186,6 +186,9 @@ body .fb-sheet-head :is(h2, h3) { margin: 0; font-family: "Realbook", "Fraunces"
 .fb-svg .fb-nhead ellipse { pointer-events: none; }
 .fb-staff-toggles { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .3rem .9rem; }
 .fb-staff-toggles[hidden], .fb-staff-toggles [hidden] { display: none; }
+.fb-size-range { display: inline-flex; align-items: center; gap: .45rem; font-size: .9rem; font-weight: 600; white-space: nowrap; }
+.fb-size-range input { width: 7.5rem; accent-color: #0f5d63; }
+.fb-size-range output { min-width: 3ch; font-variant-numeric: tabular-nums; }
 .fb-svg .fb-tab-bg { fill: #fffdf7; }
 .fb-tab-pos { display: inline-flex; align-items: center; gap: .4rem; }
 .fb-tab-pos[hidden] { display: none; }
@@ -220,6 +223,10 @@ body .fb-sheet-head :is(h2, h3) { margin: 0; font-family: "Realbook", "Fraunces"
 .fb-svg .fb-tab-fret { fill: currentColor; font-family: "DM Sans", sans-serif; font-weight: 700; }
 .fb-svg .fb-tab-clef { fill: currentColor; font-family: "Fraunces", serif; font-weight: 700; }
 .fb-svg .fb-tuplet { fill: currentColor; font-family: "Fraunces", serif; font-style: italic; font-weight: 700; }
+/* Performance marks from imported guitar scores: dynamics, strums (⊓ V), rolled chords, grace notes. */
+.fb-svg .fb-dyn { fill: currentColor; font-family: "Fraunces", serif; font-style: italic; font-weight: 800; }
+.fb-svg .fb-stroke, .fb-svg .fb-roll, .fb-svg .fb-grace { color: inherit; }
+.fb-svg .fb-tab-grace-fret { font-weight: 600; }
 .fb-svg .fb-rest, .fb-svg .fb-beam, .fb-drum-svg .fb-drum-beam { fill: currentColor; }
 .fb-svg .fb-n { pointer-events: none; transition: color .06s; }
 .fb-svg .fb-n.is-now { color: #c2410c; }
@@ -650,7 +657,7 @@ body.fb-standing .music-family { display: none; }
 
 /* Bar pop-up: the chord shapes for one clicked measure, anchored to the bar. */
 .fb-sheet-card { position: relative; }
-.fb-barpop { position: absolute; z-index: 12; width: min(560px, calc(100% - 16px)); padding: .7rem .8rem .6rem; border: 1.5px solid #0f5d63; border-radius: 14px; background: #fffdf7; box-shadow: 0 14px 34px rgba(31,26,20,.22); }
+.fb-barpop { position: absolute; z-index: 12; max-height: min(78vh, 640px); overflow-y: auto; width: min(560px, calc(100% - 16px)); padding: .7rem .8rem .6rem; border: 1.5px solid #0f5d63; border-radius: 14px; background: #fffdf7; box-shadow: 0 14px 34px rgba(31,26,20,.22); }
 .fb-barpop[hidden] { display: none; }
 .fb-barpop-head { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; padding-right: 2.4rem; margin-bottom: .55rem; }
 .fb-barpop-head strong { color: #0f5d63; font: 800 1.15rem "DM Sans", sans-serif; }
@@ -663,8 +670,29 @@ body.fb-standing .music-family { display: none; }
 .fb-barpop-card strong { color: #7a4508; font: 800 1.3rem "DM Sans", sans-serif; line-height: 1; }
 .fb-barpop-card em { margin-top: -.15rem; color: #0f5d63; font-size: .74rem; font-style: normal; font-weight: 700; }
 .fb-barpop-card small { color: #5d5345; font: 600 .78rem "JetBrains Mono", monospace; }
+/* Other chords that fit: substitutes for the chord above, those holding the melody note first. */
+.fb-alt-row { grid-column: 1 / -1; }
+.fb-alt-head { margin: .15rem 0 .35rem; color: #3d352b; font-size: .8rem; font-weight: 800; }
+.fb-alt-head span { color: #5d5345; font-weight: 600; }
+.fb-alt-list { display: flex; gap: .4rem; overflow-x: auto; padding-bottom: .2rem; }
+.fb-alt { flex: 0 0 auto; display: grid; justify-items: center; gap: .2rem; width: 7.4rem; padding: .4rem; border: 1.5px dashed #d8c9aa; border-radius: 10px; background: #ffffff; color: #1f1a14; font: inherit; cursor: pointer; }
+.fb-alt.has-melody { border-style: solid; border-color: #0f5d63; }
+.fb-alt:hover { border-color: #7a4508; }
+.fb-alt:focus-visible { outline: 3px solid #f3b54a; outline-offset: 2px; }
+.fb-alt strong { color: #7a4508; font: 800 1rem "DM Sans", sans-serif; line-height: 1; }
+.fb-alt .fb-mini-gtr { width: 5.2rem; height: auto; }
+.fb-alt small { color: #5d5345; font-size: .7rem; line-height: 1.2; text-align: center; }
+.fb-alt em { color: #0f5d63; font-size: .68rem; font-style: normal; font-weight: 800; }
+.fb-alt:not(.has-melody) em { color: #8a3b12; }
+.fb-zoom-alts { display: flex; flex-wrap: wrap; gap: .3rem; margin-top: .45rem; padding-top: .45rem; border-top: 1px solid rgba(0,0,0,.12); }
+.fb-zoom-alts p { flex-basis: 100%; margin: 0; font-size: .76rem; font-weight: 800; }
+.fb-zoom-alt { padding: .2rem .5rem; border: 1.5px dashed #d8c9aa; border-radius: 999px; background: #ffffff; color: #7a4508; font: 800 .82rem "DM Sans", sans-serif; cursor: pointer; }
+.fb-zoom-alt.has-melody { border-style: solid; border-color: #0f5d63; }
+.fb-zoom-alt em { color: #0f5d63; font-size: .7rem; font-style: normal; }
+.fb-zoom-alt:focus-visible { outline: 3px solid #f3b54a; outline-offset: 2px; }
 .fb-mini-keys { display: block; width: 100%; max-width: 230px; height: auto; }
-.fb-mini-gtr { display: block; width: 100%; max-width: 130px; height: auto; }
+.fb-mini-gtr { display: block; width: 100%; max-width: 150px; height: auto; }
+.fb-mini-str { fill: #5d5345; font: 700 8.5px "DM Sans", sans-serif; text-anchor: middle; }
 .fb-mini-fr { fill: #5d5345; font: 700 9px "JetBrains Mono", monospace; }
 .fb-mini-mute { fill: #b91c1c; font: 700 11px sans-serif; text-anchor: middle; }
 .fb-barpop-note { margin: .5rem 0 0; color: #5d5345; font-size: .8rem; }
@@ -999,10 +1027,20 @@ body.fb-focused .fb-sheet-card { margin-top: .3rem; }
 .fb-vv-spot:hover .fb-vv-dot { stroke: #fde68a; }
 .fb-vv-lbl { fill: #ffffff; font: 800 11px "DM Sans", sans-serif; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
 .fb-vv-fing { fill: #fde68a; font: 800 10px "JetBrains Mono", monospace; pointer-events: none; }
-.fb-mini-vln { display: block; width: 100%; max-width: 150px; height: auto; }
-.fb-vv-mstring { stroke: #a8946e; stroke-width: 1; }
-.fb-vv-mdot { fill: #57534e; }
-.fb-vv-mdot.is-root { fill: #ea580c; }
+.fb-mini-vln { display: block; width: 100%; max-width: 120px; height: auto; }
+.fb-vv-mboard { fill: #e4e9ec; stroke: #a3adb4; stroke-width: .8; }
+.fb-vv-mstring { stroke: #687782; }
+.fb-vv-mnut { stroke: #3d352b; stroke-width: 3; }
+.fb-vv-mtag { fill: #3d352b; font: 800 9px "DM Sans", sans-serif; text-anchor: middle; dominant-baseline: central; }
+.fb-vv-mcol { fill: #5d5345; font: 700 7.5px "DM Sans", sans-serif; text-anchor: middle; dominant-baseline: central; }
+/* Chord tones in the guitar diagrams' role colours; open strings are rings. */
+.fb-vv-mdot { fill: #e7e2d8; stroke: #173f42; stroke-width: 1.3; }
+.fb-vv-mdot.is-root { fill: #fdba74; }
+.fb-vv-mdot.is-third { fill: #86efac; }
+.fb-vv-mdot.is-fifth { fill: #99f6e4; }
+.fb-vv-mdot.is-seventh { fill: #c4b5fd; }
+.fb-vv-mdot.is-open { stroke-width: 2.2; stroke-dasharray: 2.5 1.5; }
+.fb-vv-mlbl { fill: #1f1a14; font: 800 8px "DM Sans", sans-serif; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
 
 /* Practice status stays with the essential transport; expanded tools scroll within it. */
 body.fb-focused .fb-transport { position: sticky; top: 0; z-index: 60; max-height: 45vh; overflow-y: auto; }
@@ -1058,9 +1096,10 @@ body.fb-focused .fb-loop-actions .fb-btn { min-height: 44px; }
 .fb-measure-shape[role="button"]:hover, .fb-measure-shape[role="button"]:focus-visible { outline: 2px solid #0f5d63; outline-offset: -2px; }
 .fb-measure-shape > strong { position: absolute; top: 0; left: 0; right: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-align: left; font-size: .85em; }
 /* Change numbers follow playback order even when a busy bar stacks diagrams. */
-.fb-chord-shape { padding-top: 2.6em; }
+.fb-chord-shape { padding-top: 2.75em; }
+.fb-chord-shape > strong { line-height: 1.25; }
 .fb-change-number { display: inline-block; min-width: 1.35em; padding: 0 .15em; border: 1px solid currentColor; border-radius: .25em; text-align: center; font-variant-numeric: tabular-nums; }
-.fb-shape-timing { position: absolute; top: 1.55em; left: 0; right: 0; font-size: .7em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fb-shape-timing { position: absolute; top: 2.3em; left: 0; right: 0; font-size: .7em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .fb-measure-shape svg { margin-inline: 0 !important; }
 .fb-measure-shape.is-zoom-target svg { filter: drop-shadow(0 0 .25em #0f5d63); }
 /* Sax fingerings: centred under their notehead, label centred above; the playing note lights up. */
@@ -2342,6 +2381,10 @@ body.fb-focused .fb-tools-head .fb-btn, body.fb-focused .fb-tools-reset .fb-btn 
   html[data-lighting="night"] .fb-barpop-card svg line[stroke="#3d352b"] { stroke: #cfc1aa; }
   html[data-lighting="night"] .fb-mini-fr { fill: #e2d6c2; }
   html[data-lighting="night"] .fb-mini-mute { fill: #fca5a5; }
+  html[data-lighting="night"] .fb-mini-str,
+  html[data-lighting="night"] .fb-vv-mtag,
+  html[data-lighting="night"] .fb-vv-mcol { fill: #e2d6c2; }
+  html[data-lighting="night"] .fb-vv-mnut { stroke: #e2d6c2; }
   html[data-lighting="night"] .fb-visualizer-container svg text[fill="#8a7c66"],
   html[data-lighting="night"] .fb-vv-tag,
   html[data-lighting="night"] .fb-vv-col,

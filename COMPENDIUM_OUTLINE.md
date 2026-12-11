@@ -2,7 +2,7 @@
 
 Status: **draft-for-review**
 
-This metadata-only draft organizes 547 public lessons and classifies 17 supporting pages. It does not alter lesson HTML, simulations, or existing lesson artwork.
+This metadata-only draft organizes 549 public lessons and classifies 17 supporting pages. It does not alter lesson HTML, simulations, or existing lesson artwork.
 
 ## Organizing Principles
 
@@ -275,7 +275,7 @@ Theme: **Life & Earth Science** · Accent: `#287a58` · Secondary: `#176b87` · 
 
 # Volume IV — Engineering, Fabrication & Technical Production
 
-Theme: **Engineering & Design** · Accent: `#c75a1b` · Secondary: `#526575` · 128 lessons
+Theme: **Engineering & Design** · Accent: `#c75a1b` · Secondary: `#526575` · 130 lessons
 
 ## Engineering Systems & Electronics (ENG)
 
@@ -379,24 +379,26 @@ Theme: **Engineering & Design** · Accent: `#c75a1b` · Secondary: `#526575` · 
 - **TEC-09** — The Recording Session: Console, Cues & the Print
 - **TEC-10** — Running the Allen & Heath Qu-7 — _also indexed in Engineering Systems & Electronics_
 - **TEC-11** — Live Sound Reinforcement: Feedback, the PA & Show Day
-- **TEC-12** — Cymatics: The Geometry of Sound — _also indexed in Physics & Physical Systems, Music: Theory, Instruments & Sound_
-- **TEC-13** — Wireless Mics & RF Coordination — _also indexed in Engineering Systems & Electronics_
+- **TEC-12** — Impedance: Speakers, Cables & Inputs
+- **TEC-13** — Cymatics: The Geometry of Sound — _also indexed in Physics & Physical Systems, Music: Theory, Instruments & Sound_
+- **TEC-14** — Wireless Mics & RF Coordination — _also indexed in Engineering Systems & Electronics_
 
 ### Stage & Visual Production Systems
 
-- **TEC-14** — Stage Lighting Design Lab — _also indexed in Engineering Systems & Electronics_
-- **TEC-15** — DMX Lighting & Addressing
-- **TEC-16** — Camera Exposure Triangle
-- **TEC-17** — White Balance & Color Temperature
-- **TEC-18** — Green Screens & Chroma Key
-- **TEC-19** — Green Screen Workshop
-- **TEC-20** — Projection & Throw-Ratio Lab
-- **TEC-21** — Projection Mapping
-- **TEC-22** — Show Binder
-- **TEC-23** — Script Reader
-- **TEC-24** — Theatre Cue Sheets
-- **TEC-25** — Stage Plotting
-- **TEC-26** — Jim Henson
+- **TEC-15** — Stage Lighting Design Lab — _also indexed in Engineering Systems & Electronics_
+- **TEC-16** — DMX Lighting & Addressing
+- **TEC-17** — Camera Exposure Triangle
+- **TEC-18** — White Balance & Color Temperature
+- **TEC-19** — Green Screens & Chroma Key
+- **TEC-20** — Green Screen Workshop
+- **TEC-21** — Projection & Throw-Ratio Lab
+- **TEC-22** — Projection Mapping
+- **TEC-23** — Line Array PA Systems
+- **TEC-24** — Show Binder
+- **TEC-25** — Script Reader
+- **TEC-26** — Theatre Cue Sheets
+- **TEC-27** — Stage Plotting
+- **TEC-28** — Jim Henson
 
 ## 2D Design (D2D)
 
