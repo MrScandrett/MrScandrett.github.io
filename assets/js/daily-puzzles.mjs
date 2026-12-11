@@ -3,7 +3,8 @@
 
 import {
   dayKey, parseDayKey, shiftDayKey, makeSudoku, makeCrossword, sudokuConflicts, entryCells, PEERS,
-  makeDailyDouble, makeDailyChess, STEAM_CATEGORIES, DOUBLE_JEOPARDY_VALUES
+  makeDailyDouble, makeDailyChess, STEAM_CATEGORIES, DOUBLE_JEOPARDY_VALUES,
+  GRADE_BANDS, DEFAULT_GRADE_BAND, gradeBand
 } from './daily-puzzles-core.mjs';
 import { Chess } from '../vendor/chess.min.mjs';
 import * as Soko from './daily-sokoban-core.mjs';
@@ -26,7 +27,7 @@ function loadStore() {
         // The question rotation changed. Keep Sudoku, whose grid did not.
         for (const day of Object.values(raw.days)) {
           delete day.cross;
-          delete day.double;
+          for (const slot of DOUBLE_SLOTS) delete day[slot];
         }
         raw.contentVersion = CONTENT_VERSION;
         saveStore(raw);
@@ -56,6 +57,10 @@ const el = (tag, attrs = {}, ...kids) => {
   for (const kid of kids) if (kid != null) node.append(kid);
   return node;
 };
+
+// Each grade band's Daily Double board saves separately; 9-12 keeps the original `double` slot.
+const doubleSlot = (band) => (band === DEFAULT_GRADE_BAND ? 'double' : `double:${band}`);
+const DOUBLE_SLOTS = GRADE_BANDS.map((b) => doubleSlot(b.id));
 
 const fmtTime = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 
@@ -160,7 +165,7 @@ function mount(root, bank, doubleBank, chessBank) {
         get rb() { return (this._rb ||= makeRubik(key, Cube)); },
         cw: makeCrossword(key, bank),
         su: makeSudoku(key),
-        dd: makeDailyDouble(key, doubleBank),
+        dd(band) { return ((this._dd ||= {})[band] ||= makeDailyDouble(key, doubleBank, { band })); },
         ch: makeDailyChess(key, chessBank),
         // The warehouse search is the slowest generator (up to ~150 ms on a Saturday), so it
         // only runs when someone opens the Sokoban tab.
@@ -170,9 +175,15 @@ function mount(root, bank, doubleBank, chessBank) {
     return cache.get(key);
   }
 
-  const isDone = (key, which) => !!(store.days[key] && store.days[key][which] && store.days[key][which].done);
+  // The Daily Double counts as done when any grade band's board is cleared.
+  const slotsOf = (which) => (which === 'double' ? DOUBLE_SLOTS : [which]);
+  const isDone = (key, which) => slotsOf(which).some((slot) => !!(store.days[key] && store.days[key][slot] && store.days[key][slot].done));
   // A day counts toward the streak when a puzzle was solved without "Reveal all".
-  const counts = (key, which) => isDone(key, which) && !store.days[key][which].gaveUp;
+  const counts = (key, which) => slotsOf(which).some((slot) => {
+    const entry = store.days[key] && store.days[key][slot];
+    return !!(entry && entry.done && !entry.gaveUp);
+  });
+  const ddBand = () => gradeBand(store.ddBand).id;
   const progressKeys = Object.values(progressKey);
   const played = (key) => progressKeys.some((which) => counts(key, which));
   function streak() {
@@ -271,7 +282,9 @@ function mount(root, bank, doubleBank, chessBank) {
       : state.tab === 'sudoku'
         ? buildSudoku(panel, p.su, dayState(state.key), persist, refreshChrome)
         : state.tab === 'daily-double'
-          ? buildDailyDouble(panel, p.dd, dayState(state.key), persist, refreshChrome)
+          ? buildDailyDouble(panel, p.dd(ddBand()), dayState(state.key), persist, refreshChrome, {
+            onBand: (band) => { store.ddBand = band; persist(); show(); }
+          })
           : state.tab === 'chess'
             ? buildChess(panel, p.ch, dayState(state.key), persist, refreshChrome)
             : state.tab === 'sokoban'
@@ -799,10 +812,11 @@ function buildSudoku(panel, su, saved, persist, onChange) {
 }
 
 // ── daily double ─────────────────────────────────────────────────────────
-function buildDailyDouble(panel, dd, saved, persist, onChange) {
-  const st = saved.double && typeof saved.double === 'object' && saved.double.answers
-    ? saved.double
-    : (saved.double = { answers: {}, wagers: {}, score: 0, secs: 0, done: false, gaveUp: false });
+function buildDailyDouble(panel, dd, saved, persist, onChange, { onBand } = {}) {
+  const slot = doubleSlot(dd.band);
+  const st = saved[slot] && typeof saved[slot] === 'object' && saved[slot].answers
+    ? saved[slot]
+    : (saved[slot] = { answers: {}, wagers: {}, score: 0, secs: 0, done: false, gaveUp: false });
   st.answers ||= {};
   st.wagers ||= {};
   st.score |= 0;
@@ -895,6 +909,31 @@ function buildDailyDouble(panel, dd, saved, persist, onChange) {
     el('span', { class: 'dp-dscore' }, el('small', { text: 'Bank' }), scoreEl),
     el('span', { class: 'dp-dprogwrap' }, progEl, prog.node), timerEl);
 
+  // Grade-level toggle: each band is its own board for the day, saved separately.
+  const bandBar = el('div', { class: 'dp-dbands', role: 'radiogroup', 'aria-label': 'Grade level' },
+    el('span', { class: 'dp-dbands-label', 'aria-hidden': 'true', text: 'Grades' }));
+  for (const b of GRADE_BANDS) {
+    const on = b.id === dd.band;
+    const other = saved[doubleSlot(b.id)];
+    const started = !on && !!(other && other.answers && Object.keys(other.answers).length);
+    const btn = el('button', {
+      type: 'button', role: 'radio', class: `dp-dband${on ? ' is-on' : ''}`, 'data-band': b.id,
+      'aria-checked': String(on), 'aria-label': `${b.name}${started ? ' (in progress)' : ''}`, tabindex: on ? '0' : '-1'
+    }, el('span', { text: b.label }), started ? el('i', { class: 'dp-dband-dot', 'aria-hidden': 'true' }) : null);
+    btn.addEventListener('click', () => { if (!on && onBand) onBand(b.id); });
+    bandBar.append(btn);
+  }
+  bandBar.addEventListener('keydown', (ev) => {
+    const step = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[ev.key];
+    if (!step || !onBand) return;
+    ev.preventDefault();
+    const i = GRADE_BANDS.findIndex((b) => b.id === dd.band);
+    const next = GRADE_BANDS[(i + step + GRADE_BANDS.length) % GRADE_BANDS.length].id;
+    onBand(next);
+    const again = panel.querySelector(`.dp-dband[data-band="${next}"]`);
+    if (again) again.focus();
+  });
+
   const gridEl = el('div', { class: 'dp-dgrid', role: 'grid', 'aria-label': '5 by 5 STEAM Jeopardy board. Arrow keys move; Enter or Space opens tile.' });
   const cellNodes = new Map(); // `${c},${r}` -> node
 
@@ -918,8 +957,10 @@ function buildDailyDouble(panel, dd, saved, persist, onChange) {
         role: 'gridcell',
         'data-c': c,
         'data-r': r,
-        'aria-label': `${tile.category} for $${tile.value}`
+        'aria-label': `${tile.category} for $${tile.value}${tile.bigIdea ? ', a high-school idea made simple' : ''}`,
+        title: tile.bigIdea ? 'High-school idea, made simple' : null
       }, el('span', { class: 'dp-dcell-val', text: `$${tile.value}` }));
+      if (tile.bigIdea) node.classList.add('is-big');
 
       node.addEventListener('click', () => {
         selectCell(c, r);
@@ -964,7 +1005,7 @@ function buildDailyDouble(panel, dd, saved, persist, onChange) {
   const status = el('p', { class: 'dp-status', role: 'status' });
   const tools = el('div', { class: 'dp-tools' }, soundBtn, restartBtn);
 
-  const leftWrap = el('div', { class: 'dp-dwrap' }, metaBar, el('div', { class: 'dp-dboard', 'data-skin-keep': '' }, gridEl), openClueBtn, tools, status);
+  const leftWrap = el('div', { class: 'dp-dwrap' }, bandBar, metaBar, el('div', { class: 'dp-dboard', 'data-skin-keep': '' }, gridEl), openClueBtn, tools, status);
   const sideConsole = el('div', { class: 'dp-dside' });
   const body = el('div', { class: 'dp-body dp-body--double' }, leftWrap, sideConsole);
   panel.replaceChildren(body);
@@ -1164,6 +1205,9 @@ function buildDailyDouble(panel, dd, saved, persist, onChange) {
     );
 
     const questionBox = el('div', { class: 'dp-m-question', text: tile.clue });
+    const bigIdeaTag = tile.bigIdea
+      ? el('p', { class: 'dp-dbig', text: '🎓 High-school idea, made simple' })
+      : null;
     const choicesGrid = el('div', { class: 'dp-m-grid', role: 'group', 'aria-label': 'Answer options' });
 
     tile.choices.forEach((choiceText, optIdx) => {
@@ -1190,7 +1234,7 @@ function buildDailyDouble(panel, dd, saved, persist, onChange) {
       choicesGrid.append(optBtn);
     });
 
-    const card = el('div', { class: 'dp-dcard' }, headBar, questionBox, choicesGrid);
+    const card = el('div', { class: 'dp-dcard' }, headBar, bigIdeaTag, questionBox, choicesGrid);
 
     // If answered, show educational feedback and lesson link
     if (ans) {
@@ -1891,7 +1935,7 @@ function buildRubik(panel, pz, saved, persist, onChange) {
 // This script loads lazily, so it can be newer than the stylesheet the page already has (a deploy
 // inside the host's cache window, or an old service-worker entry). Keep this in step with
 // --dp-css-rev in daily-puzzles.css. Resolves once the sheet is current, or after a short wait.
-const CSS_REV = 4;
+const CSS_REV = 5;
 function ensureCurrentCss(root) {
   const have = parseInt(getComputedStyle(root).getPropertyValue('--dp-css-rev'), 10) || 0;
   if (have >= CSS_REV) return Promise.resolve();

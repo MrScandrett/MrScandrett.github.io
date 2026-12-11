@@ -5,7 +5,8 @@ import { Chess, validateFen } from 'chess.js';
 import {
   dayKey, shiftDayKey, rngFor, countSolutions, solveSudoku, makeSudoku, sudokuConflicts,
   makeCrossword, crosswordProblems, entryCells,
-  makeDailyDouble, makeDailyChess, STEAM_CATEGORIES, DOUBLE_JEOPARDY_VALUES
+  makeDailyDouble, makeDailyChess, STEAM_CATEGORIES, DOUBLE_JEOPARDY_VALUES,
+  GRADE_BANDS, DEFAULT_GRADE_BAND
 } from '../assets/js/daily-puzzles-core.mjs';
 
 const bank = JSON.parse(readFileSync(new URL('../data/crossword-bank.json', import.meta.url), 'utf8')).words;
@@ -131,11 +132,13 @@ test('generation is fast enough to run on page load', () => {
 test('daily double bank hygiene: valid STEAM questions, existing lessons, 4 choices', () => {
   const seen = new Set();
   assert.ok(Array.isArray(doubleBank.questions), 'bank questions must be an array');
-  assert.equal(doubleBank.questions.length, 100, 'bank should have 100 questions');
+  assert.equal(doubleBank.questions.length, 100 * GRADE_BANDS.length, 'bank should have 100 questions per grade band');
+  assert.deepEqual(doubleBank.bands.map((b) => b.id), GRADE_BANDS.map((b) => b.id), 'bank lists the same grade bands as the generator');
 
   for (const q of doubleBank.questions) {
     assert.ok(q.id && !seen.has(q.id), `duplicate or missing id: ${q.id}`);
     seen.add(q.id);
+    assert.ok(GRADE_BANDS.some((b) => b.id === q.band), `valid grade band: ${q.id} ${q.band}`);
     assert.ok(STEAM_CATEGORIES.includes(q.category), `valid category: ${q.category}`);
     assert.ok(q.difficulty >= 1 && q.difficulty <= 5, `difficulty 1-5: ${q.difficulty}`);
     assert.equal(q.value, DOUBLE_JEOPARDY_VALUES[q.difficulty - 1], 'value matches difficulty');
@@ -143,16 +146,44 @@ test('daily double bank hygiene: valid STEAM questions, existing lessons, 4 choi
     assert.ok(q.answer && q.answer.length > 0, `answer text present: ${q.id}`);
     assert.equal(q.choices.length, 4, `4 choices required for Millionaire format: ${q.id}`);
     assert.ok(q.choices.includes(q.answer), `choices must include correct answer: ${q.id}`);
+    assert.equal(new Set(q.choices).size, 4, `choices must be distinct: ${q.id}`);
     assert.ok(q.lesson && existsSync(q.lesson), `lesson file must exist on disk: ${q.lesson}`);
     assert.ok(q.lessonTitle && q.lessonTitle.length > 2, `lesson title required: ${q.id}`);
     assert.ok(q.explanation && q.explanation.length > 10, `explanation required: ${q.id}`);
   }
 });
 
+test('daily double: every grade band fills each board position with 4 questions', () => {
+  for (const band of GRADE_BANDS) {
+    for (const category of STEAM_CATEGORIES) {
+      for (let difficulty = 1; difficulty <= 5; difficulty++) {
+        const n = doubleBank.questions.filter((q) => q.band === band.id && q.category === category && q.difficulty === difficulty).length;
+        assert.equal(n, 4, `${band.id} ${category} $${DOUBLE_JEOPARDY_VALUES[difficulty - 1]} has ${n} questions`);
+      }
+    }
+  }
+});
+
+test('daily double: boards only use their own grade band; $2000 below 9-12 is a big idea', () => {
+  const byId = new Map(doubleBank.questions.map((q) => [q.id, q]));
+  for (const band of GRADE_BANDS) {
+    for (const key of DATES) {
+      const board = makeDailyDouble(key, doubleBank, { band: band.id });
+      assert.equal(board.band, band.id);
+      for (const tile of board.grid.flat()) {
+        assert.equal(byId.get(tile.id).band, band.id, `${band.id} board used ${tile.id}`);
+        assert.equal(tile.bigIdea, band.id !== DEFAULT_GRADE_BAND && tile.difficulty === 5, `${tile.id} bigIdea flag`);
+      }
+    }
+  }
+  // Unknown bands fall back to the default rather than throwing; the default board is unchanged.
+  assert.deepEqual(makeDailyDouble('2026-10-17', doubleBank, { band: 'nope' }), makeDailyDouble('2026-10-17', doubleBank));
+});
+
 test('daily double: 5x5 STEAM board, deterministic, 2 triple doubles to power of pi', () => {
-  for (const key of DATES) {
-    const a = makeDailyDouble(key, doubleBank);
-    const b = makeDailyDouble(key, doubleBank);
+  for (const key of DATES) for (const { id: band } of GRADE_BANDS) {
+    const a = makeDailyDouble(key, doubleBank, { band });
+    const b = makeDailyDouble(key, doubleBank, { band });
     assert.deepEqual(a, b, `${key} must be deterministic`);
 
     assert.equal(a.categories.length, 5);
@@ -189,16 +220,18 @@ test('different days give different daily double boards', () => {
 });
 
 test('daily double does not repeat a tile question on nearby days', () => {
-  let key = '2026-10-16';
-  const recent = [];
-  for (let day = 0; day < 12; day++) {
-    const ids = makeDailyDouble(key, doubleBank).grid.flat().map((tile) => tile.id);
-    for (const earlier of recent) {
-      ids.forEach((id, position) => assert.notEqual(id, earlier[position], `${key} repeats tile ${position}`));
+  for (const { id: band } of GRADE_BANDS) {
+    let key = '2026-10-16';
+    const recent = [];
+    for (let day = 0; day < 12; day++) {
+      const ids = makeDailyDouble(key, doubleBank, { band }).grid.flat().map((tile) => tile.id);
+      for (const earlier of recent) {
+        ids.forEach((id, position) => assert.notEqual(id, earlier[position], `${band} ${key} repeats tile ${position}`));
+      }
+      recent.push(ids);
+      if (recent.length > 3) recent.shift();
+      key = shiftDayKey(key, 1);
     }
-    recent.push(ids);
-    if (recent.length > 3) recent.shift();
-    key = shiftDayKey(key, 1);
   }
 });
 

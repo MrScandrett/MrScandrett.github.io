@@ -467,7 +467,10 @@ so all themes style it.
   never touch side by side) and keeps the densest, squarest one (12 words, at most 11×11).
   `makeDailyDouble(key, bank)` builds a 5×5 STEAM Jeopardy spoof board (Science, Technology, Engineering,
   Art, Math across $400–$2000 Double Jeopardy values = 25 tiles) with 2 secret "TRIPLE DOUBLE to the power of π"
-  wager tiles per day.
+  wager tiles per day. A **Grades** toggle (`GRADE_BANDS`: K–2, 3–5, 6–8, 9–12) picks the band's own pool
+  (`band` on each bank entry, 4 questions per category × value per band); each band's board saves in its own slot
+  (`double` for 9–12, `double:<band>` otherwise). Below 9–12 the $2000 row is a high-school idea explained simply
+  (`tile.bigIdea`, shown with 🎓).
 - `assets/js/daily-sokoban-core.mjs`: pure Sokoban generator + solver. `makeSokoban(key)` carves a warehouse,
   sets crates on random goals and *pulls* them away with a BFS over (crates, worker region) states; the deepest
   start becomes the level, so it is solvable by construction and `par` (BFS depth) is the exact fewest pushes.
@@ -478,7 +481,7 @@ so all themes style it.
   back), pencil notes, hints, Check, Reveal, streak. Daily Double uses a "Who Wants to Be a Millionaire"
   multiple-choice console (A/B/C/D) with suspense animations, synth audio, explanations, and links to real STEAM lessons.
   Progress is one localStorage key (`classroomos:puzzles:v1`, 60 days kept); solving any puzzle counts toward the streak.
-- **Banks:** `data/crossword-bank.json` (crossword vocab) and `data/daily-double-bank.json` (100 curated STEAM
+- **Banks:** `data/crossword-bank.json` (crossword vocab) and `data/daily-double-bank.json` (400 curated STEAM, 100 per grade band,
   questions linked to lessons).
 - Full screen (the shared `creation-app.js` control) is its own layout, in the "full screen" block of `daily-puzzles.css`:
   one row of chrome (`[data-dp-app]` and `.dp-bar` become `display: contents`), `.dp-panel` is a size container the boards

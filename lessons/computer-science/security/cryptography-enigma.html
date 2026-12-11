@@ -4,485 +4,16 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Cryptography &amp; The Enigma · Mr. Scandrett's ClassroomOS</title>
+  <meta name="description" content="Operate an authentic Wehrmacht Enigma machine with Steckerbrett plugboard, run a Bletchley Bombe crib attack, crack Caesar shifts by letter frequency, and test RSA public-key encryption against factoring." />
   <link rel="icon" type="image/svg+xml" href="../../../assets/images/favicon.svg" />
-  <meta name="description" content="Computer Science Lesson — explore encryption from Caesar ciphers to the Enigma machine and RSA encryption through interactive simulators." />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="../../../assets/css/classroom-home.css" />
-  <link rel="stylesheet" href="../../../assets/css/lesson-layout.css" />
-  <style>
-    /* ── Layout Overrides ── */
-    .ll-viewport {
-      --ll-panel-w: 320px;
-      --ll-accent: #6366f1;
-      --ll-tab-active: #6366f1;
-      --ll-tab-active-bg: rgba(99, 102, 241, 0.12);
-    }
-
-    .crypto-panel {
-      animation: crypto-fade-in 0.3s ease;
-    }
-
-    @keyframes crypto-fade-in {
-      from { opacity: 0; transform: translateY(5px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-
-    /* ── Crypto Page Tokens ──
-       This lesson keeps a fixed light "terminal" palette rather than
-       following the site's data-theme system, so the tokens live here. */
-    .crypto-page {
-      --crypto-ink: #121c2e;
-      --crypto-muted: #4b5080;
-      --crypto-accent: #6366f1;
-      --crypto-accent-hover: #4f46e5;
-      --crypto-accent-border: rgba(99, 102, 241, 0.3);
-      --crypto-accent-border-soft: rgba(99, 102, 241, 0.15);
-      --crypto-accent-border-faint: rgba(99, 102, 241, 0.12);
-      --crypto-surface: #faf9fe;
-      --crypto-surface-2: #f5f3ff;
-      --crypto-surface-3: #eceaf5;
-      --crypto-card-bg: rgba(255, 255, 255, 0.93);
-      --crypto-readout-bg: #1e1b4b;
-      --crypto-readout-text: #c7d2fe;
-      --crypto-lamp-lit: #fbbf24;
-      --crypto-key-active-bg: #e0def4;
-      --crypto-danger: #ef4444;
-      --crypto-success: #34d399;
-
-      font-family: var(--font-sans);
-      color: var(--crypto-ink);
-      background:
-        radial-gradient(circle at 8% 10%, rgba(99, 102, 241, 0.18), transparent 24%),
-        radial-gradient(circle at 90% 15%, rgba(244, 114, 182, 0.14), transparent 22%),
-        linear-gradient(180deg, var(--crypto-surface-2) 0%, #eef0fb 100%);
-    }
-
-    .crypto-page .site-header,
-    .crypto-page .site-footer {
-      background: rgba(245, 243, 255, 0.84);
-      backdrop-filter: blur(18px);
-    }
-
-    .crypto-shell {
-      width: min(1140px, calc(100% - 2rem));
-      margin: 0 auto;
-      padding: 1.5rem 0 3.6rem;
-      display: grid;
-      gap: 1rem;
-    }
-
-    .crypto-card {
-      border-radius: 26px;
-      border: 1px solid rgba(99, 102, 241, 0.14);
-      background: var(--crypto-card-bg);
-      box-shadow: 0 20px 50px rgba(18, 18, 50, 0.07);
-      padding: 1.3rem;
-    }
-
-    .crypto-hero {
-      display: grid;
-      grid-template-columns: 1.15fr 0.85fr;
-      gap: 1rem;
-      align-items: stretch;
-    }
-
-    .crypto-eyebrow {
-      margin: 0 0 0.5rem;
-      font-size: 0.76rem;
-      font-weight: 800;
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
-      color: var(--crypto-accent);
-    }
-
-    .crypto-hero h1 {
-      margin: 0;
-      font-size: min(clamp(1.9rem, 3.8vw, 3rem), 2.75rem, 1.25rem + 4.5vw);
-      line-height: 1.06;
-      letter-spacing: -0.04em;
-      color: var(--crypto-ink);
-    }
-
-    .crypto-lede {
-      margin: 0.85rem 0 0;
-      font-size: 1.02rem;
-      color: var(--crypto-muted);
-      line-height: 1.66;
-    }
-
-    /* ── Cipher Form Elements ── */
-    .crypto-input {
-      width: 100%;
-      font-family: "JetBrains Mono", monospace;
-      padding: 0.6rem;
-      border-radius: 10px;
-      border: 1px solid var(--crypto-accent-border);
-      background: var(--crypto-surface);
-      color: var(--crypto-ink);
-      font-size: 0.9rem;
-      outline: none;
-      transition: border-color 0.2s;
-      box-sizing: border-box;
-    }
-    .crypto-input:focus {
-      border-color: var(--crypto-accent);
-    }
-    .crypto-readout {
-      font-family: "JetBrains Mono", monospace;
-      padding: 0.8rem;
-      border-radius: 10px;
-      background: var(--crypto-readout-bg);
-      color: var(--crypto-readout-text);
-      min-height: 2.5rem;
-      word-break: break-all;
-      font-size: 0.9rem;
-    }
-
-    /* ── Enigma Machine Visual ── */
-    .enigma-wrap {
-      padding: 1.5rem 0.5rem;
-      background: var(--crypto-surface-3);
-      border-radius: 16px;
-      border: 1px solid var(--crypto-accent-border-soft);
-      margin-top: 1rem;
-    }
-
-    .enigma-rotors {
-      display: flex;
-      justify-content: center;
-      gap: 1.2rem;
-      margin-bottom: 2rem;
-    }
-
-    .enigma-rotor {
-      width: 80px;
-      height: 100px;
-      border-radius: 8px;
-      border: 2px solid rgba(99, 102, 241, 0.4);
-      background: linear-gradient(180deg, #ffffff, #d4d1f0, #ffffff);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      font-family: "JetBrains Mono", monospace;
-      box-shadow: 0 4px 12px rgba(18, 28, 46, 0.1);
-    }
-
-    .enigma-rotor .rotor-label {
-      font-size: 0.65rem;
-      font-weight: 800;
-      text-transform: uppercase;
-      color: var(--crypto-muted);
-      margin-bottom: 0.4rem;
-      letter-spacing: 0.05em;
-    }
-
-    .enigma-rotor .rotor-val {
-      font-size: 2rem;
-      font-weight: 800;
-      color: var(--crypto-ink);
-    }
-
-    /* ── Keyboards & Lampboards ── */
-    .enigma-lampboard,
-    .enigma-keyboard {
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      gap: 0.6rem;
-      margin: 0 auto;
-      align-items: center;
-    }
-
-    .enigma-row {
-      display: flex;
-      gap: 0.5rem;
-    }
-
-    .enigma-lamp {
-      width: 34px;
-      height: 34px;
-      border-radius: 50%;
-      border: 2px solid rgba(99, 102, 241, 0.4);
-      background: var(--crypto-readout-bg);
-      color: var(--crypto-muted);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-family: "JetBrains Mono", monospace;
-      font-weight: 700;
-      font-size: 0.9rem;
-      transition: all 0.15s;
-      box-shadow: inset 0 2px 4px rgba(0,0,0,0.5);
-    }
-
-    .enigma-lamp.lit {
-      background: var(--crypto-lamp-lit);
-      color: #fff;
-      border-color: #fff;
-      box-shadow: 0 0 16px var(--crypto-lamp-lit), inset 0 0 8px rgba(255,255,255,0.8);
-    }
-
-    .enigma-keyboard {
-      margin-top: 1.5rem;
-    }
-
-    .enigma-key {
-      appearance: none;
-      -webkit-appearance: none;
-      width: 38px;
-      height: 38px;
-      padding: 0;
-      border-radius: 19px;
-      border: 2px solid var(--crypto-accent-border);
-      background: var(--crypto-surface);
-      cursor: pointer;
-      font-family: "JetBrains Mono", monospace;
-      font-weight: 700;
-      font-size: 0.9rem;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: var(--crypto-ink);
-      box-shadow: 0 3px 0 rgba(99, 102, 241, 0.2);
-      user-select: none;
-    }
-
-    .enigma-key:active,
-    .enigma-key.pressed {
-      transform: translateY(3px);
-      box-shadow: none;
-      background: var(--crypto-key-active-bg);
-    }
-
-    .enigma-key:focus-visible {
-      outline: 2px solid var(--crypto-accent);
-      outline-offset: 2px;
-    }
-
-    /* ── Tabs for switching cipher modes ── */
-    .crypto-tabs {
-      display: flex;
-      gap: 0.5rem;
-      margin-bottom: 1rem;
-    }
-
-    .crypto-tab {
-      padding: 0.5rem 1.2rem;
-      border-radius: 10px;
-      border: 1px solid rgba(99, 102, 241, 0.2);
-      background: var(--crypto-surface);
-      cursor: pointer;
-      font-weight: 600;
-      font-size: 0.88rem;
-      color: var(--crypto-muted);
-    }
-
-    .crypto-tab.active {
-      background: var(--crypto-accent);
-      color: #fff;
-      border-color: var(--crypto-accent);
-    }
-
-    .crypto-tab:focus-visible {
-      outline: 2px solid var(--crypto-accent);
-      outline-offset: 2px;
-    }
-
-    /* ── RSA Panel ── */
-    .rsa-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 1rem;
-    }
-    
-    .rsa-box {
-      padding: 1.2rem;
-      border-radius: 16px;
-      background: var(--crypto-surface-2);
-      border: 1px solid var(--crypto-accent-border-soft);
-    }
-
-    .crypto-btn {
-      padding: 0.5rem 1rem;
-      border-radius: 8px;
-      background: var(--crypto-accent);
-      color: #fff;
-      font-weight: 700;
-      border: none;
-      cursor: pointer;
-      font-family: inherit;
-      transition: background 0.15s;
-    }
-    .crypto-btn:hover {
-      background: var(--crypto-accent-hover);
-    }
-    .crypto-btn:focus-visible {
-      outline: 2px solid var(--crypto-ink);
-      outline-offset: 2px;
-    }
-    .crypto-btn:disabled {
-      background: var(--crypto-accent-border);
-      cursor: not-allowed;
-    }
-
-    .rsa-stat-row {
-      display: flex;
-      justify-content: space-between;
-      font-family: "JetBrains Mono", monospace;
-      font-size: 0.85rem;
-      margin-top: 0.4rem;
-      padding-bottom: 0.4rem;
-      border-bottom: 1px solid rgba(99, 102, 241, 0.1);
-    }
-
-    /* ── History Cards ── */
-    .crypto-history-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-      gap: 1rem;
-    }
-
-    .crypto-history-card {
-      padding: 1.1rem;
-      border-radius: 18px;
-      border: 1px solid var(--crypto-accent-border-faint);
-      background: var(--crypto-surface);
-    }
-
-    .crypto-history-card h3 {
-      margin: 0 0 0.4rem;
-      font-size: 1.05rem;
-      color: var(--crypto-ink);
-    }
-
-    .crypto-history-card p {
-      margin: 0;
-      font-size: 0.9rem;
-      color: var(--crypto-muted);
-      line-height: 1.6;
-    }
-
-    /* ── Photo Gallery ── */
-    .crypto-gallery-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 1rem;
-      margin-top: 1rem;
-    }
-
-    .crypto-gallery-grid figure {
-      margin: 0;
-      border-radius: 16px;
-      overflow: hidden;
-      border: 1px solid var(--crypto-accent-border-faint);
-      background: var(--crypto-surface);
-    }
-
-    .crypto-gallery-grid img {
-      display: block;
-      width: 100%;
-      height: 160px;
-      object-fit: cover;
-      background: var(--crypto-surface-3);
-    }
-
-    .crypto-gallery-grid figcaption {
-      padding: 0.7rem 0.8rem 0.85rem;
-      font-size: 0.85rem;
-      color: var(--crypto-ink);
-      line-height: 1.5;
-    }
-
-    .crypto-gallery-credit {
-      display: block;
-      margin-top: 0.3rem;
-      font-size: 0.72rem;
-      color: var(--crypto-muted);
-    }
-
-    .crypto-gallery-credit a {
-      color: inherit;
-    }
-
-    /* ── Related Lessons ── */
-    .crypto-related-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-      gap: 1rem;
-      margin-top: 1rem;
-    }
-
-    .crypto-related-card {
-      display: block;
-      padding: 1.1rem;
-      border-radius: 18px;
-      border: 1px solid var(--crypto-accent-border-faint);
-      background: var(--crypto-surface);
-      text-decoration: none;
-      color: inherit;
-      transition: border-color 0.15s, transform 0.15s;
-    }
-
-    .crypto-related-card:hover,
-    .crypto-related-card:focus-visible {
-      border-color: var(--crypto-accent);
-      transform: translateY(-2px);
-    }
-
-    .crypto-related-card:focus-visible {
-      outline: 2px solid var(--crypto-accent);
-      outline-offset: 2px;
-    }
-
-    .crypto-related-card .crypto-related-tag {
-      display: block;
-      font-size: 0.7rem;
-      font-weight: 800;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: var(--crypto-accent);
-      margin-bottom: 0.35rem;
-    }
-
-    .crypto-related-card h3 {
-      margin: 0 0 0.4rem;
-      font-size: 1.02rem;
-      color: var(--crypto-ink);
-    }
-
-    .crypto-related-card p {
-      margin: 0;
-      font-size: 0.88rem;
-      color: var(--crypto-muted);
-      line-height: 1.55;
-    }
-
-    .visually-hidden {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      padding: 0;
-      margin: -1px;
-      overflow: hidden;
-      clip: rect(0, 0, 0, 0);
-      white-space: nowrap;
-      border: 0;
-    }
-
-    @media (max-width: 740px) {
-      .crypto-hero { grid-template-columns: 1fr; }
-      .rsa-grid { grid-template-columns: 1fr; }
-      .enigma-key, .enigma-lamp { width: 28px; height: 28px; font-size: 0.8rem; }
-    }
-  </style>
+  <link rel="stylesheet" href="../../../assets/css/lesson-print.css" media="print" />
+  <link rel="stylesheet" href="../../../assets/css/creation-app.css" />
+  <link rel="stylesheet" href="../../../assets/css/components/photo-gallery.css" />
   <link rel="stylesheet" href="../../../assets/css/lessons/cryptography-enigma.css" />
 </head>
 <body class="theme-liquid-woodland theme-steam">
-<div class="ll-viewport">
-  <a class="skip-link" href="#main-content">Skip to content</a>
+  <a class="skip-link" href="#main-content">Skip to lesson</a>
 
   <header class="site-header">
     <div class="nav-wrap">
@@ -501,638 +32,684 @@
     </div>
   </header>
 
-  <div class="ll-stage">
-    <div class="ll-sim">
-      <main id="main-content" class="crypto-page">
-        <div class="crypto-shell">
-
-          <div class="crypto-hero">
-            <div class="crypto-card">
-              <p class="crypto-eyebrow">Computer Science · Cryptography</p>
-              <h1>Cryptography &amp; The Enigma</h1>
-              <p class="crypto-lede">
-                From ancient Rome to the Allied codebreakers at Bletchley Park, encryption
-                has shaped history. Step through three eras of cryptography: shift ciphers,
-                the Enigma machine, and modern RSA public-key encryption.
-              </p>
-            </div>
-
-            <div class="crypto-card">
-              <p class="crypto-eyebrow">Three Eras</p>
-              <ul style="padding-left:1.1rem; color:var(--crypto-muted); line-height:1.7; font-size:0.95rem;">
-                <li><strong>Caesar Cipher</strong> — shift every letter by a fixed amount</li>
-                <li><strong>Enigma Machine</strong> — polyalphabetic substitution with rotors</li>
-                <li><strong>RSA</strong> — public-key encryption using prime factorization</li>
-                <li>Compare what the key controls and what an interceptor can learn</li>
-              </ul>
-            </div>
-          </div>
-
-          <div class="crypto-card">
-            <div class="crypto-tabs" role="tablist" aria-label="Cipher mode">
-              <button class="crypto-tab active" data-tab="caesar" role="tab" aria-selected="true" aria-controls="caesarPanel" id="tab-caesar">Caesar Cipher</button>
-              <button class="crypto-tab" data-tab="enigma" role="tab" aria-selected="false" aria-controls="enigmaPanel" id="tab-enigma">Enigma Machine</button>
-              <button class="crypto-tab" data-tab="rsa" role="tab" aria-selected="false" aria-controls="rsaPanel" id="tab-rsa">RSA Encryption</button>
-            </div>
-
-            <!-- ── Caesar Cipher Panel ── -->
-            <div id="caesarPanel" class="crypto-panel" role="tabpanel" aria-labelledby="tab-caesar">
-              <h2>One key. One fixed shift.</h2><p class="experiment"><strong>Try it:</strong> Encrypt MEET AT NOON with shift 3. Which repeated letters stay repeated? To recover the original, paste the ciphertext into the input and use shift 23.</p><div id="alphabetMap" class="alphabet-map" aria-label="Current alphabet substitution"></div>
-              <div style="display:grid; grid-template-columns:auto 1fr auto; gap:1rem; align-items:center;">
-                <label for="caesarShift" style="font-weight:700; color:var(--crypto-muted);">Shift:</label>
-                <input type="range" id="caesarShift" min="1" max="25" value="3" style="width:100%; accent-color:var(--crypto-accent);" aria-describedby="caesarShiftVal" />
-                <span id="caesarShiftVal" style="font-family:'JetBrains Mono',monospace; font-weight:700; width:2ch;">3</span>
-              </div>
-              <div style="margin-top:1.5rem; display:grid; gap:0.6rem;">
-                <label for="caesarPlain" style="color:var(--crypto-muted); font-size:0.82rem; font-weight:700;">Plaintext Input</label>
-                <textarea id="caesarPlain" class="crypto-input" rows="2" placeholder="Type plaintext here to encrypt...">MEET AT NOON</textarea>
-                <div id="caesarCipherLabel" style="color:var(--crypto-muted); font-size:0.82rem; font-weight:700; margin-top:0.5rem;">Ciphertext Output</div>
-                <div id="caesarCipher" class="crypto-readout" role="status" aria-labelledby="caesarCipherLabel"></div>
-              </div>
-            </div>
-
-            <!-- ── Enigma Panel ── -->
-            <div id="enigmaPanel" class="crypto-panel" role="tabpanel" aria-labelledby="tab-enigma" style="display:none;">
-              <div style="display:flex; justify-content:space-between; align-items:center;">
-                <p class="crypto-eyebrow" style="margin:0;">Enigma Machine Simulator</p>
-                <button id="enigmaResetBtn" class="crypto-btn" style="padding:0.3rem 0.6rem; font-size:0.75rem;">Reset to AAA</button>
-              </div>
-              <p style="font-size:0.82rem; color:var(--crypto-muted); margin:0.8rem 0 0;">Click a key below, or type letters on your keyboard, to encrypt a message.</p>
-              <p class="experiment"><strong>Try it:</strong> Press A five times. Reset, then type the five output letters: you should recover AAAAA. Why must you reset first?</p><p class="model-note">Model: rotors I–II–III, reflector B, rings AAA, no plugboard. Only A–Z is encoded.</p><div class="enigma-wrap">
-                <div class="enigma-rotors">
-                  <div class="enigma-rotor">
-                    <span class="rotor-label">Rotor I</span>
-                    <span class="rotor-val" id="rotor1">A</span>
-                  </div>
-                  <div class="enigma-rotor">
-                    <span class="rotor-label">Rotor II</span>
-                    <span class="rotor-val" id="rotor2">A</span>
-                  </div>
-                  <div class="enigma-rotor">
-                    <span class="rotor-label">Rotor III</span>
-                    <span class="rotor-val" id="rotor3">A</span>
-                  </div>
-                </div>
-
-                <p class="machine-label">Lampboard · the encrypted letter lights here</p><div class="enigma-lampboard" id="lampboard"></div>
-                <div class="enigma-keyboard" id="keyboard"></div>
-              </div>
-
-              <p id="signalPath" class="signal-path" role="status">Press a key to trace its journey through the rotors.</p><div id="enigmaInputLabel">Letters entered</div><div id="enigmaInput" class="crypto-readout" aria-labelledby="enigmaInputLabel">—</div><div style="margin-top:1rem;">
-                <div id="enigmaOutputLabel" style="color:var(--crypto-muted); font-size:0.82rem; font-weight:700; margin-bottom:0.3rem;">Output letters</div>
-                <div id="enigmaOutput" class="crypto-readout" style="min-height:3rem; letter-spacing:0.1em; color:var(--crypto-lamp-lit);" role="status" aria-labelledby="enigmaOutputLabel"></div>
-              </div>
-            </div>
-
-            <!-- ── RSA Panel ── -->
-            <div id="rsaPanel" class="crypto-panel" role="tabpanel" aria-labelledby="tab-rsa" style="display:none;">
-              <h2>Share a key. Keep a key.</h2><p class="experiment"><strong>Try it:</strong> Generate keys with 11 and 13. Encrypt 42, then decrypt it. Which key can you give to a sender, and which must you keep secret?</p><p class="model-note">Small-number demonstration without padding. Use distinct primes from 3 to 997.</p><p id="rsaStatus" role="status"></p>
-              <div class="rsa-grid">
-                <div class="rsa-box">
-                  <h4 style="margin:0 0 0.5rem; color:var(--crypto-accent);">1. Key Generation</h4>
-                  <p style="font-size:0.85rem; color:var(--crypto-muted); margin:0 0 1rem;">
-                    Pick two prime numbers <strong>p</strong> and <strong>q</strong>. (e.g. 11, 13, 17, 23).
-                  </p>
-                  <div style="display:flex; gap:0.6rem; margin-bottom:1rem;">
-                    <label for="rsaP" class="visually-hidden">Prime p</label>
-                    <input type="number" id="rsaP" class="crypto-input" placeholder="Prime p" value="11" />
-                    <label for="rsaQ" class="visually-hidden">Prime q</label>
-                    <input type="number" id="rsaQ" class="crypto-input" placeholder="Prime q" value="13" />
-                  </div>
-                  <button id="rsaGenBtn" class="crypto-btn" style="width:100%;">Generate Keys</button>
-
-                  <div style="margin-top:1rem;">
-                    <div class="rsa-stat-row"><span>Modulus (N = p×q):</span> <strong id="rsaN">—</strong></div>
-                    <div class="rsa-stat-row"><span>Totient (φ):</span> <strong id="rsaPhi">—</strong></div>
-                    <div class="rsa-stat-row"><span>Public Exponent (e):</span> <strong id="rsaE">—</strong></div>
-                    <div class="rsa-stat-row" style="border:none;"><span>Private Key (d):</span> <strong id="rsaD" style="color:var(--crypto-danger);">—</strong></div>
-                  </div>
-                </div>
-
-                <div class="rsa-box">
-                  <h4 style="margin:0 0 0.5rem; color:var(--crypto-accent);">2. Encrypt &amp; Decrypt</h4>
-                  <p style="font-size:0.85rem; color:var(--crypto-muted); margin:0 0 1rem;">
-                    Enter a numeric message (smaller than N). The math uses <strong>C = M<sup>e</sup> mod N</strong> to encrypt.
-                  </p>
-                  <label for="rsaMsg" class="visually-hidden">Message Number</label>
-                  <input type="number" id="rsaMsg" class="crypto-input" placeholder="Message Number (e.g. 42)" value="42" />
-                  <button id="rsaEncBtn" class="crypto-btn" style="width:100%; margin-bottom:1rem;" disabled>Encrypt (Public Key)</button>
-
-                  <div style="margin-bottom:1rem;">
-                    <div id="rsaCipherOutLabel" style="font-size:0.75rem; color:var(--crypto-muted); font-weight:700;">Ciphertext (Intercepted over network):</div>
-                    <div id="rsaCipherOut" class="crypto-readout" style="min-height:auto; padding:0.5rem; color:var(--crypto-lamp-lit);" role="status" aria-labelledby="rsaCipherOutLabel">—</div>
-                  </div>
-
-                  <button id="rsaDecBtn" class="crypto-btn" style="width:100%; margin-bottom:1rem;" disabled>Decrypt (Private Key)</button>
-
-                  <div>
-                    <div id="rsaPlainOutLabel" style="font-size:0.75rem; color:var(--crypto-muted); font-weight:700;">Decrypted Message:</div>
-                    <div id="rsaPlainOut" class="crypto-readout" style="min-height:auto; padding:0.5rem; color:var(--crypto-success);" role="status" aria-labelledby="rsaPlainOutLabel">—</div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <section class="reflection"><h2>What would an interceptor need?</h2><p>Compare the three experiments: a Caesar shift, Enigma’s starting settings, and an RSA private key. Explain why a complicated-looking message is not proof of security.</p><details><summary>Check your explanation</summary><p>Caesar has very few keys to try. Enigma hides repeated-letter patterns, but settings and procedures matter. RSA allows a public encryption key, yet only large, correctly used keys offer practical protection.</p></details></section><div class="crypto-history-grid">
-            <div class="crypto-history-card">
-              <h3>Caesar’s shift cipher</h3>
-              <p>A fixed shift replaces each letter with another. With only 25 nonzero shifts, an interceptor can try every key; repeated letters also preserve patterns.</p>
-            </div>
-            <div class="crypto-history-card">
-              <h3>The Enigma Machine (1930s)</h3>
-              <p>Rotating wheels changed the substitution with each keypress. Rotor order, starting positions, ring settings, and plugboard connections were parts of the key.</p>
-            </div>
-            <div class="crypto-history-card">
-              <h3>Bletchley Park (1939–45)</h3>
-              <p>Polish mathematicians first broke military Enigma. Building on their work, Allied teams used likely plaintext, operating mistakes, and machines such as the British Bombe to test possible settings.</p>
-            </div>
-            <div class="crypto-history-card">
-              <h3>RSA (1977)</h3>
-              <p>Rivest, Shamir, and Adleman introduced RSA, a public-key cryptosystem. Its security depends on large keys and careful protocols. This tiny, unpadded classroom model is not secure encryption.</p>
-            </div>
-            <div class="crypto-history-card">
-              <h3>AI Codebreaking (2026)</h3>
-              <p>In September 2026, developer Carter Leffen set OpenAI's GPT-6 Astra loose on MVUEH, an 82-character German Army Enigma message from July 10, 1941, that had sat unbroken in public archives since 2005. Over roughly 10 hours, the AI searched archival scans, wrote its own Enigma simulator, and tested millions of settings. The break came from a crib: "Rosenow," a place name repeated in a related message solved the same day. The recovered plaintext asks for a march route and reports the sender's position — <em>"Bitte um Angabe des Marschweges. Befinde mich in Rosenow, Rosenow. Sofort Funkantwort."</em> Veteran researcher Frode Weierud verified the solution and logged it on his CryptoCellar archive, calling it the first hard Enigma problem broken with AI. It's the same idea as the Bombe to its left — mechanically testing candidate settings against a guessed piece of plaintext — just running on a language model instead of rotating drums.</p>
-            </div>
-          </div>
-
-          <div class="crypto-card">
-            <p class="crypto-eyebrow">Primary Sources</p>
-            <h2 style="margin:0 0 0.2rem;">What the machines actually looked like</h2>
-            <p style="margin:0 0 0.2rem; font-size:0.9rem; color:var(--crypto-muted);">Every photo below is a real object or person from this history, not an illustration. Click any photo to enlarge it.</p>
-            <div class="crypto-gallery-grid">
-              <figure data-zoomable data-lightbox-group="enigma-gallery" data-full="https://commons.wikimedia.org/wiki/Special:FilePath/Bust_of_Julius_Caesar.jpg?width=1600">
-                <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Bust_of_Julius_Caesar.jpg?width=480" alt="Marble bust of Julius Caesar" loading="lazy" />
-                <figcaption>
-                  Julius Caesar reportedly shifted each letter of military messages by three places so that an intercepted note was gibberish to anyone but his officers.
-                  <span class="crypto-gallery-credit">Marble bust of Julius Caesar · CC0, Wikimedia Commons · <a href="https://commons.wikimedia.org/wiki/File:Bust_of_Julius_Caesar.jpg" target="_blank" rel="noopener noreferrer">source</a></span>
-                </figcaption>
-              </figure>
-
-              <figure data-zoomable data-lightbox-group="enigma-gallery" data-full="https://commons.wikimedia.org/wiki/Special:FilePath/Scytale.png?width=1600">
-                <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Scytale.png?width=480" alt="Diagram of a scytale, a wooden rod wrapped with a strip of parchment" loading="lazy" />
-                <figcaption>
-                  Even older than Caesar's shift: the Greek scytale wound a strip of parchment around a rod of a fixed width. Unwound, the letters scramble; the right rod diameter is the key.
-                  <span class="crypto-gallery-credit">Scytale diagram, D. Gualtieri · CC BY-SA 3.0, Wikimedia Commons · <a href="https://commons.wikimedia.org/wiki/File:Scytale.png" target="_blank" rel="noopener noreferrer">source</a></span>
-                </figcaption>
-              </figure>
-
-              <figure data-zoomable data-lightbox-group="enigma-gallery" data-full="https://commons.wikimedia.org/wiki/Special:FilePath/Enigma-Machine.jpg?width=1600">
-                <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Enigma-Machine.jpg?width=480" alt="A three-rotor Enigma machine in its wooden case, with keyboard, lampboard, and plugboard visible" loading="lazy" />
-                <figcaption>
-                  A genuine three-rotor Enigma machine. The keyboard sits above the lampboard; the plugboard along the front swapped pairs of letters before the signal ever reached a rotor.
-                  <span class="crypto-gallery-credit">Enigma machine, CIA photo · Public domain, Wikimedia Commons · <a href="https://commons.wikimedia.org/wiki/File:Enigma-Machine.jpg" target="_blank" rel="noopener noreferrer">source</a></span>
-                </figcaption>
-              </figure>
-
-              <figure data-zoomable data-lightbox-group="enigma-gallery" data-full="https://commons.wikimedia.org/wiki/Special:FilePath/Bletchley_Park_Mansion.jpg?width=1600">
-                <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Bletchley_Park_Mansion.jpg?width=480" alt="The Victorian mansion at Bletchley Park, England" loading="lazy" />
-                <figcaption>
-                  The mansion at Bletchley Park, England — headquarters of the Allied codebreaking operation that grew to thousands of staff working around the clock.
-                  <span class="crypto-gallery-credit">Bletchley Park Mansion, DeFacto · CC BY-SA 4.0, Wikimedia Commons · <a href="https://commons.wikimedia.org/wiki/File:Bletchley_Park_Mansion.jpg" target="_blank" rel="noopener noreferrer">source</a></span>
-                </figcaption>
-              </figure>
-
-              <figure data-zoomable data-lightbox-group="enigma-gallery" data-full="https://commons.wikimedia.org/wiki/Special:FilePath/A_Turing_Bombe%2C_Bletchley_Park_-_geograph.org.uk_-_1590993.jpg?width=1600">
-                <img src="https://commons.wikimedia.org/wiki/Special:FilePath/A_Turing_Bombe%2C_Bletchley_Park_-_geograph.org.uk_-_1590993.jpg?width=480" alt="A reconstructed Bombe machine, a wall of rotating drums used to test Enigma settings" loading="lazy" />
-                <figcaption>
-                  A rebuilt Bombe at Bletchley Park. Each bank of rotating drums mimicked several Enigma rotors at once, mechanically testing settings against a guessed piece of plaintext.
-                  <span class="crypto-gallery-credit">Turing Bombe rebuild, Ian Petticrew · CC BY-SA 2.0, Wikimedia Commons · <a href="https://commons.wikimedia.org/wiki/File:A_Turing_Bombe,_Bletchley_Park_-_geograph.org.uk_-_1590993.jpg" target="_blank" rel="noopener noreferrer">source</a></span>
-                </figcaption>
-              </figure>
-
-              <figure data-zoomable data-lightbox-group="enigma-gallery" data-full="https://commons.wikimedia.org/wiki/Special:FilePath/Alan_Turing_%281951%29.jpg?width=1600">
-                <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Alan_Turing_%281951%29.jpg?width=480" alt="Portrait photograph of Alan Turing, 1951" loading="lazy" />
-                <figcaption>
-                  Alan Turing, photographed in 1951. His prewar work on mechanizing logical deduction shaped the design of the Bombe used against Enigma at Bletchley Park.
-                  <span class="crypto-gallery-credit">Alan Turing, Elliott &amp; Fry, 1951 · Public domain, Wikimedia Commons · <a href="https://commons.wikimedia.org/wiki/File:Alan_Turing_(1951).jpg" target="_blank" rel="noopener noreferrer">source</a></span>
-                </figcaption>
-              </figure>
-            </div>
-          </div>
-
-          <div class="crypto-card">
-            <p class="crypto-eyebrow">Keep Exploring</p>
-            <h2 style="margin:0 0 0.2rem;">Related STEAM Labs</h2>
-            <p style="margin:0 0 0.2rem; font-size:0.9rem; color:var(--crypto-muted);">Ciphers, codebreakers, and the math behind them show up across the CS and math lessons.</p>
-            <div class="crypto-related-grid">
-              <a class="crypto-related-card" href="ethical-hacking-cyber-safety.html">
-                <span class="crypto-related-tag">Computer Science · Security</span>
-                <h3>Ethical Hacking &amp; Cyber Safety</h3>
-                <p>Crack a Caesar-shift cipher wheel by hand, then use Al-Kindi's 1,200-year-old frequency-analysis trick before meeting the Enigma.</p>
-              </a>
-              <a class="crypto-related-card" href="../artificial-intelligence/turing-test.html">
-                <span class="crypto-related-tag">Computer Science · AI</span>
-                <h3>The Turing Test</h3>
-                <p>Meet the codebreaker: Alan Turing's work at Bletchley Park against Enigma led to his later questions about machine intelligence.</p>
-              </a>
-              <a class="crypto-related-card" href="../../mathematics/foundations/numbers.html">
-                <span class="crypto-related-tag">Mathematics · Foundations</span>
-                <h3>Number Systems</h3>
-                <p>See the modular arithmetic that RSA's public-key math is built on, the same mod operations behind hash tables and game loops.</p>
-              </a>
-              <a class="crypto-related-card" href="../../mathematics/advanced-and-calculus/riemann-hypothesis.html">
-                <span class="crypto-related-tag">Mathematics · Advanced</span>
-                <h3>The Riemann Hypothesis</h3>
-                <p>RSA's security rests on how hard large numbers are to factor into primes — this lesson explores prime distribution, zeta zeros, and the November 2026 formal Lean proof of Riemann's 1859 hypothesis.</p>
-              </a>
-            </div>
-          </div>
-<p class="source-note">Explore the evidence: <a href="https://www.cryptomuseum.com/crypto/enigma/working.htm">Crypto Museum: how Enigma works</a> · <a href="https://blog.sciencemuseum.org.uk/breaking-enigma-a-story-of-european-co-operation/">Science Museum: the codebreaking teams</a>.</p>
+  <main id="main-content" class="ce-lesson-main">
+    <!-- ===================================================================
+         1. FIRST-VIEW FITTED CRYPTOGRAPHY & ENIGMA STUDIO
+         =================================================================== -->
+    <section id="crypto-studio" class="ce-studio creation-app" data-creation-app data-creation-fit data-no-glossary data-memory-ignore tabindex="-1" aria-labelledby="ce-studio-title">
+      <div class="ce-studio__header">
+        <div class="ce-studio__title-wrap">
+          <h1 id="ce-studio-title">Cryptography &amp; Enigma Studio</h1>
+          <span class="ce-studio__sub">Caesar Breaker · Enigma I/M3 · Bletchley Bombe · RSA Lab</span>
         </div>
-      </main>
+        <a class="ce-studio__read-link" href="#lesson-reading">Read the lesson &darr;</a>
+      </div>
+
+      <div id="ce-studio-primary" class="ce-studio__primary" data-creation-primary>
+        <div class="ce-mode-tabs" role="tablist" aria-label="Cryptography studio modes">
+          <button type="button" class="ce-mode-tab" role="tab" aria-selected="false" aria-controls="panel-caesar" id="tab-caesar" data-ce-tab="caesar" tabindex="-1">
+            1. Caesar Breaker
+          </button>
+          <button type="button" class="ce-mode-tab is-active" role="tab" aria-selected="true" aria-controls="panel-enigma" id="tab-enigma" data-ce-tab="enigma">
+            2. Enigma Machine
+          </button>
+          <button type="button" class="ce-mode-tab" role="tab" aria-selected="false" aria-controls="panel-bombe" id="tab-bombe" data-ce-tab="bombe" tabindex="-1">
+            3. Bombe Attack
+          </button>
+          <button type="button" class="ce-mode-tab" role="tab" aria-selected="false" aria-controls="panel-rsa" id="tab-rsa" data-ce-tab="rsa" tabindex="-1">
+            4. RSA Key Lab
+          </button>
+          <button type="button" id="ce-challenge-pill" class="ce-challenge-pill" aria-expanded="false" aria-controls="ce-challenges-drawer">
+            Challenges: 0 / 6
+          </button>
+        </div>
+
+        <div id="ce-challenges-drawer" class="ce-challenges-drawer" role="region" aria-label="Studio mastery challenges" hidden>
+          <div class="ce-challenges-head">
+            <h2>Studio Mastery Challenges</h2>
+            <button type="button" id="ce-challenges-close" class="ce-mini-btn">Close</button>
+          </div>
+          <div id="ce-challenges-list" class="ce-challenges-list"></div>
+        </div>
+
+        <!-- TAB 1: CAESAR CIPHER & FREQUENCY BREAKER -->
+        <section id="panel-caesar" class="ce-mode-panel" role="tabpanel" aria-labelledby="tab-caesar" data-ce-panel="caesar" hidden>
+          <div class="ce-toolbar" role="group" aria-label="Caesar cipher controls">
+            <label class="ce-field-label" for="ce-caesar-intercept">
+              <span>Intercept</span>
+              <select id="ce-caesar-intercept" class="ce-select"></select>
+            </label>
+            <button type="button" id="ce-caesar-dec-btn" class="ce-mini-btn">-1</button>
+            <button type="button" id="ce-caesar-inc-btn" class="ce-mini-btn">+1</button>
+            <button type="button" id="ce-caesar-rot13-btn" class="ce-mini-btn">ROT13</button>
+            <button type="button" id="ce-caesar-crack-btn" class="ce-btn ce-btn--brass">Auto-Crack (All 25 Shifts)</button>
+          </div>
+
+          <div class="ce-caesar-grid">
+            <div class="ce-box">
+              <h2 class="ce-box-title">Cipher Wheel &amp; Shift</h2>
+              <div class="ce-wheel-wrap">
+                <svg id="ce-caesar-wheel" class="ce-wheel-svg" viewBox="0 0 240 240" role="img" aria-label="Caesar cipher dual ring wheel"></svg>
+              </div>
+              <div class="ce-shift-controls">
+                <label class="ce-field-label" for="ce-caesar-shift">Shift</label>
+                <input type="range" id="ce-caesar-shift" min="1" max="25" value="3" aria-describedby="ce-caesar-shift-val" />
+                <span id="ce-caesar-shift-val" class="ce-shift-badge">+3</span>
+              </div>
+              <p id="ce-caesar-repeat-note" class="ce-repeat-note"></p>
+            </div>
+
+            <div class="ce-box ce-scroll-pane">
+              <h2 class="ce-box-title">Plaintext, Ciphertext &amp; Frequency Profile</h2>
+              <label class="ce-field-label" for="ce-caesar-plain">Input Text</label>
+              <textarea id="ce-caesar-plain" class="ce-textarea" rows="2">MEET AT NOON</textarea>
+              <div style="margin-top:0.35rem;">
+                <span class="ce-field-label">Transformed Output</span>
+                <div id="ce-caesar-cipher" class="ce-readout ce-readout--amber" role="status"></div>
+              </div>
+              <div style="margin-top:0.4rem;">
+                <span class="ce-field-label">Output Letter % (bars) vs. English Reference (white ticks)</span>
+                <svg id="ce-caesar-freq" class="ce-freq-svg" viewBox="0 0 360 112" role="img" aria-label="Letter frequency histogram compared with English"></svg>
+              </div>
+              <div id="ce-caesar-candidates" class="ce-candidates-list" aria-label="Auto-crack ranked shift candidates"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 2: ENIGMA MACHINE SIMULATOR -->
+        <section id="panel-enigma" class="ce-mode-panel" role="tabpanel" aria-labelledby="tab-enigma" data-ce-panel="enigma">
+          <div class="ce-toolbar" role="group" aria-label="Enigma configuration controls">
+            <label class="ce-field-label" for="ce-enigma-preset">
+              <span>Preset</span>
+              <select id="ce-enigma-preset" class="ce-select"></select>
+            </label>
+            <label class="ce-field-label" for="ce-rotor-sel-0">
+              <span>Rotors</span>
+              <select id="ce-rotor-sel-0" class="ce-select" aria-label="Left rotor"></select>
+            </label>
+            <select id="ce-rotor-sel-1" class="ce-select" aria-label="Middle rotor"></select>
+            <select id="ce-rotor-sel-2" class="ce-select" aria-label="Right rotor"></select>
+            <label class="ce-field-label" for="ce-reflector-sel">
+              <span>UKW</span>
+              <select id="ce-reflector-sel" class="ce-select">
+                <option value="B">B</option>
+                <option value="C">C</option>
+              </select>
+            </label>
+            <button type="button" id="ce-enigma-ring-toggle" class="ce-mini-btn" aria-expanded="false" aria-controls="ce-enigma-rings-bar">Rings</button>
+            <button type="button" id="ce-enigma-reset" class="ce-mini-btn">Reset Key</button>
+            <button type="button" id="ce-enigma-reciprocity" class="ce-btn ce-btn--primary" disabled>Test Reciprocity</button>
+          </div>
+
+          <div id="ce-enigma-rings-bar" class="ce-enigma-rings-bar" hidden>
+            <span class="ce-field-label">Ringstellung (Ring Settings):</span>
+            <label class="ce-field-label" for="ce-ring-sel-0">L <select id="ce-ring-sel-0" class="ce-select"></select></label>
+            <label class="ce-field-label" for="ce-ring-sel-1">M <select id="ce-ring-sel-1" class="ce-select"></select></label>
+            <label class="ce-field-label" for="ce-ring-sel-2">R <select id="ce-ring-sel-2" class="ce-select"></select></label>
+          </div>
+
+          <div class="ce-enigma-grid">
+            <div class="ce-enigma-deck">
+              <div class="ce-rotors-row">
+                <div id="ce-rotor-box-0" class="ce-rotor-box">
+                  <div class="ce-rotor-meta">
+                    <span class="ce-rotor-title">Left Rotor</span>
+                    <span id="ce-rotor-notch-0" class="ce-rotor-notch">I · Notch Q</span>
+                  </div>
+                  <div class="ce-rotor-wheel">
+                    <span id="ce-rotor-val-0" class="ce-rotor-val">A</span>
+                    <div class="ce-rotor-btns">
+                      <button type="button" class="ce-step-btn" data-rotor-step data-idx="0" data-dir="1" aria-label="Step left rotor forward">&#9650;</button>
+                      <button type="button" class="ce-step-btn" data-rotor-step data-idx="0" data-dir="-1" aria-label="Step left rotor backward">&#9660;</button>
+                    </div>
+                  </div>
+                </div>
+
+                <div id="ce-rotor-box-1" class="ce-rotor-box">
+                  <div class="ce-rotor-meta">
+                    <span class="ce-rotor-title">Middle Rotor</span>
+                    <span id="ce-rotor-notch-1" class="ce-rotor-notch">II · Notch E</span>
+                  </div>
+                  <div class="ce-rotor-wheel">
+                    <span id="ce-rotor-val-1" class="ce-rotor-val">A</span>
+                    <div class="ce-rotor-btns">
+                      <button type="button" class="ce-step-btn" data-rotor-step data-idx="1" data-dir="1" aria-label="Step middle rotor forward">&#9650;</button>
+                      <button type="button" class="ce-step-btn" data-rotor-step data-idx="1" data-dir="-1" aria-label="Step middle rotor backward">&#9660;</button>
+                    </div>
+                  </div>
+                </div>
+
+                <div id="ce-rotor-box-2" class="ce-rotor-box">
+                  <div class="ce-rotor-meta">
+                    <span class="ce-rotor-title">Right Rotor</span>
+                    <span id="ce-rotor-notch-2" class="ce-rotor-notch">III · Notch V</span>
+                  </div>
+                  <div class="ce-rotor-wheel">
+                    <span id="ce-rotor-val-2" class="ce-rotor-val">A</span>
+                    <div class="ce-rotor-btns">
+                      <button type="button" class="ce-step-btn" data-rotor-step data-idx="2" data-dir="1" aria-label="Step right rotor forward">&#9650;</button>
+                      <button type="button" class="ce-step-btn" data-rotor-step data-idx="2" data-dir="-1" aria-label="Step right rotor backward">&#9660;</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <svg id="ce-enigma-svg-path" class="ce-signal-svg" viewBox="0 0 680 114" role="img" aria-label="Live electrical signal path through plugboard, rotors, and reflector"></svg>
+              <p id="ce-signal-text" class="ce-signal-text" role="status">Rotors set to AAA. Press any key or type A–Z.</p>
+
+              <div id="ce-lampboard" class="ce-lampboard" aria-label="Enigma lampboard"></div>
+              <div id="ce-keyboard" class="ce-keyboard" aria-label="Enigma keyboard"></div>
+            </div>
+
+            <div class="ce-enigma-side">
+              <div class="ce-box">
+                <h2 class="ce-box-title">Batch Type (A–Z)</h2>
+                <div class="ce-batch-row">
+                  <label for="ce-enigma-batch" class="sr-only">Batch text for Enigma</label>
+                  <input type="text" id="ce-enigma-batch" class="ce-input" placeholder="Type word (e.g. HELLO)…" />
+                  <button type="button" id="ce-enigma-batch-btn" class="ce-btn ce-btn--brass">Encrypt</button>
+                </div>
+              </div>
+
+              <div class="ce-tapes-grid">
+                <div class="ce-box ce-tape-box">
+                  <h2 class="ce-box-title">Input Tape</h2>
+                  <div id="ce-enigma-input-tape" class="ce-readout" role="status">—</div>
+                </div>
+                <div class="ce-box ce-tape-box">
+                  <h2 class="ce-box-title">Lamp Output</h2>
+                  <div id="ce-enigma-output-tape" class="ce-readout ce-readout--amber" role="status">—</div>
+                </div>
+              </div>
+
+              <div class="ce-box ce-scroll-pane">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:0.4rem; margin-bottom:0.25rem;">
+                  <h2 class="ce-box-title" style="margin:0;">Steckerbrett (Plugboard)</h2>
+                  <button type="button" id="ce-enigma-clear-plugs" class="ce-mini-btn">Clear Plugs</button>
+                </div>
+                <div id="ce-plugboard-grid" class="ce-plugboard-grid" role="group" aria-label="Plugboard letter sockets"></div>
+                <div id="ce-plug-pairs-list" class="ce-plug-pairs"></div>
+                <div class="ce-plug-footer">
+                  <span id="ce-plug-status">0 / 10 cable pairs active</span>
+                  <span id="ce-keyspace-readout"></span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 3: BLETCHLEY BOMBE CRIB ATTACK -->
+        <section id="panel-bombe" class="ce-mode-panel" role="tabpanel" aria-labelledby="tab-bombe" data-ce-panel="bombe" hidden>
+          <div class="ce-toolbar" role="group" aria-label="Bombe crib attack controls">
+            <label class="ce-field-label" for="ce-bombe-intercept">
+              <span>Intercept</span>
+              <select id="ce-bombe-intercept" class="ce-select"></select>
+            </label>
+            <button type="button" id="ce-bombe-speed" class="ce-mini-btn" aria-pressed="false">Speed: Animated</button>
+            <button type="button" id="ce-bombe-run" class="ce-btn ce-btn--brass">Run Bombe</button>
+            <button type="button" id="ce-bombe-load-enigma" class="ce-btn ce-btn--primary" disabled>Load Key into Enigma</button>
+          </div>
+
+          <div class="ce-bombe-grid">
+            <div class="ce-box">
+              <h2 class="ce-box-title">Step 1 · Slide Crib &amp; Reject Reflector Crashes</h2>
+              <div class="ce-crib-controls">
+                <button type="button" id="ce-crib-prev" class="ce-mini-btn">&#9664; Left</button>
+                <label for="ce-crib-slider" class="sr-only">Crib offset position</label>
+                <input type="range" id="ce-crib-slider" min="0" max="20" value="0" />
+                <button type="button" id="ce-crib-next" class="ce-mini-btn">Right &#9654;</button>
+                <button type="button" id="ce-crib-next-valid" class="ce-mini-btn">Next Valid Offset</button>
+                <span id="ce-crib-offset-val" class="ce-shift-badge" style="min-width:11ch;">Offset 0</span>
+              </div>
+              <p id="ce-crib-status" class="ce-crib-status" role="status"></p>
+              <div id="ce-crib-tape" class="ce-crib-tape" aria-label="Ciphertext and aligned crib columns"></div>
+            </div>
+
+            <div class="ce-bombe-bottom">
+              <div class="ce-box">
+                <h2 class="ce-box-title">Step 2 · Bombe Drum Bank (17,576 Keys)</h2>
+                <div class="ce-bombe-drums" aria-label="Current Bombe candidate rotor positions">
+                  <span id="ce-bombe-drum-0" class="ce-bombe-drum">A</span>
+                  <span id="ce-bombe-drum-1" class="ce-bombe-drum">A</span>
+                  <span id="ce-bombe-drum-2" class="ce-bombe-drum">A</span>
+                  <span id="ce-bombe-stop-badge" class="ce-stop-badge" hidden>STOP FOUND</span>
+                </div>
+                <p class="ce-stop-meta">Each stop means a candidate rotor setting encrypted every crib letter into the observed ciphertext without contradiction.</p>
+                <div class="ce-bombe-progress-wrap">
+                  <progress id="ce-bombe-progress" value="0" max="17576" aria-label="Bombe search progress"></progress>
+                  <span id="ce-bombe-progress-label">0 / 17,576</span>
+                </div>
+              </div>
+
+              <div class="ce-box ce-scroll-pane">
+                <h2 class="ce-box-title">Step 3 · Cracked Plaintext Output</h2>
+                <div id="ce-bombe-results" role="status"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 4: RSA PUBLIC-KEY LAB & EVE'S FACTORING ATTACK -->
+        <section id="panel-rsa" class="ce-mode-panel" role="tabpanel" aria-labelledby="tab-rsa" data-ce-panel="rsa" hidden>
+          <div class="ce-toolbar" role="group" aria-label="RSA prime presets">
+            <span class="ce-field-label">Prime Presets:</span>
+            <div id="ce-rsa-presets" style="display:flex; flex-wrap:wrap; gap:0.35rem;"></div>
+            <span id="ce-rsa-status" class="ce-rsa-status" style="margin:0 0 0 auto;" role="status"></span>
+          </div>
+
+          <div class="ce-rsa-grid">
+            <div class="ce-box ce-scroll-pane">
+              <h2 class="ce-box-title">1. Alice · Generate Keypair</h2>
+              <div style="display:flex; gap:0.4rem; align-items:center; flex-wrap:wrap;">
+                <label class="ce-field-label" for="ce-rsa-p">p <input type="number" id="ce-rsa-p" class="ce-input" style="width:74px;" value="11" min="3" max="997" /></label>
+                <label class="ce-field-label" for="ce-rsa-q">q <input type="number" id="ce-rsa-q" class="ce-input" style="width:74px;" value="13" min="3" max="997" /></label>
+                <button type="button" id="ce-rsa-gen-btn" class="ce-btn ce-btn--primary">Generate</button>
+              </div>
+              <div class="ce-rsa-stats">
+                <div class="ce-rsa-row"><span>Modulus N = p × q</span><strong id="ce-rsa-n">—</strong></div>
+                <div class="ce-rsa-row"><span>Totient φ(N)</span><strong id="ce-rsa-phi">—</strong></div>
+                <div class="ce-rsa-row"><span>Public Key (e, N)</span><strong id="ce-rsa-e" class="ce-rsa-key-pub">—</strong></div>
+                <div class="ce-rsa-row"><span>Private Key d</span><strong id="ce-rsa-d" class="ce-rsa-key-priv">—</strong></div>
+                <div class="ce-rsa-row"><span>Check (e×d mod φ)</span><strong id="ce-rsa-check-math">—</strong></div>
+              </div>
+              <div id="ce-rsa-bitbar" class="ce-rsa-bitbar"></div>
+            </div>
+
+            <div class="ce-box ce-scroll-pane">
+              <h2 class="ce-box-title">2. Bob · Lock With Public Key</h2>
+              <div class="ce-mode-pills">
+                <button type="button" class="ce-mini-btn is-active" data-rsa-mode="num" aria-pressed="true">Number</button>
+                <button type="button" class="ce-mini-btn" data-rsa-mode="ascii" aria-pressed="false" disabled>Short Text (ASCII)</button>
+              </div>
+              <div style="display:flex; gap:0.4rem;">
+                <label for="ce-rsa-msg" class="sr-only">Message to encrypt with RSA</label>
+                <input type="number" id="ce-rsa-msg" class="ce-input" style="flex:1 1 auto; min-width:0;" value="42" />
+                <button type="button" id="ce-rsa-enc-btn" class="ce-btn ce-btn--brass">Encrypt</button>
+              </div>
+              <p id="ce-rsa-enc-trace" class="ce-rsa-trace"></p>
+              <span class="ce-field-label" style="margin-top:0.2rem;">Public Wire (Intercepted Ciphertext)</span>
+              <div id="ce-rsa-wire" class="ce-readout ce-readout--amber" role="status">—</div>
+            </div>
+
+            <div class="ce-box ce-scroll-pane">
+              <h2 class="ce-box-title">3. Alice Unlocks vs. Eve Cracks</h2>
+              <button type="button" id="ce-rsa-dec-btn" class="ce-btn ce-btn--primary" disabled>Alice: Decrypt (Private Key d)</button>
+              <p id="ce-rsa-dec-trace" class="ce-rsa-trace"></p>
+              <div id="ce-rsa-plain-out" class="ce-readout ce-readout--teal" role="status">—</div>
+              <hr style="width:100%; border:0; border-top:1px solid rgba(148,198,206,0.18); margin:0.45rem 0;" />
+              <button type="button" id="ce-rsa-eve-btn" class="ce-btn ce-btn--danger" disabled>Eve: Factor N &amp; Crack</button>
+              <p id="ce-rsa-eve-out" class="ce-rsa-trace" role="status"></p>
+            </div>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         2. ILLUSTRATED LESSON, TIMELINE, PRIMARY SOURCES & KNOWLEDGE CHECK
+         =================================================================== -->
+    <div id="lesson-reading" class="ce-reading">
+      <section class="ce-section">
+        <p class="ce-eyebrow">Overview · Four Eras of Cryptography</p>
+        <h2>Why secrecy moved from hidden machines to hard math</h2>
+        <p>
+          Every cipher solves the same puzzle: how do Alice and Bob scramble a message so an eavesdropper (Eve)
+          cannot read it, while Bob still unlocks it cleanly? Across 2,500 years, the design of that lock shifted
+          from fixed letter shifts to rotating electromechanical wheels, and finally to asymmetric number theory.
+        </p>
+
+        <div class="ce-table-wrap">
+          <table class="ce-compare-table">
+            <thead>
+              <tr>
+                <th>System</th>
+                <th>Key Type</th>
+                <th>What the Key Controls</th>
+                <th>How Codebreakers Attack It</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Caesar Cipher</strong></td>
+                <td>Symmetric (shared shift)</td>
+                <td>One fixed integer shift (1–25) applied to every letter</td>
+                <td>Brute-force all 25 shifts or match letter frequencies against English</td>
+              </tr>
+              <tr>
+                <td><strong>Enigma Machine</strong></td>
+                <td>Symmetric (daily sheet)</td>
+                <td>Rotor order, ring settings, starting positions, and 10 plugboard pairs</td>
+                <td>Crib-based Bombe sweeps exploiting reflector no-self-encryption</td>
+              </tr>
+              <tr>
+                <td><strong>RSA (1977)</strong></td>
+                <td>Asymmetric (public / private)</td>
+                <td>Public modulus <em>N = p&times;q</em> &amp; exponent <em>e</em>; secret private exponent <em>d</em></td>
+                <td>Factoring small <em>N</em> breaks <em>d</em>; 2,048-bit+ primes resist factoring</td>
+              </tr>
+              <tr>
+                <td><strong>Modern TLS / AES</strong></td>
+                <td>Asymmetric handshake + symmetric session</td>
+                <td>Elliptic-curve/RSA key exchange sets a fresh 128- or 256-bit AES key</td>
+                <td>No known practical shortcut when keys and padding are implemented properly</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="ce-section">
+        <p class="ce-eyebrow">Mechanics &amp; History</p>
+        <h2>How Enigma scrambled letters — and why it broke</h2>
+        <div class="ce-history-grid">
+          <article class="ce-history-card">
+            <h3>1. The Signal Path &amp; Double-Stepping</h3>
+            <p>
+              Pressing a key completed an electrical loop through the Steckerbrett plugboard, forward across three
+              rotating scrambler wheels (Right, Middle, Left), into the reflector (UKW), and back through all three
+              rotors and the plugboard to light a bulb. Because the right rotor clicked forward before the signal
+              traveled, typing <code>AAAAA</code> produced five completely different letters (<code>BDZGO</code> on
+              rotors I–II–III at <code>AAA</code>). When the middle rotor reached its turnover notch (like <code>E</code> on
+              Rotor II), its pawl engaged on the next keypress and advanced both itself and the left rotor—the famous
+              <strong>double-step</strong> anomaly.
+            </p>
+          </article>
+
+          <article class="ce-history-card">
+            <h3>2. 159 Quintillion Keys vs. Operational Reality</h3>
+            <p>
+              With 5 available rotors (choose 3: 60 orders), 17,576 starting positions, 676 effective ring settings, and
+              10 plugboard pairs (~150.7 trillion combinations), a Wehrmacht Enigma had roughly
+              <strong>1.59 &times; 10<sup>20</sup></strong> total configurations. Yet no machine is stronger than how
+              humans use it. Polish mathematicians Marian Rejewski, Jerzy R&oacute;życki, and Henryk Zygalski first
+              mapped Enigma's wiring mathematically in 1932, and Allied teams at Bletchley Park built the
+              electromechanical <strong>Bombe</strong> to test rotor settings against guessed plaintext cribs such as
+              daily weather reports.
+            </p>
+          </article>
+
+          <article class="ce-history-card">
+            <h3>3. The Reflector Flaw That Powered the Bombe</h3>
+            <p>
+              Because the reflector forced the electrical signal back along a different wire than it arrived on, a
+              letter could <strong>never encrypt to itself</strong>. Whenever codebreakers suspected a phrase like
+              <code>WETTERBERICHT</code> lay inside a message, they slid that crib beneath the ciphertext and
+              immediately threw out every offset where a crib letter collided with the same letter above it. Valid
+              offsets fed Turing and Welchman's Bombe, which swept all 17,576 rotor starts in minutes and eliminated
+              contradictions using diagonal boards.
+            </p>
+          </article>
+
+          <article class="ce-history-card">
+            <h3>4. Public-Key Math &amp; Why Small RSA Fails</h3>
+            <p>
+              Symmetric keys require Alice and Bob to meet or share a codebook before speaking. Diffie, Hellman,
+              Merkle, Rivest, Shamir, and Adleman solved that key-distribution problem in the 1970s: publish a
+              lock (<code>e, N</code>) anyone can use, and keep the unlocking exponent <code>d</code> private. Even
+              if Eve watches every cipher number cross the network, computing <code>d</code> requires knowing
+              &phi;(<em>N</em>) = (<em>p</em> &minus; 1)(<em>q</em> &minus; 1). That is effortless in our classroom
+              lab—Eve can trial-divide <code>143</code> in a handful of steps—but infeasible for properly padded
+              2,048-bit moduli.
+            </p>
+          </article>
+
+          <article class="ce-history-card ce-history-card--wide">
+            <h3>5. AI Codebreaking (2026) · MVUEH &amp; &ldquo;Rosenow&rdquo;</h3>
+            <p>
+              In September 2026, developer Carter Leffen set OpenAI's GPT-6 Astra loose on <strong>MVUEH</strong>, an
+              82-character German Army Enigma message from July 10, 1941, that had sat unbroken in public archives
+              since 2005. Over roughly 10 hours, the AI searched archival scans, wrote its own Enigma simulator, and
+              tested millions of settings. The break came from a crib: <strong>&ldquo;Rosenow,&rdquo;</strong> a place
+              name repeated in a related message solved the same day. The recovered plaintext asks for a march route
+              and reports the sender's position—<em>&ldquo;Bitte um Angabe des Marschweges. Befinde mich in Rosenow,
+              Rosenow. Sofort Funkantwort.&rdquo;</em> Veteran researcher Frode Weierud verified the solution and
+              logged it on his CryptoCellar archive, calling it the first hard Enigma problem broken with AI. Try a
+              simplified 3-rotor recreation of the Rosenow crib in Tab 3 (Bombe Attack).
+            </p>
+          </article>
+        </div>
+      </section>
+
+      <section class="ce-section">
+        <p class="ce-eyebrow">Chronology</p>
+        <h2>From wooden rods to public-key math</h2>
+        <ol data-timeline data-timeline-title="2,500 Years of Secret Writing" data-timeline-scales="time even">
+          <li data-when="c. 500 BC" data-label="Spartan Scytale" data-group="Classical">
+            <strong>Spartan Scytale</strong> — Greek commanders wound parchment around a wooden cylinder of an agreed diameter; unwound, the message looked scrambled until wrapped around an identical rod.
+          </li>
+          <li data-when="c. 58 BC" data-label="Caesar Shift" data-group="Classical">
+            <strong>Julius Caesar's Shift Cipher</strong> — Roman dispatches shifted each letter three places down the alphabet, hiding messages from casual readers who did not test all 25 shifts.
+          </li>
+          <li data-when="c. 850" data-label="Al-Kindi Frequency" data-group="Cryptanalysis">
+            <strong>Al-Kindi's Frequency Analysis</strong> — In Baghdad, polymath Abu Yusuf Ya'qub ibn Ishaq al-Kindi proved that monoalphabetic ciphers leak language statistics and can be broken by counting letters.
+          </li>
+          <li data-when="1553" data-label="Polyalphabetic Key" data-group="Classical">
+            <strong>Bellaso &amp; Vigen&egrave;re Polyalphabetic Ciphers</strong> — Repeating keyword shifts masked single-letter frequencies for centuries until Kasiski and Babbage exploited repeating key lengths.
+          </li>
+          <li data-when="1918" data-label="Enigma Patented" data-group="Machines">
+            <strong>Arthur Scherbius Patents Enigma</strong> — Rotating wired wheels changed the substitution alphabet on every keypress, turning mechanical gear ratios into an enormous keyspace.
+          </li>
+          <li data-when="1932" data-label="Polish Cipher Bureau" data-group="Cryptanalysis">
+            <strong>Polish Mathematicians Reconstruct Enigma</strong> — Marian Rejewski, Jerzy R&oacute;życki, and Henryk Zygalski used permutation group theory and captured manuals to reverse-engineer Wehrmacht rotor wiring.
+          </li>
+          <li data-when="1939–45" data-label="Bletchley Park Bombe" data-group="Cryptanalysis">
+            <strong>Bletchley Park &amp; The Turing-Welchman Bombe</strong> — Building on Polish breakthroughs, Allied teams mechanized crib attacks to read German military traffic throughout World War II.
+          </li>
+          <li data-when="1976" data-label="Diffie–Hellman" data-group="Public Key">
+            <strong>Diffie, Hellman &amp; Merkle Public-Key Exchange</strong> — Showed two strangers can agree on a shared secret over an eavesdropped channel without ever meeting beforehand.
+          </li>
+          <li data-when="1977" data-label="RSA Published" data-group="Public Key">
+            <strong>Rivest, Shamir &amp; Adleman Publish RSA</strong> — Built practical asymmetric encryption and digital signatures from modular exponentiation and the difficulty of factoring large semiprimes.
+          </li>
+          <li data-when="2001" data-label="AES Standard" data-group="Modern">
+            <strong>AES (Rijndael) Adopted</strong> — Fast symmetric block cipher paired with public-key handshakes to protect everyday web traffic, messaging, and disk encryption.
+          </li>
+          <li data-when="2026" data-label="AI Breaks MVUEH" data-group="Cryptanalysis">
+            <strong>AI Breaks Archived 1941 Enigma Message MVUEH</strong> — Carter Leffen's GPT-6 Astra workflow located archival clues, used the crib &ldquo;Rosenow,&rdquo; and recovered plaintext verified on Frode Weierud's CryptoCellar.
+          </li>
+        </ol>
+      </section>
+
+      <section class="ce-section">
+        <p class="ce-eyebrow">Primary Sources</p>
+        <h2>What the machines actually looked like</h2>
+        <p>Every photo below is a real object, diagram, or portrait from this history. Click any figure to open it in the classroom lightbox.</p>
+
+        <div class="pg-grid">
+          <figure class="pg-card" data-zoomable data-lightbox-group="enigma-gallery" data-full="https://commons.wikimedia.org/wiki/Special:FilePath/Bust_of_Julius_Caesar.jpg?width=1600">
+            <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Bust_of_Julius_Caesar.jpg?width=480" alt="Marble bust of Julius Caesar" loading="lazy" />
+            <figcaption>
+              <strong>Julius Caesar</strong>
+              <span>Julius Caesar reportedly shifted each letter of military dispatches by three places so intercepted notes read as gibberish to anyone without the offset.</span>
+              <span class="pg-credit" data-no-glossary>Marble bust of Julius Caesar · CC0, Wikimedia Commons · <a href="https://commons.wikimedia.org/wiki/File:Bust_of_Julius_Caesar.jpg" target="_blank" rel="noopener noreferrer">source</a></span>
+            </figcaption>
+          </figure>
+
+          <figure class="pg-card pg-contain" data-zoomable data-lightbox-group="enigma-gallery" data-full="https://commons.wikimedia.org/wiki/Special:FilePath/Scytale.png?width=1600">
+            <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Scytale.png?width=480" alt="Diagram of a scytale, a wooden rod wrapped with a strip of parchment" loading="lazy" />
+            <figcaption>
+              <strong>Greek Scytale</strong>
+              <span>Older than Caesar's shift: the scytale wound parchment around a rod of a fixed diameter. Unwound, letters appear scrambled until re-wrapped on a matching rod.</span>
+              <span class="pg-credit" data-no-glossary>Scytale diagram, D. Gualtieri · CC BY-SA 3.0, Wikimedia Commons · <a href="https://commons.wikimedia.org/wiki/File:Scytale.png" target="_blank" rel="noopener noreferrer">source</a></span>
+            </figcaption>
+          </figure>
+
+          <figure class="pg-card" data-zoomable data-lightbox-group="enigma-gallery" data-full="https://commons.wikimedia.org/wiki/Special:FilePath/Enigma-Machine.jpg?width=1600">
+            <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Enigma-Machine.jpg?width=480" alt="A three-rotor Enigma machine in its wooden case, with keyboard, lampboard, and plugboard visible" loading="lazy" />
+            <figcaption>
+              <strong>Three-Rotor Enigma Machine</strong>
+              <span>A genuine Enigma in its wooden field case: rotors sit behind the lampboard, the QWERTZ keys sit in front, and the Steckerbrett plugboard swaps letter pairs on the front panel.</span>
+              <span class="pg-credit" data-no-glossary>Enigma machine, CIA photo · Public domain, Wikimedia Commons · <a href="https://commons.wikimedia.org/wiki/File:Enigma-Machine.jpg" target="_blank" rel="noopener noreferrer">source</a></span>
+            </figcaption>
+          </figure>
+
+          <figure class="pg-card" data-zoomable data-lightbox-group="enigma-gallery" data-full="https://commons.wikimedia.org/wiki/Special:FilePath/Bletchley_Park_Mansion.jpg?width=1600">
+            <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Bletchley_Park_Mansion.jpg?width=480" alt="The Victorian mansion at Bletchley Park, England" loading="lazy" />
+            <figcaption>
+              <strong>Bletchley Park Mansion</strong>
+              <span>Headquarters of Britain's Government Code and Cypher School, where thousands of cryptanalysts, mathematicians, and Wrens worked in shifts around the clock.</span>
+              <span class="pg-credit" data-no-glossary>Bletchley Park Mansion, DeFacto · CC BY-SA 4.0, Wikimedia Commons · <a href="https://commons.wikimedia.org/wiki/File:Bletchley_Park_Mansion.jpg" target="_blank" rel="noopener noreferrer">source</a></span>
+            </figcaption>
+          </figure>
+
+          <figure class="pg-card" data-zoomable data-lightbox-group="enigma-gallery" data-full="https://commons.wikimedia.org/wiki/Special:FilePath/A_Turing_Bombe%2C_Bletchley_Park_-_geograph.org.uk_-_1590993.jpg?width=1600">
+            <img src="https://commons.wikimedia.org/wiki/Special:FilePath/A_Turing_Bombe%2C_Bletchley_Park_-_geograph.org.uk_-_1590993.jpg?width=480" alt="A reconstructed Bombe machine, a wall of rotating drums used to test Enigma settings" loading="lazy" />
+            <figcaption>
+              <strong>Turing–Welchman Bombe Rebuild</strong>
+              <span>Each bank of colored rotating drums mimicked Enigma rotors spinning in parallel, stopping automatically when candidate settings matched a guessed crib without contradiction.</span>
+              <span class="pg-credit" data-no-glossary>Turing Bombe rebuild, Ian Petticrew · CC BY-SA 2.0, Wikimedia Commons · <a href="https://commons.wikimedia.org/wiki/File:A_Turing_Bombe,_Bletchley_Park_-_geograph.org.uk_-_1590993.jpg" target="_blank" rel="noopener noreferrer">source</a></span>
+            </figcaption>
+          </figure>
+
+          <figure class="pg-card" data-zoomable data-lightbox-group="enigma-gallery" data-full="https://commons.wikimedia.org/wiki/Special:FilePath/Alan_Turing_%281951%29.jpg?width=1600">
+            <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Alan_Turing_%281951%29.jpg?width=480" alt="Portrait photograph of Alan Turing, 1951" loading="lazy" />
+            <figcaption>
+              <strong>Alan Turing (1951)</strong>
+              <span>Alan Turing helped lead Hut 8 against naval Enigma at Bletchley Park, applying probabilistic methods (Banburismus) and mechanized logical deduction to the Bombe.</span>
+              <span class="pg-credit" data-no-glossary>Alan Turing, Elliott &amp; Fry, 1951 · Public domain, Wikimedia Commons · <a href="https://commons.wikimedia.org/wiki/File:Alan_Turing_(1951).jpg" target="_blank" rel="noopener noreferrer">source</a></span>
+            </figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section class="ce-section">
+        <p class="ce-eyebrow">Check Your Understanding</p>
+        <h2>Reflection &amp; Knowledge Check</h2>
+
+        <div class="ce-reflection">
+          <p>
+            <strong>Compare the three systems:</strong> Explain why &ldquo;looking scrambled&rdquo; is never proof of
+            security. What would an interceptor need to break (a) a Caesar shift, (b) an Enigma intercept, and (c) an
+            RSA message?
+          </p>
+          <details>
+            <summary>Check your explanation</summary>
+            <p>
+              Caesar only hides 25 shifts and leaks letter frequencies. Enigma hides repeated letters with rotating wheels,
+              yet predictable cribs, operator habits, and the reflector's no-self-encryption property let the Bombe find
+              daily keys. RSA separates public encryption from private decryption, so security rests on huge primes
+              (2,048+ bits) and proper padding so factoring <em>N</em> stays out of reach.
+            </p>
+          </details>
+        </div>
+
+        <form id="ce-quiz" class="ce-quiz">
+          <fieldset>
+            <legend>1. Why can an attacker break a Caesar shift cipher almost instantly even without knowing the key?</legend>
+            <label><input type="radio" name="q0" value="0" required /> Because there are only 25 nonzero shifts and repeated plaintext letters stay identical in ciphertext</label>
+            <label><input type="radio" name="q0" value="1" /> Because Caesar ciphers use prime numbers smaller than 1,000</label>
+            <label><input type="radio" name="q0" value="2" /> Because the reflector bounces every letter back to itself</label>
+            <label><input type="radio" name="q0" value="3" /> Because Caesar rotors double-step on every third keypress</label>
+            <p id="ce-quiz-fb-q0" class="ce-quiz-fb" hidden></p>
+          </fieldset>
+
+          <fieldset>
+            <legend>2. What did Enigma's reflector (UKW) guarantee—and how did that help Bletchley Park codebreakers?</legend>
+            <label><input type="radio" name="q1" value="0" required /> A letter always encrypted to itself, which made passwords faster to type</label>
+            <label><input type="radio" name="q1" value="1" /> A letter could never encrypt to itself, so any crib alignment with a matching letter was impossible</label>
+            <label><input type="radio" name="q1" value="2" /> Every rotor stepped backward when decrypting a message</label>
+            <label><input type="radio" name="q1" value="3" /> The plugboard automatically scrambled the shift every 5 minutes</label>
+            <p id="ce-quiz-fb-q1" class="ce-quiz-fb" hidden></p>
+          </fieldset>
+
+          <fieldset>
+            <legend>3. Why do you have to reset the Enigma rotors back to the exact starting key before typing ciphertext to decrypt it?</legend>
+            <label><input type="radio" name="q2" value="0" required /> Because the machine only stores one message in RAM</label>
+            <label><input type="radio" name="q2" value="1" /> Because Enigma's substitution depends on the rotor positions, which advance on every keypress</label>
+            <label><input type="radio" name="q2" value="2" /> Because the plugboard cables unplug automatically after each message</label>
+            <label><input type="radio" name="q2" value="3" /> Because decryption uses a different private exponent d</label>
+            <p id="ce-quiz-fb-q2" class="ce-quiz-fb" hidden></p>
+          </fieldset>
+
+          <fieldset>
+            <legend>4. What is a &ldquo;crib&rdquo; in cryptanalysis?</legend>
+            <label><input type="radio" name="q3" value="0" required /> A small prime factor used to compute the totient</label>
+            <label><input type="radio" name="q3" value="1" /> A guessed or likely piece of plaintext (like a weather phrase or place name) inside an encrypted message</label>
+            <label><input type="radio" name="q3" value="2" /> A metal pin that locks an Enigma rotor ring in place</label>
+            <label><input type="radio" name="q3" value="3" /> A network cable connecting Alice and Bob</label>
+            <p id="ce-quiz-fb-q3" class="ce-quiz-fb" hidden></p>
+          </fieldset>
+
+          <fieldset>
+            <legend>5. In RSA encryption, what should Bob use to send a secret message to Alice, and what must Alice keep private?</legend>
+            <label><input type="radio" name="q4" value="0" required /> Bob uses Alice's private key d; Alice keeps N secret</label>
+            <label><input type="radio" name="q4" value="1" /> Bob uses Alice's public key (e, N); Alice keeps her private key d (and primes p, q) secret</label>
+            <label><input type="radio" name="q4" value="2" /> Bob and Alice both keep e secret and publish p and q</label>
+            <label><input type="radio" name="q4" value="3" /> Bob uses a shared Caesar shift agreed upon before the call</label>
+            <p id="ce-quiz-fb-q4" class="ce-quiz-fb" hidden></p>
+          </fieldset>
+
+          <fieldset>
+            <legend>6. Why is the classroom RSA lab (primes under 1,000) NOT secure in the real world?</legend>
+            <label><input type="radio" name="q5" value="0" required /> Because modular exponentiation only works on single-digit numbers</label>
+            <label><input type="radio" name="q5" value="1" /> Because small moduli N can be factored in milliseconds by trial division, letting Eve compute d</label>
+            <label><input type="radio" name="q5" value="2" /> Because RSA cannot encrypt letters or ASCII codes</label>
+            <label><input type="radio" name="q5" value="3" /> Because Enigma machines can brute-force RSA keys</label>
+            <p id="ce-quiz-fb-q5" class="ce-quiz-fb" hidden></p>
+          </fieldset>
+
+          <div class="ce-quiz-actions">
+            <button type="submit" id="ce-quiz-submit" class="ce-btn">Check answers</button>
+            <button type="button" id="ce-quiz-reset" class="ce-mini-btn">Reset quiz</button>
+            <span id="ce-quiz-result" class="ce-quiz-result" role="status"></span>
+          </div>
+        </form>
+
+        <h3>Exit Ticket</h3>
+        <p>
+          In three to four sentences, explain why <strong>HTTPS websites can send a public lock to your browser in
+          plain sight</strong> without Eve reading your password—whereas two Enigma operators had to guard a paper
+          monthly key sheet in secret.
+        </p>
+
+        <details class="ce-teacher-details">
+          <summary>Teacher guide, pacing &amp; answer key</summary>
+          <p><strong>Suggested pacing (55 min):</strong> Caesar Breaker warm-up &amp; frequency spikes (8 min); Enigma rotor path, plugboard, and double-stepping (15 min); Bombe crib-alignment and automated key search (12 min); RSA keypair + Eve factoring demo (12 min); timeline, primary source discussion &amp; quiz (8 min).</p>
+          <p><strong>Classroom highlight:</strong> Have pairs trade encrypted Enigma messages using a shared preset (e.g., <code>WET</code> with plugs <code>AB</code>, <code>CD</code>), or challenge students to catch why sliding <code>WETTERBERICHT</code> to invalid offsets produces red crashes.</p>
+          <p><strong>Quiz key:</strong> 1. Only 25 shifts + pattern leaks; 2. No self-encryption rules out crib crashes; 3. Rotor positions advance every keypress; 4. Guessed plaintext phrase; 5. Bob uses public (e, N), Alice keeps d private; 6. Small N factors immediately.</p>
+        </details>
+      </section>
+
+      <section class="ce-section">
+        <p class="ce-eyebrow">Keep Exploring</p>
+        <h2>Related STEAM Labs</h2>
+        <p>Ciphers, codebreakers, and modular prime arithmetic appear across the Computer Science and Mathematics modules.</p>
+        <div class="ce-related-grid">
+          <a class="ce-related-card" href="ethical-hacking-cyber-safety.html">
+            <span class="ce-related-tag">Computer Science · Security</span>
+            <h3>Ethical Hacking &amp; Cyber Safety</h3>
+            <p>Crack a Caesar-shift cipher wheel by hand, test password entropy, and examine permission boundaries.</p>
+          </a>
+          <a class="ce-related-card" href="../artificial-intelligence/turing-test.html">
+            <span class="ce-related-tag">Computer Science · AI</span>
+            <h3>The Turing Test</h3>
+            <p>Meet the codebreaker: Alan Turing's work at Bletchley Park against Enigma shaped his later ideas on machine intelligence.</p>
+          </a>
+          <a class="ce-related-card" href="../../mathematics/foundations/numbers.html">
+            <span class="ce-related-tag">Mathematics · Foundations</span>
+            <h3>Number Systems</h3>
+            <p>See the modular arithmetic that RSA's public-key math is built on—the same mod operations behind hashes and clocks.</p>
+          </a>
+          <a class="ce-related-card" href="../../mathematics/advanced-and-calculus/riemann-hypothesis.html">
+            <span class="ce-related-tag">Mathematics · Advanced</span>
+            <h3>The Riemann Hypothesis</h3>
+            <p>RSA's strength depends on prime distribution and factoring difficulty—explore zeta zeros and the November 2026 Lean proof.</p>
+          </a>
+        </div>
+        <p class="ce-source-note" style="margin-top:0.9rem;">
+          Explore the evidence: <a href="https://www.cryptomuseum.com/crypto/enigma/working.htm" target="_blank" rel="noopener noreferrer">Crypto Museum: how Enigma works</a> · <a href="https://blog.sciencemuseum.org.uk/breaking-enigma-a-story-of-european-co-operation/" target="_blank" rel="noopener noreferrer">Science Museum: the codebreaking teams</a>.
+        </p>
+      </section>
     </div>
+  </main>
 
-    <aside class="ll-panel" aria-hidden="false">
-      <div class="ll-panel-head">
-        <div class="ll-tabs">
-          <button class="ll-tab" aria-selected="true" data-pane="crypt-guide">Guide</button>
-        </div>
-        <button class="ll-panel-close" aria-label="Close panel">&#x2715;</button>
-      </div>
-      <div class="ll-panel-body">
-        <div class="ll-pane ll-active" id="crypt-guide">
-          <span class="ll-label">Shift Ciphers</span>
-          <div class="ll-info">
-            <strong>Symmetric Key</strong>
-            The Caesar cipher uses the exact same key (the shift number) to lock and unlock the message. If the enemy steals the key, the system fails.
-          </div>
-          <hr class="ll-hr">
-          <span class="ll-label">The Enigma</span>
-          <div class="ll-info">
-            <strong>Polyalphabetic</strong>
-            Instead of shifting every letter by 3, Enigma shifts every letter by a different amount because the right rotor steps before each letter is encrypted; the other rotors advance at turnover points.
-          </div>
-          <div class="ll-info">
-            <strong>A useful constraint</strong>
-            The reflector bounces the signal back through the rotors. At the same rotor positions, if A maps to G, G maps to A. No letter maps to itself. This helped codebreakers reject impossible guesses, but was not enough to break Enigma on its own.
-          </div>
-          <hr class="ll-hr">
-          <span class="ll-label">Public Key (RSA)</span>
-          <div class="ll-info">
-            <strong>Asymmetric Key</strong>
-            RSA solves the key-sharing problem. You publish a "Public Key" that anyone can use to encrypt a message to you. But only your secret "Private Key" can decrypt it.
-          </div>
-          <div class="ll-info">
-            <strong>Prime Math</strong>
-            Multiplying primes gives N = p × q. Recovering the factors can be difficult when carefully chosen primes are extremely large. The small numbers here are easy to factor.
-          </div>
-        </div>
-      </div>
-    </aside>
-
-    <button class="ll-open-btn" aria-label="Open panel">
-      <span class="ll-open-dot"></span>
-      <span class="ll-open-dot"></span>
-      <span class="ll-open-dot"></span>
-    </button>
-  </div>
-</div>
-
-<script>
-(function () {
-  'use strict';
-
-  // ── Tab Switching ──
-  const tabs = document.querySelectorAll('.crypto-tab');
-  const panels = { caesar: 'caesarPanel', enigma: 'enigmaPanel', rsa: 'rsaPanel' };
-  tabs.forEach(tab => {
-    tab.addEventListener('click', () => {
-      tabs.forEach(t => {
-        t.classList.remove('active');
-        t.setAttribute('aria-selected', 'false');
-        t.tabIndex = -1;
-      });
-      tab.classList.add('active');
-      tab.setAttribute('aria-selected', 'true');
-      tab.tabIndex = 0;
-      Object.keys(panels).forEach(k => {
-        document.getElementById(panels[k]).style.display = (k === tab.dataset.tab) ? 'block' : 'none';
-      });
-    });
-  });
-
-  tabs.forEach((tab, i) => {
-    tab.tabIndex = i === 0 ? 0 : -1;
-    tab.addEventListener('keydown', e => {
-      const next = e.key === 'ArrowRight' ? (i + 1) % tabs.length : e.key === 'ArrowLeft' ? (i + tabs.length - 1) % tabs.length : e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length - 1 : -1;
-      if (next < 0) return;
-      e.preventDefault(); tabs[next].click(); tabs[next].focus();
-    });
-  });
-  // ── Caesar Cipher ──
-  const caesarPlain = document.getElementById('caesarPlain');
-  const caesarCipher = document.getElementById('caesarCipher');
-  const caesarShift = document.getElementById('caesarShift');
-  const caesarShiftVal = document.getElementById('caesarShiftVal');
-
-  function updateCaesar() {
-    const shift = parseInt(caesarShift.value, 10);
-    caesarShiftVal.textContent = shift;
-    const text = caesarPlain.value;
-    let out = '';
-    for (let i = 0; i < text.length; i++) {
-      let c = text.charCodeAt(i);
-      if (c >= 65 && c <= 90) {
-        out += String.fromCharCode(((c - 65 + shift) % 26) + 65);
-      } else if (c >= 97 && c <= 122) {
-        out += String.fromCharCode(((c - 97 + shift) % 26) + 97);
-      } else {
-        out += text.charAt(i);
-      }
-    }
-    caesarCipher.textContent = out || 'Your encrypted message appears here.';
-    document.getElementById('alphabetMap').replaceChildren(...Array.from('ABCDEFGHIJKLMNOPQRSTUVWXYZ', (letter, i) => {
-      const cell = document.createElement('span');
-      cell.textContent = letter + ' → ' + String.fromCharCode(65 + (i + shift) % 26);
-      return cell;
-    }));
-  }
-  caesarPlain.addEventListener('input', updateCaesar);
-  caesarShift.addEventListener('input', updateCaesar);
-  updateCaesar();
-
-  // ── Enigma Machine ──
-  const enigmaOut = document.getElementById('enigmaOutput');
-  const r1El = document.getElementById('rotor1');
-  const r2El = document.getElementById('rotor2');
-  const r3El = document.getElementById('rotor3');
-  
-  // Historical Rotors
-  const ROTORS = [
-    { wiring: "EKMFLGDQVZNTOWYHXUSPAIBRCJ", notch: 'Q' }, // I (Left)
-    { wiring: "AJDKSIRUXBLHWTMCQGZNPYFVOE", notch: 'E' }, // II (Middle)
-    { wiring: "BDFHJLCPRTXVZNYEIWGAKMUSQO", notch: 'V' }  // III (Right)
-  ];
-  const REFLECTOR = "YRUHQSLDPXNGOKMIEBFZCWVJAT"; // UKW-B
-
-  let r1 = 0, r2 = 0, r3 = 0;
-
-  function updateRotorUI() {
-    r1El.textContent = String.fromCharCode(65 + r1);
-    r2El.textContent = String.fromCharCode(65 + r2);
-    r3El.textContent = String.fromCharCode(65 + r3);
-  }
-
-  document.getElementById('enigmaResetBtn').addEventListener('click', () => {
-    r1 = 0; r2 = 0; r3 = 0;
-    enigmaOut.textContent = '';
-    document.getElementById('enigmaInput').textContent = '—';
-    document.getElementById('signalPath').textContent = 'Reset to AAA. Enter the ciphertext to recover the original.';
-    releaseKeys();
-    updateRotorUI();
-  });
-
-  function stepRotors() {
-    const step1 = r2 === 4; // Middle rotor at E: advances itself and the left rotor.
-    const step2 = r3 === 21 || step1; // Right at V, or middle double-step.
-    r3 = (r3 + 1) % 26;
-    if (step2) r2 = (r2 + 1) % 26;
-    if (step1) r1 = (r1 + 1) % 26;
-    updateRotorUI();
-  }
-
-  function forwardRotor(c, wiring, pos) {
-    let shiftedIn = (c + pos) % 26;
-    let mapped = wiring.charCodeAt(shiftedIn) - 65;
-    return (mapped - pos + 26) % 26;
-  }
-
-  function backwardRotor(c, wiring, pos) {
-    let shiftedIn = (c + pos) % 26;
-    let charIn = String.fromCharCode(shiftedIn + 65);
-    let mapped = wiring.indexOf(charIn);
-    return (mapped - pos + 26) % 26;
-  }
-
-  function encryptEnigma(char) {
-    let c = char.charCodeAt(0) - 65;
-    stepRotors();
-    const path = [char];
-    c = forwardRotor(c, ROTORS[2].wiring, r3);
-    path.push(String.fromCharCode(65 + c));
-    c = forwardRotor(c, ROTORS[1].wiring, r2);
-    path.push(String.fromCharCode(65 + c));
-    c = forwardRotor(c, ROTORS[0].wiring, r1);
-    path.push(String.fromCharCode(65 + c));
-    c = REFLECTOR.charCodeAt(c) - 65;
-    path.push(String.fromCharCode(65 + c));
-    c = backwardRotor(c, ROTORS[0].wiring, r1);
-    path.push(String.fromCharCode(65 + c));
-    c = backwardRotor(c, ROTORS[1].wiring, r2);
-    path.push(String.fromCharCode(65 + c));
-    c = backwardRotor(c, ROTORS[2].wiring, r3);
-    path.push(String.fromCharCode(65 + c));
-    document.getElementById('signalPath').textContent = ['Key', 'III', 'II', 'I', 'Reflector', 'I', 'II', 'III / lamp'].map((label, i) => label + ': ' + path[i]).join(' → ');
-    return String.fromCharCode(c + 65);
-  }
-
-  const qwerty = ['QWERTZUIO', 'ASDFGHJK', 'PYXCVBNML'];
-  const keyboardDiv = document.getElementById('keyboard');
-  const lampboardDiv = document.getElementById('lampboard');
-  const lampMap = {};
-  const keyMap = {};
-  let releaseTimer = null;
-
-  function pressKey(char) {
-    const outChar = encryptEnigma(char);
-    const input = document.getElementById('enigmaInput');
-    input.textContent = (input.textContent === '—' ? '' : input.textContent) + char;
-    enigmaOut.textContent += outChar;
-    Object.values(lampMap).forEach(l => l.classList.remove('lit'));
-    lampMap[outChar].classList.add('lit');
-    if (keyMap[char]) keyMap[char].classList.add('pressed');
-  }
-
-  function releaseKeys() {
-    Object.values(lampMap).forEach(l => l.classList.remove('lit'));
-    Object.values(keyMap).forEach(k => k.classList.remove('pressed'));
-  }
-
-  qwerty.forEach(rowStr => {
-    const kRow = document.createElement('div');
-    kRow.className = 'enigma-row';
-    const lRow = document.createElement('div');
-    lRow.className = 'enigma-row';
-
-    rowStr.split('').forEach(char => {
-      // Lamp
-      const lamp = document.createElement('div');
-      lamp.className = 'enigma-lamp';
-      lamp.textContent = char;
-      lamp.setAttribute('aria-hidden', 'true');
-      lampMap[char] = lamp;
-      lRow.appendChild(lamp);
-
-      // Key
-      const key = document.createElement('button');
-      key.type = 'button';
-      key.className = 'enigma-key';
-      key.textContent = char;
-      key.setAttribute('aria-label', 'Enigma key ' + char);
-      keyMap[char] = key;
-
-      key.addEventListener('click', () => {
-        releaseKeys(); pressKey(char);
-        clearTimeout(releaseTimer); releaseTimer = setTimeout(releaseKeys, 500);
-      });
-
-      kRow.appendChild(key);
-    });
-    keyboardDiv.appendChild(kRow);
-    lampboardDiv.appendChild(lRow);
-  });
-
-  // Physical keyboard support: typing A-Z drives the same rotors/lamps.
-  document.addEventListener('keydown', (e) => {
-    if (document.getElementById('enigmaPanel').style.display === 'none') return;
-    if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
-    const target = e.target;
-    if (target && (target.tagName === 'TEXTAREA' || target.tagName === 'INPUT' || target.tagName === 'SELECT' || target.isContentEditable)) return;
-    const char = e.key.toUpperCase();
-    if (!keyMap[char]) return;
-    e.preventDefault();
-    pressKey(char);
-  });
-
-  document.addEventListener('keyup', (e) => {
-    const char = e.key.toUpperCase();
-    if (!keyMap[char]) return;
-    clearTimeout(releaseTimer);
-    releaseTimer = setTimeout(releaseKeys, 120);
-  });
-
-  // ── RSA Public-key Encryption ──
-  function gcd(a, b) {
-    return b === 0n ? a : gcd(b, a % b);
-  }
-  
-  function modInverse(e, phi) {
-    let m0 = phi, y = 0n, x = 1n;
-    if (phi === 1n) return 0n;
-    while (e > 1n) {
-      let q = e / phi;
-      let t = phi;
-      phi = e % phi;
-      e = t;
-      t = y;
-      y = x - q * y;
-      x = t;
-    }
-    if (x < 0n) x += m0;
-    return x;
-  }
-
-  function modPow(base, exp, mod) {
-    let res = 1n;
-    base = base % mod;
-    while (exp > 0n) {
-      if (exp % 2n === 1n) res = (res * base) % mod;
-      exp = exp / 2n;
-      base = (base * base) % mod;
-    }
-    return res;
-  }
-
-  function isPrime(num) {
-    if (num <= 1n) return false;
-    if (num <= 3n) return true;
-    if (num % 2n === 0n || num % 3n === 0n) return false;
-    for (let i = 5n; i * i <= num; i += 6n) {
-      if (num % i === 0n || num % (i + 2n) === 0n) return false;
-    }
-    return true;
-  }
-
-  let rsaN = 0n, rsaE = 0n, rsaD = 0n;
-  const rsaStatus = document.getElementById('rsaStatus');
-  function invalidateKeys() {
-    rsaN = 0n;
-    ['rsaN', 'rsaPhi', 'rsaE', 'rsaD', 'rsaCipherOut', 'rsaPlainOut'].forEach(id => document.getElementById(id).textContent = '—');
-    document.getElementById('rsaEncBtn').disabled = true;
-    document.getElementById('rsaDecBtn').disabled = true;
-    rsaStatus.textContent = 'Generate keys for these primes before encrypting.';
-  }
-  ['rsaP', 'rsaQ'].forEach(id => document.getElementById(id).addEventListener('input', invalidateKeys));
-  document.getElementById('rsaMsg').addEventListener('input', () => {
-    document.getElementById('rsaCipherOut').textContent = '—';
-    document.getElementById('rsaPlainOut').textContent = '—';
-    document.getElementById('rsaDecBtn').disabled = true;
-  });
-
-  document.getElementById('rsaGenBtn').addEventListener('click', () => {
-    invalidateKeys();
-    try {
-      const p = BigInt(document.getElementById('rsaP').value);
-      const q = BigInt(document.getElementById('rsaQ').value);
-      
-      if (p < 3n || q < 3n || p > 997n || q > 997n) { rsaStatus.textContent = 'Choose whole-number primes from 3 to 997.'; return; }
-      if (!isPrime(p) || !isPrime(q)) {
-        rsaStatus.textContent = "Both p and q must be prime numbers.";
-        return;
-      }
-      if (p === q) {
-        rsaStatus.textContent = "p and q must be different primes.";
-        return;
-      }
-
-      rsaN = p * q;
-      const phi = (p - 1n) * (q - 1n);
-      
-      rsaE = 3n;
-      while (gcd(rsaE, phi) !== 1n) {
-        rsaE += 2n;
-      }
-      
-      rsaD = modInverse(rsaE, phi);
-      
-      document.getElementById('rsaN').textContent = rsaN.toString();
-      document.getElementById('rsaPhi').textContent = phi.toString();
-      document.getElementById('rsaE').textContent = rsaE.toString();
-      document.getElementById('rsaD').textContent = rsaD.toString();
-      
-      document.getElementById('rsaCipherOut').textContent = "—";
-      document.getElementById('rsaPlainOut').textContent = "—";
-      document.getElementById('rsaEncBtn').disabled = false;
-      document.getElementById('rsaDecBtn').disabled = true;
-      rsaStatus.textContent = 'Keys ready. Public key: (' + rsaE + ', ' + rsaN + '). Private exponent: ' + rsaD + '.';
-    } catch (err) {
-      rsaStatus.textContent = "Enter two whole-number primes from 3 to 997.";
-    }
-  });
-
-  document.getElementById('rsaEncBtn').addEventListener('click', () => {
-    if (rsaN === 0n) return alert("Generate keys first.");
-    const mStr = document.getElementById('rsaMsg').value;
-    if (!/^\d+$/.test(mStr)) { rsaStatus.textContent = 'Enter a nonnegative whole-number message.'; return; }
-    const m = BigInt(mStr);
-    if (m >= rsaN) { rsaStatus.textContent = 'Message must be from 0 to ' + (rsaN - 1n) + '.'; return; }
-    const c = modPow(m, rsaE, rsaN);
-    document.getElementById('rsaCipherOut').textContent = c.toString();
-    document.getElementById('rsaPlainOut').textContent = '—';
-    document.getElementById('rsaDecBtn').disabled = false;
-    rsaStatus.textContent = 'Encrypted with the public key. Now try the private key.';
-  });
-
-  document.getElementById('rsaDecBtn').addEventListener('click', () => {
-    if (rsaN === 0n) return alert("Generate keys first.");
-    const cStr = document.getElementById('rsaCipherOut').textContent;
-    if (!cStr || cStr === "—") return alert("Encrypt a message first.");
-    const c = BigInt(cStr);
-    const m = modPow(c, rsaD, rsaN);
-    document.getElementById('rsaPlainOut').textContent = m.toString();
-  });
-
-}());
-</script>
-<script src="../../../assets/js/photo-lightbox.js"></script>
-<script src="../../../assets/js/lesson-layout.js"></script>
-<script src="../../../assets/js/lesson-print-button.js"></script>
-<script src="../../../assets/js/site-glossary.js" data-glossary-src="../../../data/security-glossary.json"></script>
-
-<script src="../../../assets/js/theme-registry.js"></script>
-<script src="../../../assets/js/nav-mobile.js"></script>
+  <script type="module" src="../../../assets/js/lessons/cryptography-enigma-app.mjs"></script>
+  <script src="../../../assets/js/photo-lightbox.js"></script>
+  <script src="../../../assets/js/creation-app.js"></script>
+  <script src="../../../assets/js/lesson-print-button.js"></script>
+  <script src="../../../assets/js/site-glossary.js" data-glossary-src="../../../data/security-glossary.json"></script>
+  <script src="../../../assets/js/theme-registry.js"></script>
+  <script src="../../../assets/js/nav-mobile.js"></script>
   <script src="../../../assets/js/lessons/algorithms-ai-module.js"></script>
 </body>
 </html>

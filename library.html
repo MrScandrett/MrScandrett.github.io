@@ -2604,6 +2604,7 @@
   </style>
   <link rel="stylesheet" href="assets/css/pages/library-shelves.css" />
   <link rel="stylesheet" href="assets/css/pages/library-store.css" />
+  <link rel="stylesheet" href="assets/css/pages/library-comics.css" />
 </head>
 <body class="library-page library-catalog">
   <a class="skip-link" href="#main-content">Skip to content</a>
@@ -2681,6 +2682,7 @@
 
     <nav class="catalog-tabs" aria-label="Library views">
       <button type="button" data-catalog-tab="browse" aria-pressed="true">Browse books</button>
+      <button type="button" data-catalog-tab="comics" aria-pressed="false">Browse comics</button>
       <button type="button" data-catalog-tab="personal" aria-pressed="false">My Library Profile</button>
     </nav>
     <div class="catalog-search">
@@ -2756,6 +2758,7 @@
         </div>
       </details>
     </aside>
+    <section id="catalogComics" hidden aria-label="Browse comics"></section>
     <section id="catalogPersonal" hidden aria-label="My Library Profile">      <div class="lib-personal" id="libPersonal" aria-label="Your reading shelves">
         <header class="library-profile-header">
           <h2>My Library Profile</h2>
@@ -6797,18 +6800,39 @@
           searchInput.dispatchEvent(new Event('input', { bubbles: true }));
         });
       }
-      function selectCatalogTab(name) {
+      function selectCatalogTab(name, opts) {
         var personal = name === 'personal';
+        var comics = name === 'comics';
         document.body.classList.toggle('catalog-personal-view', personal);
         document.getElementById('catalogPersonal').hidden = !personal;
+        document.body.classList.toggle('catalog-comics-view', comics);
+        document.getElementById('catalogComics').hidden = !comics;
+        var libStoreEl = document.getElementById('libStore');
+        if (libStoreEl) libStoreEl.hidden = name !== 'browse';
         document.querySelectorAll('[data-catalog-tab]').forEach(function (button) {
           button.setAttribute('aria-pressed', String(button.dataset.catalogTab === name));
         });
+        if (!opts || !opts.skipHash) {
+          try {
+            var nextHash = null;
+            if (comics && location.hash !== '#comics' && !/^#comics-/.test(location.hash)) nextHash = '#comics';
+            else if (personal && location.hash !== '#libPersonal') nextHash = '#libPersonal';
+            else if (name === 'browse' && (location.hash === '#comics' || /^#comics-/.test(location.hash) || location.hash === '#libPersonal')) nextHash = '';
+            if (nextHash !== null) history.replaceState(history.state, '', location.pathname + location.search + nextHash);
+          } catch (e) { /* ignore */ }
+        }
+        document.dispatchEvent(new CustomEvent('library:tab-change', { detail: { tab: name } }));
       }
       document.querySelectorAll('[data-catalog-tab]').forEach(function (button) {
         button.addEventListener('click', function () { selectCatalogTab(button.dataset.catalogTab); });
       });
-      if (location.hash === '#libPersonal') selectCatalogTab('personal');
+      if (location.hash === '#libPersonal') selectCatalogTab('personal', { skipHash: true });
+      else if (location.hash === '#comics' || /^#comics-/.test(location.hash)) selectCatalogTab('comics', { skipHash: true });
+      window.addEventListener('hashchange', function () {
+        if (location.hash === '#comics' || /^#comics-/.test(location.hash)) selectCatalogTab('comics', { skipHash: true });
+        else if (location.hash === '#libPersonal') selectCatalogTab('personal', { skipHash: true });
+        else selectCatalogTab('browse', { skipHash: true });
+      });
       document.querySelector('a[href="#libPersonal"]').addEventListener('click', function () { selectCatalogTab('personal'); });
       document.getElementById('catalogSort').addEventListener('change', function (event) {
         var sort = event.target.value;
@@ -6846,6 +6870,11 @@
           if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
           if (welcome && !welcome.hidden) return;
           event.preventDefault();
+          if (document.body.classList.contains('catalog-comics-view')) {
+            var lcSearch = document.getElementById('lcSearchInput');
+            if (lcSearch) { lcSearch.focus(); lcSearch.select(); }
+            return;
+          }
           selectCatalogTab('browse');
           searchInput.focus();
           searchInput.select();
@@ -7051,5 +7080,6 @@
     }());
   </script>
   <script src="assets/js/pages/library-store.js" defer></script>
+  <script src="assets/js/pages/library-comics.js" defer></script>
 </body>
 </html>

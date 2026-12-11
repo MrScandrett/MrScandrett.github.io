@@ -254,6 +254,11 @@
   }
 
   function routeHash() {
+    if (location.hash === '#comics' || /^#comics-/.test(location.hash) || location.hash === '#libPersonal') {
+      root.hidden = true;
+      return;
+    }
+    root.hidden = false;
     var m = location.hash.match(/^#genre-([a-z]+)$/);
     if (m) { setLegacy(false); show('page', m[1]); }
     else show('home');
@@ -380,7 +385,10 @@
   });
   window.addEventListener('hashchange', function () {
     if (/^#genre-/.test(location.hash)) history.replaceState({ lsFromHome: true }, '');
-    if (/^#section-/.test(location.hash)) return;
+    if (/^#section-/.test(location.hash) || location.hash === '#comics' || /^#comics-/.test(location.hash)) {
+      if (location.hash === '#comics' || /^#comics-/.test(location.hash)) root.hidden = true;
+      return;
+    }
     route();
   });
 

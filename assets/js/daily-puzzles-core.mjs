@@ -320,6 +320,19 @@ export function entryCells(entry) {
 // ── Daily Double (Jeopardy / Millionaire STEAM board) ────────────────────
 export const STEAM_CATEGORIES = ['Science', 'Technology', 'Engineering', 'Art', 'Math'];
 export const DOUBLE_JEOPARDY_VALUES = [400, 800, 1200, 1600, 2000];
+/**
+ * Grade bands for the Daily Double. Each band is its own full pool of questions; below 9-12 the
+ * $2000 row is a high-school idea explained simply (`bigIdea` on the tile). Questions without a
+ * `band` belong to 9-12, the original bank, whose boards (and saved answers) stay as they were.
+ */
+export const GRADE_BANDS = [
+  { id: 'k-2', label: 'K–2', name: 'Grades K–2' },
+  { id: '3-5', label: '3–5', name: 'Grades 3–5' },
+  { id: '6-8', label: '6–8', name: 'Grades 6–8' },
+  { id: '9-12', label: '9–12', name: 'Grades 9–12' }
+];
+export const DEFAULT_GRADE_BAND = '9-12';
+export const gradeBand = (id) => GRADE_BANDS.find((b) => b.id === id) || GRADE_BANDS.find((b) => b.id === DEFAULT_GRADE_BAND);
 
 /**
  * Generate a 5x5 STEAM Jeopardy board for the given date key.
@@ -327,9 +340,13 @@ export const DOUBLE_JEOPARDY_VALUES = [400, 800, 1200, 1600, 2000];
  * Each row is a Double Jeopardy dollar value ($400, $800, $1200, $1600, $2000).
  * Exactly 2 panels are secretly designated as "TRIPLE DOUBLE to the power of π" tiles.
  */
-export function makeDailyDouble(key, bank, { rnd: customRnd } = {}) {
+export function makeDailyDouble(key, bank, { rnd: customRnd, band: bandId = DEFAULT_GRADE_BAND } = {}) {
   const rnd = customRnd || rngFor(`daily-double:${key}`);
-  const list = (bank && bank.questions) ? bank.questions : (Array.isArray(bank) ? bank : []);
+  const band = gradeBand(bandId).id;
+  const all = (bank && bank.questions) ? bank.questions : (Array.isArray(bank) ? bank : []);
+  const list = all.filter((q) => (q.band || DEFAULT_GRADE_BAND) === band);
+  // 9-12 keeps its original seeds so existing boards don't change; other bands get their own rotation.
+  const seedTag = band === DEFAULT_GRADE_BAND ? '' : `${band}:`;
   const grid = []; // 5 columns x 5 rows: grid[col][row]
 
   // Pick 2 distinct tile coordinates among the 25 tiles (col 0..4, row 0..4) to be Triple Double tiles
@@ -355,16 +372,16 @@ export function makeDailyDouble(key, bank, { rnd: customRnd } = {}) {
       const candidates = list.filter((q) => q.category === category && q.difficulty === difficulty);
       const pool = candidates.length ? candidates : list.filter((q) => q.category === category);
       if (!pool.length) {
-        throw new Error(`Daily Double bank missing questions for category ${category}, difficulty ${difficulty}`);
+        throw new Error(`Daily Double bank missing ${band} questions for category ${category}, difficulty ${difficulty}`);
       }
       // A stable order per board position uses every question before repeating.
       // With four questions per position, reshuffling at cycle boundaries
       // would allow an immediate repeat; keep the order through each cycle.
       const index = ((dayNumber(key) % pool.length) + pool.length) % pool.length;
-      const order = shuffled(pool, rngFor(`daily-double-rotation:${c}:${r}`));
+      const order = shuffled(pool, rngFor(`daily-double-rotation:${seedTag}${c}:${r}`));
       const rawQuestion = order[index];
 
-      const choiceRnd = rngFor(`daily-double-choices:${key}:${c}:${r}`);
+      const choiceRnd = rngFor(`daily-double-choices:${seedTag}${key}:${c}:${r}`);
       const choices = shuffled(rawQuestion.choices, choiceRnd);
       const isTripleDouble = tripleDoubleSet.has(`${c},${r}`);
 
@@ -383,6 +400,7 @@ export function makeDailyDouble(key, bank, { rnd: customRnd } = {}) {
         lessonTitle: rawQuestion.lessonTitle,
         explanation: rawQuestion.explanation,
         isTripleDouble,
+        bigIdea: band !== DEFAULT_GRADE_BAND && difficulty === 5,
         tripleDoubleFormula: '(3 × 2)^π ≈ 279'
       });
     }
@@ -391,6 +409,7 @@ export function makeDailyDouble(key, bank, { rnd: customRnd } = {}) {
 
   return {
     key,
+    band,
     categories: STEAM_CATEGORIES,
     values: DOUBLE_JEOPARDY_VALUES,
     grid, // grid[col][row]

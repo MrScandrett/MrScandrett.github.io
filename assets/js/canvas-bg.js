@@ -210,6 +210,9 @@
       'body.theme-liquid-woodland .site-header,body.theme-liquid-woodland main,body.theme-liquid-woodland .site-footer{' +
         'position:relative;z-index:1;' +
       '}' +
+      // The header holds the Settings, search and menu popovers: keep it above <main>,
+      // or every popover it owns is painted under the lesson (main is z-index 1 too).
+      '.site-header{z-index:10030;}' +
       'body.theme-liquid-woodland .site-header{position:sticky;z-index:10030;}' +
       '@media (prefers-reduced-motion:reduce){#site-canvas-bg,#hero-canvas{display:none!important;}}';
     document.head.appendChild(style);

@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Comics Reader · Mr. Scandrett's ClassroomOS</title>
+  <meta name="description" content="Read public-domain comics and manga, or open your own CBZ, PDF, or image files, in the ClassroomOS comics reader." />
+  <link rel="icon" type="image/svg+xml" href="assets/images/favicon.svg" />
+  <link rel="stylesheet" href="assets/css/classroom-home.css" />
+  <link rel="stylesheet" href="assets/css/pages/comics-reader.css" />
+</head>
+<body class="cr-body">
+  <a class="cr-skip" href="#crStage">Skip to comic</a>
+  <header class="cr-bar">
+    <a class="cr-btn" href="library.html#comics" aria-label="Back to Browse comics">‹ <span>Comics</span></a>
+    <div class="cr-heading">
+      <h1 id="crTitle">Comics Reader</h1>
+      <p id="crAuthor">Pick a sample or open your own comic.</p>
+    </div>
+    <div class="cr-tools" id="crTools" hidden>
+      <button type="button" class="cr-btn" id="crSpread" aria-pressed="false" title="Two-page spread (S)">Spread</button>
+      <button type="button" class="cr-btn" id="crDir" aria-pressed="false" title="Reading direction (R)">Left to right</button>
+      <button type="button" class="cr-btn" id="crFit" title="Fit (F)">Fit page</button>
+      <button type="button" class="cr-btn" id="crZoomOut" aria-label="Zoom out (−)">−</button>
+      <button type="button" class="cr-btn" id="crZoomIn" aria-label="Zoom in (+)">+</button>
+      <button type="button" class="cr-btn" id="crThumbsBtn" aria-expanded="false" aria-controls="crThumbs" title="Pages (T)">Pages</button>
+      <button type="button" class="cr-btn" id="crFull" title="Full screen">Full screen</button>
+      <button type="button" class="cr-btn" id="crClose" title="Back to shelf">Close</button>
+    </div>
+  </header>
+
+  <main id="crMain">
+    <section class="cr-shelf" id="crShelf" aria-labelledby="crShelfTitle">
+      <h2 id="crShelfTitle">Open a comic</h2>
+      <h3>Classroom selections</h3>
+      <ul class="cr-samples" id="crSamples"></ul>
+      <details id="crArchive" hidden>
+        <summary>Teacher-guided historical collections</summary>
+        <ul class="cr-samples" id="crArchiveSamples"></ul>
+      </details>
+      <label class="cr-drop" id="crDrop">
+        <input type="file" id="crFile" accept=".cbz,.zip,.pdf,image/*" multiple />
+        <strong>Open your own comic</strong>
+        <span>Drop a <b>.cbz</b>, <b>.zip</b>, <b>.pdf</b>, or a set of page images here, or click to choose. Files stay on your device. Nothing is uploaded.</span>
+      </label>
+      <h3 id="crRecentTitle" hidden>Keep reading</h3>
+      <ul class="cr-samples" id="crRecent"></ul>
+      <p class="cr-help">Keys: ← → turn pages · S spread · R direction · F fit · + − zoom · T pages · Home/End. On touch screens, swipe to turn and pinch to zoom.</p>
+    </section>
+
+    <section class="cr-viewer" id="crViewer" hidden aria-label="Comic pages">
+      <div class="cr-stage" id="crStage" tabindex="0" aria-live="polite"></div>
+      <button type="button" class="cr-turn cr-turn-prev" id="crPrev" aria-label="Previous page">‹</button>
+      <button type="button" class="cr-turn cr-turn-next" id="crNext" aria-label="Next page">›</button>
+      <footer class="cr-foot">
+        <input type="range" id="crSlider" min="1" value="1" aria-label="Page" />
+        <span id="crWhere">–</span>
+        <a id="crCredit" target="_blank" rel="noopener"></a>
+      </footer>
+      <nav class="cr-thumbs" id="crThumbs" hidden aria-label="All pages"></nav>
+    </section>
+  </main>
+
+  <script src="assets/vendor/jszip.min.js"></script>
+  <script type="module" src="assets/js/comics-reader.mjs"></script>
+  <script src="assets/js/theme-registry.js"></script>
+</body>
+</html>
