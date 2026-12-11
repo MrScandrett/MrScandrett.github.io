@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>How Wi-Fi and Bluetooth Work · Mr. Scandrett's ClassroomOS</title>
+  <meta name="description" content="Radio bands, channels and overlap, signal through walls, routers taking turns with CSMA/CA, WPA encryption in plain terms, and Bluetooth pairing, frequency hopping and low-energy devices, with four hands-on labs.">
+  <link rel="icon" type="image/svg+xml" href="../../assets/images/favicon.svg">
+  <link rel="stylesheet" href="../../assets/css/classroom-home.css">
+  <link rel="stylesheet" href="../../assets/css/lesson-layout.css">
+  <link rel="stylesheet" href="../../assets/css/lessons/wifi-and-bluetooth.css">
+  <script src="../../assets/js/sim-kit.js"></script>
+</head>
+<body class="theme-liquid-woodland theme-steam">
+  <a class="skip-link" href="#main-content">Skip to content</a>
+  <div class="ll-viewport">
+    <header class="site-header">
+      <div class="nav-wrap">
+        <a class="brand" href="../../index.html">Mr. Scandrett's ClassroomOS</a>
+        <nav class="site-nav" aria-label="Primary">
+          <ul>
+            <li><a href="../../index.html">Home</a></li>
+            <li><a href="../../steam-lessons.html" aria-current="page">Lessons</a></li>
+            <li><a href="../../paths.html">Paths</a></li>
+            <li><a href="../../showcase.html">Showcase</a></li>
+            <li><a href="../../applications.html">Apps</a></li>
+            <li><a href="../../library.html">Library</a></li>
+            <li><a href="../../about.html">About</a></li>
+          </ul>
+        </nav>
+      </div>
+    </header>
+    <div class="ll-stage">
+      <div class="ll-sim">
+        <main id="main-content" class="wb-page">
+
+          <section class="hero wb-hero">
+            <p class="eyebrow">The Internet · Networks &amp; Wireless</p>
+            <h1>How Wi-Fi and Bluetooth Work</h1>
+            <ul class="wb-meta" aria-label="Lesson facts">
+              <li>Grades 6–12</li><li>60–90 min</li><li>Radio bands</li><li>Channels</li><li>Encryption</li><li>Frequency hopping</li>
+            </ul>
+            <p class="wb-lede">Your phone talks to the router with light you can't see. In four labs you will place a router in a house, share the air with the neighbours, watch laptops take turns, and follow Bluetooth as it hops out of Wi-Fi's way.</p>
+            <nav class="wb-jump" aria-label="Lesson parts">
+              <a href="#radio"><b>1</b> Radio &amp; bands</a>
+              <a href="#coverage"><b>2</b> Coverage lab</a>
+              <a href="#channels"><b>3</b> Channels lab</a>
+              <a href="#turns"><b>4</b> Taking turns</a>
+              <a href="#wpa"><b>5</b> Locking the air</a>
+              <a href="#bluetooth"><b>6</b> Bluetooth lab</a>
+              <a href="#practice"><b>7</b> Practice</a>
+            </nav>
+          </section>
+
+          <section class="wb-card" id="radio" style="--card-accent:#0ea5e9;">
+            <h2>1 · Radio is light you can't see</h2>
+            <p>Wi-Fi and Bluetooth send data as <strong>radio waves</strong>: the same kind of electromagnetic wave as light, travelling at the speed of light, but with waves centimetres long instead of a fraction of a micrometre. A radio changes the wave billions of times a second to stand for 1s and 0s, and the receiver reads those changes back.</p>
+            <p>Every wave has a <strong>frequency</strong> (how many waves pass each second, in hertz) and a <strong>wavelength</strong> (how long one wave is). They are tied together by the speed of light: <span class="wb-math">wavelength = c ÷ frequency</span>. Wi-Fi uses three slices of the spectrum, called <strong>bands</strong>:</p>
+            <div class="wb-table-wrap">
+              <table class="wb-table">
+                <thead><tr><th scope="col">Band</th><th scope="col">Wavelength</th><th scope="col">Through walls</th><th scope="col">Room for channels</th><th scope="col">Good for</th></tr></thead>
+                <tbody>
+                  <tr><th scope="row">2.4 GHz</th><td>12.3 cm</td><td>Best</td><td>3 that don't overlap</td><td>Reaching the far bedroom; Bluetooth and smart-home gadgets live here too</td></tr>
+                  <tr><th scope="row">5 GHz</th><td>5.5 cm</td><td>Weaker</td><td>About 25</td><td>Fast, less crowded, one or two rooms from the router</td></tr>
+                  <tr><th scope="row">6 GHz (Wi-Fi 6E/7)</th><td>4.7 cm</td><td>Weakest</td><td>Up to 59</td><td>Very fast in the same room; only newer devices can use it</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p>Two rules explain most of what you'll see in the labs. <strong>Spreading:</strong> the signal spreads over a bigger and bigger sphere as it travels, so double the distance and the power that reaches you drops to about a quarter. <strong>Absorption:</strong> walls soak up some of the wave, and they soak up more of the shorter, higher-frequency waves. That's why 2.4 GHz reaches the back bedroom and 6 GHz often doesn't.</p>
+            <div class="wb-callout"><strong>Decibels in one line.</strong> Signal strength is measured in <strong>dBm</strong>, a scale where every −3 dB halves the power and every −10 dB divides it by ten. A phone next to the router reads about −30 dBm; −67 dBm is fine for a video call; below about −85 dBm the link drops. A brick wall costing 8 dB lets through about a sixth of the signal.</div>
+            <figure data-video="https://www.youtube.com/watch?v=ZhEf7e4kopM" data-title="The Internet: Wires, Cables &amp; Wifi">
+              <p data-pause="2:00">Pause: name one way bits travel as electricity, one as light, and one as radio. Which is easiest to set up, and which goes furthest?</p>
+              <figcaption>Code.org's short explainer on how bits physically travel: copper wire, fibre-optic light, and radio. Watch for why radio is the most convenient and the most crowded.</figcaption>
+            </figure>
+          </section>
+
+          <section class="wb-card" id="coverage" style="--card-accent:#22c55e;">
+            <h2>2 · Coverage lab: where should the router go?</h2>
+            <p>This is a 16 × 10 m house seen from above. The colours are a <strong>coverage map</strong>: green is a strong signal, yellow is fine, orange and red are weak, and dark means no connection. The model adds up two things for every spot: loss from distance, and a fixed loss for each wall the straight line from the router crosses.</p>
+            <div class="wb-predict" data-memory-ignore>
+              <p><strong>Predict first.</strong> The router starts in the corner of the living room, where the cable comes in. Where would you move it to give the whole house good signal?</p>
+            </div>
+            <div class="wb-lab" data-present>
+              <div class="wb-stage" style="aspect-ratio: 16 / 10;"><canvas id="wb-cov" tabindex="0" role="application" aria-label="Floor plan with a signal-strength map. Drag the routers and the phone; arrow keys move the item chosen below."></canvas></div>
+              <div class="wb-readout" aria-live="polite">
+                <div><span class="wb-k">Phone reads</span> <strong id="wb-cov-dbm">–</strong> <span id="wb-cov-bars" class="wb-bars" aria-hidden="true"></span> <span id="wb-cov-word"></span></div>
+                <div><span class="wb-k">Speed</span> <span id="wb-cov-rate"></span></div>
+                <div><span class="wb-k">Path</span> <span id="wb-cov-path"></span></div>
+                <div><span class="wb-k">House with good signal (−67 dBm or better)</span> <strong id="wb-cov-share">–</strong></div>
+              </div>
+              <div class="wb-controls" role="group" aria-label="Coverage lab controls">
+                <div class="wb-ctl"><label for="wb-cov-plan">Floor plan</label>
+                  <select id="wb-cov-plan"><option value="house">House</option><option value="school">School corridor (concrete)</option><option value="open">Open-plan office</option></select></div>
+                <div class="wb-ctl"><label for="wb-cov-band">Band</label>
+                  <select id="wb-cov-band"><option value="2.4">2.4 GHz</option><option value="5">5 GHz</option><option value="6">6 GHz</option></select></div>
+                <div class="wb-ctl"><span class="wb-lbl">Tool</span>
+                  <div class="wb-row">
+                    <button class="wb-btn ghost" type="button" data-cov-tool="move" aria-pressed="true">✋ Move</button>
+                    <button class="wb-btn ghost" type="button" data-cov-tool="wall" aria-pressed="false">✏️ Draw wall</button>
+                    <button class="wb-btn ghost" type="button" data-cov-tool="erase" aria-pressed="false">🧽 Erase wall</button>
+                  </div></div>
+                <div class="wb-ctl"><label for="wb-cov-material">New walls are</label>
+                  <select id="wb-cov-material"><option value="drywall">Drywall (3 / 4 / 5 dB)</option><option value="glass">Window glass (3 / 6 / 7 dB)</option><option value="wood">Wooden door (4 / 6 / 7 dB)</option><option value="brick">Brick (8 / 14 / 16 dB)</option><option value="concrete">Concrete (15 / 25 / 28 dB)</option><option value="metal">Metal (30 / 35 / 38 dB)</option></select></div>
+                <div class="wb-ctl"><span class="wb-lbl">Routers</span>
+                  <div class="wb-row"><button class="wb-btn" type="button" id="wb-cov-add">＋ Add a mesh point</button><button class="wb-btn ghost" type="button" id="wb-cov-remove">− Remove</button><button class="wb-btn ghost" type="button" id="wb-cov-clear">Clear all walls</button></div></div>
+                <div class="wb-ctl"><label for="wb-cov-key">Arrow keys move</label><select id="wb-cov-key"></select></div>
+              </div>
+            </div>
+            <div class="wb-twin">
+              <div>
+                <h3>Try this, in order</h3>
+                <ol>
+                  <li><strong>Move it.</strong> Drag router 1 to the middle of the house. How much does "House with good signal" go up?</li>
+                  <li><strong>Find the culprit.</strong> Put the router back in the corner and drag the phone around. Which wall costs the most? (Hint: look at the kitchen.)</li>
+                  <li><strong>Change band.</strong> Switch to 5 GHz, then 6 GHz, without moving anything. The router didn't get weaker; what did?</li>
+                  <li><strong>School.</strong> Load the concrete school corridor. Can one router cover every classroom? How many mesh points do you need, and where?</li>
+                  <li><strong>Build your own.</strong> Clear the walls and draw your own home. Where would you put the router?</li>
+                </ol>
+              </div>
+              <div class="wb-callout warn"><strong>What the model leaves out.</strong> Real signals also bounce off walls and reach round corners, the floor and ceiling matter in a two-storey house, and people and fish tanks absorb signal (we're mostly water). Real networks get measured with a phone app walking room to room. The model still gets the big ideas right: distance, walls, and higher bands fading faster.</div>
+            </div>
+            <div class="wb-q" data-answer="c" data-explain="Each wall the straight line crosses takes its own bite, and the fridge (metal) and brick take big ones. In the middle of the house the line to most rooms crosses one thin wall instead of three.">
+              <p><strong>Check yourself.</strong> Why does moving the router from the corner to the middle help so much?</p>
+              <div class="wb-row"><button class="wb-btn ghost" type="button" data-v="a">The router sends more power from the middle</button><button class="wb-btn ghost" type="button" data-v="b">Signals only travel in straight hallways</button><button class="wb-btn ghost" type="button" data-v="c">Most rooms are closer, and the path to them crosses fewer walls</button></div>
+              <span class="wb-fb" role="status"></span>
+            </div>
+          </section>
+
+          <section class="wb-card" id="channels" style="--card-accent:#f59e0b;">
+            <h2>3 · Channels lab: sharing the air with the neighbours</h2>
+            <p>A band is split into <strong>channels</strong>, like lanes on a road. In the 2.4 GHz band, channels are numbered 1 to 11 (13 in Europe), but their centres are only 5 MHz apart while each Wi-Fi signal is 20 MHz wide. So channel 1 spills over channels 2, 3 and 4. Only <strong>1, 6 and 11</strong> sit far enough apart never to touch.</p>
+            <figure class="wb-fig" data-zoomable data-lightbox-group="wifi-bt">
+              <img src="../../assets/images/lessons/wifi-and-bluetooth/channels-2-4ghz.svg" width="960" height="400" alt="Eleven overlapping hump-shaped channels across 2400 to 2485 MHz. Channels 1, 6 and 11 are highlighted and do not touch. Purple markers show Bluetooth LE advertising channels at 2402, 2426 and 2480 MHz." loading="lazy">
+              <figcaption><strong>Why the advice is always "1, 6 or 11".</strong> Each hump is one 20 MHz Wi-Fi channel. Pick channel 3 and you overlap both 1 and 6, so you get in the way of neighbours on either. Bluetooth LE puts its three advertising channels (purple) in the gaps, where Wi-Fi is quietest. <span class="wb-credit" data-no-glossary>Diagram: ClassroomOS, drawn from the IEEE 802.11 and Bluetooth Core channel plans.</span></figcaption>
+            </figure>
+            <p>Here is the part that surprises people. When two routers share <em>the same</em> channel, they can hear each other, so they politely <strong>take turns</strong>: each gets half the time, but nothing gets garbled. When two routers are on <em>overlapping</em> channels, each hears the other only as noise. They don't take turns; they <strong>talk over each other</strong>, and the noise makes every message harder to read.</p>
+            <div class="wb-predict" data-memory-ignore>
+              <p><strong>Predict first.</strong> Four flats share a building. Which is worse: everyone on channel 1, or everyone on a different channel 1, 2, 3, 4?</p>
+            </div>
+            <div class="wb-lab" data-present>
+              <div class="wb-stage" style="aspect-ratio: 20 / 13;"><canvas id="wb-nb" role="img" aria-label="Four flats in a two-by-two block, each with a router coloured by its channel. Dashed yellow lines join routers that take turns; red zigzags show a router talking over another flat's laptop. The table below gives the same information."></canvas></div>
+              <div class="wb-stage wb-spec" style="aspect-ratio: 5 / 1;"><canvas id="wb-nb-spec" role="img" aria-label="Spectrum: where each flat's channel sits in the band."></canvas></div>
+              <div class="wb-controls" role="group" aria-label="Channel lab controls">
+                <div class="wb-ctl"><label for="wb-nb-band">Band</label><select id="wb-nb-band"><option value="2.4">2.4 GHz</option><option value="5">5 GHz</option></select></div>
+                <div class="wb-ctl wb-chs"><span class="wb-lbl">Channel for each flat</span>
+                  <div class="wb-row">
+                    <label>A <select data-nb-flat="0" aria-label="Flat A channel"></select></label>
+                    <label>B <select data-nb-flat="1" aria-label="Flat B channel"></select></label>
+                    <label>C <select data-nb-flat="2" aria-label="Flat C channel"></select></label>
+                    <label>D <select data-nb-flat="3" aria-label="Flat D channel"></select></label>
+                  </div></div>
+                <div class="wb-ctl"><span class="wb-lbl">Quick set-ups</span>
+                  <div class="wb-row">
+                    <button class="wb-btn ghost" type="button" data-nb-preset="1,1,1,1">All on 1</button>
+                    <button class="wb-btn ghost" type="button" data-nb-preset="1,2,3,4">1, 2, 3, 4</button>
+                    <button class="wb-btn ghost" type="button" data-nb-preset="1,6,11,6">1, 6, 11, 6</button>
+                    <button class="wb-btn" type="button" id="wb-nb-suggest">✨ Suggest channels</button>
+                  </div></div>
+              </div>
+              <div class="wb-table-wrap">
+                <table class="wb-table wb-nb-table">
+                  <thead><tr><th scope="col">Flat</th><th scope="col">Channel</th><th scope="col">Takes turns with</th><th scope="col">Talked over by</th><th scope="col">Signal ÷ noise</th><th scope="col">Speed it gets</th></tr></thead>
+                  <tbody id="wb-nb-table"></tbody>
+                </table>
+              </div>
+              <p class="wb-note">Whole building: <strong id="wb-nb-total">–</strong> flats' worth of full speed.</p>
+            </div>
+            <div class="wb-twin">
+              <div>
+                <h3>Try this</h3>
+                <ol>
+                  <li>Press <em>All on 1</em>. Everyone takes turns with everyone: a quarter of the time each, but clean.</li>
+                  <li>Press <em>1, 2, 3, 4</em>. Read the "Talked over by" column. Is this better or worse than all on 1?</li>
+                  <li>Press <em>1, 6, 11, 6</em>. Now only the two flats on 6 share. Can any choice of 1, 6 and 11 give all four flats full speed? Why not?</li>
+                  <li>Switch to 5 GHz. With room for many side-by-side channels, can all four flats get full speed?</li>
+                </ol>
+              </div>
+              <div class="wb-callout"><strong>Most routers choose for you.</strong> "Auto" channel scans the air at start-up and picks a quiet one, much like the ✨ button. If your Wi-Fi is slow in a crowded building, moving to 5 GHz (or 6 GHz) helps more than anything else, because there are so many more lanes.</div>
+            </div>
+          </section>
+
+          <section class="wb-card" id="turns" style="--card-accent:#a855f7;">
+            <h2>4 · Taking turns: how a room full of laptops shares one channel</h2>
+            <p>Only one device on a channel can talk at a time, or the signals pile up into noise. There's no teacher handing out turns. Instead, every Wi-Fi device follows the same rule, called <strong>CSMA/CA</strong> (Carrier Sense Multiple Access with Collision Avoidance):</p>
+            <ol class="wb-steps">
+              <li><strong>Listen before you talk.</strong> If the channel is busy, wait.</li>
+              <li><strong>Count down a random number.</strong> When the channel goes quiet, pick a random number of tiny time slots (each 9 millionths of a second) and count down, pausing whenever someone else talks.</li>
+              <li><strong>Talk at zero.</strong> Send the message. The receiver replies with a short <strong>ACK</strong> ("got it").</li>
+              <li><strong>No ACK? Assume a crash.</strong> If two devices happened to reach zero together, both messages are ruined. Each doubles the range it picks its random number from and tries again, so they're less likely to clash twice.</li>
+            </ol>
+            <p>It's the same as a class discussion without hand-raising: everyone waits for a pause, and if two people start at once, both stop and one goes a moment later.</p>
+            <div class="wb-lab" data-present>
+              <div class="wb-stage" style="aspect-ratio: 16 / 7;"><canvas id="wb-csma" role="img" aria-label="Timeline of laptops sharing one Wi-Fi channel. Green blocks are messages that got through, red blocks are collisions. Counts are shown below."></canvas></div>
+              <div class="wb-readout" aria-live="off">
+                <div><span class="wb-k">Delivered</span> <strong id="wb-csma-ok">0</strong></div>
+                <div><span class="wb-k">Collisions</span> <strong id="wb-csma-bad">0</strong></div>
+                <div><span class="wb-k">Air time carrying data</span> <strong id="wb-csma-air">–</strong></div>
+              </div>
+              <div class="wb-controls" role="group" aria-label="Taking turns controls">
+                <div class="wb-ctl"><label for="wb-csma-n">Laptops on this channel <span id="wb-csma-n-v">4</span></label><input type="range" id="wb-csma-n" min="1" max="20" value="4"></div>
+                <div class="wb-ctl"><label for="wb-csma-speed">Slow motion</label><input type="range" id="wb-csma-speed" min="10" max="160" value="40"></div>
+                <div class="wb-ctl"><label class="wb-check"><input type="checkbox" id="wb-csma-rts"> Ask first (RTS/CTS): send a tiny "may I?" before each message</label></div>
+                <div class="wb-row"><button class="wb-btn ghost" type="button" id="wb-csma-play" aria-pressed="false">⏸ Pause</button></div>
+              </div>
+            </div>
+            <div class="wb-twin">
+              <div>
+                <h3>Try this</h3>
+                <ol>
+                  <li>Set 1 laptop. Why are there never any red blocks?</li>
+                  <li>Go to 2, then 10, then 20. Watch the red. Does the share of air carrying data go up or down?</li>
+                  <li>At 20 laptops, tick <em>Ask first</em>. A collision now only wastes a short "may I?" instead of a whole message. Does it help? Try it again with 3 laptops.</li>
+                </ol>
+              </div>
+              <div class="wb-callout"><strong>The hidden laptop problem.</strong> Two laptops at opposite ends of a hall can both hear the router but not each other, so "listen first" fails and they collide at the router. RTS/CTS fixes it: the router's "clear to send" reply is heard by everyone, telling the hidden laptop to wait.</div>
+            </div>
+          </section>
+
+          <section class="wb-card" id="wpa" style="--card-accent:#ef4444;">
+            <h2>5 · Locking the air: WPA encryption in plain terms</h2>
+            <p>A wire goes only where you run it. Radio goes everywhere: through the walls, into the street, to anyone with an antenna. So Wi-Fi has to assume <strong>everyone can hear everything</strong>, and protect messages by <strong>encrypting</strong> them, scrambling them with a secret key so only someone with the same key can unscramble them.</p>
+            <p>The catch: how do your laptop and the router agree on a secret key when every word they say to each other can be overheard? <strong>WPA2</strong> and <strong>WPA3</strong> (Wi-Fi Protected Access) solve it with a short exchange called the <strong>4-way handshake</strong>:</p>
+            <figure class="wb-fig" data-zoomable data-lightbox-group="wifi-bt">
+              <img src="../../assets/images/lessons/wifi-and-bluetooth/wpa-handshake.svg" width="960" height="470" alt="Router and laptop exchange four messages: two random numbers, two proof tags, and a final OK. The password itself is never sent." loading="lazy">
+              <figcaption><strong>Proof without telling.</strong> Each side mixes the password with both random numbers to make the same fresh session key, then proves it has that key with a short tag. An eavesdropper hears the random numbers and the tags but never the password or the key. <span class="wb-credit" data-no-glossary>Diagram: ClassroomOS, simplified from IEEE 802.11i.</span></figcaption>
+            </figure>
+            <ul>
+              <li><strong>Each connection gets its own key.</strong> The random numbers are new every time, so yesterday's key can't unlock today's traffic, and your laptop's key is different from your sister's phone's.</li>
+              <li><strong>WPA2's weak spot</strong> is guessing. Someone who records a handshake can try millions of passwords a second on their own computer until one produces the same tag. A short or common password falls quickly; a long passphrase of four or five random words doesn't.</li>
+              <li><strong>WPA3</strong> uses a newer handshake (SAE, "Dragonfly") where a recording is no use for guessing: each guess needs a live conversation with the router, which can slow guesses right down. WPA3 also adds <strong>forward secrecy</strong>: even if someone learns the password later, they can't unlock what they recorded before.</li>
+              <li><strong>Open café Wi-Fi</strong> has no password, so older networks send everything unencrypted over the air. Newer ones use <em>Enhanced Open</em> (OWE), which encrypts each visitor's link with its own key. Either way, the padlock in your browser (<a href="web-how-the-web-works.html">HTTPS</a>) protects the website traffic end to end, whatever the Wi-Fi does.</li>
+            </ul>
+            <div class="wb-callout warn"><strong>Your network, your permission.</strong> Testing passwords on a network you don't own, or reading other people's traffic, is illegal in most countries even if it's "just to see". Practise on your own home router, or in the <a href="../computer-science/security/ethical-hacking-cyber-safety.html">Ethical Hacking &amp; Cyber Safety</a> missions, which are built for it.</div>
+            <div class="wb-q" data-answer="b" data-explain="Both sides already know the password. They only send random numbers and a proof tag made from it, and each side builds the same key on its own.">
+              <p><strong>Check yourself.</strong> During the handshake, how does the router learn the password you typed?</p>
+              <div class="wb-row"><button class="wb-btn ghost" type="button" data-v="a">Your laptop sends it, scrambled</button><button class="wb-btn ghost" type="button" data-v="b">It doesn't: both sides already know it and only prove that they do</button><button class="wb-btn ghost" type="button" data-v="c">It reads it from the sticker on the router</button></div>
+              <span class="wb-fb" role="status"></span>
+            </div>
+          </section>
+
+          <section class="wb-card" id="bluetooth" style="--card-accent:#3b82f6;">
+            <h2>6 · Bluetooth: short hops, little power</h2>
+            <p>Bluetooth is radio for things close to you: earbuds, a watch, a game controller, a heart-rate strap. It uses the same 2.4 GHz band as Wi-Fi, but it splits it into many narrow channels and never stays on one for long.</p>
+            <h3>Pairing: introducing two devices</h3>
+            <p>Before two devices talk they <strong>pair</strong>: they swap public keys and work out a shared secret, a bit like the Wi-Fi handshake. The risk is a stranger sitting in the middle and pretending to be each device to the other. So pairing asks <em>you</em> to confirm: matching six-digit numbers on both screens (<strong>numeric comparison</strong>), or typing a <strong>passkey</strong>. Earbuds with no screen use <strong>Just Works</strong>, which can't stop someone in the middle, so it's only meant for low-risk devices. Once paired, the devices remember each other and reconnect by themselves.</p>
+            <h3>Frequency hopping: never sit still</h3>
+            <p><strong>Bluetooth Classic</strong> (headphones, car audio) uses <strong>79 channels</strong>, each 1 MHz wide, and hops to a new one <strong>1,600 times a second</strong>, following a pattern both devices know. If one hop lands on a noisy channel, only that tiny slice is lost and gets re-sent. The idea of agreeing a hopping pattern in advance was patented in 1942 by actor and inventor <a href="../engineering/pioneers/hedy-lamarr.html">Hedy Lamarr</a> with composer George Antheil, using piano-roll-style timing to make radio hard to jam.</p>
+            <figure class="wb-fig wb-portrait" data-zoomable data-lightbox-group="wifi-bt">
+              <img src="../../assets/images/lessons/hedy-lamarr/hedy-lamarr-1940.webp" data-full="../../assets/images/lessons/hedy-lamarr/hedy-lamarr-1940.jpg" width="1104" height="1455" loading="lazy" decoding="async" alt="Black-and-white studio portrait of Hedy Lamarr in 1940.">
+              <figcaption><strong>Hedy Lamarr, 1940.</strong> Two years later she and George Antheil received U.S. Patent 2,292,387 for a "secret communication system" that hopped between 88 frequencies. Modern Bluetooth's hopping is a descendant of that idea, not a copy of their design. <span class="wb-credit" data-no-glossary>Photo: MGM / Clarence Bull, 1940. Public domain in the United States (published without copyright notice). <a href="https://commons.wikimedia.org/wiki/File:Hedy_lamarr_-_1940.jpg">Source</a>.</span></figcaption>
+            </figure>
+            <p><strong>Adaptive Frequency Hopping (AFH)</strong> goes one better: the devices notice which channels keep failing (usually because a Wi-Fi network is there) and take them out of the pattern.</p>
+            <h3>Bluetooth Low Energy: asleep 99% of the time</h3>
+            <p><strong>Bluetooth LE</strong> (fitness bands, smart bulbs, tags, sensors) uses <strong>40 channels</strong>, each 2 MHz wide. Three of them (37, 38 and 39) are <strong>advertising</strong> channels, placed in the gaps between Wi-Fi channels 1, 6 and 11, where a device shouts "I'm here!" to be found. The other 37 are for conversations. The trick that makes it "low energy" is sleep: a connected device wakes up for a couple of milliseconds once every <strong>connection interval</strong>, swaps a few bytes, and sleeps again. That's how a coin-sized battery can run a tag for a year.</p>
+            <div class="wb-predict" data-memory-ignore>
+              <p><strong>Predict first.</strong> Wi-Fi channel 6 is busy. Without AFH, about what share of Bluetooth Classic hops will land inside it: 1 in 79, about 1 in 4, or about half?</p>
+            </div>
+            <div class="wb-lab" data-present>
+              <div class="wb-stage" style="aspect-ratio: 16 / 8;"><canvas id="wb-bt" role="img" aria-label="Waterfall of Bluetooth hops across the 2.4 GHz band. Orange bands are busy Wi-Fi channels; red crossed bars are hops lost inside Wi-Fi. Counts are shown below."></canvas></div>
+              <div class="wb-readout" aria-live="off">
+                <div><span class="wb-k">Hops</span> <strong id="wb-bt-total">0</strong></div>
+                <div><span class="wb-k">Lost in Wi-Fi</span> <strong id="wb-bt-lost">0</strong> (<span id="wb-bt-pct">–</span>)</div>
+                <div><span class="wb-k">Channel map</span> <span id="wb-bt-map"></span></div>
+              </div>
+              <div class="wb-controls" role="group" aria-label="Bluetooth lab controls">
+                <div class="wb-ctl"><span class="wb-lbl">Bluetooth type</span>
+                  <div class="wb-row"><label class="wb-check"><input type="radio" name="wb-bt-mode" value="classic" checked> Classic (79 × 1 MHz)</label><label class="wb-check"><input type="radio" name="wb-bt-mode" value="le"> Low Energy (40 × 2 MHz)</label></div></div>
+                <div class="wb-ctl"><span class="wb-lbl">Busy Wi-Fi channels</span>
+                  <div class="wb-row"><label class="wb-check"><input type="checkbox" data-bt-busy="1"> 1</label><label class="wb-check"><input type="checkbox" data-bt-busy="6" checked> 6</label><label class="wb-check"><input type="checkbox" data-bt-busy="11"> 11</label></div></div>
+                <div class="wb-ctl"><label class="wb-check"><input type="checkbox" id="wb-bt-afh"> Adaptive Frequency Hopping: skip channels that keep failing</label></div>
+                <div class="wb-ctl"><label for="wb-bt-rate">Slow motion <span id="wb-bt-rate-v">6 hops/s</span></label><input type="range" id="wb-bt-rate" min="1" max="40" value="6"></div>
+                <div class="wb-row"><button class="wb-btn ghost" type="button" id="wb-bt-play" aria-pressed="false">⏸ Pause</button></div>
+                <div class="wb-le" id="wb-bt-le" hidden>
+                  <div class="wb-ctl"><label for="wb-bt-int">Connection interval <span id="wb-bt-int-v">100 ms</span></label><input type="range" id="wb-bt-int" min="0" max="9" value="4"></div>
+                  <p class="wb-note">Radio on <strong id="wb-bt-duty">–</strong> of the time · a coin cell lasts <strong id="wb-bt-life">–</strong> <span class="wb-muted">(2 ms awake per check-in, 225 mAh battery; real devices also sense and compute)</span></p>
+                </div>
+              </div>
+            </div>
+            <div class="wb-twin">
+              <div>
+                <h3>Try this</h3>
+                <ol>
+                  <li>Leave AFH off and let it run for 100 hops. What share was lost? Compare with your prediction.</li>
+                  <li>Turn on AFH. How many channels are left in the map, and how many hops are lost now?</li>
+                  <li>Tick Wi-Fi 1, 6 and 11 together. Switch to Low Energy. Where do the purple advertising hops land?</li>
+                  <li>In Low Energy, slide the connection interval from 8 ms to 4 s. Why would a step counter check in rarely but a game controller every few milliseconds?</li>
+                </ol>
+              </div>
+              <div class="wb-callout"><strong>Why the pattern looks random.</strong> Real Classic devices compute the next channel from the main device's address and clock, so both ends agree without talking about it; the lab uses a seeded random list instead. The Low Energy hops follow the real rule from the Bluetooth specification: jump ahead by a fixed number of channels, wrap around 37, and swap any blocked channel for an allowed one.</div>
+            </div>
+            <div class="wb-q" data-answer="a" data-explain="Channel 6 covers about 19 of the 79 one-megahertz Bluetooth channels, so roughly 1 hop in 4 lands in it. AFH takes those 19 out of the pattern.">
+              <p><strong>Check yourself.</strong> Without AFH, about how many Classic hops land in a busy Wi-Fi channel?</p>
+              <div class="wb-row"><button class="wb-btn ghost" type="button" data-v="a">About 1 in 4, because Wi-Fi is 20 MHz wide and Bluetooth hops over 79 MHz</button><button class="wb-btn ghost" type="button" data-v="b">1 in 79, because Wi-Fi uses one channel</button><button class="wb-btn ghost" type="button" data-v="c">None: Bluetooth and Wi-Fi use different bands</button></div>
+              <span class="wb-fb" role="status"></span>
+            </div>
+          </section>
+
+          <section class="wb-card" id="practice" style="--card-accent:#14b8a6;">
+            <h2>7 · Practice and exit ticket</h2>
+            <div class="wb-q" data-answer="c" data-explain="2.4 GHz has the longest wave of the three bands, so walls absorb less of it. It is slower and more crowded, which is why a far room may be better on 2.4 GHz while the living room uses 5 or 6 GHz.">
+              <p>1. Your bedroom is two walls from the router. Which band is most likely to reach it?</p>
+              <div class="wb-row"><button class="wb-btn ghost" type="button" data-v="a">6 GHz</button><button class="wb-btn ghost" type="button" data-v="b">5 GHz</button><button class="wb-btn ghost" type="button" data-v="c">2.4 GHz</button></div>
+              <span class="wb-fb" role="status"></span>
+            </div>
+            <div class="wb-q" data-answer="b" data-explain="Same-channel neighbours hear each other and take turns cleanly. Channels 1 and 3 overlap, so each hears the other only as noise and they talk over each other.">
+              <p>2. Your neighbour is on channel 1. Which is the better choice for you?</p>
+              <div class="wb-row"><button class="wb-btn ghost" type="button" data-v="a">Channel 3, so you're not on the same one</button><button class="wb-btn ghost" type="button" data-v="b">Channel 6 (or channel 1 if 6 and 11 are busy too)</button><button class="wb-btn ghost" type="button" data-v="c">It makes no difference</button></div>
+              <span class="wb-fb" role="status"></span>
+            </div>
+            <div class="wb-q" data-answer="a" data-explain="If two devices always waited the same time, they would collide again and again. A random countdown makes it likely that one goes first and the other hears it and waits.">
+              <p>3. Why does each Wi-Fi device count down a <em>random</em> number before talking?</p>
+              <div class="wb-row"><button class="wb-btn ghost" type="button" data-v="a">So two devices that were waiting don't start at exactly the same moment</button><button class="wb-btn ghost" type="button" data-v="b">To save battery</button><button class="wb-btn ghost" type="button" data-v="c">To encrypt the message</button></div>
+              <span class="wb-fb" role="status"></span>
+            </div>
+            <div class="wb-q" data-answer="c" data-explain="The radio is the power-hungry part. Sleeping between short check-ins keeps the average current tiny.">
+              <p>4. What lets a Bluetooth LE tag run for a year on a coin cell?</p>
+              <div class="wb-row"><button class="wb-btn ghost" type="button" data-v="a">It uses a weaker kind of radio wave</button><button class="wb-btn ghost" type="button" data-v="b">It only works within one metre</button><button class="wb-btn ghost" type="button" data-v="c">Its radio sleeps almost all the time and wakes briefly to check in</button></div>
+              <span class="wb-fb" role="status"></span>
+            </div>
+            <div class="wb-worksheet">
+              <label for="wb-x1">Explain to someone at home why the Wi-Fi is weak in one room, using the words <em>distance</em>, <em>wall</em> and <em>band</em>.</label>
+              <textarea id="wb-x1" rows="3"></textarea>
+              <label for="wb-x2">Your wireless earbuds crackle when someone downloads a big file on the laptop beside you. Explain what is happening on the radio, and what feature helps.</label>
+              <textarea id="wb-x2" rows="3"></textarea>
+              <label for="wb-x3">A friend's router uses WPA2 with the password "password1". What could go wrong, and what two changes would you suggest?</label>
+              <textarea id="wb-x3" rows="3"></textarea>
+            </div>
+            <h3>Keep going</h3>
+            <ul class="wb-links">
+              <li><a href="../engineering/pioneers/hedy-lamarr.html">Hedy Lamarr</a>: the 1942 frequency-hopping patent, with a channel-card game.</li>
+              <li><a href="../physics/waves-and-sound/wifi-sensing.html">Seeing Breath in Wi-Fi</a>: Wi-Fi bounces off people too, enough to read a breathing rate.</li>
+              <li><a href="../technical-elements/audio-engineering/wireless-mic-rf-coordination.html">Wireless Mics &amp; RF Coordination</a>: fitting eight radio mics into one stage without interference.</li>
+              <li><a href="../engineering/arduino-and-electronics/internet-of-things.html">The Internet of Things</a>: sensors that use Wi-Fi and Bluetooth LE to reach the cloud.</li>
+              <li><a href="web-how-the-web-works.html">How the Web Works</a>: what happens to your data after it reaches the router.</li>
+            </ul>
+          </section>
+
+          <footer class="site-footer">
+            <p>Mr. Scandrett's ClassroomOS &mdash; <a href="../../index.html">Home</a> · <a href="../../steam-lessons.html">Lessons</a></p>
+          </footer>
+        </main>
+      </div>
+
+      <aside class="ll-panel" aria-hidden="false">
+        <div class="ll-panel-head">
+          <div class="ll-tabs">
+            <button class="ll-tab" type="button" aria-selected="true" data-pane="wb-pane-guide">Summary</button>
+          </div>
+          <button class="ll-panel-close" type="button" aria-label="Close panel">×</button>
+        </div>
+        <div class="ll-panel-body">
+          <div class="ll-pane ll-active" id="wb-pane-guide">
+            <div class="ll-info"><strong>Bands</strong>2.4 GHz (12 cm waves) reaches furthest; 5 and 6 GHz are faster and roomier but fade through walls.</div>
+            <div class="ll-info"><strong>Channels</strong>In 2.4 GHz only 1, 6 and 11 don't overlap. Same channel = take turns; overlapping = noise.</div>
+            <div class="ll-info"><strong>Taking turns</strong>CSMA/CA: listen, count down a random number, talk, wait for the ACK; double the range after a crash.</div>
+            <div class="ll-info"><strong>WPA</strong>The handshake builds a fresh key from the password and two random numbers; the password is never sent. Use WPA3 and a long passphrase.</div>
+            <div class="ll-info"><strong>Bluetooth</strong>Classic: 79 × 1 MHz, 1,600 hops/s, AFH skips busy channels. LE: 40 × 2 MHz, 3 advertising channels, sleeps between check-ins.</div>
+            <div class="ll-info"><strong>Teacher notes</strong>About 75 minutes with all four labs; the coverage and channel labs alone fit 45. The models use teaching values for wall losses and a simplified link-rate table; numbers are for comparing choices, not predicting a real house. Extension: have students measure their own home with a phone's Wi-Fi analyser and compare to the map.</div>
+          </div>
+        </div>
+      </aside>
+
+      <button class="ll-open-btn" aria-label="Open panel"><span class="ll-open-dot"></span><span class="ll-open-dot"></span><span class="ll-open-dot"></span></button>
+    </div>
+  </div>
+
+  <script type="module" src="../../assets/js/lessons/wifi-and-bluetooth.mjs"></script>
+  <script src="../../assets/js/video-embed.js"></script>
+  <script src="../../assets/js/classroom-animations.js"></script>
+  <script src="../../assets/js/lesson-layout.js"></script>
+  <script src="../../assets/js/theme-registry.js"></script>
+  <script src="../../assets/js/nav-mobile.js"></script>
+  <script src="../../assets/js/lesson-print-button.js"></script>
+  <script src="../../assets/js/photo-lightbox.js"></script>
+</body>
+</html>
