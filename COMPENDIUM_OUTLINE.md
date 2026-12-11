@@ -2,7 +2,7 @@
 
 Status: **draft-for-review**
 
-This metadata-only draft organizes 549 public lessons and classifies 17 supporting pages. It does not alter lesson HTML, simulations, or existing lesson artwork.
+This metadata-only draft organizes 551 public lessons and classifies 17 supporting pages. It does not alter lesson HTML, simulations, or existing lesson artwork.
 
 ## Organizing Principles
 
@@ -488,7 +488,7 @@ Theme: **Engineering & Design** · Accent: `#c75a1b` · Secondary: `#526575` · 
 
 # Volume V — Computer Science, AI & Interactive Media
 
-Theme: **Computing & Digital Creation** · Accent: `#7046b3` · Secondary: `#087f8c` · 96 lessons
+Theme: **Computing & Digital Creation** · Accent: `#7046b3` · Secondary: `#087f8c` · 98 lessons
 
 ## Computer Science (CSC)
 
@@ -584,44 +584,46 @@ Theme: **Computing & Digital Creation** · Accent: `#7046b3` · Secondary: `#087
 
 ### How the Internet Connects: Networks & Wireless
 
-- **WEB-01** — Shared SSH Terminal
+- **WEB-01** — How the Internet Delivers a Message
+- **WEB-02** — Shared SSH Terminal
+- **WEB-03** — How Wi-Fi and Bluetooth Work
 
 ### Build the Site: HTML, CSS & JavaScript
 
-- **WEB-02** — Build Your Own Web — Web Design Pathway
-- **WEB-03** — How the Web Works
-- **WEB-04** — Set Up Your First Site
-- **WEB-05** — Give the Page Meaning with HTML
-- **WEB-06** — Design with CSS
-- **WEB-07** — Make It Respond with JavaScript
-- **WEB-08** — Test, Debug, and Include Everyone
+- **WEB-04** — Build Your Own Web — Web Design Pathway
+- **WEB-05** — How the Web Works
+- **WEB-06** — Set Up Your First Site
+- **WEB-07** — Give the Page Meaning with HTML
+- **WEB-08** — Design with CSS
+- **WEB-09** — Make It Respond with JavaScript
+- **WEB-10** — Test, Debug, and Include Everyone
 
 ### Make It Yours, Serve & Publish
 
-- **WEB-09** — Website Project Studios
-- **WEB-10** — The Flash Era: What Happened to Browser Games
-- **WEB-11** — Build a Home for Interactive Work
-- **WEB-12** — Run Your Site on a Real Server
-- **WEB-13** — Publish and Maintain Your Website
-- **WEB-14** — Extend into WebXR
+- **WEB-11** — Website Project Studios
+- **WEB-12** — The Flash Era: What Happened to Browser Games
+- **WEB-13** — Build a Home for Interactive Work
+- **WEB-14** — Run Your Site on a Real Server
+- **WEB-15** — Publish and Maintain Your Website
+- **WEB-16** — Extend into WebXR
 
 ### Studios, Tools & Sharing
 
-- **WEB-15** — Web Studio — Draw, Blocks and Code
-- **WEB-16** — Build Your Student Page
-- **WEB-17** — GitHub — From Idea to Shared Prototype
+- **WEB-17** — Web Studio — Draw, Blocks and Code
+- **WEB-18** — Build Your Student Page
+- **WEB-19** — GitHub — From Idea to Shared Prototype
 
 ### Cybersecurity & Privacy
 
-- **WEB-18** — Ethical Hacking & Cyber Safety
-- **WEB-19** — Cryptography & The Enigma
+- **WEB-20** — Ethical Hacking & Cyber Safety
+- **WEB-21** — Cryptography & The Enigma
 
 ### Pioneers of the Web
 
-- **WEB-20** — Tim Berners-Lee and the First Website
-- **WEB-21** — Marc Andreessen and the Dawn of the Visual Web
-- **WEB-22** — Håkon Wium Lie and Cascading Style Sheets
-- **WEB-23** — Brendan Eich and the Creation of JavaScript
+- **WEB-22** — Tim Berners-Lee and the First Website
+- **WEB-23** — Marc Andreessen and the Dawn of the Visual Web
+- **WEB-24** — Håkon Wium Lie and Cascading Style Sheets
+- **WEB-25** — Brendan Eich and the Creation of JavaScript
 
 ## Game Design & Development (GAM)
 
