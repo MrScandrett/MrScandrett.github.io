@@ -59,16 +59,20 @@ const modulePresentations = {
     level: "K–12 Progression · Production Technology",
   },
   "computer-science": {
-    subtitle: "Programming, algorithms, simulation, and AI.",
-    level: "K–12 Progression · Computer Science & AI",
+    subtitle: "Programming, algorithms, simulation, and security.",
+    level: "K–12 Progression · Computer Science",
+  },
+  "artificial-intelligence": {
+    subtitle: "How machines reason, search, learn from data, and use language.",
+    level: "Grades 5–12 · Rules → Search → Learning → Language",
   },
   robotics: {
     subtitle: "Build, drive, and program robots that sense, map, plan, and learn.",
     level: "Grades 3–12 · Sense → Think → Act",
   },
   "web-design": {
-    subtitle: "HTML, CSS, JavaScript, servers, and publishing your own site.",
-    level: "Grades 6–12 · Build Your Own Web",
+    subtitle: "Networks, Wi-Fi and wireless, cybersecurity, connected devices, and building your own website.",
+    level: "Grades 6–12 · Connect → Build → Secure",
   },
   "game-development": {
     subtitle: "Game mechanics, programming, engines, testing, and release.",

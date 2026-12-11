@@ -89,18 +89,18 @@
     'humanities/nobel-prize.html': [
       [PRACTICE, PRACTICE_TITLE, 'Decades of practice behind every prize: how experts actually train.']
     ],
-    'computer-science/algorithms-and-ai/ngram-predictor.html': [
-      ['computer-science/algorithms-and-ai/seq2seq-attention.html', 'Seq2Seq: Encoders, Decoders & Attention', 'From counting the last two words to reading the whole sentence: how neural translators work.'],
-      ['computer-science/algorithms-and-ai/attention-is-all-you-need.html', 'Attention Is All You Need: The Transformer', 'The next-word predictor grown up: the 2017 architecture behind GPT.']
+    'computer-science/artificial-intelligence/ngram-predictor.html': [
+      ['computer-science/artificial-intelligence/seq2seq-attention.html', 'Seq2Seq: Encoders, Decoders & Attention', 'From counting the last two words to reading the whole sentence: how neural translators work.'],
+      ['computer-science/artificial-intelligence/attention-is-all-you-need.html', 'Attention Is All You Need: The Transformer', 'The next-word predictor grown up: the 2017 architecture behind GPT.']
     ],
     'computer-science/algorithms-and-ai/life-lab.html': [
-      ['computer-science/algorithms-and-ai/growing-neural-cellular-automata.html', 'Growing Neural Cellular Automata', 'Run Life backwards: start from the shape you want and train the local rule that grows it, then cut it and watch it heal.']
+      ['computer-science/artificial-intelligence/growing-neural-cellular-automata.html', 'Growing Neural Cellular Automata', 'Run Life backwards: start from the shape you want and train the local rule that grows it, then cut it and watch it heal.']
     ],
-    'computer-science/algorithms-and-ai/perceptron-lab.html': [
-      ['computer-science/algorithms-and-ai/seq2seq-attention.html', 'Seq2Seq: Encoders, Decoders & Attention', 'Stack neurons into a network that reads and writes sentences, then give it attention.']
+    'computer-science/artificial-intelligence/perceptron-lab.html': [
+      ['computer-science/artificial-intelligence/seq2seq-attention.html', 'Seq2Seq: Encoders, Decoders & Attention', 'Stack neurons into a network that reads and writes sentences, then give it attention.']
     ],
-    'computer-science/security/ai-hacking.html': [
-      ['computer-science/algorithms-and-ai/attention-is-all-you-need.html', 'Attention Is All You Need: The Transformer', 'Look inside the model you are defending: how a Transformer reads every word of a prompt at once.']
+    'computer-science/artificial-intelligence/ai-hacking.html': [
+      ['computer-science/artificial-intelligence/attention-is-all-you-need.html', 'Attention Is All You Need: The Transformer', 'Look inside the model you are defending: how a Transformer reads every word of a prompt at once.']
     ],
     'engineering/mechanical-and-civil-design/hydra-matic-transmission.html': [
       ['engineering/mechanical-and-civil-design/mechanical-drives.html', 'Mechanical Drives: How Motors Move Things', 'Planetary sets are one of eighteen drives: run them beside worms, harmonic drives, belts, chains and ball screws.']

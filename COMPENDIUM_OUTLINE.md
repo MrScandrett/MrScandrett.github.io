@@ -151,7 +151,7 @@ Theme: **Physical Science** · Accent: `#1f4e79` · Secondary: `#b45f32` · 58 l
 - **PHY-19** — Do Atoms & Outer Space Make Music? — _also indexed in Music: Theory, Instruments & Sound_
 - **PHY-20** — The Speed of Light
 - **PHY-21** — Digital Signal Processing — _also indexed in Engineering Systems & Electronics, Audio, Lighting & Production Technology, Music: Theory, Instruments & Sound_
-- **PHY-22** — Seeing Breath in Wi-Fi — _also indexed in Engineering Systems & Electronics_
+- **PHY-22** — Seeing Breath in Wi-Fi — _also indexed in Engineering Systems & Electronics, The Internet_
 
 ### Electricity, Magnetism & Fields
 
@@ -303,7 +303,7 @@ Theme: **Engineering & Design** · Accent: `#c75a1b` · Secondary: `#526575` · 
 - **ENG-17** — Outputs: Beyond the LED
 - **ENG-18** — Sensor Modules Kit
 - **ENG-19** — Sensor to Webpage
-- **ENG-20** — The Internet of Things
+- **ENG-20** — The Internet of Things — _also indexed in The Internet_
 - **ENG-21** — Electronics Capstone: Design, Build, Prove
 
 ### Mechanisms, Feedback & Control
@@ -331,7 +331,7 @@ Theme: **Engineering & Design** · Accent: `#c75a1b` · Secondary: `#526575` · 
 - **ENG-36** — James Watt and the Steam Engine
 - **ENG-37** — Rube Goldberg Machine Lab
 - **ENG-38** — Siege Engines: Physics You Can Launch
-- **ENG-39** — Hedy Lamarr
+- **ENG-39** — Hedy Lamarr — _also indexed in The Internet_
 
 ## Design, Materials & Fabrication (FAB)
 
@@ -358,7 +358,7 @@ Theme: **Engineering & Design** · Accent: `#c75a1b` · Secondary: `#526575` · 
 
 - **FAB-08** — Virtual Reality — How It Works & How to Build It
 - **FAB-09** — XR: Extended Reality — OpenXR & WebXR
-- **FAB-10** — Steam & VR Launch Protocol — _also indexed in Computer Science & Artificial Intelligence_
+- **FAB-10** — Steam & VR Launch Protocol — _also indexed in Computer Science_
 - **FAB-11** — Materials Selection Lab
 
 ## Audio, Lighting & Production Technology (TEC)
@@ -381,7 +381,7 @@ Theme: **Engineering & Design** · Accent: `#c75a1b` · Secondary: `#526575` · 
 - **TEC-11** — Live Sound Reinforcement: Feedback, the PA & Show Day
 - **TEC-12** — Impedance: Speakers, Cables & Inputs
 - **TEC-13** — Cymatics: The Geometry of Sound — _also indexed in Physics & Physical Systems, Music: Theory, Instruments & Sound_
-- **TEC-14** — Wireless Mics & RF Coordination — _also indexed in Engineering Systems & Electronics_
+- **TEC-14** — Wireless Mics & RF Coordination — _also indexed in Engineering Systems & Electronics, The Internet_
 
 ### Stage & Visual Production Systems
 
@@ -490,62 +490,76 @@ Theme: **Engineering & Design** · Accent: `#c75a1b` · Secondary: `#526575` · 
 
 Theme: **Computing & Digital Creation** · Accent: `#7046b3` · Secondary: `#087f8c` · 96 lessons
 
-## Computer Science & Artificial Intelligence (CSC)
+## Computer Science (CSC)
 
 ### Computing Foundations & Representation
 
 - **CSC-01** — My First Computer Garden
 - **CSC-02** — Anatomy of a Computer
 - **CSC-03** — Operating Systems, Files & Terminal
-- **CSC-04** — Shared SSH Terminal
-- **CSC-05** — Computer Science & Artificial Intelligence Pathway
-- **CSC-06** — Binary, Bits & Logic Gates
-- **CSC-07** — Ada Lovelace — The First Programmer
-- **CSC-08** — ASCII: Text That Became Games
-- **CSC-09** — Before Computers: Myths, Logic, and AI Imagination
-- **CSC-10** — Code with AI: Small Tasks, Current Files & Real Tests — _also indexed in Game Design & Development_
-- **CSC-11** — Ethical Hacking & Cyber Safety
-- **CSC-12** — Blocks World Parser
-- **CSC-13** — N-gram Text Predictor
-- **CSC-14** — Python Foundations — _also indexed in Game Design & Development_
-- **CSC-15** — AI Hacking: When Agents Cross the Line
+- **CSC-04** — Computer Science & Artificial Intelligence Pathway
+- **CSC-05** — Binary, Bits & Logic Gates
+- **CSC-06** — Ada Lovelace — The First Programmer
+- **CSC-07** — ASCII: Text That Became Games
+- **CSC-08** — Code with AI: Small Tasks, Current Files & Real Tests — _also indexed in Artificial Intelligence & Machine Learning, Game Design & Development_
+- **CSC-09** — Python Foundations — _also indexed in Game Design & Development_
 
 ### Algorithms, Structures & Search
 
-- **CSC-16** — Sorting Algorithms
-- **CSC-17** — State Machines
-- **CSC-18** — A* Pathfinding Agent
-- **CSC-19** — Minimum Spanning Tree
-- **CSC-20** — Cryptography & The Enigma
+- **CSC-10** — Sorting Algorithms
+- **CSC-11** — State Machines
+- **CSC-12** — A* Pathfinding Agent — _also indexed in Artificial Intelligence & Machine Learning_
+- **CSC-13** — Minimum Spanning Tree
 
 ### Simulation & Generative Systems
 
-- **CSC-21** — Life Lab: The Game of Life
-- **CSC-22** — Perlin Noise
-- **CSC-23** — The Demoscene
-- **CSC-24** — CGI Water: From Physics to Pixels
-- **CSC-25** — Liquid Engine Benchmark
+- **CSC-14** — Life Lab: The Game of Life
+- **CSC-15** — Perlin Noise
+- **CSC-16** — The Demoscene
+- **CSC-17** — CGI Water: From Physics to Pixels
+- **CSC-18** — Liquid Engine Benchmark
 
-### Artificial Intelligence & Machine Reasoning
+### Chess & Strategy Games
 
-- **CSC-26** — Alan Turing and The Turing Test
-- **CSC-27** — AI Origins: ELIZA Chatbot
-- **CSC-28** — Rule Engine Expert System
-- **CSC-29** — 20Q Mind Reader & Information Theory
-- **CSC-30** — Perceptron Lab
-- **CSC-31** — Seq2Seq: Encoders, Decoders & Attention
-- **CSC-32** — Attention Is All You Need: The Transformer
-- **CSC-33** — Growing Neural Cellular Automata
-- **CSC-34** — Chess: Origins and How to Play
-- **CSC-35** — 1v1 Game AI: Minimax
-- **CSC-36** — Chess: Play & Practice · ChessOS
-- **CSC-37** — Deep Blue to AlphaGo: The Go Challenge
+- **CSC-19** — Chess: Origins and How to Play
+- **CSC-20** — Chess: Play & Practice · ChessOS
 
 ### People Who Changed Computing
 
-- **CSC-38** — Grace Hopper
-- **CSC-39** — Margaret Hamilton: Software for the Moon
-- **CSC-40** — Steve Jobs
+- **CSC-21** — Grace Hopper
+- **CSC-22** — Margaret Hamilton: Software for the Moon
+- **CSC-23** — Steve Jobs
+
+## Artificial Intelligence & Machine Learning (AIM)
+
+### Thinking Machines: Rules & Symbols
+
+- **AIM-01** — Before Computers: Myths, Logic, and AI Imagination
+- **AIM-02** — Alan Turing and The Turing Test
+- **AIM-03** — AI Origins: ELIZA Chatbot
+- **AIM-04** — Blocks World Parser
+- **AIM-05** — Rule Engine Expert System
+
+### Search & Game AI
+
+- **AIM-06** — 1v1 Game AI: Minimax
+- **AIM-07** — Deep Blue to AlphaGo: The Go Challenge
+
+### Machine Learning: Learning from Data
+
+- **AIM-08** — 20Q Mind Reader & Information Theory
+- **AIM-09** — Perceptron Lab
+- **AIM-10** — Growing Neural Cellular Automata
+
+### Language Models: N-grams to Transformers
+
+- **AIM-11** — N-gram Text Predictor
+- **AIM-12** — Seq2Seq: Encoders, Decoders & Attention
+- **AIM-13** — Attention Is All You Need: The Transformer
+
+### Living with AI: Tools, Safety & Society
+
+- **AIM-14** — AI Hacking: When Agents Cross the Line — _also indexed in The Internet_
 
 ## Robotics (ROB)
 
@@ -564,41 +578,50 @@ Theme: **Computing & Digital Creation** · Accent: `#7046b3` · Secondary: `#087
 - **ROB-08** — Where Am I? Robot Mapping & Localization
 - **ROB-09** — Beyond A*: Motion Planning Lab
 - **ROB-10** — Reach, Grab, Place: Robot Arms
-- **ROB-11** — Robot Reinforcement Learning: Q-Learning Lab
+- **ROB-11** — Robot Reinforcement Learning: Q-Learning Lab — _also indexed in Artificial Intelligence & Machine Learning_
 
-## Web Design & Development (WEB)
+## The Internet (WEB)
+
+### How the Internet Connects: Networks & Wireless
+
+- **WEB-01** — Shared SSH Terminal
 
 ### Build the Site: HTML, CSS & JavaScript
 
-- **WEB-01** — Build Your Own Web — Web Design Pathway
-- **WEB-02** — How the Web Works
-- **WEB-03** — Set Up Your First Site
-- **WEB-04** — Give the Page Meaning with HTML
-- **WEB-05** — Design with CSS
-- **WEB-06** — Make It Respond with JavaScript
-- **WEB-07** — Test, Debug, and Include Everyone
+- **WEB-02** — Build Your Own Web — Web Design Pathway
+- **WEB-03** — How the Web Works
+- **WEB-04** — Set Up Your First Site
+- **WEB-05** — Give the Page Meaning with HTML
+- **WEB-06** — Design with CSS
+- **WEB-07** — Make It Respond with JavaScript
+- **WEB-08** — Test, Debug, and Include Everyone
 
 ### Make It Yours, Serve & Publish
 
-- **WEB-08** — Website Project Studios
-- **WEB-09** — The Flash Era: What Happened to Browser Games
-- **WEB-10** — Build a Home for Interactive Work
-- **WEB-11** — Run Your Site on a Real Server
-- **WEB-12** — Publish and Maintain Your Website
-- **WEB-13** — Extend into WebXR
+- **WEB-09** — Website Project Studios
+- **WEB-10** — The Flash Era: What Happened to Browser Games
+- **WEB-11** — Build a Home for Interactive Work
+- **WEB-12** — Run Your Site on a Real Server
+- **WEB-13** — Publish and Maintain Your Website
+- **WEB-14** — Extend into WebXR
 
 ### Studios, Tools & Sharing
 
-- **WEB-14** — Web Studio — Draw, Blocks and Code
-- **WEB-15** — Build Your Student Page
-- **WEB-16** — GitHub — From Idea to Shared Prototype
+- **WEB-15** — Web Studio — Draw, Blocks and Code
+- **WEB-16** — Build Your Student Page
+- **WEB-17** — GitHub — From Idea to Shared Prototype
+
+### Cybersecurity & Privacy
+
+- **WEB-18** — Ethical Hacking & Cyber Safety
+- **WEB-19** — Cryptography & The Enigma
 
 ### Pioneers of the Web
 
-- **WEB-17** — Tim Berners-Lee and the First Website
-- **WEB-18** — Marc Andreessen and the Dawn of the Visual Web
-- **WEB-19** — Håkon Wium Lie and Cascading Style Sheets
-- **WEB-20** — Brendan Eich and the Creation of JavaScript
+- **WEB-20** — Tim Berners-Lee and the First Website
+- **WEB-21** — Marc Andreessen and the Dawn of the Visual Web
+- **WEB-22** — Håkon Wium Lie and Cascading Style Sheets
+- **WEB-23** — Brendan Eich and the Creation of JavaScript
 
 ## Game Design & Development (GAM)
 
@@ -733,7 +756,7 @@ Theme: **Arts, Communication & Society** · Accent: `#8a3f55` · Secondary: `#a3
 - **LAN-08** — Italian Language Foundations
 - **LAN-09** — Portuguese Language Foundations
 - **LAN-10** — German Language Foundations
-- **LAN-11** — The Tower of Babel, the Library of Alexandria, and the Internet
+- **LAN-11** — The Tower of Babel, the Library of Alexandria, and the Internet — _also indexed in The Internet_
 - **LAN-12** — The Baloney Detection Kit
 - **LAN-13** — Plato's Allegory of the Cave
 - **LAN-14** — William Shakespeare: Words Made for the Stage
@@ -760,7 +783,7 @@ Theme: **Arts, Communication & Society** · Accent: `#8a3f55` · Secondary: `#a3
 ### Civilizations, Eras & Ideas
 
 - **SYS-01** — The Roads to Rome
-- **SYS-02** — When Tools Think for Us
+- **SYS-02** — When Tools Think for Us — _also indexed in Artificial Intelligence & Machine Learning_
 - **SYS-03** — The Ages
 - **SYS-04** — The School of Athens
 - **SYS-05** — The Quadrivium

@@ -40,9 +40,9 @@ its now-unused timeline CSS) is housekeeping: do it when you are editing that pa
 | Explicit `data-timeline` | lessons/physics/pioneers/marie-curie.html | ol.mc-timeline 11/11 dates parse |
 | Explicit `data-timeline` | lessons/physics/pioneers/nikola-tesla.html | ol.ntl-timeline 10/10 dates parse |
 | Explicit `data-timeline` | lessons/physics/pioneers/wright-brothers.html | ol.wb-timeline 5/5 dates parse |
-| Engine via auto-upgrade | lessons/computer-science/algorithms-and-ai/ai-concepts-foundations.html | section#timeline.origins-section 17/17 dates parse |
-| Engine via auto-upgrade | lessons/computer-science/algorithms-and-ai/ai-eliza.html | ol.eliza1966-timeline 5/5 dates parse |
-| Engine via auto-upgrade | lessons/computer-science/algorithms-and-ai/perceptron-lab.html | article.card 7/7 dates parse |
+| Engine via auto-upgrade | lessons/computer-science/artificial-intelligence/ai-concepts-foundations.html | section#timeline.origins-section 17/17 dates parse |
+| Engine via auto-upgrade | lessons/computer-science/artificial-intelligence/ai-eliza.html | ol.eliza1966-timeline 5/5 dates parse |
+| Engine via auto-upgrade | lessons/computer-science/artificial-intelligence/perceptron-lab.html | article.card 7/7 dates parse |
 | Engine via auto-upgrade | lessons/computer-science/graphics-and-games/ascii-art-and-games.html | ul.as-timeline 7/7 dates parse |
 | Engine via auto-upgrade | lessons/computer-science/graphics-and-games/perlin-noise.html | ol.pn-timeline 5/5 dates parse |
 | Engine via auto-upgrade | lessons/computer-science/pioneers/ada-lovelace.html | section#al-sec-timeline.al-card 11/11 dates parse |
@@ -65,7 +65,7 @@ its now-unused timeline CSS) is housekeeping: do it when you are editing that pa
 | Engine via `LEGACY_TIMELINES` | lessons/applied-physics-materials/dispersive-prism.html | div.prism-timeline 6/6 dates parse |
 | Engine via `LEGACY_TIMELINES` | lessons/applied-physics-materials/vr-technology.html | div.vr-mini-timeline 4/4 dates parse |
 | Engine via `LEGACY_TIMELINES` | lessons/chemistry/periodic-table.html | div.pt-timeline 8/8 dates parse |
-| Engine via `LEGACY_TIMELINES` | lessons/computer-science/algorithms-and-ai/turing-test.html | div.tt-timeline 3/3 dates parse |
+| Engine via `LEGACY_TIMELINES` | lessons/computer-science/artificial-intelligence/turing-test.html | div.tt-timeline 3/3 dates parse |
 | Engine via `LEGACY_TIMELINES` | lessons/computer-science/foundations/python-foundations.html | div.pf-timeline 5/5 dates parse |
 | Engine via `LEGACY_TIMELINES` | lessons/computer-science/graphics-and-games/cgi-water.html | div.cgi-timeline 6/6 dates parse |
 | Engine via `LEGACY_TIMELINES` | lessons/humanities/panama-canal.html | div.timeline 5/5 dates parse |
@@ -82,7 +82,7 @@ its now-unused timeline CSS) is housekeeping: do it when you are editing that pa
 | Engine via `LEGACY_TIMELINES` | lessons/physics/mechanics/levers.html | div.lv-timeline 7/7 dates parse |
 | Engine via `LEGACY_TIMELINES` | lessons/physics/mechanics/wheel-and-axle.html | div.wa-timeline 7/7 dates parse |
 | Engine via `LEGACY_TIMELINES` | lessons/physics/waves-and-sound/physics-of-music.html | div.music-timeline 8/8 dates parse |
-| Custom widget (on purpose) | lessons/computer-science/algorithms-and-ai/expert-system.html | "AI Timeline Placement" activity — students place items; not a display timeline |
+| Custom widget (on purpose) | lessons/computer-science/artificial-intelligence/expert-system.html | "AI Timeline Placement" activity — students place items; not a display timeline |
 | Custom widget (on purpose) | lessons/computer-science/graphics-and-games/game-design-thinking.html | div#history-timeline.history-timeline 9/9 dates parse |
 | Custom widget (on purpose) | lessons/humanities/evolution-of-steam.html | "Interactive flight log" era picker, 1954–present |
 | Custom widget (on purpose) | lessons/humanities/gold-rush.html | button picker ("Select a stop"), 5 dated stops |
@@ -102,7 +102,7 @@ its now-unused timeline CSS) is housekeeping: do it when you are editing that pa
 | Word only | lessons/bible-studies/kingdoms-prophets-exile.html | mention only |
 | Word only | lessons/bible-studies/world-of-the-bible.html | mention only |
 | Word only | lessons/computer-science/algorithms-and-ai/chess-ai-core.html | mention only |
-| Word only | lessons/computer-science/algorithms-and-ai/go-ai.html | mention only |
+| Word only | lessons/computer-science/artificial-intelligence/go-ai.html | mention only |
 | Word only | lessons/cosmology/seti-search.html | mention only |
 | Word only | lessons/design/origami.html | mention only |
 | Word only | lessons/2d-design/pioneers/katsushika-hokusai.html | mention only |

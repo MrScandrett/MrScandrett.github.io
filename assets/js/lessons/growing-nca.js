@@ -1,5 +1,5 @@
 /* Growing Neural Cellular Automata lesson: multi-organism lab UI around growing-nca-core.js.
- * lessons/computer-science/algorithms-and-ai/growing-neural-cellular-automata.html
+ * lessons/computer-science/artificial-intelligence/growing-neural-cellular-automata.html
  */
 (function () {
   'use strict';

@@ -280,6 +280,8 @@ if (FIX) {
   const ICON_BY_MODULE = {
     "2D Design": "🖌️",
     "Robotics": "🤖",
+    "Artificial Intelligence & Machine Learning": "🧠",
+    "The Internet": "🌐",
     "3D Design": "📐",
     "Mathematics":                        "📐",
     "Physics":                            "⚡",

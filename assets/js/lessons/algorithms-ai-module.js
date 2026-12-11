@@ -6,9 +6,9 @@
       title: '1 · Foundations, Logic & Representation',
       lessons: [
         ['foundations/binary-bits-and-logic', 'Binary, Bits & Logic Gates', 'Trace how switches (0 and 1) encode numbers, pixels, and Boolean logic gates.', 'How can simple ON/OFF switches represent numbers, pictures, and addition?'],
-        ['algorithms-and-ai/ai-concepts-foundations', 'Ideas before computers', 'Trace how people imagined artificial minds before they could build them.', 'Which old idea still appears in modern AI?'],
-        ['algorithms-and-ai/blocks-world-parser', 'Blocks World parser', 'Explain how a parser turns a sentence into an action, object, and destination.', 'Where can an exact grammar help—and where will it break?'],
-        ['algorithms-and-ai/ngram-predictor', 'N-gram predictor', 'Use counts from a small corpus to predict a likely next word.', 'Does a likely continuation prove that a system understands?'],
+        ['artificial-intelligence/ai-concepts-foundations', 'Ideas before computers', 'Trace how people imagined artificial minds before they could build them.', 'Which old idea still appears in modern AI?'],
+        ['artificial-intelligence/blocks-world-parser', 'Blocks World parser', 'Explain how a parser turns a sentence into an action, object, and destination.', 'Where can an exact grammar help—and where will it break?'],
+        ['artificial-intelligence/ngram-predictor', 'N-gram predictor', 'Use counts from a small corpus to predict a likely next word.', 'Does a likely continuation prove that a system understands?'],
         ['foundations/python-foundations', 'Python foundations', 'Read, trace, and predict variables, conditionals, loops, lists, and functions in Python.', 'How do you predict what a program will print before running it?'],
         ['foundations/build-your-student-page', 'Build your student page', 'Structure, style, and publish a personal web page with semantic HTML and CSS.', 'What makes a web page clear for both human readers and browsers?'],
         ['foundations/github-collaboration', 'GitHub collaboration', 'Use commits, branches, and pull requests to track changes and collaborate safely.', 'Why is version control safer than overwriting shared files?']
@@ -27,7 +27,7 @@
       title: '3 · Simulation, Graphics & Shaders',
       lessons: [
         ['algorithms-and-ai/life-lab', 'Cellular automata (Life Lab)', 'Show how complex patterns can emerge from local rules and repeated updates.', 'Does surprising behavior require a complicated designer?'],
-        ['algorithms-and-ai/growing-neural-cellular-automata', 'Growing Neural Cellular Automata', 'Explain how one learned local rule, copied into every cell, can grow a shape and repair damage to it.', 'If no cell can see the whole lizard, where is the lizard kept?'],
+        ['artificial-intelligence/growing-neural-cellular-automata', 'Growing Neural Cellular Automata', 'Explain how one learned local rule, copied into every cell, can grow a shape and repair damage to it.', 'If no cell can see the whole lizard, where is the lizard kept?'],
         ['graphics-and-games/ascii-art-and-games', 'ASCII art & roguelikes', 'Decode characters into binary, shade 3D shapes with text, and map a dungeon grid.', 'Why separate how a world is stored in memory from how it is drawn on screen?'],
         ['graphics-and-games/perlin-noise', 'Perlin noise', 'Combine smooth gradients and octaves to generate natural procedural terrain and textures.', 'Why does plain randomness look unnatural compared to gradient noise?'],
         ['graphics-and-games/demoscene', 'The Demoscene', 'Explore how mathematical formulas generate real-time plasma, tunnels, and 3D worlds in tiny files.', 'How can math replace megabytes of stored art and video?'],
@@ -39,17 +39,17 @@
     {
       title: '4 · Artificial Intelligence & Game Trees',
       lessons: [
-        ['algorithms-and-ai/turing-test', 'Turing Test', 'Separate human-like conversation from evidence of understanding or capability.', 'What evidence would change your judgment about a machine?'],
-        ['algorithms-and-ai/ai-eliza', 'ELIZA chatbot', 'Identify the pattern rules that can make a conversation feel responsive.', 'Why do people supply meaning that the program never represented?'],
-        ['algorithms-and-ai/expert-system', 'Expert systems', 'Follow explainable if–then rules from evidence to a recommendation.', 'When are transparent rules better than learned patterns?'],
-        ['algorithms-and-ai/twenty-questions-information-theory', '20Q & Information Theory', 'Use Shannon entropy and binary decision trees to measure information and eliminate uncertainty in 20 questions.', 'How can 20 yes/no questions isolate one item out of a million choices?'],
-        ['algorithms-and-ai/perceptron-lab', 'Perceptron lab', 'Train a linear classifier and explain both its decision boundary and its limits.', 'What kind of pattern can one straight boundary never learn?'],
-        ['algorithms-and-ai/seq2seq-attention', 'Seq2Seq & attention', 'Explain how an encoder–decoder translates and why attention fixed its one-vector bottleneck.', 'Why does squeezing a whole sentence into one memory lose the first words?'],
-        ['algorithms-and-ai/attention-is-all-you-need', 'Attention Is All You Need', 'Compute self-attention with queries, keys and values, and explain positional encoding and masking in a Transformer.', 'How can a model with no memory loop still keep track of word order and meaning?'],
+        ['artificial-intelligence/turing-test', 'Turing Test', 'Separate human-like conversation from evidence of understanding or capability.', 'What evidence would change your judgment about a machine?'],
+        ['artificial-intelligence/ai-eliza', 'ELIZA chatbot', 'Identify the pattern rules that can make a conversation feel responsive.', 'Why do people supply meaning that the program never represented?'],
+        ['artificial-intelligence/expert-system', 'Expert systems', 'Follow explainable if–then rules from evidence to a recommendation.', 'When are transparent rules better than learned patterns?'],
+        ['artificial-intelligence/twenty-questions-information-theory', '20Q & Information Theory', 'Use Shannon entropy and binary decision trees to measure information and eliminate uncertainty in 20 questions.', 'How can 20 yes/no questions isolate one item out of a million choices?'],
+        ['artificial-intelligence/perceptron-lab', 'Perceptron lab', 'Train a linear classifier and explain both its decision boundary and its limits.', 'What kind of pattern can one straight boundary never learn?'],
+        ['artificial-intelligence/seq2seq-attention', 'Seq2Seq & attention', 'Explain how an encoder–decoder translates and why attention fixed its one-vector bottleneck.', 'Why does squeezing a whole sentence into one memory lose the first words?'],
+        ['artificial-intelligence/attention-is-all-you-need', 'Attention Is All You Need', 'Compute self-attention with queries, keys and values, and explain positional encoding and masking in a Transformer.', 'How can a model with no memory loop still keep track of word order and meaning?'],
         ['algorithms-and-ai/chess-origins-how-to-play', 'Chess foundations', 'Use legal moves, position, and consequences to reason about a game state.', 'What information must an AI representation preserve?'],
-        ['algorithms-and-ai/minimax-1v1', 'Minimax & Alpha-Beta', 'Trace alternating choices through a game tree and justify a best move.', 'How does an opponent’s best reply change your own choice?'],
+        ['artificial-intelligence/minimax-1v1', 'Minimax & Alpha-Beta', 'Trace alternating choices through a game tree and justify a best move.', 'How does an opponent’s best reply change your own choice?'],
         ['algorithms-and-ai/chess-ai-core', 'Chess: Play & Practice · ChessOS', 'Play chess, practice strategy, and compare computer opponents.', 'What makes a position score useful when the game is not finished?'],
-        ['algorithms-and-ai/go-ai', 'Go & Monte Carlo search', 'Use repeated simulations to estimate which move is most promising.', 'Why can sampling beat exhaustive search in a huge possibility space?']
+        ['artificial-intelligence/go-ai', 'Go & Monte Carlo search', 'Use repeated simulations to estimate which move is most promising.', 'Why can sampling beat exhaustive search in a huge possibility space?']
       ]
     },
     {
@@ -61,7 +61,7 @@
         ['pioneers/steve-jobs', 'Steve Jobs', 'Trace the graphical user interface from Xerox PARC to the Macintosh and multi-touch devices.', 'How does interface design shape who can use a computer?'],
         ['security/cryptography-enigma', 'Cryptography & The Enigma', 'Encrypt and decrypt messages across Caesar shifts, Enigma rotors, and RSA modular arithmetic.', 'Why does modern security rely on mathematical asymmetry rather than secret machines?'],
         ['security/ethical-hacking-cyber-safety', 'Ethical hacking & cyber safety', 'Evaluate permission boundaries, cipher weaknesses, phishing clues, and password entropy.', 'What separates an ethical security researcher from an attacker?'],
-        ['security/ai-hacking', 'AI hacking & prompt injection', 'Test layered technical controls against prompt injection and unauthorized agent actions.', 'Why can behavioral prompt rules never replace enforced permission boundaries?']
+        ['artificial-intelligence/ai-hacking', 'AI hacking & prompt injection', 'Test layered technical controls against prompt injection and unauthorized agent actions.', 'Why can behavioral prompt rules never replace enforced permission boundaries?']
       ]
     },
     {

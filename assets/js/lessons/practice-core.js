@@ -197,7 +197,7 @@
       lessons: [
         ['computer-science/algorithms-and-ai/chess-origins-how-to-play.html', 'Chess: Origins and How to Play'],
         ['computer-science/algorithms-and-ai/chess-ai-core.html', 'Chess: Play & Practice'],
-        ['computer-science/algorithms-and-ai/minimax-1v1.html', '1v1 Game AI: Minimax']
+        ['computer-science/artificial-intelligence/minimax-1v1.html', '1v1 Game AI: Minimax']
       ]
     },
     code: {
