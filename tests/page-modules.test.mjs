@@ -55,7 +55,7 @@ test('engines load only when the page has their markup', () => {
   assert.ok(ids(PM.plan('lesson', page('.cl-formula-box'))).includes('formula-explainer'));
   assert.ok(ids(PM.plan('lesson', page('[class$="-eq"]'))).includes('formula-explainer'), 'pattern-named formulas load it too');
   // the loader's selector list must cover everything the explainer itself looks for
-  const explainerSrc = fs.readFileSync(new URL('../assets/js/formula-explainer.js', import.meta.url), 'utf8');
+  const explainerSrc = fs.readFileSync(new URL('../src/formula-explainer/index.mjs', import.meta.url), 'utf8');
   const wanted = ['CONTAINER_SELECTORS', 'PATTERN_SELECTORS'].flatMap((name) =>
     [...explainerSrc.match(new RegExp(`var ${name} = \\[([\\s\\S]*?)\\];`))[1].matchAll(/'([^']+)'/g)].map((m) => m[1]));
   const needs = fs.readFileSync(new URL('../assets/js/page-modules.js', import.meta.url), 'utf8');

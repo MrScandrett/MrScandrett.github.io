@@ -3,15 +3,13 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import { importer, exporter } from '../node_modules/@coderline/alphatab/dist/alphaTab.core.mjs';
+import { mapQuality } from "../src/fake-book/chords.mjs";
+import { scoreStrums } from "../src/fake-book/strums.mjs";
 const require = createRequire(import.meta.url);
 const GP = require('../assets/js/lessons/fake-book-guitar-pro.js');
 const MX = require('../assets/js/lessons/fake-book-musicxml.js');
 require('../assets/js/lessons/fake-book-gtp.js');
 const legacyFixture = require('./fixtures/scores/legacy-gtp-fixture.cjs');
-const mapQuality = (() => {
-  const src = fs.readFileSync(new URL('../assets/js/lessons/fake-book.js', import.meta.url), 'utf8');
-  return new Function('function mod(n,m){return ((n%m)+m)%m;}\n' + src.slice(src.indexOf('  var Q ='), src.indexOf('  function chordTones')) + src.slice(src.indexOf('  function mapQuality'), src.indexOf('  function formatDisplayQuality')) + 'return mapQuality;')();
-})();
 const bytes = name => fs.readFileSync(new URL('./fixtures/scores/guitar-pro/' + name, import.meta.url));
 
 for (const name of ['guitarpro3-notes.gp3', 'guitarpro4-notes.gp4', 'guitarpro5-notes.gp5', 'guitarpro6-notes.gpx', 'guitarpro7-notes.gp', 'guitarpro8-e.gp', 'guitarpro8-harmonics-lowercase.gp']) {
@@ -265,8 +263,6 @@ test('strums, rolled chords, grace notes and dynamics reach the lead sheet, tab 
 });
 
 test('strummed and rolled chords spread in the stroke direction', () => {
-  const src = fs.readFileSync(new URL('../assets/js/lessons/fake-book.js', import.meta.url), 'utf8');
-  const scoreStrums = new Function(src.slice(src.indexOf('  var strumCache'), src.indexOf('  function appendScore')) + 'return scoreStrums;')();
   const chord = (start, extra) => [40, 47, 52].map(midi => ({ part: 'p', start, dur: 1, midi, ...extra }));
   const notes = [...chord(0, { stroke: 'down' }), ...chord(1, { stroke: 'up' }), ...chord(2, { roll: 'up' }), ...chord(3, {})];
   const off = scoreStrums({ notes });

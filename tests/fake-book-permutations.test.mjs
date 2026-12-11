@@ -1,10 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import vm from 'node:vm';
-import { readFileSync } from 'node:fs';
-const source = readFileSync(new URL('../assets/js/lessons/fake-book.js', import.meta.url), 'utf8');
-const ctx = vm.createContext({MN:{}});
-vm.runInContext(source.slice(source.indexOf('  var LETTERS'), source.indexOf('  var INSTR')) + source.slice(source.indexOf('  function permuteChords'), source.indexOf('  /* ================================================================ state */')), ctx);
+import * as pitches from "../src/fake-book/pitches.mjs";
+import * as voicing from "../src/fake-book/voicing.mjs";
+const ctx = { ...pitches, ...voicing };
 const key = ctx.parseKey('C', false);
 const chords = [{root:{l:4,a:0},q:'7',start:0,dur:4,bar:1},{root:{l:0,a:0},q:'',start:4,dur:4,bar:2}];
 test('suggestions preserve source and timing while building ii–V–I and tritone alternatives', () => {

@@ -3,12 +3,13 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
-const source = readFileSync(new URL('../assets/js/lessons/fake-book.js', import.meta.url), 'utf8');
-const warnings = [];
-const ctx = vm.createContext({ MN: { namedHeadColors: {} }, console: { warn: x => warnings.push(x) } });
-vm.runInContext(source.slice(source.indexOf('  var LETTERS ='), source.indexOf('  /* ================================================================ state */')) +
-  source.slice(source.indexOf('  var NOTE_D ='), source.indexOf('  var sheetEl')) +
-  source.slice(source.indexOf('  var DRUMS ='), source.indexOf('  /* ================================================================ transport */')), ctx);
+import * as pitches from "../src/fake-book/pitches.mjs";
+import * as chords from "../src/fake-book/chords.mjs";
+import * as voicing from "../src/fake-book/voicing.mjs";
+import * as measures from "../src/fake-book/measures.mjs";
+import * as melody from "../src/fake-book/melody.mjs";
+import * as band from "../src/fake-book/band.mjs";
+const ctx = { ...pitches, ...chords, ...voicing, ...measures, ...melody, ...band };
 const plain = x => JSON.parse(JSON.stringify(x));
 const chord = (quality, pc = 0) => ({ root: { l: 0, a: pc }, q: ctx.mapQuality(quality) });
 const formula = q => Array.from(ctx.Q[ctx.mapQuality(q)].iv);
@@ -109,7 +110,8 @@ test('chord parsing preserves double accidentals and rejects malformed harmonic 
   for (const chords of ['C:5','C:3','C:4 F','C:3 F:2','C:0','C:..']) assert.throws(()=>ctx.parseTune({...template,chords}),/chord durations/);
 });
 
-test('the full built-in library parses and original melody pitches survive voicing choices', () => {
+test('the full built-in library parses and original melody pitches survive voicing choices', (t) => {
+  const warnings = t.mock.method(console, 'warn', () => {});
   const {tunes} = JSON.parse(readFileSync(new URL('../data/fake-book.json',import.meta.url),'utf8'));
   for (const raw of tunes) {
     const t = ctx.parseTune(raw), before = plain(t.events);
@@ -117,7 +119,7 @@ test('the full built-in library parses and original melody pitches survive voici
     assert.equal(notes.length,t.chords.length,raw.id);
     assert.deepEqual(plain(t.events),before,raw.id);
   }
-  assert.deepEqual(warnings,[]);
+  assert.equal(warnings.mock.callCount(), 0);
 });
 
 test('minor cadences keep V dominant and use b9 before i, with correctly spelled ii and substitute roots', () => {
@@ -156,11 +158,11 @@ test('all harmony option combinations retain timeline, source melody and legal v
 });
 
 test('mini piano labels and accessible names preserve flats and theoretical white-key accidentals', () => {
-  ctx.MN.escape = s=>String(s);
-  ctx.pianoPitchPalette = ()=>({defs:'',style:()=>''});
-  vm.runInContext(source.slice(source.indexOf('  function roleOf'),source.indexOf('  function diagramPianoNotes')),ctx);
+  const source = readFileSync(new URL('../src/fake-book/index.mjs', import.meta.url), 'utf8');
+  const diagram = vm.createContext({ ...ctx, MN: { escape: String }, pianoPitchPalette: () => ({ defs: '', style: () => '' }) });
+  vm.runInContext(source.slice(source.indexOf('  function roleOf'), source.indexOf('  function diagramPianoNotes')), diagram);
   const c = {root:{l:1,a:-1},q:ctx.mapQuality('9')};
-  const svg = ctx.miniPiano([59,61,63,65,68],1,c);
+  const svg = diagram.miniPiano([59,61,63,65,68],1,c);
   for (const name of ['C♭','D♭','E♭','F','A♭']) assert.ok(svg.includes(name),name);
   assert.ok(!svg.includes('C♯') && !svg.includes('G♯'));
   assert.equal(ctx.noteName(ctx.chordPitch(c,59)),'C♭');

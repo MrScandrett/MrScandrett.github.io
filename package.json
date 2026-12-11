@@ -113,8 +113,8 @@
     "build:guitar-pro-reader": "node scripts/build-guitar-pro-reader.mjs",
     "build:module-glossaries": "node scripts/build-module-glossaries.mjs",
     "check:module-glossaries": "node scripts/build-module-glossaries.mjs --check",
-    "prebuild": "npm run build:module-glossaries",
-    "prebuild:dist": "npm run build:module-glossaries",
+    "prebuild": "npm run build:engines && npm run build:module-glossaries",
+    "prebuild:dist": "npm run build:engines && npm run build:module-glossaries",
     "check:fishtank": "node scripts/check-student-fishtank.mjs",
     "build:recordings": "node scripts/build-recording-library.mjs",
     "check:recordings": "node scripts/build-recording-library.mjs --check",
@@ -127,42 +127,21 @@
     "test:browser": "node scripts/run-browser-tests.mjs",
     "build:instrument-samples": "python3 scripts/build-instrument-samples.py",
     "check:composers": "node --test tests/composer-arrangement.test.mjs && node scripts/check-composer-studios.mjs",
-    "check:instrument-samples": "node scripts/check-instrument-samples.mjs"
+    "check:instrument-samples": "node scripts/check-instrument-samples.mjs",
+    "build:engines": "node scripts/build-lesson-engines.mjs"
   },
   "devDependencies": {
-    "@coderline/alphatab": "1.8.4",
-    "@fontsource/patrick-hand": "^5.3.0",
     "@gltf-transform/core": "^4.2.1",
     "@gltf-transform/extensions": "^4.2.1",
     "@gltf-transform/functions": "^4.5.1",
     "acorn": "^8.19.0",
-    "blockly": "^13.2.1",
     "cheerio": "^1.0.0",
     "clean-css-cli": "^5.6.3",
-    "d3-force": "^3.0.0",
-    "d3-selection": "^3.0.0",
-    "d3-shape": "^3.2.0",
-    "d3-transition": "^3.0.1",
-    "d3-zoom": "^3.0.0",
     "esbuild": "^0.25.10",
-    "firebase": "^12.18.0",
     "html-minifier-terser": "^7.2.0",
     "jszip": "^3.10.2",
-    "kokoro-js": "1.2.1",
-    "manifold-3d": "^3.5.4",
-    "matter-js": "^0.20.0",
     "meshoptimizer": "^1.3.0",
-    "openmoji": "^17.0.0",
-    "pa11y": "^10.0.0",
-    "pdfjs-dist": "^6.4.299",
-    "playwright": "^1.62.1",
-    "polygon-clipping": "^0.15.7",
-    "puppeteer": "^25.9.0",
-    "serve": "^14.2.4",
-    "sharp": "^0.35.5",
-    "three": "^0.180.0",
-    "tone": "^14.9.17",
-    "wait-on": "^9.1.0"
+    "sharp": "^0.35.5"
   },
   "dependencies": {
     "chess.js": "^1.4.0"
@@ -171,5 +150,8 @@
     "@grpc/grpc-js": "^1.14.7",
     "compression": "^1.8.2",
     "sharp": "$sharp"
-  }
+  },
+  "workspaces": [
+    "scripts/tooling/*"
+  ]
 }

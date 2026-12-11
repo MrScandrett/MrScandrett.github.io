@@ -1,12 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import vm from 'node:vm';
-const source = readFileSync(new URL('../assets/js/lessons/fake-book.js', import.meta.url), 'utf8');
-const ctx = vm.createContext({});
-vm.runInContext('var NAT=[0,2,4,5,7,9,11]; function mod(n,m){return ((n%m)+m)%m;}\n' +
-  source.slice(source.indexOf('  var Q ='), source.indexOf('  function chordTones')) +
-  source.slice(source.indexOf('  var VOICING ='), source.indexOf('  var BOTTOM_NAMES')), ctx);
+import * as pitches from "../src/fake-book/pitches.mjs";
+import * as chords from "../src/fake-book/chords.mjs";
+import * as voicing from "../src/fake-book/voicing.mjs";
+import * as measures from "../src/fake-book/measures.mjs";
+const ctx = { ...pitches, ...chords, ...voicing };
 const chord = (l, q = '', a = 0) => ({root: {l, a}, q});
 const modes = ['smooth', 'common', 'shellSmooth', 'open'];
 test('all voice-leading modes preserve chord tones, ascending voices and bounded register', () => {
@@ -58,20 +56,16 @@ test('new chord qualities: sus2, 7sus4 and minor-major 7th spell and reduce to t
 });
 
 test('sheet chord symbols write minor as "-" (the Realbook font has no lowercase m), never as a capital M', () => {
-  const realbookChord = new Function(source.slice(source.indexOf('  function realbookChord'), source.indexOf('  function chordAt')) + 'return realbookChord;')();
   const cases = { 'Gm7': 'G-7', 'Am': 'A-', 'B♭m7♭5': 'B♭-7♭5', 'F♯m6': 'F♯-6', 'Am(maj7)': 'A-(maj7)', 'Dmadd9': 'D-add9', 'Cmin7': 'C-7',
     'Em7/D': 'E-7/D', 'Cmaj7': 'Cmaj7', 'C': 'C', 'Gsus4': 'Gsus4', 'Bø7': 'Bø7', 'F°7': 'F°7', 'Abmaj9': 'Abmaj9' };
-  for (const [name, shown] of Object.entries(cases)) assert.equal(realbookChord(name), shown, name);
+  for (const [name, shown] of Object.entries(cases)) assert.equal(chords.realbookChord(name), shown, name);
 });
 
 test('lead-sheet layout: every note gets a drawable value, including tied triplet lengths', () => {
-  const layout = vm.createContext({});
-  vm.runInContext('var EPS = 1e-6; function mod(n, m) { return ((n % m) + m) % m; } function near(a, b) { return Math.abs(a - b) < EPS; }\n' +
-    source.slice(source.indexOf('  var NOTE_D ='), source.indexOf('  var sheetEl')), layout);
   const p = { l: 0, a: 0 }, drawable = [4, 3, 2, 1.5, 1, 0.75, 0.5, 0.25];
   // How Insensitive bar 69: quarter, a half triplet tied to an eighth triplet (5/3 of a beat), eighth triplet, quarter.
   const ev = [[0, 1], [1, 5 / 3], [8 / 3, 1 / 3], [3, 1]].map(([start, dur]) => ({ start, dur, p }));
-  const [bar] = layout.layoutBars(ev, { pickup: 0, bars: 1, M: 4 });
+  const [bar] = measures.layoutBars(ev, { pickup: 0, bars: 1, M: 4 });
   bar.pieces.forEach(pc => assert.ok(drawable.includes(pc.d), 'drawable value ' + pc.d));
   const tied = bar.pieces.filter(pc => pc.trip && pc.idx === 1);
   assert.deepEqual(JSON.parse(JSON.stringify(tied.map(pc => [pc.d, pc.tie, pc.tieFrom]))), [[2, true, false], [0.5, false, true]]);

@@ -26,6 +26,7 @@ const CHECK = process.argv.includes('--check');
 
 // Order matters: the catalog first, then what reads the catalog.
 const STEPS = [
+  ['lesson engine bundles', 'scripts/build-lesson-engines.mjs'],
   ['NXT Windows companion', 'scripts/build-nxt-companion.mjs'],
   ['lesson catalog (search index, a11y list)', 'scripts/sync-lessons.mjs', '--fix'],
   ['lesson device needs', 'scripts/build-lesson-needs.mjs'],
@@ -35,7 +36,7 @@ const STEPS = [
   ['recent updates', 'scripts/build-recent-updates.mjs'],
 ];
 // A commit touching none of these cannot make a generated file stale.
-const RELEVANT = /^(lessons\/|data\/|assets\/js\/|assets\/data\/|apps\/manifest\.json$|steam-lessons\.html$|index\.html$|updates\.html$|COMPENDIUM_OUTLINE\.md$|\.pa11yci\.json$|scripts\/)/;
+const RELEVANT = /^(src\/|lessons\/|data\/|assets\/js\/|assets\/data\/|apps\/manifest\.json$|steam-lessons\.html$|index\.html$|updates\.html$|COMPENDIUM_OUTLINE\.md$|\.pa11yci\.json$|scripts\/)/;
 
 const git = (...args) => {
   const out = spawnSync('git', args, { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
