@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="en" data-glossary-manual>
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>How the Internet Delivers a Message · ClassroomOS</title>
+<meta name="description" content="Send a message across a network of routers and watch the internet's protocols work: packets, IP addresses and hop-by-hop routing, TCP's handshake, acknowledgements and resending lost packets, ports, and DNS turning a name into an address.">
+<link rel="icon" href="../../assets/images/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/css/main.css">
+<link rel="stylesheet" href="../../assets/css/classroom-home.css">
+<link rel="stylesheet" href="../../assets/css/lessons/web-design-pathway.css">
+<link rel="stylesheet" href="../../assets/css/lessons/internet-protocols.css">
+<script src="../../assets/js/theme-registry.js" defer></script>
+<script src="../../assets/js/sim-kit.js" defer></script>
+<script src="../../assets/js/lessons/web-design-pathway.js" defer></script>
+<script src="../../assets/js/lessons/internet-protocols-core.js" defer></script>
+<script src="../../assets/js/lessons/internet-protocols.js" defer></script>
+  <link rel="stylesheet" href="../../assets/css/lesson-print.css" media="print" />
+</head>
+<body class="web-course">
+<a class="skip-link" href="#main">Skip to lesson</a>
+  <header class="site-header">
+    <div class="nav-wrap">
+      <a class="brand" href="../../index.html">Mr. Scandrett's ClassroomOS</a>
+      <nav class="site-nav" aria-label="Primary">
+        <ul>
+          <li><a href="../../index.html">Home</a></li>
+          <li><a href="../../steam-lessons.html" aria-current="page">Lessons</a></li>
+          <li><a href="../../paths.html">Paths</a></li>
+          <li><a href="../../showcase.html">Showcase</a></li>
+          <li><a href="../../applications.html">Apps</a></li>
+          <li><a href="../../library.html">Library</a></li>
+          <li><a href="../../about.html">About</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+<header class="web-topbar">
+<a href="../../steam-lessons.html#module-web"><strong>The Internet</strong></a>
+<nav aria-label="Site"><a href="web-how-the-web-works.html">How the Web Works</a><a href="../../steam-lessons.html">STEAM lessons</a><a href="../../paths.html">All pathways</a></nav>
+</header>
+<main id="main" class="web-main" data-glossary-root>
+
+<section class="web-hero web-split ip-hero">
+<div>
+<p class="web-meta">Interactive lesson · Internet protocols · Grades 6–12 · 50–70 minutes</p>
+<h1>How the internet delivers a message</h1>
+<p class="web-lead">Nobody carries your message from start to finish. It is cut into packets, passed from router to router by strangers who only read the address, and put back together at the other end, even when some pieces get lost on the way. Four agreements, called <span data-glossary="protocol">protocols</span>, make that work.</p>
+<p><a class="web-button web-button-primary" href="#network-lab">Jump to the network lab</a></p>
+</div>
+<div class="web-panel">
+<h2>By the end you can</h2>
+<ul>
+<li>Explain why a message is split into <span data-glossary="packet">packets</span> and how each one finds its way.</li>
+<li>Read an <span data-glossary="IP address">IP address</span> and a router's table, and say what happens when a line is cut.</li>
+<li>Walk through <span data-glossary="TCP">TCP</span>'s handshake and show how it notices and resends a lost packet.</li>
+<li>Say what a <span data-glossary="port">port</span> number picks out on a computer.</li>
+<li>Trace a <span data-glossary="DNS">DNS</span> lookup from your resolver to the root, the TLD and the domain's own server.</li>
+</ul>
+</div>
+</section>
+
+<section class="web-section" id="four-jobs">
+<h2>Four jobs, four protocols</h2>
+<p>A protocol is a set of rules two computers agree on before they talk, like the rules for addressing an envelope. The internet stacks several of them, and each one does a single job so the others don't have to.</p>
+<div class="ip-jobs">
+<div class="ip-job ip-job-dns"><strong>DNS</strong><span>Turns a name people can remember (<code>www.example.com</code>) into the number computers use (<code>192.0.2.10</code>).</span></div>
+<div class="ip-job ip-job-tcp"><strong>TCP</strong><span>Numbers every byte, checks everything arrived, resends what didn't, and puts it back in order.</span></div>
+<div class="ip-job ip-job-port"><strong>Ports</strong><span>Pick which program on the computer gets the data: the web server, the mail server, the game.</span></div>
+<div class="ip-job ip-job-ip"><strong>IP</strong><span>Puts a from-address and a to-address on every packet so routers can pass it one hop closer.</span></div>
+</div>
+<p>Notice what IP does <em>not</em> promise: that a packet arrives, arrives once, or arrives in order. Routers are allowed to throw packets away when they get busy. Fixing that is TCP's whole job, and you will break things in the lab below to watch it do it.</p>
+<figure data-video="https://www.youtube.com/watch?v=AYdF7b3nMto" data-title="The Internet: Packets, Routing &amp; Reliability">
+<p data-pause="2:20">Pause: why would a router send two packets from the same message along different paths?</p>
+<p data-pause="4:30">Pause: what does TCP do when one packet never arrives?</p>
+<figcaption>From Code.org's "How the Internet Works" series. Watch for the difference between how packets are <em>routed</em> (IP) and how they are made <em>reliable</em> (TCP).</figcaption>
+</figure>
+</section>
+
+<section class="web-section" id="addresses">
+<h2>Packets and IP addresses</h2>
+<div class="web-split">
+<div>
+<p>A long message is cut into <span data-glossary="packet">packets</span>, each usually under 1,500 bytes. Small pieces share the lines fairly: your video call doesn't have to wait for someone else's huge download to finish, and if one piece is lost only that piece is sent again.</p>
+<p>Every packet starts with a <strong>header</strong>, like the outside of an envelope. The IP part says where it came from and where it is going; the TCP part says which program it is for (the port) and where these bytes belong (the sequence number). The data rides inside.</p>
+<p>An IPv4 address is four numbers from 0 to 255, such as <code>203.0.113.80</code>. That allows about 4.3 billion addresses, which ran out years ago, so the internet is moving to IPv6 (<code>2001:db8::80</code>), with enough addresses to give every grain of sand on Earth trillions each. Your laptop's <code>192.168.…</code> address is private: only your home network uses it, and your home router swaps it for its one public address on the way out.</p>
+</div>
+<div class="ip-header" aria-label="The header of one packet">
+<p class="ip-header-title">One packet, opened up</p>
+<div class="ip-hrow ip-hrow-ip"><span>IP</span><b>from 192.168.1.20</b><b>to 203.0.113.80</b><b>TTL 64</b></div>
+<div class="ip-hrow ip-hrow-tcp"><span>TCP</span><b>port 51734 → 443</b><b>seq 1001</b><b>ack 5001</b></div>
+<div class="ip-hrow ip-hrow-data"><span>Data</span><b>"Meet a"</b></div>
+<p class="ip-header-note"><strong>TTL</strong> (time to live) drops by one at every router. A packet that reaches zero is thrown away, so a mistake in someone's routing table can't make a packet circle forever.</p>
+</div>
+</div>
+</section>
+
+<section class="web-section" id="network-lab">
+<h2>Lab 1: send a message across the network</h2>
+<p>Type a message and press <strong>Send</strong>. Your laptop opens a TCP connection to the web server, then sends the message in small numbered segments. Watch the routers pass each packet along, the server put the bytes back in order, and the ACKs come home.</p>
+<div class="web-lab ip-lab" id="ip-lab" data-memory-ignore>
+<div class="ip-controls">
+<div class="ip-field ip-field-msg"><label for="ip-msg">Message</label><input id="ip-msg" type="text" value="Meet at the library at 3!" maxlength="60" autocomplete="off" spellcheck="false"></div>
+<div class="ip-field"><label for="ip-mss">Bytes per packet</label><select id="ip-mss"><option value="3">3</option><option value="4">4</option><option value="6" selected>6</option><option value="10">10</option></select></div>
+<div class="ip-field"><label for="ip-window">Window (packets)</label><select id="ip-window"><option value="1">1</option><option value="2">2</option><option value="4" selected>4</option><option value="8">8</option></select></div>
+<div class="ip-field"><label for="ip-speed">Speed</label><input id="ip-speed" type="range" min="0.25" max="3" step="0.25" value="1"></div>
+<div class="ip-field"><label for="ip-loss">Busy routers drop <output id="ip-loss-out">0%</output></label><input id="ip-loss" type="range" min="0" max="0.3" step="0.02" value="0"></div>
+<div class="ip-field"><label for="ip-jitter">Queue delays (reorder) <output id="ip-jitter-out">off</output></label><input id="ip-jitter" type="range" min="0" max="1" step="0.1" value="0"></div>
+</div>
+<div class="web-actions ip-actions">
+<button type="button" id="ip-send" class="web-button-primary">Send</button>
+<button type="button" id="ip-pause" aria-pressed="false">Pause</button>
+<button type="button" id="ip-step">Step ¼ s</button>
+<button type="button" id="ip-repair">Repair all lines</button>
+<span class="ip-phase" id="ip-phase" aria-live="polite">Ready</span>
+</div>
+<figure class="ip-stage" data-present>
+<div class="ip-canvas-box"><canvas id="ip-canvas" role="img" aria-label="A network: your laptop, a home router, an ISP router, north and south backbone routers, an internet exchange, a data-centre router and the web server, joined by lines. Packets move along the lines as coloured tags."></canvas></div>
+<figcaption class="ip-hint">Click a <strong>packet</strong> to open it, drop it or hold it back. Click a <strong>line</strong> to cut or repair it. Click a <strong>router</strong> to read its routing table.</figcaption>
+</figure>
+<div class="ip-panels">
+<div class="ip-panel" id="ip-inspect" aria-live="polite"><h3>Inspector</h3><p class="web-muted">Click a packet or a router.</p></div>
+<div class="ip-panel">
+<h3>Sender: segments</h3>
+<ol class="ip-segs" id="ip-segs" aria-label="Segments the laptop must send"></ol>
+<p class="ip-small" id="ip-sender-note"></p>
+<h3>Receiver: what the server has</h3>
+<p class="ip-rx" id="ip-rx" aria-live="polite"></p>
+<p class="ip-small" id="ip-rx-note"></p>
+</div>
+</div>
+<div class="ip-stats" id="ip-stats" aria-live="polite"></div>
+<details class="ip-logbox" open><summary>What just happened</summary><ol class="ip-log" id="ip-log"></ol></details>
+</div>
+<h3>Challenges</h3>
+<ol class="web-steps ip-challenges">
+<li><strong>Clean run.</strong> Send with no losses. Count the packets before the first data packet leaves. Those three are the handshake.</li>
+<li><strong>Lose the SYN.</strong> Send, then click the very first packet and drop it. How long does the laptop wait before trying again? What does the log call that wait?</li>
+<li><strong>Lose one data packet</strong> with the window at 4. The server keeps sending the same ACK number. After the third duplicate the laptop resends without waiting. That is <em>fast retransmit</em>.</li>
+<li><strong>Same loss, window 1.</strong> Now there are no later packets to cause duplicate ACKs. What does the laptop have to wait for instead, and how much slower is the whole message?</li>
+<li><strong>Hold a packet back</strong> so the next one overtakes it. Find the line in the log where the server holds the early bytes instead of handing them to the app.</li>
+<li><strong>Cut a line mid-message.</strong> Cut North backbone – Internet exchange while packets are on it. Which packets are lost, and which way do the next ones go? Click the ISP router to see its new table.</li>
+<li><strong>Cut the internet off.</strong> Cut both lines leaving the ISP router. What does TCP do, and what happens the moment you repair one?</li>
+</ol>
+</section>
+
+<section class="web-section" id="tcp">
+<h2>How TCP makes an unreliable network reliable</h2>
+<div class="web-split">
+<div>
+<h3>1. The handshake</h3>
+<p>Before any data moves, the two computers agree on starting numbers. The laptop sends <strong>SYN</strong> ("let's talk; my bytes start after 1000"). The server answers <strong>SYN-ACK</strong> ("OK; I got your 1000, and mine start after 5000"). The laptop replies <strong>ACK</strong>. Three packets, and both sides know the other is listening.</p>
+<h3>2. Sequence numbers and ACKs</h3>
+<p>Every byte has a number. A segment labelled <code>seq 1007</code> holds bytes 1007 onward. The receiver answers with an <strong>ACK</strong> that names the next byte it wants: <code>ack 1013</code> means "I have everything before 1013." That single number confirms all the earlier bytes at once.</p>
+</div>
+<div>
+<h3>3. Timers and resending</h3>
+<p>The sender starts a timer when it sends. If no ACK comes back in time, it assumes the packet was lost, sends it again, and doubles the wait in case the network is jammed. It sets the timer from how long recent round trips took, never timing a packet it had to resend.</p>
+<h3>4. Putting things back in order</h3>
+<p>Packets that arrive early are held in a buffer. Only when the missing piece arrives does the receiver hand the bytes, in order, to the program. The program never sees a gap or a jumble.</p>
+<p class="web-callout"><strong>Not everything wants TCP.</strong> Video calls and online games often use <strong>UDP</strong>, which skips the handshake, the ACKs and the resending. A video frame that arrives late is useless, so it is better to skip it and show the next one.</p>
+</div>
+</div>
+</section>
+
+<section class="web-section" id="ports">
+<h2>Ports: which program gets the packet?</h2>
+<p>An IP address gets a packet to the right computer, but one computer runs many programs that use the network at once. The <span data-glossary="port">port</span> number in the TCP header picks the program, the way an apartment number picks a door in a building with one street address. Servers wait on well-known ports. Your laptop picks a random high port for its end of each connection, so replies to two browser tabs don't get mixed up.</p>
+<div class="web-split">
+<div class="web-lab ip-port-lab" data-memory-ignore>
+<label for="ip-port">Type a port number</label>
+<input id="ip-port" type="number" min="0" max="65535" value="443">
+<p class="ip-port-answer" id="ip-port-answer" aria-live="polite"></p>
+<div class="web-actions" aria-label="Example ports">
+<button type="button" data-port="22">22</button><button type="button" data-port="53">53</button><button type="button" data-port="80">80</button><button type="button" data-port="1883">1883</button><button type="button" data-port="51734">51734</button>
+</div>
+</div>
+<div class="web-table">
+<table>
+<caption>Ports you will meet</caption>
+<thead><tr><th scope="col">Port</th><th scope="col">Protocol</th><th scope="col">Used for</th></tr></thead>
+<tbody id="ip-port-table"></tbody>
+</table>
+</div>
+</div>
+</section>
+
+<section class="web-section" id="dns">
+<h2>DNS: turning a name into a number</h2>
+<p>Routers only understand numbers. When you type a name, your computer asks a <strong>resolver</strong> (run by your school, your internet provider or a public service) to find the number. No single computer knows every name, so the resolver asks a chain of servers, each of which knows a smaller part of the answer:</p>
+<ol class="ip-dns-chain">
+<li><strong>Root servers</strong> know where each top-level domain (<code>.com</code>, <code>.org</code>, <code>.net</code>) is handled.</li>
+<li><strong>TLD servers</strong> know which name server is responsible for each domain registered under them.</li>
+<li><strong>The authoritative server</strong> for the domain knows its actual addresses, and says how long the answer may be remembered (its <abbr title="time to live">TTL</abbr>).</li>
+</ol>
+<div class="web-lab ip-dns-lab" id="dns-lab" data-memory-ignore>
+<div class="ip-dns-form">
+<div class="ip-field ip-field-msg"><label for="dns-name">Name to look up</label><input id="dns-name" type="text" value="www.example.com" autocomplete="off" spellcheck="false"></div>
+<div class="web-actions">
+<button type="button" id="dns-go" class="web-button-primary">Look it up</button>
+<button type="button" id="dns-wait">Wait 1 hour</button>
+<button type="button" id="dns-clear">Empty the cache</button>
+</div>
+</div>
+<div class="web-actions ip-dns-examples" aria-label="Example names">
+<button type="button" data-dns="www.example.com">www.example.com</button>
+<button type="button" data-dns="shop.example.com">shop.example.com</button>
+<button type="button" data-dns="library.classroom.org">library.classroom.org</button>
+<button type="button" data-dns="play.robotgames.net">play.robotgames.net</button>
+<button type="button" data-dns="www.exampel.com">www.exampel.com</button>
+<button type="button" data-dns="robots.zzz">robots.zzz</button>
+</div>
+<figure class="ip-dns-stage" data-present>
+<canvas id="dns-canvas" role="img" aria-label="Five boxes: you, the resolver, a root server, a TLD server and the domain's authoritative server. An envelope moves between them for each question and answer."></canvas>
+</figure>
+<p class="ip-dns-clock" id="dns-clock" aria-live="polite"></p>
+<ol class="ip-dns-steps" id="dns-steps" aria-live="polite"></ol>
+</div>
+<p><strong>Try:</strong> look up <code>www.example.com</code> twice. Then <code>shop.example.com</code>: which server does the resolver skip, and why? Then press <strong>Wait 1 hour</strong> and look up <code>www.example.com</code> again. Finally try the misspelling and the made-up <code>.zzz</code>: which server is the one that says "no such name"?</p>
+<figure data-video="https://www.youtube.com/watch?v=5o8CwafCxnU" data-title="The Internet: IP Addresses &amp; DNS">
+<p data-pause="3:00">Pause: why is DNS split across many servers instead of one giant list?</p>
+<figcaption>Code.org on IP addresses and DNS. Listen for why the address system had to grow from IPv4 to IPv6.</figcaption>
+</figure>
+</section>
+
+<section class="web-section" id="history">
+<h2>Who built these rules</h2>
+<p>In 1974 Vint Cerf and Bob Kahn published the design for TCP/IP: a way for completely different networks (telephone lines, radio, satellites) to pass packets to each other without any of them being in charge. On 1 January 1983, every computer on ARPANET switched to TCP/IP on the same day. The rules you just watched have carried the internet ever since.</p>
+<div class="ip-gallery">
+<figure data-zoomable data-lightbox-group="internet-protocols" class="web-figure">
+<img src="../../assets/images/lessons/internet-protocols/vint-cerf.jpg" alt="Vint Cerf, smiling, in a suit at the Royal Society" loading="lazy" width="450" height="600">
+<figcaption><strong>Vint Cerf</strong> co-designed TCP/IP. He chose to leave reliability to the two computers at the ends and keep the routers in the middle simple: they just pass packets along. That choice is why a brand-new kind of app can run on the internet without anyone upgrading the routers.
+<span class="web-figure-credit" data-no-glossary>Duncan Hull, via <a href="https://commons.wikimedia.org/wiki/File:Dr_Vint_Cerf_ForMemRS_(cropped).jpg">Wikimedia Commons</a> · CC BY-SA 4.0</span></figcaption>
+</figure>
+<figure data-zoomable data-lightbox-group="internet-protocols" class="web-figure">
+<img src="../../assets/images/lessons/internet-protocols/bob-kahn.jpg" alt="Bob Kahn, wearing glasses, speaking at an event" loading="lazy" width="517" height="600">
+<figcaption><strong>Bob Kahn</strong> worked out how to join networks that had nothing in common: a packet radio network, a satellite link and ARPANET's phone lines. His answer was a common packet format (IP) that every network could carry, with gateways (today's routers) between them.
+<span class="web-figure-credit" data-no-glossary>Veni Markovski, via <a href="https://commons.wikimedia.org/wiki/File:Bob_Kahn.jpg">Wikimedia Commons</a> · CC BY-SA 3.0</span></figcaption>
+</figure>
+<figure data-zoomable data-lightbox-group="internet-protocols" class="web-figure">
+<img src="../../assets/images/lessons/internet-protocols/imp-front-panel.jpg" alt="The front panel of a cabinet-sized Interface Message Processor, with rows of switches and lights" loading="lazy" width="1000" height="669">
+<figcaption><strong>The first routers were refrigerator-sized.</strong> ARPANET's Interface Message Processors (1969) did exactly what the routers in the lab do: read a packet's destination and pass it one hop closer. The first message sent across ARPANET, in October 1969, was meant to be "LOGIN". The system crashed after "LO".
+<span class="web-figure-credit" data-no-glossary>FastLizard4, via <a href="https://commons.wikimedia.org/wiki/File:Interface_Message_Processor_Front_Panel.jpg">Wikimedia Commons</a> · CC BY-SA 3.0</span></figcaption>
+</figure>
+<figure data-zoomable data-lightbox-group="internet-protocols" class="web-figure">
+<img src="../../assets/images/lessons/web-how-the-web-works/arpanet-map-1977.png" alt="ARPANET logical map from March 1977: boxes for host computers joined by lines across the United States" loading="lazy" width="1000" height="716">
+<figcaption><strong>ARPANET, March 1977.</strong> Notice the loops: most sites have two or more lines out. Like the North and South backbones in the lab, a second path lets routers send packets around a broken line.
+<span class="web-figure-credit" data-no-glossary>DARPA, via <a href="https://commons.wikimedia.org/wiki/File:Arpanet_logical_map,_march_1977.png">Wikimedia Commons</a> · Public domain</span></figcaption>
+</figure>
+</div>
+</section>
+
+<section class="web-section">
+<h2>Check your understanding</h2>
+<div class="ip-quiz" id="ip-quiz">
+<div class="ip-q" data-answer="b">
+<p>1. A router receives a packet. What does it read to decide where to send it?</p>
+<button type="button" data-choice="a">The message inside</button>
+<button type="button" data-choice="b">The destination IP address</button>
+<button type="button" data-choice="c">The port number</button>
+<p class="web-feedback" aria-live="polite" data-why="Routers look up the destination address in their routing table and pass the packet one hop closer. They never need to read the data, and the port only matters once the packet reaches the right computer."></p>
+</div>
+<div class="ip-q" data-answer="c">
+<p>2. The server has bytes up to 1012 and has also received segment 1019–1024. Which ACK does it send?</p>
+<button type="button" data-choice="a"><code>ack 1025</code></button>
+<button type="button" data-choice="b"><code>ack 1019</code></button>
+<button type="button" data-choice="c"><code>ack 1013</code></button>
+<p class="web-feedback" aria-live="polite" data-why="An ACK names the next byte the receiver wants. Bytes 1013–1018 are missing, so it keeps asking for 1013 and holds the early segment in its buffer."></p>
+</div>
+<div class="ip-q" data-answer="a">
+<p>3. A packet is lost and no ACK ever comes back for it. What does TCP do?</p>
+<button type="button" data-choice="a">Resends it when its timer runs out</button>
+<button type="button" data-choice="b">Gives up on that part of the message</button>
+<button type="button" data-choice="c">Asks the router to look for it</button>
+<p class="web-feedback" aria-live="polite" data-why="Routers keep no copies, so only the sender can fix a loss. When the timer runs out (or three duplicate ACKs arrive) it sends the segment again."></p>
+</div>
+<div class="ip-q" data-answer="b">
+<p>4. Your resolver looked up <code>www.example.com</code> two minutes ago. You look it up again. Who answers?</p>
+<button type="button" data-choice="a">The root server</button>
+<button type="button" data-choice="b">The resolver, from its cache</button>
+<button type="button" data-choice="c">The authoritative server</button>
+<p class="web-feedback" aria-live="polite" data-why="The answer came with a TTL. Until it runs out, the resolver answers from memory, which is why most lookups take a millisecond instead of four round trips."></p>
+</div>
+<div class="ip-q" data-answer="c">
+<p>5. A web server and an SSH server run on the same computer. How does an arriving packet reach the right one?</p>
+<button type="button" data-choice="a">They have different IP addresses</button>
+<button type="button" data-choice="b">The router picks one</button>
+<button type="button" data-choice="c">Different port numbers: 443 and 22</button>
+<p class="web-feedback" aria-live="polite" data-why="One IP address gets the packet to the computer; the destination port picks the program waiting there."></p>
+</div>
+</div>
+</section>
+
+<section class="web-section">
+<h2>Checkpoints</h2>
+<ul class="web-checklist">
+<li><label><input type="checkbox" data-web-check="0"> I can explain why messages are split into packets, and what the IP header and TTL are for.</label></li>
+<li><label><input type="checkbox" data-web-check="1"> I cut a line in the lab and can explain how the routers found another path.</label></li>
+<li><label><input type="checkbox" data-web-check="2"> I can name the three packets of the handshake and say what an ACK number means.</label></li>
+<li><label><input type="checkbox" data-web-check="3"> I dropped a packet and can tell a timeout apart from a fast retransmit.</label></li>
+<li><label><input type="checkbox" data-web-check="4"> I can say what a port picks out, and name the ports for HTTPS and DNS.</label></li>
+<li><label><input type="checkbox" data-web-check="5"> I traced a DNS lookup through the resolver, root, TLD and authoritative servers, and saw the cache answer.</label></li>
+</ul>
+<div class="web-progress"><progress data-web-meter max="1" value="0" aria-label="Lesson checkpoints"></progress><span data-web-progress aria-live="polite"></span><button type="button" data-web-reset>Reset this lesson’s checks</button></div>
+</section>
+
+<nav class="web-next" aria-label="Related lessons"><a href="web-how-the-web-works.html">← How the Web Works</a><a href="../computer-science/foundations/shared-ssh-terminal.html">Next: Shared SSH Terminal →</a></nav>
+</main>
+<footer>ClassroomOS · The Internet · Send it, break it, watch it recover.</footer>
+<script src="../../assets/js/lesson-print-button.js"></script>
+<script src="../../assets/js/photo-lightbox.js"></script>
+<script src="../../assets/js/video-embed.js"></script>
+<script src="../../assets/js/site-glossary.js"></script>
+<script src="../../assets/js/nav-mobile.js"></script>
+</body>
+</html>
