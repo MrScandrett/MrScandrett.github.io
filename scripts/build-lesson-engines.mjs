@@ -3,7 +3,7 @@ import { build } from 'esbuild';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
-const entries = ['formula-explainer', 'score-engine', 'music-daw', 'lessons/fake-book', 'lessons/water-cycle'];
+const entries = ['script-explainer', 'formula-explainer', 'score-engine', 'music-daw', 'lessons/fake-book', 'lessons/water-cycle'];
 for (const entry of entries) {
   const source = 'src/' + entry.split('/').pop() + '/index.mjs';
   await build({

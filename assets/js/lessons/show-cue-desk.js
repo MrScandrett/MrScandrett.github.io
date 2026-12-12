@@ -38,11 +38,21 @@
       filename: String(c.filename ?? ''),
       notes: String(c.notes ?? '').slice(0, 500),
       color: Object.keys(palette).find(k => k.toLowerCase() === String(c.color ?? '').toLowerCase()) || 'Gray',
+      follow: c.follow === 'auto' ? 'auto' : 'manual',
+      delay: Math.min(600, Math.max(0, Number(c.delay) || 0)),
       level: Number.isFinite(level) ? Math.min(100, Math.max(0, level)) : 100
     };
   }
 
+  let chain = null;
+  function cancelFollow() {
+    clearTimeout(chain?.timer);
+    chain = null;
+  }
+  const timing = cue => cue.follow === 'auto' ? 'Auto-follow +' + cue.delay + 's' : '';
   function render() {
+    if (chain && (chain.next !== selected || cues[cues.indexOf(chain.source)+1] !== selected || !cues.includes(chain.source))) cancelFollow();
+    $('delay').disabled = selected?.follow !== 'auto';
     const index = cues.indexOf(selected);
     const counts = {};
     for (const c of cues) { const n = String(c.number).trim(); counts[n] = (counts[n] || 0) + 1; }
@@ -64,16 +74,16 @@
       row.insertCell().textContent = cue.color;
       row.insertCell().textContent = duration(cue.audio.duration);
       row.insertCell().textContent = [!cue.blob ? 'Missing audio' : cue.failed ? 'Check audio' : cue.active ? 'Playing' : '',
-        duplicate ? 'Duplicate cue no.' : '', cue === selected ? 'Standby' : ''].filter(Boolean).join(' · ') || 'Ready';
-      row.onclick = () => { if (!busy) { selected = cue; render(); $('rows').rows[i].querySelector('button').focus(); } };
+        timing(cue), duplicate ? 'Duplicate cue no.' : '', cue === selected ? 'Standby' : ''].filter(Boolean).join(' · ') || 'Ready';
+      row.onclick = () => { if (!busy) { cancelFollow(); selected = cue; render(); $('rows').rows[i].querySelector('button').focus(); } };
     });
     $('empty').hidden = !!cues.length;
     $('go').disabled = !selected?.blob || busy;
-    $('stop').disabled = !cues.some(c => c.active);
+    $('stop').disabled = !chain && !cues.some(c => c.active);
     $('editor').disabled = !selected || live || busy;
     $('up').disabled = index <= 0;
     $('down').disabled = index === cues.length-1;
-    for (const key of ['number','name','notes','color','level']) {
+    for (const key of ['number','name','notes','color','level','follow','delay']) {
       if (document.activeElement !== $(key) || $(key).value !== String(selected?.[key] ?? '')) $(key).value = selected?.[key] ?? '';
     }
     $('folderBtn').disabled = live || busy;
@@ -94,8 +104,22 @@
     audio.preload = 'metadata';
     audio.volume = cue.level / 100;
     audio.onloadedmetadata = render;
-    audio.onended = () => { cue.active = false; render(); };
-    audio.onerror = () => { cue.failed = true; cue.active = false; render(); };
+    audio.onended = () => {
+      if (!cue.active) return;
+      cue.active = false;
+      if (chain?.source === cue) {
+        const pending = chain;
+        tell('Auto-follow · ' + label(pending.next) + ' in ' + pending.delay + 's · Stop all to cancel');
+        pending.timer = setTimeout(() => {
+          if (chain !== pending) return;
+          cancelFollow();
+          if (selected === pending.next && !busy && selected.blob && !selected.failed) go(true);
+          else { render(); tell('Auto-follow paused. Check the standby cue.'); }
+        }, pending.delay * 1000);
+      }
+      render();
+    };
+    audio.onerror = () => { if (chain?.source === cue) cancelFollow(); cue.failed = true; cue.active = false; render(); };
     if (url) audio.src = url;
     return cue;
   }
@@ -144,7 +168,7 @@
     clearTimeout(saveTimer);
     saveTimer = setTimeout(() => {
       const record = { version:1, sessionName, selected:cues.indexOf(selected),
-        cues: cues.map(({id,number,name,filename,color,notes,level}) => ({id,number,name,filename,color,notes,level})) };
+        cues: cues.map(({id,number,name,filename,color,notes,follow,delay,level}) => ({id,number,name,filename,color,notes,follow,delay,level})) };
       const fresh = cues.filter(c => c.blob && !c.stored);
       saving = saving.then(() => store.save(record, fresh.map(c => [c.id, c.blob])))
         .then(() => { fresh.forEach(c => { c.stored = true; }); storeOk = true; })
@@ -212,10 +236,10 @@
     selected ??= added[0]; dirty = true;
     event.target.value = ''; render(); tell('Imported '+added.length+' audio cues.');
   };
-  for (const key of ['number','name','color','notes','level']) $(key).oninput = () => {
+  for (const key of ['number','name','color','notes','level','follow','delay']) $(key).oninput = () => {
     if (!selected) return;
     const value = $(key).value;
-    selected[key] = key === 'level' ? Math.min(100,Math.max(0,Number(value) || 0)) : value;
+    selected[key] = key === 'delay' ? Math.min(600, Math.max(0, Number(value) || 0)) : key === 'level' ? Math.min(100,Math.max(0,Number(value) || 0)) : value;
     selected.audio.volume = selected.level / 100; dirty = true; render();
   };
   for (const [id,step] of [['up',-1],['down',1]]) $(id).onclick = () => {
@@ -233,22 +257,25 @@
   };
 
   // ---- Running the show
-  function go() {
+  function go(automatic = false) {
     const cue = selected;
     if (!cue?.blob || busy) return;
     const now = performance.now();
-    if (now - lastGo < GO_LOCKOUT_MS) { tell('Double GO ignored. Leave a moment between GOs.'); return; }
+    if (!automatic && now - lastGo < GO_LOCKOUT_MS) { tell('Double GO ignored. Leave a moment between GOs.'); return; }
+    cancelFollow();
     lastGo = now;
     const run = ++cue.run;
     cue.audio.currentTime = 0; cue.active = true;
-    selected = cues[cues.indexOf(cue)+1] || null; render();
+    selected = cues[cues.indexOf(cue)+1] || null;
+    if (cue.follow === 'auto' && selected) chain = {source:cue, next:selected, delay:cue.delay};
+    render();
     $('go').classList.add('fired'); setTimeout(() => $('go').classList.remove('fired'), 180);
     cue.audio.play().then(
       () => { if (cue.run === run) tell('GO · '+label(cue)); },
-      () => { if (cue.run === run) { cue.active = false; tell('Could not play '+cue.name+'. Select its row to retry or import a supported recording.'); render(); } });
+      () => { if (cue.run === run) { if (chain?.source === cue) cancelFollow(); cue.active = false; tell('Could not play '+cue.name+'. Select its row to retry or import a supported recording.'); render(); } });
   }
-  $('go').onclick = go;
-  $('stop').onclick = () => { cues.forEach(stop); render(); tell('Stopped all playback.'); };
+  $('go').onclick = () => go();
+  $('stop').onclick = () => { cancelFollow(); cues.forEach(stop); render(); tell('Stopped all playback.'); };
   $('mode').onclick = () => { live = !live; render(); $('mode').blur(); tell(live ? 'Show mode · Space runs the standby cue.' : 'Edit mode'); };
   const typing = target => !!target?.closest?.('input,select,textarea,[contenteditable=""],[contenteditable="true"]');
   const isSpace = e => e.code === 'Space' || e.key === ' ';
@@ -270,10 +297,10 @@
   // ---- Files
   async function packageShow() {
       const zip = new JSZip();
-      const list = cues.map(({number,name,filename,color,notes,level,blob},i) => {
+      const list = cues.map(({number,name,filename,color,notes,follow,delay,level,blob},i) => {
         const ext = extension(filename);
         const path = 'audio/'+(i+1)+(ext ? '.'+ext : '');
-        zip.file(path,blob); return {number:String(number).trim(),name,filename,color,notes,level,path};
+        zip.file(path,blob); return {number:String(number).trim(),name,filename,color,notes,follow,delay,level,path};
       });
       zip.file('show.json',JSON.stringify({version:1,cues:list}));
       return zip.generateAsync({type:'blob'});
@@ -355,7 +382,7 @@
     for (const c of cues) {
       const row = body.insertRow();
       row.style.setProperty('--stripe', palette[c.color]);
-      for (const text of [c.number, c.name, c.notes || '—', c.color, c.level + '%', duration(c.audio.duration)]) row.insertCell().textContent = text;
+      for (const text of [c.number, c.name, [c.notes,timing(c)].filter(Boolean).join(' · ') || '—', c.color, c.level + '%', duration(c.audio.duration)]) row.insertCell().textContent = text;
     }
     if (!cues.length) body.insertRow().insertCell().textContent = 'No cues yet.';
     sheet.replaceChildren(h, meta, table);

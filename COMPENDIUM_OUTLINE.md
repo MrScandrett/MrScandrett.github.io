@@ -2,7 +2,7 @@
 
 Status: **draft-for-review**
 
-This metadata-only draft organizes 551 public lessons and classifies 17 supporting pages. It does not alter lesson HTML, simulations, or existing lesson artwork.
+This metadata-only draft organizes 553 public lessons and classifies 17 supporting pages. It does not alter lesson HTML, simulations, or existing lesson artwork.
 
 ## Organizing Principles
 
@@ -488,7 +488,7 @@ Theme: **Engineering & Design** · Accent: `#c75a1b` · Secondary: `#526575` · 
 
 # Volume V — Computer Science, AI & Interactive Media
 
-Theme: **Computing & Digital Creation** · Accent: `#7046b3` · Secondary: `#087f8c` · 98 lessons
+Theme: **Computing & Digital Creation** · Accent: `#7046b3` · Secondary: `#087f8c` · 100 lessons
 
 ## Computer Science (CSC)
 
@@ -503,32 +503,34 @@ Theme: **Computing & Digital Creation** · Accent: `#7046b3` · Secondary: `#087
 - **CSC-07** — ASCII: Text That Became Games
 - **CSC-08** — Code with AI: Small Tasks, Current Files & Real Tests — _also indexed in Artificial Intelligence & Machine Learning, Game Design & Development_
 - **CSC-09** — Python Foundations — _also indexed in Game Design & Development_
+- **CSC-10** — Spreadsheets & Databases
+- **CSC-11** — Data Studio
 
 ### Algorithms, Structures & Search
 
-- **CSC-10** — Sorting Algorithms
-- **CSC-11** — State Machines
-- **CSC-12** — A* Pathfinding Agent — _also indexed in Artificial Intelligence & Machine Learning_
-- **CSC-13** — Minimum Spanning Tree
+- **CSC-12** — Sorting Algorithms
+- **CSC-13** — State Machines
+- **CSC-14** — A* Pathfinding Agent — _also indexed in Artificial Intelligence & Machine Learning_
+- **CSC-15** — Minimum Spanning Tree
 
 ### Simulation & Generative Systems
 
-- **CSC-14** — Life Lab: The Game of Life
-- **CSC-15** — Perlin Noise
-- **CSC-16** — The Demoscene
-- **CSC-17** — CGI Water: From Physics to Pixels
-- **CSC-18** — Liquid Engine Benchmark
+- **CSC-16** — Life Lab: The Game of Life
+- **CSC-17** — Perlin Noise
+- **CSC-18** — The Demoscene
+- **CSC-19** — CGI Water: From Physics to Pixels
+- **CSC-20** — Liquid Engine Benchmark
 
 ### Chess & Strategy Games
 
-- **CSC-19** — Chess: Origins and How to Play
-- **CSC-20** — Chess: Play & Practice · ChessOS
+- **CSC-21** — Chess: Origins and How to Play
+- **CSC-22** — Chess: Play & Practice · ChessOS
 
 ### People Who Changed Computing
 
-- **CSC-21** — Grace Hopper
-- **CSC-22** — Margaret Hamilton: Software for the Moon
-- **CSC-23** — Steve Jobs
+- **CSC-23** — Grace Hopper
+- **CSC-24** — Margaret Hamilton: Software for the Moon
+- **CSC-25** — Steve Jobs
 
 ## Artificial Intelligence & Machine Learning (AIM)
 

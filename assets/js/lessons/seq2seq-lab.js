@@ -26,7 +26,7 @@
       var inf = K.tokenInfluence(words);
       UI.bars(barsHost, words, inf, { hot: 0 });
       var n = words.length;
-      UI.bars(attnHost, words, words.map(function (_, i) { return 1 / (n - i); }), {
+      UI.bars(attnHost, words, words.map(function (_, i) { return (n - i) / n; }), {
         format: function (_, i) { return (n - i) + (n - i === 1 ? ' step' : ' steps'); }
       });
       var final = K.rnnEncode(words).pop();
@@ -89,7 +89,7 @@
       out.textContent = p.target.slice(0, step + 1).join(' ') + (step === last ? ' <end>' : ' …');
       readout.textContent = 'Writing "' + p.target[step] + '": the decoder puts ' + UI.pct(row[best]) +
         ' of its attention on "' + p.source[best] + '". Its context vector is the encoder states blended with these weights' +
-        (k < 3 ? ' — at this low sharpness the blend is blurry, so it would be unsure which word to translate.' : '.');
+        (k < 3 ? ' — lower sharpness spreads weight across more positions.' : '.');
       nextBtn.disabled = step === last;
     }
 
@@ -100,4 +100,60 @@
     resetBtn.addEventListener('click', function () { step = 0; render(); });
     render();
   }());
+}());
+
+// A three-token alignment with one adjustable logit per selected row.
+(function () {
+  const get = id => document.getElementById(id);
+  const slider = get('boost');
+  if (!slider || !window.AttentionKit) return;
+  const source = [...get('sources').children];
+  const target = [...get('targets').children];
+  const matches = [0, 2, 1];
+  const reasons = [
+    'The article stays first. The noun also matters because Spanish articles agree with their nouns.',
+    'The decoder needs the noun next. Follow the crossing line back to the third English word.',
+    'The adjective follows the noun here. The decoder returns to the second English word.'
+  ];
+  let step = 1;
+  function draw() {
+    const best = matches[step];
+    const weights = window.AttentionKit.softmax(source.map((_, i) => i === best ? +slider.value : 0));
+    const word = source[best].textContent;
+    get('phase').textContent = 'Decoder step ' + (step + 1) + ' of 3';
+    get('focus-title').textContent = word + ' → ' + target[step].textContent;
+    get('reason').textContent = reasons[step];
+    get('score').textContent = Number(slider.value).toFixed(1);
+    get('links').replaceChildren();
+    get('mixture').replaceChildren();
+    const mass = Math.exp(Number(slider.value)).toFixed(2);
+    get("calculation").textContent = "e^" + Number(slider.value).toFixed(1) + " ≈ " + mass + " · Weight ≈ " + mass + " ÷ (" + mass + " + 1 + 1)";
+    // Ghost curves show the reference order. Solid curves show the active distribution.
+    function curve(i, j, color, width) {
+      const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      const x = 50 + i * 100, y = 50 + j * 100;
+      path.setAttribute('d', 'M' + x + ' 0 C' + x + ' 38 ' + y + ' 32 ' + y + ' 70');
+      path.setAttribute('fill', 'none');
+      path.setAttribute('stroke', color);
+      path.setAttribute('stroke-width', width);
+      get('links').append(path);
+    }
+    matches.forEach((i,j) => {
+      target[j].setAttribute('aria-pressed', String(j === step));
+      if (j !== step) curve(i,j,'#55728a',1);
+    });
+    weights.forEach((w,i) => {
+      const color = i === best ? '#7de7d7' : '#abc5e6';
+      source[i].classList.toggle('match', i === best);
+      curve(i,step,color,.6 + w * 6);
+      const part = document.createElement('span');
+      part.style.flex = String(w);
+      part.style.background = color;
+      get('mixture').append(part);
+    });
+    get('blend').textContent = weights.map((w,i) => source[i].textContent + ' ' + (100*w).toFixed(1) + '%').join(' · ');
+  }
+  target.forEach((button,i) => button.addEventListener('click', () => { step = i; draw(); }));
+  slider.addEventListener('input', draw);
+  draw();
 }());

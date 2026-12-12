@@ -15,6 +15,7 @@
 <script src="../../assets/js/lessons/web-blocks.js" defer></script>
   <link rel="stylesheet" href="../../assets/css/lesson-print.css" media="print" />
 <link rel="stylesheet" href="../../assets/css/creation-app.css">
+<link rel="stylesheet" href="../../assets/css/components/script-explainer.css">
 </head>
 <body class="web-course">
 <a class="skip-link" href="#main">Skip to lesson</a>
@@ -56,6 +57,7 @@
 <section class="web-hero">
 <p class="web-meta">Lesson 3 of the pathway · 55–75 minutes · You need the folder and the HTML from Lessons 1 and 2</p>
 <h1>Design with CSS</h1>
+<button type="button" data-code-hints>Code hints</button> <small class="syntax-guide">Hover or tap underlined code. Use ← → to explore and Enter to open a hint.</small>
 <p class="web-lead">HTML says what your page means. CSS says what it looks like. In this lesson you set spacing, type and color once, then let a grid arrange your project cards at any screen size.</p>
 <p>Work in <code>style.css</code>. Save, then refresh the browser after every change. If nothing happens, check that <code>index.html</code> still contains <code>&lt;link rel=&quot;stylesheet&quot; href=&quot;style.css&quot;&gt;</code> inside its <code>&lt;head&gt;</code>.</p>
 </section>
@@ -65,7 +67,7 @@
 <section class="web-section">
 <h2>A rule has three parts</h2>
 <p>Every CSS rule points at some elements and changes some of their properties.</p>
-<pre><code>h1 {              /* selector: which elements */
+<pre data-explain data-language="css"><code>h1 {              /* selector: which elements */
   color: #14243d; /* property: value; */
   margin-bottom: 8px;
 }</code></pre>
@@ -84,7 +86,7 @@
 </div>
 <h3>When two rules disagree</h3>
 <p>Sometimes the browser ignores a rule you wrote. It is rarely broken; usually another rule won because the browser scores selectors using a strict specificity algorithm: an id beats a class, because an id identifies a single unique entity on the page, whereas a class targets a reusable category, which in turn outweighs a generic element tag. When two rules score identically, the browser applies the later one in cascade order. Therefore, adding an id or an <code>!important</code> flag creates an artificial arms race; this means you should style with classes so that rules remain predictable and maintainable.</p>
-<pre><code>p        { color: gray; }   /* score: element */
+<pre data-explain data-language="css"><code>p        { color: gray; }   /* score: element */
 .intro   { color: navy; }   /* score: class — this one wins */</code></pre>
 <p class="web-callout"><strong>The rule to live by:</strong> style with classes. Reach for ids and long selector chains only when a class genuinely cannot do the job. Never use <code>!important</code> to win an argument you can win by deleting the rule that conflicts.</p>
 
@@ -111,14 +113,14 @@
 <section class="web-section">
 <h2>Every element is a box</h2>
 <p>Point at any element on your page and the browser is drawing four nested layers around it: the content, then <strong>padding</strong> inside the border, then the <strong>border</strong>, then <strong>margin</strong> as empty space outside it.</p>
-<pre><code>.card {
+<pre data-explain data-language="css"><code>.card {
   padding: 16px;                 /* space inside the border */
   border: 1px solid #c6d0df;     /* the line itself */
   margin-bottom: 16px;           /* space pushing other things away */
 }</code></pre>
 <p>The reason this difference matters is the box model calculation: under the historical default <code>box-sizing: content-box</code>, the browser calculates total rendered width as <code>width + padding-left + padding-right + border-left + border-right</code>. Therefore, setting a box to <code>width: 100%</code> while adding 16px padding causes the element to expand to <code>100% + 32px</code>, which pushes the container beyond the viewport and triggers horizontal scrolling. Adding <code>box-sizing: border-box</code> changes the calculation so that padding and borders are absorbed inside the declared width, which means a 300px box remains strictly 300px on screen.</p>
 <p>Add this one rule at the top of every stylesheet you ever write:</p>
-<pre><code>*, *::before, *::after { box-sizing: border-box; }</code></pre>
+<pre data-explain data-language="css"><code>*, *::before, *::after { box-sizing: border-box; }</code></pre>
 <p>Because this rule overrides the legacy calculation across all elements and pseudo-elements, the exact width you specify in your layout is the exact footprint the browser draws on the page.</p>
 
 <div class="web-lab wb-box-lab" id="box-model-lab">
@@ -158,7 +160,7 @@
 <section class="web-section">
 <h2>Design tokens: Spacing, colors &amp; dark mode themes</h2>
 <p>Beginner pages look untidy for one boring reason: the spacing is 13px here, 7px there, 22px somewhere else. Professional pages use one small set of numbers and colors everywhere. Store them once as <strong>custom properties (CSS variables)</strong>:</p>
-<pre><code>:root {
+<pre data-explain data-language="css"><code>:root {
   /* Spacing Scale */
   --space-sm: 8px;
   --space: 16px;
@@ -209,7 +211,7 @@ a { color: var(--accent); }</code></pre>
 <section class="web-section">
 <h2>Type people can actually read</h2>
 <p>Three settings do most of the work: size, line height, and line length.</p>
-<pre><code>body {
+<pre data-explain data-language="css"><code>body {
   font-family: system-ui, Arial, sans-serif;
   font-size: 18px;
   line-height: 1.6;      /* 1.6 × the font size */
@@ -247,7 +249,7 @@ p { max-width: 65ch; }   /* about 65 characters per line */</code></pre>
 </ol>
 <p>Also: never use color as the only signal. If your "sold out" cards are just red, a reader who cannot distinguish red from green learns nothing. Add a word, an icon, or a border as well.</p>
 <p>Finally, make focus visible. Keyboard users need to see where they are:</p>
-<pre><code>:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }</code></pre>
+<pre data-explain data-language="css"><code>:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }</code></pre>
 <div class="web-figure-pair">
   <figure data-zoomable data-lightbox-group="web-css" class="web-figure" data-full="https://commons.wikimedia.org/wiki/Special:FilePath/Munsell_1900_color_sphere.png?width=1600">
     <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Munsell_1900_color_sphere.png?width=600" alt="Albert Henry Munsell's 1900 color sphere showing hue, value, and chroma coordinates" loading="lazy" width="600" height="450">
@@ -271,7 +273,7 @@ p { max-width: 65ch; }   /* about 65 characters per line */</code></pre>
 <section class="web-section">
 <h2>Flexbox: a row of things</h2>
 <p>Flexbox lays items out along a single flexible dimension (the main axis) and distributes remaining space among them. This means items adjust based on their intrinsic content sizes, and wrapping creates independent, uncoordinated lines. Therefore, Flexbox is the ideal tool for a navigation bar, a row of buttons, or a header with a title on the left and links on the right.</p>
-<pre><code>.site-nav {
+<pre data-explain data-language="css"><code>.site-nav {
   display: flex;             /* children become a row */
   gap: var(--space);         /* space between them */
   align-items: center;       /* line them up vertically */
@@ -295,7 +297,7 @@ p { max-width: 65ch; }   /* about 65 characters per line */</code></pre>
 <section class="web-section">
 <h2>Grid: a layout of cards</h2>
 <p>Flexbox arranges one line. Grid arranges rows <em>and</em> columns at the same time into a cohesive two-dimensional coordinate system. Because Grid tracks intersect across the entire container, cards in row two strictly align with cards in row one, even when their internal text heights vary. Three properties do it:</p>
-<pre><code>.cards {
+<pre data-explain data-language="css"><code>.cards {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--space);
@@ -331,7 +333,7 @@ p { max-width: 65ch; }   /* about 65 characters per line */</code></pre>
 </div>
 
 <p><strong>The rule this produces:</strong></p>
-<pre id="css-generated"></pre>
+<pre data-explain data-language="css" data-code-live id="css-generated"></pre>
 <p id="css-feedback" class="web-feedback" aria-live="polite"></p>
 </div>
 
@@ -347,7 +349,7 @@ p { max-width: 65ch; }   /* about 65 characters per line */</code></pre>
 <li><strong>Prefer fluid values.</strong> <code>width: 100%</code>, <code>max-width: 1100px</code> and <code>1fr</code> adapt on their own. <code>width: 960px</code> cannot.</li>
 <li><strong>Let content set the breakpoint.</strong> Drag your browser window narrower until the layout actually looks bad. That width is where you add a media query — not 768px because someone said so.</li>
 </ul>
-<pre><code>.page { width: 100%; max-width: 1100px; margin: 0 auto; }
+<pre data-explain data-language="css"><code>.page { width: 100%; max-width: 1100px; margin: 0 auto; }
 
 @media (max-width: 700px) {
   .cards { grid-template-columns: 1fr; }
@@ -381,7 +383,7 @@ p { max-width: 65ch; }   /* about 65 characters per line */</code></pre>
 
 <h3>1. Card Hover Lift</h3>
 <p>Give your project cards a subtle physical sensation when the mouse moves over them:</p>
-<pre><code>.card {
+<pre data-explain data-language="css"><code>.card {
   transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
@@ -391,7 +393,7 @@ p { max-width: 65ch; }   /* about 65 characters per line */</code></pre>
 }</code></pre>
 
 <h3>2. Smooth Scrolling &amp; Tactile Buttons</h3>
-<pre><code>/* Smoothly glide to anchor links like #projects or #contact */
+<pre data-explain data-language="css"><code>/* Smoothly glide to anchor links like #projects or #contact */
 html {
   scroll-behavior: smooth;
 }
@@ -405,7 +407,7 @@ button:active, .web-button:active {
 <section class="web-section">
 <h2>Your starting stylesheet</h2>
 <p>This is a complete, working <code>style.css</code>. Replace the placeholder file from Lesson 1 with it, then customize the design tokens in <code>:root</code> first — those variables control the feel of the whole site.</p>
-<pre><code>/* ---------------------------------------------------------
+<pre data-explain data-language="css"><code>/* ---------------------------------------------------------
    style.css — Starting stylesheet with Design Tokens & Themes
    --------------------------------------------------------- */
 
@@ -548,4 +550,5 @@ a:hover { color: var(--accent-hover); }
 <script src="../../assets/js/photo-lightbox.js"></script>
 <script src="../../assets/js/nav-mobile.js"></script>
 <script src="../../assets/js/creation-app.js"></script>
+<script src="../../assets/js/script-explainer.js"></script>
 </body></html>

@@ -955,7 +955,7 @@
     /* OSeditor only exists on the local dev server; never offer it on the published site. */
     var isLocalDev = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(window.location.hostname);
     settingsContainer.innerHTML =
-      '<button type="button" class="nav-settings-toggle" aria-expanded="false" aria-haspopup="dialog" aria-controls="' + panelId + '">' +
+      '<button type="button" class="nav-settings-toggle" aria-label="Settings" aria-expanded="false" aria-haspopup="dialog" aria-controls="' + panelId + '">' +
         ICON_SETTINGS +
         '<span>Settings</span>' +
         '<span class="nav-settings-status" aria-hidden="true"></span>' +
@@ -1599,6 +1599,26 @@
     script.dataset.classroomosCanvasBg = "true";
     document.head.appendChild(script);
   }
+
+  // Keep the original buttons and their listeners when moving shortcuts.
+  var narrowHeader = window.matchMedia("(max-width: 560px)");
+  var shortcuts = [musicContainer, whiteboardContainer].filter(Boolean);
+  var slots = shortcuts.map(function (tool) {
+    var slot = document.createComment("header shortcut");
+    tool.before(slot);
+    tool.addEventListener("click", function () {
+      if (nav.contains(tool)) closeNav();
+    });
+    return slot;
+  });
+  function placeShortcuts() {
+    shortcuts.forEach(function (tool, i) {
+      if (narrowHeader.matches) nav.appendChild(tool);
+      else slots[i].after(tool);
+    });
+  }
+  placeShortcuts();
+  narrowHeader.addEventListener("change", placeShortcuts);
 
   function openNav() {
     nav.classList.add("is-open");

@@ -562,3 +562,30 @@ test('a surface keeps its formula settings through save and open', () => {
   assert.equal('formula' in sh[1], false);
   assert.deepEqual(sh[2].formula, { expr: 'x', axis: 'x', pin: 'all', amount: 20 });
 });
+
+import { outputSlice, followPlan } from '../assets/js/lessons/projection-mapper/outputs.mjs';
+
+test('paired 1080p slices align across 192 shared pixels, single mode bypasses blending', () => {
+  const {rig} = sanitizeShow({format:'stage-mapper',rig:{dual:true}});
+  const a = outputSlice(3648,1080,rig,0), b = outputSlice(3648,1080,rig,1);
+  assert.equal(a.width,1920);
+  near((a.scale-b.origin)*3648,192);
+  near(b.origin+b.scale,1);
+  near(a.seam,.1);
+  const single = outputSlice(1920,1080,{...rig,dual:false},0);
+  assert.equal(single.seam,0);
+  assert.equal(single.scale,1);
+});
+
+test('saved output corrections and cue holds round trip with manual defaults', () => {
+  const show = sanitizeShow({format:'stage-mapper',rig:{dual:true,x:6,y:-3,gamma:2.4},cues:[{fade:2,hold:3},{},{hold:0},{}]});
+  const {rig,cues} = sanitizeShow(JSON.parse(JSON.stringify(show)));
+  assert.deepEqual(rig,show.rig);
+  const b = outputSlice(3648,1080,rig,1);
+  near(b.origin*3648,1722);
+  near(b.y*1080,-3);
+  assert.equal(followPlan(cues,0,10).due,15);
+  assert.equal(followPlan(cues,1,15),null);
+  assert.equal(followPlan(cues,2,15).due,17);
+  assert.equal(followPlan(cues,3,17),null);
+});

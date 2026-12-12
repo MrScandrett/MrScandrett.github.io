@@ -1,57 +1,124 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Sliding Puzzle</title>
-<link rel="stylesheet" href="style.css" />
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sliding Puzzle</title>
+  <link rel="stylesheet" href="style.css" />
 </head>
 <body>
   <div class="wrap">
-    <h1>🔢 Sliding Puzzle</h1>
-    <p class="subtitle">Slide the tiles into order, 1, 2, 3 … with the gap in the bottom-right corner. Click a tile next to the gap, or use the arrow keys.</p>
+    <header class="hero">
+      <div class="hero-title">
+        <svg class="hero-emblem" viewBox="0 0 36 36" width="32" height="32" aria-hidden="true">
+          <rect x="2" y="2" width="32" height="32" rx="6" fill="#2b1b12" stroke="#d9a452" stroke-width="1.6" />
+          <rect x="5.5" y="5.5" width="11" height="11" rx="2.5" fill="#f3e6ce" />
+          <rect x="19.5" y="5.5" width="11" height="11" rx="2.5" fill="#c7e4d3" />
+          <rect x="5.5" y="19.5" width="11" height="11" rx="2.5" fill="#e6d3b2" />
+          <path d="M25 22.5 L27.5 25 L25 27.5 L22.5 25 Z" fill="none" stroke="#d9a452" stroke-width="1.4" opacity="0.7" />
+        </svg>
+        <h1>Sliding Puzzle</h1>
+      </div>
+      <p class="subtitle">Slide tiles into order with the gap in the bottom-right corner — click a tile next to the gap or use the arrow keys.</p>
+    </header>
 
-    <div class="layout">
+    <main class="layout">
       <section class="play" aria-label="Puzzle">
-        <div class="tiles" id="board" aria-label="Puzzle tiles"></div>
+        <div class="board-frame" id="boardFrame">
+          <div class="board-tray" id="board" role="group" aria-label="Puzzle board">
+            <div class="tray-wells" id="trayWells" aria-hidden="true"></div>
+            <div class="tiles-layer" id="tilesLayer"></div>
+          </div>
+        </div>
         <p class="status" id="status" aria-live="polite"></p>
       </section>
 
       <aside class="side">
-        <div class="card">
-          <label class="field"><span>Puzzle</span>
-            <select id="size">
-              <option value="3" selected>8-puzzle (3 × 3)</option>
-              <option value="4">15-puzzle (4 × 4)</option>
-            </select>
-          </label>
+        <section class="card" aria-label="Puzzle controls">
+          <div class="card-head">
+            <span class="field-label" id="sizeLabel">Puzzle Size</span>
+            <div class="size-toggle" role="group" aria-labelledby="sizeLabel">
+              <button type="button" class="seg-btn" data-size="3" aria-pressed="true">3 &times; 3 <span class="seg-sub">8-puzzle</span></button>
+              <button type="button" class="seg-btn" data-size="4" aria-pressed="false">4 &times; 4 <span class="seg-sub">15-puzzle</span></button>
+            </div>
+          </div>
+
           <div class="stats">
-            <div><span class="stat-label">Your moves</span><strong id="moves">0</strong></div>
-            <div><span class="stat-label">Tiles out of place</span><strong id="misplaced">0</strong></div>
+            <div class="stat-box">
+              <span class="stat-label">Your moves</span>
+              <strong id="moves">0</strong>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">Out of place</span>
+              <strong id="misplaced">0</strong>
+            </div>
           </div>
+
+          <div class="progress-wrap">
+            <div class="progress-head">
+              <span class="progress-label">Tiles home</span>
+              <span class="progress-count" id="homeCount">0 / 8</span>
+            </div>
+            <div class="progress-track" aria-hidden="true">
+              <div class="progress-fill" id="progressFill"></div>
+            </div>
+          </div>
+
           <div class="buttons">
-            <button type="button" id="shuffleBtn">🔀 New shuffle</button>
+            <button type="button" id="shuffleBtn" class="btn">
+              <svg class="btn-icon" viewBox="0 0 18 18" width="16" height="16" aria-hidden="true">
+                <path d="M2 5h3.2c1.2 0 2.1.6 2.8 1.6l2 3c.7 1 1.6 1.6 2.8 1.6H16m0 0l-2.2-2.2M16 11.2l-2.2 2.2M2 12.8h3.2c1.1 0 2-.5 2.7-1.4M16 5h-3.2c-1.1 0-2 .5-2.7 1.4M16 5l-2.2-2.2M16 5l-2.2 2.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+              <span>New shuffle</span>
+            </button>
           </div>
-        </div>
-        <div class="card">
-          <h2>Watch A* search solve it</h2>
+        </section>
+
+        <section class="card" aria-label="A-star solver">
+          <div class="card-title-row">
+            <h2>Watch A* search solve it</h2>
+            <span class="badge">Optimal</span>
+          </div>
           <p class="small">A* tries the most promising positions first. For each position it adds the moves made so far to an estimate of the moves left: how far every tile is from home. It finds the <strong>shortest</strong> solution.</p>
-          <div class="buttons"><button type="button" id="solveBtn" class="primary">▶ Solve with A*</button></div>
-          <p class="small" id="searchReport"></p>
-        </div>
-        <div class="card">
-          <h2>Sam Loyd's $1,000 puzzle</h2>
+          <div class="buttons">
+            <button type="button" id="solveBtn" class="btn primary">
+              <svg class="btn-icon" id="solveIconPlay" viewBox="0 0 18 18" width="15" height="15" aria-hidden="true">
+                <path d="M4.5 3.3 L14.5 9 L4.5 14.7 Z" fill="currentColor" />
+              </svg>
+              <svg class="btn-icon" id="solveIconStop" viewBox="0 0 18 18" width="15" height="15" aria-hidden="true" hidden>
+                <rect x="4" y="4" width="10" height="10" rx="1.5" fill="currentColor" />
+              </svg>
+              <span id="solveBtnLabel">Solve with A*</span>
+            </button>
+          </div>
+          <p class="search-report" id="searchReport" aria-live="polite"></p>
+        </section>
+
+        <section class="card" aria-label="Sam Loyd's puzzle">
+          <div class="card-title-row">
+            <h2>Sam Loyd's $1,000 puzzle</h2>
+            <span class="badge badge-antique">1880s</span>
+          </div>
           <p class="small">In the 1880s the puzzle maker Sam Loyd offered $1,000 to anyone who could fix a 15-puzzle with only the 14 and 15 swapped. Nobody ever collected.</p>
-          <div class="buttons"><button type="button" id="loydBtn">Try Loyd's puzzle</button></div>
-        </div>
+          <div class="buttons">
+            <button type="button" id="loydBtn" class="btn">
+              <svg class="btn-icon" viewBox="0 0 18 18" width="16" height="16" aria-hidden="true">
+                <path d="M3 6.5h12m0 0l-2.6-2.5M15 6.5l-2.6 2.5M15 11.5H3m0 0l2.6-2.5M3 11.5l2.6 2.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+              <span>Try Loyd's puzzle</span>
+            </button>
+          </div>
+        </section>
       </aside>
-    </div>
+    </main>
 
     <details class="about">
       <summary>About the puzzle</summary>
-      <p>The 15-puzzle swept America in 1880. It was invented by Noyes Chapman, a postmaster in New York, though Sam Loyd later claimed it as his own.</p>
-      <p>In 1879 William Johnson and William Story proved that exactly half of all arrangements can never be solved. Count the pairs of tiles that are in the wrong order: every slide changes that count in a predictable way, so swapping just two tiles can never be undone. That is why Loyd's prize was safe.</p>
-      <p>The 8-puzzle has 181,440 reachable arrangements, and none needs more than 31 moves. A* is the same search used for route finding in maps and games.</p>
+      <div class="about-body">
+        <p>The 15-puzzle swept America in 1880. It was invented by Noyes Chapman, a postmaster in New York, though Sam Loyd later claimed it as his own.</p>
+        <p>In 1879 William Johnson and William Story proved that exactly half of all arrangements can never be solved. Count the pairs of tiles that are in the wrong order: every slide changes that count in a predictable way, so swapping just two tiles can never be undone. That is why Loyd's prize was safe.</p>
+        <p>The 8-puzzle has 181,440 reachable arrangements, and none needs more than 31 moves. A* is the same search used for route finding in maps and games.</p>
+      </div>
     </details>
   </div>
 

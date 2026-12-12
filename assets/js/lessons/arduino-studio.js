@@ -253,7 +253,7 @@
       var x = 20 + Math.max(s.getHeightWidth().width, l.getHeightWidth().width) + 60, fy = 20;
       p.functions.forEach(function (f) { var b = hat('ard_function', f.body, x, fy, { NAME: f.name }); fy += b.getHeightWidth().height + gap; });
       $('ast-name').value = p.name || 'My sketch';
-      ws.scroll(10, 10);
+      requestAnimationFrame(() => ws.zoomToFit());
     } finally { quiet = false; }
     changed();
   }

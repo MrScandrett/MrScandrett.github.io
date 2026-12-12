@@ -59,3 +59,104 @@
     }
   } catch (e) { /* Ignore unavailable or outdated drafts. */ }
 })();
+
+// Keep the editor and game mounted when switching panes at every screen size.
+(function () {
+  var studio = document.getElementById('lab');
+  var panes = studio.querySelectorAll('[data-pane]');
+  function showPane(name) {
+    studio.dataset.active = name;
+    panes.forEach(function (button) {
+      button.setAttribute('aria-pressed', String(button.dataset.pane === name));
+    });
+  }
+  panes.forEach(function (button) {
+    button.addEventListener('click', function () { showPane(button.dataset.pane); });
+  });
+  function showResult() {
+    var failed = document.getElementById('lab-status').classList.contains('bad');
+    showPane(failed ? 'design' : 'play');
+    if (!failed) studio.querySelector('.studio-preview').scrollTop = 0;
+  }
+  document.getElementById('lab-run').addEventListener('click', showResult);
+  document.getElementById('lab-reset').addEventListener('click', showResult);
+  document.getElementById('lab-preset').addEventListener('change', showResult);
+  document.getElementById('lab-download').addEventListener('click', function () {
+    showPane('design');
+  });
+})();
+
+(() => {
+  const preset = document.getElementById('lab-preset');
+  const requested = new URLSearchParams(location.search).get('expedition');
+  // Open a lesson link without saving over the student's existing draft.
+  if (Object.hasOwn(expeditionTemplates, requested)) {
+    preset.value = requested;
+    document.getElementById('lab-config').value = JSON.stringify(expeditionTemplates[requested].config, null, 2);
+    document.getElementById('lab-run').click();
+  }
+  const example = document.getElementById('flight-example');
+  const dialog = document.getElementById('flight-window');
+  function update() { example.hidden = preset.value !== 'earhart'; }
+  preset.addEventListener('change', update);
+  update();
+  document.getElementById('fly-example').onclick = () => {
+    const frame = document.createElement('iframe');
+    frame.title = 'Amelia Earhart · World flight';
+    frame.src = '../../humanities/pioneers/amelia-earhart.html#flight';
+    frame.onload = () => {
+      const doc = frame.contentDocument;
+      const style = doc.createElement('style');
+      style.textContent = 'body > :not(#main), #main > :not(#flight){display:none!important} #main{margin:0;padding:0;max-width:none}';
+      doc.head.append(style);
+      frame.contentWindow.scrollTo(0, 0);
+    };
+    dialog.append(frame);
+    dialog.showModal();
+  };
+  dialog.onclose = () => dialog.querySelector('iframe')?.remove();
+})();
+
+// Adventure tickets, and studio chrome that takes on the running game's look.
+(() => {
+  const studio = document.getElementById('lab');
+  const select = document.getElementById('lab-preset');
+  const host = document.getElementById('lab-game');
+  if (typeof TRAIL_PRESETS !== 'object') return;
+  const icons = { oregon: '🐂', gold: '⛏️', corps: '🛶', zambezi: '🚢', earhart: '✈️', mars: '🚀', silk: '🐪', sub: '🫧' };
+  const picker = document.createElement('div');
+  picker.className = 'trail-picker';
+  picker.setAttribute('role', 'group');
+  picker.setAttribute('aria-label', 'Choose an adventure');
+  Array.from(select.options).forEach(option => {
+    const config = TRAIL_PRESETS[option.value].config;
+    const card = document.createElement('button');
+    card.type = 'button';
+    card.dataset.preset = option.value;
+    card.dataset.look = config.look || option.value;
+    const icon = document.createElement('span');
+    icon.setAttribute('aria-hidden', 'true');
+    icon.textContent = icons[card.dataset.look] || '🧭';
+    const name = document.createElement('b');
+    name.textContent = config.title;
+    const era = document.createElement('small');
+    era.textContent = config.era || '';
+    card.append(icon, name, era);
+    card.onclick = () => {
+      select.value = option.value;
+      select.dispatchEvent(new Event('change'));
+    };
+    picker.append(card);
+  });
+  studio.querySelector('.studio-toolbar').prepend(picker);
+  studio.classList.add('has-picker');
+
+  function sync() {
+    picker.querySelectorAll('button').forEach(card => card.setAttribute('aria-pressed', String(card.dataset.preset === select.value)));
+    const game = host.querySelector('.tr');
+    if (game) studio.dataset.look = game.dataset.look;
+  }
+  select.addEventListener('change', sync);
+  new MutationObserver(sync).observe(host, { childList: true });
+  sync();
+})();

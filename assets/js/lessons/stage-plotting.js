@@ -39,6 +39,10 @@
       v.meta&&typeof v.meta==='object'&&['production','student','scene','revision'].every(k=>typeof v.meta[k]==='string'&&v.meta[k].length<=20000)&&typeof v.notes==='string'&&v.notes.length<=20000&&
       Number.isInteger(v.nextId)&&v.nextId>0&&Array.isArray(v.items)&&v.items.length<=200&&new Set(v.items.map(i=>i.id)).size===v.items.length&&
       (!v.models || Object.values(v.models).every(m=>m && ['obj','stl'].includes(m.format) && typeof m.data==='string')) &&
+      (v.scenes===undefined || (Array.isArray(v.scenes) && v.scenes.length<=50 &&
+        v.scenes.every(scene=>scene && typeof scene.name==='string' && scene.name.length<=20000 &&
+          valid({...v, scenes:undefined, items:scene.items, width:scene.width, depth:scene.depth,
+            unit:scene.unit, grid:scene.grid, notes:scene.notes})))) &&
       v.items.every(i=>Number.isInteger(i.id)&&i.id>0&&i.id<v.nextId&&(!i.model || Object.hasOwn(v.models||{},i.model))&&Object.hasOwn(types,i.type)&&typeof i.label==='string'&&i.label.length<=100&&typeof i.notes==='string'&&i.notes.length<=20000&&
         finite(i.x,-300*factor,600*factor)&&finite(i.y,-300*factor,600*factor)&&finite(i.w,.1*factor,300*factor)&&finite(i.d,.1*factor,300*factor)&&finite(i.angle,0,359));
   }
@@ -50,6 +54,7 @@
   };
   function save(message) {
     try {localStorage.setItem(KEY,snapshot());$('save-status').textContent=message||'Plan saved on this browser and device. Download a backup before moving computers or clearing browser data.';}catch{$('save-status').textContent='This browser cannot save your plan. Download a backup before leaving.';}
+    renderScenes();
     $('layout-review').textContent='';
     if(!$('print-plot').hidden)buildPrint();
   }
@@ -57,7 +62,7 @@
     if(before!==snapshot()){undo.push(before);if(undo.length>60)undo.shift();redo=[];} updateHistory();save();
   }
   function updateHistory() {$('undo').disabled=!undo.length;$('redo').disabled=!redo.length;}
-  function change(fn) {const before=snapshot();fn();if(state.models)for(const key of Object.keys(state.models))if(!state.items.some(i=>i.model===key))delete state.models[key];history(before);render();}
+  function change(fn) {const before=snapshot();fn();if(state.models)for(const key of Object.keys(state.models))if(!state.items.some(i=>i.model===key) && !state.scenes?.some(scene=>scene.items.some(i=>i.model===key)))delete state.models[key];history(before);render();}
   // From the Script Reader (via the Show binder): notes and cues join the plan's production
   // notes with their page and quote, so the plot says which moment each placement serves.
   window.acceptScriptItem = item => {
@@ -127,7 +132,69 @@
     if(redraw)renderMap();
     else document.querySelectorAll('#stage-map [data-item]').forEach(g=>g.classList.toggle('selected',Number(g.dataset.item)===selected));
   }
+  const baseline = () => state.scenes?.[state.compare ?? 0];
+  $('capture-scene').onclick = () => change(() => {
+    const scenes = state.scenes ||= [];
+    const {width, depth, unit, grid, venue, notes, items} = state;
+    const name = state.meta.scene.trim() || 'Scene ' + (scenes.length + 1);
+    scenes.push({name, width, depth, unit, grid, venue, notes, items:structuredClone(items)});
+    state.compare = scenes.length - 1;
+  });
+  $('scene-list').onchange = e => {
+    state.compare = Number(e.target.value);
+    renderScenes();
+    save();
+  };
+  $('recall-scene').onclick = () => {
+    if (!baseline() || !confirm('Replace the working layout and production notes with this scene? You can undo this.')) return;
+    change(() => {
+      const {name, width, depth, unit, grid, venue, notes, items} = structuredClone(baseline());
+      Object.assign(state, {width, depth, unit, grid, venue, notes, items});
+      state.meta.scene = name;
+      selected = null;
+    });
+  };
+  $('delete-scene').onclick = () => {
+    if (!baseline() || !confirm('Delete this saved scene? The working layout stays.')) return;
+    change(() => {
+      state.scenes.splice(state.compare ?? 0, 1);
+      state.compare = Math.max(0, state.scenes.length - 1);
+    });
+  };
+  function shifts() {
+    const from = baseline();
+    if (!from) return [];
+    const lines = [];
+    const position = (i,unit) => 'X ' + fmt(i.x) + ', Y ' + fmt(i.y) + ' ' + unit + ', ' + i.angle + '°';
+    const note = i => i.notes ? ' · ' + i.notes : '';
+    const previous = new Map(from.items.map(i => [i.id,i]));
+    const factor = from.unit === state.unit ? 1 : state.unit === 'm' ? .3048 : 1/.3048;
+    if (num(from.width*factor)!==state.width || num(from.depth*factor)!==state.depth)
+      lines.push('Stage dimensions changed. Verify marks before rehearsal.');
+    for (const i of state.items) {
+      const old = previous.get(i.id);
+      previous.delete(i.id);
+      if (!old) lines.push('Bring on ' + i.label + ' → ' + position(i,state.unit) + note(i));
+      else {
+        if (old.angle!==i.angle || ['x','y'].some(k=>num(old[k]*factor)!==i[k]))
+          lines.push('Move ' + i.label + ' · ' + position(old,from.unit) + ' → ' + position(i,state.unit) + note(i));
+        if (['w','d'].some(k=>num(old[k]*factor)!==i[k]))
+          lines.push('Resize ' + i.label + ' → ' + fmt(i.w) + ' × ' + fmt(i.d) + ' ' + state.unit + note(i));
+      }
+    }
+    for (const i of previous.values()) lines.unshift('Strike ' + i.label + ' from ' + position(i,from.unit) + note(i));
+    return lines.length ? lines : ['No scenery changes.'];
+  }
+  function renderScenes() {
+    const scenes = state.scenes || [];
+    $('scene-list').replaceChildren(...scenes.map((s,i)=>new Option((i+1)+' · '+s.name,i)));
+    $('scene-list').value = String(state.compare ?? 0);
+    $('capture-scene').disabled = scenes.length >= 50;
+    $('recall-scene').disabled = $('delete-scene').disabled = $('scene-list').disabled = !scenes.length;
+    $('shift-list').replaceChildren(...shifts().map(line=>n('li',line)));
+  }
   function render(){
+    renderScenes();
     ['production','student','scene','revision'].forEach(f=>$(f).value=state.meta[f]);$('notes').value=state.notes;
     for(const id of ['stage-width','stage-depth']) { $(id).min=state.unit==='ft'?1:.3048; $(id).max=state.unit==='ft'?300:91.44; }
     $('stage-width').value=state.width;$('stage-depth').value=state.depth;$('units').value=state.unit;$('snap').checked=state.snap;
@@ -307,6 +374,11 @@
   function buildPrint(){
     const root=$('print-plot');root.replaceChildren(n('h2',state.meta.production||'Stage plot'));
     const meta=n('div',undefined,'print-meta');[['student','Student / team'],['scene','Scene / song'],['revision','Class / revision / date']].forEach(([f,l])=>{const e=n('span');e.append(n('strong',l+': '),n('span',state.meta[f]||'________________'));meta.append(e);});root.append(meta,map());
+    if (baseline()) {
+      const list = n('ol');
+      list.append(...shifts().map(line=>n('li',line)));
+      root.append(n('h3','Crew shifts from '+baseline().name),list);
+    }
     const inventory=n('div',undefined,'print-inventory');inventory.append(n('h3',`${state.meta.production||'Stage plot'} — item list`),n('p',`Scene: ${state.meta.scene||'________'} • Stage: ${fmt(state.width)} × ${fmt(state.depth)} ${state.unit}. X: from stage-right edge. Y: upstage from downstage edge. Positions refer to item centers.`));
     const table=n('table'),head=n('thead'),row=n('tr');['# / Item','Type','Width × depth','Center X / Y','Rotation','Notes / cue ID'].forEach(t=>{const th=n('th',t);th.scope='col';row.append(th);});head.append(row);table.append(head);const body=n('tbody');
     state.items.forEach((i,k)=>{const tr=n('tr');[`${k+1}. ${i.label}`,types[i.type].label,`${fmt(i.w)} × ${fmt(i.d)} ${state.unit}`,`${fmt(i.x)} / ${fmt(i.y)} ${state.unit}`,`${i.angle}°`,i.notes].forEach(v=>tr.append(n('td',v)));body.append(tr);});if(!state.items.length){const tr=n('tr'),td=n('td','No items plotted. Use this blank stage grid to sketch a layout.');td.colSpan=6;tr.append(td);body.append(tr);}table.append(body);inventory.append(table,n('h3','Production notes / rehearsal revisions'),n('div',state.notes||'\u00a0','print-notes'),n('p','Planning drawing: verify measurements, routes, wing space, heights, and sightlines at the venue. Printed at fit-to-page size; use the scale bar and listed dimensions.'));root.append(inventory);

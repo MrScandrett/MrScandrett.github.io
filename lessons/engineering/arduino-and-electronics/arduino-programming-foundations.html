@@ -144,6 +144,7 @@
     }
     @media print { .apf-ide, .ll-panel, .ll-open-btn { display: none !important; } .apf-card { break-inside: avoid; box-shadow: none; } }
   </style>
+<link rel="stylesheet" href="../../../assets/css/components/script-explainer.css">
 </head>
 <body class="theme-liquid-woodland theme-steam">
   <a class="skip-link" href="#main-content">Skip to content</a>
@@ -164,6 +165,7 @@
             <div>
               <p class="apf-kicker">Engineering · Arduino · Programming</p>
               <h1 id="apf-title">Variables, <span>Functions &amp; Libraries</span></h1>
+<button type="button" data-code-hints>Code hints</button> <small class="syntax-guide">Hover or tap underlined code. Use ← → to explore and Enter to open a hint.</small>
               <p class="apf-lede">Blink hard-codes everything. Real sketches store readings in variables, turn repeated steps into functions you can call by name, and borrow other people's tested code with a single <code>#include</code> line instead of reinventing it.</p>
               <div class="apf-meta"><span>Grades 6–12</span><span>60 minutes</span><span>Builds on Arduino: The Robot Brain</span></div>
               <a class="apf-back" href="../../../steam-lessons.html#module-engineering">← Back to Engineering</a>
@@ -230,7 +232,7 @@
               <summary>The same sketch in C++ · uploading it to a real UNO</summary>
               <p>This is exactly what your blocks mean, written the way the Arduino IDE expects. Press <strong>Download .ino</strong>, open it in the Arduino IDE (it will offer to put it in a folder of the same name), choose <strong>Board: Arduino Uno</strong> and the port, then press Upload. Wire the parts as listed at the top of the sketch. Servo sketches use the Servo library, which comes with the IDE.</p>
               <p>The simulator is a model: it runs your blocks hundreds of times a second rather than thousands, and its sensors are sliders. Test each sketch on the real board before trusting it.</p>
-              <pre class="apf-code ast-cpp" id="ast-code" tabindex="0" aria-label="C++ version of the sketch"></pre>
+              <pre data-explain data-language="arduino" data-code-live class="apf-code ast-cpp" id="ast-code" tabindex="0" aria-label="C++ version of the sketch"></pre>
             </details>
           </section>
 
@@ -276,7 +278,7 @@
                   <div><strong id="apf-raw">0</strong><span>analogRead(A0)</span></div>
                   <div><strong id="apf-mapped">0</strong><span>map() → 0–255</span></div>
                 </div>
-                <pre class="apf-code">lightLevel = analogRead(A0);
+                <pre data-explain data-language="arduino" data-code-live class="apf-code">lightLevel = analogRead(A0);
 brightness = <span class="f">map</span>(lightLevel, <span class="n">0</span>, <span class="n">1023</span>, <span class="n">0</span>, <span class="n">255</span>);
 analogWrite(<span class="n">9</span>, brightness);</pre>
               </div>
@@ -289,13 +291,13 @@ analogWrite(<span class="n">9</span>, brightness);</pre>
             <p class="apf-label">Reusable steps</p><h2>Writing your own function</h2>
             <p>A <strong>function</strong> packages a sequence of steps under one name. <code>scaleReading(raw)</code> takes a <strong>parameter</strong> (an input value named <code>raw</code>) and <strong>returns</strong> a result — so <code>loop()</code> can call it instead of repeating the math every time. Press run to trace which code actually executes when <code>loop()</code> calls the function.</p>
             <div class="apf-trace">
-              <div class="apf-trace-col" id="apf-col-loop"><h3>loop()</h3><pre class="apf-code"><span class="k">void</span> <span class="f">loop</span>() {
+              <div class="apf-trace-col" id="apf-col-loop"><h3>loop()</h3><pre data-explain data-language="arduino" data-code-live class="apf-code"><span class="k">void</span> <span class="f">loop</span>() {
   lightLevel = analogRead(A0);
   brightness =
     <span class="f">scaleReading</span>(lightLevel);
   analogWrite(<span class="n">9</span>, brightness);
 }</pre></div>
-              <div class="apf-trace-col" id="apf-col-func"><h3>scaleReading()</h3><pre class="apf-code"><span class="k">int</span> <span class="f">scaleReading</span>(<span class="k">int</span> raw) {
+              <div class="apf-trace-col" id="apf-col-func"><h3>scaleReading()</h3><pre data-explain data-language="arduino" data-code-live class="apf-code"><span class="k">int</span> <span class="f">scaleReading</span>(<span class="k">int</span> raw) {
   <span class="k">return</span> <span class="f">map</span>(raw,
     <span class="n">0</span>, <span class="n">1023</span>, <span class="n">0</span>, <span class="n">255</span>);
 }</pre></div>
@@ -346,7 +348,7 @@ analogWrite(<span class="n">9</span>, brightness);</pre>
               </div>
             </div>
             <p><strong>Starter sketch for this exact wiring:</strong> <code>state</code> remembers the current behavior, <code>enteredAt</code> remembers when it began, and <code>setMotors()</code> keeps the motor commands in one function. Your kit's shield may have different pins or a different driver; use its own wiring guide before adapting the sketch.</p>
-            <pre class="apf-code"><code>const byte BUMPER = 2, STBY = 4;
+            <pre data-explain data-language="arduino" data-code-live class="apf-code"><code>const byte BUMPER = 2, STBY = 4;
 const byte PWMA = 5, PWMB = 6;
 const byte AIN1 = 7, AIN2 = 8, BIN1 = 9, BIN2 = 10;
 enum State { DRIVE, BACK_UP, TURN };
@@ -522,5 +524,7 @@ void loop() {
 <script src="../../../assets/js/site-glossary.js" data-glossary-src="../../../data/electronics-glossary.json"></script>
 <script src="../../../assets/js/theme-registry.js"></script>
 <script src="../../../assets/js/nav-mobile.js"></script>
+<script src="../../../assets/js/script-explainer.js"></script>
+<script src="../../../assets/js/photo-lightbox.js"></script>
 </body>
 </html>

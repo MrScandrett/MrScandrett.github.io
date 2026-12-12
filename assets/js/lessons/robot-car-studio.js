@@ -241,7 +241,7 @@
       var first = chainState(p.steps);
       B.serialization.blocks.append({ type: 'car_start', x: 24, y: 24, deletable: false, inputs: first ? { DO: { block: first } } : {} }, ws);
       $('rcs-name').value = p.name || 'My program';
-      ws.scrollCenter();
+      requestAnimationFrame(() => ws.zoomToFit());
     } finally { quiet = false; }
     changed();
   }

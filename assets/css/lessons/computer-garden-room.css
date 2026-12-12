@@ -110,3 +110,159 @@ body{background:linear-gradient(90deg,#81502625,transparent 12% 88%,#81502625),l
 .grownups ul{padding-left:1.2em;margin:.4em 0}
 .grownups li{margin:.25em 0}
 @media print{.window,.trips,#trip-panel,.board nav,.board .row{display:none}.grownups{border:1px solid #999}}
+
+/* A running flower counter connects the window to the parts below. */
+.lede a {display:inline-block;font-weight:700;margin-left:.5em}
+.signal {
+  display:grid;grid-template-columns:1fr 1.35fr 1fr auto;gap:24px;align-items:center;
+  background:#173e38;color:#fffbe6;border:4px solid #936035;border-radius:14px;
+  box-shadow:0 4px #694626,inset 0 0 0 2px #fff4b928;
+  margin:0 0 24px;padding:14px 22px;font-size:1rem;
+}
+.signal>div {position:relative}
+.signal b {display:block;color:#ffe390;font-size:.8rem;text-transform:uppercase;letter-spacing:.1em}
+.signal>div:nth-child(-n+2)::after {content:'→';position:absolute;right:-16px;top:10%;font-size:1.45rem;color:#ffdb78}
+#flower-bed {display:flex;gap:7px;align-items:end;height:42px}
+#flower-bed i {width:17px;height:17px;border:2px dotted #add4bb;border-radius:50%;position:relative}
+#flower-bed i.bloom {border:0;background:linear-gradient(90deg,transparent 40%,#99df93 40% 60%,transparent 60%)}
+.bloom::before {content:'';position:absolute;left:4px;top:-11px;width:9px;height:9px;border-radius:50%;background:#754725;color:#ffd366;box-shadow:0 -6px,6px 0,0 6px,-6px 0}
+.bloom:nth-child(3n+2)::before {color:#ff9d88;top:-8px}
+.bloom:nth-child(3n)::before {color:#fffde3}
+@media(prefers-reduced-motion:no-preference){
+  .bloom {transform-origin:bottom;animation:open-bud .45s ease-out}
+  @keyframes open-bud {from{transform:scale(.15)}70%{transform:scale(1.15)}}
+}
+#parts {
+  margin:32px auto 18px;padding:clamp(16px,3vw,32px);color:#233f38;
+  background:repeating-linear-gradient(#52755c12 0 1px,transparent 1px 28px),#fff9e7;
+  border-radius:6px;box-shadow:0 4px #dfcdab,0 10px 18px #51311f55;
+}
+#parts h2 {font:800 clamp(1.65rem,3vw,2.3rem)/1.1 ui-rounded,"Trebuchet MS",sans-serif}
+.specimens {display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin:28px 0}
+.specimens article {position:relative;background:#fffefa;padding:10px;box-shadow:0 3px 9px #573a1c30;font-size:1rem}
+.specimens article::before {content:'';position:absolute;width:65px;height:20px;top:-9px;left:35%;background:#efcc6bab;transform:rotate(-5deg);pointer-events:none}
+.specimens article:nth-child(even)::before {background:#91cdbbbf;transform:rotate(5deg)}
+.specimens figure {margin:0}
+.specimens img {display:block;width:100%;height:auto;aspect-ratio:1.7;object-fit:contain;background:#f2efe6;cursor:zoom-in}
+.specimens strong {display:block;font-size:1.25rem;margin:8px 0 2px}
+.specimens small {display:block;margin-top:10px;font-size:.78rem;color:#495f56;overflow-wrap:anywhere}
+.hunt {padding:18px;background:#dcebdc;border:2px dashed #548370;border-radius:14px;margin-bottom:16px}
+.hunt .row {margin-top:12px}
+.hunt button:hover,#another {background:#185849;color:white}
+@media(max-width:950px){
+  .specimens {grid-template-columns:repeat(2,1fr)}
+  .signal {grid-template-columns:1fr 1.4fr 1fr;gap:10px 24px}
+  #flower-bed {grid-column:1/-1;justify-content:center}
+}
+@media(max-width:570px){
+  .specimens,.signal {grid-template-columns:1fr}
+  .signal b {display:inline-block;width:7rem}
+  .signal>div::after {display:none}
+  .signal {padding:14px;font-size:.92rem}
+  .lede a {margin:0}
+  #guesses {display:grid;grid-template-columns:1fr}
+}
+
+/* CD-ROM playroom */
+@media screen {
+body {
+  background:repeating-linear-gradient(90deg,#ffffff0b 0 30px,transparent 30px 60px),
+    radial-gradient(ellipse at top,#5984c8,#253365 80%) fixed;
+  font: bold 18px/1.28 "Trebuchet MS",Verdana,sans-serif;
+}
+main {max-width:1260px;padding:0 2vw}
+.playroom {
+  min-height:100svh;display:flex;flex-direction:column;justify-content:center;gap:16px;
+  padding:12px clamp(12px,2vw,30px) 18px;
+  background:repeating-linear-gradient(90deg,#fff3 0 3px,transparent 3px 38px,#ba662a16 38px 76px),
+    linear-gradient(#ffed9e,#ffbf66 67%,#a75031 67%,#f4af50 68%,#ae562b 69%,#8e412a);
+  box-shadow:0 0 0 5px #332453,0 0 0 9px #788eda,0 0 36px #151038;
+}
+.marquee {display:flex;align-items:center;gap:10px}
+.marquee h1 {
+  flex:1;text-align:center;font:1000 clamp(26px,3.1vw,42px)/1.1 "Arial Rounded MT Bold","Trebuchet MS",sans-serif;
+  letter-spacing:-.045em;color:#fffdea;transform:rotate(-2deg);
+  paint-order:stroke fill;-webkit-text-stroke:6px #422778;text-shadow:0 5px #422778,2px 7px #ab622c88;
+}
+.marquee em {color:#ffdf39;font-style:normal;white-space:nowrap}
+.marquee :is(a,button),.board button,.return,#trip-panel>button {
+  display:inline-grid;place-items:center;text-decoration:none;font:bold 16px/1.15 "Trebuchet MS",sans-serif;
+  border:2px solid #352361;color:white;background:linear-gradient(#ab92fa,#7150bf 48%,#533397 51%,#7753ce);
+  border-radius:22px;padding:7px 14px;min-height:44px;
+  box-shadow:inset 0 3px #fff9,0 4px #382665,1px 6px 3px #46231e66;
+  text-shadow:0 1px 2px #211338;
+}
+.playroom :is(button,a):hover {filter:brightness(1.12)}
+.marquee :is(button,a):active,.board button:active {transform:translateY(3px)}
+.game {margin:0;grid-template-columns:minmax(340px,34%) 1fr;gap:22px;align-items:stretch}
+.window {border:12px ridge #db8644;border-radius:18px;overflow:visible;box-shadow:0 6px 0 #733718,0 12px 9px #61331366}
+.window .yard {height:100%;min-height:clamp(320px,48svh,530px);border-radius:8px}
+.valance {height:24px;background:repeating-linear-gradient(90deg,#d43348,#fc6170 18px,#ffefc2 19px,#ffdf93 38px);border-bottom:3px solid #912a39}
+.board {padding:14px;display:flex;flex-direction:column;justify-content:space-evenly;gap:10px;
+  background:radial-gradient(ellipse at top,#428b71,#124543);border:9px ridge #d18a4b;border-radius:16px}
+.board nav {display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.board nav button {display:block;padding:5px 2px;white-space:nowrap}
+.board button[aria-pressed=true],.board #next {
+  background:linear-gradient(#fffeab,#ffdf40 47%,#ffaf17 50%,#ffcf32);
+  border-color:#6f390c;color:#422453;text-shadow:0 1px white;box-shadow:inset 0 3px white,0 4px #a04b1c;
+}
+.coach {display:flow-root}
+.board h2 {font-size:clamp(23px,2vw,31px);color:#ffe773;margin:6px 0;text-shadow:1px 2px #0d322f}
+.board .row {margin:0;gap:6px}
+.board .row button {padding:6px 9px}
+.board #msg {color:#fff291;margin:0;text-align:center;min-height:1.25em}
+.buddy {float:left;position:relative;width:76px;height:64px;margin:3px 14px 16px 2px;
+  border:3px solid #292140;border-radius:14px;background:linear-gradient(135deg,#fffde3,#d3bc98);
+  box-shadow:inset -5px -5px #a39280,0 5px #302547;transform:rotate(-7deg)}
+.buddy::before {content:'';position:absolute;inset:5px 7px 11px;background:linear-gradient(#0c3255,#237796);border:3px inset #807976;border-radius:9px}
+.buddy::after {content:'';position:absolute;width:23px;height:9px;left:23px;top:29px;border-radius:0 0 24px 24px;background:#ff8981;border:2px solid #192342;box-shadow:19px 15px 0 -4px #43ff58}
+.buddy i {position:absolute;top:15px;left:20px;width:8px;height:12px;background:white;border-radius:50%;box-shadow:22px 0 white}
+@media(prefers-reduced-motion:no-preference){
+  .buddy i {animation:blink 4s infinite}
+  .board:has(#msg:not(:empty)) .buddy {animation:cheer .5s ease-out}
+  @keyframes blink {0%,93%,98%,100%{transform:scaleY(1)}96%{transform:scaleY(.08)}}
+  @keyframes cheer {50%{transform:translateY(-10px) rotate(9deg)}}
+}
+.signal {margin:0;padding:6px 18px;background:#313775;border-color:#ffbd54}
+.stations {padding:0 8px 7px;background:linear-gradient(#884329,#cc793d);border:6px ridge #f8ae5c}
+.stations h2 {font-size:16px;color:#fff5c0;margin:3px;text-shadow:1px 2px #5d260e}
+.trips {padding:0 0 6px}
+.trips button {padding:0;min-height:102px;gap:3px}
+.trips .tag {border-color:#6a3416;padding:4px 8px;border-radius:12px;background:#fff4b7;color:#432551}
+.trips button:is(:hover,[aria-pressed=true]) .tag {background:#ffdb35;color:#342052}
+.game:not([hidden]) ~ .activity {display:none}
+.activity {text-align:center;background:#fff1ba;border:8px ridge #df8f44;border-radius:18px;padding:10px}
+.activity #trip-note {margin:4px}
+.activity .worktable {margin:8px auto;padding:8px}
+.return {float:right}
+@media(max-width:950px){
+  .marquee h1 em {display:block}
+  .trips .tag {font-size:14px;padding:4px}
+}
+@media(max-width:780px){
+  main {padding:0}
+  .marquee {flex-wrap:wrap;justify-content:center}
+  .marquee h1 {flex-basis:100%;order:-1}
+  .marquee h1 em {display:inline}
+  .marquee :is(a,button) {padding:5px 10px;font-size:14px}
+  .game {grid-template-columns:1fr;gap:12px}
+  .board {padding:9px;font-size:16px;gap:6px}
+  .board .row button,.board nav button {font-size:14px}
+  .board #msg:empty {display:none}
+  .window .yard {min-height:245px}
+  .signal {gap:6px 22px}
+  .return {float:none;margin-bottom:14px}
+  .keys button {padding:4px}
+}
+}
+.targets button.guide-ring {
+  outline:4px solid #fff585;
+  outline-offset:3px;
+  box-shadow:0 0 0 10px #572790;
+}
+@media screen and (min-width:781px) and (max-height:760px) {
+  .playroom {gap:13px;padding-block:8px 12px}
+  .window .yard {min-height:310px}
+  .board {padding:12px;gap:7px}
+  .marquee h1 {margin:6px 0}
+}

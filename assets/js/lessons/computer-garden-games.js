@@ -21,8 +21,36 @@
   let mode = 0;
 
   const allDone = () => scores.every(s => s === 3);
+  const chimes = get('chimes');
+  let audio;
+  function jingle(notes) {
+    if (chimes.getAttribute('aria-pressed') !== 'true' || !window.AudioContext) return;
+    try {
+      audio ??= new AudioContext();
+      if (audio.state === 'suspended') audio.resume().catch(() => {});
+      notes.forEach((hz, i) => {
+        const t = audio.currentTime + i * .105;
+        const bell = audio.createOscillator(), gain = audio.createGain();
+        bell.frequency.value = hz;
+        gain.gain.setValueAtTime(0, t);
+        gain.gain.linearRampToValueAtTime(.065, t + .012);
+        gain.gain.exponentialRampToValueAtTime(.0001, t + .38);
+        bell.connect(gain).connect(audio.destination);
+        bell.start(t);
+        bell.stop(t + .4);
+      });
+    } catch { /* Audio is optional on school devices. */ }
+  }
+  chimes.onclick = () => {
+    const on = chimes.getAttribute('aria-pressed') !== 'true';
+    chimes.setAttribute('aria-pressed', String(on));
+    chimes.textContent = on ? '♫ Jingles' : 'Jingles off';
+    if (on) jingle([523, 784]);
+  };
   function finishStep() {
     scores[mode]++;
+    jingle(allDone() ? [523,659,784,1047,988,1047] :
+      scores[mode] === 3 ? [523,659,784,1047] : [440,659]);
     render(true);
   }
   function markNav() {
@@ -36,17 +64,28 @@
   function render(after = false) {
     const n = scores[mode];
     yard.dataset.flowers = scores.reduce((sum, score) => sum + score, 0);
+    const count = Number(yard.dataset.flowers);
+    get('garden-input').textContent = ['Click the bee', 'Drop the seed', 'Type the word'][mode];
+    get('garden-rule').textContent = ['Did you hit the bee?', 'Is it in the pot?', 'Do the letters match?'][mode];
+    get('garden-output').textContent = count + (count === 1 ? ' flower' : ' flowers') + ' of 9';
+    const bed = get('flower-bed');
+    if (!bed.children.length) {
+      for (let i = 0; i < 9; i++) bed.append(document.createElement('i'));
+    }
+    Array.from(bed.children).forEach((bud, i) => bud.classList.toggle('bloom', i < count));
     yard.dataset.sprout = 0;
     yard.replaceChildren();
     markNav();
     get('title').textContent = names[mode];
-    hint.textContent = tips[mode];
+    hint.textContent = n < 3 ? tips[mode] : allDone() ?
+      'Nine flowers! You earned your garden star!' : 'Three flowers! Ready for the next game?';
     get('score').textContent = n + ' of 3';
     next.hidden = n < 3;
+    showMe.hidden = n === 3;
     msg.textContent = after ? ['Nice work!', 'Great job!', 'You did it!'][(n + 2) % 3] : '';
     if (n === 3) {
       const finished = allDone();
-      yard.innerHTML = '<div class="word"><strong>🌷 🌻 🌼</strong>' +
+      yard.innerHTML = '<div class="word"><strong>' + (finished ? '🌻 ⭐ 🌻' : '🌷 🌻 🌼') + '</strong>' +
         (finished ? 'You can click, drag, and type! Your whole garden grew.' : 'Your garden grew!') + '</div>';
       next.textContent = finished ? 'Play again' : 'Next game →';
       if (after) next.focus();
@@ -64,7 +103,13 @@
       const [seed, pot] = yard.children;
       seed.style.cssText = dragSpots[n].seed;
       pot.style.cssText = dragSpots[n].pot;
-      const pick = () => { seed.setAttribute('aria-pressed', 'true'); msg.textContent = 'Now put it in the pot.'; };
+      const pick = () => {
+        if (seed.classList.contains('guide-ring')) {
+          seed.classList.remove('guide-ring');
+          pot.classList.add('guide-ring');
+        }
+        seed.setAttribute('aria-pressed', 'true'); msg.textContent = 'Now put it in the pot.';
+      };
       seed.onclick = pick;
       pot.onclick = () => {
         if (seed.getAttribute('aria-pressed') === 'true') finishStep();
@@ -116,17 +161,65 @@
     render();
     yard.querySelector('button,input')?.focus();
   };
-  const listen = get('listen');
-  listen.hidden = !('speechSynthesis' in window);
-  listen.onclick = () => {
-    speechSynthesis.cancel();
-    const n = scores[mode];
-    const text = n === 3 ? 'Your garden grew!'
-      : names[mode] + '. ' + tips[mode] + (mode === 2 ? ' Type ' + words[n].split('').join(', ') : '');
-    const line = new SpeechSynthesisUtterance(text);
-    line.lang = 'en-US';
-    line.rate = .85;
-    speechSynthesis.speak(line);
+  const showMe = get('show-me');
+  showMe.onclick = () => {
+    if (mode === 2) {
+      const letter = yard.querySelector('.letters .next');
+      msg.textContent = letter ? 'Press ' + letter.textContent.toUpperCase() + '.' : 'Press Backspace.';
+      get('letters').focus();
+      return;
+    }
+    const picked = yard.querySelector('.seed[aria-pressed=true]');
+    const target = yard.querySelector(picked ? '.pot' : 'button');
+    target.classList.add('guide-ring');
+    msg.textContent = mode === 0 ? 'Tap the bee!' : picked ? 'Tap the pot!' : 'Tap the seed!';
+    target.focus();
   };
   render();
+})();
+
+
+// Match each clue to the caption on a real part.
+(() => {
+  const labels = [...document.querySelectorAll('.specimens strong')].map(el => el.textContent);
+  const clues = [
+    [2, 'I remember your score while you play. I forget when the power goes off.'],
+    [0, 'I connect the parts. Look for the big board near the fan.'],
+    [3, 'I keep your saved picture overnight, even with the computer off.'],
+    [1, 'I follow instructions under a shiny lid.']
+  ];
+  const choices = document.getElementById('guesses');
+  const clue = document.getElementById('clue');
+  const answer = document.getElementById('answer');
+  const next = document.getElementById('another');
+  let index = 0;
+  function show() {
+    clue.textContent = 'Which part am I?  ' + (index + 1) + '/4 · ' + clues[index][1];
+    answer.textContent = '';
+    next.hidden = true;
+  }
+  labels.forEach((name, i) => {
+    const button = document.createElement('button');
+    button.textContent = name;
+    button.onclick = () => {
+      if (!next.hidden) return;
+      if (i !== clues[index][0]) {
+        answer.textContent = ['The board connects parts.', 'The processor follows instructions.',
+          'RAM forgets when power goes off.', 'Storage keeps saved files.'][i] + ' Try again.';
+        return;
+      }
+      const done = index === clues.length - 1;
+      answer.textContent = 'Yes! ' + name + '.' + (done ? ' You found all four parts!' : '');
+      next.textContent = done ? 'Play again' : 'Next clue →';
+      next.hidden = false;
+    };
+    choices.append(button);
+  });
+  next.onclick = () => {
+    index = (index + 1) % clues.length;
+    show();
+    clue.tabIndex = -1;
+    clue.focus();
+  };
+  show();
 })();

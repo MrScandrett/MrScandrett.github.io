@@ -361,6 +361,7 @@ export function sanitizeShow(raw) {
     number: str(c?.number, 12, String(i + 1)),
     name: str(c?.name, 80, `Cue ${i + 1}`),
     fade: num(c?.fade, 0, 60, 2),
+    hold: Number.isFinite(c?.hold) ? num(c.hold, 0, 3600, 0) : null,
     states: Object.fromEntries(Object.entries(c?.states && typeof c.states === 'object' ? c.states : {})
       .filter(([k]) => ids.has(k))
       .map(([k, v]) => [k, { source: str(v?.source, 40, 'black'), opacity: num(v?.opacity, 0, 1, 1), visible: v?.visible !== false }])),
@@ -369,6 +370,11 @@ export function sanitizeShow(raw) {
     format: 'stage-mapper', version: 1,
     title: str(raw.title, 80, 'Untitled show'),
     output: { w: Math.round(W), h: Math.round(H) },
+    rig: {
+      dual: raw.rig?.dual === true, overlap: num(raw.rig?.overlap, 0, 40, 10),
+      gamma: num(raw.rig?.gamma, 1, 3, 2.2),
+      x: num(raw.rig?.x, -100, 100, 0), y: num(raw.rig?.y, -100, 100, 0)
+    },
     surfaces, cues,
     params: raw.params && typeof raw.params === 'object' ? sanitizeParams(raw.params) : {},
   };

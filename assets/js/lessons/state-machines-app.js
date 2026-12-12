@@ -897,6 +897,7 @@ import {
   }
 
   function renderCodeExport() {
+    codeOutEl.dataset.language = activeCodeLang;
     codeOutEl.textContent = generateCode(activeMachine, activeCodeLang);
     codeLangBtns.forEach((btn) => {
       const match = btn.dataset.smLang === activeCodeLang;

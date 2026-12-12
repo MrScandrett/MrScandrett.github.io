@@ -1,0 +1,55 @@
+/* Keep the utility strip intact. Only an open navigation menu gets a new line. */
+@media screen {
+  html body .site-header .nav-wrap:not(:has(> .site-nav.is-open)) {
+    flex-wrap: nowrap;
+    row-gap: 0;
+  }
+  html body .site-header .nav-wrap > .brand {
+    min-width: 0;
+    flex-shrink: 1;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  html body .site-header .nav-wrap > .brand > span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  html body .site-header .nav-wrap:has(> .site-nav.is-open) { flex-wrap: wrap; }
+  html body .site-header .nav-wrap > .site-nav.is-open {
+    flex-basis: 100%;
+    order: 10;
+  }
+}
+@media screen and (max-width: 1600px) {
+  html body .site-header .nav-wrap > .nav-search .nav-search-text,
+  html body .site-header .nav-wrap .nav-search-kbd,
+  html body .site-header .nav-wrap .nav-whiteboard-text,
+  html body .site-header .nav-wrap .home-brand-prefix {
+    display: none;
+  }
+  html body .site-header .nav-wrap > .site-nav:not(.is-open) > ul {
+    flex-wrap: nowrap;
+    white-space: nowrap;
+  }
+  html body .site-header .nav-wrap > .site-nav:not(.is-open) > ul > li > a {
+    padding-inline: .4rem;
+  }
+}
+@media screen and (max-width: 1120px) {
+  html body .site-header .nav-wrap > .site-nav:not(.is-open) { display: none; }
+  html body .site-header .nav-wrap > .brand { flex: 1 1 0; }
+}
+@media screen and (max-width: 560px) {
+  html body .site-header .nav-wrap:has(> .nav-toggle) {
+    width: calc(100% - .75rem);
+    column-gap: .2rem;
+  }
+  html body .site-header .nav-wrap > .nav-toggle { margin-inline-start: 0; }
+  html body .site-header .nav-wrap > .nav-search .nav-search-btn { padding-inline: .35rem; }
+  .site-header .site-nav.is-open > :is(.nav-music, .nav-whiteboard) {
+    display: inline-flex;
+    margin: .5rem .25rem 0;
+  }
+}

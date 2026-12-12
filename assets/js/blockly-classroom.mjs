@@ -6,18 +6,17 @@
 // Robot Car Studio and Arduino Studio. Blockly's own defaults (12px field text,
 // lessons starting at 0.68–0.85 zoom) put block text at 8–10px, which can't be
 // read from the back of a classroom. This wraps Blockly.inject so that:
-//   - text is 14px semibold in a system font (block labels, fields, toolbox);
-//   - no editor opens smaller than READABLE_SCALE, and every editor has + / − / fit
+//   - text is 16px semibold in a system font (block labels, fields, toolbox);
+//   - programs fit on load without enlarging small scripts, and every editor has + / − / fit
 //     zoom buttons (if it scrolls) so a teacher can go bigger on the projector;
 //   - the workspace keeps one high-contrast light look in every site theme, and the
 //     site's contrast guard and skins leave it alone (data-night-keep, data-skin-keep).
 // Pass `classroom: false` in the inject options to opt an editor out.
 
-export const READABLE_SCALE = 0.9;
+export const READABLE_SCALE = 1;
 export const MIN_SCALE = 0.4;
-export const FIT_FLOOR = 0.75;
 export const MAX_SCALE = 2.5;
-export const FONT_SIZE = 14;
+export const FONT_SIZE = 16;
 export const FONT_FAMILY = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
 
 export const COMPONENT_STYLES = {
@@ -53,12 +52,43 @@ export function classroomOptions(options = {}, theme) {
   zoom.maxScale = Math.max(Number(zoom.maxScale) || MAX_SCALE, MAX_SCALE);
   if (zoom.scaleSpeed == null) zoom.scaleSpeed = 1.15;
   const out = { ...options, zoom };
+  // A permanently open flyout can consume the entire width of a lesson column.
+  if (!fixedView && options.toolbox?.kind === 'flyoutToolbox') {
+    out.horizontalLayout = true;
+    out.toolbox = { kind: 'categoryToolbox', contents: [
+      { kind: 'category', name: '＋ Blocks', contents: options.toolbox.contents }
+    ] };
+  }
   delete out.classroom;
   if (!out.theme && theme) out.theme = theme;
   return out;
 }
 
 export const CLASSROOM_CSS = `
+[data-blockly-classroom] svg { max-width:none; }
+[data-blockly-classroom] .blocklyToolboxCategory { min-height:40px; box-sizing:border-box; }
+[data-blockly-classroom] .blocklyToolboxCategoryLabel { white-space:nowrap; }
+[data-blockly-classroom] > .classroom-tools {
+  display:flex; align-items:center; justify-content:space-between; gap:6px;
+  height:48px; padding:4px 8px; box-sizing:border-box; background:#e7eef7;
+  color:#14283d; font:600 14px/1.2 system-ui,sans-serif; overflow:auto;
+}
+[data-blockly-classroom] > .classroom-tools button {
+  flex:none; min-height:40px; padding:0 8px; margin:0; border:1px solid #859eb9;
+  background:white; color:#153c68; border-radius:7px; font:inherit; cursor:pointer;
+}
+[data-blockly-classroom] > .classroom-tools button:hover { background:#d3e6ff; }
+[data-blockly-classroom] > .classroom-tools button:focus-visible { outline:3px solid #185bbc; outline-offset:-3px; }
+[data-blockly-classroom]:has(> .classroom-tools) > .injectionDiv { height:calc(100% - 48px); }
+html:has(.classroom-expanded) { overflow:hidden; }
+body:has(.classroom-expanded) :is(.blocklyWidgetDiv,.blocklyDropDownDiv,.blocklyTooltipDiv) { z-index:100000; }
+[data-blockly-classroom].classroom-expanded {
+  position:fixed !important; inset:0 !important; width:100% !important; height:100% !important;
+  max-width:none !important; max-height:none !important; min-height:0 !important;
+  margin:0 !important; padding:0 !important; border:0 !important; border-radius:0 !important;
+  display:block !important; background:#f8fbff; z-index:99990;
+}
+
 .blocklySvg text, .blocklyText { font-family: ${FONT_FAMILY}; }
 .blocklyToolbox { font-family: ${FONT_FAMILY}; }
 .blocklyToolboxCategoryLabel { font: 600 16px/1.3 ${FONT_FAMILY}; color: ${COMPONENT_STYLES.toolboxForegroundColour}; }
@@ -70,6 +100,127 @@ export const CLASSROOM_CSS = `
 .blocklyWidgetDiv .blocklyHtmlInput { font-family: ${FONT_FAMILY}; font-weight: 600; }
 .blocklyDropDownDiv .blocklyMenuItem, .blocklyWidgetDiv .blocklyMenuItem { font: 500 15px/1.4 ${FONT_FAMILY}; padding: 6px 14px; }
 `;
+
+// Compare ordered rows before placing new examples. Use the mean of row
+// means to break ties in favor of stacks of similar height sharing a row.
+export function stackLayout(sizes, width, height) {
+  const gap = 24;
+  let best;
+  for (let columns = 1; columns <= sizes.length; columns++) {
+    const points = [];
+    let y = 0, widest = 0, means = 0, rows = 0;
+    for (let start = 0; start < sizes.length; start += columns) {
+      let x = 0, tallest = 0, total = 0;
+      const end = Math.min(start + columns, sizes.length);
+      for (let i = start; i < end; i++) {
+        points.push({ x, y });
+        x += sizes[i].width + gap;
+        tallest = Math.max(tallest, sizes[i].height);
+        total += sizes[i].height;
+      }
+      widest = Math.max(widest, x - gap);
+      means += total / (end - start);
+      rows++;
+      y += tallest + gap;
+    }
+    const scale = Math.min(width / widest, height / (y - gap), 1);
+    const score = scale * (1 + .03 * means / (y - rows * gap));
+    if (!best || score > best.score) best = { score, points };
+  }
+  return best?.points || [];
+}
+
+// Each example contributes one average stack height, regardless of stack count.
+export function sizeExamples(workspaces, viewportHeight) {
+  const samples = [];
+  for (const ws of workspaces) {
+    const host = ws?.getInjectionDiv()?.parentElement;
+    if (!host || host.classList.contains('classroom-expanded')) continue;
+    const stacks = ws.getTopBlocks(false);
+    const { viewWidth, viewHeight } = ws.getMetrics();
+    if (!stacks.length || viewWidth <= 0 || viewHeight <= 0) continue;
+    const box = ws.getBlocksBoundingBox();
+    const mean = stacks.reduce((sum, b) => sum + b.getHeightWidth().height, 0) / stacks.length;
+    const scale = Math.min(1, Math.max(1, viewWidth - 64) / Math.max(1, box.right - box.left));
+    samples.push({ host, mean, needed: (box.bottom - box.top) * scale, chrome: host.offsetHeight - viewHeight });
+  }
+  if (!samples.length) return;
+  const average = samples.reduce((sum, sample) => sum + sample.mean, 0) / samples.length;
+  for (const { host, needed, chrome } of samples) {
+    const target = needed + .15 * (Math.min(average, needed * 1.5) - needed);
+    host.style.height = Math.round(Math.max(212, Math.min(viewportHeight * .62, chrome + target + 24))) + 'px';
+  }
+}
+
+// Blockly reports view dimensions in pixels and block bounds in workspace units.
+// Reserve extra space on the right for the zoom controls.
+export function fitProgram(ws) {
+  if (!ws.getTopBlocks(false).length) return;
+  const { viewWidth, viewHeight } = ws.getMetrics();
+  if (viewWidth <= 0 || viewHeight <= 0) return; // hidden tab, retry on resize
+  const { left, right, top, bottom } = ws.getBlocksBoundingBox();
+  const width = right - left, height = bottom - top;
+  if (!(width > 0 && height > 0)) return;
+  const usable = Math.max(viewWidth - 64, viewWidth * .65);
+  const scale = Math.min(1, usable / width, Math.max(viewHeight - 24, viewHeight * .75) / height);
+  const zoom = ws.options.zoomOptions;
+  zoom.minScale = Math.min(zoom.minScale, scale);
+  ws.setScale(scale);
+  ws.scroll(Math.min(12, (viewWidth - usable) / 4) + (usable - width * scale) / 2 - left * scale,
+    (viewHeight - height * scale) / 2 - top * scale);
+}
+
+// Keep the live editor and its undo history. A placeholder preserves lesson scroll.
+function addWorkspaceTools(host, ws, Blockly) {
+  const tools = document.createElement('div');
+  tools.className = 'classroom-tools';
+  const fit = document.createElement('button');
+  fit.type = 'button';
+  fit.textContent = 'Fit all';
+  fit.onclick = () => ws.zoomToFit();
+  const reset = document.createElement('button');
+  const expand = document.createElement('button');
+  reset.type = expand.type = 'button';
+  reset.textContent = '100%';
+  reset.title = 'Reset zoom and show the first block';
+  reset.onclick = () => {
+    ws.setScale(1);
+    const first = ws.getTopBlocks(true)[0]?.getRelativeToSurfaceXY();
+    if (first) ws.scroll(16 - first.x, 16 - first.y);
+  };
+  expand.textContent = 'Expand';
+  tools.append(fit, reset, expand);
+  host.prepend(tools);
+  const marker = document.createElement('div');
+  function escape(event) {
+    if (event.key !== 'Escape' || event.defaultPrevented || event.target.closest?.('.blocklyWidgetDiv,.blocklyDropDownDiv')) return;
+    event.stopPropagation();
+    collapse();
+  }
+  function collapse() {
+    if (!marker.parentNode) return;
+    document.removeEventListener('keydown', escape, true);
+    host.classList.remove('classroom-expanded');
+    marker.replaceWith(host);
+    expand.textContent = 'Expand';
+    Blockly.svgResize(ws);
+    ws.zoomToFit();
+    expand.focus({ preventScroll:true });
+  }
+  expand.onclick = () => {
+    if (marker.parentNode) return collapse();
+    marker.style.height = host.offsetHeight + 'px';
+    host.before(marker);
+    (document.fullscreenElement || document.body).append(host);
+    host.classList.add('classroom-expanded');
+    expand.textContent = 'Exit view';
+    document.addEventListener('keydown', escape, true);
+    Blockly.svgResize(ws);
+    ws.zoomToFit();
+    expand.focus({ preventScroll:true });
+  };
+  return () => { collapse(); tools.remove(); };
+}
 
 export function installClassroomBlockly(Blockly) {
   if (!Blockly || Blockly.__classroom) return Blockly;
@@ -97,27 +248,28 @@ export function installClassroomBlockly(Blockly) {
       // Editors injected before their layout settles (grids, tabs, lazy panels) keep a
       // stale SVG size and leave an empty strip; follow the container instead.
       let frame = 0;
-      new ResizeObserver(() => {
+      const removeTools = options?.scrollbars === false || options?.move?.scrollbars === false
+        ? null : addWorkspaceTools(host, ws, Blockly);
+      if (removeTools) ws.zoomToFit = () => fitProgram(ws);
+      Blockly.svgResize(ws);
+      const observer = new ResizeObserver(() => {
         cancelAnimationFrame(frame);
-        frame = requestAnimationFrame(() => { if (host.isConnected) Blockly.svgResize(ws); });
-      }).observe(host);
-    }
-    if (opted && typeof ws?.zoomToFit === 'function') {
-      // "Fit" on a long script would shrink the text back below readable size. Stop at
-      // FIT_FLOOR and show the top of the script; the − button still zooms further out.
-      const fit = ws.zoomToFit.bind(ws);
-      ws.zoomToFit = () => {
-        fit();
-        if (ws.scale >= FIT_FLOOR) return;
-        ws.setScale(FIT_FLOOR);
-        const top = ws.getTopBlocks(true)[0];
-        if (top) {
-          const xy = top.getRelativeToSurfaceXY();
-          ws.scroll(12 - xy.x * ws.scale, 12 - xy.y * ws.scale);
-        }
+        frame = requestAnimationFrame(() => {
+          if (!host.isConnected) return;
+          Blockly.svgResize(ws);
+          if (removeTools) ws.zoomToFit();
+        });
+      });
+      observer.observe(host);
+      const dispose = ws.dispose.bind(ws);
+      ws.dispose = () => {
+        observer.disconnect();
+        cancelAnimationFrame(frame);
+        removeTools?.();
+        dispose();
       };
     }
     return ws;
   };
-  return { ...Blockly, inject: wrapped, __classroom: true };
+  return { ...Blockly, inject: wrapped, stackLayout, sizeExamples, __classroom: true };
 }

@@ -70,7 +70,7 @@ export function createBlocks(element,onChange){
   if(s.type==='resetEncoder')state.fields.PORT=String(s.port);
   if(rest.length)state.next={block:chainState(rest)};return state;
  }
- function load(p){const valid=checkProgram(p);loading=true;try{ws.clear();const first=chainState(valid.steps);B.serialization.blocks.append({type:'nxt_start',x:30,y:25,inputs:first?{BODY:{block:first}}:{}},ws);const root=ws.getTopBlocks(false)[0];root.setDeletable(false);ws.scroll(16,16);}finally{loading=false;}resize();}
+ function load(p){const valid=checkProgram(p);loading=true;try{ws.clear();const first=chainState(valid.steps);B.serialization.blocks.append({type:'nxt_start',x:30,y:25,inputs:first?{BODY:{block:first}}:{}},ws);const root=ws.getTopBlocks(false)[0];root.setDeletable(false);requestAnimationFrame(() => ws.zoomToFit());}finally{loading=false;}resize();}
  function resize(){B.svgResize(ws);}
  window.addEventListener('resize',resize);document.addEventListener('creation-app-resize',resize);
  return {program,load,resize,highlight:id=>ws.highlightBlock(id||null),busy:busy=>{readOnly=busy;ws.options.readOnly=busy;ws.getAllBlocks(false).forEach(b=>{b.setMovable(!busy);b.setEditable(!busy);b.setDeletable(!busy&&b.type!=='nxt_start');});element.inert=busy;},dispose:()=>ws.dispose()};

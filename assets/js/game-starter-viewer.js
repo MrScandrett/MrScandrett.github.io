@@ -34,6 +34,7 @@ async function showFile(button) {
       }
       fragment.append(row);
     }
+    source.dataset.language = name.split(".").pop();
     source.replaceChildren(fragment);
     source.parentElement.scrollTo(0, 0);
     copy.disabled = false;
@@ -77,9 +78,9 @@ function showTip(row) {
   const top = bounds.bottom + 4;
   tip.style.top = (top + tip.offsetHeight <= innerHeight ? top : Math.max(4, bounds.top - tip.offsetHeight - 4)) + "px";
 }
-preview.addEventListener("pointerover", event => showTip(event.target.closest("[data-note]")));
+preview.addEventListener("pointerover", event => event.target.closest(".syntax-token") ? hideTip() : showTip(event.target.closest("[data-note]")));
 preview.addEventListener("pointerleave", event => { if (event.pointerType === "mouse") hideTip(); });
-preview.addEventListener("click", event => showTip(event.target.closest("[data-note]")));
+preview.addEventListener("click", event => event.target.closest(".syntax-token") ? hideTip() : showTip(event.target.closest("[data-note]")));
 preview.addEventListener("blur", hideTip);
 preview.addEventListener("keydown", event => {
   if (!["ArrowUp", "ArrowDown"].includes(event.key)) return;

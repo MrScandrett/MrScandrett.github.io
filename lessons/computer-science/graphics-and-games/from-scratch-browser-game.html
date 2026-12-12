@@ -194,6 +194,7 @@
 <link rel="stylesheet" href="../../../assets/css/lessons/web-blocks.css">
 <script src="../../../assets/js/lessons/web-blocks.js" defer></script>
 <link rel="stylesheet" href="../../../assets/css/creation-app.css">
+<link rel="stylesheet" href="../../../assets/css/components/script-explainer.css">
 </head>
 <body class="theme-liquid-woodland theme-steam">
   <a class="skip-link" href="#main-content">Skip to content</a>
@@ -234,6 +235,7 @@
         <section class="hero cl-hero">
           <p class="eyebrow">Game Design &amp; Development · Lesson 2</p>
           <h1>From Scratch: Build a Browser Game</h1>
+<button type="button" data-code-hints>Code hints</button> <small class="syntax-guide">Hover or tap underlined code. Use ← → to explore and Enter to open a hint.</small>
           <div class="cl-hero-meta">
             <span>HTML5 Canvas</span><span class="dot"></span>
             <span>Game Loop</span><span class="dot"></span>
@@ -396,7 +398,7 @@
             </div>
           </div>
           <div class="code-block">
-            <pre><span class="cm">&lt;!-- index.html: the bare minimum --&gt;</span>
+            <pre data-explain data-language="html"><span class="cm">&lt;!-- index.html: the bare minimum --&gt;</span>
 <span class="kw">&lt;canvas</span> id=<span class="str">"gameCanvas"</span> width=<span class="str">"480"</span> height=<span class="str">"320"</span><span class="kw">&gt;&lt;/canvas&gt;</span>
 <span class="kw">&lt;script</span> src=<span class="str">"game.js"</span><span class="kw">&gt;&lt;/script&gt;</span></pre>
           </div>
@@ -432,7 +434,7 @@
           </div>
 
           <div class="code-block">
-            <pre><span class="kw">function</span> <span class="fn">gameLoop</span>() {
+            <pre data-explain data-language="js"><span class="kw">function</span> <span class="fn">gameLoop</span>() {
   <span class="fn">update</span>();  <span class="cm">// move everything, check input, collisions</span>
   <span class="fn">render</span>();  <span class="cm">// draw the current frame to the canvas</span>
   <span class="fn">requestAnimationFrame</span>(gameLoop); <span class="cm">// call again next frame</span>
@@ -446,7 +448,7 @@
             <p class="blockly-hint">Live blocks: drag them, click to select, or reveal the JS they translate to.</p>
             <div class="blockly-mini" id="bk-loop"></div>
             <button class="blockly-showjs" data-target="bk-loop" data-outid="bk-loop-out">👁 Show the JavaScript</button>
-            <div class="blockly-js-out code-block" id="bk-loop-out"><pre></pre></div>
+            <div class="blockly-js-out code-block" id="bk-loop-out"><pre data-explain data-language="js" data-code-live></pre></div>
             <p>"Green flag clicked" is Scratch's <code>requestAnimationFrame(gameLoop)</code> — the signal that starts everything. "Forever" is the loop itself: everything snapped inside it runs again and again, exactly like <code>update()</code> and <code>render()</code> firing every frame in the JS version. Scratch just hides the ~16ms timing math from you.</p>
           </div>
           <p>The loop you just wrote, the keys you will read in Step 4 and the overlap test you will write in Step 5 exist in every engine, under different names:</p>
@@ -461,7 +463,7 @@
           <h2><span class="step-badge">3</span>🖌️ Drawing with Canvas</h2>
           <p>Picture a whiteboard that gets wiped clean and redrawn from scratch every single frame. That's the Canvas API. It hands JavaScript a blank surface and lets you control every pixel. The one rule that trips people up at first: <strong>clear it, then redraw everything, every single frame</strong>.</p>
           <div class="code-block">
-            <pre><span class="kw">const</span> canvas = document.<span class="fn">getElementById</span>(<span class="str">'gameCanvas'</span>);
+            <pre data-explain data-language="js"><span class="kw">const</span> canvas = document.<span class="fn">getElementById</span>(<span class="str">'gameCanvas'</span>);
 <span class="kw">const</span> ctx = canvas.<span class="fn">getContext</span>(<span class="str">'2d'</span>);
 
 <span class="kw">function</span> <span class="fn">render</span>() {
@@ -496,7 +498,7 @@
           <h2><span class="step-badge">4</span>⌨️ Keyboard Input</h2>
           <p>Think of each key like a light switch: pressing it flips the switch on, releasing it flips it back off. Instead of reacting to every single press and release, we just keep a little switchboard (a <strong>keys object</strong>) and check which switches are on during each update.</p>
           <div class="code-block">
-            <pre><span class="kw">const</span> keys = {};
+            <pre data-explain data-language="js"><span class="kw">const</span> keys = {};
 <span class="kw">const</span> scrollKeys = [<span class="str">'ArrowLeft'</span>, <span class="str">'ArrowRight'</span>, <span class="str">'ArrowUp'</span>, <span class="str">'ArrowDown'</span>, <span class="str">'Space'</span>];
 
 document.<span class="fn">addEventListener</span>(<span class="str">'keydown'</span>, e => {
@@ -522,7 +524,7 @@ document.<span class="fn">addEventListener</span>(<span class="str">'keyup'</spa
             <p class="blockly-hint">Live blocks: try swapping the dropdown or the number, then reveal the JS.</p>
             <div class="blockly-mini" id="bk-input"></div>
             <button class="blockly-showjs" data-target="bk-input" data-outid="bk-input-out">👁 Show the JavaScript</button>
-            <div class="blockly-js-out code-block" id="bk-input-out"><pre></pre></div>
+            <div class="blockly-js-out code-block" id="bk-input-out"><pre data-explain data-language="js" data-code-live></pre></div>
             <p>The hexagonal piece is a <strong>Sensing</strong> block called "key (_) pressed?", a Boolean, just like the <code>true</code>/<code>false</code> values sitting inside our <code>keys</code> object. Snap it inside an "if … then" block, and it checks the exact same switch every single frame, since it lives inside the "forever" loop from before.</p>
           </div>
           <div class="callout checkpoint">
@@ -548,7 +550,7 @@ document.<span class="fn">addEventListener</span>(<span class="str">'keyup'</spa
           </div>
 
           <div class="code-block">
-            <pre><span class="kw">function</span> <span class="fn">collides</span>(a, b) {
+            <pre data-explain data-language="js"><span class="kw">function</span> <span class="fn">collides</span>(a, b) {
   <span class="kw">return</span> a.x &lt; b.x + b.w &amp;&amp;  <span class="cm">// a's left is left of b's right</span>
          a.x + a.w &gt; b.x &amp;&amp;  <span class="cm">// a's right is right of b's left</span>
          a.y &lt; b.y + b.h &amp;&amp;  <span class="cm">// a's top is above b's bottom</span>
@@ -562,7 +564,7 @@ document.<span class="fn">addEventListener</span>(<span class="str">'keyup'</spa
             <p class="blockly-hint">Live blocks: edit the sprite name or the number, then reveal the JS.</p>
             <div class="blockly-mini" id="bk-collision"></div>
             <button class="blockly-showjs" data-target="bk-collision" data-outid="bk-collision-out">👁 Show the JavaScript</button>
-            <div class="blockly-js-out code-block" id="bk-collision-out"><pre></pre></div>
+            <div class="blockly-js-out code-block" id="bk-collision-out"><pre data-explain data-language="js" data-code-live></pre></div>
             <p>Scratch's "touching (_)?" block, another Sensing Boolean, <em>is</em> the whole <code>collides()</code> function above, already written for you. It's even more precise than AABB: it checks actual sprite shapes, not just rectangles. Same job, zero formula to type.</p>
             <a class="scratch-link" href="https://en.scratch-wiki.info/wiki/Making_Sprites_Detect_and_Sense_Other_Sprites" target="_blank" rel="noreferrer noopener">See the Scratch Wiki's guide to collision blocks →</a>
           </div>
@@ -821,6 +823,7 @@ document.<span class="fn">addEventListener</span>(<span class="str">'keyup'</spa
   }
 
   document.addEventListener('keydown', e => {
+    if (e.target.closest?.('[data-explain], [data-code-hints], #syntax-tip')) return;
     keys[e.code] = true;
     if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
     if (!started && !over) { started = true; startTime = Date.now(); loop(); }
@@ -941,5 +944,6 @@ document.querySelectorAll('.ll-tab').forEach(tab => {
 <script src="../../../assets/js/tool-rosetta.js"></script>
 <script src="../../../assets/js/photo-lightbox.js"></script>
 <script src="../../../assets/js/creation-app.js"></script>
+<script src="../../../assets/js/script-explainer.js"></script>
 </body>
 </html>

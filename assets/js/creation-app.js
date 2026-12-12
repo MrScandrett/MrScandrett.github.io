@@ -40,6 +40,43 @@
     sync();
     restoreFocus();
   }
+  function protectControls(app, bar) {
+    // Re-evaluate the original corner placement on width changes. Keeping a
+    // reserved row until then prevents oscillation when content moves down.
+    let width = -1;
+    let frame;
+    function check() {
+      frame = null;
+      if (app.matches(':fullscreen, .creation-app-expanded') || !app.clientWidth) return;
+      if (width !== app.clientWidth) {
+        width = app.clientWidth;
+        bar.classList.remove('needs-row');
+      }
+      if (bar.classList.contains('needs-row') || getComputedStyle(bar).position !== 'absolute') return;
+      const boxes = [...bar.children].flatMap(el => [...el.getClientRects()]);
+      if (!boxes.length) return;
+      for (const el of app.querySelectorAll(focusable + ', summary, label, [role="button"], [role="tab"]')) {
+        if (bar.contains(el) || getComputedStyle(el).visibility !== 'visible') continue;
+        const r = el.getBoundingClientRect();
+        if (r.width && r.height && boxes.some(b => r.left < b.right && r.right > b.left &&
+            r.top < b.bottom && r.bottom > b.top)) {
+          bar.classList.add('needs-row');
+          break;
+        }
+      }
+    }
+    function schedule() {
+      frame ??= requestAnimationFrame(check);
+    }
+    const observer = new ResizeObserver(schedule);
+    observer.observe(app);
+    observer.observe(bar);
+    window.addEventListener('resize', schedule);
+    window.addEventListener('load', schedule);
+    document.fonts?.ready.then(schedule);
+    app.addEventListener('click', schedule);
+    schedule();
+  }
   document.querySelectorAll('[data-creation-app]').forEach((app, i) => {
     if (!app.id) app.id = `creation-workspace-${i + 1}`;
     const bar = document.createElement('div');
@@ -90,6 +127,7 @@
     });
     bar.append(button);
     app.prepend(bar);
+    protectControls(app, bar);
   });
   document.addEventListener('fullscreenchange', () => {
     if (!document.fullscreenElement && !expanded) restoreFocus();

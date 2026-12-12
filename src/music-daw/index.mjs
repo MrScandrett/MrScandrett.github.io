@@ -1,3 +1,4 @@
+import { crossfade, envelope } from './crossfade.mjs';
 import { esc, INSTRUMENTS, gridOptions, DOCK_TABS, PADS, instrumentOptions, mountStudio } from "./shell.mjs";
 import { installStudioLayout } from "./layout.mjs";
 import { mixerTools } from "./mixer.mjs";
@@ -3032,7 +3033,7 @@ import { createScheduler } from "./scheduler.mjs";
         const a = Math.floor(startIdx + x * perPx), b = Math.max(a + 1, Math.floor(startIdx + (x + 1) * perPx));
         let m = 0;
         for (let i = a; i < b && i < data.length; i++) if (data[i] > m) m = data[i];
-        const amp = Math.min(1, m * (clip.gain || 1)) * (mid - 2);
+        const amp = Math.min(1, m * envelope(clip, (x + .5) / w)) * (mid - 2);
         g.rect(x, mid - amp, 1, amp * 2 + 0.5);
       }
       g.fill();
@@ -3166,10 +3167,11 @@ import { createScheduler } from "./scheduler.mjs";
       R.editor.innerHTML = `
         <div class="daw-bar daw-ed-bar"><div class="daw-group">${common}</div></div>
         <div class="daw-bar daw-ed-bar"><div class="daw-group">
-          <label class="daw-field"><span>Clip gain</span><input type="range" data-ed="gain" min="0" max="2" step="0.01" value="${clip.gain || 1}" aria-label="Clip gain"></label>
+          <label class="daw-field"><span>Clip gain</span><input type="range" data-ed="gain" min="0" max="2" step="0.01" value="${clip.gain ?? 1}" aria-label="Clip gain"></label>
           <button type="button" class="daw-btn" data-act="normalize" title="Turn the clip up until its loudest peak just fits">Normalize</button>
           <label class="daw-field"><span>Fade in</span><input type="number" data-ed="fadeIn" min="0" max="${(clip.duration / 2).toFixed(2)}" step="0.05" value="${clip.fadeIn || 0}" aria-label="Fade in seconds"> s</label>
           <label class="daw-field"><span>Fade out</span><input type="number" data-ed="fadeOut" min="0" max="${(clip.duration / 2).toFixed(2)}" step="0.05" value="${clip.fadeOut || 0}" aria-label="Fade out seconds"> s</label>
+          <button type="button" class="daw-btn" data-act="crossfade" title="Blend into the next clip on this track. Uses the overlap or up to 50 ms of trimmed audio at a cut.">Crossfade →</button>
           <button type="button" class="daw-btn" data-act="reverse">⇆ Reverse</button>
         </div></div>
         <div class="daw-bar daw-ed-bar"><div class="daw-group">
@@ -3348,9 +3350,10 @@ import { createScheduler } from "./scheduler.mjs";
     const a = Math.floor(clip.offset * sr), n = Math.floor(clip.duration * sr), per = n / w;
     g.fillStyle = findClip(clip.id).track.color;
     for (let x = 0; x < w; x++) {
+      const gain = envelope(clip, (x + .5) / w);
       let lo = 0, hi = 0;
       const s = a + Math.floor(x * per), t = Math.min(d.length, a + Math.floor((x + 1) * per));
-      for (let i = s; i < t; i += Math.max(1, Math.floor(per / 64))) { const v = d[i] * (clip.gain || 1); if (v < lo) lo = v; if (v > hi) hi = v; }
+      for (let i = s; i < t; i += Math.max(1, Math.floor(per / 64))) { const v = d[i] * gain; if (v < lo) lo = v; if (v > hi) hi = v; }
       g.fillRect(x, h / 2 - Math.min(1, hi) * h / 2, 1, Math.max(1, (Math.min(1, hi) - Math.max(-1, lo)) * h / 2));
     }
   }
@@ -4293,6 +4296,16 @@ import { createScheduler } from "./scheduler.mjs";
       }
       case 'roll-zoom-in': ui.rollPx = Math.min(320, ui.rollPx * 1.4); sizeRoll(); drawRoll(); break;
       case 'roll-zoom-out': ui.rollPx = Math.max(16, ui.rollPx / 1.4); sizeRoll(); drawRoll(); break;
+      case 'crossfade': {
+        const sel = selected();
+        if (!sel || sel.clip.type !== 'audio') break;
+        if (transport.recording || finishingTake) { status('Finish recording before editing fades.'); break; }
+        const result = crossfade(sel.track.clips, sel.clip, spb(), buffers);
+        if (result.error) { status(result.error); break; }
+        commit();
+        status('Crossfade · ' + Math.round(result.length * 1000) + ' ms. Play from before the edit to hear the blend.');
+        break;
+      }
       case 'normalize': {
         const sel = selected(), e2 = sel && buffers.get(sel.clip.bufferId);
         if (!e2) break;

@@ -252,7 +252,13 @@
       if (menu.hidden) loadLazyImages();
       menu.hidden = !menu.hidden;
       button.setAttribute('aria-expanded', String(!menu.hidden));
-      if (!menu.hidden) menu.querySelector('button').focus();
+      if (!menu.hidden) {
+        menu.style.translate = '';
+        var rect = menu.getBoundingClientRect();
+        var shift = Math.max(8 - rect.left, Math.min(0, document.documentElement.clientWidth - 8 - rect.right));
+        menu.style.translate = shift + 'px';
+        menu.querySelector('button').focus();
+      }
     });
     menu.addEventListener('click', async function (event) {
       if (event.target.closest('[data-print-ink-option]')) {
@@ -305,6 +311,7 @@
 
     if (navHost) {
       navHost.appendChild(actions);
+      navHost.classList.add('lesson-print-header');
       return;
     }
 

@@ -23,16 +23,17 @@
 .wb-task { padding:12px 16px; border-left:4px solid #245fa8; background:var(--wb-soft); }
 .wb-status { font-size:13px; }
 .wb-confirm { padding:16px; background:var(--wb-soft); border:2px solid var(--accent,#245fa8); }
-.wb-workgrid { display:grid; grid-template-columns:minmax(0,1.25fr) minmax(0,1fr); gap:20px; align-items:start; }
+.wb-section { container: web-blocks / inline-size; }
+.wb-workgrid { display:grid; grid-template-columns:minmax(0,1.85fr) minmax(300px,1fr); gap:14px; align-items:start; }
 .wb-workgrid > *, .wb-pane-bar > * { min-width:0; }
 .wb-pane-bar { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; min-height:54px; margin-bottom:8px; }
 .wb-pane-bar label { font-size:12px; }
-.wb-canvas { height:clamp(520px,72vh,760px); position:relative; width:100%; overflow:hidden; border:1px solid #9aacbf; border-radius:5px; color:#18304a; background:#fff; }
+.wb-canvas { height:clamp(320px,54dvh,560px); position:relative; width:100%; overflow:hidden; border:1px solid #9aacbf; border-radius:5px; color:#18304a; background:#fff; }
 /* Lesson SVG rules must not scale the Blockly coordinate system. */
 .wb-canvas svg { max-width:none; }
 /* Theme, text size and zoom floor come from assets/js/blockly-classroom.mjs (in the Blockly bundle). */
 .wb-section .wb-preview-shell { overflow:auto; padding:8px; background:var(--wb-soft); border:1px solid var(--wb-line); border-radius:5px; }
-.wb-section iframe[data-wb-preview] { display:block; width:100%; min-height:470px; height:470px; border:0; border-radius:0; background:white; margin:0 auto; }
+.wb-section iframe[data-wb-preview] { display:block; width:100%; min-height:0; height:clamp(304px,calc(54dvh - 16px),544px); border:0; border-radius:0; background:white; margin:0 auto; }
 .wb-section iframe.wb-phone { width:375px; max-width:100%; }
 .wb-section details { border-top:1px solid var(--wb-line); padding:14px 0; margin-top:14px; }
 .wb-section summary { cursor:pointer; font-weight:700; }
@@ -50,9 +51,50 @@
 /* The existing student editor uses a fixed dark palette outside the course. */
 body:not(.web-course) .wb-section { --wb-paper:#fff; --wb-ink:#18304a; --wb-line:#b8c6d8; --wb-soft:#edf3f9; width:calc(100% - 32px); max-width:1380px; margin:24px auto; }
 body:not(.web-course) .wb-example { color:#18304a; background:#fff; }
+@container web-blocks (width < 940px) {
+  .wb-workgrid { grid-template-columns:minmax(0,1fr); }
+  .wb-section .wb-mobile-jump { display:inline-block; }
+}
 @media (max-width:1000px) { .wb-workgrid { grid-template-columns:1fr; } .wb-section .wb-mobile-jump { display:inline-block; } .wb-section iframe[data-wb-preview] { height:380px; min-height:380px; } }
-@media (max-width:600px) { .wb-section { padding:14px; } .wb-toolbar { gap:8px; } .wb-toolbar > label { flex-basis:100%; } .wb-canvas { height:460px; } .wb-add-grid { grid-template-columns:1fr; gap:0; } .wb-section iframe[data-wb-preview] { height:340px; min-height:340px; } }
+@media (max-width:600px) { .wb-section { padding:14px; } .wb-toolbar { gap:8px; } .wb-toolbar > label { flex-basis:100%; } .wb-canvas { height:clamp(300px,54dvh,420px); } .wb-add-grid { grid-template-columns:1fr; gap:0; } .wb-section iframe[data-wb-preview] { height:340px; min-height:340px; } }
 @media screen {
   html[data-lighting="night"] .wb-canvas { background:#141923; color:#f1f5f9; border-color:#334155; }
 }
 @media print { .wb-section, .wb-example { display:none !important; } }
+
+/* Keep the working surface above the fold, including on lesson skins. */
+body .wb-section:has(.wb-app) { padding:12px; margin:0 auto; width:100%; max-width:1500px; }
+.wb-section:has(.wb-app) > :is(h2,p:not([data-wb-start-status]),p:empty) { display:none; }
+.wb-command,.wb-app :is(.wb-jump,.wb-livebar) { display:flex; align-items:center; gap:6px; margin:0; padding:6px 0; flex-wrap:wrap; }
+.wb-command { border-bottom:1px solid var(--wb-line); }
+.wb-command strong,.wb-livebar h3 { margin-right:auto; }
+.wb-command strong { font-size:18px; overflow-wrap:anywhere; }
+.wb-section .wb-app :is(.wb-command,.wb-jump,.wb-livebar) button { padding:5px 10px; min-height:36px; }
+.wb-app .wb-livebar label { flex:none; display:flex; align-items:center; }
+.wb-section .wb-jump button[aria-pressed=true] { background:#235993; color:white; border-color:#235993; }
+.wb-app { --stage:clamp(360px,calc(100dvh - 285px),680px); }
+.wb-stage { position:relative; }
+.wb-stage[data-overview] .wb-canvas { visibility:hidden; }
+.wb-stage .wb-canvas { height:var(--stage); }
+.wb-section .wb-preview-shell { padding:0; }
+.wb-section .wb-app iframe[data-wb-preview] { height:var(--stage); min-height:0; }
+[data-wb-map] { position:absolute; inset:0; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.12fr); gap:12px; overflow:auto; align-content:start; padding:10px; background:#edf2f8; border-radius:6px; }
+[data-wb-map].wb-single { display:block; }
+.wb-section .wb-lane h3 { font:750 13px/24px system-ui,sans-serif; color:var(--ink); }
+.wb-HTML { --ink:#184d8b; --tint:#e0edff; }
+.wb-CSS { --ink:#603791; --tint:#f1e8ff; }
+.wb-JS { --ink:#774209; --tint:#fff0cd; margin-top:12px; }
+.wb-section .wb-app .wb-lane button {
+  display:flex; align-items:baseline; text-align:left; gap:6px; margin:2px 0 0 var(--indent);
+  width:calc(100% - var(--indent)); padding:4px 7px; min-height:28px; border:0;
+  border-left:4px solid var(--ink); background:var(--tint); color:var(--ink);
+  font:13px/1.45 ui-monospace,monospace; border-radius:3px; overflow-wrap:anywhere;
+}
+.wb-lane button strong { flex-shrink:0; max-width:46%; }
+.wb-lane button span { white-space:nowrap; text-overflow:ellipsis; overflow:hidden; }
+.wb-section .wb-app .wb-lane .wb-literal { background:white; color:#1a3147; }
+.wb-section .wb-app .wb-lane button:hover { background:var(--ink); color:white; text-decoration:none; }
+@container web-blocks (width < 610px) {
+  [data-wb-map] { display:block; }
+  .wb-command strong { flex-basis:100%; }
+}

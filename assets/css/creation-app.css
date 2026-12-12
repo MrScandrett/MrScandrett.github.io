@@ -9,6 +9,8 @@
 /* On the page (not full screen) the control is a small pill on a thin, see-through row,
    so it doesn't spend a whole band of the first screen on one button. */
 [data-creation-app]:not(:fullscreen, .creation-app-expanded) > .creation-app-toolbar {
+  position: relative;
+  top: auto;
   padding: 0 0 .3rem;
   background: transparent;
   pointer-events: none;
@@ -67,6 +69,20 @@ html.creation-app-locked .site-header { visibility: hidden; }
   inset: .25rem .35rem auto auto;
   padding: 0;
   background: transparent;
+}
+
+/* Override editor-specific corner offsets only when controls collide. */
+[data-creation-app]:not(:fullscreen, .creation-app-expanded) > .creation-app-toolbar.needs-row {
+  position: relative !important;
+  inset: auto !important;
+  float: none !important;
+  grid-column: 1 / -1;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .35rem;
+  margin: 0 0 .3rem;
+  min-width: 0;
 }
 
 .show-binder { box-sizing:border-box; width:min(48rem,94vw); max-height:84vh; overflow:auto; border:1px solid #74889c; border-radius:.65rem; padding:1.25rem; background:#f3f6fa; color:#172638; font:1rem/1.45 system-ui,sans-serif; }

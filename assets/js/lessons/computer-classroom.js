@@ -105,16 +105,21 @@
     document.dispatchEvent(new Event('classroom-station-change'));
     stations.forEach(b=>b.setAttribute('aria-pressed',String(b===selected)));
     game.hidden=Boolean(selected);
+    document.querySelector('.signal').hidden=game.hidden;
     document.dispatchEvent(new Event('garden-visibility'));
     note.textContent=selected?.dataset.hint || 'Back at the window.';
-    if(!selected)return;
+    if(!selected){
+      game.scrollIntoView({block:'nearest'});
+      return;
+    }
     const surface=document.createElement('div');
     surface.className='worktable';
     surface.setAttribute('role','group');surface.setAttribute('aria-label',selected.textContent.trim());
     surface.dataset.station=selected.dataset.trip;
     panel.append(surface);activities[selected.dataset.trip](surface);
     document.dispatchEvent(new Event('classroom-station-change'));
-    button(panel,'Back to the window',()=>{select(null);selected.focus()});
+    button(panel,'◀ Garden',()=>{select(null);selected.focus({preventScroll:true})});
+    note.scrollIntoView({block:'nearest'});
   }
   window.classroomModelState=()=>({pixels,angle,left,right,lit});
   window.turnClassroomGlobe=delta=>{angle=(angle+delta)%360;refresh()};

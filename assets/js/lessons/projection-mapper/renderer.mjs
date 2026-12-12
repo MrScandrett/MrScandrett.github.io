@@ -39,11 +39,30 @@ attribute vec2 aPos; varying vec2 vUv;
 void main() { vUv = aPos * 0.5 + 0.5; gl_Position = vec4(aPos, 0.0, 1.0); }`;
 
 const FS_PRESENT = `
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
 precision mediump float;
+#endif
 varying vec2 vUv;
+uniform vec4 uSlice, uRig;
+uniform vec2 uSize;
 uniform sampler2D uProj; uniform sampler2D uBack; uniform float uHasBack; uniform float uAmbient;
 void main() {
-  vec3 p = texture2D(uProj, vUv).rgb;
+  vec2 uv = vec2(uSlice.x + vUv.x * uSlice.y, vUv.y + uSlice.z);
+  vec3 p = texture2D(uProj, uv).rgb;
+  if (uRig.z > 0.5) {
+    vec2 pixel = uv * uSize;
+    vec2 line = abs(fract(pixel / 80.0 + 0.5) - 0.5) * 80.0;
+    p = mix(vec3(0.32), vec3(0.95), 1.0-step(1.2,min(line.x,line.y)));
+    if (abs(pixel.x - uSize.x * 0.5) < 2.0) p = vec3(0.1,0.9,1.0);
+  }
+  if (uSlice.w > 0.0) {
+    float x = (uv.x - uSlice.x + uRig.w) / uSlice.y;
+    float edge = uRig.x > 0.5 ? x : 1.0 - x;
+    p *= pow(smoothstep(0.0, uSlice.w, edge), 1.0 / uRig.y);
+  }
+  if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) p = vec3(0.0);
   if (uHasBack > 0.5) {
     vec3 b = texture2D(uBack, vec2(vUv.x, 1.0 - vUv.y)).rgb;
     gl_FragColor = vec4(b * (uAmbient + p * 1.15) + p * 0.05, 1.0);
@@ -238,6 +257,11 @@ export class MapRenderer {
     const back = scene.back?.el ? this.texture(scene.back.el, scene.back.rev, false) : null;
     gl.bindTexture(gl.TEXTURE_2D, back || this.blank); gl.uniform1i(loc.uBack, 1);
     gl.uniform1f(loc.uHasBack, back ? 1 : 0);
+    const slice = scene.slice;
+    gl.uniform4f(loc.uSlice, slice?.origin ?? 0, slice?.scale ?? 1, slice?.y ?? 0, slice?.seam ?? 0);
+    gl.uniform4f(loc.uRig, slice?.side ?? 0, slice?.gamma ?? 1, scene.align ? 1 : 0,
+      slice?.side ? slice.origin - (1 - slice.scale) : 0);
+    gl.uniform2f(loc.uSize, outW, outH);
     gl.uniform1f(loc.uAmbient, scene.ambient ?? 0.3);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.activeTexture(gl.TEXTURE0);

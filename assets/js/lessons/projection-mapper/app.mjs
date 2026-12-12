@@ -1,3 +1,4 @@
+import { outputSlice, followPlan } from './outputs.mjs';
 /* Stage Mapper: a projection-mapping desk for school theatre.
  * Surfaces (quad, triangle, circle, mask) take part of a source and pin it onto the
  * set; cues crossfade looks; a second window feeds the projector.
@@ -120,12 +121,13 @@ function start(root) {
   let activeSource = null;      // library selection when nothing is selected
   let photo = null;             // { el, rev }
   const back = { canvas: document.createElement('canvas'), rev: 0, kind: 'set' };
-  let proj = null;              // projector window
+  const feeds = [null,null];
+  let aligning = false, pending = null;
   let snapOn = true;            // corners pull onto other surfaces' corners and the output edges
   let snapShow = null;          // what the drag is snapped to right now, for the overlay
   let lockProportions = false;  // Size & position: width and height change together
   const outlineOf = (s) => (s.shape === 'mask' ? s.points : s.corners);
-  let closedOnPurpose = false;  // the operator pressed Close projector window
+
   let closingPage = false;      // true once this page is leaving, so closing the projector with it is no alarm
 
   for (const kind of Object.keys(KINDS)) sources.set(kind, createSource(kind, kind));
@@ -172,7 +174,7 @@ function start(root) {
   applyCredit();
 
   /* ── History ─────────────────────────────────────────────────── */
-  const snap = () => JSON.stringify({ surfaces: show.surfaces, cues: show.cues, output: show.output });
+  const snap = () => JSON.stringify({ surfaces: show.surfaces, cues: show.cues, rig: show.rig, output: show.output });
   function remember() {
     undo.push(snap());
     if (undo.length > 80) undo.shift();
@@ -184,7 +186,7 @@ function start(root) {
     if (!s) return;
     to.push(snap());
     const d = JSON.parse(s);
-    show.surfaces = d.surfaces; show.cues = d.cues;
+    show.surfaces = d.surfaces; show.cues = d.cues; show.rig = d.rig; syncRig();
     if (d.output && (d.output.w !== W() || d.output.h !== H())) { show.output = d.output; syncRes(); drawBackdrop(); fit(); }
     show.surfaces.forEach(touch);
     if (!sel()) selected = show.surfaces[0]?.id || null;
@@ -208,6 +210,7 @@ function start(root) {
   function changed(structure = false) {
     clearTimeout(saveTimer);
     saveTimer = setTimeout(autosaveNow, 500);
+    if (pending && (pending.cue !== show.cues[liveCue] || pending.next !== show.cues[standby])) cancelFollow();
     if (structure) { renderSurfaceList(); renderInspector(); renderCues(); renderParams(); }
     else syncGeometryFields();   // keep the Size & position boxes in step with drags and nudges
     syncHistoryButtons();
@@ -293,6 +296,14 @@ function start(root) {
     const now = clock();
     if (now - lastTick < 0.008) return now;
     lastTick = now;
+    if (pending && pausedAt === null) {
+      if (standby !== liveCue + 1 || show.cues[liveCue] !== pending.cue || show.cues[standby] !== pending.next || blackout) cancelFollow();
+      else if (now >= pending.due) go();
+      else {
+        const text = 'Cancel follow · ' + Math.ceil(pending.due-now) + 's';
+        if ($('#pm-hold').textContent !== text) $('#pm-hold').textContent = text;
+      }
+    }
     const used = new Set();
     for (const s of show.surfaces) {
       if (s.shape === 'mask') continue;
@@ -1442,7 +1453,7 @@ function start(root) {
   function removeSource(id) {
     const src = sources.get(id);
     if (!src) return;
-    renderer.forget(src.el); proj?.r.forget(src.el);
+    renderer.forget(src.el); feeds.forEach(f => f?.r.forget(src.el));
     sources.delete(id);
     if (activeSource === id) activeSource = null;
     renderLibrary(); changed(true);
@@ -1492,7 +1503,13 @@ function start(root) {
     for (const s of show.surfaces) states[s.id] = { source: s.source, opacity: s.opacity, visible: s.visible };
     return states;
   }
+  function cancelFollow() {
+    pending = null;
+    $('#pm-hold').hidden = true;
+  }
+  $('#pm-hold').onclick = () => { cancelFollow(); status('Auto-follow cancelled. Waiting for GO.'); };
   function go(index = standby) {
+    cancelFollow();
     const cue = show.cues[index];
     if (!cue) { status('No cue on standby.'); return; }
     const now = clock();
@@ -1507,6 +1524,8 @@ function start(root) {
       s.source = st.source; s.opacity = st.opacity; s.visible = st.visible;
       if (s.shape === 'mask') xfs.delete(s.id);
     }
+    pending = blackout || aligning ? null : followPlan(show.cues,index,now);
+    $('#pm-hold').hidden = !pending;
     liveCue = index;
     standby = Math.min(index + 1, show.cues.length - 1);
     if (index === show.cues.length - 1) standby = index + 1; // end of the list
@@ -1547,8 +1566,9 @@ function start(root) {
         <button type="button" class="pm-cue-go" title="Jump to this cue now">GO</button>
         <button type="button" class="pm-cue-update" title="Save the current look into this cue">Update</button>
         <span class="pm-cue-move"><button type="button" class="pm-cue-up" title="Move this cue earlier" aria-label="Move cue ${escapeHtml(c.number)} up"${i === 0 ? ' disabled' : ''}>▲</button><button type="button" class="pm-cue-down" title="Move this cue later" aria-label="Move cue ${escapeHtml(c.number)} down"${i === show.cues.length - 1 ? ' disabled' : ''}>▼</button></span>
-        <button type="button" class="pm-cue-del" aria-label="Delete cue ${escapeHtml(c.number)}">✕</button>`;
-      li.querySelector('.pm-cue-pick').addEventListener('click', () => { standby = i; renderCues(); });
+        <button type="button" class="pm-cue-del" aria-label="Delete cue ${escapeHtml(c.number)}">✕</button>
+        <label class="pm-cue-hold">Hold <input type="number" min="0" max="3600" step="0.1" placeholder="Manual" aria-label="Hold seconds after fade, blank for manual GO" value="${c.hold ?? ''}"> s after fade</label>`;
+      li.querySelector('.pm-cue-pick').addEventListener('click', () => { cancelFollow(); standby = i; renderCues(); });
       li.querySelector('.pm-cue-go').addEventListener('click', () => go(i));
       li.querySelector('.pm-cue-update').addEventListener('click', () => { remember(); c.states = captureLook(); status(`Updated Q${c.number} with the current look.`); changed(); });
       li.querySelector('.pm-cue-up').addEventListener('click', () => moveCue(i, -1));
@@ -1560,6 +1580,13 @@ function start(root) {
         changed(true);
       });
       const edit = (sel, key, conv) => li.querySelector(sel).addEventListener('change', (e) => { remember(); c[key] = conv(e.target.value); changed(); });
+      li.querySelector('.pm-cue-hold input').onchange = ({target}) => {
+        remember();
+        if (pending?.cue === c) cancelFollow();
+        c.hold = target.value === '' ? null : Math.max(0,Math.min(3600,+target.value));
+        target.value = c.hold ?? '';
+        changed();
+      };
       edit('.pm-cue-num', 'number', (v) => v.trim().slice(0, 12) || String(i + 1));
       edit('.pm-cue-name', 'name', (v) => v.slice(0, 80));
       edit('.pm-cue-fade input', 'fade', (v) => Math.max(0, Math.min(60, +v || 0)));
@@ -1572,12 +1599,13 @@ function start(root) {
   els.go.addEventListener('click', () => go());
 
   /* ── Projector window ───────────────────────────────────────── */
-  function openProjector() {
+  function openProjector(side = 0) {
+    const proj = feeds[side];
     if (proj && !proj.win.closed) { proj.win.focus(); return; }
-    const win = window.open('', 'stage-mapper-projector', 'popup=yes,width=1280,height=720');
+    const win = window.open('', 'stage-mapper-projector-'+side, 'popup=yes,width=1280,height=720');
     if (!win) { status('The browser blocked the projector window. Allow pop-ups for this site, or use Full-screen output.'); return; }
     const d = win.document;
-    d.title = 'Stage Mapper · projector';
+    d.title = 'Stage Mapper · '+(side ? 'B' : 'A');
     d.body.innerHTML = '';
     const style = d.createElement('style');
     style.textContent = 'html,body{margin:0;height:100%;background:#000;overflow:hidden}canvas{display:block;width:100vw;height:100vh;object-fit:contain}html:fullscreen{cursor:none}';
@@ -1586,23 +1614,24 @@ function start(root) {
     d.body.append(canvas);
     let r;
     try { r = new MapRenderer(canvas); } catch { win.close(); status('The projector window couldn’t start WebGL.'); return; }
-    proj = { win, r, canvas, last: performance.now() };
-    setAlert('proj', '');
+    feeds[side] = { win, r, canvas, last: performance.now() };
+    setAlert('proj'+side, '');
     win.addEventListener('pagehide', () => {
-      if (proj?.win === win) {
-        proj = null; syncProjButton();
-        if (!closingPage && !closedOnPurpose) setAlert('proj', 'The projector window closed. Press Projector window to bring it back.');
+      if (feeds[side]?.win === win) {
+        feeds[side] = null; syncProjButton();
+        if (!closingPage) setAlert('proj'+side, 'The projector window closed. Press Projector window to bring it back.');
       }
     });
-    canvas.addEventListener('webglcontextlost', () => { status('Projector graphics lost. Check the output immediately.'); setAlert('projgl', 'Projector graphics lost. The picture may be frozen or black. It should return on its own; check the output.'); });
-    canvas.addEventListener('webglcontextrestored', () => { status('Projector graphics restored. Verify the picture.'); setAlert('projgl', ''); });
+    canvas.addEventListener('webglcontextlost', () => { status('Projector graphics lost. Check the output immediately.'); setAlert('projgl'+side, 'Projector graphics lost. The picture may be frozen or black. It should return on its own; check the output.'); });
+    canvas.addEventListener('webglcontextrestored', () => { status('Projector graphics restored. Verify the picture.'); setAlert('projgl'+side, ''); });
     win.addEventListener('dblclick', () => pausedAt === null && (d.fullscreenElement ? d.exitFullscreen() : d.documentElement.requestFullscreen?.())?.catch?.(() => {}));
     win.addEventListener('keydown', (e) => keys(e, true));
     const loop = () => {
-      if (win.closed || proj?.win !== win) { if (proj?.win === win) proj = null; syncProjButton(); return; }
-      if (canvas.width !== W() || canvas.height !== H()) { canvas.width = W(); canvas.height = H(); }
-      if (pausedAt === null) r.render(scene(tick(), false));
-      proj.last = performance.now();
+      if (win.closed || feeds[side]?.win !== win) { if (feeds[side]?.win === win) feeds[side] = null; syncProjButton(); return; }
+      const slice = outputSlice(W(), H(), show.rig, side);
+      if (canvas.width !== slice.width || canvas.height !== H()) { canvas.width = slice.width; canvas.height = H(); }
+      if (pausedAt === null) r.render({...scene(tick(), false), slice, align:aligning});
+      feeds[side].last = performance.now();
       win.requestAnimationFrame(loop);
     };
     win.requestAnimationFrame(loop);
@@ -1612,20 +1641,69 @@ function start(root) {
     els.go.focus({ preventScroll: true });
     status('Projector window open. Move it to the projector’s screen and double-click it for full screen.');
   }
-  function syncProjButton() {
-    const b = root.querySelector('[data-act="projector"]');
-    const open = !!(proj && !proj.win.closed);
-    b.textContent = open ? 'Close projector window' : 'Projector window';
-    b.setAttribute('aria-pressed', String(open));
+  function closeFeed(side) {
+    const feed = feeds[side];
+    feeds[side] = null;
+    if (feed && !feed.win.closed) feed.win.close();
+    setAlert('proj'+side, '');
+    setAlert('projgl'+side, '');
+    syncProjButton();
   }
-  window.addEventListener('pagehide', () => { closingPage = true; autosaveNow(); if (proj && !proj.win.closed) proj.win.close(); });
+  function syncProjButton() {
+    feeds.forEach((feed,side) => {
+      const b = root.querySelector(side ? '[data-act="projector-b"]' : '[data-act="projector"]');
+      const open = !!feed && !feed.win.closed;
+      const name = show.rig.dual ? (side ? 'B · right' : 'A · left') : 'projector window';
+      b.textContent = open ? 'Close '+name : show.rig.dual ? 'Open '+name : 'Projector window';
+      b.setAttribute('aria-pressed',String(open));
+    });
+  }
+  function syncRig() {
+    const rig = show.rig;
+    $('#pm-layout').value = rig.dual ? 'dual' : 'single';
+    $('#pm-pair').hidden = !rig.dual;
+    if (!rig.dual && feeds[1]) closeFeed(1);
+    for (const key of ['overlap','gamma','x','y']) $('#pm-'+key).value = rig[key];
+    const slice = outputSlice(W(), H(), rig, 0);
+    $('#pm-slice-size').textContent = slice.width+' × '+H()+' each · '+(2*slice.width-W())+' px shared';
+    syncProjButton();
+  }
+  $('#pm-layout').onchange = e => {
+    remember();
+    show.rig.dual = e.target.value === 'dual';
+    syncRes(); changed();
+  };
+  for (const key of ['overlap','gamma','x','y']) {
+    $('#pm-'+key).onchange = ({target}) => {
+      if (target.value && target.validity.valid) {
+        remember();
+        show.rig[key] = Number(target.value);
+        changed();
+      }
+      syncRig();
+    };
+  }
+  $('#pm-fit-pair').onclick = () => setOutput(1920*(2-show.rig.overlap/100),1080);
+  $('#pm-align').onclick = e => {
+    aligning = !aligning;
+    e.currentTarget.setAttribute('aria-pressed',String(aligning));
+    if (aligning) cancelFollow();
+    syncStageSummary();
+    status(aligning ? 'Alignment grid live on projector windows. Turn it off to restore the show.' : 'Alignment grid off.');
+  };
+  window.addEventListener('pagehide', () => { closingPage = true; autosaveNow(); closeFeed(0); closeFeed(1); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) autosaveNow(); });
-  setInterval(() => {
-    if (proj && proj.win.closed) { proj = null; syncProjButton(); if (!closingPage && !closedOnPurpose) setAlert('proj', 'The projector window closed. Press Projector window to bring it back.'); return; }
-    // A hidden, minimised or sleeping-display window stops drawing frames without any error.
-    if (proj && pausedAt === null && performance.now() - proj.last > 2500) setAlert('proj', 'The projector window has stopped updating. It may be hidden, minimised or on a sleeping display. Bring it to the front.');
-    else if (proj && alerts.has('proj') && performance.now() - proj.last < 1500) setAlert('proj', '');
-  }, 1000);
+  setInterval(() => feeds.forEach((feed,side) => {
+    if (!feed) return;
+    const name = side ? 'B' : 'A';
+    if (feed.win.closed) {
+      feeds[side] = null;
+      syncProjButton();
+      if (!closingPage) setAlert('proj'+side,'Projector '+name+' closed. Reopen its window.');
+    } else if (pausedAt === null) {
+      setAlert('proj'+side, performance.now()-feed.last > 2500 ? 'Projector '+name+' stalled. Check its display.' : '');
+    }
+  }),1000);
 
   /* ── Toolbar ─────────────────────────────────────────────────── */
   function newSurface(shape) {
@@ -1666,7 +1744,13 @@ function start(root) {
       case 'handles': handlesOn = !handlesOn; b.setAttribute('aria-pressed', String(handlesOn)); break;
       case 'test': testAll = !testAll; b.setAttribute('aria-pressed', String(testAll)); status(testAll ? 'Test card on every surface: line up edges and corners.' : 'Back to the show.'); break;
       case 'blackout': toggleBlackout(); break;
-      case 'projector': if (proj && !proj.win.closed) { closedOnPurpose = true; proj.win.close(); proj = null; syncProjButton(); setAlert('proj', ''); closedOnPurpose = false; } else openProjector(); break;
+      case 'projector':
+      case 'projector-b': {
+        const side = act === 'projector' ? 0 : 1;
+        if (feeds[side] && !feeds[side].win.closed) closeFeed(side);
+        else openProjector(side);
+        break;
+      }
       case 'fullout': {
         const why = 'Full screen isn’t available in this browser (iPhone can’t do it). Use the Projector window on a computer, or an iPad.';
         if (!els.stageWrap.requestFullscreen) { status(why); break; }
@@ -1730,6 +1814,7 @@ function start(root) {
   }
 
   function toggleBlackout() {
+    cancelFollow();
     blackout = !blackout;
     lastTick = -1;
     const b = root.querySelector('[data-act="blackout"]');
@@ -1768,6 +1853,8 @@ function start(root) {
     const next = sanitizeShow(raw);
     remember();
     show = next;
+    aligning = false;
+    $('#pm-align').setAttribute('aria-pressed','false');
     if (raw.credit) { credit = sanitizeCredit(raw.credit); applyCredit(); }
     for (const m of Array.isArray(raw.media) ? raw.media.slice(0, 40) : []) addStoredImage(m);
     applyParams();
@@ -1810,7 +1897,7 @@ function start(root) {
   }
 
   function serialize(withMedia) {
-    const out = { format: 'stage-mapper', version: 1, title: show.title, output: show.output, surfaces: show.surfaces, cues: show.cues, params: show.params, credit };
+    const out = { format: 'stage-mapper', version: 1, title: show.title, output: show.output, rig: show.rig, surfaces: show.surfaces, cues: show.cues, params: show.params, credit };
     if (withMedia) out.media = [...sources.values()].filter((s) => s.kind === 'image' && s.dataUrl).map((s) => ({ id: s.id, name: s.name, data: s.dataUrl }));
     return out;
   }
@@ -1853,9 +1940,9 @@ function start(root) {
   const BACK_BADGE = { set: 'Practice set', cyc: 'Bare cyc', curtain: 'Curtain', none: 'Black', photo: 'Stage photo' };
   function syncStageSummary() {
     if (els.stageSummary) {
-      const r = RES_BADGE[`${W()}x${H()}`] || `${W()}×${H()}`;
+      const r = show.rig.dual ? 'A + B' : RES_BADGE[`${W()}x${H()}`] || `${W()}×${H()}`;
       const bk = BACK_BADGE[back.kind] || 'Stage';
-      els.stageSummary.textContent = `${r} · ${bk}`;
+      els.stageSummary.textContent = aligning ? `${r} · GRID ON` : `${r} · ${bk}`;
     }
     if (els.ambientOut) els.ambientOut.textContent = `${Math.round(+els.ambient.value * 100)}%`;
   }
@@ -1878,6 +1965,7 @@ function start(root) {
   }, true);
 
   function syncRes() {
+    syncRig();
     const v = `${W()}x${H()}`;
     if (![...els.res.options].some((o) => o.value === v)) els.res.add(new Option(`${W()} × ${H()}`, v), els.res.querySelector('option[value="match"]'));
     els.res.value = v;
@@ -1898,12 +1986,13 @@ function start(root) {
     return true;
   }
   function matchProjector() {
+    const proj = feeds[0];
     const onProj = !!(proj && !proj.win.closed);
     const win = onProj ? proj.win : window;
     // Screen size × pixel ratio is the display's real pixel grid (CSS pixels hide it on scaled displays).
     const dpr = win.devicePixelRatio || 1;
     const nw = Math.round(win.screen.width * dpr), nh = Math.round(win.screen.height * dpr);
-    const changedSize = setOutput(nw, nh);
+    const changedSize = setOutput(show.rig.dual ? nw*(2-show.rig.overlap/100) : nw, nh);
     const where = onProj ? 'the projector window’s screen' : 'this screen (open the Projector window and move it to the projector first to measure that one)';
     status(`${changedSize ? 'Output set to' : 'Output already matches'} ${W()} × ${H()}, measured from ${where}. Surfaces were scaled to fit.`);
   }
@@ -1986,7 +2075,7 @@ function start(root) {
       const keys = new Set(show.surfaces.map(s => s.id));
       if (trace) keys.add('__trace');
       renderer.prune(keys);
-      proj?.r.prune(keys);
+      feeds.forEach(f => f?.r.prune(keys));
     }
   }
   const meter = $('#pm-fade-meter');

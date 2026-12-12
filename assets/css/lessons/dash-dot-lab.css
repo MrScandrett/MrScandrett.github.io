@@ -1083,3 +1083,21 @@ html .dd-app #dd-roam-panel .dd-go-range-overlay:focus-visible + span {
     transform: translateY(-5px);
   }
 }
+
+/* Give sequence fields room beside the simulator. */
+@media (min-width:951px) {
+  .dd-grid:has(#dd-program-panel:not([hidden])) { grid-template-columns:minmax(0,1.55fr) minmax(320px,1fr); }
+}
+#dd-program-panel { container: sequence / inline-size; }
+.dd-codebench { grid-template-columns: minmax(130px,26%) minmax(0,1fr); gap:12px; }
+.dd-codebench > div { min-width:0; }
+#dd-palette { gap:5px; align-content:start; }
+#dd-palette button, #dd-steps .dd-row :is(button,input,select) { min-height:40px; font-size:1rem; }
+#dd-steps { height:clamp(275px,40dvh,480px); }
+#dd-steps .dd-row { display:flex; width:100%; max-width:100%; gap:6px; }
+@container sequence (width < 510px) {
+  .dd-codebench { grid-template-columns:minmax(0,1fr); }
+  #dd-palette { display:flex; flex-wrap:wrap; max-height:145px; overflow:auto; }
+  #dd-palette button { flex:1 1 105px; min-height:44px; }
+  #dd-steps .dd-row label { flex-basis:100%; }
+}

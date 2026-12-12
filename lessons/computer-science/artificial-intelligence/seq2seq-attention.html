@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="../../../assets/css/lesson-print.css" />
   <link rel="stylesheet" href="../../../assets/css/lessons/algorithms-ai-module.css" />
   <link rel="stylesheet" href="../../../assets/css/lessons/attention-lessons.css" />
+  <link rel="stylesheet" href="../../../assets/css/lessons/seq2seq.css" />
 </head>
 <body class="att-page">
   <a class="skip-link" href="#main-content">Skip to content</a>
@@ -33,8 +34,28 @@
   <main id="main-content" class="container">
     <section class="hero att-hero">
       <p class="eyebrow">AI · Language models · Part 1 of 2</p>
-      <h1>Seq2Seq: teaching a network to translate</h1>
-      <p class="lede">Turn words into numbers, squeeze a sentence through one memory, find out why that fails, and fix it with <strong>attention</strong>: the idea that became the Transformer.</p>
+      <h1>How does a network translate?</h1>
+      <p class="lede">In “the black cat,” the color comes first. In “el gato negro,” the cat comes first. How does a sequence-to-sequence (Seq2Seq) model know where to look?</p>
+      <div class="translation" data-memory-ignore>
+        <div>
+          <strong>English · encoder states</strong>
+          <div class="tokens" id="sources"><span>the</span><span>black</span><span>cat</span></div>
+          <svg viewBox="0 0 300 70" preserveAspectRatio="none" aria-hidden="true" id="links"></svg>
+          <div class="tokens" id="targets"><button>el</button><button>gato</button><button>negro</button></div>
+          <strong>Spanish · select a word</strong>
+        </div>
+        <div>
+          <strong id="phase"></strong>
+          <h2 id="focus-title"></h2>
+          <p id="reason"></p>
+          <label for="boost">Match score <output id="score" for="boost"></output></label>
+          <input type="range" min="0" max="5" value="3" step=".1" id="boost">
+          <div id="calculation"></div>
+          <div id="mixture" aria-hidden="true"></div>
+          <p id="blend" aria-live="polite"></p>
+        </div>
+      </div>
+      <p class="att-paper">The mint line marks the example match. Thicker lines mean more attention. Try a score of zero. Which word dominates now? In this example the other two scores stay at zero. The translation is fixed, and <a href="#attention">softmax</a> calculates the percentages live.</p>
       <p class="att-paper">Before this: <a href="ngram-predictor.html">N-gram Predictor</a> and <a href="perceptron-lab.html">Perceptron Lab</a>. Next: <a href="attention-is-all-you-need.html">Attention Is All You Need</a>.</p>
     </section>
 
@@ -45,8 +66,8 @@
       </div>
       <div class="columns">
         <article class="card">
-          <h3>An n-gram model can't do it</h3>
-          <p>The <a href="ngram-predictor.html">n-gram predictor</a> guesses the next word from the last two or three. To translate "the black cat" into Spanish you must write "el gato negro": the second Spanish word comes from the <em>third</em> English word. You need the whole sentence first.</p>
+          <h3>What the predictor misses</h3>
+          <p>The <a href="ngram-predictor.html">n-gram predictor</a> guesses the next word from the last two or three. To translate "the black cat" into Spanish you must write "el gato negro": the second Spanish word comes from the <em>third</em> English word. A predictor that sees only “el” has no way to tell whether the English sentence mentions a cat or a dog.</p>
         </article>
         <article class="card">
           <h3>So read everything, then write</h3>
@@ -67,7 +88,7 @@
         </article>
         <article class="card">
           <h3>Similarity is a dot product</h3>
-          <p>Multiply two vectors number by number and add up: that is the <strong>dot product</strong>. If they point the same way it is large; at right angles it is zero. Remember this one: attention is built almost entirely out of dot products.</p>
+          <p>Multiply two vectors number by number and add up: that is the <strong>dot product</strong>. For equal-length vectors, matching directions give the largest score. Perpendicular vectors score zero. Length matters too. Doubling one vector doubles the score.</p>
           <div class="att-formula" aria-label="a dot b equals a1 b1 plus a2 b2 plus and so on">a · b = a₁b₁ + a₂b₂ + … + a<sub>d</sub>b<sub>d</sub></div>
         </article>
       </div>
@@ -80,7 +101,7 @@
       </div>
       <figure class="att-figure" data-zoomable>
         <img src="../../../assets/images/lessons/attention/seq2seq-encoder-decoder.svg" alt="Diagram: encoder cells h1 to h3 read 'the black cat'; the last state becomes one memory vector passed to decoder cells s1 to s3, which write 'el gato negro'. Dashed attention lines run from each decoder cell back to every encoder cell." width="900" height="400" />
-        <figcaption>The encoder updates its memory once per word: h<sub>t</sub> = tanh(W·h<sub>t−1</sub> + U·x<sub>t</sub>). The plain 2014 design hands the decoder only the final memory (yellow). Attention (dashed, 2014–15) lets every decoder step look back at all of h₁…h₃.</figcaption>
+        <figcaption>In the simple recurrent model used in Lab 1, each new word updates the memory according to h<sub>t</sub> = tanh(W·h<sub>t−1</sub> + U·x<sub>t</sub>). The original LSTM model used a more complex update. The plain encoder–decoder hands the decoder only the final memory (yellow). Attention (dashed, 2014–15) lets every decoder step look back at all of h₁…h₃.</figcaption>
       </figure>
       <div class="columns">
         <article class="card">
@@ -88,8 +109,8 @@
           <p>The decoder starts from the memory and a <code>&lt;start&gt;</code> token, outputs a probability for every word in its vocabulary, picks one, then feeds that word back in as its next input. It stops when it writes <code>&lt;end&gt;</code>. This loop is called <strong>autoregressive</strong> generation, and chatbots still write this way today.</p>
         </article>
         <article class="card">
-          <h3>A strange trick that worked</h3>
-          <p>Sutskever's team found the network translated better when the English sentence was fed in <em>backwards</em>. Reversing put "the" right next to "el", shortening the distance between the first words. That a hack like this helped was a clue: the memory was the weak point.</p>
+          <h3>Why reverse the input?</h3>
+          <p>Sutskever's team found the network translated better when the English sentence was fed in <em>backwards</em>. Reversing put "the" right next to "el", shortening the distance between the first words. The shorter path made it easier to learn the connection between those words.</p>
         </article>
       </div>
     </section>
@@ -142,7 +163,7 @@
         <p>Dzmitry Bahdanau, Kyunghyun Cho and Yoshua Bengio (2014) kept <em>every</em> encoder memory h₁, h₂, … instead of only the last. Before writing each word, the decoder scores how relevant each source word is right now, and blends the memories by those scores.</p>
       </div>
       <ol class="rhythm">
-        <li><strong>Score.</strong> Compare the decoder's current state with every encoder state: one number per source word. (Bahdanau used a small network; Luong, Pham &amp; Manning in 2015 showed a plain dot product works just as well.)</li>
+        <li><strong>Score.</strong> Compare the decoder's current state with every encoder state: one number per source word. (Bahdanau used a small network; Luong, Pham &amp; Manning in 2015 also tested dot-product scoring.)</li>
         <li><strong>Softmax.</strong> Turn the scores into weights that are all positive and add up to 100%.</li>
         <li><strong>Blend.</strong> The <strong>context vector</strong> is the weighted sum of encoder states. Mostly "cat"? Then the context is mostly h<sub>cat</sub>.</li>
         <li><strong>Write.</strong> The decoder uses its own state plus the context to choose the next word.</li>
@@ -153,7 +174,7 @@
     <section class="section" id="decoder-lab">
       <div class="section-head">
         <h2>Lab 2: watch the decoder look back</h2>
-        <p>Step through a translation. Each row of the grid is a word the decoder wrote; the shading shows where it looked. The vectors here come from a small dictionary rather than training, so the pattern is clean, but the scoring, softmax and blending are the real calculation.</p>
+        <p>Step through a translation. Each row of the grid is a word the decoder wrote; the shading shows where it looked. The translations and word matches are given. The lab uses those matches to construct vectors, then computes dot products and softmax weights. Sharpness changes the weights while the words stay fixed.</p>
       </div>
       <div class="att-lab" data-memory-ignore>
         <div class="att-controls">
@@ -183,7 +204,7 @@
           <ul>
             <li>In the French sentence the bright squares run down the diagonal, then <strong>cross back</strong> for "zone économique européenne". Bahdanau's paper printed this exact pattern from a trained network; nobody told it the grammar.</li>
             <li>In German and Japanese the verb waits until the end, so the last row jumps all the way to the left.</li>
-            <li>Drag <strong>Sharpness</strong> to 1. The attention smears across the sentence: a network that hasn't learned confident weights yet.</li>
+            <li>Drag <strong>Sharpness</strong> to 1. How many words now share the weight? A wider spread can be useful when several words supply context.</li>
           </ul>
         </article>
         <article class="card">
@@ -230,7 +251,7 @@
       <div class="columns">
         <article class="card">
           <ol>
-            <li>Why can't an n-gram model translate "the black cat" into "el gato negro"?</li>
+            <li>Why can’t a predictor that sees only “el” reliably choose between “gato” and “perro”?</li>
             <li>In your own words, what is the bottleneck in a plain seq2seq model? Use Lab 1 as evidence.</li>
             <li>Scores for three source words are 2, 0 and 0. Roughly what share does softmax give the first? (Hint: e² ≈ 7.4.)</li>
             <li>Why did reversing the input sentence help Sutskever's model?</li>
@@ -238,7 +259,7 @@
           <details>
             <summary>Answers</summary>
             <ol>
-              <li>It only sees the last few words, and it predicts the same language it reads. The Spanish word order depends on words that come later in the English.</li>
+              <li>Both nouns can follow “el.” The predictor needs information from the English source to tell which animal is meant.</li>
               <li>Everything about the input must fit in one fixed-size memory, and each new word partly overwrites the old ones, so early words fade.</li>
               <li>7.4 ÷ (7.4 + 1 + 1) ≈ 79%.</li>
               <li>The first source words ended up next to the first target words, so the network had short paths for the start of the sentence.</li>
