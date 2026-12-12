@@ -136,18 +136,34 @@ function params() {
 }
 
 for (const [k, [label, min, max, step]] of Object.entries(controlsSpec)) {
-  const wrap = document.createElement('label');
+  const wrap = document.createElement('div');
   const head = document.createElement('span');
   head.className = 'xp-param-head';
-  const title = document.createElement('span');
+  const title = document.createElement('label');
   title.textContent = label;
-  const output = document.createElement('output');
+  const output = document.createElement('input');
+  output.type = 'number';
+  output.setAttribute('aria-label', label + ' exact value');
+  Object.assign(output, { min, max, step });
   output.id = 'xp-out-' + k;
   const input = document.createElement('input');
   input.id = 'xp-param-' + k;
   input.type = 'range';
   Object.assign(input, { min, max, step });
-  output.htmlFor = input.id;
+  title.htmlFor = input.id;
+  input.setAttribute('aria-label', label);
+  output.addEventListener('change', () => {
+    if (output.value && output.validity.valid) {
+      input.value = output.value;
+      input.dispatchEvent(new Event('input'));
+    } else {
+      output.value = input.value;
+      statusEl.textContent = label + ' accepts ' + min + ' to ' + max + ' in steps of ' + step + '.';
+    }
+  });
+  output.addEventListener('keydown', e => {
+    if (e.key === 'Enter') output.blur();
+  });
   input.addEventListener('input', () => {
     stopPlay();
     syncOutputs();
@@ -160,7 +176,7 @@ for (const [k, [label, min, max, step]] of Object.entries(controlsSpec)) {
 }
 
 function syncOutputs() {
-  for (const [k, v] of Object.entries(params())) $('out-' + k).textContent = v;
+  for (const [k, v] of Object.entries(params())) $('out-' + k).value = v;
 }
 
 function updateLoopBadge() {
@@ -169,8 +185,13 @@ function updateLoopBadge() {
   loopBadge.textContent = `Repeat ${n} ${n === 1 ? 'time' : 'times'} · i = 0 … ${n - 1}`;
 }
 
+const projectName = () => $('name').value.trim() || 'My design';
+const filename = ext => projectName().replace(/[^a-z0-9 _-]/gi, '_') + '.' + ext;
+const projectData = () => ({ version: 1, name: projectName(), ...params(), code: editor.value });
+$('name').addEventListener('change', () => run());
+
 function makeSnapshot() {
-  return JSON.stringify({ code: editor.value, params: params() });
+  return JSON.stringify({ name: projectName(), code: editor.value, params: params() });
 }
 
 function updateHistoryButtons() {
@@ -191,7 +212,10 @@ function commitHistory(snap) {
 function applySnapshot(raw) {
   stopPlay();
   const s = JSON.parse(raw);
+  $('name').value = s.name;
   editor.value = s.code;
+  selectedBlockIndex = -1;
+  inspectedLine = null;
   for (const k of Object.keys(controlsSpec)) $('param-' + k).value = s.params[k];
   syncOutputs();
   updateLoopBadge();
@@ -204,8 +228,11 @@ function applySnapshot(raw) {
 
 function saveDraft() {
   try {
-    localStorage.setItem(DRAFT_KEY, JSON.stringify({ version: 1, ...params(), code: editor.value }));
-  } catch (_) {}
+    localStorage.setItem(DRAFT_KEY, JSON.stringify(projectData()));
+    $('draft').textContent = 'Saved in this browser';
+  } catch (_) {
+    $('draft').textContent = 'Use Save project to keep a copy';
+  }
 }
 
 function previewHue(exprText, idx) {
@@ -566,6 +593,7 @@ function renderPaletteTabs() {
   for (const [catKey, cat] of Object.entries(PALETTE)) {
     const tab = document.createElement('button');
     tab.type = 'button';
+    tab.tabIndex = catKey === activeCategory ? 0 : -1;
     tab.id = 'xp-tab-' + catKey;
     tab.setAttribute('role', 'tab');
     tab.setAttribute('aria-selected', String(catKey === activeCategory));
@@ -576,6 +604,7 @@ function renderPaletteTabs() {
       activeCategory = catKey;
       renderPaletteTabs();
       renderOperators();
+      $('tab-' + catKey).focus();
     });
     paletteTabsEl.append(tab);
   }
@@ -643,11 +672,20 @@ function renderOperators() {
   }
 }
 
+paletteTabsEl.addEventListener('keydown', e => {
+  const tabs = [...paletteTabsEl.children];
+  const index = tabs.indexOf(e.target);
+  const target = { ArrowLeft: index - 1, ArrowRight: index + 1, Home: 0, End: tabs.length - 1 }[e.key];
+  if (target == null) return;
+  e.preventDefault();
+  tabs[(target + tabs.length) % tabs.length].click();
+});
 renderPaletteTabs();
 renderOperators();
 
 for (const [key, preset] of Object.entries(STARTERS)) {
   const b = document.createElement('button');
+  if (key === 'blank') continue;
   b.textContent = preset.name;
   b.type = 'button';
   b.dataset.preset = key;
@@ -851,6 +889,9 @@ function run({ record = true } = {}) {
       }
     }
     built = next;
+    for (const button of $('presets').querySelectorAll('[data-preset]')) {
+      button.setAttribute('aria-pressed', String(STARTERS[button.dataset.preset].code === editor.value));
+    }
     visible = params().count;
     if (record) commitHistory(makeSnapshot());
     saveDraft();
@@ -858,6 +899,7 @@ function run({ record = true } = {}) {
     return true;
   } catch (e) {
     statusEl.textContent = e.message + ' Preview keeps your last successful run.';
+    $('draft').textContent = 'Fix errors to autosave';
     editor.setAttribute('aria-invalid', 'true');
     return false;
   }
@@ -962,7 +1004,7 @@ function fit(mode = 'fit') {
   let offset;
   if (mode === 'top') offset = new THREE.Vector3(0, distance, 0.001);
   else if (mode === 'front') offset = new THREE.Vector3(0, size.y * 0.18, distance);
-  else if (mode === 'perspective') offset = new THREE.Vector3(distance * 0.8, distance * 0.65, distance * 0.9);
+  else if (mode === 'perspective') offset = new THREE.Vector3(distance * 0.8, distance * 0.65, distance * 0.9).setLength(distance * 1.12);
   else {
     const dir = world.camera.position.clone().sub(orbit.target);
     offset = (dir.lengthSq() > 1e-4 ? dir.normalize() : new THREE.Vector3(0.8, 0.65, 0.9).normalize()).multiplyScalar(distance);
@@ -974,6 +1016,8 @@ function fit(mode = 'fit') {
 }
 
 function collectTriangleSoup() {
+  stopPlay();
+  if (!run()) throw Error(statusEl.textContent);
   const items = built.filter((s) => s.iteration < visible);
   if (!items.length) throw new Error('Run a program with at least one shape first.');
   if (model) {
@@ -1005,11 +1049,10 @@ function load(p, key = '', { resetHistory = false } = {}) {
   stopPlay();
   inspectedLine = null;
   selectedBlockIndex = -1;
+  $('name').value = typeof p.name === 'string' ? p.name.slice(0, 60) : 'My design';
   editor.value = p.code;
   for (const k of Object.keys(controlsSpec)) $('param-' + k).value = p[k];
-  $('presets')
-    .querySelectorAll('button')
-    .forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.preset === key)));
+
   syncOutputs();
   updateLoopBadge();
   blocksState = parseBlocks(editor.value);
@@ -1029,6 +1072,7 @@ function load(p, key = '', { resetHistory = false } = {}) {
 
 function schedule() {
   clearTimeout(timer);
+  $('draft').textContent = 'Updating…';
   timer = setTimeout(() => run(), 280);
 }
 
@@ -1050,8 +1094,8 @@ if (speedBtn) {
   });
 }
 
-if (modeBlocksBtn) modeBlocksBtn.addEventListener('click', () => setMode('blocks'));
-if (modeCodeBtn) modeCodeBtn.addEventListener('click', () => setMode('code'));
+if (modeBlocksBtn) modeBlocksBtn.addEventListener('click', () => workspace('blocks'));
+if (modeCodeBtn) modeCodeBtn.addEventListener('click', () => workspace('code'));
 
 $('fit').addEventListener('click', () => fit('fit'));
 $('top').addEventListener('click', () => fit('top'));
@@ -1109,7 +1153,7 @@ function triggerDownload(blob, filename) {
 $('stl').addEventListener('click', () => {
   try {
     const stl = writeBinaryStl(collectTriangleSoup(), 'ClassroomOS Codeblocks Studio (mm)');
-    triggerDownload(new Blob([stl], { type: 'model/stl' }), 'my-codeblocks-design.stl');
+    triggerDownload(new Blob([stl], { type: 'model/stl' }), filename('stl'));
     statusEl.textContent = 'STL (mm) downloaded. Inspect wall thickness and separate parts in your slicer.';
   } catch (error) {
     statusEl.textContent = 'STL export unavailable: ' + error.message;
@@ -1124,7 +1168,7 @@ if ($('3mf')) {
         title: 'Codeblocks Studio Design',
         application: 'ClassroomOS Codeblocks Studio'
       });
-      triggerDownload(new Blob([bytes], { type: 'model/3mf' }), 'my-codeblocks-design.3mf');
+      triggerDownload(new Blob([bytes], { type: 'model/3mf' }), filename('3mf'));
       statusEl.textContent = '3MF (mm) downloaded with unit metadata for slicers.';
     } catch (error) {
       statusEl.textContent = '3MF export unavailable: ' + error.message;
@@ -1137,7 +1181,7 @@ $('workbench').addEventListener('click', async () => {
     const stl = writeBinaryStl(collectTriangleSoup(), 'ClassroomOS Codeblocks Studio (mm)');
     await sendAndOpen('../../../workbench.html', {
       bytes: new Uint8Array(stl),
-      filename: 'codeblocks-design.stl',
+      filename: filename('stl'),
       from: 'Codeblocks studio'
     });
   } catch (error) {
@@ -1145,15 +1189,16 @@ $('workbench').addEventListener('click', async () => {
   }
 });
 
-$('save').addEventListener('click', () => {
-  const payload = JSON.stringify({ version: 1, ...params(), code: editor.value }, null, 2);
-  triggerDownload(new Blob([payload], { type: 'application/json' }), 'my-codeblocks-idea.json');
+$('download').addEventListener('click', () => {
+  const payload = JSON.stringify(projectData(), null, 2);
+  triggerDownload(new Blob([payload], { type: 'application/json' }), filename('json'));
 });
 
 $('load').addEventListener('change', async (e) => {
   try {
     const file = e.target.files[0];
     if (!file) return;
+    $('library').close();
     if (file.size > 100000) throw Error('Program file is too large.');
     const p = JSON.parse(await file.text());
     if (typeof p.code !== 'string') throw Error('Missing program text.');
@@ -1171,6 +1216,26 @@ $('load').addEventListener('change', async (e) => {
 });
 
 if (canvas) {
+  canvas.addEventListener('keydown', e => {
+    if (!world || e.ctrlKey || e.metaKey || e.altKey) return;
+    const offset = world.camera.position.clone().sub(orbit.target);
+    const view = new THREE.Spherical().setFromVector3(offset);
+    switch (e.key) {
+      case 'ArrowLeft': view.theta -= Math.PI / 12; break;
+      case 'ArrowRight': view.theta += Math.PI / 12; break;
+      case 'ArrowUp': view.phi -= Math.PI / 12; break;
+      case 'ArrowDown': view.phi += Math.PI / 12; break;
+      case '+': case '=': view.radius /= 1.15; break;
+      case '-': view.radius *= 1.15; break;
+      case 'Home': e.preventDefault(); fit('perspective'); return;
+      default: return;
+    }
+    e.preventDefault();
+    view.makeSafe();
+    world.camera.position.copy(orbit.target).add(offset.setFromSpherical(view));
+    orbit.update();
+    draw();
+  });
   canvas.addEventListener('pointerdown', (e) => {
     pointerDownPos = { x: e.clientX, y: e.clientY };
   });
@@ -1217,13 +1282,117 @@ document.addEventListener('visibilitychange', () => {
 });
 
 const studioRoot = document.getElementById('xp-studio');
+function workspace(mode) {
+  const simple = mode === 'design';
+  studioRoot.classList.toggle('xp-simple', simple);
+  if (simple) $('settings').append($('parameters'));
+  else {
+    studioRoot.querySelector('.xp-grid').after($('parameters'));
+    setMode(mode);
+  }
+  for (const key of ['design', 'blocks', 'code']) {
+    $(key === 'design' ? key : 'mode-' + key).setAttribute('aria-pressed', String(mode === key));
+  }
+  studioRoot.querySelector('.xp-intro').textContent = {
+    design: 'Choose a design, change a value, then press Play.',
+    blocks: 'Select a block, then choose a shape to insert below it.',
+    code: 'Edit the program directly. Press Ctrl or ⌘ + Enter to run.'
+  }[mode];
+}
+$('design').onclick = () => workspace('design');
+$('new').onclick = () => {
+  load({ ...STARTERS.blank, name: 'Untitled design' });
+  workspace('blocks');
+  $('name').select();
+};
+workspace('design');
+
+const shelfKey = 'codeblocks.projects.v1';
+function readCopies() {
+  const copies = JSON.parse(localStorage.getItem(shelfKey) || '[]');
+  if (!Array.isArray(copies)) throw Error('Cannot read saved projects.');
+  return copies;
+}
+function renderCopies() {
+  const list = $('copies');
+  list.replaceChildren();
+  try {
+    const copies = readCopies();
+    if (!copies.length) list.textContent = 'No copies yet. Choose Save copy to keep this design.';
+    for (const copy of copies) {
+      const row = document.createElement('div');
+      const open = document.createElement('button');
+      open.type = 'button';
+      open.textContent = copy.project.name;
+      open.onclick = () => {
+        try {
+          compile(copy.project.code, copy.project);
+          load(copy.project);
+          $('library').close();
+        } catch {
+          $('library-status').textContent = 'This project could not be opened.';
+        }
+      };
+      const time = document.createElement('small');
+      time.textContent = new Date(copy.date).toLocaleString();
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.textContent = 'Delete';
+      remove.setAttribute('aria-label', 'Delete copy of ' + copy.project.name);
+      remove.onclick = () => {
+        if (!confirm('Delete this saved copy of “' + copy.project.name + '”?')) return;
+        try {
+          localStorage.setItem(shelfKey, JSON.stringify(readCopies().filter(item => item.id !== copy.id)));
+          renderCopies();
+          $('library-status').textContent = 'Copy deleted.';
+        } catch {
+          $('library-status').textContent = 'Unable to delete this copy.';
+        }
+      };
+      row.append(open, time, remove);
+      list.append(row);
+    }
+  } catch {
+    $('library-status').textContent = 'Browser storage unavailable. Use JSON files instead.';
+  }
+}
+$('save').onclick = () => {
+  stopPlay();
+  if (!run()) return;
+  try {
+    const copies = readCopies();
+    copies.unshift({ id: Date.now() + '-' + Math.random(), date: Date.now(), project: projectData() });
+    localStorage.setItem(shelfKey, JSON.stringify(copies));
+    statusEl.textContent = 'Copy saved in My projects.';
+  } catch {
+    statusEl.textContent = 'Could not save locally. Use Export to download your project.';
+  }
+};
+for (const [button, panel] of [['projects','library'], ['export','formats'], ['help','guide']]) {
+  $(button).onclick = () => {
+    stopPlay();
+    if (panel === 'library') {
+      $('library-status').textContent = '';
+      renderCopies();
+    }
+    $(panel).showModal();
+  };
+}
+$('json').onclick = () => $('download').click();
+$('formats').addEventListener('click', event => {
+  if (event.target.closest('button[id]')) $('formats').close();
+}, true);
+
 if (studioRoot) {
   studioRoot.addEventListener('keydown', (e) => {
-    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+      e.preventDefault();
+      $('download').click();
+    } else if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
       e.preventDefault();
       stopPlay();
       run();
-    } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && editorMode === 'blocks') {
+    } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !e.target.matches('input, textarea, [contenteditable]') && !studioRoot.querySelector('dialog[open]')) {
       e.preventDefault();
       if (e.shiftKey) redoBtn?.click();
       else undoBtn?.click();

@@ -7,6 +7,7 @@ import { scenicLooks } from './scenes.mjs';
 import { newsiesLooks } from './newsies.mjs';
 import { holidayLooks } from './holiday.mjs';
 import { letteringKind } from './lettering.mjs';
+import { patternLooks } from './patterns.mjs';
 
 const TAU = Math.PI * 2;
 
@@ -137,6 +138,7 @@ export const KINDS = {
   },
 
   ...scenicLooks,
+  ...patternLooks,
   ...circularLooks,
 };
 

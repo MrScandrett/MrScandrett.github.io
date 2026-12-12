@@ -727,3 +727,29 @@ body.dr-large .dr-cell { height: 44px; }
   .dr-mic-toolbar, .dr-mic-fig-head, .dr-mic-challenges, .dr-mic-challenge-bar, .dr-mic-mute, .dr-mic-meter, .dr-mic-lab { display: none !important; }
   .dr-mic-figure { -webkit-print-color-adjust: exact; print-color-adjust: exact; box-shadow: none; }
 }
+
+/* Keep the loop controls and editable steps together, above the score. */
+#build .dr-grid-row[hidden], #build .dr-grid-hint,
+.iw-panel #build .section-content > h2 { display: none; }
+#build .dr-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem 1rem; margin-bottom: .5rem; }
+#build .dr-desc, #build .dr-title { margin: 0; }
+#build .dr-desc { font-size: .95rem; line-height: 1.35; }
+#build .dr-grid-tools, #build .dr-transport { gap: .4rem .65rem; margin-bottom: .4rem; }
+#build .dr-grid-tools :is(button,select), #build .dr-check { min-height: 44px; font-size: .9rem; }
+#build .dr-mini:disabled { opacity: .55; cursor: default; }
+#build .dr-grid-table { box-sizing: border-box; padding: 5px; scroll-padding-inline: 85px 6px; }
+#build .dr-grid-row { width: 100%; min-width: max-content; grid-template-columns: 76px repeat(var(--dr-steps), minmax(36px, 1fr)); gap: 4px; }
+#build .dr-lane-name { position: sticky; left: 0; z-index: 2; background: var(--white,#fff); font-size: .85rem; }
+#build .dr-cell { min-height: 40px; scroll-margin-inline: 4px; }
+#build .dr-current { box-shadow: inset 0 0 0 3px #087b84, inset 0 0 0 5px #fff; }
+#build .dr-cell:focus-visible { outline-offset: 0; z-index: 1; }
+#build .dr-after-grid { margin: .45rem 0 .7rem; }
+@container (max-width: 800px) {
+  #build .dr-grid-hint { display: block; }
+  #build .dr-grid-row { grid-template-columns: 76px repeat(var(--dr-steps), minmax(44px, 1fr)); }
+  #build .dr-cell { min-height: 44px; }
+  #build .dr-tempo { flex: 1 1 12rem; min-width: 0; flex-wrap: wrap; }
+  #build .dr-tempo input { flex: 1; min-width: 65px; width: 85px; }
+  #build .dr-tempo-out { min-width: 0; }
+  #build .dr-grid-tools select { min-width: 0; max-width: 100%; }
+}

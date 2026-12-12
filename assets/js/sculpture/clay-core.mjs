@@ -318,13 +318,22 @@ export function importClay(positions, up = 'z') {
 
 export function brushClay(field, tool, point, normal, radius, strength) {
   const grid = VOLUME_GRID;
-  const offset = tool === 'join' ? radius * 0.35 : tool === 'loop' ? radius * 0.51 : 0;
+  const offset = tool === 'join' ? radius * 0.35 : tool === 'loop' ? radius * 0.51 : tool === 'press' ? radius * 0.72 : 0;
   const center = point.map((value, i) => value + normal[i] * offset);
   const coords = fromCm(grid, ...center);
   const reach = (radius + BAND) / STEP;
   const low = coords.map(value => Math.max(1, Math.floor(value - reach)));
   const high = coords.map((value, i) => Math.min([grid.nx, grid.ny, grid.nz][i] - 2, Math.ceil(value + reach)));
-  const source = tool === 'rib' ? field.slice() : field;
+  // Snapshot only the smoothing neighborhood, including its six neighbors.
+  const source = tool === 'rib' ? ribScratch : field;
+  if (tool === 'rib') {
+    for (let z = low[2] - 1; z <= high[2] + 1; z++) {
+      for (let y = low[1] - 1; y <= high[1] + 1; y++) {
+        const start = idx(grid, low[0] - 1, y, z);
+        source.set(field.subarray(start, start + high[0] - low[0] + 3), start);
+      }
+    }
+  }
   const layer = grid.nx * grid.ny;
   let changed = false;
   for (let z = low[2]; z <= high[2]; z++) for (let y = low[1]; y <= high[1]; y++) for (let x = low[0]; x <= high[0]; x++) {
@@ -336,6 +345,9 @@ export function brushClay(field, tool, point, normal, radius, strength) {
       const weight = Math.max(0, 1 - length / radius) * strength;
       const avg = (source[i - 1] + source[i + 1] + source[i - grid.nx] + source[i + grid.nx] + source[i - layer] + source[i + layer]) / 6;
       next = mix(d, avg, weight);
+    } else if (tool === 'press') {
+      // A rounded fingertip compresses the center and blends into the rim.
+      next = -smoothMin(-d, length - radius * strength, radius * 0.24);
     } else if (tool === 'loop') {
       next = Math.max(d, radius * strength - length);
     } else {
@@ -349,6 +361,7 @@ export function brushClay(field, tool, point, normal, radius, strength) {
 }
 
 const VOLUME_GRID = emptyGrid();
+const ribScratch = new Float32Array(VOLUME_GRID.density.length);
 
 // Use consistently split cubes when a thin cut leaves an ambiguous surface-net edge.
 const TETRAHEDRA = [

@@ -1,3 +1,4 @@
+import { claySurface } from './clay-surface.mjs';
 import { studioSky } from './studio-sky.mjs';
 import { THREE, OrbitControls } from '../../vendor/three-bundle.min.js';
 import { createScene } from '../sim-kit-three.mjs';
@@ -22,7 +23,8 @@ const POT_TOOLS = {
 };
 const SCULPT_TOOLS = {
   join: ['Join clay', 'Drag to attach fresh clay and build connected masses. On real clay, score both surfaces and add slip before joining.'],
-  thumb: ['Model with thumb', 'Build and blend shallow masses with the broad pressure of a thumb.'],
+  press: ['Press', 'Press a soft hollow into wet clay. Drag for a crease. Pen pressure controls depth.'],
+  thumb: ['Build', 'Build and blend shallow masses with the broad pressure of a thumb.'],
   loop: ['Cut with loop', 'Drag to scoop clay from the surface. Use a small tool to incise details.'],
   rib: ['Smooth rib', 'Draw the rib across seams and tool marks to smooth them.'],
 };
@@ -133,6 +135,15 @@ class ClayStudio {
       const wheel = new THREE.Mesh(new THREE.CylinderGeometry(2.16, 2.08, 0.14, 96), new THREE.MeshStandardMaterial({ color: 0x575053, roughness: 0.8 }));
       wheel.position.y = -0.072;
       this.part.add(wheel);
+      this.relief = claySurface(THREE, this.material);
+      this.renderer.shadowMap.enabled = true;
+      this.renderer.shadowMap.autoUpdate = false;
+      this.keyLight.castShadow = true;
+      Object.assign(this.keyLight.shadow.camera, { left: -4, right: 4, top: 5, bottom: -3, near: 0.1, far: 14 });
+      this.keyLight.shadow.camera.updateProjectionMatrix();
+      this.keyLight.shadow.mapSize.set(1024, 1024);
+      this.keyLight.shadow.normalBias = 0.012;
+      this.model.castShadow = this.model.receiveShadow = wheel.receiveShadow = true;
       for (const radius of [1.78, 1.94, 2.06]) {
         const ring = new THREE.Mesh(new THREE.TorusGeometry(radius, 0.008, 6, 96), new THREE.MeshStandardMaterial({ color: 0x88807a }));
         ring.rotation.x = Math.PI / 2;
@@ -141,6 +152,8 @@ class ClayStudio {
     }
 
     this.cursor = new THREE.Mesh(new THREE.RingGeometry(0.94, 1, 48), new THREE.MeshBasicMaterial({ color: 0xffdeab, side: THREE.DoubleSide, depthWrite: false }));
+    this.cursor.material.depthTest = false;
+    this.cursor.renderOrder = 2;
     this.cursor.visible = false;
     this.mirrorCursor = new THREE.Mesh(new THREE.RingGeometry(0.94, 1, 48), new THREE.MeshBasicMaterial({ color: 0x99d6ff, side: THREE.DoubleSide, depthWrite: false }));
     this.mirrorCursor.visible = false;
@@ -492,6 +505,7 @@ class ClayStudio {
     });
 
     ui.canvas.addEventListener('contextmenu', event => event.preventDefault());
+    ui.pressure?.addEventListener('input', () => { ui.force.value = ui.pressure.value + '%'; });
     ui.canvas.addEventListener('pointerdown', event => this.pointerDown(event), { capture: true });
     ui.canvas.addEventListener('pointermove', event => this.pointerMove(event), { capture: true });
     for (const name of ['pointerup', 'pointercancel', 'lostpointercapture']) {
@@ -499,6 +513,7 @@ class ClayStudio {
         if (this.stroke?.id !== event.pointerId) return;
         this.stroke.surface?.geometry.dispose();
         this.stroke = null;
+        if (event.pointerType === 'touch') this.cursor.visible = this.mirrorCursor.visible = false;
         this.scheduleSave();
         this.refresh();
       }, { capture: true });
@@ -587,6 +602,10 @@ class ClayStudio {
       }
     }
     this.wetGhost.visible = this.showWetGhost && this.project.stage === 3 && this.project.kind === 'pot' && !this.silhouette;
+    if (this.relief) {
+      this.relief.value = this.silhouette ? 0 : [0.85, 1, 1.15, this.material.clearcoat ? 0.18 : 0.8][this.project.stage];
+      this.renderer.shadowMap.needsUpdate = true;
+    }
     this.material.needsUpdate = true;
   }
 
@@ -675,6 +694,7 @@ class ClayStudio {
     ui.undo.disabled = !this.history.length;
     if (ui.redo) ui.redo.disabled = !this.redoHistory.length;
     ui.size.disabled = this.tool === 'look';
+    if (ui.pressure) ui.pressure.disabled = ui.size.disabled || pottery;
     ui.body.value = project.body;
     ui.body.disabled = project.stage >= 3;
     ui.finish.value = project.finish;
@@ -894,7 +914,7 @@ class ClayStudio {
       this.stroke.surface = surface;
     }
     this.ui.canvas.setPointerCapture(event.pointerId);
-    this.mark(hit, 0, 0);
+    this.mark(hit, 0, 0, event);
     if (pottery && this.tool === 'open') {
       this.announce('Opened the lump. Use Pull wall to lift the clay.');
       this.tool = 'pull';
@@ -932,7 +952,6 @@ class ClayStudio {
       return;
     }
     const hit = this.tool !== 'look' && this.canUse(this.tool) ? this.hit(event) : null;
-    const size = Number(this.ui.size.value) / 100;
     if (this.project.kind === 'pot') {
       this.cursor.visible = false;
       this.mirrorCursor.visible = false;
@@ -940,33 +959,51 @@ class ClayStudio {
       else if (this.potRing) this.potRing.visible = false;
     } else {
       if (this.potRing) this.potRing.visible = false;
-      this.cursor.visible = !!hit && event.pointerType !== 'touch';
+      this.cursor.visible = !!hit && (event.pointerType !== 'touch' || !!stroke);
+      this.cursor.material.color.setHex(['press', 'loop'].includes(this.tool) ? 0x97eaff : 0xffdeab);
+      const { footprint } = this.brush(event);
       this.mirrorCursor.visible = this.cursor.visible && this.symmetry;
       if (this.cursor.visible) {
-        const normal = hit.face.normal.clone().transformDirection(this.model.matrixWorld);
+        const normal = (hit.normal ?? hit.face.normal).clone().transformDirection(this.model.matrixWorld);
         this.cursor.position.copy(hit.point).addScaledVector(normal, 0.014);
         this.cursor.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), normal);
-        this.cursor.scale.setScalar(0.11 + size * 0.59);
+        this.cursor.scale.setScalar(footprint);
         if (this.mirrorCursor.visible) {
           const localPoint = this.model.worldToLocal(hit.point.clone());
           localPoint.x = -localPoint.x;
           const worldMirror = this.model.localToWorld(localPoint);
-          const mirrorNormal = hit.face.normal.clone();
+          const mirrorNormal = (hit.normal ?? hit.face.normal).clone();
           mirrorNormal.x = -mirrorNormal.x;
           mirrorNormal.transformDirection(this.model.matrixWorld);
           this.mirrorCursor.position.copy(worldMirror).addScaledVector(mirrorNormal, 0.014);
           this.mirrorCursor.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), mirrorNormal);
-          this.mirrorCursor.scale.setScalar(0.11 + size * 0.59);
+          this.mirrorCursor.scale.setScalar(footprint);
         }
       }
     }
-    if (!stroke || !hit || Math.hypot(event.clientX - stroke.x, event.clientY - stroke.y) < 5) return;
-    this.mark(hit, event.clientX - stroke.x, stroke.y - event.clientY);
-    stroke.x = event.clientX;
-    stroke.y = event.clientY;
+    if (!stroke) return;
+    if (!hit) {
+      stroke.last = null;
+      return;
+    }
+    this.mark(hit, 0, 0, event);
   }
 
-  mark(hit, dx, dy) {
+  brush(event) {
+    const radius = 0.11 + Number(this.ui.size.value) * 0.0059;
+    const pen = event.pointerType === 'pen' && event.pressure > 0 ? 0.35 + event.pressure : 1;
+    const force = Math.min(1, Number(this.ui.pressure?.value ?? 65) / 100 * pen);
+    const [offset, strength] = {
+      join: [0.35, 0.51 + force * 0.46],
+      thumb: [0, 0.24 + force * 0.4],
+      loop: [0.51, 0.57 + force * 0.36],
+      press: [0.72, 0.76 + force * 0.34],
+    }[this.tool] ?? [0, force];
+    const footprint = this.tool === 'rib' ? radius : radius * Math.sqrt(strength ** 2 - offset ** 2);
+    return { radius, strength, footprint };
+  }
+
+  mark(hit, dx, dy, event) {
     const size = Number(this.ui.size.value) / 100;
     if (this.project.kind === 'pot') {
       const amount = this.tool === 'center'
@@ -977,13 +1014,26 @@ class ClayStudio {
       shapePot(this.project.pot, this.tool, hit.point.y / this.scale(), dx, dy, size, this.stroke.angle, amount);
     } else {
       const point = this.model.worldToLocal(hit.point.clone());
-      const normal = hit.face.normal;
-      const radius = 0.11 + size * 0.59;
-      const strength = this.tool === 'thumb' ? 0.5 : this.tool === 'loop' ? 0.78 : 0.82;
-      brushClay(this.project.field, this.tool, point.toArray(), normal.toArray(), radius, strength);
-      if (this.symmetry && Math.abs(point.x) > 0.02) {
-        brushClay(this.project.field, this.tool, [-point.x, point.y, point.z], [-normal.x, normal.y, normal.z], radius, strength);
+      const normal = hit.normal ?? hit.face.normal;
+      const { radius, strength, footprint } = this.brush(event);
+      const last = this.stroke.last;
+      const distance = last ? point.distanceTo(last.point) : 0;
+      const spacing = Math.max(0.025, footprint * 0.28);
+      if (last && distance < spacing) return;
+      // Don't bridge gaps between separate limbs or opposite sides of a fold.
+      const continuous = last && distance < Math.max(0.45, radius * 2) && last.normal.dot(normal) > 0.35;
+      const count = continuous ? Math.ceil(distance / spacing) : 1;
+      for (let i = 1; i <= count; i++) {
+        const t = i / count;
+        const p = continuous ? last.point.clone().lerp(point, t) : point;
+        const n = continuous ? last.normal.clone().lerp(normal, t).normalize() : normal;
+        const power = continuous ? THREE.MathUtils.lerp(last.strength, strength, t) : strength;
+        brushClay(this.project.field, this.tool, p.toArray(), n.toArray(), radius, power);
+        if (this.symmetry && Math.abs(p.x) > 0.02) {
+          brushClay(this.project.field, this.tool, [-p.x, p.y, p.z], [-n.x, n.y, n.z], radius, power);
+        }
       }
+      this.stroke.last = { point, normal, strength };
     }
     this.dirty = true;
   }

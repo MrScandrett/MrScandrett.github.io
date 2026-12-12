@@ -14,50 +14,6 @@
     });
   }
 
-  /* ── Geometric SVG motifs (copyright-safe cover & UI emblems) ── */
-  var ICONS = {
-    moon: '<path d="M15.5 4.5a7.5 7.5 0 1 0 4 13.8A8 8 0 0 1 15.5 4.5Z"/><path d="M18 5v3M16.5 6.5h3"/>',
-    cactus: '<path d="M12 20V6a2 2 0 1 1 4 0v14M8 14v-3a1.5 1.5 0 0 0-3 0v3a3 3 0 0 0 3 3h4M16 11h2a1.5 1.5 0 0 0 1.5-1.5V7"/>',
-    press: '<rect x="4" y="5" width="16" height="14" rx="2"/><path d="M8 9h8M8 13h5M8 16h8M15 12h1"/>',
-    book: '<path d="M4 6.5A2.5 2.5 0 0 1 6.5 4H12v15H6.5A2.5 2.5 0 0 0 4 21V6.5ZM20 6.5A2.5 2.5 0 0 0 17.5 4H12v15h5.5A2.5 2.5 0 0 1 20 21V6.5Z"/>',
-    shield: '<path d="M12 3l7 3v5.5c0 4.5-3 7.8-7 9.5-4-1.7-7-5-7-9.5V6l7-3Z"/><path d="M12 8v8M8.5 11.5h7"/>',
-    flask: '<path d="M9 3h6M10 3v5l-4.8 8.4A2 2 0 0 0 6.9 19h10.2a2 2 0 0 0 1.7-2.6L14 8V3"/><path d="M7.5 14.5h9"/>',
-    hat: '<path d="M5 15h14M7 15v-3a5 5 0 0 1 10 0v3"/><path d="M9 11h6"/>',
-    gear: '<circle cx="12" cy="12" r="3"/><path d="M12 3v2.2M12 18.8V21M3 12h2.2M18.8 12H21M5.6 5.6l1.6 1.6M16.8 16.8l1.6 1.6M18.4 5.6l-1.6 1.6M7.2 16.8l-1.6 1.6"/>',
-    rocket: '<path d="M12 3c3.5 2.4 5 6 5 9.5L12 17l-5-4.5C7 9 8.5 5.4 12 3Z"/><circle cx="12" cy="10" r="1.6"/><path d="M7 13l-2.5 2.5L7 17M17 13l2.5 2.5L17 17M10 19l2 2 2-2"/>',
-    telescope: '<path d="M4 11l13-5 2 4-13 5-2-4Z"/><path d="M10 13.5L7 20M12.5 12.5L15.5 20M12 12.5V20"/>',
-    orbit: '<circle cx="12" cy="12" r="3.5"/><ellipse cx="12" cy="12" rx="9" ry="3.8" transform="rotate(-24 12 12)"/>',
-    paw: '<circle cx="12" cy="14.5" r="3.5"/><circle cx="7.5" cy="9.5" r="1.5"/><circle cx="10.8" cy="7.2" r="1.5"/><circle cx="14.2" cy="7.2" r="1.5"/><circle cx="17" cy="9.5" r="1.5"/>',
-    tiger: '<circle cx="12" cy="12" r="7"/><path d="M8.5 7.5l2 2M15.5 7.5l-2 2M7 12h2.5M14.5 12H17M10 15.5h4"/>',
-    cat: '<path d="M6 10l1.5-5 3.2 2.5h2.6L16.5 5 18 10a6.5 6.5 0 0 1-12 0Z"/><path d="M9.5 12h.01M14.5 12h.01M11 14.5h2"/>',
-    math: '<path d="M5 7h14M9 7v10M15 7v8a2 2 0 0 0 2 2"/><path d="M5 17h3"/>',
-    star: '<path d="M12 3l2.4 5.4L20 9.2l-4.2 3.9 1.1 5.7L12 16l-4.9 2.8 1.1-5.7L4 9.2l5.6-.8L12 3Z"/>',
-    coin: '<circle cx="12" cy="12" r="7.5"/><path d="M12 7.5v9M14.5 9.5c0-1.1-1.1-1.8-2.5-1.8s-2.5.7-2.5 1.8c0 1.4 5 1.4 5 3 0 1.1-1.1 1.8-2.5 1.8s-2.5-.7-2.5-1.8"/>',
-    guitar: '<path d="M15.5 4.5l4 4-3 3a4.5 4.5 0 1 1-6.5-6.5l5.5-.5Z"/><path d="M10.5 13.5L5 19"/>',
-    dragon: '<path d="M5 16c2-5 5.5-8 10-9l2-3 2 4-2 2c1 2.5-.5 6-4 7.5-3 1.2-5.5.5-8-1.5Z"/><path d="M10 11h.01"/>',
-    bolt: '<path d="M13 3L6 13h5l-1 8 8-11h-5l0-7Z"/>',
-    mountain: '<path d="M3 18l6-10 4 6 3-4 5 8H3Z"/>',
-    crystal: '<path d="M12 3l6 6-6 12-6-12 6-6Z"/><path d="M6 9h12M12 3v18"/>',
-    smile: '<circle cx="12" cy="12" r="8"/><path d="M8.5 13.5a4.2 4.2 0 0 0 7 0M9.5 10h.01M14.5 10h.01"/>',
-    ear: '<path d="M9 11a4 4 0 0 1 7.5-1.5c1 2 0 4-1.5 5-1 .7-1.5 1.6-1.5 2.8a2.2 2.2 0 0 1-4.4.2"/><path d="M5.5 8.5a7 7 0 0 1 0 7"/>',
-    backpack: '<rect x="6" y="7" width="12" height="13" rx="3"/><path d="M9 7V5a3 3 0 0 1 6 0v2M9 13h6M9 16h6"/>',
-    volcano: '<path d="M4 19l5-9h6l5 9H4Z"/><path d="M10 7c0-1.5 1-2.5 2-2.5s2 1 2 2.5M9 10h6"/>',
-    cloud: '<path d="M7 17h10a3.5 3.5 0 0 0 .5-6.9A5 5 0 0 0 8 9a4 4 0 0 0-1 8Z"/>',
-    bridge: '<path d="M3 16h18M5 16v-4a7 7 0 0 1 14 0v4M9 16v-5M15 16v-5"/>',
-    puzzle: '<path d="M6 6h4.5a1.5 1.5 0 1 1 3 0H18v4.5a1.5 1.5 0 1 1 0 3V18h-4.5a1.5 1.5 0 1 0-3 0H6v-4.5a1.5 1.5 0 1 0 0-3V6Z"/>',
-    leaf: '<path d="M6 18C6 10 11 5 19 5c0 8-5 13-13 13Z"/><path d="M6 18l8-8"/>',
-    castle: '<path d="M5 19V8h3v2h2V6h4v4h2V8h3v11H5Z"/><path d="M10 19v-4a2 2 0 0 1 4 0v4"/>',
-    tv: '<rect x="4" y="7" width="16" height="12" rx="2"/><path d="M9 4l3 3 3-3M8 12h5"/>',
-    compass: '<circle cx="12" cy="12" r="8"/><polygon points="14.8,9.2 13,13 9.2,14.8 11,11"/>',
-    wave: '<path d="M3 16c2.5-4 5.5-7 9.5-7 2.5 0 4 1.5 3.5 3.2-.4 1.3-2 1.8-3 1.1"/><path d="M3 19c4 0 7-1 18-1"/>',
-    helmet: '<path d="M5 14a7 7 0 0 1 14 0v2H5v-2Z"/><path d="M12 4v3M9 16v3h6v-3"/>'
-  };
-
-  function svgIcon(name, cls) {
-    var body = ICONS[name] || ICONS.book;
-    return '<svg class="' + (cls || 'lc-svg') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + body + '</svg>';
-  }
-
   /* ── Catalog ── */
   // g: [minGrade, maxGrade] · kind: strip | book | graphic-novel | manga | magazine
   var SHELVES = [
@@ -76,7 +32,6 @@
           kind: "book",
           c: "#2b5960",
           c2: "#9fd9bf",
-          motif: "wave",
           why: "Two pages from a Japanese drawing manual show how circles and triangles become birds and fish.",
           craft: "Trace the long-legged bird in the air, then find the same angles in the ink drawing.",
           inReader: "hokusai-animals",
@@ -98,7 +53,6 @@
           kind: 'strip',
           c: '#6e4522',
           c2: '#d9a45b',
-          motif: 'gear',
           lesson: { href: 'lessons/engineering/mechanical-and-civil-design/rube-goldberg.html', label: 'Explore lesson: Rube Goldberg Machines' }
         },
         {
@@ -114,7 +68,6 @@
           kind: 'graphic-novel',
           c: '#0b3d91',
           c2: '#64a5ff',
-          motif: 'moon',
           read: 'https://commons.wikimedia.org/wiki/File:First_Woman_issue_1_Dream_to_Reality.pdf',
           src: 'Wikimedia Commons',
           craft: 'Notice how NASA blends realistic Artemis spacesuit and rover technical details into dramatic comic lighting.'
@@ -138,7 +91,6 @@
           kind: 'strip',
           c: '#8f3a1e',
           c2: '#e2a346',
-          motif: 'hat',
           inReader: 'buster-brown-1903',
           read: 'comics-reader.html?comic=buster-brown-1903',
           src: 'Comics Reader',
@@ -158,7 +110,6 @@
           kind: 'strip',
           c: '#234287',
           c2: '#6ea8fe',
-          motif: 'moon',
           lesson: { href: 'lessons/humanities/history-of-copyright-law.html', label: 'Explore lesson: History of Copyright & the Public Domain' },
           why: 'Dream-world Sunday pages that invented much of comics’ visual language.',
           craft: 'Watch how McCay stretches panel height and width across the page as Nemo’s dream grows taller or tilts.'
@@ -176,7 +127,6 @@
           kind: 'strip',
           c: '#9c4a1a',
           c2: '#f1b567',
-          motif: 'cactus',
           why: 'Surreal desert poetry in panels; a favorite of artists and poets.',
           craft: 'Look at how the Coconino County mesas change shape behind the characters between every single panel.'
         },
@@ -192,7 +142,6 @@
           kind: 'strip',
           c: '#8d6508',
           c2: '#f3d049',
-          motif: 'press',
           craft: 'Spot how dialogue sits directly on the Kid’s yellow nightshirt instead of inside separate speech balloons.'
         },
         {
@@ -207,7 +156,6 @@
           kind: 'book',
           c: '#7a2230',
           c2: '#e28895',
-          motif: 'book',
           craft: 'Compare how an adaptor compresses ten pages of prose description into one establishing splash panel.'
         },
         {
@@ -221,7 +169,6 @@
           kind: 'magazine',
           c: '#2a4a78',
           c2: '#8db4ec',
-          motif: 'flask',
           why: 'Nonfiction comic magazine about real scientists, inventors, and history.',
           craft: 'See how narrative caption boxes anchor factual timelines while portraits and scenes bring history alive.'
         }
@@ -241,7 +188,6 @@
           kind: 'strip',
           c: '#99640b',
           c2: '#f6c344',
-          motif: 'paw',
           why: 'Charlie Brown, Snoopy, and the gang: big feelings in four panels.',
           craft: 'Study Schulz’s nervous pen line and how a silent third panel sets up the emotional beat of panel four.'
         },
@@ -254,7 +200,6 @@
           kind: 'strip',
           c: '#a83420',
           c2: '#f38c5e',
-          motif: 'tiger',
           why: 'Imagination, science, and philosophy with a boy and his tiger.',
           craft: 'Notice how Watterson switches from simple ink silhouettes to full-watercolor fantasy when Calvin daydreams.'
         },
@@ -267,7 +212,6 @@
           kind: 'strip',
           c: '#a85708',
           c2: '#ffb048',
-          motif: 'cat',
           why: 'The lasagna-loving cat; a great model for timing a three-panel gag.',
           craft: 'Watch the classic 3-beat rhythm: setup in panel 1, pause/reaction in panel 2, punchline in panel 3.'
         },
@@ -280,7 +224,6 @@
           kind: 'strip',
           c: '#356029',
           c2: '#89cf6d',
-          motif: 'math',
           why: 'Jason Fox’s math, coding, and science jokes make it a STEAM classroom favorite.',
           craft: 'See how real equations, Python snippets, and physics diagrams become visual punchlines.'
         },
@@ -295,7 +238,6 @@
           kind: 'strip',
           c: '#743d8f',
           c2: '#da9cf7',
-          motif: 'star',
           why: 'Friendship strip with a vain, wonderful unicorn.',
           craft: 'Look at character contrast: expressive cartoon faces paired with deadpan dialogue timing.'
         }
@@ -319,7 +261,6 @@
           rtl: true,
           c: '#1f4c70',
           c2: '#7dc4ef',
-          motif: 'wave',
           inReader: 'hokusai-manga-1',
           read: 'comics-reader.html?comic=hokusai-manga-1',
           src: 'Comics Reader',
@@ -340,7 +281,6 @@
           kind: 'book',
           c: '#19508f',
           c2: '#75b7ff',
-          motif: 'rocket',
           craft: 'Study Hergé’s ligne claire (“clear line”) style: uniform ink weight with zero cross-hatching, flat colors, and readable silhouettes.'
         },
         {
@@ -352,7 +292,6 @@
           kind: 'book',
           c: '#a3281b',
           c2: '#f48668',
-          motif: 'helmet',
           lib: 'Asterix Goscinny Uderzo',
           why: 'French wordplay and Roman history with an indomitable Gaulish village.',
           craft: 'Watch how Uderzo draws Roman armor and comic action with lively squash-and-stretch exaggeration.'
@@ -367,7 +306,6 @@
           kind: 'manga',
           c: '#99581a',
           c2: '#f7c488',
-          motif: 'cat',
           lib: 'Chi\'s Sweet Home Kanata Konami',
           why: 'Gentle full-color manga following a lost kitten adopted by a loving family — great for first-time manga readers.',
           craft: 'Notice how every chapter tells a complete emotional story from a kitten’s eye-level camera angle.'
@@ -382,7 +320,6 @@
           rtl: true,
           c: '#2f6e39',
           c2: '#8ade8e',
-          motif: 'leaf',
           lib: 'Yotsuba Kiyohiko Azuma',
           why: 'Curious five-year-old Yotsuba discovers everyday wonders like cicadas, air conditioners, and camping.',
           craft: 'Look at Azuma’s expressive reaction faces and crisp real-world backgrounds that make ordinary neighborhoods feel magical.'
@@ -398,7 +335,6 @@
           rtl: true,
           c: '#185fa3',
           c2: '#6ec4ff',
-          motif: 'pocket',
           lib: 'Doraemon Fujiko F Fujio',
           why: 'A robotic cat from the future pulls inventive gadgets out of a four-dimensional pocket.',
           craft: 'Follow the reliable inventor’s story formula: problem → whimsical gadget → unexpected consequence.'
@@ -414,7 +350,6 @@
           rtl: true,
           c: '#8f2424',
           c2: '#f27979',
-          motif: 'bolt',
           lib: 'Astro Boy Osamu Tezuka',
           why: 'Tezuka’s landmark sci-fi manga about a kindhearted robot boy navigating human society.',
           craft: 'Notice Tezuka’s “cinematic” pacing — zooming from wide cityscapes into close-ups across multiple panels.'
@@ -436,7 +371,6 @@
           kind: 'book',
           c: '#185c8c',
           c2: '#7bc6f7',
-          motif: 'coin',
           lib: 'Carl Barks Uncle Scrooge library',
           lesson: { href: 'lessons/2d-design/pioneers/walt-disney.html', label: 'Explore lesson: Walt Disney’s Publishing & Studio Flywheel' },
           why: 'Treasure-hunting adventures that directly inspired Indiana Jones and DuckTales.',
@@ -452,7 +386,6 @@
           kind: 'magazine',
           c: '#a6142c',
           c2: '#f77d91',
-          motif: 'guitar',
           lib: 'Archie comics digest',
           why: 'Riverdale’s teen comedy, sold in pocket digests at checkout counters for 80 years.',
           craft: 'Study how clean 5-page gag stories open with a clear premise and land cleanly on the bottom-right corner.'
@@ -465,7 +398,6 @@
           kind: "graphic-novel",
           c: "#2b5960",
           c2: "#9fd9bf",
-          motif: "book",
           why: "A comic retelling of biblical narratives, arranged in chronological order.",
           craft: "Read a scene beside the same passage in Scripture. Which details come from the text, and which did the illustrator supply?",
           lib: "The Action Bible Sergio Cariello 2020",
@@ -483,7 +415,6 @@
           kind: 'graphic-novel',
           c: '#265930',
           c2: '#7ad489',
-          motif: 'dragon',
           lib: 'Bone Jeff Smith',
           why: 'Epic fantasy with cartoon cousins; a beloved gateway series for reluctant readers.',
           craft: 'Notice how Jeff Smith blends round, bouncy cartoon characters with realistic medieval backgrounds and dramatic shadows.'
@@ -498,7 +429,6 @@
           kind: 'book',
           c: '#991234',
           c2: '#ff7d9d',
-          motif: 'bolt',
           lib: 'Ms. Marvel No Normal',
           why: 'Kamala Khan, a Jersey City teen, balances family, school, and sudden shapeshifting powers.',
           craft: 'Look for funny visual gags hidden inside background signs, storefront names, and notebook doodles.'
@@ -514,7 +444,6 @@
           kind: 'book',
           c: '#18408a',
           c2: '#78aaff',
-          motif: 'shield',
           craft: 'Compare animated-style geometric silhouettes and strong silhouette contrast in night vs. daylight scenes.'
         }
       ]
@@ -534,7 +463,6 @@
           kind: 'graphic-novel',
           c: '#1e5ca8',
           c2: '#72b7ff',
-          motif: 'paw',
           lib: 'Dog Man Dav Pilkey',
           why: 'Silly, kind, and built to get brand-new readers turning pages fast.',
           craft: 'See how Pilkey mimics a kid’s stapled marker comic — proving great storytelling matters more than fancy tools.'
@@ -548,7 +476,6 @@
           kind: 'graphic-novel',
           c: '#216c8a',
           c2: '#7fd6f5',
-          motif: 'mountain',
           lib: 'Hilda Luke Pearson',
           why: 'A fearless girl explores a Scandinavian-inspired world of trolls, giants, and hidden folk.',
           craft: 'Observe the muted 4-color palette — teal, rust, ochre, and cream — that gives every page a cozy Nordic feel.'
@@ -564,7 +491,6 @@
           kind: 'graphic-novel',
           c: '#35336e',
           c2: '#9a96f5',
-          motif: 'crystal',
           why: 'Fantasy quest with gorgeous, cinematic art and glowing mechanical worlds.',
           craft: 'Watch how Kibuishi uses atmospheric lighting and wide cinematic letterbox panels to pace quiet vs. action scenes.'
         },
@@ -577,7 +503,6 @@
           kind: 'graphic-novel',
           c: '#a82c56',
           c2: '#ff8fb4',
-          motif: 'smile',
           lib: 'Smile Raina Telgemeier',
           why: 'A true story about braces, friendship, earthquakes, and surviving middle school.',
           craft: 'Notice how clear body posture and eyebrow expressions communicate embarrassment and relief without extra narration.'
@@ -592,7 +517,6 @@
           kind: 'graphic-novel',
           c: '#3e7830',
           c2: '#93de7f',
-          motif: 'ear',
           award: 'Newbery Honor',
           lib: 'El Deafo Cece Bell',
           why: 'Newbery Honor memoir about growing up deaf, with a superhero hearing-aid persona.',
@@ -607,7 +531,6 @@
           kind: 'graphic-novel',
           c: '#9c5d10',
           c2: '#f7bf63',
-          motif: 'backpack',
           award: 'Newbery Medal',
           lib: 'New Kid Jerry Craft',
           why: 'First graphic novel to win the Newbery Medal, starring Jordan Banks, an aspiring cartoonist.',
@@ -621,7 +544,6 @@
           kind: 'graphic-novel',
           c: '#a83d19',
           c2: '#ff986b',
-          motif: 'volcano',
           lib: 'Science Comics First Second',
           why: 'Nonfiction series on volcanoes, coral reefs, robots, bridges, dogs, and more.',
           craft: 'See how turning a volcano, bat, or robot into a tour guide turns complex science diagrams into memorable stories.'
@@ -637,7 +559,6 @@
           kind: 'graphic-novel',
           c: '#99221e',
           c2: '#f27b74',
-          motif: 'cloud',
           award: 'Printz Award',
           lib: 'American Born Chinese Gene Luen Yang',
           why: 'Printz Award winner weaving three parallel storylines about identity, myth, and belonging.',
@@ -657,7 +578,6 @@
           kind: 'graphic-novel',
           c: '#262930',
           c2: '#a4abb8',
-          motif: 'bridge',
           craft: 'Look at how Powell uses stark black-and-white ink washes and hand-drawn sound lettering to convey historical weight.'
         }
       ]
@@ -676,7 +596,6 @@
           kind: 'magazine',
           c: '#005e9c',
           c2: '#66c2ff',
-          motif: 'puzzle',
           why: 'Home of Goofus and Gallant, Hidden Pictures, and the Timbertoes.',
           craft: 'Compare side-by-side two-panel contrast strips designed for instant comprehension by early readers.'
         },
@@ -689,7 +608,6 @@
           kind: 'magazine',
           c: '#2e6b29',
           c2: '#85db7b',
-          motif: 'leaf',
           why: 'Wildlife science with a raccoon guide and outdoor comic adventures.',
           craft: 'Notice how field-guide facts and habitat accuracy sit seamlessly inside animal character dialogue.'
         },
@@ -703,7 +621,6 @@
           kind: 'magazine',
           c: '#18508c',
           c2: '#7abaff',
-          motif: 'castle',
           lib: 'Walt Disney\'s Comics and Stories',
           lesson: { href: 'lessons/2d-design/pioneers/walt-disney.html', label: 'Explore lesson: Walt Disney & the Studio Flywheel' },
           why: 'One of the best-selling comic anthology magazines ever published.',
@@ -717,7 +634,6 @@
           kind: 'magazine',
           c: '#b55200',
           c2: '#ffa347',
-          motif: 'tv',
           lib: 'Nickelodeon Magazine comics',
           why: 'Each issue featured an eclectic comics section by indie cartoonists; search library anthologies.',
           craft: 'See how different artists drawing side-by-side in one anthology showcase wildly different line weights and humor.'
@@ -735,16 +651,12 @@
           kind: 'magazine',
           c: '#5a4a2a',
           c2: '#d6bc84',
-          motif: 'compass',
           why: 'Look for illustrated outdoor skills and adventure stories in a library back issue.',
           craft: 'Look at step-by-step instructional comic strips that teach knots, camp craft, and first aid visually.'
         }
       ]
     }
   ];
-
-  /* Patch pocket motif if missing */
-  ICONS.pocket = '<path d="M5 10a7 7 0 0 0 14 0H5Z"/><path d="M5 10V7a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3"/><circle cx="12" cy="14" r="1.5"/>';
 
   var KIND = {
     strip: 'Comic strip',
@@ -766,11 +678,13 @@
     { id: 'saved', label: 'My list' }
   ];
 
+  var catalogNumber = 0;
   var byId = {};
   var shelfById = {};
   SHELVES.forEach(function (s) {
     shelfById[s.id] = s;
     s.items.forEach(function (it) {
+      it.number = String(++catalogNumber).padStart(3, "0");
       it.shelfId = s.id;
       it.shelfTitle = s.title;
       byId[it.id] = it;
@@ -816,15 +730,37 @@
     return g[0] === g[1] ? 'Grade ' + f(g[0]) : 'Grades ' + f(g[0]) + '–' + f(g[1]);
   }
 
+  // Editorial cover lines, separate from the published titles.
+  var coverLines = {
+    'yellow-kid': 'Extra!', 'classics-illustrated': 'Splash!', 'true-comics': 'History',
+    peanuts: 'Sigh…', 'calvin-and-hobbes': 'Pounce!', garfield: 'Zzz…', foxtrot: 'Click!',
+    phoebe: 'Sparkle!', tintin: 'Liftoff!', asterix: 'Bonk!', 'chis-sweet-home': 'Mew!',
+    yotsuba: 'Wow!', doraemon: 'Pop!', 'astro-boy': 'Zoom!', 'uncle-scrooge': 'Clink!',
+    archie: 'Oops!', 'action-bible': 'Faith', bone: 'Gulp!', 'ms-marvel': 'Stretch!',
+    'superman-batman': 'Whoosh!', 'dog-man': 'Woof!', hilda: 'Explore!', amulet: 'Magic',
+    smile: 'Grin!', 'el-deafo': 'Listen!', 'new-kid': 'Day one', 'science-comics': 'Why?',
+    'american-born-chinese': 'Identity', march: 'Justice', highlights: 'Find it!',
+    'ranger-rick': 'Wild!', 'walt-disney-comics': 'Quack!', 'nickelodeon-mag': 'Splat!'
+  };
+
   function cover(it, size) {
     var saved = it.inReader && getReaderPos()[it.inReader];
     var progress = saved && saved.count ? Math.min(1, (saved.page + 1) / saved.count) : 0;
     var style = '--lc-c:' + it.c + ';--lc-c2:' + it.c2;
-    var image = 'assets/images/comics/thumbnails/' + it.id + '.webp';
+    var title = it.t.replace(/ \(archive\)$/, '');
+    var longest = Math.max.apply(null, title.split(/\s+/).map(function (word) { return word.length; }));
+    var scale = Math.min(22, 115 / longest, title.length > 22 ? 10 : title.length > 13 ? 13 : 22);
+    var art = it.artSource
+      ? '<img src="assets/images/comics/thumbnails/' + esc(it.id) + '.webp" alt="" loading="lazy" decoding="async" data-lc-fallback>'
+      : '';
 
     return '<span class="lc-cover lc-thumbnail lc-cover--' + size + '" style="' + style + '" aria-hidden="true">' +
-      '<span class="lc-thumb-backup">' + svgIcon(it.motif) + '</span>' +
-      '<img src="' + image + '" alt="" loading="lazy" decoding="async" data-lc-fallback>' +
+      '<span class="lc-jacket" style="--type:' + scale + 'cqi">' +
+        '<span class="lc-imprint">' + esc(KIND[it.kind]) + ' <b>№ ' + it.number + '</b></span>' +
+        '<span class="lc-lettering">' + esc(title) + '</span>' +
+        '<span class="lc-panel"><b>' + esc(coverLines[it.id] || 'Archive') + '</b></span>' +
+        '<span class="lc-byline">' + esc(it.by.split('·')[0].trim()) + '</span>' +
+      '</span>' + art +
       (progress ? '<span class="lc-cover-progress" style="--p:' + progress + '"></span>' : '') +
     '</span>';
   }
@@ -832,7 +768,7 @@
   function artworkCredit(it) {
     if (!it.artSource) {
       var edition = it.edition ? ' <a href="' + esc(it.edition) + '" target="_blank" rel="noopener noreferrer">Publisher artwork ↗</a>' : '';
-      return '<p class="lc-art-credit">Themed illustration created for this library using AI.' + edition + '</p>';
+      return '<p class="lc-art-credit">Library-designed cover.' + edition + '</p>';
     }
     return '<p class="lc-art-credit">' + esc(it.artCredit) + ' <a href="' + esc(it.artSource) +
       '" target="_blank" rel="noopener noreferrer">Image source ↗</a></p>';

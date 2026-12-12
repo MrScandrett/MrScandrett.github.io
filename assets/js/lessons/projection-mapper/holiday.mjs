@@ -4,6 +4,7 @@
  * Drawn in a 1024 × 576 design space. The hearth uses a credited 1912 book illustration.
  * Nothing flashes faster than once a second (photosensitivity: stay under 3 per second). */
 
+import { lunar, milkyWay, timber, horizon } from './winter.mjs';
 import { noise } from './scenes.mjs';
 import { snowfall, starField, shiningStar, drawGarland, makeCanvas } from './lettering.mjs';
 
@@ -39,8 +40,11 @@ function nightSky(c, t, st, top = '#020515', mid = '#0b1a44', bottom = '#24386b'
 function moon(c, x, y, r) {
   glow(c, x, y, r * 4, 'rgba(210,225,255,A)', 0.35);
   c.fillStyle = '#f4f2e6'; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill();
-  c.fillStyle = 'rgba(170,175,195,0.35)';
-  for (const [dx, dy, rr] of [[-0.3, -0.2, 0.22], [0.25, 0.3, 0.15], [-0.1, 0.45, 0.1], [0.35, -0.3, 0.09]]) { c.beginPath(); c.arc(x + dx * r, y + dy * r, rr * r, 0, TAU); c.fill(); }
+  const photo = lunar();
+  if (photo) {
+    c.save(); c.clip(); c.globalAlpha = 0.62;
+    c.drawImage(photo, x-r, y-r, 2*r, 2*r); c.restore();
+  }
 }
 
 function snowGround(c, y, color = '#dfe8f5', shade = '#9fb3d1') {
@@ -65,6 +69,8 @@ function pine(c, x, base, hgt, col = '#0c2418', snow = true) {
 }
 
 function cottage(c, x, base, s, t, seed) {
+  c.fillStyle = '#4c6489';
+  c.beginPath(); c.ellipse(x, base, 80*s, 7*s, 0, 0, TAU); c.fill();
   const wd = 90 * s, ht = 60 * s;
   c.fillStyle = '#1a1424'; c.fillRect(x - wd / 2, base - ht, wd, ht);
   c.beginPath(); c.moveTo(x - wd * 0.62, base - ht); c.lineTo(x, base - ht - 46 * s); c.lineTo(x + wd * 0.62, base - ht); c.closePath(); c.fill();
@@ -115,8 +121,9 @@ function sleigh(c, x, y, s, t) {
 /* ── 'Twas the Night Before Christmas ─────────────────────────────── */
 function christmasEve(c, t, p, st) {
   nightSky(c, t, st);
+  milkyWay(c, 0.82, t);
   const mx = 760, my = 120;
-  moon(c, mx, my, 58);
+  if (p.moon !== 0) moon(c, mx, my, 58);
   // The sleigh crosses in front of the moon every `every` seconds.
   const every = p.sleigh;
   if (every > 0) {
@@ -124,19 +131,34 @@ function christmasEve(c, t, p, st) {
     if (u < 1) sleigh(c, -420 + u * 1700, 230 - u * 170 + Math.sin(u * 9) * 8, 0.55, t);
   }
   // Far hills and village.
-  c.fillStyle = '#16213f';
-  c.beginPath(); c.moveTo(0, 420); for (let x = 0; x <= W; x += 40) c.lineTo(x, 400 - Math.sin(x * 0.006 + 1) * 30); c.lineTo(W, H); c.lineTo(0, H); c.fill();
-  [[110, 420, 0.55, 1], [210, 425, 0.45, 2], [880, 420, 0.5, 3], [960, 428, 0.4, 4]].forEach(([x, b, s, k]) => cottage(c, x, b, s, t, k));
+  horizon(c, makeCanvas, hash);
+  snowGround(c, 414, '#879fc3', '#304771');
+  cottage(c, 216, 430, 0.56, t, 2);
+  cottage(c, 881, 431, 0.48, t, 3);
   // The house.
   const hx = 512, base = 470;
   c.fillStyle = '#231a2c'; c.fillRect(hx - 170, base - 170, 340, 170);
+  timber(c);
   c.fillRect(hx + 70, base - 300, 46, 110);                                                  // chimney
   c.fillStyle = '#1a1322';
   c.beginPath(); c.moveTo(hx - 205, base - 168); c.lineTo(hx, base - 300); c.lineTo(hx + 205, base - 168); c.closePath(); c.fill();
-  c.fillStyle = '#eef3fb';                                                                    // snow on the roof
+  c.fillStyle = lin(c, 164, 320, [[0,'#fffaff'],[0.7,'#aac3e5'],[1,'#6b8ab5']]);
   c.beginPath(); c.moveTo(hx - 212, base - 164); c.lineTo(hx, base - 306); c.lineTo(hx + 212, base - 164);
   for (let x = hx + 200; x > hx - 205; x -= 20) c.lineTo(x, base - 160 + (x % 40 ? 6 : 12)); c.closePath(); c.fill();
   c.fillRect(hx + 66, base - 306, 54, 10);
+  // Recessed gable, attic light and warm bulbs under the snowy fascia.
+  c.fillStyle = '#221929'; c.beginPath(); c.moveTo(335,316);
+  c.lineTo(512,194); c.lineTo(689,316); c.fill();
+  c.fillStyle = '#ffcb80'; c.beginPath(); c.arc(512,265,21,0,TAU); c.fill();
+  c.fillStyle = '#341d1e'; c.fillRect(510,243,4,44); c.fillRect(490,263,44,4);
+  glow(c,512,265,60,'rgba(255,153,56,A)',0.5);
+  for (let i = -10; i <= 10; i++) {
+    const x = 512 + i * 18, y = 199 + Math.abs(i) * 12;
+    const light = (p.lights ?? 1) * (0.8 + 0.2 * Math.sin(t * 1.6 + i));
+    glow(c,x,y,17,'rgba(255,164,60,A)',light);
+    c.fillStyle = `rgba(255,241,186,${light})`;
+    c.beginPath(); c.arc(x,y,3,0,TAU); c.fill();
+  }
   smoke(c, hx + 93, base - 310, t, 1);
   // Windows: warm light, a tree in the left one.
   const flick = 0.9 + 0.1 * Math.sin(t * 3.1) * Math.sin(t * 1.7);
@@ -157,8 +179,11 @@ function christmasEve(c, t, p, st) {
   c.fillStyle = '#d3122a'; c.beginPath(); c.arc(hx, base - 56, 5, 0, TAU); c.fill();
   glow(c, hx, base - 120, 26, 'rgba(255,210,140,A)', 0.6);
   snowGround(c, base);
-  pine(c, 250, 500, 150); pine(c, 800, 505, 170); pine(c, 70, 520, 120); pine(c, 980, 515, 130);
-  snowfall(c, W, H, t, st, p.snow, 0.12);
+  c.fillStyle = '#7792ba77'; c.beginPath(); c.moveTo(482,459);
+  c.bezierCurveTo(497,500,362,502,318,H); c.lineTo(518,H);
+  c.bezierCurveTo(489,523,568,507,542,459); c.fill();
+  for (const x of [402,622]) glow(c,x,469,80,'rgba(255,182,81,A)',0.48*flick);
+  snowfall(c, W, H, t, st, p.snow, p.wind ?? 0.12);
 }
 
 function snowfallLook(c, t, p, st) {
@@ -167,12 +192,15 @@ function snowfallLook(c, t, p, st) {
   else if (bg === 'dusk') { c.fillStyle = lin(c, 0, H, [[0, '#1b1b48'], [0.6, '#5a4a8a'], [1, '#d99aa8']]); c.fillRect(0, 0, W, H); }
   else {
     nightSky(c, t, st);
+    milkyWay(c, 0.82, t);
     if (bg === 'village') {
-      c.fillStyle = '#18234a';
-      c.beginPath(); c.moveTo(0, 440); for (let x = 0; x <= W; x += 40) c.lineTo(x, 430 - Math.sin(x * 0.005) * 40); c.lineTo(W, H); c.lineTo(0, H); c.fill();
-      [[140, 460, 0.7, 1], [330, 455, 0.55, 2], [560, 465, 0.8, 3], [770, 452, 0.6, 4], [920, 462, 0.7, 5]].forEach(([x, b, s, k]) => cottage(c, x, b, s, t, k));
+      horizon(c, makeCanvas, hash);
+      snowGround(c, 408, '#92aace', '#334975');
+      [[222, 429, 0.55, 1], [347, 451, 0.86, 2], [515, 426, 0.53, 3], [658, 463, 1.12, 4], [796, 422, 0.61, 5]].forEach(([x, b, s, k]) => cottage(c, x, b, s, t, k));
       snowGround(c, 470);
-      pine(c, 240, 520, 110); pine(c, 450, 528, 130); pine(c, 680, 522, 100); pine(c, 860, 530, 125);
+      c.fillStyle = '#291f30'; c.fillRect(675, 363, 12, 25);
+      smoke(c, 681, 365, t, 0.65);
+      for (const x of [347,658]) glow(c,x,465,78,'rgba(255,188,100,A)',0.35);
     }
   }
   snowfall(c, W, H, t, st, p.amount, p.wind);
@@ -551,6 +579,11 @@ function crescent(c, x, y, r) {
   // Teal rim first, then the white face, then bite the inside out.
   mc.fillStyle = '#7fd6d6'; mc.beginPath(); mc.arc(o - r * 0.04, o, r, 0, TAU); mc.fill();
   mc.fillStyle = '#fbfbf2'; mc.beginPath(); mc.arc(o, o, r * 0.97, 0, TAU); mc.fill();
+  const photo = lunar();
+  if (photo) {
+    mc.globalCompositeOperation = 'source-atop'; mc.globalAlpha = 0.48;
+    mc.drawImage(photo,o-r,o-r,2*r,2*r); mc.globalAlpha = 1;
+  }
   mc.globalCompositeOperation = 'destination-out';
   mc.beginPath(); mc.arc(o + r * 0.3, o - r * 0.17, r * 0.95, 0, TAU); mc.fill();
   glow(c, x, y, r * 2.2, 'rgba(200,230,255,A)', 0.18);
@@ -586,6 +619,7 @@ function starryLayer(p) {
   const v = c.createRadialGradient(512, 420, 200, 512, 300, 760);
   v.addColorStop(0, 'rgba(0,0,20,0)'); v.addColorStop(1, 'rgba(4,6,28,0.55)');
   c.fillStyle = v; c.fillRect(0, 0, W, H);
+
   // Leafy silhouettes along the bottom, faint, as on the painted drop.
   if (p.foliage) {
     // Leaves gather in a few faint bushes so they read as shapes in the paint, not confetti.
@@ -614,9 +648,10 @@ const SPARKLES = [[70, 175, 60], [192, 125, 42], [395, 280, 34], [470, 230, 22],
   [757, 225, 50], [845, 100, 30], [905, 255, 28], [960, 410, 46], [1010, 70, 24], [300, 420, 20], [560, 60, 18]];
 
 function starryNight(c, t, p, st) {
-  const key = `${p.moon}|${p.glow}|${p.foliage}`;
+  const key = `${p.moon}|${p.glow}|${p.foliage}|${!!lunar()}`;
   if (st.key !== key) { st.key = key; st.layer = starryLayer(p); }
   c.drawImage(st.layer, 0, 0, W, H);
+  milkyWay(c, p.galaxy ?? 1, t);
   // Big sparkle stars breathe slowly; a few small ones twinkle (each well under one blink a second).
   SPARKLES.forEach(([x, y, len], i) => {
     const k = 1 - p.sparkle * 0.35 * (0.5 + 0.5 * Math.sin(t * (0.5 + hash(i) * 0.4) + i * 2));
@@ -727,16 +762,20 @@ const select = (key, label, options, def) => ({ key, label, type: 'select', opti
 export const holidayLooks = {
   starryNight: scene('Starry night (blank backdrop)', G1, starryNight, [
     select('moon', 'Crescent moon', [['left', 'Upper left'], ['right', 'Upper right'], ['none', 'No moon']], 'left'),
+    range('galaxy', 'Milky Way', 0, 1, 0.05, 1),
     range('sparkle', 'Twinkle', 0, 1, 0.05, 0.6),
-    range('glow', 'Blue glow from below', 0, 1, 0.05, 0.7),
+    range('glow', 'Blue glow from below', 0, 1, 0.05, 0.24),
     range('foliage', 'Leafy silhouettes at the bottom (0 off, 1 on)', 0, 1, 1, 1),
   ], { icon: '✦' }),
   xmasSnow: scene('Snowfall', G1, snowfallLook, [
-    range('amount', 'How much snow', 0.05, 1, 0.05, 0.6),
+    range('amount', 'How much snow', 0, 1, 0.05, 0.6),
     range('wind', 'Wind (− left, + right)', -1, 1, 0.05, 0.15),
-    select('sky', 'Behind the snow', [['night', 'Starry night'], ['village', 'Snowy village'], ['dusk', 'Winter dusk'], ['black', 'Black (lay over another look with Screen)']], 'night'),
+    select('sky', 'Behind the snow', [['night', 'Starry night'], ['village', 'Snowy village'], ['dusk', 'Winter dusk'], ['black', 'Black (lay over another look with Screen)']], 'village'),
   ], { icon: '❄' }),
   xmasEve: scene('Christmas Eve: the house', G1, christmasEve, [
+    range('lights', 'Roof lights', 0, 1, 0.05, 1),
+    range('moon', 'Full moon', 0, 1, 1, 1),
+    range('wind', 'Wind (− left, + right)', -1, 1, 0.05, 0.15),
     range('sleigh', "Santa's sleigh every … seconds (0 off)", 0, 60, 1, 18),
     range('snow', 'Falling snow', 0, 1, 0.05, 0.5),
   ], { icon: '🏠' }),

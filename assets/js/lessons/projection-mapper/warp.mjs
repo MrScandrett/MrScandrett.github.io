@@ -174,9 +174,20 @@ export function surfacePoint(surface, u, v) {
 }
 
 /* Input region → texture coordinates, with flips applied. */
-function texCoord(input, u, v, flipH, flipV) {
-  const uu = flipH ? 1 - u : u, vv = flipV ? 1 - v : v;
-  return [input.x + uu * input.w, input.y + vv * input.h];
+function texCoord(input, u, v, flipH, flipV, aspect = 1) {
+  return cropPoint(input, flipH ? 1 - u : u, flipV ? 1 - v : v, aspect);
+}
+
+/* Where (u, v) of the crop box lands in the source (both 0..1, y down). `input.rot` turns the
+   *picture* clockwise by that many degrees about the crop's centre, so the window onto the
+   source turns the other way. The turn is done in pixel proportions, not 0..1 units, so a
+   wide source rotates rigidly instead of shearing: `aspect` is the source's width / height. */
+export function cropPoint(input, u, v, aspect = 1) {
+  const rot = input.rot || 0;
+  if (!rot) return [input.x + u * input.w, input.y + v * input.h];
+  const a = aspect > 0 ? aspect : 1, t = (-rot * Math.PI) / 180, c = Math.cos(t), s = Math.sin(t);
+  const dx = (u - 0.5) * input.w * a, dy = (v - 0.5) * input.h;
+  return [input.x + input.w / 2 + (dx * c - dy * s) / a, input.y + input.h / 2 + dx * s + dy * c];
 }
 
 /* Grid density: enough triangles that per-triangle (affine) texturing hides
@@ -189,7 +200,7 @@ export function tessellationSteps(surface) {
 
 /* Triangles for the renderer: positions in stage pixels, texture coords in the
  * source (0..1, y down), and local (u, v) for soft edges and the ellipse cut. */
-export function tessellate(surface) {
+export function tessellate(surface, aspect = 1) {
   const flipH = !!surface.flipH, flipV = !!surface.flipV;
   const input = surface.input || { x: 0, y: 0, w: 1, h: 1 };
   if (surface.shape === 'mask') return maskGeometry(surface.points, surface.feather || 0);
@@ -197,7 +208,7 @@ export function tessellate(surface) {
     const [top, br, bl] = surface.corners;
     const local = [[0.5, 0], [1, 1], [0, 1]];
     const pos = new Float32Array([...top, ...br, ...bl]);
-    const uv = new Float32Array(local.flatMap(([u, v]) => texCoord(input, u, v, flipH, flipV)));
+    const uv = new Float32Array(local.flatMap(([u, v]) => texCoord(input, u, v, flipH, flipV, aspect)));
     const loc = new Float32Array(local.flat());
     return { pos, uv, loc, idx: new Uint16Array([0, 1, 2]) };
   }
@@ -213,7 +224,7 @@ export function tessellate(surface) {
       const u = i / n, v = j / n;
       let [x, y] = base(u, v);
       if (!flat) { const [dx, dy] = offsetAt(surface.mesh, u, v, smooth); x += dx; y += dy; }
-      const [s, t] = texCoord(input, u, v, flipH, flipV);
+      const [s, t] = texCoord(input, u, v, flipH, flipV, aspect);
       pos[p] = x; pos[p + 1] = y; uv[p] = s; uv[p + 1] = t; loc[p] = u; loc[p + 1] = v;
       p += 2;
     }
@@ -310,12 +321,13 @@ export function sanitizeShow(raw) {
       shape,
       source: str(s?.source, 40, 'testcard'),
       visible: s?.visible !== false,
+      ...(str(s?.group, 40).trim() ? { group: str(s?.group, 40).trim() } : {}),
       opacity: num(s?.opacity, 0, 1, 1),
       blend: BLENDS.includes(s?.blend) ? s.blend : 'over',
       rgb: [0, 1, 2].map((k) => num(s?.rgb?.[k], 0, 2, 1)),
       flipH: !!s?.flipH, flipV: !!s?.flipV,
       soft: ['l', 'r', 't', 'b'].reduce((o, k) => ((o[k] = num(s?.soft?.[k], 0, 0.5, 0)), o), {}),
-      input: { x: num(s?.input?.x, 0, 1, 0), y: num(s?.input?.y, 0, 1, 0), w: num(s?.input?.w, 0.01, 1, 1), h: num(s?.input?.h, 0.01, 1, 1) },
+      input: { x: num(s?.input?.x, 0, 1, 0), y: num(s?.input?.y, 0, 1, 0), w: num(s?.input?.w, 0.01, 1, 1), h: num(s?.input?.h, 0.01, 1, 1), ...(num(s?.input?.rot, -360, 360, 0) ? { rot: num(s?.input?.rot, -360, 360, 0) } : {}) },
     };
     if (shape === 'mask') {
       const pts = Array.isArray(s?.points) ? s.points.slice(0, 64).map((p) => pt(p, W, H)) : [];
@@ -336,6 +348,10 @@ export function sanitizeShow(raw) {
       const m = makeMesh(num(s?.mesh?.cols, 1, MAX_SUBDIV, 4), num(s?.mesh?.rows, 1, MAX_SUBDIV, 4));
       if (Array.isArray(s?.mesh?.off) && s.mesh.off.length === m.off.length) m.off = s.mesh.off.map((v) => num(v, -W, W, 0));
       out.mesh = m;
+      const f = s?.formula;
+      if (f && typeof f === 'object' && str(f.expr, 80).trim()) {
+        out.formula = { expr: str(f.expr, 80), axis: f.axis === 'y' ? 'y' : 'x', pin: ['start', 'end'].includes(f.pin) ? f.pin : 'all', amount: num(f.amount, -100, 100, 20) };
+      }
     }
     return out;
   });
@@ -441,3 +457,72 @@ export function maskGeometry(pts, feather = 0) {
   return { pos, uv: new Float32Array(n * 4), loc, idx: new Uint16Array(idx) };
 }
 function norm(x, y) { const l = Math.hypot(x, y); return l ? [x / l, y / l] : [0, 0]; }
+
+/* ── Typed size and position ──────────────────────────────────────
+   A surface's outline is its four/three corners, or a mask's points. These work on a bare
+   list of [x, y] points in output pixels, so the inspector's X / Y / W / H boxes and the
+   per-point table share one tested implementation. */
+export function pointsBounds(pts) {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const [x, y] of pts) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+  return pts.length ? { x: x0, y: y0, w: x1 - x0, h: y1 - y0 } : { x: 0, y: 0, w: 0, h: 0 };
+}
+
+/* The same points moved and scaled so their bounds become `to` (any of x, y, w, h may be left
+   out to keep it). A flat axis (zero width or height) can be moved but not stretched. */
+export function fitPointsToBounds(pts, to, limits = { minX: -Infinity, maxX: Infinity, minY: -Infinity, maxY: Infinity }) {
+  const b = pointsBounds(pts);
+  const w = Number.isFinite(to.w) ? Math.max(1, to.w) : b.w, h = Number.isFinite(to.h) ? Math.max(1, to.h) : b.h;
+  const x = Number.isFinite(to.x) ? to.x : b.x, y = Number.isFinite(to.y) ? to.y : b.y;
+  const kx = b.w > 1e-9 ? w / b.w : 1, ky = b.h > 1e-9 ? h / b.h : 1;
+  return pts.map(([px, py]) => [
+    clamp(x + (px - b.x) * kx, limits.minX, limits.maxX),
+    clamp(y + (py - b.y) * ky, limits.minY, limits.maxY),
+  ]);
+}
+
+
+/* ── Formula mesh ─────────────────────────────────────────────────
+   Bend a surface along a curve the student types. `expr` is f(x), always written in x, with x running from −1 at the
+   surface's left edge (axis 'x') or top edge (axis 'y') to +1 at the opposite one. f(x) = 1 is a
+   lift of `amount` per cent of the surface's size the other way: up for axis 'x', right for
+   axis 'y'. `pin` fades the bend out: 'start' bends the top (or left) edge and keeps the
+   bottom (or right) where it was, 'end' the reverse, 'all' moves everything. The mesh needs
+   enough lattice points to follow the curve, so it is raised to 16 along the bend (and at least
+   2 across) before the offsets are written. `evaluate(expr, x)` is the site's graph parser. */
+export const FORMULA_PRESETS = [
+  { id: 'arch', label: 'Arch', expr: '1 - x^2', axis: 'x', pin: 'start', amount: 30 },
+  { id: 'wave', label: 'Wave', expr: 'sin(3x)', axis: 'x', pin: 'all', amount: 12 },
+  { id: 'bulge', label: 'Bulge', expr: 'cos(pi x / 2)', axis: 'x', pin: 'all', amount: 15 },
+  { id: 'ramp', label: 'S-curve', expr: 'x^3', axis: 'x', pin: 'all', amount: 20 },
+  { id: 'sag', label: 'Sag', expr: '-(1 - x^2)', axis: 'x', pin: 'end', amount: 25 },
+  { id: 'column', label: 'Column swell', expr: '1 - x^2', axis: 'y', pin: 'start', amount: 15 },
+];
+
+export function formulaMesh(surface, spec, evaluate) {
+  const expr = String(spec?.expr || '').trim();
+  const axis = spec?.axis === 'y' ? 'y' : 'x', pin = ['start', 'end'].includes(spec?.pin) ? spec.pin : 'all';
+  const amount = clamp(Number(spec?.amount) || 0, -100, 100) / 100;
+  const c = surface.corners;
+  const d = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]);
+  // The size the bend is a percentage of: the surface's extent across the direction it moves.
+  const span = axis === 'x' ? (d(c[0], c[3]) + d(c[1], c[2])) / 2 : (d(c[0], c[1]) + d(c[3], c[2])) / 2;
+  const cols = axis === 'x' ? Math.max(surface.mesh?.cols || 4, 16) : Math.max(surface.mesh?.cols || 4, 2);
+  const rows = axis === 'y' ? Math.max(surface.mesh?.rows || 4, 16) : Math.max(surface.mesh?.rows || 4, 2);
+  const mesh = makeMesh(cols, rows);
+  let good = 0;
+  for (let j = 0; j <= mesh.rows; j++) {
+    for (let i = 0; i <= mesh.cols; i++) {
+      const u = i / mesh.cols, v = j / mesh.rows;
+      const t = axis === 'x' ? 2 * u - 1 : 2 * v - 1, across = axis === 'x' ? v : u;
+      const y = evaluate(expr, t);
+      if (!Number.isFinite(y)) continue;
+      good++;
+      const w = pin === 'start' ? 1 - across : pin === 'end' ? across : 1;
+      const move = clamp(amount * span * y * w, -span * 2, span * 2);
+      const n = (j * (mesh.cols + 1) + i) * 2;
+      if (axis === 'x') mesh.off[n + 1] = -move; else mesh.off[n] = move;
+    }
+  }
+  return { ok: good > 0, mesh, partial: good > 0 && good < (mesh.cols + 1) * (mesh.rows + 1) };
+}

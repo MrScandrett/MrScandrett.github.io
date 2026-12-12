@@ -146,3 +146,25 @@ test('cord/groove bands, trimmed foot ring, cutaway view, metrics, and legacy v1
   assert.equal(reopened.kind, 'pot');
   assertPrintable(potGeometry(reopened.pot));
 });
+
+test('firmer thumb pressure deepens a hollow and leaves a closed surface after blending', () => {
+  const { field } = newSculpture('slab');
+  const point = [0, 1, 0.255], normal = [0, 0, 1];
+  const depth = strength => {
+    const copy = field.slice();
+    brushClay(copy, 'press', point, normal, 0.38, strength);
+    const geometry = clayGeometry(copy);
+    const p = geometry.attributes.position;
+    let front = 0;
+    for (let i = 0; i < p.count; i++) {
+      if (Math.hypot(p.getX(i), p.getY(i) - 1) < 0.07) front = Math.max(front, p.getZ(i));
+    }
+    geometry.dispose();
+    assert.ok(front > 0 && front < point[2]);
+    return point[2] - front;
+  };
+  assert.ok(depth(1.1) > depth(0.9));
+  brushClay(field, 'press', point, normal, 0.38, 1.1);
+  assert.ok(brushClay(field, 'rib', point, normal, 0.42, 0.8));
+  assertPrintable(clayGeometry(field), 120);
+});

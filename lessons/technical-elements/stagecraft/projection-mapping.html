@@ -35,6 +35,7 @@
 <section id="mapper" class="pm-app" data-stage-mapper data-creation-app data-creation-fit data-present="off" data-memory-ignore data-no-print aria-labelledby="pm-heading">
   <div class="pm-titlebar">
     <h2 id="pm-heading">Stage Mapper</h2>
+    <button type="button" id="pm-tutorial" aria-pressed="false" title="Pause the show and explore the controls">Tutorial Mode</button>
     <label class="pm-showname"><span class="pm-sr">Show title</span><input id="pm-title-input" maxlength="80" aria-label="Show title"></label>
     <label class="pm-select pm-preset-wrap"><span class="pm-sr">Holiday show preset</span><select id="pm-preset" aria-label="Load a holiday show preset"><option value="">Holiday shows…</option></select></label>
     <details class="pm-menu pm-menu-file" data-pm-menu>
@@ -42,6 +43,7 @@
       <div class="pm-menu-panel" role="menu">
         <button type="button" role="menuitem" data-act="save" title="Download the show (Ctrl/⌘ S)"><span>Save show</span><kbd>⌘S</kbd></button>
         <button type="button" role="menuitem" data-act="open">Open show…</button>
+        <button type="button" role="menuitem" data-act="recover">Recover earlier version…</button>
         <button type="button" role="menuitem" data-act="demo">Load practice show</button>
         <hr>
         <button type="button" role="menuitem" data-act="new" class="pm-danger">New empty show</button>
@@ -60,6 +62,7 @@
       <button type="button" data-act="undo" title="Undo (Ctrl/⌘ Z)">↶ Undo</button>
       <button type="button" data-act="redo" title="Redo (Ctrl/⌘ Shift Z)">↷ Redo</button>
       <button type="button" data-act="handles" aria-pressed="true" title="Show or hide outlines and handles (H)">Handles</button>
+      <button type="button" data-act="snap" aria-pressed="true" title="Snap corners to other surfaces and the output edges. Hold Alt while dragging to turn it off for one move.">Snap</button>
       <button type="button" data-act="test" aria-pressed="false" title="Test card on every surface (T)">Test card</button>
     </div>
     <div class="pm-tgroup" aria-label="Stage setup">
@@ -133,6 +136,7 @@
       </section>
     </aside>
   </div>
+  <p id="pm-alert" class="pm-alert" role="alert" hidden></p>
   <p id="pm-status" class="pm-status" role="status">Your show saves in this browser. Use Save show to keep a copy or move to the booth computer.</p>
 </section>
 <header class="te-hero pm-hero">
@@ -149,6 +153,7 @@
   <ol>
     <li><strong>Watch it run.</strong> Press <b>GO</b> (or <kbd>Space</kbd>) to step through the cues: night, storm, fire, morning. Notice the fades.</li>
     <li><strong>Add a surface.</strong> Press <b>＋ Quad</b>. A test card appears. Drag its four corners onto the corners of the platform's front face. The picture tilts to match, because each corner you pin tells the computer how the face is turned.</li>
+    <li><strong>Layer a winter scene.</strong> For snow over any backdrop, set <i>Snowfall</i> to <b>Black</b> and blend with <b>Screen</b>. Turn down the house’s own snow to avoid doubling the flakes. Dim the roof lights before the sleigh crosses the moon. The sky uses a rotated, cropped <a href="https://www.eso.org/public/images/eso0932a/">Milky Way panorama</a> by ESO/S. Brunier (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), lunar imagery by NASA/GSFC/Arizona State University (public domain), and <a href="https://polyhaven.com/a/fine_grained_wood">Fine Grained Wood</a> by Rob Tuytel / Poly Haven (CC0) for the siding.</li>
     <li><strong>Light the Christmas hearth.</strong> In <i>Stockings by the chimney</i>, lower <b>Fireplace light</b> for the sleeping house and adjust <b>Fire intensity</b> for the coals and flames. Select the fireplace surface, choose <b>＋ Layer behind</b>, then <b>Brick wall</b>. The transparent mantel and reconstructed hearth show the wall around their edges. The upper mantel and stockings come from Jessie Willcox Smith’s public-domain illustration for the 1912 Houghton Mifflin edition of <i>’Twas the Night Before Christmas</i>. <a href="https://www.pictureboxblue.com/night-before-christmas-illustrations/">View the book illustrations (print 3)</a>.</li>
     <li><strong>Map a round prop.</strong> Select the moon disc or add a circle, then choose Clock, Moon, or Round weather window under <b>Circular sources</b>. Open <b>Sources &amp; Input</b> to set the time, lunar phase, or weather. Moon imagery courtesy of NASA/GSFC/Arizona State University (public domain).</li>
     <li><strong>Wrap a scene around a corner.</strong> Assign the same <b>Scenes</b> preset to both wall surfaces. Use the whole source on each wall for a repeating pattern, or crop adjacent halves in <b>Input</b> for one wider view. Pin the shared corners together. Use <b>Soft edge (blend)</b> where projector beams overlap.</li>
@@ -246,6 +251,7 @@
 </main>
 <script src="../../../assets/js/sim-kit.js"></script>
 <script src="../../../assets/js/lessons/show-production.js"></script>
+<script src="../../../assets/js/lessons/graph-expr.js"></script>
 <script type="module" src="../../../assets/js/lessons/projection-mapper/app.mjs"></script>
 <script src="../../../assets/vendor/jszip.min.js"></script>
 <script src="../../../assets/js/creation-app.js"></script>

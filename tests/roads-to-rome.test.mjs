@@ -37,3 +37,14 @@ test('computeCostComparison preserves Diocletian road/river/sea ratios', () => {
   assert.equal(result.riverPct, 40);
   assert.equal(result.seaPct, 20);
 });
+
+test('Alexandria grain challenge has one summer solution and no winter solution', () => {
+  const fits = route => route.totalDays <= 18 && route.totalPrice <= 28;
+  for (const winter of [false, true]) {
+    for (const priority of ['days', 'price']) {
+      const route = core.computeRoute('alexandria', priority, winter);
+      assert.equal(fits(route), !winter && priority === 'price');
+      if (winter) assert.ok(route.steps.every(step => !step.edge.seasonal));
+    }
+  }
+});

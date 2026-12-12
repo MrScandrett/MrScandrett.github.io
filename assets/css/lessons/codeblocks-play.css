@@ -421,3 +421,85 @@
   [data-creation-fit] #xp-canvas { height: 240px; }
   .xp-parameters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* The two workspaces share one program, preview and parameter panel. */
+#xp-studio .cb-toolbar { justify-content:flex-start; gap:1rem }
+#xp-presets { margin:0; gap:.3rem }
+.xp-switch { display:flex; gap:.2rem; padding:.2rem; border-radius:10px; background:color-mix(in srgb,#8051dd 13%,transparent) }
+#xp-project { display:flex; align-items:center; gap:.5rem; flex-wrap:wrap }
+#xp-name, .xp-param-head input[type=number] {
+  font:600 .86rem system-ui; color:inherit; background:var(--xp-surface);
+  border:1px solid var(--xp-line); border-radius:7px; padding:.32rem .45rem;
+}
+#xp-name { flex:1; min-width:7rem; width:10rem }
+#xp-draft { font-size:.75rem }
+.xp-param-head input[type=number] { width:4.8rem; text-align:right; font-variant-numeric:tabular-nums }
+.xp-param-head { align-items:center }
+.xp-parameters input[type=range] { display:block; height:24px }
+#xp-studio :focus-visible { outline:3px solid #0284c7; outline-offset:2px }
+#xp-studio .xp-preview-bar { margin:0; gap:.25rem }
+#xp-play, #xp-save { background:#08665c; border-color:#08665c; color:white }
+.xp-simple :is(.xp-palette,.xp-mode-switch,#xp-blocks-wrap,#xp-code) { display:none!important }
+.xp-simple .xp-grid { grid-template-columns:minmax(300px, 30%) minmax(0,1fr) }
+.xp-simple .xp-editor { padding:.8rem; background:color-mix(in srgb,var(--xp-surface) 95%,#7956ce) }
+.xp-simple #xp-settings { order:1 }
+.xp-simple .xp-editor-head { order:2 }
+.xp-simple #xp-status { order:3; margin:0 }
+.xp-simple .xp-parameters { grid-template-columns:1fr; gap:.35rem }
+.xp-simple .xp-param-head label { font-size:.89rem; font-weight:600 }
+[data-creation-fit] .xp-simple #xp-canvas { height:clamp(300px,48vh,620px); flex:1 1 auto }
+.xp-simple .xp-preview { grid-column:2; order:0 }
+@media(min-width:1051px){
+  .xp-palette { max-height:clamp(350px,55vh,620px); overflow:auto }
+}
+@media(max-width:760px){
+  #xp-studio .cb-toolbar { gap:.4rem }
+  .xp-simple .xp-grid { grid-template-columns:minmax(0,1fr) }
+  .xp-simple .xp-preview { grid-column:1; order:-1 }
+  [data-creation-fit] .xp-simple #xp-canvas { height:clamp(195px,30vh,300px) }
+  #xp-presets { flex-wrap:nowrap; overflow:auto; max-width:100%; padding:.3rem }
+  .xp-studio :is(button,.xp-load), #xp-studio .xp-preview-bar button { min-height:40px }
+  .xp-simple .xp-parameters { grid-template-columns:repeat(auto-fit,minmax(145px,1fr)) }
+  .xp-parameters input[type=range] { height:36px }
+}
+
+#xp-studio dialog {
+  color:var(--text,#17212f); background:var(--xp-surface); border:1px solid var(--xp-line);
+  width:min(32rem, 92vw); max-height:85dvh; box-sizing:border-box; padding:1.25rem;
+  border-radius:16px; box-shadow:0 18px 72px #10152c40; line-height:1.5;
+}
+#xp-studio dialog::backdrop { background:#0d142b88 }
+#xp-studio dialog form { float:right }
+#xp-studio dialog h2 { margin:0 0 1rem; font-size:1.25rem }
+#xp-studio dialog :is(p,li) { font-size:.95rem; margin:.8rem 0 }
+#xp-studio dialog :is(button,.xp-load) { min-height:42px; margin-block:.15rem }
+#xp-copies { margin-top:1rem }
+#xp-copies > div { display:grid; grid-template-columns:1fr auto; gap:.25rem .5rem; padding:.5rem 0; border-top:1px solid var(--xp-line) }
+#xp-copies button:first-child { text-align:left; white-space:normal; overflow-wrap:anywhere }
+#xp-copies small { grid-column:1 }
+#xp-copies button:last-child { grid-column:2; grid-row:1 }
+#xp-studio .xp-switch button { min-width:5rem }
+#xp-studio .xp-preview-bar { justify-content:flex-start; flex-wrap:wrap }
+#xp-studio .xp-parameters > div { min-width:0 }
+#xp-studio .xp-editor,.xp-preview,.xp-head > div { min-width:0 }
+#xp-studio .xp-param-head label { overflow:visible }
+#xp-studio .xp-editor { gap:.35rem }
+#xp-studio .xp-run-bar { width:100%; gap:.25rem }
+#xp-studio .xp-run-bar button { flex:1; padding-inline:.35rem }
+@media(max-width:1050px){
+  [data-creation-fit] #xp-studio .xp-head { padding-right:0 }
+  #xp-studio .xp-head > div:first-child { padding-right:7rem }
+  #xp-studio .xp-io-bar { width:100% }
+  #xp-studio .xp-io-bar > button { flex:1 }
+}
+@media(max-width:760px){
+  #xp-studio .xp-switch { width:100% }
+  #xp-studio .xp-switch button { flex:1; min-width:0 }
+  #xp-studio #xp-presets { justify-content:flex-start; flex-wrap:wrap; padding:0 }
+  #xp-studio #xp-presets button { flex:1 }
+  #xp-studio .xp-preview-bar button { flex:1; padding-inline:.35rem }
+  #xp-studio .xp-preview-meta { flex-wrap:wrap }
+  #xp-studio .xp-palette { max-height:14rem; overflow:auto }
+  #xp-studio .xp-parameters { grid-template-columns:repeat(auto-fit,minmax(145px,1fr)) }
+  #xp-studio input:not([type=range]),#xp-studio textarea { font-size:16px }
+}

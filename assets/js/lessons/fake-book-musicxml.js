@@ -259,7 +259,10 @@
           }
           kids(c, 'clef').forEach(function (cl) {
             var si = staffInfo(cl.attrs.number || '1');
-            if (!si.clef) { si.clef = (txt(cl, 'sign') || 'G').toUpperCase(); si.octave = num(cl, 'clef-octave-change', 0); }
+            // A piano left hand can open in treble and switch clefs later.
+            var sign = (txt(cl, 'sign') || 'G').toUpperCase();
+            if (sign === 'F') si.hasBassClef = true;
+            if (!si.clef) { si.clef = sign; si.octave = num(cl, 'clef-octave-change', 0); }
           });
           kids(c, 'staff-details').forEach(function (sd) {
             var si = staffInfo(sd.attrs.number || '1');
@@ -631,6 +634,39 @@
   function parse(text) { return parseAll(text)[0]; }
 
   // Legacy band conversion may split meters. Score mode preserves one timeline.
+  // MuseScore can leave localized template text in the work fields even
+  // when the printed title and byline have been edited.
+  var defaultTitle = /^(?:untitled(?: score)?|title|score title|nepojmenovaný notový zápis|partitura sin título|partition sans titre|partitur ohne titel)$/i;
+  var defaultComposer = /^(?:composer(?:\s*\/\s*arranger)?|skladatel\s*\/\s*aranžér|compositeur\s*\/\s*arrangeur|komponist\s*\/\s*arrangeur)$/i;
+  function scoreMetadata(score) {
+    function clean(value) { return value.trim().replace(/\s+/g, ' ').normalize('NFC'); }
+    var titles = [txt(kid(score, 'work'), 'work-title'), txt(score, 'movement-title')];
+    var composers = kids(kid(score, 'identification'), 'creator')
+      .filter(function (c) { return !c.attrs.type || c.attrs.type === 'composer'; })
+      .map(function (c) { return txt(c); });
+    var untyped = [];
+    kids(score, 'credit').forEach(function (credit) {
+      var type = txt(credit, 'credit-type').toLowerCase();
+      var words = kids(credit, 'credit-words').map(function (w) { return txt(w); }).join(' ');
+      if (type === 'title') titles.push(words);
+      else if (type === 'composer') composers.push(words);
+      else if (!type && (!credit.attrs.page || credit.attrs.page === '1')) untyped.push(words);
+    });
+    function first(values, placeholder) {
+      return (values.map(clean).find(function (v) { return v && !placeholder.test(v); }) || '').slice(0, 120);
+    }
+    return { title: first(titles.concat(untyped), defaultTitle), composer: first(composers, defaultComposer) };
+  }
+
+  function repairMetadata(tune) {
+    if (!tune || !tune.score || !tune.score.musicxml) return;
+    var title = defaultTitle.test(tune.title), composer = defaultComposer.test(tune.composer);
+    if (!title && !composer) return;
+    var meta = scoreMetadata(kid(parseXML(tune.score.musicxml), 'score-partwise'));
+    if (title && meta.title) tune.title = meta.title;
+    if (composer && meta.composer) tune.composer = meta.composer;
+  }
+
   function parseAll(text, options) {
     var scoreMode = options && options.score;
     if (/<score-timewise[\s>]/.test(text)) throw new Error('This is “timewise” MusicXML. Export it again as standard (partwise) MusicXML.');
@@ -648,14 +684,8 @@
     var partNames = {};
     walk(score, function (e) { if (e.name === 'score-part') partNames[e.attrs.id] = txt(e, 'part-name').replace(/\s+/g, ' '); });
 
-    var title = '', composer = '';
-    walk(score, function (e) {
-      if (!title && (e.name === 'work-title' || e.name === 'movement-title') && e.text.trim()) title = e.text.trim();
-      if (!composer && e.name === 'creator' && (e.attrs.type || 'composer') === 'composer' && e.text.trim()) composer = e.text.trim();
-    });
-    if (!title) walk(score, function (e) { if (!title && e.name === 'credit') { var ct = kid(e, 'credit-type'), w = kid(e, 'credit-words'); if (w && (!ct || txt(ct) === 'title') && w.text.trim()) title = w.text.trim(); } });
-    title = title.replace(/\s+/g, ' ').slice(0, 120);
-    composer = composer.replace(/\s+/g, ' ').slice(0, 120);
+    var metadata = scoreMetadata(score);
+    var title = metadata.title, composer = metadata.composer;
 
     // Which voice is the tune: the top staff that isn't tablature, its busiest voice.
     var count = {}, minStaff = null;
@@ -899,7 +929,7 @@
               events: staffEvents(Rp, st, order, starts, pickupU, true) };
           } else if (!melodyStaff && (bassName || (tabby && lines <= 5) || (avg < 48 && Rp !== R))) {
             offerBass(3, noteCount[st] - (tabby ? 1 : 0), function () { return { label: name, events: staffEvents(Rp, st, order, starts, pickupU, false) }; });
-          } else if (!melodyStaff && info.clef === 'F') {
+          } else if (!melodyStaff && !tabby && info.hasBassClef) {
             offerBass(2, noteCount[st], function () { return { label: name, events: staffEvents(Rp, st, order, starts, pickupU, false) }; });
           }
         });
@@ -1127,7 +1157,7 @@
     try { return Promise.resolve(parseAll(decodeText(bytes), options)); } catch (e) { return Promise.reject(e); }
   }
 
-  var exported = { parseScore: function (text, melodyPart) { return parseAll(text, { score: true, melodyPart: melodyPart })[0]; }, parse: parse, parseAll: parseAll, parseFile: parseFile, parseXML: parseXML, unroll: unroll, isZip: isZip, looksLikeMusicXML: looksLikeMusicXML, looksLikeIReal: looksLikeIReal, decodeText: decodeText, split: split };
+  var exported = { repairMetadata: repairMetadata, parseScore: function (text, melodyPart) { return parseAll(text, { score: true, melodyPart: melodyPart })[0]; }, parse: parse, parseAll: parseAll, parseFile: parseFile, parseXML: parseXML, unroll: unroll, isZip: isZip, looksLikeMusicXML: looksLikeMusicXML, looksLikeIReal: looksLikeIReal, decodeText: decodeText, split: split };
   if (typeof module !== 'undefined' && module.exports) module.exports = exported;
   else root.FakeBookMusicXML = exported;
 })(typeof window !== 'undefined' ? window : globalThis);

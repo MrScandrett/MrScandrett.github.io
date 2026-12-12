@@ -34,7 +34,7 @@
     supercardioid: [-126, 126],
     omni: [],
     figure8: [-90, 90],
-    shotgun: [-110, 110]
+    shotgun: []
   };
 
   var names = {
@@ -87,6 +87,11 @@
     var boxW = 104, boxH = 34;
     var boxX = side === 'left' ? p[0] - boxW - 18 : p[0] + 18;
     var boxY = p[1] - 17 + (yOffset || 0);
+    if (boxX < 0 || boxX + boxW > cx * 2) {
+      ctx.restore();
+      return { x: p[0], y: p[1] };
+    }
+    boxY = clamp(boxY, 2, cy * 2 - boxH - 2);
     roundRect(boxX, boxY, boxW, boxH, 8, 'rgba(7, 11, 16, 0.92)', 'rgba(255, 255, 255, 0.16)');
     ctx.textAlign = side === 'left' ? 'right' : 'left';
     ctx.textBaseline = 'alphabetic';
@@ -107,8 +112,8 @@
     var w = fit ? fit.width : canvas.width;
     var h = fit ? fit.height : canvas.height;
     if (!w || !h) return;
-    var cx = w / 2, cy = h / 2 + 4;
-    var r = Math.min(w * 0.29, h * 0.36);
+    var cx = w / 2, cy = h / 2;
+    var r = Math.min(w * 0.29, Math.max(1, h / 2 - 46));
     lastMarkers.cx = cx; lastMarkers.cy = cy;
 
     ctx.clearRect(0, 0, w, h);
@@ -187,10 +192,10 @@
     var voiceSide = Math.sin(voiceAngle * Math.PI / 180) < 0 ? 'left' : 'right';
     var monitorSide = Math.sin(monitorAngle * Math.PI / 180) < 0 ? 'left' : 'right';
     var diffDeg = Math.abs(((voiceAngle - monitorAngle + 540) % 360) - 180);
-    var monOffset = diffDeg < 26 ? 38 : 0;
+    var monOffset = diffDeg < 26 ? (Math.cos(monitorAngle * Math.PI / 180) < 0 ? -38 : 38) : 0;
 
-    lastMarkers.voice = sourceMarker(cx, cy, r, voiceAngle, 'Performer', Math.round(response(voiceAngle) * 100) + '% pickup', '#66d28a', voiceSide, 0);
-    lastMarkers.monitor = sourceMarker(cx, cy, r, monitorAngle, 'Monitor', Math.round(response(monitorAngle) * 100) + '% pickup', '#ff766c', monitorSide, monOffset);
+    lastMarkers.voice = sourceMarker(cx, cy, r, voiceAngle, 'Performer', Math.round(response(voiceAngle) * 100) + '% sensitivity', '#66d28a', voiceSide, 0);
+    lastMarkers.monitor = sourceMarker(cx, cy, r, monitorAngle, 'Monitor', Math.round(response(monitorAngle) * 100) + '% sensitivity', '#ff766c', monitorSide, monOffset);
 
     // Mic icon in center
     ctx.save();
@@ -202,6 +207,7 @@
     ctx.beginPath(); ctx.moveTo(0, -35); ctx.lineTo(-6, -26); ctx.lineTo(6, -26); ctx.closePath(); ctx.fill();
     ctx.restore();
 
+    if (w < 620) return;
     roundRect(12, 12, 168, 40, 8, 'rgba(7, 11, 16, 0.85)', 'rgba(255, 255, 255, 0.14)');
     ctx.textAlign = 'left';
     ctx.fillStyle = '#f6bd54';
@@ -277,7 +283,7 @@
     var ctx = audioSys.ctx;
     var sm = window.AudioLabSynth.smooth;
     var pat = $('pattern').value;
-    // True inverse square relative to 20 cm baseline
+    // Direct pressure gain relative to 20 cm baseline
     var distGain = clamp(20 / Math.max(5, distance), 0.12, 2.5);
     // Directional mics boost bass below 20 cm (proximity effect); Omni stays flat
     var proxDb = (pat === 'omni' || distance >= 22) ? 0 : clamp((22 - distance) * 0.48, 0, 8);
@@ -293,6 +299,7 @@
   var orbit = $('mp-orbit');
   var orbitTimer = null;
   function stopOrbit() {
+    $('placement-readout').setAttribute('aria-live', 'polite');
     clearInterval(orbitTimer);
     orbitTimer = null;
     orbit.setAttribute('aria-pressed', 'false');
@@ -302,6 +309,7 @@
     if (orbitTimer !== null) return stopOrbit();
     if (!audioOn) audioBtn.click();
     if (!audioOn) return;
+    $('placement-readout').setAttribute('aria-live', 'off');
     orbit.setAttribute('aria-pressed', 'true');
     orbit.textContent = 'Pause movement';
     orbitTimer = setInterval(function () {
@@ -330,23 +338,99 @@
     });
   }
 
+  // Each pair changes a single setting. Playback stays opt-in.
+  var trials = [
+    {
+      question: 'Cardioid · Where will the monitor hiss be quieter?',
+      labels: ['90° side', '180° rear'], correct: 1,
+      setups: [['cardioid', 0, 90, 20], ['cardioid', 0, 180, 20]],
+      why: 'The rear null rejects the monitor. At the side, half its pressure remains (−6 dB).'
+    },
+    {
+      question: 'Supercardioid · Does the same rear placement still win?',
+      labels: ['126° diagonal', '180° rear'], correct: 0,
+      setups: [['supercardioid', 0, 126, 20], ['supercardioid', 0, 180, 20]],
+      why: 'The small rear lobe picks up hiss at 180°. Move the wedge to about 126° for the deepest rejection.'
+    },
+    {
+      question: 'Figure-eight · Where will the piano almost disappear?',
+      labels: ['180° rear', '90° side'], correct: 1,
+      setups: [['figure8', 180, -90, 20], ['figure8', 90, -90, 20]],
+      why: 'The side is a null. The rear is as sensitive as the front, with reversed polarity. That reversal matters when mixing signals.'
+    },
+    {
+      question: 'Omni · Move the piano from 20 to 40 cm. What happens to its level?',
+      labels: ['Drops 6 dB', 'Stays the same', 'Drops 12 dB'], correct: 0,
+      setups: [['omni', 0, 180, 20], ['omni', 0, 180, 40]],
+      compare: ['20 cm', '40 cm'],
+      why: 'Doubling distance halves direct sound pressure (−6 dB). Omni hears all directions equally, but distance still matters.'
+    },
+    {
+      question: 'Close vocal · At 8 cm, which pattern adds bass from proximity effect?',
+      labels: ['Omni', 'Cardioid'], correct: 1,
+      setups: [['omni', 0, 90, 8], ['cardioid', 0, 90, 8]],
+      why: 'Cardioid adds low end up close. Focus on the low piano notes. The hiss also drops because the monitor is off to the side.'
+    }
+  ];
+  var trialIndex = 0;
+  var choices = $('mp-choices');
+  function trialButton(label, action) {
+    var button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'te-button';
+    button.textContent = label;
+    button.addEventListener('click', action);
+    choices.appendChild(button);
+    return button;
+  }
+  function applySetup(values) {
+    stopOrbit();
+    controls.forEach(function (control, i) { control.value = values[i]; });
+    update();
+  }
+  function showTrial() {
+    var trial = trials[trialIndex];
+    $('mp-question').textContent = 'Predict ' + (trialIndex + 1) + '/' + trials.length + ' · ' + trial.question;
+    delete choices.dataset.compare;
+    choices.replaceChildren();
+    trial.labels.forEach(function (label, answer) {
+      trialButton(label, function () {
+        $('mp-question').textContent = (answer === trial.correct ? 'Correct. ' : 'Answer: ' + trial.labels[trial.correct] + '. ') + trial.why;
+        choices.replaceChildren();
+        (trial.compare || trial.labels).forEach(function (name, i) {
+          trialButton((i ? 'B · ' : 'A · ') + name, function () { applySetup(trial.setups[i]); });
+        });
+        trialButton(trialIndex === trials.length - 1 ? 'Start over' : 'Next →', function () {
+          trialIndex = (trialIndex + 1) % trials.length;
+          showTrial();
+          choices.firstChild.focus({ preventScroll: true });
+        });
+        choices.dataset.compare = 'true';
+        applySetup(trial.setups[0]);
+        choices.firstChild.focus({ preventScroll: true });
+      });
+    });
+  }
+  showTrial();
+
   function scoreBrief(advantage, voice, spill, distance) {
     if (!activeBrief) return;
     var pat = $('pattern').value;
+    var angle = Number($('voice-angle').value);
     var rules = {
       podium: [voice > 0.75, spill < 0.30, distance < 45],
-      interview: [pat === 'figure8' || pat === 'omni', distance < 100],
-      choir: [pat === 'omni' || pat === 'cardioid', distance > 50],
-      musical: [advantage > 10, spill < 0.25, distance < 35]
+      interview: [voice > 0.75, response(angle + 180) > 0.75, distance < 100],
+      choir: [response(angle - 45) >= 0.7, response(angle + 45) >= 0.7, voice >= 0.7, distance > 50],
+      musical: [voice > 0.75, advantage > 10, spill < 0.25, distance < 35]
     };
     var checks = rules[activeBrief];
     var total = checks.length;
     var passed = checks.filter(Boolean).length;
     var text = {
-      podium: 'Keep speech clear and close while pointing a directional null toward stage loudspeakers.',
-      interview: 'Capture two opposing people evenly without handing off the mic (Figure-8 or Omni).',
-      choir: 'Capture a wide ensemble evenly from back enough distance (> 50 cm) without isolating one singer.',
-      musical: 'Close miking (< 35 cm), strong monitor rejection (< 25% spill), and > +10 dB signal advantage.'
+      podium: 'Speech: over 75% sensitivity, under 30% spill, closer than 45 cm.',
+      interview: 'Two speakers face each other across the mic. Get over 75% sensitivity at P and directly opposite P, both within 1 m.',
+      choir: 'P marks the center. Keep sensitivity at 70% or more there and 45° either side. Stand over 50 cm back.',
+      musical: 'Over 75% performer sensitivity, under 25% spill, over +10 dB advantage and closer than 35 cm.'
     };
     $('brief-readout').className = 'te-readout ' + (passed === total ? 'good' : 'warn');
     $('brief-readout').innerHTML = '<strong>' + passed + '/' + total + ' constraints met.</strong> ' + text[activeBrief];
@@ -359,21 +443,31 @@
     var voice = response(Number($('voice-angle').value));
     var spill = response(Number($('monitor-angle').value));
     var distance = Number($('distance').value);
-    // True inverse square relative to 20 cm reference (no clamp below 20 cm)
+    // Direct pressure gain relative to 20 cm reference (no clamp below 20 cm)
     var distanceFactor = 20 / Math.max(5, distance);
     var wanted = voice * distanceFactor;
-    var advantage = 20 * Math.log10((wanted + 0.02) / (spill + 0.02));
-    $('voice-pickup').textContent = Math.round(wanted * 100) + '%';
+    var advantage = 20 * Math.log10(wanted / spill);
+    $('voice-pickup').textContent = (20 * Math.log10(wanted)).toFixed(1) + ' dB';
     $('monitor-spill').textContent = Math.round(spill * 100) + '%';
     $('signal-advantage').textContent = (advantage >= 0 ? '+' : '') + advantage.toFixed(1) + ' dB';
 
     var out = $('placement-readout');
     out.className = 'te-readout ' + (advantage > 10 ? 'good' : advantage > 2 ? 'warn' : 'bad');
     out.innerHTML = '<strong>' + names[$('pattern').value] + ':</strong> ' +
-      (voice > 0.72 ? 'Performer on-axis. ' : 'Performer off-axis — tone & level drop. ') +
-      (spill < 0.2 ? 'Monitor sits near a rejection null.' : 'Monitor bleed is high — feedback risk rises.') +
-      (distance > 80 ? ' Distant placement raises room reverberation.' : distance < 15 && $('pattern').value !== 'omni' ? ' Close directional miking adds proximity bass warmth.' : '');
+      'P sensitivity ' + Math.round(voice * 100) + '%. ' +
+      (voice < 0.2 ? 'Move P toward the front. ' :
+        $('pattern').value === 'omni' ? 'Turning an omni won’t reduce spill. Try moving closer to P. ' :
+        spill < 0.2 ? 'Low monitor spill. ' : 'Move M toward a quieter part of the curve. ') +
+      (distance > 80 ? 'Room reflections become more prominent.' : distance < 22 && $('pattern').value !== 'omni' ? 'Proximity effect boosts bass.' : '');
 
+    var trial = trials[trialIndex];
+    if (choices.children.length && choices.dataset.compare) {
+      trial.setups.forEach(function (setup, i) {
+        choices.children[i].setAttribute('aria-pressed', String(controls.every(function (control, j) {
+          return control.value === String(setup[j]);
+        })));
+      });
+    }
     draw();
     scoreBrief(advantage, voice, spill, distance);
     updatePolarAudio(voice, spill, distance);

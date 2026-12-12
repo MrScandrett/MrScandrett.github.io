@@ -111,6 +111,34 @@
     [data-theme="vaporwave"] .callout.orange,
     [data-theme="bark"] .callout.orange { color: rgba(245,245,247,0.72); }
     .callout strong { color: var(--text,#1d1d1f); }
+
+    .jam-example {
+      display:grid; grid-template-columns: 2fr 3fr; gap:1.2rem; align-items:center;
+      background:#101a30; color:#f4f8ff; padding:clamp(.85rem,2vw,1.5rem);
+      border-radius:18px; font-size:.93rem; line-height:1.5;
+    }
+    .jam-example h2 { margin:0; font-size:1.65rem; color:#ffbd62; }
+    .jam-example p { margin:.55rem 0; color:inherit; }
+    .jam-example summary { color:#71e8da; cursor:pointer; padding:.5rem 0; }
+    .jam-example figure { margin:0; cursor:zoom-in; }
+    .jam-example figure[hidden] { display:none; }
+    .jam-example img { width:100%; height:auto; display:block; border-radius:10px; }
+    .jam-example figcaption { margin-top:.7rem; color:#dae6f6; font-size:.9rem; }
+    .jam-example figcaption strong { color:#71e8da; }
+    .jam-switch,.jam-links { display:flex; flex-wrap:wrap; gap:.4rem; margin:.9rem 0; }
+    .jam-switch button,.jam-links a {
+      flex:auto; display:grid; place-items:center; min-height:44px; padding:0 .55rem;
+      border:1px solid #647895; border-radius:9px;
+      font-family:inherit; font-weight:700; font-size:.84rem; cursor:pointer; color:inherit; background:transparent;
+    }
+    .jam-switch button[aria-pressed=true] { background:#78ecdb; color:#102138; }
+    .jam-switch button:hover,.jam-links a:hover { text-decoration:underline; }
+    #main-content { container-type:inline-size; }
+    @container (max-width:850px) {
+      .jam-example { grid-template-columns:1fr; gap:.4rem; }
+      .jam-switch button { padding:0 .3rem; }
+    }
+    @media print { .jam-example { display:block; background:white; color:black; } .jam-switch,.jam-links { display:none; } }
   </style>
 </head>
 <body class="theme-liquid-woodland theme-steam">
@@ -141,28 +169,51 @@
         <section class="hero cl-hero">
           <p class="eyebrow">Game Design &amp; Development · Capstone</p>
           <h1>Game Jam Week: From Idea to Demo</h1>
-          <div class="cl-hero-meta">
-            <span>Game Jam</span><span class="dot"></span>
-            <span>GDD</span><span class="dot"></span>
-            <span>Scoping</span><span class="dot"></span>
-            <span>Sprint Planning</span><span class="dot"></span>
-            <span>Showcase Day</span>
+          <p class="cl-lede">Build a game in five days. On Friday, let a classmate play it without coaching them.</p>
+        </section>
+
+        <section class="jam-example" aria-labelledby="rockfall">
+          <div>
+            <h2 id="rockfall">Rockfall</h2>
+            <p>Move left or right. Dodge falling rocks for 60 seconds. One hit ends the run.</p>
+            <div class="jam-switch" role="group" aria-label="Compare Rockfall designs">
+              <button aria-pressed="false">1 Sketch</button>
+              <button aria-pressed="false">2 Prototype</button>
+              <button aria-pressed="true">3 Demo</button>
+            </div>
+            <p><strong>Pause at 42 seconds.</strong> A rock is directly above you. Where could you move without stepping under another rock?</p>
+            <details><summary>Check your move</summary>Slide into either gap between rocks. Stop before you reach the next falling rock. You have 18 seconds left.</details>
           </div>
-          <p class="cl-lede">A Game Jam is a timed challenge to design, build, and ship a complete game in a short period — anywhere from 48 hours to a week. This is your complete playbook: how to scope a build you can actually finish, what to do each day, and how to present on showcase day.</p>
+          <div aria-live="polite">
+            <figure data-zoomable hidden>
+              <img src="../../../assets/images/lessons/game-jam-week/rockfall-sketch.svg" width="640" height="320" alt="Pencil sketch of a player beneath the middle of three falling rocks, with open gaps on both sides." />
+              <figcaption><strong>Monday · Draw the rules.</strong> Use arrows to show what moves. Can a partner point to a safe spot?</figcaption>
+            </figure>
+            <figure data-zoomable hidden>
+              <img src="../../../assets/images/lessons/game-jam-week/rockfall-prototype.svg" width="640" height="320" alt="Blue player rectangle beneath the middle of three falling rocks, with open gaps on both sides." />
+              <figcaption><strong>Tuesday · Test the rules.</strong> Move the blue box between red blocks. Test a hit, a win and a restart before drawing sprites.</figcaption>
+            </figure>
+            <figure data-zoomable>
+              <img src="../../../assets/images/lessons/game-jam-week/rockfall-demo.svg" width="640" height="320" alt="A miner in a gold helmet beneath the middle of three falling rocks, with open gaps on both sides." />
+              <figcaption><strong>Friday · Show the result.</strong> The miner replaces the blue box. Switch to Prototype and check whether the same gaps are safe.</figcaption>
+            </figure>
+          </div>
+        </section>
+        <nav class="jam-links" aria-label="Game jam shortcuts">
+          <a href="#scope">Check scope</a><a href="#plan">Plan my game</a><a href="#week">Daily tasks</a><a href="#showcase">Demo checklist</a>
+        </nav>
           <div class="lesson-download-card">
             <div><strong>Choose a jam-ready foundation</strong><p>Start with the guided Browser Game, Pygame Arcade, or Godot Adventure mini-course, then spend the week changing rules and building your own identity.</p></div>
             <a href="../../../class-downloads.html?type=starter">Browse Guided Starter Packs</a>
           </div>
-        </section>
+
         <div data-game-route="page:jam"></div>
 
 
         <!-- What is a game jam -->
         <section class="cl-card">
           <h2>What Is a Game Jam?</h2>
-          <p>Game jams are real events in the professional world. <strong>Ludum Dare</strong>, the world's oldest online jam (running since 2002), sees 3,000+ entries in 72 hours. <strong>Global Game Jam</strong> is the world's largest, held simultaneously in 100+ countries. Many successful commercial games — including <em>Superhot</em> and <em>Untitled Goose Game</em> — started as jam prototypes.</p>
-
-          <p>The rules of your classroom jam:</p>
+          <p>In a game jam, designers race a deadline to finish a small, playable game. Start with one action a player can repeat. In Rockfall, that action is <strong>dodge</strong>. What’s yours?</p>
           <div class="callout orange">
             <strong>Classroom Game Jam Rules:</strong><br>
             ① You have <strong>5 days</strong> — Monday through Friday.<br>
@@ -174,7 +225,7 @@
         </section>
 
         <!-- Scope checker -->
-        <section class="cl-card">
+        <section class="cl-card" id="scope">
           <h2>Scope Checker — Can You Build It in a Week?</h2>
           <p>The #1 reason game jam games don't get finished is <strong>too much scope</strong>. Check every feature you're planning. If you check too many danger or warning items, cut something.</p>
 
@@ -206,7 +257,7 @@
         </section>
 
         <!-- GDD builder -->
-        <section class="cl-card">
+        <section class="cl-card" id="plan">
           <h2>Game Design Document Builder</h2>
           <p>A GDD doesn't need to be 50 pages. For a jam, a half-page document keeps your team aligned and your scope honest. Fill this in <strong>before you write any code</strong>.</p>
 
@@ -216,7 +267,7 @@
             <div class="gdd-row">
               <div class="gdd-field">
                 <label>Game Title</label>
-                <input type="text" id="gdd-title" placeholder="e.g., Neon Dodge, Cave Crawler" />
+                <input type="text" id="gdd-title" placeholder="e.g., Rockfall" />
               </div>
               <div class="gdd-field">
                 <label>Genre</label>
@@ -230,7 +281,7 @@
 
             <div class="gdd-field">
               <label>One-sentence pitch (what is the game?)</label>
-              <input type="text" id="gdd-pitch" placeholder="e.g., Dodge falling rocks to survive as long as possible" />
+              <input type="text" id="gdd-pitch" placeholder="e.g., Dodge falling rocks for 60 seconds" />
             </div>
 
             <div class="gdd-field">
@@ -289,7 +340,7 @@
         </section>
 
         <!-- 5-day plan -->
-        <section class="cl-card">
+        <section class="cl-card" id="week">
           <h2>The 5-Day Jam Sprint</h2>
           <p>Follow this day-by-day plan. Resist the urge to jump to features — foundation first, features second, polish last.</p>
 
@@ -313,7 +364,7 @@
                 <ul>
                   <li>Get the player moving and responding to input</li>
                   <li>Add one obstacle or enemy (even as a rectangle placeholder)</li>
-                  <li>Implement the lose condition (game over screen)</li>
+                  <li>Test both endings and add a way to restart</li>
                   <li>Goal: the game is <em>playable but ugly</em> by end of day</li>
                 </ul>
               </div>
@@ -365,7 +416,7 @@
         </section>
 
         <!-- Showcase checklist -->
-        <section class="cl-card">
+        <section class="cl-card" id="showcase">
           <h2>Showcase Day Checklist</h2>
           <p>Click each item as you complete it before Friday's demo:</p>
 
@@ -472,6 +523,17 @@
 </div><!-- /.ll-viewport -->
 
 <script>
+  const stages = document.querySelectorAll('.jam-switch button');
+  const frames = document.querySelectorAll('.jam-example figure');
+  stages.forEach((button, index) => {
+    button.addEventListener('click', () => {
+      stages.forEach((stage, i) => {
+        stage.setAttribute('aria-pressed', String(i === index));
+        frames[i].hidden = i !== index;
+      });
+    });
+  });
+
   /* Scope checker */
   function updateScope() {
     const items = document.querySelectorAll('#scope-check input[type="checkbox"]:checked');

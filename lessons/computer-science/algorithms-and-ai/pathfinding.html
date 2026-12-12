@@ -10,351 +10,6 @@
   <link rel="stylesheet" href="../../../assets/css/lessons/pathfinding.css" />
   <link rel="stylesheet" href="../../../assets/css/lesson-layout.css" />
   <link rel="stylesheet" href="../../../assets/css/lessons/algorithms-ai-module.css" />
-  <style>
-    .ll-viewport { --ll-panel-w: 300px; --ll-accent: #d45a00; --ll-tab-active: #e06b00; --ll-tab-active-bg: rgba(212,90,0,0.10); }
-
-    /* A* Rescue Grid Lab Styles */
-    .astar-mission-lab {
-      background: var(--glass-fill-strong, #ffffff);
-      border: 1px solid var(--line, rgba(0,0,0,0.1));
-      border-radius: 20px;
-      padding: 1.5rem;
-      margin-bottom: 2rem;
-    }
-    [data-lighting="night"] .astar-mission-lab,
-    [data-theme="vaporwave"] .astar-mission-lab,
-    [data-theme="bark"] .astar-mission-lab {
-      background: #111827;
-      border-color: rgba(255,255,255,0.08);
-      box-shadow: 0 20px 40px rgba(0,0,0,0.4);
-    }
-    .astar-control-bar {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 1rem;
-      margin-bottom: 1.25rem;
-      padding-bottom: 1.25rem;
-      border-bottom: 1px solid var(--line, rgba(0,0,0,0.08));
-    }
-    [data-lighting="night"] .astar-control-bar,
-    [data-theme="vaporwave"] .astar-control-bar,
-    [data-theme="bark"] .astar-control-bar { border-color: rgba(255,255,255,0.1); }
-    
-    .astar-control-group {
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-      flex-wrap: wrap;
-    }
-    .astar-label {
-      font-size: 0.8rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: var(--text-muted, #64748b);
-      margin-right: 0.25rem;
-    }
-    .astar-tool {
-      background: rgba(0,0,0,0.03);
-      border: 1px solid var(--line, rgba(0,0,0,0.1));
-      color: #334155;
-      padding: 0.45rem 0.9rem;
-      border-radius: 8px;
-      font-size: 0.85rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.2s ease;
-    }
-    [data-lighting="night"] .astar-tool,
-    [data-theme="vaporwave"] .astar-tool,
-    [data-theme="bark"] .astar-tool {
-      background: rgba(255,255,255,0.05);
-      border-color: rgba(255,255,255,0.1);
-      color: #e2e8f0;
-    }
-    .astar-tool:hover {
-      background: rgba(0,0,0,0.06);
-    }
-    [data-lighting="night"] .astar-tool:hover,
-    [data-theme="vaporwave"] .astar-tool:hover,
-    [data-theme="bark"] .astar-tool:hover { background: rgba(255,255,255,0.1); }
-    .astar-tool.is-active {
-      background: var(--ll-active-bg, #fff4e6);
-      border-color: var(--ll-accent, #d45a00);
-      color: var(--ll-accent, #d45a00);
-      box-shadow: 0 0 10px rgba(212, 90, 0, 0.15);
-    }
-    [data-lighting="night"] .astar-tool.is-active,
-    [data-theme="vaporwave"] .astar-tool.is-active,
-    [data-theme="bark"] .astar-tool.is-active {
-      background: var(--ll-accent, #d45a00);
-      color: #fff;
-    }
-    
-    .astar-grid-layout {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) 300px;
-      gap: 1.5rem;
-      align-items: start;
-    }
-    .astar-grid-panel {
-      display: flex;
-      flex-direction: column;
-      gap: 1rem;
-    }
-    .astar-grid-canvas {
-      display: block;
-      width: 100%;
-      height: auto;
-      background: #f1f5f9;
-      border-radius: 8px;
-      cursor: crosshair;
-      touch-action: none;
-    }
-    [data-lighting="night"] .astar-grid-canvas,
-    [data-theme="vaporwave"] .astar-grid-canvas,
-    [data-theme="bark"] .astar-grid-canvas {
-      background: #1e293b;
-    }
-    
-    .astar-status {
-      margin: 0;
-      padding: 0.85rem 1rem;
-      background: rgba(0,0,0,0.04);
-      border-radius: 8px;
-      font-size: 0.9rem;
-      color: #475569;
-    }
-    [data-lighting="night"] .astar-status,
-    [data-theme="vaporwave"] .astar-status,
-    [data-theme="bark"] .astar-status { background: rgba(255,255,255,0.05); color: #cbd5e1; }
-    
-    .astar-legend {
-      list-style: none;
-      padding: 0;
-      margin: 0;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 1rem;
-      font-size: 0.8rem;
-      color: var(--text-muted, #64748b);
-    }
-    .astar-legend li { display: flex; align-items: center; gap: 0.4rem; }
-    .swatch { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
-    .swatch.rover { background: #3b82f6; border-radius: 50%; }
-    .swatch.beacon { background: #22c55e; clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%); }
-    .swatch.debris { background: #475569; }
-    [data-lighting="night"] .swatch.debris,
-    [data-theme="vaporwave"] .swatch.debris,
-    [data-theme="bark"] .swatch.debris { background: #94a3b8; }
-    .swatch.sand { background: #fcd34d; }
-    [data-lighting="night"] .swatch.sand,
-    [data-theme="vaporwave"] .swatch.sand,
-    [data-theme="bark"] .swatch.sand { background: #ca8a04; }
-    .swatch.open { background: rgba(59, 130, 246, 0.2); }
-    .swatch.closed { background: rgba(148, 163, 184, 0.3); }
-    .swatch.path { background: #a855f7; border-radius: 50%; }
-    
-    .astar-side-panel {
-      display: grid;
-      gap: 1rem;
-    }
-    .astar-panel {
-      background: #f8fafc;
-      border: 1px solid var(--line, rgba(0,0,0,0.1));
-      border-radius: 12px;
-      padding: 1.2rem;
-    }
-    [data-lighting="night"] .astar-panel,
-    [data-theme="vaporwave"] .astar-panel,
-    [data-theme="bark"] .astar-panel {
-      background: rgba(255,255,255,0.03);
-      border-color: rgba(255,255,255,0.08);
-    }
-    .astar-panel h3 {
-      margin: 0 0 1rem;
-      font-size: 0.9rem;
-      color: #1e293b;
-      letter-spacing: 0.02em;
-      text-transform: uppercase;
-    }
-    [data-lighting="night"] .astar-panel h3,
-    [data-theme="vaporwave"] .astar-panel h3,
-    [data-theme="bark"] .astar-panel h3 { color: #f1f5f9; }
-    
-    .astar-instrument-list,
-    .astar-metric-list {
-      list-style: none;
-      padding: 0; margin: 0;
-      display: flex; flex-direction: column; gap: 0.75rem;
-    }
-    .astar-instrument-list li,
-    .astar-metric-list li {
-      display: flex; justify-content: space-between; align-items: center;
-      font-size: 0.85rem; color: #475569;
-    }
-    [data-lighting="night"] .astar-instrument-list li,
-    [data-theme="vaporwave"] .astar-instrument-list li,
-    [data-theme="bark"] .astar-instrument-list li,
-    [data-lighting="night"] .astar-metric-list li,
-    [data-theme="vaporwave"] .astar-metric-list li,
-    [data-theme="bark"] .astar-metric-list li { color: #cbd5e1; }
-    
-    .astar-instrument-list strong,
-    .astar-metric-list strong {
-      font-family: 'IBM Plex Mono', monospace;
-      color: #3b82f6;
-      font-size: 0.95rem;
-      background: rgba(0,0,0,0.05);
-      padding: 0.2rem 0.5rem;
-      border-radius: 6px;
-      text-shadow: 0 0 8px rgba(59, 130, 246, 0.4);
-      animation: crt-flicker 4s infinite;
-    }
-    [data-lighting="night"] .astar-instrument-list strong,
-    [data-theme="vaporwave"] .astar-instrument-list strong,
-    [data-theme="bark"] .astar-instrument-list strong,
-    [data-lighting="night"] .astar-metric-list strong,
-    [data-theme="vaporwave"] .astar-metric-list strong,
-    [data-theme="bark"] .astar-metric-list strong { color: #60a5fa; background: rgba(255,255,255,0.05); }
-
-    @keyframes crt-flicker {
-      0% { opacity: 1; }
-      5% { opacity: 0.8; }
-      10% { opacity: 1; }
-      15% { opacity: 0.9; }
-      20% { opacity: 1; }
-      100% { opacity: 1; }
-    }
-    
-    .astar-panel-note {
-      font-size: 0.8rem; color: var(--text-muted, #64748b); margin: 0 0 0.75rem;
-    }
-    
-    .astar-table-wrap { overflow-x: auto; }
-    .astar-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; text-align: left; }
-    .astar-table th { color: var(--text-muted, #64748b); font-weight: 600; padding-bottom: 0.5rem; border-bottom: 1px solid rgba(0,0,0,0.1); }
-:where(html[data-lighting="night"]) .astar-table th { color: #6f6f75; }
-@media (prefers-color-scheme: dark) { :where(html:not([data-lighting])) .astar-table th { color: #6f6f75; } }
-    [data-lighting="night"] .astar-table th,
-    [data-theme="vaporwave"] .astar-table th,
-    [data-theme="bark"] .astar-table th { border-bottom-color: rgba(255,255,255,0.1); }
-    .astar-table td { padding: 0.5rem 0; color: #334155; border-bottom: 1px solid rgba(0,0,0,0.05); }
-    [data-lighting="night"] .astar-table td,
-    [data-theme="vaporwave"] .astar-table td,
-    [data-theme="bark"] .astar-table td { color: #e2e8f0; border-bottom-color: rgba(255,255,255,0.05); }
-    .astar-table tbody tr:last-child td { border-bottom: none; }
-    
-    @media (max-width: 960px) {
-      .astar-grid-layout { grid-template-columns: 1fr; }
-    }
-
-    /* Scrubber styling */
-    .astar-scrubber-bar {
-      display: flex;
-      align-items: center;
-      gap: 0.75rem;
-      margin: 1rem 0;
-      padding: 0.5rem 1rem;
-      background: rgba(0,0,0,0.03);
-      border: 1px solid var(--line, rgba(0,0,0,0.08));
-      border-radius: 10px;
-      transition: all 0.2s ease;
-    }
-    [data-lighting="night"] .astar-scrubber-bar,
-    [data-theme="vaporwave"] .astar-scrubber-bar,
-    [data-theme="bark"] .astar-scrubber-bar {
-      background: rgba(255,255,255,0.03);
-      border-color: rgba(255,255,255,0.08);
-    }
-    .astar-scrubber-bar input[type="range"] {
-      -webkit-appearance: none;
-      appearance: none;
-      width: 100%;
-      height: 6px;
-      border-radius: 3px;
-      background: rgba(0,0,0,0.1);
-      outline: none;
-      transition: background 0.2s ease;
-    }
-    .astar-scrubber-bar input[type="range"]:focus-visible { outline: 2px solid var(--accent-color, #2563eb); outline-offset: 3px; }
-    [data-lighting="night"] .astar-scrubber-bar input[type="range"],
-    [data-theme="vaporwave"] .astar-scrubber-bar input[type="range"],
-    [data-theme="bark"] .astar-scrubber-bar input[type="range"] {
-      background: rgba(255,255,255,0.15);
-    }
-    .astar-scrubber-bar input[type="range"]::-webkit-slider-thumb {
-      -webkit-appearance: none;
-      appearance: none;
-      width: 16px;
-      height: 16px;
-      border-radius: 50%;
-      background: var(--ll-accent, #d45a00);
-      cursor: pointer;
-      border: 2px solid var(--glass-fill-strong, #fff);
-      box-shadow: 0 2px 4px rgba(0,0,0,0.15);
-      transition: transform 0.1s ease;
-    }
-    .astar-scrubber-bar input[type="range"]::-webkit-slider-thumb:hover {
-      transform: scale(1.2);
-    }
-    .astar-scrubber-bar input[type="range"]:disabled {
-      opacity: 0.5;
-      cursor: not-allowed;
-    }
-    .astar-scrubber-bar input[type="range"]:disabled::-webkit-slider-thumb {
-      background: #94a3b8;
-      cursor: not-allowed;
-      transform: none;
-    }
-    #astar-decision-inspector {
-      color: #334155;
-    }
-    [data-lighting="night"] #astar-decision-inspector,
-    [data-theme="vaporwave"] #astar-decision-inspector,
-    [data-theme="bark"] #astar-decision-inspector {
-      color: #e2e8f0;
-    }
-
-    /* Historical/real-world photos in the reading sections */
-    .path-photo {
-      margin: 0 0 0.9rem;
-      border-radius: 12px;
-      overflow: hidden;
-      background: rgba(0,0,0,0.03);
-      border: 1px solid var(--line, rgba(0,0,0,0.08));
-    }
-    [data-lighting="night"] .path-photo,
-    [data-theme="vaporwave"] .path-photo,
-    [data-theme="bark"] .path-photo {
-      background: rgba(255,255,255,0.04);
-      border-color: rgba(255,255,255,0.08);
-    }
-    .path-photo img {
-      display: block;
-      width: 100%;
-      height: 160px;
-      object-fit: cover;
-      cursor: zoom-in;
-    }
-    .path-photo figcaption {
-      padding: 0.5rem 0.75rem 0.7rem;
-      font-size: 0.78rem;
-      color: var(--text-muted, #64748b);
-    }
-    .path-photo figcaption strong { display: block; color: #1e293b; font-size: 0.85rem; margin-bottom: 0.15rem; }
-    [data-lighting="night"] .path-photo figcaption strong,
-    [data-theme="vaporwave"] .path-photo figcaption strong,
-    [data-theme="bark"] .path-photo figcaption strong { color: #f1f5f9; }
-    .path-photo-credit { display: block; margin-top: 0.25rem; font-size: 0.72rem; opacity: 0.8; }
-    .path-glossary { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 0.6rem; margin: 0; }
-    .path-glossary > div { padding: 0.6rem 0.8rem; border-radius: 10px; border: 1px solid var(--line, rgba(0,0,0,0.08)); }
-    .path-glossary dt { font-weight: 700; margin-bottom: 0.2rem; }
-    .path-glossary dd { margin: 0; font-size: 0.88rem; }
-    @media (max-width: 640px) {
-      .path-photo img { height: 130px; }
-    }
-  </style>
   <link rel="stylesheet" href="../../../assets/css/lessons/pathfinding-ux.css" />
 </head>
 <body>
@@ -382,7 +37,54 @@
     <main class="ll-sim" id="main-content">
 
       <div class="ll-hero astar-hero">
-        <div class="astar-orbit" aria-hidden="true"><span class="astar-orbit-start">R</span><span class="astar-orbit-goal">✦</span><i></i><b></b></div>
+        <svg class="astar-route-art" viewBox="0 0 320 180" data-present="off" aria-hidden="true">
+          <defs>
+            <pattern id="route-grid" width="30" height="30" patternUnits="userSpaceOnUse">
+              <path d="M30 0H0v30" fill="none" stroke="#85e8ce" stroke-opacity=".14" stroke-width="1"/>
+              <rect x="2" y="2" width="26" height="26" rx="4" fill="#69a8ff" opacity=".06"/>
+            </pattern>
+            <linearGradient id="route-glow" x1="0%" y1="100%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#60a5fa"/>
+              <stop offset="55%" stop-color="#a78bfa"/>
+              <stop offset="100%" stop-color="#5eead4"/>
+            </linearGradient>
+            <filter id="route-blur" x="-20%" y="-20%" width="140%" height="140%">
+              <feGaussianBlur stdDeviation="3"/>
+            </filter>
+          </defs>
+          <rect width="320" height="180" rx="12" fill="#091524" fill-opacity=".55"/>
+          <rect width="320" height="180" rx="12" fill="url(#route-grid)"/>
+          <!-- Topographic Mars ridge contours -->
+          <path d="M-10 155 Q70 115 150 140 T330 105" fill="none" stroke="#ea8c55" stroke-opacity=".22" stroke-width="1.2"/>
+          <path d="M-10 170 Q85 130 175 155 T330 125" fill="none" stroke="#ea8c55" stroke-opacity=".16" stroke-width="1"/>
+          <path d="M180 -5 Q235 55 325 45" fill="none" stroke="#85e8ce" stroke-opacity=".14" stroke-width="1"/>
+          <!-- Crater barriers -->
+          <g fill="#1c2c40" stroke="#7c8ea6" stroke-opacity=".45" stroke-width="1.5">
+            <circle cx="105" cy="45" r="11"/><circle cx="105" cy="75" r="11"/><circle cx="105" cy="105" r="11"/>
+            <circle cx="195" cy="75" r="11"/><circle cx="195" cy="105" r="11"/><circle cx="195" cy="135" r="11"/>
+          </g>
+          <g fill="#0e1726">
+            <circle cx="106" cy="46" r="6"/><circle cx="106" cy="76" r="6"/><circle cx="106" cy="106" r="6"/>
+            <circle cx="196" cy="76" r="6"/><circle cx="196" cy="106" r="6"/><circle cx="196" cy="136" r="6"/>
+          </g>
+          <!-- Sand dune zone -->
+          <rect x="124" y="92" width="24" height="56" rx="5" fill="#d99038" fill-opacity=".24" stroke="#f6ad55" stroke-opacity=".45" stroke-width="1"/>
+          <!-- Optimal route casing & glow -->
+          <path fill="none" stroke="#8b5cf6" stroke-opacity=".45" stroke-width="11" stroke-linejoin="round" stroke-linecap="round" filter="url(#route-blur)" d="M45 75v60h90V45h120"/>
+          <path fill="none" stroke="url(#route-glow)" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round" d="M45 75v60h90V45h120"/>
+          <!-- Waypoint telemetry nodes -->
+          <g fill="#0e1e33" stroke="#93c5fd" stroke-width="2">
+            <circle cx="45" cy="135" r="4.5"/><circle cx="135" cy="135" r="4.5"/><circle cx="135" cy="45" r="4.5"/>
+          </g>
+          <!-- Rover node -->
+          <circle cx="45" cy="75" r="16" fill="#3b82f6" fill-opacity=".22"/>
+          <circle cx="45" cy="75" r="10.5" fill="#2563eb" stroke="#e0f2fe" stroke-width="2.5"/>
+          <circle cx="45" cy="75" r="3" fill="#fff"/>
+          <!-- Beacon radar arcs & flag -->
+          <path d="M242 32a18 18 0 0 1 26 0M236 25a26 26 0 0 1 38 0" fill="none" stroke="#5eead4" stroke-opacity=".55" stroke-width="1.6" stroke-linecap="round"/>
+          <circle cx="255" cy="45" r="6" fill="#10b981" stroke="#ecfdf5" stroke-width="2"/>
+          <path d="M255 45V18l25 9-25 9" fill="#34d399" stroke="#ecfdf5" stroke-width="2" stroke-linejoin="round"/>
+        </svg>
         <p class="eyebrow">Pathfinding lab · Grades 6–12</p>
         <h1 id="astar-mission-title">Rescue Grid: The A* Mission</h1>
         <p id="astar-mission-subtitle">Guide the rover to the beacon, then race five search strategies on the same map to see which one finds the cheapest route — and how much work each one does.</p>
@@ -399,9 +101,9 @@
 
           <div class="astar-scenarios" role="group" aria-label="Load a challenge map">
             <span>Choose a map</span>
-            <button type="button" data-scenario="starter"><span aria-hidden="true">↗</span><strong>First contact</strong><small>Find your first route</small></button>
-            <button type="button" data-scenario="detour"><span aria-hidden="true">↱</span><strong>The detour</strong><small>Go around the ridge</small></button>
-            <button type="button" data-scenario="sand"><span aria-hidden="true">≋</span><strong>Sand shortcut</strong><small>Fewer steps or less cost?</small></button>
+            <button type="button" class="is-active" aria-pressed="true" data-scenario="starter"><span aria-hidden="true">↗</span><strong>First contact</strong><small>Find your first route</small></button>
+            <button type="button" aria-pressed="false" data-scenario="detour"><span aria-hidden="true">↱</span><strong>The detour</strong><small>Go around the ridge</small></button>
+            <button type="button" aria-pressed="false" data-scenario="sand"><span aria-hidden="true">≋</span><strong>Sand shortcut</strong><small>Fewer steps or less cost?</small></button>
           </div>
 
           <div class="astar-actions">

@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="../../assets/css/lesson-layout.css" />
   <link rel="stylesheet" href="../../assets/css/lessons/figure-lesson.css" />
   <link rel="stylesheet" href="../../assets/css/lessons/human-ear-3d.css" />
+  <link rel="stylesheet" href="../../assets/css/lessons/hearing-labs.css" />
   <style>
     :root { --fl-accent: #0f766e; --fl-accent-2: #0e7490; --fl-ink: #0f172a; }
 
@@ -77,7 +78,7 @@
             <span>The Cochlea</span><span class="dot"></span>
             <span>Air vs. Bone Conduction</span>
           </div>
-          <p class="fl-lede">Hearing feels instant and effortless, but it's the end of a mechanical relay race: a sound wave has to be funneled, amplified, converted to a fluid wave, and finally translated into a nerve signal before your brain ever "hears" anything. This foundation lesson walks through that relay stage by stage — the same anatomy behind how a totally deaf Beethoven could still feel music through the bones of his skull.</p>
+          <p class="fl-lede">Hearing feels instant and effortless, but it's the end of a mechanical relay race: a sound wave has to be funneled, amplified, converted to a fluid wave, and finally translated into a nerve signal before your brain ever "hears" anything. This foundation lesson walks through that relay stage by stage.</p>
         </section>
 
         <nav class="ll-lesson-steps" aria-label="Lesson sections">
@@ -86,6 +87,7 @@
           <a href="#fl-sec-anatomy">Ear Anatomy</a>
           <a href="#fl-sec-pathway">How Hearing Works</a>
           <a href="#fl-sec-bone">Air vs. Bone Conduction</a>
+          <a href="#fl-sec-hearing">Hearing labs</a>
           <a href="#fl-sec-practice">Practice</a>
         </nav>
 
@@ -317,10 +319,88 @@
           </div>
 
           <div class="fl-callout a1">
-            This is exactly how a profoundly deaf <a href="../music/pioneers/beethoven.html">Ludwig van Beethoven</a> kept composing: by biting a rod connected to his piano's soundboard, he sent the instrument's vibrations straight through his jawbone to his cochlea, bypassing his damaged outer and middle ear.
+            Could vibrations from a piano reach the cochlea through the jaw? Yes, if the inner ear and nerve still function. This model cannot establish the cause of <a href="../music/pioneers/beethoven.html">Beethoven’s hearing loss</a>.
           </div>
 
           <p>Modern technology uses the same physics on purpose. Bone-conduction headphones rest against the skull instead of the ear canal, and bone-anchored hearing aids send vibration directly through bone for people whose outer or middle ear can't process sound normally.</p>
+        </section>
+
+        <section class="fl-card" id="fl-sec-hearing" style="--card-accent:#0e7490">
+          <h2>Hearing beyond the ear</h2>
+          <div class="hearing-menu" role="group" aria-label="Choose an investigation">
+            <button aria-controls="hearing-test" aria-pressed="true">Audiogram</button>
+            <button aria-controls="hearing-health" aria-pressed="false">Hearing health</button>
+            <button aria-controls="hearing-water" aria-pressed="false">Underwater</button>
+            <button aria-controls="hearing-species" aria-pressed="false">Animal hearing</button>
+            <button aria-controls="hearing-time" aria-pressed="false">Neural timing</button>
+          </div>
+          <div id="hearing-test">
+            <h3>Where does the signal weaken?</h3>
+            <p>An audiologist plays tones through headphones, then places a vibrating device against bone. The quietest level a listener reliably detects at each pitch is their threshold. A speech test checks how well they recognize words.</p>
+            <label>Simulated listener
+              <select id="hearing-case"><option>Reference</option><option>Middle-ear fluid</option><option>High-frequency hair cell damage</option><option>Both changes</option></select>
+            </label>
+            <p>Read down for louder thresholds in dB HL, a scale referenced to typical hearing at each pitch. Zero does not mean silence. These fictional results never measure your hearing.</p>
+            <div class="hearing-screen">
+              <b>○ Air conduction　 &lt; Bone conduction</b>
+              <svg id="hearing-chart" viewBox="0 0 360 210" role="img" aria-label="Audiogram in dB HL"></svg>
+            </div>
+            <label>Test pitch <select id="hearing-pitch"><option>250</option><option>500</option><option selected>1000</option><option>2000</option><option>4000</option><option>8000</option></select> Hz</label>
+            <label>Signal level <input id="hearing-level" type="range" min="0" max="80" step="5" value="20"></label>
+            <output id="hearing-result"></output>
+            <p>Try 4,000 Hz at 20 dB HL. Switch listeners. A gap points to a transmission problem. When both thresholds drop down the graph together, bypassing the middle ear gives little benefit. Bone testing here stops at 4,000 Hz.</p>
+          </div>
+          <div id="hearing-health" hidden>
+            <h3>How does a rehearsal add up?</h3>
+            <p>Use a steady, hypothetical sound level. NIOSH uses 85 dBA for eight hours as an adult workplace reference. Each 3 dB increase halves the time for the same dose. This is neither a child listening limit nor a guarantee of safety.</p>
+            <label>Average level (dBA) <input id="hearing-db" type="range" min="79" max="103" value="91"></label>
+            <label>Minutes <input id="hearing-min" type="range" min="5" max="480" step="5" value="60"></label>
+            <meter id="hearing-dose" min="0" max="100" aria-label="Percent of reference dose, capped at 100"></meter>
+            <output id="hearing-risk"></output>
+            <p><strong>Protect the whole band.</strong> Lower the amplifier, move away from speakers, take quiet breaks and wear properly fitted hearing protection. Exposures throughout the day add up. Tinnitus means hearing a sound such as ringing without an outside source.</p>
+            <p><strong>What changes at school?</strong> Missing speech in a busy room can make lessons tiring and conversations isolating. Face the speaker, reduce background noise and offer captions or sign language according to the listener’s preference.</p>
+            <p><strong>Match support to the cause.</strong> A clinician can check for wax or infection. Hearing aids amplify sound. For some people with severe inner-ear loss, cochlear implants stimulate the auditory nerve electrically. Bring hearing concerns or persistent ringing to a trusted adult and a hearing professional.</p>
+          </div>
+          <div id="hearing-water" hidden>
+            <h3>Why is a swimmer hard to locate?</h3>
+            <p>Imagine a click traveling directly through each medium. Predict which arrives first at the same distance.</p>
+            <label>Distance (meters) <input id="hearing-distance" type="range" min="1" max="100" value="34"></label>
+            <div class="hearing-screen">Air · 343 m/s <div class="hearing-track"><i style="width:100%"></i></div>
+              Seawater · 1,500 m/s <div class="hearing-track"><i id="hearing-wet"></i></div>
+              <output id="hearing-arrival"></output>
+            </div>
+            <p>Bar length shows travel time. In water, a wave crosses the distance between your ears much faster. That shrinks a timing cue your brain uses to find a source. Water also changes how vibration reaches the inner ear through tissues, skull and middle ear. Human underwater hearing involves several possible paths.</p>
+            <p>Speeds are approximate and vary with conditions. Try the same angle in both media under <strong>Neural timing</strong>.</p>
+          </div>
+          <div id="hearing-species" hidden>
+            <h3>Who could hear this pitch?</h3>
+            <p>Vertebrates have backbones. Even among mammals, the audible range varies widely. Move the line to 30 kHz. Which animals might detect a sound above the human range?</p>
+            <label>Frequency sweep <input id="hearing-sweep" type="range" min="0" max="1000" value="824"></label>
+            <div class="hearing-screen" id="hearing-bars"></div>
+            <output id="hearing-match"></output>
+            <p>Each equal step along the scale multiplies frequency by the same factor. The bands are approximate examples. Species, age and sound level matter. No ultrasound is played.</p>
+            <p><strong>Bats and echoes.</strong> Many bats send out high calls and listen for returning echoes. A shorter delay means closer prey. The sound makes a round trip, so divide speed × delay by two to find distance.</p>
+            <p><strong>Birds.</strong> A barn owl can locate prey in darkness. Its brain compares tiny differences in arrival time between ears to judge left and right. Try the angle slider in Neural timing.</p>
+            <p><strong>Invertebrates.</strong> Crickets have no backbone. They sense sound with vibrating membranes on their front legs. Nerve circuits can recognize the spacing of pulses in a mating call. Two songs can share a pitch but carry different rhythmic patterns.</p>
+          </div>
+          <div id="hearing-time" hidden>
+            <h3>Which ear gets the signal first?</h3>
+            <p>For a distant source, model the ears as two receivers 18 cm apart. Brainstem circuits compare arrival times, especially for low pitches. The auditory cortex helps interpret the resulting sound pattern.</p>
+            <label>Left ← angle → Right <input id="hearing-angle" type="range" min="-90" max="90" value="-45"></label>
+            <label>Medium <select id="hearing-medium"><option value="343">Air</option><option value="1500">Seawater</option></select></label>
+            <div class="hearing-screen">Left ear<div class="hearing-track"><i id="hearing-left"></i></div>Right ear<div class="hearing-track"><i id="hearing-right"></i></div>
+              <output id="hearing-delay"></output>
+            </div>
+            <p>Markers show arrivals on a 600 microsecond timeline starting at the first ear. Delay = ear spacing × |sin(angle)| ÷ speed. Real heads also bend and block sound.</p>
+            <h3>One beat or two?</h3>
+            <p>Time discrimination also means separating events at one ear. Shorten the silent gap between two 40 ms tones. When do they start to blend? Use low volume. Stereo headphones are optional for the direction cue.</p>
+            <label>Gap in milliseconds <input id="hearing-gap" type="range" min="0" max="150" value="65"></label>
+            <button id="hearing-play">Play tone pair</button> <span id="hearing-status" role="status"></span>
+            <p>Playback applies the modeled delay to the later channel. Device processing, mono playback and the short fades can change what you hear. This is a demonstration only.</p>
+          </div>
+          <details><summary>Sources and further reading</summary>
+            <p><a href="https://www.asha.org/policy/GL1990-00006/">ASHA audiogram symbols</a> · <a href="https://www.cdc.gov/niosh/noise/about/noise.html">NIOSH noise exposure</a> · <a href="https://www.who.int/en/news-room/fact-sheets/detail/deafness-and-hearing-loss">WHO hearing health</a> · <a href="https://www.nidcd.nih.gov/health/tinnitus">NIDCD tinnitus</a> · <a href="https://pubmed.ncbi.nlm.nih.gov/35429806/">Underwater hearing study</a> · <a href="https://www.lsu.edu/vetmed/deafness/hearingrange.php">LSU species ranges</a> · <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3268176/">Barn owl timing</a> · <a href="https://doi.org/10.1152/jn.00252.2023">Cricket pulse recognition</a></p>
+          </details>
         </section>
 
         <!-- Practice Problems -->
@@ -418,19 +498,19 @@
             </div>
 
             <div class="fl-problem">
-              <p><span class="ll-badge" data-tone="hard">Challenge</span>6. Why could Beethoven still compose music after he was completely deaf to normal air-conducted sound?</p>
+              <p><span class="ll-badge" data-tone="hard">Challenge</span>6. How could a pianist with a blocked ear canal and a functioning inner ear still detect vibration?</p>
               <div class="fl-problem-row">
                 <select class="fl-ans-input" id="flans-6" style="width:420px;">
                   <option value="">Choose…</option>
                   <option value="a">His outer ear grew larger to compensate</option>
                   <option value="b">He had a working eardrum but no ossicles</option>
-                  <option value="c">He used bone conduction, feeling vibration through his jaw and skull straight to his cochlea</option>
+                  <option value="c">Bone conduction carries skull vibration to the cochlea</option>
                   <option value="d">He relied entirely on lip-reading the orchestra</option>
                 </select>
                 <button class="fl-check-btn" onclick="flCheckText(6,'c')">Check</button>
                 <span class="fl-feedback" id="flfb-6"></span>
               </div>
-              <div class="fl-hint" id="flhint-6">Hint: Biting a rod connected to his piano's soundboard sent vibration through solid bone, bypassing his damaged outer and middle ear.</div>
+              <div class="fl-hint" id="flhint-6">Hint: Which path can bypass the eardrum?</div>
             </div>
 
           </div>
@@ -453,5 +533,6 @@
 <script src="../../assets/js/sim-kit.js"></script>
 <script type="module" src="../../assets/js/lessons/human-ear-app.mjs"></script>
 <script src="../../assets/js/lessons/life-sciences-route.js"></script>
+<script type="module" src="../../assets/js/lessons/hearing-labs.mjs"></script>
 </body>
 </html>

@@ -289,3 +289,88 @@ html[data-header-hidden="true"] .instrument-workspace > .creation-app-toolbar,
     flex: 0 0 auto; padding: .25rem .6rem; font-size: .85rem; white-space: nowrap;
   }
 }
+
+/* The fitted editor normally floats one fullscreen button over the title.
+   A full instrument workspace needs space in the document flow for the whole navigation bar. */
+@media screen {
+  #main-content:is(.dr-shell, .pno-shell) .instrument-workspace > .creation-app-toolbar {
+    position: sticky;
+    inset: var(--iw-sticky-top, 0px) auto auto;
+    box-sizing: border-box;
+    padding: .45rem .6rem;
+    gap: .4rem;
+    justify-content: flex-start;
+    background: var(--bg, #fff);
+    border-bottom: 1px solid var(--line, #8886);
+    border-radius: 11px 11px 0 0;
+    pointer-events: auto;
+  }
+  #main-content:is(.dr-shell, .pno-shell) .creation-app-toolbar > :is(.iw-navigation, .pr-entry) {
+    min-width: 0;
+    flex-wrap: wrap;
+    gap: .4rem;
+  }
+  #main-content:is(.dr-shell, .pno-shell) .creation-app-toolbar > .pr-entry { margin-inline-start: auto; }
+  #main-content:is(.dr-shell, .pno-shell) .creation-app-toolbar :is(button, a):not([hidden], :where(#pcStop)) {
+    display: inline-flex;
+    column-gap: .25em;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    min-height: 44px;
+    padding: .4rem .65rem;
+    border: 1px solid var(--line, #8888);
+    border-radius: .55rem;
+    background: var(--surface-elevated, var(--white, #fff));
+    color: var(--text, #172638);
+    font: 600 .9rem/1.25 system-ui, sans-serif;
+    letter-spacing: normal;
+    text-align: center;
+    text-decoration: none;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  #main-content:is(.dr-shell, .pno-shell) .creation-app-toolbar .pr-entry a.pr-entry-go {
+    background: var(--accent, #0066bb);
+    border-color: var(--accent, #0066bb);
+    color: var(--accent-contrast, #fff);
+  }
+  #main-content:is(.dr-shell, .pno-shell) .creation-app-toolbar :is(button, a):hover {
+    border-color: currentColor;
+    text-decoration: underline;
+    text-underline-offset: .16em;
+  }
+  @container (max-width: 62rem) {
+    #main-content:is(.dr-shell, .pno-shell) .instrument-workspace > .creation-app-toolbar { position: relative; top: 0; }
+    #main-content:is(.dr-shell, .pno-shell) .creation-app-toolbar > .iw-navigation { flex: 1 0 100%; }
+    #main-content:is(.dr-shell, .pno-shell) .creation-app-toolbar > .pr-entry { margin-inline-start: 0; }
+    #main-content:is(.dr-shell, .pno-shell) .creation-app-toolbar :is(button, a):not([hidden], :where(#pcStop)) { flex: 1 1 auto; }
+  }
+  @container (max-width: 38rem) {
+    #main-content:is(.dr-shell, .pno-shell) .creation-app-toolbar > .iw-navigation { display: contents; }
+    #main-content:is(.dr-shell, .pno-shell) .instrument-workspace:not(:fullscreen, .creation-app-expanded) > .creation-app-toolbar > .pr-entry { display: contents; }
+    #main-content:is(.dr-shell, .pno-shell) .creation-app-toolbar :is(button, a):not([hidden], :where(#pcStop)) {
+      flex: 1 1 42%;
+      padding: .35rem;
+    }
+    #main-content:is(.dr-shell, .pno-shell) .creation-app-toolbar .iw-long { display: none; }
+  }
+}
+
+@media screen {
+  #main-content:is(.dr-shell, .pno-shell) .instrument-workspace:is(:fullscreen, .creation-app-expanded) > .creation-app-toolbar,
+  html[data-header-hidden="true"] #main-content:is(.dr-shell, .pno-shell) .instrument-workspace > .creation-app-toolbar { top: 0; }
+  .pno-shell .creation-app-toolbar .iw-essential-controls { min-width: 0; min-height: 44px; justify-content: center; }
+  .pno-shell .creation-app-toolbar #pcVolume { min-width: 3rem; min-height: 44px; margin: 0; }
+  .pno-shell #first-sound .fs-stage { min-width: 0; }
+  .pno-shell #first-sound .fs-actions button { min-height: 44px; }
+  @container (max-width: 48rem) {
+    .pno-shell #first-sound .fs-body { grid-template-columns: minmax(0, 1fr); }
+    .pno-shell #first-sound .fs-actions button { flex: 1 1 auto; }
+  }
+  @container (max-width: 38rem) {
+    .pno-shell .creation-app-toolbar .iw-essential-controls { flex: 1 1 42%; }
+    .pno-shell #first-sound .fs-body { padding-inline: .4rem; }
+    .pno-shell #first-sound .fs-letter { width: min(1.7rem, 7cqi); height: min(1.7rem, 7cqi); }
+  }
+}

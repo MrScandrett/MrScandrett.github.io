@@ -411,7 +411,7 @@
     'pauls-missionary-journeys': [['Acts',13,1,12],['Acts',16,6,15],['Acts',17,16,34],['Acts',20,17,24],['Romans',1,1,7]],
     'job': [['Job',1,1,22],['Job',2,1,13],['Job',3,1,26],['Job',38,1,18],['Job',42,1,17], ['Job',4,1,11], ['Job',22,1,11], ['Job',31,1,10], ['Job',40,1,8], ['Job',42,1,7]],
     'sermon-on-the-mount': [['Matthew',5,1,12],['Matthew',5,13,20],['Matthew',5,21,26],['Matthew',5,38,48],['Matthew',6,1,18],['Matthew',6,19,34],['Matthew',7,1,12],['Matthew',7,13,23],['Matthew',7,24,29]],
-    'genesis': [['Genesis',1,1,5],['Genesis',1,26,31],['Genesis',3,1,15],['Genesis',9,8,17],['Genesis',11,1,9],['Genesis',12,1,9],['Genesis',15,1,6],['Genesis',37,1,11],['Genesis',50,15,21], ['Genesis',2,4,17], ['Genesis',3,22,24], ['Genesis',46,1,7]],
+    'genesis': [['Genesis',1,1,5],['Genesis',1,26,31],['Genesis',3,1,15],['Genesis',9,8,17],['Genesis',11,1,9],['Genesis',12,1,9],['Genesis',15,1,6],['Genesis',37,1,11],['Genesis',50,15,21], ['Genesis',2,4,17], ['Genesis',3,22,24], ['Genesis',46,1,7], ['Genesis',3,16,24], ['Genesis',9,1,7]],
     'exodus': [['Exodus',1,8,14],['Exodus',2,23,25],['Exodus',3,1,15],['Exodus',12,1,14],['Exodus',14,21,31],['Exodus',15,1,13],['Exodus',19,1,8],['Exodus',20,1,17],['Exodus',25,8,9], ['Exodus',12,24,28], ['Exodus',8,12,15], ['Exodus',9,8,12]],
     'leviticus': [['Leviticus',1,1,9],['Leviticus',16,1,10],['Leviticus',19,1,18],['Leviticus',19,32,37],['Leviticus',23,1,8],['Leviticus',25,1,17], ['Leviticus',15,16,18], ['Leviticus',16,15,22], ['Leviticus',25,35,43]],
     'numbers': [['Numbers',1,1,4],['Numbers',2,1,9],['Numbers',11,1,15],['Numbers',13,25,33],['Numbers',14,1,24],['Numbers',21,4,9],['Numbers',27,12,23], ['Numbers',20,1,13], ['Numbers',26,63,65], ['Numbers',10,11,14]],

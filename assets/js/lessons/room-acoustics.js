@@ -111,7 +111,7 @@
       var u0 = 0.04 + (i / 8) * 0.92;
       polyPath(
         [P(u0, 1, 0.24), P(u0 + 0.08, 1, 0.24), P(u0 + 0.08, 1, 0.78), P(u0, 1, 0.78)],
-        '#72aab5', 'rgba(72, 114, 126, 0.72)', 1
+        '#8ecacb', '#27626c', 1
       );
     }
 
@@ -121,10 +121,14 @@
       var folds = Math.max(2, Math.round(curtainDepth * 10));
       for (var c = 0; c < folds; c++) {
         var v0 = 0.07 + (c / folds) * curtainDepth;
-        var v1 = v0 + (curtainDepth / folds) * 0.78;
+        var v1 = v0 + curtainDepth / folds;
+        var velvet = ctx.createLinearGradient(P(0, v0, 0).x, 0, P(0, v1, 0).x, 0);
+        velvet.addColorStop(0, '#632c37');
+        velvet.addColorStop(0.38, '#da796b');
+        velvet.addColorStop(1, '#502336');
         polyPath(
           [P(0, v0, 0.05), P(0, v1, 0.05), P(0, v1, 0.92), P(0, v0, 0.92)],
-          'rgba(222, 130, 108, 0.65)', 'rgba(154, 72, 58, 0.52)', 1
+          null, velvet, 1
         );
       }
     }
@@ -142,12 +146,46 @@
 
   function drawRoomShell(m, r) {
     var P = r.project;
-    // Back, left, floor
-    polyPath([P(0, 1, 0), P(1, 1, 0), P(1, 1, 1), P(0, 1, 1)], '#648291', '#223846', 1);
-    polyPath([P(0, 0, 0), P(0, 1, 0), P(0, 1, 1), P(0, 0, 1)], '#648291', '#2b4755', 1);
-    polyPath([P(0, 0, 0), P(1, 0, 0), P(1, 1, 0), P(0, 1, 0)], '#648291', '#14242f', 1);
-
+    var back = P(0, 1, 0), front = P(0, 0, 0);
+    function shade(a, b, colors) {
+      var g = ctx.createLinearGradient(a.x, a.y, b.x, b.y);
+      colors.forEach(function (color, i) { g.addColorStop(i / (colors.length - 1), color); });
+      return g;
+    }
+    var rim = '#7894a8';
+    var base = Math.min(7, r.wall * 0.1);
+    var lip = [front, P(1, 0, 0), P(1, 1, 0)];
+    ctx.save();
+    ctx.shadowColor = '#020710';
+    ctx.shadowBlur = 16;
+    ctx.shadowOffsetY = 6;
+    polyPath(lip.concat(lip.slice().reverse().map(function (pt) {
+      return { x: pt.x, y: pt.y + base };
+    })), '#354c61', '#192c40');
+    ctx.restore();
+    polyPath([back, P(1, 1, 0), P(1, 1, 1), P(0, 1, 1)], rim,
+      shade(P(0, 1, 1), back, ['#688898', '#3b566b', '#192d40']));
+    polyPath([front, back, P(0, 1, 1), P(0, 0, 1)], rim,
+      shade(front, back, ['#405d72', '#162737']));
+    polyPath([front, P(1, 0, 0), P(1, 1, 0), back], rim,
+      shade(back, { x: back.x, y: front.y }, ['#101c29', '#304459', '#233548']));
+    // Floor grid in metres, with coarser spacing in large halls.
+    var step = Math.max(1, Math.ceil(18 / r.scale));
+    for (var i = step; i < m.l; i += step) {
+      polyPath([P(i / m.l, 0, 0), P(i / m.l, 1, 0)], '#c4deff22');
+      polyPath([P(i / m.l, 1, 0), P(i / m.l, 1, 1)], '#08162433');
+    }
+    for (var j = step; j < m.w; j += step) {
+      polyPath([P(0, j / m.w, 0), P(1, j / m.w, 0)], '#c4deff22');
+    }
+    polyPath([P(0, 0, 1), P(0, 1, 1), P(1, 1, 1)], '#bcd6e4', null, 2);
+    polyPath(lip, '#7994aa', null, 1.5);
+    ctx.save();
+    ctx.shadowColor = '#031020aa';
+    ctx.shadowBlur = 4;
+    ctx.shadowOffsetY = 3;
     drawTreatments(m, r);
+    ctx.restore();
 
     // Subtle front/ceiling cutaway wireframe so 3D height & right wall read clearly
     ctx.save();
@@ -177,34 +215,20 @@
   }
 
   function drawCriticalDistanceRing(m, r) {
-    var steps = 48;
-    var dc = m.criticalDistance;
+    var origin = r.project(0, 0, 0);
     ctx.save();
+    ctx.transform(1, 0, 0.56, -0.52, origin.x, origin.y);
     ctx.beginPath();
-    var started = false;
-    for (var i = 0; i <= steps; i++) {
-      var a = (i / steps) * Math.PI * 2;
-      var ux = pos.sx + (dc * Math.cos(a)) / m.l;
-      var uy = pos.sy + (dc * Math.sin(a)) / m.w;
-      var cu = Math.max(0.01, Math.min(0.99, ux));
-      var cv = Math.max(0.01, Math.min(0.99, uy));
-      var pt = r.project(cu, cv, 0.01);
-      if (!started) { ctx.moveTo(pt.x, pt.y); started = true; }
-      else ctx.lineTo(pt.x, pt.y);
-    }
+    ctx.rect(0, 0, r.w, r.h);
+    ctx.clip();
+    ctx.beginPath();
+    ctx.arc(pos.sx * r.w, pos.sy * r.h, m.criticalDistance * r.scale, 0, Math.PI * 2);
+    ctx.fillStyle = '#56ecff22';
+    ctx.fill();
     ctx.setLineDash([5, 4]);
-    ctx.strokeStyle = 'rgba(89, 200, 216, 0.45)';
-    ctx.lineWidth = 1.25;
+    ctx.strokeStyle = '#88efffbf';
+    ctx.lineWidth = 1.8;
     ctx.stroke();
-
-    // Label Dc near edge of ring
-    var labelU = Math.min(0.92, Math.max(0.08, pos.sx + (dc * 0.72) / m.l));
-    var labelV = Math.min(0.92, Math.max(0.08, pos.sy - (dc * 0.5) / m.w));
-    var lp = r.project(labelU, labelV, 0.02);
-    ctx.fillStyle = 'rgba(89, 200, 216, 0.85)';
-    ctx.font = '700 9px ui-monospace, monospace';
-    ctx.textAlign = 'left';
-    ctx.fillText('Dc ' + dc.toFixed(1) + 'm', lp.x + 3, lp.y);
     ctx.restore();
   }
 
@@ -216,7 +240,7 @@
 
   function drawTravel(m, r) {
     var x = pos.sx * m.l, y = pos.sy * m.w, z = m.earHeight;
-    var reach = Math.hypot(m.l, m.w, m.h);
+    var reach = Math.max(Math.hypot(m.l, m.w, m.h), m.reflections.find(function (rf) { return rf.id === "ceiling"; }).dist);
     var sinceClap = simClock - clapStart;
     var activeClap = sinceClap >= 0 && sinceClap <= 2.2;
     var radius = activeClap
@@ -237,7 +261,7 @@
       if (high <= low || cx + radius < 0 || cx - radius > m.l || cy + radius < 0 || cy - radius > m.w) return;
       var direct = index === centers.length - 1;
       ctx.strokeStyle = direct ? '#6be2f0' : '#ffc36c';
-      var baseAlpha = direct ? (activeClap ? 0.95 : 0.82) : (activeClap ? 0.62 : 0.42) * (1 - 0.0068 * m.soft);
+      var baseAlpha = direct ? (activeClap ? 0.95 : 0.82) : (activeClap ? 0.45 : 0.28) * (1 - 0.0068 * m.soft);
       ctx.globalAlpha = Math.max(0.05, baseAlpha * (1 - 0.58 * (radius / reach)));
       ctx.lineWidth = direct ? (activeClap ? 2 : 1.5) : 1;
       ctx.beginPath();
@@ -250,8 +274,8 @@
         return true;
       }
 
-      for (var layer = 0; layer < 6; layer++) {
-        var lh = low + ((high - low) * (layer + 0.5)) / 6;
+      for (var layer = 0; layer < 3; layer++) {
+        var lh = low + ((high - low) * (layer + 0.5)) / 3;
         var span = Math.sqrt(Math.max(0, radius * radius - (lh - cz) * (lh - cz)));
         var connected = false;
         for (var pIdx = 0; pIdx < circle.length; pIdx++) {
@@ -269,6 +293,49 @@
       ctx.stroke();
     });
     ctx.globalAlpha = 1;
+    return radius;
+  }
+
+  // Advance each pulse in physical metres before projecting it onto the screen.
+  function drawRay(m, r, radius, reflection) {
+    var start = r.project(pos.sx, pos.sy, r.ear);
+    var end = r.project(pos.lx, pos.ly, r.ear);
+    var color = reflection ? (reflection.isEcho ? '#ff8276' : '#ffc068') : '#64efff';
+    var side = reflection && reflection.id !== 'ceiling';
+    var distance = reflection ? reflection.dist : m.directDist;
+    var path = [start, end];
+    ctx.save();
+    if (reflection) {
+      var b = reflection.bounce;
+      var hit = r.project(b.u, b.v, b.z);
+      path.splice(1, 0, hit);
+      var first = Math.hypot((b.u - pos.sx) * m.l, (b.v - pos.sy) * m.w, b.z * m.h - m.earHeight);
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.arc(hit.x, hit.y, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+      if (radius <= first) {
+        end = hit;
+        distance = first;
+      } else {
+        start = hit;
+        radius -= first;
+        distance -= first;
+      }
+    }
+    if (side) ctx.setLineDash([4, 5]);
+    polyPath(path, '#08142199', null, side ? 3 : 5);
+    polyPath(path, color, null, side ? 1.4 : 2.2);
+    if (distance > 0 && radius <= distance) {
+      var t = radius / distance;
+      ctx.shadowBlur = 10;
+      ctx.shadowColor = color;
+      ctx.fillStyle = '#fff';
+      ctx.beginPath();
+      ctx.arc(start.x + (end.x - start.x) * t, start.y + (end.y - start.y) * t, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
   }
 
   // Offscreen cached floor pressure buffer for 3D Modes view
@@ -333,6 +400,12 @@
     items.forEach(function (item) {
       var point = r.project(item.xf, item.yf, r.ear);
       var x = point.x, y = point.y;
+      var foot = r.project(item.xf, item.yf, 0);
+      ctx.beginPath();
+      ctx.ellipse(foot.x, foot.y, 10, 4, 0, 0, Math.PI * 2);
+      ctx.fillStyle = '#05101ccc';
+      ctx.fill();
+      polyPath([point, foot], item.color, null, 2);
       if (hoverTarget === item.key) {
         ctx.beginPath();
         ctx.arc(x, y, 15, 0, Math.PI * 2);
@@ -347,16 +420,17 @@
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText(item.label, x, y + 0.5);
 
-      var boxY = item.yf > 0.80 ? y - 31 : y + 14;
+      var boxY = y > 60 ? y - 35 : y + 15;
+      var labelX = Math.max(36, Math.min(r.W - 36, x));
       ctx.fillStyle = 'rgba(7, 11, 16, 0.85)';
-      ctx.fillRect(x - 30, boxY, 60, 14);
-      ctx.fillStyle = '#e8eef3'; ctx.font = '800 7.5px system-ui, sans-serif';
+      ctx.fillRect(labelX - 34, boxY, 68, 18);
+      ctx.fillStyle = '#e8eef3'; ctx.font = '800 10px system-ui, sans-serif';
       ctx.textBaseline = 'alphabetic';
-      ctx.fillText(item.name, x, boxY + 10);
+      ctx.fillText(item.name, labelX, boxY + 13);
       if (showPressure && mode) {
         var amp = Math.abs(Model.pressure3D(mode, item.xf, item.yf, m.earFrac));
         ctx.fillStyle = '#d3e1ec'; ctx.font = '700 8px ui-monospace, monospace';
-        ctx.fillText(Math.round(amp * 100) + '% P', x, boxY + (item.yf > 0.80 ? -3 : 23));
+        ctx.fillText(Math.round(amp * 100) + '% P', labelX, boxY + (boxY < y ? -3 : 28));
       }
     });
   }
@@ -618,21 +692,11 @@
       drawNodePlanes(r, state.mode);
     } else {
       drawCriticalDistanceRing(m, r);
-      drawTravel(m, r);
-      var ceilingBounce = r.project((pos.sx + pos.lx) / 2, (pos.sy + pos.ly) / 2, 1);
-      ctx.lineWidth = 2;
-      polyPath([source, listener], '#59d2e1');
-      polyPath([source, ceilingBounce, listener], '#f0b448');
-
-      // Show earliest sidewall bounce subtly
-      var earliestWall = m.reflections.find(function (rf) { return rf.id !== 'ceiling' && rf.id !== 'floor'; });
-      if (earliestWall) {
-        var wb = r.project(earliestWall.bounce.u, earliestWall.bounce.v, earliestWall.bounce.z);
-        ctx.save();
-        ctx.setLineDash([4, 4]);
-        polyPath([source, wb, listener], earliestWall.isEcho ? 'rgba(255, 118, 108, 0.72)' : 'rgba(240, 180, 72, 0.45)', null, 1.3);
-        ctx.restore();
-      }
+      var radius = drawTravel(m, r);
+      var wall = m.reflections.find(function (rf) { return rf.id !== 'ceiling' && rf.id !== 'floor'; });
+      if (wall) drawRay(m, r, radius, wall);
+      drawRay(m, r, radius, m.reflections.find(function (rf) { return rf.id === 'ceiling'; }));
+      drawRay(m, r, radius);
     }
 
     drawMarkers(m, r, state.mode, isModes);
@@ -643,14 +707,16 @@
     var hudText = isModes
       ? state.mode.frequency.toFixed(1) + ' Hz ' + state.mode.kind + ' (' + state.mode.nx + ',' + state.mode.ny + ',' + state.mode.nz + ') · translucent planes = nodes'
       : 'ITDG ' + m.itdgMs.toFixed(1) + ' ms · Ceiling +' + m.ceilingDelayMs.toFixed(1) + ' ms · ' + (m.slapEchoRisk ? '⚠ Slap echo risk (>50 ms)' : 'Smooth early fusion');
-    ctx.fillText(hudText, 10, 16);
+    ctx.textBaseline = 'alphabetic';
+    if (W < 440) hudText = hudText.split(' · ')[0] + (isModes ? ' · Node planes' : ' · Ceiling +' + m.ceilingDelayMs.toFixed(1) + ' ms');
+    ctx.fillText(hudText, 10, 16, W - 20);
 
     if (isModes) {
       drawModalSpectrum(state, W, H);
     } else {
       ctx.fillStyle = '#cbd5e1';
       ctx.font = '700 10.5px ui-monospace, monospace';
-      ctx.fillText(m.l + ' × ' + m.w + ' × ' + m.h + ' m  ·  D=' + m.directDist.toFixed(1) + 'm / Dc=' + m.criticalDistance.toFixed(1) + 'm', 10, H - 7);
+      ctx.fillText(m.l + ' × ' + m.w + ' × ' + m.h + ' m  ·  D=' + m.directDist.toFixed(1) + 'm / Dc=' + m.criticalDistance.toFixed(1) + 'm', 10, H - 7, W - 20);
     }
   }
 

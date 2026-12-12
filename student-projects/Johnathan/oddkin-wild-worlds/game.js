@@ -90,7 +90,7 @@ const TEMPER = {
   predator: { label: 'PREDATOR', mood: 'Sizing you up as prey', window: 0.62, hostile: true }
 };
 
-const defaultGenome = () => ({ diet: 0, body: 0, mouth: 0, legs: 0, arms: 0, legPairs: 1, spine: 1, width: 1, color: COLORS[0], faceX: 0, faceY: 0 });
+const defaultGenome = () => ({ tail: 0, reach: 1, stride: 1, height: 1, eyes: 0, coat: 0, head: 0, diet: 0, body: 0, mouth: 0, legs: 0, arms: 0, legPairs: 1, spine: 1, width: 1, color: COLORS[0], faceX: 0, faceY: 0 });
 const freshAdapt = () => Object.fromEntries(ADAPTATIONS.map((a) => [a.id, 0]));
 
 const state = {
@@ -232,62 +232,353 @@ function canEat(kind) {
 // ---------------------------------------------------------------------
 function mutationsFromAdapt(a) { return { ...a }; }
 
+// Grayscale masks tint the actual torso and the catalog models alike.
+const coats = new Map();
+function coatMaterial(color, style) {
+  if (!style) return mat(color, .62);
+  if (!coats.has(style)) {
+    const n = 256, pixels = new Uint8Array(n*n*4);
+    for (let y=0; y<n; y++) for (let x=0; x<n; x++) {
+      const u=x/n, v=y/n;
+      const spot = Math.hypot((u*10 + Math.floor(v*6)*.5)%1-.5, v*6%1-.5);
+      const stripe = Math.cos(u*TAU*10+1.6*Math.sin(v*12));
+      const mask = style===1 ? spot < .26 : style===2 ? stripe > .35 :
+        style===3 ? Math.abs(spot-.28)<.055 : style===4 ? Math.sin(28*v+2*Math.cos(8*u*TAU))>0 : v<.48+.06*Math.cos(6*u*TAU);
+      const k = mask ? 52 : 255;
+      pixels.set([k,k,k,255],4*(x+y*n));
+    }
+    const map = new THREE.DataTexture(pixels,n,n);
+    map.magFilter = THREE.LinearFilter;
+    map.minFilter = THREE.LinearMipmapLinearFilter;
+    map.generateMipmaps = map.needsUpdate = true;
+    coats.set(style,{map, materials:new Map()});
+  }
+  const {map,materials} = coats.get(style);
+  if (!materials.has(color)) materials.set(color,new THREE.MeshStandardMaterial({color,map,roughness:.64}));
+  return materials.get(color);
+}
+
+// Photograph the real meshes with the preview renderer, without extra WebGL contexts.
+function partIcons() {
+  const scene = new THREE.Scene(), camera = new THREE.OrthographicCamera(-2,2,1.55,-1.55,.1,30);
+  const key = new THREE.DirectionalLight(0xfff3ce,3);
+  key.position.set(-3,6,4);
+  scene.add(key,new THREE.HemisphereLight(0xffffff,0x887766,2));
+  pv.renderer.setSize(144,112,false);
+  for (const b of $$('.trait-btn:not([data-type="diet"]),[data-head],[data-feature]')) {
+    const type = b.dataset.type || b.dataset.feature || 'head';
+    const g = {...defaultGenome(),color:'#81dec5',[type]:Number(b.dataset.i ?? b.dataset.head)};
+    const model = makeCreature(g);
+    scene.add(model);
+    const [height,zoom,yaw] = ({tail:[1.6,.83,2.05],head:[2.45,1.22,.4],eyes:[1.98,1.9,.18],mouth:[1.46,2,.5],legs:[.6,1.55,1.05],coat:[1.56,1.2,2.22]})[type] || [1.36,.96,.94];
+    model.rotation.y = Math.PI+yaw;
+    camera.position.set(0,height+.9,9);
+    camera.lookAt(0,height,0);
+    camera.zoom = zoom;
+    camera.updateProjectionMatrix();
+    pv.renderer.render(scene,camera);
+    const icon = document.createElement('canvas');
+    icon.width=144; icon.height=112;
+    icon.getContext('2d').drawImage(pv.renderer.domElement,0,0,144,112);
+    b.querySelector('span')?.remove();
+    b.prepend(icon);
+    scene.remove(model);
+  }
+}
+
+function initShelves() {
+  for (const [feature,names] of Object.entries({tail:['None','Whip','Curl','Plume'],eyes:['Round','Wide','Slit'],coat:['Solid','Spots','Stripes','Rings','Waves','Mantle']})) {
+    $('#'+feature+'-options').innerHTML = names.map((name,i) =>
+      `<button data-feature="${feature}" data-i="${i}">${name}</button>`).join('');
+  }
+  $$('[data-feature]').forEach(b => b.onclick = () => {
+    state.genome[b.dataset.feature] = +b.dataset.i;
+    genomeChanged();
+  });
+  $$('[data-page]').forEach(b => b.onclick = () => {
+    $$('[data-page]').forEach(tab => {
+      tab.setAttribute('aria-pressed',String(tab===b));
+      $('#'+tab.dataset.page).hidden = tab!==b;
+    });
+    $('.shelf-scroll').scrollTop=0;
+    setSculpt(false);
+    updateCreator();
+  });
+  $('#sculpt').onclick = () => setSculpt(!pv.sculpt);
+  for (const key of ['height','reach','stride']) $('#'+key+'-slider').oninput = e => {
+    sliderStart ||= snapshot();
+    state.genome[key] = +e.target.value/100;
+    genomeChanged();
+  };
+  let dragged;
+  $$('.option-grid button,.swatch').forEach(b => {
+    b.draggable = true;
+    b.ondragstart = e => {
+      dragged=b;
+      e.dataTransfer.setData('text/plain',b.textContent);
+      preview.classList.add('receiving');
+    };
+    b.ondragend = () => { dragged=null; preview.classList.remove('receiving'); };
+  });
+  preview.ondragover = e => { if (dragged) e.preventDefault(); };
+  preview.ondrop = e => { e.preventDefault(); dragged?.click(); };
+}
+function setSculpt(on) {
+  pv.sculpt=on;
+  $('#sculpt').setAttribute('aria-pressed',String(on));
+  $('.preview-help').textContent = on ? 'Drag sideways for width · Up for height' : 'Drag to rotate · Drag the face to move it';
+}
+
+// Shared, tileable skin grain. Keep the small-scale relief on close-up models.
+const skinGrain = (() => {
+  const size = 128, samples = new Uint8Array(size*size), rnd = seeded(504);
+  for (let y=0;y<size;y++) for (let x=0;x<size;x++) {
+    const u=x/size*TAU, v=y/size*TAU;
+    const ridges = Math.cos(16*u+1.8*Math.sin(v*8))*Math.cos(12*v);
+    samples[y*size+x]=128+54*ridges+54*(rnd()-.5);
+  }
+  const tex=new THREE.DataTexture(samples,size,size,THREE.RedFormat);
+  tex.wrapS=tex.wrapT=THREE.RepeatWrapping;
+  tex.repeat.set(3,2);
+  tex.magFilter=THREE.LinearFilter;
+  tex.minFilter=THREE.LinearMipmapLinearFilter;
+  tex.generateMipmaps=true;
+  tex.needsUpdate=true;
+  return tex;
+})();
+const surfaceCache = new Map();
+function hideMaterial(base, detailed, tinted=false) {
+  const key=base.id+'-'+detailed+'-'+tinted;
+  if (!surfaceCache.has(key)) {
+    const skin=base.clone();
+    skin.vertexColors=tinted;
+    if (detailed) {
+      skin.bumpMap=skinGrain;
+      skin.bumpScale=.008;
+    }
+    surfaceCache.set(key,skin);
+  }
+  return surfaceCache.get(key);
+}
+
+// Weld the lighting across each UV seam without welding texture coordinates.
+function smoothRings(geometry, rings, sides) {
+  geometry.computeVertexNormals();
+  const normals=geometry.attributes.normal, n=new THREE.Vector3(), m=new THREE.Vector3();
+  for (let row=0;row<=rings;row++) {
+    const i=row*(sides+1);
+    n.fromBufferAttribute(normals,i).add(m.fromBufferAttribute(normals,i+sides)).normalize();
+    if (n.lengthSq()<.01) n.set(0,row===0?1:-1,0);
+    for(const j of [i,i+sides]) normals.setXYZ(j,n.x,n.y,n.z);
+  }
+}
+
+// The upper leg stays attached while the ankle moves in two independent axes.
+// Store relative displacements once per leg type, shared across all creatures.
+function legFlex(geometry,rings,sides) {
+  const rest=geometry.attributes.position;
+  const positions=[], normals=[];
+  for (const axis of ['travel','lift']) {
+    const target=new THREE.BufferGeometry();
+    const pos=rest.clone();
+    target.setIndex(geometry.index);
+    target.setAttribute('position',pos);
+    for(let i=0;i<pos.count;i++) {
+      const y=rest.getY(i), weight=smoothstep(-y,-.02,.85);
+      const knee=Math.exp(-(((y+.35)/.21)**2));
+      if(axis==='travel') pos.setZ(i,pos.getZ(i)+.48*weight);
+      else {
+        pos.setY(i,y+.24*weight);
+        pos.setZ(i,pos.getZ(i)-.12*knee);
+      }
+    }
+    smoothRings(target,rings,sides);
+    const normal=target.attributes.normal;
+    for(let i=0;i<pos.array.length;i++) {
+      pos.array[i]-=rest.array[i];
+      normal.array[i]-=geometry.attributes.normal.array[i];
+    }
+    positions.push(pos);
+    normals.push(normal);
+  }
+  geometry.morphTargetsRelative=true;
+  geometry.morphAttributes.position=positions;
+  geometry.morphAttributes.normal=normals;
+}
+
+// Warp a closed UV surface so the painted coat follows the silhouette.
+// Cache by anatomy only. Individual proportions are applied on the mesh.
+function organicShape(key, shape, segments=24, rows=18) {
+  return geo('organic-'+key, () => {
+    const geometry = new THREE.SphereGeometry(1,segments,rows);
+    const pos = geometry.attributes.position;
+    for (let i=0; i<pos.count; i++) {
+      pos.setXYZ(i,...shape(pos.getX(i),pos.getY(i),pos.getZ(i)));
+    }
+    smoothRings(geometry,rows,segments);
+    if (key.startsWith('body')) {
+      const tint=[];
+      for(let i=0;i<pos.count;i++) {
+        const back=smoothstep(pos.getY(i),-.65,.85);
+        const flank=Math.abs(pos.getX(i));
+        const value=1-.33*back-.085*flank;
+        tint.push(value,value*(.93+.07*back),value*(.8+.2*back));
+      }
+      geometry.setAttribute('color',new THREE.Float32BufferAttribute(tint,3));
+    }
+    return geometry;
+  });
+}
+
+// Each station describes a center and radius along a flexible appendage.
+function sweep(key, stations) {
+  return geo('sweep-'+key, () => {
+    const path=new THREE.CatmullRomCurve3(stations.map(([x,y,z])=>new THREE.Vector3(x,y,z)));
+    const rings=(stations.length-1)*3, sides=10;
+    const geometry=new THREE.TubeGeometry(path,rings,1,sides,false);
+    const pos=geometry.attributes.position, normal=geometry.attributes.normal;
+    const center=new THREE.Vector3();
+    for(let i=0;i<=rings;i++) {
+      const t=path.getUtoTmapping(i/rings);
+      path.getPoint(t,center);
+      const s=t*(stations.length-1), j=Math.min(Math.floor(s),stations.length-2);
+      const r=lerp(stations[j][3],stations[j+1][3],smoothstep(s-j,0,1));
+      for(let k=i*(sides+1); k<(i+1)*(sides+1); k++) {
+        pos.setXYZ(k,center.x+r*normal.getX(k),center.y+r*normal.getY(k),center.z+r*normal.getZ(k));
+      }
+    }
+    smoothRings(geometry,rings,sides);
+    if (key.startsWith('leg')) legFlex(geometry,rings,sides);
+    if (key.startsWith('tail')) {
+      // A traveling bend increases toward the tip, with zero motion at the socket.
+      const delta=pos.clone();
+      for(let i=0;i<pos.count;i++) {
+        const u=Math.floor(i/(sides+1))/rings;
+        delta.setXYZ(i,.41*u*u,0,0);
+      }
+      geometry.morphTargetsRelative=true;
+      geometry.morphAttributes.position=[delta];
+    }
+    return geometry;
+  });
+}
+
 function makeCreature(g, { scale = 1, mut = null, cheapShadows = false } = {}) {
   const root = new THREE.Group();
   const torso = new THREE.Group();
-  root.add(torso);
+  const rig=new THREE.Group();
+  root.add(rig);
+  rig.add(torso);
   const color = hexNum(g.color);
-  const skin = mat(color, 0.62);
+  const skin = hideMaterial(mat(color,.62),!cheapShadows);
   const dark = mat(0x173d35, 0.6);
   const white = mat(0xfffdf0, 0.3);
   const pupil = mat(0x102a26, 0.25);
   const accent = mat(new THREE.Color(color).offsetHSL(0.02, -0.08, -0.2).getHex(), 0.7);
   const glow = mat(0xe7ff70, 0.4, 0xe7ff70, { glow: 1.2 });
-  const legScale = 1 + (mut?.fleet || 0) * 0.12;
-  const lift = (legScale - 1) * 1.05;
+  const legScale = (g.stride || 1) + (mut?.fleet || 0) * 0.12;
+  let lift = (legScale - 1) * 1.05;
   const shadow = (o) => { o.castShadow = !cheapShadows; return o; };
 
   // Body
-  const bodyGeo = g.body === 1 ? geo('b1', () => new THREE.CapsuleGeometry(0.72, 1.25, 10, 18))
-    : g.body === 2 ? geo('b2', () => new THREE.SphereGeometry(1.02, 24, 16))
-      : geo('b0', () => new THREE.SphereGeometry(1, 24, 18));
-  const base = g.body === 1 ? [1, 0.82, 1.35] : [1.15, 1, 1.05];
-  const radiusZ = (g.body === 1 ? 0.72 : g.body === 2 ? 1.02 : 1) * base[2] * g.spine;
-  const body = mesh(bodyGeo, skin);
-  body.scale.set(base[0] * g.width, base[1] * (0.85 + 0.15 * g.spine), base[2] * g.spine);
-  body.position.y = 1.55;
+  const bodyGeo = organicShape('body'+g.body,(x,y,z)=>{
+    const chest = Math.exp(-((y-.44)**2)*7);
+    const taper = g.body===1 ? 1-.28*z : g.body===2 ? 1-.15*y : 1-.21*y+.11*chest;
+    const arch = g.body===1 ? -.19*z : g.body===2 ? .13*(1-z*z) : -.09*z;
+    return [x*taper, y+arch, z*(1-.08*y)-.14*chest];
+  },32,24);
+  const base = [[1.06,1,1.03],[.81,.89,1.32],[1.18,.95,1.08]][g.body];
+  const radiusZ = base[2]*g.spine;
+  const body = shadow(mesh(bodyGeo, hideMaterial(coatMaterial(color,g.coat),!cheapShadows,true)));
+  body.scale.set(base[0]*g.width,base[1]*(.85+.15*g.spine),radiusZ);
+  body.position.y=1.55;
   torso.add(body);
 
-  const belly = mesh(geo('belly', () => new THREE.SphereGeometry(0.76, 20, 14)), mat(color, 0.8, 0, { opacity: 0.4 }), false);
-  belly.scale.set(g.width, 0.72, 0.95);
-  belly.position.set(0, 1.35, -radiusZ * 0.55);
+  const cream = mat(new THREE.Color(color).lerp(new THREE.Color(0xffebba),.52).getHex(),.74);
+  const belly = mesh(organicShape('bib',(x,y,z)=>[x*(1-.26*y),y,z+.45*y]),cream,false);
+  belly.scale.set(body.scale.x*.69,.67,radiusZ*.39);
+  belly.position.set(0,1.29,-radiusZ*.65);
   torso.add(belly);
+
+  const ears=[], eyes=[];
+  let tail=null;
+  if (g.tail) {
+    tail=new THREE.Group();
+    tail.position.set(0,1.39,radiusZ*.64);
+    const curl=g.tail===2;
+    const trunk=shadow(mesh(sweep('tail'+g.tail,[
+      [0,0,0,.23],[0,-.06,.45,.28],[0,-.12,.84,.19],
+      [0,.04,1.2,.14],[0,.34,1.38,.1],
+      [0,.62,curl?1.28:1.55,.07],[0,.74,curl ? .99 : 1.76,0]
+    ]),skin));
+    tail.add(trunk);
+    tail.userData.trunk=trunk;
+    if (g.tail===3) {
+      const fan=mesh(organicShape('plume',(x,y,z)=>[x*(1-y*.45),y,z]),accent);
+      fan.position.set(0,.62,1.63);
+      fan.scale.set(.33,.56,.12);
+      fan.rotation.x=.79;
+      tail.add(fan);
+      tail.userData.fan=fan;
+    }
+    torso.add(tail);
+  }
+
+  // Cosmetic parts follow the torso through every gait and evolution.
+  if (g.head) for (const side of [-1, 1]) {
+    const mount = new THREE.Group();
+    const rx = body.scale.x;
+    mount.position.set(side * rx * 0.48, 1.55 + body.scale.y * 0.72, -radiusZ * 0.22);
+    mount.rotation.z = -side * (g.head === 2 ? 1.12 : 0.42);
+    const oval = (material, x, y, z, height, depth) => {
+      const part = mesh(geo('headOval', () => new THREE.SphereGeometry(1, 16, 12)), material);
+      part.scale.set(x, height, depth);
+      part.position.set(0, y, z);
+      mount.add(part);
+      return part;
+    };
+    if (g.head === 1) {
+      oval(skin, .23, .36, 0, .54, .15);
+      oval(accent, .145, .42, -.085, .37, .08);
+    } else if (g.head === 2) {
+      for (const i of [-1, 0, 1]) {
+        oval(i ? skin : accent, .16, .33, i * .18, i ? .45 : .54, .15).rotation.x = i * .45;
+      }
+    } else {
+      oval(dark, .045, .34, 0, .56, .045);
+      oval(glow, .13, .86, 0, .15, .13);
+    }
+    ears.push(mount);
+    torso.add(mount);
+  }
 
   // Legs
   const limbs = [];
-  const upperLength = g.legs === 2 ? 0.72 : 0.5, lowerLength = g.legs === 0 ? 0.42 : 0.66;
   for (let pair = 0; pair < g.legPairs; pair++) {
     for (const side of [-1, 1]) {
       const limb = new THREE.Group();
       const row = g.legPairs === 1 ? 0 : (pair / (g.legPairs - 1) - 0.5) * 1.15 * g.spine;
-      limb.position.set(side * 0.48 * g.width, 0.9 * legScale + lift * 0.1, row);
-      limb.scale.y = legScale;
-      const upper = shadow(mesh(geo(`up${upperLength}`, () => new THREE.CapsuleGeometry(0.16, upperLength, 8, 12)), skin));
-      upper.position.set(side * 0.1, -upperLength * 0.45, 0);
-      upper.rotation.z = side * (g.legs === 2 ? 0.42 : 0.12);
-      const knee = shadow(mesh(geo('knee', () => new THREE.SphereGeometry(0.18, 12, 9)), skin));
-      knee.position.set(side * (g.legs === 2 ? 0.3 : 0.1), -0.48, 0);
-      const lower = shadow(mesh(geo(`lo${lowerLength}`, () => new THREE.CapsuleGeometry(0.13, lowerLength, 8, 12)), skin));
-      lower.position.set(side * (g.legs === 1 ? 0.24 : 0.13), -0.7, 0);
-      lower.rotation.z = side * (g.legs === 1 ? -0.35 : g.legs === 2 ? -0.22 : 0.04);
-      const foot = shadow(mesh(geo('foot', () => new THREE.SphereGeometry(0.25, 16, 10)), dark));
-      foot.scale.set(g.legs === 0 ? 1.55 : 1.05, 0.38, g.legs === 2 ? 1.9 : 1.45);
-      foot.position.set(side * (g.legs === 1 ? 0.36 : 0.16), -1.05, -0.12);
-      limb.add(upper, knee, lower, foot);
+      limb.position.set(side * .43 * body.scale.x, 1.08*legScale, row);
+      limb.scale.set(side,legScale,1);
+      const hop=g.legs===2, runner=g.legs===1;
+      const leg=shadow(mesh(sweep('leg'+g.legs,[
+        [0,.31,0,0],[.025,.08,0,hop ? .32:.245],
+        [hop ? .26:.13,-.32,hop?-.32:-.13,hop ? .255:.18],
+        [.19,-.56,runner?.2:hop ? .24:.03,.132],
+        [.18,-.8,runner?.16:.02,.108],[.18,-.99,-.045,.15],[.18,-1.025,-.1,0]
+      ]),skin));
+      const foot=shadow(mesh(organicShape('paw',(x,y,z)=>{
+        const toes=Math.cos(x*8)*Math.max(0,-z)**2;
+        return [x*(1-.21*z),y<0?y*.64:y+.13*toes,z-.15*toes];
+      },24,12),accent));
+      foot.scale.set(g.legs===0 ? .32:.23,.155,hop ? .47:.33);
+      foot.position.set(.18,-.98,-.14);
+      limb.add(leg,foot);
+      limb.userData={leg,foot};
       // Hoppers (saltatorial) push off with both legs together; walkers alternate.
       limb.userData.phase = g.legs === 2 ? pair * 0.6 : (side > 0 ? 0 : Math.PI) + pair * Math.PI;
       limbs.push(limb);
-      root.add(limb);
+      rig.add(limb);
     }
   }
 
@@ -296,13 +587,19 @@ function makeCreature(g, { scale = 1, mut = null, cheapShadows = false } = {}) {
   for (let pair = 0; pair < g.arms; pair++) {
     for (const side of [-1, 1]) {
       const arm = new THREE.Group();
-      arm.position.set(side * 0.82 * g.width, 1.72 + pair * 0.26, -0.1 * g.spine + pair * 0.3);
-      const bone = shadow(mesh(geo('arm', () => new THREE.CapsuleGeometry(0.12, 0.72, 8, 12)), skin));
-      bone.position.set(side * 0.2, -0.25, 0);
-      bone.rotation.z = side * (0.75 - pair * 0.12);
-      const hand = shadow(mesh(geo('hand', () => new THREE.SphereGeometry(0.19, 14, 10)), dark));
-      hand.position.set(side * 0.36, -0.52, 0);
-      arm.add(bone, hand);
+      arm.scale.setScalar(g.reach || 1);
+      arm.position.set(side*.78*body.scale.x,1.72+pair*.26,(-.24+pair*.37)*radiusZ);
+      arm.scale.x*=side;
+      // Splay long arms outward when a short stance leaves little clearance.
+      arm.rotation.z=side*(.1+.62*Math.max(0,(g.reach||1)-1)+.54*Math.max(0,1-legScale));
+      const bone=shadow(mesh(sweep('forearm',[
+        [-.16,.08,0,0],[.04,0,0,.19],[.32,-.17,.06,.154],
+        [.45,-.35,.07,.106],[.49,-.53,-.1,.13],[.47,-.66,-.21,.09],[.47,-.73,-.24,0]
+      ]),skin));
+      const hand=shadow(mesh(organicShape('hand',(x,y,z)=>[x,y+.12*Math.cos(8*x)*Math.min(0,y),z]),accent));
+      hand.scale.set(.15,.216,.17);
+      hand.position.set(.47,-.74,-.24);
+      arm.add(bone,hand);
       arm.userData.phase = side > 0 ? Math.PI : 0;
       arms.push(arm);
       torso.add(arm);
@@ -311,36 +608,62 @@ function makeCreature(g, { scale = 1, mut = null, cheapShadows = false } = {}) {
 
   // Face
   const fx = g.faceX / 105, fy = g.faceY / 100;
-  for (const side of [-1, 1]) {
-    const eye = mesh(geo('eye', () => new THREE.SphereGeometry(0.29, 18, 14)), white);
-    eye.position.set(fx + side * 0.39, 1.98 - fy, -radiusZ * 0.8);
-    const dot = mesh(geo('pupil', () => new THREE.SphereGeometry(0.12, 14, 10)), pupil);
-    dot.position.set(fx + side * 0.41, 1.98 - fy, -radiusZ * 0.8 - 0.24);
-    eye.userData.editPart = dot.userData.editPart = 'face';
-    torso.add(eye, dot);
+  const face = new THREE.Group();
+  face.position.set(fx,1.78-fy,-radiusZ*1.03);
+  const faceScale=clamp(body.scale.x,.76,1.16);
+  face.scale.set(faceScale,1,1);
+  torso.add(face);
+  const brow=shadow(mesh(organicShape('brow',(x,y,z)=>[x*(1+.16*y),y,z]),skin));
+  brow.scale.set(.78,.59,.43);
+  brow.position.set(0,.06,.19);
+  face.add(brow);
+  const muzzle=mesh(organicShape('muzzle',(x,y,z)=>[x,y-.13*x*x,z]),cream);
+  muzzle.position.set(0,-.27,-.08);
+  muzzle.scale.set(.52,.31,.32);
+  face.add(muzzle);
+  for (const side of [-1,1]) {
+    const socket=new THREE.Group();
+    socket.position.set(side*.342,.22,-.16);
+    const eyeSize=g.eyes===1?1.17:1;
+    socket.scale.setScalar(eyeSize);
+    const eye=mesh(geo('eye',()=>new THREE.SphereGeometry(.28,20,14)),white);
+    const iris=mesh(geo('iris',()=>new THREE.SphereGeometry(.197,16,12)),accent);
+    iris.position.set(-side*.033,0,-.191);
+    const dot=mesh(geo('pupil',()=>new THREE.SphereGeometry(.144,16,12)),pupil);
+    dot.position.set(-side*.044,0,-.273);
+    if(g.eyes===2) dot.scale.set(.48,1.24,1);
+    const glint=mesh(geo('glint',()=>new THREE.SphereGeometry(.04,8,6)),white,false);
+    glint.position.set(dot.position.x+.035,.063,-.396);
+    socket.add(eye,iris,dot,glint);
+    eyes.push(socket);
+    face.add(socket);
   }
-  if (g.mouth === 1) {
-    const beak = mesh(geo('beak', () => new THREE.ConeGeometry(0.33, 0.8, 8)), mat(0xffcc55));
-    beak.rotation.x = -Math.PI / 2;
-    beak.position.set(fx, 1.5 - fy, -radiusZ * 1.02);
-    beak.userData.editPart = 'face';
-    torso.add(beak);
+  let jaw;
+  if (g.mouth===1) {
+    const beak=mesh(organicShape('bill',(x,y,z)=>[x*(1+.6*z),y-.72*z*z,z]),mat(0xffb547));
+    beak.position.set(0,-.22,-.39);
+    beak.scale.set(.28,.155,.41);
+    jaw=beak;
+    face.add(beak);
   } else {
-    const mouth = mesh(geo('mouth', () => new THREE.TorusGeometry(0.3, 0.055, 8, 18, Math.PI)), dark);
-    mouth.rotation.set(0, 0, Math.PI);
-    mouth.position.set(fx, 1.52 - fy, -radiusZ * 0.97);
-    mouth.userData.editPart = 'face';
-    torso.add(mouth);
-    if (g.mouth === 2) {
-      for (const side of [-1, 1]) {
-        const tooth = mesh(geo('tooth', () => new THREE.ConeGeometry(0.06, 0.18, 5)), white, false);
-        tooth.rotation.x = Math.PI;
-        tooth.position.set(fx + side * 0.14, 1.5 - fy, -radiusZ * 0.99);
-        tooth.userData.editPart = 'face';
-        torso.add(tooth);
+    const mouth=mesh(organicShape('smile',(x,y,z)=>[x,y+1.12*x*x,z+.82*x*x]),dark);
+    mouth.scale.set(.3,g.mouth===2 ? .115:.045,.067);
+    mouth.position.set(0,-.345,-.39);
+    jaw=mouth;
+    face.add(mouth);
+    for(const side of [-1,1]) {
+      const nose=mesh(geo('nostril',()=>new THREE.SphereGeometry(.033,8,6)),accent,false);
+      nose.position.set(side*.091,-.174,-.379);
+      face.add(nose);
+      if(g.mouth===2) {
+        const tooth=mesh(geo('tooth',()=>new THREE.ConeGeometry(.057,.18,10)),white,false);
+        tooth.rotation.x=Math.PI;
+        tooth.position.set(side*.154,-.323,-.443);
+        face.add(tooth);
       }
     }
   }
+  face.traverse(o=>{ if(o.isMesh) o.userData.editPart='face'; });
 
   // Osteoderm plates
   if (g.body === 2) {
@@ -384,29 +707,208 @@ function makeCreature(g, { scale = 1, mut = null, cheapShadows = false } = {}) {
     if (mut.fang) {
       for (const side of [-1, 1]) {
         const tusk = mesh(geo('tusk', () => new THREE.ConeGeometry(0.08, 0.5, 6)), white);
-        tusk.position.set(fx + side * 0.34, 1.34 - fy, -radiusZ * 0.95);
+        tusk.position.set(side*.33,-.415,-.34);
         tusk.rotation.set(-0.6, 0, side * 0.3);
         tusk.scale.setScalar(0.8 + mut.fang * 0.25);
-        torso.add(tusk);
+        face.add(tusk);
       }
     }
   }
 
+  const height = g.height || 1;
+  torso.scale.y = height;
+  lift += .85*(1-height);
   torso.position.y = lift;
   root.scale.setScalar(scale);
-  root.userData = { torso, body, limbs, arms, lift, hop: g.legs === 2 };
+  root.userData = { rig, height, jaw, jawY:jaw.scale.y, jawBase:jaw.position.y, bill:g.mouth===1, faceZ:face.position.z, cycle:0, torso, body, limbs, arms, lift, tail, eyes, ears, face, restY:body.scale.y, hop: g.legs === 2 };
   return root;
 }
 
-function animateCreature(obj, time, stride, offset = 0) {
+// Pose clips run in simulation time, independent of camera and world heading.
+const durations = { eat:1.15, bite:.48, drink:1.65, jump:.94, lay:1.85, fall:1.35, call:.72, hurt:.34 };
+function playClip(obj,name,kind='plant') {
+  const u=obj.userData;
+  u.prop?.removeFromParent();
+  u.prop=null;
+  if (name==='eat' || name==='drink') {
+    u.prop=name==='eat' ? makeFood(kind) :
+      mesh(geo('sip',()=>new THREE.SphereGeometry(.08,10,8)),mat(0x8beeff,.18,0x2989bb),false);
+    u.prop.visible=false;
+    u.face.add(u.prop);
+  }
+  u.clip={name,elapsed:0};
+}
+function poseClip(u,dt,run,cycle) {
+  const {rig,torso,face,jaw,clip}=u;
+  const p=clip ? clamp((clip.elapsed+=dt)/durations[clip.name],0,1) : 0;
+  const pulse=(a,b,c)=>smoothstep(p,a,b)*(1-smoothstep(p,b,c));
+  const active=name=>clip?.name===name;
+  const envelope=smoothstep(p,0,.18)*(1-smoothstep(p,.78,1));
+  const chew=active('eat')?envelope*(.5-.5*Math.cos(8*Math.PI*p)):0;
+  const sip=active('drink')?envelope:0;
+  const swallow=sip*(.5-.5*Math.cos(6*Math.PI*p));
+  const snap=active('bite')?pulse(.18,.43,1):0;
+  const windup=active('bite')?pulse(0,.17,.39):0;
+  const sing=active('call')?envelope:0;
+  const lay=active('lay')?envelope:0;
+  const fall=active('fall')?smoothstep(p,.08,.65):0;
+  const recoil=active('hurt')?pulse(0,.22,1):0;
+  const flight=active('jump')?clamp((p-.16)/.65,0,1):0;
+  const air=4*flight*(1-flight);
+  const squat=active('jump')?pulse(0,.12,.24)+pulse(.72,.84,1):0;
+  const open=chew*.75+swallow*.45+sing+(active('bite')?pulse(0,.25,.48):0);
+  if (u.prop) {
+    u.prop.visible=p<.94;
+    const lip=u.bill ? -.83 : -.54;
+    if (active('eat')) {
+      const lift=smoothstep(p,0,.25);
+      u.prop.position.set(0,-.36-.44*(1-lift)-.05*chew,lip-.34*(1-lift));
+      u.prop.scale.setScalar(.61*(1-smoothstep(p,.21,.94)));
+    } else {
+      const drop=(p*5)%1;
+      u.prop.position.set(0,-.34-.48*(1-drop),lip);
+      u.prop.scale.set(1,1.55,1).multiplyScalar(sip*Math.sin(Math.PI*drop));
+    }
+    if (!clip || p>=1) { u.prop.removeFromParent(); u.prop=null; }
+  }
+  u.air=air;
+  rig.position.y=air*1.42+fall*.44;
+  rig.position.z=.16*windup-.46*snap+.15*recoil;
+  rig.rotation.z=fall*1.39;
+  rig.rotation.x=air*(flight-.5)*.72;
+  torso.position.y-=.24*squat+.28*lay+.24*sip+.12*chew+.22*fall;
+  torso.rotation.x=-.14*run-.32*sip-.13*chew-.19*snap+.14*windup+.12*sing+.15*lay+.24*recoil;
+  torso.scale.y=u.height*(1-.10*squat-.09*lay-.13*fall+.04*air);
+  face.rotation.x+=-.27*sip+.11*swallow-.16*chew+.22*sing+.12*windup;
+  face.position.z=u.faceZ-.21*snap-.08*sing;
+  jaw.scale.y=u.jawY*(1+(u.bill ? .38:1.05)*open);
+  jaw.position.y=u.jawBase-.065*open;
+  for(const eye of u.eyes) eye.scale.y*=1-.96*fall-.63*recoil;
+  if(u.tail) u.tail.rotation.x-=lay*.88+air*.3;
+  for(const a of u.arms) a.rotation.x+=.67*air+.63*snap+.42*chew-.48*run+.45*sing;
+  for(const l of u.limbs) {
+    const tuck=.48*air+.33*fall;
+    l.rotation.x=tuck;
+    l.userData.leg.morphTargetInfluences[1]+=.65*tuck;
+    l.userData.foot.position.y+=.156*tuck;
+  }
+  if (p>=1 && !active('fall') && !u.preview) u.clip=null;
+}
+
+function makeEgg(g) {
+  const egg=mesh(organicShape('egg',(x,y,z)=>[x*(1-.18*y),y,z*(1-.18*y)]),coatMaterial(hexNum(g.color),1));
+  egg.scale.set(.32,.46,.32);
+  return egg;
+}
+let brood=null, knockout=null;
+function contextAction() {
+  const {x,z}=state.player;
+  if (!brood && Math.hypot(x,z)<NEST_RADIUS) return 'lay';
+  if (!PLANETS[state.planet].lava && Math.hypot(x-27,z+22)<10) return 'drink';
+  return '';
+}
+function nestOrDrink() {
+  const action=contextAction();
+  if (!action) { toast('Drink at the pond or lay an egg at an empty nest.'); return; }
+  if (action==='drink') playerMesh.rotation.y=Math.atan2(state.player.x-27,state.player.z+22);
+  playClip(playerMesh,action);
+}
+function updateBrood(dt,time) {
+  const clip=playerMesh.userData.clip;
+  if (clip && !clip.done && clip.elapsed>durations[clip.name]*.6) {
+    clip.done=true;
+    if (clip.name==='drink') {
+      state.health=Math.min(maxHealth(),state.health+5);
+      particles.burst(state.player.x,playerMesh.position.y+.55,state.player.z,0x8eefff,10,1,2);
+      tone(420,.18,'sine',.04,0,270);
+      toast('Fresh water · +5 health');
+    }
+    if (clip.name==='lay' && !brood) {
+      const egg=makeEgg(state.genome);
+      const x=state.player.x+Math.sin(playerMesh.rotation.y)*1.1;
+      const z=state.player.z+Math.cos(playerMesh.rotation.y)*1.1;
+      egg.position.set(x,terrainHeight(x,z)+.46,z);
+      worldRoot.add(egg);
+      brood={egg,age:0,genome:{...state.genome}};
+      toast('Your egg will hatch in 12 seconds.');
+    }
+  }
+  if (!brood) return;
+  const {egg}=brood;
+  brood.age+=dt;
+  if (brood.baby) {
+    animateCreature(brood.baby,time,0,1.6,true);
+    return;
+  }
+  egg.rotation.z=.25*Math.sin(brood.age*17)*smoothstep(brood.age,8,12);
+  if (brood.age<12) return;
+  const {x,y,z}=egg.position;
+  worldRoot.remove(egg);
+  const baby=brood.baby=makeCreature(brood.genome,{scale:.38});
+  baby.position.set(x,y-.46,z);
+  worldRoot.add(baby);
+  playClip(baby,'jump');
+  particles.burst(x,y,z,0xffefb5,20,2,2);
+  toast('Hatched! Your little Oddkin lives at the nest.');
+  tone(660,.22,'sine',.035,0,280);
+}
+
+function animateCreature(obj, time, stride, offset = 0, onTerrain = false) {
   const u = obj.userData;
   const t = time + offset;
-  const f = 7 + stride * 5;
-  const bounce = u.hop ? Math.abs(Math.sin(t * f * 0.5)) * 0.28 * stride : Math.abs(Math.sin(t * f)) * 0.07 * stride;
-  u.torso.position.y = u.lift + bounce + Math.sin(t * 2.1) * 0.025;
-  u.torso.rotation.z = Math.sin(t * f * 0.5) * 0.03 * stride;
-  for (const l of u.limbs) l.rotation.x = Math.sin(t * (u.hop ? f * 0.5 : f) + l.userData.phase) * (u.hop ? 0.35 : 0.55) * stride;
-  for (const a of u.arms) a.rotation.x = Math.sin(t * f + a.userData.phase) * 0.4 * stride + Math.sin(t * 1.6) * 0.06;
+  const dt=clamp(time-(u.lastTime??time),0,.08);
+  u.lastTime=time;
+  const run=smoothstep(stride,1,1.6);
+  stride=Math.min(stride,1.22);
+  u.cycle=(u.cycle+dt*(7+stride*5+3*run)*(u.hop ? .55:1))%TAU;
+  const cycle=u.cycle+offset;
+  const bounce=.12*run*Math.sin(cycle)**2+(u.hop ? .28*Math.max(0,Math.sin(cycle)) : .055*Math.sin(cycle)**2)*stride;
+  const breath=Math.sin(t*2.1);
+  u.torso.position.y=u.lift+bounce+breath*.022;
+  u.torso.rotation.z=Math.sin(cycle)*.035*stride;
+  u.torso.rotation.y=Math.cos(cycle)*.058*stride;
+  u.body.scale.y=u.restY*(1+.017*breath);
+  u.face.rotation.z=.026*Math.sin(t*1.7)-u.torso.rotation.z*.6;
+  u.face.rotation.x=.026*Math.sin(cycle-.4)*stride;
+  const blink=Math.min(1,Math.abs((t+1.1)%4.37-.115)/.105);
+  for (const eye of u.eyes) eye.scale.y=eye.scale.x*(.07+.93*blink);
+  for (const ear of u.ears) ear.rotation.x=.08*Math.sin(t*2.6)+stride*.19*Math.sin(cycle-.5);
+  if (u.tail) {
+    u.tail.rotation.y=.24*Math.sin(t*3.1)-.32*stride*Math.sin(cycle-.8);
+    u.tail.rotation.x=.1*Math.sin(t*2.4);
+    const bend=.55*Math.sin(t*3.1-1.35)-.42*stride*Math.sin(cycle-2);
+    const {trunk,fan}=u.tail.userData;
+    trunk.morphTargetInfluences[0]=bend;
+    if(fan) {
+      fan.position.x=.32*bend;
+      fan.rotation.z=-.32*bend;
+    }
+  }
+  const yaw=obj.rotation.y, sin=Math.sin(yaw), cos=Math.cos(yaw), size=obj.scale.x;
+  for(const limb of u.limbs) {
+    const {phase,foot,leg}=limb.userData;
+    const angle=cycle+phase;
+    const swing=Math.max(0,Math.sin(angle));
+    const travel=Math.cos(angle)*stride*(u.hop ? .52:1);
+    foot.position.z=-.14+.48*travel;
+    let ground=0;
+    if (onTerrain) {
+      const x=limb.position.x+limb.scale.x*foot.position.x, z=limb.position.z+foot.position.z;
+      const wx=obj.position.x+size*(cos*x+sin*z), wz=obj.position.z+size*(cos*z-sin*x);
+      ground=(terrainHeight(wx,wz)-obj.position.y)/size;
+    }
+    const stepHeight=ground+(u.hop?bounce:.205*swing*stride)-bounce*.55;
+    const rise=clamp(stepHeight/limb.scale.y,-.23,.29);
+    // Move the hip slightly when the slope exceeds the knee's bend range.
+    const residual=clamp(stepHeight-rise*limb.scale.y,-.12,.12);
+    limb.position.y=1.08*limb.scale.y+bounce*.55+residual;
+    leg.morphTargetInfluences[0]=travel;
+    leg.morphTargetInfluences[1]=rise/.24;
+    foot.position.y=-.98+rise;
+    foot.rotation.x=-.24*swing*stride*Math.cos(angle);
+  }
+  for (const a of u.arms) a.rotation.x=Math.cos(cycle+a.userData.phase)*.4*stride+Math.sin(t*1.6)*.06;
+  poseClip(u,dt,run,cycle);
 }
 
 // ---------------------------------------------------------------------
@@ -429,6 +931,7 @@ function makeSpecies(planetIndex) {
       mouth: diet === 2 ? 2 : diet === 0 ? 0 : 1,
       legs: temper === 'timid' ? 1 + Math.floor(rnd() * 2) : Math.floor(rnd() * 3),
       arms: rnd() < 0.3 ? 1 : 0,
+      tail: i%4,
       legPairs: rnd() < 0.25 ? 2 : 1,
       spine: 0.8 + rnd() * 0.7,
       width: 0.8 + rnd() * 0.45,
@@ -459,6 +962,7 @@ function speciesNote(sp) {
 // UI: planet select + creator
 // ---------------------------------------------------------------------
 function initUI() {
+  initShelves();
   $('#planet-list').innerHTML = PLANETS.map((p, i) => `
     <button class="planet-option" role="radio" aria-checked="${i === 0}" data-i="${i}">
       <i class="planet-orb" style="background:${p.color}"></i>
@@ -474,8 +978,31 @@ function initUI() {
   $('#color-options').innerHTML = COLORS.map((c, i) => `<button class="swatch" data-i="${i}" style="background:${c}" aria-label="Color ${i + 1}"></button>`).join('');
   $$('.trait-btn').forEach((b) => b.addEventListener('click', () => selectTrait(b.dataset.type, +b.dataset.i)));
   $$('.swatch').forEach((b) => b.addEventListener('click', () => { state.genome.color = COLORS[+b.dataset.i]; genomeChanged(); }));
-  $('#spine-slider').addEventListener('input', (e) => { state.genome.spine = +e.target.value / 100; genomeChanged(); });
-  $('#width-slider').addEventListener('input', (e) => { state.genome.width = +e.target.value / 100; genomeChanged(); });
+  $$('[data-head]').forEach(b => b.onclick = () => {
+    state.genome.head = +b.dataset.head;
+    genomeChanged();
+  });
+  $('#jump-btn').onclick=()=>interact('jump');
+  $('#context-btn').onclick=()=>interact('context');
+  $('#motion-preview').onchange=e=>previewMotion(e.target.value);
+  $('#walk-test').onclick=()=>previewMotion(pv.action?'':'walk');
+  $('#reset-view').onclick = resetView;
+  $('#undo-build').onclick = () => {
+    const prior = edits.pop();
+    if (!prior) return;
+    Object.assign(state.genome, prior.genome);
+    $('#creature-name').value = prior.name;
+    genomeChanged();
+  };
+  $('.creator-panel').addEventListener('click', e => {
+    if (e.target.closest('.trait-btn,.swatch,[data-counter],[data-head],[data-feature],#randomize-btn')) rememberBuild();
+  }, true);
+  $$('.sculpt-row input').forEach(input => input.addEventListener('change', () => {
+    if (sliderStart) rememberBuild(sliderStart);
+    sliderStart = null;
+  }));
+  $('#spine-slider').addEventListener('input', (e) => { sliderStart ||= snapshot(); state.genome.spine = +e.target.value / 100; genomeChanged(); });
+  $('#width-slider').addEventListener('input', (e) => { sliderStart ||= snapshot(); state.genome.width = +e.target.value / 100; genomeChanged(); });
   $$('[data-counter]').forEach((b) => b.addEventListener('click', () => changeCounter(b.dataset.counter, +b.dataset.delta)));
   $('#randomize-btn').addEventListener('click', randomizeGenome);
 
@@ -522,7 +1049,7 @@ function randomizeGenome() {
     Object.assign(g, {
       diet: Math.floor(rnd() * 3), body: Math.floor(rnd() * 3), mouth: Math.floor(rnd() * 3), legs: Math.floor(rnd() * 3),
       arms: Math.floor(rnd() * 3), legPairs: 1 + Math.floor(rnd() * 3), spine: 0.7 + rnd(), width: 0.7 + rnd() * 0.75,
-      color: pick(rnd, COLORS), faceX: (rnd() - 0.5) * 30, faceY: (rnd() - 0.5) * 24
+      tail: Math.floor(rnd()*4), eyes: Math.floor(rnd()*3), coat: Math.floor(rnd()*6), height:.85+rnd()*.4, head: Math.floor(rnd() * 4), color: pick(rnd, COLORS), faceX: (rnd() - 0.5) * 30, faceY: (rnd() - 0.5) * 24
     });
     if (buildCost() <= geneLimit()) break;
   }
@@ -531,10 +1058,26 @@ function randomizeGenome() {
   if (state.creatorMode === 'new') $('#creature-name').value = pick(rnd, names);
   genomeChanged();
 }
+const edits = [];
+let sliderStart = null;
+const snapshot = () => ({ genome: { ...state.genome }, name: $('#creature-name').value });
+function rememberBuild(build = snapshot()) {
+  edits.push(build);
+  if (edits.length > 40) edits.shift();
+  $('#undo-build').disabled = false;
+}
+function resetView() {
+  Object.assign(pv, PREVIEW_DEFAULT, { zoomTarget: PREVIEW_DEFAULT.zoom });
+}
 function genomeChanged() { updateCreator(); refreshPreview3D(); refreshPlayer(); }
 
 function updateCreator() {
   const g = state.genome, limit = geneLimit(), cost = buildCost();
+  $('#undo-build').disabled = !edits.length;
+  $$('[data-head]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.head === g.head)));
+  for (const key of ['height','reach','stride']) $('#'+key+'-slider').value = Math.round(g[key]*100);
+  $('#reach-slider').disabled = !g.arms;
+  $$('[data-feature]').forEach(b => b.setAttribute('aria-pressed',String(g[b.dataset.feature]===+b.dataset.i)));
   $('#budget-value').textContent = limit - cost;
   $('.budget').classList.toggle('low', limit - cost < 15);
   $$('.trait-btn').forEach((b) => {
@@ -559,20 +1102,28 @@ function updateCreator() {
   const stats = getStats();
   $('#stats').innerHTML = Object.entries(stats).map(([k, v]) =>
     `<div class="stat"><span>${k.toUpperCase()}</span><div><i style="width:${Math.min(v, 12) / 12 * 100}%"></i></div><b>${v}</b></div>`).join('');
-  $('#anatomy-note').textContent = `${BIOLOGY.diet[g.diet]} ${BIOLOGY.body[g.body]} ${BIOLOGY.mouth[g.mouth]} ${BIOLOGY.legs[g.legs]}`;
+  const page = $('[data-page][aria-pressed="true"]').dataset.page;
+  $('#anatomy-note').textContent = {
+    shape: BIOLOGY.body[g.body] + ' Tap a part or drag it onto the stage.',
+    face: BIOLOGY.mouth[g.mouth] + ' ' + BIOLOGY.diet[g.diet],
+    move: BIOLOGY.legs[g.legs] + ' Try Walk to see the gait.',
+    paint: 'Choose a color and a coat. Both travel with you into the wild.'
+  }[page];
 }
 
 function openCreator(mode) {
+  edits.length = 0;
+  sliderStart = null;
+  resetView();
+  previewMotion('');
   state.creatorMode = mode;
   const evolve = mode === 'evolve';
-  $('#creator-eyebrow').textContent = evolve ? `EVOLUTION ${state.tier} · RESHAPE` : 'THE BIRTH POOL';
-  $('#creator-heading').textContent = evolve ? `Reshape ${state.name}` : 'Build your first Oddkin';
-  $('#creator-sub').textContent = evolve
-    ? `You now have ${geneLimit()} genes to spend. Changes carry into the wild.`
-    : 'Every trait changes how you survive. Evolving later earns more genes to reshape with.';
+  $('#creator-heading').textContent = evolve ? 'Reshape' : 'Birth Pool';
+  $('[data-page="shape"]').click();
+  if (!pv.iconsReady) { partIcons(); pv.iconsReady=true; }
   $('#back-planets').classList.toggle('hidden', evolve);
   $('#creature-name').disabled = evolve;
-  $('#begin-game').innerHTML = evolve ? 'RETURN TO THE WILD <b>→</b>' : 'HATCH <b>→</b>';
+  $('#begin-game').innerHTML = evolve ? 'RETURN <b>→</b>' : 'HATCH <b>→</b>';
   if (!evolve) { state.tier = 0; state.adapt = freshAdapt(); }
   updateCreator();
   refreshPreview3D();
@@ -616,6 +1167,28 @@ function initPreview3D() {
   const platform = mesh(new THREE.CylinderGeometry(2.25, 2.5, 0.28, 48), mat(0x254d44, 0.72));
   platform.position.y = -0.15;
   pv.scene.add(platform);
+  const deck = mesh(new THREE.CylinderGeometry(2.21,2.24,.06,64),mat(0x94b89a));
+  deck.position.y = -.015;
+  pv.scene.add(deck);
+  const shade = new Uint8Array(64*64*4);
+  for (let i=0;i<64*64;i++) {
+    const r=Math.hypot(i%64-31.5,Math.floor(i/64)-31.5)/32;
+    shade.set([10,30,26,Math.round(208*Math.max(0,1-r*r)**3)],4*i);
+  }
+  const penumbra=new THREE.DataTexture(shade,64,64);
+  penumbra.magFilter=THREE.LinearFilter;
+  penumbra.needsUpdate=true;
+  pv.contact=new THREE.Mesh(new THREE.PlaneGeometry(1,1),
+    new THREE.MeshBasicMaterial({map:penumbra,transparent:true,depthWrite:false}));
+  pv.contact.rotation.x=-Math.PI/2;
+  pv.contact.position.y=.022;
+  pv.scene.add(pv.contact);
+  for (const radius of [1.91,2.13]) {
+    const trim = mesh(new THREE.TorusGeometry(radius,.022,6,72),mat(0xf8df99));
+    trim.rotation.x = Math.PI/2;
+    trim.position.y = .02;
+    pv.scene.add(trim);
+  }
   refreshPreview3D();
 
   const hitsFace = () => pvRay.intersectObject(pv.creature, true).some((h) => h.object.userData.editPart === 'face');
@@ -624,10 +1197,10 @@ function initPreview3D() {
     pvPointer.set((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height * 2 - 1));
     pvRay.setFromCamera(pvPointer, pv.camera);
   };
-  const endDrag = () => { pv.drag = false; pv.mode = 'rotate'; delete preview.dataset.mode; preview.classList.remove('dragging'); };
+  const endDrag = () => { pv.faceEdited = false; pv.drag = false; pv.mode = 'rotate'; delete preview.dataset.mode; preview.classList.remove('dragging'); };
   preview.addEventListener('pointerdown', (e) => {
     setPointer(e);
-    pv.mode = hitsFace() ? 'face' : 'rotate';
+    pv.mode = pv.sculpt ? 'sculpt' : hitsFace() ? 'face' : 'rotate';
     pv.drag = true;
     pv.last = { x: e.clientX, y: e.clientY };
     preview.dataset.mode = pv.mode;
@@ -637,7 +1210,14 @@ function initPreview3D() {
   preview.addEventListener('pointermove', (e) => {
     if (!pv.drag) { setPointer(e); preview.dataset.hover = hitsFace() ? 'face' : 'body'; return; }
     const dx = e.clientX - pv.last.x, dy = e.clientY - pv.last.y;
-    if (pv.mode === 'face') {
+    if (pv.mode === 'sculpt') {
+      if (!pv.faceEdited) { rememberBuild(); pv.faceEdited=true; }
+      const g = state.genome;
+      g.width = clamp(g.width + dx*.005,.7,1.45);
+      g.height = clamp(g.height - dy*.005,.8,1.35);
+      genomeChanged();
+    } else if (pv.mode === 'face') {
+      if (!pv.faceEdited) { rememberBuild(); pv.faceEdited = true; }
       // Rotate screen drag into the creature's local frame so the face follows the pointer from any angle.
       const facingCamera = Math.cos(pv.yaw) < 0 ? 1 : -1;
       state.genome.faceX = clamp(state.genome.faceX - dx * 0.55 * facingCamera, -30, 30);
@@ -660,13 +1240,31 @@ function initPreview3D() {
   }, { passive: false });
   preview.addEventListener('dblclick', () => { pv.yaw = PREVIEW_DEFAULT.yaw; pv.pitch = PREVIEW_DEFAULT.pitch; pv.zoomTarget = PREVIEW_DEFAULT.zoom; });
 }
+function previewMotion(action) {
+  pv.action=action;
+  $('#motion-preview').value=action;
+  $('#walk-test').setAttribute('aria-pressed',String(!!action));
+  $('#walk-test').textContent=action?'Stop':'Walk';
+  if (!pv.creature) return;
+  pv.creature.userData.clip=null;
+  if (durations[action]) playClip(pv.creature,action);
+  if (pv.egg) pv.scene.remove(pv.egg);
+  pv.egg=null;
+  if (action==='lay') {
+    pv.egg=makeEgg(state.genome);
+    pv.egg.visible=false;
+    pv.scene.add(pv.egg);
+  }
+}
 function refreshPreview3D() {
   if (!pv.scene) return;
   if (pv.creature) pv.scene.remove(pv.creature);
   const s = 1.15 * (state.creatorMode === 'evolve' ? 1 + state.tier * 0.03 : 1);
   pv.creature = makeCreature(state.genome, { scale: s, mut: mutationsFromAdapt(state.adapt) });
   pv.creature.position.y = 0.05;
+  pv.creature.userData.preview=true;
   pv.scene.add(pv.creature);
+  previewMotion(pv.action || "");
 }
 function renderPreview(time) {
   if (!pv.renderer || state.screen !== 'creator') return;
@@ -679,11 +1277,24 @@ function renderPreview(time) {
   pv.zoom = lerp(pv.zoom, pv.zoomTarget, 0.16);
   if (pv.creature) {
     pv.creature.rotation.y = pv.yaw + (pv.drag ? 0 : Math.sin(time * 0.35) * 0.08);
-    pv.creature.rotation.x = pv.pitch;
-    animateCreature(pv.creature, time, 0);
+    // Orbit the camera instead of tipping the feet through the pedestal.
+    const bob=pv.creature.userData.torso.position.y-pv.creature.userData.lift;
+    pv.contact.rotation.z=pv.creature.rotation.y;
+    pv.contact.scale.set(Math.min(4.3,2.2+state.genome.width),Math.min(4.3,2+state.genome.spine),1);
+    pv.contact.material.opacity=clamp(.86-bob-(pv.creature.userData.air||0)*.45,.23,.92);
+    const u=pv.creature.userData;
+    if (durations[pv.action] && (!u.clip || u.clip.elapsed>durations[pv.action]+.55)) playClip(pv.creature,pv.action);
+    animateCreature(pv.creature,time,pv.action==='run'?1.7:pv.action==='walk'?1:0);
+    if (pv.egg) {
+      pv.egg.visible=(u.clip?.elapsed||0)>durations.lay*.6;
+      pv.egg.position.set(1.28,.49,.5);
+    }
   }
-  pv.camera.position.set(0, 2.1, pv.zoom);
-  pv.camera.lookAt(0, 1.35, 0);
+  const mid = (pv.action==="jump" ? 2.32 : 1.6) + (state.genome.height-1)*1.15 + (state.genome.head ? .28 : 0) + state.tier*.08 + (state.genome.stride-1)*.55 + state.adapt.fleet*.07;
+  const distance=pv.zoom*Math.max(mid*.65,1.12*h/w)*(pv.action==="jump"?1.12:1);
+  const elevation=clamp(.1+pv.pitch,.05,.55);
+  pv.camera.position.set(0,mid+distance*Math.sin(elevation),distance*Math.cos(elevation));
+  pv.camera.lookAt(0, mid, 0);
   pv.renderer.render(pv.scene, pv.camera);
 }
 /** Snapshot of the creature for the HUD badge. */
@@ -785,6 +1396,7 @@ const particles = (() => {
 })();
 
 function clearWorld() {
+  brood=null; knockout=null; motion.lunge=motion.attackCd=0;
   worldRoot.traverse((o) => {
     if (o.userData.dispose) { o.dispose?.(); if (o.userData.ownGeometry) o.geometry.dispose(); if (o.userData.ownMaterial) o.material.dispose(); }
   });
@@ -830,6 +1442,118 @@ function addTree(sc, p, rnd, x, z) {
     }
   }
   if (s > 0.9) obstacles.push({ x, z, r: (p.tree === 'cactus' ? 0.6 : 1.1) * s });
+}
+
+// One looping noise source, shaped by the same gusts that move the meadow.
+function startWind() {
+  if (audio.muted) return;
+  try {
+    const ctx = audio.ctx ||= new (window.AudioContext || window.webkitAudioContext)();
+    ctx.resume().catch(() => {});
+    if (audio.wind) return;
+    const noise = ctx.createBuffer(1, ctx.sampleRate * 4, ctx.sampleRate);
+    const samples = noise.getChannelData(0);
+    for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
+    const source = ctx.createBufferSource(), filter = ctx.createBiquadFilter(), gain = ctx.createGain();
+    source.buffer = noise;
+    source.loop = true;
+    filter.type = 'bandpass';
+    filter.Q.value = 0.65;
+    gain.gain.value = 0;
+    source.connect(filter).connect(gain).connect(ctx.destination);
+    source.start();
+    audio.wind = { filter, gain };
+  } catch { /* World stays playable without Web Audio. */ }
+}
+function quietWind() {
+  if (audio.wind) audio.wind.gain.gain.setTargetAtTime(0, audio.ctx.currentTime, .04);
+}
+document.addEventListener('visibilitychange', quietWind);
+
+let animateHabitat;
+function createHabitat(root, p, pools, grass) {
+  const rnd = seeded(173 + state.planet);
+  const desert = p.tree === 'cactus';
+  const ridge = new Scatter();
+  for (let i = 0; i < 64; i++) {
+    const a = i * TAU / 64, r = 116 + rnd() * 24;
+    ridge.add('ridge', geo('ridge', () => new THREE.DodecahedronGeometry(1)),
+      mat(0xffffff, 1, 0, { flat:true }),
+      tm(Math.cos(a)*r, -7, Math.sin(a)*r, .2, a, rnd()*.4, 18 + rnd()*14,
+        14 + rnd()*(p.lava ? 46 : desert ? 17 : 29), 18), i%3 ? p.rock : p.ground, false);
+  }
+  ridge.build(root);
+
+  // Keep a copy of each blade's resting pose to shear only its tip.
+  const rest = grass.instanceMatrix.array.slice();
+  grass.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  const motes = new THREE.InstancedMesh(geo('mote', () => new THREE.OctahedronGeometry(1)),
+    new THREE.MeshBasicMaterial({color:p.lava ? 0xffaa46 : desert ? 0xffdfa3 : p.glow ? p.accent : 0xfff6ac,
+      transparent:true, opacity:.8, depthWrite:false}), 140);
+  motes.userData.dispose = motes.userData.ownMaterial = true;
+  motes.frustumCulled = false;
+  const seeds = Array.from({length:motes.count}, () => [rnd()*40, rnd()*40, rnd(), rnd()*TAU]);
+  root.add(motes);
+  const rings = [];
+  if (!p.lava) for (const [x,z,r] of pools) {
+    for (let i=0; i<4; i++) {
+      const ring = new THREE.Mesh(geo('ripple', () => new THREE.RingGeometry(.975,1,48)),
+        new THREE.MeshBasicMaterial({color:0xe3ffff, transparent:true, depthWrite:false}));
+      ring.userData.dispose = ring.userData.ownMaterial = true;
+      ring.rotation.x = -Math.PI/2;
+      ring.position.set(x + Math.cos(i*3)*r*.3, terrainHeight(x,z)+.2, z + Math.sin(i*3)*r*.3);
+      root.add(ring);
+      rings.push(ring);
+    }
+  }
+  let t = 0, nextCall = 3, nextWind = 0;
+  const matrix = new THREE.Matrix4();
+  return dt => {
+    const playing = state.screen === 'play' && !state.paused && !document.hidden;
+    const audible = playing && !audio.muted && audio.wind;
+    if (!audible && nextWind) { quietWind(); nextWind = 0; }
+    if (state.paused || document.hidden) return;
+    t += dt;
+    const gust = .5 + .3*Math.sin(t*.61) + .2*Math.cos(t*1.17);
+    if (audible && t >= nextWind) {
+      const now = audio.ctx.currentTime;
+      audible.filter.frequency.setTargetAtTime((p.lava ? 125 : desert ? 620 : p.glow ? 340 : 460) * (.7+gust),now,.18);
+      audible.gain.gain.setTargetAtTime(.028 + gust*.046,now,.18);
+      nextWind = t + .12;
+      if (t >= nextCall && !p.lava) {
+        const night = sky.day < .25;
+        const f = (night ? 3200 : p.glow ? 900 : 1850) * (.85 + rnd()*.3);
+        tone(f,.13,'sine',.012,0,night ? 120 : 600);
+        tone(f*1.18,.18,'sine',.009,.19,-350);
+        nextCall = t + (desert ? 12 : 5) + rnd()*7;
+      }
+    }
+    const m = grass.instanceMatrix.array;
+    for (let j=0; j<rest.length; j+=16) {
+      const bend = (.09+.22*gust)*Math.sin(t*2.3-rest[j+12]*.45+rest[j+14]*.22)*rest[j+5];
+      m[j+4] = rest[j+4]+bend;
+      m[j+12] = rest[j+12]+bend*.5;
+    }
+    grass.instanceMatrix.needsUpdate = true;
+    rings.forEach((ring,i) => {
+      const phase = (t*.29+i*.25)%1;
+      ring.scale.setScalar(.15+phase*2.5);
+      ring.material.opacity = .45*Math.sin(Math.PI*phase);
+    });
+    const px = playing ? state.player.x : 0, pz = playing ? state.player.z : 0;
+    for (let i=0;i<seeds.length;i++) {
+      const [u,v,s,a] = seeds[i];
+      const x = px + THREE.MathUtils.euclideanModulo(u+t*(desert ? 3 : .55)+Math.sin(a+t)-px,40)-20;
+      const z = pz + THREE.MathUtils.euclideanModulo(v+Math.cos(a+t*.7)-pz,40)-20;
+      const life = (s+t*(p.lava ? .24 : .1))%1;
+      const y = terrainHeight(x,z)+.24+(desert ? .7*s : p.lava ? life*5 : s*3+.22*Math.sin(t+a));
+      const fade = clamp((19-Math.hypot(x-px,z-pz))/5,0,1);
+      const size = fade*Math.sin(Math.PI*life)*(p.glow || p.lava ? .06 : desert ? .022 : .05-.025*sky.day);
+      matrix.makeScale(size*(desert ? 4 : 1),size,size).setPosition(x,y,z);
+      motes.setMatrixAt(i,matrix);
+    }
+    motes.instanceMatrix.needsUpdate = true;
+  };
 }
 
 function buildWorld(play = true) {
@@ -942,6 +1666,7 @@ function buildWorld(play = true) {
       tm(x, y + 0.5 * s, z, rnd(), rnd(), 0, s, s * 0.7, s), pick(rnd, p.flowers), false);
   }
   sc.build(worldRoot);
+  animateHabitat = createHabitat(worldRoot, p, pools, worldRoot.children.find(o => o.geometry === geoCache.get('grass')));
 
   if (play) spawnGameplay();
   else {
@@ -1090,6 +1815,7 @@ function startGame() {
 }
 
 function enterPlay() {
+  startWind();
   state.paused = false;
   capturePortrait();
   motion.yaw = Math.PI;
@@ -1168,6 +1894,7 @@ function renderJournal() {
 // Evolution
 // ---------------------------------------------------------------------
 function openEvolution() {
+  if (knockout || ['jump','lay','drink'].includes(playerMesh?.userData.clip?.name)) return;
   if (state.bones < state.boneGoal || state.screen !== 'play' || state.paused) return;
   endCall(false);
   state.paused = true;
@@ -1252,7 +1979,10 @@ const isItem = (e) => (e.type === 'bone' || e.type === 'food') && !e.taken;
 
 function interact(action) {
   if (state.screen !== 'play' || state.paused) return;
-  if (action === 'collect') collect();
+  if (knockout || ['jump','lay','drink'].includes(playerMesh.userData.clip?.name)) return;
+  if (action==='jump' && !call.active) playClip(playerMesh,'jump');
+  else if (action==='context' && !call.active) nestOrDrink();
+  else if (action === 'collect') collect();
   else if (action === 'friend') call.active ? callPress() : startCall();
   else if (action === 'attack') attack();
 }
@@ -1275,6 +2005,8 @@ function collect() {
   const gain = d === 1 || (state.adapt.gut >= 2 && !((d === 0 && t.kind === 'plant') || (d === 2 && t.kind === 'meat'))) ? 24 : t.kind === 'meat' ? 36 : 30;
   state.hunger = Math.min(100, state.hunger + gain);
   state.health = Math.min(maxHealth(), state.health + 8);
+  playerMesh.rotation.y=Math.atan2(state.player.x-t.x,state.player.z-t.z);
+  playClip(playerMesh,'eat',t.kind);
   sfx.eat();
   particles.burst(t.x, t.mesh.position.y, t.z, t.kind === 'plant' ? 0x9be36b : 0xff9a7a, 10, 2, 2);
   toast(t.kind === 'plant' ? `Fruit! +${gain} hunger` : `Protein! +${gain} hunger`);
@@ -1292,6 +2024,8 @@ function attack() {
   motion.attackCd = 0.5;
   motion.lunge = 1;
   const t = nearest(isWild, 3.4 + playerScale());
+  if (t) playerMesh.rotation.y=Math.atan2(state.player.x-t.x,state.player.z-t.z);
+  playClip(playerMesh,'bite');
   sfx.bite();
   if (!t) return;
   const dmg = getStats().attack + Math.floor(Math.random() * 3);
@@ -1301,7 +2035,7 @@ function attack() {
 function damageCreature(t, dmg, byPlayer) {
   t.hp -= dmg;
   t.provoked = 12;
-  t.pop = 1;
+  playClip(t.mesh,'hurt');
   particles.burst(t.x, t.mesh.position.y + 1.5 * t.sp.size, t.z, 0xffffff, 8, 3, 2);
   // Herd reacts: fighters rally, prey scatter.
   for (const o of state.entities) {
@@ -1309,7 +2043,8 @@ function damageCreature(t, dmg, byPlayer) {
   }
   if (t.hp > 0) return;
   t.dead = true;
-  t.dying = 0.45;
+  t.dying = durations.fall;
+  playClip(t.mesh,'fall');
   state.stats.defeats++;
   spawnItem('food', t.x, t.z, 'meat');
   awardBone(`${t.sp.name} defeated. DNA gained.`);
@@ -1344,6 +2079,7 @@ function inZone() {
 function callPress() {
   if (!call.active) return;
   if (inZone()) {
+    playClip(playerMesh,'call');
     sfx.beat(call.hits);
     call.hits++;
     call.flash = 1; call.flashColor = '#d5f164';
@@ -1424,6 +2160,8 @@ addEventListener('keydown', (e) => {
   keys[e.code] = true;
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
   if (e.repeat) return;
+  if (e.code === 'KeyJ') interact('jump');
+  if (e.code === 'KeyR') interact('context');
   if (e.code === 'KeyE') interact('collect');
   if (e.code === 'KeyF') interact('friend');
   if (e.code === 'Space') interact('attack');
@@ -1493,6 +2231,8 @@ $$('.touch-actions button').forEach((b) => b.addEventListener('pointerdown', (e)
 
 function toggleMute() {
   audio.muted = !audio.muted;
+  if (audio.muted) quietWind();
+  else if (state.screen === 'play') startWind();
   try { localStorage.setItem('oddkin-muted', audio.muted ? '1' : '0'); } catch { /* ignore */ }
   updateMuteButton();
 }
@@ -1506,6 +2246,7 @@ function updateMuteButton() {
 // Save / load
 // ---------------------------------------------------------------------
 function save() {
+  if (knockout) return;
   if (state.screen !== 'play' && state.creatorMode !== 'evolve') return;
   try {
     localStorage.setItem(SAVE_KEY, JSON.stringify({
@@ -1540,6 +2281,9 @@ function toast(text, tone = '') {
   toast.t = setTimeout(() => el.classList.remove('show'), 2600);
 }
 function updateHud() {
+  const action=contextAction();
+  $('#context-btn').hidden=!action;
+  $('#context-btn span').textContent=action==='lay'?'Lay egg':'Drink';
   const mh = maxHealth();
   $('#hud-name').textContent = state.name.toUpperCase();
   $('#hud-diet').textContent = TRAITS.diet[state.genome.diet][0].toUpperCase();
@@ -1638,14 +2382,25 @@ function collides(x, z, r = 0.5) { return obstacles.some((o) => Math.hypot(x - o
 
 let hudTimer = 0, hurtTimer = 0, hazardToast = 0, saveTimer = 0, respawnTimer = 0;
 function hurtPlayer(amount, message) {
+  if (knockout) return;
+  if (!playerMesh.userData.clip && amount>1) playClip(playerMesh,'hurt');
   const dmg = Math.max(1, amount * Math.pow(0.75, state.adapt.thorn));
   state.health = Math.max(0, state.health - dmg);
   $('#vignette').classList.add('hurt');
   clearTimeout(hurtTimer);
   hurtTimer = setTimeout(() => $('#vignette').classList.remove('hurt'), 220);
-  if (state.health <= 0) faint(message);
+  if (state.health <= 0) {
+    knockout={message,remaining:durations.fall};
+    playClip(playerMesh,'fall');
+    endCall();
+    clearInput();
+  }
 }
 function faint(message) {
+  knockout=null;
+  playerMesh.userData.clip=null;
+  playerMesh.position.set(0,terrainHeight(0,0),0);
+  animateCreature(playerMesh,playerMesh.userData.lastTime,0);
   const lost = Math.floor(state.bones / 2);
   state.bones -= lost;
   state.health = maxHealth() * 0.6;
@@ -1690,7 +2445,9 @@ function updateSky(dt) {
 }
 
 function updatePlayer(dt, time) {
-  const inCall = call.active;
+  const resting=['lay','drink'].includes(playerMesh.userData.clip?.name);
+  if (resting) motion.velocity.set(0,0,0);
+  const inCall = call.active || resting;
   const side = inCall ? 0 : (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + touch.x;
   const forward = inCall ? 0 : (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) + touch.y;
   const input = Math.min(1, Math.hypot(side, forward));
@@ -1713,12 +2470,11 @@ function updatePlayer(dt, time) {
   if (speed > 0.2) {
     const target = Math.atan2(-motion.velocity.x, -motion.velocity.z);
     playerMesh.rotation.y += angleDelta(playerMesh.rotation.y, target) * (1 - Math.exp(-13 * dt));
-  } else if (inCall && call.target) {
+  } else if (call.active && call.target) {
     const target = Math.atan2(-(call.target.x - state.player.x), -(call.target.z - state.player.z));
     playerMesh.rotation.y += angleDelta(playerMesh.rotation.y, target) * (1 - Math.exp(-8 * dt));
   }
-  const stride = Math.min(1.2, speed / 5.4);
-  animateCreature(playerMesh, time, stride);
+  const stride = Math.min(sprinting?1.7:1, speed / 5.4);
   motion.lunge = Math.max(0, motion.lunge - dt * 4);
   motion.attackCd = Math.max(0, motion.attackCd - dt);
   const lunge = Math.sin(motion.lunge * Math.PI) * 0.6;
@@ -1727,6 +2483,8 @@ function updatePlayer(dt, time) {
     terrainHeight(state.player.x, state.player.z),
     state.player.z - Math.cos(playerMesh.rotation.y) * lunge
   );
+
+  animateCreature(playerMesh, time, stride, 0, true);
 
   // Hunger, hazards, healing
   const p = PLANETS[state.planet];
@@ -1738,7 +2496,7 @@ function updatePlayer(dt, time) {
   else if (state.hunger > 60) state.health = Math.min(maxHealth(), state.health + dt * 0.6);
   hazardToast -= dt;
   for (const h of hazards) {
-    if (dist(state.player.x, state.player.z, h.x, h.z) < h.r) {
+    if (playerMesh.userData.air<.12 && dist(state.player.x, state.player.z, h.x, h.z) < h.r) {
       hurtPlayer(dt * 16, 'The lava was too much.');
       if (Math.random() < dt * 20) particles.burst(state.player.x, playerMesh.position.y + 0.3, state.player.z, 0xffa240, 2, 1.5, 2);
       if (hazardToast <= 0) { toast('Too hot! Get out of the lava!', 'bad'); hazardToast = 2.5; }
@@ -1766,7 +2524,8 @@ function updateCreatures(dt, time, ctx) {
     if (e.dead) {
       if (e.dying > 0) {
         e.dying -= dt;
-        e.mesh.scale.setScalar(Math.max(0.01, e.sp.size * (e.dying / 0.45)));
+        animateCreature(e.mesh,time,0,e.offset,true);
+        e.mesh.scale.setScalar(e.sp.size*Math.max(.01,smoothstep(e.dying,0,.42)));
         if (e.dying <= 0) { e.mesh.visible = false; worldRoot.remove(e.mesh); }
       }
       continue;
@@ -1794,6 +2553,7 @@ function updateCreatures(dt, time, ctx) {
         if (fd < 2.2 + foe.sp.size && e.cd <= 0) {
           e.cd = 1.1;
           e.pop = 1;
+          playClip(e.mesh,"bite");
           damageCreature(foe, 2 + state.adapt.fang * 2 + Math.round(sp.attack * 0.3), false);
         }
       } else {
@@ -1830,7 +2590,7 @@ function updateCreatures(dt, time, ctx) {
         speed = d > 1.8 + sp.size ? sp.speed * (1 + state.tier * 0.06) * (night ? 1.1 : 1) : 0;
         if (d < 2.3 + sp.size * 0.8 && e.cd <= 0) {
           e.cd = 1.25;
-          e.pop = 1;
+          playClip(e.mesh,"bite");
           sfx.hurt();
           hurtPlayer(sp.attack * (1 + state.tier * 0.12), `${sp.name} knocked you out!`);
           particles.burst(px, playerMesh.position.y + 1.4, pz, 0xff7058, 8, 3, 2);
@@ -1862,7 +2622,7 @@ function updateCreatures(dt, time, ctx) {
     // Model faces -Z, movement angle is measured from +Z.
     e.mesh.rotation.y = e.angle + Math.PI;
     e.mesh.scale.setScalar(sp.size * (1 + e.pop * 0.12));
-    animateCreature(e.mesh, time, e.stride, e.offset);
+    animateCreature(e.mesh, time, e.stride, e.offset, true);
 
     if (!e.ally && d < nearD) { nearD = d; near = e; }
   }
@@ -1906,8 +2666,16 @@ function respawn(dt) {
 
 function update(dt, time) {
   if (state.screen !== 'play' || state.paused || !playerMesh) return;
+  if (knockout) {
+    animateCreature(playerMesh,time,0);
+    knockout.remaining-=dt;
+    if (knockout.remaining<=0) faint(knockout.message);
+    return;
+  }
   state.stats.time += dt;
   const ctx = updatePlayer(dt, time);
+  if (knockout) return;
+  updateBrood(dt,time);
   updateCreatures(dt, time, ctx);
   updateDiscovery();
   respawn(dt);
@@ -1930,6 +2698,7 @@ function animate(now) {
   lastTime = now;
   const time = now / 1000;
   updateSky(dt);
+  animateHabitat?.(dt);
   update(dt, time);
   particles.update(dt);
   if (nestRing) nestRing.rotation.z += dt * 0.1;
@@ -1945,8 +2714,13 @@ function animate(now) {
     camera.lookAt(focus.add(motion.velocity.clone().multiplyScalar(0.22)));
   } else {
     if (playerMesh && state.screen === 'planet') animateCreature(playerMesh, time, 0);
+    if (state.screen === 'creator') {
+      camera.position.set(0,3.6,9);
+      camera.lookAt(0,3.3,-8);
+    } else {
     camera.position.set(Math.sin(time * 0.08) * 18, 10, Math.cos(time * 0.08) * 18);
     camera.lookAt(0, 1.5, 0);
+    }
   }
   renderer.render(scene, camera);
   renderPreview(time);

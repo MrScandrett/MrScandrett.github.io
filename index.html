@@ -838,13 +838,13 @@
     </div>
 
     <!-- Physics & Drawing Sandbox -->
-    <section data-creation-app class="phys-sandbox-section home-tab-panel" id="tabpanel-sandbox" aria-labelledby="phys-sandbox-title hometab-sandbox" role="tabpanel" tabindex="0" hidden>
+    <section data-creation-app data-creation-fit class="phys-sandbox-section home-tab-panel" id="tabpanel-sandbox" aria-labelledby="phys-sandbox-title hometab-sandbox" role="tabpanel" tabindex="0" hidden>
       <div class="section-heading">
         <p class="home-widget-eyebrow">Interactive Lab</p>
         <h2 id="phys-sandbox-title">Physics &amp; Drawing Board</h2>
         <p class="phys-sandbox-lede">Sketch an idea, turn it into matter, then test what happens when forces take over.</p>
       </div>
-      <div class="home-widget home-widget--phys" data-pause-offscreen>
+      <div data-creation-primary class="home-widget home-widget--phys" data-pause-offscreen>
         <div class="phys-lab-header">
           <div class="phys-tabs" role="tablist" aria-label="Sandbox mode">
             <button class="phys-tab is-active" id="ptab-draw" role="tab" aria-selected="true" aria-controls="ppanel-draw" type="button"><span aria-hidden="true">✏️</span> Design</button>
@@ -856,12 +856,12 @@
         </div>
         <div class="phys-project">
           <div class="phys-project-actions" role="group" aria-label="Board project controls">
-            <button class="ptool ptool-wide" id="sandbox-save" type="button">Save board project</button>
-            <button class="ptool ptool-wide" id="sandbox-open" type="button">Open board project</button>
+            <button class="ptool ptool-wide" id="sandbox-save" type="button">Save project</button>
+            <button class="ptool ptool-wide" id="sandbox-open" type="button">Open project</button>
             <button class="ptool ptool-wide" id="sandbox-restore" type="button" hidden>Restore previous board</button>
             <input type="file" id="sandbox-project-file" accept=".json,application/json" aria-label="Open board project file" hidden>
           </div>
-          <p id="sandbox-project-status" class="phys-project-status" role="status">A project file keeps your drawing, physics scene, Line Rider course, and powder world editable.</p>
+          <p id="sandbox-project-status" class="phys-project-status" role="status">One file saves all four modes.</p>
         </div>
 
         <!-- Draw panel -->
@@ -880,25 +880,27 @@
             </label>
             <span class="ptool-sep" aria-hidden="true"></span>
             <label class="ptool-color-wrap" title="Stroke color">
-              <input type="color" id="pdraw-color" value="#2563eb" aria-label="Stroke color">
+              <input type="color" id="pdraw-color" aria-label="Stroke color" value="#2563eb" aria-label="Stroke color">
             </label>
             <label class="ptool-color-wrap" title="Fill color">
-              <input type="color" id="pdraw-fillcolor" value="#93c5fd" aria-label="Fill color">
+              <input type="color" id="pdraw-fillcolor" aria-label="Fill color" value="#93c5fd" aria-label="Fill color">
             </label>
             <label class="ptool-size-wrap" title="Stroke size">
-              <input type="range" id="pdraw-size" min="1" max="24" value="3" aria-label="Stroke size">
+              <input type="range" id="pdraw-size" aria-label="Stroke width" min="1" max="24" value="3" aria-label="Stroke size">
             </label>
             <span class="ptool-sep" aria-hidden="true"></span>
-            <button class="ptool" id="pdraw-undo"     title="Undo (Ctrl+Z)" type="button">↩</button>
-            <button class="ptool" id="pdraw-download" title="Save as PNG"   type="button">⬇</button>
-            <button class="ptool ptool-clear" id="pdraw-clear" title="Clear canvas" type="button">🗑️</button>
+            <label class="ptool-fill-wrap" title="Align shape and ruler points to the grid"><input type="checkbox" id="pdraw-snap"> Snap</label>
+            <button class="ptool" id="pdraw-undo"     title="Undo (Ctrl+Z)" aria-label="Undo" type="button">↩</button>
+            <button class="ptool" id="pdraw-redo" title="Redo (Ctrl+Shift+Z)" aria-label="Redo" type="button">↪</button>
+            <button class="ptool" id="pdraw-download" aria-label="Download PNG" title="Save as PNG"   type="button">⬇</button>
+            <button class="ptool ptool-clear" id="pdraw-clear" aria-label="Clear drawing" title="Clear canvas" type="button">🗑️</button>
             <button class="phys-primary-action" id="pdraw-launch" type="button" disabled>Make it move <span aria-hidden="true">→</span></button>
           </div>
           <div class="phys-canvas-wrap">
             <canvas id="pdraw-canvas" class="phys-canvas" aria-label="Drawing canvas"></canvas>
             <div class="phys-canvas-coach" id="pdraw-coach" aria-hidden="true">
               <span>Draw your invention</span>
-              <small>Try a circle, box, or freehand shape</small>
+              <small>Draw a circle, then choose Make it move</small>
             </div>
           </div>
           <div class="phys-info-bar" id="pdraw-ruler-bar" hidden>

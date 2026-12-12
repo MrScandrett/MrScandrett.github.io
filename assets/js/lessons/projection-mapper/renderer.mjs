@@ -78,6 +78,7 @@ export class MapRenderer {
     const gl = canvas.getContext('webgl', { alpha: false, antialias: true, premultipliedAlpha: true, preserveDrawingBuffer: false });
     if (!gl) throw new Error('WebGL is not available in this browser.');
     this.gl = gl;
+    this.uploadedVideos = new Set();
     this.lost = false;
     canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.lost = true; });
     canvas.addEventListener('webglcontextrestored', () => { this.init(); this.lost = false; });
@@ -114,11 +115,12 @@ export class MapRenderer {
     const gl = this.gl;
     let e = this.textures.get(el);
     if (!e) { e = { tex: this.makeTexture(), rev: -1 }; this.textures.set(el, e); }
-    if (live || e.rev !== rev) {
+    if ((live && !this.uploadedVideos.has(el)) || e.rev !== rev) {
       gl.bindTexture(gl.TEXTURE_2D, e.tex);
       try {
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, el);
         e.rev = rev;
+        if (live) this.uploadedVideos.add(el);
       } catch { return this.blank; }
     }
     return e.tex;
@@ -190,6 +192,13 @@ export class MapRenderer {
   render(scene) {
     if (this.lost) return;
     const gl = this.gl, { outW, outH } = scene;
+    if (scene.blackout && !scene.back) {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.clearColor(0, 0, 0, 1);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      return;
+    }
+    this.uploadedVideos.clear();
     this.ensureFbo(outW, outH);
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo);
     gl.viewport(0, 0, outW, outH);
@@ -225,8 +234,9 @@ export class MapRenderer {
     gl.useProgram(p);
     this.attr(loc.aPos, this.fullBuf, 2);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.fboTex); gl.uniform1i(loc.uProj, 0);
+    gl.activeTexture(gl.TEXTURE1);
     const back = scene.back?.el ? this.texture(scene.back.el, scene.back.rev, false) : null;
-    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, back || this.blank); gl.uniform1i(loc.uBack, 1);
+    gl.bindTexture(gl.TEXTURE_2D, back || this.blank); gl.uniform1i(loc.uBack, 1);
     gl.uniform1f(loc.uHasBack, back ? 1 : 0);
     gl.uniform1f(loc.uAmbient, scene.ambient ?? 0.3);
     gl.drawArrays(gl.TRIANGLES, 0, 3);

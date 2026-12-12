@@ -118,7 +118,7 @@
 
                 <!-- Center Stage Column -->
                 <div class="piv-stage-column">
-                  <div class="piv-stage-title"><span id="piv-stage-size" hidden>690 × 420</span><span class="piv-stage-tools"><button type="button" class="piv-btn" id="piv-btn-grid" aria-pressed="true">Grid</button><button type="button" class="piv-btn piv-btn--full" id="piv-btn-stage-full" aria-pressed="false" aria-label="Full screen" hidden><span aria-hidden="true">⛶</span></button></span></div>
+                  <div class="piv-stage-title"><span id="piv-stage-size" hidden>690 × 420</span><span class="piv-stage-tools"><button type="button" class="piv-btn" id="piv-btn-trail" aria-pressed="false" title="Trace the selected joint or hip across nearby frames">Motion trail</button><button type="button" class="piv-btn" id="piv-btn-grid" aria-pressed="true">Grid</button><button type="button" class="piv-btn piv-btn--full" id="piv-btn-stage-full" aria-pressed="false" aria-label="Full screen" hidden><span aria-hidden="true">⛶</span></button></span></div>
                   <div class="piv-canvas-wrap">
                     <canvas id="piv-stage-canvas" class="piv-canvas" tabindex="0" aria-describedby="piv-stage-help" width="690" height="420" aria-label="Stick figure animation stage. Drag the orange hip handle to position the figure or drag red joint handles to rotate segments."></canvas>
                     <div class="piv-stage-hud">
@@ -200,8 +200,13 @@
                   <button type="button" class="piv-btn" id="piv-btn-paste-frame" title="Insert copied frame after this frame (Ctrl / ⌘ V)" disabled>Paste</button>
                   <button type="button" class="piv-btn" id="piv-btn-del-frame" aria-label="Delete current frame" title="Delete current frame">Delete</button>
                 </div>
-                <div class="piv-tween-controls" role="group" aria-label="Create in-between frames">
-                  <label for="piv-tween-count">In-betweens <input id="piv-tween-count" type="number" min="1" max="24" step="1" value="3" /></label>
+                <div class="piv-tween-controls" role="group" aria-label="Insert frames">
+                  <select id="piv-insert-mode" class="piv-select" aria-label="Frame action">
+                    <option value="blend">In-betweens</option>
+                    <option value="arc">Jump arc</option>
+                    <option value="hold">Hold pose</option>
+                  </select>
+                  <label for="piv-tween-count">Frames <input id="piv-tween-count" type="number" min="1" max="24" step="1" value="3" /></label>
                   <label for="piv-tween-easing">Spacing <select id="piv-tween-easing" class="piv-select">
                     <option value="linear">Even</option>
                     <option value="ease-in-out">Slow start &amp; end</option>
@@ -308,7 +313,8 @@
               </div>
               <div class="fl-mini-card">
                 <h3>4. Shortest-Arc Auto-Tweening</h3>
-                <p>Select the later of two keyframes, choose <strong>1–24 in-betweens</strong>, then click <strong>Create in-betweens</strong>. The studio blends each matching character's position, size, color, and joint angles. To prevent limbs from spinning the long way around (<code>350°</code> instead of <code>−10°</code>), it normalizes <code>Δθ = b − a</code> into <code>[−π, +π]</code> before blending.</p>
+                <p>Select the later of two keyframes, choose <strong>1–24 in-betweens</strong>, then click <strong>Create</strong>. The studio blends each matching character's position, size, color, and joint angles. To prevent limbs from spinning the long way around (<code>350°</code> instead of <code>−10°</code>), it normalizes <code>Δθ = b − a</code> into <code>[−π, +π]</code> before blending.</p>
+                <p>Try a jump. Move the hip sideways on frame 2, choose <strong>Jump arc</strong> and create 7 frames. Only the selected figure lifts. Click its hip and turn on <strong>Motion trail</strong> to see past positions in blue and future positions in amber. Select a wrist to trace its swing instead. To pause at the peak, select the highest frame and use <strong>Hold pose</strong> to add copies. At 12 FPS, 6 extra frames add half a second.</p>
                 <p>Use <strong>Even</strong> spacing for steady movement, <strong>Slow start</strong> to accelerate, <strong>Slow end</strong> to settle, or <strong>Slow start &amp; end</strong> for a gentle transition. More in-betweens make the action take longer at the same FPS. Figures added or removed appear or disappear at the later keyframe. Turn off <strong>Loop</strong> to watch the action once.</p>
               </div>
             </div>

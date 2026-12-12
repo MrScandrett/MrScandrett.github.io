@@ -3,13 +3,14 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>2. Microphone Polar Patterns, Stereo Miking &amp; 3:1 Rule · Technical Elements</title>
-  <meta name="description" content="Interactive microphone pickup-pattern, placement, proximity effect, stereo miking, and 3:1 comb-filtering lab for school A/V production." />
+  <title>2. Microphones &amp; Recording Techniques · Technical Elements</title>
+  <meta name="description" content="Explore microphone history, capsules, power, polar patterns, stereo placement, the 3:1 rule, specifications, arrays and wind protection." />
   <link rel="icon" type="image/svg+xml" href="../../../assets/images/favicon.svg" />
   <link rel="stylesheet" href="../../../assets/css/classroom-home.css" />
   <link rel="stylesheet" href="../../../assets/css/lessons/technical-elements.css" />
   <link rel="stylesheet" href="../../../assets/css/creation-app.css" />
   <link rel="stylesheet" href="../../../assets/css/lesson-print.css" media="print" />
+  <link rel="stylesheet" href="../../../assets/css/lessons/mic-bench.css" />
 </head>
 <body class="te-page" data-lesson="microphones">
   <a class="skip-link" href="#main-content">Skip to lesson</a>
@@ -41,10 +42,11 @@
     <section id="polar-workbench" class="te-workbench" data-creation-app data-creation-fit aria-labelledby="mp-title">
       <div class="te-wb-header">
         <div class="te-wb-title-wrap">
-          <h1 id="mp-title">2. Microphone Polar Patterns, Stereo Pairs &amp; 3:1 Rule</h1>
-          <span class="te-wb-sub">Null Aiming · Proximity Effect · Comb Filter Lab</span>
+          <h1 id="mp-title">2. Microphones &amp; Recording Techniques</h1>
+          <span class="te-wb-sub">Drag P (piano) and M (monitor hiss). The arrow points to the front of the mic.</span>
         </div>
-        <a class="te-wb-jump" href="#mp-real-mics">Read the lesson ↓</a>
+        <a class="te-wb-jump" href="#mic-bench">Mic labs ↓</a>
+        <a class="te-wb-jump" href="#mp-guide">Plot guide ↓</a>
       </div>
 
       <div class="te-wb-primary" data-creation-primary>
@@ -67,9 +69,13 @@
                 <span><i class="polar-key null"></i>Rejection null</span>
               </div>
               <div class="te-stat-grid" style="margin-top:0.4rem;">
-                <div class="te-stat" style="padding:0.4rem 0.55rem;"><span>Wanted pickup</span><strong id="voice-pickup">—</strong></div>
-                <div class="te-stat" style="padding:0.4rem 0.55rem;"><span>Monitor spill</span><strong id="monitor-spill">—</strong></div>
-                <div class="te-stat" style="padding:0.4rem 0.55rem;"><span>Signal advantage</span><strong id="signal-advantage">—</strong></div>
+                <div class="te-stat" style="padding:0.4rem 0.55rem;"><span>P · Level vs 20 cm</span><strong id="voice-pickup">—</strong></div>
+                <div class="te-stat" style="padding:0.4rem 0.55rem;"><span>M · Spill</span><strong id="monitor-spill">—</strong></div>
+                <div class="te-stat" style="padding:0.4rem 0.55rem;"><span>P over M</span><strong id="signal-advantage">—</strong></div>
+              </div>
+              <div class="mp-trial" role="group" aria-label="Predict and listen">
+                <div id="mp-question" aria-live="polite"></div>
+                <div class="te-button-row" id="mp-choices"></div>
               </div>
             </div>
 
@@ -93,7 +99,7 @@
                 <input id="monitor-angle" type="range" min="-180" max="180" value="180" />
               </div>
               <div class="te-control">
-                <label for="distance">Mic distance <output id="distance-out">20 cm</output></label>
+                <label for="distance">Performer distance <output id="distance-out">20 cm</output></label>
                 <input id="distance" type="range" min="5" max="200" value="20" />
               </div>
               <div class="te-audio-bar">
@@ -107,7 +113,7 @@
                 <button type="button" class="te-button" data-brief="musical">Musical</button>
               </div>
               <div class="te-readout" id="placement-readout" aria-live="polite" style="margin-top:0.15rem;"></div>
-              <div class="te-readout" id="brief-readout" aria-live="polite" style="margin-top:0;min-height:42px;">Pick a challenge brief above, then position the mic &amp; monitor.</div>
+              <div class="te-readout" id="brief-readout" aria-live="polite" style="margin-top:0;min-height:42px;">Choose a stage challenge above, or answer a prediction and press Hear piano to compare A and B.</div>
             </div>
           </div>
         </div>
@@ -164,10 +170,45 @@
       </div>
     </section>
 
+    <section id="mic-bench" aria-labelledby="bench-title">
+      <h2 id="bench-title">Inside the microphone</h2>
+      <nav aria-label="Microphone experiments"></nav>
+      <div class="bench-body">
+        <div class="bench-display">
+          <svg viewBox="0 0 360 214" role="img"></svg>
+          <output aria-live="polite"></output>
+        </div>
+        <div class="bench-controls"></div>
+      </div>
+      <footer>Explore further · <a href="#mp-real-mics">Real microphones</a> · <a href="#stereo-mics">Stereo pairs</a> · <a href="#tracking-techniques">Tracking</a> · <a href="https://aes.org/wp-content/uploads/2024/07/12-Microphones-that-made-history.pdf">AES history</a> · <a href="https://service.shure.com/articles/en_US/Knowledge/what-is-phantom-power">Shure on phantom power</a></footer>
+    </section>
+    <script src="../../../assets/js/lessons/mic-bench.js"></script>
+
     <div class="te-grid">
       <div class="te-stack">
         <section class="te-card" id="tracking-techniques">
           <h2>Mic a singing guitarist with two figure-eights</h2>
+          <figure class="mp-plate" data-zoomable data-lightbox-group="mic-placement">
+            <img src="../../../assets/images/lessons/microphone-polar-patterns/figure-eight-duet.svg" width="670" height="480" loading="lazy" alt="The vocal mic faces the mouth with its side toward the guitar. The guitar mic reverses those targets." />
+            <figcaption><strong>Read the side view.</strong> Each teal figure-eight shows where one mic picks up sound. Follow the dashed lines across the X. The vocal mic’s quiet side faces the guitar, and the guitar mic’s quiet side faces the singer.</figcaption>
+          </figure>
+          <div class="mp-source">Original diagram · <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a> · <a href="../../../assets/images/lessons/microphone-polar-patterns/figure-eight-duet.svg" download>Download SVG</a></div>
+          <div class="mp-field">
+            <figure data-zoomable data-lightbox-group="mic-placement">
+              <div class="mp-frame mp-player">
+                <img src="../../../assets/images/lessons/composers/francisco-tarrega.webp" width="829" height="600" loading="lazy" alt="Francisco Tárrega holding a classical guitar, with his mouth well above the neck–body joint." />
+                <span aria-hidden="true">Mouth</span><span aria-hidden="true">Neck joint</span>
+              </div>
+              <figcaption><strong>Find the targets.</strong> Locate the mouth and the neck joint on Tárrega’s portrait. Match them to the two dots above.</figcaption>
+            </figure>
+            <figure data-zoomable data-lightbox-group="mic-placement">
+              <div class="mp-frame mp-ribbon">
+                <img src="../../../assets/images/lessons/microphone-polar-patterns/royer-r121-figure-eight.jpg" width="960" height="1438" loading="lazy" alt="Royer R-121 in a shock mount. The broad grille above the Royer badge faces the camera." />
+              </div>
+              <figcaption><strong>Find the front.</strong> The grille above the Royer badge faces you. The narrow sides line up with the dashed lines above.</figcaption>
+            </figure>
+          </div>
+          <div class="mp-source">Cropped views · <a href="https://commons.wikimedia.org/wiki/File:Francisco_Tarrega.jpg">Francisco Tárrega</a> · Unknown photographer, public domain · <a href="https://commons.wikimedia.org/wiki/File:Royer_121_(201884599).jpeg">Royer R-121</a> · <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a></div>
           <ol>
             <li>Solo the vocal mic. Put the singer’s mouth in its front lobe. While they strum, tilt and reposition the mic until its side faces the guitar and the strings sound quietest.</li>
             <li>Solo the guitar mic. Start near the neck-body joint. Have the performer sing while you rotate this mic’s side null toward their mouth. Check the guitar tone again.</li>
@@ -176,6 +217,11 @@
           <p>Sound arriving from the side reaches both faces of an ideal figure-eight diaphragm equally. The pressure difference cancels at that mic. Flipping a channel’s polarity reverses everything on that channel and serves a different purpose.</p>
           <p><a href="https://www.soundonsound.com/techniques/10-biggest-recording-mistakes">Sound On Sound · Figure-eight placement</a></p>
           <h2>Mic a drum kit from the overheads down</h2>
+          <figure class="mp-plate" data-zoomable data-lightbox-group="mic-diagrams">
+            <img src="../../../assets/images/lessons/microphone-polar-patterns/overhead-distance.svg" width="700" height="420" loading="lazy" alt="Two overhead capsules at equal distances A and B from the center of the snare head." />
+            <figcaption><strong>Measure from the same point.</strong> Hold one end of a cable at the snare center. Swing the other end between the capsules. Equal distances let the direct snare sound reach both mics together.</figcaption>
+          </figure>
+          <div class="mp-source">Original diagram · <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a> · <a href="../../../assets/images/lessons/microphone-polar-patterns/overhead-distance.svg" download>Download SVG</a></div>
           <ol>
             <li><strong>Overheads.</strong> Start with a spaced pair above the kit, one toward each side. Measure from the snare center to each capsule with a cable. Match those lengths, play the groove, then sum to mono and listen for a solid snare.</li>
             <li><strong>Kick.</strong> Start just outside the front head. If there’s a port, move the mic inward toward the beater for more attack. Compare using the same kick pattern.</li>
@@ -286,7 +332,7 @@
           <ol>
             <li><strong>Use matched pairs and identical preamp gains</strong> so stereo center stays rock-solid.</li>
             <li><strong>Check mono compatibility</strong> regularly—summed X/Y or M/S remains natural while wide spaced pairs can thin out.</li>
-            <li><strong>Follow the 3:1 rule:</strong> when two open mics cover adjacent sources, keep the neighbor's mic at least <strong>3× farther</strong> than the primary mic to keep comb bleed below ~9.5 dB.</li>
+            <li><strong>Follow the 3:1 rule:</strong> when two open mics cover adjacent sources, keep the neighbor's mic at least <strong>3× farther</strong> than the primary mic so the unwanted copy is about 9.5 dB quieter or more in a free field with matched mics.</li>
           </ol>
         </section>
 
@@ -296,14 +342,30 @@
             <li>Name your chosen polar pattern and mark where its deepest rejection null sits.</li>
             <li>Predict what changes if the performer steps back from 20 cm to 40 cm (pressure, room reflections, and proximity bass).</li>
             <li>Sketch a stage wedge angle for a supercardioid vs. a cardioid vocal mic—why are their optimal monitor angles different?</li>
-            <li>Explain why keeping two vocalists 1.2 m apart when miking each at 30 cm avoids comb filtering.</li>
+            <li>Set the two mic distances to 30 and 90 cm. How much quieter is the leak? Explain why you can still see ripples in the response.</li>
           </ol>
         </section>
       </div>
 
       <aside class="te-stack">
-        <section class="te-card">
-          <h2>Core polar &amp; distance model</h2>
+        <section class="te-card" id="mp-guide">
+          <h2>How to read the polar plot</h2>
+          <figure class="mp-plate" data-zoomable data-lightbox-group="mic-diagrams">
+            <img src="../../../assets/images/lessons/microphone-polar-patterns/read-cardioid.svg" width="420" height="460" loading="lazy" alt="The red line runs right from the center to the cardioid curve at 90 degrees, about minus six decibels." />
+            <figcaption><strong>Try the side.</strong> At 90°, the cardioid curve falls between the 0 and −10 dB rings. That’s about −6 dB, or half the front signal amplitude.</figcaption>
+          </figure>
+          <div class="mp-source">Original diagram · <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a> · <a href="../../../assets/images/lessons/microphone-polar-patterns/read-cardioid.svg" download>Download SVG</a></div>
+          <p>Read outward from the mic along a source’s angle. Where the curve crosses that line tells you how sensitive the mic is in that direction. The rim is 0 dB (full sensitivity). Each ring inward loses 10 dB. The center represents −30 dB or less. A <strong>null</strong> is a direction of minimum pickup.</p>
+          <figure class="mp-plate" data-zoomable data-lightbox-group="mic-diagrams">
+            <img src="../../../assets/images/lessons/microphone-polar-patterns/null-atlas.svg" width="430" height="512" loading="lazy" alt="Front is up. Omni has no null, cardioid rejects the rear, figure-eight rejects the sides and supercardioid rejects rear diagonals." />
+            <figcaption><strong>Where would you put the monitor?</strong> Front is up. The dashed lines show the quietest directions. Compare the two rear lobes before choosing a wedge position.</figcaption>
+          </figure>
+          <div class="mp-source">Original diagram · <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a> · <a href="../../../assets/images/lessons/microphone-polar-patterns/null-atlas.svg" download>Download SVG</a></div>
+          <details><summary>What the lab models</summary>
+          <p>The dots show direction only. P includes distance relative to a performer straight ahead at 20 cm. M assumes a fixed monitor level. P over M compares those gains with equal reference levels. The model floors sensitivity at −60 dB. Real rooms reflect sound back into the mic.</p>
+          <p>Listen for the piano against the hiss. The audio illustrates tone and balance with simplified EQ and level limits. The meter cannot predict when a real PA will feed back.</p>
+          <p><strong>Shotgun:</strong> the narrow beam and side lobes vary with frequency. This sketch shows one example. Check the mic’s published curves before choosing an angle.</p>
+          </details>
           <p><strong>Cardioid:</strong> strong front pickup, 180° rear null.</p>
           <p><strong>Supercardioid:</strong> tighter forward focus with nulls at ±126°—place two floor wedges at the rear-side diagonals rather than dead center.</p>
           <p><strong>Omni:</strong> equal pickup everywhere; zero proximity bass buildup.</p>

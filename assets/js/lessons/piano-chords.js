@@ -271,7 +271,7 @@
 (function () {
   'use strict';
 
-  var volume = 0.75, activeVoices = new Set(), generation = 0, warmPromise = null, held = new Set();
+  var activeVoices = new Set(), generation = 0, warmPromise = null, held = new Set();
   /* AudioKit keeps at most 48 voices (20 on iPhone/iPad) and steals the oldest past that. Players
      here schedule a whole exercise or piece at once, so a long one used to steal its own opening
      notes before they sounded. Notes further ahead than this wait in a timer instead. */
@@ -288,7 +288,6 @@
   }
 
   function setVolume(v) {
-    volume = v;
     if (window.AudioKit) window.AudioKit.setVolume(v);
   }
   function stop() {
@@ -323,7 +322,7 @@
       if (token !== generation) return;
     }
     var duration = opts.duration || 2.4;
-    var vel = Math.max(0.1, Math.min(1, ((opts.gain != null ? opts.gain : 0.28) / 0.35) * volume));
+    var vel = Math.max(0.1, Math.min(1, (opts.gain != null ? opts.gain : 0.28) / 0.35));
     var voice = window.AudioKit.note({
       instrument: inst,
       hz: freq,
@@ -1272,7 +1271,15 @@ document.addEventListener('DOMContentLoaded', function () {
   var pcVolumeIn = document.getElementById('pcVolume');
   var pcSizeSel = document.getElementById('pcSize');
   if (pcStopBtn) pcStopBtn.addEventListener('click', function () { studioStop(); });
-  if (pcVolumeIn) pcVolumeIn.addEventListener('input', function () { if (window.PianoAudio) window.PianoAudio.setVolume(Number(pcVolumeIn.value) / 100); });
+  if (pcVolumeIn) {
+    // Apply the slider once at the shared output, including the first tune.
+    function syncVolume() {
+      pcVolumeIn.setAttribute('aria-valuetext', pcVolumeIn.value + '%');
+      window.PianoAudio.setVolume(Number(pcVolumeIn.value) / 100);
+    }
+    syncVolume();
+    pcVolumeIn.addEventListener('input', syncVolume);
+  }
   if (pcSizeSel) pcSizeSel.addEventListener('change', function () { document.body.classList.toggle('pc-large', pcSizeSel.value === 'large'); });
   document.addEventListener('visibilitychange', function () { if (document.hidden) studioStop(); });
   window.addEventListener('pagehide', function () { studioStop(); });

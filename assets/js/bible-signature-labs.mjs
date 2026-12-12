@@ -305,10 +305,7 @@ function reference([book, chapter, start, end]) {
   return `${book} ${chapter}:${start}${end === start ? '' : '–' + end}`;
 }
 
-function readPassage(target, verses, version = 'bsb') {
-  const [book, chapter, start, end] = verses;
-  const slug = book.toLowerCase().replaceAll(' ', '-');
-  const key = version + '/' + slug;
+function loadBook(key) {
   if (!scriptureCache.has(key)) {
     scriptureCache.set(key, fetch(new URL(`../data/bible/${key}.json`, import.meta.url)).then((response) => {
       if (!response.ok) throw new Error('Scripture could not be loaded.');
@@ -318,9 +315,17 @@ function readPassage(target, verses, version = 'bsb') {
       throw error;
     }));
   }
+  return scriptureCache.get(key);
+}
+
+function readPassage(target, verses, version = 'bsb') {
+  const [book, chapter, start, end] = verses;
+  const slug = book.toLowerCase().replaceAll(' ', '-');
+  const key = version + '/' + slug;
+  const pendingBook = loadBook(key);
   target.setAttribute('aria-busy', 'true');
   target.replaceChildren(element('p', '', 'Loading passage…'));
-  scriptureCache.get(key).then((bookText) => {
+  pendingBook.then((bookText) => {
     const lines = bookText[chapter - 1].slice(start - 1, end);
     if (lines.length !== end - start + 1) throw new Error('Scripture could not be loaded.');
     target.replaceChildren(...lines.map((line, i) => {
@@ -569,7 +574,80 @@ const GENESIS_SECTIONS = [
   ['Jacob', 'line', [37, 2], [50, 26], ['Genesis', 37, 2, 2], 'Joseph sold into Egypt, Judah and Tamar, Joseph’s rise, and the family’s move to Egypt.', 'Named for Jacob, the story follows Joseph and his brothers. Genesis ends in Egypt, where Exodus begins.']
 ];
 
+async function genesisPairs() {
+  const pairs = [
+    ['Creation & flood', 'Which instructions does God repeat after the flood?',
+      [1, 28, 'Be fruitful and multiply'], [9, 1, 'Be fruitful and multiply'],
+      'Both blessings call people to fill the earth. Read Genesis 9:2–3. What has changed between people and animals?'],
+    ['Eden', 'Who makes the first coverings? Who makes the next ones?',
+      [3, 7, 'made coverings for themselves'], [3, 21, 'He clothed them'],
+      'Adam and Eve sew leaves together. God later clothes them, even as they face exile. How does that detail complicate a reading of this chapter as punishment alone?'],
+    ['Babel & Abram', 'Who wants to make a name, and who offers to give one?',
+      [11, 4, 'make a name for ourselves'], [12, 2, 'make your name great'],
+      'The builders want to stay together. Abram is asked to leave home. Read Genesis 12:3 to see who else stands to benefit from his journey.'],
+    ['Abram & Jacob', 'Which promise travels with Jacob into Egypt?',
+      [12, 2, 'a great nation'], [46, 3, 'a great nation'],
+      'God repeats the promise to Abram’s grandson. Find the word “there.” Why might Jacob need to hear it before leaving Canaan?'],
+    ['Joseph', 'How does Joseph use the power his brothers once feared?',
+      [37, 8, 'rule us'], [50, 20, 'preserve the lives of many people'],
+      'Joseph calls their intentions evil even as he describes a good outcome. Read the next verse. What practical promise does he make to their families?']
+  ];
+  const book = await loadBook('bsb/genesis');
+  const panel = element('section', 'gen-pairs');
+  panel.id = 'gen-pairs';
+  panel.setAttribute('aria-label', 'Compare passages in Genesis');
+  const choices = element('div', 'gen-choices');
+  const study = element('div', 'gen-study');
+  study.setAttribute('aria-live', 'polite');
+  const select = main.querySelector('.bpl-passage-select');
+  const reader = main.querySelector('#bpl-read');
+  function show(index) {
+    const [, question, left, right, note] = pairs[index];
+    Array.from(choices.children).forEach((node, i) => node.setAttribute('aria-pressed', String(i === index)));
+    const spread = element('div', 'gen-spread');
+    for (const [chapter, verse, phrase] of [left, right]) {
+      const card = element('article');
+      const text = book[chapter - 1][verse - 1];
+      const match = Array.from(select.options).find(option => {
+        const [, c, start, end] = option.textContent.match(/^Genesis (\d+):(\d+)(?:–(\d+))?$/) || [];
+        return Number(c) === chapter && start <= verse && verse <= (end || start);
+      });
+      const ref = `Genesis ${chapter}:${verse}`;
+      const link = element('a', '', ref + ' ↗');
+      link.href = '#bpl-read';
+      link.setAttribute('aria-label', 'Read ' + ref + ' in context');
+      link.onclick = () => {
+        if (!match) return;
+        select.value = match.value;
+        select.dispatchEvent(new Event('change'));
+        select.focus({ preventScroll: true });
+      };
+      const quote = element('p');
+      const start = text.indexOf(phrase);
+      if (start < 0) quote.textContent = text;
+      else quote.append(text.slice(0, start), element('mark', '', phrase), text.slice(start + phrase.length));
+      card.append(link, quote);
+      spread.append(card);
+    }
+    const reveal = element('details');
+    reveal.append(element('summary', '', 'Show connections'), element('p', '', note));
+    reveal.ontoggle = () => spread.classList.toggle('revealed', reveal.open);
+    study.replaceChildren(element('h2', '', question), spread, reveal);
+  }
+  pairs.forEach(([label], index) => choices.append(button(label, () => show(index))));
+  panel.append(choices, study, element('small', '', 'Berean Standard Bible · Public domain'));
+  show(0);
+  main.querySelector('.bpl-hero').after(panel);
+  const flow = main.querySelector('.bpl-learning-flow');
+  for (const [id, label] of [['gen-pairs', 'Compare'], ['promise-family', 'Family tree']]) {
+    const link = element('a', '', label);
+    link.href = '#' + id;
+    flow.append(link);
+  }
+}
+
 function genesisLab() {
+  genesisPairs().catch(error => console.warn('Genesis comparison unavailable', error));
   const lab = mount('Read Genesis by its own headings', 'Genesis divides itself with a repeated heading: “This is the account of …” (Hebrew toledot, “generations”). Step through the headings, read each one, and watch the story narrow from the whole world to one family.');
   const firstVerse = [0];
   for (const count of GENESIS_CHAPTERS) firstVerse.push(firstVerse.at(-1) + count);

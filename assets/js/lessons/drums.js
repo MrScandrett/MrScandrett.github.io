@@ -472,7 +472,7 @@
     var clickIn = document.createElement('input'); clickIn.type = 'checkbox';
     clickLab.appendChild(clickIn); htmlEl('span', null, 'Click track', clickLab);
     var countLab = htmlEl('label', 'dr-check', null, bar);
-    var countIn = document.createElement('input'); countIn.type = 'checkbox'; countIn.checked = true;
+    var countIn = document.createElement('input'); countIn.type = 'checkbox'; countIn.checked = !editable;
     countLab.appendChild(countIn); htmlEl('span', null, 'Count-in', countLab);
     if (cfg.setKey) {
       var addBtn = htmlEl('button', 'dr-mini dr-add-practice', '+ Add to practice list', bar);
@@ -489,7 +489,7 @@
     wrap.setAttribute('role', 'region');
     wrap.setAttribute('aria-label', 'Drum notation, scrolls sideways on small screens');
     var tip = htmlEl('p', 'dr-tip', '', root);
-    var grid = null, gridState = null;
+    var grid = null, gridState = null, highlightStep = null;
 
     if (picker) {
       patterns.forEach(function (pt, i) {
@@ -569,9 +569,10 @@
       var N = view.N;
       if (A < 0) {
         view.setPlayhead(null);
-        status.textContent = 'Count-in: ' + (Math.floor(A) + 1 + N.beats);
+        var message = countIn.checked ? 'Count-in: ' + (Math.floor(A) + 1 + N.beats) : 'Starting';
+        if (status.textContent !== message) status.textContent = message;
       } else {
-        status.textContent = 'Playing';
+        if (status.textContent !== 'Playing') status.textContent = 'Playing';
         var totalBeats = N.total / N.unit, lb = A - Math.floor(A / totalBeats) * totalBeats;
         var b = Math.floor(lb), fr = lb - b, r = 0;
         while (r < 3 && fr >= view.off[r + 1]) r++;
@@ -580,6 +581,7 @@
         view.setPlayhead(sf);
         var cur = Math.floor(sf);
         if (cur !== view.lastStep) {
+          if (highlightStep) highlightStep(cur);
           if (view.lastStep !== undefined && view.countEls[view.lastStep]) view.countEls[view.lastStep].classList.remove('is-now');
           if (view.countEls[cur]) view.countEls[cur].classList.add('is-now');
           view.lastStep = cur;
@@ -625,6 +627,7 @@
       playBtn.setAttribute('aria-pressed', 'false');
       playBtn.innerHTML = '<span aria-hidden="true">▶</span> Play';
       wrap.classList.remove('is-playing');
+      if (highlightStep) highlightStep(-1);
       if (activePlayer === self) activePlayer = null;
     }
 
@@ -648,7 +651,53 @@
       gridState = {};
       LANES.forEach(function (inst) { gridState[inst] = Array.from({ length: 24 }, function (_, i) { return (P.tracks[inst] || '')[i] || '-'; }); });
       grid = htmlEl('div', 'dr-grid', null, root);
+      var primary = document.createElement('div');
+      primary.setAttribute('data-creation-primary', '');
+      root.insertBefore(primary, head);
+      primary.append(head, bar, chipRow, grid);
       var tools = htmlEl('div', 'dr-grid-tools', null, grid);
+      tempoWrap.firstChild.textContent = 'Speed';
+      var undo = htmlEl('button', 'dr-mini', 'Undo', tools);
+      undo.type = 'button'; undo.disabled = true;
+      var history = [];
+      function remember() {
+        history.push({ rows: JSON.stringify(gridState), meter: P.meter, tempo: tempo, name: loadedName, count: countSel.value });
+        if (history.length > 50) history.shift();
+        undo.disabled = false;
+      }
+      undo.addEventListener('click', function () {
+        var prev = history.pop();
+        stop();
+        gridState = JSON.parse(prev.rows);
+        P.meter = meterSel.value = prev.meter;
+        tempoIn.value = tempo = prev.tempo;
+        loadedName = prev.name;
+        countSel.value = prev.count;
+        commit(); paintAll(); tempoText();
+        undo.disabled = !history.length;
+      });
+      var more = htmlEl('button', 'dr-mini', 'More drums', tools);
+      more.type = 'button';
+      var expanded = false;
+      var basic = ['hat', 'snare', 'kick'];
+      function showRows() {
+        LANES.forEach(function (id) {
+          var row = cellEls[id][0].parentElement;
+          row.hidden = !expanded && !basic.includes(id) && !P.tracks[id];
+        });
+        ensureEntry();
+        more.textContent = expanded ? 'Hide unused drums' : 'More drums';
+      }
+      more.addEventListener('click', function () { expanded = !expanded; showRows(); });
+      var strength = htmlEl('select', '', null, tools);
+      strength.setAttribute('aria-label', 'Hit strength');
+      [['x','Normal hit'], ['X','Loud accent >'], ['g','Quiet ghost note']].forEach(function (item) {
+        htmlEl('option', '', item[1], strength).value = item[0];
+      });
+      strength.addEventListener('change', function () {
+        desc.textContent = strength.value === 'x' ? P.desc : 'Tap a square to set its strength. Tap the same mark again to remove it.';
+      });
+      var actions = htmlEl('div', 'dr-grid-tools dr-after-grid', null, grid);
       var meterLabelEl = htmlEl('label', 'dr-check', 'Time signature ', bar);
       var meterSel = htmlEl('select', '', null, meterLabelEl);
       METERS.filter(function (m) { return m.bottom === 4 || m.label === '6/8' || m.label === '12/8'; }).forEach(function (m) {
@@ -659,12 +708,12 @@
       function beatStart(step) { return step % (/\/8$/.test(meterSel.value) ? 6 : 4) === 0; }
       var presetSel = document.createElement('select');
       presetSel.setAttribute('aria-label', 'Load a starter groove');
-      var opt0 = document.createElement('option'); opt0.textContent = 'Load a starter groove…'; opt0.value = ''; presetSel.appendChild(opt0);
+      var opt0 = document.createElement('option'); opt0.textContent = 'Try a different beat…'; opt0.value = ''; presetSel.appendChild(opt0);
       SETS.beats.filter(function (b) { return !b.beats && !b.swing; }).forEach(function (b, i) {
         var o = document.createElement('option'); o.value = i; o.textContent = b.name + ' (4/4)'; presetSel.appendChild(o);
       });
       var presets = SETS.beats.filter(function (b) { return !b.beats && !b.swing; });
-      tools.appendChild(presetSel);
+      tools.prepend(presetSel);
       var clearBtn = htmlEl('button', 'dr-mini', 'Clear all', tools); clearBtn.type = 'button';
       var GC = window.GrooveSheetCore;
       var countSel = document.createElement('select');
@@ -673,13 +722,22 @@
         var o = document.createElement('option'); o.value = m; o.textContent = m === 'auto' ? 'Count: Auto' : 'Count: ' + GC.MODE_NAMES[m] + ' (' + GC.MODE_SAMPLE[m] + ')'; countSel.appendChild(o);
       });
       countSel.value = P.count || 'auto';
-      tools.appendChild(countSel);
-      var sheetBtn = htmlEl('button', 'dr-mini dr-mini-primary', '+ Add to homework sheet', tools); sheetBtn.type = 'button';
-      var sheetLink = htmlEl('a', 'dr-sheet-link', 'Go to the sheet ↓', tools); sheetLink.href = '#drSheet'; sheetLink.hidden = true;
-      htmlEl('span', 'dr-grid-hint', 'Click a square to cycle: off → normal → accent (>) → ghost (quiet) → off.', tools);
+      actions.appendChild(countSel);
+      var sheetBtn = htmlEl('button', 'dr-mini dr-mini-primary', '+ Add to homework sheet', actions); sheetBtn.type = 'button';
+      var sheetLink = htmlEl('a', 'dr-sheet-link', 'Go to the sheet ↓', actions); sheetLink.href = '#drSheet'; sheetLink.hidden = true;
+      htmlEl('span', 'dr-grid-hint', 'Swipe sideways for more beats.', tools);
       var table = htmlEl('div', 'dr-grid-table', null, grid);
       table.setAttribute('role', 'group'); table.setAttribute('aria-label', 'Sixteen-step drum grid; scroll horizontally to reach all beats');
-      table.tabIndex = 0;
+      root.insertBefore(actions, wrap);
+      table.setAttribute('aria-description', 'Use arrow keys to move and Space to change a hit.');
+      var currentStep = -1;
+      highlightStep = function (step) {
+        LANES.forEach(function (id) {
+          if (currentStep >= 0) cellEls[id][currentStep].classList.remove('dr-current');
+          if (step >= 0) cellEls[id][step].classList.add('dr-current');
+        });
+        currentStep = step;
+      };
       var cellEls = {};
       var loadedName = '';
       var sheetTitle = function (store) { return loadedName ? loadedName : 'Groove ' + (store.sheet().patterns.length + 1); };
@@ -705,9 +763,24 @@
             var cell = htmlEl('button', 'dr-cell' + (beatStart(step) ? ' is-beat' : ''), '', row);
             cell.type = 'button';
             cellEls[inst][step] = cell;
+            cell.tabIndex = step === 0 && inst === 'hat' ? 0 : -1;
+            cell.addEventListener('focus', function () {
+              var last = table.querySelector('.dr-cell[tabindex="0"]');
+              if (last) last.tabIndex = -1;
+              cell.tabIndex = 0;
+            });
+            cell.addEventListener('keydown', function (e) {
+              if (!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End'].includes(e.key)) return;
+              e.preventDefault();
+              var rows = LANES.filter(function (id) { return !cellEls[id][0].parentElement.hidden; });
+              var y = rows.indexOf(inst) + (e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0);
+              var x = e.key === 'Home' ? 0 : e.key === 'End' ? barLength()-1 : step + (e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0);
+              if (rows[y] && x >= 0 && x < barLength()) cellEls[rows[y]][x].focus();
+            });
             cell.addEventListener('click', function () {
-              var cyc = { '-': 'x', x: 'X', X: 'g', g: '-' };
-              gridState[inst][step] = cyc[gridState[inst][step]] || 'x';
+              remember();
+              var old = gridState[inst][step];
+              gridState[inst][step] = old !== '-' && (strength.value === 'x' || old === strength.value) ? '-' : strength.value;
               paintCell(inst, step);
               var v = VEL[gridState[inst][step]];
               if (v && !playing) hitNow(inst, v, builderStudio.options(inst));
@@ -720,14 +793,29 @@
         var ch = gridState[inst][step], c = cellEls[inst][step];
         c.hidden = step >= barLength();
         c.className = 'dr-cell' + (beatStart(step) ? ' is-beat' : '') + (ch === '-' ? '' : ' on-' + ch);
-        c.textContent = ch === 'X' ? '>' : ch === 'g' ? '·' : '';
+        c.classList.toggle('dr-current', currentStep === step);
+        c.setAttribute('aria-pressed', String(ch !== '-'));
+        c.textContent = ch === 'X' ? '>' : ch === 'g' ? '·' : ch === 'x' ? '●' : '';
         c.setAttribute('aria-label', INST[inst].short + ', step ' + (step + 1) + ', ' + (ch === '-' ? 'off' : ch === 'x' ? 'on' : ch === 'X' ? 'accent' : 'ghost'));
       };
-      var paintAll = function () { LANES.forEach(function (inst) { for (var s3 = 0; s3 < 24; s3++) paintCell(inst, s3); }); paintCounts(); };
+      var paintAll = function () {
+        LANES.forEach(function (inst) {
+          for (var step = 0; step < 24; step++) paintCell(inst, step);
+        });
+        paintCounts();
+        showRows();
+      };
+      function ensureEntry() {
+        var entry = table.querySelector('.dr-cell[tabindex="0"]');
+        if (entry && (entry.hidden || entry.parentElement.hidden)) {
+          entry.tabIndex = -1; cellEls.hat[0].tabIndex = 0;
+        }
+      }
       var commit = function () {
         var tr = {};
         LANES.forEach(function (inst) { var str = gridState[inst].slice(0, barLength()).join(''); if (/[^-]/.test(str)) tr[inst] = str; });
         P.tracks = tr;
+        showRows();
         P.count = countSel.value;
         paintCounts();
         wrap.innerHTML = '';
@@ -739,7 +827,7 @@
         tip.textContent = Object.keys(tr).length ? 'Watch the notation change as you add hits. Kick sits in the bottom space, snare in the middle space, hi-hat above the staff.' : 'The bar is empty, so every beat shows a rest. Add some hits!';
       };
       meterSel.addEventListener('change', function () {
-        stop(); P.meter = meterSel.value; loadedName = ''; commit(); paintAll(); tempoText();
+        remember(); stop(); P.meter = meterSel.value; loadedName = ''; commit(); paintAll(); tempoText();
       });
       countSel.addEventListener('change', commit);
       sheetBtn.addEventListener('click', function () {
@@ -754,20 +842,24 @@
       });
       // "Load in builder" on a sheet card sends the groove back up here to edit.
       window.addEventListener('groove-sheet-load', function (e) {
+        remember();
         var d = e.detail || {};
         stop(); P.meter = meterSel.value = d.meter || '4/4';
         LANES.forEach(function (inst) { var str = (d.tracks && d.tracks[inst]) || ''; for (var s6 = 0; s6 < 24; s6++) gridState[inst][s6] = str[s6] || '-'; });
         tempo = Math.min(+tempoIn.max, Math.max(+tempoIn.min, d.tempo || tempo)); tempoIn.value = tempo; tempoText();
         countSel.value = d.count || 'auto'; loadedName = d.title || '';
-        paintAll(); commit();
+        commit(); paintAll();
         root.scrollIntoView({ block: 'start', behavior: 'smooth' });
       });
       clearBtn.addEventListener('click', function () {
+        remember();
+        loadedName = '';
         LANES.forEach(function (inst) { for (var s4 = 0; s4 < 24; s4++) gridState[inst][s4] = '-'; });
-        paintAll(); commit();
+        commit(); paintAll();
       });
       presetSel.addEventListener('change', function () {
         if (presetSel.value === '') return;
+        remember();
         var pr = presets[+presetSel.value];
         stop(); P.meter = meterSel.value = '4/4';
         LANES.forEach(function (inst) {
@@ -776,7 +868,7 @@
         });
         tempo = pr.tempo; tempoIn.value = tempo; tempoText();
         loadedName = pr.name;
-        paintAll(); commit();
+        commit(); paintAll();
         presetSel.value = '';
       });
       paintAll();
@@ -1781,7 +1873,7 @@
         var start = SETS.beats[0], linked = window.GrooveSheetCore.parseHash(window.location.hash);
         createPlayer(root, { editable: true, patterns: [{
           name: linked ? 'Groove from your homework sheet' : 'Your groove',
-          desc: linked ? 'Press Play, slow the tempo down, and practice along. Change a square if you want to experiment.' : 'Choose a time signature and build one bar. Hear it, and watch the notation write itself.',
+          desc: linked ? 'Press Play, slow the tempo down, and practice along. Change a square if you want to experiment.' : 'Press Play. Tap a square to add a hit. Tap it again to remove it.',
           meter: linked && linked.meter || '4/4',
           tempo: linked ? linked.tempo : 100,
           tracks: linked ? linked.tracks : { hat: start.tracks.hat, snare: start.tracks.snare, kick: start.tracks.kick }

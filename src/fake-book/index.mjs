@@ -99,7 +99,12 @@ import { scoreStrums } from "./strums.mjs";
     });
   }
   function parseImportList(json) {
-    try { var list = JSON.parse(json || '[]'); return Array.isArray(list) ? list : []; } catch (e) { return []; }
+    try { var list = JSON.parse(json || '[]'); } catch (e) { return []; }
+    if (!Array.isArray(list)) return [];
+    if (MX && MX.repairMetadata) list.forEach(function (tune) {
+      try { MX.repairMetadata(tune); } catch (e) { /* Keep an unreadable score's saved fields. */ }
+    });
+    return list;
   }
   function loadImports() {
     var legacy = [];

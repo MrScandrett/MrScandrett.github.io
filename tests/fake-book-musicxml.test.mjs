@@ -431,3 +431,36 @@ test('piano: the tune above an accompaniment figure is the melody, even when the
   assert.match(bars[0], /^G#3/, 'bar 1 shows the right-hand triplets');
   assert.match(bars[4], /^B4/, 'from bar 3 on the melody is shown, not the triplet pairs');
 });
+
+test('a left hand starting in treble survives a later bass clef change', () => {
+  const xml = bandScore().split('<part id="P2">');
+  const bass = '<clef number="2"><sign>F</sign><line>4</line></clef>';
+  xml[1] = xml[1].replace(bass, '<clef number="2"><sign>G</sign><line>2</line></clef>')
+    .replaceAll('<octave>2</octave>', '<octave>4</octave>')
+    .replace('<octave>3</octave>', '<octave>5</octave>')
+    .replace('<measure number="2">', '<measure number="2"><attributes>' + bass + '</attributes>')
+    .replace('<step>D</step><octave>4</octave>', '<step>D</step><octave>3</octave>');
+  const score = MX.parseScore(xml.join('<part id="P2">'));
+  assert.deepEqual(score.staves.bass.events, [
+    { s: 0, d: 2, n: 'G4 D5' }, { s: 2, d: 2, n: 'B4' }, { s: 4, d: 4, n: 'D3' }
+  ]);
+});
+
+test('printed credits replace localized template fields, including on saved scores', () => {
+  const title = 'Nepojmenovaný notový zápis', composer = 'Skladatel/aranžér';
+  const xml = score([{ body: note('C4', 4 * Q) }], { title })
+    .replace('Trad. &amp; Friends', composer)
+    .replace('</identification>', `</identification>
+      <credit><credit-type>title</credit-type><credit-words>Été &amp; hiver</credit-words></credit>
+      <credit><credit-type>composer</credit-type><credit-words>René</credit-words></credit>`);
+  const tune = MX.parseScore(xml);
+  assert.equal(tune.title, 'Été & hiver');
+  assert.equal(tune.composer, 'René');
+  const saved = { title, composer, score: { musicxml: xml } };
+  MX.repairMetadata(saved);
+  assert.equal(saved.title, tune.title);
+  assert.equal(saved.composer, tune.composer);
+  const named = MX.parseScore(xml.replace(title, 'Suite').replace(composer, 'A. Writer'));
+  assert.equal(named.title, 'Suite');
+  assert.equal(named.composer, 'A. Writer');
+});

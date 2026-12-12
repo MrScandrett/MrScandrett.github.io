@@ -36,7 +36,7 @@
       var available = canvas.parentElement.clientWidth;
       if (!available) return false;
       if (!boardSize) {
-        boardSize = { width: Math.max(240, Math.min(1440, available)), height: innerWidth <= 560 ? 320 : 480 };
+        boardSize = { width: Math.max(240, Math.min(1440, available)), height: innerWidth <= 560 ? 320 : Math.max(280, Math.min(480, innerHeight - 360)) };
       }
       var scale = sandboxFullscreen()
         ? Math.min(available / boardSize.width, canvas.parentElement.clientHeight / boardSize.height)
@@ -63,11 +63,21 @@
       };
     }
     // ── Tab switching ──────────────────────────────────────
-    document.querySelectorAll('.phys-tab').forEach(function (tab) {
+    var modes = Array.from(sandboxPanel.querySelectorAll('.phys-tab'));
+    modes.forEach(function (tab, index) {
+      tab.tabIndex = tab.classList.contains('is-active') ? 0 : -1;
+      tab.addEventListener('keydown', function (event) {
+        var next = { ArrowLeft: index - 1, ArrowRight: index + 1, Home: 0, End: modes.length - 1 }[event.key];
+        if (next === undefined) return;
+        event.preventDefault();
+        var target = modes[(next + modes.length) % modes.length];
+        target.click();
+        target.focus();
+      });
       tab.addEventListener('click', function () {
-        document.querySelectorAll('.phys-tab').forEach(function (t) { t.classList.remove('is-active'); t.setAttribute('aria-selected', 'false'); });
+        document.querySelectorAll('.phys-tab').forEach(function (t) { t.tabIndex = -1; t.classList.remove('is-active'); t.setAttribute('aria-selected', 'false'); });
         document.querySelectorAll('.phys-panel').forEach(function (p) { p.classList.remove('is-active'); });
-        tab.classList.add('is-active'); tab.setAttribute('aria-selected', 'true');
+        tab.tabIndex = 0; tab.classList.add('is-active'); tab.setAttribute('aria-selected', 'true');
         var panel = document.getElementById(tab.getAttribute('aria-controls'));
         if (panel) panel.classList.add('is-active');
         stopPhys(); stopRider(); if (powder) powder.stop();
@@ -78,11 +88,12 @@
     });
 
     // ── Grid helper ────────────────────────────────────────
+    var gridStep = 28;
     function drawGrid(ctx, w, h) {
       ctx.save();
-      ctx.strokeStyle = 'rgba(100,130,200,0.07)';
+      ctx.strokeStyle = ctx === dCtx && snap.checked ? 'rgba(100,130,200,0.32)' : 'rgba(100,130,200,0.07)';
       ctx.lineWidth = 1;
-      var sp = 28;
+      var sp = gridStep;
       for (var x = 0; x <= w; x += sp) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
       for (var y = 0; y <= h; y += sp) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
       ctx.restore();
@@ -97,10 +108,41 @@
     var drawLaunch = document.getElementById('pdraw-launch');
     var drawCoach = document.getElementById('pdraw-coach');
 
+    var snap = document.getElementById('pdraw-snap');
+    var undoButton = document.getElementById('pdraw-undo');
+    var redoButton = document.getElementById('pdraw-redo');
+    var future = [], cleared = null;
+    var hints = {
+      pencil: 'Draw a shape, then choose Make it move',
+      line: 'Drag between two points. Snap aligns the ends.',
+      rect: 'Drag from one corner to the opposite corner.',
+      circle: 'Drag from the center to set the radius.',
+      ruler: 'Tap two points to measure their distance.',
+      eraser: 'Drag across a mark to erase it.'
+    };
+
+    function drawPoint(event) {
+      var point = canvasPoint(drawCanvas, event);
+      if (snap.checked && drawTool !== 'pencil' && drawTool !== 'eraser') {
+        point.x = Math.min(boardSize.width, Math.round(point.x / gridStep) * gridStep);
+        point.y = Math.min(boardSize.height, Math.round(point.y / gridStep) * gridStep);
+      }
+      return point;
+    }
+
     function updateDrawUi() {
+      undoButton.disabled = !strokes.length && !cleared && !rulerPts.length;
+      redoButton.disabled = !future.length || !!rulerPts.length;
+      document.getElementById('pdraw-clear').disabled = !strokes.length && !rulerPts.length;
+      drawCoach.querySelector('small').textContent = hints[drawTool];
+      var bar = document.getElementById('pdraw-ruler-bar');
+      var last = strokes[strokes.length - 1];
+      bar.hidden = drawTool !== 'ruler' || (!rulerPts.length && last?.type !== 'ruler');
+      if (!bar.hidden) document.getElementById('pdraw-ruler-val').textContent =
+        rulerPts.length ? 'Choose the second point' : last.dist + ' board pixels';
       var hasArtwork = strokes.some(function (s) { return s.type !== 'eraser' && s.type !== 'ruler'; });
       if (drawLaunch) drawLaunch.disabled = !hasArtwork;
-      if (drawCoach) drawCoach.classList.toggle('is-hidden', hasArtwork || drawing);
+      if (drawCoach) drawCoach.classList.toggle('is-hidden', !!strokes.length || drawing || !!rulerPts.length);
     }
 
     function resizeD() {
@@ -123,6 +165,14 @@
         drawBase.width = drawCanvas.width; drawBase.height = drawCanvas.height;
         drawBaseCtx.drawImage(drawCanvas, 0, 0);
       }
+      if (rulerPts.length) {
+        dCtx.save();
+        dCtx.fillStyle = drawColor;
+        dCtx.beginPath();
+        dCtx.arc(rulerPts[0].x, rulerPts[0].y, 5, 0, Math.PI * 2);
+        dCtx.fill();
+        dCtx.restore();
+      }
       if (curStroke) paintStroke(curStroke);
     }
 
@@ -130,14 +180,11 @@
       dCtx.save();
       dCtx.strokeStyle = s.color; dCtx.fillStyle = s.fillColor || s.color;
       dCtx.lineWidth = s.size; dCtx.lineCap = 'round'; dCtx.lineJoin = 'round';
-      if (s.type === 'pencil') {
+      if (s.type === 'pencil' || s.type === 'eraser') {
+        if (s.type === 'eraser') dCtx.globalCompositeOperation = 'destination-out';
         dCtx.beginPath();
         s.pts.forEach(function (p, i) { i ? dCtx.lineTo(p.x, p.y) : dCtx.moveTo(p.x, p.y); });
-        dCtx.stroke();
-      } else if (s.type === 'eraser') {
-        dCtx.globalCompositeOperation = 'destination-out';
-        dCtx.beginPath();
-        s.pts.forEach(function (p, i) { i ? dCtx.lineTo(p.x, p.y) : dCtx.moveTo(p.x, p.y); });
+        if (s.pts.length === 1) dCtx.lineTo(s.pts[0].x, s.pts[0].y);
         dCtx.stroke();
       } else if (s.type === 'line') {
         dCtx.beginPath(); dCtx.moveTo(s.x1, s.y1); dCtx.lineTo(s.x2, s.y2); dCtx.stroke();
@@ -160,19 +207,16 @@
 
     function dDown(e) {
       e.preventDefault();
-      var p = canvasPoint(drawCanvas, e); drawing = true; shapeStart = p;
+      var p = drawPoint(e); drawing = true; shapeStart = p;
       updateDrawUi();
       if (drawTool === 'pencil' || drawTool === 'eraser') {
         curStroke = { type: drawTool, color: drawColor, size: drawTool === 'eraser' ? drawSize * 4 : drawSize, pts: [p] };
       } else if (drawTool === 'ruler') {
-        if (!rulerPts.length) { rulerPts = [p]; drawing = false; return; }
+        if (!rulerPts.length) { rulerPts = [p]; drawing = false; redrawD(); updateDrawUi(); return; }
         var a = rulerPts[0], b = p;
         var dist = Math.round(Math.hypot(b.x - a.x, b.y - a.y));
+        future = [];
         strokes.push({ type: 'ruler', color: drawColor, size: drawSize, x1: a.x, y1: a.y, x2: b.x, y2: b.y, dist: dist });
-        var bar = document.getElementById('pdraw-ruler-bar');
-        var val = document.getElementById('pdraw-ruler-val');
-        if (bar) bar.hidden = false;
-        if (val) val.textContent = dist + ' px ≈ ' + (dist / 37.8).toFixed(1) + ' cm (96 dpi)';
         rulerPts = []; drawing = false; redrawD(); updateDrawUi();
       }
     }
@@ -180,7 +224,7 @@
     function dMove(e) {
       if (!drawing || drawTool === 'ruler') return;
       e.preventDefault();
-      var p = canvasPoint(drawCanvas, e);
+      var p = drawPoint(e);
       if (drawTool === 'pencil' || drawTool === 'eraser') {
         curStroke.pts.push(p);
       } else {
@@ -196,12 +240,29 @@
 
     function dUp(e) {
       if (!drawing) return; drawing = false;
-      if (curStroke) { strokes.push(curStroke); curStroke = null; }
+      if (curStroke) { future = []; strokes.push(curStroke); curStroke = null; }
       redrawD(); updateDrawUi();
     }
 
     function undoDraw() {
-      if (strokes.length) { strokes.pop(); redrawD(); updateDrawUi(); }
+      if (drawing) return;
+      if (rulerPts.length) rulerPts = [];
+      else if (strokes.length) future.push(strokes.pop());
+      else if (cleared) {
+        // Keep one clear checkpoint without cloning large pencil paths.
+        strokes = cleared;
+        cleared = null;
+        future.push(null);
+      }
+      redrawD(); updateDrawUi();
+    }
+
+    function redoDraw() {
+      if (drawing || rulerPts.length || !future.length) return;
+      var stroke = future.pop();
+      if (stroke === null) { cleared = strokes; strokes = []; }
+      else strokes.push(stroke);
+      redrawD(); updateDrawUi();
     }
 
     function downloadDraw() {
@@ -262,22 +323,28 @@
     });
 
     document.querySelectorAll('#ppanel-draw .ptool[data-tool]').forEach(function (btn) {
+      btn.setAttribute('aria-label', btn.title);
+      btn.dataset.label = btn.title.split(' (')[0];
+      btn.setAttribute('aria-pressed', String(btn.dataset.tool === drawTool));
       btn.addEventListener('click', function () {
-        document.querySelectorAll('#ppanel-draw .ptool[data-tool]').forEach(function (b) { b.classList.remove('is-active'); });
+        document.querySelectorAll('#ppanel-draw .ptool[data-tool]').forEach(function (b) { b.classList.remove('is-active'); b.setAttribute('aria-pressed', String(b === btn)); });
         btn.classList.add('is-active'); drawTool = btn.dataset.tool; rulerPts = [];
-        var bar = document.getElementById('pdraw-ruler-bar');
-        if (bar && drawTool !== 'ruler') bar.hidden = true;
+        if (boardSize) redrawD();
+        updateDrawUi();
       });
     });
     document.getElementById('pdraw-color')     && document.getElementById('pdraw-color').addEventListener('input', function () { drawColor = this.value; });
     document.getElementById('pdraw-fillcolor') && document.getElementById('pdraw-fillcolor').addEventListener('input', function () { drawFillColor = this.value; });
     document.getElementById('pdraw-size')      && document.getElementById('pdraw-size').addEventListener('input', function () { drawSize = +this.value; });
     document.getElementById('pdraw-fill')      && document.getElementById('pdraw-fill').addEventListener('change', function () { drawFill = this.checked; });
-    document.getElementById('pdraw-undo')      && document.getElementById('pdraw-undo').addEventListener('click', undoDraw);
+    snap.addEventListener('change', function () { redrawD(); });
+    undoButton.addEventListener('click', undoDraw);
+    redoButton.addEventListener('click', redoDraw);
     document.getElementById('pdraw-download')  && document.getElementById('pdraw-download').addEventListener('click', downloadDraw);
     drawLaunch && drawLaunch.addEventListener('click', launchDrawing);
     document.getElementById('pdraw-clear')     && document.getElementById('pdraw-clear').addEventListener('click', function () {
-      strokes = []; curStroke = null; rulerPts = [];
+      if (strokes.length) { cleared = strokes; future = []; }
+      drawing = false; strokes = []; curStroke = null; rulerPts = [];
       var bar = document.getElementById('pdraw-ruler-bar'); if (bar) bar.hidden = true;
       redrawD(); updateDrawUi();
     });
@@ -286,7 +353,16 @@
     document.addEventListener('keydown', function (e) {
       if (sandboxPanel.hidden || !document.getElementById('ppanel-draw').classList.contains('is-active')) return;
       if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
-      if ((e.ctrlKey || e.metaKey) && e.key === 'z') { e.preventDefault(); undoDraw(); return; }
+      if (e.altKey || e.target.isContentEditable) return;
+      if (e.ctrlKey || e.metaKey) {
+        var key = e.key.toLowerCase();
+        if (key === 'z' || key === 'y') {
+          e.preventDefault();
+          if (e.shiftKey || key === 'y') redoDraw();
+          else undoDraw();
+        }
+        return;
+      }
       var map = { p: 'pencil', l: 'line', r: 'rect', c: 'circle', m: 'ruler', e: 'eraser' };
       var t = map[e.key.toLowerCase()];
       if (t) { var btn = document.querySelector('#ppanel-draw .ptool[data-tool="'+t+'"]'); if (btn) btn.click(); }
@@ -1231,6 +1307,7 @@
       const { drawing: sketch, physics: scene } = project;
       boardSize = project.board;
       drawing = false; curStroke = null; shapeStart = null; rulerPts = [];
+      cleared = null; future = [];
       strokes = sketch.strokes;
       drawColor = sketch.color; drawFillColor = sketch.fillColor; drawSize = sketch.size; drawFill = sketch.fill;
       document.getElementById('pdraw-color').value = drawColor;

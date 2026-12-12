@@ -343,21 +343,99 @@
   position: relative;
   display: block;
   width: 100%;
-  aspect-ratio: 1;
+  aspect-ratio: 2 / 3;
   overflow: hidden;
-  border-radius: 5px;
   background: var(--lc-c);
-  box-shadow: 0 2px 8px #0003;
 }
-.lc-thumbnail img, .lc-thumb-backup {
+.lc-thumbnail img, .lc-jacket {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
 }
 .lc-thumbnail img { display: block; object-fit: contain; background: #f3efdf; }
-.lc-thumb-backup { display: grid; place-items: center; color: #fff; }
-.lc-thumb-backup svg { width: 40%; height: 40%; }
+/* Portrait comic covers with a masthead and halftone panel. */
+.lc-thumbnail {
+  container-type: inline-size;
+  border-radius: 2px;
+  box-shadow: 1px 1px #bcb49f, 3px 3px #ede4cc, 4px 4px #0004, 0 5px 9px #0002;
+}
+.lc-jacket {
+  color: #19181a;
+  background: radial-gradient(#26150920 12%, transparent 15%) 0 0 / 3px 3px,
+    linear-gradient(165deg, #fff2d2 53%, var(--lc-c2) 53% 65%, var(--lc-c) 65%);
+  box-shadow: inset 4px 0 #0002, inset 5px 0 #fff6;
+}
+.lc-imprint {
+  display: flex;
+  justify-content: space-between;
+  margin: 5% 6% 0;
+  padding-block: 2%;
+  border-block: 1px solid;
+  font: 700 6cqi/1 monospace;
+  text-transform: uppercase;
+}
+.lc-lettering {
+  display: grid;
+  place-items: center;
+  height: 33%;
+  margin-inline: 4%;
+  text-align: center;
+  text-wrap: balance;
+  text-transform: uppercase;
+  font: italic 1000 var(--type)/.95 "Arial Black", Arial, sans-serif;
+  letter-spacing: -.055em;
+  transform: rotate(-5deg);
+  text-shadow: 1px 1px #fff2d2, 2px 2px var(--lc-c2);
+}
+.lc-panel {
+  position: absolute;
+  inset: 46% 5% 14% 6%;
+  display: grid;
+  place-items: center;
+  border: 2px solid #19181a;
+  background: radial-gradient(#1116 17%, transparent 19%) 0 0 / 4px 4px,
+    repeating-conic-gradient(from 10deg, var(--lc-c) 0 10deg, var(--lc-c2) 11deg 18deg);
+}
+.lc-panel b {
+  display: grid;
+  place-items: center;
+  width: 88%;
+  height: 65%;
+  background: #fff8df;
+  border: 2px solid #19181a;
+  border-radius: 50%;
+  box-shadow: 2px 3px #19181a;
+  transform: rotate(-9deg);
+  text-transform: uppercase;
+  font: italic 900 10cqi/1 "Arial Black", Arial, sans-serif;
+  letter-spacing: -.05em;
+}
+.lc-panel b::after {
+  content: "";
+  position: absolute;
+  bottom: -17%;
+  left: 24%;
+  width: 16%;
+  height: 25%;
+  background: #fff8df;
+  clip-path: polygon(0 100%, 30% 0, 100% 0);
+}
+.lc-byline {
+  position: absolute;
+  inset: 87% 0 0;
+  display: grid;
+  place-items: center;
+  padding-inline: 4%;
+  background: #19181a;
+  color: #fff8df;
+  font: bold 6cqi/1.04 Arial, sans-serif;
+  text-align: center;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lc-card-btn .lc-thumbnail { transition: transform .2s ease-out; }
+  .lc-card-btn:is(:hover, :focus-visible) .lc-thumbnail { transform: translateY(-4px) rotate(-1deg); }
+}
 .lc-art-credit { color: var(--lib-muted); font-size: .82rem; line-height: 1.5; }
 .lc-art-credit a { color: var(--lib-ink); }
 

@@ -215,6 +215,11 @@
 
   var body = el('div', 'fs-body', null, panel);
   var stage = el('div', 'fs-stage', null, body);
+  if (kit === KITS.piano) {
+    stage.setAttribute('data-creation-primary', '');
+    words.querySelector('strong').textContent = 'Play Hot Cross Buns';
+    words.querySelector('small').textContent = 'Listen first or follow the glowing keys.';
+  }
   var prompt = el('p', 'fs-prompt', null, stage);
   prompt.setAttribute('aria-live', 'polite');
   var dots = el('ol', 'fs-dots', null, stage);
@@ -234,6 +239,7 @@
     var b = button('fs-note ' + (cls || ''), null, parent);
     var name = note.label || note.id;
     b.setAttribute('aria-label', note.say ? note.label + ': ' + note.say : name.replace('#', ' sharp'));
+    if (kit === KITS.piano && name === 'C') b.setAttribute('aria-label', note.id === 'C' ? 'Middle C, left' : 'High C, right');
     noteButtons[note.id] = b;
     // Native click supports touch, pointer cancellation, keyboard and assistive technology.
     b.addEventListener('click', function () { press(note); });
@@ -301,6 +307,7 @@
   var noun = kit.noun;
   function nameOf(id) {
     var n = kit.notes.filter(function (x) { return x.id === id; })[0];
+    if (kit === KITS.piano && id === 'C') return 'C on the left';
     return n.label || n.id;
   }
   function flash(note) {
@@ -334,14 +341,14 @@
     cancelDemo();
     strike(note);
     flash(note);
-    if (mode !== 'tune' || note.id !== seq[step]) return;   // a different note is just more music
+    if (mode !== 'tune' || note.id !== seq[step]) { paint(); return; }
     step += 1;
     if (step === seq.length) mode = 'finished';
     paint();
   }
   function restart() { cancelDemo(); mode = 'tune'; step = 0; paint(); }
   function demo() {
-    if (demoTimers.length) { cancelDemo(); return; }
+    if (demoTimers.length) { cancelDemo(); paint(); return; }
     restart();
     hearBtn.textContent = '■ Stop';
     prompt.textContent = 'Listen first, then you try.';
