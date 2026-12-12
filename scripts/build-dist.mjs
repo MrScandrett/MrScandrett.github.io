@@ -132,7 +132,7 @@ function resolveCleanCssBin() {
 // A stylesheet that @imports another one can't start downloading the import until
 // the parent has arrived, so every page paid an extra round trip before first paint.
 // Inline the small, shared ones into their parent in dist/ (sources keep the @import).
-const INLINE_IMPORTS = ["./classroom-fonts.css", "./components/lesson-shell.css"];
+const INLINE_IMPORTS = ["./classroom-fonts.css", "./components/lesson-shell.css", "./components/header-row.css"];
 
 async function inlineSharedImports(cssFiles) {
   const cssDir = path.join(DIST, "assets", "css");

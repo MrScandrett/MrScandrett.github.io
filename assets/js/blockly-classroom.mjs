@@ -68,6 +68,8 @@ export const CLASSROOM_CSS = `
 [data-blockly-classroom] svg { max-width:none; }
 [data-blockly-classroom] .blocklyToolboxCategory { min-height:40px; box-sizing:border-box; }
 [data-blockly-classroom] .blocklyToolboxCategoryLabel { white-space:nowrap; }
+[data-blockly-classroom] .blocklyToolboxCategoryContainer { cursor:pointer; }
+[data-blockly-classroom] .blocklyToolboxCategoryContainer:hover > .blocklyToolboxCategory:not(.blocklyToolboxSelected) { background-color:rgba(255,255,255,.2); }
 [data-blockly-classroom] > .classroom-tools {
   display:flex; align-items:center; justify-content:space-between; gap:6px;
   height:48px; padding:4px 8px; box-sizing:border-box; background:#e7eef7;
@@ -222,6 +224,17 @@ function addWorkspaceTools(host, ws, Blockly) {
   return () => { collapse(); tools.remove(); };
 }
 
+// Blockly gives a toolbox category's container and its row the same id. Keyboard
+// focus looks up the container, and a click only needs whichever element it hits to
+// carry the id, so let clicks fall through the row and drop the row's duplicate.
+export function dedupeToolboxIds(host) {
+  for (const row of host.querySelectorAll?.('.blocklyToolboxCategory[id]') || []) {
+    if (row.parentElement?.id !== row.id) continue;
+    row.style.pointerEvents = 'none';
+    row.removeAttribute('id');
+  }
+}
+
 export function installClassroomBlockly(Blockly) {
   if (!Blockly || Blockly.__classroom) return Blockly;
   let theme;
@@ -243,6 +256,9 @@ export function installClassroomBlockly(Blockly) {
       host.setAttribute('data-night-keep', '');
       host.setAttribute('data-skin-keep', '');
       host.setAttribute('data-blockly-classroom', '');
+      dedupeToolboxIds(host);
+      const update = ws.updateToolbox?.bind(ws);
+      if (update) ws.updateToolbox = toolbox => { update(toolbox); dedupeToolboxIds(host); };
     }
     if (opted && host && typeof ResizeObserver === 'function' && typeof Blockly.svgResize === 'function') {
       // Editors injected before their layout settles (grids, tabs, lazy panels) keep a
