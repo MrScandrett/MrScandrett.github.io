@@ -2,7 +2,7 @@
 
 Status: **draft-for-review**
 
-This metadata-only draft organizes 553 public lessons and classifies 17 supporting pages. It does not alter lesson HTML, simulations, or existing lesson artwork.
+This metadata-only draft organizes 557 public lessons and classifies 18 supporting pages. It does not alter lesson HTML, simulations, or existing lesson artwork.
 
 ## Organizing Principles
 
@@ -488,7 +488,7 @@ Theme: **Engineering & Design** · Accent: `#c75a1b` · Secondary: `#526575` · 
 
 # Volume V — Computer Science, AI & Interactive Media
 
-Theme: **Computing & Digital Creation** · Accent: `#7046b3` · Secondary: `#087f8c` · 100 lessons
+Theme: **Computing & Digital Creation** · Accent: `#7046b3` · Secondary: `#087f8c` · 103 lessons
 
 ## Computer Science (CSC)
 
@@ -505,32 +505,35 @@ Theme: **Computing & Digital Creation** · Accent: `#7046b3` · Secondary: `#087
 - **CSC-09** — Python Foundations — _also indexed in Game Design & Development_
 - **CSC-10** — Spreadsheets & Databases
 - **CSC-11** — Data Studio
+- **CSC-12** — OfficeOS
+- **CSC-13** — OfficeOS Writer
+- **CSC-14** — OfficeOS Slides
 
 ### Algorithms, Structures & Search
 
-- **CSC-12** — Sorting Algorithms
-- **CSC-13** — State Machines
-- **CSC-14** — A* Pathfinding Agent — _also indexed in Artificial Intelligence & Machine Learning_
-- **CSC-15** — Minimum Spanning Tree
+- **CSC-15** — Sorting Algorithms
+- **CSC-16** — State Machines
+- **CSC-17** — A* Pathfinding Agent — _also indexed in Artificial Intelligence & Machine Learning_
+- **CSC-18** — Minimum Spanning Tree
 
 ### Simulation & Generative Systems
 
-- **CSC-16** — Life Lab: The Game of Life
-- **CSC-17** — Perlin Noise
-- **CSC-18** — The Demoscene
-- **CSC-19** — CGI Water: From Physics to Pixels
-- **CSC-20** — Liquid Engine Benchmark
+- **CSC-19** — Life Lab: The Game of Life
+- **CSC-20** — Perlin Noise
+- **CSC-21** — The Demoscene
+- **CSC-22** — CGI Water: From Physics to Pixels
+- **CSC-23** — Liquid Engine Benchmark
 
 ### Chess & Strategy Games
 
-- **CSC-21** — Chess: Origins and How to Play
-- **CSC-22** — Chess: Play & Practice · ChessOS
+- **CSC-24** — Chess: Origins and How to Play
+- **CSC-25** — Chess: Play & Practice · ChessOS
 
 ### People Who Changed Computing
 
-- **CSC-23** — Grace Hopper
-- **CSC-24** — Margaret Hamilton: Software for the Moon
-- **CSC-25** — Steve Jobs
+- **CSC-26** — Grace Hopper
+- **CSC-27** — Margaret Hamilton: Software for the Moon
+- **CSC-28** — Steve Jobs
 
 ## Artificial Intelligence & Machine Learning (AIM)
 
@@ -668,7 +671,7 @@ Theme: **Computing & Digital Creation** · Accent: `#7046b3` · Secondary: `#087
 
 # Volume VI — Visual Design, Communication & Human Systems
 
-Theme: **Arts, Communication & Society** · Accent: `#8a3f55` · Secondary: `#a3782f` · 153 lessons
+Theme: **Arts, Communication & Society** · Accent: `#8a3f55` · Secondary: `#a3782f` · 154 lessons
 
 ## Visual Art & Design (DES)
 
@@ -855,21 +858,23 @@ Theme: **Arts, Communication & Society** · Accent: `#8a3f55` · Secondary: `#a3
 - **BIB-23** — The World of Jesus
 - **BIB-24** — Jesus’ Ministry: The Kingdom Arrives
 - **BIB-25** — Jesus' Parables Lab
-- **BIB-26** — Holy Week: The Final Days of Jesus
-- **BIB-27** — Acts: Jerusalem to the Nations
-- **BIB-28** — Paul's Missionary Journeys
-- **BIB-29** — The Epistles: Gospel Communities in Practice
-- **BIB-30** — Job: Suffering, Wisdom & Faithful Speech
-- **BIB-31** — Proverbs: Depth, Beauty & Context
-- **BIB-32** — Psalms: Learning to Pray the Whole Life
-- **BIB-33** — Revelation: Witness, Worship & New Creation
-- **BIB-34** — The Sermon on the Mount
-- **BIB-35** — The Lord’s Prayer: Words with a History
+- **BIB-26** — The Good Samaritan: Who Is My Neighbor?
+- **BIB-27** — Holy Week: The Final Days of Jesus
+- **BIB-28** — Acts: Jerusalem to the Nations
+- **BIB-29** — Paul's Missionary Journeys
+- **BIB-30** — The Epistles: Gospel Communities in Practice
+- **BIB-31** — Job: Suffering, Wisdom & Faithful Speech
+- **BIB-32** — Proverbs: Depth, Beauty & Context
+- **BIB-33** — Psalms: Learning to Pray the Whole Life
+- **BIB-34** — Revelation: Witness, Worship & New Creation
+- **BIB-35** — The Sermon on the Mount
+- **BIB-36** — The Lord’s Prayer: Words with a History
 
 # Supporting Pages
 
 These pages remain attached to their parent lesson or module and do not become duplicate canonical lessons.
 
+- `lessons/computer-science/foundations/data-studio.html` — redirect; parent-appendix; parent: `lessons/computer-science/office/data-studio.html`
 - `lessons/leonardo-da-vinci.html` — interactive-extension; parent-appendix; parent: `lessons/humanities/pioneers/leonardo-da-vinci.html`
 - `lessons/chemistry/index.html` — module-navigation; module-appendix; parent: `lessons/chemistry/feynman-atoms.html`
 - `lessons/physics/modern-and-thermal/world-quantum-day-2026.html` — redirect; parent-appendix; parent: `lessons/physics/modern-and-thermal/quantum-physics.html`

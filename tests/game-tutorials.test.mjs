@@ -125,8 +125,23 @@ test("GameTutorialLabMath: maze BFS finds exact Par and backtracker generates so
 test("GameTutorialLabMath: flappy arc & shooter lead geometry & Fisher-Yates uniformity", () => {
   const m = loadLabMath();
   const arc = m.computeFlappyArc(3, 1.6, 3);
-  assert.ok(arc.peakRisePx > 20 && arc.peakRisePx < 100);
-  assert.ok(arc.apexTicks > 5);
+  assert.equal(arc.peakRisePx, 28);
+  assert.equal(arc.apexTicks, 11);
+  for (let gravity = 1; gravity <= 6; gravity++) {
+    for (let tenth = 10; tenth <= 22; tenth++) {
+      for (let scroll = 2; scroll <= 5; scroll++) {
+        const prediction = m.computeFlappyArc(gravity, tenth / 10, scroll);
+        let y = 0, vy = 0;
+        for (let tick = 1; tick <= 32; tick++) {
+          vy += gravity * 0.15;
+          if (tick === 1) vy = -gravity * (tenth / 10);
+          y += vy;
+          assert.equal(prediction.points[tick].y, y);
+          assert.equal(prediction.points[tick].x, scroll * tick);
+        }
+      }
+    }
+  }
 
   const shot = m.computeLeadShot(120, 52, 2, 240, 250, 4);
   assert.ok(shot.flightTicks > 40);

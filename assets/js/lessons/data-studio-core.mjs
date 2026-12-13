@@ -1,7 +1,7 @@
 // Spreadsheet maths, CSV/JSON/TSV, sheet-to-table, structural edits, and SQL lexer. No DOM, no eval.
 
 export const MAX_COLS = 52;
-export const MAX_ROWS = 1000;
+export const MAX_ROWS = 10000;
 
 export function colName(i) {
   let n = i;
@@ -16,7 +16,7 @@ export function colName(i) {
 export const cellId = (col, row) => colName(col) + (row + 1);
 
 export function parseCellId(id) {
-  const m = /^([A-Z]{1,2})([1-9]\d{0,3})$/.exec(id);
+  const m = /^([A-Z]{1,2})([1-9]\d{0,4})$/.exec(id);
   if (!m) return null;
   let col = 0;
   for (const ch of m[1]) col = col * 26 + (ch.charCodeAt(0) - 64);
@@ -171,8 +171,8 @@ function matchIndices(pairs) {
 export const FUNCTIONS = {
   SUM: (a) => sum(numbers(a)),
   AVERAGE: (a) => { const n = numbers(a); return n.length ? sum(n) / n.length : fail('#DIV/0!'); },
-  MIN: (a) => { const n = numbers(a); return n.length ? Math.min(...n) : 0; },
-  MAX: (a) => { const n = numbers(a); return n.length ? Math.max(...n) : 0; },
+  MIN: (a) => { const n = numbers(a); return n.length ? n.reduce((a, b) => Math.min(a, b)) : 0; },
+  MAX: (a) => { const n = numbers(a); return n.length ? n.reduce((a, b) => Math.max(a, b)) : 0; },
   COUNT: (a) => a.flatMap(list).filter((v) => typeof v === 'number').length,
   COUNTA: (a) => a.flatMap(list).filter((v) => v !== '').length,
   ROUND: ([v, places = 0]) => {
@@ -845,10 +845,11 @@ export function sortSheetRows(cells, colIndex, ascending = true, hasHeader = tru
   return next;
 }
 
-export function selectionStats(valuesMap, bounds) {
+export function selectionStats(valuesMap, bounds, positions = null) {
   let total = 0, nonEmpty = 0, numericCount = 0, sumVal = 0;
   let minVal = Infinity, maxVal = -Infinity;
   for (let r = bounds.r1; r <= bounds.r2; r++) {
+    if (positions && !positions.has(r)) continue;
     for (let c = bounds.c1; c <= bounds.c2; c++) {
       total++;
       const v = valuesMap.get(cellId(c, r));
@@ -890,6 +891,7 @@ export function parseCsv(text, separator = ',') {
       row.push(field); rows.push(row); row = []; field = '';
     } else field += ch;
   }
+  if (quoted) throw new Error('Unclosed quoted field.');
   if (field !== '' || row.length) { row.push(field); rows.push(row); }
   return rows;
 }
@@ -936,9 +938,17 @@ export function jsonDatasetToRows(data) {
   return rows;
 }
 
+export function checkSheetSize(rows, start = {row: 0, col: 0}) {
+  const width = rows.reduce((max, row) => Math.max(max, row.length), 0);
+  if (start.row + rows.length > MAX_ROWS || start.col + width > MAX_COLS) {
+    throw new RangeError(`This block (${rows.length} rows × ${width} columns) won't fit. A sheet holds ${MAX_ROWS} rows including headers and ${MAX_COLS} columns. Nothing was copied.`);
+  }
+}
+
 export function rowsToCells(rows) {
+  checkSheetSize(rows);
   const cells = {};
-  rows.slice(0, MAX_ROWS).forEach((row, r) => row.slice(0, MAX_COLS).forEach((value, c) => {
+  rows.forEach((row, r) => row.forEach((value, c) => {
     if (value !== null && value !== undefined && value !== '') cells[cellId(c, r)] = String(value);
   }));
   return cells;
@@ -969,10 +979,10 @@ export function identifier(text, fallback) {
  * Row 1 names the columns; every later row that holds anything is a record.
  * A column of whole numbers is INTEGER, of numbers REAL, otherwise TEXT.
  */
-export function sheetToTable(name, cells, computedValues = null) {
+export function sheetToTable(name, cells, computedValues = null, positions = null) {
   const [header, ...body] = sheetRows(cells, computedValues);
   if (!header) throw new Error('This sheet is empty. Put column names in row 1.');
-  const records = body.filter((row) => row.some((v) => v !== ''));
+  const records = body.filter((row,i) => (!positions || positions.has(i+1)) && row.some((v) => v !== ''));
   const used = new Set();
   const columns = header.map((title, i) => {
     let column = identifier(formatValue(title), `column_${colName(i).toLowerCase()}`);

@@ -50,7 +50,7 @@ function readSchema(database) {
         pk: Number(c[5]) || 0
       })),
       foreignKeys: fkRaw.map((f) => ({
-        table: f[2],
+        id:f[0], seq:f[1], table: f[2],
         from: f[3],
         to: f[4]
       })),
@@ -135,6 +135,15 @@ const handlers = {
     return { foreignKeysEnabled };
   },
 
+  plan({ sql }) {
+    // Prepare a single EXPLAIN statement without changing the cached result.
+    const stmt = db.prepare(sql);
+    try {
+      const rows = [];
+      while (stmt.step()) rows.push(stmt.get());
+      return rows;
+    } finally { stmt.free(); }
+  },
   exec({ sql, pageSize = 100, maxRows = 50000 }) {
     if (!db) throw new Error('Database not initialized.');
     const t0 = performance.now();

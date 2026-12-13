@@ -659,11 +659,11 @@ export function solveSchematic(schematic, netInfo = extractNets(schematic)) {
       if (comp.type === 'battery') {
         const np = pinToNet[`${comp.id}:+`];
         const nn = pinToNet[`${comp.id}:-`];
-        const vSrc = Number(comp.value) || 3;
+        const vSrc = Number(comp.value ?? 3);
         stampTwoTerminal(np, nn, 2.0, vSrc);
       } else if (comp.type === 'vcc') {
         const np = pinToNet[`${comp.id}:1`];
-        const vSrc = Number(comp.value) || 5;
+        const vSrc = Number(comp.value ?? 5);
         stampTwoTerminal(np, refNetId, 2.0, vSrc);
       } else if (comp.type === 'resistor') {
         const n1 = pinToNet[`${comp.id}:1`];
@@ -835,7 +835,7 @@ export function solveSchematic(schematic, netInfo = extractNets(schematic)) {
       const vp = netVoltages[pinToNet[`${comp.id}:+`]] ?? 0;
       const vn = netVoltages[pinToNet[`${comp.id}:-`]] ?? 0;
       const vTerm = vp - vn;
-      const vIdeal = Number(comp.value) || 3;
+      const vIdeal = Number(comp.value ?? 3);
       const current = (vIdeal - vTerm) * 2.0;
       totalCurrent += Math.max(0, current);
       if (pinToNet[`${comp.id}:+`] === pinToNet[`${comp.id}:-`] || current > 1.5) {
@@ -849,7 +849,7 @@ export function solveSchematic(schematic, netInfo = extractNets(schematic)) {
       };
     } else if (comp.type === 'vcc') {
       const vp = netVoltages[pinToNet[`${comp.id}:1`]] ?? 0;
-      const vIdeal = Number(comp.value) || 5;
+      const vIdeal = Number(comp.value ?? 5);
       const current = (vIdeal - vp) * 2.0;
       totalCurrent += Math.max(0, current);
       if (pinToNet[`${comp.id}:1`] === refNetId || current > 1.5) {
@@ -1240,6 +1240,20 @@ function renderComponentSvgBody(comp, standard = 'ANSI') {
   }
 }
 
+// Include outlying drawings in both Fit and exported sheets.
+export function sheetBounds(schematic) {
+  let left = 0, top = 0, right = SHEET_W, bottom = SHEET_H;
+  function include({ x, y }, pad) {
+    left = Math.min(left, x - pad);
+    right = Math.max(right, x + pad);
+    top = Math.min(top, y - pad);
+    bottom = Math.max(bottom, y + pad);
+  }
+  for (const part of schematic.components || []) include(part, 80);
+  for (const wire of schematic.wires || []) for (const point of wire.points) include(point, 20);
+  return { left, top, width: right - left, height: bottom - top };
+}
+
 export function exportSchematicSVG(schematic, opts = {}) {
   const standard = opts.standard || 'ANSI';
   const netInfo = extractNets(schematic);
@@ -1276,14 +1290,15 @@ export function exportSchematicSVG(schematic, opts = {}) {
     })
     .join('');
 
+  const { left, top, width, height } = sheetBounds(schematic);
   return (
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${SHEET_W} ${SHEET_H + 38}" role="img" aria-label="${title}">` +
-    `<rect width="${SHEET_W}" height="${SHEET_H + 38}" fill="#fbfaf6"/>` +
-    `<rect x="1" y="1" width="${SHEET_W - 2}" height="${SHEET_H + 36}" fill="none" stroke="#15263a" stroke-width="2"/>` +
-    `${wireMarkup}${dotMarkup}${compMarkup}` +
-    `<rect x="1" y="${SHEET_H}" width="${SHEET_W - 2}" height="37" fill="#f1eee4" stroke="#15263a" stroke-width="1.5"/>` +
-    `<text x="16" y="${SHEET_H + 23}" font-size="13" font-family="monospace" font-weight="700" fill="#15263a">${title}</text>` +
-    `<text x="${SHEET_W - 16}" y="${SHEET_H + 23}" text-anchor="end" font-size="11" font-family="monospace" fill="#4c5a68">Std: ${escapeXml(standard)} · ClassroomOS Schematics Studio</text>` +
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height + 38}" role="img" aria-label="${title}">` +
+    `<rect width="${width}" height="${height + 38}" fill="#fbfaf6"/>` +
+    `<rect x="1" y="1" width="${width - 2}" height="${height + 36}" fill="none" stroke="#15263a" stroke-width="2"/>` +
+    `<g transform="translate(${-left} ${-top})">${wireMarkup}${dotMarkup}${compMarkup}</g>` +
+    `<rect x="1" y="${height}" width="${width - 2}" height="37" fill="#f1eee4" stroke="#15263a" stroke-width="1.5"/>` +
+    `<text x="16" y="${height + 23}" font-size="13" font-family="monospace" font-weight="700" fill="#15263a">${title}</text>` +
+    `<text x="${width - 16}" y="${height + 23}" text-anchor="end" font-size="11" font-family="monospace" fill="#4c5a68">Std: ${escapeXml(standard)} · ClassroomOS Schematics Studio</text>` +
     `</svg>`
   );
 }
@@ -1328,8 +1343,8 @@ export function parseSchematic(raw) {
       id: c.id,
       type: c.type,
       ref: String(c.ref || c.id).slice(0, 16),
-      x: snapToGrid(clampCoord(c.x, 40, SHEET_W - 40)),
-      y: snapToGrid(clampCoord(c.y, 40, SHEET_H - 40)),
+      x: c.x,
+      y: c.y,
       rot: [0, 90, 180, 270].includes(c.rot) ? c.rot : 0,
       value: c.value ?? COMPONENT_DEFS[c.type].defaultValue,
       label: c.label !== undefined ? String(c.label).slice(0, 16) : undefined,
@@ -1348,8 +1363,8 @@ export function parseSchematic(raw) {
           throw new Error('Invalid wire coordinate.');
         }
         return {
-          x: snapToGrid(clampCoord(p.x, 20, SHEET_W - 20)),
-          y: snapToGrid(clampCoord(p.y, 20, SHEET_H - 20)),
+          x: p.x,
+          y: p.y,
         };
       }),
     };
@@ -1358,8 +1373,8 @@ export function parseSchematic(raw) {
     ? data.junctions
         .filter((j) => Number.isFinite(j?.x) && Number.isFinite(j?.y))
         .map((j) => ({
-          x: snapToGrid(clampCoord(j.x, 20, SHEET_W - 20)),
-          y: snapToGrid(clampCoord(j.y, 20, SHEET_H - 20)),
+          x: j.x,
+          y: j.y,
         }))
     : [];
   return {
@@ -1576,4 +1591,35 @@ export function clonePreset(id) {
     })),
     junctions: (src.junctions || []).map((j) => ({ x: j.x, y: j.y })),
   };
+}
+
+// Inject 1 A into the connected passive network. The resulting voltage equals R.
+export function passiveResistance(schematic, nets, a, b) {
+  if (a === b) return 0;
+  const edges = [];
+  for (const part of schematic.components) {
+    if (part.type !== 'resistor' && !(part.type === 'switch' && part.closed)) continue;
+    const [u,v] = getPinWorldCoords(part).map(pin => nets.pinToNet[pin.key]);
+    edges.push([u,v,part.type === 'switch' ? 20 : 1 / normalizeResistance(part.value)]);
+  }
+  const connected = new Set([a]);
+  for (const node of connected) {
+    for (const [u,v] of edges) {
+      if (u === node) connected.add(v);
+      if (v === node) connected.add(u);
+    }
+  }
+  if (!connected.delete(b)) return Infinity;
+  const ids = [...connected];
+  const matrix = ids.map(() => ids.map(() => 0));
+  for (const [u,v,g] of edges) {
+    const i = ids.indexOf(u), j = ids.indexOf(v);
+    if (i >= 0) matrix[i][i] += g;
+    if (j >= 0) matrix[j][j] += g;
+    if (i >= 0 && j >= 0) {
+      matrix[i][j] -= g;
+      matrix[j][i] -= g;
+    }
+  }
+  return solveLinearSystem(matrix, ids.map(id => Number(id === a)))?.[0] ?? Infinity;
 }

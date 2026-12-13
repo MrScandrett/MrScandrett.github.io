@@ -29,6 +29,7 @@ export function analyze(rows, {field=0, op='contains', query='', group=-1, metri
       if (method === 'count') return [label, values.length];
       const nums = values.filter(numeric).map(Number);
       if (!nums.length) return [label, ''];
+      if (method === 'median') return [label, median(nums)];
       const sum = nums.reduce((a,b) => a+b, 0);
       return [label, method === 'avg' ? sum/nums.length : method === 'min' ? Math.min(...nums)
         : method === 'max' ? Math.max(...nums) : sum];
@@ -44,4 +45,25 @@ export function analyze(rows, {field=0, op='contains', query='', group=-1, metri
     });
   }
   return {headers, body, matched:matches.length, total:source.length};
+}
+
+function median(nums) {
+  const sorted = [...nums].sort((a,b) => a-b);
+  const mid = Math.floor(sorted.length / 2);
+  return sorted.length % 2 ? sorted[mid] : sorted[mid-1]/2 + sorted[mid]/2;
+}
+
+export function profileColumn(rows, index) {
+  const values = rows.map(row => String(row[index] ?? '').trim()).filter(Boolean);
+  const numbers = values.map(Number).filter(Number.isFinite);
+  const stats = {Blank: rows.length - values.length};
+  if (!numbers.length) {
+    const counts = new Map();
+    for (const value of values) counts.set(value, (counts.get(value) || 0) + 1);
+    const top = [...counts].sort((a,b) => b[1]-a[1])[0];
+    return {...stats, Unique: counts.size, 'Most frequent': top ? top[0] + ' × ' + top[1] : '—'};
+  }
+  return {Numeric: numbers.length, ...stats, Text: values.length - numbers.length,
+    Minimum: Math.min(...numbers), Mean: numbers.reduce((a,b) => a+b,0)/numbers.length,
+    Median: median(numbers), Maximum: Math.max(...numbers)};
 }

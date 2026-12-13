@@ -232,11 +232,11 @@ import { createScene } from '../sim-kit-three.mjs';
 
   const reduceMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
-  function effectiveAmt(idx) {
+  function effectiveAmt(idx, level) {
     if (blackout) return 0;
     const c = CHANNELS[idx];
     if (soloCh && c.ch !== soloCh) return 0;
-    return c.on ? (c.int / 100) * grandMaster : 0;
+    return (level ?? (c.on ? c.int / 100 : 0)) * grandMaster;
   }
 
   function primaryChannel() {
@@ -1124,6 +1124,7 @@ import { createScene } from '../sim-kit-three.mjs';
   const hazeOut = document.getElementById('v-haze');
   hazeSlider.addEventListener('input', function () {
     haze = parseInt(hazeSlider.value, 10) / 100;
+    if (activeFade) activeFade.fromHaze = activeFade.toHaze = haze;
     hazeOut.textContent = hazeSlider.value + '%';
     evaluateMissions();
   });
@@ -1378,8 +1379,6 @@ import { createScene } from '../sim-kit-three.mjs';
     const target = cues[index];
     goCount += 1;
     soloCh = null;
-    blackout = false;
-    document.getElementById('rail-dbo').setAttribute('aria-pressed', 'false');
     if (typeof target.haze === 'number') {
       haze = clamp(target.haze, 0, 1);
       hazeSlider.value = String(Math.round(haze * 100));
@@ -1396,7 +1395,18 @@ import { createScene } from '../sim-kit-three.mjs';
   cueGo.addEventListener('click', function () { fireCueAt(standbyCue); });
   cueGoTop.addEventListener('click', function () { fireCueAt(standbyCue); });
 
+  function showStandby() {
+    const next = cues[standbyCue];
+    const label = next ? 'Next  ·  LX ' + next.lx + '  ' + next.name + '  ·  ' + next.fade + ' s'
+      : 'Mix a look, then press ＋ Cue to record it.';
+    const display = document.getElementById('lx-next');
+    display.textContent = display.title = label;
+    cueStatus.textContent = next ? label : '';
+    cueUpdate.textContent = next ? 'Update LX ' + next.lx : 'Update';
+  }
+
   function renderCues() {
+    showStandby();
     persist();
     cueList.innerHTML = '';
     const hasCues = cues.length > 0;
@@ -1442,6 +1452,7 @@ import { createScene } from '../sim-kit-three.mjs';
       nameInput.addEventListener('change', function () {
         cue.name = nameInput.value.trim() || ('Look ' + cue.lx);
         persist();
+        showStandby();
         renderPrintSchedule();
       });
       nameInput.addEventListener('click', function (e) { e.stopPropagation(); });
@@ -1457,6 +1468,7 @@ import { createScene } from '../sim-kit-three.mjs';
         cue.fade = Number.isFinite(v) ? clamp(v, 0, 30) : cue.fade;
         fade.value = cue.fade;
         persist();
+        showStandby();
         renderPrintSchedule();
         evaluateMissions();
       });
@@ -1478,6 +1490,7 @@ import { createScene } from '../sim-kit-three.mjs';
         e.stopPropagation();
         cues.splice(i, 1);
         if (liveCue === i) liveCue = -1; else if (liveCue > i) liveCue -= 1;
+        if (standbyCue > i) standbyCue -= 1;
         if (standbyCue >= cues.length) standbyCue = cues.length ? 0 : -1;
         renderCues();
       });
@@ -1488,9 +1501,6 @@ import { createScene } from '../sim-kit-three.mjs';
       cueList.appendChild(item);
     });
 
-    cueStatus.textContent = standbyCue >= 0
-      ? 'Next: LX ' + cues[standbyCue].lx + ' "' + cues[standbyCue].name + '" (' + cues[standbyCue].fade + ' s)'
-      : '';
     renderPrintSchedule();
     evaluateMissions();
   }
@@ -1741,15 +1751,34 @@ import { createScene } from '../sim-kit-three.mjs';
   /* ═══════════════════════════════════════════════════════════════
      FADE ENGINE & THREE.JS RENDER LOOP
   ═══════════════════════════════════════════════════════════════ */
+  const hold = document.getElementById('lx-hold');
+  const clock = document.getElementById('lx-clock');
+  hold.addEventListener('click', function () {
+    if (!activeFade) return;
+    const now = performance.now();
+    if (activeFade.pausedAt == null) {
+      activeFade.pausedAt = now;
+      hold.textContent = 'Resume';
+    } else {
+      activeFade.start += now - activeFade.pausedAt;
+      activeFade.pausedAt = null;
+      hold.textContent = 'Hold';
+    }
+  });
+
   function cancelFade() {
+    hold.disabled = true;
+    hold.textContent = 'Hold';
+    clock.textContent = '';
     activeFade = null;
     fadeBar.hidden = true;
   }
 
   function fadeTo(snap, targetHaze, ms) {
+    cancelFade();
     const from = live.map(function (l) { return { r: l.r, g: l.g, b: l.b, amt: l.amt }; });
     const to = snap.map(function (s) {
-      return { r: s.r, g: s.g, b: s.b, amt: s.on ? (s.int / 100) * grandMaster : 0 };
+      return { r: s.r, g: s.g, b: s.b, amt: s.on ? s.int / 100 : 0 };
     });
     snap.forEach(function (s, i) {
       CHANNELS[i].r = s.r; CHANNELS[i].g = s.g; CHANNELS[i].b = s.b;
@@ -1776,6 +1805,7 @@ import { createScene } from '../sim-kit-three.mjs';
       fromHaze: liveHaze,
       toHaze: typeof targetHaze === 'number' ? targetHaze : liveHaze
     };
+    hold.disabled = false;
     fadeBar.hidden = false;
     fadeBar.style.setProperty('--k', '0');
   }
@@ -1784,12 +1814,13 @@ import { createScene } from '../sim-kit-three.mjs';
     if (!activeFade) {
       CHANNELS.forEach(function (c, i) {
         live[i].r = c.r; live[i].g = c.g; live[i].b = c.b;
-        live[i].amt = effectiveAmt(i);
+        live[i].amt = c.on ? c.int / 100 : 0;
         live[i].gobo = c.gobo;
       });
       liveHaze = haze;
       return;
     }
+    if (activeFade.pausedAt != null) now = activeFade.pausedAt;
     const t = clamp((now - activeFade.start) / activeFade.ms, 0, 1);
     const e = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
     live.forEach(function (l, i) {
@@ -1799,6 +1830,8 @@ import { createScene } from '../sim-kit-three.mjs';
       l.amt = lerp(activeFade.from[i].amt, activeFade.to[i].amt, e);
     });
     liveHaze = lerp(activeFade.fromHaze, activeFade.toHaze, e);
+    const remaining = ((1 - t) * activeFade.ms / 1000).toFixed(1) + ' s';
+    if (clock.textContent !== remaining) clock.textContent = remaining;
     fadeBar.style.setProperty('--k', t.toFixed(3));
     if (t >= 1) cancelFade();
   }
@@ -1806,34 +1839,37 @@ import { createScene } from '../sim-kit-three.mjs';
   function updateThreeLights() {
     CHANNELS.forEach(function (c, idx) {
       const l = live[idx];
+      l.output = effectiveAmt(idx, l.amt);
       if (c.isCyc) return;
       const rig = spotRig[idx];
       if (!rig) return;
-      const col = new THREE.Color(l.r / 255, l.g / 255, l.b / 255);
-      rig.light.color.copy(col);
-      rig.light.intensity = l.amt * c.power;
+      const col = rig.light.color.setRGB(l.r / 255, l.g / 255, l.b / 255);
+      rig.light.intensity = l.output * c.power;
       if (c.goboCapable) {
         const desiredMap = GOBO_TEXTURES[l.gobo] || null;
         if (rig.light.map !== desiredMap) rig.light.map = desiredMap;
       }
       rig.coneMat.uniforms.uColor.value.copy(col);
-      const coneAlpha = clamp(l.amt * liveHaze * 0.08, 0, 0.055);
+      const coneAlpha = clamp(l.output * liveHaze * 0.08, 0, 0.055);
       rig.coneMat.uniforms.uAlpha.value = coneAlpha;
       rig.cone.visible = coneAlpha > 0.002;
     });
 
     const cycT = live[11], cycB = live[12];
-    cycUniforms.uTop.value.setRGB((cycT.r / 255) * cycT.amt, (cycT.g / 255) * cycT.amt, (cycT.b / 255) * cycT.amt);
-    cycUniforms.uBot.value.setRGB((cycB.r / 255) * cycB.amt, (cycB.g / 255) * cycB.amt, (cycB.b / 255) * cycB.amt);
+    cycUniforms.uTop.value.setRGB((cycT.r / 255) * cycT.output, (cycT.g / 255) * cycT.output, (cycT.b / 255) * cycT.output);
+    cycUniforms.uBot.value.setRGB((cycB.r / 255) * cycB.output, (cycB.g / 255) * cycB.output, (cycB.b / 255) * cycB.output);
     cycBounce.color.setRGB(
-      clamp(((cycT.r * cycT.amt + cycB.r * cycB.amt) * 0.5) / 255, 0, 1),
-      clamp(((cycT.g * cycT.amt + cycB.g * cycB.amt) * 0.5) / 255, 0, 1),
-      clamp(((cycT.b * cycT.amt + cycB.b * cycB.amt) * 0.5) / 255, 0, 1)
+      clamp(((cycT.r * cycT.output + cycB.r * cycB.output) * 0.5) / 255, 0, 1),
+      clamp(((cycT.g * cycT.output + cycB.g * cycB.output) * 0.5) / 255, 0, 1),
+      clamp(((cycT.b * cycT.output + cycB.b * cycB.output) * 0.5) / 255, 0, 1)
     );
-    cycBounce.intensity = (cycT.amt + cycB.amt) * 1.4;
+    cycBounce.intensity = (cycT.output + cycB.output) * 1.4;
   }
 
   document.addEventListener('keydown', function (e) {
+    if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.target.isContentEditable) return;
+    if (e.repeat && !e.key.startsWith('Arrow')) return;
+    if (e.code === 'Space' && e.target.closest('button, a, [role="slider"]')) return;
     const tag = e.target && e.target.tagName;
     if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
     if (e.code === 'Space' && cues.length) {

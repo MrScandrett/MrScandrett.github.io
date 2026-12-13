@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="referrer" content="no-referrer" />
+  <title>Data Studio · ClassroomOS</title>
+  <meta name="description" content="Build your own spreadsheets, charts, and a real SQLite database in the browser, with formulas, SQL, CSV/JSON files and nothing to install." />
+  <link rel="icon" href="../../../assets/images/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="../../../assets/css/classroom-home.css" />
+  <link rel="stylesheet" href="../../../assets/css/lesson-layout.css" />
+  <link rel="stylesheet" href="../../../assets/css/lesson-print.css" media="print" />
+  <link rel="stylesheet" href="../../../assets/css/creation-app.css" />
+  <link rel="stylesheet" href="../../../assets/css/lessons/data-studio.css" />
+  <link rel="stylesheet" href="../../../assets/css/lessons/office-suite.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to lesson</a>
+
+  <header class="site-header">
+    <div class="nav-wrap">
+      <a class="brand" href="../../../index.html">Mr. Scandrett's ClassroomOS</a>
+      <nav class="site-nav" aria-label="Primary">
+        <ul>
+          <li><a href="../../../index.html">Home</a></li>
+          <li><a href="../../../steam-lessons.html" aria-current="page">Lessons</a></li>
+          <li><a href="../../../paths.html">Paths</a></li>
+          <li><a href="../../../showcase.html">Showcase</a></li>
+          <li><a href="../../../applications.html">Apps</a></li>
+          <li><a href="../../../library.html">Library</a></li>
+          <li><a href="../../../about.html">About</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content" class="data-studio">
+    <section class="creation-app" data-creation-app data-creation-fit aria-label="Data Studio">
+      <div data-creation-primary id="studio" data-memory-ignore data-present="off">
+        <header class="ds-head">
+          <div><h1 class="suite-title"><a href="office-os.html">OfficeOS</a> <span class="suite-icon data-studio" aria-hidden="true"></span>Data Studio</h1></div>
+          <input id="bookTitle" maxlength="80" aria-label="Workbook title" size="18" />
+          <small id="bookState" role="status"></small>
+          <div class="ds-row">
+            <button type="button" class="ds-primary" id="templates">Templates</button>
+            <button type="button" id="new">New</button>
+            <label class="ds-file">Open file<input type="file" id="open" accept=".csv,.tsv,.sqlite,.db,.json" /></label>
+            <button type="button" id="save">Save project</button>
+          </div>
+        </header>
+        <div class="ds-row ds-tabs">
+          <button type="button" id="tabSheet" aria-pressed="true">Spreadsheet</button>
+          <button type="button" id="tabAnalyze" aria-pressed="false">Analyze</button>
+          <button type="button" id="tabData" aria-pressed="false">SQL database</button>
+          <button type="button" id="tabChart" aria-pressed="false">Chart</button>
+          <a href="../foundations/data-lab.html">Guided lab ↗</a>
+        </div>
+
+        <dialog id="gallery" aria-labelledby="galleryTitle">
+          <header class="ds-head"><h2 id="galleryTitle">Template gallery</h2><form method="dialog"><button>Close</button></form></header>
+          <p>Add an editable copy to your workbook. Each real dataset links to its original source.</p>
+          <div class="ds-row">
+            <button type="button" id="realData" aria-pressed="true">Real datasets</button>
+            <button type="button" id="practiceData" aria-pressed="false">Fictional practice</button>
+          </div>
+          <div id="dsExamples"></div>
+        </dialog>
+        <div class="ds-books">
+          <button type="button" id="sheetAdd">+ Sheet</button>
+          <div id="sheetTabs" role="group" aria-label="Workbook sheets"></div>
+          <select id="sheetPick" aria-label="All sheets"></select>
+        </div>
+        <div id="sheetView">
+          <div class="ds-row ds-toolbar">
+            <label>Rename
+            <input id="sheetName" aria-label="Rename this sheet" maxlength="30" /></label>
+            <button type="button" id="split" aria-pressed="false">Live chart</button>
+            <button type="button" id="sheetDelete">Delete</button>
+            <span class="ds-sep" aria-hidden="true"></span>
+            <button type="button" id="undo" title="Undo (Ctrl+Z)" disabled>Undo</button>
+            <button type="button" id="redo" title="Redo (Ctrl+Y)" disabled>Redo</button>
+            <button type="button" id="sortAsc" title="Sort selected column ascending">Sort A→Z</button>
+            <button type="button" id="sortDesc" title="Sort selected column descending">Z→A</button>
+            <select id="rowColAction" aria-label="Insert or remove rows and columns">
+              <option value="">Rows / Cols…</option>
+              <option value="addRows">+ 10 rows</option>
+              <option value="addCol">+ Column</option>
+              <option value="insRow">Insert row above</option>
+              <option value="delRow">Delete selected row</option>
+              <option value="insCol">Insert col left</option>
+              <option value="delCol">Delete selected col</option>
+            </select>
+          </div>
+          <div class="ds-row ds-format">
+            <label><b id="formatColumn">A</b> <select id="columnFormat" aria-label="Format selected columns">
+              <option value="general">General</option><option value="decimal">0.00</option>
+              <option value="money">$ USD</option><option value="percent">Percent</option><option value="date">Date</option>
+            </select></label>
+            <select id="freeze" aria-label="Freeze panes">
+              <option value="">Freeze panes…</option><option value="top">Freeze row 1</option>
+              <option value="left">Freeze A</option><option value="both">Freeze row 1 + A</option>
+            </select>
+            <button type="button" id="columnOptions">Filter &amp; style</button>
+            <button type="button" id="clearFilters" hidden></button>
+          </div>
+          <dialog id="columnDialog" aria-labelledby="columnTitle">
+            <form id="columnForm">
+              <div class="ds-head"><strong id="columnTitle"></strong><button type="button" id="cancelColumn">Cancel</button></div>
+              <label>Filter rows <select id="filterOp">
+                <option value="">All values</option><option value="contains">Contains</option><option value="equals">Equals</option>
+                <option value="gt">Greater than</option><option value="lt">Less than</option>
+                <option value="blank">Blank</option><option value="filled">Not blank</option>
+              </select></label>
+              <input id="filterQuery" aria-label="Filter value" placeholder="Filter value" />
+              <label>Highlight values above <input type="number" step="any" id="highlightAbove" placeholder="Off" /></label>
+              <label>Width in pixels <input type="number" min="76" max="600" required id="columnWidth" /></label>
+              <small>Row 1 stays visible in filtered results. Formulas use all rows.</small>
+              <div class="ds-head"><button type="button" id="resetColumn">Reset column</button><button class="ds-primary">Apply</button></div>
+            </form>
+          </dialog>
+          <div class="ds-row ds-formula">
+            <div id="formulaHints" role="status" hidden></div>
+            <label class="ds-fx"><b id="cellName">A1</b> ƒx <input id="fx" spellcheck="false" autocomplete="off" /></label>
+            <button type="button" id="fill">Fill down</button>
+            <button type="button" id="csv">Export CSV</button>
+            <button type="button" id="sheetToChart">Chart →</button>
+            <button type="button" id="toTable" class="ds-primary">Create SQL table</button>
+          </div>
+          <div id="sheetLayout">
+          <div class="ds-scroll ds-grid-scroll" tabindex="0" role="region" aria-label="Spreadsheet cells"><table id="grid"></table></div>
+          <aside id="insight" hidden>
+            <div class="ds-head"><strong id="measure"></strong><button id="editPlot" type="button">Edit chart</button></div>
+            <div id="miniPlot"></div>
+            <p id="promptText"></p>
+          </aside>
+          </div>
+        </div>
+
+        <div id="analysisView" hidden>
+          <div class="ds-row">
+            <strong id="analysisName"></strong>
+            <label>Filter <select id="field"></select></label>
+            <select id="condition" aria-label="Filter condition">
+              <option value="contains">contains</option><option value="equals">equals</option>
+              <option value="excludes">does not contain</option><option value="gt">greater than</option>
+              <option value="lt">less than</option><option value="blank">is blank</option><option value="filled">is filled</option>
+            </select>
+            <input type="search" id="criterion" aria-label="Filter value" placeholder="Type to filter" />
+            <button type="button" id="resetAnalysis">Reset</button>
+          </div>
+          <div class="ds-row">
+            <label>Group by <select id="groupField"></select></label>
+            <select id="aggregate" aria-label="Summary calculation">
+              <option value="count">Count rows</option><option value="sum">Sum</option>
+              <option value="avg">Average</option><option value="median">Median</option><option value="min">Minimum</option><option value="max">Maximum</option>
+            </select>
+            <label>Values <select id="metric"></select></label>
+            <button type="button" id="analysisChart" class="ds-primary">Chart results</button>
+            <button type="button" id="analysisCopy">Copy to sheet</button>
+            <button type="button" id="analysisCsv">Export CSV</button>
+          </div>
+          <div class="ds-head">
+            <label>Inspect <select id="inspectField"></select></label>
+            <p id="analysisCount" role="status"></p>
+          </div>
+          <div id="profile" aria-live="polite"></div>
+          <div class="ds-scroll" tabindex="0" role="region" aria-label="Analysis results"><table id="analysisRows"></table></div>
+          <div id="analysisPager" class="ds-row ds-pager" hidden>
+            <button type="button" id="analysisPrev">← Prev</button>
+            <span id="analysisRange" role="status"></span>
+            <button type="button" id="analysisNext">Next →</button>
+          </div>
+          <p>Click a heading to sort. Inspect, charts and exports use all filtered results across pages, including groups. The mean is the arithmetic average. The median is the middle value after sorting, or the average of the two middle values. Both skip text and blanks. Chart results captures a snapshot. Click again after changing filters to refresh it.</p>
+        </div>
+
+        <div id="dataView" hidden>
+          <dialog id="queryDialog" class="ds-db-dialog" aria-labelledby="queryHeading">
+            <form id="queryForm">
+              <h3 id="queryHeading">Save query in this project</h3>
+              <label>Name <input id="queryName" required maxlength="64" autocomplete="off" /></label>
+              <div class="ds-row"><button class="ds-primary">Save</button><button type="button" id="queryCancel">Cancel</button></div>
+            </form>
+          </dialog>
+          <dialog id="dbDetails" class="ds-db-dialog" aria-labelledby="dbHeading">
+            <div class="ds-head"><h3 id="dbHeading">Database</h3><button type="button" id="dbClose">Close</button></div>
+            <div id="dbBody"></div>
+          </dialog>
+          <div class="ds-split">
+            <aside>
+              <div class="ds-aside-head">
+                <h2>Database</h2>
+                <button type="button" id="fkToggle" aria-pressed="true" title="Toggle SQLite foreign key enforcement">FK: ON</button>
+              </div>
+              <input type="search" id="schemaSearch" aria-label="Find tables or columns" placeholder="Find tables or columns" />
+              <ul id="tables"></ul>
+              <button type="button" id="relationships">Relationships</button>
+              <button type="button" id="sample">Load robotics sample</button>
+              <button type="button" id="dbDownload">Download .sqlite</button>
+            </aside>
+            <div class="ds-sql-pane">
+              <div class="ds-sql-head">
+                <div id="queryTabs" role="group" aria-label="Open queries"></div>
+                <button type="button" id="addQuery" aria-label="New SQL query">+ Query</button>
+                <button type="button" id="saveQuery">Save query</button>
+                <button type="button" id="closeQuery" aria-label="Close current query">Close</button>
+                <span id="txnBadge" class="ds-badge ds-warn" hidden>Open transaction</span>
+              </div>
+              <div class="ds-sql-wrap">
+                <pre id="sqlLines" aria-hidden="true"></pre>
+                <pre id="sqlHighlight" class="ds-sql-highlight" aria-hidden="true"></pre>
+                <textarea id="sql" aria-label="SQLite query" wrap="off" rows="5" spellcheck="false" autocomplete="off" placeholder="SELECT * FROM inventory;"></textarea>
+                <ul id="sqlAc" class="ds-ac" role="listbox" aria-label="SQL suggestions" hidden></ul>
+              </div>
+              <div class="ds-row">
+                <button type="button" id="run" class="ds-primary">Run (Ctrl+Enter)</button>
+                <button type="button" id="explainSql" title="Inspect one statement without running it">Explain</button>
+                <select id="savedQueries" aria-label="Saved queries"><option value="">Saved…</option></select>
+                <button type="button" id="cancelSql" hidden>Cancel</button>
+                <label><select aria-label="SQL examples" id="examples"><option value="">Examples…</option></select></label>
+                <label><select aria-label="Query history" id="sqlHistory"><option value="">Recent…</option></select></label>
+                <button type="button" id="exportResCsv" disabled>CSV</button>
+                <button type="button" id="exportResJson" disabled>JSON</button>
+                <button type="button" id="toSheet" disabled>All rows → Sheet</button>
+                <button type="button" id="sqlToChart" disabled>Chart →</button>
+              </div>
+              <div class="ds-head ds-run-info"><output id="queryInfo">Run a query to see results.</output><span id="sqlPosition"></span></div>
+              <div id="resPager" class="ds-row ds-pager" hidden>
+                <button type="button" id="resPrev">← Prev</button>
+                <span id="resPageInfo"></span>
+                <button type="button" id="resNext">Next →</button>
+              </div>
+              <div class="ds-scroll ds-sql-results" tabindex="0" role="region" aria-label="Query results" id="results"></div>
+            </div>
+          </div>
+        </div>
+
+        <div id="chartView" hidden>
+          <div class="ds-row">
+            <label>Source <select id="chartSource"></select></label>
+            <label>Type
+              <select id="chartType">
+                <option value="bar">Bar</option>
+                <option value="line">Line</option>
+                <option value="scatter">Scatter</option>
+                <option value="area">Area</option>
+                <option value="histogram">Histogram</option>
+                <option value="box">Box plot</option>
+                <option value="heatmap">Density heatmap</option>
+                <option value="bubble">Bubble</option>
+                <option value="waterfall">Waterfall</option>
+                <option value="treemap">Treemap</option>
+                <option value="candle">Candlestick</option>
+                <option value="kpi">KPI summary</option>
+                <option value="map">World map</option>
+              </select>
+            </label>
+            <label><span id="chartXLabel">X</span> <select id="chartX"></select></label>
+            <label><span id="chartYLabel">Y</span> <select id="chartY"></select></label>
+            <input id="chartTitle" aria-label="Chart title" placeholder="Chart title" maxlength="80" />
+            <button type="button" id="chartSvg">Download SVG</button>
+            <button type="button" id="chartPng">Download PNG</button>
+          </div>
+          <div class="ds-row ds-chart-options">
+            <label hidden><span id="chartZLabel">Size</span> <select id="chartZ"></select></label>
+            <label hidden>Open <select id="chartOpen"></select></label>
+            <label hidden>High <select id="chartHigh"></select></label>
+            <label hidden>Low <select id="chartLow"></select></label>
+            <label hidden>Bins <select id="chartBins"><option value="">Auto</option><option>4</option><option>6</option><option>8</option><option>12</option><option>16</option><option>24</option></select></label>
+            <label hidden><input type="checkbox" id="chartGroups"> Group by X</label>
+            <label hidden><input type="checkbox" id="chartFit" checked> Linear fit</label>
+            <label hidden><input type="checkbox" id="chartBand"> 95% mean confidence band</label>
+            <span id="chartHint"></span>
+          </div>
+          <div class="ds-chart-stage" id="chartStage">
+            <div id="chartCanvas" class="ds-chart-canvas" tabindex="0" role="group" aria-label="Chart. Use left and right arrows to inspect values."></div>
+            <div id="chartTip" class="ds-chart-tip" hidden></div>
+          </div>
+          <div class="ds-row" id="chartInspect" hidden>
+            <button id="markPrev" type="button" aria-label="Previous chart value">←</button>
+            <button id="markNext" type="button" aria-label="Next chart value">→</button>
+            <output id="markReadout">Select a mark to inspect its value.</output>
+          </div>
+        </div>
+
+        <div class="ds-foot">
+          <a id="datasetSource" hidden target="_blank" rel="noopener noreferrer"></a>
+          <p role="status" id="status">Loading…</p>
+          <p id="selStats" class="ds-stats" aria-live="polite"></p>
+        </div>
+      </div>
+    </section>
+
+    <article>
+      <h2>This one is real</h2>
+      <p>The <a href="../foundations/data-lab.html">Spreadsheets &amp; Databases lab</a> practises on a fixed template. Here you make your own. The spreadsheet calculates formulas across sheets, charts your columns, and connects to a real <b>SQLite</b> database running in a background Web Worker. Your work stays on this computer. Press <b>Save project</b> to take it with you.</p>
+      <h3>Build something in four steps</h3>
+      <ol>
+        <li>Name your columns in row 1. Type one record on each row below, such as your books, games or robot parts.</li>
+        <li>Add a calculation in a new column, such as <code>=B2*C2</code>. Select it and press <b>Fill down</b> (or select a multi-row range and fill down to the bottom of the selection).</li>
+        <li>Press <b>Chart →</b> to visualize your data, or press <b>Make database table</b> to turn the sheet into a SQLite table. Keep totals off the sheet first, or they become a record too.</li>
+        <li>Ask a question in SQL: <code>SELECT * FROM sheet1 WHERE price &gt; 2 ORDER BY price DESC;</code> Highlight part of a query to run just the selection.</li>
+      </ol>
+      <h3>Spreadsheet shortcuts &amp; functions</h3>
+      <p><b>Spreadsheet tools</b> · Drag a column divider to resize or double-click to fit the contents. Open a letter menu to combine filters or highlight values above a threshold. Sheet charts, Analyze, CSV and new SQL tables use the visible records. Formulas still include hidden rows. Formats apply to the selected columns. Percent displays 0.25 as 25%. Date accepts YYYY-MM-DD. Freeze keeps the first row or column in view. In the formula bar, type <code>=SU</code> and press Tab to complete a function.</p>
+      <p><b>Navigation &amp; editing:</b> Use arrow keys, <code>Tab</code>/<code>Shift+Tab</code>, and <code>Enter</code> to move; hold <code>Shift</code> with arrows or drag to select a range (live Count/Sum/Avg appears in the footer). Press <code>F2</code> or double-click to edit a cell, <code>Escape</code> to cancel, <code>Delete</code> to clear a range, <code>Ctrl+C</code>/<code>Ctrl+V</code> to copy/paste with shifted formulas, and <code>Ctrl+Z</code>/<code>Ctrl+Y</code> to undo/redo.</p>
+      <p><b>Functions:</b> <code>SUM</code> <code>AVERAGE</code> <code>MIN</code> <code>MAX</code> <code>MEDIAN</code> <code>STDEV</code> <code>COUNT</code> <code>COUNTA</code> <code>COUNTIF</code> <code>COUNTIFS</code> <code>SUMIF</code> <code>SUMIFS</code> <code>AVERAGEIF</code> <code>AVERAGEIFS</code> <code>IF</code> <code>IFS</code> <code>IFERROR</code> <code>ISERROR</code> <code>AND</code> <code>OR</code> <code>NOT</code> <code>ISBLANK</code> <code>ISNUMBER</code> <code>ISTEXT</code> <code>VLOOKUP</code> <code>XLOOKUP</code> <code>INDEX</code> <code>MATCH</code> <code>ROUND</code> <code>ABS</code> <code>SQRT</code> <code>MOD</code> <code>FLOOR</code> <code>CEILING</code> <code>INT</code> <code>POWER</code> <code>LEN</code> <code>LEFT</code> <code>RIGHT</code> <code>MID</code> <code>TRIM</code> <code>LOWER</code> <code>UPPER</code> <code>CONCAT</code> <code>TEXTJOIN</code> <code>SUBSTITUTE</code> <code>FIND</code> <code>SEARCH</code> <code>TODAY</code> <code>DATE</code> <code>YEAR</code> <code>MONTH</code> <code>DAY</code> <code>DATEDIF</code>. Use <code>$A$1</code> to lock references and <code>Sheet2!A1</code> or <code>'My Sheet'!A1:B10</code> for cross-sheet formulas.</p>
+      <h3>Database &amp; chart tools</h3>
+      <ol>
+        <li>Choose <b>Load robotics sample</b>. Search for <code>supplier_id</code> in Database and expand both tables. Which table stores the supplier’s name?</li>
+        <li>Open <b>Relationships</b> and choose <b>Open JOIN</b>. Read the two columns in the <code>ON</code> clause. Predict how many rows will match, then press <b>Run</b>.</li>
+        <li>Choose <b>Explain</b>. Look for a scan through one table and a key lookup in the other. Compare with <code>SELECT * FROM inventory WHERE id = 3;</code> in a new tab. Explain shows SQLite’s strategy without executing the statement.</li>
+        <li>Select <b>inventory</b> in Database. Choose <b>Edit</b> on a record, change its quantity and draft the update. Check the ID in <code>WHERE</code> before pressing <b>Run</b>. Direct table previews need a primary key for editing.</li>
+      </ol>
+      <p>Press Ctrl+Space for suggestions. Ctrl+Enter or Command+Enter runs the selection or the whole tab. Tabs share one database and one results panel, labeled with the last run. <b>Save query</b> keeps a named copy. <b>Save project</b> includes open tabs, saved SQL, the last 20 successful queries, worksheets and database. Review these before sharing your file.</p>
+      <p>Each sheet holds 10,000 rows including headings and 52 columns. SQL shows 100 records per page. Copying and charting use the whole result. Above 50,000 records, SQL shows a preview only. Use <code>WHERE</code> to narrow the records or <code>GROUP BY</code> to summarize them before exporting.</p>
+      <h3>Explore the same data from different angles</h3>
+      <p>Open <b>Reaction times</b> in Fictional practice. Change the histogram bin count, then switch to a box plot. The box covers the middle half of the observations. Whiskers end at the most extreme observations within 1.5 interquartile ranges of the box. Dots beyond them deserve investigation.</p>
+      <p>Try <b>Rover trials</b> with a scatter plot. The fitted line estimates average speed at each power level. The shaded band gives a pointwise 95% confidence interval for that mean under a linear model with independent, normally distributed errors of constant variance. Individual trials can fall outside the band. Check whether a straight line makes sense before interpreting R².</p>
+      <p>Use a density heatmap for overlapping numeric points. Each cell counts records. Bubble area represents a positive third measure. A treemap adds nonnegative values by category. Waterfalls add changes in row order. Candlesticks show open, high, low and close for each interval.</p>
+      <p>Try <b>Ocean sensor network</b> in Fictional practice. Choose Edit chart, then World map. The map uses longitude first and latitude second, in decimal degrees. West and south are negative. Coastlines use <a href="https://github.com/nvkelso/natural-earth-vector/tree/v5.1.2">Natural Earth 5.1.2</a>, public domain, 1:50 million, checked October 12, 2026. Generalized coastlines are unsuitable for navigation or surveying.</p>
+      <h3>Move to desktop software</h3>
+      <p>Your files travel. Export CSV opens in Excel, Google Sheets or <a href="https://www.libreoffice.org/discover/calc/">LibreOffice Calc</a> (free). Download .sqlite opens in <a href="https://sqlitebrowser.org/">DB Browser for SQLite</a> (free). MySQL is a server that many computers share at once. Its SQL looks much like this, but data types, some functions and setup differ. You can install <a href="https://dev.mysql.com/downloads/mysql/">MySQL Community Server</a> when a project needs shared access.</p>
+      <h3>Exit ticket</h3>
+      <p>Which of your columns could be a primary key? Name one question that was easier in SQL than in the spreadsheet.</p>
+    </article>
+  </main>
+  <script src="../../../assets/js/photo-lightbox.js"></script>
+  <script src="../../../assets/js/creation-app.js"></script>
+  <script src="../../../assets/vendor/sqljs/sql-wasm.js" defer></script>
+  <script src="../../../assets/vendor/d3-geo-runtime.min.js"></script>
+  <script src="../../../assets/js/earth-engine.js"></script>
+  <script type="module" src="../../../assets/js/lessons/data-studio.js"></script>
+  <script src="../../../assets/js/lesson-print-button.js"></script>
+  <script src="../../../assets/js/theme-registry.js"></script>
+  <script src="../../../assets/js/nav-mobile.js"></script>
+  <script type="module" src="../../../assets/js/office/switcher.mjs"></script>
+</body>
+</html>

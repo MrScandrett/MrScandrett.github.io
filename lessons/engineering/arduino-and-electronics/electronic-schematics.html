@@ -41,13 +41,30 @@
   <div class="es-studio-head">
     <div class="es-studio-title-wrap">
       <h1 id="es-studio-title">Electronic Schematics Studio</h1>
-      <span class="es-studio-sub">Drafting · Junction Dots &amp; Nets · Live DC + NPN Simulation</span>
+      <div class="es-project-actions" role="group" aria-label="Project files">
+        <button class="es-st-tool" id="es-open">Open JSON</button>
+        <button class="es-st-tool" id="es-save">Save JSON</button>
+        <button class="es-st-tool" id="es-export">Export SVG</button>
+        <output id="es-draft">Local draft</output>
+        <button class="es-st-tool" id="es-help">Shortcuts</button>
+      </div>
+      <dialog id="es-keys" aria-labelledby="es-key-title">
+        <h2 id="es-key-title">Studio shortcuts</h2>
+        <p>Scroll over the sheet to zoom. Drag blank space or use the middle mouse button to pan. Fit returns to the drawing.</p>
+        <p>Shift + click or Shift + Enter groups parts. Ctrl or ⌘ + D duplicates them. Use the inspector to line them up.</p>
+        <p>Choose a component, then click the sheet or use arrows and Enter. R rotates the preview. Esc cancels.</p>
+        <p>Tab through wires and parts. Press Enter or Space to select an item or flip a switch.</p>
+        <p>Use arrow keys on a focused part to move it one grid step. R rotates a selection. Delete removes it.</p>
+        <p>V selects, W draws wires, J toggles junctions and P opens the bench. Drag the red and black tips onto pins or use the terminal menus. Click two points to wire them. B flips the bend and Esc cancels.</p>
+        <p>Ctrl or ⌘ with S saves, Z undoes and Shift + Z redoes.</p>
+        <form method="dialog"><button class="es-st-tool">Close</button></form>
+      </dialog>
     </div>
     <a class="es-studio-read-link" href="#es-sec-overview">Read the lesson ↓</a>
   </div>
 
   <div id="es-studio-primary" class="es-studio-primary" data-creation-primary>
-    <div class="es-studio-toolbar" role="toolbar" aria-label="Schematic studio controls">
+    <div class="es-studio-toolbar" role="group" aria-label="Schematic studio controls">
       <label class="es-studio-preset-lbl">
         <span>Preset</span>
         <select id="es-studio-preset" aria-label="Choose schematic preset"></select>
@@ -56,7 +73,7 @@
         <button type="button" class="es-st-tool is-active" data-studio-tool="select" aria-pressed="true" title="Select and move (V)">Select <kbd>V</kbd></button>
         <button type="button" class="es-st-tool" data-studio-tool="wire" aria-pressed="false" title="Draw orthogonal wire (W)">Wire <kbd>W</kbd></button>
         <button type="button" class="es-st-tool" data-studio-tool="junction" aria-pressed="false" title="Toggle crossing junction dot (J)">Junction <kbd>J</kbd></button>
-        <button type="button" class="es-st-tool" data-studio-tool="probe" aria-pressed="false" title="Voltage probe (P)">Probe <kbd>P</kbd></button>
+        <button type="button" class="es-st-tool" data-studio-tool="probe" aria-pressed="false" title="Open instruments and place probes (P)">Bench <kbd>P</kbd></button>
       </div>
       <div class="es-studio-toolgroup">
         <button type="button" class="es-st-tool" id="es-studio-standard" aria-pressed="false" title="Toggle ANSI zigzag or IEC box resistor">Std: ANSI</button>
@@ -70,42 +87,104 @@
       </div>
     </div>
 
-    <div class="es-studio-palette" role="group" aria-label="Add schematic symbol">
-      <span class="es-studio-pal-lbl">Add:</span>
-      <button type="button" class="es-st-pal-btn" data-studio-add="battery">+ B1</button>
-      <button type="button" class="es-st-pal-btn" data-studio-add="vcc">+ +V</button>
-      <button type="button" class="es-st-pal-btn" data-studio-add="gnd">+ GND</button>
-      <button type="button" class="es-st-pal-btn" data-studio-add="resistor">+ R</button>
-      <button type="button" class="es-st-pal-btn" data-studio-add="led">+ LED</button>
-      <button type="button" class="es-st-pal-btn" data-studio-add="diode">+ D</button>
-      <button type="button" class="es-st-pal-btn" data-studio-add="switch">+ SW</button>
-      <button type="button" class="es-st-pal-btn" data-studio-add="npn">+ NPN</button>
-      <button type="button" class="es-st-pal-btn" data-studio-add="capacitor">+ C</button>
-      <button type="button" class="es-st-pal-btn" data-studio-add="netlabel">+ NET</button>
-      <button type="button" class="es-st-pal-btn" data-studio-add="nc">+ NC</button>
-    </div>
-
     <div class="es-studio-grid">
+      <div class="es-studio-palette" role="group" aria-label="Add schematic symbol">
+        <div class="es-find">
+          <input type="search" id="es-search" aria-label="Search components" placeholder="Find a part…">
+          <select id="es-family" aria-label="Component category">
+            <option>All components</option><option>Power</option><option>Passive</option><option>Semiconductors</option><option>Switches</option><option>Connections</option>
+          </select>
+          <button class="es-st-tool" id="es-real" aria-pressed="false">Physical view</button>
+          <div id="es-spec">Select a part, then tap the grid.</div>
+        </div>
+        <button type="button" class="es-st-pal-btn" data-studio-add="battery">+ B1</button>
+        <button type="button" class="es-st-pal-btn" data-studio-add="vcc">+ +V</button>
+        <button type="button" class="es-st-pal-btn" data-studio-add="gnd">+ GND</button>
+        <button type="button" class="es-st-pal-btn" data-studio-add="resistor">+ R</button>
+        <button type="button" class="es-st-pal-btn" data-studio-add="led">+ LED</button>
+        <button type="button" class="es-st-pal-btn" data-studio-add="diode">+ D</button>
+        <button type="button" class="es-st-pal-btn" data-studio-add="switch">+ SW</button>
+        <button type="button" class="es-st-pal-btn" data-studio-add="npn">+ NPN</button>
+        <button type="button" class="es-st-pal-btn" data-studio-add="capacitor">+ C</button>
+        <button type="button" class="es-st-pal-btn" data-studio-add="netlabel">+ NET</button>
+        <button type="button" class="es-st-pal-btn" data-studio-add="nc">+ NC</button>
+      </div>
+
       <div class="es-studio-stage-col">
-        <div class="es-studio-canvas-wrap">
-          <svg id="es-studio-svg" viewBox="0 0 800 480" role="application" aria-label="Interactive schematic drafting sheet"></svg>
+        <div class="es-viewbar">
           <div class="es-studio-hud" aria-live="polite">
             <span class="es-studio-hud-pill" id="es-studio-hud-title">Pocket Light (Series Loop)</span>
             <span class="es-studio-hud-pill" id="es-studio-hud-metrics">I_total = 10.0 mA · 4 nets</span>
             <span class="es-studio-hud-pill is-probe" id="es-studio-probe-badge" hidden></span>
           </div>
+          <button class="es-st-tool" id="es-parts-toggle" aria-expanded="true">Parts</button>
+          <div class="es-zoom" role="group" aria-label="Sheet zoom">
+            <button class="es-st-tool" id="es-minus" aria-label="Zoom out">−</button>
+            <output id="es-scale" aria-label="Zoom level">100%</output>
+            <button class="es-st-tool" id="es-plus" aria-label="Zoom in">+</button>
+            <button class="es-st-tool" id="es-fit">Fit</button>
+            <button class="es-st-tool" id="es-inspector-toggle" aria-expanded="true">Inspector</button>
+          </div>
+        </div>
+        <div class="es-studio-canvas-wrap">
+          <svg id="es-studio-svg" viewBox="0 0 800 480" role="application" aria-label="Interactive schematic drafting sheet"></svg>
         </div>
         <p class="es-studio-status" id="es-studio-status" role="status" aria-live="polite">Select tool: drag parts, click a switch to flip it, or pick a part to edit.</p>
       </div>
 
       <aside class="es-studio-inspector" aria-label="Schematic inspector">
+        <div id="es-group" hidden>
+          <span id="es-count"></span>
+          <button class="es-st-tool" id="es-copy">Duplicate</button>
+          <button class="es-st-tool" id="es-row">Align row</button>
+          <button class="es-st-tool" id="es-column">Align column</button>
+        </div>
         <div class="es-insp-tabs" role="tablist" aria-label="Inspector views">
           <button type="button" class="es-insp-tab" role="tab" id="es-tab-insp" aria-controls="es-insp-inspect" aria-selected="true" data-insp-tab="inspect">Inspect</button>
+          <button type="button" class="es-insp-tab" role="tab" id="es-tab-bench" aria-controls="es-insp-bench" aria-selected="false" tabindex="-1" data-insp-tab="bench">Bench</button>
           <button type="button" class="es-insp-tab" role="tab" id="es-tab-nets" aria-controls="es-insp-nets" aria-selected="false" tabindex="-1" data-insp-tab="nets">Nets &amp; ERC <span class="es-st-erc-pill is-pass" id="es-studio-erc-badge">OK</span></button>
           <button type="button" class="es-insp-tab" role="tab" id="es-tab-bom" aria-controls="es-insp-bom" aria-selected="false" tabindex="-1" data-insp-tab="bom">BOM</button>
         </div>
         <div class="es-insp-body">
           <div id="es-insp-inspect" role="tabpanel" aria-labelledby="es-tab-insp" data-insp-panel="inspect"></div>
+          <div id="es-insp-bench" role="tabpanel" aria-labelledby="es-tab-bench" data-insp-panel="bench" hidden>
+            <select id="eb-mode" aria-label="Bench instrument">
+              <option value="volts">Multimeter · DC volts</option>
+              <option value="amps">Multimeter · Branch current</option>
+              <option value="ohms">Multimeter · Resistance</option>
+              <option value="continuity">Continuity tester</option>
+              <option value="supply">DC bench supply</option>
+              <option value="scope">Oscilloscope + generator</option>
+              <option value="logic">Logic analyzer + generator</option>
+            </select>
+            <output id="eb-display" aria-live="polite">—</output>
+            <div id="eb-leads">
+              <button id="eb-red" aria-pressed="true">Red +</button><select id="eb-a" aria-label="Red probe terminal"></select>
+              <button id="eb-black" aria-pressed="false">COM −</button><select id="eb-b" aria-label="Black probe terminal"></select>
+              <button id="eb-swap">Swap</button><button id="eb-reset">Reset leads</button>
+            </div>
+            <label id="eb-branch">Current through<select id="eb-part"></select></label>
+            <div id="eb-power">
+              <label>Set voltage (V)<input id="eb-v" type="number" min="0" max="24" step="0.1" value="3"></label>
+              <label>Limit (mA)<input id="eb-limit" type="number" min="1" max="1000" step="1" value="20"></label>
+              <button id="eb-apply">Enable supply</button>
+            </div>
+            <div id="eb-wave">
+              <svg id="eb-plot" viewBox="0 0 240 112" role="img" aria-label="Signal capture"></svg>
+              <label id="eb-cursor-wrap" hidden>Sample · <output id="eb-sample"></output>
+                <input type="range" id="eb-cursor" min="0" max="96" value="12" aria-label="Trace sample">
+              </label>
+              <label>Function generator<select id="eb-shape"><option value="dc">Circuit DC</option><option value="square">Square</option><option value="sine">Sine</option><option value="triangle">Triangle</option></select></label>
+              <div id="eb-generator">
+                <label>Peak (V)<input id="eb-peak" type="number" min="0.1" max="24" step="0.1" value="3"></label>
+                <label>Hz<input id="eb-hz" type="number" min="1" max="10000" value="100"></label>
+              </div>
+              <label id="eb-level">HIGH at (V)<input id="eb-threshold" type="number" min="0" max="24" step="0.1" value="1.5"></label>
+              <button id="eb-run">Capture</button>
+              <p>Two cycles of sampled DC solutions. The generator sweeps the source from 0 to peak in a separate test. No capacitor dynamics or switching delay.</p>
+            </div>
+            <p id="eb-note"></p>
+          </div>
           <div id="es-insp-nets" role="tabpanel" aria-labelledby="es-tab-nets" data-insp-panel="nets" hidden></div>
           <div id="es-insp-bom" role="tabpanel" aria-labelledby="es-tab-bom" data-insp-panel="bom" hidden></div>
         </div>

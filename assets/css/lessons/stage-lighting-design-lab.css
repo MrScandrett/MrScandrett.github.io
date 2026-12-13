@@ -361,7 +361,7 @@ html body.lx-page .lx-app .lx-card-mini {
   pointer-events: none;
 }
 
-.lx-sr-only {
+.lx-app input.lx-sr-only[type="range"] {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -1213,3 +1213,56 @@ html body.lx-page .lx-app .lx-grp-btn.is-group-selected {
     animation-duration: 0.01ms !important;
   }
 }
+
+/* Keep the stage clear when changing tools. */
+.lx-stage-wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: minmax(0, 1fr) auto;
+  aspect-ratio: auto;
+}
+.lx-view { position: relative; min-width: 0; min-height: 0; overflow: hidden; }
+.lx-view .lx-stage-readout { max-width: min(340px, calc(100% - 20px)); }
+.lx-stage-wrap > :is(.lx-color-card, .lx-drawer) {
+  position: static;
+  grid-area: 1 / 2 / 3 / 3;
+  box-sizing: border-box;
+  min-height: 0;
+  overflow-y: auto;
+  align-content: start;
+  border-radius: 0;
+  background: #10141d;
+  box-shadow: none;
+}
+.lx-stage-wrap > .lx-drawer { width: 296px; }
+.lx-playback {
+  grid-area: 2 / 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 8px;
+  background: #10141d;
+  border-top: 1px solid #303947;
+  color: var(--lx-cyan);
+  font: 600 12px/1.4 system-ui, sans-serif;
+}
+#lx-clock { font-variant-numeric: tabular-nums; color: var(--lx-amber); }
+#lx-next, #look-badge { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#lx-next { flex: 1; }
+.lx-badge { min-width: 0; }
+#lx-hold { min-width: 72px; }
+@media (min-width: 681px) and (max-width: 900px) {
+  .lx-stage-wrap { height: 408px; }
+}
+@media (max-width: 680px) {
+  .lx-stage-wrap { grid-template-columns: 100%; grid-template-rows: auto auto auto; }
+  .lx-view { aspect-ratio: 16 / 10; }
+  .lx-stage-wrap > :is(.lx-color-card, .lx-drawer) { grid-area: 3 / 1; width: 100%; max-height: 330px; }
+  .lx-view .lx-stage-readout { position: static; max-width: none; border-radius: 0; }
+  .lx-view { display: flex; flex-direction: column; aspect-ratio: auto; }
+  .lx-view #lx-canvas { position: static; width: 100%; height: auto; aspect-ratio: 16 / 10; }
+  .lx-app:is(:fullscreen, .creation-app-expanded) { overflow-y: auto; }
+  .lx-app:is(:fullscreen, .creation-app-expanded) .lx-desk-primary { flex: none; height: auto; }
+  #lx-hold { min-height: 40px; }
+}
+.lx-vfade:focus-within .lx-vtrack { outline: 2px solid var(--lx-amber); }

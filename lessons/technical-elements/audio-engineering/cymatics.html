@@ -58,11 +58,13 @@
             <button class="cy-view-btn" id="cy-audio-btn" type="button" aria-pressed="false" title="Hear the resonant plate, drive tone, and Q-factor ring-down">🔇 Sound</button>
             <button class="cy-view-btn cy-view-btn--icon" id="cy-cam-reset" type="button" title="Reset 3D camera angle">↺</button>
             <button class="cy-view-btn cy-view-btn--icon" id="cy-save-btn" type="button" title="Save pattern snapshot as PNG">📸</button>
+            <button class="cy-view-btn" id="cy-slice-btn" type="button" aria-pressed="false" title="Toggle live 1D standing-wave cross-section slice across the plate">📈 Slice</button>
             <div class="cy-overlay-seg" role="group" aria-label="Surface field overlay">
               <span class="cy-overlay-label">Overlay</span>
               <button class="cy-seg-btn active" id="cy-ov-off" type="button" aria-pressed="true">Off</button>
               <button class="cy-seg-btn" id="cy-ov-quiet" type="button" aria-pressed="false" title="Highlight quiet rest zones where acceleration Γ < 1">Γ &lt; 1</button>
               <button class="cy-seg-btn" id="cy-ov-phase" type="button" aria-pressed="false" title="Color instantaneous strobe crests (+ cyan) and troughs (− rose)">± Phase</button>
+              <button class="cy-seg-btn" id="cy-ov-flow" type="button" aria-pressed="false" title="Show Faraday acoustic air-streaming vectors (vanishes in Vacuum)">Airflow</button>
             </div>
           </div>
           <figure class="cy-canvas-wrap" data-present>
@@ -72,6 +74,23 @@
             <div class="cy-3d-scale" id="cy-3d-scale" hidden></div>
             <div class="cy-hud-pill" id="cy-ringdown-hud" hidden></div>
             <div class="cy-hud-pill cy-hud-probe" id="cy-probe-hud" hidden></div>
+            <div class="cy-hud-pill cy-vac-hud" id="cy-vac-hud" hidden>Vacuum — no air streaming</div>
+            <div class="cy-demo-banner" id="cy-demo-banner" hidden>
+              <span class="cy-demo-msg" id="cy-demo-msg"></span>
+              <button type="button" class="cy-demo-action" id="cy-demo-action">Try it</button>
+              <button type="button" class="cy-hud-close" id="cy-demo-close" aria-label="Dismiss demo tip">×</button>
+            </div>
+            <div class="cy-slice-hud" id="cy-slice-hud" hidden>
+              <div class="cy-slice-head">
+                <strong>1D Wave Slice</strong>
+                <label class="cy-slice-pos">y = <span id="cy-slice-y-val">0.00</span>
+                  <input type="range" id="cy-slice-slider" min="-85" max="85" value="0" aria-label="Cross-section slice vertical position" />
+                </label>
+                <span class="cy-slice-legend"><i class="sw-pos"></i>w(x,t) <i class="sw-env"></i>±|w| <i class="sw-g1"></i>Γ=1</span>
+                <button type="button" class="cy-hud-close" id="cy-slice-close" aria-label="Close 1D wave slice">×</button>
+              </div>
+              <canvas id="cy-slice-canvas" aria-label="Live 1D standing-wave cross-section showing crests, troughs, nodes, and the 1 g takeoff band"></canvas>
+            </div>
             <div class="cy-webgl-fallback" id="cy-webgl-fallback" hidden>WebGL is required for the 3D view and isn't available here. The top-down view works everywhere.</div>
           </figure>
           <div class="cy-readouts">
@@ -83,7 +102,7 @@
             <div class="cy-readout"><span class="cy-readout-label">Airborne</span><span class="cy-readout-val" id="cy-r-air">—</span></div>
           </div>
           <div class="cy-frf" data-present="off">
-            <div class="cy-frf-head"><strong>Response curve</strong><span id="cy-frf-caption">RMS acceleration · dashed = 1 g · hover to inspect, click peak to snap</span></div>
+            <div class="cy-frf-head"><strong>Response curve</strong><span id="cy-frf-caption">cyan = reachable · dashed gray = uncoupled modes · amber = 1 g · click peak to snap</span></div>
             <canvas id="cy-frf" aria-label="Frequency response of the plate from 20 Hz to 20 kHz. Peaks are resonances. Hover to inspect and click to set or snap to a mode."></canvas>
           </div>
         </div>
@@ -134,6 +153,7 @@
               <div class="cy-slider-block" id="cy-bow-pos-wrap" hidden>
                 <label for="cy-bow-slider">Bow edge angle <span id="cy-bow-val">23°</span></label>
                 <input type="range" id="cy-bow-slider" min="0" max="359" value="23" style="width:100%;" />
+                <div class="cy-bow-coupling" id="cy-bow-coupling">Coupling: —</div>
               </div>
               <div class="cy-slider-block">
                 <label for="cy-amp-slider"><span id="cy-amp-label">Driver amplitude</span> <span id="cy-amp-val">—</span></label>
@@ -234,6 +254,8 @@
               <div class="cy-guide-item"><strong>Selection rule</strong>A drive can only feed modes it overlaps with. A centred driver can't ring a mode whose up-moving and down-moving halves cancel.</div>
               <div class="cy-guide-item"><strong>Hexagonal symmetry (D₆)</strong>A regular hexagon splits its modes into 6-fold (A₁, A₂), 3-fold (B₁, B₂), and 60° degenerate pairs (E₁, E₂). Only A₁ moves the center bolt.</div>
               <div class="cy-guide-item"><strong>Chladni's law</strong>Chladni's 1787 rule of thumb for circular plates: f ∝ (n + 2s)², with n nodal diameters and s nodal circles. Compare it with the Modes tab: it's close for big patterns, not exact.</div>
+              <div class="cy-guide-item"><strong>Airflow overlay</strong>Shows Faraday’s steady boundary-layer air streaming (u ∝ ωA∇A) sweeping light powder from nodes toward antinodes. Switch Air → Vacuum to watch it disappear.</div>
+              <div class="cy-guide-item"><strong>1D Wave Slice</strong>Cuts a cross-section across the plate so you can see the familiar 1D standing wave w(x,t), its ±|w| envelope, node spacing λ/2, and the Γ = 1 band where sand rests.</div>
             </div>
           </div>
         </aside>

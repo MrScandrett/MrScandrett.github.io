@@ -8,6 +8,33 @@
   <link rel="stylesheet" href="../../../../assets/css/classroom-home.css" />
   <link rel="stylesheet" href="../../../../assets/css/lesson-layout.css" />
   <link rel="stylesheet" href="../../../../assets/css/game-tutorial.css" />
+  <style>
+    .rhythm { container-type:inline-size; padding:1rem; margin-top:0 }
+    .rhythm h1 { margin:0 0 .6rem; font-size:1.55rem }
+    .rhythm-grid { display:grid; gap:1rem; align-items:start }
+    .rhythm-grid > div { min-width:0 }
+    .rhythm .game-wrap, .rhythm .config-panel { margin:0 auto; width:100%; box-sizing:border-box }
+    .rhythm .config-panel { padding:.85rem }
+    .rhythm .config-grid { grid-template-columns:minmax(0,1fr); gap:.55rem }
+    .rhythm select { min-height:40px }
+    .rhythm .config-actions { margin-top:.5rem }
+    .rhythm .config-actions button { padding:.45rem .6rem }
+    .rhythm .gt-overlay { background:linear-gradient(#090e26aa,#100d29c9); gap:.3rem; padding:.4rem }
+    .rhythm .gt-overlay-btn { background:#7ff4dc; color:#111936 }
+    .rhythm .gt-overlay-keys { color:white }
+    .rhythm .game-hud .hud-group { flex-wrap:wrap; gap:.45rem; align-items:center }
+    .rhythm .game-hud { gap:.3rem; padding:.4rem .55rem }
+    .rhythm #track-info { font-size:.85rem; margin:.55rem 0 }
+    .rhythm #score-link { color:var(--acc-ink); font-weight:700; font-size:.85rem }
+    @container (min-width:700px) {
+      .rhythm-grid { grid-template-columns:minmax(0,1fr) minmax(285px,34%) }
+    }
+    @media(max-width:600px) {
+      .rhythm .gt-overlay-keys, .rhythm #g-best { display:none }
+      .rhythm .gt-overlay { padding-top:3rem }
+      .rhythm .gt-overlay-sub { font-size:.75rem; line-height:1.2 }
+    }
+  </style>
 </head>
 <body class="theme-liquid-woodland theme-steam">
   <a class="skip-link" href="#main-content">Skip to content</a>
@@ -34,25 +61,11 @@
     <div class="ll-sim">
       <main id="main-content" class="cl-page">
 
-        <nav class="gt-series" data-gt-series aria-label="Tiny-loop tutorial series"></nav>
-
-        <section class="hero cl-hero">
-          <p class="eyebrow">Game Design &amp; Development · Tiny-Loop Tutorial · Archetype #8</p>
-          <h1>Tutorial: Rhythm Tap Game</h1>
-          <div class="cl-hero-meta">
-            <span>Note Spawning</span><span class="dot"></span>
-            <span>Timing Windows</span><span class="dot"></span>
-            <span>Accuracy Scoring</span><span class="dot"></span>
-            <span>Pre-built Sprites</span>
-          </div>
-          <p class="cl-lede">This is the exact <strong>Rhythm Tap Game</strong> archetype from <a href="../game-design-thinking.html" style="color:var(--acc);">What Makes a Game?</a> — already built and running below. Play it, then swap the note theme, speed, and timing forgiveness using the panel underneath. You can't break the loop itself; that part is locked. Once you've tuned a version you like, you'll build this same architecture two more times: with Scratch's blocks, then from real scratch in JavaScript.</p>
-        </section>
-
         <!-- Play + Customize -->
-        <section class="cl-card">
-          <h2>🎮 Play &amp; Customize</h2>
-          <p>Three lanes, three inputs: <strong>← / A / J (left lane), ↓ / S / K (middle lane), → / D / L (right lane)</strong>, or tap a lane directly. Press exactly when a note crosses the glowing line. Sound is off by default—toggle <strong>🔈 Sound off</strong> in the HUD to hear C4 / E4 / G4 triad notes.</p>
-
+        <section class="cl-card rhythm">
+          <h1>Rhythm Tap · Fake Book Sessions</h1>
+          <div class="rhythm-grid">
+          <div>
           <div class="game-wrap">
             <div class="game-hud">
               <span class="hud-score" id="g-score">Score: 0</span>
@@ -61,12 +74,20 @@
             <canvas id="rhythm-canvas" width="480" height="300" aria-label="Rhythm tap game. Press left, down, or right when a note crosses the line in that lane." aria-describedby="rhythm-status"></canvas>
           </div>
           <p class="sr-only" id="rhythm-status" aria-live="polite"></p>
-          <p class="game-focus-hint">Keys only work while the game has focus. Press <kbd>P</kbd> or <kbd>Esc</kbd> to pause.</p>
-
+          <p id="track-info"></p>
+          <p class="game-focus-hint">Turn on <strong>Sound</strong> for the melody. Tap a lane or press <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> as each note meets the line. Press <kbd>P</kbd> to pause.</p>
+          </div>
           <div class="config-panel" id="config-panel">
-            <h3>Tune the Game (limited, on purpose)</h3>
-            <p class="config-lede"><strong>Content</strong> settings change how it looks and apply instantly. <strong>Rule</strong> settings change how it plays, so the round restarts.</p>
             <div class="config-grid">
+              <div class="config-field">
+                <label for="c-song">Fake Book song</label>
+                <select id="c-song" data-cfg="song" data-rule data-peek="cfg-song"></select>
+                <a id="score-link" href="../../../music/theory/fake-book.html">Read the sheet music ↗</a>
+              </div>
+              <div class="config-field" id="tempo-field">
+                <label for="c-tempo">Tempo (%) <output for="c-tempo">100</output></label>
+                <input type="range" id="c-tempo" min="50" max="125" step="5" value="100" data-cfg="tempo" data-rule data-peek="cfg-tempo" />
+              </div>
               <div class="config-field">
                 <label for="c-theme">Note Theme</label>
                 <select id="c-theme" data-cfg="theme" data-peek="cfg-theme">
@@ -89,13 +110,17 @@
               </div>
             </div>
             <div class="config-actions"></div>
-            <p class="config-note">Notice what you <em>can't</em> change here: there's no field for "how Perfect vs. Good is decided" or "how notes are spawned." That's the engine — the part every version of this game shares. You're only tuning content, not rewriting architecture. That's the limit, on purpose.</p>
-            <p class="config-note"><strong>What the sliders actually touch in the engine:</strong> <strong>Note Speed</strong> feeds two places at once — it shortens the spawn timer (<code>max(70 − speed×6, 30)</code>) and speeds up how fast notes fall (<code>1.2 + speed×0.9</code> pixels/frame) — so faster songs also arrive more often. <strong>Timing Forgiveness</strong> only widens the <code>perfectWindow</code> (<code>10 + window×8</code> pixels) that <code>onKeyPress()</code> compares your tap distance against — the Perfect/Good/Miss scoring math itself never changes.</p>
+            <p class="config-note">Changing a rule restarts the count-in.</p>
+          </div>
           </div>
         </section>
 
         <!-- Architecture -->
         <section class="cl-card">
+          <h2>Can you hear the rhythm change?</h2>
+          <p>Try <strong>Hot Cross Buns</strong> at 75%. Tap once for each note, even when a pitch repeats. Listen for the eight quick taps in bar three. Open the sheet music and find the eighth notes that make this happen.</p>
+          <p>Low pitches fall on the left, middle pitches in the center and high pitches on the right. The letter shows the sounding note. Longer tails mean longer sounds. Tap once at the head of each note. Try the same song at 100%. The tempo changes when you tap. Note speed changes how far ahead you can see.</p>
+          <nav class="gt-series" data-gt-series aria-label="Tiny-loop tutorial series"></nav>
           <h2>🗺️ The Architecture</h2>
           <p>Every tiny-loop game starts as a concept, then gets broken into a core loop, a systems list, and a structure — before anyone touches sprites or colors. Here's the Rhythm Tap Game's architecture:</p>
 
@@ -106,14 +131,14 @@
             <div class="stages-arrow">→</div>
             <div class="stages-step"><span class="stages-step-icon">🧩</span><strong>Systems</strong><small>Note spawner, scroll, timing-window check, accuracy scoring.</small></div>
             <div class="stages-arrow">→</div>
-            <div class="stages-step"><span class="stages-step-icon">🏁</span><strong>Win/Lose</strong><small>Reach the score goal to win. There's no lose state — just accuracy.</small></div>
+            <div class="stages-step"><span class="stages-step-icon">🏁</span><strong>Win/Lose</strong><small>Finish the melody for an accuracy report or reach the score goal in the random drill.</small></div>
           </div>
 
           <p><strong>The four systems, in order of execution every frame:</strong></p>
           <ol class="systems-list">
-            <li><strong>Spawner system</strong> — every fixed interval, a new note appears in one of three lanes at the top.</li>
+            <li><strong>Spawner system</strong> — the song supplies a list of onset times. The random drill uses a fixed interval instead.</li>
             <li><strong>Scroll system</strong> — every note's y position increases each frame, so notes drift toward the target line.</li>
-            <li><strong>Timing-window system</strong> — a key press checks the closest note in that lane against the target line: very close counts as "Perfect," a bit farther counts as "Good," far away counts as a miss. A note that falls past the line untouched is a miss too.</li>
+            <li><strong>Timing-window system</strong> — a key press checks the closest note in that lane against the target line: very close counts as "Perfect," a bit farther counts as "Good," an early tap outside both windows leaves the note in play. A note that falls past the line untouched is a miss too.</li>
             <li><strong>Scoring system</strong> — Perfect and Good hits add different point values, and every hit in a row grows your combo. A miss resets the combo to zero.</li>
           </ol>
         </section>
@@ -208,11 +233,13 @@
         <!-- Peek at the code -->
         <section class="cl-card">
           <h2>👀 Peek at the Code</h2>
-          <p>The game running above <em>is</em> this code — nothing hidden. It's split into two parts on purpose: a small config object you just edited with the panel, and a locked engine that reads it.</p>
+          <p>This simplified example follows the scoring logic above. It's split into two parts on purpose: a small config object you just edited with the panel, and a locked engine that reads it.</p>
 
           <span class="code-tag editable">✏️ Config — this is what the panel above edits</span>
           <div class="code-block">
             <pre><span class="kw">const</span> config = {
+  song:   <span class="str">'<span id="cfg-song"></span>'</span>,
+  tempo:  <span class="num" id="cfg-tempo">100</span>,
   theme:  <span class="str">'<span id="cfg-theme">drum</span>'</span>,
   speed:  <span class="num" id="cfg-speed">3</span>,
   window: <span class="num" id="cfg-window">2</span>,
@@ -236,7 +263,7 @@
   <span class="cm">// 3. score based on accuracy</span>
   <span class="kw">if</span> (distance &lt; perfectWindow) { score += <span class="num">3</span>; <span class="fn">flash</span>(<span class="str">'Perfect!'</span>); }
   <span class="kw">else if</span> (distance &lt; goodWindow) { score += <span class="num">1</span>; <span class="fn">flash</span>(<span class="str">'Good'</span>); }
-  <span class="kw">else</span> { <span class="fn">flash</span>(<span class="str">'Miss'</span>); <span class="kw">return</span>; }
+  <span class="kw">else</span> { <span class="fn">flash</span>(<span class="str">'Too early'</span>); <span class="kw">return</span>; }
 
   <span class="cm">// 4. a hit removes the note and grows the combo</span>
   <span class="fn">removeNote</span>(note);
@@ -266,9 +293,9 @@
               </div>
             </details>
             <details>
-              <summary><span class="gt-tier twist">Twist</span><span><strong>Write a real chart</strong><small>Replace the random spawner</small></span></summary>
+              <summary><span class="gt-tier twist">Twist</span><span><strong>Write a real chart</strong><small>Repeat an eight-note lane pattern</small></span></summary>
               <div class="gt-remix-body">
-                <p>Real rhythm games don't pick lanes at random. A designer writes a <em>chart</em> that lines each note up with a song. Replace <code>spawnNote()</code>'s random lane with the next entry in an array, and you've gone from a game to a level editor.</p>
+                <p>This remix keeps the timing but replaces pitch groups or random lanes with a repeating pattern. A designer writes a <em>chart</em> that lines each note up with a song. Replace <code>spawnNote()</code>'s random lane with the next entry in an array, and you've gone from a game to a level editor.</p>
                 <div class="code-block"><pre><span class="kw">const</span> chart = [<span class="num">0</span>, <span class="num">1</span>, <span class="num">2</span>, <span class="num">1</span>, <span class="num">0</span>, <span class="num">0</span>, <span class="num">2</span>, <span class="num">2</span>];   <span class="cm">// lane per beat</span>
 <span class="kw">const</span> lane = chart[beat % chart.length];</pre></div>
                 <button data-remix="chart">▶ Try it in the game</button>
@@ -378,19 +405,19 @@
 </div><!-- /.ll-viewport -->
 
 <script src="../../../../assets/js/sim-kit.js"></script>
+<script src="../../../../assets/js/photo-lightbox.js"></script>
+<script src="../../../../assets/js/lessons/rhythm-stage.js"></script>
+<script src="../../../../assets/js/lessons/rhythm-songs.js"></script>
 <script src="../../../../assets/js/game-tutorial-kit.js"></script>
 <script>
   (function () {
     const W = 480, H = 300;
     const TARGET_Y = H - 56;
-    const LANES = [W * 0.25, W * 0.5, W * 0.75];
-    const LANE_KEYS = ['←', '↓', '→'];
-    const PITCH = [262, 330, 392];               // C4 E4 G4 — one note per lane
-    const themes = {
-      drum:  { note: '🥁', color: '#f97316' },
-      piano: { note: '🎹', color: '#60a5fa' },
-      neon:  { note: '✨', color: '#e879f9' }
-    };
+    const PITCH = [262, 330, 392];
+    const songs = window.RhythmSongs;
+    const selector = document.getElementById('c-song');
+    songs.forEach(song => selector.add(new Option(song.title, song.id)));
+    selector.add(new Option('Random lane drill', 'drill'));
 
     const $ = id => document.getElementById(id);
     const announce = msg => { $('rhythm-status').textContent = msg; };
@@ -399,9 +426,56 @@
     let config;
     const CHART = [0, 1, 2, 1, 0, 0, 2, 2];       // Write-a-real-chart remix: one lane per beat
     let beat = 0;
+    let song, chart, minSpeed, tick, ticksPerBeat, nextSound, nextSpawn, nextClick, endTick;
+    const names = ['C','C♯','D','E♭','E','F','F♯','G','A♭','A','B♭','B'];
+
+    function prepareTrack() {
+      song = songs.find(s => s.id === config.song);
+      $('c-win').parentElement.hidden = !!song;
+      $('tempo-field').hidden = $('score-link').hidden = !song;
+      if (!song) {
+        $('track-info').textContent = 'Random drill · Reach ' + config.winScore + ' points to finish.';
+        return;
+      }
+      const bpm = song.bpm * config.tempo / 100;
+      ticksPerBeat = 3600 / bpm;
+      // Leave room for the note labels even at the fastest subdivisions.
+      minSpeed = 26 / (ticksPerBeat * Math.min(...song.notes.map(n => n[1])));
+      tick = -Math.ceil(Math.max(4, Math.ceil(265 / fallSpeed() / ticksPerBeat)) * ticksPerBeat);
+      nextClick = -4;
+      nextSpawn = nextSound = 0;
+      endTick = song.length * ticksPerBeat;
+      const pitches = [...new Set(song.notes.map(n => n[2]))].sort((a,b) => a-b);
+      chart = song.notes.map(([start, duration, midi], i) => ({
+        at: start * ticksPerBeat, beats: duration, duration: duration * 60 / bpm,
+        frequency: 440 * 2 ** ((midi - 69) / 12), label: names[midi % 12],
+        lane: config.remix.chart ? CHART[i % CHART.length] : Math.floor(3 * pitches.indexOf(midi) / pitches.length)
+      }));
+      $('score-link').href = '../../../music/theory/fake-book.html#tune=' + song.id;
+      $('track-info').textContent = song.title + ' · ' + song.meter + ' · ♩ = ' + Number(bpm.toFixed(1)) + ' · ' + chart.length + ' taps';
+    }
+
+    function advanceTrack() {
+      tick++;
+      if (nextClick < 0 && tick >= nextClick * ticksPerBeat) {
+        blip(nextClick === -4 ? 880 : 660, .12, .12);
+        nextClick++;
+      }
+      while (nextSpawn < chart.length && (chart[nextSpawn].at - tick) * fallSpeed() <= TARGET_Y + 20) {
+        notes.push({ ...chart[nextSpawn++] });
+      }
+      notes.forEach(n => { n.y = TARGET_Y + (tick - n.at) * fallSpeed(); });
+      // The playback cursor is independent of taps, including early hits.
+      while (nextSound < chart.length && chart[nextSound].at <= tick) {
+        const n = chart[nextSound++];
+        blip(n.frequency, .19, Math.min(2.5, n.duration * 1.65));
+        beatPulse = 8;
+      }
+    }
     let notes, score, combo, bestCombo, perfects, goods, misses, spawnTimer, flashText, flashColor, flashTimer, laneGlow, beatPulse, lastOffsetMs;
 
     function reset() {
+      prepareTrack();
       notes = [];
       score = 0;
       combo = 0; bestCombo = 0;
@@ -415,7 +489,7 @@
       updateHUD();
     }
 
-    const fallSpeed = () => 1.2 + config.speed * 0.9;
+    const fallSpeed = () => Math.max(song ? minSpeed : 0, 1.2 + config.speed * 0.9);
     const spawnRate = () => Math.max(70 - config.speed * 6, 30);
     const perfectWindow = () => 10 + config.window * 8;
 
@@ -452,30 +526,30 @@
       const pw = perfectWindow();
       lastOffsetMs = Math.round(((note.y - TARGET_Y) / (fallSpeed() * 60)) * 1000);
       const mult = config.remix.combo ? 1 + Math.floor(combo / 10) : 1;
-      if (distance < pw) { score += 3 * mult; perfects++; flash('Perfect!', '#fde047'); blip(PITCH[lane] * 2, 0.2, 0.18); }
-      else if (distance < pw * 2) { score += mult; goods++; flash('Good', '#86efac'); blip(PITCH[lane], 0.15, 0.14); }
-      else { miss(); return; }
+      if (distance < pw) { score += 3 * mult; perfects++; flash('Perfect!', '#fde047'); if (!song) blip(PITCH[lane] * 2, 0.2, 0.18); }
+      else if (distance < pw * 2) { score += mult; goods++; flash(lastOffsetMs < 0 ? 'Early' : 'Late', '#86efac'); if (!song) blip(PITCH[lane], 0.15, 0.14); }
+      else { flash('Too early', '#ffd998'); return; }
       notes = notes.filter(n => n !== note);
       combo++;
       if (combo > bestCombo) bestCombo = combo;
       updateHUD();
-      if (score >= config.winScore) finish();
+      if (!song && score >= config.winScore) finish();
     }
 
     function finish() {
       const record = GameTutorial.best('rhythm', 'combo', bestCombo);
       updateHUD();
-      GameTutorial.sound.play('win');
+      if (!song || perfects + goods > 0) GameTutorial.sound.play('win');
       const total = perfects + goods + misses;
       const acc = Math.round((perfects + goods * 0.5) / Math.max(total, 1) * 100);
       game.end({
-        title: '🎉 Song Cleared!',
+        title: song ? 'Song complete' : 'Drill complete',
         sub: `${perfects} Perfect · ${goods} Good · ${misses} Miss · ${acc}% accuracy · best combo ${bestCombo}.` + (record.isNew && bestCombo > 0 ? ' New best combo!' : '')
       });
-      announce(`Song cleared with ${acc} percent accuracy.`);
+      announce(`Round complete with ${acc} percent accuracy.`);
     }
 
-    function update() {
+    function advanceDrill() {
       // 1. SPAWN on a steady beat
       if (++spawnTimer > spawnRate()) {
         const lane = config.remix.chart ? CHART[beat % CHART.length] : Math.floor(Math.random() * 3);
@@ -489,82 +563,26 @@
       notes.forEach(n => {
         if (!n.beat && n.y >= TARGET_Y) { n.beat = true; beatPulse = 8; blip(110, 0.05, 0.05); }
       });
+    }
+
+    function update() {
+      if (song) advanceTrack();
+      else advanceDrill();
       // 3. anything past the Good window is a miss
       const late = TARGET_Y + perfectWindow() * 2;
       notes = notes.filter(n => { if (n.y > late) { miss(); return false; } return true; });
 
+      if (song && tick >= endTick && !notes.length) finish();
       if (flashTimer > 0) flashTimer--;
       if (beatPulse > 0) beatPulse--;
       laneGlow = laneGlow.map(v => Math.max(0, v - 1));
     }
 
     function render(ctx, g) {
-      const theme = themes[config.theme] || themes.drum;
-      ctx.fillStyle = '#0a0a1f';
-      ctx.fillRect(0, 0, W, H);
-
-      LANES.forEach((x, i) => {
-        if (laneGlow[i]) {
-          const grad = ctx.createLinearGradient(0, 0, 0, TARGET_Y);
-          grad.addColorStop(0, 'rgba(255,255,255,0)');
-          grad.addColorStop(1, `rgba(255,255,255,${laneGlow[i] * 0.015})`);
-          ctx.fillStyle = grad;
-          ctx.fillRect(x - 40, 0, 80, TARGET_Y);
-        }
-        ctx.strokeStyle = 'rgba(255,255,255,0.08)';
-        ctx.lineWidth = 1;
-        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+      drawRhythmStage(ctx, g, {
+        config, notes, song, tick, ticksPerBeat, endTick, laneGlow, beatPulse,
+        flashText, flashTimer, flashColor, lastOffsetMs, TARGET_Y, fallSpeed, perfectWindow
       });
-
-      // Perfect zone band + target line (pulses on the beat)
-      const pw = perfectWindow();
-      if (g.xray) {
-        ctx.fillStyle = 'rgba(134,239,172,0.12)';
-        ctx.fillRect(20, TARGET_Y - pw * 2, W - 40, pw * 4);
-        ctx.fillStyle = 'rgba(250,204,21,0.18)';
-        ctx.fillRect(20, TARGET_Y - pw, W - 40, pw * 2);
-      } else {
-        ctx.fillStyle = 'rgba(255,255,255,0.05)';
-        ctx.fillRect(20, TARGET_Y - pw, W - 40, pw * 2);
-      }
-      ctx.strokeStyle = theme.color;
-      ctx.lineWidth = 3 + (game.reducedMotion ? 0 : beatPulse * 0.4);
-      ctx.beginPath(); ctx.moveTo(20, TARGET_Y); ctx.lineTo(W - 20, TARGET_Y); ctx.stroke();
-      ctx.lineWidth = 1;
-
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.font = '26px sans-serif';
-      ctx.fillStyle = '#fff';                     // emoji glyphs inherit fillStyle's alpha
-      notes.forEach(n => ctx.fillText(theme.note, LANES[n.lane], n.y));
-
-      ctx.font = '700 13px "IBM Plex Sans", system-ui, sans-serif';
-      LANES.forEach((x, i) => {
-        ctx.fillStyle = laneGlow[i] ? '#fff' : 'rgba(226,232,240,0.45)';
-        ctx.fillText(LANE_KEYS[i], x, H - 22);
-      });
-
-      if (flashTimer > 0) {
-        ctx.globalAlpha = Math.min(1, flashTimer / 15);
-        ctx.font = '800 20px "IBM Plex Sans", system-ui, sans-serif';
-        ctx.fillStyle = flashColor;
-        ctx.fillText(flashText, W / 2, TARGET_Y - 48);
-        if (combo >= 5) {
-          ctx.font = '600 12px "IBM Plex Sans", system-ui, sans-serif';
-          ctx.fillStyle = '#e2e8f0';
-          ctx.fillText(combo + ' combo', W / 2, TARGET_Y - 28);
-        }
-        ctx.globalAlpha = 1;
-      }
-
-      if (g.xray) {
-        const pwMs = Math.round((pw / (fallSpeed() * 60)) * 1000);
-        const offTxt = lastOffsetMs == null ? '—' : (lastOffsetMs >= 0 ? `+${lastOffsetMs}` : lastOffsetMs) + ' ms';
-        ctx.fillStyle = '#7dd3fc';
-        ctx.font = '600 10px "JetBrains Mono", monospace';
-        ctx.textAlign = 'left';
-        ctx.fillText(`X-RAY · Perfect ±${pw}px (±${pwMs}ms) · Good ±${pw * 2}px · Last: ${offTxt}`, 8, 16);
-      }
     }
 
     config = GameTutorial.bindConfig({
@@ -586,12 +604,16 @@
         { label: '↓', aria: 'Middle lane', action: 'l1' },
         { label: '→', aria: 'Right lane', action: 'l2' }
       ] },
-      readyTitle: '🎵 Rhythm Tap',
-      readySub: 'Hit each note as it crosses the line. Perfect = 3, Good = 1.',
+      readyTitle: 'Rhythm Tap',
+      readySub: 'Turn on Sound above to hear the tune. Tap on the bright line.',
       keysHint: '<kbd>←</kbd> <kbd>↓</kbd> <kbd>→</kbd> · or tap a lane',
       reset, update, render
     });
 
+    // Return input to the lanes after toggling sound or hitboxes.
+    document.querySelector('.game-hud').addEventListener('click', event => {
+      if (event.target.closest('button') && game.state === 'playing') game.focus();
+    });
     GameTutorial.mountSeries('rhythm');
   })();
 </script>

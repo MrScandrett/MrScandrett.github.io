@@ -5,7 +5,7 @@
    the mode browser, presets, live probes, Web Audio synthesis and the 3D view. */
 
 import { MATERIALS, buildPlate, modalForces, relaxAmplitude, steadyAmplitude, rmsDisplacement, faradayWavenumber, freqToNote, G } from './plate-physics.mjs';
-import { GrainBed, sampleField } from './granular.mjs';
+import { GrainBed, sampleField, streamingVelocity } from './granular.mjs';
 
 const $ = id => document.getElementById(id);
 const F_MIN = 20, F_MAX = 20000;
@@ -17,7 +17,7 @@ const S = {
   drive: 'driver', driverG: 0.5, bowForce: 0.3, bow: { x: 1, y: 0.42 },
   f: 0, muted: false, sweeping: false, sweepDir: 1,
   medium: 'sand', air: true, speed: 1, view: '3d', overlayMode: 'off',
-  modeFilter: 'all'
+  modeFilter: 'all', sliceOpen: false, sliceY: 0
 };
 
 let plate = null, amps = [], forces = null, forcesKey = '';
@@ -31,8 +31,9 @@ let activeModeIndex = -1;
 // Ring-down stopwatch state
 let ringStartAmp = 0, ringElapsed = 0, ringTau = 0, ringMeasured1e = null;
 
-// FRF hover state
+// FRF hover state & active demo guide state
 let frfHover = null; // { f, px }
+let activeDemoId = null, activeDemoStep = 0;
 
 function hexRho(th) {
   const p3 = Math.PI / 3;
@@ -234,8 +235,7 @@ function bowEdgeNormal() {
   return [0, Math.sign(S.bow.y || 1)];
 }
 
-function snapBow() {
-  let { x, y } = S.bow;
+function snapBoundaryPoint(x, y) {
   if (S.shape === 'circle') {
     const r = Math.hypot(x, y) || 1;
     x /= r; y /= r;
@@ -252,7 +252,65 @@ function snapBow() {
   } else {
     y = Math.sign(y || 1); x = Math.max(-1, Math.min(1, x));
   }
-  S.bow = { x: x * 0.985, y: y * 0.985 };
+  return [x * 0.985, y * 0.985];
+}
+
+const boundaryPointAtAngle = rad => snapBoundaryPoint(Math.cos(rad), Math.sin(rad));
+
+function sampleModeGrid(m, x, y) {
+  if (!m || !plate) return 0;
+  const N = plate.N;
+  const fx = Math.max(0, Math.min(N - 1.0001, (x + 1) / 2 * (N - 1)));
+  const fy = Math.max(0, Math.min(N - 1.0001, (y + 1) / 2 * (N - 1)));
+  const i0 = Math.floor(fx), j0 = Math.floor(fy);
+  const tx = fx - i0, ty = fy - j0, k = j0 * N + i0;
+  return (m.grid[k] * (1 - tx) + m.grid[k + 1] * tx) * (1 - ty)
+       + (m.grid[k + N] * (1 - tx) + m.grid[k + N + 1] * tx) * ty;
+}
+
+function bowCouplingPct(m) {
+  if (!m || !plate) return 100;
+  if (m._rimMax === undefined) {
+    let maxV = 1e-12;
+    for (let i = 0; i < 72; i++) {
+      const [bx, by] = boundaryPointAtAngle((i * Math.PI * 2) / 72);
+      maxV = Math.max(maxV, Math.abs(sampleModeGrid(m, bx, by)));
+    }
+    m._rimMax = maxV;
+  }
+  const v = Math.abs(sampleModeGrid(m, S.bow.x, S.bow.y));
+  return Math.max(0, Math.min(100, Math.round((v / m._rimMax) * 100)));
+}
+
+function updateBowCoupling() {
+  const el = $('cy-bow-coupling');
+  if (!el || !plate || S.drive !== 'bow') return;
+  const pct = bowCouplingPct(nearestMode());
+  el.className = 'cy-bow-coupling ' + (pct >= 50 ? 'hi' : pct >= 10 ? 'mid' : 'low');
+  el.textContent = pct < 10
+    ? `Coupling: ${pct}% — bow on node!`
+    : pct >= 50
+      ? `Coupling: ${pct}% — strong antinode push`
+      : `Coupling: ${pct}% — partial overlap`;
+}
+
+function findRimAngleForMode(m, wantNode) {
+  if (!m || !plate) return 23;
+  let bestAng = 23, bestScore = wantNode ? Infinity : -1;
+  for (let i = 0; i < 180; i++) {
+    const deg = i * 2;
+    const [bx, by] = boundaryPointAtAngle((deg * Math.PI) / 180);
+    const v = Math.abs(sampleModeGrid(m, bx, by));
+    if (wantNode ? v < bestScore : v > bestScore) {
+      bestScore = v; bestAng = deg;
+    }
+  }
+  return bestAng;
+}
+
+function snapBow() {
+  const [bx, by] = snapBoundaryPoint(S.bow.x, S.bow.y);
+  S.bow = { x: bx, y: by };
   forcesKey = '';
   const bowSlider = $('cy-bow-slider');
   if (bowSlider) {
@@ -261,6 +319,7 @@ function snapBow() {
     const bowOut = $('cy-bow-val');
     if (bowOut) bowOut.textContent = deg + '°';
   }
+  updateBowCoupling();
 }
 
 /* A moving-coil wave driver at a fixed volume runs above its own resonance, where
@@ -301,7 +360,7 @@ function excitableModes() {
 /* ── Medium on the plate ──────────────────────────────────────── */
 
 const MATTER_RADIUS = { sand: 0.68, powder: 0.48 }; // mm: each dot stands for a pinch of grains
-const COUNT = { sand: 3000, powder: 3000, slime: 560 };
+const COUNT = { sand: 4800, powder: 4800, slime: 620 };
 
 function spawn(rng) {
   for (;;) {
@@ -438,6 +497,7 @@ function updateStatus() {
       r.classList.toggle('is-active', idx === activeModeIndex);
     });
   }
+  updateBowCoupling();
 }
 
 function jumpMode(dir) {
@@ -570,9 +630,11 @@ function computeFRF() {
   }
   for (const m of plate.modes) {
     if (m.f > F_MAX || m.f < F_MIN) continue;
-    if (Math.abs(c[m.index]) < 1e-6 * maxC) continue;
     const hw = m.f / (2 * S.Q);
-    for (const f of [m.f - 2 * hw, m.f - hw, m.f, m.f + hw, m.f + 2 * hw]) {
+    const pts = Math.abs(c[m.index]) >= 1e-6 * maxC
+      ? [m.f - 2 * hw, m.f - hw, m.f, m.f + hw, m.f + 2 * hw]
+      : [m.f - hw, m.f, m.f + hw];
+    for (const f of pts) {
       if (f >= F_MIN && f <= F_MAX) fSet.push(f);
     }
   }
@@ -583,12 +645,19 @@ function computeFRF() {
   }
   const fs = Float64Array.from(fsArr);
   const acc = new Float64Array(fs.length);
+  const accGhost = new Float64Array(fs.length);
+  const pG1 = boundaryPointAtAngle(0.29), pG2 = boundaryPointAtAngle(1.07);
+  const fG1 = modalForces(plate, 1, { type: 'bow', amplitude: 1, x: pG1[0], y: pG1[1] });
+  const fG2 = modalForces(plate, 1, { type: 'bow', amplitude: 1, x: pG2[0], y: pG2[1] });
+  const ghostScale = S.drive === 'bow' ? S.bowForce : Math.max(0.15, S.driverG * plate.mass * G * 0.45);
   for (let j = 0; j < fs.length; j++) {
     const f = fs[j], w = 2 * Math.PI * f;
     const q = plate.modes.map((m, i) => steadyAmplitude(S.drive === 'bow' ? c[i] * S.bowForce : c[i] * S.driverG * G, m.omega, w, zeta));
+    const qG = plate.modes.map((m, i) => steadyAmplitude(Math.hypot(fG1[i], fG2[i]) * ghostScale, m.omega, w, zeta));
     acc[j] = w * w * rmsDisplacement(plate, q) / G;
+    accGhost[j] = w * w * rmsDisplacement(plate, qG) / G;
   }
-  frfData = { fs, acc };
+  frfData = { fs, acc, accGhost };
   frfDirty = false;
 }
 
@@ -618,7 +687,11 @@ function drawFRF() {
   const padL = 44, padR = 8, padT = 8, padB = 18, pw = W - padL - padR, ph = H - padT - padB;
   const xOf = f => padL + pw * Math.log(f / F_MIN) / Math.log(F_MAX / F_MIN);
   let top = 1;
-  frfData.fs.forEach((f, j) => { if (f <= Math.min(plate.trustedF, F_MAX)) top = Math.max(top, frfData.acc[j]); });
+  frfData.fs.forEach((f, j) => {
+    if (f <= Math.min(plate.trustedF, F_MAX)) {
+      top = Math.max(top, frfData.acc[j], frfData.accGhost ? frfData.accGhost[j] * 0.6 : 0);
+    }
+  });
   const decTop = Math.ceil(Math.log10(top)), decBot = Math.min(-2, decTop - 5);
   const yOf = v => padT + ph * (1 - (Math.log10(Math.max(v, 1e-30)) - decBot) / (decTop - decBot));
   ctx.font = '10px system-ui, sans-serif';
@@ -652,6 +725,17 @@ function drawFRF() {
   ctx.setLineDash([4, 3]); ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 1.2;
   ctx.beginPath(); ctx.moveTo(padL, y1); ctx.lineTo(W - padR, y1); ctx.stroke(); ctx.setLineDash([]);
 
+  // Ghost peaks showing all modes (including ones the current excitation cannot reach)
+  if (frfData.accGhost) {
+    ctx.setLineDash([3, 3]);
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    frfData.fs.forEach((f, j) => { const x = xOf(f), y = Math.min(padT + ph, yOf(frfData.accGhost[j])); j ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
   ctx.strokeStyle = '#0891b2'; ctx.lineWidth = 1.6;
   ctx.beginPath();
   frfData.fs.forEach((f, j) => { const x = xOf(f), y = Math.min(padT + ph, yOf(frfData.acc[j])); j ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
@@ -672,19 +756,24 @@ function drawFRF() {
 
   // Interactive hover crosshair & tooltip
   if (frfHover && frfHover.px >= padL && frfHover.px <= W - padR) {
-    const nearM = excitableModes().find(m => Math.abs(xOf(m.f) - frfHover.px) < 8);
-    const fDisp = nearM ? nearM.f : frfHover.f;
-    const hx = nearM ? xOf(nearM.f) : frfHover.px;
+    const nearExc = excitableModes().find(m => Math.abs(xOf(m.f) - frfHover.px) < 8);
+    const nearAny = nearExc || plate.modes.find(m => m.f <= F_MAX && Math.abs(xOf(m.f) - frfHover.px) < 8);
+    const fDisp = nearAny ? nearAny.f : frfHover.f;
+    const hx = nearAny ? xOf(nearAny.f) : frfHover.px;
     const gVal = frfAccelAt(fDisp);
     ctx.setLineDash([2, 2]);
-    ctx.strokeStyle = nearM ? '#22d3ee' : ink;
+    ctx.strokeStyle = nearExc ? '#22d3ee' : nearAny ? '#94a3b8' : ink;
     ctx.lineWidth = 1.1;
     ctx.beginPath(); ctx.moveTo(hx, padT); ctx.lineTo(hx, padT + ph); ctx.stroke();
     ctx.setLineDash([]);
     const note = freqToNote(fDisp);
+    const forbiddenTag = nearAny && !nearExc
+      ? (S.drive === 'bow' ? ' · Bow on node (0%)' : ' · Forbidden (center driver)')
+      : '';
     const label = formatHz(fDisp)
       + (note ? ' · ' + note.label : '')
-      + (nearM ? ' · #' + (nearM.index + 1) : '')
+      + (nearAny ? ' · #' + (nearAny.index + 1) : '')
+      + forbiddenTag
       + ' · ' + (gVal >= 10 ? gVal.toFixed(0) : gVal.toFixed(2)) + ' g';
     ctx.font = '600 10px system-ui, sans-serif';
     const tw = ctx.measureText(label).width + 10;
@@ -873,9 +962,10 @@ function drawSheenAndOverlay() {
   const showSheen = peakA > 0 && peakGamma > 0.05;
   const showPhase = S.overlayMode === 'phase' && peakA > 0;
   const showQuiet = S.overlayMode === 'quiet';
+  const showNodal = (showPhase || showQuiet) && peakA > 0 && peakGamma > 0.5;
+  const invP = peakA > 0 ? 1 / peakA : 0;
   const sheenGain = showSheen ? Math.min(1, Math.sqrt(peakGamma / 4)) : 0;
   if (showSheen || showPhase) {
-    const invP = peakA > 0 ? 1 / peakA : 0;
     for (let k = 0; k < N * N; k++) sheenTmp[k] = (field.re[k] * cp - field.im[k] * sp) * invP;
   }
   for (let gy = 0; gy < N; gy++) {
@@ -909,6 +999,16 @@ function drawSheenAndOverlay() {
         g = (211 * oa + g * ia * (1 - oa)) / outA;
         b = (238 * oa + b * ia * (1 - oa)) / outA;
         a = outA * 255;
+      }
+      if (showNodal) {
+        const relA = Math.hypot(field.re[k], field.im[k]) * invP;
+        if (relA < 0.032) {
+          const oa = 0.82 * (1 - relA / 0.032), ia = a / 255, outA = oa + ia * (1 - oa);
+          r = (255 * oa + r * ia * (1 - oa)) / outA;
+          g = (250 * oa + g * ia * (1 - oa)) / outA;
+          b = (224 * oa + b * ia * (1 - oa)) / outA;
+          a = outA * 255;
+        }
       }
       d[o] = r; d[o + 1] = g; d[o + 2] = b; d[o + 3] = a;
     }
@@ -1033,22 +1133,243 @@ function drawWaterOverlay() {
   const d = offImg.data, omega = 2 * Math.PI * S.f;
   const cp = Math.cos(phase), sp = Math.sin(phase);
   const invP = peakA > 0 ? 1 / peakA : 0;
+  const showNodal = (S.overlayMode === 'phase' || S.overlayMode === 'quiet') && peakA > 0 && peakGamma > 0.5;
   for (let k = 0; k < N * N; k++) {
     const o = k * 4;
     if (!mask[k]) { d[o + 3] = 0; continue; }
+    let r = 0, g = 0, b = 0, a = 0;
     if (S.overlayMode === 'phase' && peakA > 0) {
       const wNorm = (field.re[k] * cp - field.im[k] * sp) * invP;
       const mag = Math.min(1, Math.abs(wNorm) * 1.15);
-      d[o] = wNorm >= 0 ? 34 : 244; d[o + 1] = wNorm >= 0 ? 211 : 63; d[o + 2] = wNorm >= 0 ? 238 : 94;
-      d[o + 3] = mag > 0.04 ? Math.round(145 * mag) : 0;
+      r = wNorm >= 0 ? 34 : 244; g = wNorm >= 0 ? 211 : 63; b = wNorm >= 0 ? 238 : 94;
+      a = mag > 0.04 ? 145 * mag : 0;
     } else if (S.overlayMode === 'quiet') {
       const quiet = omega * omega * Math.hypot(field.re[k], field.im[k]) < G;
-      d[o] = 34; d[o + 1] = 211; d[o + 2] = 238; d[o + 3] = quiet ? 95 : 0;
-    } else {
-      d[o + 3] = 0;
+      r = 34; g = 211; b = 238; a = quiet ? 95 : 0;
     }
+    if (showNodal) {
+      const relA = Math.hypot(field.re[k], field.im[k]) * invP;
+      if (relA < 0.032) {
+        const oa = 0.82 * (1 - relA / 0.032), ia = a / 255, outA = oa + ia * (1 - oa);
+        r = (255 * oa + r * ia * (1 - oa)) / outA;
+        g = (250 * oa + g * ia * (1 - oa)) / outA;
+        b = (224 * oa + b * ia * (1 - oa)) / outA;
+        a = outA * 255;
+      }
+    }
+    d[o] = r; d[o + 1] = g; d[o + 2] = b; d[o + 3] = Math.round(a);
   }
   offCtx.putImageData(offImg, 0, 0);
+}
+
+function plateXSpanAtY(y) {
+  if (S.shape === 'circle') return Math.sqrt(Math.max(0.01, 1 - y * y)) * 0.99;
+  if (S.shape === 'hexagon') return Math.max(0.02, Math.min(HEX_APOTHEM, 2 * HEX_APOTHEM * (1 - Math.abs(y)))) * 0.99;
+  return 0.99;
+}
+
+const FLOW_GRID_N = 13;
+function computeFlowArrows() {
+  if (!plate || !field || peakA <= 0) return null;
+  const omega = 2 * Math.PI * S.f, boltClear = plate.bolt * 1.55, smp = {};
+  const raw = [];
+  let uMax = 0;
+  for (let j = 0; j < FLOW_GRID_N; j++) {
+    const y = -0.84 + (1.68 * j) / (FLOW_GRID_N - 1);
+    for (let i = 0; i < FLOW_GRID_N; i++) {
+      const x = -0.84 + (1.68 * i) / (FLOW_GRID_N - 1);
+      if (!inOutline(x, y) || Math.hypot(x, y) < boltClear) continue;
+      sampleField(field, x, y, smp);
+      const [ux, uy] = streamingVelocity(smp.A, smp.gx, smp.gy, omega);
+      const mag = Math.hypot(ux, uy);
+      if (mag > uMax) uMax = mag;
+      raw.push({ x, y, ux, uy, mag });
+    }
+  }
+  if (uMax < 1e-8) return null;
+  const drift = ((phase / (2 * Math.PI)) % 1) - 0.5;
+  return { raw, uMax, drift };
+}
+
+function drawAirflow2D(cx, cy, half) {
+  const flow = computeFlowArrows();
+  if (!flow) return;
+  const { raw, uMax, drift } = flow;
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  for (const pt of raw) {
+    const frac = Math.sqrt(pt.mag / uMax);
+    if (frac < 0.08) continue;
+    const dx = pt.ux / pt.mag, dy = pt.uy / pt.mag;
+    const len = (5 + 13 * frac);
+    const sx = cx + pt.x * half + dx * drift * len * 0.35;
+    const sy = cy + pt.y * half + dy * drift * len * 0.35;
+    const x0 = sx - dx * len * 0.5, y0 = sy - dy * len * 0.5;
+    const x1 = sx + dx * len * 0.5, y1 = sy + dy * len * 0.5;
+    const alpha = 0.28 + 0.68 * frac;
+    ctx.strokeStyle = `rgba(251, 191, 36, ${alpha.toFixed(2)})`;
+    ctx.fillStyle = `rgba(253, 224, 71, ${Math.min(1, alpha + 0.12).toFixed(2)})`;
+    ctx.lineWidth = 1.2 + 0.9 * frac;
+    ctx.beginPath();
+    ctx.moveTo(x0, y0); ctx.lineTo(x1, y1);
+    ctx.stroke();
+    const head = 3.2 + 2.2 * frac, ang = Math.atan2(dy, dx);
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x1 - head * Math.cos(ang - 0.55), y1 - head * Math.sin(ang - 0.55));
+    ctx.lineTo(x1 - head * Math.cos(ang + 0.55), y1 - head * Math.sin(ang + 0.55));
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawSliceLine2D(cx, cy, half) {
+  const span = plateXSpanAtY(S.sliceY);
+  const x0 = cx - span * half, x1 = cx + span * half, y = cy + S.sliceY * half;
+  ctx.save();
+  ctx.setLineDash([5, 4]);
+  ctx.strokeStyle = '#38bdf8';
+  ctx.lineWidth = 1.8;
+  ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x1, y); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = '#38bdf8';
+  ctx.beginPath(); ctx.arc(x0, y, 3.6, 0, Math.PI * 2); ctx.arc(x1, y, 3.6, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+
+function drawSlice() {
+  if (!S.sliceOpen || !plate || !field) return;
+  const canvas = $('cy-slice-canvas');
+  if (!canvas) return;
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const W = Math.max(220, canvas.clientWidth || 520), H = canvas.clientHeight || 68;
+  if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) {
+    canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+  }
+  const sctx = canvas.getContext('2d');
+  sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  sctx.clearRect(0, 0, W, H);
+
+  const padL = 8, padR = 8, pw = W - padL - padR, midY = H * 0.52, halfH = H * 0.38;
+  const M = 160, span = plateXSpanAtY(S.sliceY), N = plate.N;
+  const cp = Math.cos(phase), sp = Math.sin(phase);
+  const xs = new Float32Array(M), wInst = new Float32Array(M), env = new Float32Array(M);
+  const fy = Math.max(0, Math.min(N - 1.0001, (S.sliceY + 1) / 2 * (N - 1)));
+  const j0 = Math.floor(fy), ty = fy - j0;
+  for (let i = 0; i < M; i++) {
+    const x = -span + (2 * span * i) / (M - 1);
+    xs[i] = x;
+    const fx = Math.max(0, Math.min(N - 1.0001, (x + 1) / 2 * (N - 1)));
+    const i0 = Math.floor(fx), tx = fx - i0, k = j0 * N + i0;
+    const reVal = (field.re[k] * (1 - tx) + field.re[k + 1] * tx) * (1 - ty)
+                + (field.re[k + N] * (1 - tx) + field.re[k + N + 1] * tx) * ty;
+    const imVal = (field.im[k] * (1 - tx) + field.im[k + 1] * tx) * (1 - ty)
+                + (field.im[k + N] * (1 - tx) + field.im[k + N + 1] * tx) * ty;
+    wInst[i] = reVal * cp - imVal * sp;
+    env[i] = Math.hypot(reVal, imVal);
+  }
+
+  const scaleA = Math.max(peakA, 1e-12);
+  const xToPx = i => padL + (i / (M - 1)) * pw;
+
+  // Bolt shading if slice passes across center bolt
+  if (Math.abs(S.sliceY) < plate.bolt * 1.15) {
+    const bx = Math.sqrt(Math.max(0, (plate.bolt * 1.15) ** 2 - S.sliceY * S.sliceY));
+    const bx0 = padL + ((-bx + span) / (2 * span)) * pw;
+    const bx1 = padL + ((bx + span) / (2 * span)) * pw;
+    sctx.fillStyle = 'rgba(148, 163, 184, 0.16)';
+    sctx.fillRect(bx0, 4, Math.max(2, bx1 - bx0), H - 8);
+  }
+
+  // Γ = 1 gravity takeoff band
+  const omega = 2 * Math.PI * S.f;
+  const aCrit = omega > 0 ? G / (omega * omega) : Infinity;
+  const bandPx = Math.min(halfH, (aCrit / scaleA) * halfH);
+  if (bandPx > 0.5) {
+    sctx.fillStyle = 'rgba(245, 158, 11, 0.14)';
+    sctx.fillRect(padL, midY - bandPx, pw, bandPx * 2);
+    sctx.setLineDash([3, 3]);
+    sctx.strokeStyle = 'rgba(245, 158, 11, 0.65)';
+    sctx.lineWidth = 1;
+    sctx.beginPath();
+    sctx.moveTo(padL, midY - bandPx); sctx.lineTo(W - padR, midY - bandPx);
+    sctx.moveTo(padL, midY + bandPx); sctx.lineTo(W - padR, midY + bandPx);
+    sctx.stroke();
+    sctx.setLineDash([]);
+    if (bandPx >= 7) {
+      sctx.fillStyle = '#fbbf24';
+      sctx.font = '700 9px system-ui, sans-serif';
+      sctx.textAlign = 'right'; sctx.textBaseline = 'bottom';
+      sctx.fillText('Γ = 1', W - padR - 2, midY - bandPx - 1);
+    }
+  }
+
+  // Zero axis
+  sctx.strokeStyle = 'rgba(148, 163, 184, 0.3)';
+  sctx.lineWidth = 1;
+  sctx.beginPath(); sctx.moveTo(padL, midY); sctx.lineTo(W - padR, midY); sctx.stroke();
+
+  // ±|w| standing-wave envelope
+  sctx.setLineDash([4, 3]);
+  sctx.strokeStyle = 'rgba(148, 163, 184, 0.6)';
+  sctx.lineWidth = 1;
+  sctx.beginPath();
+  for (let i = 0; i < M; i++) { const x = xToPx(i), y = midY - (env[i] / scaleA) * halfH; i ? sctx.lineTo(x, y) : sctx.moveTo(x, y); }
+  for (let i = M - 1; i >= 0; i--) { const x = xToPx(i), y = midY + (env[i] / scaleA) * halfH; sctx.lineTo(x, y); }
+  sctx.stroke();
+  sctx.setLineDash([]);
+
+  // Shaded instantaneous + / − displacement lobes
+  if (peakA > 0) {
+    sctx.fillStyle = 'rgba(34, 211, 238, 0.24)';
+    sctx.beginPath(); sctx.moveTo(xToPx(0), midY);
+    for (let i = 0; i < M; i++) sctx.lineTo(xToPx(i), midY - Math.max(0, wInst[i] / scaleA) * halfH);
+    sctx.lineTo(xToPx(M - 1), midY); sctx.closePath(); sctx.fill();
+
+    sctx.fillStyle = 'rgba(244, 63, 94, 0.24)';
+    sctx.beginPath(); sctx.moveTo(xToPx(0), midY);
+    for (let i = 0; i < M; i++) sctx.lineTo(xToPx(i), midY - Math.min(0, wInst[i] / scaleA) * halfH);
+    sctx.lineTo(xToPx(M - 1), midY); sctx.closePath(); sctx.fill();
+
+    // Instantaneous w(x, t) curve
+    sctx.lineWidth = 2;
+    for (let i = 1; i < M; i++) {
+      sctx.strokeStyle = (wInst[i - 1] + wInst[i]) >= 0 ? '#22d3ee' : '#f43f5e';
+      sctx.beginPath();
+      sctx.moveTo(xToPx(i - 1), midY - (wInst[i - 1] / scaleA) * halfH);
+      sctx.lineTo(xToPx(i), midY - (wInst[i] / scaleA) * halfH);
+      sctx.stroke();
+    }
+
+    // Nodal markers + λ/2 bracket
+    const nodes = [];
+    for (let i = 3; i < M - 3; i++) {
+      if (Math.abs(xs[i]) < plate.bolt * 1.4) continue;
+      if (env[i] <= env[i - 1] && env[i] <= env[i + 1] && env[i] < 0.08 * scaleA) {
+        if (!nodes.length || i - nodes[nodes.length - 1] >= 6) nodes.push(i);
+      }
+    }
+    sctx.fillStyle = '#fef9c3';
+    for (const ni of nodes) {
+      sctx.beginPath(); sctx.arc(xToPx(ni), midY, 2.7, 0, Math.PI * 2); sctx.fill();
+    }
+    if (nodes.length >= 2) {
+      const n0 = nodes[0], n1 = nodes[1];
+      const xA = xToPx(n0), xB = xToPx(n1);
+      const distMm = Math.abs(xs[n1] - xs[n0]) * plate.s * 1000;
+      sctx.strokeStyle = 'rgba(254, 249, 195, 0.78)';
+      sctx.lineWidth = 1;
+      sctx.beginPath();
+      sctx.moveTo(xA, 12); sctx.lineTo(xA, 8); sctx.lineTo(xB, 8); sctx.lineTo(xB, 12);
+      sctx.stroke();
+      sctx.fillStyle = '#fef9c3';
+      sctx.font = '700 9.5px ui-monospace, monospace';
+      sctx.textAlign = 'center'; sctx.textBaseline = 'top';
+      sctx.fillText(`λ/2 ≈ ${distMm.toFixed(0)} mm`, (xA + xB) * 0.5, 10);
+    }
+  }
 }
 
 function draw2D() {
@@ -1080,10 +1401,10 @@ function draw2D() {
     drawWater();
     ctx.imageSmoothingEnabled = true;
     ctx.drawImage(waterCanvas, cx - half, cy - half, half * 2, half * 2);
-    if (S.overlayMode !== 'off') { drawWaterOverlay(); ctx.drawImage(off, cx - half, cy - half, half * 2, half * 2); }
+    if (S.overlayMode === 'quiet' || S.overlayMode === 'phase') { drawWaterOverlay(); ctx.drawImage(off, cx - half, cy - half, half * 2, half * 2); }
   } else {
     ctx.drawImage(plateCache, cx - half, cy - half, half * 2, half * 2);
-    if (S.overlayMode !== 'off' || (peakA > 0 && peakGamma > 0.05)) {
+    if (S.overlayMode === 'quiet' || S.overlayMode === 'phase' || (peakA > 0 && peakGamma > 0.05)) {
       drawSheenAndOverlay();
       ctx.imageSmoothingEnabled = true;
       ctx.drawImage(off, cx - half, cy - half, half * 2, half * 2);
@@ -1091,6 +1412,8 @@ function draw2D() {
     if (bed) drawGrains(cx, cy, half, pxPerM);
     else drawSlime(cx, cy, half);
   }
+  if (S.overlayMode === 'flow' && S.air) drawAirflow2D(cx, cy, half);
+  if (S.sliceOpen) drawSliceLine2D(cx, cy, half);
   ctx.restore();
 
   plateOutline(ctx, cx, cy, half);
@@ -1349,8 +1672,24 @@ function drawBow(cx, cy, half) {
   ctx.fillStyle = '#cbd5e1';
   ctx.beginPath(); ctx.arc((sx0 + hx0) * 0.5, (sy0 + hy0) * 0.5, 2, 0, Math.PI * 2); ctx.fill();
 
+  const pct = bowCouplingPct(nearestMode());
+  const haloCol = pct >= 50 ? '#10b981' : pct >= 10 ? '#f59e0b' : '#f43f5e';
+  ctx.strokeStyle = haloCol;
+  ctx.lineWidth = 2.4;
+  ctx.beginPath(); ctx.arc(x, y, 7.5, 0, Math.PI * 2); ctx.stroke();
+
   ctx.fillStyle = 'rgba(255, 244, 214, 0.92)';
   ctx.beginPath(); ctx.arc(x, y, 2.8, 0, Math.PI * 2); ctx.fill();
+
+  const tag = pct < 10 ? 'NODE' : pct + '%';
+  ctx.font = '700 9.5px ui-monospace, monospace';
+  const tw = ctx.measureText(tag).width + 8;
+  const lx = x - nx * 18, ly = y - ny * 18;
+  ctx.fillStyle = 'rgba(11, 14, 20, 0.86)';
+  ctx.beginPath(); ctx.roundRect(lx - tw * 0.5, ly - 7, tw, 14, 4); ctx.fill();
+  ctx.strokeStyle = haloCol; ctx.lineWidth = 1; ctx.stroke();
+  ctx.fillStyle = '#f8fafc'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(tag, lx, ly);
   ctx.lineCap = 'butt';
 }
 
@@ -1388,16 +1727,93 @@ async function init3D() {
   let renderer;
   try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true }); } catch { fallback2D(); return; }
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.08;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x0b0e14);
-  scene.fog = new THREE.FogExp2(0x0b0e14, 0.11);
+  scene.fog = new THREE.FogExp2(0x0b0e14, 0.085);
   const camera = new THREE.PerspectiveCamera(45, 1, 0.05, 100);
   const CAM_DEFAULT = [1.52, 1.38, 1.56];
   camera.position.set(...CAM_DEFAULT);
 
-  scene.add(new THREE.AmbientLight(0xffffff, 0.58));
-  const sun = new THREE.DirectionalLight(0xffffff, 1.25); sun.position.set(2, 3, 1.5); scene.add(sun);
-  const rim = new THREE.DirectionalLight(0x88bbff, 0.42); rim.position.set(-2, 1.5, -1.5); scene.add(rim);
+  // Procedural studio softbox IBL for metallic & glass reflections
+  const envScene = new THREE.Scene();
+  const envDomeMat = new THREE.MeshBasicMaterial({ color: 0x0c121e, side: THREE.BackSide });
+  const envDomeGeo = new THREE.SphereGeometry(12, 16, 12);
+  envScene.add(new THREE.Mesh(envDomeGeo, envDomeMat));
+  const envDisposables = [envDomeGeo, envDomeMat];
+  const addSoftbox = (color, w, h, posVec) => {
+    const g = new THREE.PlaneGeometry(w, h);
+    const m = new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide });
+    const box = new THREE.Mesh(g, m);
+    box.position.set(...posVec);
+    box.lookAt(0, 0, 0);
+    envScene.add(box);
+    envDisposables.push(g, m);
+  };
+  addSoftbox(0xf8fafc, 6, 3.2, [-2.4, 5.2, 1.8]);
+  addSoftbox(0xf1f5f9, 6, 3.2, [2.6, 5.0, -2.0]);
+  addSoftbox(0xffecd6, 4.5, 1.6, [5, 2.2, 3]);
+  addSoftbox(0x38bdf8, 4.5, 1.6, [-5, 1.8, -3]);
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const envRT = pmrem.fromScene(envScene, 0.04);
+  scene.environment = envRT.texture;
+  pmrem.dispose();
+  for (const d of envDisposables) d.dispose();
+
+  scene.add(new THREE.AmbientLight(0xffffff, 0.34));
+  const sun = new THREE.DirectionalLight(0xfff8f0, 1.35); sun.position.set(2.2, 3.4, 1.8); scene.add(sun);
+  const rim = new THREE.DirectionalLight(0x7dd3fc, 0.45); rim.position.set(-2.2, 1.6, -1.8); scene.add(rim);
+  const bounce = new THREE.DirectionalLight(0x334155, 0.25); bounce.position.set(0, -2.5, 0); scene.add(bounce);
+
+  // Grounded optical-breadboard lab bench + soft contact shadow
+  const benchC = document.createElement('canvas');
+  benchC.width = benchC.height = 512;
+  const bctx = benchC.getContext('2d');
+  const bGrad = bctx.createRadialGradient(256, 256, 30, 256, 256, 260);
+  bGrad.addColorStop(0, '#182030');
+  bGrad.addColorStop(0.65, '#111622');
+  bGrad.addColorStop(1, '#090c12');
+  bctx.fillStyle = bGrad;
+  bctx.fillRect(0, 0, 512, 512);
+  bctx.strokeStyle = 'rgba(148, 163, 184, 0.055)';
+  bctx.lineWidth = 1;
+  for (let p = 16; p < 512; p += 32) {
+    bctx.beginPath(); bctx.moveTo(p, 0); bctx.lineTo(p, 512); bctx.moveTo(0, p); bctx.lineTo(512, p); bctx.stroke();
+  }
+  bctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+  for (let y = 16; y < 512; y += 32) {
+    for (let x = 16; x < 512; x += 32) {
+      bctx.beginPath(); bctx.arc(x, y, 2.2, 0, Math.PI * 2); bctx.fill();
+    }
+  }
+  const benchTex = new THREE.CanvasTexture(benchC);
+  benchTex.colorSpace = THREE.SRGBColorSpace;
+  const benchMesh = new THREE.Mesh(
+    new THREE.CylinderGeometry(2.65, 2.8, 0.05, 64),
+    new THREE.MeshStandardMaterial({ map: benchTex, roughness: 0.72, metalness: 0.35, envMapIntensity: 0.65 })
+  );
+  benchMesh.position.y = -0.446;
+  scene.add(benchMesh);
+
+  const cShadC = document.createElement('canvas');
+  cShadC.width = cShadC.height = 128;
+  const csctx = cShadC.getContext('2d');
+  const csGrad = csctx.createRadialGradient(64, 64, 4, 64, 64, 62);
+  csGrad.addColorStop(0, 'rgba(0, 0, 0, 0.65)');
+  csGrad.addColorStop(0.45, 'rgba(0, 0, 0, 0.32)');
+  csGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  csctx.fillStyle = csGrad;
+  csctx.fillRect(0, 0, 128, 128);
+  const cShadTex = new THREE.CanvasTexture(cShadC);
+  const contactShadow = new THREE.Mesh(
+    new THREE.CircleGeometry(1.32, 48),
+    new THREE.MeshBasicMaterial({ map: cShadTex, transparent: true, depthWrite: false })
+  );
+  contactShadow.rotation.x = -Math.PI / 2;
+  contactShadow.position.y = -0.419;
+  scene.add(contactShadow);
 
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.minDistance = 0.95; controls.maxDistance = 4.5; controls.maxPolarAngle = Math.PI * 0.49;
@@ -1410,21 +1826,79 @@ async function init3D() {
     controls.update();
   };
 
+  // Brushed-metal procedural roughness / bump texture
+  const brushC = document.createElement('canvas');
+  brushC.width = brushC.height = 512;
+  const brCtx = brushC.getContext('2d');
+  brCtx.fillStyle = '#b4b4b4';
+  brCtx.fillRect(0, 0, 512, 512);
+  let brSeed = 1337;
+  const brRnd = () => { brSeed = (brSeed * 16807) % 2147483647; return (brSeed - 1) / 2147483646; };
+  brCtx.lineWidth = 1;
+  for (let i = 0; i < 900; i++) {
+    const y = brRnd() * 512, x0 = brRnd() * 380, len = 80 + brRnd() * 240;
+    const v = Math.round(150 + brRnd() * 65);
+    brCtx.strokeStyle = `rgba(${v},${v},${v},0.35)`;
+    brCtx.beginPath(); brCtx.moveTo(x0, y); brCtx.lineTo(x0 + len, y + (brRnd() - 0.5) * 1.2); brCtx.stroke();
+  }
+  const brushedTex = new THREE.CanvasTexture(brushC);
+  brushedTex.wrapS = brushedTex.wrapT = THREE.RepeatWrapping;
+
   // Top plate mesh
   const R = 96;
   const geom = new THREE.BufferGeometry();
   const pos = new Float32Array((R + 1) * (R + 1) * 3);
   const col = new Float32Array((R + 1) * (R + 1) * 3);
+  const uv = new Float32Array((R + 1) * (R + 1) * 2);
   const idx = [];
   for (let j = 0; j < R; j++) for (let i = 0; i < R; i++) { const a = j * (R + 1) + i, b = a + 1, c = a + R + 1, d = c + 1; idx.push(a, c, b, b, c, d); }
   geom.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   geom.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  geom.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
   geom.setIndex(idx);
-  const plateMat = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, color: 0xffffff, metalness: 0.6, roughness: 0.34, vertexColors: true });
-  const waterMat = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, color: 0xffffff, metalness: 0.18, roughness: 0.08, vertexColors: true });
-  const baseCol = new THREE.Color(), waterCol = new THREE.Color(0x247ba0), quietCol = new THREE.Color(0x22d3ee), negCol = new THREE.Color(0xf43f5e);
+  const plateMat = new THREE.MeshPhysicalMaterial({
+    side: THREE.DoubleSide, color: 0xffffff, metalness: 0.78, roughness: 0.34,
+    roughnessMap: brushedTex, bumpMap: brushedTex, bumpScale: 0.0025,
+    clearcoat: 0.08, clearcoatRoughness: 0.35, envMapIntensity: 1.15, vertexColors: true
+  });
+  const baseCol = new THREE.Color(), quietCol = new THREE.Color(0x22d3ee), negCol = new THREE.Color(0xf43f5e);
   const mesh = new THREE.Mesh(geom, plateMat);
   scene.add(mesh);
+
+  // Dedicated translucent water film mesh driven by live caustic/Faraday texture
+  if (!waterImg) {
+    waterCanvas.width = waterCanvas.height = W_RES;
+    waterImg = waterCtx.createImageData(W_RES, W_RES);
+  }
+  const waterTex = new THREE.CanvasTexture(waterCanvas);
+  waterTex.flipY = false;
+  waterTex.colorSpace = THREE.SRGBColorSpace;
+  const waterGeom = new THREE.BufferGeometry();
+  const waterPos = new Float32Array((R + 1) * (R + 1) * 3);
+  waterGeom.setAttribute('position', new THREE.BufferAttribute(waterPos, 3));
+  waterGeom.setAttribute('uv', geom.getAttribute('uv'));
+  waterGeom.setIndex(idx);
+  const waterFilmMat = new THREE.MeshPhysicalMaterial({
+    map: waterTex, transparent: true, opacity: 0.88, roughness: 0.05, metalness: 0.06,
+    clearcoat: 1.0, clearcoatRoughness: 0.03, envMapIntensity: 1.5, side: THREE.DoubleSide, depthWrite: false
+  });
+  const waterMesh = new THREE.Mesh(waterGeom, waterFilmMat);
+  waterMesh.visible = false;
+  scene.add(waterMesh);
+
+  // Glossy creamy base puddle for Oobleck medium
+  const puddleGeom = new THREE.BufferGeometry();
+  const puddlePos = new Float32Array((R + 1) * (R + 1) * 3);
+  puddleGeom.setAttribute('position', new THREE.BufferAttribute(puddlePos, 3));
+  puddleGeom.setIndex(idx);
+  const puddleMat = new THREE.MeshPhysicalMaterial({
+    color: 0xf3ecdc, roughness: 0.14, metalness: 0.02,
+    clearcoat: 0.92, clearcoatRoughness: 0.10, transparent: true, opacity: 0.92,
+    envMapIntensity: 1.0, side: THREE.DoubleSide
+  });
+  const puddleMesh = new THREE.Mesh(puddleGeom, puddleMat);
+  puddleMesh.visible = false;
+  scene.add(puddleMesh);
 
   // Physical plate thickness edge skirt (252 segments divides cleanly by 4 and 6)
   const P_EDGE = 252;
@@ -1438,7 +1912,7 @@ async function init3D() {
   const edgeGeom = new THREE.BufferGeometry();
   edgeGeom.setAttribute('position', new THREE.BufferAttribute(edgePos, 3));
   edgeGeom.setIndex(edgeIdx);
-  const edgeMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.72, roughness: 0.28, side: THREE.DoubleSide });
+  const edgeMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.72, roughness: 0.28, envMapIntensity: 1.15, side: THREE.DoubleSide });
   const edgeMesh = new THREE.Mesh(edgeGeom, edgeMat);
   scene.add(edgeMesh);
 
@@ -1497,8 +1971,8 @@ async function init3D() {
 
   // Bolt & washer
   const boltGroup = new THREE.Group();
-  const metalDark = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.85, roughness: 0.28 });
-  const metalBright = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.85, roughness: 0.25 });
+  const metalDark = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.85, roughness: 0.28, envMapIntensity: 1.15 });
+  const metalBright = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.85, roughness: 0.25, envMapIntensity: 1.15 });
   const socketMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.5, roughness: 0.6 });
   const washer = new THREE.Mesh(new THREE.CylinderGeometry(1.45, 1.45, 0.018, 32), metalBright);
   washer.position.y = 0.009;
@@ -1525,7 +1999,7 @@ async function init3D() {
   driverBody.position.y = -0.27;
   const driverCoil = new THREE.Mesh(
     new THREE.CylinderGeometry(0.164, 0.164, 0.04, 32),
-    new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.85, roughness: 0.25 })
+    new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.85, roughness: 0.25, envMapIntensity: 1.15 })
   );
   driverCoil.position.y = -0.21;
   const driverBase = new THREE.Mesh(
@@ -1575,6 +2049,37 @@ async function init3D() {
   bowMesh.add(bowInner);
   scene.add(bowMesh);
 
+  // Emissive bow contact coupling halo (emerald = antinode, amber = partial, rose = node)
+  const bowHaloMat = new THREE.MeshBasicMaterial({ color: 0x10b981, transparent: true, opacity: 0.9 });
+  const bowHalo = new THREE.Mesh(new THREE.TorusGeometry(0.042, 0.009, 8, 24), bowHaloMat);
+  bowHalo.rotation.x = Math.PI / 2;
+  scene.add(bowHalo);
+
+  // 3D Airflow streaming vector arrows (nodes -> antinodes)
+  const arrowProfile = [
+    new THREE.Vector2(0.000, -0.50),
+    new THREE.Vector2(0.045, -0.50),
+    new THREE.Vector2(0.045, 0.16),
+    new THREE.Vector2(0.115, 0.16),
+    new THREE.Vector2(0.000, 0.56)
+  ];
+  const flowGeo = new THREE.LatheGeometry(arrowProfile, 8);
+  flowGeo.rotateZ(-Math.PI / 2);
+  const flowMat = new THREE.MeshBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.9 });
+  const flowInst = new THREE.InstancedMesh(flowGeo, flowMat, FLOW_GRID_N * FLOW_GRID_N);
+  flowInst.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  flowInst.visible = false;
+  scene.add(flowInst);
+
+  // 3D 1D Wave Slice indicator line across the plate
+  const SLICE_PTS = 129;
+  const sliceLinePos = new Float32Array(SLICE_PTS * 3);
+  const sliceLineGeom = new THREE.BufferGeometry();
+  sliceLineGeom.setAttribute('position', new THREE.BufferAttribute(sliceLinePos, 3));
+  const sliceLine = new THREE.Line(sliceLineGeom, new THREE.LineBasicMaterial({ color: 0x38bdf8 }));
+  sliceLine.visible = false;
+  scene.add(sliceLine);
+
   // Soft spherical grain sprite texture + per-grain vertex colors
   const spriteC = document.createElement('canvas');
   spriteC.width = spriteC.height = 64;
@@ -1592,14 +2097,45 @@ async function init3D() {
   const MAX_PTS = Math.max(COUNT.sand, COUNT.powder);
   ptsGeom.setAttribute('position', new THREE.BufferAttribute(new Float32Array(MAX_PTS * 3), 3));
   ptsGeom.setAttribute('color', new THREE.BufferAttribute(new Float32Array(MAX_PTS * 3), 3));
-  const ptsMat = new THREE.PointsMaterial({ size: 0.022, map: grainTex, alphaTest: 0.12, transparent: true, vertexColors: true, sizeAttenuation: true });
+  const ptsMat = new THREE.PointsMaterial({ size: 0.019, map: grainTex, alphaTest: 0.12, transparent: true, vertexColors: true, sizeAttenuation: true });
   const points = new THREE.Points(ptsGeom, ptsMat);
   scene.add(points);
 
-  // True 3D Oobleck non-Newtonian finger InstancedMesh
-  const slimeGeo = new THREE.CylinderGeometry(0.005, 0.022, 1, 10);
-  slimeGeo.translate(0, 0.5, 0);
-  const slimeMat = new THREE.MeshStandardMaterial({ color: 0xf6f1e4, roughness: 0.25, metalness: 0.04 });
+  // Soft plate drop shadows for airborne grains
+  const shC = document.createElement('canvas');
+  shC.width = shC.height = 64;
+  const shCtx = shC.getContext('2d');
+  const shGrad = shCtx.createRadialGradient(32, 32, 3, 32, 32, 30);
+  shGrad.addColorStop(0, 'rgba(8, 12, 18, 0.52)');
+  shGrad.addColorStop(0.55, 'rgba(8, 12, 18, 0.24)');
+  shGrad.addColorStop(1, 'rgba(8, 12, 18, 0)');
+  shCtx.fillStyle = shGrad;
+  shCtx.fillRect(0, 0, 64, 64);
+  const shadowTex = new THREE.CanvasTexture(shC);
+  const shadowPtsGeom = new THREE.BufferGeometry();
+  shadowPtsGeom.setAttribute('position', new THREE.BufferAttribute(new Float32Array(MAX_PTS * 3), 3));
+  const shadowPtsMat = new THREE.PointsMaterial({ size: 0.026, map: shadowTex, transparent: true, depthWrite: false, sizeAttenuation: true });
+  const shadowPoints = new THREE.Points(shadowPtsGeom, shadowPtsMat);
+  scene.add(shadowPoints);
+
+  // True 3D Oobleck non-Newtonian finger InstancedMesh (smooth Lathe profile)
+  const slimeProfile = [
+    new THREE.Vector2(0.029, 0.00),
+    new THREE.Vector2(0.022, 0.06),
+    new THREE.Vector2(0.015, 0.18),
+    new THREE.Vector2(0.012, 0.36),
+    new THREE.Vector2(0.011, 0.55),
+    new THREE.Vector2(0.013, 0.72),
+    new THREE.Vector2(0.014, 0.86),
+    new THREE.Vector2(0.012, 0.92),
+    new THREE.Vector2(0.008, 0.96),
+    new THREE.Vector2(0.000, 1.00)
+  ];
+  const slimeGeo = new THREE.LatheGeometry(slimeProfile, 14);
+  const slimeMat = new THREE.MeshPhysicalMaterial({
+    color: 0xf7f2e6, roughness: 0.16, metalness: 0.02,
+    clearcoat: 0.88, clearcoatRoughness: 0.12, envMapIntensity: 1.05
+  });
   const slimeInst = new THREE.InstancedMesh(slimeGeo, slimeMat, COUNT.slime);
   slimeInst.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   scene.add(slimeInst);
@@ -1623,7 +2159,11 @@ async function init3D() {
       }
       xz[k * 2] = x; xz[k * 2 + 1] = y;
       pos[k * 3] = x; pos[k * 3 + 2] = y;
+      uv[k * 2] = (x + 1) * 0.5; uv[k * 2 + 1] = (y + 1) * 0.5;
+      waterPos[k * 3] = x; waterPos[k * 3 + 2] = y;
+      puddlePos[k * 3] = x * 0.935; puddlePos[k * 3 + 2] = y * 0.935;
     }
+    geom.attributes.uv.needsUpdate = true;
 
     // Trace exact boundary perimeter for thickness skirt
     for (let i = 0; i <= P_EDGE; i++) {
@@ -1656,8 +2196,17 @@ async function init3D() {
     edgeMat.color.set(mat.color).multiplyScalar(0.75);
     plateMat.color.setHex(0xffffff);
     const clear = S.material === 'glass' || S.material === 'acrylic';
-    plateMat.transparent = clear; plateMat.opacity = clear ? 0.72 : 1;
-    plateMat.metalness = clear ? 0.05 : 0.6; plateMat.roughness = clear ? 0.08 : 0.34;
+    plateMat.transparent = clear; plateMat.opacity = clear ? 0.62 : 1;
+    plateMat.metalness = clear ? 0.04 : 0.78;
+    plateMat.roughness = clear ? 0.06 : 0.34;
+    plateMat.roughnessMap = clear ? null : brushedTex;
+    plateMat.bumpMap = clear ? null : brushedTex;
+    plateMat.bumpScale = clear ? 0 : 0.0025;
+    plateMat.clearcoat = clear ? 1.0 : 0.08;
+    plateMat.clearcoatRoughness = clear ? 0.05 : 0.35;
+    plateMat.reflectivity = clear ? 0.9 : 0.5;
+    plateMat.envMapIntensity = clear ? 1.45 : 1.15;
+    plateMat.needsUpdate = true;
     edgeMat.transparent = clear; edgeMat.opacity = clear ? 0.85 : 1;
     boltGroup.scale.set(plate.bolt, 1, plate.bolt);
     resize();
@@ -1691,7 +2240,7 @@ async function init3D() {
     const activeFaraday = isWater && !S.muted && vis3d > 0 && kFar > 0;
     const ov = S.overlayMode;
 
-    const sampleHeightAndAmp = (x, y) => {
+    const samplePlate = (x, y) => {
       const fx = Math.max(0, Math.min(N - 1.0001, (x + 1) / 2 * (N - 1)));
       const fy = Math.max(0, Math.min(N - 1.0001, (y + 1) / 2 * (N - 1)));
       const i0 = Math.floor(fx), j0 = Math.floor(fy);
@@ -1699,28 +2248,19 @@ async function init3D() {
       const reVal = (field.re[k] * (1 - tx) + field.re[k + 1] * tx) * (1 - ty) + (field.re[k + N] * (1 - tx) + field.re[k + N + 1] * tx) * ty;
       const imVal = (field.im[k] * (1 - tx) + field.im[k + 1] * tx) * (1 - ty) + (field.im[k + N] * (1 - tx) + field.im[k + N + 1] * tx) * ty;
       const wInst = reVal * cp - imVal * sp;
-      let h = wInst * ex;
-      const amp = Math.hypot(reVal, imVal);
-      if (activeFaraday) {
-        const gamma = omega * omega * amp / G;
-        if (gamma > threshold) {
-          const fAmp = 0.028 * vis3d * Math.min(1, Math.sqrt((gamma - threshold) / 6));
-          h += fAmp * 0.5 * (Math.cos(kFar * x * plate.s) + Math.cos(kFar * y * plate.s)) * cpHalf;
-        }
-      }
-      return { h, amp, wInst };
+      return { h: wInst * ex, amp: Math.hypot(reVal, imVal), wInst };
     };
-    const heightAt = (x, y) => sampleHeightAndAmp(x, y).h;
+    const heightAt = (x, y) => samplePlate(x, y).h;
 
-    const srcCol = isWater ? waterCol : baseCol;
     const invP = peakA > 0 ? 1 / peakA : 0;
+    const showNodal3d = (ov === 'quiet' || ov === 'phase') && peakA > 0 && peakGamma > 0.5;
+    const wc1 = 0.95106, ws1 = 0.30902, wdCos = 0.70711, isCircle = S.shape === 'circle';
     for (let k = 0; k < xz.length / 2; k++) {
-      const sHA = sampleHeightAndAmp(xz[k * 2], xz[k * 2 + 1]);
+      const x = xz[k * 2], y = xz[k * 2 + 1];
+      const sHA = samplePlate(x, y);
       pos[k * 3 + 1] = sHA.h;
-      let r = srcCol.r, g = srcCol.g, b = srcCol.b;
-      if (isSlime && ov === 'off') {
-        r = r * 0.45 + 0.92 * 0.55; g = g * 0.45 + 0.90 * 0.55; b = b * 0.45 + 0.84 * 0.55;
-      } else if (ov === 'quiet' && omega * omega * sHA.amp < G) {
+      let r = baseCol.r, g = baseCol.g, b = baseCol.b;
+      if (ov === 'quiet' && omega * omega * sHA.amp < G) {
         r = r * 0.45 + quietCol.r * 0.55; g = g * 0.45 + quietCol.g * 0.55; b = b * 0.45 + quietCol.b * 0.55;
       } else if (ov === 'phase' && peakA > 0) {
         const wNorm = sHA.wInst * invP;
@@ -1729,12 +2269,54 @@ async function init3D() {
         const mix = 0.78 * m;
         r = r * (1 - mix) + tgt.r * mix; g = g * (1 - mix) + tgt.g * mix; b = b * (1 - mix) + tgt.b * mix;
       }
+      if (showNodal3d) {
+        const relA = sHA.amp * invP;
+        if (relA < 0.032) {
+          const nMix = 0.85 * (1 - relA / 0.032);
+          r = r * (1 - nMix) + 1.0 * nMix;
+          g = g * (1 - nMix) + 0.98 * nMix;
+          b = b * (1 - nMix) + 0.88 * nMix;
+        }
+      }
       col[k * 3] = r; col[k * 3 + 1] = g; col[k * 3 + 2] = b;
+
+      if (isWater) {
+        let fh = 0;
+        if (activeFaraday) {
+          const gamma = omega * omega * sHA.amp / G;
+          if (gamma > threshold) {
+            const fAmp = 0.024 * vis3d * Math.min(1, Math.sqrt((gamma - threshold) / 6));
+            const xm = x * plate.s, ym = y * plate.s;
+            const xr = xm * wc1 - ym * ws1, yr = xm * ws1 + ym * wc1;
+            const d1 = (xr + yr) * wdCos, d2 = (xr - yr) * wdCos;
+            let pat = 0.25 * (Math.cos(kFar * xr) + Math.cos(kFar * yr) + Math.cos(kFar * d1) + Math.cos(kFar * d2));
+            if (isCircle) pat = 0.60 * pat + 0.40 * Math.cos(kFar * Math.hypot(xm, ym));
+            fh = fAmp * pat * cpHalf;
+          }
+        }
+        waterPos[k * 3 + 1] = sHA.h + 0.006 + fh;
+      } else if (isSlime) {
+        puddlePos[k * 3 + 1] = heightAt(x * 0.935, y * 0.935) + 0.0045;
+      }
     }
     geom.attributes.position.needsUpdate = true;
     geom.attributes.color.needsUpdate = true;
     geom.computeVertexNormals();
-    mesh.material = isWater ? waterMat : plateMat;
+
+    waterMesh.visible = isWater;
+    if (isWater) {
+      drawWater();
+      waterTex.needsUpdate = true;
+      waterFilmMat.opacity = ov === 'off' ? 0.88 : 0.56;
+      waterGeom.attributes.position.needsUpdate = true;
+      waterGeom.computeVertexNormals();
+    }
+    puddleMesh.visible = isSlime;
+    if (isSlime) {
+      puddleMat.opacity = ov === 'off' ? 0.92 : 0.48;
+      puddleGeom.attributes.position.needsUpdate = true;
+      puddleGeom.computeVertexNormals();
+    }
 
     // Update physical plate thickness skirt
     const visThick = 0.012 + (S.thickness / 0.004) * 0.044;
@@ -1753,47 +2335,108 @@ async function init3D() {
     driverGroup.position.set(0, Z * 0.5, 0);
 
     bowMesh.visible = S.drive === 'bow';
+    bowHalo.visible = bowMesh.visible;
     if (bowMesh.visible) {
       const [nx, ny] = bowEdgeNormal();
       const tx = -ny, tz = nx;
       const stroke = S.muted ? 0 : Math.sin(phase) * 0.14;
-      bowMesh.position.set(S.bow.x + tx * stroke, heightAt(S.bow.x * 0.98, S.bow.y * 0.98) + 0.015, S.bow.y + tz * stroke);
+      const bowH = heightAt(S.bow.x * 0.98, S.bow.y * 0.98);
+      bowMesh.position.set(S.bow.x + tx * stroke, bowH + 0.015, S.bow.y + tz * stroke);
       bowMesh.rotation.set(0, Math.atan2(-ny, nx), 0);
+      const pct = bowCouplingPct(nearestMode());
+      bowHaloMat.color.setHex(pct >= 50 ? 0x10b981 : pct >= 10 ? 0xf59e0b : 0xf43f5e);
+      bowHalo.position.set(S.bow.x, bowH + 0.018, S.bow.y);
+    }
+
+    const showFlow3d = ov === 'flow' && S.air && peakA > 0;
+    const flow = showFlow3d ? computeFlowArrows() : null;
+    flowInst.visible = !!flow;
+    if (flow) {
+      const { raw, uMax, drift } = flow;
+      let fc = 0;
+      for (const pt of raw) {
+        const frac = Math.sqrt(pt.mag / uMax);
+        if (frac < 0.08) continue;
+        const dx = pt.ux / pt.mag, dy = pt.uy / pt.mag;
+        const len = 0.055 + 0.105 * frac;
+        const ax = pt.x + dx * drift * len * 0.35;
+        const ay = pt.y + dy * drift * len * 0.35;
+        dummy.position.set(ax, heightAt(ax, ay) + 0.022, ay);
+        dummy.rotation.set(0, Math.atan2(-dy, dx), 0);
+        dummy.scale.set(len, 0.09 + 0.05 * frac, 0.09 + 0.05 * frac);
+        dummy.updateMatrix();
+        flowInst.setMatrixAt(fc++, dummy.matrix);
+      }
+      flowInst.count = fc;
+      flowInst.instanceMatrix.needsUpdate = true;
+    }
+
+    sliceLine.visible = S.sliceOpen;
+    if (S.sliceOpen) {
+      const span = plateXSpanAtY(S.sliceY);
+      for (let i = 0; i < SLICE_PTS; i++) {
+        const x = -span + (2 * span * i) / (SLICE_PTS - 1);
+        sliceLinePos[i * 3] = x;
+        sliceLinePos[i * 3 + 1] = heightAt(x, S.sliceY) + 0.014;
+        sliceLinePos[i * 3 + 2] = S.sliceY;
+      }
+      sliceLineGeom.attributes.position.needsUpdate = true;
     }
 
     if (bed) {
       points.visible = true;
+      shadowPoints.visible = true;
       slimeInst.visible = false;
       const isSand = S.medium === 'sand';
-      ptsMat.size = isSand ? 0.022 : 0.017;
+      ptsMat.size = isSand ? 0.019 : 0.015;
+      shadowPtsMat.size = isSand ? 0.026 : 0.020;
       const p = ptsGeom.attributes.position.array;
       const pc = ptsGeom.attributes.color.array;
-      let n = 0;
+      const sPos = shadowPtsGeom.attributes.position.array;
+      let n = 0, ns = 0;
       for (const g of bed.grains) {
         const q = bed.pose(g);
+        const hPlate = heightAt(q.x, q.y);
         const liftZ = peakA > 0 ? 0.45 * Math.tanh(q.z * ex / 0.35) : q.z / plate.s;
-        p[n * 3] = q.x; p[n * 3 + 1] = heightAt(q.x, q.y) + 0.007 + liftZ; p[n * 3 + 2] = q.y;
+        p[n * 3] = q.x; p[n * 3 + 1] = hPlate + 0.007 + liftZ; p[n * 3 + 2] = q.y;
         const tint = 0.85 + 0.15 * g.tone;
-        pc[n * 3]     = (isSand ? 0.94 : 0.99) * tint;
-        pc[n * 3 + 1] = (isSand ? 0.84 : 0.95) * tint;
-        pc[n * 3 + 2] = (isSand ? 0.64 : 0.76) * tint;
+        const airBoost = Math.min(0.18, liftZ * 2.2);
+        pc[n * 3]     = Math.min(1, (isSand ? 0.94 : 0.99) * tint + airBoost);
+        pc[n * 3 + 1] = Math.min(1, (isSand ? 0.84 : 0.95) * tint + airBoost);
+        pc[n * 3 + 2] = Math.min(1, (isSand ? 0.64 : 0.76) * tint + airBoost);
+        if (g.airborne && liftZ > 0.002) {
+          sPos[ns * 3] = q.x - liftZ * 0.14;
+          sPos[ns * 3 + 1] = hPlate + 0.0032;
+          sPos[ns * 3 + 2] = q.y - liftZ * 0.11;
+          ns++;
+        }
         n++;
       }
       ptsGeom.setDrawRange(0, n);
       ptsGeom.attributes.position.needsUpdate = true;
       ptsGeom.attributes.color.needsUpdate = true;
+      shadowPtsGeom.setDrawRange(0, ns);
+      shadowPtsGeom.attributes.position.needsUpdate = true;
     } else if (slime.length) {
       points.visible = false;
+      shadowPoints.visible = false;
       slimeInst.visible = true;
       for (let i = 0; i < slime.length; i++) {
         const q = slime[i];
-        const h = heightAt(q.x, q.y);
-        const wobble = Math.sin(phase + q.ang) * q.spike * 0.18;
-        const height = q.spike > 0.03 ? 0.015 + q.spike * 0.24 : 0.004;
-        const rad = q.rad * (q.spike > 0.03 ? 0.85 + q.spike * 0.65 : 0.55);
-        dummy.position.set(q.x, h + 0.002, q.y);
-        dummy.rotation.set(wobble, q.ang, wobble * 0.7);
-        dummy.scale.set(rad, height, rad);
+        if (q.spike <= 0.025) {
+          dummy.position.set(q.x, heightAt(q.x, q.y) - 0.02, q.y);
+          dummy.rotation.set(0, 0, 0);
+          dummy.scale.set(0.001, 0.001, 0.001);
+        } else {
+          const h = heightAt(q.x, q.y);
+          const wobbleX = Math.sin(phase + q.ang) * q.spike * 0.20 + Math.cos(phase * 2 + q.ang * 1.7) * q.spike * 0.06;
+          const wobbleZ = Math.cos(phase + q.ang * 1.3) * q.spike * 0.16;
+          const height = 0.02 + q.spike * 0.27;
+          const rad = q.rad * (0.9 + q.spike * 0.65);
+          dummy.position.set(q.x, h + 0.003, q.y);
+          dummy.rotation.set(wobbleX, q.ang, wobbleZ);
+          dummy.scale.set(rad, height, rad);
+        }
         dummy.updateMatrix();
         slimeInst.setMatrixAt(i, dummy.matrix);
       }
@@ -1801,6 +2444,7 @@ async function init3D() {
       slimeInst.instanceMatrix.needsUpdate = true;
     } else {
       points.visible = false;
+      shadowPoints.visible = false;
       slimeInst.visible = false;
     }
 
@@ -1848,6 +2492,8 @@ function tick(realDt) {
     else if (slime.length) stepSlime(dt);
     phase = (phase + 2 * Math.PI * realDt / STROBE_PERIOD) % (2 * Math.PI);
     if (S.view === '2d') draw2D(); else if (three) three.frame();
+    if (S.sliceOpen) drawSlice();
+    syncVacHud();
     let frfUpdated = false;
     if (frfDirty) { computeFRF(); frfUpdated = true; }
     const frfCanvas = $('cy-frf');
@@ -1905,15 +2551,165 @@ const EXP_SETUPS = {
   5: { shape: 'square', material: 'steel', size: 0.24, thickness: 0.0008, Q: 500, drive: 'bow', bowForce: 0.4, bowDeg: 23, medium: 'sand', air: true, modeTarget: 220 },
   6: { shape: 'square', material: 'steel', size: 0.24, thickness: 0.0008, Q: 500, drive: 'driver', driverG: 0.5, medium: 'powder', air: true, modeTarget: 310, modeSym: 'A1' },
   7: { shape: 'square', material: 'steel', size: 0.24, thickness: 0.0008, Q: 500, drive: 'driver', driverG: 0.5, medium: 'sand', air: true, modeTarget: 310, modeSym: 'A1' },
-  8: { shape: 'hexagon', material: 'brass', size: 0.24, thickness: 0.0008, Q: 400, drive: 'driver', driverG: 0.55, medium: 'sand', air: true, modeTarget: 550, modeSym: 'A1' }
+  8: { shape: 'hexagon', material: 'brass', size: 0.24, thickness: 0.0008, Q: 400, drive: 'driver', driverG: 0.55, medium: 'sand', air: true, overlayMode: 'phase', modeTarget: 550, modeSym: 'A1' }
 };
+
+const DEMO_GUIDES = {
+  'square-mandala': [
+    {
+      msg: 'Steady standing wave at ~310 Hz — sand settles along nodal lines where Γ < 1.',
+      btn: 'Show Γ < 1 & Slice',
+      run: () => { setOverlayMode('quiet'); setSliceOpen(true); }
+    },
+    {
+      msg: 'Notice the white-gold node sitting inside the quiet band. Cut the drive to time Q/(πf).',
+      btn: 'Stop drive & ring down',
+      run: () => { setMuted(true); }
+    }
+  ],
+  'hex-crystal': [
+    {
+      msg: '6-fold D₆ brass symmetry produces 6- and 12-pointed stars around the center bolt.',
+      btn: 'Show ± Phase lobes',
+      run: () => { setOverlayMode('phase'); }
+    },
+    {
+      msg: 'Neighboring cyan (+) and rose (−) lobes swing 180° out of phase across nodal stars.',
+      btn: 'Open 1D Wave Slice',
+      run: () => { setSliceOpen(true); }
+    }
+  ],
+  'bowed-star': [
+    {
+      msg: 'Bow pushes an antinode on the rim to excite a 3-diameter star a center driver can’t touch.',
+      btn: 'Move bow onto a node',
+      run: () => {
+        const deg = findRimAngleForMode(nearestMode(), true);
+        const rad = (deg * Math.PI) / 180;
+        S.bow = { x: Math.cos(rad), y: Math.sin(rad) };
+        snapBow(); renderModeList(); updateStatus();
+      }
+    },
+    {
+      msg: 'On a node, coupling drops near 0% and the star mode collapses.',
+      btn: 'Return bow to antinode',
+      run: () => {
+        const deg = findRimAngleForMode(nearestMode(), false);
+        const rad = (deg * Math.PI) / 180;
+        S.bow = { x: Math.cos(rad), y: Math.sin(rad) };
+        snapBow(); renderModeList(); updateStatus();
+      }
+    }
+  ],
+  'faraday-powder': [
+    {
+      msg: 'Fine powder rides steady air streaming toward the loudest antinodes (Faraday, 1831).',
+      btn: 'Show Airflow',
+      run: () => { setOverlayMode('flow'); }
+    },
+    {
+      msg: 'Amber arrows sweep from nodes to antinodes. Pump out the air to invert the pattern!',
+      btn: 'Flip to Vacuum & Re-sprinkle',
+      run: () => { setAir(false); resetMedium(); }
+    }
+  ],
+  'faraday-water': [
+    {
+      msg: 'Subharmonic f/2 Faraday ripples shimmer across the aluminium disk wherever Γ > 1.8.',
+      btn: 'Open 1D Wave Slice',
+      run: () => { setSliceOpen(true); }
+    },
+    {
+      msg: 'Compare the standing wave’s peaks and nodes against the Γ = 1 band and phase lobes.',
+      btn: 'Show ± Phase',
+      run: () => { setOverlayMode('phase'); }
+    }
+  ],
+  'oobleck-fingers': [
+    {
+      msg: 'Cornstarch suspension shear-thickens into 3D solid-like fingers over high-Γ antinodes.',
+      btn: 'Show Γ < 1 rest zones',
+      run: () => { setOverlayMode('quiet'); }
+    },
+    {
+      msg: 'In quiet zones it stays fluid. Cut the drive to watch the jammed fingers relax.',
+      btn: 'Stop drive (watch collapse)',
+      run: () => { setMuted(true); }
+    }
+  ]
+};
+
+function showDemoGuide(demoId, step = 0) {
+  const steps = DEMO_GUIDES[demoId];
+  const banner = $('cy-demo-banner');
+  if (!steps || !banner) return;
+  activeDemoId = demoId;
+  activeDemoStep = Math.min(step, steps.length - 1);
+  const item = steps[activeDemoStep];
+  $('cy-demo-msg').textContent = item.msg;
+  const act = $('cy-demo-action');
+  act.textContent = item.btn;
+  banner.hidden = false;
+}
+
+function hideDemoGuide() {
+  activeDemoId = null;
+  const banner = $('cy-demo-banner');
+  if (banner) banner.hidden = true;
+}
+
+function syncVacHud() {
+  const vacHud = $('cy-vac-hud');
+  if (vacHud) vacHud.hidden = !(S.overlayMode === 'flow' && !S.air);
+}
+
+function setOverlayMode(mode) {
+  S.overlayMode = mode;
+  pressGroup(['cy-ov-off', 'cy-ov-quiet', 'cy-ov-phase', 'cy-ov-flow'], 'cy-ov-' + mode);
+  syncVacHud();
+}
+
+function setAir(on) {
+  S.air = on;
+  pressGroup(['cy-air-on', 'cy-air-off'], on ? 'cy-air-on' : 'cy-air-off');
+  syncVacHud();
+}
+
+function setMuted(muted) {
+  S.muted = muted;
+  const b = $('cy-mute-btn');
+  if (b) {
+    b.classList.toggle('active', S.muted);
+    b.setAttribute('aria-pressed', S.muted ? 'true' : 'false');
+    b.textContent = S.muted ? '▶ Start drive' : '⏹ Stop drive (watch it ring down)';
+  }
+  if (S.muted && peakA > 0) {
+    ringStartAmp = peakA;
+    ringElapsed = 0;
+    const dom = dominantActiveMode();
+    ringTau = S.Q / (Math.PI * (dom ? dom.f : S.f));
+    ringMeasured1e = null;
+  } else {
+    ringStartAmp = 0;
+  }
+  updateRingdownHUD();
+}
+
+function setSliceOpen(on) {
+  S.sliceOpen = !!on;
+  const btn = $('cy-slice-btn');
+  if (btn) {
+    btn.classList.toggle('active', S.sliceOpen);
+    btn.setAttribute('aria-pressed', S.sliceOpen ? 'true' : 'false');
+  }
+  const hud = $('cy-slice-hud');
+  if (hud) hud.hidden = !S.sliceOpen;
+  if (S.sliceOpen) drawSlice();
+}
 
 function applySetup(cfg) {
   stopSweep();
-  S.muted = false;
-  const muteBtn = $('cy-mute-btn');
-  if (muteBtn) { muteBtn.classList.remove('active'); muteBtn.setAttribute('aria-pressed', 'false'); muteBtn.textContent = '⏹ Stop drive (watch it ring down)'; }
-  ringStartAmp = 0;
+  setMuted(false);
 
   S.shape = cfg.shape || 'square';
   S.material = cfg.material || 'steel';
@@ -1946,9 +2742,9 @@ function applySetup(cfg) {
   syncAmpSlider();
 
   pressGroup(['cy-mat-sand', 'cy-mat-powder', 'cy-mat-water', 'cy-mat-slime'], 'cy-mat-' + S.medium);
-  pressGroup(['cy-air-on', 'cy-air-off'], S.air ? 'cy-air-on' : 'cy-air-off');
+  setAir(S.air);
   pressGroup(['cy-speed-1', 'cy-speed-4'], S.speed === 4 ? 'cy-speed-4' : 'cy-speed-1');
-  pressGroup(['cy-ov-off', 'cy-ov-quiet', 'cy-ov-phase'], 'cy-ov-' + S.overlayMode);
+  setOverlayMode(S.overlayMode);
 
   // Rebuild and jump to target mode
   const solvingEl = $('cy-solving');
@@ -2062,19 +2858,7 @@ function wire() {
     b.classList.add('active'); b.setAttribute('aria-pressed', 'true'); b.textContent = '⏸ Pause';
   });
   $('cy-mute-btn').addEventListener('click', () => {
-    S.muted = !S.muted; const b = $('cy-mute-btn');
-    b.classList.toggle('active', S.muted); b.setAttribute('aria-pressed', S.muted ? 'true' : 'false');
-    b.textContent = S.muted ? '▶ Start drive' : '⏹ Stop drive (watch it ring down)';
-    if (S.muted && peakA > 0) {
-      ringStartAmp = peakA;
-      ringElapsed = 0;
-      const dom = dominantActiveMode();
-      ringTau = S.Q / (Math.PI * (dom ? dom.f : S.f));
-      ringMeasured1e = null;
-    } else {
-      ringStartAmp = 0;
-    }
-    updateRingdownHUD();
+    setMuted(!S.muted);
   });
   $('cy-pitch-row').addEventListener('click', e => { const c = e.target.closest('.cy-pitch-chip'); if (c) { stopSweep(); setFrequency(+c.dataset.freq); } });
   $('cy-tune-btn').addEventListener('click', () => {
@@ -2110,7 +2894,7 @@ function wire() {
       }
       audioBtn.classList.toggle('audio-on', toneOn);
       audioBtn.setAttribute('aria-pressed', toneOn ? 'true' : 'false');
-      audioBtn.textContent = toneOn ? '🔊 Sound: On' : '🔇 Sound: Off';
+      audioBtn.textContent = toneOn ? '🔊 Sound' : '🔇 Sound';
       updateTone();
     });
   }
@@ -2164,19 +2948,48 @@ function wire() {
 
   const medIds = ['cy-mat-sand', 'cy-mat-powder', 'cy-mat-water', 'cy-mat-slime'];
   for (const id of medIds) $(id).addEventListener('click', () => { S.medium = id.slice(7); pressGroup(medIds, id); resetMedium(); });
-  const airIds = ['cy-air-on', 'cy-air-off'];
-  $('cy-air-on').addEventListener('click', () => { S.air = true; pressGroup(airIds, 'cy-air-on'); });
-  $('cy-air-off').addEventListener('click', () => { S.air = false; pressGroup(airIds, 'cy-air-off'); });
+  $('cy-air-on').addEventListener('click', () => setAir(true));
+  $('cy-air-off').addEventListener('click', () => setAir(false));
   const speedIds = ['cy-speed-1', 'cy-speed-4'];
   $('cy-speed-1').addEventListener('click', () => { S.speed = 1; pressGroup(speedIds, 'cy-speed-1'); });
   $('cy-speed-4').addEventListener('click', () => { S.speed = 4; pressGroup(speedIds, 'cy-speed-4'); });
   $('cy-resprinkle-btn').addEventListener('click', resetMedium);
 
-  const ovIds = ['cy-ov-off', 'cy-ov-quiet', 'cy-ov-phase'];
-  for (const [id, mode] of [['cy-ov-off', 'off'], ['cy-ov-quiet', 'quiet'], ['cy-ov-phase', 'phase']]) {
+  for (const [id, mode] of [['cy-ov-off', 'off'], ['cy-ov-quiet', 'quiet'], ['cy-ov-phase', 'phase'], ['cy-ov-flow', 'flow']]) {
     const b = $(id);
-    if (b) b.addEventListener('click', () => { S.overlayMode = mode; pressGroup(ovIds, id); });
+    if (b) b.addEventListener('click', () => setOverlayMode(mode));
   }
+
+  const sliceBtn = $('cy-slice-btn');
+  if (sliceBtn) sliceBtn.addEventListener('click', () => setSliceOpen(!S.sliceOpen));
+  const sliceClose = $('cy-slice-close');
+  if (sliceClose) sliceClose.addEventListener('click', () => setSliceOpen(false));
+  const sliceSlider = $('cy-slice-slider');
+  if (sliceSlider) {
+    sliceSlider.addEventListener('input', e => {
+      S.sliceY = +e.target.value / 100;
+      const yVal = $('cy-slice-y-val');
+      if (yVal) yVal.textContent = S.sliceY.toFixed(2);
+      if (S.sliceOpen) drawSlice();
+    });
+  }
+
+  const demoAct = $('cy-demo-action');
+  if (demoAct) {
+    demoAct.addEventListener('click', () => {
+      if (!activeDemoId) return;
+      const steps = DEMO_GUIDES[activeDemoId];
+      if (!steps || !steps[activeDemoStep]) return;
+      steps[activeDemoStep].run();
+      if (activeDemoStep + 1 < steps.length) {
+        showDemoGuide(activeDemoId, activeDemoStep + 1);
+      } else {
+        hideDemoGuide();
+      }
+    });
+  }
+  const demoClose = $('cy-demo-close');
+  if (demoClose) demoClose.addEventListener('click', hideDemoGuide);
 
   $('cy-view-2d-btn').addEventListener('click', () => {
     S.view = '2d'; pressGroup(['cy-view-2d-btn', 'cy-view-3d-btn'], 'cy-view-2d-btn');
@@ -2197,20 +3010,41 @@ function wire() {
   const saveBtn = $('cy-save-btn');
   if (saveBtn) saveBtn.addEventListener('click', savePatternPNG);
 
-  // 2D smooth bow dragging & live local Γ / |w| probe
-  let bowDragging2D = false;
+  // 2D smooth bow dragging, 1D slice dragging & live local Γ / |w| probe
+  let bowDragging2D = false, sliceDragging2D = false;
   const setBowFrom2D = e => {
     const r = canvas2d.getBoundingClientRect();
     S.bow = { x: (e.clientX - r.left - layout.cx) / layout.half, y: (e.clientY - r.top - layout.cy) / layout.half };
     snapBow(); updateStatus();
   };
+  const setSliceFrom2D = e => {
+    const r = canvas2d.getBoundingClientRect();
+    S.sliceY = Math.max(-0.85, Math.min(0.85, (e.clientY - r.top - layout.cy) / layout.half));
+    const sl = $('cy-slice-slider'), yVal = $('cy-slice-y-val');
+    if (sl) sl.value = Math.round(S.sliceY * 100);
+    if (yVal) yVal.textContent = S.sliceY.toFixed(2);
+    if (S.sliceOpen) drawSlice();
+  };
   canvas2d.addEventListener('pointerdown', e => {
+    if (S.sliceOpen) {
+      const r = canvas2d.getBoundingClientRect();
+      const px = e.clientX - r.left, py = e.clientY - r.top;
+      const sy = layout.cy + S.sliceY * layout.half;
+      const bowDist = Math.hypot(px - (layout.cx + S.bow.x * layout.half), py - (layout.cy + S.bow.y * layout.half));
+      if (Math.abs(py - sy) < 12 && (S.drive !== 'bow' || bowDist > 22)) {
+        sliceDragging2D = true;
+        if (canvas2d.setPointerCapture) canvas2d.setPointerCapture(e.pointerId);
+        setSliceFrom2D(e);
+        return;
+      }
+    }
     if (S.drive !== 'bow') return;
     bowDragging2D = true;
     if (canvas2d.setPointerCapture) canvas2d.setPointerCapture(e.pointerId);
     setBowFrom2D(e);
   });
   canvas2d.addEventListener('pointermove', e => {
+    if (sliceDragging2D) { setSliceFrom2D(e); return; }
     if (bowDragging2D && S.drive === 'bow') setBowFrom2D(e);
     const probe = $('cy-probe-hud');
     if (!probe || !plate || !field) return;
@@ -2225,13 +3059,14 @@ function wire() {
     probe.textContent = `Γ = ${gLoc >= 10 ? gLoc.toFixed(1) : gLoc.toFixed(2)} g · |w| = ${fmtLen(smp.A)} · ${zone}`;
     probe.hidden = false;
   });
-  const endBow2D = () => {
+  const endDrag2D = () => {
+    if (sliceDragging2D) { sliceDragging2D = false; return; }
     if (!bowDragging2D) return;
     bowDragging2D = false;
     renderModeList();
   };
-  canvas2d.addEventListener('pointerup', endBow2D);
-  canvas2d.addEventListener('pointercancel', endBow2D);
+  canvas2d.addEventListener('pointerup', endDrag2D);
+  canvas2d.addEventListener('pointercancel', endDrag2D);
   canvas2d.addEventListener('pointerleave', () => {
     const probe = $('cy-probe-hud');
     if (probe) probe.hidden = true;
@@ -2290,10 +3125,11 @@ function wire() {
   // Curated Demo cards
   document.querySelectorAll('.cy-demo-card[data-demo]').forEach(card => {
     card.addEventListener('click', () => {
-      const cfg = DEMOS[card.dataset.demo];
+      const id = card.dataset.demo, cfg = DEMOS[id];
       if (!cfg) return;
       document.querySelectorAll('.cy-demo-card').forEach(c => c.classList.toggle('active', c === card));
       applySetup(cfg);
+      showDemoGuide(id, 0);
     });
   });
 
@@ -2302,6 +3138,7 @@ function wire() {
     btn.addEventListener('click', () => {
       const cfg = EXP_SETUPS[+btn.dataset.cyExp];
       if (!cfg) return;
+      hideDemoGuide();
       applySetup(cfg);
       const lab = $('cy-lab');
       if (lab) lab.scrollIntoView({ behavior: 'smooth', block: 'start' });

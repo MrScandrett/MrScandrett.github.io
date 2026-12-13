@@ -283,6 +283,37 @@
     return s >= 1 ? 180 : 2 * Math.asin(s) * 180 / Math.PI;
   }
 
+  function besselJ1(x) {
+    var ax = Math.abs(x);
+    if (ax < 1e-8) return 0;
+    if (ax <= 8) {
+      var y = ax * ax;
+      var num = ax * (72362614232.0 + y * (-7895059235.0 + y * (242396853.1 +
+        y * (-2972611.439 + y * (15704.48260 + y * (-30.16036606))))));
+      var den = 144725228442.0 + y * (2300535178.0 + y * (18583304.74 +
+        y * (99447.43394 + y * (376.9991397 + y))));
+      return x < 0 ? -num / den : num / den;
+    }
+    var z = 8.0 / ax;
+    var y2 = z * z;
+    var xx = ax - 2.356194491;
+    var p1 = 1.0 + y2 * (0.183105e-2 + y2 * (-0.3516396496e-4 + y2 * (0.2457520174e-5 + y2 * (-0.240337019e-6))));
+    var q1 = 0.04687499995 + y2 * (-0.2002690873e-3 + y2 * (0.8449199096e-5 + y2 * (-0.88228987e-6 + y2 * 0.105787412e-6)));
+    var ans = Math.sqrt(0.636619772 / ax) * (Math.cos(xx) * p1 - z * Math.sin(xx) * q1);
+    return x < 0 ? -ans : ans;
+  }
+
+  function offAxisDb(diameterInches, freq, angleDeg, tempC) {
+    var rad = Math.abs(angleDeg || 0) * Math.PI / 180;
+    var dMetres = diameterInches * 0.0254;
+    var lam = wavelength(freq, tempC);
+    var x = (Math.PI * dMetres / lam) * Math.sin(rad);
+    if (x < 1e-6) return 0;
+    var directivity = Math.abs(2 * besselJ1(x) / x);
+    if (directivity <= 1e-4) return -36;
+    return Math.max(-36, Math.min(0, dbAmplitude(directivity)));
+  }
+
   /* ── Amplifiers and loads ───────────────────────────────────────────────────
    * Speakers in parallel: Z/n. In series: n·Z. An ideal amplifier is a voltage
    * source, so halving the load doubles the power (P = V²/R), and doubles the
@@ -338,6 +369,33 @@
     return { speed: c, travelMs: travel, delayMs: travel + haas };
   }
 
+  function haasAssessment(actualDelayMs, travelMs) {
+    var deltaMs = actualDelayMs - travelMs;
+    var zone, firstArriver, localization;
+    if (deltaMs < -2) {
+      zone = 'unaligned';
+      firstArriver = 'delay';
+      localization = 'delay';
+    } else if (deltaMs < 3) {
+      zone = 'comb';
+      firstArriver = 'simultaneous';
+      localization = 'pull';
+    } else if (deltaMs <= 22) {
+      zone = 'haas';
+      firstArriver = 'mains';
+      localization = 'stage';
+    } else if (deltaMs <= 30) {
+      zone = 'edge';
+      firstArriver = 'mains';
+      localization = 'stage';
+    } else {
+      zone = 'echo';
+      firstArriver = 'mains';
+      localization = 'echo';
+    }
+    return { deltaMs: deltaMs, zone: zone, firstArriver: firstArriver, localization: localization };
+  }
+
   /* ── Coverage front to back ─────────────────────────────────────────────────
    * The front row is much closer than the back, so it is much louder. Raising the
    * speaker evens out the distances (the front row's distance grows the most). */
@@ -348,9 +406,28 @@
     return { dFront: dFront, dBack: dBack, spread: dbAmplitude(dBack / dFront) };
   }
 
+  function criticalDistance(source) {
+    return source === 'line' ? 64 : 8;
+  }
+
   /* ── Hearing safety ─────────────────────────────────────────────────────────
    * NIOSH: 85 dBA for 8 hours, halving the time for every +3 dB. */
   function safeHours(dBA) { return 8 / Math.pow(2, (dBA - 85) / 3); }
+
+  function earExposure(opts) {
+    var dBA = opts && typeof opts.dBA === 'number' ? opts.dBA : 97;
+    var atten = opts && typeof opts.attenuationDb === 'number' ? opts.attenuationDb : 0;
+    var showHours = opts && typeof opts.showHours === 'number' ? opts.showHours : 2;
+    var effectiveDb = Math.max(40, dBA - atten);
+    var safe = safeHours(effectiveDb);
+    var doseRatio = showHours / safe;
+    return {
+      effectiveDb: effectiveDb,
+      safeHours: safe,
+      doseRatio: doseRatio,
+      dosePct: doseRatio * 100
+    };
+  }
 
   return {
     GEQ_BANDS: GEQ_BANDS,
@@ -378,11 +455,15 @@
     beamingFrequency: beamingFrequency,
     wavelength: wavelength,
     pistonCoverage: pistonCoverage,
+    offAxisDb: offAxisDb,
     speakerLoad: speakerLoad,
     ampPower: ampPower,
     cableLoss: cableLoss,
     delaySpeaker: delaySpeaker,
+    haasAssessment: haasAssessment,
     coverage: coverage,
-    safeHours: safeHours
+    criticalDistance: criticalDistance,
+    safeHours: safeHours,
+    earExposure: earExposure
   };
 }));

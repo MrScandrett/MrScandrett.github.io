@@ -192,7 +192,7 @@
     var y = 0, x = 0, minY = 0, apexTick = 0;
     var points = [{ x: 0, y: 0, vy: vy }];
     for (var t = 1; t <= 75; t++) {
-      vy += gPull;
+      if (t > 1) vy += gPull; // A flap overwrites gravity on its first tick.
       y += vy;
       x += scroll;
       points.push({ x: x, y: y, vy: vy });
@@ -203,13 +203,13 @@
     }
     var peakRisePx = Math.round(-minY);
     var apexMs = Math.round((apexTick / 60) * 1000);
-    var arcWidthPx = Math.round(apexTick * scroll * 2);
+    var arcWidthPx = Math.round(apexTick * scroll);
     return {
       peakRisePx: peakRisePx,
       apexTicks: apexTick,
       apexMs: apexMs,
       arcWidthPx: arcWidthPx,
-      hitsCeiling: peakRisePx > 125,
+      hitsCeiling: minY < -141,
       points: points
     };
   }
@@ -775,52 +775,44 @@
     var btnFire = host.querySelector('#flappy-lab-fire');
     var presets = Array.prototype.slice.call(host.querySelectorAll('[data-flappy-preset]'));
 
-    var bird = { x: 80, y: 155, vy: 0, active: false };
+    var frame = 0, arc;
     var startY = 155;
 
     function launchBird() {
-      var grav = Number(sGrav.value), flap = Number(sFlap.value);
-      bird = { x: 80, y: startY, vy: -grav * flap, active: true };
+      frame = 0;
     }
 
     function updateTelemetry() {
       var grav = Number(sGrav.value), flap = Number(sFlap.value), scroll = Number(sScroll.value);
-      var arc = computeFlappyArc(grav, flap, scroll);
+      arc = computeFlappyArc(grav, flap, scroll);
       if (oGrav) oGrav.textContent = String(grav);
       if (oFlap) oFlap.textContent = flap.toFixed(1) + '×';
       if (oScroll) oScroll.textContent = scroll + ' px/f';
       if (tRise) tRise.textContent = arc.peakRisePx + ' px';
       if (tTime) tTime.textContent = arc.apexTicks + ' ticks (' + arc.apexMs + ' ms)';
       if (tWidth) tWidth.textContent = arc.arcWidthPx + ' px';
-      if (tVerdict) tVerdict.textContent = arc.hitsCeiling ? 'Ceiling Risk!' : (arc.peakRisePx < 25 ? 'Too Weak' : 'Clean Clearance');
+      if (tVerdict) tVerdict.textContent = (grav * flap).toFixed(1) + ' px/tick up';
       if (insight) {
-        if (arc.hitsCeiling) {
-          insight.className = 'gt-lab-insight is-warn';
-          insight.innerHTML = '<strong>⚠️ CEILING CRASH RISK:</strong> A single flap rises <strong>' + arc.peakRisePx + ' px</strong>, launching past the top pipe lip. Lower Flap Multiplier to keep jumps controllable.';
-        } else {
-          insight.className = 'gt-lab-insight';
-          insight.innerHTML = '<strong>EULER PARABOLA:</strong> Each frame runs <code>vy += ' + (grav * 0.15).toFixed(2) + '</code> then <code>y += vy</code>, tracing a symmetric parabola that peaks in <strong>' + arc.apexMs + ' ms</strong>.';
-        }
+        insight.className = 'gt-lab-insight' + (arc.hitsCeiling ? ' is-warn' : '');
+        insight.textContent = arc.hitsCeiling ? 'The flyer would touch the ceiling from this height. Reduce the flap multiplier.' :
+          'After launch, gravity adds ' + (grav * .15).toFixed(2) + ' px/tick to downward speed each tick. Try changing scroll speed. Which measurements stay the same?';
       }
-      return arc;
     }
 
     function render() {
-      var grav = Number(sGrav.value), flap = Number(sFlap.value), scroll = Number(sScroll.value);
-      var arc = computeFlappyArc(grav, flap, scroll);
       c.prepare();
       var ctx = c.ctx;
       ctx.fillStyle = '#080e1c';
       ctx.fillRect(0, 0, W, H);
 
-      // Reference pipe gap
-      var pipeX = 280, gapTop = 58, gapH = 120;
-      ctx.fillStyle = '#15803d';
-      ctx.fillRect(pipeX, 0, 44, gapTop);
-      ctx.fillRect(pipeX, gapTop + gapH, 44, H - (gapTop + gapH));
-      ctx.fillStyle = '#22c55e';
-      ctx.fillRect(pipeX - 3, gapTop - 9, 50, 9);
-      ctx.fillRect(pipeX - 3, gapTop + gapH, 50, 9);
+      ctx.font = '11px monospace';
+      ctx.textAlign = 'right';
+      for (var rise = 0; rise <= 125; rise += 25) {
+        ctx.fillStyle = '#21334d';
+        ctx.fillRect(0, startY - rise, W, 1);
+        ctx.fillStyle = '#b6cbe5';
+        ctx.fillText('+' + rise + ' px', W - 12, startY - rise - 4);
+      }
 
       // Predicted dotted trajectory
       ctx.fillStyle = 'rgba(56, 189, 248, 0.55)';
@@ -846,10 +838,11 @@
       }
 
       // Live animated bird
-      ctx.font = '24px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('🐦', bird.x, bird.y);
+      var point = arc.points[frame];
+      ctx.save();
+      ctx.translate(80 + point.x, startY + point.y);
+      global.drawTwilightBird(ctx, frame, frame, point.vy, false, false, reducedMotion);
+      ctx.restore();
     }
 
     presets.forEach(function (p) {
@@ -866,7 +859,11 @@
     });
 
     [sGrav, sFlap, sScroll].forEach(function (el) {
-      if (el) el.addEventListener('input', function () { updateTelemetry(); launchBird(); });
+      if (el) el.addEventListener('input', function () {
+        presets.forEach(function (b) { b.setAttribute('aria-pressed', 'false'); });
+        updateTelemetry();
+        launchBird();
+      });
     });
     if (btnFire) btnFire.addEventListener('click', launchBird);
 
@@ -874,12 +871,9 @@
     updateTelemetry();
     launchBird();
     startLabLoop(canvas, function () {
-      if (!bird.active) return;
-      var grav = Number(sGrav.value), scroll = Number(sScroll.value);
-      bird.vy += grav * 0.15;
-      bird.x += scroll;
-      bird.y += bird.vy;
-      if (bird.y > H - 10 || bird.y < 8 || bird.x > W - 16) launchBird();
+      var next = arc.points[frame + 1];
+      if (!next || startY + next.y > H - 10 || startY + next.y < 8) launchBird();
+      else frame++;
     }, render);
   }
 

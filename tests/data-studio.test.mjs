@@ -74,7 +74,7 @@ test('a sheet becomes a typed table that real SQLite can query', async () => {
 
 test('multi-letter columns and bounds validation', () => {
   assert.equal(MAX_COLS, 52);
-  assert.equal(MAX_ROWS, 1000);
+  assert.equal(MAX_ROWS, 10000);
   assert.equal(colName(0), 'A');
   assert.equal(colName(25), 'Z');
   assert.equal(colName(26), 'AA');
@@ -83,7 +83,7 @@ test('multi-letter columns and bounds validation', () => {
   assert.deepEqual(parseCellId('AA10'), { col: 26, row: 9 });
   assert.deepEqual(parseCellId('AZ1000'), { col: 51, row: 999 });
   assert.equal(parseCellId('BA1'), null);
-  assert.equal(parseCellId('A1001'), null);
+  assert.equal(parseCellId('A10001'), null);
   assert.equal(value({ AA1: '10', AB1: '=AA1*3' }, 'AB1'), '30');
 });
 
@@ -220,4 +220,15 @@ test('chart utilities and SVG rendering for all 4 chart types', () => {
     assert.equal(out.svg.includes('<svg'), true, type);
     assert.equal(out.svg.includes('Parts'), true, type);
   }
+});
+
+test('large sheets retain the last record through calculation and CSV round trips', () => {
+  const rows = [['ID','Amount'], ...Array.from({length: MAX_ROWS - 1}, (_,i) => [i+1, 1])];
+  const cells = rowsToCells(parseCsv(toCsv(rows)));
+  assert.deepEqual(sheetRows(cells), rows);
+  cells.C1 = '=SUM(B2:B10000)';
+  assert.equal(computeSheet(cells).get('C1'), MAX_ROWS - 1);
+  assert.throws(() => rowsToCells([...rows, [1]]), RangeError);
+  assert.throws(() => rowsToCells([Array(MAX_COLS + 1).fill('x')]), RangeError);
+  assert.throws(() => parseCsv('a,"broken'), /Unclosed/);
 });

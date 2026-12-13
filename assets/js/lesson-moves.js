@@ -11,6 +11,7 @@
     "lessons/engineering/robotics/": "lessons/computer-science/robotics/"
   };
   var pages = {
+    "lessons/computer-science/foundations/data-studio": "lessons/computer-science/office/data-studio",
     "lessons/computer-science/algorithms-and-ai/ai-concepts-foundations": "lessons/computer-science/artificial-intelligence/ai-concepts-foundations",
     "lessons/computer-science/algorithms-and-ai/turing-test": "lessons/computer-science/artificial-intelligence/turing-test",
     "lessons/computer-science/algorithms-and-ai/ai-eliza": "lessons/computer-science/artificial-intelligence/ai-eliza",
@@ -141,5 +142,5 @@
     }
     return moved ? p : null;
   }
-  root.ClassroomOSLessonMoves = { version: 7, resolve: resolve };
+  root.ClassroomOSLessonMoves = { version: 8, resolve: resolve };
 }(typeof window !== 'undefined' ? window : globalThis));

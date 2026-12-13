@@ -84,6 +84,28 @@ var ImpedanceModel = (function () {
       : parallel(zR(p.Res), zL(p.Lces, f), zC(p.Ces, f));
     return series(zR(sp.Re), zL(sp.Le, f), motional);
   }
+  function speakerMotion(sp, f) {
+    var p = speakerParts(sp);
+    var zCoil = series(zR(sp.Re), zL(sp.Le, f));
+    var zTotal = speakerZ(sp, f);
+    var zMot = cx(zTotal.re - zCoil.re, zTotal.im - zCoil.im);
+    var vMot = div(zMot, zTotal);
+    var coneVel = abs(vMot);
+    var cone = Math.min(1, coneVel / Math.max(0.35, Math.pow(f / sp.fs, 0.55)));
+    var port = 0, portPhase = 0;
+    if (sp.fb) {
+      var zPort = series(zR(p.Rport), zL(p.Lbox, f), zC(p.Cport, f));
+      var iPort = div(vMot, zPort);
+      var zCoilFb = series(zR(sp.Re), zL(sp.Le, sp.fb));
+      var zTotFb = speakerZ(sp, sp.fb);
+      var vMotFb = div(cx(zTotFb.re - zCoilFb.re, zTotFb.im - zCoilFb.im), zTotFb);
+      var zPortFb = series(zR(p.Rport), zL(p.Lbox, sp.fb), zC(p.Cport, sp.fb));
+      var iPortFb = abs(div(vMotFb, zPortFb));
+      port = iPortFb > 0 ? Math.min(1, abs(iPort) / iPortFb) : 0;
+      portPhase = phaseDeg(iPort);
+    }
+    return { cone: cone, port: port, backEmf: coneVel, conePhase: phaseDeg(vMot), portPhase: portPhase };
+  }
 
   /* ── The impedance explorer: which part is on the bench ─────────────────── */
   var DEVICES = {
@@ -101,6 +123,23 @@ var ImpedanceModel = (function () {
   }
   function crossoverPreset(R, fc) {
     return { R: R, L: R / (TAU * fc), C: 1 / (TAU * fc * R) };
+  }
+  function crossoverSplit(p, f) {
+    var b = crossoverBranches(p, f);
+    var iw = inv(b.woofer), it = inv(b.tweeter);
+    var pw = abs(iw) * abs(iw) * p.R;
+    var pt = abs(it) * abs(it) * p.R;
+    var ptot = pw + pt || 1;
+    var wGain = p.R / abs(b.woofer);
+    var tGain = p.R / abs(b.tweeter);
+    return {
+      wooferFrac: pw / ptot,
+      tweeterFrac: pt / ptot,
+      wooferGain: wGain,
+      tweeterGain: tGain,
+      wooferDb: 20 * Math.log10(wGain),
+      tweeterDb: 20 * Math.log10(tGain)
+    };
   }
   /* p: { R (Ω), L (H), C (F), speaker (key) }. A coil always has some wire resistance. */
   function deviceZ(kind, p, f) {
@@ -147,6 +186,11 @@ var ImpedanceModel = (function () {
    * voltage whatever the load, so a lower impedance draws more current and power,
    * P = V²/Z. ratedW8 = its rated power into 8 Ω. Below ampMin it overheats or shuts
    * down; it is only rated down to its minimum load.                                 */
+  var SPEAKER_CABLES = {
+    awg12: { label: '12 AWG', sub: '5 m · 0.05 Ω', rCable: 0.052, desc: 'Thick 12 AWG speaker cable (5 m)' },
+    awg16: { label: '16 AWG', sub: '15 m · 0.39 Ω', rCable: 0.39, desc: 'Medium 16 AWG speaker cable (15 m)' },
+    awg22: { label: '22 AWG inst.', sub: '15 m · 1.6 Ω', rCable: 1.58, desc: 'Thin 22 AWG instrument cable (15 m)' }
+  };
   function ampLoad(o) {
     var Z = loadZ(o.n, o.z, o.wiring);
     var V = Math.sqrt(o.ratedW8 * 8);
@@ -154,6 +198,32 @@ var ImpedanceModel = (function () {
     var I = V / Z;
     var status = !isFinite(Z) ? 'invalid' : Z < o.ampMin - 1e-9 ? 'danger' : Z > 8.01 ? 'quiet' : 'ok';
     return { Z: Z, V: V, P: P, I: I, perBox: P / o.n, status: status };
+  }
+  function ampLoadCable(o) {
+    var Z = loadZ(o.n, o.z, o.wiring);
+    var rCable = o.rCable || 0;
+    var zAmp = o.zAmp != null ? o.zAmp : 0.04;
+    var V = Math.sqrt(o.ratedW8 * 8);
+    var Ztotal = Z + rCable;
+    var I = V / Ztotal;
+    var Ptotal = V * I;
+    var Pspeakers = I * I * Z;
+    var Pcable = I * I * rCable;
+    var perBox = Pspeakers / o.n;
+    var cableLossPct = isFinite(Z) ? (100 * rCable / Ztotal) : NaN;
+    var damping = isFinite(Z) ? dampingFactor(Z, zAmp, rCable) : NaN;
+    var status = !isFinite(Z) ? 'invalid' : Z < o.ampMin - 1e-9 ? 'danger' : Z > 8.01 ? 'quiet' : 'ok';
+    var cableWarn = rCable >= 0.5;
+    return {
+      Z: Z, Ztotal: Ztotal, V: V, I: I, P: Pspeakers, Ptotal: Ptotal,
+      Pspeakers: Pspeakers, Pcable: Pcable, cableLossPct: cableLossPct,
+      damping: damping, perBox: perBox, status: status, cableWarn: cableWarn
+    };
+  }
+  function branchCurrents(n, totalI, wiring) {
+    if (wiring === 'series') return { trunkI: totalI, boxI: totalI };
+    if (wiring === 'sp') return { trunkI: totalI, boxI: n % 2 ? NaN : totalI / (n / 2) };
+    return { trunkI: totalI, boxI: totalI / n };
   }
 
   /* ── Sources, cables and inputs ─────────────────────────────────────────────
@@ -166,7 +236,8 @@ var ImpedanceModel = (function () {
    * pots (two 500 kΩ to ground), which sit across the output whatever it plugs into. */
   var SOURCES = {
     dynamic: { label: 'Dynamic mic', R: 150, L: 0 },
-    pickup: { label: 'Guitar pickup', R: 6500, L: 2.6, Cp: 120e-12, shunt: 250000 },
+    pickup: { label: 'Single-coil pickup', R: 6500, L: 2.6, Cp: 120e-12, shunt: 250000 },
+    humbucker: { label: 'Humbucker pickup', R: 8500, L: 5.2, Cp: 140e-12, shunt: 250000 },
     keys: { label: 'Keyboard line out', R: 200, L: 0 },
     phone: { label: 'Phone headphone out', R: 2, L: 0 }
   };
@@ -249,10 +320,10 @@ var ImpedanceModel = (function () {
     TAU: TAU, cx: cx, add: add, mul: mul, div: div, inv: inv, abs: abs, phaseDeg: phaseDeg,
     series: series, parallel: parallel,
     zR: zR, zL: zL, zC: zC, xL: xL, xC: xC, resonance: resonance,
-    SPEAKERS: SPEAKERS, speakerParts: speakerParts, speakerZ: speakerZ,
-    DEVICES: DEVICES, crossoverBranches: crossoverBranches, crossoverPreset: crossoverPreset,
+    SPEAKERS: SPEAKERS, speakerParts: speakerParts, speakerZ: speakerZ, speakerMotion: speakerMotion,
+    DEVICES: DEVICES, crossoverBranches: crossoverBranches, crossoverPreset: crossoverPreset, crossoverSplit: crossoverSplit,
     deviceZ: deviceZ, logFreqs: logFreqs, sweep: sweep,
-    loadZ: loadZ, loadZc: loadZc, ampLoad: ampLoad,
+    SPEAKER_CABLES: SPEAKER_CABLES, loadZ: loadZ, loadZc: loadZc, ampLoad: ampLoad, ampLoadCable: ampLoadCable, branchCurrents: branchCurrents,
     SOURCES: SOURCES, INPUTS: INPUTS, CABLE_PF_PER_M: CABLE_PF_PER_M, CABLE_TYPES: CABLE_TYPES,
     sourceZ: sourceZ, stage: stage, chain: chain, chainDb: chainDb,
     chainSweep: chainSweep, chainStats: chainStats, rcCorner: rcCorner, dividerDb: dividerDb,

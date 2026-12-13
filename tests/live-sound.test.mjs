@@ -165,3 +165,47 @@ test('hearing: NIOSH 85 dBA for 8 hours, half the time per +3 dB', () => {
   near(L.safeHours(88), 4, 1e-9, '88 dBA');
   near(L.safeHours(100) * 60, 15, 1e-6, '100 dBA in minutes');
 });
+
+test('off-axis piston attenuation: flat on axis, ~−6 dB at half coverage edge', () => {
+  near(L.offAxisDb(12, 4000, 0), 0, 1e-6, '0 deg on axis');
+  const cov = L.pistonCoverage(12, 4000);
+  near(L.offAxisDb(12, 4000, cov / 2), -6.02, 0.15, 'at −6 dB edge');
+  assert.ok(L.offAxisDb(12, 4000, 45) < -10, '12-inch beams strongly at 4 kHz 45°');
+  assert.ok(L.offAxisDb(1, 4000, 45) > -2, '1-inch horn stays wide at 4 kHz 45°');
+});
+
+test('haasAssessment: unaligned pulls to delay, +10 ms locks to stage, >30 ms echoes', () => {
+  const unaligned = L.haasAssessment(0, 73);
+  assert.equal(unaligned.zone, 'unaligned');
+  assert.equal(unaligned.localization, 'delay');
+
+  const comb = L.haasAssessment(73, 73);
+  assert.equal(comb.zone, 'comb');
+  assert.equal(comb.localization, 'pull');
+
+  const haas = L.haasAssessment(83, 73);
+  assert.equal(haas.zone, 'haas');
+  assert.equal(haas.localization, 'stage');
+
+  const edge = L.haasAssessment(98, 73);
+  assert.equal(edge.zone, 'edge');
+  assert.equal(edge.localization, 'stage');
+
+  const echo = L.haasAssessment(118, 73);
+  assert.equal(echo.zone, 'echo');
+  assert.equal(echo.localization, 'echo');
+});
+
+test('earExposure & criticalDistance: earplugs multiply safe hours and critical distance matches diffuse field', () => {
+  const raw = L.earExposure({ dBA: 100, attenuationDb: 0, showHours: 2 });
+  near(raw.safeHours, 0.25, 1e-9, '100 dBA safe hours');
+  near(raw.doseRatio, 8, 1e-6, '2 h at 100 dBA = 8× dose');
+
+  const plugged = L.earExposure({ dBA: 100, attenuationDb: 15, showHours: 2 });
+  near(plugged.effectiveDb, 85, 1e-9);
+  near(plugged.safeHours, 8, 1e-9);
+  near(plugged.doseRatio, 0.25, 1e-9);
+
+  assert.equal(L.criticalDistance('point'), 8);
+  assert.equal(L.criticalDistance('line'), 64);
+});

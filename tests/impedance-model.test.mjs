@@ -158,3 +158,56 @@ test('damping factor falls sharply when speaker cable resistance increases', () 
   near(M.dampingFactor(8, 0.05, 0.05), 80, 1e-9, 'thick short speaker cable');
   near(M.dampingFactor(8, 0.05, 0.75), 10, 1e-9, 'thin long speaker cable');
 });
+
+test('speakerMotion: sealed peaks at fs with zero port; ported cone dips at fb while port peaks', () => {
+  const sealed = M.SPEAKERS.woofer8;
+  const mAtFs = M.speakerMotion(sealed, sealed.fs);
+  const mHigh = M.speakerMotion(sealed, 400);
+  assert.equal(mAtFs.port, 0);
+  assert.ok(mAtFs.cone > mHigh.cone * 2, `sealed cone excursion peaks at fs (${mAtFs.cone} vs ${mHigh.cone})`);
+
+  const ported = M.SPEAKERS.ported8;
+  const mAtFb = M.speakerMotion(ported, ported.fb);
+  const mLowPeak = M.speakerMotion(ported, 28);
+  const mHighPeak = M.speakerMotion(ported, 75);
+  assert.ok(mAtFb.port > 0.9, `ported air velocity peaks near fb (${mAtFb.port})`);
+  assert.ok(mAtFb.cone < mLowPeak.cone * 0.7 && mAtFb.cone < mHighPeak.cone * 0.7,
+    `ported cone freezes at fb (${mAtFb.cone} vs ${mLowPeak.cone}, ${mHighPeak.cone})`);
+});
+
+test('crossoverSplit divides power 50/50 at fc and routes bass to woofer / treble to tweeter', () => {
+  const p = M.crossoverPreset(8, 2000);
+  const atFc = M.crossoverSplit(p, 2000);
+  near(atFc.wooferFrac, 0.5, 1e-9, '50% woofer at fc');
+  near(atFc.tweeterFrac, 0.5, 1e-9, '50% tweeter at fc');
+  near(atFc.wooferDb, -3.01, 0.05, '-3 dB woofer at fc');
+  near(atFc.tweeterDb, -3.01, 0.05, '-3 dB tweeter at fc');
+  const low = M.crossoverSplit(p, 200);
+  const high = M.crossoverSplit(p, 10000);
+  assert.ok(low.wooferFrac > 0.95, `woofer dominates at 200 Hz (${low.wooferFrac})`);
+  assert.ok(high.tweeterFrac > 0.95, `tweeter dominates at 10 kHz (${high.tweeterFrac})`);
+});
+
+test('ampLoadCable and branchCurrents capture wire heat loss, damping collapse, and Kirchhoff split', () => {
+  const thick = M.ampLoadCable({ n: 2, z: 8, wiring: 'parallel', ratedW8: 500, ampMin: 4, rCable: M.SPEAKER_CABLES.awg12.rCable });
+  const thin = M.ampLoadCable({ n: 2, z: 8, wiring: 'parallel', ratedW8: 500, ampMin: 4, rCable: M.SPEAKER_CABLES.awg22.rCable });
+  assert.ok(thin.Pcable > thick.Pcable * 10, `thin cable wastes much more power (${thin.Pcable} vs ${thick.Pcable})`);
+  assert.ok(thin.damping < thick.damping * 0.2, `damping collapses on thin cable (${thin.damping} vs ${thick.damping})`);
+  assert.ok(thin.cableWarn && !thick.cableWarn);
+
+  const par = M.branchCurrents(4, 20, 'parallel');
+  assert.equal(par.trunkI, 20);
+  assert.equal(par.boxI, 5);
+  const ser = M.branchCurrents(4, 20, 'series');
+  assert.equal(ser.trunkI, 20);
+  assert.equal(ser.boxI, 20);
+  const sp = M.branchCurrents(4, 20, 'sp');
+  assert.equal(sp.trunkI, 20);
+  assert.equal(sp.boxI, 10);
+});
+
+test('humbucker pickup has a lower resonant peak than single-coil on the same cable', () => {
+  const sc = M.chainStats({ source: 'pickup', input: 'hiz', cableM: 6, cablePfPerM: 100 });
+  const hb = M.chainStats({ source: 'humbucker', input: 'hiz', cableM: 6, cablePfPerM: 100 });
+  assert.ok(hb.peakHz && sc.peakHz && hb.peakHz < sc.peakHz, `humbucker peak ${hb.peakHz} < single-coil ${sc.peakHz}`);
+});

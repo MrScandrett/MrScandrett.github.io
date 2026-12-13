@@ -68,9 +68,16 @@
               <span class="imp-hint" data-for="cable" aria-hidden="true" hidden>Drag across the graph to inspect dB; press Listen to compare.</span>
               <div class="imp-quick-actions">
                 <button type="button" class="imp-quick-btn" id="imp-pin" aria-pressed="false" title="Pin the current curve for A/B comparison">Pin A/B</button>
-                <button type="button" class="imp-quick-btn is-primary" id="imp-tone" aria-pressed="false" title="Play a quiet test tone at the current frequency">▶ Tone</button>
-                <button type="button" class="imp-quick-btn is-primary" id="imp-listen" aria-pressed="false" title="Hear this source through the current cable and input" hidden>▶ Listen</button>
-                <button type="button" class="imp-quick-btn" id="imp-listen-ideal" aria-pressed="false" title="Hear the same source on an ideal 1 m cable into 1 MΩ for A/B comparison" hidden>▶ Ideal</button>
+                <button type="button" class="imp-quick-btn is-primary" id="imp-tone" data-for="curve" aria-pressed="false" title="Play a quiet test tone at the current frequency">▶ Tone (I)</button>
+                <div class="imp-xover-audio" id="imp-xover-audio" role="group" aria-label="Crossover band audition" hidden>
+                  <button type="button" class="imp-quick-btn is-primary" data-xover-play="both" aria-pressed="false" title="Hear both woofer and tweeter summed">▶ Both</button>
+                  <button type="button" class="imp-quick-btn" data-xover-play="woofer" aria-pressed="false" title="Solo the woofer (low-pass) branch">Woofer</button>
+                  <button type="button" class="imp-quick-btn" data-xover-play="tweeter" aria-pressed="false" title="Solo the tweeter (high-pass) branch">Tweeter</button>
+                </div>
+                <button type="button" class="imp-quick-btn is-primary" id="imp-kick" data-for="load" aria-pressed="false" title="Hear a kick-drum hit with this damping factor and amp load" hidden>▶ Kick hit</button>
+                <button type="button" class="imp-quick-btn is-primary" id="imp-listen" data-for="cable" aria-pressed="false" title="Hear this source through the current cable and input" hidden>▶ Listen</button>
+                <button type="button" class="imp-quick-btn" id="imp-listen-ideal" data-for="cable" aria-pressed="false" title="Hear the same source on an ideal 1 m cable into 1 MΩ for A/B comparison" hidden>▶ Ideal</button>
+                <button type="button" class="imp-quick-btn" id="imp-loop" data-for="cable" aria-pressed="false" title="Loop continuously while switching inputs and cables live" hidden>Loop</button>
                 <button type="button" class="imp-quick-btn" id="imp-reset">Reset</button>
               </div>
             </div>
@@ -83,20 +90,28 @@
             </div>
 
             <div class="imp-feedback">
-              <div id="imp-mission-pills" class="imp-mission-pills" hidden></div>
+              <div id="imp-mission-bar" class="imp-mission-bar" hidden>
+                <div class="imp-mission-top">
+                  <span id="imp-mission-prompt" class="imp-mission-prompt"></span>
+                  <button type="button" class="imp-quick-btn is-primary" id="imp-mission-next" hidden>Next →</button>
+                </div>
+                <div id="imp-mission-pills" class="imp-mission-pills"></div>
+              </div>
               <div id="imp-readout" class="te-readout good" aria-live="polite"></div>
             </div>
           </div>
 
           <div class="te-wb-controls imp-controls" data-memory-ignore>
             <div class="te-control">
-              <label for="imp-mission">Challenge</label>
+              <label for="imp-mission"><span>Challenge</span><output id="imp-mission-prog" for="imp-mission">0 / 6 solved</output></label>
               <select id="imp-mission">
                 <option value="sandbox" selected>Free play</option>
                 <option value="m1">1 · Find resonance (R + L + C)</option>
-                <option value="m2">2 · Wire 4 boxes safely</option>
-                <option value="m3">3 · Double 4 Ω subwoofers</option>
-                <option value="m4">4 · Fix the muddy stage guitar</option>
+                <option value="m2">2 · Match a 2-way crossover</option>
+                <option value="m3">3 · Find ported box tuning (fb)</option>
+                <option value="m4">4 · Wire 4 boxes safely</option>
+                <option value="m5">5 · Double 4 Ω subwoofers</option>
+                <option value="m6">6 · Fix the muddy stage guitar</option>
               </select>
             </div>
 
@@ -170,15 +185,28 @@
                 <button type="button" class="imp-seg-btn" data-ampmin="8" aria-pressed="false">8 Ω<small>hi-fi / tube</small></button>
               </div>
             </div>
+            <div class="imp-seg-group" data-for="load">
+              <span class="imp-seg-label" id="imp-spkcable-label">Speaker cable</span>
+              <div class="imp-seg-row" role="group" aria-labelledby="imp-spkcable-label">
+                <button type="button" class="imp-seg-btn" data-spkcable="awg12" aria-pressed="true">12 AWG<small>5 m · 0.05 Ω</small></button>
+                <button type="button" class="imp-seg-btn" data-spkcable="awg16" aria-pressed="false">16 AWG<small>15 m · 0.39 Ω</small></button>
+                <button type="button" class="imp-seg-btn" data-spkcable="awg22" aria-pressed="false">22 AWG inst.<small>15 m · 1.6 Ω</small></button>
+              </div>
+            </div>
+            <div class="te-control" data-for="load">
+              <label for="imp-load-f"><span>Probe note</span><output id="imp-load-f-out" for="imp-load-f">Nominal</output></label>
+              <input id="imp-load-f" type="range" min="0" max="1000" step="1" value="0" />
+            </div>
 
             <!-- Cable & input -->
             <div class="imp-seg-group" data-for="cable">
               <span class="imp-seg-label" id="imp-src-label">Source</span>
-              <div class="imp-seg-row imp-seg-row--2" role="group" aria-labelledby="imp-src-label">
+              <div class="imp-seg-row imp-seg-row--3" role="group" aria-labelledby="imp-src-label">
                 <button type="button" class="imp-seg-btn" data-source="dynamic" aria-pressed="false">Dynamic mic<small>150 Ω</small></button>
-                <button type="button" class="imp-seg-btn" data-source="pickup" aria-pressed="true">Guitar pickup<small>6.5 kΩ + coil</small></button>
-                <button type="button" class="imp-seg-btn" data-source="keys" aria-pressed="false">Keyboard out<small>200 Ω</small></button>
-                <button type="button" class="imp-seg-btn" data-source="phone" aria-pressed="false">Phone out<small>2 Ω</small></button>
+                <button type="button" class="imp-seg-btn" data-source="pickup" aria-pressed="true">Single-coil<small>6.5 kΩ · 2.6 H</small></button>
+                <button type="button" class="imp-seg-btn" data-source="humbucker" aria-pressed="false">Humbucker<small>8.5 kΩ · 5.2 H</small></button>
+                <button type="button" class="imp-seg-btn" data-source="keys" aria-pressed="false">Keyboard<small>200 Ω</small></button>
+                <button type="button" class="imp-seg-btn" data-source="phone" aria-pressed="false">Phone out<small>2 Ω stereo</small></button>
               </div>
             </div>
             <div class="imp-seg-group" data-for="cable">
@@ -201,6 +229,10 @@
             <div class="te-control" data-for="cable">
               <label for="imp-cable"><span>Long cable</span><output id="imp-cable-out" for="imp-cable">6 m</output></label>
               <input id="imp-cable" type="range" min="1" max="60" step="1" value="6" />
+            </div>
+            <div class="te-control" data-for="cable">
+              <label for="imp-cable-f"><span>Probe freq</span><output id="imp-cable-f-out" for="imp-cable-f">Off</output></label>
+              <input id="imp-cable-f" type="range" min="0" max="1000" step="1" value="0" />
             </div>
           </div>
         </div>
@@ -298,6 +330,7 @@
               <button type="button" class="imp-try-btn" data-preset="ported">Ported PA box ↑</button>
               <button type="button" class="imp-try-btn" data-preset="threeBoxes">Three boxes on one channel ↑</button>
               <button type="button" class="imp-try-btn" data-preset="fourSP">Four boxes series-parallel ↑</button>
+              <button type="button" class="imp-try-btn" data-preset="thinCable">Try thin 22 AWG cable ↑</button>
             </div>
           </div>
         </section>
@@ -342,6 +375,7 @@
               <button type="button" class="imp-try-btn" data-preset="longCable">Guitar on a 25 m cable ↑</button>
               <button type="button" class="imp-try-btn" data-preset="diFix">Fix it with a DI ↑</button>
               <button type="button" class="imp-try-btn" data-preset="micSnake">Mic on a 50 m snake ↑</button>
+              <button type="button" class="imp-try-btn" data-preset="humbucker">Single-coil vs humbucker ↑</button>
             </div>
           </div>
         </section>

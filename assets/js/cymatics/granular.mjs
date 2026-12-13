@@ -177,7 +177,7 @@ export class GrainBed {
   separate(minDist, field = null) {
     if (!(minDist > 0) || this.grains.length < 2) return;
     const grains = this.grains, n = grains.length;
-    const TABLE = 8192, MASK = TABLE - 1;
+    const TABLE = 16384, MASK = TABLE - 1;
     if (!this._sepHead) this._sepHead = new Int32Array(TABLE);
     if (!this._sepNext || this._sepNext.length !== n) this._sepNext = new Int32Array(n);
     const head = this._sepHead, next = this._sepNext;

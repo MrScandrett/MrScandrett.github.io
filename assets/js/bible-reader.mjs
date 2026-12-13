@@ -433,23 +433,23 @@ function renderBook(b) {
   const label = !read.size ? `Start ${b.name} 1` : firstUnread ? `Continue at chapter ${firstUnread}` : "Read again from chapter 1";
   const info = bookWiki[b.slug] || {};
 
-  const metaPills = [];
-  if (info.author) metaPills.push(h("span", { class: "bb-pill" }, h("span", { class: "bb-pill-icon", "aria-hidden": "true", text: "✍️" }), h("strong", { text: "Author: " }), info.author));
-  if (info.date) metaPills.push(h("span", { class: "bb-pill" }, h("span", { class: "bb-pill-icon", "aria-hidden": "true", text: "📅" }), h("strong", { text: "Date: " }), info.date));
-  if (info.place) metaPills.push(h("span", { class: "bb-pill" }, h("span", { class: "bb-pill-icon", "aria-hidden": "true", text: "📍" }), h("strong", { text: "Origin: " }), info.place));
-  if (info.audience) metaPills.push(h("span", { class: "bb-pill" }, h("span", { class: "bb-pill-icon", "aria-hidden": "true", text: "👥" }), h("strong", { text: "Audience: " }), info.audience));
-
-  const keyVerse = info.keyVerse?.text
-    ? h("div", { class: "bb-book-keyverse" },
-        h("div", { class: "bb-keyverse-header" },
-          h("svg", { viewBox: "0 0 24 24", "aria-hidden": "true", class: "bb-keyverse-icon" },
-            h("path", { d: "M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" })),
-          h("span", { class: "bb-keyverse-title", text: "Key Verse" }),
-          h("span", { class: "bb-keyverse-ref", text: info.keyVerse.ref })
-        ),
-        h("blockquote", null, h("p", { text: `“${info.keyVerse.text}”` }))
-      )
-    : null;
+  const context = [["Author", info.author], ["Date", info.date], ["Origin", info.place], ["Audience", info.audience]]
+    .filter(([, value]) => value);
+  const ref = info.keyVerse && parseRef(info.keyVerse.ref);
+  let keyVerse = null;
+  if (ref?.v1 && ref.book.slug === b.slug) {
+    const quote = h("blockquote");
+    const link = h("a", { href: readHref(b.slug, ref.ch, ref.v1, ref.v2) },
+      info.keyVerse.ref + " · " + translation().label + " →");
+    keyVerse = h("div", { class: "bb-book-keyverse" },
+      h("div", { class: "bb-keyverse-header" },
+        h("span", { class: "bb-keyverse-title", text: "Read in context" }), link),
+      quote, info.question ? h("p", { class: "bb-question", text: info.question }) : null);
+    loadBook(state.tr, b.slug).then(data => {
+      const passage = data[ref.ch - 1].slice(ref.v1 - 1, ref.v2 || ref.v1).filter(Boolean).join(" ");
+      if (passage) quote.append(h("p", { text: passage }));
+    }).catch(() => { /* Keep the passage link available for retry. */ });
+  }
 
   const themes = Array.isArray(info.themes) && info.themes.length
     ? h("div", { class: "bb-book-themes" },
@@ -487,9 +487,8 @@ function renderBook(b) {
     h("div", { class: "bb-book-header-group" },
       h("p", { class: "bb-kicker", text: `${b.t === "OT" ? "Old" : "New"} Testament · ${b.cat}` }),
       h("h1", { text: b.name }),
-      metaPills.length ? h("div", { class: "bb-book-meta" }, ...metaPills) : null,
+
       h("p", { class: "bb-book-summary", text: info.summary || b.about }),
-      keyVerse,
       themes
     ),
     h("div", { class: "bb-book-status" },
@@ -510,6 +509,45 @@ function renderBook(b) {
     )
   );
 
+  const single = total === 1;
+  const compact = total <= 8 && !single;
+  const chapterTitles = compact ? (info.outline || []).map(([, title]) => title) : [];
+  const chapters = h("section", { class: "bb-chapters-sec" },
+      h("div", { class: "bb-chapters-head" },
+        h("h2", { class: "bb-sub", text: "Chapters" }),
+        h("span", { class: "bb-fine", text: `${plural(total, "chapter")} · ${b.verses.reduce((sum, n) => sum + n, 0).toLocaleString()} verses` })
+      ),
+      h("ol", { class: total <= 8 ? "bb-chapters bb-short" : "bb-chapters" }, b.verses.map((count, i) => {
+        const ch = i + 1;
+        const done = read.has(ch);
+        return h("li", null, h("a", {
+          class: "bb-ch" + (done ? " is-read" : "") + (state.last?.slug === b.slug && state.last.ch === ch ? " is-last" : ""),
+          href: readHref(b.slug, ch),
+          "aria-label": `Chapter ${ch}, ${chapterTitles[i] || ""} ${count} verses${done ? ", read" : ""}`,
+          title: `${count} verses`,
+        }, done ? h("span", { class: "bb-ch-done-icon", "aria-hidden": "true", text: "✓" }) : null, total <= 8 ? [
+          h("strong", { text: chapterTitles[i] ? ch + " · " + chapterTitles[i] : "Chapter " + ch }),
+          h("small", { text: count + " verses" })
+        ] : String(ch)));
+      }))
+    );
+  const outline = info.outline && h("nav", { class: "bb-outline", "aria-label": b.name + " reading guide" },
+    h("h2", { text: single ? "Explore by verse" : "Explore by chapter" }),
+    h("ol", null, info.outline.map(([from, title], i) => {
+      const next = info.outline[i + 1];
+      const end = next ? next[0] - 1 : single ? b.verses[0] : total;
+      return h("li", null, h("a", {
+        href: single ? readHref(b.slug, 1, from, end) : readHref(b.slug, from),
+      }, h("span", { text: from === end ? String(from) : from + "–" + end }), title));
+    })));
+
+  mainCol.append(...[compact ? chapters : outline, keyVerse, context.length ? h("details", { class: "bb-background" },
+    h("summary", { text: "Authorship, date & audience" }),
+    h("dl", null, context.map(([label, value]) => [h("dt", { text: label }), h("dd", { text: value })]))) : null].filter(Boolean));
+
+  const index = books.indexOf(b);
+  const adjacent = (book, direction) => book ? h("a", { href: PAGE + "#/book/" + book.slug },
+    direction < 0 ? "‹ " + book.name : book.name + " ›") : null;
   const grid = h("div", { class: `bb-book-grid${visuals ? " has-visuals" : ""}` },
     mainCol,
     visuals
@@ -517,24 +555,10 @@ function renderBook(b) {
 
   setView(b.name,
     h("nav", { class: "bb-crumbs", "aria-label": "Breadcrumb" },
-      h("a", { href: `${PAGE}#/` }, "‹ All books")),
+      h("a", { href: `${PAGE}#/` }, "All books"),
+      h("span", { class: "bb-neighbors" }, adjacent(books[index - 1], -1), adjacent(books[index + 1], 1))),
     h("header", { class: "bb-book-head", "data-cat": b.cat }, grid),
-    h("section", { class: "bb-chapters-sec" },
-      h("div", { class: "bb-chapters-head" },
-        h("h2", { class: "bb-sub", text: "Chapters" }),
-        h("span", { class: "bb-fine", text: `${plural(total, "chapter")} · Select a chapter to read` })
-      ),
-      h("ol", { class: "bb-chapters" }, b.verses.map((count, i) => {
-        const ch = i + 1;
-        const done = read.has(ch);
-        return h("li", null, h("a", {
-          class: "bb-ch" + (done ? " is-read" : "") + (state.last?.slug === b.slug && state.last.ch === ch ? " is-last" : ""),
-          href: readHref(b.slug, ch),
-          "aria-label": `Chapter ${ch}${done ? ", read" : ""}`,
-          title: `${count} verses`,
-        }, done ? h("span", { class: "bb-ch-done-icon", "aria-hidden": "true", text: "✓" }) : null, String(ch)));
-      }))
-    )
+    ...(compact ? [] : [chapters])
   );
   focusHeading();
 }
@@ -913,7 +937,7 @@ function switchTranslation(code) {
     const target = keep > 1 ? readHref(book.slug, ch, keep) : readHref(book.slug, ch);
     history.replaceState(null, "", target);
     renderChapter(book, ch, keep > 1 ? keep : 0, 0, true);
-  }
+  } else if (main.querySelector(".bb-book-head")) route();
 }
 
 function paintTranslations() {

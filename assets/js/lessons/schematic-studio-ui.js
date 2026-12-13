@@ -4,6 +4,7 @@
  * junction-dot toggling, DC/transistor simulation, multimeter probing,
  * ERC/Netlist/BOM inspector tabs, and library preset loading.
  */
+import { mountBench } from './schematic-bench.js';
 import {
   COMPONENT_DEFS,
   GRID,
@@ -13,7 +14,7 @@ import {
   PRESET_ORDER,
   SHEET_H,
   SHEET_W,
-  clampCoord,
+  sheetBounds,
   clonePreset,
   exportSchematicSVG,
   extractNets,
@@ -28,7 +29,6 @@ import {
   pointKey,
   serializeSchematic,
   snapToGrid,
-  solveSchematic,
   runERC,
 } from './schematic-studio-engine.js';
 
@@ -116,7 +116,6 @@ function mountStudio() {
   const statusEl = document.getElementById('es-studio-status');
   const hudTitle = document.getElementById('es-studio-hud-title');
   const hudMetrics = document.getElementById('es-studio-hud-metrics');
-  const probeBadge = document.getElementById('es-studio-probe-badge');
   const inspectBody = document.getElementById('es-insp-inspect');
   const netsBody = document.getElementById('es-insp-nets');
   const bomBody = document.getElementById('es-insp-bom');
@@ -137,7 +136,6 @@ function mountStudio() {
     showNets: false,
     selected: null, // { kind: 'comp' | 'wire', id }
     highlightedNetId: null,
-    probeTarget: null, // { label, netId, voltage }
     wireStart: null, // { x, y }
     wireCursor: null, // { x, y }
     wireFlip: false,
@@ -174,15 +172,21 @@ function mountStudio() {
     if (statusEl) statusEl.textContent = msg;
   }
 
+  const bench = mountBench(state, svg, () => {
+    recompute();
+    render();
+  });
   function recompute() {
     state.netInfo = extractNets(state.schematic);
-    state.sim = solveSchematic(state.schematic, state.netInfo);
+    state.sim = bench.solve();
     state.erc = runERC(state.schematic, state.netInfo, state.sim);
   }
 
   function setTool(tool) {
+    cancelPlacement();
     state.tool = tool;
     state.wireStart = null;
+    state.wireFlip = false;
     state.wireCursor = null;
     toolButtons.forEach((btn) => {
       const active = btn.dataset.studioTool === tool;
@@ -190,12 +194,16 @@ function mountStudio() {
       btn.classList.toggle('is-active', active);
     });
     svg.dataset.tool = tool;
+    if (tool !== 'probe' && !root.querySelector('#es-insp-bench').hidden) setInspectorTab('inspect');
     if (tool === 'wire') {
-      setStatus('Wire tool: click a pin or grid point to start, Tab flips corner, Esc cancels.');
+      setStatus('Wire tool: click a pin or grid point to start, B flips corner, Esc cancels.');
     } else if (tool === 'junction') {
       setStatus('Junction tool: click any highlighted 4-way wire crossing to toggle a dot.');
     } else if (tool === 'probe') {
-      setStatus('Probe tool: click any wire, pin, or net label to read its DC voltage vs GND.');
+      if (root.querySelector('.es-studio-inspector').hidden) root.querySelector('#es-inspector-toggle').click();
+      setInspectorTab('bench');
+      state.selected = null;
+      setStatus('Bench · Drag + and − to pins, click a wire or choose terminals in the panel.');
     } else {
       setStatus('Select tool: drag parts, click a switch to flip it, or pick a part to edit.');
     }
@@ -214,14 +222,40 @@ function mountStudio() {
   }
 
   function getSvgPoint(evt) {
-    const rect = svg.getBoundingClientRect();
-    const vb = svg.viewBox.baseVal;
-    const x = ((evt.clientX - rect.left) / rect.width) * vb.width;
-    const y = ((evt.clientY - rect.top) / rect.height) * vb.height;
+    // Account for both SVG letterboxing and the scrollable zoom viewport.
+    const { x, y } = new DOMPoint(evt.clientX, evt.clientY).matrixTransform(svg.getScreenCTM().inverse());
     return {
-      x: snapToGrid(clampCoord(x, 20, SHEET_W - 20)),
-      y: snapToGrid(clampCoord(y, 20, SHEET_H - 20)),
+      x: snapToGrid(x),
+      y: snapToGrid(y),
     };
+  }
+
+  // Rank elbow and dogleg routes by component clearance, then by length.
+  function routeWire(a, b) {
+
+    const choices = [buildOrthogonalPath(a,b), buildOrthogonalPath(a,b,true)];
+    for (const offset of [0, -60, 60]) {
+      const x = snapToGrid((a.x + b.x) / 2) + offset;
+      const y = snapToGrid((a.y + b.y) / 2) + offset;
+      choices.push([a, { x, y:a.y }, { x, y:b.y }, b], [a, { x:a.x, y }, { x:b.x, y }, b]);
+    }
+    function score(path) {
+      let cost = path.length * GRID;
+      for (let i = 1; i < path.length; i++) {
+        const start = path[i-1], end = path[i];
+        cost += Math.abs(end.x - start.x) + Math.abs(end.y - start.y);
+        for (const part of state.schematic.components) {
+          if (['netlabel','nc','vcc','gnd'].includes(part.type)) continue;
+          if (part.x > Math.min(start.x,end.x) - 19 && part.x < Math.max(start.x,end.x) + 19 &&
+              part.y > Math.min(start.y,end.y) - 19 && part.y < Math.max(start.y,end.y) + 19) cost += 10000;
+        }
+      }
+      return cost;
+    }
+    const best = choices.map(simplifyPoints).map(path => ({ path, cost: score(path) }))
+      .sort((a,b) => a.cost - b.cost)[0].path;
+    if (!state.wireFlip || best.length < 3) return best;
+    return buildOrthogonalPath(a, b, best[1].y === a.y);
   }
 
   function findNearestPin(pt, maxDist = 22) {
@@ -481,6 +515,8 @@ function mountStudio() {
 
   function renderCanvas() {
     if (!svg) return;
+    const focused = document.activeElement;
+    const key = svg.contains(focused) && focused !== svg ? focused.dataset : null;
     svg.innerHTML = '';
 
     // Defs: grid pattern
@@ -501,9 +537,9 @@ function mountStudio() {
     defs.appendChild(pattern);
     svg.appendChild(defs);
 
-    // Drafting background + border
-    svg.appendChild(svgEl('rect', { width: SHEET_W, height: SHEET_H, class: 'es-st-bg' }));
-    svg.appendChild(svgEl('rect', { width: SHEET_W, height: SHEET_H, fill: 'url(#es-st-grid-pat)', style: 'pointer-events:none' }));
+    // Original page outline within the larger drafting plane.
+    svg.appendChild(svgEl('rect', { ...gridArea(), class: 'es-st-bg' }));
+    svg.appendChild(svgEl('rect', { ...gridArea(), fill: 'url(#es-st-grid-pat)', style: 'pointer-events:none' }));
     svg.appendChild(
       svgEl('rect', {
         x: 6,
@@ -541,6 +577,7 @@ function mountStudio() {
       const wg = svgEl('g', {
         class: `es-st-wire-grp${isSelected ? ' is-selected' : ''}${isNetHl ? ' is-net-hl' : ''}`,
         'data-wire-id': w.id,
+        tabindex: 0, role: 'button', 'aria-label': 'Wire ' + w.id + ', ' + (net?.name || 'unassigned'),
       });
       wg.appendChild(svgEl('path', { d, class: 'es-st-wire-hit' }));
       wg.appendChild(
@@ -594,7 +631,7 @@ function mountStudio() {
     // Components
     const compLayer = svgEl('g', { class: 'es-st-comps' });
     for (const comp of state.schematic.components) {
-      const isSelected = state.selected?.kind === 'comp' && state.selected.id === comp.id;
+      const isSelected = selectedIds.has(comp.id);
       const res = state.sim.compResults[comp.id];
       compLayer.appendChild(buildComponentGraphics(comp, res, isSelected));
     }
@@ -621,11 +658,19 @@ function mountStudio() {
 
     // Wire drawing preview
     if (state.tool === 'wire' && state.wireStart && state.wireCursor) {
-      const pts = buildOrthogonalPath(state.wireStart, state.wireCursor, state.wireFlip);
+      const pts = routeWire(state.wireStart, state.wireCursor);
       const d = pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x} ${p.y}`).join(' ');
       svg.appendChild(svgEl('path', { d, class: 'es-st-wire-preview' }));
       svg.appendChild(svgEl('circle', { cx: state.wireStart.x, cy: state.wireStart.y, r: 5, class: 'es-st-snap' }));
       svg.appendChild(svgEl('circle', { cx: state.wireCursor.x, cy: state.wireCursor.y, r: 5, class: 'es-st-snap' }));
+    }
+    if (placement) previewAt(placement);
+    bench.mark();
+    if (key) {
+      const target = Array.from(svg.querySelectorAll('[tabindex]')).find(({ dataset: item }) =>
+        (key.compId && item.compId === key.compId) || (key.wireId && item.wireId === key.wireId) ||
+        (key.crossX && item.crossX === key.crossX && item.crossY === key.crossY));
+      (target || toolButtons.find(btn => btn.dataset.studioTool === state.tool)).focus({ preventScroll: true });
     }
   }
 
@@ -657,16 +702,7 @@ function mountStudio() {
       }
     }
 
-    if (probeBadge) {
-      if (state.probeTarget && state.simulating && state.sim.valid) {
-        const v = state.sim.netVoltages[state.probeTarget.netId];
-        probeBadge.hidden = false;
-        probeBadge.textContent = `Probe (${state.probeTarget.label}): ${formatVoltage(v)}`;
-      } else {
-        probeBadge.hidden = true;
-      }
-    }
-
+    if (bench.powered() && hudMetrics) hudMetrics.textContent += state.sim.limited ? ' · PSU limit' : ' · PSU on';
     if (ercBadge) {
       const errs = state.erc.filter((e) => e.severity === 'error').length;
       const warns = state.erc.filter((e) => e.severity === 'warn').length;
@@ -686,19 +722,6 @@ function mountStudio() {
   function renderInspectTab() {
     if (!inspectBody) return;
     inspectBody.innerHTML = '';
-
-    // Always show Probe meter box if probed or probe tool active
-    if (state.probeTarget || state.tool === 'probe') {
-      const vText =
-        state.probeTarget && state.simulating && state.sim.valid
-          ? formatVoltage(state.sim.netVoltages[state.probeTarget.netId])
-          : '—';
-      const box = el('div', { className: 'es-st-meter' }, [
-        el('div', { className: 'es-st-meter-lbl', textContent: state.probeTarget ? `DC Probe · ${state.probeTarget.label}` : 'DC Probe · Click a wire or pin' }),
-        el('div', { className: 'es-st-meter-val', textContent: vText }),
-      ]);
-      inspectBody.appendChild(box);
-    }
 
     if (!state.selected) {
       const summary = el('div', { className: 'es-st-empty' }, [
@@ -978,24 +1001,222 @@ function mountStudio() {
       bomBody.appendChild(table);
     }
 
-    const svgBtn = el('button', { type: 'button', className: 'es-st-btn', textContent: 'Export SVG' });
-    svgBtn.addEventListener('click', () => {
-      const markup = exportSchematicSVG(state.schematic, { standard: state.standard });
-      downloadBlob(markup, 'image/svg+xml', `${state.presetId || 'schematic'}.svg`);
-      setStatus('Exported schematic SVG.');
+  }
+
+  const saveButton = root.querySelector('#es-save');
+  saveButton.onclick = () => {
+    downloadBlob(serializeSchematic(state.schematic), 'application/json', 'project.schematic.json');
+    setStatus('Schematic JSON download requested.');
+  };
+  root.querySelector('#es-open').onclick = () => fileInput.click();
+  root.querySelector('#es-export').onclick = () => {
+    downloadBlob(exportSchematicSVG(state.schematic, { standard: state.standard }), 'image/svg+xml', 'project.svg');
+    setStatus('SVG download requested.');
+  };
+  root.querySelector('#es-help').onclick = () => root.querySelector('#es-keys').showModal();
+  // Reuse the drafting symbols so pin locations and standards match the sheet.
+  function symbolPreview(part) {
+    const group = buildComponentGraphics(part, null, false);
+    for (const attr of ['role', 'tabindex', 'data-comp-id', 'aria-label']) group.removeAttribute(attr);
+    group.setAttribute('aria-hidden', 'true');
+    group.style.pointerEvents = 'none';
+    return group;
+  }
+
+  const catalog = {
+    battery: ['Power', '3 V · Supplies DC voltage.', 'battery'],
+    vcc: ['Power', '+5 V · Marks a supply rail.'],
+    gnd: ['Power', '0 V · Reference for voltage readings.'],
+    resistor: ['Passive', '100 Ω · Limits current.', 'resistor'],
+    capacitor: ['Passive', '100 nF · Open at steady DC.', 'capacitor'],
+    diode: ['Semiconductors', '0.7 V · Conducts forward.', 'diode'],
+    led: ['Semiconductors', 'Red · 2 V forward drop. Emits light.', 'led'],
+    npn: ['Semiconductors', '2N3904 · Base controls collector current.', 'transistor'],
+    switch: ['Switches', 'Normally open · Click to close.', 'switch'],
+    netlabel: ['Connections', 'SENSE · Matching labels connect.'],
+    nc: ['Connections', 'Marks an intentionally unused pin.'],
+  };
+  const search = root.querySelector('#es-search');
+  const family = root.querySelector('#es-family');
+  const real = root.querySelector('#es-real');
+  const spec = root.querySelector('#es-spec');
+  function filterParts() {
+    let count = 0;
+    for (const button of paletteButtons) {
+      const type = button.dataset.studioAdd;
+      const [category, info] = catalog[type];
+      button.hidden = (family.selectedIndex > 0 && category !== family.value) ||
+        ![type, COMPONENT_DEFS[type].label, category, info].join(' ').toLowerCase().includes(search.value.trim().toLowerCase());
+      if (!button.hidden) count++;
+    }
+    spec.textContent = count ? 'Select a part, then tap the grid.' : 'No matches. Try All components.';
+    cancelPlacement();
+  }
+  search.oninput = family.onchange = filterParts;
+  real.onclick = () => {
+    real.setAttribute('aria-pressed', String(real.getAttribute('aria-pressed') !== 'true'));
+    renderPalette();
+  };
+  function renderPalette() {
+    for (const button of paletteButtons) {
+      const type = button.dataset.studioAdd;
+      const label = COMPONENT_DEFS[type].label;
+      const bounds = { netlabel: '-5 -25 80 50', nc: '-20 -20 40 40', gnd: '-30 -30 60 60', vcc: '-30 -30 60 60', battery: '-48 -48 96 96', npn: '-50 -50 100 100' };
+      const icon = svgEl('svg', { viewBox: bounds[type] || '-50 -34 100 68', 'aria-hidden': 'true' });
+      const group = symbolPreview(makeComponent(type, 0, 0));
+      group.querySelector('.es-st-complbl')?.remove();
+      icon.append(group);
+      const [, info, image] = catalog[type];
+      const physical = real.getAttribute('aria-pressed') === 'true' && image;
+      const picture = physical ? el('img', { alt: '', src: '../../../assets/images/lessons/electronic-schematics/physical-' + image + '.svg' }) : icon;
+      button.replaceChildren(picture, label);
+      button.onfocus = button.onmouseenter = () => { spec.textContent = info; };
+      button.setAttribute('aria-description', info);
+      button.draggable = true;
+      button.title = label + ' · ' + info;
+      button.setAttribute('aria-label', 'Place ' + label);
+      button.setAttribute('aria-pressed', String(placement?.type === type));
+    }
+  }
+
+  let placement = null;
+  function cancelPlacement() {
+    if (!placement) return;
+    placement = null;
+    svg.querySelector('.es-placement')?.remove();
+    svg.classList.remove('is-placing');
+    paletteButtons.forEach(btn => btn.setAttribute('aria-pressed', 'false'));
+  }
+
+  function previewAt({ x, y }) {
+    placement.x = x;
+    placement.y = y;
+    let ghost = svg.querySelector('.es-placement');
+    if (!ghost) {
+      ghost = symbolPreview(placement);
+      ghost.classList.add('es-placement');
+      svg.append(ghost);
+    }
+    ghost.setAttribute('transform', 'translate(' + placement.x + ' ' + placement.y + ')');
+  }
+
+  function choosePart(btn) {
+    setTool('select');
+    const type = btn.dataset.studioAdd;
+    placement = makeComponent(type, SHEET_W / 2, SHEET_H / 2);
+    btn.setAttribute('aria-pressed', 'true');
+    svg.classList.add('is-placing');
+    const rect = svg.parentElement.getBoundingClientRect();
+    previewAt(rect.width ? getSvgPoint({ clientX: rect.left + rect.width / 2, clientY: rect.top + rect.height / 2 }) : placement);
+    setStatus(COMPONENT_DEFS[type].label + ' · Click to place or use arrows and Enter. R rotates. Esc cancels.');
+  }
+  renderPalette();
+
+  // Measure above the grid so wrapping and fullscreen changes leave room for the status bar.
+  if (window.ResizeObserver) {
+    const grid = root.querySelector('.es-studio-grid');
+    const fitSheet = () => {
+      const top = grid.getBoundingClientRect().top;
+      const expanded = root.matches(':fullscreen, .creation-app-expanded');
+      const offset = expanded ? top : top + window.scrollY;
+      grid.style.height = window.innerWidth > 860
+        ? Math.max(320, window.innerHeight - offset - 12) + 'px' : '';
+    };
+    const observer = new ResizeObserver(fitSheet);
+    root.querySelectorAll('.es-studio-head, .es-studio-toolbar')
+      .forEach(row => observer.observe(row));
+    window.addEventListener('resize', fitSheet);
+    document.addEventListener('creation-app-resize', fitSheet);
+    window.addEventListener('load', fitSheet);
+    fitSheet();
+  }
+
+  let zoom = 1, cx = 400, cy = 240, pan = null;
+  function gridArea() {
+    return { x: cx - 5000 / zoom, y: cy - 5000 / zoom, width: 10000 / zoom, height: 10000 / zoom };
+  }
+  function setZoom(next, anchor) {
+    const previous = zoom;
+    zoom = Math.max(.001, Math.min(6, next));
+    if (anchor) {
+      cx += (anchor.x - cx) * (1 - previous / zoom);
+      cy += (anchor.y - cy) * (1 - previous / zoom);
+    }
+    svg.setAttribute('viewBox', [cx - 400 / zoom, cy - 240 / zoom, 800 / zoom, 480 / zoom].join(' '));
+    svg.querySelectorAll(':scope > rect').forEach(rect => {
+      if (!rect.classList.contains('es-st-frame')) {
+        for (const [k,v] of Object.entries(gridArea())) rect.setAttribute(k, v);
+      }
     });
+    root.querySelector('#es-scale').textContent = Math.round(zoom * 1000) / 10 + '%';
+    root.querySelector('#es-minus').disabled = zoom <= .001;
+    root.querySelector('#es-plus').disabled = zoom >= 6;
+  }
+  function fitDrawing() {
+    const b = sheetBounds(state.schematic);
+    cx = b.left + b.width / 2;
+    cy = b.top + b.height / 2;
+    setZoom(Math.min(800 / b.width, 480 / b.height));
+  }
+  root.querySelector('#es-minus').onclick = () => setZoom(zoom / 1.25);
+  root.querySelector('#es-plus').onclick = () => setZoom(zoom * 1.25);
+  root.querySelector('#es-fit').onclick = fitDrawing;
+  svg.addEventListener('wheel', evt => {
+    if (evt.ctrlKey || evt.metaKey || state.drag) return;
+    evt.preventDefault();
+    const anchor = new DOMPoint(evt.clientX, evt.clientY).matrixTransform(svg.getScreenCTM().inverse());
+    setZoom(zoom * (evt.deltaY < 0 ? 1.12 : 1 / 1.12), anchor);
+  }, { passive: false });
+  function endPan() {
+    pan = null;
+    svg.classList.remove('es-panning');
+  }
+  svg.addEventListener('lostpointercapture', () => {
+    endPan();
+    if (movingLead) {
+      movingLead = null;
+      bench.mark();
+    }
+  });
 
-    const jsonBtn = el('button', { type: 'button', className: 'es-st-btn', textContent: 'Save JSON' });
-    jsonBtn.addEventListener('click', () => {
-      const text = serializeSchematic(state.schematic);
-      downloadBlob(text, 'application/json', `${state.presetId || 'schematic'}.schematic.json`);
-      setStatus('Saved schematic JSON file.');
-    });
-
-    const openBtn = el('button', { type: 'button', className: 'es-st-btn', textContent: 'Open JSON' });
-    openBtn.addEventListener('click', () => fileInput?.click());
-
-    bomBody.appendChild(el('div', { className: 'es-st-export-actions' }, [svgBtn, jsonBtn, openBtn]));
+  const grid = root.querySelector('.es-studio-grid');
+  for (const [name, side] of [['parts', 1], ['inspector', -1]]) {
+    const button = root.querySelector('#es-' + name + '-toggle');
+    const panel = root.querySelector(name === 'parts' ? '.es-studio-palette' : '.es-studio-inspector');
+    panel.id = 'es-' + name + '-panel';
+    button.setAttribute('aria-controls', panel.id);
+    button.onclick = () => {
+      panel.hidden = !panel.hidden;
+      grid.classList.toggle('hide-' + name, panel.hidden);
+      button.setAttribute('aria-expanded', String(!panel.hidden));
+    };
+    const handle = el('div', { className: 'es-split es-split-' + name });
+    handle.tabIndex = 0;
+    handle.setAttribute('role', 'separator');
+    handle.setAttribute('aria-label', 'Resize ' + name);
+    handle.setAttribute('aria-orientation', 'vertical');
+    grid.append(handle);
+    const min = side === 1 ? 168 : 228;
+    const max = min + 116;
+    handle.setAttribute('aria-valuemin', min);
+    handle.setAttribute('aria-valuemax', max);
+    function resize(px) {
+      const size = Math.max(min, Math.min(max, Math.round(px)));
+      grid.style.setProperty('--' + name, size + 'px');
+      handle.setAttribute('aria-valuenow', size);
+    }
+    resize(side === 1 ? 196 : 252);
+    handle.onpointerdown = evt => handle.setPointerCapture(evt.pointerId);
+    handle.onpointermove = evt => {
+      if (!handle.hasPointerCapture(evt.pointerId)) return;
+      const box = grid.getBoundingClientRect();
+      resize(side === 1 ? evt.clientX - box.left : box.right - evt.clientX);
+    };
+    handle.onkeydown = evt => {
+      if (!['ArrowLeft','ArrowRight'].includes(evt.key)) return;
+      evt.preventDefault();
+      resize(panel.offsetWidth + side * (evt.key === 'ArrowLeft' ? -12 : 12));
+    };
   }
 
   function downloadBlob(text, mime, filename) {
@@ -1008,15 +1229,28 @@ function mountStudio() {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
+  const draftKey = 'es-studio:draft-v1';
+  const draft = root.querySelector('#es-draft');
+  function saveDraft() {
+    try {
+      window.localStorage.setItem(draftKey, JSON.stringify({ project: serializeSchematic(state.schematic), standard: state.standard, preset: state.presetId }));
+      draft.textContent = 'Saved locally';
+    } catch { draft.textContent = 'Use Save JSON'; }
+  }
+
   function render() {
+    updateGroup();
     renderCanvas();
     renderHudAndToolbar();
+    bench.update();
     renderInspectTab();
     renderNetsAndErcTab();
     renderBomTab();
   }
 
   function refresh() {
+    if (!state.drag) saveDraft();
+    cancelPlacement();
     recompute();
     render();
   }
@@ -1026,9 +1260,10 @@ function mountStudio() {
     pushHistory();
     state.presetId = presetId;
     state.schematic = clonePreset(presetId);
+    fitDrawing();
     state.selected = null;
     state.highlightedNetId = null;
-    state.probeTarget = null;
+    bench.reset();
     state.wireStart = null;
     state.wireCursor = null;
     state.simulating = true;
@@ -1037,13 +1272,8 @@ function mountStudio() {
     setStatus(`Loaded "${state.schematic.title}".`);
   }
 
-  function addComponent(type) {
+  function makeComponent(type, x, y) {
     const def = COMPONENT_DEFS[type];
-    if (!def) return;
-    pushHistory();
-    const count = state.schematic.components.length;
-    const x = snapToGrid(160 + (count % 5) * 120);
-    const y = snapToGrid(140 + (Math.floor(count / 5) % 3) * 100);
     const comp = {
       id: nextIdForPrefix(state.schematic.components, 'c'),
       type,
@@ -1057,6 +1287,17 @@ function mountStudio() {
     if (def.defaultColor) comp.color = def.defaultColor;
     if (type === 'switch') comp.closed = false;
 
+    return comp;
+  }
+
+  function placeComponent() {
+    if (state.schematic.components.length >= 80) {
+      cancelPlacement();
+      return setStatus('Project limit is 80 parts.');
+    }
+    const comp = placement;
+    const def = COMPONENT_DEFS[comp.type];
+    pushHistory();
     state.schematic.components.push(comp);
     state.selected = { kind: 'comp', id: comp.id };
     setInspectorTab('inspect');
@@ -1064,21 +1305,107 @@ function mountStudio() {
     setStatus(`Added ${def.label} (${comp.ref}). Drag to position or wire its pins.`);
   }
 
-  function rotateSelected() {
-    if (state.selected?.kind !== 'comp') return;
-    const comp = state.schematic.components.find((c) => c.id === state.selected.id);
-    if (!comp) return;
+  const selectedIds = new Set();
+  function updateGroup() {
+    if (state.selected?.kind !== 'comp') selectedIds.clear();
+    else if (!selectedIds.has(state.selected.id)) {
+      selectedIds.clear();
+      selectedIds.add(state.selected.id);
+    }
+    root.querySelector('#es-group').hidden = !selectedIds.size;
+    root.querySelector('#es-count').textContent = selectedIds.size + ' selected';
+    root.querySelector('#es-row').disabled = root.querySelector('#es-column').disabled = selectedIds.size < 2;
+  }
+
+  function togglePart(comp) {
+    if (selectedIds.has(comp.id)) selectedIds.delete(comp.id);
+    else selectedIds.add(comp.id);
+    state.selected = selectedIds.size ? { kind: 'comp', id: [...selectedIds].at(-1) } : null;
+    setInspectorTab('inspect');
+    render();
+    setStatus(selectedIds.size + ' parts selected.');
+  }
+
+  function selectedParts() {
+    return state.schematic.components.filter(c => selectedIds.has(c.id));
+  }
+
+  function duplicate() {
+    const parts = selectedParts();
+    if (!parts.length) return;
+    if (parts.length + state.schematic.components.length > 80) return setStatus('Project limit is 80 parts.');
     pushHistory();
-    comp.rot = ((comp.rot || 0) + 90) % 360;
+    selectedIds.clear();
+    for (const part of parts) {
+      const copy = makeComponent(part.type, part.x + 60, part.y + 60);
+      state.schematic.components.push({ ...part, ...copy, value: part.value, label: part.label, color: part.color, closed: part.closed, rot: part.rot });
+      selectedIds.add(copy.id);
+      state.selected = { kind: 'comp', id: copy.id };
+    }
     refresh();
-    setStatus(`Rotated ${comp.ref} to ${comp.rot}°.`);
+    setStatus('Duplicated parts without wiring. Drag to position.');
+  }
+
+  // Use original anchors for every drag frame, so bends never accumulate.
+  function trackWires(parts) {
+    const anchors = new Map();
+    for (const c of parts) {
+      getPinWorldCoords(c).forEach((pin, i) => anchors.set(pointKey(pin.x, pin.y), () => getPinWorldCoords(c)[i]));
+    }
+    const routes = [];
+    for (const wire of state.schematic.wires) {
+      const points = wire.points.map(p => ({ ...p }));
+      const pins = points.map(p => anchors.get(pointKey(p.x,p.y)));
+      if (pins.some(Boolean)) routes.push({ wire, points, pins });
+    }
+    return () => {
+      for (const { wire, points, pins } of routes) {
+        const moved = points.map((p,i) => pins[i]?.() || p);
+        const path = [moved[0]];
+        for (let i = 1; i < moved.length; i++) {
+          const vertical = points[i-1].x === points[i].x;
+          const flip = pins[i-1] ? vertical : !vertical;
+          path.push(...buildOrthogonalPath(moved[i-1], moved[i], flip).slice(1));
+        }
+        const clean = simplifyPoints(path);
+        wire.points = clean.length > 1 ? clean : [clean[0], { ...clean[0] }];
+      }
+    };
+  }
+
+  function align(axis) {
+    const parts = selectedParts();
+    if (parts.length < 2) return;
+    const target = parts.find(c => c.id === state.selected.id)[axis];
+    const other = axis === 'x' ? 'y' : 'x';
+    if (new Set(parts.map(c => c[other])).size < parts.length) return setStatus('Spread the parts apart first to avoid stacking them.');
+    pushHistory();
+    const route = trackWires(parts);
+    for (const c of parts) c[axis] = target;
+    route();
+    refresh();
+    setStatus('Aligned ' + parts.length + ' parts.');
+  }
+  root.querySelector('#es-copy').onclick = duplicate;
+  root.querySelector('#es-row').onclick = () => align('y');
+  root.querySelector('#es-column').onclick = () => align('x');
+
+  function rotateSelected() {
+    const parts = selectedParts();
+    if (!parts.length) return;
+    pushHistory();
+    const route = trackWires(parts);
+    parts.forEach(c => { c.rot = ((c.rot || 0) + 90) % 360; });
+    route();
+    refresh();
+    setStatus('Rotated ' + parts.length + ' part(s) clockwise.');
   }
 
   function deleteSelected() {
     if (!state.selected) return;
     pushHistory();
     if (state.selected.kind === 'comp') {
-      state.schematic.components = state.schematic.components.filter((c) => c.id !== state.selected.id);
+      state.schematic.components = state.schematic.components.filter((c) => !selectedIds.has(c.id));
     } else if (state.selected.kind === 'wire') {
       state.schematic.wires = state.schematic.wires.filter((w) => w.id !== state.selected.id);
     }
@@ -1091,6 +1418,12 @@ function mountStudio() {
     if (!state.history.length) return;
     state.future.push(snapshot());
     state.schematic = JSON.parse(state.history.pop());
+    const preset = PRESET_ORDER.find(id => PRESETS[id].title === state.schematic.title) || '';
+    if (preset !== state.presetId) {
+      bench.reset();
+      fitDrawing();
+    }
+    state.presetId = presetSelect.value = preset;
     state.selected = null;
     state.wireStart = null;
     refresh();
@@ -1101,6 +1434,12 @@ function mountStudio() {
     if (!state.future.length) return;
     state.history.push(snapshot());
     state.schematic = JSON.parse(state.future.pop());
+    const preset = PRESET_ORDER.find(id => PRESETS[id].title === state.schematic.title) || '';
+    if (preset !== state.presetId) {
+      bench.reset();
+      fitDrawing();
+    }
+    state.presetId = presetSelect.value = preset;
     state.selected = null;
     state.wireStart = null;
     refresh();
@@ -1111,6 +1450,8 @@ function mountStudio() {
   presetSelect?.addEventListener('change', () => loadPreset(presetSelect.value));
   standardBtn?.addEventListener('click', () => {
     state.standard = state.standard === 'ANSI' ? 'IEC' : 'ANSI';
+    renderPalette();
+    saveDraft();
     render();
     setStatus(`Switched resistor symbol standard to ${state.standard}.`);
   });
@@ -1132,18 +1473,51 @@ function mountStudio() {
     btn.addEventListener('click', () => setTool(btn.dataset.studioTool));
   });
   paletteButtons.forEach((btn) => {
-    btn.addEventListener('click', () => addComponent(btn.dataset.studioAdd));
+    btn.addEventListener('click', () => {
+      if (placement?.type === btn.dataset.studioAdd) {
+        cancelPlacement();
+        setStatus('Placement canceled.');
+      } else choosePart(btn);
+    });
+    btn.addEventListener('dragstart', evt => {
+      evt.dataTransfer.setData('text/plain', btn.dataset.studioAdd);
+      evt.dataTransfer.effectAllowed = 'copy';
+      choosePart(btn);
+    });
+    btn.addEventListener('dragend', () => {
+      if (placement) {
+        cancelPlacement();
+        setStatus('Placement canceled.');
+      }
+    });
+  });
+  svg.addEventListener('dragover', evt => {
+    if (!placement) return;
+    evt.preventDefault();
+    evt.dataTransfer.dropEffect = 'copy';
+    previewAt(getSvgPoint(evt));
+  });
+  svg.addEventListener('drop', evt => {
+    if (!placement) return;
+    evt.preventDefault();
+    previewAt(getSvgPoint(evt));
+    placeComponent();
   });
 
   // Inspector tabs
+  function activateTab(name) {
+    if (name === 'bench') return setTool('probe');
+    if (state.tool === 'probe') setTool('select');
+    setInspectorTab(name);
+  }
   inspTabs.forEach((tab, idx) => {
-    tab.addEventListener('click', () => setInspectorTab(tab.dataset.inspTab));
+    tab.addEventListener('click', () => activateTab(tab.dataset.inspTab));
     tab.addEventListener('keydown', (e) => {
       if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
       e.preventDefault();
       const nextIdx = (idx + (e.key === 'ArrowRight' ? 1 : -1) + inspTabs.length) % inspTabs.length;
       inspTabs[nextIdx].focus();
-      setInspectorTab(inspTabs[nextIdx].dataset.inspTab);
+      activateTab(inspTabs[nextIdx].dataset.inspTab);
     });
   });
 
@@ -1157,6 +1531,10 @@ function mountStudio() {
       const parsed = parseSchematic(text);
       pushHistory();
       state.schematic = parsed;
+      state.presetId = presetSelect.value = '';
+      bench.reset();
+      state.wireStart = state.highlightedNetId = null;
+      fitDrawing();
       state.selected = null;
       refresh();
       setStatus(`Opened "${parsed.title}".`);
@@ -1165,9 +1543,23 @@ function mountStudio() {
     }
   });
 
+  let movingLead = null;
   // Canvas interactions
   svg.addEventListener('pointerdown', (evt) => {
+    if (evt.button === 1 || (evt.button === 0 && !placement && state.tool === 'select' &&
+        !evt.target.closest('[data-comp-id],[data-wire-id]'))) {
+      evt.preventDefault();
+      pan = { x: evt.clientX, y: evt.clientY, cx, cy, scale: svg.getScreenCTM().a };
+      svg.setPointerCapture(evt.pointerId);
+      svg.classList.add('es-panning');
+      return;
+    }
     if (evt.button !== 0) return;
+    if (placement) {
+      previewAt(getSvgPoint(evt));
+      placeComponent();
+      return;
+    }
     const pt = getSvgPoint(evt);
 
     if (state.tool === 'junction') {
@@ -1189,39 +1581,13 @@ function mountStudio() {
     }
 
     if (state.tool === 'probe') {
-      const wireNode = evt.target.closest('[data-wire-id]');
-      const compNode = evt.target.closest('[data-comp-id]');
-      let netId = null;
-      let label = '';
-      if (wireNode) {
-        const wid = wireNode.dataset.wireId;
-        netId = state.netInfo.wireToNet[wid];
-        const net = state.netInfo.nets.find((n) => n.id === netId);
-        label = net ? net.name : wid;
-      } else if (compNode) {
-        const comp = state.schematic.components.find((c) => c.id === compNode.dataset.compId);
-        if (comp) {
-          const pin = findNearestPin(pt, 50);
-          const targetPin = pin && pin.compId === comp.id ? pin : getPinWorldCoords(comp)[0];
-          if (targetPin) {
-            netId = state.netInfo.pinToNet[targetPin.key];
-            label = `${comp.ref}.${targetPin.pinId}`;
-          }
-        }
-      }
-      if (netId) {
-        state.probeTarget = {
-          label,
-          netId,
-          voltage: state.sim.netVoltages[netId],
-        };
-        state.highlightedNetId = netId;
-        setInspectorTab('inspect');
-        render();
-        setStatus(`Probed ${label}: ${state.simulating && state.sim.valid ? formatVoltage(state.sim.netVoltages[netId]) : 'simulation paused'}`);
-      } else {
-        setStatus('Click a wire or component terminal to probe its voltage.');
-      }
+      if (root.querySelector('#es-insp-bench').hidden) setInspectorTab('bench');
+      const tip = evt.target.closest('.eb-tip');
+      if (tip) {
+        bench.setActive(Number(tip.dataset.lead));
+        movingLead = tip;
+        svg.setPointerCapture(evt.pointerId);
+      } else if (!bench.pick(evt.target,pt)) setStatus('Choose a terminal or wire.');
       return;
     }
 
@@ -1229,14 +1595,16 @@ function mountStudio() {
       const nearPin = findNearestPin(pt, 20);
       const snapPt = nearPin ? { x: nearPin.x, y: nearPin.y } : pt;
       if (!state.wireStart) {
+        state.wireFlip = false;
         state.wireStart = snapPt;
         state.wireCursor = snapPt;
         renderCanvas();
-        setStatus('Move to destination pin or wire and click to finish (Tab flips bend).');
+        setStatus('Move to destination pin or wire and click to finish (B flips bend).');
       } else {
-        const pts = simplifyPoints(buildOrthogonalPath(state.wireStart, snapPt, state.wireFlip));
+        const pts = routeWire(state.wireStart, snapPt);
         if (pts.length >= 2 && (pts[0].x !== pts[pts.length - 1].x || pts[0].y !== pts[pts.length - 1].y)) {
           pushHistory();
+          if (state.schematic.wires.length >= 200) return setStatus('Project limit is 200 wires.');
           state.schematic.wires.push({
             id: nextIdForPrefix(state.schematic.wires, 'w'),
             points: pts,
@@ -1260,26 +1628,11 @@ function mountStudio() {
     if (compNode) {
       const comp = state.schematic.components.find((c) => c.id === compNode.dataset.compId);
       if (!comp) return;
+      if (evt.shiftKey) return togglePart(comp);
       state.selected = { kind: 'comp', id: comp.id };
       state.highlightedNetId = null;
-      const pinCoords = getPinWorldCoords(comp).map((p) => pointKey(p.x, p.y));
-      state.drag = {
-        comp,
-        startMouse: pt,
-        origX: comp.x,
-        origY: comp.y,
-        moved: false,
-        snap: snapshot(),
-        attachedPts: [],
-      };
-      // Track wire endpoints touching this component's pins so dragging moves them together
-      for (const w of state.schematic.wires) {
-        for (const wp of w.points) {
-          if (pinCoords.includes(pointKey(wp.x, wp.y))) {
-            state.drag.attachedPts.push({ wp, origX: wp.x, origY: wp.y });
-          }
-        }
-      }
+      beginMove(comp, pt);
+      setInspectorTab('inspect');
       svg.setPointerCapture(evt.pointerId);
       render();
     } else if (wireNode) {
@@ -1294,6 +1647,18 @@ function mountStudio() {
   });
 
   svg.addEventListener('pointermove', (evt) => {
+    if (movingLead) {
+      const point = getSvgPoint(evt);
+      movingLead.setAttribute('transform', 'translate(' + point.x + ' ' + point.y + ')');
+      return;
+    }
+    if (pan) {
+      cx = pan.cx - (evt.clientX - pan.x) / pan.scale;
+      cy = pan.cy - (evt.clientY - pan.y) / pan.scale;
+      setZoom(zoom);
+      return;
+    }
+    if (placement) return previewAt(getSvgPoint(evt));
     const pt = getSvgPoint(evt);
     if (state.tool === 'wire' && state.wireStart) {
       const nearPin = findNearestPin(pt, 18);
@@ -1302,24 +1667,34 @@ function mountStudio() {
       return;
     }
     if (!state.drag) return;
-    const dx = pt.x - state.drag.startMouse.x;
-    const dy = pt.y - state.drag.startMouse.y;
-    if (dx === 0 && dy === 0 && !state.drag.moved) return;
-    state.drag.moved = true;
-    const nx = snapToGrid(clampCoord(state.drag.origX + dx, 40, SHEET_W - 40));
-    const ny = snapToGrid(clampCoord(state.drag.origY + dy, 40, SHEET_H - 40));
-    const appliedDx = nx - state.drag.origX;
-    const appliedDy = ny - state.drag.origY;
-    state.drag.comp.x = nx;
-    state.drag.comp.y = ny;
-    for (const item of state.drag.attachedPts) {
-      item.wp.x = item.origX + appliedDx;
-      item.wp.y = item.origY + appliedDy;
-    }
-    refresh();
+    moveTo(pt);
   });
 
-  svg.addEventListener('pointerup', () => {
+  function beginMove(comp, pt) {
+    updateGroup();
+    const parts = selectedParts();
+    state.drag = {
+      comp, startMouse: pt, moved: false, snap: snapshot(),
+      origins: parts.map(c => ({ c, x: c.x, y: c.y })),
+      route: trackWires(parts),
+    };
+  }
+
+  function moveTo(pt) {
+    const drag = state.drag;
+    const dx = pt.x - drag.startMouse.x;
+    const dy = pt.y - drag.startMouse.y;
+    if (!dx && !dy && !drag.moved) return;
+    drag.moved = true;
+    for (const { c, x, y } of drag.origins) {
+      c.x = x + dx;
+      c.y = y + dy;
+    }
+    drag.route();
+    refresh();
+  }
+
+  function finishMove() {
     if (!state.drag) return;
     const drag = state.drag;
     state.drag = null;
@@ -1334,13 +1709,56 @@ function mountStudio() {
       refresh();
       setStatus(`${drag.comp.ref} is now ${drag.comp.closed ? 'CLOSED' : 'OPEN'}.`);
     }
+  }
+  svg.addEventListener('pointerup', evt => {
+    if (movingLead) {
+      movingLead.remove();
+      movingLead = null;
+      const target = document.elementFromPoint(evt.clientX,evt.clientY);
+      if (!bench.pick(target,getSvgPoint(evt))) bench.mark();
+      return;
+    }
+    if (pan && pan.x === evt.clientX && pan.y === evt.clientY) {
+      state.selected = null;
+      render();
+    }
+    endPan();
+    finishMove();
   });
 
   svg.addEventListener('pointercancel', () => {
+    movingLead = null;
+    bench.mark();
+    endPan();
+    if (!state.drag) return;
+    state.schematic = JSON.parse(state.drag.snap);
     state.drag = null;
+    refresh();
   });
 
   svg.addEventListener('keydown', (evt) => {
+    if (evt.ctrlKey || evt.metaKey || evt.altKey || state.drag) return;
+    if (state.tool === 'probe') {
+      if (evt.key === 'Enter' || evt.key === ' ') {
+        evt.preventDefault();
+        const comp = state.schematic.components.find(c => c.id === evt.target.dataset.compId);
+        bench.pick(evt.target, comp ? getPinWorldCoords(comp)[0] : { x: Infinity, y: Infinity });
+      }
+      return;
+    }
+    const step = { ArrowLeft: [-GRID, 0], ArrowRight: [GRID, 0], ArrowUp: [0, -GRID], ArrowDown: [0, GRID] }[evt.key];
+    if (step && evt.target.dataset.compId && state.tool === 'select') {
+      evt.preventDefault();
+      const comp = state.schematic.components.find(c => c.id === evt.target.dataset.compId);
+      state.selected = { kind: 'comp', id: comp.id };
+      setInspectorTab('inspect');
+      beginMove(comp, { x: 0, y: 0 });
+      moveTo({ x: step[0], y: step[1] });
+      finishMove();
+      document.activeElement.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      setStatus(comp.ref + ' at ' + comp.x + ', ' + comp.y);
+      return;
+    }
     if (evt.key !== 'Enter' && evt.key !== ' ') return;
     const crossNode = evt.target.closest('[data-cross-x]');
     if (crossNode && state.tool === 'junction') {
@@ -1354,11 +1772,21 @@ function mountStudio() {
       refresh();
       return;
     }
+    setInspectorTab('inspect');
+    if (evt.target.dataset.wireId) {
+      evt.preventDefault();
+      state.selected = { kind: 'wire', id: evt.target.dataset.wireId };
+      render();
+      setStatus('Selected wire ' + state.selected.id);
+      return;
+    }
     const compNode = evt.target.closest('[data-comp-id]');
     if (compNode) {
       evt.preventDefault();
       const comp = state.schematic.components.find((c) => c.id === compNode.dataset.compId);
       if (!comp) return;
+      if (evt.shiftKey) return togglePart(comp);
+      selectedIds.clear();
       state.selected = { kind: 'comp', id: comp.id };
       if (comp.type === 'switch') {
         pushHistory();
@@ -1373,8 +1801,13 @@ function mountStudio() {
 
   // Keyboard shortcuts scoped to studio
   root.addEventListener('keydown', (evt) => {
-    if (evt.target.matches('input, select, textarea')) return;
+    if (state.drag || evt.target.matches('input, select, textarea') || root.querySelector('#es-keys').open) return;
     const k = evt.key.toLowerCase();
+    if ((evt.ctrlKey || evt.metaKey) && k === 'd' && selectedIds.size) {
+      evt.preventDefault();
+      duplicate();
+      return;
+    }
     if ((evt.ctrlKey || evt.metaKey) && k === 'z') {
       evt.preventDefault();
       if (evt.shiftKey) redo(); else undo();
@@ -1384,6 +1817,40 @@ function mountStudio() {
       evt.preventDefault();
       redo();
       return;
+    }
+    if ((evt.ctrlKey || evt.metaKey) && k === 's') {
+      evt.preventDefault();
+      saveButton.click();
+      return;
+    }
+    if (evt.ctrlKey || evt.metaKey || evt.altKey) return;
+    if (placement && evt.key === 'Escape') {
+      evt.preventDefault();
+      cancelPlacement();
+      setStatus('Placement canceled.');
+      return;
+    }
+    if (placement && evt.target.matches('[data-studio-add][aria-pressed="true"]')) {
+      const move = { ArrowLeft: [-GRID, 0], ArrowRight: [GRID, 0], ArrowUp: [0, -GRID], ArrowDown: [0, GRID] }[evt.key];
+      if (move) {
+        evt.preventDefault();
+        previewAt({ x: placement.x + move[0], y: placement.y + move[1] });
+        svg.querySelector('.es-placement').scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        setStatus(placement.ref + ' at ' + placement.x + ', ' + placement.y);
+        return;
+      }
+      if (k === 'r') {
+        evt.preventDefault();
+        placement.rot = (placement.rot + 90) % 360;
+        renderCanvas();
+        setStatus(placement.ref + ' rotated to ' + placement.rot + '°');
+        return;
+      }
+      if (k === 'enter') {
+        evt.preventDefault();
+        placeComponent();
+        return;
+      }
     }
     if (evt.key === 'Escape') {
       if (state.wireStart) {
@@ -1395,7 +1862,7 @@ function mountStudio() {
       }
       return;
     }
-    if (evt.key === 'Tab' && state.tool === 'wire' && state.wireStart) {
+    if (k === 'b' && state.tool === 'wire' && state.wireStart) {
       evt.preventDefault();
       state.wireFlip = !state.wireFlip;
       renderCanvas();
@@ -1424,6 +1891,18 @@ function mountStudio() {
 
   document.addEventListener('creation-app-resize', () => renderCanvas());
 
+  try {
+    const saved = JSON.parse(window.localStorage.getItem(draftKey));
+    if (saved) {
+      state.schematic = parseSchematic(saved.project);
+      state.standard = saved.standard === 'IEC' ? 'IEC' : 'ANSI';
+      state.presetId = saved.preset;
+      presetSelect.value = saved.preset || '';
+      draft.textContent = 'Draft restored';
+      renderPalette();
+    }
+  } catch { draft.textContent = 'No draft restored'; }
+  fitDrawing();
   recompute();
   setTool('select');
   setInspectorTab('inspect');

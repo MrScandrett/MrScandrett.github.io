@@ -5,6 +5,18 @@ function example(name, type, hint, headers, records, formula, group) {
 }
 
 const practice = [
+  example('Ocean sensor network','bar','Open Edit chart and choose World map. Which sensors are south of the equator? These are simulated stations and readings.',
+    ['Station','Longitude','Latitude','Temperature °C'],[['Atlantic A',-38,22,25],['Pacific B',-145,-22,24],['Indian C',78,-14,27],['Atlantic D',-22,-35,18],['Pacific E',166,38,16],['Arctic F',10,82,-1]]),
+  example('Concert cash flow','waterfall','Which expense makes the biggest dent in ticket revenue?',
+    ['Stage','Change USD'],[['Tickets',1350],['Rental',-420],['Lighting',-130],['Sound',-200],['Donations',175],['Printing',-65]]),
+  example('Market simulation','candle','Compare the daily trading range with the change from open to close. These prices are fictional.',
+    ['Day','Open','High','Low','Close'],[['Mon',40,46,38,45],['Tue',45,48,41,42],['Wed',42,49,42,48],['Thu',48,51,45,46],['Fri',46,54,43,52]]),
+  example('Studio latency','box','Compare the median latency with the outlier. Turn on Group by X to compare interfaces.',
+    ['Interface','Delay ms'],[['USB',8],['USB',9],['USB',8],['USB',10],['USB',24],['USB',7],['PCIe',3],['PCIe',4],['PCIe',5],['PCIe',3],['PCIe',4],['PCIe',3]]),
+  {...example('Rendering tests','bubble','Compare resolution and render time. Bubble area represents the number of lights.',
+    ['Megapixels','Lights','Seconds'],[[1,2,3],[2,3,5],[3,8,12],[4,4,10],[5,7,17],[6,12,26],[8,9,29]]),zCol:1},
+  example('Theatre expenses','treemap','Which department takes the largest share of the budget?',
+    ['Department','Cost USD'],[['Scenery',320],['Lighting',190],['Sound',165],['Costumes',265],['Scenery',80],['Props',95],['Makeup',45]]),
   example('Show budget', 'bar', 'Change ticket sales to see which nights break even.',
     ['Night','Tickets','Price','Costs','Profit'], [['Thu',42,8,380],['Fri',96,8,420],['Sat',118,8,460],['Sun',80,8,410]], 'B#*C#-D#'),
   example('Rover trials', 'scatter', 'Compare motor power with speed over a measured course.',

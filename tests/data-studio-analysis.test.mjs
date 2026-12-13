@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { analyze } from '../assets/js/lessons/data-studio-analysis.mjs';
+import { analyze, profileColumn } from '../assets/js/lessons/data-studio-analysis.mjs';
 import { sheetRows, rowsToCells } from '../assets/js/lessons/data-studio-core.mjs';
 
 test('filter and sort formula results without reordering source cells', () => {
@@ -21,4 +21,18 @@ test('group after filtering and distinguish zero, blank and nonnumeric grades', 
   }
   assert.deepEqual(analyze(rows,{op:'blank',field:1}).body,[['RED','']]);
   assert.deepEqual(analyze(rows,{group:0,method:'avg',metric:1}).body,[['Red',4],['Blue','']]);
+});
+
+test('median ignores blanks and text and preserves input order', () => {
+  const rows = [['Group','Score'],['A',9],['A','1'],['A',''],['A','absent'],['B',0],['C','']];
+  const options = {group:0,metric:1,method:'median'};
+  assert.deepEqual(analyze(rows,options).body,[['A',5],['B',0],['C','']]);
+  assert.equal(rows[1][1],9);
+});
+
+test('profiles distinguish blanks, zero and nonnumeric values', () => {
+  assert.deepEqual(profileColumn([[0],[' '],['2'],['absent'],[10]],0),
+    {Numeric:3,Blank:1,Text:1,Minimum:0,Mean:4,Median:2,Maximum:10});
+  assert.deepEqual(profileColumn([['red'],['blue'],['red'],[]],0),
+    {Blank:1,Unique:2,'Most frequent':'red × 2'});
 });

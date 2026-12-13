@@ -11,7 +11,42 @@
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,650;9..144,750&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="../../assets/css/classroom-home.css" />
   <link rel="stylesheet" href="../../assets/css/lesson-layout.css" />
+  <link rel="stylesheet" href="../../assets/css/creation-app.css">
   <style>
+    #mixlab {margin-bottom:1rem}
+    #mixlab .bench {display:grid;grid-template-columns:minmax(0,1fr) 284px;background:#fffaf2;color:#222445;border:1px solid #ccc6db;border-radius:22px;overflow:hidden;box-shadow:var(--sq-shadow);font:600 14px/1.35 Inter,sans-serif}
+    #mixlab .view {position:relative;min-height:clamp(420px,65vh,690px);background:#dae9ff}
+    #mixlab canvas {position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+    #mixlab canvas:active {cursor:grabbing}
+    #mixlab .tools {display:grid;gap:6px;align-content:center;padding:13px;accent-color:#6742ca}
+    #mixlab :is(button,select,input) {font:inherit;cursor:pointer;min-width:0}
+    #mixlab .bench :is(button,select) {border:1px solid #d2cce1;border-radius:12px;background:white;color:#282346;padding:8px;min-height:40px}
+    #mixlab .bench button:hover {border-color:#6946cf}
+    #mixlab .bench #mix {background:#603bc1;color:white}
+    #mixlab label {display:grid;gap:3px}
+    #mixlab .row {display:flex;gap:6px;align-items:center;justify-content:space-between}
+    #mixlab .row>* {flex:1}
+    #mixlab input[type=color] {width:100%;height:40px;border:none;background:transparent}
+    #mixlab .dose div {display:grid;grid-template-columns:40px minmax(0,1fr) 40px;gap:6px}
+    #mixlab .dose button:disabled {opacity:.4}
+    #mixlab .dose input {width:100%;margin:0}
+    #mixlab .bench [hidden] {display:none}
+    #mixlab .bench #step {background:#603bc1;color:white}
+    #mixlab .bench button:disabled {opacity:.5;cursor:default}
+    #mixlab .note {font-size:13px;min-height:4em;font-weight:500}
+    #mixlab .overlay {position:absolute;left:4%;right:4%;pointer-events:none}
+    #mixlab .title {top:4%;right:auto;background:#fffaf2ed;border-radius:12px;padding:5px 12px;font:750 clamp(21px,2.3vw,34px) Fraunces,serif}
+    #mixlab .bench #sound-toggle {position:absolute;left:4%;top:21%;background:#fffaf2ed;font-size:13px}
+    #mixlab .bench #face-toggle {position:absolute;right:4%;top:21%;background:#fffaf2ed;font-size:13px}
+    #mixlab .status {bottom:4%;text-align:center;background:#ffffffea;border-radius:16px;padding:9px}
+    #mixlab:is(:fullscreen,.creation-app-expanded) .view {min-height:calc(100dvh - 70px)}
+    @media(max-width:760px){
+      #mixlab .bench {grid-template-columns:1fr}
+      #mixlab .bench .view {min-height:350px}
+      #mixlab .tools {grid-template-columns:repeat(2,minmax(0,1fr));padding:12px}
+      #mixlab .tools>:is(.row,.note,#mix,.dose) {grid-column:1/-1}
+    }
+
     :root {
       --sq-ink: #18212f;
       --sq-muted: #536174;
@@ -51,7 +86,6 @@
 
     .sq-hero,
     .sq-card,
-    .sq-sim,
     .sq-station,
     .sq-alert,
     .sq-note {
@@ -161,7 +195,6 @@
     }
 
     .sq-card,
-    .sq-sim,
     .sq-station,
     .sq-alert,
     .sq-note {
@@ -169,7 +202,6 @@
     }
 
     .sq-card h2,
-    .sq-sim h2,
     .sq-station h3,
     .sq-alert h2,
     .sq-note h2 {
@@ -237,116 +269,6 @@
       color: var(--sq-muted);
       font-size: 0.9rem;
       line-height: 1.5;
-    }
-
-    .sq-sim {
-      margin-top: 1rem;
-      background: linear-gradient(180deg, rgba(255,255,255,0.96), rgba(240, 248, 247, 0.96));
-    }
-
-    .sq-sim-layout {
-      display: grid;
-      grid-template-columns: minmax(290px, 0.86fr) minmax(0, 1.14fr);
-      gap: 1rem;
-      align-items: stretch;
-      margin-top: 0.75rem;
-    }
-
-    .sq-controls {
-      display: grid;
-      gap: 0.75rem;
-      padding: 0.85rem;
-      border: 1px solid var(--sq-line);
-      border-radius: 8px;
-      background: rgba(255,255,255,0.72);
-    }
-
-    .sq-control label {
-      display: flex;
-      justify-content: space-between;
-      gap: 1rem;
-      color: var(--sq-ink);
-      font-size: 0.86rem;
-      font-weight: 800;
-    }
-
-    .sq-control input {
-      width: 100%;
-      margin-top: 0.38rem;
-      accent-color: var(--sq-teal);
-    }
-
-    .sq-sim-stage {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 0.85rem;
-    }
-
-    .sq-material-box {
-      position: relative;
-      min-height: 250px;
-      border: 1px solid var(--sq-line);
-      border-radius: 8px;
-      background:
-        linear-gradient(180deg, rgba(255,255,255,0.72), rgba(241,244,246,0.76));
-      overflow: hidden;
-      touch-action: none;
-    }
-
-    .sq-soft-canvas {
-      display: block;
-      width: 100%;
-      height: 100%;
-      min-height: 250px;
-      cursor: grab;
-    }
-
-    .sq-soft-canvas:active {
-      cursor: grabbing;
-    }
-
-    .sq-sim-caption {
-      position: absolute;
-      left: 0.75rem;
-      right: 0.75rem;
-      bottom: 0.65rem;
-      color: rgba(24, 33, 47, 0.68);
-      font-size: 0.76rem;
-      font-weight: 800;
-      text-align: center;
-      pointer-events: none;
-    }
-
-    .sq-button {
-      border: 0;
-      border-radius: 8px;
-      background: var(--sq-ink);
-      color: white;
-      min-height: 40px;
-      padding: 0 0.9rem;
-      font: inherit;
-      font-weight: 800;
-      cursor: pointer;
-    }
-
-    .sq-button:hover { background: #263448; }
-
-    .sq-readout {
-      padding: 0.85rem;
-      border: 1px solid var(--sq-line);
-      border-radius: 8px;
-      background: rgba(255,255,255,0.76);
-    }
-
-    .sq-readout h3 {
-      margin: 0 0 0.35rem;
-      font-size: 1.08rem;
-    }
-
-    .sq-readout p {
-      margin: 0.2rem 0;
-      color: var(--sq-muted);
-      line-height: 1.52;
     }
 
     .sq-stations {
@@ -439,8 +361,7 @@
     @media (max-width: 940px) {
       .sq-hero,
       .sq-two,
-      .sq-sim-layout,
-      .sq-sim-stage {
+      .sq-stations {
         grid-template-columns: 1fr;
       }
 
@@ -463,6 +384,16 @@
         grid-template-columns: 1fr;
       }
     }
+    .sq-station, #recipes { scroll-margin-top: 6rem; }
+    #recipes nav { display:flex; flex-wrap:wrap; gap:.5rem; }
+    #recipes a { padding:.7rem; border:1px solid currentColor; border-radius:.6rem; color:inherit; }
+    .sq-station figure { margin:.8rem 0; }
+    .sq-station img { display:block; width:100%; height:clamp(160px,18vw,245px); object-fit:contain; background:#8394a51a; border-radius:.8rem; }
+    .sq-station figcaption { margin:.5rem 0 .25rem; line-height:1.45; }
+    .sq-station small { font-size:.8rem; }
+    .sq-station li { margin-bottom:.6rem; padding-left:.25rem; }
+    .sq-station li::marker { font-weight:800; }
+    @media (min-width: 1050px) { .sq-pair { display:grid; grid-template-columns:1fr 1fr; gap:.75rem; } }
   </style>
 </head>
 <body class="theme-liquid-woodland theme-steam">
@@ -489,6 +420,35 @@
     <div class="ll-stage">
       <div class="ll-sim">
         <main id="main-content" class="sq-page">
+          <section id="mixlab" data-creation-app data-creation-fit aria-label="Squishy Science Lab">
+            <div class="bench" data-creation-primary>
+              <div class="view">
+                <canvas aria-label="3D sample. Drag up to stretch, hold to press, or drag the background to rotate."></canvas>
+                <div class="overlay title">Squishy Science Lab</div>
+                <button id="sound-toggle" type="button" aria-pressed="false">Sound off</button>
+                <button id="face-toggle" type="button" aria-pressed="true" aria-label="Sample face">Hide face</button>
+                <div class="overlay status">Loading the mixing tray…</div>
+              </div>
+              <div class="tools">
+                <label>Material<select id="recipe"><option>Slime gel</option><option>Cloud dough</option><option>Flour stress dough</option><option>Oobleck</option><option>Memory foam</option></select></label>
+                <div class="row"><label>Mold<select id="mold"><option>Marshmallow</option><option>Ball</option><option>Flower</option></select></label>
+                <label>Color<input type="color" id="dye" value="#bc79ff"></label></div>
+                <div class="dose"><label for="amount" id="ingredient"></label>
+                  <div><button data-step="-1" type="button">−</button><input id="amount" type="range" min="1" max="9" value="5"><button data-step="1" type="button">+</button></div>
+                </div>
+                <div class="dose"><label for="extra" id="additive"></label>
+                  <div><button data-step="-1" type="button">−</button><input id="extra" type="range" min="1" max="9" value="4"><button data-step="1" type="button">+</button></div>
+                </div>
+                <div class="row"><button id="mix">Mix &amp; mold</button><button id="step" hidden>Pour dose</button><button id="manual">Hands-on</button></div>
+                <div class="row"><button id="tap">Tap</button><button id="press">Press 5s</button><button id="pull">Stretch</button></div>
+                <div class="note" id="prediction"></div>
+                <div class="row"><button id="reset">Reset</button><button id="turn">Turn 45°</button></div>
+              </div>
+            </div>
+          </section>
+          <p><strong>Hands-on mixing.</strong> Choose the amounts first. Hold and drag over the bowl to pour each dose, then circle the spoon twice. Roll the slime or dough back and forth. You can also use the purple button for each step. Oobleck finishes after stirring. Memory foam uses a premade sample.</p>
+          <p><strong>Try a stretch test.</strong> Set Slime gel to 1 activator and 9 lotion. Stretch it and watch the strand thin. Drag two drops together, then use <strong>Press 5s</strong> to gather the rest. Compare with 9 activator and 1 lotion. Which strand lasts longer?</p>
+          <p>Virtual ingredients use a 1–9 scale. The model exaggerates differences in flow and recovery. Its times are for comparing virtual samples only. <a href="#recipes">Jump to the four recipes ↓</a></p>
           <section class="sq-hero">
             <div>
               <p class="sq-eyebrow">Materials Science · Soft Matter Lab</p>
@@ -512,8 +472,8 @@
             <ul>
               <li>No eating lab materials. Wash hands after testing.</li>
               <li>Do not heat, freeze, microwave, cut open, or pressure-test commercial squishy toys.</li>
-              <li>Use gloves at messy stations. Avoid latex balloons if anyone has a latex sensitivity.</li>
-              <li>Teacher controls contact solution or any borate activator. For younger students, skip slime-gel and use cloud dough, flour dough, and oobleck.</li>
+              <li>Use gloves at messy stations. Check wheat and skin sensitivities before choosing a station.</li>
+              <li>Use prepared slime only. Skip homemade activators. For younger students, skip slime-gel and use cloud dough, flour dough, and oobleck.</li>
               <li>No sealed container pressure experiments. Squishy pouches are for gentle hand squeezing only.</li>
             </ul>
           </section>
@@ -546,44 +506,6 @@
             </div>
           </section>
 
-          <section class="sq-sim" aria-labelledby="sim-title">
-            <h2 id="sim-title">Intro Simulation: How Materials Answer a Squeeze</h2>
-            <p class="sq-lede">Use this at the beginning of class. Pick a material, press the test blob, then ask students to predict which classroom recipe will feel most similar. This is a simplified spring-particle model: it helps compare rebound and squishiness, but it is not a molecular, fluid, or foam-cell simulation.</p>
-            <div class="sq-sim-layout">
-              <div class="sq-controls">
-                <button class="sq-button" type="button" data-preset="cloud">Cloud Dough</button>
-                <button class="sq-button" type="button" data-preset="flour">Flour Stress Dough</button>
-                <button class="sq-button" type="button" data-preset="oobleck">Oobleck</button>
-                <button class="sq-button" type="button" data-preset="gel">Slime-Gel</button>
-                <button class="sq-button" type="button" data-preset="foam">Memory Foam</button>
-                <div class="sq-control">
-                  <label for="softness">Squishiness <span id="softness-value">4</span></label>
-                  <input id="softness" type="range" min="1" max="5" value="4" />
-                </div>
-                <div class="sq-control">
-                  <label for="rebound">Rebound Time <span id="rebound-value">3</span></label>
-                  <input id="rebound" type="range" min="1" max="5" value="3" />
-                </div>
-                <div class="sq-control">
-                  <label for="flow">Flow or Shape Change <span id="flow-value">3</span></label>
-                  <input id="flow" type="range" min="1" max="5" value="3" />
-                </div>
-              </div>
-              <div class="sq-sim-stage">
-                <div class="sq-material-box">
-                  <canvas id="soft-body-canvas" class="sq-soft-canvas" aria-label="Matter.js soft-body squishy simulation"></canvas>
-                  <div class="sq-sim-caption">Drag the squishy or press it with the plate.</div>
-                </div>
-                <div class="sq-readout">
-                  <h3 id="material-name">Cloud Dough</h3>
-                  <p id="material-response">Soft paste: slow squeeze, gentle shape recovery, good for dumplings and mood blobs.</p>
-                  <p><strong>Class question:</strong> Is this more like a spring, a liquid, a foam, or a paste?</p>
-                  <button id="squeeze-button" class="sq-button" type="button" style="margin-top:0.7rem;">Press for 5 Seconds</button>
-                </div>
-              </div>
-            </div>
-          </section>
-
           <section class="sq-card sq-wide" style="margin-top:1rem;">
             <h2>Class Flow</h2>
             <div class="sq-flow">
@@ -596,48 +518,82 @@
             </div>
           </section>
 
+          <section id="recipes" class="sq-note">
+            <h2>Make a squishy</h2>
+            <p>Gather a bowl, spoon, measuring cups and measuring spoons. Tap any photo to enlarge it. Wash tools and hands between batches.</p>
+            <nav aria-label="Jump to recipe"><a href="#station-A">A · Cloud dough</a> <a href="#station-B">B · Flour dough</a> <a href="#station-C">C · Oobleck</a> <a href="#station-D">D · Slime pouch</a></nav>
+          </section>
           <section class="sq-stations">
-            <article class="sq-station" style="--accent:var(--sq-teal);">
+            <article id="station-A" class="sq-station" style="--accent:var(--sq-teal);">
               <h3>Station A: Cloud Dough Squishy</h3>
-              <p><strong>Best for:</strong> young students, dumplings, soft blobs, sensory forms.</p>
-              <ul>
-                <li>Mix 2 parts cornstarch with 1 part conditioner or lotion.</li>
-                <li>Add color if needed. Knead until smooth.</li>
-                <li>Add cornstarch if sticky; add conditioner if too dry.</li>
-              </ul>
+              <figure data-zoomable>
+                <img loading="lazy" src="https://upload.wikimedia.org/wikipedia/commons/d/dc/Stirring_Cornstarch.jpg" alt="Stirring a large batch of cornstarch">
+                <figcaption>Practice the stirring motion on a smaller scale. Scrape the bottom to bring dry starch into the center.</figcaption>
+                <small><a href="https://commons.wikimedia.org/wiki/File:Stirring_Cornstarch.jpg">Baminnick · Wikimedia Commons</a> · <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a></small>
+              </figure>
+              <p><strong>One batch</strong> · ½ cup cornstarch and ¼ cup unscented hair conditioner.</p>
+              <ol>
+                <li>Put the conditioner in a bowl. Set aside 1 tablespoon of starch for adjustments.</li>
+                <li>Fold in the remaining starch one spoonful at a time. Stop stirring when soft clumps form.</li>
+                <li>Press the clumps together and fold the dough over itself until smooth.</li>
+                <li>Roll a ball and press a thumbprint into it. If it sticks, knead in reserved starch by the teaspoon. If it cracks, add a few drops of conditioner.</li>
+              </ol>
               <p><strong>Science:</strong> A soft paste made of solid particles suspended in a creamy liquid.</p>
             </article>
 
-            <article class="sq-station" style="--accent:var(--sq-sun);">
+            <article id="station-B" class="sq-station" style="--accent:var(--sq-sun);">
               <h3>Station B: Flour Stress Dough</h3>
-              <p><strong>Best for:</strong> dense hand resistance and stress-ball style filling.</p>
-              <ul>
-                <li>Mix 1 cup flour, 1/4 cup salt, and 1-2 tablespoons oil.</li>
-                <li>Add water one spoon at a time. Knead until smooth.</li>
-                <li>Place into a latex-free balloon, vinyl glove finger, or sealed sensory bag.</li>
-              </ul>
+              <figure data-zoomable>
+                <img loading="lazy" src="https://upload.wikimedia.org/wikipedia/commons/thumb/5/5c/Baker_woman%27s_hands_kneading_bread_dough.jpg/960px-Baker_woman%27s_hands_kneading_bread_dough.jpg" alt="A baker kneading bread dough by hand">
+                <figcaption>Borrow this bread-making technique. Push with the heel of your hand, fold the dough back and give it a quarter turn.</figcaption>
+                <small><a href="https://commons.wikimedia.org/wiki/File:Baker_woman%27s_hands_kneading_bread_dough.jpg">Shixart1985 · Wikimedia Commons</a> · <a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a></small>
+              </figure>
+              <p><strong>One batch</strong> · ½ cup wheat flour labeled ready to eat, 2 tablespoons fine salt, 1 teaspoon vegetable oil and up to ¼ cup water.</p>
+              <ol>
+                <li>Have the teacher check the flour label. Skip this station if only raw flour is available.</li>
+                <li>Stir the salt into the flour. Make a hollow in the middle and pour in the oil and 1 tablespoon of water.</li>
+                <li>Mix in water 1 teaspoon at a time until the crumbs hold together. Knead for one minute. If sticky, dust with more ready-to-eat flour.</li>
+                <li>Seal a golf-ball-sized piece in a zip bag with excess air removed. Squeeze for five seconds. Compare its dent with the cloud dough.</li>
+              </ol>
               <p><strong>Science:</strong> A granular paste that can resist compression and slowly deform when squeezed. Its behavior depends strongly on how much water and oil are mixed in.</p>
             </article>
 
-            <article class="sq-station" style="--accent:var(--sq-blue);">
+            <article id="station-C" class="sq-station" style="--accent:var(--sq-blue);">
               <h3>Station C: Oobleck Pressure Squishy</h3>
-              <p><strong>Best for:</strong> non-Newtonian behavior and force-response testing.</p>
-              <ul>
-                <li>Mix 2 parts cornstarch with 1 part water.</li>
-                <li>Place in a strong zip bag and double-bag it.</li>
-                <li>Compare a slow squeeze with a fast tap or quick squeeze.</li>
-              </ul>
+              <div class="sq-pair"><figure data-zoomable>
+                <img loading="lazy" src="https://upload.wikimedia.org/wikipedia/commons/6/6a/Ingredients_Oobleck.jpg" alt="Ingredients for an oobleck experiment">
+                <figcaption>Measure twice as much starch as water by volume.</figcaption>
+                <small><a href="https://commons.wikimedia.org/wiki/File:Ingredients_Oobleck.jpg">Teshi · Wikimedia Commons</a> · Public domain</small>
+              </figure><figure data-zoomable>
+                <img loading="lazy" src="https://upload.wikimedia.org/wikipedia/commons/d/dd/Corn_Starch_mixture.jpg" alt="Cornstarch mixed with water">
+                <figcaption>Test the slurry before bagging. It should flow when tilted and resist a quick tap.</figcaption>
+                <small><a href="https://commons.wikimedia.org/wiki/File:Corn_Starch_mixture.jpg">Ayapici · Wikimedia Commons</a> · <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a></small>
+              </figure></div>
+              <p><strong>One batch</strong> · ½ cup cornstarch, ¼ cup water and two sturdy zip bags.</p>
+              <ol>
+                <li>Measure the starch into a shallow bowl. Stir in 3 tablespoons of water slowly.</li>
+                <li>Tilt the bowl. If the mixture stays crumbly, stir in the last tablespoon of water a teaspoon at a time.</li>
+                <li>Tap the surface with the back of a spoon. If it splashes like milk, mix in another teaspoon of starch and try again.</li>
+                <li>Spoon into one bag, press out air, seal and place inside the second bag. Seal it. Compare a slow fingertip press with a light tap.</li>
+                <li>Scrape leftovers into the trash. Keep starch paste out of the sink.</li>
+              </ol>
               <p><strong>Science:</strong> Oobleck is shear-thickening. Under sudden shear, cornstarch particles crowd and jam; under slow motion, they have time to slide past one another.</p>
             </article>
 
-            <article class="sq-station" style="--accent:var(--sq-plum);">
+            <article id="station-D" class="sq-station" style="--accent:var(--sq-plum);">
               <h3>Station D: Slime-Gel Squishy</h3>
-              <p><strong>Best for:</strong> older students only, with teacher-controlled activator.</p>
-              <ul>
-                <li>Mix 1/2 cup glue, 1/2 teaspoon baking soda, lotion, and color.</li>
-                <li>Add contact solution a few drops at a time.</li>
-                <li>Stop when it becomes stretchy. Store in a sealed bag.</li>
-              </ul>
+              <figure data-zoomable>
+                <img loading="lazy" src="https://upload.wikimedia.org/wikipedia/commons/thumb/7/74/Green_and_blue_slime.jpg/960px-Green_and_blue_slime.jpg" alt="Colored polymer gel in a laboratory">
+                <figcaption>The green gel shows how a polymer network holds liquid together. Use prepared slime for the classroom version.</figcaption>
+                <small><a href="https://commons.wikimedia.org/wiki/File:Green_and_blue_slime.jpg">Alessandro e Damiano · Wikimedia Commons</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></small>
+              </figure>
+              <p><strong>One batch</strong> · ¼ cup age-appropriate premade stretch slime, two sturdy zip bags and a ruler.</p>
+              <ol>
+                <li>Use a teacher-approved product and follow its label. Divide the slime into two equal portions.</li>
+                <li>Place each portion in a separate bag. Press out excess air and seal. Shape each sample into a short rope through the plastic.</li>
+                <li>Lay both bags beside the ruler. Gently draw one rope out over five seconds. Try the same distance in one second with the other.</li>
+                <li>Compare the lengths after ten seconds. If a rope breaks, press it together and repeat with a shorter pull.</li>
+              </ol>
               <p><strong>Science:</strong> Borate activator cross-links glue polymers into a flexible gel network.</p>
             </article>
           </section>
@@ -753,419 +709,10 @@
     </div>
   </div>
 
-  <script src="../../assets/vendor/matter-js/matter.min.js"></script>
   <script src="../../assets/js/sim-kit.js"></script>
-  <script>
-    (function () {
-      const presets = {
-        cloud: {
-          name: 'Cloud Dough',
-          response: 'Soft paste: slow squeeze, gentle shape recovery, good for dumplings and mood blobs.',
-          softness: 4,
-          rebound: 3,
-          flow: 3,
-          colors: ['#73d2c9', '#f08f77'],
-          stiffness: 0.036,
-          damping: 0.12,
-          frictionAir: 0.055,
-          restitution: 0.08
-        },
-        flour: {
-          name: 'Flour Stress Dough',
-          response: 'Dense granular paste: strong hand resistance, slow movement, classic stress-ball feel.',
-          softness: 2,
-          rebound: 2,
-          flow: 2,
-          colors: ['#f0c36a', '#c98c42'],
-          stiffness: 0.06,
-          damping: 0.18,
-          frictionAir: 0.085,
-          restitution: 0.03
-        },
-        oobleck: {
-          name: 'Oobleck',
-          response: 'Non-Newtonian fluid: flows under slow pressure and stiffens under quick force.',
-          softness: 3,
-          rebound: 1,
-          flow: 5,
-          colors: ['#8ad8ff', '#276fd1'],
-          stiffness: 0.018,
-          damping: 0.28,
-          frictionAir: 0.095,
-          restitution: 0.01
-        },
-        gel: {
-          name: 'Slime-Gel',
-          response: 'Polymer gel: stretchy, elastic, and flexible when the network is cross-linked gently.',
-          softness: 4,
-          rebound: 4,
-          flow: 4,
-          colors: ['#b78be8', '#7c4d9e'],
-          stiffness: 0.03,
-          damping: 0.08,
-          frictionAir: 0.04,
-          restitution: 0.18
-        },
-        foam: {
-          name: 'Memory Foam',
-          response: 'Viscoelastic solid: sinks under pressure, rebounds slowly, and remembers the squeeze for a moment.',
-          softness: 5,
-          rebound: 5,
-          flow: 2,
-          colors: ['#9ccf7a', '#3d8f50'],
-          stiffness: 0.045,
-          damping: 0.32,
-          frictionAir: 0.13,
-          restitution: 0.01
-        }
-      };
-
-      if (!window.Matter) {
-        return;
-      }
-
-      const name = document.getElementById('material-name');
-      const response = document.getElementById('material-response');
-      const squeezeButton = document.getElementById('squeeze-button');
-      const canvas = document.getElementById('soft-body-canvas');
-      const canvasBox = canvas.parentElement;
-      const cv2d = SimKit.canvas2d(canvas, { box: canvasBox, dpr: 2 });
-      const ctx = cv2d.ctx;
-      const sliders = {
-        softness: document.getElementById('softness'),
-        rebound: document.getElementById('rebound'),
-        flow: document.getElementById('flow')
-      };
-      const values = {
-        softness: document.getElementById('softness-value'),
-        rebound: document.getElementById('rebound-value'),
-        flow: document.getElementById('flow-value')
-      };
-
-      const Engine = Matter.Engine;
-      const Runner = Matter.Runner;
-      const Bodies = Matter.Bodies;
-      const Body = Matter.Body;
-      const Composite = Matter.Composite;
-      const Composites = Matter.Composites;
-      const Constraint = Matter.Constraint;
-      const Mouse = Matter.Mouse;
-      const MouseConstraint = Matter.MouseConstraint;
-      const Vector = Matter.Vector;
-
-      const engine = Engine.create();
-      const runner = Runner.create();
-      engine.gravity.y = 0.85;
-
-      let width = cv2d.width;
-      let height = cv2d.height;
-      let softBody = null;
-      let pressPlate = null;
-      let activePreset = presets.cloud;
-      let activeColors = activePreset.colors;
-
-      const mouse = Mouse.create(canvas);
-      const mouseConstraint = MouseConstraint.create(engine, {
-        mouse,
-        constraint: {
-          stiffness: 0.16,
-          damping: 0.14,
-          render: { visible: false }
-        }
-      });
-      Composite.add(engine.world, mouseConstraint);
-
-      function sliderPhysics() {
-        const softness = Number(sliders.softness.value);
-        const rebound = Number(sliders.rebound.value);
-        const flow = Number(sliders.flow.value);
-        values.softness.textContent = softness;
-        values.rebound.textContent = rebound;
-        values.flow.textContent = flow;
-        return {
-          stiffness: Math.max(0.012, 0.082 - softness * 0.008 - flow * 0.004),
-          damping: 0.04 + rebound * 0.045 + flow * 0.01,
-          frictionAir: 0.025 + rebound * 0.016 + (6 - softness) * 0.006,
-          restitution: Math.max(0.01, 0.2 - rebound * 0.032)
-        };
-      }
-
-      function resizeCanvas() {
-        cv2d.resize();
-        width = Math.max(320, cv2d.width);
-        height = Math.max(250, cv2d.height);
-      }
-
-      function makeWorld() {
-        Composite.clear(engine.world, false);
-        Composite.add(engine.world, mouseConstraint);
-
-        const wallOptions = {
-          isStatic: true,
-          render: { visible: false },
-          friction: 0.9,
-          restitution: 0
-        };
-
-        const walls = [
-          Bodies.rectangle(width / 2, height + 28, width + 80, 56, wallOptions),
-          Bodies.rectangle(-28, height / 2, 56, height + 80, wallOptions),
-          Bodies.rectangle(width + 28, height / 2, 56, height + 80, wallOptions),
-          Bodies.rectangle(width / 2, -30, width + 80, 60, wallOptions)
-        ];
-
-        const physics = sliderPhysics();
-        const particleRadius = Math.max(11, Math.min(15, width / 34));
-        const columns = 6;
-        const rows = 5;
-        const gap = particleRadius * 1.35;
-        const startX = width / 2 - ((columns - 1) * gap) / 2;
-        const startY = height * 0.32;
-
-        softBody = Composites.softBody(
-          startX,
-          startY,
-          columns,
-          rows,
-          gap,
-          gap,
-          true,
-          particleRadius,
-          {
-            friction: 0.72,
-            frictionAir: physics.frictionAir,
-            restitution: physics.restitution,
-            density: 0.0016,
-            collisionFilter: { group: Body.nextGroup(true) }
-          },
-          {
-            stiffness: physics.stiffness,
-            damping: physics.damping,
-            render: { visible: false }
-          }
-        );
-
-        softBody.constraints.forEach(function (constraint) {
-          constraint.length *= 0.92;
-        });
-
-        pressPlate = Bodies.rectangle(width / 2, -42, Math.min(230, width * 0.58), 34, {
-          isStatic: true,
-          chamfer: { radius: 9 },
-          friction: 0.8,
-          restitution: 0.02
-        });
-
-        Composite.add(engine.world, walls);
-        Composite.add(engine.world, softBody);
-        Composite.add(engine.world, pressPlate);
-      }
-
-      function updateSoftBodyPhysics(physics) {
-        if (!softBody) return;
-        softBody.constraints.forEach(function (constraint) {
-          constraint.stiffness = physics.stiffness;
-          constraint.damping = physics.damping;
-        });
-        softBody.bodies.forEach(function (body) {
-          body.frictionAir = physics.frictionAir;
-          body.restitution = physics.restitution;
-          Body.setDensity(body, 0.0012 + Number(sliders.softness.value) * 0.00008);
-        });
-        mouseConstraint.constraint.stiffness = Math.max(0.08, 0.25 - Number(sliders.flow.value) * 0.025);
-      }
-
-      function applyPreset(key) {
-        const preset = presets[key];
-        if (!preset) return;
-        activePreset = preset;
-        activeColors = preset.colors;
-        name.textContent = preset.name;
-        response.textContent = preset.response;
-        sliders.softness.value = preset.softness;
-        sliders.rebound.value = preset.rebound;
-        sliders.flow.value = preset.flow;
-        values.softness.textContent = preset.softness;
-        values.rebound.textContent = preset.rebound;
-        values.flow.textContent = preset.flow;
-        updateSoftBodyPhysics({
-          stiffness: preset.stiffness,
-          damping: preset.damping,
-          frictionAir: preset.frictionAir,
-          restitution: preset.restitution
-        });
-      }
-
-      function drawSoftMembrane(points) {
-        const sorted = points
-          .slice()
-          .sort(function (a, b) {
-            const center = points.reduce(function (acc, point) {
-              acc.x += point.x / points.length;
-              acc.y += point.y / points.length;
-              return acc;
-            }, { x: 0, y: 0 });
-            return Math.atan2(a.y - center.y, a.x - center.x) - Math.atan2(b.y - center.y, b.x - center.x);
-          });
-
-        if (sorted.length < 3) return;
-        const gradient = ctx.createLinearGradient(width * 0.28, height * 0.18, width * 0.72, height * 0.72);
-        gradient.addColorStop(0, activeColors[0]);
-        gradient.addColorStop(1, activeColors[1]);
-
-        ctx.beginPath();
-        sorted.forEach(function (point, index) {
-          const next = sorted[(index + 1) % sorted.length];
-          const midX = (point.x + next.x) / 2;
-          const midY = (point.y + next.y) / 2;
-          if (index === 0) ctx.moveTo(midX, midY);
-          ctx.quadraticCurveTo(point.x, point.y, midX, midY);
-        });
-        ctx.closePath();
-        ctx.fillStyle = gradient;
-        ctx.shadowColor = 'rgba(24, 33, 47, 0.18)';
-        ctx.shadowBlur = 18;
-        ctx.shadowOffsetY = 9;
-        ctx.fill();
-        ctx.shadowColor = 'transparent';
-        ctx.lineWidth = 2;
-        ctx.strokeStyle = 'rgba(24, 33, 47, 0.18)';
-        ctx.stroke();
-      }
-
-      function render() {
-        ctx.clearRect(0, 0, width, height);
-        ctx.fillStyle = 'rgba(255,255,255,0.16)';
-        ctx.fillRect(0, 0, width, height);
-
-        if (pressPlate) {
-          ctx.save();
-          ctx.translate(pressPlate.position.x, pressPlate.position.y);
-          ctx.rotate(pressPlate.angle);
-          ctx.fillStyle = 'rgba(24, 33, 47, 0.82)';
-          ctx.strokeStyle = 'rgba(255,255,255,0.7)';
-          ctx.lineWidth = 2;
-          roundRect(ctx, -pressPlate.bounds.max.x + pressPlate.position.x, -17, pressPlate.bounds.max.x - pressPlate.bounds.min.x, 34, 9);
-          ctx.fill();
-          ctx.stroke();
-          ctx.restore();
-        }
-
-        if (softBody) {
-          const points = softBody.bodies.map(function (body) {
-            return body.position;
-          });
-          drawSoftMembrane(points);
-
-          ctx.globalAlpha = 0.34;
-          ctx.strokeStyle = 'rgba(24, 33, 47, 0.22)';
-          ctx.lineWidth = 1.35;
-          softBody.constraints.forEach(function (constraint) {
-            if (!constraint.bodyA || !constraint.bodyB) return;
-            ctx.beginPath();
-            ctx.moveTo(constraint.bodyA.position.x, constraint.bodyA.position.y);
-            ctx.lineTo(constraint.bodyB.position.x, constraint.bodyB.position.y);
-            ctx.stroke();
-          });
-          ctx.globalAlpha = 1;
-
-          softBody.bodies.forEach(function (body) {
-            ctx.beginPath();
-            ctx.arc(body.position.x, body.position.y, body.circleRadius || 11, 0, Math.PI * 2);
-            ctx.fillStyle = 'rgba(255,255,255,0.22)';
-            ctx.fill();
-          });
-        }
-
-      }
-
-      function roundRect(context, x, y, rectWidth, rectHeight, radius) {
-        context.beginPath();
-        context.moveTo(x + radius, y);
-        context.lineTo(x + rectWidth - radius, y);
-        context.quadraticCurveTo(x + rectWidth, y, x + rectWidth, y + radius);
-        context.lineTo(x + rectWidth, y + rectHeight - radius);
-        context.quadraticCurveTo(x + rectWidth, y + rectHeight, x + rectWidth - radius, y + rectHeight);
-        context.lineTo(x + radius, y + rectHeight);
-        context.quadraticCurveTo(x, y + rectHeight, x, y + rectHeight - radius);
-        context.lineTo(x, y + radius);
-        context.quadraticCurveTo(x, y, x + radius, y);
-        context.closePath();
-      }
-
-      function pressSquishy() {
-        const startY = -42;
-        const targetY = height * 0.34;
-        const start = performance.now();
-        const hold = 360 + Number(sliders.rebound.value) * 130;
-
-        function animatePlate(now) {
-          const elapsed = now - start;
-          let y = startY;
-          if (elapsed < 360) {
-            y = startY + (targetY - startY) * easeOut(elapsed / 360);
-          } else if (elapsed < hold) {
-            y = targetY;
-          } else if (elapsed < hold + 620) {
-            y = targetY + (startY - targetY) * easeInOut((elapsed - hold) / 620);
-          } else {
-            y = startY;
-          }
-          Body.setPosition(pressPlate, { x: width / 2, y });
-          if (elapsed < hold + 620) SimKit.frame('#soft-body-canvas', animatePlate);
-        }
-
-        SimKit.frame('#soft-body-canvas', animatePlate);
-      }
-
-      function easeOut(t) {
-        return 1 - Math.pow(1 - Math.min(1, Math.max(0, t)), 3);
-      }
-
-      function easeInOut(t) {
-        t = Math.min(1, Math.max(0, t));
-        return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
-      }
-
-      Object.keys(sliders).forEach(function (key) {
-        sliders[key].addEventListener('input', function () {
-          updateSoftBodyPhysics(sliderPhysics());
-        });
-      });
-
-      document.querySelectorAll('[data-preset]').forEach(function (button) {
-        button.addEventListener('click', function () {
-          applyPreset(button.dataset.preset);
-        });
-      });
-
-      squeezeButton.addEventListener('click', function () {
-        pressSquishy();
-      });
-
-      window.addEventListener('resize', function () {
-        window.clearTimeout(window.sqResizeTimer);
-        window.sqResizeTimer = window.setTimeout(function () {
-          resizeCanvas();
-          makeWorld();
-          applyPreset(activePreset === presets.cloud ? 'cloud' : Object.keys(presets).find(function (key) {
-            return presets[key] === activePreset;
-          }));
-        }, 180);
-      });
-
-      resizeCanvas();
-      makeWorld();
-      SimKit.onScreen('#soft-body-canvas', function (on) { if (on) Runner.run(runner, engine); else Runner.stop(runner); });
-      const renderLoop = SimKit.loop(render, { el: SimKit.stage('#soft-body-canvas') });
-      applyPreset('cloud');
-
-      window.addEventListener('pagehide', function () {
-        Runner.stop(runner);
-        renderLoop.stop();
-      });
-    })();
-  </script>
+  <script src="../../assets/js/creation-app.js"></script>
+  <script src="../../assets/js/photo-lightbox.js"></script>
+  <script type="module" src="../../assets/js/lessons/squishy-lab.mjs"></script>
   <script src="../../assets/js/classroom-animations.js"></script>
   <script src="../../assets/js/lesson-layout.js"></script>
 <script src="../../assets/js/lesson-print-button.js"></script>
