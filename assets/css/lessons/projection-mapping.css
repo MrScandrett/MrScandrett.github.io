@@ -954,21 +954,9 @@ html body.pm-page .pm-app .pm-cuelist .pm-cue-pick {
 .pm-src-tools input[type="search"] {
   width: 100%;
 }
-.pm-src-filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.24rem;
-}
-html body.pm-page .pm-app .pm-src-filters button {
-  min-height: 24px;
-  padding: 0.1rem 0.42rem;
-  font-size: 0.69rem;
-  border-radius: 999px;
-}
-
 .pm-libgrid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--pm-columns, 2), minmax(0, 1fr));
   gap: 0.28rem;
 }
 html body.pm-page .pm-app .pm-libitem {
@@ -993,8 +981,7 @@ html body.pm-page .pm-app .pm-libitem {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.pm-libitem[hidden],
-.pm-libgroup[hidden] {
+#pm-tab-sources [hidden] {
   display: none !important;
 }
 
@@ -1333,18 +1320,6 @@ html body.pm-page .pm-app .pm-srcmenu footer button { border-bottom: 3px solid v
 }
 
 /* The library's shelves wear the same colours */
-.pm-libgroup > h4 {
-  padding: 0.25rem 0.5rem;
-  border-inline-start: 4px solid var(--grp);
-  border-radius: 3px;
-  background: color-mix(in srgb, var(--grp) 16%, transparent);
-  color: var(--pm-ink);
-  font-size: 0.64rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-html body.pm-page .pm-app .pm-libgroup .pm-libitem { border-bottom: 2px solid var(--grp); }
-
 /* Tutorial callouts stay on the operator's display. */
 #pm-tutorial { white-space: nowrap; flex: none; }
 .pm-learning :is(button, input, summary, select, canvas) { cursor: help; }
@@ -1564,3 +1539,108 @@ html body.pm-page .pm-app .pm-composition button {
 @media (pointer: coarse) {
   html body.pm-page .pm-app .pm-composition button { min-height: 42px; min-width: 42px; }
 }
+
+/* Media browser shares its dock with the input editor. */
+.pm-browser-head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--pm-surface-alt);
+  display: grid;
+  gap: .28rem;
+  padding-bottom: .35rem;
+}
+.pm-browser-row, .pm-browser-switch, .pm-target {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  gap: .28rem;
+  align-items: center;
+}
+.pm-browser-switch { grid-template-columns: 1fr 1.35fr; }
+.pm-target span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: .73rem;
+  color: var(--pm-muted);
+}
+html body.pm-page .pm-app #pm-tab-sources :is(.pm-browser-head, .pm-src-tools) :is(button,select,input) {
+  min-height: 28px;
+  padding: .15rem .35rem;
+  font-size: .72rem;
+}
+.pm-media-card {
+  min-width: 0;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--pm-elevated);
+  border: 1px solid var(--pm-border);
+  border-block-start: 2px solid var(--grp);
+}
+html body.pm-page .pm-app .pm-media-card .pm-libitem {
+  grid-template-columns: minmax(0,1fr);
+  width: 100%;
+  cursor: grab;
+  border-radius: 4px;
+  font-size: .73rem;
+  outline-offset: -3px;
+}
+html body.pm-page .pm-app .pm-media-card .pm-libitem[aria-pressed="true"] {
+  border-color: var(--pm-accent);
+  background: var(--pm-accent);
+  color: var(--pm-on-accent);
+}
+.pm-media-card > div { display: flex; align-items: center; }
+.pm-media-card small {
+  min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap; color: var(--pm-muted); padding-left: .28rem;
+}
+html body.pm-page .pm-app .pm-media-card > div button {
+  min-width: 26px;
+  min-height: 26px;
+  padding: 0;
+  font-size: .94rem;
+  border: none;
+  outline-offset: -3px;
+}
+.pm-media-drop { outline: 3px solid var(--pm-accent); outline-offset: -3px; }
+.pm-media-dialog {
+  background: var(--pm-surface);
+  border: 1px solid var(--pm-border);
+  border-radius: var(--pm-radius);
+  color: var(--pm-ink);
+  width: min(20rem, 85vw);
+  max-height: 80dvh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  margin: auto;
+}
+.pm-media-dialog[open], .pm-media-dialog form { display: grid; gap: .55rem; }
+.pm-media-dialog::backdrop { background: rgb(0 0 0 / .45); }
+.pm-media-dialog label { padding: .4rem; }
+@media (pointer: coarse) {
+  html body.pm-page .pm-app #pm-tab-sources :is(.pm-browser-head, .pm-src-tools) :is(button,select,input),
+  html body.pm-page .pm-app .pm-media-dialog button { min-height: 42px; }
+  html body.pm-page .pm-app .pm-media-card > div button { flex: 1; min-height: 40px; }
+  .pm-media-card small { display: none; }
+}
+
+.pm-cuelist li > .pm-cue-map:nth-child(n + 5) {
+  grid-row: 4;
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  gap: .3rem;
+}
+.pm-cue-map select { font-size: .74rem; }
+html body.pm-page .pm-app #pm-mask-toggle[aria-pressed="false"] {
+  border-color: var(--pm-warn);
+  background: color-mix(in srgb, var(--pm-warn) 18%, var(--pm-surface));
+}
+.pm-mask-rows { display: grid; gap: .15rem; }
+.pm-mask-rows label:not([hidden]) {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: .4rem; border-bottom: 1px solid var(--pm-border);
+}
+.pm-mask-rows input[type=number] { width: 6rem; }
+.pm-cue-map small { grid-column: 1 / -1; color: var(--pm-muted); }

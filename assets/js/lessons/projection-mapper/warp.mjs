@@ -330,6 +330,41 @@ export function cleanLayers(items) {
   }));
 }
 
+// A cue may change the mapping, never the surface identity or its lock.
+function cleanStyle(raw) {
+  const { input, blend, rgb, flipH, flipV } = cleanContent(raw);
+  return { input, blend, rgb, flipH, flipV };
+}
+
+function cleanMap(s, shape, W, H) {
+  const out = {};
+  if (shape === 'mask') {
+    const pts = Array.isArray(s?.points) ? s.points.slice(0, 64).map((p) => pt(p, W, H)) : [];
+    out.points = pts.length >= 3 ? pts : [[W * 0.4, H * 0.4], [W * 0.6, H * 0.4], [W * 0.6, H * 0.6], [W * 0.4, H * 0.6]];
+    out.feather = num(s?.feather, 0, 200, 0);
+    return out;
+  }
+  const nCorners = shape === 'triangle' ? 3 : 4;
+  const corners = Array.isArray(s?.corners) && s.corners.length === nCorners ? s.corners.map((p) => pt(p, W, H)) : null;
+  out.corners = corners || (shape === 'triangle'
+    ? [[W / 2, H * 0.25], [W * 0.7, H * 0.75], [W * 0.3, H * 0.75]]
+    : [[W * 0.25, H * 0.25], [W * 0.75, H * 0.25], [W * 0.75, H * 0.75], [W * 0.25, H * 0.75]]);
+  if (shape !== 'triangle') {
+    out.perspective = s?.perspective !== false;
+    out.smooth = !!s?.smooth;
+    out.meshOn = s?.meshOn === true;
+    out.precision = num(s?.precision, 1, MAX_PRECISION, 4);
+    const m = makeMesh(num(s?.mesh?.cols, 1, MAX_SUBDIV, 4), num(s?.mesh?.rows, 1, MAX_SUBDIV, 4));
+    if (Array.isArray(s?.mesh?.off) && s.mesh.off.length === m.off.length) m.off = s.mesh.off.map((v) => num(v, -W, W, 0));
+    out.mesh = m;
+    const f = s?.formula;
+    if (f && typeof f === 'object' && str(f.expr, 80).trim()) {
+      out.formula = { expr: str(f.expr, 80), axis: f.axis === 'y' ? 'y' : 'x', pin: ['start', 'end'].includes(f.pin) ? f.pin : 'all', amount: num(f.amount, -100, 100, 20) };
+    }
+  }
+  return out;
+}
+
 /* A show file is untrusted: rebuild it field by field. */
 export function sanitizeShow(raw) {
   if (!raw || typeof raw !== 'object' || raw.format !== 'stage-mapper') throw new Error('Not a Stage Mapper show file.');
@@ -346,42 +381,27 @@ export function sanitizeShow(raw) {
       soft: ['l', 'r', 't', 'b'].reduce((o, k) => ((o[k] = num(s?.soft?.[k], 0, 0.5, 0)), o), {}),
       ...(shape !== 'mask' && s?.layers?.length && Array.isArray(s.layers) ? { layers: cleanLayers(s.layers) } : {}),
     };
-    if (shape === 'mask') {
-      const pts = Array.isArray(s?.points) ? s.points.slice(0, 64).map((p) => pt(p, W, H)) : [];
-      out.points = pts.length >= 3 ? pts : [[W * 0.4, H * 0.4], [W * 0.6, H * 0.4], [W * 0.6, H * 0.6], [W * 0.4, H * 0.6]];
-      out.feather = num(s?.feather, 0, 200, 0);
-      return out;
-    }
-    const nCorners = shape === 'triangle' ? 3 : 4;
-    const corners = Array.isArray(s?.corners) && s.corners.length === nCorners ? s.corners.map((p) => pt(p, W, H)) : null;
-    out.corners = corners || (shape === 'triangle'
-      ? [[W / 2, H * 0.25], [W * 0.7, H * 0.75], [W * 0.3, H * 0.75]]
-      : [[W * 0.25, H * 0.25], [W * 0.75, H * 0.25], [W * 0.75, H * 0.75], [W * 0.25, H * 0.75]]);
-    if (shape !== 'triangle') {
-      out.perspective = s?.perspective !== false;
-      out.smooth = !!s?.smooth;
-      out.meshOn = s?.meshOn === true;
-      out.precision = num(s?.precision, 1, MAX_PRECISION, 4);
-      const m = makeMesh(num(s?.mesh?.cols, 1, MAX_SUBDIV, 4), num(s?.mesh?.rows, 1, MAX_SUBDIV, 4));
-      if (Array.isArray(s?.mesh?.off) && s.mesh.off.length === m.off.length) m.off = s.mesh.off.map((v) => num(v, -W, W, 0));
-      out.mesh = m;
-      const f = s?.formula;
-      if (f && typeof f === 'object' && str(f.expr, 80).trim()) {
-        out.formula = { expr: str(f.expr, 80), axis: f.axis === 'y' ? 'y' : 'x', pin: ['start', 'end'].includes(f.pin) ? f.pin : 'all', amount: num(f.amount, -100, 100, 20) };
-      }
-    }
-    return out;
+    if (s?.sharedMap) out.sharedMap = cleanMap(s.sharedMap, shape, W, H);
+    return Object.assign(out, cleanMap(s, shape, W, H));
   });
-  const ids = new Set(surfaces.map((s) => s.id));
+  const ids = new Map(surfaces.map(s => [s.id,s.shape]));
+  const hasMasks = surfaces.some(s => s.shape === 'mask');
   const cues = (Array.isArray(raw.cues) ? raw.cues : []).slice(0, 200).map((c, i) => ({
     id: str(c?.id, 40) || `q${i + 1}`,
     number: str(c?.number, 12, String(i + 1)),
     name: str(c?.name, 80, `Cue ${i + 1}`),
     fade: num(c?.fade, 0, 60, 2),
+    masks: ['on','off','keep'].includes(c?.masks) ? c.masks : i === 0 && !hasMasks ? 'off' : 'on',
+    maskTiming: ['fade','after','delay'].includes(c?.maskTiming) ? c.maskTiming : 'instant',
+    maskDelay: num(c?.maskDelay,0,300,0),
+    ...(c?.canvas ? {canvas:{w:num(c.canvas.w,1,W,W),h:num(c.canvas.h,1,H,H)}} : {}),
+    mapping: ['cut','morph','crossfade','black'].includes(c?.mapping) ? c.mapping : 'shared',
     hold: Number.isFinite(c?.hold) ? num(c.hold, 0, 3600, 0) : null,
     states: Object.fromEntries(Object.entries(c?.states && typeof c.states === 'object' ? c.states : {})
       .filter(([k]) => ids.has(k))
       .map(([k, v]) => [k, { source: str(v?.source, 40, 'black'), opacity: num(v?.opacity, 0, 1, 1), visible: v?.visible !== false,
+        ...(v?.style ? {style:cleanStyle(v.style)} : {}),
+        ...(v?.map && typeof v.map === 'object' ? {map:cleanMap(v.map,ids.get(k),W,H)} : {}),
         ...(Array.isArray(v?.layers) && v.layers.length ? { layers: cleanLayers(v.layers) } : {}) }])),
   }));
   return {
@@ -393,7 +413,7 @@ export function sanitizeShow(raw) {
       gamma: num(raw.rig?.gamma, 1, 3, 2.2),
       x: num(raw.rig?.x, -100, 100, 0), y: num(raw.rig?.y, -100, 100, 0)
     },
-    surfaces, cues,
+    surfaces, cues, masksOn:raw.masksOn !== false,
     params: raw.params && typeof raw.params === 'object' ? sanitizeParams(raw.params) : {},
   };
 }

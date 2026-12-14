@@ -36,6 +36,8 @@ const tips = {
   'pm-ambient': 'Simulate room light in the preview. Raise it to see which details may wash out under stage lights.',
   'pm-overlay': 'Drag inside a surface to move it. Drag a corner to pin it to the scenery. Use arrow keys for small adjustments.',
   'pm-input': 'Drag the crop box over the part of the picture you need. Its corners change the crop without moving the surface.',
+  'pm-mask-toggle': 'Press K to bypass every mask for a closed curtain. The next cue recalls its programmed mask mode.',
+  'pm-mask-manager': 'Toggle masks individually or by group. Record or update a cue to save the live changes.',
   'pm-src-search': 'Type part of a look’s name to narrow the library. Clear the search to see the entire category.',
   cues: 'Arrange the show in script order. Set a cue on standby to prepare it without changing the picture.',
   sources: 'Select a surface, choose a picture or animated look, then adjust its settings and crop in Input.',
@@ -95,6 +97,9 @@ function explain(el) {
   if (el.closest('#pm-surfaces')) return el.matches('input') ? 'Show or hide this surface. Check for an exposed layer behind it.' : 'Select this surface for editing. The top row sits in front of the others.';
   if (el.closest('.pm-menu-stage')) return 'Set output resolution and preview lighting. Match the projector first, then line up the scenery.';
   if (el.closest('.pm-menu-file')) return 'Save a backup, reopen a show or start a practice set. Save before replacing the current show.';
+  if (el.closest('.pm-media-card')) return el.closest('.pm-libitem') ? 'Drag a look onto the stage or a surface row. Click to use the placement selected beside the surface name.' : el.title;
+  if (el.id === 'pm-placement') return 'Replace swaps one picture. Add above or behind keeps the existing picture and shares the same corners.';
+  if (el.dataset.browser) return 'Browse shows the media library. Settings & crop edits the active picture.';
   if (el.matches('.pm-srcpick-btn,[data-src]')) return 'Assign a look to the selected surface. Check the crop and opacity before recording a cue.';
   if (el.closest('#pm-src-filters')) return 'Narrow the library to this family of looks. Choose All to browse every category.';
   if (d.mesh) return 'Set the number of mesh divisions. Start with a few, adding more only where the scenery bends.';

@@ -1,7 +1,7 @@
 // Produces a minified copy of the site in dist/ for GitHub Pages deploy.
 // Source files stay untouched and readable; only the dist/ copy is minified.
 import { cp, rm, mkdir, rename, readFile, writeFile, readdir, stat } from "node:fs/promises";
-import { spawnSync } from "node:child_process";
+import { spawn } from "node:child_process";
 import os from "node:os";
 import scoreAssets from "../lib/score-assets.cjs";
 import path from "node:path";
@@ -161,7 +161,9 @@ async function minifyCssFiles() {
   const cleancss = resolveCleanCssBin();
   let before = 0;
   let after = 0;
-  for (const file of cssFiles) {
+  // One cleancss process per file, several at a time: started one by one, the ~576 Node
+  // start-ups were most of build:dist's time.
+  async function minifyOne(file) {
     const originalSize = (await stat(file)).size;
     // --inline none: minify each file standalone, don't inline @import targets
     // (several stylesheets @import a huge shared file; inlining would duplicate it).
@@ -171,19 +173,32 @@ async function minifyCssFiles() {
     // invoking it from the repo root rewrote "./classroom-fonts.css" to
     // "dist/assets/css/classroom-fonts.css" — a path that 404s once deployed, and
     // that grew another prefix on every rebuild.
-    const run = spawnSync(cleancss, ["-O2", "--inline", "none", path.basename(file)], {
-      cwd: path.dirname(file),
-      encoding: "utf8",
-      maxBuffer: 1024 * 1024 * 64,
+    const run = await new Promise((resolve) => {
+      const child = spawn(cleancss, ["-O2", "--inline", "none", path.basename(file)], { cwd: path.dirname(file) });
+      const out = [];
+      const err = [];
+      child.stdout.on("data", (chunk) => out.push(chunk));
+      child.stderr.on("data", (chunk) => err.push(chunk));
+      child.on("error", (error) => resolve({ status: 1, stdout: "", stderr: error.message }));
+      child.on("close", (status) => resolve({
+        status,
+        stdout: Buffer.concat(out).toString("utf8"),
+        stderr: Buffer.concat(err).toString("utf8"),
+      }));
     });
     if (run.status !== 0) {
       console.warn(`  CSS minify skipped for ${path.relative(DIST, file)}: ${run.stderr || "unknown error"}`);
-      continue;
+      return;
     }
     await writeFile(file, run.stdout, "utf8");
     before += originalSize;
     after += run.stdout.length;
   }
+  let next = 0;
+  const workers = Math.max(1, os.cpus().length);
+  await Promise.all(Array.from({ length: workers }, async () => {
+    while (next < cssFiles.length) await minifyOne(cssFiles[next++]);
+  }));
   console.log(`CSS: ${cssFiles.length} files, ${(before / 1024).toFixed(0)}KB -> ${(after / 1024).toFixed(0)}KB`);
 }
 

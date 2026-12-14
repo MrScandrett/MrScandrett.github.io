@@ -100,9 +100,15 @@ jobs:
   # Every test that needs no hand-started server (tests/*.test.mjs). A red test blocks the
   # deploy. Browser tests in tests/browser/ drive heavy sims and are timing-sensitive on
   # shared runners; run them locally with `npm run test:browser`.
+  # Split by file into three shards (~5 minutes in one job).
   unit-tests:
+    name: unit-tests (${{ matrix.shard }}/3)
     if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     permissions:
       contents: read
 
@@ -119,8 +125,13 @@ jobs:
       - name: Install checks dependencies
         run: npm ci --workspaces=true --workspace=@steam/checks --include-workspace-root
 
+      # The same command as `npm test` (package.json stays the one list of test files), with
+      # --test-shard put first: node ignores it after the file list.
       - name: Run unit tests
-        run: npm test
+        run: |
+          cmd="$(node -p "require('./package.json').scripts.test")"
+          case "$cmd" in "node --test "*) ;; *) echo "npm test is no longer 'node --test …': update deploy.yml"; exit 1;; esac
+          eval "node --test --test-shard=${{ matrix.shard }}/3 ${cmd#node --test }"
 
   dist:
     if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'

@@ -102,7 +102,9 @@
     <label>Workspace <select id="pm-workspace"></select></label>
     <button type="button" data-side="left" aria-controls="pm-left">Left dock</button>
     <button type="button" data-side="right" aria-controls="pm-right">Right dock</button>
-    <span class="pm-dock-tip">Drag tabs between docks · Drag dividers to resize</span>
+    <button type="button" id="pm-mask-toggle" aria-pressed="true" aria-keyshortcuts="K" title="Toggle all masks until the next cue (K)">Masks on</button>
+    <button type="button" id="pm-mask-manager" aria-haspopup="dialog">Manage masks</button>
+    <span id="pm-next-mask" class="pm-dock-tip"></span>
     <button type="button" id="pm-layout-save">Save layout</button>
     <button type="button" id="pm-layout-reset">Reset workspace</button>
   </div>
@@ -152,17 +154,39 @@
       </section>
       <section id="pm-tab-sources" class="pm-tabpanel" role="tabpanel" aria-labelledby="pm-tab-btn-sources" hidden>
         <h3 id="pm-lib-h" class="pm-sr">Sources and Input</h3>
+        <div class="pm-browser-head">
+          <div class="pm-browser-switch">
+            <button type="button" data-browser="browse" aria-pressed="true" aria-controls="pm-browse">Browse</button>
+            <button type="button" data-browser="settings" aria-pressed="false" aria-controls="pm-source-settings">Settings &amp; crop</button>
+          </div>
+          <div class="pm-target"><span id="pm-media-target"></span>
+            <select id="pm-placement" aria-label="Place source on selected surface">
+              <option value="replace">Replace</option><option value="above">Add above</option><option value="behind">Add behind</option>
+            </select>
+          </div>
+        </div>
+        <div id="pm-source-settings" hidden>
         <details class="pm-input-fold" id="pm-input-fold" open>
           <summary class="pm-input-head"><span id="pm-input-label">Input</span><button type="button" class="pm-mini-btn" data-act="full-input-global" title="Reset crop to use the full source picture">Reset crop</button></summary>
           <div class="pm-input-box"><canvas id="pm-input" aria-label="Source picture. Drag the crop box to choose which part of the source this surface shows."></canvas></div>
         </details>
         <div id="pm-params" class="pm-params"></div>
-        <div class="pm-btns pm-media"><button type="button" data-act="image">＋ Picture</button><button type="button" data-act="video">＋ Video</button><button type="button" data-act="camera">＋ Camera</button></div>
-        <div class="pm-src-tools">
-          <input type="search" id="pm-src-search" placeholder="Filter looks…" aria-label="Filter sources">
-          <div id="pm-src-filters" class="pm-src-filters" role="group" aria-label="Source categories"></div>
         </div>
-        <div id="pm-library" class="pm-library"></div>
+        <div id="pm-browse">
+          <div class="pm-src-tools">
+            <div class="pm-browser-row">
+              <input type="search" id="pm-src-search" placeholder="Search looks, tags…" aria-label="Filter sources">
+              <select id="pm-thumb-size" aria-label="Thumbnail size"><option value="3">Small</option><option value="2" selected>Medium</option><option value="1">Large</option></select>
+            </div>
+            <div class="pm-browser-row">
+              <select id="pm-src-filters" aria-label="Source categories and collections"></select>
+              <button type="button" id="pm-import" aria-expanded="false" aria-controls="pm-imports">＋ Media</button>
+            </div>
+            <div id="pm-imports" class="pm-btns pm-media" hidden><button type="button" data-act="image">Picture</button><button type="button" data-act="video">Video</button><button type="button" data-act="camera">Camera</button></div>
+          </div>
+          <div id="pm-library" class="pm-library"></div>
+          <p id="pm-no-media" class="pm-mini" hidden>No matching sources. Try another category or clear the search.</p>
+        </div>
       </section>
     </aside>
   </div>
@@ -195,9 +219,15 @@
 </section>
 
 <section class="te-card pm-card" id="pm-holiday">
+  <h3>Open on a curtain, then reveal the set</h3>
+  <p>In <b>Cues</b>, set the opening cue to <b>Masks off</b>. This also bypasses masks added later. Set the reveal cue to <b>Masks on</b> and use its mapping button to choose individual masks or whole groups. Choose <b>After fade</b> or a delay if the curtain needs time to travel. <b>K</b> toggles all masks live. The next cue recalls its saved setting unless set to <b>Keep masks</b>.</p>
+  <p><b>Record</b> saves the current mapping. Use <b>Size &amp; position</b> and <b>Warping &amp; Mesh</b> in Inspector to change the projected area, then record another cue. The projector resolution stays fixed. In the cue’s mapping menu, set canvas width and height to resize the unlocked mappings around the center of the output. Cut changes the shape immediately. Morph moves the mesh over the fade time. Crossfade dissolves between the two shapes. Via black fades out before the new shape appears. For an existing shared cue, click <b>Shared</b> and choose a transition to capture the current geometry. <b>Update</b> replaces a cue’s look and independent mapping. Locked surfaces keep their physical alignment. Group masks by giving them the same Group name in Inspector.</p>
   <h3>Arrange and protect the set</h3>
   <p>In Surfaces, drag a row above or below another, or use the arrows. The top layer is closest to the audience. Use <b>Select +</b> on a touchscreen, Ctrl/⌘-click individual rows, or Shift-click a range. <b>Group</b> links movement and visibility. Choose <b>All</b> beside a group to select its members for reordering. If a mask sits between members, the group heading repeats to show the true stacking order.</p>
   <p>Once the corners fit, close the padlock. Locked surfaces stay put during group moves. You can still change their picture, crop, brightness and cues. <b>Edit</b> opens the Inspector for the active row.</p>
+  <h3>Build a media collection</h3>
+  <p>Open <b>Sources → Browse</b>. Hover or focus a thumbnail to preview it. Use ☆ for favorites or the … menu to create a collection for an act. Search by name, category or a tag like <i>animated</i>, <i>circle</i> or <i>video</i>. Use <b>＋ Media</b> to import several pictures into a named collection. Imports wait in Browse until you place them. Collections and recent choices stay in this browser. Save your show to keep imported pictures.</p>
+  <p>Drag a thumbnail onto a flat or its Surfaces row. Choose <b>Replace</b> to swap the active picture, or add a layer above or behind it. On a touchscreen, select a surface, set the placement beside its name and tap the thumbnail. Open <b>Settings &amp; crop</b> to fine-tune it.</p>
   <h3>One surface, several pictures</h3>
   <p>In <b>Mapping</b>, pick a flat and open <b>Inspector</b>. Choose a sky, then <b>＋ Layer above</b> and a lettering source. Set the lettering background to black and blend it with <b>Screen</b>. Drag a corner of the flat. Both pictures follow the same corner.</p>
   <p>The top row in <b>Content</b> is in front. Select a row to edit its source, crop, color or opacity. Use the dot to hide it and the arrows to change the order. <b>Record</b> or update a cue before pressing GO to keep this look in the show.</p>

@@ -36,6 +36,7 @@ export function installCompositions({ box, list, surfaceById, sel, sources, sour
     active.set(s, at);
     refresh(s);
     status(sourceLabel(id) + ' added inside ' + s.name + '. All layers follow the same mapping.');
+    return true;
   }
   function save(s) {
     const layers = snapshot(s), media = [];

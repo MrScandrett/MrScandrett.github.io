@@ -1,3 +1,5 @@
+import { captureMap, recallMap, scaleMap, morphMap, installCueMapping } from './cue-mapping.mjs';
+import { installMediaBrowser } from './media-browser.mjs';
 import { installCompositions, contents, content, layerKey } from './compositions.mjs';
 import { outputSlice, followPlan } from './outputs.mjs';
 /* Stage Mapper: a projection-mapping desk for school theatre.
@@ -164,6 +166,7 @@ function start(root) {
       touch(s); xfs.delete(s.id); changed(true);
     }
   });
+  const mapping = installCueMapping({root,show:() => show,standby:() => show.cues[standby],remember,changed,status});
   const W = () => show.output.w, H = () => show.output.h;
 
   /* ── Load what this browser saved ───────────────────────────── */
@@ -185,7 +188,7 @@ function start(root) {
   applyCredit();
 
   /* ── History ─────────────────────────────────────────────────── */
-  const snap = () => JSON.stringify({ surfaces: show.surfaces, cues: show.cues, rig: show.rig, output: show.output });
+  const snap = () => JSON.stringify({ masksOn:show.masksOn, surfaces: show.surfaces, cues: show.cues, rig: show.rig, output: show.output });
   function remember() {
     undo.push(snap());
     if (undo.length > 80) undo.shift();
@@ -198,6 +201,7 @@ function start(root) {
     to.push(snap());
     const d = JSON.parse(s);
     xfs.clear();
+    mapping.reset(); show.masksOn = d.masksOn;
     show.surfaces = d.surfaces; show.cues = d.cues; show.rig = d.rig; syncRig();
     if (d.output && (d.output.w !== W() || d.output.h !== H())) { show.output = d.output; syncRes(); drawBackdrop(); fit(); }
     show.surfaces.forEach(touch);
@@ -331,11 +335,12 @@ function start(root) {
     }
   }
 
-  let lastTick = -1, lastThumbs = 0;
+  let lastTick = -1;
   function tick() {
     const now = clock();
     if (now - lastTick < 0.008) return now;
     lastTick = now;
+    mapping.tick(now);
     if (pending && pausedAt === null) {
       if (standby !== liveCue + 1 || show.cues[liveCue] !== pending.cue || show.cues[standby] !== pending.next || blackout) cancelFollow();
       else if (now >= pending.due) go();
@@ -368,9 +373,10 @@ function start(root) {
       if (src) updateSource(src, now);
     }
     if (activeSource) used.add(activeSource);
-    const thumbs = now - lastThumbs > 0.5 && !els.library.closest('[hidden]');
-    if (thumbs) lastThumbs = now;
-    for (const src of sources.values()) if (used.has(src.id) || (thumbs && thumbVisible(src))) updateSource(src, now);
+    for (const id of used) {
+      const src = sourceOf(id);
+      if (src) updateSource(src, now);
+    }
     return now;
   }
 
@@ -387,14 +393,18 @@ function start(root) {
     for (const s of show.surfaces) {
       const rev = revs.get(s.id) || 0;
       if (s.shape === 'mask') {
-        if (s.visible && s.opacity > 0) items.push({ key:s.id, rev, build:() => tessellate(s), mask:true,
-          ellipse:false, blend:s.blend, opacity:s.opacity, rgb:s.rgb, soft:s.soft });
+        const opacity = mapping.opacity(s,now);
+        const mask = mapping.maskShape(s,now);
+        if (opacity > 0) items.push({ key:s.id, rev:mask === s ? rev : now + ':mask', build:() => tessellate(mask), mask:true,
+          ellipse:false, blend:s.blend, opacity, rgb:s.rgb, soft:s.soft });
         continue;
       }
       const stack = testAll ? [s] : contents(s);
       const xf = testAll ? null : xfs.get(s.id);
       const k = xf ? fadeProgress(now - xf.start, xf.dur) : 1;
       const previous = k < 1 ? xf.previous : [];
+      const transition = k < 1 && xf.fromMap && !s.geometryLocked ? xf.mapping : null;
+      const moving = transition === 'morph' ? morphMap(xf.fromMap,s,k) : s;
       // Each content slot borrows the parent's physical mapping. Only its UV
       // crop, color, opacity and blending differ. Never copy the mesh into a cue.
       function push(item, i, opacity, outgoing = false) {
@@ -403,10 +413,12 @@ function start(root) {
         if (!src || !sourceReady(src)) return;
         const rot = item.input?.rot ? sourceAspect(item.source) : 1;
         const key = layerKey(s,i);
+        const shape = outgoing && (transition === 'crossfade' || transition === 'black')
+          ? { ...s, ...xf.fromMap } : moving;
         items.push({
           key: outgoing ? 'out:' + key : key,
-          rev: [rev, rot.toFixed(3), testAll, outgoing ? xf.start : ''].join(':'),
-          build: () => tessellate(item === s ? s : { ...s, ...item }, rot),
+          rev: [rev, rot.toFixed(3), testAll, moving !== s ? now : '', outgoing ? xf.start : ''].join(':'),
+          build: () => tessellate(item === s ? shape : { ...shape, ...item }, rot),
           rgb:item.rgb, soft:s.soft, ellipse:s.shape === 'circle', mask:false, blend:item.blend,
           el:src.el, srcRev:src.rev, live:src.el.tagName === 'VIDEO', opacity
         });
@@ -415,7 +427,13 @@ function start(root) {
         const item = stack[i], from = previous[i];
         const op = testAll ? 1 : s.visible && item?.visible ? item.opacity : 0;
         const old = from?.visible ? from.opacity : 0;
-        if (from && item && from.source === item.source && !from.params && !item.params) {
+        if (transition === 'black') {
+          if (from && k < .5) push(from,i,old * (1 - 2*k),true);
+          if (item && k > .5) push(item,i,op * (2*k - 1));
+        } else if (transition === 'crossfade') {
+          if (from) push(from,i,old*(1-k),true);
+          if (item) push(item,i,op*k);
+        } else if (from && item && from.source === item.source && !from.params && !item.params) {
           push(item, i, old + (op - old) * k);
         } else {
           const to = op * k;
@@ -425,7 +443,7 @@ function start(root) {
       }
     }
     // A mask being traced already keeps light off, so it can be traced by watching the real prop.
-    if (trace && trace.pts.length >= 3) {
+    if (show.masksOn !== false && trace && trace.pts.length >= 3) {
       const pts = trace.pts.map((p) => [...p]);
       items.push({ key: '__trace', rev: trace.rev, build: () => tessellate({ shape: 'mask', points: pts }), rgb: [1, 1, 1], soft: { l: 0, r: 0, t: 0, b: 0 }, ellipse: false, mask: true, blend: 'over', opacity: 1 });
     }
@@ -530,7 +548,7 @@ function start(root) {
   const toPx = (k) => els.overlay.width / W() * k;   // output px → overlay px
   const cssToOut = () => W() / els.overlay.getBoundingClientRect().width;
   function handlesFor(s) {
-    if (!s || s.geometryLocked) return [];
+    if (!s || s.geometryLocked || (s.shape === 'mask' && !mapping.outlines())) return [];
     const list = [];
     if (s.shape === 'mask') s.points.forEach((p, i) => list.push({ kind: 'point', i, p }));
     else {
@@ -554,10 +572,13 @@ function start(root) {
     ctx.scale(k, k);
     const lw = (px) => (px * d) / k;
     for (const s of show.surfaces) {
-      const ring = outline(s);
+      if (s.shape === 'mask' && !mapping.outlines()) continue;
+      const xf = xfs.get(s.id);
+      const ring = outline(xf?.mapping === 'morph' && xf.fromMap && !s.geometryLocked
+        ? morphMap(xf.fromMap,s,fadeProgress(clock()-xf.start,xf.dur)) : s);
       ctx.beginPath(); ring.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath();
       const isSel = layers.picked(s);
-      if (s.shape === 'mask') { ctx.fillStyle = overlayTheme.dangerDim; ctx.fill(); ctx.setLineDash([lw(6), lw(4)]); }
+      if (s.shape === 'mask') { if (mapping.opacity(s,clock()) > 0) { ctx.fillStyle = overlayTheme.dangerDim; ctx.fill(); } ctx.setLineDash([lw(6), lw(4)]); }
       const inSelGroup = !isSel && groupName(s) && groupName(s) === groupName(sel());
       if (inSelGroup && s.shape !== 'mask') ctx.setLineDash([lw(8), lw(4)]);
       ctx.strokeStyle = s.shape === 'mask' ? overlayTheme.danger : isSel || inSelGroup ? overlayTheme.accent : overlayTheme.accentDim;
@@ -646,7 +667,7 @@ function start(root) {
     show.surfaces.push(s);
     selected = s.id; handle = null; touch(s);
     changed(true);
-    status(`${s.name} added (${pts.length} points) on top of everything, so no light lands on that prop. Rename it after the prop and drag points to refine. Trace a finger-width outside the edge, or raise Soft edge so the light fades out around the prop instead of stopping at a hard line.`);
+    status(`${s.name} added (${pts.length} points). ${show.masksOn ? "Masks enabled." : "Masks bypassed."} Rename it after the prop and drag points to refine. Trace a finger-width outside the edge, or raise Soft edge so the light fades out around the prop instead of stopping at a hard line.`);
   }
   function traceAdd(x, y) {
     const last = trace.pts[trace.pts.length - 1];
@@ -700,7 +721,7 @@ function start(root) {
     let s = sel();
     let h = s && hitHandle(s, x, y);
     if (!h) {
-      const hitSurface = [...show.surfaces].reverse().find((q) => pointInPolygon(outline(q), x, y));
+      const hitSurface = [...show.surfaces].reverse().find((q) => (q.shape !== 'mask' || mapping.outlines()) && pointInPolygon(outline(q), x, y));
       if (hitSurface) {
         if (e.shiftKey || e.ctrlKey || e.metaKey) { layers.pick(hitSurface, e); return; }
         if (!layers.picked(hitSurface)) layers.pick(hitSurface, e);
@@ -1103,6 +1124,7 @@ function start(root) {
     switch (b.dataset.do) {
       case 'edit-input':
         selectPanel('sources');
+        media.view('settings');
         if (els.inputFold) els.inputFold.open = true;
         fit();
         els.input.scrollIntoView({ block: 'nearest' });
@@ -1135,7 +1157,6 @@ function start(root) {
   });
 
   /* ── Right panel tabs + source filtering ────────────────────── */
-  let srcCategory = 'all', srcQuery = '';
 
   function closeSourceMenu(refocus = true) {
     if (!srcMenu) return;
@@ -1301,11 +1322,12 @@ function start(root) {
     if (layer) {
       const target = sel();
       if (!target || target.shape === 'mask') return;
-      compositions.insert(target, id, layer === 'above');
+      if (compositions.insert(target, id, layer === 'above')) media.note(id);
       els.inspector.querySelector('.pm-srcpick-btn')?.focus({ preventScroll: true });
       return;
     }
     if (input.value !== id) {
+      media.note(id);
       input.value = id;
       input.dispatchEvent(new Event('input', { bubbles: true }));
       input.dispatchEvent(new Event('change', { bubbles: true }));
@@ -1324,113 +1346,35 @@ function start(root) {
   const selectPanel = installWorkspace(root, fit, status);
 
   /* ── Library + source settings ──────────────────────────────── */
-  const visibleThumbs = new Set();
-  const thumbObserver = typeof IntersectionObserver === 'function' ? new IntersectionObserver(entries => {
-    for (const { target, isIntersecting } of entries) {
-      if (isIntersecting) visibleThumbs.add(target);
-      else visibleThumbs.delete(target);
-    }
-  }) : null;
-  const thumbVisible = src => src.thumb && (!thumbObserver || visibleThumbs.has(src.thumb));
-  function renderLibrary() {
-    thumbObserver?.disconnect();
-    visibleThumbs.clear();
-    const groups = {};
-    for (const src of sources.values()) {
-      const g = src.media ? 'Your media' : KINDS[src.kind]?.group || 'Other';
-      (groups[g] ||= []).push(src);
-    }
-    const groupNames = Object.keys(groups);
-    if (srcCategory !== 'all' && !groups[srcCategory]) srcCategory = 'all';
-    if (els.srcFilters) {
-      els.srcFilters.innerHTML = '';
-      for (const [val, label] of [['all', 'All'], ...groupNames.map((g) => [g, shortGroup(g)])]) {
-        const chip = document.createElement('button');
-        chip.type = 'button';
-        chip.textContent = label;
-        chip.setAttribute('aria-pressed', String(srcCategory === val));
-        chip.addEventListener('click', () => {
-          srcCategory = val;
-          els.srcFilters.querySelectorAll('button').forEach((c) => c.setAttribute('aria-pressed', String(c === chip)));
-          filterLibrary();
-        });
-        els.srcFilters.append(chip);
+  const media = installMediaBrowser({
+    root, els, sources, surfaces: () => show.surfaces, sel, groupOf, groupColor, outPoint, status, fit,
+    place(target, id, mode) {
+      if (pausedAt !== null || !sources.has(id)) return;
+      if (!target || !show.surfaces.includes(target) || target.shape === 'mask') {
+        status('Select a picture surface or add a quad first.');
+        return;
       }
-    }
-    els.library.innerHTML = '';
-    for (const [name, list] of Object.entries(groups)) {
-      const sec = document.createElement('div');
-      sec.className = 'pm-libgroup';
-      sec.dataset.group = name;
-      sec.style.setProperty('--grp', groupColor(name));
-      sec.innerHTML = `<h4>${escapeHtml(name)}</h4>`;
-      const grid = document.createElement('div');
-      grid.className = 'pm-libgrid';
-      for (const src of list) {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'pm-libitem';
-        b.dataset.src = src.id;
-        b.dataset.label = src.label.toLowerCase();
-        b.title = `Put “${src.label}” on the selected surface`;
-        const thumb = document.createElement('canvas');
-        thumb.width = 96; thumb.height = 54;
-        thumb.setAttribute('aria-hidden', 'true');
-        src.thumb = thumb;
-        thumbObserver?.observe(thumb);
-        b.append(thumb);
-        b.insertAdjacentHTML('beforeend', `<span>${escapeHtml(src.label)}</span>`);
-        grid.append(b);
+      if (target !== sel()) {
+        selected = target.id;
+        handle = null;
+        layers.clear();
+        renderSurfaceList(); renderInspector(); renderParams();
       }
-      sec.append(grid);
-      els.library.append(sec);
+      if (mode === 'replace') {
+        if (content(target).source !== id) {
+          remember();
+          compositions.assign(target, id);
+          xfs.delete(target.id);
+          touch(target);
+          changed(true);
+        }
+        status(sourceLabel(id) + ' on ' + target.name + '. Use Settings & crop to adjust it.');
+      } else if (!compositions.insert(target, id, mode === 'above')) return;
+      activeSource = id;
+      media.note(id);
     }
-    filterLibrary();
-    markLibrary();
-  }
-  function filterLibrary() {
-    const q = srcQuery.trim().toLowerCase();
-    els.library.querySelectorAll('.pm-libgroup').forEach((sec) => {
-      const catMatch = srcCategory === 'all' || sec.dataset.group === srcCategory;
-      let any = false;
-      sec.querySelectorAll('.pm-libitem').forEach((b) => {
-        const showItem = catMatch && (!q || b.dataset.label.includes(q));
-        b.hidden = !showItem;
-        if (showItem) any = true;
-      });
-      sec.hidden = !any;
-    });
-  }
-  els.srcSearch?.addEventListener('input', () => { srcQuery = els.srcSearch.value; filterLibrary(); });
-  function markLibrary() {
-    const s = sel();
-    const cur = s && s.shape !== 'mask' ? content(s).source : activeSource;
-    els.library.querySelectorAll('.pm-libitem').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.src === cur)));
-  }
-  function drawThumbs() {
-    if (els.library.closest('[hidden]')) return;
-    for (const src of sources.values()) {
-      if (!thumbVisible(src) || !sourceReady(src)) continue;
-      const ctx = src.thumb.getContext('2d');
-      const [sw, sh] = sourceSize(src);
-      const k = KINDS[src.kind]?.square ? Math.min(96 / sw, 54 / sh) : Math.max(96 / sw, 54 / sh);
-      ctx.fillStyle = '#000'; ctx.fillRect(0, 0, 96, 54);
-      try { ctx.drawImage(src.el, (96 - sw * k) / 2, (54 - sh * k) / 2, sw * k, sh * k); } catch { /* not ready */ }
-    }
-  }
-  els.library.addEventListener('click', (e) => {
-    const b = e.target.closest('.pm-libitem');
-    if (!b) return;
-    const id = b.dataset.src;
-    activeSource = id;
-    const s = sel();
-    if (s && s.shape !== 'mask') {
-      remember();
-      compositions.assign(s, id); xfs.delete(s.id);
-      changed(true);
-    } else renderParams();
-    markLibrary();
   });
+  const { renderLibrary, markLibrary, drawThumbs } = media;
 
   function renderParams() {
     markLibrary();
@@ -1511,11 +1455,8 @@ function start(root) {
 
   function addSource(src) {
     sources.set(src.id, src);
-    renderLibrary();
-    const s = sel();
-    if (s && s.shape !== 'mask') { remember(); compositions.assign(s, src.id); xfs.delete(s.id); }
-    activeSource = src.id;
-    changed(true);
+    media.revealImports([src.id]);
+    changed();
   }
   function removeSource(id) {
     const src = sources.get(id);
@@ -1526,21 +1467,39 @@ function start(root) {
     renderLibrary(); changed(true);
   }
 
-  async function addImageFile(file, id = uid('img')) {
-    if (!file.type.startsWith('image/')) { status('That file isn’t a picture.'); return; }
-    const url = await readDataUrl(file);
-    addImage(url, file.name, id);
-  }
-  function addImage(dataUrl, name, id, quiet = false) {
+  function addImage(dataUrl, name, id) {
     const img = new Image();
     const src = createMediaSource(id, 'image', img, shortName(name));
-    src.dataUrl = dataUrl.length < 8e6 ? dataUrl : null;
+    src.dataUrl = dataUrl.length < 8e6 && /^data:image\/(png|jpeg|gif|webp);base64,/.test(dataUrl) ? dataUrl : null;
     src.name = name;
     img.onload = () => { src.rev++; };
     img.src = dataUrl;
-    // Restoring a media asset must not assign it to the selected layer.
-    if (quiet) { sources.set(id, src); renderLibrary(); } else addSource(src);
-    if (!quiet) status(`Added picture “${shortName(name)}”.${src.dataUrl ? '' : ' It’s too big to save inside the show file; add it again after reopening.'}`);
+    sources.set(id, src);
+    return src;
+  }
+  async function importPictures(input) {
+    const files = [...input.files];
+    input.value = '';
+    if (!files.length) return;
+    const folder = files.length > 1 ? window.prompt('Collection for these pictures (optional)', '')?.trim().slice(0,48) : '';
+    const imported = [];
+    for (const file of files) {
+      if (!file.type.startsWith('image/')) continue;
+      try {
+        const url = await readDataUrl(file);
+        const src = addImage(url, file.name, uid('img'));
+        try { await src.el.decode?.(); }
+        catch { sources.delete(src.id); continue; }
+        imported.push(src);
+      } catch { /* Report unreadable files alongside unsupported types below. */ }
+    }
+    if (!imported.length) { status('No readable pictures. Choose PNG, JPEG, GIF or WebP.'); return; }
+    media.revealImports(imported.map(src => src.id), folder);
+    changed();
+    const skipped = files.length - imported.length;
+    status('Added ' + imported.length + ' to Browse. Select a thumbnail to place it.'
+      + (skipped ? ' Skipped ' + skipped + ' unreadable or unsupported files.' : '')
+      + (imported.some(src => !src.dataUrl) ? ' Large pictures and formats other than PNG, JPEG, GIF and WebP last for this session only.' : ''));
   }
   function addVideoFile(file) {
     if (!file.type.startsWith('video/')) { status('That file isn’t a video.'); return; }
@@ -1566,10 +1525,18 @@ function start(root) {
   }
 
   /* ── Cues ────────────────────────────────────────────────────── */
-  function captureLook() {
+  function recordSettings() {
+    const curtain = !show.cues.length && !show.surfaces.some(s => s.shape === 'mask');
+    return { masks:curtain || show.masksOn === false ? 'off' : 'on', maskTiming:'instant', maskDelay:0, mapping:'cut', states:captureLook() };
+  }
+  function captureLook(independent = true) {
     const states = {};
     for (const s of show.surfaces) states[s.id] = {
       source:s.source, opacity:s.opacity, visible:s.visible,
+      ...(independent ? {map:captureMap(s)} : {}),
+      ...(s.shape !== 'mask' && !s.layers ? {style:structuredClone({
+        input:s.input, blend:s.blend, rgb:s.rgb, flipH:s.flipH, flipV:s.flipV
+      })} : {}),
       ...(s.layers ? { layers:structuredClone(s.layers) } : {})
     };
     return states;
@@ -1583,10 +1550,21 @@ function start(root) {
     cancelFollow();
     const cue = show.cues[index];
     if (!cue) { status('No cue on standby.'); return; }
+    endDrag();
     const now = clock();
+    mapping.recall(cue,now);
+    handle = null;
     for (const s of show.surfaces) {
       const st = cue.states[s.id];
       if (!st) continue; // a cue only changes the surfaces it recorded (tracking)
+      const fromMap = !s.geometryLocked && (st.map || s.sharedMap) ? captureMap(s) : null;
+      if (s.shape === 'mask' && cue.masks === 'keep') continue;
+      recallMap(s,cue.mapping === 'shared' ? null : st.map);
+      if (s.shape === 'mask') {
+        s.visible = st.visible; s.opacity = st.opacity;
+        touch(s);
+        continue;
+      }
       const previous = s.layers && s.visible ? s.layers : contents(s).map(item => ({
         source:item.source, opacity:item.opacity, visible:s.visible && item.visible,
         input:item.input, rgb:item.rgb, blend:item.blend, flipH:item.flipH, flipV:item.flipV, params:item.params
@@ -1598,8 +1576,9 @@ function start(root) {
         const a = old.visible ? old.opacity : 0, b = s.visible ? s.opacity : 0;
         previous[0] = { ...(k < .5 ? old : previous[0]), visible:true, opacity:a + (b-a)*k };
       }
-      if (cue.fade && s.shape !== 'mask') xfs.set(s.id, { previous, start:now, dur:cue.fade });
+      if (cue.fade && s.shape !== 'mask') xfs.set(s.id, { previous, fromMap, mapping:cue.mapping, start:now, dur:cue.fade });
       else xfs.delete(s.id);
+      if (st.style) Object.assign(s,structuredClone(st.style));
       s.source = st.source; s.opacity = st.opacity; s.visible = st.visible;
       if (st.layers && s.shape !== 'mask') s.layers = structuredClone(st.layers);
       else delete s.layers;
@@ -1631,6 +1610,7 @@ function start(root) {
   }
 
   function renderCues() {
+    mapping.sync();
     const list = els.cues;
     list.innerHTML = '';
     if (els.cueCount) els.cueCount.textContent = String(show.cues.length);
@@ -1651,7 +1631,10 @@ function start(root) {
         <label class="pm-cue-hold">Hold <input type="number" min="0" max="3600" step="0.1" placeholder="Manual" aria-label="Hold seconds after fade, blank for manual GO" value="${c.hold ?? ''}"> s after fade</label>`;
       li.querySelector('.pm-cue-pick').addEventListener('click', () => { cancelFollow(); standby = i; renderCues(); });
       li.querySelector('.pm-cue-go').addEventListener('click', () => go(i));
-      li.querySelector('.pm-cue-update').addEventListener('click', () => { remember(); c.states = captureLook(); status(`Updated Q${c.number} with the current look.`); changed(); });
+      li.querySelector('.pm-cue-update').addEventListener('click', () => { remember(); c.states = captureLook(c.mapping !== 'shared');
+        if (c.masks !== 'keep') c.masks = show.masksOn === false ? 'off' : 'on';
+        if (liveCue !== i) delete c.canvas;
+        renderCues(); status(`Updated Q${c.number} with the current look.`); changed(); });
       li.querySelector('.pm-cue-up').addEventListener('click', () => moveCue(i, -1));
       li.querySelector('.pm-cue-down').addEventListener('click', () => moveCue(i, 1));
       li.querySelector('.pm-cue-del').addEventListener('click', () => {
@@ -1671,6 +1654,7 @@ function start(root) {
       edit('.pm-cue-num', 'number', (v) => v.trim().slice(0, 12) || String(i + 1));
       edit('.pm-cue-name', 'name', (v) => v.slice(0, 80));
       edit('.pm-cue-fade input', 'fade', (v) => Math.max(0, Math.min(60, +v || 0)));
+      mapping.row(li,c);
       list.append(li);
     });
     const sb = show.cues[standby];
@@ -1848,15 +1832,15 @@ function start(root) {
       case 'snap': snapOn = !snapOn; root.querySelector('[data-act="snap"]').setAttribute('aria-pressed', String(snapOn)); status(snapOn ? 'Snap on: corners pull onto other surfaces’ corners and the output edges. Hold Alt while dragging to turn it off for one move.' : 'Snap off.'); break;
       case 'new':
         if (!confirm('Start an empty show? (Undo can bring the surfaces back.)')) break;
-        remember(); show.surfaces = []; show.cues = []; selected = null; liveCue = -1; standby = 0; xfs.clear(); changed(true); break;
+        remember(); mapping.reset(); show.masksOn = true; show.surfaces = []; show.cues = []; selected = null; liveCue = -1; standby = 0; xfs.clear(); changed(true); break;
       case 'demo':
-        remember(); { const d = demoShow(); show.surfaces = d.surfaces; show.cues = d.cues; show.output = d.output; show.surfaces.forEach(touch); selected = show.surfaces[0].id; liveCue = -1; standby = 0; xfs.clear(); go(1); }
+        remember(); { const d = demoShow(); mapping.reset(); show.masksOn = d.masksOn; show.surfaces = d.surfaces; show.cues = d.cues; show.output = d.output; show.surfaces.forEach(touch); selected = show.surfaces[0].id; liveCue = -1; standby = 0; xfs.clear(); go(1); }
         syncRes(); drawBackdrop(); fit(); changed(true); break;
       case 'record': {
         remember();
         const last = show.cues[show.cues.length - 1];
         const num = last ? String((parseFloat(last.number) || show.cues.length) + 1) : '1';
-        show.cues.push({ id: uid('q'), number: num, name: `Look ${num}`, fade: 2, states: captureLook() });
+        show.cues.push({ id: uid('q'), number: num, name: `Look ${num}`, fade: 2, ...recordSettings() });
         liveCue = show.cues.length - 1; standby = Math.min(liveCue + 1, show.cues.length - 1);
         if (standby === liveCue) standby = liveCue + 1;
         status(`Recorded Q${num}. Rename it after the moment in the script.`);
@@ -1877,7 +1861,7 @@ function start(root) {
       if (show.surfaces.length && !confirm(`Load “${p.label}”? It replaces the surfaces and cues on stage. (Undo brings them back.)`)) return;
       remember();
       const d = sanitizeShow(p.make());
-      show.surfaces = d.surfaces; show.cues = d.cues; show.output = d.output; show.title = d.title; show.params = d.params;
+      mapping.reset(); show.masksOn = d.masksOn; show.surfaces = d.surfaces; show.cues = d.cues; show.output = d.output; show.title = d.title; show.params = d.params;
       for (const src of sources.values()) {
         if (src.media) continue;
         for (const q of KINDS[src.kind]?.params || []) src.params[q.key] = q.def;
@@ -1904,7 +1888,7 @@ function start(root) {
     status(blackout ? 'Blackout: the projector is sending black.' : 'Blackout off.');
   }
 
-  $('#pm-file-image').addEventListener('change', (e) => { [...e.target.files].forEach((f) => addImageFile(f)); e.target.value = ''; });
+  $('#pm-file-image').addEventListener('change', e => importPictures(e.target));
   $('#pm-file-video').addEventListener('change', (e) => { const f = e.target.files[0]; if (f) addVideoFile(f); e.target.value = ''; });
   $('#pm-file-photo').addEventListener('change', (e) => {
     const f = e.target.files[0];
@@ -1933,7 +1917,7 @@ function start(root) {
   function adoptShow(raw, message) {
     const next = sanitizeShow(raw);
     remember();
-    show = next;
+    mapping.reset(); show = next;
     aligning = false;
     $('#pm-align').setAttribute('aria-pressed','false');
     if (raw.credit) { credit = sanitizeCredit(raw.credit); applyCredit(); }
@@ -1948,7 +1932,8 @@ function start(root) {
   }
   function addStoredImage(m) {
     if (typeof m?.data === 'string' && /^data:image\/(png|jpeg|gif|webp);base64,[A-Za-z0-9+/=]+$/.test(m.data) && m.data.length < 9e6 && /^img-[\w-]{1,30}$/.test(m.id) && !sources.has(m.id)) {
-      addImage(m.data, String(m.name || 'picture').slice(0, 80), m.id, true);
+      addImage(m.data, String(m.name || 'picture').slice(0, 80), m.id);
+      renderLibrary();
     }
   }
 
@@ -1978,7 +1963,7 @@ function start(root) {
   }
 
   function serialize(withMedia) {
-    const out = { format: 'stage-mapper', version: 1, title: show.title, output: show.output, rig: show.rig, surfaces: show.surfaces, cues: show.cues, params: show.params, credit };
+    const out = { format: 'stage-mapper', version: 1, title: show.title, output: show.output, rig: show.rig, masksOn:show.masksOn, surfaces: show.surfaces, cues: show.cues, params: show.params, credit };
     if (withMedia) out.media = [...sources.values()].filter((s) => s.kind === 'image' && s.dataUrl).map((s) => ({ id: s.id, name: s.name, data: s.dataUrl }));
     return out;
   }
@@ -1991,7 +1976,7 @@ function start(root) {
     const num = item.number && !taken.has(String(item.number)) ? String(item.number)
       : last ? String((parseFloat(last.number) || show.cues.length) + 1) : '1';
     const name = (item.action || item.quote || `Look ${num}`).slice(0, 60);
-    show.cues.push({ id: uid('q'), number: num, name, fade: 2, states: captureLook() });
+    show.cues.push({ id: uid('q'), number: num, name, fade: 2, ...recordSettings() });
     changed(true);
     status(`Recorded Q${num} · ${name} from the script, with the current look. Change the look and record over it if needed.`);
     return `Recorded projection cue Q${num} with the look on stage now.`;
@@ -2058,9 +2043,18 @@ function start(root) {
     const kx = nw / W(), ky = nh / H();
     remember();
     for (const s of show.surfaces) {
-      for (const p of s.shape === 'mask' ? s.points : s.corners) { p[0] *= kx; p[1] *= ky; }
-      if (s.mesh) s.mesh.off = s.mesh.off.map((v, i) => v * (i % 2 ? ky : kx));
+      scaleMap(s,kx,ky);
+      if (s.sharedMap) scaleMap(s.sharedMap,kx,ky);
+      for (const c of show.cues) {
+        const map = c.states[s.id]?.map;
+        if (map) scaleMap(map,kx,ky);
+      }
       touch(s);
+    }
+    xfs.clear();
+    for (const c of show.cues) if (c.canvas) {
+      c.canvas.w = Math.max(1,Math.round(c.canvas.w*kx));
+      c.canvas.h = Math.max(1,Math.round(c.canvas.h*ky));
     }
     show.output = { w: nw, h: nh };
     syncRes(); drawBackdrop(); fit(); changed();
@@ -2092,7 +2086,7 @@ function start(root) {
     const t = e.target;
     const typing = t.closest?.('input, textarea, select, [contenteditable]') && !['checkbox', 'range', 'color', 'file'].includes(t.type);
     if (typing || e.isComposing || e.defaultPrevented) return;
-    if (e.repeat && [' ', 'enter', 'g', 'b', 't', 'm', 'h'].includes(e.key.toLowerCase())) {
+    if (e.repeat && [' ', 'enter', 'g', 'b', 't', 'm', 'h', 'k'].includes(e.key.toLowerCase())) {
       e.preventDefault();
       return;
     }
@@ -2103,6 +2097,7 @@ function start(root) {
     const onButton = !fromProjector && t.closest?.('button, a, summary, input') && t !== els.go;
     if ((e.key === ' ' && !onButton) || e.key === 'g' || e.key === 'G') { e.preventDefault(); go(); return; }
     if (e.key === 'b' || e.key === 'B') { toggleBlackout(); return; }
+    if (e.key.toLowerCase() === 'k') { e.preventDefault(); mapping.bypass(); return; }
     if (fromProjector) return;
     if (trace) {
       if (e.key === 'Enter') { e.preventDefault(); finishTrace(); return; }
@@ -2123,6 +2118,7 @@ function start(root) {
       return;
     }
     const list = handlesFor(s);
+    if (!list.length) return;
     if (e.key === ']' || e.key === '[') {
       const at = handle ? list.findIndex((h) => h.kind === handle.kind && h.i === handle.i) : -1;
       const n = (at + (e.key === ']' ? 1 : -1) + list.length) % list.length;
@@ -2154,8 +2150,8 @@ function start(root) {
     renderer.render(scene(now, !fullOut));
     if (!fullOut) {
       drawOverlay();
-      drawInput();
-      if (frameNo % 15 === 0) drawThumbs();
+      if (!els.input.closest('[hidden]')) drawInput();
+      drawThumbs(now);
       updateFadeMeter(now);
     }
     if (++frameNo % 120 === 0) {
