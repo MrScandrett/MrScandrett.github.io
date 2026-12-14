@@ -6,7 +6,7 @@ import { findChromium } from '../lib/find-chromium.mjs';
 const root = path.resolve(import.meta.dirname, '..');
 const base = process.env.CREATION_APPS_BASE_URL || 'http://127.0.0.1:8080/';
 const lessons = JSON.parse(fs.readFileSync(path.join(root, 'data/creation-app-pages.json'), 'utf8'));
-const standalone = ['workbench.html', 'forge.html', 'music-lab.html', 'OSeditor.html', 'code-bridge.html', 'apps/simple-paint-studio/', 'index.html#sandbox'];
+const standalone = ['workbench.html', 'forge.html', 'music-lab.html', 'OSeditor.html?teacher', 'remix.html', 'code-bridge.html', 'apps/simple-paint-studio/', 'index.html#sandbox'];
 const browser = await chromium.launch({ executablePath: findChromium(['PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH']) || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: true });
 const failures = [];
 const targets = [...lessons.map(page => page.file), ...standalone];

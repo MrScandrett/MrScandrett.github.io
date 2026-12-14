@@ -1,3 +1,4 @@
+import { drawBridge } from './bridge.mjs';
 /* Scenic drops drawn in a common 1024 × 576 design space. */
 import { paintRooftopSky, rooftopLighting } from './rooftop-sky.mjs';
 import { makeCanvas } from './lettering.mjs';
@@ -13,14 +14,6 @@ function look(label, paint, params = []) {
       ctx.restore();
     },
   };
-}
-
-function sky(c, top, bottom) {
-  const wash = c.createLinearGradient(0, 0, 0, 500);
-  wash.addColorStop(0, top);
-  wash.addColorStop(1, bottom);
-  c.fillStyle = wash;
-  c.fillRect(0, 0, 1024, 576);
 }
 
 let rooftopPlate;
@@ -91,46 +84,29 @@ function rooftops(c, w, h, t, p, st) {
   c.restore();
 }
 
-function bridge(c) {
-  sky(c, '#17283e', '#db9d85');
-  c.fillStyle = '#304758';
-  c.fillRect(0, 424, 1024, 152);
-  for (let i = 0; i < 84; i++) {
-    c.fillStyle = i % 3 ? '#50616a' : '#99817a';
-    c.fillRect(i * 137 % 1024, 435 + i * 23 % 140, 11 + i % 42, 2);
-  }
-  c.fillStyle = c.strokeStyle = '#27313d';
-  for (const x of [206, 736]) {
-    c.fillRect(x, 171, 82, 17);
-    for (const dx of [0, 34, 70]) {
-      c.fillRect(x + dx, 156, 12, 269);
-    }
-  }
-  for (const [start, end, left, right, sag] of [[-240, 247, 180, 180, 145], [247, 777, 180, 180, 148], [777, 1264, 180, 180, 145]]) {
-    const cableY = t => left * (1 - t) + right * t + 4 * sag * t * (1 - t);
-    c.lineWidth = 5;
-    c.beginPath(); c.moveTo(start, left);
-    c.quadraticCurveTo((start + end) / 2, (left + right) / 2 + 2 * sag, end, right); c.stroke();
-    c.lineWidth = 2;
-    for (let x = start + 14; x < end; x += 14) {
-      c.beginPath(); c.moveTo(x, cableY((x - start) / (end - start))); c.lineTo(x, 350); c.stroke();
-    }
-  }
-  c.fillRect(0, 349, 1024, 13);
-}
+const timeOfDay = { key: 'hour', label: 'Time of day', type: 'range', min: 0, max: 24, step: 0.25, def: 6, format: value => {
+        const minutes = Math.round(Number(value)*60) % 1440;
+        return (Math.floor(minutes/60)%12 || 12) + ':' + String(minutes%60).padStart(2,'0') + (minutes<720?' AM':' PM');
+      } };
 
 export const newsiesLooks = {
   newsiesRoof: {
     ...look('Tenement rooftops at dawn', rooftops, [
-      { key: 'hour', label: 'Time of day', type: 'range', min: 0, max: 24, step: 0.25, def: 6, format: value => {
-        const minutes = Math.round(Number(value)*60) % 1440;
-        return (Math.floor(minutes/60)%12 || 12) + ':' + String(minutes%60).padStart(2,'0') + (minutes<720?' AM':' PM');
-      } },
+      timeOfDay,
       { key: 'breeze', label: 'Clothesline breeze', type: 'range', min: 0, max: 1, step: 0.05, def: 0.65 },
       { key: 'smoke', label: 'Chimney smoke', type: 'range', min: 0, max: 1, step: 0.05, def: 0.75 },
     ]),
     still: false, fps: 24, draw: rooftops,
   },
-  newsiesBridge: look('Brooklyn Bridge at dusk', bridge),
+  newsiesBridge: {
+    label: 'Brooklyn Bridge', group: 'Newsies Jr. · New York, 1899',
+    still: false, fps: 24, draw: drawBridge,
+    params: [
+      { ...timeOfDay, def: 17.5 },
+      { key: 'clouds', label: 'Cloud cover', type: 'range', min: 0, max: 1, step: 0.05, def: 0.75 },
+      { key: 'wind', label: 'Cloud drift', type: 'range', min: 0, max: 2, step: 0.1, def: 1 },
+      { key: 'waves', label: 'River chop', type: 'range', min: 0, max: 2, step: 0.1, def: 1 },
+    ],
+  },
   newsiesPaper: newsiesPaperLook,
 };

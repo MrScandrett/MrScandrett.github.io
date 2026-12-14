@@ -48,14 +48,14 @@
     try { localStorage.setItem(key, JSON.stringify({ text: editor.value, preset: document.getElementById('lab-preset').value })); } catch (e) { /* Editing remains available without storage. */ }
   }
   editor.addEventListener('input', save);
-  document.getElementById('lab-preset').addEventListener('change', save);
+  // Browsing templates must not replace the saved student design.
   document.getElementById('lab-reset').addEventListener('click', save);
   try {
     var draft = JSON.parse(localStorage.getItem(key));
     if (draft && typeof draft.text === 'string') {
       editor.value = draft.text;
       if (Array.from(document.getElementById('lab-preset').options).some(function (option) { return option.value === draft.preset; })) document.getElementById('lab-preset').value = draft.preset;
-      document.getElementById('lab-run').click();
+      studio.dataset.draft = 'true';
     }
   } catch (e) { /* Ignore unavailable or outdated drafts. */ }
 })();
@@ -90,9 +90,9 @@
   const preset = document.getElementById('lab-preset');
   const requested = new URLSearchParams(location.search).get('expedition');
   // Open a lesson link without saving over the student's existing draft.
-  if (Object.hasOwn(expeditionTemplates, requested)) {
+  if (Object.hasOwn(TRAIL_PRESETS, requested)) {
     preset.value = requested;
-    document.getElementById('lab-config').value = JSON.stringify(expeditionTemplates[requested].config, null, 2);
+    document.getElementById('lab-config').value = JSON.stringify(TRAIL_PRESETS[requested].config, null, 2);
     document.getElementById('lab-run').click();
   }
   const example = document.getElementById('flight-example');
@@ -117,46 +117,64 @@
   dialog.onclose = () => dialog.querySelector('iframe')?.remove();
 })();
 
-// Adventure tickets, and studio chrome that takes on the running game's look.
+// A lesson link launches directly. Otherwise wait for an explicit selection.
 (() => {
   const studio = document.getElementById('lab');
   const select = document.getElementById('lab-preset');
   const host = document.getElementById('lab-game');
-  if (typeof TRAIL_PRESETS !== 'object') return;
-  const icons = { oregon: '🐂', gold: '⛏️', corps: '🛶', zambezi: '🚢', earhart: '✈️', mars: '🚀', silk: '🐪', sub: '🫧' };
-  const picker = document.createElement('div');
-  picker.className = 'trail-picker';
-  picker.setAttribute('role', 'group');
-  picker.setAttribute('aria-label', 'Choose an adventure');
-  Array.from(select.options).forEach(option => {
-    const config = TRAIL_PRESETS[option.value].config;
+  const run = document.getElementById('lab-run');
+  const menu = document.createElement('dialog');
+  menu.className = 'trail-atlas';
+  menu.setAttribute('aria-labelledby', 'atlas-title');
+  menu.innerHTML = '<header><div><small>TRAIL GAME STUDIO</small><h2 id="atlas-title">Choose a journey</h2></div><button type="button">Back to game</button></header><div class="atlas-grid"></div>';
+  studio.append(menu);
+  const back = menu.querySelector('button');
+  const launch = document.createElement('button');
+  launch.type = 'button';
+  launch.className = 'btn ghost';
+  select.before(launch);
+  select.hidden = true;
+  studio.querySelector('label[for=lab-preset]').hidden = true;
+  const periods = {
+    rome:['200 CE','🏺','Roads to Rome'], silk:['801','🐪','Silk Road Caravan'],
+    magellan:['1519–22','⛵','Magellan & Elcano'], corps:['1804–05','🛶','Lewis & Clark'],
+    oregon:['1848','🐂','Oregon Trail'], gold:['1849','⛏️','California Gold Rush'],
+    zambezi:['1858','🚢','Livingstone'], earhart:['1937','✈️','Amelia Earhart'],
+    sub:['1977','🌊','Deep-Sea Descent'], mars:['Future','🚀','Mission to Mars']
+  };
+  const grid = menu.querySelector('.atlas-grid');
+  for (const key of Object.keys(TRAIL_PRESETS).sort((a,b) =>
+    (parseInt(periods[a]?.[0]) || Infinity) - (parseInt(periods[b]?.[0]) || Infinity))) {
+    const cfg = TRAIL_PRESETS[key].config;
+    const [year, icon, title] = periods[key] || [cfg.era || '', '🧭', cfg.title];
     const card = document.createElement('button');
     card.type = 'button';
-    card.dataset.preset = option.value;
-    card.dataset.look = config.look || option.value;
-    const icon = document.createElement('span');
-    icon.setAttribute('aria-hidden', 'true');
-    icon.textContent = icons[card.dataset.look] || '🧭';
-    const name = document.createElement('b');
-    name.textContent = config.title;
-    const era = document.createElement('small');
-    era.textContent = config.era || '';
-    card.append(icon, name, era);
+    card.dataset.preset = key;
+    card.innerHTML = '<span aria-hidden="true"></span><small></small><b></b><em></em>';
+    [icon, year, title, cfg.start + ' → ' + cfg.goalName].forEach((value,i) => card.children[i].textContent = value);
     card.onclick = () => {
-      select.value = option.value;
+      menu.close();
+      select.value = key;
       select.dispatchEvent(new Event('change'));
+      launch.focus({preventScroll:true});
     };
-    picker.append(card);
-  });
-  studio.querySelector('.studio-toolbar').prepend(picker);
-  studio.classList.add('has-picker');
-
-  function sync() {
-    picker.querySelectorAll('button').forEach(card => card.setAttribute('aria-pressed', String(card.dataset.preset === select.value)));
-    const game = host.querySelector('.tr');
-    if (game) studio.dataset.look = game.dataset.look;
+    grid.append(card);
   }
-  select.addEventListener('change', sync);
-  new MutationObserver(sync).observe(host, { childList: true });
+  function sync() {
+    studio.dataset.look = host.querySelector('.tr')?.dataset.look || select.value;
+    launch.textContent = '↶ Adventures · ' + (periods[select.value]?.[0] || select.value);
+  }
+  function open() {
+    host.querySelector('.tr-actions button[aria-pressed="true"]')?.click();
+    back.hidden = !host._trail && !studio.dataset.draft;
+    back.textContent = host._trail ? 'Back to game' : 'Open saved design';
+    for (const card of grid.children) card.setAttribute('aria-current', String(!!host._trail && card.dataset.preset === select.value));
+    menu.showModal();
+  }
+  back.onclick = () => { menu.close(); if (!host._trail) run.click(); };
+  menu.oncancel = event => { if (!host._trail) { event.preventDefault(); if (!back.hidden) back.click(); } };
+  launch.onclick = open;
+  new MutationObserver(sync).observe(host, {childList:true});
   sync();
+  if (!host._trail) open();
 })();

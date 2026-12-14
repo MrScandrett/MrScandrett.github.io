@@ -358,7 +358,7 @@ html body.pm-page .pm-app .pm-menu-file .pm-menu-panel button:hover {
   grid-template-columns: minmax(225px, 260px) minmax(0, 1fr) minmax(275px, 325px);
   gap: 0.48rem;
   align-items: stretch;
-  height: clamp(390px, calc(100dvh - 216px), 680px);
+  height: clamp(390px, calc(100dvh - 254px), 680px);
   min-height: 0;
 }
 
@@ -420,14 +420,14 @@ html body.pm-page .pm-app .pm-menu-file .pm-menu-panel button:hover {
 }
 
 /* ── Left Panel: Surfaces + Inspector ──────────────────────────────────────── */
-.pm-left .pm-surfaces {
+.pm-panel .pm-surfaces {
   list-style: none;
   margin: 0;
   padding: 0 2px 0 0;
   display: grid;
   gap: 3px;
   flex: 0 1 auto;
-  max-height: 33%;
+  max-height: none;
   overflow-y: auto;
 }
 .pm-surfaces li {
@@ -485,7 +485,7 @@ html body.pm-page .pm-app .pm-surfaces li button:hover {
   line-height: 1.4;
 }
 
-.pm-left .pm-inspector {
+.pm-panel .pm-inspector {
   flex: 1 1 0;
   min-height: 0;
   overflow-y: auto;
@@ -1089,7 +1089,7 @@ html body.pm-page .pm-app .pm-libitem {
   .pm-panel {
     max-height: none;
   }
-  .pm-left .pm-surfaces {
+  .pm-panel .pm-surfaces {
     max-height: 220px;
   }
   .pm-tgroup + .pm-tgroup {
@@ -1426,3 +1426,141 @@ html body.pm-page .pm-app .pm-libgroup .pm-libitem { border-bottom: 2px solid va
 .pm-cuelist .pm-cue-hold input {width:5.6rem}
 html body.pm-page .pm-app #pm-hold {color:var(--pm-warn);border-color:currentColor}
 #pm-hold:not([hidden]) + #pm-standby {display:none}
+
+/* Operator workspace. Keep the stage mounted while side panels change docks. */
+.pm-layout, .pm-dock-head, .pm-layout label {
+  display: flex;
+  align-items: center;
+  gap: .32rem;
+}
+.pm-layout {
+  flex-wrap: wrap;
+  margin-bottom: .35rem;
+  color: var(--pm-muted);
+  font-size: .75rem;
+}
+.pm-dock-tip { margin-inline: auto; }
+html body.pm-page .pm-app :is(.pm-layout button, .pm-move-tab, .pm-rtabs button),
+.pm-app .pm-layout select {
+  font-size: .75rem;
+  min-height: 28px;
+  padding: .18rem .42rem;
+  border-radius: 5px;
+}
+.pm-main :is(.pm-panel, .pm-divider, .pm-rtabs, .pm-empty, .pm-move-tab)[hidden] {
+  display: none !important;
+}
+.pm-main .pm-rtabs {
+  display: flex;
+  flex-wrap: wrap;
+  flex: 1;
+  margin: 0;
+  padding: 0;
+  gap: 2px;
+  background: transparent;
+  border: 0;
+}
+.pm-dock-head { border-bottom: 1px solid var(--pm-border); padding-bottom: .3rem; }
+.pm-rtabs button { flex: 1 0 auto; cursor: grab; }
+.pm-main .pm-move-tab { min-width: 28px; }
+.pm-panel.pm-drop { outline: 2px solid var(--pm-accent); outline-offset: -2px; }
+.pm-panel .pm-inspector { border: none; margin: 0; padding-top: 0; }
+.pm-panel .pm-transport { margin-bottom: .4rem; flex-shrink: 0; }
+.pm-main .pm-tabpanel { overscroll-behavior: contain; }
+.pm-divider {
+  flex: 0 0 12px;
+  cursor: col-resize;
+  touch-action: none;
+  display: grid;
+  place-items: center;
+  user-select: none;
+}
+.pm-divider::before {
+  content: "";
+  width: 3px;
+  height: 38px;
+  background: var(--pm-border-strong);
+  border-radius: 3px;
+}
+.pm-divider:is(:hover, :focus-visible, :active)::before { background: var(--pm-accent); }
+@media (min-width: 1121px) {
+  .pm-main { display: flex; gap: 0; }
+  .pm-main .pm-views { flex: 1 1 0; }
+  .pm-main .pm-left { flex: 0 0 var(--dock-left, 240px); }
+  .pm-main .pm-right { flex: 0 0 var(--dock-right, 310px); }
+}
+@media (max-width: 1120px) {
+  .pm-main { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pm-main .pm-views { grid-column: 1 / -1; order: -1; height: clamp(270px, 52dvh, 540px); }
+  .pm-main .pm-panel { grid-column: auto; height: clamp(340px, 52dvh, 500px); }
+  .pm-main:has(.pm-panel[hidden]) .pm-panel:not([hidden]) { grid-column: 1 / -1; }
+  .pm-divider, .pm-dock-tip { display: none; }
+  .pm-panel .pm-surfaces { max-height: none; }
+}
+@media (max-width: 680px) {
+  .pm-main { grid-template-columns: minmax(0, 1fr); }
+  .pm-layout label { flex: 1 0 100%; }
+  .pm-main .pm-views { height: auto; }
+  .pm-main .pm-stage-wrap { flex: auto; }
+}
+@media (pointer: coarse), (max-width: 760px) {
+  html body.pm-page .pm-app :is(.pm-layout button, .pm-move-tab, .pm-rtabs [role="tab"]),
+  .pm-app .pm-layout select { min-height: 42px; min-width: 42px; }
+  .pm-dock-tip { display: none; }
+}
+
+#pm-layer-tools { margin: .35rem 0; gap: .2rem; }
+html body.pm-page .pm-app #pm-layer-tools button {
+  padding: .2rem .36rem;
+  min-height: 30px;
+  font-size: .74rem;
+}
+#pm-surfaces li[draggable] button:first-of-type { cursor: grab; }
+#pm-surfaces li.pm-child { margin-inline-start: .6rem; }
+#pm-surfaces li.pm-folder { background: transparent; font-weight: 650; }
+html body.pm-page .pm-app #pm-surfaces li button:last-child {
+  flex: 0 0 auto;
+  min-width: 30px;
+  justify-content: center;
+  text-align: center;
+}
+#pm-surfaces [aria-current="true"] { font-weight: 800; text-decoration: underline; text-underline-offset: 3px; }
+#pm-surfaces [data-drop="above"] { box-shadow: inset 0 3px var(--pm-accent); }
+#pm-surfaces [data-drop="below"] { box-shadow: inset 0 -3px var(--pm-accent); }
+@media (pointer: coarse) {
+  html body.pm-page .pm-app :is(#pm-surfaces li button, #pm-layer-tools button) { min-height: 42px; }
+}
+
+/* Content belongs to the selected mapping. Rows read front to back. */
+.pm-composition {
+  display: grid;
+  gap: .3rem;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  border-block: 1px solid var(--pm-border);
+  padding-block: .4rem;
+}
+.pm-composition h4 { margin: 0; }
+.pm-content-rows { max-height: 9rem; overflow-y: auto; }
+.pm-content-row, .pm-saved-row { display: flex; align-items: center; gap: .2rem; }
+.pm-content-row + .pm-content-row { margin-top: .15rem; }
+html body.pm-page .pm-app .pm-composition button {
+  min-height: 28px;
+  font-size: .74rem;
+  padding: .22rem .36rem;
+}
+.pm-saved-row select, html body.pm-page .pm-app button[data-content] {
+  flex: 1;
+  min-width: 0;
+  display: block;
+  overflow: hidden;
+  text-align: start;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.pm-composition [data-stack-drag] { font-size: 1.3rem; cursor: grab; padding: 0 .2rem; }
+.pm-composition [data-eye] { min-width: 28px; }
+#pm-surfaces .pm-stack-drop { outline: 2px solid var(--pm-accent); outline-offset: -2px; }
+@media (pointer: coarse) {
+  html body.pm-page .pm-app .pm-composition button { min-height: 42px; min-width: 42px; }
+}

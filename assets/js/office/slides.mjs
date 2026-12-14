@@ -98,9 +98,12 @@ function slideNode(source, width) {
 const scale = () => frame.getBoundingClientRect().width / W;
 
 function fit() {
-  const pad = 24;
-  const narrow = matchMedia('(max-width: 760px)').matches;
-  const width = Math.max(160, Math.min(desk.clientWidth - pad, narrow ? Infinity : (desk.clientHeight - pad) * W / H));
+  const css = getComputedStyle(desk);
+  const availableWidth = desk.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight);
+  const availableHeight = desk.clientHeight - parseFloat(css.paddingTop) - parseFloat(css.paddingBottom);
+  const width = Math.max(1, Math.min(availableWidth, availableHeight * W / H));
+  // Compensate for the stage transform so the resize grip remains tappable.
+  stage.style.setProperty('--handle-scale', Math.max(1, 32 * W / (22 * width)));
   frame.style.width = `${width}px`;
   frame.style.height = `${width * H / W}px`;
   stage.style.transform = `scale(${width / W})`;
@@ -124,7 +127,20 @@ function render() {
   $('#redo').disabled = !future.length;
 }
 
+// The filmstrip switches axes on rotation. Resize previews without losing focus.
+const thumbnailSizes = new ResizeObserver(entries => {
+  for (const { target } of entries) {
+    const holder = target.firstElementChild;
+    const width = target.clientWidth;
+    if (!holder || !width) continue;
+    holder.style.width = width + 'px';
+    holder.style.height = width * H / W + 'px';
+    holder.firstElementChild.style.transform = 'scale(' + width / W + ')';
+  }
+});
+
 function renderFilm() {
+  thumbnailSizes.disconnect();
   film.replaceChildren(...deck.slides.map((source, i) => {
     const button = el('button', { type: 'button', className: 'of-thumb', draggable: true });
     button.setAttribute('aria-label', `Slide ${i + 1}: ${source.elements.find((e) => e.type === 'text' && e.text)?.text.split('\n')[0] || 'untitled'}`);
@@ -146,6 +162,7 @@ function renderFilm() {
     mini.style.boxShadow = 'none';
     mini.style.pointerEvents = 'none';
     button.append(mini);
+    thumbnailSizes.observe(button);
   });
 }
 
@@ -249,7 +266,7 @@ function commitText() {
 /* ── Dragging and resizing ──────────────────────────────── */
 
 stage.addEventListener('pointerdown', (event) => {
-  if (editing?.node.contains(event.target)) return;
+  if (!event.isPrimary || editing?.node.contains(event.target)) return;
   commitText();
   const box = event.target.closest('.of-el');
   if (!box) { select(null); return; }
@@ -264,9 +281,10 @@ stage.addEventListener('pointerdown', (event) => {
   let moved = false;
   const snap = (v) => Math.round(v / 4) * 4;
   const move = (ev) => {
+    if (ev.pointerId !== event.pointerId) return;
     const dx = (ev.clientX - start.x) / k;
     const dy = (ev.clientY - start.y) / k;
-    if (!moved && Math.hypot(dx, dy) < 4) return;
+    if (!moved && Math.hypot(dx, dy) * k < (event.pointerType === 'touch' ? 6 : 2)) return;
     moved = true;
     if (resizing) {
       e.w = Math.max(24, snap(start.w + dx));
@@ -278,7 +296,8 @@ stage.addEventListener('pointerdown', (event) => {
     }
     Object.assign(box.style, { left: `${e.x}px`, top: `${e.y}px`, width: `${e.w}px`, height: `${e.h}px` });
   };
-  const end = () => {
+  const end = (ev) => {
+    if (ev.pointerId !== event.pointerId) return;
     removeEventListener('pointermove', move);
     removeEventListener('pointerup', end);
     removeEventListener('pointercancel', end);

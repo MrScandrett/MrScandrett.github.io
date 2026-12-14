@@ -72,7 +72,7 @@ for (const relativePath of FORBIDDEN) {
   if (await exists(relativePath)) leaked.push(relativePath);
 }
 // A private page is missing from dist, so a link to it is a dead end for visitors.
-const homeLinksPrivate = (await readFile(path.join(DIST, "index.html"), "utf8")).includes('href="OSeditor.html"');
+const homeLinksPrivate = (await readFile(path.join(DIST, "index.html"), "utf8")).includes('href="OSeditor.html');
 const bytes = await directorySize(DIST);
 const sizeMiB = bytes / 1024 / 1024;
 const oversizedThumbs = await oversizedThumbnails();

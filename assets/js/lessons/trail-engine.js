@@ -187,6 +187,8 @@ function TrailEngine(root, cfg) {
       .tr.tr-retro[data-look] { background-color:var(--base); background-image:var(--texture,none); background-size:var(--grain,auto); }
       .tr.tr-retro[data-look=oregon] { --base:#f3e3bd; --ink:#33210f; --frame:#6b3f1d; --edge:#d9a65b; --accent:#8a3a12; --head:Rockwell,"Roboto Slab",Georgia,serif;
         --texture:radial-gradient(ellipse at 12% 8%,#b9853a2e,transparent 40%),radial-gradient(ellipse at 88% 92%,#8a54202e,transparent 45%),repeating-linear-gradient(91deg,#6b3f1d0a 0 2px,transparent 2px 7px); }
+      .tr.tr-retro[data-look=rome] { --base:#fff0cb; --ink:#382118; --frame:#63251f; --edge:#cf9a47; --accent:#862e20; --type:Georgia,serif; }
+      .tr.tr-retro[data-look=magellan] { --base:#f7e9c8; --ink:#102f39; --frame:#163f51; --edge:#c79951; --accent:#15526a; }
       .tr.tr-retro[data-look=gold] { --base:#f2dfa6; --ink:#2c1c0c; --frame:#3b2a16; --edge:#c8941c; --accent:#7a2e0e; --head:Copperplate,"Copperplate Gothic Light",Rockwell,serif;
         --texture:radial-gradient(#8a5a1426 1px,transparent 1.5px),linear-gradient(#fff3 0,transparent 30%); --grain:7px 7px,100% 100%; }
       .tr.tr-retro[data-look=gold] h3 { text-transform:uppercase; letter-spacing:.08em; }
@@ -277,7 +279,7 @@ function TrailEngine(root, cfg) {
   if (['prairie', 'space', 'desert', 'ocean', 'river', 'flight'].indexOf(visual) < 0) visual = 'prairie';
   var landscape;
   var route = C.landscape || ({'Coloma':'gold','Howland Island':'earhart','Pacific coast':'corps','Kebrabasa rapids':'zambezi'})[C.goalName];
-  var LOOKS = ['oregon', 'gold', 'corps', 'zambezi', 'earhart', 'mars', 'silk', 'sub'];
+  var LOOKS = ['rome', 'magellan', 'oregon', 'gold', 'corps', 'zambezi', 'earhart', 'mars', 'silk', 'sub'];
   var look = LOOKS.indexOf(C.look) >= 0 ? C.look : LOOKS.indexOf(route) >= 0 ? route :
     ({ prairie: 'oregon', space: 'mars', desert: 'silk', ocean: 'sub', river: 'corps', flight: 'earhart' })[visual];
   function scene() {
@@ -367,7 +369,17 @@ function TrailEngine(root, cfg) {
       }
     }
     var backdrop = parts.length;
-    if (route === 'zambezi' && visual === 'river') {
+    if (look === 'magellan') {
+      path('#563126','M141 112h193l-26 35H174z');
+      rect(158,119,163,5,'#db9b53');
+      [184,232,280].forEach(function(x,i){
+        var top = i === 1 ? 16 : 35;
+        rect(x,top,4,114-top,'#432c26');
+        rect(x-23,top+7,50,4,'#54372a');
+        parts.push('<path fill="#fff0c4" d="M'+(x-19)+' '+(top+11)+'h40q-10 30 1 57h-41q-9-28 0-57"/>');
+        rect(x-1,top+22,5,30,'#ad4230'); rect(x-9,top+29,21,5,'#ad4230');
+      });
+    } else if (route === 'zambezi' && visual === 'river') {
       parts.push('<path fill="#362c2b" d="M125 132h210l-22 19H152z"/>');
       rect(145,126,174,7,'#c58046'); rect(164,102,122,24,'#efe0b9');
       rect(155,98,140,6,'#704232'); rect(248,66,13,32,'#332d31');
@@ -392,6 +404,22 @@ function TrailEngine(root, cfg) {
       [49,91].forEach(function(y){rect(211,y,39,10,'#be4834');rect(250,y-10,3,30,'#30475d');});
     } else if (visual === 'prairie') {
       path('#56332c80','M142 148l25-5h167l16 3-53 3-84-1-38 4z');
+      if (look === 'rome') {
+        for (var a=-Math.floor(S.miles*2)%48;a<480;a+=48) {
+          parts.push('<g transform="translate('+a+' 51)">');
+          path('#b16c48','M0 71V0h48v71h-6V36a18 18 0 0 0-36 0v35z');
+          rect(0,2,48,4,'#efbc80'); rect(0,11,48,3,'#804532');
+          parts.push('</g>');
+        }
+        rect(0,137,480,17,'#ae9480');
+        for(var j=0;j<48;j++) rect(j*21%480,138+8*(j%2),19,6,'#ddc6a5');
+        [168,192,216].forEach(function(x){
+          parts.push('<g transform="translate('+x+' 81)">');
+          path('#733529','M3 0h14v5h-3v5q14 5-4 29Q-8 15 6 10V5H3z');
+          path('#e18a46','M7 6h5v6q11 4-2 22Q-3 16 7 12z');
+          rect(4,17,12,4,'#923d27'); parts.push('</g>');
+        });
+      } else {
       // Canvas hoops, forward opening, plank bed and iron tires.
       path('#53372e','M159 115V90l5-12 10-7h43l10 6 6 13v25z');
       path('#c09869','M161 110V90l6-12 8-5h41l10 7 5 10v20z');
@@ -402,6 +430,7 @@ function TrailEngine(root, cfg) {
         path('#d3b384','M1 33l15-7v8z'); parts.push('</g>');
       });
       path('#493331','M214 110V89l4-9 7 4 4 9v17z');
+      }
       rect(157,110,82,24,'#61372b');
       for(var i=0;i<4;i++) rect(160,111+i*5,77,4,i?'#a85e36':'#ecaa57');
       [162,198,231].forEach(function(x){rect(x,111,3,23,'#493537');rect(x,113,2,2,'#ffcf89');});
@@ -479,7 +508,7 @@ function TrailEngine(root, cfg) {
         rect(4,27,6,3,'#5c3b31');rect(28,27,6,3,'#5c3b31');parts.push('</g>');
       });
     }
-    el.scene.innerHTML = '<svg viewBox="0 0 480 180" role="img" aria-label="'+({flight:'Twin-engine airplane in flight',river:'A crew paddling a river boat',prairie:'A covered wagon and oxen crossing the prairie',desert:'A camel caravan crossing the desert',space:'A spacecraft approaching Mars',ocean:'A submarine exploring the deep sea'}[visual])+'" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg">'+parts.join('')+'</svg>';
+    el.scene.innerHTML = '<svg viewBox="0 0 480 180" role="img" aria-label="'+(look === 'rome' ? 'Oil cart passing a Roman aqueduct' : look === 'magellan' ? 'Three-masted sailing ship' : {flight:'Twin-engine airplane in flight',river:'A crew paddling a river boat',prairie:'A covered wagon and oxen crossing the prairie',desert:'A camel caravan crossing the desert',space:'A spacecraft approaching Mars',ocean:'A submarine exploring the deep sea'}[visual])+'" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg">'+parts.join('')+'</svg>';
     if (enhanced) {
       var svg = el.scene.querySelector('svg');
       if (route === 'zambezi') svg.setAttribute('aria-label','A paddle steamer on the Zambezi');

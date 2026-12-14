@@ -1,0 +1,69 @@
+/* Transport and workspace controls stay independent of the active editor. */
+@media screen {
+  #trackStudio .daw-command-strip { align-items:center; gap:4px; }
+  #trackStudio .daw-command-strip > .daw-btn { font-size:.78rem; padding:4px 9px; min-height:32px; }
+  #trackStudio .daw-command-strip .daw-views { margin-inline-start:auto; }
+  #trackStudio .daw-command-strip .daw-views button:focus-visible,
+  #trackStudio .daw-command-strip > .daw-btn:focus-visible { outline:2px solid currentColor; outline-offset:2px; }
+  #trackStudio .daw-sound-toggle::before, .audio-rack-toggle::before { content:'▸ '; }
+  #trackStudio .daw-sound-toggle[aria-expanded=true]::before,
+  .audio-rack-toggle[aria-expanded=true]::before { content:'▾ '; }
+  #trackStudio #daw-sounds { flex:1 1 390px; }
+  #trackStudio #daw-sounds[data-dock-closed],
+  [data-audio-workspace] [data-dock-closed] { display:none !important; }
+  #trackStudio.qu-console .daw-master-cluster { margin-left:auto; }
+  #trackStudio.qu-console .daw-master { display:flex; align-items:center; gap:6px; }
+  #trackStudio.qu-console .daw-master input { width:clamp(68px,9vw,130px); }
+  #trackStudio.qu-console .daw-transport { gap:6px; padding:5px 8px; }
+  .audio-view-bar { display:flex; align-items:center; flex-wrap:wrap; gap:6px; }
+  .audio-view-bar .te-wb-tabs { flex:1 1 32rem; gap:3px; }
+  .audio-view-bar .te-wb-tab { font-size:.8rem; padding:6px 10px; border-radius:6px; }
+  .audio-view-bar .te-wb-tab[aria-selected=true] { box-shadow: inset 0 -3px currentColor; }
+  .audio-view-bar .te-audio-bar { margin:0; padding:0; }
+  .audio-view-bar .mx-bus-toggle { display:flex; gap:3px; }
+  .audio-view-bar :is(.te-button,.rs-stop-all), .audio-rack-toggle { min-height:34px; padding:5px 9px; border-radius:6px; }
+  [data-audio-workspace] .te-wb-header .audio-rack-toggle { margin-left:auto; }
+  [data-audio-workspace] .te-wb-split:has(> [data-dock-closed]) { grid-template-columns:minmax(0,1fr); }
+  [data-audio-workspace] :is(.cmp-transport-bar,.eq-local-bar,.rs-toolbar) { gap:5px; align-items:center; }
+  [data-audio-workspace] :is(.cmp-transport-bar,.eq-local-bar) .te-button { padding:6px 10px; min-height:34px; }
+}
+@media screen and (min-width:901px) and (min-height:601px) {
+  .pillar-daw:not(.is-studio) #trackStudio > .daw-transport {
+    position:sticky;
+    top:var(--header-height, 0px);
+    z-index:24;
+    background:var(--daw-panel);
+    box-shadow:0 2px 5px #0002;
+  }
+  .music-lab-layout .lab-intro { padding-right:8rem; }
+  #trackStudio:not(.qu-console) .daw-transport > .daw-group { gap:4px; }
+  #trackStudio:not(.qu-console) .daw-transport .daw-btn { min-height:30px; }
+  #trackStudio:not(.qu-console) .daw-command-strip > details > summary { min-height:30px; padding:6px 8px; }
+  .audio-view-bar .mx-bus-toggle { border-left:1px solid var(--te-line); padding-left:6px; }
+}
+@media screen and (max-width:900px) {
+  .audio-view-bar .te-wb-tabs { flex-basis:100%; }
+  #trackStudio .daw-command-strip .daw-views { flex:1 1 100%; }
+  #trackStudio .daw-views button { flex:1; }
+  #trackStudio #daw-sounds { min-width:0; max-width:100%; }
+  #trackStudio.qu-console .daw-master-cluster { flex:1 1 100%; margin:0; }
+  #trackStudio.qu-console .daw-master input { flex:1; }
+  #trackStudio.qu-console .daw-transport { display:flex; flex-wrap:wrap; }
+  .audio-view-bar .mx-bus-toggle { flex-wrap:wrap; }
+}
+@media screen and (pointer:coarse), screen and (max-width:700px) {
+  #trackStudio.daw .daw-command-strip :is(summary,button.daw-btn),
+  [data-audio-workspace] :is(.audio-view-bar,.cmp-transport-bar,.eq-local-bar) button,
+  [data-audio-workspace] .audio-rack-toggle { min-height:44px; }
+}
+@media print { .audio-view-bar,.audio-rack-toggle { display:none; } }
+@media screen {
+  /* Keep the Sounds disclosure truthful in the expanded Tracks view. */
+  .pillar-daw.is-studio #trackStudio[data-view="tracks"] #daw-sounds:not([data-dock-closed]) { display:flex; }
+}
+@media screen and (max-width:720px) {
+  /* The full master fader remains in Mix. Leave the output meter by Stop. */
+  #trackStudio:not(.qu-console) .daw-master-cluster .daw-master { display:flex; flex:0 0 auto; }
+  #trackStudio:not(.qu-console) .daw-master :is(input,span:not(.daw-meter)) { display:none; }
+  #trackStudio:not(.qu-console) .daw-master .daw-meter { display:block; width:36px; }
+}

@@ -219,25 +219,49 @@ async function minifyJsFiles() {
 const IMAGE_MIN_BYTES = 150 * 1024;
 const IMAGE_MAX_WIDTH = 1920;
 const webpFor = new Set();
+// Converting every large image took minutes on each deploy, so results are kept by the hash of the
+// source bytes (and these settings): <hash>.webp, or <hash>.skip when a WebP didn't save enough.
+// CI restores the folder between runs (deploy.yml); delete it to force a fresh conversion.
+const WEBP_CACHE = process.env.DIST_WEBP_CACHE || path.join(ROOT, ".cache", "dist-webp");
+const WEBP_SETTINGS = `v1 w${IMAGE_MAX_WIDTH} q82 smart lossless-e4 keep<0.75`;
+
+async function webpFromCache(source) {
+  const key = createHash("sha256").update(WEBP_SETTINGS).update(source).digest("hex");
+  const hit = await readFile(path.join(WEBP_CACHE, `${key}.webp`)).catch(() => null);
+  if (hit) return { key, cached: true, webp: hit };
+  if (await stat(path.join(WEBP_CACHE, `${key}.skip`)).catch(() => null)) return { key, cached: true, webp: null };
+  return { key, cached: false };
+}
 
 async function optimizeImages() {
   const { default: sharp } = await import("sharp");
+  await mkdir(WEBP_CACHE, { recursive: true });
   const files = [];
   for (const ext of [".png", ".jpg", ".jpeg"]) {
     for (const dir of ["assets/images", "lessons"]) files.push(...(await walk(path.join(DIST, dir), ext)));
   }
   let before = 0;
   let after = 0;
-  for (const file of files) {
+  let reused = 0;
+  async function convert(file) {
     const { size } = await stat(file);
     const webp = file.replace(/\.(png|jpe?g)$/i, ".webp");
-    if (size < IMAGE_MIN_BYTES || (await stat(webp).catch(() => null))) continue;
+    if (size < IMAGE_MIN_BYTES || (await stat(webp).catch(() => null))) return;
     try {
-      const resize = { width: IMAGE_MAX_WIDTH, withoutEnlargement: true };
-      const candidates = [await sharp(file).resize(resize).webp({ quality: 82, smartSubsample: true }).toBuffer()];
-      if (/\.png$/i.test(file)) candidates.push(await sharp(file).resize(resize).webp({ lossless: true, effort: 4 }).toBuffer());
-      const best = candidates.sort((a, b) => a.length - b.length)[0];
-      if (best.length > size * 0.75) continue;
+      const source = await readFile(file);
+      const cache = await webpFromCache(source);
+      let best = cache.webp;
+      if (cache.cached) {
+        reused += 1;
+      } else {
+        const resize = { width: IMAGE_MAX_WIDTH, withoutEnlargement: true };
+        const candidates = [await sharp(source).resize(resize).webp({ quality: 82, smartSubsample: true }).toBuffer()];
+        if (/\.png$/i.test(file)) candidates.push(await sharp(source).resize(resize).webp({ lossless: true, effort: 4 }).toBuffer());
+        best = candidates.sort((a, b) => a.length - b.length)[0];
+        if (best.length > size * 0.75) best = null;
+        await writeFile(path.join(WEBP_CACHE, `${cache.key}.${best ? "webp" : "skip"}`), best || "");
+      }
+      if (!best) return;
       await writeFile(webp, best);
       webpFor.add(path.relative(DIST, file).split(path.sep).join("/"));
       before += size;
@@ -246,7 +270,13 @@ async function optimizeImages() {
       console.warn(`  Image skipped for ${path.relative(DIST, file)}: ${error.message.split("\n")[0]}`);
     }
   }
-  console.log(`Images: ${webpFor.size} large PNG/JPG got a WebP, ${(before / 1048576).toFixed(1)}MB -> ${(after / 1048576).toFixed(1)}MB`);
+  // A few at once: sharp does its work off the main thread.
+  let next = 0;
+  const workers = Math.max(1, Math.min(4, os.cpus().length));
+  await Promise.all(Array.from({ length: workers }, async () => {
+    while (next < files.length) await convert(files[next++]);
+  }));
+  console.log(`Images: ${webpFor.size} large PNG/JPG got a WebP, ${(before / 1048576).toFixed(1)}MB -> ${(after / 1048576).toFixed(1)}MB (${reused} from cache)`);
 }
 
 // Once pages point at the WebP, an original that no published page, script, stylesheet or data
@@ -275,7 +305,7 @@ async function pruneImageOriginals() {
 // (those are usually the logo and the hero, which should load straight away).
 function stripLocalOnlyLinks(html) {
   // OSeditor stays in the source home page for localhost, but dist has no such page.
-  const item = html.match(/<li>\s*<a [^>]*href="OSeditor\.html"[\s\S]*?<\/li>\s*/);
+  const item = html.match(/<li>\s*<a [^>]*href="OSeditor\.html(?:\?teacher)?"[\s\S]*?<\/li>\s*/);
   if (!item) return html;
   // The tool list's heading counts its links, so it drops by one too.
   const counts = [...html.slice(0, item.index).matchAll(/(explore-folder-count">)(\d+)( tools?)/g)];

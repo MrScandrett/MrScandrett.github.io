@@ -105,6 +105,7 @@ export function tutor(root, read, practice) {
     }
     const [name,selector,instruction,why] = steps[step];
     const target = root.querySelector(selector);
+    target?.dispatchEvent(new window.Event('workspace:reveal', { bubbles:true }));
     target?.classList.add('tutor-target');
     const status = el('span', { role:'status' });
     const check = el('button', { type:'button' }, 'Check');
@@ -130,7 +131,9 @@ export function tutor(root, read, practice) {
     explanation.hidden = !tools.value;
     if (!tools.value) return;
     const [selector,name,description,before,after] = tips[Number(tools.value)];
-    const hidden = !root.querySelector(selector)?.getClientRects().length;
+    const target = root.querySelector(selector);
+    target?.dispatchEvent(new window.Event('workspace:reveal', { bubbles:true }));
+    const hidden = !target?.getClientRects().length;
     explanation.replaceChildren(el('span', {},el('strong', {},name + ' · '),description,
       hidden ? ' This tool may need a selection, a different tab or Advanced mode.' : ''),close);
     if (before) explanation.insertBefore(demo(before,after),close);

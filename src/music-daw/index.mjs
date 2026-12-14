@@ -1,3 +1,4 @@
+import { installWorkspaceBar } from './workspace.mjs';
 import { crossfade, envelope } from './crossfade.mjs';
 import { esc, INSTRUMENTS, gridOptions, DOCK_TABS, PADS, instrumentOptions, mountStudio } from "./shell.mjs";
 import { installStudioLayout } from "./layout.mjs";
@@ -1582,6 +1583,7 @@ import { createScheduler } from "./scheduler.mjs";
 
   // Keep secondary controls out of the arrangement, without hiding essential transport.
   const transportBar = root.querySelector('.daw-transport');
+  if (!quConsole) root.querySelector('.daw-scroll').setAttribute('data-creation-primary', '');
   const fileTools = root.querySelector('.daw-file-tools');
   const commandStrip = document.createElement('div');
   commandStrip.className = 'daw-command-strip';
@@ -1590,9 +1592,7 @@ import { createScheduler } from "./scheduler.mjs";
   transportSettings.innerHTML = '<summary>Settings</summary><div class="daw-settings-body"></div>';
   const settingsBody = transportSettings.lastElementChild;
   if (quConsole) {
-    const transportGroups = [...transportBar.children];
-    transportGroups.slice(1).forEach(node => settingsBody.append(node));
-    transportBar.append(transportGroups[1]);
+    settingsBody.append(transportBar.querySelector('.daw-mode-toggles'));
   } else {
     settingsBody.append(root.querySelector('[data-act="punch"]'));
     const themeField = document.createElement('label');
@@ -1681,6 +1681,7 @@ import { createScheduler } from "./scheduler.mjs";
     views.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === 'instrument')));
     root.querySelector('.daw-workflow').innerHTML = '<strong>Qu-7 / Music Lab</strong><span>Record & arrange in Tracks · Mix on the console · Shape the selected channel · Save scenes & export</span>';
   }
+  installWorkspaceBar({ root, views, commandStrip, quickStart });
   function setWorkspaceView(view) {
     root.dataset.view = view;
     if (view === 'channels') setTab('mix');
@@ -4227,6 +4228,7 @@ import { createScheduler } from "./scheduler.mjs";
         break;
       case 'export-stems': exportStems(); break;
       case 'export-midi': exportMidi(); break;
+      case 'save-copy':
       case 'save': saveProject(); break;
       case 'new': newProject(); break;
       case 'share-link': shareLink(); break;
@@ -4509,8 +4511,8 @@ import { createScheduler } from "./scheduler.mjs";
       e.preventDefault(); e.stopPropagation(); if (!e.repeat) togglePlay(); return;
     }
     if (mod && e.shiftKey && e.key.toLowerCase() === 'f') { e.preventDefault(); e.stopPropagation(); toggleStudio(); return; }
-    if (!quConsole && e.shiftKey && !mod && !e.altKey) {
-      const viewByCode = { Digit1: 'tracks', Digit2: 'channels', Digit3: 'split', Digit4: 'instrument' }[e.code];
+    if (e.shiftKey && !mod && !e.altKey && /^Digit[1-4]$/.test(e.code)) {
+      const viewByCode = views.querySelectorAll('button[data-view]')[Number(e.code.at(-1)) - 1]?.dataset.view;
       if (viewByCode) {
         e.preventDefault(); e.stopPropagation(); silenceLive(); setWorkspaceView(viewByCode);
         requestAnimationFrame(() => { renderTracks(); if (ui.tab === 'edit') { sizeRoll(); drawRoll(); } });

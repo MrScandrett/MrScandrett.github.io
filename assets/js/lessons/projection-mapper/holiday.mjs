@@ -4,7 +4,7 @@
  * Drawn in a 1024 × 576 design space. The hearth uses a credited 1912 book illustration.
  * Nothing flashes faster than once a second (photosensitivity: stay under 3 per second). */
 
-import { lunar, milkyWay, timber, horizon } from './winter.mjs';
+import { texture, lunar, milkyWay, timber, horizon } from './winter.mjs';
 import { noise } from './scenes.mjs';
 import { snowfall, starField, shiningStar, drawGarland, makeCanvas } from './lettering.mjs';
 
@@ -277,25 +277,179 @@ function hearth(c, t, p, st) {
 }
 
 /* ── Nativity: the star over Bethlehem ─────────────────────────────── */
+// A rider and dromedary in profile. The feet meet the same ridge as the
+// landscape, with opposite pairs of legs taking turns carrying the weight.
+function magus(c, x, ground, scale, phase, index) {
+  c.save();
+  c.translate(x, ground(x)); c.scale(scale,scale);
+  c.fillStyle = c.strokeStyle = '#090d21';
+  c.lineCap = 'round';
+  const bob = Math.cos(phase*2)*1.2;
+  for (let leg=0; leg<4; leg++) {
+    const hip = leg<2 ? -19 : 18;
+    const angle = phase + [0,Math.PI,Math.PI*.8,Math.PI*1.8][leg];
+    const lift = Math.max(0,Math.sin(angle));
+    // A planted hoof travels backward at ground speed. Lift it on return.
+    const step = (angle/TAU)%1;
+    const foot = hip + (step < .5 ? -10*Math.cos(angle) : 10-40*(step-.5));
+    const y = (ground(x+foot*scale)-ground(x))/scale - lift*6;
+    const knee = hip + (foot-hip)*.44 + (hip<0 ? -4 : 4)*lift;
+    c.lineWidth=5;
+    c.beginPath(); c.moveTo(hip,-38+bob); c.lineTo(knee,-19-lift*3); c.stroke();
+    c.lineWidth=3;
+    c.beginPath(); c.moveTo(knee,-19-lift*3); c.lineTo(foot,y); c.lineTo(foot+5,y); c.stroke();
+  }
+  c.translate(0,bob);
+  c.beginPath(); c.moveTo(-26,-37);
+  c.bezierCurveTo(-30,-54,-17,-47,-10,-58);
+  c.bezierCurveTo(0,-73,10,-49,20,-49);
+  c.bezierCurveTo(38,-39,31,-66,42,-67);
+  c.lineTo(40,-73); c.lineTo(46,-67);
+  c.quadraticCurveTo(60,-62,55,-58); c.lineTo(45,-58);
+  c.bezierCurveTo(38,-51,42,-29,21,-34);
+  c.quadraticCurveTo(-5,-23,-26,-37); c.fill();
+  c.lineWidth=2;
+  c.beginPath(); c.moveTo(-23,-45); c.quadraticCurveTo(-31,-41,-29+3*Math.sin(phase),-23); c.stroke();
+  // Cloak, head covering and reins.
+  c.beginPath(); c.moveTo(-19,-48); c.lineTo(-10,-77);
+  c.quadraticCurveTo(-5,-84,2,-77); c.lineTo(10,-45); c.lineTo(-2,-37); c.fill();
+  c.beginPath(); c.ellipse(-4,-84,6,8,0,0,TAU); c.fill();
+  c.beginPath(); c.ellipse(-5,-88,8,4+index,-.18,0,TAU); c.fill();
+  c.lineWidth=4; c.beginPath(); c.moveTo(-4,-75); c.lineTo(12,-63); c.stroke();
+  c.lineWidth=1; c.beginPath(); c.moveTo(12,-63); c.quadraticCurveTo(30,-48,49,-61); c.stroke();
+  c.restore();
+}
+
+function journey(c,t,p,st) {
+  // Track the three riders. Integrate speed changes so pausing holds the
+  // current stride instead of sending the caravan back to its starting pose.
+  const elapsed = Math.max(0,t-(st.journeyTime ?? 0));
+  st.journeyTime = t;
+  st.journeyCycle = ((st.journeyCycle ?? 0) + elapsed*(p.travel ?? 1)/30) % 1;
+  const phase = TAU*st.journeyCycle;
+  const far = p.view==='ridge';
+  const scale = far ? .55 : 1.23;
+  // Ten strides carry the ground through one complete terrain repeat.
+  const distance = 400*scale;
+  const sway = 15*Math.sin(phase);
+  const ridge = x => {
+    const u = TAU*(x-sway)/distance + phase;
+    return (far ? 368 : 431) - .095*x + scale*(10*Math.sin(u) + 3*Math.sin(2*u+.7));
+  };
+  function hill(yAt, color) {
+    c.fillStyle=color; c.beginPath(); c.moveTo(0,H);
+    for(let x=0;x<=W;x+=4) c.lineTo(x,yAt(x));
+    c.lineTo(W,H); c.fill();
+  }
+  hill(x=>372+32*Math.sin(x*.007)+11*Math.sin(x*.024),'#444264');
+  hill(x=>403+35*Math.cos(x*.011),'#262948');
+  // Lamps on the distant hill beneath the guiding star.
+  for(let i=0;i<32;i++) {
+    const x=678+i*7, y=(far ? 293 : 329)+Math.abs(x-790)*.32-hash(i+41)*27;
+    c.fillStyle='#191c37'; c.fillRect(x,y,15,150);
+    if(i%6===0) { c.beginPath(); c.arc(x+7.5,y,7.5,Math.PI,0); c.fill(); }
+    if(i%3) { glow(c,x+6,y+9,8,'rgba(255,174,72,A)',.35); c.fillStyle='#ffdc97'; c.fillRect(x+5,y+7,2,4); }
+  }
+  for(let i=0;i<3;i++) {
+    const x=388+sway+(1-i)*100*scale;
+    magus(c,x,ridge,scale,phase*10+i*2.1,i);
+  }
+  hill(ridge,'#090d21');
+  // Faster foreground contours give parallax without a cut or a second group.
+  hill(x=>431+scale*41+22*Math.sin(TAU*x/(distance*1.4)+phase)
+    +8*Math.sin(TAU*x/(distance*.7)+phase*2+.9),'#06091a');
+  hill(x=>525+25*Math.sin(TAU*x/(distance*2)+phase+1)
+    +5*Math.cos(TAU*x/distance+phase*2),'#030513');
+}
+
+// Profiles in stage coordinates. Keep the lit gaps between faces, hands and
+// cradle open so the poses remain readable from the back of the house.
+function holyFamily(c) {
+  c.save();
+  const ink = '#05071a', edge = '#ffc97999';
+  const shape = (path, color = ink) => {
+    c.fillStyle = color;
+    c.fill(new Path2D(path));
+  };
+  const line = (path, width, color = ink) => {
+    c.strokeStyle = color;
+    c.lineWidth = width;
+    c.stroke(new Path2D(path));
+  };
+  c.lineCap = c.lineJoin = 'round';
+  glow(c, 512, 436, 91, 'rgba(255,179,77,A)', .48);
+  glow(c, 515, 440, 37, 'rgba(255,233,162,A)', .88);
+
+  // Joseph leans on a crooked staff, chin tucked into his beard.
+  line('M475 480 Q474 449 477 421 L479 388 Q482 376 489 381 Q492 384 489 388', 3.2);
+  shape(`M421 481 L427 465 Q431 443 429 424 Q427 405 437 391
+    L445 384 Q446 373 451 369 C457 364 467 367 470 374
+    L471 379 469 382 470 387 467 387 466 390 465 390 Q465 394 459 397
+    L455 391 452 395 Q458 403 458 416 L461 441 460 457
+    L465 474 Q472 475 472 480 L450 480 446 474 444 480 Z`);
+  shape(`M444 377 Q452 355 470 370 L473 377 Q462 372 455 380
+    L447 397 433 405 Q436 394 444 377`);
+  shape(`M443 395 Q449 393 454 400 L462 414 473 410
+    Q477 404 481 408 L482 413 480 417 475 417 459 429
+    Q449 425 441 415 Z`);
+  line('M454 400 L462 414 472 410 M470 380 L469 382 470 387 467 387 M459 431 L461 451', 1, edge);
+  line('M448 395 Q440 404 443 416 L454 428 M449 433 Q446 459 439 472 M458 376 Q450 380 446 391', 1.6, '#473242');
+
+  // Mary's bowed profile, falling veil, folded legs and outstretched hand.
+  shape(`M544 480 Q541 469 551 463 L565 455 Q565 446 562 436
+    L561 424 556 419 Q551 422 549 417 L547 415 544 415
+    L545 410 543 407 C541 396 553 390 563 396
+    C576 401 580 416 585 429 Q591 441 590 456
+    Q589 466 603 471 L614 478 609 481 Z`);
+  shape(`M545 413 C536 397 553 386 565 394
+    C579 403 580 422 594 437 L587 437 600 458
+    Q580 451 572 430 L558 401 Q549 402 545 413`);
+  shape(`M571 414 Q563 418 558 432 L545 439 537 438
+    Q534 438 532 440 L530 441 Q529 443 532 443 L537 442 Q540 442 546 445 566 442 576 431 Z`);
+  line('M545 409 L544 415 547 415 550 419 M561 426 L558 432 545 439 537 438 M561 457 Q543 465 544 476', 1, edge);
+  line('M548 400 Q557 394 562 404 Q569 420 578 425 M550 445 L567 441 574 433 M567 455 Q583 464 585 473', 1.5, '#493442');
+
+  // Swaddled infant resting in straw on a crossed timber stand.
+  for (const x of [496, 528]) {
+    line(`M${x-8} 457 l17 23 M${x+8} 457 l-17 23`, 4);
+  }
+  for (let i=0; i<32; i++) {
+    const x = 485 + i*1.75;
+    line(`M${x} 452 l${(hash(i+91)-.5)*14} ${-4-hash(i)*6}`, 1, '#74411e');
+  }
+  shape('M493 448 Q496 440 504 440 L517 442 Q525 447 522 451 H493 Z', '#fff0c4');
+  shape('M516 445 L517 442 Q516 440 519 440 L520 439 520 437.5 Q520 437 522 438 C527 436 532 439 531 444 Q531 450 524 450 Z', '#fff7d9');
+  line('M505 441 Q511 444 512 449 M517 444 L515 448', 1, '#d59955');
+  shape('M481 449 L543 449 536 463 489 463 Z');
+  line('M482 449 H542', 1.5, '#ffd18c');
+  line('M488 454 L537 455', 1, '#53352b');
+  c.restore();
+}
+
 function nativity(c, t, p, st) {
-  c.fillStyle = lin(c, 0, H, [[0, '#010210'], [0.55, '#0c1640'], [0.85, '#23306a'], [1, '#3b3f78']]);
-  c.fillRect(0, 0, W, H);
-  starField(c, W, H, t, st, 320, 0.8);
-  const sx = 512, sy = 110, b = p.bright;
+  const traveling = p.view==='ridge' || p.view==='close';
+  const sx = traveling ? 790 : 512, sy = 110, b = p.bright;
+  ambientSky(c,t,p,st);
+  const skyTime=t*(p.pace ?? 1);
+  c.fillStyle=lin(c,160,450,[[0,'#5963aa00'],[.66,'#7371af88'],[1,'#fab57dee']]);
+  c.fillRect(0,160,W,310);
+  glow(c,sx,360,235,'rgba(255,184,107,A)',.34*b);
+  glow(c,sx,sy,126,'rgba(255,226,159,A)',.23*b*(1+.05*Math.sin(skyTime*.55)));
   if (p.beam) {
     const g = c.createLinearGradient(0, sy, 0, 470);
-    g.addColorStop(0, `rgba(255,245,200,${0.35 * b})`); g.addColorStop(1, 'rgba(255,245,200,0)');
+    g.addColorStop(0, `rgba(255,245,200,${0.35 * b * p.beam})`); g.addColorStop(1, 'rgba(255,245,200,0)');
     c.fillStyle = g; c.beginPath(); c.moveTo(sx - 6, sy); c.lineTo(sx + 6, sy); c.lineTo(sx + 90, 470); c.lineTo(sx - 90, 470); c.closePath(); c.fill();
   }
   c.save(); c.globalAlpha = Math.min(1, b);
-  shiningStar(c, sx, sy, 16 * (0.6 + b * 0.6), t);
+  shiningStar(c, sx, sy, 16 * (0.6 + b * 0.6), skyTime * 0.35);
   c.restore();
+  if (traveling) return journey(c,t,p,st);
   // Hills, the town on the far hill, the stable.
   c.fillStyle = '#0d1230';
   c.beginPath(); c.moveTo(0, 420); for (let x = 0; x <= W; x += 32) c.lineTo(x, 380 - Math.sin(x * 0.004 + 0.6) * 60); c.lineTo(W, H); c.lineTo(0, H); c.fill();
   c.fillStyle = '#080b22';
   const town = [[60, 330, 40, 40], [100, 320, 30, 50], [135, 335, 46, 35], [170, 312, 22, 58], [880, 334, 44, 36], [930, 322, 30, 48], [960, 340, 40, 30]];
-  for (const [x, y, ww, hh] of town) { c.fillRect(x, y, ww, hh + 40); }
+  for (const [x, y, ww, hh] of town) { c.fillRect(x, y, ww, H - y); }
   c.beginPath(); c.arc(181, 312, 11, Math.PI, 0); c.fill();
   for (const [x, y] of [[70, 345], [145, 350], [895, 350], [940, 335]]) { c.fillStyle = 'rgba(255,200,110,0.8)'; c.fillRect(x, y, 6, 8); c.fillStyle = '#080b22'; }
   c.fillStyle = '#05071a';
@@ -317,17 +471,8 @@ function nativity(c, t, p, st) {
   c.fillStyle = '#05071a';
   c.beginPath(); c.moveTo(x0 - 30, roof + 14); c.lineTo(512, roof - 40); c.lineTo(x1 + 30, roof + 14); c.lineTo(x1 + 30, roof + 24); c.lineTo(512, roof - 26); c.lineTo(x0 - 30, roof + 24); c.fill();
   c.fillRect(x0, roof + 10, 12, floor - roof); c.fillRect(x1 - 12, roof + 10, 12, floor - roof); c.fillRect(505, roof - 30, 14, 40);
-  if (p.figures) {
-    // Joseph with a staff, Mary kneeling, the manger.
-    c.beginPath(); c.moveTo(430, floor); c.lineTo(436, 410); c.quadraticCurveTo(450, 392, 462, 410); c.lineTo(470, floor); c.fill();
-    c.beginPath(); c.arc(450, 392, 12, 0, TAU); c.fill();
-    c.fillRect(424, 380, 4, floor - 380); c.beginPath(); c.arc(420, 382, 8, -Math.PI / 2, Math.PI / 2, true); c.lineWidth = 4; c.strokeStyle = '#05071a'; c.stroke();
-    c.beginPath(); c.moveTo(560, floor); c.quadraticCurveTo(548, 440, 566, 428); c.quadraticCurveTo(590, 418, 598, 450); c.lineTo(604, floor); c.fill();
-    c.beginPath(); c.arc(570, 420, 11, 0, TAU); c.fill();
-    c.beginPath(); c.moveTo(488, floor); c.lineTo(494, 452); c.lineTo(530, 452); c.lineTo(536, floor); c.fill();
-    glow(c, 512, 448, 26, 'rgba(255,240,190,A)', 0.8);
-    c.fillStyle = '#fff6dc'; c.beginPath(); c.ellipse(512, 450, 14, 6, 0, 0, TAU); c.fill();
-  }
+  c.fillRect(x0, floor-1, x1-x0, 11);
+  if (p.figures) holyFamily(c);
   // Sheep on the near hill.
   c.fillStyle = '#05071a';
   for (const [x, y] of [[250, 505], [290, 512], [760, 508]]) { c.beginPath(); c.ellipse(x, y, 16, 10, 0, 0, TAU); c.fill(); c.beginPath(); c.ellipse(x + 15, y - 4, 6, 5, 0.3, 0, TAU); c.fill(); }
@@ -411,53 +556,132 @@ function snowWaltz(c, t, p, st) {
   snowfall(c, W, H, t, st, p.amount, 0.05, 0.5 + beat * p.swirl);
 }
 
-function treeLook(c, t, p, st) {
-  c.fillStyle = lin(c, 0, H, [[0, '#1a0a0a'], [1, '#3a1810']]); c.fillRect(0, 0, W, H);
-  glow(c, 512, 360, 520, 'rgba(255,170,80,A)', 0.18);
-  // Floor and window frame for the Stahlbaum parlour.
-  c.fillStyle = '#2b130a'; c.fillRect(0, 500, W, 76);
-  c.strokeStyle = '#5a2c18'; c.lineWidth = 2;
-  for (let x = 0; x < W; x += 64) { c.beginPath(); c.moveTo(x, 500); c.lineTo(x - 30, H); c.stroke(); }
-  let k = p.height;
-  if (p.grow) {
-    // Restart the growth whenever this look comes back on after being off.
-    if (st.lastT == null || t - st.lastT > 0.25) st.start = t;
-    st.lastT = t;
-    const u = Math.min(1, (t - st.start) / Math.max(1, p.grow));
-    k = p.height + (1 - p.height) * (u * u * (3 - 2 * u));
-  }
-  const base = 520, hgt = 880 * k ** 1.6, half = hgt * 0.36;
-  c.save(); c.beginPath(); c.rect(0, 0, W, base); c.clip();
-  const topY = base - hgt;
-  // Tiers of branches.
-  for (let i = 0; i < 7; i++) {
-    const y0 = base - 40 * k - i * hgt * 0.13, y1 = y0 - hgt * 0.24, wd = half * (1 - i / 8);
-    c.fillStyle = lin(c, y1, y0, [[0, '#2f7d3e'], [1, '#0e3a1d']]);
-    c.beginPath(); c.moveTo(512 - wd, y0);
-    for (let s = 0; s <= 8; s++) c.lineTo(512 - wd + s * wd / 4, y0 + (s % 2 ? 10 * k : 0));
-    c.lineTo(512, y1); c.closePath(); c.fill();
-  }
-  c.fillStyle = '#3a2010'; c.fillRect(512 - 18 * k, base - 40 * k, 36 * k, 40 * k);
-  // Garland swags and lights that twinkle slowly in turn.
-  for (let i = 0; i < 6; i++) {
-    const y = base - 70 * k - i * hgt * 0.13, wd = half * (1 - (i + 0.5) / 8) * 0.9;
-    c.strokeStyle = 'rgba(240,200,90,0.75)'; c.lineWidth = 3 * k;
-    c.beginPath(); c.moveTo(512 - wd, y - hgt * 0.04); c.quadraticCurveTo(512, y + hgt * 0.03, 512 + wd, y - hgt * 0.08); c.stroke();
-    for (let j = 0; j < 9; j++) {
-      const u = j / 8, x = 512 - wd + u * wd * 2, yy = y - hgt * 0.04 + (u * (1 - u)) * 4 * hgt * 0.035 - u * hgt * 0.04 - hgt * 0.07;
-      const col = ['255,70,70', '255,210,90', '90,170,255', '120,230,140'][(i + j) % 4];
-      const on = 0.55 + 0.45 * Math.sin(t * 1.4 + i * 1.7 + j * 2.3);
-      glow(c, x, yy, 12 * k, `rgba(${col},A)`, 0.6 * on);
-      c.fillStyle = `rgba(${col},${0.5 + 0.5 * on})`; c.beginPath(); c.arc(x, yy, 3.2 * k, 0, TAU); c.fill();
+// Build the transparent fir once at double resolution. Each spray is a
+// separate twig, reused at different angles and depths around the trunk.
+let fir;
+function buildFir() {
+  const layer = makeCanvas(800, 1060), c = layer.getContext('2d');
+  c.scale(2, 2); c.translate(200, 0);
+  let seed = 1225;
+  const rand = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  const sprays = ['#0b271f','#174332','#276047','#427552','#799452'].map((tone, depth) => {
+    const twig = makeCanvas(104, 48), g = twig.getContext('2d');
+    g.strokeStyle = '#473727'; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(0,24); g.lineTo(90,24); g.stroke();
+    for (let i=0; i<180; i++) {
+      const x = rand()*89, y = (i%2 ? 1 : -1)*(4+rand()*18)*(1-x/155);
+      g.strokeStyle = i%4 ? tone : depth>2 ? '#a3af69' : '#071f1a';
+      g.lineWidth = 1+rand();
+      g.beginPath(); g.moveTo(x,24); g.lineTo(x+5+rand()*10,24+y); g.stroke();
+    }
+    return twig;
+  });
+  c.fillStyle = '#402516'; c.fillRect(-8,110,16,357);
+  for (let row=37; row>=0; row--) {
+    const u=row/37, y=44+u*364;
+    for (let b=0; b<12; b++) {
+      const dir=b%2 ? 1 : -1;
+      const length=(10+164*u**.86)*(.68+.32*rand())*(1-.05*b);
+      const drop=(16+u*62)*(.5+.5*rand());
+      const depth=Math.floor(rand()*2+b/6);
+      for (let n=0; n<=length; n+=2.6) {
+        const f=n/length, size=(.45+rand()*.55)*(.5+.5*u);
+        c.save();
+        c.translate(dir*n,y+drop*(f*1.3-.42*f**5)+rand()*9);
+        c.scale(dir*size,size);
+        c.rotate(rand()*2-1.25-.48*f**5);
+        c.drawImage(sprays[depth+(rand()<.14 ? 1 : 0)],0,-12,52,24);
+        c.restore();
+      }
     }
   }
-  c.restore();
-  if (topY > -40) shiningStar(c, 512, topY + 6, 14 * k, t);
-  // Presents under the tree.
-  for (const [x, wd, ht, col] of [[380, 70, 50, '#c4081e'], [450, 50, 36, '#1f6a35'], [600, 80, 56, '#2a4fa8'], [670, 50, 40, '#c4081e']]) {
-    c.fillStyle = col; c.fillRect(x - wd / 2, 520 - ht, wd, ht);
-    c.fillStyle = '#f2c14e'; c.fillRect(x - 4, 520 - ht, 8, ht); c.fillRect(x - wd / 2, 520 - ht * 0.6, wd, 6);
+  const lights=[];
+  for (let row=0; row<10; row++) {
+    const u=row/9, width=14+132*u;
+    for(let j=0; j<=5+row*2; j++) {
+      const v=j/(5+row*2);
+      const x=(2*v-1)*width+rand()*9-5;
+      const y=72+u*316+Math.sin(v*Math.PI)*width*.2+rand()*13;
+      lights.push([x,y,rand()*TAU]);
+      if (j%3!==1) continue;
+      const r=5+rand()*6;
+      const [bright,mid,dark]=[['#ff9b71','#b6131c','#36020d'],['#fff5ba','#d19536','#502607'],['#f4ffff','#b8c4c9','#263940']][(row+Math.floor(j/3))%3];
+      c.fillStyle='#c79852'; c.fillRect(x-2,y+5,4,6);
+      const cy=y+10+r, ball=c.createRadialGradient(x-r*.37,cy-r*.48,0,x,cy,r);
+      for(const [pos,col] of [[0,'white'],[.15,bright],[.55,mid],[.87,dark],[1,mid]]) ball.addColorStop(pos,col);
+      c.fillStyle=ball; c.beginPath(); c.arc(x,cy,r,0,TAU); c.fill();
+    }
   }
+  return {layer,lights};
+}
+
+function treeLook(c,t,p,st) {
+  fir ||= buildFir();
+  const wood=texture('images/lessons/design3d-visuals/wood-base-color.webp');
+  c.clearRect(0,0,W,H);
+  if (p.backdrop==='room') {
+    c.fillStyle=lin(c,0,H,[[0,'#120910'],[1,'#51201b']]); c.fillRect(0,0,W,H);
+    for(let i=0;i<W;i+=64) {
+      const fold=c.createLinearGradient(i,0,i+64,0);
+      fold.addColorStop(0,'#0008'); fold.addColorStop(.6,'#bd423122'); fold.addColorStop(1,'#0008');
+      c.fillStyle=fold; c.fillRect(i,0,64,490);
+    }
+    glow(c,512,340,465,'rgba(255,153,51,A)',.27);
+    if(wood) c.drawImage(wood,0,0,wood.naturalWidth,wood.naturalHeight*.35,0,490,W,86);
+    c.fillStyle='#210c09b8'; c.fillRect(0,490,W,86);
+    c.fillStyle='#100805aa'; c.beginPath(); c.ellipse(512,535,164,17,0,0,TAU); c.fill();
+  } else if (p.backdrop==='black') {
+    c.fillStyle='black'; c.fillRect(0,0,W,H);
+  }
+  let k=Number(p.height);
+  if(p.grow) {
+    if(st.lastT==null || t<st.lastT || t-st.lastT>.25) st.start=t;
+    st.lastT=t;
+    const u=Math.min(1,(t-st.start)/p.grow);
+    k+=(1-k)*u*u*(3-2*u);
+  }
+  c.save(); c.translate(512,538); c.scale(k,k); c.translate(0,-524);
+  c.save(); c.beginPath(); c.moveTo(-46,466); c.lineTo(46,466); c.lineTo(38,524); c.lineTo(-38,524); c.clip();
+  c.fillStyle='#885632'; c.fillRect(-46,466,92,58);
+  if(wood) {
+    const side=wood.naturalWidth;
+    c.drawImage(wood,side*.2,side*.25,side*.6,side*.38,-46,466,92,58);
+  }
+  const shade=c.createLinearGradient(-46,0,46,0);
+  shade.addColorStop(0,'#1a0802dd'); shade.addColorStop(.36,'#53240b44'); shade.addColorStop(1,'#130603ed');
+  c.fillStyle=shade; c.fillRect(-46,466,92,58);
+  c.fillStyle='#392413'; for(const y of [471,512]) c.fillRect(-46,y,92,5);
+  c.restore();
+  c.drawImage(fir.layer,-200,0,400,530);
+  const palette=lampColors[p.colors] || lampColors.warm;
+  const phase=t*TAU/12*(p.speed ?? 1);
+  c.save(); c.globalCompositeOperation='lighter';
+  fir.lights.forEach(([x,y,offset],i)=>{
+    const a=.7+.26*Math.sin(phase*(1+i%3)+offset);
+    glow(c,x,y,15,'rgba('+palette[i%palette.length]+',A)',a*.54);
+    glow(c,x,y,4,'rgba(255,213,131,A)',a);
+    c.fillStyle='#fff7d7'; c.beginPath(); c.arc(x,y,1.35,0,TAU); c.fill();
+  });
+  c.restore();
+  if (p.gifts !== 'off') {
+    for (const [x,y,w,h,color] of [[-130,468,69,54,'#952028'],[64,474,75,52,'#225047'],[-78,487,51,42,'#bd893b'],[25,495,64,35,'#8e1725']]) {
+      c.save(); c.translate(x,y);
+      c.fillStyle=color; c.fillRect(0,0,w,h);
+      const paper=c.createLinearGradient(0,0,w,0);
+      paper.addColorStop(0,'#fff2'); paper.addColorStop(.74,'#0001'); paper.addColorStop(.75,'#0006'); paper.addColorStop(1,'#0008');
+      c.fillStyle=paper; c.fillRect(0,0,w,h);
+      c.fillStyle='#170a0866'; c.fillRect(0,7,w,3);
+      c.fillStyle='#edc471'; c.fillRect(w*.35,0,7,h);
+      c.strokeStyle='#e8b658'; c.lineWidth=3;
+      for(const side of [-1,1]) {
+        c.beginPath(); c.ellipse(w*.35+3+side*7,-4,8,3,side*-.42,0,TAU); c.stroke();
+      }
+      c.restore();
+    }
+  }
+  c.fillStyle='#ffd67e'; star5(c,0,32,22);
+  shiningStar(c,0,32,7,phase);
+  c.restore();
 }
 
 const lampColors = {
@@ -702,17 +926,29 @@ function spike(c, len, wd, a) {
 
 const STAR_SPOTS = { top: [512, 150], center: [512, 250], left: [300, 150], right: [724, 150] };
 
-function bethlehem(c, t, p, st) {
+function ambientSky(c, t, p, st) {
   st.sky ||= bethlehemSky();
   c.drawImage(st.sky, 0, 0, W, H);
-  for (let i = 0; i < 36; i++) {
-    const a = Math.max(0, Math.sin(t * (0.35 + hash(i + 5000) * 0.4) + i * 2.7)) ** 10 * p.twinkle;
-    if (a < 0.05) continue;
-    const x = hash(i + 5100) * W, y = hash(i + 5200) * H;
-    c.save(); c.translate(x, y); for (let k = 0; k < 4; k++) { spike(c, 9, 1.1, a); c.rotate(Math.PI / 2); } c.restore();
+  // Glints stay registered to the stars already painted into the sky.
+  const time = t * (p.pace ?? 1);
+  for (let i = 0; i < 520 && p.twinkle > 0; i++) {
+    const m = hash(i + 3000) ** 3;
+    if (m < 0.32) continue;
+    const wave = 0.5 + 0.32 * Math.sin(time * (0.36 + hash(i+5000)*0.48) + i*2.7)
+      + 0.18 * Math.sin(time*0.27 + i*1.3);
+    const x = hash(i+1000)*W, y = hash(i+2000)*H;
+    const a = p.twinkle * wave * wave;
+    glow(c,x,y,5+9*m,'rgba(215,230,255,A)',a*0.65);
+    c.fillStyle = 'rgba(255,249,226,'+a+')';
+    c.beginPath(); c.arc(x,y,0.65+m*2.4,0,TAU); c.fill();
   }
+  return time;
+}
+
+function bethlehem(c, t, p, st) {
+  const time = ambientSky(c,t,p,st);
   const [x, y] = STAR_SPOTS[p.place] || STAR_SPOTS.top, s = p.size;
-  const breath = 1 + 0.06 * Math.sin(t * 0.7) + 0.03 * Math.sin(t * 1.9);
+  const breath = 1 + 0.026 * Math.sin(time * 0.44) + 0.012 * Math.sin(time * 0.79);
   if (p.beam) {
     // A soft column of light falling from the star, as if over the stable below.
     const g = c.createLinearGradient(0, y, 0, H);
@@ -732,9 +968,9 @@ function bethlehem(c, t, p, st) {
   c.save(); c.translate(x, y);
   // The glory: many hairline rays turning very slowly.
   if (p.glory > 0) {
-    c.save(); c.rotate(t * 0.015);
+    c.save(); c.rotate(time * 0.006);
     for (let i = 0; i < 36; i++) {
-      const len = (90 + hash(i + 6000) * 170) * s * (0.85 + 0.15 * Math.sin(t * 0.5 + i));
+      const len = (90 + hash(i + 6000) * 170) * s * (0.93 + 0.07 * Math.sin(time * 0.36 + i));
       c.save(); c.rotate(i * TAU / 36 + hash(i + 6100) * 0.08); spike(c, len, 1.3 * s, 0.32 * p.glory); c.restore();
     }
     c.restore();
@@ -758,6 +994,13 @@ const G1 = "Holiday · 'Twas the Night Before Christmas";
 const G2 = 'Holiday · The Nutcracker';
 const range = (key, label, min, max, step, def) => ({ key, label, type: 'range', min, max, step, def });
 const select = (key, label, options, def) => ({ key, label, type: 'select', options, def });
+
+const treeSettings = [
+  select('backdrop', 'Background', [['cutout', 'Transparent cutout'], ['black', 'Projector black'], ['room', 'Velvet curtains']], 'cutout'),
+  select('gifts', 'Presents', [['on', 'Under the tree'], ['off', 'None']], 'on'),
+  select('colors', 'Tree lights', [['warm', 'Warm white'], ['multi', 'Multicolor'], ['redgreen', 'Red and green']], 'warm'),
+  range('speed', 'Twinkle speed', 0, 2, 0.05, 1),
+];
 
 export const holidayLooks = {
   starryNight: scene('Starry night (blank backdrop)', G1, starryNight, [
@@ -788,11 +1031,16 @@ export const holidayLooks = {
     range('size', 'Star size', 0.5, 1.6, 0.05, 1),
     range('glory', 'Fine rays around the star', 0, 1, 0.05, 0.7),
     range('beam', 'Beam of light down to the stage', 0, 1, 0.05, 0),
-    range('twinkle', 'Twinkle of the other stars', 0, 1, 0.05, 0.5),
+    range('twinkle', 'Twinkle of the other stars', 0, 1, 0.05, 0.65),
+    range('pace', 'Sky motion', 0, 2, 0.05, 1),
   ], { icon: '✴' }),
   nativity: scene('Nativity: star over Bethlehem', G1, nativity, [
+    select('view', 'Perspective', [['stable', 'Holy family at the stable'], ['ridge', 'Three wise men · distant ridge'], ['close', 'Three wise men · near caravan']], 'stable'),
+    range('twinkle', 'Star twinkle', 0, 1, 0.05, 0.65),
+    range('pace', 'Sky motion', 0, 2, 0.05, 1),
+    range('travel', 'Caravan speed', 0, 2, 0.05, 1),
     range('bright', 'Star brightness', 0.2, 1.5, 0.05, 1),
-    range('beam', 'Light beam on the stable (0 off, 1 on)', 0, 1, 1, 1),
+    range('beam', 'Guiding beam', 0, 1, 0.05, 1),
     range('figures', 'Holy family in the stable (0 off, 1 on)', 0, 1, 1, 1),
   ], { icon: '★' }),
   xmasLights: scene('Twinkle lights', G1, twinkleLights, [
@@ -803,11 +1051,13 @@ export const holidayLooks = {
     range('speed', 'Twinkle / chase speed', 0, 1.5, 0.05, 0.4),
   ], { icon: '💡', fps: 30 }),
   nutTree: scene('Christmas tree (party)', G2, treeLook, [
-    range('height', 'Tree size', 0.35, 1, 0.01, 0.6),
+    range('height', 'Tree size', 0.35, 1, 0.01, 1),
+    ...treeSettings,
   ], { icon: '🎄' }),
   nutTreeGrow: scene('The tree grows (midnight)', G2, treeLook, [
     range('height', 'Starting size', 0.35, 1, 0.01, 0.6),
     range('grow', 'Grow to full size over … seconds', 1, 40, 1, 14),
+    ...treeSettings,
   ], { icon: '🎄' }),
   nutSnow: scene('Waltz of the Snowflakes', G2, snowWaltz, [
     range('amount', 'How much snow', 0.1, 1, 0.05, 0.85),

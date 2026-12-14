@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="../../../assets/css/components/photo-gallery.css" />
   <link rel="stylesheet" href="../../../assets/css/lessons/recording-studio.css" />
   <link rel="stylesheet" href="../../../assets/css/lesson-print.css" media="print" />
+  <link rel="stylesheet" href="../../../assets/css/audio-workspace.css" />
 </head>
 <body class="te-page" data-lesson="recording-studio">
   <a class="skip-link" href="#main-content">Skip to lesson</a>
@@ -40,7 +41,7 @@
   </nav>
 
   <main id="main-content" class="te-shell">
-    <section id="studio-workbench" class="te-workbench rs-analog-desk" data-creation-app data-creation-fit aria-labelledby="rs-title">
+    <section id="studio-workbench" class="te-workbench rs-analog-desk" data-audio-workspace data-creation-app data-creation-fit aria-labelledby="rs-title">
       <span class="rs-screw tl" aria-hidden="true"></span>
       <span class="rs-screw tr" aria-hidden="true"></span>
       <span class="rs-screw bl" aria-hidden="true"></span>
@@ -53,25 +54,27 @@
           <span class="te-wb-sub">In-Line Console · Solo Modes · TT Patchbay · HearBack · 24/48 Digital</span>
         </div>
         <div class="rs-header-actions">
-          <div class="rs-tally-wrap">
-            <span class="rs-tally-lamp" id="rs-tally-lamp" aria-live="polite"><i aria-hidden="true"></i><span>STANDBY</span></span>
-            <button type="button" class="rs-stop-all" id="rs-audio-kill" hidden>■ Stop Audio</button>
-          </div>
           <a class="te-wb-jump" href="#three-things">Read the lesson ↓</a>
         </div>
       </div>
 
       <div class="te-wb-primary" data-creation-primary>
-        <div class="te-wb-tabs" role="tablist" aria-label="Recording session simulators">
-          <button type="button" class="te-wb-tab" role="tab" aria-selected="true" data-panel="paths">1. Console Paths</button>
-          <button type="button" class="te-wb-tab" role="tab" aria-selected="false" data-panel="solo">2. Solo (SIP / AFL / PFL)</button>
-          <button type="button" class="te-wb-tab" role="tab" aria-selected="false" data-panel="patchbay">3. TT Patchbay</button>
-          <button type="button" class="te-wb-tab" role="tab" aria-selected="false" data-panel="hearback">4. HearBack Cue</button>
-          <button type="button" class="te-wb-tab" role="tab" aria-selected="false" data-panel="cue-print">5. Cue vs. Take</button>
-          <button type="button" class="te-wb-tab" role="tab" aria-selected="false" data-panel="bit-depth">6. 24-Bit / 48 kHz</button>
+        <div class="audio-view-bar">
+          <div class="te-wb-tabs" role="tablist" aria-label="Recording session simulators">
+            <button type="button" class="te-wb-tab" role="tab" aria-selected="true" data-panel="paths" id="view-paths" aria-controls="paths">1. Console Paths</button>
+            <button type="button" class="te-wb-tab" role="tab" aria-selected="false" data-panel="solo" id="view-solo" aria-controls="solo">2. Solo (SIP / AFL / PFL)</button>
+            <button type="button" class="te-wb-tab" role="tab" aria-selected="false" data-panel="patchbay" id="view-patchbay" aria-controls="patchbay">3. TT Patchbay</button>
+            <button type="button" class="te-wb-tab" role="tab" aria-selected="false" data-panel="hearback" id="view-hearback" aria-controls="hearback">4. HearBack Cue</button>
+            <button type="button" class="te-wb-tab" role="tab" aria-selected="false" data-panel="cue-print" id="view-cue-print" aria-controls="cue-print">5. Cue vs. Take</button>
+            <button type="button" class="te-wb-tab" role="tab" aria-selected="false" data-panel="bit-depth" id="view-bit-depth" aria-controls="bit-depth">6. 24-Bit / 48 kHz</button>
+          </div>
+          <div class="rs-tally-wrap">
+            <span class="rs-tally-lamp" id="rs-tally-lamp" aria-live="polite"><i aria-hidden="true"></i><span>STANDBY</span></span>
+            <button type="button" class="rs-stop-all" id="rs-audio-kill" hidden>■ Stop Audio</button>
+          </div>
         </div>
 
-        <div id="paths" class="te-wb-panel">
+        <div id="paths" class="te-wb-panel" role="tabpanel" aria-labelledby="view-paths">
           <div class="rs-paths-layout">
             <div class="rs-paths-main">
               <div class="rs-toolbar">
@@ -167,7 +170,7 @@
           </div>
         </div>
 
-        <div id="solo" class="te-wb-panel" hidden>
+        <div id="solo" class="te-wb-panel" role="tabpanel" aria-labelledby="view-solo" hidden>
           <div class="rs-solo" data-memory-ignore>
             <div class="rs-toolbar">
               <div class="rs-bezel-group">
@@ -239,7 +242,7 @@
           </div>
         </div>
 
-        <div id="patchbay" class="te-wb-panel" hidden>
+        <div id="patchbay" class="te-wb-panel" role="tabpanel" aria-labelledby="view-patchbay" hidden>
           <div class="te-wb-split">
             <div class="te-wb-stage">
               <div class="rs-pb-rack">
@@ -338,7 +341,7 @@
           </div>
         </div>
 
-        <div id="hearback" class="te-wb-panel" hidden>
+        <div id="hearback" class="te-wb-panel" role="tabpanel" aria-labelledby="view-hearback" hidden>
           <div class="rs-toolbar">
             <div class="rs-bezel-group">
               <span class="rs-silk-label">CONSOLE CUE SEND TAP</span>
@@ -406,7 +409,7 @@
           <div class="te-readout rs-readout-compact" id="hb-readout" aria-live="polite"></div>
         </div>
 
-        <div id="cue-print" class="te-wb-panel" hidden>
+        <div id="cue-print" class="te-wb-panel" role="tabpanel" aria-labelledby="view-cue-print" hidden>
           <div class="rs-cueprint-desk">
             <div class="rs-split-deck">
               <div class="rs-split-preamp">
@@ -496,7 +499,7 @@
           </div>
         </div>
 
-        <div id="bit-depth" class="te-wb-panel" hidden>
+        <div id="bit-depth" class="te-wb-panel" role="tabpanel" aria-labelledby="view-bit-depth" hidden>
           <div class="rs-calc rs-adc-rack" data-memory-ignore>
             <div class="rs-adc-head">
               <span class="rs-silk-label">MASTERING A/D CONVERTER · WORD LENGTH &amp; HEADROOM</span>
@@ -719,5 +722,6 @@
   <script src="../../../assets/js/photo-lightbox.js"></script>
   <script src="../../../assets/js/theme-registry.js"></script>
   <script src="../../../assets/js/nav-mobile.js"></script>
+  <script type="module" src="../../../assets/js/workspace-ribbon.mjs"></script>
 </body>
 </html>

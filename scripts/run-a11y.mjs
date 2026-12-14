@@ -19,10 +19,20 @@ const updateBaseline = process.argv.includes("--update-baseline");
 const ignoreBaseline = process.argv.includes("--no-baseline");
 const matchIndex = process.argv.indexOf("--match");
 const matchPattern = matchIndex >= 0 ? process.argv[matchIndex + 1] : "";
+// --shard 2/4 audits every 4th configured URL starting at the 2nd, so CI can split the audit
+// across parallel jobs. The baseline is per page, so shards pass or fail exactly as one run would.
+const shardArg = process.argv.find((arg) => arg.startsWith("--shard="))?.slice(8)
+  ?? (process.argv.includes("--shard") ? process.argv[process.argv.indexOf("--shard") + 1] : process.env.A11Y_SHARD || "");
+const shardMatch = /^(\d+)\/(\d+)$/.exec(shardArg || "");
+if (shardArg && (!shardMatch || +shardMatch[1] < 1 || +shardMatch[1] > +shardMatch[2])) {
+  throw new Error(`--shard must look like 2/4 (got "${shardArg}").`);
+}
+const [shardIndex, shardCount] = shardMatch ? [+shardMatch[1], +shardMatch[2]] : [1, 1];
 
 const config = JSON.parse(await fs.readFile(configPath, "utf8"));
 const configuredUrls = config.urls.map((entry) => typeof entry === "string" ? { url: entry } : entry);
-const urls = matchPattern ? configuredUrls.filter((entry) => entry.url.includes(matchPattern)) : configuredUrls;
+const urls = (matchPattern ? configuredUrls.filter((entry) => entry.url.includes(matchPattern)) : configuredUrls)
+  .filter((_, index) => index % shardCount === shardIndex - 1);
 const concurrency = Math.min(urls.length, Math.max(1, Number(process.env.A11Y_CONCURRENCY || config.defaults?.concurrency || 3)));
 // puppeteer.executablePath() is async in current Puppeteer; await it so a miss reports a path, not "[object Promise]".
 const executablePath = findChromium(["PUPPETEER_EXECUTABLE_PATH"]) || await puppeteer.executablePath();
@@ -52,7 +62,7 @@ const pageResults = new Array(urls.length);
 let completed = 0;
 
 if (!urls.length) throw new Error(`No configured accessibility URL matches "${matchPattern}".`);
-if (updateBaseline && matchPattern) throw new Error("Refusing to update the baseline from a filtered audit.");
+if (updateBaseline && (matchPattern || shardCount > 1)) throw new Error("Refusing to update the baseline from a filtered or sharded audit.");
 
 function pageKey(url) {
   const parsed = new URL(url);
@@ -109,6 +119,7 @@ async function writeReport() {
     configuration: {
       standard: config.defaults?.standard,
       configuredUrls: urls.length,
+      shard: shardCount > 1 ? `${shardIndex}/${shardCount}` : null,
       concurrency,
       reducedMotion: true,
       webglDisabled: true,
@@ -242,11 +253,13 @@ if (!ignoreBaseline && !updateBaseline) {
     process.exitCode = 1;
   }
   if (baseline) {
-    if (urls.length < (baseline.configuredUrlCount || 0)) {
+    // A shard holds only part of the list, so it checks the whole configured list instead.
+    const urlCount = shardCount > 1 && !matchPattern ? configuredUrls.length : urls.length;
+    if (urlCount < (baseline.configuredUrlCount || 0)) {
       regressions.push({
         page: ".pa11yci.json",
         code: "configured-url-count",
-        count: urls.length,
+        count: urlCount,
         allowed: `at least ${baseline.configuredUrlCount}`,
       });
     }
@@ -259,7 +272,7 @@ if (!ignoreBaseline && !updateBaseline) {
   }
 }
 
-console.log(`\nAudited ${report.summary.completed}/${urls.length} pages: ${report.summary.cleanPages} clean, ${report.summary.issueCount} issue(s), ${report.summary.technicalFailures} technical failure(s).`);
+console.log(`\nAudited ${report.summary.completed}/${urls.length} pages${shardCount > 1 ? ` (shard ${shardIndex}/${shardCount})` : ""}: ${report.summary.cleanPages} clean, ${report.summary.issueCount} issue(s), ${report.summary.technicalFailures} technical failure(s).`);
 console.log(`Machine-readable report: ${path.relative(root, reportPath)}`);
 if (regressions.length) {
   console.error(`Accessibility ratchet found ${regressions.length} regression(s):`);

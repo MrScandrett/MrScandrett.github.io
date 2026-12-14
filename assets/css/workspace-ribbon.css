@@ -1,0 +1,64 @@
+.workspace-ribbon {
+  --ribbon-line: color-mix(in srgb, currentColor 17%, transparent);
+  --ribbon-wash: color-mix(in srgb, var(--accent) 10%, transparent);
+  min-width: 0;
+  flex: none;
+  border-bottom: 1px solid var(--ribbon-line);
+}
+.workspace-ribbon [hidden] { display: none !important; }
+.workspace-ribbon > :is([data-quick],[data-panel]) {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px 8px;
+  margin: 0;
+  border: 0;
+}
+.workspace-ribbon [data-quick] { background: var(--ribbon-wash); }
+.ribbon-choices {
+  display: flex;
+  gap: 2px;
+  flex-wrap: wrap;
+  padding-right: 8px;
+  margin-right: 4px;
+  border-right: 1px solid var(--ribbon-line);
+}
+main .workspace-ribbon :is(button,select,.of-pick,input:not([type=file])) {
+  box-sizing: border-box;
+  font-size: .84rem;
+  min-height: 32px;
+  padding: 4px 8px;
+  border-radius: 5px;
+}
+main .workspace-ribbon button { min-width: 32px; }
+main .workspace-ribbon input[type=color] { padding: 2px; }
+main .workspace-ribbon .ribbon-fold { margin-left: auto; }
+main .workspace-ribbon .ribbon-choices button {
+  background: transparent;
+  color: inherit;
+  border-color: transparent;
+  font-weight: 600;
+}
+main .workspace-ribbon .ribbon-choices button:is(:hover,[aria-pressed=true]) {
+  background: var(--ribbon-wash);
+}
+main .workspace-ribbon .ribbon-choices button[aria-pressed=true] {
+  box-shadow: inset 0 -3px var(--accent);
+}
+main .workspace-ribbon :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+@media (min-width: 1120px) and (pointer: fine) {
+  #studio .workspace-ribbon { display: flex; align-items: center; flex-wrap: wrap; }
+  #studio .workspace-ribbon [data-panel] { flex: 1 1 auto; }
+  #studio .workspace-ribbon [data-quick] { border-radius: 6px; }
+  #studio .workspace-ribbon button { padding-inline: 7px; }
+}
+@media (max-width: 760px), (pointer: coarse) {
+  main .workspace-ribbon :is(button,select,.of-pick,input:not([type=file])) { min-height: 44px; min-width: 44px; }
+  .workspace-ribbon > [data-panel] { max-height: 30dvh; overflow: auto; }
+}
+@media (max-width: 600px) {
+  .ribbon-choices { flex-basis: 100%; border: 0; padding: 0; margin: 0; }
+  .ribbon-choices button { flex: auto; }
+}
+@media print { .workspace-ribbon { display: none !important; } }

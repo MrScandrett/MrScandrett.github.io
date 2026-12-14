@@ -138,28 +138,23 @@
 #lab[data-look=sub] { --chrome-deep:#021218; --chrome-bar:#08303a; --chrome-line:#38a39c; --chrome-ink:#cdf5e8; --chrome-accent:#ffd166;
   --chrome-texture:linear-gradient(#0a4450,#031a22 45%,#010b10); }
 
-/* Adventure tickets replace the drop-down (which stays for assistive tech and saved drafts). */
-#lab.has-picker label[for=lab-preset], #lab.has-picker #lab-preset { position:absolute; width:1px; height:1px; padding:0; border:0; overflow:hidden; clip-path:inset(50%); }
-#lab .trail-picker { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr)); gap:.45rem; flex:1 0 100%; min-width:0; }
-.trail-picker button { --tk:#f3e3bd; --tk-ink:#33210f; --tk-line:#6b3f1d; display:grid; grid-template-columns:auto minmax(0,1fr); gap:0 .5rem; align-items:center; text-align:left;
-  padding:.45rem .6rem; cursor:pointer; background:var(--tk); color:var(--tk-ink); border:2px solid var(--tk-line); border-radius:8px; font:inherit; opacity:.86; }
-.trail-picker button span { grid-row:span 2; font-size:1.4rem; }
-.trail-picker button b { font-size:.8rem; line-height:1.2; } .trail-picker button small { font-size:.68rem; line-height:1.25; }
-.trail-picker button[aria-pressed=true] { opacity:1; box-shadow:0 0 0 3px var(--tk-line), 0 6px 14px #0004; }
-.trail-picker button:hover { opacity:1; }
-.trail-picker button:focus-visible { outline:3px solid #2563eb; outline-offset:3px; }
-.trail-picker [data-look=gold] { --tk:#f2dfa6; --tk-ink:#2c1c0c; --tk-line:#a5760f; font-family:Copperplate,Rockwell,serif; }
-.trail-picker [data-look=corps] { --tk:#efe6cf; --tk-ink:#2a2118; --tk-line:#4a2f22; font-family:Baskerville,Georgia,serif; }
-.trail-picker [data-look=zambezi] { --tk:#e4e2c4; --tk-ink:#1e2a1b; --tk-line:#24402a; font-family:Didot,"Bodoni 72",Georgia,serif; }
-.trail-picker [data-look=earhart] { --tk:#1b252b; --tk-ink:#f4e9c9; --tk-line:#c29a57; font-family:Futura,"Century Gothic",sans-serif; }
-.trail-picker [data-look=mars] { --tk:#0d1524; --tk-ink:#d3eef8; --tk-line:#4cc3d9; font-family:ui-monospace,Menlo,monospace; }
-.trail-picker [data-look=silk] { --tk:#f6e4c3; --tk-ink:#2b1640; --tk-line:#9c2a1b; font-family:Palatino,"Book Antiqua",serif; }
-.trail-picker [data-look=sub] { --tk:#06232c; --tk-ink:#cdf5e8; --tk-line:#38a39c; font-family:"Trebuchet MS",sans-serif; }
-#lab.studio-open .trail-picker { display:flex; overflow-x:auto; padding:5px; flex:1 0 100%; scrollbar-width:thin; }
-#lab.studio-open .trail-picker button { flex:0 0 auto; max-width:14rem; }
-@media (max-width:760px) {
-  #lab.studio-open .studio-toolbar .trail-picker { grid-column:1/-1; }
-  #lab.studio-open .trail-picker small { display:none; }
+#lab .trail-atlas:not([open]), #lab .trail-atlas [hidden], #lab #lab-preset[hidden], #lab label[for=lab-preset][hidden] { display:none !important; }
+#lab .trail-atlas {
+  position:fixed; inset:0; margin:auto; width:min(58rem,94vw); max-height:92dvh;
+  box-sizing:border-box; padding:clamp(12px,3vw,28px); overflow:auto;
+  color:#ffefcd; background:linear-gradient(135deg,#243e41,#101f29);
+  border:2px solid #cca56a; border-radius:12px; box-shadow:0 18px 75px #0009;
 }
-@media (max-height:700px) { #lab.studio-open .trail-picker small { display:none; } }
-@media print { .trail-picker { display:none !important; } }
+.trail-atlas::backdrop { background:#091519f5; }
+#lab .trail-atlas header { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin-bottom:16px; }
+#lab .trail-atlas h2 { color:#fff0ce; font: bold clamp(24px,4vw,38px)/1.15 Georgia,serif; margin:4px 0; }
+.trail-atlas small { font:700 12px/1.2 monospace; letter-spacing:.12em; color:#ffce85; }
+.atlas-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; }
+#lab .trail-atlas button { text-align:left; cursor:pointer; background:#f8ebcc; color:#302419; border:2px solid #caaa70; border-radius:6px; padding:10px 14px; min-height:44px; }
+#lab .atlas-grid button { display:grid; grid-template-columns:44px 1fr; align-items:center; column-gap:10px; }
+.atlas-grid span { grid-row:span 3; font-size:30px; text-align:center; }
+.atlas-grid small { color:#8a381f; }
+.atlas-grid b { font:700 19px/1.25 Georgia,serif; }
+.atlas-grid em { font:13px/1.35 system-ui,sans-serif; color:#574432; }
+#lab .trail-atlas button:is(:hover,:focus-visible,[aria-current=true]) { background:#ffda8b; outline:2px solid #ffce85; outline-offset:2px; }
+@media(max-width:640px) { .atlas-grid { grid-template-columns:1fr; } }

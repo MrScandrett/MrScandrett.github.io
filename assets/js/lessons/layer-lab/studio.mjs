@@ -18,6 +18,7 @@ import * as dialogs from './dialogs.mjs';
 import { scanDrawing, exportDrawingSVG } from './scan.mjs';
 import { ICONS, icon } from './icons.mjs';
 import { ToolWheel } from './wheel.mjs';
+import { mountDock } from '../../workspace-ribbon.mjs';
 import { watchLayout, setMaximized, showPanels, wireMenubarKeys, wireLongPress, wireGestures, wireTouchGuard } from './adaptive.mjs';
 
 const OPT_KEY = 'classroomos:layerlab:opts:v1';
@@ -73,12 +74,13 @@ export class Studio {
         <button type="button" aria-haspopup="menu" aria-expanded="false" class="lls-mb lls-mb-all" data-menu="*" aria-label="Menus">${icon('menu')}<span>Menu</span></button>
         ${Object.keys(this.menus()).map((m) => `<button type="button" aria-haspopup="menu" aria-expanded="false" class="lls-mb" data-menu="${m}">${m}</button>`).join('')}
         <span class="lls-spacer"></span>
+        <button type="button" class="studio-toggle" data-dock="photo" aria-controls="${this.uid}-options" title="Show or hide active tool settings">Options</button>
         <button type="button" class="lls-icon-btn" data-cmd="undo" title="Undo (${mod}+Z)" aria-label="Undo">${icon('undo')}</button>
         <button type="button" class="lls-icon-btn" data-cmd="redo" title="Redo (Shift+${mod}+Z)" aria-label="Redo">${icon('redo')}</button>
         <button type="button" class="lls-icon-btn lls-panels-btn" data-cmd="togglePanels" aria-controls="${this.uid}-panels" aria-expanded="true" title="Show or hide the panels" aria-label="Panels">${icon('panels')}</button>
         <button type="button" class="lls-max" data-cmd="maximize" aria-pressed="false" title="Full screen (F)">${icon('expand')}<span>Full screen</span></button>
       </div>
-      <div class="lls-options" role="toolbar" aria-label="Tool options"></div>
+      <div class="lls-options" id="${this.uid}-options" role="toolbar" aria-label="Tool options"></div>
       <div class="lls-main">
         <div class="lls-toolbox" role="toolbar" aria-label="Tools" aria-orientation="vertical">
           ${TOOLBOX.map((g) => `<button type="button" class="lls-tool" data-group="${g[0]}" data-tool="${g[0]}">${icon(g[0])}${g.length > 1 ? '<i class="lls-more" aria-hidden="true"></i>' : ''}</button>`).join('')}
@@ -138,6 +140,7 @@ export class Studio {
     wireMenubarKeys(this);
     wireLongPress(this);
     wireTouchGuard(this);
+    mountDock(r.querySelector('[data-dock="photo"]'));
     watchLayout(this);
     new ResizeObserver(() => { if (this.doc && this.isFitted()) this.fit(); else this.redraw(); }).observe(this.el.viewport);
     this.antsTimer = setInterval(() => { if (this.doc?.selection) { this.ants = (this.ants || 0) + 1; this.drawOverlay(); } }, 140);

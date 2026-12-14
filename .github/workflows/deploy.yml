@@ -23,6 +23,10 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # The checks below run as separate jobs side by side (they took ~14 minutes one after another).
+  # Each starts from the same commit. `build` proves that commit's apps/ and generated data are what
+  # the build produces, so the other jobs, reading the committed copies, check exactly what ships.
+  # `deploy` waits for every one of them.
   build:
     if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
@@ -49,8 +53,7 @@ jobs:
 
       # The build regenerates apps/ and generated data (its prebuild hook rewrites
       # data/module-glossaries.json). If anything differs from the commit, the repo is stale
-      # and the site would ship files nobody reviewed. This runs before `quality`, whose
-      # --check steps would otherwise only see the freshly rebuilt copies.
+      # and the site would ship files nobody reviewed.
       - name: Verify generated output is committed and reproducible
         run: |
           if [ -n "$(git status --porcelain)" ]; then
@@ -59,6 +62,25 @@ jobs:
             git diff --stat
             exit 1
           fi
+
+  quality:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install checks dependencies
+        run: npm ci --workspaces=true --workspace=@steam/checks --include-workspace-root
 
       - name: Start site for interactive checks
         run: |
@@ -75,11 +97,58 @@ jobs:
       - name: Run release quality checks
         run: npm run quality
 
-      # Every test that needs no hand-started server (tests/*.test.mjs). A red test blocks the
-      # deploy. Browser tests in tests/browser/ drive heavy sims and are timing-sensitive on
-      # shared runners; run them locally with `npm run test:browser`.
+  # Every test that needs no hand-started server (tests/*.test.mjs). A red test blocks the
+  # deploy. Browser tests in tests/browser/ drive heavy sims and are timing-sensitive on
+  # shared runners; run them locally with `npm run test:browser`.
+  unit-tests:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install checks dependencies
+        run: npm ci --workspaces=true --workspace=@steam/checks --include-workspace-root
+
       - name: Run unit tests
         run: npm test
+
+  dist:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install checks dependencies
+        run: npm ci --workspaces=true --workspace=@steam/checks --include-workspace-root
+
+      # build:dist gives large PNG/JPGs a WebP. Converting them all took most of this step,
+      # so the WebPs are kept between runs, keyed by the images they were made from.
+      - name: Restore WebP cache
+        uses: actions/cache@v4
+        with:
+          path: .cache/dist-webp
+          key: dist-webp-${{ hashFiles('**/*.png', '**/*.jpg', '**/*.jpeg', '!node_modules/**', '!dist/**') }}
+          restore-keys: dist-webp-
 
       - name: Build minified dist/
         run: npm run build:dist
@@ -98,9 +167,8 @@ jobs:
         with:
           path: dist
 
-  # pa11y (.github/workflows/a11y.yml) runs beside the build, not after it, so it adds no time
-  # unless it is the slower of the two. A page with more issues of a rule than
-  # data/a11y-baseline.json allows fails it, and the deploy waits for both.
+  # pa11y (.github/workflows/a11y.yml) runs beside the other checks, as four shards. A page
+  # with more issues of a rule than data/a11y-baseline.json allows fails it, and the deploy waits for it.
   a11y:
     if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     uses: ./.github/workflows/a11y.yml
@@ -109,7 +177,7 @@ jobs:
 
   deploy:
     if: github.event_name != 'pull_request'
-    needs: [build, a11y]
+    needs: [build, quality, unit-tests, dist, a11y]
     runs-on: ubuntu-latest
     permissions:
       contents: read

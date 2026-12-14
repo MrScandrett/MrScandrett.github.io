@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="../../../assets/css/creation-app.css" />
   <link rel="stylesheet" href="../../../assets/css/lessons/office.css" />
   <link rel="stylesheet" href="../../../assets/css/lessons/office-suite.css" />
+  <link rel="stylesheet" href="../../../assets/css/workspace-ribbon.css" />
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to lesson</a>
@@ -42,46 +43,52 @@
           <input class="of-title-input" id="docTitle" aria-label="Document title" maxlength="80" />
           <span class="of-status" id="status" role="status"></span>
         </div>
-        <div class="of-bar">
-          <button type="button" data-act="new">New</button>
-          <button type="button" data-act="files">My files</button>
-          <label class="of-pick">Open…<input type="file" id="open" accept=".docx,.html,.htm,.txt,.md,.json" /></label>
-          <button type="button" data-act="export" class="of-primary">Download</button>
-          <button type="button" data-act="print">Print / PDF</button>
-          <span class="of-sep" aria-hidden="true"></span>
-          <button type="button" data-command="undo" title="Undo" aria-label="Undo">↶</button>
-          <button type="button" data-command="redo" title="Redo" aria-label="Redo">↷</button>
-          <button type="button" data-act="find">Find</button>
-        </div>
-        <div class="of-bar" role="toolbar" aria-label="Formatting">
-          <select id="style" aria-label="Paragraph style">
-            <option value="p">Normal text</option><option value="p.of-title">Title</option><option value="p.of-subtitle">Subtitle</option>
-            <option value="h1">Heading 1</option><option value="h2">Heading 2</option><option value="h3">Heading 3</option><option value="blockquote">Quote</option>
-          </select>
-          <select id="font" aria-label="Font"><option value="">Font</option><option>Calibri</option><option>Arial</option><option>Georgia</option><option>Times New Roman</option><option>Verdana</option><option>Courier New</option></select>
-          <select id="size" aria-label="Text size"><option value="">Size</option><option>8</option><option>10</option><option>11</option><option>12</option><option>14</option><option>18</option><option>24</option><option>36</option></select>
-          <button type="button" data-command="bold" data-state title="Bold" aria-label="Bold"><b>B</b></button>
-          <button type="button" data-command="italic" data-state title="Italic" aria-label="Italic"><i>I</i></button>
-          <button type="button" data-command="underline" data-state title="Underline" aria-label="Underline"><u>U</u></button>
-          <button type="button" data-command="strikeThrough" data-state title="Strikethrough" aria-label="Strikethrough"><s>S</s></button>
-          <button type="button" data-command="superscript" data-state title="Superscript" aria-label="Superscript">x²</button>
-          <button type="button" data-command="subscript" data-state title="Subscript" aria-label="Subscript">x₂</button>
-          <input type="color" id="color" value="#1a4fb4" aria-label="Text colour" title="Text colour" />
-          <input type="color" id="mark" value="#fff59d" aria-label="Highlight colour" title="Highlight colour" />
-          <button type="button" data-command="removeFormat" title="Clear formatting" aria-label="Clear formatting">Clear</button>
-          <span class="of-sep" aria-hidden="true"></span>
-          <button type="button" data-command="insertUnorderedList" data-state title="Bulleted list" aria-label="Bulleted list">• List</button>
-          <button type="button" data-command="insertOrderedList" data-state title="Numbered list" aria-label="Numbered list">1. List</button>
-          <button type="button" data-command="outdent" title="Indent less" aria-label="Indent less">⇤</button>
-          <button type="button" data-command="indent" title="Indent more" aria-label="Indent more">⇥</button>
-          <button type="button" data-command="justifyLeft" data-state title="Align left" aria-label="Align left"><svg viewBox="0 0 16 14" width="16" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M1 2h14M1 7h9M1 12h12"/></svg></button>
-          <button type="button" data-command="justifyCenter" data-state title="Center" aria-label="Center"><svg viewBox="0 0 16 14" width="16" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M1 2h14M4 7h8M2 12h12"/></svg></button>
-          <button type="button" data-command="justifyRight" data-state title="Align right" aria-label="Align right"><svg viewBox="0 0 16 14" width="16" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M1 2h14M6 7h9M3 12h12"/></svg></button>
-          <span class="of-sep" aria-hidden="true"></span>
-          <label class="of-pick">Picture<input type="file" id="image" accept="image/*" /></label>
-          <button type="button" data-act="table">Table</button>
-          <button type="button" data-act="link">Link</button>
-          <button type="button" data-act="pageBreak">Page break</button>
+        <div class="workspace-ribbon" data-ribbon="writer">
+          <div class="of-bar" data-quick>
+            <button type="button" data-command="undo" title="Undo" aria-label="Undo">↶</button>
+            <button type="button" data-command="redo" title="Redo" aria-label="Redo">↷</button>
+            <button type="button" data-act="find">Find</button>
+          </div>
+          <div class="of-bar" data-panel="File" role="group" aria-label="File tools">
+            <button type="button" data-act="new">New</button>
+            <button type="button" data-act="files">My files</button>
+            <label class="of-pick">Open…<input type="file" id="open" accept=".docx,.html,.htm,.txt,.md,.json" /></label>
+            <button type="button" data-act="export" class="of-primary">Download</button>
+            <button type="button" data-act="print">Print / PDF</button>
+          </div>
+          <div class="of-bar" data-panel="Home" role="group" aria-label="Home tools">
+            <select id="style" aria-label="Paragraph style">
+              <option value="p">Normal text</option><option value="p.of-title">Title</option><option value="p.of-subtitle">Subtitle</option>
+              <option value="h1">Heading 1</option><option value="h2">Heading 2</option><option value="h3">Heading 3</option><option value="blockquote">Quote</option>
+            </select>
+            <select id="font" aria-label="Font"><option value="">Font</option><option>Calibri</option><option>Arial</option><option>Georgia</option><option>Times New Roman</option><option>Verdana</option><option>Courier New</option></select>
+            <select id="size" aria-label="Text size"><option value="">Size</option><option>8</option><option>10</option><option>11</option><option>12</option><option>14</option><option>18</option><option>24</option><option>36</option></select>
+            <button type="button" data-command="bold" data-state title="Bold" aria-label="Bold"><b>B</b></button>
+            <button type="button" data-command="italic" data-state title="Italic" aria-label="Italic"><i>I</i></button>
+            <button type="button" data-command="underline" data-state title="Underline" aria-label="Underline"><u>U</u></button>
+            <input type="color" id="color" value="#1a4fb4" aria-label="Text colour" title="Text colour" />
+            <input type="color" id="mark" value="#fff59d" aria-label="Highlight colour" title="Highlight colour" />
+            <span class="of-sep" aria-hidden="true"></span>
+            <button type="button" data-command="insertUnorderedList" data-state title="Bulleted list" aria-label="Bulleted list">• List</button>
+            <button type="button" data-command="insertOrderedList" data-state title="Numbered list" aria-label="Numbered list">1. List</button>
+            <button type="button" data-command="outdent" title="Indent less" aria-label="Indent less">⇤</button>
+            <button type="button" data-command="indent" title="Indent more" aria-label="Indent more">⇥</button>
+            <button type="button" data-command="justifyLeft" data-state title="Align left" aria-label="Align left"><svg viewBox="0 0 16 14" width="16" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M1 2h14M1 7h9M1 12h12"/></svg></button>
+            <button type="button" data-command="justifyCenter" data-state title="Center" aria-label="Center"><svg viewBox="0 0 16 14" width="16" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M1 2h14M4 7h8M2 12h12"/></svg></button>
+            <button type="button" data-command="justifyRight" data-state title="Align right" aria-label="Align right"><svg viewBox="0 0 16 14" width="16" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M1 2h14M6 7h9M3 12h12"/></svg></button>
+          </div>
+          <div class="of-bar" data-panel="Insert" role="group" aria-label="Insert tools">
+            <label class="of-pick">Picture<input type="file" id="image" accept="image/*" /></label>
+            <button type="button" data-act="table">Table</button>
+            <button type="button" data-act="link">Link</button>
+            <button type="button" data-act="pageBreak">Page break</button>
+          </div>
+          <div class="of-bar" data-panel="Format" data-advanced-tools role="group" aria-label="Format tools">
+            <button type="button" data-command="strikeThrough" data-state title="Strikethrough" aria-label="Strikethrough"><s>S</s></button>
+            <button type="button" data-command="superscript" data-state title="Superscript" aria-label="Superscript">x²</button>
+            <button type="button" data-command="subscript" data-state title="Subscript" aria-label="Subscript">x₂</button>
+            <button type="button" data-command="removeFormat" title="Clear formatting" aria-label="Clear formatting">Clear</button>
+          </div>
         </div>
         <div class="of-bar" id="findBar" hidden>
           <input id="find" aria-label="Find" placeholder="Find" />
@@ -155,6 +162,7 @@
       <p>Why is a Heading style better than large bold text? Name one person or tool it helps.</p>
     </article>
   </main>
+  <script type="module" src="../../../assets/js/workspace-ribbon.mjs"></script>
   <script src="../../../assets/js/creation-app.js"></script>
   <script src="../../../assets/vendor/jszip.min.js"></script>
   <script type="module" src="../../../assets/js/office/writer.mjs"></script>
@@ -162,5 +170,6 @@
   <script src="../../../assets/js/theme-registry.js"></script>
   <script src="../../../assets/js/nav-mobile.js"></script>
   <script type="module" src="../../../assets/js/office/switcher.mjs"></script>
+  <script src="../../../assets/js/photo-lightbox.js"></script>
 </body>
 </html>

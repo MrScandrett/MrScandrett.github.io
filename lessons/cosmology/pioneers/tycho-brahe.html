@@ -206,6 +206,10 @@
     }
     #tb-canvas { max-height: calc(100dvh - 200px); }
   </style>
+  <link rel="stylesheet" href="../../../assets/css/ven.css">
+  <script type="module" src="../../../assets/js/ven.mjs"></script>
+  <link rel="stylesheet" href="../../../assets/css/brahe-sky.css">
+  <script type="module" src="../../../assets/js/brahe-sky.mjs"></script>
 </head>
 <body class="theme-liquid-woodland theme-steam">
 <div class="ll-viewport">
@@ -246,6 +250,19 @@
         <span>Grades 6–10</span>
       </div>
       <p class="tb-lede">He lost the bridge of his nose in a duel at age 20, kept a tame elk as a castle pet, hosted kings and alchemists on his private island, and measured the positions of a thousand stars to a precision nobody had ever achieved — all without a telescope. His data launched the Scientific Revolution. His cosmology was wrong. His measurements were perfect. He is Tycho Brahe.</p>
+    </section>
+
+    <section id="ven" data-view="instruments" aria-labelledby="ven-title">
+      <h2 id="ven-title">Measure the sky in 3D</h2>
+      <div class="ven-tools"></div>
+      <canvas aria-label="Interactive 3D reconstruction" tabindex="0"></canvas>
+      <div class="ven-controls">
+        <button type="button" data-reset>Reset view</button>
+        <label>Angle <input type="range" min="0" max="60" value="36"> <output>36°</output></label>
+        <span>Drag to orbit · Pinch or scroll to zoom · Arrow keys to rotate · + / − to zoom</span>
+      </div>
+      <div aria-live="polite" class="ven-note"></div>
+      <small>Interpretive models based on Brahe’s <i>Astronomiae Instauratae Mechanica</i> (1598). Shapes, colors and distances are approximate. <a href="../uraniborg.html#ven">Tour Uraniborg →</a></small>
     </section>
 
     <!-- ── Who Was Tycho Brahe? ── -->
@@ -301,6 +318,20 @@
     <!-- ── The 1572 Supernova ── -->
     <section class="tb-card" style="--card-accent:#5856d6;">
       <h2>The 1572 Supernova — The Sky Can Change</h2>
+      <div class="brahe-sky" id="sky-nova">
+        <strong>Cassiopeia · 1572–1574</strong> <span class="nova-mag"></span>
+        <canvas aria-label="Cassiopeia and the changing brightness of SN 1572"></canvas>
+        <div class="sky-tools">
+          <button type="button" data-play>Play timeline</button>
+          <button type="button" data-before>Before</button>
+          <button type="button" data-peak>Peak</button>
+          <label><input type="checkbox" checked> Trace Cassiopeia</label>
+        </div>
+        <label>Date <input type="range" min="0" max="516" value="0"> <output></output></label>
+        <div class="sky-reading"></div>
+        <div>Find the W, then compare October and November. Which light changes while the pattern stays fixed?</div>
+        <small>Lower magnitudes mean brighter stars. Playback slows around discovery. The rise and background stars are illustrative. The fade approximates <a href="https://en.wikisource.org/wiki/Tycho_Brahe:_a_picture_of_scientific_life_and_work_in_the_sixteenth_century/Chapter_3">Brahe’s brightness comparisons</a>. <a href="https://www.nasa.gov/image-article/constellation-cassiopeia/">NASA · SN 1572</a></small>
+      </div>
       <p>On November 11, 1572, Brahe was walking home from his alchemical laboratory when he noticed something impossible: a brilliant new star in the constellation <strong>Cassiopeia</strong>. It was so bright it was visible in daylight. No such star had been there before.</p>
       <p>Aristotle — whose philosophy governed Western science — had taught for nearly 2,000 years that the <em>celestial sphere</em> was eternal and unchanging. Stars were fixed, perfect, immutable. A new star appearing was, philosophically speaking, impossible. Brahe measured it obsessively.</p>
 
@@ -308,7 +339,7 @@
         <div class="tb-fact-card">
           <span class="tb-fact-icon">📍</span>
           <strong>No Parallax Detected</strong>
-          <p>By measuring the star's position against neighboring stars over months, Brahe showed it did not shift position at all — it had zero parallax. This proved it was not a nearby atmospheric phenomenon (like a comet or meteor) but a genuine star in the firmament, far beyond the Moon.</p>
+          <p>By measuring the star's position against neighboring stars over months, Brahe showed its apparent shift was too small for his instruments to detect. A nearby object would have shifted visibly. The evidence placed the new light beyond the Moon.</p>
         </div>
         <div class="tb-fact-card">
           <span class="tb-fact-icon">📖</span>
@@ -331,8 +362,23 @@
     <!-- ── The 1577 Comet ── -->
     <section class="tb-card" style="--card-accent:#34c759;">
       <h2>The 1577 Comet — Shattering the Crystalline Spheres</h2>
+      <div class="brahe-sky" id="sky-comet">
+        <strong>Two views of one comet · November 1577</strong>
+        <canvas aria-label="Apparent comet positions against a fixed star field"></canvas>
+        <div class="sky-tools">
+          <button type="button" data-city="Ven">Ven</button>
+          <button type="button" data-city="Prague">Prague</button>
+          <button type="button" data-city="Both">Overlay both</button>
+          <button type="button" data-distance="1">Moon distance</button>
+          <button type="button" data-distance="6">Brahe’s lower limit</button>
+        </div>
+        <label>Distance <input type="range" min="1" max="12" value="6"> <output></output></label>
+        <div class="sky-reading"></div>
+        <div>Switch cities and watch the head against the stars. Try one lunar distance, then six. How does the shift change?</div>
+        <small>Idealized geometry with a rounded 630 km perpendicular baseline and 384,400 km per lunar distance. The field is magnified and the tail shortened. These are simulated readings.</small>
+      </div>
       <p>Five years after the 1572 supernova, Brahe got another gift from the sky: a brilliant comet appeared in November 1577. Ancient tradition said comets were atmospheric phenomena — weather events happening in the upper layers of air, not celestial objects.</p>
-      <p>Brahe measured the comet's position precisely from his observatory on Ven. He also collected measurements made simultaneously by astronomers in Prague and other European cities. By comparing how much the comet's apparent position shifted between different observation points — <em>parallax</em> — he could calculate its distance.</p>
+      <p>Brahe measured the comet's position precisely from his observatory on Ven. He also collected measurements made simultaneously by astronomers in Prague and other European cities. By comparing how much the comet's apparent position shifted between different observation points — <em>parallax</em> — he could set a lower limit on its distance.</p>
       <p>The comet showed <strong>virtually no parallax</strong>. It had to be at least <strong>six times farther away than the Moon</strong> — deep in the realm of the planets. It was not atmospheric. It was genuinely celestial.</p>
 
       <div class="tb-callout green">
@@ -357,8 +403,24 @@
     <!-- ── The Tychonic System ── -->
     <section class="tb-card" style="--card-accent:#007aff;">
       <h2>The Tychonic System — A Brilliant Dead End</h2>
-      <p>By 1588, Brahe had enough data to know that Ptolemy was wrong — the supernova and comet had demolished the crystalline-sphere model. But he rejected the Copernican heliocentric model too. His primary objection was observational: <strong>he could not detect stellar parallax</strong>.</p>
-      <p>If Earth truly orbited the Sun, then stars should shift slightly in apparent position as Earth moved from one side of its orbit to the other over six months. Brahe's measurements were accurate to 1 arcminute. He found no parallax. His conclusion: Earth does not orbit the Sun — because if it did, the nearest stars would have to be incomprehensibly far away (they are — but he judged this implausible).</p>
+      <p>In 1588 Brahe faced a puzzle. The comet had challenged the idea of solid celestial spheres. Yet if Earth traveled around the Sun, why couldn’t he see nearby stars shift against more distant ones?</p>
+      <div class="brahe-sky" id="tb-evidence">
+        <strong>Would Brahe have seen Earth move?</strong>
+        <div>Hold up a finger and close one eye, then the other. Now move your finger farther away. Earth’s positions six months apart act like your two eyes.</div>
+        <div class="tb-views">
+          <div>Two places on Earth’s orbit<svg data-geometry viewBox="0 0 320 220" role="img" aria-label="January and July sightlines converge at a nearby star and continue to the background sky"></svg></div>
+          <div>What the observer sees<svg data-plate viewBox="0 0 320 220" role="img" aria-label="Apparent positions against distant stars with an angular scale"></svg></div>
+        </div>
+        <div class="sky-tools">
+          <button type="button" data-pc="1">Imaginary close star</button>
+          <button type="button" data-pc="130">Proxima’s distance</button>
+          <label><input type="checkbox"> Magnify sky 60×</label>
+        </div>
+        <label>Star distance <input type="range" min="1" max="130" value="130"> <output></output></label>
+        <div class="sky-reading" aria-live="polite"></div>
+        <div>Try the close star, then Proxima’s distance. Magnify the sky to separate the two dots. Brahe thought such enormous distances were implausible, so he favored a stationary Earth.</div>
+        <small>The sightlines are exaggerated. The sky ruler shows the maximum shift, twice the annual parallax angle. One parsec (pc) is about 3.26 light-years. One arcminute equals 60 arcseconds (60″).</small>
+      </div>
 
       <h3>What the Tychonic Model Said</h3>
       <p>Brahe proposed a geo-heliocentric compromise:</p>
@@ -369,12 +431,21 @@
         <li>The Sun (carrying these five planets) orbits Earth</li>
       </ul>
 
-      <div class="tb-callout blue">
-        <strong>Mathematically equivalent:</strong> The Tychonic and Copernican models make <em>identical predictions</em> for every planetary position at every date. You cannot tell them apart from observations alone. What distinguished them was physics — Newtonian gravity later revealed why the massive Sun must be the gravitational anchor, not the smaller Earth. But in Brahe's era, physics wasn't there yet. His model fit the data perfectly.
+      <div class="brahe-sky" id="tb-pair">
+        <strong>Different centers, same view of Mars</strong>
+        <div>Follow the dashed line from <b style="color:#75deff">Earth</b> to <b style="color:#ff8668">Mars</b>. Watch what happens to the <b style="color:#ffd381">Sun</b> when Earth stays in the center.</div>
+        <div class="tb-views">
+          <div>Copernicus · Sun fixed<svg viewBox="0 0 320 300" role="img" aria-label="Earth and Mars orbit the Sun"></svg></div>
+          <div>Brahe · Earth fixed<svg viewBox="0 0 320 300" role="img" aria-label="The Sun carries the orbit of Mars around Earth"></svg></div>
+        </div>
+        <div class="sky-tools"><button type="button">Play orbits</button><label>Time <input type="range" min="0" max="780" value="0"> <output></output></label></div>
+        <small>Both views use the same simplified circular orbits. Angles run counterclockwise from the right. Body sizes are exaggerated.</small>
       </div>
-
+      <div class="tb-callout blue">
+        <strong>Why the angles match</strong> Shift the entire drawing until Earth sits at the center. The line from Earth to Mars keeps its length and direction. With the same orbital motions, planetary positions alone cannot settle which body moves. Later, Newton’s laws explained the planets’ motion around the much more massive Sun, and astronomers eventually measured stellar parallax.
+      </div>
       <div class="tb-callout indigo">
-        <strong>Why it spread:</strong> After the Catholic Church declared heliocentrism heretical in 1616, the Tychonic model became the official cosmology of Jesuit astronomers — it retained Earth's central position while accepting the predictive accuracy of Copernican mathematics. It dominated Catholic astronomical instruction well into the 18th century.
+        <strong>Why it spread</strong> After Catholic authorities restricted the teaching of Earth’s motion in 1616, many Jesuit astronomers adopted versions of Brahe’s system. They could keep Earth stationary while explaining observations such as the changing phases of Venus.
       </div>
     </section>
 
@@ -438,7 +509,7 @@
           <div class="tb-tl-body">
             <p class="tb-tl-name">Observes the Supernova in Cassiopeia</p>
             <span class="tb-tl-tag" style="background:rgba(255,149,0,0.12);color:#b35900;">Major Discovery</span>
-            <p class="tb-tl-text">A brilliant new star appears in Cassiopeia — visible in daylight. Brahe's careful measurements prove it has no parallax and is therefore a genuine celestial object, not atmospheric. Publication of <em>De nova stella</em> establishes his European reputation.</p>
+            <p class="tb-tl-text">A brilliant new star appears in Cassiopeia — visible in daylight. Brahe's careful measurements reveal no detectable parallax, placing the new light beyond the Moon. Publication of <em>De nova stella</em> establishes his European reputation.</p>
           </div>
         </li>
 
@@ -674,6 +745,7 @@
   <script src="../../../assets/js/theme-registry.js"></script>
   <script src="../../../assets/js/nav-mobile.js"></script>
   <script src="../../../assets/js/sim-kit.js"></script>
+  <script src="../../../assets/js/brahe-evidence.js"></script>
   <script>
   (function () {
 

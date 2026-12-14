@@ -1,6 +1,6 @@
 // Shared scenic materials. The lesson lists authors, licenses and adaptations.
 const images = new Map();
-function texture(path) {
+export function texture(path) {
   if (!images.has(path)) {
     const image = new Image();
     image.src = new URL('../../../' + path, import.meta.url);

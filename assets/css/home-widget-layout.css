@@ -12,24 +12,36 @@
 .cos-home .today-grid > .home-widget:not([data-widget-size="compact"]) { max-height: none; }
 .widget-layout-toolbar { display:flex; align-items:center; flex-wrap:wrap; gap:.6rem; margin:0 0 1rem; color:var(--text-primary); }
 .widget-layout-toolbar p { flex-basis:100%; font-size:.85rem; margin:0; }
-.widget-layout-toolbar button, .widget-card-controls button, .widget-card-controls select, .widget-expanded-close {
+.widget-layout-toolbar button, .widget-card-controls button, .widget-card-controls select {
+  font: 500 .8rem/1.25 system-ui,sans-serif; color:inherit; background:transparent;
+  border:0; border-radius:5px; padding:.25rem .45rem; min-height:32px; min-width:32px; cursor:pointer; box-shadow:none;
+}
+.widget-card-controls select option { background:var(--surface-panel); color:var(--text-primary); }
+:is(.widget-layout-toolbar,.widget-card-controls) :is(button,select):is(:hover,:focus-visible) {
+  background:color-mix(in srgb,currentColor 8%,transparent);
+}
+:is(.widget-layout-toolbar,.widget-card-controls) :is(button,select):focus-visible { outline:2px solid currentColor; outline-offset:-2px; }
+.widget-layout-toolbar button[aria-pressed=true] { text-decoration:underline; text-underline-offset:.32em; }
+.widget-expanded-close {
   font: 600 .8rem Arial,sans-serif; color:var(--text-primary); background:var(--surface-panel);
   border:1px solid var(--line); border-radius:8px; padding:.5rem .65rem; min-height:36px; cursor:pointer;
 }
 .widget-layout-toolbar [hidden] { display:none; }
 .widget-layout-status { font-size:.8rem; }
-.widget-card-controls { position:absolute; top:.35rem; right:.35rem; z-index:5; display:flex; flex-wrap:wrap; gap:.35rem; align-items:center; padding:0; color:var(--text-primary); }
+.widget-card-controls { position:absolute; top:.35rem; right:.35rem; z-index:5; display:flex; flex-wrap:wrap; gap:.125rem; align-items:center; padding:0; color:inherit; }
 .widget-card-controls .widget-edit-control { display:none; }
-.widgets-editing .widget-card-controls .widget-edit-control { display:inline-flex; align-items:center; gap:.3rem; font: .75rem Arial,sans-serif; }
+.widgets-editing .widget-card-controls .widget-edit-control { display:inline-flex; align-items:center; gap:.3rem; font: .78rem system-ui,sans-serif; }
 .widget-card-controls .widget-expand {
   margin-left:auto; width:32px; height:32px; min-height:32px;
   padding:0; font:20px/1 Arial,sans-serif; border-radius:6px;
   opacity:.65;
 }
 .widget-card-controls .widget-expand:is(:hover, :focus-visible) { opacity:1; }
-.widgets-editing .widget-card-controls { position:relative; top:auto; right:auto; padding:.35rem .5rem .5rem; }
+.widgets-editing .widget-card-controls { position:relative; top:auto; right:auto; padding:.2rem .45rem; border-bottom:1px solid color-mix(in srgb,currentColor 13%,transparent); }
 .widget-drag-handle { cursor:grab !important; }
-.widgets-editing .today-grid > .home-widget { outline:2px dashed var(--text-secondary); outline-offset:3px; }
+@media (pointer:coarse), (max-width:760px) {
+  .widget-layout-toolbar button, .widget-card-controls :is(button,select) { min-width:44px; min-height:44px; }
+}
 .widget-drop-target { outline:4px solid var(--text-primary) !important; }
 /* Keep the scripture readable as the card changes width, rather than using the window width. */
 body.theme-liquid-woodland.theme-home .cos-home .home-widget--votd.verse-reader .bible-page { padding:1.6rem; }

@@ -98,13 +98,31 @@
     <input type="file" id="pm-file-show" accept=".json,application/json" hidden>
   </div>
 
+  <div class="pm-layout" role="group" aria-label="Workspace layout">
+    <label>Workspace <select id="pm-workspace"></select></label>
+    <button type="button" data-side="left" aria-controls="pm-left">Left dock</button>
+    <button type="button" data-side="right" aria-controls="pm-right">Right dock</button>
+    <span class="pm-dock-tip">Drag tabs between docks · Drag dividers to resize</span>
+    <button type="button" id="pm-layout-save">Save layout</button>
+    <button type="button" id="pm-layout-reset">Reset workspace</button>
+  </div>
   <div class="pm-main" data-creation-primary>
-    <aside class="pm-panel pm-left" aria-label="Surfaces">
+    <aside id="pm-left" class="pm-panel pm-left" aria-label="Left dock">
+      <div class="pm-rtabs" role="tablist" aria-label="Left panels">
+        <button type="button" role="tab" id="pm-tab-btn-surfaces" aria-controls="pm-tab-surfaces" data-rtab="surfaces">Surfaces</button>
+        <button type="button" role="tab" id="pm-tab-btn-inspector" aria-controls="pm-tab-inspector" data-rtab="inspector">Inspector</button>
+      </div>
+      <section id="pm-tab-surfaces" class="pm-tabpanel" role="tabpanel" aria-labelledby="pm-tab-btn-surfaces">
       <div class="pm-panel-head"><h3>Surfaces <span id="pm-surface-count" class="pm-count">0</span></h3><small>top = front</small></div>
+      <div id="pm-layer-tools" class="pm-btns" role="group" aria-label="Layer actions"></div>
       <ul id="pm-surfaces" class="pm-surfaces"></ul>
-      <div id="pm-inspector" class="pm-inspector"></div>
+      </section>
+      <section id="pm-tab-inspector" class="pm-tabpanel" role="tabpanel" aria-labelledby="pm-tab-btn-inspector" hidden>
+        <div id="pm-inspector" class="pm-inspector"></div>
+      </section>
     </aside>
 
+    <div class="pm-divider" role="separator" aria-orientation="vertical" aria-label="Left dock width" tabindex="0"></div>
     <div class="pm-views">
       <figure class="pm-view pm-view-output">
         <figcaption><span id="pm-output-label">Output</span><span id="pm-first-map" class="pm-first-map" hidden>Drag the four corners of the left flat to fit the scenery.</span><span class="pm-fade" id="pm-fade-meter" hidden aria-hidden="true"></span></figcaption>
@@ -118,14 +136,15 @@
       </figure>
     </div>
 
-    <aside class="pm-panel pm-right" aria-label="Sources and cues">
+    <div class="pm-divider" role="separator" aria-orientation="vertical" aria-label="Right dock width" tabindex="0"></div>
+    <aside id="pm-right" class="pm-panel pm-right" aria-label="Right dock">
       <div class="pm-transport">
         <button type="button" id="pm-go" class="pm-go" title="Run the cue on standby (Space)">GO</button>
         <div class="pm-transport-info"><button type="button" id="pm-hold" hidden>Cancel follow</button><strong id="pm-standby">—</strong><div class="pm-btns"><button type="button" data-act="back" title="Step back to previous cue">◀ Back</button><button type="button" data-act="record" title="Save everything on stage now as a new cue">● Record</button></div></div>
       </div>
-      <div class="pm-rtabs" role="tablist" aria-label="Desk panels">
+      <div class="pm-rtabs" role="tablist" aria-label="Right panels">
         <button type="button" role="tab" id="pm-tab-btn-cues" aria-selected="true" aria-controls="pm-tab-cues" data-rtab="cues">Cues <span id="pm-cue-count" class="pm-count">0</span></button>
-        <button type="button" role="tab" id="pm-tab-btn-sources" aria-selected="false" aria-controls="pm-tab-sources" data-rtab="sources">Sources &amp; Input</button>
+        <button type="button" role="tab" id="pm-tab-btn-sources" aria-selected="false" aria-controls="pm-tab-sources" data-rtab="sources" title="Sources and Input">Sources</button>
       </div>
       <section id="pm-tab-cues" class="pm-tabpanel" role="tabpanel" aria-labelledby="pm-tab-btn-cues">
         <h3 id="pm-cues-h" class="pm-sr">Cues</h3>
@@ -160,6 +179,7 @@
 <div class="pm-lesson">
 <section class="te-card pm-card" id="pm-start">
   <h2>Quick start: map the practice set</h2>
+  <p>Choose <b>Mapping</b> to see Surfaces and Inspector together. Choose <b>Design</b> to edit a surface beside its Sources. Drag a tab to the other dock or use the arrow beside the tabs. Hide either dock for a larger stage. Save layout keeps a custom arrangement in this browser. Reset workspace restores Beginner without changing your show.</p>
   <p>The output view shows a small set seen from the projector: two angled flats, a platform and a hanging disc. The practice show is already mapped. Break it, then fix it.</p>
   <ol>
     <li><strong>Watch it run.</strong> Press <b>GO</b> (or <kbd>Space</kbd>) to step through the cues: night, storm, fire, morning. Notice the fades.</li>
@@ -175,11 +195,18 @@
 </section>
 
 <section class="te-card pm-card" id="pm-holiday">
+  <h3>Arrange and protect the set</h3>
+  <p>In Surfaces, drag a row above or below another, or use the arrows. The top layer is closest to the audience. Use <b>Select +</b> on a touchscreen, Ctrl/⌘-click individual rows, or Shift-click a range. <b>Group</b> links movement and visibility. Choose <b>All</b> beside a group to select its members for reordering. If a mask sits between members, the group heading repeats to show the true stacking order.</p>
+  <p>Once the corners fit, close the padlock. Locked surfaces stay put during group moves. You can still change their picture, crop, brightness and cues. <b>Edit</b> opens the Inspector for the active row.</p>
+  <h3>One surface, several pictures</h3>
+  <p>In <b>Mapping</b>, pick a flat and open <b>Inspector</b>. Choose a sky, then <b>＋ Layer above</b> and a lettering source. Set the lettering background to black and blend it with <b>Screen</b>. Drag a corner of the flat. Both pictures follow the same corner.</p>
+  <p>The top row in <b>Content</b> is in front. Select a row to edit its source, crop, color or opacity. Use the dot to hide it and the arrows to change the order. <b>Record</b> or update a cue before pressing GO to keep this look in the show.</p>
+  <p>Choose <b>Save stack</b> to reuse up to 16 layers in this browser. On another surface, choose <b>Replace</b> or <b>Add above</b>. You can also drag the grip beside a saved stack onto a surface row to replace its pictures. Each copy keeps its own settings and follows the destination’s mapping. Use built-in sources or small pictures for saved stacks. Video and live cameras stay in the current session.</p>
   <h2>Holiday show: titles and seasonal looks</h2>
   <p>Pick a show under <b>Holiday show</b>: <i>'Twas the Night Before Christmas</i> (snowy village, the house with Santa's sleigh across the moon, stockings by the chimney, sugar-plum dreams, the nativity under the star, a finale title) or <i>The Nutcracker</i> (the party tree that grows at midnight, the Waltz of the Snowflakes, the Land of Sweets, the Sugar Plum Fairy). For a plain painted-drop sky with a crescent moon and sparkle stars, pick <i>Starry night (blank backdrop)</i>; for the nativity, <i>Star of Bethlehem (stars only)</i> is one great star over a quiet sky, with an optional beam of light down to the stage. Each preset is a cue list on one backdrop surface: drag its corners to your screen or cyc, then press <b>GO</b>.</p>
   <ul>
     <li><strong>Type your own title.</strong> Click a look under <b>Lettering</b>. Type the small top line, the title (a <kbd>|</kbd> starts a new line) and a subtitle. Then choose a typeface (Victorian display, blackletter, copperplate script, candy-cane hand…), a finish (gilded red and gold, gold leaf, frost, candy cane, neon, storybook), the colors, an ornament (pine garland with a bow, holly, gold flourish, a shining star, snowflakes), a background, the shimmer and falling snow.</li>
-    <li><strong>Words over a scene.</strong> Set a lettering look's background to <i>Black</i>, put it on a second surface above the scene, and set that surface's <b>Blend mode</b> to <i>Screen</i>: black drops out and the title floats over the snow.</li>
+    <li><strong>Words over a scene.</strong> Set a lettering look's background to <i>Black</i>, put it on a layer above the scene, and set that layer's <b>Blend mode</b> to <i>Screen</i>: black drops out and the title floats over the snow.</li>
     <li><strong>Check the back row.</strong> Project the title and read it from the last seat. Thin script reads worst from far away; give the subtitle a bigger size or a bolder face if it blurs.</li>
   </ul>
 </section>

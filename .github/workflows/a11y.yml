@@ -12,7 +12,14 @@ permissions:
 
 jobs:
   pa11y:
+    # 680 pages took ~11 minutes in one job; four shards run side by side. The baseline is per
+    # page, so a shard fails exactly when the whole audit would have failed on one of its pages.
+    name: pa11y (${{ matrix.shard }}/4)
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
 
     steps:
       - name: Checkout repository
@@ -35,6 +42,9 @@ jobs:
 
       - name: Run pa11y accessibility audit
         id: audit
+        env:
+          A11Y_SHARD: ${{ matrix.shard }}/4
+          A11Y_CONCURRENCY: 4
         run: |
           npm run a11y
 
@@ -42,14 +52,14 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: accessibility-report-${{ github.sha }}
+          name: accessibility-report-${{ github.sha }}-shard${{ matrix.shard }}
           path: reports/accessibility/latest.json
           retention-days: 30
 
       - name: Summarise violations
         if: always()
         run: |
-          echo "## Accessibility Audit Results" >> $GITHUB_STEP_SUMMARY
+          echo "## Accessibility Audit Results (shard ${{ matrix.shard }}/4)" >> $GITHUB_STEP_SUMMARY
           if [ -f reports/accessibility/latest.json ]; then
             node -e "
               const r = require('./reports/accessibility/latest.json');

@@ -309,6 +309,27 @@ const num = (v, lo, hi, d) => (Number.isFinite(+v) ? clamp(+v, lo, hi) : d);
 const pt = (p, W, H) => [num(p?.[0], -W, W * 2, 0), num(p?.[1], -H, H * 2, 0)];
 const str = (v, max, d = '') => (typeof v === 'string' ? v.slice(0, max) : d);
 
+// Only content crosses between mapped surfaces. Never import a nested mesh or mask.
+export const MAX_LAYERS = 16;
+function cleanContent(s) {
+  return {
+    source: str(s?.source, 40, 'testcard'),
+    visible: s?.visible !== false,
+    opacity: num(s?.opacity, 0, 1, 1),
+    blend: BLENDS.includes(s?.blend) ? s.blend : 'over',
+    rgb: [0, 1, 2].map((k) => num(s?.rgb?.[k], 0, 2, 1)),
+    flipH: !!s?.flipH, flipV: !!s?.flipV,
+    input: { x: num(s?.input?.x, 0, 1, 0), y: num(s?.input?.y, 0, 1, 0), w: num(s?.input?.w, 0.01, 1, 1), h: num(s?.input?.h, 0.01, 1, 1), ...(num(s?.input?.rot, -360, 360, 0) ? { rot: num(s?.input?.rot, -360, 360, 0) } : {}) },
+  };
+}
+export function cleanLayers(items) {
+  if (!Array.isArray(items)) return [];
+  return items.slice(0, MAX_LAYERS).map(item => ({
+    ...cleanContent(item),
+    params: sanitizeParams({ layer: item?.params }).layer || {}
+  }));
+}
+
 /* A show file is untrusted: rebuild it field by field. */
 export function sanitizeShow(raw) {
   if (!raw || typeof raw !== 'object' || raw.format !== 'stage-mapper') throw new Error('Not a Stage Mapper show file.');
@@ -319,15 +340,11 @@ export function sanitizeShow(raw) {
       id: str(s?.id, 40) || `s${i + 1}`,
       name: str(s?.name, 60, `Surface ${i + 1}`),
       shape,
-      source: str(s?.source, 40, 'testcard'),
-      visible: s?.visible !== false,
+      ...(s?.geometryLocked === true ? { geometryLocked: true } : {}),
       ...(str(s?.group, 40).trim() ? { group: str(s?.group, 40).trim() } : {}),
-      opacity: num(s?.opacity, 0, 1, 1),
-      blend: BLENDS.includes(s?.blend) ? s.blend : 'over',
-      rgb: [0, 1, 2].map((k) => num(s?.rgb?.[k], 0, 2, 1)),
-      flipH: !!s?.flipH, flipV: !!s?.flipV,
+      ...cleanContent(s),
       soft: ['l', 'r', 't', 'b'].reduce((o, k) => ((o[k] = num(s?.soft?.[k], 0, 0.5, 0)), o), {}),
-      input: { x: num(s?.input?.x, 0, 1, 0), y: num(s?.input?.y, 0, 1, 0), w: num(s?.input?.w, 0.01, 1, 1), h: num(s?.input?.h, 0.01, 1, 1), ...(num(s?.input?.rot, -360, 360, 0) ? { rot: num(s?.input?.rot, -360, 360, 0) } : {}) },
+      ...(shape !== 'mask' && s?.layers?.length && Array.isArray(s.layers) ? { layers: cleanLayers(s.layers) } : {}),
     };
     if (shape === 'mask') {
       const pts = Array.isArray(s?.points) ? s.points.slice(0, 64).map((p) => pt(p, W, H)) : [];
@@ -364,7 +381,8 @@ export function sanitizeShow(raw) {
     hold: Number.isFinite(c?.hold) ? num(c.hold, 0, 3600, 0) : null,
     states: Object.fromEntries(Object.entries(c?.states && typeof c.states === 'object' ? c.states : {})
       .filter(([k]) => ids.has(k))
-      .map(([k, v]) => [k, { source: str(v?.source, 40, 'black'), opacity: num(v?.opacity, 0, 1, 1), visible: v?.visible !== false }])),
+      .map(([k, v]) => [k, { source: str(v?.source, 40, 'black'), opacity: num(v?.opacity, 0, 1, 1), visible: v?.visible !== false,
+        ...(Array.isArray(v?.layers) && v.layers.length ? { layers: cleanLayers(v.layers) } : {}) }])),
   }));
   return {
     format: 'stage-mapper', version: 1,

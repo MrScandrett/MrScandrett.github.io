@@ -1,3 +1,4 @@
+import { installCompositions, contents, content, layerKey } from './compositions.mjs';
 import { outputSlice, followPlan } from './outputs.mjs';
 /* Stage Mapper: a projection-mapping desk for school theatre.
  * Surfaces (quad, triangle, circle, mask) take part of a source and pin it onto the
@@ -10,6 +11,8 @@ import {
 import { KINDS, createSource, createMediaSource, updateSource, sourceReady, sourceSize } from './sources.mjs';
 import { pointsBounds, fitPointsToBounds, cropPoint, formulaMesh, FORMULA_PRESETS } from './warp.mjs';
 import { snapTargets, snapPoint, snapMove, groupMembers, groupNames, groupName } from './snap.mjs';
+import { installLayers } from './layers.mjs';
+import { installWorkspace } from './workspace.mjs';
 import { installTutorial } from './tutorial.mjs';
 import { createAutosave } from './autosave.mjs';
 import { MapRenderer } from './renderer.mjs';
@@ -101,7 +104,7 @@ function start(root) {
   let handle = null;            // { kind: 'corner'|'mesh'|'point'|'move', i }
   let handlesOn = true, blackout = false, testAll = false;
   let liveCue = -1, standby = 0;
-  const xfs = new Map();        // surface id → { fromSource, fromOp, start, dur }
+  const xfs = new Map();        // surface id → { previous, start, dur }
   const revs = new Map();       // surface id → geometry revision
   const undo = [], redo = [];
   const sources = new Map();
@@ -153,6 +156,14 @@ function start(root) {
 
   const touch = (s) => revs.set(s.id, (revs.get(s.id) || 0) + 1);
   const sel = () => show.surfaces.find((s) => s.id === selected) || null;
+  const compositions = installCompositions({
+    box: els.inspector, list: els.surfaces, surfaceById: id => show.surfaces.find(s => s.id === id),
+    sel, sources, sourceLabel, escapeHtml, remember, status, addStoredImage,
+    refresh(s, edited = true) {
+      if (!edited) { renderInspector(); renderParams(); return; }
+      touch(s); xfs.delete(s.id); changed(true);
+    }
+  });
   const W = () => show.output.w, H = () => show.output.h;
 
   /* ── Load what this browser saved ───────────────────────────── */
@@ -186,6 +197,7 @@ function start(root) {
     if (!s) return;
     to.push(snap());
     const d = JSON.parse(s);
+    xfs.clear();
     show.surfaces = d.surfaces; show.cues = d.cues; show.rig = d.rig; syncRig();
     if (d.output && (d.output.w !== W() || d.output.h !== H())) { show.output = d.output; syncRes(); drawBackdrop(); fit(); }
     show.surfaces.forEach(touch);
@@ -291,6 +303,34 @@ function start(root) {
     return s ? s.label : `Missing: ${id}`;
   }
 
+  // A generator in a composition has its own parameters. Share media elements
+  // and generators without controls, and release obsolete GPU textures.
+  const instances = new Map();
+  function layerSource(item) {
+    const src = sourceOf(item?.source);
+    if (!item?.params || !src || src.media || !KINDS[src.kind]?.params?.length) return src;
+    let instance = instances.get(item);
+    if (!instance || instance.kind !== src.kind || instance.params !== item.params) {
+      if (instance) release(instance);
+      instance = createSource(src.id, src.kind, item.params);
+      item.params = instance.params;
+      instances.set(item, instance);
+    }
+    return instance;
+  }
+  function release(src) {
+    renderer.forget(src.el);
+    feeds.forEach(f => f?.r.forget(src.el));
+  }
+  function pruneInstances() {
+    const keep = new Set(show.surfaces.flatMap(contents));
+    for (const xf of xfs.values()) for (const item of xf.previous || []) keep.add(item);
+    for (const [item, src] of instances) {
+      if (keep.has(item) && item.source === src.id) continue;
+      release(src); instances.delete(item);
+    }
+  }
+
   let lastTick = -1, lastThumbs = 0;
   function tick() {
     const now = clock();
@@ -307,12 +347,26 @@ function start(root) {
     const used = new Set();
     for (const s of show.surfaces) {
       if (s.shape === 'mask') continue;
-      if (!blackout && (testAll || (s.visible && s.opacity > 0) || xfs.has(s.id))) used.add(testAll ? 'testcard' : s.source);
-      const xf = xfs.get(s.id);
-      if (xf) { if (fadeProgress(now - xf.start, xf.dur) >= 1) xfs.delete(s.id); else if (!blackout && !testAll) used.add(xf.fromSource); }
+      let xf = xfs.get(s.id);
+      if (xf && fadeProgress(now - xf.start, xf.dur) >= 1) { xfs.delete(s.id); xf = null; }
+      if (blackout) continue;
+      if (testAll) { used.add('testcard'); continue; }
+      for (const item of contents(s)) {
+        if (s.visible && item.visible && item.opacity > 0) {
+          if (item.params) { const src = layerSource(item); if (src) updateSource(src, now); }
+          else used.add(item.source);
+        }
+      }
+      for (const item of xf?.previous || []) {
+        const src = layerSource(item);
+        if (src) updateSource(src, now);
+      }
     }
-    const cur = sel();
-    if (cur && cur.shape !== 'mask') used.add(cur.source);
+    const cur = content(sel());
+    if (cur && cur.shape !== 'mask') {
+      const src = layerSource(cur);
+      if (src) updateSource(src, now);
+    }
     if (activeSource) used.add(activeSource);
     const thumbs = now - lastThumbs > 0.5 && !els.library.closest('[hidden]');
     if (thumbs) lastThumbs = now;
@@ -331,27 +385,44 @@ function start(root) {
   function sceneItems(now) {
     const items = [];
     for (const s of show.surfaces) {
-      const op = s.visible ? s.opacity : 0;
-      // A rotated crop turns in pixel proportions, so the geometry depends on the source's shape.
-      const rot = s.shape !== 'mask' && s.input?.rot ? sourceAspect(s.source) : 1;
-      const base = {
-        key: s.id, rev: s.input?.rot ? `${revs.get(s.id) || 0}:${rot.toFixed(3)}` : revs.get(s.id) || 0, build: () => tessellate(s, rot), rgb: s.rgb, soft: s.soft,
-        ellipse: s.shape === 'circle', mask: s.shape === 'mask', blend: s.blend,
-      };
-      if (s.shape === 'mask') { if (op > 0) items.push({ ...base, opacity: op }); continue; }
-      const push = (srcId, opacity) => {
-        const src = sourceOf(testAll ? 'testcard' : srcId);
-        if (!src || !sourceReady(src) || !(opacity > 0)) return;
-        items.push({ ...base, el: src.el, srcRev: src.rev, live: src.el.tagName === 'VIDEO', opacity });
-      };
-      const xf = xfs.get(s.id);
+      const rev = revs.get(s.id) || 0;
+      if (s.shape === 'mask') {
+        if (s.visible && s.opacity > 0) items.push({ key:s.id, rev, build:() => tessellate(s), mask:true,
+          ellipse:false, blend:s.blend, opacity:s.opacity, rgb:s.rgb, soft:s.soft });
+        continue;
+      }
+      const stack = testAll ? [s] : contents(s);
+      const xf = testAll ? null : xfs.get(s.id);
       const k = xf ? fadeProgress(now - xf.start, xf.dur) : 1;
-      if (k >= 1 || testAll) { push(s.source, testAll ? 1 : op); continue; }
-      if (xf.fromSource === s.source) { push(s.source, xf.fromOp + (op - xf.fromOp) * k); continue; }
-      // Linear crossfade: from·(1−k) + to·k, with "to" drawn over "from".
-      const toOp = op * k;
-      push(xf.fromSource, Math.min(1, (xf.fromOp * (1 - k)) / Math.max(1e-3, 1 - toOp)));
-      push(s.source, toOp);
+      const previous = k < 1 ? xf.previous : [];
+      // Each content slot borrows the parent's physical mapping. Only its UV
+      // crop, color, opacity and blending differ. Never copy the mesh into a cue.
+      function push(item, i, opacity, outgoing = false) {
+        if (!(opacity > 0)) return;
+        const src = testAll ? sourceOf('testcard') : layerSource(item);
+        if (!src || !sourceReady(src)) return;
+        const rot = item.input?.rot ? sourceAspect(item.source) : 1;
+        const key = layerKey(s,i);
+        items.push({
+          key: outgoing ? 'out:' + key : key,
+          rev: [rev, rot.toFixed(3), testAll, outgoing ? xf.start : ''].join(':'),
+          build: () => tessellate(item === s ? s : { ...s, ...item }, rot),
+          rgb:item.rgb, soft:s.soft, ellipse:s.shape === 'circle', mask:false, blend:item.blend,
+          el:src.el, srcRev:src.rev, live:src.el.tagName === 'VIDEO', opacity
+        });
+      }
+      for (let i = 0; i < Math.max(stack.length, previous.length); i++) {
+        const item = stack[i], from = previous[i];
+        const op = testAll ? 1 : s.visible && item?.visible ? item.opacity : 0;
+        const old = from?.visible ? from.opacity : 0;
+        if (from && item && from.source === item.source && !from.params && !item.params) {
+          push(item, i, old + (op - old) * k);
+        } else {
+          const to = op * k;
+          if (from) push(from, i, Math.min(1, old * (1-k) / Math.max(1e-3, 1-to)), true);
+          if (item) push(item, i, to);
+        }
+      }
     }
     // A mask being traced already keeps light off, so it can be traced by watching the real prop.
     if (trace && trace.pts.length >= 3) {
@@ -418,12 +489,12 @@ function start(root) {
   const dpr = () => Math.min(2, window.devicePixelRatio || 1);
   function fit() {
     const full = document.fullscreenElement === els.stageWrap;
-    const desktop = window.innerWidth > 1120;
+    const fixedStageHeight = window.innerWidth > 680;
     const maxW = full ? window.innerWidth : Math.max(200, els.stageWrap.clientWidth - 4);
     const maxH = full
       ? window.innerHeight
-      : desktop
-        ? Math.max(160, els.stageWrap.clientHeight - 4)
+      : fixedStageHeight
+        ? Math.max(1, els.stageWrap.clientHeight - 4)
         : Math.max(180, Math.min(window.innerHeight * 0.48, (maxW * H()) / W()));
     let cw = maxW, ch = (cw * H()) / W();
     if (ch > maxH) { ch = maxH; cw = (ch * W()) / H(); }
@@ -459,7 +530,7 @@ function start(root) {
   const toPx = (k) => els.overlay.width / W() * k;   // output px → overlay px
   const cssToOut = () => W() / els.overlay.getBoundingClientRect().width;
   function handlesFor(s) {
-    if (!s) return [];
+    if (!s || s.geometryLocked) return [];
     const list = [];
     if (s.shape === 'mask') s.points.forEach((p, i) => list.push({ kind: 'point', i, p }));
     else {
@@ -485,7 +556,7 @@ function start(root) {
     for (const s of show.surfaces) {
       const ring = outline(s);
       ctx.beginPath(); ring.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath();
-      const isSel = s.id === selected;
+      const isSel = layers.picked(s);
       if (s.shape === 'mask') { ctx.fillStyle = overlayTheme.dangerDim; ctx.fill(); ctx.setLineDash([lw(6), lw(4)]); }
       const inSelGroup = !isSel && groupName(s) && groupName(s) === groupName(sel());
       if (inSelGroup && s.shape !== 'mask') ctx.setLineDash([lw(8), lw(4)]);
@@ -495,7 +566,7 @@ function start(root) {
       const [cx, cy] = centerOf(s);
       ctx.font = `600 ${lw(11)}px system-ui, sans-serif`; ctx.textAlign = 'center';
       ctx.fillStyle = isSel ? '#fff' : 'rgba(255,255,255,0.65)';
-      ctx.fillText(s.name, cx, cy - lw(16));
+      ctx.fillText((s.geometryLocked ? '🔒 ' : '') + s.name, cx, cy - lw(16));
       if (isSel && s.shape === 'quad' && s.perspective && !isConvexQuad(s.corners)) {
         ctx.fillStyle = overlayTheme.warn; ctx.fillText('Corners crossed: perspective is off until the shape is convex', cx, cy + lw(30));
       }
@@ -631,7 +702,8 @@ function start(root) {
     if (!h) {
       const hitSurface = [...show.surfaces].reverse().find((q) => pointInPolygon(outline(q), x, y));
       if (hitSurface) {
-        if (hitSurface.id !== selected) { selected = hitSurface.id; renderSurfaceList(); renderInspector(); renderParams(); }
+        if (e.shiftKey || e.ctrlKey || e.metaKey) { layers.pick(hitSurface, e); return; }
+        if (!layers.picked(hitSurface)) layers.pick(hitSurface, e);
         s = hitSurface;
         h = { kind: 'move', i: 0 };
       } else {
@@ -639,11 +711,12 @@ function start(root) {
         return;
       }
     }
+    if (s.geometryLocked) { status('Geometry locked. Open the padlock in Surfaces to adjust it.'); return; }
     if (e.altKey && h.kind === 'point' && s.points.length > 3) {
       remember(); s.points.splice(h.i, 1); touch(s); handle = null; changed(); return;
     }
     handle = { kind: h.kind, i: h.i };
-    const movers = h.kind === 'move' ? groupMembers(show.surfaces, s) : [s];
+    const movers = h.kind === 'move' ? layers.movers(s) : [s];
     drag = { s, h: handle, last: [x, y], start: [x, y], moved: false, id: e.pointerId, movers, orig: movers.map((m) => (m.shape === 'mask' ? m.points : m.corners).map((p) => [p[0], p[1]])) };
     els.overlay.setPointerCapture(e.pointerId);
   });
@@ -695,7 +768,7 @@ function start(root) {
   els.overlay.addEventListener('dblclick', (e) => {
     if (trace) { finishTrace(); return; }
     const s = sel();
-    if (!s || s.shape !== 'mask') return;
+    if (!s || s.geometryLocked || s.shape !== 'mask') return;
     const [x, y] = outPoint(e);
     // add a point on the nearest edge
     let best = 0, bestD = Infinity;
@@ -712,8 +785,8 @@ function start(root) {
   /* ── Input view: which part of the source the surface uses ── */
   let inDrag = null;
   function inputGeom() {
-    const s = sel();
-    const src = s && s.shape !== 'mask' ? sourceOf(s.source) : activeSource ? sourceOf(activeSource) : null;
+    const s = content(sel());
+    const src = s && s.shape !== 'mask' ? layerSource(s) : activeSource ? sourceOf(activeSource) : null;
     const c = els.input;
     const [sw, sh] = src ? sourceSize(src) : [16, 9];
     const k = Math.min(c.width / sw, c.height / sh);
@@ -735,8 +808,8 @@ function start(root) {
     ctx.beginPath(); ctx.rect(g.x, g.y, g.w, g.h);
     quadPts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath();
     ctx.fill('evenodd');
-    for (const o of show.surfaces) {
-      if (o.id === s.id || o.shape === 'mask' || o.source !== s.source) continue;
+    for (const o of show.surfaces.flatMap(contents)) {
+      if (o === s || o.shape === 'mask' || o.source !== s.source) continue;
       ctx.setLineDash([4 * d, 4 * d]); ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.lineWidth = d;
       ctx.strokeRect(g.x + o.input.x * g.w, g.y + o.input.y * g.h, o.input.w * g.w, o.input.h * g.h);
       ctx.setLineDash([]);
@@ -779,8 +852,8 @@ function start(root) {
   });
   els.input.addEventListener('pointermove', (e) => {
     if (!inDrag) return;
-    const s = sel();
-    if (!s) return;
+    const s = content(sel());
+    if (!s || s !== inDrag.g.s) return;
     const [u, v] = inputPoint(e, inDrag.g), { r0, ci } = inDrag;
     const c = (x) => Math.min(1, Math.max(0, x));
     if (ci < 0) {
@@ -792,7 +865,7 @@ function start(root) {
       if (ci === 0 || ci === 1) y0 = c(v); else y1 = c(v);
       s.input = { x: Math.min(x0, x1), y: Math.min(y0, y1), w: Math.max(0.01, Math.abs(x1 - x0)), h: Math.max(0.01, Math.abs(y1 - y0)), ...(r0.rot ? { rot: r0.rot } : {}) };
     }
-    touch(s);
+    touch(sel());
   });
   els.input.addEventListener('pointerup', () => { if (inDrag) { inDrag = null; changed(); renderInspector(); } });
 
@@ -802,17 +875,21 @@ function start(root) {
   function captureFoldState() {
     els.inspector.querySelectorAll('details[data-fold]').forEach((d) => foldState.set(d.dataset.fold, d.open));
   }
+  const layers = installLayers(els.surfaces, $('#pm-layer-tools'), {
+    stack: () => show.surfaces, current: sel, remember,
+    select(s) {
+      selected = s.id;
+      handle = null;
+      renderSurfaceList(); renderInspector(); renderParams();
+    },
+    changed() { endDrag(); handle = null; changed(true); },
+    visibility(s, visible) { s.visible = visible; xfs.delete(s.id); },
+    label: s => `<span aria-hidden="true">${SHAPE_ICON[s.shape]}</span> ${escapeHtml(s.name)} <small>${s.shape === 'mask' ? 'mask' : s.layers ? s.layers.length + ' layers' : escapeHtml(sourceLabel(s.source))}</small>`,
+    inspect() { selectPanel('inspector'); els.inspector.querySelector('[data-k="name"]')?.focus(); }
+  });
   function renderSurfaceList() {
-    els.surfaces.innerHTML = '';
+    layers.render();
     if (els.surfaceCount) els.surfaceCount.textContent = String(show.surfaces.length);
-    [...show.surfaces].reverse().forEach((s) => {
-      const li = document.createElement('li');
-      li.className = s.id === selected ? 'is-selected' : '';
-      li.innerHTML = `<input type="checkbox" aria-label="Show ${escapeHtml(s.name)}" ${s.visible ? 'checked' : ''}><button type="button"><span aria-hidden="true">${SHAPE_ICON[s.shape]}</span> ${escapeHtml(s.name)} <small>${s.shape === 'mask' ? 'mask' : escapeHtml(sourceLabel(s.source))}</small>${groupName(s) ? ` <small class="pm-group-tag" title="Group: ${escapeHtml(groupName(s))}. Moves and hides together.">⛓ ${escapeHtml(groupName(s))}</small>` : ''}</button>`;
-      li.querySelector('button').addEventListener('click', () => { selected = s.id; handle = null; renderSurfaceList(); renderInspector(); renderParams(); });
-      li.querySelector('input').addEventListener('change', (e) => { remember(); for (const m of groupMembers(show.surfaces, s)) { m.visible = e.target.checked; xfs.delete(m.id); } changed(true); });
-      els.surfaces.append(li);
-    });
     if (!show.surfaces.length) {
       els.surfaces.innerHTML = `<li class="pm-empty-card"><p>No surfaces yet. Add a shape above or load the practice set.</p><div class="pm-btns"><button type="button" data-act="quad">＋ Quad</button><button type="button" data-act="demo">Load practice show</button></div></li>`;
     }
@@ -842,35 +919,37 @@ function start(root) {
       if (mine) html += `<p class="pm-mini">${n} surface${n === 1 ? '' : 's'} in “${escapeHtml(mine)}”. Dragging the middle handle, the arrow keys and the checkbox in the list affect them all.</p>`;
     }
     if (s.shape !== 'mask') {
-      const cur = sources.get(s.source);
+      html += compositions.html(s);
+      const item = content(s);
+      const cur = sources.get(item.source);
       const curGroup = cur ? groupOf(cur) : 'Other';
       html += `<div class="pm-field"><span id="pm-srcpick-label">Source</span><div class="pm-srcpick">
-        <input type="hidden" data-k="source" value="${escapeHtml(s.source)}">
+        <input type="hidden" data-k="source" value="${escapeHtml(item.source)}">
         <button type="button" class="pm-srcpick-btn" aria-haspopup="dialog" aria-expanded="false" aria-labelledby="pm-srcpick-label pm-srcpick-cur" style="--grp:${groupColor(curGroup)}">
-          <span class="pm-srcpick-tag">${escapeHtml(shortGroup(curGroup))}</span><span id="pm-srcpick-cur" class="pm-srcpick-cur">${escapeHtml(cur ? cur.label : `Missing: ${s.source}`)}</span><span class="pm-srcpick-caret" aria-hidden="true">▾</span>
+          <span class="pm-srcpick-tag">${escapeHtml(shortGroup(curGroup))}</span><span id="pm-srcpick-cur" class="pm-srcpick-cur">${escapeHtml(cur ? cur.label : `Missing: ${item.source}`)}</span><span class="pm-srcpick-caret" aria-hidden="true">▾</span>
         </button></div></div>`;
       html += '<div class="pm-btns"><button type="button" data-layer="behind" aria-haspopup="dialog" aria-expanded="false">＋ Layer behind</button><button type="button" data-layer="above" aria-haspopup="dialog" aria-expanded="false">＋ Layer above</button></div>';
-      html += field(`Opacity <output>${pct(s.opacity)}%</output>`, `<input type="range" data-k="opacity" min="0" max="1" step="0.01" value="${s.opacity}">`);
-      html += field('Blend mode', `<select data-k="blend">${BLENDS.map((b) => `<option ${b === s.blend ? 'selected' : ''} value="${b}">${b[0].toUpperCase() + b.slice(1)}</option>`).join('')}</select>`);
+      html += field(`Opacity <output>${pct(item.opacity)}%</output>`, `<input type="range" data-k="opacity" min="0" max="1" step="0.01" value="${item.opacity}">`);
+      html += field('Blend mode', `<select data-k="blend">${BLENDS.map((b) => `<option ${b === item.blend ? 'selected' : ''} value="${b}">${b[0].toUpperCase() + b.slice(1)}</option>`).join('')}</select>`);
       {
         const n1 = (v) => Math.round(v * 1000) / 10;
         const f = (k, l, v, extra = '') => field(l, `<input type="number" inputmode="decimal" data-in="${k}" step="1" ${extra} value="${v}">`);
-        const cropBody = `<div class="pm-row pm-row-4">${f('x', 'X %', n1(s.input.x), 'min="0" max="100"')}${f('y', 'Y %', n1(s.input.y), 'min="0" max="100"')}${f('w', 'Width %', n1(s.input.w), 'min="1" max="100"')}${f('h', 'Height %', n1(s.input.h), 'min="1" max="100"')}</div>
-          ${field(`Rotation <output>${Math.round(s.input.rot || 0)}°</output>`, `<input type="range" data-in="rot" min="-180" max="180" step="1" value="${s.input.rot || 0}">`)}
+        const cropBody = `<div class="pm-row pm-row-4">${f('x', 'X %', n1(item.input.x), 'min="0" max="100"')}${f('y', 'Y %', n1(item.input.y), 'min="0" max="100"')}${f('w', 'Width %', n1(item.input.w), 'min="1" max="100"')}${f('h', 'Height %', n1(item.input.h), 'min="1" max="100"')}</div>
+          ${field(`Rotation <output>${Math.round(item.input.rot || 0)}°</output>`, `<input type="range" data-in="rot" min="-180" max="180" step="1" value="${item.input.rot || 0}">`)}
           <div class="pm-btns"><button type="button" data-do="rot90">Turn 90° ↻</button><button type="button" data-do="edit-input">Crop on picture →</button><button type="button" data-do="full-input">Use whole source</button></div>
           <p class="pm-mini">Percent of the source picture. Rotation turns the picture clockwise about the middle of the crop.</p>`;
-        html += fold('crop', 'Input: position, size, rotation', !!(s.input.rot || s.input.x || s.input.y || s.input.w < 1 || s.input.h < 1), cropBody);
+        html += fold('crop', 'Input: position, size, rotation', !!(item.input.rot || item.input.x || item.input.y || item.input.w < 1 || item.input.h < 1), cropBody);
       }
-      const colorCustom = s.flipH || s.flipV || s.rgb.some((v) => Math.abs(v - 1) > 0.01);
-      const colorBody = `<div class="pm-rgb">${['Red', 'Green', 'Blue'].map((c, i) => field(`${c} <output>${pct(s.rgb[i])}%</output>`, `<input type="range" data-rgb="${i}" min="0" max="2" step="0.01" value="${s.rgb[i]}">`)).join('')}</div>
-        <div class="pm-checks"><label><input type="checkbox" data-k="flipH" ${s.flipH ? 'checked' : ''}> Flip ↔</label><label><input type="checkbox" data-k="flipV" ${s.flipV ? 'checked' : ''}> Flip ↕</label></div>`;
+      const colorCustom = item.flipH || item.flipV || item.rgb.some((v) => Math.abs(v - 1) > 0.01);
+      const colorBody = `<div class="pm-rgb">${['Red', 'Green', 'Blue'].map((c, i) => field(`${c} <output>${pct(item.rgb[i])}%</output>`, `<input type="range" data-rgb="${i}" min="0" max="2" step="0.01" value="${item.rgb[i]}">`)).join('')}</div>
+        <div class="pm-checks"><label><input type="checkbox" data-k="flipH" ${item.flipH ? 'checked' : ''}> Flip ↔</label><label><input type="checkbox" data-k="flipV" ${item.flipV ? 'checked' : ''}> Flip ↕</label></div>`;
       html += fold('color', 'Color & Flip', colorCustom, colorBody);
     } else {
       html += field(`Strength <output>${pct(s.opacity)}%</output>`, `<input type="range" data-k="opacity" min="0" max="1" step="0.01" value="${s.opacity}">`);
       html += field(`Soft edge <output>${Math.round(s.feather || 0)} px</output>`, `<input type="range" data-k="feather" min="0" max="200" step="1" value="${s.feather || 0}" title="Fade the mask's edge outward over this many output pixels">`);
       html += `<p class="pm-mini">Masks paint black over everything below them. Double-click an edge to add a point; Alt/Option-click to remove.</p>`;
     }
-    if (s.shape === 'quad' || s.shape === 'circle') {
+    if (!s.geometryLocked && (s.shape === 'quad' || s.shape === 'circle')) {
       const warpOpen = !!(s.meshOn || !s.perspective);
       const warpBody = `<div class="pm-checks"><label><input type="checkbox" data-k="perspective" ${s.perspective ? 'checked' : ''}> Perspective</label>
         <label><input type="checkbox" data-k="meshOn" ${s.meshOn ? 'checked' : ''}> Mesh warping</label>
@@ -894,7 +973,9 @@ function start(root) {
       const softBody = `<div class="pm-row pm-row-4">${[['l', 'Left'], ['r', 'Right'], ['t', 'Top'], ['b', 'Bottom']].map(([k, l]) => field(l, `<input type="range" data-soft="${k}" min="0" max="0.5" step="0.01" value="${s.soft[k]}">`)).join('')}</div>`;
       html += fold('soft', 'Soft edge (blend)', softOpen, softBody);
     }
-    {
+    if (s.geometryLocked) {
+      html += '<p class="pm-mini">Geometry locked. Source and cue controls remain available.</p>';
+    } else {
       const pts = outlineOf(s), b = pointsBounds(pts), r1 = (v) => Math.round(v * 10) / 10;
       const num = (attrs, v) => `<input type="number" step="1" inputmode="decimal" ${attrs} value="${r1(v)}">`;
       const body = `<div class="pm-row pm-row-4">${[['x', 'X', b.x], ['y', 'Y', b.y], ['w', 'Width', b.w], ['h', 'Height', b.h]].map(([k, l, v]) => field(`${l}`, num(`data-box="${k}" ${k === 'w' || k === 'h' ? 'min="1"' : ''}`, v))).join('')}</div>
@@ -904,12 +985,15 @@ function start(root) {
         <p class="pm-mini">Output pixels, from the top-left of the ${W()} × ${H()} picture. Arrow keys nudge the selection by one pixel (Shift: ten).</p>`;
       html += fold(s.shape === 'mask' ? 'size-mask' : 'size', 'Size & position', s.shape === 'mask', body);
     }
-    html += `<div class="pm-btns"><button type="button" data-do="up">▲ Up</button><button type="button" data-do="down">▼ Down</button>${s.shape === 'mask' ? '<button type="button" data-do="add-point">＋ Point</button>' : ''}<button type="button" data-do="dup">Duplicate</button><button type="button" data-do="del" class="pm-danger">Delete</button></div>`;
+    html += `<button type="button" data-do="geometry" aria-pressed="${!!s.geometryLocked}">${s.geometryLocked ? 'Unlock' : 'Lock'} geometry</button>`;
+    html += `<div class="pm-btns"><button type="button" data-do="up">▲ Up</button><button type="button" data-do="down">▼ Down</button>${s.shape === 'mask' && !s.geometryLocked ? '<button type="button" data-do="add-point">＋ Point</button>' : ''}<button type="button" data-do="dup">Duplicate</button><button type="button" data-do="del" class="pm-danger" ${s.geometryLocked ? 'disabled' : ''}>Delete</button></div>`;
     box.innerHTML = html;
   }
   els.inspector.addEventListener('input', (e) => {
     const s = sel(), t = e.target;
     if (!s) return;
+    if (t.matches('[data-saved]')) return;
+    const item = content(s);
     if (t.dataset.lock !== undefined) { lockProportions = t.checked; return; }
     if (t.dataset.fm) {
       if (!t.dataset.live) { remember(); t.dataset.live = '1'; }
@@ -923,7 +1007,7 @@ function start(root) {
     if (t.dataset.in) {
       if (t.value === '' || !Number.isFinite(+t.value)) return;
       if (!t.dataset.live) { remember(); t.dataset.live = '1'; }
-      const k = t.dataset.in, v = +t.value, r = s.input;
+      const k = t.dataset.in, v = +t.value, r = item.input;
       if (k === 'rot') { const d = Math.max(-180, Math.min(180, Math.round(v))); if (d) r.rot = d; else delete r.rot; t.closest('label').querySelector('output').textContent = `${d}°`; }
       else if (k === 'w' || k === 'h') { r[k] = Math.max(0.01, Math.min(1, v / 100)); r.x = Math.min(r.x, 1 - r.w); r.y = Math.min(r.y, 1 - r.h); }
       else r[k] = Math.max(0, Math.min(k === 'x' ? 1 - r.w : 1 - r.h, v / 100));
@@ -953,13 +1037,15 @@ function start(root) {
     if (!e.target.dataset.live) { remember(); e.target.dataset.live = '1'; }
     if (t.dataset.k) {
       const k = t.dataset.k;
-      if (t.type === 'checkbox') s[k] = t.checked;
-      else if (t.type === 'range' || t.type === 'number') s[k] = Math.max(+t.min, Math.min(+t.max, +t.value || 0));
-      else s[k] = t.value;
+      const target = ['opacity','blend','flipH','flipV','source'].includes(k) ? item : s;
+      if (k === 'source') compositions.assign(s, t.value);
+      else if (t.type === 'checkbox') target[k] = t.checked;
+      else if (t.type === 'range' || t.type === 'number') target[k] = Math.max(+t.min, Math.min(+t.max, +t.value || 0));
+      else target[k] = t.value;
       if (k === 'source') { xfs.delete(s.id); renderSurfaceList(); renderParams(); }
       if (k === 'name' || k === 'group') renderSurfaceList();
       if (k === 'meshOn' || k === 'perspective') renderInspector();
-    } else if (t.dataset.rgb) s.rgb[+t.dataset.rgb] = +t.value;
+    } else if (t.dataset.rgb) item.rgb[+t.dataset.rgb] = +t.value;
     else if (t.dataset.soft) s.soft[t.dataset.soft] = +t.value;
     else if (t.dataset.mesh) {
       const cols = t.dataset.mesh === 'cols' ? +t.value : s.mesh.cols, rows = t.dataset.mesh === 'rows' ? +t.value : s.mesh.rows;
@@ -1009,32 +1095,33 @@ function start(root) {
     const b = e.target.closest('[data-do]');
     const s = sel();
     if (!b || !s) return;
+    if (b.dataset.do === 'geometry') { layers.toggleLock([s]); return; }
+    if (['up','down'].includes(b.dataset.do)) { layers.step(b.dataset.do === 'up'); return; }
+    if (s.geometryLocked && ['del','square','add-point','reset-mesh'].includes(b.dataset.do)) return;
     remember();
     const i = show.surfaces.indexOf(s);
     switch (b.dataset.do) {
       case 'edit-input':
-        selectRightTab('sources');
+        selectPanel('sources');
         if (els.inputFold) els.inputFold.open = true;
         fit();
         els.input.scrollIntoView({ block: 'nearest' });
         return;
-      case 'full-input': s.input = { x: 0, y: 0, w: 1, h: 1 }; break;
-      case 'rot90': { const d = ((((s.input.rot || 0) + 90 + 180) % 360) + 360) % 360 - 180; if (d) s.input.rot = d; else delete s.input.rot; break; }
+      case 'full-input': content(s).input = { x: 0, y: 0, w: 1, h: 1 }; break;
+      case 'rot90': { const d = ((((content(s).input.rot || 0) + 90 + 180) % 360) + 360) % 360 - 180; if (d) content(s).input.rot = d; else delete content(s).input.rot; break; }
       case 'reset-mesh': s.mesh = makeMesh(s.mesh.cols, s.mesh.rows); delete s.formula; break;
       case 'square': {
         const [cx, cy] = centerOf(s), w = W() * 0.3, h = (w * 9) / 16;
         s.corners = [[cx - w / 2, cy - h / 2], [cx + w / 2, cy - h / 2], [cx + w / 2, cy + h / 2], [cx - w / 2, cy + h / 2]];
         s.mesh = makeMesh(s.mesh.cols, s.mesh.rows); break;
       }
-      case 'up': if (i < show.surfaces.length - 1) show.surfaces.splice(i + 1, 0, ...show.surfaces.splice(i, 1)); break;
-      case 'down': if (i > 0) show.surfaces.splice(i - 1, 0, ...show.surfaces.splice(i, 1)); break;
       case 'add-point': {
         const a = s.points[s.points.length - 1], z = s.points[0];
         s.points.push([(a[0] + z[0]) / 2, (a[1] + z[1]) / 2]); break;
       }
       case 'dup': {
         const copy = JSON.parse(JSON.stringify(s));
-        copy.id = uid('s'); copy.name = `${s.name} copy`;
+        copy.geometryLocked = false; copy.id = uid('s'); copy.name = `${s.name} copy`;
         translate(copy, W() * 0.03, H() * 0.03);
         show.surfaces.splice(i + 1, 0, copy); selected = copy.id; touch(copy); break;
       }
@@ -1214,14 +1301,7 @@ function start(root) {
     if (layer) {
       const target = sel();
       if (!target || target.shape === 'mask') return;
-      remember();
-      const copy = JSON.parse(JSON.stringify(target));
-      Object.assign(copy, { id: uid('s'), name: sourceLabel(id), source: id, visible: true,
-        opacity: 1, blend: 'over', rgb: [1, 1, 1], input: { x: 0, y: 0, w: 1, h: 1 } });
-      const at = show.surfaces.indexOf(target) + (layer === 'above' ? 1 : 0);
-      show.surfaces.splice(at, 0, copy);
-      selected = copy.id; handle = null; touch(copy); changed(true);
-      status(`${copy.name} layered ${layer} ${target.name}.`);
+      compositions.insert(target, id, layer === 'above');
       els.inspector.querySelector('.pm-srcpick-btn')?.focus({ preventScroll: true });
       return;
     }
@@ -1241,24 +1321,7 @@ function start(root) {
     const btn = e.target.closest('.pm-srcpick-btn, [data-layer]');
     if (btn && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) { e.preventDefault(); openSourceMenu(btn); }
   });
-  function selectRightTab(name) {
-    root.querySelectorAll('[data-rtab]').forEach((btn) => {
-      const on = btn.dataset.rtab === name;
-      btn.setAttribute('aria-selected', String(on));
-      const panel = $(`#pm-tab-${btn.dataset.rtab}`);
-      if (panel) panel.hidden = !on;
-    });
-    if (name === 'sources') requestAnimationFrame(fit);
-  }
-  root.querySelectorAll('[data-rtab]').forEach((btn) => {
-    btn.addEventListener('click', () => selectRightTab(btn.dataset.rtab));
-    btn.addEventListener('keydown', (e) => {
-      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
-      const tabs = [...root.querySelectorAll('[data-rtab]')];
-      const next = tabs[(tabs.indexOf(btn) + (e.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length];
-      if (next) { selectRightTab(next.dataset.rtab); next.focus(); }
-    });
-  });
+  const selectPanel = installWorkspace(root, fit, status);
 
   /* ── Library + source settings ──────────────────────────────── */
   const visibleThumbs = new Set();
@@ -1341,7 +1404,7 @@ function start(root) {
   els.srcSearch?.addEventListener('input', () => { srcQuery = els.srcSearch.value; filterLibrary(); });
   function markLibrary() {
     const s = sel();
-    const cur = s && s.shape !== 'mask' ? s.source : activeSource;
+    const cur = s && s.shape !== 'mask' ? content(s).source : activeSource;
     els.library.querySelectorAll('.pm-libitem').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.src === cur)));
   }
   function drawThumbs() {
@@ -1363,7 +1426,7 @@ function start(root) {
     const s = sel();
     if (s && s.shape !== 'mask') {
       remember();
-      s.source = id; xfs.delete(s.id);
+      compositions.assign(s, id); xfs.delete(s.id);
       changed(true);
     } else renderParams();
     markLibrary();
@@ -1372,8 +1435,8 @@ function start(root) {
   function renderParams() {
     markLibrary();
     const s = sel();
-    const id = s && s.shape !== 'mask' ? s.source : activeSource;
-    const src = id && sourceOf(id);
+    const id = s && s.shape !== 'mask' ? content(s).source : activeSource;
+    const src = s?.layers ? layerSource(content(s)) : id && sourceOf(id);
     if (!src) { els.params.innerHTML = ''; return; }
     const def = KINDS[src.kind];
     let html = `<h4>${escapeHtml(src.label)} settings</h4>`;
@@ -1388,7 +1451,8 @@ function start(root) {
     } else {
       if (def.params.some((q) => q.key === 'credit')) html += creditPanel();
       for (const q of def.params) {
-        const v = src.params[q.key];
+        const raw = src.params[q.key];
+        const v = q.type === 'range' ? (Number.isFinite(+raw) ? +raw : q.def) : raw;
         if (q.type === 'range') html += field(`${q.label} <output>${q.format ? q.format(v) : v}</output>`, `<input type="range" data-p="${q.key}" min="${q.min}" max="${q.max}" step="${q.step}" value="${v}" ${q.format ? `aria-valuetext="${q.format(v)}"` : ''}>`);
         else if (q.type === 'toggle') html += `<label class="pm-inline"><input type="checkbox" data-p="${q.key}" ${Number(v) ? 'checked' : ''}> ${escapeHtml(q.label)}</label>`;
         else if (q.type === 'color') html += field(q.label, `<input type="color" data-p="${q.key}" value="${escapeHtml(v)}">`);
@@ -1406,6 +1470,7 @@ function start(root) {
   });
   els.params.addEventListener('change', (e) => {
     const t = e.target;
+    delete t.dataset.live;
     if (t.dataset.c === 'knockout') { credit.knockout = t.checked; applyCredit(); changed(); }
   });
   els.params.addEventListener('click', (e) => {
@@ -1416,11 +1481,13 @@ function start(root) {
     if (b.dataset.c === 'none') { credit.logo = ''; applyCredit(); changed(); status('No logo: title cards show just the words.'); }
   });
   els.params.addEventListener('input', (e) => {
-    const src = sourceOf(els.params.dataset.src), t = e.target;
+    const s = sel(), t = e.target;
+    const src = s?.layers ? layerSource(content(s)) : sourceOf(els.params.dataset.src);
     if (!src || !t.dataset.p) return;
+    if (s?.layers && !t.dataset.live) { remember(); t.dataset.live = '1'; }
     src.params[t.dataset.p] = t.type === 'range' ? +t.value : t.type === 'checkbox' ? (t.checked ? 1 : 0) : t.value;
     src.dirty = true;
-    (show.params[src.id] ||= {})[t.dataset.p] = src.params[t.dataset.p];
+    if (!s?.layers) (show.params[src.id] ||= {})[t.dataset.p] = src.params[t.dataset.p];
     const out = t.closest('label')?.querySelector('output');
     const format = KINDS[src.kind]?.params?.find(q => q.key === t.dataset.p)?.format;
     if (out) out.textContent = format ? format(t.value) : t.value;
@@ -1446,7 +1513,7 @@ function start(root) {
     sources.set(src.id, src);
     renderLibrary();
     const s = sel();
-    if (s && s.shape !== 'mask') { remember(); s.source = src.id; xfs.delete(s.id); }
+    if (s && s.shape !== 'mask') { remember(); compositions.assign(s, src.id); xfs.delete(s.id); }
     activeSource = src.id;
     changed(true);
   }
@@ -1471,7 +1538,8 @@ function start(root) {
     src.name = name;
     img.onload = () => { src.rev++; };
     img.src = dataUrl;
-    addSource(src);
+    // Restoring a media asset must not assign it to the selected layer.
+    if (quiet) { sources.set(id, src); renderLibrary(); } else addSource(src);
     if (!quiet) status(`Added picture “${shortName(name)}”.${src.dataUrl ? '' : ' It’s too big to save inside the show file; add it again after reopening.'}`);
   }
   function addVideoFile(file) {
@@ -1500,7 +1568,10 @@ function start(root) {
   /* ── Cues ────────────────────────────────────────────────────── */
   function captureLook() {
     const states = {};
-    for (const s of show.surfaces) states[s.id] = { source: s.source, opacity: s.opacity, visible: s.visible };
+    for (const s of show.surfaces) states[s.id] = {
+      source:s.source, opacity:s.opacity, visible:s.visible,
+      ...(s.layers ? { layers:structuredClone(s.layers) } : {})
+    };
     return states;
   }
   function cancelFollow() {
@@ -1516,13 +1587,23 @@ function start(root) {
     for (const s of show.surfaces) {
       const st = cue.states[s.id];
       if (!st) continue; // a cue only changes the surfaces it recorded (tracking)
-      const xf = xfs.get(s.id);
-      const k = xf ? fadeProgress(now - xf.start, xf.dur) : 1;
-      const fromSource = xf && k < 0.5 ? xf.fromSource : s.source;
-      const fromOp = s.visible ? s.opacity : 0;
-      xfs.set(s.id, { fromSource, fromOp: k < 1 && xf ? xf.fromOp + (fromOp - xf.fromOp) * k : fromOp, start: now, dur: cue.fade });
+      const previous = s.layers && s.visible ? s.layers : contents(s).map(item => ({
+        source:item.source, opacity:item.opacity, visible:s.visible && item.visible,
+        input:item.input, rgb:item.rgb, blend:item.blend, flipH:item.flipH, flipV:item.flipV, params:item.params
+      }));
+      // A second GO mid-fade starts at the brightness currently on stage.
+      const running = xfs.get(s.id);
+      if (running && !s.layers && running.previous.length === 1) {
+        const old = running.previous[0], k = fadeProgress(now - running.start, running.dur);
+        const a = old.visible ? old.opacity : 0, b = s.visible ? s.opacity : 0;
+        previous[0] = { ...(k < .5 ? old : previous[0]), visible:true, opacity:a + (b-a)*k };
+      }
+      if (cue.fade && s.shape !== 'mask') xfs.set(s.id, { previous, start:now, dur:cue.fade });
+      else xfs.delete(s.id);
       s.source = st.source; s.opacity = st.opacity; s.visible = st.visible;
-      if (s.shape === 'mask') xfs.delete(s.id);
+      if (st.layers && s.shape !== 'mask') s.layers = structuredClone(st.layers);
+      else delete s.layers;
+      touch(s);
     }
     pending = blackout || aligning ? null : followPlan(show.cues,index,now);
     $('#pm-hold').hidden = !pending;
@@ -1731,7 +1812,7 @@ function start(root) {
         const s = sel();
         if (!s || s.shape === 'mask') return;
         remember();
-        s.input = { x: 0, y: 0, w: 1, h: 1 };
+        content(s).input = { x: 0, y: 0, w: 1, h: 1 };
         touch(s);
         changed(true);
         status(`Reset crop on ${s.name} to use the full source.`);
@@ -1862,7 +1943,7 @@ function start(root) {
     selected = show.surfaces[0]?.id || null; liveCue = -1; standby = 0;
     syncRes(); els.title.value = show.title;
     drawBackdrop(); fit(); renderLibrary(); changed(true);
-    const missing = [...new Set(show.surfaces.filter((s) => s.shape !== 'mask' && !sources.has(s.source)).map((s) => s.source))];
+    const missing = [...new Set(show.surfaces.flatMap(contents).filter((s) => s.shape !== 'mask' && !sources.has(s.source)).map((s) => s.source))];
     status(`${message}${missing.length ? ` Missing media: ${missing.join(', ')}. Add the files again and pick them on those surfaces.` : ''}`);
   }
   function addStoredImage(m) {
@@ -2034,6 +2115,13 @@ function start(root) {
     if (t !== els.overlay) return;
     const s = sel();
     if (!s) return;
+    if (e.key === 'Escape') { handle = null; layers.clear(); renderSurfaceList(); return; }
+    if (s.geometryLocked) {
+      if (['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Delete','Backspace','[',']'].includes(e.key)) {
+        e.preventDefault(); status('Geometry locked. Unlock this surface to edit it.');
+      }
+      return;
+    }
     const list = handlesFor(s);
     if (e.key === ']' || e.key === '[') {
       const at = handle ? list.findIndex((h) => h.kind === handle.kind && h.i === handle.i) : -1;
@@ -2041,7 +2129,6 @@ function start(root) {
       handle = { kind: list[n].kind, i: list[n].i };
       e.preventDefault(); return;
     }
-    if (e.key === 'Escape') { handle = null; return; }
     if (e.key === 'Delete' || e.key === 'Backspace') { root.querySelector('[data-do="del"]')?.click(); e.preventDefault(); return; }
     const dirs = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
     const d = dirs[e.key];
@@ -2050,7 +2137,7 @@ function start(root) {
     const step = e.shiftKey ? 10 : 1;
     remember();
     const h = handle && list.find((q) => q.kind === handle.kind && q.i === handle.i);
-    if (!h || h.kind === 'move') groupMembers(show.surfaces, s).forEach((m) => translate(m, d[0] * step, d[1] * step));
+    if (!h || h.kind === 'move') layers.movers(s).forEach((m) => translate(m, d[0] * step, d[1] * step));
     else moveHandle(s, h, h.p[0] + d[0] * step, h.p[1] + d[1] * step);
     changed();
   }
@@ -2072,7 +2159,9 @@ function start(root) {
       updateFadeMeter(now);
     }
     if (++frameNo % 120 === 0) {
-      const keys = new Set(show.surfaces.map(s => s.id));
+      pruneInstances();
+      const keys = new Set(show.surfaces.flatMap(s => contents(s).map((_, i) => layerKey(s,i))));
+      for (const [id, xf] of xfs) xf.previous.forEach((_, i) => keys.add('out:' + layerKey({ id },i)));
       if (trace) keys.add('__trace');
       renderer.prune(keys);
       feeds.forEach(f => f?.r.prune(keys));
@@ -2094,7 +2183,7 @@ function start(root) {
   renderSurfaceList(); renderInspector(); renderParams(); renderCues(); syncHistoryButtons();
   fit();
   for (const m of auto?.readMedia() || []) addStoredImage(m);   // pictures survive a reload
-  installTutorial(root, freeze, selectRightTab, openSourceMenu);
+  installTutorial(root, freeze, selectPanel, openSourceMenu);
   if (globalThis.SimKit?.loop) globalThis.SimKit.loop(frame, { el: globalThis.SimKit.stage ? globalThis.SimKit.stage(els.stage, els.input) : els.stage });
   else { const f = () => { frame(); requestAnimationFrame(f); }; requestAnimationFrame(f); }
 }

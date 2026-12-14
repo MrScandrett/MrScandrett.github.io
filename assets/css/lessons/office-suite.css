@@ -146,3 +146,83 @@ main .suite-title button { font-size:.85rem; min-height:2.1rem; }
   main .tutor-guide select,main .tool-explanation button { min-height:44px; }
 }
 @media print { .tool-explanation,#resetSkills { display:none !important; } }
+
+/* Keep a separate, horizontally scrollable track for each tool group. */
+@media screen and (max-width: 1024px), screen and (any-pointer: coarse) {
+  main:is(.of-main,.data-studio) { width:98%; margin-top:0; padding-top:0; }
+  main :is(.of-head,#studio > .ds-head,.ds-tabs,#elementBar),
+  main .workspace-ribbon > :is([data-quick],[data-panel]) {
+    display:flex;
+    flex:none;
+    flex-wrap:nowrap;
+    align-items:center;
+    overflow:auto;
+    overscroll-behavior-x:contain;
+    white-space:nowrap;
+    padding:3px 6px;
+    gap:4px;
+    scrollbar-width:thin;
+  }
+  main #elementBar[hidden] { display:none; }
+  main :is(.of-head,#studio > .ds-head,.ds-tabs,#elementBar) > *,
+  main .workspace-ribbon > :is([data-quick],[data-panel]) > * { flex:none; }
+  main :is(.suite-title,.tutor-controls,#studio > .ds-head .ds-row,.ribbon-choices) {
+    flex-wrap:nowrap;
+    margin:0;
+  }
+  main h1.suite-title { flex-wrap:nowrap; margin:0; }
+  main :is(.of-head,#studio > .ds-head) :is(.of-title-input,#bookTitle) { width:clamp(9rem,26vw,18rem); }
+  main .of-status { min-width:0; }
+  main .of-pick, main .ds-file { overflow:hidden; }
+  main :is(.of-app,#studio,#files) :is(button,select,.of-pick,.ds-file,input:not([type=checkbox],[type=radio],[type=file])) {
+    min-height:44px;
+  }
+  main :is(.of-app,#studio,#files) :is(input,textarea,select), main .of-page { font-size:16px; }
+  main .of-dialog { box-sizing:border-box; max-height:88dvh; overflow:auto; padding:12px; }
+  main .of-dialog li { flex-wrap:wrap; }
+  main .of-file { min-width:0; overflow-wrap:anywhere; }
+  main .of-app { height:calc(100dvh - 7rem); min-height:0; border-radius:8px; overflow:auto; }
+  main [data-creation-app]:is(:fullscreen,.creation-app-expanded) .of-app { flex:1 0 auto; height:calc(100dvh - 5rem); }
+  main .of-work { flex:1 0 15rem; }
+  main .of-outline { width:10rem; }
+  main .of-desk { padding:6px; max-height:none; }
+  main .of-page { padding:5%; }
+  main .of-foot { flex:none; gap:.5rem; }
+  main .of-mid { min-height:0; }
+  main .of-desk.of-fit { height:auto; min-height:0; grid-template:minmax(0,1fr) / minmax(0,1fr); }
+  main .of-film { width:8rem; }
+  main .of-app .of-notes textarea { height:44px; min-height:44px; font-size:16px; display:block; }
+  main .of-notes { padding:3px 6px; }
+  main .of-stage .of-handle { transform:scale(var(--handle-scale,1)); }
+  main #studio { padding:5px; border-radius:8px; }
+  main #studio .ds-tabs { display:flex; margin:3px 0; }
+  main #studio .ds-tabs button { padding-inline:9px; }
+  main #studio .ds-grid-scroll { max-height:clamp(14rem,100dvh - 27rem,65dvh); }
+  main [data-creation-app]:is(:fullscreen,.creation-app-expanded) #studio { height:auto; min-height:100%; }
+  main #studio .ds-books { overflow-x:auto; }
+  main #studio #sheetTabs { min-width:7rem; }
+  main #studio .ds-formula { gap:4px; margin:3px 0; }
+  main #studio .ds-formula button { padding-inline:6px; }
+  main #studio #grid input { font-size:16px; }
+  main #studio .ds-resize { width:20px; }
+  .suite-home nav a,.suite-cards a { min-height:44px; box-sizing:border-box; }
+}
+@media screen and (max-width:760px) {
+  main .of-film { width:auto; padding:4px; }
+  main .of-film li { width:6rem; }
+  main .of-work.of-deck { flex-basis:calc(55vw + 9rem); }
+  main .of-page blockquote { margin-inline:1rem; }
+  main #studio .ds-formula button { font-size:.8rem; }
+}
+@media screen and (max-height:540px) and (orientation:landscape) {
+  main .of-app { height:auto; min-height:100dvh; }
+  main .of-outline { display:none; }
+  main .of-work { flex:none; height:70dvh; }
+  main .of-work.of-deck { flex-flow:row nowrap; flex-basis:auto; height:max(15rem,82dvh); }
+  main .of-film { display:block; width:7rem; padding:4px; }
+  main .of-film li { width:auto; margin-bottom:6px; }
+  main .of-mid { flex-direction:row; }
+  main .of-notes { width:22%; }
+  main .of-app .of-notes textarea { height:65%; }
+  main #studio .ds-grid-scroll { max-height:70dvh; }
+}

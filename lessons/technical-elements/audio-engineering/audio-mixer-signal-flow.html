@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="../../../assets/css/components/photo-gallery.css" />
   <link rel="stylesheet" href="../../../assets/css/lessons/audio-mixer-signal-flow.css" />
   <link rel="stylesheet" href="../../../assets/css/lesson-print.css" media="print" />
+  <link rel="stylesheet" href="../../../assets/css/audio-workspace.css" />
 </head>
 <body class="te-page" data-lesson="analog-mixer">
   <a class="skip-link" href="#main-content">Skip to lesson</a>
@@ -40,7 +41,7 @@
   </nav>
 
   <main id="main-content" class="te-shell">
-    <section id="mixer-workbench" class="te-workbench" data-creation-app data-creation-fit aria-labelledby="mx-title">
+    <section id="mixer-workbench" class="te-workbench" data-audio-workspace data-creation-app data-creation-fit aria-labelledby="mx-title">
       <div class="te-wb-header">
         <div class="te-wb-title-wrap">
           <h1 id="mx-title">6. Analog Mixer Lab: Patch, Gain &amp; FX Bus</h1>
@@ -50,14 +51,23 @@
       </div>
 
       <div class="te-wb-primary" data-creation-primary>
-        <div class="te-wb-tabs" role="tablist" aria-label="Analog mixer workspace views">
-          <button type="button" class="te-wb-tab" role="tab" aria-selected="true" data-panel="mx-panel-console">1. Console &amp; Meters</button>
-          <button type="button" class="te-wb-tab" role="tab" aria-selected="false" data-panel="mx-panel-patch">2. Patch Bay (+48V)</button>
-          <button type="button" class="te-wb-tab" role="tab" aria-selected="false" data-panel="mx-panel-chain">3. Signal Flow</button>
-          <button type="button" class="te-wb-tab" role="tab" aria-selected="false" data-panel="mx-panel-quiz">4. Cable Quiz</button>
+        <div class="audio-view-bar">
+          <div class="te-wb-tabs" role="tablist" aria-label="Analog mixer workspace views">
+            <button type="button" class="te-wb-tab" role="tab" aria-selected="true" data-panel="mx-panel-console" id="view-mx-panel-console" aria-controls="mx-panel-console">1. Console &amp; Meters</button>
+            <button type="button" class="te-wb-tab" role="tab" aria-selected="false" data-panel="mx-panel-patch" id="view-mx-panel-patch" aria-controls="mx-panel-patch">2. Patch Bay (+48V)</button>
+            <button type="button" class="te-wb-tab" role="tab" aria-selected="false" data-panel="mx-panel-chain" id="view-mx-panel-chain" aria-controls="mx-panel-chain">3. Signal Flow</button>
+            <button type="button" class="te-wb-tab" role="tab" aria-selected="false" data-panel="mx-panel-quiz" id="view-mx-panel-quiz" aria-controls="mx-panel-quiz">4. Cable Quiz</button>
+          </div>
+          <div class="te-audio-bar">
+            <button class="te-button audio-toggle" id="tone-btn" type="button" aria-pressed="false">🔊 Listen to Desk</button>
+          </div>
+          <div class="mx-bus-toggle" role="group" aria-label="Monitoring bus selector">
+            <button type="button" class="te-button" id="listen-main" aria-pressed="true">Main L/R</button>
+            <button type="button" class="te-button" id="listen-aux1" aria-pressed="false">Monitor (AUX 1)</button>
+          </div>
         </div>
 
-        <div id="mx-panel-console" class="te-wb-panel">
+        <div id="mx-panel-console" class="te-wb-panel" role="tabpanel" aria-labelledby="view-mx-panel-console">
           <div class="mx-console-grid">
             <div class="chassis-outer">
               <span class="chassis-screw tl" aria-hidden="true"></span>
@@ -81,13 +91,6 @@
                 <h2>Audio Bus &amp; FX Return</h2>
                 <button type="button" class="te-button" id="mx-tone-test">Load Ch. 1 tone test</button>
                 <small>Listen to the desk. Lower Ch. 1 from 0 to −6 dB. Which bus stays steady? Switch Main / Monitor to check.</small>
-                <div class="te-audio-bar">
-                  <button class="te-button audio-toggle" id="tone-btn" type="button" aria-pressed="false" style="flex:1 1 auto;">🔊 Listen to Desk</button>
-                </div>
-                <div class="mx-bus-toggle" role="group" aria-label="Monitoring bus selector">
-                  <button type="button" class="te-button" id="listen-main" aria-pressed="true">Main L/R</button>
-                  <button type="button" class="te-button" id="listen-aux1" aria-pressed="false">Monitor (AUX 1)</button>
-                </div>
                 <div class="fx-select" id="fx-select" role="radiogroup" aria-label="FX bus effect type">
                   <button class="fx-opt" type="button" role="radio" aria-checked="true" data-fx="off">FX Off</button>
                   <button class="fx-opt" type="button" role="radio" aria-checked="false" data-fx="reverb">Reverb</button>
@@ -127,7 +130,7 @@
           </div>
         </div>
 
-        <div id="mx-panel-patch" class="te-wb-panel" hidden>
+        <div id="mx-panel-patch" class="te-wb-panel" role="tabpanel" aria-labelledby="view-mx-panel-patch" hidden>
           <div class="patch-outer">
             <div class="patch-grid" id="patch-grid"></div>
             <div class="phantom-row">
@@ -138,7 +141,7 @@
           </div>
         </div>
 
-        <div id="mx-panel-chain" class="te-wb-panel" hidden>
+        <div id="mx-panel-chain" class="te-wb-panel" role="tabpanel" aria-labelledby="view-mx-panel-chain" hidden>
           <div class="chain-outer">
             <div class="chain-row" id="chain-row" role="tablist" aria-label="Signal chain stages"></div>
             <div class="fx-branch">
@@ -149,7 +152,7 @@
           </div>
         </div>
 
-        <div id="mx-panel-quiz" class="te-wb-panel" hidden>
+        <div id="mx-panel-quiz" class="te-wb-panel" role="tabpanel" aria-labelledby="view-mx-panel-quiz" hidden>
           <div class="mx-quiz-layout">
             <div class="cable-grid" id="cable-grid"></div>
             <div>
@@ -247,5 +250,6 @@
   <script src="../../../assets/js/lesson-print-button.js"></script>
   <script src="../../../assets/js/theme-registry.js"></script>
   <script src="../../../assets/js/nav-mobile.js"></script>
+  <script type="module" src="../../../assets/js/workspace-ribbon.mjs"></script>
 </body>
 </html>

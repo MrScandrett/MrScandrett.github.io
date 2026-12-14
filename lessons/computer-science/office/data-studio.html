@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="../../../assets/css/creation-app.css" />
   <link rel="stylesheet" href="../../../assets/css/lessons/data-studio.css" />
   <link rel="stylesheet" href="../../../assets/css/lessons/office-suite.css" />
+  <link rel="stylesheet" href="../../../assets/css/workspace-ribbon.css" />
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to lesson</a>
@@ -71,37 +72,40 @@
           <select id="sheetPick" aria-label="All sheets"></select>
         </div>
         <div id="sheetView">
-          <div class="ds-row ds-toolbar">
-            <label>Rename
-            <input id="sheetName" aria-label="Rename this sheet" maxlength="30" /></label>
-            <button type="button" id="split" aria-pressed="false">Live chart</button>
-            <button type="button" id="sheetDelete">Delete</button>
-            <span class="ds-sep" aria-hidden="true"></span>
-            <button type="button" id="undo" title="Undo (Ctrl+Z)" disabled>Undo</button>
-            <button type="button" id="redo" title="Redo (Ctrl+Y)" disabled>Redo</button>
-            <button type="button" id="sortAsc" title="Sort selected column ascending">Sort A→Z</button>
-            <button type="button" id="sortDesc" title="Sort selected column descending">Z→A</button>
-            <select id="rowColAction" aria-label="Insert or remove rows and columns">
-              <option value="">Rows / Cols…</option>
-              <option value="addRows">+ 10 rows</option>
-              <option value="addCol">+ Column</option>
-              <option value="insRow">Insert row above</option>
-              <option value="delRow">Delete selected row</option>
-              <option value="insCol">Insert col left</option>
-              <option value="delCol">Delete selected col</option>
-            </select>
-          </div>
-          <div class="ds-row ds-format">
-            <label><b id="formatColumn">A</b> <select id="columnFormat" aria-label="Format selected columns">
-              <option value="general">General</option><option value="decimal">0.00</option>
-              <option value="money">$ USD</option><option value="percent">Percent</option><option value="date">Date</option>
-            </select></label>
-            <select id="freeze" aria-label="Freeze panes">
-              <option value="">Freeze panes…</option><option value="top">Freeze row 1</option>
-              <option value="left">Freeze A</option><option value="both">Freeze row 1 + A</option>
-            </select>
-            <button type="button" id="columnOptions">Filter &amp; style</button>
-            <button type="button" id="clearFilters" hidden></button>
+          <div class="workspace-ribbon" data-ribbon="data-studio">
+            <div class="ds-row" data-quick>
+              <button type="button" id="undo" title="Undo (Ctrl+Z)" disabled>Undo</button>
+              <button type="button" id="redo" title="Redo (Ctrl+Y)" disabled>Redo</button>
+            </div>
+            <div class="ds-row" data-panel="Home" role="group" aria-label="Home tools">
+              <label><b id="formatColumn">A</b> <select id="columnFormat" aria-label="Format selected columns">
+                <option value="general">General</option><option value="decimal">0.00</option>
+                <option value="money">$ USD</option><option value="percent">Percent</option><option value="date">Date</option>
+              </select></label>
+              <button type="button" id="sortAsc" title="Sort selected column ascending">Sort A→Z</button>
+              <button type="button" id="sortDesc" title="Sort selected column descending">Z→A</button>
+              <button type="button" id="columnOptions">Filter &amp; style</button>
+              <button type="button" id="clearFilters" hidden></button>
+              <select id="rowColAction" aria-label="Insert or remove rows and columns">
+                <option value="">Rows / Cols…</option>
+                <option value="addRows">+ 10 rows</option>
+                <option value="addCol">+ Column</option>
+                <option value="insRow">Insert row above</option>
+                <option value="delRow">Delete selected row</option>
+                <option value="insCol">Insert col left</option>
+                <option value="delCol">Delete selected col</option>
+              </select>
+            </div>
+            <div class="ds-row" data-panel="Sheet" role="group" aria-label="Sheet tools">
+              <label>Rename
+              <input id="sheetName" aria-label="Rename this sheet" maxlength="30" /></label>
+              <button type="button" id="split" aria-pressed="false">Live chart</button>
+              <button type="button" id="sheetDelete">Delete sheet</button>
+              <select id="freeze" aria-label="Freeze panes">
+                <option value="">Freeze panes…</option><option value="top">Freeze row 1</option>
+                <option value="left">Freeze A</option><option value="both">Freeze row 1 + A</option>
+              </select>
+            </div>
           </div>
           <dialog id="columnDialog" aria-labelledby="columnTitle">
             <form id="columnForm">
@@ -325,6 +329,7 @@
     </article>
   </main>
   <script src="../../../assets/js/photo-lightbox.js"></script>
+  <script type="module" src="../../../assets/js/workspace-ribbon.mjs"></script>
   <script src="../../../assets/js/creation-app.js"></script>
   <script src="../../../assets/vendor/sqljs/sql-wasm.js" defer></script>
   <script src="../../../assets/vendor/d3-geo-runtime.min.js"></script>

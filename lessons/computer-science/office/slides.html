@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="../../../assets/css/creation-app.css" />
   <link rel="stylesheet" href="../../../assets/css/lessons/office.css" />
   <link rel="stylesheet" href="../../../assets/css/lessons/office-suite.css" />
+  <link rel="stylesheet" href="../../../assets/css/workspace-ribbon.css" />
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to lesson</a>
@@ -42,34 +43,40 @@
           <input class="of-title-input" id="deckTitle" aria-label="Presentation title" maxlength="80" />
           <span class="of-status" id="status" role="status"></span>
         </div>
-        <div class="of-bar">
-          <button type="button" data-act="new">New</button>
-          <button type="button" data-act="files">My files</button>
-          <label class="of-pick">Open…<input type="file" id="open" accept=".pptx,.json" /></label>
-          <button type="button" data-act="export">Download</button>
-          <button type="button" data-act="printDialog">Print / PDF</button>
-          <button type="button" data-act="present" class="of-primary">▶ Present</button>
-          <span class="of-sep" aria-hidden="true"></span>
-          <button type="button" data-act="undo" id="undo" title="Undo" aria-label="Undo">↶</button>
-          <button type="button" data-act="redo" id="redo" title="Redo" aria-label="Redo">↷</button>
-          <select id="theme" aria-label="Theme"></select>
-          <select id="transition" aria-label="Slide transition"><option value="none">No transition</option><option value="fade">Fade</option></select>
-        </div>
-        <div class="of-bar" role="toolbar" aria-label="Slide and insert tools">
-          <select id="newSlide" aria-label="Add a slide"></select>
-          <button type="button" data-act="duplicateSlide">Duplicate slide</button>
-          <button type="button" data-act="slideUp" title="Move slide earlier" aria-label="Move slide earlier">↑</button>
-          <button type="button" data-act="slideDown" title="Move slide later" aria-label="Move slide later">↓</button>
-          <button type="button" data-act="deleteSlide">Delete slide</button>
-          <span class="of-sep" aria-hidden="true"></span>
-          <button type="button" data-add="text">Text box</button>
-          <button type="button" data-add="rect">Rectangle</button>
-          <button type="button" data-add="ellipse">Oval</button>
-          <button type="button" data-add="arrow">Arrow</button>
-          <button type="button" data-add="line">Line</button>
-          <label class="of-pick">Picture<input type="file" id="image" accept="image/*" /></label>
-          <label>Background <input type="color" id="background" aria-label="Slide background colour" /></label>
-          <button type="button" data-act="resetBackground">Theme background</button>
+        <div class="workspace-ribbon" data-ribbon="slides">
+          <div class="of-bar" data-quick>
+            <button type="button" data-act="undo" id="undo" title="Undo" aria-label="Undo">↶</button>
+            <button type="button" data-act="redo" id="redo" title="Redo" aria-label="Redo">↷</button>
+            <button type="button" data-act="present" class="of-primary">▶ Present</button>
+          </div>
+          <div class="of-bar" data-panel="File" role="group" aria-label="File tools">
+            <button type="button" data-act="new">New</button>
+            <button type="button" data-act="files">My files</button>
+            <label class="of-pick">Open…<input type="file" id="open" accept=".pptx,.json" /></label>
+            <button type="button" data-act="export">Download</button>
+            <button type="button" data-act="printDialog">Print / PDF</button>
+          </div>
+          <div class="of-bar" data-panel="Home" role="group" aria-label="Home tools">
+            <select id="newSlide" aria-label="Add a slide"></select>
+            <button type="button" data-act="duplicateSlide">Duplicate slide</button>
+            <button type="button" data-act="slideUp" title="Move slide earlier" aria-label="Move slide earlier">↑</button>
+            <button type="button" data-act="slideDown" title="Move slide later" aria-label="Move slide later">↓</button>
+            <button type="button" data-act="deleteSlide">Delete slide</button>
+          </div>
+          <div class="of-bar" data-panel="Insert" role="group" aria-label="Insert tools">
+            <button type="button" data-add="text">Text box</button>
+            <button type="button" data-add="rect">Rectangle</button>
+            <button type="button" data-add="ellipse">Oval</button>
+            <button type="button" data-add="arrow">Arrow</button>
+            <button type="button" data-add="line">Line</button>
+            <label class="of-pick">Picture<input type="file" id="image" accept="image/*" /></label>
+          </div>
+          <div class="of-bar" data-panel="Design" role="group" aria-label="Design tools">
+            <select id="theme" aria-label="Theme"></select>
+            <select id="transition" aria-label="Slide transition"><option value="none">No transition</option><option value="fade">Fade</option></select>
+            <label>Background <input type="color" id="background" aria-label="Slide background colour" /></label>
+            <button type="button" data-act="resetBackground">Theme background</button>
+          </div>
         </div>
         <div class="of-bar" id="elementBar" hidden>
           <span data-for="text">
@@ -152,6 +159,7 @@
       <p>Pick one slide. What did you cut from it, and where did those words go?</p>
     </article>
   </main>
+  <script type="module" src="../../../assets/js/workspace-ribbon.mjs"></script>
   <script src="../../../assets/js/creation-app.js"></script>
   <script src="../../../assets/vendor/jszip.min.js"></script>
   <script type="module" src="../../../assets/js/office/slides.mjs"></script>
@@ -159,5 +167,6 @@
   <script src="../../../assets/js/theme-registry.js"></script>
   <script src="../../../assets/js/nav-mobile.js"></script>
   <script type="module" src="../../../assets/js/office/switcher.mjs"></script>
+  <script src="../../../assets/js/photo-lightbox.js"></script>
 </body>
 </html>

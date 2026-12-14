@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Gutenberg Printing Press · ClassroomOS</title>
+<meta name="description" content="Run a 3D wooden screw press, experiment with movable type and discover why Gutenberg’s workshop changed European bookmaking.">
+<link rel="stylesheet" href="../../assets/css/classroom-home.css">
+<link rel="stylesheet" href="../../assets/css/creation-app.css">
+<style>
+@font-face{font-family:PressBlack;src:url("../../assets/fonts/stage-lettering/unifrakturmaguntia-latin-400-normal.woff2") format("woff2");font-display:swap}
+@font-face{font-family:PressBook;src:url("../../assets/fonts/literature-eras/im-fell-english-latin-400-normal.woff2") format("woff2");font-display:swap}
+#press .panel h1{font:400 clamp(1.8rem,2.6vw,2.15rem)/1.05 PressBlack,Georgia,serif;text-wrap:balance}
+.panel h1::first-letter{color:#932b1b}
+#press #hint{font:1.16rem/1.25 PressBook,Georgia,serif}
+main article{font:1.22rem/1.55 PressBook,Georgia,serif;max-width:65ch}
+main article h2{font:400 1.85rem/1.15 PressBook,Georgia,serif}
+article h2::before{content:"❦ ";font-family:Georgia,serif}
+article>p:first-of-type::first-letter{float:left;font:3.9rem/.92 PressBlack,Georgia,serif;background:#812d20;color:#fff2cb;padding:.1em;margin:.04em .12em 0 0;outline:1px solid #c8a568;outline-offset:-3px}
+#press #proof,#press #flat strong{font:400 2.1rem/1.15 PressBlack,Georgia,serif;letter-spacing:.025em}
+#press #proof{border-block:3px double #bfa880;margin:9px 0;padding:6px}
+
+main{max-width:1190px;margin:auto;padding:0 16px 4rem}
+#press{background:#f7efd9;color:#31241b;border-radius:12px;overflow:auto}
+.work{display:grid;grid-template-columns:1fr 320px}
+.stage{position:relative;background:radial-gradient(ellipse at 45% 35%,#455951,#152b2a);color:white;min-width:0}
+.stage canvas{width:100%;height:clamp(420px,70svh,790px);display:block;touch-action:none}
+.views{position:absolute;bottom:12px;left:12px;display:flex;gap:4px;flex-wrap:wrap}
+#press button,#word{font:inherit;min-height:40px;padding:6px 12px;border:1px solid #948875;background:#fff9ea;color:#31241b;border-radius:6px;cursor:pointer}
+#press button:hover{background:#ecd9af}
+#press .views button{background:#142524dd;color:white;border-color:#ffffff66}
+#press .views button:hover{background:#476458}
+.panel{padding:20px;align-self:center}
+.panel h1,article h2{font: bold 2rem/1.06 Georgia,serif;color:inherit;margin:8px 0 16px}
+.panel small{color:#873821;font-weight:bold;letter-spacing:.1em}
+.panel p{line-height:1.4;margin:10px 0}
+#word{width:100%;box-sizing:border-box;cursor:text;font:bold 22px Georgia;text-align:center;letter-spacing:.12em;text-transform:uppercase}
+#word:disabled{opacity:.8}
+#press #next{width:100%;background:#88321e;color:white;font-weight:bold;margin:8px 0}
+#press #next:hover{background:#672411}
+#next:disabled{opacity:.65}
+#proof{display:block;text-align:center;font:bold 24px Georgia;letter-spacing:.12em;margin:12px 0;border-block:1px solid #bfa880;padding:8px}
+#flat{position:absolute;inset:20% 5%;text-align:center}
+#flat strong{display:block;font: bold clamp(24px,5vw,54px) Georgia;margin:24px auto;background:#ede1bf;color:#231f19;padding:10px}
+article{max-width:760px;margin:42px auto;line-height:1.65;font-size:1.08rem}
+article h2{margin-top:36px}summary{cursor:pointer;font-weight:bold}
+@media(max-width:800px){.work{grid-template-columns:1fr}.stage canvas{height:43svh;min-height:310px}.panel{padding:15px}.panel h1{font-size:1.55rem}#press button{min-height:44px}}
+#press [hidden]{display:none}
+#job{width:100%;background:#fff9ea;color:#31241b;font:1.1rem PressBook,Georgia,serif;padding:8px;border:1px solid #948875;border-radius:5px}
+#press #proof.page{font:1.05rem PressBook,Georgia,serif;letter-spacing:0}
+#leaf{margin:0;position:absolute;right:12px;top:12px;width:min(26%,165px);color:#31241b;background:#fff3d7;box-shadow:0 3px 15px #0006;cursor:zoom-in}
+.plb-img[src*="mainz-"]{background:#fff3d7}
+#leaf img{display:block;width:100%;background:#fff3d7}
+#leaf figcaption{font:14px/1.2 Georgia,serif;text-align:center;padding:5px}
+#press #finish{margin-bottom:6px;width:100%}
+#source{max-width:400px;margin:1em auto}
+#source img{width:100%;cursor:zoom-in}
+#source figcaption{font:1rem/1.4 Georgia,serif}
+main .folio{max-width:none;background:#fcf6e7;color:#322519;padding:clamp(16px,4vw,52px);border-block:5px double #865938;margin-top:22px;line-height:1.38}
+.folio a{color:#773222;text-decoration:underline;text-underline-offset:3px}
+.folio h2{font:400 clamp(1.85rem,4vw,3.1rem)/1.1 PressBook,Georgia,serif;margin:0 0 16px;color:#39271c}
+.folio h2::before{content:none}
+.folio p{margin:.6em 0}
+.folio section{border-top:1px solid #a68459;padding:22px 0}
+.folio .rubric{display:block;color:#862c1b;font:700 .8rem/1.4 system-ui;letter-spacing:.12em;text-transform:uppercase;margin-bottom:8px}
+.folio .spread,.folio .plates,.folio .dates,.folio .paths{display:grid;gap:22px;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+.folio .plates{grid-template-columns:repeat(3,minmax(0,1fr))}
+.folio .dates{grid-template-columns:repeat(4,minmax(0,1fr));margin:20px 0;padding:0;list-style:none;font-size:1.04rem}
+.dates li{border-top:3px solid #90331f;padding-top:7px}
+.dates b{display:block;font:1.8rem PressBook,Georgia,serif;color:#8a2e1c}
+.folio figure,.folio #source{margin:0;max-width:none}
+.folio img{display:block;width:100%;height:auto}
+.folio figcaption,.folio #source figcaption{font:1.06rem/1.4 Georgia,serif;margin:10px 0;color:#39271c}
+.folio .photo-credit{display:block;font: .79rem/1.45 system-ui;margin:6px 0}
+.plates img,.folio #source img{height:clamp(230px,26vw,355px);object-fit:contain;background:#ede1ca}
+.press-map{position:relative}
+.press-map span,.key b{display:grid;place-items:center;border-radius:50%;background:#8b2817;color:white;font:bold 1rem Georgia;width:2rem;height:2rem;box-shadow:0 0 0 2px #fff3d0}
+.press-map span{position:absolute;transform:translate(-50%,-50%);pointer-events:none}
+.key{list-style:none;padding:0;margin:0}
+.key li{position:relative;padding:10px 0 14px 45px;border-top:1px dotted #ad8c68}
+.key b{position:absolute;left:0;top:12px}
+.key strong{display:block;color:#842d20;font-size:1.3rem}
+.folio details{margin:12px 0;padding:12px;background:#efe3c9;color:#38251a}
+.folio summary{color:#6d2a17}
+.paths a{border-top:1px solid #ad8c68;padding-top:8px}
+.folio .archive-fail{font:1rem Georgia;padding:18px;background:#ede1ca}
+@media(max-width:760px){.folio .spread,.folio .plates,.folio .paths{grid-template-columns:1fr}.folio .dates{grid-template-columns:repeat(2,minmax(0,1fr))}.press-map{max-width:420px;margin:auto}.folio{overflow-wrap:anywhere}}
+@media(max-width:520px){#press .views{right:8px;left:8px;justify-content:center}#press .views button{font-size:.81rem;padding:4px 7px}}
+</style>
+<link rel="stylesheet" href="../../assets/css/lessons/royal-press.css">
+</head>
+<body class="theme-liquid-woodland theme-steam">
+<header class="site-header"><div class="nav-wrap"><a class="brand" href="../../index.html">Mr. Scandrett’s ClassroomOS</a><a href="../../steam-lessons.html#module-systems">← Humanities</a></div></header>
+<main>
+<section id="press" class="creation-app" data-creation-app data-creation-fit aria-label="Printing workshop">
+<div class="work" data-creation-primary>
+<div class="stage">
+<canvas id="model" aria-label="Wooden screw press. Drag to rotate or use the view buttons."></canvas>
+<div id="flat" hidden>Text mode · 3D unavailable<strong></strong><span></span></div>
+<figure id="leaf" hidden data-zoomable><img src="../../assets/images/lessons/bible-pathway/mainz-proof.png" alt="Two columns of Latin text with blank spaces for the rubricator"><figcaption>Press proof · Enlarge</figcaption></figure>
+<div class="views"><button data-view="0">Whole press</button><button data-view="1">Type bed</button><button data-view="2">Screw</button><button data-view="4">Workshop</button></div>
+</div>
+<div class="panel">
+<small>MAINZ · c. 1455 · MCDLV</small>
+<h1>The Gutenberg Printing Press</h1>
+<select id="job" aria-label="Printing job"><option value="page">Gutenberg Bible · Right-hand page</option><option value="word">Practice · Set your own word</option></select>
+<div id="practice" hidden><label for="word">Word to set · up to 8 letters</label>
+<input id="word" maxlength="8" value="LUX" autocomplete="off" spellcheck="false"></div>
+<div aria-live="polite"><output id="proof"></output><small id="step"></small><p id="hint"></p></div>
+<button id="next" disabled>Loading press…</button>
+<button id="finish" hidden>Add color by hand</button>
+<button id="reset">Start over</button> <span id="count"></span>
+</div></div></section>
+<article class="folio">
+<a href="#royal-press" style="float:right;font:1rem Georgia,serif;margin:0 0 10px 12px">Play the letter game ↓</a>
+<span class="rubric">The printer’s workshop &nbsp; / &nbsp; Mainz, about 1455</span>
+<h2>How one page became many</h2>
+<p>The morning bells have scarcely fallen silent when the master lays a sheet on your bench. “Leave room for the man with the red pen,” he says. Where should the gaps be? Look for them in the proof you pull on the press.</p>
+<ol class="dates" aria-label="Milestones in printing">
+<li><b>1000s</b>In China, Bi Sheng makes reusable letters from fired clay.</li>
+<li><b>1377</b>Korean printers use metal type to print the surviving volume of the <a href="https://www.bnf.fr/en/jikji-treasure-world-printing"><i>Jikji</i></a>.</li>
+<li><b>c. 1455</b>Gutenberg’s workshop prints a Latin Bible. Most pages carry two columns of 42 lines.</li>
+<li><b>1457</b>In Mainz, Fust and Schöffer print a book of psalms with initials in color.</li>
+</ol>
+<section>
+<span class="rubric">Plate I &nbsp; / &nbsp; Mechanics</span>
+<h2>Anatomy of a wooden press</h2>
+<div class="spread">
+<figure data-zoomable data-lightbox-group="shop">
+<div class="press-map"><img src="../../assets/images/lessons/the-ages/gutenberg-press.webp" alt="Wooden screw press reconstruction in Mainz with the paper frame raised and the bed pulled forward">
+<span style="left:80%;top:43%">1</span><span style="left:61%;top:43%">2</span><span style="left:58%;top:50%">3</span><span style="left:54%;top:60%">4</span><span style="left:24%;top:52%">5</span></div>
+<figcaption>The raised frame opens like a book. Follow the bar inward to find the screw above the type.<span class="photo-credit"><a href="https://commons.wikimedia.org/wiki/File:Gutenberg%27s_printing_press_in_the_Gutenberg_Museum,_Mainz,_Germany_(48988292696).jpg">Gutenberg Museum reconstruction · dronepicr</a> · <a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a></span></figcaption>
+</figure>
+<div><ol class="key">
+<li><b>1</b><strong>Bar · Pull</strong>The long handle gives you leverage. Your hand travels through a wide arc.</li>
+<li><b>2</b><strong>Screw · Turn</strong>The threads turn that sweeping motion into a short, forceful downward push.</li>
+<li><b>3</b><strong>Platen · Press</strong>This flat board spreads the force across the sheet. Only the raised, inked letters leave marks.</li>
+<li><b>4</b><strong>Bed · Slide</strong>The bed carries the locked type, called the <i>forme</i>, under the platen. Roll it out to ink it again.</li>
+<li><b>5</b><strong>Tympan · Align</strong>This hinged frame supports the sheet as it folds over the type. A second frame, the frisket, masks the margins.</li>
+</ol>
+<details><summary>What if a letter sits too low?</summary>Its neighbors touch the paper first. The low letter may appear pale or leave a blank space.</details>
+<a href="#press">Try the screw view in the 3D press ↑</a></div></div>
+</section>
+<section><span class="rubric">Plate II &nbsp; / &nbsp; The craftspeople</span>
+<h2>From a pen to a case of type</h2>
+<div class="plates">
+<figure data-zoomable data-lightbox-group="shop"><img loading="lazy" src="../../assets/images/lessons/the-ages/medieval-scriptorium-mielot.webp" alt="Jean Miélot writing at a sloped desk among manuscript books">
+<figcaption><strong>The scribe.</strong> Find the open books on Miélot’s desk. To make another copy by hand, a scribe had to write each line again.<span class="photo-credit"><a href="https://commons.wikimedia.org/wiki/File:Tavernier_Jean_Mielot.jpg">Jean Le Tavernier · BnF · c. 1454</a> · Public domain</span></figcaption></figure>
+<figure data-zoomable data-lightbox-group="shop"><img loading="lazy" src="https://upload.wikimedia.org/wikipedia/commons/d/d8/Sorts_on_composing_stick.jpg" alt="Individual metal letters assembled in a composing stick">
+<figcaption><strong>The compositor.</strong> Each raised letter sits on its own block. A compositor fits these pieces into a handheld tray, one line at a time. Look for a backwards letter.<span class="photo-credit"><a href="https://commons.wikimedia.org/wiki/File:Sorts_on_composing_stick.jpg">James Arboghast · Modern metal type</a> · <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a></span></figcaption></figure>
+<figure data-zoomable data-lightbox-group="shop"><img loading="lazy" src="https://upload.wikimedia.org/wikipedia/commons/f/f8/Printer_in_1568-ce.png" alt="Jost Amman’s woodcut of workers in a sixteenth-century print shop">
+<figcaption><strong>The press crew.</strong> Find the workers at the press and those setting type. This woodcut shows a shop more than a century after Gutenberg.<span class="photo-credit"><a href="https://commons.wikimedia.org/wiki/File:Printer_in_1568-ce.png">Jost Amman · 1568</a> · Public domain</span></figcaption></figure>
+</div>
+<details><summary>How did a caster make hundreds of identical letters?</summary>A cutter carved a letter on a steel punch and struck it into softer metal. The hollow impression, called a matrix, fitted into a mold. The caster poured in molten metal, let it cool, removed the letter and used the same matrix again.</details>
+</section>
+<section><span class="rubric">Plate III &nbsp; / &nbsp; Primary sources</span>
+<h2>Which colors came off the press?</h2>
+<p>Enlarge each leaf. Compare the black letters, the spaces between columns and the colored initials. Open an original scan to zoom in on individual marks.</p>
+<div class="plates">
+<figure id="source" data-lightbox-group="leaves" data-zoomable>
+<img src="../../assets/images/lessons/bible-pathway/gutenberg-bible-library-of-congress-06615fa.webp" alt="Open Gutenberg Bible on display at the Library of Congress" loading="lazy">
+<figcaption>Look for two columns on each page. On the right, a blue initial and a long red stroke interrupt the black type. Photograph and adapted simulation textures from the <a href="https://commons.wikimedia.org/wiki/File:Gutenberg_Bible_-_Library_of_Congress.jpg">Library of Congress</a> · Public domain.</figcaption>
+</figure>
+<figure data-zoomable data-lightbox-group="leaves"><img loading="lazy" src="https://tile.loc.gov/image-services/iiif/service%3Arbc%3Arbgut%3Avol1%3A007gtnbbl00/full/pct%3A50/0/default.jpg" alt="Digitized leaf from the Library of Congress Gutenberg Bible">
+<figcaption><strong>Gutenberg Bible · c. 1455.</strong> Follow a single line of black type across the column. Compare the regular spacing with the hand decoration.
+<span class="photo-credit"><a href="https://guides.loc.gov/gutenberg">Library of Congress · Vellum copy</a> · Public domain</span></figcaption></figure>
+<figure data-zoomable data-lightbox-group="leaves"><img loading="lazy" src="https://upload.wikimedia.org/wikipedia/commons/e/ea/1457_Mainz_Psalter.jpg" alt="Open spread from the 1457 Mainz Psalter">
+<figcaption><strong>Mainz Psalter · 1457.</strong> Fust and Schöffer printed elaborate colored initials. Imagine lining up the separate colors without leaving a gap.
+<span class="photo-credit"><a href="https://commons.wikimedia.org/wiki/File:1457_Mainz_Psalter.jpg">Royal Collection · Fust and Schöffer</a> · Public domain</span></figcaption></figure>
+</div>
+<p><a href="https://www.loc.gov/item/2021666734/">Browse the digitized Gutenberg Bible, volume I</a> · <a href="https://www.loc.gov/resource/gdcwdl.wdl_04102_003/">Open volume III</a></p>
+<p>Back at the press, select <b>Add color by hand</b> to reveal the rubricator’s work. In <b>Practice</b>, set <i>Lux</i>, Latin for light. Compare the L on the type with its impression on paper.</p>
+<details><summary>How closely does this resemble Gutenberg’s shop?</summary>The room is a reconstruction of a plausible Mainz print shop around 1455. Its dimensions, windows and furniture placement are imagined. Look for the divided type case near the window, where daylight helps the compositor distinguish tiny letters. The workshop dialogue is imagined. The page comes from the right leaf in the photograph above. Its perspective and contrast have been adjusted, and the printed and handwritten marks separated approximately. The photograph preserves the layout better than individual letters. The model shows one page in a single pull, with type grouped into rows. It omits the full sheet arrangement, folding and binding, simplifies the paper support (tympan) and omits the mask (frisket). Gutenberg’s exact press design is uncertain. Only the word exercise uses a later blackletter font. <a href="https://polyhaven.com/a/fine_grained_wood">Wood texture by Rob Tuytel, Poly Haven · CC0</a>.</details>
+</section>
+<section><span class="rubric">Workshop arithmetic &nbsp; / &nbsp; 1 forme · 20 impressions</span><h2>A bookseller orders twenty sheets</h2>
+<p>Leave your letters locked in the frame and pull a second copy. What work did you spare yourself? Suppose it takes half an hour to set a page and one minute to print each sheet. Can you fill the bookseller’s order within the hour?</p>
+<details><summary>Reckon the time</summary>Half an hour at the type case and twenty minutes at the press make fifty minutes. Ten minutes remain. But if you find a wrong letter on the tenth sheet, you have ten spoiled sheets. That is why the master reads the first impression, or <b>proof</b>, so carefully.</details>
+</section>
+<section><span class="rubric">Further study</span><h2>Follow the written word</h2>
+<nav class="paths" aria-label="Writing and language lessons">
+<a href="../language-literature/writing-evolution.html">From Ox Head to A · How writing evolved</a>
+<a href="../language-literature/cuneiform.html">Cuneiform · Impressions in clay</a>
+<a href="../language-literature/egyptian-hieroglyphs.html">Egyptian hieroglyphs · Signs and sounds</a>
+<a href="../language-literature/languages/latin-foundations.html">Latin · The language of this Bible</a>
+<a href="../language-literature/languages/language-foundations-lab.html">Language Foundations Lab · Compare languages</a>
+<a href="../design/typography-hierarchy-studio.html">Typography · Design a page</a>
+<a href="../bible-studies/how-the-bible-reached-us.html">How the Bible Reached Us</a>
+<a href="https://blogs.loc.gov/bibliomania/2025/01/24/before-control-p-the-printing-process/">Library of Congress · Handpress diagrams</a>
+</nav></section>
+</article>
+<section id="royal-press" aria-labelledby="royal-title" tabindex="0">
+  <header><div><span>THE ROYAL PRINT SHOP</span>
+    <h2 id="royal-title">The King’s Missing Letters</h2></div>
+    <label>Choose a case
+      <select id="case-level"><option value="little">K–1 · Short words</option><option value="big">2–3 · Longer words</option></select>
+    </label>
+  </header>
+  <p>Pick blocks from the case. The metal letters face backward so they print the right way around. You can pick a letter twice.</p>
+  <div class="royal-bench">
+    <div class="royal-sheet">
+      <div id="royal-picture" aria-hidden="true"></div>
+      <h3 id="royal-clue"></h3>
+      <div class="type-bed">
+        <div class="type-caption">Composing frame</div>
+        <div id="royal-line" role="group" aria-label="Your word"></div>
+      </div>
+      <div class="type-preview">On paper <output id="royal-preview" aria-hidden="true"></output></div>
+      <p id="royal-message" role="status"></p>
+      <div class="royal-tools">
+        <button id="royal-erase">Lift out</button>
+        <button id="royal-hint">Help me</button>
+        <button id="royal-print">Print</button>
+        <button id="royal-next" hidden>Next word →</button>
+      </div>
+    </div>
+    <div>
+      <div class="royal-label"><b>Letter case</b><span id="royal-score"></span></div>
+      <div id="royal-case" role="group" aria-label="Pick a letter"></div>
+      <div class="royal-key"><span>✓ Right spot</span><span>↔ Move it</span><span>× Leave it out</span></div>
+      <div class="proof-stack"><ol id="royal-proofs" aria-label="Recent prints"></ol></div>
+    </div>
+  </div>
+</section>
+</main>
+<script type="module" src="../../assets/js/lessons/royal-press.mjs"></script>
+<script src="../../assets/js/theme-registry.js"></script>
+<script src="../../assets/js/creation-app.js"></script>
+<script src="../../assets/js/photo-lightbox.js"></script>
+<script type="module" src="../../assets/js/lessons/gutenberg.mjs"></script>
+<script src="../../assets/js/nav-mobile.js"></script>
+
+<script src="../../assets/js/lesson-print-button.js"></script>
+</body></html>

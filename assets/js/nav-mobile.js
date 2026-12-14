@@ -334,7 +334,7 @@
       '.nav-settings-pane .nav-skin-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.45rem; }' +
       '.nav-settings-pane .nav-skin-grid .nav-theme-chip { min-height: 0; padding: 0.55rem; gap: 0.55rem; border-radius: 14px; grid-template-columns: auto minmax(0, 1fr); align-items: center; }' +
       '@media (max-width: 680px) { html body .nav-settings-panel { left: max(0.75rem, env(safe-area-inset-left)) !important; right: max(0.75rem, env(safe-area-inset-right)) !important; width: auto !important; } }' +
-      /* Rows of three that stretch to fill, so five tabs (the published site, no Editor) leave no empty slot. */
+      /* Two rows of three settings tabs. */
       'html body .nav-settings-panel .nav-settings-tabs { display: flex; flex-wrap: wrap; border-radius: 16px; overflow: visible; }' +
       'html body .nav-settings-panel .nav-settings-tab { flex: 1 1 28%; display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem; min-width: 0; padding-inline: 0.3rem; border-radius: 10px; }' +
       '.nav-settings-tab [data-memory-avatar]:empty { display: none; }' +
@@ -952,8 +952,6 @@
     settingsContainer.className = "nav-settings nav-settings--lighting";
 
     var panelId = nav.id + "-settings-panel";
-    /* OSeditor only exists on the local dev server; never offer it on the published site. */
-    var isLocalDev = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(window.location.hostname);
     settingsContainer.innerHTML =
       '<button type="button" class="nav-settings-toggle" aria-label="Settings" aria-expanded="false" aria-haspopup="dialog" aria-controls="' + panelId + '">' +
         ICON_SETTINGS +
@@ -972,7 +970,7 @@
           '<button type="button" role="tab" class="nav-settings-tab" id="' + panelId + '-tab-background" data-tab="background" aria-controls="' + panelId + '-pane-background" aria-selected="false" tabindex="-1">Background</button>' +
           '<button type="button" role="tab" class="nav-settings-tab" id="' + panelId + '-tab-access" data-tab="access" aria-controls="' + panelId + '-pane-access" aria-selected="false" tabindex="-1">Access</button>' +
           '<button type="button" role="tab" class="nav-settings-tab" id="' + panelId + '-tab-mine" data-tab="mine" aria-controls="' + panelId + '-pane-mine" aria-selected="false" tabindex="-1"><span data-memory-avatar aria-hidden="true"></span>My Stuff</button>' +
-          (isLocalDev ? '<button type="button" role="tab" class="nav-settings-tab" id="' + panelId + '-tab-editor" data-tab="editor" aria-controls="' + panelId + '-pane-editor" aria-selected="false" tabindex="-1">Editor</button>' : '') +
+          '<button type="button" role="tab" class="nav-settings-tab" id="' + panelId + '-tab-editor" data-tab="editor" aria-controls="' + panelId + '-pane-editor" aria-selected="false" tabindex="-1">Remix</button>' +
         '</div>' +
         '<div class="nav-settings-pane" role="tabpanel" data-pane="theme" id="' + panelId + '-pane-theme" aria-labelledby="' + panelId + '-tab-theme">' +
         '<div class="nav-settings-section">' +
@@ -1064,17 +1062,12 @@
         '<div class="nav-settings-pane" role="tabpanel" data-pane="mine" id="' + panelId + '-pane-mine" aria-labelledby="' + panelId + '-tab-mine" hidden>' +
           '<div class="memory-profile" data-memory-profile></div>' +
         '</div>' +
-        (isLocalDev ? (
         '<div class="nav-settings-pane" role="tabpanel" data-pane="editor" id="' + panelId + '-pane-editor" aria-labelledby="' + panelId + '-tab-editor" hidden>' +
         '<div class="nav-settings-section">' +
-          '<p class="nav-settings-eyebrow">OSeditor</p>' +
-          '<p class="nav-settings-note">Open the visual editor on the page you are viewing. Once inside, you can switch to any other page from the editor\'s page picker.</p>' +
-          '<a class="nav-editor-link" href="/OSeditor.html">Edit this page</a>' +
-          '<p class="nav-editor-status" role="status" aria-live="polite"></p>' +
-        '</div>' +
-        '</div>'
-        ) : '') +
-      "</div>";
+          '<p class="nav-settings-eyebrow">Page Remix</p>' +
+          '<p class="nav-settings-note">Rewrite a headline or invent a new color scheme. Your copy stays on this device.</p>' +
+          '<a class="nav-editor-link" href="/remix.html">Remix this page</a>' +
+        '</div></div></div>';
 
     /* Settings always lives in the nav-wrap row, never inside the hamburger */
     nav.parentNode.appendChild(settingsContainer);
@@ -1255,7 +1248,7 @@
     var settingsEyebrow = settingsContainer.querySelector(".nav-settings-head .nav-settings-eyebrow");
     var TAB_HEADINGS = {
       theme: "Theme Controller", skin: "Skin", background: "Page Background",
-      access: "Access & presentation", mine: "My Stuff", editor: "Editor"
+      access: "Access & presentation", mine: "My Stuff", editor: "Remix"
     };
     function selectSettingsTab(name, focus) {
       tabButtons.forEach(function (tab) {
@@ -1272,21 +1265,8 @@
       if (name === "editor" && editorLink) refreshEditorLink();
     }
     var editorLink = settingsContainer.querySelector(".nav-editor-link");
-    var editorStatus = settingsContainer.querySelector(".nav-editor-status");
     function refreshEditorLink() {
-      var page = window.location.pathname || "/";
-      editorLink.setAttribute("href", "/OSeditor.html?page=" + encodeURIComponent(page));
-      editorLink.textContent = page === "/" || /\/index\.html$/.test(page) ? "Edit this page (Home)" : "Edit this page";
-      editorStatus.textContent = "Checking for the local editor server\u2026";
-      editorLink.removeAttribute("aria-disabled");
-      fetch("/api/editor-config", { cache: "no-store" }).then(function (r) {
-        if (!r.ok) throw new Error("HTTP " + r.status);
-        editorStatus.textContent = "";
-      }).catch(function () {
-        editorLink.setAttribute("aria-disabled", "true");
-        editorLink.removeAttribute("href");
-        editorStatus.textContent = "OSeditor runs from the local server. Start it with node serve-local.js, then open this page from localhost.";
-      });
+      editorLink.href = new URL('../../remix.html', new URL(navScriptBase, location.href)).href + '?page=' + encodeURIComponent(location.pathname);
     }
     tabButtons.forEach(function (tab, i) {
       tab.addEventListener("click", function () { selectSettingsTab(tab.getAttribute("data-tab")); });

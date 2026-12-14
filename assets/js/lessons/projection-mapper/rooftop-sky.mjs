@@ -41,7 +41,7 @@ export function rooftopLighting(hour) {
   return {altitude:Math.sin(angle), sunX:512+500*Math.cos(angle)};
 }
 
-export function paintRooftopSky(c,hour) {
+export function paintRooftopSky(c,hour,cloudLayer = null) {
   const index=stops.findIndex((s,i)=>i>0 && hour<=s[0]);
   const a=stops[index-1], b=stops[index], f=(hour-a[0])/(b[0]-a[0]);
   const [top,horizon,shade,light]=[1,2,3,4].map(i=>blend(a[i],b[i],f));
@@ -51,6 +51,7 @@ export function paintRooftopSky(c,hour) {
   const strength=clamp((Math.abs(altitude)+0.04)*8);
   const {width,height,field}=clouds(), sky=makeCanvas(width,height), ctx=sky.getContext('2d');
   const pixels=ctx.createImageData(width,height);
+  const bank=cloudLayer?.createImageData(width,height);
   for(let y=0;y<height;y++)for(let x=0;x<width;x++){
     const i=y*width+x, u=x*2, v=y*2, density=field[i];
     const dist=Math.hypot(u-orbX,v-orbY);
@@ -61,14 +62,18 @@ export function paintRooftopSky(c,hour) {
     for(let k=0;k<3;k++){
       let value=mix(top[k],horizon[k],skyMix);
       value=mix(value,moon?[201,218,246][k]:[255,239,196][k],halo);
-      pixels.data[4*i+k]=mix(value,mix(shade[k],light[k],rim),density*0.90);
+      const color=mix(shade[k],light[k],rim);
+      pixels.data[4*i+k]=bank ? value : mix(value,color,density*0.90);
+      if(bank) bank.data[4*i+k]=color;
     }
+    if(bank) bank.data[4*i+3]=230*density*clamp((height-y)/30);
     pixels.data[4*i+3]=255;
   }
+  if(bank) cloudLayer.putImageData(bank,0,0);
   ctx.putImageData(pixels,0,0);
   c.fillStyle='rgb('+horizon.map(Math.round).join(',')+')';c.fillRect(0,0,1024,576);
   c.drawImage(sky,0,0,1024,388);
-  const visibility=(x,y)=>1-field[Math.max(0,Math.min(height-1,Math.floor(y/2)))*width+Math.max(0,Math.min(width-1,Math.floor(x/2)))];
+  const visibility=(x,y)=>bank ? 1 : 1-field[Math.max(0,Math.min(height-1,Math.floor(y/2)))*width+Math.max(0,Math.min(width-1,Math.floor(x/2)))];
   c.save();c.fillStyle='#e4ecff';
   const night=clamp((-altitude-0.12)*2);
   for(let i=1;i<=180 && night>0;i++){

@@ -2,16 +2,58 @@
   <title id="t">From Wi-Fi packets to breaths per minute</title>
   <desc id="d">Six stages: packets give 52 subcarrier amplitudes; resample onto an even 10 hertz clock; band-pass 0.1 to 0.6 hertz; keep and align the best six subcarriers; take the spectrum; the strongest peak times sixty is breaths per minute.</desc>
   <rect width="800" height="250" fill="#f8fafc"/>
-  <g font-family="Inter,Arial,sans-serif" font-size="13" fill="#1e293b" text-anchor="middle">
+  <g font-family="Inter,Arial,sans-serif" font-size="12.5" fill="#1e293b" text-anchor="middle">
     <g stroke="#94a3b8" stroke-width="1.5" fill="#fff">
-      <rect x="10" y="60" width="116" height="110" rx="12"/><rect x="142" y="60" width="116" height="110" rx="12"/>
-      <rect x="274" y="60" width="116" height="110" rx="12"/><rect x="406" y="60" width="116" height="110" rx="12"/>
-      <rect x="538" y="60" width="116" height="110" rx="12"/><rect x="670" y="60" width="116" height="110" rx="12" fill="#e0f2fe" stroke="#0ea5e9"/>
+      <rect x="12" y="52" width="114" height="142" rx="12"/>
+      <rect x="144" y="52" width="114" height="142" rx="12"/>
+      <rect x="276" y="52" width="114" height="142" rx="12"/>
+      <rect x="408" y="52" width="114" height="142" rx="12"/>
+      <rect x="540" y="52" width="114" height="142" rx="12"/>
+      <rect x="672" y="52" width="116" height="142" rx="12" fill="#e0f2fe" stroke="#0284c7" stroke-width="2"/>
     </g>
-    <g stroke="#64748b" stroke-width="2"><line x1="126" y1="115" x2="142" y2="115"/><line x1="258" y1="115" x2="274" y2="115"/><line x1="390" y1="115" x2="406" y2="115"/><line x1="522" y1="115" x2="538" y2="115"/><line x1="654" y1="115" x2="670" y2="115"/></g>
-    <g font-weight="700"><text x="68" y="86">1 Packets</text><text x="200" y="86">2 Even clock</text><text x="332" y="86">3 Band-pass</text><text x="464" y="86">4 Best six</text><text x="596" y="86">5 Spectrum</text><text x="728" y="86">6 Peak</text></g>
-    <g fill="#475569"><text x="68" y="112">52 numbers</text><text x="68" y="130">per packet</text><text x="200" y="112">packets arrive</text><text x="200" y="130">unevenly → 10 Hz</text><text x="332" y="112">keep 0.1–0.6 Hz</text><text x="332" y="130">drop drift, jitter</text><text x="464" y="112">rank, flip signs,</text><text x="464" y="130">average</text><text x="596" y="112">how much of each</text><text x="596" y="130">rhythm is there?</text><text x="728" y="112">tallest bump</text><text x="728" y="130">× 60 = breaths</text><text x="728" y="148">per minute</text></g>
-    <text x="400" y="30" font-size="16" font-weight="700">The same chain runs on the simulator, a recording, and a live ESP32</text>
-    <text x="400" y="220" fill="#64748b">Each stage is one idea you can switch off in the lab and watch the answer break.</text>
+    <g stroke="#64748b" stroke-width="2">
+      <line x1="126" y1="122" x2="144" y2="122"/><line x1="258" y1="122" x2="276" y2="122"/>
+      <line x1="390" y1="122" x2="408" y2="122"/><line x1="522" y1="122" x2="540" y2="122"/>
+      <line x1="654" y1="122" x2="672" y2="122"/>
+    </g>
+    <g font-weight="700" font-size="13">
+      <text x="69" y="74">1 Packets</text><text x="201" y="74">2 Even clock</text>
+      <text x="333" y="74">3 Band-pass</text><text x="465" y="74">4 Best six</text>
+      <text x="597" y="74">5 Spectrum</text><text x="730" y="74" fill="#0369a1">6 Peak</text>
+    </g>
+    <!-- Mini graphics inside boxes -->
+    <!-- 1: uneven dots -->
+    <g fill="#0ea5e9">
+      <circle cx="28" cy="100" r="3"/><circle cx="38" cy="95" r="3"/><circle cx="57" cy="106" r="3"/>
+      <circle cx="66" cy="98" r="3"/><circle cx="88" cy="102" r="3"/><circle cx="106" cy="94" r="3"/>
+    </g>
+    <!-- 2: uniform grid ticks + line -->
+    <g stroke="#0ea5e9" stroke-width="1.8" fill="none">
+      <line x1="160" y1="100" x2="242" y2="100" stroke="#cbd5e1"/>
+      <line x1="162" y1="92" x2="162" y2="108"/><line x1="178" y1="92" x2="178" y2="108"/>
+      <line x1="194" y1="92" x2="194" y2="108"/><line x1="210" y1="92" x2="210" y2="108"/>
+      <line x1="226" y1="92" x2="226" y2="108"/><line x1="242" y1="92" x2="242" y2="108"/>
+    </g>
+    <!-- 3: clean filtered sine -->
+    <path d="M292 100 q10 -14 20 0 t20 0 t20 0 t20 0" fill="none" stroke="#10b981" stroke-width="2.4"/>
+    <!-- 4: aligned curves -->
+    <path d="M424 100 q10 -12 20 0 t20 0 t20 0 t20 0" fill="none" stroke="#0284c7" stroke-width="2"/>
+    <path d="M424 103 q10 -9 20 0 t20 0 t20 0 t20 0" fill="none" stroke="#38bdf8" stroke-width="1.5" stroke-dasharray="3 2"/>
+    <!-- 5: FFT peak -->
+    <path d="M556 108 L576 108 L592 84 L604 108 L638 108" fill="none" stroke="#8b5cf6" stroke-width="2.3" stroke-linejoin="round"/>
+    <!-- 6: BPM badge -->
+    <rect x="692" y="86" width="76" height="24" rx="8" fill="#0f172a"/>
+    <text x="730" y="102" fill="#fbbf24" font-weight="800" font-size="12">16 BPM</text>
+
+    <g fill="#475569" font-size="12">
+      <text x="69" y="136">52 numbers</text><text x="69" y="153">per packet</text>
+      <text x="201" y="136">resample uneven</text><text x="201" y="153">times → 10 Hz</text>
+      <text x="333" y="136">keep 0.1–0.6 Hz</text><text x="333" y="153">drop drift, jitter</text>
+      <text x="465" y="136">rank, flip signs,</text><text x="465" y="153">average clean 6</text>
+      <text x="597" y="136">measure energy</text><text x="597" y="153">at each rhythm</text>
+      <text x="730" y="136">tallest bump</text><text x="730" y="153">× 60 = breaths</text><text x="730" y="170">per minute</text>
+    </g>
+    <text x="400" y="28" font-size="15.5" font-weight="700">The same chain runs on the simulator, a recording, and a live ESP32</text>
+    <text x="400" y="226" fill="#475569" font-size="13">Switch any stage off in the Decode lab below and watch how the answer changes.</text>
   </g>
 </svg>

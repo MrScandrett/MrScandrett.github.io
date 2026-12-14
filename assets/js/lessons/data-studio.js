@@ -766,11 +766,17 @@ function pasteTextIntoGrid(rawText) {
   persist();
 }
 
+// Wait for a tap to finish so panning a sheet doesn't move the selection.
+let cellTap = null;
 gridEl.addEventListener('pointerdown', (event) => {
   const id = event.target.dataset?.cell;
   if (!id) return;
   if (editing && editCellId === id) return;
   event.preventDefault();
+  if (event.pointerType === 'touch') {
+    cellTap = event.isPrimary ? { id, pointer:event.pointerId, x:event.clientX, y:event.clientY } : null;
+    return;
+  }
   dragging = true;
   selectCell(id, event.shiftKey, true);
 });
@@ -782,7 +788,20 @@ gridEl.addEventListener('pointerenter', (event) => {
   selected = id;
   markSelected();
 }, true);
-window.addEventListener('pointerup', () => { dragging = false; });
+window.addEventListener('pointercancel', () => {
+  dragging = false;
+  cellTap = null;
+});
+window.addEventListener('pointerup', event => {
+  dragging = false;
+  if (!cellTap || event.pointerId !== cellTap.pointer) return;
+  const { id, x, y } = cellTap;
+  cellTap = null;
+  if (Math.hypot(event.clientX - x, event.clientY - y) > 10) return;
+  const alreadyFocused = document.activeElement === inputs.get(id);
+  selectCell(id);
+  if (alreadyFocused) startEditing(id);
+});
 
 gridEl.addEventListener('dblclick', (event) => {
   const id = event.target.dataset?.cell;

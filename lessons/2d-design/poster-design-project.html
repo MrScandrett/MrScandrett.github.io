@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="../../assets/css/lesson-print.css" media="print">
   <link rel="stylesheet" href="../../assets/css/design-foundations.css">
   <link rel="stylesheet" href="../../assets/css/creation-app.css">
+  <link rel="stylesheet" href="../../assets/css/creative-workspace.css">
 </head>
 <body class="theme-liquid-woodland theme-steam">
   <a class="skip-link" href="#main-content">Skip to content</a>
@@ -43,6 +44,15 @@
             <button type="button" id="save-design" class="poster-btn-primary">Save</button>
             <button type="button" id="restore-design" hidden>Restore</button>
             <input type="file" id="poster-project-file" accept=".json,application/json" aria-label="Open poster project JSON" hidden>
+            <details class="studio-export">
+              <summary>Export</summary>
+              <div role="group" aria-label="Export artwork">
+                <button type="button" id="export-svg">Download SVG</button>
+                <button type="button" id="export-png">Download PNG</button>
+                <button type="button" id="print-design">Print / PDF</button>
+              </div>
+            </details>
+            <button type="button" class="studio-toggle" data-dock="poster" aria-controls="poster-inspector-dock" aria-expanded="true">Inspector</button>
           </div>
           <span id="design-status" class="poster-status-line" role="status">Draft saves locally. Export SVG or PNG to deliver.</span>
         </div>
@@ -71,15 +81,11 @@
                 <span class="poster-brief-pill" data-brief-field="where">✓ Where</span>
                 <span class="poster-brief-pill" data-brief-field="action">✓ Next step</span>
               </div>
-              <div class="poster-export-row" aria-label="Export poster">
-                <button type="button" id="export-svg" class="poster-btn-primary">Download SVG</button>
-                <button type="button" id="export-png" class="poster-btn-primary">Download PNG</button>
-                <button type="button" id="print-design">Print / PDF</button>
-              </div>
+
             </div>
           </div>
 
-          <div class="poster-inspector">
+          <div class="poster-inspector" id="poster-inspector-dock">
             <div class="poster-tablist" role="tablist" aria-label="Poster studio tools">
               <button type="button" role="tab" id="tab-btn-copy" aria-controls="ptab-copy" aria-selected="true" tabindex="0">Copy</button>
               <button type="button" role="tab" id="tab-btn-layout" aria-controls="ptab-layout" aria-selected="false" tabindex="-1">Layout</button>
@@ -222,5 +228,6 @@
   <script src="../../assets/js/photo-lightbox.js"></script>
   <script src="../../assets/js/creation-app.js"></script>
   <script src="../../assets/js/lessons/poster-design-studio.js"></script>
+  <script type="module" src="../../assets/js/workspace-ribbon.mjs"></script>
 </body>
 </html>

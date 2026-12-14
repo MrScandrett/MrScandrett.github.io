@@ -86,6 +86,12 @@ function explain(el) {
   if (tips[key]) return tips[key];
   if (el.closest('.pm-cue-fade')) return tips['pm-cue-fade'];
   for (const name of el.classList) if (tips[name]) return tips[name];
+  if (el.closest('[data-eye]')) return 'Hide just this picture. The other layers on the same surface stay on.';
+  if (el.closest('[data-content]')) return 'Select this picture to edit its source, crop, color and opacity. All pictures here follow the same physical corners.';
+  if (el.closest('[data-comp="save"]')) return 'Keep a copy of these pictures and settings in this browser. Apply the stack to another flat without moving its corners.';
+  if (el.closest('.pm-composition')) return el.title || 'Reuse a saved stack on the selected surface.';
+  if (el.closest('#pm-layer-tools, .pm-folder')) return el.title || 'Select and arrange layers.';
+  if (el.closest('.pm-layer-lock')) return 'Lock the shape in place while changing its picture or playing cues.';
   if (el.closest('#pm-surfaces')) return el.matches('input') ? 'Show or hide this surface. Check for an exposed layer behind it.' : 'Select this surface for editing. The top row sits in front of the others.';
   if (el.closest('.pm-menu-stage')) return 'Set output resolution and preview lighting. Match the projector first, then line up the scenery.';
   if (el.closest('.pm-menu-file')) return 'Save a backup, reopen a show or start a practice set. Save before replacing the current show.';
