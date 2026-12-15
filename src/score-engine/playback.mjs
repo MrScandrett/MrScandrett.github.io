@@ -1,34 +1,106 @@
 import { root, EPS, playList, floorIndex, writtenBeat, perfBeat } from "./model.mjs";
+import { planMix, DOUBLED_VELOCITY } from "./mix.mjs";
 
 // ── Playback ──────────────────────────────────────────────────────────────
 var audio = { ctx: null, out: null };
+
+// A short, dark concert-hall tail made once per context: decorrelated noise per ear with a
+// 1.4 s decay that loses its highs as it fades (air absorption), after a 14 ms pre-delay.
+function hallImpulse(c) {
+  var rate = c.sampleRate, length = Math.floor(rate * 1.4), pre = Math.floor(rate * 0.014);
+  var ir = c.createBuffer(2, length, rate), seed = 7;
+  for (var ch = 0; ch < 2; ch++) {
+    var data = ir.getChannelData(ch), smooth = 0;
+    for (var i = pre; i < length; i++) {
+      var t = (i - pre) / rate;
+      seed = (seed * 16807) % 2147483647;
+      var noise = seed / 1073741823.5 - 1;
+      var damp = 0.55 + 0.42 * Math.min(1, t / 1.1);      // one-pole low-pass closing over time
+      smooth = smooth * damp + noise * (1 - damp);
+      data[i] = smooth * Math.exp(-6.9 * t / 1.4) * (1.6 + 2 * damp);
+    }
+  }
+  return ir;
+}
+
+// Master bus: staff strips → glue compressor → make-up → peak limiter → speakers, with one
+// shared hall send. The glue is gentle (2.5:1 from -20 dB, 30 ms attack) so a tutti is held
+// together without pumping the quiet parts down every time the brass enter; the limiter only
+// catches peaks.
 function context() {
   var kit = root.AudioKit;
   if (!audio.ctx) {
     // 'playback' = bigger hardware buffers: a score is not latency-critical, and iPad Safari glitches at the default.
     if (kit) audio.ctx = kit.context({ latencyHint: 'playback' });
     else { var AC = root.AudioContext || root.webkitAudioContext; audio.ctx = new AC(); }
-    // Gentle bus compression: a 20 ms attack shapes loudness without riding inside the
-    // waveform of low notes (a 3 ms attack distorts sustained tutti chords into sourness).
-    var comp = audio.ctx.createDynamicsCompressor();
-    [['threshold', -18], ['knee', 12], ['ratio', 4], ['attack', 0.02], ['release', 0.25]].forEach(function (s) {
-      if (comp[s[0]]) comp[s[0]].value = s[1];
-    });
-    audio.out = audio.ctx.createGain();
+    var c = audio.ctx;
+    function settings(node, list) { list.forEach(function (s) { if (node[s[0]]) node[s[0]].value = s[1]; }); return node; }
+    var glue = settings(c.createDynamicsCompressor(), [['threshold', -20], ['knee', 10], ['ratio', 2.5], ['attack', 0.03], ['release', 0.3]]);
+    var makeup = c.createGain();
+    makeup.gain.value = 1.12;
+    // Web Audio's compressor has no look-ahead, so the limiter sits a little lower than a
+    // mastering limiter would: a fast attack still overshoots by a dB or two.
+    var limiter = settings(c.createDynamicsCompressor(), [['threshold', -5], ['knee', 0], ['ratio', 20], ['attack', 0.001], ['release', 0.1]]);
+    audio.out = c.createGain();
     audio.out.gain.value = 0.9;
-    audio.out.connect(comp);
-    if (audio.ctx.createDelay) [.023, .047, .079].forEach(function (delayTime, i) {
-      var delay = audio.ctx.createDelay(.1), tone = audio.ctx.createBiquadFilter(), level = audio.ctx.createGain();
+    audio.out.connect(glue);
+    glue.connect(makeup); makeup.connect(limiter);
+    if (c.createConvolver && c.createBiquadFilter) {
+      // The hall send skips the low end, so reverb never thickens the basses into mud.
+      var send = c.createBiquadFilter(), hall = c.createConvolver(), wet = c.createGain();
+      send.type = 'highpass'; send.frequency.value = 220; send.Q.value = 0.6;
+      hall.normalize = true; hall.buffer = hallImpulse(c);
+      wet.gain.value = 0.16;
+      audio.out.connect(send); send.connect(hall); hall.connect(wet); wet.connect(glue);
+    } else if (c.createDelay) [.023, .047, .079].forEach(function (delayTime, i) {
+      var delay = c.createDelay(.1), tone = c.createBiquadFilter(), level = c.createGain();
       delay.delayTime.value = delayTime; tone.type = 'lowpass'; tone.frequency.value = 4300 - i * 800;
       level.gain.value = [.07, .045, .025][i];
-      audio.out.connect(delay); delay.connect(tone); tone.connect(level); level.connect(comp);
+      audio.out.connect(delay); delay.connect(tone); tone.connect(level); level.connect(glue);
     });
-    comp.connect(kit ? kit.output() : audio.ctx.destination);
+    limiter.connect(kit ? kit.output() : c.destination);
     if (kit) kit.onStop(function () { players.forEach(function (p) { if (p.playing || p.loading) p.halt(); }); });
   }
   if (kit) kit.resume();
   else if (audio.ctx.state === 'suspended') audio.ctx.resume();
   return audio.ctx;
+}
+
+// Equal-power panning puts a centred part at -3 dB in each ear (√2 back), and folding a stereo
+// recording to mono, (L + R) / 2, loses another 3 dB of its mostly uncorrelated sides (√2 more).
+function placementGain(plan, c) {
+  if (plan.pan == null || !c || !c.createStereoPanner) return 1;
+  return plan.stereo ? 2 : Math.SQRT2;
+}
+
+// One staff's channel strip: level (mute, headroom, balance) → high-pass → EQ → pan.
+// A placed strip folds its part to mono first: StereoPanner only re-balances a stereo
+// recording (the section strings and timpani are stereo), so they would neither move nor
+// match the mono instruments' level. placementGain() keeps every part as loud as before.
+function buildStrip(c, plan, level, out) {
+  var input = c.createGain(), last = input, nodes = [input];
+  var placed = plan.pan != null && !!c.createStereoPanner;
+  if (placed) { input.channelCount = 1; input.channelCountMode = 'explicit'; input.channelInterpretation = 'speakers'; }
+  input.gain.value = level;
+  if (c.createBiquadFilter) {
+    if (plan.highpass) {
+      var hp = c.createBiquadFilter();
+      hp.type = 'highpass'; hp.frequency.value = plan.highpass; hp.Q.value = 0.707;
+      last.connect(hp); last = hp; nodes.push(hp);
+    }
+    plan.eq.forEach(function (band) {
+      var f = c.createBiquadFilter();
+      f.type = band.type; f.frequency.value = band.freq; f.Q.value = band.q; f.gain.value = band.gain;
+      last.connect(f); last = f; nodes.push(f);
+    });
+  }
+  if (placed) {
+    var pan = c.createStereoPanner();
+    pan.pan.value = plan.pan;
+    last.connect(pan); last = pan; nodes.push(pan);
+  }
+  last.connect(out);
+  return { input: input, output: last, nodes: nodes };
 }
 
 const players = new Set();
@@ -90,12 +162,12 @@ Player.prototype.play = function (restartTime) {
   this.previousTempo = null;
   this.scheduledUntil = c.currentTime;
   if (!this.staffOutputs) {
-    this.staffOutputs = this.mutes.map(function (muted) {
-      var gain = c.createGain();
-      gain.gain.value = muted ? 0 : self.headroom;
-      gain.connect(audio.out);
-      return gain;
+    var mix = this.mixPlan();
+    this.strips = mix.strips.map(function (plan, i) {
+      return buildStrip(c, plan, self.mutes[i] ? 0 : self.stripLevel(i), audio.out);
     });
+    this.staffOutputs = this.strips.map(function (strip) { return strip.input; });
+    this.staffTaps = this.strips.map(function (strip) { return strip.output; });
   }
   // Include notes already sustaining at a seek/pause position. Prefix maximum
   // note ends let a late seek skip all earlier, fully completed polyphony.
@@ -105,6 +177,18 @@ Player.prototype.play = function (restartTime) {
   this.schedule();
   this.frame();
   this.ui.update();
+};
+// Seating, balance and EQ come from the score's own instruments, whatever sound is chosen.
+Player.prototype.mixPlan = function () {
+  if (!this.mix) {
+    var self = this;
+    this.mix = planMix(this.model, this.notes, function (i) { return self.model.staves[i].instrument ? self.sampleInstrument(i) : self.instrument; });
+  }
+  return this.mix;
+};
+Player.prototype.stripLevel = function (staff) {
+  var plan = this.mixPlan().strips[staff];
+  return this.headroom * plan.gain * placementGain(plan, audio.ctx);
 };
 Player.prototype.requestPlay = async function () {
   if (this.destroyed || this.loading || this.playing) return;
@@ -162,7 +246,7 @@ Player.prototype.setMuted = function (staff, muted) {
   this.mutes[staff] = muted;
   if (!this.staffOutputs) return;
   var now = audio.ctx.currentTime, gain = this.staffOutputs[staff].gain;
-  gain.setTargetAtTime(muted ? 0 : this.headroom, now, 0.008);
+  gain.setTargetAtTime(muted ? 0 : this.stripLevel(staff), now, 0.008);
 };
 Player.prototype.beatAt = function (time) {
   var previous = this.previousTempo;
@@ -217,7 +301,9 @@ Player.prototype.schedule = function (lookahead) {
       this.voices.forEach(function (voice) { if (!oldest || voice.endBeat < oldest.endBeat) oldest = voice; });
       oldest.kill(c.currentTime); this.voices.delete(oldest);
     }
-    var v = root.MusicSynth.startVoice(c, this.staffOutputs[n.staff], inst, n.midi + (Number(this.model.score.playbackTranspose) || 0), n.vel, t, function (voice) { self.voices.delete(voice); }, { samples: this.samples, scoreExpression: true, sampleInstrument: this.instOverride ? this.instrument : this.sampleInstrument(n.staff) });
+    // The second copy of an exact doubling plays softer (unless the first staff is muted).
+    var vel = n.dupOf != null && !this.mutes[n.dupOf] ? n.vel * DOUBLED_VELOCITY : n.vel;
+    var v = root.MusicSynth.startVoice(c, this.staffOutputs[n.staff], inst, n.midi + (Number(this.model.score.playbackTranspose) || 0), vel, t, function (voice) { self.voices.delete(voice); }, { samples: this.samples, scoreExpression: true, sampleInstrument: this.instOverride ? this.instrument : this.sampleInstrument(n.staff) });
     v.startBeat = n.start;
     v.endBeat = end;
     this.voices.add(v);

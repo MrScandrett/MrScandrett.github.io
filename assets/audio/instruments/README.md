@@ -32,8 +32,17 @@ instruments retain the first 4.2 seconds in decoded memory and use a 120 ms
 crossfade loop built once during decoding. Piano,
 guitar, harp and bass keep their natural recorded decay. Nearby notes are
 resampled from sparse roots; notes more than seven semitones from a root use
-the synthesized fallback rather than extreme transposition. Each score player adds
-three quiet, filtered early reflections on a shared mix bus, with no per-note reverb.
+the synthesized fallback rather than extreme transposition.
+
+Peak normalization leaves the recordings of one instrument up to 16 dB apart in perceived
+loudness. `scripts/measure-instrument-loudness.mjs` (run by the build script) writes each
+root's EBU R128 loudness into `manifest.json` (`lufs` for the attack, `loopLufs` for the
+sustain loop, `level` for their blend, `bank.level` for the mean). `music-sampler.js` evens
+each root toward its bank's level and holds up sustains whose loop fades (trumpet, horn).
+
+The score player mixes each staff on its own channel strip (`src/score-engine/mix.mjs`:
+orchestral seating, family balance, a high-pass under each part) into a shared bus with a
+short hall reverb, a gentle glue compressor and a peak limiter, with no per-note reverb.
 
 Playback preserves each recording's attack and resonance, with velocity-dependent
 level and low-pass brightness. The score player routes orchestral violin, viola,

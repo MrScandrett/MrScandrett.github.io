@@ -113,4 +113,6 @@ for name,bank in manifest['banks'].items():
         if (name,old_pitch) in CENTS: root['cents']=CENTS[(name,old_pitch)]
 for bank in manifest['banks'].values(): bank['roots'].sort(key=lambda x:x['midi'])
 (OUT/'manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')
+# Loudness of every root (music-sampler.js evens out peak-normalized recordings with it).
+subprocess.run(['node',str(Path(__file__).with_name('measure-instrument-loudness.mjs'))],check=True)
 print(f"Built {len(jobs)} samples, {sum(p.stat().st_size for p in OUT.rglob('*.mp3'))/1024/1024:.2f} MiB")

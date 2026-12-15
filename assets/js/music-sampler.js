@@ -110,11 +110,21 @@
     const cutoff=settings.scoreExpression ? 4200+pitch*22+touch*touch*11000 : 4500+touch*11500;
     filter.frequency.setValueAtTime(Math.min(c.sampleRate*.45,cutoff),t);
     const level=Number.isFinite(+settings.level) ? Math.max(0,Math.min(1,+settings.level)) : 1;
-    const peak=.7*Math.pow(touch,1.35)*level;
+    // Peak-normalized recordings differ by up to 16 dB in loudness within one instrument.
+    // Even each root out toward its bank's mean (manifest level, scripts/measure-instrument-loudness.mjs).
+    const trimDb=bank.level!=null && entry.level!=null ? Math.max(-8,Math.min(8,(bank.level-entry.level)*.85)) : 0;
+    const peak=.7*Math.pow(touch,1.35)*level*Math.pow(10,trimDb/20);
+    // A recording whose loop is quieter than its attack (trumpet ~5 dB) is held up toward the
+    // attack level, so long notes keep their place in a chord instead of fading under it.
+    // Only a real fade (over 1 dB) is lifted, and by part of it; a loop louder than its attack is left alone.
+    const holdDb=sample.loop && entry.loopLufs!=null ? Math.max(0,Math.min(2.5,(entry.lufs-entry.loopLufs-1)*.6)) : 0;
+    const hold=Math.pow(10,holdDb/20);
     const attack=Number.isFinite(+settings.attack) ? Math.max(.002,+settings.attack) :
       settings.scoreExpression ? (bank.attack || .003)+(1-touch)*(bank.sustain ? .006 : .004) : .004;
     const release=Number.isFinite(+settings.release) ? Math.max(.02,+settings.release) : bank.release || (/piano|pluck|harp/.test(name) ? .3 : .12);
     envelope.gain.setValueAtTime(0,t); envelope.gain.linearRampToValueAtTime(peak,t+attack);
+    const holdAt=t+attack+.25, holdTau=.35;
+    if (holdDb) envelope.gain.setTargetAtTime(peak*hold,holdAt,holdTau);
     source.connect(filter); filter.connect(envelope); envelope.connect(out);
     let cleaned=false, releasedAt=null, releasedStart=0;
     const levelAt = (at) => {
@@ -122,7 +132,9 @@
       if (releasedAt != null && at >= releasedAt) {
         return releasedStart * Math.exp(-(at - releasedAt) / (release / 4));
       }
-      return peak * Math.max(0, Math.min(1, (at - t) / attack));
+      if (at < t + attack) return peak * Math.max(0, (at - t) / attack);
+      if (!holdDb || at <= holdAt) return peak;
+      return peak * hold + (peak - peak * hold) * Math.exp(-(at - holdAt) / holdTau);
     };
     const cleanup = () => {
       if (cleaned) return;

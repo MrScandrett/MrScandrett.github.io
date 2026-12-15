@@ -614,6 +614,12 @@ note by note against its MIDI). A genuine excerpt must say so: `excerpt: { label
 `npm run check:scores` enforces all of this for `lessons/music/`; engine tests:
 `node --test tests/score-engine-whole-pieces.test.mjs`.
 
+Playback mix: `src/score-engine/mix.mjs` (pure) gives each staff a seat (divided orchestral seating),
+a family balance and EQ; `playback.mjs` builds the strips and the master bus (hall send, glue
+compressor, limiter). Its numbers came from rendering ensemble scores stem by stem and measuring how
+much of each part is audible over the rest, so judge changes the same way, not by ear alone. A score
+can nudge one staff with `mix: { db, pan }`. Tests: `node --test tests/score-mix.test.mjs`.
+
 ## Shared sim helpers
 
 New lesson sims should reach for these instead of hand-rolling canvas/Three/Matter

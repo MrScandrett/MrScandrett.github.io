@@ -1748,7 +1748,7 @@ import { el, installPianoRoll, currentPerformanceBeat } from "./piano-roll.mjs";
     else root.addEventListener('resize', draw);
     player.destroy = function () {
       player.stop(); player.destroyed = true;
-      if (player.staffOutputs) player.staffOutputs.forEach(function (gain) { gain.disconnect(); });
+      if (player.strips) player.strips.forEach(function (strip) { strip.nodes.forEach(function (node) { node.disconnect(); }); });
       if (observer) observer.disconnect(); else root.removeEventListener('resize', draw);
       document.removeEventListener('fullscreenchange', fullscreenChanged);
       document.removeEventListener('keydown', onKey);

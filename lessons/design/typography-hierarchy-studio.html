@@ -5,66 +5,175 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Typography Hierarchy Studio · Mr. Scandrett's ClassroomOS</title>
   <link rel="icon" type="image/svg+xml" href="../../assets/images/favicon.svg" />
-  <meta name="description" content="Master visual hierarchy, modular type scales, weight contrast, measure, and spatial rhythm in an interactive typography design studio." />
+  <meta name="description" content="Master visual hierarchy, modular type scales, weight contrast, measure, WCAG legibility, and spatial rhythm in an interactive typography design studio." />
   <link rel="stylesheet" href="../../assets/css/classroom-home.css" />
   <link rel="stylesheet" href="../../assets/css/lesson-layout.css" />
   <link rel="stylesheet" href="../../assets/css/lesson-print.css" media="print" />
+  <link rel="stylesheet" href="../../assets/css/lesson-fonts.css" />
+  <link rel="stylesheet" href="../../assets/css/reader-fonts.css" />
   <link rel="stylesheet" href="../../assets/css/lessons/typography-hierarchy-studio.css" />
   <link rel="stylesheet" href="../../assets/css/creation-app.css" />
   <!-- These artwork rules also travel with the standalone HTML export. -->
   <style id="typography-artwork-css">
     .th-artwork {
-      --th-display-face: Georgia, "Times New Roman", serif;
-      --th-body-face: Arial, Helvetica, sans-serif;
-      background: #fff;
-      color: #1e293b;
+      --th-display-face: "Fraunces", Georgia, "Times New Roman", serif;
+      --th-body-face: "DM Sans", "IBM Plex Sans", Arial, sans-serif;
+      --th-paper: #ffffff;
+      --th-ink-title: #0f172a;
+      --th-ink-deck: #334155;
+      --th-ink-body: #1e293b;
+      --th-ink-muted: #475569;
+      --th-default-accent: #4338ca;
+      --th-rule-color: #cbd5e1;
+      background: var(--th-paper);
+      color: var(--th-ink-body);
       overflow-wrap: anywhere;
     }
     .th-artwork[data-pairing="sans"] {
-      --th-display-face: Arial, Helvetica, sans-serif;
-      --th-body-face: Arial, Helvetica, sans-serif;
+      --th-display-face: "DM Sans", "IBM Plex Sans", Arial, sans-serif;
+      --th-body-face: "DM Sans", "IBM Plex Sans", Arial, sans-serif;
     }
     .th-artwork[data-pairing="mono"] {
-      --th-display-face: "Courier New", monospace;
-      --th-body-face: Arial, Helvetica, sans-serif;
+      --th-display-face: "JetBrains Mono", "Courier New", monospace;
+      --th-body-face: "DM Sans", "IBM Plex Sans", Arial, sans-serif;
+    }
+    .th-artwork[data-pairing="classic"] {
+      --th-display-face: "Reader Literata", Georgia, serif;
+      --th-body-face: "Reader Literata", Georgia, serif;
+    }
+    .th-artwork[data-pairing="museum"] {
+      --th-display-face: "Reader Cinzel", Georgia, serif;
+      --th-body-face: "Reader Atkinson", Arial, sans-serif;
+    }
+    .th-artwork[data-pairing="humanist"] {
+      --th-display-face: "Reader Fell", Georgia, serif;
+      --th-body-face: "Reader Lexend", Arial, sans-serif;
+    }
+    .th-artwork[data-surface="warm"] {
+      --th-paper: #faf6ee;
+      --th-ink-title: #1c1917;
+      --th-ink-deck: #44403c;
+      --th-ink-body: #292524;
+      --th-ink-muted: #57534e;
+      --th-default-accent: #9a3412;
+      --th-rule-color: #d6cfc2;
+    }
+    .th-artwork[data-surface="newsprint"] {
+      --th-paper: #f0eee6;
+      --th-ink-title: #111827;
+      --th-ink-deck: #374151;
+      --th-ink-body: #1f2937;
+      --th-ink-muted: #4b5563;
+      --th-default-accent: #1d4ed8;
+      --th-rule-color: #cbd5e1;
+    }
+    .th-artwork[data-surface="slate"] {
+      --th-paper: #0f172a;
+      --th-ink-title: #f8fafc;
+      --th-ink-deck: #cbd5e1;
+      --th-ink-body: #e2e8f0;
+      --th-ink-muted: #94a3b8;
+      --th-default-accent: #818cf8;
+      --th-rule-color: #334155;
+    }
+    .th-artwork[data-surface="forest"] {
+      --th-paper: #102a22;
+      --th-ink-title: #f0fdf4;
+      --th-ink-deck: #bbf7d0;
+      --th-ink-body: #dcfce7;
+      --th-ink-muted: #86efac;
+      --th-default-accent: #fbbf24;
+      --th-rule-color: #1f4d3f;
+    }
+    .th-artwork[data-surface="washed"] {
+      --th-paper: #e2e8f0;
+      --th-ink-title: #94a3b8;
+      --th-ink-deck: #94a3b8;
+      --th-ink-body: #94a3b8;
+      --th-ink-muted: #a1aab8;
+      --th-default-accent: #94a3b8;
+      --th-rule-color: #cbd5e1;
+    }
+    .th-artwork[data-align="center"] {
+      text-align: center;
+    }
+    .th-artwork[data-align="center"] .th-title,
+    .th-artwork[data-align="center"] .th-deck,
+    .th-artwork[data-align="center"] .th-subhead,
+    .th-artwork[data-align="center"] .th-body,
+    .th-artwork[data-align="center"] .th-caption {
+      margin-inline: auto;
+    }
+    .th-artwork[data-align="center"] .th-kicker::before {
+      margin-inline: auto;
+    }
+    .th-artwork[data-align="editorial"] .th-kicker::before {
+      content: "";
+      display: block;
+      width: 3rem;
+      height: 3px;
+      background: var(--th-accent-color, var(--th-default-accent));
+      margin-bottom: 0.5rem;
     }
     .th-artwork .th-copy { white-space: pre-wrap; }
     .th-artwork .th-kicker {
       font-family: var(--th-body-face) !important;
-      font-size: .75rem;
+      font-size: calc(var(--th-base-size, 16px) * 0.78);
       font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: .1em;
-      color: #4f46c8;
-      margin: 0 0 .5rem;
+      text-transform: var(--th-kicker-transform, uppercase);
+      letter-spacing: var(--th-kicker-tracking, 0.1em);
+      color: var(--th-accent-color, var(--th-default-accent));
+      margin: 0 0 calc(0.45rem * var(--th-rhythm, 1));
     }
     .th-artwork .th-title {
       font-family: var(--th-display-face) !important;
       font-size: var(--th-title-size, 31.25px);
       font-weight: var(--th-title-weight, 700);
-      letter-spacing: var(--th-title-tracking, 0px);
-      line-height: 1.15;
-      color: #0f172a;
-      margin: 0 0 1rem;
+      letter-spacing: var(--th-title-tracking, -0.02em);
+      line-height: var(--th-title-leading, 1.15);
+      color: var(--th-ink-title);
+      max-width: var(--th-measure, 60ch);
+      margin: 0 0 calc(0.8rem * var(--th-rhythm, 1));
     }
-    .th-artwork .th-deck, .th-artwork .th-body {
+    .th-artwork .th-deck,
+    .th-artwork .th-body,
+    .th-artwork .th-caption {
       font-family: var(--th-body-face) !important;
-      font-weight: 400;
       max-width: var(--th-measure, 60ch);
     }
     .th-artwork .th-deck {
       font-size: var(--th-deck-size, 20px);
       font-weight: 500;
       line-height: var(--th-deck-leading, 1.425);
-      color: #475569;
-      margin: 0 0 1.25rem;
+      color: var(--th-ink-deck);
+      margin: 0 0 calc(1.05rem * var(--th-rhythm, 1));
+    }
+    .th-artwork .th-subhead {
+      font-family: var(--th-display-face) !important;
+      font-size: var(--th-subhead-size, 25px);
+      font-weight: var(--th-title-weight, 700);
+      line-height: 1.25;
+      letter-spacing: calc(var(--th-title-tracking, -0.02em) * 0.6);
+      color: var(--th-ink-title);
+      max-width: var(--th-measure, 60ch);
+      margin: calc(0.25rem * var(--th-rhythm, 1)) 0 calc(0.55rem * var(--th-rhythm, 1));
     }
     .th-artwork .th-body {
-      font-size: 16px;
+      font-size: var(--th-base-size, 16px);
+      font-weight: 400;
       line-height: var(--th-body-leading, 1.5);
       letter-spacing: var(--th-body-tracking, 0px);
-      color: #334155;
+      color: var(--th-ink-body);
+      margin: 0 0 calc(1rem * var(--th-rhythm, 1));
+    }
+    .th-artwork .th-caption {
+      font-size: var(--th-caption-size, 12.8px);
+      font-weight: 500;
+      line-height: 1.45;
+      color: var(--th-ink-muted);
       margin: 0;
+      padding-top: calc(0.55rem * var(--th-rhythm, 1));
+      border-top: 1px solid var(--th-rule-color);
     }
   </style>
   <link rel="stylesheet" href="../../assets/css/creative-workspace.css">
@@ -99,7 +208,14 @@
             <button type="button" data-action="sample">Sample</button>
             <button type="button" data-action="open">Open</button>
             <button type="button" data-action="save">Save</button>
-            <button type="button" data-action="export">Export HTML</button>
+            <details class="studio-export">
+              <summary>Export</summary>
+              <div role="group" aria-label="Export typography">
+                <button type="button" data-action="export">Export HTML</button>
+                <button type="button" data-action="copy-css">Copy CSS</button>
+                <button type="button" data-action="print">Print / PDF</button>
+              </div>
+            </details>
             <button type="button" data-action="restore" hidden>Restore</button>
             <input type="file" data-project-file accept=".json,application/json" aria-label="Open typography project file" hidden />
             <button type="button" class="studio-toggle" data-dock="type" aria-controls="studio-controls-dock" aria-expanded="true">Type tools</button>
@@ -108,30 +224,82 @@
         </div>
 
         <div class="studio-layout">
-          <article class="th-artwork preview-canvas" id="preview-stage" aria-label="Live typography preview" tabindex="0">
-            <p class="th-empty-preview" hidden>Your copy will appear here as you type.</p>
-            <div class="eye-anchor">
-              <span class="eye-rank" aria-hidden="true">1</span>
-              <p class="th-copy th-kicker" id="pv-kicker">Editorial Dispatch · Issue 42</p>
+          <div class="th-stage-col">
+            <div class="th-stage-toolbar">
+              <label class="th-preset-wrap" for="template-preset">
+                <span>Template</span>
+                <select id="template-preset" class="select-input th-preset-select">
+                  <option value="editorial" selected>Editorial Article</option>
+                  <option value="flyer">Science Fair Flyer</option>
+                  <option value="placard">Museum Placard</option>
+                  <option value="fieldguide">Field Guide Spec</option>
+                  <option value="noise">Wall of Noise (Fix Me!)</option>
+                </select>
+              </label>
+              <div class="th-lens-group" role="group" aria-label="Inspection overlays">
+                <label class="th-checkbox"><input type="checkbox" id="check-eyetrack" data-setting="guide" /> <span>Reading order</span></label>
+                <label class="th-checkbox"><input type="checkbox" id="check-squint" data-setting="squint" /> <span>Squint blur</span></label>
+                <label class="th-checkbox"><input type="checkbox" id="check-grid" data-setting="grid" /> <span>Grid &amp; specs</span></label>
+              </div>
             </div>
-            <div class="eye-anchor">
-              <span class="eye-rank" aria-hidden="true">2</span>
-              <h2 class="th-copy th-title" id="pv-title">The Architecture of Reading</h2>
+
+            <article class="th-artwork preview-canvas" id="preview-stage" data-night-keep data-pairing="editorial" data-surface="paper" data-align="left" aria-label="Live typography preview" tabindex="0">
+              <div class="th-measure-guide" aria-hidden="true"><span id="measure-guide-label">60 ch</span></div>
+              <p class="th-empty-preview" hidden>Your copy will appear here as you type.</p>
+              <div class="eye-anchor" data-tier="kicker">
+                <span class="eye-rank" aria-hidden="true">1</span>
+                <span class="th-spec-tag" aria-hidden="true"></span>
+                <p class="th-copy th-kicker" id="pv-kicker">Editorial Dispatch · Issue 42</p>
+              </div>
+              <div class="eye-anchor" data-tier="title">
+                <span class="eye-rank" aria-hidden="true">2</span>
+                <span class="th-spec-tag" aria-hidden="true"></span>
+                <h2 class="th-copy th-title" id="pv-title">The Architecture of Reading</h2>
+              </div>
+              <div class="eye-anchor" data-tier="deck">
+                <span class="eye-rank" aria-hidden="true">3</span>
+                <span class="th-spec-tag" aria-hidden="true"></span>
+                <p class="th-copy th-deck" id="pv-deck">Before someone reads a single sentence, their brain has already mapped the page. Good typography gives readers effortless mental milestones.</p>
+              </div>
+              <div class="eye-anchor" data-tier="subhead">
+                <span class="eye-rank" aria-hidden="true">4</span>
+                <span class="th-spec-tag" aria-hidden="true"></span>
+                <h3 class="th-copy th-subhead" id="pv-subhead">Why Spatial Rhythm Matters</h3>
+              </div>
+              <div class="eye-anchor" data-tier="body">
+                <span class="eye-rank" aria-hidden="true">5</span>
+                <span class="th-spec-tag" aria-hidden="true"></span>
+                <p class="th-copy th-body" id="pv-body">Good typography tells a reader where to look first, second, and third. Size, weight, and the space between lines do that work: the headline is biggest, the subhead is smaller, and the body text is set so a long paragraph is easy to read.</p>
+              </div>
+              <div class="eye-anchor" data-tier="caption">
+                <span class="eye-rank" aria-hidden="true">6</span>
+                <span class="th-spec-tag" aria-hidden="true"></span>
+                <p class="th-copy th-caption" id="pv-caption">Figure 1.1 · Modular scale 1.250 (Major Third) · Base 16 px · Measure 60 ch</p>
+              </div>
+            </article>
+
+            <div class="th-metrics-bar" aria-live="polite">
+              <div class="th-metric-pills">
+                <span class="th-metric-pill" id="metric-ratio">H1:Body 1.95×</span>
+                <span class="th-metric-pill" id="metric-measure">60 ch · Ideal</span>
+                <span class="th-metric-pill" id="metric-leading">1.50 leading</span>
+                <span class="th-metric-pill" id="metric-contrast">14.7:1 · AAA</span>
+              </div>
+              <span class="th-inspect-note" id="metric-verdict">Clear hierarchy — headline leads decisively.</span>
             </div>
-            <div class="eye-anchor">
-              <span class="eye-rank" aria-hidden="true">3</span>
-              <p class="th-copy th-deck" id="pv-deck">Before someone reads a single sentence, their brain has already mapped the page. Good typography gives readers effortless mental milestones.</p>
+
+            <div class="th-challenge-bar" id="studio-challenge-bar" hidden aria-live="polite">
+              <span class="th-challenge-name" id="studio-challenge-name">Challenge</span>
+              <span class="th-challenge-progress" id="studio-challenge-progress">0/4</span>
+              <button type="button" class="th-challenge-exit" id="studio-challenge-exit">Exit</button>
             </div>
-            <div class="eye-anchor">
-              <span class="eye-rank" aria-hidden="true">4</span>
-              <p class="th-copy th-body" id="pv-body">Good typography tells a reader where to look first, second, and third. Size, weight, and the space between lines do that work: the headline is biggest, the subhead is smaller, and the body text is set so a long paragraph is easy to read.</p>
-            </div>
-          </article>
+          </div>
 
           <div class="studio-controls" id="studio-controls-dock">
             <div class="th-tablist" role="tablist" aria-label="Typography studio panels">
-              <button type="button" role="tab" id="th-tab-btn-type" aria-controls="th-tab-type" aria-selected="true" tabindex="0">Type Settings</button>
-              <button type="button" role="tab" id="th-tab-btn-copy" aria-controls="th-tab-copy" aria-selected="false" tabindex="-1">Edit Copy</button>
+              <button type="button" role="tab" id="th-tab-btn-type" aria-controls="th-tab-type" aria-selected="true" tabindex="0">Type</button>
+              <button type="button" role="tab" id="th-tab-btn-style" aria-controls="th-tab-style" aria-selected="false" tabindex="-1">Style</button>
+              <button type="button" role="tab" id="th-tab-btn-copy" aria-controls="th-tab-copy" aria-selected="false" tabindex="-1">Copy</button>
             </div>
 
             <fieldset id="th-tab-type" class="th-tabpanel" role="tabpanel" aria-labelledby="th-tab-btn-type">
@@ -139,65 +307,125 @@
               <div class="control-group">
                 <label class="control-label" for="type-pairing">Font pairing</label>
                 <select id="type-pairing" class="select-input" data-setting="pairing">
-                  <option value="editorial">Serif headline · sans body</option>
-                  <option value="sans">Sans headline · sans body</option>
-                  <option value="mono">Mono headline · sans body</option>
+                  <option value="editorial">Fraunces serif · DM Sans body</option>
+                  <option value="sans">DM Sans · Geometric sans</option>
+                  <option value="mono">JetBrains Mono · DM Sans body</option>
+                  <option value="classic">Literata · Literary serif</option>
+                  <option value="museum">Cinzel · Atkinson Hyperlegible</option>
+                  <option value="humanist">IM Fell · Lexend readability</option>
                 </select>
               </div>
               <div class="control-group">
                 <label class="control-label" for="scale-select">Modular type scale</label>
                 <select id="scale-select" class="select-input" data-setting="scale">
+                  <option value="1.000">1.000 · Flat (No Scale)</option>
                   <option value="1.125">1.125 · Major Second (Subtle)</option>
                   <option value="1.200">1.200 · Minor Third (Compact)</option>
                   <option value="1.250" selected>1.250 · Major Third (Standard)</option>
                   <option value="1.333">1.333 · Perfect Fourth (Editorial)</option>
                   <option value="1.414">1.414 · Augmented Fourth (Dramatic)</option>
-                  <option value="1.618">1.618 · Golden Ratio</option>
+                  <option value="1.618">1.618 · Golden Ratio (Poster)</option>
                 </select>
               </div>
-              <div class="control-group">
-                <label class="control-label" for="title-weight">Headline weight</label>
-                <select id="title-weight" class="select-input" data-setting="weight">
-                  <option value="400">Regular (400)</option>
-                  <option value="700" selected>Bold (700)</option>
-                </select>
+              <div class="th-control-row">
+                <div class="control-group">
+                  <label class="control-label" for="title-weight">Headline weight</label>
+                  <select id="title-weight" class="select-input" data-setting="weight">
+                    <option value="400">Regular (400)</option>
+                    <option value="500">Medium (500)</option>
+                    <option value="600">Semibold (600)</option>
+                    <option value="700" selected>Bold (700)</option>
+                    <option value="800">Extra Bold (800)</option>
+                  </select>
+                </div>
+                <div class="control-group">
+                  <label class="control-label" for="base-slider"><span>Base size</span><span id="base-val" aria-hidden="true">16 px</span></label>
+                  <input type="range" id="base-slider" class="range-input" min="13" max="20" step="1" value="16" data-setting="baseSize" />
+                </div>
               </div>
               <div class="control-group">
-                <label class="control-label" for="leading-slider"><span>Line height (leading)</span><span id="leading-val" aria-hidden="true">1.5</span></label>
+                <label class="control-label" for="leading-slider"><span>Body line height (leading)</span><span id="leading-val" aria-hidden="true">1.5</span></label>
                 <input type="range" id="leading-slider" class="range-input" min="1.0" max="2.2" step="0.05" value="1.5" data-setting="leading" />
               </div>
               <div class="control-group">
-                <label class="control-label" for="tracking-slider"><span>Letter spacing</span><span id="tracking-val" aria-hidden="true">0 px</span></label>
-                <input type="range" id="tracking-slider" class="range-input" min="-1" max="4" step="0.5" value="0" data-setting="tracking" />
+                <label class="control-label" for="title-tracking-slider"><span>Headline tracking</span><span id="title-tracking-val" aria-hidden="true">-0.02 em</span></label>
+                <input type="range" id="title-tracking-slider" class="range-input" min="-0.05" max="0.12" step="0.01" value="-0.02" data-setting="titleTracking" />
+              </div>
+              <div class="control-group">
+                <label class="control-label" for="tracking-slider"><span>Body letter spacing</span><span id="tracking-val" aria-hidden="true">0 px</span></label>
+                <input type="range" id="tracking-slider" class="range-input" min="-0.5" max="3.5" step="0.5" value="0" data-setting="tracking" />
               </div>
               <div class="control-group">
                 <label class="control-label" for="measure-slider"><span>Measure (line width)</span><span id="measure-val" aria-hidden="true">60 ch · comfortable</span></label>
-                <input type="range" id="measure-slider" class="range-input" min="38" max="78" step="2" value="60" data-setting="measure" />
+                <input type="range" id="measure-slider" class="range-input" min="34" max="82" step="2" value="60" data-setting="measure" />
+              </div>
+            </fieldset>
+
+            <fieldset id="th-tab-style" class="th-tabpanel" role="tabpanel" aria-labelledby="th-tab-btn-style" hidden>
+              <legend>Surface &amp; layout</legend>
+              <div class="control-group">
+                <label class="control-label" for="surface-select">Paper &amp; ink surface</label>
+                <select id="surface-select" class="select-input" data-setting="surface">
+                  <option value="paper" selected>Crisp Paper · Charcoal Ink</option>
+                  <option value="warm">Warm Cream · Espresso Ink</option>
+                  <option value="newsprint">Newsprint · Editorial Black</option>
+                  <option value="slate">Midnight Slate · Silver Ink</option>
+                  <option value="forest">Forest Archive · Mint &amp; Gold</option>
+                  <option value="washed">Washed Mist · Low Contrast</option>
+                </select>
+              </div>
+              <div class="th-control-row">
+                <div class="control-group">
+                  <label class="control-label" for="align-select">Alignment</label>
+                  <select id="align-select" class="select-input" data-setting="align">
+                    <option value="left" selected>Left aligned</option>
+                    <option value="editorial">Editorial rule</option>
+                    <option value="center">Centered</option>
+                  </select>
+                </div>
+                <div class="control-group">
+                  <label class="control-label" for="accent-picker">Accent ink</label>
+                  <input type="color" id="accent-picker" class="th-color-input" value="#4338ca" data-setting="accent" />
+                </div>
+              </div>
+              <div class="control-group">
+                <label class="control-label" for="title-leading-slider"><span>Headline line height</span><span id="title-leading-val" aria-hidden="true">1.15</span></label>
+                <input type="range" id="title-leading-slider" class="range-input" min="0.95" max="1.55" step="0.05" value="1.15" data-setting="titleLeading" />
+              </div>
+              <div class="control-group">
+                <label class="control-label" for="rhythm-slider"><span>Vertical rhythm (gaps)</span><span id="rhythm-val" aria-hidden="true">1.0×</span></label>
+                <input type="range" id="rhythm-slider" class="range-input" min="0.5" max="1.8" step="0.1" value="1.0" data-setting="rhythm" />
               </div>
               <div class="th-checkbox-row">
-                <label class="th-checkbox"><input type="checkbox" id="check-eyetrack" data-setting="guide" /> <span>Reading order</span></label>
-                <label class="th-checkbox"><input type="checkbox" id="check-squint" data-setting="squint" /> <span>Squint test (blur)</span></label>
+                <label class="th-checkbox"><input type="checkbox" id="kicker-caps" data-setting="kickerCaps" checked /> <span>Uppercase kicker &amp; wide tracking</span></label>
               </div>
-              <a href="#preview-stage" class="th-preview-link">Back to preview</a>
             </fieldset>
 
             <fieldset id="th-tab-copy" class="th-tabpanel" role="tabpanel" aria-labelledby="th-tab-btn-copy" hidden>
               <legend>Copy</legend>
               <div class="control-group">
-                <label class="control-label" for="copy-kicker">Kicker <small>(short label above headline)</small></label>
+                <label class="control-label" for="copy-kicker">Kicker <small>(category label)</small></label>
                 <input class="th-copy-field" id="copy-kicker" data-copy="kicker" maxlength="100" />
               </div>
               <div class="control-group">
-                <label class="control-label" for="copy-title">Headline</label>
+                <label class="control-label" for="copy-title">Headline (H1)</label>
                 <textarea class="th-copy-field" id="copy-title" data-copy="title" maxlength="160" rows="2"></textarea>
               </div>
               <div class="control-group">
-                <label class="control-label" for="copy-deck">Deck <small>(short introduction)</small></label>
+                <label class="control-label" for="copy-deck">Deck <small>(lead summary)</small></label>
                 <textarea class="th-copy-field" id="copy-deck" data-copy="deck" maxlength="420" rows="2"></textarea>
               </div>
               <div class="control-group">
-                <label class="control-label" for="copy-body">Body</label>
+                <label class="control-label" for="copy-subhead">Subhead (H2)</label>
+                <input class="th-copy-field" id="copy-subhead" data-copy="subhead" maxlength="120" />
+              </div>
+              <div class="control-group">
+                <label class="control-label" for="copy-body">Body copy</label>
                 <textarea class="th-copy-field" id="copy-body" data-copy="body" maxlength="3000" rows="3"></textarea>
+              </div>
+              <div class="control-group">
+                <label class="control-label" for="copy-caption">Caption / Footnote</label>
+                <input class="th-copy-field" id="copy-caption" data-copy="caption" maxlength="240" />
               </div>
               <a href="#preview-stage" class="th-preview-link">Back to preview</a>
             </fieldset>
@@ -217,77 +445,314 @@
       <p class="th-eyebrow">Chapter 3 · Composition &amp; Layout (Grades 6–8)</p>
       <h2>How type guides the eye</h2>
       <p class="th-lede">
-        When everything shouts, nothing is heard. Learn how graphic designers use scale, weight, measure, and spatial rhythm to guide a reader’s eye subconsciously through complex information.
+        When everything shouts, nothing is heard. Learn how graphic designers use modular scale, weight contrast, measure, leading, and spatial rhythm to guide a reader’s eye effortlessly through information.
       </p>
       <button class="btn-print-lesson" type="button" aria-label="Print or save this lesson as a PDF">
         <span aria-hidden="true">🖨️</span> Print / Save PDF
       </button>
     </header>
 
-    <!-- Section 1: The Principle of Contrast -->
+    <!-- Section 1: The Problem of Contrast -->
     <section class="th-card">
       <h2>1. The Problem: The Visual Wall of Noise</h2>
       <p>
-        Imagine opening a book or newspaper where every word had the exact same size, bold thickness, and line spacing. Your eyes wouldn't know where to begin, what was important, or when one thought ended and another began.
+        Imagine opening a poster or textbook where every word shared the exact same size, weight, and line spacing. Your eyes wouldn't know where to begin, what mattered most, or when one thought ended and another began.
       </p>
 
       <div class="compare-grid">
         <div class="compare-card bad">
-          <strong style="color: #dc2626; display: block; margin-bottom: 0.5rem;">❌ Flat / No Hierarchy</strong>
-          <div style="font-size: 0.85rem; line-height: 1.4;">
+          <strong class="compare-label compare-label-bad">Flat / No Hierarchy</strong>
+          <div class="compare-sample-flat">
             ANNUAL SCIENCE FAIR 2026 JOIN US IN THE MAIN AUDITORIUM FRIDAY AT 4PM ALL STUDENTS MUST REGISTER BEFORE THURSDAY CASH PRIZES AWARDED FOR BEST EXPERIMENT PROJECTS BRING YOUR POSTER BOARDS AND SCIENTIFIC NOTEBOOKS.
           </div>
         </div>
         <div class="compare-card good">
-          <strong style="color: #059669; display: block; margin-bottom: 0.5rem;">✓ Structured Hierarchy</strong>
-          <div>
-            <div style="font-size: 1.25rem; font-weight: 800; line-height: 1.1; margin-bottom: 0.25rem;">Annual Science Fair</div>
-            <div style="font-size: 0.85rem; font-weight: 600; color: #6366f1; text-transform: uppercase; margin-bottom: 0.5rem;">Friday · 4:00 PM · Main Auditorium</div>
-            <div style="font-size: 0.82rem; line-height: 1.5;">Join us for student research presentations and awards. Register your poster board before Thursday.</div>
+          <strong class="compare-label compare-label-good">Structured Hierarchy</strong>
+          <div class="compare-sample-good">
+            <div class="compare-kicker">Friday · 4:00 PM · Main Auditorium</div>
+            <div class="compare-title">Annual Science Fair</div>
+            <div class="compare-body">Join us for student research presentations and awards. Register your poster board before Thursday.</div>
           </div>
+        </div>
+      </div>
+
+      <div class="th-card-actions">
+        <button type="button" class="th-action-btn" data-load-preset="noise">Load the broken flyer in the Studio ↑</button>
+        <button type="button" class="th-action-btn th-action-btn-secondary" data-load-preset="flyer">Compare with the fixed flyer ↑</button>
+      </div>
+    </section>
+
+    <!-- Section 2: Interactive Anatomy of Type -->
+    <section class="th-card">
+      <h2>2. Interactive Anatomy of Type</h2>
+      <p>
+        Designers talk about letterforms with exact measurements. Click any term below—or directly on the diagram guides—to inspect how typography is built and which Studio slider controls it.
+      </p>
+
+      <div class="th-anatomy-card">
+        <svg class="th-anatomy-svg" viewBox="0 0 760 228" role="img" aria-labelledby="anatomy-svg-title anatomy-svg-desc">
+          <title id="anatomy-svg-title">Anatomy of Typography Diagram</title>
+          <desc id="anatomy-svg-desc">Interactive diagram showing cap height, x-height, baseline, ascender, descender, counter, serif, leading, tracking, and measure.</desc>
+
+          <!-- Measure bracket at top -->
+          <g class="anatomy-group" data-anatomy-group="measure">
+            <line x1="56" y1="22" x2="704" y2="22" class="an-guide an-measure" />
+            <line x1="56" y1="15" x2="56" y2="29" class="an-guide an-measure" />
+            <line x1="704" y1="15" x2="704" y2="29" class="an-guide an-measure" />
+            <text x="380" y="16" text-anchor="middle" class="an-label">Measure (line width · 45–75 ch)</text>
+          </g>
+
+          <!-- Baseline, x-height, cap-height, descender, ascender lines -->
+          <g class="anatomy-group" data-anatomy-group="ascender">
+            <line x1="48" y1="46" x2="620" y2="46" class="an-guide an-dashed" />
+            <text x="628" y="50" class="an-label">Ascender line</text>
+          </g>
+          <g class="anatomy-group is-active" data-anatomy-group="cap-height">
+            <line x1="48" y1="54" x2="620" y2="54" class="an-guide an-accent" />
+            <text x="628" y="64" class="an-label">Cap height</text>
+          </g>
+          <g class="anatomy-group" data-anatomy-group="x-height">
+            <line x1="48" y1="90" x2="620" y2="90" class="an-guide an-teal" />
+            <text x="628" y="94" class="an-label">x-height</text>
+          </g>
+          <g class="anatomy-group" data-anatomy-group="baseline">
+            <line x1="48" y1="146" x2="620" y2="146" class="an-guide an-strong" />
+            <text x="628" y="150" class="an-label">Baseline</text>
+          </g>
+          <g class="anatomy-group" data-anatomy-group="descender">
+            <line x1="48" y1="176" x2="620" y2="176" class="an-guide an-amber" />
+            <text x="628" y="180" class="an-label">Descender line</text>
+          </g>
+
+          <!-- Main specimen word -->
+          <text x="62" y="146" class="an-word">Typography</text>
+
+          <!-- Counter highlight inside 'o' / 'p' -->
+          <g class="anatomy-group" data-anatomy-group="counter">
+            <circle cx="242" cy="118" r="14" class="an-highlight-ring" />
+            <line x1="242" y1="133" x2="242" y2="200" class="an-pointer" />
+            <text x="242" y="216" text-anchor="middle" class="an-label">Counter</text>
+          </g>
+
+          <!-- Serif highlight on 'T' foot -->
+          <g class="anatomy-group" data-anatomy-group="serif">
+            <rect x="78" y="135" width="38" height="16" rx="4" class="an-highlight-box" />
+            <line x1="97" y1="151" x2="97" y2="200" class="an-pointer" />
+            <text x="97" y="216" text-anchor="middle" class="an-label">Serif</text>
+          </g>
+
+          <!-- Tracking highlight between 'r' and 'a' -->
+          <g class="anatomy-group" data-anatomy-group="tracking">
+            <rect x="380" y="88" width="24" height="58" rx="3" class="an-highlight-box" />
+            <line x1="392" y1="146" x2="392" y2="200" class="an-pointer" />
+            <text x="392" y="216" text-anchor="middle" class="an-label">Tracking</text>
+          </g>
+
+          <!-- Leading bracket on right -->
+          <g class="anatomy-group" data-anatomy-group="leading">
+            <line x1="590" y1="146" x2="590" y2="206" class="an-guide an-accent" />
+            <line x1="560" y1="206" x2="620" y2="206" class="an-guide an-dashed" />
+            <text x="580" y="216" text-anchor="end" class="an-label">Leading (baseline → next baseline)</text>
+          </g>
+        </svg>
+
+        <div class="th-anatomy-pills" role="group" aria-label="Typography anatomy terms">
+          <button type="button" class="th-anatomy-pill" data-anatomy-term="cap-height" aria-pressed="true">Cap height</button>
+          <button type="button" class="th-anatomy-pill" data-anatomy-term="x-height" aria-pressed="false">x-height</button>
+          <button type="button" class="th-anatomy-pill" data-anatomy-term="baseline" aria-pressed="false">Baseline</button>
+          <button type="button" class="th-anatomy-pill" data-anatomy-term="ascender" aria-pressed="false">Ascender</button>
+          <button type="button" class="th-anatomy-pill" data-anatomy-term="descender" aria-pressed="false">Descender</button>
+          <button type="button" class="th-anatomy-pill" data-anatomy-term="counter" aria-pressed="false">Counter</button>
+          <button type="button" class="th-anatomy-pill" data-anatomy-term="serif" aria-pressed="false">Serif</button>
+          <button type="button" class="th-anatomy-pill" data-anatomy-term="leading" aria-pressed="false">Leading</button>
+          <button type="button" class="th-anatomy-pill" data-anatomy-term="tracking" aria-pressed="false">Tracking</button>
+          <button type="button" class="th-anatomy-pill" data-anatomy-term="measure" aria-pressed="false">Measure</button>
+        </div>
+
+        <div class="th-anatomy-detail" id="anatomy-detail" aria-live="polite">
+          <strong>Cap height</strong> — The height of a flat capital letter (like <em>T</em> or <em>H</em>) above the baseline. Larger cap-to-body ratios let headlines command the eye immediately.
         </div>
       </div>
     </section>
 
-    <!-- Section 2: The Four Levers of Hierarchy -->
+    <!-- Section 3: The Four Levers of Hierarchy -->
     <section class="th-card">
-      <h2>2. The Four Levers of Hierarchy</h2>
+      <h2>3. The Four Levers of Hierarchy</h2>
       <p>
-        Before choosing decorative fonts, designers build clear entry points using four measurable controls. Turn on <strong>Squint test (blur)</strong> in the studio above—if the headline, deck, and body still separate cleanly when blurred, your hierarchy works.
+        Before choosing decorative fonts, designers build unmistakable entry points using four measurable controls. Turn on <strong>Squint blur</strong> in the studio above—if the headline, deck, and body still separate cleanly when blurred, your hierarchy works.
       </p>
       <div class="levers-grid">
         <article class="lever-card">
-          <h3>Scale</h3>
-          <p>Size establishes importance fastest. A 1.25× or 1.33× modular ratio separates headings from body copy without guesswork.</p>
+          <div class="lever-head">
+            <h3>Scale</h3>
+            <span class="lever-badge">≥ 1.7× H1:Body</span>
+          </div>
+          <p>Size establishes importance fastest. A 1.25× or 1.333× modular ratio separates headings from body copy mathematically without guesswork.</p>
         </article>
         <article class="lever-card">
-          <h3>Weight</h3>
-          <p>Bold headlines anchor the page while regular body weight keeps long paragraphs calm and readable.</p>
+          <div class="lever-head">
+            <h3>Weight &amp; Contrast</h3>
+            <span class="lever-badge">≥ 4.5:1 WCAG AA</span>
+          </div>
+          <p>Bold headlines anchor the page while regular weight keeps paragraphs calm. High ink-to-paper contrast ensures every word remains legible.</p>
         </article>
         <article class="lever-card">
-          <h3>Leading &amp; Spacing</h3>
-          <p>Tighter leading (1.1–1.2) keeps multi-line headlines compact; generous body leading (1.45–1.6) stops the eye from losing its line.</p>
+          <div class="lever-head">
+            <h3>Leading &amp; Rhythm</h3>
+            <span class="lever-badge">1.40–1.65 Leading</span>
+          </div>
+          <p>Tighter leading (1.05–1.2) keeps multi-line headlines compact; generous body leading (1.45–1.6) stops the eye from slipping to the wrong line.</p>
         </article>
         <article class="lever-card">
-          <h3>Measure &amp; Contrast</h3>
-          <p>Keep body lines around 45–75 characters (<code>ch</code>) so the eye returns effortlessly, and pair ink and paper with at least 4.5:1 contrast.</p>
+          <div class="lever-head">
+            <h3>Measure &amp; Tracking</h3>
+            <span class="lever-badge">45–75 ch</span>
+          </div>
+          <p>Keep body lines around 45–75 characters (<code>ch</code>) so the eye returns effortlessly. Tighten display tracking slightly; widen uppercase kickers.</p>
         </article>
       </div>
     </section>
 
-    <!-- Section 3: The Math Behind the Scale -->
+    <!-- Section 4: The Math Behind the Scale -->
     <section class="th-card">
-      <h2>3. The Mathematics of Modular Scales</h2>
+      <h2>4. The Mathematics of Modular Scales</h2>
       <p>
-        Just like musical scales are built on frequency ratios (octaves 2:1, fifths 3:2), graphic designers build typographic scales by multiplying a base size (usually 16 px) by a chosen ratio. These values update with your design.
+        Just like musical scales are built on frequency ratios (octaves 2:1, fifths 3:2), graphic designers build typographic scales by multiplying a base size by a chosen ratio <code>r</code>. Pick a ratio below or adjust the studio above—the visual ladder updates live.
       </p>
 
+      <div class="th-scale-presets" role="group" aria-label="Apply modular scale ratio">
+        <button type="button" data-apply-scale="1.125">1.125 · Major 2nd</button>
+        <button type="button" data-apply-scale="1.200">1.200 · Minor 3rd</button>
+        <button type="button" data-apply-scale="1.250" aria-pressed="true">1.250 · Major 3rd</button>
+        <button type="button" data-apply-scale="1.333">1.333 · Perfect 4th</button>
+        <button type="button" data-apply-scale="1.414">1.414 · Aug 4th</button>
+        <button type="button" data-apply-scale="1.618">1.618 · Golden</button>
+      </div>
+
       <div class="scale-ruler" id="scale-display">
-        <div class="scale-row"><span>H1 (Display)</span><strong id="scale-h1">31.25 px</strong></div>
-        <div class="scale-row"><span>H2 (Subhead)</span><strong id="scale-h2">25.00 px</strong></div>
-        <div class="scale-row"><span>H3 (Section)</span><strong id="scale-h3">20.00 px</strong></div>
-        <div class="scale-row"><span>Body (Base)</span><strong>16.00 px</strong></div>
-        <div class="scale-row"><span>Caption / Footnote</span><strong id="scale-caption">12.80 px</strong></div>
+        <div class="scale-row">
+          <span class="scale-role">H1 · Display <code>r³</code></span>
+          <div class="scale-bar-wrap"><span class="scale-bar-fill" id="bar-h1"></span></div>
+          <span class="scale-specimen" id="specimen-h1">Visual Rhythm</span>
+          <strong class="scale-px" id="scale-h1">31.25 px</strong>
+        </div>
+        <div class="scale-row">
+          <span class="scale-role">H2 · Subhead <code>r²</code></span>
+          <div class="scale-bar-wrap"><span class="scale-bar-fill" id="bar-h2"></span></div>
+          <span class="scale-specimen" id="specimen-h2">Section Anchor</span>
+          <strong class="scale-px" id="scale-h2">25.00 px</strong>
+        </div>
+        <div class="scale-row">
+          <span class="scale-role">H3 · Deck <code>r¹</code></span>
+          <div class="scale-bar-wrap"><span class="scale-bar-fill" id="bar-h3"></span></div>
+          <span class="scale-specimen" id="specimen-h3">Lead Summary</span>
+          <strong class="scale-px" id="scale-h3">20.00 px</strong>
+        </div>
+        <div class="scale-row">
+          <span class="scale-role">Body · Base <code>r⁰</code></span>
+          <div class="scale-bar-wrap"><span class="scale-bar-fill" id="bar-body"></span></div>
+          <span class="scale-specimen" id="specimen-body">Readable paragraph prose</span>
+          <strong class="scale-px" id="scale-body">16.00 px</strong>
+        </div>
+        <div class="scale-row">
+          <span class="scale-role">Caption · Note <code>r⁻¹</code></span>
+          <div class="scale-bar-wrap"><span class="scale-bar-fill" id="bar-caption"></span></div>
+          <span class="scale-specimen" id="specimen-caption">Figure citation</span>
+          <strong class="scale-px" id="scale-caption">12.80 px</strong>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 5: Guided Studio Challenges -->
+    <section class="th-card">
+      <h2>5. Guided Studio Challenges: Fix the Design</h2>
+      <p>
+        Load a flawed draft into the Studio above and tune the controls until all four design criteria turn green. Your progress updates live as you adjust the sliders.
+      </p>
+
+      <div class="th-challenges-grid">
+        <article class="th-challenge-card" data-challenge="flyer">
+          <div class="th-challenge-top">
+            <h3>1. Rescue the Event Flyer</h3>
+            <span class="th-challenge-badge" data-challenge-badge="flyer">0/4</span>
+          </div>
+          <p class="th-challenge-desc">Turn a flat "wall of noise" into an inviting poster with clear entry points.</p>
+          <ul class="th-criteria-list">
+            <li data-criterion="scale">Modular scale ≥ 1.250</li>
+            <li data-criterion="weight">Headline weight ≥ 700</li>
+            <li data-criterion="leading">Body line height ≥ 1.35</li>
+            <li data-criterion="measure">Measure ≤ 64 ch</li>
+          </ul>
+          <button type="button" class="th-action-btn" data-start-challenge="flyer">Start Challenge in Studio ↑</button>
+        </article>
+
+        <article class="th-challenge-card" data-challenge="longread">
+          <div class="th-challenge-top">
+            <h3>2. Tune a Long-Form Essay</h3>
+            <span class="th-challenge-badge" data-challenge-badge="longread">0/4</span>
+          </div>
+          <p class="th-challenge-desc">Tame an over-wide, cramped article so readers never lose their place.</p>
+          <ul class="th-criteria-list">
+            <li data-criterion="measure">Measure 50–66 ch</li>
+            <li data-criterion="leading">Body line height 1.45–1.75</li>
+            <li data-criterion="scale">Scale 1.200–1.333</li>
+            <li data-criterion="rhythm">Vertical rhythm ≥ 1.0×</li>
+          </ul>
+          <button type="button" class="th-action-btn" data-start-challenge="longread">Start Challenge in Studio ↑</button>
+        </article>
+
+        <article class="th-challenge-card" data-challenge="placard">
+          <div class="th-challenge-top">
+            <h3>3. Museum Gallery Placard</h3>
+            <span class="th-challenge-badge" data-challenge-badge="placard">0/4</span>
+          </div>
+          <p class="th-challenge-desc">Fix low-contrast ink on a wall label so visitors can read from a step back.</p>
+          <ul class="th-criteria-list">
+            <li data-criterion="contrast">Ink contrast ≥ 7.0:1 (AAA)</li>
+            <li data-criterion="pairing">Museum / Classic serif pairing</li>
+            <li data-criterion="scale">Modular scale ≥ 1.250</li>
+            <li data-criterion="measure">Measure ≤ 58 ch</li>
+          </ul>
+          <button type="button" class="th-action-btn" data-start-challenge="placard">Start Challenge in Studio ↑</button>
+        </article>
+      </div>
+    </section>
+
+    <!-- Section 6: Typeface Classification & Pairing Guide -->
+    <section class="th-card">
+      <h2>6. Typeface Classification &amp; Pairing Guide</h2>
+      <p>
+        Every typeface carries a tone—from classic book printing to laboratory instruments. Contrast a distinctive display face with a calm, legible body font, and click any card below to test that pairing in the Studio.
+      </p>
+
+      <div class="th-class-grid">
+        <article class="th-class-card">
+          <p class="th-class-specimen th-spec-editorial">Aa Bb Gg</p>
+          <h3>Editorial Serif + Sans</h3>
+          <p><strong>Fraunces + DM Sans</strong> pairs expressive high-contrast display serifs with clean geometric body text for magazines and essays.</p>
+          <button type="button" class="th-action-btn th-action-btn-secondary" data-apply-pairing="editorial">Try Editorial Pairing ↑</button>
+        </article>
+
+        <article class="th-class-card">
+          <p class="th-class-specimen th-spec-sans">Aa Bb Gg</p>
+          <h3>Geometric Sans</h3>
+          <p><strong>DM Sans</strong> uses clean, open counters and uniform strokes for modern interfaces, posters, and wayfinding signs.</p>
+          <button type="button" class="th-action-btn th-action-btn-secondary" data-apply-pairing="sans">Try Modern Sans ↑</button>
+        </article>
+
+        <article class="th-class-card">
+          <p class="th-class-specimen th-spec-mono">01 Aa Bb</p>
+          <h3>Technical Monospace</h3>
+          <p><strong>JetBrains Mono + DM Sans</strong> gives headlines an engineered, tabular cadence ideal for field guides and data specs.</p>
+          <button type="button" class="th-action-btn th-action-btn-secondary" data-apply-pairing="mono">Try Technical Mono ↑</button>
+        </article>
+
+        <article class="th-class-card">
+          <p class="th-class-specimen th-spec-museum">AA BB GG</p>
+          <h3>Inscriptional &amp; Hyperlegible</h3>
+          <p><strong>Cinzel + Atkinson Hyperlegible</strong> unites Roman stone-carved capitals with a body face built for maximum character clarity.</p>
+          <button type="button" class="th-action-btn th-action-btn-secondary" data-apply-pairing="museum">Try Museum Pairing ↑</button>
+        </article>
       </div>
     </section>
   </main>
