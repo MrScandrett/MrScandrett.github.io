@@ -1,3 +1,4 @@
+import {scale,names,performed,prompts,phrase,rhythmError,inputs} from './ear-studio.mjs';
 (() => {
   const room = document.querySelector('#music-room');
   if (!room) return;
@@ -36,6 +37,7 @@
     osc.stop(at + length);
   }
   function hush() {
+    playback++;
     voices.forEach(osc => osc.stop());
     voices.clear();
   }
@@ -78,6 +80,19 @@
   };
 
   const drills = {
+    progression: [
+      ['I–V–I',[0,7,0],'The dominant resolves to home.'],
+      ['I–IV–V',[0,5,7],'The dominant leaves tension at the end.'],
+      ['I–IV–I',[0,5,0],'The subdominant returns directly home.'],
+      ['I–V–vi',[0,7,9],'The minor vi replaces the expected I.']
+    ],
+    timbre: [
+      ['Flute','flute/60','Listen for air around the sustained pitch.'],
+      ['Piano','piano/63','A hammer starts the note and it fades.'],
+      ['Violin','violin/60','Listen for the grain of the bow.'],
+      ['Trumpet','trumpet/63','Listen for a bright, buzzing brass tone.'],
+      ['Clarinet','clarinet/62','Listen for a rounded reed tone.']
+    ],
     direction: [
       ['Higher',[0,4],'Sing up from the first pitch.'],
       ['Lower',[0,-4],'Slide down to match the second pitch.'],
@@ -109,19 +124,59 @@
       ['1 · 2 · 3 & 4',[0,1,2,2.5,3],'Two eighth notes on beat three.']
     ]
   };
-  let question, root, answered;
+  drills.tap = [...drills.rhythm,
+    ['1 · rest · 3 & 4',[0,2,2.5,3],'Leave beat two silent.'],
+    ['1 & · & 3 · 4',[0,.5,1.5,2,3],'Wait through beat two and enter on the offbeat.']
+  ];
+  let question, root, answered, step, exercise, entry=[], playback=0;
+  const recordings = new Map();
+  const stopInputs=inputs(get,()=>{hush();enable();return audio;},enter);
+  async function sample(item) {
+    const token=++playback;
+    const path=item[1];
+    try {
+      if(!recordings.has(path)) {
+        const response=await fetch('assets/audio/instruments/'+path+'.mp3');
+        if(!response.ok) throw Error();
+        recordings.set(path,await audio.decodeAudioData(await response.arrayBuffer()));
+      }
+      if(token!==playback) return;
+      const source=audio.createBufferSource(), gain=audio.createGain();
+      source.buffer=recordings.get(path);
+      source.playbackRate.value=2**((60-Number(path.split('/')[1]))/12);
+      const now=audio.currentTime;
+      gain.gain.setValueAtTime(.65,now);
+      gain.gain.setTargetAtTime(0,now+1,.05);
+      source.connect(gain).connect(audio.destination);
+      voices.add(source);
+      source.onended=()=>{voices.delete(source);gain.disconnect();};
+      source.start();
+      source.stop(now+1.3);
+    } catch {
+      if(token===playback) get('feedback').textContent='Recording unavailable. Replay to retry or choose another activity.';
+    }
+  }
   const mode = get('mode');
   if (Object.hasOwn(drills, saved.mode)) mode.value = saved.mode;
   const stats = () => saved[mode.value] ||= { correct: 0, total: 0, streak: 0, size: 2 };
   function score() {
     const s = stats();
+    const recent=s.recent || [];
+    get('review').hidden=!recent.length;
+    get('review').dataset.reviewDrill=mode.value;
+    get('recent').textContent=recent.length ? 'Last '+recent.length+' attempts · '+recent.filter(Boolean).length+' correct'+
+      (recent.length===5 && recent.filter(Boolean).length>=4 ? ' · Try without replay, then review your Skill map.' : '') : '';
     get('score').textContent = s.correct + ' / ' + s.total + ' correct  ·  ' + s.streak + ' in a row';
   }
   function reset() {
     hush();
+    stopInputs();
+    get('response').hidden=true;
+    get('keys').replaceChildren();
     question = null;
     get('answers').replaceChildren();
     get('feedback').textContent = ({
+      ...prompts,
       rhythm:'Hear four count-in clicks. Where does the beat split in two?',
       chord:'Hear three notes together. Which chord is it?',
       direction:'Does the second note move up, down or stay still?',
@@ -134,40 +189,127 @@
     score();
     save();
   }
-  function listen(item) {
+  function listen(item, reveal=false) {
     stopClick();
     hush();
-    const t = audio.currentTime + .04, step = 60 / +bpm.value;
-    if (mode.value === 'rhythm') {
+    const t = audio.currentTime + .04;
+    const kind=mode.value;
+    if(kind==='timbre') return sample(item);
+    if(kind==='match') {
+      tone(60,t,step*.8);
+      tone(60+item[1][0],t+step,step*.9);
+    } else if(kind==='progression') {
+      item[1].forEach((n,i)=>{
+        for(const offset of [0,n===9?3:4,7]) tone(root+n+offset,t+i*step*2,step*1.8);
+      });
+    } else if(kind==='rhythm' || kind==='tap') {
       for (let i = 0; i < 4; i++) tone(i ? 79 : 86, t + i * step, .08);
-      item[1].forEach(offset => tone(65, t + (4 + offset) * step, .18));
+      item[1].forEach(offset => tone(65, t + (4 + offset) * step, Math.min(.18,step*.45)));
     } else {
-      item[1].forEach((n,i) => tone(root+n, t + (mode.value === 'chord' ? 0 : i * step), .92));
+      item[1].forEach((n,i) => {
+        tone(root+n, t + (kind === 'chord' ? 0 : i * step), Math.min(.92,step*.92));
+        if(kind==='missing' && !reveal && i!==exercise.gap)
+          tone(root+n,t+(item[1].length+1+i)*step,step*.9);
+      });
     }
   }
-  function answer(item, button) {
-    if (answered) {
-      if (enable()) listen(item);
-      return;
-    }
-    answered = true;
-    const s = stats(), right = item === question;
+  function record(right) {
+    answered=true;
+    const s=stats();
+    s.recent=[...(s.recent||[]),right].slice(-5);
     s.total++;
     s.correct += Number(right);
     s.streak = right ? s.streak + 1 : 0;
-    if (right && s.streak % 3 === 0) s.size = Math.min(drills[mode.value].length, s.size + 1);
+    if (right && s.streak % 3 === 0) s.size = Math.min(drills[mode.value]?.length || 6, s.size + 1);
     if (!right) s.size = Math.max(2, s.size - 1);
     save();
     score();
+    get('play').disabled=false;
+    get('play').textContent='▶ Next example';
+  }
+  function answer(item,button) {
+    if(answered) { if(enable()) listen(item); return; }
+    const right=item===question;
+    record(right);
     if (!right) button.dataset.result = 'miss';
     get('answers').children[drills[mode.value].indexOf(question)].dataset.result = 'hit';
     get('feedback').textContent = (right ? 'Correct! ' : 'You heard ') + question[0] + '. ' + question[2] + ' Tap any answer to compare.';
-    get('play').disabled = false;
-    get('play').textContent = '▶ Next example';
+
   }
+  const syllables=notes=>notes.map(n=>names[scale.indexOf(n)]).join(' · ');
+  function slots() {
+    const tap=mode.value==='tap';
+    get('slots').textContent=tap ? entry.length+' taps' :
+      exercise.answer.map((_,i)=>entry[i]===undefined?'__':names[scale.indexOf(entry[i])]).join('   ·   ');
+    if(exercise) {
+      const full=entry.length===exercise.answer.length;
+      get('mic').disabled=get('midi').disabled=full;
+      if(full) stopInputs();
+    }
+    get('check').disabled=answered || (tap ? entry.length<2 : entry.length!==exercise.answer.length);
+    get('undo').disabled=answered || !entry.length;
+  }
+  function enter(note) {
+    if(answered || !exercise || entry.length>=exercise.answer.length) return;
+    if(!scale.includes(note)) {get('device').textContent='That pitch is outside C major. Try a white key.';return;}
+    get('device').textContent='';
+    entry.push(note);
+    tone(60+note,audio.currentTime,.32);
+    slots();
+  }
+  function perform() {
+    const kind=mode.value, tap=kind==='tap';
+    entry=[];
+    root=60;
+    exercise=tap ? null : phrase(kind,stats().size);
+    if(exercise) question=['',exercise.notes];
+    get('response').hidden=false;
+    get('tap').hidden=!tap;
+    get('tap').disabled=false;
+    get('undo').textContent=tap?'Clear taps':'Undo';
+    get('mic').hidden=tap || !navigator.mediaDevices?.getUserMedia;
+    get('midi').hidden=tap || !navigator.requestMIDIAccess;
+    get('keys').replaceChildren();
+    if(!tap) scale.forEach((n,i)=>{
+      const key=document.createElement('button');
+      key.textContent=names[i];
+      key.setAttribute('aria-label',names[i]+' · '+'CDEFGAB'[i]);
+      key.onclick=()=>{stopInputs();enter(n);};
+      get('keys').append(key);
+    });
+    slots();
+    get('feedback').textContent=prompts[kind];
+    if(kind==='missing') get('feedback').textContent+=' Gap at note '+(exercise.gap+1)+'.';
+  }
+  get('tap').onclick=()=>{
+    if(answered || entry.length>=12) return;
+    entry.push(audio.currentTime);
+    tone(65,audio.currentTime,.09);
+    slots();
+  };
+  get('undo').onclick=()=>{if(exercise) entry.pop(); else entry=[]; slots();};
+  get('check').onclick=()=>{
+    if(answered) return;
+    stopInputs();
+    const error=exercise ? 0 : rhythmError(entry,question[1],step);
+    const right=exercise ? exercise.answer.every((n,i)=>entry[i]===n) : error<=Math.min(.18,step*.28);
+    record(right);
+    slots();
+    get('tap').disabled=true;
+    get('mic').hidden=get('midi').hidden=true;
+    for(const key of get('keys').children) key.disabled=true;
+    const detail=exercise ? 'Phrase · '+syllables(exercise.notes)+
+      (mode.value==='missing'?'  /  Missing · '+syllables(exercise.answer):'') :
+      question[0]+(Number.isFinite(error)?' · Largest timing difference '+Math.round(error*1000)+' ms':
+      ' · Expected '+question[1].length+' taps.');
+    get('feedback').textContent=(right?'Correct! ':'Listen again. ')+detail;
+    listen(question,true);
+  };
   get('play').onclick = () => {
     if (!enable()) return;
-    const items = drills[mode.value].slice(0, stats().size);
+    stopInputs();
+    step=60/+bpm.value;
+    const items = drills[mode.value]?.slice(0,stats().size) || [];
     question = items[Math.floor(Math.random() * items.length)];
     root = 58 + Math.floor(Math.random() * 8);
     answered = false;
@@ -179,11 +321,15 @@
       return button;
     }));
     get('feedback').textContent = 'Choose what you heard. Replay as often as you need.';
+    if(performed.includes(mode.value)) {
+      get('answers').replaceChildren();
+      perform();
+    }
     get('repeat').disabled = false;
     get('play').disabled = true;
     listen(question);
   };
-  get('repeat').onclick = () => { if (enable()) listen(question); };
+  get('repeat').onclick = () => { if (enable()) { stopInputs(); listen(question,answered); } };
   mode.onchange = () => { get('play').disabled = false; reset(); };
   reset();
 
@@ -236,13 +382,18 @@
   function show(id) {
     panels.forEach(btn => btn.setAttribute('aria-pressed', String(btn.dataset.room === id)));
     get('practice').hidden = id !== 'practice';
+    stopInputs();
     get('ear').hidden = id !== 'ear';
     hush();
     stopClick();
   }
   panels.forEach(btn => btn.onclick = () => show(btn.dataset.room));
-  window.addEventListener('pagehide', () => { hush(); stopClick(); if (timer) pause(); });
+  window.addEventListener('pagehide', () => { stopInputs(); hush(); stopClick(); if (timer) pause(); });
+  room.addEventListener('click',event=>{
+    if(event.target.closest('[data-music-progress]')) {stopInputs();hush();stopClick();}
+  });
+  document.addEventListener('visibilitychange',()=>{if(document.hidden){stopInputs();hush();stopClick();}});
   new MutationObserver(() => {
-    if (!room.closest('section').querySelector('.module-banner').classList.contains('open')) { hush(); stopClick(); if (timer) pause(); }
+    if (!room.closest('section').querySelector('.module-banner').classList.contains('open')) { stopInputs(); hush(); stopClick(); if (timer) pause(); }
   }).observe(room.closest('section').querySelector('.module-banner'), { attributes:true, attributeFilter:['class'] });
 })();

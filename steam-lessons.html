@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="assets/css/pages/steam-lessons.css" />
   <link rel="stylesheet" href="assets/css/pages/music-practice.css" />
   <script defer src="assets/js/practice-settings.js"></script>
-  <script defer src="assets/js/pages/music-practice.js"></script>
+  <script type="module" src="assets/js/pages/music-practice.js"></script>
   <link rel="stylesheet" href="assets/css/liquid-woodland.css?v=20261027-fit5" />
   <style>
     /* Phone-first page frame: the lesson library should feel like one calm
@@ -191,6 +191,7 @@
   </style>
   <script src="assets/js/theme-registry.js"></script>
   <script src="assets/js/theme-lighting.js"></script>
+  <script type="module" src="assets/js/music-progress.mjs"></script>
 </head>
 <body class="theme-liquid-woodland theme-steam catalog-directory-view lessons-view-index">
   <script>
@@ -5289,11 +5290,12 @@
       <div class="module-drawer">
       <div id="music-room">
         <header><div><small>K–12 &nbsp; / &nbsp; Music</small><h3>The Conservatory</h3></div>
+          <button type="button" data-music-progress aria-haspopup="dialog">Skill map</button>
           <div class="mr-keys" aria-hidden="true"></div>
         </header>
         <nav aria-label="Music destinations">
           <button type="button" data-room="practice" aria-pressed="false" aria-controls="mr-practice"><b>Practice Room</b><span>Daily routine</span></button>
-          <button type="button" data-room="ear" aria-pressed="true" aria-controls="mr-ear"><b>Ear Training</b><span>Listen &amp; imitate</span></button>
+          <button type="button" data-room="ear" aria-pressed="true" aria-controls="mr-ear"><b>Ear Training</b><span>Listen &amp; audiate</span></button>
           <a target="_blank" rel="noopener" href="lessons/music/theory/sheet-music-trainer.html"><b>Music Academy</b><span>Read &amp; write ↗</span></a>
           <a target="_blank" rel="noopener" href="lessons/music/theory/fake-book.html"><b>Songbook</b><span>Fake Book ↗</span></a>
           <a target="_blank" rel="noopener" href="lessons/music/composers-pathway.html"><b>Listening Hall</b><span>Composers ↗</span></a>
@@ -5303,15 +5305,37 @@
           <div id="mr-ear">
             <div class="mr-row">
               <select id="mr-mode" aria-label="Listening skill">
-                <option value="direction">Pitch direction</option><option value="melody">Melody</option>
-                <option value="rhythm">Rhythm</option><option value="interval">Intervals</option><option value="chord">Chords</option>
+                <optgroup label="Listen and recognize">
+                  <option value="direction">Pitch direction</option><option value="melody">Melodic contour</option>
+                  <option value="rhythm">Rhythm</option><option value="interval">Intervals</option>
+                  <option value="chord">Chord quality</option><option value="progression">Chord progressions</option>
+                  <option value="timbre">Instrument sounds</option>
+                </optgroup>
+                <optgroup label="Listen and perform">
+                  <option value="match">Match a pitch</option><option value="dictation">Melodic dictation</option>
+                  <option value="missing">The missing note</option><option value="tap">Tap an echo</option>
+                </optgroup>
               </select>
               <small id="mr-score"></small>
               <button id="mr-return" data-room="practice" hidden aria-controls="mr-practice"></button>
             </div>
             <p id="mr-feedback" aria-live="polite"></p>
             <div class="mr-row"><button id="mr-play"></button><button id="mr-repeat" disabled>Replay</button>
-            <div class="mr-row" id="mr-answers"></div></div>
+            </div>
+            <div id="mr-response" hidden>
+              <div id="mr-slots" aria-live="polite"></div>
+              <div id="mr-keys" aria-label="C major keyboard" role="group"></div>
+              <div class="mr-row">
+                <button id="mr-tap">Tap rhythm</button><button id="mr-undo">Undo</button>
+                <button id="mr-check">Check answer</button>
+                <button id="mr-midi">Connect MIDI</button><button id="mr-mic">Sing one note</button>
+              </div>
+              <small id="mr-device" role="status"></small>
+            </div>
+            <div class="mr-row" id="mr-answers"></div>
+            <div class="mr-row"><small id="mr-recent"></small>
+              <button id="mr-review" hidden data-music-progress aria-haspopup="dialog">Review skill</button>
+            </div>
           </div>
           <div id="mr-practice" hidden>
             <div class="mr-row"><select id="mr-duration" aria-label="Practice duration"><option value="5">5 minutes</option><option value="15">15 minutes</option><option value="30">30 minutes</option></select>

@@ -2816,3 +2816,25 @@ body.fb-focused .fb-sheet-card { margin-top: .25rem; }
   .fb-lib-filters :is(input,select) { font-size:16px; min-width:0; max-width:100%; }
   .fb-lib-table .fb-tune { min-height:44px; }
 }
+
+/* Repertoire guidance stays beside the score, outside the transport. */
+.fb-coach { margin:.3rem 0; font: .88rem/1.45 system-ui,sans-serif; color:#23473e; background:#edf4ec; border-radius:8px; padding:0 .75rem }
+.fb-coach summary { padding:.5rem 0; cursor:pointer }
+.fb-coach[open] { padding-bottom:.65rem }
+.fb-coach p { margin:.25rem 0 .55rem; color:inherit }
+.fb-coach-row { display:flex; flex-wrap:wrap; gap:.4rem; margin-bottom:.45rem }
+#fakebook :is(.fb-coach-row button,.fb-coach-row select,[data-rep-reveal],[data-rep-grade],[data-rep-focus]) {
+  color:#213c35; background:#fffdf7; border:1px solid #93a59d; border-radius:7px; font:600 .83rem system-ui,sans-serif;
+  padding:.45rem .6rem; max-width:100%; min-height:36px; cursor:pointer;
+}
+#fakebook :is([data-rep-apply],[data-rep-next]) {background:#215043;color:white}
+#fakebook [data-rep-reveal] { width:100%;padding:.8rem }
+#fakebook :is([data-rep],.fb-coach button,[data-rep-reveal])[hidden] {display:none!important}
+@media screen {
+  #fakebook.rep-covered :is([data-fb-sheet],[data-fb-melody-view]) {visibility:hidden!important}
+}
+@media (pointer:coarse),(max-width:720px) {
+  #fakebook :is(.fb-coach-row button,.fb-coach-row select,[data-rep-reveal],[data-rep-grade],[data-rep-focus]) {min-height:44px}
+  .fb-coach summary {padding:.8rem 0}
+}
+@media print { .fb-coach,#fakebook [data-rep-reveal] {display:none!important} }

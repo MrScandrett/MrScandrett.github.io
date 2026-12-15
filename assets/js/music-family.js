@@ -254,6 +254,15 @@
       return { id: era.id, label: era.label, items: era.composers };
     }))));
     body.appendChild(titled('Science of sound', 'Sound', dropdown('Science of sound', 'Science of sound', [{ items: SCIENCE }])));
+    if (/\/lessons\/music\/|\/music-lab\.html$/.test(location.pathname)) {
+      var progress = document.createElement('button');
+      progress.type = 'button';
+      progress.setAttribute('data-music-progress', '');
+      progress.setAttribute('aria-haspopup', 'dialog');
+      progress.textContent = 'Skill map';
+      body.appendChild(progress);
+      import(base + 'assets/js/music-progress.mjs');
+    }
     fold.appendChild(body);
     nav.appendChild(fold);
     document.addEventListener('click', function (e) {
@@ -274,6 +283,7 @@
     css.textContent =
       '.music-family{--mf-ink:var(--header-text,var(--text,#1d1d1f));--mf-muted:var(--text-muted,#6e6e73);--mf-accent:var(--accent,#0066cc);--mf-bg:var(--header-bg,var(--surface-elevated,#fff));--mf-line:var(--header-border,var(--line,rgba(128,128,128,.3)));--mf-r:var(--radius-sm,8px);' +
         'display:block;padding:.2rem clamp(.75rem,3vw,2rem);background:var(--mf-bg);border-bottom:1px solid var(--mf-line);color:var(--mf-ink);font:600 .8rem/1.3 var(--skin-font-ui,inherit);position:relative;z-index:29;flex-shrink:0;backdrop-filter:saturate(135%) blur(16px)}' +
+      '.music-family [data-music-progress]{flex:none;font:inherit;font-size:.85rem;font-weight:700;color:inherit;border:1px solid var(--mf-line);background:transparent;padding:.4rem .65rem;border-radius:8px;cursor:pointer}' +
       '.music-family .mf-body{display:flex;align-items:center;gap:.25rem 1rem;max-width:1440px;margin:0 auto;min-width:0}' +
       '.music-family .mf-group{display:flex;align-items:center;gap:.4rem;min-width:0;flex:0 0 auto}' +
       '.music-family .mf-group:first-child{flex:1 1 auto}' +

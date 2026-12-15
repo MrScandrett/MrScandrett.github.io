@@ -1,3 +1,4 @@
+import { grades, focuses, profile, createCoach } from './repertoire.mjs';
 import {
   LETTERS, NAT, ACC, EPS, mod, near, pitch, spellAt, respell, shiftPitch, noteName,
   parseKey, keyPc, keySig, keyAcc, keyLabel, shiftBetween, shiftKey, MAJOR_KEYS,
@@ -69,7 +70,7 @@ import { scoreStrums } from "./strums.mjs";
     barClick: 'shapes',
     player: '', speedUp: false, recent: [], libView: 'cards'
   };
-  var opts = load();
+  var opts = load(), coach;
   if (opts.beatCounts === true) opts.beatCounts = 'all';
   else if (!/^(quarter|eighth|all|written)$/.test(opts.beatCounts)) opts.beatCounts = 'off';
   if (!/^(letters|roman|nashville|letters\+roman|letters\+nashville)$/.test(opts.chordLabels)) opts.chordLabels = 'letters';
@@ -144,7 +145,7 @@ import { scoreStrums } from "./strums.mjs";
     o.engineInst = o.posInst;
     return o;
   }
-  function save() { try { localStorage.setItem(STORE, JSON.stringify(opts)); } catch (e) { /* ignore */ } }
+  function save() { try { localStorage.setItem(STORE, JSON.stringify(coach ? coach.persist() : opts)); } catch (e) { /* ignore */ } }
 
   function computeView() {
     var t = tune;
@@ -817,6 +818,10 @@ import { scoreStrums } from "./strums.mjs";
     // Note names: 'under' prints each letter beneath its staff; 'notes' (default) puts it in a coloured badge on the head, MuseScore-style.
     var namesUnder = !!opts.names && opts.nameStyle === 'under', namesOn = !!opts.names && !namesUnder;
     // The same named heads are used in the pioneer lesson scores.
+    function plainHead(p,base,x,y) {
+      var glyph = MN.glyph(base >= 4 ? 'whole' : base >= 2 ? 'half' : 'quarter',x,y,S,'fb-head');
+      return opts.practiceColors ? '<g style="color:'+NAME_COLORS[p.l]+'">'+glyph+'</g>' : glyph;
+    }
     var headWidth = function (base) { return namesOn ? (base >= 4 ? 2.1 : 1.84) * S : base === 4 ? wholeW : headW; };
     // ks = the key signature's accidental for this letter on this staff.
     var nameHead = function (p, cx, cy, base, ks) { return MN.namedHead(p, cx, cy, base, ks, S, 'fb-nhead'); };
@@ -1230,7 +1235,7 @@ import { scoreStrums } from "./strums.mjs";
             var xy = heads[i], p = head.p;
             if (head.accidental >= 0) g.push(MN.accidental(p.a, nx + pc.leftOffset - hw / 2 - (head.accidental + 1) * 1.3 * S, xy.y, S));
             if (namesOn) namedHeads.push(nameHead(p, xy.x, xy.y, base[0], keyAcc(sig, p.l)));
-            else g.push(MN.glyph(base[0] >= 4 ? 'whole' : base[0] >= 2 ? 'half' : 'quarter', xy.x - hw / 2, xy.y, S, 'fb-head'));
+            else g.push(plainHead(p,base[0],xy.x - hw / 2, xy.y));
             if (base[1]) {
               var dotStep = head.step + (mod(head.step, 2) === 0 ? 1 : 0);
               while (dots.has(dotStep)) dotStep -= 2;
@@ -1421,7 +1426,7 @@ import { scoreStrums } from "./strums.mjs";
             var off = prev !== null && st - prev === 1 && !shifted ? (up ? hw - 0.1 * S : -(hw - 0.1 * S)) : 0;   // seconds sit side by side
             shifted = off !== 0; prev = st;
             if (namesOn) heads.push(nameHead(p, nx + off, ny, base[0], keyAcc(sigB, p.l)));
-            else g.push(MN.glyph(base[0] >= 4 ? 'whole' : base[0] >= 2 ? 'half' : 'quarter', nx - hw / 2 + off, ny, S, 'fb-head'));
+            else g.push(plainHead(p,base[0],nx - hw / 2 + off, ny));
             if (base[1]) g.push('<circle cx="' + (nx + hw / 2 + 0.5 * S + Math.max(0, off)).toFixed(1) + '" cy="' + (ny - (mod(st, 2) === 0 ? half : 0)).toFixed(1) + '" r="' + (0.17 * S).toFixed(2) + '" fill="currentColor"/>');
             ys.push(ny);
           });
@@ -2592,7 +2597,7 @@ import { scoreStrums } from "./strums.mjs";
     'Seasonal songs': 'Seasonal', 'Early popular & ragtime': 'Ragtime', 'Jazz standards': 'Jazz standards',
     'Jazz practice charts': 'Jazz practice', 'Original exercises': 'Exercises', 'Instrument warm-ups': 'Warm-ups' };
   var libOpenGroups = new Set(), libFiltering = false;   // panels a search opened aren't remembered
-  var libQuery = '', libLevel = '', libGenre = '', libHas = { lyrics: false, melody: false }, libraryCategories = [];
+  var libGrade = '', libFocus = '', libQuery = '', libLevel = '', libGenre = '', libHas = { lyrics: false, melody: false }, libraryCategories = [];
   var libListSort = { col: 'title', dir: 1 };
   var LEVEL_RANK = { Beginner: 1, Intermediate: 2, Advanced: 3 };
   var KEY_ORDER = ['C', 'C#', 'Db', 'D', 'D#', 'Eb', 'E', 'F', 'F#', 'Gb', 'G', 'G#', 'Ab', 'A', 'A#', 'Bb', 'B'];
@@ -2638,6 +2643,8 @@ import { scoreStrums } from "./strums.mjs";
   function libMatches(raw, ignoreGenre) {
     if (!ignoreGenre && libGenre && libraryCategory(raw) !== libGenre) return false;
     if (libLevel && raw.level !== libLevel) return false;
+    if (libGrade && profile(raw).grade !== Number(libGrade)) return false;
+    if (libFocus && !profile(raw).tags.includes(libFocus)) return false;
     if (libHas.lyrics && !raw.lyrics) return false;
     if (libHas.melody && raw.chordsOnly) return false;
     if (!libQuery) return true;
@@ -2681,7 +2688,7 @@ import { scoreStrums } from "./strums.mjs";
     var by = [shortComposer(raw.composer), imported ? '' : shortYear(raw)].filter(Boolean).join(' · ');
     var level = imported ? raw.bars + ' bars'
       : raw.level ? '<span class="fb-lv-dot fb-lv-' + raw.level.toLowerCase() + '"></span>' + MN.escape(raw.level) : '';
-    var tags = [level, keyText(raw), raw.meter.join('/'), raw.lyrics ? '<i class="fb-lyr" title="Lyrics">🎤</i>' : '',
+    var tags = [level, imported ? '' : 'Grade '+profile(raw).grade+' · '+focuses[profile(raw).focus], keyText(raw), raw.meter.join('/'), raw.lyrics ? '<i class="fb-lyr" title="Lyrics">🎤</i>' : '',
       raw.score ? 'Full score' : ''].filter(Boolean)
       .map(function (part) { return '<span>' + part + '</span>'; }).join('');
     var description = tuneDescription(raw, imported);
@@ -2769,7 +2776,7 @@ import { scoreStrums } from "./strums.mjs";
         '" aria-description="' + MN.escape(tuneDescription(raw, false)) + '">' + tuneIcon(raw) + MN.escape(raw.title) + (raw.lyrics ? ' <span title="Lyrics">🎤</span>' : '') + '</button></th>' +
         '<td class="fb-col-composer" title="' + MN.escape(raw.composer || '') + '">' + MN.escape(shortComposer(raw.composer)) + '</td>' +
         '<td class="fb-col-style">' + MN.escape(raw.style || '') + '</td>' +
-        '<td class="fb-col-level">' + levelBadge(raw.level) + '</td>' +
+        '<td class="fb-col-level">' + levelBadge(raw.level) + ' · ' + profile(raw).grade + '</td>' +
         '<td class="fb-col-key">' + keyText(raw) + '</td>' +
         '<td class="fb-col-meter">' + raw.meter.join('/') + '</td>' +
         '<td class="fb-col-year">' + MN.escape(shortYear(raw)) + '</td></tr>';
@@ -2796,7 +2803,7 @@ import { scoreStrums } from "./strums.mjs";
   function renderLibrary() {
     var builtInList = el('[data-fb-library]');
     if (builtInList) {
-      var filtering = libFiltering = !!(libQuery || libLevel || libHas.lyrics || libHas.melody), shown = 0;
+      var filtering = libFiltering = !!(libQuery || libGrade || libFocus || libLevel || libHas.lyrics || libHas.melody), shown = 0;
       var anyFilter = filtering || !!libGenre;
       var unGenred = defaultTunes.filter(function (raw) { return libMatches(raw, true); });
       var counts = {};
@@ -3030,7 +3037,9 @@ import { scoreStrums } from "./strums.mjs";
     }
     var was = !!P;
     stop();
+    coach.restore();
     tune = parsed; startBar = 0;
+    coach.show(raw,defaultTunes);
     if (window.FakeBookGPPlayer) window.FakeBookGPPlayer.select(raw);
     scorePractice = {};
     if (reset) {
@@ -5154,6 +5163,18 @@ import { scoreStrums } from "./strums.mjs";
   }
 
   function bind() {
+    const grade = el('[data-rep-grade]'), focus = el('[data-rep-focus]');
+    grades.forEach((name,i)=>grade.add(new Option((i+1)+' · '+name,i+1)));
+    Object.entries(focuses).forEach(([id,name])=>focus.add(new Option(name,id)));
+    grade.onchange=()=>{libGrade=grade.value;renderLibrary();};
+    focus.onchange=()=>{libFocus=focus.value;renderLibrary();};
+    coach=createCoach(root,opts,()=>{
+      stop();
+      scoreNav.setFollow(opts.follow !== false);
+      syncControls();
+      refresh();
+    },id=>{ stop(); selectTune(id,true); });
+
     ZOOM_STEPS.forEach(function (zoom) {
       el('[data-fb-sheet-size]').add(new Option(Math.round(zoom * 100) + '%', zoom));
     });
@@ -5357,6 +5378,8 @@ import { scoreStrums } from "./strums.mjs";
         return;
       }
       if (t.closest('[data-fb-clear-filters]')) {
+        el('[data-rep-grade]').value = libGrade = '';
+        el('[data-rep-focus]').value = libFocus = '';
         libQuery = libLevel = libGenre = ''; libHas = { lyrics: false, melody: false };
         var search = el('[data-fb-library-search]'); if (search) { search.value = ''; search.focus(); }
         renderLibrary(); return;
