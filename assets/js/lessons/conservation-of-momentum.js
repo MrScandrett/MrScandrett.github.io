@@ -1362,7 +1362,7 @@
       e: 1.0,
       running: false,
       collided: false,
-      dragging: false,
+      dragPointer: null,
       pBefore: { px: 10, py: 0, ke: 25 },
       result: null,
       disks: null,
@@ -1634,21 +1634,23 @@
 
     c2dCanvas.addEventListener('pointerdown', e => {
       if (bState.running || bState.collided) return;
-      bState.dragging = true;
+      if (bState.dragPointer !== null || e.isPrimary === false) return;
+      bState.dragPointer = e.pointerId;
       c2dCanvas.setPointerCapture(e.pointerId);
       updateOffsetFromPointer(e.clientY);
     });
     c2dCanvas.addEventListener('pointermove', e => {
-      if (!bState.dragging) return;
+      if (bState.dragPointer !== e.pointerId) return;
       updateOffsetFromPointer(e.clientY);
     });
     const endDrag = e => {
-      if (!bState.dragging) return;
-      bState.dragging = false;
+      if (bState.dragPointer !== e.pointerId) return;
+      bState.dragPointer = null;
       if (c2dCanvas.hasPointerCapture(e.pointerId)) c2dCanvas.releasePointerCapture(e.pointerId);
     };
     c2dCanvas.addEventListener('pointerup', endDrag);
     c2dCanvas.addEventListener('pointercancel', endDrag);
+    c2dCanvas.addEventListener('lostpointercapture', endDrag);
 
     function applyBilliardsPreset(id) {
       const p = MP.findBilliardsPreset(id);

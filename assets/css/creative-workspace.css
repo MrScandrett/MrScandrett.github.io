@@ -124,3 +124,24 @@
   .pe-lesson .lls[data-layout=medium]:not(.lls-maximized) .lls-menubar { flex-wrap:nowrap; overflow-x:auto; }
 }
 @media print { .studio-toggle,.studio-export { display:none !important; } }
+
+@media screen and (max-width:1024px), screen and (any-pointer:coarse) {
+  .pe-lesson .lls :is(.lls-ptabs,.lls-lfoot,.lls-menubar,.lls-options) {
+    overscroll-behavior-inline:contain;
+    scroll-padding-inline:6px;
+  }
+  .pe-lesson .lls :is(.lls-ptabs button,.lls-sheet-x,.lls-lfoot button) {
+    min-width:44px; min-height:44px; flex-shrink:0;
+  }
+  .pe-lesson .lls .lls-lfoot { overflow-x:auto; justify-content:safe space-around; }
+  .pe-lesson [data-creation-app].creation-app-expanded .lls:not(.lls-maximized),
+  .vs-lesson [data-creation-app].creation-app-expanded #path-studio:not(.vs-expanded,:fullscreen) {
+    height:calc(var(--workspace-height,100dvh) - 64px);
+  }
+  main .creation-app :is(.poster-inspector,.vs-inspector) {
+    overscroll-behavior-y:contain; scroll-padding-block:12px;
+  }
+  main .creation-app :is(.poster-inspector,.vs-inspector) :is(select,input:not([type=range],[type=checkbox],[type=radio])) {
+    font-size:16px; min-height:44px; max-width:100%;
+  }
+}

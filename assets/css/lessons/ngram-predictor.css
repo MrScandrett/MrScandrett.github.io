@@ -88,7 +88,7 @@
 }
 
 .ngram-lesson-main {
-  padding: 1.4rem 0 4rem;
+  padding: 0.65rem 0 4rem;
 }
 
 .ngram-live-head {
@@ -97,7 +97,8 @@
   margin-bottom: 0.6rem;
 }
 
-.ngram-live-head h1 {
+.ngram-live-head h1,
+.ngram-live-head h2 {
   margin: 0;
   max-width: 18ch;
   font-size: min(clamp(2rem, 5vw, 4.3rem), 2.75rem, 1.25rem + 4.5vw);
@@ -791,7 +792,8 @@
   letter-spacing: 0.08em;
 }
 
-.ngram-lesson-page .ngram-live-head h1 {
+.ngram-lesson-page .ngram-live-head h1,
+.ngram-lesson-page .ngram-live-head h2 {
   color: var(--ng-ink);
   font-weight: 500;
   letter-spacing: -0.035em;
@@ -1046,4 +1048,597 @@
   color: #0b57d0;
   text-decoration-color: rgba(11, 87, 208, 0.45);
   text-underline-offset: 0.2em;
+}
+
+/* Makeshift K-12 Search Engine ("GramSearch") hero */
+.ngram-lesson-page .sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.ngram-search-hero {
+  padding-top: 0.2rem;
+  padding-bottom: 0.75rem;
+  margin-bottom: 0.4rem;
+}
+
+.ngram-search-primary {
+  position: relative;
+  display: grid;
+  gap: 0.55rem;
+  padding: 0.95rem 1.15rem 0.9rem;
+  border: 1px solid var(--ng-line);
+  border-radius: 24px;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(60, 64, 67, 0.1), 0 8px 24px rgba(26, 115, 232, 0.07);
+  overflow: hidden;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.ngram-search-primary::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 4px;
+  background: linear-gradient(90deg, var(--ng-blue) 0 25%, var(--ng-red) 25% 50%, var(--ng-yellow) 50% 75%, var(--ng-green) 75% 100%);
+}
+
+.ngram-search-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding-right: 6.4rem;
+}
+
+.ngram-search-brand {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem 0.75rem;
+  min-width: 0;
+}
+
+.ngram-search-wordmark {
+  margin: 0;
+  font-size: clamp(1.45rem, 2.6vw, 1.95rem);
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  font-weight: 700;
+}
+
+.ngram-search-logo .ng-c1 { color: #1a73e8; }
+.ngram-search-logo .ng-c2 { color: #d93025; }
+.ngram-search-logo .ng-c3 { color: #9a5b00; }
+.ngram-search-logo .ng-c4 { color: #188038; }
+
+.ngram-search-sub {
+  margin: 0;
+  color: var(--ng-muted);
+  font-size: 0.9rem;
+  line-height: 1.35;
+}
+
+.ngram-search-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.ngram-search-safe-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  padding: 0.24rem 0.62rem;
+  border-radius: 999px;
+  border: 1px solid #a8dab5;
+  background: #e6f4ea;
+  color: #137333;
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.ngram-search-jump {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.24rem 0.65rem;
+  border-radius: 999px;
+  border: 1px solid #c7d8e8;
+  background: #f8fafd;
+  color: #185abc;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.ngram-search-jump:hover,
+.ngram-search-jump:focus-visible {
+  background: #e8f0fe;
+  border-color: #a8c7fa;
+}
+
+.ngram-search-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.ngram-search-input-wrap {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 2.75rem;
+  padding: 0 0.5rem 0 0.85rem;
+  border: 1.5px solid #c7d1dc;
+  border-radius: 999px;
+  background: #ffffff;
+  box-shadow: 0 1px 4px rgba(60, 64, 67, 0.08);
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.ngram-search-input-wrap:focus-within {
+  border-color: var(--ng-blue);
+  box-shadow: 0 2px 10px rgba(26, 115, 232, 0.16);
+}
+
+.ngram-search-mag {
+  color: var(--ng-muted);
+  flex: 0 0 auto;
+}
+
+.ngram-search-field-stack {
+  position: relative;
+  min-width: 0;
+  display: grid;
+  align-items: center;
+}
+
+.ngram-search-ghost,
+.ngram-search-input {
+  grid-area: 1 / 1;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0.48rem 0.15rem;
+  border: 0;
+  font-size: 0.98rem;
+  line-height: 1.35;
+  letter-spacing: 0;
+  font-weight: 400;
+  box-sizing: border-box;
+}
+
+.ngram-search-ghost {
+  pointer-events: none;
+  overflow: hidden;
+  white-space: pre;
+  user-select: none;
+}
+
+.ngram-search-ghost-spacer {
+  color: transparent;
+  white-space: pre;
+}
+
+.ngram-search-ghost-tail {
+  color: #5f6368;
+  opacity: 0.72;
+  white-space: pre;
+}
+
+.ngram-search-input {
+  position: relative;
+  z-index: 1;
+  background: transparent;
+  color: var(--ng-ink);
+  outline: none;
+}
+
+.ngram-search-input::placeholder {
+  color: #5f6368;
+  opacity: 0.9;
+}
+
+.ngram-search-clear {
+  display: inline-grid;
+  place-items: center;
+  width: 1.8rem;
+  height: 1.8rem;
+  border: 0;
+  border-radius: 50%;
+  background: #f1f3f4;
+  color: #3c4043;
+  font-size: 1.1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.ngram-search-clear:hover {
+  background: #e2e6ea;
+}
+
+.ngram-search-submit {
+  min-height: 2.75rem;
+  padding: 0 1.15rem;
+  border: 1px solid var(--ng-blue);
+  border-radius: 999px;
+  background: var(--ng-blue);
+  color: #ffffff;
+  font-size: 0.92rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.ngram-search-submit:hover {
+  background: var(--ng-blue-dark);
+  border-color: var(--ng-blue-dark);
+}
+
+.ngram-search-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.ngram-search-chips-label {
+  color: var(--ng-muted);
+  font-size: 0.78rem;
+  font-weight: 700;
+  margin-right: 0.1rem;
+}
+
+.ngram-search-chip {
+  padding: 0.24rem 0.6rem;
+  border: 1px solid var(--ng-line);
+  border-radius: 999px;
+  background: #f8fafd;
+  color: #185abc;
+  font-size: 0.77rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ngram-search-chip:hover {
+  background: #e8f0fe;
+  border-color: #a8c7fa;
+}
+
+.ngram-search-safe-banner {
+  display: grid;
+  gap: 0.45rem;
+  padding: 0.7rem 0.85rem;
+  border: 1px solid #f2b8b5;
+  border-left: 4px solid #c5221f;
+  border-radius: 14px;
+  background: #fce8e6;
+  color: #7c1815;
+  font-size: 0.86rem;
+}
+
+.ngram-search-safe-banner[hidden] {
+  display: none;
+}
+
+.ngram-search-safe-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.ngram-search-safe-starter {
+  padding: 0.3rem 0.7rem;
+  border: 1px solid #f2b8b5;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #185abc;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ngram-search-safe-starter:hover {
+  background: #e8f0fe;
+}
+
+.ngram-search-list {
+  margin: 0;
+  padding: 0.25rem;
+  list-style: none;
+  display: grid;
+  gap: 0.2rem;
+  border: 1px solid var(--ng-line);
+  border-radius: 16px;
+  background: #fbfdff;
+}
+
+.ngram-search-list[hidden] {
+  display: none;
+}
+
+.ngram-search-item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 2.25rem;
+  padding: 0.32rem 0.65rem;
+  border-radius: 11px;
+  cursor: pointer;
+  color: var(--ng-ink);
+  font-size: 0.91rem;
+  transition: background 110ms ease;
+}
+
+.ngram-search-item:hover,
+.ngram-search-item.is-active {
+  background: #e8f0fe;
+}
+
+.ngram-search-item-icon {
+  color: var(--ng-muted);
+  font-size: 0.9rem;
+  line-height: 1;
+}
+
+.ngram-search-item-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ngram-search-item-prefix {
+  color: var(--ng-muted);
+  font-weight: 400;
+}
+
+.ngram-search-item-suffix {
+  color: var(--ng-ink);
+  font-weight: 700;
+}
+
+.ngram-search-item-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+  flex: 0 0 auto;
+}
+
+.ngram-search-item-badge {
+  padding: 0.12rem 0.48rem;
+  border-radius: 999px;
+  background: #eef3fb;
+  color: #174ea6;
+  font-size: 0.71rem;
+  font-weight: 700;
+}
+
+.ngram-search-item-prob {
+  min-width: 2.4rem;
+  text-align: right;
+  color: #3c4043;
+  font-family: "Roboto Mono", ui-monospace, monospace !important;
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+.ngram-search-result {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #d5e2ef;
+  border-radius: 14px;
+  background: #f5f9ff;
+  color: var(--ng-ink);
+  font-size: 0.84rem;
+}
+
+.ngram-search-trace,
+.ngram-search-answer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem 0.75rem;
+}
+
+.ngram-search-trace-tag,
+.ngram-search-answer-cat {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.16rem 0.52rem;
+  border-radius: 999px;
+  background: #d3e3fd;
+  color: #0b57d0;
+  font-size: 0.72rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.ngram-search-trace-text {
+  flex: 1 1 260px;
+  color: #3c4043;
+  line-height: 1.35;
+}
+
+.ngram-search-answer-main {
+  flex: 1 1 320px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.55rem;
+}
+
+.ngram-search-answer-title {
+  color: var(--ng-ink);
+  font-size: 0.9rem;
+}
+
+.ngram-search-answer-copy {
+  color: #3c4043;
+  line-height: 1.38;
+}
+
+.ngram-search-lab-btn {
+  padding: 0.32rem 0.75rem;
+  border: 1px solid var(--ng-blue);
+  border-radius: 999px;
+  background: #ffffff;
+  color: #185abc;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.ngram-search-lab-btn:hover {
+  background: #e8f0fe;
+}
+
+/* Dark / Night Theme Overrides for GramSearch */
+:is([data-lighting="night"], [data-theme="vaporwave"], [data-theme="bark"], [data-theme="mandelbrot"], [data-theme="lavalamp"]) .ngram-search-primary {
+  background: #141c2b;
+  border-color: rgba(148, 163, 184, 0.26);
+  color: #f1f5f9;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+}
+
+:is([data-lighting="night"], [data-theme="vaporwave"], [data-theme="bark"], [data-theme="mandelbrot"], [data-theme="lavalamp"]) .ngram-search-logo .ng-c1 { color: #93c5fd; }
+:is([data-lighting="night"], [data-theme="vaporwave"], [data-theme="bark"], [data-theme="mandelbrot"], [data-theme="lavalamp"]) .ngram-search-logo .ng-c2 { color: #fca5a5; }
+:is([data-lighting="night"], [data-theme="vaporwave"], [data-theme="bark"], [data-theme="mandelbrot"], [data-theme="lavalamp"]) .ngram-search-logo .ng-c3 { color: #fdd663; }
+:is([data-lighting="night"], [data-theme="vaporwave"], [data-theme="bark"], [data-theme="mandelbrot"], [data-theme="lavalamp"]) .ngram-search-logo .ng-c4 { color: #86efac; }
+
+:is([data-lighting="night"], [data-theme="vaporwave"], [data-theme="bark"], [data-theme="mandelbrot"], [data-theme="lavalamp"]) .ngram-search-sub,
+:is([data-lighting="night"], [data-theme="vaporwave"], [data-theme="bark"], [data-theme="mandelbrot"], [data-theme="lavalamp"]) .ngram-search-chips-label,
+:is([data-lighting="night"], [data-theme="vaporwave"], [data-theme="bark"], [data-theme="mandelbrot"], [data-theme="lavalamp"]) .ngram-search-mag,
+:is([data-lighting="night"], [data-theme="vaporwave"], [data-theme="bark"], [data-theme="mandelbrot"], [data-theme="lavalamp"]) .ngram-search-item-icon,
+:is([data-lighting="night"], [data-theme="vaporwave"], [data-theme="bark"], [data-theme="mandelbrot"], [data-theme="lavalamp"]) .ngram-search-item-prefix {
+  color: #cbd5e1;
+}
+
+:is([data-lighting="night"], [data-theme="vaporwave"], [data-theme="bark"], [data-theme="mandelbrot"], [data-theme="lavalamp"]) .ngram-search-safe-pill {
+  background: rgba(22, 101, 52, 0.4);
+  border-color: rgba(134, 239, 172, 0.45);
+  color: #bbf7d0;
+}
+
+:is([data-lighting="night"], [data-theme="vaporwave"], [data-theme="bark"], [data-theme="mandelbrot"], [data-theme="lavalamp"]) .ngram-search-jump,
+:is([data-lighting="night"], [data-theme="vaporwave"], [data-theme="bark"], [data-theme="mandelbrot"], [data-theme="lavalamp"]) .ngram-search-chip,
+:is([data-lighting="night"], [data-theme="vaporwave"], [data-theme="bark"], [data-theme="mandelbrot"], [data-theme="lavalamp"]) .ngram-search-lab-btn {
+  background: #1e293b;
+  border-color: rgba(148, 163, 184, 0.35);
+  color: #bfdbfe;
+}
+
+:is([data-lighting="night"], [data-theme="vaporwave"], [data-theme="bark"], [data-theme="mandelbrot"], [data-theme="lavalamp"]) .ngram-search-input-wrap {
+  background: #0f172a;
+  border-color: rgba(148, 163, 184, 0.38);
+}
+
+:is([data-lighting="night"], [data-theme="vaporwave"], [data-theme="bark"], [data-theme="mandelbrot"], [data-theme="lavalamp"]) .ngram-search-input,
+:is([data-lighting="night"], [data-theme="vaporwave"], [data-theme="bark"], [data-theme="mandelbrot"], [data-theme="lavalamp"]) .ngram-search-item,
+:is([data-lighting="night"], [data-theme="vaporwave"], [data-theme="bark"], [data-theme="mandelbrot"], [data-theme="lavalamp"]) .ngram-search-item-suffix,
+:is([data-lighting="night"], [data-theme="vaporwave"], [data-theme="bark"], [data-theme="mandelbrot"], [data-theme="lavalamp"]) .ngram-search-answer-title {
+  color: #f8fafc;
+}
+
+:is([data-lighting="night"], [data-theme="vaporwave"], [data-theme="bark"], [data-theme="mandelbrot"], [data-theme="lavalamp"]) .ngram-search-input::placeholder,
+:is([data-lighting="night"], [data-theme="vaporwave"], [data-theme="bark"], [data-theme="mandelbrot"], [data-theme="lavalamp"]) .ngram-search-ghost-tail {
+  color: #94a3b8;
+}
+
+:is([data-lighting="night"], [data-theme="vaporwave"], [data-theme="bark"], [data-theme="mandelbrot"], [data-theme="lavalamp"]) .ngram-search-clear {
+  background: #334155;
+  color: #f8fafc;
+}
+
+:is([data-lighting="night"], [data-theme="vaporwave"], [data-theme="bark"], [data-theme="mandelbrot"], [data-theme="lavalamp"]) .ngram-search-list {
+  background: #0f172a;
+  border-color: rgba(148, 163, 184, 0.24);
+}
+
+:is([data-lighting="night"], [data-theme="vaporwave"], [data-theme="bark"], [data-theme="mandelbrot"], [data-theme="lavalamp"]) .ngram-search-item:hover,
+:is([data-lighting="night"], [data-theme="vaporwave"], [data-theme="bark"], [data-theme="mandelbrot"], [data-theme="lavalamp"]) .ngram-search-item.is-active {
+  background: rgba(59, 130, 246, 0.24);
+}
+
+:is([data-lighting="night"], [data-theme="vaporwave"], [data-theme="bark"], [data-theme="mandelbrot"], [data-theme="lavalamp"]) .ngram-search-item-badge,
+:is([data-lighting="night"], [data-theme="vaporwave"], [data-theme="bark"], [data-theme="mandelbrot"], [data-theme="lavalamp"]) .ngram-search-trace-tag,
+:is([data-lighting="night"], [data-theme="vaporwave"], [data-theme="bark"], [data-theme="mandelbrot"], [data-theme="lavalamp"]) .ngram-search-answer-cat {
+  background: rgba(59, 130, 246, 0.24);
+  color: #bfdbfe;
+}
+
+:is([data-lighting="night"], [data-theme="vaporwave"], [data-theme="bark"], [data-theme="mandelbrot"], [data-theme="lavalamp"]) .ngram-search-item-prob,
+:is([data-lighting="night"], [data-theme="vaporwave"], [data-theme="bark"], [data-theme="mandelbrot"], [data-theme="lavalamp"]) .ngram-search-trace-text,
+:is([data-lighting="night"], [data-theme="vaporwave"], [data-theme="bark"], [data-theme="mandelbrot"], [data-theme="lavalamp"]) .ngram-search-answer-copy {
+  color: #e2e8f0;
+}
+
+:is([data-lighting="night"], [data-theme="vaporwave"], [data-theme="bark"], [data-theme="mandelbrot"], [data-theme="lavalamp"]) .ngram-search-result {
+  background: #1e293b;
+  border-color: rgba(148, 163, 184, 0.24);
+  color: #f1f5f9;
+}
+
+:is([data-lighting="night"], [data-theme="vaporwave"], [data-theme="bark"], [data-theme="mandelbrot"], [data-theme="lavalamp"]) .ngram-search-safe-banner {
+  background: rgba(127, 29, 29, 0.45);
+  border-color: rgba(252, 165, 165, 0.45);
+  color: #fecaca;
+}
+
+:is([data-lighting="night"], [data-theme="vaporwave"], [data-theme="bark"], [data-theme="mandelbrot"], [data-theme="lavalamp"]) .ngram-search-safe-starter {
+  background: #1e293b;
+  border-color: rgba(252, 165, 165, 0.45);
+  color: #bfdbfe;
+}
+
+@media (max-width: 640px) {
+  .ngram-search-primary {
+    padding: 0.85rem 0.85rem;
+    border-radius: 18px;
+  }
+
+  .ngram-search-top {
+    padding-right: 0;
+  }
+
+  .ngram-search-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ngram-search-submit {
+    width: 100%;
+    min-height: 44px;
+  }
+
+  .ngram-search-chip,
+  .ngram-search-lab-btn,
+  .ngram-search-safe-starter {
+    min-height: 36px;
+  }
+
+  .ngram-search-item {
+    min-height: 44px;
+    padding: 0.45rem 0.55rem;
+  }
+
+  .ngram-search-item-badge {
+    display: none;
+  }
 }

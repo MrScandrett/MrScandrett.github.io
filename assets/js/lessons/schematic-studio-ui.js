@@ -4,6 +4,7 @@
  * junction-dot toggling, DC/transistor simulation, multimeter probing,
  * ERC/Netlist/BOM inspector tabs, and library preset loading.
  */
+import { bindSheetPinch } from './sheet-pinch.mjs';
 import { mountBench } from './schematic-bench.js';
 import {
   COMPONENT_DEFS,
@@ -202,6 +203,7 @@ function mountStudio() {
     } else if (tool === 'probe') {
       if (root.querySelector('.es-studio-inspector').hidden) root.querySelector('#es-inspector-toggle').click();
       setInspectorTab('bench');
+      root.querySelector('.es-studio-inspector').dispatchEvent(new CustomEvent('workspace:reveal', { bubbles:true }));
       state.selected = null;
       setStatus('Bench · Drag + and − to pins, click a wire or choose terminals in the panel.');
     } else {
@@ -1135,12 +1137,12 @@ function mountStudio() {
   function gridArea() {
     return { x: cx - 5000 / zoom, y: cy - 5000 / zoom, width: 10000 / zoom, height: 10000 / zoom };
   }
-  function setZoom(next, anchor) {
+  function setZoom(next, anchor, destination = anchor) {
     const previous = zoom;
     zoom = Math.max(.001, Math.min(6, next));
     if (anchor) {
-      cx += (anchor.x - cx) * (1 - previous / zoom);
-      cy += (anchor.y - cy) * (1 - previous / zoom);
+      cx = anchor.x - (destination.x - cx) * previous / zoom;
+      cy = anchor.y - (destination.y - cy) * previous / zoom;
     }
     svg.setAttribute('viewBox', [cx - 400 / zoom, cy - 240 / zoom, 800 / zoom, 480 / zoom].join(' '));
     svg.querySelectorAll(':scope > rect').forEach(rect => {
@@ -1545,6 +1547,17 @@ function mountStudio() {
 
   let movingLead = null;
   // Canvas interactions
+  if (window.matchMedia('(pointer: coarse)').matches) {
+    svg.setAttribute('aria-description', 'In Select mode, start on empty grid space and pinch to zoom or move two fingers to pan.');
+    root.querySelector('#es-fit').title = 'Fit drawing. In Select mode, pinch on the empty grid to zoom.';
+  }
+  bindSheetPinch(svg, () => !!pan, (from, to, ratio) => {
+    const matrix = svg.getScreenCTM().inverse();
+    const anchor = new DOMPoint(from.x, from.y).matrixTransform(matrix);
+    const next = new DOMPoint(to.x, to.y).matrixTransform(matrix);
+    setZoom(zoom * ratio, anchor, next);
+  }, endPan);
+
   svg.addEventListener('pointerdown', (evt) => {
     if (evt.button === 1 || (evt.button === 0 && !placement && state.tool === 'select' &&
         !evt.target.closest('[data-comp-id],[data-wire-id]'))) {

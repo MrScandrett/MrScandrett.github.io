@@ -823,7 +823,7 @@ get('#face-toggle').onclick=()=>{
   get('#face-toggle').textContent=showFace?'Hide face':'Show face';
 };
 SimKit.loop(dt=>{
-  const resized=syncSize();
+  const resized=syncSize(!!pointer);
   const distance=Math.max(7.6,8.5/camera.aspect);
   camera.position.set(0,1+distance*.43,distance*.903);
   camera.lookAt(0,1,0);

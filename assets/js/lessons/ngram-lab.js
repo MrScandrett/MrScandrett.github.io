@@ -983,7 +983,13 @@
       return;
     }
 
-    await animateCorpusScan(corpusText, Math.max(1, Number(nEl.value) || 2));
+    if (!options?.skipScan) {
+      await animateCorpusScan(corpusText, Math.max(1, Number(nEl.value) || 2));
+    } else {
+      corpusWrapEl.classList.remove("is-scanning");
+      corpusOverlayEl.innerHTML = "";
+      scanTallyEl.textContent = "Loaded K-12 search query corpus directly into the robot's memory.";
+    }
 
     const tokens = tokenize(corpusText, { lowercase: true });
     if (!tokens.length) {
@@ -1181,6 +1187,20 @@
   renderNeuralComparison();
   printMetrics({
     status: "waiting"
+  });
+
+  window.addEventListener("ngram-search:explore", async (event) => {
+    const detail = event?.detail || {};
+    if (typeof detail.corpus === "string" && detail.corpus.trim()) {
+      corpusEl.value = detail.corpus.trim();
+      state.presetKey = "search";
+      syncPresetButtons();
+    }
+    if (typeof detail.query === "string" && detail.query.trim()) {
+      seedEl.value = detail.query.trim();
+    }
+    await buildModel({ announce: false, skipScan: true });
+    setStatus(`Loaded K-12 search queries with starter "${(seedEl.value || "").trim()}".`);
   });
 
   loadPreset(state.presetKey, { autoBuild: false });

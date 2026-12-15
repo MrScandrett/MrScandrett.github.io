@@ -394,6 +394,35 @@ function TrailEngine(root, cfg) {
         .tr .tr-crew::before { content:'Crew'; color:var(--gold) }
         .tr.tr-retro .tr-book .tr-log { white-space:normal; max-height:3em; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical }
       }
+      @media screen and (pointer:coarse), screen and (max-width:960px) {
+        .tr.tr-retro .tr-modal .tr-btns button,
+        .tr.tr-retro .tr-deck .tr-tools button { min-height:44px; touch-action:manipulation }
+        .tr.tr-retro .tr-modal .tr-btns button { white-space:normal; overflow-wrap:anywhere; line-height:1.35 }
+        .tr.tr-retro .tr-modal .tr-box { box-sizing:border-box; scroll-padding-block:10px }
+        .tr.tr-retro .tr-news-modal .tr-story { text-align:left; column-count:1; column-width:auto }
+        .tr.tr-retro .tr-modal .tr-btns { padding-bottom:env(safe-area-inset-bottom) }
+        .tr.tr-retro .tr-deck .tr-settings select { font-size:16px }
+      }
+      @container (max-width:480px) {
+        .tr.tr-retro .tr-modal .tr-btns { display:grid; grid-template-columns:minmax(0,1fr); gap:7px }
+        .tr.tr-retro .tr-modal .tr-btns button { text-align:left; padding:10px }
+        .tr.tr-retro .tr-deck .tr-actions { grid-template-columns:repeat(auto-fit,minmax(68px,1fr)) }
+      }
+      @media screen and (orientation:landscape) and (max-height:540px) {
+        @container (min-width:600px) {
+          .tr.tr-retro .tr-deck {
+            grid-template-areas:"ribbon ribbon" "view dock" "book tools";
+            grid-template-columns:minmax(0,1fr) minmax(220px,34%);
+          }
+          .tr.tr-retro .tr-deck .tr-ribbon { grid-area:ribbon; padding:4px 8px }
+          .tr.tr-retro .tr-deck .tr-dock { flex-direction:column; justify-content:center; gap:4px; padding:4px }
+          .tr.tr-retro .tr-deck .tr-crew { max-width:100% }
+          .tr.tr-retro .tr-deck .tr-settings { max-width:100%; width:100%; grid-template-columns:1fr 1fr }
+          .tr.tr-retro .tr-deck .tr-settings label:nth-of-type(2) { grid-column:2 }
+          .tr.tr-retro .tr-deck .tr-actions { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); width:100% }
+          .tr.tr-retro .tr-deck .tr-actions button { padding-inline:2px; font-size:12px }
+        }
+      }
     `;
     document.head.appendChild(st);
   }
@@ -1072,6 +1101,7 @@ function TrailEngine(root, cfg) {
   }
   // ---- modal ----
   function modal(title, text, buttons) {
+    var initiatedHere = root.contains(document.activeElement);
     S.modal = true; el.deck.inert = true; draw();
     var m = h('div', 'tr-modal'); m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('aria-label', title);
     var b = h('div', 'tr-box'); b.appendChild(h('h4', null, title));
@@ -1084,7 +1114,12 @@ function TrailEngine(root, cfg) {
     });
     if(audio)b.appendChild(audio.button());
     m.appendChild(b); el.box.appendChild(m);
-    var first = row.querySelector('button:not(:disabled)'); if (first) first.focus();
+    var first = row.querySelector('button:not(:disabled)'); if (first) first.focus({ preventScroll:true });
+    // A long event must open at the story, even when the first choice is far below it.
+    if (root.isConnected && b.scrollIntoView && (S.day > 1 || initiatedHere)) {
+      b.scrollTop = 0;
+      b.scrollIntoView({ block:'nearest', inline:'nearest' });
+    }
     return { box: b, text: p, body: body, row: row, close: function () { if (m.parentNode) m.parentNode.removeChild(m); el.deck.inert = false; S.modal = false; draw(); later(checkNews, 0); } };
   }
 

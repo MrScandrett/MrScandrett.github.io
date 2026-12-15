@@ -70,7 +70,9 @@
     // Limit the backing store, not the CSS size or simulation coordinates.
     // 1080p worth of pixels also accommodates portrait and ultrawide canvases.
     // maxPixels: 0 opts out; dpr:false retains its existing 1:1 behavior.
-    var maxPixels = opts.maxPixels ?? 1920 * 1080;
+    var constrained = global.matchMedia?.('(pointer: coarse)').matches &&
+      (global.navigator?.deviceMemory <= 4 || global.navigator?.hardwareConcurrency <= 4);
+    var maxPixels = opts.maxPixels ?? (constrained ? 1280 * 720 : 1920 * 1080);
     var fixedHeight = opts.height;
     var ctx = canvas.getContext('2d', opts.contextAttributes || undefined);
     var width = 0;

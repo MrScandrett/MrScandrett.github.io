@@ -430,3 +430,32 @@ body.theme-music-lab[data-studio-theme="site"] :is(.lab-route-link, [data-creati
 @media (prefers-reduced-motion: no-preference) {
   #trackStudio[data-studio-theme="site"]:not(.qu-console) :is(.daw-btn, .daw-mini, .daw-tab) { transition: background-color 90ms linear, border-color 90ms linear; }
 }
+
+/* Leave playback and recording in place when expanding the timeline controls. */
+#trackStudio .daw-transport .daw-timeline-toggle { display:none; }
+@media screen and (max-width:720px), screen and (max-height:500px) and (max-width:960px) {
+  #trackStudio:not(.qu-console) .daw-transport {
+    display:grid;
+    grid-template-columns:minmax(0,1fr) auto;
+    gap:4px;
+  }
+  #trackStudio:not(.qu-console) .daw-transport .daw-timeline-toggle {
+    display:inline-flex; align-items:center; justify-content:center;
+    grid-area:3 / 1; justify-self:start; min-height:44px;
+  }
+  .daw-timeline-toggle::after { content:' ＋'; }
+  .daw-timeline-toggle[aria-expanded=true]::after { content:' −'; }
+  #trackStudio:not(.qu-console) .daw-transport:not(.daw-timeline-open) .daw-layout-tools { display:none; }
+  #trackStudio:not(.qu-console) .daw-transport .daw-transport-btns { grid-area:1 / 1; }
+  #trackStudio:not(.qu-console) .daw-transport .daw-master-cluster { grid-area:1 / 2; }
+  #trackStudio:not(.qu-console) .daw-transport .daw-lcd-capsule { grid-area:2 / 1 / 3 / -1; }
+  #trackStudio:not(.qu-console) .daw-transport .daw-history-tools { grid-area:3 / 2; justify-self:end; }
+  #trackStudio:not(.qu-console) .daw-transport .daw-layout-tools { grid-area:4 / 1 / 5 / -1; }
+  #trackStudio:not(.qu-console) .daw-transport > .daw-group {
+    min-width:0; flex-wrap:nowrap; overflow-x:auto; overscroll-behavior-inline:contain;
+  }
+  #trackStudio:not(.qu-console) .daw-transport > .daw-group > * { flex-shrink:0; }
+  #trackStudio:not(.qu-console) .daw-transport .daw-group .daw-btn { min-width:44px; min-height:44px; }
+  #trackStudio:not(.qu-console) .daw-transport :is(input[type=number],select) { font-size:16px; min-height:44px; }
+}
+#trackStudio:is([data-view="channels"],[data-view="instrument"]) .daw-transport .daw-timeline-toggle { display:none; }

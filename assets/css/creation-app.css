@@ -105,3 +105,122 @@ html.creation-app-locked .site-header { visibility: hidden; }
 .show-binder [data-script-inbox] q { display:block; font:italic .95rem/1.4 Georgia,serif; margin:.2rem 0; }
 .show-binder [data-script-inbox] li.is-added { opacity:.7; }
 .show-binder [data-script-inbox] a { color:#175783; text-decoration:underline; margin-left:.4rem; }
+
+/* Compact workspaces keep the canvas mounted. Grid placement switches between
+   a bottom drawer and a side inspector without moving the controls. */
+.creation-dock { display: none; }
+@media screen {
+  [data-creation-app] [data-touch-active] {
+    display: grid !important;
+    grid-template-columns: minmax(0,1fr) !important;
+    grid-template-rows: auto auto auto !important;
+    gap: .35rem;
+    height: auto !important;
+    min-width: 0;
+    align-items: start;
+  }
+  [data-creation-app] [data-touch-active] > [data-touch-stage] {
+    grid-area: 1 / 1 !important;
+    min-width: 0;
+  }
+  [data-creation-app] [data-touch-active] > [data-touch-panel] {
+    grid-area: 3 / 1 !important;
+    box-sizing: border-box;
+    min-width: 0;
+    max-width: 100%;
+    max-height: clamp(200px, 42dvh, 480px);
+    overflow: auto;
+    scroll-padding-block: .75rem;
+    overscroll-behavior: contain;
+  }
+  [data-touch-active] > :is([data-touch-folded], .es-split, .pm-divider),
+  [data-touch-active] .creation-dock button[hidden] { display: none !important; }
+  [data-creation-app] [data-touch-active][data-touch-split] {
+    grid-template-columns: minmax(0,1fr) clamp(270px,34%,380px) !important;
+    grid-template-rows: auto 1fr !important;
+  }
+  [data-creation-app] [data-touch-split][data-touch-active] > [data-touch-stage] {
+    grid-area: 1 / 1 / 3 / 2 !important;
+  }
+  [data-creation-app] [data-touch-split][data-touch-active] > [data-touch-panel] {
+    grid-area: 2 / 2 !important;
+    max-height: clamp(240px, 52dvh, 590px);
+  }
+  [data-touch-active] > .creation-dock:not([hidden]) {
+    grid-area: 2 / 1;
+    display: flex;
+    gap: 4px;
+    padding: 3px;
+    border-radius: 12px;
+    background: var(--surface-2, #e6ecf1);
+    color: var(--text-strong, #182639);
+    min-width: 0;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+  }
+  [data-touch-active][data-touch-split] > .creation-dock { grid-area: 1 / 2; }
+  [data-creation-app] [data-touch-active] > .creation-dock button {
+    flex: 1 0 auto;
+    min-height: 44px;
+    min-width: 44px;
+    padding: .35rem .65rem;
+    border: 0;
+    border-radius: 9px;
+    background: transparent;
+    color: inherit;
+    font: 600 .875rem/1.25 system-ui,sans-serif;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  [data-touch-active] .creation-dock button::after { content: ' ＋'; }
+  [data-creation-app] [data-touch-active] > .creation-dock button[aria-expanded=true] {
+    background: #1759a5;
+    color: white;
+  }
+  [data-touch-active] .creation-dock button[aria-expanded=true]::after { content: ' −'; }
+  [data-touch-active] .creation-dock button:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; }
+  #es-studio [data-touch-active] .es-studio-canvas-wrap { flex: none; height: clamp(230px, 46dvh, 560px); }
+  #es-studio [data-touch-active] .es-studio-palette {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(auto-fit,minmax(78px,1fr));
+    max-height: min(40dvh, 360px);
+  }
+  #es-studio [data-touch-active] .es-find { grid-column: 1 / -1; }
+  #es-studio [data-touch-active]:has(.es-studio-palette:not([hidden])) #es-parts-toggle,
+  #es-studio [data-touch-active]:has(.es-studio-inspector:not([hidden])) #es-inspector-toggle { display: none; }
+  #mapper [data-touch-active] > .creation-dock button {
+    flex: 1 1 0;
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    height: auto;
+  }
+  #mapper [data-touch-active] .pm-views { height: clamp(240px, 50dvh, 620px); }
+  #mapper [data-touch-active] .pm-panel { height: clamp(260px, 48dvh, 540px); overflow: hidden; }
+}
+@media screen and (max-width:1120px), screen and (pointer:coarse) {
+  [data-creation-app] :is(.te-wb-tabs, .d3w-toolbar, .es-studio-toolbar):not([hidden]) {
+    display: flex;
+    min-width: 0;
+    max-width: 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    scroll-padding-inline: .5rem;
+  }
+  [data-creation-app] :is(.te-wb-tabs, .d3w-toolbar, .es-studio-toolbar) > * { flex-shrink: 0; }
+  [data-creation-app] :is(.te-wb-tabs, .d3w-toolbar, [data-touch-panel]) :is(button,select) {
+    min-height: 44px;
+  }
+  [data-creation-app] > .creation-app-toolbar { max-width: 100%; box-sizing: border-box; flex-wrap: wrap; }
+}
+
+[data-creation-app].creation-app-expanded {
+  top: var(--workspace-top, 0px) !important;
+  bottom: auto !important;
+  height: var(--workspace-height, 100dvh);
+  scroll-padding-bottom: max(1rem, env(safe-area-inset-bottom));
+}
+@media screen and (max-width: 799px) {
+  [data-touch-active] > .creation-dock button { touch-action: pan-x pinch-zoom; }
+}

@@ -129,6 +129,7 @@ async function mount(host){
  ${fitted?`<details class="d3w-transfer"><summary>Practice guide and design check</summary><p>${escape(def.challenge)} ${pattern?'Use a Y-up OBJ to bring in your own source shape.':''}</p>${support}${guideMarkup}${explain}</details>`:''}
  ${def.limit?'<p class="d3w-limit">'+escape(def.limit)+'</p>':''}
  <details class="d3w-transfer"><summary>Use this technique in your chosen software</summary><p>This workshop teaches the idea. Tool Rosetta shows supported app equivalents; an empty or unavailable operation is not a promise that every app supports it.</p><div data-rosetta="${def.rosetta}"></div><label for="${id}-app">My software (any app)</label><input id="${id}-app" data-app placeholder="e.g. FreeCAD, Nomad, Blender, Maya…"><ol><li>Find the equivalent operation, or identify that your app cannot perform it.</li><li>Recreate or import your design. Check scale, axes and materials; OBJ is a static mesh, not a parametric CAD or animation file.</li><li>Save the native editable file and test its export. Record the app, technique and any limitations in your explanation.</li></ol><a href="${new URL('lessons/computer-science/graphics-and-games/tool-rosetta.html',ROOT)}">Open the full Tool Rosetta reference</a></details>`;
+ host.dispatchEvent(new CustomEvent('workspace:ready', { bubbles: true }));
  window.ToolRosetta?.init();
  host.closest("main")?.querySelector(".d3-original-reference")?.addEventListener("toggle",()=>window.dispatchEvent(new Event("resize")));
  if (host.closest('.blender-studio')) addBlenderToolIcons(host);
@@ -202,6 +203,7 @@ async function mount(host){
    controls.mouseButtons={LEFT:three.THREE.MOUSE.ROTATE,MIDDLE:three.THREE.MOUSE.DOLLY,RIGHT:three.THREE.MOUSE.PAN};
    if(hint)hint.textContent='Left-drag: Orbit · Right-drag: Pan · Scroll: Zoom';
   }
+  if(hint && sceneKit.touch)hint.textContent='Drag to orbit · Pinch to zoom · Slide two fingers to pan'+(mode==='sculpt'?' · Turn Brush off to move the camera':'');
  }
  function refresh(){updateFields();
  if(mode==='sculpt'){
@@ -455,10 +457,11 @@ async function mount(host){
  let down=false,activePointer=null;
  canvas.addEventListener('pointerdown',e=>{if(e.button!==0||!pointerStroke||activePointer!==null)return;down=true;activePointer=e.pointerId;gestureStarted=false;lastStroke=0;canvas.setPointerCapture(e.pointerId);pointerSculpt(e,true);});
  canvas.addEventListener('pointermove',e=>{if(activePointer===null||e.pointerId===activePointer)pointerSculpt(e,down);});
- function endStroke(e){if(e.pointerId!==activePointer)return;down=false;activePointer=null;gestureStarted=false;lastStroke=0;}
+ function endStroke(e){if(e.pointerId!==activePointer)return;down=false;activePointer=null;dirty=true;gestureStarted=false;lastStroke=0;}
  canvas.addEventListener('pointerup',endStroke);canvas.addEventListener('pointercancel',endStroke);canvas.addEventListener('lostpointercapture',endStroke);
  canvas.addEventListener('pointerleave',()=>{if(brushRing){brushRing.visible=false;dirty=true;}if(mirrorRing){mirrorRing.visible=false;dirty=true;}});
- function render(){if(!sceneKit)return;sceneKit.syncSize();
+ let cameraMoving = false;
+ function render(){if(!sceneKit)return;sceneKit.syncSize(cameraMoving || down);
  if(group && characterEra!=='studio' && inspection==='shaded')renderCharacterEra(sceneKit,group,characterEra);
  else sceneKit.renderer.render(sceneKit.scene,sceneKit.camera);
  dirty=false;}
@@ -476,7 +479,7 @@ async function mount(host){
   sceneKit.world.intensity=.65;sceneKit.light.color.set('#fff0de');
   sceneKit.renderer.shadowMap.enabled=true;sceneKit.renderer.shadowMap.type=THREE.PCFSoftShadowMap;
   sceneKit.light.castShadow=true;
-  const shadowSize=document.documentElement.hasAttribute('data-classroom-board')?1024:2048;
+  const shadowSize=sceneKit.touch||document.documentElement.hasAttribute('data-classroom-board')?1024:2048;
   sceneKit.light.shadow.mapSize.set(shadowSize,shadowSize);
   Object.assign(sceneKit.light.shadow.camera,{left:-6,right:6,top:9,bottom:-4,near:.1,far:35});sceneKit.light.shadow.normalBias=.025;sceneKit.light.shadow.bias=-.00015;sceneKit.light.shadow.radius=4;
   const rim=new THREE.DirectionalLight(0x9ccbea,2.5);rim.position.set(-4,6,-5);sceneKit.scene.add(rim);
@@ -487,6 +490,20 @@ async function mount(host){
 
  const grid=new THREE.GridHelper(['print','clearance'].includes(mode)?120:20,20,0x71808e,0x4d5a66);sceneKit.scene.add(grid);if(['materials','character'].includes(mode))grid.visible=false;
  controls=new OrbitControls(sceneKit.camera,canvas);controls.enableDamping=false;
+ if(sceneKit.touch){
+  let startDistance;
+  controls.addEventListener('start',()=>{
+   cameraMoving=true;
+   startDistance=controls.getDistance();
+  });
+  controls.addEventListener('end',()=>{
+   cameraMoving=false;
+   dirty=true;
+   if(!state.zoomed && Math.abs(controls.getDistance()-startDistance)>startDistance*.01){
+    state.zoomed=true;persist();updateMissions();
+   }
+  });
+ }
  controls.addEventListener('change',()=>{dirty=true;if(!state.orbited){state.orbited=true;persist();updateMissions();}});
  canvas.addEventListener('wheel',()=>{state.zoomed=true;updateMissions();},{passive:true});
  canvas.addEventListener('pointerdown',e=>{if(controls&&three){if(state.scheme==='blender')controls.mouseButtons.MIDDLE=e.shiftKey?three.THREE.MOUSE.PAN:three.THREE.MOUSE.ROTATE;else if(state.scheme==='fusion')controls.mouseButtons.MIDDLE=e.shiftKey?three.THREE.MOUSE.ROTATE:three.THREE.MOUSE.PAN;}});

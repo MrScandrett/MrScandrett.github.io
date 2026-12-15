@@ -13,7 +13,7 @@
 
   function ensureClassroomRangeSkin() {
     if (window.ClassroomOSRangeSkin) {
-      window.ClassroomOSRangeSkin();
+      if (!window.__classroomosRangeObserver) window.ClassroomOSRangeSkin();
       return;
     }
 
@@ -118,11 +118,11 @@
       return slider.getAttribute("orient") === "vertical" || writingMode.indexOf("vertical") === 0;
     }
 
-    function syncSlider(slider) {
+    function syncSlider(slider, vertical) {
       if (!slider || slider.dataset.rangeSkin === "native") return;
 
       slider.classList.remove(LEGACY_RANGE_CLASS);
-      if (isVerticalRange(slider)) {
+      if (vertical ?? isVerticalRange(slider)) {
         slider.classList.remove(RANGE_CLASS);
         slider.style.removeProperty("--base");
         slider.style.removeProperty("--light");
@@ -144,6 +144,15 @@
       var accent = getInlineAccent(slider);
       if (accent) slider.style.setProperty("--cos-range-accent", accent);
 
+      updateProgress(slider);
+      if (!slider.dataset.cosRangeBound) {
+        slider.dataset.cosRangeBound = "true";
+        slider.addEventListener("input", function () { if (slider.classList.contains(RANGE_CLASS)) updateProgress(slider); });
+        slider.addEventListener("change", function () { if (slider.classList.contains(RANGE_CLASS)) updateProgress(slider); });
+      }
+    }
+
+    function updateProgress(slider) {
       var min = parseFloat(slider.min);
       var max = parseFloat(slider.max);
       var value = parseFloat(slider.value);
@@ -154,20 +163,18 @@
       var percent = max === min ? 0 : ((value - min) / (max - min)) * 100;
       percent = Math.max(0, Math.min(100, percent));
       slider.style.setProperty("--cos-range-progress", percent.toFixed(3) + "%");
+    }
 
-      if (!slider.dataset.cosRangeBound) {
-        slider.dataset.cosRangeBound = "true";
-        slider.addEventListener("input", function () { syncSlider(slider); });
-        slider.addEventListener("change", function () { syncSlider(slider); });
-      }
+    // Read writing modes before changing any styles. One mutation batch can
+    // contain the same slider many times when a mixer or inspector is rebuilt.
+    function syncRanges(sliders) {
+      var list = Array.from(sliders);
+      var vertical = list.map(isVerticalRange);
+      list.forEach(function (slider, i) { syncSlider(slider, vertical[i]); });
     }
 
     function applyToRoot(root) {
-      if (!root || !root.querySelectorAll) return;
-      root.querySelectorAll(RANGE_SELECTOR).forEach(syncSlider);
-      if (root.matches && root.matches(RANGE_SELECTOR)) {
-        syncSlider(root);
-      }
+      syncRanges(root.querySelectorAll(RANGE_SELECTOR));
     }
 
     window.ClassroomOSRangeSkin = function () {
@@ -180,14 +187,19 @@
 
     if (!window.__classroomosRangeObserver) {
       window.__classroomosRangeObserver = new MutationObserver(function (mutations) {
+        var sliders = new Set();
         mutations.forEach(function (mutation) {
-          mutation.addedNodes.forEach(function (node) {
-            if (node && node.nodeType === 1) applyToRoot(node);
-          });
-          if (mutation.type === "attributes" && mutation.target && mutation.target.matches && mutation.target.matches(RANGE_SELECTOR)) {
-            syncSlider(mutation.target);
+          if (mutation.type === 'attributes') {
+            if (mutation.target.isConnected && mutation.target.matches(RANGE_SELECTOR)) sliders.add(mutation.target);
+            return;
           }
+          mutation.addedNodes.forEach(function (node) {
+            if (node.nodeType !== 1 || !node.isConnected) return;
+            if (node.matches(RANGE_SELECTOR)) sliders.add(node);
+            if (node.childElementCount) node.querySelectorAll(RANGE_SELECTOR).forEach(function (input) { sliders.add(input); });
+          });
         });
+        if (sliders.size) syncRanges(sliders);
       });
 
       window.__classroomosRangeObserver.observe(document.documentElement, {
@@ -198,9 +210,7 @@
       });
     }
 
-    window.addEventListener("classroomos:lightingchange", function () {
-      applyToRoot(document);
-    });
+    // Lighting is handled by the theme selectors in the injected stylesheet.
   }
 
   ensureClassroomRangeSkin();
@@ -1600,7 +1610,43 @@
   placeShortcuts();
   narrowHeader.addEventListener("change", placeShortcuts);
 
+  // Rebuild on demand so late-loaded headings and hidden lesson tabs stay in sync.
+  var lessonPage = /(?:^|\/)lessons\//.test(location.pathname);
+  if (lessonPage) document.body.classList.add("cos-lesson");
+
+  function updateSectionJump() {
+    var old = nav.querySelector(".cos-section-jump");
+    if (old) old.remove();
+    if (!lessonPage || window.innerWidth > 1280) return;
+    var headings = Array.from(document.querySelectorAll("main h2, .ll-sim h2")).filter(function (h) {
+      return h.textContent.trim() && !h.closest(
+        "[data-creation-app], .ll-panel, dialog, [role=dialog], [aria-hidden=true], [hidden], [inert], [contenteditable]"
+      ) && h.getClientRects().length && getComputedStyle(h).visibility === "visible";
+    });
+    if (headings.length < 2) return;
+    var jump = document.createElement("select");
+    jump.className = "cos-section-jump";
+    jump.setAttribute("aria-label", "Jump to lesson section");
+    jump.add(new Option("In this lesson", ""));
+    headings.forEach(function (h, index) {
+      jump.add(new Option((index + 1) + ". " + h.textContent.trim().replace(/\s+/g, " "), String(index)));
+    });
+    jump.addEventListener("change", function () {
+      if (!jump.value) return;
+      var target = headings[Number(jump.value)];
+      closeNav();
+      if (!target.hasAttribute("tabindex")) {
+        target.tabIndex = -1;
+        target.addEventListener("blur", function () { target.removeAttribute("tabindex"); }, { once: true });
+      }
+      target.focus({ preventScroll: true });
+      target.scrollIntoView({ block: "start", behavior: "instant" });
+    });
+    nav.prepend(jump);
+  }
+
   function openNav() {
+    updateSectionJump();
     nav.classList.add("is-open");
     btn.setAttribute("aria-expanded", "true");
     btn.setAttribute("aria-label", "Close navigation");
@@ -2073,13 +2119,14 @@
   }
   function check() {
     var tables = document.querySelectorAll("main table, .ll-sim table");
-    for (var i = 0; i < tables.length; i++) {
-      var t = tables[i];
-      t.classList.remove("cos-table-scroll");
-      var box = t.parentElement;
-      if (!box || !t.offsetWidth || t.closest("svg, [data-score], .tl") || scrolls(t)) continue;
-      if (t.offsetWidth > box.clientWidth + 2) t.classList.add("cos-table-scroll");
-    }
+    // Restore natural widths together, measure once, then apply scrolling.
+    tables.forEach(function (table) { table.classList.remove("cos-table-scroll"); });
+    var wide = Array.from(tables).filter(function (table) {
+      var box = table.parentElement;
+      return box && table.offsetWidth > box.clientWidth + 2 &&
+        !table.closest("svg, [data-score], .tl") && !scrolls(table);
+    });
+    wide.forEach(function (table) { table.classList.add("cos-table-scroll"); });
   }
   var timer = 0;
   function later() { window.clearTimeout(timer); timer = window.setTimeout(check, 250); }

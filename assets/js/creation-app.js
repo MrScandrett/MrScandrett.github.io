@@ -14,8 +14,25 @@
     if (scrollPosition) window.scrollTo(...scrollPosition);
     returnFocus = scrollPosition = null;
   }
+  let resizeFrame;
   function resize() {
-    requestAnimationFrame(() => {
+    if (resizeFrame) return;
+    resizeFrame = requestAnimationFrame(() => {
+      resizeFrame = null;
+      const viewport = window.visualViewport;
+      if (expanded && viewport) {
+        // Leave browser magnification alone. Follow the keyboard at normal scale.
+        if (Math.abs(viewport.scale - 1) < .01) {
+          expanded.style.setProperty('--workspace-height', viewport.height + 'px');
+          expanded.style.setProperty('--workspace-top', viewport.offsetTop + 'px');
+        }
+        const field = document.activeElement;
+        if (expanded.contains(field) && field.matches('input,textarea,[contenteditable=true]')) {
+          const rect = field.getBoundingClientRect();
+          if (rect.bottom > viewport.offsetTop + viewport.height || rect.top < viewport.offsetTop + 48)
+            field.scrollIntoView({block:'nearest', inline:'nearest'});
+        }
+      }
       window.dispatchEvent(new Event('resize'));
       document.dispatchEvent(new CustomEvent('creation-app-resize'));
     });
@@ -35,6 +52,8 @@
     if (app.hidePopover && app.matches(':popover-open')) app.hidePopover();
     app.removeAttribute('popover');
     app.classList.remove('creation-app-expanded');
+    app.style.removeProperty('--workspace-height');
+    app.style.removeProperty('--workspace-top');
     expanded = null;
     document.documentElement.classList.remove('creation-app-locked');
     sync();
@@ -76,6 +95,119 @@
     document.fonts?.ready.then(schedule);
     app.addEventListener('click', schedule);
     schedule();
+  }
+  // Keep the editor DOM in place. Native hidden flags still belong to each tool.
+  const layouts = [
+    ['.d3w-layout', '.d3w-stage', [['.d3w-controls', 'Design']]],
+    ['.clay-grid', '.clay-view', [['.clay-controls', 'Clay tools']]],
+    ['.plot-workspace', '.drawing-panel', [['.item-panel', 'Items']]],
+    ['.workbench[data-creation-primary]', 'iframe', [['.source', 'Starter files']]],
+    ['.es-studio-grid', '.es-studio-stage-col', [['.es-studio-palette', 'Parts'], ['.es-studio-inspector', 'Inspector']]],
+    ['.pm-main', '.pm-views', [['.pm-left', 'Left'], ['.pm-right', 'Right']]]
+  ];
+  const compact = matchMedia('screen and (max-width: 1120px), screen and (pointer: coarse) and (max-width: 1366px)');
+  const split = matchMedia('(min-width: 800px)');
+  let panelId = 0;
+
+  function mountDocks(app) {
+    for (const [selector, stageSelector, groups] of layouts) {
+      for (const grid of app.querySelectorAll(selector)) {
+        if (grid.hasAttribute('data-touch-layout')) continue;
+        const stage = grid.querySelector(':scope > ' + stageSelector);
+        const panels = groups.map(([child]) => grid.querySelector(':scope > ' + child));
+        if (!stage || panels.some(panel => !panel)) continue;
+        const dock = document.createElement('div');
+        dock.className = 'creation-dock';
+        dock.setAttribute('role', 'group');
+        dock.setAttribute('aria-label', 'Workspace panels');
+        let current = null;
+        let chosen = false;
+        const buttons = panels.map((panel, i) => {
+          panel.id ||= 'creation-panel-' + ++panelId;
+          panel.dataset.touchPanel = '';
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.textContent = groups[i][1];
+          button.addEventListener('click', () => {
+            chosen = true;
+            current = current === panel ? null : panel;
+            render();
+            resize();
+          });
+          dock.append(button);
+          return button;
+        });
+        function render() {
+          const enabled = compact.matches && !app.matches('[data-present="on"]');
+          const available = panels.filter(panel => !panel.hidden);
+          if (current?.hidden) current = null;
+          const focused = available.find(panel => panel.contains(document.activeElement));
+          if (!chosen) current = focused || (split.matches ? available[0] : null);
+          grid.toggleAttribute('data-touch-active', enabled && !!available.length);
+          grid.toggleAttribute('data-touch-split', split.matches && !!current);
+          dock.hidden = !enabled || !available.length;
+          panels.forEach((panel, i) => {
+            const button = buttons[i];
+            button.hidden = panel.hidden;
+            button.setAttribute('aria-controls', panel.id);
+            button.setAttribute('aria-expanded', String(current === panel));
+            panel.toggleAttribute('data-touch-folded', current !== panel);
+            // Projection tabs can move between docks while the show is running.
+            const tabs = Array.from(panel.querySelectorAll('[data-rtab]'), el => el.dataset.rtab);
+            if (tabs.length) button.textContent = tabs.map(name => name[0].toUpperCase() + name.slice(1)).join(' / ');
+            else button.textContent = groups[i][1];
+          });
+        }
+        // A vertical swipe on a dock button opens or closes its drawer.
+        // Horizontal motion stays native for scrolling through tools.
+        let swipe;
+        dock.addEventListener('touchstart', event => {
+          const button = event.target.closest('button');
+          swipe = button && event.touches.length === 1 && !split.matches
+            ? { button, point: event.touches[0] } : null;
+        }, { passive: true });
+        dock.addEventListener('touchcancel', () => { swipe = null; });
+        dock.addEventListener('touchend', event => {
+          if (!swipe) return;
+          const { button, point } = swipe;
+          swipe = null;
+          const end = event.changedTouches[0];
+          const dy = end.clientY - point.clientY;
+          if (Math.abs(dy) < 32 || Math.abs(dy) < 1.5 * Math.abs(end.clientX - point.clientX)) return;
+          event.preventDefault();
+          if ((dy < 0) !== (button.getAttribute('aria-expanded') === 'true')) button.click();
+        }, { passive: false });
+        grid.dataset.touchLayout = '';
+        stage.dataset.touchStage = '';
+        panels[0].before(dock);
+        grid.addEventListener('workspace:reveal', event => {
+          const panel = panels.find(node => node.contains(event.target));
+          if (!panel || !compact.matches || current === panel) return;
+          chosen = true;
+          current = panel;
+          render();
+          resize();
+        });
+        grid.addEventListener('keydown', event => {
+          if (event.key !== 'Escape' || event.defaultPrevented || !current ||
+              !grid.hasAttribute('data-touch-active') || event.target.closest('dialog,select,[role="combobox"]')) return;
+          event.preventDefault();
+          const button = buttons[panels.indexOf(current)];
+          button.click();
+          button.focus();
+        });
+        const observer = new MutationObserver(render);
+        observer.observe(app, { attributes: true, attributeFilter: ['data-present'] });
+        for (const panel of panels) {
+          observer.observe(panel, { attributes: true, attributeFilter: ['hidden', 'id'] });
+          const tabs = panel.querySelector('.pm-rtabs');
+          if (tabs) observer.observe(tabs, { childList: true });
+        }
+        compact.addEventListener('change', render);
+        split.addEventListener('change', render);
+        render();
+      }
+    }
   }
   document.querySelectorAll('[data-creation-app]').forEach((app, i) => {
     if (!app.id) app.id = `creation-workspace-${i + 1}`;
@@ -128,13 +260,23 @@
     bar.append(button);
     app.prepend(bar);
     protectControls(app, bar);
+    mountDocks(app);
+    app.addEventListener('workspace:ready', () => mountDocks(app));
   });
   document.addEventListener('fullscreenchange', () => {
     if (!document.fullscreenElement && !expanded) restoreFocus();
     sync();
   });
   window.visualViewport?.addEventListener('resize', resize);
-  window.addEventListener('orientationchange', resize);
+  window.visualViewport?.addEventListener('scroll', () => { if (expanded) resize(); });
+  let rotationTimer;
+  function rotate() {
+    resize();
+    clearTimeout(rotationTimer);
+    rotationTimer = setTimeout(resize, 300);
+  }
+  window.addEventListener('orientationchange', rotate);
+  window.screen.orientation?.addEventListener('change', rotate);
   document.addEventListener('keydown', event => {
     if (event.defaultPrevented) return;
     if (event.key === 'Escape' && expanded) { event.preventDefault(); exitExpanded(); return; }

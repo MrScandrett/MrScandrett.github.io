@@ -1,3 +1,4 @@
+import { bindPageTurns } from "./page-turn.mjs";
 import {
   EPS, parseStaff, prepare, barIndexOf, barNumber, analyse, playList, floorIndex,
   writtenBeat, perfBeat,
@@ -874,6 +875,7 @@ import { el, installPianoRoll, currentPerformanceBeat } from "./piano-roll.mjs";
     pager.append(pagePrev, pageOut, pageNext);
     pagePrev.addEventListener('click', function () { showSheet(currentSheet() - 1, true); });
     pageNext.addEventListener('click', function () { showSheet(currentSheet() + 1, true); });
+    if (practiceId) bindPageTurns(paper, pager, pagePrev, pageNext);
     function updatePager() {
       var on = paged() && !roll?.open && layout && layout.pages;
       pager.hidden = !on;

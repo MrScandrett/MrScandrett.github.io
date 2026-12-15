@@ -102,6 +102,7 @@ export function installWorkspace(root, fit, status) {
     state.hidden = state.hidden.filter(n => n !== i);
     render();
     persist();
+    buttons[p].dispatchEvent(new CustomEvent('workspace:reveal', { bubbles: true }));
     if (focus) buttons[p].focus();
   }
   function move(p, i) {

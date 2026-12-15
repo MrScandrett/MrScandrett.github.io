@@ -13,10 +13,12 @@ export function createScene(canvas, opts) {
   const near = opts.near ?? 0.1;
   const far = opts.far ?? 100;
   const boardMode = document.documentElement.hasAttribute('data-classroom-board');
-  const maxDpr = opts.maxDpr ?? (boardMode ? 1 : 2);
+  const touch = window.matchMedia?.('(pointer: coarse)').matches ?? false;
+  const constrained = touch && (window.navigator?.deviceMemory <= 4 || window.navigator?.hardwareConcurrency <= 4);
+  const maxDpr = opts.maxDpr ?? (boardMode ? 1 : constrained ? 1.5 : 2);
   // Automatic backing-store budget; CSS layout and camera coordinates stay intact.
   // Pass maxPixels: 0 for workspaces that explicitly need full resolution.
-  const maxPixels = opts.maxPixels ?? (boardMode ? 1280 * 720 : 1920 * 1080);
+  const maxPixels = opts.maxPixels ?? (boardMode || constrained ? 1280 * 720 : 1920 * 1080);
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: opts.antialias ?? !boardMode, alpha: opts.alpha === true, logarithmicDepthBuffer: opts.logarithmicDepthBuffer === true, preserveDrawingBuffer: opts.preserveDrawingBuffer === true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
@@ -28,12 +30,16 @@ export function createScene(canvas, opts) {
   let layoutWidth = 0;
   let layoutHeight = 0;
 
-  function syncSize() {
+  function syncSize(interacting = false) {
     const width = canvas.clientWidth;
     const height = canvas.clientHeight;
     if (width === 0 || height === 0) return false;
     let targetRatio = Math.min(window.devicePixelRatio || 1, maxDpr);
     if (maxPixels > 0) targetRatio = Math.min(targetRatio, Math.sqrt(maxPixels / (width * height)));
+    // Only callers with an explicit gesture lifecycle opt into a lower preview resolution.
+    if (interacting === true && touch && maxPixels > 0) {
+      targetRatio = Math.min(targetRatio, 1.25, Math.sqrt(786432 / (width * height)));
+    }
     const ratioChanged = renderer.getPixelRatio() !== targetRatio;
     if (ratioChanged) renderer.setPixelRatio(targetRatio);
     const layoutChanged = width !== layoutWidth || height !== layoutHeight;
@@ -53,5 +59,5 @@ export function createScene(canvas, opts) {
     renderer.dispose();
   }
 
-  return { renderer, scene, camera, syncSize, dispose };
+  return { renderer, scene, camera, syncSize, dispose, touch, constrained };
 }

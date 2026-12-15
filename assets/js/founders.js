@@ -350,7 +350,8 @@
     const labels=['Production','Market','Accounts'];
     show(`<div class="v-head"><small>${story.name} · ${round[0]}</small>
       <div class="stats">${cash}/100 credits　 ${trust}/3 trust　 Capacity ${capacity}</div></div>
-      <div class="desk"><div class="v-left">
+      <div class="desk"><div class="v-left" tabindex="-1">
+      <button type="button" data-jump="orders">Go to decisions ↓</button>
       <div class="v-tools"><b data-clock></b>
       ${[0,1,2,4].map(s=>`<button data-speed="${s}">${s?s+'×':'Pause'}</button>`).join('')}
       <button data-camera="out" aria-label="Zoom out">−</button><button data-camera="reset" aria-label="Reset view"></button><button data-camera="in" aria-label="Zoom in">+</button></div>
@@ -360,7 +361,7 @@
       <div class="v-flow"></div>
       <div class="v-tabs">${labels.map((l,k)=>`<button data-panel="${k}">${k+1} · ${l}</button>`).join('')}</div>
       <div class="v-note" role="status"></div></div>
-      <div class="v-orders"><small>${story.rounds.map(r=>r===round?'['+r[0]+']':r[0]).join(' → ')}</small>
+      <div class="v-orders" tabindex="-1"><button type="button" data-jump="left">↑ Company view</button><small>${story.rounds.map(r=>r===round?'['+r[0]+']':r[0]).join(' → ')}</small>
       <h2>${round[1]}</h2>${choice===null?'<div class="v-switch"><button data-page="0" aria-pressed="true">Launch</button><button data-page="1">Design</button><button data-page="2">Research</button><button data-page="3">News</button></div>':''}
       <div class="v-plan"><p>${aside}</p>${body}</div><div class="v-lab" hidden></div></div></div>
       <footer><button data-menu>Change company</button><a href="${story.link}">${story.person}’s story</a>
@@ -445,6 +446,12 @@
     const b=e.target.closest('button');
     if(!b) return;
     const d=b.dataset;
+    if ('jump' in d) {
+      const section = get(d.jump === 'orders' ? '.v-orders' : '.v-left');
+      section.focus({preventScroll:true});
+      section.scrollIntoView({block:'start'});
+      return;
+    }
     if('offer' in d) {
       accepted=d.offer==='1' && cash>=20;
       root.querySelectorAll('[data-offer]').forEach(el=>el.setAttribute('aria-pressed',el===b));

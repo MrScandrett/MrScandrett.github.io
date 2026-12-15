@@ -3706,3 +3706,62 @@ summary:focus-visible,
 @media (pointer: coarse) {
   .site-nav a { min-height: 44px; }
 }
+
+/* Lesson reading layout. Keep editor surfaces and game HUDs at their own scale. */
+.cos-section-jump { display: none; }
+@media screen and (max-width: 1280px) {
+  .site-nav.is-open .cos-section-jump {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    padding: .5rem .75rem;
+    margin-bottom: .5rem;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--surface-1);
+    color: var(--text-strong);
+    font: inherit;
+    font-size: 1rem;
+  }
+  .cos-lesson .site-nav.is-open {
+    max-height: calc(100dvh - 5rem - env(safe-area-inset-bottom));
+    scroll-padding-block: .75rem;
+  }
+  /* Override the compact header's injected 2.25rem minimums. */
+  .cos-lesson .site-header .nav-wrap :is(.nav-toggle, .nav-search-btn, .nav-settings-toggle) {
+    min-height: 44px !important;
+    min-width: 44px !important;
+  }
+}
+@media screen and (max-width: 1024px), screen and (pointer: coarse) {
+  .cos-lesson :where(main, .ll-sim) :where(article, section, figure, .section-head) {
+    min-inline-size: 0;
+  }
+  .cos-lesson :where(main, .ll-sim) :where(h1,h2,h3,p,figcaption,li,summary):not(:where([data-creation-app] *)) {
+    overflow-wrap: anywhere;
+  }
+  .cos-lesson :where(main, .ll-sim) :where(h1,h2,h3) {
+    text-wrap: balance;
+    scroll-margin-block-start: 4.5rem;
+  }
+  .cos-lesson :where(article, .section-head, .lesson-intro, .lesson-content, .ll-pane, main > section)
+    > :is(p,figcaption):not(:where([data-creation-app] *, [role="toolbar"] *, .eyebrow, .kicker)) {
+    font-size: 1rem;
+    line-height: 1.6;
+    text-wrap: pretty;
+  }
+  .cos-lesson :where(main, .ll-sim) pre:not(:where([data-creation-app] *, [contenteditable], .CodeMirror *, .monaco-editor *)) {
+    box-sizing: border-box;
+    min-width: 0;
+    max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+  }
+  .cos-lesson :where(article, .ll-pane, main > section) details > summary {
+    box-sizing: border-box;
+    min-height: 44px;
+    padding-block: .65rem;
+    cursor: pointer;
+  }
+}

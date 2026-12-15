@@ -412,7 +412,10 @@ function openYard() {
     readout.innerHTML = `<strong>Forces</strong><ul>${row(COL.weight, 'Weight', N(W))}${row(COL.normal, 'Normal force', N(f.normal))}${row(COL.downhill, 'Gravity down the slope', N(f.downhill))}${row(COL.friction, frName, N(Math.abs(fr)))}${pullRow}</ul><p>${sum}</p>`;
   }
 
-  function render() { syncSize(); renderer.render(scene, camera); drawOverlay(); }
+  let moving = false, dragPointer = null;
+  controls.addEventListener('start', () => { moving = true; });
+  controls.addEventListener('end', () => { moving = false; render(); });
+  function render() { syncSize(moving || dragPointer !== null); renderer.render(scene, camera); drawOverlay(); }
 
   function frame() {
     const narrow = canvas.clientWidth < 520;
@@ -432,7 +435,7 @@ function openYard() {
   // drag the ramp to tilt it: where the pointer ray crosses the ramp's own plane sets the angle
   const ray = new T.Raycaster(), ptr = new T.Vector2(), plane = new T.Plane(new T.Vector3(0, 0, 1), 0), hit = new T.Vector3();
   const tilt = $('fe-tilt');
-  let dragging = false;
+
   function pointerAngle(e) {
     const r = canvas.getBoundingClientRect();
     ptr.set((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2);
@@ -440,20 +443,28 @@ function openYard() {
     return ray;
   }
   canvas.addEventListener('pointerdown', (e) => {
+    if (dragPointer !== null || e.isPrimary === false) return;
     pointerAngle(e);
     if (!ray.intersectObjects([tiltG, ...posts.map((q) => q.g), cap], true).length) return;
-    dragging = true; controls.enabled = false; canvas.setPointerCapture(e.pointerId);
+    dragPointer = e.pointerId; controls.enabled = false; canvas.setPointerCapture(e.pointerId);
     root.classList.add('is-dragging');
   }, true);
   canvas.addEventListener('pointermove', (e) => {
-    if (!dragging) return;
+    if (dragPointer !== e.pointerId) return;
     pointerAngle(e);
     if (!ray.ray.intersectPlane(plane, hit)) return;
     const deg = Math.atan2(hit.y - HINGE.y, Math.max(0.05, hit.x - HINGE.x)) / F.DEG;
     const v = Math.round(Math.min(+tilt.max, Math.max(+tilt.min, deg)) * 2) / 2;
     if (+tilt.value !== v) { tilt.value = v; tilt.dispatchEvent(new Event('input', { bubbles: true })); }
   });
-  canvas.addEventListener('lostpointercapture', () => { dragging = false; controls.enabled = true; root.classList.remove('is-dragging'); });
+  function finishTilt(e) {
+    if (dragPointer !== e.pointerId) return;
+    dragPointer = null;
+    controls.enabled = true;
+    root.classList.remove('is-dragging');
+    render();
+  }
+  for (const type of ['pointerup','pointercancel','lostpointercapture']) canvas.addEventListener(type, finishTilt);
 
   root.hidden = false;
   root.closest('[data-fe-lab]')?.classList.add('has-yard');

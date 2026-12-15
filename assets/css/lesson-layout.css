@@ -975,3 +975,39 @@ dl.ll-details-list {
     transform: none;
   }
 }
+
+/* Touch-sized navigation, including landscape tablets. */
+@media screen and (max-width: 1024px), screen and (pointer: coarse) {
+  .ll-viewport {
+    padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .ll-panel-head { box-sizing: border-box; padding: 1px 4px; }
+  .ll-tabs { min-width: 0; padding-bottom: 0; overscroll-behavior-inline: contain; }
+  .ll-tab, .ll-panel-close, .ll-open-btn {
+    box-sizing: border-box;
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .ll-tab { font-size: .8rem; letter-spacing: .02em; }
+  .ll-panel-close { font-size: 1.15rem; }
+  .ll-panel-body { overscroll-behavior-y: contain; }
+  .ll-info { font-size: .9375rem; line-height: 1.55; overflow-wrap: anywhere; }
+  .ll-label, .ll-readout-lbl { font-size: .8125rem; }
+  .ll-breadcrumb { font-size: .875rem; }
+  .ll-breadcrumb a { display: inline-flex; align-items: center; min-height: 44px; }
+}
+@media screen and (max-width: 680px) {
+  .ll-panel:not([data-ll-panel-static]) {
+    box-sizing: border-box;
+    --ll-drawer-h: min(48dvh, 70%);
+    --ll-handle-h: 50px;
+  }
+  .ll-panel-head { min-height: 48px; }
+  .ll-panel-close { font-size: 0; }
+  .ll-panel-close::before { content: ''; width: 9px; height: 9px; border: solid currentColor; border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); }
+  .ll-panel-close > * { display: none; }
+}
+@media screen and (min-width: 681px) and (max-width: 960px) {
+  .ll-panel:not([data-ll-panel-static]) { max-width: 52vw; }
+}

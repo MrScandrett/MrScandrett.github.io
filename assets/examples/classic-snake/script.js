@@ -86,7 +86,7 @@ start.onclick = () => {
   clearInterval(timer);
   reset();
   start.textContent = "Restart";
-  statusLine.textContent = "Eat the dots. Avoid walls and your tail.";
+  statusLine.textContent = "Swipe or use arrows. Avoid walls and your tail.";
   canvas.focus();
   timer = setInterval(tick, tickMs);
 };
@@ -100,3 +100,22 @@ document.querySelectorAll("[data-turn]").forEach(button => {
   button.onclick = () => steer(button.dataset.turn);
 });
 reset();
+
+let swipe = null;
+canvas.addEventListener("pointerdown", event => {
+  if (!timer || !event.isPrimary || event.pointerType !== "touch") return;
+  swipe = event;
+  canvas.setPointerCapture(event.pointerId);
+});
+canvas.addEventListener("pointermove", event => {
+  if (swipe?.pointerId !== event.pointerId) return;
+  const dx = event.clientX - swipe.clientX;
+  const dy = event.clientY - swipe.clientY;
+  if (Math.max(Math.abs(dx), Math.abs(dy)) < 16) return;
+  if (Math.abs(dx) > Math.abs(dy)) steer(dx > 0 ? "ArrowRight" : "ArrowLeft");
+  else steer(dy > 0 ? "ArrowDown" : "ArrowUp");
+  swipe = event;
+});
+canvas.addEventListener("lostpointercapture", event => {
+  if (swipe?.pointerId === event.pointerId) swipe = null;
+});

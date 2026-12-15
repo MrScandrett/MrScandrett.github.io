@@ -1024,3 +1024,21 @@ html.se-expanded-lock, html.se-expanded-lock body { overflow: hidden; }
   .se-reading .se-toolbar .se-pager { grid-column: 3 / 5; justify-content: end; }
   .se-reading .se-toolbar:not(:has(.se-pager:not([hidden]))) > .se-timeline { grid-column: 1 / -1; }
 }
+
+@media screen and (pointer:coarse), screen and (max-width:840px) {
+  .se-reading .se-toolbar :is(.se-pager button,.se-tools-button,.se-controls button,.se-timeline input) {
+    min-height:44px;
+  }
+  .se-reading .se-toolbar .se-pager button { min-width:44px; }
+  .se-reading .se-toolbar.se-tools-open {
+    max-height: min(48dvh, 22rem);
+    overflow-y:auto;
+    overscroll-behavior:contain;
+    scroll-padding-block:.5rem;
+  }
+  .se-workspace > .se-paper { overscroll-behavior-x: contain; }
+}
+@media screen and (max-height:500px) and (orientation:landscape) {
+  .se-workspace.se-paged { height:calc(100dvh - 3.5rem); }
+  .se-reading .se-toolbar { max-height:42dvh; overflow:auto; padding:.2rem .4rem; }
+}

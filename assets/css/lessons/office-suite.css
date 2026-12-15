@@ -226,3 +226,38 @@ main .suite-title button { font-size:.85rem; min-height:2.1rem; }
   main .of-app .of-notes textarea { height:65%; }
   main #studio .ds-grid-scroll { max-height:70dvh; }
 }
+
+/* Keep the document, slide or formula visible while secondary controls fold. */
+main :is(.of-app,#studio) button.office-disclosure { display:none; }
+@media screen and (max-width:760px), screen and (max-height:540px) and (orientation:landscape) {
+  main :is(.of-app,#studio) button.office-disclosure {
+    display:inline-flex; align-items:center; justify-content:center;
+    min-height:44px; flex:none; gap:.3rem;
+  }
+  .office-disclosure::after { content:'+'; }
+  .office-disclosure[aria-expanded=true]::after { content:'−'; }
+  main .of-work:has(.of-outline) { position:relative; }
+  main .of-work .of-outline[data-office-open] {
+    display:block; position:absolute; inset:0 auto 0 0; width:min(19rem,85%);
+    z-index:5; background:var(--surface-1,var(--bg)); box-shadow:4px 0 14px #0002;
+    overscroll-behavior:contain; overflow-wrap:anywhere;
+  }
+  main .of-outline button { white-space:normal; }
+  main .of-app:has(.office-disclosure) .of-notes:not([data-office-open]),
+  main #studio .ds-formula:has(.office-disclosure):not([data-office-open]) > button:not(.office-disclosure) { display:none; }
+  main #studio .ds-formula:has(.office-disclosure) .ds-fx { flex:1 1 0; }
+  main #studio .ds-formula #fx { min-width:0; width:100%; }
+  main #studio .ds-formula[data-office-open] .ds-fx { flex-basis:calc(100% - 6rem); }
+  main #studio .ds-formula[data-office-open] .office-disclosure { margin-right:auto; }
+  main .of-film { scroll-snap-type:x proximity; overscroll-behavior-inline:contain; }
+  main .of-film li { scroll-snap-align:start; }
+  .suite-home aside nav { flex-wrap:nowrap; overflow-x:auto; }
+  .suite-home aside nav a { flex:none; }
+}
+@media screen and (max-width:1024px), screen and (any-pointer:coarse) {
+  #suite-menu { max-height:calc(100dvh - 1rem); overflow:auto; overscroll-behavior:contain; }
+  #suite-menu a { min-height:44px; box-sizing:border-box; }
+  main [data-creation-app].creation-app-expanded .of-app { height:calc(var(--workspace-height,100dvh) - 4rem); }
+  main .workspace-ribbon > [data-quick] { scroll-padding-inline:8px; }
+  main .workspace-ribbon > [data-quick] .ribbon-fold { order:-1; margin:0; }
+}

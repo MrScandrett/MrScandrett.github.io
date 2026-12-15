@@ -174,16 +174,19 @@
     if (scene.pointer) {
       var drag = null;
       canvas.addEventListener('pointerdown', function (ev) {
+        if (drag || ev.isPrimary === false) return;
         var p = toWorld(ev);
         drag = scene.pointer('down', p, ev) || null;
         if (drag) {
           try { canvas.setPointerCapture(ev.pointerId); } catch (e) { /* ignore */ }
+          drag.pointerId = ev.pointerId;
           drag.start = p;
           drag.moved = false;
           if (reducedMotion) render();
         }
       });
       canvas.addEventListener('pointermove', function (ev) {
+        if (drag && drag.pointerId !== ev.pointerId) return;
         var p = toWorld(ev);
         if (drag) {
           if (Math.abs(p.x - drag.start.x) + Math.abs(p.y - drag.start.y) > 4) drag.moved = true;
@@ -194,13 +197,15 @@
         }
       });
       function end(ev) {
-        if (!drag) return;
+        if (!drag || drag.pointerId !== ev.pointerId) return;
+        if (ev.type !== 'pointerup') drag.moved = true;
         scene.pointer('up', toWorld(ev), ev, drag);
         drag = null;
         if (reducedMotion) render();
       }
       canvas.addEventListener('pointerup', end);
       canvas.addEventListener('pointercancel', end);
+      canvas.addEventListener('lostpointercapture', end);
       canvas.addEventListener('pointerleave', function () { if (!drag) canvas.style.cursor = 'default'; });
     }
 

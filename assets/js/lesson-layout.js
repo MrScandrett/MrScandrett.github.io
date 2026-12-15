@@ -13,7 +13,7 @@
 
   function ensureClassroomRangeSkin() {
     if (window.ClassroomOSRangeSkin) {
-      window.ClassroomOSRangeSkin();
+      if (!window.__classroomosRangeObserver) window.ClassroomOSRangeSkin();
       return;
     }
 
@@ -118,11 +118,11 @@
       return slider.getAttribute('orient') === 'vertical' || writingMode.indexOf('vertical') === 0;
     }
 
-    function syncSlider(slider) {
+    function syncSlider(slider, vertical) {
       if (!slider || slider.dataset.rangeSkin === 'native') return;
 
       slider.classList.remove(LEGACY_RANGE_CLASS);
-      if (isVerticalRange(slider)) {
+      if (vertical ?? isVerticalRange(slider)) {
         slider.classList.remove(RANGE_CLASS);
         slider.style.removeProperty('--base');
         slider.style.removeProperty('--light');
@@ -144,6 +144,15 @@
       var accent = getInlineAccent(slider);
       if (accent) slider.style.setProperty('--cos-range-accent', accent);
 
+      updateProgress(slider);
+      if (!slider.dataset.cosRangeBound) {
+        slider.dataset.cosRangeBound = 'true';
+        slider.addEventListener('input', function () { if (slider.classList.contains(RANGE_CLASS)) updateProgress(slider); });
+        slider.addEventListener('change', function () { if (slider.classList.contains(RANGE_CLASS)) updateProgress(slider); });
+      }
+    }
+
+    function updateProgress(slider) {
       var min = parseFloat(slider.min);
       var max = parseFloat(slider.max);
       var value = parseFloat(slider.value);
@@ -154,20 +163,18 @@
       var percent = max === min ? 0 : ((value - min) / (max - min)) * 100;
       percent = Math.max(0, Math.min(100, percent));
       slider.style.setProperty('--cos-range-progress', percent.toFixed(3) + '%');
+    }
 
-      if (!slider.dataset.cosRangeBound) {
-        slider.dataset.cosRangeBound = 'true';
-        slider.addEventListener('input', function () { syncSlider(slider); });
-        slider.addEventListener('change', function () { syncSlider(slider); });
-      }
+    // Read writing modes before changing any styles. One mutation batch can
+    // contain the same slider many times when a mixer or inspector is rebuilt.
+    function syncRanges(sliders) {
+      var list = Array.from(sliders);
+      var vertical = list.map(isVerticalRange);
+      list.forEach(function (slider, i) { syncSlider(slider, vertical[i]); });
     }
 
     function applyToRoot(root) {
-      if (!root || !root.querySelectorAll) return;
-      root.querySelectorAll(RANGE_SELECTOR).forEach(syncSlider);
-      if (root.matches && root.matches(RANGE_SELECTOR)) {
-        syncSlider(root);
-      }
+      syncRanges(root.querySelectorAll(RANGE_SELECTOR));
     }
 
     window.ClassroomOSRangeSkin = function () {
@@ -180,14 +187,19 @@
 
     if (!window.__classroomosRangeObserver) {
       window.__classroomosRangeObserver = new MutationObserver(function (mutations) {
+        var sliders = new Set();
         mutations.forEach(function (mutation) {
-          mutation.addedNodes.forEach(function (node) {
-            if (node && node.nodeType === 1) applyToRoot(node);
-          });
-          if (mutation.type === 'attributes' && mutation.target && mutation.target.matches && mutation.target.matches(RANGE_SELECTOR)) {
-            syncSlider(mutation.target);
+          if (mutation.type === 'attributes') {
+            if (mutation.target.isConnected && mutation.target.matches(RANGE_SELECTOR)) sliders.add(mutation.target);
+            return;
           }
+          mutation.addedNodes.forEach(function (node) {
+            if (node.nodeType !== 1 || !node.isConnected) return;
+            if (node.matches(RANGE_SELECTOR)) sliders.add(node);
+            if (node.childElementCount) node.querySelectorAll(RANGE_SELECTOR).forEach(function (input) { sliders.add(input); });
+          });
         });
+        if (sliders.size) syncRanges(sliders);
       });
 
       window.__classroomosRangeObserver.observe(document.documentElement, {
@@ -198,9 +210,7 @@
       });
     }
 
-    window.addEventListener('classroomos:lightingchange', function () {
-      applyToRoot(document);
-    });
+    // Lighting is handled by the theme selectors in the injected stylesheet.
   }
 
   ensureClassroomRangeSkin();
@@ -428,7 +438,8 @@
     if (!open) {
       var active = document.activeElement;
       if (active && panel.contains(active)) {
-        var openBtn = getPanelOpenButton(panel);
+        var openBtn = window.innerWidth <= 680
+          ? panel.querySelector('.ll-panel-close') : getPanelOpenButton(panel);
         if (openBtn) {
           openBtn.focus();
         } else if (typeof active.blur === 'function') {
@@ -496,7 +507,9 @@
       btn.className = 'll-panel-close';
       btn.setAttribute('aria-label', 'Collapse panel');
       btn.innerHTML = '&times;';
-      inner.insertBefore(btn, inner.firstChild);
+      var head = panel.querySelector('.ll-panel-head');
+      if (head) head.appendChild(btn);
+      else inner.insertBefore(btn, inner.firstChild);
     });
 
     /* Close / collapse button */
@@ -571,7 +584,7 @@
   ────────────────────────────────────────────────────────── */
   function initKeyboard() {
     document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape' && window.innerWidth > 680) {
+      if (e.key === 'Escape' && !e.defaultPrevented && !document.querySelector('dialog[open], .site-nav.is-open, .nav-settings.is-open')) {
         document.querySelectorAll('.ll-panel').forEach(function (p) {
           setPanel(p, false);
         });

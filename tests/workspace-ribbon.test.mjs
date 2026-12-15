@@ -42,3 +42,35 @@ for (const name of ['writer', 'slides', 'data-studio']) {
     window.close();
   });
 }
+
+for (const [name,label] of [['writer','Outline'],['slides','Notes'],['data-studio','Actions']]) {
+  test(name + ' phone disclosure and independent desktop ribbon', () => {
+    const html = readFileSync(new URL('../lessons/computer-science/office/' + name + '.html', import.meta.url), 'utf8');
+    const { window } = new JSDOM(html, {url:'https://example.org/'});
+    const media = Object.assign(new window.EventTarget(), {matches:true});
+    window.matchMedia = () => media;
+    const doc = window.document;
+    const root = doc.querySelector('[data-ribbon]');
+    mountRibbon(root);
+    const fold = root.querySelector('.ribbon-fold');
+    assert.equal(fold.getAttribute('aria-expanded'),'false');
+    const toggle = doc.querySelector('.office-disclosure');
+    assert.equal(toggle.textContent,label);
+    const target = doc.getElementById(toggle.getAttribute('aria-controls').split(' ')[0]);
+    toggle.click();
+    assert.equal(toggle.getAttribute('aria-expanded'),'true');
+    target.dispatchEvent(new window.KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}));
+    assert.equal(toggle.getAttribute('aria-expanded'),'false');
+    target.dispatchEvent(new window.Event('workspace:reveal',{bubbles:true}));
+    assert.equal(toggle.getAttribute('aria-expanded'),'true');
+    fold.click();
+    fold.click();
+    media.matches = false;
+    media.dispatchEvent(new window.Event('change'));
+    assert.equal(fold.getAttribute('aria-expanded'),'true');
+    media.matches = true;
+    media.dispatchEvent(new window.Event('change'));
+    assert.equal(fold.getAttribute('aria-expanded'),'false');
+    window.close();
+  });
+}

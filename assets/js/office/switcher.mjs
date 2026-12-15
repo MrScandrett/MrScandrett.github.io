@@ -13,10 +13,14 @@ for (const [slug, label] of [['writer', 'Writer'], ['data-studio', 'Data Studio'
 menu.append(el('a', { href:'office-os.html#files' }, 'My files & folders'));
 title.append(trigger);
 title.after(menu);
-menu.addEventListener('beforetoggle', () => {
+menu.addEventListener('beforetoggle', event => {
+  if (event.newState !== 'open') return;
   const box = trigger.getBoundingClientRect();
   menu.style.left = Math.max(6, Math.min(box.left, innerWidth - 220)) + 'px';
-  menu.style.top = Math.max(6, Math.min(box.bottom + 4, innerHeight - 214)) + 'px';
+  const available = Math.min(innerHeight, window.visualViewport?.height ?? innerHeight);
+  menu.style.maxHeight = Math.max(0,available - 12) + 'px';
+  menu.style.top = Math.max(6, Math.min(box.bottom + 4, available - 230)) + 'px';
+  menu.scrollTop = 0;
 });
 window.addEventListener('resize', () => menu.hidePopover());
 

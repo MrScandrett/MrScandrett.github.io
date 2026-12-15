@@ -438,6 +438,7 @@
     var xrayOn = false;
     var ov = overlay(wrap);
     var touchBox = null;
+    var activeTouches = new Map();
     var lastPointer = 'mouse';   // keyboard focus only matters for mouse/keyboard players
     document.addEventListener('pointerdown', function (e) { lastPointer = e.pointerType; }, true);
 
@@ -486,6 +487,7 @@
     }
 
     function releaseAll() {
+      activeTouches.clear();
       Object.keys(held).forEach(function (k) { held[k] = false; });
       if (touchBox) Array.prototype.forEach.call(touchBox.children, function (b) { b.classList.remove('is-pressed'); });
     }
@@ -571,6 +573,7 @@
     /* Keyboard — scoped to the canvas. Nothing is intercepted page-wide. */
     canvas.addEventListener('keydown', function (e) {
       var name = codeToAction[e.code];
+      if (e.code === 'Escape' && playView?.open) { e.preventDefault(); playView.close(); return; }
       var isToggle = e.code === 'KeyP' || e.code === 'Escape';
       var isGo = e.code === 'Space' || e.code === 'Enter';
       if (!name && !isToggle && !isGo) return;
@@ -628,13 +631,17 @@
         btn.tabIndex = -1;
         btn.setAttribute('aria-label', b.aria || b.label);
         function down(e) {
+          if (e.button !== 0 || activeTouches.has(btn)) return;
           e.preventDefault();
+          activeTouches.set(btn, e.pointerId);
+          if (btn.setPointerCapture) btn.setPointerCapture(e.pointerId);
           btn.classList.add('is-pressed');
           if (b.hold) held[b.action] = true;
           press(b.action);
         }
         function up(e) {
-          if (!btn.classList.contains('is-pressed')) return;
+          if (activeTouches.get(btn) !== e.pointerId) return;
+          activeTouches.delete(btn);
           e.preventDefault();
           btn.classList.remove('is-pressed');
           if (b.hold) held[b.action] = false;
@@ -642,12 +649,62 @@
         btn.addEventListener('pointerdown', down);
         btn.addEventListener('pointerup', up);
         btn.addEventListener('pointercancel', up);
-        btn.addEventListener('pointerleave', up);
+        btn.addEventListener('lostpointercapture', up);
+        btn.addEventListener('pointerleave', function (e) {
+          if (!btn.hasPointerCapture?.(e.pointerId)) up(e);
+        });
         btn.addEventListener('mousedown', function (e) { e.preventDefault(); }); // keep canvas focus
         btn.addEventListener('contextmenu', function (e) { e.preventDefault(); });
         touchBox.appendChild(btn);
       });
       wrap.insertAdjacentElement('afterend', touchBox);
+
+      // Move the live game, not a clone. The same clock, canvas and score survive rotation.
+      var playView = el('dialog', 'gt-play-view');
+      if (hudEl && playView.showModal) {
+        var expand = el('button', 'gt-hud-btn gt-expand', 'Full screen');
+        expand.type = 'button';
+        expand.setAttribute('aria-haspopup', 'dialog');
+        hudEl.appendChild(expand);
+        playView.setAttribute('aria-label', canvas.getAttribute('aria-label') || 'Play game');
+        touchBox.after(playView);
+        function fitPlayView() {
+          if (!playView.open) return;
+          var style = global.getComputedStyle(playView);
+          var room = playView.clientHeight - hudEl.offsetHeight - 6 -
+            (parseFloat(style.paddingTop) || 0) - (parseFloat(style.paddingBottom) || 0);
+          if (style.getPropertyValue('--gt-stacked').trim() === '1')
+            room -= touchBox.offsetHeight + 10;
+          canvas.style.width = Math.max(100, Math.floor(room * W / H)) + 'px';
+          resize();
+        }
+        var observer = global.ResizeObserver && new ResizeObserver(fitPlayView);
+        var previousWidth;
+        expand.addEventListener('click', function () {
+          if (playView.open) { playView.close(); return; }
+          previousWidth = canvas.style.width;
+          releaseAll();
+          playView.append(wrap, touchBox);
+          expand.textContent = 'Exit full screen';
+          playView.showModal();
+          fitPlayView();
+          if (observer) [playView, hudEl, touchBox].forEach(function (node) { observer.observe(node); });
+          global.addEventListener('resize', fitPlayView);
+          game.focus();
+        });
+        playView.addEventListener('close', function () {
+          if (observer) observer.disconnect();
+          global.removeEventListener('resize', fitPlayView);
+          releaseAll();
+          pause();
+          canvas.style.width = previousWidth;
+          expand.textContent = 'Full screen';
+          playView.before(wrap, touchBox);
+          resize();
+          expand.focus({ preventScroll:true });
+        });
+      }
+      global.addEventListener('blur', releaseAll);
     }
 
     /* Auto-pause when the game scrolls mostly out of view. */

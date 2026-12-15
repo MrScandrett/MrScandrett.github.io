@@ -1648,6 +1648,18 @@ import { createScheduler } from "./scheduler.mjs";
     const masterCluster = root.querySelector('.daw-master-cluster');
     masterCluster.append(root.querySelector('[data-act="studio"]'));
     masterCluster.before(historyGroup, layoutTools);
+    const timelineToggle = document.createElement('button');
+    timelineToggle.type = 'button';
+    timelineToggle.className = 'daw-btn daw-timeline-toggle';
+    timelineToggle.textContent = 'Timeline';
+    timelineToggle.setAttribute('aria-label', 'Timeline size and zoom');
+    timelineToggle.setAttribute('aria-expanded', 'false');
+    timelineToggle.addEventListener('click', () => {
+      const open = transportBar.classList.toggle('daw-timeline-open');
+      timelineToggle.setAttribute('aria-expanded', String(open));
+      window.dispatchEvent(new Event('resize'));
+    });
+    transportBar.append(timelineToggle);
     layoutTools.querySelector('select').addEventListener('change', event => {
       trackDensity = event.target.value;
       try { localStorage.setItem('music-lab-track-density', trackDensity); } catch (_) { /* storage unavailable */ }

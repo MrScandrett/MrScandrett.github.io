@@ -167,6 +167,23 @@
     score.setAttribute('data-skin-keep', '');
     score.setAttribute('data-present', '');
     score.tabIndex = 0;
+    const size = el('select', 'px-staff-size');
+    size.setAttribute('aria-label', 'Staff size');
+    for (const [value, label] of [['1','Staff 100%'], ['1.25','Staff 125%'], ['1.5','Staff 150%'], ['2','Staff 200%']]) {
+      const option = el('option', '', label);
+      option.value = value;
+      size.append(option);
+    }
+    playBtn.after(size);
+    function scaleStaff() {
+      const staff = score.querySelector('svg');
+      if (!staff) return;
+      const center = (score.scrollLeft + score.clientWidth / 2) / Math.max(1, score.scrollWidth);
+      staff.style.width = Number(size.value) * 100 + '%';
+      staff.style.minWidth = staff.viewBox.baseVal.width * 1.35 * Number(size.value) + 'px';
+      score.scrollLeft = center * score.scrollWidth - score.clientWidth / 2;
+    }
+    size.addEventListener('change', scaleStaff);
 
     const ear = el('div', 'px-ear');
     const earCtl = el('div', 'px-ear-ctl');
@@ -322,7 +339,7 @@
       updateTempo();
       handBtns.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.hands === state.hands)));
       const isEar = ex.interactive === 'ear';
-      score.hidden = isEar;
+      score.hidden = size.hidden = isEar;
       ear.hidden = !isEar;
       handGroup.hidden = isEar;
       loopLabel.hidden = isEar;
@@ -337,8 +354,7 @@
       const ex = state.current;
       const r = X.engrave(ex, MN, { label: ex.title + ', notation for both hands', names: !!prefs().pitchNames, colors: !!prefs().noteColors });
       score.innerHTML = r.svg;
-      const staff = score.querySelector('svg');
-      if (staff) staff.style.minWidth = staff.viewBox.baseVal.width * 1.35 + 'px';
+      scaleStaff();
       score.dataset.hands = state.hands;
       score.scrollLeft = 0;
     }

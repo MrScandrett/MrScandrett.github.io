@@ -20,7 +20,7 @@ if (canvas && staticDemo) {
     canvas.hidden = true;
     if (noWebGLMsg) noWebGLMsg.hidden = false;
   } else {
-    const { renderer, scene, camera, syncSize } = createScene(canvas, {
+    const { renderer, scene, camera, syncSize, touch, constrained } = createScene(canvas, {
       THREE, fov: 36, near: 0.1, far: 20, alpha: true, clearAlpha: 0
     });
     renderer.shadowMap.enabled = true;
@@ -36,9 +36,14 @@ if (canvas && staticDemo) {
     controls.target.set(0, 0.35, 0);
     controls.enableDamping = true;
     controls.dampingFactor = 0.08;
-    controls.enableZoom = false;
+    controls.enableZoom = touch;
+    controls.minDistance = 2.3;
+    controls.maxDistance = 5.8;
+    let moving = false;
+    controls.addEventListener('start', () => { moving = true; });
+    controls.addEventListener('end', () => { moving = false; });
     controls.enablePan = false;
-    controls.autoRotate = true;
+    controls.autoRotate = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     controls.autoRotateSpeed = 1.1;
     controls.minPolarAngle = Math.PI * 0.28;
     controls.maxPolarAngle = Math.PI * 0.62;
@@ -49,7 +54,7 @@ if (canvas && staticDemo) {
     const key = new THREE.DirectionalLight(0xfff1e0, 1.7);
     key.position.set(2.2, 3.2, 2.6);
     key.castShadow = true;
-    key.shadow.mapSize.set(1024, 1024);
+    key.shadow.mapSize.setScalar(constrained ? 512 : 1024);
     key.shadow.camera.near = 0.1;
     key.shadow.camera.far = 8;
     key.shadow.camera.left = -1.6;
@@ -257,7 +262,7 @@ if (canvas && staticDemo) {
     function loop() {
       window.SimKit.frame(canvas, loop);
       const dt = Math.min(clock.getDelta(), 0.1);
-      syncSize();
+      syncSize(moving);
       controls.update();
 
       if (staticDemo.dataset.spark === 'true') {

@@ -12,7 +12,7 @@
     "<body>": "Begins the visible page.",
     "<main>": "Groups the game as the main content.",
     "<header><strong>Snake</strong><output id=\"score\">Score 0</output></header>": "Shows the game name and gives JavaScript a place to display the score.",
-    "<canvas width=\"400\" height=\"400\" tabindex=\"0\" aria-label=\"Snake board. Use the arrow keys to steer.\"></canvas>": "Creates a 400-by-400 drawing surface that can receive keyboard focus.",
+    "<canvas width=\"400\" height=\"400\" tabindex=\"0\" aria-label=\"Snake board. Swipe or use the arrow keys to steer.\"></canvas>": "Creates a 400-by-400 drawing surface that can receive keyboard focus.",
     "<div class=\"controls\">": "Groups the play button and steering arrows.",
     "<button id=\"start\">Play</button>": "Creates the button that starts a round. JavaScript finds it by its ID.",
     "<button data-turn=\"ArrowLeft\" aria-label=\"Left\">←</button>": "Sends the same left turn as the left arrow key.",
@@ -20,7 +20,7 @@
     "<button data-turn=\"ArrowDown\" aria-label=\"Down\">↓</button>": "Sends the same downward turn as the down arrow key.",
     "<button data-turn=\"ArrowRight\" aria-label=\"Right\">→</button>": "Sends the same right turn as the right arrow key.",
     "</div>": "Ends the row of controls.",
-    "<p id=\"status\" role=\"status\">Use arrow keys or tap the arrows.</p>": "Shows instructions and lets screen readers announce game updates.",
+    "<p id=\"status\" role=\"status\">Swipe the board or use the arrows.</p>": "Shows instructions and lets screen readers announce game updates.",
     "</main>": "Ends the game’s main content.",
     "</body>": "Ends the visible page.",
     "</html>": "Ends the HTML document."
@@ -45,7 +45,8 @@
     "margin: 0 auto 8px;": "Centers the board and leaves eight pixels below it.",
     "border: 1px solid #506758;": "Draws a thin border around the play area so you can see the walls.",
     "button { min-width: 44px; min-height: 44px; border: 1px solid #52695d; border-radius: 6px; background: #20372b; color: inherit; font: inherit; cursor: pointer; }": "Makes each control at least 44 pixels wide and tall and styles it as a rounded button.",
-    "#status { font-size: 0.85rem; margin: 7px 0 0; }": "Makes the instruction beneath the controls smaller and gives it breathing room."
+    "#status { font-size: 0.85rem; margin: 7px 0 0; }": "Makes the instruction beneath the controls smaller and gives it breathing room.",
+    "canvas { touch-action: pinch-zoom; }": "One finger steers on the board. Two fingers can still magnify the page."
   },
   "script.js": {
     "// Change these two values to tune the board and the pace.": "A comment for the programmer. The next two settings change how the game plays.",
@@ -115,7 +116,7 @@
     "start.onclick = () => {": "Runs these steps when the player clicks Play or Restart.",
     "reset();": "Restores the starting snake, places food and paints the board.",
     "start.textContent = \"Restart\";": "Labels the button Restart during play.",
-    "statusLine.textContent = \"Eat the dots. Avoid walls and your tail.\";": "Displays a short reminder of the game rules.",
+    "statusLine.textContent = \"Swipe or use arrows. Avoid walls and your tail.\";": "Displays a short reminder of the game rules.",
     "canvas.focus();": "Moves keyboard focus to the board.",
     "timer = setInterval(tick, tickMs);": "Starts a clock that calls tick once per movement interval.",
     "document.addEventListener(\"keydown\", event => {": "Listens for key presses inside the game.",
@@ -124,6 +125,20 @@
     "steer(event.key);": "Passes the pressed key to the turn checker.",
     "});": "Ends this callback and its enclosing call.",
     "document.querySelectorAll(\"[data-turn]\").forEach(button => {": "Finds every direction button and sets up each one.",
-    "button.onclick = () => steer(button.dataset.turn);": "Sends the button’s stored arrow direction to the same turn checker as the keyboard."
+    "button.onclick = () => steer(button.dataset.turn);": "Sends the button’s stored arrow direction to the same turn checker as the keyboard.",
+    "let swipe = null;": "Remember the finger that started steering.",
+    "canvas.addEventListener(\"pointerdown\", event => {": "Listen for a finger touching the board.",
+    "if (!timer || !event.isPrimary || event.pointerType !== \"touch\") return;": "Only the first finger steers during a running round.",
+    "swipe = event;": "Save the starting coordinates and pointer number.",
+    "canvas.setPointerCapture(event.pointerId);": "Keep tracking that finger if it crosses the edge.",
+    "canvas.addEventListener(\"pointermove\", event => {": "Check the direction while the finger moves.",
+    "if (swipe?.pointerId !== event.pointerId) return;": "Ignore movements from other fingers.",
+    "const dx = event.clientX - swipe.clientX;": "Measure horizontal travel in screen pixels.",
+    "const dy = event.clientY - swipe.clientY;": "Measure vertical travel in screen pixels.",
+    "if (Math.max(Math.abs(dx), Math.abs(dy)) < 16) return;": "Small movements are usually accidental.",
+    "if (Math.abs(dx) > Math.abs(dy)) steer(dx > 0 ? \"ArrowRight\" : \"ArrowLeft\");": "When horizontal movement wins, the sign chooses right or left.",
+    "else steer(dy > 0 ? \"ArrowDown\" : \"ArrowUp\");": "Screen coordinates increase downward. Use the same safe turn rules as the keyboard.",
+    "canvas.addEventListener(\"lostpointercapture\", event => {": "Finish steering when a finger lifts or the browser cancels the gesture.",
+    "if (swipe?.pointerId === event.pointerId) swipe = null;": "Clear the saved position for this finger."
   }
 }

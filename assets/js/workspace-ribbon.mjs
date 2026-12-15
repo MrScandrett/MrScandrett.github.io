@@ -4,7 +4,8 @@ export function mountRibbon(root) {
   const view = document.defaultView;
   const quick = root.querySelector('[data-quick]');
   const panels = [...root.querySelectorAll('[data-panel]')];
-  const key = 'workspace.ribbon.' + root.dataset.ribbon;
+  const mobile = view.matchMedia?.('(max-width: 760px), (max-height: 540px) and (orientation: landscape)');
+  const key = () => 'workspace.ribbon.' + root.dataset.ribbon + (mobile?.matches ? '.mobile' : '');
   const choices = document.createElement('div');
   choices.className = 'ribbon-choices';
   choices.role = 'group';
@@ -22,7 +23,12 @@ export function mountRibbon(root) {
   const home = panels.find(panel => panel.dataset.panel === 'Home') || panels[0];
   let current = home;
   let collapsed = false;
-  try { collapsed = view.localStorage.getItem(key) === 'closed'; } catch { /* storage unavailable */ }
+  function readFold() {
+    let saved;
+    try { saved = view.localStorage.getItem(key()); } catch { /* storage unavailable */ }
+    return saved ? saved === 'closed' : !!mobile?.matches;
+  }
+  collapsed = readFold();
   const buttons = panels.map(panel => {
     panel.id ||= root.dataset.ribbon + '-' + panel.dataset.panel.toLowerCase();
     const item = button(panel.dataset.panel, choices);
@@ -37,6 +43,7 @@ export function mountRibbon(root) {
   fold.addEventListener('click', () => show(current, !collapsed));
 
   function show(panel, close, remember = true) {
+    if (current !== panel) panel.scrollLeft = 0;
     current = panel;
     collapsed = close;
     panels.forEach((group, i) => {
@@ -46,7 +53,7 @@ export function mountRibbon(root) {
     fold.textContent = close ? 'Show tools' : 'Hide tools';
     fold.setAttribute('aria-expanded', String(!close));
     if (remember) {
-      try { view.localStorage.setItem(key, close ? 'closed' : 'open'); } catch { /* session only */ }
+      try { view.localStorage.setItem(key(), close ? 'closed' : 'open'); } catch { /* session only */ }
     }
   }
 
@@ -62,6 +69,39 @@ export function mountRibbon(root) {
   });
 
   const app = root.closest('[data-creation-primary]');
+  mobile?.addEventListener('change', () => show(current, readFold(), false));
+  const target = app?.querySelector('.of-outline, .of-notes, .ds-formula');
+  if (target) {
+    const outline = target.matches('.of-outline');
+    const formula = target.matches('.ds-formula');
+    const toggle = button(outline ? 'Outline' : formula ? 'Actions' : 'Notes', formula ? target : quick);
+    toggle.className = 'office-disclosure';
+    const items = formula ? [...target.querySelectorAll('button:not(.office-disclosure)')] : [target];
+    if (formula) target.querySelector('.ds-fx').after(toggle);
+    else choices.after(toggle);
+    for (const item of items) item.id ||= app.id + '-secondary';
+    toggle.setAttribute('aria-controls', items.map(item => item.id).join(' '));
+    function expand(open) {
+      toggle.setAttribute('aria-expanded', String(open));
+      target.toggleAttribute('data-office-open', open);
+    }
+    expand(false);
+    toggle.addEventListener('click', () => expand(!target.hasAttribute('data-office-open')));
+    target.addEventListener('workspace:reveal', () => expand(true));
+    target.addEventListener('keydown', e => {
+      if (mobile?.matches && e.key === 'Escape' && target.hasAttribute('data-office-open')) {
+        e.preventDefault();
+        expand(false);
+        toggle.focus();
+      }
+    });
+    if (outline) target.addEventListener('click', e => {
+      if (mobile?.matches && e.target.closest('button')) {
+        expand(false);
+        toggle.focus({preventScroll:true});
+      }
+    });
+  }
   function syncLevel() {
     panels.forEach((panel, i) => {
       buttons[i].hidden = panel.hasAttribute('data-advanced-tools') && app?.dataset.level === 'Beginner';
@@ -80,9 +120,15 @@ export function mountDock(button) {
   const view = doc.defaultView;
   const panels = button.getAttribute('aria-controls').split(/\s+/).map(id => doc.getElementById(id));
   if (panels.some(panel => !panel)) return;
-  const key = 'workspace.dock.' + button.dataset.dock;
+  const narrow = view.matchMedia?.('(max-width: 760px)');
+  const key = () => 'workspace.dock.' + button.dataset.dock + (narrow?.matches ? '.mobile' : '');
   let open = true;
-  try { open = view.localStorage.getItem(key) !== 'closed'; } catch { /* private browsing */ }
+  function restore() {
+    open = true;
+    try { open = view.localStorage.getItem(key()) !== 'closed'; } catch { /* private browsing */ }
+    render();
+  }
+  narrow?.addEventListener('change', restore);
   function render() {
     button.setAttribute('aria-expanded', String(open));
     for (const panel of panels) panel.toggleAttribute('data-dock-closed', !open);
@@ -91,9 +137,17 @@ export function mountDock(button) {
     open = !open;
     render();
     doc.dispatchEvent(new view.CustomEvent('creation-app-resize'));
-    try { view.localStorage.setItem(key, open ? 'open' : 'closed'); } catch { /* session only */ }
+    try { view.localStorage.setItem(key(), open ? 'open' : 'closed'); } catch { /* session only */ }
   });
-  render();
+  for (const panel of panels) {
+    panel.addEventListener('keydown', event => {
+      if (!open || event.defaultPrevented || event.key !== 'Escape' || event.target.closest('dialog,select')) return;
+      event.preventDefault();
+      button.click();
+      button.focus();
+    });
+  }
+  restore();
 }
 globalThis.document?.querySelectorAll('button[data-dock]').forEach(mountDock);
 
