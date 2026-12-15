@@ -32,7 +32,20 @@ function TrailEngine(root, cfg) {
     Object.keys(e.effects || {}).forEach(function (k) {
       need(k === 'health' || k === 'days' || k === 'miles' || R[k], 'Event ' + (n + 1) + ' changes "' + k + '", which is not a resource.');
     });
+    if (e.weather) need(['Clear','Rain','Snow','Dust','Fog'].includes(e.weather), 'Event weather must be Clear, Rain, Snow, Dust or Fog.');
     if (e.fixWith) need(R[e.fixWith], 'Event ' + (n + 1) + ' has "fixWith": "' + e.fixWith + '", which is not a resource.');
+  });
+  var stories = C.stories || [];
+  need(Array.isArray(stories), 'Stories must be a list.');
+  stories.forEach(function (story) {
+    need(story.title && story.text && story.at >= 0 && story.at < 1 && Array.isArray(story.choices) && story.choices.length >= 2,
+      'Each story needs a title, text, at (fraction of journey), and two or more choices.');
+    story.choices.forEach(function (choice) {
+      need(choice.label && choice.after && Number.isFinite(choice.cost) && choice.cost >= 0 &&
+        Number.isFinite(choice.mood) && Number.isFinite(choice.reward) && choice.reward >= 0,
+        'Check label, cost, after, mood and reward in ' + story.title);
+    });
+    need(story.choices.some(c => c.cost === 0), 'Include a free choice in ' + story.title);
   });
   var LM = (C.landmarks || []).slice().sort(function (a, b) { return a.at - b.at; });
   LM.forEach(function (l, n) {
@@ -157,30 +170,6 @@ function TrailEngine(root, cfg) {
       .tr.tr-retro .tr-box p{color:inherit;font:inherit}
       .tr-retro .tr-shop{flex-wrap:wrap;border-color:var(--frame)}
       .tr-retro .tr-btns{margin-top:10px}.tr-retro .tr-btns button{flex:1 1 9rem}
-      @container (min-width:740px){
-        .tr.tr-retro{display:grid;grid-template-columns:112px minmax(0,1fr) minmax(265px,30%);
-          grid-template-areas:"title title title" "actions scene supplies" "actions scene crew" "actions caption crew" "actions log settings" "actions log track" "actions log next" "tools tools tools";
-          grid-template-rows:auto auto 1fr auto auto auto auto auto}
-        .tr-retro .tr-top{grid-area:title}.tr-retro .tr-scene{grid-area:scene;align-self:center}
-        .tr-retro .tr-scene-caption{grid-area:caption}
-        .tr.tr-retro .tr-log{grid-area:log;height:100%;min-height:110px;contain:size}
-        .tr.tr-retro .tr-actions{grid-area:actions;grid-template-columns:1fr;align-content:space-evenly;border:0;border-right:3px double var(--frame)}
-        .tr-retro .tr-res{grid-area:supplies;border-top:0}.tr-retro .tr-party{grid-area:crew}
-        .tr-retro .tr-settings{grid-area:settings}.tr-retro .tr-track{grid-area:track}.tr-retro .tr-next{grid-area:next}
-        .tr-retro .tr-tools{grid-area:tools}
-        .tr.tr-retro .tr-modal{grid-area:log;position:relative;inset:auto;background:var(--base);align-items:center;padding:0}
-        .tr.tr-retro .tr-box{max-height:clamp(190px,32dvh,330px);position:relative;top:0;max-width:none;border:0;box-shadow:none;padding:8px 12px}
-        .tr-retro:has(> .tr-modal) .tr-log{visibility:hidden}
-        .tr-retro .tr-shop{padding:2px 0}
-        .tr-retro :is(.tr-res,.tr-party,.tr-settings){border-left:2px solid var(--frame)}
-      }
-      @container (max-width:739px){
-        .tr-retro .tr-tools{order:2}
-        .tr.tr-retro :is(button,select){min-height:44px}
-        .tr.tr-retro .tr-actions{grid-template-columns:repeat(2,1fr)}
-        .tr-retro .tr-res{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:12px}
-        .tr-retro .tr-res::before{grid-column:1/-1}
-      }
     `;
     // One look per adventure: paper, ink, lettering and frame.
     st.textContent += `
@@ -271,6 +260,141 @@ function TrailEngine(root, cfg) {
       .tr-satchel article { border-top:2px solid var(--frame); padding:8px 0; }
       .tr.tr-retro .tr-satchel h5 { margin:0 0 4px; font:700 16px/1.25 var(--head); }
     `;
+    st.textContent += `
+      .tr.tr-retro[data-look]:has(.tr-deck) {
+        --gold:var(--chrome-accent,#ffdc94); --night:var(--chrome-deep,#101c23);
+        --line:var(--chrome-line,#c39c65); --paper:var(--chrome-ink,#ffefd2);
+        display:block; padding:0; min-height:0; border:1px solid var(--line); outline:none;
+        background:var(--night); border-radius:4px; box-shadow:0 12px 36px #0005;
+      }
+      .tr .tr-deck {
+        display:grid; grid-template-columns:minmax(0,1fr) auto;
+        grid-template-areas:"ribbon ribbon" "view view" "dock dock" "book tools";
+        font:500 14px/1.35 system-ui,sans-serif; font-variant-numeric:tabular-nums;
+        color:var(--paper); background:linear-gradient(120deg,var(--chrome-bar,#20323a),var(--night));
+      }
+      .tr .tr-deck * { min-width:0 }
+      .tr.tr-retro[data-look] .tr-deck .tr-scene { grid-area:view; border:0; border-radius:0; align-self:start; width:100% }
+      .tr .tr-ribbon { grid-area:ribbon; display:grid; grid-template-columns:1fr 1.45fr 1fr; gap:12px; align-items:center; padding:7px 14px; z-index:1 }
+      .tr.tr-retro .tr-ribbon .tr-top { display:flex; align-items:center; gap:2px 9px; justify-content:start; border:0; font-size:12px; padding:0 }
+      .tr.tr-retro .tr-ribbon h3 { display:block; width:100%; text-align:left; color:var(--gold); font:700 clamp(16px,1.65cqw,23px)/1.15 Georgia,serif; letter-spacing:0 }
+      .tr .tr-ribbon .tr-emblem { vertical-align:middle; width:16px; height:16px; margin-right:7px; fill:currentColor }
+      .tr .tr-ribbon .tr-era { display:none }
+      .tr .tr-date { font-weight:700 }
+      .tr.tr-retro .tr-deck button,.tr.tr-retro .tr-deck button.alt {
+        border:1px solid transparent; box-shadow:none; background:transparent; color:inherit;
+        font:600 13px/1.25 system-ui,sans-serif; border-radius:4px; padding:4px 6px; min-height:44px;
+      }
+      .tr.tr-retro .tr-deck button:enabled:is(:hover,:focus-visible,[aria-pressed=true]) { background:#ffffff19; border-color:var(--line); color:var(--gold) }
+      .tr.tr-retro .tr-deck :focus-visible { outline:2px solid var(--gold); outline-offset:1px }
+      .tr.tr-retro .tr-route .tr-next { padding:0; margin:0; color:inherit; font:inherit; text-wrap:balance }
+      .tr.tr-retro .tr-route .tr-track { margin:15px 9px 3px; height:3px; background:linear-gradient(90deg,var(--gold) var(--progress),#ffffff50 var(--progress)) }
+      .tr .tr-route .tr-dot { background:#fff5db; bottom:-2px; width:7px; height:7px }
+      .tr .tr-route .tr-dot.done,.tr .tr-route .tr-dot.done.river { background:var(--gold) }
+      .tr .tr-route .tr-car { color:var(--gold); font-size:12px; bottom:3px }
+      .tr .tr-stock::before { content:'Inventory'; font-size:12px; color:var(--gold) }
+      .tr .tr-stock { display:flex; flex-wrap:wrap; gap:5px 10px; justify-content:end; align-items:center }
+      .tr .tr-stock span { font-size:15px; text-shadow:0 1px 2px #000 }
+      .tr .tr-stock .tr-low { color:#ffc1a4; text-decoration:underline wavy }
+      .tr .tr-dock { grid-area:dock; display:flex; align-items:center; justify-content:space-between; gap:10px; padding:6px 12px; border-block:1px solid var(--line) }
+      .tr .tr-crew { display:flex; align-items:center; gap:4px; flex-wrap:wrap; max-width:22% }
+      .tr .tr-face { width:clamp(24px,2.7cqw,36px); display:block }
+      .tr .tr-face svg { width:100%; display:block; background:#0004; border-radius:3px }
+      .tr .tr-face.dead { filter:grayscale(1); opacity:.55 }
+      .tr .tr-face .tr-hp { background:#fff3; height:4px; margin-top:3px }
+      .tr .tr-face .tr-hp i { background:#9cd798 }
+      .tr.tr-retro .tr-deck .tr-actions { display:flex; margin:0; gap:3px; border:0; padding:0; justify-content:center }
+      .tr.tr-retro .tr-deck .tr-actions button { gap:3px; min-width:56px }
+      .tr .tr-actions svg { width:27px; height:27px; border:1px solid var(--line); box-shadow:none; background:#fff0cb }
+      .tr.tr-retro .tr-deck .tr-actions button span { font:inherit; color:inherit; padding:0; border:none; background:none }
+      .tr.tr-retro .tr-deck .tr-actions button:first-child { background:var(--gold); color:var(--night); padding-inline:14px }
+      .tr.tr-retro .tr-deck .tr-actions button:first-child:hover { filter:brightness(1.1) }
+      .tr.tr-retro .tr-deck .tr-settings { grid-template-columns:1fr 1fr; gap:2px 8px; margin:0; border:none; padding:0; max-width:32%; font-size:12px }
+      .tr .tr-deck .tr-settings label { grid-row:1; color:var(--gold) }
+      .tr.tr-retro .tr-deck select { width:100%; box-shadow:none; padding:3px; border:1px solid var(--line); border-radius:3px; font:600 13px system-ui,sans-serif }
+      .tr.tr-retro .tr-deck .tr-book { grid-area:book; display:flex; align-items:center; gap:10px; padding-inline:12px; text-align:left }
+      .tr .tr-book span { color:var(--gold); flex:none }
+      .tr.tr-retro .tr-book .tr-log { background:none; font:400 13px/1.4 system-ui,sans-serif; color:inherit; height:auto; padding:0; white-space:nowrap; text-overflow:ellipsis; overflow:hidden }
+      .tr.tr-retro .tr-deck .tr-tools { grid-area:tools; border:0; align-self:center }
+      .tr.tr-retro .tr-deck .tr-tools:has(details[open]) { grid-column:1/-1; grid-row:auto; max-width:100% }
+      .tr .tr-tools img { max-width:100% }
+      .tr.tr-retro .tr-deck .tr-tools button { min-height:34px; font-size:12px }
+      .tr.tr-retro > .tr-modal { align-items:center; background:#0611168c; padding:10px; font:500 15px/1.4 system-ui,sans-serif }
+      .tr.tr-retro > .tr-modal:not(.tr-news-modal) .tr-box { position:relative; top:0; max-width:36rem; padding:16px; border:1px solid var(--line); border-radius:5px; box-shadow:0 12px 44px #0007; max-height:min(100%,74dvh); overscroll-behavior:contain }
+      .tr.tr-retro .tr-modal button { min-height:42px; font-size:14px; box-shadow:none; border:1px solid var(--frame); border-radius:3px }
+      .tr .tr-guide :is(article,p,li) { padding:7px 0; border-bottom:1px solid #805e4033; margin:0 }
+      .tr-mixer { width:min(370px,92vw); border:1px solid #ceaa6e; background:#10252e; color:#fff3da; padding:20px; border-radius:6px; font:500 15px/1.45 system-ui,sans-serif; box-sizing:border-box }
+      .tr-mixer::backdrop { background:#061019aa }
+      .tr-mixer form { float:right; margin:0 }
+      .tr-mixer h4 { font:700 21px Georgia,serif; color:#ffdc96; margin:9px 0 18px }
+      .tr-mixer button { border:1px solid #c7a969; color:#ffe3ac; padding:6px 12px; font:600 14px system-ui; background:#203e46; cursor:pointer; border-radius:4px; min-height:44px }
+      .tr-mixer .tr-power { width:100%; color:#152430; background:#ffd48a }
+      .tr-mixer .tr-levels label { display:grid; grid-template-columns:1fr auto; margin-top:12px; font:600 14px system-ui; color:#fff1da }
+      .tr-mixer output { grid-row:1; grid-column:2; color:#ffdb98 }
+      .tr-mixer input { width:100%; grid-column:1/-1; height:32px; accent-color:#ffd48a; margin:0 }
+      .tr-mixer small { color:#c3d9df; display:block; margin-top:8px }
+      .tr.tr-retro .tr-box > button.tr-audio-open { display:block; margin:8px auto 0; color:inherit; background:none; border:0; font:600 12px system-ui; min-height:34px }
+      .tr .tr-plate { display:block; image-rendering:pixelated; width:100%; height:auto; border-radius:3px }
+      .tr .tr-box > .tr-plate { max-width:min(100%,48dvh); margin:8px auto 12px; border:1px solid var(--frame) }
+      .tr .tr-voice { display:block; font:italic 600 17px/1.35 Georgia,serif; color:var(--accent); margin:8px 0; text-align:center }
+      .tr .tr-book .tr-plate { width:88px; flex:none }
+      .tr.tr-retro .tr-book:has(.tr-plate) .tr-log { white-space:normal; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; max-height:4.2em }
+      .tr .tr-guide .tr-plate { width:34%; float:left; margin:0 12px 4px 0 }
+      .tr .tr-guide :is(article,p) { display:flow-root }
+      .tr .tr-guide .tr-p { padding:6px }
+      .tr.tr-retro > .tr-modal:not(.tr-news-modal) .tr-box.tr-field-box { max-width:48rem; padding:12px 16px; max-height:min(100%,82dvh) }
+      .tr .tr-field { font:500 14px/1.4 system-ui,sans-serif; color:inherit }
+      .tr .tr-field .tr-chart { width:100%; max-height:32dvh; display:block; background:#0e2234; border-radius:5px }
+      .tr-stop { cursor:pointer }
+      .tr-stop:is(:hover,:focus-visible,[aria-pressed=true]) circle { stroke:#ff9944; stroke-width:6 }
+      .tr .tr-field small { display:block; font:500 12px/1.4 system-ui,sans-serif; padding:4px 0 }
+      .tr .tr-stop-nav { display:grid; grid-template-columns:44px minmax(0,1fr) 44px auto; gap:5px; margin:6px 0 }
+      .tr.tr-retro .tr-stop-nav button { font:700 22px system-ui; min-height:44px }
+      .tr.tr-retro .tr-stop-nav button:last-child { font-size:13px; padding-inline:8px }
+      .tr.tr-retro .tr-stop-nav select { box-shadow:none; border:1px solid currentColor; font:600 15px system-ui }
+      .tr .tr-stop-note,.tr .tr-compare { background:#8882; padding:8px 12px; border-inline-start:3px solid var(--accent) }
+      .tr .tr-profile { width:100%; display:block; max-height:72px }
+      .tr .tr-field figure { margin:8px 0 }
+      .tr .tr-field img { width:100%; height:145px; object-fit:contain; background:#182c36 }
+      .tr .tr-field figcaption { color:inherit; font:500 13px/1.45 system-ui }
+      .tr .tr-field a { color:inherit; text-decoration:underline }
+      .tr .tr-field summary,.tr .tr-guide summary,.tr .tr-compare summary { padding:7px 0; cursor:pointer; font-weight:700 }
+      .tr .tr-guide:has(.tr-field) + .tr-btns { position:sticky; bottom:0; background:var(--base); padding:4px 0 }
+      .tr-evidence { max-width:92vw; max-height:94dvh; background:#112432; color:white; border:1px solid #e1bd78 }
+      .tr-evidence img { display:block; max-width:85vw; max-height:72dvh; margin:auto }
+      .tr-evidence::backdrop { background:#000b }
+      @media(prefers-reduced-motion:no-preference) {
+        .tr-march { animation:tr-follow 1.5s linear infinite }
+        @keyframes tr-follow { to { stroke-dashoffset:-36 } }
+      }
+      .tr .tr-itinerary { padding:0 0 0 12px; margin:8px 0; border-left:2px solid var(--frame) }
+      .tr .tr-itinerary li { display:flex; justify-content:space-between; gap:12px }
+      .tr .tr-itinerary .upcoming { color:var(--accent); background:#e8a74433 }
+      @container (min-width:900px) {
+        .tr .tr-ribbon { grid-area:view; align-self:start; background:linear-gradient(#071118f2,#08171eba 72%,transparent); padding-bottom:23px; color:#fff6e3 }
+      }
+      @container (max-width:899px) {
+        .tr .tr-ribbon { grid-template-columns:1.2fr 1fr; gap:4px; padding:7px }
+        .tr .tr-route { grid-column:1/-1; grid-row:2 }
+        .tr .tr-dock { flex-wrap:wrap; justify-content:space-evenly; gap:6px; padding:6px }
+        .tr .tr-dock .tr-crew { max-width:100% }
+        .tr.tr-retro .tr-deck .tr-settings { max-width:100%; width:100%; grid-template-columns:auto 1fr auto 1fr; align-items:center }
+        .tr .tr-settings label:nth-of-type(2) { grid-column:3 }
+        .tr.tr-retro .tr-deck select,.tr.tr-retro .tr-deck .tr-tools button { min-height:44px }
+      }
+      @container (max-width:620px) {
+        .tr .tr-deck { grid-template-areas:"ribbon" "view" "dock" "book" "tools"; grid-template-columns:100% }
+        .tr .tr-tools { justify-content:center }
+        .tr.tr-retro .tr-deck .tr-actions { width:100%; display:grid; grid-template-columns:repeat(auto-fit,minmax(54px,1fr)) }
+        .tr.tr-retro .tr-deck .tr-actions button { min-width:0; font-size:12px; padding-inline:2px }
+        .tr.tr-retro .tr-deck .tr-actions button:first-child { padding-inline:2px }
+        .tr.tr-retro .tr-deck .tr-settings { grid-template-columns:1fr 1fr }
+        .tr .tr-deck .tr-settings label:nth-of-type(2) { grid-column:2 }
+        .tr .tr-stock span { font-size:13px }
+        .tr .tr-crew::before { content:'Crew'; color:var(--gold) }
+        .tr.tr-retro .tr-book .tr-log { white-space:normal; max-height:3em; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical }
+      }
+    `;
     document.head.appendChild(st);
   }
 
@@ -285,11 +409,9 @@ function TrailEngine(root, cfg) {
   function scene() {
     if (landscape) {
       landscape.update();
-      el.sceneCaption.textContent = (S.over ? 'JOURNEY ENDED' : 'ON THE TRAIL') + ' / ' + C.start + ' → ' + C.goalName;
       return;
     }
-    var enhanced = root.isConnected && typeof TrailLandscape === 'function' && window.trailPhotos &&
-      ['gold','earhart','corps','zambezi'].includes(route) && window.IntersectionObserver && window.requestAnimationFrame;
+    var enhanced = root.isConnected && typeof TrailLandscape === 'function' && typeof TrailVista === 'function' && window.IntersectionObserver && window.requestAnimationFrame;
 
     var palettes = {
       river: ['#ffc985','#fff4bc','#739286','#234d46','#398795'],
@@ -301,74 +423,131 @@ function TrailEngine(root, cfg) {
     };
     var c = palettes[visual], parts = [];
     function rect(x,y,w,h,color) { parts.push('<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+color+'"/>'); }
-    rect(0,0,480,180,c[0]);
-    if (visual === 'space' || visual === 'desert' || visual === 'ocean') {
-      for (var i=0;i<38;i++) rect((i*71+17)%480,(i*29+9)%105,i%4===0?2:1,1,c[1]);
+    var plate, paint, i, j, x, y;
+    if (!enhanced && typeof TrailVista === 'function') {
+      plate = document.createElement('canvas');
+      plate.width = 320; plate.height = 120;
+      paint = plate.getContext('2d');
     }
-    rect(386,19,22,22,c[1]); rect(382,23,30,14,c[1]);
-    // Broken ridgelines, sunlit slopes and bands of atmospheric haze.
-    if (!enhanced && visual !== 'prairie') {
-      var rock = mulberry(83);
-      for(var layer=0;layer<5;layer++) rect(0,28+layer*17,480,17,'#ffc87a0'+(layer+2));
-      for(var n=0;n<2;n++){
-        var ridge='M0 150', facets='';
-        for(var x=0;x<480;x+=3){
-          var u=x+Math.floor(S.miles*(n+1)*.25);
-          var y=Math.floor(89+n*32+(18-n*9)*Math.sin(u*.037+n)+6*Math.cos(u*.095)+rock()*4);
-          ridge+='V'+y+'h3';
-          if(Math.cos(u*.037+n)<-.3) facets+='M'+x+' '+y+'h3v'+Math.floor(3+rock()*10)+'h-3z';
-        }
-        path(c[2+n],ridge+'V150Z'); path('#ffe6ab29',facets);
-      }
-    }
-    rect(0,143,480,37,c[4]);
-    var offset = Math.floor(S.miles * 2) % 48;
-    for (var j=0;j<13;j++) { rect(j*48-offset,158+(j%3)*6,14,2,c[3]); rect(j*43-offset,147+(j%2)*4,3,2,c[1]); }
-    // Keep art variation independent of the expedition's event dice.
     function path(fill,d) { parts.push('<path fill="'+fill+'" d="'+d+'"/>'); }
-    if (!enhanced && visual === 'prairie') {
-      parts.length = 0;
-      var noise = mulberry(1848);
-      ['#477ba1','#548fae','#67a4ba','#83b9c3','#a7caca','#d6d8bc','#ffdaa1'].forEach(function(color,i){
-        rect(0,i*14,480,14,color);
-      });
-      rect(0,98,480,82,'#c9a254');
-      [18,64,121,306,421].forEach(function(x,i){
-        parts.push('<g transform="translate('+x+' '+(13+(i*19)%38)+')">');
-        path('#bfd4cd','M0 12h8V7h8V4h12V0h16v5h8v5h11v4h12v3H0z');
-        path('#fff2cd','M6 12V8h11V4h11V0h16v4h7v4H36V6H25v4H13v2z');
-        rect(-8,19,43,1,'#ffedc6'); parts.push('</g>');
-      });
-      for(var band=0;band<3;band++){
-        var profile = 'M0 134';
-        for(var px=0;px<480;px+=2){
-          var u=px+Math.floor(S.miles*(band+1)*.1);
-          var top=Math.round(78+band*18+(14-band*4)*Math.sin(u*.032+band*2)+5*Math.cos(u*.079)+noise()*3);
-          profile+='V'+top+'h2';
-        }
-        path(['#83939b','#627d7c','#677547'][band],profile+'V134Z');
+    function fallbackLandscape() {
+      rect(0,0,480,180,c[0]);
+      if (visual === 'space' || visual === 'desert' || visual === 'ocean') {
+        for (var i=0;i<38;i++) rect((i*71+17)%480,(i*29+9)%105,i%4===0?2:1,1,c[1]);
       }
-      path('#a6a550','M0 116l112 8 101-7 124 9 143-12v41H0z');
-      path('#dcb15e','M0 139l155-12 108 7 217-5v51H0z');
-      path('#efc580','M0 143l132-3 242 3 106-5v11l-149 4-331-2z');
-      for(var i=0;i<210;i++){
-        var x=(Math.floor(noise()*480)+480-Math.floor(S.miles*(1+i%3))%480)%480;
-        var y=122+Math.floor(noise()*58);
-        rect(x,y,2+i%10,1,y<138?'#d8bd65':i%2?'#b17a42':'#ffda89');
-        if(y>156 && i%3===0){
+      rect(386,19,22,22,c[1]); rect(382,23,30,14,c[1]);
+      // Broken ridgelines, sunlit slopes and bands of atmospheric haze.
+      if (visual !== 'prairie') {
+        var rock = mulberry(83);
+        for(var layer=0;layer<5;layer++) rect(0,28+layer*17,480,17,'#ffc87a0'+(layer+2));
+        for(var n=0;n<2;n++){
+          var ridge='M0 150', facets='';
+          for(var x=0;x<480;x+=3){
+            var u=x+Math.floor(S.miles*(n+1)*.25);
+            var y=Math.floor(89+n*32+(18-n*9)*Math.sin(u*.037+n)+6*Math.cos(u*.095)+rock()*4);
+            ridge+='V'+y+'h3';
+            if(Math.cos(u*.037+n)<-.3) facets+='M'+x+' '+y+'h3v'+Math.floor(3+rock()*10)+'h-3z';
+          }
+          path(c[2+n],ridge+'V150Z'); path('#ffe6ab29',facets);
+        }
+      }
+      rect(0,143,480,37,c[4]);
+      var offset = Math.floor(S.miles * 2) % 48;
+      for (var j=0;j<13;j++) { rect(j*48-offset,158+(j%3)*6,14,2,c[3]); rect(j*43-offset,147+(j%2)*4,3,2,c[1]); }
+
+      if (visual === 'prairie') {
+        parts.length = 0;
+        var noise = mulberry(1848);
+        ['#477ba1','#548fae','#67a4ba','#83b9c3','#a7caca','#d6d8bc','#ffdaa1'].forEach(function(color,i){
+          rect(0,i*14,480,14,color);
+        });
+        rect(0,98,480,82,'#c9a254');
+        [18,64,121,306,421].forEach(function(x,i){
+          parts.push('<g transform="translate('+x+' '+(13+(i*19)%38)+')">');
+          path('#bfd4cd','M0 12h8V7h8V4h12V0h16v5h8v5h11v4h12v3H0z');
+          path('#fff2cd','M6 12V8h11V4h11V0h16v4h7v4H36V6H25v4H13v2z');
+          rect(-8,19,43,1,'#ffedc6'); parts.push('</g>');
+        });
+        for(var band=0;band<3;band++){
+          var profile = 'M0 134';
+          for(var px=0;px<480;px+=2){
+            var u=px+Math.floor(S.miles*(band+1)*.1);
+            var top=Math.round(78+band*18+(14-band*4)*Math.sin(u*.032+band*2)+5*Math.cos(u*.079)+noise()*3);
+            profile+='V'+top+'h2';
+          }
+          path(['#83939b','#627d7c','#677547'][band],profile+'V134Z');
+        }
+        path('#a6a550','M0 116l112 8 101-7 124 9 143-12v41H0z');
+        path('#dcb15e','M0 139l155-12 108 7 217-5v51H0z');
+        path('#efc580','M0 143l132-3 242 3 106-5v11l-149 4-331-2z');
+        for(var i=0;i<210;i++){
+          var x=(Math.floor(noise()*480)+480-Math.floor(S.miles*(1+i%3))%480)%480;
+          var y=122+Math.floor(noise()*58);
+          rect(x,y,2+i%10,1,y<138?'#d8bd65':i%2?'#b17a42':'#ffda89');
+          if(y>156 && i%3===0){
+            parts.push('<g transform="translate('+x+' '+y+')">');
+            path('#686331','M0 0l-4-7 5 4v-8l2 8 5-4-3 7z');
+            rect(1,-12,2,4,'#fff0a3'); parts.push('</g>');
+          }
+        }
+        for(var i=0;i<9;i++){
+          var x=(i*79+480-offset)%480, y=119+i%4*3;
           parts.push('<g transform="translate('+x+' '+y+')">');
-          path('#686331','M0 0l-4-7 5 4v-8l2 8 5-4-3 7z');
-          rect(1,-12,2,4,'#fff0a3'); parts.push('</g>');
+          path('#354f40','M0 0v-5h-8l5-7h-3l5-8h-2l4-9 5 9H4l5 8H6l5 7H3v5z');
+          path('#587246','M1-28v11h-4l3-5h-1zM0-16v5h-5z'); parts.push('</g>');
         }
-      }
-      for(var i=0;i<9;i++){
-        var x=(i*79+480-offset)%480, y=119+i%4*3;
-        parts.push('<g transform="translate('+x+' '+y+')">');
-        path('#354f40','M0 0v-5h-8l5-7h-3l5-8h-2l4-9 5 9H4l5 8H6l5 7H3v5z');
-        path('#587246','M1-28v11h-4l3-5h-1zM0-16v5h-5z'); parts.push('</g>');
       }
     }
-    var backdrop = parts.length;
+    // Animal coordinates are local to the shoulder and hip. Articulated legs
+    // start in a planted pose, including in a motion-free SVG export.
+    function animal(x,y,i,camel) {
+      var coat=camel?'#e4ae68':i?'#b97042':'#dfb97b';
+      parts.push('<g transform="translate('+x+' '+y+')"><g class="team">');
+      function legs(far){
+        [6,25].forEach(function(hip,j){
+          var start=hip+(far?3:0), bend=start+(j?2:-3);
+          parts.push('<g class="leg"><path stroke="'+(far?'#563530':coat)+'" stroke-width="4" fill="none" d="M'+start+' 12L'+bend+' 21L'+start+' 30"/><path fill="#352531" d="M'+(start-2)+' 29h5l1 3h-6z"/></g>');
+        });
+      }
+      legs(true);
+      parts.push('<g class="torso"><path class="tail" fill="none" stroke="#674031" stroke-width="2" d="M3 5q-6 2-7 16"/>');
+      path(coat,'M0 7L4 2h21l6 4-2 9-5 3H8l-7-4z');
+      path('#75403299','M1 9l10 4 12-2 5 3-6 4H8z');
+      if(camel){
+        path('#efc080','M0 7l8-13h9l8 9 6 1-3 6z');
+        rect(5,0,20,12,'#942e3c'); rect(5,8,20,2,'#ffcc62');
+        rect(8,2,4,4,'#ebb468'); rect(18,2,4,4,'#ebb468');
+        if(i===2) traveler(14,-3,'#30516b',true);
+        else { rect(4,-7,21,7,'#714036'); rect(9,-7,2,7,'#f8d08a'); rect(19,-7,2,7,'#f8d08a'); }
+      } else {
+        path('#ffdf9d','M3 6l2-3h15l5-4h5l-5 5-12 2z');
+        path('#432f2b','M23 0l4-3 4 18-4 2z');
+      }
+      parts.push('<g class="neck">');
+      if(camel){
+        path(coat,'M23 10q8-5 9-21l4-7 2 4 9 3 2 5-10 1-3-2q0 18-10 20z');
+        rect(38,-12,2,2,'#342631');rect(44,-8,6,2,'#794035');
+      } else {
+        path(coat,'M26 4l6-5 6 2 4 9-6 4-10-4z');
+        path('#ffe0a4','M32 3l-5-4-1-6 4 5 7 1 6-5-2 7-3 2 5 8-7 2-5-6z');
+        rect(35,4,2,2,'#291f27');rect(37,10,7,4,'#593934');
+      }
+      parts.push('</g></g>');
+      legs(false);
+      parts.push('</g></g>');
+    }
+    function traveler(x,y,color,wrapped){
+      parts.push('<g transform="translate('+x+' '+y+')"><g class="traveler">');
+      path('#372834','M-4-2h12l4 12H8L5 3H-4z');
+      path(color,'M-5 0v-11l4-4h5l2 10 9 2v3z');
+      rect(-3,-22,9,9,'#da9262'); rect(4,-19,2,2,'#402637');
+      rect(-4,-24,10,4,wrapped?'#fff0c5':'#8e4830');
+      rect(-7,-21,16,2,wrapped?'#f1ce9a':'#422837');
+      rect(-4,-19,3,6,'#4a2e2a');
+      path('#e7ac74','M2-10l4 4 8-1 1 3H4l-4-4z');
+      parts.push('</g></g>');
+    }
+    if (!paint && !enhanced) fallbackLandscape();
     if (look === 'magellan') {
       path('#563126','M141 112h193l-26 35H174z');
       rect(158,119,163,5,'#db9b53');
@@ -376,11 +555,13 @@ function TrailEngine(root, cfg) {
         var top = i === 1 ? 16 : 35;
         rect(x,top,4,114-top,'#432c26');
         rect(x-23,top+7,50,4,'#54372a');
-        parts.push('<path fill="#fff0c4" d="M'+(x-19)+' '+(top+11)+'h40q-10 30 1 57h-41q-9-28 0-57"/>');
-        rect(x-1,top+22,5,30,'#ad4230'); rect(x-9,top+29,21,5,'#ad4230');
+        parts.push('<path class="sail" fill="#fff0c4"  d="M'+(x-19)+' '+(top+11)+'h40q-10 30 1 57h-41q-9-28 0-57"/>');
+        parts.push('<g class="insignia">');
+        rect(x-1,top+22,5,30,'#ad4230'); rect(x-9,top+29,21,5,'#ad4230'); parts.push('</g>');
       });
     } else if (route === 'zambezi' && visual === 'river') {
       parts.push('<path fill="#362c2b" d="M125 132h210l-22 19H152z"/>');
+      traveler(302,126,'#305568',false);
       rect(145,126,174,7,'#c58046'); rect(164,102,122,24,'#efe0b9');
       rect(155,98,140,6,'#704232'); rect(248,66,13,32,'#332d31');
       rect(245,65,19,5,'#a14936');
@@ -389,10 +570,11 @@ function TrailEngine(root, cfg) {
     } else if (visual === 'river') {
       parts.push('<path fill="#432d29" d="M135 132h188l-26 19H156z"/>');
       for (var k=0;k<3;k++) {
+        parts.push('<g class="rower">');
         var x=166+k*47;
         rect(x,109,17,24,'#b87343'); rect(x+2,96,13,13,'#623e32');
         rect(x-4,94,24,4,c[1]);rect(x+3,90,11,4,'#805133');rect(x+11,101,2,2,'#1b1a19');
-        parts.push('<path stroke="#f3ce88" stroke-width="5" d="M'+(x+22)+' 115l-31 42"/>');
+        parts.push('</g>');
       }
     } else if (visual === 'flight') {
       parts.push('<path fill="#eff5eb" d="M135 73l-9-31h14l22 22h114l24 8v8l-29 6H163z"/><path fill="#b7cdd4" d="M207 70l-34-48h21l58 48-58 52h-21z"/>');
@@ -401,10 +583,12 @@ function TrailEngine(root, cfg) {
       for(var w=0;w<5;w++) rect(179+w*14,68,7,5,'#2d414d');
       rect(133,58,7,25,'#bb3e2a');
       rect(172,22,21,5,'#bb3e2a'); rect(172,117,21,5,'#bb3e2a');
-      [49,91].forEach(function(y){rect(211,y,39,10,'#be4834');rect(250,y-10,3,30,'#30475d');});
+      [49,91].forEach(function(y){rect(211,y,39,10,'#be4834');parts.push('<ellipse cx="251" cy="'+(y+5)+'" rx="3" ry="17" fill="#fafdec55"/><path class="prop" stroke="#314553" stroke-width="3" d="M251 '+(y-10)+'v30"/>');});
     } else if (visual === 'prairie') {
+      parts.push('<g class="carriage">');
       path('#56332c80','M142 148l25-5h167l16 3-53 3-84-1-38 4z');
       if (look === 'rome') {
+        if (!enhanced && !paint) {
         for (var a=-Math.floor(S.miles*2)%48;a<480;a+=48) {
           parts.push('<g transform="translate('+a+' 51)">');
           path('#b16c48','M0 71V0h48v71h-6V36a18 18 0 0 0-36 0v35z');
@@ -413,6 +597,7 @@ function TrailEngine(root, cfg) {
         }
         rect(0,137,480,17,'#ae9480');
         for(var j=0;j<48;j++) rect(j*21%480,138+8*(j%2),19,6,'#ddc6a5');
+        }
         [168,192,216].forEach(function(x){
           parts.push('<g transform="translate('+x+' 81)">');
           path('#733529','M3 0h14v5h-3v5q14 5-4 29Q-8 15 6 10V5H3z');
@@ -435,32 +620,34 @@ function TrailEngine(root, cfg) {
       for(var i=0;i<4;i++) rect(160,111+i*5,77,4,i?'#a85e36':'#ecaa57');
       [162,198,231].forEach(function(x){rect(x,111,3,23,'#493537');rect(x,113,2,2,'#ffcf89');});
       rect(233,128,89,3,'#58332a');
+      traveler(236,110,look==='rome'?'#ad4332':'#35556a',false);
+      parts.push('<path d="M250 105q19 19 39 12" stroke="#58332a" stroke-width="1.5" fill="none"/></g>');
       [177,219].forEach(function(x){
         parts.push('<g class="wheel"><circle cx="'+x+'" cy="138" r="10" fill="#573427" stroke="#251d1b" stroke-width="3"/><path d="M'+x+' 129v18m-9-9h18m-15-6l12 12m0-12l-12 12" stroke="#edba76" stroke-width="2"/>');
         rect(x-2,136,5,5,'#362831');rect(x-1,137,2,2,'#ffc375');parts.push('</g>');
       });
-      [262,306].forEach(function(x,i){
-        parts.push('<g transform="translate('+x+' 116)">');
-        path('#4b302b','M2 8l-4 15 4-3 2-7 6 5 3 12h4l-2-14h9l6 14h4l-4-18z');
-        path(i?'#b97042':'#dfb97b','M0 8l4-6h15l5-4h7l6 7-6 10-5 2-2 12h-4l1-11H9L6 29H2l2-13z');
-        path('#ffdf9d','M3 6l2-3h15l5-4h5l-5 5-12 2z');
-        path('#71402e','M4 9l6 3 9-3-3 7H9l-4 5z');
-        path('#432f2b','M26 0l4-3 4 18-4 2z');
-        path('#f5d69a','M32 3l-5-4-1-6 4 5 7 1 6-5-2 7-3 2 5 8-7 2-5-6z');
-        rect(35,4,2,2,'#291f27');rect(37,10,7,4,'#593934');
-        rect(2,28,5,3,'#392932');rect(20,28,5,3,'#392932');parts.push('</g>');
-      });
+      [262,306].forEach(function(x,i){ animal(x,116,i,false); });
     } else if (visual === 'desert') {
-      [175,240,305].forEach(function(x){rect(x,118,37,16,'#d6b17b');rect(x+7,111,15,10,'#d6b17b');rect(x+32,101,7,23,'#d6b17b');rect(x+34,99,14,8,'#d6b17b');rect(x+4,133,4,14,'#d6b17b');rect(x+28,133,4,14,'#d6b17b');rect(x+8,118,19,10,'#a34d40');rect(x+42,102,2,2,'#182a4a');});
-      rect(209,126,31,1,c[1]);rect(274,126,31,1,c[1]);
+      [155,220,285].forEach(function(x,i){
+        path('#43223866','M'+(x-5)+' 148l18-2h30l6 3h-48z');
+        if(i<2) parts.push('<path d="M'+(x+39)+' 109q15 23 28 14" fill="none" stroke="#debb80" stroke-width="1.5"/>');
+        animal(x,116,i,true);
+      });
     } else if (visual === 'space') {
-      rect(175,82,92,26,'#d7dfdc');rect(185,76,60,38,'#d7dfdc');rect(250,87,27,16,'#f5dba3');rect(205,83,16,14,'#447d92');rect(209,86,8,7,'#93c9d0');rect(180,69,25,7,'#a8524c');rect(180,114,25,7,'#a8524c');rect(162,86,13,18,'#a8524c');rect(145-(S.day%3)*4,90,17,10,'#efb65c');rect(136-(S.day%3)*4,93,9,4,'#f9edbc');
+      rect(175,82,92,26,'#d7dfdc');rect(185,76,60,38,'#d7dfdc');rect(250,87,27,16,'#f5dba3');rect(205,83,16,14,'#447d92');rect(209,86,8,7,'#93c9d0');rect(180,69,25,7,'#a8524c');rect(180,114,25,7,'#a8524c');rect(162,86,13,18,'#a8524c');parts.push('<path class="plume" fill="#ffab4f" d="M162 89l-32 6 32 6z"/><path fill="#ffffbe" d="M162 92l-14 3 14 3z"/>');
     } else {
-      rect(174,84,113,35,'#ddb756');rect(182,77,94,49,'#ddb756');rect(196,65,28,12,'#ddb756');rect(206,55,7,12,'#ddb756');rect(206,53,22,5,'#ddb756');[202,230,258].forEach(function(x){rect(x,91,16,16,'#102d48');rect(x+3,94,10,10,'#98e3db');});rect(164,87,10,28,'#98a5a4');rect(155,99,9,4,'#98a5a4');
-      for(var b=0;b<5;b++) rect(144-b*19,90-((S.day*3+b*13)%45),3,3,'#98e3db');
-      [40,94,375,430].forEach(function(x){rect(x,137,4,15,c[1]);rect(x-5,130,4,13,c[1]);rect(x+5,126,4,17,c[1]);});
+      rect(174,84,113,35,'#ddb756');rect(182,77,94,49,'#ddb756');rect(196,65,28,12,'#ddb756');rect(206,55,7,12,'#ddb756');rect(206,53,22,5,'#ddb756');[202,230,258].forEach(function(x){rect(x,91,16,16,'#102d48');rect(x+3,94,10,10,'#98e3db');});rect(164,95,10,12,'#98a5a4');rect(155,99,9,4,'#98a5a4');
+      if (!enhanced) for(var b=0;b<5;b++) rect(144-b*19,90-((S.day*3+b*13)%45),3,3,'#98e3db');
+      if (!enhanced && !paint) [40,94,375,430].forEach(function(x){rect(x,137,4,15,c[1]);rect(x-5,130,4,13,c[1]);rect(x+5,126,4,17,c[1]);});
     }
-    if (visual === 'flight') {
+    if (look === 'magellan') {
+      path('#301e29','M153 128h169l-14 19H174z');
+      path('#be7242','M161 132h155l-3 4H165z');
+      parts.push('<path class="flag" fill="#c54c32" d="M234 16V5l36 6z"/>');
+      traveler(308,112,'#29475e',false);
+      for(var port=180;port<305;port+=16) rect(port,122,7,6,'#291f2c');
+      path('#ffedc1','M127 143l52 4 48 1 77-2 28-8-17 11-73 3-82-3z');
+    } else if (visual === 'flight') {
       path('#829baa','M154 80h132l-18 6H163zM174 122l64-55 14 3-58 52z');
       path('#fffef2','M133 45h5l23 20h108l6 2H158zM178 27h5l36 39h-7z');
       rect(174,117,20,5,'#bd4631'); rect(173,22,21,5,'#bd4631');
@@ -478,11 +665,12 @@ function TrailEngine(root, cfg) {
         rect(210,118,100,2,'#84432a');rect(183,132,7,7,'#402b2a');
       } else {
         [166,213,260].forEach(function(x,i){
+          parts.push('<g class="shirt">');
           rect(x,109,17,22,['#a2442a','#546b70','#986036'][i]);
           rect(x,109,4,22,'#34232c77'); rect(x+2,97,13,3,'#382829');
           rect(x+10,104,7,3,'#cb895f');rect(x+3,111,8,11,'#ddaa72');
           rect(x+9,118,10,5,'#eec493');
-          parts.push('<path stroke="#ffdc90" stroke-width="4" d="M'+(x+22)+' 115l-31 42"/>');
+          parts.push('</g><g class="oar"><path stroke="#ffdc90" stroke-width="3" d="M'+(x+22)+' 115l-31 42"/><path stroke="#b97739" stroke-width="7" d="M'+(x-2)+' 147l-8 11"/></g>');
         });
       }
     } else if (visual === 'space') {
@@ -498,24 +686,43 @@ function TrailEngine(root, cfg) {
         rect(x-2,89,20,20,'#975631');rect(x,91,16,16,'#18384b');
         rect(x+2,93,12,10,'#377c90');rect(x+3,94,7,3,'#afeadd');
       });
-    } else if (visual === 'desert') {
-      [175,240,305].forEach(function(x){
-        parts.push('<g transform="translate('+x+' 118)">');
-        path('#995737','M0 10h7v3h21l5-6 2 9H0zM7 16l7 12h4l-6-12zM26 16l9 12h4l-7-12z');
-        path('#edbd7b','M0 4l6-6 5-6h8l5 7 8 1 1-12 4 4-1 13H0z');
-        rect(8,0,20,11,'#9b3731');rect(8,7,20,2,'#f8b953');
-        rect(36,-18,2,2,'#342631');rect(43,-14,6,2,'#794035');
-        rect(4,27,6,3,'#5c3b31');rect(28,27,6,3,'#5c3b31');parts.push('</g>');
-      });
+      parts.push('<path class="prop" fill="#75ced1" d="M161 84h4v34h-4z"/>');
+      for(var bubble=0;bubble<9;bubble++) parts.push('<circle class="bubble" cx="154" cy="102" r="'+(1+bubble%3)+'" fill="none" stroke="#a4edfa"/>');
+    }
+    if(visual==='prairie'||visual==='desert'){
+      parts.push('<g class="camp" visibility="hidden">');
+      path('#583733','M88 149l22-7 2 4-22 6zM91 142l21 7-1 3-22-7z');
+      path('#ff9145','M93 145l-2-12 6 5 5-17 3 12 4-4 1 13-6 5z');
+      path('#fff398','M97 145l4-11 4 11z');
+      parts.push('</g>');
+    }
+    if (enhanced) {
+      var patchAt = {prairie:[181,121],desert:[169,120],space:[228,89],ocean:[233,114],river:[232,138],flight:[189,79]}[visual];
+      parts.push('<g transform="translate('+patchAt.join(' ')+')"><g class="repair" visibility="hidden">');
+      path('#552b24','M-8-6h16v12H-8z');
+      path('#ffd78e','M-7-4l2-2 12 10-2 2zM-7 4L5-6l2 2L-5 6z');
+      parts.push('</g></g>');
     }
     el.scene.innerHTML = '<svg viewBox="0 0 480 180" role="img" aria-label="'+(look === 'rome' ? 'Oil cart passing a Roman aqueduct' : look === 'magellan' ? 'Three-masted sailing ship' : {flight:'Twin-engine airplane in flight',river:'A crew paddling a river boat',prairie:'A covered wagon and oxen crossing the prairie',desert:'A camel caravan crossing the desert',space:'A spacecraft approaching Mars',ocean:'A submarine exploring the deep sea'}[visual])+'" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg">'+parts.join('')+'</svg>';
+    if (paint) {
+      TrailVista(paint,look,S.miles,S.day);
+      var subject = el.scene.querySelector('svg');
+      subject.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 2px 1px #160e2555)';
+      plate.style.cssText = 'display:block;width:100%;height:auto;image-rendering:pixelated';
+      plate.setAttribute('aria-hidden','true');
+      el.scene.prepend(plate);
+    }
     if (enhanced) {
       var svg = el.scene.querySelector('svg');
       if (route === 'zambezi') svg.setAttribute('aria-label','A paddle steamer on the Zambezi');
-      landscape = TrailLandscape(el.scene, route, function () { return S; }, window.trailPhotos(route));
-      if (landscape) svg.innerHTML = parts.slice(backdrop).join('');
+      var photos = window.trailPhotos && ['gold','earhart','corps','zambezi'].includes(route) ? window.trailPhotos(route) : {};
+      landscape = TrailLandscape(el.scene, look, function () { return S; }, photos, C.goalMiles, acoustics);
+      if (!landscape) {
+        parts = [];
+        fallbackLandscape();
+        svg.insertAdjacentHTML('afterbegin',parts.join(''));
+      }
     }
-    el.sceneCaption.textContent = (S.over ? 'JOURNEY ENDED' : 'ON THE TRAIL') + ' / ' + (C.start || 'Departure') + ' → ' + (C.goalName || 'Destination');
   }
 
   // ---- state ----
@@ -526,14 +733,15 @@ function TrailEngine(root, cfg) {
   function fmt(n) { return String(r1(n)); }
   function pick(a) { return a[Math.floor(rng() * a.length)]; }
   function alive() { var o = []; S.hp.forEach(function (v, i) { if (v > 0) o.push(i); }); return o; }
-  function say(t, cls) { S.log.unshift({ t: 'Day ' + S.day + ': ' + t, c: cls || '' }); if (S.log.length > 60) S.log.pop(); }
+  function say(t, cls, art) { S.log.unshift({ t: 'Day ' + S.day + ': ' + t, c: cls || '', art:art, progress:S.miles/C.goalMiles }); if (S.log.length > 60) S.log.pop(); }
   function hurt(i, n) {
     if (S.hp[i] <= 0) return;
     S.hp[i] = Math.max(0, Math.min(100, S.hp[i] + n));
     if (S.hp[i] === 0) { say(C.party[i] + ' has died.', 'bad'); cheerAll(-18); }
   }
   function newGame() {
-    S = { day: 1, miles: 0, res: {}, hp: C.party.map(function () { return 100; }), pace: 0, ration: 0, idx: 0, mood: C.party.map(function () { return startMood; }), newsIdx: 0, heard: [], log: [], over: false, modal: false, auto: false };
+    if(audio) audio.reset();
+    S = { recent: [], journal: [], pending: null, day: 1, miles: 0, res: {}, hp: C.party.map(function () { return 100; }), pace: 0, ration: 0, idx: 0, mood: C.party.map(function () { return startMood; }), newsIdx: 0, heard: [], log: [], over: false, modal: false, auto: false };
     rkeys.forEach(function (k) { S.res[k] = R[k].start; });
     say('Your journey begins' + (C.start ? ' in ' + C.start : '') + '. ' + (C.goalName ? 'Goal: ' + C.goalName + '.' : ''));
     draw();
@@ -548,33 +756,14 @@ function TrailEngine(root, cfg) {
   function moodAverage() { var a = alive(); return a.length ? a.reduce(function (s, i) { return s + S.mood[i]; }, 0) / a.length : startMood; }
 
   // ---- news from the wider world ----
-  var soundOn = false, audio;
+  var audio, acoustics={weather:'Clear',night:false};
   var VIA = { paper: 'Newspaper', letter: 'A letter', telegram: 'Telegram', radio: 'On the radio', rider: 'From a passing rider', talk: 'Word of mouth', transmission: 'Incoming transmission' };
-  // Synthesised so exported games need no sound files.
-  function cue(channel) {
-    var Ctx = window.AudioContext || window.webkitAudioContext;
-    if (!soundOn || !Ctx) return;
-    audio = audio || new Ctx(); audio.resume();
-    var now = audio.currentTime;
-    function tone(at, hz, length, type) {
-      var o = audio.createOscillator(), g = audio.createGain(); o.type = type || 'sine'; o.frequency.value = hz;
-      g.gain.setValueAtTime(0.09, now + at); g.gain.exponentialRampToValueAtTime(0.001, now + at + length);
-      o.connect(g); g.connect(audio.destination); o.start(now + at); o.stop(now + at + length);
-    }
-    function hiss(at, length, hz) {
-      var buf = audio.createBuffer(1, Math.ceil(audio.sampleRate * length), audio.sampleRate), d = buf.getChannelData(0);
-      for (var i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
-      var src = audio.createBufferSource(), f = audio.createBiquadFilter(), g = audio.createGain();
-      src.buffer = buf; f.type = 'bandpass'; f.frequency.value = hz; g.gain.value = 0.12;
-      src.connect(f); f.connect(g); g.connect(audio.destination); src.start(now + at);
-    }
-    var i;
-    if (channel === 'paper' || channel === 'letter') { hiss(0, 0.25, 3200); hiss(0.3, 0.18, 2600); }
-    else if (channel === 'telegram') for (i = 0; i < 9; i++) tone(i * 0.11, 720, i % 3 ? 0.05 : 0.09, 'square');
-    else if (channel === 'radio') { hiss(0, 0.9, 1400); tone(0.55, 392, 0.3); tone(0.85, 523, 0.45); }
-    else if (channel === 'transmission') { tone(0, 880, 0.12); tone(0.2, 880, 0.12); tone(0.4, 1320, 0.4); }
-    else if (channel === 'rider') for (i = 0; i < 8; i++) tone(i * 0.14 + (i % 2) * 0.04, 90, 0.08, 'triangle');
-    else { tone(0, 294, 0.5, 'triangle'); tone(0.18, 370, 0.6, 'triangle'); }
+  function cue(channel) { if(audio) audio.cue(channel); }
+  function audioState() {
+    var low=S.res.food<3*foodNeed() || S.hp.some(v=>v>0&&v<35) || (hasMood&&moodAverage()<35);
+    return {day:S.day,miles:S.miles,pace:S.pace,resting:S.resting||['sick','camp'].includes(S.encounter?.art),
+      over:S.over,modal:S.modal,weather:S.weather||acoustics.weather,night:acoustics.night,
+      danger:low||S.repair==='damaged'||['bison','fire','squid'].includes(S.encounter?.art)};
   }
   function checkNews() {
     if (destroyed || !S || S.over || S.modal) return;
@@ -621,9 +810,6 @@ function TrailEngine(root, cfg) {
     });
     m.body.appendChild(list);
     if (n.fact) m.body.appendChild(realHistory(n));
-    var snd = h('button', 'alt', soundOn ? 'News sounds: on' : 'News sounds: off'); snd.type = 'button';
-    snd.onclick = function () { soundOn = !soundOn; snd.textContent = 'News sounds: ' + (soundOn ? 'on' : 'off'); cue(n.channel); };
-    m.body.appendChild(snd);
     var first = m.row.querySelector('button:not(:disabled)');
     if (first) first.focus({ preventScroll: true });
     cue(n.channel);
@@ -644,10 +830,134 @@ function TrailEngine(root, cfg) {
 
   // ---- UI ----
   var el = {};
+  // Reading the field guide pauses auto-travel without spending a turn.
+  function inspect(title, source, populate) {
+    if (S.modal || S.over) return;
+    S.auto = false;
+    function dismiss() { card.close(); source.focus({preventScroll:true}); }
+    var card = modal(title, '', [{label:'Return to journey',fn:dismiss}]);
+    card.text.hidden = true;
+    card.body.className = 'tr-guide';
+    populate(card.body);
+    card.box.scrollTop = 0;
+    card.box.onkeydown = function (e) {
+      if (e.key === 'Escape') { e.preventDefault(); dismiss(); }
+    };
+  }
+  function portrait(i) {
+    var cap = ['#ba5a40','#4a9087','#cf9442','#647fbe','#bc7891'][i%5];
+    var skin = ['#edbc87','#b97f57','#f6cd99','#995e40','#d99a6c'][i%5];
+    var head = h('span','tr-face');
+    head.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges">'+
+      '<path fill="'+cap+'" d="M1 16v-2h3v-2h8v2h3v2zM3 6V3h2V1h6v2h2v3z"/>'+
+      '<path fill="'+skin+'" d="M3 6h10v4h-2v2H5v-2H3z"/>'+
+      '<path fill="#392935" d="M2 5h12v1H2zM3 6h2v3H3zM6 7h1v2H6zM10 7h1v2h-1zM7 10h3v1H7z"/>'+
+      '<path fill="#ffdc91" d="M4 4h9v1H4zM7 12h3v2H7z"/></svg>';
+    return head;
+  }
+  function setupDeck(box,top,settings,actions) {
+    var deck = el.deck = h('div','tr-deck');
+    box.appendChild(deck);
+    function opener(label,style,show) {
+      var b = h('button',style);
+      b.type='button';
+      b.setAttribute('aria-haspopup','dialog');
+      b.setAttribute('aria-label',label);
+      b.onclick=function(){inspect(label,b,show);};
+      return b;
+    }
+    var ribbon = h('div','tr-ribbon');
+    var routeButton = el.routeButton = opener('Route map','tr-route',function(body){
+      body.appendChild(h('p',null,el.next.textContent));
+      var list=h('ol','tr-itinerary');
+      var stops=[{name:C.start||'Departure',at:0}].concat(LM,[{name:C.goalName||'Destination',at:C.goalMiles}]);
+      var mapped=typeof TrailAtlas==='function' && TrailAtlas(body,look,stops,S,unit);
+      stops.forEach(function(stop,i){
+        var reached=i<=S.idx || S.miles>=C.goalMiles;
+        var mark=h('li',reached?'visited':i===S.idx+1?'upcoming':'');
+        mark.appendChild(h('b',null,(reached?'✓ ':i===S.idx+1?'Next · ':'')+stop.name));
+        mark.appendChild(h('span',null,stop.at+' '+unit));
+        list.appendChild(mark);
+      });
+      if(mapped){
+        var itinerary=h('details');
+        itinerary.append(h('summary',null,'All stops and distances'),list);
+        body.appendChild(itinerary);
+      } else body.appendChild(list);
+    });
+    routeButton.append(el.next,el.track);
+    el.stock=opener('Inventory','tr-stock',function(body){
+      body.appendChild(el.res.cloneNode(true));
+      if(foodNeed()>0) body.appendChild(h('p',null,'At this setting your crew uses '+fmt(foodNeed())+' '+R.food.label+' per day. Whole days remaining: '+Math.floor(S.res.food/foodNeed())+'.'));
+    });
+    el.stock.title='Open inventory';
+    el.crew=opener('Crew health and morale','tr-crew',function(body){
+      body.appendChild(el.party.cloneNode(true));
+    });
+    el.crew.title='View crew health and morale';
+    el.book=opener('Expedition journal','tr-book',function(body){
+      S.journal.slice().reverse().forEach(function(entry){
+        var item=h('article');
+        var plate=illustration(entry.art,entry.progress);
+        if(plate) item.appendChild(plate);
+        item.appendChild(h('b',null,'Day '+entry.day+' · '+entry.title));
+        item.appendChild(h('p',null,entry.decision+' — '+(entry.outcome||'Awaiting word.')));
+        body.appendChild(item);
+      });
+      body.appendChild(h('h5',null,'Travel log'));
+      S.log.forEach(function(line,i){
+        var row=h('p',line.c,line.t);
+        // Limit full scene generation to the most recent pages.
+        var plate=i<10 && illustration(line.art,line.progress);
+        if(plate) row.prepend(plate);
+        body.appendChild(row);
+      });
+    });
+    el.book.appendChild(h('span',null,'Journal'));
+    el.book.appendChild(el.log);
+    var dock=h('div','tr-dock');
+    ribbon.append(top,routeButton,el.stock);
+    dock.append(el.crew,actions,settings);
+    deck.append(ribbon,el.scene,dock,el.book);
+    el.res.remove();
+    el.party.remove();
+    el.log.removeAttribute('role');
+    el.log.setAttribute('aria-atomic','true');
+  }
+  function updateDeck() {
+    el.crew.replaceChildren();
+    C.party.forEach(function(name,i){
+      var head=portrait(i);
+      head.title=name+' · '+S.hp[i]+' / 100';
+      head.appendChild(el.party.children[i].querySelector('.tr-hp').cloneNode(true));
+      if(!S.hp[i]) head.classList.add('dead');
+      el.crew.appendChild(head);
+    });
+    el.crew.setAttribute('aria-label','Crew · '+C.party.map((name,i)=>name+' '+S.hp[i]).join(', '));
+    el.stock.replaceChildren();
+    rkeys.forEach(function(k){
+      var chip=h('span',null,(R[k].icon||R[k].label)+' '+fmt(S.res[k]));
+      chip.title=R[k].label;
+      if(k==='food' && S.res.food<foodNeed()*3) chip.className='tr-low';
+      el.stock.appendChild(chip);
+    });
+    el.stock.setAttribute('aria-label','Inventory · '+el.res.textContent);
+    el.routeButton.setAttribute('aria-label','Route map · '+el.next.textContent);
+    var latest=S.log[0]?.t || 'Journey begins';
+    if(el.log.textContent!==latest) el.log.textContent=latest;
+    if(el.lastLine!==S.log[0]){
+      el.lastLine=S.log[0];
+      el.book.querySelector('.tr-plate')?.remove();
+      var plate=illustration(el.lastLine?.art,el.lastLine?.progress);
+      if(plate) el.book.insertBefore(plate,el.log);
+    }
+    el.book.title=latest;
+    el.book.setAttribute('aria-label','Expedition journal · '+latest);
+  }
   function build() {
     root.replaceChildren();
     var box = h('div', 'tr tr-retro'); box.dataset.visual = visual; box.dataset.route = route || visual; box.dataset.look = look; root.appendChild(box); el.box = box;
-    var top = h('div', 'tr-top'); top.appendChild(h('h3', null, C.title)); el.day = h('span'); top.appendChild(el.day); box.appendChild(top);
+    var top = h('div', 'tr-top'); top.appendChild(h('h3', null, C.title)); el.day = h('span','tr-date'); top.appendChild(el.day); box.appendChild(top);
     if (C.era) top.firstChild.appendChild(h('small', 'tr-era', C.era));
     // 16-pixel trail badges. Use fixed geometry only, never student text.
     var badges = {
@@ -663,7 +973,6 @@ function TrailEngine(root, cfg) {
     var badge = route === 'gold' || route === 'zambezi' ? route : visual;
     top.firstChild.insertAdjacentHTML('afterbegin','<svg class="tr-emblem" aria-hidden="true" viewBox="0 0 16 16" shape-rendering="crispEdges"><path fill-rule="evenodd" d="'+badges[badge]+'"/></svg>');
     el.scene = h('div', 'tr-scene'); box.appendChild(el.scene);
-    el.sceneCaption = h('div', 'tr-scene-caption'); box.appendChild(el.sceneCaption);
     el.track = h('div', 'tr-track'); box.appendChild(el.track);
     LM.forEach(function (l) { var d = h('span', 'tr-dot ' + (l.type || '')); d.style.left = (l.at / C.goalMiles * 100) + '%'; d.title = l.name + ' (' + l.at + ' ' + unit + ')'; l._dot = d; el.track.appendChild(d); });
     el.car = h('span', 'tr-car', '▼'); el.track.appendChild(el.car);
@@ -692,17 +1001,25 @@ function TrailEngine(root, cfg) {
     if (HUNT) { el.hunt = command(HUNT.label,'<path fill="#754222" d="M5 14h14v4H5zM4 8h4v7H4zM3 6h2v3H3zM7 5h2v4H7zM6 17h2v4H6zM16 17h2v4h-2zM17 12h4v3h-4z"/><path fill="#b88648" d="M8 12h8v4H8z"/>'); el.hunt.type = 'button'; el.hunt.onclick = function () { S.auto = false; startHunt(); }; btns.appendChild(el.hunt); }
     if (hasMood) { el.satchel = command('News','<path fill="#5b3b23" d="M3 5h18v15H3z"/><path fill="#fff1c4" d="M5 7h14v11H5z"/><path fill="#8a2f18" d="M7 9h10v2H7z"/><path fill="#5b3b23" d="M7 13h4v3H7zM13 13h4v1h-4zM13 15h4v1h-4z"/>'); el.satchel.type = 'button'; el.satchel.onclick = showSatchel; btns.appendChild(el.satchel); }
     root.style.containerType = 'inline-size';
-    el.log = h('div', 'tr-log'); el.log.setAttribute('role', 'log'); el.log.setAttribute('aria-live', 'polite'); box.appendChild(el.log);
+    el.log = h('div', 'tr-log'); el.log.setAttribute('role', 'log'); el.log.setAttribute('aria-live', 'polite'); setupDeck(box,top,ctl,btns);
   }
   function draw() {
     if (destroyed) return;
     scene();
+    if(!audio && root.isConnected && typeof TrailAudio==='function' && (window.AudioContext||window.webkitAudioContext)){
+      audio=TrailAudio(root,look,audioState,function(){
+        if(S.auto){ S.auto=false; draw(); }
+      });
+      var tools=el.deck.querySelector('.tr-tools');
+      if(!tools){tools=h('div','tr-tools');el.deck.appendChild(tools);}
+      tools.appendChild(audio.button());
+    }
     el.day.textContent = 'Day ' + S.day + (deadline < 9999 ? ' of ' + deadline : '');
     el.track.style.setProperty('--progress', (S.miles / C.goalMiles * 100) + '%');
     el.car.style.left = Math.min(100, S.miles / C.goalMiles * 100) + '%';
     LM.forEach(function (l, i) { l._dot.classList.toggle('done', i < S.idx); });
     var nx = LM[S.idx];
-    el.next.textContent = Math.round(S.miles) + ' of ' + C.goalMiles + ' ' + unit + '.  ' +
+    el.next.textContent = 'Map  ·  ' + Math.round(S.miles) + ' / ' + C.goalMiles + ' ' + unit + '  ·  ' +
       (nx ? 'Next: ' + nx.name + ' in ' + Math.max(0, Math.round(nx.at - S.miles)) + '.' : 'Next: ' + (C.goalName || 'the finish') + ' in ' + Math.max(0, Math.round(C.goalMiles - S.miles)) + '.');
     el.res.replaceChildren();
     rkeys.forEach(function (k) { var chip = h('span', 'tr-chip', (R[k].icon || '') + ' ' + R[k].label + ' ');
@@ -716,8 +1033,7 @@ function TrailEngine(root, cfg) {
       if (hasMood && S.hp[i] > 0) p.appendChild(h('div', 'tr-mood' + (S.mood[i] < 45 ? ' low' : S.mood[i] >= 75 ? ' high' : ''), 'Mood: ' + moodWord(S.mood[i])));
       el.party.appendChild(p);
     });
-    el.log.replaceChildren();
-    S.log.slice(0, 14).forEach(function (l) { el.log.appendChild(h('div', l.c, l.t)); });
+    updateDeck();
     var busy = S.over || S.modal;
     el.go.disabled = el.rest.disabled = el.auto.disabled = busy;
     if (el.hunt) el.hunt.disabled = busy;
@@ -727,9 +1043,36 @@ function TrailEngine(root, cfg) {
     el.pace.value = S.pace; el.ration.value = S.ration;
   }
 
+  // Art never consumes event dice or creates a second decision.
+  function illustration(art, progress, danger) {
+    if (!art || typeof TrailIllustration !== 'function') return null;
+    return TrailIllustration(look,art,progress,danger);
+  }
+  function illustrate(card,art,voice,danger) {
+    var plate=illustration(art,S.miles/C.goalMiles,danger);
+    if(plate) card.box.insertBefore(plate,card.text);
+    if(voice) card.box.insertBefore(h('q','tr-voice',voice),card.text);
+    card.box.scrollTop=0;
+  }
+  function landmarkArt(l) {
+    if(l.art) return l.art;
+    if(l.type==='river') return ({mars:'stars',sub:'sonar',silk:'dust'})[look] || 'river';
+    if(l.name==='Chimney Rock') return 'spire';
+    if(l.name==='Great Falls') return 'falls';
+    if(l.name==='Sierra Nevada') return 'snow';
+    if(l.name==='South Pass'||l.name==='Blue Mountains'||l.name==='Bitterroot Mountains') return 'pass';
+    if(l.name==='Platte River'||l.name==='Sena') return 'wheel';
+    if(l.name==='Beneventum'||l.name==='Forum Appii') return 'river';
+    if(l.name==='Tarentum') return 'jar';
+    if(l.name==='Delta channels') return 'pole';
+    if(l.name==='Shipwreck') return 'wreck';
+    if(l.name==='Cold seep') return 'lights';
+    if(l.type==='shop' && look==='oregon') return 'fort';
+    return ({magellan:'sail',earhart:'signal',corps:'map',zambezi:'pole',silk:'fringe',sub:'sonar',mars:'signal'})[look] || 'map';
+  }
   // ---- modal ----
   function modal(title, text, buttons) {
-    S.modal = true; draw();
+    S.modal = true; el.deck.inert = true; draw();
     var m = h('div', 'tr-modal'); m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('aria-label', title);
     var b = h('div', 'tr-box'); b.appendChild(h('h4', null, title));
     var p = h('p', null, text); b.appendChild(p);
@@ -739,15 +1082,20 @@ function TrailEngine(root, cfg) {
       var x = h('button', bt.alt ? 'alt' : null, bt.label); x.type = 'button'; if (bt.disabled) x.disabled = true;
       x.onclick = function () { bt.fn(); }; row.appendChild(x);
     });
+    if(audio)b.appendChild(audio.button());
     m.appendChild(b); el.box.appendChild(m);
     var first = row.querySelector('button:not(:disabled)'); if (first) first.focus();
-    return { box: b, text: p, body: body, row: row, close: function () { if (m.parentNode) m.parentNode.removeChild(m); S.modal = false; draw(); later(checkNews, 0); } };
+    return { box: b, text: p, body: body, row: row, close: function () { if (m.parentNode) m.parentNode.removeChild(m); el.deck.inert = false; S.modal = false; draw(); later(checkNews, 0); } };
   }
 
   // ---- one day ----
   function foodNeed() { return RATIONS[S.ration].per * alive().length; }
   function dayPass(mode) {
     if (S.over || S.modal) return;
+    S.encounter = null;
+    S.resting = mode === 'rest';
+    S.repair = null;
+    S.weather = null;
     var al = alive(), rt = RATIONS[S.ration], ps = PACES[S.pace];
     var need = r1(rt.per * al.length);
     if (visual === 'flight' && S.res.food < need) {
@@ -767,7 +1115,44 @@ function TrailEngine(root, cfg) {
       var heart = hasMood && moodAverage() < 35 ? 0.85 : 1;
       S.miles = Math.min(S.miles + ps.miles * (0.8 + rng() * 0.4) * heart, stop, C.goalMiles);
     }
-    if (rng() < (mode === 'travel' ? eventChance : eventChance / 2) && alive().length) runEvent();
+    // Resolve a promise before rolling another encounter. Only one dialog owns the turn.
+    if (alive().length && S.pending && (S.day >= S.pending.due || S.miles >= C.goalMiles)) {
+      var choice = S.pending.choice;
+      S.res.food = r1(S.res.food + choice.reward);
+      cheerAll(choice.mood);
+      var outcome = choice.after + (choice.reward ? summary({food:choice.reward}) : '') +
+        (hasMood && choice.mood ? ' (' + (choice.mood > 0 ? '+' : '') + choice.mood + ' morale)' : '');
+      S.pending.entry.outcome = outcome;
+      say(outcome, choice.mood < 0 ? 'bad' : 'good', S.pending.entry.art);
+      S.pending = null;
+      S.auto = false;
+    } else if (mode === 'travel' && alive().length && !S.pending && S.miles < C.goalMiles &&
+               (!LM[S.idx] || S.miles < LM[S.idx].at)) {
+      var story = stories.find(st => S.miles >= st.at*C.goalMiles && !S.journal.some(j => j.title === st.title));
+      if (story) {
+        S.auto = false;
+        cue('story');
+        var dialog = modal(story.title, story.text.replace('{who}',C.party[pick(alive())]), story.choices.map(function (option) {
+          return { label: option.label + (option.cost ? summary({food:-option.cost}) : ''),
+            disabled: option.cost > S.res.food, fn: function () {
+              S.res.food = r1(S.res.food - option.cost);
+              var entry = { title:story.title, day:S.day, decision:option.label, art:story.art, progress:S.miles/C.goalMiles };
+              S.journal.push(entry);
+              S.pending = { entry:entry, choice:option, due:S.day+2 };
+              say(story.title + ' — ' + option.label, '', story.art);
+              dialog.close();
+              completeDay();
+              if (!S.modal) el.go.focus({preventScroll:true});
+            }};
+        }));
+        illustrate(dialog,story.art || "map",story.voice);
+        return;
+      }
+    }
+    if (!outcome && rng() < (mode === 'travel' ? eventChance : eventChance / 2) && alive().length) runEvent(mode);
+    completeDay();
+  }
+  function completeDay() {
     S.day++;
     if (!endCheck()) { landmarkCheck(); checkNews(); }
     draw();
@@ -790,13 +1175,28 @@ function TrailEngine(root, cfg) {
     });
     return parts.length ? ' (' + parts.join(', ') + ')' : '';
   }
-  function runEvent() {
-    if (!EVENTS.length) return;
-    var total = EVENTS.reduce(function (s, e) { return s + e.weight; }, 0), roll = rng() * total, ev = EVENTS[EVENTS.length - 1];
-    for (var n = 0; n < EVENTS.length; n++) { roll -= EVENTS[n].weight; if (roll <= 0) { ev = EVENTS[n]; break; } }
+  function runEvent(mode) {
+    var eligible = EVENTS.filter(e => (!e.travelOnly || mode === 'travel') &&
+      (e.from == null || S.miles >= C.goalMiles*e.from) && (e.until == null || S.miles < C.goalMiles*e.until));
+    if (!eligible.length) return;
+    var pool = eligible.filter(e => !S.recent.includes(e));
+    if (!pool.length) pool = eligible;
+    var tired = alive().some(i => S.hp[i] < 50);
+    function weight(e) {
+      var effects = e.effects || {};
+      var strain = mode === 'travel' && PACES[S.pace].cost > 0 && (e.fixWith || effects.days > 0);
+      var relief = (tired && effects.health > 0) || (S.res.food < foodNeed()*3 && effects.food > 0);
+      return e.weight * (strain || relief ? 2 : 1);
+    }
+    var roll = rng() * pool.reduce((sum,e) => sum + weight(e),0);
+    var ev = pool.find(e => (roll -= weight(e)) <= 0) || pool[pool.length-1];
+    S.weather = ev.weather || null;
+    S.recent.unshift(ev);
+    S.recent.length = Math.min(S.recent.length, 3, eligible.length-1);
     var who = pick(alive()), eff = ev.effects || {}, fixed = false;
     var text = ev.text.replace('{who}', C.party[who]);
     if (ev.fixWith && S.res[ev.fixWith] >= 1) { S.res[ev.fixWith] -= 1; fixed = true; text += ' You used a spare (' + R[ev.fixWith].label + ') and lost no time!'; }
+    if (ev.fixWith) S.repair = fixed ? 'patched' : 'damaged';
     var bad = false;
     Object.keys(eff).forEach(function (k) {
       var v = eff[k];
@@ -806,7 +1206,11 @@ function TrailEngine(root, cfg) {
       else if (k === 'miles') { if (!fixed) S.miles = Math.max(0, S.miles + v); }
       else S.res[k] = Math.max(0, r1(S.res[k] + v));
     });
-    say(text + (fixed ? '' : summary(eff)), fixed ? 'good' : (bad ? 'bad' : 'good'));
+    var art=ev.art || (ev.fixWith ? 'wheel' : eff.health<0 ? 'camp' : 'cargo');
+    if(!ev.art && ['earhart','mars','sub'].includes(look)) art='signal';
+    S.encounter={art:art};
+    cue(ev.fixWith?'repair':bad?'danger':'find');
+    say(text + (fixed ? '' : summary(eff)), fixed ? 'good' : (bad ? 'bad' : 'good'),art);
     cheerAll(fixed || !bad ? 3 : -3);
     S.auto = false;
   }
@@ -816,6 +1220,13 @@ function TrailEngine(root, cfg) {
     var l = LM[S.idx];
     if (!l || S.miles < l.at) return;
     S.idx++;
+    cue(l.type==='river'?'danger':'arrival');
+    if (typeof trailAtlasData==='function') {
+      var field=trailAtlasData(look);
+      if(field && field.names.split('|')[S.idx]===l.name){
+        say('Field note · '+l.name+' — '+field.notes[S.idx], 'news');
+      }
+    }
     if (l.type === 'decision') {
       S.auto = false;
       var prompt = modal(l.name, l.text, l.options.map(function (o) {
@@ -831,17 +1242,20 @@ function TrailEngine(root, cfg) {
           if (!S.over) el.go.focus({ preventScroll: true });
         }};
       }));
+      illustrate(prompt,landmarkArt(l));
     }
     else if (l.type === 'shop') { say('You reached ' + l.name + '.'); shop(l, l.name); }
     else if (l.type === 'river') { say('You reached ' + l.name + '.'); river(l); }
     else {
       say('You reached ' + l.name + '. ' + (l.text || ''), 'good');
       var m = modal(l.name, l.text || 'You made it this far.', [{ label: 'Continue', fn: function () { m.close(); } }]);
+      illustrate(m,landmarkArt(l));
     }
   }
   function shop(l, title) {
     var markup = l.markup || 1;
     var m = modal(title, l.departure ? 'Keep your starting gear or stock up before leaving ' + l.name + '.' : (l.text ? l.text + ' ' : '') + 'Buy supplies' + (markup > 1 ? ' (prices are higher out here).' : '.'), []);
+    if(!l.departure) illustrate(m,landmarkArt(l));
     function paint() {
       m.body.replaceChildren();
       m.body.appendChild(h('p', null, (R.money.icon || '') + ' ' + R.money.label + ': ' + fmt(S.res.money)));
@@ -857,8 +1271,8 @@ function TrailEngine(root, cfg) {
     var done = h('button', null, l.departure ? '▶ Start journey' : 'Continue journey'); done.type = 'button'; done.onclick = function () { m.close(); };
     m.row.appendChild(done); done.focus();
   }
-  function river(l) {
-    var depth = l.depth || 3, ferry = l.ferry != null ? l.ferry : depth * 8;
+  function river(l,level) {
+    var depth = level || l.depth || 3, ferry = l.ferry != null ? l.ferry : depth * 8;
     function cross(risk, days, label) {
       S.day += days;
       if (rng() < risk) {
@@ -868,11 +1282,12 @@ function TrailEngine(root, cfg) {
       m.close(); endCheck(); draw();
     }
     var m = modal(l.name, (l.text ? l.text + ' ' : '') + 'The danger here is level ' + depth + '. How will you get across?', []);
+    illustrate(m,landmarkArt(l),null,depth);
     function add(label, fn, disabled) { var b = h('button', null, label); b.type = 'button'; b.disabled = !!disabled; b.onclick = fn; m.row.appendChild(b); return b; }
     add(W.ford + ' (free, ' + Math.round(Math.min(0.9, depth * 0.12) * 100) + '% risk)', function () { cross(Math.min(0.9, depth * 0.12), 0, W.ford); });
     add(W.float + ' (1 day, ' + Math.round(Math.min(0.9, depth * 0.05 + 0.05) * 100) + '% risk)', function () { cross(Math.min(0.9, depth * 0.05 + 0.05), 1, W.float); });
     if (hasMoney) add(W.ferry + ' (' + ferry + ' ' + R.money.label + ', safe)', function () { S.res.money = r1(S.res.money - ferry); cross(0, 0, W.ferry); }, S.res.money < ferry);
-    add(W.wait, function () { depth = Math.max(1, depth + (rng() < 0.5 ? -1 : 1)); S.day++; S.res.food = Math.max(0, r1(S.res.food - foodNeed())); say('You waited a day. The danger is now level ' + depth + '.'); m.close(); if (!endCheck()) river(l); draw(); });
+    add(W.wait, function () { depth = Math.max(1, depth + (rng() < 0.5 ? -1 : 1)); S.day++; S.res.food = Math.max(0, r1(S.res.food - foodNeed())); say('You waited a day. The danger is now level ' + depth + '.'); m.close(); if (!endCheck()) river(l,depth); draw(); });
   }
 
   // ---- hunting mini-game: stop the marker in the green zone ----
@@ -912,9 +1327,34 @@ function TrailEngine(root, cfg) {
     return false;
   }
   function finish(win, text, score) {
+    cue(win?'win':'loss');
     S.over = true; S.auto = false; say(text, win ? 'good' : 'bad');
     var m = modal(win ? '🎉 You made it!' : 'Game over', text + (C.question ? ' ' + C.question : '') + (win ? ' Score: ' + score + '.' : ''), [{ label: 'Play again', fn: function () { newGame(); } }]);
     m.row.querySelector('button').onclick = function () { m.close(); newGame(); };
+    var atlas=typeof trailAtlasData==='function' && trailAtlasData(look);
+    if(atlas && atlas.names===[C.start].concat(LM.map(l=>l.name),[C.goalName]).join('|')){
+      var compare=h('section','tr-compare');
+      compare.appendChild(h('b',null,'Your journey · '+Math.round(S.miles)+' '+unit+' in '+S.day+' days'));
+      compare.appendChild(h('p',null,atlas.record));
+      compare.appendChild(h('strong',null,atlas.ask));
+      var review=h('details');
+      review.appendChild(h('summary',null,'Review the route and discoveries'));
+      review.ontoggle=function(){
+        if(!review.open || review.querySelector('.tr-field')) return;
+        TrailAtlas(review,look,[{at:0,name:C.start}].concat(LM,[{at:C.goalMiles,name:C.goalName}]),S,unit);
+      };
+      compare.appendChild(review);
+      m.body.appendChild(compare);
+    }
+    if (S.journal.length) {
+      var journal = h('details','tr-satchel');
+      journal.appendChild(h('summary',null,'Your decisions (' + S.journal.length + ')'));
+      S.journal.forEach(function (entry) {
+        journal.appendChild(h('p',null,'Day ' + entry.day + ' · ' + entry.title + ' — ' + entry.decision + '. ' +
+          (entry.outcome || 'The journey ended before word came back.')));
+      });
+      m.body.appendChild(journal);
+    }
     if (C.later && C.later.length) {
       var d = h('details', 'tr-satchel'); d.appendChild(h('summary', null, 'News that had not reached you yet'));
       C.later.forEach(function (l) { var p = h('p'); p.appendChild(h('b', null, l[0] + ': ')); p.appendChild(document.createTextNode(l[1])); d.appendChild(p); });
@@ -923,6 +1363,6 @@ function TrailEngine(root, cfg) {
     if (S.heard.length) { var b = h('button', 'alt', 'Reread your news'); b.type = 'button'; b.onclick = function () { m.close(); S.modal = false; showSatchel(); }; m.row.appendChild(b); }
   }
 
-  root._trail = { destroy: function () { destroyed = true; if (audio) audio.close(); if (landscape) landscape.destroy(); timers.forEach(function (t) { clearTimeout(t); clearInterval(t); }); root.replaceChildren(); root._trail = null; }, state: function () { return S; }, travel: travel };
+  root._trail = { pauseAudio: function (value) { if(audio) audio.block(value); }, destroy: function () { destroyed = true; if (audio) audio.destroy(); if (landscape) landscape.destroy(); timers.forEach(function (t) { clearTimeout(t); clearInterval(t); }); root.replaceChildren(); root._trail = null; }, state: function () { return S; }, travel: travel };
   build(); newGame();
 }

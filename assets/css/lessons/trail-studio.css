@@ -35,7 +35,7 @@
 #lab.studio-open { z-index:2147483000; font-family:system-ui,sans-serif; }
 
 #lab.studio-open .tr.tr-retro label { color:var(--ink); }
-#lab.studio-open .tr.tr-retro select { background:#fff8df; color:var(--ink); color-scheme:light; border-color:var(--frame); }
+#lab.studio-open .tr.tr-retro select { background:var(--btn); color:var(--ink); color-scheme:inherit; border-color:var(--frame); }
 
 #lab [hidden], .studio-switch { display:none; }
 #lab { overflow-wrap:anywhere; }
@@ -121,6 +121,8 @@
 }
 
 /* Each adventure dresses the studio around its game. */
+#lab[data-look=rome] { --chrome-deep:#241414; --chrome-bar:#522321; --chrome-line:#c9995b; --chrome-ink:#fff2d4; --chrome-accent:#f8cd80; --chrome-texture:linear-gradient(#43201f,#190f12); }
+#lab[data-look=magellan] { --chrome-deep:#0a1926; --chrome-bar:#163846; --chrome-line:#c79951; --chrome-ink:#f7e9c8; --chrome-accent:#ffcf84; --chrome-texture:linear-gradient(#123644,#08151f); }
 #lab[data-look=oregon] { --chrome-deep:#2b1a0c; --chrome-bar:#43290f; --chrome-line:#c48d4a; --chrome-ink:#fbe8bd; --chrome-accent:#f4cd7c;
   --chrome-texture:repeating-linear-gradient(90deg,#3a2410 0 46px,#2b1a0c 46px 49px); }
 #lab[data-look=gold] { --chrome-deep:#1d1509; --chrome-bar:#35260d; --chrome-line:#d6a526; --chrome-ink:#ffeeb4; --chrome-accent:#ffd34d;
@@ -158,3 +160,64 @@
 .atlas-grid em { font:13px/1.35 system-ui,sans-serif; color:#574432; }
 #lab .trail-atlas button:is(:hover,:focus-visible,[aria-current=true]) { background:#ffda8b; outline:2px solid #ffce85; outline-offset:2px; }
 @media(max-width:640px) { .atlas-grid { grid-template-columns:1fr; } }
+
+/* Expedition atlas and brass-trimmed instrument panels. */
+#lab .trail-atlas {
+  background:radial-gradient(ellipse at top left,#25454a,#0b1922 80%);
+  border:1px solid #ba995e; border-radius:4px;
+  box-shadow:inset 0 0 0 5px #0c1e25,inset 0 0 0 6px #ba995e60,0 32px 90px #000a;
+}
+#lab .atlas-grid button {
+  grid-template-columns:31% minmax(0,1fr); gap:2px 14px;
+  padding:6px 10px 6px 6px; border:1px solid #526064; border-radius:2px;
+  color:#fff1d4; background:linear-gradient(105deg,#243e42,#14272f);
+}
+#lab .atlas-grid span { align-self:stretch; overflow:hidden; display:grid; }
+#lab .atlas-grid canvas { width:100%; height:100%; min-height:58px; object-fit:cover; image-rendering:pixelated; }
+#lab .atlas-grid small { color:#f3c67e; }
+#lab .atlas-grid em { color:#c6d6d6; overflow-wrap:anywhere; }
+#lab .atlas-grid button:is(:hover,:focus-visible,[aria-current=true]) {
+  background:linear-gradient(105deg,#40554d,#203c42); border-color:#f8c47b;
+  box-shadow:inset -3px 0 #f8c47b; outline-offset:1px;
+}
+
+#lab.studio-open[data-active=play] .studio-preview { display:flex; flex-direction:column; align-items:center; }
+#lab.studio-open[data-active=play] #lab-game {
+  flex:none; box-sizing:border-box; width:min(100%,max(900px,calc((100dvh - 253px)*2.6667)));
+  padding:4px 8px; margin:auto;
+}
+#lab.studio-open[data-active=play] #lab-status.ok { display:none }
+#lab.studio-open .tr.tr-retro .tr-deck .tr-settings label { color:var(--gold) }
+#lab.studio-open .tr-deck .tr-scene::after {
+  content:""; position:absolute; inset:0; pointer-events:none;
+  background:radial-gradient(ellipse at center,transparent 56%,#0c0b203d);
+}
+#lab.studio-open #flight-example { order:2; flex:none; }
+@media(min-width:960px) {
+  #lab.studio-open[data-active=play] {
+    display:grid; grid-template-columns:minmax(0,1fr) auto;
+    grid-template-rows:auto minmax(0,1fr) auto;
+  }
+  #lab.studio-open[data-active=play] .studio-header { padding:5px 14px; justify-content:start; gap:10px; }
+  #lab.studio-open[data-active=play] .lab-grid { grid-column:1/-1; grid-row:2; }
+  #lab.studio-open[data-active=play] #lab-status { grid-column:1/-1; grid-row:3; }
+  #lab.studio-open[data-active=play] .studio-toolbar {
+    padding:5px 12px; background:var(--chrome-bar,#302219); border-bottom:3px double var(--chrome-line,#d8b374);
+  }
+  #lab.studio-open[data-active=play] .studio-header h2 { font-size:18px }
+  #lab.studio-open[data-active=play] .btn { font-size:14px; padding:5px 9px }
+  #lab.studio-open[data-active=play] #lab-game { width:min(100%,max(900px,calc((100dvh - 196px)*2.6667))) }
+}
+@media(max-width:760px) {
+  #lab.studio-open[data-active=play] .studio-header h2 { display:none }
+  #lab.studio-open[data-active=play] .studio-header { gap:4px; justify-content:space-evenly }
+  #lab.studio-open[data-active=play] .studio-switch { padding:0 }
+  #lab.studio-open[data-active=play] .studio-toolbar { display:flex; padding:4px; gap:4px }
+  #lab.studio-open[data-active=play] .btn { padding:4px 6px; font-size:13px }
+  #lab.studio-open[data-active=play] #lab-game { padding:2px; margin:0 auto }
+}
+@media(prefers-reduced-motion:no-preference) {
+  #lab .atlas-grid canvas,#lab-game .tr-actions svg { transition:transform .25s ease-out; }
+  #lab .atlas-grid button:is(:hover,:focus-visible) canvas { transform:scale(1.08); }
+  #lab-game .tr-actions button:enabled:hover svg { transform:translateY(-2px); }
+}

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>The Demoscene · Mr. Scandrett's ClassroomOS</title>
   <link rel="icon" type="image/svg+xml" href="../../../assets/images/favicon.svg" />
-  <meta name="description" content="Discover the demoscene, the worldwide community that makes real-time computer art in tiny programs, then run and remix classic demo effects (plasma, starfield, tunnel, fire, and a sine scroller) and see how few bytes each one needs." />
+  <meta name="description" content="Explore how the demoscene evolved across six hardware and software eras—from 8-bit raster bars and Amiga copper tricks to VGA lookup tunnels, voxels, 64k procedural shaders, and SDF raymarching—with 24 live interactive effects." />
   <link rel="stylesheet" href="../../../assets/css/classroom-home.css" />
   <link rel="stylesheet" href="../../../assets/css/lesson-layout.css" />
   <link rel="stylesheet" href="../../../assets/css/lessons/figure-lesson.css" />
@@ -59,6 +59,7 @@
           <a href="#ds-sec-origin">Where It Began</a>
           <a href="#ds-sec-tiny">Tiny Programs</a>
           <a href="#ds-sec-lab">Effects Lab</a>
+          <a href="#ds-sec-evolution">Technique Eras</a>
           <a href="#ds-sec-paik">From Paik to Pixels</a>
           <a href="#ds-sec-parties">Demoparties</a>
           <a href="#ds-sec-make">Make a Production</a>
@@ -122,12 +123,19 @@
           <p>Demos are built from a vocabulary of classic <strong>effects</strong>, each one a small formula run for every pixel or object on every frame. Pick one below and watch it run live in your browser. The byte counter shows how big the JavaScript for that effect really is. It is read from the running code, not typed in by hand.</p>
           <p>Then treat the picture the way video artist <a href="../../design/pioneers/nam-june-paik.html">Nam June Paik</a> treated a TV, with a magnet, a collapsing beam, a torn poster, or a scrambled signal. Same ideas, but here every one is a few lines of code you can count.</p>
           <div class="ds-lab">
+            <div class="ds-era-tabs" role="tablist" aria-label="Hardware and software eras">
+              <button type="button" role="tab" data-era-tab="8bit" aria-selected="false">8-Bit</button>
+              <button type="button" role="tab" data-era-tab="16bit" aria-selected="false">16-Bit</button>
+              <button type="button" role="tab" data-era-tab="vga" aria-selected="true">VGA 32-Bit</button>
+              <button type="button" role="tab" data-era-tab="soft3d" aria-selected="false">Soft-3D</button>
+              <button type="button" role="tab" data-era-tab="shaders" aria-selected="false">64k / Shaders</button>
+              <button type="button" role="tab" data-era-tab="modern" aria-selected="false">Raymarching</button>
+            </div>
             <div class="ds-tabs" role="tablist" aria-label="Demo effects">
               <button type="button" role="tab" data-fx="plasma" aria-selected="true">Plasma</button>
-              <button type="button" role="tab" data-fx="stars" aria-selected="false">Starfield</button>
-              <button type="button" role="tab" data-fx="tunnel" aria-selected="false">Tunnel</button>
-              <button type="button" role="tab" data-fx="fire" aria-selected="false">Fire</button>
-              <button type="button" role="tab" data-fx="scroller" aria-selected="false">Sine Scroller</button>
+              <button type="button" role="tab" data-fx="tunnel" aria-selected="false">Lookup Tunnel</button>
+              <button type="button" role="tab" data-fx="rotozoom" aria-selected="false">Rotozoomer</button>
+              <button type="button" role="tab" data-fx="fire" aria-selected="false">Doom Fire</button>
             </div>
             <div class="ds-screen" id="ds-screen">
               <canvas id="ds-canvas" tabindex="0" role="img" aria-label="Live demo effect. Drag to move the magnet or tear the picture; arrow keys move, hold Shift to tear."></canvas>
@@ -137,9 +145,15 @@
               <label>Speed <input type="range" id="ds-speed" min="0" max="200" value="100" /></label>
               <label>Palette
                 <select id="ds-palette">
+                  <option value="auto" selected>Era authentic</option>
                   <option value="rainbow">Rainbow</option>
                   <option value="amiga">Amiga copper</option>
                   <option value="c64">C64 16-color</option>
+                  <option value="cyber">Cyber neon</option>
+                  <option value="amber">Amber phosphor</option>
+                  <option value="fire">Flame ramp</option>
+                  <option value="ice">Ice specular</option>
+                  <option value="terrain">Voxel terrain</option>
                   <option value="mono">Green phosphor</option>
                 </select>
               </label>
@@ -147,6 +161,9 @@
                 <select id="ds-preset">
                   <option value="">Choose…</option>
                   <option value="plain">Plain effect</option>
+                  <option value="amiga88">1988 Amiga Copper</option>
+                  <option value="vga94">1994 VGA Rotozoom</option>
+                  <option value="sdf4k">2010s 4k SDF</option>
                   <option value="magnet">Magnet TV</option>
                   <option value="zen">Zen for TV</option>
                   <option value="decollage">Décollage</option>
@@ -192,11 +209,42 @@
                     <legend class="sr-only">Décollage settings</legend>
                     <label>Layer beneath
                       <select id="ds-under">
-                        <option value="tunnel">Tunnel</option>
-                        <option value="plasma">Plasma</option>
-                        <option value="stars">Starfield</option>
-                        <option value="fire">Fire</option>
-                        <option value="scroller">Sine Scroller</option>
+                        <optgroup label="1. 8-Bit Tricks">
+                          <option value="raster">Raster Bars</option>
+                          <option value="scroller">Sine Scroller</option>
+                          <option value="techtech">Tech-Tech Split</option>
+                          <option value="petscii">PETSCII Plasma</option>
+                        </optgroup>
+                        <optgroup label="2. 16-Bit Custom Chips">
+                          <option value="kefrens">Kefrens Bars</option>
+                          <option value="vecballs">Vector Balls</option>
+                          <option value="glenz">Glenz Vectors</option>
+                          <option value="stars">3D Starfield</option>
+                        </optgroup>
+                        <optgroup label="3. 32-Bit VGA Mode 13h">
+                          <option value="plasma">Plasma</option>
+                          <option value="tunnel" selected>Lookup Tunnel</option>
+                          <option value="rotozoom">Rotozoomer</option>
+                          <option value="fire">Doom Fire</option>
+                        </optgroup>
+                        <optgroup label="4. Software 3D &amp; Voxels">
+                          <option value="metaballs">Metaballs</option>
+                          <option value="voxel">Voxel Landscape</option>
+                          <option value="bumpmap">2D Bump Map</option>
+                          <option value="water">Ripple Water</option>
+                        </optgroup>
+                        <optgroup label="5. 64k Procedural &amp; Shaders">
+                          <option value="julia">Julia Fractal</option>
+                          <option value="voronoi">Voronoi Caustics</option>
+                          <option value="warp">Domain Warp</option>
+                          <option value="torus3d">3D Wireframe</option>
+                        </optgroup>
+                        <optgroup label="6. Raymarching &amp; Sizecoding">
+                          <option value="raymarch">SDF Raymarcher</option>
+                          <option value="infrepeat">Infinite Space Fold</option>
+                          <option value="bitwise">256B Bitwise Art</option>
+                          <option value="reaction">Reaction-Diffusion</option>
+                        </optgroup>
                       </select>
                     </label>
                     <label>Peel size <input type="range" id="ds-peel-size" min="6" max="40" value="18" /></label>
@@ -242,6 +290,544 @@
             <details class="ll-accordion">
               <summary>What are "greetings"?</summary>
               <div class="ll-accordion-body">Almost every demo includes a scrolling list of other groups' names, a shout-out to friends and rivals. It is a leftover from cracktros and one of the scene's oldest traditions. Try typing your own greetings into the scroller.</div>
+            </details>
+          </div>
+        </section>
+
+        <!-- Evolution museum: 6 hardware/software eras -->
+        <section class="fl-card" id="ds-sec-evolution" style="--card-accent:#0e7490;">
+          <h2>Evolution of Demoscene Techniques: Hardware &amp; Software Collections</h2>
+          <p>Every signature demo effect was invented to dodge a specific hardware limit. When computers could barely draw pixels one by one, coders raced the CRT electron beam. When custom coprocessors arrived, they hijacked blitters and copper lists. When 32-bit CPUs brought flat framebuffers, they traded slow multiplication for precomputed lookup tables—and when GPUs unlocked programmable pixel math, entire worlds shrank back down to pure equations.</p>
+
+          <div class="ds-evo-table" role="table" aria-label="Demoscene hardware and software evolution across six eras">
+            <div role="row" class="ds-evo-head">
+              <span role="columnheader">Era</span>
+              <span role="columnheader">Target Hardware</span>
+              <span role="columnheader">Main Bottleneck</span>
+              <span role="columnheader">Software Breakthrough</span>
+            </div>
+            <div role="row">
+              <span role="cell"><strong>1. 8-Bit Beam-Racing</strong><br /><small>1982–1989</small></span>
+              <span role="cell">Commodore 64 (1 MHz, 16 colors), Atari 800, ZX Spectrum</span>
+              <span role="cell">No pixel framebuffer budget; fixed character tiles and tiny color palettes</span>
+              <span role="cell">Cycle-exact raster interrupts changing registers mid-scanline</span>
+            </div>
+            <div role="row">
+              <span role="cell"><strong>2. 16-Bit Custom Chips</strong><br /><small>1986–1993</small></span>
+              <span role="cell">Commodore Amiga (OCS/ECS), Atari ST</span>
+              <span role="cell">7 MHz CPU still too slow for full-screen per-pixel effects or 3D shading</span>
+              <span role="cell">Copper lists, hardware Blitter stamps, bitplane XOR "glenz" transparency</span>
+            </div>
+            <div role="row">
+              <span role="cell"><strong>3. 32-Bit VGA Mode 13h</strong><br /><small>1992–1997</small></span>
+              <span role="cell">386/486/Pentium PC, 320&times;200 chunky 256-color RAM</span>
+              <span role="cell">1 byte per pixel made drawing easy, but <code>sin</code>/<code>sqrt</code>/division were slow</span>
+              <span role="cell">Precomputed lookup tables, fixed-point stepping, cellular fire buffers</span>
+            </div>
+            <div role="row">
+              <span role="cell"><strong>4. Software 3D &amp; Physics</strong><br /><small>1994–1999</small></span>
+              <span role="cell">Pentium + FPU, early Voodoo accelerators</span>
+              <span role="cell">Hundreds of triangles still taxed CPUs without hardware T&amp;L</span>
+              <span role="cell">Voxel column raycasting, 2D heightfield bump maps, metaball thresholds</span>
+            </div>
+            <div role="row">
+              <span role="cell"><strong>5. 64k Worlds &amp; Shaders</strong><br /><small>2000–2010</small></span>
+              <span role="cell">Programmable GPUs, OpenGL / Direct3D pixel shaders, 64 KB cap</span>
+              <span role="cell">Disk-size limits forbade stored bitmaps, audio recordings, or huge meshes</span>
+              <span role="cell">Procedural Voronoi/fBm textures, fractal zooms, parametric mesh generators</span>
+            </div>
+            <div role="row">
+              <span role="cell"><strong>6. Raymarching &amp; Sizecoding</strong><br /><small>2010–Present</small></span>
+              <span role="cell">Massively parallel GLSL/WebGL GPUs &amp; 256B x86 bootsectors</span>
+              <span role="cell">Extreme byte budgets (256B&ndash;4K) leave no room for vertices or textures</span>
+              <span role="cell">Signed distance functions (SDFs), modulo space folding, bitwise art</span>
+            </div>
+          </div>
+
+          <div class="ds-evo-toolbar" role="toolbar" aria-label="Filter technique collections by era">
+            <div class="ds-evo-filters">
+              <button type="button" class="ds-filter-btn" data-era-filter="all" aria-pressed="true">All 6 Eras (24)</button>
+              <button type="button" class="ds-filter-btn" data-era-filter="8bit" aria-pressed="false">1. 8-Bit</button>
+              <button type="button" class="ds-filter-btn" data-era-filter="16bit" aria-pressed="false">2. 16-Bit</button>
+              <button type="button" class="ds-filter-btn" data-era-filter="vga" aria-pressed="false">3. VGA 32-Bit</button>
+              <button type="button" class="ds-filter-btn" data-era-filter="soft3d" aria-pressed="false">4. Soft-3D</button>
+              <button type="button" class="ds-filter-btn" data-era-filter="shaders" aria-pressed="false">5. 64k / Shaders</button>
+              <button type="button" class="ds-filter-btn" data-era-filter="modern" aria-pressed="false">6. Raymarching</button>
+            </div>
+            <button type="button" class="ds-evo-pause" id="ds-evo-pause" aria-pressed="false">Pause previews</button>
+          </div>
+          <p class="sr-only" id="ds-evo-status" aria-live="polite"></p>
+
+          <!-- Era 1 -->
+          <div class="ds-era-group" data-era="8bit" style="--era-accent:#15803d;">
+            <div class="ds-era-head">
+              <div>
+                <span class="ds-era-badge">1982–1989 · Era 1</span>
+                <h3>8-Bit Beam-Racing &amp; Tile Tricks</h3>
+              </div>
+              <div class="ds-hw-chips">
+                <span>MOS 6510 / Z80 · 1–3.5 MHz</span>
+                <span>64 KB RAM</span>
+                <span>VIC-II / ANTIC / ULA</span>
+              </div>
+            </div>
+            <p class="ds-era-desc">Early home computers refreshed CRT televisions one horizontal scanline at a time. Because 1 MHz CPUs could not redraw thousands of pixels per frame, coders timed instructions to the exact clock cycle of the electron beam—changing colors, scroll offsets, and character banks between lines.</p>
+            <div class="ds-tech-grid">
+              <article class="ds-card-fx">
+                <div class="ds-mini-screen">
+                  <canvas class="ds-mini-canvas" data-fx-preview="raster" width="160" height="100" role="img" aria-label="Live preview of Raster Bars"></canvas>
+                  <span class="ds-mini-era">C64 / Atari ST</span>
+                  <span class="ds-mini-bytes"></span>
+                </div>
+                <div class="ds-card-body">
+                  <div class="ds-card-top"><h4>Raster Bars</h4><span class="ds-hw-pill">IRQ Timing</span></div>
+                  <p>Wait for horizontal blanking, write a new color into the background register, repeat every scanline, and sort bars by <code>cos(phase)</code> so they weave in 3D.</p>
+                  <p class="ds-recipe"><code>y = H/2 + A·sin(t + b)</code></p>
+                  <p class="ds-credit"><strong>Landmark:</strong> <em>1001 Crew</em>, <em>Fairlight</em>, and early C64 cracktros (~1985–1987).</p>
+                  <button type="button" class="ds-load-btn" data-load-fx="raster">Open in Demo Lab ↑</button>
+                </div>
+              </article>
+
+              <article class="ds-card-fx">
+                <div class="ds-mini-screen">
+                  <canvas class="ds-mini-canvas" data-fx-preview="scroller" width="160" height="100" role="img" aria-label="Live preview of Sine Scroller"></canvas>
+                  <span class="ds-mini-era">C64 / Amiga</span>
+                  <span class="ds-mini-bytes"></span>
+                </div>
+                <div class="ds-card-body">
+                  <div class="ds-card-top"><h4>Sine Scroller</h4><span class="ds-hw-pill">Sprites / Copper</span></div>
+                  <p>Split text into vertical slices or individual glyph sprites so every letter rides a traveling sine wave while delivering group greetings.</p>
+                  <p class="ds-recipe"><code>y(x) = y0 + A·sin(x/w + t)</code></p>
+                  <p class="ds-credit"><strong>Landmark:</strong> <em>The Judges – Think Twice</em> (1987) and thousands of 80s cracktros.</p>
+                  <button type="button" class="ds-load-btn" data-load-fx="scroller">Open in Demo Lab ↑</button>
+                </div>
+              </article>
+
+              <article class="ds-card-fx">
+                <div class="ds-mini-screen">
+                  <canvas class="ds-mini-canvas" data-fx-preview="techtech" width="160" height="100" role="img" aria-label="Live preview of Tech-Tech Split"></canvas>
+                  <span class="ds-mini-era">Commodore 64</span>
+                  <span class="ds-mini-bytes"></span>
+                </div>
+                <div class="ds-card-body">
+                  <div class="ds-card-top"><h4>Tech-Tech Scanline Split</h4><span class="ds-hw-pill">VIC-II $D016</span></div>
+                  <p>Hardware fine-scroll only shifts 0–7 pixels, yet rewriting the horizontal scroll register on every single raster line makes a static logo ripple like rubber.</p>
+                  <p class="ds-recipe"><code>x_out = (x - round(A·sin(y/k + t))) mod W</code></p>
+                  <p class="ds-credit"><strong>Landmark:</strong> <em>Dynamic Duo</em> / <em>Samar</em> C64 raster-split showcases (~1988).</p>
+                  <button type="button" class="ds-load-btn" data-load-fx="techtech">Open in Demo Lab ↑</button>
+                </div>
+              </article>
+
+              <article class="ds-card-fx">
+                <div class="ds-mini-screen">
+                  <canvas class="ds-mini-canvas" data-fx-preview="petscii" width="160" height="100" role="img" aria-label="Live preview of PETSCII Plasma"></canvas>
+                  <span class="ds-mini-era">40×25 Text Mode</span>
+                  <span class="ds-mini-bytes"></span>
+                </div>
+                <div class="ds-card-body">
+                  <div class="ds-card-top"><h4>PETSCII Text-Mode Art</h4><span class="ds-hw-pill">1 KB Screen RAM</span></div>
+                  <p>Updating 1,000 character cells is 8× faster than 8,000 bitmap bytes. Ordered dither blocks inside fixed character tiles turn text mode into fluid animation.</p>
+                  <p class="ds-recipe"><code>glyph(gx,gy) = dither_level(sin(gx + t) + cos(gy - t))</code></p>
+                  <p class="ds-credit"><strong>Landmark:</strong> Modern C64 PETSCII compos at <em>X-Party</em> &amp; <em>Revision</em>.</p>
+                  <button type="button" class="ds-load-btn" data-load-fx="petscii">Open in Demo Lab ↑</button>
+                </div>
+              </article>
+            </div>
+          </div>
+
+          <!-- Era 2 -->
+          <div class="ds-era-group" data-era="16bit" style="--era-accent:#0369a1;">
+            <div class="ds-era-head">
+              <div>
+                <span class="ds-era-badge">1986–1993 · Era 2</span>
+                <h3>16-Bit Custom Chips &amp; Blitter Magic</h3>
+              </div>
+              <div class="ds-hw-chips">
+                <span>Motorola 68000 · 7–8 MHz</span>
+                <span>512 KB–1 MB RAM</span>
+                <span>Amiga Copper + Blitter + Paula</span>
+              </div>
+            </div>
+            <p class="ds-era-desc">The Commodore Amiga paired its 68000 CPU with dedicated coprocessors: the <strong>Copper</strong> changed graphics registers automatically at any beam position, while the <strong>Blitter</strong> copied and masked bitplanes in hardware—letting tiny teams outdraw workstations twice the price.</p>
+            <div class="ds-tech-grid">
+              <article class="ds-card-fx">
+                <div class="ds-mini-screen">
+                  <canvas class="ds-mini-canvas" data-fx-preview="kefrens" width="160" height="100" role="img" aria-label="Live preview of Kefrens Bars"></canvas>
+                  <span class="ds-mini-era">Amiga Copper</span>
+                  <span class="ds-mini-bytes"></span>
+                </div>
+                <div class="ds-card-body">
+                  <div class="ds-card-top"><h4>Kefrens Bars</h4><span class="ds-hw-pill">Bitplane Modulo -40</span></div>
+                  <p>Set the screen row pointer to repeat the same 1-line buffer every scanline while the Copper stamps two moving slices—smearing thin bars into woven 3D ribbons.</p>
+                  <p class="ds-recipe"><code>row[x] ← slice(cx = W/2 + A·sin(y + t))</code></p>
+                  <p class="ds-credit"><strong>Landmark:</strong> <em>Kefrens – Megademo 7</em> (1989) &amp; <em>State of the Art</em> era.</p>
+                  <button type="button" class="ds-load-btn" data-load-fx="kefrens">Open in Demo Lab ↑</button>
+                </div>
+              </article>
+
+              <article class="ds-card-fx">
+                <div class="ds-mini-screen">
+                  <canvas class="ds-mini-canvas" data-fx-preview="vecballs" width="160" height="100" role="img" aria-label="Live preview of Vector Balls"></canvas>
+                  <span class="ds-mini-era">Amiga Blitter</span>
+                  <span class="ds-mini-bytes"></span>
+                </div>
+                <div class="ds-card-body">
+                  <div class="ds-card-top"><h4>Vector Balls</h4><span class="ds-hw-pill">Painter's Z-Sort</span></div>
+                  <p>Polygon shading was too costly at 7 MHz, so coders rotated a 3D lattice of points, sorted them back-to-front, and blitted pre-lit sphere sprites scaled by depth.</p>
+                  <p class="ds-recipe"><code>sx = x / z, sy = y / z, r ∝ 1 / z</code></p>
+                  <p class="ds-credit"><strong>Landmark:</strong> <em>Phenomena – Enigma</em> (1991) &amp; <em>Sanity – Interference</em>.</p>
+                  <button type="button" class="ds-load-btn" data-load-fx="vecballs">Open in Demo Lab ↑</button>
+                </div>
+              </article>
+
+              <article class="ds-card-fx">
+                <div class="ds-mini-screen">
+                  <canvas class="ds-mini-canvas" data-fx-preview="glenz" width="160" height="100" role="img" aria-label="Live preview of Glenz Vectors"></canvas>
+                  <span class="ds-mini-era">Bitplane Tricks</span>
+                  <span class="ds-mini-bytes"></span>
+                </div>
+                <div class="ds-card-body">
+                  <div class="ds-card-top"><h4>Glenz Vectors</h4><span class="ds-hw-pill">Hardware Line-Fill</span></div>
+                  <p>Draw front and back polygon faces into separate bitplanes or add palette indices together—overlapping triangles automatically shift colors like cut crystal.</p>
+                  <p class="ds-recipe"><code>pixel = (pixel + face_bitmask) &amp; 255</code></p>
+                  <p class="ds-credit"><strong>Landmark:</strong> <em>RSI – Megademo</em>, <em>Anarchy – In the Kitchen</em> (1991).</p>
+                  <button type="button" class="ds-load-btn" data-load-fx="glenz">Open in Demo Lab ↑</button>
+                </div>
+              </article>
+
+              <article class="ds-card-fx">
+                <div class="ds-mini-screen">
+                  <canvas class="ds-mini-canvas" data-fx-preview="stars" width="160" height="100" role="img" aria-label="Live preview of 3D Starfield"></canvas>
+                  <span class="ds-mini-era">Atari ST / Amiga</span>
+                  <span class="ds-mini-bytes"></span>
+                </div>
+                <div class="ds-card-body">
+                  <div class="ds-card-top"><h4>3D Perspective Starfield</h4><span class="ds-hw-pill">Fixed-Point Div</span></div>
+                  <p>Store 360 stars in <code>(x, y, z)</code>, decrement <code>z</code> each frame, and divide by <code>z</code> to create infinite starflight with just a handful of CPU instructions.</p>
+                  <p class="ds-recipe"><code>screen = center + (x, y) ÷ z</code></p>
+                  <p class="ds-credit"><strong>Landmark:</strong> <em>Starfield</em> intros across Atari ST, Amiga, and C64 (1986–1992).</p>
+                  <button type="button" class="ds-load-btn" data-load-fx="stars">Open in Demo Lab ↑</button>
+                </div>
+              </article>
+            </div>
+          </div>
+
+          <!-- Era 3 -->
+          <div class="ds-era-group" data-era="vga" style="--era-accent:#be185d;">
+            <div class="ds-era-head">
+              <div>
+                <span class="ds-era-badge">1992–1997 · Era 3</span>
+                <h3>32-Bit CPU &amp; VGA Mode 13h</h3>
+              </div>
+              <div class="ds-hw-chips">
+                <span>Intel 386/486 · 33–66 MHz</span>
+                <span>320×200 · 256-Color Linear RAM</span>
+                <span>Gravis Ultrasound / Sound Blaster</span>
+              </div>
+            </div>
+            <p class="ds-era-desc">IBM PC clones had no Blitter or Copper, but VGA <strong>Mode 13h</strong> gave programmers a simple 64,000-byte array at address <code>0xA0000</code> where every byte was one pixel. Armed with faster 32-bit CPUs, sceners replaced hardware tricks with lookup tables and pure integer inner loops.</p>
+            <div class="ds-tech-grid">
+              <article class="ds-card-fx">
+                <div class="ds-mini-screen">
+                  <canvas class="ds-mini-canvas" data-fx-preview="plasma" width="160" height="100" role="img" aria-label="Live preview of Plasma"></canvas>
+                  <span class="ds-mini-era">VGA Mode 13h</span>
+                  <span class="ds-mini-bytes"></span>
+                </div>
+                <div class="ds-card-body">
+                  <div class="ds-card-top"><h4>4-Wave Interference Plasma</h4><span class="ds-hw-pill">256-Byte LUT</span></div>
+                  <p>Add four precomputed sine-table lookups per pixel—horizontal, vertical, diagonal, and radial—then cycle the 256-color DAC palette for silky liquid motion.</p>
+                  <p class="ds-recipe"><code>c = sin(x) + sin(y) + sin(x+y) + sin(r)</code></p>
+                  <p class="ds-credit"><strong>Landmark:</strong> <em>Future Crew – Unreal</em> (1992) &amp; <em>Triton – Crystal Dream II</em> (1993).</p>
+                  <button type="button" class="ds-load-btn" data-load-fx="plasma">Open in Demo Lab ↑</button>
+                </div>
+              </article>
+
+              <article class="ds-card-fx">
+                <div class="ds-mini-screen">
+                  <canvas class="ds-mini-canvas" data-fx-preview="tunnel" width="160" height="100" role="img" aria-label="Live preview of Lookup Tunnel"></canvas>
+                  <span class="ds-mini-era">Polar LUT</span>
+                  <span class="ds-mini-bytes"></span>
+                </div>
+                <div class="ds-card-body">
+                  <div class="ds-card-top"><h4>Polar Lookup Tunnel</h4><span class="ds-hw-pill">atan2 + 1/r Table</span></div>
+                  <p>Compute angle and inverse radius for all 64,000 pixels once at startup. Every frame simply shifts those texture offsets and looks up an <code>u XOR v</code> pattern.</p>
+                  <p class="ds-recipe"><code>u = atan2(y,x) + twist, v = K/r + t</code></p>
+                  <p class="ds-credit"><strong>Landmark:</strong> <em>Future Crew – Second Reality</em> (1993) &amp; <em>Iguana – Heartquake</em>.</p>
+                  <button type="button" class="ds-load-btn" data-load-fx="tunnel">Open in Demo Lab ↑</button>
+                </div>
+              </article>
+
+              <article class="ds-card-fx">
+                <div class="ds-mini-screen">
+                  <canvas class="ds-mini-canvas" data-fx-preview="rotozoom" width="160" height="100" role="img" aria-label="Live preview of Rotozoomer"></canvas>
+                  <span class="ds-mini-era">Fixed-Point PC</span>
+                  <span class="ds-mini-bytes"></span>
+                </div>
+                <div class="ds-card-body">
+                  <div class="ds-card-top"><h4>Fixed-Point Rotozoomer</h4><span class="ds-hw-pill">Zero Trig in Loop</span></div>
+                  <p>Calculate <code>cos(a)</code> and <code>sin(a)</code> just once per frame, then march across every scanline adding fixed-point deltas to rotate and zoom a tiled bitmap.</p>
+                  <p class="ds-recipe"><code>u += cos(a)·scale, v += sin(a)·scale</code></p>
+                  <p class="ds-credit"><strong>Landmark:</strong> <em>Second Reality</em> (1993) &amp; <em>Chaos – Control</em> (1994).</p>
+                  <button type="button" class="ds-load-btn" data-load-fx="rotozoom">Open in Demo Lab ↑</button>
+                </div>
+              </article>
+
+              <article class="ds-card-fx">
+                <div class="ds-mini-screen">
+                  <canvas class="ds-mini-canvas" data-fx-preview="fire" width="160" height="100" role="img" aria-label="Live preview of Doom Fire"></canvas>
+                  <span class="ds-mini-era">Cellular Buffer</span>
+                  <span class="ds-mini-bytes"></span>
+                </div>
+                <div class="ds-card-body">
+                  <div class="ds-card-top"><h4>Cellular Flame Buffer</h4><span class="ds-hw-pill">Neighbor Average</span></div>
+                  <p>Randomize the bottom row of a byte buffer and set each pixel above it to the cooled average of its lower neighbors—creating flickering fire without sprites.</p>
+                  <p class="ds-recipe"><code>heat[i] = avg(4 below) − cooling</code></p>
+                  <p class="ds-credit"><strong>Landmark:</strong> <em>Jare / Iguana – Fire</em> (1993) &amp; <em>PSX Doom</em> fire effect.</p>
+                  <button type="button" class="ds-load-btn" data-load-fx="fire">Open in Demo Lab ↑</button>
+                </div>
+              </article>
+            </div>
+          </div>
+
+          <!-- Era 4 -->
+          <div class="ds-era-group" data-era="soft3d" style="--era-accent:#b45309;">
+            <div class="ds-era-head">
+              <div>
+                <span class="ds-era-badge">1994–1999 · Era 4</span>
+                <h3>Software 3D, Voxels &amp; Fake Physics</h3>
+              </div>
+              <div class="ds-hw-chips">
+                <span>Pentium FPU · 75–233 MHz</span>
+                <span>Hi-Color / True-Color Buffers</span>
+                <span>MMX / Software Raycasters</span>
+              </div>
+            </div>
+            <p class="ds-era-desc">Before consumer GPUs took over, Pentium processors gave coders fast floating-point pipelines and megabytes of RAM. Sceners invented clever non-polygon tricks—raycast terrain columns, fake surface lighting, and 2D wave grids—that looked truly three-dimensional in pure software.</p>
+            <div class="ds-tech-grid">
+              <article class="ds-card-fx">
+                <div class="ds-mini-screen">
+                  <canvas class="ds-mini-canvas" data-fx-preview="metaballs" width="160" height="100" role="img" aria-label="Live preview of Metaballs"></canvas>
+                  <span class="ds-mini-era">Isosurface Field</span>
+                  <span class="ds-mini-bytes"></span>
+                </div>
+                <div class="ds-card-body">
+                  <div class="ds-card-top"><h4>Metaballs / Blobs</h4><span class="ds-hw-pill">Potential Sum</span></div>
+                  <p>Treat moving points like electric charges whose field strength falls off as <code>R² / d²</code>; pixels above a threshold merge into glossy liquid mercury.</p>
+                  <p class="ds-recipe"><code>Φ(x,y) = Σ R² / (dx² + dy²)</code></p>
+                  <p class="ds-credit"><strong>Landmark:</strong> <em>Cubic Team &amp; $een – Lasse Reinbøng</em> &amp; mid-90s PC intros.</p>
+                  <button type="button" class="ds-load-btn" data-load-fx="metaballs">Open in Demo Lab ↑</button>
+                </div>
+              </article>
+
+              <article class="ds-card-fx">
+                <div class="ds-mini-screen">
+                  <canvas class="ds-mini-canvas" data-fx-preview="voxel" width="160" height="100" role="img" aria-label="Live preview of Voxel Landscape"></canvas>
+                  <span class="ds-mini-era">Column Raycaster</span>
+                  <span class="ds-mini-bytes"></span>
+                </div>
+                <div class="ds-card-body">
+                  <div class="ds-card-top"><h4>Voxel Space Terrain</h4><span class="ds-hw-pill">yBuffer Occlusion</span></div>
+                  <p>Cast one ray per screen column front-to-back across a heightmap, tracking the highest drawn pixel <code>yBuffer</code> so distant mountains hide cleanly behind near ridges.</p>
+                  <p class="ds-recipe"><code>sy = (camH − height[u,v]) / dist + horizon</code></p>
+                  <p class="ds-credit"><strong>Landmark:</strong> <em>NovaLogic Comanche</em> (1992) &amp; <em>Orange – Mars</em> (1995).</p>
+                  <button type="button" class="ds-load-btn" data-load-fx="voxel">Open in Demo Lab ↑</button>
+                </div>
+              </article>
+
+              <article class="ds-card-fx">
+                <div class="ds-mini-screen">
+                  <canvas class="ds-mini-canvas" data-fx-preview="bumpmap" width="160" height="100" role="img" aria-label="Live preview of 2D Bump Map"></canvas>
+                  <span class="ds-mini-era">Fake Relief</span>
+                  <span class="ds-mini-bytes"></span>
+                </div>
+                <div class="ds-card-body">
+                  <div class="ds-card-top"><h4>2D Software Bump Map</h4><span class="ds-hw-pill">Finite Differences</span></div>
+                  <p>Subtract neighboring height values <code>(h[x-1]-h[x+1], h[y-1]-h[y+1])</code> to estimate surface slope, then dot with a moving light to emboss metal in 2D.</p>
+                  <p class="ds-recipe"><code>light = max(0, N · L)</code></p>
+                  <p class="ds-credit"><strong>Landmark:</strong> <em>Pulse – 1995</em>, <em>Nooon – Stars</em>, and 90s 64k intros.</p>
+                  <button type="button" class="ds-load-btn" data-load-fx="bumpmap">Open in Demo Lab ↑</button>
+                </div>
+              </article>
+
+              <article class="ds-card-fx">
+                <div class="ds-mini-screen">
+                  <canvas class="ds-mini-canvas" data-fx-preview="water" width="160" height="100" role="img" aria-label="Live preview of Ripple Water"></canvas>
+                  <span class="ds-mini-era">Wave Grid</span>
+                  <span class="ds-mini-bytes"></span>
+                </div>
+                <div class="ds-card-body">
+                  <div class="ds-card-top"><h4>2D Heightfield Water</h4><span class="ds-hw-pill">Ping-Pong Buffers</span></div>
+                  <p>A lightweight 2D wave solver propagates ripples across two alternating buffers and bends background texture lookups by wave slope to fake refraction.</p>
+                  <p class="ds-recipe"><code>next = (avg4(cur) − prev) × 0.965</code></p>
+                  <p class="ds-credit"><strong>Landmark:</strong> <em>Second Reality</em> water &amp; <em>Orange – Fable</em> (1997).</p>
+                  <button type="button" class="ds-load-btn" data-load-fx="water">Open in Demo Lab ↑</button>
+                </div>
+              </article>
+            </div>
+          </div>
+
+          <!-- Era 5 -->
+          <div class="ds-era-group" data-era="shaders" style="--era-accent:#6d28d9;">
+            <div class="ds-era-head">
+              <div>
+                <span class="ds-era-badge">2000–2010 · Era 5</span>
+                <h3>64k Procedural Worlds &amp; Early Shaders</h3>
+              </div>
+              <div class="ds-hw-chips">
+                <span>GPU Pixel Shaders · AGP/PCIe</span>
+                <span>Executable Packers (kkrunchy / Crinkler)</span>
+                <span>4 KB &amp; 64 KB Caps</span>
+              </div>
+            </div>
+            <p class="ds-era-desc">As 3D accelerators gained programmable pixel shaders, file-size limits became the ultimate equalizer. Groups built whole synthesis studios (<em>Werkkzeug</em>, <em>kkrunchy</em>) that shipped math operators—fractals, Voronoi cells, domain-warped noise, and parametric meshes—to generate megabytes of art inside 64 KB.</p>
+            <div class="ds-tech-grid">
+              <article class="ds-card-fx">
+                <div class="ds-mini-screen">
+                  <canvas class="ds-mini-canvas" data-fx-preview="julia" width="160" height="100" role="img" aria-label="Live preview of Julia Fractal"></canvas>
+                  <span class="ds-mini-era">Complex Plane</span>
+                  <span class="ds-mini-bytes"></span>
+                </div>
+                <div class="ds-card-body">
+                  <div class="ds-card-top"><h4>Real-Time Julia Fractal</h4><span class="ds-hw-pill">Escape-Time Loop</span></div>
+                  <p>Iterate <code>z ← z² + c</code> per pixel while orbiting the constant <code>c</code> around the unit circle—producing endlessly morphing biological spirals from 15 lines of arithmetic.</p>
+                  <p class="ds-recipe"><code>z_{n+1} = z_n² + 0.7885·e^{i·θ}</code></p>
+                  <p class="ds-credit"><strong>Landmark:</strong> <em>Farbrausch – fr-08: .the .product</em> (2000) &amp; 4k fractal intros.</p>
+                  <button type="button" class="ds-load-btn" data-load-fx="julia">Open in Demo Lab ↑</button>
+                </div>
+              </article>
+
+              <article class="ds-card-fx">
+                <div class="ds-mini-screen">
+                  <canvas class="ds-mini-canvas" data-fx-preview="voronoi" width="160" height="100" role="img" aria-label="Live preview of Voronoi Caustics"></canvas>
+                  <span class="ds-mini-era">64k Texture Synth</span>
+                  <span class="ds-mini-bytes"></span>
+                </div>
+                <div class="ds-card-body">
+                  <div class="ds-card-top"><h4>Voronoi Cell Caustics</h4><span class="ds-hw-pill">F2 − F1 Metric</span></div>
+                  <p>Find the two closest animated seed points for every pixel; plotting <code>F2 − F1</code> traces razor-sharp cell walls used for rock, leather, stained glass, and water light.</p>
+                  <p class="ds-recipe"><code>edge = dist_2nd_nearest − dist_nearest</code></p>
+                  <p class="ds-credit"><strong>Landmark:</strong> <em>Conspiracy – Beyond</em> (2004) &amp; <em>Werkkzeug</em> texture graphs.</p>
+                  <button type="button" class="ds-load-btn" data-load-fx="voronoi">Open in Demo Lab ↑</button>
+                </div>
+              </article>
+
+              <article class="ds-card-fx">
+                <div class="ds-mini-screen">
+                  <canvas class="ds-mini-canvas" data-fx-preview="warp" width="160" height="100" role="img" aria-label="Live preview of Domain Warp"></canvas>
+                  <span class="ds-mini-era">Procedural Nebulae</span>
+                  <span class="ds-mini-bytes"></span>
+                </div>
+                <div class="ds-card-body">
+                  <div class="ds-card-top"><h4>fBm Domain Warping</h4><span class="ds-hw-pill">Nested Noise</span></div>
+                  <p>Feed procedural wave noise back into its own input coordinates—<code>f(p + f(p + t))</code>—to twist flat waves into billowing gas clouds and marble veins.</p>
+                  <p class="ds-recipe"><code>v = f(p + f(p + t))</code></p>
+                  <p class="ds-credit"><strong>Landmark:</strong> <em>Inigo Quilez</em> &amp; <em>RGBA</em> 4k/64k atmospheric intros (2004–2008).</p>
+                  <button type="button" class="ds-load-btn" data-load-fx="warp">Open in Demo Lab ↑</button>
+                </div>
+              </article>
+
+              <article class="ds-card-fx">
+                <div class="ds-mini-screen">
+                  <canvas class="ds-mini-canvas" data-fx-preview="torus3d" width="160" height="100" role="img" aria-label="Live preview of 3D Wireframe"></canvas>
+                  <span class="ds-mini-era">Zero-Asset Mesh</span>
+                  <span class="ds-mini-bytes"></span>
+                </div>
+                <div class="ds-card-body">
+                  <div class="ds-card-top"><h4>Parametric 3D Mesh</h4><span class="ds-hw-pill">Procedural Geometry</span></div>
+                  <p>Instead of storing 320 vertex coordinates in a file, sweep a small circle of radius <code>r</code> around a ring of radius <code>R</code> to build a 3D torus out of two loops.</p>
+                  <p class="ds-recipe"><code>x = (R + r·cos v)·cos u, z = r·sin v</code></p>
+                  <p class="ds-credit"><strong>Landmark:</strong> <em>Farbrausch</em>, <em>Neuro</em>, and <em>Fairlight</em> procedural mesh engines.</p>
+                  <button type="button" class="ds-load-btn" data-load-fx="torus3d">Open in Demo Lab ↑</button>
+                </div>
+              </article>
+            </div>
+          </div>
+
+          <!-- Era 6 -->
+          <div class="ds-era-group" data-era="modern" style="--era-accent:#0e7490;">
+            <div class="ds-era-head">
+              <div>
+                <span class="ds-era-badge">2010–Present · Era 6</span>
+                <h3>Raymarching, SDFs &amp; Modern Sizecoding</h3>
+              </div>
+              <div class="ds-hw-chips">
+                <span>GLSL Fragment Shaders</span>
+                <span>Parallel SIMT GPUs</span>
+                <span>256B Bootsectors &amp; 4K Intros</span>
+              </div>
+            </div>
+            <p class="ds-era-desc">Modern GPUs execute one fragment shader independently for every pixel in parallel. That sparked the <strong>Signed Distance Function (SDF)</strong> revolution: instead of triangles, entire alien worlds fit in 4 KB as distance equations—while 256-byte sizecoders push pure integer bitwise math to artistic extremes.</p>
+            <div class="ds-tech-grid">
+              <article class="ds-card-fx">
+                <div class="ds-mini-screen">
+                  <canvas class="ds-mini-canvas" data-fx-preview="raymarch" width="160" height="100" role="img" aria-label="Live preview of SDF Raymarcher"></canvas>
+                  <span class="ds-mini-era">GLSL / 4K</span>
+                  <span class="ds-mini-bytes"></span>
+                </div>
+                <div class="ds-card-body">
+                  <div class="ds-card-top"><h4>SDF Sphere Tracing</h4><span class="ds-hw-pill">Smooth Union</span></div>
+                  <p>Step each camera ray forward by the exact safe distance to the nearest mathematical shape, blending orbiting spheres smoothly with <code>smin()</code> and finite-difference normals.</p>
+                  <p class="ds-recipe"><code>p += rayDir · map(p); blend = smin(d1, d2)</code></p>
+                  <p class="ds-credit"><strong>Landmark:</strong> <em>RGBA – Elevated</em> (2009) &amp; <em>Mercury – The Timeless</em> (2014).</p>
+                  <button type="button" class="ds-load-btn" data-load-fx="raymarch">Open in Demo Lab ↑</button>
+                </div>
+              </article>
+
+              <article class="ds-card-fx">
+                <div class="ds-mini-screen">
+                  <canvas class="ds-mini-canvas" data-fx-preview="infrepeat" width="160" height="100" role="img" aria-label="Live preview of Infinite Space Fold"></canvas>
+                  <span class="ds-mini-era">4K Megastructure</span>
+                  <span class="ds-mini-bytes"></span>
+                </div>
+                <div class="ds-card-body">
+                  <div class="ds-card-top"><h4>Infinite Space Folding</h4><span class="ds-hw-pill">Modulo Repetition</span></div>
+                  <p>One <code>mod(p, 2) − 1</code> fold inside a raymarcher clones a single cross-pillar SDF into an infinite 3D cathedral—for just one extra line of shader code.</p>
+                  <p class="ds-recipe"><code>q = mod(p, cellSize) − cellSize/2</code></p>
+                  <p class="ds-credit"><strong>Landmark:</strong> <em>ctrl-alt-test</em>, <em>Loonies</em>, and modern 4k Revision winners.</p>
+                  <button type="button" class="ds-load-btn" data-load-fx="infrepeat">Open in Demo Lab ↑</button>
+                </div>
+              </article>
+
+              <article class="ds-card-fx">
+                <div class="ds-mini-screen">
+                  <canvas class="ds-mini-canvas" data-fx-preview="bitwise" width="160" height="100" role="img" aria-label="Live preview of 256B Bitwise Art"></canvas>
+                  <span class="ds-mini-era">256-Byte Intro</span>
+                  <span class="ds-mini-bytes"></span>
+                </div>
+                <div class="ds-card-body">
+                  <div class="ds-card-top"><h4>256-Byte Bitwise Art</h4><span class="ds-hw-pill">XOR &amp; AND Fractals</span></div>
+                  <p>Divide by vertical screen distance for perspective planes, then evaluate <code>(u &amp; v) === 0</code> (Sierpinski gasket) and <code>u ^ v</code>—fitting whole worlds inside 256 bytes.</p>
+                  <p class="ds-recipe"><code>pixel = (u ^ v) + ((u &amp; v) === 0 ? glow : 0)</code></p>
+                  <p class="ds-credit"><strong>Landmark:</strong> <em>Lovebyte</em> 256-byte compos &amp; <em>Hellmood / Desire</em> DOS intros.</p>
+                  <button type="button" class="ds-load-btn" data-load-fx="bitwise">Open in Demo Lab ↑</button>
+                </div>
+              </article>
+
+              <article class="ds-card-fx">
+                <div class="ds-mini-screen">
+                  <canvas class="ds-mini-canvas" data-fx-preview="reaction" width="160" height="100" role="img" aria-label="Live preview of Reaction-Diffusion"></canvas>
+                  <span class="ds-mini-era">Compute / Shader</span>
+                  <span class="ds-mini-bytes"></span>
+                </div>
+                <div class="ds-card-body">
+                  <div class="ds-card-top"><h4>Gray-Scott Reaction-Diffusion</h4><span class="ds-hw-pill">2-Chemical PDE</span></div>
+                  <p>Two virtual chemicals diffuse across a grid and react (<code>U + 2V → 3V</code>), spontaneously growing coral stripes, fingerprints, and mitosis cells without a single artist brushstroke.</p>
+                  <p class="ds-recipe"><code>ΔV = D_v·∇²V + U·V² − (f + k)·V</code></p>
+                  <p class="ds-credit"><strong>Landmark:</strong> GPU compute shaders, <em>Shadertoy</em>, and modern live-coding sets.</p>
+                  <button type="button" class="ds-load-btn" data-load-fx="reaction">Open in Demo Lab ↑</button>
+                </div>
+              </article>
+            </div>
+          </div>
+
+          <div class="ll-accordion-group">
+            <details class="ll-accordion">
+              <summary>Why did lookup tables disappear when GPUs arrived?</summary>
+              <div class="ll-accordion-body">On a 1990s 486 CPU, computing <code>atan2()</code> or <code>sqrt()</code> was dozens of times slower than reading a byte from RAM, so coders precomputed huge lookup tables. Modern GPUs flip that tradeoff: arithmetic units are wildly faster than memory reads, so recalculating <code>sin()</code>, SDFs, and fractals on the fly beats fetching stored tables.</div>
+            </details>
+            <details class="ll-accordion">
+              <summary>How does a 4k SDF intro beat a 10 GB polygon mesh?</summary>
+              <div class="ll-accordion-body">A polygon mesh approximates a curved surface using millions of flat triangles stored on disk. A signed distance function describes the exact shape with one compact formula (like <code>length(p) - r</code> for a sphere) and can repeat infinitely with <code>mod()</code>—giving infinite detail at any zoom level in just a few bytes of code.</div>
             </details>
           </div>
         </section>
@@ -469,6 +1055,70 @@
               <div class="fl-hint" id="flhint-10">Hint: One per pixel, so 320 × 200.</div>
             </div>
 
+            <div class="fl-problem">
+              <p><span class="ll-badge" data-tone="easy">Easy</span>11. On 1980s 8-bit machines like the C64, how did coders paint dozens of glowing raster bars using only a single background color register?</p>
+              <div class="fl-problem-row">
+                <select class="fl-ans-input" id="flans-11" style="width:420px;">
+                  <option value="">Choose…</option>
+                  <option value="a">They upgraded the monitor's glass tube</option>
+                  <option value="b">They updated the color register mid-frame between horizontal scanlines</option>
+                  <option value="c">They compressed JPEG screenshots into RAM</option>
+                  <option value="d">They used GPU fragment shaders</option>
+                </select>
+                <button class="fl-check-btn" onclick="flCheckText(11,'b')">Check</button>
+                <span class="fl-feedback" id="flfb-11"></span>
+              </div>
+              <div class="fl-hint" id="flhint-11">Hint: The CRT electron beam draws one row at a time from top to bottom.</div>
+            </div>
+
+            <div class="fl-problem">
+              <p><span class="ll-badge" data-tone="mid">Medium</span>12. Why did 1990s VGA Mode 13h effects like the Polar Tunnel and Rotozoomer use precomputed lookup tables and fixed-point additions?</p>
+              <div class="fl-problem-row">
+                <select class="fl-ans-input" id="flans-12" style="width:420px;">
+                  <option value="">Choose…</option>
+                  <option value="a">To avoid slow per-pixel trig and division inside the inner loop</option>
+                  <option value="b">Because VGA monitors could not display blue</option>
+                  <option value="c">To make the executable file larger for competitions</option>
+                  <option value="d">Because C compilers did not support loops</option>
+                </select>
+                <button class="fl-check-btn" onclick="flCheckText(12,'a')">Check</button>
+                <span class="fl-feedback" id="flfb-12"></span>
+              </div>
+              <div class="fl-hint" id="flhint-12">Hint: Reading a precomputed number from RAM was much faster than calling <code>atan2()</code> 64,000 times per frame.</div>
+            </div>
+
+            <div class="fl-problem">
+              <p><span class="ll-badge" data-tone="mid">Medium</span>13. In a 2D bump map, how does the program estimate surface slope at pixel <code>(x, y)</code> without storing 3D triangles?</p>
+              <div class="fl-problem-row">
+                <select class="fl-ans-input" id="flans-13" style="width:420px;">
+                  <option value="">Choose…</option>
+                  <option value="a">It plays an audio sample through the speaker</option>
+                  <option value="b">It subtracts neighboring heightmap pixels horizontally and vertically</option>
+                  <option value="c">It downloads a normal map from a server</option>
+                  <option value="d">It sorts 360 stars by depth z</option>
+                </select>
+                <button class="fl-check-btn" onclick="flCheckText(13,'b')">Check</button>
+                <span class="fl-feedback" id="flfb-13"></span>
+              </div>
+              <div class="fl-hint" id="flhint-13">Hint: Look at the finite-difference formula <code>h[x - 1] - h[x + 1]</code>.</div>
+            </div>
+
+            <div class="fl-problem">
+              <p><span class="ll-badge" data-tone="hard">Challenge</span>14. In modern 4k SDF raymarching intros, which single math operation repeats one pillar or sphere into an infinite 3D lattice?</p>
+              <div class="fl-problem-row">
+                <select class="fl-ans-input" id="flans-14" style="width:320px;">
+                  <option value="">Choose…</option>
+                  <option value="a">Modulo repetition (mod)</option>
+                  <option value="b">Palette cycling</option>
+                  <option value="c">Floppy disk sector interleaving</option>
+                  <option value="d">Run-length encoding</option>
+                </select>
+                <button class="fl-check-btn" onclick="flCheckText(14,'a')">Check</button>
+                <span class="fl-feedback" id="flfb-14"></span>
+              </div>
+              <div class="fl-hint" id="flhint-14">Hint: Wrapping ray coordinates with <code>mod(p, cellSize)</code> folds space back onto itself.</div>
+            </div>
+
           </div>
         </section>
 
@@ -489,6 +1139,7 @@
 <script src="../../../assets/js/lesson-print-button.js"></script>
 <script src="../../../assets/js/sim-kit.js"></script>
 <script src="../../../assets/js/video-fx.js"></script>
+<script src="../../../assets/js/lessons/demoscene-effects.js"></script>
 <script src="../../../assets/js/lessons/demoscene.js"></script>
 <script src="../../../assets/js/photo-lightbox.js"></script>
   <script src="../../../assets/js/lessons/algorithms-ai-module.js"></script>

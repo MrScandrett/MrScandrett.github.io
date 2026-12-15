@@ -261,8 +261,8 @@
           <div class="callout">
             <strong>Reading the config.</strong> It is JSON: names in quotes, numbers without, lists in <code>[ ]</code>, objects in <code>{ }</code>. Click <em>Run</em> and an error message will tell you which line is broken (usually a missing comma). Things to try:
             <ul>
-              <li><code>"deadline"</code> smaller = a tighter race. <code>"eventChance"</code> (0 to 1) = how dangerous each day is.</li>
-              <li>Each event has a <code>weight</code>. A weight of 4 happens four times as often as a weight of 1.</li>
+              <li><code>"deadline"</code> smaller = a tighter race. <code>"eventChance"</code> (0 to 1) sets the random event chance on ordinary travel days. Resting halves it.</li>
+              <li>Each event has a <code>weight</code>. Among eligible events with the same modifiers, a weight of 4 is four times as likely as a weight of 1.</li>
               <li><code>"fixWith": "parts"</code> means a spare part cancels that event's lost days and miles. That is a decision the player gets to make when shopping.</li>
               <li>Landmark <code>type</code> can be <code>"shop"</code>, <code>"river"</code> or <code>"info"</code>.</li>
               <li>Add <code>"seed": 7</code> and the dice roll the same every time, which is handy for testing your balance.</li>
@@ -306,6 +306,8 @@ draw();</pre></div>
           <div class="callout checkpoint"><strong>Checkpoint:</strong> Press <em>Travel</em> five times. The mileage should climb about 15 a day and food should drop by 6 each day. Then predict what <em>Rest</em> will change, and press it to check.</div>
 
           <h3>Step 5 · The event table</h3>
+          <p><strong>Try a story experiment in the builder.</strong> Find <code>stories</code> in Design. Change <code>at</code> from 0.1 to 0.5 to move an encounter from 10% to halfway along the route. It opens on the next travel turn clear of landmarks. Each choice spends <code>cost</code> supply units now. Two days later, <code>after</code> tells the result, <code>reward</code> adds supplies and <code>mood</code> changes morale. Keep one choice free.</p>
+          <p>Random events use a separate roll. Set <code>from</code> and <code>until</code> to limit the stretch of trail or use <code>travelOnly</code> to skip camp. Faster paces with a health cost double the weight of repairs and delays. Low supplies favor finds, and poor health favors recovery. Recent events sit out when alternatives exist. The stories are fictional and the odds are game design choices.</p>
           <p>Events are rows of data, so adding a new danger is one line. The <code>fixWith</code> trick gives the player a reason to have bought spare parts. Preparation pays off, and that is a real choice, not just luck.</p>
           <div class="code-block"><pre data-mini="events"></pre></div>
           <div class="callout checkpoint"><strong>Checkpoint:</strong> Travel about ten days. Some days the log should report an event, and a cracked wheel should use up a spare part.</div>
@@ -459,6 +461,11 @@ draw();</pre></div>
         <section class="cl-card" id="art">
           <span class="step-tag">YOUR ART</span>
           <h2>6 · Art guide: what you need to draw</h2>
+          <p><strong>Listen like a sound designer.</strong> Open Sound and enable the mix. Turn Music down to isolate wind, water or cabin noise. Bring Music back and listen for a change in pulse when supplies run low. Compare the sound of travel with a day of rest. Each route has an original synthesized theme. These are artistic interpretations, not historical recordings.</p>
+          <p><strong>Read the route.</strong> Open Map and select a numbered stop. Predict the next obstacle from the terrain, then travel there to reveal its field note. Compare the modern map with the historical evidence. After the journey, explain which of your decisions changed the result.</p>
+          <p><strong>Try a parallax experiment.</strong> Watch a tuft of grass and a distant peak as the wagon moves. Which crosses the screen first? The nearer layer moves farther on screen for the same journey. Switch Motion off to compare still frames. The light cycle is a visual time lapse, separate from the day counter.</p>
+          <p><strong>Tell a story with a picture.</strong> In Design, add <code>"art": "bison"</code> to an event or try <code>wheel</code>, <code>river</code>, <code>fire</code>, <code>camp</code>, <code>signal</code> or <code>lights</code>. In a story, edit <code>voice</code> to give a character one line of dialogue. The scenes and dialogue are fictional illustrations, not historical records.</p>
+          <p>Add <code>"weather": "Rain"</code> to a land or water event in Design. Try <code>Fog</code>, <code>Snow</code>, <code>Dust</code> or <code>Clear</code>. Weather changes the scene. The event’s <code>effects</code> control the actual cost.</p>
           <p>The Trail Lab uses original pixel-style scenes so the game works on day one. Change <code>"visual"</code> to <code>"prairie"</code>, <code>"desert"</code>, <code>"space"</code>, or <code>"ocean"</code> to switch its scenery. A finished game replaces them with <strong>your own art</strong>. Before you open a drawing tool, make a list. Most of the pictures a trail game needs are the same, whatever your world looks like, so here is the whole shopping list.</p>
           <p><strong>Draw in this order:</strong> every <span class="art-tag must">Must</span> first (the game can ship with only those), then <span class="art-tag">Should</span>, then <span class="art-tag">Bonus</span>. A finished game with a dozen pictures beats an unfinished one with thirty.</p>
 
@@ -808,6 +815,9 @@ window.TRAIL_MINI_TAIL = '</' + 'script>\n<' + '/body>\n</html>\n';
 </script>
 
 <script src="../../../assets/js/lessons/trail-landscape.js"></script>
+<script src="../../../assets/js/lessons/trail-coordinates.js"></script>
+<script src="../../../assets/js/lessons/trail-atlas.js"></script>
+<script src="../../../assets/js/lessons/trail-audio.js"></script>
 <script src="../../../assets/js/lessons/trail-engine.js"></script>
 <script src="../../../assets/js/lessons/trail-history.js"></script>
 <script src="../../../assets/js/lessons/trail-expeditions.js"></script>
@@ -825,16 +835,28 @@ var TRAIL_PRESETS = {
       money: { label: 'Money ($)', icon: '💵', start: 350 } },
     hunt: { label: 'Hunt', max: 120 },
     events: [
-      { text: '{who} has a fever.', weight: 4, effects: { health: -18 } },
-      { text: 'A wheel cracked on a rock.', weight: 3, fixWith: 'parts', effects: { days: 2 } },
-      { text: '{who} was bitten by a snake.', weight: 1, effects: { health: -30 } },
-      { text: 'Wild berries along the creek!', weight: 3, effects: { food: 40 } },
-      { text: 'A thunderstorm soaked the food.', weight: 2, effects: { food: -40 } },
-      { text: 'The oxen wandered off overnight.', weight: 2, effects: { days: 1 } },
-      { text: 'You lost the trail and had to backtrack.', weight: 2, effects: { days: 1, miles: -20 } },
-      { text: 'Other travelers shared supper and stories.', weight: 2, everyone: true, effects: { health: 6 } },
-      { text: 'Bad water made everyone queasy.', weight: 2, everyone: true, effects: { health: -8 } },
-      { text: 'A thief took cash from the wagon.', weight: 1, effects: { money: -20 } }
+      { art: 'wheel', text: 'The axle groans. A black line of grease runs all the way to the hub. You camp while the wood is braced.', weight: 2, travelOnly:true, effects:{days:1} },
+      { art: 'camp', text: 'A loose yoke rubs an ox raw. The team spends the day grazing beside a cottonwood.', weight: 2, travelOnly:true, effects:{days:1} },
+      { art: 'bison', text: 'Bison pour through a gap in the hills. By the time the dust settles, the lead wagon is a speck behind you.', weight: 2, until:.48, travelOnly:true, effects:{miles:-9} },
+      { art: 'fire', text: 'A prairie fire leaves a black stripe across the grass. You turn back to find pasture.', weight: 1, until:.45, travelOnly:true, effects:{miles:-12} },
+      { art: 'cargo', text: 'The wagon sinks to its hubs. A flour barrel rolls into the mud as you unload.', weight: 2, travelOnly:true, effects:{food:-18} },
+      { art: 'camp', text: 'A folded quilt smothers a spark in the wagon. The flour underneath tastes of smoke.', weight: 1, effects:{food:-12} },
+      { art: 'dust', weather: 'Dust', text: 'Dust blots out the lead team. {who} walks back along the ruts to gather the stragglers.', weight: 2, travelOnly:true, effects:{health:-7} },
+      { art: 'snow', weather: 'Snow', text: 'Snow fills the pass overnight. You spend a day digging out the wheels.', weight: 2, from:.4, until:.54, effects:{days:1} },
+      { art: 'rain', weather: 'Rain', text: 'Cold rain turns the trail into a stream. {who} finds a longer route over the ridge.', weight: 2, from:.75, travelOnly:true, effects:{miles:-8} },
+      { art: 'fishing', text: 'A fishing line twitches just as camp goes quiet. By moonrise there is trout for breakfast.', weight: 2, from:.55, effects:{food:24} },
+      { art: 'camp', text: 'Someone has strung a fiddle with spare thread. Even the cook gets up to dance.', weight: 2, everyone:true, effects:{health:5} },
+      { art: 'cargo', text: 'A team coming east offers a sealed barrel of oats for news of the road behind you.', weight: 2, effects:{food:25} },
+      { art: 'sick', text: '{who} has a fever.', weight: 4, effects: { health: -18 } },
+      { art: 'wheel', text: 'A wheel cracked on a rock.', travelOnly:true, weight: 3, fixWith: 'parts', effects: { days: 2 } },
+      { art: 'sick', text: '{who} was bitten by a snake.', weight: 1, effects: { health: -30 } },
+      { art: 'berries', text: 'Wild berries along the creek!', weight: 3, effects: { food: 40 } },
+      { art: 'rain', weather: 'Rain', text: 'A thunderstorm soaked the food.', weight: 2, effects: { food: -40 } },
+      { art: 'camp', text: 'The oxen wandered off overnight.', weight: 2, effects: { days: 1 } },
+      { art: 'map', text: 'You lost the trail and had to backtrack.', travelOnly:true, weight: 2, effects: { days: 1, miles: -20 } },
+      { art: 'camp', text: 'Other travelers shared supper and stories.', weight: 2, everyone: true, effects: { health: 6 } },
+      { art: 'sick', text: 'Bad water made everyone queasy.', weight: 2, everyone: true, effects: { health: -8 } },
+      { art: 'cargo', text: 'A thief took cash from the wagon.', weight: 1, effects: { money: -20 } }
     ],
     landmarks: [
       { at: 102, name: 'Kansas River', type: 'river', depth: 3, text: 'Spring rain has the river running high.' },
@@ -859,13 +881,13 @@ var TRAIL_PRESETS = {
       money: { label: 'Credits', icon: '💳', start: 1400 } },
     hunt: { label: 'Mine ice', max: 90 },
     events: [
-      { text: 'A solar flare! {who} takes a radiation dose.', weight: 3, effects: { health: -18 } },
-      { text: 'A micrometeoroid punched a hole in the hull.', weight: 3, fixWith: 'parts', effects: { days: 2, food: -30 } },
-      { text: 'The recycler needs a long, boring repair.', weight: 3, effects: { days: 1 } },
-      { text: 'Mission control sent a course fix that saves time.', weight: 2, effects: { miles: 4 } },
-      { text: 'A call home lifted everyone’s spirits.', weight: 2, everyone: true, effects: { health: 8 } },
-      { text: 'Space sickness hits the whole crew.', weight: 2, everyone: true, effects: { health: -8 } },
-      { text: 'A cargo strap broke and supplies floated away.', weight: 1, effects: { food: -40 } }
+      { art: 'stars', text: 'A solar flare! {who} takes a radiation dose.', weight: 3, effects: { health: -18 } },
+      { art: 'repair', text: 'A micrometeoroid punched a hole in the hull.', weight: 3, fixWith: 'parts', effects: { days: 2, food: -30 } },
+      { art: 'repair', text: 'The recycler needs a long, boring repair.', weight: 3, effects: { days: 1 } },
+      { art: 'signal', text: 'Mission control sent a course fix that saves time.', weight: 2, effects: { miles: 4 } },
+      { art: 'sound', text: 'A call home lifted everyone’s spirits.', weight: 2, everyone: true, effects: { health: 8 } },
+      { art: 'sound', text: 'Space sickness hits the whole crew.', weight: 2, everyone: true, effects: { health: -8 } },
+      { art: 'cargo', text: 'A cargo strap broke and supplies floated away.', weight: 1, effects: { food: -40 } }
     ],
     landmarks: [
       { at: 5, name: 'Lunar Gateway', type: 'shop', markup: 1.3, text: 'A station near the Moon. Last cheap supplies.' },
@@ -885,12 +907,12 @@ var TRAIL_PRESETS = {
     rations: [{ label: 'Full', per: 0.4, health: 2 }, { label: 'Light', per: 0.3, health: 0 }, { label: 'Sparse', per: 0.2, health: -3 }],
     hunt: { label: 'Trade at an oasis', max: 25 },
     events: [
-      { text: 'A sandstorm buries the road.', weight: 3, effects: { days: 1, food: -4 } },
-      { text: 'A camel went lame.', weight: 3, fixWith: 'parts', effects: { days: 2 } },
-      { text: '{who} fell ill from bad water.', weight: 3, effects: { health: -18 } },
-      { text: 'You found a hidden spring!', weight: 2, everyone: true, effects: { health: 6, food: 5 } },
-      { text: 'Bandits took some silver.', weight: 2, effects: { money: -40 } },
-      { text: 'A friendly merchant bought your spare goods.', weight: 2, effects: { money: 30 } }
+      { art: 'dust', weather: 'Dust', text: 'A sandstorm buries the road.', weight: 3, effects: { days: 1, food: -4 } },
+      { art: 'fringe', text: 'A camel went lame.', weight: 3, fixWith: 'parts', effects: { days: 2 } },
+      { art: 'sick', text: '{who} fell ill from bad water.', weight: 3, effects: { health: -18 } },
+      { art: 'water', text: 'You found a hidden spring!', weight: 2, everyone: true, effects: { health: 6, food: 5 } },
+      { art: 'cargo', text: 'Bandits took some silver.', weight: 2, effects: { money: -40 } },
+      { art: 'cargo', text: 'A friendly merchant bought your spare goods.', weight: 2, effects: { money: 30 } }
     ],
     landmarks: [
       { at: 600, name: 'Dunhuang', type: 'shop', markup: 1.1, text: 'The last green oasis before the great desert.' },
@@ -910,13 +932,13 @@ var TRAIL_PRESETS = {
       money: { label: 'Grant money', icon: '💶', start: 300 } },
     hunt: { label: 'Collect samples', max: 30 },
     events: [
-      { text: 'The hull creaked under pressure.', weight: 3, fixWith: 'parts', effects: { days: 1 } },
-      { text: 'A giant squid wrapped the sub in its arms!', weight: 1, effects: { health: -20, miles: -60 } },
-      { text: 'A sonar glitch sent you the wrong way.', weight: 3, effects: { days: 1, miles: -40 } },
-      { text: 'A warm vent heated the cabin.', weight: 2, everyone: true, effects: { health: -6 } },
-      { text: 'Glowing jellyfish cheered up the crew.', weight: 3, everyone: true, effects: { health: 6 } },
-      { text: 'An oxygen valve leaked.', weight: 2, effects: { food: -12 } },
-      { text: 'A strong current carried you deeper.', weight: 2, effects: { miles: 80 } }
+      { art: 'repair', text: 'The hull creaked under pressure.', weight: 3, fixWith: 'parts', effects: { days: 1 } },
+      { art: 'squid', text: 'A giant squid wrapped the sub in its arms!', weight: 1, effects: { health: -20, miles: -60 } },
+      { art: 'sonar', text: 'A sonar glitch sent you the wrong way.', weight: 3, effects: { days: 1, miles: -40 } },
+      { art: 'sonar', text: 'A warm vent heated the cabin.', weight: 2, everyone: true, effects: { health: -6 } },
+      { art: 'lights', text: 'Glowing jellyfish cheered up the crew.', weight: 3, everyone: true, effects: { health: 6 } },
+      { art: 'repair', text: 'An oxygen valve leaked.', weight: 2, effects: { food: -12 } },
+      { art: 'sonar', text: 'A strong current carried you deeper.', weight: 2, effects: { miles: 80 } }
     ],
     landmarks: [
       { at: 600, name: 'Shipwreck', type: 'info', text: 'An old cargo ship rests here, covered in coral.' },
@@ -958,6 +980,54 @@ var TRAIL_PRESETS = {
   var sel = $('lab-preset'), ta = $('lab-config'), status = $('lab-status'), host = $('lab-game');
   Object.keys(TRAIL_PRESETS).forEach(function (k) { Object.assign(TRAIL_PRESETS[k].config, trailHistory[k]); });
   Object.assign(TRAIL_PRESETS, expeditionTemplates);
+  // Expand the shorthand before opening the editor so every story is remixable.
+  function thread(at, art, voice, title, text, a, b) {
+    return { at, art, voice, title, text, choices: [a,b].map(function ([label,cost,after,mood,reward]) {
+      return {label,cost,after,mood,reward};
+    }) };
+  }
+  const threads = {
+    oregon: [
+      thread(.06, 'mitten', 'Those prints are smaller than mine. How far can he have gone?', 'A blue mitten', 'A little blue mitten hangs on a willow. Beyond it, {who} spots a line of small footprints. Two wagons ahead, a family is calling for their boy.',
+        ['Pack supper and join the search',12,'The boy was asleep beneath a wagon bed. His mother threaded the blue mitten onto your reins so he could spot your team.',12,0],
+        ['Stay by the willow and call out',0,'The boy followed your voices back. His father sends a sack of cornmeal with the next wagon.',4,14]),
+      thread(.39, 'wheel', 'If I learn this today, we can fix the next wheel ourselves.', 'The wheelwright’s list', 'A wheelwright has chalked seven names on a broken wagon door. Yours is eighth. He offers to teach {who} how to set a tire if you feed the waiting crews.',
+        ['Cook for the line',25,'By dusk eight teams are rolling. The wheelwright leaves his marked measuring stick with your crew.',14,10],
+        ['Trade places with the last family',0,'You spend a cold evening waiting. The family you let through has left a bundle of dried apples at the next camp.',-3,24]),
+      thread(.71, 'page', 'One dry page. What do we need to remember?', 'The last page', 'Rain has blurred a trail journal. One page is dry. {who} wants it for a map of the springs. Another traveler wants to write home.',
+        ['Give her the page and pack a meal for the courier',10,'A rider brings back a penciled copy of her letter. Every member of your party is mentioned by name.',15,0],
+        ['Draw the springs on the page',0,'A spring marked beside two leaning pines still flows. You trade copies of the map for flour.',2,30])
+    ],
+    rome:[thread(.1,'jar', 'I know that mark. He always pressed too hard with his thumb.', 'The potter’s mark','A potter recognizes a thumbprint under one of your oil jars. It belonged to his apprentice, now working up the road. He asks you to carry a loaf.',
+      ['Wrap the loaf in linen',4,'The apprentice breaks the loaf with the crew. She seals a hairline crack in a jar before it can leak.',9,2],
+      ['Carry a spoken greeting',0,'The apprentice repeats the greeting twice, smiling. She sends olives for the road.',3,4])],
+    magellan:[thread(.09,'song', 'I remember the tune. Does anyone know the words?', 'A song across the watch','The night watch has gone quiet. {who} remembers the first line of a song from home. The cook promises a second verse for an extra ladle of stew.',
+      ['Open the galley for an encore',5,'Three languages and eleven verses later, even the quietest sailor is singing.',13,0],
+      ['Keep the watch quiet',0,'In the silence a sailor hears grain shifting behind a partition. One sack is still dry.',0,6])],
+    gold:[thread(.12,'pan', 'There’s nothing in that pan. Take a look at her drawing.', 'An empty pan','A miner has spent all morning sifting the same gravel. His daughter is trying to sell a sketch of the road ahead.',
+      ['Trade a meal for the drawing',6,'The drawing shows a shaded spring. The girl drew every tree, right down to a split oak where you camp.',10,3],
+      ['Show her how to mark distances',0,'A wagon catches up carrying a revised map. Your camp is marked with a tiny star.',4,1])],
+    corps:[thread(.1,'notebook', 'We can dry one book before the ink runs. Which one?', 'The second notebook','A wave washes over the bow. {who} can dry the plant sketches or the notes about yesterday’s fishing grounds before the ink runs.',
+      ['Wrap the sketches in a provision sack',4,'The pressed leaves crumble, but the outlines survive. The crew gathers around to name each shape.',10,0],
+      ['Dry the fishing notes',0,'The notes describe a sheltered eddy. Another bend just like it yields supper.',2,6])],
+    zambezi:[thread(.1,'pole', 'Listen for two taps. That means the bottom is rising.', 'A pilot’s sounding pole','A local river pilot taps a long pole against the hull. He offers to teach the crew how he reads the shifting sandbars.',
+      ['Share breakfast and learn the signals',5,'Two taps. The crew recognizes the shoal in time. The pilot grins as the steamer slips by.',11,2],
+      ['Ask him to mark the channel',0,'His charcoal line leads to a sheltered landing. A grateful passenger shares a basket of grain.',3,5])],
+    earhart:[thread(.09,'signal', 'There it is again. Can you make out the last letter?', 'Half a call sign','A faint voice cuts through the headphones. {who} hears the same broken call twice. A wide turn could bring the signal back.',
+      ['Circle for another transmission',6,'The voice returns, reading a weather report. For a few minutes the Pacific feels smaller.',12,0],
+      ['Hold course and log the time',0,'A station confirms the time in your log. The navigator smiles and closes the chart case.',4,0])],
+    silk:[thread(.11,'fringe', 'Count the knots with me. One well is missing.', 'A knot in the fringe','A weaver ties a different knot for each well on the road. One knot is missing. Her brother went ahead to check the water.',
+      ['Send water with a returning rider',5,'The rider returns with a strip of cloth. A fresh knot marks a well beyond the dunes.',12,2],
+      ['Wait for news at the market',0,'The brother returns. He trades dates for help unloading his camel.',3,7])],
+    mars:[thread(.1,'sound', 'I’d forgotten how loud a roof can be.', 'Eight minutes of home','A school sends a recording of rain on a metal roof. {who} asks to play it during a longer exercise session with full airflow.',
+      ['Run the session',12,'The next recording goes back to Earth. It is the rhythm of four pairs of shoes on the treadmill.',14,0],
+      ['Save the recording for lights out',0,'The crew falls asleep to rain. Someone has taped a paper cloud to the cabin ceiling.',6,0])],
+    sub:[thread(.1,'lights', 'Lights off. Now count the flashes.', 'A light answers','Three sparks appear beyond the glass whenever the lamps go dark. {who} wants to stay and record the pattern.',
+      ['Spend oxygen on a longer observation',4,'Frame by frame, you see a chain of tiny animals glowing in sequence. The crew names the film Night Train.',12,0],
+      ['Sketch the flashes and descend',0,'A second strand passes the window. Your pencil marks match its rhythm.',4,0])]
+  };
+  Object.entries(threads).forEach(([key,stories]) => { TRAIL_PRESETS[key].config.stories = stories; });
+
   Object.keys(TRAIL_PRESETS).forEach(function (k) { var o = document.createElement('option'); o.value = k; o.textContent = TRAIL_PRESETS[k].label; sel.appendChild(o); });
   function loadPreset() { ta.value = JSON.stringify(TRAIL_PRESETS[sel.value].config, null, 2); run(); }
   function run() {
@@ -975,11 +1045,17 @@ var TRAIL_PRESETS = {
   $('lab-reset').addEventListener('click', loadPreset);
   $('lab-download').addEventListener('click', async function () {
     var cfg; try { cfg = JSON.parse(ta.value); TrailEngine(document.createElement('div'), cfg); } catch (e) { status.className = 'bad'; status.textContent = 'Fix the config first: ' + e.message; return; }
-    var scenery = '';
+    var scenery = TrailScore.toString() + '\n' + TrailAudio.toString() + '\n' + TrailIllustration.toString() + '\n' + TrailVista.toString() + '\n' + TrailLandscape.toString() + '\n';
+    try {
+      scenery += await exportTrailAtlas(cfg.look || cfg.landscape);
+    } catch {
+      status.className='bad'; status.textContent='Could not package the route map. Check the map and archive images.';
+      return;
+    }
     if (cfg.landscape) {
       try {
         const photos = await exportTrailPhotos(cfg.landscape);
-        scenery = TrailLandscape.toString() + '\nwindow.trailPhotos = () => (' + JSON.stringify(photos) + ');\n';
+        scenery += 'window.trailPhotos = () => (' + JSON.stringify(photos) + ');\n';
       } catch {
         status.className = 'bad';
         status.textContent = 'Could not package the scenery. Check the photo files and try again.';

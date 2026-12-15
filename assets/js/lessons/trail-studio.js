@@ -66,6 +66,7 @@
   var panes = studio.querySelectorAll('[data-pane]');
   function showPane(name) {
     studio.dataset.active = name;
+    document.getElementById('lab-game')._trail?.pauseAudio(name==='design');
     panes.forEach(function (button) {
       button.setAttribute('aria-pressed', String(button.dataset.pane === name));
     });
@@ -111,10 +112,14 @@
       doc.head.append(style);
       frame.contentWindow.scrollTo(0, 0);
     };
+    document.getElementById('lab-game')._trail?.pauseAudio(true);
     dialog.append(frame);
     dialog.showModal();
   };
-  dialog.onclose = () => dialog.querySelector('iframe')?.remove();
+  dialog.onclose = () => {
+    dialog.querySelector('iframe')?.remove();
+    document.getElementById('lab-game')._trail?.pauseAudio(false);
+  };
 })();
 
 // A lesson link launches directly. Otherwise wait for an explicit selection.
@@ -152,6 +157,14 @@
     card.dataset.preset = key;
     card.innerHTML = '<span aria-hidden="true"></span><small></small><b></b><em></em>';
     [icon, year, title, cfg.start + ' → ' + cfg.goalName].forEach((value,i) => card.children[i].textContent = value);
+    const plate = document.createElement('canvas');
+    plate.width = 320;
+    plate.height = 120;
+    const paint = plate.getContext('2d');
+    if (paint) {
+      TrailVista(paint,key);
+      card.firstElementChild.replaceChildren(plate);
+    }
     card.onclick = () => {
       menu.close();
       select.value = key;
@@ -169,8 +182,10 @@
     back.hidden = !host._trail && !studio.dataset.draft;
     back.textContent = host._trail ? 'Back to game' : 'Open saved design';
     for (const card of grid.children) card.setAttribute('aria-current', String(!!host._trail && card.dataset.preset === select.value));
+    host._trail?.pauseAudio(true);
     menu.showModal();
   }
+  menu.addEventListener('close',()=>host._trail?.pauseAudio(studio.dataset.active==='design'));
   back.onclick = () => { menu.close(); if (!host._trail) run.click(); };
   menu.oncancel = event => { if (!host._trail) { event.preventDefault(); if (!back.hidden) back.click(); } };
   launch.onclick = open;

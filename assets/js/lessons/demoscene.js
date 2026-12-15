@@ -1,16 +1,14 @@
-/* Demo Lab: classic demo effects drawn into a 320×200 8-bit-style buffer, then
-   optionally bent by Nam June Paik's video techniques (assets/js/video-fx.js).
+/* Demo Lab & Era Evolution Museum controller.
+   Uses window.DemoEffects (assets/js/lessons/demoscene-effects.js) for the 24
+   procedural effects and window.VideoFX (assets/js/video-fx.js) for Nam June Paik's
+   video treatments:
 
-   Each effect writes palette indices (0–255) into a layer's `px`; a shared blit maps
-   them through the chosen palette into RGBA. The treatments then work on that RGBA:
-
-     effect → peel (reveals a 2nd effect) → magnet warp → scramble/scan lines → zen squeeze
-
-   The on-screen byte count is the length of the running function sources, read at
-   runtime via toString(). */
+     effect -> peel (reveals a 2nd effect) -> magnetWarp -> scramble/scan lines -> zenDraw
+*/
 (function () {
   var canvas = document.getElementById('ds-canvas');
-  if (!canvas || !window.SimKit || !window.VideoFX) return;
+  var DE = window.DemoEffects;
+  if (!canvas || !window.SimKit || !window.VideoFX || !DE) return;
 
   var W = 320, H = 200, N = W * H;
   canvas.width = W; canvas.height = H;
@@ -21,155 +19,25 @@
     speed: $('ds-speed'), palette: $('ds-palette'), text: $('ds-text'), bytes: $('ds-bytes'),
     explain: $('ds-explain'), under: $('ds-under'), preset: $('ds-preset'), tool: $('ds-tool'),
     status: $('ds-status'), scan: $('ds-scan'),
+    eraTabs: document.querySelectorAll('.ds-era-tabs [data-era-tab]'),
+    fxTabList: document.querySelector('.ds-tabs'),
     magnet: { on: $('ds-on-magnet'), mod: $('ds-mod-magnet'), fs: $('ds-fs-magnet'), strength: $('ds-strength'), flip: $('ds-flip') },
     zen: { on: $('ds-on-zen'), mod: $('ds-mod-zen'), fs: $('ds-fs-zen'), sweep: $('ds-zen-sweep'), collapse: $('ds-zen-collapse') },
     peel: { on: $('ds-on-peel'), mod: $('ds-mod-peel'), fs: $('ds-fs-peel'), size: $('ds-peel-size'), heal: $('ds-peel-heal'), reset: $('ds-peel-reset') },
     scr: { on: $('ds-on-scr'), mod: $('ds-mod-scr'), fs: $('ds-fs-scr'), amount: $('ds-scr-amount') }
   };
   var scrollLabel = ui.text.closest('label');
-  var tabs = document.querySelectorAll('.ds-tabs [data-fx]');
 
-  /* ── Palettes: 256 entries of [r, g, b] ── */
-  var C64 = [[0,0,0],[255,255,255],[136,57,50],[103,182,189],[139,63,150],[85,160,73],[64,49,141],[191,206,114],
-             [139,84,41],[87,66,0],[184,105,98],[80,80,80],[120,120,120],[148,224,137],[120,105,196],[159,159,159]];
-  function hsv(h, s, v) {
-    var i = Math.floor(h * 6), f = h * 6 - i, p = v * (1 - s), q = v * (1 - f * s), t = v * (1 - (1 - f) * s);
-    var m = [[v,t,p],[q,v,p],[p,v,t],[p,q,v],[t,p,v],[v,p,q]][i % 6];
-    return [m[0] * 255, m[1] * 255, m[2] * 255];
-  }
-  var PALETTES = {
-    rainbow: function (i) { return hsv(i / 256, 0.85, 1); },
-    amiga: function (i) {
-      var a = i / 255 * Math.PI * 2;
-      return [128 + 127 * Math.sin(a), 128 + 127 * Math.sin(a + 2.1), 128 + 127 * Math.sin(a + 4.2)];
-    },
-    c64: function (i) { return C64[[6, 14, 3, 1, 7, 8, 2, 4, 6, 11, 12, 15, 1, 13, 5, 0][i >> 4]]; },
-    mono: function (i) { var v = Math.abs(128 - i) * 2; return [v * 0.2, v, v * 0.35]; }
-  };
-  var FIRE_PAL = function (i) { return [Math.min(255, i * 3), Math.max(0, Math.min(255, i * 3 - 255)), Math.max(0, i * 3 - 510)]; };
-  var palCache = {};
-  function paletteFor(fx) {
-    var key = fx.pal ? 'fire' : ui.palette.value;
-    if (palCache[key]) return palCache[key];
-    var fn = fx.pal || PALETTES[ui.palette.value], pal = new Uint8Array(256 * 3);
-    for (var i = 0; i < 256; i++) { var c = fn(i); pal[i * 3] = c[0]; pal[i * 3 + 1] = c[1]; pal[i * 3 + 2] = c[2]; }
-    pal[0] = pal[1] = pal[2] = 0; // index 0 is always black: empty space for stars, bars, and fire
-    return (palCache[key] = pal);
-  }
+  var ERA_MAP = {};
+  DE.ERAS.forEach(function (era) { ERA_MAP[era.id] = era; });
 
-  /* ── Layers: each effect draws into its own palette-index buffer ── */
-  function makeLayer() {
-    var L = { px: new Uint8Array(N), rgba: new Uint8ClampedArray(N * 4), heat: new Uint8Array(N + W), stars: [] };
-    for (var s = 0; s < 400; s++) L.stars.push([Math.random() * 2 - 1, Math.random() * 2 - 1, Math.random()]);
-    return L;
-  }
-
-  /* ── Effects ── */
-  function plasma(L, t) {
-    var px = L.px;
-    for (var y = 0; y < H; y++) for (var x = 0; x < W; x++) {
-      var v = Math.sin(x / 16 + t) + Math.sin(y / 8 + t * 0.7)
-            + Math.sin((x + y) / 16 + t * 1.3) + Math.sin(Math.hypot(x - 160, y - 100) / 8 - t);
-      px[y * W + x] = (v + 4) * 32 & 255;
-    }
-  }
-
-  function starfield(L, t, dt) {
-    var px = L.px, stars = L.stars;
-    px.fill(0);
-    for (var i = 0; i < stars.length; i++) {
-      var st = stars[i];
-      st[2] -= dt * 0.4;
-      if (st[2] <= 0.01) { st[0] = Math.random() * 2 - 1; st[1] = Math.random() * 2 - 1; st[2] = 1; }
-      var sx = 160 + st[0] / st[2] * 100 | 0, sy = 100 + st[1] / st[2] * 100 | 0;
-      if (sx >= 0 && sx < W - 1 && sy >= 0 && sy < H - 1) {
-        var c = 255 - st[2] * 200 | 0, k = sy * W + sx;
-        px[k] = c;
-        if (st[2] < 0.4) px[k + 1] = px[k + W] = px[k + W + 1] = c; // near stars draw bigger
-      }
-    }
-  }
-
-  var angleT = new Float32Array(N), distT = new Float32Array(N);
-  for (var ty = 0; ty < H; ty++) for (var tx = 0; tx < W; tx++) {
-    var dx = tx - 160, dy = ty - 100;
-    angleT[ty * W + tx] = Math.atan2(dy, dx) / Math.PI * 128;
-    distT[ty * W + tx] = 4096 / (Math.hypot(dx, dy) + 1);
-  }
-  function tunnel(L, t) {
-    var px = L.px;
-    for (var i = 0; i < N; i++) {
-      var u = angleT[i] + t * 20 + Math.sin(t) * 30 & 255, v = distT[i] + t * 60 & 255;
-      px[i] = ((u ^ v) & 255) * Math.min(1, 40 / distT[i]);
-    }
-  }
-
-  function fire(L) {
-    var heat = L.heat;
-    for (var x = 0; x < W; x += 8) heat.fill(Math.random() < 0.5 ? 255 : 0, (H - 1) * W + x, (H - 1) * W + x + 8);
-    for (var i = 0; i < (H - 1) * W; i++) {
-      var sum = heat[i + W] + heat[i + W - 1] + heat[i + W + 1] + heat[i + W + W];
-      heat[i] = Math.max(0, sum / 4.02 - 0.2);
-    }
-    L.px.set(heat.subarray(0, N));
-  }
-
-  function bars(L, t) { // the scroller's raster bars; the text is drawn over them by drawScrollText
-    for (var y = 0; y < H; y++) {
-      var c = 0;
-      for (var b = 0; b < 5; b++) {
-        var d = Math.abs(y - (100 + Math.sin(t * 1.5 + b * 0.8) * 70));
-        if (d < 8) c = Math.max(c, (8 - d) * 30 + b * 16 & 255);
-      }
-      L.px.fill(c, y * W, y * W + W);
-    }
-  }
-
-  var textCanvas = document.createElement('canvas');
-  textCanvas.width = W; textCanvas.height = H;
-  var tctx = textCanvas.getContext('2d', { willReadFrequently: true });
-  var textImg = tctx.createImageData(W, H);
-  function drawScrollText(L, t) {
-    textImg.data.set(L.rgba);
-    tctx.putImageData(textImg, 0, 0);
-    var msg = ui.text.value || ' ';
-    tctx.font = 'bold 24px "Courier New", monospace';
-    tctx.textBaseline = 'middle';
-    var cw = 16, off = t * 90 % (msg.length * cw);
-    for (var k = 0; k < msg.length; k++) {
-      var x0 = W - off + k * cw;
-      if (x0 < -cw) x0 += msg.length * cw;
-      if (x0 > W) continue;
-      tctx.fillStyle = '#000';
-      tctx.fillText(msg[k], x0 + 2, 100 + Math.sin(x0 / 30 + t * 3) * 40 + 2);
-      tctx.fillStyle = '#fff';
-      tctx.fillText(msg[k], x0, 100 + Math.sin(x0 / 30 + t * 3) * 40);
-    }
-    L.rgba.set(tctx.getImageData(0, 0, W, H).data);
-  }
-
-  var FX = {
-    plasma: { fn: plasma, info: '<strong>Plasma:</strong> for every pixel, add four sine waves: one across, one down, one diagonal, and one in rings from the center. The sum (−4 to 4) is turned into a color number. Adding the time <code>t</code> inside each wave makes the whole field ripple. That is 64,000 pixels × 4 sines, every frame.' },
-    stars: { fn: starfield, info: '<strong>Starfield:</strong> each star has an x, y, and a depth z. Screen position = center + x ÷ z, so as z shrinks toward the viewer the star rushes outward and brightens. This is perspective projection, the same division every 3D game does.' },
-    tunnel: { fn: tunnel, info: '<strong>Tunnel:</strong> before the animation starts, compute each pixel\'s <em>angle</em> around the center and its <em>distance</em> (1 ÷ radius). Those become texture coordinates. The texture itself is just <code>u XOR v</code>, a checkered pattern made from a single operator. Scrolling the distance flies you forward. Nothing is 3D. It is a lookup table.' },
-    fire: { fn: fire, pal: FIRE_PAL, info: '<strong>Fire:</strong> fill the bottom row with random hot values. Then each pixel becomes the average of the pixels just below it, minus a little. Intensity values propagate upward and decay, producing a flame-like image without hand-drawing each flame. This is a graphics algorithm, not a physical heat-transfer simulation. In real fire, buoyancy makes hot gases rise; heat also transfers by conduction and radiation. The palette maps cold→black, warm→red, hot→yellow-white.' },
-    scroller: { fn: bars, text: true, info: '<strong>Sine scroller over raster bars:</strong> the glowing stripes are "copper bars," a color change on each scan line, the Amiga\'s signature trick. Each letter\'s height is <code>sin(x ÷ 30 + time)</code>, so the text rides a wave. Edit the greeting to make it yours.' }
-  };
-
-  var top = makeLayer(), under = makeLayer();
-  function renderLayer(L, name, t, dt) {
-    var fx = FX[name], pal = paletteFor(fx), px = L.px, d = L.rgba;
-    fx.fn(L, t, dt);
-    for (var i = 0, j = 0; i < N; i++, j += 4) {
-      var c = px[i] * 3;
-      d[j] = pal[c]; d[j + 1] = pal[c + 1]; d[j + 2] = pal[c + 2]; d[j + 3] = 255;
-    }
-    if (fx.text) drawScrollText(L, t);
-    return d;
+  var topLayer = DE.makeLayer(W, H), underLayer = DE.makeLayer(W, H);
+  function renderEffect(L, name, t, dt) {
+    return DE.renderLayer(L, name, t, dt, ui.palette.value, ui.text.value);
   }
 
   /* ── State ── */
-  var current = 'plasma', t = 0, dragging = false, last = null, auto = null;
+  var current = 'plasma', currentEra = 'vga', t = 0, dragging = false, last = null, auto = null;
   var cursor = { x: W / 2, y: H / 2 };
   var mag, zen, peel, scr, scan, tool;
   var mask = new Float32Array(N);
@@ -191,17 +59,58 @@
 
   function status(msg) { ui.status.textContent = msg; }
 
+  function renderFxTabs(eraId) {
+    var era = ERA_MAP[eraId];
+    if (!era || !ui.fxTabList) return;
+    ui.fxTabList.innerHTML = '';
+    era.fxIds.forEach(function (fxId) {
+      var fx = DE.FX[fxId];
+      if (!fx) return;
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.setAttribute('role', 'tab');
+      btn.dataset.fx = fxId;
+      btn.setAttribute('aria-selected', String(fxId === current));
+      btn.textContent = fx.label;
+      btn.addEventListener('click', function () { select(fxId); });
+      ui.fxTabList.appendChild(btn);
+    });
+  }
+
+  function syncEraTabs() {
+    ui.eraTabs.forEach(function (b) {
+      b.setAttribute('aria-selected', String(b.dataset.eraTab === currentEra));
+    });
+  }
+
   function select(name) {
+    var fx = DE.FX[name];
+    if (!fx) return;
     current = name;
-    tabs.forEach(function (b) { b.setAttribute('aria-selected', String(b.dataset.fx === name)); });
+    if (fx.era && fx.era !== currentEra) {
+      currentEra = fx.era;
+      syncEraTabs();
+    }
+    renderFxTabs(currentEra);
     scrollLabel.hidden = name !== 'scroller' && ui.under.value !== 'scroller';
-    ui.explain.innerHTML = FX[name].info;
-    if (name === 'fire') top.heat.fill(0);
+    ui.explain.innerHTML = fx.info;
+    if (name === 'fire' && topLayer.state.heat) topLayer.state.heat.fill(0);
     updateBytes();
   }
-  tabs.forEach(function (b) { b.addEventListener('click', function () { select(b.dataset.fx); }); });
-  ui.palette.addEventListener('change', function () { palCache = {}; });
-  ui.under.addEventListener('change', function () { select(current); });
+
+  ui.eraTabs.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var eraId = btn.dataset.eraTab, era = ERA_MAP[eraId];
+      if (!era) return;
+      currentEra = eraId;
+      syncEraTabs();
+      select(era.fxIds[0]);
+    });
+  });
+
+  ui.under.addEventListener('change', function () {
+    scrollLabel.hidden = current !== 'scroller' && ui.under.value !== 'scroller';
+  });
 
   function activeTreatments() {
     var VF = window.VideoFX, list = [];
@@ -212,7 +121,7 @@
     return list;
   }
   function updateBytes() {
-    var fnBytes = FX[current].fn.toString().length;
+    var fnBytes = DE.effectBytes(current);
     var extra = activeTreatments().reduce(function (n, f) { return n + f.toString().length; }, 0);
     ui.bytes.textContent = fnBytes + ' bytes of code' + (extra ? ' + ' + extra + ' for video treatments' : '');
   }
@@ -258,10 +167,13 @@
 
   var PRESETS = {
     plain: function () {},
+    amiga88: function () { ui.palette.value = 'auto'; select('kefrens'); scan = true; },
+    vga94: function () { ui.palette.value = 'auto'; select('rotozoom'); scan = true; },
+    sdf4k: function () { ui.palette.value = 'auto'; select('raymarch'); },
     magnet: function () { mag.on = true; tool = 'magnet'; scan = true; },
     zen: function () { zen.on = true; zen.sweep = 100; },
     decollage: function () { peel.on = true; tool = 'peel'; ui.under.value = current === 'tunnel' ? 'fire' : 'tunnel'; },
-    cracktro: function () { select('scroller'); scr.on = true; scr.amount = 20; scr.mod = true; scan = true; },
+    cracktro: function () { ui.palette.value = 'auto'; select('scroller'); scr.on = true; scr.amount = 20; scr.mod = true; scan = true; },
     storm: function () {
       mag.on = zen.on = peel.on = scr.on = true;
       mag.mod = zen.mod = peel.mod = scr.mod = true;
@@ -339,7 +251,7 @@
     t += dt;
     var phase = t * 1.6, lfo = 0.5 + 0.5 * Math.sin(phase);
 
-    var cur = renderLayer(top, current, t, dt);
+    var cur = renderEffect(topLayer, current, t, dt);
 
     if (peel.on) {
       if (peel.mod) {
@@ -348,7 +260,7 @@
         auto = to;
       } else auto = null;
       if (peel.heal > 0) VideoFX.healMask(mask, peel.heal / 100 * 0.6 * dt);
-      VideoFX.peelComposite(cur, renderLayer(under, ui.under.value, t, dt), mask, bufA);
+      VideoFX.peelComposite(cur, renderEffect(underLayer, ui.under.value, t, dt), mask, bufA);
       cur = bufA;
     } else auto = null;
 
@@ -386,7 +298,101 @@
     }
   }
 
+  /* ── Evolution Museum: 24 visibility-gated mini previews ── */
+  var previewLoops = [];
+  var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var previewsPaused = !!reduceMotion;
+  var pauseBtn = $('ds-evo-pause');
+  var evoStatus = $('ds-evo-status');
+
+  function initPreviews() {
+    var nodes = document.querySelectorAll('canvas[data-fx-preview]');
+    nodes.forEach(function (cv, idx) {
+      var fxId = cv.dataset.fxPreview;
+      if (!DE.FX[fxId]) return;
+      var pw = 160, ph = 100;
+      cv.width = pw; cv.height = ph;
+      var pctx = cv.getContext('2d');
+      var img = pctx.createImageData(pw, ph);
+      var layer = DE.makeLayer(pw, ph);
+      var pt = 1.6 + idx * 0.27;
+      var acc = 0;
+
+      var badge = cv.parentElement && cv.parentElement.querySelector('.ds-mini-bytes');
+      if (badge) badge.textContent = DE.effectBytes(fxId) + ' B';
+
+      function drawOne(stepDt) {
+        pt += stepDt;
+        var rgba = DE.renderLayer(layer, fxId, pt, stepDt, 'auto', 'GREETINGS TO ALL SCENERS ... ');
+        img.data.set(rgba);
+        pctx.putImageData(img, 0, 0);
+      }
+
+      // Warm up stateful cellular/PDE effects so frame 1 is immediately rich
+      var warmups = (fxId === 'fire' || fxId === 'reaction') ? 45 : (fxId === 'water' ? 18 : 1);
+      for (var w = 0; w < warmups; w++) drawOne(0.033);
+
+      var lp = window.SimKit.loop(function (dt) {
+        acc += dt;
+        if (acc < 1 / 30) return;
+        var step = Math.min(acc, 0.1);
+        acc = 0;
+        drawOne(step);
+      }, { el: cv, margin: '80px', maxDt: 0.1 });
+
+      if (previewsPaused) lp.pause();
+      previewLoops.push(lp);
+    });
+
+    if (pauseBtn) {
+      pauseBtn.setAttribute('aria-pressed', String(previewsPaused));
+      pauseBtn.textContent = previewsPaused ? 'Play previews' : 'Pause previews';
+      pauseBtn.addEventListener('click', function () {
+        previewsPaused = !previewsPaused;
+        previewLoops.forEach(function (lp) {
+          if (previewsPaused) lp.pause();
+          else lp.resume();
+        });
+        pauseBtn.setAttribute('aria-pressed', String(previewsPaused));
+        pauseBtn.textContent = previewsPaused ? 'Play previews' : 'Pause previews';
+        if (evoStatus) evoStatus.textContent = previewsPaused ? 'Previews paused.' : 'Previews playing.';
+      });
+    }
+  }
+
+  /* ── Era filters & "Open in Demo Lab" triggers ── */
+  var filterBtns = document.querySelectorAll('.ds-filter-btn[data-era-filter]');
+  var eraGroups = document.querySelectorAll('.ds-era-group[data-era]');
+  filterBtns.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var target = btn.dataset.eraFilter;
+      filterBtns.forEach(function (b) { b.setAttribute('aria-pressed', String(b === btn)); });
+      var shown = 0;
+      eraGroups.forEach(function (grp) {
+        var visible = target === 'all' || grp.dataset.era === target;
+        grp.hidden = !visible;
+        if (visible) shown++;
+      });
+      if (evoStatus) evoStatus.textContent = target === 'all' ? 'Showing all 6 eras.' : 'Showing ' + btn.textContent + ' (' + shown + ' collection).';
+    });
+  });
+
+  document.querySelectorAll('.ds-load-btn[data-load-fx]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var fxId = btn.dataset.loadFx;
+      if (!DE.FX[fxId]) return;
+      ui.palette.value = 'auto';
+      select(fxId);
+      var labSec = $('ds-sec-lab');
+      if (labSec && labSec.scrollIntoView) {
+        labSec.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+      }
+      status('Loaded ' + DE.FX[fxId].label + ' in the Demo Lab.');
+    });
+  });
+
   select('plasma');
   syncPanel();
-  SimKit.loop(frame, { el: SimKit.stage('#ds-canvas') });
+  initPreviews();
+  window.SimKit.loop(frame, { el: window.SimKit.stage('#ds-canvas') });
 })();

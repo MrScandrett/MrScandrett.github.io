@@ -61,6 +61,16 @@ const expeditionTemplates = (() => {
   };
   Object.assign(expeditions.rome.config, { look:'rome', era:'Summer, 200 CE', vehicle:'🏺' });
   Object.assign(expeditions.magellan.config, { look:'magellan', era:'1519–1522', vehicle:'⛵' });
+  const pictures = {
+    rome:['cargo','wheel','camp'], magellan:['cargo','sail','sail'],
+    earhart:['signal','fog','signal'], gold:['rain','wheel','camp'],
+    corps:['cargo','pole','camp'], zambezi:['cargo','pole','sail']
+  };
+  Object.entries(expeditions).forEach(([key,trip]) => {
+    trip.config.events.forEach((event,i) => { event.art=pictures[key][i]; });
+  });
+  expeditions.earhart.config.events[1].weather='Fog';
+  expeditions.gold.config.events[0].weather='Rain';
   if (typeof trailHistory !== 'undefined') {
     Object.entries(expeditions).forEach(([key, trip]) => Object.assign(trip.config, trailHistory[key]));
   }
