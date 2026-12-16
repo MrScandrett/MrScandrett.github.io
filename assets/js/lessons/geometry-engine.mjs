@@ -98,3 +98,26 @@ export function isSimplePolygon(pts) {
   }
   return true;
 }
+
+// Coordinates in the construction labs use a Cartesian (y-up) plane.
+export function compassPair(a,b,radius) {
+  const dx=b[0]-a[0], dy=b[1]-a[1], length=Math.hypot(dx,dy);
+  if (!length || radius<=length/2) return null;
+  const m=[a[0]+dx/2,a[1]+dy/2];
+  const k=Math.sqrt(radius**2-length**2/4)/length;
+  return {m,p:[m[0]-dy*k,m[1]+dx*k],q:[m[0]+dy*k,m[1]-dx*k]};
+}
+
+export function transformPoint([x,y],kind,u=0,v=0) {
+  switch(kind) {
+    case "translate": return [x+u,y+v];
+    case "rotate": return [-y,x];
+    case "reflect": return [-x,y];
+    case "scale": return [x*u,y*u];
+    default: throw new Error("Unknown transformation");
+  }
+}
+
+export function boxMeasures(w,h,d) {
+  return {pairs:[w*h,h*d,w*d],area:2*(w*h+h*d+w*d),volume:w*h*d};
+}

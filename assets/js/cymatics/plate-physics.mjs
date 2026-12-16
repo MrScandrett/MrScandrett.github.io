@@ -365,57 +365,111 @@ export function freeSquareModes({ nu, degree = 24 } = {}) {
    u = (r − b)/(rmax − b), so w = ∂w/∂r = 0 on the bolt circle exactly.
    sectors: [[θ0, θ1, copies]] integration wedges; copies counts how many
    symmetric images of the wedge make up the whole plate. */
+function accumPolarBlock8(Kflat, Mflat, nb, Xxx, Xyy, Xxy, X0, Axx, Ayy) {
+  for (let a = 0; a < nb; a++) {
+    const ao = a * 8;
+    const ax0 = Axx[ao], ax1 = Axx[ao + 1], ax2 = Axx[ao + 2], ax3 = Axx[ao + 3],
+          ax4 = Axx[ao + 4], ax5 = Axx[ao + 5], ax6 = Axx[ao + 6], ax7 = Axx[ao + 7];
+    const ay0 = Ayy[ao], ay1 = Ayy[ao + 1], ay2 = Ayy[ao + 2], ay3 = Ayy[ao + 3],
+          ay4 = Ayy[ao + 4], ay5 = Ayy[ao + 5], ay6 = Ayy[ao + 6], ay7 = Ayy[ao + 7];
+    const az0 = Xxy[ao], az1 = Xxy[ao + 1], az2 = Xxy[ao + 2], az3 = Xxy[ao + 3],
+          az4 = Xxy[ao + 4], az5 = Xxy[ao + 5], az6 = Xxy[ao + 6], az7 = Xxy[ao + 7];
+    const m0 = X0[ao], m1 = X0[ao + 1], m2 = X0[ao + 2], m3 = X0[ao + 3],
+          m4 = X0[ao + 4], m5 = X0[ao + 5], m6 = X0[ao + 6], m7 = X0[ao + 7];
+    const kRow = a * nb;
+    for (let b = a; b < nb; b++) {
+      const bo = b * 8;
+      Kflat[kRow + b] +=
+        ax0 * Xxx[bo] + ax1 * Xxx[bo + 1] + ax2 * Xxx[bo + 2] + ax3 * Xxx[bo + 3] +
+        ax4 * Xxx[bo + 4] + ax5 * Xxx[bo + 5] + ax6 * Xxx[bo + 6] + ax7 * Xxx[bo + 7] +
+        ay0 * Xyy[bo] + ay1 * Xyy[bo + 1] + ay2 * Xyy[bo + 2] + ay3 * Xyy[bo + 3] +
+        ay4 * Xyy[bo + 4] + ay5 * Xyy[bo + 5] + ay6 * Xyy[bo + 6] + ay7 * Xyy[bo + 7] +
+        az0 * Xxy[bo] + az1 * Xxy[bo + 1] + az2 * Xxy[bo + 2] + az3 * Xxy[bo + 3] +
+        az4 * Xxy[bo + 4] + az5 * Xxy[bo + 5] + az6 * Xxy[bo + 6] + az7 * Xxy[bo + 7];
+      Mflat[kRow + b] +=
+        m0 * X0[bo] + m1 * X0[bo + 1] + m2 * X0[bo + 2] + m3 * X0[bo + 3] +
+        m4 * X0[bo + 4] + m5 * X0[bo + 5] + m6 * X0[bo + 6] + m7 * X0[bo + 7];
+    }
+  }
+}
+
 export function polarRitz({ nu, bolt, rho, rmax, harmonics, degree, sectors, nr, nt }) {
   const basis = [];
   for (const h of harmonics) for (let k = 0; k <= degree; k++) basis.push({ n: h.n, trig: h.trig, k });
-  const nb = basis.length;
+  const nb = basis.length, nh = harmonics.length, deg1 = degree + 1;
   nr = nr || degree + 14; nt = nt || 2 * harmonics.length + 14;
   const glr = gaussLegendre(nr), glt = gaussLegendre(nt);
-  const pr = [], pt = [], pw = [];
-  for (const [t0, t1, copies] of sectors) {
-    for (let a = 0; a < nt; a++) {
-      const th = t0 + (t1 - t0) * (glt.x[a] + 1) / 2, wt = glt.w[a] * (t1 - t0) / 2;
-      const R = rho(th);
-      for (let q = 0; q < nr; q++) {
-        const r = bolt + (R - bolt) * (glr.x[q] + 1) / 2;
-        pr.push(r); pt.push(th); pw.push(wt * glr.w[q] * (R - bolt) / 2 * r * copies);
-      }
-    }
-  }
-  const np = pr.length;
-  const Bxx = new Float64Array(nb), Byy = new Float64Array(nb), Bxy = new Float64Array(nb), B0 = new Float64Array(nb);
-  const K = Array.from({ length: nb }, () => new Float64Array(nb));
-  const M = Array.from({ length: nb }, () => new Float64Array(nb));
+  const Kflat = new Float64Array(nb * nb), Mflat = new Float64Array(nb * nb);
+  const Xxx = new Float64Array(nb * 8), Xyy = new Float64Array(nb * 8);
+  const Xxy = new Float64Array(nb * 8), X0 = new Float64Array(nb * 8);
+  const Axx = new Float64Array(nb * 8), Ayy = new Float64Array(nb * 8);
   const mean = new Float64Array(nb);
   const span = rmax - bolt;
-  const L = { p: new Float64Array(degree + 1), d1: new Float64Array(degree + 1), d2: new Float64Array(degree + 1) };
-  const U = new Float64Array(degree + 1), U1 = new Float64Array(degree + 1), U2 = new Float64Array(degree + 1);
-  for (let i = 0; i < np; i++) {
-    const r = pr[i], th = pt[i], w = pw[i];
-    radialU(r, bolt, span, degree, L, U, U1, U2);
-    const c = Math.cos(th), sn = Math.sin(th), cc = c * c, ss = sn * sn, sc = sn * c;
-    for (let b = 0; b < nb; b++) {
-      const { n, trig, k } = basis[b];
-      const cn = Math.cos(n * th), sn_ = Math.sin(n * th);
-      const T = trig === 'c' ? cn : sn_, Tp = trig === 'c' ? -n * sn_ : n * cn;
-      const wv = U[k] * T, wrr = U2[k] * T, A = U1[k] * T / r - n * n * wv / (r * r), Bm = (U1[k] * Tp - U[k] * Tp / r) / r;
-      Bxx[b] = cc * wrr + ss * A - 2 * sc * Bm;
-      Byy[b] = ss * wrr + cc * A + 2 * sc * Bm;
-      Bxy[b] = sc * (wrr - A) + (cc - ss) * Bm;
-      B0[b] = wv;
-      mean[b] += w * wv;
-    }
-    const k1 = w, k2 = w * nu, k3 = w * 2 * (1 - nu);
-    for (let a = 0; a < nb; a++) {
-      const xa = Bxx[a], ya = Byy[a], za = Bxy[a], ma = B0[a] * w;
-      const Ka = K[a], Ma = M[a];
-      const ax = k1 * xa + k2 * ya, ay = k1 * ya + k2 * xa, az = k3 * za;
-      for (let b = a; b < nb; b++) {
-        Ka[b] += ax * Bxx[b] + ay * Byy[b] + az * Bxy[b];
-        Ma[b] += ma * B0[b];
+  const L = { p: new Float64Array(deg1), d1: new Float64Array(deg1), d2: new Float64Array(deg1) };
+  const U = new Float64Array(deg1), U1 = new Float64Array(deg1), U2 = new Float64Array(deg1);
+  const Th = new Float64Array(nh), Tph = new Float64Array(nh), N2h = new Float64Array(nh);
+  for (let h = 0; h < nh; h++) N2h[h] = harmonics[h].n * harmonics[h].n;
+  const shearScale = Math.sqrt(2 * (1 - nu));
+  let p = 0;
+  for (const [t0, t1, copies] of sectors) {
+    for (let ai = 0; ai < nt; ai++) {
+      const th = t0 + (t1 - t0) * (glt.x[ai] + 1) / 2, wt = glt.w[ai] * (t1 - t0) / 2;
+      const R = rho(th);
+      const rSpan = (R - bolt) / 2;
+      const c = Math.cos(th), sn = Math.sin(th), cc = c * c, ss = sn * sn, sc = sn * c;
+      for (let h = 0; h < nh; h++) {
+        const { n, trig } = harmonics[h];
+        const cn = Math.cos(n * th), sn_ = Math.sin(n * th);
+        Th[h] = trig === 'c' ? cn : sn_;
+        Tph[h] = trig === 'c' ? -n * sn_ : n * cn;
+      }
+      for (let q = 0; q < nr; q++) {
+        const r = bolt + (R - bolt) * (glr.x[q] + 1) / 2;
+        const w = wt * glr.w[q] * rSpan * r * copies;
+        const sw = Math.sqrt(w), sw2 = sw * shearScale;
+        radialU(r, bolt, span, degree, L, U, U1, U2);
+        const invR = 1 / r, invR2 = invR * invR;
+        for (let h = 0; h < nh; h++) {
+          const T = Th[h], Tp = Tph[h], n2 = N2h[h], base = h * deg1;
+          const TpInvR = Tp * invR;
+          for (let k = 0; k <= degree; k++) {
+            const uk = U[k], u1k = U1[k], u2k = U2[k];
+            const wv = uk * T, wrr = u2k * T;
+            const A = u1k * T * invR - n2 * wv * invR2;
+            const Bm = u1k * TpInvR - uk * TpInvR * invR;
+            const bxx = cc * wrr + ss * A - 2 * sc * Bm;
+            const byy = ss * wrr + cc * A + 2 * sc * Bm;
+            const bxy = sc * (wrr - A) + (cc - ss) * Bm;
+            const bo = (base + k) * 8 + p;
+            const x = sw * bxx, y = sw * byy;
+            Xxx[bo] = x;
+            Xyy[bo] = y;
+            Axx[bo] = x + nu * y;
+            Ayy[bo] = y + nu * x;
+            Xxy[bo] = sw2 * bxy;
+            X0[bo] = sw * wv;
+            mean[base + k] += w * wv;
+          }
+        }
+        p++;
+        if (p === 8) {
+          accumPolarBlock8(Kflat, Mflat, nb, Xxx, Xyy, Xxy, X0, Axx, Ayy);
+          p = 0;
+        }
       }
     }
   }
+  if (p > 0) {
+    for (let b = 0; b < nb; b++) {
+      const bo = b * 8;
+      for (let r = p; r < 8; r++) {
+        Xxx[bo + r] = Xyy[bo + r] = Xxy[bo + r] = X0[bo + r] = Axx[bo + r] = Ayy[bo + r] = 0;
+      }
+    }
+    accumPolarBlock8(Kflat, Mflat, nb, Xxx, Xyy, Xxy, X0, Axx, Ayy);
+  }
+  const K = Array.from({ length: nb }, (_, a) => Kflat.subarray(a * nb, (a + 1) * nb));
+  const M = Array.from({ length: nb }, (_, a) => Mflat.subarray(a * nb, (a + 1) * nb));
   for (let a = 0; a < nb; a++) for (let b = 0; b < a; b++) { K[a][b] = K[b][a]; M[a][b] = M[b][a]; }
   const eg = generalizedEigen(K, M);
   return eg.values.map((eig, m) => {
@@ -688,48 +742,131 @@ function buildGeometry(shape, nu, bolt, N) {
 /* Each polar-Ritz mode (square or hexagon) is evaluated on a polar table
    (separable, cheap) and then resampled onto the display grid. */
 function fillPolarGrids(raw, N, coords, bolt, rmax, shape) {
-  const NR = 160, NT = 720, span = rmax - bolt;
+  const NR = 200, span = rmax - bolt;
   const rs = Float64Array.from({ length: NR }, (_, i) => bolt + span * i / (NR - 1));
-  const tables = new Map();
-  for (const m of raw) {
-    const mode = m.mode;
-    const tabKey = mode.eig + ':' + m.sym + ':' + (m.partner ? 'p' : 'c');
-    let tab = tables.get(tabKey);
-    if (!tab) {
-      const P = mode.degree, L = scratch(P), U = new Float64Array(P + 1), U1 = new Float64Array(P + 1), U2 = new Float64Array(P + 1);
-      const harm = [...new Set(mode.basis.map(b => b.n + b.trig))];
-      const radialSum = harm.map(() => new Float64Array(NR));
-      for (let i = 0; i < NR; i++) {
-        radialU(rs[i], bolt, span, P, L, U, U1, U2);
-        mode.basis.forEach((b, j) => { radialSum[harm.indexOf(b.n + b.trig)][i] += mode.coeffs[j] * U[b.k]; });
-      }
-      tab = new Float32Array(NR * NT);
-      harm.forEach((key, h) => {
-        const n = parseInt(key, 10), trig = key.slice(-1);
-        const sgn = m.partner && (n % 6 === 1 || n % 6 === 2) ? 1 : -1;
-        for (let t = 0; t < NT; t++) {
-          const a = 2 * Math.PI * t / NT;
-          const T = m.partner
-            ? (trig === 'c' ? sgn * Math.sin(n * a) : Math.cos(n * a))
-            : (trig === 'c' ? Math.cos(n * a) : Math.sin(n * a));
-          for (let i = 0; i < NR; i++) tab[t * NR + i] += radialSum[h][i] * T;
-        }
-      });
-      tables.set(tabKey, tab);
+  const radialCache = new Map();
+  function getRadialTable(P) {
+    let mat = radialCache.get(P);
+    if (mat) return mat;
+    const deg1 = P + 1, L = scratch(P), U = new Float64Array(deg1), U1 = new Float64Array(deg1), U2 = new Float64Array(deg1);
+    mat = new Float64Array(NR * deg1);
+    for (let i = 0; i < NR; i++) {
+      radialU(rs[i], bolt, span, P, L, U, U1, U2);
+      mat.set(U, i * deg1);
     }
-    const grid = new Float32Array(N * N);
-    for (let gy = 0; gy < N; gy++) for (let gx = 0; gx < N; gx++) {
-      const x = coords[gx], y = coords[gy], r = Math.hypot(x, y);
+    radialCache.set(P, mat);
+    return mat;
+  }
+
+  // Precompute polar coordinates once for all active grid pixels (with swap = false).
+  const maxPts = N * N;
+  const gIdx = new Int32Array(maxPts);
+  const rIdx = new Int32Array(maxPts);
+  const rFrac = new Float32Array(maxPts);
+  const angles = new Float64Array(maxPts);
+  let count = 0;
+  const rScale = (NR - 1) / span, rCap = NR - 1.0001;
+  for (let gy = 0; gy < N; gy++) {
+    const y = coords[gy], y2 = y * y;
+    for (let gx = 0; gx < N; gx++) {
+      const x = coords[gx], r = Math.sqrt(x * x + y2);
       if (r < bolt) continue;
       if (shape === 'hexagon' && r > 1.08) continue;
-      let a = m.swap ? Math.atan2(x, y) : Math.atan2(y, x);
-      if (a < 0) a += 2 * Math.PI;
-      const ft = a / (2 * Math.PI) * NT, t0 = Math.floor(ft) % NT, t1 = (t0 + 1) % NT, wt = ft - Math.floor(ft);
-      const fr = Math.min(NR - 1.0001, (r - bolt) / span * (NR - 1)), i0 = Math.max(0, Math.min(NR - 2, Math.floor(fr))), wr = fr - i0;
-      grid[gy * N + gx] = (tab[t0 * NR + i0] * (1 - wr) + tab[t0 * NR + i0 + 1] * wr) * (1 - wt)
-        + (tab[t1 * NR + i0] * (1 - wr) + tab[t1 * NR + i0 + 1] * wr) * wt;
+      const fr = Math.min(rCap, (r - bolt) * rScale);
+      const i0 = Math.max(0, Math.min(NR - 2, Math.floor(fr)));
+      gIdx[count] = gy * N + gx;
+      rIdx[count] = i0;
+      rFrac[count] = fr - i0;
+      angles[count] = Math.atan2(y, x);
+      count++;
     }
-    m.grid = grid;
+  }
+
+  const cosPixCache = new Map(), sinPixCache = new Map();
+  function getPixTrig(n, isCos) {
+    const cache = isCos ? cosPixCache : sinPixCache;
+    let arr = cache.get(n);
+    if (arr) return arr;
+    arr = new Float32Array(count);
+    for (let p = 0; p < count; p++) {
+      arr[p] = isCos ? Math.cos(n * angles[p]) : Math.sin(n * angles[p]);
+    }
+    cache.set(n, arr);
+    return arr;
+  }
+
+  const builtByKey = new Map();
+  for (const m of raw) {
+    const mode = m.mode;
+    const baseKey = mode.eig + ':' + m.sym + ':' + (m.partner ? 'p' : 'c');
+    if (m.swap && builtByKey.has(baseKey)) {
+      const src = builtByKey.get(baseKey);
+      const grid = new Float32Array(N * N);
+      for (let gy = 0; gy < N; gy++) {
+        const dstRow = gy * N;
+        for (let gx = 0; gx < N; gx++) grid[dstRow + gx] = src[gx * N + gy];
+      }
+      m.grid = grid;
+      continue;
+    }
+
+    const P = mode.degree, deg1 = P + 1;
+    const uMat = getRadialTable(P);
+    const harmMap = new Map(), harm = [], basis = mode.basis, coeffs = mode.coeffs;
+    const harmIdx = new Int32Array(basis.length);
+    for (let j = 0; j < basis.length; j++) {
+      const key = basis[j].n + basis[j].trig;
+      let hi = harmMap.get(key);
+      if (hi === undefined) {
+        hi = harm.length;
+        harmMap.set(key, hi);
+        harm.push({ n: basis[j].n, trig: basis[j].trig });
+      }
+      harmIdx[j] = hi;
+    }
+    const radialSum = harm.map(() => new Float64Array(NR));
+    for (let i = 0; i < NR; i++) {
+      const uOff = i * deg1;
+      for (let j = 0; j < basis.length; j++) {
+        radialSum[harmIdx[j]][i] += coeffs[j] * uMat[uOff + basis[j].k];
+      }
+    }
+
+    const nh = harm.length;
+    const rArrays = new Array(nh);
+    const tArrays = new Array(nh);
+    const sgns = new Float64Array(nh);
+    for (let h = 0; h < nh; h++) {
+      const { n, trig } = harm[h];
+      rArrays[h] = radialSum[h];
+      const isCos = m.partner ? trig !== 'c' : trig === 'c';
+      tArrays[h] = getPixTrig(n, isCos);
+      sgns[h] = m.partner && trig === 'c' ? ((n % 6 === 1 || n % 6 === 2) ? 1 : -1) : 1;
+    }
+
+    const grid = new Float32Array(N * N);
+    for (let p = 0; p < count; p++) {
+      const i0 = rIdx[p], wr = rFrac[p], omw = 1 - wr;
+      let val = 0;
+      for (let h = 0; h < nh; h++) {
+        const rsH = rArrays[h];
+        val += (rsH[i0] * omw + rsH[i0 + 1] * wr) * tArrays[h][p] * sgns[h];
+      }
+      grid[gIdx[p]] = val;
+    }
+
+    if (m.swap) {
+      const transposed = new Float32Array(N * N);
+      for (let gy = 0; gy < N; gy++) {
+        const dstRow = gy * N;
+        for (let gx = 0; gx < N; gx++) transposed[dstRow + gx] = grid[gx * N + gy];
+      }
+      builtByKey.set(baseKey, grid);
+      m.grid = transposed;
+    } else {
+      builtByKey.set(baseKey, grid);
+      m.grid = grid;
+    }
   }
 }
 

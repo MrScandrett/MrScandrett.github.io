@@ -3,14 +3,15 @@
 
   const script = document.currentScript;
   const main = document.querySelector("main");
-  if (!script || !main) return;
+  const map = document.querySelector("#module-math .math-progression-map");
+  if (!script || (!main && !map)) return;
 
   const siteRoot = new URL("../../", script.src);
   const lessonPath = decodeURI(location.pathname.slice(siteRoot.pathname.length));
   const stylesheet = document.createElement("link");
   stylesheet.rel = "stylesheet";
   stylesheet.href = new URL("css/lessons/math-pathway.css", new URL("../", script.src)).href;
-  document.head.appendChild(stylesheet);
+  if (!map) document.head.appendChild(stylesheet);
 
   const MEMORY_KEY = "classroomos:memory:v1";
   const CHECKS_KEY = "classroomos:math-checks:v1";
@@ -52,9 +53,123 @@
     }
   }
 
+  const VISITS_KEY = "classroomos:math-visits:v1";
+  function visits() {
+    try {
+      return JSON.parse(localStorage.getItem(VISITS_KEY)) || {};
+    } catch { return {}; }
+  }
+
+  const PRACTICE_KEY = "classroomos:math-practice:v1";
+  function practiceCounts() {
+    try { return JSON.parse(localStorage.getItem(PRACTICE_KEY)) || {}; }
+    catch { return {}; }
+  }
+
+  function renderMap({ levels, steps, guides }) {
+    const cards = [...map.querySelectorAll(".math-progression-step")];
+    const action = map.querySelector(".math-progression-start");
+    const status = map.querySelector(".math-progression-head small");
+    const panel = node("div", "math-skill-panel");
+    panel.id = "math-skill-panel";
+    panel.hidden = true;
+    map.append(panel);
+    let selected;
+    function refresh() {
+      const history = visits();
+      const explored = { ...loadVisitedLessons(), ...history };
+      const checks = loadSelfChecks();
+      const practice = practiceCounts();
+      const count = s => practice[s.page]?.length || 0;
+      const mastered = s => count(s) >= 3;
+      const ready = s => checks[s.page] || mastered(s);
+      const seen = step => isStepVisited(step, explored, checks);
+      const last = steps.filter(s => history[s.page]).sort((a,b) => history[b.page] - history[a.page])[0];
+      const next = last && ready(last)
+        ? steps.slice(steps.indexOf(last) + 1).find(s => !ready(s)) : last;
+      const target = next || steps.find(s => !ready(s)) || steps[0];
+      action.href = pageUrl(target.page);
+      action.textContent = (last === next && last ? "Resume" : last ? "Up next" : "Start") + " · " + target.title + " →";
+      status.textContent = steps.filter(seen).length + " of " + steps.length + " explored · " +
+        steps.filter(s => checks[s.page]).length + " self-checked · " + steps.filter(mastered).length + " practice badge" + (steps.filter(mastered).length === 1 ? "" : "s") + " in this browser.";
+      cards.forEach((card, i) => {
+        const group = steps.filter(s => s.level === levels[i].id);
+        card.setAttribute("aria-expanded", String(selected === i));
+        card.querySelector("small").textContent = group.filter(seen).length + " / " + group.length + " explored";
+      });
+      panel.replaceChildren();
+      panel.hidden = selected === undefined;
+      if (panel.hidden) return;
+      const level = levels[selected];
+      const group = steps.filter(s => s.level === level.id);
+      panel.append(node("strong", "", level.name), node("small", "", "Open a lesson and find Independent practice near the end. Three different first-try answers without hints earn a badge."));
+      group.forEach((step, i) => {
+        const guide = guides[step.page];
+        const row = node("details");
+        const summary = node("summary");
+        summary.append(node("span", "", (i+1) + ". " + step.title),
+          node("small", "", mastered(step) ? "✓ Practice mastered" : count(step) ? count(step) + "/3 independent" : checks[step.page] ? "✓ Self-checked" : seen(step) ? "Explored" : "New"));
+        const link = node("a", "", "Open lesson →");
+        link.href = pageUrl(step.page);
+        row.append(summary, node("p", "", guide.goal), link);
+        const workshop = {
+          "math-foundations-lab.html#counting": "Number bonds",
+          "math-foundations-lab.html#place-value": "Regrouping",
+          "math-foundations-lab.html#multiplication": "Written arithmetic",
+          "math-foundations-lab.html#fractions": "Fraction operations",
+          "math-foundations-lab.html#integers": "Signed numbers",
+          "math-foundations-lab.html#equations": "Equations and inequalities",
+          "fractions-decimals-percents.html": "Decimal arithmetic",
+          "proportional-reasoning.html": "Ratio and percent workshop",
+          "multiplication.html": "Long multiplication",
+          "division.html": "Long division"
+        }[step.page.split("/").pop()];
+        if (workshop) {
+          const activity = node("a", "", workshop + " →");
+          const url = new URL(link.href);
+          url.searchParams.set("workshop", "1");
+          if (step.page.endsWith("/fractions-decimals-percents.html")) url.searchParams.set("activity","dadd");
+          activity.href = url.href;
+          row.append(document.createTextNode(" · "), activity);
+        }
+        if (step.page.endsWith("/smart-blackboard.html")) {
+          for (const [id,title] of Object.entries({construct:"Construction",motion:"Transformations",proof:"Proofs",box:"Surface area & volume"})) {
+            const lab = node("a", "", title);
+            lab.href = link.href + "?lab=" + id;
+            row.append(document.createTextNode(" · "), lab);
+          }
+        }
+        if (count(step)) row.append(node("small", "", " · " + count(step) + "/3 independent" + (checks[step.page] ? " · Self-checked" : "")));
+        if (guide.prereqLinks?.length) {
+          const review = node("div", "math-skill-review", "Review first");
+          for (const item of guide.prereqLinks) {
+            const a = node("a", "", item.title);
+            a.href = pageUrl(item.page);
+            review.append(a);
+          }
+          row.append(review);
+        }
+        panel.append(row);
+      });
+    }
+    cards.forEach((card, i) => {
+      card.setAttribute("aria-controls", panel.id);
+      card.addEventListener("click", event => {
+        if (event.metaKey || event.ctrlKey || event.shiftKey) return;
+        event.preventDefault();
+        selected = selected === i ? undefined : i;
+        refresh();
+      });
+    });
+    refresh();
+    window.addEventListener("pageshow", refresh);
+    window.addEventListener("storage", e => {
+      if ([VISITS_KEY, CHECKS_KEY, PRACTICE_KEY, null].includes(e.key)) refresh();
+    });
+  }
+
   function isStepVisited(step, visitedMap, selfChecks) {
-    const basePage = step.page.split("#")[0];
-    return Boolean(visitedMap[step.page] || visitedMap[basePage] || selfChecks[step.page] || selfChecks[basePage]);
+    return Boolean(visitedMap[step.page] || selfChecks[step.page]);
   }
 
   function createScratchpad() {
@@ -234,6 +349,7 @@
       return response.json();
     })
     .then((data) => {
+      if (map) return renderMap(data);
       const baseGuide = data.guides && data.guides[lessonPath];
       const steps = data.steps || [];
       if (!baseGuide || !steps.length) return;
@@ -243,6 +359,28 @@
         return found;
       }, []);
       if (!indices.length) return;
+
+      const practice = node("div", "math-practice");
+      practice.hidden = true;
+      main.append(practice);
+      function showPractice() {
+        practice.hidden = atHub() || !window.MathPractice;
+        if (practice.hidden) {
+          delete practice.dataset.page;
+          practice.replaceChildren();
+          return;
+        }
+        const page = steps[currentIndex()].page;
+        if (practice.dataset.page === page) return;
+        practice.dataset.page = page;
+        window.MathPractice.mount(practice, page);
+      }
+      if (!window.MathPractice) {
+        const loader = node("script");
+        loader.src = pageUrl("assets/js/math-practice.js");
+        loader.onload = showPractice;
+        document.head.append(loader);
+      }
 
       const guidePanel = node("details", "math-lesson-guide");
       guidePanel.append(node("summary", "math-tools-summary", "Lesson guide & tools"));
@@ -320,21 +458,25 @@
           ? Boolean(checks[stepKey])
           : Boolean(checks[stepKey] || checks[lessonPath]);
         checkInput.checked = checked;
-        checkBadge.textContent = checked ? "Completed ✓" : "I can explain this";
+        checkBadge.textContent = checked ? "Self-checked ✓" : "I can explain this";
         checkRow.classList.toggle("is-checked", checked);
+      }
+
+      function atHub() {
+        return indices.length > 1 && !indices.some(i => steps[i].page === lessonPath + location.hash);
+      }
+
+      function recordVisit() {
+        if (atHub()) return;
+        const page = steps[currentIndex()].page;
+        try {
+          localStorage.setItem(VISITS_KEY, JSON.stringify({ ...visits(), [page]: Date.now() }));
+        } catch { /* Lessons remain usable without storage. */ }
       }
 
       checkInput.addEventListener("change", () => {
         const step = steps[currentIndex()];
-        const isLab = lessonPath.endsWith("math-foundations-lab.html");
-        const key = step ? step.page : lessonPath;
-        if (isLab && !location.hash) {
-          saveSelfCheck(lessonPath, checkInput.checked);
-          syncCheckState(lessonPath, false);
-        } else {
-          saveSelfCheck(key, checkInput.checked);
-          syncCheckState(key, isLab);
-        }
+        if (!atHub()) saveSelfCheck(step.page, checkInput.checked);
         render();
       });
 
@@ -344,10 +486,13 @@
         const level = data.levels.find((item) => item.id === step.level);
         if (!level) return;
         const activeGuide = resolveGuide();
-        const visitedMap = loadVisitedLessons();
+        const visitedMap = { ...loadVisitedLessons(), ...visits() };
         const selfChecks = loadSelfChecks();
         const isLab = lessonPath.endsWith("math-foundations-lab.html");
-        const isLabHub = isLab && !location.hash;
+        const isLabHub = atHub();
+        showPractice();
+        checkRow.hidden = isLabHub;
+        checkInput.disabled = isLabHub;
 
         const sameLevel = steps.filter((item) => item.level === step.level);
         const levelPos = sameLevel.indexOf(step) + 1;
@@ -470,8 +615,10 @@
         nav.append(drawer);
       }
 
+      recordVisit();
       render();
-      window.addEventListener("hashchange", render);
+      window.addEventListener("hashchange", () => { recordVisit(); render(); });
+      window.addEventListener("math:station-clear", render);
       window.addEventListener("classroomos:memorychange", render);
     })
     .catch((error) => {

@@ -2,7 +2,7 @@
 
 Status: **draft-for-review**
 
-This metadata-only draft organizes 558 public lessons and classifies 18 supporting pages. It does not alter lesson HTML, simulations, or existing lesson artwork.
+This metadata-only draft organizes 565 public lessons and classifies 18 supporting pages. It does not alter lesson HTML, simulations, or existing lesson artwork.
 
 ## Organizing Principles
 
@@ -488,7 +488,7 @@ Theme: **Engineering & Design** · Accent: `#c75a1b` · Secondary: `#526575` · 
 
 # Volume V — Computer Science, AI & Interactive Media
 
-Theme: **Computing & Digital Creation** · Accent: `#7046b3` · Secondary: `#087f8c` · 103 lessons
+Theme: **Computing & Digital Creation** · Accent: `#7046b3` · Secondary: `#087f8c` · 110 lessons
 
 ## Computer Science (CSC)
 
@@ -571,19 +571,26 @@ Theme: **Computing & Digital Creation** · Accent: `#7046b3` · Secondary: `#087
 ### Meet & Build Robots
 
 - **ROB-01** — Robotics Engineering Intro
-- **ROB-02** — Bug Bots: Genghis & the Insect Robots
-- **ROB-03** — Robot Build Studio
-- **ROB-04** — Pilot the ELEGOO Robot Car
-- **ROB-05** — NXT Robot Lab
-- **ROB-06** — Dash & Dot Lab
+- **ROB-02** — 3D Robotics Lab
+- **ROB-03** — How Robots Move
+- **ROB-04** — Motors & Gears
+- **ROB-05** — Differential Steering
+- **ROB-06** — Robot Senses & Braking
+- **ROB-07** — Program a Rover
+- **ROB-08** — Robotics Mission Academy
+- **ROB-09** — Bug Bots: Genghis & the Insect Robots
+- **ROB-10** — Robot Build Studio
+- **ROB-11** — Pilot the ELEGOO Robot Car
+- **ROB-12** — NXT Robot Lab
+- **ROB-13** — Dash & Dot Lab
 
 ### Robot Brains: Sense, Map, Plan, Learn
 
-- **ROB-07** — Sensor Fusion: Gyro + Accelerometer
-- **ROB-08** — Where Am I? Robot Mapping & Localization
-- **ROB-09** — Beyond A*: Motion Planning Lab
-- **ROB-10** — Reach, Grab, Place: Robot Arms
-- **ROB-11** — Robot Reinforcement Learning: Q-Learning Lab — _also indexed in Artificial Intelligence & Machine Learning_
+- **ROB-14** — Sensor Fusion: Gyro + Accelerometer
+- **ROB-15** — Where Am I? Robot Mapping & Localization
+- **ROB-16** — Beyond A*: Motion Planning Lab
+- **ROB-17** — Reach, Grab, Place: Robot Arms
+- **ROB-18** — Robot Reinforcement Learning: Q-Learning Lab — _also indexed in Artificial Intelligence & Machine Learning_
 
 ## The Internet (WEB)
 

@@ -38,6 +38,7 @@ function sep() {
   return s;
 }
 
+import { initGeometryLabs } from './geometry-labs.mjs';
 export function initBoardStudio(readState, actions = {}) {
   const app = document.getElementById('smart-blackboard-app');
   const $ = id => document.getElementById(id);
@@ -49,6 +50,7 @@ export function initBoardStudio(readState, actions = {}) {
   heading.className = 'bb-board-heading';
   heading.innerHTML = '<span class="bb-studio-mark" aria-hidden="true">' + icon('cube') + '</span><div><span class="bb-eyebrow">CLASSROOM BLACKBOARD</span><h1>Geometry studio</h1></div>';
   frame.append(heading);
+  initGeometryLabs(app);
 
   const shapeMenu = document.createElement('section');
   shapeMenu.id = 'bb-shape-menu';

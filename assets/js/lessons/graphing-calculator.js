@@ -1513,6 +1513,7 @@
         const animateToggle = document.getElementById('gc-toggle-animate');
         if (animateToggle) animateToggle.checked = modelState.animate;
         draw();
+        if (modelState.animate) ensureAnimationLoop();
         setCalculatorMessage(modelState.animate ? 'Trace animation on.' : 'Trace animation off.');
         setCalculatorScreen('graph');
         return;
@@ -1659,6 +1660,7 @@
     document.getElementById('gc-toggle-animate')?.addEventListener('change', function (e) {
       modelState.animate = e.target.checked;
       draw();
+      if (modelState.animate) ensureAnimationLoop();
     });
     document.getElementById('gc-toggle-invalid')?.addEventListener('change', function (e) {
       modelState.invalid = e.target.checked;
@@ -1840,9 +1842,20 @@
       }, 1800);
     });
 
+    let animRunning = false;
+    function ensureAnimationLoop() {
+      if (!modelState.animate || animRunning) return;
+      animRunning = true;
+      (window.SimKit ? SimKit.frame(canvas, animateFrame) : requestAnimationFrame(animateFrame));
+    }
+
     function animateFrame() {
+      if (!modelState.animate) {
+        animRunning = false;
+        return;
+      }
       modelState.animationPhase = (modelState.animationPhase + 0.0035) % 1;
-      if (modelState.animate) draw();
+      draw();
       (window.SimKit ? SimKit.frame(canvas, animateFrame) : requestAnimationFrame(animateFrame));
     }
 
@@ -1933,7 +1946,7 @@
     syncWindowFromView();
     renderCalculatorScreen();
     tryAutoImportData();
-    (window.SimKit ? SimKit.frame(canvas, animateFrame) : requestAnimationFrame(animateFrame));
+    ensureAnimationLoop();
 
     /* ═══════════════════════════════════════════════════════
        MINI-GRAPH WIDGET — a small, independent, page-scoped

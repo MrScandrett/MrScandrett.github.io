@@ -207,14 +207,16 @@ function setPlaying(on) {
   el.play.textContent = playing ? 'Pause' : 'Play';
   el.play.setAttribute('aria-pressed', String(playing));
   view?.setGizmoVisible(!playing && mode !== 'export');
+  view?.setAnimating?.(playing);
 }
 
 function tick(dt) {
-  if (!playing) return;
+  if (!playing) return false;
   const d = project.animation.duration;
   let t = time + dt;
   if (t > d) { if (project.animation.loop) t %= d; else { t = d; setPlaying(false); } }
   setTime(t);
+  return playing;
 }
 
 /* ── selection ────────────────────────────────────────────────────────── */

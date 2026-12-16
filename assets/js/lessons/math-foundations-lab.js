@@ -561,7 +561,7 @@
       if(focusBtn){
         var act=focusBtn.dataset.focusAction;
         if(act==='toggle-single'){singleStationFocus=!singleStationFocus;syncHashFocus(true);}
-        else if(act==='clear'){singleStationFocus=false;history.replaceState(null,'',location.pathname+location.search);syncHashFocus(true);}
+        else if(act==='clear'){singleStationFocus=false;history.replaceState(null,'',location.pathname+location.search);syncHashFocus(true);window.dispatchEvent(new Event('math:station-clear'));}
         return;
       }
       var station=e.target.closest('.station');if(!station)return;var strand=station.dataset.strand;

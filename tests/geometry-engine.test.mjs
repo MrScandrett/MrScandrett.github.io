@@ -65,3 +65,77 @@ test('sphere volume and cylinder surface identities', () => {
   const r = 2, h = 5;
   near(2 * Math.PI * r * h + 2 * Math.PI * r * r, 2 * Math.PI * r * (h + r));
 });
+
+import { compassPair, transformPoint, boxMeasures } from '../assets/js/lessons/geometry-engine.mjs';
+import { initGeometryLabs } from '../assets/js/lessons/geometry-labs.mjs';
+import { JSDOM } from 'jsdom';
+
+test('equal compass circles require two crossings and bisect tilted segments',()=>{
+  const a=[0,0], b=[3,4];
+  assert.equal(compassPair(a,b,2.5),null);
+  assert.equal(compassPair(a,b,1),null);
+  const {p,q,m}=compassPair(a,b,4);
+  assert.deepEqual(m,[1.5,2]);
+  for(const [x,y] of [p,q]){
+    near(Math.hypot(x,y),4);
+    near(Math.hypot(x-3,y-4),4);
+  }
+  near(3*(p[0]-q[0])+4*(p[1]-q[1]),0);
+});
+
+test('rigid motions preserve area, dilation multiplies it by k squared',()=>{
+  const points=[[2,3],[1,0],[4,0]];
+  for(const kind of ['translate','rotate','reflect','scale']){
+    const [a,b,c]=points.map(p=>transformPoint(p,kind,2,3));
+    near(Math.abs((b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]))/2,kind==='scale'?18:4.5);
+  }
+});
+
+test('geometry labs, both proof paths, six-face net and answer check',()=>{
+  const dom=new JSDOM('<main><div id="blackboard-stage"><div class="bb-board-frame"><h1></h1></div></div></main>',{url:'https://example.org/?lab=construct'});
+  const {document}=dom.window;
+  globalThis.document=document;
+  globalThis.location=dom.window.location;
+  try {
+    const get=s=>document.querySelector(s);
+    initGeometryLabs(get("main"));
+    const menu=get(".geo-bar select");
+    const choose=mode=>{menu.value=mode;menu.onchange();};
+    const change=(selector,value)=>{
+      const field=get(selector);
+      field.value=value;
+      field.dispatchEvent(new dom.window.Event("input",{bubbles:true}));
+    };
+    const next=get(".geo-controls button");
+    next.click();next.click();
+    change("#geo-radius",3);
+    assert(next.disabled);
+    change("#geo-radius",4);
+    next.click();
+    assert.match(get(".geo-read").textContent,/AM = MB/);
+    next.click();
+    for(const path of [[0,1,2,0],[1,2,0]]){
+      for(const i of path) document.querySelectorAll(".geo-reasons button")[i].click();
+      assert.match(get("[role=status]").textContent,/90°|180°/);
+      get(".geo-reasons button").click();
+    }
+    choose("motion");
+    change(".geo-controls select","scale");
+    change("#geo-factor",2);
+    assert.match(get(".geo-read").textContent,/4.5 → 18/);
+    choose("box");
+    assert.equal(document.querySelectorAll("polygon").length,3);
+    get("input[type=checkbox]").click();
+    assert.equal(document.querySelectorAll("polygon").length,6);
+    const [area,volume]=document.querySelectorAll("form input");
+    area.value="108";volume.value="72";
+    get("form button").click();
+    assert.match(get("[role=status]").textContent,/Correct/);
+    change("#geo-h",5);
+    assert.equal(area.value,"");
+    get(".geo-bar button").click();
+    assert(get("#geometry-labs").hidden);
+    assert(!get(".bb-board-frame").inert);
+    assert.deepEqual(boxMeasures(6,3,4),{pairs:[18,12,24],area:108,volume:72});
+  } finally { dom.window.close();delete globalThis.document;delete globalThis.location; }
+});

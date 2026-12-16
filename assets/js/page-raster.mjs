@@ -283,5 +283,11 @@ export async function rasterizeDocument(doc, { width = 1280, viewportHeight = 72
   // A data: URL, not a blob: URL: Chrome taints a canvas that draws a foreignObject from a blob.
   const url = await blobToDataURL(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }));
   const image = await loadImage(url);
-  return { image, width, height, background };
+  // Repaint just one SVG viewport at reading resolution, keeping CSS layout unchanged.
+  async function detail(y, h, scale = 1.5) {
+    const crop = svg.replace('width="' + width + '" height="' + height + '"',
+      `width="${width * scale}" height="${h * scale}" viewBox="0 ${y} ${width} ${h}"`);
+    return loadImage(await blobToDataURL(new Blob([crop], { type: 'image/svg+xml;charset=utf-8' })));
+  }
+  return { image, width, height, background, detail };
 }

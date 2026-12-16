@@ -928,7 +928,7 @@ function mount(root) {
     const jump = () => {
       const [x, z] = clampToBounds(...st.view);
       pointer.teleportTo(new THREE.Vector3(x, 0, z));
-      rig.position.y = groundHeight(rig.position.x, rig.position.z) + yOffset;
+      rig.position.y = groundHeight(rig.position.x, rig.position.z) + yOffset + (rig.userData.lift || 0);
       rig.updateMatrixWorld(true);
       if (!renderer.xr.isPresenting) pointer.face(new THREE.Vector3(...st.look));
       showStation(st);
@@ -979,7 +979,7 @@ function mount(root) {
       if (Math.abs(dx) > rMax || dz > 0) p.z = cz + 0.3;               // beside the shelter: back out front
       else { const s = rMax / Math.hypot(dx, dz); p.x = cx + dx * s; p.z = cz + dz * s; }
     }
-    const target = groundHeight(p.x, p.z) + yOffset;
+    const target = groundHeight(p.x, p.z) + yOffset + (rig.userData.lift || 0);
     p.y += (target - p.y) * 0.35;
   }
 

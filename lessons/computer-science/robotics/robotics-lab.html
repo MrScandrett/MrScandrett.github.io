@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3D Robotics Lab · Mr. Scandrett's ClassroomOS</title>
+<meta name="description" content="Drive a two-wheel rover, test motor speeds and measure stopping distance in a virtual arena.">
+<link rel="icon" href="../../../assets/images/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../assets/css/classroom-home.css">
+<link rel="stylesheet" href="../../../assets/css/creation-app.css">
+<link rel="stylesheet" href="../../../assets/css/lesson-print.css">
+<link rel="stylesheet" href="../../../assets/css/lessons/robotics-lab.css">
+<script src="../../../assets/js/creation-app.js" defer></script>
+<script src="../../../assets/js/photo-lightbox.js" defer></script>
+<script src="../../../assets/js/sim-kit.js"></script>
+<script src="../../../assets/js/lessons/robotics-lab.mjs" type="module"></script>
+<link rel="stylesheet" href="../../../assets/css/pages/robot-pathways.css">
+  <script defer src="../../../assets/js/pages/robot-pathways.js"></script>
+</head>
+<body class="theme-liquid-woodland theme-steam">
+<a class="skip-link" href="#main-content">Skip to content</a>
+<header class="site-header"><div class="nav-wrap"><a class="brand" href="../../../index.html">Mr. Scandrett's ClassroomOS</a><nav class="site-nav" aria-label="Primary"><ul><li><a href="../../../index.html">Home</a></li><li><a href="../../../steam-lessons.html" aria-current="page">Lessons</a></li><li><a href="../../../paths.html">Paths</a></li><li><a href="../../../showcase.html">Showcase</a></li><li><a href="../../../applications.html">Apps</a></li><li><a href="../../../library.html">Library</a></li><li><a href="../../../about.html">About</a></li></ul></nav></div></header>
+<main id="main-content">
+<div class="creation-app" data-creation-app data-creation-fit aria-label="Rover simulator">
+<section id="rover" data-creation-primary>
+  <div class="tools">
+    <h1>3D Robotics Lab</h1>
+    <label>Arena <select id="course"><option value="open">Open mat</option><option value="slalom">Slalom</option><option value="depot">Warehouse</option></select></label>
+    <label>View <select id="view"><option value="orbit">Orbit</option><option value="top">Overhead</option><option value="follow">Follow</option></select></label>
+    <button id="pause">Pause</button><button id="reset">Reset</button>
+  </div>
+  <div class="bench">
+    <div class="viewport">
+      <canvas id="field" aria-label="Four meter square practice arena. Drive from blue to green."></canvas>
+      <div id="status" role="status">Loading arena…</div>
+      <div id="scale">50 cm grid · Amber beam = front sensor</div>
+    </div>
+    <div class="pilot">
+      <div>
+        <div class="pad" aria-label="Hold to drive" role="group">
+          <button data-move="up" aria-label="Forward">↑</button>
+          <button data-move="left" aria-label="Turn left">↶</button>
+          <button id="stop">Stop</button>
+          <button data-move="right" aria-label="Turn right">↷</button>
+          <button data-move="down" aria-label="Reverse">↓</button>
+        </div>
+        <p>Hold arrows or WASD to drive.</p>
+        <label>Speed <output id="speedValue">60 cm/s</output><input type="range" id="speed" min="10" max="100" step="5" value="60"></label>
+      </div>
+      <div>
+        <label>Left motor <output id="leftValue">100%</output><input type="range" id="left" min="-100" max="100" step="5" value="100"></label>
+        <label>Right motor <output id="rightValue">100%</output><input type="range" id="right" min="-100" max="100" step="5" value="100"></label>
+        <button id="trial">Run motors for 2 s</button>
+        <dl><dt>Path length</dt><dd id="distance">0 cm</dd><dt>Heading</dt><dd id="heading">0°</dd><dt>Front range</dt><dd id="range">330 cm</dd></dl>
+      </div>
+    </div>
+  </div>
+</section>
+</div>
+<article class="rover-notes">
+  <h2>Can you park on green?</h2>
+  <p>Start on the open mat. Drive until the rover’s center is inside the green ring, then stop. Try the same trip around the warehouse shelves. How much farther did you travel?</p>
+  <h3>Predict the turn</h3>
+  <p>Reset. Set both motors to 100% and run for two seconds. Record the distance after coasting stops. Reset again and reduce the right motor to 50%. Which wheel traces the outside of the curve? Try −100% on the right for a spin in place.</p>
+  <p>The motor sliders control timed runs only. Manual steering uses the speed setting. Drag to orbit and pinch or scroll to zoom. Changing arenas resets the rover.</p>
+  <h3>What the model measures</h3>
+  <p>The wheels are 32 cm apart. Their speed difference divided by that spacing gives the turn rate in radians per second. The model limits acceleration to 3 m/s² and uses a circular bumper. Wheels can spin against a wall. The range beam measures straight ahead and can miss a corner the bumper touches.</p>
+</article>
+</main>
+<script src="../../../assets/js/theme-registry.js"></script>
+<script src="../../../assets/js/nav-mobile.js"></script>
+<script src="../../../assets/js/lesson-print-button.js"></script>
+</body>
+</html>

@@ -157,6 +157,16 @@ if (view) {
     label.position.set(0, r + 0.22, 0);
     group.add(label);
     group.userData = { info: { title: p.name, lines: facts(p) }, body, reach, spin: 0.25 / (1 + i * 0.3), label };
+    group.userData.inspect = () => {
+      const copy = new THREE.Group();
+      for (const child of group.children) {
+        if (child === label) continue;
+        const part = child.clone();
+        part.scale.multiplyScalar(0.14 / reach);
+        copy.add(part);
+      }
+      return copy;
+    };
     scene.add(group);
     selectable.push(group);
     planetMeshes.push(group);

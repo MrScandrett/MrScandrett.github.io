@@ -4,8 +4,10 @@
 // work and a link click doesn't end the VR session). page-raster.mjs draws that page to an
 // image, the image is cut into 1280×720 "screens" (sphere-layout.mjs) and each screen is
 // a patch on the inside of a sphere. A laser click is mapped back to a page coordinate and
-// replayed in the iframe. Navigation redraws the new page; while immersed, other changes
-// wait for the explicit Redraw control so a costly DOM capture never freezes a click.
+// replayed in the iframe. Batch ordinary edits so typing does not trigger a capture per key.
+import { modes, readerState, readerPlan } from './sphere-reader.mjs';
+import { createKeyboard } from './sphere-keyboard.mjs';
+import { lessonModel, loadModel } from './sphere-model.mjs';
 import { THREE } from '../../vendor/three-bundle.min.js';
 import { createScene } from '../sim-kit-three.mjs';
 import { createRig, createPointer, mountVRButton, createPanel } from '../xr-kit.mjs';
@@ -135,6 +137,7 @@ function boot({ renderer, scene, camera, syncSize }) {
       sphere.remove(t.mesh);
       t.mesh.geometry.dispose();
       t.mesh.material.dispose();
+      if (t.mesh.material.map !== t.texture) t.mesh.material.map.dispose();
       t.texture.dispose();
     }
     for (const p of plan.slice(tiles.length)) {
@@ -220,7 +223,6 @@ function boot({ renderer, scene, camera, syncSize }) {
       }
     }
     showHotspot(-1, null);
-    placeMedia(doc, scroller);
   }
 
   // The lesson's own audio and video play from the panel they appear on, beamed at you.
@@ -268,6 +270,7 @@ function boot({ renderer, scene, camera, syncSize }) {
 
   /* Controls and notices float on the sphere, above the first screen. */
   function floatOnSphere(mesh, yaw, pitch, r = RADIUS - 0.06) {
+    mesh.userData.yaw = yaw;
     mesh.position.set(...spherePoint(yaw, pitch, r));
     mesh.lookAt(0, 0, 0);
     sphere.add(mesh);
@@ -301,6 +304,166 @@ function boot({ renderer, scene, camera, syncSize }) {
     noticeTimer = setTimeout(() => { notice.visible = false; }, ms);
   }
 
+  const modeSelect = document.getElementById('reader-mode');
+  const counter = document.getElementById('reader-count');
+  const modelButton = document.querySelector('[data-reader="Model"]');
+  let reader = readerState();
+  let shot, model, modelUrl, refreshTimer;
+  let revision = 0;
+  const key = () => 'sphere-reader:' + sourceParam(source, SITE.href);
+  function save() {
+    try { localStorage.setItem(key(), JSON.stringify(reader)); } catch {}
+  }
+  const keyboard = createKeyboard(THREE, sphere, (input, value) => {
+    input.value = value;
+    for (const type of ['input', 'change']) input.dispatchEvent(new frame.contentWindow.Event(type, { bubbles: true }));
+    refresh();
+  });
+  function refresh() {
+    clearTimeout(refreshTimer);
+    refreshTimer = setTimeout(() => redraw(), renderer.xr.isPresenting ? 750 : 280);
+  }
+  const light = new THREE.HemisphereLight(0xffffff, 0xc3d8ff, 2);
+  scene.add(light);
+  async function toggleModel() {
+    if (model) { model.visible = !model.visible; return; }
+    const url = modelUrl;
+    if (!url) return;
+    notify('Loading model…', 1500);
+    try {
+      const loaded = await loadModel(url);
+      if (url !== modelUrl || model) return;
+      model = loaded;
+      sphere.add(model);
+      model.position.set(0, -0.05, -0.9);
+      notify('Grip or pinch to inspect.', 2000);
+    } catch { notify('This model could not be opened.'); }
+  }
+  function geometry(mesh, plan) {
+    const data = tilePatch(plan, RADIUS);
+    const attr = mesh.geometry.attributes.position;
+    attr.array.set(data.positions);
+    attr.needsUpdate = true;
+    mesh.geometry.computeBoundingSphere();
+  }
+  async function sharpenFocus(t, version) {
+    if (!shot || renderer.capabilities.maxTextureSize < 1920) return;
+    try {
+      const image = await shot.detail(t.plan.index * SLICE_STEP, PAGE_SLICE_H);
+      if (version !== revision) return;
+      const c = document.createElement('canvas');
+      c.width = 1920;
+      c.height = 1350;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = shot.background;
+      ctx.fillRect(0, 0, c.width, c.height);
+      ctx.drawImage(image, 0, TILE_GUTTER * 1.5);
+      const texture = new THREE.CanvasTexture(c);
+      texture.colorSpace = THREE.SRGBColorSpace;
+      texture.anisotropy = t.texture.anisotropy;
+      t.mesh.material.map = texture;
+    } catch { /* The normal texture remains usable if the larger viewport fails. */ }
+  }
+  function layout() {
+    revision++;
+    const plans = readerPlan(reader, tiles.length);
+    showHotspot(-1, null);
+    tiles.forEach((t, i) => {
+      if (t.mesh.material.map !== t.texture) t.mesh.material.map.dispose();
+      t.mesh.material.map = t.texture;
+      t.mesh.visible = !!plans[i];
+      if (!plans[i]) return;
+      t.plan = plans[i];
+      geometry(t.mesh, t.plan);
+      if (reader.mode === 'Focus') sharpenFocus(t, revision);
+    });
+    modeSelect.value = reader.mode;
+    if (frameDoc()) placeMedia(frameDoc(), findMainScroller(frameDoc()));
+    counter.textContent = tiles.length ? (reader.index + 1) + ' / ' + tiles.length : 'Loading…';
+    modePanel.userData.setText(reader.mode);
+    titlePanel.userData.setText(counter.textContent + (reader.mark == null ? '' : '   ★ ' + (reader.mark + 1)));
+    const focus = reader.mode === 'Focus';
+    for (const panel of [...buttons.slice(0, 5), titlePanel]) {
+      const pitch = focus ? 26 : 19;
+      panel.position.set(...spherePoint(panel.userData.yaw, pitch, RADIUS - 0.06));
+      panel.lookAt(sphere.getWorldPosition(new THREE.Vector3()));
+    }
+    notice.position.set(...spherePoint(0, focus ? 34 : 27, RADIUS - 0.06));
+    modelButton.hidden = !modelUrl;
+    modelPanel.visible = !!modelUrl;
+    save();
+  }
+  function action(label) {
+    if (!tiles.length) return;
+    if (label === 'Model') return toggleModel();
+    if (label === 'View') reader.mode = modes[(modes.indexOf(reader.mode) + 1) % modes.length];
+    if (label === 'Reset') reader = readerState({ mode: reader.mode, index: reader.index, mark: reader.mark });
+    if (label === 'Mark') { reader.mark = reader.index; notify('Saved panel ' + (reader.index + 1), 1800); }
+    if (label === 'Recall') {
+      if (reader.mark == null) return notify('Mark a panel first.');
+      reader.index = reader.mark;
+      reader.mode = 'Focus';
+    }
+    if (label === 'Next' || label === 'Prev') {
+      reader.index += label === 'Next' ? 1 : -1;
+      if (reader.mode === 'Panorama') reader.mode = 'Focus';
+    }
+    if (label === 'Larger' || label === 'Smaller') {
+      const delta = label === 'Larger' ? 4 : -4;
+      if (reader.mode === 'Workspace') reader.slots[tiles[reader.index].plan.slot].size += delta;
+      else { reader.mode = 'Focus'; reader.zoom += delta; }
+      reader = readerState(reader);
+    }
+    layout();
+  }
+  const tools = ['View', 'Prev', 'Next', 'Smaller', 'Larger', 'Mark', 'Recall', 'Reset', 'Model'].map((label, i) => {
+    const panel = createPanel(THREE, { width: 0.74, height: 0.22, title: label });
+    panel.userData.action = () => action(label);
+    panel.scale.setScalar(0.68);
+    styled.push(panel);
+    buttons.push(panel);
+    return floatOnSphere(panel, (i - 3) * 14, -26, 2.45);
+  });
+  const modePanel = tools[0];
+  const modelPanel = tools.at(-1);
+  modelPanel.visible = false;
+  modeSelect.addEventListener('change', () => { reader.mode = modeSelect.value; layout(); });
+  for (const button of document.querySelectorAll('[data-reader]')) {
+    button.addEventListener('click', () => action(button.dataset.reader));
+  }
+  function beginDrag(hit) {
+    const t = tiles[hit.object.userData.tile];
+    if (!t || reader.mode !== 'Workspace') return;
+    const index = t.plan.index;
+    const slot = reader.slots[t.plan.slot];
+    const start = sphere.worldToLocal(hit.point.clone()).normalize();
+    const { yaw, pitch } = slot;
+    const ball = new THREE.Sphere(sphere.getWorldPosition(new THREE.Vector3()), RADIUS);
+    let moved = false;
+    return ray => {
+      if (!tiles.includes(t) || !t.mesh.visible || reader.mode !== 'Workspace') return;
+      if (!ray) {
+        if (moved) {
+          save();
+          if (frameDoc()) placeMedia(frameDoc(), findMainScroller(frameDoc()));
+        }
+        return;
+      }
+      const p = ray.intersectSphere(ball, new THREE.Vector3());
+      if (!p) return;
+      sphere.worldToLocal(p).normalize();
+      if (!moved && p.distanceTo(start) < 0.025) return;
+      moved = true;
+      const angle = Math.atan2(p.x, -p.z) - Math.atan2(start.x, -start.z);
+      slot.yaw = THREE.MathUtils.clamp(yaw + THREE.MathUtils.radToDeg(Math.atan2(Math.sin(angle), Math.cos(angle))), -165, 165);
+      slot.pitch = THREE.MathUtils.clamp(pitch + THREE.MathUtils.radToDeg(Math.asin(p.y) - Math.asin(start.y)), -55, 55);
+      t.plan = readerPlan(reader, tiles.length)[index];
+      geometry(t.mesh, t.plan);
+      showHotspot(-1, null);
+      return true;
+    };
+  }
+
   /* Draw the page into the screens. */
   let drawing = false;
   let again = false;
@@ -311,7 +474,10 @@ function boot({ renderer, scene, camera, syncSize }) {
     if (!doc || !doc.body) return;
     drawing = true;
     try {
-      const shot = await rasterizeDocument(doc, { width: TILE_W, viewportHeight: SOURCE_VIEWPORT_H });
+      const nextShot = await rasterizeDocument(doc, { width: TILE_W, viewportHeight: SOURCE_VIEWPORT_H });
+      if (doc !== frameDoc()) return;
+      shot = nextShot;
+      modelUrl = lessonModel(doc, SITE);
       const { needed, shown, truncated } = screensFor(shot.height);
       ensureTiles(shown);
       for (const t of tiles) {
@@ -339,6 +505,7 @@ function boot({ renderer, scene, camera, syncSize }) {
         }
         t.texture.needsUpdate = true;
       }
+      layout();
       cacheHotspots(doc);
       truncatedNote = truncated ? `Showing the first ${shown} of ${needed} screens.` : '';
       say(`${doc.title || 'Page'} · ${shown} screen${shown === 1 ? '' : 's'} around you. ${truncatedNote}`.trim());
@@ -352,7 +519,7 @@ function boot({ renderer, scene, camera, syncSize }) {
     }
   }
   // Flat preview clicks can redraw as a page settles. In immersive VR a full DOM capture
-  // stalls both eyes, so ordinary controls wait for the explicit Redraw button instead.
+  // is expensive, so only schedule one debounced capture after a headset edit.
   function redrawSoon() {
     if (renderer.xr.isPresenting) return;
     for (const ms of [350, 1200, 2600]) setTimeout(() => redraw(), ms);
@@ -371,6 +538,16 @@ function boot({ renderer, scene, camera, syncSize }) {
     const here = sourceParam(frame.contentWindow.location.href, SITE.href);
     if (here) history.replaceState(null, '', `${location.pathname}?src=${encodeURIComponent(here)}`);
     source = frame.contentWindow.location.href;
+    revision++;
+    shot = null;
+    keyboard.close();
+    model?.removeFromParent();
+    model = modelUrl = null;
+    modelButton.hidden = true;
+    modelPanel.visible = false;
+    reader = readerState();
+    try { reader = readerState(JSON.parse(localStorage.getItem(key()))); } catch {}
+    for (const type of ['input', 'change', 'toggle']) doc.addEventListener(type, refresh, true);
     normalLink.href = source;
     pageName.textContent = doc.title || here || 'this page';
     titlePanel.userData.setText((doc.title || 'Page').slice(0, 44));
@@ -415,7 +592,9 @@ function boot({ renderer, scene, camera, syncSize }) {
       return;
     }
     if (target.matches('input[type="text"], input[type="search"], input[type="email"], input[type="url"], input[type="number"], input:not([type]), textarea')) {
-      notify('Typing is not supported in the sphere yet. Exit to type.');
+      if (target.disabled || target.readOnly) return;
+      const direction = camera.getWorldDirection(new THREE.Vector3());
+      keyboard.open(target, direction.applyQuaternion(sphere.getWorldQuaternion(new THREE.Quaternion()).invert()));
       return;
     }
     if (target.matches('select')) { notify('Menus are not supported in the sphere yet.'); return; }
@@ -428,8 +607,7 @@ function boot({ renderer, scene, camera, syncSize }) {
       target.value = String(Math.round((min + ratio * (max - min)) / step) * step);
       target.dispatchEvent(new win.Event('input', { bubbles: true }));
       target.dispatchEvent(new win.Event('change', { bubbles: true }));
-      if (renderer.xr.isPresenting) notify('Changed. Press Redraw to refresh the panels.', 2200);
-      else redrawSoon();
+      refresh();
       return;
     }
     const base = { bubbles: true, cancelable: true, clientX: x, clientY: vy, view: win, button: 0 };
@@ -439,11 +617,8 @@ function boot({ renderer, scene, camera, syncSize }) {
     el.dispatchEvent(pointer('pointerup'));
     el.dispatchEvent(new win.MouseEvent('mouseup', base));
     el.dispatchEvent(new win.MouseEvent('click', base));
-    if (renderer.xr.isPresenting && !target.matches('a[href]')) {
-      notify('Selected. Press Redraw if the page changed.', 2200);
-    } else {
-      redrawSoon();
-    }
+    if (!target.matches('a[href]')) refresh();
+    else redrawSoon();
   }
 
   async function exitSphere() {
@@ -457,7 +632,9 @@ function boot({ renderer, scene, camera, syncSize }) {
     rig,
     camera,
     canvas,
-    targets: () => [...buttons, ...tiles.map(t => t.mesh)],
+    sound,
+    beginDrag,
+    targets: () => keyboard.mesh.visible ? [keyboard.mesh] : [...buttons, ...(model?.visible ? [model] : []), ...tiles.filter(t => t.mesh.visible).map(t => t.mesh)],
     onAim: hit => {
       if (!hit || !hit.uv || hit.object.userData.tile === undefined) { showHotspot(-1, null); return; }
       const tileIndex = hit.object.userData.tile;
@@ -466,11 +643,14 @@ function boot({ renderer, scene, camera, syncSize }) {
       aimHotspot(tileIndex, x, y);
     },
     onSelect: hit => {
-      sound.wake();
-      sound.tick(hit.point);
-      pulse(session(), 0.35, 20);
-      if (hit.object.userData.action) { hit.object.userData.action(); return; }
+      if (!renderer.xr.isPresenting) { sound.wake(); sound.tick(hit.point); }
+      if (hit.object.userData.action) { hit.object.userData.action(hit); return; }
       if (hit.uv && hit.object.userData.tile !== undefined) {
+        if (reader.mode === 'Panorama') {
+          reader.index = hit.object.userData.tile;
+          counter.textContent = (reader.index + 1) + ' / ' + tiles.length;
+          save();
+        }
         const at = tileUvToPage(hit.object.userData.tile, hit.uv.x, hit.uv.y);
         replayClick(at.x, at.y);
       }
@@ -483,7 +663,7 @@ function boot({ renderer, scene, camera, syncSize }) {
   // the world at once; the hidden page re-themes itself, so redraw the screens once it has.
   new MutationObserver(() => {
     applyTheme();
-    if (renderer.xr.isPresenting) notify('Theme changed. Press Redraw to refresh the page panels.', 2600);
+    if (renderer.xr.isPresenting) refresh();
     else { setTimeout(() => redraw(), 700); setTimeout(() => redraw(), 1800); }
   })
     .observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
@@ -505,7 +685,7 @@ function boot({ renderer, scene, camera, syncSize }) {
   const head = new THREE.Vector3();
   const look = new THREE.Vector3();
   function centreOnViewer() {
-    const cam = renderer.xr.getCamera();
+    const cam = camera;
     cam.getWorldPosition(head);
     cam.getWorldDirection(look);
     sphere.position.copy(head);

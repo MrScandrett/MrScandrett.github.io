@@ -42,6 +42,14 @@ if (shelfTiles.length !== stepList.length) {
   }
 }
 
+// Every foundation station needs its own guide. Earlier steps form an acyclic review path.
+for (const [index, page] of stepList.entries()) {
+  const guide = pathway.guides[page];
+  if (!guide) errors.push("Missing skill guide for " + page);
+  for (const link of guide?.prereqLinks || []) {
+    if (!stepList.slice(0, index).includes(link.page)) errors.push(page + " needs an earlier prerequisite: " + link.page);
+  }
+}
 const checkedBaseFiles = new Set();
 for (const [key, guide] of Object.entries(pathway.guides || {})) {
   const page = key.split('#')[0];

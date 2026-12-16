@@ -18,6 +18,7 @@
   const maxSteps = 32;
   const commands = {
     forward: { label: 'Drive forward', motion: true, value: 12, min: 3, max: 24, step: 1, unit: 'cm' },
+    slow: { label: 'Slow forward', motion: true, value: 12, min: 3, max: 24, step: 1, unit: 'cm' },
     reverse: { label: 'Drive backward', motion: true, value: 12, min: 3, max: 24, step: 1, unit: 'cm' },
     left: { label: 'Turn left', motion: true, value: 90, min: 15, max: 180, step: 15, unit: '°' },
     right: { label: 'Turn right', motion: true, value: 90, min: 15, max: 180, step: 15, unit: '°' },
@@ -136,6 +137,7 @@
     for (const id of ['hardware-mode', 'game-mode', 'game', 'start-game']) $(id).disabled = busy;
     if (arcade) $('connect').disabled = true;
     for (const id of ['repeat', 'starter', 'load', 'clear']) $(id).disabled = busy;
+    $('import').disabled = busy || robot !== 'dash';
     $('steps').inert = busy;
     for (const id of ['program-mode', 'roam-mode', 'roam-target', 'go-back', 'go-mic', 'go-hue', 'go-speed']) {
       $(id).disabled = busy;
@@ -376,6 +378,31 @@
     projects[robot].repeat = Number($('repeat').value);
     save();
   });
+  $('import').onclick = () => $('file').click();
+  $('file').onchange = async () => {
+    const file = $('file').files[0];
+    $('file').value = '';
+    if (!file) return;
+    try {
+      if (file.size > 16000) throw Error();
+      const data = JSON.parse(await file.text());
+      if (data.model !== 'dash' || data.version !== 1 || data.repeat !== 1 ||
+          !Array.isArray(data.steps) || !data.steps.length || data.steps.length > maxSteps) throw Error();
+      const steps = data.steps.map(({type,value}) => {
+        if (!['forward','slow','reverse','left','right','wait'].includes(type) ||
+            !Number.isFinite(value) || normalize(type,value) !== value) throw Error();
+        return {type,value};
+      });
+      if (robot !== 'dash' || activeRun || $('import').disabled) return;
+      if (projects.dash.steps.length && !confirm('Replace your saved Dash sequence with these ' + steps.length + ' Academy steps?')) return;
+      $('arm').checked = false;
+      projects.dash = {repeat:1,steps};
+      renderSteps();
+      $('progress').textContent = 'Academy route loaded. Run in the simulator first.';
+    } catch {
+      $('progress').textContent = 'Choose a valid Dash Academy JSON file with up to 32 steps.';
+    }
+  };
   $('load').addEventListener('click', () => {
     projects[robot] = starter($('starter').value);
     renderSteps();
@@ -608,7 +635,7 @@
     return {
       cm: turn ? 0 : direction * step.value,
       degrees: turn ? direction * step.value : 0,
-      ms: Math.max(250, Math.round(step.value / (turn ? 90 : 12) * 1000))
+      ms: Math.max(250, Math.round(step.value / (turn ? 90 : step.type === 'slow' ? 6 : 12) * 1000))
     };
   }
 

@@ -821,3 +821,156 @@ body.touch-mode .controls, body.touch-mode .target-actions, body.touch-mode .pre
   #creator-screen .name-row { gap:5px; }
   #motion-preview { padding:6px; font-size:12px; }
 }
+
+/* Evolution plates use the player's actual rig and colors. */
+.modal { grid-template-columns:minmax(0,1fr); }
+.modal > div { max-height:calc(100dvh - 32px); min-width:0; }
+.modal canvas { display:block; max-width:100%; height:auto; }
+.evolution-option canvas { width:112px; margin:0 auto; }
+.growth:not(:empty) { margin-top:12px; background:#102f2b; color:#fffbe8; border-radius:18px; padding:12px; }
+.evo-pair { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.evo-pair figure { margin:0; min-width:0; background:radial-gradient(ellipse at 50% 58%,#31594c,transparent 70%); }
+.evo-pair figure+figure { border-left:1px solid #ffffff30; color:var(--lime); }
+.evo-pair canvas { margin:auto; width:min(100%,30vh); }
+.evo-pair figcaption { font-size:10px; letter-spacing:.21em; font-weight:900; }
+.growth p { font-size:13px; margin:10px auto 4px; max-width:55ch; }
+.replay-growth { color:var(--mint); background:transparent; border:1px solid #7fffc455; border-radius:30px; margin-top:5px; padding:8px 16px; font-weight:700; min-height:40px; }
+.growth .replay-growth:focus-visible { outline-color:white; }
+.lineage { background:#e6e6d3; padding:10px 12px; margin-bottom:12px; border-radius:14px; text-align:left; }
+.modal summary { font-size:12px; font-weight:800; color:#1a6152; cursor:pointer; padding:6px 0; }
+.lineage p { font-size:13px; line-height:1.4; margin:8px 0; }
+.lineage > p { border-top:1px solid #bbc7b6; padding-top:8px; color:#3a544c; }
+#lineage-list { display:flex; gap:14px; overflow-x:auto; padding:6px; }
+#lineage-list button { flex:0 0 100px; position:relative; border:2px solid transparent; border-radius:12px; background:#fffdf4; color:var(--ink); padding:4px; font-size:11px; font-weight:800; }
+#lineage-list button+button::before { content:''; position:absolute; right:100%; width:18px; top:50%; border-top:2px solid #498471; }
+#lineage-list button[aria-pressed=true] { border-color:#1d725e; background:#e1ffb3; }
+#lineage-detail details div,.lineage-compare { display:flex; align-items:center; gap:12px; font-size:13px; }
+#lineage-detail details div { margin-left:8px; padding-left:10px; border-left:2px solid #498471; }
+#lineage-detail details canvas { width:76px; }
+.lineage-compare { justify-content:center; font-size:22px; }
+.lineage-compare canvas { width:min(38%,135px); }
+.journal-entry.recorded { grid-template-columns:minmax(62px,28%) 1fr; }
+.recorded canvas { border-radius:50%; background:radial-gradient(#fffdf4,#cddfd2); }
+.recorded .specimen-code { font-weight:800; color:#285d51; opacity:1; }
+.journal-entry.recorded p { font-size:12px; opacity:1; }
+@media(max-width:720px){
+  .evolution-option canvas { float:left; width:72px; margin-right:12px; }
+  .evolution-option { text-align:left; }
+  .evolution-options { gap:6px; margin-top:10px; }
+  .journal-summary small { letter-spacing:.04em; }
+}
+
+/* Expedition display */
+#planet-screen { --world:#68b976; background:linear-gradient(90deg,#031c20b8,transparent 51%,#051b2055); }
+#planet-screen .eyebrow { color:#fff; display:flex; gap:10px; align-items:center; }
+#planet-screen .eyebrow::before { content:""; width:24px; height:3px; background:var(--world); }
+.planet-orb { position:relative; overflow:hidden; isolation:isolate; background:var(--sea); }
+.planet-orb::before,.planet-orb::after { content:""; position:absolute; inset:0; border-radius:inherit; }
+.planet-orb::before {
+  inset:-15%; background:radial-gradient(ellipse at 25% 35%,var(--land) 0 20%,transparent 22%),
+  radial-gradient(ellipse at 74% 68%,var(--land) 0 24%,transparent 27%),
+  repeating-linear-gradient(169deg,transparent 0 6px,#ffffff2b 7px 9px,transparent 11px);
+  background-size:36px 32px,43px 39px,55px 55px;
+}
+.planet-option[aria-checked=true] .planet-orb::before { animation:planet-turn 20s linear infinite; }
+@keyframes planet-turn { to { background-position:72px 0,86px 0,55px 0; } }
+.planet-orb::after { background:radial-gradient(circle at 33% 28%,#fff7,transparent 35%,#031320a8 71%,#8ddaff77); box-shadow:inset 1px 1px 2px #ffffff96; }
+.planet-side { overflow:auto; padding:4px 2px 5px 10px; scrollbar-width:thin; }
+.planet-option { min-width:0; }
+.planet-option[aria-checked=true] { box-shadow:inset 3px 0 var(--world); }
+.graphics { display:inline-flex; gap:8px; align-items:center; color:inherit; font:700 12px system-ui; }
+.graphics select,#view-angle { font:600 13px system-ui; border:1px solid #cee8d66e; padding:8px; border-radius:12px; color:#f2ffeb; background:#112e35ed; min-height:40px; cursor:pointer; }
+.graphics [data-quality-status] { font-weight:500; }
+.graphics:has(select:not(:has(option[value=auto]:checked))) [data-quality-status] { display:none; }
+#planet-screen .graphics { position:absolute; right:6vw; top:4vh; color:white; background:#081e26bf; padding:4px 10px; border-radius:15px; }
+#view-angle { position:absolute; z-index:4; top:56px; right:8px; }
+#creator-screen #preview { background:radial-gradient(ellipse at 50% 48%,#23575c40,#051e2ab3),linear-gradient(#87d9db12 1px,transparent 1px),linear-gradient(90deg,#87d9db12 1px,transparent 1px); background-size:auto,34px 34px,34px 34px; }
+#creator-screen .preview-help { max-width:calc(100% - 230px); }
+#creator-screen .sculpt-row { display:grid; grid-template-columns:1fr auto; align-items:center; gap:0 10px; }
+.sculpt-row input { grid-row:2; grid-column:1/-1; margin:0; }
+.sculpt-row output { color:#dafa86; font-variant-numeric:tabular-nums; }
+#gene-meter { display:block; height:6px; width:100%; max-width:135px; accent-color:var(--lime); }
+#creator-screen .budget.low progress { accent-color:var(--amber); }
+#creator-screen .creator-go:hover { transform:translateY(-2px); }
+.species-card,.species-card>div { min-width:0; max-width:100%; }
+.species-card strong { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+.hud-top { grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); }
+.vitals { background:#09211fe0; padding:7px 0; border-radius:21px; gap:0; border:1px solid var(--glass-line); }
+.vitals .meter { background:none; border:0; padding-block:3px; backdrop-filter:none; }
+.vitals.critical { border-color:var(--coral); }
+.hud-buttons .round { display:grid; place-items:center; width:44px; height:44px; }
+#field-hint { align-self:center; padding:7px 12px; border-radius:16px; color:var(--lime); background:#082425dd; font-weight:bold; font-size:12px; white-space:nowrap; }
+.objective { background:linear-gradient(110deg,#0d3534e8,#061b21da); border-radius:20px; }
+.objective small { letter-spacing:.11em; font-size:10px; }
+.controls { font-size:10px; opacity:1; background:#082725bb; }
+.photographing #play-screen,.photographing #vignette { display:none; }
+#photo-grid { position:fixed; inset:0; pointer-events:none; background:linear-gradient(to right,transparent calc(100% - 1px),#ffffff6b 0),linear-gradient(to bottom,transparent calc(100% - 1px),#ffffff6b 0); background-size:calc(100% / 3) calc(100% / 3); }
+#photo-tools { position:fixed; bottom:calc(14px + var(--safe-b)); left:50%; transform:translateX(-50%); z-index:8; display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:6px; width:max-content; max-width:calc(100% - 16px); padding:8px; border-radius:20px; background:#061e22e8; color:white; font:600 13px system-ui; }
+#photo-tools label { display:flex; align-items:center; gap:6px; padding-inline:8px; }
+#photo-tools input { accent-color:var(--mint); height:38px; cursor:ew-resize; }
+#photo-tools button { border-radius:14px; min-height:44px; background:#ffffff12; border:1px solid #ffffff35; color:inherit; padding:8px 12px; }
+#photo-tools button[aria-pressed=true] { color:var(--mint); border-color:currentColor; }
+#photo-tools #photo-save { color:#102e28; background:var(--lime); }
+#photo-status { position:fixed; bottom:calc(100% + 8px); width:max-content; max-width:100%; font-size:12px; background:#051b21bb; padding:6px 12px; border-radius:12px; }
+@media(max-width:900px){
+  #creator-screen .preview-help { display:none; }
+  .hud-top { gap:8px; }
+  .objective { max-width:260px; }
+  .hud-buttons { gap:4px; }
+}
+@media(max-width:720px){
+  #planet-screen .graphics { top:11px; right:10px; font-size:0; padding:0; gap:0; }
+  #planet-screen .graphics select { font-size:12px; }
+  #planet-screen .brand small { display:none; }
+  #planet-screen .planet-side { padding:0; max-height:54dvh; }
+  #planet-screen .planet-copy { top:13dvh; }
+  #planet-screen .planet-copy h1 { font-size:clamp(26px,5dvh,36px); }
+  #view-angle { top:44px; right:2px; padding:4px; min-height:36px; font-size:12px; }
+  .hud-top { grid-template-columns:minmax(0,1fr) auto; }
+  .hud-buttons .round { width:40px; height:40px; }
+  .species-card span,.species-card small { font-size:8px; letter-spacing:0; }
+  .objective { padding:6px 10px; }
+  .objective strong { margin:2px 0 4px; }
+  #field-hint { display:none; }
+  .hud-right { top:135px; }
+  #photo-tools button { padding-inline:9px; }
+}
+@media(max-height:660px) {
+  #planet-screen .planet-copy > p:last-child { display:none; }
+  #planet-screen .planet-option { padding:8px 10px; }
+  #planet-screen .planet-list { gap:5px; }
+  .planet-option .blurb { display:none; }
+  #planet-screen .planet-side { top:78px; bottom:12px; gap:9px; }
+  #planet-screen .planet-actions button { padding:10px 14px; }
+}
+@media(max-width:720px) and (max-height:660px) {
+  #planet-screen .planet-side { top:auto; }
+}
+@media(max-height:500px) and (orientation:landscape) {
+  #planet-screen .planet-copy { top:25%; max-width:40vw; }
+  #planet-screen .planet-copy h1 { font-size:clamp(22px,4.5vw,36px); }
+  #planet-screen .planet-side { top:65px; left:auto; right:12px; width:49%; max-height:none; }
+  #planet-screen .planet-list { grid-template-columns:1fr 1fr; }
+  #planet-screen .planet-option { grid-template-columns:1fr; }
+  #planet-screen .planet-option :is(.planet-orb,b) { display:none; }
+  #planet-screen .planet-option strong { font-size:11px; }
+  #planet-screen .planet-option small { font-size:10px; }
+  .hud-top { top:6px; left:8px; right:8px; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); }
+  .objective { grid-column:2; grid-row:1; padding:5px 10px; max-width:200px; }
+  .objective strong { font-size:11px; margin:2px 0; }
+  .objective small { font-size:8px; }
+  .species-card { padding:4px 7px; }
+  .species-card span,#field-hint,#portrait { display:none; }
+  .hud-right { top:58px; right:10px; gap:4px; }
+  #radar { width:70px; height:70px; }
+  .hud-bottom { bottom:5px; left:8px; right:8px; }
+  .meter { width:150px; }
+  .stick { width:94px; height:94px; left:12px; bottom:72px; }
+  .touch-actions { bottom:70px; right:12px; grid-template-columns:repeat(2,48px); gap:5px; }
+  .touch-actions button { width:48px; height:48px; }
+  .target-card { position:absolute; right:110px; top:12px; width:140px; }
+  .evolve { bottom:74px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .planet-option[aria-checked=true] .planet-orb::before { animation:none; }
+}

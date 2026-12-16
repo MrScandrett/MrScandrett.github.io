@@ -52,12 +52,70 @@ export async function mountPartViewer(host, { partId, params = {}, colors = PALE
   let player = null, playing = true, framed = false, token = 0;
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  window.SimKit.loop((dt) => {
-    if (player && playing) player.tick(Math.min(dt, 0.1) * (reduce ? 0.5 : 1));
+  let onScreen = true;
+  let needsRender = true;
+  let isDragging = false;
+  let rafId = null;
+  let lastTime = null;
+  const prevPos = new THREE.Vector3();
+  const prevQuat = new THREE.Quaternion();
+  const prevTarget = new THREE.Vector3();
+
+  function scheduleRender() {
+    if (rafId !== null || !onScreen || document.hidden) return;
+    rafId = requestAnimationFrame(renderFrame);
+  }
+  function requestRender() {
+    needsRender = true;
+    scheduleRender();
+  }
+  function renderFrame(now) {
+    rafId = null;
+    if (!onScreen || document.hidden) return;
+    const dt = lastTime === null ? 0 : Math.min(0.1, (now - lastTime) / 1000);
+    lastTime = now;
+    const activePlayer = Boolean(player && playing);
+    if (activePlayer) player.tick(dt * (reduce ? 0.5 : 1));
+    prevPos.copy(camera.position);
+    prevQuat.copy(camera.quaternion);
+    prevTarget.copy(controls.target);
     controls.update();
+    const cameraMoved = prevPos.distanceToSquared(camera.position) > 1e-9
+      || Math.abs(prevQuat.dot(camera.quaternion)) < 0.9999999
+      || prevTarget.distanceToSquared(controls.target) > 1e-9;
+    needsRender = false;
     syncSize();
     renderer.render(scene, camera);
-  }, { el: canvas });
+    if (activePlayer || cameraMoved || isDragging || needsRender) {
+      scheduleRender();
+    } else {
+      lastTime = null;
+    }
+  }
+
+  controls.addEventListener('start', () => { isDragging = true; requestRender(); });
+  controls.addEventListener('end', () => { isDragging = false; requestRender(); });
+  controls.addEventListener('change', requestRender);
+  if (typeof ResizeObserver === 'function') {
+    new ResizeObserver(requestRender).observe(canvas.parentElement || canvas);
+  }
+  window.addEventListener('resize', requestRender);
+  if (window.SimKit?.onScreen) {
+    window.SimKit.onScreen(canvas, (visible) => {
+      onScreen = visible;
+      if (visible) {
+        if (needsRender || (player && playing) || isDragging) scheduleRender();
+      } else {
+        if (rafId !== null) { cancelAnimationFrame(rafId); rafId = null; }
+        lastTime = null;
+      }
+    });
+  } else {
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && (needsRender || (player && playing) || isDragging)) scheduleRender();
+    });
+    scheduleRender();
+  }
 
   if (!enginePromise) enginePromise = createEngine(ManifoldModule, {});
   const engine = await enginePromise;
@@ -73,6 +131,7 @@ export async function mountPartViewer(host, { partId, params = {}, colors = PALE
     controls.target.copy(target);
     camera.position.copy(target).add(new THREE.Vector3(-0.5, 0.75, 0.9).normalize().multiplyScalar(distance));
     controls.update();
+    requestRender();
   }
 
   function show(id, given = {}) {
@@ -103,6 +162,7 @@ export async function mountPartViewer(host, { partId, params = {}, colors = PALE
     canvas.setAttribute('aria-label', `3D model of the printable ${part.name}, ${result.demo ? 'moving: ' + result.demo.note : 'standing still'}`);
     if (!framed || id !== show.last) { frame(player ? player.size : result.layout.size); framed = true; }
     show.last = id;
+    requestRender();
     if (onReport) onReport(result);
     return result;
   }
@@ -110,7 +170,7 @@ export async function mountPartViewer(host, { partId, params = {}, colors = PALE
   if (partId) show(partId, params);
   return {
     show,
-    setPlaying(on) { playing = on; },
+    setPlaying(on) { playing = on; requestRender(); },
     get playing() { return playing; },
     refit() { if (player) frame(player.size); },
   };

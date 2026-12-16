@@ -447,6 +447,7 @@ function renderSettings() {
 
 let view = null;
 let framed = false;
+let requestRender = () => {};
 
 function setupView() {
   try {
@@ -483,16 +484,73 @@ function setupView() {
     const sizeBox = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineDashedMaterial({ color: 0xf3e9a8, dashSize: 2, gapSize: 1.5, transparent: true, opacity: 0.9 }));
     sizeBox.visible = false;
     root.add(sizeBox);
-    view = { scene, camera, renderer, syncSize, controls, parts, root, sizeBox, box: null };
-    controls.addEventListener('start', () => setCameraButtons(null));
-    syncSize();
-    window.SimKit.loop((dt) => {
-      if (demoState) demoState.player.tick(Math.min(dt, 0.1));
+
+    let onScreen = true;
+    let needsRender = true;
+    let isDragging = false;
+    let rafId = null;
+    let lastTime = null;
+    const prevPos = new THREE.Vector3();
+    const prevQuat = new THREE.Quaternion();
+    const prevTarget = new THREE.Vector3();
+
+    function scheduleRender() {
+      if (rafId !== null || !onScreen || document.hidden) return;
+      rafId = requestAnimationFrame(renderFrame);
+    }
+    requestRender = () => {
+      needsRender = true;
+      scheduleRender();
+    };
+    function renderFrame(now) {
+      rafId = null;
+      if (!onScreen || document.hidden) return;
+      const dt = lastTime === null ? 0 : Math.min(0.1, (now - lastTime) / 1000);
+      lastTime = now;
+      if (demoState) demoState.player.tick(dt);
+      prevPos.copy(camera.position);
+      prevQuat.copy(camera.quaternion);
+      prevTarget.copy(controls.target);
       controls.update();
+      const cameraMoved = prevPos.distanceToSquared(camera.position) > 1e-9
+        || Math.abs(prevQuat.dot(camera.quaternion)) < 0.9999999
+        || prevTarget.distanceToSquared(controls.target) > 1e-9;
+      needsRender = false;
       syncSize();
       placeDims();
       renderer.render(scene, camera);
-    }, { el: el.canvas });
+      if (demoState || cameraMoved || isDragging || needsRender) {
+        scheduleRender();
+      } else {
+        lastTime = null;
+      }
+    }
+
+    view = { scene, camera, renderer, syncSize, controls, parts, root, sizeBox, box: null, requestRender };
+    controls.addEventListener('start', () => { isDragging = true; setCameraButtons(null); requestRender(); });
+    controls.addEventListener('end', () => { isDragging = false; requestRender(); });
+    controls.addEventListener('change', requestRender);
+    if (typeof ResizeObserver === 'function') {
+      new ResizeObserver(requestRender).observe(el.canvas.parentElement || el.canvas);
+    }
+    window.addEventListener('resize', requestRender);
+    syncSize();
+    if (window.SimKit?.onScreen) {
+      window.SimKit.onScreen(el.canvas, (visible) => {
+        onScreen = visible;
+        if (visible) {
+          if (needsRender || demoState || isDragging) scheduleRender();
+        } else {
+          if (rafId !== null) { cancelAnimationFrame(rafId); rafId = null; }
+          lastTime = null;
+        }
+      });
+    } else {
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden && (needsRender || demoState || isDragging)) scheduleRender();
+      });
+      scheduleRender();
+    }
   } catch (error) {
     view = null;
     el.canvas.hidden = true;
@@ -514,7 +572,7 @@ function syncSizeBox() {
   const on = el.showSize.checked && Boolean(view.box) && !demoState;
   view.sizeBox.visible = on;
   el.dims.hidden = !on;
-  if (!on) return;
+  if (!on) { requestRender(); return; }
   const { min, max } = view.box;
   const size = [0, 1, 2].map((k) => max[k] - min[k]);
   // a fresh box each time (not a scaled unit box) so the dashes stay the same length on any part
@@ -525,6 +583,7 @@ function syncSizeBox() {
   const mm = (v) => `${v < 100 ? Math.round(v * 10) / 10 : Math.round(v)} mm`;
   const [w, d, h] = dimLabels();
   w.textContent = `W ${mm(size[0])}`; d.textContent = `D ${mm(size[1])}`; h.textContent = `H ${mm(size[2])}`;
+  requestRender();
 }
 
 const dimPoint = new THREE.Vector3();
@@ -567,6 +626,7 @@ function showBodies() {
   syncSizeBox();
   if (!framed) { frame(cameraView); framed = true; }
   if (demoState) startDemo(true);
+  requestRender();
 }
 
 /* ── Demonstrate: assemble the printed pieces and run them ─────────────── */
@@ -594,6 +654,7 @@ function startDemo(restart = false) {
   paint();
   syncDemoButton();
   if (!restart) frame(cameraView);
+  requestRender();
   el.demoReport.hidden = false;
   el.demoReport.dataset.tone = '';
   el.demoReport.innerHTML = `<strong>${result.demo.input}.</strong> Checking that nothing binds…`;
@@ -634,6 +695,7 @@ function stopDemo() {
   paint();
   syncDemoButton();
   if (view && result?.layout) frame(cameraView);
+  requestRender();
 }
 
 function paint() {
@@ -656,6 +718,7 @@ function paint() {
     }
     colors.needsUpdate = true;
   });
+  requestRender();
 }
 
 let cameraView = 'iso';
@@ -678,6 +741,7 @@ function frame(name = 'iso') {
   view.controls.target.copy(target);
   view.camera.position.copy(target).add(new THREE.Vector3(...({ iso: [-0.55, 0.62, 0.95], top: [0, 1, 0.0001], front: [0, 0, 1], side: [1, 0, 0] }[name] || [-0.55, 0.62, 0.95])).normalize().multiplyScalar(distance));
   view.controls.update();
+  requestRender();
 }
 
 /* ── build + report ───────────────────────────────────────────────────── */
@@ -958,7 +1022,7 @@ async function start() {
       spherical.phi += event.key === 'ArrowUp' ? -.15 : event.key === 'ArrowDown' ? .15 : 0;
       spherical.makeSafe(); offset.setFromSpherical(spherical);
     }
-    view.camera.position.copy(view.controls.target).add(offset); view.controls.update(); setCameraButtons(null);
+    view.camera.position.copy(view.controls.target).add(offset); view.controls.update(); setCameraButtons(null); requestRender();
   });
   document.addEventListener('keydown', (event) => {
     if (dialog.open) return;

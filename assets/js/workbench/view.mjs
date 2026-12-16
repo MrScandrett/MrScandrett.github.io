@@ -84,9 +84,15 @@ export function createView(canvas, { onPick, onGizmoChange, onGizmoEnd, onDropSh
   scene.add(gizmoHelper);
   gizmo.addEventListener('dragging-changed', (e) => {
     controls.enabled = !e.value;
+    gizmoDragging = e.value;
+    requestRender();
     if (!e.value) onGizmoEnd?.();
   });
-  gizmo.addEventListener('objectChange', () => { if (gizmo.object) onGizmoChange?.(gizmo.object); });
+  gizmo.addEventListener('change', () => requestRender());
+  gizmo.addEventListener('objectChange', () => {
+    requestRender();
+    if (gizmo.object) onGizmoChange?.(gizmo.object);
+  });
 
   const objects = new Map();           // id → { object, offset, mesh, edges, soup, look }
   const ghostMaterial = new THREE.MeshStandardMaterial({ color: 0x9aa7b4, transparent: true, opacity: 0.22, depthWrite: false, roughness: 0.6 });
@@ -122,6 +128,7 @@ export function createView(canvas, { onPick, onGizmoChange, onGizmoEnd, onDropSh
     camera.updateProjectionMatrix();
     unitsPerView = size;
     workplane = { w, d, size, grid: p.grid };
+    requestRender();
   }
 
   /* ── scene sync ── */
@@ -189,6 +196,7 @@ export function createView(canvas, { onPick, onGizmoChange, onGizmoEnd, onDropSh
       e.object.parent?.remove(e.object);
       objects.delete(id);
     }
+    requestRender();
   }
 
   function applyPose(e, node, pose) {
@@ -202,6 +210,7 @@ export function createView(canvas, { onPick, onGizmoChange, onGizmoEnd, onDropSh
 
   function setPoses(project, poses) {
     walk(project.objects, (node) => { const e = objects.get(node.id); if (e) applyPose(e, node, poses?.get(node.id)); });
+    requestRender();
   }
 
   /* ── selection + gizmo ── */
@@ -223,6 +232,7 @@ export function createView(canvas, { onPick, onGizmoChange, onGizmoEnd, onDropSh
       gizmo.setRotationSnap(snap?.turn ? snap.turn * DEG : null);
       gizmo.setScaleSnap(snap?.scale || null);
     } else gizmo.detach();
+    requestRender();
   }
 
   function setGizmo(mode, snap) {
@@ -230,15 +240,17 @@ export function createView(canvas, { onPick, onGizmoChange, onGizmoEnd, onDropSh
     gizmo.setTranslationSnap(snap?.move || null);
     gizmo.setRotationSnap(snap?.turn ? snap.turn * DEG : null);
     gizmo.setScaleSnap(snap?.scale || null);
+    requestRender();
   }
 
-  function setGizmoVisible(on) { gizmoHelper.visible = on && Boolean(gizmo.object); gizmo.enabled = on; }
+  function setGizmoVisible(on) { gizmoHelper.visible = on && Boolean(gizmo.object); gizmo.enabled = on; requestRender(); }
 
   /* Hole ghosts help while building; while animating or exporting they only get in the way. */
   let ghostsShown = true;
   function showGhosts(on) {
     ghostsShown = on;
     for (const e of objects.values()) if (e.mesh?.material === ghostMaterial) { e.mesh.visible = on; if (e.edges) e.edges.visible = on; }
+    requestRender();
   }
 
   /* ── picking ── */
@@ -301,6 +313,7 @@ export function createView(canvas, { onPick, onGizmoChange, onGizmoEnd, onDropSh
     for (const c of [...drop.group.children]) { c.geometry?.dispose(); c.material?.dispose(); drop.group.remove(c); }
     drop.mesh = drop.foot = drop.line = drop.box = drop.target = null;
     drop.group.visible = drop.shown = false;
+    requestRender();
   }
   function beginDropGhost(soup, color = '#e8792a') {
     clearDropGhost();
@@ -348,7 +361,7 @@ export function createView(canvas, { onPick, onGizmoChange, onGizmoEnd, onDropSh
   }
   function moveDropGhost(at) {
     if (!drop.mesh) return;
-    if (!at) { drop.group.visible = drop.shown = false; drop.target = null; return; }
+    if (!at) { drop.group.visible = drop.shown = false; drop.target = null; requestRender(); return; }
     const target = new THREE.Vector3(at[0], at[1], at[2] - drop.box.min.z);
     const jump = !drop.shown || reduceMotion.matches;
     drop.target = target;
@@ -356,6 +369,7 @@ export function createView(canvas, { onPick, onGizmoChange, onGizmoEnd, onDropSh
     drop.z0 = at[2];
     drop.group.visible = drop.shown = true;
     placeDropHelpers();
+    requestRender();
   }
   function placeDropHelpers() {
     const p = drop.mesh.position;
@@ -371,12 +385,14 @@ export function createView(canvas, { onPick, onGizmoChange, onGizmoEnd, onDropSh
     drop.line.computeLineDistances();
   }
   function stepDropGhost(dt) {
-    if (!drop.shown || !drop.target) return;
+    if (!drop.shown || !drop.target) return false;
     const p = drop.mesh.position;
     const k = 1 - Math.exp(-dt * 28);               // ~35 ms to settle: smooth, never laggy
     p.lerp(drop.target, k);
-    if (p.distanceToSquared(drop.target) < 1e-8) p.copy(drop.target);
+    const moving = p.distanceToSquared(drop.target) >= 1e-8;
+    if (!moving) p.copy(drop.target);
     placeDropHelpers();
+    return moving;
   }
 
   /* ── camera ── */
@@ -391,6 +407,7 @@ export function createView(canvas, { onPick, onGizmoChange, onGizmoEnd, onDropSh
     controls.target.copy(centre);
     camera.position.copy(centre).addScaledVector(dir, dist);
     controls.update();
+    requestRender();
   }
   const VIEWS = { home: [-0.55, -0.95, 0.62], front: [0, -1, 0.0001], side: [1, 0, 0.0001], top: [0, -0.0001, 1], back: [0, 1, 0.0001] };
   const viewFrom = (name, box) => frame(box, VIEWS[name] || VIEWS.home);
@@ -403,7 +420,7 @@ export function createView(canvas, { onPick, onGizmoChange, onGizmoEnd, onDropSh
     root.visible = !show;
     helpers.visible = !show;
     gizmoHelper.visible = !show && Boolean(gizmo.object);
-    if (!show) return;
+    if (!show) { requestRender(); return; }
     const overhang = new THREE.Color('#e0362c'), bridge = new THREE.Color('#f0a530');
     for (const body of bodies) {
       const g = new THREE.BufferGeometry();
@@ -419,23 +436,84 @@ export function createView(canvas, { onPick, onGizmoChange, onGizmoEnd, onDropSh
       g.computeVertexNormals();
       preview.add(new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, flatShading: true })));
     }
+    requestRender();
   }
   // The print check works in bed millimetres; show it at the project's scale on the workplane.
-  function setPreviewScale(k) { preview.scale.setScalar(k); }
+  function setPreviewScale(k) { preview.scale.setScalar(k); requestRender(); }
 
   /* ── render loop ── */
   let onFrame = null;
-  let last = performance.now();
-  window.SimKit.loop(() => {
-    const now = performance.now(), dt = Math.min(0.1, (now - last) / 1000);
+  let animating = false;
+  let onScreen = true;
+  let needsRender = true;
+  let controlsDragging = false;
+  let gizmoDragging = false;
+  let rafId = null;
+  let last = null;
+  const prevPos = new THREE.Vector3();
+  const prevQuat = new THREE.Quaternion();
+  const prevTarget = new THREE.Vector3();
+
+  function scheduleRender() {
+    if (rafId !== null || !onScreen || document.hidden) return;
+    rafId = requestAnimationFrame(renderFrame);
+  }
+  function requestRender() {
+    needsRender = true;
+    scheduleRender();
+  }
+  function setAnimating(on) {
+    animating = Boolean(on);
+    if (animating) requestRender();
+  }
+  function renderFrame(now) {
+    rafId = null;
+    if (!onScreen || document.hidden) return;
+    const dt = last === null ? 0 : Math.min(0.1, (now - last) / 1000);
     last = now;
-    onFrame?.(dt);
-    stepDropGhost(dt);
+    const frameActive = Boolean(onFrame?.(dt)) || animating;
+    const dropMoving = stepDropGhost(dt);
+    prevPos.copy(camera.position);
+    prevQuat.copy(camera.quaternion);
+    prevTarget.copy(controls.target);
     controls.update();
+    const cameraMoved = prevPos.distanceToSquared(camera.position) > 1e-9
+      || Math.abs(prevQuat.dot(camera.quaternion)) < 0.9999999
+      || prevTarget.distanceToSquared(controls.target) > 1e-9;
+    needsRender = false;
     syncSize();
     for (const b of selectionBoxes) b.update();
     renderer.render(scene, camera);
-  }, { el: canvas });
+    if (frameActive || dropMoving || cameraMoved || controlsDragging || gizmoDragging || needsRender) {
+      scheduleRender();
+    } else {
+      last = null;
+    }
+  }
+
+  controls.addEventListener('start', () => { controlsDragging = true; requestRender(); });
+  controls.addEventListener('end', () => { controlsDragging = false; requestRender(); });
+  controls.addEventListener('change', requestRender);
+  if (typeof ResizeObserver === 'function') {
+    new ResizeObserver(requestRender).observe(canvas.parentElement || canvas);
+  }
+  window.addEventListener('resize', requestRender);
+  if (window.SimKit?.onScreen) {
+    window.SimKit.onScreen(canvas, (visible) => {
+      onScreen = visible;
+      if (visible) {
+        if (needsRender || animating || controlsDragging || gizmoDragging) scheduleRender();
+      } else {
+        if (rafId !== null) { cancelAnimationFrame(rafId); rafId = null; }
+        last = null;
+      }
+    });
+  } else {
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && (needsRender || animating || controlsDragging || gizmoDragging)) scheduleRender();
+    });
+    scheduleRender();
+  }
 
   function snapshot() {
     const was = [gizmoHelper.visible, helpers.visible];
@@ -450,9 +528,9 @@ export function createView(canvas, { onPick, onGizmoChange, onGizmoEnd, onDropSh
   return {
     THREE, scene, camera, renderer, controls, gizmo, objects, env,
     setWorkplane, sync, setPoses, select, setGizmo, setGizmoVisible, showGhosts, frame, viewFrom, target,
-    showPrint, setPreviewScale, snapshot,
+    showPrint, setPreviewScale, snapshot, requestRender, setAnimating,
     beginDropGhost, moveDropGhost, dropPointAt, endDropGhost: clearDropGhost,
-    set onFrame(fn) { onFrame = fn; },
+    set onFrame(fn) { onFrame = fn; requestRender(); },
     get unitsPerView() { return unitsPerView; },
     object3d: (id) => objects.get(id)?.object || null,
   };
