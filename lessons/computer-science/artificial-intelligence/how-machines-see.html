@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>How Machines See · Convolutional Neural Networks</title>
+<meta name="description" content="Explore computer vision by editing filters in a trained convolutional neural network and tracing pixels to predictions.">
+<link rel="stylesheet" href="../../../assets/css/classroom-home.css">
+<link rel="stylesheet" href="../../../assets/css/creation-app.css">
+<link rel="stylesheet" href="../../../assets/css/lessons/algorithms-ai-module.css">
+<style>
+main{max-width:1180px;margin:auto;padding:12px}
+#bench{background:#091623;color:#ebf6ff;border-radius:18px;padding:18px;font:15px/1.4 system-ui}
+#bench h1{font-size:clamp(22px,3vw,32px);margin:0;color:white;letter-spacing:-.04em}
+#bench h2,#bench label,#bench p{color:inherit;margin:6px 0;font-size:inherit}
+.row,.tools,#steps{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.row{justify-content:space-between}
+#bench :is(button,select,input){background:#172e42;color:white;border:1px solid #416078;border-radius:7px;font:inherit;padding:6px;cursor:pointer;min-height:36px}
+#bench button:hover,#bench [aria-pressed=true]{border-color:#66ead6;color:#78ffdf;background:#103c40}
+#steps{margin:12px 0}
+#steps button{flex:1;white-space:nowrap}
+.deck{display:grid;grid-template-columns:1fr 1fr 1.55fr 1.15fr;gap:20px}
+.deck>div{min-width:0}
+#bench h2,#bench small{font-size:13px;color:#a6cadd;letter-spacing:.035em}
+#bench [hidden]{display:none}#bench canvas{width:100%;image-rendering:pixelated;display:block;aspect-ratio:1}
+#source{touch-action:none;cursor:crosshair}
+#bench :focus-visible{outline:3px solid #ffc979;outline-offset:2px}
+#kernel,#maps{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+#kernel input{width:100%;min-width:0;box-sizing:border-box;padding:4px;font-size:13px;text-align:center;appearance:textfield}
+#maps{grid-template-columns:repeat(4,1fr)}
+#maps button{padding:3px;position:relative}
+#maps span{position:absolute;top:2px;left:2px;background:#041222da;color:white;font-size:12px;padding:0 3px}
+#bench progress{display:block;width:100%;accent-color:#4ce5bf;height:14px;margin-bottom:8px}
+#guide{border-top:1px solid #355167;padding-top:10px;margin-top:14px;display:flex;align-items:center;gap:12px}
+#guide p{flex:1}
+article{max-width:800px;margin:32px auto;line-height:1.65}
+#notice{color:#ffda96}
+@media(max-width:900px){.deck{grid-template-columns:1fr 1fr}#bench :is(button,select,input){min-height:44px}}
+@media(max-width:550px){.deck{grid-template-columns:1fr}#bench{padding:12px}#source{max-width:260px;margin:auto}#steps button{flex-basis:40%}#guide{flex-wrap:wrap}#guide p{flex-basis:100%}}
+</style>
+</head>
+<body>
+<header class="site-header"><div class="nav-wrap"><a class="brand" href="../../../index.html">Mr. Scandrett's ClassroomOS</a><nav class="site-nav"><ul><li><a href="../../../steam-lessons.html">Lessons</a></li><li><a href="perceptron-lab.html">Perceptron Lab</a></li></ul></nav></div></header>
+<main id="main-content">
+<section id="vision" class="creation-app" data-creation-app data-creation-fit aria-label="Computer vision lab">
+<div id="bench" data-creation-primary>
+<div class="row"><h1>How Machines See</h1>
+<div class="tools">
+<select id="sample" aria-label="Input image"><option>Circle</option><option>Square</option><option>Triangle</option><option>Stripes</option><option disabled>My photo</option></select>
+<button id="upload">Open photo</button><input type="file" accept="image/*" id="file" hidden aria-label="Open photo">
+<button id="camera">Camera</button><button id="reset">Reset filters</button>
+</div></div>
+<div id="notice" role="status"></div>
+<div id="steps" aria-label="Network stages"></div>
+<div class="deck">
+<div><h2>Input · 24 × 24</h2>
+<canvas width="240" height="240" id="source" tabindex="0" aria-label="Move the filter with arrow keys or drag"></canvas>
+<p id="rgb"></p><small>Drag or use arrow keys.</small></div>
+<div><h2 id="filter"></h2><div id="kernel"></div>
+<label><input type="checkbox" id="enabled" checked> Filter on</label>
+<div id="math"></div></div>
+<div><h2 id="layer"></h2><div id="maps"></div><p id="legend"></p></div>
+<div><h2>Prediction · softmax</h2><div id="scores"></div>
+<small>Trained on three bright shapes against dark backgrounds. Every photo gets a guess.</small></div>
+</div>
+<div id="guide"><p id="hint"></p><button id="back">Back</button><button id="next">Next →</button></div>
+</div></section>
+<article>
+<h2>Can you fool the network?</h2>
+<p>Choose a triangle. Predict which maps will light up along its sloping sides. Select a map, move the white box across an edge and compare the response with the flat center. Switch the filter off. Which score changes most?</p>
+<h3>From one neuron to a whole picture</h3>
+<p>In <a href="perceptron-lab.html">Perceptron Lab</a>, one neuron combined several inputs into a score. Here the same nine weights visit every 3 × 3 patch. A detector that responds to an edge on the left can also find it on the right. This reuse is called <strong>weight sharing</strong>.</p>
+<p>The lab averages red, green and blue and divides by 255 to get one brightness value per pixel. Multiply each of the nine brightness values by its matching weight and add the products. A negative result means the weighted sum fell below zero. ReLU replaces it with zero.</p>
+<h3>What disappears?</h3>
+<p>Max pooling keeps the strongest response in each 2 × 2 block. Compare the maps before and after pooling. Can you tell which of the four positions won from the pooled map alone?</p>
+<p>Eight 11 × 11 maps feed twelve new filters. Each looks at a 3 × 3 region across all eight maps. The resulting 9 × 9 maps shrink to 4 × 4 after ReLU and pooling, with the unmatched last row and column dropped. That leaves 192 numbers. Three weighted sums turn them into class scores. Softmax exponentiates each score and divides by the sum of all three exponentials.</p>
+<h3>Test the limits</h3>
+<p>The network learned from 20,000 generated examples with varying size, position and brightness. Editing a weight changes the calculation immediately. Training would adjust many weights using errors on labeled examples.</p>
+<p>Choose Stripes or photograph a classroom object. Images are center-cropped and processed on this device. Why can the model give a high percentage when none of the labels fit? Design a fourth training category and describe which examples it needs.</p>
+</article>
+</main>
+<script src="../../../assets/js/creation-app.js"></script>
+<script src="../../../assets/js/theme-registry.js"></script>
+<script src="../../../assets/js/nav-mobile.js"></script>
+<script src="../../../assets/js/photo-lightbox.js"></script>
+<script src="../../../assets/js/lessons/algorithms-ai-module.js"></script>
+<script type="module" src="../../../assets/js/lessons/how-machines-see.mjs"></script>
+</body></html>

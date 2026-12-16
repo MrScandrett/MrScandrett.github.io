@@ -4,6 +4,7 @@ import { backup, unpack } from './backup.mjs';
 
 const apps = { doc:'writer', deck:'slides', book:'data-studio' };
 const view = $('#view'), folder = $('#folders'), search = $('#searchFiles'), list = $('#recent');
+const kind = $('#fileKind');
 let items = [], folders = [];
 const message = text => { $('#fileStatus').textContent = text; };
 const option = (value, label) => el('option', { value, textContent:label });
@@ -107,11 +108,20 @@ function render() {
   const project = folders.find(f => f.id === folder.value);
   $('#editFolder').hidden = $('#removeFolder').hidden = !project;
   $('#backup').textContent = project ? 'Back up folder' : 'Back up all files';
-  const matches = items.filter(f => apps[f.kind] && !!f.deleted === (view.value === 'trash') &&
+  const matches = items.filter(f => apps[f.kind] && (!kind.value || kind.value === f.kind) && !!f.deleted === (view.value === 'trash') &&
     (view.value !== 'stars' || f.starred) && (!folder.value || (f.folder || 'none') === folder.value) &&
     (f.title || 'Untitled').toLowerCase().includes(search.value.trim().toLowerCase()));
   list.replaceChildren(...matches.map(row));
-  if (!matches.length) list.append(el('li', {}, 'No files in this view.'));
+  $('#fileCount').textContent = matches.length + (matches.length === 1 ? ' file' : ' files');
+  const filtered = !!(folder.value || search.value || kind.value);
+  $('#clearFilters').hidden = !filtered;
+  if (!matches.length) {
+    const hint = filtered ? 'No matches. Try clearing the filters.'
+      : view.value === 'trash' ? 'Trash is empty.'
+      : view.value === 'stars' ? 'Star a file in My files to find it here.'
+      : 'Open Writer, Data Studio or Slides above and save your first project here.';
+    list.append(el('li', { className:'empty-files' }, hint));
+  }
 }
 function save(files, title) {
   download(new Blob([backup(files)], { type:'application/json' }), safeName(title + '.officeos','json'));
@@ -130,7 +140,7 @@ $('#archive').onchange = event => run(async () => {
   const copies = unpack(await file.text());
   await addRecords(copies);
   view.value = 'all';
-  search.value = '';
+  kind.value = search.value = '';
   await refresh('');
   message('Backup imported as copies. Original files are unchanged.');
 });
@@ -139,7 +149,7 @@ $('#createFolder').onclick = () => run(async () => {
   if (!title) return;
   await addRecords([{ id:newId(), kind:'folder', title, updated:Date.now() }]);
   view.value = 'all';
-  search.value = '';
+  kind.value = search.value = '';
   await refresh('');
   message('Choose ' + title + ' beside a file to move it there.');
 });
@@ -154,10 +164,15 @@ $('#removeFolder').onclick = () => run(async () => {
   await purge(folder.value);
   await refresh('');
 });
-search.oninput = view.onchange = folder.onchange = render;
+$('#clearFilters').onclick = () => {
+  folder.value = kind.value = search.value = '';
+  render();
+  search.focus();
+};
+search.oninput = kind.onchange = view.onchange = folder.onchange = render;
 for (const link of document.querySelectorAll('a[href="#files"]')) link.onclick = () => {
   view.value = link.dataset.view || 'all';
-  folder.value = search.value = '';
+  folder.value = kind.value = search.value = '';
   render();
 };
 $('a[href="#tips"]').onclick = () => { $('#tips').open = true; };

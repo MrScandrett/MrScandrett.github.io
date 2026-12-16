@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Human Voice Synthesizer Lab · Audio Engineering</title>
+  <meta name="description" content="Build a vowel from sine waves. Change pitch, shape vocal tract resonances and watch the harmonics move on a live spectrum.">
+  <link rel="icon" type="image/svg+xml" href="../../../assets/images/favicon.svg" />
+  <link rel="stylesheet" href="../../../assets/css/classroom-home.css" />
+  <link rel="stylesheet" href="../../../assets/css/lessons/technical-elements.css" />
+  <link rel="stylesheet" href="../../../assets/css/creation-app.css" />
+  <link rel="stylesheet" href="../../../assets/css/components/photo-gallery.css" />
+  <link rel="stylesheet" href="../../../assets/css/lesson-print.css" media="print" />
+  <link rel="stylesheet" href="../../../assets/css/lessons/voice-lab.css">
+</head>
+<body class="te-page" data-lesson="human-voice-synthesizer">
+  <a class="skip-link" href="#main-content">Skip to lesson</a>
+
+  <header class="site-header">
+    <div class="nav-wrap">
+      <a class="brand" href="../../../index.html">Mr. Scandrett's ClassroomOS</a>
+      <nav class="site-nav" aria-label="Primary">
+        <ul>
+          <li><a href="../../../index.html">Home</a></li>
+          <li><a href="../../../steam-lessons.html" aria-current="page">Lessons</a></li>
+          <li><a href="../../../paths.html">Paths</a></li>
+          <li><a href="../../../showcase.html">Showcase</a></li>
+          <li><a href="../../../applications.html">Apps</a></li>
+          <li><a href="../../../library.html">Library</a></li>
+          <li><a href="../../../about.html">About</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <section id="voice" data-creation-app data-creation-fit aria-labelledby="voice-title">
+      <div class="console" data-creation-primary>
+        <div class="line"><div><a href="../technical-elements.html">Audio engineering ↗</a>
+          <h1 id="voice-title">Human Voice Synthesizer Lab</h1></div>
+          <div class="line">
+            <button type="button" id="songSwitch" aria-pressed="false">♫ Make the computer sing</button>
+            <button type="button" id="play">▶ Play voice</button>
+          </div>
+        </div>
+        <div id="songStrip" hidden>
+          <div class="line"><strong>Daisy Bell · A Bicycle Built for Two</strong><span id="counter"></span></div>
+          <div id="lyrics"></div>
+        </div>
+        <div id="vowels" role="group" aria-label="Vowel presets"></div>
+        <div class="rack">
+          <div>
+            <div class="line"><strong id="mode">Spectrum</strong><button type="button" id="view">Show spectrogram</button></div>
+            <div class="scope"><canvas aria-label="Harmonics from zero to six thousand hertz with formant markers"></canvas></div>
+            <div id="visualDeck">
+              <div class="mini-card">
+                <div class="mini-head"><span>Vowel map · F1 × F2</span><span class="mini-hint">Drag</span></div>
+                <div class="pad-box"><canvas id="vowelPad" tabindex="0" role="group" aria-label="2D vowel map: drag or use arrow keys to adjust F1 openness and F2 frontness"></canvas></div>
+              </div>
+              <div class="mini-card">
+                <div class="mini-head"><span>Vocal tract</span><span id="tractState" class="mini-hint">Voiced</span></div>
+                <svg id="tractSvg" viewBox="0 0 220 116" role="img" aria-label="Cross-section of mouth and vocal tract showing tongue height, tongue frontness, lip rounding and vocal folds">
+                  <path id="tractUpper" fill="#274355" stroke="#7ec8d9" stroke-width="1.5" />
+                  <path id="tractAir" fill="none" stroke="#80efd3" stroke-width="2" stroke-dasharray="4 5" stroke-linecap="round" opacity="0.2" />
+                  <path id="tractTongue" fill="#d97c6c" stroke="#f5b4a7" stroke-width="1.4" />
+                  <g id="tractGlottis">
+                    <line x1="154" y1="101" x2="171" y2="101" stroke="#ffbc79" stroke-width="3" stroke-linecap="round" />
+                    <circle id="glottisGlow" cx="162" cy="101" r="7" fill="#ffbc79" opacity="0.25" />
+                  </g>
+                  <text x="6" y="14" class="tract-lbl">Lips</text>
+                  <text x="72" y="14" class="tract-lbl">Palate</text>
+                  <text x="150" y="113" class="tract-lbl">Glottis</text>
+                </svg>
+              </div>
+            </div>
+            <div id="readout"></div>
+          </div>
+          <div id="songPanel" hidden>
+            <div class="line"><label for="singer">Voice</label>
+              <select id="singer"><option value="classic">1961 computer</option><option value="modern">Modern synthesizer</option><option value="parts">Deconstructed</option></select>
+            </div>
+            <div class="line"><label for="layer">Listen to</label>
+              <select id="layer"><option value="mix">Full arrangement</option><option value="voice">Voice only</option><option value="tone">Fundamental only</option><option value="vowels">Vowels only</option><option value="edges">Consonants only</option><option value="music">Accompaniment only</option><option value="custom" hidden>Custom mix</option></select>
+            </div>
+            <div class="stems-row" role="group" aria-label="Stem mixer">
+              <button type="button" data-stem="0" aria-pressed="false">Fundamental</button>
+              <button type="button" data-stem="1" aria-pressed="true">Vowels</button>
+              <button type="button" data-stem="2" aria-pressed="true">Consonants</button>
+              <button type="button" data-stem="3" aria-pressed="true">Waltz</button>
+            </div>
+            <label for="tempo">Tempo <output id="speed"></output></label>
+            <input type="range" id="tempo" min="72" max="180" step="6" value="144">
+            <label for="seek">Song position <output id="position"></output></label>
+            <input type="range" id="seek" min="0" max="95.95" step="0.05" value="0">
+            <div class="line"><button type="button" id="rewind">↺ Restart</button><button type="button" id="repeat" aria-pressed="false">Loop syllable</button></div>
+            <div id="phones"></div>
+            <div id="phoneHint" class="phone-hint"></div>
+          </div>
+          <div id="vowelPanel">
+            <div id="knobs"></div>
+            <div class="controls-row">
+              <button type="button" id="octDown" title="Drop pitch one octave">÷2 Oct</button>
+              <button type="button" id="octUp" title="Raise pitch one octave">×2 Oct</button>
+              <button type="button" id="whisper" aria-pressed="false" title="Mute vocal folds and filter breath through the formants">Whisper</button>
+              <button type="button" id="vibrato" aria-pressed="false" title="Add natural pitch vibrato to harmonics">Vibrato</button>
+            </div>
+            <div class="line"><button type="button" id="raw" aria-pressed="false">Bypass tract</button><button type="button" id="reset">Reset</button></div>
+          </div>
+        </div>
+        <div id="tip" role="status">Press Play, then alternate EE and OO. Can you keep the same note as the vowel changes?</div>
+      </div>
+    </section>
+    <article>
+      <h2>How did a mainframe learn to sing?</h2>
+      <p>In 1961, John Kelly and Carol Lochbaum programmed a singing voice at Bell Labs. Max Mathews supplied the accompaniment. The <a href="https://www.loc.gov/programs/national-recording-preservation-board/recording-registry/registry-by-induction-years/2009/">Library of Congress</a> identifies their IBM 704 performance of Harry Dacre’s “Daisy Bell” as the earliest known recording of computer-synthesized singing.</p>
+      <p>Choose <b>Make the computer sing</b> to hear a new synthesized arrangement of the chorus. The 1961 setting imitates the stepped pitches of an early computer. Modern adds pitch slides, vibrato and longer transitions. Both use the same melody and a simplified model of speech.</p>
+      <h3>Listen for the Z</h3>
+      <p>Choose Deconstructed, slow the tempo and restart. The fundamental gives you the tune. Switch to Vowels only, then Consonants only. Can you catch the buzz at the start of the second syllable in “Daisy”? Loop that syllable and compare it with the full voice. Each symbol in the sound sequence represents one speech sound.</p>
+      <h2>How does a buzz become a vowel?</h2>
+      <p>Sing “eeee” and slowly round your lips into “oooo.” Keep humming the same note. Your vocal folds set the pulse rate. Your tongue, jaw and lips change which frequencies ring out in the air above them. Those resonances are called <strong>formants</strong>.</p>
+      <h3>01 &nbsp; Build a buzz</h3>
+      <p>Reset, play and select <b>Bypass tract</b>. Set Harmonics to 1 and Breath to zero. You hear a sine wave. Raise the count to 8. At 140 Hz the next two components are 280 and 420 Hz. Predict the eighth frequency before opening the answer.</p>
+      <details><summary>Check your prediction</summary>8 × 140 = 1,120 Hz. Each harmonic is a whole-number multiple of the fundamental. Adding the waves together is Fourier synthesis.</details>
+      <h3>02 &nbsp; Make a talking instrument</h3>
+      <p>Reset and choose EE. Lower F2 while leaving pitch alone. Compare your result with OO. A low first formant often goes with a high tongue position. A higher second formant often goes with a tongue farther forward. Rounding the lips can lower the resonances too.</p>
+      <h3>03 &nbsp; Read a voiceprint</h3>
+      <p>Play AH and open the spectrogram. Slide pitch slowly upward. Time moves to the right, frequency increases upward and brighter marks mean stronger sound. Switch vowels at a steady pitch. Which movement changes the spacing of the lines?</p>
+      <details><summary>Explain what you heard</summary>Pitch changes harmonic spacing. Changing the vowel redistributes energy among those harmonics. A fast Fourier transform (FFT) measures the frequency content of each short slice of sound.</details>
+      <h3>Studio challenge</h3>
+      <p>Have a partner close their eyes. Play three vowels on one note. Ask them to identify each one, then try again one octave higher. Why might a listener hear fewer clues when harmonics are farther apart?</p>
+      <p>This simplified model weights sine waves around three resonances and mixes in breath noise. Presets approximate English vowels and vary across speakers and accents. Real speech also needs consonants, timing and transitions.</p>
+      <a href="eq-problem-frequency.html">Explore equalizers →</a>
+    </article>
+  </main>
+  <script src="../../../assets/js/sim-kit.js"></script>
+  <script src="../../../assets/js/lessons/daisy-bell.js"></script>
+  <script src="../../../assets/js/lessons/voice-lab.js"></script>
+  <script src="../../../assets/js/creation-app.js"></script>
+  <script src="../../../assets/js/photo-lightbox.js"></script>
+  <script src="../../../assets/js/lesson-print-button.js"></script>
+  <script src="../../../assets/js/theme-registry.js"></script>
+  <script src="../../../assets/js/nav-mobile.js"></script>
+</body>
+</html>

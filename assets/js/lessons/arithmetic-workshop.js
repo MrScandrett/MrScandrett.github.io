@@ -4,8 +4,9 @@
   if (!root) return;
   const random = (min,max) => min + Math.floor(Math.random()*(max-min+1));
   const find = selector => root.querySelector(selector);
-  const modes = { bonds:"Number bonds", add:"Add with regrouping", subtract:"Subtract with regrouping", multiply:"Long multiplication", divide:"Long division" };
-  const bridge = window.MathBridge;
+  const algebra = window.AlgebraWorkshop;
+  const modes = algebra ? {} : { bonds:"Number bonds", add:"Add with regrouping", subtract:"Subtract with regrouping", multiply:"Long multiplication", divide:"Long division" };
+  const bridge = algebra || window.MathBridge;
   if (bridge) Object.assign(modes,bridge.names);
   let mode, previous;
   function start() {
@@ -14,7 +15,7 @@
     root.hidden = !selected;
     if (!selected) return;
     root.innerHTML = `<div class="aw-head"><h2>Your turn</h2>
-      <select aria-label="Choose arithmetic activity">${Object.entries(modes).map(([id,title])=>`<option value="${id}">${title}</option>`).join("")}</select>
+      <select aria-label="Choose math activity">${Object.entries(modes).map(([id,title])=>`<option value="${id}">${title}</option>`).join("")}</select>
       <button type="button" class="aw-new">New problem</button></div>
       <div class="aw-body"></div>`;
     const menu = find("select");
@@ -53,8 +54,10 @@
         event.preventDefault();
         if (form.hidden) return;
         const raw = input.value.trim().replace(/−/g,"-");
+        const fraction = algebra && raw.match(/^([+-]?\d+)\s*\/\s*(\d+)$/);
         const valid = typeof answer === "string"
           ? raw.replace(/\s/g,"")===answer.replace(/\s/g,"")
+          : fraction ? Number(fraction[2])>0 && Number(fraction[1])/Number(fraction[2])===answer
           : /^[+-]?(?:\d+\.?\d*|\.\d+)$/.test(raw) && Number(raw)===answer;
         if (!valid) {
           msg.textContent = "Try again. " + hint;
@@ -70,6 +73,7 @@
       const task = bridge.build(mode,first,random);
       title.textContent = task.title;
       model.innerHTML = '<div class="aw-bridge">'+task.visual+'<ol aria-label="Your steps"></ol></div>';
+      if (algebra) input.placeholder = "Number or fraction";
       input.inputMode = "text";
       input.maxLength = 24;
       function advance(index) {
@@ -80,7 +84,7 @@
         const step = task.steps[index];
         ask((index+1)+"/"+task.steps.length+" · "+step.question,step.answer,step.hint,()=>{
           const item = document.createElement("li");
-          item.textContent = step.question + "  " + step.answer;
+          item.textContent = step.work || step.question + "  " + step.answer;
           find(".aw-bridge ol").append(item);
           advance(index+1);
         });

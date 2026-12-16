@@ -1,0 +1,75 @@
+#main-content {width:min(1120px,96%);margin:12px auto 4rem}
+#voice .console {background:#102332;color:#edf6ff;padding:clamp(10px,1.4vw,15px) clamp(12px,1.8vw,20px);border-radius:18px;box-shadow:0 12px 32px #00172e20}
+#voice .line {display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap}
+#voice h1 {font-size:clamp(19px,2.2vw,30px);margin:3px 0;color:inherit;line-height:1.15}
+#voice a,#voice output {color:#84efd6;font:600 14px monospace}
+#voice button {border:1px solid #547288;background:#203949;color:inherit;border-radius:9px;font:600 14px system-ui;cursor:pointer;min-height:36px;padding:5px 12px}
+#voice button:hover {border-color:white}
+#voice button:disabled {opacity:0.45;cursor:not-allowed}
+#voice button:focus-visible,#voice select:focus-visible,#voice input:focus-visible,#vowelPad:focus-visible {outline:2px solid #80efd3;outline-offset:2px}
+#voice button[aria-pressed=true],#voice #play {background:#80efd3;color:#08202a}
+#voice #play.playing {background:#ffbf86}
+#vowels {display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:8px 0}
+#vowels small {font-weight:400;margin-left:6px}
+#voice .rack {display:grid;grid-template-columns:1.65fr 1fr;gap:20px}
+#voice .rack>div {min-width:0}
+#voice .scope {background:#06141f;height:174px;margin:6px 0;border-radius:10px;overflow:hidden}
+#voice .scope canvas {width:100%;height:100%;display:block;touch-action:pan-y}
+#visualDeck {display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0}
+.mini-card {background:#06141f;border:1px solid #264154;border-radius:10px;padding:5px 8px;min-width:0}
+.mini-head {display:flex;justify-content:space-between;align-items:center;font:600 11px monospace;color:#9ec0d4;margin-bottom:3px}
+.mini-hint {color:#ffbc79;font-weight:500}
+.pad-box {height:86px;position:relative}
+#vowelPad {width:100%;height:100%;display:block;cursor:crosshair;touch-action:none;border-radius:6px}
+#tractSvg {width:100%;height:86px;display:block}
+.tract-lbl {fill:#8eb0c4;font:9px monospace}
+#tractAir.flowing {animation:tractFlow 0.7s linear infinite}
+#glottisGlow.pulsing {animation:glottisPulse 0.45s ease-in-out infinite alternate}
+@keyframes tractFlow {to {stroke-dashoffset:-18}}
+@keyframes glottisPulse {from {opacity:0.35} to {opacity:0.9}}
+@media(prefers-reduced-motion:reduce) {
+ #tractAir.flowing,#glottisGlow.pulsing {animation:none}
+}
+#voice label {display:block;font:500 14px system-ui}
+#voice output {float:right}
+#voice input {display:block;width:100%;height:20px;accent-color:#75dfca;margin:0 0 2px;cursor:pointer}
+#voice .controls-row {display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:6px 0}
+#voice .controls-row button {min-height:32px;padding:4px 6px;font-size:13px}
+#voice #readout,#voice #tip {color:#cae0ec;font-size:14px;line-height:1.45}
+#voice #tip {margin-top:8px;border-top:1px solid #385063;padding-top:8px}
+#main-content article {max-width:740px;margin:36px auto;line-height:1.65}
+#main-content summary {cursor:pointer;font-weight:650}
+@media(max-width:760px){
+ #voice .rack {grid-template-columns:1fr;gap:14px}
+ #voice .scope {height:155px}
+ #visualDeck {gap:8px}
+ #voice .controls-row {grid-template-columns:repeat(2,1fr)}
+ #voice .controls-row button {min-height:44px;font-size:14px}
+ #vowels small {display:block;margin:0}
+ #voice button {min-height:44px;padding:6px}
+ #voice input {height:36px}
+}
+#voice [hidden] {display:none}
+#voice #songSwitch {border-color:#ffc889;color:#ffdaac;background:#322c28}
+#voice #songSwitch[aria-pressed=true] {background:#ffcf94;color:#19252d}
+#songStrip {padding:10px 15px;margin:10px 0;background:repeating-linear-gradient(#102b29 0 2px,#0e2624 2px 4px);border:1px solid #426a61;border-radius:10px;color:#a8edcb;font:14px monospace}
+#lyrics {font:600 clamp(18px,2vw,25px)/1.5 system-ui;color:#edfff4}
+#voice #lyrics .syllable {display:inline;border:0;background:transparent;color:inherit;font:inherit;line-height:inherit;padding:2px 3px;min-height:0;border-radius:4px;vertical-align:baseline}
+#voice #lyrics .syllable:hover {background:rgba(255,205,138,0.22);border-color:transparent}
+#voice #lyrics .syllable.active,#lyrics .active,#phones .active {background:#ffcd8a;color:#14212b;border-radius:4px}
+#voice #songPanel {display:grid;gap:5px;align-content:start}
+#voice select {max-width:100%;font:500 15px system-ui;background:#203949;border:1px solid #547288;border-radius:7px;color:#edf6ff;padding:7px;min-height:38px}
+#voice .stems-row {display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:2px 0}
+#voice .stems-row button {min-height:30px;padding:3px 5px;font-size:12px}
+#phones {color:#bde0ef;font:16px/1.6 monospace}
+#phones span {padding:2px 5px}
+#phoneHint {color:#9ec0d4;font:12px/1.35 system-ui;min-height:16px}
+#voice #songPanel input {margin:0}
+@media(max-width:760px) {
+ #voice #lyrics .syllable {min-height:0;padding:4px 3px}
+ #voice #songPanel {grid-row:1}
+ #voice .stems-row {grid-template-columns:repeat(2,1fr)}
+ #voice .stems-row button {min-height:44px;font-size:13px}
+ #voice select {min-height:44px}
+ #voice .console:has(#songPanel:not([hidden])) .rack {gap:8px}
+}

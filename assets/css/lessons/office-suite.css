@@ -261,3 +261,37 @@ main :is(.of-app,#studio) button.office-disclosure { display:none; }
   main .workspace-ribbon > [data-quick] { scroll-padding-inline:8px; }
   main .workspace-ribbon > [data-quick] .ribbon-fold { order:-1; margin:0; }
 }
+
+/* OfficeOS launcher */
+.suite-home .suite-cards {
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:.75rem;
+  margin:.8rem 0 1rem;
+}
+.suite-cards .convert { --ink:#7040ae; --symbol:none; }
+.convert .suite-icon { display:grid; place-items:center; color:white; font: bold 1.8rem/1 system-ui; }
+.suite-home .suite-cards a:first-child { display:flex; flex-direction:column; align-items:flex-start; font-size:.9rem; padding:.9rem; }
+.suite-home .suite-cards strong { font-size:1.12rem; }
+.suite-home .suite-cards small { margin-top:auto; padding-top:.45rem; }
+.suite-home .suite-cards a + a { background:color-mix(in srgb,var(--ink) 7%,transparent); border-radius:0 0 13px 13px; }
+.suite-cards li:focus-within { border-color:var(--ink); }
+.suite-home :focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+#apps { scroll-margin-top:6rem; }
+#fileCount { font-size:.8rem; font-weight:500; margin-left:.4rem; }
+#files p { font-size:.9rem; }
+#files .empty-files { list-style:none; padding:1rem; border:1px dashed var(--line); border-radius:10px; text-align:center; }
+#files .backup-tools { border:0; padding:.45rem 0 0; font-size:.88rem; }
+#files :is(input,select,button) { box-sizing:border-box; min-height:44px; }
+@media(max-width:1080px) {
+  .suite-home .suite-cards { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media(max-width:680px) {
+  .suite-home .suite-cards { gap:.5rem; }
+  .suite-home .suite-cards a:first-child { padding:.7rem; }
+  .suite-home .suite-cards strong { font-size:1rem; margin:.3rem 0; }
+  .suite-home .suite-icon { width:2.25rem; height:2.25rem; }
+  .suite-home .suite-cards small { display:none; }
+  #files .file-tools { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+  #files .file-tools > * { min-width:0; max-width:100%; }
+  #files :is(input,small) { grid-column:1/-1; }
+}

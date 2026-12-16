@@ -1,4 +1,4 @@
-import {compassPair,transformPoint,boxMeasures} from "./geometry-engine.mjs";
+import {pointsFromSides,compassPair,transformPoint,boxMeasures} from "./geometry-engine.mjs";
 
 const cyan="#70e1dc", gold="#ffd27d", violet="#b9a4ff";
 const line=(a,b,color=cyan,dash="")=>`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${color}" stroke-width="2" stroke-dasharray="${dash}"/>`;
@@ -33,7 +33,7 @@ export function initGeometryLabs(app) {
   lab.hidden=true;
   lab.setAttribute("aria-label","Geometry labs");
   lab.innerHTML=`<div class="geo-bar"><button type="button">← Board</button><select aria-label="Geometry lab">
-    <option value="construct">Compass construction</option><option value="motion">Transformations</option>
+    <option value="construct">Compass construction</option><option value="triangle">Triangle inequality</option><option value="motion">Transformations</option>
     <option value="proof">Geometric proofs</option><option value="box">Surface area &amp; volume</option></select></div>
     <div class="geo-layout"><div class="geo-view"><svg viewBox="0 0 560 400" role="img"></svg><div class="geo-read"></div></div>
     <div class="geo-controls"></div></div>`;
@@ -71,6 +71,7 @@ export function initGeometryLabs(app) {
     lab.scrollTop=0;
     panel.scrollTop=0;
     if(menu.value==="construct") construct();
+    if(menu.value==="triangle") triangle();
     if(menu.value==="motion") motion();
     if(menu.value==="proof") proof();
     if(menu.value==="box") box();
@@ -113,15 +114,69 @@ export function initGeometryLabs(app) {
     update();
   }
 
+  function triangle(){
+    panel.innerHTML=`<h2>Can these sides meet?</h2>
+      <p>AB is fixed on the board. Set the compass radii AC and BC, then predict how many positions C can occupy.</p>
+      ${range("base","AB · base",1,10,5)}${range("left","AC · radius at A",1,10,3)}${range("right","BC · radius at B",1,10,4)}
+      <div class="geo-reasons"><button>None</button><button>One · straight line</button><button>Two · mirror images</button></div>
+      <p role="status"></p><button class="geo-next">New challenge</button>`;
+    const status=$("[role=status]");
+    function draw(guess){
+      const base=val("base"),left=val("left"),right=val("right");
+      const min=Math.abs(left-right),max=left+right;
+      const n=base===min||base===max?1:base>min&&base<max?2:0;
+      const revealed=guess===n;
+      const scale=Math.min(175/Math.max(left,right),490/(left+base+right));
+      const a=[280+(left-base-right)*scale/2,200],b=[a[0]+base*scale,200];
+      let art=line(a,b,"#fff")+label([(a[0]+b[0])/2,226],base);
+      if(revealed){
+        for(const [center,r,color] of [[a,left,cyan],[b,right,gold]]){
+          art+=`<circle cx="${center[0]}" cy="200" r="${r*scale}" fill="none" stroke="${color}" stroke-width="2" stroke-dasharray="6 4"/>`;
+        }
+        if(n===2){
+          for(const sign of [1,-1]){
+            const p=pointsFromSides(right,left,base,{x:a[0],y:200},scale,sign)[2];
+            const c=[p.x,p.y];
+            art+=poly([a,b,c],sign===1?cyan:gold)+dot(c,sign===1?"C":"C′",violet);
+          }
+        }else if(n===1){
+          art+=dot([a[0]+(right>left && base===min?-1:1)*left*scale,200],"C",violet);
+        }
+      }
+      display(art+dot(a,"A")+dot(b,"B",gold),`AB = ${base}  ·  AC = ${left}  ·  BC = ${right}`);
+      status.textContent=guess===undefined?"Try the difference and the sum of the two radii.":
+        !revealed?`Compare ${base} with both limits, ${min} and ${max}. A circle touching once makes a straight line.`:
+        n===2?`Correct. ${min} < ${base} < ${max}. Both triangles are congruent by side-side-side.`:
+        n===1?"Correct. The circles touch once. The area is zero, so no triangle forms.":
+        base>max?"Correct. The radii together cannot span AB.":"Correct. One circle sits entirely inside the other.";
+    }
+    panel.oninput=()=>draw();
+    panel.querySelectorAll(".geo-reasons button").forEach((button,i)=>button.onclick=()=>draw(i));
+    $(".geo-next").onclick=()=>{
+      for(const id of ["base","left","right"]) $("#geo-"+id).value=1+Math.floor(10*Math.random());
+      draw();
+    };
+    draw();
+  }
+
   function motion(){
     panel.innerHTML=`<h2>Move a triangle</h2><p>Drag A or use its sliders. Compare the original and image.</p>
       <select aria-label="Transformation"><option value="translate">Translate</option><option value="reflect">Reflect across y-axis</option><option value="rotate">Rotate 90° counterclockwise</option><option value="scale">Dilate from origin</option></select>
       ${range("x","A · x",1,4,2)}${range("y","A · y",2,4,3)}
       <div>${range("u","Horizontal shift",-5,3,-4)}${range("v","Vertical shift",-5,3,-2)}</div>
-      <div>${range("factor","Scale",.5,2,1.5,.5)}</div><p class="geo-rule"></p>`;
+      <div>${range("factor","Scale",.5,2,1.5,.5)}</div><p class="geo-rule"></p>
+      <label><input type="checkbox"> Predict A′ before showing the image</label>
+      <form hidden><label>x′<input type="number" step="any" required></label><label>y′<input type="number" step="any" required></label>
+      <button>Check coordinates</button></form><p role="status"></p>`;
     const select=panel.querySelector("select");
+    const predict=panel.querySelector("input[type=checkbox]"), form=panel.querySelector("form");
+    const feedback=panel.querySelector("[role=status]");
     const screen=([x,y])=>[280+x*21,200-y*21];
-    function update(){
+    function update(reveal=false){
+      const hidden=predict.checked && reveal!==true;
+      form.hidden=!hidden;
+      feedback.textContent="";
+      if(hidden) form.reset();
       const k=select.value, a=val("x"), b=val("y"), u=val("u"),v=val("v"),s=val("factor");
       $("#geo-u").parentElement.parentElement.hidden=k!=="translate";
       $("#geo-factor").parentElement.parentElement.hidden=k!=="scale";
@@ -133,17 +188,28 @@ export function initGeometryLabs(app) {
         if(i && i%2===0) grid+=label(screen([i,-.8]),i)+label(screen([-.8,i]),i);
       }
       let markup=grid+label([487,195],"x")+label([297,19],"y");
-      [tri,image].forEach((points,j)=>{
+      (hidden?[tri]:[tri,image]).forEach((points,j)=>{
         const color=j?gold:cyan;
         markup+=poly(points.map(screen),color);
         points.forEach((p,i)=>{markup+=dot(screen(p),"ABC"[i]+(j?"′":""),color);});
       });
       const area=1.5*b;
-      display(markup,`A (${a}, ${b}) → A′ (${image[0].join(", ")})  ·  Area ${area} → ${area*(k==="scale"?s*s:1)} square units`);
+      form.onsubmit=e=>{
+        e.preventDefault();
+        const [x,y]=form.querySelectorAll("input");
+        if(x.valueAsNumber!==image[0][0] || y.valueAsNumber!==image[0][1]){
+          feedback.textContent=x.valueAsNumber!==image[0][0]?"Recheck x′. "+$(".geo-rule").textContent:"Your x′ is correct. Recheck y′.";
+          return;
+        }
+        update(true);
+        feedback.textContent="Correct. Change a slider to predict again.";
+        predict.focus();
+      };
+      display(markup,hidden?`A (${a}, ${b}) → A′ (?, ?)  ·  Original area ${area} square units`:`A (${a}, ${b}) → A′ (${image[0].join(", ")})  ·  Area ${area} → ${area*(k==="scale"?s*s:1)} square units`);
       $(".geo-rule").textContent={translate:"Add the same vector to each point.",reflect:"(x, y) → (−x, y). Orientation reverses.",rotate:"(x, y) → (−y, x). The origin stays fixed.",scale:"Lengths multiply by k. Areas multiply by k²."}[k];
     }
-    panel.oninput=update;
-    select.onchange=update;
+    panel.oninput=e=>{ if(!form.contains(e.target)) update(); };
+    select.onchange=()=>update();
     svg.classList.add("geo-drag");
     function point(e){return new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse());}
     svg.onpointerdown=e=>{

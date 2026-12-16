@@ -10,6 +10,7 @@ for (const [slug, label] of [['writer', 'Writer'], ['data-studio', 'Data Studio'
   if (title.querySelector('.' + slug)) link.setAttribute('aria-current', 'page');
   menu.append(link);
 }
+menu.append(el('a', { href:'converter.html' }, 'File Converter'));
 menu.append(el('a', { href:'office-os.html#files' }, 'My files & folders'));
 title.append(trigger);
 title.after(menu);

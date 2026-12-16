@@ -2,7 +2,7 @@
 
 Status: **draft-for-review**
 
-This metadata-only draft organizes 566 public lessons and classifies 18 supporting pages. It does not alter lesson HTML, simulations, or existing lesson artwork.
+This metadata-only draft organizes 569 public lessons and classifies 19 supporting pages. It does not alter lesson HTML, simulations, or existing lesson artwork.
 
 ## Organizing Principles
 
@@ -276,7 +276,7 @@ Theme: **Life & Earth Science** · Accent: `#287a58` · Secondary: `#176b87` · 
 
 # Volume IV — Engineering, Fabrication & Technical Production
 
-Theme: **Engineering & Design** · Accent: `#c75a1b` · Secondary: `#526575` · 130 lessons
+Theme: **Engineering & Design** · Accent: `#c75a1b` · Secondary: `#526575` · 131 lessons
 
 ## Engineering Systems & Electronics (ENG)
 
@@ -374,32 +374,33 @@ Theme: **Engineering & Design** · Accent: `#c75a1b` · Secondary: `#526575` · 
 - **TEC-03** — Show Cue Desk
 - **TEC-04** — Microphone Polar Pattern Lab
 - **TEC-05** — Room Acoustics & Reverb Lab
-- **TEC-06** — EQ: Find the Problem Frequency
-- **TEC-07** — Audio Compression: Taming Dynamics — _also indexed in Engineering Systems & Electronics_
-- **TEC-08** — Analog Mixer Lab: Patch, Gain & FX Bus — _also indexed in Engineering Systems & Electronics_
-- **TEC-09** — The Recording Session: Console, Cues & the Print
-- **TEC-10** — Running the Allen & Heath Qu-7 — _also indexed in Engineering Systems & Electronics_
-- **TEC-11** — Live Sound Reinforcement: Feedback, the PA & Show Day
-- **TEC-12** — Impedance: Speakers, Cables & Inputs
-- **TEC-13** — Cymatics: The Geometry of Sound — _also indexed in Physics & Physical Systems, Music: Theory, Instruments & Sound_
-- **TEC-14** — Wireless Mics & RF Coordination — _also indexed in Engineering Systems & Electronics, The Internet_
+- **TEC-06** — Human Voice Synthesizer Lab
+- **TEC-07** — EQ: Find the Problem Frequency
+- **TEC-08** — Audio Compression: Taming Dynamics — _also indexed in Engineering Systems & Electronics_
+- **TEC-09** — Analog Mixer Lab: Patch, Gain & FX Bus — _also indexed in Engineering Systems & Electronics_
+- **TEC-10** — The Recording Session: Console, Cues & the Print
+- **TEC-11** — Running the Allen & Heath Qu-7 — _also indexed in Engineering Systems & Electronics_
+- **TEC-12** — Live Sound Reinforcement: Feedback, the PA & Show Day
+- **TEC-13** — Impedance: Speakers, Cables & Inputs
+- **TEC-14** — Cymatics: The Geometry of Sound — _also indexed in Physics & Physical Systems, Music: Theory, Instruments & Sound_
+- **TEC-15** — Wireless Mics & RF Coordination — _also indexed in Engineering Systems & Electronics, The Internet_
 
 ### Stage & Visual Production Systems
 
-- **TEC-15** — Stage Lighting Design Lab — _also indexed in Engineering Systems & Electronics_
-- **TEC-16** — DMX Lighting & Addressing
-- **TEC-17** — Camera Exposure Triangle
-- **TEC-18** — White Balance & Color Temperature
-- **TEC-19** — Green Screens & Chroma Key
-- **TEC-20** — Green Screen Workshop
-- **TEC-21** — Projection & Throw-Ratio Lab
-- **TEC-22** — Projection Mapping
-- **TEC-23** — Line Array PA Systems
-- **TEC-24** — Show Binder
-- **TEC-25** — Script Reader
-- **TEC-26** — Theatre Cue Sheets
-- **TEC-27** — Stage Plotting
-- **TEC-28** — Jim Henson
+- **TEC-16** — Stage Lighting Design Lab — _also indexed in Engineering Systems & Electronics_
+- **TEC-17** — DMX Lighting & Addressing
+- **TEC-18** — Camera Exposure Triangle
+- **TEC-19** — White Balance & Color Temperature
+- **TEC-20** — Green Screens & Chroma Key
+- **TEC-21** — Green Screen Workshop
+- **TEC-22** — Projection & Throw-Ratio Lab
+- **TEC-23** — Projection Mapping
+- **TEC-24** — Line Array PA Systems
+- **TEC-25** — Show Binder
+- **TEC-26** — Script Reader
+- **TEC-27** — Theatre Cue Sheets
+- **TEC-28** — Stage Plotting
+- **TEC-29** — Jim Henson
 
 ## 2D Design (D2D)
 
@@ -489,7 +490,7 @@ Theme: **Engineering & Design** · Accent: `#c75a1b` · Secondary: `#526575` · 
 
 # Volume V — Computer Science, AI & Interactive Media
 
-Theme: **Computing & Digital Creation** · Accent: `#7046b3` · Secondary: `#087f8c` · 110 lessons
+Theme: **Computing & Digital Creation** · Accent: `#7046b3` · Secondary: `#087f8c` · 111 lessons
 
 ## Computer Science (CSC)
 
@@ -555,17 +556,18 @@ Theme: **Computing & Digital Creation** · Accent: `#7046b3` · Secondary: `#087
 
 - **AIM-08** — 20Q Mind Reader & Information Theory
 - **AIM-09** — Perceptron Lab
-- **AIM-10** — Growing Neural Cellular Automata
+- **AIM-10** — How Machines See
+- **AIM-11** — Growing Neural Cellular Automata
 
 ### Language Models: N-grams to Transformers
 
-- **AIM-11** — N-gram Text Predictor
-- **AIM-12** — Seq2Seq: Encoders, Decoders & Attention
-- **AIM-13** — Attention Is All You Need: The Transformer
+- **AIM-12** — N-gram Text Predictor
+- **AIM-13** — Seq2Seq: Encoders, Decoders & Attention
+- **AIM-14** — Attention Is All You Need: The Transformer
 
 ### Living with AI: Tools, Safety & Society
 
-- **AIM-14** — AI Hacking: When Agents Cross the Line — _also indexed in The Internet_
+- **AIM-15** — AI Hacking: When Agents Cross the Line — _also indexed in The Internet_
 
 ## Robotics (ROB)
 
@@ -679,7 +681,7 @@ Theme: **Computing & Digital Creation** · Accent: `#7046b3` · Secondary: `#087
 
 # Volume VI — Visual Design, Communication & Human Systems
 
-Theme: **Arts, Communication & Society** · Accent: `#8a3f55` · Secondary: `#a3782f` · 155 lessons
+Theme: **Arts, Communication & Society** · Accent: `#8a3f55` · Secondary: `#a3782f` · 156 lessons
 
 ## Visual Art & Design (DES)
 
@@ -762,36 +764,37 @@ Theme: **Arts, Communication & Society** · Accent: `#8a3f55` · Secondary: `#a3
 ### Language, Meaning & Critical Reading
 
 - **LAN-01** — Language Foundations Lab
-- **LAN-02** — Japanese Language Foundations
-- **LAN-03** — French Language Foundations
-- **LAN-04** — Spanish Language Foundations
-- **LAN-05** — Latin Language Foundations
-- **LAN-06** — Chinese Language Foundations
-- **LAN-07** — Russian Language Foundations
-- **LAN-08** — Italian Language Foundations
-- **LAN-09** — Portuguese Language Foundations
-- **LAN-10** — German Language Foundations
-- **LAN-11** — The Tower of Babel, the Library of Alexandria, and the Internet — _also indexed in The Internet_
-- **LAN-12** — The Baloney Detection Kit
-- **LAN-13** — Plato's Allegory of the Cave
-- **LAN-14** — William Shakespeare: Words Made for the Stage
-- **LAN-15** — William Blake: Songs of Innocence and of Experience
-- **LAN-16** — Arnaut Daniel: The Sestina Workshop
-- **LAN-17** — Omar Khayyam: The Tentmaker of Science & the Rubáiyát
-- **LAN-18** — Dylan Thomas: An Annotated Reading Compendium
-- **LAN-19** — Dante’s Inferno: A Journey Through the Nine Circles
-- **LAN-20** — John Milton’s Paradise Lost
-- **LAN-21** — John Bunyan’s The Pilgrim’s Progress
-- **LAN-22** — Edgar Allan Poe: Sound, Suspense & the Uncertain Narrator
-- **LAN-23** — Horror in Literature
-- **LAN-24** — L. Frank Baum’s The Wonderful Wizard of Oz
-- **LAN-25** — Tolkien and the Art of Worldbuilding
-- **LAN-26** — Natsume Sōseki: The Modern Heart, Language & Solitude
-- **LAN-27** — Jules Verne: The Architecture of Wonder, Prophecy & Modern Science
-- **LAN-28** — Mark Twain: The Vernacular Voice, Moral Conscience & the River
-- **LAN-29** — Learning Egyptian Hieroglyphs
-- **LAN-30** — Learning Cuneiform
-- **LAN-31** — From Ox Head to A: How Writing Evolved
+- **LAN-02** — Spelling Bee
+- **LAN-03** — Japanese Language Foundations
+- **LAN-04** — French Language Foundations
+- **LAN-05** — Spanish Language Foundations
+- **LAN-06** — Latin Language Foundations
+- **LAN-07** — Chinese Language Foundations
+- **LAN-08** — Russian Language Foundations
+- **LAN-09** — Italian Language Foundations
+- **LAN-10** — Portuguese Language Foundations
+- **LAN-11** — German Language Foundations
+- **LAN-12** — The Tower of Babel, the Library of Alexandria, and the Internet — _also indexed in The Internet_
+- **LAN-13** — The Baloney Detection Kit
+- **LAN-14** — Plato's Allegory of the Cave
+- **LAN-15** — William Shakespeare: Words Made for the Stage
+- **LAN-16** — William Blake: Songs of Innocence and of Experience
+- **LAN-17** — Arnaut Daniel: The Sestina Workshop
+- **LAN-18** — Omar Khayyam: The Tentmaker of Science & the Rubáiyát
+- **LAN-19** — Dylan Thomas: An Annotated Reading Compendium
+- **LAN-20** — Dante’s Inferno: A Journey Through the Nine Circles
+- **LAN-21** — John Milton’s Paradise Lost
+- **LAN-22** — John Bunyan’s The Pilgrim’s Progress
+- **LAN-23** — Edgar Allan Poe: Sound, Suspense & the Uncertain Narrator
+- **LAN-24** — Horror in Literature
+- **LAN-25** — L. Frank Baum’s The Wonderful Wizard of Oz
+- **LAN-26** — Tolkien and the Art of Worldbuilding
+- **LAN-27** — Natsume Sōseki: The Modern Heart, Language & Solitude
+- **LAN-28** — Jules Verne: The Architecture of Wonder, Prophecy & Modern Science
+- **LAN-29** — Mark Twain: The Vernacular Voice, Moral Conscience & the River
+- **LAN-30** — Learning Egyptian Hieroglyphs
+- **LAN-31** — Learning Cuneiform
+- **LAN-32** — From Ox Head to A: How Writing Evolved
 
 ## History, Economics & Social Systems (SYS)
 
@@ -883,6 +886,7 @@ Theme: **Arts, Communication & Society** · Accent: `#8a3f55` · Secondary: `#a3
 
 These pages remain attached to their parent lesson or module and do not become duplicate canonical lessons.
 
+- `lessons/computer-science/office/converter.html` — interactive-extension; parent-appendix; parent: `lessons/computer-science/office/office-os.html`
 - `lessons/computer-science/foundations/data-studio.html` — redirect; parent-appendix; parent: `lessons/computer-science/office/data-studio.html`
 - `lessons/leonardo-da-vinci.html` — interactive-extension; parent-appendix; parent: `lessons/humanities/pioneers/leonardo-da-vinci.html`
 - `lessons/chemistry/index.html` — module-navigation; module-appendix; parent: `lessons/chemistry/feynman-atoms.html`

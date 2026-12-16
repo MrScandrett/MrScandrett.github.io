@@ -119,10 +119,35 @@ test('geometry labs, both proof paths, six-face net and answer check',()=>{
       assert.match(get("[role=status]").textContent,/90°|180°/);
       get(".geo-reasons button").click();
     }
+    choose("triangle");
+    const guesses=document.querySelectorAll(".geo-reasons button");
+    guesses[0].click();
+    assert.equal(document.querySelectorAll("polygon").length,0);
+    guesses[2].click();
+    assert.equal(document.querySelectorAll("polygon").length,2);
+    for(const [base,right,expected] of [[7,4,1],[1,4,1],[8,4,0],[1,6,0]]) {
+      change("#geo-base",base);
+      change("#geo-right",right);
+      guesses[expected].click();
+      assert.match(get("[role=status]").textContent,/Correct/);
+      assert.equal(document.querySelectorAll("polygon").length,0);
+    }
     choose("motion");
     change(".geo-controls select","scale");
     change("#geo-factor",2);
     assert.match(get(".geo-read").textContent,/4.5 → 18/);
+    get("input[type=checkbox]").click();
+    assert.equal(document.querySelectorAll("polygon").length,1);
+    const [px,py]=document.querySelectorAll("form input");
+    px.value="4";py.value="5";
+    get("form button").click();
+    assert.match(get("[role=status]").textContent,/Recheck y/);
+    py.value="6";
+    get("form button").click();
+    assert.equal(document.querySelectorAll("polygon").length,2);
+    change("#geo-x",3);
+    assert.equal(document.querySelectorAll("polygon").length,1);
+    assert.equal(px.value,"");
     choose("box");
     assert.equal(document.querySelectorAll("polygon").length,3);
     get("input[type=checkbox]").click();

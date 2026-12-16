@@ -132,8 +132,18 @@
           activity.href = url.href;
           row.append(document.createTextNode(" · "), activity);
         }
+        const algebra = {
+          "linear-equations-slope.html": {balance:"Variables on both sides",distribute:"Distribute and solve"},
+          "algebra-tiles-factoring.html": {sum:"Add polynomials",difference:"Subtract polynomials",product:"Multiply binomials",factor:"Factor and solve"},
+          "completing-the-square.html": {roots:"Quadratic formula",discriminant:"Classify roots",transform:"Transform a parabola"}
+        }[step.page.split("/").pop()];
+        for (const [id,title] of Object.entries(algebra || {})) {
+          const activity = node("a", "", title);
+          activity.href = link.href + "?workshop=1&activity=" + id;
+          row.append(document.createTextNode(" · "), activity);
+        }
         if (step.page.endsWith("/smart-blackboard.html")) {
-          for (const [id,title] of Object.entries({construct:"Construction",motion:"Transformations",proof:"Proofs",box:"Surface area & volume"})) {
+          for (const [id,title] of Object.entries({construct:"Construction",triangle:"Triangle inequality",motion:"Transformations",proof:"Proofs",box:"Surface area & volume"})) {
             const lab = node("a", "", title);
             lab.href = link.href + "?lab=" + id;
             row.append(document.createTextNode(" · "), lab);
@@ -349,7 +359,16 @@
       return response.json();
     })
     .then((data) => {
-      if (map) return renderMap(data);
+      function loadApplications() {
+        const applications = node("script");
+        applications.src = pageUrl("assets/js/math-in-action.js");
+        document.head.append(applications);
+      }
+      if (map) {
+        renderMap(data);
+        loadApplications();
+        return;
+      }
       const baseGuide = data.guides && data.guides[lessonPath];
       const steps = data.steps || [];
       if (!baseGuide || !steps.length) return;
@@ -363,6 +382,7 @@
       const practice = node("div", "math-practice");
       practice.hidden = true;
       main.append(practice);
+      loadApplications();
       function showPractice() {
         practice.hidden = atHub() || !window.MathPractice;
         if (practice.hidden) {
