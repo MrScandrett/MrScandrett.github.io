@@ -59,6 +59,17 @@ const checks = {
     await page.keyboard.up("KeyD");
     ensure(before !== await page.locator("#clock").textContent(), "match clock did not start");
   },
+  "underfoot": async (page) => {
+    await page.getByRole("button", { name: "Found your colony" }).click();
+    const before = await canvasHash(page);
+    const clock = await page.locator("#clockText").textContent();
+    await page.waitForTimeout(1500);
+    ensure(before !== await canvasHash(page), "colony canvas did not animate");
+    ensure(clock !== await page.locator("#clockText").textContent(), "game clock did not advance");
+    await page.getByRole("tab", { name: "Nest" }).click();
+    await page.getByRole("button", { name: /Nursery/ }).click();
+    ensure(await page.locator("#view").evaluate((node) => node.width > 0 && node.height > 0), "nest view canvas was not sized");
+  },
   "physics-doodle-lab": async (page) => {
     const box = await page.locator("canvas").boundingBox();
     await page.mouse.click(box.x + box.width / 2, box.y + box.height / 3);

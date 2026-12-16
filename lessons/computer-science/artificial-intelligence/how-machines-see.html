@@ -1,90 +1,372 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>How Machines See · Convolutional Neural Networks</title>
-<meta name="description" content="Explore computer vision by editing filters in a trained convolutional neural network and tracing pixels to predictions.">
-<link rel="stylesheet" href="../../../assets/css/classroom-home.css">
-<link rel="stylesheet" href="../../../assets/css/creation-app.css">
-<link rel="stylesheet" href="../../../assets/css/lessons/algorithms-ai-module.css">
-<style>
-main{max-width:1180px;margin:auto;padding:12px}
-#bench{background:#091623;color:#ebf6ff;border-radius:18px;padding:18px;font:15px/1.4 system-ui}
-#bench h1{font-size:clamp(22px,3vw,32px);margin:0;color:white;letter-spacing:-.04em}
-#bench h2,#bench label,#bench p{color:inherit;margin:6px 0;font-size:inherit}
-.row,.tools,#steps{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.row{justify-content:space-between}
-#bench :is(button,select,input){background:#172e42;color:white;border:1px solid #416078;border-radius:7px;font:inherit;padding:6px;cursor:pointer;min-height:36px}
-#bench button:hover,#bench [aria-pressed=true]{border-color:#66ead6;color:#78ffdf;background:#103c40}
-#steps{margin:12px 0}
-#steps button{flex:1;white-space:nowrap}
-.deck{display:grid;grid-template-columns:1fr 1fr 1.55fr 1.15fr;gap:20px}
-.deck>div{min-width:0}
-#bench h2,#bench small{font-size:13px;color:#a6cadd;letter-spacing:.035em}
-#bench [hidden]{display:none}#bench canvas{width:100%;image-rendering:pixelated;display:block;aspect-ratio:1}
-#source{touch-action:none;cursor:crosshair}
-#bench :focus-visible{outline:3px solid #ffc979;outline-offset:2px}
-#kernel,#maps{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
-#kernel input{width:100%;min-width:0;box-sizing:border-box;padding:4px;font-size:13px;text-align:center;appearance:textfield}
-#maps{grid-template-columns:repeat(4,1fr)}
-#maps button{padding:3px;position:relative}
-#maps span{position:absolute;top:2px;left:2px;background:#041222da;color:white;font-size:12px;padding:0 3px}
-#bench progress{display:block;width:100%;accent-color:#4ce5bf;height:14px;margin-bottom:8px}
-#guide{border-top:1px solid #355167;padding-top:10px;margin-top:14px;display:flex;align-items:center;gap:12px}
-#guide p{flex:1}
-article{max-width:800px;margin:32px auto;line-height:1.65}
-#notice{color:#ffda96}
-@media(max-width:900px){.deck{grid-template-columns:1fr 1fr}#bench :is(button,select,input){min-height:44px}}
-@media(max-width:550px){.deck{grid-template-columns:1fr}#bench{padding:12px}#source{max-width:260px;margin:auto}#steps button{flex-basis:40%}#guide{flex-wrap:wrap}#guide p{flex-basis:100%}}
-</style>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>How Machines See · Convolutional Neural Networks · Mr. Scandrett's ClassroomOS</title>
+  <link rel="icon" type="image/svg+xml" href="../../../assets/images/favicon.svg" />
+  <meta name="description" content="Explore computer vision by inspecting, editing, and ablating filters in a trained 2-layer convolutional neural network, drawing your own shapes, and tracing pixels to softmax predictions." />
+  <link rel="stylesheet" href="../../../assets/css/classroom-home.css" />
+  <link rel="stylesheet" href="../../../assets/css/lesson-print.css" />
+  <link rel="stylesheet" href="../../../assets/css/creation-app.css" />
+  <link rel="stylesheet" href="../../../assets/css/lessons/algorithms-ai-module.css" />
+  <link rel="stylesheet" href="../../../assets/css/lessons/how-machines-see.css" />
 </head>
 <body>
-<header class="site-header"><div class="nav-wrap"><a class="brand" href="../../../index.html">Mr. Scandrett's ClassroomOS</a><nav class="site-nav"><ul><li><a href="../../../steam-lessons.html">Lessons</a></li><li><a href="perceptron-lab.html">Perceptron Lab</a></li></ul></nav></div></header>
-<main id="main-content">
-<section id="vision" class="creation-app" data-creation-app data-creation-fit aria-label="Computer vision lab">
-<div id="bench" data-creation-primary>
-<div class="row"><h1>How Machines See</h1>
-<div class="tools">
-<select id="sample" aria-label="Input image"><option>Circle</option><option>Square</option><option>Triangle</option><option>Stripes</option><option disabled>My photo</option></select>
-<button id="upload">Open photo</button><input type="file" accept="image/*" id="file" hidden aria-label="Open photo">
-<button id="camera">Camera</button><button id="reset">Reset filters</button>
-</div></div>
-<div id="notice" role="status"></div>
-<div id="steps" aria-label="Network stages"></div>
-<div class="deck">
-<div><h2>Input · 24 × 24</h2>
-<canvas width="240" height="240" id="source" tabindex="0" aria-label="Move the filter with arrow keys or drag"></canvas>
-<p id="rgb"></p><small>Drag or use arrow keys.</small></div>
-<div><h2 id="filter"></h2><div id="kernel"></div>
-<label><input type="checkbox" id="enabled" checked> Filter on</label>
-<div id="math"></div></div>
-<div><h2 id="layer"></h2><div id="maps"></div><p id="legend"></p></div>
-<div><h2>Prediction · softmax</h2><div id="scores"></div>
-<small>Trained on three bright shapes against dark backgrounds. Every photo gets a guess.</small></div>
-</div>
-<div id="guide"><p id="hint"></p><button id="back">Back</button><button id="next">Next →</button></div>
-</div></section>
-<article>
-<h2>Can you fool the network?</h2>
-<p>Choose a triangle. Predict which maps will light up along its sloping sides. Select a map, move the white box across an edge and compare the response with the flat center. Switch the filter off. Which score changes most?</p>
-<h3>From one neuron to a whole picture</h3>
-<p>In <a href="perceptron-lab.html">Perceptron Lab</a>, one neuron combined several inputs into a score. Here the same nine weights visit every 3 × 3 patch. A detector that responds to an edge on the left can also find it on the right. This reuse is called <strong>weight sharing</strong>.</p>
-<p>The lab averages red, green and blue and divides by 255 to get one brightness value per pixel. Multiply each of the nine brightness values by its matching weight and add the products. A negative result means the weighted sum fell below zero. ReLU replaces it with zero.</p>
-<h3>What disappears?</h3>
-<p>Max pooling keeps the strongest response in each 2 × 2 block. Compare the maps before and after pooling. Can you tell which of the four positions won from the pooled map alone?</p>
-<p>Eight 11 × 11 maps feed twelve new filters. Each looks at a 3 × 3 region across all eight maps. The resulting 9 × 9 maps shrink to 4 × 4 after ReLU and pooling, with the unmatched last row and column dropped. That leaves 192 numbers. Three weighted sums turn them into class scores. Softmax exponentiates each score and divides by the sum of all three exponentials.</p>
-<h3>Test the limits</h3>
-<p>The network learned from 20,000 generated examples with varying size, position and brightness. Editing a weight changes the calculation immediately. Training would adjust many weights using errors on labeled examples.</p>
-<p>Choose Stripes or photograph a classroom object. Images are center-cropped and processed on this device. Why can the model give a high percentage when none of the labels fit? Design a fourth training category and describe which examples it needs.</p>
-</article>
-</main>
-<script src="../../../assets/js/creation-app.js"></script>
-<script src="../../../assets/js/theme-registry.js"></script>
-<script src="../../../assets/js/nav-mobile.js"></script>
-<script src="../../../assets/js/photo-lightbox.js"></script>
-<script src="../../../assets/js/lessons/algorithms-ai-module.js"></script>
-<script type="module" src="../../../assets/js/lessons/how-machines-see.mjs"></script>
+  <a class="skip-link" href="#main-content">Skip to content</a>
 
-<script src="../../../assets/js/lesson-print-button.js"></script>
-</body></html>
+  <header class="site-header">
+    <div class="nav-wrap">
+      <a class="brand" href="../../../index.html">Mr. Scandrett's ClassroomOS</a>
+      <nav class="site-nav" aria-label="Primary">
+        <ul>
+          <li><a href="../../../index.html">Home</a></li>
+          <li><a href="../../../steam-lessons.html" aria-current="page">Lessons</a></li>
+          <li><a href="../../../paths.html">Paths</a></li>
+          <li><a href="../../../showcase.html">Showcase</a></li>
+          <li><a href="../../../applications.html">Apps</a></li>
+          <li><a href="../../../library.html">Library</a></li>
+          <li><a href="../../../about.html">About</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content" class="hms-main">
+    <section id="vision" class="creation-app" data-creation-app data-creation-fit aria-label="Computer vision optical bench">
+      <div id="bench" data-creation-primary>
+        <div class="hms-head">
+          <div class="hms-title-wrap">
+            <h1>How Machines See</h1>
+            <span class="hms-badge">Live 2-Layer CNN</span>
+          </div>
+          <div class="hms-tools">
+            <select id="sample" aria-label="Input image">
+              <option value="0">Circle</option>
+              <option value="1">Square</option>
+              <option value="2">Triangle</option>
+              <option value="3">Stripes</option>
+              <option value="4">Star</option>
+              <option value="5">Ring</option>
+              <option value="6" disabled>My drawing</option>
+              <option value="7" disabled>My photo</option>
+            </select>
+            <button type="button" id="upload">Open photo</button>
+            <input type="file" accept="image/*" id="file" hidden aria-label="Open photo" />
+            <button type="button" id="camera">Camera</button>
+            <button type="button" id="reset">Reset filters</button>
+          </div>
+        </div>
+
+        <div id="notice" role="status" aria-live="polite"></div>
+        <div id="steps" role="group" aria-label="Network stages"></div>
+
+        <div class="hms-deck">
+          <div class="hms-col">
+            <div class="hms-col-head">
+              <h2>Input · 24 × 24</h2>
+              <span class="hms-pill-stat" id="input-dim">576 px</span>
+            </div>
+            <div class="hms-seg" role="group" aria-label="Input canvas mode">
+              <button type="button" id="mode-inspect" data-mode="inspect" aria-pressed="true">Inspect</button>
+              <button type="button" id="mode-draw" data-mode="draw" aria-pressed="false">Draw</button>
+              <button type="button" id="mode-erase" data-mode="erase" aria-pressed="false">Erase</button>
+            </div>
+            <div class="hms-canvas-wrap">
+              <canvas width="240" height="240" id="source" tabindex="0" aria-label="24 by 24 input image. Drag to move the 3 by 3 filter patch or draw pixels, or use arrow keys."></canvas>
+            </div>
+            <div class="hms-fx-row" role="group" aria-label="Image actions">
+              <button type="button" id="fx-scan" aria-pressed="false" title="Sweep the 3 by 3 filter across the image">Scan</button>
+              <button type="button" id="fx-invert" title="Flip bright and dark pixels">Invert</button>
+              <button type="button" id="fx-shift" title="Shift shape right and down">Shift</button>
+              <button type="button" id="fx-noise" title="Add sensor noise">Noise</button>
+              <button type="button" id="fx-clear" title="Clear canvas to dark and draw">Clear</button>
+            </div>
+            <p id="rgb">RGB 7 · 18 · 33 → 0.08</p>
+          </div>
+
+          <div class="hms-col">
+            <div class="hms-col-head">
+              <h2 id="filter">Layer 1 · Filter 1</h2>
+              <span class="hms-pill-stat" id="filter-role">Diagonal ↘</span>
+            </div>
+            <div id="l1-panel">
+              <div id="kernel" role="group" aria-label="3 by 3 filter weights"></div>
+              <div class="hms-filter-bar">
+                <select id="preset" aria-label="Filter preset">
+                  <option value="learned">Preset: Learned</option>
+                  <option value="vedge">Vertical edge</option>
+                  <option value="hedge">Horizontal edge</option>
+                  <option value="diag">Diagonal edge</option>
+                  <option value="sharpen">Sharpen</option>
+                  <option value="blur">Box blur</option>
+                  <option value="zero">All zeros</option>
+                </select>
+                <label class="hms-toggle"><input type="checkbox" id="enabled" checked /> Filter on</label>
+              </div>
+              <div id="products" aria-label="Nine live pixel times weight products"></div>
+              <p id="math" class="hms-math-box">Sum 0.000 → ReLU 0.000</p>
+            </div>
+            <div id="l2-panel" hidden>
+              <label class="hms-toggle"><input type="checkbox" id="enabled2" checked /> Deep map on</label>
+              <div id="deep-contrib" aria-label="Selected deep map contribution per class"></div>
+              <div id="softmax-math" class="hms-math-box" aria-label="Softmax calculation"></div>
+            </div>
+          </div>
+
+          <div class="hms-col">
+            <div class="hms-col-head">
+              <h2 id="layer">Layer 1 · 8 maps · 22 × 22</h2>
+              <span class="hms-pill-stat" id="feat-count">3,872 values</span>
+            </div>
+            <div id="maps"></div>
+            <div class="hms-legend-bar">
+              <span class="hms-swatch" id="swatch" aria-hidden="true"></span>
+              <p id="legend">Coral − · Mint + · Dark 0</p>
+            </div>
+          </div>
+
+          <div class="hms-col">
+            <div class="hms-col-head">
+              <h2>Prediction · Softmax</h2>
+              <span id="winner">Circle</span>
+            </div>
+            <div id="scores" aria-live="polite"></div>
+            <div id="ood-note" class="hms-ood-box">
+              Trained on 20,000 bright shapes on dark backgrounds. Every image still receives a guess summing to 100%.
+            </div>
+          </div>
+        </div>
+
+        <div id="guide">
+          <p id="hint">Inspect the center pixel of the white box. The model averages red, green, and blue into one brightness value.</p>
+          <button type="button" id="back" disabled>← Back</button>
+          <button type="button" id="next">Next →</button>
+        </div>
+      </div>
+    </section>
+
+    <article class="hms-lesson">
+      <section class="hms-section" id="missions">
+        <h2>Lab Missions: Test How the Network Sees</h2>
+        <p class="hms-lede">Every number inside this lab comes from a real 2-layer convolutional neural network trained on 20,000 synthetic shapes. Run these four experiments to discover what the network actually detects—and where it fails.</p>
+        <div class="hms-missions">
+          <article class="hms-mission-card">
+            <div class="hms-mission-top">
+              <div>
+                <span class="hms-mission-num">Mission 1</span>
+                <h3>Hunt the Edge Detectors</h3>
+              </div>
+              <label class="hms-mission-check"><input type="checkbox" data-mission-done="m1" /> Done</label>
+            </div>
+            <p>Load <strong>Triangle</strong> in Stage 2. Click Maps 1–8 and drag the white 3 × 3 box across the sloping sides and flat center. Notice why flat interiors stay dark while edges light up in mint or coral.</p>
+            <button type="button" class="hms-mission-btn" data-mission="m1">Load in lab ↑</button>
+          </article>
+
+          <article class="hms-mission-card">
+            <div class="hms-mission-top">
+              <div>
+                <span class="hms-mission-num">Mission 2</span>
+                <h3>Disable a Filter (Ablation)</h3>
+              </div>
+              <label class="hms-mission-check"><input type="checkbox" data-mission-done="m2" /> Done</label>
+            </div>
+            <p>Load <strong>Square</strong> in Stage 3 with Filter 5 selected. Uncheck <strong>Filter on</strong> and watch the prediction delta on the right. Which classes gain or lose confidence when one edge detector disappears?</p>
+            <button type="button" class="hms-mission-btn" data-mission="m2">Load in lab ↑</button>
+          </article>
+
+          <article class="hms-mission-card">
+            <div class="hms-mission-top">
+              <div>
+                <span class="hms-mission-num">Mission 3</span>
+                <h3>Shift vs. Invert</h3>
+              </div>
+              <label class="hms-mission-check"><input type="checkbox" data-mission-done="m3" /> Done</label>
+            </div>
+            <p>Start with <strong>Circle</strong>, then click <strong>Shift</strong> in the lab: the prediction barely flinches because convolution shares weights across space. Now click <strong>Invert</strong> (dark shape on bright background)—why does confidence collapse?</p>
+            <button type="button" class="hms-mission-btn" data-mission="m3">Load in lab ↑</button>
+          </article>
+
+          <article class="hms-mission-card">
+            <div class="hms-mission-top">
+              <div>
+                <span class="hms-mission-num">Mission 4</span>
+                <h3>Fool Softmax</h3>
+              </div>
+              <label class="hms-mission-check"><input type="checkbox" data-mission-done="m4" /> Done</label>
+            </div>
+            <p>Load <strong>Star</strong> (or switch to <strong>Draw</strong> and sketch a smiley face or your initials). The model has never seen a star, yet Softmax forces three numbers to sum to 100%. Why is high confidence not proof of correctness?</p>
+            <button type="button" class="hms-mission-btn" data-mission="m4">Load in lab ↑</button>
+          </article>
+        </div>
+      </section>
+
+      <section class="hms-section" id="architecture">
+        <h2>From One Neuron to a Whole Picture</h2>
+        <p>In <a href="perceptron-lab.html">Perceptron Lab</a>, a single neuron multiplied a few inputs by weights and added them up. If you connected a separate weight to every pixel of a 24 × 24 photo (576 numbers), moving a circle two pixels to the right would feed into completely different weights—the neuron would have to re-learn circles at every coordinate.</p>
+        <p>A <strong>convolutional neural network (CNN)</strong> solves this with <strong>weight sharing</strong>. Instead of 576 separate weights per neuron, Layer 1 learns eight tiny 3 × 3 filters (just 9 weights each) and slides each filter across every patch of the image. An edge detector learned in the top-left automatically works in the bottom-right too.</p>
+
+        <figure class="hms-figure" data-zoomable data-lightbox-group="how-machines-see">
+          <img src="../../../assets/images/lessons/how-machines-see/cnn-pipeline.svg" alt="Architecture diagram of the 2-layer convolutional neural network from 24 by 24 input through Conv1, Max Pool 1, Conv2, Max Pool 2, and Dense Softmax output." width="960" height="360" />
+          <figcaption><strong>End-to-end CNN pipeline:</strong> As data moves right, spatial dimensions shrink (24 → 22 → 11 → 9 → 4) while channel depth grows (1 → 8 → 12). Each Layer 2 neuron inspects a 3 × 3 patch across all 8 pooled edge maps at once, combining simple edges into corners, curves, and whole-shape evidence.</figcaption>
+        </figure>
+      </section>
+
+      <section class="hms-section" id="mechanics">
+        <h2>Inside Convolution, ReLU &amp; Max Pooling</h2>
+        <p>Each stage in the Optical Bench above runs one mathematical step on the numbers inside the image. Click the diagram below to enlarge it, or step through Stages 1–5 in the lab to watch the same math update live on your chosen patch.</p>
+
+        <figure class="hms-figure" data-zoomable data-lightbox-group="how-machines-see">
+          <img src="../../../assets/images/lessons/how-machines-see/convolution-math.svg" alt="Worked example of 3 by 3 convolution over a vertical edge producing +2.55, ReLU clipping negative sums to zero, and 2 by 2 max pooling keeping 1.90." width="960" height="360" />
+          <figcaption><strong>One convolution step in numbers:</strong> Multiply each pixel brightness by its matching filter weight, add all nine products, clip negatives with ReLU, then take the maximum of each 2 × 2 block.</figcaption>
+        </figure>
+
+        <div class="hms-cards">
+          <article class="hms-card">
+            <h3>1. Pixels to Brightness</h3>
+            <p>Each pixel stores red, green, and blue values from 0 to 255. This model averages all three and divides by 255, turning color into a single brightness number between <code>0.00</code> (black) and <code>1.00</code> (white).</p>
+            <div class="hms-formula">b = (R + G + B) / (3 × 255)</div>
+          </article>
+
+          <article class="hms-card">
+            <h3>2. Weight Sharing &amp; Edge Filters</h3>
+            <p>A 3 × 3 filter multiplies nine neighboring brightness values by nine weights and sums the products. Opposite signs on opposite sides (like <code>−1</code> on the left and <code>+1</code> on the right) cancel to <code>0</code> on flat areas and spike along edges.</p>
+            <div class="hms-formula">z = Σ<sub>v=0..2</sub> Σ<sub>u=0..2</sub> pixel[y+v, x+u] · w[v, u]</div>
+          </article>
+
+          <article class="hms-card">
+            <h3>3. ReLU (Keep Positive Matches)</h3>
+            <p><strong>Rectified Linear Unit (ReLU)</strong> keeps positive responses unchanged and turns every negative weighted sum into <code>0</code>. Without a non-linear step like ReLU, stacking two linear layers would collapse into a single flat filter.</p>
+            <div class="hms-formula">ReLU(z) = max(0, z)</div>
+          </article>
+
+          <article class="hms-card">
+            <h3>4. Max Pooling (Keep What, Drop Exact Where)</h3>
+            <p><strong>2 × 2 max pooling</strong> shrinks a 22 × 22 map to 11 × 11 by keeping only the largest value in each 2 × 2 block. The network becomes less sensitive to tiny pixel shifts, but exact sub-block coordinates are discarded forever.</p>
+            <div class="hms-formula">pool[j, i] = max(2 × 2 block)</div>
+          </article>
+        </div>
+      </section>
+
+      <section class="hms-section" id="limits">
+        <h2>Why AI Can Be Confidently Wrong</h2>
+        <p>Layer 2 produces twelve 4 × 4 maps—<strong>192 numbers</strong> in total. Three weighted sums turn those 192 numbers into raw scores (logits) for Circle, Square, and Triangle. Finally, <strong>Softmax</strong> exponentiates each score and divides by their total so the three outputs are positive and add up to 100%.</p>
+        <p>Notice the catch: Softmax has no <em>"I don't know"</em> output. Because the model only ever learned from 20,000 bright shapes on dark backgrounds, it treats any out-of-distribution input—<strong>Stripes</strong>, <strong>Star</strong>, an inverted shape, or a photo from your webcam—by forcing it into the closest of its three known buckets.</p>
+
+        <div class="hms-callout">
+          <h3>Classroom Challenge: Design a Fourth Category</h3>
+          <p>Suppose you wanted this network to recognize a 4th class—like <strong>Star</strong> or <strong>Donut/Ring</strong>—or to stop failing when shapes are dark-on-light (<strong>Invert</strong>). What changes would your training dataset need? Remember: a model only learns invariance to shifts, sizes, or inverted contrast if examples of those variations appear during training.</p>
+        </div>
+      </section>
+
+      <section class="hms-section" id="check">
+        <h2>Quick Concept Check</h2>
+        <p>Test your understanding before moving to the next lesson in the AI pathway.</p>
+        <div class="hms-quiz-list">
+          <div class="hms-quiz-item" data-quiz="q1">
+            <p class="hms-quiz-q">1. Why does a CNN reuse the same 3 × 3 filter across every patch instead of learning separate weights for every pixel?</p>
+            <div class="hms-quiz-opts">
+              <button type="button" data-correct="false" data-explain="Filters actually shrink the parameter count dramatically—the same 9 weights visit all 484 patches.">To give every pixel its own custom edge rule</button>
+              <button type="button" data-correct="true" data-explain="Correct! Weight sharing lets an edge detector learned in one spot find the same edge anywhere in the image.">So one learned detector can recognize a pattern anywhere in the image</button>
+              <button type="button" data-correct="false" data-explain="ReLU clips negative numbers; weight sharing is about sliding the same kernel everywhere.">To force negative pixel values to zero</button>
+              <button type="button" data-correct="false" data-explain="Softmax converts final logits into percentages at the very end.">To make probabilities sum to 100%</button>
+            </div>
+            <p class="hms-quiz-feedback" aria-live="polite"></p>
+          </div>
+
+          <div class="hms-quiz-item" data-quiz="q2">
+            <p class="hms-quiz-q">2. In Stage 4 (ReLU), what happens to a patch whose convolution weighted sum is −1.45?</p>
+            <div class="hms-quiz-opts">
+              <button type="button" data-correct="false" data-explain="ReLU does not take absolute value—negatives do not flip positive.">It flips to +1.45</button>
+              <button type="button" data-correct="true" data-explain="Correct! ReLU(z) = max(0, z), so any negative response becomes 0.">It is replaced with 0</button>
+              <button type="button" data-correct="false" data-explain="Max pooling compares a 2×2 block of values; ReLU acts on each value individually.">It is replaced by the neighbor average</button>
+              <button type="button" data-correct="false" data-explain="Negative values are clipped to zero rather than kept as negative.">It stays −1.45 until Layer 2</button>
+            </div>
+            <p class="hms-quiz-feedback" aria-live="polite"></p>
+          </div>
+
+          <div class="hms-quiz-item" data-quiz="q3">
+            <p class="hms-quiz-q">3. What information disappears during 2 × 2 max pooling?</p>
+            <div class="hms-quiz-opts">
+              <button type="button" data-correct="false" data-explain="The winning strength itself is preserved—that is the single number kept.">The strength of the strongest feature match</button>
+              <button type="button" data-correct="false" data-explain="Pooling operates separately on each of the 8 maps, keeping all 8 channels.">The number of filters in Layer 1</button>
+              <button type="button" data-correct="true" data-explain="Correct! Keeping only the maximum of 4 cells drops which exact corner inside that 2 × 2 block won.">Which of the 4 exact positions inside the 2 × 2 block produced the maximum</button>
+              <button type="button" data-correct="false" data-explain="Input grayscale conversion happens before Layer 1 convolution.">Color channel differences</button>
+            </div>
+            <p class="hms-quiz-feedback" aria-live="polite"></p>
+          </div>
+
+          <div class="hms-quiz-item" data-quiz="q4">
+            <p class="hms-quiz-q">4. Why can the network report 95%+ confidence on a Star or Stripes image it was never trained on?</p>
+            <div class="hms-quiz-opts">
+              <button type="button" data-correct="true" data-explain="Correct! Closed-world Softmax divides exponentials across only the three trained classes, so one always wins.">Softmax must divide 100% among only its three known classes with no "unknown" option</button>
+              <button type="button" data-correct="false" data-explain="The browser runs fixed pre-trained weights—it does not retrain on your input.">The network secretly retrains itself when you click Star</button>
+              <button type="button" data-correct="false" data-explain="Star has five points and Stripes has parallel bars—neither matches the three training shapes.">Stars and stripes were actually included in the 20,000 training images</button>
+              <button type="button" data-correct="false" data-explain="Max pooling shrinks map size; it doesn't add new output classes.">Max pooling creates extra confidence when features are disabled</button>
+            </div>
+            <p class="hms-quiz-feedback" aria-live="polite"></p>
+          </div>
+        </div>
+      </section>
+
+      <section class="hms-section" id="glossary">
+        <h2>Key Vocabulary</h2>
+        <dl class="hms-glossary">
+          <div class="hms-glossary-entry">
+            <dt>Kernel (Filter)</dt>
+            <dd>A small grid of learned weights (here 3 × 3) slid across an image or map to detect a local pattern like an edge or corner.</dd>
+          </div>
+          <div class="hms-glossary-entry">
+            <dt>Convolution</dt>
+            <dd>Sliding a kernel across every patch, multiplying matching numbers, and summing them to build a feature map.</dd>
+          </div>
+          <div class="hms-glossary-entry">
+            <dt>Weight Sharing</dt>
+            <dd>Using the exact same kernel weights at every spatial position so a pattern detector works anywhere in the image.</dd>
+          </div>
+          <div class="hms-glossary-entry">
+            <dt>Feature Map</dt>
+            <dd>The 2D output grid showing how strongly one filter matched at every location across the input.</dd>
+          </div>
+          <div class="hms-glossary-entry">
+            <dt>ReLU (Rectified Linear Unit)</dt>
+            <dd>An activation function, max(0, z), that keeps positive matches and sets negative sums to zero.</dd>
+          </div>
+          <div class="hms-glossary-entry">
+            <dt>Max Pooling</dt>
+            <dd>Downsampling each 2 × 2 block to its single highest value, trading exact position for compactness and shift tolerance.</dd>
+          </div>
+          <div class="hms-glossary-entry">
+            <dt>Receptive Field</dt>
+            <dd>The patch of original input pixels that can affect a single neuron in a given layer (3 × 3 in Layer 1, wider in Layer 2).</dd>
+          </div>
+          <div class="hms-glossary-entry">
+            <dt>Ablation</dt>
+            <dd>Turning off individual filters or parts of a trained model to measure how much each piece contributes to the prediction.</dd>
+          </div>
+          <div class="hms-glossary-entry">
+            <dt>Logit</dt>
+            <dd>A raw, unnormalized class score produced by the final dense layer before Softmax turns scores into percentages.</dd>
+          </div>
+          <div class="hms-glossary-entry">
+            <dt>Softmax</dt>
+            <dd>Exponentiates each class logit and divides by the total so all class probabilities are positive and sum to 100%.</dd>
+          </div>
+          <div class="hms-glossary-entry">
+            <dt>Out-of-Distribution (OOD)</dt>
+            <dd>An input different from the training data (like Stars, Stripes, or inverted contrast) where a closed-world classifier can still look overly confident.</dd>
+          </div>
+        </dl>
+      </section>
+    </article>
+  </main>
+
+  <script src="../../../assets/js/creation-app.js"></script>
+  <script src="../../../assets/js/theme-registry.js"></script>
+  <script src="../../../assets/js/nav-mobile.js"></script>
+  <script src="../../../assets/js/photo-lightbox.js"></script>
+  <script src="../../../assets/js/lessons/algorithms-ai-module.js"></script>
+  <script type="module" src="../../../assets/js/lessons/how-machines-see.mjs"></script>
+  <script src="../../../assets/js/lesson-print-button.js"></script>
+</body>
+</html>

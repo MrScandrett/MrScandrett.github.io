@@ -2,7 +2,7 @@
 
 Status: **draft-for-review**
 
-This metadata-only draft organizes 569 public lessons and classifies 19 supporting pages. It does not alter lesson HTML, simulations, or existing lesson artwork.
+This metadata-only draft organizes 574 public lessons and classifies 19 supporting pages. It does not alter lesson HTML, simulations, or existing lesson artwork.
 
 ## Organizing Principles
 
@@ -15,7 +15,7 @@ This metadata-only draft organizes 569 public lessons and classifies 19 supporti
 
 # Volume I — Mathematical Thinking, Measurement & Astronomy
 
-Theme: **Foundations** · Accent: `#3157a4` · Secondary: `#1597a8` · 72 lessons
+Theme: **Foundations** · Accent: `#3157a4` · Secondary: `#1597a8` · 73 lessons
 
 ## Mathematics & Quantitative Reasoning (MAT)
 
@@ -100,22 +100,23 @@ Theme: **Foundations** · Accent: `#3157a4` · Secondary: `#1597a8` · 72 lesson
 - **COS-14** — Uranus
 - **COS-15** — Neptune
 - **COS-16** — How America Got to the Moon
-- **COS-17** — Mars Rover Landing
-- **COS-18** — The Kuiper Belt
-- **COS-19** — The Heliosphere & Heliopause
-- **COS-20** — Exoplanets
+- **COS-17** — Apollo 13: Power Budgets & Free-Return Orbit
+- **COS-18** — Mars Rover Landing
+- **COS-19** — The Kuiper Belt
+- **COS-20** — The Heliosphere & Heliopause
+- **COS-21** — Exoplanets
 
 ### Cosmology & Humanity's Place in Space
 
-- **COS-21** — Black Holes
-- **COS-22** — Event Horizon Telescope
-- **COS-23** — In the Beginning: Origins of the Universe
-- **COS-24** — Universe Expansion
-- **COS-25** — Cosmic Voids
-- **COS-26** — Nancy Grace Roman Space Telescope
-- **COS-27** — Searching for Extraterrestrial Intelligence
-- **COS-28** — Arecibo Message
-- **COS-29** — Pale Blue Dot — Scale of the Universe
+- **COS-22** — Black Holes
+- **COS-23** — Event Horizon Telescope
+- **COS-24** — In the Beginning: Origins of the Universe
+- **COS-25** — Universe Expansion
+- **COS-26** — Cosmic Voids
+- **COS-27** — Nancy Grace Roman Space Telescope
+- **COS-28** — Searching for Extraterrestrial Intelligence
+- **COS-29** — Arecibo Message
+- **COS-30** — Pale Blue Dot — Scale of the Universe
 
 # Volume II — Physics, Chemistry, Matter & Energy
 
@@ -276,7 +277,7 @@ Theme: **Life & Earth Science** · Accent: `#287a58` · Secondary: `#176b87` · 
 
 # Volume IV — Engineering, Fabrication & Technical Production
 
-Theme: **Engineering & Design** · Accent: `#c75a1b` · Secondary: `#526575` · 131 lessons
+Theme: **Engineering & Design** · Accent: `#c75a1b` · Secondary: `#526575` · 132 lessons
 
 ## Engineering Systems & Electronics (ENG)
 
@@ -423,24 +424,25 @@ Theme: **Engineering & Design** · Accent: `#c75a1b` · Secondary: `#526575` · 
 - **D2D-09** — Perspective City: Draw a Plan, Raise a Skyline
 - **D2D-10** — Poster Design Project
 
-### Studios · Raster Editing & Stick-Figure Animation
+### Studios · Raster Editing, Animation & Comics
 
 - **D2D-11** — Photo Editing Workshop
 - **D2D-12** — Pivot Stick Figure Studio: 2D Rigging & Keyframes
+- **D2D-13** — Comics & Manga Studio
 
 ### Make It Play · 2D Game Developer Pathway
 
-- **D2D-13** — 2D Game Developer Pathway
-- **D2D-14** — Pixel Art & Sprites
-- **D2D-15** — Sprite Sheets & Animation
-- **D2D-16** — Tilesets & Tilemaps
-- **D2D-17** — Game Loop & Rendering
-- **D2D-18** — Movement & Jump Feel
-- **D2D-19** — Collision & Response
-- **D2D-20** — Cameras, Layers & Parallax
-- **D2D-21** — Animation State Machines
-- **D2D-22** — Level Design & Game Feel
-- **D2D-23** — Menus, Saving & Shipping
+- **D2D-14** — 2D Game Developer Pathway
+- **D2D-15** — Pixel Art & Sprites
+- **D2D-16** — Sprite Sheets & Animation
+- **D2D-17** — Tilesets & Tilemaps
+- **D2D-18** — Game Loop & Rendering
+- **D2D-19** — Movement & Jump Feel
+- **D2D-20** — Collision & Response
+- **D2D-21** — Cameras, Layers & Parallax
+- **D2D-22** — Animation State Machines
+- **D2D-23** — Level Design & Game Feel
+- **D2D-24** — Menus, Saving & Shipping
 
 ## 3D Design (D3D)
 
@@ -681,7 +683,7 @@ Theme: **Computing & Digital Creation** · Accent: `#7046b3` · Secondary: `#087
 
 # Volume VI — Visual Design, Communication & Human Systems
 
-Theme: **Arts, Communication & Society** · Accent: `#8a3f55` · Secondary: `#a3782f` · 156 lessons
+Theme: **Arts, Communication & Society** · Accent: `#8a3f55` · Secondary: `#a3782f` · 159 lessons
 
 ## Visual Art & Design (DES)
 
@@ -816,30 +818,33 @@ Theme: **Arts, Communication & Society** · Accent: `#8a3f55` · Secondary: `#a3
 - **SYS-14** — Amelia Earhart: The Equator Flight & Radio Line
 - **SYS-15** — The Panama Canal — Engineering Two Oceans
 - **SYS-16** — Gold Rush: Fortune & Fool’s Gold
+- **SYS-17** — Tutankhamun’s Tomb: Archaeology & Preservation
+- **SYS-18** — Shackleton’s Endurance: Navigation & Survival
+- **SYS-19** — Pompeii & Vesuvius: Eruption Physics & Testimony
 
 ### Institutions, Markets & Shared Resources
 
-- **SYS-17** — The History of Copyright Law
-- **SYS-18** — Game Theory in Real Life
-- **SYS-19** — Tragedy of the Commons
-- **SYS-20** — Stock Exchange Simulator
+- **SYS-20** — The History of Copyright Law
+- **SYS-21** — Game Theory in Real Life
+- **SYS-22** — Tragedy of the Commons
+- **SYS-23** — Stock Exchange Simulator
 
 ### Modern Human Systems
 
-- **SYS-21** — Social Media Algorithms
-- **SYS-22** — The Frankfurt School & the Culture Industry
-- **SYS-23** — The 10-80-10 Productivity Process
-- **SYS-24** — Practice: How to Get Good at Anything
-- **SYS-25** — The Psychology of Polymaths
-- **SYS-26** — The Nobel Prize — Ideas That Changed the World
+- **SYS-24** — Social Media Algorithms
+- **SYS-25** — The Frankfurt School & the Culture Industry
+- **SYS-26** — The 10-80-10 Productivity Process
+- **SYS-27** — Practice: How to Get Good at Anything
+- **SYS-28** — The Psychology of Polymaths
+- **SYS-29** — The Nobel Prize — Ideas That Changed the World
 
 ### 50 States: Land, Water & People
 
-- **SYS-27** — Florida: Land, Water & People
+- **SYS-30** — Florida: Land, Water & People
 
 ### American History
 
-- **SYS-28** — Thanksgiving
+- **SYS-31** — Thanksgiving
 
 ## Bible Story, Theology & Christian Formation (BIB)
 

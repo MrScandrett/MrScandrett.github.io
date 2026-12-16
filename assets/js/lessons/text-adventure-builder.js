@@ -328,10 +328,14 @@ function AdventureEngine(root, cfg, opts) {
     for (var i = 0; i < LOSE.length; i++) if (hit(LOSE[i])) { S.over = 'lose'; S.end = LOSE[i].text || 'The end.'; out.push({ c: 'lose', t: S.end }); return; }
   }
   // every command worth trying from here (the map checker's edges)
-  function options(S) {
+  function options(S, forPlayer) {
     var o = [], vis = visible(S);
     Object.keys(exitsOf(S.room)).forEach(function (d) { o.push('go ' + d); });
-    S.where[S.room].forEach(function (it) { if (!ITEMS[it].fixed) o.push('take ' + norm(ITEMS[it].name)); });
+    S.where[S.room].forEach(function (it) {
+      if (forPlayer && !lit(S, S.room)) return;
+      if (!ITEMS[it].fixed) o.push('take ' + norm(ITEMS[it].name));
+      else if (forPlayer) o.push('examine ' + norm(ITEMS[it].name));
+    });
     function pick(spec) {
       if (spec == null) return '';
       var l = list(spec);
@@ -341,11 +345,13 @@ function AdventureEngine(root, cfg, opts) {
       }
       return null;
     }
-    ACTS.forEach(function (a) {
+    ACTS.forEach(function (a, i) {
+      if (forPlayer && S.done[i]) return;
       if (a.room != null && a.room !== S.room) return;
       var n = pick(a.noun), w = pick(a.with);
       if (n === null || w === null) return;
-      o.push(a._verbs[0] + (n ? ' ' + n : '') + (w ? ' with ' + w : ''));
+      var verb = forPlayer ? list(a.verb)[0] : a._verbs[0];
+      o.push(verb + (n ? ' ' + n : '') + (w ? ' with ' + w : ''));
     });
     return o;
   }

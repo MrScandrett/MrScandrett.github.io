@@ -51,6 +51,56 @@ test('company and decision shortcuts preserve the selected adventure',()=>{
     }
   } finally { w.close(); }
 });
+test('founders rags-to-riches starts in garage/shed/back-room and scales HQ and workers',()=>{
+  for (const [idx, startHq, nextHq, finalHq] of [
+    [0, 'Backyard Brick Shed', 'Mack Ave. Wagon Shop', 'River Rouge Complex'],
+    [1, 'Los Altos Garage', 'Cupertino Strip-Mall Office', 'Infinite Tech Campus'],
+    [2, 'Hollywood Back-Room', 'Hyperion Ave. Studio', 'Lantern Park & Empire']
+  ]) {
+    const w=page('<section><div id="ventures"></div></section>');
+    try {
+      w.HTMLElement.prototype.scrollIntoView=function(){};
+      w.eval(readFileSync('assets/js/founders.js','utf8'));
+      const get=q=>w.document.querySelector(q);
+      const all=q=>[...w.document.querySelectorAll(q)];
+      assert.ok(all('.shelf .v-scene span')[idx].textContent.includes(startHq));
+      all('[data-start]')[idx].click();
+      assert.ok(get('.v-scene span').textContent.includes(startHq));
+      assert.ok(get('.v-scene span').textContent.includes('1/2 team'));
+      get('.v-switch [data-page="4"]').click();
+      assert.equal(get('[data-upgrade-hq]').disabled, true);
+      get('.v-switch [data-page="0"]').click();
+      for (let r=0; r<5; r++) {
+        get('.v-switch [data-page="4"]').click();
+        const up=get('[data-upgrade-hq]');
+        if (up && !up.disabled) up.click();
+        for (const role of [0, 1, 2]) {
+          const hb=get('[data-hire="'+role+'"]');
+          if (hb && !hb.disabled) hb.click();
+        }
+        if (r===1) assert.ok(get('.v-scene span').textContent.includes(nextHq));
+        get('.v-switch [data-page="0"]').click();
+        all('[data-choice]')[r<3?0:1].click();
+        const slider=get('input[type=range]');
+        let bestP=+slider.value, bestNet=-1e9;
+        for (let p=+slider.min; p<=+slider.max; p++) {
+          slider.value=p;
+          slider.dispatchEvent(new w.Event('input',{bubbles:true}));
+          const m=/([+-]?[\d.]+) credits after/.exec(get('#forecast').textContent);
+          const net=m?parseFloat(m[1]):-1e9;
+          if (net>bestNet) { bestNet=net; bestP=p; }
+        }
+        slider.value=bestP;
+        slider.dispatchEvent(new w.Event('input',{bubbles:true}));
+        get('[data-sell]').click();
+        get('[data-next]').click();
+      }
+      const stats=get('.stats').textContent;
+      assert.ok(stats.includes(startHq + ' → ' + finalHq), stats);
+      assert.ok(get('#ventures h2').textContent.includes('empire') || get('#ventures h2').textContent.includes('built to last'));
+    } finally { w.close(); }
+  }
+});
 test('a trail decision updates the journal and releases the deck',()=>{
   const w=page('<div id="game"></div>');
   try {

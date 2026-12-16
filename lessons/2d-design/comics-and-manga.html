@@ -1,0 +1,450 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Comics &amp; Manga Studio · Mr. Scandrett's ClassroomOS</title>
+  <meta name="description" content="Make professional-looking comics and manga: photograph or import your drawings, clean them up like a scan, drop them into custom panels, letter speech balloons and sound effects, then export print-ready pages." />
+  <link rel="icon" type="image/svg+xml" href="../../assets/images/favicon.svg" />
+  <link rel="stylesheet" href="../../assets/css/classroom-home.css" />
+  <link rel="stylesheet" href="../../assets/css/lesson-print.css" />
+  <link rel="stylesheet" href="../../assets/css/creation-app.css" />
+  <link rel="stylesheet" href="../../assets/css/lessons/comics-and-manga.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to content</a>
+
+  <header class="site-header">
+    <div class="nav-wrap">
+      <a class="brand" href="../../index.html">Mr. Scandrett's ClassroomOS</a>
+      <nav class="site-nav" aria-label="Primary">
+        <ul>
+          <li><a href="../../index.html">Home</a></li>
+          <li><a href="../../steam-lessons.html#module-design2d" aria-current="page">Lessons</a></li>
+          <li><a href="../../paths.html">Paths</a></li>
+          <li><a href="../../showcase.html">Showcase</a></li>
+          <li><a href="../../applications.html">Apps</a></li>
+          <li><a href="../../library.html">Library</a></li>
+          <li><a href="../../about.html">About</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content" class="cm-main">
+    <section id="cs-app" class="creation-app cs-app" data-creation-app data-creation-fit data-comic-studio data-memory-ignore data-present="off" aria-label="Comics and Manga Studio">
+      <div class="cs-shell" data-creation-primary>
+        <div class="cs-head">
+          <div class="cs-title-wrap">
+            <h1>Comics &amp; Manga Studio</h1>
+            <label class="cs-sr" for="cs-title">Comic title</label>
+            <input id="cs-title" class="cs-title-input" type="text" maxlength="120" value="My Comic" />
+          </div>
+          <div class="cs-actions" role="group" aria-label="Project">
+            <button type="button" id="cs-new">New</button>
+            <button type="button" id="cs-sample">Sample</button>
+            <button type="button" id="cs-open">Open</button>
+            <input type="file" id="cs-open-file" accept=".json,application/json" hidden aria-label="Open a comic project file" />
+            <button type="button" id="cs-save">Save file</button>
+            <details class="cs-export">
+              <summary>Export</summary>
+              <div role="group" aria-label="Export">
+                <button type="button" id="cs-export-png">This page as PNG</button>
+                <button type="button" id="cs-export-pdf">Whole comic as PDF</button>
+                <button type="button" id="cs-export-strip" hidden>Webtoon episode (long PNG)</button>
+              </div>
+            </details>
+            <button type="button" id="cs-undo" title="Undo (Ctrl+Z)">Undo</button>
+            <button type="button" id="cs-redo" title="Redo (Ctrl+Shift+Z)">Redo</button>
+          </div>
+        </div>
+
+        <div class="cs-body">
+          <aside class="cs-left" aria-label="Pages and layout">
+            <div class="cs-group">
+              <div class="cs-group-head">
+                <h2 id="cs-page-label">Page 1 of 1</h2>
+              </div>
+              <div id="cs-pages" class="cs-pages" role="group" aria-label="Pages"></div>
+              <div class="cs-row cs-row--tight" role="group" aria-label="Page actions">
+                <button type="button" id="cs-page-add" title="Add a page after this one">＋ Page</button>
+                <button type="button" id="cs-page-dup" title="Duplicate this page">Copy</button>
+                <button type="button" id="cs-page-up" title="Move page earlier" aria-label="Move page earlier">↑</button>
+                <button type="button" id="cs-page-down" title="Move page later" aria-label="Move page later">↓</button>
+                <button type="button" id="cs-page-del" title="Delete this page">Delete</button>
+              </div>
+            </div>
+            <div class="cs-group">
+              <h2>Format</h2>
+              <label class="cs-sr" for="cs-format">Page format</label>
+              <select id="cs-format">
+                <option value="us">US comic book</option>
+                <option value="manga">Manga tankōbon (B6)</option>
+                <option value="letter">Letter page (school printer)</option>
+                <option value="strip">Newspaper strip</option>
+                <option value="webtoon">Webtoon (vertical scroll)</option>
+                <option value="square">Square post</option>
+              </select>
+              <p id="cs-format-note" class="cs-note-small"></p>
+              <label class="cs-field">Reading order
+                <select id="cs-dir">
+                  <option value="ltr">Left → right (Western)</option>
+                  <option value="rtl">Right → left (manga)</option>
+                </select>
+              </label>
+              <button type="button" id="cs-mirror" class="cs-wide">⇆ Mirror layout</button>
+            </div>
+            <div class="cs-group">
+              <h2>Panel layout</h2>
+              <div id="cs-layouts" class="cs-layouts"></div>
+              <label class="cs-field">Gutter <input type="range" id="cs-gutter" min="0" max="60" step="1" /></label>
+              <label class="cs-field">Border <input type="range" id="cs-border" min="0" max="3" step="0.1" /></label>
+            </div>
+          </aside>
+
+          <div class="cs-center">
+            <div class="cs-tools" role="toolbar" aria-label="Add lettering">
+              <button type="button" data-tool="select" aria-pressed="true" title="Select and move (Esc)">↖ Select</button>
+              <button type="button" data-tool="speech" aria-pressed="false" title="Speech balloon">💬 Speech</button>
+              <button type="button" data-tool="thought" aria-pressed="false" title="Thought balloon">💭 Thought</button>
+              <button type="button" data-tool="whisper" aria-pressed="false" title="Whisper (dashed)">┄ Whisper</button>
+              <button type="button" data-tool="shout" aria-pressed="false" title="Shout burst">💥 Shout</button>
+              <button type="button" data-tool="caption" aria-pressed="false" title="Caption box">▭ Caption</button>
+              <button type="button" data-tool="sfx" aria-pressed="false" title="Sound effect lettering">✸ SFX</button>
+              <span class="cs-tools-sep" aria-hidden="true"></span>
+              <button type="button" id="cs-guides" aria-pressed="false" title="Hide guides and handles to see the finished page">👁 Preview</button>
+              <button type="button" id="cs-order" aria-pressed="false" title="Show the reading order">🔢 Order</button>
+            </div>
+            <div id="cs-stage" class="cs-stage">
+              <canvas id="cs-canvas" tabindex="0" aria-label="Comic page. Click a panel or balloon to select it; drag to move; arrow keys nudge; Delete removes; double-click an empty panel to add a drawing." aria-describedby="cs-status"></canvas>
+            </div>
+            <p class="cs-status-row"><span id="cs-status" role="status" aria-live="polite"></span> <span id="cs-saved" class="cs-saved"></span></p>
+          </div>
+
+          <aside class="cs-right" aria-label="Inspector">
+            <div id="cs-insp-none" class="cs-group">
+              <h2>Start here</h2>
+              <ol class="cs-steps">
+                <li>Pick a <strong>format</strong> and a <strong>panel layout</strong>.</li>
+                <li>Click a panel, then <strong>Add drawing</strong> or <strong>Take photo</strong> of your pencils.</li>
+                <li>Clean it up: straighten, whiten the paper, ink or screentone.</li>
+                <li>Add <strong>balloons</strong>, captions and <strong>SFX</strong> from the bar above the page.</li>
+                <li>Fix everything in the <strong>Editor's checklist</strong>, then <strong>Export</strong>.</li>
+              </ol>
+            </div>
+
+            <div id="cs-insp-panel" class="cs-group" hidden>
+              <h2 id="cs-panel-name">Panel</h2>
+              <div class="cs-row">
+                <button type="button" id="cs-add-art" class="cs-primary">🖼 Add drawing</button>
+                <button type="button" id="cs-take-photo" class="cs-primary">📷 Take photo</button>
+              </div>
+              <input type="file" id="cs-file" accept="image/*" hidden aria-label="Choose a drawing or photo" />
+              <label class="cs-field">Zoom <input type="range" id="cs-art-zoom" min="40" max="400" step="1" /></label>
+              <label class="cs-field">Rotate <input type="range" id="cs-art-rot" min="-180" max="180" step="1" /></label>
+              <div class="cs-row">
+                <button type="button" id="cs-art-fit">Fill panel</button>
+                <button type="button" id="cs-art-adjust">Adjust scan…</button>
+                <button type="button" id="cs-art-remove">Remove</button>
+              </div>
+              <label class="cs-field">Effect
+                <select id="cs-panel-fx">
+                  <option value="">None</option>
+                  <option value="focus">Focus lines (manga)</option>
+                  <option value="speed">Speed lines</option>
+                </select>
+              </label>
+              <div class="cs-row cs-row--split">
+                <label class="cs-check"><input type="checkbox" id="cs-panel-border" /> Border</label>
+                <label class="cs-check">Colour <input type="color" id="cs-panel-fill" /></label>
+              </div>
+              <div class="cs-row" role="group" aria-label="Split panel">
+                <button type="button" id="cs-split-h" title="Split into top and bottom">⬒ Split</button>
+                <button type="button" id="cs-split-v" title="Split into left and right">◧ Split</button>
+                <button type="button" id="cs-split-slant" title="Split with a slanted gutter">⟋ Slant</button>
+              </div>
+              <button type="button" id="cs-panel-del" class="cs-danger cs-wide">Delete panel</button>
+              <p class="cs-note-small">Drag inside a selected panel to slide its drawing. Drag a white corner square to reshape the panel.</p>
+            </div>
+
+            <div id="cs-insp-item" class="cs-group" hidden>
+              <h2 id="cs-item-name">Balloon</h2>
+              <label class="cs-field cs-field--block">Words <span class="cs-note-small">(*stars* = bold)</span>
+                <textarea id="cs-text" rows="3" spellcheck="true"></textarea>
+              </label>
+              <label class="cs-field">Type
+                <select id="cs-kind">
+                  <option value="speech">Speech</option>
+                  <option value="thought">Thought</option>
+                  <option value="whisper">Whisper</option>
+                  <option value="shout">Shout</option>
+                  <option value="caption">Caption</option>
+                  <option value="sfx">Sound effect</option>
+                </select>
+              </label>
+              <label class="cs-field">Font
+                <select id="cs-font">
+                  <option value="letter">Hand lettering</option>
+                  <option value="marker">Marker</option>
+                  <option value="narrow">Narrow caption</option>
+                  <option value="block">Block (SFX)</option>
+                  <option value="bubble">Bubble (SFX)</option>
+                </select>
+              </label>
+              <label class="cs-field">Size <input type="range" id="cs-size" min="4" max="80" step="0.5" /> <output id="cs-size-out" for="cs-size"></output></label>
+              <div class="cs-row cs-row--split">
+                <label class="cs-check"><input type="checkbox" id="cs-caps" /> ALL CAPS</label>
+                <label class="cs-check"><input type="checkbox" id="cs-tail" /> Tail</label>
+              </div>
+              <div class="cs-row cs-row--split">
+                <label class="cs-check"><span id="cs-fill-label">Balloon colour</span> <input type="color" id="cs-fill" /></label>
+                <label class="cs-check"><span id="cs-ink-label">Ink</span> <input type="color" id="cs-ink" /></label>
+              </div>
+              <label id="cs-rot-row" class="cs-field">Tilt <input type="range" id="cs-rot" min="-45" max="45" step="1" /></label>
+              <div class="cs-row">
+                <button type="button" id="cs-fit">Fit to words</button>
+                <button type="button" id="cs-front">To front</button>
+                <button type="button" id="cs-dup">Duplicate</button>
+              </div>
+              <button type="button" id="cs-item-del" class="cs-danger cs-wide">Delete</button>
+            </div>
+          </aside>
+        </div>
+
+        <div class="cs-checklist">
+          <h2>Editor's checklist <span id="cs-notes-count" class="cs-count"></span></h2>
+          <ul id="cs-notes" class="cs-notes"></ul>
+        </div>
+        <div id="cs-webtoon" class="cs-webtoon" hidden>
+          <strong>Webtoon tip:</strong> each page here is one screen of the scroll. Leave big gaps between panels: in a vertical comic the empty space <em>is</em> the timing.
+        </div>
+      </div>
+
+      <dialog id="cs-scan" class="cs-dialog" aria-labelledby="cs-scan-title">
+        <div class="cs-dialog-head">
+          <h2 id="cs-scan-title">Scan &amp; clean your drawing</h2>
+          <p id="cs-scan-target" class="cs-note-small"></p>
+        </div>
+        <div class="cs-scan-body">
+          <div class="cs-scan-view-wrap">
+            <canvas id="cs-scan-view" tabindex="0" aria-label="Scan preview. With straighten on, press 1 to 4 to pick a corner and arrow keys to move it."></canvas>
+            <p id="cs-scan-hint" class="cs-note-small" aria-live="polite"></p>
+          </div>
+          <div class="cs-scan-controls">
+            <label class="cs-field">Show
+              <select id="cs-scan-show">
+                <option value="art">Cleaned art</option>
+                <option value="photo">Photo &amp; corners</option>
+              </select>
+            </label>
+            <label class="cs-check"><input type="checkbox" id="cs-scan-straighten" /> Straighten the page (drag 4 corners)</label>
+            <button type="button" id="cs-scan-find">⌖ Find the paper's corners</button>
+            <label class="cs-field">Style
+              <select id="cs-scan-mode">
+                <option value="clean">Clean scan (keep colour)</option>
+                <option value="gray">Pencils (grey)</option>
+                <option value="ink">Inks (black &amp; white)</option>
+                <option value="tone">Manga screentone</option>
+                <option value="original">Original photo</option>
+              </select>
+            </label>
+            <label class="cs-check"><input type="checkbox" id="cs-scan-flatten" /> Even out shadows</label>
+            <div id="cs-scan-levels">
+              <label class="cs-field">Paper <input type="range" id="cs-scan-white" min="60" max="255" step="1" /></label>
+              <label class="cs-field">Ink <input type="range" id="cs-scan-black" min="0" max="200" step="1" /></label>
+            </div>
+            <label id="cs-scan-thr-row" class="cs-field">Ink cut-off <input type="range" id="cs-scan-thr" min="40" max="240" step="1" /></label>
+            <label id="cs-scan-dot-row" class="cs-field">Dot size <input type="range" id="cs-scan-dot" min="3" max="16" step="0.5" /></label>
+            <button type="button" id="cs-scan-rotate">⟳ Rotate 90°</button>
+            <div class="cs-row cs-dialog-actions">
+              <button type="button" id="cs-scan-cancel">Cancel</button>
+              <button type="button" id="cs-scan-place" class="cs-primary">Place in panel</button>
+            </div>
+          </div>
+        </div>
+      </dialog>
+
+      <dialog id="cs-camera" class="cs-dialog" aria-labelledby="cs-cam-title">
+        <h2 id="cs-cam-title">Photograph your drawing</h2>
+        <video id="cs-video" playsinline muted aria-label="Camera preview"></video>
+        <p id="cs-cam-msg" class="cs-note-small" aria-live="polite"></p>
+        <div class="cs-row cs-dialog-actions">
+          <button type="button" id="cs-cam-cancel">Cancel</button>
+          <button type="button" id="cs-cam-flip">Switch camera</button>
+          <button type="button" id="cs-cam-snap" class="cs-primary">📸 Snap</button>
+        </div>
+      </dialog>
+    </section>
+
+    <article class="cm-lesson">
+      <section class="cm-section" id="workflow">
+        <h2>From Pencil to Page: How Comics Are Made</h2>
+        <p class="cm-lede">Professional comics pass through the same steps whether they're drawn in a Tokyo studio or at a kitchen table. The studio above handles the second half, so you can spend your time on the drawing.</p>
+        <ol class="cm-pipeline">
+          <li><strong>Script</strong><span>Write what happens in each panel and every line of dialogue. Count panels per page before you draw.</span></li>
+          <li><strong>Thumbnails</strong><span>Tiny, fast sketches of each page: where the panels go, who stands where, where the words will sit.</span></li>
+          <li><strong>Pencils</strong><span>Draw each panel full size on paper. Leave room at the top of panels for balloons.</span></li>
+          <li><strong>Inks</strong><span>Trace the final lines in pen. Ink is what survives printing, so this is where lines get confident.</span></li>
+          <li><strong>Scan</strong><span>Photograph or scan the page. The studio straightens it, whitens the paper and turns the ink solid black.</span></li>
+          <li><strong>Panel &amp; letter</strong><span>Place art in panels, then add balloons, captions and sound effects as a separate layer, the way a letterer does.</span></li>
+          <li><strong>Edit &amp; export</strong><span>Check reading order, text size and the safe line, then export a print PDF or a phone-ready image.</span></li>
+        </ol>
+        <p>Why letter digitally? If the words are drawn into the art, a spelling mistake means redrawing the panel, and translating the comic means painting over every balloon. Keeping lettering on its own layer is how almost every comic is made today.</p>
+      </section>
+
+      <section class="cm-section" id="anatomy">
+        <h2>Anatomy of a Comic Page</h2>
+        <figure class="cm-figure" data-zoomable data-lightbox-group="comics">
+          <img src="../../assets/images/lessons/comics-and-manga/page-anatomy.svg" alt="Labelled diagram of a comic page showing panels, gutters, a tier, a speech balloon with tail, a thought balloon, a caption box, a sound effect, and the bleed, trim and safe lines." width="960" height="640" />
+          <figcaption><strong>The parts every comic shares.</strong> Panels are frozen moments; the gutters between them are where the reader's imagination fills in what happened. Keep words and faces inside the dashed safe line: the printer's blade can wander a few millimetres.</figcaption>
+        </figure>
+        <div class="cm-cards">
+          <article class="cm-card"><h3>Panel</h3><p>One frame of the story: a moment, a place, a camera angle. A big panel slows the reader down; a thin one flies past.</p></article>
+          <article class="cm-card"><h3>Gutter</h3><p>The white gap between panels. Nothing is drawn there, yet the reader invents the action that connects two frames.</p></article>
+          <article class="cm-card"><h3>Tier</h3><p>A row of panels. Readers finish a tier before dropping to the next, which is why the studio numbers panels tier by tier.</p></article>
+          <article class="cm-card"><h3>Splash</h3><p>A single panel filling the whole page, saved for the moment that should hit hardest.</p></article>
+          <article class="cm-card"><h3>Balloon &amp; tail</h3><p>Speech lives in a balloon; the tail points at the speaker's mouth. Thought balloons trail bubbles, whispers have dashed lines, shouts are spiky.</p></article>
+          <article class="cm-card"><h3>Caption</h3><p>A box for the narrator: time, place, or a voice from outside the scene. Captions have no tail.</p></article>
+          <article class="cm-card"><h3>SFX</h3><p>Sound effects drawn as part of the picture: big, outlined, tilted letters (<em>KRAK</em>, <em>WHOOSH</em>). Manga writes them in the art as kana.</p></article>
+          <article class="cm-card"><h3>Bleed, trim, safe</h3><p>Art that should reach the paper's edge extends past it (bleed); the blade cuts at trim; words stay inside safe.</p></article>
+        </div>
+      </section>
+
+      <section class="cm-section" id="manga">
+        <h2>Comics vs. Manga: Same Medium, Different Habits</h2>
+        <figure class="cm-figure" data-zoomable data-lightbox-group="comics">
+          <img src="../../assets/images/lessons/comics-and-manga/reading-order.svg" alt="Two pages side by side: a Western page read left to right in a Z pattern, and a manga page read right to left in a reversed Z pattern." width="960" height="520" />
+          <figcaption><strong>The reader's eye makes a Z.</strong> Western comics run left to right, tier by tier. Japanese manga is bound on the right and runs right to left, so the first panel sits top-right. Turn on 🔢 Order in the studio to see the path your own page makes.</figcaption>
+        </figure>
+        <div class="cm-table-wrap">
+          <table class="cm-table">
+            <caption>Habits that mark a page as Western comics or manga</caption>
+            <thead><tr><th scope="col">Habit</th><th scope="col">Western comics</th><th scope="col">Manga</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Reading order</th><td>Left → right, book opens on the left</td><td>Right → left, book opens on the right</td></tr>
+              <tr><th scope="row">Usual format</th><td>Monthly 20–32 page issues, then collected</td><td>Weekly or monthly chapters in a magazine, then a pocket-size <em>tankōbon</em></td></tr>
+              <tr><th scope="row">Colour</th><td>Usually full colour</td><td>Mostly black and white; grey comes from screentone dots</td></tr>
+              <tr><th scope="row">Panels</th><td>Steady grids, often 5–6 per page</td><td>Freer shapes, slanted gutters, panels that break their borders</td></tr>
+              <tr><th scope="row">Motion</th><td>Motion lines on the moving object</td><td>Speed lines across the whole panel; focus lines that zoom onto a face</td></tr>
+              <tr><th scope="row">Lettering</th><td>Mixed or all-caps hand lettering</td><td>Vertical text in tall, narrow balloons; SFX drawn into the art</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p><strong>Screentone</strong> started as adhesive sheets of printed dots that manga artists cut out and pressed onto their pages. Dots print as pure black ink, yet from reading distance your eye blends them into grey, the same trick as halftone in newspapers. The studio's <em>Manga screentone</em> style turns the shading of your pencils into dots that will print crisply.</p>
+      </section>
+
+      <section class="cm-section" id="time">
+        <h2>Panels Are Time: Transitions and Shots</h2>
+        <p>Comics turn space into time: the reader moves across the page, and the story moves with them. In <em>Understanding Comics</em> (1993), Scott McCloud sorted the jumps between neighbouring panels into kinds. Paraphrased:</p>
+        <div class="cm-cards">
+          <article class="cm-card"><h3>Moment to moment</h3><p>Almost nothing changes: an eye opening. Slows time right down.</p></article>
+          <article class="cm-card"><h3>Action to action</h3><p>One subject, one action after another: wind up, then swing. The workhorse of storytelling.</p></article>
+          <article class="cm-card"><h3>Subject to subject</h3><p>Same scene, new subject: a door slams, then a cat jumps. The reader links them.</p></article>
+          <article class="cm-card"><h3>Scene to scene</h3><p>Leaps across time or space. Usually needs a caption (<em>“Ten years later…”</em>).</p></article>
+          <article class="cm-card"><h3>Aspect to aspect</h3><p>The camera wanders a place or mood with no clock ticking. A manga favourite.</p></article>
+          <article class="cm-card"><h3>Non sequitur</h3><p>No logical link at all. Rare, and usually a joke.</p></article>
+        </div>
+        <p>Inside each panel you also choose a <strong>shot</strong>, just like a film director: an <strong>establishing shot</strong> shows where we are (the wide city in the sample page), a <strong>medium shot</strong> shows characters from the waist up for conversation, a <strong>close-up</strong> shows a face for emotion, and an <strong>extreme close-up</strong> shows only the eyes for the big reveal. Change shots from panel to panel so the page doesn't feel like a row of identical photos.</p>
+      </section>
+
+      <section class="cm-section" id="lettering">
+        <h2>Lettering Like a Pro</h2>
+        <p>Readers forgive rough drawing far more easily than confusing lettering. These rules come from professional letterers, and the studio's checklist watches for most of them.</p>
+        <ul class="cm-rules">
+          <li><strong>Read order decides balloon order.</strong> The first speaker's balloon goes highest and furthest left (furthest right in manga). If the order is wrong, move the characters in your pencils, not the balloons.</li>
+          <li><strong>Tails point at the mouth</strong>, and never cross another balloon or another tail.</li>
+          <li><strong>Hug the words.</strong> A balloon with a lot of empty space looks amateur. Press <em>Fit to words</em>.</li>
+          <li><strong>Size for the reader.</strong> About 8–9 pt for a printed comic; bigger for phones. The checklist flags anything too small.</li>
+          <li><strong>Twenty-five words is plenty.</strong> Split long speeches into two balloons joined in a chain.</li>
+          <li><strong>Don't cover faces or hands</strong>: they carry the acting. Balloons usually sit in the sky or a wall.</li>
+          <li><strong>Emphasis is bold</strong>, not underlined: type <code>*art room*</code> and the studio letters it bold.</li>
+          <li><strong>SFX are art</strong>: big, tilted, outlined, with a colour that matches the sound. A soft sound gets soft, rounded letters.</li>
+        </ul>
+      </section>
+
+      <section class="cm-section" id="photos">
+        <h2>Photographing Your Drawings</h2>
+        <p>A phone camera can do the job of a scanner if you help it. The studio's <em>Take photo</em> and <em>Add drawing</em> buttons both open the same clean-up step.</p>
+        <div class="cm-cards">
+          <article class="cm-card"><h3>Even light</h3><p>Shoot by a window or under a ceiling light, not a desk lamp. <em>Even out shadows</em> fixes gentle shading; it can't fix a hard shadow of your phone.</p></article>
+          <article class="cm-card"><h3>Straight above</h3><p>Hold the phone flat over the page. If it is tilted, turn on <em>Straighten</em> and drag the four dots to the paper's corners.</p></article>
+          <article class="cm-card"><h3>Dark lines</h3><p>Ink or a soft (2B–4B) pencil photographs well. Hard pencil may vanish when the paper turns white.</p></article>
+          <article class="cm-card"><h3>Pick a style</h3><p><em>Clean scan</em> for colour; <em>Inks</em> for pure black lines; <em>Screentone</em> to turn pencil shading into manga dots.</p></article>
+        </div>
+        <p class="cm-callout"><strong>How the clean-up works:</strong> a photo of white paper is never white: it's bright in one corner and grey in another. The studio estimates the paper's brightness everywhere (the brightest pixels in each small block, blurred together) and divides it out, so every part of the page becomes equally white. Then it stretches the levels so ink is black and paper is white. Straightening uses a <em>homography</em>, the 3 × 3 matrix that maps any four points onto any other four, to flatten a tilted photo into a rectangle. Your photos never leave your computer.</p>
+      </section>
+
+      <section class="cm-section" id="history">
+        <h2>A Short History of Comics and Manga</h2>
+        <ol data-timeline data-timeline-title="Comics and manga milestones">
+          <li data-when="1814" data-label="Hokusai Manga">The first volume of <em>Hokusai Manga</em>, sketchbooks of people, animals and everyday life by <a href="pioneers/katsushika-hokusai.html">Katsushika Hokusai</a>. The word <em>manga</em> meant “whimsical pictures”.</li>
+          <li data-when="1837" data-label="Töpffer's picture stories">Swiss teacher Rodolphe Töpffer publishes his illustrated stories, with panels and text below, often called the first modern comics.</li>
+          <li data-when="1895" data-label="The Yellow Kid">Richard F. Outcault's Yellow Kid appears in New York newspapers and makes Sunday comic strips a sensation.</li>
+          <li data-when="1938" data-label="Superman">Superman appears in <em>Action Comics</em> #1 and starts the superhero comic book.</li>
+          <li data-when="1947" data-label="Tezuka's New Treasure Island">Osamu Tezuka's <em>New Treasure Island</em> uses film-like angles and panel-to-panel motion; he becomes the “god of manga”.</li>
+          <li data-when="1968" data-label="Weekly Shōnen Jump"><em>Weekly Shōnen Jump</em> launches, and serial manga chapters every week become the industry's engine.</li>
+          <li data-when="1978" data-label="A Contract with God">Will Eisner's <em>A Contract with God</em> helps popularise the term “graphic novel” for book-length comics.</li>
+          <li data-when="1993" data-label="Understanding Comics">Scott McCloud's <em>Understanding Comics</em>, a comic about how comics work, gives the medium its vocabulary.</li>
+          <li data-when="c. 2004" data-label="Webtoons">Korean web portals start publishing vertical-scroll comics (webtoons) designed to be read on screens, and later on phones.</li>
+        </ol>
+      </section>
+
+      <section class="cm-section" id="projects">
+        <h2>Studio Projects</h2>
+        <div class="cm-missions">
+          <article class="cm-mission">
+            <span class="cm-mission-num">Project 1</span>
+            <h3>The 4-panel gag</h3>
+            <p>Format <strong>Newspaper strip</strong>, layout <strong>4-panel strip</strong>. Set-up, build, build, punchline. The joke lands in panel 4, so keep it wordless or nearly.</p>
+            <label class="cm-check"><input type="checkbox" /> Done</label>
+          </article>
+          <article class="cm-mission">
+            <span class="cm-mission-num">Project 2</span>
+            <h3>One-page manga action</h3>
+            <p>Format <strong>Manga</strong>, layout <strong>Manga action</strong>, reading order right → left. Use <em>Inks</em> or <em>Screentone</em>, focus lines on the big moment, and at least one SFX. Check 🔢 Order.</p>
+            <label class="cm-check"><input type="checkbox" /> Done</label>
+          </article>
+          <article class="cm-mission">
+            <span class="cm-mission-num">Project 3</span>
+            <h3>Silent page</h3>
+            <p>Tell a whole story on one page with no words at all, using only shot changes and transitions. Then swap with a partner: can they retell it?</p>
+            <label class="cm-check"><input type="checkbox" /> Done</label>
+          </article>
+          <article class="cm-mission">
+            <span class="cm-mission-num">Project 4</span>
+            <h3>Webtoon episode</h3>
+            <p>Format <strong>Webtoon</strong>, three or more screens. Use the space between panels for timing, end on a cliffhanger, and export the long scroll.</p>
+            <label class="cm-check"><input type="checkbox" /> Done</label>
+          </article>
+        </div>
+        <p>Finished? Export the PDF, print it on the school printer (choose <em>Letter page</em> for a full sheet), and staple a class anthology. For more on composing a single image, see <a href="composition-layout-studio.html">Composition &amp; Layout Studio</a> and <a href="perspective-city.html">Perspective City</a>; to make the characters move, try <a href="pivot-stick-animator.html">Pivot Stick Figure Studio</a>.</p>
+      </section>
+
+      <section class="cm-section" id="glossary">
+        <h2>Glossary</h2>
+        <dl class="cm-glossary">
+          <div><dt>Bleed</dt><dd>Art that extends past the trim line so no white sliver shows after cutting.</dd></div>
+          <div><dt>Closure</dt><dd>The reader's act of imagining what happens between two panels.</dd></div>
+          <div><dt>Emanata</dt><dd>Little marks around a character that show feeling: sweat drops, sparkles, steam, a vein that pops.</dd></div>
+          <div><dt>Gutter</dt><dd>The gap between panels.</dd></div>
+          <div><dt>Letterer</dt><dd>The artist who places the words: balloons, captions, sound effects and titles.</dd></div>
+          <div><dt>Onomatopoeia</dt><dd>A word that imitates a sound: BOOM, splash, ドン (<em>don</em>).</dd></div>
+          <div><dt>Safe area</dt><dd>The region inside the trim where text and faces won't be cut off.</dd></div>
+          <div><dt>Screentone</dt><dd>Patterns of tiny dots that print as solid ink but read as grey.</dd></div>
+          <div><dt>Tankōbon</dt><dd>A collected volume of a manga series, usually B6 or smaller.</dd></div>
+          <div><dt>Thumbnail</dt><dd>A small, quick layout sketch of a page made before drawing it full size.</dd></div>
+          <div><dt>Webtoon</dt><dd>A comic made to scroll vertically on a phone instead of being split into pages.</dd></div>
+          <div><dt>Yonkoma</dt><dd>A four-panel manga strip read top to bottom.</dd></div>
+        </dl>
+      </section>
+    </article>
+  </main>
+
+  <script src="../../assets/js/creation-app.js"></script>
+  <script src="../../assets/js/theme-registry.js"></script>
+  <script src="../../assets/js/nav-mobile.js"></script>
+  <script src="../../assets/js/photo-lightbox.js"></script>
+  <script type="module" src="../../assets/js/comic-studio/comic-studio.mjs"></script>
+  <script src="../../assets/js/lesson-print-button.js"></script>
+</body>
+</html>

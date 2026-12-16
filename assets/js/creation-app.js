@@ -101,7 +101,7 @@
     ['.d3w-layout', '.d3w-stage', [['.d3w-controls', 'Design']]],
     ['.clay-grid', '.clay-view', [['.clay-controls', 'Clay tools']]],
     ['.plot-workspace', '.drawing-panel', [['.item-panel', 'Items']]],
-    ['.workbench[data-creation-primary]', 'iframe', [['.source', 'Starter files']]],
+    ['#starter-workshop .workbench, .workbench[data-creation-primary]', 'iframe', [['.source', 'Starter files']]],
     ['.es-studio-grid', '.es-studio-stage-col', [['.es-studio-palette', 'Parts'], ['.es-studio-inspector', 'Inspector']]],
     ['.pm-main', '.pm-views', [['.pm-left', 'Left'], ['.pm-right', 'Right']]]
   ];
