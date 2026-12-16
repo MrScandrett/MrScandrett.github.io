@@ -4,7 +4,7 @@
  * and bag-planning algorithms run identically in browser and `node --test`.
  */
 
-import { COLOR_MAP, COLORS, PART_MAP, STARTER_KITS, SYSTEM_SPECS } from './brick-catalog.mjs';
+import { COLOR_MAP, COLORS, PART_MAP, STARTER_KITS, SYSTEM_SPECS, getPartStudCells } from './brick-catalog.mjs';
 
 const CATEGORY_ORDER = {
   plates: 0,
@@ -161,7 +161,7 @@ export function mirrorBrickPlacement(candidate, gridSize = SYSTEM_SPECS.gridSize
   const mx = gridSize.x - candidate.x - spanX;
 
   let mRot = rot;
-  if (part.shape === 'slope' || part.shape === 'invSlope' || part.shape === 'cheese') {
+  if (part.shape === 'slope' || part.shape === 'invSlope' || part.shape === 'cheese' || part.shape === 'wedge') {
     if (rot === 90) mRot = 270;
     else if (rot === 270) mRot = 90;
   } else if (part.shape === 'corner' || part.shape === 'slopeCorner') {
@@ -173,6 +173,8 @@ export function mirrorBrickPlacement(candidate, gridSize = SYSTEM_SPECS.gridSize
 
   const mirrored = {
     ...candidate,
+    // Handed parts (left/right wedges) swap to their mirror-image mold
+    partId: part.mirrorPartId && PART_MAP[part.mirrorPartId] ? part.mirrorPartId : candidate.partId,
     x: mx,
     rot: mRot,
   };
@@ -1052,6 +1054,19 @@ function renderStepSvgDiagram(allBricks, placedSoFar, stepBricks, gridSize = SYS
       const cy = pad + (b.z + spanZ / 2) * cell;
       const r = (Math.min(spanX, spanZ) * cell) / 2 - 1;
       shapeSvg += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${col.hex}" fill-opacity="${opacity}" stroke="${stroke}" stroke-width="${strokeW}"/>`;
+    } else if (part.shape === 'wedge') {
+      const r = normalizeRotation(b.rot);
+      const W = part.studsX;
+      const D = part.studsZ;
+      const pts = part.outline.map(([lx, lz]) => {
+        let gx = lx;
+        let gz = lz;
+        if (r === 90) [gx, gz] = [D - lz, lx];
+        else if (r === 180) [gx, gz] = [W - lx, D - lz];
+        else if (r === 270) [gx, gz] = [lz, W - lx];
+        return `${(pad + (b.x + gx) * cell).toFixed(1)},${(pad + (b.z + gz) * cell).toFixed(1)}`;
+      });
+      shapeSvg += `<polygon points="${pts.join(' ')}" fill="${col.hex}" fill-opacity="${opacity}" stroke="${stroke}" stroke-width="${strokeW}"/>`;
     } else if (part.shape === 'corner') {
       for (const [dx, dz] of cells) {
         const px = pad + (b.x + dx) * cell + 0.6;
@@ -1066,7 +1081,17 @@ function renderStepSvgDiagram(allBricks, placedSoFar, stepBricks, gridSize = SYS
 
     if (isCurrent && part.hasStuds) {
       const r = normalizeRotation(b.rot);
-      const studCells = part.shape === 'slope'
+      const rotLocal = ([dx, dz]) => {
+        const W = part.studsX;
+        const D = part.studsZ;
+        if (r === 90) return [D - 1 - dz, dx];
+        if (r === 180) return [W - 1 - dx, D - 1 - dz];
+        if (r === 270) return [dz, W - 1 - dx];
+        return [dx, dz];
+      };
+      const studCells = part.studCells
+        ? part.studCells.map(rotLocal)
+        : part.shape === 'slope'
         ? (() => {
             if (r === 90) return cells.filter(([dx]) => dx === spanX - 1);
             if (r === 180) return cells.filter(([, dz]) => dz === spanZ - 1);

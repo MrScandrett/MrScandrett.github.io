@@ -24,7 +24,7 @@ import {
   writeZip,
 } from '../fab-io.mjs';
 import { overhangs } from '../forge/engine.mjs';
-import { COLOR_MAP, PART_MAP, SYSTEM_SPECS } from './brick-catalog.mjs';
+import { COLOR_MAP, PART_MAP, SYSTEM_SPECS, getPartStudCells } from './brick-catalog.mjs';
 import {
   bagPlanToHtmlBooklet,
   bagPlanToMarkdown,
@@ -720,6 +720,91 @@ function buildBrickManifold(ctx, partId, rawOpts = {}) {
         additions.push(makeClutchPin(ctx, px, 0, pDepth + EMBED, pinR, efInner));
       }
     }
+  } else if (part.shape === 'wedge') {
+    // Convex top-view outline (local stud units, z = 0 is the back/+Y row) extruded one plate tall
+    let poly = part.outline.map(([lx, lz]) => [(lx - part.studsX / 2) * P, (part.studsZ / 2 - lz) * P]);
+    let area2 = 0;
+    for (let i = 0; i < poly.length; i++) {
+      const [ax, ay] = poly[i];
+      const [bx, by] = poly[(i + 1) % poly.length];
+      area2 += ax * by - bx * ay;
+    }
+    if (area2 < 0) poly = poly.reverse();
+    const outerCs = ctx.track(ctx.track(ctx.CrossSection.ofPolygons([poly])).offset(-wallGap, 'Miter'));
+    body = ctx.track(outerCs.extrude(H));
+
+    const ch = Math.min(efOuter, H * 0.35);
+    if (ch > 0.02) {
+      const bot = ctx.track(ctx.track(outerCs.offset(-ch, 'Miter')).extrude(0.05).translate([0, 0, -0.05]));
+      const top = ctx.track(ctx.track(outerCs.offset(0.5, 'Miter')).extrude(H + 1 - ch).translate([0, 0, ch]));
+      body = ctx.intersection(body, ctx.hull([bot, top]));
+    }
+
+    if (underside === 'hollow' && H - roof > 0.6 * scale) {
+      const cavH = H - roof;
+      const cavCs = ctx.track(outerCs.offset(-wall, 'Miter'));
+      let cav = ctx.track(cavCs.extrude(cavH + 0.05).translate([0, 0, -0.05]));
+      if (efInner > 0.02) {
+        const flare = ctx.track(ctx.track(cavCs.offset(efInner, 'Miter')).extrude(0.32 * scale).translate([0, 0, -0.05]));
+        cav = ctx.track(cav.add(flare));
+      }
+      body = ctx.difference(body, cav);
+
+      if (cavH > 0.8 * scale) {
+        const has = new Set(part.cells.map(([i, j]) => `${i},${j}`));
+        const cellIn = (i, j) => has.has(`${i},${j}`);
+        const toXY = (lx, lz) => [(lx - part.studsX / 2) * P, (part.studsZ / 2 - lz) * P];
+        const zTop = cavH + EMBED;
+        // Coupling tubes where four cells meet
+        for (let i = 1; i < part.studsX; i++) {
+          for (let j = 1; j < part.studsZ; j++) {
+            if (cellIn(i - 1, j - 1) && cellIn(i, j - 1) && cellIn(i - 1, j) && cellIn(i, j)) {
+              const [tx, ty] = toXY(i, j);
+              additions.push(makeCouplingTube(ctx, tx, ty, zTop, tubeROut, tubeRIn, efInner));
+            }
+          }
+        }
+        // Clutch pins along 1-stud-wide runs
+        for (let i = 0; i < part.studsX; i++) {
+          for (let j = 1; j < part.studsZ; j++) {
+            if (!cellIn(i, j - 1) || !cellIn(i, j)) continue;
+            const wideL = cellIn(i - 1, j - 1) && cellIn(i - 1, j);
+            const wideR = cellIn(i + 1, j - 1) && cellIn(i + 1, j);
+            if (wideL || wideR) continue;
+            const [px, py] = toXY(i + 0.5, j);
+            additions.push(makeClutchPin(ctx, px, py, zTop, pinR, efInner));
+          }
+        }
+      }
+    }
+  } else if (part.shape === 'bracket') {
+    // 1×2 base plate (centred) with an upright 1×4 plate along the back (+Y) edge carrying side studs
+    const baseH = (part.studPlates || 1) * SYSTEM_SPECS.plateHeight * scale;
+    const t = 1.6 * scale;
+    const baseW = 2 * P - 2 * wallGap;
+    const yBack = D / 2;
+    const base = boxAt(ctx, -baseW / 2, -D / 2, 0, baseW / 2, yBack, baseH);
+    const upright = boxAt(ctx, -W / 2, yBack - t, 0, W / 2, yBack, H);
+    body = ctx.union([base, upright]);
+    body = chamferOuterRectBottom(ctx, body, -W / 2, W / 2, -D / 2, D / 2, H, efOuter);
+
+    if (underside === 'hollow' && baseH - roof > 0.6 * scale) {
+      const cavH = baseH - roof;
+      const cy0 = -D / 2 + wall;
+      const cy1 = yBack - Math.max(t, wall);
+      let cav = boxAt(ctx, -baseW / 2 + wall, cy0, -0.05, baseW / 2 - wall, cy1, cavH);
+      cav = addRectBottomFlare(ctx, cav, -baseW / 2 + wall, baseW / 2 - wall, cy0, cy1, efInner);
+      body = ctx.difference(body, cav);
+      if (cavH > 0.8 * scale) {
+        additions.push(makeClutchPin(ctx, 0, (cy0 + cy1) / 2, cavH + EMBED, pinR, efInner));
+      }
+    }
+
+    for (const i of part.sideStudCells || []) {
+      const sx = (i + 0.5 - part.studsX / 2) * P;
+      const stud = makeStud(ctx, 0, 0, -EMBED, studH, studR, chamfer);
+      additions.push(ctx.track(stud.rotate([-90, 0, 0]).translate([sx, yBack, H / 2])));
+    }
   } else if (part.shape === 'technic') {
     body = boxAt(ctx, -W / 2, -D / 2, 0, W / 2, D / 2, H);
     body = chamferOuterRectBottom(ctx, body, -W / 2, W / 2, -D / 2, D / 2, H, efOuter);
@@ -783,25 +868,24 @@ function buildBrickManifold(ctx, partId, rawOpts = {}) {
     }
   }
 
+  // Grille tiles: shallow vent slots across the smooth top
+  if (part.grille && part.shape === 'tile') {
+    const slotD = 0.6 * scale;
+    const slotW = 1.0 * scale;
+    const slots = [];
+    for (let k = -1; k <= 1; k++) {
+      const sy = k * 2.0 * scale;
+      slots.push(boxAt(ctx, -W / 2 + 1.6 * scale, sy - slotW / 2, H - slotD, W / 2 - 1.6 * scale, sy + slotW / 2, H + 0.5));
+    }
+    body = ctx.difference(body, ctx.union(slots));
+  }
+
   // Top studs embedded inside roof before CSG union
   if (part.hasStuds) {
-    if (part.shape === 'cone' && part.studsX === 2) {
-      additions.push(makeStud(ctx, 0, 0, H - EMBED, H + studH, studR, chamfer));
-    } else {
-      const studCells = part.cells
-        ? part.cells
-        : part.shape === 'slope'
-        ? Array.from({ length: part.studsX }, (_, dx) => [dx, 0])
-        : part.shape === 'slopeCorner'
-        ? [[0, 0]]
-        : Array.from({ length: part.studsX * part.studsZ }, (_, i) => [
-            i % part.studsX,
-            Math.floor(i / part.studsX),
-          ]);
-      for (const [dx, dz] of studCells) {
-        const [sx, sy] = studCenterXY(part, dx, dz, scale);
-        additions.push(makeStud(ctx, sx, sy, H - EMBED, H + studH, studR, chamfer));
-      }
+    const studZ = part.studPlates ? part.studPlates * SYSTEM_SPECS.plateHeight * scale : H;
+    for (const [dx, dz] of getPartStudCells(part)) {
+      const [sx, sy] = studCenterXY(part, dx, dz, scale);
+      additions.push(makeStud(ctx, sx, sy, studZ - EMBED, studZ + studH, studR, chamfer));
     }
   }
 
@@ -1056,6 +1140,9 @@ export function packPrintPlates(bricks, opts = {}) {
       w,
       d,
       h: pb.size[2],
+      // Mold origin offset from its bounding-box centre (non-zero for asymmetric parts like brackets)
+      ox: (pb.min[0] + pb.max[0]) / 2,
+      oy: (pb.min[1] + pb.max[1]) / 2,
       x0,
       y0,
       volumeMm3: mold.volumeMm3,
@@ -1114,7 +1201,7 @@ export function buildPlateBodies(plate, opts = {}) {
     bodies.push({
       name: `${item.name} (${item.colorName})`,
       color: item.colorHex,
-      positions: transformSoup(mold.positions, { dx: item.cx, dy: item.cy, dz: 0 }),
+      positions: transformSoup(mold.positions, { dx: item.cx - (item.ox || 0), dy: item.cy - (item.oy || 0), dz: 0 }),
     });
   }
   return bodies;
@@ -1214,6 +1301,11 @@ export function buildSprueKit(plate, opts = {}) {
         gateCx = p.cx - p.w / 2 + P / 2;
       } else if (part?.shape === 'corner' && target.dir < 0) {
         gateCx = p.cx - P / 2;
+      } else if (part?.shape === 'wedge' && target.dir > 0) {
+        // The +Y end of a wedge is its 1-stud tip; aim the gate at the tip, not the bbox centre
+        const tipPts = part.outline.filter(([, lz]) => lz === 0);
+        const tipX = tipPts.reduce((sum, [lx]) => sum + lx, 0) / tipPts.length;
+        gateCx = p.cx - p.w / 2 + (tipX / part.studsX) * p.w;
       }
       const gx0 = gateCx - gateW / 2;
       const gx1 = gateCx + gateW / 2;
@@ -1228,7 +1320,7 @@ export function buildSprueKit(plate, opts = {}) {
           gy1 = p.cy - p.d / 2 + 1.25;
         }
       } else {
-        gy0 = p.cy + p.d / 2 - 1.25;
+        gy0 = p.cy + p.d / 2 - (part?.shape === 'bracket' ? (SYSTEM_SPECS.studHeight + 1.25) * norm.scale : 1.25);
         gy1 = target.yTarget + 0.5;
       }
       if (gy1 <= gy0 + 0.4) continue;
@@ -1265,7 +1357,7 @@ export function buildSprueKit(plate, opts = {}) {
       if (!brickCache.has(item.partId)) {
         brickCache.set(item.partId, buildBrickManifold(ctx, item.partId, norm));
       }
-      brickManifolds.push(ctx.track(brickCache.get(item.partId).translate([item.cx, item.cy, 0])));
+      brickManifolds.push(ctx.track(brickCache.get(item.partId).translate([item.cx - (item.ox || 0), item.cy - (item.oy || 0), 0])));
     }
 
     const unified = ctx.union([runnerManifold, ...brickManifolds]);

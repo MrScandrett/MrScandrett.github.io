@@ -71,6 +71,33 @@ export const COLORS = Object.freeze([
 
 export const COLOR_MAP = Object.freeze(Object.fromEntries(COLORS.map((c) => [c.id, c])));
 
+/* Wedge plates: a W×D plate with one long straight edge and a diagonal cut that
+ * runs from a 1-stud tip (z = 0) out to the full width at the wide end (z = D).
+ * `outline` is the top-view polygon in local stud units; `cells` (grid occupancy)
+ * keep any stud cell whose centre lies inside the cut, and `studCells` keep the
+ * cells whose stud clears the diagonal edge. Left wedges mirror right wedges in X. */
+function wedgeGeometry(W, D, side) {
+  const tip = 1;
+  const cutX = (z) => tip + ((W - tip) * z) / D;
+  const cells = [];
+  const studCells = [];
+  for (let j = 0; j < D; j++) {
+    for (let i = 0; i < W; i++) {
+      const edge = cutX(j + 0.5);
+      if (i + 0.5 < edge) cells.push([i, j]);
+      if (i + 0.65 <= edge) studCells.push([i, j]);
+    }
+  }
+  let outline = [[0, 0], [tip, 0], [W, D], [0, D]];
+  const mirror = ([x, z]) => [W - x, z];
+  const mirrorCell = ([i, j]) => [W - 1 - i, j];
+  if (side === 'left') {
+    outline = outline.map(mirror).reverse();
+    return { outline, cells: cells.map(mirrorCell), studCells: studCells.map(mirrorCell) };
+  }
+  return { outline, cells, studCells };
+}
+
 export const PARTS = Object.freeze([
   // Standard Bricks (3 plates = 9.6 mm tall)
   { id: 'brick-1x1', code: '3005', name: 'Brick 1×1', category: 'bricks', studsX: 1, studsZ: 1, plates: 3, shape: 'rect', hasStuds: true, massG: 0.44, description: 'Single-stud pillar brick for corners and accents.' },
@@ -100,18 +127,25 @@ export const PARTS = Object.freeze([
   { id: 'plate-corner-2x2', code: '2420', name: 'Corner Plate 2×2', category: 'plates', studsX: 2, studsZ: 2, plates: 1, shape: 'corner', cells: [[0, 0], [1, 0], [0, 1]], hasStuds: true, massG: 0.36, description: 'L-shaped plate for tying right-angle wall seams.' },
   { id: 'plate-round-1x1', code: '4073', name: 'Round Plate 1×1', category: 'plates', studsX: 1, studsZ: 1, plates: 1, shape: 'round', hasStuds: true, massG: 0.16, description: 'Tiny round 1-plate stud for lights, buttons, and nozzles.' },
   { id: 'plate-round-2x2', code: '4032', name: 'Round Plate 2×2', category: 'plates', studsX: 2, studsZ: 2, plates: 1, shape: 'round', hasStuds: true, massG: 0.38, description: 'Circular 2×2 drum cap, rotor hub, or turret ring.' },
+  { id: 'plate-jumper-1x2', code: '3794', name: 'Jumper Plate 1×2', category: 'plates', studsX: 2, studsZ: 1, plates: 1, shape: 'rect', studCells: [[0.5, 0]], hasStuds: true, massG: 0.32, description: 'Single centred stud for half-stud offsets and centred details.' },
+  { id: 'wedge-plate-3x2-right', code: '43722', name: 'Wedge Plate 3×2 Right', category: 'plates', studsX: 2, studsZ: 3, plates: 1, shape: 'wedge', ...wedgeGeometry(2, 3, 'right'), mirrorPartId: 'wedge-plate-3x2-left', hasStuds: true, massG: 0.42, description: 'Small angled wing tip, fin, or hull point (right hand).' },
+  { id: 'wedge-plate-3x2-left', code: '43723', name: 'Wedge Plate 3×2 Left', category: 'plates', studsX: 2, studsZ: 3, plates: 1, shape: 'wedge', ...wedgeGeometry(2, 3, 'left'), mirrorPartId: 'wedge-plate-3x2-right', hasStuds: true, massG: 0.42, description: 'Small angled wing tip, fin, or hull point (left hand).' },
+  { id: 'wedge-plate-6x3-right', code: '54383', name: 'Wedge Plate 6×3 Right', category: 'plates', studsX: 3, studsZ: 6, plates: 1, shape: 'wedge', ...wedgeGeometry(3, 6, 'right'), mirrorPartId: 'wedge-plate-6x3-left', hasStuds: true, massG: 1.30, description: 'Long tapered wing or starship hull plate (right hand).' },
+  { id: 'wedge-plate-6x3-left', code: '54384', name: 'Wedge Plate 6×3 Left', category: 'plates', studsX: 3, studsZ: 6, plates: 1, shape: 'wedge', ...wedgeGeometry(3, 6, 'left'), mirrorPartId: 'wedge-plate-6x3-right', hasStuds: true, massG: 1.30, description: 'Long tapered wing or starship hull plate (left hand).' },
 
   // Smooth Tiles (1 plate = 3.2 mm tall, studless top)
   { id: 'tile-1x1', code: '3070', name: 'Tile 1×1', category: 'tiles', studsX: 1, studsZ: 1, plates: 1, shape: 'tile', hasStuds: false, massG: 0.14, description: 'Smooth 1×1 mosaic tile and crisp pixel cap.' },
   { id: 'tile-1x2', code: '3069', name: 'Tile 1×2', category: 'tiles', studsX: 2, studsZ: 1, plates: 1, shape: 'tile', hasStuds: false, massG: 0.28, description: 'Smooth studless cap for decks, signs, and docks.' },
   { id: 'tile-1x3', code: '63864', name: 'Tile 1×3', category: 'tiles', studsX: 3, studsZ: 1, plates: 1, shape: 'tile', hasStuds: false, massG: 0.42, description: 'Smooth 3-stud trim plank and dash inlay.' },
   { id: 'tile-1x4', code: '2431', name: 'Tile 1×4', category: 'tiles', studsX: 4, studsZ: 1, plates: 1, shape: 'tile', hasStuds: false, massG: 0.56, description: 'Smooth 4-stud trim plank or stripe.' },
+  { id: 'tile-grille-1x2', code: '2412', name: 'Grille Tile 1×2', category: 'tiles', studsX: 2, studsZ: 1, plates: 1, shape: 'tile', grille: true, hasStuds: false, massG: 0.26, description: 'Slotted vent tile for engines, radiators, and machinery.' },
   { id: 'tile-2x2', code: '3068', name: 'Tile 2×2', category: 'tiles', studsX: 2, studsZ: 2, plates: 1, shape: 'tile', hasStuds: false, massG: 0.42, description: 'Smooth square floor tile or panel.' },
   { id: 'tile-2x4', code: '87079', name: 'Tile 2×4', category: 'tiles', studsX: 4, studsZ: 2, plates: 1, shape: 'tile', hasStuds: false, massG: 0.84, description: 'Wide smooth floor deck or roof panel tile.' },
   { id: 'tile-round-1x1', code: '98138', name: 'Round Tile 1×1', category: 'tiles', studsX: 1, studsZ: 1, plates: 1, shape: 'roundTile', hasStuds: false, massG: 0.13, description: 'Smooth circular 1×1 cap for gauges, vents, and lenses.' },
 
   // Slopes & Arches (2–3 plates tall)
   { id: 'slope-1x1', code: '54200', name: 'Cheese Slope 30° 1×1', category: 'slopes', studsX: 1, studsZ: 1, plates: 2, shape: 'cheese', hasStuds: false, massG: 0.22, description: 'Compact 2-plate wedge for sleek noses, fins, and roofs.' },
+  { id: 'slope-grille-1x2', code: '61409', name: 'Grille Slope 18° 1×2', category: 'slopes', studsX: 2, studsZ: 1, plates: 2, shape: 'cheese', grille: true, hasStuds: false, massG: 0.40, description: 'Low 2-plate slope with vent ribs for hulls and intakes.' },
   { id: 'slope-1x2', code: '3040', name: 'Slope 45° 1×2', category: 'slopes', studsX: 1, studsZ: 2, plates: 3, shape: 'slope', hasStuds: true, massG: 0.58, description: 'Narrow 45-degree wedge with one top stud.' },
   { id: 'slope-2x2', code: '3039', name: 'Slope 45° 2×2', category: 'slopes', studsX: 2, studsZ: 2, plates: 3, shape: 'slope', hasStuds: true, massG: 1.02, description: 'Classic roof and cockpit 45-degree slope.' },
   { id: 'slope-33-2x3', code: '3298', name: 'Slope 33° 2×3', category: 'slopes', studsX: 2, studsZ: 3, plates: 3, shape: 'slope', hasStuds: true, massG: 1.48, description: 'Shallow 33-degree wedge for aerodynamic hoods and roofs.' },
@@ -133,6 +167,7 @@ export const PARTS = Object.freeze([
   { id: 'technic-1x2', code: '3700', name: 'Technic Brick 1×2', category: 'special', studsX: 2, studsZ: 1, plates: 3, shape: 'technic', hasStuds: true, massG: 0.72, description: 'Compact axle-bearing brick with one 4.8 mm pin bore.' },
   { id: 'technic-1x4', code: '3701', name: 'Technic Brick 1×4', category: 'special', studsX: 4, studsZ: 1, plates: 3, shape: 'technic', hasStuds: true, massG: 1.42, description: 'Brick with three 4.8 mm cross-pin holes for axles.' },
   { id: 'technic-1x6', code: '3894', name: 'Technic Brick 1×6', category: 'special', studsX: 6, studsZ: 1, plates: 3, shape: 'technic', hasStuds: true, massG: 2.12, description: 'Long 6-stud chassis beam with five 4.8 mm pin holes.' },
+  { id: 'bracket-1x2-1x4', code: '2436', name: 'Bracket 1×2 – 1×4', category: 'special', studsX: 4, studsZ: 1, plates: 3, shape: 'bracket', studPlates: 1, studCells: [[1, 0], [2, 0]], sideStudCells: [0, 1, 2, 3], hasStuds: true, massG: 0.78, description: 'Turns 4 studs sideways (SNOT) on a 1×2 base for engines and side details.' },
 ]);
 
 export const PART_MAP = Object.freeze(Object.fromEntries(PARTS.map((p) => [p.id, p])));
@@ -350,3 +385,15 @@ export const STARTER_KITS = Object.freeze({
     bricks: [],
   },
 });
+
+/* Local (rot = 0) top-stud cells for a part: [dx, dz] where the stud centre sits
+ * at (dx + 0.5, dz + 0.5) stud units. Fractional cells offset studs (jumper plates). */
+export function getPartStudCells(part) {
+  if (!part || !part.hasStuds) return [];
+  if (part.studCells) return part.studCells;
+  if (part.cells) return part.cells;
+  if (part.shape === 'slope') return Array.from({ length: part.studsX }, (_, dx) => [dx, 0]);
+  if (part.shape === 'slopeCorner') return [[0, 0]];
+  if (part.shape === 'cone' && part.studsX === 2) return [[0.5, 0.5]];
+  return Array.from({ length: part.studsX * part.studsZ }, (_, i) => [i % part.studsX, Math.floor(i / part.studsX)]);
+}

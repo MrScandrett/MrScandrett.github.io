@@ -12,6 +12,7 @@ import {
   PARTS,
   STARTER_KITS,
   SYSTEM_SPECS,
+  getPartStudCells,
 } from './brick-catalog.mjs';
 import {
   analyzeLotEfficiency,
@@ -68,6 +69,12 @@ function svgIconForPart(part) {
   let shapes = '';
   if (part.shape === 'corner') {
     shapes += `<path d="M${ox},${oy} h${2 * cell} v${cell} h${-cell} v${cell} h${-cell} Z" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="1.5"/>`;
+  } else if (part.shape === 'wedge') {
+    const pts = part.outline.map(([x, z]) => `${ox + x * cell},${oy + z * cell}`).join(' ');
+    shapes += `<polygon points="${pts}" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>`;
+  } else if (part.shape === 'bracket') {
+    shapes += `<rect x="${ox}" y="${oy}" width="${w * cell}" height="${cell * 0.32}" fill="currentColor" fill-opacity="0.55" stroke="currentColor" stroke-width="1.2"/>`;
+    shapes += `<rect x="${ox + cell}" y="${oy}" width="${2 * cell}" height="${d * cell}" rx="2" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="1.5"/>`;
   } else if (part.shape === 'round' || part.shape === 'roundTile' || part.shape === 'cone') {
     shapes += `<circle cx="${ox + (w * cell) / 2}" cy="${oy + (d * cell) / 2}" r="${Math.min(w, d) * cell * 0.45}" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="1.5"/>`;
     if (part.shape === 'roundTile' || part.shape === 'cone') {
@@ -77,16 +84,7 @@ function svgIconForPart(part) {
     shapes += `<rect x="${ox}" y="${oy}" width="${w * cell}" height="${d * cell}" rx="2" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="1.5"/>`;
   }
   if (part.hasStuds) {
-    const cells = part.cells
-      ? part.cells
-      : part.shape === 'slope'
-      ? Array.from({ length: w }, (_, dx) => [dx, 0])
-      : part.shape === 'slopeCorner'
-      ? [[0, 0]]
-      : part.shape === 'cone' && w === 2
-      ? [[0.5, 0.5]]
-      : Array.from({ length: w * d }, (_, i) => [i % w, Math.floor(i / w)]);
-    for (const [dx, dz] of cells) {
+    for (const [dx, dz] of getPartStudCells(part)) {
       shapes += `<circle cx="${ox + (dx + 0.5) * cell}" cy="${oy + (dz + 0.5) * cell}" r="${cell * 0.22}" fill="currentColor" fill-opacity="0.7"/>`;
     }
   }
@@ -100,6 +98,12 @@ function svgIconForPart(part) {
     shapes += `<line x1="${ox}" y1="${oy + 3}" x2="${ox + cell}" y2="${oy + 3}" stroke="currentColor" stroke-width="1.2"/>`;
   } else if (part.shape === 'invSlope') {
     shapes += `<line x1="${ox}" y1="${oy + cell}" x2="${ox + w * cell}" y2="${oy + cell}" stroke="currentColor" stroke-width="1.1" stroke-dasharray="3 1.5"/>`;
+  }
+  if (part.grille) {
+    for (let k = 1; k <= 3; k++) {
+      const gy = oy + (d * cell * k) / 4;
+      shapes += `<line x1="${ox + 3}" y1="${gy}" x2="${ox + w * cell - 3}" y2="${gy}" stroke="currentColor" stroke-width="1.2"/>`;
+    }
   }
   return `<svg viewBox="0 0 ${vw} ${Math.max(vh, 22)}" aria-hidden="true">${shapes}</svg>`;
 }
@@ -226,6 +230,17 @@ function buildSlopeCornerBodyGeo(W, D, H) {
   geo.setAttribute('position', new THREE.Float32BufferAttribute(coords, 3));
   geo.computeVertexNormals();
   return geo;
+}
+
+/* Concatenate simple (indexed or not) BufferGeometries into one non-indexed geometry with normals. */
+function mergeSimpleGeos(geos) {
+  const parts = geos.map((g) => (g.index ? g.toNonIndexed() : g));
+  const pos = [];
+  for (const g of parts) pos.push(...g.getAttribute('position').array);
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  out.computeVertexNormals();
+  return out;
 }
 
 /* Build reusable Three.js BufferGeometry parts anchored at local origin [0..spanX, 0..height, 0..spanZ] for rot=0. */
@@ -357,6 +372,33 @@ function createThreePartGeometry(part) {
     s.holes.push(hole);
     bodyGeo = new THREE.ExtrudeGeometry(s, { depth: D, bevelEnabled: false });
     bodyGeo.translate(0, 0, WALL_GAP);
+  } else if (part.shape === 'wedge') {
+    // Top-view outline pulled slightly toward its centroid for the 0.1 mm wall clearance
+    const n = part.outline.length;
+    const cx = part.outline.reduce((a, [x]) => a + x, 0) / n;
+    const cz = part.outline.reduce((a, [, z]) => a + z, 0) / n;
+    const s = new THREE.Shape();
+    part.outline.forEach(([x, z], i) => {
+      const dx = cx - x;
+      const dz = cz - z;
+      const len = Math.hypot(dx, dz) || 1;
+      const px = x + (dx / len) * WALL_GAP * 1.4;
+      const pz = z + (dz / len) * WALL_GAP * 1.4;
+      if (i === 0) s.moveTo(px, -pz);
+      else s.lineTo(px, -pz);
+    });
+    s.closePath();
+    bodyGeo = new THREE.ExtrudeGeometry(s, { depth: H, bevelEnabled: false });
+    bodyGeo.rotateX(-Math.PI / 2);
+  } else if (part.shape === 'bracket') {
+    // 1×2 base plate centred under an upright 1×4 plate on the back (z = 0) edge
+    const baseH = (part.studPlates || 1) * PLATE_U;
+    const t = 0.19;
+    const base = new THREE.BoxGeometry(2 - WALL_GAP * 2, baseH, D);
+    base.translate(part.studsX / 2, baseH / 2, part.studsZ / 2);
+    const upright = new THREE.BoxGeometry(W, H, t);
+    upright.translate(part.studsX / 2, H / 2, WALL_GAP + t / 2);
+    bodyGeo = mergeSimpleGeos([base, upright]);
   } else if (part.shape === 'technic') {
     const s = new THREE.Shape();
     const x0 = WALL_GAP;
@@ -383,22 +425,13 @@ function createThreePartGeometry(part) {
   const studGeo = part.hasStuds ? getSharedStudGeo() : null;
   const studPositions = [];
   if (part.hasStuds) {
-    if (part.shape === 'cone' && part.studsX === 2) {
-      studPositions.push([1, H + STUD_H / 2 - 0.01, 1]);
-    } else {
-      const cells = part.cells
-        ? part.cells
-        : part.shape === 'slope'
-        ? Array.from({ length: part.studsX }, (_, dx) => [dx, 0])
-        : part.shape === 'slopeCorner'
-        ? [[0, 0]]
-        : Array.from({ length: part.studsX * part.studsZ }, (_, i) => [
-            i % part.studsX,
-            Math.floor(i / part.studsX),
-          ]);
-      for (const [dx, dz] of cells) {
-        studPositions.push([dx + 0.5, H + STUD_H / 2 - 0.01, dz + 0.5]);
-      }
+    const studY = part.studPlates ? part.studPlates * PLATE_U : H;
+    for (const [dx, dz] of getPartStudCells(part)) {
+      studPositions.push([dx + 0.5, studY + STUD_H / 2 - 0.01, dz + 0.5]);
+    }
+    // Sideways studs (brackets) point out of the back (-Z) face; 4th entry = X rotation
+    for (const i of part.sideStudCells || []) {
+      studPositions.push([i + 0.5, H / 2, WALL_GAP - STUD_H / 2 + 0.01, -Math.PI / 2]);
     }
   }
 
@@ -465,9 +498,10 @@ class PartThumbnailRenderer {
     grp.add(new THREE.Mesh(geo.bodyGeo, this.mat));
     grp.add(new THREE.LineSegments(geo.edgesGeo, this.edgeMat));
     if (geo.studGeo) {
-      for (const [sx, sy, sz] of geo.studPositions) {
+      for (const [sx, sy, sz, rx] of geo.studPositions) {
         const stud = new THREE.Mesh(geo.studGeo, this.mat);
         stud.position.set(sx, sy, sz);
+        if (rx) stud.rotation.x = rx;
         grp.add(stud);
       }
     }
@@ -725,7 +759,7 @@ class BrickSystemStudio {
           <aside class="bs-palette" aria-label="Brick parts and colors">
             <div class="bs-cat-pills" role="group" aria-label="Part categories" data-bs-cats></div>
             <div class="bs-search-row">
-              <input type="search" class="bs-part-search" data-bs-part-search placeholder="Filter 52 parts (slope, cone…)" aria-label="Filter brick shapes" />
+              <input type="search" class="bs-part-search" data-bs-part-search placeholder="Filter 60 parts (wedge, slope…)" aria-label="Filter brick shapes" />
               <button type="button" class="bs-mini" data-bs-part-view="grid" aria-pressed="true" title="Toggle 3D thumbnail grid or compact list">Grid</button>
             </div>
             <div class="bs-part-list is-grid" role="listbox" aria-label="Brick shapes" data-bs-parts></div>
@@ -1396,9 +1430,10 @@ class BrickSystemStudio {
     }
 
     if (geo.studGeo) {
-      for (const [sx, sy, sz] of geo.studPositions) {
+      for (const [sx, sy, sz, rx] of geo.studPositions) {
         const stud = new THREE.Mesh(geo.studGeo, mat);
         stud.position.set(sx, sy, sz);
+        if (rx) stud.rotation.x = rx;
         stud.castShadow = !opts.ghost;
         stud.receiveShadow = !opts.ghost;
         stud.userData.brickId = brick.id;
@@ -3453,16 +3488,13 @@ class BrickSystemStudio {
         ctx.strokeStyle = darkText ? 'rgba(15,23,42,0.32)' : 'rgba(248,250,252,0.45)';
         ctx.lineWidth = 1;
         const cols = part.studsX;
-        const rows = part.shape === 'slope' ? 1 : part.studsZ;
         const r = Math.max(1.5, Math.min(4, pitch * scale * 0.24));
-        for (let ix = 0; ix < cols; ix++) {
-          for (let iz = 0; iz < rows; iz++) {
-            const sx = x + ((ix + 0.5) / cols) * pw;
-            const sy = y + ((iz + 0.5) / part.studsZ) * pd;
-            ctx.beginPath();
-            ctx.arc(sx, sy, r, 0, Math.PI * 2);
-            ctx.stroke();
-          }
+        for (const [ix, iz] of getPartStudCells(part)) {
+          const sx = x + ((ix + 0.5) / cols) * pw;
+          const sy = y + ((iz + 0.5) / part.studsZ) * pd;
+          ctx.beginPath();
+          ctx.arc(sx, sy, r, 0, Math.PI * 2);
+          ctx.stroke();
         }
       }
 
