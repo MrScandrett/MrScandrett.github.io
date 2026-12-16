@@ -31,18 +31,15 @@ CLAUDE.md under **Mesh import + Print Prep**; this file is the plan for what is 
    Z-up STL as Export STL, via `sendAndOpen`); Sculpt also has **Send to Print Prep**. Workshop units are
    small (the Arrange block arrives as 8 × 8 × 3 mm; the sculpt surface is open, so it is display-only).
 
+## Done (Dec 2026)
+
+8. **Print Prep layer-direction hint** (`print-prep.html`, `assets/js/print-orient.mjs`): **Show print layers** toggle slices horizontal ring contours across the posed mesh and adds the orientation strength hint in Checks (`layerSliceSegments`).
+9. **Pure quadric-error mesh simplifier** (`assets/js/mesh-simplify.mjs`): Workbench imports exceeding 100k triangles automatically cluster down cleanly (`makeAsset(..., { simplify: true })`) instead of failing outright.
+10. **SVG `<text>` outlines** (`assets/js/svg-outline.mjs`): `parseSvg(..., { font })` outlines SVG `<text>` elements using Workbench's built-in bold typeface (`droid-sans-bold.typeface.json`) when supplied by Workbench.
+
 ## Next, in order
 
-Nothing queued; pick from Later.
-
-### Later (not started)
-
-- **Mesh simplifier** for imports over Workbench's 100k-triangle limit (quadric edge collapse), so students
-  don't need Blender's Decimate first. Put it in its own pure module with a test.
-- **SVG text**: today text must be converted to paths in Inkscape. Workbench already has a typeface font
-  (`assets/vendor/fonts/droid-sans-bold.typeface.json`) used by the Text shape; `<text>` could map to it.
-- **Print Prep strength hint**: the ranking ignores layer direction on purpose; a "layers run this way" overlay
-  would teach it without pretending to compute strength.
+Nothing queued.
 
 ## Checks that matter for this work
 

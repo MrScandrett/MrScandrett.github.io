@@ -144,10 +144,13 @@ test('a missing asset is an error on that shape, not a crash', () => {
   assert.ok(r.errors[0].message.includes('missing'));
 });
 
-test('limits: imports over the triangle cap are refused; the budget counts every use', () => {
+test('limits: imports over the triangle cap are refused unless simplify is on; the budget counts every use', () => {
   const big = new Float32Array((MAX_IMPORT_TRIANGLES + 1) * 9);
-  for (let t = 0; t < MAX_IMPORT_TRIANGLES + 1; t++) big.set([t, 0, 0, t + 1, 0, 0, t, 1, 0], t * 9);
+  for (let t = 0; t < MAX_IMPORT_TRIANGLES + 1; t++) big.set([t % 300, 0, Math.floor(t / 300), (t % 300) + 1, 0, Math.floor(t / 300), t % 300, 1, Math.floor(t / 300)], t * 9);
   assert.throws(() => makeAsset(big), /Simplify/);
+  const simplified = makeAsset(big, { simplify: true });
+  assert.ok(simplified.triangles.length / 3 <= MAX_IMPORT_TRIANGLES);
+  assert.equal(simplified.simplifiedFrom, MAX_IMPORT_TRIANGLES + 1);
   const t = setup('print', cube(10));
   t.project.objects.push(W.cloneNode(t.project, t.node));
   assert.equal(projectTriangles(t.project, t.assets), 24);

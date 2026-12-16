@@ -1,8 +1,11 @@
 function createScheduler({ getProject, transport, monitorVoices, IO, hasInstrumentExperience, ProjectModel, buffers, clipEnd, spb, clickStep, barBeats }) {
   // ── Instruments (assets/js/music-synth.js) ───────────────────────────────
   function startVoice(c, out, instrument, pitch, vel, t, track) {
-    const settings = track?.tools?.includes('synthlab') ? track.experienceState?.synthlab || {} : {};
-    return window.MusicSynth.startVoice(c, out, instrument, pitch, vel, t, (v) => { transport.voices.delete(v); monitorVoices.delete(v); }, settings);
+    const useSynthSettings = track?.tools?.includes('synthlab') || window.MusicSynthEngines?.has(instrument);
+    const settings = useSynthSettings ? track?.experienceState?.synthlab || {} : {};
+    const voice = window.MusicSynth.startVoice(c, out, instrument, pitch, vel, t, (v) => { transport.voices.delete(v); monitorVoices.delete(v); }, settings);
+    if (voice && track?.id) voice.trackId = track.id;
+    return voice;
   }
 
   const drumKits = new WeakMap();

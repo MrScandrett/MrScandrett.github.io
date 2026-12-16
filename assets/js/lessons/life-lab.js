@@ -884,12 +884,9 @@ async function initThreeIfNeeded() {
 
   if (!THREE || !OrbitControls) {
     try {
-      const [threeModule, controlsModule] = await Promise.all([
-        import("https://cdn.jsdelivr.net/npm/three@0.183.1/+esm"),
-        import("https://cdn.jsdelivr.net/npm/three@0.183.1/examples/jsm/controls/OrbitControls.js/+esm")
-      ]);
-      THREE = threeModule;
-      OrbitControls = controlsModule.OrbitControls;
+      const mod = await import("../../vendor/three-bundle.min.js");
+      THREE = mod.THREE;
+      OrbitControls = mod.OrbitControls;
     } catch (error) {
       console.error("3D module load failed:", error);
       levelSummary.textContent = "3D mode unavailable right now. 2D mode is still available.";

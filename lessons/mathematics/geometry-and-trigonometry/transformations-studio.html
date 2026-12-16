@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Transformations Studio · Mr. Scandrett's ClassroomOS</title>
+  <link rel="icon" type="image/svg+xml" href="../../../assets/images/favicon.svg" />
+  <meta name="description" content="Translate, reflect, rotate, and dilate shapes on a coordinate plane, compare congruent and similar figures, and chain multi-step transformations." />
+  <link rel="stylesheet" href="../../../assets/css/lesson-fonts.css" />
+  <link rel="stylesheet" href="../../../assets/css/classroom-home.css" />
+  <link rel="stylesheet" href="../../../assets/css/lesson-layout.css" />
+  <link rel="stylesheet" href="../../../assets/css/creation-app.css" />
+  <link rel="stylesheet" href="../../../assets/css/lessons/transformations-studio.css" />
+  <script src="../../../assets/js/theme-registry.js"></script>
+  <script src="../../../assets/js/theme-lighting.js"></script>
+</head>
+<body class="theme-liquid-woodland theme-steam">
+  <a class="skip-link" href="#main-content">Skip to content</a>
+
+  <div class="ll-viewport">
+    <header class="site-header">
+      <div class="nav-wrap">
+        <a class="brand" href="../../../index.html">Mr. Scandrett's ClassroomOS</a>
+        <nav class="site-nav" aria-label="Primary">
+          <ul>
+            <li><a href="../../../index.html">Home</a></li>
+            <li><a href="../../../steam-lessons.html" aria-current="page">Lessons</a></li>
+            <li><a href="../../../paths.html">Paths</a></li>
+            <li><a href="../../../showcase.html">Showcase</a></li>
+            <li><a href="../../../applications.html">Apps</a></li>
+            <li><a href="../../../library.html">Library</a></li>
+            <li><a href="../../../about.html">About</a></li>
+          </ul>
+        </nav>
+      </div>
+    </header>
+
+    <div class="ll-stage">
+      <div class="ll-sim">
+        <main id="main-content" class="ts-page">
+
+          <section class="ts-card" id="ts-studio" data-creation-app data-creation-fit data-present="off" aria-labelledby="ts-title">
+            <h1 id="ts-title">Transformations Studio</h1>
+            <div data-creation-primary>
+              <div class="ts-tabs" id="ts-mode-tabs" role="tablist" aria-label="Transformation mode">
+                <button type="button" role="tab" data-ts-mode="reflect" aria-selected="true">Reflect</button>
+                <button type="button" role="tab" data-ts-mode="translate" aria-selected="false">Translate</button>
+                <button type="button" role="tab" data-ts-mode="rotate" aria-selected="false">Rotate</button>
+                <button type="button" role="tab" data-ts-mode="dilate" aria-selected="false">Dilate</button>
+                <button type="button" role="tab" data-ts-mode="chain" aria-selected="false">Chain (2-step)</button>
+              </div>
+
+              <div class="ts-grid">
+                <div>
+                  <div class="ts-canvas-wrap">
+                    <canvas id="ts-canvas" role="img" aria-label="Coordinate plane showing pre-image and transformed image shapes"></canvas>
+                  </div>
+                  <p class="ts-legend">
+                    <span><span class="ts-swatch ts-swatch--pre"></span>Pre-image (ABC…)</span>
+                    <span><span class="ts-swatch ts-swatch--img"></span>Image (A′B′C′…)</span>
+                    <span><span class="ts-swatch ts-swatch--tgt"></span>Challenge Target</span>
+                  </p>
+                </div>
+
+                <div class="ts-controls">
+                  <div class="ts-row">
+                    <label class="ts-field">
+                      <span>Shape</span>
+                      <select id="ts-shape">
+                        <option value="flag">Signal Flag</option>
+                        <option value="triangle">Scalene Triangle</option>
+                        <option value="arrow">Pointer</option>
+                      </select>
+                    </label>
+                    <label class="ts-field">
+                      <span>Challenge</span>
+                      <select id="ts-challenge">
+                        <option value="none">Free Explore</option>
+                        <option value="slide-quad3">1. Slide to Quadrant III</option>
+                        <option value="mirror-y">2. Mirror over y-axis</option>
+                        <option value="turn-90">3. Rotate 90° CCW</option>
+                        <option value="dilate-double">4. Scale k = 2</option>
+                        <option value="glide-flip">5. Flip x, then slide +1</option>
+                      </select>
+                    </label>
+                  </div>
+
+                  <p class="ts-status" id="ts-challenge-status" role="status">Free Explore · 0 of 5 challenges solved</p>
+
+                  <div data-ts-controls="reflect">
+                    <p class="ts-field">Mirror line</p>
+                    <div class="ts-btn-group">
+                      <button type="button" class="ts-btn" data-ts-axis="y" aria-pressed="true">y-axis (x = 0)</button>
+                      <button type="button" class="ts-btn" data-ts-axis="x" aria-pressed="false">x-axis (y = 0)</button>
+                      <button type="button" class="ts-btn" data-ts-axis="y=x" aria-pressed="false">Line y = x</button>
+                      <button type="button" class="ts-btn" data-ts-axis="y=-x" aria-pressed="false">Line y = −x</button>
+                    </div>
+                  </div>
+
+                  <div data-ts-controls="translate" hidden>
+                    <label class="ts-field">Horizontal shift Δx: <output id="ts-dx-out">3</output>
+                      <input type="range" id="ts-dx" min="-8" max="8" step="1" value="3" />
+                    </label>
+                    <label class="ts-field">Vertical shift Δy: <output id="ts-dy-out">2</output>
+                      <input type="range" id="ts-dy" min="-8" max="8" step="1" value="2" />
+                    </label>
+                  </div>
+
+                  <div data-ts-controls="rotate" hidden>
+                    <p class="ts-field">Counter-clockwise around origin (0, 0)</p>
+                    <div class="ts-btn-group">
+                      <button type="button" class="ts-btn" data-ts-deg="90" aria-pressed="true">90° CCW</button>
+                      <button type="button" class="ts-btn" data-ts-deg="180" aria-pressed="false">180°</button>
+                      <button type="button" class="ts-btn" data-ts-deg="270" aria-pressed="false">270° CCW (90° CW)</button>
+                    </div>
+                  </div>
+
+                  <div data-ts-controls="dilate" hidden>
+                    <label class="ts-field">Scale factor k (from origin): <output id="ts-k-out">1.5</output>
+                      <input type="range" id="ts-k" min="0.5" max="2.5" step="0.25" value="1.5" />
+                    </label>
+                  </div>
+
+                  <div data-ts-controls="chain" hidden>
+                    <div class="ts-row">
+                      <label class="ts-field">Step 1
+                        <select id="ts-chain-1">
+                          <option value="reflect-x">Reflect over x-axis</option>
+                          <option value="reflect-y">Reflect over y-axis</option>
+                          <option value="rotate-90">Rotate 90° CCW</option>
+                          <option value="dilate-2">Dilate k = 2</option>
+                        </select>
+                      </label>
+                      <label class="ts-field">Step 2
+                        <select id="ts-chain-2">
+                          <option value="translate-r1">Slide +1 right</option>
+                          <option value="translate-u2">Slide +2 up</option>
+                          <option value="reflect-y">Reflect over y-axis</option>
+                          <option value="rotate-90">Rotate 90° CCW</option>
+                        </select>
+                      </label>
+                    </div>
+                  </div>
+
+                  <div class="ts-readouts" aria-live="polite">
+                    <div class="ts-readout"><small>Coordinate rule</small><strong id="ts-rule">(x, y) → (−x, y)</strong></div>
+                    <div class="ts-readout"><small>Relationship</small><strong id="ts-relation">Congruent</strong></div>
+                    <div class="ts-readout"><small>Scale &amp; Area</small><strong id="ts-scale">k = 1 (Area ×1)</strong></div>
+                    <div class="ts-readout"><small>Orientation</small><strong id="ts-orient">Flipped</strong></div>
+                  </div>
+
+                  <button type="button" class="ts-btn" id="ts-reset">Reset controls</button>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="ts-card" aria-labelledby="ts-coords-heading">
+            <h2 id="ts-coords-heading">Vertex Coordinates</h2>
+            <p>Watch how each point moves from pre-image to image under the active coordinate rule.</p>
+            <table class="ts-table" aria-label="Pre-image and image vertex coordinates">
+              <thead>
+                <tr><th>Vertex</th><th>Pre-image (x, y)</th><th>Image (x′, y′)</th></tr>
+              </thead>
+              <tbody id="ts-coords-body"></tbody>
+            </table>
+          </section>
+
+          <section class="ts-card" aria-labelledby="ts-big-ideas">
+            <h2 id="ts-big-ideas">Congruence vs. Similarity</h2>
+            <p><strong>Translations</strong>, <strong>reflections</strong>, and <strong>rotations</strong> are rigid motions (isometries). Every distance and angle stays identical, so the pre-image and image are <strong>congruent</strong> (△ABC ≅ △A′B′C′). Reflection reverses vertex orientation (mirror image), while translation and rotation preserve orientation.</p>
+            <p><strong>Dilations</strong> multiply coordinates by a scale factor <em>k</em>. Angles stay congruent and shapes remain <strong>similar</strong> (△ABC ∼ △A′B′C′), while lengths multiply by <em>k</em> and area multiplies by <em>k²</em> — which is why doubling a square's sides creates 4× the area.</p>
+            <table class="ts-table" aria-label="Summary of coordinate transformation rules">
+              <thead>
+                <tr><th>Transformation</th><th>Rule</th><th>Keeps distances?</th><th>Orientation</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>Translate (dx, dy)</td><td>(x + dx, y + dy)</td><td>Yes (congruent)</td><td>Preserved</td></tr>
+                <tr><td>Reflect over x-axis</td><td>(x, −y)</td><td>Yes (congruent)</td><td>Flipped</td></tr>
+                <tr><td>Reflect over y-axis</td><td>(−x, y)</td><td>Yes (congruent)</td><td>Flipped</td></tr>
+                <tr><td>Reflect over y = x</td><td>(y, x)</td><td>Yes (congruent)</td><td>Flipped</td></tr>
+                <tr><td>Rotate 90° CCW</td><td>(−y, x)</td><td>Yes (congruent)</td><td>Preserved</td></tr>
+                <tr><td>Rotate 180°</td><td>(−x, −y)</td><td>Yes (congruent)</td><td>Preserved</td></tr>
+                <tr><td>Dilate by k</td><td>(kx, ky)</td><td>Only when k = 1 (similar)</td><td>Preserved</td></tr>
+              </tbody>
+            </table>
+          </section>
+
+          <section class="ts-card" aria-labelledby="ts-practice-heading">
+            <h2 id="ts-practice-heading">Check Your Understanding</h2>
+            <div class="ts-practice-item" data-answer="(-3,4)" data-hint="Reflect (x, y) over y-axis sends x to −x.">
+              <p>1. Reflect point (3, 4) across the y-axis. Format as (x,y):</p>
+              <input type="text" aria-label="Question 1 answer" placeholder="(-x,y)" />
+              <button type="button" class="ts-btn">Check</button>
+              <p class="ts-fb" aria-live="polite"></p>
+            </div>
+            <div class="ts-practice-item" data-answer="(-4,3)" data-hint="90° CCW sends (x, y) → (−y, x).">
+              <p>2. Rotate point (3, 4) 90° counter-clockwise around the origin:</p>
+              <input type="text" aria-label="Question 2 answer" placeholder="(-y,x)" />
+              <button type="button" class="ts-btn">Check</button>
+              <p class="ts-fb" aria-live="polite"></p>
+            </div>
+            <div class="ts-practice-item" data-answer="9" data-hint="Area multiplies by k² when side lengths scale by k.">
+              <p>3. A polygon with area 1 unit² is dilated by scale factor k = 3. What is its new area?</p>
+              <input type="text" aria-label="Question 3 answer" placeholder="area" />
+              <button type="button" class="ts-btn">Check</button>
+              <p class="ts-fb" aria-live="polite"></p>
+            </div>
+            <div class="ts-journal">
+              <label>Which transformations keep side lengths equal (congruent), and how do you spot whether two shapes differ by a rotation vs. a reflection?
+                <textarea rows="2" name="ts-reflect-explain"></textarea>
+              </label>
+              <label>If you reflect a shape and then translate it, do you always land in the same place if you translate first and reflect second? Test in Chain mode and explain.
+                <textarea rows="2" name="ts-chain-order"></textarea>
+              </label>
+            </div>
+          </section>
+
+        </main>
+      </div>
+
+      <aside class="ll-panel" aria-hidden="false">
+        <div class="ll-panel-head">
+          <div class="ll-tabs">
+            <button class="ll-tab" aria-selected="true" data-pane="ts-guide">Guide</button>
+            <button class="ll-tab" aria-selected="false" data-pane="ts-teacher">Teacher Notes</button>
+          </div>
+          <button class="ll-panel-close" aria-label="Close panel">&#x2715;</button>
+        </div>
+        <div class="ll-panel-body">
+          <div class="ll-pane ll-active" id="ts-guide">
+            <div class="ll-info"><strong>Rigid vs. Similar</strong>Translations, reflections, and rotations preserve every side length. Dilations change side lengths by k and area by k².</div>
+            <div class="ll-info"><strong>Why Flag Shapes Help</strong>Because the flag is asymmetric, you can immediately see whether a move rotated it or mirrored it.</div>
+            <div class="ll-info"><strong>Bridge Forward</strong>Proportional side scaling here is the exact geometry behind <a href="pythagoras.html">Pythagoras</a> similarity proofs and <a href="../algebra/matrix-transformations.html">Matrix Transformations</a>.</div>
+          </div>
+          <div class="ll-pane" id="ts-teacher">
+            <div class="ll-info"><strong>Grades 6–8</strong>Connects rigid motions (congruence) and dilations (similarity) on one interactive coordinate plane.</div>
+            <div class="ll-info"><strong>Activity</strong>Have students solve Challenges 1–5 in order, then try swapping the order in Chain mode.</div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <script src="../../../assets/js/sim-kit.js"></script>
+  <script src="../../../assets/js/creation-app.js"></script>
+  <script type="module" src="../../../assets/js/lessons/transformations-studio.js"></script>
+  <script src="../../../assets/js/lesson-layout.js"></script>
+  <script src="../../../assets/js/math-pathway-nav.js"></script>
+  <script src="../../../assets/js/lesson-print-button.js"></script>
+  <script src="../../../assets/js/nav-mobile.js"></script>
+</body>
+</html>

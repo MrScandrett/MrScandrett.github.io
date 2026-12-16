@@ -2,6 +2,8 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 const INSTRUMENTS = {
   piano: 'Grand Piano', ePiano: 'Electric Piano', organ: 'Organ', pluck: 'Guitar Pluck',
   bass: 'Bass', strings: 'Strings', pad: 'Warm Pad', synth: 'Synth Lead',
+  'analog-mono': 'Amber Ladder Mono', 'vintage-poly': 'Cobalt-60 Poly', 'retro-fm': 'Crystal-7 FM',
+  'semi-modular': 'Patch-20 Modular', chiptune: 'Pixel-8 Chip',
   violin: 'Violin', viola: 'Viola', cello: 'Cello', contrabass: 'Double Bass',
   sax: 'Saxophone', flute: 'Flute', oboe: 'Oboe', clarinet: 'Clarinet', bassoon: 'Bassoon',
   horn: 'French Horn', trumpet: 'Trumpet', harp: 'Harp', xylophone: 'Xylophone', drums: 'Drum Kit',

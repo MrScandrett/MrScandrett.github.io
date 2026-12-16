@@ -880,6 +880,9 @@ import { createScheduler } from "./scheduler.mjs";
     } else if (cc === 1) {
       controller.mod = value;
       if (controller.depth && audio.ctx) controller.depth.gain.setTargetAtTime(value * 50, audio.ctx.currentTime, 0.02);
+      if (audio.ctx) live.forEach((voice) => voice.setControl?.(1, value, audio.ctx.currentTime));
+    } else if (cc === 74 && audio.ctx) {
+      live.forEach((voice) => voice.setControl?.(74, value, audio.ctx.currentTime));
     }
   }
   function pitchBend(amount, _eventTimeMs) {
@@ -929,6 +932,16 @@ import { createScheduler } from "./scheduler.mjs";
 
   // ── History + autosave ───────────────────────────────────────────────────
   function snapshot() { return ProjectModel.stringify(project); }
+  function commitQuiet() {
+    const now = snapshot();
+    if (now === history.last) return;
+    history.undo.push(history.last);
+    if (history.undo.length > 120) history.undo.shift();
+    history.redo = [];
+    history.last = now;
+    scheduleSave();
+    restartIfPlaying();
+  }
   function commit() {
     if (window.MusicPatchRouting && project.patchConnections?.length) {
       const {outputs,inputs} = window.MusicPatchRouting.ports(project.tracks,Object.keys(window.AudioEffects.registry));
@@ -1111,7 +1124,9 @@ import { createScheduler } from "./scheduler.mjs";
     if (!hasInstrumentExperience(track)) { track.instrument = instrument; syncInstrumentExperience(track, true); }
     ui.selTrack = track.id; ui.selClip = null; ui.playTrack = track.id;
     ui.tab = 'play';
-    if (root.dataset.view === 'tracks' || window.matchMedia('(max-width: 720px)').matches) {
+    if (isSynthInstrument(track.instrument)) {
+      setWorkspaceView('instrument');
+    } else if (root.dataset.view === 'tracks' || window.matchMedia('(max-width: 720px)').matches) {
       showPanelView();
     }
     armForPlay(track);
@@ -2084,18 +2099,82 @@ import { createScheduler } from "./scheduler.mjs";
     if (who) who.textContent = 'armed';
   }
 
+  let mountedPlaySynth = null;
+  function disposePlaySynth() { mountedPlaySynth?.dispose?.(); mountedPlaySynth = null; }
+  function isSynthInstrument(instrument) { return instrument === 'synth' || Boolean(window.MusicSynthEngines?.has(instrument)); }
+  function isSynthTrack(track) { return Boolean(track && track.kind === 'instrument' && (isSynthInstrument(track.instrument) || track.tools?.includes('synthlab'))); }
+  function seedSynthState(track, engineOverride) {
+    const Engines = window.MusicSynthEngines, Presets = window.MusicSynthPresets;
+    if (!Engines || !Presets || !track) return;
+    const eng = Engines.has(engineOverride) ? engineOverride : Engines.has(track.instrument) ? track.instrument : null;
+    if (!eng) return;
+    track.experienceState ||= {};
+    track.experienceState.synthlab ||= {};
+    if (track.experienceState.synthlab.engine !== eng) {
+      const first = Engines.factoryPresets(eng)[0] || Presets.initPatch(eng);
+      Presets.applyToState(track.experienceState.synthlab, first);
+    }
+  }
   function renderPlay() {
+    disposePlaySynth();
     keepFocus(R.play, () => {
       const track = playTarget();
       const instruments = project.tracks.filter(hasInstrumentExperience);
       if (!track) {
+        R.play.classList.remove('is-hw-synth');
         R.play.innerHTML = '<p class="daw-note">Add an instrument experience to a channel to play it here. <button type="button" class="daw-btn" data-act="channel-tools" data-focus="add">Open channel rack</button></p>';
         return;
       }
       ui.playTrack = track.id;
       const drums = track.instrument === 'drums';
+      const synthMode = isSynthTrack(track) && Boolean(window.MusicSynthUI);
+      R.play.classList.toggle('is-hw-synth', synthMode);
       ui.playOct=Number(track.experienceState?.keyboard?.octave ?? track.experienceState?.controllerOctave ?? 4);
       const audioArmed = project.tracks.find((t) => t.armed && t.kind === 'audio');
+      if (synthMode) {
+        const isPanels = root.dataset.view === 'instrument';
+        R.play.innerHTML = `
+          <div class="daw-bar daw-ed-bar daw-play-bar"><div class="daw-group">
+            <label class="daw-field"><span>Play</span><select data-play="track" data-focus="track" aria-label="Track the on-screen keys play">
+              ${instruments.map((t) => `<option value="${t.id}"${t === track ? ' selected' : ''}>${esc(t.name)} · ${INSTRUMENTS[t.instrument] || t.instrument}</option>`).join('')}
+            </select></label>
+            <button type="button" class="daw-btn" data-play="oct" data-by="-1" data-focus="oct-" aria-label="Octave down">− Oct</button>
+            <span class="daw-oct" aria-live="polite">C${ui.playOct}</span>
+            <button type="button" class="daw-btn" data-play="oct" data-by="1" data-focus="oct+" aria-label="Octave up">Oct +</button>
+            <button type="button" class="daw-btn daw-rec" data-act="record" data-focus="rec" title="Record what you play on this track">⏺ Record</button>
+            <button type="button" class="daw-btn" data-play="view" data-focus="view">${isPanels ? 'Split view' : 'Fit synth'}</button>
+            <span class="daw-note">${audioArmed ? `“${esc(audioArmed.name)}” is armed for mic; keys arm “${esc(track.name)}”.` : track.armed ? `“${esc(track.name)}” <span data-play-armed>armed</span>.` : `Click a key to arm “${esc(track.name)}”.`}</span>
+          </div></div>
+          <div data-play-synth></div>`;
+        const synthHost = R.play.querySelector('[data-play-synth]');
+        mountedPlaySynth = window.MusicSynthUI.mount(synthHost, track, {
+          canConfigure(){ return !transport.recording && !finishingTake; },
+          store: scheduleSave,
+          commitQuiet,
+          downloadFile(content, filename, mime = 'application/json'){ saveBlob(new Blob([content], { type: mime }), filename); },
+          notify(message){ status(message); },
+          pitchBend,
+          controlChange,
+          setSynthEngine(engineId){
+            if (transport.recording || finishingTake) return;
+            silenceLive();
+            track.instrument = engineId;
+            syncInstrumentExperience(track);
+            const opt = R.play.querySelector(`select[data-play="track"] option[value="${track.id}"]`);
+            if (opt) opt.textContent = `${track.name} · ${INSTRUMENTS[track.instrument] || track.instrument}`;
+            renderTracks();
+            commitQuiet();
+          },
+          liveUpdate(){
+            if (!audio.ctx) return;
+            const settings = track.experienceState?.synthlab || {};
+            const when = audio.ctx.currentTime;
+            monitorVoices.forEach(v => { if (v.trackId === track.id && !v.done) v.update?.(settings, when); });
+            transport.voices.forEach(v => { if (v.trackId === track.id && !v.done) v.update?.(settings, when); });
+          },
+        }, { mode: 'play', keysHtml: keysHtml(), oct: ui.playOct, defaultEngine: window.MusicSynthEngines?.has(track.instrument) ? track.instrument : 'analog-mono' });
+        return;
+      }
       R.play.innerHTML = `
         <div class="daw-bar daw-ed-bar daw-play-bar"><div class="daw-group">
           <label class="daw-field"><span>Play</span><select data-play="track" data-focus="track" aria-label="Track the on-screen keys play">
@@ -2201,6 +2280,12 @@ import { createScheduler } from "./scheduler.mjs";
     renderPlay();
   });
   R.play.addEventListener('click', (e) => {
+    const viewBtn = e.target.closest('[data-play="view"]');
+    if (viewBtn) {
+      setWorkspaceView(root.dataset.view === 'instrument' ? 'split' : 'instrument');
+      renderPlay();
+      return;
+    }
     const b = e.target.closest('[data-play="oct"]');
     if (!b) return;
     ui.playOct = clamp(ui.playOct + Number(b.dataset.by), 1, 6);
@@ -2344,7 +2429,8 @@ import { createScheduler } from "./scheduler.mjs";
   function syncInstrumentExperience(track, create = false) {
     if (!create && !hasInstrumentExperience(track)) return;
     if (audio.ctx) void prepareSamples(audio.ctx, [track]);
-    const id=track.instrument==='drums'?'drumkit':track.instrument==='pluck'?'guitar':track.instrument==='synth'?'synthlab':'keyboard';
+    const id=track.instrument==='drums'?'drumkit':track.instrument==='pluck'?'guitar':isSynthInstrument(track.instrument)?'synthlab':'keyboard';
+    if (window.MusicSynthEngines?.has(track.instrument)) seedSynthState(track, track.instrument);
     track.tools=track.tools.filter(key=>window.MusicChannelExperiences.registry[key]?.role!=='instrument');track.tools.push(id);
   }
   const CHANNEL_TOOLS = {
@@ -2675,7 +2761,20 @@ import { createScheduler } from "./scheduler.mjs";
         sound(value){ if(transport.recording||finishingTake)return;silenceLive();track.instrument=value;syncInstrumentExperience(track);commit();restartIfPlaying(); },
         drum(name,options){if(transport.recording&&transport.take?.track!==track.id)return;armForPlay(track);if(track.armed)drumPad(name);},
         store:scheduleSave,
-        changed(){ if(transport.recording||finishingTake)return;const active=document.activeElement;const key=active?.dataset.experienceParam;const label=active?.getAttribute('aria-label');commit();restartIfPlaying();const next=key?$('tools').querySelector(`[data-experience="${id}"] [data-experience-param="${key}"]`):label?[...$('tools').querySelectorAll(`[data-experience="${id}"] [aria-label]`)].find(node=>node.getAttribute('aria-label')===label):null;next?.focus({preventScroll:true}); }
+        commitQuiet,
+        downloadFile(content, filename, mime = 'application/json'){ saveBlob(new Blob([content], { type: mime }), filename); },
+        notify(message){ status(message); },
+        openPlay(){ ui.playTrack = track.id; armForPlay(track); setTab('play', true); },
+        setSynthEngine(engineId){
+          if (transport.recording || finishingTake) return;
+          silenceLive();
+          track.instrument = engineId;
+          syncInstrumentExperience(track);
+          renderTracks();
+          commitQuiet();
+        },
+        liveUpdate(){ if(!audio.ctx)return;const settings=track.experienceState?.synthlab||{};const when=audio.ctx.currentTime;monitorVoices.forEach(v=>{if(v.trackId===track.id&&!v.done)v.update?.(settings,when);});transport.voices.forEach(v=>{if(v.trackId===track.id&&!v.done)v.update?.(settings,when);}); },
+        changed(){ if(transport.recording||finishingTake)return;if(audio.ctx){const settings=track.experienceState?.synthlab||{};const when=audio.ctx.currentTime;monitorVoices.forEach(v=>{if(v.trackId===track.id&&!v.done)v.update?.(settings,when);});transport.voices.forEach(v=>{if(v.trackId===track.id&&!v.done)v.update?.(settings,when);});}const active=document.activeElement;const key=active?.dataset.experienceParam;const label=active?.getAttribute('aria-label');commit();restartIfPlaying();const next=key?$('tools').querySelector(`[data-experience="${id}"] [data-experience-param="${key}"]`):label?[...$('tools').querySelectorAll(`[data-experience="${id}"] [aria-label]`)].find(node=>node.getAttribute('aria-label')===label):null;next?.focus({preventScroll:true}); }
       });
       mountedExperiences.push(module);
     });
@@ -2775,13 +2874,18 @@ import { createScheduler } from "./scheduler.mjs";
       const data=JSON.parse(await file.text());
       if(transport.recording||finishingTake)throw new Error('Finish the take first.');
       if(data.format!=='MusicLabChannel'||data.version!==1||data.kind!==t.kind)throw new Error('Choose a preset matching this channel type.');
-      if(t.kind==='instrument'&&!INSTRUMENTS[data.instrument])throw new Error('Unknown instrument.');
+      if(t.kind==='instrument'&&!INSTRUMENTS[data.instrument]&&!window.MusicSynthEngines?.has(data.instrument))throw new Error('Unknown instrument.');
       if(!Array.isArray(data.effects)||data.effects.length>8||data.effects.some(e=>!window.AudioEffects.registry[e.type]))throw new Error('Unsupported effects.');
       silenceLive();
       t.instrument=t.kind==='instrument'?data.instrument:null;
       if (data.strip) t.strip = ProjectModel.normalizeStrip(data.strip);
       t.effects=data.effects.map(e=>({type:e.type,params:window.AudioEffects.parameters(e.type,e.params||{}),bypass:!!e.bypass,wet:clamp(e.wet??1,0,1)}));
       t.experienceState=data.experienceState&&typeof data.experienceState==='object'?data.experienceState:{};
+      if (t.experienceState.synthlab && typeof t.experienceState.synthlab === 'object') {
+        const cleanSynth = ProjectModel.normalizeSynthState(t.experienceState.synthlab);
+        if (cleanSynth) t.experienceState.synthlab = cleanSynth;
+        else delete t.experienceState.synthlab;
+      }
       t.drumState=data.drumState&&typeof data.drumState==='object'?data.drumState:null;
       t.tools=Array.isArray(data.tools)?[...new Set(data.tools)].filter(id=>Object.hasOwn(CHANNEL_TOOLS,id)&&CHANNEL_TOOLS[id].accepts(t)):[];
       let instrumentFound=false;t.tools=t.tools.filter(id=>{if(CHANNEL_TOOLS[id].role!=='instrument')return true;if(instrumentFound)return false;instrumentFound=true;return true;});syncInstrumentExperience(t);

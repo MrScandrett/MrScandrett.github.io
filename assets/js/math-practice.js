@@ -32,6 +32,7 @@
       case "exponent-explorer": return q(`2^${a} × 2^${b} = 2^k. Find k.`,n,"Count all factors of two.",`k = ${a} + ${b}`,p,"Multiplying exponents applies to a power raised to a power.");
       case "pythagoras": return q(`Right triangle legs are ${3*a} and ${4*a}. Hypotenuse?`,5*a,"Add the squared legs and take a square root.",`√(${9*a*a} + ${16*a*a})`,25*a*a,"That is the squared length. Take its positive square root.");
       case "pi": return q(`Radius ${a}. Circumference is kπ. Find k.`,2*a,"Circumference is π times diameter.",`k = 2 × ${a}`,a,"Double the radius for the diameter.");
+      case "transformations-studio": return q(`Dilate point (${a}, ${b}) from the origin with scale factor k = ${c}. New x-coordinate?`,a*c,"Multiply each coordinate by the scale factor k.",`x′ = ${a} × ${c}`,a+c,"Dilations multiply coordinates by k rather than adding.");
       case "mean-median-mode": return q(`Find the mean of ${a}, ${n}, ${a+5*b}.`,a+2*b,"Share the sum equally.",`(${a} + ${n} + ${a+5*b}) ÷ 3`,n,"That is the median. The high value pulls the mean upward.");
       case "how-spread-out": return q(`Range of ${n}, ${a}, ${n+c}, ${a+1}?`,b+c,"Find the extremes first.",`${n+c} − ${a}`,n+c,"Subtract the minimum from the maximum.");
       case "scatter-plots-correlation": return q(`A fitted line predicts y = ${a}x + ${c}. For x = ${b}, observed y = ${p+c+b}. Find observed minus predicted.`,b,"A residual measures vertical error.",`${p+c+b} − (${a} × ${b} + ${c})`,p+c,"That is the prediction. Subtract it from the observation.");

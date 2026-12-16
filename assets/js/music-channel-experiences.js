@@ -21,7 +21,7 @@
   function mount(host, track, id, api) {
     const controller = new AbortController(), signal = controller.signal;
     const timers = new Set(), held = new Map(), automated = new Set();
-    let disposed = false;
+    let disposed = false, mountedSub = null;
     if (!track.experienceState || typeof track.experienceState !== 'object' || Array.isArray(track.experienceState)) track.experienceState = {};
     if (!track.experienceState[id] || typeof track.experienceState[id] !== 'object' || Array.isArray(track.experienceState[id])) track.experienceState[id] = {};
     const state = track.experienceState[id];
@@ -31,7 +31,7 @@
     if(id==='harmony'||id==='theory'){number('root',0,0,11);state.root=Math.round(state.root);}
     if(id==='harmony'){if(!Object.hasOwn(chords,state.chord))state.chord='major';if(!['block','up','down'].includes(state.mode))state.mode='block';}
     if(id==='theory'&&!Object.hasOwn(scales,state.scale))state.scale='major';
-    if(id==='synthlab'){if(!['sine','triangle','sawtooth','square'].includes(state.wave))state.wave='sawtooth';[['attack',.008,.002,3],['decay',.3,.02,4],['sustain',.7,0,1],['release',.16,.02,5]].forEach(args=>number(...args));number('level',1,0,1);if(typeof state.oscToVca!=='boolean')state.oscToVca=true;if(typeof state.vcaToChannel!=='boolean')state.vcaToChannel=true;}
+    if(id==='synthlab'&&(!state.engine||state.engine==='classic')){if(!['sine','triangle','sawtooth','square'].includes(state.wave))state.wave='sawtooth';[['attack',.008,.002,3],['decay',.3,.02,4],['sustain',.7,0,1],['release',.16,.02,5]].forEach(args=>number(...args));number('level',1,0,1);if(typeof state.oscToVca!=='boolean')state.oscToVca=true;if(typeof state.vcaToChannel!=='boolean')state.vcaToChannel=true;}
 
     function el(tag, text, parent = host, className) {
       const node = document.createElement(tag); if (text) node.textContent = text;
@@ -163,6 +163,10 @@
       on(studio, 'change', event => { if (event.target.getAttribute('aria-label') !== 'Edit lane') api.changed(); }); midiControls();
     }
     function synthlab() {
+      if (window.MusicSynthUI) {
+        mountedSub = window.MusicSynthUI.mount(host, track, api, { mode: 'channel', noteController, midiControls });
+        return;
+      }
       state.wave ??= 'sawtooth'; state.attack ??= .008; state.decay ??= .3; state.sustain ??= .7; state.release ??= .16;
       const row = el('div', '', host, 'daw-group');
       select('Oscillator waveform', ['sine', 'triangle', 'sawtooth', 'square'].map(value => [value, value]), state.wave, value => { state.wave = value; api.changed(); }, row);
@@ -222,7 +226,7 @@
     ({ keyboard, guitar, drumkit, synthlab, harmony, theory })[id]();
     on(window, 'blur', cancel);
     on(document, 'visibilitychange', () => { if (document.hidden) cancel(); });
-    return { dispose() { disposed = true; cancel(); controller.abort(); }, stop: cancel };
+    return { dispose() { disposed = true; mountedSub?.dispose?.(); cancel(); controller.abort(); }, stop: cancel };
   }
   window.MusicChannelExperiences = { registry, mount };
 })();

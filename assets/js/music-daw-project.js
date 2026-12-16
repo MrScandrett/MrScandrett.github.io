@@ -112,6 +112,82 @@
     };
   }
 
+  const SYNTH_ENGINE_IDS = ['analog-mono', 'vintage-poly', 'retro-fm', 'chiptune', 'semi-modular'];
+  const SYNTH_MOD_SOURCES = new Set(['lfo', 'modEnv', 'sh', 'vco2', 'velocity', 'keyTrack']);
+  const SYNTH_MOD_TARGETS = new Set(['cutoff', 'vco1Pitch', 'vco2Pitch', 'vco1Fm', 'fold', 'amp']);
+  const CLASSIC_WAVES = ['sine', 'triangle', 'sawtooth', 'square'];
+
+  function normalizeSynthRoutesFallback(routes) {
+    if (!Array.isArray(routes)) return [];
+    const out = [], seen = new Set();
+    for (const r of routes) {
+      if (!r || typeof r !== 'object') continue;
+      const from = String(r.from || ''), to = String(r.to || '');
+      if (!SYNTH_MOD_SOURCES.has(from) || !SYNTH_MOD_TARGETS.has(to)) continue;
+      const key = `${from}->${to}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push({ from, to, amount: Math.round(clamp(r.amount, -1, 1, 0) * 100) / 100 });
+      if (out.length >= 8) break;
+    }
+    return out;
+  }
+
+  function attachSynthMeta(out, src, includeAb = true) {
+    if (typeof src.presetId === 'string') out.presetId = src.presetId.slice(0, 64);
+    else if (src.presetId === null) out.presetId = null;
+    if (typeof src.presetName === 'string') out.presetName = src.presetName.slice(0, 40);
+    if (typeof src.dirty === 'boolean') out.dirty = src.dirty;
+    if (includeAb) {
+      if (src.abSlot === 'A' || src.abSlot === 'B') out.abSlot = src.abSlot;
+      if (src.abOther && typeof src.abOther === 'object' && !Array.isArray(src.abOther)) {
+        out.abOther = normalizeSynthState(src.abOther, false);
+      }
+    }
+    return out;
+  }
+
+  function normalizeSynthState(value, includeAb = true) {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+    const engines = globalThis.MusicSynthEngines;
+    const known = engines?.ENGINES || SYNTH_ENGINE_IDS;
+    const engineId = typeof value.engine === 'string' && known.includes(value.engine) ? value.engine : null;
+
+    if (engineId) {
+      let out;
+      if (engines && typeof engines.has === 'function' && engines.has(engineId)) {
+        out = engines.normalizeParams(engineId, value);
+      } else {
+        out = {};
+        for (const [k, v] of Object.entries(value)) {
+          if (['engine', 'routes', 'oscToVca', 'vcaToChannel', 'presetId', 'presetName', 'dirty', 'abSlot', 'abOther'].includes(k)) continue;
+          if (typeof v === 'number' && Number.isFinite(v)) out[k] = v;
+          else if (typeof v === 'string') out[k] = v.slice(0, 32);
+        }
+        if (engineId === 'semi-modular' && Array.isArray(value.routes)) {
+          out.routes = normalizeSynthRoutesFallback(value.routes);
+        }
+        if (typeof value.oscToVca === 'boolean') out.oscToVca = value.oscToVca;
+        if (typeof value.vcaToChannel === 'boolean') out.vcaToChannel = value.vcaToChannel;
+      }
+      out.engine = engineId;
+      return attachSynthMeta(out, value, includeAb);
+    }
+
+    const out = {
+      wave: CLASSIC_WAVES.includes(value.wave) ? value.wave : 'sawtooth',
+      attack: clamp(value.attack, 0.002, 3, 0.008),
+      decay: clamp(value.decay, 0.02, 4, 0.3),
+      sustain: clamp(value.sustain, 0, 1, 0.7),
+      release: clamp(value.release, 0.02, 5, 0.16),
+      level: clamp(value.level, 0, 1, 1),
+      oscToVca: typeof value.oscToVca === 'boolean' ? value.oscToVca : true,
+      vcaToChannel: typeof value.vcaToChannel === 'boolean' ? value.vcaToChannel : true,
+    };
+    if (value.engine === 'classic') out.engine = 'classic';
+    return attachSynthMeta(out, value, includeAb);
+  }
+
   function normalizeTrack(track, index) {
     const source = object(track);
     const kind = source.kind === 'audio' ? 'audio' : 'instrument';
@@ -130,6 +206,11 @@
     next.effects = Array.isArray(source.effects) ? source.effects.map(normalizeEffect).filter(e => e.type) : [];
     next.tools = Array.isArray(source.tools) ? [...new Set(source.tools.map(String))] : [];
     next.experienceState = clone(object(source.experienceState));
+    if (next.experienceState.synthlab && typeof next.experienceState.synthlab === 'object') {
+      const cleanSynth = normalizeSynthState(next.experienceState.synthlab);
+      if (cleanSynth) next.experienceState.synthlab = cleanSynth;
+      else delete next.experienceState.synthlab;
+    }
     if (source.drumState && typeof source.drumState === 'object') next.drumState = clone(source.drumState);
     const externalPlugins = Array.isArray(source.pluginChain) ? source.pluginChain.map(normalizeExternalPlugin).filter(Boolean) : [];
     next.pluginChain = externalPlugins.concat(next.effects.map((effect, effectIndex) => ({
@@ -185,5 +266,5 @@
   function parse(json) { return migrate(JSON.parse(json)); }
   function stringify(project) { return JSON.stringify(migrate(project)); }
 
-  return { VERSION, COLORS, AUTOMATION, automationAt, normalizeAutomation, RETURN_TYPES, normalizeReturns, STRIP_LIMITS, create, makeTrack, makeStrip, normalizeStrip, migrate, parse, stringify };
+  return { VERSION, COLORS, AUTOMATION, automationAt, normalizeAutomation, RETURN_TYPES, normalizeReturns, STRIP_LIMITS, create, makeTrack, makeStrip, normalizeStrip, normalizeSynthState, migrate, parse, stringify };
 }));

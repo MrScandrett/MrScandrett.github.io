@@ -99,8 +99,16 @@
   var PRESENTATION_KEY = "classroomos-presentation";
   function syncPresentation() {
     if (!root.document) return;
+    var param = new URLSearchParams(root.location && root.location.search ? root.location.search : "").get("present");
+    if (param === "1" || param === "on" || param === "true") {
+      try { root.localStorage.setItem(PRESENTATION_KEY, "on"); } catch (_) {}
+    } else if (param === "0" || param === "off" || param === "false") {
+      try { root.localStorage.setItem(PRESENTATION_KEY, "off"); } catch (_) {}
+    }
     var enabled = false;
     try { enabled = root.localStorage.getItem(PRESENTATION_KEY) === "on"; } catch (_) {}
+    if (param === "1" || param === "on" || param === "true") enabled = true;
+    else if (param === "0" || param === "off" || param === "false") enabled = false;
     var independent = document.documentElement.dataset.themeScope === "independent" ||
       (document.body && document.body.dataset.themeScope === "independent");
     enabled = enabled && !independent;
@@ -206,6 +214,7 @@
     getDefaultBackground: function (id) { return get(id).defaultBackground; },
     isPresentation: function () { return !!root.document && document.documentElement.hasAttribute("data-classroom-presentation"); },
     setPresentation: setPresentation,
+    togglePresentation: function () { setPresentation(!api.isPresentation()); },
     isDark: isDark
   };
 

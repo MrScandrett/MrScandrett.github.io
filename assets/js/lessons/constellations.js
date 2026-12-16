@@ -343,11 +343,15 @@
   var allsky = null;
 
   var figureImages = {};
+  var dirty = true;
+  var lastDrawTs = -Infinity;
+  function markDirty() { dirty = true; }
   function ensureFigureImage(key) {
     if (!key) return null;
     if (!figureImages[key]) {
       var image = new Image();
       image.decoding = 'async';
+      image.onload = markDirty;
       image.src = '../../assets/images/lessons/constellations/' + key + '.webp';
       figureImages[key] = image;
     }
@@ -389,48 +393,72 @@
     document.documentElement.style.setProperty('--obs-bottom', bottomInset + 'px');
   }
 
+  var canvasDpr = 1;
+  var skyCache = null;
+  var skyCacheCtx = null;
+  var skyCacheKey = '';
+
   function resize() {
-    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvasDpr = Math.min(window.devicePixelRatio || 1, 2);
     W = window.innerWidth;
     H = window.innerHeight;
-    canvas.width = Math.round(W * dpr);
-    canvas.height = Math.round(H * dpr);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    canvas.width = Math.round(W * canvasDpr);
+    canvas.height = Math.round(H * canvasDpr);
+    ctx.setTransform(canvasDpr, 0, 0, canvasDpr, 0, 0);
+    skyCacheKey = '';
+    dirty = true;
     syncInsets();
   }
 
   // ── Draw helpers ───────────────────────────────────────────────────────
-  function drawSky() {
-    var g = ctx.createRadialGradient(W*.5, H*.42, 0, W*.5, H*.5, Math.max(W,H)*.8);
+  function drawSkyTo(targetCtx) {
+    var g = targetCtx.createRadialGradient(W*.5, H*.42, 0, W*.5, H*.5, Math.max(W,H)*.8);
     g.addColorStop(0, '#0c1d3b');
     g.addColorStop(0.5, '#060e20');
     g.addColorStop(1, '#020507');
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, W, H);
+    targetCtx.fillStyle = g;
+    targetCtx.fillRect(0, 0, W, H);
   }
 
-  function drawMilkyWay() {
+  function drawMilkyWayTo(targetCtx) {
     if (!showMilkyWay) return;
-    ctx.save();
-    ctx.translate(W * .5, H * .5);
-    ctx.rotate(-0.52);
+    targetCtx.save();
+    targetCtx.translate(W * .5, H * .5);
+    targetCtx.rotate(-0.52);
     // Outer glow
-    var g1 = ctx.createLinearGradient(0, -H*.4, 0, H*.4);
+    var g1 = targetCtx.createLinearGradient(0, -H*.4, 0, H*.4);
     g1.addColorStop(0, 'transparent');
     g1.addColorStop(.28, 'rgba(100,115,195,0.025)');
     g1.addColorStop(.5, 'rgba(130,148,215,0.065)');
     g1.addColorStop(.72, 'rgba(100,115,195,0.025)');
     g1.addColorStop(1, 'transparent');
-    ctx.fillStyle = g1;
-    ctx.fillRect(-W, -H*.4, W*2, H*.8);
+    targetCtx.fillStyle = g1;
+    targetCtx.fillRect(-W, -H*.4, W*2, H*.8);
     // Bright core
-    var g2 = ctx.createLinearGradient(0, -H*.1, 0, H*.1);
+    var g2 = targetCtx.createLinearGradient(0, -H*.1, 0, H*.1);
     g2.addColorStop(0, 'transparent');
     g2.addColorStop(.5, 'rgba(155,170,235,0.055)');
     g2.addColorStop(1, 'transparent');
-    ctx.fillStyle = g2;
-    ctx.fillRect(-W, -H*.1, W*2, H*.2);
-    ctx.restore();
+    targetCtx.fillStyle = g2;
+    targetCtx.fillRect(-W, -H*.1, W*2, H*.2);
+    targetCtx.restore();
+  }
+
+  function drawCachedSky() {
+    var key = W + 'x' + H + ':' + canvasDpr + ':' + (showMilkyWay ? 1 : 0);
+    if (key !== skyCacheKey) {
+      if (!skyCache) {
+        skyCache = document.createElement('canvas');
+        skyCacheCtx = skyCache.getContext('2d');
+      }
+      skyCache.width = canvas.width;
+      skyCache.height = canvas.height;
+      skyCacheCtx.setTransform(canvasDpr, 0, 0, canvasDpr, 0, 0);
+      drawSkyTo(skyCacheCtx);
+      drawMilkyWayTo(skyCacheCtx);
+      skyCacheKey = key;
+    }
+    ctx.drawImage(skyCache, 0, 0, W, H);
   }
 
   function drawBgStars(t) {
@@ -442,9 +470,14 @@
       var twinkle = .6 + .4 * Math.sin(t * s.tSpd + s.tOff);
       ctx.globalAlpha = s.baseAlpha * twinkle * brightness;
       ctx.fillStyle = s.col;
-      ctx.beginPath();
-      ctx.arc(x, y, s.r, 0, Math.PI * 2);
-      ctx.fill();
+      if (s.r < 0.9) {
+        var d = s.r * 2;
+        ctx.fillRect(x - s.r, y - s.r, d, d);
+      } else {
+        ctx.beginPath();
+        ctx.arc(x, y, s.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
     ctx.globalAlpha = 1;
   }
@@ -730,16 +763,21 @@
     if (lineAnimStart !== null) {
       lineProgress = Math.min(1, (ts - lineAnimStart) / LINE_MS);
       if (lineProgress >= 1) lineAnimStart = null;
+      dirty = true;
     }
     if (allsky && allsky.active) {
       allsky.draw(ctx, W, H, ts, allskyFrame());
+      dirty = true;
       SimKit.frame('#obs-canvas', loop);
       return;
     }
-    drawSky();
-    drawMilkyWay();
-    drawBgStars(t);
-    drawConstellation(lineProgress);
+    if (dirty || isDragging || lineAnimStart !== null || ts - lastDrawTs >= 55) {
+      lastDrawTs = ts;
+      dirty = false;
+      drawCachedSky();
+      drawBgStars(t);
+      drawConstellation(lineProgress);
+    }
     SimKit.frame('#obs-canvas', loop);
   }
 
@@ -912,6 +950,7 @@
       btn.setAttribute('aria-pressed', btn.dataset.const === key ? 'true' : 'false');
     });
     syncInsets();
+    dirty = true;
   }
 
   // ── Mouse interactions ─────────────────────────────────────────────────
@@ -1012,15 +1051,18 @@
     isDragging = true; dragSX = e.clientX; dragSY = e.clientY;
     panSX = panX; panSY = panY; canvas.style.cursor = 'grabbing';
     dismissGuide();
+    dirty = true;
   });
   window.addEventListener('mouseup', function() {
     if (allsky && allsky.active) return;
     isDragging = false; canvas.style.cursor = 'crosshair';
+    dirty = true;
   });
   window.addEventListener('mousemove', function(e) {
     if (!isDragging || (allsky && allsky.active)) return;
     panX = panSX + e.clientX - dragSX;
     panY = panSY + e.clientY - dragSY;
+    dirty = true;
   });
 
   canvas.addEventListener('click', function(e) {
@@ -1085,6 +1127,7 @@
       if (e.touches[i].identifier === touchId) {
         panX = panSX + e.touches[i].clientX - touchSX;
         panY = panSY + e.touches[i].clientY - touchSY;
+        dirty = true;
         e.preventDefault();
       }
     }
@@ -1114,15 +1157,17 @@
   document.getElementById('ctrl-brightness').addEventListener('input', function(e) {
     brightness = e.target.value / 100;
     document.getElementById('val-brightness').textContent = e.target.value + '%';
+    dirty = true;
   });
   document.getElementById('ctrl-bgstars').addEventListener('input', function(e) {
     bgDensity = e.target.value / 100;
     document.getElementById('val-bgstars').textContent = e.target.value + '%';
+    dirty = true;
   });
-  document.getElementById('ctrl-lines').addEventListener('change', function(e) { showLines = e.target.checked; });
-  document.getElementById('ctrl-names').addEventListener('change', function(e) { showNames = e.target.checked; });
-  document.getElementById('ctrl-artwork').addEventListener('change', function(e) { showArtwork = e.target.checked; });
-  document.getElementById('ctrl-milkyway').addEventListener('change', function(e) { showMilkyWay = e.target.checked; });
+  document.getElementById('ctrl-lines').addEventListener('change', function(e) { showLines = e.target.checked; dirty = true; });
+  document.getElementById('ctrl-names').addEventListener('change', function(e) { showNames = e.target.checked; dirty = true; });
+  document.getElementById('ctrl-artwork').addEventListener('change', function(e) { showArtwork = e.target.checked; dirty = true; });
+  document.getElementById('ctrl-milkyway').addEventListener('change', function(e) { showMilkyWay = e.target.checked; dirty = true; });
 
   document.getElementById('btn-center').addEventListener('click', function() {
     if (allsky && allsky.active) { allsky.reset(); return; }
@@ -1131,6 +1176,7 @@
     selectedStarIndex = -1;
     tooltipPinned = false;
     hideTooltip();
+    dirty = true;
     announcer.textContent = 'Star map centered.';
   });
 
@@ -1242,6 +1288,7 @@
     document.body.classList.toggle('panel-collapsed', !panelOpen);
     ptBtn.classList.toggle('panel-closed', !panelOpen);
     ptBtn.setAttribute('aria-expanded', panelOpen ? 'true' : 'false');
+    dirty = true;
   }
 
   setPanelOpen(panelOpen);

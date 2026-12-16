@@ -734,7 +734,7 @@ async function importModel(bytes, filename, { at, source = '' } = {}) {
   let read, asset;
   try {
     read = await readMesh(bytes, filename);
-    asset = makeAsset(read.positions, { name: filename.replace(/\.[^.]+$/, ''), source });
+    asset = makeAsset(read.positions, { name: filename.replace(/\.[^.]+$/, ''), source, simplify: true });
   } catch (error) { say(error.message || `${filename} could not be read.`); return; }
   const known = assets.get(asset.id);
   if (known) asset = known;
@@ -761,18 +761,22 @@ async function importModel(bytes, filename, { at, source = '' } = {}) {
   showMobilePanel('properties');
   const u = units();
   const dims = size.map((v) => fmt(v, 3)).join(' × ');
-  say(`Imported ${node.name}: ${dims} ${u}, read as ${UNIT_NAMES[unit]}${read.units.certain ? '' : ' (a guess: wrong size? change File units in Properties)'}. ${asset.solid ? 'It is a closed solid, so holes can cut it and it prints.' : 'It isn’t a closed solid, so it is display-only: no holes and no printing, but you can move, animate and export it.'}${read.warnings.length ? ' ' + read.warnings.join(' ') : ''}`);
+  const simplifyNote = asset.simplifiedFrom
+    ? ` Simplified from ${asset.simplifiedFrom.toLocaleString()} to ${(asset.triangles.length / 3).toLocaleString()} triangles.`
+    : '';
+  say(`Imported ${node.name}: ${dims} ${u}, read as ${UNIT_NAMES[unit]}${read.units.certain ? '' : ' (a guess: wrong size? change File units in Properties)'}.${simplifyNote} ${asset.solid ? 'It is a closed solid, so holes can cut it and it prints.' : 'It isn’t a closed solid, so it is display-only: no holes and no printing, but you can move, animate and export it.'}${read.warnings.length ? ' ' + read.warnings.join(' ') : ''}`);
 }
 
 /* An SVG drawing becomes outlines (svg-outline.mjs) pulled up by Height.
    Width starts at the drawing's real size when the file states one, and at a
    sensible 60 mm when it is only pixels and comes out huge or tiny. */
+let loadedFont = null;
 async function importSvg(text, filename, { at, heightMm = 0, source = '' } = {}) {
   if (!engine) { say('The geometry engine is still starting. Try again in a moment.'); return; }
   if (W.countNodes(project.objects) >= W.MAX_NODES) { say(`A project holds up to ${W.MAX_NODES} shapes.`); return; }
   let parsed, asset;
   try {
-    parsed = parseSvg(text);
+    parsed = parseSvg(text, { font: loadedFont });
     asset = makeOutlineAsset(parsed, { name: filename.replace(/\.[^.]+$/, ''), source });
   } catch (error) { say(error.message || `${filename} could not be read.`); return; }
   asset = assets.get(asset.id) || asset;
@@ -1552,6 +1556,7 @@ async function start() {
   el.status.textContent = 'Starting the geometry engine…';
   try {
     const font = await fetch(new URL('../../vendor/fonts/droid-sans-bold.typeface.json', import.meta.url)).then((r) => r.json());
+    loadedFont = font;
     engine = await createEngine(ManifoldModule, { font });
   } catch (error) {
     console.error(error);

@@ -4,9 +4,12 @@
     var secHand  = document.getElementById('mini-clock-sec');
     var time = document.getElementById('timer-local-time');
     if (!hourHand || !minHand || !secHand || !time) return;
+    var timerRoot = document.getElementById('classroom-timer');
+    var clockOnScreen = !timerRoot || !timerRoot.classList.contains('is-offscreen');
     var timeFormat = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' });
 
     function updateMiniClock() {
+      if (document.hidden || !clockOnScreen) return;
       var now = new Date();
       var h = now.getHours() % 12;
       var m = now.getMinutes();
@@ -21,6 +24,12 @@
       }
     }
 
+    if (timerRoot && window.SimKit && window.SimKit.onScreen) {
+      window.SimKit.onScreen(timerRoot, function (visible) {
+        clockOnScreen = visible;
+        if (visible) updateMiniClock();
+      });
+    }
     updateMiniClock();
     setInterval(updateMiniClock, 1000);
   })();

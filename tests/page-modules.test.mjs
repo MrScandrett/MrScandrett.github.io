@@ -71,6 +71,31 @@ test('VR mode is planned only for headsets', () => {
   assert.ok(ids(PM.plan('site', { ...none, vrWanted: true })).includes('vr-mode'));
 });
 
+test('presenter-mode and class-queue are planned only when active', () => {
+  assert.ok(!ids(PM.plan('site', none)).includes('presenter-mode'));
+  assert.ok(!ids(PM.plan('site', none)).includes('class-queue'));
+  assert.ok(!ids(PM.plan('lesson', none)).includes('presenter-mode'));
+  assert.ok(!ids(PM.plan('lesson', none)).includes('class-queue'));
+
+  assert.ok(ids(PM.plan('lesson', { ...none, presenterWanted: true })).includes('presenter-mode'));
+  assert.ok(ids(PM.plan('site', { ...none, queueWanted: true })).includes('class-queue'));
+});
+
+test('presenterWanted: saved pref and ?present= overrides', () => {
+  assert.equal(PM.presenterWanted({ search: '', pref: null }), false);
+  assert.equal(PM.presenterWanted({ search: '', pref: 'on' }), true);
+  assert.equal(PM.presenterWanted({ search: '?present=1', pref: null }), true);
+  assert.equal(PM.presenterWanted({ search: '?present=on', pref: 'off' }), true);
+  assert.equal(PM.presenterWanted({ search: '?present=0', pref: 'on' }), false);
+});
+
+test('queueWanted: ?queue= param or active sessionStorage queue', () => {
+  assert.equal(PM.queueWanted({ search: '', storedQueue: null }), false);
+  assert.equal(PM.queueWanted({ search: '?queue=a,b', storedQueue: null }), true);
+  assert.equal(PM.queueWanted({ search: '?queue=build', storedQueue: null }), true);
+  assert.equal(PM.queueWanted({ search: '', storedQueue: '{"items":[]}' }), true);
+});
+
 test('vrModeWanted: saved pref, ?vr=, headset browsers, Vision Pro', () => {
   const laptop = { userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) Safari/605', maxTouchPoints: 0 };
   assert.equal(PM.vrModeWanted({ navigator: laptop, search: '', pref: null }), false);

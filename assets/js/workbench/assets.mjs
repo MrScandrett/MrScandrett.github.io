@@ -18,6 +18,8 @@
  * Pure: no DOM, no WebAssembly (checkSolid takes the engine's ctx).
  */
 
+import { simplifyMesh } from '../mesh-simplify.mjs';
+
 export const MAX_IMPORT_TRIANGLES = 100_000;
 export const MAX_PROJECT_TRIANGLES = 250_000;
 export const ASSET_ID = /^m[0-9a-z]{6,20}$/;
@@ -81,12 +83,23 @@ function hashBytes(arrays) {
 const cleanText = (s, n) => (typeof s === 'string' ? s.replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, n) : '');
 
 /* A soup from mesh-import.mjs (Z up, file units) → an asset. */
-export function makeAsset(soup, { name = 'Imported model', source = '', license = '' } = {}) {
-  const { vertices, triangles } = weld(soup);
+export function makeAsset(soup, { name = 'Imported model', source = '', license = '', simplify = false } = {}) {
+  let { vertices, triangles } = weld(soup);
   const count = triangles.length / 3;
   if (!count) throw new Error('That model has no solid triangles.');
-  if (count > MAX_IMPORT_TRIANGLES) throw new Error(`That model has ${count.toLocaleString()} triangles; Workbench takes up to ${MAX_IMPORT_TRIANGLES.toLocaleString()}. Simplify it first (Blender: Decimate modifier; Meshmixer: Reduce).`);
-  return { id: hashGeometry(vertices, triangles), name: cleanText(name, 60) || 'Imported model', source: cleanText(source, 200), license: cleanText(license, 80), solid: null, vertices, triangles };
+  let simplifiedFrom = 0;
+  if (count > MAX_IMPORT_TRIANGLES) {
+    if (!simplify) {
+      throw new Error(`That model has ${count.toLocaleString()} triangles; Workbench takes up to ${MAX_IMPORT_TRIANGLES.toLocaleString()}. Simplify it first (Blender: Decimate modifier; Meshmixer: Reduce).`);
+    }
+    const reduced = simplifyMesh(vertices, triangles, Math.floor(MAX_IMPORT_TRIANGLES * 0.85));
+    vertices = reduced.vertices;
+    triangles = reduced.triangles;
+    simplifiedFrom = count;
+  }
+  const asset = { id: hashGeometry(vertices, triangles), name: cleanText(name, 60) || 'Imported model', source: cleanText(source, 200), license: cleanText(license, 80), solid: null, vertices, triangles };
+  if (simplifiedFrom) asset.simplifiedFrom = simplifiedFrom;
+  return asset;
 }
 
 /* parseSvg()'s result → an outline asset. */

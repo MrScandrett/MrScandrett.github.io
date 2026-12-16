@@ -170,7 +170,7 @@
 
   function stowInkControls() {
     var active = document.activeElement;
-    document.querySelectorAll('.lesson-print-menu__rule, [data-print-ink-option], [data-print-ink-toggle] > *')
+    document.querySelectorAll('.lesson-print-menu__rule, [data-print-ink-option], [data-print-present-option], [data-print-ink-toggle] > *')
       .forEach(function (element) {
         stowedInk.push([element, element.parentNode, element.nextSibling, element.contains(active)]);
       });
@@ -225,6 +225,21 @@
       '<span class="lesson-print-button__short-label" aria-hidden="true">Print / PDF</span>' +
       '<span class="lesson-print-button__compact-label" aria-hidden="true">Print</span>';
 
+    function isPresenting() {
+      return document.documentElement.hasAttribute('data-classroom-presentation');
+    }
+
+    function setPresenting(on) {
+      if (window.ClassroomOSThemeRegistry && typeof window.ClassroomOSThemeRegistry.setPresentation === 'function') {
+        window.ClassroomOSThemeRegistry.setPresentation(on);
+      } else {
+        try { localStorage.setItem('classroomos-presentation', on ? 'on' : 'off'); } catch (_) {}
+        document.documentElement.toggleAttribute('data-classroom-presentation', Boolean(on));
+        window.dispatchEvent(new CustomEvent('classroomos:presentationchange', { detail: { enabled: Boolean(on) } }));
+      }
+      if (on) withPageModules(function (modules) { modules.load('presenter-mode', script && script.src); });
+    }
+
     var menu = document.createElement('div');
     menu.className = 'lesson-print-menu';
     menu.setAttribute('role', 'menu');
@@ -236,11 +251,24 @@
       '<button type="button" role="menuitem" data-print-action="pdf">' +
         '<strong>Save as PDF</strong><small>Choose “Save to PDF” in the print window</small>' +
       '</button>' +
+      '<button type="button" role="menuitem" data-print-action="turnin" hidden>' +
+        '<strong>Turn-in summary</strong><small>Only your filled answers, ready to submit</small>' +
+      '</button>' +
       '<div class="lesson-print-menu__rule" role="separator"></div>' +
       '<button type="button" role="menuitemcheckbox" class="lesson-print-menu__ink" data-print-ink-option aria-checked="' + inkSaving() + '">' +
         '<span class="lesson-print-menu__check" aria-hidden="true"></span>' +
         '<strong>Save ink</strong><small>' + INK_HINT + '</small>' +
+      '</button>' +
+      '<button type="button" role="menuitemcheckbox" class="lesson-print-menu__ink" data-print-present-option aria-checked="' + isPresenting() + '">' +
+        '<span class="lesson-print-menu__check" aria-hidden="true"></span>' +
+        '<strong>Present to class</strong><small>Larger text &amp; section stepper (Shift+P)</small>' +
       '</button>';
+
+    function syncPresentOption() {
+      var item = menu.querySelector('[data-print-present-option]');
+      if (item) item.setAttribute('aria-checked', String(isPresenting()));
+    }
+    window.addEventListener('classroomos:presentationchange', syncPresentOption);
 
     function closeMenu() {
       menu.hidden = true;
@@ -249,7 +277,14 @@
 
     button.addEventListener('click', function () {
       // Start fetching lazy photos now, so they have arrived by the time Print is chosen.
-      if (menu.hidden) loadLazyImages();
+      if (menu.hidden) {
+        loadLazyImages();
+        var turnin = menu.querySelector('[data-print-action="turnin"]');
+        if (turnin) {
+          turnin.hidden = !(window.ClassroomOSMemory && typeof window.ClassroomOSMemory.hasAnswerFields === 'function' && window.ClassroomOSMemory.hasAnswerFields());
+        }
+        syncPresentOption();
+      }
       menu.hidden = !menu.hidden;
       button.setAttribute('aria-expanded', String(!menu.hidden));
       if (!menu.hidden) {
@@ -257,7 +292,8 @@
         var rect = menu.getBoundingClientRect();
         var shift = Math.max(8 - rect.left, Math.min(0, document.documentElement.clientWidth - 8 - rect.right));
         menu.style.translate = shift + 'px';
-        menu.querySelector('button').focus();
+        var first = menu.querySelector('button:not([hidden])');
+        if (first) first.focus();
       }
     });
     menu.addEventListener('click', async function (event) {
@@ -265,9 +301,22 @@
         setInkSaving(!inkSaving());
         return;
       }
+      if (event.target.closest('[data-print-present-option]')) {
+        var next = !isPresenting();
+        setPresenting(next);
+        syncPresentOption();
+        return;
+      }
       var action = event.target.closest('[data-print-action]');
       if (!action) return;
+      var kind = action.getAttribute('data-print-action');
       closeMenu();
+      if (kind === 'turnin') {
+        if (window.ClassroomOSMemory && typeof window.ClassroomOSMemory.openTurnInPacket === 'function') {
+          window.ClassroomOSMemory.openTurnInPacket();
+        }
+        return;
+      }
       if (window.ScoreEngine && document.querySelector('figure[data-score][data-score-print="opening"]')) {
         button.disabled = true;
         try { await window.ScoreEngine.prepareLessonOpenings(); }
@@ -285,13 +334,26 @@
         button.focus();
       }
       if (!menu.hidden && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
-        var items = Array.prototype.slice.call(menu.querySelectorAll('button'));
+        var items = Array.prototype.slice.call(menu.querySelectorAll('button:not([hidden])'));
         var at = items.indexOf(document.activeElement);
         var step = event.key === 'ArrowDown' ? 1 : -1;
-        items[(at + step + items.length) % items.length].focus();
+        if (items.length) items[(at + step + items.length) % items.length].focus();
         event.preventDefault();
       }
     });
+
+    if (!window.__classroomosPresentKeyBound) {
+      window.__classroomosPresentKeyBound = true;
+      document.addEventListener('keydown', function (e) {
+        if (!e.shiftKey || e.ctrlKey || e.metaKey || e.altKey || (e.key !== 'P' && e.key !== 'p')) return;
+        var t = e.target;
+        if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+        if (document.documentElement.dataset.themeScope === 'independent' ||
+            (document.body && document.body.dataset.themeScope === 'independent')) return;
+        e.preventDefault();
+        setPresenting(!isPresenting());
+      });
+    }
 
     wrapper.appendChild(button);
     wrapper.appendChild(menu);

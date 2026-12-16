@@ -1,6 +1,6 @@
 # Technical Elements Curriculum Roadmap
 
-Last updated: 2026-08-01
+Last updated: 2026-12-15
 
 ## Course Goal
 
@@ -33,24 +33,24 @@ Outcome: students can trace and troubleshoot a basic sound system, select and pl
 
 ## Phase 2 — Lighting, Cameras & Video
 
-Status: Stage Lighting and Optics are live; five production labs are planned.
+Status: Stage Lighting, Optics, and four production labs are live; **Video Signal Chain** remains planned.
 
-1. DMX Lighting & Addressing
-2. Camera Exposure Triangle
-3. White Balance & Color Temperature
-4. Video Signal Chain
-5. Projection & Throw-Ratio Lab
+1. DMX Lighting & Addressing — **live** (`lessons/technical-elements/stagecraft/dmx-patch-lab.html`)
+2. Camera Exposure Triangle — **live** (`lessons/technical-elements/camera/camera-exposure-triangle.html`)
+3. White Balance & Color Temperature — **live** (`lessons/technical-elements/camera/white-balance-color-temperature.html`)
+4. Video Signal Chain — planned
+5. Projection & Throw-Ratio Lab — **live** (`lessons/technical-elements/stagecraft/projection-throw-ratio-lab.html`)
 
 Outcome: students can patch and address lighting, expose and color-match cameras, route production video, and engineer projection for a venue.
 
 ## Phase 3 — Live Production Systems & Capstone
 
-Status: planned.
+Status: Wireless Microphone & RF Coordination and Show Cue / Binder labs are live; three systems/capstone labs remain planned.
 
-1. Livestream Control Room Simulator
-2. Wireless Microphone & RF Coordination
-3. Rigging, Loads & Safety Factors
-4. Production Troubleshooting Escape Room
+1. Livestream Control Room Simulator — planned
+2. Wireless Microphone & RF Coordination — **live** (`lessons/technical-elements/audio-engineering/wireless-mic-rf-coordination.html`)
+3. Rigging, Loads & Safety Factors — planned
+4. Production Troubleshooting Escape Room — planned
 
 Outcome: students can work from a rundown, communicate cues, plan safe and redundant systems, coordinate wireless equipment, isolate faults, and run a supervised school production.
 

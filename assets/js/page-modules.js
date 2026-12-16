@@ -80,6 +80,16 @@
       needs: '[data-formula], .fl-formula-box, .cl-formula-box, .equation-box, .ohm-formula-card, .jcm-eq-card, .iceq-card, .cgi-formula-box, .en-formula-box, .rh-formula-box, .pi-formula-box, .td-formula-box, .ue-formula-box, .fg-formula-box, .ap-formula-box, .nl-formula-box, .pd-formula-box, .ug-formula-box, .mc-formula-box, .ntl-formula-box, .vgb-formula-box, .vgg-formula-box, .al-formula-box, .ldv-formula-box, .ec-formula-box, .ae-equation, .em-formula, .en-formula, .four-formula, .fib-formula, .py-formula, .pn-formula, .music-formula, .acd-equation, [class~="equation"], [class~="formula"], [class~="eq"], [class$="-eq"], [class*="-eq "], [class$="-eqn"], [class*="-eqn "], [class$="-equation"], [class*="-equation "], [class$="-formula"], [class*="-formula "]',
       why: 'Interactive symbol-by-symbol formula highlighter, explanation panel, and 2D/3D canvas visualizer.'
     },
+    'presenter-mode': {
+      file: 'presenter-mode.js', global: 'ClassroomOSPresenter', marker: 'presenterMode',
+      needs: 'presenter',
+      why: 'Classroom presentation HUD: section stepper, live text scale, and distraction-free projection.'
+    },
+    'class-queue': {
+      file: 'class-queue.js', global: 'ClassroomOSQueue', marker: 'classQueue',
+      needs: 'queue',
+      why: 'URL-driven Today’s Class Queue playlist and step-by-step lesson bar (on-device, no accounts).'
+    },
     'service-worker': {
       kind: 'service-worker',
       why: 'Content-hashed asset cache for repeat visits (dist/sw.js). Needs https, or ?sw=on on localhost.'
@@ -99,6 +109,8 @@
       ['sim-present', 'idle'],
       ['timeline', 'parsed'],
       ['family-tree', 'parsed'],
+      ['presenter-mode', 'parsed'],
+      ['class-queue', 'parsed'],
       ['script-explainer', 'visible'],
       ['formula-explainer', 'visible'],
       ['site-glossary', 'parsed']
@@ -107,6 +119,8 @@
     site: [
       ['command-palette', 'idle'],
       ['contrast-guard', 'now'],
+      ['presenter-mode', 'parsed'],
+      ['class-queue', 'parsed'],
       ['script-explainer', 'visible'],
       ['formula-explainer', 'visible'],
       ['site-glossary', 'idle'],
@@ -138,10 +152,35 @@
       (/Macintosh/.test(ua) && 'xr' in nav && nav.maxTouchPoints > 0);
   }
 
+  function presenterWanted(env) {
+    env = env || {};
+    var search = env.search != null ? env.search : (root.location && root.location.search) || '';
+    if (/[?&]present=(0|off|false)\b/i.test(search)) return false;
+    if (/[?&]present=(1|on|true)\b/i.test(search)) return true;
+    var pref = env.pref;
+    if (pref === undefined) {
+      try { pref = root.localStorage.getItem('classroomos-presentation'); } catch (e) { pref = null; }
+    }
+    return pref === 'on';
+  }
+
+  function queueWanted(env) {
+    env = env || {};
+    var search = env.search != null ? env.search : (root.location && root.location.search) || '';
+    if (/[?&]queue=[^&]/.test(search)) return true;
+    var stored = env.storedQueue;
+    if (stored === undefined) {
+      try { stored = root.sessionStorage && root.sessionStorage.getItem('classroomos:class-queue'); } catch (e) { stored = null; }
+    }
+    return Boolean(stored);
+  }
+
   function isNeeded(id, env) {
     var mod = MODULES[id];
     if (!mod.needs) return true;
     if (mod.needs === 'vr') return env.vrWanted;
+    if (mod.needs === 'presenter') return Boolean(env.presenterWanted);
+    if (mod.needs === 'queue') return Boolean(env.queueWanted);
     return env.has(mod.needs);
   }
 
@@ -180,11 +219,18 @@
   }
 
   function registerServiceWorker(base) {
+    if (!base) return;
+    var siteRoot = new URL('../../', base);
+    if (root.document && root.document.head && !root.document.querySelector('link[rel="manifest"]')) {
+      var manifestLink = root.document.createElement('link');
+      manifestLink.rel = 'manifest';
+      manifestLink.href = new URL('manifest.webmanifest', siteRoot).href;
+      root.document.head.appendChild(manifestLink);
+    }
     var nav = root.navigator;
-    if (!('serviceWorker' in nav) || root.__classroomosSwRegistered || !base) return;
+    if (!('serviceWorker' in nav) || root.__classroomosSwRegistered) return;
     if (root.location.protocol !== 'https:' && !/[?&]sw=on\b/.test(root.location.search)) return;
     root.__classroomosSwRegistered = true;
-    var siteRoot = new URL('../../', base);
     nav.serviceWorker.register(new URL('sw.js', siteRoot).href, { scope: siteRoot.pathname })
       .catch(function () { /* not published here */ });
   }
@@ -214,7 +260,9 @@
   function liveEnv() {
     return {
       has: function (selector) { return Boolean(root.document.querySelector(selector)); },
-      vrWanted: vrModeWanted()
+      vrWanted: vrModeWanted(),
+      presenterWanted: presenterWanted(),
+      queueWanted: queueWanted()
     };
   }
 
@@ -275,6 +323,8 @@
     load: load,
     ensure: ensure,
     vrModeWanted: vrModeWanted,
+    presenterWanted: presenterWanted,
+    queueWanted: queueWanted,
     whenIdle: whenIdle,
     whenParsed: whenParsed
   };

@@ -327,6 +327,13 @@
       '.nav-settings-tab[aria-selected="true"] { opacity: 1; background: var(--theme-accent, #0071e3); color: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.25); }' +
       '.nav-settings-tab:focus-visible { outline: 2px solid var(--focus-ring, #0071e3); outline-offset: 2px; }' +
       '.nav-settings-pane[hidden] { display: none !important; }' +
+      '.nav-vr-lab { display: block; margin-top: 0.45rem; font-size: 0.78rem; font-weight: 600; color: var(--theme-accent, #0071e3); text-decoration: none; }' +
+      '.nav-vr-lab:hover { text-decoration: underline; }' +
+      '.nav-queue-builder-btn { display: flex; flex-direction: column; align-items: flex-start; gap: 0.15rem; width: 100%; margin-top: 0.35rem; padding: 0.65rem 0.85rem; border: 1px solid color-mix(in srgb, currentColor 24%, transparent); border-radius: 12px; background: color-mix(in srgb, currentColor 6%, transparent); color: inherit; font: inherit; text-align: left; cursor: pointer; }' +
+      '.nav-queue-builder-btn strong { font-size: 0.84rem; }' +
+      '.nav-queue-builder-btn small { font-size: 0.75rem; opacity: 0.85; }' +
+      '.nav-queue-builder-btn:hover { border-color: var(--theme-accent, #0071e3); background: color-mix(in srgb, var(--theme-accent, #0071e3) 10%, transparent); }' +
+      '.nav-queue-builder-btn:focus-visible { outline: 2px solid var(--focus-ring, #0071e3); outline-offset: 2px; }' +
       '.nav-editor-link { display: inline-flex; align-items: center; justify-content: center; min-height: 2.5rem; padding: 0.5rem 1.1rem; border-radius: 999px; background: var(--theme-accent, #0071e3); color: #fff; font-weight: 700; text-decoration: none; margin-top: 0.4rem; }' +
       '.nav-editor-link:hover { filter: brightness(1.1); }' +
       '.nav-editor-link:focus-visible { outline: 2px solid var(--focus-ring, #0071e3); outline-offset: 2px; }' +
@@ -1037,7 +1044,7 @@
           '<label class="nav-motion-toggle">' +
             '<input type="checkbox" class="nav-presentation-checkbox" />' +
             '<span class="nav-motion-copy"><strong>Present to the class</strong>' +
-              '<small>Larger text, solid reading panels, and quiet backgrounds. Turn off to return to your usual preferences.</small></span>' +
+              '<small>Larger text, solid panels, section stepper (Shift+P, then [ or ]). Turn off to return to your usual preferences.</small></span>' +
           '</label>' +
           '<p class="nav-settings-eyebrow">Accessibility</p>' +
           '<label class="nav-motion-toggle">' +
@@ -1066,6 +1073,13 @@
             '</select>' +
           '</label>' +
           '<a class="nav-vr-lab" href="/vr.html">VR Lab: immersive experiences →</a>' +
+        '</div>' +
+        '<div class="nav-settings-section">' +
+          '<p class="nav-settings-eyebrow">Teacher tools</p>' +
+          '<button type="button" class="nav-queue-builder-btn">' +
+            '<strong>Build Today\u2019s Class Queue</strong>' +
+            '<small>Pick lessons and copy one link for class.</small>' +
+          '</button>' +
         '</div>' +
         '</div>' +
         /* Filled by visitor-memory.js: history, favorites, books, saved answers, liked projects. */
@@ -1233,8 +1247,17 @@
     syncPresentationControl();
     presentationControl.addEventListener("change", function () {
       if (themeRegistry.setPresentation) themeRegistry.setPresentation(presentationControl.checked);
+      if (presentationControl.checked && window.ClassroomOSLoadPresenter) window.ClassroomOSLoadPresenter();
     });
     window.addEventListener("classroomos:presentationchange", syncPresentationControl);
+
+    var queueBuilderBtn = settingsContainer.querySelector(".nav-queue-builder-btn");
+    if (queueBuilderBtn) {
+      queueBuilderBtn.addEventListener("click", function () {
+        closeSettings();
+        if (window.ClassroomOSOpenQueueBuilder) window.ClassroomOSOpenQueueBuilder();
+      });
+    }
 
     var transparencyControl = settingsContainer.querySelector(".nav-transparency-checkbox");
     transparencyControl.checked = document.documentElement.dataset.reduceTransparency === "true";
@@ -2033,6 +2056,38 @@
   window.ClassroomOSLoadVrMode = function () {
     withPageModules(function (modules) { modules.load('vr-mode', base); });
   };
+  window.ClassroomOSLoadPresenter = function () {
+    withPageModules(function (modules) { modules.load('presenter-mode', base); });
+  };
+  window.ClassroomOSOpenQueueBuilder = function () {
+    withPageModules(function (modules) {
+      modules.load('class-queue', base);
+      var tries = 0;
+      (function waitOpen() {
+        if (window.ClassroomOSQueue && typeof window.ClassroomOSQueue.openBuilder === 'function') {
+          window.ClassroomOSQueue.openBuilder();
+          return;
+        }
+        if (++tries < 40) window.setTimeout(waitOpen, 60);
+      }());
+    });
+  };
+  if (!window.__classroomosPresentKeyBound) {
+    window.__classroomosPresentKeyBound = true;
+    document.addEventListener('keydown', function (e) {
+      if (!e.shiftKey || e.ctrlKey || e.metaKey || e.altKey || (e.key !== 'P' && e.key !== 'p')) return;
+      var t = e.target;
+      if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+      if (document.documentElement.dataset.themeScope === 'independent' ||
+          (document.body && document.body.dataset.themeScope === 'independent')) return;
+      var reg = window.ClassroomOSThemeRegistry;
+      if (!reg || typeof reg.setPresentation !== 'function') return;
+      e.preventDefault();
+      var next = !(reg.isPresentation && reg.isPresentation());
+      reg.setPresentation(next);
+      if (next && window.ClassroomOSLoadPresenter) window.ClassroomOSLoadPresenter();
+    });
+  }
   withPageModules(function (modules) { modules.boot('site', base); });
 }());
 

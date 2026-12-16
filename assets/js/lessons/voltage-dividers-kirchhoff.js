@@ -228,8 +228,13 @@
       var vout = i * bEff;
       var vout0 = s.vin * bottom / (top + bottom);
       var iLoad = s.load ? vout / s.rl : 0;
+      var iBottom = i - iLoad;
+      var p = s.vin * i;
+      var pLoad = s.load ? vout * iLoad : 0;
+      var pDivider = (s.vin - vout) * i + vout * iBottom;
       return { top: top, bottom: bottom, bEff: bEff, vout: vout, vout0: vout0, i: i,
-        iBottom: i - iLoad, iLoad: iLoad, p: s.vin * i };
+        iBottom: iBottom, iLoad: iLoad, p: p, pLoad: pLoad, pDivider: pDivider,
+        efficiency: p > 0 ? pLoad / p : 0 };
     }
 
     function path(parent, d, css, attrs) {
@@ -346,7 +351,8 @@
       dot(svg, x, 39, 5, 'div-source-dot');
       label(svg, x, 25, 'Supply  ' + fmt(s.vin, 'V'), 'ee-value', { 'text-anchor': 'middle' });
       dot(svg, tapX, tapY, 6, clipped ? 'div-tap div-clipped' : 'div-tap');
-      label(svg, 306, 139, 'Tap  ' + fmt(r.vout, 'V'), clipped ? 'ee-value div-clipped-text' : 'ee-value', { 'text-anchor': 'middle' });
+      if (s.load) label(svg, 306, 118, 'Unloaded ' + fmt(r.vout0, 'V'), 'ee-label', { 'text-anchor': 'middle' });
+      label(svg, 306, 139, (s.load ? 'Loaded ' : 'Tap ') + fmt(r.vout, 'V'), clipped ? 'ee-value div-clipped-text' : 'ee-value', { 'text-anchor': 'middle' });
       label(svg, narrow.matches ? 208 : 306, 316, 'Shared ground  ·  0 V', 'ee-label', { 'text-anchor': 'middle' });
       if (s.load) {
         var loadPath = 'M306 155 V185 M306 251 V291';
@@ -410,10 +416,11 @@
 
     function drawBudget(r) {
       budget.textContent = '';
-      function split(heading, total, first, second) {
+      function split(heading, total, first, second, toneClass) {
         var title = document.createElement('dt');
         title.textContent = heading;
         var data = document.createElement('dd');
+        if (toneClass) data.className = toneClass;
         var bar = document.createElement('div');
         bar.className = 'div-split';
         bar.setAttribute('aria-hidden', 'true');
@@ -434,10 +441,16 @@
       }
       split('Supply voltage · ' + fmt(s.vin, 'V'), s.vin,
         { label: 'Upper drop', amount: s.vin - r.vout, unit: 'V' },
-        { label: 'Lower drop', amount: r.vout, unit: 'V' });
+        { label: 'Lower drop', amount: r.vout, unit: 'V' },
+        'div-bar--voltage');
       split('Current into the tap · ' + fmt(r.i, 'A'), r.i,
         { label: 'Lower part', amount: r.iBottom, unit: 'A' },
-        { label: 'Load', amount: r.iLoad, unit: 'A' });
+        { label: 'Load', amount: r.iLoad, unit: 'A' },
+        'div-bar--current');
+      split('Power · ' + fmt(r.p, 'W') + (s.load && r.p > 0 ? ' (' + Math.round(r.efficiency * 100) + '% to load)' : ''), r.p,
+        { label: 'Divider loss (heat)', amount: r.pDivider, unit: 'W' },
+        { label: 'Load power', amount: r.pLoad, unit: 'W' },
+        'div-bar--power');
     }
 
     var coach = document.getElementById('div-coach');
@@ -448,10 +461,17 @@
       drawBoard(r, adc, clipped);
       drawResponse(r);
       drawBudget(r);
+      var voutLabel = document.getElementById('div-vout-label');
+      if (voutLabel) voutLabel.innerHTML = s.load ? 'Loaded V<sub>out</sub>' : 'V<sub>out</sub>';
       document.getElementById('div-vout').textContent = fmt(r.vout, 'V');
+      var vout0El = document.getElementById('div-vout0');
+      if (vout0El) vout0El.textContent = fmt(r.vout0, 'V');
       document.getElementById('div-adc').textContent = String(adc);
       document.getElementById('div-i').textContent = fmt(r.i, 'A');
-      document.getElementById('div-p').textContent = fmt(r.p, 'W');
+      var pDivEl = document.getElementById('div-p-div');
+      if (pDivEl) pDivEl.textContent = fmt(r.pDivider, 'W');
+      var pLoadEl = document.getElementById('div-p-load');
+      if (pLoadEl) pLoadEl.textContent = s.load ? fmt(r.pLoad, 'W') : '0 mW';
 
       var tone = 'ok', msg;
       if (clipped) {
@@ -459,10 +479,13 @@
         msg = '<strong>Too high for the pin</strong>V out is above the modeled 5 V input range. The display clips at 1023. Lower the supply or change the divider ratio before wiring this to A0.';
       } else if (s.load && r.vout0 > 0 && (r.vout0 - r.vout) / r.vout0 > 0.1) {
         tone = 'warn';
-        msg = '<strong>Loading effect</strong>Without the load, V out would be ' + fmt(r.vout0, 'V') + '. The ' + fmt(s.rl, 'Ω') + ' load gives the current another path to ground. The lower part and the load act like a single ' + fmt(r.bEff, 'Ω') + ' resistor, bringing the output down to ' + fmt(r.vout, 'V') + '.';
+        var dropPct = Math.round(100 * (r.vout0 - r.vout) / r.vout0);
+        msg = '<strong>Loading effect</strong>Without the load, V out would be ' + fmt(r.vout0, 'V') + '. The ' + fmt(s.rl, 'Ω') + ' load pulls it down ' + dropPct + '% to ' + fmt(r.vout, 'V') +
+          ' (the lower part and load act like ' + fmt(r.bEff, 'Ω') + '). Only ' + fmt(r.pLoad, 'W') + ' reaches the load while ' + fmt(r.pDivider, 'W') + ' is lost in the divider.';
       } else if (r.i > 0.01) {
         tone = 'warn';
-        msg = '<strong>Hungry divider</strong>This divider draws ' + fmt(r.i, 'A') + ' all the time and turns ' + fmt(r.p, 'W') + ' into heat. Fine for a quick test, wasteful on batteries. Try kilohm resistors.';
+        msg = '<strong>Hungry divider</strong>This divider draws ' + fmt(r.i, 'A') + ' and turns ' + fmt(r.pDivider, 'W') + ' into heat in the resistors' +
+          (s.load ? ' (' + fmt(r.pLoad, 'W') + ' goes to the load)' : '') + '. Fine for a quick test, wasteful on batteries. Try kilohm resistors.';
       } else {
         msg = '<strong>The math</strong>V out = ' + fmt(s.vin, 'V') + ' × ' + fmt(r.bottom, 'Ω') + ' ÷ (' + fmt(r.top, 'Ω') + ' + ' + fmt(r.bottom, 'Ω') + ') = ' + fmt(r.vout0, 'V') +
           (s.load ? '. With the load attached, the output is ' + fmt(r.vout, 'V') + '.' : '.') + ' analogRead() = ' + fmt(r.vout, 'V') + ' ÷ 5 V × 1023 ≈ ' + adc + '.';

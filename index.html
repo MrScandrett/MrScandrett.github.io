@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Mr. Scandrett's ClassroomOS</title>
   <link rel="icon" type="image/svg+xml" href="assets/images/favicon.svg" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <meta name="theme-color" content="#0071e3" />
+  <link rel="apple-touch-icon" href="assets/images/icon-192.png" />
   <meta name="description" content="Mr. Scandrett's ClassroomOS — a launchpad for STEAM lessons, student projects, robotics, music lab, and hands-on learning." />
   <meta property="og:type" content="website" />
   <meta property="og:title" content="Mr. Scandrett's ClassroomOS" />
@@ -15,13 +18,15 @@
   <link rel="stylesheet" href="assets/css/pages/index.css?v=20261201-notebook-galaxy" />
   <link rel="stylesheet" href="assets/css/main.css" />
   <link rel="stylesheet" href="assets/css/liquid-woodland.css?v=20261027-fit4" />
-  <link rel="stylesheet" href="assets/css/pages/votd.css" />
-  <link rel="stylesheet" href="assets/css/home-calendar.css" />
   <link rel="stylesheet" href="assets/css/widget-pager.css" />
   <link rel="stylesheet" href="assets/css/home-widget-layout.css?v=20261119-timer" />
-  <link rel="stylesheet" href="assets/css/daily-puzzles.css" />
-  <link rel="stylesheet" href="assets/css/live-sky.css" />
-  <link rel="stylesheet" href="assets/css/weatherwave.css" />
+  <noscript>
+    <link rel="stylesheet" href="assets/css/pages/votd.css" />
+    <link rel="stylesheet" href="assets/css/home-calendar.css" />
+    <link rel="stylesheet" href="assets/css/daily-puzzles.css" />
+    <link rel="stylesheet" href="assets/css/live-sky.css" />
+    <link rel="stylesheet" href="assets/css/weatherwave.css" />
+  </noscript>
   <script src="assets/js/theme-registry.js"></script>
   <script src="assets/js/theme-lighting.js"></script>
 <link rel="stylesheet" href="assets/css/creation-app.css">
@@ -1085,7 +1090,7 @@
       </div>
     </section>
     <div class="home-support-grid">
-        <aside class="updates-card home-widget" id="home-updates" tabindex="-1" aria-labelledby="updates-title" data-updates-panel data-updates-limit="6">
+        <aside class="updates-card home-widget" data-pause-offscreen id="home-updates" tabindex="-1" aria-labelledby="updates-title" data-updates-panel data-updates-limit="6">
           <p class="home-widget-eyebrow">Explore what’s new</p>
           <h2 class="home-widget-title" id="updates-title">Recent Updates</h2>
           <!-- updates:filters -->
@@ -1207,17 +1212,12 @@
           <a class="updates-archive-link" href="updates.html">See all updates →</a>
         </aside>
 
-        <section class="lesson-help-card home-widget" aria-labelledby="lesson-help-title">
+        <section class="lesson-help-card home-widget" data-pause-offscreen aria-labelledby="lesson-help-title">
           <h2 class="home-widget-title" id="lesson-help-title">Help Improve a Lesson</h2>
           <!-- Keep the most urgent request first and remove requests as they are completed. -->
           <ol class="lesson-help-list" role="list">
             <li>
-              <p class="lesson-help-label">Top priority · Bug fix &amp; simulation</p>
-              <h3><a href="lessons/engineering/arduino-and-electronics/voltage-dividers-kirchhoff.html#divider-lab">Voltage Dividers &amp; Kirchhoff’s Laws</a></h3>
-              <p>Separate power used by the load from power lost in the divider. Show the loaded and unloaded voltages side by side.</p>
-            </li>
-            <li>
-              <p class="lesson-help-label">Photos &amp; explanation</p>
+              <p class="lesson-help-label">Top priority · Photos &amp; explanation</p>
               <h3><a href="lessons/2d-design/drawing-foundations.html#value-title">Drawing Foundations</a></h3>
               <p>Photograph a mug under one lamp and annotate the matching pencil sketch so students can see where each of the five values goes.</p>
             </li>
@@ -1234,9 +1234,9 @@
   <script src="assets/js/sim-kit.js" defer></script>
   <script src="assets/js/widget-pager.js" defer></script>
   <script src="assets/js/pages/home-widget-layout.js?v=20261117-today" defer></script>
-  <script type="module" data-home-src="assets/js/home-calendar.mjs" data-home-widget="#home-calendar"></script>
-  <script type="module" data-home-src="assets/js/daily-puzzles.mjs" data-home-widget="#home-puzzles"></script>
-  <script type="module" data-home-src="assets/js/pages/votd.js" data-home-widget=".home-widget--votd"></script>
+  <script type="module" data-home-src="assets/js/home-calendar.mjs" data-home-css="assets/css/home-calendar.css" data-home-widget="#home-calendar"></script>
+  <script type="module" data-home-src="assets/js/daily-puzzles.mjs" data-home-css="assets/css/daily-puzzles.css" data-home-widget="#home-puzzles"></script>
+  <script type="module" data-home-src="assets/js/pages/votd.js" data-home-css="assets/css/pages/votd.css" data-home-widget=".home-widget--votd"></script>
   <script type="module" data-home-src="assets/js/pages/apod.js" data-home-widget=".home-widget--apod"></script>
   <script type="module" data-home-src="assets/js/pages/science-news.js" data-home-widget=".home-widget--science-news"></script>
   <script src="assets/js/reveal.js" defer></script>
@@ -1246,7 +1246,7 @@
   <script src="assets/js/pages/index-tabs.js?v=20261119-galaxy" defer></script>
   <script src="assets/js/pages/index-widgets.js" defer></script>
   <script src="assets/js/pages/index-updates.js" defer></script>
-  <script data-home-src="assets/js/storm-engine.js" data-home-widget="#home-weather-shell" defer></script>
+  <script data-home-src="assets/js/storm-engine.js" data-home-css="assets/css/live-sky.css,assets/css/weatherwave.css" data-home-widget="#home-weather-shell" defer></script>
   <script data-home-src="assets/js/pages/index-weather-maps.js" data-home-widget="#home-weather-shell" defer></script>
   <script data-home-src="assets/js/pages/index-live-sky.js" data-home-widget="#home-weather-shell" defer></script>
   <script data-home-src="assets/js/pixel-weather.js" data-home-widget="#home-weather-shell" defer></script>

@@ -612,7 +612,7 @@ function buildCrossword(panel, cw, saved, persist, onChange) {
 
   let lastSave = 0;
   const tick = setInterval(() => {
-    if (st.done || document.hidden || !gridEl.isConnected) return;
+    if (st.done || document.hidden || !gridEl.isConnected || gridEl.closest('.is-offscreen')) return;
     st.secs++;
     timerEl.textContent = fmtTime(st.secs);
     if (st.secs - lastSave >= 5) { lastSave = st.secs; persist(); }
@@ -799,7 +799,7 @@ function buildSudoku(panel, su, saved, persist, onChange) {
   // Timer ticks only while this sudoku is on screen, unsolved and the tab is visible.
   let lastSave = 0;
   const tick = setInterval(() => {
-    if (st.done || document.hidden || !gridEl.isConnected) return;
+    if (st.done || document.hidden || !gridEl.isConnected || gridEl.closest('.is-offscreen')) return;
     st.secs++;
     timerEl.textContent = fmtTime(st.secs);
     if (st.secs - lastSave >= 5) { lastSave = st.secs; persist(); }
@@ -1344,7 +1344,7 @@ function buildDailyDouble(panel, dd, saved, persist, onChange, { onBand } = {}) 
 
   let lastSave = 0;
   const tick = setInterval(() => {
-    if (st.done || document.hidden || !gridEl.isConnected) return;
+    if (st.done || document.hidden || !gridEl.isConnected || gridEl.closest('.is-offscreen')) return;
     st.secs++;
     timerEl.textContent = fmtTime(st.secs);
     if (st.secs - lastSave >= 5) { lastSave = st.secs; persist(); }

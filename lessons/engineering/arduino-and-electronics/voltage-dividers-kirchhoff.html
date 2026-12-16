@@ -9,9 +9,7 @@
     name="description"
     content="Walk a circuit loop with Kirchhoff's voltage law, balance a junction with Kirchhoff's current law, then build voltage dividers that turn a light sensor into a number an Arduino can read."
   />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../../../assets/css/lesson-fonts.css" />
   <link rel="stylesheet" href="../../../assets/css/classroom-home.css" />
   <link rel="stylesheet" href="../../../assets/css/lesson-layout.css" />
   <link rel="stylesheet" href="../../../assets/css/electricity-path.css" />
@@ -69,10 +67,12 @@
                   </div>
                   <label class="ee-slider" id="div-rload-wrap" hidden><span>Load resistance <output></output></span><input type="range" id="div-rload" min="0" max="48" step="1" value="12" /></label>
                   <div class="ee-readouts" aria-live="polite">
-                    <div class="ee-readout"><small>V<sub>out</sub></small><b id="div-vout"></b></div>
+                    <div class="ee-readout"><small id="div-vout-label">V<sub>out</sub></small><b id="div-vout"></b></div>
+                    <div class="ee-readout"><small>Unloaded V<sub>out</sub></small><b id="div-vout0"></b></div>
                     <div class="ee-readout"><small>analogRead()</small><b id="div-adc"></b></div>
-                    <div class="ee-readout"><small>Supply current</small><b id="div-i"></b></div>
-                    <div class="ee-readout"><small>Power drawn</small><b id="div-p"></b></div>
+                    <div class="ee-readout"><small>Supply I</small><b id="div-i"></b></div>
+                    <div class="ee-readout"><small>Divider loss</small><b id="div-p-div"></b></div>
+                    <div class="ee-readout"><small>Load power</small><b id="div-p-load"></b></div>
                   </div>
                 </div>
               </div>
@@ -85,9 +85,9 @@
                 <p id="div-response-note"></p>
               </section>
               <section class="ee-tile div-analysis" aria-labelledby="div-budget-title">
-                <h3 id="div-budget-title">Voltage drops and branch currents</h3>
+                <h3 id="div-budget-title">Voltage, current &amp; power budget</h3>
                 <dl class="div-budget" id="div-budget"></dl>
-                <p>The voltage drops add up to the supply. At the tap, the current through the upper part splits between the lower part and the load. The model treats A0 as a high-impedance input and uses an ideal 5 V ADC reference.</p>
+                <p>The voltage drops add up to the supply. At the tap, the current through the upper part splits between the lower part and the load. Power lost in R1 and R2 heats the resistors, while only V<sub>out</sub> × I<sub>load</sub> reaches the load. The model treats A0 as a high-impedance input and uses an ideal 5 V ADC reference.</p>
               </section>
             </div>
             <div class="ee-missions" id="div-missions">

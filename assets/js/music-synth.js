@@ -302,7 +302,10 @@ async function prepare(c, requests) {
 const LABELS = {
   piano: 'Piano', ePiano: 'Electric piano', organ: 'Organ', pluck: 'Guitar pluck', bass: 'Bass',
   oboe: 'Oboe', clarinet: 'Clarinet', bassoon: 'Bassoon', horn: 'French horn', trumpet: 'Trumpet', viola: 'Viola section', cello: 'Cello', contrabass: 'Double bass', harp: 'Harp', xylophone: 'Xylophone', timpani: 'Timpani',
-  strings: 'Strings', pad: 'Warm pad', synth: 'Synth lead', violin: 'Violin', sax: 'Saxophone', flute: 'Flute',
+  strings: 'Strings', pad: 'Warm pad', synth: 'Synth lead',
+  'analog-mono': 'Amber Ladder Mono', 'vintage-poly': 'Cobalt-60 Poly', 'retro-fm': 'Crystal-7 FM',
+  'semi-modular': 'Patch-20 Modular', chiptune: 'Pixel-8 Chip',
+  violin: 'Violin', sax: 'Saxophone', flute: 'Flute',
 };
 
 function envLevel(voice, time) {
@@ -315,6 +318,9 @@ function envLevel(voice, time) {
 // Starts a pitched note at time t; call voice.release(time) to end it.
 // onEnded(voice) runs once the released note has fully faded and disconnected.
 function startVoice(c, out, instrument, pitch, vel, t, onEnded, settings = {}) {
+  const engines = root.MusicSynthEngines;
+  const engineId = engines && (engines.has(instrument) ? instrument : (instrument === 'synth' && settings?.engine && engines.has(settings.engine) ? settings.engine : null));
+  if (engineId) return engines.startVoice(c, out, engineId, pitch, vel, t, onEnded, settings);
   if (sampleMode && settings.samples !== false && settings.oscToVca !== false && settings.vcaToChannel !== false && root.MusicSampler) {
     const sampled = root.MusicSampler.startVoice(c,out,instrument,pitch,vel,t,onEnded,settings);
     if (sampled) return sampled;
@@ -389,10 +395,24 @@ function startVoice(c, out, instrument, pitch, vel, t, onEnded, settings = {}) {
       voice.pitch = toPitch;
       tuned.forEach(([s, ratio]) => s.frequency.setTargetAtTime(hz * ratio, Math.max(at, c.currentTime), tau));
     },
+    update(nextSettings = {}, at) {
+      if (cleaned) return;
+      const when = Math.max(at == null ? c.currentTime : at, c.currentTime);
+      const nextLevel = Number.isFinite(Number(nextSettings.level)) ? Math.max(0, Math.min(1, Number(nextSettings.level))) : 1;
+      const patched = nextSettings.oscToVca !== false && nextSettings.vcaToChannel !== false;
+      voice.peak = def.gain * touch * nextLevel * (patched ? 1 : 0);
+      if (typeof env.gain.setTargetAtTime === 'function') {
+        env.gain.setTargetAtTime(voice.peak * def.s, when, 0.025);
+      } else {
+        env.gain.value = voice.peak * def.s;
+      }
+    },
+    setControl() {},
   };
   sources[0].onended=cleanup;
   return voice;
 }
 
-root.MusicSynth = { prepare, setSampleMode(value) { sampleMode = !!value; }, get sampleMode() { return sampleMode; }, instruments: Object.keys(SYNTHS), labels: LABELS, startVoice, midiHz, pianoSources, pluckBuffer };
+root.MusicSynth = { prepare, setSampleMode(value) { sampleMode = !!value; }, get sampleMode() { return sampleMode; }, get engines() { return root.MusicSynthEngines || null; }, instruments: Object.keys(SYNTHS), labels: LABELS, startVoice, midiHz, pianoSources, pluckBuffer };
+if (typeof module === 'object' && module.exports) module.exports = root.MusicSynth;
 })(typeof window !== 'undefined' ? window : globalThis);

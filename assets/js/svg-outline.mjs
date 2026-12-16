@@ -22,8 +22,21 @@
  * Y is flipped: SVG's y runs down the page, a workplane's y runs away from you.
  */
 
+import { textOutline } from './forge/outlines.mjs';
+
 const SKIP_SUBTREE = new Set(['defs', 'clipPath', 'mask', 'symbol', 'pattern', 'marker', 'metadata', 'title', 'desc', 'style', 'script', 'linearGradient', 'radialGradient', 'filter', 'foreignObject', 'sodipodi:namedview']);
 const UNITS = { mm: 1, cm: 10, in: 25.4, pt: 25.4 / 72, pc: 25.4 / 6, px: 25.4 / 96, '': 25.4 / 96 };
+
+function decodeEntities(s) {
+  return String(s || '')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'")
+    .replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(Number(d)))
+    .replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16)));
+}
 
 export class SvgError extends Error {}
 
@@ -224,7 +237,7 @@ function simplify(c, eps) {
   return out;
 }
 
-export function parseSvg(text, { tolerance = 0.05, maxPoints = 6000 } = {}) {
+export function parseSvg(text, { tolerance = 0.05, maxPoints = 6000, font = null } = {}) {
   const src = String(text || '').replace(/<!--[\s\S]*?-->/g, '').replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/<!DOCTYPE[\s\S]*?>/i, '').replace(/<\?[\s\S]*?\?>/g, '');
   const rootM = /<svg\b([^>]*)>/i.exec(src);
   if (!rootM) throw new SvgError('That file is not an SVG drawing.');
@@ -253,8 +266,9 @@ export function parseSvg(text, { tolerance = 0.05, maxPoints = 6000 } = {}) {
   const base = mul([k, 0, 0, -k, 0, 0], hasVb ? [1, 0, 0, 1, -vb[0], -vb[1]] : I);
 
   const skipped = { text: 0, stroke: 0, image: 0, use: 0 };
+  let convertedText = 0;
   const shapes = [];
-  const style0 = { fill: 'black', 'fill-rule': 'nonzero', stroke: 'none', display: 'inline', visibility: 'visible', 'fill-opacity': '1', opacity: '1' };
+  const style0 = { fill: 'black', 'fill-rule': 'nonzero', stroke: 'none', display: 'inline', visibility: 'visible', 'fill-opacity': '1', opacity: '1', 'font-size': '16', 'text-anchor': 'start' };
   const stack = [{ m: base, style: style0, hidden: false }];
   let skipDepth = 0;
   const body = src.slice(rootM.index + rootM[0].length);
@@ -283,7 +297,45 @@ export function parseSvg(text, { tolerance = 0.05, maxPoints = 6000 } = {}) {
     const frame = { m, style, hidden };
     const enter = () => { if (!selfClose) stack.push(frame); };
 
-    if (local === 'text') { if (!hidden) skipped.text++; if (!selfClose) skipDepth = 1; continue; }
+    if (local === 'text') {
+      if (!hidden && !selfClose && font && font.glyphs) {
+        const start = t.index + t[0].length;
+        const closeMatch = /<\/(?:svg:)?text\s*>/i.exec(body.slice(start));
+        const rawInner = closeMatch ? body.slice(start, start + closeMatch.index) : '';
+        const content = decodeEntities(rawInner.replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim();
+        const fill = String(style.fill).toLowerCase();
+        const noFill = fill === 'none' || fill === 'transparent' || Number(style['fill-opacity']) === 0 || Number(style.opacity) === 0;
+        if (content && !noFill) {
+          const nVal = (v, d = 0) => { const x = parseFloat(v); return Number.isFinite(x) ? x : d; };
+          const fsMatch = /^([+-]?(?:\d+\.?\d*|\.\d+))\s*([a-z%]*)$/i.exec(String(style['font-size'] || '16').trim());
+          const fsRaw = fsMatch ? Number(fsMatch[1]) : 16;
+          const fsUnit = fsMatch && fsMatch[2] ? fsMatch[2].toLowerCase() : '';
+          const fsUser = fsUnit && UNITS[fsUnit] ? (fsRaw * UNITS[fsUnit]) / k : fsRaw;
+          const capHeight = Math.max(0.5, (fsUser > 0 ? fsUser : 16) * 0.72);
+          const laid = textOutline(font, content, capHeight);
+          const anchor = String(style['text-anchor'] || 'start').toLowerCase();
+          const anchorOffset = anchor === 'middle' ? laid.width / 2 : anchor === 'end' ? laid.width : 0;
+          const tx = nVal(a.x, 0), ty = nVal(a.y, 0);
+          const contours = [];
+          for (const poly of laid.contours) {
+            const out = [];
+            for (const [gx, gy] of poly) {
+              const sx = tx + gx - anchorOffset, sy = ty - gy;
+              out.push(m[0] * sx + m[2] * sy + m[4], m[1] * sx + m[3] * sy + m[5]);
+            }
+            if (out.length >= 6) contours.push(out);
+          }
+          if (contours.length) {
+            shapes.push({ rule: 'evenodd', contours });
+            convertedText++;
+          }
+        }
+      } else if (!hidden) {
+        skipped.text++;
+      }
+      if (!selfClose) skipDepth = 1;
+      continue;
+    }
     if (local === 'image') { if (!hidden) skipped.image++; if (!selfClose) skipDepth = 1; continue; }
     if (local === 'use') { if (!hidden) skipped.use++; if (!selfClose) skipDepth = 1; continue; }
     const kind = ['path', 'rect', 'circle', 'ellipse', 'polygon', 'polyline', 'line'].includes(local) ? local : null;
@@ -338,6 +390,7 @@ export function parseSvg(text, { tolerance = 0.05, maxPoints = 6000 } = {}) {
     eps *= 2;
   }
   const warnings = [];
+  if (convertedText) warnings.push('Text was outlined with Workbench\u2019s built-in bold font (convert to paths in Inkscape to keep a custom font).');
   if (skipped.text) warnings.push(`${skipped.text} text item${skipped.text > 1 ? 's were' : ' was'} left out: turn text into outlines first (Inkscape: Path → Object to Path).`);
   if (skipped.stroke) warnings.push(`${skipped.stroke} line${skipped.stroke > 1 ? 's have' : ' has'} a stroke but no fill, so ${skipped.stroke > 1 ? 'they were' : 'it was'} left out (Inkscape: Path → Stroke to Path).`);
   if (skipped.image) warnings.push(`${skipped.image} embedded picture${skipped.image > 1 ? 's were' : ' was'} left out: trace it into shapes first (Inkscape: Path → Trace Bitmap).`);

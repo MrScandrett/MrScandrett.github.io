@@ -21,6 +21,7 @@ const EXCLUDE_DIRS = new Set([
   "node_modules", ".git", ".github", "dist", "screenshots", "test-results",
   "tmp", ".claude", ".vscode", "student-projects", "student-projects-review",
   "portal", "src", "scripts", "output", "tests", "reports",
+  "generated_images", "docs",
 ]);
 
 // The repository root also contains authoring tools and internal documentation.
@@ -72,10 +73,17 @@ async function copySite() {
 }
 
 const SITE_ORIGIN = "https://mrscandrett.github.io";
+// Live public standalone pages (excludes 404.html, OSeditor.html, vr/page-sphere.html,
+// and meta-refresh/noindex redirects: browse.html, login.html, recipe-book.html, students.html).
 const PUBLIC_ROOT_PAGES = [
-  "", "about.html", "applications.html", "class-downloads.html", "music-lab.html",
-  "paths.html", "project.html", "quizzes.html", "library.html", "showcase.html",
-  "steam-lessons.html", "video-library.html", "bible.html", "code-bridge.html",
+  "", "about.html", "ai-studio-galaxy.html", "applications.html", "bible.html",
+  "class-downloads.html", "code-bridge.html", "comics-reader.html", "creative-portfolio.html",
+  "fish-upload.html", "forge.html", "library.html", "listen.html", "music-lab.html",
+  "paths.html", "practice-room.html", "print-prep.html", "project.html",
+  "projects/pledge-flag-simulator.html", "quizzes.html", "reader.html", "remix.html",
+  "showcase.html", "steam-lessons.html", "student-fishtank.html", "tutorial/",
+  "updates.html", "video-library.html", "vr.html", "vr/showcase-gallery.html",
+  "vr/solar-system.html", "watch.html", "workbench.html",
 ];
 
 function escapeXml(value) {
@@ -316,6 +324,14 @@ async function pruneImageOriginals() {
   console.log(`Images: ${removed} originals no longer referenced, removed (${(bytes / 1048576).toFixed(1)}MB)`);
 }
 
+async function rewriteJsImages() {
+  if (!webpFor.has("assets/images/florida/mangrove-estuary.jpg")) return;
+  const file = path.join(DIST, "assets/js/lessons/trail-landscape.js");
+  const src = await readFile(file, "utf8").catch(() => null);
+  if (!src || !src.includes("florida/mangrove-estuary.jpg")) return;
+  await writeFile(file, src.replaceAll("florida/mangrove-estuary.jpg", "florida/mangrove-estuary.webp"), "utf8");
+}
+
 // Point <img src>/data-full at the WebP, and lazy-load images after the first two on the page
 // (those are usually the logo and the hero, which should load straight away).
 function stripLocalOnlyLinks(html) {
@@ -470,7 +486,11 @@ async function writeServiceWorker() {
     }
   }
   const template = await readFile(path.join(ROOT, "scripts", "sw-template.js"), "utf8");
-  const code = template.replace("__MANIFEST__", JSON.stringify(manifest));
+  const manifestJson = JSON.stringify(manifest);
+  const deployHash = createHash("sha1").update(manifestJson).digest("hex").slice(0, 8);
+  const code = template
+    .replace("__MANIFEST__", manifestJson)
+    .replace("__DEPLOY_HASH__", deployHash);
   const result = await esbuild.transform(code, { minify: true, target: "es2017", loader: "js" });
   await writeFile(path.join(DIST, "sw.js"), result.code, "utf8");
   console.log(`Service worker: ${count} cacheable files, sw.js ${(result.code.length / 1024).toFixed(0)}KB`);
@@ -501,6 +521,7 @@ async function main() {
   await minifyJsFiles();
   await minifyJsonFiles();
   await optimizeImages();
+  await rewriteJsImages();
   await compressModels();
   await splitScoreLibrary();
   await minifyHtmlFiles();

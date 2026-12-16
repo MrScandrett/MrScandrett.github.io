@@ -4,9 +4,10 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const DIST = path.join(ROOT, "dist");
-const REQUIRED = ["index.html", "404.html", "apps/manifest.json", "robots.txt", "sitemap.xml"];
+const REQUIRED = ["index.html", "404.html", "apps/manifest.json", "manifest.webmanifest", "robots.txt", "sitemap.xml", "sw.js"];
 const FORBIDDEN = [
   "node_modules", "portal", "src", "scripts", "output", "tests", "reports",
+  "generated_images", "docs",
   "student-projects", "student-projects-review",
   "package.json", "package-lock.json", "build-showcase.js", "publish_to_pages.js",
   "serve-local.js", ".pa11yci.json", "AGENTS.md", "CLAUDE.md", "README.md",
@@ -63,6 +64,30 @@ async function oversizedThumbnails() {
   return oversized;
 }
 
+const SITEMAP_ORIGIN = "https://mrscandrett.github.io/";
+
+async function checkSitemapTargets() {
+  if (!(await exists("sitemap.xml"))) return { count: 0, missing: [] };
+  const xml = await readFile(path.join(DIST, "sitemap.xml"), "utf8");
+  const locs = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) =>
+    m[1]
+      .replaceAll("&amp;", "&")
+      .replaceAll("&lt;", "<")
+      .replaceAll("&gt;", ">")
+  );
+  const missingTargets = [];
+  for (const loc of locs) {
+    if (!loc.startsWith(SITEMAP_ORIGIN)) {
+      missingTargets.push(`${loc} (unexpected origin)`);
+      continue;
+    }
+    const rel = loc.slice(SITEMAP_ORIGIN.length);
+    const targetPath = rel === "" || rel.endsWith("/") ? `${rel}index.html` : rel;
+    if (!(await exists(targetPath))) missingTargets.push(targetPath);
+  }
+  return { count: locs.length, missing: missingTargets };
+}
+
 const missing = [];
 for (const relativePath of REQUIRED) {
   if (!(await exists(relativePath))) missing.push(relativePath);
@@ -76,8 +101,9 @@ const homeLinksPrivate = (await readFile(path.join(DIST, "index.html"), "utf8"))
 const bytes = await directorySize(DIST);
 const sizeMiB = bytes / 1024 / 1024;
 const oversizedThumbs = await oversizedThumbnails();
+const sitemap = await checkSitemapTargets();
 
-if (missing.length || leaked.length || homeLinksPrivate || bytes > MAX_BYTES || oversizedThumbs.length) {
+if (missing.length || leaked.length || homeLinksPrivate || bytes > MAX_BYTES || oversizedThumbs.length || sitemap.missing.length) {
   if (homeLinksPrivate) console.error("dist/index.html links to OSeditor.html, which is not published.");
   if (missing.length) console.error(`Missing required public files: ${missing.join(", ")}`);
   if (leaked.length) console.error(`Private build/source paths leaked into dist: ${leaked.join(", ")}`);
@@ -85,7 +111,10 @@ if (missing.length || leaked.length || homeLinksPrivate || bytes > MAX_BYTES || 
   for (const { name, size } of oversizedThumbs) {
     console.error(`assets/thumbs/${name} is ${(size / 1024 / 1024).toFixed(1)} MiB; per-thumbnail budget is ${MAX_THUMB_BYTES / 1024 / 1024} MiB. Resize/convert before committing.`);
   }
+  if (sitemap.missing.length) {
+    console.error(`Sitemap entries missing from dist: ${sitemap.missing.join(", ")}`);
+  }
   process.exitCode = 1;
 } else {
-  console.log(`dist boundary passed: ${sizeMiB.toFixed(1)} MiB, ${REQUIRED.length} required files present, no private source paths, no oversized thumbnails.`);
+  console.log(`dist boundary passed: ${sizeMiB.toFixed(1)} MiB, ${REQUIRED.length} required files present, ${sitemap.count} sitemap URLs verified, no private source paths, no oversized thumbnails.`);
 }

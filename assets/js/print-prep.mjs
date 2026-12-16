@@ -8,7 +8,7 @@ import { createScene } from './sim-kit-three.mjs';
 import { DEFAULT_PRINTER, edgeReport, write3mf, writeBinaryStl } from './fab-io.mjs';
 import { UNIT_NAMES, readMesh, toMillimetres } from './mesh-import.mjs';
 import { arrivedByHandoff, sendAndOpen, takeFile } from './handoff.mjs';
-import { IDENTITY, analyze, axisRotation, coplanarMask, layFlat, multiply, orient, partVolume, rankOrientations, samplePart, tidy } from './print-orient.mjs';
+import { IDENTITY, analyze, axisRotation, coplanarMask, layerSliceSegments, layFlat, multiply, orient, partVolume, rankOrientations, samplePart, tidy } from './print-orient.mjs';
 
 const $ = (id) => document.getElementById(id);
 const el = {
@@ -17,6 +17,7 @@ const el = {
   units: $('pp-units'), scale: $('pp-scale'), unitsNote: $('pp-units-note'), size: $('pp-size'), partInfo: $('pp-part-info'),
   best: $('pp-best'), options: $('pp-options'), step: $('pp-step'), reset: $('pp-reset'), angle: $('pp-angle'), angleOut: $('pp-angle-out'),
   verdicts: $('pp-verdicts'), stl: $('pp-dl-stl'), stlTop: $('pp-dl-stl-top'), threemf: $('pp-dl-3mf'), workbench: $('pp-to-workbench'), pick: $('pp-pick'),
+  layers: $('pp-layers'), legendLayers: $('pp-legend-layers'),
   help: $('pp-help'), helpDialog: $('pp-help-dialog'), helpClose: $('pp-help-close'), toast: $('pp-toast'),
 };
 
@@ -136,6 +137,7 @@ function verdicts() {
   else if (r.contactArea < 0.25 * reference) out.push({ tone: 'warn', tag: 'SMALL FOOT', text: `${fmt(r.contactArea)} mm² touches the bed. A tall part on a small foot can tip or let go: add a brim.` });
   else out.push({ tone: 'ok', tag: 'ON THE BED', text: `${fmt(r.contactArea)} mm² flat on the bed (green from underneath).` });
   if (z > 0) out.push({ tone: 'ok', tag: 'HEIGHT', text: `${fmt(z)} mm tall: about ${Math.ceil(z / 0.2).toLocaleString()} layers at 0.2 mm.` });
+  if (el.layers?.checked) out.push({ tone: 'ok', tag: 'LAYERS', text: 'Layers stack horizontally along the blue rings. Pulling or bending straight up tries to peel them apart — lay hooks and brackets flat for strength.' });
   if (model.edges) {
     const e = model.edges;
     if (e.watertight) out.push({ tone: 'ok', tag: 'CLOSED', text: 'Every edge is shared by exactly two faces: a solid the slicer can trust.' });
@@ -259,7 +261,19 @@ function setupView() {
   }
 }
 
-let mesh = null, hoverMask = null;
+let mesh = null, hoverMask = null, layerLines = null;
+function showLayers() {
+  if (el.legendLayers) el.legendLayers.hidden = !el.layers?.checked;
+  if (!view) return;
+  if (layerLines) { layerLines.geometry.dispose(); view.parts.remove(layerLines); layerLines = null; }
+  if (!el.layers?.checked || !placed) return;
+  const segs = layerSliceSegments(placed);
+  if (!segs.length) return;
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(segs, 3));
+  layerLines = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.78 }));
+  view.parts.add(layerLines);
+}
 function showMesh() {
   if (!view) return;
   if (mesh) { mesh.geometry.dispose(); view.parts.remove(mesh); }
@@ -273,6 +287,7 @@ function showMesh() {
   view.volume.material.color.set(report.fit.fits ? 0x8fb4d8 : 0xff6b5e);
   view.volume.material.opacity = report.fit.fits ? 0.45 : 0.9;
   paint();
+  showLayers();
 }
 
 function paint() {
@@ -438,6 +453,7 @@ el.stl.addEventListener('click', exportStl);
 el.stlTop.addEventListener('click', exportStl);
 el.threemf.addEventListener('click', export3mf);
 el.workbench.addEventListener('click', openInWorkbench);
+el.layers?.addEventListener('change', () => { showLayers(); renderVerdicts(); });
 el.help.addEventListener('click', () => el.helpDialog.showModal());
 el.helpClose.addEventListener('click', () => el.helpDialog.close());
 
