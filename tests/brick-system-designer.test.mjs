@@ -204,7 +204,7 @@ test('calibration strip, packed plates, sprue kit, fused assembled model, and co
 });
 
 test('expanded catalog, Sketch Large minimum wall enforcement, and clearance sensitivity behave accurately', () => {
-  assert.equal(PARTS.length, 52);
+  assert.equal(PARTS.length, 60);
   assert.equal(COLORS.length, 26);
   assert.ok(STARTER_KITS.starfighter);
   assert.ok(STARTER_KITS.gate);
