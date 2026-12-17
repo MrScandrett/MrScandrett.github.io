@@ -18,11 +18,11 @@ body { background: #000813; color: #c8d8ff; margin: 0; overflow-x: hidden; }
 
 /* ── Hero ── */
 .cs-hero {
-  text-align: center; padding: 0.55rem 1.2rem 0.45rem;
+  text-align: center; padding: 0.35rem 1.2rem 0.3rem;
   max-width: 780px; margin: 0 auto;
 }
-.cs-hero h1 { font-size: clamp(1.35rem, 2.8vw, 1.85rem); font-weight: 800; color: #fff; margin: 0 0 0.3rem; }
-.cs-hero p { font-size: 0.84rem; color: rgba(208,226,255,0.8); margin: 0; line-height: 1.45; }
+.cs-hero h1 { font-size: clamp(1.35rem, 2.8vw, 1.85rem); font-weight: 800; color: #fff; margin: 0 0 0.15rem; }
+.cs-hero p { font-size: 0.8rem; color: rgba(208,226,255,0.8); margin: 0; line-height: 1.38; }
 
 /* ── Main Layout ── */
 .cs-wrap {
@@ -47,12 +47,23 @@ body { background: #000813; color: #c8d8ff; margin: 0; overflow-x: hidden; }
 .globe-outer.globe-expanded {
   position: fixed;
   inset: 0;
-  z-index: 9999;
+  z-index: 10050;
   width: 100vw;
   height: 100dvh;
   max-height: none;
   aspect-ratio: auto;
   border-radius: 0;
+}
+body:not(.campaign) .globe-outer:not(.globe-expanded):not(:fullscreen) {
+  max-height: calc(100dvh - 220px);
+}
+#globe-outer:fullscreen {
+  width: 100vw;
+  height: 100dvh;
+  max-height: none;
+  aspect-ratio: auto;
+  border-radius: 0;
+  border: 0;
 }
 #earth-canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; }
 #earth-canvas:active { cursor: grabbing; }
@@ -193,6 +204,9 @@ body { background: #000813; color: #c8d8ff; margin: 0; overflow-x: hidden; }
 }
 @media (max-width: 960px) {
   .drag-hint { display: none; }
+}
+@media (max-width: 1380px) {
+  body:not(.campaign):has(.ll-panel[aria-hidden="false"]) .drag-hint { display: none; }
 }
 .data-badge {
   position: absolute; bottom: 48px; right: 14px;
@@ -738,8 +752,8 @@ body { background: #000813; color: #c8d8ff; margin: 0; overflow-x: hidden; }
 
 /* Mother Earth campaign */
 body:not(.campaign) :is(#council,.to-lab),
-.campaign :is(.site-header,.to-game,.ll-panel,.ll-open-btn,.cs-hero,.p3-lab,.site-footer),
-.campaign .globe-outer:not(.globe-expanded) :is(.globe-hud-sep,[data-cam],.drag-hint,#btn-grid,#btn-labels) {
+.campaign :is(.site-header,.to-game,.ll-panel,.ll-open-btn,.cs-hero,.p3-lab,.site-footer,.site-music-launcher),
+.campaign .globe-outer:not(.globe-expanded):not(:fullscreen) :is(.globe-hud-sep,[data-cam],.drag-hint,#btn-grid,#btn-labels) {
   display:none !important;
 }
 .campaign .cs-topbar-title { color:#afffda; font: bold clamp(18px,3vw,30px) Georgia,serif; }
@@ -748,7 +762,7 @@ body:not(.campaign) :is(#council,.to-lab),
   display:grid; grid-template-columns:minmax(0,1fr) clamp(350px,32vw,430px);
   gap:14px; padding:10px 16px; align-items:center;
 }
-.campaign #globe-outer:not(.globe-expanded) {
+.campaign #globe-outer:not(.globe-expanded):not(:fullscreen) {
   grid-area:1/1; aspect-ratio:auto; height:calc(100dvh - 82px); max-height:none;
 }
 #council {
@@ -776,14 +790,14 @@ body:not(.campaign) :is(#council,.to-lab),
 #council button.commit:hover { background:white; }
 @media(max-width:780px) {
   .campaign .cs-wrap { grid-template-columns:100%; padding:6px; gap:6px; }
-  .campaign #globe-outer:not(.globe-expanded) { height:36dvh; min-height:250px; }
+  .campaign #globe-outer:not(.globe-expanded):not(:fullscreen) { height:36dvh; min-height:250px; }
   .campaign .cs-topbar a { font-size:12px; }
-  .campaign .globe-outer:not(.globe-expanded) .globe-hud { flex-wrap:wrap; }
+  .campaign .globe-outer:not(.globe-expanded):not(:fullscreen) .globe-hud { flex-wrap:wrap; }
 }
 
 .station > [hidden],body:not(.campaign) .station-nav { display:none !important; }
 .campaign .station { grid-area:1/1; min-width:0; align-self:start; }
-.campaign #globe-outer:not(.globe-expanded) { height:calc(100dvh - 138px); }
+.campaign #globe-outer:not(.globe-expanded):not(:fullscreen) { height:calc(100dvh - 138px); }
 .station-nav { display:flex; gap:5px; margin-bottom:8px; }
 .station-nav button,#map-layer {
   font:600 15px system-ui; min-height:44px; border-radius:9px; padding:6px 10px;
@@ -808,7 +822,7 @@ body:not(.campaign) :is(#council,.to-lab),
 #log th,#log td { text-align:left; padding:10px 6px; border-bottom:1px solid #2f5466; }
 #log th,#log h2 { color:#9fffe0; }
 @media(max-width:780px) {
-  .campaign #globe-outer:not(.globe-expanded) { height:36dvh; }
+  .campaign #globe-outer:not(.globe-expanded):not(:fullscreen) { height:36dvh; }
   .station-nav button { padding:5px; font-size:14px; }
 }
 
@@ -836,9 +850,9 @@ body:not(.campaign) #flow-bar,.field-active :is(#particle-root,.mode-badge,.rada
   border-radius:8px; color:#caffef; min-height:44px; padding:4px;
 }
 #flow-canvas { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
-.campaign #globe-outer:not(.globe-expanded) { height:calc(100dvh - 190px); }
+.campaign #globe-outer:not(.globe-expanded):not(:fullscreen) { height:calc(100dvh - 190px); }
 @media(max-width:780px) {
-  .campaign #globe-outer:not(.globe-expanded) { height:36dvh; }
+  .campaign #globe-outer:not(.globe-expanded):not(:fullscreen) { height:36dvh; }
   #flow-bar:not([hidden]) { font-size:13px; }
   #flow-layer { max-width:43%; }
 }
@@ -882,7 +896,7 @@ body:not(.campaign) #flow-bar,.field-active :is(#particle-root,.mode-badge,.rada
 #life-site { display:block; color:#a8f5cf; font-size:15px; }
 #life-panel summary { cursor:pointer; color:#9ed8ff; }
 @media(min-width:781px) {
-  .campaign #life-panel:not([hidden]) ~ #globe-outer:not(.globe-expanded) { height:calc(100dvh - 310px); }
+  .campaign #life-panel:not([hidden]) ~ #globe-outer:not(.globe-expanded):not(:fullscreen) { height:calc(100dvh - 310px); }
 }
 
 #people-panel {
@@ -900,7 +914,7 @@ body:not(.campaign) #flow-bar,.field-active :is(#particle-root,.mode-badge,.rada
 #council .supply { font-weight:600; color:#9fffe0; margin:5px 0; }
 #council .supply.shortage { color:#ffcb87; }
 @media(min-width:781px) {
-  .campaign #people-panel:not([hidden]) ~ #globe-outer:not(.globe-expanded) { height:calc(100dvh - 350px); }
+  .campaign #people-panel:not([hidden]) ~ #globe-outer:not(.globe-expanded):not(:fullscreen) { height:calc(100dvh - 350px); }
   .campaign #council { max-height:calc(100dvh - 80px); overflow:auto; box-sizing:border-box; }
   #council .time-controls { position:sticky; bottom:0; background:#0c2034; }
 }
@@ -1013,7 +1027,7 @@ body:not(.campaign) :is(#obs-clouds,#obs-audio),
 #site-apply { color:#052621; background:#86e2d4; }
 #site-apply:disabled { opacity:.48; cursor:default; }
 @media(min-width:781px) {
-  .campaign #globe-outer:not(.globe-expanded) { height:calc(100dvh - 260px); }
+  .campaign #globe-outer:not(.globe-expanded):not(:fullscreen) { height:calc(100dvh - 260px); }
 }
 @media(max-width:1120px) {
   #fieldwork { grid-template-columns:minmax(0,1fr) auto auto; }
@@ -1060,7 +1074,8 @@ body:not(.campaign) :is(#obs-clouds,#obs-audio),
   border-radius:2px!important; color:#111827!important; padding:4px 3px;
   font:bold 12px/1.25 Verdana,sans-serif; min-height:29px; cursor:pointer;
 }
-.campaign .earth-console :is(.earth-rail,#fieldwork,#council,.globe-hud) button:is([aria-pressed=true],.commit,#site-apply:enabled,:active),
+.campaign .earth-console :is(.earth-rail,#fieldwork,#council) button:is([aria-pressed=true],.commit,#site-apply:enabled,:active),
+.campaign .earth-console .globe-hud button:enabled:is([aria-pressed=true],:active),
 .campaign .cs-topbar #obs-audio[aria-pressed=true] {
   background:linear-gradient(#162f93,#294ac5)!important; color:white!important;
   border-color:#0c174d #fff #fff #0c174d!important;
@@ -1084,9 +1099,16 @@ body:not(.campaign) :is(#obs-clouds,#obs-audio),
 .earth-console .gt-item { flex-direction:row; align-items:baseline; justify-content:space-between; }
 .earth-console .gt-item span { font-size:11px; color:#bfd3ef; }
 .earth-console .gt-item strong { color:#8ef5a8; font-size:14px; }
+.campaign .earth-console .probe-card {
+  top: 10px; left: 10px; max-height: calc(100% - 58px); overflow: auto;
+}
 .campaign .earth-console #council {
   min-height:0; max-height:none; flex:1; overflow:auto; border:2px inset #9099aa;
   padding:10px; background:#101c30; border-radius:0; font:15px/1.35 system-ui;
+}
+.campaign .earth-console #council .time-controls {
+  bottom: -10px; margin: 6px -10px -10px; padding: 6px 10px 10px;
+  background: #101c30; border-top: 1px solid #2b415a; z-index: 2;
 }
 .campaign .earth-console #council h2 { font-size:20px; }
 .earth-console #council button :is(small,strong,span) { color:inherit; }
@@ -1112,7 +1134,11 @@ body:not(.campaign) :is(#obs-clouds,#obs-audio),
 }
 @media(min-width:1001px) {
   .campaign main:has(.earth-console) { padding-top:0; }
-  .earth-console .earth-rail .instrument-bank button { min-height:27px; }
+  .earth-console .energy-meter { padding:4px 6px; }
+  .earth-console #site-energy { font-size:17px; }
+  .earth-console .station-nav { margin-top:3px; }
+  .earth-rail .instrument-bank::before { padding:3px 6px; margin-top:3px; font-size:11px; }
+  .earth-console .earth-rail .instrument-bank button { min-height:22px; padding:2px 3px; font-size:11px; }
 }
 @media(min-width:1001px) {
   #fieldwork.extended-tools .instrument-bank {

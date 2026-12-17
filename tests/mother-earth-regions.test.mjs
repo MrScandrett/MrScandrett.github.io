@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createWorld,stepWorld} from '../assets/js/lessons/gaia-engine.mjs';
+import {createWorld,setSandboxParam,stepWorld} from '../assets/js/lessons/gaia-engine.mjs';
 import {stepWorld as classicStep} from '../student-projects/Mr. Scandrett/gaia-earth/sim.mjs';
 import {createRegions} from '../assets/js/lessons/earth-regions.mjs';
 import {advance} from '../assets/js/lessons/mother-earth.mjs';
@@ -80,4 +80,17 @@ test('regional work charges once, invalidates forecasts and survives the next de
   r.reset(start);
   assert.equal(r.probe(...site).sanctuary,false);
   assert.equal(r.current.omega,energy);
+});
+
+test('setSandboxParam updates land vegetation proportionally when deforest changes',()=>{
+  const world = createWorld({ scenario: 'sandbox' });
+  const i = world.isLand.findIndex((v, idx) => v && !world.flooded[idx] && world.baseVeg[idx] > 0.2);
+  assert.ok(i >= 0);
+  const vegBefore = world.veg[i];
+  const defoBefore = world.climateState.deforest;
+  setSandboxParam(world, 'deforest', 95);
+  assert.equal(world.climateState.deforest, 95);
+  assert.ok(world.veg[i] < vegBefore, `Expected veg to drop from ${vegBefore}, got ${world.veg[i]}`);
+  const expected = Math.max(0, Math.min(1, vegBefore + world.baseVeg[i] * ((defoBefore - 95) / 100)));
+  assert.ok(Math.abs(world.veg[i] - expected) < 1e-6);
 });

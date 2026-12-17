@@ -166,3 +166,18 @@ test('note names and colours follow the shared setting, never on quizzes', () =>
   assert.doesNotMatch(W.staffSvg(W.scaleColumns(scale), MN, { plain: true }).svg, /mn-nhead/);
   MN.setPreferences({ pitchNames: false, noteColors: false });
 });
+
+test('blank worksheets keep pitch and rhythm answers off the student copy', () => {
+  const notes = W.spellScale('G', 'major', 1, W.PROFILES.piano);
+  const cols = W.scaleColumns(notes, { names: 'blank' });
+  const notation = { ...MN, preferredHead: () => '<g class="pitch-hint"/>' };
+  assert.doesNotMatch(W.staffSvg(cols, notation, {}).svg, /pitch-hint|iws-answer/);
+  assert.match(W.staffSvg(cols, notation, { answers: true }).svg, /iws-answer/);
+  assert.doesNotMatch(W.saxSvg(notes, null, { hideNames: true }), /iws-sax-name/);
+  assert.match(W.saxSvg(notes, null), /iws-sax-name/);
+  const rows = { Bar: '●.●.●.●.' };
+  const writeRow = W.COUNTS.map((count, i) => i % 2 ? '' : count);
+  assert.doesNotMatch(W.grooveSvg(rows, { writeRow }), />1<|iws-answer/);
+  assert.match(W.grooveSvg(rows, { writeRow, answers: true }), /iws-answer/);
+  assert.match(W.grooveSvg(rows), />1</);
+});

@@ -1,3 +1,4 @@
+import { conceptCard } from './concepts.mjs';
 /* Practice Room logic: no DOM, no storage, no audio. Tested by tests/practice-room.test.mjs.
  *
  * A "sheet" is what a teacher hands a student:
@@ -29,7 +30,7 @@ export function encodeSheet(sheet) {
   const bits = Array.from({ length: 7 }, (_, d) => (sheet.days.includes(d) ? '1' : '0')).join('');
   const items = sheet.items.slice(0, LIMITS.items).map((it) => {
     if (it.id === 'own') return '~' + enc(clean(it.title, LIMITS.title)) + '~' + enc(clean(it.do, LIMITS.do));
-    const card = CARD_BY_ID.get(it.id);
+    const card = CARD_BY_ID.get(it.id) || conceptCard(it.id);
     return it.tempo && card && it.tempo !== card.tempo ? `${it.id}.${it.tempo}` : it.id;
   }).join(',');
   return ['1', enc(clean(sheet.student, LIMITS.name)), sheet.inst, sheet.minutes, bits, items, enc(clean(sheet.msg, LIMITS.msg))].join('|');
@@ -53,7 +54,7 @@ export function decodeSheet(text) {
       continue;
     }
     const [id, tempo] = raw.split('.');
-    if (!CARD_BY_ID.has(id)) continue;
+    if (!CARD_BY_ID.has(id) && !conceptCard(id)) continue;
     const it = { id };
     if (tempo !== undefined) it.tempo = clamp(Number(tempo), 30, 220, undefined);
     if (it.tempo === undefined) delete it.tempo;
@@ -72,7 +73,7 @@ export function decodeSheet(text) {
 /** A sheet item as a full card the session screen can show. */
 export function resolveItem(it) {
   if (it.id === 'own') return { id: 'own', inst: 'any', kind: 'skill', move: 'streak', min: 3, tempo: 70, title: it.title, do: it.do || 'Practise this until it feels easy.', own: true };
-  const card = CARD_BY_ID.get(it.id);
+  const card = CARD_BY_ID.get(it.id) || conceptCard(it.id);
   if (!card) return null;
   return it.tempo ? { ...card, tempo: it.tempo, goal: card.goal ? Math.max(card.goal, it.tempo + 10) : card.goal } : card;
 }

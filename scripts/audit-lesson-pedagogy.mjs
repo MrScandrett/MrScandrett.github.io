@@ -430,7 +430,7 @@ function auditLesson(lesson) {
 }
 
 function pick(l) {
-  return { id: l.id, title: l.title, url: l.url, module: l.primaryModule, gradeBand: l.gradeBand, lessonType: l.lessonType };
+  return { id: l.id, title: l.title, url: l.url, module: l.primaryModule, gradeBand: (l.grades || []).join(", "), lessonType: l.lessonType };
 }
 
 // ── --render: read what the browser actually shows ──────────────────────────

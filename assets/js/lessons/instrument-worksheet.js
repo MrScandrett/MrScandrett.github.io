@@ -117,9 +117,19 @@
     controls.setAttribute('aria-label', 'Add to the worksheet');
     const paperWrap = el('div', 'iws-paper-wrap', null, layout);
 
+    const topics = el('div', 'iws-topics', null, controls);
+    topics.setAttribute('role', 'group');
+    topics.setAttribute('aria-label', 'Worksheet concepts');
     function group(title, hint) {
       const g = el('fieldset', 'iws-group', null, controls);
-      el('legend', null, title, g);
+      const pick = button('iws-topic', title, topics);
+      g.hidden = topics.children.length > 1;
+      pick.setAttribute('aria-pressed', String(!g.hidden));
+      pick.addEventListener('click', () => {
+        for (const panel of controls.querySelectorAll('fieldset')) panel.hidden = panel !== g;
+        for (const b of topics.children) b.setAttribute('aria-pressed', String(b === pick));
+      });
+      el('legend', 'iws-sr', title, g);
       if (hint) el('p', 'iws-hint', hint, g);
       return g;
     }
@@ -137,13 +147,38 @@
       const names = select(row2, 'Note names', [['show', 'Printed'], ['blank', 'Write them in']], 'show');
       const addScale = button('iws-add', '＋ Add scale', g);
       addScale.addEventListener('click', () => add({ t: 'scale', key: key.value, scale: scale.value, oct: +oct.value, dir: dir.value, names: names.value }, addScale));
-      const row3 = el('div', 'iws-row', null, g);
+      const patterns = group('Patterns', 'Choose a scale and turn it into a sequence.');
+      const row3 = el('div', 'iws-row', null, patterns);
+      const patternKey = select(row3, 'Key', tonicOptions, 'C');
+      const patternScale = select(row3, 'Scale', scaleOptions, 'major');
       const pat = select(row3, 'Pattern', [['thirds', 'In thirds'], ['threes', 'Groups of 3'], ['fours', 'Groups of 4']], 'thirds');
-      const addPat = button('iws-add is-small', '＋ Pattern', row3);
-      addPat.addEventListener('click', () => add({ t: 'pattern', key: key.value, scale: scale.value, kind: pat.value }, addPat));
-      const addTri = button('iws-add is-small', '＋ Triads in this key', row3);
-      addTri.title = 'The seven chords of the major key, with Roman numerals';
-      addTri.addEventListener('click', () => add({ t: 'triads', key: key.value, names: names.value }, addTri));
+      const addPat = button('iws-add', '＋ Add pattern', row3);
+      addPat.onclick = () => add({ t: 'pattern', key: patternKey.value, scale: patternScale.value, kind: pat.value }, addPat);
+
+      const chords = group('Chords', 'Choose a chord and its bass note. Play the notes separately on melody instruments.');
+      const chordRow = el('div', 'iws-row', null, chords);
+      const root = select(chordRow, 'Root', tonicOptions, 'C');
+      const quality = select(chordRow, 'Chord type', W.CHORDS.map(c => [c.id, c.name]), 'major');
+      const inversion = select(chordRow, 'Inversion', [], '');
+      const summary = el('output', 'iws-pitches', null, chords);
+      const addChord = button('iws-add', '＋ Add chord', chords);
+      function updateChord() {
+        const notes = W.spellChord(root.value, quality.value, +inversion.value, P);
+        summary.textContent = notes ? notes.map(W.nameOf).join(' · ') : 'Choose an enharmonic root.';
+        addChord.disabled = !notes;
+      }
+      quality.onchange = () => {
+        const type = W.CHORDS.find(c => c.id === quality.value);
+        inversion.replaceChildren(...type.semis.map((_,i) => new Option(['Root position','First','Second','Third','Fourth'][i], i)));
+        updateChord();
+      };
+      root.onchange = inversion.onchange = updateChord;
+      quality.onchange();
+      addChord.onclick = () => add({ t:'chord', key:root.value, quality:quality.value, inv:+inversion.value }, addChord);
+      const triadRow = el('div', 'iws-row', null, chords);
+      const triadKey = select(triadRow, 'Major key', tonicOptions, 'C');
+      const addTri = button('iws-add is-small', '＋ All seven triads', triadRow);
+      addTri.onclick = () => add({ t:'triads', key:triadKey.value, names:'show' }, addTri);
 
       const e = group('Exercises', 'New questions every time you add one. “Show answers” fills in an answer key.');
       const clefRow = el('div', 'iws-row', null, e);
@@ -160,7 +195,7 @@
         exBtn('＋ Name the chord shapes', () => ({ t: 'chords', names: 'blank' }));
       }
       if (inst === 'piano' && H) {
-        const hrow = el('div', 'iws-row', null, e);
+        const hrow = el('div', 'iws-row', null, group('Hanon'));
         const hn = select(hrow, 'Hanon No.', H.DATA.map(d => [String(d.n), String(d.n)]), '1');
         const hk = select(hrow, 'Key', H.KEYS.map(k => [k.id, k.label]), 'C');
         const hb = button('iws-add is-small', '＋ Hanon', hrow);
@@ -181,7 +216,7 @@
       cb.addEventListener('click', () => add({ t: 'count', n: 4, seed: seed() }, cb));
     }
     {
-      const g = group('Stations', 'Key points from a station, with questions to answer.');
+      const g = group('Concept notes', 'Key points from a station, with questions to answer.');
       const row = el('div', 'iws-row', null, g);
       const st = el('label', 'iws-field is-wide', null, row);
       el('span', null, 'Station', st);
@@ -285,6 +320,7 @@
     paper.setAttribute('data-no-glossary', '');
     const ph = el('header', 'iws-paper-head', null, paper);
     const paperTitle = el('h1', 'iws-paper-title', '', ph);
+    const keyLabel = el('strong', 'iws-key-label', 'Answer key', ph);
     const who = el('p', 'iws-who', null, ph);
     who.innerHTML = '<span>Name <i></i></span><span>Date <i></i></span>';
     const items = el('div', 'iws-items', null, paper);
@@ -316,6 +352,7 @@
     const scaleName = id => (W.SCALES.find(s => s.id === id) || W.SCALES[0]).name;
     function titleOf(it) {
       switch (it.t) {
+        case 'chord': return it.key + ' ' + W.CHORDS.find(c => c.id === it.quality).name + ' · ' + ['root position','first inversion','second inversion','third inversion','fourth inversion'][it.inv];
         case 'scale': return it.key + ' ' + scaleName(it.scale).toLowerCase() + ' scale' + ((it.oct || 1) > 1 ? ', ' + it.oct + ' octaves' : '');
         case 'pattern': return it.key + ' ' + scaleName(it.scale).toLowerCase() + ' ' + { thirds: 'in thirds', threes: 'in groups of 3', fours: 'in groups of 4' }[it.kind || 'thirds'];
         case 'triads': return 'The seven chords of ' + it.key + ' major';
@@ -343,20 +380,20 @@
       p.innerHTML = 'Goal tempo <i class="iws-blank-in"></i> BPM · Tick a box each day you play it: <span>☐ ☐ ☐ ☐ ☐ ☐ ☐</span>';
     }
 
-    function diagram(notes, parent) {
-      const up = notes, degree = i => String((i % (up.length - 1 || 1)) + 1);
+    function diagram(notes, parent, hideNames, chordRoot) {
+      const up = notes, degree = i => chordRoot ? W.nameOf(up[i]) : String((i % (up.length - 1 || 1)) + 1);
       const tonicPc = ((up[0].midi % 12) + 12) % 12;
-      const isRoot = p => ((p.midi % 12) + 12) % 12 === tonicPc;
+      const isRoot = p => chordRoot ? W.nameOf(p) === chordRoot : ((p.midi % 12) + 12) % 12 === tonicPc;
       if (P.diagram === 'keys') {
         html('iws-fig', W.keyboardSvg(up.map((p, i) => ({ midi: p.midi, label: degree(i), root: isRoot(p) })), { label: 'Keyboard: ' + up.map(W.nameOf).join(' ') }), parent);
       } else if (P.diagram === 'frets' || P.diagram === 'violin') {
         const pl = W.placeOnStrings(up.map(p => p.midi), P);
-        if (!pl) { hintP(parent, 'This scale does not fit in one hand position on the ' + P.name.toLowerCase() + '. Try one octave.'); return; }
+        if (!pl) { hintP(parent, 'This sequence does not fit in one hand position on the ' + P.name.toLowerCase() + '. Try one octave.'); return; }
         const marks = pl.map((m, i) => ({ s: m.s, f: m.f, root: isRoot(up[i]), label: P.fretless ? W.violinFinger(m.f) : degree(i) }));
         html('iws-fig', W.fretboardSvg(P, marks, { label: P.name + ' fingering for ' + up.map(W.nameOf).join(' ') }), parent);
-        hintP(parent, P.fretless ? 'Numbers are fingers (0 = open string). Filled circles are the home note.' : 'Numbers are scale steps; filled circles are the home note.');
+        hintP(parent, P.fretless ? 'Numbers are fingers (0 = open string). Filled circles are the home note.' : chordRoot ? 'Play one position at a time. Filled circles mark the root.' : 'Numbers are scale steps; filled circles are the home note.');
       } else if (P.diagram === 'sax') {
-        html('iws-fig', W.saxSvg(up, window.SaxFingerings && window.SaxFingerings.byMidi, { label: 'Saxophone fingerings' }), parent);
+        html('iws-fig', W.saxSvg(up, window.SaxFingerings && window.SaxFingerings.byMidi, { label: 'Saxophone fingerings', hideNames }), parent);
         hintP(parent, 'Filled = press. Small top circle: octave key (left thumb). Extra keys are named underneath.');
       } else if (P.diagram === 'kalimba') {
         const off = up.filter(p => p.a);
@@ -366,6 +403,15 @@
     }
 
     const RENDER = {
+      chord(it, box) {
+        const notes = W.spellChord(it.key, it.quality, it.inv, P);
+        const cols = notes.map(p => ({ notes:[shiftW(p)], text:W.nameOf(p) }));
+        if (P.twoHands) cols.push({ notes:notes.map(shiftW), text:'Together' });
+        hintP(box, 'Start on ' + W.nameOf(notes[0]) + '. Play each note in order, then come back down.');
+        html('iws-fig', staffRows(cols, { clef:P.clef, clef8:P.clef8, names:'show' }), box);
+        diagram(notes, box, false, it.key);
+        tickRow(box);
+      },
       scale(it, box) {
         const notes = W.spellScale(it.key, it.scale, it.oct || 1, P);
         if (!notes) { hintP(box, 'That key needs triple sharps or flats. Try the same notes with another name (D♭ instead of C♯).'); return; }
@@ -386,7 +432,7 @@
           const down = it.oct > 1 ? 2 : 1;
           row('Left hand (' + (down > 1 ? 'two octaves' : 'an octave') + ' lower)', 'bass', seq.map(p => W.transposeOctaves(p, -down)));
         } else row('', P.clef, seq);
-        diagram(notes, box);
+        diagram(notes, box, names === 'blank');
         tickRow(box);
       },
       pattern(it, box) {
@@ -527,6 +573,7 @@
       paperTitle.textContent = sheet.title || titleIn.placeholder;
       paperTitle.dataset.orig = paperTitle.textContent;
       ans.checked = sheet.answers;
+      keyLabel.hidden = !sheet.answers;
       items.textContent = '';
       if (!sheet.items.length) {
         const empty = el('div', 'iws-empty iws-noprint', null, items);
@@ -564,7 +611,7 @@
       });
       // Footer: where the sheet came from, and a QR code that opens it again.
       pfoot.textContent = '';
-      el('p', null, S.instrumentName + ' lesson · ' + location.hostname.replace(/^www\./, '') + location.pathname.replace(/^.*\/lessons\//, '/lessons/'), pfoot).dataset.part = 'foot';
+      el('p', null, S.instrumentName + ' lesson · ' + lessonUrl().replace(/^https?:\/\/(www\.)?/, ''), pfoot).dataset.part = 'foot';
       // A long sheet's link outgrows a small QR code; then the code opens the lesson instead.
       if (window.QR && sheet.items.length) {
         const url = shareUrl();
@@ -575,7 +622,7 @@
         if (qr) {
           const q = el('div', 'iws-qr', null, pfoot);
           q.dataset.part = 'qr';
-          q.innerHTML = window.QR.toSvg(qr, { border: 1, label: 'QR code: open ' + what });
+          q.innerHTML = window.QR.toSvg(qr, { border: 4, label: 'QR code: open ' + what });
           el('span', null, 'Scan to open ' + what, q);
         }
       }
@@ -753,10 +800,12 @@
     });
 
     /* ------------------------------------------------------------- link, print, start over */
-    function shareUrl() {
+    function lessonUrl() {
       const h = location.hostname, local = !h || h === 'localhost' || h === '127.0.0.1' || location.protocol === 'file:';
-      const base = local ? 'https://mrscandrett.github.io' + location.pathname.replace(/^.*?(\/lessons\/)/, '$1') : location.origin + location.pathname;
-      return base + '#worksheet=' + W.encodeSheet(sheet);
+      return local ? 'https://mrscandrett.github.io' + location.pathname.replace(/^.*?(\/lessons\/)/, '$1') : location.origin + location.pathname;
+    }
+    function shareUrl() {
+      return lessonUrl() + '#worksheet=' + W.encodeSheet(sheet);
     }
     linkBtn.addEventListener('click', async () => {
       const url = shareUrl();
@@ -811,7 +860,27 @@
     render();
     save();
     fromHash();
-    window.InstrumentWorksheet = { add, undo, redo, setMode, get sheet() { return sheet; }, render, paginate };
+    function addMany(items) {
+      const clean = items.map(W.cleanItem).filter(Boolean);
+      if (!clean.length || clean.length + sheet.items.length > W.LIMIT) {
+        toast('Not enough room. A worksheet holds ' + W.LIMIT + ' items.');
+        return false;
+      }
+      change(() => sheet.items.push(...clean));
+      toast('Added ' + clean.length + ' to the worksheet', { undo:true, open:true });
+      return true;
+    }
+    if (inst === 'piano' && !S.sheetKey?.includes(':')) {
+      let previous;
+      try { previous = JSON.parse(localStorage.getItem('pcPracticeList')); } catch {}
+      if (Array.isArray(previous) && previous.length) {
+        const restore = button('iws-add', 'Import saved piano list', controls);
+        restore.onclick = () => {
+          if (addMany(previous.map(W.pianoItem).filter(Boolean))) restore.hidden = true;
+        };
+      }
+    }
+    window.InstrumentWorksheet = { addMany, add, undo, redo, setMode, get sheet() { return sheet; }, render, paginate };
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

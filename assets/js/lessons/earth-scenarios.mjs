@@ -142,23 +142,28 @@ export function startTimeline(id,update,regions) {
   function pause() {
     clearInterval(timer);
     timer=null;
-    run.textContent='Run';
+    run.textContent=regions.current?.outcome ? 'Play again' : 'Run';
   }
-  function render(entry=null) {
-    const elapsed=regions.current?.timeline ? regions.current.year-cfg.startYear : 0;
+  document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+  function render(entry=null, reset=false) {
+    const elapsed=reset || !regions.current?.timeline ? 0 : regions.current.year-cfg.startYear;
     update({timeline:id},elapsed,entry);
     const g=regions.current, s=g.stats;
-    find('#sim-date').textContent=g.year;
+    find('#sim-date').textContent=Math.round(g.year);
     find('#timeline-stats').textContent=`Health ${Math.round(s.gaiaHealth)}% · ${s.populationB.toFixed(2)} billion · Biodiversity ${Math.round(s.biodiversity)}% · Clean energy ${Math.round(s.cleanShare)}% · Technology ${Math.round(g.techLevel)}%`;
     find('#timeline-alert').textContent=g.outcomeReason || g.alerts[0]?.text || cfg.subtitle;
     panel.querySelectorAll('[data-world]').forEach((input,i)=>{
       const value=g.climateState[input.dataset.world];
       input.value=value;
-      input.previousElementSibling.textContent=value.toFixed(controls[i][4]===0.1?1:0)+controls[i][5];
+      const text=value.toFixed(controls[i][4]===0.1?1:0)+controls[i][5];
+      input.previousElementSibling.textContent=text;
+      input.setAttribute('aria-valuetext',text);
     });
     if(g.outcome) {
       pause();
-      run.disabled=next.disabled=true;
+      next.disabled=true;
+      run.disabled=false;
+      run.textContent='Play again';
     }
   }
   function advance() {
@@ -171,7 +176,15 @@ export function startTimeline(id,update,regions) {
     run.textContent='Pause';
     timer=setInterval(advance,1000/Number(rate.value));
   }
-  run.onclick=()=>timer===null?play():pause();
+  run.onclick=()=>{
+    if (regions.current.outcome) {
+      projects.length=0;
+      next.disabled=false;
+      run.textContent='Run';
+      return render([],true);
+    }
+    return timer===null?play():pause();
+  };
   next.onclick=()=>{pause();advance();};
   rate.onchange=()=>{if(timer!==null) play();};
   panel.querySelectorAll('[data-world]').forEach(input=>input.oninput=()=>{

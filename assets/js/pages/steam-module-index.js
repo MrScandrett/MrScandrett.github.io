@@ -47,9 +47,15 @@
     return topics.slice(0, 4);
   }
 
+  // data/lessons.json "grades" is a list of adjacent bands (data/lesson-vocabulary.json).
+  function gradeRange(bands) {
+    if (!bands || !bands.length) return "";
+    return bands[0].split("-")[0] + "-" + bands[bands.length - 1].split("-").pop();
+  }
+
   function gradeLabel(band) {
     if (!band) return "";
-    return band === "PreK-College" ? "All grades" : "Grades " + band.replace(/-/g, "–");
+    return band === "K-12" ? "All grades" : "Grades " + band.replace(/-/g, "–");
   }
 
   // ── Icons ─────────────────────────────────────────────────────────────────
@@ -143,7 +149,7 @@
     var chapter = tile.closest(".lesson-pathway");
     var chapterTitle = chapter && chapter.querySelector(".module-cluster-label strong");
     var chapterBand = chapterTitle && chapterTitle.textContent.match(/\(((?:K|\d+)[–-]\d+)\)\s*$/i);
-    var grade = gradeLabel(tile.dataset.catalogGrade || meta.gradeBand || (chapterBand && chapterBand[1]));
+    var grade = gradeLabel(tile.dataset.catalogGrade || gradeRange(meta.grades) || (chapterBand && chapterBand[1]));
     badges.innerHTML = '<span class="tile-type" data-type="' + type.toLowerCase() + '">' + type + "</span>" +
       (grade ? '<span class="tile-grade">' + grade + "</span>" : "");
     tile.dataset.lessonTopics = topicsFor(parts, meta).join(" ");

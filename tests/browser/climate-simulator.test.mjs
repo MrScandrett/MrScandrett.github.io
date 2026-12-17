@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { findChromium } from '../../lib/find-chromium.mjs';
 
-const URL = 'http://127.0.0.1:8080/lessons/earth-science/climate-simulator.html';
+const URL = 'http://127.0.0.1:8080/lessons/earth-science/climate-simulator.html?lab';
+const CAMPAIGN_URL = 'http://127.0.0.1:8080/lessons/earth-science/climate-simulator.html';
 
 test('climate simulator renders WebGL globe, open desktop panel, probe, energy mode, tipping points, IR lab, and 2100 chart cleanly', async () => {
   const browser = await chromium.launch({
@@ -26,8 +27,11 @@ test('climate simulator renders WebGL globe, open desktop panel, probe, energy m
     assert.ok(!bodyText.includes('\\sigma'), 'Found raw \\sigma in body text');
     assert.ok(!bodyText.includes('\\text{'), 'Found raw \\text{ in body text');
 
-    // Desktop sidebar is open automatically on load
+    // Desktop sidebar is open automatically on load and globe HUD fits in first view
     await page.waitForSelector('#out-temp', { state: 'visible' });
+    const hudBox = await page.locator('.globe-hud').boundingBox();
+    const hudBottom = hudBox ? hudBox.y + hudBox.height : Infinity;
+    assert.ok(hudBox && hudBottom <= 720, `Expected .globe-hud inside 720px first view, got bottom=${hudBottom}`);
     assert.equal(
       await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth),
       true,
@@ -151,6 +155,75 @@ test('climate simulator renders WebGL globe, open desktop panel, probe, energy m
       true,
       'Mobile horizontal overflow detected'
     );
+
+    assert.deepEqual(errors, [], `Browser errors: ${errors.join(' | ')}`);
+  } finally {
+    await browser.close();
+  }
+});
+
+test('Mother Earth campaign, surface layers, play again, and sandbox deforest work cleanly', async () => {
+  const browser = await chromium.launch({
+    executablePath: findChromium(),
+    headless: true,
+  });
+
+  const errors = [];
+  try {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+    page.on('console', msg => { if (msg.type() === 'error') errors.push(`console.error: ${msg.text()}`); });
+    page.on('pageerror', err => errors.push(`pageerror: ${err.message}`));
+
+    await page.goto(CAMPAIGN_URL, { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('#site-apply', { state: 'visible' });
+
+    // #site-apply is unobstructed by floating music launcher
+    const applyHit = await page.evaluate(() => {
+      const apply = document.getElementById('site-apply');
+      const r = apply.getBoundingClientRect();
+      const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      return hit?.id || hit?.className || null;
+    });
+    assert.equal(applyHit, 'site-apply', `Expected #site-apply to be clickable, hit ${applyHit}`);
+
+    // Switching to Pollution disables #obs-clouds with "Clouds hidden"; Living Earth restores "Clouds on"
+    await page.click('.earth-rail .instrument-bank[aria-label="Earth surface"] button:has-text("Pollution")');
+    await page.waitForFunction(() => document.getElementById('obs-clouds')?.textContent === 'Clouds hidden');
+    assert.equal(await page.isDisabled('#obs-clouds'), true);
+    await page.click('.earth-rail .instrument-bank[aria-label="Earth surface"] button:has-text("Living Earth")');
+    await page.waitForFunction(() => document.getElementById('obs-clouds')?.textContent === 'Clouds on');
+    assert.equal(await page.isDisabled('#obs-clouds'), false);
+
+    // Probe globe, complete all 6 turns, and verify Play again hides probe card cleanly
+    const box = await page.locator('#earth-canvas').boundingBox();
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    await page.waitForSelector('#probe-card:not([hidden])');
+
+    for (let t = 0; t < 6; t++) {
+      await page.click('#council button.commit');
+      await page.click('#council button.skip-time');
+      await page.click('#council button[data-response="0"]');
+      await page.click('#council button.skip-time');
+    }
+    assert.equal(await page.textContent('#council .commit'), 'Play again');
+    await page.click('#council .commit');
+    await page.waitForFunction(() => document.querySelector('#council .era')?.textContent?.includes('TURN 1 / 6'));
+    assert.equal(await page.isHidden('#probe-card'), true);
+
+    // ?world=sandbox: dragging Forest loss slider updates probed land vegetation immediately
+    await page.goto(`${CAMPAIGN_URL}?world=sandbox`, { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('.station-nav button[data-view="atlas"]', { state: 'visible' });
+    await page.click('.station-nav button[data-view="atlas"]');
+    const mapBox = await page.locator('#atlas-map').boundingBox();
+    await page.mouse.click(mapBox.x + mapBox.width * 0.54, mapBox.y + mapBox.height * 0.23);
+    await page.waitForFunction(() => (document.getElementById('map-reading')?.textContent || '').includes('Vegetation'));
+    const beforeVeg = parseInt((await page.textContent('#map-reading')).match(/Vegetation (\d+)%/)?.[1] || '0', 10);
+    await page.locator('#council input[data-world="deforest"]').fill('95');
+    await page.locator('#council input[data-world="deforest"]').dispatchEvent('input');
+    await page.waitForFunction((prev) => {
+      const m = (document.getElementById('map-reading')?.textContent || '').match(/Vegetation (\d+)%/);
+      return m && parseInt(m[1], 10) < prev;
+    }, beforeVeg);
 
     assert.deepEqual(errors, [], `Browser errors: ${errors.join(' | ')}`);
   } finally {

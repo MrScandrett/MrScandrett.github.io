@@ -1,7 +1,7 @@
 (function () {
   'use strict';
   const canvas = document.getElementById('climate-p3-chart');
-  if (!canvas) return;
+  if (!canvas || document.body.classList.contains('campaign')) return;
   const ctx = canvas.getContext('2d');
   const status = document.getElementById('climate-p3-status');
   const hoverEl = document.getElementById('climate-p3-hover');

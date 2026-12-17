@@ -22,13 +22,14 @@ import { initMoleculeLab } from './climate-molecule-lab.mjs';
 
   const campaign = document.body.classList.contains('campaign');
   let syncCampaignGlobe, startingWorld;
-  let station, syncProbe;
+  let station, syncProbe, clearProbe;
   if (campaign) {
     station = createStation((lat, lon) => syncProbe?.(lat, lon));
     setupAudio(document.getElementById('obs-audio'));
     const scenario = scenarioPicker();
     const updateWorld = (world, turn, actions, step = 0) => {
       if (!syncCampaignGlobe) startingWorld = world;
+      if (!turn && !step && actions !== null) clearProbe?.();
       station.record(world, turn, actions, step);
       syncCampaignGlobe?.(world, actions !== null, step % 4);
     };
@@ -1673,6 +1674,11 @@ import { initMoleculeLab } from './climate-molecule-lab.mjs';
 
   function updateReadouts() {
     const c = climate;
+    if (campaign) {
+      updateTelemetryOverlay(c);
+      updateProbeCard();
+      return;
+    }
     const t = c.tempAnomaly;
 
     outs.temp.textContent = fmtSign(t) + '°C';
@@ -2068,13 +2074,17 @@ import { initMoleculeLab } from './climate-molecule-lab.mjs';
     if (campaign && controls.autoRotate) btnSpin.click();
   });
 
+  clearProbe = () => {
+    activeProbe = null;
+    while (probeRoot.firstChild) probeRoot.removeChild(probeRoot.firstChild);
+    if (probeCard) probeCard.hidden = true;
+  };
+
   const probeCloseBtn = document.getElementById('probe-close');
   if (probeCloseBtn) {
     probeCloseBtn.addEventListener('click', () => {
-      activeProbe = null;
+      clearProbe();
       station?.clearSite();
-      while (probeRoot.firstChild) probeRoot.removeChild(probeRoot.firstChild);
-      if (probeCard) probeCard.hidden = true;
     });
   }
 
@@ -2103,7 +2113,8 @@ import { initMoleculeLab } from './climate-molecule-lab.mjs';
       const clouds = document.getElementById('obs-clouds');
       clouds.disabled = btnLighting.disabled = analytical;
       cloudMesh.visible = !analytical && clouds.getAttribute('aria-pressed')==='true';
-      clouds.textContent = cloudMesh.visible ? 'Clouds on' : 'Clouds off';
+      clouds.textContent = analytical ? 'Clouds hidden' : (cloudMesh.visible ? 'Clouds on' : 'Clouds off');
+      clouds.title = analytical ? 'Clouds are hidden on data layers' : 'Toggle clouds';
       updateProbeCard();
     }
     const dt = Math.min(dtRaw, 0.05);

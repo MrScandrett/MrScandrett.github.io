@@ -972,11 +972,13 @@ document.addEventListener('DOMContentLoaded', function () {
 
   var ladderAddPractice = document.getElementById('pcLadderAddPractice');
   if (ladderAddPractice) ladderAddPractice.addEventListener('click', function () {
+    var items = [];
     [0, 1, 2].forEach(function (inv) {
       DIATONIC_TRIADS.slice(0, 7).forEach(function (entry) {
-        addPracticeItem({ kind: 'chord', rootPC: entry.root, typeSuffix: entry.suffix, inversionIndex: inv });
+        items.push(window.InstrumentWorksheetCore.pianoItem({ kind: 'chord', rootPC: entry.root, typeSuffix: entry.suffix, inversionIndex: inv }));
       });
     });
+    window.InstrumentWorksheet.addMany(items);
   });
 
   /* ---------- Scales & modes ---------- */
@@ -1631,37 +1633,10 @@ document.addEventListener('DOMContentLoaded', function () {
   } catch (e) { /* ignore */ }
   renderProgression();
 
-  /* ---------- Practice list: pick specific chords/scales, print a worksheet ---------- */
-
-  var practiceList = [];
-  try {
-    var savedPractice = JSON.parse(localStorage.getItem('pcPracticeList') || '[]');
-    if (Array.isArray(savedPractice)) practiceList = savedPractice;
-  } catch (e) { practiceList = []; }
-
-  var practiceListUI = document.getElementById('pcPracticeListUI');
-  var practiceSheet = document.getElementById('pcPracticeSheetPrint');
-
-  function savePracticeList() {
-    try { localStorage.setItem('pcPracticeList', JSON.stringify(practiceList)); } catch (e) { /* ignore */ }
-  }
-
-  function practiceItemKey(item) {
-    return item.kind === 'chord'
-      ? ['chord', item.rootPC, item.typeSuffix, item.inversionIndex].join('|')
-      : ['scale', item.rootPC, item.scaleKey].join('|');
-  }
-
   function addPracticeItem(item) {
-    var key = practiceItemKey(item);
-    if (practiceList.some(function (p) { return practiceItemKey(p) === key; })) return false;
-    practiceList.push(item);
-    savePracticeList();
-    renderPracticeListUI();
-    return true;
+    return window.InstrumentWorksheet.addMany([window.InstrumentWorksheetCore.pianoItem(item)]);
   }
 
-  /* Brief confirmation on the button itself — the practice panel is often closed. */
   function flashButton(btn, msg) {
     if (!btn) return;
     if (!btn.dataset.label) btn.dataset.label = btn.textContent;
@@ -1672,55 +1647,6 @@ document.addEventListener('DOMContentLoaded', function () {
     if (live) live.textContent = msg;
   }
 
-  function removePracticeItem(index) {
-    practiceList.splice(index, 1);
-    savePracticeList();
-    renderPracticeListUI();
-  }
-
-  function practiceItemLabel(item) {
-    if (item.kind === 'chord') {
-      var ct = PT.CHORD_TYPES.filter(function (c) { return c.suffix === item.typeSuffix; })[0];
-      if (!ct) return { name: 'Unknown chord', sub: '' };
-      var sub = PT.INVERSION_LABELS[item.inversionIndex] || (item.inversionIndex + 'th inversion');
-      return { name: PT.chordDisplayName(item.rootPC, ct), sub: sub };
-    }
-    var st = PT.SCALE_TYPES.filter(function (s) { return s.key === item.scaleKey; })[0];
-    if (!st) return { name: 'Unknown scale', sub: '' };
-    return { name: PT.PITCHES[item.rootPC] + ' ' + st.name, sub: st.degrees.length + '-note scale' };
-  }
-
-
-  function renderPracticeListUI() {
-    if (!practiceListUI) return;
-    practiceListUI.innerHTML = '';
-    practiceList.forEach(function (item, index) {
-      var info = practiceItemLabel(item);
-      var li = document.createElement('li');
-      li.className = 'pc-practice-item';
-      var infoWrap = document.createElement('div');
-      infoWrap.className = 'pc-practice-item-info';
-      infoWrap.innerHTML = '<span class="pc-practice-item-name">' + info.name + '</span><span class="pc-practice-item-sub">' + info.sub + '</span>';
-      var removeBtn = document.createElement('button');
-      removeBtn.type = 'button';
-      removeBtn.className = 'pc-practice-remove';
-      removeBtn.setAttribute('aria-label', 'Remove ' + info.name + ' from practice list');
-      removeBtn.textContent = '×';
-      removeBtn.addEventListener('click', function () { removePracticeItem(index); });
-      li.appendChild(infoWrap);
-      li.appendChild(removeBtn);
-      practiceListUI.appendChild(li);
-    });
-    var clearBtnEl = document.getElementById('pcClearPractice');
-    var printBtnEl = document.getElementById('pcPrintPractice');
-    if (clearBtnEl) clearBtnEl.disabled = practiceList.length === 0;
-    if (printBtnEl) printBtnEl.disabled = practiceList.length === 0;
-    var emptyEl = document.getElementById('pcPracticeEmpty');
-    if (emptyEl) emptyEl.hidden = practiceList.length > 0;
-    var tab = document.querySelector('.ll-tab[data-pane="pane-practice"]');
-    if (tab) (tab.querySelector('.instrument-chapter-copy') || tab).textContent = 'Practice list' + (practiceList.length ? ' (' + practiceList.length + ')' : '');
-  }
-
   var addChordToPracticeBtn = document.getElementById('pcAddChordToPractice');
   if (addChordToPracticeBtn) addChordToPracticeBtn.addEventListener('click', function () {
     var added = addPracticeItem({
@@ -1729,90 +1655,14 @@ document.addEventListener('DOMContentLoaded', function () {
       typeSuffix: encCurrentType.suffix,
       inversionIndex: encCurrentInversion
     });
-    flashButton(addChordToPracticeBtn, added ? '✓ Added to practice list' : 'Already in your list');
+    flashButton(addChordToPracticeBtn, added ? '✓ Added to worksheet' : 'Worksheet full');
   });
 
   var addScaleToPracticeBtn = document.getElementById('pcAddScaleToPractice');
   if (addScaleToPracticeBtn) addScaleToPracticeBtn.addEventListener('click', function () {
     var added = addPracticeItem({ kind: 'scale', rootPC: scaleCurrentRoot, scaleKey: scaleCurrentType.key });
-    flashButton(addScaleToPracticeBtn, added ? '✓ Added to practice list' : 'Already in your list');
+    flashButton(addScaleToPracticeBtn, added ? '✓ Added to worksheet' : 'Worksheet full');
   });
-
-  var clearPracticeBtn = document.getElementById('pcClearPractice');
-  if (clearPracticeBtn) clearPracticeBtn.addEventListener('click', function () {
-    practiceList = [];
-    savePracticeList();
-    renderPracticeListUI();
-  });
-
-  /* Render every listed chord/scale into the print-only sheet, reusing the
-     same board renderers as the live page so diagrams stay in sync with
-     whatever chord-shape/scale logic the rest of the lesson uses. */
-  function buildPracticeSheet() {
-    if (!practiceSheet) return;
-    practiceSheet.innerHTML = '';
-    var head = document.createElement('div');
-    head.className = 'pc-sheet-head';
-    head.innerHTML = '<h1>Piano practice sheet</h1><p>' + practiceList.length + ' item' + (practiceList.length === 1 ? '' : 's') + ' — from the Piano Chord Encyclopedia</p>';
-    practiceSheet.appendChild(head);
-
-    var grid = document.createElement('div');
-    grid.className = 'pc-sheet-grid';
-
-    practiceList.forEach(function (item) {
-      var info = practiceItemLabel(item);
-      var cell = document.createElement('div');
-      cell.className = 'pc-sheet-item';
-      var titleEl = document.createElement('h3');
-      titleEl.textContent = info.name;
-      var subEl = document.createElement('p');
-      subEl.textContent = info.sub;
-      cell.appendChild(titleEl);
-      cell.appendChild(subEl);
-      var boardHost = document.createElement('div');
-      cell.appendChild(boardHost);
-
-      if (item.kind === 'chord') {
-        var ct = PT.CHORD_TYPES.filter(function (c) { return c.suffix === item.typeSuffix; })[0];
-        if (ct) {
-          var abs = PT.voiceChord(item.rootPC, ct, item.inversionIndex);
-          var sortedAbs = abs.slice().sort(function (a, b) { return a - b; });
-          var active = {};
-          abs.forEach(function (idx) { active[idx] = true; });
-          var fingerMap = buildFingerMap(sortedAbs);
-          renderKeyboard(boardHost, { active: active, fingerMap: fingerMap, interactive: false, playable: false });
-          var notesLine = document.createElement('p');
-          notesLine.textContent = 'Notes: ' + sortedAbs.map(function (idx) { return PT.noteLabel(idx); }).join(' – ');
-          cell.appendChild(notesLine);
-        }
-      } else {
-        var st = PT.SCALE_TYPES.filter(function (s) { return s.key === item.scaleKey; })[0];
-        if (st) {
-          var toneMap = buildScaleToneMap(item.rootPC, st);
-          renderScaleKeyboard(boardHost, { toneMap: toneMap, playable: false });
-          var scaleNotesLine = document.createElement('p');
-          scaleNotesLine.textContent = 'Notes: ' + st.intervals.map(function (iv) { return PT.PITCHES[PT.mod12(item.rootPC + iv)]; }).join(' – ');
-          cell.appendChild(scaleNotesLine);
-        }
-      }
-      grid.appendChild(cell);
-    });
-
-    practiceSheet.appendChild(grid);
-  }
-
-  var printPracticeBtn = document.getElementById('pcPrintPractice');
-  if (printPracticeBtn) printPracticeBtn.addEventListener('click', function () {
-    if (!practiceList.length) return;
-    buildPracticeSheet();
-    document.body.classList.add('pc-printing-practice');
-    window.print();
-  });
-  window.addEventListener('afterprint', function () {
-    document.body.classList.remove('pc-printing-practice');
-  });
-
-  renderPracticeListUI();
 
   /* ---------- Hand position (five-finger position, both hands) ---------- */
 

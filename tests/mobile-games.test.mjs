@@ -101,6 +101,25 @@ test('founders rags-to-riches starts in garage/shed/back-room and scales HQ and 
     } finally { w.close(); }
   }
 });
+test('founders shelf includes Matthew’s Pizzeria playable management tycoon',()=>{
+  const w=page('<section><div id="ventures"></div></section>');
+  try {
+    w.HTMLElement.prototype.scrollIntoView=function(){};
+    w.eval(readFileSync('assets/js/founders.js','utf8'));
+    const get=q=>w.document.querySelector(q);
+    const all=q=>[...w.document.querySelectorAll(q)];
+    assert.equal(all('.shelf article').length, 4);
+    const btn=get('[data-student-game="matthew"]');
+    assert.ok(btn);
+    btn.click();
+    const frame=get('iframe.v-embed-frame');
+    assert.ok(frame);
+    assert.equal(frame.getAttribute('src'), '../../../apps/matthew/index.html');
+    assert.ok(get('#ventures h2').textContent.includes('Pizzeria'));
+    get('[data-menu]').click();
+    assert.equal(all('.shelf article').length, 4);
+  } finally { w.close(); }
+});
 test('a trail decision updates the journal and releases the deck',()=>{
   const w=page('<div id="game"></div>');
   try {

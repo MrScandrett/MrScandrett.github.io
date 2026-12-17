@@ -51,22 +51,38 @@
             <div class="stb-app-head">
               <h2 id="trainerHead">Sheet Music Trainer</h2>
               <div class="stb-level-picker">
+                <button type="button" id="rhOpen" aria-haspopup="dialog">Rhythm</button>
                 <button type="button" id="sr-open">Sight-reading</button>
-                <label for="stbLevels">Grade level</label>
+                <label for="stbLevels">Difficulty</label>
                 <select id="stbLevels"></select>
+                <button type="button" id="stbFocus" aria-pressed="false">Focus</button>
               </div>
             </div>
 
             <div class="stb" id="stb" data-level="0" data-creation-primary>
               <div class="stb-workspace">
-                <nav class="stb-drills" id="stbDrills" aria-label="Drills"></nav>
+                <aside class="stb-rail" aria-label="Practice options">
+                  <nav class="stb-drills" id="stbDrills" aria-label="Drills"></nav>
+                  <div class="stb-round">
+                    <button type="button" id="stbGuidedStart">5-question warm-up</button>
+                    <button type="button" id="stbReviewMistakes" hidden>Review mistakes</button>
+                  </div>
+                </aside>
 
                 <section class="stb-card" id="stbCard" aria-labelledby="stbTitle">
                   <header class="stb-card-head">
                     <h3 id="stbTitle"></h3>
                     <div class="stb-score" id="stbScore" aria-live="off"></div>
                   </header>
-                  <div class="stb-toolbar" id="stbTools"></div>
+                  <div class="stb-options">
+                  <button type="button" id="stbExplore" aria-haspopup="dialog">Explore notes</button>
+                  <details class="stb-settings">
+                    <summary>Practice settings</summary>
+                    <div class="stb-toolbar" id="stbTools"></div>
+                    <label><input type="checkbox" id="stbFade" checked /> Fade reading aids after 3 and 5 correct first tries without hints</label>
+                    <small id="stbAidStatus"></small>
+                  </details>
+                  </div>
                   <p class="stb-prompt" id="stbPrompt"></p>
                   <div class="stb-notation">
                     <div class="stb-staffwrap" id="stbStage"></div>
@@ -97,6 +113,43 @@
                 </section>
               </div>
             </div>
+            <dialog id="rhLab" aria-labelledby="rhTitle">
+              <header><h3 id="rhTitle">Rhythm practice</h3><form method="dialog"><button>Back to notes</button></form></header>
+              <div class="rh-tools">
+                <label>Exercise<select id="rhMode"><option value="tap">Tap along</option><option value="ear">Dictation</option><option value="fill">Finish the bar</option></select></label>
+                <label>Pattern<select id="rhSet"></select></label>
+                <label><span id="rhUnit">BPM</span><input id="rhTempo" type="number" min="40" max="140" value="72" step="1" /></label>
+                <label><input type="checkbox" id="rhClick" checked /> Metronome</label>
+              </div>
+              <p id="rhHelp"></p>
+              <div id="rhScore"></div>
+              <div id="rhPulse" aria-hidden="true"></div>
+              <div class="rh-buttons">
+                <button id="rhPlay">Listen</button><button id="rhStart">Start count-in</button>
+                <button id="rhStop" hidden>Stop</button><button id="rhNext">New pattern</button>
+              </div>
+              <button id="rhPad" disabled>Tap here or press Space</button>
+              <div id="rhChoices"></div>
+              <p id="rhResult" role="status"></p>
+              <div id="rhTiming"></div>
+            </dialog>
+            <dialog id="stbLab" aria-labelledby="stbLabTitle">
+              <header><h3 id="stbLabTitle">Note Explorer</h3><form method="dialog"><button>Back to practice</button></form></header>
+              <p id="stbLabHelp">Drag the note up or down. Tap a symbol to learn what it does.</p>
+              <div class="lab-row">
+                <select aria-label="Explorer clef" id="labClef"><option value="treble">Treble</option><option value="bass">Bass</option><option value="alto">Alto</option></select>
+                <button data-move="-1">↓ Step</button><button data-move="1">↑ Step</button>
+                <button data-alt="-1" aria-label="Flat">♭</button><button data-alt="0" aria-label="Natural">♮</button><button data-alt="1" aria-label="Sharp">♯</button>
+                <button id="labListen">Hear note</button>
+              </div>
+              <div id="labPaper" tabindex="0" role="slider" aria-label="Staff position" aria-describedby="stbLabHelp"></div>
+              <div id="labReadout" role="status"></div>
+              <p id="labExplain"></p>
+              <div class="lab-maps">
+                <section><h4>Piano</h4><div id="labPiano"></div></section>
+                <section><h4>Guitar · standard tuning</h4><div id="labGuitar"></div></section>
+              </div>
+            </dialog>
           </section>
 
           <section class="stb-hero">
@@ -207,7 +260,7 @@
                 <li><strong>Count the meter.</strong><span>Find the beat unit and the number of beats.</span></li>
                 <li><strong>Preview the route.</strong><span>Notice leaps, repeated patterns, rests, and expressive changes.</span></li>
               </ol>
-              <p><strong>This trainer focuses on pitch and harmony.</strong> Pair it with <a href="../instruments/drums.html">Drums &amp; Percussion</a> to practice pulse, meter, and rhythmic subdivision.</p>
+              <p><strong>Choose Rhythm in the trainer to tap, transcribe and complete a measure.</strong> Pair it with <a href="../instruments/drums.html">Drums &amp; Percussion</a> to practice pulse, meter, and rhythmic subdivision.</p>
             </div>
           </section>
 
@@ -227,8 +280,8 @@
               <table class="stb-table">
                 <thead><tr><th scope="col">Level</th><th scope="col">Notes &amp; clefs</th><th scope="col">Key signatures</th><th scope="col">Intervals</th><th scope="col">Scales</th><th scope="col">Chords</th></tr></thead>
                 <tbody>
-                  <tr><th scope="row">PreK<br /><small>Desk bells</small></th><td>Do Re Mi Fa Sol, colored bells, treble clef</td><td>Locked until 3rd grade</td><td>Higher, lower, or the same</td><td>Bell stairs: up or down</td><td>How many bells ring together; stack Do–Mi–Sol</td></tr>
-                  <tr><th scope="row">K–2<br /><small>Colored notes</small></th><td>Letter names A–G with colors and solfege, treble clef</td><td>Locked until 3rd grade</td><td>2nd to 5th: steps and skips</td><td>C major and A minor</td><td>C, F and G chords</td></tr>
+                  <tr><th scope="row">PreK<br /><small>Desk bells</small></th><td>Do Re Mi Fa Sol, colored bells, treble clef</td><td>Optional: one sharp or flat</td><td>Higher, lower, or the same</td><td>Bell stairs: up or down</td><td>How many bells ring together; stack Do–Mi–Sol</td></tr>
+                  <tr><th scope="row">K–2<br /><small>Colored notes</small></th><td>Letter names A–G with colors and solfege, treble clef</td><td>Optional: up to two sharps or flats</td><td>2nd to 5th: steps and skips</td><td>C major and A minor</td><td>C, F and G chords</td></tr>
                   <tr><th scope="row">3–5</th><td>Treble and bass, ledger lines, sharps and flats</td><td>Count the sharps and flats (up to 4)</td><td>2nd to octave, by number</td><td>Major and natural minor, up to 2 accidentals</td><td>Major and minor triads</td></tr>
                   <tr><th scope="row">6–8</th><td>Wider range, bell colors optional</td><td>Name the major key (up to 4)</td><td>Major, minor and perfect</td><td>Plus harmonic and melodic minor, pentatonics</td><td>Major, minor, diminished, augmented</td></tr>
                   <tr><th scope="row">9–12</th><td>Up to 3 ledger lines</td><td>All 15 keys, major and minor</td><td>Plus augmented and diminished</td><td>Plus the seven modes, blues, whole tone</td><td>Seventh chords and inversions</td></tr>
@@ -246,10 +299,7 @@
               </div>
               <p class="section-lede">Accuracy is the first milestone, not the last. Use short, repeatable rounds that move from recognition to notation, sound, and explanation.</p>
             </div>
-            <div class="stb-practice-actions" data-no-print>
-              <button type="button" class="stb-btn" id="stbGuidedStart">Start five-question warm-up</button>
-              <button type="button" class="stb-btn" id="stbReviewMistakes" hidden>Review mistakes</button>
-            </div>
+            <a class="stb-btn" href="#trainer">Back to practice</a>
             <section class="stb-study-guide" id="stbStudyGuide" aria-labelledby="studyGuideHead">
               <div class="stb-study-guide-tools" data-no-print>
                 <div>
@@ -363,6 +413,7 @@
   <script src="../../../assets/js/audio-kit.js"></script>
   <script src="../../../assets/js/music-synth.js"></script>
   <script src="../../../assets/js/lessons/sheet-music-trainer.js"></script>
+  <script src="../../../assets/js/lessons/rhythm-practice.js"></script>
   <script src="../../../assets/js/reveal.js"></script>
   <script src="../../../assets/js/theme-registry.js"></script>
   <script src="../../../assets/js/nav-mobile.js"></script>

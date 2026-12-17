@@ -8,6 +8,8 @@
   <meta name="description" content="Practice Room: students pick an instrument and get a short, game-like practice session one step at a time. Teachers build a one-page practice sheet, print it with a QR code, or share it as a link." />
   <link rel="stylesheet" href="assets/css/main.css" />
   <link rel="stylesheet" href="assets/css/classroom-home.css" />
+  <link rel="stylesheet" href="assets/css/music-notation.css" />
+  <link rel="stylesheet" href="assets/css/score-engine.css" />
   <link rel="stylesheet" href="assets/css/practice-room.css" />
   <script src="assets/js/theme-registry.js"></script>
   <script src="assets/js/theme-lighting.js"></script>
@@ -38,40 +40,69 @@
       <h1 class="pr-logo"><span aria-hidden="true">🎶</span> Practice Room</h1>
       <button type="button" data-music-progress aria-haspopup="dialog">Skill map</button>
       <div class="pr-mode" role="tablist" aria-label="Who is using the Practice Room">
-        <button type="button" role="tab" id="pr-tab-student" aria-controls="pr-student" aria-selected="true">🎵 I'm practicing</button>
-        <button type="button" role="tab" id="pr-tab-teacher" aria-controls="pr-teacher" aria-selected="false">📝 I'm a teacher</button>
+        <button type="button" role="tab" id="pr-tab-student" aria-controls="pr-student" aria-selected="true">Practice</button>
+        <button type="button" role="tab" id="pr-tab-teacher" aria-controls="pr-teacher" aria-selected="false">Teacher</button>
       </div>
     </div>
 
     <!-- Student -->
     <section id="pr-student" role="tabpanel" aria-labelledby="pr-tab-student" class="pr-panel">
       <div id="pr-home" class="pr-screen">
-        <div class="pr-stats" aria-live="polite">
-          <span class="pr-stat"><b id="pr-streak">0</b> <span>🔥 day streak</span></span>
-          <span class="pr-stat"><b id="pr-stars">0</b> <span>⭐ stars</span></span>
-          <span class="pr-stat"><b id="pr-today">0</b> <span>⏱️ min today</span></span>
+        <div class="pr-welcome">
+          <span id="pr-goal-ring" aria-hidden="true"></span>
+          <div><strong id="pr-greeting"></strong><div id="pr-goal-status"></div></div>
+          <label>Daily goal
+            <select id="pr-goal">
+              <option value="5">5 min</option><option value="10">10 min</option>
+              <option value="15">15 min</option><option value="20">20 min</option><option value="30">30 min</option>
+            </select>
+          </label>
         </div>
-        <ol class="pr-week" id="pr-week" aria-label="Practice this week"></ol>
-
+        <button id="pr-resume" type="button" hidden></button>
         <div id="pr-assigned" class="pr-assigned" hidden></div>
 
-        <h2 class="pr-ask">What are you playing?</h2>
-        <div class="pr-insts" id="pr-insts" role="radiogroup" aria-label="Instrument"></div>
-        <h2 class="pr-ask">How long?</h2>
-        <div class="pr-times" id="pr-times" role="radiogroup" aria-label="Minutes"></div>
-        <button type="button" class="pr-go" id="pr-go">Start practicing ▶</button>
-
+        <div class="pr-instrument-strip">
+          <div class="pr-insts" id="pr-insts" role="radiogroup" aria-label="Instrument"></div>
+        </div>
+        <div class="pr-setup">
+          <div class="pr-picker">
+            <h2 class="pr-ask">What do you want to practice?</h2>
+            <div id="pr-focus-picker"></div>
+            <h2 class="pr-ask">Session length</h2>
+            <div class="pr-times" id="pr-times" role="radiogroup" aria-label="Minutes"></div>
+          </div>
+          <div class="pr-preview">
+            <h2 class="pr-ask">Today’s session</h2>
+            <ol id="pr-plan" aria-live="polite"></ol>
+            <button type="button" class="pr-go" id="pr-go">Start practicing ▶</button>
+          </div>
+        </div>
+        <form id="pr-songs">
+          <label for="pr-song">Fake Book excerpts</label>
+          <select id="pr-song"></select>
+          <button class="pr-tool" type="submit">Practice excerpt</button>
+          <a href="lessons/music/theory/fake-book.html">Full Fake Book ↗</a>
+        </form>
+        <div class="pr-progress">
+          <div class="pr-stats" aria-live="polite">
+            <span class="pr-stat"><b id="pr-streak">0</b> <span>🔥 day streak</span></span>
+            <span class="pr-stat"><b id="pr-stars">0</b> <span>⭐ stars</span></span>
+            <span class="pr-stat"><b id="pr-today">0</b> <span>⏱️ min today</span></span>
+          </div>
+          <ol class="pr-week" id="pr-week" aria-label="Practice this week"></ol>
+        </div>
         <p><a href="paths.html#beginner-piano">First piano lesson · Play Mary Had a Little Lamb</a></p>
 
         <details class="pr-moves-help">
-          <summary>How good practicers practice</summary>
+          <summary>Practice tips</summary>
           <div class="pr-moves" id="pr-moves"></div>
         </details>
       </div>
 
       <div id="pr-session" class="pr-screen" hidden>
         <div class="pr-session-bar">
-          <button type="button" class="pr-quiet" id="pr-quit">✕ Stop</button>
+          <button type="button" class="pr-quiet" id="pr-quit">Save & exit</button>
+          <button type="button" id="pr-full" aria-pressed="false">Full screen</button>
           <ol class="pr-steps" id="pr-steps" aria-label="Session steps"></ol>
           <span class="pr-clock" id="pr-clock" aria-label="Time practiced">0:00</span>
         </div>
@@ -85,7 +116,7 @@
     <section id="pr-teacher" role="tabpanel" aria-labelledby="pr-tab-teacher" class="pr-panel" hidden>
       <div class="pr-builder">
         <div class="pr-build-left">
-          <h2 class="pr-h">1 · Who and when</h2>
+          <h2 class="pr-h">Weekly practice plan</h2>
           <div class="pr-fields">
             <label>Student <input id="t-student" maxlength="40" autocomplete="off" placeholder="Name (optional)" /></label>
             <label>Note to student <input id="t-msg" maxlength="160" autocomplete="off" placeholder="e.g. Slow and steady wins!" /></label>
@@ -96,7 +127,10 @@
             <div role="group" aria-label="Practice days" id="t-days" class="pr-days"></div>
           </div>
 
-          <h2 class="pr-h">2 · Pick what to practice <span class="pr-hint">click a card to add it</span></h2>
+        </div>
+        <div class="pr-catalog">
+          <h2 class="pr-h">Choose exercises <span class="pr-hint">click a card to add it</span></h2>
+          <div id="t-focus-picker"></div>
           <div class="pr-row" role="radiogroup" aria-label="Filter cards" id="t-kinds"></div>
           <div class="pr-library" id="t-library"></div>
           <form class="pr-own" id="t-own">
@@ -109,7 +143,7 @@
 
         <div class="pr-build-right">
           <div class="pr-sheet-actions">
-            <button type="button" class="pr-primary" id="t-print">🖨️ Print</button>
+            <button type="button" class="pr-primary" id="t-print">Print plan</button>
             <button type="button" id="t-link">🔗 Copy student link</button>
             <button type="button" id="t-try">▶ Try it</button>
             <button type="button" id="t-new" class="pr-quiet">New</button>
@@ -117,7 +151,7 @@
           <p class="pr-toast" id="t-toast" role="status"></p>
           <div class="pr-sheet" id="t-sheet" aria-label="Practice sheet preview"></div>
           <details class="pr-saved">
-            <summary>My saved sheets (<span id="t-saved-count">0</span>)</summary>
+            <summary>My saved plans (<span id="t-saved-count">0</span>)</summary>
             <ul id="t-saved"></ul>
           </details>
         </div>
@@ -127,6 +161,8 @@
     <noscript><p>The Practice Room needs JavaScript. Enable it and reload this page.</p></noscript>
   </main>
 
+  <script src="assets/js/music-notation.js"></script>
+  <script src="assets/js/score-engine.js"></script>
   <script src="assets/js/lessons/qr.js"></script>
   <script type="module" src="assets/js/practice-room/app.mjs"></script>
   <script src="assets/js/nav-mobile.js"></script>

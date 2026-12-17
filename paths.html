@@ -175,6 +175,27 @@
         ],
       },
       {
+        id: 'forces-motion',
+        title: 'Forces & Motion',
+        icon: '🚀',
+        color: '#b04a2a',
+        colorBg: 'rgba(176,74,42,0.1)',
+        colorBorder: 'rgba(176,74,42,0.22)',
+        description: 'Describe motion first, then explain it: speed and acceleration, vectors, Newton\u2019s laws, energy and momentum, then gravity from falling apples to planetary orbits, the body in sport and the flow of fluids.',
+        badges: ['Physics', 'Grades 6–12'],
+        sequence: [
+          'kinematics',
+          'vectors',
+          'newtons-laws',
+          'conservation-of-energy',
+          'conservation-of-momentum',
+          'universal-gravitation',
+          'keplers-laws',
+          'biomechanics-physics-of-sports',
+          'navier-stokes',
+        ],
+      },
+      {
         id: 'machines-mechanisms',
         title: 'Machines & Mechanisms',
         icon: '⚙️',
@@ -265,6 +286,26 @@
         ],
       },
       {
+        id: 'computer-foundations',
+        title: 'Computer Foundations',
+        icon: '🖥️',
+        color: '#2e7d62',
+        colorBg: 'rgba(46,125,98,0.1)',
+        colorBorder: 'rgba(46,125,98,0.22)',
+        description: 'What a computer is and how to use one well: parts and files, bits and logic, the operating system and terminal, the office apps, spreadsheets and data, then a first program in Python.',
+        badges: ['Computer Science', 'Grades K–8'],
+        sequence: [
+          'my-first-computer',
+          'anatomy-of-a-computer',
+          'binary-bits-and-logic',
+          'operating-systems-and-terminal',
+          'office-os',
+          'data-lab',
+          'data-studio',
+          'python-foundations',
+        ],
+      },
+      {
         id: 'ideas-to-internet',
         title: 'Ideas to Internet',
         icon: '🌿',
@@ -312,6 +353,28 @@
         ],
       },
       {
+        id: 'game-development',
+        title: 'Game Development',
+        icon: '🎮',
+        color: '#a13d8c',
+        colorBg: 'rgba(161,61,140,0.1)',
+        colorBorder: 'rgba(161,61,140,0.22)',
+        description: 'Design a game on paper, build one from scratch in the browser, take a classic apart, then learn sprites, the game loop and movement feel before choosing an engine and shipping something in a game jam.',
+        badges: ['Computer Science · 2D Design', 'Grades 6–12'],
+        sequence: [
+          'game-design-thinking',
+          'from-scratch-browser-game',
+          'inside-classic-snake',
+          '2d-pathway',
+          '2d-pixel-art-sprites',
+          '2d-game-loop-rendering',
+          '2d-platformer-movement',
+          'rosetta-2d',
+          'godot-pathway',
+          'game-jam-week',
+        ],
+      },
+      {
         id: '3d-design',
         title: '3D Design',
         icon: '🧊',
@@ -349,6 +412,28 @@
           '3d-printing',
           'vr-technology',
           'xr-extended-reality',
+        ],
+      },
+      {
+        id: 'music-musicianship',
+        title: 'Music & Musicianship',
+        icon: '🎼',
+        color: '#7a52aa',
+        colorBg: 'rgba(122,82,170,0.1)',
+        colorBorder: 'rgba(122,82,170,0.22)',
+        description: 'Read rhythm and pitch, find keys on the circle of fifths, make first sounds on piano, ukulele and guitar, build chord progressions and play from a lead sheet, then meet the composers and the physics underneath it all.',
+        badges: ['Music', 'Grades 3–12'],
+        sequence: [
+          'rhythm-values',
+          'sheet-music-trainer',
+          'circle-of-fifths',
+          'piano',
+          'ukulele',
+          'guitar',
+          'chord-progressions',
+          'fake-book',
+          'composers-pathway',
+          'physics-of-music',
         ],
       },
       {
@@ -395,6 +480,25 @@
           'panama-canal',
           'history-of-medicine',
           'baloney-detection-kit',
+        ],
+      },
+      {
+        id: 'languages-writing',
+        title: 'Languages & Writing',
+        icon: '✍️',
+        color: '#8c6e28',
+        colorBg: 'rgba(140,110,40,0.1)',
+        colorBorder: 'rgba(140,110,40,0.22)',
+        description: 'How writing began and how languages work: from pictures to the alphabet, hieroglyphs and cuneiform, the sounds and grammar every language shares, then first steps in Spanish and Latin and a spelling bee.',
+        badges: ['Language & Literature', 'Grades 3–12'],
+        sequence: [
+          'writing-evolution',
+          'egyptian-hieroglyphs',
+          'cuneiform',
+          'language-foundations-lab',
+          'spanish-foundations',
+          'latin-foundations',
+          'spelling-bee',
         ],
       },
     ];
@@ -454,10 +558,11 @@
         modBadge.textContent = lesson.primaryModule;
         meta.appendChild(modBadge);
 
-        if (lesson.gradeBand) {
+        const bands = lesson.grades || [];
+        if (bands.length) {
           const gradeBadge = document.createElement('span');
           gradeBadge.className = 'step-badge';
-          gradeBadge.textContent = `Gr. ${lesson.gradeBand}`;
+          gradeBadge.textContent = `Gr. ${bands[0].split('-')[0]}–${bands[bands.length - 1].split('-').pop()}`;
           meta.appendChild(gradeBadge);
         }
       }

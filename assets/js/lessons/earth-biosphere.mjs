@@ -55,10 +55,10 @@ export function biosphere(isLand) {
       regions.reset(world);
       grow(regions.current,true);
     } else if (world.timeline) {
-      if (entry) grow(regions.current,false);
+      grow(regions.current,false,!entry);
     } else if (world.sandbox) {
       regions.sandbox(world,entry);
-      if (entry) grow(regions.current,false);
+      grow(regions.current,false,!entry);
     } else {
       const end = turn*12+Math.floor(step/4);
       while(year<end) {

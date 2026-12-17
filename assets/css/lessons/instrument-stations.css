@@ -233,6 +233,7 @@
   font-family: var(--font-body, system-ui, sans-serif); font-size: 11pt; line-height: 1.4;
 }
 .iws-paper-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .3rem 1rem; padding-bottom: .4rem; margin-bottom: .6rem; border-bottom: 2px solid var(--ink); }
+.iws-key-label { font-size: 11pt; text-transform: uppercase; letter-spacing: .05em; }
 .iws-paper-title { margin: 0; font-size: 18pt; line-height: 1.15; color: var(--ink); }
 .iws-who { display: flex; gap: 1.2rem; margin: 0; font-size: 10pt; }
 .iws-who i { display: inline-block; width: 1.6in; border-bottom: 1px solid var(--ink); margin-left: .3rem; }
@@ -277,7 +278,7 @@
 .iws-hint-p, .iws-summary { margin: 0 0 .35rem; font-size: 9.5pt; color: #4a443c; }
 .iws-kicker { margin: 0; font-size: 8.5pt; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #6a6358; }
 .iws-staff-label { margin: .3rem 0 0; font-size: 9pt; font-weight: 700; color: #4a443c; }
-.iws-fig { display: grid; gap: .25rem; justify-items: start; overflow-x: auto; }
+.iws-fig { display: grid; grid-template-columns: minmax(0, 1fr); gap: .25rem; justify-items: start; overflow-x: auto; }
 .iws-fig svg { display: block; max-width: 100%; height: auto; color: var(--ink); }
 .iws-manuscript svg { width: 100%; }
 .iws-hanon svg { width: 100%; }
@@ -382,11 +383,13 @@
   .ist-rail, .ist-inside, .ist-links, .ist-foot, .ist-head-tools, .iws-toast { display: none !important; }
   body.iws-printing > :not(.iws-print-root) { display: none !important; }
   body.iws-printing .iws-print-root { display: block !important; }
-  body.iws-printing { background: #fff !important; }
+  body.iws-printing { margin: 0 !important; padding: 0 !important; background: #fff !important; }
   .iws-print-root .iws-paper { page: iws-sheet; width: auto; max-width: none; min-height: 0; padding: 0; margin: 0; transform: none; box-shadow: none; border-radius: 0; }
   .iws-print-root [data-page-break] { break-before: page; }
   .iws-print-root .is-edited { text-decoration: none; }
   .iws-print-root .iws-fig { overflow: visible; }
+  .iws-print-root :is(.iws-paper-foot, .iws-item-head, .iws-fig > svg, .iws-questions > li) { break-inside: avoid; }
+  .iws-print-root :is(.iws-item-head, .iws-staff-label) { break-after: avoid; }
 }
 
 .ist-jump { max-width: min(13rem, 48vw); min-width: 0; }

@@ -292,7 +292,7 @@ export function createStation(pin) {
     if (!turn) history.length = 0;
     const {losses,returns} = life.stats();
     const stats = regions.current.stats;
-    history.push([world.timeline ? regions.current.year : world.sandbox ? turn : 2028+turn*12,climate.tempAnomaly.toFixed(2),Math.round(state.co2),Math.round(state.ch4),state.deforest.toFixed(1)+'%',world.sandbox?'—':stats.populationB.toFixed(2)+' B',Math.round(stats.biodiversity)+'%',world.sandbox || world.timeline ? '—' : supply({...initialSociety,...world}),losses+' / '+returns,
+    history.push([world.timeline ? Math.round(regions.current.year) : world.sandbox ? turn : 2028+turn*12,climate.tempAnomaly.toFixed(2),Math.round(state.co2),Math.round(state.ch4),state.deforest.toFixed(1)+'%',world.sandbox?'—':stats.populationB.toFixed(2)+' B',Math.round(stats.biodiversity)+'%',world.sandbox || world.timeline ? '—' : supply({...initialSociety,...world}),losses+' / '+returns,
       turn || world.sandbox ? actions.join(' · ') || 'Saved funds' : 'Baseline']);
     if (history.length>100) history.shift();
     log.innerHTML = '<h2>Station log</h2>'+trends(history)+'<table><thead><tr><th>Year</th><th>Δ°C</th><th>CO₂ ppm</th><th>CH₄ ppb</th><th>Forest loss</th><th>Population</th><th>Biodiversity</th><th>Demand met</th><th>Local losses / returns</th><th>Actions</th></tr></thead><tbody>'+

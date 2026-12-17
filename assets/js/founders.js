@@ -405,26 +405,98 @@
       </svg><span>${preview ? 'Start: ' + hqLabel : hqLabel} · ${preview ? s.rounds[0][0] : totalWorkers + '/' + s.hqs[hqTier].maxStaff + ' team · HQ ' + (hqTier + 1) + '/4'}</span></div>`;
   }
 
+  function pizzeriaScene() {
+    const repeat = (n, f) => Array.from({length:n}, (_, j) => f(j)).join('');
+    const point = (px, py, pz = 0) => [200 + px - py, 49 + (px + py) / 2 - pz];
+    const at = (px, py, pz, body) => `<g transform="translate(${point(px, py, pz)})">${body}</g>`;
+    const path = (d, c) => `<path d="${d}" fill="${c}"/>`;
+    const rect = (rx, ry, rw, rh, c) => `<rect x="${rx}" y="${ry}" width="${rw}" height="${rh}" fill="${c}"/>`;
+    const dot = (cx, cy, r, c) => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${c}"/>`;
+    const box = (bx, by, bz, bw, bd, bh, top, left, right) => at(bx, by, bz,
+      path(`M${-bd} ${bd/2}l${bw} ${bw/2}v${-bh}l${-bw} ${-bw/2}Z`, left) +
+      path(`M${bw} ${bw/2}l${-bd} ${bd/2}v${-bh}l${bd} ${-bd/2}Z`, right) +
+      path(`M0 ${-bh}l${bw} ${bw/2}l${-bd} ${bd/2}l${-bw} ${-bw/2}Z`, top));
+    const ink = '#202b3c';
+    const sky = '#8d3b3c', haze = '#ffcf86', far = '#69343a', grass = '#627d58';
+    const brickL = '#b74238', brickR = '#822b25', roof = '#42363d', trim = '#ffe4a3';
+    const person = (coat, j) =>
+      rect(-3, -5, 2, 5, ink) + rect(1, -5, 2, 5, ink) +
+      rect(-4, -12, 8, 8, coat) + dot(0, -15, 4, j % 2 ? '#ad6949' : '#ffca92') +
+      rect(-4, -19, 9, 3, ink);
+    const tree = (tx, ty) => at(tx, ty, 0,
+      rect(-2, -15, 4, 15, '#684135') + dot(0, -18, 10, '#204f4c') +
+      dot(-3, -21, 8, '#428169') + dot(-5, -24, 5, '#9eb966'));
+
+    const backdrop = path('M0 105 Q65 78 135 92 T270 84 T400 94 L400 112 L0 112Z', far) +
+      repeat(9, j => rect(j * 46 + 8, 72 + (j * 17) % 18, 24, 34, far) + rect(j * 46 + 12, 77 + (j * 17) % 18, 7, 3, haze));
+    const ground = rect(0, 88, 400, 132, grass) +
+      box(-100, 134, 0, 460, 30, 1, '#414655', ink, ink) +
+      repeat(14, j => box(-92 + j * 30, 148, 1, 13, 2, 0, '#fedc98', ink, ink)) +
+      box(-4, -4, 0, 142, 134, 3, '#c8b698', '#957a5e', '#735e4a');
+    const shop =
+      tree(-12, 34) + tree(144, 24) + tree(108, 32) +
+      box(14, 22, 2, 68, 52, 34, roof, brickL, brickR) +
+      box(12, 20, 36, 72, 56, 4, roof, ink, ink) +
+      // glowing shop window
+      at(22, 74, 8, `<g transform="skewY(26.565)">${rect(0, -16, 42, 16, ink) + rect(2, -14, 38, 12, '#fde68a') + rect(19, -14, 2, 12, ink)}</g>`) +
+      // red and white striped awning
+      repeat(6, j => box(18 + j * 9, 74, 24, 9, 12, 5, j % 2 ? '#fff4e6' : '#dc2626', j % 2 ? '#e5d4be' : '#b91c1c', '#7f1d1d')) +
+      // rooftop pizza sign
+      box(28, 36, 40, 32, 6, 12, '#fff5e1', '#f43636', '#991b1b') +
+      at(44, 42, 48, dot(0, 0, 5, '#fbbf24') + dot(-2, -1, 1.3, '#dc2626') + dot(2, 1, 1.3, '#dc2626') + dot(1, -2, 1.2, '#dc2626')) +
+      // brick oven chimney with animated smoke
+      box(66, 26, 40, 10, 10, 18, ink, brickL, brickR) +
+      at(71, 31, 58, repeat(3, j => `<g class="v-smoke" style="animation-delay:-${j}s">${dot(0, 0, 6, '#fff1cf')}</g>`)) +
+      // outdoor delivery crates
+      box(90, 62, 3, 12, 12, 9, '#f3c677', '#c28b43', '#8a5a2b') +
+      box(92, 63, 12, 10, 10, 7, '#fde68a', '#d97706', '#92400e');
+    const customers = repeat(4, j =>
+      at(96 - j * 15, 118, 4, `<g class="v-customer" style="animation-delay:-${j * 0.28}s">${person([trim, '#dc2626', '#2563eb', '#16a34a'][j % 4], j)}</g>`));
+
+    return `<div class="v-scene"><svg viewBox="0 0 400 220" role="img" aria-label="Corner brick pizzeria with striped awning, smoking oven chimney, delivery crates, and waiting customers">
+      <defs><linearGradient id="dawnPizza" x2="0" y2="1"><stop stop-color="${sky}"/><stop offset="1" stop-color="${haze}"/></linearGradient></defs>
+      ${rect(0, 0, 400, 110, 'url(#dawnPizza)') + dot(310, 41, 24, trim)}
+      <g class="v-cloud">${repeat(7, j => rect(j * 67 - 30, 10 + j * 17 % 37, 35 + j * 3, 3, '#fff6d54a'))}</g>
+      ${backdrop + ground + shop + customers}
+      </svg><span>Start: Corner Pizza Counter · Student Venture</span></div>`;
+  }
+
   function show(content, focus = true) {
     clearInterval(timer);
     drag = null;
     root.innerHTML = content;
     const footer = root.querySelector('footer');
-    if (footer && !get('.v-map')) footer.insertAdjacentHTML('beforeend', '<button data-motion>' + (root.classList.contains('still') ? 'Resume motion' : 'Pause motion') + '</button>');
+    if (footer && !get('.v-map') && !get('.v-embed-frame')) footer.insertAdjacentHTML('beforeend', '<button data-motion>' + (root.classList.contains('still') ? 'Resume motion' : 'Pause motion') + '</button>');
     const heading = root.querySelector('h2');
     heading.tabIndex = -1;
     if (focus) heading.focus({preventScroll:true});
   }
 
   function menu(focus) {
-    show(`<header><small>Tycoon builder / Rags to riches</small>
-      <h2>Build a business from scratch</h2>
-      <p>Five eras from a humble garage or shed to an empire. Start with 25 credits and finish with 200 credits, 3 trust, and a scaled HQ.</p></header>
+    show(`<header><small>Management tycoons · Entrepreneurship</small>
+      <h2>Choose an entrepreneurship tycoon</h2>
+      <p>Play three historical founder campaigns (start with 25 credits and scale to 200) or run Matthew’s Pizzeria in real time with orders, inventory, rent, and wages.</p></header>
       <div class="shelf">${stories.map((s, i) => `<article>${district(i, true)}
       <div class="copy"><small>${s.place} · ${s.era}</small><h3>${s.name}</h3>
       <p>${s.pitch}</p><p>Inspired by <a href="${s.link}">${s.person}</a></p>
-      <button class="go" data-start="${i}">Start in ${s.hqs[0].name} →</button></div></article>`).join('')}</div>
+      <button class="go" data-start="${i}">Start in ${s.hqs[0].name} →</button></div></article>`).join('')}
+      <article>${pizzeriaScene()}
+      <div class="copy"><small>Student Venture · Local Shop</small><h3>Matthew’s Pizzeria</h3>
+      <p>Manage a neighborhood pizza kitchen: balance ingredient deliveries, bake timing, daily rent, staff wages, and rush events.</p>
+      <p>Built by <a href="../../../apps/matthew/index.html">Matthew (Microschool)</a></p>
+      <button class="go" data-student-game="matthew">Open Matthew’s Pizzeria →</button></div></article></div>
       <footer><a href="#starter-workshop">Play &amp; edit Lemonade Stand</a> · <a href="#lemonade-engine-app">Open Tycoon Studio</a></footer>`, focus);
+  }
+
+  function openStudentGame(slug) {
+    if (slug !== 'matthew') return;
+    show(`<div class="v-head"><small>Student Management Tycoon · Local Entrepreneurship</small>
+      <div class="stats">Real-Time Kitchen · Inventory &amp; Cash Flow · Rent &amp; Wages · Upgrades</div></div>
+      <div class="v-embed-meta"><h2>Matthew’s Pizzeria</h2>
+      <p>Open the shop, fulfill customer orders on time, restock crates after hours, hire staff, and manage daily rent.</p></div>
+      <div class="v-embed-wrap"><iframe class="v-embed-frame" src="../../../apps/matthew/index.html" title="Matthew's Pizzeria — Playable Restaurant Management Tycoon"></iframe></div>
+      <footer><button data-menu>Change company</button><a href="../../../apps/matthew/index.html" target="_blank" rel="noopener noreferrer">Open full page ↗</a>
+      <span>Compare this real-time service model with the turn-based Lemonade Stand &amp; Founder economies below.</span></footer>`);
   }
 
   // Each branch has a permanent process improvement and an optional advanced part.
@@ -934,6 +1006,7 @@
       return;
     }
     if ('start' in d) start(Number(d.start));
+    if ('studentGame' in d) openStudentGame(d.studentGame);
     if ('menu' in d) menu(true);
     if ('choice' in d) {
       choice = Number(d.choice);

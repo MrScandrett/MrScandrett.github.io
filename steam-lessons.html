@@ -1374,11 +1374,11 @@
 
         function addLessonMetadata(lesson, metadata) {
           if (!metadata) return;
+          var bands = metadata.grades || [], gradeRange = bands.length ? bands[0].split("-")[0] + "-" + bands[bands.length - 1].split("-").pop() : "";
           var extraText = [
             metadata.title,
             metadata.summary,
             metadata.primaryModule,
-            metadata.gradeBand,
             metadata.lessonType,
             (metadata.keywords || []).join(" "),
             (metadata.learningPaths || []).join(" ")
@@ -1387,11 +1387,11 @@
           lesson.keywords = (metadata.keywords || []).concat(metadata.learningPaths || [], metadata.lessonType || []);
           lesson.summary = metadata.summary || "";
           lesson.words = lesson.searchableText.split(/[^a-z0-9]+/).filter(Boolean);
-          lesson.difficulty = (lesson.tile.dataset.catalogGrade || metadata.gradeBand)
-            ? "Grades " + (lesson.tile.dataset.catalogGrade || metadata.gradeBand)
+          lesson.difficulty = (lesson.tile.dataset.catalogGrade || gradeRange)
+            ? "Grades " + (lesson.tile.dataset.catalogGrade || gradeRange)
             : lesson.difficulty;
           if (!lesson.tile.dataset.catalogGrade) {
-            lesson.tile.dataset.catalogGrade = metadata.gradeBand || "";
+            lesson.tile.dataset.catalogGrade = gradeRange;
           }
           lesson.tile.dataset.lessonType = metadata.lessonType || "";
         }

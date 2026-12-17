@@ -98,6 +98,50 @@
   function upAndDown(notes) { return notes.concat(notes.slice(0, -1).reverse()); }
   function transposeOctaves(p, n) { return pitch(p.l, p.a, p.o + n); }
 
+  // Chord members use diatonic letter offsets, including altered fifths and sevenths.
+  var CHORDS = [
+    ['major','Major',[0,4,7]], ['m','Minor',[0,3,7]], ['7','Dominant 7th',[0,4,7,10]],
+    ['maj7','Major 7th',[0,4,7,11]], ['m7','Minor 7th',[0,3,7,10]],
+    ['sus2','Suspended 2nd',[0,2,7],[0,1,4]], ['sus4','Suspended 4th',[0,5,7],[0,3,4]],
+    ['dim','Diminished',[0,3,6]], ['aug','Augmented',[0,4,8]],
+    ['6','Major 6th',[0,4,7,9],[0,2,4,5]], ['m6','Minor 6th',[0,3,7,9],[0,2,4,5]],
+    ['halfDim','Half-diminished 7th',[0,3,6,10]], ['dim7','Diminished 7th',[0,3,6,9]],
+    ['add9','Added 9th',[0,4,7,14],[0,2,4,8]], ['9','Dominant 9th',[0,4,7,10,14]],
+    ['maj9','Major 9th',[0,4,7,11,14]], ['m9','Minor 9th',[0,3,7,10,14]],
+    ['5','Power chord',[0,7],[0,4]]
+  ].map(function (row) { return { id: row[0], name: row[1], semis: row[2], letters: row[3] || [0,2,4,6,8] }; });
+
+  function spellChord(key, quality, inversion, profile) {
+    var tonic = parseName(key), type = CHORDS.find(c => c.id === quality);
+    if (!tonic || !type || !Number.isInteger(inversion) || inversion < 0 || inversion >= type.semis.length) return null;
+    var start = pitch(tonic.l, tonic.a, tonicOctave(tonic, profile, 1));
+    var notes = type.semis.map(function (offset, i) {
+      var d = start.d + type.letters[i], l = d % 7, o = Math.floor(d / 7);
+      return pitch(l, start.midi + offset - (12 * (o + 1) + NAT[l]), o);
+    });
+    if (notes.some(n => Math.abs(n.a) > 2)) return null;
+    for (var i = 0; i < inversion; i++) {
+      var bass = notes.shift();
+      while (bass.midi <= notes[0].midi) bass = transposeOctaves(bass, 1);
+      notes.push(bass);
+      notes.sort((a,b) => a.midi - b.midi);
+    }
+    return notes;
+  }
+
+  function pianoItem(item) {
+    if (!item) return null;
+    var key = ['C','D♭','D','E♭','E','F','F♯','G','A♭','A','B♭','B'][item.rootPC];
+    if (!key) return null;
+    if (item.kind === 'chord') {
+      var quality = item.typeSuffix === 'm7♭5' ? 'halfDim' : item.typeSuffix || 'major';
+      return cleanItem({ t:'chord', key, quality, inv:item.inversionIndex || 0 });
+    }
+    var aliases = { ionian:'major', aeolian:'minor', majorPent:'pent-major', minorPent:'pent-minor', harmonicMinor:'harmonic', melodicMinor:'melodic' };
+    var scale = aliases[item.scaleKey] || item.scaleKey;
+    return SCALES.some(s => s.id === scale) ? { t:'scale', key, scale, oct:1, dir:'updown', names:'show' } : null;
+  }
+
   /* A practice pattern built from a one-octave scale: in thirds, or in groups of three or four. */
   function scalePattern(notes, kind) {
     var out = [], i, j, len = kind === 'fours' ? 4 : kind === 'threes' ? 3 : 0;
@@ -218,7 +262,7 @@
         });
         out.push(MN.glyph('whole', r1(nx), ny, SP, 'iws-head'));
         // Note names / colours (the site's notation setting); quizzes pass plain so they don't give the answer away.
-        if (!opts.plain && MN.preferredHead) out.push(MN.preferredHead(p, r1(nx + 213 * SP / 250), ny, 4, SP, 'mn-nhead'));
+        if (!opts.plain && (!col.blank || opts.answers) && MN.preferredHead) out.push(MN.preferredHead(p, r1(nx + 213 * SP / 250), ny, 4, SP, 'mn-nhead'));
         minY = Math.min(minY, ny - 10); maxY = Math.max(maxY, ny + 10);
       });
       var k = 0;
@@ -407,7 +451,7 @@
     notes.forEach(function (p, i) {
       var x = i * CW + CW / 2, entry = byMidi && byMidi.get ? byMidi.get(p.midi) : null;
       var keys = entry ? entry.variants[0].keys : null;
-      out.push('<text class="iws-sax-name" x="' + x + '" y="12">' + esc(nameOf(p)) + '</text>');
+      if (!opts.hideNames) out.push('<text class="iws-sax-name" x="' + x + '" y="12">' + esc(nameOf(p)) + '</text>');
       if (!keys) { out.push('<text class="iws-sax-x" x="' + x + '" y="60">—</text>'); return; }
       var on = function (id) { return keys.indexOf(id) !== -1; };
       out.push('<circle class="iws-sax-key' + (on('octave') ? ' is-on' : '') + '" cx="' + (x - 9) + '" cy="24" r="3.5"/>');
@@ -462,7 +506,7 @@
     var names = Object.keys(rows), cells = rows[names[0]].length, CW = 30, RH = 24, left = 60, out = [];
     var counts = cells === 8 ? COUNTS : cells === 16 ? ['1', 'e', '&', 'a', '2', 'e', '&', 'a', '3', 'e', '&', 'a', '4', 'e', '&', 'a'] : [];
     for (var i = 0; i < cells; i++) {
-      out.push('<text class="iws-count' + (i % (cells / 4) === 0 ? ' is-beat' : '') + '" x="' + (left + i * CW + CW / 2) + '" y="14">' + esc(opts.hideCounts ? '' : counts[i] || '') + '</text>');
+      out.push('<text class="iws-count' + (i % (cells / 4) === 0 ? ' is-beat' : '') + '" x="' + (left + i * CW + CW / 2) + '" y="14">' + esc(opts.hideCounts || (opts.writeRow && !opts.answers) ? '' : counts[i] || '') + '</text>');
     }
     names.forEach(function (name, r) {
       var y = 22 + r * RH;
@@ -490,6 +534,7 @@
 
   /* ------------------------------------------------------------------ the sheet as a link */
   var ITEM_FIELDS = {
+    chord: { key: 'tonic', quality: CHORDS.map(c => c.id), inv: 'int' },
     scale: { key: 'tonic', scale: 'scale', oct: 'int', dir: ['up', 'updown'], names: ['show', 'blank'] },
     pattern: { key: 'tonic', scale: 'scale', kind: ['thirds', 'threes', 'fours'] },
     triads: { key: 'tonic', names: ['show', 'blank'] },
@@ -521,6 +566,7 @@
       else if (rule === 'id') { if (typeof v === 'string' && /^[\w-]{1,60}$/.test(v)) out[k] = v; }
       else if (rule === 'list') { if (Array.isArray(v)) out[k] = v.filter(function (s) { return typeof s === 'string' && /^[A-G][\w♯♭#]{0,4}$/u.test(s); }).slice(0, 16); }
     }
+    if (out.t === 'chord' && !spellChord(out.key, out.quality, out.inv, PROFILES.piano)) return null;
     var edits = cleanEdits(raw);
     if (edits.hide) out.hide = edits.hide;
     if (edits.text) out.text = edits.text;
@@ -570,6 +616,7 @@
       answers: !!raw.answers,
       items: items
     };
+    if (out.t === 'chord' && !spellChord(out.key, out.quality, out.inv, PROFILES.piano)) return null;
     var edits = cleanEdits(raw);
     if (edits.hide) out.hide = edits.hide.filter(function (k) { return /^(who|foot|qr)$/.test(k); });
     if (out.hide && !out.hide.length) delete out.hide;
@@ -582,7 +629,7 @@
   }
 
   var api = {
-    PROFILES: PROFILES, SCALES: SCALES, TONICS: TONICS, NUMERALS: NUMERALS, CHORD_SHAPES: CHORD_SHAPES, GROOVES: GROOVES, RUDIMENTS: RUDIMENTS,
+    CHORDS, spellChord, pianoItem, PROFILES: PROFILES, SCALES: SCALES, TONICS: TONICS, NUMERALS: NUMERALS, CHORD_SHAPES: CHORD_SHAPES, GROOVES: GROOVES, RUDIMENTS: RUDIMENTS,
     COUNTS: COUNTS, KALIMBA: KALIMBA, LIMIT: LIMIT,
     parseName: parseName, pitch: pitch, nameOf: nameOf, fullName: fullName, spellScale: spellScale, upAndDown: upAndDown,
     scalePattern: scalePattern, diatonicTriads: diatonicTriads, transposeOctaves: transposeOctaves, rng: rng,

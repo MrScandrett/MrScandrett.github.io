@@ -1,3 +1,6 @@
+import {paginate, fitLabels, handoutHeader, installHandouts} from './handouts.mjs';
+import {installPhrase} from './phrase.mjs';
+import {collections, previewMarkup} from './library.mjs';
 import { grades, focuses, profile, createCoach } from './repertoire.mjs';
 import {
   LETTERS, NAT, ACC, EPS, mod, near, pitch, spellAt, respell, shiftPitch, noteName,
@@ -14,6 +17,9 @@ import { VOICING, rootPosition, rotate, voiceChords, describeVoicing, permuteCho
 import { BASE, decompose, layoutBars } from "./measures.mjs";
 import { STYLES, mapBandStyle, restBarFor, songToTune, musicxmlToTune, DRUMS, BOSSA_RIM, bandBars } from "./band.mjs";
 import { scoreStrums } from "./strums.mjs";
+import {
+  SHARE_PARAM, MAX_SHARE_LINK, encodeShare, decodeShare, shareFromHash, shareKey, sharePayloads, cleanLeadSheet, cleanScoreTitle,
+} from "./share.mjs";
 
 /* fake-book.js — Fake Book lesson: public-domain lead sheets you can transpose,
  * vary (melodic inversion, retrograde, passing tones, skeleton, chord tones;
@@ -49,7 +55,7 @@ import { scoreStrums } from "./strums.mjs";
   }
   /* ================================================================ state */
   var DEFAULTS = {
-    tune: 'twinkle', key: null, instr: 'concert', octave: 0, names: false, nameStyle: 'notes', zoom: 1,
+    tune: 'twinkle', key: null, instr: 'concert', octave: 0, names: false, nameStyle: 'notes', zoom: 1.2,
     melody: 'original', rhythm: 'written', voicing: 'smooth',
     theorySevenths: false, theoryNinths: false, theoryApproach: false, theoryTritone: false, theoryInterval: 'off',
     style: null, feel: null, tempo: null, mode: 'all', click: 'all', loop: true,
@@ -650,7 +656,7 @@ import { scoreStrums } from "./strums.mjs";
     var M = tune.M;
     var styleKey = opts.style || tune.band || 'swing';
     var drumSet = styleKey === 'ballad' ? (M === 3 ? 'ballad3' : 'ballad4') : styleKey;
-    var bpl = W >= 900 ? 4 : W >= 620 ? 3 : 2;
+    var bpl = opts.paperBars || (W >= 900 ? 4 : W >= 620 ? 3 : 2);
     var totalBars = tune.bars;
     var systems = [], cur = [];
     for (var b = 1; b <= totalBars; b++) {
@@ -807,13 +813,8 @@ import { scoreStrums } from "./strums.mjs";
         pc.melodyOnset = pc.idx >= 0 && near(onset, melody.start);
       }); });
     }
-    var bpl = Math.max(1, Math.round((W >= 900 ? 4 : W >= 620 ? 3 : 2) / zoom));
+    var bpl = opts.paperBars || opts.paperLimit || Math.max(1, Math.round((W >= 900 ? 4 : W >= 620 ? 3 : 2) / zoom));
     var systems = [], cur = [];
-    bars.forEach(function (b) {
-      cur.push(b);
-      if (cur.filter(function (x) { return x.i > 0; }).length === bpl) { systems.push(cur); cur = []; }
-    });
-    if (cur.length) systems.push(cur);
     var half = S / 2, headW = 295 * S / 250, wholeW = 426 * S / 250;
     // Note names: 'under' prints each letter beneath its staff; 'notes' (default) puts it in a coloured badge on the head, MuseScore-style.
     var namesUnder = !!opts.names && opts.nameStyle === 'under', namesOn = !!opts.names && !namesUnder;
@@ -1005,13 +1006,33 @@ import { scoreStrums } from "./strums.mjs";
       b.natural = Math.max(b.i === 0 ? 4 * S : 9 * S, padL + (b.tsW || 0) + total + padR);
     });
 
+    // Break dense lines before distributing spare room across the measures.
+    var usedWidth = 0, fullBars = 0;
+    bars.forEach(function (b) {
+      if (opts.paperBars !== undefined) {
+        var labels = (chordsByBar[b.i] || []).reduce(function (sum,item) {
+          var label = sheetChordLabels(item.c,view.writtenKey);
+          return sum + (label.main.length + label.fn.length + 1.2)*S;
+        }, 0);
+        b.natural = Math.max(b.natural, labels + 2*S);
+      }
+      if (fullBars && (fullBars >= bpl || (opts.paperBars === 0 &&
+          usedWidth + b.natural > W - (8+ksw*1.05)*S))) {
+        systems.push(cur); cur=[]; usedWidth=fullBars=0;
+      }
+      cur.push(b); usedWidth+=b.natural;
+      if (b.i>0) fullBars++;
+    });
+    if (cur.length) systems.push(cur);
+
     systems.forEach(function (sys, si) {
       var first = si === 0;
       var hx = 0.4 * S, header = hx + 3.3 * S + ksw * 1.05 * S + (first ? 2.6 * S : 0) + 0.9 * S;
       // Blend equal bar widths (tidy lead-sheet look) with each bar's natural width.
       var full = sys.filter(function (b) { return b.i > 0; }).length, avail = W - header - 2;
-      var nat = sys.reduce(function (a, b) { return a + b.natural; }, 0) + Math.max(0, bpl - full) * 14 * S;
-      var weights = sys.map(function (b) { return b.i === 0 ? b.natural / nat : 0.5 * b.natural / nat + 0.5 / Math.max(full, bpl) * (1 - (sys[0].i === 0 ? sys[0].natural / nat : 0)); });
+      var columns = opts.paperBars !== undefined ? full : bpl;
+      var nat = sys.reduce(function (a, b) { return a + b.natural; }, 0) + Math.max(0, columns - full) * 14 * S;
+      var weights = sys.map(function (b) { return b.i === 0 ? b.natural / nat : 0.5 * b.natural / nat + 0.5 / Math.max(full, columns) * (1 - (sys[0].i === 0 ? sys[0].natural / nat : 0)); });
       var unit = avail;
       // vertical extents
       var top = 8, bottom = 0;
@@ -1035,6 +1056,9 @@ import { scoreStrums } from "./strums.mjs";
       var sysDyn = (t.dynamics || []).filter(function (d) { return d.start >= sysStart - EPS && d.start < sysEnd - EPS; });
       var dynY = 0, noteTop = (top - 8) * half, noteBot = -bottom * half + (sysDyn.length ? 2.3 * S : 0);
       var strokeRow = hasStrokes && !showTab && sys.some(function (b) { return b.pieces.some(function (pc) { return pc.mk && pc.mk.st; }); }) ? 1.6 * S : 0;
+      if (opts.paperBars !== undefined && Object.keys(fingerAt).length) {
+        noteTop += 1.6*S; noteBot += 1.6*S;
+      }
       var secH = t.hasSections ? 1.6 * S : 0;
       var staffTop = y + 3.6 * S + secH + noteTop + strokeRow, staffBot = staffTop + 4 * S;
       var chordBase = staffTop - noteTop - strokeRow - 1.4 * S;
@@ -1071,7 +1095,7 @@ import { scoreStrums } from "./strums.mjs";
         rowsBottom = helpTop + helpH;
       }
       var x = header;
-      out.push('<g class="fb-system"' + (si === 0 ? ' data-creation-primary' : '') + '>');
+      out.push('<g class="fb-system" data-start-bar="' + sys[0].i + '"' + (si === 0 ? ' data-creation-primary' : '') + '>');
       // bar backgrounds (click / highlight targets)
       var bx = header;
       sys.forEach(function (b, k) {
@@ -1582,12 +1606,17 @@ import { scoreStrums } from "./strums.mjs";
   var PRINT_W = 1000;           // engraving width in SVG units
   var PAPER_W = 694, PAPER_H = 915;   // letter minus lesson-print.css margins, in CSS px (a little slack)
   var PRINT_HEAD = 100, PRINT_RUN = 30, PRINT_FOOT = 40;
-  var printRoot = null;
+  var printRoot = null, printSerial = 0, openHandouts;
 
   function systemBands(svg) {
     var groups = svg.querySelectorAll('g.fb-system'), bands = [];
     if (groups.length) {
-      Array.prototype.forEach.call(groups, function (g) { var b = g.getBBox(); bands.push({ top: b.y - 4, bottom: b.y + b.height + 4 }); });
+      Array.prototype.forEach.call(groups, function (g) { var b = g.getBBox(), bar=Number(g.dataset.startBar);
+        var boundary=tune.scoreBars?.find(item=>item.bar===bar)?.start ?? (bar-1)*tune.M;
+        var turn=tune.sectionsByBar?.[bar] ? .45 : (bar-1)%4===0 ? .12 : 0;
+        if (!tune.chordsOnly && view.concert.some(e=>!e.p && e.start<boundary && e.start+e.dur>=boundary-EPS)) turn+=.3;
+        if (view.concert.some(e=>e.p && e.start<boundary-EPS && e.start+e.dur>boundary+EPS)) turn-=.6;
+        bands.push({ top: b.y - 4, bottom: b.y + b.height + 4, turn:turn }); });
       return bands;
     }
     // Drum chart: no groups, so find the rows by their staff lines.
@@ -1600,26 +1629,10 @@ import { scoreStrums } from "./strums.mjs";
     return bands.map(function (b) { return { top: b.first - 30, bottom: b.last + 40 }; });
   }
 
-  function printPages(svg) {
-    var vb = svg.viewBox.baseVal, W = vb.width, H = vb.height, scale = PAPER_W / W;
-    var bands = systemBands(svg), n = bands.length, cuts = [0], pages = [];
-    if (!n) return [[0, H]];
-    for (var i = 1; i < n; i++) cuts.push((bands[i - 1].bottom + bands[i].top) / 2);
-    cuts.push(H);
-    var room = function (k) { return (PAPER_H - (k ? PRINT_RUN : PRINT_HEAD)) / scale; };
-    for (var a = 0; a < n;) {
-      var cap = room(pages.length), b = a + 1;
-      while (b < n && cuts[b + 1] - cuts[a] <= cap) b++;
-      pages.push({ a: a, b: b });
-      a = b;
-    }
-    // The source line sits under the last page's music: if it won't fit, the last system moves to a page of its own.
-    var last = pages[pages.length - 1];
-    if (last.b - last.a > 1 && cuts[last.b] - cuts[last.a] > room(pages.length - 1) - PRINT_FOOT / scale) {
-      last.b--; pages.push({ a: last.b, b: n });
-    }
-    pages = pages.map(function (pg) { return [cuts[pg.a], cuts[pg.b]]; });
-    return pages;
+  function printPages(svg, extra) {
+    const vb=svg.viewBox.baseVal, scale=PAPER_W/vb.width;
+    return paginate(systemBands(svg),vb.height,(PAPER_H-PRINT_HEAD-extra)/scale,
+      (PAPER_H-PRINT_RUN)/scale,PRINT_FOOT/scale);
   }
 
   function endPrint() {
@@ -1672,24 +1685,44 @@ import { scoreStrums } from "./strums.mjs";
   }
 
   // Builds the print pages. Returns false when there is nothing to print.
-  function buildPrintRoot() {
+  function buildPrintRoot(settings = {}) {
     if (!view || !tune) return false;
-    if (P) stop();
+    stop();
     endPrint();
+    const serial=++printSerial;
+    const assignment=handoutHeader(document,settings);
+    const extra=(settings.student||settings.date||settings.lines?38:0)+(settings.task?46:0)+
+      (settings.notes?76:0)+(settings.lines?54:0);
+    opts.paperBars=Number(settings.bars)||0;
     var prevZoom = opts.zoom, prevPick = opts.tabPick, prevStyle = sheetEl.getAttribute('style'), svg, pages, W, clones = [];
     opts.tabPick = false;                         // paper gets plain tab: no pick targets or hand-position row
     // Biggest engraving that doesn't add a page: a short tune is blown up to fill the sheet, a long
     // score keeps the size that needs the fewest pages. [engraving width, zoom] from largest to smallest.
     var tries = opts.sheetView === 'drums' ? [[620, 1], [700, 1], [900, 1], [1000, 1]] : [[1000, 2], [1000, 1.5], [700, 1], [900, 1], [1000, 1]];
+    const sizes={standard:1,large:1.5,beginner:2};
+    if (sizes[settings.size]) tries=opts.sheetView==='drums'
+      ? [[Math.round(1000/sizes[settings.size]),1]] : [[1000,sizes[settings.size]]];
     var engrave = function (cfg) {
       opts.zoom = cfg[1];
       sheetEl.style.width = cfg[0] + 'px';
       sheetEl.style.maxWidth = 'none';
       renderSheet();
       svg = sheetEl.querySelector('svg');
-      // Bar click targets reach well past the staves and would make every system look taller than it is.
-      if (svg) Array.prototype.forEach.call(svg.querySelectorAll('.fb-bar, .fb-tn-hit, .fb-tab-hand, .fb-tab-pin'), function (node) { node.remove(); });
-      pages = svg ? printPages(svg) : null;
+
+      if (svg && opts.sheetView==='lead') {
+        let limit=4;
+        while (fitLabels(svg,svg.viewBox.baseVal.width) && !Number(settings.bars) && limit>1) {
+          const max=Math.max(1,...Array.from(svg.querySelectorAll('.fb-system'),g=>g.querySelectorAll('.fb-bar').length));
+          limit=Math.min(limit-1,max-1);
+          if (limit<1) break;
+          opts.paperLimit=limit;
+          renderSheet();
+          svg=sheetEl.querySelector('svg');
+        }
+        delete opts.paperLimit;
+        svg.querySelectorAll('.fb-bar,.fb-tn-hit,.fb-tab-hand,.fb-tab-pin').forEach(node=>node.remove());
+      }
+      pages = svg ? printPages(svg,extra) : null;
     };
     try {
       if (opts.sheetView === 'arrangement' && tune.raw.score && tune.raw.score.musicxml) {
@@ -1720,7 +1753,7 @@ import { scoreStrums } from "./strums.mjs";
           c.setAttribute('preserveAspectRatio', 'xMinYMin meet');
           // The page box is usually taller than the slice (it fills whatever the title leaves), and an SVG draws
           // past its viewBox there, so clip to this page's systems or the next page's first one peeks in below.
-          var NS = 'http://www.w3.org/2000/svg', cid = 'fb-print-clip-' + clones.length;
+          var NS = 'http://www.w3.org/2000/svg', cid = 'fb-print-clip-' + serial + '-' + clones.length;
           var cp = document.createElementNS(NS, 'clipPath'), cr = document.createElementNS(NS, 'rect'), cg = document.createElementNS(NS, 'g');
           cp.setAttribute('id', cid);
           cr.setAttribute('x', 0); cr.setAttribute('y', r[0].toFixed(1)); cr.setAttribute('width', W); cr.setAttribute('height', (r[1] - r[0]).toFixed(1));
@@ -1736,6 +1769,7 @@ import { scoreStrums } from "./strums.mjs";
         });
       }
     } finally {
+      delete opts.paperBars; delete opts.paperLimit;
       opts.zoom = prevZoom;
       opts.tabPick = prevPick;
       if (prevStyle === null) sheetEl.removeAttribute('style'); else sheetEl.setAttribute('style', prevStyle);
@@ -1744,7 +1778,7 @@ import { scoreStrums } from "./strums.mjs";
     var esc = MN.escape;
     var title = el('[data-fb-title]').textContent, by = el('[data-fb-meta]').textContent;
     var keyline = el('[data-fb-keyline]').textContent, source = el('[data-fb-source]').textContent;
-    var what = opts.sheetView === 'drums' ? 'Drum notation' : 'Lead sheet · ' + (INSTR[opts.instr] ? INSTR[opts.instr].label : '');
+    var what = opts.sheetView === 'arrangement' ? 'Original arrangement' : opts.sheetView === 'drums' ? 'Drum notation' : 'Lead sheet · ' + (INSTR[opts.instr] ? INSTR[opts.instr].label : '');
     var feel = STYLES[opts.style] ? STYLES[opts.style].label : '';
     var tempo = opts.tempo ? 'Tempo ' + opts.tempo + ' BPM' + (feel ? ' · ' + feel : '') : '';
     var count = clones.length;
@@ -1764,6 +1798,7 @@ import { scoreStrums } from "./strums.mjs";
     printRoot.className = 'fb-print-root';
     printRoot.setAttribute('aria-hidden', 'true');
     printRoot.innerHTML = html;
+    if (assignment.childElementCount) printRoot.querySelector('.fb-print-title').after(assignment);
     document.body.appendChild(printRoot);
     document.body.classList.add('fb-printing');
     return true;
@@ -2001,6 +2036,8 @@ import { scoreStrums } from "./strums.mjs";
     while (progVoices.length) { try { progVoices.pop().stop(t); } catch (_e) {} }
   }
   function play(immediate) {
+    phraseCoach?.cancel();
+    stopPreview();
     if (window.FakeBookGPPlayer) window.FakeBookGPPlayer.pause();
     stopProg();
     if (!ensureAudio()) return;
@@ -2268,6 +2305,8 @@ import { scoreStrums } from "./strums.mjs";
     }
   }
   function stop(stopOpts) {
+    phraseCoach?.cancel();
+    stopPreview();
     stopOpts = stopOpts || {};
     if (!stopOpts.internal) {
       startPending = false;
@@ -2597,7 +2636,7 @@ import { scoreStrums } from "./strums.mjs";
     'Seasonal songs': 'Seasonal', 'Early popular & ragtime': 'Ragtime', 'Jazz standards': 'Jazz standards',
     'Jazz practice charts': 'Jazz practice', 'Original exercises': 'Exercises', 'Instrument warm-ups': 'Warm-ups' };
   var libOpenGroups = new Set(), libFiltering = false;   // panels a search opened aren't remembered
-  var libGrade = '', libFocus = '', libQuery = '', libLevel = '', libGenre = '', libHas = { lyrics: false, melody: false }, libraryCategories = [];
+  var collection = '', libGrade = '', libFocus = '', libQuery = '', libLevel = '', libGenre = '', libHas = { lyrics: false, melody: false }, libraryCategories = [];
   var libListSort = { col: 'title', dir: 1 };
   var LEVEL_RANK = { Beginner: 1, Intermediate: 2, Advanced: 3 };
   var KEY_ORDER = ['C', 'C#', 'Db', 'D', 'D#', 'Eb', 'E', 'F', 'F#', 'Gb', 'G', 'G#', 'Ab', 'A', 'A#', 'Bb', 'B'];
@@ -2641,6 +2680,7 @@ import { scoreStrums } from "./strums.mjs";
     return out;
   }
   function libMatches(raw, ignoreGenre) {
+    if (collection && !collections[collection](raw)) return false;
     if (!ignoreGenre && libGenre && libraryCategory(raw) !== libGenre) return false;
     if (libLevel && raw.level !== libLevel) return false;
     if (libGrade && profile(raw).grade !== Number(libGrade)) return false;
@@ -2682,6 +2722,52 @@ import { scoreStrums } from "./strums.mjs";
     return [raw.origin, raw.composer, [raw.culture, raw.year].filter(Boolean).join(' · '), raw.style, imported ? raw.bars + ' bars' : raw.level,
       key, raw.meter.join('/') + ' time', playback, raw.lyrics ? 'Lyrics' : ''].filter(Boolean).join(' · ');
   }
+  function libraryActions(raw) {
+    return '<span class="fb-lib-actions">' + previewButton(raw) +
+      '<button type="button" data-inspect="' + MN.escape(raw.id) + '" aria-haspopup="dialog" aria-label="Details for ' +
+      MN.escape(raw.title) + '">Info</button></span>';
+  }
+  function previewButton(raw) {
+    return '<button type="button" class="fb-audition" data-audition="' + MN.escape(raw.id) +
+      '" aria-label="Preview ' + MN.escape(raw.title) + '" aria-pressed="false">▶</button>';
+  }
+  var audition = null;
+  function stopPreview() {
+    if (!audition) return;
+    clearTimeout(audition.timer);
+    audition.output.disconnect();
+    audition.button.textContent = '▶';
+    audition.button.setAttribute('aria-pressed', 'false');
+    audition = null;
+  }
+  function previewTune(button) {
+    if (audition && audition.button === button) return stopPreview();
+    var raw = defaultTunes.find(t => t.id === button.dataset.audition);
+    if (!raw) return;
+    stop();
+    if (!ensureAudio()) return;
+    var chart = parseTune(raw), beat = 60 / (raw.tempo || 100);
+    var output = ctx.createGain(), end = Math.min(8, (chart.len + chart.pickup) * beat);
+    output.connect(master);
+    function sound(midi, offset, duration) {
+      var delay = (offset + chart.pickup) * beat;
+      if (delay >= end) return;
+      var start = ctx.currentTime + delay + .03;
+      var osc = ctx.createOscillator(), gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.value = hz(midi);
+      osc.connect(gain); gain.connect(output);
+      var until = start + Math.min(duration * beat * .9, end - delay);
+      env(gain, start, chart.chordsOnly ? .07 : .18, .009, until, .025);
+      osc.start(start); osc.stop(until + .12);
+    }
+    if (chart.chordsOnly) chart.chords.forEach(c => chordTones(c).forEach(n => sound(60 + n.pc, c.start, c.dur)));
+    else chart.events.forEach(e => { if (e.p) sound(e.p.midi, e.start, e.dur); });
+    button.textContent = '■';
+    button.setAttribute('aria-pressed', 'true');
+    audition = { button, output, timer: setTimeout(stopPreview, end * 1000 + 160) };
+  }
+
   function tuneButton(raw, imported) {
     // Hover details: who and when, then level · key · time (· lyrics). The style is
     // already the subgroup heading, so it stays in the tooltip.
@@ -2703,7 +2789,7 @@ import { scoreStrums } from "./strums.mjs";
   }
   function tuneGrid(songs) {
     return '<div class="fb-library-grid">' + songs.map(function (raw) {
-      return '<div class="fb-tune-item">' + tuneButton(raw, false) + '</div>';
+      return '<div class="fb-tune-item">' + libraryActions(raw) + tuneButton(raw, false) + '</div>';
     }).join('') + '</div>';
   }
   // Subgroups are collapsed panels. The summary names the panel, counts it and previews the first
@@ -2772,7 +2858,7 @@ import { scoreStrums } from "./strums.mjs";
         '<button type="button" data-fb-lsort="' + id + '">' + label + '<span aria-hidden="true">' + (on ? (dir > 0 ? ' ▲' : ' ▼') : '') + '</span></button></th>';
     }).join('') + '</tr></thead><tbody>' + sorted.map(function (raw) {
       return '<tr class="fb-lib-row' + genreClass(raw) + '" data-row-tune="' + raw.id + '">' +
-        '<th scope="row" class="fb-col-title"><button type="button" class="fb-tune-row" data-tune="' + raw.id + '" aria-pressed="' + (raw.id === current) +
+        '<th scope="row" class="fb-col-title">' + libraryActions(raw) + '<button type="button" class="fb-tune-row" data-tune="' + raw.id + '" aria-pressed="' + (raw.id === current) +
         '" aria-description="' + MN.escape(tuneDescription(raw, false)) + '">' + tuneIcon(raw) + MN.escape(raw.title) + (raw.lyrics ? ' <span title="Lyrics">🎤</span>' : '') + '</button></th>' +
         '<td class="fb-col-composer" title="' + MN.escape(raw.composer || '') + '">' + MN.escape(shortComposer(raw.composer)) + '</td>' +
         '<td class="fb-col-style">' + MN.escape(raw.style || '') + '</td>' +
@@ -2801,9 +2887,10 @@ import { scoreStrums } from "./strums.mjs";
     });
   }
   function renderLibrary() {
+    stopPreview();
     var builtInList = el('[data-fb-library]');
     if (builtInList) {
-      var filtering = libFiltering = !!(libQuery || libGrade || libFocus || libLevel || libHas.lyrics || libHas.melody), shown = 0;
+      var filtering = libFiltering = !!(collection || libQuery || libGrade || libFocus || libLevel || libHas.lyrics || libHas.melody), shown = 0;
       var anyFilter = filtering || !!libGenre;
       var unGenred = defaultTunes.filter(function (raw) { return libMatches(raw, true); });
       var counts = {};
@@ -2857,6 +2944,7 @@ import { scoreStrums } from "./strums.mjs";
           return '<div class="fb-tune-item">' +
             tuneButton(raw, true) +
             '<button type="button" class="fb-tune-print" data-print-tune="' + raw.id + '" aria-label="Print ' + MN.escape(raw.title) + '" title="Print this score">🖨</button>' +
+            '<button type="button" class="fb-tune-share" data-share-tune="' + raw.id + '" aria-label="Share a link to ' + MN.escape(raw.title) + '" title="Copy a link that opens this song on any computer">🔗</button>' +
             '<button type="button" class="fb-tune-remove" data-remove-tune="' + raw.id + '" aria-label="Remove ' + MN.escape(raw.title) + ' from your imports" title="Remove from this browser">✕</button>' +
             '</div>';
         }).join('');
@@ -3038,6 +3126,7 @@ import { scoreStrums } from "./strums.mjs";
     var was = !!P;
     stop();
     coach.restore();
+    phraseCoach.reset();
     tune = parsed; startBar = 0;
     coach.show(raw,defaultTunes);
     if (window.FakeBookGPPlayer) window.FakeBookGPPlayer.select(raw);
@@ -4489,7 +4578,18 @@ import { scoreStrums } from "./strums.mjs";
     var first = barChords(b).idx[0];
     if (first !== undefined) { chordSel = first; showChord(!P); }
   }
+  function showMeasureTools(b, bar) {
+    var tools = el('.fb-bar-actions'), card = el('.fb-sheet-card');
+    if (!bar || root.dataset.workspace === 'perform') return;
+    tools.querySelector('strong').textContent = 'Bar ' + b;
+    tools.hidden = false;
+    var box = bar.getBoundingClientRect(), frame = card.getBoundingClientRect();
+    tools.style.left = Math.max(4, Math.min(box.left - frame.left, card.clientWidth - tools.offsetWidth - 4)) + 'px';
+    var above = box.top - tools.offsetHeight - 5;
+    tools.style.top = ((above > el('.fb-transport').getBoundingClientRect().bottom ? above : box.bottom + 5) - frame.top) + 'px';
+  }
   function hideBarPop() {
+    el('.fb-bar-actions').hidden = true;
     var pop = el('[data-fb-barpop]');
     if (pop) pop.hidden = true;
     barPopBar = null;
@@ -4995,10 +5095,11 @@ import { scoreStrums } from "./strums.mjs";
       }
       // Clicking the highlighted bar again (not while playing) clears the selection: back to the start of the tune or loop.
       if (info.source === 'click' && !wasPlaying && startBar === b) {
-        startBar = 0;
+        phraseCoach.reset(); startBar = 0;
         paintLoop(); save();
         return false;
       }
+      phraseCoach.reset();
       startBar = b;
       // Keep the selected start inside the playable range.
       if (b < loopRange().from || b > loopRange().to) {
@@ -5006,6 +5107,7 @@ import { scoreStrums } from "./strums.mjs";
       }
       paintLoop(); save();
       if (wasPlaying) play(true);
+      else if (info.source === 'click') showMeasureTools(b, barEls[b]);
     }
   });
 
@@ -5162,10 +5264,76 @@ import { scoreStrums } from "./strums.mjs";
     P.queue = head.concat(tail);
   }
 
+  var phraseCoach;
+  function selectedPhrase(review) {
+    if (!tune || tune.chordsOnly || opts.sheetView !== 'lead') return null;
+    const range = loopRange();
+    if (!opts.loop || (range.from===1 && range.to===tune.bars)) {
+      range.from = startBar || 1;
+      range.to = Math.min(tune.bars,range.from+1);
+    }
+    if (review && review>=range.from && review<=range.to) range.from=range.to=review;
+    const segment = tune.scoreBars ? scoreRange(range) : {start:(range.from-1)*tune.M,len:passLen(range)};
+    const lo = range.from===1 ? -tune.pickup : segment.start;
+    const hi = Math.min(tune.len,segment.start+segment.len);
+    const beat = 60/opts.tempo;
+    const notes=[];
+    view.concert.forEach((event,index)=>{
+      if (!event.p || event.start<lo-EPS || event.start>=hi-EPS) return;
+      notes.push({index,bar:Math.max(1,barAtTime(event.start).bar),midi:event.p.midi,
+        time:(event.start-lo)*beat,dur:Math.min(event.dur,hi-event.start)*beat});
+    });
+    return notes.length ? {id:tune.id,range,beat,length:(hi-lo)*beat,notes} : null;
+  }
+
   function bind() {
+    openHandouts=installHandouts(root,settings=>{
+      try {
+        if (!buildPrintRoot(settings)) throw new Error('Wait for the score to finish loading, then try again.');
+        return {title:el('[data-fb-title]').textContent,html:printRoot.innerHTML,count:printRoot.children.length};
+      } finally { endPrint(); }
+    },entries=>{
+      endPrint();
+      printRoot=document.createElement('div');
+      printRoot.className='fb-print-root';
+      printRoot.innerHTML=entries.map(entry=>entry.html).join('');
+      document.body.appendChild(printRoot);
+      document.body.classList.add('fb-printing');
+      window.print();
+    });
+    phraseCoach=installPhrase(root,{
+      phrase:selectedPhrase,
+      stop() {
+        stop(); hideBarPop();
+        if (!el('[data-rep-exit]').hidden) el('[data-rep-exit]').click();
+        if (window.FakeBookGPPlayer) window.FakeBookGPPlayer.pause();
+      },
+      audio:()=>ensureAudio()?ctx:null,
+      connect:out=>out.connect(master),
+      tone:(out,time,dur,midi)=>voicePiano(out,time,dur,midi,.22),
+      click:voiceClick,
+      mark(note) {
+        if (!note) { clearNow(); scoreNav.setCurrent(-1); return; }
+        const bar=barEls[note.bar];
+        paintBarNow(bar||null);
+        if (bar) scoreNav.setCurrent(scoreNav.indexOf(bar));
+        applyUi({ui:'note',idx:note.index});
+      },
+      raise() {
+        opts.tempo=Math.min(240,opts.tempo+4);
+        el('[data-fb-tempo]').value=el('[data-fb-tempo-num]').value=opts.tempo;
+        save(); return opts.tempo;
+      }
+    });
+    sheetEl.addEventListener('fakebook:before-render', phraseCoach.cancel);
+    el('.fb-library-wrap').addEventListener('toggle', function () { if (!this.open) stopPreview(); });
     const grade = el('[data-rep-grade]'), focus = el('[data-rep-focus]');
     grades.forEach((name,i)=>grade.add(new Option((i+1)+' · '+name,i+1)));
     Object.entries(focuses).forEach(([id,name])=>focus.add(new Option(name,id)));
+    el('[data-collection]').onchange = function () { collection = this.value; renderLibrary(); };
+    var inspector = el('.fb-inspect');
+    inspector.addEventListener('close', stopPreview);
+    el('[data-inspect-close]').onclick = () => inspector.close();
     grade.onchange=()=>{libGrade=grade.value;renderLibrary();};
     focus.onchange=()=>{libFocus=focus.value;renderLibrary();};
     coach=createCoach(root,opts,()=>{
@@ -5271,6 +5439,7 @@ import { scoreStrums } from "./strums.mjs";
       var t = ev.target;
       if (t.matches('[data-fb-library-search]')) { libQuery = t.value.trim(); renderLibrary(); return; }
       if (t.matches('[data-fb-tempo], [data-fb-tempo-num]')) {
+        phraseCoach.cancel();
         var v = Math.max(40, Math.min(240, Number(t.value) || opts.tempo));
         reanchor(function () { opts.tempo = v; });
         if (P) P.spb = 60 / v;
@@ -5317,6 +5486,12 @@ import { scoreStrums } from "./strums.mjs";
         }
         return;
       }
+      var shr = t.closest('[data-share-tune]');
+      if (shr) {
+        ev.stopPropagation();
+        shareTune(importedTunes.filter(function (r) { return r.id === shr.getAttribute('data-share-tune'); })[0]);
+        return;
+      }
       var prt = t.closest('[data-print-tune]');
       if (prt) {
         ev.stopPropagation();
@@ -5325,8 +5500,33 @@ import { scoreStrums } from "./strums.mjs";
         printNotation();
         return;
       }
+      var inspect = t.closest('[data-inspect]');
+      if (inspect) {
+        var song = defaultTunes.find(item => item.id === inspect.dataset.inspect);
+        stopPreview();
+        el('#fbInspectTitle').textContent = song.title;
+        el('[data-inspect-body]').innerHTML = previewMarkup(song, MN);
+        el('.fb-inspect-actions').innerHTML = previewButton(song) +
+          '<button type="button" data-open-chart="' + MN.escape(song.id) + '">Open score</button>';
+        inspector.showModal();
+        return;
+      }
+      var openChart = t.closest('[data-open-chart]');
+      if (openChart) {
+        inspector.close();
+        el('.fb-library-wrap').open = false;
+        selectTune(openChart.dataset.openChart, true);
+        el('[data-fb-play]').focus({preventScroll:true});
+        return;
+      }
+      var preview = t.closest('[data-audition]');
+      if (preview) { previewTune(preview); return; }
+      if (t.closest('[data-bar-dismiss]')) { hideBarPop(); return; }
+      if (t.closest('[data-bar-edit]')) { hideBarPop(); el('[data-fb-edit-open]').click(); return; }
+      if (t.closest('.fb-bar-actions')) hideBarPop();
       var loopAction = t.closest('[data-fb-loop-action]');
       if (loopAction) {
+        phraseCoach.reset();
         stop(); hideBarPop();
         var action = loopAction.getAttribute('data-fb-loop-action'), r = loopRange(), b = startBar || r.from;
         if (action === 'clear') { opts.from = 1; opts.to = tune.bars; opts.loop = false; }
@@ -5378,6 +5578,7 @@ import { scoreStrums } from "./strums.mjs";
         return;
       }
       if (t.closest('[data-fb-clear-filters]')) {
+        el('[data-collection]').value = collection = '';
         el('[data-rep-grade]').value = libGrade = '';
         el('[data-rep-focus]').value = libFocus = '';
         libQuery = libLevel = libGenre = ''; libHas = { lyrics: false, melody: false };
@@ -5394,7 +5595,7 @@ import { scoreStrums } from "./strums.mjs";
       var row = !t.closest('button') && t.closest('[data-row-tune]');
       if (row) { row.querySelector('[data-tune]').click(); return; }
       if (t.closest('[data-fb-surprise]')) {
-        var matchingTunes = defaultTunes.filter(libMatches);
+        var matchingTunes = defaultTunes.filter(raw => libMatches(raw, false));
         var pool = matchingTunes.filter(function (raw) { return raw.id !== opts.tune; });
         if (!pool.length) pool = matchingTunes;
         if (pool.length) {
@@ -5403,7 +5604,7 @@ import { scoreStrums } from "./strums.mjs";
         }
         return;
       }
-      if (t.closest('[data-fb-print]')) { printNotation(); return; }
+      if (t.closest('[data-fb-print]')) { openHandouts(opts.sheetView); return; }
       if (t.closest('[data-fb-tab-pick]')) { toggleTabPick(); return; }
       var tabStep = t.closest('[data-fb-tab-step]');
       if (tabStep) { stepTabPosition(Number(tabStep.getAttribute('data-fb-tab-step'))); return; }
@@ -5440,7 +5641,7 @@ import { scoreStrums } from "./strums.mjs";
         return;
       }
       var tn = t.closest('[data-tune]');
-      if (tn && !t.closest('[data-remove-tune], [data-print-tune]')) {
+      if (tn && !t.closest('[data-remove-tune], [data-print-tune], [data-share-tune]')) {
         var categoryWrap = tn.closest('.fb-library-group'); if (categoryWrap) categoryWrap.open = false;
         var libWrap = tn.closest('.fb-library-wrap'); if (libWrap) libWrap.open = false;
         selectTune(tn.getAttribute('data-tune'), true);
@@ -5479,11 +5680,13 @@ import { scoreStrums } from "./strums.mjs";
       }
       if (t.closest('[data-fb-play]')) { if (P) stop(); else { pausedState = null; play(); } return; }
       if (t.closest('[data-fb-export-midi]')) { exportMidi(); return; }
+      if (t.closest('[data-fb-share]')) { shareTune(tune && tune.raw); return; }
       if (t.closest('[data-fb-chordplay]')) { playActiveChord(); return; }
       if (t.closest('[data-fb-arpplay]')) { playActiveArpeggio(); return; }
       if (t.closest('[data-fb-progression]')) { playProgression(); return; }
       if (t.closest('[data-fb-tempo-step]')) {
         var v = Math.max(40, Math.min(240, opts.tempo + Number(t.closest('[data-fb-tempo-step]').getAttribute('data-fb-tempo-step'))));
+        phraseCoach.cancel();
         reanchor(function () { opts.tempo = v; }); if (P) P.spb = 60 / v;
         el('[data-fb-tempo]').value = v; el('[data-fb-tempo-num]').value = v; save(); return;
       }
@@ -5733,6 +5936,7 @@ import { scoreStrums } from "./strums.mjs";
       else if (ev.key === 'Escape') { hideShapeZoom(); shape.focus({ preventScroll: true }); }
     });
     document.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape') el('.fb-bar-actions').hidden = true;
       if (ev.key === 'Escape' && zoomTarget) hideShapeZoom();
     });
     document.addEventListener('pointerdown', function (ev) {
@@ -5903,6 +6107,7 @@ import { scoreStrums } from "./strums.mjs";
       var d = drag; drag = null;
       if (!d.moved) return;
       stop(); hideBarPop();
+      phraseCoach.reset();
       opts.from = Math.max(1, Math.min(d.from, d.to)); opts.to = Math.max(d.from, d.to); opts.loop = true; startBar = 0;
       syncControls(); paintLoop(); save();
       el('[data-fb-live]').textContent = 'Loop set: bars ' + opts.from + ' to ' + opts.to + '. Press Play.';
@@ -6169,6 +6374,128 @@ import { scoreStrums } from "./strums.mjs";
     }
   }
 
+  /* ======================================================= share links */
+  // Imports live only in this browser (IndexedDB), so a #tune=import-… link opens nothing anywhere else.
+  // Share puts the song itself in the link (src/fake-book/share.mjs); opening one adds it to the reader's imports.
+  function shareNotice(msg, tone, link) {
+    var n = el('[data-fb-share-notice]');
+    if (!n) return;
+    n.textContent = '';
+    n.hidden = !msg;
+    n.className = 'fb-share-notice' + (tone ? ' is-' + tone : '');
+    if (!msg) return;
+    var text = document.createElement('p');
+    text.textContent = msg;
+    n.appendChild(text);
+    if (link) {
+      var field = document.createElement('input');
+      field.type = 'text'; field.readOnly = true; field.value = link; field.className = 'fb-share-link';
+      field.setAttribute('aria-label', 'Share link');
+      field.addEventListener('focus', function () { field.select(); });
+      n.appendChild(field);
+    }
+    var close = document.createElement('button');
+    close.type = 'button'; close.className = 'fb-share-close'; close.textContent = '✕';
+    close.setAttribute('aria-label', 'Dismiss this message');
+    close.addEventListener('click', function () { n.hidden = true; });
+    n.appendChild(close);
+  }
+  function pageLink() { return location.href.split('#')[0]; }
+  function deliverLink(link, about) {
+    var copy = navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(link) : Promise.reject(new Error('no clipboard'));
+    copy.then(function () { shareNotice('Link copied. ' + about, 'success', link); },
+      function () { shareNotice('Copy this link. ' + about, 'success', link); });
+  }
+  function shareTune(raw) {
+    if (!raw) return;
+    if (!raw.imported) {
+      deliverLink(pageLink() + '#tune=' + raw.id, '“' + raw.title + '” is in everyone’s Fake Book, so the link opens it directly.');
+      return;
+    }
+    shareNotice('Making a share link for “' + raw.title + '”…', '');
+    var options = sharePayloads(raw), i = 0;
+    (function next() {
+      if (i >= options.length) {
+        shareNotice('“' + raw.title + '” is too long to fit in a link. Send the original file instead: they can open it with Import a song.', 'error');
+        return;
+      }
+      var option = options[i++];
+      encodeShare(option.payload).then(function (code) {
+        var link = pageLink() + '#' + SHARE_PARAM + '=' + code;
+        if (link.length > MAX_SHARE_LINK) { next(); return; }
+        deliverLink(link, 'Anyone who opens it gets “' + raw.title + '” added to their own imports.' + (option.notes.length ? ' ' + option.notes.join(' ') : ''));
+      }).catch(function (err) { shareNotice('Could not make a share link: ' + err.message, 'error'); });
+    })();
+  }
+  function forgetShareHash(id) {
+    if (history.replaceState) history.replaceState(null, '', '#tune=' + id);
+  }
+  // Open a #share=… link: reuse the import it made before, or add it to this browser's imports.
+  function receiveShare(code) {
+    shareNotice('Opening the shared song…', '');
+    return decodeShare(code).then(function (payload) {
+      var key = shareKey(payload);
+      var have = importedTunes.filter(function (r) { return r.shareKey === key; });
+      var pick = function (list) {
+        var part = payload.k === 'x' && Number(payload.part) > 1 ? list.filter(function (r) { return / · Part (\d+)$/.exec(r.title) && Number(/ · Part (\d+)$/.exec(r.title)[1]) === Number(payload.part); })[0] : null;
+        return part || list[0];
+      };
+      if (have.length) {
+        var again = pick(have);
+        selectTune(again.id, true);
+        forgetShareHash(again.id);
+        shareNotice('“' + again.title + '” is already in your imports from this link, so it opened from there.', 'success');
+        return;
+      }
+      var raws;
+      if (payload.k === 'x') {
+        if (!MX) throw new Error('The MusicXML reader is not available. Please refresh the page.');
+        if (typeof payload.x !== 'string' || !payload.x) throw new Error('The shared score is empty.');
+        var title = cleanScoreTitle(payload) || 'Shared score';
+        raws = [].concat(MX.parseAll(payload.x, { score: true })).map(function (song) {
+          var r = musicxmlToTune(song, title + '.musicxml');
+          parseTune(r);
+          return r;
+        });
+      } else {
+        var fields = cleanLeadSheet(payload.tune, STYLES, mapBandStyle);
+        var raw = Object.assign({
+          id: 'import-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7),
+          year: 'Shared lead sheet', level: 'Imported', imported: true,
+          about: fields.bars + ' bars' + (fields.chordsOnly ? ' of chords' : '') + ', shared with a Fake Book link.',
+          source: 'Shared with a Fake Book link (kept in this browser only).'
+        }, fields);
+        parseTune(raw);
+        raws = [raw];
+      }
+      if (!raws.length) throw new Error('The shared score has no music in it.');
+      raws.forEach(function (r) {
+        r.shareKey = key;
+        if (payload.k === 'x') r.source = 'Shared with a Fake Book link: ' + r.source.charAt(0).toLowerCase() + r.source.slice(1);
+      });
+      var chosen = pick(raws);
+      addImports(raws, 'Added “' + chosen.title + '” from a share link.');
+      if (chosen !== raws[0]) selectTune(chosen.id, true);
+      forgetShareHash(chosen.id);
+      shareNotice('Added “' + chosen.title + '” to your imports' + (raws.length > 1 ? ' (as ' + raws.length + ' songs, one per time signature)' : '') +
+        '. It stays in this browser; remove it any time from Your imports.', 'success');
+    }).catch(function (err) {
+      console.error('[fake-book] share link:', err);
+      if (history.replaceState) history.replaceState(null, '', '#tune=' + (tune ? tune.id : ''));
+      shareNotice('Could not open the shared song: ' + err.message, 'error');
+    });
+  }
+  // A #tune= link whose song isn't here. Imports never leave the browser that made them, so say that
+  // rather than quietly showing another tune.
+  function missingTune(id) {
+    if (/^import-/.test(id)) {
+      shareNotice('That link points to a song someone imported in their own browser. Imported songs stay on the computer that imported them, so it can’t open here' +
+        (tune ? '; this is “' + tune.raw.title + '” instead' : '') + '. Ask them to send a Share link (🔗 next to the song), which carries the song with it.', 'error');
+    } else {
+      shareNotice('The Fake Book has no song called “' + id + '”' + (tune ? ', so this is “' + tune.raw.title + '” instead' : '') + '. Pick one from the tune list.', 'error');
+    }
+  }
+
   /* ================================================================ boot */
   radios(el('[data-fb-melody]'), 'fb-melody', MELODY, opts.melody);
   radios(el('[data-fb-rhythm]'), 'fb-rhythm', RHYTHM, opts.rhythm);
@@ -6187,18 +6514,27 @@ import { scoreStrums } from "./strums.mjs";
     renderLibrary();
     bind();
     initSongComposer();
+    var sharedCode = shareFromHash(location.hash);
     if (!consumeSongHandoff()) {
-      var startId = (location.hash.match(/tune=([\w-]+)/) || [])[1] || opts.tune;
-      if (!tunes.some(function (x) { return x.id === startId; })) startId = tunes[0].id;
+      var linkedId = (location.hash.match(/tune=([\w-]+)/) || [])[1];
+      var startId = linkedId || opts.tune;
+      // A saved tune that has since been removed falls back quietly; a link to a missing song says so
+      // (below) and keeps the reader on the song they had open.
+      if (!tunes.some(function (x) { return x.id === startId; })) startId = tunes.some(function (x) { return x.id === opts.tune; }) ? opts.tune : tunes[0].id;
       var practice = new URLSearchParams(location.hash.slice(1));
       selectTune(startId, practice.has('bars') || startId !== opts.tune || !opts.key, practice);
+      if (sharedCode) receiveShare(sharedCode);
+      else if (linkedId && linkedId !== startId) missingTune(linkedId);
     }
     root.classList.add('is-ready');
     window.addEventListener('hashchange', function () {
       if (/handoff=1/.test(location.hash) && consumeSongHandoff()) return;
+      var code = shareFromHash(location.hash);
+      if (code) { receiveShare(code); return; }
       var id = (location.hash.match(/tune=([\w-]+)/) || [])[1];
       var params = new URLSearchParams(location.hash.slice(1));
-      if (id && (id !== opts.tune || params.has('bars')) && tunes.some(function (x) { return x.id === id; })) selectTune(id, true, params);
+      if (id && !tunes.some(function (x) { return x.id === id; })) { missingTune(id); return; }
+      if (id && (id !== opts.tune || params.has('bars'))) selectTune(id, true, params);
     });
   }).catch(function (err) {
     sheetEl.innerHTML = '<p class="fb-error">The tune library could not load (' + MN.escape(err.message) + '). Open this page from the class site or a local server.</p>';

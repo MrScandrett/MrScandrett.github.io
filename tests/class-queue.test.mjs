@@ -31,9 +31,9 @@ test('parseQueueParams validates tokens, enforces max 12 items, deduplicates, an
 
 test('resolveQueueItems resolves by lesson id, exact url, and file stem while filtering non-live entries', () => {
   const catalog = [
-    { id: 'anatomy-of-a-computer', title: 'Anatomy of a Computer', icon: '🖥️', url: 'lessons/computer-science/foundations/anatomy-of-a-computer.html', status: 'live', primaryModule: 'Computer Science', gradeBand: '5-8' },
+    { id: 'anatomy-of-a-computer', title: 'Anatomy of a Computer', icon: '🖥️', url: 'lessons/computer-science/foundations/anatomy-of-a-computer.html', status: 'live', primaryModule: 'Computer Science', grades: ['6-8'] },
     { id: 'draft-lesson', title: 'Draft', icon: '🚧', url: 'lessons/draft.html', status: 'draft' },
-    { id: 'binary-bits-and-logic', title: 'Binary, Bits & Logic Gates', icon: '0️⃣', url: 'lessons/computer-science/foundations/binary-bits-and-logic.html', status: 'live', primaryModule: 'Computer Science', gradeBand: 'K-8' },
+    { id: 'binary-bits-and-logic', title: 'Binary, Bits & Logic Gates', icon: '0️⃣', url: 'lessons/computer-science/foundations/binary-bits-and-logic.html', status: 'live', primaryModule: 'Computer Science', grades: ['K-2', '3-5', '6-8'] },
   ];
 
   const resolved = Q.resolveQueueItems(

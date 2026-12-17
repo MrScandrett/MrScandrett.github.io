@@ -35,6 +35,10 @@
       file: 'lesson-related.js', marker: 'lessonRelated',
       why: 'Related-lesson links at the end of a lesson.'
     },
+    'subject-spine': {
+      file: 'subject-spine.js', global: 'ClassroomOSSpine', marker: 'subjectSpine',
+      why: 'Where this lesson fits in its subject: previous / next lesson and the whole spine (data/subject-spines.json).'
+    },
     'lesson-exhibits': {
       file: 'lesson-exhibits.js', marker: 'lessonExhibits',
       why: 'Exhibit links at the end of a lesson.'
@@ -104,6 +108,7 @@
       ['visitor-memory', 'now'],
       ['service-worker', 'idle'],
       ['lesson-related', 'idle'],
+      ['subject-spine', 'idle'],
       ['lesson-exhibits', 'idle'],
       ['vr-mode', 'idle'],
       ['sim-present', 'idle'],

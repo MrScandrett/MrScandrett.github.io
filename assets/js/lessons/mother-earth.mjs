@@ -91,7 +91,7 @@ export function startCampaign(updateGlobe, inspectRegion, regions) {
         <progress max="6" value="${turn+0.5}" aria-label="Turns complete"></progress>
         <h2>${result.name}</h2><p>${event.name} · ${result.damage}% damage to ${event.system==='water'?'water efficiency':'crop productivity'}.</p>
         <p>${event.year+6} projection · ${supply(target)}</p>
-        <div class="forecast"><span>Warming <strong><span class="now-temp">${warming(current)}</span>°C</strong></span>
+        <div class="forecast"><span>Warming <strong><span class="now-temp">${warming(current).toFixed(2)}</span>°C</strong></span>
         <span>Forest loss <strong><span class="now-loss">${current.deforest.toFixed(1)}</span>%</strong></span></div>
         ${timeControls(false)}
         <button class="skip-time">Skip to next decision →</button>`;
@@ -223,7 +223,7 @@ export function startCampaign(updateGlobe, inspectRegion, regions) {
         choices = choices.includes(id) ? choices.filter(i => i !== id) : [...choices,id];
       }
       render();
-      panel.querySelector('[data-id="'+button.dataset.id+'"]').focus({preventScroll:true});
+      panel.querySelector('[data-id="'+button.dataset.id+'"]')?.focus({preventScroll:true});
     };
   }
   pause.canDeploy = () => !target && turn<events.length;

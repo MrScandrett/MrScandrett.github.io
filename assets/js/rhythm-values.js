@@ -84,15 +84,20 @@
     head.classList.add('is-active');
   }
 
+  const rhythmVoices = new Set();
+
   function stop() {
     if (inStop) return;
     inStop = true;
+    for (const voice of rhythmVoices) voice.fade();
+    rhythmVoices.clear();
     version++;
     cancelAnimationFrame(frame);
     frame = 0;
     document.querySelectorAll('.current').forEach(cell => cell.classList.remove('current'));
     document.querySelectorAll('.lit, .is-lit').forEach(cell => cell.classList.remove('lit', 'is-lit'));
     clearPlayheads();
+    if (activeTab === 'fruit') restoreFruitCue();
     if (window.AudioKit) {
       try { AudioKit.stopAll(); } catch (_e) { /* safe stop */ }
     }
@@ -149,10 +154,62 @@
     osc.stop(start + Math.max(0.04, durSec) + 0.01);
   }
 
+  // Short, rounded attacks keep the subdivisions clear. A separate output
+  // gain lets Stop silence future strikes without disturbing the envelope.
+  function softStrike(ctx, start, hz, duration, level, pulse = false) {
+    const output = ctx.createGain();
+    output.connect(window.AudioKit?.output() || ctx.destination);
+    const sources = [];
+    const voice = {
+      fade() {
+        const now = ctx.currentTime;
+        output.gain.setTargetAtTime(0, now, 0.003);
+        sources.forEach(osc => osc.stop(now + 0.018));
+      }
+    };
+    rhythmVoices.add(voice);
+    function partial(ratio, strength, attack, decay, tail) {
+      const osc = ctx.createOscillator();
+      const env = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = hz * ratio;
+      const peak = level * strength;
+      env.gain.setValueAtTime(0, start);
+      env.gain.linearRampToValueAtTime(peak, start + attack);
+      env.gain.exponentialRampToValueAtTime(peak * 0.24, start + decay);
+      env.gain.exponentialRampToValueAtTime(0.00001, start + tail);
+      osc.connect(env).connect(output);
+      sources.push(osc);
+      osc.onended = () => {
+        osc.disconnect();
+        env.disconnect();
+        sources.splice(sources.indexOf(osc), 1);
+        if (!sources.length) {
+          output.disconnect();
+          rhythmVoices.delete(voice);
+        }
+      };
+      osc.start(start);
+      osc.stop(start + tail + 0.005);
+    }
+    if (pulse) {
+      partial(1, 1, 0.004, 0.024, 0.085);
+    } else {
+      partial(1, 1, 0.007, Math.min(duration * 0.8, 0.55), duration + 0.065);
+      partial(2, 0.19, 0.005, 0.045, 0.15);
+      partial(4, 0.055, 0.003, 0.018, 0.068);
+    }
+  }
+
   function scheduleNote(ctx, atBeat, durBeats, midi = 69, velocity = 0.72) {
     const start = origin + atBeat * beat;
     const durSec = Math.max(0.06, durBeats * beat * 0.92);
     const sound = $('rv-sound')?.value || 'piano';
+    if (sound === 'warm') {
+      const hz = 440 * 2 ** ((midi - 12 - 69) / 12);
+      softStrike(ctx, start, hz, durSec, velocity * 0.32);
+      return;
+    }
     if (window.AudioKit) {
       if (sound === 'woodblock' && window.DrumEngine) {
         const kit = AudioKit.drums();
@@ -176,11 +233,7 @@
   function scheduleClick(ctx, atBeat, accent = false, force = false) {
     if (!force && !$('rv-metronome')?.checked) return;
     const start = origin + atBeat * beat;
-    if (window.AudioKit) {
-      AudioKit.click({ at: start, accent, level: accent ? 0.65 : 0.4 });
-      return;
-    }
-    oscFallback(ctx, start, 0.05, accent ? 900 : 620, accent ? 0.25 : 0.14, 'square');
+    softStrike(ctx, start, accent ? 880 : 660, 0.085, accent ? 0.105 : 0.068, true);
   }
 
   function scheduleDrum(ctx, voiceKey, atBeat, velocity = 0.8) {
@@ -550,6 +603,9 @@
   }
 
   function saveFruit() {
+    const example = fruitExamples[$('fruit-example').value];
+    if (example && example[0].some((id, i) => id !== fruitSlots[i])) $('fruit-example').value = '';
+    restoreFruitCue();
     try { localStorage.setItem('rv-fruit-bar-v1', JSON.stringify(fruitSlots)); } catch (_e) { /* ignore */ }
   }
 
@@ -572,11 +628,33 @@
     });
   }
 
+  const fruitExamples = {
+    split: [['pear', 'apple', 'pear', 'apple'], 'Keep tapping your foot once per beat. Fit both parts of Apple into one tap.'],
+    space: [['apple', 'shh', 'apple', 'pear'], 'Keep your foot moving through beat 2, but leave your hands apart.'],
+    three: [['blueberry', 'pineapple', 'blueberry', 'pineapple'], 'Blueberry has three equal parts. Hold Pine for half a beat, then clap twice.'],
+    divide: [['pear', 'apple', 'blueberry', 'watermelon'], 'Clap 1, 2, 3, then 4 times per beat. Keep your foot steady.']
+  };
+  function restoreFruitCue() {
+    const example = fruitExamples[$('fruit-example').value];
+    $('fruit-cue').textContent = example ? example[1] : 'Tap a fruit to fill the outlined beat. Tap a beat to clear it.';
+  }
+  $('fruit-example').onchange = event => {
+    stop();
+    const example = fruitExamples[event.target.value];
+    if (!example) return;
+    fruitSlots = example[0].slice();
+    fruitCursor = 0;
+    saveFruit();
+    renderFruit();
+  };
+  $('fruit-answer').onchange = stop;
+
   function addFruit(id) {
     let slot = fruitSlots[fruitCursor] === null ? fruitCursor : fruitSlots.indexOf(null);
     if (slot < 0) slot = fruitCursor;
     fruitSlots[slot] = id;
-    fruitCursor = (slot + 1) % 4;
+    fruitCursor = fruitSlots.indexOf(null);
+    if (fruitCursor < 0) fruitCursor = (slot + 1) % 4;
     saveFruit();
     renderFruit();
     previewFruit(id);
@@ -597,6 +675,7 @@
   }
 
   function renderFruit() {
+    if (fruitSlots.includes(null) && fruitSlots[fruitCursor] !== null) fruitCursor = fruitSlots.indexOf(null);
     const basket = $('fruit-basket');
     if (!basket) return;
     basket.replaceChildren();
@@ -607,7 +686,7 @@
       box.className = `rv-basket-slot${fruit ? ` is-${fruit.id}` : ' is-empty'}${i === fruitCursor ? ' is-next' : ''}`;
       box.dataset.beat = String(i);
       box.setAttribute('aria-label', fruit
-        ? `Beat ${i + 1}: ${fruit.name}. Tap to take it out.`
+        ? `Beat ${i + 1}: ${fruit.name}, ${fruit.music}. Tap to take it out.`
         : `Beat ${i + 1}: empty. Tap a fruit to fill it.`);
       const num = `<span class="rv-basket-num">${i + 1}</span>`;
       if (fruit) {
@@ -616,12 +695,17 @@
       } else {
         box.innerHTML = `${num}<span class="rv-basket-empty">?</span><span class="rv-basket-sylls"><b>…</b></span>`;
       }
+      if (fruit) {
+        const spans = fruit.notes.map(n => n.span + 'fr').join(' ');
+        box.insertAdjacentHTML('beforeend', `<span aria-hidden="true" class="rv-duration" style="grid-template-columns:${spans}">${fruit.notes.map(() => '<i></i>').join('')}</span><span class="rv-value-name">${fruit.music}</span>`);
+      }
       box.addEventListener('click', () => {
         stop();
         fruitSlots[i] = null;
         fruitCursor = i;
         saveFruit();
         renderFruit();
+        basket.children[i].focus({ preventScroll: true });
       });
       basket.append(box);
     });
@@ -642,15 +726,24 @@
     if (!session) return;
     const { ctx, token } = session;
     const notes = M.fruitBarToNotes(fruitSlots);
-    for (let b = 0; b < 4; b++) scheduleClick(ctx, b, b === 0, true);
+    const answer = $('fruit-answer').checked;
+    const length = answer ? 8 : 4;
+    if (answer) $('fruit-cue').textContent = 'Listen for four beats. Get ready to clap them back.';
+    let responding = false;
+    for (let b = 0; b < length; b++) scheduleClick(ctx, b, b % 4 === 0);
     notes.forEach(n => { if (!n.rest) scheduleNote(ctx, n.at, n.span, 69, n.syllable === 0 ? 0.8 : 0.66); });
     const boxes = [...($('fruit-basket')?.children || [])];
     animate(
       ctx,
       token,
-      4,
-      pos => {
-        if (pos < 0) return;
+      length,
+      elapsed => {
+        if (elapsed < 0) return;
+        if (elapsed >= 4 && !responding) {
+          responding = true;
+          $('fruit-cue').textContent = 'Your turn! Clap the rhythm. Stay quiet on rests.';
+        }
+        const pos = elapsed % 4;
         const beatNow = Math.min(3, Math.floor(pos));
         boxes.forEach((box, i) => box.classList.toggle('is-lit', i === beatNow));
         let current = null;

@@ -1358,7 +1358,18 @@ export function setSandboxParam(world, key, value) {
     ocean: [0, 100],
     aerosols: [0, 100],
   }[key];
+  const prev = world.climateState[key];
   world.climateState[key] = clamp(Number(value), bounds[0], bounds[1]);
+  if (key === "deforest") {
+    const change = (prev - world.climateState.deforest) / 100;
+    if (change) {
+      for (let i = 0; i < N; i++) {
+        if (world.isLand[i] && !world.flooded[i]) {
+          world.veg[i] = clamp(world.veg[i] + world.baseVeg[i] * change, 0, 1);
+        }
+      }
+    }
+  }
   world.sandboxOverrides[key] = true;
   world.climate = computeClimate(world.climateState);
   world.energyBudget = computeEnergyBudget(world.climateState, world.climate);

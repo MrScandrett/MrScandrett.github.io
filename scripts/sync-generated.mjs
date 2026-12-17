@@ -30,6 +30,7 @@ const STEPS = [
   ['NXT Windows companion', 'scripts/build-nxt-companion.mjs'],
   ['lesson catalog (search index, a11y list)', 'scripts/sync-lessons.mjs', '--fix'],
   ['lesson device needs', 'scripts/build-lesson-needs.mjs'],
+  ['subject spines', 'scripts/build-subject-spines.mjs'],
   ['lessons compendium', 'scripts/sync-steam-lessons-compendium.mjs'],
   ['compendium outline', 'scripts/build-compendium-outline.mjs'],
   ['module glossaries', 'scripts/build-module-glossaries.mjs'],

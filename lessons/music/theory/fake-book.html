@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="../../../assets/css/lesson-layout.css" />
   <link rel="stylesheet" href="../../../assets/css/music-notation.css" />
   <link rel="stylesheet" href="../../../assets/css/creation-app.css" />
-  <link rel="stylesheet" href="../../../assets/css/lessons/fake-book.css?v=20261215practice" />
+  <link rel="stylesheet" href="../../../assets/css/lessons/fake-book.css?v=20261217handouts" />
   <script src="../../../assets/js/music-notation.js"></script>
 </head>
 <body class="fb-focused theme-liquid-woodland theme-steam">
@@ -49,6 +49,7 @@
             <h1 class="fb-sr" id="bookHead">Fake Book</h1>
 
             <div class="fb" id="fakebook" data-src="../../../data/fake-book.json?v=20261204lightlyrow">
+              <div class="fb-share-notice" data-fb-share-notice role="status" hidden></div>
               <details class="fb-library-wrap fb-disclosure">
                 <summary><span class="fb-library-label">Tune</span> <strong data-fb-library-current>Choose a tune</strong> <span class="fb-library-change">Change ▾</span></summary>
                 <h2 class="fb-sr">Built-in tunes</h2>
@@ -68,6 +69,17 @@
                     <button type="button" class="fb-seg-btn" data-fb-level="Intermediate" aria-pressed="false"><i class="fb-lv-dot fb-lv-intermediate" aria-hidden="true"></i>Intermediate</button>
                     <button type="button" class="fb-seg-btn" data-fb-level="Advanced" aria-pressed="false"><i class="fb-lv-dot fb-lv-advanced" aria-hidden="true"></i>Advanced</button>
                   </div>
+                  <select data-collection aria-label="Song collection">
+                    <option value="">All collections</option>
+                    <option value="first">First Songs · up to 5 pitches</option>
+                    <option value="children">Children’s Songs</option>
+                    <option value="folk">Folk &amp; Traditional</option>
+                    <option value="hymns">Hymns &amp; Spirituals</option>
+                    <option value="classical">Classical Essentials</option>
+                    <option value="jazz">Jazz &amp; Blues</option>
+                    <option value="early">Ragtime &amp; Early Popular</option>
+                    <option value="warmup">Instrument Warm-Ups</option>
+                  </select>
                   <select data-rep-grade aria-label="Practice grade"><option value="">All practice grades</option></select>
                   <select data-rep-focus aria-label="Musical skill"><option value="">All musical skills</option></select>
                   <button type="button" class="fb-toggle" data-fb-has="lyrics" aria-pressed="false"><i class="fb-toggle-box" aria-hidden="true"></i>Has lyrics</button>
@@ -78,6 +90,47 @@
                 <p class="fb-library-import">Your own music: <button type="button" class="fb-quick-tools-link" data-fb-compose-open aria-expanded="false" aria-controls="fbComposePanel">+ Write a new song</button> · <button type="button" class="fb-quick-tools-link" data-fb-goto-import aria-controls="fbImportCard" title="MusicXML, Guitar Pro, iReal Pro or PDF">Import a song ↓</button></p>
               </details>
 
+              <dialog class="fb-handouts" data-handouts aria-labelledby="fbPaperHeading">
+                <form>
+                  <button type="button" name="close" aria-label="Close print settings">×</button>
+                  <h2 id="fbPaperHeading">Print music</h2>
+                  <div class="fb-paper-grid">
+                    <label>Music size<select name="size">
+                      <option value="auto">Fit to paper</option><option value="standard">Standard</option>
+                      <option value="large">Large print</option><option value="beginner">Beginner · extra large</option>
+                    </select></label>
+                    <label>Measures per line<select name="bars">
+                      <option value="0">Automatic</option><option>1</option><option>2</option><option>3</option><option>4</option>
+                    </select></label>
+                    <label>Student<input name="student" maxlength="48" autocomplete="off"></label>
+                    <label>Lesson date<input name="date" type="date"></label>
+                  </div>
+                  <label>Practice assignment<input name="task" maxlength="110" placeholder="Play bars 5–8 three times at 72 BPM"></label>
+                  <label>Teacher notes<textarea name="notes" rows="2" maxlength="180" placeholder="Bar 6 · Keep finger 3 on E."></textarea></label>
+                  <label><input type="checkbox" name="lines"> Include blank student fields and two writing lines</label>
+                  <div class="fb-paper-actions">
+                    <button type="button" name="single">Print this score</button>
+                    <button type="button" name="add">Add to packet</button>
+                  </div>
+                  <p role="status"></p>
+                  <h3>Practice packet</h3>
+                  <p>Each entry keeps its current key, notation and notes until you reload this page. Close to choose another song.</p>
+                  <ol></ol>
+                  <button type="button" name="packet" disabled>Print packet</button>
+                </form>
+              </dialog>
+              <dialog class="fb-inspect" aria-labelledby="fbInspectTitle">
+                <button type="button" data-inspect-close aria-label="Close preview">×</button>
+                <h2 id="fbInspectTitle"></h2>
+                <div data-inspect-body></div>
+                <div class="fb-inspect-actions"></div>
+              </dialog>
+              <div class="fb-modes" role="group" aria-label="Workspace">
+                <button type="button" data-desk="learn" aria-pressed="false">Learn</button>
+                <button type="button" data-desk="practice" aria-pressed="true">Practice</button>
+                <button type="button" data-desk="perform" aria-pressed="false">Perform</button>
+                <button type="button" data-desk="arrange" aria-pressed="false">Arrange</button>
+              </div>
               <nav data-piano-path-guide aria-label="Beginner piano practice" hidden></nav>
               <div class="fb-transport" id="fbTransport" role="group" aria-label="Play-along controls">
                 <button type="button" class="fb-play" data-fb-play aria-pressed="false">
@@ -150,8 +203,32 @@
                     <label class="fb-check" data-fb-has="treble-chords" hidden title="Show the written chord voicings on the lead sheet’s treble staff"><input type="checkbox" data-fb-show-treble-chords /> <span>Treble chords</span></label>
                     <button type="button" class="fb-icon-btn fb-print-btn" data-fb-print title="Print this score on letter paper" aria-label="Print music"><span aria-hidden="true">🖨</span></button>
                     <button type="button" class="fb-icon-btn fb-print-btn" data-fb-export-midi title="Download the tune with the band (melody, chords, bass, drums) as a MIDI file" aria-label="Download MIDI file"><span aria-hidden="true">⬇</span><span class="fb-icon-txt">MIDI</span></button>
+                    <button type="button" class="fb-icon-btn fb-print-btn" data-fb-share title="Copy a link that opens this song on any computer" aria-label="Share a link to this song"><span aria-hidden="true">🔗</span><span class="fb-icon-txt">Share</span></button>
                   </div>
                 </header>
+                <details class="fb-coach" data-phrase>
+                  <summary><strong>Phrase practice</strong> · Listen, echo or play along</summary>
+                  <div class="fb-coach-row">
+                    <select data-phrase-mode aria-label="Phrase activity">
+                      <option value="listen">Listen first</option>
+                      <option value="echo">Echo</option>
+                      <option value="wait">Wait for me</option>
+                      <option value="follow">Follow me</option>
+                      <option value="memory">Memory challenge</option>
+                    </select>
+                    <button type="button" data-phrase-start>Start</button>
+                    <button type="button" data-phrase-stop hidden>Stop</button>
+                    <button type="button" data-phrase-reveal hidden>Reveal score</button>
+                    <button type="button" data-phrase-review hidden>Review</button>
+                    <button type="button" data-phrase-full>Reset practice</button>
+                    <button type="button" data-phrase-midi>Connect MIDI</button>
+                    <span data-phrase-device role="status"></span>
+                  </div>
+                  <small>Play two bars from your selection or the active loop. Use the buttons or a MIDI keyboard at concert pitch. Follow me counts four clicks, then grades pitch and timing.</small>
+                  <label class="fb-check"><input type="checkbox" data-phrase-raise checked> Follow me · +4 BPM after three clean passes</label>
+                  <p role="status" data-phrase-status>Choose a starting bar or loop, then press Start.</p>
+                  <div class="fb-coach-row" data-phrase-keys role="group" aria-label="Play concert pitches"></div>
+                </details>
                 <details class="fb-coach" data-rep hidden>
                   <summary><strong>Guided practice</strong> · <span data-rep-label></span></summary>
                   <p data-rep-task></p>
@@ -290,6 +367,14 @@
                   </div>
                   <p class="fb-compose-status" data-fb-compose-status role="status" aria-live="polite"></p>
                 </section>
+                <div class="fb-bar-actions" role="group" aria-label="Selected measure" hidden>
+                  <strong></strong>
+                  <button type="button" data-fb-loop-action="1">Loop bar</button>
+                  <button type="button" data-fb-loop-action="2">2 bars</button>
+                  <button type="button" data-fb-selected-shapes>Shapes</button>
+                  <button type="button" data-bar-edit>Edit chords</button>
+                  <button type="button" data-bar-dismiss aria-label="Dismiss measure tools">×</button>
+                </div>
                 <div class="fb-sheet" data-fb-sheet data-contrast-guard-skip></div>
                 <details class="fb-instrument-help fb-disclosure"><summary>Instrument help · chords and melody fingering</summary>
                 <section class="fb-live-chords" data-fb-live-chords aria-label="Live chord changes and instrument shapes">
@@ -1026,7 +1111,7 @@
   <script src="../../../assets/js/lessons/fake-book-export.js?v=20261102a"></script>
   <script src="../../../assets/js/lessons/fake-book-lyrics.js"></script>
   <script src="../../../assets/js/lessons/beginner-piano-path.js"></script>
-  <script src="../../../assets/js/lessons/fake-book.js?v=20261215practice"></script>
+  <script src="../../../assets/js/lessons/fake-book.js?v=20261217handouts"></script>
   <script src="../../../assets/js/lessons/fake-book-pdf-model.js"></script>
   <script src="../../../assets/js/lessons/fake-book-pdf-template.js"></script>
   <script src="../../../assets/vendor/jszip.min.js"></script>
@@ -1042,7 +1127,7 @@
   <script src="../../../assets/js/lesson-content.js"></script>
   <script src="../../../assets/js/music-family.js"></script>
   <script src="../../../assets/js/lesson-layout.js"></script>
-  <script src="../../../assets/js/lessons/fake-book-layout.js?v=20261128tidy"></script>
+  <script src="../../../assets/js/lessons/fake-book-layout.js?v=20261217handouts"></script>
   <script src="../../../assets/js/photo-lightbox.js"></script>
   <script src="../../../assets/js/creation-app.js"></script>
 </body>

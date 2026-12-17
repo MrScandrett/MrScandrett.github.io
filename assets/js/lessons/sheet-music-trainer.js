@@ -156,14 +156,14 @@
       id: 'prek', icon: '🔔', name: 'PreK', grades: 'Ages 3–5', tag: 'Desk bells & solfege',
       clefs: ['treble'], fixedRange: [28, 32], lg: 1, accProb: 0, dbl: false,
       colors: true, solfege: true, lettersPrimary: false,
-      locked: { 'key-id': 'Sharps and flats arrive in 3rd grade.', 'key-build': 'Sharps and flats arrive in 3rd grade.' },
+      keyMode: 'count', keyMax: 1,
       ivMode: 'dir', scaleSet: ['ladder'], chordMode: 'count'
     },
     {
       id: 'k2', icon: '🌈', name: 'K–2', grades: 'Grades K–2', tag: 'Colored notes & letter names',
       clefs: ['treble'], fixedRange: [28, 38], lg: 1, accProb: 0, dbl: false,
       colors: true, solfege: true, lettersPrimary: true,
-      locked: { 'key-id': 'Sharps and flats arrive in 3rd grade.', 'key-build': 'Sharps and flats arrive in 3rd grade.' },
+      keyMode: 'count', keyMax: 2,
       ivMode: 'num', ivNums: [2, 3, 4, 5], ivHarmonic: false, scaleSet: ['major', 'minor'], scaleRoots: ['C', 'A'], chordMode: 'root'
     },
     {
@@ -452,6 +452,7 @@
   /* o: {clef, key, meter:[top,bottom], items[{n,color,cls,beats,dotted}],
      layout:'seq'|'stack', slots, phrase, expression, direction, ghost, crop} */
   function staffSVG(o) {
+    var width = o.width || W;
     var crop = o.crop || cropFor(state.level);
     var Y0 = 10 + crop[1] * HS, H = 20 + (crop[1] - crop[0]) * HS;
     function y(step) { return Y0 - step * HS; }
@@ -460,16 +461,16 @@
     var keyEnd = ks.length ? kx0 + ks.length * kStep : 70;
     var meterX = keyEnd + 8;
     if (o.meter) keyEnd += 44;
-    var startX = keyEnd + 38, endX = W - 28;
+    var startX = keyEnd + 38, endX = width - 28;
     var items = o.items || [];
     var slots = o.layout === 'stack' ? 1 : Math.max(o.slots || items.length || 1, 1);
     var span = (endX - startX) / slots;
     function colX(i) { return o.layout === 'stack' ? (startX + endX) / 2 : startX + span * (i + 0.5); }
-    var s = '<svg class="stb-staff" data-dense="' + (slots > 6) + '" viewBox="0 0 ' + W + ' ' + H + '" xmlns="http://www.w3.org/2000/svg" focusable="false" aria-hidden="false">';
+    var s = '<svg class="stb-staff" data-dense="' + (slots > 6) + '" viewBox="0 0 ' + width + ' ' + H + '" xmlns="http://www.w3.org/2000/svg" focusable="false" aria-hidden="false">';
     var i;
-    for (i = 0; i < 5; i++) s += '<line class="stb-line" x1="6" x2="' + (W - 6) + '" y1="' + y(i * 2) + '" y2="' + y(i * 2) + '"/>';
-    s += '<line class="stb-bar" x1="6" x2="6" y1="' + y(8) + '" y2="' + y(0) + '"/><line class="stb-bar" x1="' + (W - 6) + '" x2="' + (W - 6) + '" y1="' + y(8) + '" y2="' + y(0) + '"/>';
-    s += MN.clef(o.clef, 14, Y0, HS);
+    for (i = 0; i < 5; i++) s += '<line class="stb-line" x1="6" x2="' + (width - 6) + '" y1="' + y(i * 2) + '" y2="' + y(i * 2) + '"/>';
+    s += '<line class="stb-bar" x1="6" x2="6" y1="' + y(8) + '" y2="' + y(0) + '"/><line class="stb-bar" x1="' + (width - 6) + '" x2="' + (width - 6) + '" y1="' + y(8) + '" y2="' + y(0) + '"/>';
+    s += '<g data-part="clef">' + MN.clef(o.clef, 14, Y0, HS) + '</g>';
     var sym = o.key && o.key.t === 'sharp' ? ACC['1'] : ACC['-1'];
     ks.forEach(function (st, k) {
       s += MN.accidental(sym, kx0 + k * kStep - 5, y(st), HS * 2);
@@ -504,7 +505,8 @@
         var st = stepOf(it.n, o.clef), nx = cx + (it._disp ? 24 : 0), ny = y(st);
         var fill = it.color || '';
         var cls = 'stb-note ' + (it.cls || '');
-        s += '<g class="' + cls + '" style="color:' + (fill || 'var(--stb-note-ink)') + '">' +
+        s += '<g data-pitch-index="' + items.indexOf(it) + '" class="' + cls + '" style="color:' + (fill || 'var(--stb-note-ink)') + '">' +
+          (o.inspect ? '<circle cx="' + nx + '" cy="' + ny + '" r="14" fill="transparent"/>' : '') +
           (o.layout === 'stack' ? MN.glyph('whole', nx - 12, ny, HS * 2) : MN.note(nx, ny, HS * 2, it.beats || 1, !!it.dotted, st < 4, '', st % 2 === 0)) + '</g>';
         it._x = cx; it._y = ny;
       });
@@ -518,7 +520,7 @@
         var st = stepOf(it.n, o.clef), k = 0;
         while (accCols[k] !== undefined && Math.abs(accCols[k] - st) < 6) k++;
         accCols[k] = st;
-        s += MN.accidental(drawAcc, cx - 28 - k * 17, y(st), HS * 2);
+        s += '<g data-part="accidental">' + MN.accidental(drawAcc, cx - 28 - k * 17, y(st), HS * 2) + '</g>';
       });
     });
     if (o.phrase) s += '<path class="stb-engine-phrase" d="M ' + startX + ' ' + y(10) + ' Q ' + ((startX + endX) / 2) + ' ' + y(14) + ' ' + endX + ' ' + y(10) + '"/>';
@@ -575,7 +577,7 @@
   }
   function inRange(n, clef) { var r = levelRange(clef); return dia(n) >= r[0] && dia(n) <= r[1]; }
   function maxAbsAcc(notes) { return notes.reduce(function (m, n) { return Math.max(m, Math.abs(n.a)); }, 0); }
-  function colorOf(n) { return state.colors ? BELL[n.l] : ''; }
+  function colorOf(n) { return state.colors && !state.fadeColors ? BELL[n.l] : ''; }
   function itemsOf(notes) { return notes.map(function (n) { return { n: n, color: colorOf(n) }; }); }
   function fitsCrop(notes, clef) {
     var crop = cropFor(state.level);
@@ -1088,7 +1090,7 @@
   }
   function recommendedTopic() {
     var available = ['note', 'key', 'interval', 'scale', 'chord'].filter(function (topic) {
-      return !(lv().locked && lv().locked[topic + '-id']);
+      return topic !== 'key' || state.level >= 2;
     });
     available.sort(function (a, b) {
       var as = statFor(state.level, a + '-id'), bs = statFor(state.level, b + '-id');
@@ -1099,7 +1101,8 @@
     return available[0] || 'note';
   }
   function renderGuided() {
-    el.guidedStart.textContent = state.guided ? 'Restart five-question warm-up' : 'Start five-question warm-up';
+    el.guidedStart.textContent = state.guided ? 'Restart warm-up' : '5-question warm-up';
+    el.reviewMistakes.textContent = 'Review mistakes (' + state.mistakes.length + ')';
     el.reviewMistakes.hidden = !state.mistakes.length;
     el.sessionMeter.hidden = !state.guided;
     if (state.guided) {
@@ -1119,10 +1122,10 @@
     state.guidedStep++;
     if (state.guidedStep >= 5) {
       state.guided = false;
-      var summary = state.session.c + ' of ' + state.session.t + ' correct. ' + (state.mistakes.length ? 'Review the highlighted topic, then try another set.' : 'You are ready to continue or try the construction partner.');
+      var summary = state.session.c + ' of ' + state.session.t + ' correct. ' + (state.mistakes.length ? 'Review the missed topic, then try another set.' : 'You are ready to continue or try the construction partner.');
       renderGuided();
       say('Set complete: ' + summary, state.mistakes.length ? 'warn' : 'good');
-      el.next.hidden = true; el.retry.hidden = true; el.hearAnswer.hidden = false;
+      el.next.hidden = false; el.next.textContent = 'Free practice →'; el.retry.hidden = true; el.hearAnswer.hidden = false;
       return;
     }
     state.drill = state.guidedTopic + (state.guidedStep < 3 ? '-id' : '-build');
@@ -1180,7 +1183,7 @@
 
   function currentDisplay() {
     var ex = state.ex;
-    var items = ex.items.slice();
+    var items = ex.items.map(function (it) { return Object.assign({}, it, { color: colorOf(it.n) }); });
     if (ex.input === 'staff') {
       state.placed.forEach(function (n, i) {
         items.push({ n: n, color: colorOf(n), slot: ex.mode === 'append' ? (ex.startSlot || 0) + i : (ex.mode === 'replace' || ex.mode === 'stack1' ? (ex.layout === 'stack' ? 0 : (ex.startSlot || 0)) : undefined), cls: state.answered ? (state.lastOk ? 'is-good' : 'is-bad') : 'is-placed' });
@@ -1212,6 +1215,7 @@
     var ex = state.ex, d = currentDisplay();
     state.disp = d;
     el.stage.innerHTML = staffSVG(d) + staffGuideHTML(ex.clef);
+    el.stage.classList.toggle('can-explore', state.answered);
     var svg = el.stage.querySelector('svg');
     svg.querySelector('.stb-ghost').id = 'stbGhost';
     svg.setAttribute('role', ex.input === 'staff' ? 'application' : 'img');
@@ -1302,9 +1306,9 @@
         }).join('') + '</div>';
       }
       h += '<div class="stb-letters stb-letters-' + (state.level <= 1 ? 'bells' : 'plain') + '" role="group" aria-label="Choose the note name">' + letters.map(function (l) {
-        var col = (state.level <= 2 || state.colors) ? ' style="--bell:' + BELL[l] + '"' : '';
+        var col = (state.colors && !state.fadeColors) ? ' style="--bell:' + BELL[l] + '"' : '';
         var label = state.level === 0 ? SOL[l] : LET[l];
-        var sub = state.level > 0 && state.solfege ? SOL[l] : '';
+        var sub = state.level > 0 && state.solfege && !state.fadeNames ? SOL[l] : '';
         return '<button type="button" class="stb-answer stb-letter" data-letter="' + l + '"' + col + ' aria-label="' + esc(label + (sub ? ', ' + sub : '')) + '"><b>' + label + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</button>';
       }).join('') + '</div>';
     } else if (ex.input === 'choices') {
@@ -1329,7 +1333,18 @@
     el.score.innerHTML = scoreHTML();
   }
 
+  function updateAids() {
+    var run = statFor(state.level, state.drill).independent || 0;
+    var fade = $('stbFade').checked;
+    state.fadeNames = fade && run >= 3;
+    state.fadeColors = fade && run >= 5;
+    el.card.classList.toggle('stb-no-guide', state.fadeNames);
+    $('stbAidStatus').textContent = fade ? 'Independent streak: ' + run +
+      (state.fadeColors ? ' · Colors and guides hidden' : state.fadeNames ? ' · Name guides hidden' : '') : 'Manual aids';
+  }
   function newQuestion(reuse) {
+    state.retrying = !!reuse;
+    updateAids();
     var audioId = stopPlayback();
     state.answered = false; state.placed = []; state.acc = 0; state.sel = { q: null, n: null }; state.hint = false; state.lastOk = null;
     state.keySel = { t: 'sharp', n: 0 }; state.cursorStep = null;
@@ -1356,6 +1371,7 @@
     if (r.retry) { say(r.msg, 'warn'); return; }
     state.answered = true; state.lastOk = r.ok; state.retryEx = ex;
     var st = statFor(state.level, state.drill);
+    if (!state.retrying) st.independent = r.ok && !state.hint ? (st.independent || 0) + 1 : 0;
     st.t++; state.session.t++;
     if (r.ok) { st.c++; state.session.c++; state.session.streak++; st.best = Math.max(st.best, state.session.streak); } else {
       state.session.streak = 0;
@@ -1415,7 +1431,7 @@
   }
   function showSolution() {
     var ex = state.ex, sol = ex.solve();
-    var items = ex.items.slice();
+    var items = ex.items.map(function (it) { return Object.assign({}, it, { color: colorOf(it.n) }); });
     if (ex.input === 'staff') {
       var slotBase = ex.mode === 'append' ? (ex.startSlot || 0) : 0;
       sol.forEach(function (n, i) { items.push({ n: n, color: colorOf(n), cls: 'is-good', slot: ex.mode === 'append' ? slotBase + i : (ex.layout === 'stack' ? 0 : (ex.startSlot || 0)) }); });
@@ -1524,7 +1540,135 @@
   }
 
   /* ---------- Events ---------- */
+  function bindExplorer() {
+    var lab = $('stbLab'), paper = $('labPaper'), clef = $('labClef');
+    var step = 0, alt = 0, drag = null;
+    function pitch() { return fromDia(CLEFS[clef.value].bottom + step, alt); }
+    function sound() {
+      if (state.sound) { audioReady = true; audio(); playNotes([pitch()], 'seq'); }
+    }
+    function maps(m) {
+      var base = Math.max(24, Math.min(96, Math.floor(m / 12) * 12));
+      if (m < 24) base = 12;
+      var keys = '', whites = 0;
+      for (var i = 0; i <= 12; i++) {
+        var white = NAT.indexOf(i % 12) >= 0;
+        var x = whites * 40 - (white ? 0 : 12);
+        var key = '<rect x="' + x + '" y="1" width="' + (white ? 40 : 24) + '" height="' + (white ? 106 : 65) +
+          '" rx="3" stroke="#292834" fill="' + (base+i === m ? '#f3aa39' : white ? '#fffefa' : '#252636') + '"/>';
+        keys = white ? key + keys : keys + key;
+        if (white) whites++;
+      }
+      $('labPiano').innerHTML = m < 21 || m > 108 ? 'Outside the 88-key range.' :
+        '<svg viewBox="0 0 320 110" aria-hidden="true">' + keys + '</svg>C' + (base/12-1) + ' – C' + base/12 + ' · ' + nmOct(pitch());
+      var tuning = [64,59,55,50,45,40], positions = [], neck = '';
+      var start = Math.max(0, m - 64 - 8);
+      for (var f = 0; f <= 8; f++) {
+        var xPos = 36 + f*33;
+        neck += '<text x="' + xPos + '" y="12">' + (f+start) + '</text><path d="M'+(xPos+16)+' 17v90" stroke="#c3b9aa" stroke-width="'+(f+start===0?4:1)+'"/>';
+      }
+      tuning.forEach(function (open, j) {
+        var y = 25+j*15, fret = m-open;
+        neck += '<text x="8" y="'+(y+4)+'">'+'EBGDAE'[j]+'</text><path d="M20 '+y+'H316" stroke="#736959" stroke-width="'+(1+j*.25)+'"/>';
+        if (fret >= start && fret <= start+8 && fret <= 22) {
+          positions.push('string '+(j+1)+' '+(fret ? 'fret '+fret : 'open'));
+          neck += '<circle cx="'+(36+(fret-start)*33)+'" cy="'+y+'" r="7" fill="#007965"/>';
+        }
+      });
+      $('labGuitar').innerHTML = positions.length ? '<svg viewBox="0 0 320 110" text-anchor="middle" aria-hidden="true">'+neck+'</svg>'+positions.join(' · ') : 'Outside the 22-fret range.';
+    }
+    function explain(part) {
+      var n = pitch(), count = MN.ledgerSteps(step).length;
+      $('labExplain').textContent = ({
+        clef: {treble:'Treble clef curls around G4 on line 2.', bass:'Bass clef dots surround F3 on line 4.', alto:'Alto clef centers on middle C on line 3.'}[clef.value],
+        line: 'Count the five lines from the bottom. Each move from line to space advances one letter.',
+        ledger: 'Count outward from the staff. Each short line continues the pattern of lines and spaces.',
+        accidental: alt ? 'A ' + ACC_NAME[alt] + (alt>0?' raises ':' lowers ') + LET[n.l]+' by '+Math.abs(alt)+' half step'+(Math.abs(alt)>1?'s':'')+'. The staff position stays the same.' : 'A natural cancels a sharp or flat. The piano key returns to the white key.',
+        note: 'The notehead shows pitch by its height. The filled head and stem make a quarter note.'
+      })[part] || (count ? 'Follow the short lines outward from the staff.' : 'Compare the gold piano key with the green guitar positions. Both show sounding pitch.');
+    }
+    function render(part) {
+      var n = pitch(), count = MN.ledgerSteps(step).length;
+      paper.innerHTML = staffSVG({clef:clef.value, items:[{n:n}], crop:[-11,19], width:360, inspect:true});
+      paper.querySelectorAll('.stb-ledger').forEach(function (line,i) { line.style.animationDelay = i*180+'ms'; });
+      paper.setAttribute('aria-valuemin', '-9');
+      paper.setAttribute('aria-valuemax', '17');
+      paper.setAttribute('aria-valuenow', step);
+      paper.setAttribute('aria-valuetext', nmOct(n));
+      $('labReadout').textContent = nmOct(n)+' · '+placeDesc(step)+' · '+(440*Math.pow(2,(midi(n)-69)/12)).toFixed(1)+' Hz';
+      lab.querySelectorAll('[data-alt]').forEach(function (b) { b.setAttribute('aria-pressed', +b.dataset.alt === alt); });
+      $('labListen').disabled = !state.sound;
+      $('labListen').textContent = state.sound ? 'Hear note' : 'Sound off';
+      maps(midi(n));
+      explain(part || (count ? 'ledger' : ''));
+    }
+    function move(to) {
+      to = Math.max(-9,Math.min(17,to));
+      if (to !== step) { step = to; render(); sound(); }
+    }
+    function open(n) {
+      stopPlayback();
+      clef.value = state.ex.clef;
+      step = n ? stepOf(n,clef.value) : 4;
+      alt = n ? n.a : 0;
+      render();
+      lab.showModal();
+      paper.focus({preventScroll:true});
+    }
+    $('stbExplore').onclick = function () {
+      var item = state.answered && state.disp.items[0];
+      open(item && item.n);
+    };
+    el.stage.addEventListener('click', function (e) {
+      var node = e.target.closest('[data-pitch-index]');
+      if (node && state.answered) open(state.disp.items[+node.dataset.pitchIndex].n);
+    });
+    lab.onclose = function () { drag = null; stopPlayback(); };
+    clef.onchange = function () { render('clef'); sound(); };
+    lab.onclick = function (e) {
+      var b = e.target.closest('button');
+      if (!b) return;
+      if (b.hasAttribute('data-move')) move(step + +b.dataset.move);
+      if (b.hasAttribute('data-alt')) { alt = +b.dataset.alt; render('accidental'); sound(); }
+      if (b.id === 'labListen') sound();
+    };
+    paper.onkeydown = function (e) {
+      if (/^Arrow(Up|Down)$/.test(e.key)) { e.preventDefault(); move(step+(e.key==='ArrowUp'?1:-1)); }
+    };
+    function inspect(e) {
+      var symbol = e.target.closest('[data-part],.stb-ledger,.stb-line,.stb-note');
+      if (symbol) explain(symbol.dataset.part || (symbol.matches('.stb-line')?'line':symbol.matches('.stb-ledger')?'ledger':'note'));
+    }
+    paper.onpointerover = inspect;
+    paper.onpointerdown = function (e) {
+      inspect(e);
+      if (!e.target.closest('.stb-note')) return;
+      drag = {y:e.clientY, step:step, scale:paper.querySelector('svg').getScreenCTM().d*HS};
+      paper.setPointerCapture(e.pointerId);
+      sound();
+    };
+    paper.onpointermove = function (e) {
+      if (drag && paper.hasPointerCapture(e.pointerId)) move(drag.step + Math.round((drag.y-e.clientY)/drag.scale));
+    };
+    paper.onlostpointercapture = function () { drag = null; };
+  }
+
   function bind() {
+    bindExplorer();
+    $('sr-open').addEventListener('click', stopPlayback);
+    $('rhOpen').addEventListener('click', stopPlayback);
+    $('stbFade').onchange = function () {
+      updateAids();
+      drawStage();
+      if (!state.answered) renderAnswers();
+    };
+    var focusButton = $('stbFocus');
+    focusButton.addEventListener('click', function () {
+      var focused = $('trainer').classList.toggle('stb-focused');
+      focusButton.setAttribute('aria-pressed', String(focused));
+      focusButton.textContent = focused ? 'Exit focus' : 'Focus';
+      $('trainer').scrollIntoView({ block: 'start' });
+    });
     if (el.guidedStart) el.guidedStart.addEventListener('click', startGuided);
     if (el.reviewMistakes) el.reviewMistakes.addEventListener('click', function () {
       if (!state.mistakes.length) return;
@@ -1556,6 +1700,7 @@
       if (c) { state.clef = c.getAttribute('data-clef'); renderToolbar(); newQuestion(); }
       if (t) {
         var k = t.getAttribute('data-toggle'); state[k] = !state[k];
+        if (k !== 'sound' && state.fadeNames) { $('stbFade').checked = false; updateAids(); }
         renderToolbar();
         if (k === 'sound') { if (state.sound) { audioReady = true; audio(); } else stopPlayback(); return; }
         drawStage();
@@ -1629,6 +1774,7 @@
     });
     el.hintBtn.addEventListener('click', function () {
       var ex = state.ex; if (!ex || state.answered) return;
+      state.hint = true;
       el.hintText.hidden = false; el.hintText.textContent = ex.hint || '';
       if (ex.hintGhost && ex.input === 'staff' && state.level < 5) {
         var tgt = ex.expectNotes || [];
@@ -1649,6 +1795,7 @@
       el.resetProgress.removeAttribute('data-confirm'); el.resetProgress.textContent = 'Reset this level’s progress';
     });
     document.addEventListener('keydown', function (e) {
+      if ($('trainer').querySelector('dialog[open]')) return;
       if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
       var ex = state.ex; if (!ex) return;
       // Enter is the Next button: inside a guided set it moves the set on rather than leaving it.
@@ -1672,7 +1819,10 @@
       guidedStart: $('stbGuidedStart'), reviewMistakes: $('stbReviewMistakes'), sessionMeter: $('stbSessionMeter'), resetProgress: $('stbResetProgress')
     };
     if (!el.stbRoot) return;
-    LEVELS.forEach(function (level, i) { el.levels.add(new Option(level.name, String(i))); });
+    var presets = ['First bells', 'Letter names', 'Two clefs', 'Major & minor', 'Advanced', 'Extended theory'];
+    LEVELS.forEach(function (level, i) {
+      el.levels.add(new Option(presets[i], String(i)));
+    });
     bind();
     var saved = 0;
     try { saved = parseInt(localStorage.getItem('stb-level') || '0', 10) || 0; } catch (e) { saved = 0; }

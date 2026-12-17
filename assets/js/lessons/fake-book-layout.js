@@ -83,6 +83,24 @@
     if (!dock.hidden && openedBy === opener && openTab === tab) closeTools();
     else openTools(tab, opener);
   }
+  root.querySelectorAll('[data-desk]').forEach(function (button) {
+    button.addEventListener('click', function () {
+      var mode = button.dataset.desk;
+      var restore = root.querySelector('[data-rep-exit]');
+      if (mode !== 'learn' && !restore.hidden) restore.click();
+      root.dataset.workspace = mode;
+      root.querySelectorAll('[data-desk]').forEach(function (item) {
+        item.setAttribute('aria-pressed', String(item === button));
+      });
+      root.querySelector('.fb-library-wrap').open = false;
+      root.querySelector('[data-rep]').open = mode === 'learn';
+      root.querySelector('.fb-practice-controls').open = false;
+      root.querySelector('[data-phrase]').open = mode === 'practice';
+      root.querySelector('.fb-bar-actions').hidden = true;
+      if (mode === 'arrange') openTools('melody', button);
+      else if (!dock.hidden) { closeTools(); button.focus({ preventScroll: true }); }
+    });
+  });
   toolsButton.addEventListener('click', function () {
     if (!dock.hidden) closeTools();
     else openTools(lastTab, toolsButton);

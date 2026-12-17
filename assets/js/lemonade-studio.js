@@ -133,6 +133,38 @@
           { name: 'Pastry display', cost: 25, demand: 1.18 }
         ]
       }
+    },
+    pizzeria: {
+      label: '🍕 Neighborhood pizzeria',
+      config: {
+        title: "Matthew's Pizzeria",
+        item: { name: 'pizza', plural: 'pizzas', icon: '🍕' },
+        currency: '$',
+        days: 14,
+        goal: 800,
+        startCash: 45,
+        rent: 9,
+        cost: 2.50,
+        baseCustomers: 28,
+        topPrice: 15.00,
+        forecastAccuracy: 0.75,
+        eventChance: 0.40,
+        weather: [
+          { name: 'Steady neighborhood', icon: '🏠', weight: 4, demand: 1.0 },
+          { name: 'Lunch rush', icon: '🏃', weight: 3, demand: 1.25 },
+          { name: 'Rainy evening', icon: '🌧️', weight: 2, demand: 0.65 },
+          { name: 'Block party', icon: '🎉', weight: 1, demand: 1.65 }
+        ],
+        events: [
+          { text: 'Family night filled the tables!', weight: 2, demand: 1.45 },
+          { text: 'Ingredient shortage raised crate prices.', weight: 2, cost: 0.75 },
+          { text: 'Oven thermostat repair cost $15.', weight: 1, cash: -15 }
+        ],
+        upgrades: [
+          { name: 'Fast oven', cost: 35, demand: 1.18 },
+          { name: 'Ad board', cost: 45, demand: 1.20 }
+        ]
+      }
     }
   };
 
