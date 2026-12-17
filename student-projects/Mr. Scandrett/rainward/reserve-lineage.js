@@ -52,7 +52,7 @@ const NAMES=('Naserian Sianoi Nashipae Lemayan Saruni Nalangu Nkoitiko Senteu Le
   'Kimya Hodari Bahati Shani Tamu Sauti Mwezi Upepo Radi Theluji Mawingu Ngao Mkuki Kijana Mzee Bibi Mama Rehema').split(' ')
 
 // ---------- Helpers ----------
-const age=(s,a)=>(s.day-a.born)/360
+const age=(s,a)=>((a.alive?s.day:(a.died??s.day))-a.born)/360
 const alive=(s,herdId)=>s.lineage.animals.filter(a=>a.alive&&a.herd===herdId)
 const roman=n=>{let out='';for(const [v,r] of [[40,'XL'],[10,'X'],[9,'IX'],[5,'V'],[4,'IV'],[1,'I']])while(n>=v){out+=r;n-=v}return out}
 const herdOf=(s,id)=>s.herds.find(h=>h.id===id)
@@ -139,7 +139,6 @@ function hazard(L2,years,juvenile=.15){
 function context(s,h){
   const list=s.crises?.list||[]
   if(list.some(c=>c.type==='disease'&&c.stage!=='over'&&c.data.infected?.includes(h.id)))return 'disease'
-  if(list.some(c=>c.type==='poaching'&&c.stage==='active'&&near(c,h)<6)&&(h.k===3||h.k===4))return 'poached'
   if(list.some(c=>c.type==='drought'&&c.stage==='active'))return 'drought'
   return null
 }
@@ -161,11 +160,14 @@ function monthTick(s,random,m){
       // the mothers here, so the head count always equals the named animals.
       let live=alive(s,h.id)
       const lost=Math.max(0,(L.prev[h.id]??live.length)-h.count)
+      let poached=s.poachedKills?.[h.id]||0
+      if(s.poachedKills)delete s.poachedKills[h.id]
       const pool=live.map(a=>({a,w:age(s,a)<1?3:age(s,a)>.8*L2.life?4:1}))
       for(let n=0;n<lost&&pool.length;n++){
         const total=pool.reduce((t,p)=>t+p.w,0);let r=random()*total,j=0
         while(r>pool[j].w){r-=pool[j].w;j++}
-        die(s,pool[j].a,ctx||'unknown');pool.splice(j,1)
+        const cause=poached>0?(poached--,'poached'):(ctx||'unknown')
+        die(s,pool[j].a,cause);pool.splice(j,1)
       }
       live=alive(s,h.id)
       const room=clamp(1.5-live.length/L2.cap,0,1)*clamp(h.fed*1.3,0,1)
@@ -219,7 +221,10 @@ function monthTick(s,random,m){
 }
 function removeHerd(s,h,text){
   s.herds=s.herds.filter(x=>x!==h)
-  if(s.science)delete s.science.herds[h.id]
+  if(s.science){
+    delete s.science.herds[h.id]
+    s.science.collars=s.science.collars.filter(c=>c.herd!==h.id)
+  }
   log(s,text)
 }
 
@@ -241,6 +246,7 @@ function takeover(s,h,n,random,translocated){
   for(let j=0;j<n;j++){const m=born(s,h,{sex:'M',years:4.5+random()*1.5,immigrant:true},random);males.push(m)}
   news(s,h.id,(translocated?'The translocated males ':'Two nomadic males, ')+males.map(m=>m.name).join(' and ')+(translocated?', ':', ')+'took over '+herdName(s,h.id)+'.')
   h.count=alive(s,h.id).length
+  s.lineage.prev[h.id]=h.count
   const lead=chooseLeader(s,h);for(const a of alive(s,h.id))a.role=a===lead?'lead':''
 }
 function effective(s,k){
@@ -376,7 +382,7 @@ const plugin={
   deserialize(s,data){
     const num=(v,x=0)=>Number.isFinite(+v)?+v:x,str=(v,n=40)=>String(v??'').slice(0,n)
     const C=data.longClimate
-    if(C)s.longClimate={trend:clamp(num(C.trend,1),.6,1.2),dry:clamp(num(C.dry,1),.6,2.6),years:Math.max(0,Math.floor(num(C.years)))}
+    if(C)s.longClimate={trend:clamp(num(C.trend,1),.5,1.2),dry:clamp(num(C.dry,1),.6,2.6),years:Math.max(0,Math.floor(num(C.years)))}
     try{if(typeof data.soil==='string')s.soil=Core.unpackField(data.soil)}catch{}
     try{if(typeof data.woodTarget==='string')s.woodTarget=Core.unpackField(data.woodTarget)}catch{}
     try{
@@ -454,6 +460,7 @@ function translocate(s,k,random=Math.random){
   if(host){
     for(let j=0;j<T.n;j++)born(s,host,{sex:j%2?'M':'F',years:6+random()*6,immigrant:true},random)
     host.count=alive(s,host.id).length
+    s.lineage.prev[host.id]=host.count
     return {ok:true,message:'Two rhinos released to join '+herdName(s,host.id)+'.'}
   }
   const h=addHerd(s,k,{x:CAMP.x+1,y:CAMP.y+.8},T.n,random,true)
@@ -479,7 +486,7 @@ function describe(s,id){
   const stage=y<1?(a.k===7||a.k>=9?'cub':'calf'):y<L2.mature?'young':y>.75*L2.life?'elder':'adult'
   return {id:a.id,k:a.k,name:a.name,sex:a.sex==='F'?'female':'male',age:Math.floor(y),stage,alive:a.alive,
     leader:!!a.role,role:a.role?L2.role||'leader':'',herd:herdName(s,a.herd),mother:mother?.name||null,calves:a.calves,
-    seen:a.seen,died:a.died,cause:a.cause?causeText(a.cause):null,immigrant:!!a.immigrant,firstPhoto:a.firstPhoto}
+    seen:a.seen,died:a.died,cause:a.cause?causeText(a.cause):null,immigrant:!!a.immigrant,firstPhoto:a.firstPhoto,photos:a.photos||0}
 }
 function family(s,id){
   const L=s.lineage,a=L.animals.find(x=>x.id===id)

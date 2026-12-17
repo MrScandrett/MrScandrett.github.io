@@ -127,3 +127,11 @@ test('saves round-trip and reject tampering',()=>{
   assert.equal(safe.zones.length,1);assert.equal(safe.finance.cash,Core.START.cash)
   assert.throws(()=>Core.deserialize({version:9}))
 })
+
+test('zero trust survives save/load and camp cells are not tagged Farmland',()=>{
+  const s=Core.newReserve()
+  for(let i=0;i<Core.N;i++)if(Math.hypot(Core.cellCenter(i).x-Core.CAMP.x,Core.cellCenter(i).y-Core.CAMP.y)<3.2&&s.region.landuse[i]===0)assert.notEqual(s.region.eco[i],5)
+  s.trust=0
+  const back=Core.deserialize(JSON.parse(JSON.stringify(Core.serialize(s))))
+  assert.equal(back.trust,0)
+})

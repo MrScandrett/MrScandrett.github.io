@@ -37,7 +37,7 @@ const OBJECTIVES={
   rangers:{text:o=>'Employ at least '+o.n+' rangers.',progress(s){return Math.min(1,Ops.roleCount(s,'ranger')/this.n)}},
   patrolShare:{text:o=>'Patrol '+Math.round(o.n*100)+'% of the reserve.',progress(s){return Math.min(1,Ops.patrolShare(s)/this.n)}},
   solvent:{text:()=>'Stay solvent every month.',progress(s,c){return c.track.insolvent?0:1},standing:true},
-  hasRole:{text:o=>'Have a '+Ops.ROLES[o.role].name.toLowerCase()+' on staff.',progress(s){return Ops.roleCount(s,this.role)?1:0}},
+  hasRole:{text:o=>{const role=Ops.ROLES[o.role].name.toLowerCase();return 'Have '+(/^[aeiou]/.test(role)?'an ':'a ')+role+' on staff.'},progress(s){return Ops.roleCount(s,this.role)?1:0}},
   researchZone:{text:o=>'Designate '+o.n+' km² of research zone.',progress(s){return Math.min(1,zoneKm2(s,'research')/this.n)}},
   surveys:{text:o=>'Complete '+o.n+' ecologist field surveys.',progress(s,c){return Math.min(1,c.track.surveys/this.n)}},
   rhinoKept:{text:()=>'Lose no black rhinos.',progress(s,c){return Math.min(1,totalOf(s,4)/c.track.rhinos)},standing:true},
@@ -174,7 +174,15 @@ Core.extend(plugin)
 
 function vehiclesOnCorridor(s){
   const lines=s.ops.patrols.filter(p=>p.vehicle!=null&&p.activity>.2).map(p=>p.points).concat((s.tourism?.routes||[]).map(r=>r.points))
-  for(const pts of lines)for(const p of pts)if(s.zoneCov.corridor[Core.cellOf(p)]>.3)return true
+  for(const pts of lines){
+    for(let i=1;i<pts.length;i++){
+      const a=pts[i-1],b=pts[i],steps=Math.max(1,Math.ceil(Math.hypot(b.x-a.x,b.y-a.y)/.15))
+      for(let k=0;k<=steps;k++){
+        const p={x:a.x+(b.x-a.x)*k/steps,y:a.y+(b.y-a.y)*k/steps}
+        if(s.zoneCov.corridor[Core.cellOf(p)]>.3)return true
+      }
+    }
+  }
   return false
 }
 function progress(s,c){return c.objectives.map(o=>({text:describe(o),value:progressOf(s,c,o),standing:!!OBJECTIVES[o.kind]?.standing}))}

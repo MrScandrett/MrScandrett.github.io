@@ -96,11 +96,12 @@ const plugin={
   recurring(s,lines){
     lines['Salaries']=s.ops.staff.reduce((t,p)=>t+p.salary,0)
     lines['Vehicle maintenance']=s.ops.vehicles.length*Core.PRICES.vehicle
-    const posts=s.ops.outposts.length-1
+    const posts=s.ops.outposts.filter(o=>o.id&&!o.station).length
     if(posts)lines['Outpost upkeep']=posts*PRICES.outpostUpkeep
   },
   day(s,random){dayTick(s,random)},
   month(s,random){
+    s.ops.lastConflicts=0
     refreshCandidates(s,random)
     // One person a month may take a few days' leave.
     const free=s.ops.staff.filter(p=>p.status==='available')
@@ -128,7 +129,7 @@ const plugin={
     if(Array.isArray(o.candidates))s.ops.candidates=o.candidates.map(cleanPerson).filter(Boolean).slice(0,6)
     if(Array.isArray(o.vehicles))s.ops.vehicles=o.vehicles.map(v=>({id:num(v.id),name:String(v.name||'Vehicle').slice(0,40),condition:clamp(num(v.condition,80),0,100),
       status:['ready','out','repair'].includes(v.status)?v.status:'ready',repair:num(v.repair),base:num(v.base),km:num(v.km)}))
-    if(Array.isArray(o.outposts)&&o.outposts.length)s.ops.outposts=o.outposts.map(p=>({id:num(p.id),name:String(p.name||'Outpost').slice(0,40),x:clamp(num(p.x,CAMP.x),0,WORLD.w),y:clamp(num(p.y,CAMP.y),0,WORLD.h)}))
+    if(Array.isArray(o.outposts)&&o.outposts.length)s.ops.outposts=o.outposts.map(p=>({id:num(p.id),name:String(p.name||'Outpost').slice(0,40),x:clamp(num(p.x,CAMP.x),0,WORLD.w),y:clamp(num(p.y,CAMP.y),0,WORLD.h),...(p.station?{station:true}:{})}))
     if(Array.isArray(o.patrols))s.ops.patrols=o.patrols.map(p=>({id:num(p.id),points:cleanLine(p.points),staff:p.staff==null?null:num(p.staff),vehicle:p.vehicle==null?null:num(p.vehicle),
       shift:p.shift==='night'?'night':'day',activity:clamp(num(p.activity),0,1)})).filter(p=>p.points.length>1)
     if(Array.isArray(o.incidents))s.ops.incidents=o.incidents.filter(i=>INCIDENTS[i?.type]).map(i=>({id:num(i.id),type:i.type,x:num(i.x),y:num(i.y),day:num(i.day),deadline:num(i.deadline),
@@ -144,6 +145,7 @@ function sync(s){
   s.finance.rangers=s.ops.staff.filter(p=>p.role==='ranger'&&p.status!=='leave').length
   s.finance.vehicles=s.ops.vehicles.length
 }
+const coverageHooks=[]
 function updateCoverage(s){
   const cov=s.patrolCov||(s.patrolCov=new Float32Array(N))
   cov.fill(0)
@@ -153,6 +155,7 @@ function updateCoverage(s){
     if(w<.02)continue
     for(let i=0;i<N;i++)if(p.cov[i])cov[i]=Math.min(1,cov[i]+p.cov[i]*w)
   }
+  for(const fn of coverageHooks)fn(s)
 }
 // Share of the reserve that patrols reach (0–1).
 function patrolShare(s){
@@ -190,16 +193,18 @@ function dayTick(s,random){
     }
   }
   // Patrols.
+  const usedCars=new Set()
   for(const pat of o.patrols){
     const r=person(s,pat.staff)
     let ran=0
-    if(r&&!r.task&&r.stamina>=30&&(r.status==='available'||r.status==='night')){
-      const v=vehicle(s,pat.vehicle),driving=v&&v.status==='ready'
+    if(r&&!r.task&&!busy.has(r.id)&&r.stamina>=30&&(r.status==='available'||r.status==='night')){
+      const v=vehicle(s,pat.vehicle),driving=v&&v.status==='ready'&&!usedCars.has(v.id)
       ran=driving?1:Math.min(1,8/Math.max(1,pat.km))
       r.stamina=Math.max(0,r.stamina-(pat.shift==='night'?9:5)-(driving?0:4))
       r.status=pat.shift==='night'?'night':'available'
       busy.add(r.id)
       if(driving){
+        usedCars.add(v.id)
         fuel+=pat.km*2*PRICES.fuelPerKm
         wear(s,v,pat.km*2,random)
       }
@@ -265,6 +270,7 @@ function generate(s,random,risk){
     spot=Core.cellCenter(cells[Math.floor(random()*cells.length)])
   }else{
     const pool=s.herds.filter(h=>Core.SPECIES[h.k].diet!=='predator'&&(type!=='poaching'||h.k===3||h.k===4||h.k===6))
+    if(!pool.length)return
     herd=pool[Math.floor(random()*pool.length)]
     spot={x:clamp(herd.x+(random()-.5)*.8,.2,WORLD.w-.2),y:clamp(herd.y+(random()-.5)*.8,.2,WORLD.h-.2)}
     // Patrols and recent arrests deter snaring and poaching.
@@ -371,9 +377,9 @@ function fail(s,inc,random,p){
   inc.status='failed';s.ops.failed[inc.type]++
   const h=herdOf(s,inc),sp=h?Core.SPECIES[h.k]:null
   let text
-  if(inc.type==='snare'&&h){const loss=Math.max(1,Math.round(h.count*.01));h.count=Math.max(1,h.count-loss);text='A snare line killed '+loss+' '+sp.name.toLowerCase()+'.'}
-  else if(inc.type==='poaching'&&h){const loss=h.k===4?1:2;h.count=Math.max(1,h.count-loss);text='Poachers killed '+loss+' '+sp.name.toLowerCase()+'.';s.trust=clamp(s.trust-2,0,100)}
-  else if(inc.type==='injury'&&h){h.count=Math.max(1,h.count-1);text='An injured '+sp.name.toLowerCase()+' died before a vet could reach it.'}
+  if(inc.type==='snare'){if(h){const loss=Math.max(1,Math.round(h.count*.01));h.count=Math.max(1,h.count-loss);text='A snare line killed '+loss+' '+sp.name.toLowerCase()+'.'}else text='A snare line went uncleared.'}
+  else if(inc.type==='poaching'){if(h){const loss=h.k===4?1:2;h.count=Math.max(1,h.count-loss);(s.poachedKills??={})[h.id]=(s.poachedKills[h.id]||0)+loss;text='Poachers killed '+loss+' '+sp.name.toLowerCase()+'.';s.trust=clamp(s.trust-2,0,100)}else{text='Poachers escaped before rangers reached the camp.';s.trust=clamp(s.trust-2,0,100)}}
+  else if(inc.type==='injury'){if(h){h.count=Math.max(1,h.count-1);text='An injured '+sp.name.toLowerCase()+' died before a vet could reach it.'}else text='An injured animal could not be reached in time.'}
   else if(inc.type==='conflict'){
     const bill=fee(s,1200);s.finance.cash-=bill;Core.book(s,'expense','Compensation',bill)
     s.trust=clamp(s.trust-6,0,100);text='Farmers at '+inc.village+' were not heard. $'+bill.toLocaleString('en-US')+' compensation, and trust fell.'
@@ -412,11 +418,11 @@ function service(s,id){
   v.status='repair';v.repair=3;v.condition=Math.max(v.condition,60)
   return {ok:true,message:v.name+' is in for a service: about '+(s.ops.staff.some(p=>p.role==='mechanic')?2:3)+' days.'}
 }
-function buildOutpost(s,p,{free=false,name}={}){
+function buildOutpost(s,p,{free=false,name,station=false}={}){
   if(!(s.reserveCov[Core.cellOf(p)]>0))return {ok:false,message:'Outposts go inside the reserve.'}
   if(s.ops.outposts.some(o=>dist(o,p)<2))return {ok:false,message:'Too close to camp or another outpost.'}
   if(!free&&!Core.spend(s,fee(s,PRICES.outpost),'Outposts'))return {ok:false,message:'An outpost costs $'+fee(s,PRICES.outpost).toLocaleString('en-US')+'.'}
-  const o={id:s.ops.nextId++,name:name||'Outpost '+s.ops.outposts.length,x:+p.x.toFixed(3),y:+p.y.toFixed(3)}
+  const o={id:s.ops.nextId++,name:name||'Outpost '+s.ops.outposts.length,x:+p.x.toFixed(3),y:+p.y.toFixed(3),...(station?{station:true}:{})}
   s.ops.outposts.push(o)
   return {ok:true,message:o.name+' built. Station staff and vehicles there to answer calls faster.'}
 }
@@ -459,7 +465,7 @@ function position(s,p){
 }
 const roleCount=(s,role)=>s.ops.staff.filter(p=>p.role===role).length
 
-const api={modifiers,modify,ROLES,INCIDENTS,PRICES,SPEED,lineDist,lineLength,lineCoverage,pointAlong,cleanLine,
+const api={modifiers,modify,coverageHooks,ROLES,INCIDENTS,PRICES,SPEED,lineDist,lineLength,lineCoverage,pointAlong,cleanLine,
   plan,dispatch,assignTask,onTask,hire,fire,buyVehicle,service,buildOutpost,setBase,addPatrol,updatePatrol,removePatrol,
   patrolShare,position,roleCount,person,vehicle,outpost,spawn}
 Core.Ops=api

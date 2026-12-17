@@ -86,13 +86,17 @@ function routeKm(s){
 }
 // What a visitor on the routes would see today.
 function sample(s){
-  const T=s.tourism,routes=T.routes.length?T.routes.map(r=>r.points):s.zones.filter(z=>z.type==='tourism').map(z=>z.poly)
-  if(!routes.length)return {sight:0,rare:0,variety:0}
+  const T=s.tourism,zones=s.zones.filter(z=>z.type==='tourism')
+  if(!T.routes.length&&!zones.length)return {sight:0,rare:0,variety:0}
   let sight=0,rare=0
   const seen=new Set()
   for(const h of s.herds){
     let d=Infinity
-    for(const pts of routes)d=Math.min(d,Ops.lineDist(h,pts))
+    if(T.routes.length)for(const r of T.routes)d=Math.min(d,Ops.lineDist(h,r.points))
+    else for(const z of zones){
+      if(Core.inPolygon(h,z.poly)){d=0;break}
+      if(z.poly.length)d=Math.min(d,Ops.lineDist(h,[...z.poly,z.poly[0]]))
+    }
     if(d>1.5)continue
     const w=1-d/1.5
     sight+=w*Math.sqrt(h.count)
@@ -120,7 +124,8 @@ function dayTick(s,random){
       s.degr[i]=Math.min(1,s.degr[i]+r.cov[i]*daily*.0000012/Math.max(.5,km))
     }
   }
-  T.waste=Math.max(0,T.waste+daily*.02-(T.facilities.some(f=>f.type!=='hide')?daily*.018:daily*.008))
+  const hasBeds=T.facilities.some(f=>f.type!=='hide')
+  T.waste=Math.max(0,T.waste+daily*.02-(hasBeds?daily*.018+.5:daily*.008+.15))
 }
 function monthTick(s,m,random){
   const T=s.tourism,a=T.acc,days=Math.max(1,a.days)
@@ -189,6 +194,7 @@ function monthTick(s,m,random){
   for(const [k,v] of Object.entries(lines)){Core.earn(s,v,k);revenue+=v}
   const operations=Math.round(visitors*9*Core.DIFFICULTY[s.difficulty].cost+T.waste*4)
   if(operations){s.finance.cash-=operations;Core.book(s,'expense','Visitor operations & waste',operations)}
+  T.waste=Math.max(0,T.waste*(T.facilities.some(f=>f.type!=='hide')?.15:.35))
   // Crowding without guides is what the crisis system watches for accidents.
   const crowd=visitors/30/(km*8)
   // Reviews.
@@ -253,7 +259,14 @@ function build(s,type,p,{free=false}={}){
   s.tourism.facilities.push({id:s.tourism.nextId++,type,x:+p.x.toFixed(3),y:+p.y.toFixed(3)})
   return {ok:true,message:f.name+' built. Upkeep '+money(f.upkeep)+' a month.'}
 }
-function demolish(s,id){s.tourism.facilities=s.tourism.facilities.filter(f=>f.id!==id)}
+function demolish(s,id){
+  const f=s.tourism.facilities.find(x=>x.id===id)
+  s.tourism.facilities=s.tourism.facilities.filter(x=>x.id!==id)
+  if(f?.type==='lodge'&&s.build?.structures){
+    s.build.structures=s.build.structures.filter(st=>!(st.type==='lodge'&&Math.hypot(st.x-f.x,st.y-f.y)<.05))
+    Core.recompute(s)
+  }
+}
 function set(s,key,value){
   const limits={fee:[0,150],capacity:[0,1000],guidedPrice:[0,200],photoPrice:[0,500],buses:[0,10]}
   if(!limits[key])return

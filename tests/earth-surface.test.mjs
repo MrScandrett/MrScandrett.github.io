@@ -1,0 +1,50 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {BIOMES,N,createWorld,idx} from '../assets/js/lessons/gaia-engine.mjs';
+import {surfacePixels,createSurface} from '../assets/js/lessons/earth-surface.mjs';
+
+test('shared north-first texture maps regional events, ice and pollution to the right pixels',()=>{
+  const g=createWorld();
+  const data = new Uint8ClampedArray(N*4);
+  const start=g.veg.slice();
+  const sample=i=>Array.from(data.slice(4*i,4*i+4));
+  const west=idx(0,2),east=idx(119,57);
+  g.fire[west]=1;
+  g.flooded[east]=1;
+  surfacePixels(g,start,'hazards',data);
+  assert.deepEqual(sample(west),[255,83,10,255]);
+  assert.deepEqual(sample(east),[36,150,238,247]);
+  g.biome[west]=BIOMES.SEA_ICE;
+  g.biome[east]=BIOMES.POLAR_ICE;
+  surfacePixels(g,start,'ice',data);
+  assert.deepEqual(sample(west),[180,226,241,242]);
+  assert.deepEqual(sample(east),[242,247,250,242]);
+  g.pollution[west]=1;
+  surfacePixels(g,start,'pollution',data);
+  assert.deepEqual(sample(west),[255,65,49,232]);
+  surfacePixels(g,start,'night',data);
+  assert(!data.some(Boolean));
+});
+
+test('annual snapshots reuse the surface until a change, sandbox edits invalidate it and replay resets it',()=>{
+  const g=createWorld();
+  const i=g.isLand.indexOf(1);
+  let image;
+  const ctx={createImageData:()=>({data:new Uint8ClampedArray(N*4)}),putImageData:v=>{image=v.data;}};
+  const surface=createSurface({getContext:()=>ctx});
+  g.veg[i]=0.5;
+  surface.update(g,'change',true);
+  surface.update(g,'change');
+  assert.equal(surface.version,1);
+  g.veg[i]=0.75;
+  surface.update(g,'change',false,true);
+  assert.equal(surface.change(i),25);
+  assert(image[4*i+1]>image[4*i]);
+  g.veg[i]=0.25;
+  surface.update(g,'change',false,true);
+  assert.equal(surface.change(i),-25);
+  assert(image[4*i]>image[4*i+1]);
+  surface.update(g,'change',true);
+  assert.equal(surface.change(i),0);
+  assert(!image.some(Boolean));
+});

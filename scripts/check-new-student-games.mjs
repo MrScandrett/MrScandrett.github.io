@@ -175,20 +175,14 @@ const checks = {
     ensure(await page.locator("#pet-character").textContent() !== "🥚", "pet did not hatch");
   },
   "gaia-earth": async (page) => {
-    await page.getByRole("button", { name: "Launch Planet" }).click();
-    const beforeYear = await page.locator("#hdrYear").textContent();
-    await page.getByRole("button", { name: "5×" }).click();
-    await page.waitForTimeout(900);
-    ensure(beforeYear !== await page.locator("#hdrYear").textContent(), "Gaia Earth simulation year did not advance");
-    const box = await page.locator("#worldCanvas").boundingBox();
-    await page.mouse.click(box.x + box.width * 0.52, box.y + box.height * 0.42);
-    await page.getByRole("tab", { name: "Edit" }).click();
-    await page.waitForTimeout(200);
-    const editHash = await canvasHash(page);
-    await page.getByRole("tab", { name: "Globe" }).click();
-    await page.waitForTimeout(250);
-    const globeHash = await canvasHash(page);
-    ensure(editHash !== globeHash, "Gaia Earth Edit and Globe views did not render distinct canvases");
+    await page.locator("#one-year").click();
+    ensure(await page.locator("#sim-date").textContent() === "1851", "Industrial Dawn did not advance");
+    await page.getByRole("button", {name:"2D Earth"}).click();
+    ensure(await page.locator("#atlas-map").isVisible(), "Map unavailable");
+  },
+  "mother-earth": async (page) => {
+    await page.locator("#world-open").click();
+    ensure(await page.locator(".world-list a").count() === 10, "Missing worlds");
   },
 };
 

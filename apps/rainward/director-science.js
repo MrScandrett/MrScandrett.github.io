@@ -12,7 +12,7 @@ const S=()=>K.S
 const pct=v=>Math.round(v*100)+'%'
 const ago=(s,day)=>day<0?'never':s.day-day<1?'today':Math.round(s.day-day)+' days ago'
 function done(result){if(result?.message)say(result.message);if(result?.ok)K.save('Autosaved');K.changed()}
-const goTo=(p,scale=160)=>{K.cam.x=p.x;K.cam.y=p.y;K.cam.scale=Math.max(K.cam.scale,scale);K.redraw()}
+const goTo=(p,scale=160)=>{K.cam.x=p.x;K.cam.y=p.y;K.cam.scale=Math.max(K.cam.scale,scale);if(!K.visible)K.setVisible(true);K.redraw()}
 const cost=n=>money(n*Core.DIFFICULTY[S().difficulty].cost)
 
 // A small bar chart: one bar per value, nulls left as gaps.
@@ -46,9 +46,11 @@ function researchPane(){
   }
   out.push(table)
   out.push(el('small',{textContent:'SURVEYS'}))
+  const hasLab=Core.Build?.working(s,'lab').length>0
   for(const [id,v] of Object.entries(Sc.SURVEYS)){
     const last=id==='census'?X.lastCensus:id==='vegetation'?X.lastVeg:-1
-    const card=el('div',{className:'hq-card'},el('div',{className:'hq-row'},el('b',{textContent:v.name}),el('span',{textContent:cost(v.cost)+(v.roles?' · '+v.roles.map(r=>Core.Ops.ROLES[r].name.toLowerCase()).join(' or '):'')})),
+    const price=v.cost*(id==='genetics'&&hasLab?.5:1)
+    const card=el('div',{className:'hq-card'},el('div',{className:'hq-row'},el('b',{textContent:v.name}),el('span',{textContent:cost(price)+(v.roles?' · '+v.roles.map(r=>Core.Ops.ROLES[r].name.toLowerCase()).join(' or '):'')})),
       el('p',{className:'hq-note',textContent:v.does+(last>=0?' Last done '+dayLabel(last)+'.':'')}))
     if(id==='genetics'){
       const sel=el('select',{ariaLabel:'Species to sample'})
@@ -59,7 +61,7 @@ function researchPane(){
     out.push(card)
   }
   out.push(el('label',{className:'hq-check'},el('input',{type:'checkbox',checked:X.waterTesting,onchange:e=>done(Sc.setWaterTesting(s,e.target.checked))}),
-    ' Monthly water testing ('+cost(Sc.WATER_TESTING.monthly)+'/mo, less with a lab). '+Sc.WATER_TESTING.does))
+    ' Monthly water testing ('+cost(hasLab?100:Sc.WATER_TESTING.monthly)+'/mo'+(hasLab?' with lab':', less with a lab')+'). '+Sc.WATER_TESTING.does))
   out.push(el('small',{textContent:'MONITORING NETWORK'}),el('p',{className:'hq-note',textContent:'Place camera traps and rain gauges with the Monitor tool; tap a herd you can see to collar it.'}))
   for(const d of X.devices){
     const D2=Sc.DEVICES[d.type]
@@ -184,5 +186,5 @@ K.addPicker((w,scale)=>{
     return true
   }
   return false
-})
+},'monitoring')
 })()

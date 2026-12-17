@@ -11,7 +11,8 @@ import {
 
 function queryId() {
   const params = new URLSearchParams(window.location.search);
-  return params.get("id") || "";
+  const id = params.get("id") || "";
+  return id === "app-gaia-earth" ? "app-mother-earth" : id;
 }
 
 function formatDate(dateStr) {

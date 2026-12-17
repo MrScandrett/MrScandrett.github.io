@@ -1,3 +1,8 @@
+import { mountEarthConsole } from './earth-console.mjs';
+import {setupAudio} from './earth-observatory.mjs';
+import {scenarioPicker,startSandbox,startTimeline,isTimeline} from './earth-scenarios.mjs';
+import { createStation } from './earth-station.mjs';
+import { startCampaign } from './mother-earth.mjs';
 import { THREE, OrbitControls } from '../../vendor/three-bundle.min.js';
 import { createScene } from '../sim-kit-three.mjs';
 import {
@@ -14,6 +19,28 @@ import { initMoleculeLab } from './climate-molecule-lab.mjs';
 
 (function () {
   'use strict';
+
+  const campaign = document.body.classList.contains('campaign');
+  let syncCampaignGlobe, startingWorld;
+  let station, syncProbe;
+  if (campaign) {
+    station = createStation((lat, lon) => syncProbe?.(lat, lon));
+    setupAudio(document.getElementById('obs-audio'));
+    const scenario = scenarioPicker();
+    const updateWorld = (world, turn, actions, step = 0) => {
+      if (!syncCampaignGlobe) startingWorld = world;
+      station.record(world, turn, actions, step);
+      syncCampaignGlobe?.(world, actions !== null, step % 4);
+    };
+    const pause = isTimeline(scenario) ? startTimeline(scenario,updateWorld,station.regions)
+      : scenario === 'campaign' ? startCampaign(updateWorld, station.inspectRegion, station.regions) : startSandbox(scenario,updateWorld);
+    station.bindFieldwork(pause);
+    mountEarthConsole();
+    document.getElementById('world-open').onclick = () => {
+      pause();
+      document.getElementById('world-picker').showModal();
+    };
+  }
 
   const { fbm } = SimKit.noise;
   function lerp(a, b, t) { return a + (b - a) * t; }
@@ -82,6 +109,8 @@ import { initMoleculeLab } from './climate-molecule-lab.mjs';
   }
 
   const cloudCanvasCache = new Map();
+  // Noise is invariant across seasons. Only the latitude bands need recomputing.
+  let noiseField;
   function buildCloudTexture(month = 9) {
     if (cloudCanvasCache.has(month)) return cloudCanvasCache.get(month);
     const W = 512, H = 256;
@@ -90,6 +119,8 @@ import { initMoleculeLab } from './climate-molecule-lab.mjs';
     const ctx = cnv.getContext('2d');
     const img = ctx.createImageData(W, H);
     const d = img.data;
+    const buildNoise = !noiseField;
+    if (buildNoise) noiseField = new Float32Array(W*H);
     for (let py = 0; py < H; py++) {
       const ny = py / H;
       const lat = (0.5 - ny) * 180;
@@ -102,13 +133,15 @@ import { initMoleculeLab } from './climate-molecule-lab.mjs';
       const latBias = (itcz + stormTrack + polarFront) * (1 - dryBelt) + 0.04;
       const zonalShear = Math.sin(lat * Math.PI / 60) * 0.08;
       for (let px = 0; px < W; px++) {
-        const nx = px / W;
-        const theta = (nx + zonalShear) * Math.PI * 2;
-        const cx = Math.cos(theta);
-        const sx = Math.sin(theta);
-        const v = fbm(cx * 2.3 + 120, sx * 2.3 + ny * 3.6 + 240, 5);
-        const detail = fbm(cx * 5.2 + 310, sx * 5.2 - ny * 7.5 + 410, 3) * 0.15;
-        const alpha = clamp((v + detail - 0.50 + latBias * 0.22) / 0.22 * (0.68 + latBias * 0.65), 0, 1);
+        const pixel = py*W+px;
+        if (buildNoise) {
+          const theta = (px/W + zonalShear) * Math.PI * 2;
+          const cx = Math.cos(theta), sx = Math.sin(theta);
+          const warp = fbm(cx*3+55,sx*3+ny*6+47,3);
+          noiseField[pixel] = fbm(cx*5+120+warp,sx*5+ny*12+240,5)
+            + fbm(cx*13+310,sx*13-ny*19+410,3)*0.15;
+        }
+        const alpha = clamp((noiseField[pixel]-0.50+latBias*0.22)/0.22*(0.68+latBias*0.65),0,1);
         const lum = Math.round(alpha * 255);
         const idx = (py * W + px) * 4;
         d[idx] = lum; d[idx + 1] = lum; d[idx + 2] = lum; d[idx + 3] = 255;
@@ -126,9 +159,9 @@ import { initMoleculeLab } from './climate-molecule-lab.mjs';
   const globe = document.getElementById('globe-outer');
 
   const { renderer, scene, camera, syncSize } = createScene(canvas, {
-    THREE, fov: 42, near: 0.1, far: 1000, maxDpr: 2, antialias: true, alpha: true
+    THREE, fov: 42, near: 0.1, far: 1000, maxDpr: campaign ? 1.5 : 2, antialias: true, alpha: true
   });
-  const camDist = 5.2;
+  const camDist = campaign ? 7.25 : 5.2;
   camera.position.set(0, 1.05, camDist);
   camera.lookAt(0, 0, 0);
 
@@ -150,7 +183,7 @@ import { initMoleculeLab } from './climate-molecule-lab.mjs';
         verts.push(r * Math.sin(phi) * Math.cos(theta), r * Math.cos(phi), r * Math.sin(phi) * Math.sin(theta));
       }
       geo.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
-      scene.add(new THREE.Points(geo, new THREE.PointsMaterial({ color, size, transparent: true, opacity })));
+      scene.add(new THREE.Points(geo, new THREE.PointsMaterial({ color, size, transparent: true, opacity: campaign ? opacity*0.19 : opacity })));
     });
   })();
 
@@ -166,7 +199,17 @@ import { initMoleculeLab } from './climate-molecule-lab.mjs';
   // Earth — GPU ShaderMaterial with relief shading, landMask, ocean sun-glint, Rayleigh-Bénard convection,
   // polar/land amplified GISTEMP anomaly heat map, Energy Absorption view, and aerosol veil
   const earthGeo = new THREE.SphereGeometry(2, 64, 32);
+  let surfaceVersion = -1;
+  const regionalMap = campaign ? new THREE.CanvasTexture(station.surface.canvas) : null;
+  if (regionalMap) {
+    regionalMap.wrapS = THREE.RepeatWrapping;
+    regionalMap.premultiplyAlpha = true;
+    regionalMap.generateMipmaps = false;
+    regionalMap.minFilter = THREE.LinearFilter;
+  }
   earthUniforms = {
+    regionalMap: { value: regionalMap },
+    surfaceMode: { value: 0 },
     dayMap:       { value: makeFallbackDayTex() },
     nightMap:     { value: makeFallbackNightTex() },
     landMask:     { value: makeLandMaskTex() },
@@ -183,10 +226,12 @@ import { initMoleculeLab } from './climate-molecule-lab.mjs';
     aerosolLevel: { value: 0.0 },
     heatMap:      { value: 0.0 },
     energyMode:   { value: 0.0 },
+    cityLights:   { value: startingWorld?.sandbox ? 0 : 1 },
     uniformLit:   { value: 0.0 },
   };
   const earthMat = new THREE.ShaderMaterial({
     uniforms: earthUniforms,
+    defines: campaign ? { OBSERVATORY: 1 } : {},
     vertexShader: `
       varying vec2 vUv;
       varying vec3 vWorldNormal;
@@ -200,8 +245,13 @@ import { initMoleculeLab } from './climate-molecule-lab.mjs';
       }
     `,
     fragmentShader: `
-      precision mediump float;
+      precision highp float;
+      #ifdef OBSERVATORY
+      uniform sampler2D regionalMap;
+      uniform float surfaceMode;
+      #endif
       uniform sampler2D dayMap;
+      uniform float cityLights;
       uniform sampler2D nightMap;
       uniform sampler2D landMask;
       uniform sampler2D rbMap;
@@ -257,7 +307,7 @@ import { initMoleculeLab } from './climate-molecule-lab.mjs';
         vec3  norm   = normalize(vWorldNormal);
         vec3  viewDir= normalize(cameraPosition - vWorldPos);
         float sunDot = dot(norm, sunDir);
-        float dayMix = mix(smoothstep(-0.16, 0.22, sunDot), 1.0, uniformLit);
+        float dayMix = mix(smoothstep(-0.10, 0.12, sunDot), 1.0, uniformLit);
 
         vec4  dayTex   = texture2D(dayMap,   vUv);
         vec4  nightTex = texture2D(nightMap, vUv);
@@ -265,6 +315,7 @@ import { initMoleculeLab } from './climate-molecule-lab.mjs';
 
         // Subtle terrain relief gradient on continents
         float reliefShift = 0.0;
+        #ifndef OBSERVATORY
         if (land > 0.5) {
           float lR = dot(texture2D(dayMap, vUv + vec2(0.0018, 0.0)).rgb, vec3(0.3, 0.6, 0.1));
           float lL = dot(texture2D(dayMap, vUv - vec2(0.0018, 0.0)).rgb, vec3(0.3, 0.6, 0.1));
@@ -289,48 +340,64 @@ import { initMoleculeLab } from './climate-molecule-lab.mjs';
           dayRgb.b = clamp(dayRgb.b - warmSea * 0.03 + convShift * 0.9, 0.0, 1.0);
         }
 
+        #else
+        // Preserve the reflectance and terrain detail in Blue Marble.
+        vec3 dayRgb = dayTex.rgb;
+        float rbSample = 0.5;
+        float rbActive = 0.0;
+        #endif
+
         // Deforestation & heat-drought dieback — strictly on LAND
         float latNorm    = vUv.y * 2.0 - 1.0; // -1 south pole .. +1 north pole
         float pole       = abs(latNorm);
-        float vegBelt    = smoothstep(0.72, 0.15, pole);
+        float vegBelt    = 1.0 - smoothstep(0.15, 0.72, pole);
         float heatStress = clamp(max(0.0, tempAnomaly - 0.8) / 4.5, 0.0, 1.0);
         float greenness  = clamp((dayRgb.g - dayRgb.r * 0.65) * 3.0, 0.25, 1.0);
         float dfShift    = land * vegBelt * greenness * clamp(deforest * 0.85 + heatStress * 0.40, 0.0, 1.0) * 0.42;
+        #ifdef OBSERVATORY
+        dfShift = 0.0;
+        vec4 regional = texture2D(regionalMap,vUv);
+        if (surfaceMode < 0.5) dayRgb = dayRgb*(1.0-regional.a) + regional.rgb;
+        #endif
         dayRgb.r = min(1.0, dayRgb.r + dfShift * 0.58);
         dayRgb.g = max(0.0, dayRgb.g - dfShift * 0.30);
         dayRgb.b = max(0.0, dayRgb.b - dfShift * 0.22);
 
         // Lambertian diffuse + terrain relief + twilight terminator warm Rayleigh scatter
         float NdotL      = max(0.0, sunDot + reliefShift * 0.65);
-        float shadeBase  = clamp(NdotL * sunIntensity + 0.09, 0.0, 1.0);
+        float shadeBase  = sqrt(clamp(NdotL * sunIntensity + 0.048, 0.0, 1.0));
         float shadeFlat  = clamp(0.76 + NdotL * 0.24 * sunIntensity, 0.68, 1.0);
         float shade      = mix(shadeBase, shadeFlat, uniformLit);
-        float termArg    = (sunDot - 0.02) / 0.14;
-        float terminator = exp(-(termArg * termArg)) * 0.16 * (1.0 - uniformLit);
+        float termArg    = (sunDot - 0.02) / 0.085;
+        float terminator = exp(-(termArg * termArg)) * 0.058 * (1.0 - uniformLit);
         vec3  twilightCol= vec3(1.0, 0.52, 0.22) * terminator * sunIntensity;
 
         // Cryosphere: Continental ice sheets vs. Polar sea-ice pack with North Atlantic warmth & floe texture
         float lonRad     = vUv.x * 6.2831853;
         float lonDeg     = vUv.x * 360.0 - 180.0;
-        float nAtlWarm   = exp(-pow((lonDeg + 10.0) / 28.0, 2.0)) * smoothstep(0.52, 0.90, latNorm) * 0.055;
+        float nAtlWarm   = exp(-pow(abs(lonDeg + 10.0) / 28.0, 2.0)) * smoothstep(0.52, 0.90, latNorm) * 0.055;
         float waveMod    = (sin(lonRad * 5.0 + 1.2) * 0.022 + cos(lonRad * 11.0 - 0.7) * 0.014 + sin(lonRad * 23.0) * 0.008);
         float landIceBias= land * 0.045;
         float iceLatDeg  = 75.0 - iceLevel * 25.0 + tempAnomaly * 3.5;
         float iceEdge    = clamp(iceLatDeg / 90.0 - landIceBias + waveMod + nAtlWarm, 0.05, 0.985);
         float iceMask    = smoothstep(iceEdge - 0.055, iceEdge + 0.035, pole);
-        float packLeads  = (1.0 - land) * smoothstep(iceEdge + 0.06, iceEdge - 0.02, pole) * (0.85 + 0.15 * sin(lonRad * 31.0 + pole * 40.0));
+        float packLeads  = (1.0 - land) * (1.0 - smoothstep(iceEdge - 0.02, iceEdge + 0.06, pole)) * (0.85 + 0.15 * sin(lonRad * 31.0 + pole * 40.0));
         float finalIce   = clamp(iceMask * mix(1.0, packLeads, 0.35), 0.0, 1.0);
 
+        #ifdef OBSERVATORY
+        // Ice and flooding are already encoded by the regional model.
+        finalIce = 0.0;
+        #endif
         // Ocean specular sun-glint
         vec3  halfVec    = normalize(sunDir + viewDir);
         float NdotH      = clamp(dot(norm, halfVec), 0.0, 1.0);
         float NdotV      = clamp(dot(norm, viewDir), 0.0, 1.0);
         float fresnel    = 0.04 + 0.96 * pow(1.0 - NdotV, 4.0);
-        float specGlint  = pow(NdotH, 48.0) * (0.28 + 0.45 * fresnel) * (1.0 - land) * (1.0 - finalIce) * smoothstep(-0.02, 0.25, sunDot);
+        float specGlint  = (pow(NdotH, 145.0) + 0.18 * pow(NdotH, 22.0)) * (0.46 + 0.54 * fresnel) * (1.0 - land) * (1.0 - finalIce) * smoothstep(-0.02, 0.25, sunDot);
         vec3  glintCol   = sunColor * specGlint * sunIntensity * 0.65;
 
         vec3  litDay     = dayRgb * sunColor * shade + twilightCol + glintCol;
-        vec3  litNight   = nightTex.rgb * (1.15 * (1.0 - finalIce * 0.85)) + dayRgb * 0.035;
+        vec3  litNight   = nightTex.rgb * cityLights * (0.92 * (1.0 - finalIce * 0.85)) + dayRgb * 0.035;
         vec3  baseRgb    = mix(litNight, litDay, dayMix);
 
         // Apply polar ice albedo across both day and night hemispheres
@@ -338,6 +405,12 @@ import { initMoleculeLab } from './climate-molecule-lab.mjs';
         vec3  iceTint    = mix(vec3(0.83, 0.92, 1.0), vec3(0.95, 0.98, 1.0), land);
         vec3  iceCol     = iceTint * iceLit;
         baseRgb          = mix(baseRgb, iceCol, finalIce);
+
+        #ifdef OBSERVATORY
+        // Optical path length increases toward the limb.
+        float path = pow(1.0-NdotV, 2.6);
+        baseRgb = mix(baseRgb, vec3(0.32,0.62,0.97), path * dayMix * 0.56);
+        #endif
 
         // Volcanic sulfate aerosol veil
         if (aerosolLevel > 0.01) {
@@ -373,6 +446,10 @@ import { initMoleculeLab } from './climate-molecule-lab.mjs';
           baseRgb          = mix(baseRgb, eCol * (0.46 + 0.64 * clamp(lum + 0.18, 0.0, 1.0)), 0.68);
         }
 
+        #ifdef OBSERVATORY
+        if (surfaceMode > 1.5) baseRgb = nightTex.rgb;
+        else if (surfaceMode > 0.5) baseRgb = dayTex.rgb*(1.0-regional.a)+regional.rgb;
+        #endif
         gl_FragColor = vec4(clamp(baseRgb, 0.0, 1.0), 1.0);
       }
     `,
@@ -382,7 +459,7 @@ import { initMoleculeLab } from './climate-molecule-lab.mjs';
 
   // Load NASA textures & Rayleigh-Bénard convection dataset (non-blocking)
   const texLoader = new THREE.TextureLoader();
-  const maxAniso = renderer.capabilities.getMaxAnisotropy();
+  const maxAniso = Math.min(4, renderer.capabilities.getMaxAnisotropy());
   texLoader.load('../../assets/textures/earth/blue-marble.jpg',
     tex => {
       tex.anisotropy = maxAniso;
@@ -397,7 +474,7 @@ import { initMoleculeLab } from './climate-molecule-lab.mjs';
       earthUniforms.nightMap.value = tex;
     }, undefined, () => {}
   );
-  texLoader.load('../../assets/data/rayleigh-benard.png',
+  if (!campaign) texLoader.load('../../assets/data/rayleigh-benard.png',
     tex => {
       tex.wrapS = THREE.RepeatWrapping;
       tex.wrapT = THREE.RepeatWrapping;
@@ -409,8 +486,8 @@ import { initMoleculeLab } from './climate-molecule-lab.mjs';
   );
 
   // Clouds — day/night shaded ShaderMaterial drifting gently eastward relative to surface
-  const cloudGeo = new THREE.SphereGeometry(2.026, 64, 32);
-  const cloudTex = new THREE.CanvasTexture(buildCloudTexture(9));
+  const cloudGeo = new THREE.SphereGeometry(2.006, 64, 32);
+  const cloudTex = new THREE.CanvasTexture(buildCloudTexture(campaign ? 2 : 9));
   cloudTex.wrapS = THREE.RepeatWrapping;
   cloudUniforms = {
     cloudMap:     { value: cloudTex },
@@ -432,7 +509,7 @@ import { initMoleculeLab } from './climate-molecule-lab.mjs';
       }
     `,
     fragmentShader: `
-      precision mediump float;
+      precision highp float;
       uniform sampler2D cloudMap;
       uniform vec3  sunDir;
       uniform float sunIntensity;
@@ -442,10 +519,12 @@ import { initMoleculeLab } from './climate-molecule-lab.mjs';
       varying vec2 vUv;
       varying vec3 vWorldNormal;
       void main() {
-        float cAlpha = texture2D(cloudMap, vUv).r;
+        float coarse = texture2D(cloudMap, vUv).r;
+        float fine = texture2D(cloudMap, vec2(vUv.x*5.0,fract(vUv.y*4.0))).r;
+        float cAlpha = smoothstep(0.12,1.0,coarse*0.82+fine*0.28);
         float sDot = dot(normalize(vWorldNormal), sunDir);
         float daySide = mix(clamp(sDot * 1.1 + 0.16, 0.10, 1.0), 0.94, uniformLit);
-        float term = exp(-pow((sDot - 0.02) / 0.18, 2.0)) * 0.25 * (1.0 - uniformLit);
+        float term = exp(-pow(abs(sDot - 0.02) / 0.18, 2.0)) * 0.25 * (1.0 - uniformLit);
         vec3 col = mix(vec3(0.95, 0.98, 1.0), vec3(0.84, 0.89, 0.96), aerosolLevel * 0.5) * daySide * max(0.75, sunIntensity);
         col += vec3(1.0, 0.56, 0.28) * term;
         gl_FragColor = vec4(col, cAlpha * cloudOpacity);
@@ -473,9 +552,10 @@ import { initMoleculeLab } from './climate-molecule-lab.mjs';
     emissiveIntensity: 0.12,
   });
   const stormMesh = new THREE.Mesh(new THREE.SphereGeometry(2.041, 64, 32), stormMat);
-  scene.add(stormMesh);
+  if (!campaign) scene.add(stormMesh);
 
   function paintStormAtlas() {
+    if (campaign) return;
     const ctx = stormCanvas.getContext('2d');
     const W = stormCanvas.width, H = stormCanvas.height;
     ctx.clearRect(0, 0, W, H);
@@ -579,10 +659,10 @@ import { initMoleculeLab } from './climate-molecule-lab.mjs';
     new THREE.SphereGeometry(0.036, 12, 12),
     new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.88 })
   );
-  scene.add(subsolarMesh);
+  if (!campaign) scene.add(subsolarMesh);
 
   // Atmosphere — Rayleigh limb-glow + solar forward-scattering phase function
-  const atmGeo = new THREE.SphereGeometry(2.155, 64, 32);
+  const atmGeo = new THREE.SphereGeometry(campaign ? 2.037 : 2.155, 64, 32);
   atmUniforms = {
     atmColor:    { value: new THREE.Color(0x2870ff) },
     sunDir:      { value: new THREE.Vector3(5, 2, 4).normalize() },
@@ -649,7 +729,7 @@ import { initMoleculeLab } from './climate-molecule-lab.mjs';
         }
       `,
       fragmentShader: `
-        precision mediump float;
+        precision highp float;
         uniform float uTime;
         uniform float intensity;
         varying vec2 vUv;
@@ -676,8 +756,7 @@ import { initMoleculeLab } from './climate-molecule-lab.mjs';
     scene.add(mesh);
     return mesh;
   }
-  makeAuroraCurtain(true);
-  makeAuroraCurtain(false);
+  if (!campaign) { makeAuroraCurtain(true); makeAuroraCurtain(false); }
 
   // Ice melt-front — thin pulsing ring at each hemisphere's mean ice edge latitude
   const meltFrontGeo = new THREE.TorusGeometry(1, 0.007, 6, 80);
@@ -685,10 +764,10 @@ import { initMoleculeLab } from './climate-molecule-lab.mjs';
     color: 0xcdeaff, transparent: true, opacity: 0.42, depthWrite: false, blending: THREE.AdditiveBlending
   }));
   meltFrontNorth.rotation.x = Math.PI / 2;
-  scene.add(meltFrontNorth);
+  if (!campaign) scene.add(meltFrontNorth);
   const meltFrontSouth = new THREE.Mesh(meltFrontGeo, meltFrontNorth.material.clone());
   meltFrontSouth.rotation.x = Math.PI / 2;
-  scene.add(meltFrontSouth);
+  if (!campaign) scene.add(meltFrontSouth);
 
   function updateMeltFront(iceLevel01, tempAnomaly) {
     const iceLatDeg = clamp(75 - iceLevel01 * 25 + tempAnomaly * 3.5, 5, 89);
@@ -739,7 +818,7 @@ import { initMoleculeLab } from './climate-molecule-lab.mjs';
     sunSprite.position.copy(sunVec).multiplyScalar(88);
     subsolarMesh.position.copy(sunVec).multiplyScalar(2.035);
   }
-  updateSolarDeclination(9);
+  updateSolarDeclination(campaign ? 2 : 9);
 
   /* ══════════════════════════════════════════
      ORBIT CONTROLS & CAMERA PRESETS
@@ -752,13 +831,13 @@ import { initMoleculeLab } from './climate-molecule-lab.mjs';
   controls.maxDistance = 10;
   controls.minPolarAngle = 0.28;
   controls.maxPolarAngle = Math.PI - 0.28;
-  controls.autoRotate = true;
-  controls.autoRotateSpeed = 0.55;
+  controls.autoRotate = !campaign || !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  controls.autoRotateSpeed = campaign ? 0.25 : 0.55;
   controls.target.set(0, 0, 0);
 
   let camAnim = null;
   const CAM_PRESETS = {
-    global:     { lat: 12,  dist: 5.2 },
+    global:     { lat: 12,  dist: camDist },
     arctic:     { lat: 74,  dist: 4.3 },
     tropics:    { lat: 4,   dist: 4.6 },
     antarctica: { lat: -74, dist: 4.3 },
@@ -901,7 +980,7 @@ import { initMoleculeLab } from './climate-molecule-lab.mjs';
     const camDir = camera.position.clone().normalize();
     const surfNorm = vec.clone().normalize();
     const facing = surfNorm.dot(camDir);
-    if (facing < 0.08) return null;
+    if (vec.dot(camera.position) <= vec.lengthSq()) return null;
 
     vec.project(camera);
     return {
@@ -1070,6 +1149,7 @@ import { initMoleculeLab } from './climate-molecule-lab.mjs';
   }
 
   function spawnPersistent() {
+    if (campaign) return;
     clearParticles();
 
     if (mode === 'weather') {
@@ -1213,7 +1293,13 @@ import { initMoleculeLab } from './climate-molecule-lab.mjs';
      RESIZE
   ══════════════════════════════════════════ */
   function onResize() {
+    if (globe.hidden) return;
     syncSize();
+    if (campaign) {
+      // Preserve the horizontal framing when a tall tablet is rotated.
+      camera.fov = THREE.MathUtils.radToDeg(2*Math.atan(Math.tan(21*Math.PI/180)/Math.min(1,camera.aspect)));
+      camera.updateProjectionMatrix();
+    }
     svgW = Math.max(1, globe.clientWidth);
     svgH = Math.max(1, globe.clientHeight);
     svg.setAttribute('viewBox', `0 0 ${svgW} ${svgH}`);
@@ -1230,7 +1316,7 @@ import { initMoleculeLab } from './climate-molecule-lab.mjs';
   const state = { ...PRESETS.today };
   delete state.label;
   let climate = computeClimate(state);
-  let month = 9;
+  let month = campaign ? 2 : 9;
   let weather = ClimateWeather.conditions(month, climate.tempAnomaly);
   paintStormAtlas();
   let feedbackDriftEnabled = false;
@@ -1393,7 +1479,7 @@ import { initMoleculeLab } from './climate-molecule-lab.mjs';
 
   function updateProbeCard() {
     if (!activeProbe || !probeCard) return;
-    const p = computeLocalProbe({
+    const p = campaign ? station.probe(activeProbe.lat,activeProbe.lon) : computeLocalProbe({
       lat: activeProbe.lat,
       lon: activeProbe.lon,
       isLand: activeProbe.isLand,
@@ -1424,7 +1510,7 @@ import { initMoleculeLab } from './climate-molecule-lab.mjs';
       }
     }
 
-    document.getElementById('probe-note').textContent = p.note;
+    document.getElementById('probe-note').textContent = campaign ? station.reading(p.lat,p.lon) : p.note;
 
     if (probeCompareEl) {
       if (lastArcticProbe && lastTropicsProbe) {
@@ -1656,7 +1742,7 @@ import { initMoleculeLab } from './climate-molecule-lab.mjs';
     earthUniforms.aerosolLevel.value = aer;
     cloudUniforms.aerosolLevel.value = aer;
 
-    const t = clamp(climate.tempAnomaly / 6, 0, 1);
+    const t = campaign ? 0 : clamp(climate.tempAnomaly / 6, 0, 1);
     const r = lerp(lerp(0.16, 0.65, t), 0.72, aer * 0.45);
     const g = lerp(lerp(0.44, 0.24, t), 0.80, aer * 0.45);
     const b = lerp(lerp(1.00, 0.12, t), 0.94, aer * 0.45);
@@ -1669,7 +1755,7 @@ import { initMoleculeLab } from './climate-molecule-lab.mjs';
 
   function cloudOpacityFor(ocean) {
     const moisture = clamp((weather.moistureFactor - 1) / 0.5, 0, 1);
-    return clamp(0.38 + moisture * 0.13 + (ocean / 100) * 0.07, 0.3, 0.62);
+    return clamp((campaign ? 0.53 : 0.38) + moisture * 0.13 + (ocean / 100) * 0.07, 0.3, 0.62);
   }
 
   function onParamChange(rebuildParticles = true) {
@@ -1836,6 +1922,14 @@ import { initMoleculeLab } from './climate-molecule-lab.mjs';
   });
 
   // Globe HUD controls (Spin, Lighting, Labels, Grid, Full screen, Camera Presets)
+  if (campaign) {
+    const clouds = document.getElementById('obs-clouds');
+    clouds.onclick = () => {
+      cloudMesh.visible = !cloudMesh.visible;
+      clouds.setAttribute('aria-pressed',String(cloudMesh.visible));
+      clouds.textContent = cloudMesh.visible ? 'Clouds on' : 'Clouds off';
+    };
+  }
   const btnSpin = document.getElementById('btn-spin');
   const btnLighting = document.getElementById('btn-lighting');
   const btnLabels = document.getElementById('btn-labels');
@@ -1843,10 +1937,12 @@ import { initMoleculeLab } from './climate-molecule-lab.mjs';
   const btnFullscreen = document.getElementById('btn-fullscreen');
 
   if (btnSpin) {
+    btnSpin.setAttribute('aria-pressed',String(controls.autoRotate));
+    btnSpin.textContent = controls.autoRotate ? 'Stop spin' : 'Spin';
     btnSpin.addEventListener('click', () => {
       controls.autoRotate = !controls.autoRotate;
       btnSpin.setAttribute('aria-pressed', String(controls.autoRotate));
-      btnSpin.textContent = controls.autoRotate ? '⏸ Pause' : '▶ Spin';
+      btnSpin.textContent = controls.autoRotate ? 'Stop spin' : 'Spin';
     });
   }
   if (btnLighting) {
@@ -1858,7 +1954,7 @@ import { initMoleculeLab } from './climate-molecule-lab.mjs';
       stormMat.emissiveIntensity = next > 0.5 ? 0.55 : 0.12;
       subsolarMesh.visible = next < 0.5;
       btnLighting.setAttribute('aria-pressed', String(next > 0.5));
-      btnLighting.textContent = next > 0.5 ? '☀ Full Sun' : '☀ Day/Night';
+      btnLighting.textContent = next > 0.5 ? 'Even light' : 'Day/night';
     });
   }
   if (btnLabels) {
@@ -1880,7 +1976,7 @@ import { initMoleculeLab } from './climate-molecule-lab.mjs';
     if (!btnFullscreen) return;
     const isFs = document.fullscreenElement === globe || globe.classList.contains('globe-expanded');
     btnFullscreen.setAttribute('aria-pressed', String(isFs));
-    btnFullscreen.textContent = isFs ? '✕ Exit' : '⛶ Full screen';
+    btnFullscreen.textContent = isFs ? 'Exit full screen' : 'Full screen';
     requestAnimationFrame(onResize);
   }
 
@@ -1937,6 +2033,7 @@ import { initMoleculeLab } from './climate-molecule-lab.mjs';
     probeRoot.appendChild(g);
     const isLand = sampleIsLand(lon, lat);
     activeProbe = { lat, lon, isLand, el: g };
+    station?.locate(lat, lon);
 
     if (lat >= 60) probedArctic = true;
     if (Math.abs(lat) <= 25) probedTropics = true;
@@ -1968,12 +2065,14 @@ import { initMoleculeLab } from './climate-molecule-lab.mjs';
     const localPt = earthMesh.worldToLocal(hits[0].point.clone());
     const [lon, lat] = EarthEngine.vectorToLonLat(localPt);
     placeProbePin(lat, lon);
+    if (campaign && controls.autoRotate) btnSpin.click();
   });
 
   const probeCloseBtn = document.getElementById('probe-close');
   if (probeCloseBtn) {
     probeCloseBtn.addEventListener('click', () => {
       activeProbe = null;
+      station?.clearSite();
       while (probeRoot.firstChild) probeRoot.removeChild(probeRoot.firstChild);
       if (probeCard) probeCard.hidden = true;
     });
@@ -1984,7 +2083,29 @@ import { initMoleculeLab } from './climate-molecule-lab.mjs';
   ══════════════════════════════════════════ */
   let feedbackSyncAccum = 0;
   let cloudDrift = 0;
+  // Reuse the vector for the dense overlay. The renderer already updated the matrices.
+  const fieldVector = new THREE.Vector3();
+  function projectField(lat,lon) {
+    const v = EarthEngine.lonLatToVector(lon,lat,2);
+    fieldVector.set(v.x,v.y,v.z).applyMatrix4(earthMesh.matrixWorld);
+    if (fieldVector.dot(camera.position) <= fieldVector.lengthSq()) return null;
+    fieldVector.project(camera);
+    return {x:(fieldVector.x+1)*svgW/2,y:(1-fieldVector.y)*svgH/2};
+  }
   function animate(dtRaw, ts) {
+    if (globe.hidden) return;
+    if (campaign && surfaceVersion!==station.surface.version) {
+      surfaceVersion = station.surface.version;
+      regionalMap.needsUpdate = true;
+      const layer = station.surface.layer;
+      earthUniforms.surfaceMode.value = layer==='day' ? 0 : layer==='night' ? 2 : 1;
+      const analytical = layer!=='day';
+      const clouds = document.getElementById('obs-clouds');
+      clouds.disabled = btnLighting.disabled = analytical;
+      cloudMesh.visible = !analytical && clouds.getAttribute('aria-pressed')==='true';
+      clouds.textContent = cloudMesh.visible ? 'Clouds on' : 'Clouds off';
+      updateProbeCard();
+    }
     const dt = Math.min(dtRaw, 0.05);
     const sec = ts * 0.001;
 
@@ -2003,11 +2124,11 @@ import { initMoleculeLab } from './climate-molecule-lab.mjs';
       if (camAnim.progress >= 1) camAnim = null;
     }
 
-    controls.update();
+    controls.update(dt);
 
     // Weather cloud layer drifts subtly eastward; storm atlas stays locked to Earth's basins.
-    earthMesh.rotation.y += dt * 0.015;
-    cloudDrift += dt * 0.008;
+    if (!campaign) earthMesh.rotation.y += dt * 0.015;
+    cloudDrift += dt * (campaign ? 0.002 : 0.008);
     cloudMesh.rotation.y = earthMesh.rotation.y + cloudDrift;
     stormMesh.rotation.y = earthMesh.rotation.y;
     earthUniforms.uTime.value = sec;
@@ -2075,9 +2196,10 @@ import { initMoleculeLab } from './climate-molecule-lab.mjs';
     }
 
     updatePersistentPositions();
-    spawnTransient(climate, dt);
+    if (!campaign) spawnTransient(climate, dt);
 
     renderer.render(scene, camera);
+    station?.renderGlobe(projectField,svgW,svgH,camera.matrixWorld.elements);
   }
 
   /* ══════════════════════════════════════════
@@ -2100,11 +2222,30 @@ import { initMoleculeLab } from './climate-molecule-lab.mjs';
     panelEl.addEventListener('ll:panel', () => setTimeout(onResize, 260));
   }
 
-  initMoleculeLab(document.getElementById('ir-molecule-lab'));
+  if (!campaign) initMoleculeLab(document.getElementById('ir-molecule-lab'));
 
   onResize();
   renderMissions();
   onParamChange(true);
+  syncProbe = (lat,lon) => {
+    placeProbePin(lat,lon);
+    if (controls.autoRotate) btnSpin.click();
+    flyToLatLon(lat,lon,camDist);
+  };
+  syncCampaignGlobe = (world, rebuild, season) => {
+    const nextMonth = 2 + season*3;
+    const changed = nextMonth !== month;
+    month = nextMonth;
+    if (changed) {
+      updateSolarDeclination(month);
+      cloudTex.image = buildCloudTexture(month);
+      cloudTex.needsUpdate = true;
+    }
+    Object.assign(state, world);
+    onParamChange(rebuild || changed);
+    if (changed) paintStormAtlas();
+  };
+  if (startingWorld?.sandbox || startingWorld?.timeline) syncCampaignGlobe(startingWorld,true,0);
   SimKit.loop(animate, { el: document.getElementById('earth-canvas') });
 
 })();

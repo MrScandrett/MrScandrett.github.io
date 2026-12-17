@@ -53,8 +53,9 @@ function campaignCard(s,st){
   }
   return out
 }
-let chooseDifficulty=null
+let chooseDifficulty=null,lastSeed=null
 function picker(s){
+  if(lastSeed!==s){chooseDifficulty=null;lastSeed=s}
   const diff=el('select',{ariaLabel:'Campaign difficulty'})
   for(const [id,d] of Object.entries(Core.DIFFICULTY))diff.append(el('option',{value:id,textContent:d.label,selected:(chooseDifficulty||s.difficulty)===id}))
   diff.onchange=()=>{chooseDifficulty=diff.value}

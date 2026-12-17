@@ -54,7 +54,7 @@ function staffPane(){
       row.append(el('p',{className:'hq-note',textContent:left+' day'+(left===1?'':'s')+' to respond. '+(plan.ok?
         plan.staff.name+' ('+Ops.ROLES[plan.staff.role].name.toLowerCase()+(plan.staff.spec===kind.spec?', '+plan.staff.spec.toLowerCase():'')+') · '+(plan.vehicle?'drive':'walk')+' '+plan.travel.toFixed(1)+' days · '+pct(plan.chance)+' chance. '+plan.note:plan.reason)}))
       row.append(el('div',{className:'hq-pair'},button('Dispatch',()=>done(Ops.dispatch(s,inc.id)),{disabled:!plan.ok}),
-        button('Show on map',()=>{K.cam.x=inc.x;K.cam.y=inc.y;K.cam.scale=Math.max(K.cam.scale,160);K.redraw()})))
+        button('Show on map',()=>{K.cam.x=inc.x;K.cam.y=inc.y;K.cam.scale=Math.max(K.cam.scale,160);if(!K.visible)K.setVisible(true);K.redraw()})))
     }
     out.push(row)
   }
@@ -71,7 +71,7 @@ function staffPane(){
     card.append(row)
     out.push(card)
   }
-  out.push(el('small',{textContent:'HIRING · '+money(Ops.PRICES.recruit)+' RECRUITMENT'}))
+  out.push(el('small',{textContent:'HIRING · '+cost(Ops.PRICES.recruit)+' RECRUITMENT'}))
   for(const c of o.candidates){
     out.push(el('div',{className:'hq-row hq-sub'},el('span',{textContent:c.name+' · '+Ops.ROLES[c.role].name+' · '+c.spec+' · exp '+pct(c.exp)+' · '+money(c.salary)+'/mo'}),
       button('Hire',()=>done(Ops.hire(s,c.id)))))
@@ -84,7 +84,7 @@ function staffPane(){
       bar(v.condition/100,'Condition '+Math.round(v.condition)+'%'))
     const pair=el('div',{className:'hq-pair'})
     if(posts.length>1)pair.append(select(posts,v.base,x=>{Ops.setBase(s,'vehicle',v.id,+x);refresh()},'Base for '+v.name))
-    pair.append(button('Service · '+money(Ops.PRICES.service),()=>done(Ops.service(s,v.id)),{disabled:v.status!=='ready'}))
+    pair.append(button('Service · '+cost(Ops.PRICES.service),()=>done(Ops.service(s,v.id)),{disabled:v.status!=='ready'}))
     row.append(pair)
     out.push(row)
   }
@@ -168,7 +168,7 @@ function tourismPane(){
   out.push(el('small',{textContent:'PRICES & CAPACITY'}))
   for(const [key,name,step,unit] of [['fee','Entrance fee',5,'$'],['capacity','Daily visitor capacity',10,''],['guidedPrice','Guided excursion',5,'$'],['photoPrice','Photography expedition',10,'$'],['buses','Visitor buses ('+money(Tour.BUS.lease)+'/mo each)',1,'']]){
     const input=el('input',{type:'number',min:0,step,value:T[key],ariaLabel:name})
-    input.onchange=()=>{Tour.set(s,key,input.value);refresh()}
+    input.onchange=()=>{Tour.set(s,key,input.value);input.value=s.tourism[key];K.redraw()}
     out.push(el('label',{className:'hq-row hq-input'},el('span',{textContent:name+(unit?' ('+unit+')':'')}),input))
   }
   out.push(el('small',{textContent:'WHO COMES'}))
@@ -203,7 +203,7 @@ K.addTool({id:'patrol',name:'Patrol route',kind:'line',
   apply:job=>Ops.addPatrol(S(),job.points)})
 K.addTool({id:'safari',name:'Safari route',kind:'line',
   hint:'Drag a game-drive track through a tourism zone. Visitors see the animals within about 1.5 km of it, and wear the ground along it.',
-  quote(job){const km=Ops.lineLength(job.points);return {ok:km>=.3,text:'Safari track · '+km.toFixed(1)+' km: '+money(Tour.routeQuote(S(),job.points))+' to grade.'}},
+  quote(job){const km=Ops.lineLength(job.points);return km<.3?{ok:false,text:'Draw a longer safari route (at least 0.3 km).'}:{ok:true,text:'Safari track · '+km.toFixed(1)+' km: '+money(Tour.routeQuote(S(),job.points))+' to grade.'}},
   apply:job=>Tour.addRoute(S(),job.points)})
 let facility='camp'
 K.addTool({id:'facility',name:'Facility',kind:'point',
@@ -294,5 +294,5 @@ K.addPicker((w,scale)=>{
   const fac=s.tourism.facilities.find(f=>Math.hypot(f.x-w.x,f.y-w.y)<reach)
   if(fac){const F=Tour.FACILITIES[fac.type];say(F.name+(F.beds?' · '+F.beds+' beds':'')+' · '+money(F.upkeep)+' a month.');return true}
   return false
-})
+},'operations')
 })()

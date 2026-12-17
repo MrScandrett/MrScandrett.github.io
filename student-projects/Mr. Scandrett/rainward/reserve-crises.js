@@ -20,13 +20,18 @@ const risk=s=>Core.DIFFICULTY[s.difficulty].risk
 const near=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
 const place=(s,p)=>{const v=Core.nearestVillage(s.region,p);return near(v,p)<3?'near '+v.name:near(p,CAMP).toFixed(1)+' km '+(p.y<CAMP.y?'north':'south')+(p.x<CAMP.x?'west':'east')+' of camp'}
 const herdName=h=>Core.SPECIES[h.k].name.toLowerCase()
-function cull(h,share,min){const loss=Math.max(min??0,Math.round(h.count*share));h.count=Math.max(h.k===4?1:2,h.count-loss);return loss}
+function cull(h,share,min,random=Math.random){
+  const exact=h.count*share
+  const loss=Math.max(min??0,Math.floor(exact)+(random()<(exact%1)?1:0))
+  h.count=Math.max(h.k===4?1:2,h.count-loss)
+  return loss
+}
 
 // ---------- Crisis types ----------
 // start: may create a crisis; step: daily development; responses: what the director can do.
 const TYPES={
   drought:{name:'Prolonged drought',icon:'☀',
-    step(s,c){
+    step(s,c,random){
       const m=Core.season(s)
       if(c.stage==='warning'){
         if(s.day-c.day===10)sign(s,c,'Rain gauges at camp have caught '+Math.round(c.data.mod*100)+'% of a normal season.')
@@ -43,7 +48,7 @@ const TYPES={
       }
       if(changed)Core.recompute(s)
       if(c.done.truck==='done'){const bill=Math.round(220*k(s));s.finance.cash-=bill;Core.book(s,'expense','Water trucking',bill)}
-      for(const h of s.herds)if(h.thirst>=.75&&Core.SPECIES[h.k].diet!=='predator')cull(h,.0008)
+      for(const h of s.herds)if(h.thirst>=.75&&Core.SPECIES[h.k].diet!=='predator')cull(h,.0008,0,random)
       // Only the start of a good rainy season breaks it.
       if((m===0||m===4)&&s.day%30===1&&s.crises.climate.mod>=.8)end(s,c,'Good rains have broken the drought.')
     },
@@ -96,7 +101,7 @@ const TYPES={
       if((s.day-c.data.active)%5===0){
         if(guard>.4){if(!c.data.held)sign(s,c,'Night patrols around the hotspot are keeping the gang away.');c.data.held=true;return}
         const h=s.herds.filter(x=>x.k===c.data.target||x.k===3).sort((a,b)=>near(a,c)-near(b,c))[0]
-        if(h){const n=cull(h,0,h.k===4?1:2);log(s,'Poachers killed '+n+' '+herdName(h)+' '+place(s,c)+'.')}
+        if(h){const n=cull(h,0,h.k===4?1:2);(s.poachedKills??={})[h.id]=(s.poachedKills[h.id]||0)+n;log(s,'Poachers killed '+n+' '+herdName(h)+' '+place(s,c)+'.')}
         c.data.held=false
       }
       if(s.day-c.data.active>120)end(s,c,'The gang has moved on, for now.')
@@ -126,7 +131,7 @@ const TYPES={
         return
       }
       if(c.done.cleanup==='done'&&s.day>=c.data.clean){end(s,c,'The water '+place(s,c)+' is clean again.');return}
-      for(const h of s.herds)if(near(h,c)<1.2&&!(c.data.fenced&&near(h,c)<.6))cull(h,.0025)
+      for(const h of s.herds)if(!c.data.fenced&&near(h,c)<1.2)cull(h,.0025,0,random)
       if(s.day-c.data.active>60)end(s,c,'The contamination has washed through, leaving dead animals behind.')
     },
     responses:{
@@ -162,7 +167,7 @@ const TYPES={
       if(c.stage==='warning'){
         if(s.day-c.day>=20){
           const T=s.tourism
-          if((T.last?.crowd||0)>.8){
+          if(Tour.busy(s)>.8&&Ops.roleCount(s,'guide')<Math.ceil(T.expected/15)){
             activate(s,c,'A safari vehicle was charged by an elephant on a crowded sighting. Two visitors were hurt.',()=>{
               const bill=Math.round(8000*k(s));s.finance.cash-=bill;Core.book(s,'expense','Incident & insurance',bill)
               T.reputation=clamp(T.reputation-15,0,100);c.data.until=s.day+60
@@ -232,6 +237,7 @@ function climate(s,random){
   const W=s.crises.climate
   if(day!==1)return
   if(m===0||m===4){
+    if(s.day===1&&s.crises.list.some(c=>c.type==='drought'&&c.stage==='active')){s.rainMod=W.mod;return}
     // Long-term climate (Phase 11) shifts the odds and the average season.
     const L=s.longClimate||{trend:1,dry:1}
     const r=random(),drought=.14*risk(s)*L.dry,wet=.16/L.dry
@@ -268,14 +274,20 @@ function spreadFire(s,c,random){
   const d=c.data
   if(!d.burning.length){end(s,c,'The fire is out. '+(d.burnt*Core.CELL_KM2).toFixed(1)+' km² burned.');return}
   if(c.stage==='warning'&&d.burning.length+d.burnt>6)activate(s,c,'Wildfire '+place(s,c)+' is spreading.')
-  const crews=s.ops.staff.filter(p=>p.task?.kind==='fire'&&p.task.phase==='work'&&p.task.ref===String(c.id)).map(p=>p.task.to)
+  const activeCrews=s.ops.staff.filter(p=>p.task?.kind==='fire'&&p.task.phase==='work'&&p.task.ref===String(c.id))
+  for(const p of activeCrews){
+    const target=d.burning.map(i=>Core.cellCenter(i)).sort((a,b)=>near(a,p.task.to)-near(b,p.task.to))[0]
+    if(target)p.task.to={x:target.x,y:target.y}
+  }
+  const crews=activeCrews.map(p=>p.task.to)
   const wet=Core.RAIN[Core.season(s)]*(s.rainMod??1)
   const suppress=(c.done.firebreak==='done'?.45:1)*(wet>.3?.3:1)
   const next=new Set(),wx=Math.cos(d.wind),wy=Math.sin(d.wind)
+  let damaged=false
   for(const i of d.burning){
     const cc=i%C,r=(i/C)|0,p=Core.cellCenter(i)
     // Crews put out the fire near where they stand.
-    if(crews.some(q=>near(q,p)<.8))continue
+    if(crews.some(q=>near(q,p)<1.2))continue
     for(const [dc,dr] of [[1,0],[-1,0],[0,1],[0,-1]]){
       const x=cc+dc,y=r+dr
       if(x<0||y<0||x>=C||y>=WORLD.rows)continue
@@ -294,11 +306,17 @@ function spreadFire(s,c,random){
       s.finance.cash-=bill;Core.book(s,'expense','Fire damage compensation',bill)
       if(v){v.trust=clamp(v.trust-1.5,0,100);v.tolerance=clamp(v.tolerance-.5,0,100)}
     }
-    for(const st of s.build.structures)if(near(st,p)<.2)st.condition=Math.max(0,st.condition-50)
+    for(const st of s.build.structures)if(near(st,p)<.2){const was=st.condition>=30;st.condition=Math.max(0,st.condition-50);if(was&&st.condition<30)damaged=true}
     for(const f2 of s.tourism.facilities)if(near(f2,p)<.2&&!f2.damaged){f2.damaged=true;const bill=Math.round(3000*k(s));s.finance.cash-=bill;Core.book(s,'expense','Fire damage',bill);log(s,'Fire damaged a '+Tour.FACILITIES[f2.type].name.toLowerCase()+'.')}
-    for(const h of s.herds)if(near(h,p)<.25){cull(h,.01);if(random()<.08)Ops.spawn(s,'injury',{x:h.x,y:h.y},h.id)}
+    for(const h of s.herds)if(near(h,p)<.25){cull(h,.01,0,random);if(random()<.08)Ops.spawn(s,'injury',{x:h.x,y:h.y},h.id)}
   }
+  if(damaged)Core.recompute(s)
   d.burning=[...next].slice(0,400)
+  if(d.burning.length){
+    let sx=0,sy=0
+    for(const i of d.burning){const p=Core.cellCenter(i);sx+=p.x;sy+=p.y}
+    c.x=+(sx/d.burning.length).toFixed(3);c.y=+(sy/d.burning.length).toFixed(3)
+  }
   if(random()<.1)d.wind+=(random()-.5)
 }
 
@@ -319,7 +337,7 @@ function stepDisease(s,c,random){
   if(c.stage==='warning'&&(infected.length>=3||s.day-c.day>=10))activate(s,c,'An anthrax outbreak is spreading among herds '+place(s,c)+'.')
   const slow=c.done.carcasses==='done'?.3:1
   for(const h of infected){
-    cull(h,.0018)
+    cull(h,.0018,0,random)
     if(random()<.02){d.infected=d.infected.filter(id=>id!==h.id);d.immune.push(h.id)}
     for(const o of s.herds)if(Core.SPECIES[o.k].diet!=='predator'&&!d.infected.includes(o.id)&&!d.immune.includes(o.id)&&near(o,h)<1.2&&random()<.04*slow){
       d.infected.push(o.id)
@@ -364,16 +382,18 @@ function floodHits(s,c,random){
   const d=c.data,half=c.done.secure==='done'?.5:1
   d.hit=s.day
   const inZone=p=>near(p,c)<5&&Ops.lineDist(p,d.points)<.7
-  for(const st of s.build.structures)if(inZone(st))st.condition=Math.max(0,st.condition-45*half)
+  let damaged=false
+  for(const st of s.build.structures)if(inZone(st)){const was=st.condition>=30;st.condition=Math.max(0,st.condition-45*half);if(was&&st.condition<30)damaged=true}
   for(const r of s.build.roads){
-    for(const b of r.bridges)if(near(b,c)<5){b.condition=Math.max(0,b.condition-60*half);if(b.condition<30)log(s,'The flood damaged the bridge over the '+b.river+'.')}
-    if(r.points.some(inZone))r.condition=Math.max(0,r.condition-25*half)
+    for(const b of r.bridges)if(near(b,c)<5){const was=b.condition>=30;b.condition=Math.max(0,b.condition-60*half);if(was&&b.condition<30)damaged=true;if(b.condition<30)log(s,'The flood damaged the bridge over the '+b.river+'.')}
+    if(r.points.some(inZone)){const was=r.condition>=30;r.condition=Math.max(0,r.condition-25*half);if(was&&r.condition<30)damaged=true}
   }
+  if(damaged)Core.recompute(s)
   for(const f of s.tourism.facilities)if(inZone(f)){
     if(c.done.evacuate!=='done'){s.tourism.reputation=clamp(s.tourism.reputation-10,0,100);log(s,'Visitors at a riverside '+Tour.FACILITIES[f.type].name.toLowerCase()+' had to be rescued.')}
     if(!f.damaged){f.damaged=true;const bill=Math.round(2000*k(s));s.finance.cash-=bill;Core.book(s,'expense','Flood damage',bill)}
   }
-  for(const h of s.herds)if(inZone(h)){cull(h,.02);if(random()<.3)Ops.spawn(s,'injury',{x:h.x,y:h.y},h.id)}
+  for(const h of s.herds)if(inZone(h)){cull(h,.02,0,random);if(random()<.3)Ops.spawn(s,'injury',{x:h.x,y:h.y},h.id)}
   for(let i=0;i<N;i++){const p=Core.cellCenter(i);if(near(p,c)<5&&s.dryWater[i]<.7)s.degr[i]=Math.min(1,s.degr[i]+.05)}
   if(random()<.5){
     const p=Ops.pointAlong(d.points,Math.min(1,.6+random()*.3))

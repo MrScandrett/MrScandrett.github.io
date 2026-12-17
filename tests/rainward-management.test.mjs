@@ -224,3 +224,42 @@ test('management state survives a save, and old saves still load',()=>{
   assert.equal(old.ops.staff.length,Core.START.rangers)
   assert(old.contracts.list.length>0)
 })
+
+test('regression: patrol dedup, extinct herd fail, crossing corridor segments, and tourism waste cleanup',()=>{
+  const s=Core.newReserve(),random=seeded(21)
+  // One ranger / one vehicle cannot run two patrol routes simultaneously.
+  const pts=[{x:cx-.6,y:cy},{x:cx+.6,y:cy}]
+  Ops.addPatrol(s,pts);Ops.addPatrol(s,pts)
+  s.ops.patrols[1].staff=s.ops.patrols[0].staff
+  s.ops.patrols[1].vehicle=s.ops.patrols[0].vehicle
+  run(s,5,random)
+  assert.equal(s.ops.patrols[1].activity,0)
+
+  // Failing an incident whose herd went extinct must not spread invasive weeds.
+  const i=Core.cellOf({x:cx,y:cy}),inv0=s.invasive[i]
+  const inc=Ops.spawn(s,'injury',{x:cx,y:cy},99999)
+  inc.deadline=s.day-1
+  s.ops.auto=false
+  Core.stepDay(s,random)
+  assert.equal(inc.status,'failed')
+  assert(s.invasive[i]<inv0+.05,'must not spread +0.25 invasive outbreak')
+  assert(!s.events.some(e=>/invasive outbreak spread unchecked/i.test(e.text)))
+
+  // vehiclesOnCorridor detects straight segments crossing a corridor without vertices inside it.
+  const z=Core.addZone(s,square(cx,cy,.35),'corridor')
+  assert(z.ok)
+  const mig=s.contracts.list.find(x=>x.template==='migration')
+  assert(Con.accept(s,mig.id).ok)
+  s.ops.patrols=[{id:99,points:[{x:cx-2,y:cy},{x:cx+2,y:cy}],staff:s.ops.staff[0].id,vehicle:s.ops.vehicles[0].id,shift:'day',activity:.8}]
+  s.day=0
+  Core.stepDay(s,random)
+  assert(mig.track.violations>0,'crossing segment triggers restrictVehicles violation')
+
+  // Tourism waste stays bounded after monthly collection.
+  Core.lease(s,square(cx-1.6,cy,1.4))
+  Core.addZone(s,square(cx-1.6,cy,1.3),'tourism')
+  Tour.addRoute(s,[{x:cx-2.6,y:cy},{x:cx-.6,y:cy}])
+  Tour.build(s,'camp',{x:cx-1.6,y:cy+.2})
+  run(s,180,random)
+  assert(s.tourism.waste<25,'managed tourism waste should not grow without bound: '+s.tourism.waste)
+})

@@ -53,7 +53,7 @@ const plugin={
     const P=s.politics
     let programs=0,deals=0
     for(const v of P.villages)for(const id of v.programs)programs+=PROGRAMS[id].monthly
-    for(const a of P.agreements)if(a.status==='active')deals+=a.monthly
+    for(const a of P.agreements)if(a.status==='active')deals+=a.baseMonthly??Math.round(a.monthly/k(s))
     if(programs)lines['Community partnerships']=programs
     if(deals)lines['Easements & corridor leases']=deals
   },
@@ -97,7 +97,8 @@ const plugin={
       v.raids=num(o.raids);v.losses=num(o.losses);v.paid=num(o.paid)
     }
     P.agreements=(d.agreements||[]).filter(a=>DEALS[a?.type]&&villageOf(s,a.village)).slice(0,40).map(a=>({id:num(a.id),type:a.type,village:a.village,
-      poly:Ops.cleanLine(a.poly),km2:Math.max(0,num(a.km2)),farm:Math.max(0,num(a.farm)),price:Math.max(0,num(a.price)),monthly:Math.max(0,num(a.monthly)),offer:OFFERS[a.offer]?a.offer:'fair',
+      poly:Ops.cleanLine(a.poly),km2:Math.max(0,num(a.km2)),farm:Math.max(0,num(a.farm)),price:Math.max(0,num(a.price)),monthly:Math.max(0,num(a.monthly)),
+      ...(a.baseMonthly!=null?{baseMonthly:Math.max(0,num(a.baseMonthly))}:{}),offer:OFFERS[a.offer]?a.offer:'fair',
       status:['negotiating','active','refused','expired'].includes(a.status)?a.status:'refused',decideDay:num(a.decideDay),start:num(a.start),until:a.until==null?null:num(a.until),zone:a.zone==null?null:num(a.zone)})).filter(a=>a.poly.length>2)
   }}
 Core.extend(plugin)
@@ -117,6 +118,7 @@ function monthTick(s,random,m){
     if(v.programs.includes('school'))v.tolerance=clamp(v.tolerance+.4,0,100)
     if(v.programs.includes('boma'))v.tolerance=clamp(v.tolerance+.3,0,100)
     v.raids=0
+    if(m===11){v.losses=0;v.paid=0}
     // Hard times push some households to set snares in the reserve.
     if(v.pressure>.55&&v.tolerance<45&&!v.programs.includes('scouts')&&random()<(v.pressure-.4)*.6){
       const h=s.herds.filter(h=>Core.SPECIES[h.k].diet!=='predator').sort((a,b)=>Math.hypot(a.x-v.x,a.y-v.y)-Math.hypot(b.x-v.x,b.y-v.y))[0]
@@ -179,11 +181,12 @@ function dealQuote(s,type,poly,offer='fair'){
   const busy=s.politics.agreements.some(a=>a.status==='negotiating'&&a.village===owner)
   const value=type==='purchase'?(wild*D.wild+farm*D.farm):(wild*D.wild+farm*D.farm)
   const price=Math.round((type==='purchase'?value*o.k:D.legal)*k(s))
-  const monthly=type==='purchase'?0:Math.round(value*o.k*k(s))
+  const baseMonthly=type==='purchase'?0:Math.round(value*o.k)
+  const monthly=Math.round(baseMonthly*k(s))
   const legal=Math.round((type==='purchase'?D.legal:0)*k(s))
   const reason=village>.02?'Village land is not for sale or lease.':km2<.05?'Too small: at least 5 hectares.':busy?'Already negotiating with '+owner+'. Wait for their answer.':
     type==='purchase'&&km2>6?'Too much land in one sale: buy at most 6 km² at a time.':''
-  return {ok:!reason,reason,type,offer,km2,wild,farm,village,owner,price:price+legal,monthly,days:D.days,
+  return {ok:!reason,reason,type,offer,km2,wild,farm,village,owner,price:price+legal,baseMonthly,monthly,days:D.days,
     chance:v?acceptChance(s,v,type,o.k,farm/(km2||1)):0}
 }
 function acceptChance(s,v,type,offerK,farmShare){
@@ -198,7 +201,7 @@ function propose(s,type,poly,offer='fair'){
   const q=dealQuote(s,type,poly,offer)
   if(!q.ok)return {ok:false,message:q.reason}
   if(Core.available(s)<q.price)return {ok:false,message:'You need '+money(q.price)+' on hand to make this offer.'}
-  const a={id:s.politics.nextId++,type,village:q.owner,poly:Ops.cleanLine(poly),km2:+q.km2.toFixed(3),farm:+q.farm.toFixed(3),price:q.price,monthly:q.monthly,offer,
+  const a={id:s.politics.nextId++,type,village:q.owner,poly:Ops.cleanLine(poly),km2:+q.km2.toFixed(3),farm:+q.farm.toFixed(3),price:q.price,baseMonthly:q.baseMonthly,monthly:q.monthly,offer,
     status:'negotiating',decideDay:s.day+q.days,start:null,until:null,zone:null}
   s.politics.agreements.push(a)
   return {ok:true,message:'Offer made to the elders of '+q.owner+'. They will answer within '+q.days+' days.'}
@@ -253,10 +256,10 @@ function startProgram(s,name,id){
   return {ok:true,message:p.name+' started in '+name+'.'+(v.needs.includes(p.need)?' It is what they asked for.':'')}
 }
 function stopProgram(s,name,id){
-  const v=villageOf(s,name)
+  const v=villageOf(s,name),p=PROGRAMS[id]
   if(!v?.programs.includes(id))return
   v.programs=v.programs.filter(x=>x!==id)
-  v.trust=clamp(v.trust-6,0,100)
+  v.trust=clamp(v.trust-(p&&v.needs.includes(p.need)?9:6),0,100)
 }
 function setCompensation(s,level){if(COMPENSATION[level])s.politics.compensation=level}
 function lobbyCheck(s){

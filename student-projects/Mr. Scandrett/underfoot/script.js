@@ -24,7 +24,6 @@ let showScent = false;
 let selectedId = 0;
 let follow = false;
 let started = false;
-let lastLogCount = 0;
 let bannerTimer = 0;
 
 const cams = {
@@ -883,7 +882,7 @@ function drawHuman(x, h, t) {
   g.addColorStop(1, "rgba(0,0,0,0)");
   x.fillStyle = g;
   x.beginPath(); x.ellipse(sx, sy, 260, 190, h.heading, 0, Math.PI * 2); x.fill();
-  const phase = Math.max(0, h.stepT / 0.7);
+  const phase = Math.max(0, Math.min(1, h.stepT / 0.9));
   for (const side of [-1, 1]) {
     const lifted = (side > 0) !== Boolean(h.foot);
     const lift = lifted && h.phase !== "spray" ? Math.sin(phase * Math.PI) * 26 : 0;
@@ -1351,6 +1350,7 @@ function extendSketch(sx,sy) {
   sketch.end=p;
   if(!sketch.points.length || Math.hypot(p.x-prev.x,p.y-prev.y)>0) sketch.points.push(p);
   sketch.outline=null;
+  sketch.connected=null;
 }
 
 function issueSketch(click) {
@@ -1378,7 +1378,8 @@ function issueSketch(click) {
 function drawSketch() {
   const {tiles,points}=sketch;
   const spec=ROOM_TYPES[tool];
-  const ready=!spec || tiles.size>=spec.w*spec.h;
+  const connected=!spec || (sketch.connected ??= Sim.isConnectedTiles(tiles));
+  const ready=!spec || (tiles.size>=spec.w*spec.h && connected);
   const color=tool==="fill"?"#ff9074":ready?"#a4ffd1":"#ffdc80";
   ctx.save();
   sketch.outline ??= terrainOutline((c,r)=>c>=0 && c<NEST.cols && tiles.has(Sim.nestIndex(c,r)),game.seed,false);
@@ -1806,6 +1807,7 @@ canvas.addEventListener("contextmenu", (e) => e.preventDefault());
 
 canvas.addEventListener("pointerdown", (e) => {
   if (!started || pointer.down) return;
+  e.preventDefault();
   pointer.id=e.pointerId;
   canvas.focus({preventScroll:true});
   canvas.setPointerCapture(e.pointerId);
@@ -1897,7 +1899,6 @@ function resetGesture() {
 for(const event of ["lostpointercapture","pointercancel"]) canvas.addEventListener(event,e=>{
   if(pointer.down && e.pointerId===pointer.id) resetGesture();
 });
-window.addEventListener("keydown",e=>{if(e.key==="Escape" && sketch) resetGesture();});
 
 function leftClick(sx, sy) {
   const g = game;
@@ -1982,24 +1983,37 @@ function updateCursorTip() {
     const w = screenToWorld(pointer.x, pointer.y);
     const spec = ROOM_TYPES[tool];
     const problem = Sim.roomProblem(game, tool, Math.floor(w.x / CS) - Math.floor(spec.w / 2), Math.floor(w.y / CS) - Math.floor(spec.h / 2));
-    text=sketch ? (sketch.tiles.size>=spec.w*spec.h ? "Release to plan" : "Keep drawing · "+Math.floor(100*sketch.tiles.size/(spec.w*spec.h))+"%")
-      : problem ? "Drag to shape around obstacles" : "Drag to shape · Tap for standard room";
+    if (sketch) {
+      const connected = (sketch.connected ??= Sim.isConnectedTiles(sketch.tiles));
+      text = sketch.tiles.size >= spec.w * spec.h
+        ? (connected ? "Release to plan" : "Keep chamber connected")
+        : "Keep drawing · " + Math.floor(100 * sketch.tiles.size / (spec.w * spec.h)) + "%";
+    } else {
+      text = problem ? "Drag to shape around obstacles" : "Drag to shape · Tap for standard room";
+    }
   } else if (view === "yard" && (tool === "squish" || tool === "crumbs") && pointer.inside) {
     const cd = game.powers[tool].cd;
     text = cd > 0 ? `Recharging… ${Math.ceil(cd)}s` : tool === "squish" ? "Click to squish!" : "Click to drop crumbs";
   }
-  tip.hidden = !text;
   if (text) {
     tip.textContent = text;
-    tip.style.left = `${Math.min(pointer.x + 16, canvas.clientWidth - tip.offsetWidth - 4)}px`;
-    tip.style.top = `${pointer.y + 18}px`;
+    tip.hidden = false;
+    const left = Math.max(4, Math.min(pointer.x + 16, canvas.clientWidth - tip.offsetWidth - 4));
+    const below = pointer.y + 18;
+    const top = below + tip.offsetHeight + 4 <= canvas.clientHeight
+      ? below
+      : Math.max(4, pointer.y - tip.offsetHeight - 10);
+    tip.style.left = `${left}px`;
+    tip.style.top = `${top}px`;
+  } else {
+    tip.hidden = true;
   }
 }
 
 window.addEventListener("keydown", (e) => {
-  if (!started) return;
-  if (e.target instanceof HTMLInputElement && e.target.type === "range") return;
   if (!$("helpOverlay").hidden) { if (e.key === "Escape") closeHelp(); return; }
+  if (!started || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.target instanceof HTMLInputElement && e.target.type === "range") return;
   const k = e.key;
   if (k === "Tab") { e.preventDefault(); setView(view === "yard" ? "nest" : "yard"); return; }
   if (k === " ") { e.preventDefault(); setSpeed(speed === 0 ? lastSpeed : 0); return; }
@@ -2011,7 +2025,11 @@ window.addEventListener("keydown", (e) => {
   else if (k === "h" || k === "H" || k === "?") openHelp();
   else if (k === "+" || k === "=") zoomAt(canvas.clientWidth / 2, canvas.clientHeight / 2, 1.2);
   else if (k === "-" || k === "_") zoomAt(canvas.clientWidth / 2, canvas.clientHeight / 2, 1 / 1.2);
-  else if (k === "Escape") { setTool("hand"); select(null); }
+  else if (k === "Escape") {
+    if (sketch) { resetGesture(); return; }
+    setTool("hand");
+    select(null);
+  }
   else if (/^(Arrow|[wasdWASD]$)/.test(k)) { keys.add(k.toLowerCase()); if (k.startsWith("Arrow")) e.preventDefault(); }
 });
 window.addEventListener("keyup", (e) => keys.delete(e.key.toLowerCase()));
@@ -2030,6 +2048,7 @@ function panKeys(dt) {
 
 mini.addEventListener("pointerdown", (e) => {
   if (!started) return;
+  e.preventDefault();
   const jump = (ev) => {
     const r = mini.getBoundingClientRect();
     setView("yard");
@@ -2040,10 +2059,18 @@ mini.addEventListener("pointerdown", (e) => {
   };
   jump(e);
   mini.setPointerCapture(e.pointerId);
-  const move = (ev) => jump(ev);
-  const up = () => { mini.removeEventListener("pointermove", move); mini.removeEventListener("pointerup", up); };
+  const move = (ev) => { if (ev.pointerId === e.pointerId) jump(ev); };
+  const end = (ev) => {
+    if (ev.pointerId !== e.pointerId) return;
+    mini.removeEventListener("pointermove", move);
+    mini.removeEventListener("pointerup", end);
+    mini.removeEventListener("pointercancel", end);
+    mini.removeEventListener("lostpointercapture", end);
+  };
   mini.addEventListener("pointermove", move);
-  mini.addEventListener("pointerup", up);
+  mini.addEventListener("pointerup", end);
+  mini.addEventListener("pointercancel", end);
+  mini.addEventListener("lostpointercapture", end);
 });
 
 for (const tab of document.querySelectorAll(".tab")) tab.addEventListener("click", () => { setView(tab.dataset.view); sound.click(); });
@@ -2052,7 +2079,11 @@ let lastSpeed = 1;
 function setSpeed(s) {
   if (s > 0) lastSpeed = s;
   speed = s;
-  for (const b of document.querySelectorAll(".speed button")) b.classList.toggle("on", Number(b.dataset.speed) === s);
+  for (const b of document.querySelectorAll(".speed button")) {
+    const on = Number(b.dataset.speed) === s;
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-pressed", String(on));
+  }
 }
 for (const b of document.querySelectorAll(".speed button")) b.addEventListener("click", () => { setSpeed(Number(b.dataset.speed)); sound.click(); });
 
@@ -2216,8 +2247,56 @@ function showGameOver() {
 
 // ---------------------------------------------------------------- game lifecycle
 
+function setChromeInert(locked) {
+  for (const el of document.querySelectorAll(".toolbox, .side, .statusbar")) el.inert = locked;
+  $("newBtn").disabled = locked;
+}
+
+function resetTitleUi() {
+  resetGesture();
+  selectedId = 0;
+  follow = false;
+  lastLogEntry = null;
+  bannerTimer = 0;
+  acc = 0;
+  $("alertBanner").hidden = true;
+  $("helpOverlay").hidden = true;
+  view = "nest";
+  setView("yard");
+  setTool("hand");
+  $("recallBtn").setAttribute("aria-pressed", "false");
+  jobSliders.forage.value = "60"; jobSliders.dig.value = "25"; jobSliders.nurse.value = "15";
+  $("sSoldier").value = "25";
+  syncSliderLabels();
+  setSpeed(1);
+  setBar("foodBar", 0, "0", "foodVal", false);
+  setBar("queenBar", 1, "100", "queenVal", false);
+  setBar("nestBar", 1, "100", "nestVal", false);
+  $("workersVal").textContent = "0";
+  $("soldiersVal").textContent = "0";
+  $("broodVal").textContent = "0";
+  $("grade").textContent = "–";
+  $("grade").className = "grade";
+  $("gatherVal").textContent = "0/min";
+  $("eatVal").textContent = "0/min";
+  $("eatVal").style.color = "";
+  $("perVal").textContent = "0";
+  $("jobCounts").textContent = "";
+  $("capLine").textContent = "";
+  $("clockText").textContent = "Day 1 · 06:00";
+  $("sunIcon").textContent = "☀";
+  $("ticker").textContent = "";
+  $("ticker").className = "ticker";
+  $("selection").textContent = "";
+  $("goals").innerHTML = "";
+  gctx.setTransform(1, 0, 0, 1, 0, 0);
+  gctx.fillStyle = "#0f2316";
+  gctx.fillRect(0, 0, graph.width, graph.height);
+}
+
 function newGame(difficulty) {
   resetGesture(); reachKey="";
+  acc = 0; bannerTimer = 0; $("alertBanner").hidden = true;
   const seed = (Date.now() % 100000) + 1;
   game = Sim.createGame({ seed, difficulty });
   yardBg = buildYardBg(seed);
@@ -2238,9 +2317,11 @@ function newGame(difficulty) {
   $("recallBtn").setAttribute("aria-pressed", "false");
   $("overOverlay").hidden = true;
   $("ticker").textContent = "";
+  $("ticker").className = "ticker";
   setSpeed(1);
   fitNestCam();
   clampCam("yard");
+  setChromeInert(false);
   started = true;
 }
 
@@ -2268,6 +2349,8 @@ function backToTitle() {
   $("overOverlay").hidden = true;
   $("startOverlay").hidden = false;
   started = false;
+  resetTitleUi();
+  setChromeInert(true);
   demo();
 }
 $("againBtn").addEventListener("click", backToTitle);
@@ -2278,15 +2361,24 @@ $("newBtn").addEventListener("click", () => {
 
 let helpPrevSpeed = 1;
 function openHelp() {
+  const overlay = $("helpOverlay");
+  if (!overlay.hidden) return;
   helpPrevSpeed = speed;
   if (started) setSpeed(0);
-  $("helpOverlay").hidden = false;
-  $("helpClose").focus();
+  overlay.hidden = false;
+  overlay.scrollTop = 0;
+  $("helpTitle").focus({ preventScroll: true });
 }
 function closeHelp() {
-  $("helpOverlay").hidden = true;
-  if (started) setSpeed(helpPrevSpeed || 1);
-  canvas.focus({preventScroll:true});
+  const overlay = $("helpOverlay");
+  if (overlay.hidden) return;
+  overlay.hidden = true;
+  if (started) {
+    setSpeed(helpPrevSpeed);
+    canvas.focus({ preventScroll: true });
+  } else {
+    $("helpBtn").focus({ preventScroll: true });
+  }
 }
 $("helpBtn").addEventListener("click", openHelp);
 $("helpClose").addEventListener("click", closeHelp);
@@ -2441,4 +2533,5 @@ drawSplash();
 buildToolbar();
 syncSliderLabels();
 demo();
+setChromeInert(true);
 requestAnimationFrame(frame);

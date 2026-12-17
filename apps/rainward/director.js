@@ -335,7 +335,7 @@ function onDown(e){
   canvas.setPointerCapture(e.pointerId)
   const pt=screenPoint(e),world=toWorld(pt)
   pending=null;hideConfirm()
-  if(tool==='inspect'||e.button===2||e.shiftKey){drawing={kind:'pan',from:pt,moved:false};return}
+  if(tool==='inspect'||e.button===2||e.shiftKey){drawing={kind:'pan',from:pt,start:pt,moved:false};return}
   if(tool==='water'){quote({kind:'water',point:world});return}
   const custom=extraTools.find(t=>t.id===tool)
   if(custom?.kind==='point'){quote({kind:'point',point:world});return}
@@ -346,18 +346,18 @@ function onMove(e){
   const pt=screenPoint(e)
   hover=toWorld(pt)
   if(drawing?.kind==='pan'){
-    if(Math.hypot(pt.x-drawing.from.x,pt.y-drawing.from.y)>2)drawing.moved=true
+    if(Math.hypot(pt.x-drawing.start.x,pt.y-drawing.start.y)>4)drawing.moved=true
     cam.x-=(pt.x-drawing.from.x)/cam.scale;cam.y-=(pt.y-drawing.from.y)/cam.scale;drawing.from=pt;clampCam()
   }else if(drawing){
     const last=drawing.points.at(-1),p=toWorld(pt)
     if(Math.hypot(p.x-last.x,p.y-last.y)*cam.scale>4)drawing.points.push(p)
   }
-  needsFrame=true
+  if(drawing||tool==='burn'||tool==='clear')needsFrame=true
 }
 function onUp(e){
   const d=drawing;drawing=null
   if(!d)return
-  if(d.kind==='pan'){if(!d.moved){const w=toWorld(screenPoint(e));if(!pickers.some(fn=>fn(w,cam.scale)))inspect(w)}return}
+  if(d.kind==='pan'){if(!d.moved){const w=toWorld(screenPoint(e));if(!pickers.some(p=>(!p.layerId||!hiddenLayers.has(p.layerId))&&p.fn(w,cam.scale)))inspect(w)}return}
   const pts=Core.simplify(d.points,2/cam.scale)
   if(d.kind==='line'){
     if(pts.length<2)return say('Hold and drag to draw a route.')
@@ -388,8 +388,9 @@ function quote(job){
   const custom=extraTools.find(t=>t.id===tool)
   if(custom){({text,ok}=custom.quote(job));showConfirm(text,ok);needsFrame=true;return}
   if(job.kind==='water'){
-    const cost=Math.round(Core.PRICES.waterPoint*Core.DIFFICULTY[S.difficulty].cost)
-    text='Borehole and trough here: '+money(cost)+' now, '+money(Core.PRICES.waterUpkeep)+' a month. Herds will gather and graze hard around it in the dry season.'
+    const k=Core.DIFFICULTY[S.difficulty].cost
+    const cost=Math.round(Core.PRICES.waterPoint*k),upkeep=Math.round(Core.PRICES.waterUpkeep*k)
+    text='Borehole and trough here: '+money(cost)+' now, '+money(upkeep)+' a month. Herds will gather and graze hard around it in the dry season.'
   }else if(tool==='lease'){
     const q=Core.leaseQuote(S,job.points)
     ok=q.ok
@@ -400,7 +401,7 @@ function quote(job){
     text=q.ok?d.name+' · '+q.km2.toFixed(2)+' km²: '+money(q.setup)+' setup, '+money(q.monthly)+' a month. '+d.purpose+'.':q.reason
   }else{
     const q=Core.brushQuote(S,tool==='burn'?'burn':'clear',job.points,job.radius)
-    ok=q.km2>.003
+    ok=q.km2>=.005
     text=!ok?'Crews work inside the reserve only.':(tool==='burn'?'Controlled burn':'Invasive removal')+' · '+q.km2.toFixed(2)+' km²: '+money(q.cost)+'.'+
       (tool==='burn'?(Core.RAIN[m]>.3?' Too wet to burn this month.':' Dry fuel burns well, but the fire may escape the line.'):' Disturbed ground needs time to recover.')
     if(tool==='burn'&&Core.RAIN[m]>.3)ok=false
@@ -455,8 +456,9 @@ const DEPTS=[
   {id:'region',name:'Regional Map',icon:'🗺',does:'Expansion and neighbouring land',panes:['neighbours'],map:true},
   {id:'reports',name:'Reports',icon:'📈',does:'Historical performance',panes:['reports','saves']}]
 const badges=new Map()                      // pane id → fn(S) → {n, urgent}
-let collapsed=false
-try{collapsed=localStorage.getItem('rainward.hq.collapsed')==='1'}catch{}
+// Headquarters is a pop-up drawer over the map; it starts closed so the landscape gets the screen.
+let collapsed=true
+try{collapsed=localStorage.getItem('rainward.hq.open')!=='1'}catch{}
 const paneName=id=>TABS.find(t=>t[0]===id)?.[1]||id
 function deptOf(id){return DEPTS.find(d=>d.panes.includes(id))||DEPTS.at(-1)}
 function deptPanes(d){
@@ -477,17 +479,29 @@ function buildPanels(){
   const depts=el('nav',{id:'hq-depts',ariaLabel:'Departments'})
   const tabs=el('nav',{id:'hq',ariaLabel:'Department pages'})
   tabs.setAttribute('role','tablist')
-  const fold=button('',()=>setCollapsed(!collapsed),{id:'hq-fold'})
+  const fold=button('',()=>setCollapsed(true),{id:'hq-fold'})
+  aside.setAttribute('aria-label','Headquarters')
   aside.append(el('div',{id:'hq-head'},depts,fold),el('p',{id:'hq-title'}),tabs,camp,el('div',{className:'hq-pane',id:'pane-other'}))
+  const open=button('',()=>setCollapsed(!collapsed),{id:'hqOpen'})
+  open.setAttribute('aria-controls','operations')
+  if(window.RainwardIcons)RainwardIcons.medal(open,'hq','Headquarters (H)','0')
+  else open.textContent='Headquarters'
+  $('#views').append(open)
+  document.addEventListener('keydown',e=>{
+    if(e.repeat||e.metaKey||e.ctrlKey||e.altKey||document.querySelector('dialog[open]')||e.target.closest?.('input,select,textarea'))return
+    if(e.key==='Escape'&&!collapsed&&!drawing&&!pending){setCollapsed(true);return}
+    if((e.key==='h'||e.key==='H')&&!document.body.classList.contains('filming'))setCollapsed(!collapsed)
+  })
   setCollapsed(collapsed,true)
 }
 function setCollapsed(on,quiet){
   collapsed=on
   document.body.classList.toggle('hq-collapsed',on)
   const fold=$('#hq-fold')
-  fold.textContent=on?'»':'«';fold.title=on?'Open the management panel':'Fold the panel away: more room for the landscape'
-  fold.setAttribute('aria-label',fold.title);fold.setAttribute('aria-expanded',String(!on))
-  try{localStorage.setItem('rainward.hq.collapsed',on?'1':'0')}catch{}
+  fold.textContent='×';fold.title='Close headquarters (Esc)'
+  fold.setAttribute('aria-label',fold.title)
+  $('#hqOpen')?.setAttribute('aria-expanded',String(!on));$('#hqOpen')?.setAttribute('aria-pressed',String(!on))
+  try{localStorage.setItem('rainward.hq.open',on?'0':'1')}catch{}
   if(!quiet){renderPane();needsFrame=true}
 }
 function renderTabs(){
@@ -501,7 +515,7 @@ function renderTabs(){
     btn.setAttribute('aria-label',d.name+(b.n?', '+b.n+' need attention':''))
     btn.setAttribute('aria-current',String(d===dept))
     btn.onclick=()=>{
-      if(d===dept&&!collapsed)return
+      if(d===dept&&!collapsed&&(!d.map||visible))return
       pane=deptPanes(d)[0]
       if(collapsed)setCollapsed(false,true)
       if(d.map&&!visible)setVisible(true)
@@ -509,6 +523,12 @@ function renderTabs(){
     }
     return btn
   }))
+  const all=badgeFor(TABS.map(t=>t[0])),hq=$('#hqOpen')
+  if(hq){
+    const tag=hq.querySelector('.tag')
+    if(tag){tag.textContent=all.n>9?'9+':all.n||'';tag.hidden=!all.n;tag.classList.toggle('urgent',all.urgent)}
+    hq.setAttribute('aria-label','Headquarters'+(all.n?', '+all.n+' need attention':'')+' (H)')
+  }
   const pages=deptPanes(dept)
   const tabs=$('#hq')
   tabs.hidden=pages.length<2||collapsed
@@ -591,8 +611,8 @@ function landPane(){
   const area=Core.reserveArea(S),tier=Core.tierFor(area),next=Core.nextTier(area)
   const out=[el('small',{textContent:'RESERVE'}),el('h2',{textContent:area.toFixed(area<10?2:1)+' km²'}),el('p',{className:'hq-note',textContent:tier.name+(next?' · '+(next.km2-area).toFixed(1)+' km² to '+next.name:'')})]
   if(next){const bar=el('progress',{max:next.km2,value:area});bar.setAttribute('aria-label','Progress to '+next.name);out.push(bar)}
-  const leases=S.reserve.filter(r=>r.leased)
-  out.push(stat('Leased parcels',leases.length+' · '+money(leases.reduce((t,r)=>t+r.monthly,0))+'/mo'),stat('Water points',String(S.waterPoints.length)),
+  const leases=S.reserve.filter(r=>r.leased),k=Core.DIFFICULTY[S.difficulty].cost
+  out.push(stat('Leased parcels',leases.length+' · '+money(leases.reduce((t,r)=>t+Math.round(r.monthly*k),0))+'/mo'),stat('Water points',String(S.waterPoints.length)),
     stat('Community trust',Math.round(S.trust)+'%'))
   out.push(el('small',{textContent:'LIVESTOCK GRAZING IN THE RESERVE'}))
   const allowed=S.policy.grazing==='allowed'
@@ -606,8 +626,14 @@ function landPane(){
     const head=el('div',{className:'hq-zone'},el('i',{style:'background:'+d.color}),el('span',{textContent:d.name}),el('b',{textContent:zones.reduce((t,z)=>t+z.km2,0).toFixed(2)+' km²'}))
     head.title=d.purpose
     out.push(head)
-    for(const z of zones)out.push(el('div',{className:'hq-row hq-sub'},el('span',{textContent:z.km2.toFixed(2)+' km² · '+money(z.km2*d.monthly*Core.DIFFICULTY[S.difficulty].cost)+'/mo'}),
-      button('Remove',()=>{if(confirm('Remove this '+d.name.toLowerCase()+'? Its setup fee is not refunded.')){Core.removeZone(S,z.id);routeCache=null;api.changed();refresh()}})))
+    for(const z of zones){
+      const lease=z.lease!=null&&Core.Politics?S.politics.agreements.find(a=>a.status==='active'&&(a.id===z.lease||a.zone===z.id)):null
+      out.push(el('div',{className:'hq-row hq-sub'},el('span',{textContent:z.km2.toFixed(2)+' km² · '+money(z.km2*d.monthly*Core.DIFFICULTY[S.difficulty].cost)+'/mo'}),
+        button('Remove',()=>{
+          const msg=lease?'End the corridor lease with '+lease.village+' and remove this corridor? They will lose trust in you.':'Remove this '+d.name.toLowerCase()+'? Its setup fee is not refunded.'
+          if(confirm(msg)){if(lease)Core.Politics.endAgreement(S,lease.id);else Core.removeZone(S,z.id);routeCache=null;api.changed();refresh()}
+        })))
+    }
   }
   out.push(el('small',{textContent:'FIELD LOG'}))
   const log=el('div',{className:'hq-log'})
@@ -631,7 +657,7 @@ function wildlifePane(){
   out.push(table)
   out.push(el('small',{textContent:'MIGRATION CORRIDOR'}),el('h2',{textContent:r.status,className:r.status==='Connected'?'':'hq-bad'}),
     el('p',{className:'hq-note',textContent:'Cheapest route from the '+Core.RANGES.wet.name+' to the '+Core.RANGES.dry.name+': '+r.length.toFixed(1)+' km, '+r.protectedKm.toFixed(1)+' km protected, '+r.exposed.toFixed(1)+' km of unprotected wild land'+(r.farm>0?', '+r.farm.toFixed(2)+' km through farms':'')+'. Farms spread into unprotected land every year.'}),
-    button(showRoute?'Hide route on map':'Show route on map',()=>{showRoute=!showRoute;needsFrame=true;renderPane()}))
+    button(showRoute?'Hide route on map':'Show route on map',()=>{showRoute=!showRoute;if(showRoute&&!visible)setVisible(true);needsFrame=true;renderPane()}))
   out.push(el('small',{textContent:'RESERVE HEALTH'}),stat('Habitat integrity',sc.habitat+'%'),stat('Biodiversity (evenness)',sc.biodiversity+'%'),stat('Community trust',sc.trust+'%'),stat('Financial stability',sc.finance+'%'))
   return out
 }
@@ -699,24 +725,27 @@ function buildMap(){
     b.dataset.tool=id;bar.append(b)
   }
   const zoneSelect=el('select',{id:'zoneType',ariaLabel:'Designation to draw'})
+  zoneSelect.dataset.forTool='zone'
   for(const d of Core.DESIGNATIONS)zoneSelect.append(el('option',{value:d.id,textContent:d.name,selected:d.id===zoneType}))
-  zoneSelect.onchange=()=>{zoneType=zoneSelect.value;tool='zone';syncTools();say(toolHints.zone)}
+  zoneSelect.onchange=()=>{zoneType=zoneSelect.value;kit.setTool('zone')}
   const overlaySelect=el('select',{id:'overlay',ariaLabel:'Map overlay'})
   for(const [id,name] of [['terrain','Terrain'],['grass','Grass'],['condition','Condition'],['water','Water access'],['wildlife','Wildlife density'],...(Core.Science?[['survey','Survey age']]:[])])overlaySelect.append(el('option',{value:id,textContent:name}))
   overlaySelect.onchange=()=>{overlay=overlaySelect.value;overlayKey='';needsFrame=true}
   bar.append(zoneSelect)
-  for(const t of extraTools)if(t.control)bar.append(t.control())
+  for(const t of extraTools)if(t.control){const c=t.control();c.dataset.forTool=t.id;bar.append(c)}
   bar.append(overlaySelect)
   // Optional map layers (Phase 12): each system's drawings can be hidden.
   let layerMenu=null
   const named=layers.filter(l=>l.name)
   if(named.length){
     const menu=el('details',{id:'regionLayers'},el('summary',{textContent:'Layers'}))
+    const pop=el('div',{className:'rw-layers-pop'})
     for(const l of named){
       const box=el('input',{type:'checkbox',checked:!hiddenLayers.has(l.id)})
       box.onchange=()=>{box.checked?hiddenLayers.delete(l.id):hiddenLayers.add(l.id);try{localStorage.setItem('rainward.layers.hidden',JSON.stringify([...hiddenLayers]))}catch{};needsFrame=true}
-      menu.append(el('label',{},box,' '+l.name))
+      pop.append(el('label',{},box,' '+l.name))
     }
+    menu.append(pop)
     layerMenu=menu
   }
   const zoomBox=el('div',{id:'regionZoom',hidden:true},
@@ -731,6 +760,7 @@ function buildMap(){
   board.append(canvas,bar,zoomBox,confirmBox,perfBox,notices)
   // Header toggle between camp and region.
   const toggle=button('Region map',()=>setVisible(!visible),{id:'regionToggle'})
+  if(window.RainwardIcons)RainwardIcons.medal(toggle,'region','Region map')
   $('#film').before(toggle)
 }
 const toolHints={
@@ -742,6 +772,7 @@ const toolHints={
   clear:'Paint over invasive thicket to send a clearing crew.'}
 function syncTools(){
   document.querySelectorAll('#regionTools [data-tool]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tool===tool))
+  document.querySelectorAll('#regionTools [data-for-tool]').forEach(el=>{el.hidden=el.dataset.forTool!==tool})
   needsFrame=true
 }
 function frameReserve(){
@@ -749,25 +780,32 @@ function frameReserve(){
   for(const r of S.reserve){const b=Core.bounds(r.poly);x0=Math.min(x0,b.x0);y0=Math.min(y0,b.y0);x1=Math.max(x1,b.x1);y1=Math.max(y1,b.y1)}
   cam.x=(x0+x1)/2;cam.y=(y0+y1)/2;cam.scale=Math.min(860/(x1-x0),520/(y1-y0));clampCam()
 }
+let looping=false,perfLooping=false
 function setVisible(on){
+  if(on)api.exitCamera?.()
   visible=on
   canvas.hidden=!on;$('#regionTools').hidden=!on;$('#regionZoom').hidden=!on
-  if(!on)hideConfirm()
+  if(!on){drawing=null;pending=null;hideConfirm()}
   document.body.classList.toggle('regional',on)
-  $('#regionToggle').textContent=on?'Camp view':'Region map'
+  const toggle=$('#regionToggle')
+  if(window.RainwardIcons){RainwardIcons.setLabel(toggle,on?'Camp view':'Region map');const svg=toggle.querySelector('svg');if(svg)svg.outerHTML=RainwardIcons.icon(on?'camp':'region')}
+  else toggle.textContent=on?'Camp view':'Region map'
   $('#regionToggle').setAttribute('aria-pressed',on)
-  if(on){syncTools();say(toolHints[tool]);canvas.focus({preventScroll:true});loop()}
   api.covered(on)
+  if(on){syncTools();say(toolHints[tool]);canvas.focus({preventScroll:true});if(!looping)loop()}
+  else api.restoreHint?.()
 }
 function loop(){
-  if(!visible)return
+  if(!visible){looping=false;return}
+  looping=true
   requestAnimationFrame(loop)
   if(document.hidden)return
   // Herds glide between daily positions, so redraw while the clock runs.
   if(needsFrame||api.running()){needsFrame=false;render()}
 }
 function perfLoop(){
-  if(!showPerf)return
+  if(!showPerf){perfLooping=false;return}
+  perfLooping=true
   requestAnimationFrame(perfLoop)
   perf.frames++
   const now=performance.now()
@@ -815,7 +853,7 @@ function notify(){
     const urgent=/⚠|died|killed|stolen|goal failed|board closed/i.test(e.text)
     if(noticeMode==='important'&&!urgent)continue
     const n=el('button',{type:'button',className:'notice'+(urgent?' notice-urgent':''),textContent:e.text})
-    n.onclick=()=>{n.remove();if(urgent){pane=/⚠/.test(e.text)?'alerts':pane;renderPane()}}
+    n.onclick=()=>{n.remove();if(urgent){pane=/⚠/.test(e.text)?'alerts':/goal failed|board closed/i.test(e.text)?'reports':pane;if(collapsed)setCollapsed(false,true);renderPane()}}
     box.prepend(n)
     while(box.children.length>3)box.lastChild.remove()
     setTimeout(()=>{n.classList.add('notice-out');setTimeout(()=>n.remove(),600)},urgent?14000:6000)
@@ -827,6 +865,7 @@ function day(){
   for(const h of S.herds){
     const t=herdTrail.get(h.id)
     if(t){t.x0=t.x1;t.y0=t.y1;t.x1=h.x;t.y1=h.y}
+    else herdTrail.set(h.id,{x0:h.x,y0:h.y,x1:h.x,y1:h.y})
   }
   if(!document.activeElement?.closest?.('#hq-head,#hq'))renderTabs()
   if(++dayCount%5===0){overlayKey='';if(pane!=='camp'&&!document.activeElement?.closest?.('#pane-other'))renderPane()}
@@ -835,17 +874,18 @@ function day(){
 function month(){
   // Farms may have spread and grass changed: rebuild the terrain progressively.
   buildFields();tileVersion++;overlayKey='';routeCache=null
-  renderPane()
+  if(!document.activeElement?.closest?.('#hq-head,#hq'))renderTabs()
+  if(pane!=='camp'&&!document.activeElement?.closest?.('#pane-other'))renderPane()
   save('Autosaved')
 }
 const kit={el,button,stat,lines,money,dayLabel,sparkline,say,refresh,toScreen,path,label,
   get S(){return S},get api(){return api},get cam(){return cam},get pane(){return pane},
   setTool(id){tool=id;pending=null;hideConfirm();syncTools();say(toolHints[id]||'')},
   redraw(){needsFrame=true},changed(){routeCache=null;overlayKey='';tileVersion++;api.changed();refresh()},
-  addPane,addTool:t=>extraTools.push(t),addLayer:(fn,meta={})=>layers.push({fn,id:meta.id||'layer'+layers.length,name:meta.name}),addPicker:fn=>pickers.push(fn),
+  addPane,addTool:t=>extraTools.push(t),addLayer:(fn,meta={})=>layers.push({fn,id:meta.id||'layer'+layers.length,name:meta.name}),addPicker:(fn,layerId)=>pickers.push({fn,layerId}),
   addBadge:(id,fn)=>badges.set(id,fn),setVisible:on=>setVisible(on),get visible(){return visible},
   get noticeMode(){return noticeMode},setNoticeMode(m){noticeMode=m;try{localStorage.setItem('rainward.notices',m)}catch{}},
-  showPane(id){pane=id;renderPane()},save,
+  showPane(id){pane=id;if(collapsed)setCollapsed(false,true);renderPane()},save,
   confirm(text,ok,run){pending={kind:'action',run};showConfirm(text,ok);needsFrame=true}}
 window.RainwardDirector={loadSaved,mount,reset,day,month,save,kit,get visible(){return visible}}
 })()

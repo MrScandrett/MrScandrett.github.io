@@ -38,7 +38,8 @@ function scorecard(s){
   const injuries=(s.ops?.incidents||[]).filter(i=>i.status==='open'&&i.type==='injury').length
   const sick=(s.crises?.list||[]).filter(c=>c.type==='disease'&&c.stage!=='over').reduce((t,c)=>t+(c.data.infected?.length||0),0)
   const poaching=(s.crises?.list||[]).some(c=>c.type==='poaching'&&c.stage==='active')
-  const welfare=clamp(Math.round(100*(.55*fed/w+.45*(1-thirst/w))-Math.min(30,6*injuries+4*sick+(poaching?10:0))),0,100)
+  const baseWelfare=w>0?100*(.55*fed/w+.45*(1-thirst/w)):0
+  const welfare=clamp(Math.round(baseWelfare-Math.min(30,6*injuries+4*sick+(poaching?10:0))),0,100)
   return {biodiversity,finance,welfare,trust:Math.round(s.trust),habitat:sc.habitat}
 }
 function overall(card,weights={}){
@@ -66,7 +67,7 @@ const METRICS={
   tourismYear:{read:s=>Math.round(s.tourism.history.slice(-12).reduce((t,h)=>t+h.revenue,0)),fmt:v=>money(v)+' in 12 months'},
   accidents:{read:s=>s.campaign.accidents,fmt:v=>v+' accidents'},
   poachedRhino:{read:s=>s.lineage.animals.filter(a=>a.k===4&&a.cause==='poached'&&a.died>=s.campaign.started).length,fmt:v=>v+' rhinos poached'},
-  rhinoH:{read:s=>Math.round(s.lineage.genes[4].H*100),fmt:v=>v+'% diversity',unknown:'Unknown: run a DNA survey (Families)',known:s=>s.lineage.measured[4]?Math.round(s.lineage.measured[4].H*100):null},
+  rhinoH:{read:s=>Math.round(s.lineage.genes[4].H*100),fmt:v=>v+'% diversity',unknown:'Unknown: run a DNA survey (Research)',known:s=>s.lineage.measured[4]?Math.round(s.lineage.measured[4].H*100):null},
   // Animal numbers are judged on the truth at the deadline; until then you see your estimate.
   share:{read:(s,o)=>Math.round(total(s,o.species)/Math.max(1,o.base)*100),fmt:v=>v+'% of the starting number',
     known:(s,o)=>{let t=0;for(const k of o.species){const e=s.estimates[k];if(e?.estimate==null)return null;t+=e.estimate}return Math.round(t/Math.max(1,o.base)*100)}},
@@ -83,7 +84,7 @@ function degradeInside(s,amount){
 function placeStructure(s,type,p,condition=100){
   const st={id:s.build.nextId++,type,x:p.x,y:p.y,condition,built:0}
   s.build.structures.push(st)
-  if(type==='station')Ops.buildOutpost(s,p,{free:true,name:'Ranger station 1'})
+  if(type==='station')Ops.buildOutpost(s,p,{free:true,station:true,name:'Ranger station 1'})
   if(type==='lodge')Tour.build(s,'lodge',p,{free:true})
   return st
 }
@@ -275,12 +276,12 @@ function finish(s,why){
 
 const plugin={
   init(s){s.campaign??=blank('free')},
-  month(s){
+  afterMonth(s,statement){
     const C=s.campaign
     if(!C)return
-    for(const c of s.crises?.list||[])if(c.type==='accident'&&c.stage!=='warning'&&!C.seen.includes(c.id)){C.seen.push(c.id);C.accidents++}
+    for(const c of s.crises?.list||[])if(c.type==='accident'&&c.data?.active!=null&&!C.seen.includes(c.id)){C.seen.push(c.id);C.accidents++}
     if(C.seen.length>60)C.seen=C.seen.slice(-60)
-    const card=scorecard(s),last=s.finance.statements[0]
+    const card=scorecard(s),last=statement||s.finance.statements[0]
     C.history.push({day:s.day,...card,overall:overall(card,def(s)?.weights),cash:Math.round(s.finance.cash),net:last?Math.round(last.net):0,visitors:last?.visitors||0})
     if(C.history.length>600)C.history.shift()
     evaluate(s)

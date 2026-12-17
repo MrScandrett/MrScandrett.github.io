@@ -385,6 +385,23 @@ export function placeRoom(g, type, c, r) {
   return placeDrawnRoom(g,type,tiles);
 }
 
+export function isConnectedTiles(indices) {
+  const pending = new Set(indices);
+  if (!pending.size) return false;
+  const first = pending.values().next().value;
+  const stack = [first];
+  pending.delete(first);
+  while (stack.length) {
+    const i = stack.pop();
+    const col = i % NEST.cols;
+    if (col > 0 && pending.delete(i - 1)) stack.push(i - 1);
+    if (col < NEST.cols - 1 && pending.delete(i + 1)) stack.push(i + 1);
+    if (pending.delete(i - NEST.cols)) stack.push(i - NEST.cols);
+    if (pending.delete(i + NEST.cols)) stack.push(i + NEST.cols);
+  }
+  return pending.size === 0;
+}
+
 // A painted chamber costs at least as much excavation as its preset.
 // Its bounding box is for presentation only. Holes and concavities stay intact.
 export function placeDrawnRoom(g,type,indices) {
@@ -402,14 +419,7 @@ export function placeDrawnRoom(g,type,indices) {
     c=Math.min(c,col); r=Math.min(r,row);
     right=Math.max(right,col); bottom=Math.max(bottom,row);
   }
-  const pending=new Set(tiles);
-  const stack=[tiles[0]];
-  pending.delete(tiles[0]);
-  while(stack.length) {
-    const i=stack.pop();
-    for(const j of [i-1,i+1,i-NEST.cols,i+NEST.cols]) if(pending.delete(j)) stack.push(j);
-  }
-  if(pending.size) return {ok:false,reason:"Draw one connected chamber."};
+  if(!isConnectedTiles(tiles)) return {ok:false,reason:"Draw one connected chamber."};
   const room={id:g.nest.nextRoomId++,type,c,r,w:right-c+1,h:bottom-r+1,tiles,built:false};
   g.nest.rooms.push(room);
   for(const i of tiles) if(g.nest.cells[i]===DIRT) g.nest.marks[i]=1;
@@ -760,6 +770,7 @@ function setJob(g, a, job) {
   if (a.job === job) return;
   if (a.digCell >= 0) { g.nest.claims.delete(a.digCell); a.digCell = -1; }
   if (a.brood) { a.brood.carrier = 0; a.brood = null; }
+  if (a.state === "fetch") { a.state = "nest"; a.fetchId = 0; a.fetchDest = 0; }
   a.job = job;
   a.path = null;
   a.thinkT = 0;
@@ -1128,7 +1139,8 @@ function killAnt(g, a, cause) {
   a.dead = true;
   a.cause = cause;
   if (a.digCell >= 0) g.nest.claims.delete(a.digCell);
-  if (a.brood) a.brood.carrier = 0;
+  if (a.brood) { a.brood.carrier = 0; a.brood = null; }
+  if (a.state === "fetch") { a.state = "nest"; a.fetchId = 0; a.fetchDest = 0; }
   if (a.col === 0) g.stats.lost++;
   else if (cause === "battle" || cause === "squished") g.stats.rivalsKilled++;
   if (a.layer === "surface") {
@@ -1306,8 +1318,10 @@ function nurse(g, a, dt) {
   if (a.state === "fetch") {
     if (a.path) { followPath(a, dt); return; }
     a.state = "nest";
-    const b = col.brood.find((x) => x.id === a.fetchId && x.loc === 0 && !x.carrier);
-    const room = g.nest.rooms.find((r) => r.id === a.fetchDest);
+    const fetchId = a.fetchId, fetchDest = a.fetchDest;
+    a.fetchId = 0; a.fetchDest = 0;
+    const b = col.brood.find((x) => x.id === fetchId && x.loc === 0 && !x.carrier);
+    const room = g.nest.rooms.find((r) => r.id === fetchDest);
     if (b && room) {
       b.carrier = a.id;
       b.dest = room.id;
@@ -1320,7 +1334,7 @@ function nurse(g, a, dt) {
   a.thinkT -= dt;
   if (a.thinkT <= 0 && !a.path) {
     a.thinkT = 1;
-    const egg = col.brood.find((b) => b.loc === 0 && !b.carrier && !g.ants.some((n) => n.state === "fetch" && n.fetchId === b.id));
+    const egg = col.brood.find((b) => b.loc === 0 && !b.carrier && !g.ants.some((n) => !n.dead && n.job === "nurse" && n.state === "fetch" && n.fetchId === b.id));
     const nursery = egg && g.nest.rooms.find((room) => room.built && room.type === "nursery" && nurseryLoad(g, col, room.id) < NURSERY_SLOTS);
     if (egg && nursery) {
       a.state = "fetch";
@@ -1328,7 +1342,7 @@ function nurse(g, a, dt) {
       a.fetchDest = nursery.id;
       const queen = g.nest.rooms[0];
       goTo(g, a, (c, r) => inRoom(queen, c, r));
-      if (!a.path) a.state = "nest";
+      if (!a.path) { a.state = "nest"; a.fetchId = 0; a.fetchDest = 0; }
       return;
     }
   }
@@ -1338,7 +1352,7 @@ function nurse(g, a, dt) {
 function nurseryLoad(g, col, roomId) {
   let n = 0;
   for (const b of col.brood) if (b.loc === roomId || (b.carrier && b.dest === roomId)) n++;
-  for (const a of g.ants) if (a.state === "fetch" && a.fetchDest === roomId) n++;
+  for (const a of g.ants) if (!a.dead && a.job === "nurse" && a.state === "fetch" && a.fetchDest === roomId) n++;
   return n;
 }
 
@@ -1533,7 +1547,7 @@ function updateHuman(g, dt) {
       return;
     }
   }
-  // Footsteps: a boot comes down every 0.7 s and squashes anything under it.
+  // Footsteps: a boot comes down every 0.9 s and squashes anything under it.
   h.stepT -= dt;
   if (h.stepT <= 0 && h.phase !== "spray") {
     h.stepT = 0.9;
@@ -1591,11 +1605,11 @@ function updateClouds(g, dt) {
 function sieges(g, dt) {
   for (const col of g.colonies) {
     if (!col.alive) continue;
-    let attack = 0, attackers = 0, defenders = 0;
+    let attack = 0, attackers = 0, defenders = 0, playerAttackers = 0;
     nearbyAnts(g, col.entrance.x, col.entrance.y, 70, (a) => {
       const d = dist2(a.x, a.y, col.entrance.x, col.entrance.y);
       if (a.col === col.id) { if (d < 70 * 70) defenders++; }
-      else if (d < 36 * 36) { attackers++; attack += a.caste === "soldier" ? 1 : 0.3; }
+      else if (d < 36 * 36) { attackers++; if (a.col === 0) playerAttackers++; attack += a.caste === "soldier" ? 1 : 0.3; }
     });
     const wasSieged = col.sieged;
     col.sieged = attackers > 0;
@@ -1609,10 +1623,16 @@ function sieges(g, dt) {
         let inside = 0;
         if (col.isPlayer) for (const a of g.ants) if (!a.dead && a.col === 0 && a.layer === "nest") inside++;
         col.queenHp -= (attack * 0.6 * dt) / (1 + inside * 0.12);
-        if (col.brood.length && g.rnd() < 0.4 * dt) col.brood.pop();
+        if (col.brood.length && g.rnd() < 0.4 * dt) {
+          const lost = col.brood.pop();
+          if (lost && lost.carrier) {
+            const carrier = g.ants.find((a) => a.id === lost.carrier);
+            if (carrier) carrier.brood = null;
+          }
+        }
         if (col.queenHp <= 0) {
           if (col.isPlayer) gameOver(g, false, "Invaders broke into the queen's chamber. Your colony has fallen.");
-          else destroyColony(g, col, "Your army stormed its nest.");
+          else destroyColony(g, col, playerAttackers > 0 ? "Your army stormed its nest." : "A rival colony stormed its nest.");
         }
       }
     } else if (!attackers) {

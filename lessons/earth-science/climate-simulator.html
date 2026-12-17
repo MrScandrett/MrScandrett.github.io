@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Climate Modeling Simulator · Mr. Scandrett's ClassroomOS</title>
+  <title>Mother Earth · Mr. Scandrett's ClassroomOS</title>
   <link rel="icon" type="image/svg+xml" href="../../assets/images/favicon.svg" />
   <meta name="description" content="Manipulate CO₂, solar output, ice coverage, methane, deforestation, and aerosols to model climate change on a live 3D Earth with surface probing, energy budget diagnostics, and tipping-point tracking." />
   <link rel="stylesheet" href="../../assets/css/classroom-home.css" />
@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="../../assets/css/lessons/climate-simulator.css" />
 </head>
 <body>
+<script>if (!new URLSearchParams(location.search).has('lab')) document.body.classList.add('campaign');</script>
 <div class="ll-viewport ll-dark">
   <header class="site-header">
     <div class="nav-wrap">
@@ -32,12 +33,21 @@
 
   <a class="skip-link" href="#main-content">Skip to content</a>
 
+  <dialog id="world-picker" aria-labelledby="world-title">
+    <form method="dialog"><button aria-label="Close">×</button></form>
+    <h2 id="world-title">Choose a world</h2>
+    <p>Starting a world replaces this run. Historical settings use modern coastlines. Sandbox worlds have no deadline or budget.</p>
+    <div class="world-list"></div>
+  </dialog>
   <!-- Topbar -->
   <nav class="cs-topbar ll-topbar">
     <div class="cs-topbar-inner">
-      <a href="../../steam-lessons.html">← Earth Science</a>
-      <span class="cs-topbar-title">Climate Modeling Simulator</span>
-      <a href="../../index.html">ClassroomOS</a>
+      <a href="../../showcase.html">← Showcase</a>
+      <span class="cs-topbar-title">Mother Earth</span>
+      <button id="obs-audio" aria-pressed="false">Sound off</button>
+      <button id="world-open">Worlds ▾</button>
+      <a class="to-lab" href="?lab">Climate Lab →</a>
+      <a class="to-game" href="climate-simulator.html">Play game →</a>
     </div>
   </nav>
 
@@ -47,16 +57,92 @@
       <main id="main-content">
         <!-- Hero -->
         <header class="cs-hero">
-          <h1>🌍 Climate Modeling Simulator</h1>
+          <h1>🌍 Mother Earth</h1>
           <p>Adjust CO₂, solar output, ice cover, deforestation, methane, and aerosols to explore planetary energy balance. Click anywhere on the globe to probe local amplification, or switch between Weather, Carbon, Heat Map, and Energy Balance modes.</p>
         </header>
 
         <!-- App -->
         <div class="cs-wrap">
 
+          <section id="council" aria-label="Climate council"></section>
+          <div class="station">
+            <nav class="station-nav" aria-label="Monitoring views">
+              <button aria-pressed="true" data-view="orbit">3D Globe</button>
+              <button aria-pressed="false" data-view="atlas">2D Earth</button>
+              <button aria-pressed="false" data-view="section">Cutaway</button>
+              <button aria-pressed="false" data-view="log">Logbook</button>
+            </nav>
+            <div id="flow-bar">
+              <select id="map-layer" aria-label="Earth surface">
+                <option value="day">Living Earth</option>
+                <option value="change">Vegetation change</option>
+                <option value="pollution">Pollution</option>
+                <option value="hazards">Fire &amp; flooding</option>
+                <option value="heat">Temperature change</option>
+                <option value="ice">Ice cover</option>
+                <option value="night">NASA night lights</option>
+              </select>
+              <select id="flow-layer" aria-label="Seasonal overlay">
+                <option value="none">No overlay</option>
+                <option value="people">Civilization</option>
+                <option value="life">Living biomes</option>
+                <option value="wind">Surface winds</option>
+                <option value="rain">Rainfall</option>
+                <option value="current">Ocean currents</option>
+              </select>
+              <span id="flow-key"></span>
+              <div id="fieldwork">
+                <select id="site-tool" aria-label="Regional intervention"><option value="">Regional projects</option></select>
+                <strong id="site-energy"></strong>
+                <button id="site-apply" type="button" disabled>Apply</button>
+                <span id="site-status" role="status">Select a project and choose a site on Earth.</span>
+              </div>
+            </div>
+            <div id="people-panel" hidden>
+              <div id="people-metrics"></div>
+              <div id="people-key"><span>• Farms</span> <span>● Cities</span> <span>▲ Industry</span></div>
+              <strong id="people-site"></strong>
+              <details><summary>How to read these estimates</summary>
+                <p>Fictional settlements on 3° land samples. Farm area, industry and energy use start at 100 in 2028. Food and water show supply as a percentage of demand. Below 100% means a shortage.</p>
+                <p>Choose one development policy per turn alongside your projects. Compact cities use less land. Industry funds projects but needs power. Farms need water and replace habitat. Reuse protects harvests at an energy cost.</p>
+              </details>
+            </div>
+            <div id="life-panel" hidden>
+              <div id="life-colors"></div>
+              <strong id="life-site"></strong>
+              <div id="life-totals"></div>
+              <details><summary>How does wildlife recover?</summary>
+                <p>Probe land on either map. Each dot represents a 3° habitat sample. Wildlife scores run from 0 to 100, not individual animals. Zero can mean unsuitable habitat or a local extinction.</p>
+                <p>Forest birds need trees. Grazers favor open vegetation. When a population disappears, nearby survivors can return once conditions improve. Restoration helps trees spread over decades. Counts track local events since the start, not global species losses.</p>
+              </details>
+            </div>
+            <div id="atlas" hidden>
+              <div class="atlas-frame">
+                <canvas id="atlas-map" width="1440" height="720" tabindex="0" aria-label="Earth map. Click or use arrow keys to move the sensor."></canvas>
+                <i id="sensor"></i>
+              </div>
+              <div id="map-key"></div>
+              <output id="map-reading" aria-live="polite"></output>
+              <small>Click or use arrow keys to probe · NASA Blue Marble / Natural Earth · Public domain · Simulated readings</small>
+            </div>
+            <section id="cutaway" hidden aria-label="Earth cross-sections">
+              <div class="slice-controls">
+                <button aria-pressed="true">Atmosphere</button>
+                <button aria-pressed="false">Geosphere</button>
+              </div>
+              <div id="slice-site"></div>
+              <div id="slice-art"></div>
+              <label for="slice-range"><span id="slice-axis"></span> <strong id="slice-value"></strong></label>
+              <input id="slice-range" type="range" min="0" step="1" value="0">
+              <div id="slice-layers" class="slice-controls"></div>
+              <p id="slice-info"></p>
+              <small id="slice-note"></small>
+            </section>
+            <div id="log" hidden></div>
           <!-- Globe -->
           <div class="globe-outer hud-corners" id="globe-outer">
             <canvas id="earth-canvas" tabindex="0" aria-label="3D interactive Earth climate model — click to probe a region, drag or use arrow keys to rotate, scroll or +/- to zoom"></canvas>
+            <canvas id="flow-canvas" aria-hidden="true"></canvas>
             <div class="radar-sweep" aria-hidden="true"></div>
             <svg id="particle-svg" xmlns="http://www.w3.org/2000/svg">
               <defs>
@@ -114,11 +200,12 @@
             </div>
 
             <div class="globe-hud" role="toolbar" aria-label="Globe controls">
-              <button type="button" class="hud-btn" id="btn-spin" aria-pressed="true" title="Toggle globe auto-rotation">⏸ Pause</button>
-              <button type="button" class="hud-btn" id="btn-lighting" aria-pressed="false" title="Switch between realistic day/night terminator and uniform full-globe illumination">☀ Day/Night</button>
+              <button type="button" class="hud-btn" id="btn-spin" aria-pressed="true" title="Toggle globe auto-rotation">⏸ Stop spin</button>
+              <button type="button" class="hud-btn" id="btn-lighting" aria-pressed="false" title="Switch between realistic day/night terminator and uniform full-globe illumination">Day/night</button>
+              <button type="button" class="hud-btn" id="obs-clouds" aria-pressed="true">Clouds on</button>
               <button type="button" class="hud-btn" id="btn-labels" aria-pressed="true" title="Show or hide geographic feature labels">🏷 Labels</button>
               <button type="button" class="hud-btn" id="btn-grid" aria-pressed="false" title="Toggle 3D latitude/longitude graticule and climate zones">🌐 Grid</button>
-              <button type="button" class="hud-btn" id="btn-fullscreen" aria-pressed="false" title="Expand globe full screen">⛶ Full screen</button>
+              <button type="button" class="hud-btn" id="btn-fullscreen" aria-pressed="false" title="Expand globe full screen">Full screen</button>
               <span class="globe-hud-sep" aria-hidden="true"></span>
               <button type="button" class="hud-btn active" data-cam="global" title="Center globe view">Global</button>
               <button type="button" class="hud-btn" data-cam="arctic" title="Inspect Arctic polar amplification">Arctic</button>
@@ -130,6 +217,7 @@
             <div class="data-badge" id="rb-badge">Rayleigh-Bénard · The Well (NeurIPS 2024)</div>
           </div>
 
+          </div><!-- station -->
         </div><!-- .cs-wrap -->
 
         <section class="p3-lab" id="climate-physics" style="--p3-accent:#38bdf8;--p3-bg:#061027;--p3-highlight:#ffd166" aria-labelledby="climate-physics-title">
@@ -420,7 +508,7 @@
           <div class="ctrl-card">
             <h3>Go Deeper</h3>
             <p style="font-size:0.82rem;line-height:1.6;color:inherit;">This simulator blends energy-balance physics with GPU surface shaders and a <strong>Rayleigh-Bénard thermal convection</strong> field in the ocean layer. Real climate scientists train machine learning models on fluid dynamics runs from <a href="https://polymathic-ai.org/the_well/" target="_blank" rel="noopener noreferrer" style="color:#7ab8ff;">The Well</a> — a 15TB collection of turbulence, convection, and geophysical fluid simulations released by Polymathic AI (NeurIPS 2024).</p>
-            <p style="font-size:0.82rem;line-height:1.6;color:inherit;margin-top:0.65rem;">Want to test these feedbacks inside a SimEarth-style planetary stewardship game? <a href="../../apps/gaia-earth/" style="color:#7ab8ff;">Play Gaia Earth (SimEarth Remix) ↗</a></p>
+            <p>Try these feedbacks in <a href="?world=classic">Mother Earth · Industrial Dawn</a> and guide civilization from 1850 to 2150.</p>
           </div>
         </div><!-- #cs-pane-guide -->
 

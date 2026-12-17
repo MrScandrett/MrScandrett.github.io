@@ -74,6 +74,7 @@ const plugin={
     const road=new Float32Array(N),barrier=new Float32Array(N),erosion=new Float32Array(N),sl=slope(s)
     for(const r of B.roads){
       r.km=Ops.lineLength(r.points)
+      if(r.condition<30||r.bridges.some(b=>b.condition<30))continue
       const cov=Ops.lineCoverage(r.points,.3)
       for(let i=0;i<N;i++)if(cov[i])road[i]=Math.max(road[i],cov[i])
     }
@@ -128,6 +129,7 @@ function towerCover(s){
   if(!s.patrolCov)s.patrolCov=new Float32Array(N)
   for(const t of working(s,'tower'))for(const [i,f] of Core.brushCells([t],2.5))s.patrolCov[i]=Math.min(1,s.patrolCov[i]+.35*f)
 }
+Ops.coverageHooks.push(towerCover)
 function power(s){
   let demand=0,supply=0
   for(const st of s.build.structures){
@@ -153,8 +155,10 @@ function dayTick(s,random){
   B.projects=B.projects.filter(p=>p.done<p.days)
   // Wear: slow with upkeep paid, fast when the reserve cannot pay its bills.
   const decay=s.finance.insolvent?.2:.012
-  for(const st of B.structures)st.condition=Math.max(0,st.condition-decay)
-  for(const r of B.roads){r.condition=Math.max(0,r.condition-decay*(rain>.6?2:1))}
+  let disabled=false
+  for(const st of B.structures){const was=st.condition>=30;st.condition=Math.max(0,st.condition-decay);if(was&&st.condition<30)disabled=true}
+  for(const r of B.roads){const was=r.condition>=30;r.condition=Math.max(0,r.condition-decay*(rain>.6?2:1));if(was&&r.condition<30)disabled=true}
+  if(disabled)Core.recompute(s)
   // Generators cover any power the solar panels cannot.
   B.power=power(s)
   s.fuelUse=(s.fuelUse??0)+B.power.deficit*2.5
@@ -166,7 +170,6 @@ function dayTick(s,random){
       if(!s.region.landuse[i])s.invasive[i]=Math.min(1,s.invasive[i]+s.roadCov[i]*.00035)
     }
   }
-  towerCover(s)
 }
 function finish(s,p){
   const B=s.build
@@ -176,7 +179,7 @@ function finish(s,p){
   }else{
     const st={id:p.id,type:p.type,x:p.x,y:p.y,condition:100,built:s.day}
     B.structures.push(st)
-    if(p.type==='station')Ops.buildOutpost(s,p,{free:true,name:'Ranger station '+working(s,'station').length})
+    if(p.type==='station')Ops.buildOutpost(s,p,{free:true,station:true,name:'Ranger station '+working(s,'station').length})
     if(p.type==='lodge')Tour.build(s,'lodge',p,{free:true})
     log(s,STRUCTURES[p.type].name+' finished.')
   }
@@ -194,7 +197,8 @@ function siteCheck(s,type,p){
   }
   if(s.region.wetland[i]&&type!=='crossing')return 'Too wet to build here.'
   if(s.build.structures.concat(s.build.projects.filter(x=>x.type!=='road')).some(x=>Math.hypot(x.x-p.x,x.y-p.y)<.15))return 'Too close to another building.'
-  if(type==='station'&&s.ops.outposts.some(o=>Math.hypot(o.x-p.x,o.y-p.y)<2))return 'Too close to camp or another outpost.'
+  if(type==='lodge'&&s.tourism?.facilities?.some(x=>Math.hypot(x.x-p.x,x.y-p.y)<.25))return 'Too close to another tourism facility.'
+  if(type==='station'&&s.ops.outposts.concat(s.build.projects.filter(x=>x.type==='station')).some(o=>Math.hypot(o.x-p.x,o.y-p.y)<2))return 'Too close to camp or another outpost.'
   return ''
 }
 function quoteStructure(s,type,p){
@@ -252,12 +256,14 @@ function cancel(s,id){
 function setCrews(s,n){s.build.crews=clamp(Math.round(n),1,CREW.max)}
 function repairCost(s,thing,type){
   const base=type==='road'?(thing.km||Ops.lineLength(thing.points))*ROAD.perKm:STRUCTURES[thing.type].cost
-  return Math.round(base*.3*(100-thing.condition)/100*k(s))
+  const road=Math.round(base*.3*(100-thing.condition)/100*k(s))
+  const bridges=type==='road'?(thing.bridges||[]).reduce((t,b)=>t+Math.round(ROAD.bridge*.3*(100-b.condition)/100*k(s)),0):0
+  return road+bridges
 }
 function repair(s,kind,id){
   const list=kind==='road'?s.build.roads:s.build.structures,thing=list.find(x=>x.id===id)
   if(!thing)return {ok:false,message:'Nothing to repair.'}
-  const cost=repairCost(s,thing,kind)+(kind==='road'?thing.bridges.reduce((t,b)=>t+Math.round(ROAD.bridge*.3*(100-b.condition)/100*k(s)),0):0)
+  const cost=repairCost(s,thing,kind)
   if(!cost)return {ok:false,message:'Already in good repair.'}
   if(!Core.spend(s,cost,'Infrastructure repairs'))return {ok:false,message:'Repairs cost '+money(cost)+'.'}
   thing.condition=100
@@ -265,7 +271,22 @@ function repair(s,kind,id){
   Core.recompute(s)
   return {ok:true,message:'Repaired for '+money(cost)+'.'}
 }
-function demolish(s,id){s.build.structures=s.build.structures.filter(x=>x.id!==id);Core.recompute(s)}
+function demolish(s,id){
+  const st=s.build.structures.find(x=>x.id===id)
+  s.build.structures=s.build.structures.filter(x=>x.id!==id)
+  if(st?.type==='station'){
+    const out=s.ops.outposts.find(o=>o.id!==0&&Math.hypot(o.x-st.x,o.y-st.y)<.05)
+    if(out){
+      s.ops.outposts=s.ops.outposts.filter(o=>o!==out)
+      for(const p of s.ops.staff)if(p.base===out.id)p.base=0
+      for(const v of s.ops.vehicles)if(v.base===out.id)v.base=0
+    }
+  }
+  if(st?.type==='lodge'&&s.tourism?.facilities){
+    s.tourism.facilities=s.tourism.facilities.filter(f=>!(f.type==='lodge'&&Math.hypot(f.x-st.x,f.y-st.y)<.05))
+  }
+  Core.recompute(s)
+}
 function removeRoad(s,id){s.build.roads=s.build.roads.filter(x=>x.id!==id);Core.recompute(s)}
 // Share of a straight journey that runs along a working road.
 function roadShare(s,a,b){

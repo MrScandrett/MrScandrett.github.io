@@ -181,11 +181,11 @@ function generateRegion(seed=7){
     // One rocky gap near y = 11 km is the last wild crossing.
     const beltX=15.6+1.2*Math.sin(p.y/3.1)
     if(Math.abs(p.x-beltX)<.75*(.8+.4*fbm(p.x,p.y,seed+33))&&Math.abs(p.y-11)>.45&&river>.35&&R.landuse[i]!==2){R.landuse[i]=1;R.wetland[i]=0}
+    // Keep the camp itself wild and off the farmland before classifying eco regions.
+    if(Math.hypot(p.x-CAMP.x,p.y-CAMP.y)<3.2&&R.landuse[i]===1)R.landuse[i]=0
     // Ecological regions, used for labels, forage and tourism appeal.
     R.eco[i]=R.landuse[i]===2?6:R.landuse[i]===1?5:R.wetland[i]?3:river<.55?2:Math.abs(scarp)<1.4?1:wood>.42?4:0
   }
-  // Keep the camp itself wild and off the farmland.
-  for(let i=0;i<N;i++)if(Math.hypot(cellCenter(i).x-CAMP.x,cellCenter(i).y-CAMP.y)<3.2&&R.landuse[i]===1)R.landuse[i]=0
   return R
 }
 const ECO_REGIONS=['Open plains','Escarpment woodland','Riverine forest','Wetland','Acacia bushland','Farmland','Village']
@@ -377,9 +377,10 @@ function leaseQuote(s,poly){
     else wild+=f*CELL_KM2
   }
   const k=costScale(s),km2=wild+farm
+  const baseMonthly=Math.round(wild*PRICES.leaseWild+farm*PRICES.leaseFarm)
   return {km2,wild,farm,village,
     upfront:Math.round((PRICES.leaseFee+km2*PRICES.leaseFeePerKm2)*k),
-    monthly:Math.round((wild*PRICES.leaseWild+farm*PRICES.leaseFarm)*k),
+    baseMonthly,monthly:Math.round(baseMonthly*k),
     ok:km2>=.05&&village<.02,
     reason:village>=.02?'Villages cannot be leased. Draw around them, or agree community land instead.':km2<.05?'Too small: draw at least 5 hectares of new land.':''}
 }
@@ -387,7 +388,7 @@ function lease(s,poly){
   const q=leaseQuote(s,poly)
   if(!q.ok)return {ok:false,message:q.reason}
   if(!spend(s,q.upfront,'Land leases'))return {ok:false,message:'Not enough operating capital for the survey and legal fees.'}
-  s.reserve.push({poly,leased:true,km2:q.km2,monthly:q.monthly})
+  s.reserve.push({poly,leased:true,km2:q.km2,monthly:q.baseMonthly})
   if(q.farm>.05)s.trust=clamp(s.trust-q.farm*4,0,100)
   recompute(s)
   return {ok:true,message:'Leased '+q.km2.toFixed(2)+' km² · $'+q.monthly.toLocaleString('en-US')+' a month'}
@@ -634,6 +635,7 @@ function closeMonth(s,random=Math.random){
   if(f.history.length>120)f.history.shift()
   f.month=blankMonth()
   observe(s,random)
+  for(const p of plugins)p.afterMonth?.(s,statement)
   return statement
 }
 // Each October, farms creep into unprotected wild land next to them. Reserve,
@@ -773,7 +775,7 @@ function unpackField(text){
 }
 const cleanPoly=poly=>Array.isArray(poly)?poly.filter(p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y)).map(p=>({x:clamp(+p.x,0,WORLD.w),y:clamp(+p.y,0,WORLD.h)})):[]
 function serialize(s){
-  const out={version:2,seed:s.seed,difficulty:s.difficulty,day:s.day,trust:s.trust,policy:s.policy,
+  const out={version:2,seed:s.seed,difficulty:s.difficulty,day:s.day,trust:s.trust,conflicts:s.conflicts,policy:s.policy,
     reserve:s.reserve.map(({poly,leased,km2,monthly})=>({poly,leased,km2,monthly})),
     zones:s.zones.map(({id,type,poly,day})=>({id,type,poly,day})),waterPoints:s.waterPoints,
     finance:{...s.finance,statements:s.finance.statements.slice(0,12)},
@@ -789,7 +791,8 @@ function deserialize(data){
   if(!data||(data.version!==1&&data.version!==2))throw Error('Not a Rainward reserve save')
   const s=newReserve({difficulty:data.difficulty,seed:Number.isInteger(data.seed)?data.seed:7})
   s.day=Math.max(0,Math.floor(+data.day||0))
-  s.trust=clamp(+data.trust||50,0,100)
+  s.trust=clamp(Number.isFinite(+data.trust)?+data.trust:50,0,100)
+  s.conflicts=Math.max(0,Math.floor(Number.isFinite(+data.conflicts)?+data.conflicts:0))
   s.policy={grazing:data.policy?.grazing==='restricted'?'restricted':'allowed'}
   const parts=(data.reserve||[]).map(p=>({poly:cleanPoly(p.poly),leased:!!p.leased,km2:+p.km2||0,monthly:Math.max(0,+p.monthly||0)})).filter(p=>p.poly.length>2)
   if(parts.length)s.reserve=parts

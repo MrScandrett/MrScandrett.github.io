@@ -148,3 +148,74 @@ test("drawn nursery keeps a concave footprint through planning, cancellation and
     assert.ok(tiles.includes(S.nestIndex(c,r)));
   }
 });
+
+test("reassigning a fetching nurse clears fetch state and frees the egg and nursery slot", () => {
+  const g = S.createGame({ seed: 19 });
+  for (let r = 10; r < 13; r++) {
+    for (let c = 40; c < 46; c++) {
+      g.nest.cells[S.nestIndex(c, r)] = S.OPEN;
+    }
+  }
+  g.nest.version++;
+  const res = S.placeRoom(g, "nursery", 40, 10);
+  assert.ok(res.ok && res.room.built);
+  // Move a nurse to the far end of the nursery so she has a multi-step fetch path to the queen.
+  S.setAlloc(g, { forage: 0, dig: 0, nurse: 100 });
+  run(g, 1.5);
+  const starterNurse = g.ants.find((a) => !a.dead && a.col === 0 && a.job === "nurse" && a.layer === "nest");
+  assert.ok(starterNurse);
+  starterNurse.cx = 45.5;
+  starterNurse.cy = 11.5;
+  starterNurse.path = null;
+  starterNurse.thinkT = 0;
+  let fetching = null;
+  for (let i = 0; i < 30 * 6 && !fetching; i++) {
+    S.step(g, 1 / 30);
+    fetching = g.ants.find((a) => !a.dead && a.col === 0 && a.job === "nurse" && a.state === "fetch");
+  }
+  assert.ok(fetching, "a nurse started fetching an egg");
+  const eggId = fetching.fetchId;
+  // Reassign all workers to dig so the fetching nurse switches jobs mid-fetch.
+  S.setAlloc(g, { forage: 0, dig: 100, nurse: 0 });
+  run(g, 1.5);
+  assert.notEqual(fetching.state, "fetch");
+  assert.equal(fetching.fetchId, 0);
+  assert.equal(fetching.fetchDest, 0);
+  // Switch back to nurses and verify the egg gets carried to the nursery.
+  S.setAlloc(g, { forage: 0, dig: 0, nurse: 100 });
+  run(g, 15);
+  assert.ok(g.colonies[0].brood.some((b) => b.id === eggId && b.loc === res.room.id) || g.stats.hatched > 0);
+});
+
+test("rival-vs-rival siege defeat attributes fall to rival colony", () => {
+  const g = S.createGame({ seed: 23 });
+  const rust = g.colonies[1];
+  const amber = g.colonies[2];
+  // Remove Amber defenders and place Rust soldiers right on Amber's mound.
+  for (const a of g.ants) {
+    if (a.col === amber.id) a.dead = true;
+    else if (a.col === rust.id && a.caste === "soldier") {
+      a.x = amber.entrance.x;
+      a.y = amber.entrance.y;
+    }
+  }
+  amber.nestHp = 1;
+  amber.queenHp = 1;
+  run(g, 5);
+  assert.equal(amber.alive, false);
+  assert.ok(g.log.some((l) => l.text.includes("A rival colony stormed its nest.")));
+  assert.ok(!g.log.some((l) => l.text.includes("Your army stormed its nest.")));
+});
+
+test("isConnectedTiles distinguishes connected shapes from disconnected islands", () => {
+  const connected = [
+    S.nestIndex(10, 15), S.nestIndex(11, 15), S.nestIndex(12, 15),
+    S.nestIndex(12, 16), S.nestIndex(12, 17),
+  ];
+  assert.equal(S.isConnectedTiles(connected), true);
+  const disconnected = [
+    S.nestIndex(10, 15), S.nestIndex(11, 15),
+    S.nestIndex(14, 15), S.nestIndex(15, 15),
+  ];
+  assert.equal(S.isConnectedTiles(disconnected), false);
+});

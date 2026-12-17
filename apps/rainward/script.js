@@ -705,7 +705,7 @@ function start(saved,difficulty,scenario){
     if(local&&Array.isArray(local.trail))trail=[base,...local.trail.filter(q=>Number.isFinite(q?.x)&&Number.isFinite(q?.y)).map(q=>({x:clamp(q.x,0,W),y:clamp(q.y,0,H)}))]
     notice='Welcome back, director. Your reserve was restored from this browser.'
   }
-  resetTraces();paintedMonth=-1;populate();formHerds();populateVisitors();survey();safari?.home()
+  resetTraces();paintedMonth=-1;populate();formHerds();populateVisitors();survey();safari?.reset?.();safari?.home()
   update(saved?'Reserve restored · '+dollars(reserve.finance.cash)+' operating capital':'Draw from camp toward the western trail. Each 42 units costs '+dollars(fee(Core.PRICES.corridorSegment))+'.')
 }
 function dispatch(p){
@@ -781,11 +781,23 @@ function advance(){
 
 const names=['Protect','Roam','Follow','Rest · $800','Dispatch · $450','Habitat']
 const hints=['Drag from inside the reserve to expand it.','Drag to explore. Tap terrain to inspect forage.','Select an animal to track its needs.','Tap protected grass to rest nearby pasture for 45 days.','Send rangers to a protected area.','Food % · Teal supports feeding. Amber lacks food, water access or condition.']
+const Icons=window.RainwardIcons
+const toolIcons=['protect','roam','follow','rest','dispatch','habitat']
+function pickTool(i){if(i===5)grid=!grid;else {tool=i;following=null}
+  update(hints[i])}
 names.forEach((name,i)=>{
-  const b=document.createElement('button');b.textContent=name
-  b.onclick=()=>{if(i===5)grid=!grid;else {tool=i;following=null}
-    update(hints[i])}
+  const b=document.createElement('button');b.type='button'
+  const [label,cost]=name.split(' · ')
+  if(Icons){Icons.medal(b,toolIcons[i],label+' ('+(i+1)+')',cost);if(cost)b.setAttribute('aria-label',label+', '+cost+' (key '+(i+1)+')')}
+  else b.textContent=name
+  b.onclick=()=>pickTool(i)
   $('#tools').append(b)
+})
+// Number keys pick a tool, like the hotbar in a game.
+document.addEventListener('keydown',e=>{
+  const i=Number(e.key)-1
+  if(!(i>=0&&i<6)||e.repeat||e.metaKey||e.ctrlKey||e.altKey||documentary||$('dialog[open]')||document.body.classList.contains('regional')||e.target.closest?.('input,select,textarea'))return
+  pickTool(i)
 })
 function describe(p){
   return [coord(p),p.type,p.safe?Math.floor(p.health)+'% condition':'Outside reserve',p.issue,p.type==='Grassland'&&distance(p,bank(p))>=235?'Far from water':'',Math.round(p.food)+'% food',p.rest?p.rest+' days resting':''].filter(Boolean).join(' · ')
@@ -831,11 +843,20 @@ try{
   if(Array.isArray(saved))entries=saved.filter(e=>e&&species[e.k]&&typeof e.photo==='string'&&e.photo.startsWith('data:image/jpeg;base64,'))
 }catch{}
 function saveBook(){
-  $('#journal').textContent='Journal ('+entries.length+')'
+  journalCount()
   try{localStorage.setItem(journalKey,JSON.stringify(entries));$('#storage').textContent='Saved in this browser. Export a copy before changing devices.'}
   catch{$('#storage').textContent='Browser storage unavailable or full. Export before closing this page.'}
 }
-$('#journal').textContent='Journal ('+entries.length+')'
+function setText(b,label){window.RainwardIcons?Icons.setLabel(b,label):b.textContent=label}
+function journalCount(){
+  setText($('#journal'),'Journal ('+entries.length+')')
+  const tag=$('#journal .tag');if(tag){tag.textContent=entries.length;tag.hidden=!entries.length}
+}
+if(window.RainwardIcons){
+  Icons.medal($('#film'),'camera','Safari camera');Icons.medal($('#journal'),'journal','Journal','0');Icons.medal($('#guide'),'guide','Field guide')
+  Icons.medal($('#menuBtn'),'menu','Menu')
+}
+journalCount()
 function openBook(){
   const list=$('#pages')
   list.replaceChildren()
@@ -887,15 +908,16 @@ $('#export').onclick=()=>{
   setTimeout(()=>URL.revokeObjectURL(link.href),30000)
 }
 function setCamera(on){
+  if(on&&Director?.visible)Director.kit.setVisible(false)
   documentary=on;quiz=null;drag=null;raise=0
   document.body.classList.toggle('filming',on)
   $('#film').setAttribute('aria-pressed',on)
-  $('#film').textContent=on?'Exit camera':'Safari camera'
+  setText($('#film'),on?'Exit camera':'Safari camera')
   $('#operations').hidden=on;$('#studio').hidden=!on
   $('#view').disabled=on;$('#home').disabled=on
   if(on){
     if(safari){flat=false;$('.world').hidden=false;$('#view').textContent='2D map'
-      $('#out').hidden=$('#home').hidden=$('#zoom').hidden=false}
+      $('#out').hidden=$('#home').hidden=$('#zoom').hidden=$('#rotate').hidden=false}
     following=following||animals[0];tool=2
     frameSubject()
   }else{
@@ -974,10 +996,18 @@ function stopFollowing(){
   $('#social').hidden=true
   $('#hint').textContent=hints[tool]
 }
+// The tray along the bottom: one chip per species, standing in for the old dropdown.
+const speciesMarks=['🦓','🐃','🦒','🐘','🦏','🦌','🐂','🦁','🐕','🦛','🦅','🐦','🐜']
 species.forEach((name,k)=>{
   const option=document.createElement('option')
   option.value=k;option.textContent=name
   $('#species').append(option)
+  const chip=document.createElement('button');chip.type='button';chip.className='chip'
+  chip.title='Find '+name+' (press again for the next one)';chip.setAttribute('aria-label','Find '+name)
+  chip.innerHTML='<span aria-hidden="true">'+speciesMarks[k]+'</span>'
+  chip.onclick=()=>{$('#species').value=k;$('#species').onchange();canvas.focus({preventScroll:true})}
+  chip.dataset.k=k
+  $('#tray').append(chip)
 })
 $('#species').onchange=()=>{
   const k=Number($('#species').value)
@@ -1017,6 +1047,11 @@ function update(msg){
   const [route,g,w]=progress
   $('#date').textContent='Y'+(1+Math.floor(days/360))+' · '+months[month]+' '+(days%30+1)+' · '+(rain[month]<=.2?'Dry':month<2?'Short rains':month<4?'Rain lull':'Long rains')
   $('#quality').textContent=quality+'% condition'
+  $('#cash').textContent=dollars(reserve.finance.cash);$('#fuel').textContent=Math.round(reserve.finance.fuel)+' L'
+  $('#ratingPct').textContent=quality+'%'
+  $('#rating').setAttribute('aria-label','Reserve condition '+quality+'%')
+  $('#rating').style.setProperty('--fill',quality/100)
+  for(const chip of $('#tray').children)chip.setAttribute('aria-pressed',String(following?.k===Number(chip.dataset.k)))
   $('progress').value=quality
   const net=Object.values(reserve.finance.month.income).reduce((a,b)=>a+b,0)-Object.values(reserve.finance.month.expense).reduce((a,b)=>a+b,0)
   $('#stats').innerHTML=[['Operating capital',dollars(reserve.finance.cash)],['Fuel',Math.round(reserve.finance.fuel)+' L'],['Western route',route?'Linked':'Open gap'],['Grass sites',g+' / 4'],['Browse sites',w+' / 2']].map(([a,b])=>'<div>'+a+'<b>'+b+'</b></div>').join('')
@@ -1094,8 +1129,9 @@ function changeSpeed(rate){
 }
 for(const rate of [0,.25,1,2,5,10]){
   const b=document.createElement('button')
-  b.value=rate;b.textContent=rate?rate+'×':'Pause'
-  b.onclick=()=>{changeSpeed(rate);canvas.focus({preventScroll:true})}
+  b.value=rate;b.type='button';b.textContent=rate?(rate===.25?'¼':rate)+'×':'❚❚'
+  b.setAttribute('aria-label',rate?'Speed '+rate+'×':'Pause');b.title=rate?rate+'× speed':'Pause (Space)'
+  b.onclick=()=>{changeSpeed(rate);(Director?.visible?$('#regionMap'):canvas).focus({preventScroll:true})}
   $('#speed').append(b)
 }
 document.addEventListener('keydown',e=>{
@@ -1105,8 +1141,14 @@ document.addEventListener('keydown',e=>{
 })
 document.addEventListener('visibilitychange',()=>{previous=0})
 $('#guide').onclick=()=>{$('dialog').showModal();previous=0}
+// The game menu (top left): field guide, restart, leave.
+function setMenu(open){$('#gameMenu').hidden=!open;$('#menuBtn').setAttribute('aria-expanded',String(open))}
+$('#menuBtn').onclick=()=>setMenu($('#gameMenu').hidden)
+$('#menuGuide').onclick=()=>{setMenu(false);$('#guide').click()}
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('#gameMenu,#menuBtn'))setMenu(false)})
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#gameMenu').hidden)setMenu(false)})
 $('dialog').onclose=()=>{previous=0}
-$('#reset').onclick=()=>{if(confirm('Clear the reserve and start a new one? Your saved reserve will be replaced.')){resume=1;start(null);Director?.reset();Director?.save('New reserve saved')}previous=0}
+$('#reset').onclick=()=>{setMenu(false);if(confirm('Clear the reserve and start a new one? Your saved reserve will be replaced.')){resume=1;start(null);Director?.reset();Director?.save('New reserve saved')}previous=0}
 // Seeded brushwork keeps the landscape stable while forage changes.
 let seed, paintedMonth = -1
 const ground=document.createElement('canvas')
@@ -1318,11 +1360,13 @@ Director?.mount({
   running:()=>!!speed&&!document.hidden&&!$('dialog[open]'),
   dateLabel:()=>$('#date').textContent,
   hint:text=>{$('#hint').textContent=text},
+  restoreHint:()=>update(hints[tool]),
+  exitCamera:()=>{if(documentary)setCamera(false)},
   changed:()=>update(),
   covered:on=>{covered=on;if(!on){paintedMonth=-1;paint()}},
   perf:()=>({step:stats.step,day:stats.day,animals:census().length}),
   localState:()=>({plots:plots.map(p=>({food:+p.food.toFixed(1),health:+p.health.toFixed(1),rest:p.rest,safe:p.safe,issue:p.issue})),trail:trail.slice(1).map(p=>({x:+p.x.toFixed(1),y:+p.y.toFixed(1)}))}),
-  load:saved=>{start(saved);Director.reset()},
+  load:saved=>{start(saved);Director.reset();Director.save('Loaded from file')},
   newGame:(difficulty,scenario)=>{start(null,difficulty,scenario);Director.reset();Director.save('New reserve saved')}
 })
 
@@ -2075,5 +2119,6 @@ function createSavanna(T){
       oval(x,y,10,10,'#123c35');c.fillStyle='white';c.fillText(team.name,x,y+4)
     }
   }
-  return {render,pick,pan,zoom,home,track}
+  function reset(){built=-1;lastCover=-1}
+  return {render,pick,pan,zoom,home,track,reset}
 }

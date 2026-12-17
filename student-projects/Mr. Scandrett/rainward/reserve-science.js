@@ -40,7 +40,7 @@ function record(s,h,err,src,random=Math.random){
   const r=Sc.herds[h.id],count=Math.max(1,Math.round(h.count*(1+gauss(random)*err/2)))
   // A worse source does not overwrite a fresh, better count, but it still updates the position.
   if(r&&r.day===s.day&&r.err<=err){r.x=+h.x.toFixed(3);r.y=+h.y.toFixed(3);return}
-  const keep=r&&s.day-r.day<20&&r.err<err
+  const keep=r&&s.day-r.countDay<20&&r.err<err
   Sc.herds[h.id]={k:h.k,x:+h.x.toFixed(3),y:+h.y.toFixed(3),count:keep?r.count:count,err:keep?r.err:err,countDay:keep?r.countDay:s.day,day:s.day,src}
   for(const p of hooks)p(s,h,src)
 }
@@ -77,7 +77,7 @@ const lab=s=>Build.working(s,'lab').length>0
 // reserve has data on, with an error that grows as the data ages.
 function estimate(s,k){
   const herds=s.herds.filter(h=>h.k===k),truth=herds.reduce((t,h)=>t+h.count,0)
-  if(s.campaign?.rules?.omniscient)return {estimate:herds.length?truth:null,error:herds.length?0:null,last:s.day,truth,groups:herds.length,sources:{census:herds.length},oldest:0}
+  if(s.campaign?.rules?.omniscient)return herds.length?{estimate:truth,error:0,last:s.day,truth,groups:herds.length,sources:{census:herds.length},oldest:0}:{estimate:null,error:null,last:-999,truth:0,groups:0,sources:{}}
   if(!herds.length)return {estimate:null,error:null,last:-999,truth:0,groups:0,sources:{}}
   const recs=herds.map(h=>s.science.herds[h.id]).filter(r=>r&&s.day-r.countDay<360)
   const last=herds.reduce((a,h)=>Math.max(a,s.science.herds[h.id]?.day??-999),-999)
@@ -146,7 +146,7 @@ const plugin={
     const dev=s.science.devices.filter(d=>!d.lost&&!d.free).reduce((t,d)=>t+DEVICES[d.type].monthly,0)
     const col=s.science.collars.filter(c=>c.battery>0).length*COLLAR.monthly
     const water=s.science.waterTesting?(lab(s)?100:WATER_TESTING.monthly):0
-    const total=Math.round((dev+col+water)*k(s))
+    const total=Math.round(dev+col+water)
     if(total)lines['Monitoring & research']=total
   },
   observe(s,random){
@@ -279,6 +279,7 @@ function quoteCollar(s,p){
   const h=collarable(s,p)
   if(!h)return {ok:false,text:'Collar a herd you can see: tap a herd seen in the last two days.'}
   if(s.science.collars.some(c=>c.herd===h.id&&c.battery>0))return {ok:false,text:'That herd already wears a working collar.'}
+  if(s.ops.staff.some(x=>x.task?.kind==='collar'&&+x.task.ref===h.id))return {ok:false,text:'A team is already out to collar that herd.'}
   return {ok:true,herd:h,text:'Collar the '+herdLabel(s,h.id)+': '+money(COLLAR.cost*k(s))+' plus '+money(COLLAR.monthly*k(s))+' a month. '+COLLAR.does}
 }
 function fitCollar(s,p){

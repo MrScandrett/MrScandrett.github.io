@@ -17,7 +17,7 @@ function select(options,value,onchange,label){
   s.onchange=()=>onchange(s.value)
   return s
 }
-const goTo=(p,scale=160)=>{K.cam.x=p.x;K.cam.y=p.y;K.cam.scale=Math.max(K.cam.scale,scale);K.redraw()}
+const goTo=(p,scale=160)=>{K.cam.x=p.x;K.cam.y=p.y;K.cam.scale=Math.max(K.cam.scale,scale);if(!K.visible)K.setVisible(true);K.redraw()}
 
 // ---------- Build pane ----------
 function buildPane(){
@@ -222,7 +222,7 @@ K.addLayer((ctx,px)=>{
       for(const i of c.data.burning){const q=toScreen(Core.cellCenter(i)),r=Math.max(4,Core.CELL*px/2);ctx.fillStyle='rgba(255,'+Math.round(90+60*pulse)+',30,.85)';ctx.fillRect(q.x*2-r,q.y*2-r,r*2,r*2)}
     }
     if(c.type==='flood'&&c.data.points){path(c.data.points);ctx.strokeStyle=c.stage==='active'?'rgba(60,140,220,.45)':'rgba(60,140,220,.2)';ctx.lineWidth=Math.max(10,1.4*px);ctx.stroke()}
-    if(c.type==='disease')for(const id of c.data.infected){const h=s.herds.find(x=>x.id===id);if(h){const q=toScreen(h);ctx.strokeStyle='#b43ddb';ctx.lineWidth=3;ctx.beginPath();ctx.arc(q.x*2,q.y*2,16,0,7);ctx.stroke()}}
+    if(c.type==='disease')for(const id of c.data.infected){const h=s.herds.find(x=>x.id===id),v=h&&(Core.Science?Core.Science.view(s,h):h);if(v){const q=toScreen(v);ctx.strokeStyle='#b43ddb';ctx.lineWidth=3;ctx.beginPath();ctx.arc(q.x*2,q.y*2,16,0,7);ctx.stroke()}}
     if(c.type==='drought')continue
     const q=toScreen(c),warn=c.stage==='warning'
     ctx.fillStyle=warn?'#f2c14e':'#d63820';ctx.strokeStyle='#fff';ctx.lineWidth=2.5
@@ -240,5 +240,5 @@ K.addPicker((w,scale)=>{
   const v=s.politics.villages.find(x=>Math.hypot(x.x-w.x,x.y-w.y)<reach*1.4)
   if(v){say(v.name+' · '+P.LIVELIHOODS[v.livelihood].toLowerCase()+' · trust '+Math.round(v.trust)+'% · tolerance '+Math.round(v.tolerance)+'% · needs '+v.needs.map(n=>P.NEEDS[n].name.toLowerCase()).join(', '));K.showPane('neighbours');return true}
   return false
-})
+},'development')
 })()

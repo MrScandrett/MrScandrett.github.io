@@ -260,3 +260,40 @@ test('phases 10–11 survive a save, and old saves gain both systems',()=>{
   assert(old.lineage.animals.length>100,'an old save gets ID files')
   assert.equal(Object.keys(old.science.herds).length,0)
 })
+
+test('regression: Science.record refreshes counts, no double scaling, dead stop aging, photos & collars clean',()=>{
+  const s=Core.newReserve({difficulty:'hard'})
+  const d=Sc.placeDevice(s,'camera',{x:cx,y:cy})
+  assert(d.ok)
+  assert.equal(Core.recurring(s)['Monitoring & research'],Math.round(25*1.15))
+
+  // record() refreshes countDay after 20 days even when lower-accuracy camp staff see the herd daily.
+  const h=s.herds[0]
+  h.x=cx;h.y=cy
+  Sc.record(s,h,.05,'census',()=>.5)
+  const firstCountDay=s.science.herds[h.id].countDay
+  s.day+=25
+  Sc.record(s,h,.3,'camp',()=>.5)
+  assert.equal(s.science.herds[h.id].countDay,s.day,'countDay advances past 20 days')
+  assert(s.science.herds[h.id].countDay>firstCountDay)
+
+  // Dead animals stop aging; photos included in describe(); extinct herd drops GPS collar.
+  const a=L.alive(s,h.id)[0]
+  a.alive=false;a.died=s.day
+  const ageAtDeath=L.age(s,a)
+  s.day+=720
+  assert.equal(L.age(s,a),ageAtDeath)
+  const pic=L.identify(s,h.k,0)
+  assert.equal(pic.photos,1)
+  s.science.collars.push({id:999,herd:h.id,fitted:0,battery:500})
+  h.count=0
+  for(const x of L.alive(s,h.id)){x.alive=false;x.died=s.day}
+  const full=s.herds.find(x=>L.LIFE[x.k].full)
+  if(full){
+    s.science.collars.push({id:1000,herd:full.id,fitted:0,battery:500})
+    for(const m of L.alive(s,full.id)){m.alive=false;m.died=s.day}
+    full.count=0
+    Core.closeMonth(s,seeded(99))
+    assert(!s.science.collars.some(c=>c.herd===full.id),'collar cleaned when herd goes extinct')
+  }
+})

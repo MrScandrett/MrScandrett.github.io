@@ -173,3 +173,24 @@ test('campaign progress survives a save, and old saves load as free reserves',()
   assert.equal(bad.campaign.id,'free')
   assert.equal(bad.campaign.result.grade,'E');assert.equal(bad.campaign.result.stars,3)
 })
+
+test('regression: Month 1 history net/visitors match statement, prevented accident warnings are not counted, Great Drought keeps climate on Day 1',()=>{
+  const s=G.create({scenario:'inheritance'}),random=seeded(11)
+  days(s,30,random)
+  assert.equal(s.campaign.history[0].net,Math.round(s.finance.statements[0].net))
+  assert.equal(s.campaign.history[0].visitors,s.finance.statements[0].visitors)
+
+  // Prevented accident warning must not increment accidents.
+  const t=G.create({scenario:'tourism'}),r2=seeded(12)
+  const warn=Core.Crises.create(t,'accident',Core.CAMP,{},'Crowded.')
+  assert(warn)
+  assert(Core.Crises.respond(t,warn.id,'cap').ok)
+  days(t,30,r2)
+  assert.equal(t.campaign.accidents,0)
+
+  // Great Drought retains its active drought and dry rainMod on Day 1 even with a high random roll.
+  const dr=G.create({scenario:'drought'})
+  Core.stepDay(dr,()=>.99)
+  assert.equal(dr.crises.list.find(c=>c.type==='drought')?.stage,'active')
+  assert(dr.rainMod<.6)
+})

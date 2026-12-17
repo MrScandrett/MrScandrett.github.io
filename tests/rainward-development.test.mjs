@@ -270,3 +270,44 @@ test('development state survives a save and old saves still load',()=>{
   assert.equal(old.build.structures.length,0)
   assert.equal(old.politics.villages.length,6)
 })
+
+test('regression: no double cost scaling, tower cover preserved, linked demolish & bridge repair cost, crisis fixes',()=>{
+  // No double cost scaling on leases or easements on Hard.
+  const sh=Core.newReserve({difficulty:'hard'})
+  const poly=square(cx-3,cy,1)
+  const lq=Core.leaseQuote(sh,poly)
+  assert(Core.lease(sh,poly).ok)
+  assert.equal(Core.recurring(sh)['Land leases'],lq.monthly)
+
+  // Demolishing station/lodge removes linked outpost/facility; repairCost includes bridges.
+  const s=big(),random=seeded(22)
+  s.finance.cash=400000
+  s.build.crews=3
+  assert(B.commission(s,'tower',{x:cx+1,y:cy+1}).ok)
+  assert(B.commission(s,'station',{x:cx+2,y:cy+2}).ok)
+  assert(Core.addZone(s,square(cx-1.5,cy,.8),'tourism').ok)
+  assert(B.commission(s,'lodge',{x:cx-1.5,y:cy}).ok)
+  const riverX=Core.mainRiverX(cy)
+  assert(B.buildRoad(s,[{x:riverX-.8,y:cy},{x:riverX+.8,y:cy}]).ok)
+  run(s,90,random)
+  const towerCell=Core.cellOf({x:cx+1,y:cy+1})
+  assert(s.patrolCov[towerCell]>0,'tower cover stays intact after Ops.dayTick')
+  const road=s.build.roads[0]
+  assert(road.bridges.length>=1)
+  road.bridges[0].condition=40
+  assert(B.repairCost(s,road,'road')>0,'bridge damage appears in repairCost')
+  const station=s.build.structures.find(x=>x.type==='station')
+  B.demolish(s,station.id)
+  assert.equal(s.ops.outposts.length,1,'station outpost removed on demolish')
+  const lodge=s.build.structures.find(x=>x.type==='lodge')
+  B.demolish(s,lodge.id)
+  assert.equal(s.tourism.facilities.filter(f=>f.type==='lodge').length,0,'lodge facility removed on demolish')
+
+  // Contamination fence prevents herd culling; fractional cull can kill on medium herds.
+  const h=s.herds.find(x=>x.k===6)
+  h.x=cx;h.y=cy;const before=h.count
+  const cont=X.create(s,'contamination',{x:cx+.8,y:cy},{cause:'runoff'},'Runoff.')
+  cont.stage='active';cont.data.fenced=true
+  X.TYPES.contamination.step(s,cont,()=>0)
+  assert.equal(h.count,before,'fenced contamination does not kill herds')
+})
