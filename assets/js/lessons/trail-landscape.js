@@ -18,13 +18,13 @@ function TrailLandscape(host, route, state, sources, goal = 100, acoustics) {
   let frame, last = 0, t = 0, speed = 0, distance = 0, previous = 0, visible = true;
   let paused = motion.matches, stopped = false;
   const tools = document.createElement('div');
-  tools.style.cssText = 'display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding-top:5px;font-size:11px';
+  tools.style.cssText = 'display:flex;align-items:center;gap:6px;padding-top:5px;font-size:var(--hud,14px)';
   tools.className = 'tr-tools';
   host.after(tools);
   function toggle(label, active, change) {
     const button = document.createElement('button');
     button.type = 'button';
-    button.style.cssText = 'padding:4px 8px;min-height:32px;width:auto';
+    button.style.cssText = 'padding:4px 8px;width:auto';
     function refresh() {
       button.textContent = label + (active() ? ' on' : ' off');
       button.setAttribute('aria-pressed', String(active()));
@@ -35,10 +35,10 @@ function TrailLandscape(host, route, state, sources, goal = 100, acoustics) {
   }
   toggle('Motion', () => !paused, () => { paused = !paused; schedule(); });
   const credits = document.createElement('details');
-  credits.style.cssText = 'background:transparent;color:inherit;padding:0;margin:0;border:0;flex:1 1 100px';
+  credits.style.cssText = 'background:transparent;color:inherit;padding:0;margin:0;border:0;flex:1 1 auto';
   const summary = document.createElement('summary');
   summary.textContent = 'Photo sources';
-  summary.style.cssText = 'cursor:pointer;font-size:12px;color:inherit';
+  summary.style.cssText = 'cursor:pointer;font-size:inherit;color:inherit';
   credits.append(summary);
   if(Object.keys(sources).length) tools.append(credits);
   const photos = {};
@@ -80,7 +80,7 @@ function TrailLandscape(host, route, state, sources, goal = 100, acoustics) {
   }
   const paint = TrailVista(ctx,route);
   const conditions = document.createElement('span');
-  conditions.style.cssText='margin-inline:auto;font-size:12px';
+  conditions.style.cssText='margin-inline:auto;font-size:inherit';
   const header=host.parentNode.querySelector('.tr-top');
   (header||tools).append(conditions);
   const glass = canvas.cloneNode(false);

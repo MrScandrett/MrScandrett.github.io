@@ -9,7 +9,9 @@
   <link rel="stylesheet" href="../../assets/css/lesson-fonts.css" />
   <link rel="stylesheet" href="../../assets/css/classroom-home.css" />
   <link rel="stylesheet" href="../../assets/css/lesson-layout.css" />
+  <link rel="stylesheet" href="../../assets/css/creation-app.css" />
   <link rel="stylesheet" href="../../assets/css/lessons/pleistocene-epoch.css" />
+  <link rel="stylesheet" href="../../assets/css/lessons/pleistocene-reserve.css" />
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to lesson</a>
@@ -34,6 +36,7 @@
   <header class="field-bar">
     <a class="back-link" href="../../steam-lessons.html">← All lessons</a>
     <nav aria-label="Lesson sections">
+      <a href="#pleistocene-reserve">Reserve game</a>
       <a href="#time-core">Time core</a>
       <a href="#climate">Climate engine</a>
       <a href="#landscapes">Land &amp; sea</a>
@@ -44,12 +47,113 @@
   </header>
 
   <main id="main-content">
+    <section id="pleistocene-reserve" class="pr-workspace creation-app" data-creation-app data-creation-fit aria-labelledby="pr-title">
+      <div id="pleistocene-reserve-primary" class="pr-primary" data-creation-primary>
+        <div class="pr-topbar">
+          <div class="pr-brand">
+            <span class="pr-kicker">MAMMOTH STEPPE RESERVE · GOD GAME</span>
+            <h2 id="pr-title">Pleistocene Reserve</h2>
+          </div>
+          <strong id="pr-epoch" class="pr-epoch-readout">21.0 ka · Day 0</strong>
+          <div class="pr-topbar-actions">
+            <nav id="pr-speed" class="pr-speed" aria-label="Simulation speed"></nav>
+            <button type="button" id="pr-guide">Field guide</button>
+            <button type="button" id="pr-reset">Restart</button>
+          </div>
+        </div>
+
+        <div class="pr-body">
+          <div class="pr-stage-col">
+            <nav id="pr-tools" class="pr-tools" aria-label="Stewardship powers"></nav>
+            <div class="pr-board">
+              <canvas id="pr-canvas" width="1920" height="1200" tabindex="0" aria-label="Pleistocene reserve 3D and 2D ecosystem map. Arrow keys pan. Enter applies active power at center."></canvas>
+              <div id="pr-wave-banner" class="pr-wave-banner" data-level="calm" aria-live="polite">Last Glacial Maximum · 4/4 tiers balanced</div>
+              <div id="pr-camera" class="pr-camera" hidden>
+                <button type="button" id="pr-sky" title="Cycle lighting preset" aria-label="Cycle sky lighting">☀ 10:00</button>
+                <button type="button" id="pr-rotate" aria-label="Rotate camera">↻</button>
+                <button type="button" id="pr-zoom" aria-label="Zoom in">+</button>
+                <button type="button" id="pr-out" aria-label="Zoom out">−</button>
+                <button type="button" id="pr-home">Home</button>
+                <button type="button" id="pr-view">2D map</button>
+              </div>
+              <div id="pr-outcome" class="pr-outcome" hidden role="dialog" aria-modal="false" aria-labelledby="pr-outcome-title">
+                <div id="pr-outcome-card" class="pr-outcome-card" data-kind="gameover">
+                  <span id="pr-outcome-tag" class="pr-outcome-tag">NATURAL DISASTER · GAME OVER</span>
+                  <h3 id="pr-outcome-title">The Great Meltdown</h3>
+                  <p id="pr-outcome-summary"></p>
+                  <div class="pr-outcome-stats">
+                    <div><span>Horizon</span><strong id="pr-out-era">14.7 ka</strong></div>
+                    <div><span>Duration</span><strong id="pr-out-days">Day 0</strong></div>
+                    <div><span>Albedo</span><strong id="pr-out-albedo">50%</strong></div>
+                  </div>
+                  <div class="pr-outcome-actions">
+                    <button type="button" id="pr-outcome-retry">Rewind Epoch (Try Again)</button>
+                    <button type="button" id="pr-outcome-continue" class="pr-secondary" hidden>Continue Endless Sanctuary</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div id="pr-social" class="pr-social" hidden>
+              <span id="pr-behavior" class="pr-behavior"></span>
+              <button type="button" id="pr-kin"></button>
+              <button type="button" id="pr-leader"></button>
+              <button type="button" id="pr-unfollow">Stop following</button>
+            </div>
+            <div id="pr-hint" class="pr-hint" role="status">Protect permafrost by keeping Steppe Grass, Megaherbivores, Predators, and Shrubs in balance.</div>
+          </div>
+
+          <aside class="pr-hud" aria-label="Ecosystem balance telemetry">
+            <div id="pr-meltdown-box" class="pr-meltdown-box" data-state="ok">
+              <div class="pr-meltdown-head">
+                <span>Great Meltdown Risk</span>
+                <strong id="pr-meltdown-pct">18%</strong>
+              </div>
+              <div class="pr-meltdown-track"><div id="pr-meltdown-fill" class="pr-meltdown-fill"></div></div>
+              <div class="pr-climate-pills">
+                <span id="pr-temp-val">−4.2°C</span>
+                <span id="pr-albedo-val">Albedo 64%</span>
+                <span id="pr-energy-val" class="pr-energy-pill">⚡ 18</span>
+              </div>
+            </div>
+
+            <div>
+              <span class="pr-section-label">Trophic &amp; Albedo Balance (Keep Inside Green Band)</span>
+              <div id="pr-levels" class="pr-levels"></div>
+            </div>
+
+            <div class="pr-alerts-wrap">
+              <span class="pr-section-label">Active Thaw &amp; Methane Alerts</span>
+              <div id="pr-alerts" class="pr-alerts"></div>
+            </div>
+
+            <div id="pr-diagnosis" class="pr-diagnosis"><strong>Ecosystem read:</strong> Ecosystem balanced — permafrost cooling.</div>
+          </aside>
+        </div>
+      </div>
+
+      <dialog id="pr-guide-dialog" class="pr-dialog">
+        <form method="dialog"><button class="pr-dialog-close">Close ×</button></form>
+        <h2>Pleistocene Reserve · Field Guide</h2>
+        <p>You are the steward of a mammoth-steppe reserve stretching from the Last Glacial Maximum (21.0 ka) to the Holocene boundary (11.7 ka). Your goal is to keep all four ecosystem tiers inside their green optimal bands so surface <strong>albedo</strong> stays high and the permafrost never hits 100% <strong>Great Meltdown Risk</strong>.</p>
+        <h3>Why Balance Prevents the Great Meltdown</h3>
+        <ul>
+          <li><strong>Steppe Grass (45–82%):</strong> Bright golden grasses reflect sunlight (high albedo), keeping underlying permafrost frozen. Overgrazing exposes dark mud; undergrazing lets dark boreal shrubs take over.</li>
+          <li><strong>Megaherbivores (40–78%):</strong> Woolly Mammoths, Musk Oxen, Irish Elk, Giant Ground Sloths, and Steppe Horses knock down dark shrubs and compact insulating winter snow—acting as living ecosystem engineers.</li>
+          <li><strong>Apex Predators (35–75%):</strong> Saber-tooth Cats, Steppe Wolves, and Short-faced Bears keep grazer herds moving and prevent overgrazed dead zones, while Teratorn Condors recycle carrion into soil nutrients.</li>
+          <li><strong>Permafrost &amp; Shrubs (50–100%):</strong> Clear encroaching brush and click red <strong>!</strong> Thaw Slumps or Methane Seeps with <strong>Refreeze · 2</strong> before warming spikes trigger runaway flooding.</li>
+        </ul>
+        <h3>Controls</h3>
+        <p>Drag to pan, scroll to zoom, press <strong>Space</strong> to pause/resume, and use <strong>Find wildlife</strong> to inspect any animal’s energy, thirst, and herd role up close.</p>
+      </dialog>
+    </section>
+
     <section class="hero" aria-labelledby="lesson-title">
       <div class="hero-copy">
         <p class="overline">Quaternary field file · Grades 6–10</p>
         <h1 id="lesson-title">Pleistocene:<br />a world of <span>change.</span></h1>
         <p class="hero-lede">The Pleistocene was not one endless winter. Ice sheets advanced and retreated, seas fell and rose, habitats shifted, and humans lived beside enormous mammals. Read the traces they left behind.</p>
         <div class="hero-actions">
+          <a class="primary-action" href="#pleistocene-reserve">Play the reserve sim</a>
           <a class="primary-action" href="#field-route">Start the investigation</a>
           <span>45–60 min · Earth science + life science</span>
         </div>
@@ -73,6 +177,7 @@
       <ol class="learning-goals">
         <li>Compare a glacial interval with an interglacial interval using dates and evidence.</li>
         <li>Explain how cooler northern summers can help ice grow and sea level fall.</li>
+        <li>Balance trophic levels, albedo, and permafrost thaw in the Pleistocene Reserve simulation.</li>
         <li>Defend a past-environment claim with two relevant clues and one uncertainty.</li>
       </ol>
       <ol class="route-steps">
@@ -293,7 +398,7 @@
         <div class="debate-body">
           <p>Near the end of the Pleistocene, many megafaunal species became extinct. Timing and causes differed among continents and species.</p>
           <ul>
-            <li><strong>Climate and habitat change:</strong> warming, shifting rainfall, and changing vegetation altered food and range.</li>
+            <li><strong>Climate and habitat change:</strong> warming, shifting rainfall, and changing vegetation altered food and range—when reflective steppe grasses gave way to darker woody scrub and mossy tundra, permafrost warmed even faster.</li>
             <li><strong>Human pressure:</strong> hunting and ecological effects may have added stress in some places.</li>
             <li><strong>Interaction:</strong> multiple pressures can reinforce each other; evidence does not support one simple worldwide story.</li>
           </ul>
@@ -494,6 +599,8 @@
   </footer>
 
   <script src="../../assets/js/sim-kit.js"></script>
+  <script src="../../assets/js/creation-app.js"></script>
+  <script src="../../assets/js/lessons/pleistocene-reserve.js"></script>
   <script src="../../assets/js/lessons/pleistocene-epoch.js"></script>
   <script src="../../assets/js/lesson-layout.js"></script>
   <script src="../../assets/js/family-tree.js" defer></script>

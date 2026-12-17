@@ -232,3 +232,21 @@
   #lab.studio-open #lab-game { width:100%; box-sizing:border-box; padding:4px; }
   #lab.studio-open #lab-config { font-size:16px; min-height:0; }
 }
+
+/* Scale studio chrome separately from the pixel landscape. */
+#lab.studio-open[data-active] .btn {
+  font-size:clamp(14px,1vw,21px);
+  min-height:2.4em;
+}
+@media (min-width:960px) {
+  #lab.studio-open[data-active=play] .studio-header h2 { font-size:clamp(18px,1.25vw,26px) }
+  #lab.studio-open[data-active=play] #lab-game {
+    width:min(100%,max(900px,calc((100dvh - max(196px,10vw))*2.6667)));
+  }
+}
+@media (min-width:960px) and (max-width:1150px) {
+  #lab.studio-open[data-active=play] .studio-header h2 { display:none }
+}
+@media (max-width:960px), (pointer:coarse) {
+  #lab.studio-open[data-active] .btn { min-height:44px }
+}

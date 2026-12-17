@@ -184,15 +184,138 @@ function getButton(project) {
   return link;
 }
 
+const previewDescriptions = new Map(Object.entries({
+  rainward: "Manage a nature reserve and observe how wildlife moves through its habitat.",
+  "isaiah-tinker": "Explore Isaiah’s 3D design and look at how the shapes fit together.",
+  "ford-tinker": "Explore Ford’s 3D design and inspect its shapes from different angles.",
+  logan: "Time your jumps as you explore this student-built platformer.",
+  "luke-d": "Explore a student-built game world in three dimensions.",
+  maya: "Dodge incoming obstacles and see how long you can last.",
+  thomas: "Test your timing and reactions in Thomas’s action game.",
+  "retro-dungeon-quest": "Explore a retro dungeon and find your way through its challenges.",
+  "horse-v1": "Explore a sandbox world built from 3D blocks.",
+  "plunder-blocks": "Solve block puzzles in a pirate-themed arcade game.",
+  asteroids: "Pilot a ship through an asteroid field and blast rocks into smaller pieces.",
+  "bark-park": "Roam an open park as a dog and experiment with how objects move.",
+  "chinese-checkers": "Chain jumps to move your pieces across the board before your opponents.",
+  crawlspace: "Navigate a 3D dungeon with a new layout on each run.",
+  "dino-valley": "Explore a 3D sandbox populated by dinosaurs.",
+  "eight-queens": "Place eight queens so no two share a row, column or diagonal.",
+  "frog-bog": "Challenge a friend in a two-player arcade game set in a frog pond.",
+  "knights-tour": "Use a knight’s L-shaped moves to visit every square exactly once.",
+  "life-puzzles": "Experiment with patterns of living cells to solve logic puzzles.",
+  "lights-out": "Each move changes nearby lights. Find a sequence that turns them all off.",
+  "magic-squares": "Arrange numbers so every row, column and diagonal adds to the same total.",
+  mahjong: "Learn how tiles fit together and plan your next move.",
+  "mars-rover-lander": "Control your descent and bring a rover down gently on Mars.",
+  "mini-sudoku": "Fill the grid without repeating a number in a row, column or box.",
+  nim: "Choose how many pieces to take and plan what you leave your opponent.",
+  "peg-solitaire": "Jump over pegs to remove them. Can you finish with just one?",
+  "river-crossing": "Work out who can cross together and who can safely stay behind.",
+  "sliding-puzzle": "Slide tiles into the empty space to put them back in order.",
+  "tower-of-hanoi": "Move the whole tower without placing a larger disk on a smaller one.",
+  underfoot: "Guide an ant colony, plan tunnels and watch workers forage in the yard.",
+  "3d-speedway": "Race around a 3D track and practice taking corners at speed.",
+  mechaterra: "Control a mech and experiment with momentum in a physics-based action game.",
+  "street-cup-tactics": "Plan your soccer team’s moves to create a scoring opportunity.",
+  "math-soccer-league": "Practice math through a soccer match.",
+  "oddkin-wild-worlds": "Explore a 3D ecosystem and discover the creatures that live there.",
+  "carnival-mini-games": "Try a collection of short carnival arcade challenges.",
+  "tetris-game": "Rotate falling blocks to complete rows before the stack reaches the top.",
+  "red-shark-escape": "Escape a shark in an underwater arcade chase.",
+  "farmland-fury": "Explore life on a 3D farm from a first-person perspective.",
+  "dino-jump": "Time your dinosaur’s jumps to clear obstacles.",
+  "classic-snake": "Collect food to grow longer while steering clear of your own tail.",
+  "one-more-rally": "Move your paddle to keep the ball in play.",
+  "doms-folder": "Test your reflexes in a student-made action game.",
+  mermaidgame: "Join a mermaid on an action adventure.",
+  jumper: "Jump between platforms and line up each landing.",
+  "josh-b-beat-jumper-v0-1": "Practice timing your jumps in a platformer built with Scratch.",
+}));
+
+function previewDescription(project) {
+  if (project.short_description !== "Student project uploaded to the classroom showcase.") {
+    return project.short_description || project.long_description;
+  }
+  if (project.tags.includes("3d-model")) return "Rotate and zoom in on this 3D model to inspect its shape and details from every angle.";
+  return previewDescriptions.get(project.id.replace(/^app-/, "")) ||
+    [project.category, ...project.tags.filter(tag => tag !== "student-upload" && tag.toLowerCase() !== project.category.toLowerCase())]
+      .map(tag => tag.replaceAll("-", " ")).join(" · ");
+}
+
+let previewTimer;
+document.addEventListener("click", () => clearTimeout(previewTimer), true);
+document.addEventListener("keydown", () => clearTimeout(previewTimer), true);
+
+function bindPreview(link, project) {
+  link.href = projectUrl(project.id);
+  link.setAttribute("aria-haspopup", "dialog");
+  link.addEventListener("click", (event) => {
+    if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey || event.button !== 0) return;
+    event.preventDefault();
+    const launch = link.closest("article").querySelector(".aps-get");
+    if (event.detail >= 2 && project.appUrl) {
+      launch.click();
+      return;
+    }
+    // Keep the original target under the mouse for a second click.
+    const show = () => showPreview(project, link);
+    if (event.detail && event.pointerType !== "touch" && project.appUrl) {
+      previewTimer = setTimeout(show, 300);
+    } else {
+      show();
+    }
+  });
+}
+
+function showPreview(project, opener) {
+  if (!opener.isConnected || opener.closest("[hidden]")) return;
+  const dialog = el("dialog", "aps-preview");
+  dialog.setAttribute("aria-labelledby", "aps-preview-title");
+  const close = el("button", "aps-preview-close", "×");
+  close.type = "button";
+  close.setAttribute("aria-label", "Close preview");
+  close.onclick = () => dialog.close();
+  const shot = appIcon(project, "aps-preview-shot");
+  shot.onerror = () => shot.remove();
+  const body = el("div", "aps-preview-body");
+  const title = el("h2", "", project.title);
+  title.id = "aps-preview-title";
+  const actions = el("div", "aps-preview-actions");
+  const details = el("a", "", "Full details");
+  details.href = projectUrl(project.id);
+  if (project.appUrl) {
+    const launch = getButton(project);
+    launch.autofocus = true;
+    actions.append(launch);
+    dialog.addEventListener("dblclick", (event) => {
+      if (!event.target.closest("a, button")) launch.click();
+    });
+  }
+  actions.append(details);
+  body.append(el("small", "", creditLine(project)), title,
+    el("p", "", previewDescription(project)), actions);
+  dialog.append(shot, close, body);
+  dialog.addEventListener("click", (event) => {
+    if (event.target === dialog) dialog.close();
+  });
+  dialog.addEventListener("close", () => {
+    dialog.remove();
+    opener.focus({ preventScroll: true });
+  });
+  document.body.append(dialog);
+  dialog.showModal();
+}
+
 // One app-store row: icon, name, "by <student>", heart, and the action pill.
-// The name opens the project page; the pill launches the project.
+// The name previews the project; the pill launches the project.
 function createAppRow(project) {
   const row = el("article", "aps-row");
   row.dataset.id = project.id;
   row.dataset.category = project.category;
 
   const main = el("a", "aps-row-main");
-  main.href = projectUrl(project.id);
+  bindPreview(main, project);
   const text = el("span", "aps-row-text");
   text.append(el("span", "aps-row-title", project.title), el("span", "aps-row-sub", creditLine(project)));
   main.append(appIcon(project), text);
@@ -214,19 +337,19 @@ function createAppRow(project) {
   return row;
 }
 
-// A feature card: eyebrow, name and maker above a wide screenshot that launches the project.
+// A feature card: eyebrow, name and maker above a wide screenshot that previews the project.
 function createFeatureCard(project) {
   const card = el("article", "aps-feature");
   card.dataset.category = project.category;
   const head = el("a", "aps-feature-head");
-  head.href = projectUrl(project.id);
+  bindPreview(head, project);
   head.append(
     el("span", "aps-feature-eyebrow", project.tags.includes("3d-model") ? "3D model" : EYEBROW[project.category] || "Project"),
     el("span", "aps-feature-title", project.title),
     el("span", "aps-feature-sub", creditLine(project)),
   );
   const media = el("a", "aps-feature-media");
-  media.href = launchHref(project);
+  bindPreview(media, project);
   media.tabIndex = -1;
   media.setAttribute("aria-hidden", "true");
   media.appendChild(appIcon(project, "aps-feature-shot"));

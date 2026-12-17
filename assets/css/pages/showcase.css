@@ -673,3 +673,58 @@ html[data-lighting="night"] .aps-shelf-teacher { --aps-blue: #ff9a52; }
   .aps-feature:hover .aps-feature-shot { transform: none; }
   .aps-row-skeleton * { animation: none; }
 }
+
+body:has(.aps-preview[open]) { overflow: hidden; }
+dialog.aps-preview {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  padding: 0;
+  width: min(420px, 92vw);
+  max-height: 90dvh;
+  overflow: auto;
+  border: 0;
+  border-radius: 20px;
+  background: var(--aps-card);
+  color: var(--aps-ink);
+  box-shadow: 0 18px 72px #0004;
+  overflow-wrap: anywhere;
+}
+.aps-preview::backdrop { background: rgb(12 17 26 / 55%); }
+.aps-preview-shot {
+  display: block;
+  width: 100%;
+  height: min(210px, 30dvh);
+  object-fit: contain;
+  background: var(--aps-fill);
+  cursor: pointer;
+}
+.aps-preview .aps-preview-close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #14151be6;
+  color: white;
+  font: 26px/1 system-ui;
+  cursor: pointer;
+}
+.aps-preview-body { padding: 20px; }
+.aps-preview-body small { display: block; padding-right: 40px; font-size: 14px; }
+.aps-preview-body h2 { margin: 4px 0 10px; font-size: 24px; line-height: 1.15; color: inherit; }
+.aps-preview-body p { margin: 0 0 18px; font-size: 16px; line-height: 1.45; color: inherit; }
+.aps-preview-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 18px; }
+.aps-preview-actions a { display: inline-flex; align-items: center; min-height: 44px; color: var(--aps-blue); }
+.showcase-page .aps-preview-actions .aps-get {
+  flex: 1;
+  background: var(--aps-blue);
+  color: var(--aps-bg);
+  font-size: 16px;
+}
+@media (max-height: 480px) {
+  .aps-preview-shot { display: none; }
+}

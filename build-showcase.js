@@ -20,7 +20,14 @@ const PIV_ENGINE_PATH = path.join(ROOT, "lib", "piv-engine.js");
 const PIV_PLAYER_PATH = path.join(ROOT, "lib", "piv-player.js");
 const TOUCH_CONTROLS_PATH = path.join(ROOT, "lib", "touch-controls.js");
 const TOUCH_CONTROLS_CONFIG_PATH = path.join(ROOT, "data", "touch-controls.json");
-const SHARED_CREATION_ASSETS = new Set(["/assets/css/creation-app.css", "/assets/js/creation-app.js"]);
+const SHARED_CREATION_ASSETS = new Set([
+  "/assets/css/creation-app.css",
+  "/assets/js/creation-app.js",
+  "/assets/vendor/d3-geo-runtime.min.js",
+  "/assets/geodata/world/world-data.js",
+  "/assets/js/earth-engine.js",
+  "/lessons/earth-science/climate-simulator.html",
+]);
 
 const IMAGE_EXTENSIONS = new Set([".png", ".jpg", ".jpeg"]);
 const MODEL_EXTENSIONS = new Set([".stl", ".obj"]);
@@ -275,6 +282,7 @@ const PROJECT_EXTRA_SKIP_FILES = {
   thomas: new Set(["server.py"]),
   asteroids: new Set(["assets.js"]),
   crawlspace: new Set(["assets.js"]),
+  "gaia-earth": new Set(["sim.mjs", "render.mjs"]),
 };
 
 function listSubdirs(dirPath) {

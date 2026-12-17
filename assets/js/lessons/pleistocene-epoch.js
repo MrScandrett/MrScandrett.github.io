@@ -8,6 +8,10 @@
       climate: "Long-term cooling",
       title: "The Pleistocene begins",
       story: "The formal boundary sits at 2.58 million years ago. Large Northern Hemisphere ice sheets had begun expanding as Earth entered a new pattern of glaciation.",
+      icePct: 35,
+      iceLabel: "35% of LGM peak",
+      seaPct: 72,
+      seaLabel: "~ −35 m",
       evidence: "Marine sediment · oxygen isotopes"
     },
     {
@@ -16,6 +20,10 @@
       climate: "Variable environments",
       title: "Hominins move beyond Africa",
       story: "Homo erectus populations were living beyond Africa by this time. The Pleistocene human story is a branching one, with several human species adapting to changing environments.",
+      icePct: 45,
+      iceLabel: "45% of LGM peak",
+      seaPct: 65,
+      seaLabel: "~ −50 m",
       evidence: "Fossils · stone tools · dated sediments"
     },
     {
@@ -24,6 +32,10 @@
       climate: "Longer glacial cycles",
       title: "The pacing changes",
       story: "Earlier glacial cycles strongly followed a roughly 41,000-year rhythm. By about 800,000 years ago, larger cycles near 100,000 years became prominent. Why this transition occurred remains an active research question.",
+      icePct: 78,
+      iceLabel: "78% of LGM peak",
+      seaPct: 35,
+      seaLabel: "~ −95 m",
       evidence: "Deep-sea cores · oxygen-isotope stacks"
     },
     {
@@ -32,6 +44,10 @@
       climate: "Repeated fluctuations",
       title: "Homo sapiens appears",
       story: "The oldest known fossils assigned to our species date to roughly 300,000 years ago in Africa. Other human species also lived during this part of the Pleistocene.",
+      icePct: 62,
+      iceLabel: "62% of LGM peak",
+      seaPct: 50,
+      seaLabel: "~ −70 m",
       evidence: "Human fossils · archaeology · dating methods"
     },
     {
@@ -40,6 +56,10 @@
       climate: "Relatively warm",
       title: "Ice retreats, seas rise",
       story: "During the last interglacial, global climate was warmer than during the glacial interval that followed. Smaller ice sheets meant higher seas and shifting coastlines.",
+      icePct: 18,
+      iceLabel: "18% of LGM peak",
+      seaPct: 95,
+      seaLabel: "~ +6 m",
       evidence: "Coral terraces · marine sediment · ice cores"
     },
     {
@@ -48,6 +68,10 @@
       climate: "Large ice sheets",
       title: "Ice volume reaches a peak",
       story: "Near the Last Glacial Maximum, immense ice sheets covered much of northern North America and northern Europe. So much water was stored on land that sea level was roughly 120 meters lower than today.",
+      icePct: 100,
+      iceLabel: "100% (LGM peak)",
+      seaPct: 12,
+      seaLabel: "~ −120 m",
       evidence: "Glacial landforms · coastlines · ocean cores"
     },
     {
@@ -56,6 +80,10 @@
       climate: "Rapid transition",
       title: "The Holocene begins",
       story: "The Pleistocene ends at 11,700 years ago. This boundary does not mean every glacier vanished or every ecosystem changed at once; it marks the start of the current Holocene Epoch.",
+      icePct: 26,
+      iceLabel: "26% of LGM peak",
+      seaPct: 62,
+      seaLabel: "~ −55 m",
       evidence: "Greenland ice core · formal stratigraphy"
     }
   ];
@@ -69,10 +97,18 @@
     story: document.querySelector("#horizon-story"),
     evidence: document.querySelector("#horizon-evidence")
   };
+  const iceLabel = document.querySelector("#horizon-ice-label");
+  const iceBar = document.querySelector("#horizon-ice-bar");
+  const seaLabel = document.querySelector("#horizon-sea-label");
+  const seaBar = document.querySelector("#horizon-sea-bar");
 
   function updateHorizon() {
     const horizon = horizons[Number(slider.value)];
-    Object.entries(fields).forEach(([key, node]) => { node.textContent = horizon[key]; });
+    Object.entries(fields).forEach(([key, node]) => { if (node) node.textContent = horizon[key]; });
+    if (iceLabel) iceLabel.textContent = horizon.iceLabel;
+    if (iceBar) iceBar.style.width = `${horizon.icePct}%`;
+    if (seaLabel) seaLabel.textContent = horizon.seaLabel;
+    if (seaBar) seaBar.style.width = `${horizon.seaPct}%`;
     slider.setAttribute("aria-valuetext", horizon.date);
     const layers = document.querySelectorAll("#core-layers span");
     layers.forEach((layer, index) => {
@@ -212,13 +248,21 @@
 
   const quiz = document.querySelector("#knowledge-form");
   const quizResult = document.querySelector("#quiz-result");
+  const resetQuiz = document.querySelector("#reset-quiz");
   quiz?.addEventListener("submit", event => {
     event.preventDefault();
     const form = new FormData(quiz);
-    const answers = [form.get("q1"), form.get("q2"), form.get("q3")];
-    const correct = ["b", "a", "c"];
+    const answers = [form.get("q1"), form.get("q2"), form.get("q3"), form.get("q4")];
+    const correct = ["b", "a", "c", "b"];
     const score = answers.filter((answer, index) => answer === correct[index]).length;
-    quizResult.className = `quiz-result ${score === 3 ? "good" : "revise"}`;
-    quizResult.textContent = score === 3 ? "3/3 — Field notes verified. You connected cycles, proxies, and sea level." : `${score}/3 — Revisit ${score === 2 ? "the idea behind the missed question" : "the briefing and Beringia case"}, then try again.`;
+    quizResult.className = `quiz-result ${score === 4 ? "good" : "revise"}`;
+    quizResult.textContent = score === 4 ? "4/4 — Field notes verified. You connected cycles, proxies, sea level, and fossil context." : `${score}/4 — Revisit ${score >= 3 ? "the idea behind the missed question" : "the briefing and Beringia case"}, then try again.`;
+  });
+  resetQuiz?.addEventListener("click", () => {
+    quiz?.reset();
+    if (quizResult) {
+      quizResult.className = "quiz-result";
+      quizResult.textContent = "";
+    }
   });
 })();

@@ -270,20 +270,20 @@ function TrailEngine(root, cfg) {
       .tr .tr-deck {
         display:grid; grid-template-columns:minmax(0,1fr) auto;
         grid-template-areas:"ribbon ribbon" "view view" "dock dock" "book tools";
-        font:500 14px/1.35 system-ui,sans-serif; font-variant-numeric:tabular-nums;
+        --hud:clamp(14px,1.05cqw,22px); font:500 var(--hud)/1.35 system-ui,sans-serif; font-variant-numeric:tabular-nums;
         color:var(--paper); background:linear-gradient(120deg,var(--chrome-bar,#20323a),var(--night));
       }
       .tr .tr-deck * { min-width:0 }
       .tr.tr-retro[data-look] .tr-deck .tr-scene { grid-area:view; border:0; border-radius:0; align-self:start; width:100% }
       .tr .tr-ribbon { grid-area:ribbon; display:grid; grid-template-columns:1fr 1.45fr 1fr; gap:12px; align-items:center; padding:7px 14px; z-index:1 }
-      .tr.tr-retro .tr-ribbon .tr-top { display:flex; align-items:center; gap:2px 9px; justify-content:start; border:0; font-size:12px; padding:0 }
-      .tr.tr-retro .tr-ribbon h3 { display:block; width:100%; text-align:left; color:var(--gold); font:700 clamp(16px,1.65cqw,23px)/1.15 Georgia,serif; letter-spacing:0 }
+      .tr.tr-retro .tr-ribbon .tr-top { display:flex; align-items:center; gap:2px 9px; justify-content:start; border:0; font-size:var(--hud); padding:0 }
+      .tr.tr-retro .tr-ribbon h3 { display:block; width:100%; text-align:left; color:var(--gold); font:700 clamp(17px,1.65cqw,34px)/1.15 Georgia,serif; letter-spacing:0 }
       .tr .tr-ribbon .tr-emblem { vertical-align:middle; width:16px; height:16px; margin-right:7px; fill:currentColor }
       .tr .tr-ribbon .tr-era { display:none }
       .tr .tr-date { font-weight:700 }
       .tr.tr-retro .tr-deck button,.tr.tr-retro .tr-deck button.alt {
         border:1px solid transparent; box-shadow:none; background:transparent; color:inherit;
-        font:600 13px/1.25 system-ui,sans-serif; border-radius:4px; padding:4px 6px; min-height:44px;
+        font:600 var(--hud)/1.25 system-ui,sans-serif; border-radius:4px; padding:4px 6px; min-height:44px;
       }
       .tr.tr-retro .tr-deck button:enabled:is(:hover,:focus-visible,[aria-pressed=true]) { background:#ffffff19; border-color:var(--line); color:var(--gold) }
       .tr.tr-retro .tr-deck :focus-visible { outline:2px solid var(--gold); outline-offset:1px }
@@ -292,13 +292,13 @@ function TrailEngine(root, cfg) {
       .tr .tr-route .tr-dot { background:#fff5db; bottom:-2px; width:7px; height:7px }
       .tr .tr-route .tr-dot.done,.tr .tr-route .tr-dot.done.river { background:var(--gold) }
       .tr .tr-route .tr-car { color:var(--gold); font-size:12px; bottom:3px }
-      .tr .tr-stock::before { content:'Inventory'; font-size:12px; color:var(--gold) }
+      .tr .tr-stock::before { content:'Inventory'; font-size:var(--hud); color:var(--gold) }
       .tr .tr-stock { display:flex; flex-wrap:wrap; gap:5px 10px; justify-content:end; align-items:center }
-      .tr .tr-stock span { font-size:15px; text-shadow:0 1px 2px #000 }
+      .tr .tr-stock span { font-size:max(15px,var(--hud)); text-shadow:0 1px 2px #000 }
       .tr .tr-stock .tr-low { color:#ffc1a4; text-decoration:underline wavy }
       .tr .tr-dock { grid-area:dock; display:flex; align-items:center; justify-content:space-between; gap:10px; padding:6px 12px; border-block:1px solid var(--line) }
       .tr .tr-crew { display:flex; align-items:center; gap:4px; flex-wrap:wrap; max-width:22% }
-      .tr .tr-face { width:clamp(24px,2.7cqw,36px); display:block }
+      .tr .tr-face { width:clamp(24px,2.7cqw,56px); display:block }
       .tr .tr-face svg { width:100%; display:block; background:#0004; border-radius:3px }
       .tr .tr-face.dead { filter:grayscale(1); opacity:.55 }
       .tr .tr-face .tr-hp { background:#fff3; height:4px; margin-top:3px }
@@ -309,16 +309,16 @@ function TrailEngine(root, cfg) {
       .tr.tr-retro .tr-deck .tr-actions button span { font:inherit; color:inherit; padding:0; border:none; background:none }
       .tr.tr-retro .tr-deck .tr-actions button:first-child { background:var(--gold); color:var(--night); padding-inline:14px }
       .tr.tr-retro .tr-deck .tr-actions button:first-child:hover { filter:brightness(1.1) }
-      .tr.tr-retro .tr-deck .tr-settings { grid-template-columns:1fr 1fr; gap:2px 8px; margin:0; border:none; padding:0; max-width:32%; font-size:12px }
+      .tr.tr-retro .tr-deck .tr-settings { grid-template-columns:1fr 1fr; gap:2px 8px; margin:0; border:none; padding:0; max-width:32%; font-size:var(--hud) }
       .tr .tr-deck .tr-settings label { grid-row:1; color:var(--gold) }
-      .tr.tr-retro .tr-deck select { width:100%; box-shadow:none; padding:3px; border:1px solid var(--line); border-radius:3px; font:600 13px system-ui,sans-serif }
+      .tr.tr-retro .tr-deck select { width:100%; box-shadow:none; padding:3px; border:1px solid var(--line); border-radius:3px; font:600 var(--hud) system-ui,sans-serif }
       .tr.tr-retro .tr-deck .tr-book { grid-area:book; display:flex; align-items:center; gap:10px; padding-inline:12px; text-align:left }
       .tr .tr-book span { color:var(--gold); flex:none }
-      .tr.tr-retro .tr-book .tr-log { background:none; font:400 13px/1.4 system-ui,sans-serif; color:inherit; height:auto; padding:0; white-space:nowrap; text-overflow:ellipsis; overflow:hidden }
-      .tr.tr-retro .tr-deck .tr-tools { grid-area:tools; border:0; align-self:center }
+      .tr.tr-retro .tr-book .tr-log { background:none; font:400 var(--hud)/1.4 system-ui,sans-serif; color:inherit; height:auto; padding:0; white-space:nowrap; text-overflow:ellipsis; overflow:hidden }
+      .tr.tr-retro .tr-deck .tr-tools { grid-area:tools; flex-wrap:wrap; border:0; align-self:center }
       .tr.tr-retro .tr-deck .tr-tools:has(details[open]) { grid-column:1/-1; grid-row:auto; max-width:100% }
       .tr .tr-tools img { max-width:100% }
-      .tr.tr-retro .tr-deck .tr-tools button { min-height:34px; font-size:12px }
+      .tr.tr-retro .tr-deck .tr-tools button { min-height:34px; font-size:var(--hud) }
       .tr.tr-retro > .tr-modal { align-items:center; background:#0611168c; padding:10px; font:500 15px/1.4 system-ui,sans-serif }
       .tr.tr-retro > .tr-modal:not(.tr-news-modal) .tr-box { position:relative; top:0; max-width:36rem; padding:16px; border:1px solid var(--line); border-radius:5px; box-shadow:0 12px 44px #0007; max-height:min(100%,74dvh); overscroll-behavior:contain }
       .tr.tr-retro .tr-modal button { min-height:42px; font-size:14px; box-shadow:none; border:1px solid var(--frame); border-radius:3px }
@@ -386,11 +386,11 @@ function TrailEngine(root, cfg) {
         .tr .tr-deck { grid-template-areas:"ribbon" "view" "dock" "book" "tools"; grid-template-columns:100% }
         .tr .tr-tools { justify-content:center }
         .tr.tr-retro .tr-deck .tr-actions { width:100%; display:grid; grid-template-columns:repeat(auto-fit,minmax(54px,1fr)) }
-        .tr.tr-retro .tr-deck .tr-actions button { min-width:0; font-size:12px; padding-inline:2px }
+        .tr.tr-retro .tr-deck .tr-actions button { min-width:0; font-size:var(--hud); padding-inline:2px }
         .tr.tr-retro .tr-deck .tr-actions button:first-child { padding-inline:2px }
         .tr.tr-retro .tr-deck .tr-settings { grid-template-columns:1fr 1fr }
         .tr .tr-deck .tr-settings label:nth-of-type(2) { grid-column:2 }
-        .tr .tr-stock span { font-size:13px }
+        .tr .tr-stock span { font-size:var(--hud) }
         .tr .tr-crew::before { content:'Crew'; color:var(--gold) }
         .tr.tr-retro .tr-book .tr-log { white-space:normal; max-height:3em; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical }
       }
@@ -420,8 +420,22 @@ function TrailEngine(root, cfg) {
           .tr.tr-retro .tr-deck .tr-settings { max-width:100%; width:100%; grid-template-columns:1fr 1fr }
           .tr.tr-retro .tr-deck .tr-settings label:nth-of-type(2) { grid-column:2 }
           .tr.tr-retro .tr-deck .tr-actions { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); width:100% }
-          .tr.tr-retro .tr-deck .tr-actions button { padding-inline:2px; font-size:12px }
+          .tr.tr-retro .tr-deck .tr-actions button { padding-inline:2px; font-size:var(--hud) }
         }
+      }
+
+      .tr .tr-deck .tr-tools summary { font-size:var(--hud); cursor:pointer }
+      .tr.tr-retro .tr-deck .tr-tools button { min-height:max(44px,2.4em) }
+      .tr.tr-retro .tr-deck .tr-actions button { white-space:normal; overflow-wrap:anywhere }
+      .tr.tr-retro .tr-deck .tr-actions svg { width:max(27px,1.7em); height:max(27px,1.7em) }
+      .tr.tr-retro .tr-deck select { min-height:2.25em }
+      @container (min-width:900px) {
+        .tr .tr-deck .tr-ribbon { padding-right:54px }
+        .tr.tr-retro .tr-deck .tr-tools:not(:has(details[open])) { flex-wrap:nowrap }
+        .tr .tr-deck .tr-tools details:not([open]) { white-space:nowrap }
+      }
+      @media (pointer:coarse) {
+        .tr.tr-retro .tr-deck select { min-height:44px }
       }
     `;
     document.head.appendChild(st);

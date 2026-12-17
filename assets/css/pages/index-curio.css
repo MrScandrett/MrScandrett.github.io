@@ -1,0 +1,73 @@
+/* Cabinet of curiosities: lesson photographs drifting out of the galaxy at the centre of the
+ * homepage hero, like objects tumbling off an old encyclopedia cover. Decoration only: it
+ * lives inside the aria-hidden, pointer-events:none .home-atmosphere layer and carries no text.
+ * The photos ride the same outward flight as the drawn STEAM subjects (home-atmo-flight in
+ * pages/index.css), slotted between them, and only move while index-atmosphere.js marks the
+ * stage .is-drifting (on screen, motion allowed). Filled by assets/js/pages/index-curio.js. */
+
+.home-curio {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  border-radius: inherit;
+}
+
+.cos-home .home-curio-plate {
+  position: absolute;
+  left: 50%;
+  top: 52%;
+  display: block;
+  width: clamp(5rem, 15cqi, 9rem);
+  height: auto;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  opacity: 0;
+  --flight-x: calc(var(--heading-x) * 46cqi);
+  --flight-y: calc(var(--heading-y) * clamp(2rem, 8cqi, 6rem));
+  --flight-roll: calc(var(--heading-x) * 18deg);
+  /* A feathered oval: the picture fades into the starfield instead of ending at a hard edge. */
+  -webkit-mask-image: radial-gradient(closest-side, #000 52%, #0008 74%, transparent 100%);
+  mask-image: radial-gradient(closest-side, #000 52%, #0008 74%, transparent 100%);
+  filter: saturate(.85) contrast(1.05);
+}
+.home-curio-plate img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* People are portraits: a taller oval keeps the face whole. */
+.cos-home .home-curio-plate[data-kind="people"] { aspect-ratio: 4 / 5; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .home-atmosphere.is-drifting .home-curio-plate.is-in {
+    animation: home-curio-flight 36s var(--flight-delay) linear infinite;
+  }
+}
+/* The drawn subjects' path, a touch softer so photos never outshine the wordmark. */
+@keyframes home-curio-flight {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) rotate(calc(var(--flight-roll) * -.6)) scale(.06);
+  }
+  8% {
+    opacity: .4;
+    transform: translate3d(calc(var(--flight-x) * .11), calc(var(--flight-y) * .21), 0) rotate(0deg) scale(.25);
+  }
+  24% {
+    opacity: .78;
+    transform: translate3d(calc(var(--flight-x) * .51), calc(var(--flight-y) * .61), 0) rotate(var(--flight-roll)) scale(.72);
+  }
+  36%, 100% {
+    opacity: 0;
+    transform: translate3d(var(--flight-x), var(--flight-y), 0) rotate(calc(var(--flight-roll) * 1.5)) scale(1.3);
+  }
+}
+
+@media (max-width: 560px) {
+  .cos-home .home-curio-plate { width: clamp(3.8rem, 22cqi, 5.5rem); }
+}
+@media print, (forced-colors: active) {
+  .home-curio { display: none; }
+}

@@ -43,8 +43,8 @@
           proTip: 'Crease with your thumbnail or bone folder from the center outward.',
           math: 'Axiom 1 & 2: Folding opposite vertices constructs a 45° reflection axis bisecting the two right angles.',
           svg: `<rect x="60" y="30" width="280" height="280" fill="#fef2f2" stroke="#cbd5e1" stroke-width="2"/>
-                <line x1="60" y1="310" x2="340" y2="30" stroke="#2563eb" stroke-width="3" stroke-dasharray="8 5"/>
-                <path d="M 120 270 Q 200 240 250 130" fill="none" stroke="#2563eb" stroke-width="2.5" marker-end="url(#yrArrow)"/>`
+                <line x1="60" y1="30" x2="340" y2="310" stroke="#2563eb" stroke-width="3" stroke-dasharray="8 5"/>
+                <path d="M 95 275 Q 160 140 305 65" fill="none" stroke="#2563eb" stroke-width="2.5" marker-end="url(#yrArrow)"/>`
         },
         {
           title: 'Second Diagonal Crease',
@@ -52,8 +52,9 @@
           proTip: 'Check that the two diagonal creases intersect precisely at the exact geometric center point.',
           math: 'The intersection of the two diagonals identifies the centroid (center of mass) of the square.',
           svg: `<rect x="60" y="30" width="280" height="280" fill="#fef2f2" stroke="#cbd5e1" stroke-width="2"/>
-                <line x1="60" y1="310" x2="340" y2="30" stroke="#94a3b8" stroke-width="1.5"/>
-                <line x1="60" y1="30" x2="340" y2="310" stroke="#2563eb" stroke-width="3" stroke-dasharray="8 5"/>
+                <line x1="60" y1="30" x2="340" y2="310" stroke="#94a3b8" stroke-width="1.5"/>
+                <line x1="60" y1="310" x2="340" y2="30" stroke="#2563eb" stroke-width="3" stroke-dasharray="8 5"/>
+                <path d="M 95 65 Q 240 130 305 275" fill="none" stroke="#2563eb" stroke-width="2.5" marker-end="url(#yrArrow)"/>
                 <circle cx="200" cy="170" r="5" fill="#dc2626"/>`
         },
         {
@@ -631,7 +632,7 @@
                 <polygon points="270,90 330,200 250,140" fill="#f97316" stroke="#ea580c" stroke-width="2"/>
                 <circle cx="170" cy="145" r="7" fill="#0f172a"/>
                 <circle cx="230" cy="145" r="7" fill="#0f172a"/>
-                <polygon points="195,185 205,185 200,195" fill="#0f172a"/>
+                <polygon points="195,185 205,185 200,195" fill="#0f172a" data-ink="true"/>
                 <line x1="160" y1="180" x2="135" y2="175" stroke="#0f172a" stroke-width="1.5"/>
                 <line x1="160" y1="190" x2="135" y2="195" stroke="#0f172a" stroke-width="1.5"/>
                 <line x1="240" y1="180" x2="265" y2="175" stroke="#0f172a" stroke-width="1.5"/>
@@ -701,6 +702,51 @@
       });
     }
 
+    const ribbonPrev = document.getElementById('og-ribbon-prev');
+    const ribbonNext = document.getElementById('og-ribbon-next');
+    function updateRibbonNav() {
+      if (!ribbonPrev || !ribbonNext) return;
+      const maxScroll = Math.max(0, ribbon.scrollWidth - ribbon.clientWidth);
+      ribbonPrev.disabled = ribbon.scrollLeft <= 2;
+      ribbonNext.disabled = ribbon.scrollLeft >= maxScroll - 2;
+    }
+    if (ribbonPrev && ribbonNext) {
+      ribbonPrev.addEventListener('click', () => {
+        ribbon.scrollBy({ left: -260, behavior: 'smooth' });
+      });
+      ribbonNext.addEventListener('click', () => {
+        ribbon.scrollBy({ left: 260, behavior: 'smooth' });
+      });
+      ribbon.addEventListener('scroll', updateRibbonNav, { passive: true });
+      window.addEventListener('resize', updateRibbonNav);
+      requestAnimationFrame(updateRibbonNav);
+    }
+
+    const workbench = document.querySelector('.og-workbench');
+    if (workbench) {
+      workbench.addEventListener('keydown', (e) => {
+        const tag = document.activeElement?.tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+        if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          changeStep(-1);
+        } else if (e.key === 'ArrowRight') {
+          e.preventDefault();
+          changeStep(1);
+        }
+      });
+    }
+
+    const tryStudioBtn = document.getElementById('og-try-studio');
+    if (tryStudioBtn) {
+      tryStudioBtn.addEventListener('click', () => {
+        const recipe = tryStudioBtn.dataset.recipe;
+        if (!recipe) return;
+        window.dispatchEvent(new CustomEvent('origami:load-recipe', { detail: { recipe } }));
+        document.getElementById('og-fold-studio')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    }
+
     renderWorkbench();
   }
 
@@ -724,7 +770,17 @@
     const newIdx = currentStepIndex + delta;
     if (newIdx >= 0 && newIdx < model.steps.length) {
       currentStepIndex = newIdx;
-      renderWorkbench();
+      const tryStudioBtn = document.getElementById('og-try-studio');
+    if (tryStudioBtn) {
+      tryStudioBtn.addEventListener('click', () => {
+        const recipe = tryStudioBtn.dataset.recipe;
+        if (!recipe) return;
+        window.dispatchEvent(new CustomEvent('origami:load-recipe', { detail: { recipe } }));
+        document.getElementById('og-fold-studio')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    }
+
+    renderWorkbench();
     }
   }
 
@@ -739,7 +795,7 @@
       <filter id="og-paper-grain" x="-10%" y="-10%" width="120%" height="125%"><feTurbulence type="fractalNoise" baseFrequency=".65" numOctaves="3" seed="8" result="grain"/><feColorMatrix in="grain" type="matrix" values="0.33 0.33 0.33 0 0 0.33 0.33 0.33 0 0 0.33 0.33 0.33 0 0 0 0 0 .12 0"/><feComposite in2="SourceGraphic" operator="in"/><feBlend in="SourceGraphic" mode="soft-light"/><feDropShadow dx="1" dy="2" stdDeviation="1.4" flood-color="#513b28" flood-opacity=".22"/></filter>`;
     svg.prepend(defs);
     svg.querySelectorAll('polygon, rect, ellipse, path').forEach(shape => {
-      if (shape.closest('defs')) return;
+      if (shape.closest('defs') || shape.hasAttribute('data-ink')) return;
       const fill = shape.getAttribute('fill');
       if (!fill || fill === 'none' || !/^#[0-9a-f]{6}$/i.test(fill)) return;
       // White faces stay the uncolored reverse; saturated faces become lower layers.
@@ -793,6 +849,22 @@
     if (nextBtn) nextBtn.disabled = currentStepIndex === totalSteps - 1;
 
     // Render SVG
+    const cpInfo = CREASE_PATTERNS[currentModelKey];
+    const paperKey = document.getElementById('og-paper-key');
+    if (paperKey) {
+      paperKey.innerHTML = isCpView
+        ? `Red dash-dot = mountain · blue dashed = valley<br>${cpInfo ? cpInfo.note : 'Crease pattern diagram.'}`
+        : 'Ochre = colored paper · ivory = reverse<br>Shading reveals layers; arrows show the next fold.';
+    }
+
+    const tryStudioBtn = document.getElementById('og-try-studio');
+    if (tryStudioBtn) {
+      const studioMap = { bookmark: 'bookmark', fox: 'fox', miura: 'accordion' };
+      const recipeKey = studioMap[currentModelKey];
+      tryStudioBtn.hidden = !recipeKey;
+      tryStudioBtn.dataset.recipe = recipeKey || '';
+    }
+
     if (viewport) {
       if (isCpView) {
         viewport.innerHTML = renderCreasePatternSVG(model);
@@ -811,28 +883,129 @@
     }
   }
 
+  const CREASE_PATTERNS = {
+    bookmark: {
+      note: 'Corner Bookmark: diagonal base crease plus pocket and corner tucks.',
+      svg: `
+        <rect x="60" y="30" width="280" height="280" fill="#fffaf0" stroke="#0f172a" stroke-width="2.5"/>
+        <line x1="60" y1="30" x2="340" y2="310" stroke="#2563eb" stroke-width="2.2" stroke-dasharray="8 5"/>
+        <line x1="200" y1="30" x2="340" y2="170" stroke="#2563eb" stroke-width="2.2" stroke-dasharray="8 5"/>
+        <line x1="200" y1="30" x2="200" y2="310" stroke="#dc2626" stroke-width="2.2" stroke-dasharray="10 3 2 3"/>
+        <line x1="60" y1="170" x2="340" y2="170" stroke="#2563eb" stroke-width="2.2" stroke-dasharray="8 5"/>
+        <circle cx="200" cy="170" r="4" fill="#0f172a"/>`
+    },
+    crane: {
+      note: 'Japanese Crane (Bird Base): diagonals, medians, 22.5° petal creases, and neck/tail narrowing.',
+      svg: `
+        <rect x="60" y="30" width="280" height="280" fill="#fffaf0" stroke="#0f172a" stroke-width="2.5"/>
+        <line x1="60" y1="30" x2="340" y2="310" stroke="#dc2626" stroke-width="2" stroke-dasharray="10 3 2 3"/>
+        <line x1="60" y1="310" x2="340" y2="30" stroke="#dc2626" stroke-width="2" stroke-dasharray="10 3 2 3"/>
+        <line x1="60" y1="170" x2="340" y2="170" stroke="#2563eb" stroke-width="2" stroke-dasharray="8 5"/>
+        <line x1="200" y1="30" x2="200" y2="310" stroke="#2563eb" stroke-width="2" stroke-dasharray="8 5"/>
+        <path d="M60 30 L142 170 L60 310 M340 30 L258 170 L340 310 M60 30 L200 112 L340 30 M60 310 L200 228 L340 310" fill="none" stroke="#2563eb" stroke-width="1.7" stroke-dasharray="8 5"/>
+        <path d="M142 170 L200 112 L258 170 L200 228 Z" fill="none" stroke="#dc2626" stroke-width="1.8" stroke-dasharray="10 3 2 3"/>
+        <path d="M340 30 L230 140 M340 30 L290 200 M60 310 L170 200 M60 310 L110 140" fill="none" stroke="#dc2626" stroke-width="1.4" stroke-dasharray="10 3 2 3"/>
+        <circle cx="200" cy="170" r="4" fill="#0f172a"/>`
+    },
+    flappingBird: {
+      note: 'Kinetic Flapping Bird: full Bird Base without narrowing creases, keeping wide wing levers.',
+      svg: `
+        <rect x="60" y="30" width="280" height="280" fill="#fffaf0" stroke="#0f172a" stroke-width="2.5"/>
+        <line x1="60" y1="30" x2="340" y2="310" stroke="#dc2626" stroke-width="2" stroke-dasharray="10 3 2 3"/>
+        <line x1="60" y1="310" x2="340" y2="30" stroke="#dc2626" stroke-width="2" stroke-dasharray="10 3 2 3"/>
+        <line x1="60" y1="170" x2="340" y2="170" stroke="#2563eb" stroke-width="2" stroke-dasharray="8 5"/>
+        <line x1="200" y1="30" x2="200" y2="310" stroke="#2563eb" stroke-width="2" stroke-dasharray="8 5"/>
+        <path d="M60 30 L142 170 L60 310 M340 30 L258 170 L340 310 M60 30 L200 112 L340 30 M60 310 L200 228 L340 310" fill="none" stroke="#2563eb" stroke-width="1.8" stroke-dasharray="8 5"/>
+        <path d="M142 170 L200 112 L258 170 L200 228 Z" fill="none" stroke="#dc2626" stroke-width="1.8" stroke-dasharray="10 3 2 3"/>
+        <circle cx="200" cy="170" r="4" fill="#0f172a"/>`
+    },
+    frog: {
+      note: 'Jumping Frog (2:1 rectangle): upper Waterbomb X-crease + lower Z-spring accordion pleats.',
+      svg: `
+        <rect x="115" y="25" width="170" height="295" fill="#fffaf0" stroke="#0f172a" stroke-width="2.5"/>
+        <line x1="115" y1="25" x2="285" y2="195" stroke="#2563eb" stroke-width="2" stroke-dasharray="8 5"/>
+        <line x1="285" y1="25" x2="115" y2="195" stroke="#2563eb" stroke-width="2" stroke-dasharray="8 5"/>
+        <line x1="115" y1="110" x2="285" y2="110" stroke="#dc2626" stroke-width="2" stroke-dasharray="10 3 2 3"/>
+        <line x1="115" y1="195" x2="285" y2="195" stroke="#2563eb" stroke-width="2" stroke-dasharray="8 5"/>
+        <line x1="157" y1="195" x2="157" y2="320" stroke="#2563eb" stroke-width="1.8" stroke-dasharray="8 5"/>
+        <line x1="243" y1="195" x2="243" y2="320" stroke="#2563eb" stroke-width="1.8" stroke-dasharray="8 5"/>
+        <line x1="115" y1="240" x2="285" y2="240" stroke="#dc2626" stroke-width="2.2" stroke-dasharray="10 3 2 3"/>
+        <line x1="115" y1="280" x2="285" y2="280" stroke="#2563eb" stroke-width="2.2" stroke-dasharray="8 5"/>
+        <circle cx="200" cy="110" r="4" fill="#0f172a"/>`
+    },
+    kabuto: {
+      note: 'Samurai Kabuto: main diagonal, corner-to-apex diamond creases, horn flares, and rim pleats.',
+      svg: `
+        <rect x="60" y="30" width="280" height="280" fill="#fffaf0" stroke="#0f172a" stroke-width="2.5"/>
+        <line x1="60" y1="30" x2="340" y2="310" stroke="#2563eb" stroke-width="2.2" stroke-dasharray="8 5"/>
+        <line x1="60" y1="170" x2="200" y2="30" stroke="#2563eb" stroke-width="2" stroke-dasharray="8 5"/>
+        <line x1="200" y1="310" x2="340" y2="170" stroke="#2563eb" stroke-width="2" stroke-dasharray="8 5"/>
+        <line x1="130" y1="100" x2="340" y2="30" stroke="#dc2626" stroke-width="2" stroke-dasharray="10 3 2 3"/>
+        <line x1="270" y1="240" x2="340" y2="30" stroke="#dc2626" stroke-width="2" stroke-dasharray="10 3 2 3"/>
+        <line x1="60" y1="240" x2="130" y2="310" stroke="#2563eb" stroke-width="2" stroke-dasharray="8 5"/>`
+    },
+    sonobe: {
+      note: 'Sonobe Unit: quarter-grid cupboard creases, chiral 45° corner folds, and central dihedral crease.',
+      svg: `
+        <rect x="60" y="30" width="280" height="280" fill="#fffaf0" stroke="#0f172a" stroke-width="2.5"/>
+        <line x1="60" y1="100" x2="340" y2="100" stroke="#2563eb" stroke-width="2.2" stroke-dasharray="8 5"/>
+        <line x1="60" y1="170" x2="340" y2="170" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="4 3"/>
+        <line x1="60" y1="240" x2="340" y2="240" stroke="#2563eb" stroke-width="2.2" stroke-dasharray="8 5"/>
+        <line x1="60" y1="100" x2="130" y2="30" stroke="#2563eb" stroke-width="2" stroke-dasharray="8 5"/>
+        <line x1="270" y1="310" x2="340" y2="240" stroke="#2563eb" stroke-width="2" stroke-dasharray="8 5"/>
+        <line x1="130" y1="100" x2="200" y2="240" stroke="#2563eb" stroke-width="2" stroke-dasharray="8 5"/>
+        <line x1="200" y1="100" x2="270" y2="240" stroke="#2563eb" stroke-width="2" stroke-dasharray="8 5"/>
+        <line x1="130" y1="240" x2="270" y2="100" stroke="#dc2626" stroke-width="2.2" stroke-dasharray="10 3 2 3"/>
+        <line x1="130" y1="100" x2="130" y2="240" stroke="#dc2626" stroke-width="1.8" stroke-dasharray="10 3 2 3"/>
+        <line x1="270" y1="100" x2="270" y2="240" stroke="#dc2626" stroke-width="1.8" stroke-dasharray="10 3 2 3"/>`
+    },
+    miura: {
+      note: 'Miura-ori Tessellation: alternating 3M/1V and 1M/3V degree-4 vertices along slanted zigzag rows.',
+      svg: `
+        <rect x="60" y="30" width="280" height="280" fill="#fffaf0" stroke="#0f172a" stroke-width="2.5"/>
+        <line x1="130" y1="30" x2="130" y2="310" stroke="#dc2626" stroke-width="2" stroke-dasharray="10 3 2 3"/>
+        <line x1="200" y1="30" x2="200" y2="310" stroke="#2563eb" stroke-width="2" stroke-dasharray="8 5"/>
+        <line x1="270" y1="30" x2="270" y2="310" stroke="#dc2626" stroke-width="2" stroke-dasharray="10 3 2 3"/>
+        <polyline points="60,88 130,104 200,88 270,104 340,88" fill="none" stroke="#dc2626" stroke-width="2.2" stroke-dasharray="10 3 2 3"/>
+        <polyline points="60,158 130,174 200,158 270,174 340,158" fill="none" stroke="#2563eb" stroke-width="2.2" stroke-dasharray="8 5"/>
+        <polyline points="60,228 130,244 200,228 270,244 340,228" fill="none" stroke="#dc2626" stroke-width="2.2" stroke-dasharray="10 3 2 3"/>
+        <circle cx="130" cy="104" r="3.5" fill="#0f172a"/><circle cx="200" cy="158" r="3.5" fill="#0f172a"/><circle cx="270" cy="244" r="3.5" fill="#0f172a"/>`
+    },
+    waterbomb: {
+      note: 'Waterbomb Balloon: mountain diagonals + valley medians (6M/2V at center) and pocket-lock creases.',
+      svg: `
+        <rect x="60" y="30" width="280" height="280" fill="#fffaf0" stroke="#0f172a" stroke-width="2.5"/>
+        <line x1="60" y1="30" x2="340" y2="310" stroke="#dc2626" stroke-width="2.2" stroke-dasharray="10 3 2 3"/>
+        <line x1="60" y1="310" x2="340" y2="30" stroke="#dc2626" stroke-width="2.2" stroke-dasharray="10 3 2 3"/>
+        <line x1="60" y1="170" x2="340" y2="170" stroke="#2563eb" stroke-width="2.2" stroke-dasharray="8 5"/>
+        <line x1="200" y1="30" x2="200" y2="310" stroke="#2563eb" stroke-width="2.2" stroke-dasharray="8 5"/>
+        <path d="M130 100 L200 170 L270 100 M130 240 L200 170 L270 240" fill="none" stroke="#2563eb" stroke-width="1.8" stroke-dasharray="8 5"/>
+        <circle cx="200" cy="170" r="4" fill="#0f172a"/>`
+    },
+    fox: {
+      note: 'Geometric Fox / Puppy: main diagonal crease, symmetric ear folds, and chin truncation.',
+      svg: `
+        <rect x="60" y="30" width="280" height="280" fill="#fffaf0" stroke="#0f172a" stroke-width="2.5"/>
+        <line x1="60" y1="30" x2="340" y2="310" stroke="#2563eb" stroke-width="2.2" stroke-dasharray="8 5"/>
+        <line x1="60" y1="310" x2="340" y2="30" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="4 3"/>
+        <line x1="200" y1="170" x2="155" y2="30" stroke="#2563eb" stroke-width="2.2" stroke-dasharray="8 5"/>
+        <line x1="200" y1="170" x2="340" y2="215" stroke="#2563eb" stroke-width="2.2" stroke-dasharray="8 5"/>
+        <line x1="285" y1="30" x2="340" y2="85" stroke="#dc2626" stroke-width="2" stroke-dasharray="10 3 2 3"/>
+        <circle cx="200" cy="170" r="4" fill="#0f172a"/>`
+    }
+  };
+
   function renderCreasePatternSVG(model) {
+    const cp = CREASE_PATTERNS[model.id] || CREASE_PATTERNS.crane;
     return `
       <svg class="og-diagram-svg" viewBox="0 0 400 360" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Crease Pattern for ${model.name}">
-        <rect x="50" y="20" width="300" height="300" fill="#f8fafc" stroke="#0f172a" stroke-width="2.5" />
-        <!-- Diagonal X -->
-        <line x1="50" y1="20" x2="350" y2="320" stroke="#dc2626" stroke-width="2" stroke-dasharray="8 3" />
-        <line x1="50" y1="320" x2="350" y2="20" stroke="#dc2626" stroke-width="2" stroke-dasharray="8 3" />
-        <!-- Medians -->
-        <line x1="50" y1="170" x2="350" y2="170" stroke="#2563eb" stroke-width="2" stroke-dasharray="6 3" />
-        <line x1="200" y1="20" x2="200" y2="320" stroke="#2563eb" stroke-width="2" stroke-dasharray="6 3" />
-        <!-- Petal / Kite Creases -->
-        <line x1="50" y1="20" x2="200" y2="170" stroke="#dc2626" stroke-width="1.5" stroke-dasharray="8 3" />
-        <line x1="350" y1="20" x2="200" y2="170" stroke="#dc2626" stroke-width="1.5" stroke-dasharray="8 3" />
-        <line x1="50" y1="320" x2="200" y2="170" stroke="#dc2626" stroke-width="1.5" stroke-dasharray="8 3" />
-        <line x1="350" y1="320" x2="200" y2="170" stroke="#dc2626" stroke-width="1.5" stroke-dasharray="8 3" />
-        <!-- Legend Overlay -->
-        <rect x="60" y="280" width="280" height="32" rx="6" fill="rgba(255,255,255,0.9)" stroke="#cbd5e1" stroke-width="1" />
-        <line x1="75" y1="296" x2="105" y2="296" stroke="#dc2626" stroke-width="2.5" stroke-dasharray="8 3" />
-        <text x="112" y="300" font-family="sans-serif" font-size="11" fill="#dc2626" font-weight="700">Mountain</text>
-        <line x1="200" y1="296" x2="230" y2="296" stroke="#2563eb" stroke-width="2.5" stroke-dasharray="6 3" />
-        <text x="238" y="300" font-family="sans-serif" font-size="11" fill="#2563eb" font-weight="700">Valley</text>
-        <text x="200" y="15" font-family="sans-serif" font-size="12" font-weight="800" fill="#0f172a" text-anchor="middle">Generic crease-symbol reference (not model blueprint)</text>
+        ${cp.svg}
+        <rect x="60" y="322" width="280" height="28" rx="6" fill="rgba(255,255,255,0.92)" stroke="#cbd5e1" stroke-width="1"/>
+        <line x1="78" y1="336" x2="110" y2="336" stroke="#dc2626" stroke-width="2.4" stroke-dasharray="10 3 2 3"/>
+        <text x="116" y="340" font-family="sans-serif" font-size="11" fill="#dc2626" font-weight="700">Mountain</text>
+        <line x1="208" y1="336" x2="240" y2="336" stroke="#2563eb" stroke-width="2.4" stroke-dasharray="8 5"/>
+        <text x="246" y="340" font-family="sans-serif" font-size="11" fill="#2563eb" font-weight="700">Valley</text>
+        <text x="200" y="16" font-family="sans-serif" font-size="12" font-weight="800" fill="#0f172a" text-anchor="middle">${model.name} · Crease Pattern</text>
       </svg>`;
   }
 
@@ -934,6 +1107,7 @@
   ];
 
   let currentAxiomIndex = 5; // Default to Axiom 6 (the cubic star)
+  let trisectStep = 3;
 
   function initAxiomLab() {
     const pillsWrap = document.getElementById('og-axiom-pills');
@@ -947,7 +1121,7 @@
       btn.textContent = `Axiom ${ax.num} ${ax.num === 6 ? '★' : ''}`;
       btn.addEventListener('click', () => {
         currentAxiomIndex = idx;
-        document.querySelectorAll('.og-axiom-pill').forEach((p, i) => {
+        pillsWrap.querySelectorAll('.og-axiom-pill').forEach((p, i) => {
           p.classList.toggle('active', i === idx);
         });
         renderAxiomDisplay();
@@ -957,18 +1131,27 @@
 
     renderAxiomDisplay();
 
-    // Angle trisection slider
+    // Abe Axiom 6 trisection stepper & slider
     const trisectSlider = document.getElementById('og-trisect-angle');
-    if (trisectSlider) {
-      trisectSlider.addEventListener('input', (e) => {
-        const val = parseFloat(e.target.value);
-        const out = document.getElementById('og-trisect-val');
-        const slice = document.getElementById('og-trisect-slice');
-        if (out) out.textContent = `${val.toFixed(1)}°`;
-        if (slice) slice.textContent = `${(val / 3).toFixed(2)}°`;
-        renderTrisectionSVG(val);
+    const stepBtns = document.querySelectorAll('#og-trisect-steps button');
+    function updateTrisect() {
+      const val = parseFloat(trisectSlider?.value || 60);
+      const out = document.getElementById('og-trisect-val');
+      const slice = document.getElementById('og-trisect-slice');
+      if (out) out.textContent = `${val.toFixed(1)}°`;
+      if (slice) slice.textContent = `${(val / 3).toFixed(2)}°`;
+      renderTrisectionSVG(val, trisectStep);
+    }
+    stepBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        trisectStep = parseInt(btn.dataset.tstep, 10);
+        stepBtns.forEach((b, i) => b.classList.toggle('active', i === trisectStep));
+        updateTrisect();
       });
-      renderTrisectionSVG(parseFloat(trisectSlider.value || 60));
+    });
+    if (trisectSlider) {
+      trisectSlider.addEventListener('input', updateTrisect);
+      updateTrisect();
     }
   }
 
@@ -992,77 +1175,324 @@
     }
   }
 
-  function renderTrisectionSVG(angleDeg) {
+  function renderTrisectionSVG(angleDeg, step = 3) {
     const stage = document.getElementById('og-trisect-stage');
+    const captionEl = document.getElementById('og-trisect-caption');
     if (!stage) return;
 
-    const rad = (angleDeg * Math.PI) / 180;
-    const thirdRad = rad / 3;
-    const len = 150;
-    const ox = 70;
-    const oy = 210;
+    const theta = (angleDeg * Math.PI) / 180;
+    const beta = theta / 3;
+    const d = Math.min(0.24, 0.72 * Math.tan(beta));
 
-    const xFull = ox + len * Math.cos(rad);
-    const yFull = oy - len * Math.sin(rad);
+    // Square [0, 1]^2 mapped to SVG
+    const ox = 55, oy = 225, S = 185;
+    const sx = (x) => ox + x * S;
+    const sy = (y) => oy - y * S;
 
-    const x1 = ox + len * Math.cos(thirdRad);
-    const y1 = oy - len * Math.sin(thirdRad);
+    const P1 = { x: 0, y: 0 };
+    const M = { x: 0, y: d };
+    const P2 = { x: 0, y: 2 * d };
 
-    const x2 = ox + len * Math.cos(2 * thirdRad);
-    const y2 = oy - len * Math.sin(2 * thirdRad);
+    const cotB = 1 / Math.tan(beta);
+    const sinB = Math.sin(beta);
+    const cosB = Math.cos(beta);
+    const P1p = { x: d * cotB, y: d };
+    const P2p = { x: d * cotB * (1 - 4 * sinB * sinB), y: d * (3 - 4 * sinB * sinB) };
+    const Mp = { x: (P1p.x + P2p.x) / 2, y: (P1p.y + P2p.y) / 2 };
+    const H = { x: P1p.x, y: 0 };
+
+    // Fold line F: x cos(beta) + y sin(beta) = c
+    const c = d / (2 * sinB);
+    const foldHits = [];
+    const pushHit = (x, y) => {
+      if (x >= -1e-6 && x <= 1 + 1e-6 && y >= -1e-6 && y <= 1 + 1e-6) {
+        if (!foldHits.some((p) => Math.hypot(p.x - x, p.y - y) < 1e-4)) foldHits.push({ x, y });
+      }
+    };
+    pushHit(0, c / sinB);
+    pushHit(1, (c - cosB) / sinB);
+    pushHit(c / cosB, 0);
+    pushHit((c - sinB) / cosB, 1);
+
+    // Reflected corner flap for Step 2
+    const reflect = (p) => {
+      const dist = p.x * cosB + p.y * sinB - c;
+      return { x: p.x - 2 * dist * cosB, y: p.y - 2 * dist * sinB };
+    };
+    const sqCorners = [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 1, y: 1 }, { x: 0, y: 1 }];
+    const flapPoly = [];
+    for (let i = 0; i < 4; i++) {
+      const p = sqCorners[i], q = sqCorners[(i + 1) % 4];
+      const dp = p.x * cosB + p.y * sinB - c;
+      const dq = q.x * cosB + q.y * sinB - c;
+      if (dp <= 1e-6) flapPoly.push(reflect(p));
+      if (dp * dq < -1e-9) {
+        const t = dp / (dp - dq);
+        flapPoly.push({ x: p.x + t * (q.x - p.x), y: p.y + t * (q.y - p.y) });
+      }
+    }
+
+    // Target angle ray clipped to square
+    const rayLen = Math.min(1 / Math.cos(theta), 1 / Math.sin(theta));
+    const rayEnd = { x: rayLen * Math.cos(theta), y: rayLen * Math.sin(theta) };
+    const r1End = { x: Math.min(1, 0.98 / Math.cos(beta)) * Math.cos(beta), y: Math.min(1, 0.98 / Math.cos(beta)) * Math.sin(beta) };
+    const r2End = { x: Math.min(1 / Math.cos(2 * beta), 1 / Math.sin(2 * beta)), y: Math.min(1 / Math.cos(2 * beta), 1 / Math.sin(2 * beta)) };
+    const r2Pt = { x: r2End.x * Math.cos(2 * beta), y: r2End.y * Math.sin(2 * beta) };
+
+    const captions = [
+      'Step 1: Mark target angle θ from bottom-left corner O, then fold two equally spaced horizontal parallel lines L₁ (y = d) and L₂ (y = 2d).',
+      'Step 2 (Axiom 6): Fold a single crease placing P₁ onto L₁ (at P₁′) AND P₂ onto the target ray Lθ (at P₂′) simultaneously.',
+      `Step 3: Unfold the corner. The rays from O through P₁′ and M′ split θ = ${angleDeg}° into three equal ${(angleDeg / 3).toFixed(1)}° slices.`,
+      `Step 4 (Proof): Since P₁M = MP₂ = d, their reflected images satisfy P₁′M′ = M′P₂′ = d and P₁′P₂′ ⊥ OM′. By HL congruence, △OHP₁′ ≅ △OM′P₁′ ≅ △OM′P₂′, so all three angles at O equal θ/3 = ${(angleDeg / 3).toFixed(1)}°.`
+    ];
+    if (captionEl) captionEl.textContent = captions[step] || captions[3];
+
+    let overlay = '';
+    if (step >= 1 && foldHits.length >= 2) {
+      if (step === 1 && flapPoly.length >= 3) {
+        const ptsStr = flapPoly.map((p) => `${sx(p.x).toFixed(1)},${sy(p.y).toFixed(1)}`).join(' ');
+        overlay += `<polygon points="${ptsStr}" fill="rgba(230, 164, 92, 0.45)" stroke="#b45309" stroke-width="1.8"/>`;
+      }
+      overlay += `<line x1="${sx(foldHits[0].x).toFixed(1)}" y1="${sy(foldHits[0].y).toFixed(1)}" x2="${sx(foldHits[1].x).toFixed(1)}" y2="${sy(foldHits[1].y).toFixed(1)}" stroke="#dc2626" stroke-width="2.6" stroke-dasharray="7 4"/>`;
+      overlay += `<path d="M ${sx(P1.x)} ${sy(P1.y)} Q ${(sx(P1.x) + sx(P1p.x)) / 2} ${sy(P1p.y) + 28} ${sx(P1p.x).toFixed(1)} ${sy(P1p.y).toFixed(1)}" fill="none" stroke="#d97706" stroke-width="1.8" stroke-dasharray="3 2" marker-end="url(#abeArrow)"/>`;
+      overlay += `<path d="M ${sx(P2.x)} ${sy(P2.y)} Q ${(sx(P2.x) + sx(P2p.x)) / 2} ${Math.min(sy(P2.y), sy(P2p.y)) - 18} ${sx(P2p.x).toFixed(1)} ${sy(P2p.y).toFixed(1)}" fill="none" stroke="#d97706" stroke-width="1.8" stroke-dasharray="3 2" marker-end="url(#abeArrow)"/>`;
+    }
+    if (step >= 2) {
+      overlay += `<line x1="${sx(0)}" y1="${sy(0)}" x2="${sx(r1End.x).toFixed(1)}" y2="${sy(r1End.y).toFixed(1)}" stroke="#2563eb" stroke-width="2.2" stroke-dasharray="5 3"/>`;
+      overlay += `<line x1="${sx(0)}" y1="${sy(0)}" x2="${sx(r2Pt.x).toFixed(1)}" y2="${sy(r2Pt.y).toFixed(1)}" stroke="#2563eb" stroke-width="2.2" stroke-dasharray="5 3"/>`;
+    }
+    if (step === 3) {
+      overlay += `
+        <polygon points="${sx(0)},${sy(0)} ${sx(H.x).toFixed(1)},${sy(H.y).toFixed(1)} ${sx(P1p.x).toFixed(1)},${sy(P1p.y).toFixed(1)}" fill="rgba(22, 163, 74, 0.16)" stroke="#16a34a" stroke-width="1.5"/>
+        <polygon points="${sx(0)},${sy(0)} ${sx(P1p.x).toFixed(1)},${sy(P1p.y).toFixed(1)} ${sx(Mp.x).toFixed(1)},${sy(Mp.y).toFixed(1)}" fill="rgba(37, 99, 235, 0.15)" stroke="#2563eb" stroke-width="1.5"/>
+        <polygon points="${sx(0)},${sy(0)} ${sx(Mp.x).toFixed(1)},${sy(Mp.y).toFixed(1)} ${sx(P2p.x).toFixed(1)},${sy(P2p.y).toFixed(1)}" fill="rgba(217, 119, 6, 0.15)" stroke="#d97706" stroke-width="1.5"/>
+        <line x1="${sx(P1p.x).toFixed(1)}" y1="${sy(P1p.y).toFixed(1)}" x2="${sx(P2p.x).toFixed(1)}" y2="${sy(P2p.y).toFixed(1)}" stroke="#0f172a" stroke-width="1.6"/>
+        <line x1="${sx(H.x).toFixed(1)}" y1="${sy(H.y).toFixed(1)}" x2="${sx(P1p.x).toFixed(1)}" y2="${sy(P1p.y).toFixed(1)}" stroke="#16a34a" stroke-width="1.6"/>`;
+    }
 
     stage.innerHTML = `
-      <svg viewBox="0 0 360 250" width="100%" height="250" xmlns="http://www.w3.org/2000/svg">
-        <rect width="360" height="250" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
-        <!-- Base line -->
-        <line x1="${ox}" y1="${oy}" x2="${ox + 190}" y2="${oy}" stroke="#0f172a" stroke-width="2.5"/>
-        <!-- Main target angle ray -->
-        <line x1="${ox}" y1="${oy}" x2="${xFull}" y2="${yFull}" stroke="#0f172a" stroke-width="2.5"/>
-        <text x="${xFull + 10}" y="${yFull}" font-family="sans-serif" font-size="12" font-weight="800" fill="#0f172a">Angle θ = ${angleDeg}°</text>
-        <!-- Trisection ray 1 -->
-        <line x1="${ox}" y1="${oy}" x2="${x1}" y2="${y1}" stroke="#2563eb" stroke-width="2" stroke-dasharray="6 3"/>
-        <!-- Trisection ray 2 -->
-        <line x1="${ox}" y1="${oy}" x2="${x2}" y2="${y2}" stroke="#2563eb" stroke-width="2" stroke-dasharray="6 3"/>
-        <circle cx="${ox}" cy="${oy}" r="5" fill="#dc2626"/>
-        <text x="${ox + 80}" y="${oy - 12}" font-family="sans-serif" font-size="11" fill="#2563eb" font-weight="700">θ/3 = ${(angleDeg/3).toFixed(1)}°</text>
-        <text x="180" y="238" font-family="sans-serif" font-size="11.5" fill="#166534" font-weight="700" text-anchor="middle">Three equal angle targets</text>
+      <svg viewBox="0 0 380 260" width="100%" height="260" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <marker id="abeArrow" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+            <path d="M 0 1 L 8 5 L 0 9 z" fill="#d97706"/>
+          </marker>
+        </defs>
+        <rect width="380" height="260" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+        <!-- Origami square sheet -->
+        <rect x="${ox}" y="${oy - S}" width="${S}" height="${S}" fill="#fffdf7" stroke="#94a3b8" stroke-width="1.5"/>
+        <!-- Parallel guides L1 and L2 -->
+        <line x1="${ox}" y1="${sy(d).toFixed(1)}" x2="${ox + S}" y2="${sy(d).toFixed(1)}" stroke="#64748b" stroke-width="1.4" stroke-dasharray="4 4"/>
+        <text x="${ox + S + 6}" y="${sy(d).toFixed(1) + 4}" font-family="sans-serif" font-size="11" font-weight="700" fill="#475569">L₁ (y=d)</text>
+        <line x1="${ox}" y1="${sy(2 * d).toFixed(1)}" x2="${ox + S}" y2="${sy(2 * d).toFixed(1)}" stroke="#64748b" stroke-width="1.4" stroke-dasharray="4 4"/>
+        <text x="${ox + S + 6}" y="${sy(2 * d).toFixed(1) + 4}" font-family="sans-serif" font-size="11" font-weight="700" fill="#475569">L₂ (y=2d)</text>
+        <!-- Bottom edge & Target angle ray -->
+        <line x1="${ox}" y1="${oy}" x2="${ox + S}" y2="${oy}" stroke="#0f172a" stroke-width="2.4"/>
+        <line x1="${ox}" y1="${oy}" x2="${sx(rayEnd.x).toFixed(1)}" y2="${sy(rayEnd.y).toFixed(1)}" stroke="#0f172a" stroke-width="2.4"/>
+        <text x="${Math.min(315, sx(rayEnd.x) + 6).toFixed(1)}" y="${Math.max(20, sy(rayEnd.y) - 4).toFixed(1)}" font-family="sans-serif" font-size="11" font-weight="800" fill="#0f172a">Lθ (${angleDeg}°)</text>
+        ${overlay}
+        <!-- Marked edge points -->
+        <circle cx="${sx(P1.x)}" cy="${sy(P1.y)}" r="4.5" fill="#dc2626"/>
+        <text x="${sx(P1.x) - 20}" y="${sy(P1.y) + 4}" font-family="sans-serif" font-size="11" font-weight="700" fill="#dc2626">P₁</text>
+        <circle cx="${sx(M.x)}" cy="${sy(M.y).toFixed(1)}" r="4" fill="#2563eb"/>
+        <text x="${sx(M.x) - 18}" y="${sy(M.y).toFixed(1) + 4}" font-family="sans-serif" font-size="11" font-weight="700" fill="#2563eb">M</text>
+        <circle cx="${sx(P2.x)}" cy="${sy(P2.y).toFixed(1)}" r="4.5" fill="#dc2626"/>
+        <text x="${sx(P2.x) - 20}" y="${sy(P2.y).toFixed(1) + 4}" font-family="sans-serif" font-size="11" font-weight="700" fill="#dc2626">P₂</text>
+        ${step >= 1 ? `
+          <circle cx="${sx(P1p.x).toFixed(1)}" cy="${sy(P1p.y).toFixed(1)}" r="4.5" fill="#b45309"/>
+          <text x="${sx(P1p.x).toFixed(1) + 6}" y="${sy(P1p.y).toFixed(1) + 12}" font-family="sans-serif" font-size="11" font-weight="700" fill="#b45309">P₁′</text>
+          <circle cx="${sx(Mp.x).toFixed(1)}" cy="${sy(Mp.y).toFixed(1)}" r="4" fill="#2563eb"/>
+          <text x="${sx(Mp.x).toFixed(1) + 6}" y="${sy(Mp.y).toFixed(1) + 4}" font-family="sans-serif" font-size="11" font-weight="700" fill="#2563eb">M′</text>
+          <circle cx="${sx(P2p.x).toFixed(1)}" cy="${sy(P2p.y).toFixed(1)}" r="4.5" fill="#b45309"/>
+          <text x="${sx(P2p.x).toFixed(1) - 18}" y="${sy(P2p.y).toFixed(1) - 6}" font-family="sans-serif" font-size="11" font-weight="700" fill="#b45309">P₂′</text>
+        ` : ''}
       </svg>`;
   }
 
   /* ══════════════════════════════════════════════════════════════════
-     3. LAB 2: KAWASAKI & MAEKAWA VERTEX ANALYZER
+     3. LAB 2: KAWASAKI, MAEKAWA & BIG-LITTLE-BIG VERTEX ANALYZER
      ══════════════════════════════════════════════════════════════════ */
 
   const vertexState = {
-    angles: [60, 120, 120, 60], // theta1, theta2, theta3, theta4
-    folds: ['M', 'M', 'M', 'V']  // Crease 1, 2, 3, 4
+    degree: 4,
+    angles: [60, 120, 120, 60],
+    folds: ['M', 'M', 'M', 'V']
   };
+
+  function checkBigLittleBig(angles, folds) {
+    const a = angles.slice();
+    const f = folds.slice();
+    while (a.length > 2) {
+      const m = a.length;
+      let idx = -1;
+      for (let i = 0; i < m; i++) {
+        const prev = (i - 1 + m) % m;
+        const next = (i + 1) % m;
+        if (a[i] <= a[prev] + 1e-6 && a[i] <= a[next] + 1e-6 && f[i] !== f[next]) {
+          idx = i;
+          break;
+        }
+      }
+      if (idx === -1) {
+        return {
+          pass: false,
+          detail: 'A smallest sector has matching creases on both sides — paper self-intersects.'
+        };
+      }
+      const prev = (idx - 1 + m) % m;
+      const next = (idx + 1) % m;
+      a[prev] = a[prev] - a[idx] + a[next];
+      const rem = [idx, next].sort((x, y) => y - x);
+      rem.forEach((r) => {
+        a.splice(r, 1);
+        f.splice(r, 1);
+      });
+    }
+    const flat = a.length === 2 && Math.abs(a[0] - a[1]) < 1.5 && f[0] === f[1];
+    return flat
+      ? { pass: true, detail: 'Valid crease crimping exists — layers stack without self-intersection.' }
+      : { pass: false, detail: 'Remaining sectors cannot align flat without crossing.' };
+  }
+
+  function solveFoldedLayerHeights(angles, folds) {
+    const n = angles.length;
+    const x = [0];
+    for (let k = 0; k < n; k++) {
+      const dir = k % 2 === 0 ? 1 : -1;
+      x.push(x[k] + dir * angles[k]);
+    }
+    const h = new Array(n).fill(-1);
+    const used = new Array(n).fill(false);
+
+    function validPartial(k) {
+      if (k > 0) {
+        const dir = k % 2 === 0 ? 1 : -1;
+        const wantSign = (folds[k] === 'V' ? 1 : -1) * dir;
+        if ((h[k] - h[k - 1]) * wantSign <= 0) return false;
+      }
+      if (k === n - 1) {
+        const wantSign = folds[0] === 'V' ? 1 : -1;
+        if ((h[0] - h[n - 1]) * wantSign <= 0) return false;
+      }
+      return true;
+    }
+
+    function validAll() {
+      for (let j = 0; j < n; j++) {
+        const prev = (j - 1 + n) % n;
+        const lo = Math.min(h[prev], h[j]), hi = Math.max(h[prev], h[j]);
+        const xj = x[j];
+        for (let m = 0; m < n; m++) {
+          if (m === prev || m === j) continue;
+          const xmin = Math.min(x[m], x[m + 1]), xmax = Math.max(x[m], x[m + 1]);
+          if (xmin < xj - 1e-4 && xmax > xj + 1e-4 && h[m] > lo && h[m] < hi) return false;
+          const mPrev = (m - 1 + n) % n;
+          if (Math.abs(x[m] - xj) < 1e-4 && m !== j) {
+            const mlo = Math.min(h[mPrev], h[m]), mhi = Math.max(h[mPrev], h[m]);
+            if ((lo < mlo && mlo < hi && hi < mhi) || (mlo < lo && lo < mhi && mhi < hi)) return false;
+          }
+        }
+      }
+      return true;
+    }
+
+    function search(k) {
+      if (k === n) return validAll();
+      for (let slot = 0; slot < n; slot++) {
+        if (used[slot]) continue;
+        h[k] = slot;
+        if (validPartial(k)) {
+          used[slot] = true;
+          if (search(k + 1)) return true;
+          used[slot] = false;
+        }
+      }
+      h[k] = -1;
+      return false;
+    }
+
+    if (!search(0)) return null;
+    return { x, h };
+  }
 
   function initVertexLab() {
     const s1 = document.getElementById('og-v-theta1');
     const s2 = document.getElementById('og-v-theta2');
     const s3 = document.getElementById('og-v-theta3');
-
+    const s4 = document.getElementById('og-v-theta4');
+    const s5 = document.getElementById('og-v-theta5');
     if (!s1 || !s2 || !s3) return;
 
+    function syncDegreeUI() {
+      const deg6 = vertexState.degree === 6;
+      const deg4Btn = document.getElementById('og-v-deg4');
+      const deg6Btn = document.getElementById('og-v-deg6');
+      if (deg4Btn) { deg4Btn.classList.toggle('active', !deg6); deg4Btn.setAttribute('aria-pressed', String(!deg6)); }
+      if (deg6Btn) { deg6Btn.classList.toggle('active', deg6); deg6Btn.setAttribute('aria-pressed', String(deg6)); }
+
+      const r4 = document.getElementById('og-v-row4');
+      const r5 = document.getElementById('og-v-row5');
+      const t5 = document.getElementById('og-v-toggle5');
+      const t6 = document.getElementById('og-v-toggle6');
+      if (r4) r4.hidden = !deg6;
+      if (r5) r5.hidden = !deg6;
+      if (t5) t5.hidden = !deg6;
+      if (t6) t6.hidden = !deg6;
+
+      const remLabel = document.getElementById('og-v-rem-label');
+      if (remLabel) remLabel.innerHTML = deg6 ? 'Sector &theta;<sub>6</sub> (Calculated remainder):' : 'Sector &theta;<sub>4</sub> (Calculated remainder):';
+      const kLabel = document.getElementById('og-k-label');
+      if (kLabel) kLabel.innerHTML = deg6
+        ? 'Kawasaki (&theta;<sub>1</sub>+&theta;<sub>3</sub>+&theta;<sub>5</sub> = 180°):'
+        : 'Kawasaki (&theta;<sub>1</sub>+&theta;<sub>3</sub> = &theta;<sub>2</sub>+&theta;<sub>4</sub> = 180°):';
+    }
+
+    function setDegree(deg) {
+      if (vertexState.degree === deg) return;
+      vertexState.degree = deg;
+      if (deg === 6) {
+        s1.value = 60; s2.value = 60; s3.value = 60;
+        if (s4) s4.value = 60;
+        if (s5) s5.value = 60;
+        vertexState.folds = ['M', 'M', 'V', 'M', 'V', 'M'];
+      } else {
+        s1.value = 60; s2.value = 120; s3.value = 120;
+        vertexState.folds = ['M', 'M', 'M', 'V'];
+      }
+      syncDegreeUI();
+      handleSliders();
+    }
+
     function handleSliders() {
-      const t1 = parseFloat(s1.value);
-      const t2 = parseFloat(s2.value);
-      s2.value = Math.min(Number(s2.value), 340 - t1);
-      const t2Adjusted = Number(s2.value);
-      s3.value = Math.min(Number(s3.value), 350 - t1 - t2Adjusted);
-      const t3 = Number(s3.value);
-      const t4 = 360 - t1 - t2Adjusted - t3;
+      const deg = vertexState.degree;
+      const sliders = deg === 6 ? [s1, s2, s3, s4, s5] : [s1, s2, s3];
+      const minRem = 15;
+      let sum = 0;
+      const vals = [];
+      sliders.forEach((sl, idx) => {
+        const remainingSliders = sliders.length - idx - 1;
+        const maxAllowed = 360 - sum - minRem * (remainingSliders + 1);
+        const clamped = Math.max(15, Math.min(Number(sl.value), maxAllowed));
+        sl.value = clamped;
+        vals.push(clamped);
+        sum += clamped;
+      });
+      const rem = 360 - sum;
+      vertexState.angles = [...vals, rem];
 
-      vertexState.angles = [t1, t2Adjusted, t3, t4];
-
-      document.getElementById('og-v-out1').textContent = `${t1}°`;
-      document.getElementById('og-v-out2').textContent = `${t2Adjusted}°`;
-      document.getElementById('og-v-out3').textContent = `${t3}°`;
-      document.getElementById('og-v-out4').textContent = `${t4.toFixed(0)}°`;
+      document.getElementById('og-v-out1').textContent = `${vals[0]}°`;
+      document.getElementById('og-v-out2').textContent = `${vals[1]}°`;
+      document.getElementById('og-v-out3').textContent = `${vals[2]}°`;
+      if (deg === 6) {
+        const o4s = document.getElementById('og-v-out4-slider');
+        const o5s = document.getElementById('og-v-out5-slider');
+        if (o4s) o4s.textContent = `${vals[3]}°`;
+        if (o5s) o5s.textContent = `${vals[4]}°`;
+      }
+      document.getElementById('og-v-out4').textContent = `${rem.toFixed(0)}°`;
 
       vertexState.folds.forEach((fold, index) => {
         const button = document.getElementById(`og-v-toggle${index + 1}`);
+        if (!button) return;
         button.textContent = `Crease ${index + 1}: ${fold}`;
         button.classList.toggle('primary', fold === 'M');
         button.setAttribute('aria-pressed', fold === 'M');
@@ -1070,15 +1500,13 @@
       renderVertexAnalyzer();
     }
 
-    s1.addEventListener('input', handleSliders);
-    s2.addEventListener('input', handleSliders);
-    s3.addEventListener('input', handleSliders);
+    [s1, s2, s3, s4, s5].forEach((sl) => sl && sl.addEventListener('input', handleSliders));
 
-    // Crease Mountain/Valley toggles
-    ['1', '2', '3', '4'].forEach((id, idx) => {
+    ['1', '2', '3', '4', '5', '6'].forEach((id, idx) => {
       const toggle = document.getElementById(`og-v-toggle${id}`);
       if (toggle) {
         toggle.addEventListener('click', () => {
+          if (idx >= vertexState.degree) return;
           vertexState.folds[idx] = vertexState.folds[idx] === 'M' ? 'V' : 'M';
           toggle.textContent = `Crease ${idx + 1}: ${vertexState.folds[idx]}`;
           toggle.setAttribute('aria-pressed', vertexState.folds[idx] === 'M');
@@ -1088,60 +1516,146 @@
       }
     });
 
-    // Preset buttons
+    const deg4Btn = document.getElementById('og-v-deg4');
+    const deg6Btn = document.getElementById('og-v-deg6');
+    if (deg4Btn) deg4Btn.addEventListener('click', () => setDegree(4));
+    if (deg6Btn) deg6Btn.addEventListener('click', () => setDegree(6));
+
     const btnValid = document.getElementById('og-v-preset-valid');
-    const btnInvalid = document.getElementById('og-v-preset-invalid');
     const btnWaterbomb = document.getElementById('og-v-preset-wb');
+    const btnBlbFail = document.getElementById('og-v-preset-blb-fail');
+    const btnDeg6 = document.getElementById('og-v-preset-deg6');
+    const btnInvalid = document.getElementById('og-v-preset-invalid');
 
     if (btnValid) {
       btnValid.addEventListener('click', () => {
+        vertexState.degree = 4; syncDegreeUI();
         s1.value = 60; s2.value = 120; s3.value = 120;
         vertexState.folds = ['M', 'M', 'M', 'V'];
         handleSliders();
       });
     }
-
     if (btnWaterbomb) {
       btnWaterbomb.addEventListener('click', () => {
+        vertexState.degree = 4; syncDegreeUI();
         s1.value = 90; s2.value = 90; s3.value = 90;
         vertexState.folds = ['M', 'M', 'M', 'V'];
         handleSliders();
       });
     }
-
+    if (btnBlbFail) {
+      btnBlbFail.addEventListener('click', () => {
+        vertexState.degree = 4; syncDegreeUI();
+        s1.value = 50; s2.value = 120; s3.value = 130;
+        vertexState.folds = ['M', 'M', 'M', 'V'];
+        handleSliders();
+      });
+    }
+    if (btnDeg6) {
+      btnDeg6.addEventListener('click', () => {
+        vertexState.degree = 6; syncDegreeUI();
+        s1.value = 60; s2.value = 60; s3.value = 60;
+        if (s4) s4.value = 60;
+        if (s5) s5.value = 60;
+        vertexState.folds = ['M', 'M', 'V', 'M', 'V', 'M'];
+        handleSliders();
+      });
+    }
     if (btnInvalid) {
       btnInvalid.addEventListener('click', () => {
+        vertexState.degree = 4; syncDegreeUI();
         s1.value = 45; s2.value = 85; s3.value = 140;
         vertexState.folds = ['M', 'M', 'V', 'V'];
         handleSliders();
       });
     }
 
+    syncDegreeUI();
     handleSliders();
   }
 
-  function renderVertexAnalyzer() {
-    const [t1, t2, t3, t4] = vertexState.angles;
-    const [f1, f2, f3, f4] = vertexState.folds;
+  function renderVertexFoldPreview(angles, folds, maekawaPass, kawasakiPass, blb) {
+    const wrap = document.getElementById('og-vertex-fold-preview');
+    if (!wrap) return;
+    if (!kawasakiPass) {
+      const odd = angles.filter((_, i) => i % 2 === 0).reduce((a, b) => a + b, 0);
+      const gap = Math.abs(odd - 180);
+      wrap.innerHTML = `<svg viewBox="0 0 280 74" width="100%" height="74" xmlns="http://www.w3.org/2000/svg">
+        <rect width="280" height="74" rx="8" fill="#fef2f2" stroke="#fca5a5"/>
+        <text x="140" y="30" font-family="sans-serif" font-size="11.5" font-weight="800" fill="#b91c1c" text-anchor="middle">Cannot close flat: 3D cone gap = ${gap.toFixed(0)}°</text>
+        <text x="140" y="50" font-family="sans-serif" font-size="10.5" fill="#7f1d1d" text-anchor="middle">Adjust sector angles until odd &amp; even sums each equal 180°.</text>
+      </svg>`;
+      return;
+    }
+    if (!maekawaPass || !blb.pass) {
+      wrap.innerHTML = `<svg viewBox="0 0 280 74" width="100%" height="74" xmlns="http://www.w3.org/2000/svg">
+        <rect width="280" height="74" rx="8" fill="#fffbeb" stroke="#fcd34d"/>
+        <text x="140" y="30" font-family="sans-serif" font-size="11.5" font-weight="800" fill="#b45309" text-anchor="middle">${!maekawaPass ? 'Layer twist: |M − V| ≠ 2' : 'Self-intersection: Big-Little-Big violated'}</text>
+        <text x="140" y="50" font-family="sans-serif" font-size="10.5" fill="#92400e" text-anchor="middle">${!maekawaPass ? 'Paper ends face opposite directions instead of closing.' : 'Small sector trapped between two same-direction folds.'}</text>
+      </svg>`;
+      return;
+    }
 
-    // 1. Check Maekawa: count M and V
-    const mCount = vertexState.folds.filter((f) => f === 'M').length;
-    const vCount = vertexState.folds.filter((f) => f === 'V').length;
+    const sol = solveFoldedLayerHeights(angles, folds);
+    if (!sol) {
+      wrap.innerHTML = `<p style="margin:0;font-size:.78rem;color:var(--og-text-muted);">Valid local vertex.</p>`;
+      return;
+    }
+    const n = angles.length;
+    const minX = Math.min(...sol.x), maxX = Math.max(...sol.x), span = Math.max(1, maxX - minX);
+    const padX = 28, W = 280, H = 86;
+    const mapX = (val) => padX + ((val - minX) / span) * (W - 2 * padX);
+    const stepY = (H - 36) / Math.max(1, n - 1);
+    const mapY = (slot) => H - 16 - slot * stepY;
+
+    let d = `M ${mapX(sol.x[0]).toFixed(1)} ${mapY(sol.h[0]).toFixed(1)}`;
+    for (let k = 0; k < n; k++) {
+      const nextLayer = (k + 1) % n;
+      const xEnd = mapX(sol.x[k + 1]);
+      const yCurr = mapY(sol.h[k]);
+      const yNext = mapY(sol.h[nextLayer]);
+      d += ` L ${xEnd.toFixed(1)} ${yCurr.toFixed(1)}`;
+      const bulge = k % 2 === 0 ? 10 : -10;
+      const yMid = (yCurr + yNext) / 2;
+      d += ` Q ${(xEnd + bulge).toFixed(1)} ${yMid.toFixed(1)} ${xEnd.toFixed(1)} ${yNext.toFixed(1)}`;
+    }
+    const dots = sol.x.slice(0, n).map((xv, j) => {
+      const color = folds[j] === 'M' ? '#dc2626' : '#2563eb';
+      const yj = mapY(sol.h[j]);
+      return `<circle cx="${mapX(xv).toFixed(1)}" cy="${yj.toFixed(1)}" r="3.2" fill="${color}"/>`;
+    }).join('');
+
+    wrap.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" xmlns="http://www.w3.org/2000/svg">
+      <rect width="${W}" height="${H}" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+      <text x="140" y="13" font-family="sans-serif" font-size="10" font-weight="700" fill="#166534" text-anchor="middle">Folded Cross-Section (${n} non-crossing layers)</text>
+      <path d="${d}" fill="none" stroke="#92400e" stroke-width="2.4" stroke-linejoin="round"/>
+      ${dots}
+    </svg>`;
+  }
+
+  function renderVertexAnalyzer() {
+    const angles = vertexState.angles;
+    const folds = vertexState.folds;
+    const n = vertexState.degree;
+
+    const mCount = folds.filter((f) => f === 'M').length;
+    const vCount = folds.filter((f) => f === 'V').length;
     const diff = Math.abs(mCount - vCount);
     const maekawaPass = diff === 2;
 
-    // 2. Check Kawasaki: sum odd vs sum even
-    const sumOdd = t1 + t3;
-    const sumEven = t2 + t4;
+    const sumOdd = angles.filter((_, i) => i % 2 === 0).reduce((a, b) => a + b, 0);
+    const sumEven = angles.filter((_, i) => i % 2 === 1).reduce((a, b) => a + b, 0);
     const kawasakiPass = Math.abs(sumOdd - 180) < 1.0 && Math.abs(sumEven - 180) < 1.0;
 
-    const bothPass = maekawaPass && kawasakiPass;
+    const blb = checkBigLittleBig(angles, folds);
+    const allPass = maekawaPass && kawasakiPass && blb.pass;
 
-    // Update readouts
     const mValEl = document.getElementById('og-m-val');
     const mBadgeEl = document.getElementById('og-m-badge');
     const kValEl = document.getElementById('og-k-val');
     const kBadgeEl = document.getElementById('og-k-badge');
+    const blbValEl = document.getElementById('og-blb-val');
+    const blbBadgeEl = document.getElementById('og-blb-badge');
     const verdictEl = document.getElementById('og-v-verdict');
 
     if (mValEl) mValEl.textContent = `${mCount}M - ${vCount}V = diff ${diff}`;
@@ -1156,148 +1670,212 @@
       kBadgeEl.textContent = kawasakiPass ? 'PASS (Sums = 180°)' : 'FAIL (Sums ≠ 180°)';
     }
 
+    if (blbValEl) blbValEl.textContent = blb.detail;
+    if (blbBadgeEl) {
+      blbBadgeEl.className = blb.pass ? 'og-badge-pass' : 'og-badge-fail';
+      blbBadgeEl.textContent = blb.pass ? 'PASS (No Clash)' : 'FAIL (Self-Intersects)';
+    }
+
     if (verdictEl) {
-      if (bothPass) {
+      if (allPass) {
         verdictEl.className = 'og-badge-pass';
-        verdictEl.textContent = '✓ BOTH LOCAL TESTS PASS — assignment still needs checking';
+        verdictEl.textContent = '✓ FLAT-FOLDABLE VERTEX (All 3 local tests pass)';
       } else {
         verdictEl.className = 'og-badge-fail';
-        verdictEl.textContent = '✕ A NECESSARY LOCAL CONDITION FAILS';
+        verdictEl.textContent = '✕ CANNOT FOLD FLAT';
       }
     }
 
-    // Render interactive vertex SVG
+    renderVertexFoldPreview(angles, folds, maekawaPass, kawasakiPass, blb);
+
     const svgWrap = document.getElementById('og-vertex-svg-wrap');
     if (svgWrap) {
-      const cx = 160;
-      const cy = 160;
-      const r = 130;
+      const cx = 160, cy = 160, r = 130;
+      const bounds = [0];
+      for (let i = 0; i < n; i++) bounds.push(bounds[i] + (angles[i] * Math.PI) / 180);
+      const pt = (a) => ({ x: cx + r * Math.cos(a), y: cy + r * Math.sin(a) });
+      const labelSubs = ['₁', '₂', '₃', '₄', '₅', '₆'];
 
-      // Cumulative angles in radians
-      const a0 = 0;
-      const a1 = (t1 * Math.PI) / 180;
-      const a2 = a1 + (t2 * Math.PI) / 180;
-      const a3 = a2 + (t3 * Math.PI) / 180;
+      const sectorWedges = angles.map((span, i) => {
+        const s = pt(bounds[i]);
+        const e = pt(bounds[i + 1]);
+        const largeArc = span > 180 ? 1 : 0;
+        const fill = i % 2 === 0 ? 'rgba(37, 99, 235, 0.08)' : 'rgba(234, 88, 12, 0.08)';
+        return `<path d="M ${cx} ${cy} L ${s.x} ${s.y} A ${r} ${r} 0 ${largeArc} 1 ${e.x} ${e.y} Z" fill="${fill}"/>`;
+      }).join('');
 
-      function pt(a) {
-        return { x: cx + r * Math.cos(a), y: cy + r * Math.sin(a) };
-      }
+      const sectorLabels = angles.map((span, i) => {
+        const mid = (bounds[i] + bounds[i + 1]) / 2;
+        const labelR = span < 35 ? 92 : 68;
+        const lx = cx + labelR * Math.cos(mid);
+        const ly = cy + labelR * Math.sin(mid);
+        const color = i % 2 === 0 ? '#2563eb' : '#ea580c';
+        return `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" font-family="sans-serif" font-size="11" font-weight="700" fill="${color}" text-anchor="middle" dominant-baseline="middle">θ${labelSubs[i]}=${span.toFixed(0)}°</text>`;
+      }).join('');
 
-      const p0 = pt(a0);
-      const p1 = pt(a1);
-      const p2 = pt(a2);
-      const p3 = pt(a3);
+      const foldStyle = (f) => (f === 'M'
+        ? 'stroke="#dc2626" stroke-width="3.5" stroke-dasharray="10 3 2 3"'
+        : 'stroke="#2563eb" stroke-width="3.5" stroke-dasharray="8 5"');
 
-      function foldStyle(f) {
-        return f === 'M'
-          ? 'stroke="#dc2626" stroke-width="3.5" stroke-dasharray="10 3 2 3"'
-          : 'stroke="#2563eb" stroke-width="3.5" stroke-dasharray="8 5"';
-      }
+      const creases = folds.map((f, i) => {
+        const p = pt(bounds[i]);
+        return `<line x1="${cx}" y1="${cy}" x2="${p.x}" y2="${p.y}" ${foldStyle(f)}/>`;
+      }).join('');
 
       svgWrap.innerHTML = `
         <svg viewBox="0 0 320 320" width="100%" height="320" xmlns="http://www.w3.org/2000/svg">
           <circle cx="${cx}" cy="${cy}" r="${r}" fill="#f8fafc" stroke="#e2e8f0" stroke-width="2"/>
-          <!-- Crease 1 -->
-          <line x1="${cx}" y1="${cy}" x2="${p0.x}" y2="${p0.y}" ${foldStyle(f1)}/>
-          <!-- Crease 2 -->
-          <line x1="${cx}" y1="${cy}" x2="${p1.x}" y2="${p1.y}" ${foldStyle(f2)}/>
-          <!-- Crease 3 -->
-          <line x1="${cx}" y1="${cy}" x2="${p2.x}" y2="${p2.y}" ${foldStyle(f3)}/>
-          <!-- Crease 4 -->
-          <line x1="${cx}" y1="${cy}" x2="${p3.x}" y2="${p3.y}" ${foldStyle(f4)}/>
-          <!-- Vertex center -->
+          ${sectorWedges}
+          ${creases}
           <circle cx="${cx}" cy="${cy}" r="7" fill="#0f172a"/>
-          <!-- Angle labels -->
-          <text x="${cx + 35}" y="${cy + 25}" font-family="sans-serif" font-size="11" font-weight="700" fill="#2563eb">θ₁=${t1.toFixed(0)}°</text>
-          <text x="${cx - 15}" y="${cy + 45}" font-family="sans-serif" font-size="11" font-weight="700" fill="#ea580c">θ₂=${t2.toFixed(0)}°</text>
-          <text x="${cx - 50}" y="${cy - 20}" font-family="sans-serif" font-size="11" font-weight="700" fill="#2563eb">θ₃=${t3.toFixed(0)}°</text>
-          <text x="${cx + 20}" y="${cy - 35}" font-family="sans-serif" font-size="11" font-weight="700" fill="#ea580c">θ₄=${t4.toFixed(0)}°</text>
+          ${sectorLabels}
         </svg>`;
     }
   }
 
   /* ══════════════════════════════════════════════════════════════════
-     4. LAB 3: MIURA-ORI SPACE SOLAR ARRAY SIMULATOR
+     4. LAB 3: RIGID-PANEL MIURA-ORI SPACE SOLAR ARRAY SIMULATOR
      ══════════════════════════════════════════════════════════════════ */
 
   function initMiuraLab() {
     const slider = document.getElementById('og-miura-slider');
+    const alphaSlider = document.getElementById('og-miura-alpha');
+    const btn3d = document.getElementById('og-miura-view-3d');
+    const btnTop = document.getElementById('og-miura-view-top');
     const canvas = document.getElementById('og-miura-canvas');
     if (!slider || !canvas) return;
 
     const ctx = canvas.getContext('2d');
+    let is3dView = true;
 
     function drawMiura() {
-      const ext = parseFloat(slider.value) / 100; // 0 (stowed) to 1 (deployed)
+      const ext = parseFloat(slider.value) / 100;
+      const alphaDeg = parseFloat(alphaSlider?.value || 65);
+      const alpha = (alphaDeg * Math.PI) / 180;
       const w = canvas.clientWidth;
       const h = canvas.clientHeight;
-
       ctx.clearRect(0, 0, w, h);
 
-      // Tessellation parameters
-      const cols = 7;
-      const rows = 5;
-      const a = Math.min(28, w / 26); // length of facet
-      const alpha = 80 * (Math.PI / 180); // 80 deg
+      // Exact rigid Miura-ori kinematics: dihedral fold elevation angle theta
+      const theta = (1 - ext) * (alpha - 0.05);
+      const cosXi = Math.min(0.9995, Math.cos(alpha) / Math.cos(theta));
+      const sinXi = Math.sqrt(Math.max(0, 1 - cosXi * cosXi));
 
-      // Lateral expansion factor
-      const sx = 0.15 + 0.85 * ext;
-      const sy = 0.15 + 0.85 * ext;
+      const cols = 6;
+      const rows = 4;
+      const a = Math.min(34, w / 16);
+      const b = a;
 
-      const cellW = a * Math.cos(alpha / 2) * sx * 2.2;
-      const cellH = a * Math.sin(alpha / 2) * sy * 1.6;
+      const S = a * sinXi;
+      const L = a * cosXi;
+      const Y = b * Math.cos(theta);
+      const Z = b * Math.sin(theta);
 
-      const totalW = cols * cellW;
-      const totalH = rows * cellH;
-      const startX = (w - totalW) / 2;
-      const startY = (h - totalH) / 2;
+      // Build centered 3D vertex grid
+      const pts = [];
+      const cx0 = (cols * S) / 2;
+      const cy0 = (rows * Y + L) / 2;
+      const cz0 = Z / 2;
 
-      // Draw grid
-      for (let r = 0; r < rows; r++) {
-        for (let c = 0; c < cols; c++) {
-          const x0 = startX + c * cellW;
-          const y0 = startY + r * cellH;
-          const shift = (c % 2 === 0 ? 1 : -1) * 8 * (1 - ext);
+      const tiltX = is3dView ? 0.66 : 0;
+      const tiltZ = is3dView ? -0.32 : 0;
+      const cosX = Math.cos(tiltX), sinX = Math.sin(tiltX);
+      const cosZ = Math.cos(tiltZ), sinZ = Math.sin(tiltZ);
 
-          ctx.beginPath();
-          ctx.moveTo(x0, y0 + shift);
-          ctx.lineTo(x0 + cellW, y0 - shift);
-          ctx.lineTo(x0 + cellW, y0 + cellH - shift);
-          ctx.lineTo(x0, y0 + cellH + shift);
-          ctx.closePath();
-
-          // Facet fill
-          const shade = ctx.createLinearGradient(x0, y0, x0 + cellW, y0 + cellH);
-          const dark = c % 2 === 0;
-          shade.addColorStop(0, dark ? '#d1a16d' : '#fff9ea');
-          shade.addColorStop(1, dark ? '#a97543' : '#dfcfaf');
-          ctx.fillStyle = shade;
-          ctx.shadowColor = 'rgba(65,44,25,.16)';
-          ctx.shadowBlur = 3;
-          ctx.shadowOffsetY = 2;
-          ctx.fill();
-
-          ctx.shadowBlur = 0;
-          ctx.shadowOffsetY = 0;
-          ctx.strokeStyle = '#887155';
-          ctx.lineWidth = .8;
-          ctx.stroke();
+      for (let r = 0; r <= rows; r++) {
+        pts[r] = [];
+        for (let c = 0; c <= cols; c++) {
+          const x = c * S - cx0;
+          const y = r * Y + (c % 2 === 1 ? L : 0) - cy0;
+          const z = (r % 2 === 1 ? Z : 0) - cz0;
+          // Rotate around Z then tilt around X
+          const x1 = x * cosZ - y * sinZ;
+          const y1 = x * sinZ + y * cosZ;
+          const y2 = y1 * cosX - z * sinX;
+          const z2 = y1 * sinX + z * cosX;
+          pts[r][c] = { x: w / 2 + x1, y: h / 2 + y2, z: z2, wx: x, wy: y, wz: z };
         }
       }
 
-      // Update stat cards
+      // Collect and depth-sort quads back-to-front
+      const quads = [];
+      const lightDir = { x: -0.45, y: -0.55, z: 0.7 };
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const p00 = pts[r][c], p10 = pts[r][c + 1], p11 = pts[r + 1][c + 1], p01 = pts[r + 1][c];
+          const ux = p10.wx - p00.wx, uy = p10.wy - p00.wy, uz = p10.wz - p00.wz;
+          const vx = p01.wx - p00.wx, vy = p01.wy - p00.wy, vz = p01.wz - p00.wz;
+          let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+          const nl = Math.hypot(nx, ny, nz) || 1;
+          nx /= nl; ny /= nl; nz /= nl;
+          if (nz < 0) { nx = -nx; ny = -ny; nz = -nz; }
+          const lambert = Math.max(0.25, Math.min(1, 0.38 + 0.62 * Math.max(0, nx * lightDir.x + ny * lightDir.y + nz * lightDir.z)));
+          const avgZ = (p00.z + p10.z + p11.z + p01.z) / 4;
+          quads.push({ corners: [p00, p10, p11, p01], z: avgZ, shade: lambert, alt: (r + c) % 2 === 0 });
+        }
+      }
+      quads.sort((q1, q2) => q1.z - q2.z);
+
+      for (const q of quads) {
+        ctx.beginPath();
+        ctx.moveTo(q.corners[0].x, q.corners[0].y);
+        ctx.lineTo(q.corners[1].x, q.corners[1].y);
+        ctx.lineTo(q.corners[2].x, q.corners[2].y);
+        ctx.lineTo(q.corners[3].x, q.corners[3].y);
+        ctx.closePath();
+
+        const base = q.alt ? [218, 165, 102] : [252, 243, 222];
+        const rCol = Math.round(base[0] * q.shade);
+        const gCol = Math.round(base[1] * q.shade);
+        const bCol = Math.round(base[2] * q.shade);
+        ctx.fillStyle = `rgb(${rCol},${gCol},${bCol})`;
+        ctx.fill();
+        ctx.strokeStyle = '#6f5942';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+
+      const wRatio = S / (a * Math.sin(alpha));
+      const hRatio = Math.cos(theta);
+      const areaRatio = wRatio * hRatio;
+      const nu = -(S * S) / Math.max(1e-4, L * L);
+
       const wEl = document.getElementById('og-miura-w');
       const hEl = document.getElementById('og-miura-h');
       const aEl = document.getElementById('og-miura-area');
       const nuEl = document.getElementById('og-miura-nu');
+      const surfEl = document.getElementById('og-miura-surf');
+      const extEl = document.getElementById('og-miura-ext');
+      const alphaEl = document.getElementById('og-miura-alpha-val');
 
-      if (wEl) wEl.textContent = `${(sx * 100).toFixed(0)}%`;
-      if (hEl) hEl.textContent = `${(sy * 100).toFixed(0)}%`;
-      if (aEl) aEl.textContent = `${(sx * sy * 100).toFixed(0)}%`;
-      if (nuEl) nuEl.textContent = 'Unchanged';
+      if (wEl) wEl.textContent = `${(wRatio * 100).toFixed(0)}%`;
+      if (hEl) hEl.textContent = `${(hRatio * 100).toFixed(0)}%`;
+      if (aEl) aEl.textContent = `${(areaRatio * 100).toFixed(0)}%`;
+      if (nuEl) nuEl.textContent = nu.toFixed(2);
+      if (surfEl) surfEl.textContent = '100% (Rigid)';
+      if (alphaEl) alphaEl.textContent = `${alphaDeg.toFixed(0)}°`;
+      if (extEl) {
+        const pct = Math.round(ext * 100);
+        extEl.textContent = pct === 0 ? 'Stowed (0%)' : pct === 100 ? 'Fully deployed (100%)' : `${pct}% deployed`;
+      }
     }
 
     slider.addEventListener('input', drawMiura);
+    if (alphaSlider) alphaSlider.addEventListener('input', drawMiura);
+    if (btn3d && btnTop) {
+      btn3d.addEventListener('click', () => {
+        is3dView = true;
+        btn3d.classList.add('active'); btn3d.setAttribute('aria-pressed', 'true');
+        btnTop.classList.remove('active'); btnTop.setAttribute('aria-pressed', 'false');
+        drawMiura();
+      });
+      btnTop.addEventListener('click', () => {
+        is3dView = false;
+        btnTop.classList.add('active'); btnTop.setAttribute('aria-pressed', 'true');
+        btn3d.classList.remove('active'); btn3d.setAttribute('aria-pressed', 'false');
+        drawMiura();
+      });
+    }
 
     SimKit.canvas2d(canvas, { onResize: drawMiura });
   }
@@ -1307,32 +1885,70 @@
      ══════════════════════════════════════════════════════════════════ */
 
   function initQuiz() {
-    document.querySelectorAll('.og-quiz-opt').forEach((opt) => {
-      opt.addEventListener('click', () => {
-        const card = opt.closest('.og-quiz-card');
-        const isCorrect = opt.getAttribute('data-correct') === 'true';
-        const feedback = card.querySelector('.og-quiz-feedback');
+    const cards = Array.from(document.querySelectorAll('.og-quiz-card'));
+    const scoreEl = document.getElementById('og-quiz-score');
+    const resetBtn = document.getElementById('og-quiz-reset');
 
-        feedback.setAttribute('role', 'status');
-        card.querySelectorAll('.og-quiz-opt').forEach((b) => {
-          b.classList.remove('wrong', 'correct');
-          if (b.getAttribute('data-correct') === 'true') {
-            b.classList.add('correct');
+    function updateScore() {
+      if (!scoreEl) return;
+      const solved = cards.filter((c) => c.dataset.solved === 'true').length;
+      scoreEl.textContent = `Score: ${solved} of ${cards.length} correct`;
+    }
+
+    cards.forEach((card) => {
+      const feedback = card.querySelector('.og-quiz-feedback');
+      if (feedback) feedback.dataset.explain = feedback.innerHTML;
+      card.dataset.solved = 'false';
+
+      card.querySelectorAll('.og-quiz-opt').forEach((opt) => {
+        opt.addEventListener('click', () => {
+          if (card.dataset.solved === 'true') return;
+          const isCorrect = opt.getAttribute('data-correct') === 'true';
+
+          if (feedback) feedback.setAttribute('role', 'status');
+
+          if (isCorrect) {
+            card.querySelectorAll('.og-quiz-opt').forEach((b) => {
+              b.classList.remove('wrong');
+              b.disabled = true;
+            });
+            opt.classList.add('correct');
+            card.dataset.solved = 'true';
+            if (feedback) {
+              feedback.innerHTML = feedback.dataset.explain || '';
+              feedback.className = 'og-quiz-feedback visible correct';
+            }
+            updateScore();
+          } else {
+            opt.classList.add('wrong');
+            if (feedback) {
+              feedback.innerHTML = '<strong>Not quite.</strong> Review the lesson section above and try another option.';
+              feedback.className = 'og-quiz-feedback visible wrong';
+            }
           }
         });
-
-        if (!isCorrect) {
-          opt.classList.add('wrong');
-        }
-
-        if (feedback) {
-          feedback.classList.remove('correct', 'wrong');
-          feedback.classList.add('visible', isCorrect ? 'correct' : 'wrong');
-          const heading = feedback.querySelector('strong');
-          if (heading) heading.textContent = isCorrect ? 'Correct! ' : 'Review the explanation, then try again. ';
-        }
       });
     });
+
+    if (resetBtn) {
+      resetBtn.addEventListener('click', () => {
+        cards.forEach((card) => {
+          card.dataset.solved = 'false';
+          card.querySelectorAll('.og-quiz-opt').forEach((b) => {
+            b.classList.remove('correct', 'wrong');
+            b.disabled = false;
+          });
+          const feedback = card.querySelector('.og-quiz-feedback');
+          if (feedback) {
+            feedback.innerHTML = feedback.dataset.explain || '';
+            feedback.className = 'og-quiz-feedback';
+          }
+        });
+        updateScore();
+      });
+    }
+
+    updateScore();
   }
 
   /* ══════════════════════════════════════════════════════════════════
