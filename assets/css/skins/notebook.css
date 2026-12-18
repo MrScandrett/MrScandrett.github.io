@@ -34,6 +34,10 @@ html[data-skin="notebook"] {
   --skin-ink: color-mix(in srgb, var(--text) 88%, transparent);
   --skin-ink-soft: color-mix(in srgb, var(--text) 28%, transparent);
   --skin-paper: color-mix(in srgb, var(--bg) 96%, wheat);
+  /* Fine crossed fibres, kept below the binding and tape. */
+  --nb-fibres:
+    repeating-linear-gradient(14deg, transparent 0 6px, color-mix(in srgb, var(--text) 2%, transparent) 6px 7px),
+    repeating-linear-gradient(103deg, transparent 0 11px, color-mix(in srgb, var(--text) 2%, transparent) 11px 12px);
   --nb-fold: linear-gradient(90deg, color-mix(in srgb, black 9%, transparent), transparent 14px);
   --skin-hatch: repeating-linear-gradient(125deg, transparent 0 3px, color-mix(in srgb, var(--text) 42%, transparent) 3px 4px, transparent 4px 6px);
   /* Lighter pencil shading that fills a control on hover; labels stay readable on it. */
@@ -133,8 +137,8 @@ html[data-skin="notebook"] body :not([data-skin-surface="panel"]) > [data-skin-s
   background-image:
     linear-gradient(172deg, transparent 5%, var(--nb-tape) 7% 89%, transparent 92%),
     linear-gradient(90deg, transparent 0 3px, color-mix(in srgb, var(--text) 10%, transparent) 3px 4px, transparent 4px 64px, color-mix(in srgb, var(--text) 10%, transparent) 64px 65px, transparent 65px),
-    var(--skin-hatch), var(--nb-fold) !important;
-  background-size: 68px 14px, 68px 14px, 100% 5px, 100% 100% !important;
+    var(--skin-hatch), var(--nb-fold), var(--nb-fibres) !important;
+  background-size: 68px 14px, 68px 14px, 100% 5px, 100% 100%, 100% 100%, 100% 100% !important;
   background-position: 50% 0, 50% 0, left bottom !important;
   background-repeat: no-repeat !important;
 }
@@ -187,8 +191,9 @@ html[data-skin="notebook"] body [data-skin-surface="control"]:not(:where([data-s
     linear-gradient(176deg, transparent 18%, var(--nb-highlight) 22% 78%, transparent 82%),
     var(--skin-hatch) !important;
   background-size: 100% 100%, 100% 4px !important;
-  border-style: double !important;
-  border-width: 3px !important;
+  /* Keep the same two-pixel border and draw a second pen stroke inside. */
+  box-shadow: inset 0 0 0 1px var(--skin-paper), inset 0 0 0 2px var(--skin-ink),
+    inset 0 -5px 0 var(--nb-highlight) !important;
 }
 
 html[data-skin="notebook"] body [data-skin-surface="field"]:not(:where([data-skin-keep], [data-score], .fb-shell, .tl, .ft, [data-theme-scope="independent"], .nav-theme-preview, .nav-skin-sample, :is([data-skin-keep], [data-score], .fb-shell, .tl, .ft, [data-theme-scope="independent"], .nav-theme-preview, .nav-skin-sample) *)) {

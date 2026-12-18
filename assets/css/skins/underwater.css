@@ -63,11 +63,15 @@ html[data-skin="underwater"] {
   --aero-gel-base: linear-gradient(155deg,
     color-mix(in srgb, var(--aero-seafoam) var(--aero-tint), transparent),
     color-mix(in srgb, var(--aero-lagoon) var(--aero-tint-low), transparent));
-  --aero-gel: var(--aero-lens),
+  --aero-glint: radial-gradient(ellipse 19% 6% at 29% 8%,
+    color-mix(in srgb, white var(--aero-rim), transparent), transparent);
+  --aero-gel: var(--aero-glint), var(--aero-lens),
     radial-gradient(ellipse 65% 70% at 54% 118%,
       color-mix(in srgb, var(--aero-seafoam) 45%, transparent), transparent),
     var(--aero-gel-base);
-  --aero-gel-lit: var(--aero-lens),
+  --aero-gel-lit: var(--aero-glint),
+    radial-gradient(ellipse 42% 12% at 58% 94%, var(--aero-bubble), transparent),
+    var(--aero-lens),
     radial-gradient(ellipse 85% 90% at 54% 108%,
       color-mix(in srgb, var(--aero-lagoon) 60%, transparent), transparent),
     var(--aero-gel-base);
@@ -86,6 +90,8 @@ html[data-skin="underwater"] {
       transparent 56px);
   --aero-pill: 22px;
   --aero-glass:
+    radial-gradient(ellipse 5% 72% at 102% 55%, var(--aero-depth), transparent),
+    radial-gradient(ellipse 4% 62% at -1% 38%, color-mix(in srgb, white var(--aero-sheen), transparent), transparent),
     radial-gradient(ellipse 95% 140% at 12% -122%, transparent 88%,
       color-mix(in srgb, white var(--aero-sheen), transparent) 94%, transparent 96%),
     radial-gradient(ellipse 80% 70% at 94% 115%,
@@ -261,6 +267,8 @@ html[data-skin="underwater"] body [data-skin-surface="control"]:not([data-skin-s
 }
 html[data-skin="underwater"] body [data-skin-surface="control"]:not(:where([data-skin-keep], [data-score], .fb-shell, .tl, .ft, [data-theme-scope="independent"], .nav-theme-preview, .nav-skin-sample, :is([data-skin-keep], [data-score], .fb-shell, .tl, .ft, [data-theme-scope="independent"], .nav-theme-preview, .nav-skin-sample) *)):not(:disabled, [aria-disabled="true"]):active {
   transform: translateY(1px);
+  background-position: center 2px, center -2px, center, center, center !important;
+  background-repeat: no-repeat !important;
   box-shadow:
     inset 0 2px 6px color-mix(in srgb, black 25%, transparent),
     0 0 0 3px color-mix(in srgb, var(--accent) 26%, transparent) !important;

@@ -23,6 +23,7 @@ html[data-skin="terminal"] {
   --skin-glow: color-mix(in srgb, var(--accent) 24%, transparent);
   --skin-scanlines: repeating-linear-gradient(180deg,
     transparent 0 2px, color-mix(in srgb, var(--text) 5%, transparent) 2px 3px);
+  --crt-edge: linear-gradient(90deg, var(--skin-glow), transparent 5%, transparent 95%, var(--skin-glow));
   --screen-reflection: linear-gradient(158deg, color-mix(in srgb, white 8%, transparent),
     transparent 28% 72%, color-mix(in srgb, var(--accent) 4%, transparent));
   --screen-falloff: radial-gradient(ellipse at 50% 42%, transparent 48%,
@@ -75,8 +76,8 @@ html[data-skin="terminal"] body .nav-settings-panel {
 html[data-skin="terminal"] body [data-skin-surface="panel"]:not(:where([data-skin-keep], [data-score], .fb-shell, .tl, .ft, [data-theme-scope="independent"], .nav-theme-preview, .nav-skin-sample, :is([data-skin-keep], [data-score], .fb-shell, .tl, .ft, [data-theme-scope="independent"], .nav-theme-preview, .nav-skin-sample) *)) {
   border: var(--skin-frame) !important;
   background-color: color-mix(in srgb, var(--bg) 92%, transparent) !important;
-  background-image: var(--screen-reflection), var(--skin-scanlines), var(--screen-falloff) !important;
-  box-shadow: inset 0 2px 5px color-mix(in srgb, black 25%, transparent),
+  background-image: var(--crt-edge), var(--screen-reflection), var(--skin-scanlines), var(--screen-falloff) !important;
+  box-shadow: inset 0 0 0 2px var(--bg), inset 0 0 0 3px var(--skin-glow), inset 0 2px 5px color-mix(in srgb, black 25%, transparent),
     0 1px 0 color-mix(in srgb, white 28%, transparent) !important;
 }
 
@@ -97,14 +98,15 @@ html[data-skin="terminal"] body [data-skin-surface="control"]:not(:where([data-s
   color: var(--bg) !important;
   border-color: var(--text) !important;
 }
-html[data-skin="terminal"] body [data-skin-surface="control"]:not(:where([data-skin-keep], [data-score], .fb-shell, .tl, .ft, [data-theme-scope="independent"], .nav-theme-preview, .nav-skin-sample, :is([data-skin-keep], [data-score], .fb-shell, .tl, .ft, [data-theme-scope="independent"], .nav-theme-preview, .nav-skin-sample) *)):is([aria-pressed="true"], [aria-selected="true"], .is-active) {
+html[data-skin="terminal"] body [data-skin-surface="control"]:not(:where([data-skin-keep], [data-score], .fb-shell, .tl, .ft, [data-theme-scope="independent"], .nav-theme-preview, .nav-skin-sample, :is([data-skin-keep], [data-score], .fb-shell, .tl, .ft, [data-theme-scope="independent"], .nav-theme-preview, .nav-skin-sample) *)):is(:active, [aria-pressed="true"], [aria-selected="true"], [aria-current="page"], .is-active):where(:not(:disabled, [aria-disabled="true"])) {
   background: var(--text) !important;
   color: var(--bg) !important;
   border-color: var(--text) !important;
   text-shadow: none;
   outline: 1px solid var(--bg);
   outline-offset: -4px;
-  box-shadow: inset 0 2px 3px color-mix(in srgb, black 35%, transparent) !important;
+  box-shadow: inset 0 2px 3px color-mix(in srgb, black 35%, transparent),
+    inset 0 -3px 0 var(--bg), 0 0 9px var(--skin-glow) !important;
 }
 /* Text buttons get brackets: [ Start ]. Icon-only buttons stay as they are. */
 html[data-skin="terminal"] body :is(.btn, .button, .lesson-btn, .sim-btn, .nav-mode-pill, .nav-settings-tab, button.ll-tab)::before { content: "[ " / ""; }

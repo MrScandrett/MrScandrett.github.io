@@ -19,7 +19,7 @@ test('every chart has a reachable grade and a practice task',()=>{
 
 test('generated Fake Book player filters charts, fades support and preserves preferences',async t=>{
   const dom=new JSDOM(readFileSync('lessons/music/theory/fake-book.html','utf8'),{
-    url:'https://example.org/lessons/music/theory/fake-book.html',runScripts:'outside-only',pretendToBeVisual:true
+    url:'https://example.org/lessons/music/theory/fake-book.html#tune=import-1797551379876-3bit8',runScripts:'outside-only',pretendToBeVisual:true
   });
   const w=dom.window;
   t.after(()=>w.close());
@@ -28,7 +28,11 @@ test('generated Fake Book player filters charts, fades support and preserves pre
   const tunes=data.tunes.filter(t=>['twinkle','blue-bossa','hot-cross-buns','the-entertainer','lightly-row'].includes(t.id));
   w.fetch=async()=>({json:async()=>({tunes})});
   w.HTMLElement.prototype.scrollIntoView=()=>{};
+  w.HTMLElement.prototype.scrollBy=()=>{};
   const get=s=>w.document.querySelector(s);
+  const recovery=get('.fb-recovery');
+  recovery.showModal=()=>{recovery.open=true;};
+  recovery.close=()=>{recovery.open=false; recovery.dispatchEvent(new w.Event('close'));};
   const rep=id=>get('[data-rep-'+id+']');
   for(const script of w.document.querySelectorAll('script[src]')) {
     const file=new URL(script.src).pathname.slice(1);
@@ -39,12 +43,96 @@ test('generated Fake Book player filters charts, fades support and preserves pre
   }
   await new Promise(resolve=>setImmediate(resolve));
   assert.ok(get('#fakebook.is-ready'),get('.fb-error')?.textContent);
+  assert.ok(recovery.open);
+  assert.match(w.location.hash,/^#tune=import-/);
+  const key=(target,key,extra={})=>target.dispatchEvent(new w.KeyboardEvent('keydown',{key,bubbles:true,cancelable:true,...extra}));
+  assert.ok(key(w.document.body,' '));
+  get('[data-recover="browse"]').click();
+  assert.equal(w.location.hash,'#tune='+w.FakeBook.state().opts.tune);
+  const search=get('[data-fb-library-search]');
+  assert.equal(w.document.activeElement,search);
+  assert.ok(key(search,'z'));
+  assert.ok(key(get('.fb-library-wrap summary'),' '));
+  assert.ok(key(w.document.body,'f'));
+  assert.equal(get('[data-sn-zoom="fit"]').getAttribute('aria-keyshortcuts'),'z');
+  search.value='Twinkle';
+  search.dispatchEvent(new w.Event('input',{bubbles:true}));
+  let selected=0;
+  const choice=get('[data-fb-library] [data-tune="twinkle"]:not(.fb-recent-chip)');
+  Object.defineProperty(choice,'offsetParent',{configurable:true,value:get('[data-fb-library]')});
+  choice.click=()=>{selected++;};
+  key(search,'Enter',{isComposing:true});
+  key(search,'Enter');
+  assert.equal(selected,1);
+  delete choice.click;
+  delete choice.offsetParent;
+  search.value='';
+  search.dispatchEvent(new w.Event('input',{bubbles:true}));
+  get('.fb-library-wrap').open=false;
+  const sheet=get('[data-fb-sheet]');
+  for (const [width,limit] of [[340,1],[680,2],[820,3]]) {
+    Object.defineProperty(sheet,'clientWidth',{configurable:true,value:width});
+    get('[data-fb-view="lead"]').click();
+    assert.equal(sheet.querySelectorAll('.fb-bar').length,12);
+    assert.ok(sheet.querySelector('g.fb-chord[role="button"][tabindex="0"]'));
+    for (const row of sheet.querySelectorAll('.fb-system')) {
+      assert.ok(row.querySelectorAll('.fb-bar').length<=limit);
+      let end=0;
+      for (const rect of row.querySelectorAll('g.fb-chord > rect')) {
+        const x=Number(rect.getAttribute('x')), size=Number(rect.getAttribute('width'));
+        assert.ok(x>=end-0.01);
+        assert.equal(rect.getAttribute('height'),'44');
+        assert.ok(size>=44);
+        end=x+size;
+        assert.ok(end<=width+0.01);
+      }
+    }
+  }
+  const changeEdge=(edge,value)=>{
+    const control=get('[data-loop-edge="'+edge+'"]');
+    control.value=value;
+    control.dispatchEvent(new w.Event('input',{bubbles:true}));
+    control.dispatchEvent(new w.Event('change',{bubbles:true}));
+    return ['from','to'].map(k=>w.FakeBook.state().opts[k]);
+  };
+  assert.deepEqual(changeEdge('from',5),[5,12]);
+  assert.deepEqual(changeEdge('to',3),[3,3]);
+  assert.deepEqual(changeEdge('from',6),[6,6]);
+  get('[data-fb-loop-action="clear"]').click();
+  delete sheet.clientWidth;
+  get('[data-fb-view="lead"]').click();
+  assert.ok(sheet.querySelector('text.fb-chord'));
   const opts=w.FakeBook.state().opts;
+  const reading=get('[data-reading]'), textScore=get('[data-text-score]');
+  reading.open=textScore.open=true;
+  textScore.dispatchEvent(new w.Event('toggle'));
+  const transcript=get('[data-reading-bars]');
+  assert.equal(transcript.querySelectorAll('h3').length,12);
+  const firstOctave=()=>w.FakeBook.state().view.written.find(event=>event.p).p.o;
+  assert.ok(transcript.textContent.includes('Chord C. Position 1 — C octave '+firstOctave()+', duration 1'));
+  get('[data-fb-key-step="1"]').click();
+  assert.ok(transcript.textContent.includes('D flat octave '+firstOctave()),transcript.textContent.slice(0,250));
+  get('[data-fb-key-step="-1"]').click();
+  get('[data-reading-contrast]').click();
+  assert.ok(get('#fakebook.fb-contrast'));
+  get('[data-reading-contrast]').click();
+  const size=get('[data-reading-size]'), initial=size.value;
+  for (const value of ['2',initial]) {
+    size.value=value;
+    size.dispatchEvent(new w.Event('change',{bubbles:true}));
+    assert.equal(get('[data-fb-sheet-size]').value,value);
+  }
+  reading.open=textScore.open=false;
   w.eval(readFileSync('assets/js/lessons/fake-book-layout.js','utf8'));
   // Synthetic SVG measurements let the print pipeline run without a browser.
   const dialog=get('[data-handouts]');
   dialog.showModal=()=>{dialog.open=true;};
   dialog.close=()=>{dialog.open=false;};
+  get('[data-reading-print]').click();
+  assert.ok(dialog.open);
+  assert.equal(dialog.querySelector('[name=size]').value,'large');
+  dialog.querySelector('[name=size]').value='auto';
+  dialog.close();
   Object.defineProperty(w.SVGSVGElement.prototype,'viewBox',{configurable:true,get(){
     const [,,width,height]=this.getAttribute('viewBox').split(' ').map(Number);
     return {baseVal:{width,height}};
@@ -150,4 +238,34 @@ test('generated Fake Book player filters charts, fades support and preserves pre
   assert.equal(get('#fakebook.rep-covered'),null);
   get('[data-tune="twinkle"]').click();
   assert.match(rep('label').textContent,/8\/8/);
+  const change=(selector,value)=>{
+    const field=get(selector);
+    field.value=value;
+    field.dispatchEvent(new w.Event('change',{bubbles:true}));
+  };
+  const player=id=>change('[data-fb-player]',id);
+  const preset=level=>get('[data-level="'+level+'"]').click();
+  player('voice'); preset('beginner');
+  assert.equal(get('.fb-svg .fb-name').textContent,'Do');
+  change('[data-study="lyricScale"]','1.5');
+  assert.equal(opts.lyricScale,1.5);
+  player('bass'); preset('intermediate');
+  assert.equal(w.FakeBook.state().view.bass.length,48);
+  player('guitar'); preset('beginner');
+  assert.equal(opts.tabStyle,'melody');
+  assert.ok(w.FakeBook.state().view.tab.length);
+  player('violin'); preset('beginner');
+  assert.equal(opts.vPos,'1');
+  assert.ok(w.FakeBook.state().view.violin);
+  player('piano'); preset('advanced');
+  assert.ok(w.FakeBook.state().view.pianoLine);
+  player('voice');
+  assert.equal(opts.lyricScale,1.5);
+  assert.ok(opts.solfege);
+  preset('fade');
+  assert.equal(opts.names,false);
+  get('[data-fb-view="drums"]').click();
+  change('[data-study="drumStudy"]','feet');
+  assert.ok(get('.fb-drum-svg'));
+  assert.equal(get('.fb-drum-svg .fb-drum-stem'),null);
 });

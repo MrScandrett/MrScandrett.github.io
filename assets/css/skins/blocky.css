@@ -49,15 +49,16 @@ html[data-skin="blocky"] {
   --skin-slot-ink: color-mix(in srgb, white 9%, black);
 
   /* Stone buttons: white labels stay above 4.5:1 on every face below. */
-  --skin-button: color-mix(in srgb, white 44%, black);
+  --skin-button: color-mix(in srgb, white 41%, black);
   --skin-button-hi: color-mix(in srgb, white 67%, black);
   --skin-button-lo: color-mix(in srgb, white 30%, black);
-  --skin-button-hover: color-mix(in srgb, var(--accent) 25%, color-mix(in srgb, white 30%, black));
+  --skin-button-hover: color-mix(in srgb, var(--accent) 18%, color-mix(in srgb, white 30%, black));
   --skin-button-down: color-mix(in srgb, white 34%, black);
   --skin-button-off: color-mix(in srgb, white 20%, black);
   --skin-label-shadow: color-mix(in srgb, white 24%, black);
   /* Stone grain: three checkers of coprime periods interfere into an irregular speckle. */
   --skin-stone:
+    linear-gradient(180deg, transparent 44%, color-mix(in srgb, black 8%, transparent) 44%),
     repeating-conic-gradient(color-mix(in srgb, black 5%, transparent) 0 25%, transparent 0 50%) 0 0 / 6px 6px,
     repeating-conic-gradient(color-mix(in srgb, white 5%, transparent) 0 25%, transparent 0 50%) 3px 0 / 10px 14px,
     repeating-conic-gradient(color-mix(in srgb, black 5%, transparent) 0 25%, transparent 0 50%) 0 3px / 22px 18px;
@@ -125,7 +126,8 @@ html[data-skin="blocky"] body [data-skin-surface="panel"]:not(:where([data-skin-
   background: var(--skin-panel) !important;
   color: var(--skin-ink) !important;
   border-color: transparent !important;
-  box-shadow: var(--skin-notch), var(--skin-bevel) !important;
+  box-shadow: var(--skin-notch), var(--skin-bevel),
+    3px 5px 0 color-mix(in srgb, black 26%, transparent) !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
 }
@@ -167,7 +169,11 @@ html[data-skin="blocky"] body [data-skin-surface="control"]:not([data-skin-shape
 /* Pressed or selected: the block sinks into its slot. */
 html[data-skin="blocky"] body [data-skin-surface="control"]:not([data-skin-shape="tile"]):not(:where([data-skin-keep], [data-score], .fb-shell, .tl, .ft, [data-theme-scope="independent"], .nav-theme-preview, .nav-skin-sample, :is([data-skin-keep], [data-score], .fb-shell, .tl, .ft, [data-theme-scope="independent"], .nav-theme-preview, .nav-skin-sample) *)):not(:disabled, [aria-disabled="true"]):active,
 html[data-skin="blocky"] body [data-skin-surface="control"]:not([data-skin-shape="tile"]):not(:where([data-skin-keep], [data-score], .fb-shell, .tl, .ft, [data-theme-scope="independent"], .nav-theme-preview, .nav-skin-sample, :is([data-skin-keep], [data-score], .fb-shell, .tl, .ft, [data-theme-scope="independent"], .nav-theme-preview, .nav-skin-sample) *)):is([aria-pressed="true"], [aria-selected="true"], [aria-current="page"], [aria-current="true"], .is-active, .active) {
-  background: var(--skin-stone), var(--skin-button-down) !important;
+  /* Paired metal catches remain visible on a selected key. */
+  background:
+    linear-gradient(white, white) left 5px top 5px / 3px 3px no-repeat,
+    linear-gradient(white, white) right 5px bottom 5px / 3px 3px no-repeat,
+    var(--skin-stone), var(--skin-button-down) !important;
   box-shadow: var(--skin-notch),
     inset var(--skin-px) var(--skin-px) 0 0 color-mix(in srgb, black 50%, transparent),
     inset calc(var(--skin-px) * -1) calc(var(--skin-px) * -1) 0 0 color-mix(in srgb, white 30%, transparent) !important;

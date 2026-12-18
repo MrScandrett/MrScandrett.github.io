@@ -7,6 +7,7 @@ var VOICING = {
   inv1: { label: '1st inversion', tip: 'The root moves up an octave, so the 3rd is on the bottom.', k: 1 },
   inv2: { label: '2nd inversion', tip: 'The 5th is on the bottom.', k: 2 },
   inv3: { label: '3rd inversion', tip: 'For seventh chords, the 7th is on the bottom. Triads only have two inversions, so they wrap back to root position.', k: 3 },
+  melodyTop: { label: 'Melody on top', term: 'voice leading', tip: 'Keep the tune as the highest note. Hold shared notes below it and move the remaining fingers by small steps. Play wider shapes with two hands. The bass part carries slash notes.' },
   smooth: { label: 'Smooth progression', term: 'voice leading', tip: 'Chooses inversions across the whole progression to reduce movement between voices in a middle keyboard register.' },
   common: { label: 'Hold common tones', term: 'voice leading', tip: 'Favors keeping shared notes in the same octave, then minimizes movement. Suggested piano voicings; slash-chord bass is played separately.' },
   shellSmooth: { label: 'Smooth shells', term: 'shell voicing', tip: 'Connects root, 3rd and the upper color tone (usually the 7th) with small steps. Triads keep all three tones.' },
@@ -110,19 +111,74 @@ function voiceCandidates(c, mode) {
   if (!candidates.length) throw new Error('No clear piano voicing for ' + c.q);
   return candidates;
 }
-function voiceChords(chords, mode) {
+// Keep the exact melody pitch, including passing tones. The separate bass
+// part supplies the root when a close shell needs to omit it.
+function beneathMelody(c, top) {
+  if (top == null) return voiceCandidates(c,'smooth');
+  const pcs = [...new Set(rootPosition(c).map(m=>mod(m,12)))];
+  const required = shellNotes(c).map(m=>mod(m,12));
+  const available = [];
+  for (let m=Math.max(21,top-16);m<=top-2;m++) {
+    if (pcs.includes(m%12) && m%12!==top%12) available.push(m);
+  }
+  const choices=[];
+  function add(lower) {
+    const notes=[...lower,top];
+    if (!clearPianoSpacing(notes,c)) return;
+    const missing=required.reduce((sum,pc,i)=>sum+(notes.some(m=>m%12===pc)?0:i===0?4:9),0);
+    const size=Math.min(4,pcs.length+(pcs.includes(top%12)?0:1));
+    const width=top-notes[0];
+    choices.push({notes,register:missing+Math.abs(size-notes.length)*3+Math.max(0,width-12)*1.25+Math.max(0,48-notes[0])*.35});
+  }
+  for (let i=0;i<available.length;i++) {
+    const a=available[i];
+    add([a]);
+    for(let j=i+1;j<available.length && available[j]-a<=12;j++){
+      const b=available[j];
+      if (b-a===12) continue;
+      add([a,b]);
+      for(let k=j+1;k<available.length && available[k]-a<12;k++) add([a,b,available[k]]);
+    }
+  }
+  return choices.length ? choices : [{notes:[top],register:0}];
+}
+
+// Plan a new grip at every melody attack and every change under a held note.
+export function pianoFollow(chords,events) {
+  const attacks=[], melody=events.filter(e=>e.p);
+  let i=0;
+  chords.forEach((c,ci)=>{
+    const end=c.start+c.dur;
+    while(i<melody.length && melody[i].start+melody[i].dur<=c.start+1e-6) i++;
+    const first=attacks.length;
+    for(let j=i;j<melody.length && melody[j].start<end-1e-6;j++){
+      const e=melody[j], start=Math.max(e.start,c.start);
+      attacks.push({ci,start,end:Math.min(end,e.start+e.dur),event:e,top:e.p.midi});
+    }
+    if (attacks.length===first) attacks.push({ci,start:c.start,end,top:null});
+  });
+  const grips=voiceChords(attacks.map(a=>chords[a.ci]),'melodyTop',attacks.map(a=>a.top));
+  const voicings=[], byNote=new Map();
+  attacks.forEach((a,j)=>{
+    a.notes=grips[j];
+    voicings[a.ci] ??= a.notes;
+    if(a.event && !byNote.has(a.event)) byNote.set(a.event,a.notes);
+  });
+  return {attacks,voicings,byNote};
+}
+function voiceChords(chords, mode, tops = []) {
   if (!chords.length) return [];
-  if (['smooth', 'common', 'shellSmooth', 'open'].indexOf(mode) >= 0) {
+  if (['melodyTop', 'smooth', 'common', 'shellSmooth', 'open'].indexOf(mode) >= 0) {
     // Dynamic programming: choose a connected path through all chord candidates,
     // rather than a locally good inversion that forces a large leap next time.
-    var layers = chords.map(function (c) { return voiceCandidates(c, mode); });
+    var layers = chords.map(function (c,i) { return mode==='melodyTop' ? beneathMelody(c,tops[i]) : voiceCandidates(c, mode); });
     layers.forEach(function (layer, index) {
       layer.forEach(function (candidate) {
         candidate.cost = index ? Infinity : candidate.register;
         candidate.previous = -1;
         if (!index) return;
         layers[index - 1].forEach(function (prev, pi) {
-          var cost = prev.cost + voiceMotion(prev.notes, candidate.notes, mode === 'common') + candidate.register;
+          var cost = prev.cost + (mode==='melodyTop' ? voiceMotion(prev.notes.slice(0,-1),candidate.notes.slice(0,-1),true) : voiceMotion(prev.notes, candidate.notes, mode === 'common')) + candidate.register;
           if (cost < candidate.cost) { candidate.cost = cost; candidate.previous = pi; }
         });
       });

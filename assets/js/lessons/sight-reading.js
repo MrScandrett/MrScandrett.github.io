@@ -4,7 +4,7 @@
   panel.id = 'sr-panel';
   panel.setAttribute('aria-label','Sight-reading');
   panel.innerHTML = `
-    <div class="sr-row"><strong>Sight-reading</strong><button id="sr-close">Close</button></div>
+    <div class="sr-row"><strong>Sight-reading</strong><button id="sr-sync" hidden>Use trainer level</button><button id="sr-close">Back to practice</button></div>
     <div class="sr-row">
       <select id="sr-level" aria-label="Reading level"></select>
       <select id="sr-piece" aria-label="Excerpt"></select>
@@ -20,7 +20,7 @@
       <label><input id="sr-bpm" type="number" min="40" max="180"> BPM</label>
       <label><input id="sr-count" type="checkbox" checked> Count in</label>
       <label><input id="sr-loop" type="checkbox"> Loop</label>
-      <select id="sr-aids" aria-label="Reading aids"><option>Auto fade</option><option>Names + colors</option><option>Colors only</option><option>Plain score</option></select>
+      <select id="sr-aids" aria-label="Reading aids"><option>Auto fade</option><option>Names + colors</option><option>Colors only</option><option>Plain score</option><option>Names only</option></select>
     </div>
     <div class="sr-row sr-inputs">
       <select id="sr-mode" aria-label="Performance mode"><option value="wait">Wait for notes</option><option value="time">Play in time</option></select>
@@ -181,7 +181,7 @@
         ink+='<g style="color:'+color+'">';
         for(const line of N.ledgerSteps(step)) ink+='<path stroke="currentColor" d="M'+(x-12)+' '+y(line)+'h24"/>';
         ink+=N.note(x,y(step),12,n.len,n.code==='d',step<4,'',step%2===0)+'</g>';
-        if(aids===1) ink+='<text x="'+x+'" y="'+(grand&&clef==='treble'?34:base+54)+'" text-anchor="middle" font-size="12" fill="#175447">'+label(n.name)+'</text>';
+        if(aids===1 || aids===4) ink+='<text x="'+x+'" y="'+(grand&&clef==='treble'?34:base+54)+'" text-anchor="middle" font-size="12" fill="#175447">'+label(n.name)+'</text>';
       }
       ink+='</g>';
     }
@@ -331,6 +331,7 @@
     el('details').hidden=false;
     el('details').open=false;
     el('rows').replaceChildren(...rows.map(text=>{const li=document.createElement('li');li.textContent=text;return li;}));
+    window.SheetMusicTrainer?.recordActivity('timed',correct,notes.length + remaining.length);
     if(correct===notes.length && !remaining.length) passes++;
   }
   function endTake() {
@@ -414,6 +415,7 @@
     while(notes[index]?.done) index++;
     draw();
     if(index===notes.length) {
+      window.SheetMusicTrainer?.recordActivity('reading',Number(!errors),1);
       if(!errors) passes++;
       msg('Complete · '+notes.length+' notes · '+errors+' retries.');
     } else msg(label(hit.name)+' ✓ · '+notes.filter(n=>n.done).length+' of '+notes.length);
@@ -595,10 +597,29 @@
       disconnect();
     } catch { event.preventDefault(); msg('Allow local storage to send this phrase.'); }
   };
-  el('open').onclick=()=>{panel.showModal();configure();panel.scrollTop=0;};
+  let linked;
+  function sync(force) {
+    const trainer = window.SheetMusicTrainer?.sessionSettings();
+    if (trainer) {
+      el('sync').hidden=false;
+      el('sync').textContent='Use '+trainer.name+' defaults';
+      if (force || trainer.level !== linked?.level) el('level').value=String(trainer.reading);
+      if (force || trainer.clef !== linked?.clef) el('clef').value=trainer.clef==='bass'?'bass':'treble';
+      if (force || trainer.colors !== linked?.colors || trainer.names !== linked?.names || trainer.fade !== linked?.fade) {
+        el('aids').selectedIndex=trainer.colors ? (trainer.names ? (trainer.fade ? 0 : 1) : 2) : (trainer.names ? 4 : 3);
+      }
+      linked=trainer;
+    }
+    configure();
+  }
+  el('sync').onclick=()=>sync(true);
+  el('open').onclick=()=>{panel.showModal();sync(false);panel.scrollTop=0;};
   el('close').onclick=()=>panel.close();
   panel.onclose=disconnect;
   window.addEventListener('pagehide',disconnect);
   document.addEventListener('visibilitychange',()=>{if(document.hidden) disconnect();});
-  if(location.hash==='#sight-reading') el('open').click();
+  if(location.hash==='#sight-reading') {
+    if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',()=>el('open').click(),{once:true});
+    else el('open').click();
+  }
 })();

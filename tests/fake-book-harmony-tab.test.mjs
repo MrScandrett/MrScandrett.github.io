@@ -122,3 +122,38 @@ test('harmony: with no written accidental a diminished chord on C♯ is spelled 
   const r = H.analyze([{ s: 0, d: 4, midi: midi('C#3') }, { s: 0, d: 4, midi: midi('E4') }, { s: 0, d: 4, midi: midi('G4') }, { s: 0, d: 4, midi: midi('Bb4') }], { M: 4, bars: 1, startKey: { tonic: 0, minor: false } });
   assert.match(r.chordBars[0], /^C#dim7/);
 });
+
+test('Minuet in G opening keeps D5 on top while the G bass moves up the neck', () => {
+  const opening = { arranged: true, mel: 74, ms: [74, 55], extra: [71, 62], harmony: [11, 2] };
+  for (const position of [5, 7, 9, 12]) {
+    const grip = T.positionChord(opening, position);
+    const { f } = T.plan([grip], { position }).events[0];
+    assert.ok(f.every(([, fret]) => fret >= position - 1 && fret <= position + 4));
+    const pitches = T.pitches(f);
+    assert.equal(pitches[0], 67);
+    assert.equal(pitches.at(-1), 74);
+    if (position === 7) assert.deepEqual(pitches, [67, 71, 74]);
+  }
+  assert.equal(T.positionChord(opening, 0), opening);
+  assert.deepEqual(opening.ms, [74, 55]);
+});
+
+test('locked windows, open-string avoidance and exceptions preserve pitches', () => {
+  const notes = [76, 52, 74].map((m, start) => ({ start, ms: [m] }));
+  const result = T.plan(notes, {position: 5, lock: true, span: 3, avoidOpen: true});
+  assert.deepEqual(result.events.map(e => T.pitches(e.f)), [[76], [52], [74]]);
+  assert.deepEqual(result.events.map(e => e.exception), [undefined, 'Open string', undefined]);
+  assert.deepEqual(result.events[0].f, [[2, 5]]);
+  assert.deepEqual(T.plan([{ms:[76]}], {avoidOpen:true}).events[0].f, [[2, 5]]);
+  const pin = T.plan(notes, {position:5, lock:true, fixed:[[[1,0]]]});
+  assert.equal(pin.events[0].exception, 'Open string');
+});
+
+test('the span counts both end frets, including high positions', () => {
+  const chord = [{ms:[88, 79]}];
+  const fixed = [[[1,12],[2,8]]];
+  for (const span of [3,4,5]) {
+    const event = T.plan(chord, {span, fixed, keep:fixed}).events[0];
+    assert.equal(event.exception, span < 5 ? 'Wide stretch' : undefined);
+  }
+});

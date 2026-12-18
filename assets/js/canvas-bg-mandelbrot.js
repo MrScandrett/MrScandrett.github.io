@@ -174,6 +174,16 @@
     '    float near = exp(-de * 0.04);',
     '    vec3 band = pal(log2(max(mu, 1.0)) * 0.38 + phase);',
     '    col = mix(c0 * 1.8, band, 0.25 + 0.65 * near);',
+    // z / dz points out of the equipotential. Rotate back into screen space
+    // for a fixed key light as the flight turns around the filaments.
+    '    if (dzl > 0.0 && dzl < 1.0e18) {',
+    '      vec2 tangent = dz / dzl;',
+    '      vec2 outward = vec2(dot(z, tangent), z.y*tangent.x-z.x*tangent.y) / sqrt(r2);',
+    '      vec2 light = vec2(-0.6*rot.x-0.8*rot.y, 0.8*rot.x-0.6*rot.y);',
+    '      float relief = dot(outward, light) * near * smoothstep(0.6, 3.0, de);',
+    '      col *= 1.0 + 0.26 * relief;',
+    '      col += c3 * 0.12 * max(0.0, relief);',
+    '    }',
     '    float glow = exp(-de * 0.9);',
     '    col += mix(c3, vec3(1.0), 0.25) * glow * 0.45;',
     '  }',

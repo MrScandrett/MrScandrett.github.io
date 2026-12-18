@@ -5,10 +5,15 @@ const require=createRequire(import.meta.url);
 require('../assets/js/music-notation.js');require('../assets/js/score-engine.js');require('../assets/js/guitar-tablature.js');
 const library=require('../data/score-library.json').scores;
 const tuning=[64,59,55,50,45,40];
+// Guitar duos are fingered one guitarist at a time, as the studio shows them.
+const tabCases=[]; for(const id of ['tarrega-adelita','tarrega-capricho-arabe','tarrega-recuerdos','tarrega-claro-de-luna','tarrega-lagrima-duo','tarrega-adelita-duo','francisco-tarrega-classroom-study']){
+ const src=library[id]; if(!src.guitarDuo){tabCases.push([id,src]);continue;}
+ src.staves.forEach((st,i)=>tabCases.push([id+' '+st.label,{...src,staves:[st]}]));
+}
 test('Tárrega tab preserves every simultaneous pitch and assigns separate strings',()=>{
- for(const id of ['tarrega-adelita','tarrega-capricho-arabe','francisco-tarrega-classroom-study']){
-  const model=ScoreEngine.prepare(library[id]);ScoreEngine.analyse(model);
-  const strings=id==='tarrega-capricho-arabe'?[64,59,55,50,45,38]:tuning;
+ for(const [id,score] of tabCases){
+  const model=ScoreEngine.prepare(score);ScoreEngine.analyse(model);
+  const strings=score.guitarTuning==='drop-d'?[64,59,55,50,45,38]:tuning;
   const bars=GuitarTablature.finger(model,strings);
   bars.forEach((groups,bi)=>{
    const expected=new Set();model.staves.forEach(st=>st.bars[bi].events.filter(e=>e.kind==='note').forEach(e=>e.pitches.forEach(p=>expected.add(e.start.toFixed(7)+':'+p.midi))));

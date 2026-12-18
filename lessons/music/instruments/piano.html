@@ -101,7 +101,7 @@
                   <button type="button" class="pc-btn" id="pcPlayBrokenUpDown">One at a time ↑↓</button>
                   <button type="button" class="pc-btn" id="pcBuilderAddToProg" disabled>+ Add to progression</button>
                 </div>
-                <p id="pcBuilderHelp">Try C4, E4, and G4 to make C major. C4 means middle C; the number tells you which octave. Use Tab to reach a key and Enter or Space to select it, or use your computer keyboard (<kbd>A</kbd>–<kbd>K</kbd> white keys, <kbd>W</kbd> <kbd>E</kbd> <kbd>T</kbd> <kbd>Y</kbd> <kbd>U</kbd> <kbd>O</kbd> <kbd>P</kbd> black keys) while focused on the keyboard. Select a key again to remove it.</p>
+                <p id="pcBuilderHelp">Try C4, E4, and G4 to make C major. C4 means middle C; the number tells you which octave. Tab into the keyboard. Move by semitone with ← and →. Home and End jump to the lowest and highest keys. Press Enter or Space to select, or use your computer keyboard (<kbd>A</kbd>–<kbd>K</kbd> white keys, <kbd>W</kbd> <kbd>E</kbd> <kbd>T</kbd> <kbd>Y</kbd> <kbd>U</kbd> <kbd>O</kbd> <kbd>P</kbd> black keys) while focused on the keyboard. Select a key again to remove it.</p>
                 <div id="pcBuilderBoard" role="group" aria-label="Choose notes for your chord" aria-describedby="pcBuilderHelp"></div>
                 <p id="pcBuilderNotes" role="status" aria-atomic="true"></p>
                 <div class="pc-builder-result" id="pcBuilderResult" role="status" aria-atomic="true"></div>
@@ -217,7 +217,7 @@
                   <button type="button" class="pc-btn" id="pcAnatomyWalk12">▶ Count 12 semitones (C4→C5)</button>
                   <button type="button" class="pc-btn" id="pcAnatomyClear">Clear highlights</button>
                 </div>
-                <div id="pcAnatomyBoard" role="group" aria-label="Interactive two-octave keyboard explorer"></div>
+                <div id="pcAnatomyBoard" role="group" aria-label="Two-octave keyboard explorer. Use left and right arrows to move by semitone."></div>
                 <p id="pcAnatomyStatus" class="pc-enc-notes" role="status">Click any key to hear its pitch and see its distance from Middle C (C4).</p>
               </div>
               <p><strong>Try it:</strong> find each C, then count the 12 semitone steps from C4 to C5.</p>
@@ -292,23 +292,33 @@
                   <button type="button" class="pc-btn pc-read-clef is-active" data-clef="treble" aria-pressed="true">Treble clef (C4–C6)</button>
                   <button type="button" class="pc-btn pc-read-clef" data-clef="bass" aria-pressed="false">Bass clef (C2–C4)</button>
                 </div>
-                <div id="pcReadBoard"></div>
+                <div id="pcReadBoard" role="group" aria-label="Staff reading keyboard. Use left and right arrows to move by semitone."></div>
                 <div class="pc-staff-scroll"><div id="pcReadStaff"></div></div>
-                <p id="pcReadLabel" class="pc-enc-notes"></p>
+                <p id="pcReadLabel" role="status" class="pc-enc-notes"></p>
               </div>
-              <div class="pc-staff-wrap">
+              <div class="pc-staff-wrap" id="pcFlashcards">
                 <p class="pc-kicker-label">Note-reading flashcards</p>
-                <p class="pc-enc-notes">A single note appears on the staff. Name it (or press <kbd>A</kbd>–<kbd>G</kbd>) — sharps aren't used here, so every answer is a plain white-key letter.</p>
+                <p class="pc-enc-notes">Name each white-key note with the buttons or press <kbd>A</kbd>–<kbd>G</kbd> while focused on a quiz button. Missed and skipped notes go into review.</p>
                 <div class="pc-builder-controls pc-clef-bar" role="group" aria-label="Flashcard clef">
                   <button type="button" class="pc-btn pc-quiz-clef is-active" data-clef="treble" aria-pressed="true">Treble clef</button>
                   <button type="button" class="pc-btn pc-quiz-clef" data-clef="bass" aria-pressed="false">Bass clef</button>
                   <button type="button" class="pc-btn pc-quiz-clef" data-clef="both" aria-pressed="false">Both clefs</button>
                 </div>
-                <div class="pc-staff-scroll"><div id="pcQuizStaff"></div></div>
+                <label>Note range <select id="pcQuizLevel">
+                  <option value="start">1 · Three notes near middle C</option>
+                  <option value="staff">2 · Lines and spaces</option>
+                  <option value="ledger">3 · Include ledger lines</option>
+                </select></label>
+                <p id="pcQuizMode" class="pc-kicker-label"></p>
+                <div class="pc-staff-scroll"><div id="pcQuizStaff" aria-live="polite"></div></div>
                 <div class="pc-quiz-letters" id="pcQuizLetters"></div>
                 <p id="pcQuizNoteResult" role="status"></p>
-                <p id="pcQuizNoteScore"></p>
-                <button type="button" class="pc-btn" id="pcNoteQuizNext">Skip / next note</button>
+                <p id="pcQuizNoteScore" role="status"></p>
+                <button type="button" class="pc-btn" id="pcNoteQuizNext">Skip note</button>
+                <button type="button" class="pc-btn" id="pcQuizReview" hidden>Review missed notes</button>
+                <button type="button" class="pc-btn" id="pcQuizAdvance" hidden>Next level</button>
+                <button type="button" class="pc-btn" id="pcQuizSave" hidden>Add missed notes to worksheet</button>
+                <a id="pcQuizOpen" href="#worksheet" hidden>Open worksheet</a>
               </div>
               <p class="micro-task"><strong>Try it:</strong> click C4 (Middle C) on the keyboard above, then click D4 right next to it. Notice D4 moves from a ledger line to the space just below the staff — one letter name higher is one step on the staff; black keys alter a pitch without necessarily changing its staff position.</p>
             </div>
@@ -393,7 +403,7 @@
                 <p id="parpStatus" class="parp-status" role="status">Ready. Four quarter notes per bar.</p>
                 <h3 id="parpChordHeading"></h3><p id="parpFormula"></p><div id="parpToneTable" class="parp-tone-table"></div>
                 <p class="parp-legend"><span class="parp-role-root">Root / 1</span><span class="parp-role-third">Third / 3 or ♭3</span><span class="parp-role-fifth">Fifth / 5 or ♭5</span><span>Small dot = another note in the key</span></p>
-                <div class="parp-keyboard-scroll" tabindex="0" role="region" aria-label="Playable two-octave piano keyboard; scroll horizontally on a small screen"><div id="parpKeyboard" class="parp-keyboard"></div></div>
+                <div class="parp-keyboard-scroll" role="region" aria-label="Two-octave piano. Use left and right arrows to move by semitone or swipe to scroll."><div id="parpKeyboard" class="parp-keyboard"></div></div>
                 <p class="parp-hint">C4 is middle C. Colored keys are chord tones; numbered rings trace the four notes below. All keys are playable. Color shows chord role here; note names and numbers also identify each tone.</p>
                 <h3>Read the four-note phrase</h3>
                 <div id="parpSteps" class="parp-steps" role="group" aria-label="Four quarter notes in the selected arpeggio"></div>
@@ -402,7 +412,7 @@
                 <p id="parpHandHint" class="micro-task"></p>
                 <h3>Connect the change</h3><div id="parpConnections" class="parp-connections"></div>
                 <p class="parp-hint">“Nearest entry” minimizes the pitch jump into the next triad within C4–C6. It can start on any chord tone and reverse direction. An arpeggio’s first note and a block chord’s bass are different ideas: inversion is named by the lowest sounding chord tone.</p>
-                <div class="parp-challenge"><h3>Find the next target</h3><p id="parpQuestion"></p><div id="parpAnswers" class="pc-pick-row" role="group" aria-label="Choose a target chord tone"></div><p id="parpFeedback" role="status"></p><button type="button" id="parpNextQuestion" class="pc-btn">Try another chord change</button></div>
+                <div class="parp-challenge"><h3>Find the next target</h3><p id="parpQuestion" role="status"></p><div id="parpAnswers" class="pc-pick-row" role="group" aria-label="Choose a target chord tone"></div><p id="parpFeedback" role="status"></p><button type="button" id="parpNextQuestion" class="pc-btn">Try another chord change</button></div>
               </div>
               <ol class="parp-practice"><li><strong>Hear the difference.</strong> Play the scale, a block triad, then its arpeggio. Name the scale notes the arpeggio leaves out.</li><li><strong>Name two systems.</strong> Select ii and V. Name each note’s key degree, then its role inside the chord.</li><li><strong>Keep the pulse.</strong> At 60, play I–ii–V–I with one hand, one note per beat. Say the chord name when a bar changes.</li><li><strong>Connect and transpose.</strong> Choose “Nearest entry.” Compare shared tones and actual pitch jumps. Rebuild the same Roman route in G or F major.</li><li><strong>Add the other hand.</strong> On your instrument, play a quiet root below middle C with the left hand while the right hand plays chord tones. Leave out the bass until the right hand is steady.</li><li><strong>Make a melody.</strong> Land on a chord tone at each change, then add nearby scale notes between targets. Listen for tension and resolution.</li></ol>
               <p>In major keys, I can establish home, ii can prepare V, and V can lead back to I. Other routes are possible. V here is a three-note major triad; V7 adds a fourth chord tone. Try the <a href="guitar.html#arpeggios">same route on guitar</a> or explore harmony in <a href="../../../music-lab.html">Music Lab</a>.</p>

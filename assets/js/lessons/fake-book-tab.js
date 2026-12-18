@@ -31,6 +31,23 @@
              fixed: [fingering | null per onset]   a chosen fingering, used when it is playable
              keep: [fingering | null per onset], stick (default .3)   cost of leaving that fingering }
      A fingering is [[string, fret]…], string 1 = highest. */
+  // A window includes both end frets. Preserve required pitches and explicit pins
+  // before choosing the closest playable exception to a practice constraint.
+  function limits(f, opts) {
+    var start = Math.max(1, Number(opts.position) || 1), width = opts.span || 4;
+    var low = Infinity, high = 0, distance = 0, open = false;
+    f.forEach(function (pair) {
+      var fret = pair[1];
+      if (!fret) { open = true; return; }
+      low = Math.min(low, fret); high = Math.max(high, fret);
+      if (opts.lock) distance += Math.max(0, start - fret, fret - start - width + 1);
+    });
+    var stretch = opts.span && high - low >= width;
+    var avoid = open && (opts.avoidOpen || (opts.lock && Number(opts.position) > 0));
+    return { penalty: distance + (stretch ? 30 : 0) + (avoid ? 24 : 0),
+      reason: [distance && 'Outside range', stretch && 'Wide stretch', avoid && 'Open string'].filter(Boolean).join(' · ') };
+  }
+
   function plan(onsets, opts) {
     opts = opts || {};
     var tuning = opts.tuning || STANDARD, maxFret = opts.maxFret || 15, span = opts.span || 4;
@@ -39,7 +56,7 @@
     var dropped = 0, total = 0, impossible = 0, ignored = [];
 
     var layers = onsets.map(function (o, t) {
-      var c = candidates(o, tuning, maxFret, span);
+      var c = candidates(o, tuning, maxFret, Math.max(4, span));
       total += c.required;
       var states = c.states;
       if (keep[t] && keep[t].length) {
@@ -55,9 +72,17 @@
       if (placed < c.required) { dropped += c.required - placed; impossible++; }
       states = states.filter(function (st) { return st.req === placed; });
       if (!states.length) states = [{ f: [], lo: null, hi: null, cost: 0, req: 0 }];
+      if (opts.lock || opts.avoidOpen || opts.span) {
+        var least = Infinity;
+        states.forEach(function (st) {
+          st.limit = limits(st.f, opts);
+          least = Math.min(least, st.limit.penalty);
+        });
+        states = states.filter(function (st) { return st.limit.penalty === least; });
+      }
       var p = near[t] === undefined || near[t] === null ? pos : near[t];
       var kk = keep[t] ? key(keep[t]) : null;
-      states.forEach(function (st) { st.total = st.cost + preferCost(st, p) + (kk !== null && key(st.f) !== kk ? stick : 0); });
+      states.forEach(function (st) { st.total = st.cost + preferCost(st, p) * (o.positioned ? 2 : 1) + (kk !== null && key(st.f) !== kk ? stick : 0); });
       states.sort(function (a, b) { return a.total - b.total; });
       return states.slice(0, MAX_STATES);
     });
@@ -82,6 +107,10 @@
       score[T].forEach(function (v, s) { if (v < score[T][end]) end = s; });
       for (var t = T, s = end; t >= 0; s = back[t][s], t--) out[t] = { start: onsets[t].start, f: layers[t][s].f.map(function (x) { return [x[0], x[1]]; }) };
     }
+    if (opts.lock || opts.avoidOpen || opts.span) out.forEach(function (event) {
+      var reason = limits(event.f, opts).reason;
+      if (reason) event.exception = reason;
+    });
     return { events: out, dropped: dropped, total: total, impossibleOnsets: impossible, ignored: ignored };
   }
 
@@ -104,7 +133,7 @@
         var k = key(st.f);
         if (seen[k]) return;
         seen[k] = true;
-        st.req = req; st.cost += missing * EXTRA_COST;
+        st.req = req; st.cost += missing * (o.positioned ? 2 : EXTRA_COST);
         states.push(st);
       });
     }
@@ -180,9 +209,14 @@
 
   function move(a, b) {
     if (a.lo === null || b.lo === null) return 0.02;
+    // Small tie-breaker for an anchor finger shared across consecutive grips.
+    var anchor = 0;
+    if (a.f.length > 1 && b.f.length > 1) a.f.forEach(function (pair) {
+      if (pair[1] && b.f.some(function (next) { return pair[0] === next[0] && pair[1] === next[1]; })) anchor += .09;
+    });
     var lo = Math.min(a.lo, b.lo), hi = Math.max(a.hi, b.hi);
-    if (hi - lo <= 3 + (lo >= 7 ? 1 : 0)) return 0;                                   // both fit under one hand: no shift
-    return 0.35 + 0.18 * Math.abs(a.lo - b.lo);
+    if (hi - lo <= 3 + (lo >= 7 ? 1 : 0)) return -anchor;                             // both fit under one hand: no shift
+    return 0.35 + 0.18 * Math.abs(a.lo - b.lo) - anchor;
   }
 
   /* The fingerings a player can choose from for one onset, lowest on the neck first.
@@ -359,7 +393,35 @@
     return out;
   }
 
+  // Revoice generated accompaniment after octave changes, before resolving manual pins.
+  function positionChord(o, pos, practice) {
+    if (!o.arranged || pos < 3) return o;
+    var lead = o.mel === null ? [] : o.ms.slice(0, 1);
+    var bass = o.ms.slice(lead.length);
+    if (bass.length !== 1) return o;
+    var ceiling = lead.length ? lead[0] : STANDARD[0] + pos + 5;
+    var best = o, cost = Infinity;
+    for (var b = bass[0]; b < ceiling && b <= STANDARD[0] + pos + 4; b += 12) {
+      var extra = (o.harmony || []).map(function (pc) {
+        var m = b + 3 + ((pc - b - 3) % 12 + 12) % 12;
+        return m + 12 < ceiling && m < STANDARD[3] + pos ? m + 12 : m;
+      }).filter(function (m) { return m < ceiling; });
+      var option = Object.assign({}, o, { ms: lead.concat(b), extra: extra, positioned: true });
+      candidates(option, STANDARD, 22, Math.max(4, practice && practice.span || 4)).states.forEach(function (st) {
+        if (st.req !== option.ms.length) return;
+        var score = st.cost - extra.length * 2;
+        if (practice) score += 100 * limits(st.f, practice).penalty;
+        st.f.forEach(function (x) {
+          score += Math.max(0, pos - x[1], x[1] - pos - 4);
+        });
+        if (score < cost) { best = option; cost = score; }
+      });
+    }
+    return best;
+  }
+
   var exported = {
+    positionChord: positionChord,
     plan: plan, choices: choices, resolvePins: resolvePins, keyPositions: keyPositions, shiftOctaves: shiftOctaves, moveOctave: moveOctave, RANGE: RANGE,
     key: key, hand: hand, pitches: pitches, STANDARD: STANDARD, ROMAN: ROMAN
   };

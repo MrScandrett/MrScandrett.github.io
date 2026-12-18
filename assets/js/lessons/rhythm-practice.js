@@ -57,7 +57,9 @@
     if (cursor) svg += '<line id="rhCursor" y1="20" y2="112" stroke="#cd5620" stroke-width="4" visibility="hidden"/>';
     return svg+'</svg>';
   }
+  let attempted = false;
   function reset(next=false) {
+    attempted = false;
     stop();
     if (next) index = (index+1+Math.floor(Math.random()*2))%3;
     solved = heard = false;
@@ -83,6 +85,8 @@
         if (run || solved) return;
         if (ear && !heard) { $('Result').textContent='Press Listen first.'; return; }
         solved = choice === (ear ? index : answer);
+        if (!attempted) window.SheetMusicTrainer?.recordActivity(mode.value, Number(solved), 1);
+        attempted = true;
         button.className = solved ? 'rh-right' : 'rh-wrong';
         $('Result').textContent = solved ? 'Correct. Listen again or try a new pattern.' : ear ?
           'Listen again. Compare where each sound starts.' : ticks[choice]<ticks[answer] ? 'Too short. Count the remaining time.' : 'Too long. Try a shorter note.';
@@ -192,6 +196,7 @@
       if (ok) good++;
       return '<span class="'+(ok?'rh-right':'rh-wrong')+'">Note '+(i+1)+' · '+(ok?'on time':Math.round(Math.abs(delta)*1000)+' ms '+(delta<0?'early':'late'))+'</span>';
     });
+    window.SheetMusicTrainer?.recordActivity('tap', good, r.targets.length + r.taps.length);
     // Use the same horizontal time scale as the engraved bar.
     const pos = time => Math.max(7,Math.min(625,x(time/r.tick)));
     const marks = r.targets.map(time => '<path stroke="#175447" stroke-width="3" d="M'+pos(time)+' 3v33"/>').join('');
@@ -199,7 +204,18 @@
     $('Timing').innerHTML = '<svg aria-hidden="true" viewBox="0 0 632 40">'+marks+dots+'</svg><small>Lines show the rhythm. Dots show your taps.</small>'+offsets.join('');
     $('Result').textContent=good+'/'+r.targets.length+' on time · '+missed+' missed · '+r.taps.length+' extra. Aim for ±'+Math.round(tolerance*1000)+' ms.';
   }
-  $('Open').onclick=()=>{ reset(); lab.showModal(); };
+  let linkedLevel;
+  function sync(force) {
+    const trainer = window.SheetMusicTrainer?.sessionSettings();
+    if (trainer && (force || trainer.level !== linkedLevel)) {
+      linkedLevel = trainer.level;
+      set.value = String(trainer.rhythm);
+      $('Sync').textContent = 'Use ' + trainer.name + ' defaults';
+    }
+    reset();
+  }
+  if ($('Sync')) $('Sync').onclick = () => sync(true);
+  $('Open').onclick=()=>{ sync(false); lab.showModal(); };
   $('Play').onclick=()=>start(false);
   $('Start').onclick=()=>start(true);
   $('Stop').onclick=()=>{ stop(); $('Result').textContent='Stopped.'; };

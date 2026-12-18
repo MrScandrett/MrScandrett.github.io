@@ -15,6 +15,10 @@
   label.className = 'iw-jump';
   label.textContent = 'Jump to ';
   const picker = document.createElement('select');
+  if (isPiano) {
+    label.textContent = '';
+    picker.setAttribute('aria-label', 'Piano activity');
+  }
   label.append(picker);
   nav.append(label);
   picker.addEventListener('change', () => show(pages[Number(picker.value)].panel));
@@ -32,7 +36,7 @@
   back.className = 'iw-back';
   back.textContent = '‹ Home';
   back.hidden = true;
-  nav.prepend(back);
+  if (!isPiano) nav.prepend(back);
   const title = document.createElement('strong');
   title.className = 'iw-title';
   nav.append(title);
@@ -40,16 +44,27 @@
   lessonLink.href = '#stations';
   lessonLink.textContent = 'Concepts';
   lessonLink.className = 'iw-lesson-link';
-  lessonLink.addEventListener('click', async event => {
+  async function leaveStudio(event) {
     event.preventDefault();
     if (document.fullscreenElement === app) await document.exitFullscreen();
     else if (app.classList.contains('creation-app-expanded')) bar.querySelector('.creation-app-fullscreen').click();
     // Let the fullscreen controller restore its focus before moving into the lesson.
     await new Promise(resolve => requestAnimationFrame(resolve));
-    const target = document.getElementById('stations');
-    if (target) { target.tabIndex = -1; target.focus(); target.scrollIntoView({ block: 'start' }); }
-  });
+    const target = document.getElementById(event.target.closest('a').hash.slice(1));
+    if (target) { target.tabIndex = -1; target.focus({ preventScroll: true }); target.scrollIntoView({ block: 'start' }); }
+  }
+  lessonLink.addEventListener('click', leaveStudio);
   nav.append(lessonLink);
+  if (isPiano) {
+    const sheet = el('a', 'iw-sheet-link', 'Worksheet');
+    sheet.href = '#worksheet';
+    sheet.addEventListener('click', leaveStudio);
+    nav.append(sheet);
+    document.addEventListener('instrument-worksheet-count', event => {
+      const count = typeof event.detail === 'number' ? event.detail : event.detail.count;
+      sheet.textContent = count ? 'Worksheet (' + count + ')' : 'Worksheet';
+    });
+  }
   const practiceLinks = app.querySelector(':scope > .pr-entry');
   if (practiceLinks) nav.after(practiceLinks);
   const status = document.createElement('span');
@@ -186,10 +201,20 @@
           ch.open = true; ch.scrollIntoView({ block: 'start' }); sum.focus({ preventScroll: true });
         }];
     }));
-    picker.add(new Option('Home', String(pages.length)));
+    if (isPiano) {
+      const groups = [ ['Practice', [start, ...modules]], ['Tools', quick], ['Settings', [settings]] ];
+      const options = Array.from(picker.options);
+      picker.replaceChildren(new Option('All activities', String(pages.length)));
+      groups.forEach(([name, entries]) => {
+        const group = el('optgroup');
+        group.label = name;
+        entries.filter(Boolean).forEach(entry => group.append(options[pages.findIndex(item => item.panel === entry.panel)]));
+        if (group.children.length) picker.append(group);
+      });
+    } else picker.add(new Option('Home', String(pages.length)));
     pages.push({ panel, label: 'Home' });
     back.addEventListener('click', () => show(panel));
-    if (settings) {
+    if (settings && !isPiano) {
       const gear = el('button', 'iw-settings', '⚙ Sound');
       gear.append(el('span', 'iw-long', ' & display'));
       gear.type = 'button';
@@ -322,7 +347,7 @@
     const first = app.querySelector('#first-sound');
     if (first) first.open = true;
     const hint = app.querySelector('.fs-note-below');
-    if (hint) hint.textContent = 'New to piano? Follow the glowing keys. Already play? Go ‹ Home and pick Chord builder, Chord library or Scales.';
+    if (hint) hint.textContent = 'New to piano? Follow the glowing keys. Use the activity menu above for chords, scales or sight-reading.';
   }
 
   // Lesson sections below the studio are stations (instrument-stations.js): one open at a time, so

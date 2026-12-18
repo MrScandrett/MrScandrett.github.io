@@ -51,6 +51,7 @@
             <div class="stb-app-head">
               <h2 id="trainerHead">Sheet Music Trainer</h2>
               <div class="stb-level-picker">
+                <button type="button" id="wsOpen" aria-haspopup="dialog">Worksheets</button>
                 <button type="button" id="rhOpen" aria-haspopup="dialog">Rhythm</button>
                 <button type="button" id="sr-open">Sight-reading</button>
                 <label for="stbLevels">Difficulty</label>
@@ -83,6 +84,7 @@
                     <small id="stbAidStatus"></small>
                   </details>
                   </div>
+                  <div id="stbGoal"></div>
                   <p class="stb-prompt" id="stbPrompt"></p>
                   <div class="stb-notation">
                     <div class="stb-staffwrap" id="stbStage"></div>
@@ -90,19 +92,26 @@
                   </div>
                   <div class="stb-response">
                     <div class="stb-controls" id="stbControls"></div>
+                    <div class="stb-answerstaff" id="stbAnswerStaff"></div>
                     <div class="stb-answers" id="stbAnswers"></div>
                   </div>
                   <div class="stb-actions">
                     <button type="button" class="stb-btn" id="stbHear">🔊 Hear it</button>
                     <button type="button" class="stb-btn" id="stbHearAnswer" hidden>♫ Hear the answer</button>
+                    <button type="button" class="stb-btn" id="stbCompare" hidden>Hear mine → model</button>
                     <button type="button" class="stb-btn" id="stbHintBtn">💡 Hint</button>
                     <button type="button" class="stb-btn" id="stbRetry" hidden>↻ Try again</button>
                     <button type="button" class="stb-btn stb-btn-primary stb-next" id="stbNext" hidden>Next question →</button>
                   </div>
                   <div class="stb-result">
                     <div class="stb-feedback" id="stbFeedback" role="status" aria-live="polite"></div>
-                    <div class="stb-answerstaff" id="stbAnswerStaff"></div>
-                    <p class="stb-hint" id="stbHint" hidden></p>
+                    <details id="stbHelp" hidden>
+                      <summary>Review this skill</summary>
+                      <div id="stbExplanation"></div>
+                      <button type="button" class="stb-btn" id="stbInspect">Explore this note</button>
+                      <button type="button" class="stb-btn" id="stbPracticeSheet">Make a review worksheet</button>
+                    </details>
+                    <p class="stb-hint" id="stbHint" role="status" hidden></p>
                     <div class="stb-nudge" id="stbNudge" hidden>
                       <span class="stb-nudge-text"></span>
                       <button type="button" class="stb-btn stb-btn-primary" id="stbNudgeGo">Level up</button>
@@ -114,8 +123,9 @@
               </div>
             </div>
             <dialog id="rhLab" aria-labelledby="rhTitle">
-              <header><h3 id="rhTitle">Rhythm practice</h3><form method="dialog"><button>Back to notes</button></form></header>
+              <header><h3 id="rhTitle">Rhythm practice</h3><form method="dialog"><button>Back to practice</button></form></header>
               <div class="rh-tools">
+                <button id="rhSync" type="button">Use trainer level</button>
                 <label>Exercise<select id="rhMode"><option value="tap">Tap along</option><option value="ear">Dictation</option><option value="fill">Finish the bar</option></select></label>
                 <label>Pattern<select id="rhSet"></select></label>
                 <label><span id="rhUnit">BPM</span><input id="rhTempo" type="number" min="40" max="140" value="72" step="1" /></label>
@@ -400,8 +410,9 @@
           </div>
           <div class="ll-pane" id="pane-progress">
             <p class="ll-pane-title">Progress on this level</p>
+            <div id="stbActivities"></div>
             <ul class="stb-prog" id="stbProgress"></ul>
-            <p class="panel-copy">Scores are saved in this browser only. Developing means at least 60% across four recent attempts; Ready means at least 80% across eight of the last ten.</p>
+            <p class="panel-copy">Scores are saved in this browser only. Each skill uses the last 10 first attempts. Developing requires at least 4 attempts and 60% accuracy. Ready requires at least 8 and 80%. Retries and reviews are unscored. Warm-ups favor patterns you’ve missed repeatedly.</p>
             <button type="button" class="stb-btn stb-reset-progress" id="stbResetProgress">Reset this level’s progress</button>
           </div>
         </div>
@@ -410,9 +421,28 @@
     </div>
   </div>
 
+  <dialog id="wsLab" aria-labelledby="wsTitle">
+    <header><strong id="wsTitle">Worksheet maker</strong><button id="wsClose">Close</button></header>
+    <div class="ws-body">
+      <div class="ws-tools">
+        <p>Mix levels and skills. Each row adds questions in order. Shuffle a row to keep everything else.</p>
+        <button id="wsTarget">Add targeted practice</button>
+        <p id="wsTargetInfo"></p>
+        <div id="wsRows"></div>
+        <div class="ws-actions"><button id="wsAdd">+ Section</button><button id="wsShuffle">Shuffle all</button></div>
+        <p id="wsStatus" role="status"></p>
+        <label>Preview and print
+          <select id="wsMode"><option value="student">Student copy</option><option value="key">Answer key</option><option value="both">Student + key</option></select>
+        </label>
+        <button id="wsPrint">Print / Save PDF</button>
+      </div>
+      <div id="wsPreview" tabindex="0" role="region" aria-label="Worksheet preview"></div>
+    </div>
+  </dialog>
   <script src="../../../assets/js/audio-kit.js"></script>
   <script src="../../../assets/js/music-synth.js"></script>
   <script src="../../../assets/js/lessons/sheet-music-trainer.js"></script>
+  <script src="../../../assets/js/lessons/trainer-worksheets.js"></script>
   <script src="../../../assets/js/lessons/rhythm-practice.js"></script>
   <script src="../../../assets/js/reveal.js"></script>
   <script src="../../../assets/js/theme-registry.js"></script>

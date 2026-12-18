@@ -17,7 +17,7 @@ document.addEventListener('DOMContentLoaded', function () {
   var suffixes=['','m','m','','','m','dim'];
   var presets={cadence:[0,1,4,0], '251':[1,4,0], turnaround:[0,5,1,4,0], pop:[0,4,5,3,0], ladder:[0,1,2,3,4,5,6,0]};
   var degree=0, bar=0, custom=[0,1,4,0], route=presets.cadence.slice();
-  var paths=[], timers=[], playing=false, question=0, questionCount=0, playKind=null;
+  var paths=[], timers=[], playing=false, question=0, playKind=null;
   function node(tag,cls,text) { var e=document.createElement(tag); if(cls)e.className=cls; if(text!=null)e.textContent=text; return e; }
   function button(text,action,cls) { var e=node('button',cls||'pc-btn',text); e.type='button'; e.onclick=action; return e; }
   function key() { return keys[+$('parpKey').value]; }
@@ -119,10 +119,11 @@ document.addEventListener('DOMContentLoaded', function () {
       return b;
     }
     layout.white.forEach(function(k){white.appendChild(build(k,false));});layout.black.forEach(function(k){black.appendChild(build(k,true));});
-    // Chromatic DOM order keeps Tab traversal ordered by pitch despite the overlay.
+    // Keep screen-reader order chromatic despite the overlay.
     var all=[].slice.call(white.children).concat([].slice.call(black.children));
     all.sort(function(a,b){return +a.dataset.note-+b.dataset.note;});
     all.forEach(function(b){keyboard.appendChild(b);});
+    PT.prepareKeyboard(keyboard);
     // CSS positions every key by white-key slot, so DOM order can stay chromatic.
     layout.white.forEach(function(k){var b=keyboard.querySelector('[data-note="'+k.absIndex+'"]');b.style.left=(k.globalWhiteIdx*100/PT.WHITE_COUNT)+'%';b.style.width=(100/PT.WHITE_COUNT)+'%';});
   }
@@ -156,11 +157,29 @@ document.addEventListener('DOMContentLoaded', function () {
       var from=paths[i][3],to=paths[i+1][0];text+='. Phrase connects '+pitchName(from)+' → '+pitchName(to)+' ('+Math.abs(to-from)+' semitones).';$('parpConnections').appendChild(node('p','',text));
     }
   }
+  let targets = [], lastRoute = '';
   function renderQuestion() {
-    var change=question%Math.max(1,route.length-1),d=route[Math.min(change+1,route.length-1)],role=questionCount%3,correct=triad(d)[role];
+    // Deal every transition and role once, keeping the target stable on display changes.
+    const signature = route.join(',');
+    if (lastRoute !== signature || question >= targets.length) {
+      const previous = lastRoute === signature ? targets[targets.length - 1] : null;
+      lastRoute = signature;
+      question = 0;
+      targets = Array.from({length: 3 * Math.max(1, route.length - 1)}, (_, i) => i);
+      for (let i = targets.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [targets[i], targets[j]] = [targets[j], targets[i]];
+      }
+      if (targets[0] === previous) [targets[0], targets[1]] = [targets[1], targets[0]];
+    }
+    const change = Math.floor(targets[question] / 3), role = targets[question] % 3;
+    const d = route[Math.min(change + 1, route.length - 1)], correct = triad(d)[role];
     $('parpQuestion').textContent='Target '+['the root','the third','the fifth'][role]+' of '+romans[d]+' ('+chordName(d)+')'+(route.length>1?' after '+romans[route[change]]:'')+'. Which note in '+key()[0]+' major should you aim for?';
     $('parpFeedback').textContent='';$('parpAnswers').replaceChildren();
-    key()[2].forEach(function(n,i){var b=button(n,function(){stopAll();if(i===correct){$('parpFeedback').textContent='Yes. '+n+' is key degree '+(i+1)+' and chord tone '+roles(d)[role]+' of '+chordName(d)+'.';b.classList.add('is-active');}else $('parpFeedback').textContent='Try again. Build '+chordName(d)+' from '+triad(d).map(function(j){return key()[2][j];}).join('–')+' and choose its '+['root','third','fifth'][role]+'.';},'pc-pick-btn');$('parpAnswers').appendChild(b);});
+    key()[2].forEach(function(n,i){var b=button(n,function(){
+      stopAll();
+      $('parpAnswers').querySelector('.is-active')?.classList.remove('is-active');
+      if(i===correct){$('parpFeedback').textContent='Yes. '+n+' is key degree '+(i+1)+' and chord tone '+roles(d)[role]+' of '+chordName(d)+'.';b.classList.add('is-active');}else $('parpFeedback').textContent='Try again. Build '+chordName(d)+' from '+triad(d).map(function(j){return key()[2][j];}).join('–')+' and choose its '+['root','third','fifth'][role]+'.';},'pc-pick-btn');$('parpAnswers').appendChild(b);});
   }
   function refresh() {
     rebuildPaths();renderFamily();renderTimeline();renderDetail();renderConnections();renderQuestion();
@@ -204,7 +223,7 @@ document.addEventListener('DOMContentLoaded', function () {
   $('parpReset').onclick=function(){stopAll();custom=[0,1,4,0];route=custom.slice();bar=0;degree=0;refresh();};
   $('parpPlayRoute').onclick=function(){play('route');};$('parpPlayChord').onclick=function(){play('chord');};$('parpPlayBlock').onclick=function(){play('block');};$('parpPlayScale').onclick=function(){play('scale');};
   $('parpStop').onclick=function(){stopAll();bar=0;activate(route[0],0);$('parpStatus').textContent='Reset to bar 1. Ready to replay.';};
-  $('parpNextQuestion').onclick=function(){question++;questionCount++;renderQuestion();};
+  $('parpNextQuestion').onclick=function(){question++;renderQuestion();};
   $('parpToStudio').onclick=function(){
     var entries=route.map(function(d,i){var abs=paths[i].slice(0,3).sort(function(a,b){return a-b;});var bass=name(abs[0]);return{name:chordName(d)+(abs[0]%12!==pcs()[d]?'/'+bass:'')+' ('+romans[d]+' in '+key()[0]+')',abs:abs};});
     var transfer={entries:entries,added:0};window.dispatchEvent(new CustomEvent('piano-add-route',{detail:transfer}));

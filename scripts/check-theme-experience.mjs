@@ -21,11 +21,11 @@ try {
       await page.waitForFunction(() => !!document.querySelector('link[data-classroomos-theme-surfaces]')?.sheet);
       await page.locator('.nav-settings-toggle').click();
       await page.locator('[data-tab="theme"]').click();
-      assert.equal(await page.locator('.nav-theme-preview-card').count(), 12);
+      assert.equal(await page.locator('.nav-theme-preview-card').count(), 15);
       await page.locator('[data-tone-filter="quiet"]').click();
-      assert.equal(await page.locator('.nav-theme-chip:visible').count(), 9);
+      assert.equal(await page.locator('.nav-theme-chip:visible').count(), 11);
       await page.locator('[data-tone-filter="expressive"]').click();
-      assert.equal(await page.locator('.nav-theme-chip:visible').count(), 3);
+      assert.equal(await page.locator('.nav-theme-chip:visible').count(), 4);
       await page.locator('[data-tone-filter="all"]').click();
       await page.addScriptTag({ path: "node_modules/axe-core/axe.min.js" });
       const ids = await page.evaluate(() => window.ClassroomOSThemeRegistry.IDS);
@@ -81,7 +81,7 @@ try {
         await page.locator('#reset').click();
         assert.match(await page.locator('#transliteration').textContent(), /No signs/);
       }
-      console.log(`PASS ${width}px ${path}: 12 themes, filters, keyboard, presentation persistence and restoration`);
+      console.log(`PASS ${width}px ${path}: 15 themes, filters, keyboard, presentation persistence and restoration`);
     }
     assert.deepEqual(errors, [], `Browser errors: ${errors.join('; ')}`);
     await context.close();

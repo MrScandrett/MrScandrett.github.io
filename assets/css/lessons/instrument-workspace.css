@@ -162,8 +162,10 @@ body:has(.instrument-workspace) main select { max-width: 100%; min-width: 0; }
 .iw-drum-sounds > summary { cursor: pointer; font-weight: 700; min-height: 44px; display: flex; align-items: center; }
 
 /* ---- Home: Quick start, practice modules and lesson chapters ---- */
-/* The old Activity menu stays for keyboard and screen-reader jumps, but out of sight until focused. */
-.iw-navigation .iw-jump:not(:focus-within) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* Piano keeps the activity picker visible. Other instruments reveal it on keyboard focus. */
+.pno-shell .iw-navigation .iw-jump { flex: 1 1 12rem; }
+.pno-shell .iw-navigation .iw-jump select { min-height: 44px; width: 100%; font-size: 1rem; }
+:where(body:not(.piano-lesson)) .iw-navigation .iw-jump:not(:focus-within) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .iw-navigation { align-items: center; gap: .5rem; }
 .iw-title { font-size: 1.05rem; margin-right: auto; }
 .iw-back { font-weight: 700; }

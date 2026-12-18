@@ -180,6 +180,11 @@
   var CLEF_STEPS = { treble: 30, bass: 18 };
   // Notes a reader meets first: one ledger line below to one above each staff.
   var QUIZ_RANGE = { treble: [28, 40], bass: [16, 28] };
+  function reviewPitch(clef, step) {
+    // Diatonic index from C0. Bottom lines are G2 and E4.
+    var d = (clef === 'bass' ? 18 : 30) + step;
+    return pitch(d % 7, 0, Math.floor(d / 7));
+  }
   function noteQuiz(seed, clef, count, withAccidentals) {
     var rand = rng(seed), r = QUIZ_RANGE[clef] || QUIZ_RANGE.treble, out = [], last = -99;
     while (out.length < count) {
@@ -538,11 +543,11 @@
     scale: { key: 'tonic', scale: 'scale', oct: 'int', dir: ['up', 'updown'], names: ['show', 'blank'] },
     pattern: { key: 'tonic', scale: 'scale', kind: ['thirds', 'threes', 'fours'] },
     triads: { key: 'tonic', names: ['show', 'blank'] },
-    'name-notes': { clef: ['treble', 'bass'], n: 'int', acc: 'bool', seed: 'int' },
+    'name-notes': { steps: 'staffSteps', clef: ['treble', 'bass'], n: 'int', acc: 'bool', seed: 'int' },
     intervals: { clef: ['treble', 'bass'], n: 'int', seed: 'int' },
     'build-chords': { clef: ['treble', 'bass'], n: 'int', seed: 'int' },
     chords: { set: 'list', names: ['show', 'blank'] },
-    hanon: { n: 'int', key: 'id' },
+    hanon: { n: 'int', key: 'id', fingers: 'bool', tempo: 'int' },
     groove: { id: 'groove' },
     rudiment: { id: 'rudiment' },
     count: { seed: 'int', n: 'int' },
@@ -557,6 +562,11 @@
       if (!(k in raw)) continue;
       var v = raw[k], rule = spec[k];
       if (Array.isArray(rule)) { if (rule.indexOf(v) !== -1) out[k] = v; }
+      else if (rule === 'staffSteps') {
+        if (!Array.isArray(v) || !v.length || v.length > 13 ||
+            !v.every(step => Number.isInteger(step) && step >= -2 && step <= 10)) return null;
+        out.steps = v.slice();
+      }
       else if (rule === 'int') { v = Math.round(Number(v)); if (isFinite(v)) out[k] = Math.max(0, Math.min(99999, v)); }
       else if (rule === 'bool') out[k] = !!v;
       else if (rule === 'tonic') { if (TONICS.indexOf(v) !== -1) out[k] = v; }
@@ -631,7 +641,7 @@
   var api = {
     CHORDS, spellChord, pianoItem, PROFILES: PROFILES, SCALES: SCALES, TONICS: TONICS, NUMERALS: NUMERALS, CHORD_SHAPES: CHORD_SHAPES, GROOVES: GROOVES, RUDIMENTS: RUDIMENTS,
     COUNTS: COUNTS, KALIMBA: KALIMBA, LIMIT: LIMIT,
-    parseName: parseName, pitch: pitch, nameOf: nameOf, fullName: fullName, spellScale: spellScale, upAndDown: upAndDown,
+    reviewPitch: reviewPitch, parseName: parseName, pitch: pitch, nameOf: nameOf, fullName: fullName, spellScale: spellScale, upAndDown: upAndDown,
     scalePattern: scalePattern, diatonicTriads: diatonicTriads, transposeOctaves: transposeOctaves, rng: rng,
     noteQuiz: noteQuiz, intervalQuiz: intervalQuiz, intervalName: intervalName, chordQuiz: chordQuiz, countQuiz: countQuiz,
     staffSvg: staffSvg, chunk: chunk, scaleColumns: scaleColumns, keyboardSvg: keyboardSvg, placeOnStrings: placeOnStrings,

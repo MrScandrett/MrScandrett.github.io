@@ -1,9 +1,10 @@
 import fs from "node:fs";
 import vm from "node:vm";
 
-const css = fs.readFileSync("assets/css/main.css", "utf8");
+const css = fs.readFileSync("assets/css/main.css", "utf8") + "\n" + fs.readFileSync("assets/css/components/signature-themes.css", "utf8");
 
 const themes = [
+  ...["cosmos", "naturalist", "renaissance"].map(name => ({ name, selector: `html:root[data-theme="${name}"]` })),
   { name: "day", selector: ":root" },
   { name: "night", selector: 'html[data-lighting="night"]' },
   { name: "sakura", selector: 'html[data-theme="sakura"]' },
@@ -57,7 +58,12 @@ function declarations(block) {
 const rootTokens = declarations(blockFor(":root"));
 
 function themeTokens(theme) {
-  return { ...rootTokens, ...declarations(blockFor(theme.selector)) };
+  const tokens = { ...rootTokens };
+  if (theme.selector.startsWith("html:root")) {
+    if (theme.name === "cosmos") Object.assign(tokens, declarations(blockFor('html[data-lighting="night"]')));
+    Object.assign(tokens, declarations(blockFor('html:root:is([data-theme="cosmos"], [data-theme="naturalist"], [data-theme="renaissance"])')));
+  }
+  return { ...tokens, ...declarations(blockFor(theme.selector)) };
 }
 
 function resolveToken(name, tokens, seen = new Set()) {
@@ -165,7 +171,7 @@ for (const theme of themes) {
 const glassCss = fs.readFileSync("assets/css/components/glass.css", "utf8");
 const glassRoot = declarations(glassCss.match(/:root\s*\{([\s\S]*?)\}/)[1]);
 const glassDark = declarations(glassCss.match(/html:not\(\[data-theme\]\)\[data-lighting="night"\]\s*\{([\s\S]*?)\}/)[1]);
-const darkThemes = new Set(["night", "bark", "vaporwave", "mandelbrot", "lavalamp"]);
+const darkThemes = new Set(registry.IDS.filter(registry.isDark));
 let glassChecks = 0;
 for (const theme of themes) {
   const escaped = theme.name.replace(/[.*+?^$\{\}()|[\]\\]/g, "\\$&");

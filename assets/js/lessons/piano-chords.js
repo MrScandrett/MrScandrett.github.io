@@ -384,6 +384,42 @@ document.addEventListener('DOMContentLoaded', function () {
     return map;
   }
 
+  // White and black keys live in separate layers. Navigate by pitch, skipping silent keys.
+  const pitch = key => Number(key.dataset.abs ?? key.dataset.note);
+  const keySelector = 'button.pc-key[data-abs]:enabled, button.parp-key[data-note]:enabled';
+  function keysOf(board) {
+    return Array.from(board.querySelectorAll(keySelector)).sort((a, b) => pitch(a) - pitch(b));
+  }
+  PT.prepareKeyboard = function (board, previous) {
+    const keys = keysOf(board);
+    const current = keys.find(key => pitch(key) === previous) || keys[0];
+    keys.forEach(key => { key.tabIndex = key === current ? 0 : -1; });
+    if (previous != null && current) current.focus({ preventScroll: true });
+  };
+  document.addEventListener('focusin', event => {
+    const key = event.target;
+    if (!key.matches(keySelector)) return;
+    const board = key.closest('.pc-keyboard, .parp-keyboard');
+    if (board) keysOf(board).forEach(k => { k.tabIndex = k === key ? 0 : -1; });
+  });
+  document.addEventListener('keydown', event => {
+    if (event.altKey || event.metaKey || event.ctrlKey || event.shiftKey ||
+        !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key) ||
+        !event.target.matches?.(keySelector)) return;
+    const board = event.target.closest('.pc-keyboard, .parp-keyboard');
+    if (!board) return;
+    const keys = keysOf(board);
+    const index = keys.indexOf(event.target);
+    const next = { ArrowLeft: index - 1, ArrowRight: index + 1, Home: 0, End: keys.length - 1 };
+    event.preventDefault();
+    keys[next[event.key]]?.focus();
+  });
+
+  function setPickerState(button, selected) {
+    button.classList.toggle('is-active', selected);
+    button.setAttribute('aria-pressed', String(selected));
+  }
+
   var pcStaffHosts = [];
   function renderKeyboard(container, opts) {
     opts = opts || {};
@@ -401,6 +437,8 @@ document.addEventListener('DOMContentLoaded', function () {
        pitch — independent of edit mode, which is builder-only. */
     var playable = !interactive && opts.playable !== false;
 
+    const previous = container.contains(document.activeElement) && document.activeElement.matches(keySelector)
+      ? pitch(document.activeElement) : null;
     container.innerHTML = '';
     var kb = document.createElement('div');
     kb.className = 'pc-keyboard' + (interactive ? ' is-interactive' : '') + (playable ? ' is-playable' : '');
@@ -502,6 +540,7 @@ document.addEventListener('DOMContentLoaded', function () {
     kb.appendChild(blackLayer);
 
     container.appendChild(kb);
+    PT.prepareKeyboard(kb, previous);
   }
 
   var COMPUTER_KEY_MAP = {
@@ -518,7 +557,7 @@ document.addEventListener('DOMContentLoaded', function () {
       e.preventDefault();
       handler(abs);
       var keyBtn = board.querySelector('[data-abs="' + abs + '"]');
-      if (keyBtn) keyBtn.focus({ preventScroll: true });
+      if (keyBtn) keyBtn.focus();
     });
   }
 
@@ -647,7 +686,6 @@ document.addEventListener('DOMContentLoaded', function () {
 
   function renderBuilder() {
     if (!builderBoard) return;
-    var focusedLabel = builderBoard.contains(document.activeElement) ? document.activeElement.getAttribute('aria-label') : null;
     var sortedIndices = Object.keys(builderActive).map(Number).sort(function (a, b) { return a - b; });
     var detection = PT.detectChords(sortedIndices);
     var qualityMap = (detection.matches && detection.matches.length)
@@ -661,10 +699,6 @@ document.addEventListener('DOMContentLoaded', function () {
       onToggle: toggleBuilderKey
     });
     updateBuilderResult();
-    if (focusedLabel) {
-      var focusedKey = Array.from(builderBoard.querySelectorAll('button')).find(function (key) { return key.getAttribute('aria-label').split(',')[0] === focusedLabel.split(',')[0]; });
-      if (focusedKey) focusedKey.focus({ preventScroll: true });
-    }
   }
   bindComputerKeys(builderBoard, toggleBuilderKey);
 
@@ -781,11 +815,10 @@ document.addEventListener('DOMContentLoaded', function () {
         btn.type = 'button';
         btn.className = 'pc-pick-btn';
         btn.textContent = name;
-        if (idx === encCurrentRoot) btn.classList.add('is-active');
+        setPickerState(btn, idx === encCurrentRoot);
         btn.addEventListener('click', function () {
           encCurrentRoot = idx;
-          Array.prototype.forEach.call(rootPicker.children, function (c) { c.classList.remove('is-active'); });
-          btn.classList.add('is-active');
+          Array.from(rootPicker.children).forEach(c => setPickerState(c, c === btn));
           renderEncyclopedia();
         });
         rootPicker.appendChild(btn);
@@ -797,12 +830,11 @@ document.addEventListener('DOMContentLoaded', function () {
         btn.type = 'button';
         btn.className = 'pc-pick-btn pc-type-btn';
         btn.textContent = ct.name;
-        if (idx === 0) btn.classList.add('is-active');
+        setPickerState(btn, idx === 0);
         btn.addEventListener('click', function () {
           encCurrentType = ct;
           encCurrentInversion = 0;
-          Array.prototype.forEach.call(typePicker.children, function (c) { c.classList.remove('is-active'); });
-          btn.classList.add('is-active');
+          Array.from(typePicker.children).forEach(c => setPickerState(c, c === btn));
           buildInversionPicker();
           renderEncyclopedia();
         });
@@ -821,11 +853,10 @@ document.addEventListener('DOMContentLoaded', function () {
         btn.type = 'button';
         btn.className = 'pc-pick-btn pc-inv-btn';
         btn.textContent = PT.INVERSION_LABELS[idx] || (idx + 'th inversion');
-        if (idx === encCurrentInversion) btn.classList.add('is-active');
+        setPickerState(btn, idx === encCurrentInversion);
         btn.addEventListener('click', function () {
           encCurrentInversion = idx;
-          Array.prototype.forEach.call(inversionPicker.children, function (c) { c.classList.remove('is-active'); });
-          btn.classList.add('is-active');
+          Array.from(inversionPicker.children).forEach(c => setPickerState(c, c === btn));
           renderEncyclopedia();
         });
         inversionPicker.appendChild(btn);
@@ -1054,6 +1085,8 @@ document.addEventListener('DOMContentLoaded', function () {
     var toneMap = (opts && opts.toneMap) || {};
     var playable = !opts || opts.playable !== false;
 
+    const previous = container.contains(document.activeElement) && document.activeElement.matches(keySelector)
+      ? pitch(document.activeElement) : null;
     container.innerHTML = '';
     var kb = document.createElement('div');
     kb.className = 'pc-keyboard pc-scale-keyboard' + (playable ? ' is-playable' : '');
@@ -1136,6 +1169,7 @@ document.addEventListener('DOMContentLoaded', function () {
     kb.appendChild(blackLayer);
 
     container.appendChild(kb);
+    PT.prepareKeyboard(kb, previous);
   }
 
   function buildScalePickers() {
@@ -1146,11 +1180,10 @@ document.addEventListener('DOMContentLoaded', function () {
         btn.className = 'pc-pick-btn';
         var flatName = MN_.pitchName(MN_.fromMidi(60 + idx, true));
         btn.textContent = flatName === MN_.pitchName(MN_.fromMidi(60 + idx)) ? flatName : MN_.pitchName(MN_.fromMidi(60 + idx)) + '/' + flatName;
-        if (idx === scaleCurrentRoot) btn.classList.add('is-active');
+        setPickerState(btn, idx === scaleCurrentRoot);
         btn.addEventListener('click', function () {
           scaleCurrentRoot = idx;
-          Array.prototype.forEach.call(scaleRootPicker.children, function (c) { c.classList.remove('is-active'); });
-          btn.classList.add('is-active');
+          Array.from(scaleRootPicker.children).forEach(c => setPickerState(c, c === btn));
           renderScales();
         });
         scaleRootPicker.appendChild(btn);
@@ -1162,11 +1195,10 @@ document.addEventListener('DOMContentLoaded', function () {
         btn.type = 'button';
         btn.className = 'pc-pick-btn pc-type-btn';
         btn.textContent = st.name;
-        if (idx === 0) btn.classList.add('is-active');
+        setPickerState(btn, idx === 0);
         btn.addEventListener('click', function () {
           scaleCurrentType = st;
-          Array.prototype.forEach.call(scaleTypePicker.children, function (c) { c.classList.remove('is-active'); });
-          btn.classList.add('is-active');
+          Array.from(scaleTypePicker.children).forEach(c => setPickerState(c, c === btn));
           renderScales();
         });
         scaleTypePicker.appendChild(btn);
@@ -1327,11 +1359,10 @@ document.addEventListener('DOMContentLoaded', function () {
         var btn = document.createElement('button');
         btn.type = 'button'; btn.className = 'pc-pick-btn';
         btn.textContent = name;
-        if (idx === voiceCurrentRoot) btn.classList.add('is-active');
+        setPickerState(btn, idx === voiceCurrentRoot);
         btn.addEventListener('click', function () {
           voiceCurrentRoot = idx;
-          Array.prototype.forEach.call(voiceRootPicker.children, function (c) { c.classList.remove('is-active'); });
-          btn.classList.add('is-active');
+          Array.from(voiceRootPicker.children).forEach(c => setPickerState(c, c === btn));
           renderVoicing();
         });
         voiceRootPicker.appendChild(btn);
@@ -1342,11 +1373,10 @@ document.addEventListener('DOMContentLoaded', function () {
         var btn = document.createElement('button');
         btn.type = 'button'; btn.className = 'pc-pick-btn pc-type-btn';
         btn.textContent = ct.name;
-        if (idx === 0) btn.classList.add('is-active');
+        setPickerState(btn, idx === 0);
         btn.addEventListener('click', function () {
           voiceCurrentType = ct; voiceCurrentInversion = 0;
-          Array.prototype.forEach.call(voiceTypePicker.children, function (c) { c.classList.remove('is-active'); });
-          btn.classList.add('is-active');
+          Array.from(voiceTypePicker.children).forEach(c => setPickerState(c, c === btn));
           buildVoiceInversionPicker();
           renderVoicing();
         });
@@ -1358,11 +1388,10 @@ document.addEventListener('DOMContentLoaded', function () {
         var btn = document.createElement('button');
         btn.type = 'button'; btn.className = 'pc-pick-btn pc-type-btn';
         btn.textContent = pair[1];
-        if (pair[0] === voiceCurrentKind) btn.classList.add('is-active');
+        setPickerState(btn, pair[0] === voiceCurrentKind);
         btn.addEventListener('click', function () {
           voiceCurrentKind = pair[0];
-          Array.prototype.forEach.call(voiceKindPicker.children, function (c) { c.classList.remove('is-active'); });
-          btn.classList.add('is-active');
+          Array.from(voiceKindPicker.children).forEach(c => setPickerState(c, c === btn));
           renderVoicing();
         });
         voiceKindPicker.appendChild(btn);
@@ -1379,11 +1408,10 @@ document.addEventListener('DOMContentLoaded', function () {
         var btn = document.createElement('button');
         btn.type = 'button'; btn.className = 'pc-pick-btn pc-inv-btn';
         btn.textContent = PT.INVERSION_LABELS[idx] || (idx + 'th inversion');
-        if (idx === voiceCurrentInversion) btn.classList.add('is-active');
+        setPickerState(btn, idx === voiceCurrentInversion);
         btn.addEventListener('click', function () {
           voiceCurrentInversion = idx;
-          Array.prototype.forEach.call(voiceInversionPicker.children, function (c) { c.classList.remove('is-active'); });
-          btn.classList.add('is-active');
+          Array.from(voiceInversionPicker.children).forEach(c => setPickerState(c, c === btn));
           renderVoicing();
         });
         voiceInversionPicker.appendChild(btn);
@@ -1870,7 +1898,7 @@ document.addEventListener('DOMContentLoaded', function () {
     var top = Math.max(14, Math.max.apply(null, steps)) * hs + 12;
     var bottom = Math.max(5, -Math.min.apply(null, steps)) * hs + 34;
     var height = top + bottom, width = Math.max(220, 86 + notes.length * cellW + 30);
-    var svg = '<svg class="pc-staff-svg" viewBox="0 0 ' + width + ' ' + height + '" width="' + width + '" height="' + height + '" role="img" aria-label="' + (clefName === 'bass' ? 'Bass' : 'Treble') + ' staff: ' + MN.escape(notes.map(function(n,i){return n.spelling || PT.noteLabel(n.absIndex);}).join(', ')) + '">';
+    var svg = '<svg class="pc-staff-svg" viewBox="0 0 ' + width + ' ' + height + '" width="' + width + '" height="' + height + '" role="img" aria-label="' + (clefName === 'bass' ? 'Bass' : 'Treble') + ' staff: ' + MN.escape(opts.description || notes.map(function(n,i){return n.spelling || PT.noteLabel(n.absIndex);}).join(', ')) + '">';
     for(var li=0;li<5;li++) svg += '<line class="pc-staff-line" x1="8" x2="' + (width-8) + '" y1="' + (top-li*space) + '" y2="' + (top-li*space) + '"/>';
     svg += MN.clef(clefName, 16, top, hs);
     notes.forEach(function(n,i) {
@@ -1949,47 +1977,104 @@ document.addEventListener('DOMContentLoaded', function () {
   var quizResultEl = document.getElementById('pcQuizNoteResult');
   var quizScoreEl = document.getElementById('pcQuizNoteScore');
   var quizNextBtn = document.getElementById('pcNoteQuizNext');
-  var quizScore = { right: 0, total: 0 };
-  var quizStreak = 0;
-  var quizAnswer = null;
-  var quizClefMode = 'treble';
-  var quizActiveClef = 'treble';
-  var quizLocked = false;
-  var quizTimer = null;
+  const quizLevel = document.getElementById('pcQuizLevel');
+  const quizReview = document.getElementById('pcQuizReview');
+  const quizAdvance = document.getElementById('pcQuizAdvance');
+  const quizSave = document.getElementById('pcQuizSave');
+  const quizOpen = document.getElementById('pcQuizOpen');
+  const quizMode = document.getElementById('pcQuizMode');
+  let quizClefMode = 'treble';
+  let deck = [], missed = [], card, firstTry, locked, right, streak, reviewing;
 
-  /* Natural (white-key) notes only, so the quiz never hinges on sharp
-     spelling — the point here is reading lines/spaces, not accidentals. */
-  var QUIZ_TREBLE_POOL = PT.buildKeys().white.map(function (k) { return k.absIndex; });
-  var QUIZ_BASS_POOL = PT.buildKeys().white.filter(function (k) { return k.absIndex >= 7; }).map(function (k) { return k.absIndex - 24; });
+  function positionName(step) {
+    if (step === -2 || step === 10) return 'first ledger line ' + (step < 0 ? 'below' : 'above') + ' the staff';
+    if (step === -1 || step === 9) return 'space just ' + (step < 0 ? 'below' : 'above') + ' the staff';
+    return (step % 2 ? 'space ' : 'line ') + (Math.floor(step / 2) + 1) + ' from the bottom';
+  }
+
+  function startRound(review = false) {
+    reviewing = review;
+    deck = review ? missed.slice() : [];
+    if (!review) {
+      const clefs = quizClefMode === 'both' ? ['treble','bass'] : [quizClefMode];
+      for (const clef of clefs) {
+        const notes = clef === 'treble' ? 'C4 D4 E4 F4 G4 A4 B4 C5 D5 E5 F5 G5 A5' :
+          'E2 F2 G2 A2 B2 C3 D3 E3 F3 G3 A3 B3 C4';
+        notes.split(' ').forEach((note, i) => {
+          const step = i - 2;
+          if (quizLevel.value === 'start' && (clef === 'treble' ? i > 2 : i < 10)) return;
+          if (quizLevel.value === 'staff' && (step < 0 || step > 8)) return;
+          deck.push({ clef, note, step, absIndex: window.MusicNotation.parsePitch(note).midi - 60 });
+        });
+      }
+    }
+    for (let i = deck.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [deck[i], deck[j]] = [deck[j], deck[i]];
+    }
+    missed = [];
+    right = streak = 0;
+    card = null;
+    quizReview.hidden = quizAdvance.hidden = quizSave.hidden = quizOpen.hidden = true;
+    quizMode.textContent = review ? 'Review missed notes' : quizLevel.selectedOptions[0].textContent;
+    nextQuizNote();
+  }
 
   function nextQuizNote() {
-    clearTimeout(quizTimer);
-    quizLocked = false;
-    quizActiveClef = quizClefMode === 'both' ? (Math.random() < 0.5 ? 'treble' : 'bass') : quizClefMode;
-    var pool = quizActiveClef === 'bass' ? QUIZ_BASS_POOL : QUIZ_TREBLE_POOL;
-    var pick = pool[Math.floor(Math.random() * pool.length)];
-    if (pool.length > 1 && pick === quizAnswer) pick = pool[(pool.indexOf(pick) + 1) % pool.length];
-    quizAnswer = pick;
-    if (quizStaffEl) renderStaff(quizStaffEl, [{ absIndex: quizAnswer, dur: 1 }], { clef: quizActiveClef, cellWidth: 90, plain: true });
-    if (quizResultEl) quizResultEl.textContent = '';
+    if (card && !locked) {
+      finishCard(false, 'Skipped.');
+      if (card === deck[deck.length - 1]) return;
+    }
+    const index = card ? deck.indexOf(card) + 1 : 0;
+    if (index === deck.length) return startRound();
+    card = deck[index];
+    firstTry = true;
+    locked = false;
+    quizNextBtn.textContent = 'Skip note';
+    quizResultEl.textContent = '';
+    quizScoreEl.textContent = 'Card ' + (index + 1) + ' of ' + deck.length + ' · First try ' + right + ' · Streak ' + streak;
+    const description = positionName(card.step);
+    renderStaff(quizStaffEl, [card], { clef: card.clef, cellWidth: 90, plain: true, description });
+    for (const b of quizLetters.children) b.removeAttribute('aria-disabled');
+  }
+
+  function finishCard(success, message) {
+    locked = true;
+    if (success && firstTry) { right++; streak++; }
+    else { missed.push(card); streak = 0; }
+    for (const b of quizLetters.children) b.setAttribute('aria-disabled', 'true');
+    quizResultEl.textContent = message + ' ' + card.note + ' sits on the ' + positionName(card.step) + ' in ' + card.clef + ' clef.';
+    const done = right + missed.length;
+    const last = done === deck.length;
+    quizScoreEl.textContent = (last ? 'Round complete' : 'Card ' + done + ' of ' + deck.length) +
+      ' · First try ' + right + '/' + done + ' · Streak ' + streak;
+    quizNextBtn.textContent = last ? 'New round' : 'Next note';
+    if (last) {
+      quizReview.hidden = !missed.length;
+      quizSave.hidden = !missed.length || !window.InstrumentWorksheet;
+      quizReview.textContent = 'Review missed notes (' + missed.length + ')';
+      quizAdvance.hidden = reviewing || missed.length > 0 || quizLevel.selectedIndex === quizLevel.options.length - 1;
+      quizScoreEl.textContent += missed.length ? ' · Review ' + missed.map(c => c.note + ' (' + c.clef + ')').join(', ') :
+        reviewing ? ' · Try the full round again.' : ' · Play these notes on your piano.';
+    }
   }
 
   function answerQuizLetter(letter) {
-    if (quizLocked || quizAnswer == null) return;
-    quizLocked = true;
-    quizScore.total++;
-    var correctLetter = PC_TO_LETTER[PT.mod12(quizAnswer)].letter;
-    if (letter === correctLetter) {
-      quizScore.right++;
-      quizStreak++;
-      if (quizResultEl) quizResultEl.textContent = 'Correct — that\'s ' + PT.noteLabel(quizAnswer) + ' (' + quizActiveClef + ' clef).';
-    } else {
-      quizStreak = 0;
-      if (quizResultEl) quizResultEl.textContent = 'Not quite — that note is ' + PT.noteLabel(quizAnswer) + ' (' + quizActiveClef + ' clef).';
+    if (locked || !card) return;
+    const correct = letter === card.note[0];
+    if (!correct && firstTry) {
+      firstTry = false;
+      const anchor = card.clef === 'treble' ? 'E4' : 'G2';
+      if (card.step === 0) {
+        quizResultEl.textContent = 'Try again. The bottom line is ' + anchor + ' in ' + card.clef + ' clef.';
+        return;
+      }
+      quizResultEl.textContent = 'Try again. Find the ' + positionName(card.step) + '. Start at ' + anchor +
+        ' on the bottom line and count ' + (card.step < 0 ? 'down' : 'up') + ' one letter per line or space.';
+      return;
     }
-    if (window.PianoAudio) window.PianoAudio.tone(PT.noteFreq(quizAnswer));
-    if (quizScoreEl) quizScoreEl.textContent = 'Score: ' + quizScore.right + ' / ' + quizScore.total + ' · Streak: ' + quizStreak;
-    quizTimer = setTimeout(nextQuizNote, 1100);
+    finishCard(correct, correct ? (firstTry ? 'Correct!' : 'Got it on the second try.') : 'Listen and try it again in review.');
+    window.PianoAudio?.tone(PT.noteFreq(card.absIndex));
   }
 
   if (quizLetters) {
@@ -2004,7 +2089,7 @@ document.addEventListener('DOMContentLoaded', function () {
     var quizWrap = quizLetters.closest('.pc-staff-wrap');
     if (quizWrap) {
       quizWrap.addEventListener('keydown', function (e) {
-        if (e.metaKey || e.ctrlKey || e.altKey) return;
+        if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
         var ch = String(e.key || '').toUpperCase();
         if (LETTER_ORDER.indexOf(ch) !== -1 && !e.target.closest('button')) return;
         if (LETTER_ORDER.indexOf(ch) !== -1) {
@@ -2023,11 +2108,41 @@ document.addEventListener('DOMContentLoaded', function () {
         b.classList.toggle('is-active', on);
         b.setAttribute('aria-pressed', String(on));
       });
-      nextQuizNote();
+      startRound();
     });
   });
-  if (quizNextBtn) quizNextBtn.addEventListener('click', nextQuizNote);
-  nextQuizNote();
+  if (quizLevel) {
+    quizSave.onclick = () => {
+      const items = ['treble', 'bass'].map(clef => ({
+        t: 'name-notes', clef,
+        steps: missed.filter(c => c.clef === clef).map(c => c.step)
+      })).filter(item => item.steps.length);
+      if (!items.length || !window.InstrumentWorksheet.addMany(items)) return;
+      quizSave.hidden = true;
+      quizOpen.hidden = false;
+      quizOpen.focus({ preventScroll: true });
+    };
+    document.addEventListener('piano-review-notes', event => {
+      const W = window.InstrumentWorksheetCore;
+      const item = W.cleanItem(event.detail);
+      if (!item?.steps || !item.clef) return;
+      quizClefMode = item.clef;
+      document.querySelectorAll('.pc-quiz-clef').forEach(btn => setPickerState(btn, btn.dataset.clef === quizClefMode));
+      quizLevel.value = item.steps.every(step => step >= 0 && step <= 8) ? 'staff' : 'ledger';
+      missed = item.steps.map(step => {
+        const pitch = W.reviewPitch(item.clef, step);
+        return { step, clef: item.clef, note: W.fullName(pitch), absIndex: pitch.midi - 60 };
+      });
+      startRound(true);
+      quizMode.textContent = 'Worksheet review · ' + item.clef + ' clef';
+      quizLetters.firstElementChild.focus({ preventScroll: true });
+    });
+    quizNextBtn.onclick = nextQuizNote;
+    quizLevel.onchange = () => startRound();
+    quizReview.onclick = () => { startRound(true); quizLetters.firstElementChild.focus(); };
+    quizAdvance.onclick = () => { quizLevel.selectedIndex++; startRound(); quizLetters.firstElementChild.focus(); };
+    startRound();
+  }
 
   /* ---------- Scales on the staff (companion to the keyboard view above) ----------
      Written the way a method book prints a scale: treble clef, the key signature,

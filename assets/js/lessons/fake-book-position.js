@@ -19,11 +19,11 @@
 
   /* notes: [{ bar, midi, name }] in playing order (concert pitch). Returns
      { inst, shift, bars: { [bar]: { spots: [{ s, c, finger, place, name, pos, shift }], first, last, from, positions } } } */
-  function plan(inst, notes, pos) {
+  function plan(inst, notes, pos, route) {
     inst = inst === 'violin' ? 'violin' : 'guitar';
     var out = { inst: inst, shift: 0, bars: {}, order: [] };
     if (!notes.length || !MV) return out;
-    var fit = MV.fitRoute(inst, notes.map(function (n) { return n.midi; }), pos);
+    var fit = route ? { shift: 0, plan: route } : MV.fitRoute(inst, notes.map(function (n) { return n.midi; }), pos);
     out.shift = fit.shift;
     var prev = null;
     notes.forEach(function (n, i) {

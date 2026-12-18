@@ -8,6 +8,9 @@
  */
 (function (root) {
   var THEMES = [
+    {"id": "cosmos", "label": "Cosmos", "detail": "A ringed planet against a deep indigo star field.", "tone": "dark", "swatch": ["#0b1129", "#91dcff", "#ffd59b"], "accentRGB": [145, 220, 255], "mandelSwatch": ["#0b1129", "#544baf", "#91dcff", "#ffd59b"]},
+    {"id": "naturalist", "label": "Naturalist", "detail": "Fern specimens, ivory paper and forest green ink.", "tone": "light", "swatch": ["#eff0da", "#245c43", "#fff9da"], "accentRGB": [36, 92, 67], "mandelSwatch": ["#142e25", "#527851", "#c79a46", "#fff9da"]},
+    {"id": "renaissance", "label": "Renaissance", "detail": "Compass constructions in red chalk on warm parchment.", "tone": "light", "swatch": ["#f6e7ca", "#923c25", "#ffeccb"], "accentRGB": [146, 60, 37], "mandelSwatch": ["#331b17", "#923c25", "#d79546", "#ffeccb"]},
     { id: "day",         label: "Day",         detail: "Clean and bright — the default ClassroomOS look.",      tone: "light", swatch: ["#dff1ff", "#6eb6ff"],                     accentRGB: [0, 113, 227], mandelSwatch: ["#020b17", "#004b99", "#0071e3", "#7cd0ff"] },
     { id: "sakura",      label: "Sakura",      detail: "Cherry blossom pink with a soft spring glow.",           tone: "light", swatch: ["#fff7fb", "#ff85b2"],                     accentRGB: [220, 80, 150], mandelSwatch: ["#13020b", "#731346", "#ff6b9d", "#ffd4e5"] },
     { id: "diamond",     label: "Diamond",     detail: "Icy teal blue — crisp, cool, and focused.",              tone: "light", swatch: ["#d3f5f8", "#087985"],                     accentRGB: [80, 190, 255], mandelSwatch: ["#020d18", "#004c66", "#00c6ff", "#d0f8ff"] },
@@ -24,6 +27,9 @@
 
   // Picker samples use the same readable palette as the page, not decorative swatch colors.
   var PREVIEWS = {
+    cosmos: ["#0b1129", "#182342", "#f2f5ff", "#91dcff", "#09142a"],
+    naturalist: ["#eff0da", "#fffef4", "#213b31", "#245c43", "#ffffff"],
+    renaissance: ["#f6e7ca", "#fff8e9", "#422a20", "#923c25", "#ffffff"],
     day: ["#e9f2fb", "#ffffff", "#1d1d1f", "#0066cc", "#ffffff"],
     night: ["#111a2b", "#2c2c2e", "#f5f5f7", "#69a8ff", "#09111f"],
     sakura: ["#ffdeeb", "#ffffff", "#5d1224", "#c93372", "#ffffff"],
@@ -40,13 +46,14 @@
   /* Theme → Skin → Background: each theme suggests a skin and a background.
    * A visitor's pinned choice wins (skin-registry.js, canvas-bg.js). */
   var DEFAULT_SKIN = { goldfish: "underwater" };
-  var DEFAULT_BACKGROUND = { sakura: "petals", topaz: "hive", goldfish: "goldfish", mandelbrot: "mandelbrot", lavalamp: "lavalamp" };
+  var DEFAULT_BACKGROUND = { cosmos: "orbit", naturalist: "herbarium", renaissance: "drafting", 
+    day: "daylight", night: "starlight", vaporwave: "harbor", emerald: "canopy", diamond: "prism", bark: "study", cobblestone: "cloister", sakura: "petals", topaz: "hive", goldfish: "goldfish", mandelbrot: "mandelbrot", lavalamp: "lavalamp" };
 
   THEMES.forEach(function (theme) {
     theme.defaultSkin = DEFAULT_SKIN[theme.id] || "glass";
     theme.defaultBackground = DEFAULT_BACKGROUND[theme.id] || "particles";
     theme.preview = PREVIEWS[theme.id];
-    theme.family = ["vaporwave", "mandelbrot", "lavalamp"].indexOf(theme.id) >= 0 ? "expressive" : "quiet";
+    theme.family = ["cosmos", "vaporwave", "mandelbrot", "lavalamp"].indexOf(theme.id) >= 0 ? "expressive" : "quiet";
   });
 
   /* Retired/renamed ids that may still be sitting in a visitor's localStorage

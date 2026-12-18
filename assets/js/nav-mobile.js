@@ -389,6 +389,9 @@
 
   var themeRegistry = window.ClassroomOSThemeRegistry || {
     THEMES: [
+      {"id": "cosmos", "label": "Cosmos", "detail": "A ringed planet against a deep indigo star field.", "tone": "dark", "swatch": ["#0b1129", "#91dcff", "#ffd59b"], "accentRGB": [145, 220, 255], "mandelSwatch": ["#0b1129", "#544baf", "#91dcff", "#ffd59b"], "preview": ["#0b1129", "#182342", "#f2f5ff", "#91dcff", "#09142a"], "family": "expressive"},
+      {"id": "naturalist", "label": "Naturalist", "detail": "Fern specimens, ivory paper and forest green ink.", "tone": "light", "swatch": ["#eff0da", "#245c43", "#fff9da"], "accentRGB": [36, 92, 67], "mandelSwatch": ["#142e25", "#527851", "#c79a46", "#fff9da"], "preview": ["#eff0da", "#fffef4", "#213b31", "#245c43", "#ffffff"], "family": "quiet"},
+      {"id": "renaissance", "label": "Renaissance", "detail": "Compass constructions in red chalk on warm parchment.", "tone": "light", "swatch": ["#f6e7ca", "#923c25", "#ffeccb"], "accentRGB": [146, 60, 37], "mandelSwatch": ["#331b17", "#923c25", "#d79546", "#ffeccb"], "preview": ["#f6e7ca", "#fff8e9", "#422a20", "#923c25", "#ffffff"], "family": "quiet"},
       { id: "day",         label: "Day",         detail: "Clean and bright — the default ClassroomOS look.",      tone: "light", swatch: ["#dff1ff", "#6eb6ff"],                     accentRGB: [0, 113, 227] },
       { id: "sakura",      label: "Sakura",      detail: "Cherry blossom pink with a soft spring glow.",           tone: "light", swatch: ["#fff7fb", "#ff85b2"],                     accentRGB: [220, 80, 150] },
       { id: "diamond",     label: "Diamond",     detail: "Icy teal blue — crisp, cool, and focused.",              tone: "light", swatch: ["#091224", "#00c6ff"],                     accentRGB: [80, 190, 255] },
@@ -403,7 +406,7 @@
       { id: "lavalamp",    label: "Lava Lamp",   detail: "Hypnotic molten red wax drifting with glowing neon depth.", tone: "dark", swatch: ["#0a0103", "#ff1a40", "#ff6b81"],      accentRGB: [255, 42, 77] }
     ],
     normalize: function (theme) { return theme === "night" ? "night" : (theme || "day"); },
-    isDark: function (theme) { return theme === "night" || theme === "vaporwave" || theme === "bark" || theme === "mandelbrot" || theme === "lavalamp"; },
+    isDark: function (theme) { return theme === "cosmos" || theme === "night" || theme === "vaporwave" || theme === "bark" || theme === "mandelbrot" || theme === "lavalamp"; },
     getLabel: function (theme) { return theme || "Day"; }
   };
   var THEME_OPTIONS = themeRegistry.THEMES;
@@ -413,14 +416,25 @@
     { id: "mesh",      label: "Mesh",      detail: "Drifting gradient blobs.",    icon: "◉" },
     { id: "particles", label: "Particles", detail: "Connected floating dots.",    icon: "⁕" },
     { id: "aurora",    label: "Aurora",    detail: "Flowing light bands.",        icon: "≋" },
-    { id: "petals",    label: "Petals",    detail: "Falling blossoms drifting on the wind.", icon: "❀" },
-    { id: "hive",      label: "Bee Hive",  detail: "Bees crawling the hive walls.", icon: "🐝" },
+    { id: "orbit", label: "Orbit", detail: "A ringed planet and a passing moon.", icon: "◉" },
+    { id: "herbarium", label: "Herbarium", detail: "Fern studies with fine ink hatching.", icon: "❧" },
+    { id: "drafting", label: "Drafting Table", detail: "A compass traces a six-petal rosette.", icon: "⚙" },
+    { id: "harbor", label: "Neon Harbor", detail: "A striped sunset over shimmering city lights on water.", icon: "≋" },
+    { id: "daylight", label: "Daylight", detail: "Sunlit clouds drifting across a blue sky.", icon: "☀" },
+    { id: "starlight", label: "Starlight", detail: "Twinkling stars and occasional meteors.", icon: "✧" },
+    { id: "canopy", label: "Canopy", detail: "Sunlit leaves and drifting pollen.", icon: "❧" },
+    { id: "prism", label: "Prism", detail: "Glacial crystals with shifting highlights.", icon: "◇" },
+    { id: "study", label: "Study", detail: "Brass compass roses in warm lamplight.", icon: "✧" },
+    { id: "cloister", label: "Cloister", detail: "Carved stone arches with trailing ivy.", icon: "⌒" },
+    { id: "petals",    label: "Petals",    detail: "Windblown petals over misty hills in Sakura.", icon: "❀" },
+    { id: "hive",      label: "Bee Hive",  detail: "Bees exploring amber cells in Honey.", icon: "🐝" },
     { id: "goldfish",  label: "Goldfish",  detail: "Goldfish swimming through calm water (koi under Sakura).", icon: "🐟" },
     { id: "mandelbrot", label: "Mandelbrot", detail: "A live fractal, slowly revolving.", icon: "◈" },
     { id: "lavalamp",  label: "Lava Lamp",  detail: "Molten wax that follows your theme palette.", icon: "♨" }
   ];
 
-  var CANVAS_THEME_DEFAULT = { sakura: "petals", topaz: "hive", goldfish: "goldfish", mandelbrot: "mandelbrot", lavalamp: "lavalamp" };
+  var CANVAS_THEME_DEFAULT = { cosmos: "orbit", naturalist: "herbarium", renaissance: "drafting", 
+    day: "daylight", night: "starlight", vaporwave: "harbor", emerald: "canopy", diamond: "prism", bark: "study", cobblestone: "cloister", sakura: "petals", topaz: "hive", goldfish: "goldfish", mandelbrot: "mandelbrot", lavalamp: "lavalamp" };
 
   var STORAGE_CANVAS = "classroomos-canvas-bg";
   var CANVAS_EVENT   = "classroomos:canvasbgchange";

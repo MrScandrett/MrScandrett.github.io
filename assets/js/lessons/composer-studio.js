@@ -190,15 +190,21 @@
     if (player) player.destroy(); player = null;
     host.after(tab);
     host.replaceChildren(); tab.replaceChildren();
-    const src = sourceScore, m = mode.value, fullGuitar = ['guitar','guitar-solo'].includes(m) && (composer === 'francisco-tarrega' || !!src.guitarArrangement || (m === 'guitar-solo' && src.instrument === 'pluck')), isolated = !fullGuitar && !['original','piano'].includes(m);
+    const src = sourceScore, m = mode.value, fullGuitar = ['guitar','guitar-solo'].includes(m) && ((composer === 'francisco-tarrega' && src.instrument === 'pluck') || !!src.guitarArrangement || (m === 'guitar-solo' && src.instrument === 'pluck')), isolated = !fullGuitar && !['original','piano'].includes(m);
+    // A guitar duo is two guitarists: tablature fingers one part at a time (Source staff picks it).
+    const duoPart = fullGuitar && !!src.guitarDuo;
     pianoControls.hidden = m !== 'piano';
     violinControls.hidden = !['melody','violin'].includes(m);
     if (!violinPrefs[work.value]) violinShow.checked = m === 'violin';
     violinPosition.disabled = !violinShow.checked;
-    staff.disabled = !isolated && (m !== 'piano' || !resultNeedsPianoReduction(src)); voice.disabled = staff.disabled;
+    staff.disabled = !isolated && !duoPart && (m !== 'piano' || !resultNeedsPianoReduction(src)); voice.disabled = staff.disabled || duoPart;
     octave.disabled = !isolated;
     let result = ComposerArrangement.arrange(src,{mode:fullGuitar && !src.guitarArrangement ? 'original' : m,staff:staff.value,voice:voice.value,octave:octave.value,id:composer}), message;
-    if (fullGuitar) {
+    if (duoPart) {
+      const part = result.staves[+staff.value] || result.staves[0];
+      result.staves = [part];
+      message = part.label + ' part of the duo, with complete tablature. Choose the other guitar under Source staff, or Original scoring to hear both guitars together.';
+    } else if (fullGuitar) {
       message = src.guitarArrangement ? src.guitarArrangement.arrangementNote + ' Notation, tablature and playback follow both voices together.' : 'Complete guitar tablature with melody, inner voices and bass preserved. Standard notation and tablature share each line of the player. Frets align directly beneath their notes; playback follows both together.';
     } else if (m === 'original') {
       message = 'Source scoring preserved. Recorded instruments load when you press Play; unsupported sounds use synthesis. Use the part controls to isolate voices.';
@@ -228,7 +234,7 @@
       // Guitar notation reads one octave above sounding pitch.
       result.staves.forEach(st => (st.voices || [st]).forEach(v => { v.notes = ComposerArrangement.transpose(v.notes,12,7,0); }));
       result.playbackTranspose = -12;
-      result.tablature = { ...result.tablature, pitchShift: -12, tuning: [64,59,55,50,45,work.value === 'tarrega-capricho-arabe' ? 38 : 40], label: work.value === 'tarrega-capricho-arabe' ? 'Drop D · D–A–D–G–B–e' : 'Standard · E–A–D–G–B–e' };
+      result.tablature = { ...result.tablature, pitchShift: -12, tuning: [64,59,55,50,45,src.guitarTuning === 'drop-d' ? 38 : 40], label: src.guitarTuning === 'drop-d' ? 'Drop D · D–A–D–G–B–e' : 'Standard · E–A–D–G–B–e' };
     }
     if (!fullGuitar && ['guitar','guitar-solo','bass'].includes(m)) {
       const bass = m === 'bass';
@@ -280,6 +286,7 @@
       if (token !== selection) return;
       sourceScore = score;
       if (restore) mode.value = restore.mode;
+      else if (composer === 'francisco-tarrega') mode.value = score.instrument === 'pluck' ? 'guitar' : 'original';
       fillStaves(); restoreViolin();
       if (restore) {
         staff.value = restore.staff; fillVoices();

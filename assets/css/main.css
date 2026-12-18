@@ -2,6 +2,7 @@
 @import url("./classroom-fonts.css");
 @import url("./components/lesson-shell.css");
 @import url("./components/glass.css");
+@import url("./components/signature-themes.css");
 
 :root {
   --bg: #e9f2fb;
@@ -1434,20 +1435,21 @@ button.card-shell {
 .card-body {
   padding: var(--card-padding);
   display: grid;
-  gap: 0.45rem;
+  gap: var(--gap-1);
   align-content: start;
 }
 
 .card-title {
   margin: 0;
-  font-size: 0.98rem;
-  line-height: 1.28;
+  font-size: var(--fs-300);
+  line-height: 1.25;
   letter-spacing: -0.01em;
 }
 
 .card-sub {
   margin: 0;
-  font-size: 0.82rem;
+  font-size: var(--fs-200);
+  line-height: var(--lh-normal);
   color: var(--muted);
 }
 
@@ -1676,20 +1678,6 @@ button.card-shell {
   width: 100%;
   height: 100%;
   object-fit: cover;
-}
-
-.card-body {
-  gap: 0.38rem;
-}
-
-.card-title {
-  line-height: 1.25;
-}
-
-.card-sub {
-  margin: 0;
-  font-size: 0.82rem;
-  color: var(--muted);
 }
 
 .badge-row {
@@ -4239,5 +4227,100 @@ body.theme-liquid-woodland .feedback-widget {
   .nav-wrap .site-nav.is-open ul > li > a {
     display: inline-block;
     padding: 0.5rem 0.9rem;
+  }
+}
+
+/* Shared reading and interaction styles. Custom skins own their materials.
+   Keep the Chicago wordmark and compact tool interfaces in their own fonts. */
+@media screen {
+  html:where(:not([data-skin]), [data-skin=glass]) body {
+    --ui-gutter: clamp(var(--space-4), 3vw, var(--space-6));
+    --ui-section: clamp(var(--space-5), 4vw, var(--space-8));
+    --ui-keyline: color-mix(in srgb, var(--text) 16%, transparent);
+    --ui-rim: inset 0 1px 0 color-mix(in srgb, white 22%, transparent);
+    --ui-raised:
+      var(--ui-rim),
+      0 2px 4px rgb(0 0 0 / 6%),
+      0 12px 30px -12px color-mix(in srgb, var(--accent) 22%, transparent);
+    --ui-control: var(--ui-rim), 0 1px 2px rgb(0 0 0 / 10%);
+  }
+  html:is(:not([data-skin]), [data-skin=glass]) body :is(.lesson-header, .section-head, .lesson-toc, .table-of-contents, .card-title, .card-sub, .module-banner-title, .home-widget-title, .nav-settings-current, #catalog-browser-title, #showcase-title, #library-title, #collectionHeading, #launch-grid-title, #today-panel-title) {
+    --font-sans: var(--font-display);
+  }
+  html:is(:not([data-skin]), [data-skin=glass]) body :is(.lesson-header h1, .section-head h2, .module-banner-title, .home-widget-title, .card-title, #showcase-title, #library-title) {
+    text-wrap: balance;
+    letter-spacing: -0.018em;
+    font-weight: var(--fw-bold);
+    overflow-wrap: anywhere;
+  }
+  html:is(:not([data-skin]), [data-skin=glass]) body .lesson-header {
+    padding: var(--ui-section) var(--ui-gutter);
+    margin-block-end: var(--ui-section);
+  }
+  html:is(:not([data-skin]), [data-skin=glass]) body .lesson-header h1 {
+    font-size: clamp(1.875rem, 1.25rem + 3vw, var(--fs-800));
+  }
+  html:is(:not([data-skin]), [data-skin=glass]) body :is(.lesson-header, .section-head) > p {
+    line-height: var(--lh-loose);
+    max-inline-size: 66ch;
+    text-wrap: pretty;
+  }
+  html:is(:not([data-skin]), [data-skin=glass]) body :is(.lesson-toc, .table-of-contents) {
+    border-radius: var(--radius-md);
+    border-color: var(--ui-keyline);
+    padding: clamp(var(--space-4), 2vw, var(--space-5));
+    line-height: var(--lh-normal);
+  }
+  html:is(:not([data-skin]), [data-skin=glass]) body :is(.lesson-toc, .table-of-contents, .feedback-widget, .class-picker-panel) {
+    box-shadow: var(--ui-raised);
+  }
+  html:is(:not([data-skin]), [data-skin=glass]) body :is(.feedback-widget, .comment-chip, .feedback-history, .cancel-btn) {
+    border-color: var(--ui-keyline);
+  }
+  html:is(:not([data-skin]), [data-skin=glass]) body .feedback-widget {
+    background: var(--surface-1);
+    color: var(--text);
+  }
+  html:is(:not([data-skin]), [data-skin=glass]) body .comment-chip.selected {
+    background: var(--theme-accent-soft);
+    border-color: var(--accent);
+    box-shadow: inset 3px 0 var(--accent);
+  }
+  html:is(:not([data-skin]), [data-skin=glass]) body .feedback-widget .submit-btn {
+    background: var(--accent);
+    color: var(--accent-contrast);
+  }
+  html:is(:not([data-skin]), [data-skin=glass]) body :is(.panel-btn, .comment-chip, .sc-btn, .class-picker-actions button) {
+    border-radius: var(--radius-sm);
+    min-block-size: 2.5rem;
+    line-height: var(--lh-tight);
+  }
+  html:is(:not([data-skin]), [data-skin=glass]) body :is(.panel-btn, .sc-btn, .class-picker-actions button) {
+    box-shadow: var(--ui-control);
+  }
+  html:is(:not([data-skin]), [data-skin=glass]) body :is(.panel-actions, .card-actions) {
+    flex-wrap: wrap;
+    gap: var(--gap-1);
+  }
+  html:is(:not([data-skin]), [data-skin=glass]) body :is(.panel-btn, .comment-chip, .sc-btn, .nav-settings-tab, .class-picker-actions button):disabled {
+    cursor: not-allowed;
+    filter: none;
+    box-shadow: none;
+  }
+  html:is(:not([data-skin]), [data-skin=glass]) body :is(.panel-btn, .comment-chip, .sc-btn, .nav-settings-tab, .class-picker-actions button):enabled:active {
+    box-shadow: inset 0 2px 4px rgb(0 0 0 / 18%);
+  }
+  @media (pointer: coarse) {
+    html:is(:not([data-skin]), [data-skin=glass]) body :is(.panel-btn, .comment-chip, .sc-btn, .nav-settings-tab, .class-picker-actions button) {
+      min-block-size: 44px;
+    }
+  }
+  :is(.site-header, .lesson-toc, .table-of-contents, .feedback-widget, .card-actions) :is(a, button, input, select, summary):focus-visible,
+  :is(.module-banner, .home-launch-card, .sc-btn):focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 3px;
+  }
+  :where(.home-widget, .nav-settings-panel, .card-body, .lesson-header) :is(time, output, [role=timer], input[type=number]) {
+    font-variant-numeric: tabular-nums;
   }
 }

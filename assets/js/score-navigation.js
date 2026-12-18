@@ -46,6 +46,11 @@
       '<span class="sn-status" role="status" aria-live="polite"></span>';
     if (!options.mount) surface.parentNode.insertBefore(nav, surface);
     var q = function (s) { return nav.querySelector(s); };
+    if (zoom && options.fitKey) {
+      var fitControl = q('[data-sn-zoom="fit"]');
+      fitControl.title = 'Fit the whole score on screen ( ' + options.fitKey.toUpperCase() + ' )';
+      fitControl.setAttribute('aria-keyshortcuts', options.fitKey);
+    }
     if (zoom && options.fitLabel) { var fitButton = q('[data-sn-zoom="fit"]'); fitButton.textContent = options.fitLabel; fitButton.title = options.fitTitle || options.fitLabel; }
     var mapEl = q('.sn-map'), gotoEl = q('.sn-goto input'), statusEl = q('.sn-status');
     var followEl = q('.sn-follow'), resumeEl = q('.sn-resume'), zoomOut = q('.sn-zoom output');
@@ -380,6 +385,7 @@
       get selected() { return sel(); },
       get current() { return current; },
       get following() { return following && !paused; },
+      fitKey: options.fitKey || 'f',
       keys: function (ev) {
         var k = ev.key;
         if (k === '[') stepLine(-1); else if (k === ']') stepLine(1);
@@ -387,7 +393,7 @@
         else if (k === '-' || k === '_') stepZoom(-1);
         else if (k === '=' || k === '+') stepZoom(1);
         else if (k === '0') setZoom(1);
-        else if (k === 'f' || k === 'F') fit();
+        else if (k.toLowerCase() === (options.fitKey || 'f')) fit();
         else return false;
         return true;
       },
@@ -401,11 +407,12 @@
   // Keys go to the score used last (clicked, focused or playing), and never while typing in a field.
   document.addEventListener('keydown', function (ev) {
     var a = active;
+    if (ev.defaultPrevented || ev.isComposing || document.querySelector('dialog[open]')) return;
     if (!a || a.el.hidden || ev.ctrlKey || ev.metaKey || ev.altKey || inField(ev.target)) return;
     if (SCROLL_KEYS.indexOf(ev.key) >= 0) { a.pauseFollow(); return; }
     // F is also Full screen (creation-app.js). Leave it to buttons with their own shortcut, the
     // creation workspace itself, and anything outside this score.
-    if (ev.key === 'f' || ev.key === 'F') {
+    if (ev.key.toLowerCase() === a.fitKey) {
       var t = ev.target;
       if (t && t.closest && (t.closest('button, [aria-keyshortcuts]') || (t.matches && t.matches('[data-creation-app]')))) return;
       if (t && t !== document.body && t !== document.documentElement && a.scope && !a.scope.contains(t)) return;

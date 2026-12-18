@@ -8,7 +8,7 @@ document.addEventListener('DOMContentLoaded', () => {
     intermediate: { scale: 'C major · one octave', notes: ['C4','D4','E4','F4','G4','A4','B4','C5'], rh: '1 2 3 1 2 3 4 5', lh: '5 4 3 2 1 3 2 1', goal: 'Practice the thumb crossing slowly, hands separately, then together. Reverse the fingering on the descent.', tempo: 66,
       works: [['bach','Prelude in C major, BWV 846 · 1722','Follow broken-chord shapes; keep the pulse steady.'],['satie','Gymnopédie No. 1 · 1888','Plan bass-to-chord jumps; bring out the melody.']],
       songs: [['amazing-grace','Amazing Grace','1 · Shape a melody in triple meter; add bass roots.'],['greensleeves','Greensleeves','2 · Balance the minor melody over broken chords.'],['autumn-leaves','Autumn Leaves','3 · Play melody with left-hand thirds and sevenths, one change at a time.']] },
-    advanced: { scale: 'G major · one octave', notes: ['G4','A4','B4','C5','D5','E5','F#5','G5'], rh: '1 2 3 1 2 3 4 5', lh: '5 4 3 2 1 3 2 1', goal: 'Hear F-sharp leading to G. Transfer to two octaves: use RH 4 and LH 1 at the intermediate tonic, then continue the crossing pattern.', tempo: 76,
+    advanced: { scale: 'G major · one octave', notes: ['G4','A4','B4','C5','D5','E5','F#5','G5'], rh: '1 2 3 1 2 3 4 5', lh: '5 4 3 2 1 3 2 1', goal: 'Hear F-sharp leading to G. Transfer to two octaves: use RH 1 and LH 1 at the intermediate tonic, then continue the crossing pattern.', tempo: 76,
       works: [['bach','Invention No. 1 · 1723','Learn each voice alone, then keep both lines audible.'],['chopin','Prelude No. 4, Op. 28 · 1839','Shape a singing line over quiet repeated chords.'],['joplin','The Entertainer · 1902','Separate syncopated melody from the steady bass.']],
       songs: [['the-entertainer','The Entertainer','1 · Use the chart to build a steady bass-and-chord accompaniment.'],['all-the-things-you-are','All the Things You Are','2 · Connect guide tones through changing tonal centers.'],['body-and-soul','Body and Soul','3 · Voice melody above close-position harmony; avoid doubling every chart symbol.']] },
     expert: { scale: 'A harmonic minor · one octave', notes: ['A4','B4','C5','D5','E5','F5','G#5','A5'], rh: '1 2 3 1 2 3 4 5', lh: '5 4 3 2 1 3 2 1', goal: 'Hear the augmented second F–G-sharp. Transfer to multiple octaves and varied articulations with deliberate fingering; keep equal tone before increasing tempo.', tempo: 84,
@@ -56,17 +56,35 @@ document.addEventListener('DOMContentLoaded', () => {
         window.PianoTheory.renderStaff(staff, sequence.map((note, j) => ({ spelling: note, absIndex: window.MusicNotation.parsePitch(note).midi - 60, finger: showFingers ? route[j] : null })), {showLabels: true, clef: i ? 'bass' : 'treble'});
       });
       let position = 0;
+      const retries = new Set();
+      const reset = () => { position = 0; retries.clear(); };
       const feedback = content.querySelector('[data-feedback]');
       [...new Set(notes)].forEach(note => {
         const button = document.createElement('button');
         button.type = 'button'; button.className = 'pc-btn'; button.textContent = note;
         button.addEventListener('click', () => {
           window.PianoAudio.tone(hz(note), {duration:.35});
-          if (position === model.length) position = 0;
+          if (position === model.length) reset();
           if (note === model[position]) {
             position++;
-            feedback.textContent = position === model.length ? 'Complete! Now try it on a keyboard with relaxed, even movement.' : `Correct. Next: note ${position + 1} of ${model.length}.`;
-          } else feedback.textContent = `Try again. Note ${position + 1} is ${model[position]}.`;
+            if (position === model.length) {
+              const review = [...new Set([...retries].map(i => model[i]))];
+              feedback.textContent = review.length
+                ? `Complete. First try ${model.length - retries.size}/${model.length}. Practice ${review.join(', ')} slowly, then repeat the scale.`
+                : 'Every note correct on the first try. Play it on your piano with an even pulse.';
+            } else {
+              feedback.textContent = position === notes.length
+                ? 'At the top! Step down without repeating the highest note.'
+                : `Correct. Next note ${position + 1} of ${model.length}.`;
+            }
+          } else {
+            const direction = position < notes.length ? 'up' : 'down';
+            const hint = position ? `Move one scale step ${direction} from ${model[position - 1]}.` : 'Start on the lowest note.';
+            feedback.textContent = retries.has(position)
+              ? `Try ${model[position]}. ${hint}`
+              : `${hint} Try note ${position + 1} again.`;
+            retries.add(position);
+          }
         });
         feedback.before(button);
       });
@@ -75,7 +93,7 @@ document.addEventListener('DOMContentLoaded', () => {
         input.value = Math.max(40, Math.min(120, Number(input.value) || d.tempo));
         play(model, Number(input.value));
       };
-      content.querySelector('[data-restart]').onclick = () => { position = 0; feedback.textContent = `Tap the notes in order: note 1 of ${model.length}.`; };
+      content.querySelector('[data-restart]').onclick = () => { reset(); feedback.textContent = `Tap the notes in order: note 1 of ${model.length}.`; };
     }
     section.querySelectorAll('[data-coach-level]').forEach(button => button.addEventListener('click', () => render(button.dataset.coachLevel)));
     render('beginner');

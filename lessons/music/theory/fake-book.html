@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="../../../assets/css/lesson-layout.css" />
   <link rel="stylesheet" href="../../../assets/css/music-notation.css" />
   <link rel="stylesheet" href="../../../assets/css/creation-app.css" />
-  <link rel="stylesheet" href="../../../assets/css/lessons/fake-book.css?v=20261217handouts" />
+  <link rel="stylesheet" href="../../../assets/css/lessons/fake-book.css?v=20261218learning" />
   <script src="../../../assets/js/music-notation.js"></script>
 </head>
 <body class="fb-focused theme-liquid-woodland theme-steam">
@@ -49,6 +49,13 @@
             <h1 class="fb-sr" id="bookHead">Fake Book</h1>
 
             <div class="fb" id="fakebook" data-src="../../../data/fake-book.json?v=20261204lightlyrow">
+              <dialog class="fb-recovery" aria-labelledby="fbRecoveryTitle" aria-describedby="fbRecoveryHelp">
+                <h2 id="fbRecoveryTitle">Song unavailable</h2>
+                <p id="fbRecoveryHelp"></p>
+                <button type="button" class="fb-btn" data-recover="import">Import a file</button>
+                <button type="button" class="fb-btn" data-recover="browse">Find another tune</button>
+                <button type="button" class="fb-btn" data-recover="continue"></button>
+              </dialog>
               <div class="fb-share-notice" data-fb-share-notice role="status" hidden></div>
               <details class="fb-library-wrap fb-disclosure">
                 <summary><span class="fb-library-label">Tune</span> <strong data-fb-library-current>Choose a tune</strong> <span class="fb-library-change">Change ▾</span></summary>
@@ -133,12 +140,12 @@
               </div>
               <nav data-piano-path-guide aria-label="Beginner piano practice" hidden></nav>
               <div class="fb-transport" id="fbTransport" role="group" aria-label="Play-along controls">
-                <button type="button" class="fb-play" data-fb-play aria-pressed="false">
+                <button type="button" class="fb-play" data-fb-play aria-label="Play or stop music" aria-pressed="false">
                   <svg class="fb-ico-play" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3.5v13l11-6.5z" fill="currentColor"/></svg>
                   <svg class="fb-ico-stop" viewBox="0 0 20 20" aria-hidden="true"><rect x="4.5" y="4.5" width="11" height="11" rx="1.5" fill="currentColor"/></svg>
                   <span>Play</span>
                 </button>
-                <button type="button" class="fb-btn fb-pause" data-fb-pause hidden aria-pressed="false">Pause</button>
+                <button type="button" class="fb-btn fb-pause" data-fb-pause aria-label="Pause or resume music" hidden aria-pressed="false">Pause</button>
                 <div class="fb-tempo">
                   <label for="fbTempo">Tempo</label>
                   <button type="button" class="fb-mini" data-fb-tempo-step="-4" aria-label="Slower">−</button>
@@ -149,7 +156,7 @@
                 </div>
                 <button type="button" class="fb-btn fb-mobile-more" data-fb-mobile-more aria-expanded="false" aria-controls="fbTransport">More</button>
                 <div class="fb-dots" data-fb-dots aria-hidden="true"></div>
-                <button type="button" class="fb-btn fb-stand-toggle" data-fb-stand aria-pressed="false">Stand</button>
+                <button type="button" class="fb-btn fb-stand-toggle" data-fb-stand aria-label="Stand mode" aria-pressed="false">Stand</button>
                 <button type="button" class="fb-btn" data-fb-tools aria-expanded="false" aria-controls="fbTools">Settings</button>
                 <div class="fb-metronome">
                   <button type="button" class="fb-btn fb-click-toggle" data-fb-click-toggle aria-pressed="true" aria-label="Metronome click" title="Turn the metronome click and count-in on or off">
@@ -170,6 +177,10 @@
                 </div>
                 <details class="fb-practice-controls">
                   <summary><span data-fb-ready>Ready at measure 1</span> · <span data-fb-loop-status>Whole tune</span></summary>
+                  <div class="fb-loop-sliders">
+                    <label>Start <span>1</span><input type="range" min="1" data-loop-edge="from" aria-label="Loop start measure"></label>
+                    <label>End <span>1</span><input type="range" min="1" data-loop-edge="to" aria-label="Loop end measure"></label>
+                  </div>
                   <div class="fb-loop-actions" role="group" aria-label="Practice selected measures">
                     <button type="button" class="fb-btn" data-fb-loop-action="start">Set start</button>
                     <button type="button" class="fb-btn" data-fb-loop-action="end">Set end</button>
@@ -292,9 +303,16 @@
                     <select data-fb-tab-style aria-label="Guitar tab style">
                       <option value="melody">Melody</option>
                       <option value="bass">Melody + bass</option>
+                      <option value="doubles">Double stops</option>
+                      <option value="triads">Triads</option>
                       <option value="chord">Chord melody</option>
+                      <option value="fingerstyle">Fingerstyle</option>
+                      <option value="classical">Classical</option>
+                      <option value="jazz">Jazz</option>
+                      <option value="travis">Travis picking</option>
                     </select>
                   </label>
+                  <button type="button" class="fb-btn fb-btn-small" data-fb-hear-tab aria-pressed="false" hidden>Hear 2 bars</button>
                   <div class="fb-field fb-tab-pos" role="group" aria-labelledby="fbTabPosLbl"><span id="fbTabPosLbl">Play near</span>
                     <button type="button" class="fb-tab-step" data-fb-tab-step="-1" aria-label="Move the tab down the neck" title="Down the neck">◀</button>
                     <select data-fb-tab-pos aria-labelledby="fbTabPosLbl">
@@ -308,9 +326,36 @@
                     <button type="button" class="fb-tab-step" data-fb-tab-oct="1" aria-label="Whole tab an octave higher" title="Higher">▲</button>
                   </div>
                   <button type="button" class="fb-tab-pick-btn" data-fb-tab-pick aria-pressed="false" aria-controls="fbTabPickBar" hidden><span aria-hidden="true">✋</span> Choose fingerings</button>
+                  <div class="fb-reach" data-fb-reach hidden>
+                    <label><input type="checkbox" data-fb-limit="tabLock"> Lock position</label>
+                    <label><input type="checkbox" data-fb-limit="tabAvoid"> Avoid open strings</label>
+                    <label>Hand span <select data-fb-limit="tabSpan">
+                      <option value="0">Auto</option><option value="3">3 frets</option><option value="4">4 frets</option><option value="5">5 frets</option>
+                    </select></label>
+                    <label><input type="checkbox" data-fb-limit="tabBoard"> Live fretboard</label>
+                    <span role="status" data-fb-reach-status></span>
+                  </div>
+                  <details class="fb-tab-display" data-fb-display hidden>
+                    <summary>Tab display &amp; print</summary>
+                    <div class="fb-reach">
+                      <label><input type="checkbox" data-tab-display="tabColors"> Color voices</label>
+                      <label><input type="checkbox" data-tab-display="tabNames"> Tab note names</label>
+                      <label>Fret size <select data-tab-display="tabSize">
+                        <option value="1">100%</option><option value="1.2">120%</option><option value="1.4">140%</option>
+                      </select></label>
+                      <label>Spacing <select data-tab-display="tabSpace">
+                        <option value="1">Standard</option><option value="1.25">Roomy</option><option value="1.5">Wide</option>
+                      </select></label>
+                      <label>Print tab <select data-tab-display="tabPaper">
+                        <option value="student">Student · black ink</option><option value="plain">Frets only</option><option value="color">Match display</option>
+                      </select></label>
+                    </div>
+                  </details>
+                  <span class="fb-voice-key" data-fb-voice-key hidden><b class="voice-melody">Melody</b> · <b class="voice-harmony">Harmony</b> · <b class="voice-bass">Bass</b></span>
                   <span class="fb-tab-toolbar-hint" data-fb-tab-toolbar-hint>Same notes, different frets when possible.</span>
                 </div>
                 <div class="fb-tab-pick-bar" id="fbTabPickBar" data-fb-tab-pick-bar hidden>
+                  <button type="button" class="fb-tab-pick-act" data-fb-tricky hidden>Next tricky change</button>
                   <p class="fb-tab-pick-summary" data-fb-tab-pick-summary></p>
                   <p class="fb-tab-pick-status" data-fb-tab-pick-status role="status" aria-live="polite"></p>
                   <span class="fb-tab-pick-actions">
@@ -319,6 +364,41 @@
                   </span>
                 </div>
                 <p class="fb-tab-note" data-fb-tab-note role="status" hidden></p>
+                <details class="fb-reading" data-reading>
+                  <summary>Reading options and text score</summary>
+                  <div class="fb-reading-tools">
+                    <label>Screen size <select data-reading-size></select></label>
+                    <label><input type="checkbox" data-reading-contrast> High contrast</label>
+                    <button type="button" class="fb-btn" data-reading-print>Large print…</button>
+                  </div>
+                  <section class="fb-study" aria-label="Instrument practice">
+                    <strong data-study-title>Practice aids</strong>
+                    <div class="fb-reading-tools" data-study-lead>
+                      <button class="fb-btn" type="button" data-level="beginner">Beginner</button>
+                      <button class="fb-btn" type="button" data-level="intermediate">Intermediate</button>
+                      <button class="fb-btn" type="button" data-level="advanced">Advanced</button>
+                      <button class="fb-btn" type="button" data-level="fade">Remove one aid</button>
+                    </div>
+                    <div class="fb-reading-tools">
+                      <label data-for="lead">Chords <select data-study="chordScale"><option value="1">100%</option><option value="1.25">125%</option><option value="1.5">150%</option></select></label>
+                      <label data-for="lead">Lyrics <select data-study="lyricScale"><option value="1">100%</option><option value="1.25">125%</option><option value="1.5">150%</option></select></label>
+                      <label data-for="guitar">TAB <select data-study="tabSize"><option value="1">100%</option><option value="1.2">120%</option><option value="1.4">140%</option></select></label>
+                      <label data-for="piano">Hear <select data-study="pianoStudy"><option value="both">Full mix</option><option value="right">Right · melody</option><option value="left">Left · bass</option></select></label>
+                      <label data-for="bass">Bass staff <select data-study="bassStudy"><option value="score">Original if available</option><option value="roots">Roots and slash bass</option><option value="walk">Walking chord tones</option></select></label>
+                      <label data-for="voice"><input type="checkbox" data-study="solfege"> Movable Do</label>
+                      <label data-for="voice flute alto tenor clarinet trumpet horn trombone"><input type="checkbox" data-study="breathHints"> Mark rests for breath</label>
+                      <label data-for="voice flute alto tenor clarinet trumpet horn trombone">Octave <select data-study="octave"><option value="-1">Lower</option><option value="0">Middle</option><option value="1">Higher</option></select></label>
+                      <label data-for="drums">Groove <select data-study="drumStudy"><option value="all">Full kit</option><option value="basic">Simple pulse</option><option value="hands">Hands only</option><option value="feet">Feet only</option></select></label>
+                      <label data-for="drums"><input type="checkbox" data-study="sticking"> Suggested sticking</label>
+                    </div>
+                    <p data-study-hint></p>
+                    <p role="status" data-study-status></p>
+                  </section>
+                  <details data-text-score>
+                    <summary>Read melody and chords by measure</summary>
+                    <div data-reading-bars role="region" aria-label="Written score by measure" tabindex="0"></div>
+                  </details>
+                </details>
                 <p class="fb-sheet-hint">Tap a bar to start there<span class="fb-hint-fine"> · drag across bars to loop them</span><span class="fb-hint-touch"> · loop from “Ready at measure” above</span> · tap a chord to hear it</p>
                 <p class="fb-shape-hint fb-sr" id="fb-shape-hint">Hover, tap, or focus a diagram on the score. Use its arrows to try another shape or fingering.</p>
                 <section class="fb-gp-player" data-fb-gp-player hidden aria-label="Original Guitar Pro score">
@@ -375,6 +455,45 @@
                   <button type="button" data-bar-edit>Edit chords</button>
                   <button type="button" data-bar-dismiss aria-label="Dismiss measure tools">×</button>
                 </div>
+                <section class="fb-vguide" data-vguide hidden aria-label="Violin practice">
+                  <div class="fb-vtools">
+                    <label>Style <select data-v-pref="vStyle">
+                      <option value="melody">Melody</option>
+                      <option value="drone">Open-string drone</option>
+                      <option value="thirds">Thirds</option>
+                      <option value="sixths">Sixths</option>
+                      <option value="accents">Chord accents</option>
+                    </select></label>
+                    <label>Position <select data-v-pref="vPos"><option value="auto">Auto</option><option value="1">I</option><option value="2">II</option><option value="3">III</option><option value="4">IV</option><option value="5">V</option><option value="6">VI</option><option value="7">VII</option></select></label>
+                    <label>Strings <select data-v-pref="vOpen"><option value="auto">Auto</option><option value="open">Prefer open</option><option value="stopped">Prefer stopped</option></select></label>
+                    <label><input type="checkbox" data-v-pref="vFingers"> Fingers</label>
+                    <label><input type="checkbox" data-v-pref="vColors"> String colors</label>
+                    <label><input type="checkbox" data-v-pref="vBoard"> Live guide</label>
+                    <details><summary>Display &amp; print</summary>
+                      <div class="fb-vtools">
+                        <label><input type="checkbox" data-fb-names> Note names</label>
+                        <label><input type="checkbox" data-v-pref="showPos"> Bar diagrams</label>
+                        <label>Labels <select data-v-pref="vSize"><option value="1">Standard</option><option value="1.25">Large</option><option value="1.5">Extra large</option></select></label>
+                        <label>Paper <select data-v-pref="vPaper"><option value="student">Black ink</option><option value="color">Match display</option><option value="plain">No violin hints</option></select></label>
+                      </div>
+                    </details>
+                  </div>
+                  <div class="fb-vlive" data-v-live>
+                    <div data-v-board></div>
+                    <div><strong data-v-now></strong><div data-v-next></div><div data-v-tip></div>
+                      <div class="fb-vtools">
+                        <button type="button" data-v-step="-1" aria-label="Previous violin note">◀</button>
+                        <button type="button" data-v-step="0">Hear note</button>
+                        <button type="button" data-v-step="1" aria-label="Next violin note">▶</button>
+                        <button type="button" data-v-step="hard">Next challenge</button>
+                        <select data-v-choice aria-label="Choose this note’s fingering"></select>
+                      </div>
+                    </div>
+                  </div>
+                  <div data-v-style-tip></div>
+                  <div class="fb-vkey">String + finger · 0 open · ↓ low · ↑ high · ! shift or reach <span data-v-summary></span></div>
+                </section>
+                <div class="fb-neck" data-fb-neck hidden></div>
                 <div class="fb-sheet" data-fb-sheet data-contrast-guard-skip></div>
                 <details class="fb-instrument-help fb-disclosure"><summary>Instrument help · chords and melody fingering</summary>
                 <section class="fb-live-chords" data-fb-live-chords aria-label="Live chord changes and instrument shapes">
@@ -424,6 +543,7 @@
                     <span class="fb-finger-notes" data-fb-finger-notes></span>
                     <button type="button" class="fb-drawer-close" data-fb-finger-close aria-label="Close fingering chooser">✕</button>
                   </div>
+                  <p class="fb-hand-advice" data-fb-hand-advice></p>
                   <div class="fb-finger-opts" role="group" aria-label="Fingerings for this beat, lowest on the neck first" data-fb-finger-opts></div>
                   <fieldset class="fb-finger-scope">
                     <legend>When you pick, the notes around it follow:</legend>
@@ -1091,27 +1211,27 @@
   <script src="../../../assets/js/lessons/piano-chords.js"></script>
   <script src="../../../assets/js/lessons/guitar-chords.js"></script>
   <script src="../../../assets/js/lessons/triad-assistant.js?v=20261014sus"></script>
-  <script src="../../../assets/js/lessons/fake-book-melody.js?v=20261013w"></script>
-  <script src="../../../assets/js/lessons/fake-book-position.js?v=20261013w"></script>
+  <script src="../../../assets/js/lessons/fake-book-melody.js?v=20261217violin"></script>
+  <script src="../../../assets/js/lessons/fake-book-position.js?v=20261217violin"></script>
   <script src="../../../assets/js/lessons/fake-book-violin.js?v=20261014a"></script>
   <script src="../../../assets/js/lessons/saxophone-fingerings.js?v=20261015palm"></script>
   <script src="../../../assets/js/lessons/fake-book-sax.js?v=20261015shared"></script>
   <script src="../../../assets/js/lessons/fake-book-harmony.js"></script>
-  <script src="../../../assets/js/lessons/fake-book-tab.js?v=20261025fn"></script>
+  <script src="../../../assets/js/lessons/fake-book-tab.js?v=20261217violin"></script>
   <script src="../../../assets/js/lessons/fake-book-fingering.js?v=20261025fn"></script>
   <script src="../../../assets/js/lessons/fake-book-arrangement.js?v=20261014original"></script>
   <script src="../../../assets/js/lessons/fake-book-musicxml.js?v=20261211titles"></script>
   <script src="../../../assets/js/lessons/fake-book-gtp.js?v=20261013a"></script>
   <script src="../../../assets/js/lessons/fake-book-gp-player.js"></script>
   <script src="../../../assets/js/lessons/fake-book-guitar-pro.js?v=20261210strum"></script>
-  <script src="../../../assets/js/score-navigation.js?v=20261117arrange"></script>
+  <script src="../../../assets/js/score-navigation.js?v=20261218recovery"></script>
   <script src="../../../assets/js/lessons/fake-book-guitar-voice.js?v=20261210melody"></script>
   <script src="../../../assets/js/lessons/fake-book-shape-options.js?v=20261020a"></script>
   <script src="../../../assets/js/lessons/fake-book-pitch.js?v=20261102a"></script>
   <script src="../../../assets/js/lessons/fake-book-export.js?v=20261102a"></script>
   <script src="../../../assets/js/lessons/fake-book-lyrics.js"></script>
   <script src="../../../assets/js/lessons/beginner-piano-path.js"></script>
-  <script src="../../../assets/js/lessons/fake-book.js?v=20261217handouts"></script>
+  <script src="../../../assets/js/lessons/fake-book.js?v=20261218learning"></script>
   <script src="../../../assets/js/lessons/fake-book-pdf-model.js"></script>
   <script src="../../../assets/js/lessons/fake-book-pdf-template.js"></script>
   <script src="../../../assets/vendor/jszip.min.js"></script>

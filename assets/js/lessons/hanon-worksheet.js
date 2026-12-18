@@ -9,8 +9,31 @@ document.addEventListener('DOMContentLoaded', () => {
   const $ = sel => section.querySelector(sel);
   const sheet = $('.hs-sheet'), grid = $('.hs-grid'), keySel = $('[data-hs-key]'), chips = $('[data-hs-chips]');
   const fingerBox = $('[data-hs-fingers]'), tempoIn = $('[data-hs-tempo]'), studentIn = $('[data-hs-student]');
+  const copy = $('[data-hs-link]');
+  const add = document.createElement('button');
+  add.type = 'button';
+  add.className = 'pc-btn';
+  add.textContent = '+ Add to worksheet';
+  add.addEventListener('click', () => {
+    window.InstrumentWorksheet.addMany(state.ex.map(n => ({
+      t: 'hanon', n, key: state.key, fingers: fingerBox.checked, tempo: tempo()
+    })));
+  });
+  const print = $('[data-hs-print]');
+  print.textContent = 'Print Hanon only';
+  // The shared builder initializes later in the same DOMContentLoaded event.
+  queueMicrotask(() => { if (window.InstrumentWorksheet) print.before(add); });
   const ALL = H.DATA.map(e => e.n);
   const params = new URLSearchParams(location.search);
+  const tempo = () => Math.max(30, Math.min(160, Math.round(Number(tempoIn.value) || 60)));
+  tempoIn.value = params.get('hanon-tempo') || '60';
+  fingerBox.checked = params.get('hanon-fingers') !== '0';
+  function syncTempo() {
+    tempoIn.value = tempo();
+    $('.hs-tempo').textContent = '♩ = ' + tempo();
+  }
+  syncTempo();
+  tempoIn.addEventListener('change', syncTempo);
   const state = {
     key: H.KEYS.some(k => k.id === params.get('hanon-key')) ? params.get('hanon-key') : 'C',
     ex: params.has('hanon-ex') ? H.unpackList(params.get('hanon-ex'), ALL.length) : ALL.slice()
@@ -27,25 +50,28 @@ document.addEventListener('DOMContentLoaded', () => {
     b.setAttribute('aria-label', `Exercise ${n}`);
     b.addEventListener('click', () => {
       state.ex = state.ex.includes(n) ? state.ex.filter(x => x !== n) : state.ex.concat(n).sort((a, z) => a - z);
-      if (!state.ex.length) state.ex = [n];
       draw();
     });
     chips.append(b);
   });
-  $('[data-hs-all]').addEventListener('click', () => { state.ex = state.ex.length === ALL.length ? [1] : ALL.slice(); draw(); });
+  $('[data-hs-all]').addEventListener('click', () => { state.ex = state.ex.length === ALL.length ? [] : ALL.slice(); draw(); });
 
   /* Playback: both hands, the whole exercise (two octaves up and back), 16th notes. */
   let playing = null;
   const hz = m => 440 * 2 ** ((m - 69) / 12);
-  function stop() {
-    window.PianoAudio?.stop();
+  function resetPlayback() {
     if (playing) { playing.btn.classList.remove('is-playing'); playing.btn.setAttribute('aria-pressed', 'false'); clearTimeout(playing.timer); }
     playing = null;
+  }
+  window.addEventListener('piano-studio-stop', resetPlayback);
+  function stop() {
+    if (playing) window.PianoAudio?.stop();
+    resetPlayback();
   }
   function play(n, btn) {
     const again = playing && playing.n === n; stop();
     if (again || !window.PianoAudio) return;
-    const bpm = Math.max(30, Math.min(160, Number(tempoIn.value) || 60)), step = 60 / bpm / 4;
+    const step = 60 / tempo() / 4;
     const p = H.performance(n, state.key), last = p.rh.length - p.end;
     const tone = (m, i, dur) => window.PianoAudio.tone(hz(m), { delay: i * step, duration: dur, gain: 0.22 });
     p.rh.forEach((m, i) => {
@@ -60,7 +86,7 @@ document.addEventListener('DOMContentLoaded', () => {
     stop();
     const key = H.keyById(state.key);
     const lays = state.ex.map(n => H.layout(n, state.key));
-    const width = Math.max(...lays.map(H.natural));
+    const width = Math.max(0, ...lays.map(H.natural));
     /* Two passes: measure every staff, then engrave all to one width and one height. */
     const first = lays.map(l => H.engrave(l, MN, { width, fingers: fingerBox.checked }));
     /* Exercises side by side share a frame (so their staves line up); rows stay as tight as their music. */
@@ -75,7 +101,10 @@ document.addEventListener('DOMContentLoaded', () => {
       grid.append(fig);
     });
     const range = H.packList(state.ex).replace(/-/g, '–').replace(/,/g, ', ');
-    $('[data-hs-title]').textContent = `Hanon Exercises ${range}`;
+    const empty = !state.ex.length;
+    $('[data-hs-title]').textContent = empty ? 'Choose an exercise above' : `Hanon Exercises ${range}`;
+    print.disabled = copy.disabled = add.disabled = empty;
+    $('.hs-foot').hidden = empty;
     $('[data-hs-keyname]').textContent = key.label + (key.minor ? ' (harmonic)' : '');
     sheet.classList.toggle('hs-single', state.ex.length === 1);
     chips.querySelectorAll('.hs-chip').forEach(b => b.setAttribute('aria-pressed', String(state.ex.includes(+b.dataset.n))));
@@ -98,12 +127,13 @@ document.addEventListener('DOMContentLoaded', () => {
     window.addEventListener('afterprint', done);
     window.print();
   });
-  const copy = $('[data-hs-link]');
   copy.addEventListener('click', async () => {
     const url = new URL(location.href);
     ['hanon', 'ex'].forEach(p => url.searchParams.delete(p));   // older links (levels) are retired
     url.searchParams.set('hanon-key', state.key);
     if (state.ex.length === ALL.length) url.searchParams.delete('hanon-ex'); else url.searchParams.set('hanon-ex', H.packList(state.ex));
+    url.searchParams.set('hanon-tempo', tempo());
+    url.searchParams.set('hanon-fingers', fingerBox.checked ? '1' : '0');
     url.hash = section.id;
     try { await navigator.clipboard.writeText(url.href); copy.textContent = 'Link copied ✓'; } catch { copy.textContent = url.href; }
     setTimeout(() => { copy.textContent = 'Copy assignment link'; }, 2500);

@@ -1061,3 +1061,80 @@ body { font-family: "DM Sans", sans-serif; }
   #rhLab :is(button,select) { font-size:.81rem; padding-inline:6px; }
   #rhLab .rh-buttons button { flex:1; }
 }
+
+/* Printable practice sets */
+#wsLab {
+  width:min(1100px,96vw); max-width:96vw; max-height:94dvh;
+  border:0; border-radius:16px; padding:0; background:#f6faf9; color:#153931;
+  font: 16px/1.4 system-ui,sans-serif; color-scheme:light;
+}
+#wsLab::backdrop { background:#081b26aa; }
+#wsLab > header,.ws-heading,.ws-actions { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; }
+#wsLab > header { padding:10px 18px; background:#143f36; color:white; font-size:1.18rem; }
+#wsOpen,#wsLab :is(button,select) {
+  min-height:44px; padding:6px 12px; border:1px solid #90aaa4; border-radius:9px;
+  background:white; color:#143f36; font:600 14px system-ui; cursor:pointer;
+}
+#wsOpen,#wsLab #wsPrint,#wsLab button:enabled:hover { color:white; background:#126353; }
+#wsLab button:disabled { opacity:.5; cursor:default; }
+#wsLab :focus-visible { outline:3px solid #dc8217; outline-offset:2px; }
+.ws-body { display:grid; grid-template-columns:340px minmax(0,1fr); height:min(80dvh,850px); }
+.ws-tools,#wsPreview { overflow:auto; padding:16px; }
+#wsLab .ws-tools p { font:14px/1.5 system-ui; color:#31544d; margin:0 0 12px; }
+#wsLab fieldset { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; margin:0 0 12px; border:1px solid #aec9c2; border-radius:12px; padding:10px; min-width:0; }
+#wsLab legend { font-weight:700; padding:0 5px; }
+#wsLab select { min-width:0; width:100%; }
+#wsLab fieldset select:first-of-type { grid-column:1/-1; }
+#wsLab .ws-actions { border-bottom:1px solid #aec9c2; margin-bottom:14px; padding-bottom:14px; }
+#wsPrint { width:100%; margin-top:10px; }
+#wsPreview { background:#dbe5e4; }
+.ws-page {
+  --stb-line:#111; --stb-note-ink:#111; --stb-staff-lw:1.6px; --stb-paper:white;
+  background:white; color:#111; font:15px/1.3 Arial,sans-serif;
+  padding:5%; margin:0 auto 16px; max-width:760px;
+}
+.ws-heading { margin-bottom:12px; font-size:1.15em; }
+.ws-item { margin-top:12px; padding:10px 0; border-top:1px solid #aaa; }
+.ws-item .stb-staff { height:120px; width:100%; min-width:0; color:#111; }
+.ws-item strong { display:block; min-height:1.3em; }
+@media(max-width:760px) {
+  #wsOpen { grid-column:1/-1; }
+  .ws-body { display:block; height:auto; }
+  #wsLab > header { position:sticky; top:0; z-index:1; }
+  #wsPreview { padding:6px; }
+}
+#wsPaper { display:none; }
+@media print {
+  html:has(#wsPaper),body:has(#wsPaper) {
+    display:block !important; height:auto !important; overflow:visible !important;
+    margin:0 !important; padding:0 !important; background:white !important;
+  }
+  body:has(#wsPaper) > :not(#wsPaper),#wsLab::backdrop { display:none !important; }
+  body > #wsPaper { display:block !important; }
+  #wsPaper .ws-page { margin:0; padding:0; max-width:none; font-size:11pt; break-inside:avoid; }
+  #wsPaper .ws-page + .ws-page { break-before:page; }
+  #wsPaper .ws-item { margin:0; padding:6pt 0; break-inside:avoid; }
+  #wsPaper .ws-heading { margin-bottom:6pt; }
+  #wsPaper .ws-item .stb-staff { height:1.23in !important; max-width:100%; }
+}
+
+#stbGoal { grid-column:1/-1; font-size:.85rem; line-height:1.4; color:var(--stb-muted); margin:0 0 .35rem; }
+.stb-mastery.is-new { background:#e8eef6; color:#31465c; }
+#stbStage .stb-note.is-bad { color:#bb3225 !important; }
+#stbStage .stb-note.is-good, #stbAnswerStaff .stb-note.is-good { color:#13764b !important; }
+#stb[data-level="5"] #stbStage .stb-note.is-bad { color:#ff9586 !important; }
+#stb[data-level="5"] :is(#stbStage,#stbAnswerStaff) .stb-note.is-good { color:#71e2af !important; }
+#stbAnswerStaff { margin:0; overflow-x:auto; }
+#stbAnswerStaff .stb-answer-reading { overflow-wrap:anywhere; }
+#stbAnswerStaff .stb-answer-reading strong { color:inherit; }
+#trainer .stb-card:has(#stbAnswerStaff:not(:empty)) { grid-template-columns:repeat(2,minmax(0,1fr)); }
+#trainer .stb-card:has(#stbAnswerStaff:not(:empty)) .stb-response { align-self:start; }
+.stb-compare-label { display:block; font-size:.95rem; margin-bottom:.4rem; }
+
+#stbHelp { grid-column:1/-1; margin:.5rem 0; padding:.5rem .75rem; border:1px solid var(--stb-answer-border); border-radius:.65rem; }
+#stbHelp summary { cursor:pointer; font-weight:700; padding:.6rem 0; }
+#stbExplanation p { color:var(--stb-text); font-size:.95rem; line-height:1.5; margin:0 0 .55rem; }
+#stbActivities { font-size:.9rem; line-height:1.45; margin-bottom:.75rem; }
+#stbActivities ul { padding-inline-start:1.1rem; }
+#wsLab #wsTarget { width:100%; margin-bottom:.4rem; }
+#wsLab legend { overflow-wrap:anywhere; max-width:100%; }

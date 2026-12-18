@@ -20,7 +20,12 @@
     var gl = surface.getContext('webgl', { alpha: false, antialias: false, depth: false });
     if (!gl || !window.LiquidEngine || !window.LiquidEngine.ThermalBlobs) return null;
     var vertex = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
-    var fragment = `precision mediump float;
+    var fragment = `
+    #ifdef GL_FRAGMENT_PRECISION_HIGH
+    precision highp float;
+    #else
+    precision mediump float;
+    #endif
     uniform vec2 size; uniform float time; uniform int look; uniform int count;
     uniform vec4 balls[24]; uniform vec3 colors[24];
     uniform vec3 accent; uniform vec3 secondary; uniform vec3 base;
@@ -28,10 +33,20 @@
       vec2 uv=gl_FragCoord.xy/size; vec2 p=vec2(uv.x,1.-uv.y)*size;
       p.x+=sin(p.y*.04+time*2.)*2.*pow(uv.y,8.);
       float field=0.;vec2 grad=vec2(0.);vec3 tint=vec3(0.);
-      for(int i=0;i<24;i++){if(i<count){vec2 d=p-balls[i].xy;float r=balls[i].w;d.x*=r/balls[i].z;float q=dot(d,d)+r*r*.16;float f=r*r/q;field+=f;grad+=-2.*r*r*d*vec2(r/balls[i].z,1.)/(q*q);tint+=colors[i]*f;}}
+      // Radius-relative field avoids squaring large screen-space distances twice.
+      for(int i=0;i<24;i++){
+        if(i<count){
+          vec2 radii=max(balls[i].zw,vec2(.1));
+          vec2 d=clamp((p-balls[i].xy)/radii,vec2(-80.),vec2(80.));
+          float f=1./(dot(d,d)+.16);
+          field+=f;
+          grad-=2.*f*f*d/radii;
+          tint+=colors[i]*f;
+        }
+      }
       tint/=max(field,.001);
       if(look==0)tint=mix(accent,secondary,uv.y*.35);
-      float heater=exp(-pow((uv.x-.5)*2.,2.))*pow(1.-uv.y,8.);
+      float heater=exp(-4.*(uv.x-.5)*(uv.x-.5))*pow(1.-uv.y,8.);
       vec3 bg=base*.035+accent*.12*heater;
       if(look==1){bg=base*.06+accent*.07*(.5+.5*sin(uv.y*22.))*smoothstep(.3,.8,uv.y);float grid=pow(max(0.,cos(uv.x*60./max(.2,uv.y))),24.)*pow(1.-uv.y,5.);bg+=secondary*.1*grid;tint=mix(accent,secondary,uv.y);}
       if(look==3){bg=base*.05+accent*.025*(.5+.5*sin(uv.x*10.+sin(uv.y*8.+time*.1)));}
@@ -39,10 +54,17 @@
       vec3 normal=normalize(vec3(-grad*(size.y/5.3),.65));
       float gloss=pow(max(0.,dot(normal,normalize(vec3(-.5,.7,1.)))),18.);
       vec3 wax=tint*(.5+.3*edge)+tint*heater*.7+secondary*edge*.18+mix(accent,secondary,.5)*gloss*.55;
+      // Reflected lamp strips and translucent wax edges.
+      float rim=pow(1.-clamp(normal.z,0.,1.),3.);
+      wax+=mix(tint,vec3(1.),.4)*rim*.38;
+      bg+=tint*.14*smoothstep(.52,1.,field);
       if(look==1)wax+=secondary*edge*.5;
       if(look==3)wax=tint*(.65+.25*step(.5,fract(field*2.5)));
       float mask=smoothstep(.96,1.04,field);vec3 col=mix(bg,wax,mask);
       if(look==1){col*=.96+.04*sin(gl_FragCoord.y*3.+time*.3);col+=accent*.004*(1.+sin(uv.y*90.+time*1.5))+secondary*.004*(1.+sin(uv.y*90.+time*1.5+.4));}
+      float side=abs(uv.x-.5)*2.;
+      float strip=1.-smoothstep(.0,.045,abs(side-.9));
+      col+=mix(secondary,vec3(1.),.65)*strip*.115*(1.-uv.y*.65);
       gl_FragColor=vec4(col,1.);
     }`;
     function shader(type, source) { var s = gl.createShader(type); gl.shaderSource(s, source); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; }

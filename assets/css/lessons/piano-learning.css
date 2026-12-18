@@ -313,3 +313,51 @@
 .pno-tech-picture figcaption { margin-top: .35rem; color: var(--diagram-ink); }
 .pno-tech-audio { margin: .35rem 0 0; }
 #pnoTechStatus, #pnoChordTypeStatus { margin: .6rem 0 .8rem; }
+
+@media screen {
+  /* Two contrasting edges remain visible on both the black and white keys. */
+  .piano-lesson #main-content :is(button, select, a, input, summary, [tabindex]):focus-visible {
+    outline: 3px solid #14213d;
+    outline-offset: 2px;
+    box-shadow: 0 0 0 3px white;
+  }
+  .piano-lesson #main-content button:is(.pc-key, .parp-key):focus-visible {
+    outline-offset: -5px;
+    box-shadow: inset 0 0 0 6px white;
+    z-index: auto;
+  }
+  .piano-lesson #main-content button:is(.pc-black, .parp-black):focus-visible { z-index: 4; }
+  .piano-lesson :is(#pcBuilderBoard, #pcAnatomyBoard, #pcReadBoard, #pcScaleBoard, #pcEncBoard, #pcVoiceBoard, #pcHandBoard) {
+    min-width: 0;
+    max-width: 100%;
+    overflow-x: auto;
+  }
+  .piano-lesson :is(#pcBuilderBoard, #pcAnatomyBoard, #pcReadBoard, #pcScaleBoard, #pcEncBoard, #pcVoiceBoard, #pcHandBoard) > .pc-keyboard {
+    min-width: 600px;
+  }
+  .piano-lesson .pc-keyboard .pc-white.is-active :is(.pc-key-tag, .pc-key-name),
+  .piano-lesson .pc-keyboard .pc-black.is-active .pc-key-name,
+  .piano-lesson .pc-keyboard .pc-finger-num {
+    color: #14213d;
+    background: #fff;
+    border-radius: .25rem;
+    padding-inline: .12rem;
+  }
+  .piano-lesson #main-content :is(.pc-btn, .pc-pick-btn, .hs-chip, .hs-bar select, .hs-bar input:not([type=checkbox]), .iw-jump select) {
+    min-height: 44px;
+  }
+  .piano-lesson #main-content :is(.hs-chip, .pc-pick-btn) { min-width: 44px; }
+  .piano-lesson .hs-bar label { min-height: 44px; display: inline-flex; align-items: center; }
+  @media (max-width: 48rem) {
+    .piano-lesson #main-content :is(select, input:not([type=checkbox])) { font-size: 1rem; }
+  }
+  @media (forced-colors: active) {
+    .piano-lesson #main-content :focus-visible { outline-color: Highlight !important; }
+    .piano-lesson #main-content [aria-pressed=true] { border: 3px solid Highlight; }
+  }
+}
+
+.piano-lesson #pcQuizLevel { min-height: 44px; max-width: 100%; font: inherit; }
+.piano-lesson #pcQuizNoteScore { font-size: 1rem; color: inherit; overflow-wrap: anywhere; }
+.piano-lesson #pcQuizLetters button[aria-disabled=true] { cursor: default; border-style: dashed; }
+.piano-lesson :is(#pcQuizReview, #pcQuizAdvance, #pcQuizSave, #pcQuizOpen)[hidden] { display: none; }

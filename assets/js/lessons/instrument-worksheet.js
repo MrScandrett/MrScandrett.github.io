@@ -356,7 +356,7 @@
         case 'scale': return it.key + ' ' + scaleName(it.scale).toLowerCase() + ' scale' + ((it.oct || 1) > 1 ? ', ' + it.oct + ' octaves' : '');
         case 'pattern': return it.key + ' ' + scaleName(it.scale).toLowerCase() + ' ' + { thirds: 'in thirds', threes: 'in groups of 3', fours: 'in groups of 4' }[it.kind || 'thirds'];
         case 'triads': return 'The seven chords of ' + it.key + ' major';
-        case 'name-notes': return 'Name the notes' + (it.acc ? ', with sharps and flats' : '') + (P.twoHands ? ' · ' + (it.clef || 'treble') + ' clef' : '');
+        case 'name-notes': return (it.steps ? 'Flashcard review · ' + it.clef + ' clef' : 'Name the notes' + (it.acc ? ', with sharps and flats' : '') + (P.twoHands ? ' · ' + (it.clef || 'treble') + ' clef' : ''));
         case 'intervals': return 'Name the intervals';
         case 'build-chords': return 'Build the chords';
         case 'chords': return it.names === 'blank' ? 'Name the chord shapes' : P.name + ' chord shapes';
@@ -454,7 +454,7 @@
       'name-notes'(it, box) {
         const clef = it.clef || 'treble';
         hintP(box, 'Write the letter name of each note in its box.');
-        const ps = W.noteQuiz(it.seed || 1, clef, it.n || 12, it.acc);
+        const ps = it.steps ? it.steps.map(step => W.reviewPitch(clef, step)) : W.noteQuiz(it.seed || 1, clef, it.n || 12, it.acc);
         html('iws-fig', staffRows(ps.map(p => ({ notes: [p], text: W.nameOf(p), blank: true })), { clef, answers: ans_(), gap: 40, boxW: 30, plain: true }, 12), box);
       },
       intervals(it, box) {
@@ -479,7 +479,8 @@
       hanon(it, box) {
         if (!H) return;
         const lay = H.layout(it.n || 1, it.key || 'C');
-        const r = H.engrave(lay, MN, { fingers: true });
+        const r = H.engrave(lay, MN, { fingers: it.fingers !== false });
+        if (it.tempo >= 30 && it.tempo <= 160) hintP(box, '♩ = ' + it.tempo);
         hintP(box, 'Right hand stems up, left hand stems down, an octave apart. Keep climbing the scale, then come back down.');
         html('iws-fig iws-hanon', '<svg viewBox="' + r.viewBox + '" role="img" aria-label="' + W.esc(H.describe(lay)) + '">' + r.svg + '</svg>', box);
         tickRow(box);
@@ -592,7 +593,15 @@
         const move = d => { const j = i + d; if (j < 0 || j >= sheet.items.length) return; change(() => { [sheet.items[i], sheet.items[j]] = [sheet.items[j], sheet.items[i]]; }); };
         const up = button('iws-mini', '↑', ctl, 'Move up'); up.disabled = !i; up.addEventListener('click', () => move(-1));
         const dn = button('iws-mini', '↓', ctl, 'Move down'); dn.disabled = i === sheet.items.length - 1; dn.addEventListener('click', () => move(1));
-        if ('seed' in it) {
+        if (it.steps && document.getElementById('pcFlashcards')) {
+          const practice = button('iws-mini is-wide', 'Practice', ctl, 'Practice these ' + it.clef + ' notes');
+          practice.onclick = () => {
+            if (S.reveal('#pcFlashcards', 'push')) {
+              document.dispatchEvent(new CustomEvent('piano-review-notes', { detail: it }));
+            }
+          };
+        }
+        if ('seed' in it && !it.steps) {
           const rs = button('iws-mini', '🔀', ctl, 'New questions');
           rs.title = 'New questions';
           rs.addEventListener('click', () => change(() => { it.seed = seed(); delete it.hide; delete it.text; }));
@@ -871,6 +880,11 @@
       return true;
     }
     if (inst === 'piano' && !S.sheetKey?.includes(':')) {
+      const teacher = document.querySelector('.pno-shell .pr-entry a[href$="#teacher=piano"]');
+      if (teacher) {
+        teacher.textContent = 'Plan a daily assignment in Practice Room →';
+        controls.append(teacher);
+      }
       let previous;
       try { previous = JSON.parse(localStorage.getItem('pcPracticeList')); } catch {}
       if (Array.isArray(previous) && previous.length) {

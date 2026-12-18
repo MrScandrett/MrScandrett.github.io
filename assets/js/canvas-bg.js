@@ -3,7 +3,7 @@
  * Settings panel (nav-mobile.js) writes the preference; this file reads it
  * and renders the selected background behind shared ClassroomOS pages.
  *
- * Modes: 'none' | 'mesh' | 'particles' | 'aurora' | 'petals' | 'hive' | 'goldfish' | 'mandelbrot' | 'lavalamp'
+ * Modes: 'orbit' | 'herbarium' | 'drafting' | 'harbor' | 'daylight' | 'starlight' | 'canopy' | 'prism' | 'study' | 'cloister' | 'none' | 'mesh' | 'particles' | 'aurora' | 'petals' | 'hive' | 'goldfish' | 'mandelbrot' | 'lavalamp'
  * Storage key: classroomos-canvas-bg
  * Change event: classroomos:canvasbgchange  →  { detail: { bg: 'mesh' } }
  */
@@ -71,7 +71,8 @@
 
   /* Theme → the falling/crawling background it debuts with, until a
    * visitor picks their own from the settings panel (for that theme). */
-  var THEME_DEFAULT_BG = { sakura: 'petals', topaz: 'hive', goldfish: 'goldfish', mandelbrot: 'mandelbrot', lavalamp: 'lavalamp' };
+  var THEME_DEFAULT_BG = { cosmos: 'orbit', naturalist: 'herbarium', renaissance: 'drafting', 
+    day: 'daylight', night: 'starlight', vaporwave: 'harbor', emerald: 'canopy', diamond: 'prism', bark: 'study', cobblestone: 'cloister', sakura: 'petals', topaz: 'hive', goldfish: 'goldfish', mandelbrot: 'mandelbrot', lavalamp: 'lavalamp' };
 
   /* ── Storage ─────────────────────────────────────────────────── */
   function currentTheme() {
@@ -235,12 +236,37 @@
     return true;
   }
 
+  // Share a damped camera across the ambient modes. Input never moves page content.
+  var view = { x: 0, y: 0, aimX: 0, aimY: 0 };
+  var economy = false, pressure = 0, lastFrame = 0;
+  function advanceView(now, steps) {
+    var ease = 1 - Math.exp(-steps / 18);
+    view.x += (view.aimX - view.x) * ease;
+    view.y += (view.aimY - view.y) * ease;
+    // Sample native rAF intervals before pacing. Ignore long interruptions.
+    var dt = now - lastFrame;
+    lastFrame = now;
+    if (dt <= 0 || dt > 150) return;
+    if (economy) pressure = dt < 23 ? pressure + dt : 0;
+    else pressure = Math.max(0, pressure + (dt > 29 ? dt : -dt));
+    if (pressure >= (economy ? 6000 : 1200)) {
+      economy = !economy;
+      pressure = 0;
+      resize();
+      lastPaced = 0;
+    }
+  }
+
   function resize() {
     if (!canvas) return;
     // Decorative at 42% opacity: 1.5x looks the same as 2x and paints 44% fewer pixels.
     var ratio = Math.max(1, Math.min(1.5, window.devicePixelRatio || 1));
     var cssW = window.innerWidth || document.documentElement.clientWidth || 960;
     var cssH = window.innerHeight || document.documentElement.clientHeight || 720;
+    // Limit fill cost on high-density and projector displays.
+    if (PACED[currentBg]) {
+      ratio = Math.min(ratio, Math.sqrt((economy ? 1200000 : 3200000) / (cssW * cssH)));
+    }
     w = canvas.width = Math.max(1, Math.round(cssW * ratio));
     h = canvas.height = Math.max(1, Math.round(cssH * ratio));
     canvas.style.width = cssW + 'px';
@@ -255,6 +281,7 @@
   function makeBlobs() {
     var rgb = accentRGB();
     blobs = [];
+    var palette = themePalette();
     var alphas = [0.18, 0.14, 0.12, 0.10, 0.12];
     var offsets = [
       [0.20, 0.30], [0.70, 0.60], [0.50, 0.20],
@@ -269,7 +296,7 @@
         oy:  i * 0.94,
         sx:  0.00022 + i * 0.00004,
         sy:  0.00022 + i * 0.00003,
-        rgb: rgb,
+        rgb: i % 2 ? palette[2] : rgb,
         a:   alphas[i]
       });
     }
@@ -281,10 +308,13 @@
       var b  = blobs[i];
       var bx = (b.x + 0.44 * Math.sin(t * b.sx + b.ox)) * w;
       var by = (b.y + 0.44 * Math.cos(t * b.sy + b.oy)) * h;
+      bx += view.x * (i + 1) * 3;
+      by += view.y * (i + 1) * 3;
       var br = b.r * Math.max(w, h);
       var g  = ctx.createRadialGradient(bx, by, 0, bx, by, br);
       g.addColorStop(0,   rgba(b.rgb, b.a));
-      g.addColorStop(1,   'rgba(0,0,0,0)');
+      g.addColorStop(0.48, rgba(b.rgb, b.a * 0.42));
+      g.addColorStop(1, rgba(b.rgb, 0));
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, w, h);
     }
@@ -296,6 +326,7 @@
     var count = Math.max(28, Math.min(55, Math.floor(w / 18)));
     for (var i = 0; i < count; i++) {
       pts.push({
+        depth: i % 3,
         x:  Math.random() * w,
         y:  Math.random() * h,
         vx: (Math.random() - 0.5) * 0.38,
@@ -313,24 +344,37 @@
     var MAX = Math.min(w, h) * 0.26;
     var MAX2 = MAX * MAX;
 
-    ctx.beginPath();
-    for (var i = 0; i < pts.length; i++) {
-      var p = pts[i];
-      p.x += p.vx * steps;  p.y += p.vy * steps;
-      if (p.x < 0) p.x = w;  if (p.x > w) p.x = 0;
-      if (p.y < 0) p.y = h;  if (p.y > h) p.y = 0;
-      ctx.moveTo(p.x + 1.6, p.y);
-      ctx.arc(p.x, p.y, 1.6, 0, Math.PI * 2);
+    var lightX = w * (0.3 + 0.14 * Math.sin(t * 0.001)) + view.x * 18;
+    var light = ctx.createRadialGradient(lightX, 0, 0, lightX, 0, Math.max(w, h) * 0.78);
+    light.addColorStop(0, rgba(rgb, 0.15));
+    light.addColorStop(1, rgba(rgb, 0));
+    ctx.fillStyle = light;
+    ctx.fillRect(0, 0, w, h);
+
+    for (var layer = 0; layer < 3; layer++) {
+      var depth = 0.45 + layer * 0.44;
+      var radius = 0.95 + layer * 0.62;
+      ctx.beginPath();
+      for (var i = layer; i < pts.length; i += 3) {
+        var p = pts[i];
+        p.x = (p.x + p.vx * depth * steps + w) % w;
+        p.y = (p.y + p.vy * depth * steps + h) % h;
+        p.sx = p.x + depth * (view.x * 12 + 5 * Math.sin(t * 0.002 + i));
+        p.sy = p.y + depth * (view.y * 12 + 4 * Math.cos(t * 0.003 + i));
+        ctx.moveTo(p.sx + radius, p.sy);
+        ctx.arc(p.sx, p.sy, radius, 0, Math.PI * 2);
+      }
+      ctx.fillStyle = rgba(rgb, 0.32 + layer * 0.19);
+      ctx.fill();
     }
-    ctx.fillStyle = rgba(rgb, 0.55);
-    ctx.fill();
 
     var buckets = [];
     for (var k = 0; k < PARTICLE_ALPHA_STEPS; k++) buckets.push([]);
     for (var i = 0; i < pts.length; i++) {
       for (var j = i + 1; j < pts.length; j++) {
-        var dx = pts[i].x - pts[j].x;
-        var dy = pts[i].y - pts[j].y;
+        if (Math.abs(pts[i].depth - pts[j].depth) > (economy ? 0 : 1)) continue;
+        var dx = pts[i].sx - pts[j].sx;
+        var dy = pts[i].sy - pts[j].sy;
         var d2 = dx * dx + dy * dy;
         if (d2 < MAX2) {
           var k = Math.min(PARTICLE_ALPHA_STEPS - 1, Math.floor((1 - Math.sqrt(d2) / MAX) * PARTICLE_ALPHA_STEPS));
@@ -344,8 +388,8 @@
       if (!pairs.length) continue;
       ctx.beginPath();
       for (var n = 0; n < pairs.length; n += 2) {
-        ctx.moveTo(pts[pairs[n]].x, pts[pairs[n]].y);
-        ctx.lineTo(pts[pairs[n + 1]].x, pts[pairs[n + 1]].y);
+        ctx.moveTo(pts[pairs[n]].sx, pts[pairs[n]].sy);
+        ctx.lineTo(pts[pairs[n + 1]].sx, pts[pairs[n + 1]].sy);
       }
       ctx.strokeStyle = rgba(rgb, 0.16 * (k + 0.5) / PARTICLE_ALPHA_STEPS);
       ctx.stroke();
@@ -573,6 +617,8 @@
     var theme = currentTheme();
     var rgb = accentRGB();
 
+    if (theme === 'sakura') springHills();
+
     // Ambient wind with natural waves and occasional gusts
     var windBase = 0.32 + Math.sin(t * 0.0009) * 0.24;
     var windGust = Math.sin(t * 0.0031) * Math.sin(t * 0.0011) * 0.32;
@@ -728,6 +774,7 @@
       x:          Math.random() * w,
       y:          Math.random() * h,
       heading:    Math.random() * Math.PI * 2,
+      rest:       0,
       speed:      0.28 + Math.random() * 0.32,
       turnTimer:  60 + Math.random() * 120,
       wigglePhase: Math.random() * Math.PI * 2,
@@ -745,6 +792,7 @@
 
   function drawHive() {
     ctx.clearRect(0, 0, w, h);
+    if (currentTheme() === 'topaz') amberCells();
     if (!beeImgReady) return;
 
     var margin = 16;
@@ -759,8 +807,13 @@
         b.turnTimer  = 60 + Math.random() * 120;
       }
 
-      b.x += Math.cos(b.heading) * b.speed;
-      b.y += Math.sin(b.heading) * b.speed;
+      // Slow to inspect a cell, then ease back into the walk.
+      if (!b.rest && Math.random() < 0.003) b.rest = 45 + Math.floor(Math.random() * 70);
+      var target = b.rest ? 0.04 : b.speed;
+      if (b.rest) b.rest--;
+      b.pace = (b.pace || 0) * 0.92 + target * 0.08;
+      b.x += Math.cos(b.heading) * b.pace;
+      b.y += Math.sin(b.heading) * b.pace;
 
       // Hit a wall of the hive interior: turn along it instead of leaving.
       if (b.x < margin)     { b.x = margin;     b.heading = Math.PI - b.heading; }
@@ -1176,6 +1229,90 @@
     }
   }
 
+  // Use shared vertices so adjoining ripples meet as the light moves.
+  function pondLight() {
+    var span = Math.max(65, w / 13, h / 10);
+    var time = t * 0.009;
+    ctx.save();
+    ctx.beginPath();
+    for (var row = -1; row <= Math.ceil(h / span) + 1; row++) {
+      var lastX, lastY;
+      for (var col = -1; col <= Math.ceil(w / span) + 1; col++) {
+        var x = span * (col + 0.26 * Math.sin(row * 2.4 + col + time));
+        var y = span * (row + 0.28 * Math.cos(col * 2.1 - row - time * 0.8));
+        if (col > -1) ctx.quadraticCurveTo((lastX + x) / 2, lastY, x, y);
+        ctx.moveTo(x, y);
+        var nextX = span * (col + 0.26 * Math.sin((row + 1) * 2.4 + col + time));
+        var nextY = span * (row + 1 + 0.28 * Math.cos(col * 2.1 - row - 1 - time * 0.8));
+        ctx.quadraticCurveTo(x, (y + nextY) / 2, nextX, nextY);
+        ctx.moveTo(x, y);
+        lastX = x; lastY = y;
+      }
+    }
+    ctx.strokeStyle = 'rgba(255,249,199,.15)';
+    ctx.lineWidth = 5;
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,239,.36)';
+    ctx.lineWidth = 1.3;
+    ctx.stroke();
+    // Ribbon grass rooted at the margins, behind the swimming school.
+    for (var side = 0; side < 2; side++) {
+      ctx.save();
+      ctx.translate(side ? w : 0, h);
+      ctx.scale(side ? -1 : 1, 1);
+      for (var i = 0; i < 9; i++) {
+        var len = Math.min(h * 0.32, w * 0.33) * (0.7 + 0.29 * Math.cos(i * 4));
+        var root = i * len * 0.045;
+        var bend = len * (0.17 + 0.15 * Math.sin(time + i * 0.42 + side));
+        ctx.beginPath();
+        ctx.moveTo(root, 0);
+        ctx.bezierCurveTo(root - bend, -len * 0.38, root + bend, -len * 0.55, root + bend, -len);
+        ctx.bezierCurveTo(root + bend * 1.45, -len * 0.6, root - bend + 19, -len * 0.34, root + 13, 0);
+        ctx.fillStyle = i % 2 ? 'rgba(22,108,89,.66)' : 'rgba(83,143,81,.56)';
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  // Match the sun on the Vaporwave city backdrop. Other themes get a
+  // complete sunset when the visitor pins this background independently.
+  function drawHarbor() {
+    ctx.clearRect(0, 0, w, h);
+    ctx.save();
+    var horizon = h * 0.65, sun = w * 0.88, r = Math.min(w, h) * 0.046;
+    if (currentTheme() !== 'vaporwave') {
+      var sky = ctx.createLinearGradient(0, 0, 0, h);
+      sky.addColorStop(0, '#251840');
+      sky.addColorStop(0.63, '#ff80ac');
+      sky.addColorStop(1, '#132556');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, w, h);
+    }
+    wash(sun, h * 0.42, 5 * r, '#ff916e');
+    ctx.fillStyle = '#fff3af';
+    for (var stripe = -9; stripe <= 9; stripe++) {
+      var half = r * Math.sqrt(1 - stripe * stripe / 100);
+      ctx.fillRect(sun - half, h * 0.42 + stripe * r / 10, half * 2, r * (stripe < 0 ? 0.103 : 0.07));
+    }
+    var sea = ctx.createLinearGradient(0, horizon, 0, h);
+    sea.addColorStop(0, '#ff9cb0');
+    sea.addColorStop(0.025, '#794993');
+    sea.addColorStop(1, 'rgba(22,17,65,0)');
+    ctx.fillStyle = sea;
+    ctx.fillRect(0, horizon, w, h - horizon);
+    for (var i = 1; i <= (economy ? 80 : 160); i++) {
+      var d = (i * 0.618034 + t * 0.00035) % 1;
+      var wave = Math.sin(i * 31 + t * 0.016);
+      var x = i % 3 ? w * (i * 0.754878 % 1) : sun + r * Math.sin(i) * (1 + d);
+      ctx.globalAlpha = (1 - d) * (0.55 + wave * 0.32);
+      ctx.fillStyle = i % 3 ? (i % 2 ? '#6efbff' : '#ff87de') : '#ffeaab';
+      ctx.fillRect(x + wave * 5, horizon + d * d * (h - horizon), (6 + 32 * d) * (1 + wave * 0.45), 1 + d);
+    }
+    ctx.restore();
+  }
+
   function drawGoldfish() {
     ctx.clearRect(0, 0, w, h);
     var rgb = accentRGB();
@@ -1205,6 +1342,8 @@
     g2.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = g2;
     ctx.fillRect(0, 0, w, h);
+
+    pondLight();
 
     // 2. Water micro-bubbles gently rising
     if (goldfishBubbles) {
@@ -1386,14 +1525,21 @@
     for (var i = 0; i < bands.length; i++) {
       var bd = bands[i];
       ctx.beginPath();
-      for (var x = 0; x <= w; x += 4) {
-        var y = (bd.yBase + bd.amp * Math.sin(x * bd.freq + t * 0.00042 + bd.phase)) * h;
+      var stride = economy ? 10 : 4;
+      for (var sample = 0; sample < w + stride; sample += stride) {
+        var x = Math.min(sample, w);
+        var y = (bd.yBase + bd.amp * Math.sin((x + view.x * 14 * i) * bd.freq + t * (0.0017 + i * 0.0005) + bd.phase)) * h;
+        y += view.y * (i + 1) * 5 + h * 0.035 * Math.sin(x * 0.009 - t * 0.003 + i);
         x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
       }
       ctx.lineTo(w, h);
       ctx.lineTo(0, h);
       ctx.closePath();
-      ctx.fillStyle = rgba(rgb, bd.a);
+      var curtain = ctx.createLinearGradient(0, (bd.yBase - 0.2) * h, 0, (bd.yBase + 0.38) * h);
+      curtain.addColorStop(0, rgba(rgb, bd.a * 1.6));
+      curtain.addColorStop(0.36, rgba(rgb, bd.a));
+      curtain.addColorStop(1, rgba(rgb, 0));
+      ctx.fillStyle = curtain;
       ctx.fill();
     }
   }
@@ -1434,7 +1580,7 @@
     var angle = t * 0.00012;
     var cosA = Math.cos(angle), sinA = Math.sin(angle);
     var zoomPulse = 1 + Math.sin(t * 0.00008) * 0.25;
-    var scale = (MANDEL_ZOOM / cw) / zoomPulse;
+    var scale = (MANDEL_ZOOM / w) / zoomPulse;
     var driftX = Math.sin(t * 0.00009) * 0.12;
     var driftY = Math.cos(t * 0.00007) * 0.10;
     var colorPhase = t * 0.00025;
@@ -1446,8 +1592,8 @@
       var scY = Math.floor(py / 6);
       var scRowOffset = (scY % 2 === 1) ? 3 : 0;
       for (var px = 0; px < cw; px++) {
-        var nx = (px - cw / 2) * scale;
-        var ny = (py - ch / 2) * scale;
+        var nx = (px - cw / 2) * scale * w / cw;
+        var ny = (py - ch / 2) * scale * h / ch;
         var rx = nx * cosA - ny * sinA;
         var ry = nx * sinA + ny * cosA;
         var cx = MANDEL_CENTER_X + driftX + rx;
@@ -1471,7 +1617,7 @@
           var logZn = Math.log(x2 + y2) / 2;
           var nu = Math.log(logZn / Math.LN2) / Math.LN2;
           var smooth = (iter + 1 - nu) / MANDEL_MAX_ITER;
-          col = paletteColor(pal, smooth * 0.85 + colorPhase);
+          col = paletteColor(pal, Math.log2(1 + smooth * MANDEL_MAX_ITER) * 0.24 + colorPhase);
           var r = col[0], g = col[1], b = col[2];
           if (isGoldfish) {
             var scX = (px + scRowOffset) % 6 - 3;
@@ -1518,7 +1664,7 @@
     var normY = (h > 0) ? yPos / h : 0.5;
 
     // Hot at bottom (rises), cool at top (sinks)
-    var initialTemp = 1.0 - normY + (Math.random() - 0.5) * 0.32;
+    var initialTemp = normY + (Math.random() - 0.5) * 0.32;
     initialTemp = Math.max(0.1, Math.min(0.9, initialTemp));
 
     return {
@@ -1874,20 +2020,478 @@
     var waxPalette = theme ? (theme.swatch.length > 2 ? theme.swatch.slice(1) : theme.swatch) : ['#0071e3', '#6eb6ff'];
     var tint = ctx.createLinearGradient(0, h, 0, 0);
     waxPalette.forEach(function (color, index) { tint.addColorStop(index / Math.max(1, waxPalette.length - 1), color); });
-    ctx.save(); ctx.globalCompositeOperation = 'source-in'; ctx.fillStyle = tint; ctx.fillRect(0, 0, w, h); ctx.restore();
+    ctx.save(); ctx.globalCompositeOperation = 'source-atop'; ctx.globalAlpha = 0.72; ctx.fillStyle = tint; ctx.fillRect(0, 0, w, h); ctx.restore();
   }
 
   /* ── Animation loop ──────────────────────────────────────────── */
+  // Corner studies sit over the theme's tiled material. Work in local units
+  // so the artwork frames the page even on narrow portrait displays.
+  var environments = { canopy: true, prism: true, study: true, cloister: true };
+  function wash(x, y, radius, color) {
+    var g = ctx.createRadialGradient(x, y, 0, x, y, radius);
+    g.addColorStop(0, color);
+    g.addColorStop(1, 'transparent');
+    ctx.fillStyle = g;
+    ctx.fillRect(x - radius, y - radius, 2 * radius, 2 * radius);
+  }
+
+  function facet(x, y, u, v, a, b, color) {
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(u, v);
+    ctx.lineTo(a, b);
+    ctx.closePath();
+    ctx.fillStyle = color;
+    ctx.fill();
+  }
+
+  function frond(clock, ivy) {
+    ctx.save();
+    ctx.rotate(0.035 * Math.sin(clock));
+    ctx.strokeStyle = ivy ? '#535731' : '#276643';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(-8, 0);
+    ctx.quadraticCurveTo(120, 10, 230, 126);
+    ctx.stroke();
+    for (var i = 0; i < 12; i++) {
+      var f = (i + 1) / 13;
+      var side = i % 2 ? 1 : -1;
+      ctx.save();
+      ctx.translate(-8 + 256 * f - 18 * f * f, 20 * f + 106 * f * f);
+      ctx.rotate(0.8 * f + side * (1.18 - 0.6 * f) + 0.07 * Math.sin(clock + i));
+      var length = 74 - 34 * f + 7 * Math.sin(i * 3.7);
+      ctx.scale(length, side * length);
+      ctx.fillStyle = ivy ? '#657039' : i % 3 ? '#238158' : '#5da549';
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.bezierCurveTo(0.2, -0.36, 0.64, -0.27, 1, -0.08);
+      ctx.bezierCurveTo(0.72, 0.04, 0.46, 0.38, 0, 0);
+      ctx.fill();
+      ctx.strokeStyle = '#e6ffb3';
+      ctx.lineWidth = 0.013;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.quadraticCurveTo(0.48, -0.09, 0.94, -0.08);
+      for (var j = 1; j <= 4; j++) {
+        ctx.moveTo(j * 0.14, -j * 0.016);
+        ctx.lineTo(j * 0.14 + 0.15, -0.18);
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  function crystals(clock) {
+    for (var i = 0; i < 6; i++) {
+      ctx.save();
+      ctx.translate(10 + i * 22, -12);
+      ctx.rotate(0.22 - i * 0.21);
+      var tip = 116 + 62 * Math.sin(i * 4.5 + 1);
+      var ridge = tip * 0.65;
+      facet(-32, 0, 31, 0, 0, tip, '#63c6dd');
+      facet(-32, 0, -29, ridge, 0, tip, '#167da2');
+      facet(31, 0, 30, ridge, 0, tip, '#e6ffff');
+      facet(-29, ridge, 30, ridge, 0, tip, 'rgba(255,255,255,.5)');
+      facet(0, tip, 30, ridge, 8, ridge - 28, 'rgba(99,107,209,.42)');
+      var shine = Math.pow(Math.max(0, Math.cos(clock + i * 2.4)), 12);
+      ctx.globalAlpha *= shine;
+      wash(0, tip, 34, '#fff');
+      facet(-2, tip, 2, tip, 0, tip + 27, '#fff');
+      facet(-17, tip, 17, tip, 0, tip - 3, '#fff');
+      ctx.restore();
+    }
+  }
+
+  function compass(clock) {
+    ctx.translate(38, 46);
+    ctx.rotate(0.09 * Math.sin(clock * 0.4));
+    ctx.strokeStyle = '#ffcb79';
+    ctx.lineWidth = 1;
+    [47, 106, 113, 137, 140].forEach(function (r) {
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, 2 * Math.PI);
+      ctx.stroke();
+    });
+    ctx.beginPath();
+    for (var i = 0; i < 96; i++) {
+      ctx.moveTo(0, 136);
+      ctx.lineTo(0, i % 4 ? 131 : 116);
+      ctx.rotate(Math.PI / 48);
+    }
+    ctx.stroke();
+    for (var k = 0; k < 8; k++) {
+      var len = k % 2 ? 68 : 101;
+      facet(-13, 13, 0, len, 0, 0, '#f4bd6f');
+      facet(13, 13, 0, len, 0, 0, '#905421');
+      ctx.rotate(Math.PI / 4);
+    }
+    wash(0, 0, 20, '#ffeabb');
+  }
+
+  function cloister(clock) {
+    // Recessed, pointed arch moulding with a carved quatrefoil.
+    for (var i = 0; i < 4; i++) {
+      ctx.beginPath();
+      ctx.moveTo(22 + i * 9, 390);
+      ctx.lineTo(22 + i * 9, 213);
+      ctx.quadraticCurveTo(22 + i * 9, 95 + i * 8, 205, 10 + i * 9);
+      ctx.strokeStyle = i % 2 ? '#fff9df' : '#494b47';
+      ctx.lineWidth = i % 2 ? 3 : 8;
+      ctx.stroke();
+    }
+    ctx.save();
+    ctx.translate(59, 54);
+    ctx.strokeStyle = '#50554c';
+    for (var j = 0; j < 4; j++) {
+      ctx.beginPath();
+      ctx.arc(0, 16, 13, -0.52, Math.PI + 0.52);
+      ctx.stroke();
+      ctx.rotate(Math.PI / 2);
+    }
+    ctx.restore();
+    ctx.translate(0, 83);
+    ctx.rotate(0.91);
+    ctx.scale(0.68, 0.68);
+    frond(clock, true);
+  }
+
+  function daylight() {
+    var size = Math.min(w, h);
+    var sky = ctx.createLinearGradient(0, 0, 0, h);
+    sky.addColorStop(0, '#66b6ef');
+    sky.addColorStop(0.68, 'rgba(175,222,255,.08)');
+    sky.addColorStop(1, '#ffe1a9');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, w, h);
+    wash(w * 0.8, h * 0.14, size * 0.48, '#fff7bc');
+    wash(w * 0.8, h * 0.14, size * 0.115, '#fff');
+    for (var i = 0; i < 7; i++) {
+      var near = i % 2;
+      var r = size * (near ? 0.115 : 0.066);
+      var x = (i * 0.371 + t * (near ? 0.000075 : 0.00004)) % 1;
+      ctx.save();
+      ctx.translate(x * (w + 8 * r) - 4 * r + view.x * (near ? 13 : 5),
+        h * (0.09 + (i * 0.233 % 0.55)) + view.y * 6);
+      ctx.scale(r, r * 0.65);
+      ctx.globalAlpha = near ? 0.88 : 0.57;
+      var cloud = ctx.createLinearGradient(0, -1.4, 0, 0.55);
+      cloud.addColorStop(0, '#fffef0');
+      cloud.addColorStop(0.65, '#ffffff');
+      cloud.addColorStop(1, 'rgba(219,237,251,0)');
+      ctx.fillStyle = cloud;
+      ctx.beginPath();
+      ctx.moveTo(-3, 0.4);
+      ctx.bezierCurveTo(-2.8, -0.14, -2, -0.5, -1.5, -0.35);
+      ctx.bezierCurveTo(-1.25, -1.8, 0.55, -1.9 + 0.45 * Math.sin(i), 0.85, -0.55);
+      ctx.bezierCurveTo(1.6, -0.92, 2.1, -0.25, 2.12, 0);
+      ctx.quadraticCurveTo(2.8, -0.05, 3, 0.5);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  // Decorative star field. Stable coordinates prevent flicker on resize.
+  function starlight() {
+    var band = ctx.createLinearGradient(w * 0.25, h * 0.25, w * 0.75, h * 0.75);
+    band.addColorStop(0, 'rgba(66,95,199,0)');
+    band.addColorStop(0.42, 'rgba(128,118,209,.38)');
+    band.addColorStop(0.56, 'rgba(108,167,234,.23)');
+    band.addColorStop(1, 'rgba(66,95,199,0)');
+    ctx.fillStyle = band;
+    ctx.fillRect(0, 0, w, h);
+    var count = Math.min(economy ? 130 : 320, 90 + w * h / 8000);
+    for (var i = 1; i <= count; i++) {
+      var bright = i % 13 === 0;
+      var x = (i * 0.754877666 % 1) * w + view.x * (bright ? 6 : 2);
+      var y = (i * 0.569840291 % 1) * h + view.y * 3;
+      ctx.globalAlpha = 0.74 + 0.24 * Math.sin(i * 23 + t * (0.008 + i % 7 * 0.002));
+      ctx.fillStyle = i % 5 ? '#deefff' : '#ffe1b8';
+      ctx.beginPath();
+      ctx.arc(x, y, bright ? 1.8 : 0.55 + (i % 6) * 0.13, 0, 2 * Math.PI);
+      ctx.fill();
+      if (bright) wash(x, y, 8, '#a4caff');
+    }
+    var phase = (t + 1680) % 2700 / 62;
+    if (phase < 1) {
+      ctx.globalAlpha = Math.sin(Math.PI * phase);
+      var mx = w * (0.84 - 0.43 * phase), my = h * (0.06 + 0.29 * phase);
+      ctx.translate(mx, my);
+      ctx.rotate(Math.atan2(-0.29 * h, 0.43 * w));
+      var tail = ctx.createLinearGradient(0, 0, 100, 0);
+      tail.addColorStop(0, '#fff');
+      tail.addColorStop(1, 'rgba(167,224,255,0)');
+      facet(0, -1, 100, 0, 0, 1, tail);
+      wash(0, 0, 6, '#fff');
+    }
+  }
+
+  function springHills() {
+    ctx.save();
+    var sun = Math.min(w, h) * 0.068;
+    wash(w * 0.8, h * 0.22, sun * 2.5, '#ffbc9e');
+    ctx.fillStyle = '#ec887f';
+    ctx.beginPath();
+    ctx.arc(w * 0.8, h * 0.22, sun, 0, Math.PI * 2);
+    ctx.fill();
+    for (var layer = 0; layer < 3; layer++) {
+      var base = h * (0.71 + layer * 0.11);
+      var ink = ctx.createLinearGradient(0, base - h * 0.15, 0, base + h * 0.1);
+      ink.addColorStop(0, ['#a18ab4', '#967b99', '#706780'][layer]);
+      ink.addColorStop(1, 'rgba(255,221,234,.3)');
+      ctx.fillStyle = ink;
+      ctx.beginPath();
+      ctx.moveTo(0, h);
+      for (var x = 0; x <= w + 8; x += 8) {
+        var u = x / w * 9 + layer * 4 + 0.04 * Math.sin(t / 380 + layer);
+        ctx.lineTo(x, base + h * (0.074 * Math.sin(u) + 0.023 * Math.sin(2.3 * u) + 0.006 * Math.cos(12 * u)));
+      }
+      ctx.lineTo(w, h);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function amberCells() {
+    var r = Math.min(46, w / 11, h / 9);
+    ctx.save();
+    wash(w * 0.1, h * 0.12, r * 8, '#ffad16');
+    for (var i = 0; i < 12; i++) {
+      var col = i % 4, row = Math.floor(i / 4);
+      var x = col * r * 1.5, y = (row + col % 2 / 2) * r * Math.sqrt(3);
+      if (col + row > 3) continue;
+      var wax = ctx.createLinearGradient(x, y - r, x, y + r);
+      wax.addColorStop(0, '#b95300');
+      wax.addColorStop(0.38, '#f59800');
+      wax.addColorStop(1, '#ffe579');
+      ctx.globalAlpha = 0.66 - 0.11 * (row + col);
+      ctx.fillStyle = wax;
+      ctx.strokeStyle = '#fff6ad';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      for (var k = 0; k < 6; k++) {
+        var a = k * Math.PI / 3;
+        ctx.lineTo(x + r * Math.cos(a), y + r * Math.sin(a));
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      wash(x + r * 0.36 * Math.sin(t / 110 + i), y - r * 0.45, r * 0.3, '#fffde3');
+    }
+    ctx.restore();
+  }
+
+
+  function drawSky() {
+    ctx.clearRect(0, 0, w, h);
+    ctx.save();
+    if (currentBg === 'daylight') daylight();
+    else starlight();
+    ctx.restore();
+  }
+
+  function drawEnvironment() {
+    var clock = t / 100;
+    var scale = Math.min(1.65, w / 660, h / 500);
+    var leaf = currentBg === 'canopy', wood = currentBg === 'study';
+    ctx.clearRect(0, 0, w, h);
+    ctx.save();
+    wash(w * (0.22 + 0.06 * Math.sin(clock * 0.5)), 0, Math.max(w, h) * 0.65,
+      wood ? '#ffa237' : leaf ? '#fffbb1' : currentBg === 'prism' ? '#96edff' : '#fff3bf');
+    for (var corner = 0; corner < 2; corner++) {
+      ctx.save();
+      if (corner) { ctx.translate(w, h); ctx.rotate(Math.PI); }
+      ctx.scale(scale, scale);
+      ctx.translate(view.x * 5, view.y * 5);
+      ctx.globalAlpha = corner ? 0.52 : 0.78;
+      if (leaf) {
+        ctx.save();
+        ctx.rotate(0.68);
+        ctx.scale(1.25, 1.25);
+        ctx.globalAlpha *= 0.46;
+        frond(clock + 2, false);
+        ctx.restore();
+        frond(clock + corner, false);
+      } else if (wood) compass(clock);
+      else if (currentBg === 'prism') crystals(clock + corner);
+      else cloister(clock + corner);
+      ctx.restore();
+    }
+    if (leaf || wood) {
+      ctx.fillStyle = wood ? '#ffd387' : '#a79416';
+      for (var i = 0; i < (economy ? 12 : 28); i++) {
+        var phase = (i * 0.618 + clock * (0.009 + i % 3 * 0.003)) % 1;
+        ctx.globalAlpha = 0.75 * Math.sin(phase * Math.PI);
+        ctx.beginPath();
+        ctx.arc((i * 0.337 % 1) * w + 22 * Math.sin(clock + i), h * (1 - phase), 1 + i % 3 * 0.65, 0, 2 * Math.PI);
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
+
+  // Draw the far side of the rings and the moon before the planet so
+  // their near-side passes can cross the illuminated limb.
+  function orbitalStudy() {
+    ctx.save();
+    starlight();
+    ctx.restore();
+    var r = Math.min(w * 0.18, h * 0.16);
+    ctx.translate(w - r * 1.38 + view.x * 6, h * 0.25 + view.y * 4);
+    ctx.rotate(-0.34);
+    ctx.scale(r, r);
+    wash(0, 0, 2.25, '#6762eb');
+    var phase = t * 0.0016;
+    function moon() {
+      var x = 2.38 * Math.cos(phase), y = 0.65 * Math.sin(phase);
+      var light = ctx.createRadialGradient(x - 0.045, y - 0.04, 0, x, y, 0.115);
+      light.addColorStop(0, '#fff9de');
+      light.addColorStop(1, '#565587');
+      ctx.fillStyle = light;
+      ctx.beginPath();
+      ctx.arc(x, y, 0.115, 0, 2 * Math.PI);
+      ctx.fill();
+    }
+    function rings(start) {
+      for (var i = 0; i < 16; i++) {
+        if (i === 10 || i === 11) continue;
+        var radius = 1.2 + i * 0.06;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, radius, radius * 0.24, 0, start, start + Math.PI);
+        ctx.strokeStyle = i % 3 ? '#ffdb9b' : '#dbc7f6';
+        ctx.lineWidth = i % 3 ? 0.041 : 0.018;
+        ctx.stroke();
+      }
+    }
+    rings(Math.PI);
+    if (Math.sin(phase) < 0) moon();
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(0, 0, 1, 0, 2 * Math.PI);
+    ctx.clip();
+    var globe = ctx.createRadialGradient(-0.48, -0.55, 0.08, 0, 0, 1);
+    globe.addColorStop(0, '#fff4ce');
+    globe.addColorStop(0.54, '#de9273');
+    globe.addColorStop(0.95, '#342b66');
+    globe.addColorStop(1, '#9eeaff');
+    ctx.fillStyle = globe;
+    ctx.fillRect(-1, -1, 2, 2);
+    for (var j = -8; j <= 8; j++) {
+      ctx.beginPath();
+      ctx.moveTo(-1, j / 9);
+      ctx.quadraticCurveTo(0, j / 9 + 0.24, 1, j / 9);
+      ctx.strokeStyle = j % 2 ? 'rgba(255,240,202,.3)' : 'rgba(81,45,96,.22)';
+      ctx.lineWidth = 0.035 + 0.025 * Math.cos(j * 4);
+      ctx.stroke();
+    }
+    ctx.restore();
+    rings(0);
+    if (Math.sin(phase) >= 0) moon();
+  }
+
+  function fernStudy() {
+    ctx.translate(0, h);
+    var size = Math.min(w * 0.52, h * 0.74);
+    ctx.scale(size, -size);
+    ctx.rotate(0.009 * Math.sin(t / 180));
+    ctx.strokeStyle = '#385834';
+    ctx.lineWidth = 0.004;
+    ctx.beginPath();
+    ctx.moveTo(0.02, 0);
+    ctx.quadraticCurveTo(0.02, 0.6, 0.53, 0.96);
+    ctx.stroke();
+    for (var j = 0; j < 30; j++) {
+      var u = 0.14 + j * 0.029;
+      var length = (0.035 + 0.23 * Math.sin(Math.PI * Math.pow(u, 0.68)));
+      ctx.save();
+      ctx.translate(0.02 + 0.51 * u * u, 1.2 * u - 0.24 * u * u);
+      ctx.rotate(Math.atan2(1.2 - 0.48 * u, 1.02 * u) + (j % 2 ? 1 : -1) * (1.38 - 0.75 * u));
+      ctx.scale(length, length);
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.bezierCurveTo(0.28, 0.22, 0.73, 0.06, 1, 0.17);
+      ctx.bezierCurveTo(0.75, -0.04, 0.3, -0.15, 0, 0);
+      ctx.fillStyle = j % 3 ? '#548054' : '#819144';
+      ctx.fill();
+      ctx.lineWidth = 0.009;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.quadraticCurveTo(0.56, 0, 1, 0.17);
+      for (var k = 1; k <= (economy ? 4 : 8); k++) {
+        var x = k * (economy ? 0.16 : 0.08);
+        ctx.moveTo(x, x * x * 0.16);
+        ctx.lineTo(x + 0.13, x * x * 0.16 + 0.09);
+      }
+      ctx.strokeStyle = '#f6f0b2';
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  function rosetteStudy() {
+    var r = Math.min(w * 0.19, h * 0.2);
+    ctx.translate(w - r * 0.94, h - r * 1.1);
+    ctx.strokeStyle = '#844427';
+    ctx.lineWidth = 1;
+    var turn = Math.PI * 2;
+    for (var i = 0; i < 3; i++) {
+      ctx.beginPath();
+      ctx.arc(0, 0, r * [1, 2, 2.06][i], 0, turn);
+      ctx.stroke();
+    }
+    var sweep = (t / 210) % 6;
+    for (var j = 0; j < 6; j++) {
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(2.2 * r, 0);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(r, 0, r, 0, turn);
+      ctx.strokeStyle = '#ad6949';
+      ctx.stroke();
+      if (j === Math.floor(sweep)) {
+        var a = turn * (sweep - j);
+        ctx.beginPath();
+        ctx.arc(r, 0, r, 0, a);
+        ctx.lineTo(r, 0);
+        ctx.strokeStyle = '#692410';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.lineWidth = 1;
+        wash(r + r * Math.cos(a), r * Math.sin(a), 9, '#b24312');
+      }
+      ctx.rotate(turn / 6);
+    }
+  }
+
+  function drawStudy() {
+    ctx.clearRect(0, 0, w, h);
+    ctx.save();
+    if (currentBg === 'orbit') orbitalStudy();
+    else if (currentBg === 'herbarium') fernStudy();
+    else rosetteStudy();
+    ctx.restore();
+  }
+
+  Object.assign(PACED, environments, { orbit: true, herbarium: true, drafting: true, daylight: true, starlight: true, harbor: true });
+
   function tick(now) {
     raf = requestAnimationFrame(tick);
     var steps = 1;
     if (PACED[currentBg]) {
-      if (lastPaced && now - lastPaced < PACED_MS - 2) return;
-      steps = lastPaced ? Math.max(1, Math.min(4, Math.round((now - lastPaced) / (1000 / 60)))) : 1;
+      advanceView(now, lastFrame ? Math.min(4, (now - lastFrame) * 0.06) : 1);
+      if (lastPaced && now - lastPaced < (economy ? 50 : PACED_MS) - 2) return;
+      steps = lastPaced ? Math.min(5, (now - lastPaced) * 0.06) : 1;
       lastPaced = now;
     }
     if (currentBg !== 'lavalamp') t += steps;
-    if      (currentBg === 'mesh')      drawMesh();
+    if (currentBg === 'orbit' || currentBg === 'herbarium' || currentBg === 'drafting') drawStudy();
+    else if (currentBg === 'harbor') drawHarbor();
+    else if (currentBg === 'daylight' || currentBg === 'starlight') drawSky();
+    else if (environments[currentBg]) drawEnvironment();
+    else if (currentBg === 'mesh')      drawMesh();
     else if (currentBg === 'particles') drawParticles(steps);
     else if (currentBg === 'aurora')    drawAurora();
     else if (currentBg === 'petals')    drawPetals();
@@ -1905,6 +2509,7 @@
 
   function stop() {
     if (idleTimer) { clearTimeout(idleTimer); idleTimer = null; }
+    pressure = lastFrame = 0;
     lavaLast = null; lavaAccumulator = 0; lastPaced = 0;
     if (lavaRenderer) lavaRenderer.pause();
     if (mandelRenderer) mandelRenderer.pause();
@@ -1924,7 +2529,8 @@
       return;
     }
 
-    if (!canvas && !mount()) return;
+    if (!canvas) { if (!mount()) return; }
+    else if (canvas.dataset.bg !== bg) resize();
     canvas.style.display = '';
     canvas.dataset.bg = bg;
 
@@ -1959,7 +2565,11 @@
     }, Math.max(1000, IDLE_MS - (Date.now() - lastInput)));
   }
 
-  function noteInput() {
+  function noteInput(e) {
+    if (e && e.type === 'pointermove' && PACED[currentBg] && w && h) {
+      view.aimX = e.clientX / w * 2 - 1;
+      view.aimY = e.clientY / h * 2 - 1;
+    }
     lastInput = Date.now();
     if (!idle) return;
     idle = false;
@@ -2037,7 +2647,7 @@
     // Pause when tab is backgrounded (battery / CPU)
     document.addEventListener('visibilitychange', function () {
       if (document.hidden) stop();
-      else if (!canvas && canAnimate()) start(currentBg);
+      else if (canAnimate() && (!canvas || canvas.dataset.bg !== currentBg)) start(currentBg);
       else if (canAnimate()) { stop(); idle = false; lastInput = Date.now(); scheduleIdle(); raf = requestAnimationFrame(tick); }
     });
 
