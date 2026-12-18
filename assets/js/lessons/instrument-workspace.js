@@ -353,6 +353,22 @@
   // Lesson sections below the studio are stations (instrument-stations.js): one open at a time, so
   // nothing here folds them, and printing the page puts them all back in place.
   buildHome();
+  // music-route.js wrote each section's Previous/Next links in page order; inside the workspace the
+  // order students see is the activity menu's, so the links follow that.
+  if (isPiano) {
+    const tools = [...picker.options].map(option => pages[Number(option.value)]).filter(Boolean).map(item => ({ label: item.label, section: item.panel.querySelector(':scope > section[data-route-label][id]') })).filter(item => item.section);
+    tools.forEach((item, index) => {
+      const links = item.section.querySelector('.music-section-navigation');
+      if (!links) return;
+      [...links.children].forEach(a => { if (/^(Previous|Next): /.test(a.textContent)) a.remove(); });
+      const route = [['Previous: ', tools[index - 1]], ['Next: ', tools[index + 1]]].filter(pair => pair[1]).map(([word, to]) => {
+        const a = el('a', '', word + to.label);
+        a.href = '#' + to.section.id;
+        return a;
+      });
+      links.prepend(...route);
+    });
+  }
   const home = pages[pages.length - 1].panel;
   const initial = pages.find(item => item.label === app.dataset.initialActivity);
   show(initial?.panel || home, { scroll: false });

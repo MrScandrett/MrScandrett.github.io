@@ -495,12 +495,16 @@
       if (!ex || !window.PianoAudio) return;
       stopAll();
       if (!window.PianoAudio.getContext()) return;
+      playBtn.textContent = '■ Stop';
+      playBtn.setAttribute('aria-pressed', 'true');
+      // The first sound waits for the piano samples; the moving highlight has to wait with it.
+      window.PianoAudio.ready(() => start(ex));
+    }
+    function start(ex) {
       const pedal = ex.pedal && ex.pedal.length ? ex.pedalOn !== false : undefined;
       const plan = X.schedule(ex, { tempo: Number(tempoIn.value), hands: handsList(), pedal });
       const lead = 0.12;
       plan.notes.forEach(n => window.PianoAudio.tone(n.hz, { delay: lead + n.time, duration: n.dur, gain: n.vel * 0.35 }));
-      playBtn.textContent = '■ Stop';
-      playBtn.setAttribute('aria-pressed', 'true');
       plan.onsets.forEach(t => timers.push(setTimeout(() => light(t), (lead + t * plan.beat) * 1000)));
       timers.push(setTimeout(() => {
         if (loopIn.checked) play(); else clearTimers();
@@ -653,7 +657,7 @@
       updateTempo();
     }));
     variantSel.addEventListener('change', () => { state.variant[state.ex] = variantSel.value; renderCard(); });
-    playBtn.addEventListener('click', () => { if (timers.length) stopAll(); else play(); });
+    playBtn.addEventListener('click', () => { if (playBtn.getAttribute('aria-pressed') === 'true') stopAll(); else play(); });
     masterBtn.addEventListener('click', () => {
       const k = masteredKey(state.ex, state.tier);
       if (state.mastered[k]) delete state.mastered[k]; else state.mastered[k] = new Date().toISOString().slice(0, 10);

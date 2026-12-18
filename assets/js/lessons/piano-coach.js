@@ -42,19 +42,24 @@ document.addEventListener('DOMContentLoaded', () => {
       const fingerToggle = document.createElement('input'); fingerToggle.type = 'checkbox'; fingerToggle.checked = showFingers;
       fingerControl.append(fingerToggle, ' Show finger numbers (1 = thumb, 5 = little finger)');
       content.querySelector('.pc-coach-line').append(fingerControl);
-      fingerToggle.addEventListener('change', () => { showFingers = fingerToggle.checked; render(level); });
+      fingerToggle.addEventListener('change', () => { showFingers = fingerToggle.checked; drawStaves(); });
       const rh = d.rh.split(' ');
       const lh = d.lh.split(' ');
-      ['Right hand', 'Left hand'].forEach((hand, i) => {
+      const staves = ['Right hand', 'Left hand'].map(hand => {
         const heading = document.createElement('h4'); heading.textContent = hand;
         const staff = document.createElement('div'); staff.style.overflowX = 'auto';
         content.querySelector('.coach-anchor').before(heading, staff);
+        return staff;
+      });
+      // Finger numbers only change the two staves; the recall round and tempo below stay as they are.
+      const drawStaves = () => staves.forEach((staff, i) => {
         const fingers = i ? lh : rh;
         const handNotes = i ? notes.map(note => note.replace(/\d$/, octave => Number(octave) - 1)) : notes;
         const sequence = handNotes.concat(handNotes.slice(0, -1).reverse());
         const route = fingers.concat(fingers.slice(0, -1).reverse());
         window.PianoTheory.renderStaff(staff, sequence.map((note, j) => ({ spelling: note, absIndex: window.MusicNotation.parsePitch(note).midi - 60, finger: showFingers ? route[j] : null })), {showLabels: true, clef: i ? 'bass' : 'treble'});
       });
+      drawStaves();
       let position = 0;
       const retries = new Set();
       const reset = () => { position = 0; retries.clear(); };

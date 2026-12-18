@@ -132,7 +132,7 @@
       out += `<line x1="${x}" y1="18" x2="${x}" y2="80" stroke="#cbd2da" stroke-width="1.4"/>`;
       if ([3, 5, 7, 9].includes(f)) out += `<circle cx="${x - fw / 2}" cy="49" r="3" fill="#f4e6c8" opacity=".8"/>`;
       if (f === 12) out += `<circle cx="${x - fw / 2}" cy="39" r="3" fill="#8be1ce"/><circle cx="${x - fw / 2}" cy="59" r="3" fill="#8be1ce"/>`;
-      out += `<text x="${x - fw / 2}" y="96" font-size="10">${f === 12 ? '12 · Oct' : f}</text>`;
+      out += `<text x="${x - fw / 2}" y="96" font-size="10">${f}</text>`;
     }
     names.forEach((n, i) => {
       const y = 24 + i * 10;

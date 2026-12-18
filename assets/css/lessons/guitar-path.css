@@ -1,0 +1,85 @@
+/* The guitar lesson's one path (guitar-path.js): title and Start button, numbered steps, tools, reference. */
+
+/* ---- title and Start button ---- */
+.gtr-hero .gp-start {
+  display: inline-flex; align-items: center; min-height: 52px; padding: .6rem 1.4rem;
+  font-size: 1.1rem; font-weight: 700; text-decoration: none; border-radius: 999px;
+  background: var(--accent, #0066cc); color: var(--accent-contrast, #fff);
+}
+.gtr-hero .gp-start:hover { filter: brightness(1.08); }
+.gtr-hero .gp-start:focus-visible { outline: 3px solid var(--focus-ring, #006edb); outline-offset: 3px; }
+body:has(.instrument-workspace) .gtr-hero { margin-bottom: .75rem; }
+body:has(.instrument-workspace) .gtr-hero .hero-lede { margin: .5rem 0 .9rem; max-width: 60ch; }
+
+/* ---- one view at a time (screen only: a printout still holds the whole lesson) ---- */
+@media screen {
+  main[data-guitar-view="home"] > #stations,
+  main[data-guitar-view="tool"] > :is(#stations, .gtr-hero),
+  main[data-guitar-view="lesson"] > :is(#guitarWorkspace, .gtr-hero),
+  main[data-guitar-view] .ist-foot,
+  main[data-guitar-view] .ist-body .ip-sign .ip-done,
+  main[data-guitar-view] #guitarWorkspace .music-section-navigation,
+  #guitarWorkspace .iw-lesson-link,
+  #guitarWorkspace[data-iw-view="home"]:not(:fullscreen, .creation-app-expanded) .creation-app-fullscreen,
+  #guitarWorkspace[data-iw-view="home"] .iw-navigation > button:not(.iw-settings) { display: none !important; }
+}
+main[data-guitar-view] > :is(#stations, #guitarWorkspace) { scroll-margin-top: calc(var(--iw-sticky-top, 0px) + .5rem); }
+@media print { .gp-foot, .gp-heading, .gp-start { display: none !important; } }
+
+/* ---- path heading, in the workspace toolbar ---- */
+.gp-heading { display: none; align-items: baseline; gap: .35rem .75rem; flex-wrap: wrap; flex: 1 1 0; min-width: 0; padding-inline-start: .75rem; }
+#guitarWorkspace[data-iw-view="home"] .gp-heading { display: flex; }
+.gp-heading h2 { margin: 0; font-size: 1.3rem; line-height: 1.2; color: var(--text); }
+.gp-count { font-size: .95rem; color: var(--text); opacity: .8; }
+
+/* ---- steps ---- */
+#guitarWorkspace .iw-home { gap: 1.25rem; padding: .75rem; }
+.gp-phases { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr)); gap: 1rem 1.5rem; align-items: start; }
+.gp-phase h3, .gp-shelf h3 { margin: 0 0 .35rem; font-size: 1rem; line-height: 1.3; color: var(--text); }
+.gp-phase, .gp-shelf { margin: 0; padding: 0; }
+.gp-steps { list-style: none; margin: 0; padding: 0; }
+.gp-step { display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: center; gap: .5rem; border-top: 1px solid color-mix(in srgb, var(--text) 16%, transparent); }
+.gp-tick { width: 44px; height: 44px; padding: 0; border: 0; background: none; color: var(--text); font: inherit; font-weight: 700; cursor: pointer; display: grid; place-items: center; }
+#guitarWorkspace .gp-tick:not(:focus-visible) { outline: none; box-shadow: none; }
+.gp-dot { display: grid; place-items: center; box-sizing: border-box; width: 32px; height: 32px; border: 2px solid color-mix(in srgb, var(--text) 45%, transparent); border-radius: 50%; }
+.gp-tick:hover .gp-dot { border-color: var(--accent); }
+.gp-step.is-next .gp-dot { border-color: var(--accent); border-width: 3px; }
+.gp-step.is-done .gp-dot { background: #1d7a45; border-color: #1d7a45; color: #fff; }
+.gp-link { display: grid; gap: .1rem; padding: .5rem .4rem; min-height: 44px; border-radius: 8px; color: var(--text); text-decoration: none; }
+.iw-home .gp-link.iw-start { border: 0; }
+.gp-link strong { font-size: 1.05rem; line-height: 1.25; }
+.gp-link span, .gp-tool span span { font-size: .92rem; line-height: 1.35; opacity: .82; }
+.gp-link:hover strong, .gp-tool:hover strong, .gp-ref:hover { text-decoration: underline; }
+.gp-step.is-next { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+:is(.gp-tick, .gp-link, .gp-tool, .gp-ref, .gp-foot a):focus-visible { outline: 3px solid var(--focus-ring, var(--accent)); outline-offset: 2px; }
+
+/* ---- tools and reference ---- */
+.gp-tools .gp-shelf-items { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: .5rem; }
+.gp-tool {
+  display: flex; align-items: center; gap: .6rem; min-height: 56px; padding: .45rem .7rem; color: var(--text); text-decoration: none;
+  background: var(--surface-elevated, var(--bg)); border: 1px solid color-mix(in srgb, var(--text) 22%, transparent); border-radius: 10px;
+}
+.gp-tool:hover { border-color: var(--accent); }
+.gp-tool > span:last-child { display: grid; min-width: 0; }
+.gp-tool-icon { font-size: 1.4rem; line-height: 1; }
+.gp-more .gp-shelf-items { display: flex; flex-wrap: wrap; align-items: center; gap: .1rem 1.1rem; }
+.gp-more .pr-entry { display: contents; }
+.gp-ref, .gp-more .pr-entry a, .gp-more .pr-entry a.pr-entry-go {
+  display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; border-radius: 4px; background: none; color: var(--text);
+  font: inherit; font-size: .98rem; font-weight: 500; text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); text-underline-offset: .2em; cursor: pointer;
+}
+
+/* ---- end of a step ---- */
+.gp-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem; padding: 1rem .75rem; }
+.gp-foot[hidden], .gp-foot [hidden] { display: none; }
+.gp-foot a { display: inline-flex; align-items: center; min-height: 48px; padding: .5rem 1.1rem; border-radius: 999px; font-weight: 700; text-decoration: none; color: var(--text); border: 1px solid color-mix(in srgb, var(--text) 35%, transparent); }
+.gp-foot .gp-done { margin-inline-start: auto; background: var(--accent, #0066cc); border-color: transparent; color: var(--accent-contrast, #fff); }
+#guitarWorkspace:is(:fullscreen, .creation-app-expanded) > .gp-foot { display: none; }
+
+@media (max-width: 600px) {
+  .gp-tools .gp-shelf-items { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .gp-tool { padding: .45rem .55rem; }
+  .gp-tool span span { display: none; }
+  .gp-foot a { flex: 1 1 100%; justify-content: center; }
+  .gp-foot .gp-done { order: -1; }
+}

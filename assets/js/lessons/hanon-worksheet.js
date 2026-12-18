@@ -79,7 +79,8 @@ document.addEventListener('DOMContentLoaded', () => {
       tone(m, at, dur); tone(p.lh[i], at, dur);
     });
     btn.classList.add('is-playing'); btn.setAttribute('aria-pressed', 'true');
-    playing = { n, btn, timer: setTimeout(stop, (last + 8) * step * 1000) };
+    const now = playing = { n, btn, timer: 0 };
+    window.PianoAudio.ready(() => { if (playing === now) now.timer = setTimeout(stop, (last + 8) * step * 1000); });
   }
 
   function draw() {

@@ -188,6 +188,9 @@ document.addEventListener('DOMContentLoaded', function () {
   }
   function play(kind) {
     stopAll();if(!audio.getContext()){$('parpStatus').textContent='Audio is unavailable. Follow the notation on your piano.';return;}
+    audio.ready(function(){start(kind);});
+  }
+  function start(kind) {
     playKind=kind; if(kind!=='scale')renderDetail();
     var tempo=Number($('parpTempo').value);if(!Number.isFinite(tempo))tempo=80;tempo=Math.max(40,Math.min(180,tempo||80));$('parpTempo').value=tempo;
     var beat=60/tempo,events=[];
@@ -281,7 +284,7 @@ document.addEventListener('DOMContentLoaded', function () {
         var scaleNotes = [0, 2, 4, 5, 7, 9, 11, 12];
         scaleNotes.forEach(function (iv, i) { audio.tone(PT.noteFreq(iv), { delay: i * 0.38, duration: 0.36, gain: 0.26 }); });
         setStatus('C major ascending: fingers 1–2–3 on C–D–E…');
-        later(function () { setStatus('Thumb crosses under to F4 (finger 1), then fingers 2–3–4–5 finish G–A–B–C.'); }, 3 * 380);
+        audio.ready(function () { later(function () { setStatus('Thumb crosses under to F4 (finger 1), then fingers 2–3–4–5 finish G–A–B–C.'); }, 3 * 380); });
       } else if (kind === 'phrase') {
         var arch = [0, 2, 4, 7, 4, 2, 0];
         var gains = [0.10, 0.16, 0.24, 0.34, 0.24, 0.16, 0.10];

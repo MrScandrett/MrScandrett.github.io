@@ -84,7 +84,7 @@
     'C7': ['x', 3, 2, 4, 1, 'x'],
     'D': ['x', 'x', 'x', 1, 3, 2],
     'Dm': ['x', 'x', 'x', 2, 3, 1],
-    'D7': ['x', 'x', 'x', 1, 2, 3],
+    'D7': ['x', 'x', 'x', 2, 1, 3],
     'E': ['x', 2, 3, 1, 'x', 'x'],
     'Em': ['x', 2, 3, 'x', 'x', 'x'],
     'E7': ['x', 2, 'x', 1, 'x', 'x'],
@@ -92,12 +92,12 @@
     'Am': ['x', 'x', 2, 3, 1, 'x'],
     'A7': ['x', 'x', 1, 'x', 2, 'x'],
     'G': [2, 1, 'x', 'x', 'x', 3],
-    'G7': [2, 1, 'x', 'x', 'x', 1],
+    'G7': [3, 2, 'x', 'x', 'x', 1],
     'F': [1, 3, 4, 2, 1, 1],
     'Fm': [1, 3, 4, 1, 1, 1],
     'B7': ['x', 2, 1, 3, 'x', 4],
-    'Bm': ['x', 1, 4, 3, 2, 1],
-    'B': ['x', 1, 4, 3, 2, 1]
+    'Bm': ['x', 1, 3, 4, 2, 1],
+    'B': ['x', 1, 2, 3, 4, 1]
   };
   /* The table above was hand-authored before open strings and muted strings both
      collapsed to 'x' — reconcile every entry against the shape it describes so an
@@ -429,8 +429,70 @@
     return shape;
   }
 
+  /* ---- Note names in context ----
+     PITCHES are lookup keys (always sharps). What a student reads comes from here: each chord or
+     scale tone gets the letter of its degree, and a black-key root takes whichever name needs fewer
+     accidentals, so B♭ major reads B♭ C D E♭ F G A rather than A♯ C D D♯ F G A. */
+  var LETTERS = ['C', 'D', 'E', 'F', 'G', 'A', 'B'], LETTER_PC = [0, 2, 4, 5, 7, 9, 11];
+  var ROOT_NAMES = ['C', 'C♯/D♭', 'D', 'D♯/E♭', 'E', 'F', 'F♯/G♭', 'G', 'G♯/A♭', 'A', 'A♯/B♭', 'B'];
+  function accidentalFor(letterIndex, pc) {
+    var diff = mod12(pc - LETTER_PC[letterIndex]);
+    return diff > 6 ? diff - 12 : diff;
+  }
+  function degreeNumber(type, i) {
+    if (type.degrees) return parseInt(type.degrees[i].replace(/[♭♯#]/g, ''), 10);
+    var iv = type.intervals[i];
+    if (/^dim7/.test(type.suffix) && iv === 9) return 7; /* the diminished 7th is a lowered 7, not a 6 */
+    return [1, 2, 2, 3, 3, 4, 5, 5, 5, 6, 7, 7][iv];
+  }
+  function spellFrom(rootLetter, rootPC, type) {
+    var cost = 0, names = {};
+    type.intervals.forEach(function (iv, i) {
+      var li = (rootLetter + degreeNumber(type, i) - 1) % 7, a = accidentalFor(li, rootPC + iv);
+      cost += Math.abs(a) > 1 ? 4 : Math.abs(a);
+      names[mod12(rootPC + iv)] = LETTERS[li] + (a > 0 ? '♯'.repeat(a) : '♭'.repeat(-a));
+    });
+    return { cost: cost, names: names };
+  }
+  function spelling(rootPC, type) {
+    var natural = LETTER_PC.indexOf(rootPC);
+    if (natural >= 0) return spellFrom(natural, rootPC, type).names;
+    var sharp = spellFrom(LETTER_PC.indexOf(rootPC - 1), rootPC, type);
+    var flat = spellFrom(LETTER_PC.indexOf(rootPC + 1), rootPC, type);
+    /* A tie goes to the usual name: F♯, and flats everywhere else. */
+    return (sharp.cost < flat.cost || (sharp.cost === flat.cost && rootPC === 6) ? sharp : flat).names;
+  }
+  function noteName(pc, rootPC, type) {
+    return (type && spelling(rootPC, type)[pc]) || PITCHES[pc].replace('#', '♯');
+  }
+
+  /* One octave of a scale from its lowest root in a hand position (four frets from `base`), missing no
+     degree. Between most strings the window leaves out one semitone; that note is reached by stretching
+     finger 4 up a fret or finger 1 back a fret (an open string at fret 1), whichever finger is free. */
+  function positionOctave(rootPC, scaleType, base) {
+    var opens = [40, 45, 50, 55, 59, 64];
+    var tonic = 40 + (base === 1 ? 0 : base);
+    while (mod12(tonic - rootPC)) tonic++;
+    var inScale = function (midi) { return scaleType.intervals.indexOf(mod12(midi - rootPC)) >= 0; };
+    return scaleType.intervals.concat(12).map(function (iv) {
+      var midi = tonic + iv, s, fret;
+      for (s = 0; s < 6; s++) {
+        fret = midi - opens[s];
+        if (fret >= base && fret < base + 4) return { string: s, fret: fret, finger: fret - base + 1, midi: midi };
+      }
+      var up = null, back = null;
+      for (s = 0; s < 6; s++) {
+        fret = midi - opens[s];
+        if (fret === base + 4) up = { string: s, fret: fret, finger: 4, midi: midi, stretch: true };
+        if (fret === base - 1) back = { string: s, fret: fret, finger: fret ? 1 : 0, midi: midi, stretch: fret > 0 };
+      }
+      if (back && (!back.fret || !up || (inScale(midi - 1) && !inScale(midi + 1)))) return back;
+      return up;
+    });
+  }
+
   function chordDisplayName(rootPC, chordType) {
-    return PITCHES[rootPC] + (chordType.suffix === '' ? '' : chordType.suffix);
+    return noteName(rootPC, rootPC, chordType) + chordType.suffix;
   }
 
   /* Detect chords from a set of {stringIndexLowToHigh, fret} notes. Returns matches array. */
@@ -473,7 +535,7 @@
             chordType: ct,
             name: chordDisplayName(root, ct),
             isRootPosition: root === bassPC,
-            slashName: root === bassPC ? null : chordDisplayName(root, ct) + '/' + PITCHES[bassPC]
+            slashName: root === bassPC ? null : chordDisplayName(root, ct) + '/' + noteName(bassPC, root, ct)
           });
         }
       });
@@ -490,6 +552,9 @@
   window.GuitarTheory = {
     findVoicings: findVoicings,
     PITCHES: PITCHES,
+    ROOT_NAMES: ROOT_NAMES,
+    noteName: noteName,
+    positionOctave: positionOctave,
     TUNING: TUNING,
     STRINGS_TOPDOWN: STRINGS_TOPDOWN,
     OPEN_FREQ: OPEN_FREQ,
@@ -681,7 +746,7 @@ document.addEventListener('DOMContentLoaded', function () {
       var degreeVal = degrees ? degrees[stringIndexLowToHigh] : null;
 
       function dotInnerHTML(fretNum) {
-        var pitchName = typeof fretNum === 'number' ? GT.PITCHES[GT.mod12(str.openPC + fretNum)] : '';
+        var pitchName = typeof fretNum === 'number' ? GT.noteName(GT.mod12(str.openPC + fretNum), opts.root, opts.type) : '';
         var dotCls = 'gc-dot' + (degreeVal && degreeVal.isRoot ? ' gc-dot-root' : '');
         var attrs = degreeVal ? ' data-quality="' + GT.degreeQuality(degreeVal.label) + '" style="--gc-hue:' + rainbowHue(degreeVal.iv) + '"' : '';
         var html = '';
@@ -908,14 +973,15 @@ document.addEventListener('DOMContentLoaded', function () {
     var missing = need.filter(function (pc) { return detection.uniquePCs.indexOf(pc) < 0; });
     var extra = detection.uniquePCs.filter(function (pc) { return need.indexOf(pc) < 0; });
     var parts = [];
-    if (missing.length) parts.push('still missing ' + missing.map(function (pc) { return GT.PITCHES[pc]; }).join(', '));
-    if (extra.length) parts.push('remove or mute ' + extra.map(function (pc) { return GT.PITCHES[pc]; }).join(', '));
+    if (missing.length) parts.push('still missing ' + missing.map(function (pc) { return GT.noteName(pc, challenge.root, challenge.type); }).join(', '));
+    if (extra.length) parts.push('remove or mute ' + extra.map(function (pc) { return GT.noteName(pc); }).join(', '));
     return '<p class="gc-challenge-status" role="status"><strong>Not yet:</strong> ' + parts.join('; ') + '.</p>';
   }
 
   function renderBuilder() {
     if (!builderBoard) return;
     var detection = GT.detectChords(builderState);
+    var named = detection.matches[0] || {};
     var degrees = detection.matches.length
       ? GT.computeDegrees(detection.matches[0].root, detection.matches[0].chordType, builderState)
       : null;
@@ -925,6 +991,7 @@ document.addEventListener('DOMContentLoaded', function () {
       frets: builderState,
       fingers: GT.computeFingering(builderState),
       degrees: degrees,
+      root: named.root, type: named.chordType,
       interactive: true,
       onCellClick: function (stringIdx, fret) {
         var placing = builderState[stringIdx] !== fret;
@@ -957,7 +1024,8 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     var status = challengeStatus(detection);
-    var noteNames = detection.notes.map(function (n) { return GT.PITCHES[n.pc]; });
+    var named = detection.matches[0] || {};
+    var noteNames = detection.notes.map(function (n) { return GT.noteName(n.pc, named.root, named.chordType); });
     if (builderNotes) builderNotes.textContent = 'Notes played (low to high): ' + noteNames.join(' – ');
 
     if (detection.matches.length === 0) {
@@ -969,7 +1037,7 @@ document.addEventListener('DOMContentLoaded', function () {
     var html = '<div class="gc-result-main">';
     html += '<span class="gc-result-badge">' + (best.isRootPosition ? 'Root position' : 'Inversion') + '</span>';
     html += '<h3>' + (best.isRootPosition ? best.name : best.slashName) + '</h3>';
-    html += '<p>' + best.chordType.name + ' — built from ' + GT.PITCHES[best.root] + '.</p>';
+    html += '<p>' + best.chordType.name + ' — built from ' + GT.noteName(best.root, best.root, best.chordType) + '.</p>';
     html += '</div>';
 
     if (detection.matches.length > 1) {
@@ -995,7 +1063,7 @@ document.addEventListener('DOMContentLoaded', function () {
       type = GT.CHORD_TYPES[Math.floor(Math.random() * 5)];
     } while (challenge && challenge.root === root && challenge.type === type);
     challenge = { root: root, type: type };
-    var tones = type.intervals.map(function (iv) { return GT.PITCHES[GT.mod12(root + iv)]; });
+    var tones = type.intervals.map(function (iv) { return GT.noteName(GT.mod12(root + iv), root, type); });
     challengeReadout.textContent = 'Build ' + GT.chordDisplayName(root, type) + ' (' + type.name + '): intervals ' +
       type.intervals.join(', ') + ' semitones above the root. Hint: you need ' + tones.join(', ') + '.';
     challengeBtn.textContent = 'Give me a different chord';
@@ -1037,7 +1105,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
   function buildPickers() {
     if (rootPicker) {
-      GT.PITCHES.forEach(function (name, idx) {
+      GT.ROOT_NAMES.forEach(function (name, idx) {
         var btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'gc-pick-btn';
@@ -1148,14 +1216,14 @@ document.addEventListener('DOMContentLoaded', function () {
     var startFret = 0;
     if (maxFret > GT.BUILD_FRETS - 1) startFret = Math.max(0, minFret - 1);
 
-    renderBoard(encBoard, { startFret: startFret, span: GT.BUILD_FRETS, frets: shape.frets, fingers: shape.fingers, degrees: degrees, interactive: false });
+    renderBoard(encBoard, { startFret: startFret, span: GT.BUILD_FRETS, frets: shape.frets, fingers: shape.fingers, degrees: degrees, root: encCurrentRoot, type: encCurrentType, interactive: false });
 
     if (encMeta) {
       var tag = sourceTag(shape.source);
       var detection = GT.detectChords(shape.frets);
-      var notesLine = detection.notes.map(function (n) { return GT.PITCHES[n.pc]; }).join(' – ');
+      var notesLine = detection.notes.map(function (n) { return GT.noteName(n.pc, encCurrentRoot, encCurrentType); }).join(' – ');
       var invLabel = GT.INVERSION_LABELS[encCurrentInversion] || (encCurrentInversion + 'th inversion');
-      var bassNote = detection.notes.length ? GT.PITCHES[detection.bassPC] : '';
+      var bassNote = detection.notes.length ? GT.noteName(detection.bassPC, encCurrentRoot, encCurrentType) : '';
       var degreeLine = degrees.filter(function (d) { return d; }).map(function (d) { return d.label; }).join(' – ');
       encMeta.innerHTML = '<h3>' + name + (encCurrentInversion === 0 ? '' : ' / ' + bassNote) + '</h3>' +
         '<p class="gc-enc-tag">' + tag + '</p>' +
@@ -1164,7 +1232,7 @@ document.addEventListener('DOMContentLoaded', function () {
         '<p class="gc-enc-notes">Intervals from the root (low string → high string): ' + degreeLine + '</p>' +
         '<p class="gc-enc-notes">Suggested fingers (low string → high string): ' + fingerSummary(shape.fingers) + '</p>' +
         '<p class="gc-enc-notes">Frets (low E → high e): ' + shape.frets.join(' – ') + '. Repeated finger numbers indicate a barre. A compact grip is not a guarantee of individual comfort.</p>' +
-        '<p class="gc-enc-formula">Formula: root' + encCurrentType.intervals.slice(1).map(function (i) { return ' + ' + i; }).join('') + ' semitones from ' + GT.PITCHES[encCurrentRoot] + '</p>';
+        '<p class="gc-enc-formula">Formula: root' + encCurrentType.intervals.slice(1).map(function (i) { return ' + ' + i; }).join('') + ' semitones from ' + GT.noteName(encCurrentRoot, encCurrentRoot, encCurrentType) + '</p>';
     }
   }
 
@@ -1246,7 +1314,7 @@ document.addEventListener('DOMContentLoaded', function () {
       card.appendChild(label);
       var boardHost = document.createElement('div');
       card.appendChild(boardHost);
-      renderBoard(boardHost, { startFret: startFret, span: LADDER_SPAN, frets: shape.frets, fingers: shape.fingers, degrees: degrees, interactive: false, playable: true });
+      renderBoard(boardHost, { startFret: startFret, span: LADDER_SPAN, frets: shape.frets, fingers: shape.fingers, degrees: degrees, root: entry.root, type: ct, interactive: false, playable: true });
       strip.appendChild(card);
     });
   }
@@ -1367,7 +1435,7 @@ document.addEventListener('DOMContentLoaded', function () {
       /* Open strings only sound at fret 0 — once the window starts higher up the
          neck, that column is just a position marker, not a playable open note. */
       var openTone = startFret === 0 ? toneMap[GT.mod12(str.openPC)] : null;
-      var openPitch = GT.PITCHES[GT.mod12(str.openPC)];
+      var openPitch = GT.noteName(GT.mod12(str.openPC), opts.root, opts.type);
       var openCell = document.createElement('button');
       openCell.type = 'button';
       openCell.className = 'gc-cell gc-open-cell';
@@ -1386,7 +1454,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
       for (var fret = startFret + 1; fret <= startFret + span; fret++) {
         var tone = toneMap[GT.mod12(str.openPC + fret)];
-        var pitchName = GT.PITCHES[GT.mod12(str.openPC + fret)];
+        var pitchName = GT.noteName(GT.mod12(str.openPC + fret), opts.root, opts.type);
         var cell = document.createElement('button');
         cell.type = 'button';
         cell.className = 'gc-cell';
@@ -1433,7 +1501,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
   function buildScalePickers() {
     if (scaleRootPicker) {
-      GT.PITCHES.forEach(function (name, idx) {
+      GT.ROOT_NAMES.forEach(function (name, idx) {
         var btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'gc-pick-btn';
@@ -1584,7 +1652,7 @@ document.addEventListener('DOMContentLoaded', function () {
     var p=document.createElement('p'); p.textContent='One note per click or playback step, ending on the tonic. This route is independent of the map window above. Numbers are frets. Shift your hand when needed; use finger 1 for a new position, then fingers 2–4 for the next three frets.'; host.appendChild(p);
     var paper=document.createElement('div'); paper.className='guitar-scale-score'; host.appendChild(paper);
     var notation=window.GuitarScore.render(paper,route,{
-      title:GT.PITCHES[scaleCurrentRoot]+' '+scaleCurrentType.name,
+      title:GT.noteName(scaleCurrentRoot,scaleCurrentRoot,scaleCurrentType)+' '+scaleCurrentType.name,
       root:scaleCurrentRoot,scale:scaleCurrentType,
       onSelect:function(index) { studioStop(); window.GuitarAudio.pluck(GT.noteFreq(route[index].string,route[index].fret)); notation.highlight(index); }
     });
@@ -1605,13 +1673,13 @@ document.addEventListener('DOMContentLoaded', function () {
        the open column already covers it. */
     var startFret = scaleViewMode === 'position' ? (posStart === 0 ? 0 : posStart - 1) : 0;
     var span = scaleViewMode === 'position' ? (posEnd - startFret) : SCALE_SPAN;
-    renderScaleBoard(scaleBoard, { startFret: startFret, span: span, toneMap: toneMap });
+    renderScaleBoard(scaleBoard, { startFret: startFret, span: span, toneMap: toneMap, root: scaleCurrentRoot, type: scaleCurrentType });
     updatePositionControls();
     renderScaleRoute();
 
     if (scaleMeta) {
-      var name = GT.PITCHES[scaleCurrentRoot] + ' ' + scaleCurrentType.name;
-      var noteNames = scaleCurrentType.intervals.map(function (iv) { return GT.PITCHES[GT.mod12(scaleCurrentRoot + iv)]; });
+      var name = GT.noteName(scaleCurrentRoot, scaleCurrentRoot, scaleCurrentType) + ' ' + scaleCurrentType.name;
+      var noteNames = scaleCurrentType.intervals.map(function (iv) { return GT.noteName(GT.mod12(scaleCurrentRoot + iv), scaleCurrentRoot, scaleCurrentType); });
       var html = '<h3>' + name + '</h3>';
       html += '<p class="gc-enc-tag">' + scaleCurrentType.degrees.length + '-note scale</p>';
       if (scaleViewMode === 'position') {
@@ -1621,7 +1689,7 @@ document.addEventListener('DOMContentLoaded', function () {
       html += '<p class="gc-enc-notes">Scale degrees: ' + scaleCurrentType.degrees.join(' – ') + '</p>';
       if (scaleCurrentType.mode) {
         var parentRoot = GT.mod12(scaleCurrentRoot - GT.SCALE_TYPES[0].intervals[scaleCurrentType.mode - 1]);
-        html += '<p class="gc-enc-notes">' + MODE_ORDINALS[scaleCurrentType.mode] + ' mode of the major scale — the same seven notes as <strong>' + GT.PITCHES[parentRoot] + ' Major</strong>, with ' + GT.PITCHES[scaleCurrentRoot] + ' as the tonal center.</p>';
+        html += '<p class="gc-enc-notes">' + MODE_ORDINALS[scaleCurrentType.mode] + ' mode of the major scale — the same seven notes as <strong>' + GT.noteName(parentRoot, scaleCurrentRoot, scaleCurrentType) + ' Major</strong>, with ' + GT.noteName(scaleCurrentRoot, scaleCurrentRoot, scaleCurrentType) + ' as the tonal center.</p>';
       }
       html += '<p class="gc-enc-formula">' + scaleCurrentType.desc + '</p>';
       scaleMeta.innerHTML = html;
@@ -1734,7 +1802,7 @@ document.addEventListener('DOMContentLoaded', function () {
     }
     var st = GT.SCALE_TYPES.filter(function (s) { return s.key === item.scaleKey; })[0];
     if (!st) return { name: 'Unknown scale', sub: '' };
-    return { name: GT.PITCHES[item.rootPC] + ' ' + st.name, sub: st.degrees.length + '-note scale' };
+    return { name: GT.noteName(item.rootPC, item.rootPC, st) + ' ' + st.name, sub: st.degrees.length + '-note scale' };
   }
 
 
@@ -1926,7 +1994,7 @@ document.addEventListener('DOMContentLoaded', function () {
           boardHost.innerHTML = scaleBoxSVG(toneMap, SCALE_SPAN);
           var notesLine = document.createElement('p');
           notesLine.className = 'gc-sheet-line';
-          notesLine.innerHTML = '<b>Notes</b>: ' + st.intervals.map(function (iv) { return GT.PITCHES[GT.mod12(item.rootPC + iv)]; }).join(' – ') + ' &nbsp;·&nbsp; <b>Degrees</b>: ' + st.degrees.join(' ') + ' &nbsp;·&nbsp; \u25a0 = root';
+          notesLine.innerHTML = '<b>Notes</b>: ' + st.intervals.map(function (iv) { return GT.noteName(GT.mod12(item.rootPC + iv), item.rootPC, st); }).join(' – ') + ' &nbsp;·&nbsp; <b>Degrees</b>: ' + st.degrees.join(' ') + ' &nbsp;·&nbsp; \u25a0 = root';
           cell.appendChild(notesLine);
         }
       }
@@ -1981,7 +2049,7 @@ document.addEventListener('DOMContentLoaded', function () {
   }
   function later(fn, ms) { studioTimers.push(setTimeout(fn, ms)); }
   function option(select, value, label) { var o = document.createElement('option'); o.value=value; o.textContent=label; select.appendChild(o); }
-  ['studioKey','studioVoiceRoot'].forEach(function(id) { GT.PITCHES.forEach(function(n,i) { option($(id),i,n); }); });
+  ['studioKey','studioVoiceRoot'].forEach(function(id) { GT.ROOT_NAMES.forEach(function(n,i) { option($(id),i,n); }); });
   GT.CHORD_TYPES.filter(function(ct) { return ct.intervals.length === 3 || ct.intervals.length === 4; }).forEach(function(ct) { option($('studioVoiceType'),ct.suffix,ct.name); });
   $('studioStop').onclick = studioStop;
   $('studioVolume').oninput = function() { window.GuitarAudio.setVolume(Number(this.value)/100); };
@@ -2022,7 +2090,7 @@ document.addEventListener('DOMContentLoaded', function () {
   $('studioAddChord').onclick=function() {
     var shape=GT.getChordShape(encCurrentRoot,encCurrentType,encCurrentInversion,encCurrentForm);
     var bass=GT.detectChords(shape.frets).bassPC;
-    if (addProgression(GT.chordDisplayName(encCurrentRoot,encCurrentType)+(bass!==encCurrentRoot ? '/'+GT.PITCHES[bass] : ''),shape.frets)) flashButton(this,'✓ Added as bar '+progression.length);
+    if (addProgression(GT.chordDisplayName(encCurrentRoot,encCurrentType)+(bass!==encCurrentRoot ? '/'+GT.noteName(bass,encCurrentRoot,encCurrentType) : ''),shape.frets)) flashButton(this,'✓ Added as bar '+progression.length);
   };
   var builderAddToProg = $('gcBuilderAddToProg');
   if (builderAddToProg) builderAddToProg.onclick = function() {
@@ -2105,7 +2173,8 @@ document.addEventListener('DOMContentLoaded', function () {
   var VOICE_KIND_LABELS={close:'close',drop2:'drop 2',drop3:'drop 3',shell:'shell'};
   function voiceName(grip) {
     var root=Number($('studioVoiceRoot').value), bass=GT.detectChords(grip).bassPC;
-    return GT.PITCHES[root]+$('studioVoiceType').value+(bass!==root ? '/'+GT.PITCHES[bass] : '');
+    var full=chordType($('studioVoiceType').value);
+    return GT.chordDisplayName(root,full)+(bass!==root ? '/'+GT.noteName(bass,root,full) : '');
   }
   function updateVoice(refresh) {
     var ct=voiceType(),root=Number($('studioVoiceRoot').value),kind=$('studioVoiceKind').value;
@@ -2115,7 +2184,7 @@ document.addEventListener('DOMContentLoaded', function () {
     if(!grip) { $('studioVoiceInfo').textContent='No compact grip for this choice. Try another bass position or family. Drop voicings require four distinct tones; shells here require a seventh chord.'; return; }
     var nums=grip.filter(function(f) { return typeof f==='number' && f>0; });
     var start=nums.length ? Math.max(0,Math.min.apply(null,nums)-1) : 0;
-    renderBoard($('studioVoiceBoard'),{startFret:start,span:4,frets:grip,fingers:GT.computeFingering(grip),degrees:GT.computeDegrees(root,ct,grip),interactive:false});
+    renderBoard($('studioVoiceBoard'),{startFret:start,span:4,frets:grip,fingers:GT.computeFingering(grip),degrees:GT.computeDegrees(root,ct,grip),root:root,type:ct,interactive:false});
     $('studioVoiceInfo').textContent=voiceName(grip)+' · '+VOICE_KIND_LABELS[kind]+' voicing · '+$('studioVoiceBass').selectedOptions[0].textContent+' · location '+(voiceIndex+1)+' of '+voiceGrips.length+'. Low E → high e frets: '+grip.join(' · ')+'. Fingers: '+fingerSummary(GT.computeFingering(grip))+'.'+(kind==='shell'?' Fifth omitted.':' All formula tones included.');
   }
   ['studioVoiceRoot','studioVoiceType','studioVoiceKind'].forEach(function(id) { $(id).onchange=function() { studioStop(); voiceBassOptions(); updateVoice(true); }; });

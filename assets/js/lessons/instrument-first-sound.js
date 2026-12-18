@@ -350,6 +350,7 @@
   function demo() {
     if (demoTimers.length) { cancelDemo(); paint(); return; }
     restart();
+    noteButtons[seq[0]].classList.remove('is-next'); // the glow means "your turn"
     hearBtn.textContent = '■ Stop';
     prompt.textContent = 'Listen first, then you try.';
     var at = 0, beat = 420;

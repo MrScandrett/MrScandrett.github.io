@@ -8,7 +8,7 @@ const paths = [
   'lessons/music/instruments/drums.html',
   'music-lab.html',
   'lessons/music/instruments/guitar.html',
-  'lessons/music/theory/music-modes-evolution.html',
+  'lessons/music/theory/scales-and-modes.html',
   'lessons/music/pioneers/beethoven.html',
   'lessons/technical-elements/audio-engineering/cymatics.html',
   'lessons/physics/waves-and-sound/physics-of-music.html',

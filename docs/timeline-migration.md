@@ -59,7 +59,7 @@ its now-unused timeline CSS) is housekeeping: do it when you are editing that pa
 | Engine via auto-upgrade | lessons/mathematics/geometry-and-trigonometry/pi.html | ul.pi-timeline 6/6 dates parse |
 | Engine via auto-upgrade | lessons/music/instruments/guitar.html | ol.gtr-timeline 9/9 dates parse |
 | Engine via auto-upgrade | lessons/music/instruments/piano.html | ol.pno-timeline 9/9 dates parse |
-| Engine via auto-upgrade | lessons/music/theory/music-modes-evolution.html | ol.mm-timeline 10/10 dates parse |
+| Engine via auto-upgrade | lessons/music/theory/scales-and-modes.html | ol.mm-timeline 10/10 dates parse |
 | Engine via auto-upgrade | lessons/physics/modern-and-thermal/quantum-physics.html | ol.qp-timeline 13/13 dates parse |
 | Engine via auto-upgrade | lessons/physics/modern-and-thermal/speed-of-light.html | ul.sol-timeline 5/5 dates parse |
 | Engine via `LEGACY_TIMELINES` | lessons/applied-physics-materials/dispersive-prism.html | div.prism-timeline 6/6 dates parse |

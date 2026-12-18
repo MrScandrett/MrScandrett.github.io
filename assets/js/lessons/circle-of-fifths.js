@@ -63,7 +63,7 @@
     const count=key[2];
     const accidentals=svg('g',{'class':'staff-accidentals'},staff);
     paintAccidentals(accidentals,count,18,6.5,13.6,1.7);
-    const label=svg('text',{x:34,y:32,'class':'signature-count'},staff);label.textContent=count===0?'no ♯ or ♭':Math.abs(count)+(count>0?' ♯':' ♭');
+    const label=svg('text',{x:34,y:34,'class':'signature-count'},staff);label.textContent=count===0?'no ♯ or ♭':Math.abs(count)+(count>0?' ♯':' ♭');
   });
   function buildWheel(){
     const order=modalWheel?[0,1,2,3,4,5,6]:[0,5];
@@ -76,12 +76,12 @@
         const inner=modalWheel?outer-24:ring===0?150:32;
         const button=svg('g',{class:degree===0?'wheel-tonic wheel-cell':'wheel-cell',role:'button',tabindex:0},group);
         svg('path',{d:sector(i,inner,outer),style:'fill:'+wheelColors[(i+ring*2)%12]},button);
-        const [x,y]=polar(i*30,modalWheel?(outer+inner)/2:ring===0?182:114);
+        const [x,y]=polar(i*30,modalWheel?(outer+inner)/2:ring===0?177:114);
         const label=svg('text',{x,y,'text-anchor':'middle','dominant-baseline':'central','font-size':modalWheel?17:ring===0?30:22},button);
         let marker;
         if(!modalWheel&&degree===0){
-          const [mx,my]=polar(i*30,205);
-          marker=svg('text',{x:mx,y:my,'text-anchor':'middle','dominant-baseline':'central','font-size':12},button);
+          const [mx,my]=polar(i*30,203);
+          marker=svg('text',{x:mx,y:my,'text-anchor':'middle','dominant-baseline':'central','font-size':15,class:'wheel-role'},button);
         }
         const title=svg('title',{},button);
         function activate(){activeMode=degree;diagramDegree=degree;select(i,true);}
@@ -107,7 +107,7 @@
     for(let line=0;line<5;line++)svg('line',{x1:16,x2:404,y1:40+line*16,y2:40+line*16},staff);
     const clef=svg('g',{},staff);clef.innerHTML=MusicNotation.clef('treble',25,104,8);
     const marks=svg('g',{},staff);paintAccidentals(marks,count,100,38,104,8);
-    document.getElementById('signature-reading').textContent=count?`${Math.abs(count)} ${count>0?'sharps':'flats'}: apply these to every octave, unless an accidental changes a note.`:'No sharps or flats in the signature. All seven notes are natural.';
+    document.getElementById('signature-reading').textContent=count?`${Math.abs(count)} ${count>0?'sharp':'flat'}${Math.abs(count)===1?': apply it':'s: apply these'} to every octave, unless an accidental changes a note.`:'No sharps or flats in the signature. All seven notes are natural.';
     const labels=document.getElementById('signature-note-names');labels.replaceChildren();
     names.forEach(note=>{const chip=document.createElement('span');chip.textContent=note;labels.append(chip);});
   }
@@ -200,7 +200,7 @@
       button.addEventListener('click',()=>{showChord(degree);sound([[0,c.midi,.7,[button]]],`${c.name} chord`);});path.append(button);
     });
     document.getElementById('progression-hint').textContent=document.getElementById('progression').value==='custom'?'Your composition. Change keys to hear it transposed.':hints[document.getElementById('progression').value];
-    if(!journey.length)path.textContent='Add chords in the builder below to start your journey.';
+    if(!journey.length)path.textContent='Add chords in “Write your own” to start your journey.';
   }
   function select(index,audition=false){
     const old=current()[3].split(' '),oldName=current()[0],previous=selected;
@@ -217,14 +217,19 @@
         label.textContent=tones[degree]+(!modalWheel&&degree===5?'m':'');
         button.setAttribute('aria-label',title.textContent);
         button.setAttribute('aria-pressed',String(i===selected&&degree===activeMode));
+        // Colour the three chord partners like the legend and let the other keys recede.
+        const role=degree!==0?'':i===selected?'home':i===(selected+11)%12?'away':i===(selected+1)%12?'pull':'';
+        button.classList.remove('wheel-home','wheel-away','wheel-pull');
+        if(role&&!modalWheel&&activeMode===0)button.classList.add('wheel-'+role);
       });
     });
+    circle.classList.toggle('shows-partners',!modalWheel&&activeMode===0);
     const signature=diagram.querySelectorAll('.wheel-signature')[6];
     signature.querySelector('.signature-count').textContent=useFlatSix?'6 ♭':'6 ♯';
     paintAccidentals(signature.querySelector('.staff-accidentals'),useFlatSix?-6:6,18,6.5,13.6,1.7);
     renderSignature(count,selectedTitle());
     document.getElementById('wheel-selection').textContent=selectedTitle();
-    document.getElementById('key-detail').innerHTML=`<div class="key-heading"><div><p class="eyebrow">YOUR MUSICAL HOME</p><h2>${selectedTitle()}</h2></div><div class="signature-badge"><strong>${count===0?'♮':Math.abs(count)+(count>0?' ♯':' ♭')}</strong>${count===0?'all natural':count>0?'sharps':'flats'}</div></div><p>${count===0?'No sharps or flats. Start with these seven notes.':`Use ${(count>0?'F C G D A E B':'B E A D G C F').split(' ').slice(0,Math.abs(count)).map(n=>n+(count>0?'♯':'♭')).join(' · ')} in this key.`}${selected===6?' <button type="button" id="switch-spelling">Spell as '+(useFlatSix?'F♯':'G♭')+'</button>':''}</p>`;
+    document.getElementById('key-detail').innerHTML=`<div class="key-heading"><div><p class="eyebrow">YOUR MUSICAL HOME</p><h2>${selectedTitle()}</h2></div><div class="signature-badge"><strong>${count===0?'♮':Math.abs(count)+(count>0?' ♯':' ♭')}</strong>${count===0?'all natural':(count>0?'sharp':'flat')+(Math.abs(count)===1?'':'s')}</div></div><p>${count===0?'No sharps or flats. Start with these seven notes.':`Use ${(count>0?'F C G D A E B':'B E A D G C F').split(' ').slice(0,Math.abs(count)).map(n=>n+(count>0?'♯':'♭')).join(' · ')} in this key.`}${selected===6?' <button type="button" id="switch-spelling">Spell as '+(useFlatSix?'F♯':'G♭')+'</button>':''}</p>`;
     document.getElementById('switch-spelling')?.addEventListener('click',()=>{useFlatSix=!useFlatSix;select(6);document.getElementById('switch-spelling').focus();});
     document.getElementById('minor-title').textContent=minor+' minor';
     document.querySelector('.circle-legend').hidden=modalWheel||activeMode!==0;
@@ -300,7 +305,7 @@
         button.setAttribute('aria-label',`${note} ${mode.name}, notes of ${k[0]} major`);
         button.setAttribute('aria-pressed',String(i===selected&&d===activeMode));
         cell.classList.toggle('active-signature',i===selected);
-        button.addEventListener('click',()=>{activeMode=d;diagramDegree=d;select(i);document.querySelectorAll('#modes-matrix tbody tr')[d].querySelectorAll('button')[i].focus({preventScroll:true});});cell.append(button);
+        button.addEventListener('click',()=>{if(!modalWheel)setModes(true);activeMode=d;diagramDegree=d;select(i);document.querySelectorAll('#modes-matrix tbody tr')[d].querySelectorAll('button')[i].focus({preventScroll:true});});cell.append(button);
       });
     });
     const notes=current()[3].split(' '),rotated=[...notes.slice(activeMode),...notes.slice(0,activeMode),notes[activeMode]],mode=modes[activeMode];
@@ -309,18 +314,20 @@
     document.getElementById('mode-formula').textContent='Formula from this tonic: '+mode.formula;
     document.getElementById('mode-context').textContent=mode.detail+' Shares all seven notes with '+current()[0]+' major.';
     const link=document.getElementById('mode-lesson-link'),tonic=60+pitch(notes[activeMode]);
-    link.href='music-modes-evolution.html?mode='+mode.name+'&tonic='+tonic+'&spelling='+encodeURIComponent(notes[activeMode])+'#modern';
+    link.href='scales-and-modes.html?mode='+mode.name+'&tonic='+tonic+'&spelling='+encodeURIComponent(notes[activeMode])+'#modern';
   }
-  document.getElementById('toggle-modes').addEventListener('click',e=>{
-    modalWheel=!modalWheel;
-    e.currentTarget.setAttribute('aria-pressed',String(modalWheel));
-    document.getElementById('modes-explorer').hidden=!modalWheel;
-    document.querySelector('.map-intro').textContent=modalWheel?'Outside to inside: '+modes.map(mode=>mode.name).join(' → ')+'. Tap a tonic in any ring.':defaultIntro;
-    if(!modalWheel&&activeMode!==5)activeMode=0;
+  function setModes(on){
+    modalWheel=on;
+    const toggle=document.getElementById('toggle-modes');
+    toggle.setAttribute('aria-pressed',String(on));
+    document.getElementById('mode-inspector').hidden=!on;
+    if(on)document.getElementById('modes-details').open=true;
+    document.querySelector('.map-intro').textContent=on?'Outside to inside: '+modes.map(mode=>mode.name).join(' → ')+'. Tap a tonic in any ring.':defaultIntro;
+    if(!on&&activeMode!==5)activeMode=0;
     diagramDegree=activeMode;
     buildWheel();select(selected);
-
-  });
+  }
+  document.getElementById('toggle-modes').addEventListener('click',()=>setModes(!modalWheel));
   document.getElementById('hear-mode').addEventListener('click',()=>{
     const root=60+current()[4]+major[activeMode],intervals=Array.from({length:8},(_,i)=>{
       const step=i+activeMode;return major[step%7]+12*Math.floor(step/7)-major[activeMode];
@@ -376,10 +383,40 @@
   document.querySelectorAll('[data-play]').forEach(b=>b.addEventListener('click',()=>play(b.dataset.play)));
   document.getElementById('play-progression').addEventListener('click',()=>play('chords'));
   document.getElementById('stop-audio').addEventListener('click',()=>stop());
-  document.getElementById('shuffle-key').addEventListener('click',()=>select(selected+1+Math.floor(Math.random()*11),true));
-  document.getElementById('discover-neighbor').addEventListener('click',()=>select(selected+1,true));
-  document.getElementById('discover-home').addEventListener('click',()=>{document.getElementById('progression').value='home';renderChords();play('chords');});
-  document.getElementById('discover-minor').addEventListener('click',()=>{activeMode=5;diagramDegree=5;select(selected);play('minor');});
+  // Three lesson steps share the space beside the wheel.
+  const stageTabs=[...document.querySelectorAll('.stage-tabs [role=tab]')];
+  function showStage(name,focus=false){
+    stageTabs.forEach(tab=>{
+      const on=tab.id==='tab-'+name;
+      tab.setAttribute('aria-selected',String(on));tab.tabIndex=on?0:-1;
+      document.getElementById(tab.getAttribute('aria-controls')).hidden=!on;
+      if(on&&focus)tab.focus();
+    });
+  }
+  stageTabs.forEach((tab,i)=>{
+    tab.addEventListener('click',()=>showStage(tab.id.slice(4)));
+    tab.addEventListener('keydown',e=>{
+      const next={ArrowRight:i+1,ArrowLeft:i-1,Home:0,End:stageTabs.length-1}[e.key];
+      if(next===undefined)return;
+      e.preventDefault();showStage(stageTabs[(next+stageTabs.length)%stageTabs.length].id.slice(4),true);
+    });
+  });
+  showStage('read');
+  // On a phone the result of a prompt can be below the fold, so bring it into view.
+  function reveal(selector){
+    const el=document.querySelector(selector),box=el.getBoundingClientRect();
+    if(box.top>=80&&box.bottom<=innerHeight-80)return;
+    el.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+  }
+  document.getElementById('shuffle-key').addEventListener('click',()=>{select(selected+1+Math.floor(Math.random()*11),true);reveal('#key-detail');});
+  document.getElementById('discover-neighbor').addEventListener('click',()=>{select(selected+1,true);showStage('read');reveal('#note-palette');});
+  document.getElementById('discover-home').addEventListener('click',()=>{document.getElementById('progression').value='home';renderChords();showStage('hear');reveal('#chord-path');play('chords');});
+  document.getElementById('discover-minor').addEventListener('click',()=>{activeMode=5;diagramDegree=5;select(selected);showStage('read');reveal('#note-palette');play('minor');});
+  document.getElementById('transport-more').addEventListener('click',e=>{
+    const open=e.currentTarget.getAttribute('aria-expanded')!=='true';
+    e.currentTarget.setAttribute('aria-expanded',String(open));
+    document.getElementById('transport-settings').classList.toggle('is-open',open);
+  });
   document.addEventListener('keydown',e=>{if(e.key==='Escape')stop();});
   document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();});
   window.addEventListener('pagehide',()=>stop(false));
@@ -705,7 +742,6 @@
       stop(false);
       update();
     }));
-    document.getElementById('coltrane-stop').addEventListener('click', () => stop());
     document.getElementById('coltrane-play').addEventListener('click', () => playColtranePattern());
     selectRoute(route.value, true);
   }

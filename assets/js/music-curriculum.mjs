@@ -63,7 +63,7 @@ add('cadence','Harmony','Hear the pull toward home',['progression','pulse'],theo
 add('transpose','Harmony','Move a progression',['cadence'],theory('circle-of-fifths'),
   'Find C and its neighbors F and G. Shift home to G and play the same I–IV–V–I pattern.',
   'I played the pattern in C and G and named each chord.');
-add('modes','Harmony','Compare two modes',['transpose'],theory('music-modes-evolution'),
+add('modes','Harmony','Compare two modes',['transpose'],theory('scales-and-modes'),
   'Compare C Ionian and C Mixolydian. Sing the last three notes of each ascending scale.',
   'I can demonstrate which note changes and how it sounds against C.');
 add('voice','Harmony','Move one voice at a time',['transpose'],theory('drop-voicings'),

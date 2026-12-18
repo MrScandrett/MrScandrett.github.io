@@ -185,8 +185,7 @@
 /* Keep the composer and transport with the instrument in presentation mode. */
 #fifths-studio { min-width: 0; }
 #fifths-studio:fullscreen, #fifths-studio.creation-app-expanded { background: var(--paper); color: var(--ink); padding: clamp(1rem, 3vw, 2.5rem); }
-#fifths-studio:fullscreen .fifths-hero, #fifths-studio:fullscreen .fifths-transport,
-#fifths-studio.creation-app-expanded .fifths-hero, #fifths-studio.creation-app-expanded .fifths-transport { color: var(--ink); }
+#fifths-studio:fullscreen .fifths-hero, #fifths-studio.creation-app-expanded .fifths-hero { color: var(--ink); }
 .composer-panel { background: var(--paper); padding: clamp(1rem, 2.5vw, 2rem); border: 1px solid var(--rule); border-radius: 8px; }
 .composer-panel > p { font-size: .85rem; max-width: 75ch; }
 .composer-panel .eyebrow { color: #59695e; }
@@ -455,3 +454,142 @@
 @media (prefers-reduced-motion: reduce) { #coltrane-beacon { transition: none; } }
 @media (max-width: 900px) { .coltrane-layout { grid-template-columns: 1fr; } .coltrane-voice-wrap { margin-left: 0; } }
 @media (max-width: 480px) { .coltrane-telemetry { font-size: .72rem; gap: .35rem .65rem; } .coltrane-toggles { gap: .45rem .65rem; } }
+
+/* ---- Learning path: prompts, then the wheel beside three steps, then going deeper ---- */
+.fifths-shell { --home: #c5de8c; --away: #a5d3e2; --pull: #f5c07a; }
+.fifths-shell :is(button, select, input, summary, a) { scroll-margin-block: 5.5rem; }
+.fifths-hero { padding: 0 0 1.1rem; }
+.fifths-hero .eyebrow { margin-bottom: .5rem; }
+.fifths-lede { margin-top: .4rem; }
+.discovery-section { display: flex; align-items: center; gap: 1rem; margin: 0 0 1rem; padding: .6rem .6rem .6rem 1.2rem; }
+.discovery-section h2 { flex-shrink: 0; }
+.discovery-grid { flex: 1; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; margin: 0; }
+.fifths-shell .discovery-grid button:nth-child(n) { padding: .55rem .9rem; border: 0; border-left: 1px solid var(--rule); }
+.discovery-grid strong { font-size: 1rem; margin: 0 0 .15rem; }
+.discovery-grid small { font-size: .78rem; line-height: 1.35; }
+
+/* overflow: clip keeps the rounded corners without breaking the sticky wheel. */
+.fifths-workbench { overflow: clip; }
+.fifths-dashboard { gap: 1.2rem; }
+.stage-tabs { display: flex; gap: .35rem; border-bottom: 1px solid var(--rule); }
+/* Theme tokens, not guard re-toning: the guard does not re-run when aria-selected changes. */
+.fifths-shell .stage-tabs button { background: transparent; color: var(--text); flex: 1 1 auto; padding: .6rem .5rem; border-radius: 6px 6px 0 0; border-bottom: 0; font-size: .85rem; }
+.fifths-shell .stage-tabs button:hover { transform: none; }
+.fifths-shell .stage-tabs button[aria-selected=true] { background: var(--home); border-color: #52682a; color: #182c43; }
+.stage-panel { display: flex; flex-direction: column; gap: 1.4rem; min-width: 0; }
+.stage-panel[hidden] { display: none; }
+.stage-panel .chord-panel, .stage-panel .chord-diagrams { margin: 0; }
+.stage-panel .chord-panel { border-top: 0; padding-top: 0; }
+.stage-panel .minor-panel { margin-top: 0; }
+.stage-panel .composer-panel { padding: 0; border: 0; background: transparent; }
+.stage-panel .chord-bank, .stage-panel .custom-journey { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.stage-panel .chord-bank strong, .stage-panel .custom-journey strong { font-size: 1.2rem !important; white-space: nowrap; letter-spacing: -.03em; }
+.composer-heading { flex-wrap: wrap; }
+.composer-heading > div { display: flex; flex-wrap: wrap; gap: .4rem; }
+.guitar-card { display: grid; grid-template-columns: minmax(0, 180px) minmax(0, 1fr); column-gap: 1rem; align-items: start; }
+.guitar-card h3, .guitar-card button { grid-column: 1 / -1; }
+.guitar-card #chord-guitar { grid-row: 2 / 4; }
+/* Dark linework needs its own paper: the guard can miss diagrams inside a closed step. */
+#chord-guitar, #chord-piano, #signature-staff { background: #fffdf7; }
+.fifths-dashboard .mode-inspector { flex-direction: column; align-items: stretch; gap: .6rem; padding: 1rem; }
+.fifths-dashboard .mode-inspector[hidden] { display: none; }
+.fifths-dashboard .mode-actions { flex: none; }
+.go-deeper { margin-top: 1rem; border: 1px solid var(--rule); border-radius: 10px; background: var(--paper); color: var(--ink); }
+.go-deeper > summary { display: flex; align-items: center; flex-wrap: wrap; gap: .3rem .9rem; padding: 1rem 1.3rem; cursor: pointer; }
+.go-deeper > summary::after { content: '+'; margin-left: auto; font-size: 1.4rem; line-height: 1; }
+.go-deeper[open] > summary::after { content: '−'; }
+.go-deeper > summary .eyebrow { margin: 0; }
+.go-deeper > summary h2 { font: 400 1.35rem Georgia, serif !important; }
+.go-deeper > section { margin: 0; border: 0; border-top: 1px solid var(--rule); border-radius: 0 0 10px 10px; }
+
+/* Full screen: the sticky toolbar and sound bar sit flush with the edges. */
+#fifths-studio:fullscreen, #fifths-studio.creation-app-expanded { padding-block: 0; }
+@media screen and (min-width: 951px) {
+  /* Share the title row with Full screen, so the wheel starts higher on a laptop. */
+  .fifths-shell { padding-top: 1rem; }
+  #fifths-studio { position: relative; }
+  #fifths-studio:not(:fullscreen, .creation-app-expanded) > .creation-app-toolbar { position: absolute; inset: 0 0 auto auto; }
+  .fifths-lede { max-width: none; }
+  .fifths-workbench { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .fifths-map > .fifths-sticky { position: sticky; top: 4.6rem; }
+  .fifths-wheel { max-width: clamp(330px, 100dvh - 28.5rem, 620px); }
+}
+
+/* ---- Wheel legibility: dark labels on every sector, partners in the legend's colours ---- */
+.fifths-wheel.shows-partners .wheel-cell path { fill-opacity: .42; }
+.fifths-wheel.shows-partners .wheel-cell:is(.wheel-home, .wheel-away, .wheel-pull, [aria-pressed=true]) path { fill-opacity: 1; }
+.fifths-wheel .wheel-home path { fill: var(--home) !important; }
+.fifths-wheel .wheel-away path { fill: var(--away) !important; }
+.fifths-wheel .wheel-pull path { fill: var(--pull) !important; }
+.fifths-wheel .wheel-sector.is-playing .wheel-cell path { fill: #fff4b0 !important; fill-opacity: 1; }
+.fifths-wheel .wheel-cell .wheel-role { font-weight: 800; }
+.fifths-wheel .wheel-signature .signature-count { font-size: 15px !important; font-weight: 600 !important; }
+.direction-controls button { background: #fffdf7; }
+.circle-legend { font-size: .78rem; }
+.map-intro, #key-detail p { font-size: .85rem; }
+.direction-controls button { font-size: .85rem; }
+.direction-controls small, .step-strip, .chord-pad span, .signature-badge, .note-palette button span, .custom-journey small, .listen-toggle { font-size: .75rem; }
+.move-insight, .note-panel > p, .chord-panel > p, .chord-panel label, .minor-panel p, .instrument-diagrams p { font-size: .8rem; }
+.step-strip { padding: 0 5%; }
+html[data-lighting="night"] .step-strip { color: #dfe4d8; }
+
+/* ---- Sound bar: last in the studio, stuck to the bottom while any of it is on screen ---- */
+.fifths-transport {
+  position: sticky; bottom: .5rem; z-index: 20; flex-wrap: nowrap; gap: .8rem;
+  margin-top: 1rem; padding: .45rem .8rem; border: 1px solid var(--rule); border-radius: 10px;
+  background: var(--surface-elevated, #fffdf7); color: var(--text); font-size: .8rem; box-shadow: 0 6px 24px #0003;
+}
+.transport-settings { display: flex; align-items: center; gap: .7rem; }
+.fifths-transport #audio-status { min-width: 0; }
+.fifths-shell #transport-more { display: none; }
+/* The site's floating Music button sits in the bottom-right corner. */
+@media (min-width: 721px) and (max-width: 1340px) { .fifths-transport { margin-right: max(0px, 8.5rem - (100vw - 100%) / 2); } }
+
+@media screen and (max-width: 950px) {
+  /* One flat stack, so the selected key's details can follow the wheel directly. */
+  .fifths-workbench { display: flex; flex-direction: column; gap: 1rem; padding: 1.1rem; }
+  .fifths-map, .fifths-sticky, .fifths-dashboard { display: contents; background: none; }
+  .map-intro, .fifths-map .wheel-selection, .move-insight, .fifths-controls { margin: 0; }
+  .fifths-circle { margin-block: 0; }
+  .fifths-map .wheel-selection { display: none; }
+  #key-detail { order: 1; padding-bottom: 0; border-bottom: 0; }
+  .direction-controls { order: 2; }
+  .move-insight { order: 3; }
+  .fifths-dashboard > :is(.mode-inspector, .stage-tabs, .stage-panel) { order: 4; }
+  .discovery-section { flex-direction: column; align-items: stretch; gap: .4rem; padding: .8rem; }
+  .discovery-grid { grid-template-columns: 1fr 1fr; gap: .4rem; }
+  .fifths-shell .discovery-grid button:nth-child(n) { border: 1px solid var(--rule); border-radius: 6px; padding: .55rem .7rem; }
+  .fifths-transport { flex-wrap: wrap; }
+  .fifths-shell #transport-more { display: block; margin-left: auto; }
+  .fifths-transport #audio-status { order: 1; flex: 1 1 0; }
+  .fifths-transport #transport-more { order: 2; }
+  .transport-settings { display: none; order: 3; flex: 1 0 100%; flex-wrap: wrap; }
+  .transport-settings.is-open { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; }
+  .fifths-shell .transport-settings input { width: 100% !important; }
+  .transport-settings select, #fifths-volume { grid-column: span 2; }
+}
+@media (max-width: 480px) {
+  .discovery-grid small, #stop-audio small { display: none; }
+  .fifths-workbench { padding: .9rem; }
+  .circle-legend { font-size: .7rem; }
+  .guitar-card { display: block; }
+  .stage-panel .chord-bank strong, .stage-panel .custom-journey strong { font-size: 1.05rem !important; }
+  .discovery-grid strong { font-size: .92rem; }
+  .fifths-wheel .wheel-signature .signature-count { font-size: 19px !important; }
+  .fifths-shell .stage-tabs button { padding-inline: .25rem; font-size: .8rem; line-height: 1.25; }
+  .stage-tabs button span { display: block; }
+  /* Two rows of four gives each note a finger-sized key. */
+  .note-palette { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .step-strip { display: none; }
+  #audio-status { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+}
+@media print {
+  .stage-tabs { display: none; }
+  .stage-panel[hidden] { display: flex !important; }
+  .modes-table-scroll { overflow: visible; }
+  #modes-matrix { min-width: 0; table-layout: fixed; font-size: 7.5pt; }
+  #modes-matrix th, #modes-matrix td { padding: .15rem .05rem; white-space: normal; }
+  #modes-matrix tbody th { position: static; }
+  #modes-matrix tr > :first-child { width: 5.5rem; }
+  .fifths-shell #modes-matrix button { min-width: 0; min-height: 0; padding: .15rem 0; font-size: 7.5pt; }
+}

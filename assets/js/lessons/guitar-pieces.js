@@ -9,10 +9,25 @@
   var STRING_NAMES = ['E (6)', 'A (5)', 'D (4)', 'G (3)', 'B (2)', 'e (1)'];
   var PITCH_NAMES = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
 
-  function note(string, fret, finger) {
-    return { string: string, fret: fret, finger: finger, midi: OPENS[string] + fret };
+  /* beats: how long the note lasts, in quarter notes (1 = quarter, 2 = half, 1.5 = dotted quarter).
+     Left out, every note is one step of the piece's subdivision. */
+  function note(string, fret, finger, beats) {
+    var n = { string: string, fret: fret, finger: finger, midi: OPENS[string] + fret };
+    if (beats) n.beats = beats;
+    return n;
   }
 
+  function beatsOf(piece, n) { return n.beats || 1 / piece.subdivision; }
+
+  /* Spanish Romance: each beat is the melody on string 1 (ring finger), then open B (middle), open G (index). */
+  function romanceBeat(fret, finger) {
+    var third = 1 / 3;
+    var beat = [note(5, fret, finger, third), note(4, 0, 0, third), note(3, 0, 0, third)];
+    beat[0].pluck = 'a'; beat[1].pluck = 'm'; beat[2].pluck = 'i';
+    return beat;
+  }
+
+  /* meter: beats in a bar. pickup: beats sung before the first full bar. */
   var PIECES = [
     {
       id: 'ode-to-joy',
@@ -21,21 +36,23 @@
       level: 'Beginner',
       tempo: 92,
       subdivision: 1,
-      tip: 'Keep finger 1 at fret 1 and finger 3 at fret 3 on strings 1 and 2.',
+      meter: 4,
+      tip: 'Keep finger 1 at fret 1 and finger 3 at fret 3 on strings 1 and 2. Bar 4 is long–short–long.',
       notes: [
         note(5, 0, 0), note(5, 0, 0), note(5, 1, 1), note(5, 3, 3),
         note(5, 3, 3), note(5, 1, 1), note(5, 0, 0), note(4, 3, 3),
         note(4, 1, 1), note(4, 1, 1), note(4, 3, 3), note(5, 0, 0),
-        note(4, 3, 3), note(4, 1, 1), note(4, 1, 1)
+        note(4, 3, 3, 1.5), note(4, 1, 1, 0.5), note(4, 1, 1, 2)
       ]
     },
     {
       id: 'blues-riff',
       title: 'Classic E Blues Riff',
-      composer: 'Traditional 12-bar riff',
+      composer: 'Two-bar riff in a traditional style',
       level: 'Beginner',
       tempo: 84,
       subdivision: 2,
+      meter: 4,
       tip: 'Play on the two thickest strings (6 and 5). Let open E ring cleanly.',
       notes: [
         note(0, 0, 0), note(0, 0, 0), note(0, 3, 3), note(0, 0, 0),
@@ -51,12 +68,18 @@
       level: 'Beginner',
       tempo: 78,
       subdivision: 1,
-      tip: 'Mostly open strings (4, 3, 2) with finger 2 on frets 2 of D and G.',
+      meter: 3,
+      pickup: 1,
+      tip: 'Count 1–2–3. “A-” is a pickup on beat 3. Mostly open strings, then finger 3 reaches fret 3 for the last high D.',
       notes: [
-        note(2, 0, 0), note(3, 0, 0), note(4, 0, 0), note(3, 0, 0),
-        note(4, 0, 0), note(3, 2, 2), note(3, 0, 0), note(2, 2, 2),
-        note(2, 0, 0), note(2, 0, 0), note(3, 0, 0), note(4, 0, 0),
-        note(3, 2, 2), note(3, 0, 0), note(3, 0, 0)
+        note(2, 0, 0, 1),
+        note(3, 0, 0, 2), note(4, 0, 0, 0.5), note(3, 0, 0, 0.5),
+        note(4, 0, 0, 2), note(3, 2, 2, 1),
+        note(3, 0, 0, 2), note(2, 2, 2, 1),
+        note(2, 0, 0, 2), note(2, 0, 0, 1),
+        note(3, 0, 0, 2), note(4, 0, 0, 0.5), note(3, 0, 0, 0.5),
+        note(4, 0, 0, 2), note(3, 2, 2, 1),
+        note(4, 3, 3, 2)
       ]
     },
     {
@@ -64,14 +87,21 @@
       title: 'Greensleeves (Opening)',
       composer: 'Traditional English air',
       level: 'Intermediate',
-      tempo: 82,
+      tempo: 112,
       subdivision: 1,
-      tip: 'Watch the G♯ at the end (string 3, fret 1) before landing back on A.',
+      meter: 3,
+      pickup: 1,
+      tip: 'Feel three beats in a bar, long–short. Watch the G♯ near the end (string 3, fret 1).',
       notes: [
-        note(3, 2, 2), note(4, 1, 1), note(4, 3, 3), note(5, 0, 0),
-        note(5, 1, 1), note(5, 0, 0), note(4, 3, 3), note(4, 0, 0),
-        note(3, 0, 0), note(3, 2, 2), note(4, 0, 0), note(4, 1, 1),
-        note(3, 2, 2), note(3, 2, 2), note(3, 1, 1), note(3, 2, 2)
+        note(3, 2, 2, 1),
+        note(4, 1, 1, 2), note(4, 3, 3, 1),
+        note(5, 0, 0, 1.5), note(5, 1, 1, 0.5), note(5, 0, 0, 1),
+        note(4, 3, 3, 2), note(4, 0, 0, 1),
+        note(3, 0, 0, 1.5), note(3, 2, 2, 0.5), note(4, 0, 0, 1),
+        note(4, 1, 1, 2), note(3, 2, 2, 1),
+        note(3, 2, 2, 1.5), note(3, 1, 1, 0.5), note(3, 2, 2, 1),
+        note(4, 0, 0, 2), note(3, 1, 1, 1),
+        note(2, 2, 2, 2)
       ]
     },
     {
@@ -79,15 +109,15 @@
       title: 'Spanish Romance (Motif)',
       composer: 'Traditional fingerstyle study',
       level: 'Intermediate',
-      tempo: 90,
-      subdivision: 2,
-      tip: 'Hold the high melody note on string 1 while strings 2 and 3 ring open.',
-      notes: [
-        note(5, 7, 4), note(4, 0, 0), note(3, 0, 0), note(5, 7, 4),
-        note(5, 7, 4), note(4, 0, 0), note(3, 0, 0), note(5, 5, 2),
-        note(5, 3, 1), note(4, 0, 0), note(3, 0, 0), note(5, 3, 1),
-        note(5, 2, 1), note(4, 0, 0), note(3, 0, 0), note(5, 0, 0)
-      ]
+      tempo: 66,
+      subdivision: 1,
+      meter: 3,
+      tip: 'Three even notes per beat: ring finger (a) plays the melody on string 1, then middle (m) and index (i) pluck open B and G.',
+      notes: [].concat(
+        romanceBeat(7, 4), romanceBeat(7, 4), romanceBeat(7, 4),
+        romanceBeat(7, 4), romanceBeat(5, 2), romanceBeat(3, 1),
+        romanceBeat(3, 2), romanceBeat(2, 1), romanceBeat(0, 0)
+      )
     }
   ];
 
@@ -118,7 +148,7 @@
     }
   ];
 
-  var api = { OPENS: OPENS, PIECES: PIECES, STRUM_PATTERNS: STRUM_PATTERNS };
+  var api = { OPENS: OPENS, PIECES: PIECES, STRUM_PATTERNS: STRUM_PATTERNS, beatsOf: beatsOf };
   if (typeof module === 'object' && module.exports) module.exports = api;
   root.GuitarPieces = api;
 
@@ -255,7 +285,7 @@
       if (!n) return;
       if (scoreCtrl) scoreCtrl.highlight(idx);
       highlightBoardNote(n);
-      if (window.GuitarAudio) window.GuitarAudio.pluck(GT.noteFreq(n.string, n.fret), { duration: 1.1 });
+      if (window.GuitarAudio) window.GuitarAudio.pluck(GT.noteFreq(n.string, n.fret), { duration: Math.max(1.1, beatsOf(current, n) * 60 / (Number(tempoInput && tempoInput.value) || current.tempo)) });
       if (statusEl) {
         statusEl.textContent = 'Note ' + (idx + 1) + ' of ' + current.notes.length + ' · ' + pitchLabel(n.midi) +
           ' · string ' + (6 - n.string) + ', fret ' + n.fret + (n.finger ? ', finger ' + n.finger : ' (open)');
@@ -277,12 +307,14 @@
       }
       if (card) {
         card.innerHTML = '<div class="gt-piece-meta"><span class="gt-piece-badge">' + piece.level + '</span>' +
-          '<strong>' + piece.title + '</strong><span> · ' + piece.composer + '</span></div>' +
+          '<strong>' + piece.title + '</strong><span> · ' + piece.composer + ' · ' + piece.meter + '/4 time</span></div>' +
           '<p class="gt-piece-tip">' + piece.tip + '</p>';
       }
       scoreCtrl = window.GuitarScore.render(scoreHost, piece.notes, {
         title: piece.title,
         subdivision: piece.subdivision,
+        meter: piece.meter,
+        pickup: piece.pickup,
         onSelect: function (index) {
           silenceAll();
           cursor = index;
@@ -306,9 +338,10 @@
         }
       }
       soundNote(cursor);
+      var beats = beatsOf(current, current.notes[cursor]);
       cursor++;
       var bpm = Math.max(40, Math.min(160, Number(tempoInput ? tempoInput.value : current.tempo) || current.tempo));
-      var ms = (60000 / bpm) / (current.subdivision === 2 ? 2 : 1);
+      var ms = (60000 / bpm) * beats;
       timer = setTimeout(tick, ms);
     }
 

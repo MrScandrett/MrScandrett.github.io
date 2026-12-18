@@ -725,7 +725,7 @@ Theme: **Arts, Communication & Society** · Accent: `#8a3f55` · Secondary: `#a3
 ### Composers & Music History
 
 - **MUS-14** — Composers Pathway
-- **MUS-15** — Modes: From Greece to Today
+- **MUS-15** — Scales & Modes
 - **MUS-16** — Antonio Vivaldi
 - **MUS-17** — Johann Sebastian Bach
 - **MUS-18** — Wolfgang Amadeus Mozart

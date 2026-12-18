@@ -18,7 +18,9 @@ test('guitar technique activities retain correct finger/fret columns and share s
       const opens = [64,59,55,50,45,40];
       notes.forEach(n => {
         assert.ok(n.finger >= 1 && n.finger <= 4);
-        assert.equal(n.fret, 4 + n.finger);
+        // One finger per fret, except scale drills, where finger 1 or 4 may reach one fret outside the position.
+        const stretch = ['thirds','groups3','groups4'].includes(activity) && ((n.finger === 1 && n.fret === 4) || (n.finger === 4 && n.fret === 9));
+        assert.ok(n.fret === 4 + n.finger || stretch, `${activity}: finger ${n.finger} on fret ${n.fret}`);
         const string = Number(n.label.match(/string (\d)/)[1]);
         assert.equal(n.midi, opens[string - 1] + n.fret);
       });

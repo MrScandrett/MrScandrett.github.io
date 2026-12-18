@@ -44,8 +44,13 @@ try {
         // an icon rail; the note list toggle lives in the Notation pane.
         const toggle = figure.locator('.se-note-list-toggle');
         if (!(await toggle.isVisible())) {
+          const settingsBtn = figure.locator('.se-settings-button');
+          const toolsBtn = figure.locator('.se-tools-button');
+          if (await settingsBtn.count() && !(await settingsBtn.isVisible()) && await toolsBtn.count() && await toolsBtn.isVisible()) {
+            await toolsBtn.click();
+          }
           const dialog = figure.locator('dialog.se-settings');
-          if (await dialog.count() && !(await dialog.evaluate((node) => node.open))) await figure.locator('.se-settings-button').click();
+          if (await dialog.count() && !(await dialog.evaluate((node) => node.open))) await settingsBtn.click();
           const paneId = await toggle.evaluate((node) => node.closest('[id^="se-pane-"]')?.id || '');
           if (paneId && !(await toggle.isVisible())) await page.locator(`.se-rail-btn[aria-controls="${paneId}"]`).click();
         }

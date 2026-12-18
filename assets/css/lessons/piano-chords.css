@@ -93,6 +93,9 @@ body.pc-large .pc-keyboard { height: 210px; }
 body.pc-large .pc-finger-num, body.pc-large .pc-degree-num { width: 26px; height: 26px; font-size: .78rem; }
 body.pc-large .pc-key-tag { font-size: .74rem; }
 
+body[data-pc-color-mode="default"] .pc-key.is-active[data-quality="root"] { background: var(--pno-ink); border-color: var(--pno-ink); }
+/* An ink root on a black key needs a ring, or it looks like a key nobody is pressing. */
+body:is([data-pc-color-mode="default"], [data-pc-color-mode="quality"]) .pc-black.is-active[data-quality="root"] { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--pno-key-active); z-index: 1; }
 body[data-pc-color-mode="rainbow"] .pc-key.is-active { background: hsl(var(--pc-hue, 0), 68%, 47%); border-color: hsl(var(--pc-hue, 0), 68%, 34%); }
 body[data-pc-color-mode="quality"] .pc-key.is-active[data-quality="minor"] { background: var(--pc-q-minor); border-color: var(--pc-q-minor); }
 body[data-pc-color-mode="quality"] .pc-key.is-active[data-quality="major"] { background: var(--pc-q-major); border-color: var(--pc-q-major); }
@@ -200,7 +203,7 @@ body[data-pc-color-mode="bw"] .pc-key-tag, body[data-pc-color-mode="bw"] .pc-fin
 .studio-progression li p { margin: 0 0 .5rem; font-size: .82rem; color: var(--text-secondary,#465768); }
 .studio-progression .pc-btn { padding: .5rem; margin: .15rem .15rem 0 0; font-size: .78rem; min-height: 36px; }
 .studio-progression .studio-playing { border-color: var(--pno-accent-deep); background: #f0ecff; }
-.studio-progression:empty::before { content: attr(data-empty); display: block; padding: 1rem; border: 2px dashed rgba(108,92,231,.4); border-radius: 10px; color: var(--text-muted,#64748b); }
+.studio-progression:empty::before { content: attr(data-empty); display: block; padding: 1rem; border: 2px dashed rgba(108,92,231,.4); border-radius: 10px; color: var(--text-secondary,#465768); }
 #pcTransport { min-height: 3em; margin: .8rem 0 0; color: var(--text-secondary,#465768); font-size: .88rem; }
 
 .pc-ladder-wrap { margin-top: 1.2rem; padding: 1.1rem; border-radius: 18px; background: var(--pno-panel); border: 1px solid rgba(108,92,231,.2); }

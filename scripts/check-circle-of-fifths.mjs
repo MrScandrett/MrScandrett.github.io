@@ -6,7 +6,7 @@ const page=await browser.newPage({viewport:{width:1440,height:1050}});
 const errors=[];page.on('pageerror',e=>errors.push(e.message));
 // Start serve-local.js first; pass its origin to use a different port.
 await page.goto((process.argv[2] || 'http://127.0.0.1:8080')+'/lessons/music/theory/circle-of-fifths.html');
-await page.locator('#diagram-summary').waitFor();
+await page.locator('#diagram-summary').waitFor({state:'attached'});
 await page.locator('#tap-sound').uncheck();
 const result=await page.evaluate(()=>{
  const pitch=n=>({C:0,D:2,E:4,F:5,G:7,A:9,B:11}[n[0]]+(n.includes('♯')?1:n.includes('♭')?-1:0)+12)%12;
@@ -31,6 +31,10 @@ const result=await page.evaluate(()=>{
  return checked;
 });
 assert.equal(result,91);
+// The three steps share the space beside the wheel; only the open one is shown.
+assert.equal(await page.locator('.stage-panel:visible').count(),1);
+await page.locator('#tab-read').press('ArrowRight');
+assert.equal(await page.locator('#tab-hear').getAttribute('aria-selected'),'true');
 await page.locator('#hear-guitar-chord').click();
 await page.waitForFunction(()=>document.querySelector('#audio-status').textContent.startsWith('Playing:'));
 await page.locator('#stop-audio').click();
@@ -49,6 +53,8 @@ await page.setViewportSize({width:390,height:844});
 assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
 const cell=name=>page.locator('#fifths-circle').getByRole('button',{name,exact:true});
 async function tap(name){
+ // Centre the wheel: the header and sound bar are sticky, so a cell at the edge of the screen can sit under them.
+ await page.locator('#fifths-circle').evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
  const bounds=await cell(name).locator('text').first().boundingBox();
  await page.mouse.click(bounds.x+bounds.width/2,bounds.y+bounds.height/2);
  assert.equal(await page.locator('#key-detail h2').textContent(),name);
@@ -56,11 +62,24 @@ async function tap(name){
 await tap('A minor');
 await page.locator('#toggle-modes').click();
 assert.equal(await page.locator('.wheel-cell').count(),84);
+assert(await page.locator('#mode-inspector').isVisible());
 for(const name of ['C Ionian','D Dorian','E Phrygian','F Lydian','G Mixolydian','A Aeolian','B Locrian'])await tap(name);
 await cell('B Locrian').press('ArrowRight');
 assert.equal(await page.locator('#mode-name').textContent(),'F♯ Locrian');
 await page.locator('#toggle-modes').click();
 assert.equal(await page.locator('.wheel-cell').count(),24);
+// On a phone the key's details follow the wheel, before the steps.
+const top=async sel=>(await page.locator(sel).boundingBox()).y;
+assert(await top('#fifths-circle')<await top('#key-detail')&&await top('#key-detail')<await top('.stage-tabs'));
+// Each prompt opens the step that shows its result, and the sound bar stays on screen.
+await page.locator('#discover-home').click();
+assert(await page.locator('#stage-hear').isVisible());
+await page.locator('#stop-audio').click();
+await page.locator('#discover-minor').click();
+assert(await page.locator('#stage-read').isVisible());
+await page.waitForTimeout(700);
+const bar=await page.locator('.fifths-transport').boundingBox();
+assert(bar.y>0&&bar.y+bar.height<=844);
 assert.deepEqual(errors,[]);
-console.log('PASS: 91 key/chord combinations, exact guitar pitches, piano tones, fret bounds, instrument playback, progression sync, and mobile width.');
+console.log('PASS: 91 key/chord combinations, exact guitar pitches, piano tones, fret bounds, instrument playback, progression sync, lesson steps, sound bar, and mobile layout.');
 await browser.close();

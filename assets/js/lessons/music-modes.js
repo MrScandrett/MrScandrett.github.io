@@ -35,6 +35,12 @@
       }
       return prepared[inst];
     }
+    // Everything a button starts waits on this one promise, so on the first press (while the
+    // samples load) the notes, the drone, and the key flashes still begin together.
+    function ready() {
+      var c = get();
+      return c ? warm(c, currentInstrument()) : Promise.resolve();
+    }
     function track(v) { if (v) live.add(v); }
     async function tone(freq, opt) {
       opt = opt || {};
@@ -59,7 +65,7 @@
       opt = opt || {};
       var c = get(); if (!c || !freq) return;
       var token = generation;
-      await warm(c, 'organ');
+      await ready();
       if (token !== generation) return;
       var dur = opt.dur || 3;
       var v = window.AudioKit.note({
@@ -78,7 +84,7 @@
       droneStop();
       var c = get(); if (!c || !freq) return;
       var token = generation, mine = droneToken;
-      await warm(c, 'organ');
+      await ready();
       // A Stop (or another drone) while the organ samples load must win.
       if (token !== generation || mine !== droneToken) return;
       droneStop();
@@ -103,10 +109,12 @@
       d.voices.forEach(function (v) { try { v.release(t); } catch (e) { /* stopped */ } });
       drone = null;
     }
-    function later(fn, ms) {
+    async function later(fn, ms) {
+      var token = generation;
+      await ready();
+      if (token !== generation) return;
       var id = setTimeout(function () { timers.delete(id); fn(); }, ms);
       timers.add(id);
-      return id;
     }
     function stopAll() {
       generation++;
@@ -119,7 +127,7 @@
       document.dispatchEvent(new CustomEvent('mm:stop'));
     }
     function setVolume(v) { volume = v; if (window.AudioKit) window.AudioKit.setVolume(v); }
-    return { tone: tone, hold: hold, droneStart: droneStart, droneStop: droneStop, later: later, stopAll: stopAll, setVolume: setVolume, available: function () { return !!(window.AudioContext || window.webkitAudioContext); } };
+    return { ready: ready, tone: tone, hold: hold, droneStart: droneStart, droneStop: droneStop, later: later, stopAll: stopAll, setVolume: setVolume, available: function () { return !!(window.AudioContext || window.webkitAudioContext); } };
   })();
 
   // Loops and drones end with the tab, the page, and any shared Stop (AudioKit.stopAll).
@@ -153,9 +161,21 @@
     if (r === 0) return '±0¢';
     return (r > 0 ? '+' : '−') + Math.abs(r) + '¢';
   }
-  /* Spell each scale degree with its own letter, including chromatic tonics. */
+  /* Spell each scale degree with its own letter. A black-key tonic has two names; take the one that
+     needs fewer accidentals (C♯ Locrian, not D♭ Locrian with its double flats). */
   function spell(tonicMidi, steps, tonicName) {
-    var root = tonicName || ['C','D♭','D','E♭','E','F','F♯','G','A♭','A','B♭','B'][pc(tonicMidi)];
+    if (tonicName) return spellFrom(tonicName, tonicMidi, steps);
+    var usual = ['C','D♭','D','E♭','E','F','F♯','G','A♭','A','B♭','B'][pc(tonicMidi)];
+    var a = spellFrom(usual, tonicMidi, steps);
+    var other = SHARP[pc(tonicMidi)] === usual ? FLAT[pc(tonicMidi)] : SHARP[pc(tonicMidi)];
+    if (other === usual) return a;
+    var b = spellFrom(other, tonicMidi, steps);
+    return accidentals(b) < accidentals(a) ? b : a;
+  }
+  function accidentals(names) {
+    return names.join('').replace(/𝄪|𝄫/g, '♯♯♯').replace(/[^♯♭]/g, '').length;
+  }
+  function spellFrom(root, tonicMidi, steps) {
     var li = LETTERS.indexOf(root[0]);
     if (li < 0) li = 0;
     return steps.map(function (s, i) {
@@ -199,7 +219,6 @@
       var b = document.createElement('button');
       b.type = 'button';
       b.dataset.midi = k;
-      b.setAttribute('aria-label', keyNameOct(k, this.flats));
       if (isWhite(k)) {
         var wi = whites.indexOf(k);
         b.className = 'mm-key mm-white';
@@ -212,7 +231,8 @@
         b.style.left = (left / n * 100 - w / 2) + '%';
         b.style.width = w + '%';
       }
-      b.innerHTML = '<span class="mm-key-name">' + keyName(k, this.flats) + (pc(k) === 0 ? '<small>' + (Math.floor(k / 12) - 1) + '</small>' : '') + '</span><span class="mm-key-badge"></span>';
+      b.innerHTML = '<span class="mm-key-name"></span><span class="mm-key-badge"></span>';
+      this.label(b, k, keyName(k, this.flats));
       b.addEventListener('pointerdown', function (e) {
         if (e.button !== 0) return;
         e.preventDefault();
@@ -232,6 +252,20 @@
     this.host.innerHTML = '';
     this.host.appendChild(scroll);
     this.rail = rail; this.kb = kb; this.scroll = scroll;
+  };
+  Keyboard.prototype.label = function (b, m, name) {
+    var oct = Math.floor(m / 12) - 1;
+    b.setAttribute('aria-label', name + oct);
+    b.querySelector('.mm-key-name').innerHTML = name + (name === 'C' ? '<small>' + oct + '</small>' : '');
+  };
+  /* Name the keys the way the current scale spells them, so the keys and the note list agree
+     (E♭ in D Phrygian, not D♯). Keys outside the scale follow its sharps or flats. */
+  Keyboard.prototype.nameKeys = function (midis, names) {
+    var byPc = {}, flats = /♭|𝄫/.test(names.join(''));
+    midis.forEach(function (m, i) { byPc[pc(m)] = names[i]; });
+    Object.keys(this.keys).forEach(function (k) {
+      this.label(this.keys[k], +k, byPc[pc(+k)] || keyName(+k, flats));
+    }, this);
   };
   Keyboard.prototype.press = function (m) {
     Sound.tone(etFreq(m));
@@ -253,7 +287,8 @@
   Keyboard.prototype.clear = function () {
     Object.keys(this.keys).forEach(function (k) {
       var b = this.keys[k];
-      b.className = b.className.split(' ').filter(function (c) { return c === 'mm-key' || c === 'mm-white' || c === 'mm-black'; }).join(' ');
+      // A flash in progress survives a redraw; its own timer removes it.
+      b.className = b.className.split(' ').filter(function (c) { return /^(mm-key|mm-white|mm-black|is-sounding|is-sounding-modern|is-wrong)$/.test(c); }).join(' ');
       b.querySelector('.mm-key-badge').textContent = '';
     }, this);
     this.rail.innerHTML = '';
@@ -270,7 +305,10 @@
     var b = this.keys[Math.round(m)]; if (!b) return;
     cls = cls || 'is-sounding';
     b.classList.remove(cls); void b.offsetWidth; b.classList.add(cls);
-    setTimeout(function () { b.classList.remove(cls); }, 420);
+    // One timer per key and colour, so a repeated note isn't switched off by the one before it.
+    b.mmFlash = b.mmFlash || {};
+    clearTimeout(b.mmFlash[cls]);
+    b.mmFlash[cls] = setTimeout(function () { b.classList.remove(cls); }, 420);
   };
   /* Pins mark exact pitches; `x` is a fractional MIDI number. */
   Keyboard.prototype.pins = function (list) {
@@ -496,16 +534,20 @@
         : '<b>No modern mode with this name</b><span>' + sp.plagal.text + '</span>';
       $('#speciesCompare').innerHTML =
         '<article class="mm-cmp mm-cmp-greek"><h4>Greek ' + sp.name + ' · ' + sp.letter + '–' + sp.letter + '</h4><b>' + greekLetters + '</b><span>Sung from the top down. ' + (st.genus === 'dia' ? 'Diatonic genus.' : (st.genus === 'chr' ? 'Chromatic' : 'Enharmonic') + ' genus, so some notes have no piano key.') + '</span></article>' +
-        '<article class="mm-cmp"><h4>Same keys, modern name</h4><b>' + sp.letter + ' ' + sp.sameKeys + '</b><span>Greek ' + sp.name + ' on white keys is what a modern musician calls <strong>' + sp.sameKeys + '</strong>.</span></article>' +
+        '<article class="mm-cmp"><h4>' + (st.genus === 'dia' ? 'Same keys, modern name' : 'In the diatonic genus') + '</h4><b>' + sp.letter + ' ' + sp.sameKeys + '</b><span>Greek ' + sp.name + ' on white keys is what a modern musician calls <strong>' + sp.sameKeys + '</strong>.</span></article>' +
         '<article class="mm-cmp mm-cmp-modern"><h4>Today’s “' + sp.name + '”</h4>' + modernTxt + '</article>';
       $('#speciesTable').innerHTML = '<caption>Greek ' + sp.name + ', top to bottom (' + (st.tuning === 'ratio' ? 'ratio tuning' : 'Aristoxenus') + ')</caption><thead><tr><th scope="col">Greek note name</th><th scope="col">Cents above A</th><th scope="col">Nearest key</th><th scope="col">Greek minus piano</th></tr></thead><tbody>' +
         ns.slice().reverse().map(function (n) {
           return '<tr><th scope="row">' + n.greek + '</th><td>' + n.c.toFixed(1) + '</td><td>' + keyNameOct(n.key) + (counts[n.key] > 1 ? ' <em>(shared)</em>' : '') + '</td><td class="' + (Math.abs(n.dev) > 25 ? 'is-bad' : '') + '">' + fmtCents(n.dev) + '</td></tr>';
         }).join('') + '</tbody>';
       var shared = Object.keys(counts).filter(function (k) { return counts[k] > 1; });
+      var worst = Math.round(Math.max.apply(null, ns.map(function (n) { return Math.abs(n.dev); })));
+      $('#speciesModern').disabled = !sp.namesake;
       status('speciesStatus', shared.length
         ? '<strong>Piano limit:</strong> ' + shared.map(function (k) { return keyName(+k); }).join(' and ') + ' each have to stand for two different Greek notes. Play “Note by note” to hear the difference.'
-        : 'All eight notes land within ' + Math.round(Math.max.apply(null, ns.map(function (n) { return Math.abs(n.dev); }))) + ' cents of a key, so the piano is a close match in this genus.');
+        : worst === 0 ? 'All eight notes land exactly on piano keys in this tuning.'
+        : worst <= 12 ? 'All eight notes land within ' + worst + ' cents of a key, so the piano is a close match in this genus.'
+        : 'Every note has its own key, but the worst one is ' + worst + ' cents off, about a third of a semitone. Play “Note by note” to hear it.');
       kb.scrollTo(ns[4].x);
     }
     ['#speciesPick', '#speciesGenus', '#speciesTuning'].forEach(function (s) { $(s).addEventListener('change', render); });
@@ -525,7 +567,7 @@
     $('#speciesModern').addEventListener('click', function () {
       Sound.stopAll();
       var sp = SPECIES[get().s];
-      if (!sp.namesake) { status('speciesStatus', sp.plagal.text + ' Open the church-mode explorer in section 05 to hear it.'); return; }
+      if (!sp.namesake) { status('speciesStatus', sp.plagal.text); return; }
       playSeq(modeMidis(sp.namesake.mode, sp.namesake.tonic).map(function (m) { return { freq: etFreq(m), key: m }; }), { onNote: function (i, n) { kb.flash(n.key, 'is-sounding-modern'); } });
     });
     render();
@@ -561,6 +603,7 @@
     }
     function churchVsGreek(m) {
       var map = { Dorian: 'E–E', Phrygian: 'D–D', Lydian: 'C–C', Mixolydian: 'B–B', Hypodorian: 'A–A', Hypophrygian: 'G–G', Hypolydian: 'F–F' };
+      if (m.name === 'Hypodorian') return 'The Greek species called Hypodorian also ran A–A. Here the range matches, but the chant’s home note is its final, D, in the middle of that range.';
       if (map[m.name]) return 'The Greek octave species called ' + m.name + ' was ' + map[m.name] + '. Same name, different notes.';
       return 'The Greeks had no “Hypomixolydian” species. Medieval theorists added this name to complete the pairs.';
     }
@@ -615,11 +658,12 @@
       setPressed(ladder, 'data-mode', mode);
       var t = tonic(), M = MODES[mode], ms = modeMidis(mode, t), names = modernSpell(t, M.steps.concat([12]));
       kb.clear();
+      kb.nameKeys(ms, names);
       ms.forEach(function (m, i) { kb.mark(m, i === 0 || i === 7 ? 'is-final' : (i === M.char ? 'is-char' : 'is-modern'), String(i + 1)); });
       var li = LADDER.indexOf(mode), prev = li > 0 ? LADDER[li - 1] : null, changed = '';
       if (prev) {
         var a = MODES[prev].steps, b = M.steps;
-        for (var d = 0; d < 7; d++) if (a[d] !== b[d]) changed = modernSpell(t, a)[d] + ' → ' + names[d];
+        for (var d = 0; d < 7; d++) if (a[d] !== b[d]) changed = spell(t, a, names[0])[d] + ' → ' + names[d];
       }
       $('#modernCard').innerHTML = '<h4>' + names[0] + ' ' + mode + '</h4><p class="mm-notes">' + names.map(function (n, i) { return i === M.char ? '<mark>' + n + '</mark>' : n; }).join(' ') + '</p>' +
         '<p><b>Formula:</b> <code>' + M.formula + '</code>. <b>Characteristic note:</b> ' + M.charLabel + '.' + (prev ? ' <b>One step darker than ' + prev + ':</b> ' + changed + '.' : ' <b>Brightest mode.</b> Every other mode is reached by lowering notes.') + '</p>' +
@@ -706,6 +750,7 @@
       setPressed(pick, 'data-wild', mode);
       var t = tonic(), M = MODES[mode], ms = modeMidis(mode, t);
       kb.clear();
+      kb.nameKeys(ms, spell(t, M.steps.concat([12])));
       ms.forEach(function (m, i) { kb.mark(m, i === 0 || i === 7 ? 'is-final' : (i === M.char ? 'is-char' : 'is-modern')); });
       strip.innerHTML = plan().map(function (c) { return '<li><b>' + c.label + '</b><small>' + c.roman + '</small></li>'; }).join('');
       status('wildStatus', 'Press <b>Play the vamp</b>. Characteristic note of ' + mode + ': <b>' + M.charLabel + '</b>.');
@@ -752,7 +797,8 @@
     function spoil() {
       Sound.stopAll();
       var chords = plan(), t = tonic(), M = MODES[mode];
-      var flats = /♭/.test(spell(t, [0])[0]);
+      // Spelled from this tonic's major scale: V is degree 5 and its third is the leading tone.
+      var home = spell(t, M.steps)[0], major = spell(t, MODES.Ionian.steps, home);
       // V is the major chord a perfect 5th above the tonic. Locrian's 5th step is ♭5, so building
       // on M.steps[4] gave a "V" a tritone away.
       var rootAbs = t + 7, third = rootAbs + 4;
@@ -760,7 +806,7 @@
       var shift = 12;
       var vChord = { bass: rootAbs - shift - 12, tones: [rootAbs - shift, third - shift, rootAbs + 7 - shift], spoil: true };
       playChords(chords.concat([vChord, chords[0]]), { liIndex: function (n) { return n < chords.length ? n : 0; } });
-      var vName = keyName(rootAbs, flats), note = keyName(third, flats), home = keyName(t, flats);
+      var vName = major[4], note = major[6];
       status('wildStatus', inMode
         ? 'In ' + home + ' ' + mode + ' the major chord on ' + vName + ' only uses notes of the mode, so the mode survives. Try Dorian or Mixolydian to hear one break.'
         : 'The <b>' + vName + ' major</b> chord brings in <b>' + note + '</b>, a note that is not in ' + home + ' ' + mode + '. That raised 7th pulls home like a tonal cadence, so the sound drifts toward plain major or minor and the ' + mode + ' color is lost.');
@@ -1038,6 +1084,7 @@
         if (expTitle) expTitle.textContent = n + ' · ' + m.name + ' — Chakra ' + (m.chakra + 1) + ' ' + ch[0] + ' (' + m.swaras.join(' ') + ')';
       }
       kb.clear();
+      kb.nameKeys(scale(n), names);
       m.steps.concat([12]).forEach(function (s, i) {
         kb.mark(t + s, i === 0 || i === 4 || i === 7 ? 'is-final' : i === 3 ? 'is-char' : 'is-modern', i === 7 ? 'S' : m.swaras[i]);
       });
@@ -1294,6 +1341,7 @@
       $('#earAnswers').innerHTML = list.map(function (a) { return '<button type="button" class="mm-btn mm-answer" data-ans="' + a.id + '">' + a.label + '</button>'; }).join('');
     }
     function setGame(g) {
+      if (round) Sound.stopAll(); // don't let the last round play on under the new game
       game = g; round = null;
       setPressed(host, 'data-ear-game', g);
       $('#earPoolWrap').hidden = g !== 'mode';
@@ -1310,6 +1358,11 @@
     function play() {
       if (!round) return;
       Sound.stopAll();
+      if (!round.done) {
+        status('earFeedback', 'Listening…');
+        Sound.later(function () { if (round && !round.done) status('earFeedback', 'What did you hear? Choose an answer, or press Replay.'); },
+          { mode: 5200, genus: 4200, third: 5700 }[game]);
+      }
       if (game === 'mode') {
         Sound.droneStart(etFreq(round.tonic - 12), { fifth: hasFifth(MODES[round.answer].steps) });
         var ms = modeMidis(round.answer, round.tonic);
@@ -1340,7 +1393,6 @@
       }
       round.done = false;
       $('#earReplay').disabled = false;
-      status('earFeedback', 'Listening…');
       play();
     }
     $('#earAnswers').addEventListener('click', function (e) {
@@ -1365,7 +1417,7 @@
       $('#earScore').textContent = 'Score: ' + score + ' / ' + total;
     });
     $$('[data-ear-game]', host).forEach(function (b) { b.addEventListener('click', function () { setGame(b.dataset.earGame); }); });
-    $('#earPool').addEventListener('change', function () { round = null; $('#earAnswers').innerHTML = ''; $('#earReplay').disabled = true; });
+    $('#earPool').addEventListener('change', function () { setGame('mode'); });
     $('#earNew').addEventListener('click', newRound);
     $('#earReplay').addEventListener('click', play);
     setGame('mode');
@@ -1421,7 +1473,8 @@
     document.addEventListener('keydown', function (e) {
       if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
       var tag = (e.target && e.target.tagName) || '';
-      if (/INPUT|SELECT|TEXTAREA/.test(tag) && e.target.type !== 'checkbox') return;
+      // Choosing an exercise leaves the focus on its menu; the piano keys still play from there.
+      if (/INPUT|SELECT|TEXTAREA/.test(tag) && e.target.type !== 'checkbox' && e.target.id !== 'playPick') return;
       var m = MAP[e.key.toLowerCase()];
       if (m == null || held[m]) return;
       var r = host.getBoundingClientRect();
@@ -1446,6 +1499,7 @@
       if (Array.isArray(saved) && saved.length === STEPS) grid = saved;
       else if (saved && Array.isArray(saved.grid) && saved.grid.length === STEPS) { grid = saved.grid; settings = saved; }
     } catch (e) { /* storage unavailable */ }
+    grid = grid.map(function (d) { return Number.isInteger(d) && d >= 0 && d <= 7 ? d : null; });
     function setIf(sel, value) { var el = $(sel); if (!el || value == null) return; if (el.type === 'checkbox') el.checked = !!value; else if (el.tagName !== 'SELECT' || [].some.call(el.options, function (o) { return o.value === String(value); })) el.value = String(value); }
     if (settings) { setIf('#compScale', settings.scale); setIf('#compTonic', settings.tonic); setIf('#compGenus', settings.genus); setIf('#compTempo', settings.tempo); setIf('#compDrone', settings.drone); if ($('#compTempoOut')) $('#compTempoOut').textContent = $('#compTempo').value; }
     function save() {
@@ -1459,19 +1513,19 @@
       var v = override || $('#compScale').value;
       if (v.indexOf('m:') === 0) {
         var mode = v.slice(2), t = +$('#compTonic').value, st = MODES[mode].steps.concat([12]), names = spell(t, st);
-        return { title: keyName(t) + ' ' + mode, notes: st.map(function (s, i) { return { freq: etFreq(t + s), label: names[i] }; }), drone: etFreq(t - 12), droneFifth: hasFifth(MODES[mode].steps) };
+        return { title: names[0] + ' ' + mode, notes: st.map(function (s, i) { return { freq: etFreq(t + s), label: names[i] }; }), drone: etFreq(t - 12), droneFifth: hasFifth(MODES[mode].steps) };
       }
       var s = +v.slice(2), genus = $('#compGenus').value, ns = species(s, genus, 'ratio');
       return { title: 'Greek ' + SPECIES[s].name + ' (' + { dia: 'diatonic', chr: 'chromatic', enh: 'enharmonic' }[genus] + ')', notes: ns.map(function (n) { return { freq: n.freq, label: keyName(n.key) + (Math.abs(n.dev) >= 10 ? '<small>' + fmtCents(n.dev) + '</small>' : '') }; }), drone: ns[0].freq / 2,
         droneFifth: ns.some(function (n) { return Math.abs(1200 * Math.log2(n.freq / ns[0].freq) - 702) < 15; }) };
     }
-    var gEl = $('#compGrid');
+    var gEl = $('#compGrid'), tab = { c: 0, d: 0 };
     function render() {
       var sc = scale(), h = '';
       for (var d = 7; d >= 0; d--) {
         h += '<div class="mm-row"><span class="mm-row-head"><b>' + (d + 1) + '</b> ' + sc.notes[d].label + '</span>';
         for (var c = 0; c < STEPS; c++) {
-          h += '<button type="button" class="mm-cell' + (grid[c] === d ? ' is-on' : '') + (c % 4 === 0 ? ' is-beat' : '') + (c === col ? ' is-col' : '') + '" data-c="' + c + '" data-d="' + d + '" aria-pressed="' + (grid[c] === d) + '" aria-label="Beat ' + (c + 1) + ', degree ' + (d + 1) + '"></button>';
+          h += '<button type="button" class="mm-cell' + (grid[c] === d ? ' is-on' : '') + (c % 4 === 0 ? ' is-beat' : '') + (c === col ? ' is-col' : '') + '" data-c="' + c + '" data-d="' + d + '" tabindex="' + (c === tab.c && d === tab.d ? 0 : -1) + '" aria-pressed="' + (grid[c] === d) + '" aria-label="Beat ' + (c + 1) + ', degree ' + (d + 1) + '"></button>';
         }
         h += '</div>';
       }
@@ -1486,10 +1540,29 @@
       var c = +b.dataset.c, d = +b.dataset.d;
       grid[c] = grid[c] === d ? null : d;
       if (grid[c] != null) Sound.tone(scale().notes[d].freq, { dur: 0.7 });
-      save(); render();
+      save(); drawColumn(c); setTab(c, d);
     });
+    // Clicking a cell repaints its column in place: rebuilding the grid threw keyboard focus back to the page.
+    function drawColumn(c) {
+      $$('.mm-cell[data-c="' + c + '"]', gEl).forEach(function (x) {
+        var on = grid[c] === +x.dataset.d;
+        x.classList.toggle('is-on', on);
+        x.setAttribute('aria-pressed', String(on));
+      });
+    }
+    function cellAt(c, d) { return $('.mm-cell[data-c="' + c + '"][data-d="' + d + '"]', gEl); }
+    function setTab(c, d) { cellAt(tab.c, tab.d).tabIndex = -1; tab = { c: c, d: d }; cellAt(c, d).tabIndex = 0; }
+    // One tab stop for the 128 cells; arrows move between them.
+    gEl.addEventListener('keydown', function (e) {
+      var move = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key];
+      if (!move || !e.target.closest('.mm-cell')) return;
+      e.preventDefault();
+      setTab(Math.max(0, Math.min(STEPS - 1, tab.c + move[0])), Math.max(0, Math.min(7, tab.d + move[1])));
+      cellAt(tab.c, tab.d).focus();
+    });
+    var runId = 0;
     function stop() {
-      playing = false; col = -1; clearTimeout(timer); Sound.droneStop();
+      runId++; playing = false; col = -1; clearTimeout(timer); Sound.droneStop();
       $('#compPlay').textContent = '▶ Play loop'; highlightCol(-1);
     }
     function tick() {
@@ -1508,19 +1581,27 @@
       playing = true; col = -1;
       if ($('#compDrone').checked) startDrone();
       this.textContent = '■ Stop loop';
-      tick();
+      var mine = ++runId;
+      status('compStatus', grid.some(function (d) { return d != null; }) ? '' : 'The grid is empty. Click squares to add notes while it loops, or load the starter phrase.');
+      Sound.ready().then(function () { if (playing && mine === runId) tick(); });
     });
-    document.addEventListener('mm:stop', function () { if (playing) stop(); });
+    document.addEventListener('mm:stop', function () { if (playing) stop(); else highlightCol(-1); });
     $('#compTour').addEventListener('click', function () {
       stop(); Sound.stopAll();
       if (grid.every(function (d) { return d == null; })) { status('compStatus', 'Add some notes first, or load the starter phrase.'); return; }
       var stepDur = 60 / +$('#compTempo').value / 2, at = 0;
+      // The tour visits Locrian too, so its drone is tonic and octave only.
+      if ($('#compDrone').checked) Sound.droneStart(etFreq(+$('#compTonic').value - 12), { fifth: false });
       LADDER.forEach(function (m) {
         var sc = scale('m:' + m);
         Sound.later(function () { status('compStatus', 'Your phrase in <b>' + sc.title + '</b>'); }, at * 1000);
-        grid.forEach(function (d, c) { if (d != null) Sound.tone(sc.notes[d].freq, { at: at + c * stepDur, dur: 0.6 }); });
+        grid.forEach(function (d, c) {
+          if (d != null) Sound.tone(sc.notes[d].freq, { at: at + c * stepDur, dur: 0.6 });
+          Sound.later(function () { highlightCol(c); }, (at + c * stepDur) * 1000);
+        });
         at += STEPS * stepDur + 0.6;
       });
+      Sound.later(function () { Sound.droneStop(); highlightCol(-1); status('compStatus', 'Tour finished. Which mode suited your melody best?'); }, at * 1000);
     });
     $('#compStarter').addEventListener('click', function () {
       grid = [0, null, 2, null, 4, 5, 4, null, 3, 2, 5, null, 4, 1, 0, null];
@@ -1534,10 +1615,14 @@
       if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, function () { status('compStatus', txt); });
       else status('compStatus', txt);
     });
-    $('#compScale').addEventListener('change', function () {
-      var greek = this.value.indexOf('g:') === 0;
+    function showScaleControls() {
+      var greek = $('#compScale').value.indexOf('g:') === 0;
       $('#compGenusWrap').hidden = !greek;
       $('#compTonicWrap').hidden = greek;
+    }
+    showScaleControls(); // a restored Greek scale needs its Genus menu, not the Tonic menu
+    $('#compScale').addEventListener('change', function () {
+      showScaleControls();
       if (playing && $('#compDrone').checked) startDrone();
       render();
     });
@@ -1587,6 +1672,10 @@
   }
   function initQuiz() {
     var btn = $('#mmQuizCheck'); if (!btn) return;
+    $('#mmQuiz').addEventListener('change', function (e) {
+      var fs = e.target.closest('fieldset');
+      if (fs) fs.classList.remove('is-right', 'is-wrong'); // a changed answer hasn't been checked yet
+    });
     btn.addEventListener('click', function () {
       var sets = $$('#mmQuiz fieldset'), right = 0, unanswered = 0;
       sets.forEach(function (fs) {
@@ -1595,7 +1684,7 @@
         if (!c) { unanswered++; return; }
         if (c.value === 'correct') { right++; fs.classList.add('is-right'); } else fs.classList.add('is-wrong');
       });
-      $('#mmQuizResult').textContent = right + ' of ' + sets.length + ' correct' + (unanswered ? ' (' + unanswered + ' unanswered)' : '') + '. ' + (right === sets.length ? 'You can tell all three meanings apart.' : unanswered === sets.length ? 'Choose an answer for each question first.' : 'Review the sections for the questions marked in red.');
+      $('#mmQuizResult').textContent = right + ' of ' + sets.length + ' correct' + (unanswered ? ' (' + unanswered + ' unanswered)' : '') + '. ' + (right === sets.length ? 'You can tell all three meanings apart.' : unanswered === sets.length ? 'Choose an answer for each question first.' : 'Review the questions marked ✗, then check again.');
     });
   }
   function initGlobal() {

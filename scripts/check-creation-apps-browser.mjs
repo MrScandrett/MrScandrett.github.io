@@ -39,7 +39,14 @@ try {
           throw new Error('Primary workspace must fit the first 1280 × 720 view.');
         }
         await page.setViewportSize({ width: 390, height: 844 });
-        if (await primary.evaluate(node => node.scrollWidth > node.clientWidth + 1)) {
+        if (await primary.evaluate(node => {
+          const overflowX = getComputedStyle(node).overflowX;
+          if (overflowX === 'auto' || overflowX === 'scroll') {
+            const p = node.parentElement;
+            return p ? p.scrollWidth > p.clientWidth + 1 : false;
+          }
+          return node.scrollWidth > node.clientWidth + 1;
+        })) {
           throw new Error('Primary workspace overflows on a 390px phone.');
         }
         await page.setViewportSize({ width: 1280, height: 720 });
@@ -71,9 +78,9 @@ try {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   await page.addInitScript(() => Object.defineProperty(document, 'fullscreenEnabled', { get: () => false }));
   await page.goto(new URL('lessons/2d-design/vector-drawing-studio.html', base).href);
+  await page.locator('.creation-app-fullscreen').focus();
   await page.evaluate(() => window.scrollTo(0, 160));
   const scrollBefore = await page.evaluate(() => window.scrollY);
-  await page.locator('.creation-app-fullscreen').focus();
   await page.keyboard.press('f');
   await page.locator('.creation-app-expanded').waitFor();
   const mobileLayout = await page.locator('.creation-app-expanded').evaluate(app => {
@@ -87,11 +94,14 @@ try {
   if (!await page.evaluate(() => document.querySelector('.creation-app-expanded').contains(document.activeElement))) failures.push('Keyboard focus escaped the mobile workspace.');
   await page.locator('.creation-app-fullscreen').click();
   if (await page.locator('.creation-app-expanded').count()) failures.push('Mobile fallback failed to exit with its button.');
-  await page.locator('.creation-app-fullscreen').click();
+  if (Math.abs(await page.evaluate(() => window.scrollY) - scrollBefore) > 1) failures.push('Fullscreen did not restore the lesson scroll position.');
+  await page.evaluate(() => window.scrollTo(0, 160));
+  await page.keyboard.press('f');
+  await page.locator('.creation-app-expanded').waitFor();
   await page.keyboard.press('Escape');
   if (await page.locator('.creation-app-expanded').count()) failures.push('Mobile fallback failed to exit with Escape.');
   if (!await page.locator('.creation-app-fullscreen').evaluate(button => document.activeElement === button)) failures.push('Fullscreen did not restore keyboard focus.');
-  if (Math.abs(await page.evaluate(() => window.scrollY) - scrollBefore) > 1) failures.push('Fullscreen did not restore the lesson scroll position.');
+  if (Math.abs(await page.evaluate(() => window.scrollY) - scrollBefore) > 1) failures.push('Fullscreen did not restore the lesson scroll position after Escape.');
   await page.setViewportSize({ width: 844, height: 390 });
   await page.locator('.creation-app-fullscreen').click();
   const landscape = await page.locator('.creation-app-expanded').boundingBox();

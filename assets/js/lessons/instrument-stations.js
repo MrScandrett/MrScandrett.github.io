@@ -144,7 +144,9 @@
 
     // The rail sticks just under the site header (when the header itself sticks).
     function stickTop() {
-      const h = document.querySelector('.site-header');
+      // In the lesson layout the page scrolls inside .ll-sim, below the header, so there is nothing to clear.
+      const inner = root.closest('.ll-sim');
+      const h = inner && /auto|scroll/.test(getComputedStyle(inner).overflowY) ? null : document.querySelector('.site-header');
       const pos = h ? getComputedStyle(h).position : '';
       root.style.setProperty('--iw-sticky-top', h && (pos === 'sticky' || pos === 'fixed') ? h.offsetHeight + 'px' : '0px');
     }
@@ -164,7 +166,7 @@
     const sheetCount = el('span', 'ist-count', '', sheetBtn);
     let namesBtn = null, colorsBtn = null;
     const MN = window.MusicNotation;
-    if (pitched && MN && MN.setPreferences) {
+    if (pitched && main.dataset.stationsNotation !== 'off' && MN && MN.setPreferences) {
       const notation = el('span', 'ist-notation', null, rail);
       notation.setAttribute('role', 'group');
       notation.setAttribute('aria-label', 'Notes on every staff');
@@ -490,7 +492,19 @@
     document.querySelectorAll('a.iw-lesson-link, .ip-finish-copy a[href="#stations"]').forEach(link => { link.textContent = directoryLabel; });
     stow();
     show('board');
-    if (location.hash && !/^#worksheet=/.test(location.hash)) reveal(location.hash);
+    if (location.hash && !/^#worksheet=/.test(location.hash) && reveal(location.hash)) {
+      // Bars added above the lesson while the page loads push the station down, so line it up once
+      // more when loading ends, unless the reader has already started moving.
+      const landed = location.hash, moves = ['wheel', 'touchstart', 'keydown', 'pointerdown'];
+      let moved = false;
+      const onMove = () => { moved = true; };
+      moves.forEach(t => window.addEventListener(t, onMove, { once: true, passive: true, capture: true }));
+      const settle = () => setTimeout(() => {
+        moves.forEach(t => window.removeEventListener(t, onMove, { capture: true }));
+        if (!moved && location.hash === landed) reveal(landed);
+      }, 600);
+      if (document.readyState === 'complete') settle(); else window.addEventListener('load', settle, { once: true });
+    }
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

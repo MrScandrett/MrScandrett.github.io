@@ -28,7 +28,8 @@ for (const [id, kit] of Object.entries(KITS)) {
 
   test(`${id}: the panel opens the application, and sound is loaded`, () => {
     const $ = page(id);
-    const app = $('main').first().children().first();
+    // The studio opens the page; the guitar puts its title and Start button above it.
+    const app = $('main').first().children().not('.gtr-hero').first();
     assert.ok(app.is('[data-creation-app]'));
     // The Practice Room buttons sit above it; the panel still opens the studio.
     assert.equal(app.children().not('.pr-entry').first().attr('data-first-sound'), id);

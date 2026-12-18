@@ -35,7 +35,7 @@
     title: 'Where the scales came from',
     text: 'Parker’s lines move through scales and modes that are far older than jazz. The Modes lesson traces them from ancient Greece, through the medieval church, to today.',
     links: [
-      { file: 'lessons/music/theory/music-modes-evolution.html', label: 'Modes: From Greece to Today', rel: 'next' },
+      { file: 'lessons/music/theory/scales-and-modes.html', label: 'Scales & Modes', rel: 'next' },
       { file: 'steam-lessons.html#module-music', label: 'Back to the Music chapters' }
     ]
   };

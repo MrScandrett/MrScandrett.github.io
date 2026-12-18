@@ -5,7 +5,6 @@
   const GT = window.GuitarTheory;
   if (!$('guitarTechnique') || !GT) return;
   let notes = [], cursor = 0, timer = null, restTimer = null, playing = false, score = null;
-  const opens = [40, 45, 50, 55, 59, 64];
   const clamp = (id, min, max) => {
     const value = Math.max(min, Math.min(max, Number($(id).value) || min));
     $(id).value = value;
@@ -29,24 +28,14 @@
     if (scalePattern) {
       const root = [...$('gcScaleRootPicker').children].findIndex(b => b.classList.contains('is-active'));
       const scale = GT.SCALE_TYPES.find(s => s.key === $('gcScaleTypePicker').value);
-      const candidates = [];
-      opens.forEach((open, string) => {
-        for (let fret = base; fret < base + 4; fret++) {
-          const midi = open + fret;
-          if (scale.intervals.includes(GT.mod12(midi - root))) candidates.push({ string, fret, finger: fret - base + 1, midi });
-        }
-      });
-      candidates.sort((a, b) => a.midi - b.midi || a.fret - b.fret);
-      const route = candidates.filter((n, i, all) => !i || n.midi !== all[i - 1].midi);
-      const first = route.findIndex(n => GT.mod12(n.midi) === root);
-      const tonic = route[first]?.midi;
-      const octave = route.slice(first).filter(n => n.midi <= tonic + 12);
+      const octave = GT.positionOctave(root, scale, base);
+      const stretches = [...new Set(octave.filter(n => n.stretch).map(n => `finger ${n.finger} reaches fret ${n.fret}`))];
       const width = activity === 'thirds' ? 3 : Number(activity.slice(-1));
       for (let i = 0; i + width <= octave.length; i++) {
         const indexes = activity === 'thirds' ? [i, i + 2] : Array.from({ length: width }, (_, j) => i + j);
         notes.push(...indexes.map(j => octave[j]));
       }
-      $('techGuide').textContent = `${GT.PITCHES[root]} ${scale.name}: repeat ${activity === 'thirds' ? 'a note and the scale tone two steps above it' : `groups of ${width} scale notes`}, moving the start up one scale step. Stay in frets ${base}–${base + 3}; finger 1 stays at fret ${base}.`;
+      $('techGuide').textContent = `${GT.noteName(root, root, scale)} ${scale.name}: repeat ${activity === 'thirds' ? 'a note and the scale tone two steps above it' : `groups of ${width} scale notes`}, moving the start up one scale step. Stay in frets ${base}–${base + 3}, one finger per fret${stretches.length ? `, except where ${stretches.join(' and ')}` : ''}.`;
     } else {
       const order = activity === 'skip' ? [0, 2, 4, 1, 3, 5] : [0, 1, 2, 3, 4, 5];
       if (activity === 'spider') {
