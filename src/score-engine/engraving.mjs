@@ -572,6 +572,15 @@ function engrave(model, width, readableSize, windowed, readingLayout, pagePlan) 
       model.staves.forEach(function (st, si) {
         if (hid(si)) return;
         var b = bottoms[si], barModel = st.bars[bi];
+        // A dynamic goes under the lowest note sounding with it, whichever voice
+        // carries the mark: under its own note it can land on a lower voice's head.
+        var columnLow = {};
+        barModel.events.forEach(function (ev) {
+          if (ev.kind !== 'note' || ev.hidden) return;
+          var k = ev.start.toFixed(6), y = b - ev.lo * h + (ev.up ? 2.2 : 4.6) * S;
+          columnLow[k] = Math.max(columnLow[k] || -Infinity, y);
+        });
+        barModel.events.forEach(function (ev) { if (ev.dyn) ev.dynLow = columnLow[ev.start.toFixed(6)]; });
         barModel.events.forEach(function (ev) { out.push(drawEvent(ev, ev.clef || st.clef, b, S, h, model, readableSize)); });
         barModel.beams.forEach(function (g) { out.push(drawBeam(g, S)); });
         barModel.events.forEach(function (ev) { if (ev.tupletStart && !(ev.beam && ev.beam.crossStaff)) tupletDraws.push(ev.tupletStart); });
@@ -1047,6 +1056,7 @@ function drawEvent(ev, clef, b, S, h, model, readableSize) {
   if (ev.orn) out += drawOrnaments(ev, b, S, h);
   if (ev.dyn) {
     var lowest = ev.kind === 'note' ? Math.max(b + 2.4 * S, b - ev.lo * h + (ev.up ? 2.2 : 4.6) * S) : b + 2.4 * S;
+    if (ev.dynLow != null) lowest = Math.max(lowest, ev.dynLow);
     out += dynamicGlyphs(ev.dyn, ev.x - 0.2 * S, lowest, S);
   }
   return out + '</g>';

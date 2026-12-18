@@ -325,7 +325,11 @@ Player.prototype.schedule = function (lookahead) {
       cancelAnimationFrame(this.raf);
       this.stopVoices(true);
       this.play(c.currentTime);
-    } else this.stop();
+    } else {
+      this.stop();
+      // A piece that played to its end starts from the top next time.
+      if (this.ui.ended) this.ui.ended();
+    }
   }
 };
 Player.prototype.stopVoices = function (hard) {

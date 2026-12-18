@@ -226,7 +226,7 @@
       if (fit.raised || fit.lowered) message += ' Remaining out-of-range notes moved by octaves: ' + fit.raised + ' raised, ' + fit.lowered + ' lowered. Review the altered leaps.';
     }
     if (src.composer === 'ClassroomOS teaching materials') message += ' Original classroom study, not a composition by the featured musician.';
-    mode.querySelector('option[value="guitar"]').textContent = src.guitarArrangement ? 'Guitar · solo arrangement with bass and harmony' : composer === 'francisco-tarrega' ? 'Guitar · complete tablature' : 'Guitar · melody tablature';
+    mode.querySelector('option[value="guitar"]').textContent = src.guitarArrangement ? 'Guitar · solo arrangement with bass and harmony' : composer === 'francisco-tarrega' && src.instrument === 'pluck' ? 'Guitar · complete tablature' : 'Guitar · melody tablature';
     const ownArrangement = (src.guitarArrangement && ['guitar','guitar-solo'].includes(m)) || (src.pianoArrangement && m === 'piano');
     mode.querySelector('option[value="piano"]').textContent = src.pianoArrangement ? 'Piano · solo arrangement (all parts)' : 'Piano · solo score / reduction';
     result.subtitle = ownArrangement ? result.subtitle : mode.selectedOptions[0].textContent + ' · ' + (src.subtitle || '') + (['alto','tenor'].includes(m) ? ' · written saxophone pitch' : '');
@@ -234,7 +234,7 @@
       // Guitar notation reads one octave above sounding pitch.
       result.staves.forEach(st => (st.voices || [st]).forEach(v => { v.notes = ComposerArrangement.transpose(v.notes,12,7,0); }));
       result.playbackTranspose = -12;
-      result.tablature = { ...result.tablature, pitchShift: -12, tuning: [64,59,55,50,45,src.guitarTuning === 'drop-d' ? 38 : 40], label: src.guitarTuning === 'drop-d' ? 'Drop D · D–A–D–G–B–e' : 'Standard · E–A–D–G–B–e' };
+      result.tablature = { ...result.tablature, pitchShift: -12, tuning: [64,59,55,50,45,src.guitarTuning === 'drop-d' ? 38 : 40], label: src.guitarTuning === 'drop-d' ? 'Drop D · e–B–G–D–A–D (high to low)' : 'Standard · e–B–G–D–A–E (high to low)' };
     }
     if (!fullGuitar && ['guitar','guitar-solo','bass'].includes(m)) {
       const bass = m === 'bass';

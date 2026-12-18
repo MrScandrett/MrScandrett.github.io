@@ -1253,6 +1253,7 @@ import { el, installPianoRoll, currentPerformanceBeat } from "./piano-roll.mjs";
     }
 
     player.ui = {
+      ended: function () { forgetPlace(); },
       soundStatus: function (report) {
         status.textContent = !player.samples ? 'Lightweight synthesized playback.' : report.failed ? 'Some recordings are unavailable; synthesis fills the missing notes.' : 'Recorded instrument playback; synthesis covers unsupported sounds and out-of-range notes.';
       },
@@ -1364,7 +1365,13 @@ import { el, installPianoRoll, currentPerformanceBeat } from "./piano-roll.mjs";
     paper.tabIndex = 0;
     paper.setAttribute('role', 'region');
     paper.setAttribute('aria-label', (score.title || 'Score') + ' notation. Space to play or pause.');
-    stopBtn.addEventListener('click', function () { player.stop(); navigation.reset(); status.textContent = ''; });
+    // Stop means "back to the start", so the saved practice place goes back there too;
+    // otherwise the next visit or arrangement would resume where playback was stopped.
+    function forgetPlace() {
+      restoreBar = null; playbackBar = -1;
+      if (practice) practice.remember(measureAt(writtenBeat(model, player.pos)));
+    }
+    stopBtn.addEventListener('click', function () { player.stop(); navigation.reset(); forgetPlace(); status.textContent = ''; });
     tempo.addEventListener('input', function () {
       var r = +tempo.value / 100;
       tempoOut.textContent = tempo.value + '%';
