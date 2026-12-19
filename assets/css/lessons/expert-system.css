@@ -148,46 +148,24 @@
       margin-bottom: 1.1rem;
     }
     .eg-robot-blueprint {
-      position: relative;
-      border-radius: 14px;
-      border: 1px solid #d7dbe3;
       background:
-        radial-gradient(circle at top, rgba(51,87,229,0.08), transparent 50%),
-        repeating-linear-gradient(0deg, rgba(51,87,229,0.05) 0 1px, transparent 1px 24px),
-        repeating-linear-gradient(90deg, rgba(51,87,229,0.04) 0 1px, transparent 1px 24px),
-        #f8fbff;
-      min-height: 320px;
-      overflow: hidden;
+        linear-gradient(#80eff811 1px, transparent 1px) center / 24px 24px,
+        linear-gradient(90deg,#80eff811 1px, transparent 1px) center / 24px 24px,
+        radial-gradient(ellipse at center,#235167,#091e30 78%);
+      border-radius: 14px 14px 0 0;
     }
-    .eg-robot-svg {
-      width: 100%;
-      height: 320px;
-      display: block;
-    }
-    .eg-probe-node {
-      fill: rgba(51,87,229,0.12);
-      stroke: #3357e5;
-      stroke-width: 2;
-      cursor: pointer;
-      transition: fill 0.14s ease, transform 0.14s ease;
-      transform-origin: center;
-    }
-    .eg-probe-node:hover,
-    .eg-probe-node:focus-visible {
-      fill: rgba(51,87,229,0.24);
-      outline: none;
-      transform: scale(1.03);
-    }
-    .eg-probe-node.is-used {
-      fill: rgba(125,211,252,0.18);
-      stroke: #0891b2;
-    }
-    .eg-probe-label {
-      font: 600 12px/1 "IBM Plex Mono", monospace;
-      fill: #12345a;
-      letter-spacing: 0.04em;
-      pointer-events: none;
-    }
+    .eg-robot-svg { width:100%; height:auto; max-height:340px; display:block }
+    .eg-robot-svg [role=button] { cursor:pointer }
+    .eg-robot-svg [aria-disabled] { cursor:default }
+    .eg-target { fill:transparent; stroke-width:3 }
+    .eg-tag { fill:#153c4d; stroke:#80e1e2; stroke-width:1.5 }
+    .eg-probe-label { font:700 15px system-ui,sans-serif; fill:white }
+    .eg-tick { display:none }
+    .eg-robot-svg .is-used .eg-tag { fill:#a4f3dd }
+    .eg-robot-svg .is-used text { fill:#103d41; transform:translateY(-6px) }
+    .eg-robot-svg .is-used .eg-tick { display:block }
+    .eg-robot-svg g:is(:hover,:focus-visible) > .eg-target { stroke:#ffca66; fill:#ffca661a }
+    .eg-robot-svg g:is(:hover,:focus-visible) > .eg-tag { stroke:#ffca66; stroke-width:3 }
     .eg-probe-readout {
       border-radius: 10px;
       border: 1px solid #d7dbe3;
@@ -547,3 +525,44 @@
       transition: background 0.14s, border-color 0.14s;
     }
     .eg-play-again-btn:hover { background: #f0f2f5; border-color: #aaa; }
+
+/* Repair bench */
+.eg-mode-tabs { padding:0; margin:0 0 .7rem }
+.eg-mode-tabs .eg-mode-tab {
+  border:1px solid #9ab4bd;
+  border-radius:10px;
+  color:#204759;
+  background:#edf5f6;
+  min-height:44px;
+}
+.eg-mode-tabs .eg-mode-tab.is-active { background:#124657; color:white; border-color:#124657 }
+#eg-game-panel .eg-clinic-card { padding:0; border-radius:18px }
+.eg-hud { background:linear-gradient(110deg,#0b2234,#155165); border-bottom:3px solid #ffbb55 }
+.eg-hud-item { padding:.8rem .3rem; font-family:ui-monospace,monospace; align-self:center }
+.eg-hud-insp { color:#acf6e5 }
+.eg-layout > div { min-width:0 }
+.eg-left .eg-patient-card { background:#edf6f6; border:0; border-left:4px solid #147370; padding:.8rem 1rem; margin-bottom:.9rem }
+.eg-patient-card .eg-patient-name { color:#103747; margin:0 0 .25rem }
+.eg-patient-card .eg-patient-flavour { color:#395565 }
+.eg-probe-lab { gap:0; grid-template-columns:minmax(0,1fr) }
+.eg-area-btns[hidden] { display:none }
+.eg-probe-lab .eg-probe-readout {
+  background:#081c28; color:#a4f3dd; border:0; border-top:1px solid #275367;
+  border-radius:0 0 14px 14px; font-size:.875rem;
+}
+.eg-gauge-wrap .eg-gauge-fill { stroke:#08746d }
+.eg-analysis-shell .eg-gauge-wrap { background:#edf6f6; border-color:#c4dfdf }
+.eg-diag-btns .eg-diag-btn { min-height:44px; border-width:1px }
+.eg-diag-btns .eg-diag-btn:not(.is-wrong,.is-answer,.is-correct) { color:#173b50; background:#eff6f8 }
+.eg-diag-btns .eg-diag-btn:disabled { opacity:1 }
+.eg-diag-btns .eg-diag-btn:disabled:not(.is-correct,.is-answer,.is-wrong) { color:#576774; background:#f2f4f5; border-style:dashed }
+.eg-diag-btns .eg-diag-btn:enabled:hover { background:#d7f5ee; border-color:#147370 }
+.eg-right .eg-next-btn { background:#10645f }
+@media(max-width:760px) {
+  .eg-layout { grid-template-columns:minmax(0,1fr) }
+  .eg-left,.eg-right { padding:.75rem }
+  .eg-hud-item { font-size:.75rem; letter-spacing:0 }
+  .eg-mode-tabs .eg-mode-tab { flex:1; padding:.5rem }
+  .eg-analysis-shell .eg-gauge-wrap { gap:.4rem; padding:.5rem }
+  .eg-gauge-wrap .eg-gauge-svg { width:88px }
+}

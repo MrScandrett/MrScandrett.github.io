@@ -264,6 +264,10 @@
     if (state.inspectionsLeft <= 0) return;
 
     state.inspectedAreas.add(area.key);
+    const zone = elRobotSvg.querySelector(`[data-area-key="${area.key}"]`);
+    zone.classList.add('is-used');
+    zone.setAttribute('aria-disabled', 'true');
+    updateProbeReadout(area);
     state.inspectionsLeft--;
 
     // Reveal new symptoms (dedup)
@@ -295,35 +299,66 @@
 
   function renderRobotBlueprint(sc) {
     if (!elRobotSvg) return;
-    const used = state.inspectedAreas;
-    const zones = {
-      sensors: { label: 'CPU / Sensors', shape: '<rect x="115" y="28" width="110" height="70" rx="18"></rect>' },
-      power:   { label: 'Battery Core', shape: '<rect x="120" y="118" width="100" height="68" rx="16"></rect>' },
-      wiring:  { label: 'Bus Lines', shape: '<rect x="96" y="194" width="148" height="38" rx="12"></rect>' },
-      motors:  { label: 'Drive Train', shape: '<rect x="86" y="244" width="168" height="42" rx="14"></rect>' }
-    };
-
+    const trim = ['#ffb454','#64dfcb','#f89077','#a9a1ff','#98d5ff'][state.scenarioIndex];
+    const zones = [
+      ['sensors','Sensors', 8, 35, 105, 28, 130, 70],
+      ['power','Power', 248, 125, 115, 113, 110, 65],
+      ['wiring','Wiring', 8, 186, 105, 183, 130, 47],
+      ['motors','Motors', 248, 245, 100, 237, 140, 57]
+    ];
     elRobotSvg.innerHTML = `
-      <g fill="none" stroke="#94a3b8" stroke-width="3">
-        <rect x="102" y="18" width="136" height="86" rx="24"></rect>
-        <rect x="86" y="106" width="168" height="130" rx="28"></rect>
-        <line x1="122" y1="236" x2="108" y2="294"></line>
-        <line x1="218" y1="236" x2="232" y2="294"></line>
-        <line x1="122" y1="104" x2="94" y2="146"></line>
-        <line x1="218" y1="104" x2="246" y2="146"></line>
-        <circle cx="145" cy="56" r="8"></circle>
-        <circle cx="195" cy="56" r="8"></circle>
+      <defs>
+        <linearGradient id="eg-shell" x2="0" y2="1">
+          <stop stop-color="#fffdf0"/><stop offset=".58" stop-color="#dae7e8"/>
+          <stop offset=".9" stop-color="#92afbb"/><stop offset="1" stop-color="#668491"/>
+        </linearGradient>
+        <linearGradient id="eg-glass" x2=".3" y2="1">
+          <stop stop-color="#467487"/><stop offset=".5" stop-color="#132e40"/><stop offset="1" stop-color="#071522"/>
+        </linearGradient>
+        <pattern id="eg-tread" width="32" height="9" patternUnits="userSpaceOnUse">
+          <rect width="32" height="9" fill="#102331"/>
+          <path d="M0 2h32" stroke="#496371" stroke-width="4"/>
+        </pattern>
+      </defs>
+      <g stroke="#061923" stroke-width="3" fill="url(#eg-shell)">
+        <ellipse cx="170" cy="295" rx="86" ry="9" fill="#031421" opacity=".7"/>
+        <path d="M170 33V12" stroke="#aed2d7"/>
+        <circle cx="170" cy="12" r="6" fill="${trim}"/>
+        <rect x="145" y="90" width="50" height="32" rx="6" fill="#547280"/>
+        <rect x="96" y="48" width="148" height="32" rx="10" fill="${trim}"/>
+        <rect x="105" y="27" width="130" height="73" rx="25"/>
+        <rect x="115" y="36" width="110" height="51" rx="20" fill="url(#eg-glass)"/>
+        <path d="M125 47q7-7 20-6h56" stroke="#ffffff" opacity=".36" fill="none"/>
+        <path d="M162 69q8 8 16 0" stroke="#76ffec" fill="none"/>
+        <rect x="118" y="225" width="104" height="52" rx="12" fill="#4f6977"/>
+        <rect x="100" y="110" width="140" height="126" rx="23"/>
+        <rect x="114" y="122" width="112" height="52" rx="10" fill="url(#eg-glass)"/>
+        <path d="M159 129l-13 22h12l-3 15 19-24h-13l6-13" fill="${trim}" stroke="none"/>
+        <path d="M182 139h22m-22 8h22m-22 8h22" stroke="#82acb6"/>
+        <rect x="111" y="184" width="118" height="40" rx="9" fill="#122938"/>
+        ${[0,1].map(i => `
+          <g transform="${i ? 'translate(340 0) scale(-1 1)' : ''}">
+            <rect x="139" y="51" width="12" height="19" rx="6" fill="#76ffec" stroke="none"/>
+            <rect x="85" y="119" width="23" height="53" rx="10" fill="${trim}"/>
+            <rect x="101" y="235" width="37" height="60" rx="10" fill="url(#eg-tread)"/>
+            <circle cx="109" cy="132" r="3" fill="#617989" stroke-width="1"/>
+            <rect x="119" y="192" width="14" height="24" rx="3" fill="#839fab"/>
+          </g>`).join('')}
+        ${['#60dbdb',trim,'#f47e73'].map((c,i)=>`<path d="M132 ${196+i*8}h23l14 6h39" stroke="${c}" fill="none" stroke-width="4"/>`).join('')}
+        <rect x="140" y="244" width="60" height="40" rx="9"/>
+        <circle cx="170" cy="264" r="14" fill="${trim}"/>
+        <circle cx="170" cy="264" r="6" fill="#415668"/>
       </g>
-      ${Object.entries(zones)
-        .map(([key, zone]) => `
-          <g data-area-key="${key}" tabindex="0" role="button" aria-label="Probe ${zone.label}">
-            <g class="eg-probe-node${used.has(key) ? ' is-used' : ''}">${zone.shape}</g>
-            <text class="eg-probe-label" x="170" y="${key === 'sensors' ? 72 : key === 'power' ? 156 : key === 'wiring' ? 218 : 270}" text-anchor="middle">${zone.label}</text>
-          </g>
-        `)
-        .join('')}
+      ${zones.map(([key,label,x,y,left,top,w,h]) => `
+        <g data-area-key="${key}" tabindex="0" role="button" aria-label="Inspect ${label}">
+          <rect class="eg-target" x="${left}" y="${top}" width="${w}" height="${h}" rx="12"/>
+          <path d="M${x+42} ${y+22}H${x<100?left:left+w}" stroke="#81d6da" stroke-width="2"/>
+          <rect class="eg-tag" x="${x}" y="${y}" width="84" height="44" rx="9"/>
+          <text class="eg-probe-label" x="${x+42}" y="${y+27}" text-anchor="middle">${label}</text>
+          <path class="eg-tick" d="M${x+33} ${y+34}l5 5 11-10" fill="none" stroke="#046252" stroke-width="3"/>
+        </g>`).join('')}
     `;
-
+    elProbeReadout.innerHTML = '<strong>Logic probe</strong>Select a part or its label to inspect it.';
     elRobotSvg.querySelectorAll('[data-area-key]').forEach((node) => {
       const area = sc.areas.find((item) => item.key === node.dataset.areaKey);
       node.addEventListener('click', () => inspectArea(area));
@@ -339,13 +374,10 @@
 
   function updateProbeReadout(area) {
     if (!elProbeReadout || !area) return;
-    const lines = {
-      power: 'Voltage probe: 4.8V under load · brownout risk possible.',
-      sensors: 'Diagnostic bus: intermittent sensor response packets.',
-      wiring: 'Continuity scan: one branch has unstable resistance.',
-      motors: 'Motor telemetry: startup torque drops after spin-up.'
-    };
-    elProbeReadout.innerHTML = `<strong>Logic Probe</strong>${lines[area.key] || 'No signal.'}<div class="eg-probe-hint">Click to spend an inspect token and reveal formal evidence.</div>`;
+    const scanned = state.inspectedAreas.has(area.key);
+    const reading = area.symptoms.map(key => SYMPTOM_LABELS[key].text).join(' · ');
+    const prompt = state.diagnosed ? 'Diagnosis complete.' : 'Select to inspect for one token.';
+    elProbeReadout.innerHTML = `<strong>${area.label}</strong>${scanned ? reading || 'No unusual readings.' : prompt}`;
   }
 
   function updateGauge(result) {
@@ -428,6 +460,8 @@
   function diagnose(chosenFault) {
     if (state.diagnosed) return;
     state.diagnosed = true;
+    elRobotSvg.querySelectorAll('[data-area-key]').forEach(zone => zone.setAttribute('aria-disabled', 'true'));
+    elProbeReadout.textContent = 'Diagnosis complete. Review the scanned parts or continue.';
 
     const sc       = SCENARIOS[state.scenarioIndex];
     const correct  = chosenFault === sc.trueFault;

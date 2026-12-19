@@ -3,7 +3,7 @@
  * Settings panel (nav-mobile.js) writes the preference; this file reads it
  * and renders the selected background behind shared ClassroomOS pages.
  *
- * Modes: 'schematic' | 'meters' | 'abyss' | 'atlas' | 'rosewindow' | 'maples' | 'flurries' | 'orbit' | 'herbarium' | 'drafting' | 'harbor' | 'daylight' | 'starlight' | 'canopy' | 'prism' | 'study' | 'ivy' | 'cloister' | 'none' | 'mesh' | 'particles' | 'aurora' | 'petals' | 'hive' | 'goldfish' | 'mandelbrot' | 'lavalamp'
+ * Modes: 'schematic' | 'meters' | 'abyss' | 'atlas' | 'rosewindow' | 'maples' | 'flurries' | 'orbit' | 'herbarium' | 'drafting' | 'harbor' | 'daylight' | 'starlight' | 'facets' | 'canopy' | 'prism' | 'study' | 'ivy' | 'cloister' | 'none' | 'mesh' | 'particles' | 'aurora' | 'petals' | 'hive' | 'goldfish' | 'mandelbrot' | 'lavalamp'
  * Storage key: classroomos-canvas-bg
  * Change event: classroomos:canvasbgchange  →  { detail: { bg: 'mesh' } }
  */
@@ -112,7 +112,7 @@
     planetarium: 'atlas',
     autumn: 'maples',
     snowfall: 'flurries',
-    day: 'daylight', night: 'starlight', vaporwave: 'harbor', emerald: 'canopy', diamond: 'prism', bark: 'ivy', cobblestone: 'cloister', sakura: 'petals', topaz: 'hive', goldfish: 'goldfish', mandelbrot: 'mandelbrot', lavalamp: 'lavalamp' };
+    day: 'daylight', night: 'starlight', vaporwave: 'harbor', emerald: 'facets', diamond: 'prism', bark: 'ivy', cobblestone: 'cloister', sakura: 'petals', topaz: 'hive', goldfish: 'goldfish', mandelbrot: 'mandelbrot', lavalamp: 'lavalamp' };
 
   /* ── Storage ─────────────────────────────────────────────────── */
   function currentTheme() {
@@ -211,30 +211,6 @@
     ];
   }
 
-  /* ── Texture scroll equilibrium ──────────────────────────────── */
-  function bindTextureScrollSync() {
-    if (window.__classroomosTextureScrollBound) return;
-    var queued = false;
-
-    function sync() {
-      queued = false;
-      var offset = -(window.scrollY || document.documentElement.scrollTop || 0) + 'px';
-      document.documentElement.style.setProperty('--theme-texture-scroll-y', offset);
-      if (document.body) document.body.style.setProperty('--theme-texture-scroll-y', offset);
-    }
-
-    function requestSync() {
-      if (queued) return;
-      queued = true;
-      window.requestAnimationFrame(sync);
-    }
-
-    window.__classroomosTextureScrollBound = true;
-    sync();
-    window.addEventListener('scroll', requestSync, { passive: true });
-    window.addEventListener('resize', requestSync, { passive: true });
-  }
-
   /* ── Canvas mount / resize ───────────────────────────────────── */
   function injectStyles() {
     if (document.getElementById(STYLE_ID)) return;
@@ -281,7 +257,7 @@
   var view = { x: 0, y: 0, aimX: 0, aimY: 0 };
   var economy = false, pressure = 0, lastFrame = 0;
   function advanceView(now, steps) {
-    var ease = 1 - Math.exp(-steps / 18);
+    var ease = 1 - Math.exp(-steps / 60);
     view.x += (view.aimX - view.x) * ease;
     view.y += (view.aimY - view.y) * ease;
     // Sample native rAF intervals before pacing. Ignore long interruptions.
@@ -1327,41 +1303,126 @@
     ctx.restore();
   }
 
-  // Match the sun on the Vaporwave city backdrop. Other themes get a
-  // complete sunset when the visitor pins this background independently.
+  // Cache the print or skyline at display resolution. Only the water and petals move.
+  var landscape;
+  function scenery(name, paint) {
+    var key = [name,w,h,canvas.width,canvas.height,economy].join('/');
+    if (landscape && landscape.key === key) return landscape;
+    var plate = document.createElement('canvas');
+    plate.width = canvas.width;
+    plate.height = canvas.height;
+    var g = plate.getContext('2d'), seed = 1849;
+    g.scale(plate.width/w, plate.height/h);
+    function random() {
+      seed = (Math.imul(seed,1664525)+1013904223) >>> 0;
+      return seed/4294967296;
+    }
+    landscape = {key:key, plate:plate};
+    paint(g, random, landscape);
+    return landscape;
+  }
+
+  function paintHarbor(g, random, scene) {
+    var shore = h*.64, unit = Math.min(w,h), sx = w*.84, sy = h*.365;
+    var sky = g.createLinearGradient(0,0,0,shore);
+    ['#161433','#423266','#975687','#fe917e','#ffd59e'].forEach(function(color,i){
+      sky.addColorStop([0,.39,.68,.88,1][i],color);
+    });
+    g.fillStyle = sky;
+    g.fillRect(0,0,w,shore+1);
+    function glow(x,y,r,color) {
+      var bloom = g.createRadialGradient(x,y,0,x,y,r);
+      bloom.addColorStop(0,color);
+      bloom.addColorStop(1,'transparent');
+      g.fillStyle = bloom;
+      g.fillRect(x-r,y-r,r*2,r*2);
+    }
+    glow(sx,sy,unit*.34,'#ffaf64');
+    g.fillStyle = '#fff2bd';
+    g.beginPath();
+    g.arc(sx,sy,unit*.065,0,Math.PI*2);
+    g.fill();
+    for(var i=0;i<85;i++){
+      g.fillStyle = i%2 ? '#ffbeaa24' : '#59255618';
+      g.beginPath();
+      g.ellipse(random()*w,shore*(.4+random()*.5),unit*random()*.16,random()*2,-.025,0,Math.PI*2);
+      g.fill();
+    }
+    for(var layer=0;layer<3;layer++){
+      for(var x=-10;x<w;){
+        var width = 5+unit*(.012+random()*.034)*(1+layer*.45);
+        var top = shore-unit*(.035+random()*.19)*(.36+layer*.45)*(.3+Math.min(1,Math.abs(x-sx)/(.22*w)));
+        g.fillStyle = ['#975679','#543964','#201e43'][layer];
+        g.fillRect(x,top,width+1,shore-top);
+        g.fillRect(x+width*.2,top-5,width*.37,6);
+        g.fillStyle = '#ff9e9540';
+        g.fillRect(x+(x<sx?width*.8:0),top,width*.2,shore-top);
+        if(layer===2){
+          var neon = ['#59faff','#ff52b2','#ffbd83'][Math.floor(random()*3)];
+          if(random()<.4){
+            g.fillStyle = '#282044';
+            g.fillRect(x+width*.32,top-22,1,20);
+            g.fillStyle = '#ff6655';
+            g.fillRect(x+width*.32,top-23,2,2);
+          }
+          for(var y=top+4;y<shore-4;y+=5){
+            for(var j=3;j<width-3;j+=5){
+              if(random()<.64) continue;
+              g.fillStyle = random()<.6?'#ffdb9e99':neon;
+              g.fillRect(x+j,y,2.4,1.5);
+            }
+          }
+          glow(x,shore-4,width,neon+'99');
+          g.fillStyle = neon;
+          if(random()<.45) g.fillRect(x,top,1.6,shore-top);
+          g.fillRect(x,shore-5,width*.7,2);
+          g.fillStyle = '#fffadd';
+          g.fillRect(x,shore-4,4,2);
+        }
+        x+=width;
+      }
+    }
+    // Downsample once for sampling the reflected city in the wave field.
+    var water = scene.water = document.createElement('canvas');
+    var W = water.width = Math.max(1,Math.min(economy?360:720,Math.round(w*.65)));
+    var H = water.height = Math.max(1,Math.min(economy?108:210,Math.round(h*.31)));
+    var c = scene.c = water.getContext('2d');
+    c.drawImage(scene.plate,0,0,canvas.width,canvas.height*.64,0,0,W,H);
+    scene.sky = c.getImageData(0,0,W,H).data;
+    scene.frame = c.createImageData(W,H);
+    scene.noise = Float32Array.from({length:65536},function(){return random()-.5;});
+  }
+
   function drawHarbor() {
-    ctx.clearRect(0, 0, w, h);
-    ctx.save();
-    var horizon = h * 0.65, sun = w * 0.88, r = Math.min(w, h) * 0.046;
-    if (currentTheme() !== 'vaporwave') {
-      var sky = ctx.createLinearGradient(0, 0, 0, h);
-      sky.addColorStop(0, '#251840');
-      sky.addColorStop(0.63, '#ff80ac');
-      sky.addColorStop(1, '#132556');
-      ctx.fillStyle = sky;
-      ctx.fillRect(0, 0, w, h);
+    var s = scenery('harbor',paintHarbor);
+    var W=s.water.width,H=s.water.height,out=s.frame.data,clock=t*.018;
+    ctx.drawImage(s.plate,0,0,w,h);
+    for(var y=0,k=0;y<H;y++){
+      var d=y/H, scale=1+5*d, z=100*Math.log(1+5*d);
+      var phase=z+clock, swell=Math.sin(z*.37-clock);
+      for(var x=0;x<W;x++,k+=4){
+        var u=x/W, a=u*80/scale;
+        // Crossing wave trains and fine capillary ripples stretch toward the viewer.
+        var ripple=Math.sin(phase+a+1.7*Math.sin(a*.7+phase*.45))+
+          .6*Math.sin(z*2.34-a*1.8-clock*1.3)+.32*Math.sin(z*5+a*4+clock*2);
+        var rough=s.noise[(y*733+x)&65535];
+        var cross=Math.sin(a*2.6+z*.64-clock*.74)+Math.sin(a*5.7-z*1.4+clock);
+        ripple+=.34*cross;
+        var slope=ripple*.48+.2*swell+rough*.36;
+        var row=Math.min(H-1,Math.floor(H*Math.abs(d*.57+(.045+.38*d)*slope)));
+        var col=Math.max(0,Math.min(W-1,Math.floor(x+scale*(slope+rough)*2)));
+        var p=((H-1-row)*W+col)*4;
+        var shine=Math.max(0,1-Math.abs(u-.84+slope*.044)/(.018+.055*d));
+        var gold=shine*shine*Math.max(0,1-Math.abs(row/H-.43)*7)*175;
+        var gain=(.81-.49*d)*(.9+.2*ripple);
+        out[k]=10+s.sky[p]*gain+gold;
+        out[k+1]=13+s.sky[p+1]*gain+gold*.68;
+        out[k+2]=37+s.sky[p+2]*gain+gold*.26+8*ripple;
+        out[k+3]=255;
+      }
     }
-    wash(sun, h * 0.42, 5 * r, '#ff916e');
-    ctx.fillStyle = '#fff3af';
-    for (var stripe = -9; stripe <= 9; stripe++) {
-      var half = r * Math.sqrt(1 - stripe * stripe / 100);
-      ctx.fillRect(sun - half, h * 0.42 + stripe * r / 10, half * 2, r * (stripe < 0 ? 0.103 : 0.07));
-    }
-    var sea = ctx.createLinearGradient(0, horizon, 0, h);
-    sea.addColorStop(0, '#ff9cb0');
-    sea.addColorStop(0.025, '#794993');
-    sea.addColorStop(1, 'rgba(22,17,65,0)');
-    ctx.fillStyle = sea;
-    ctx.fillRect(0, horizon, w, h - horizon);
-    for (var i = 1; i <= (economy ? 80 : 160); i++) {
-      var d = (i * 0.618034 + t * 0.00035) % 1;
-      var wave = Math.sin(i * 31 + t * 0.016);
-      var x = i % 3 ? w * (i * 0.754878 % 1) : sun + r * Math.sin(i) * (1 + d);
-      ctx.globalAlpha = (1 - d) * (0.55 + wave * 0.32);
-      ctx.fillStyle = i % 3 ? (i % 2 ? '#6efbff' : '#ff87de') : '#ffeaab';
-      ctx.fillRect(x + wave * 5, horizon + d * d * (h - horizon), (6 + 32 * d) * (1 + wave * 0.45), 1 + d);
-    }
-    ctx.restore();
+    s.c.putImageData(s.frame,0,0);
+    ctx.drawImage(s.water,0,Math.floor(h*.64),w,Math.ceil(h*.36));
   }
 
   function drawGoldfish() {
@@ -2078,7 +2139,7 @@
   /* ── Animation loop ──────────────────────────────────────────── */
   // Corner studies sit over the theme's tiled material. Work in local units
   // so the artwork frames the page even on narrow portrait displays.
-  var environments = { canopy: true, prism: true, study: true, ivy: true, cloister: true };
+  var environments = { facets: true, canopy: true, prism: true, study: true, ivy: true, cloister: true };
   function wash(x, y, radius, color) {
     var g = ctx.createRadialGradient(x, y, 0, x, y, radius);
     g.addColorStop(0, color);
@@ -2133,27 +2194,6 @@
       ctx.restore();
     }
     ctx.restore();
-  }
-
-  function crystals(clock) {
-    for (var i = 0; i < 6; i++) {
-      ctx.save();
-      ctx.translate(10 + i * 22, -12);
-      ctx.rotate(0.22 - i * 0.21);
-      var tip = 116 + 62 * Math.sin(i * 4.5 + 1);
-      var ridge = tip * 0.65;
-      facet(-32, 0, 31, 0, 0, tip, '#63c6dd');
-      facet(-32, 0, -29, ridge, 0, tip, '#167da2');
-      facet(31, 0, 30, ridge, 0, tip, '#e6ffff');
-      facet(-29, ridge, 30, ridge, 0, tip, 'rgba(255,255,255,.5)');
-      facet(0, tip, 30, ridge, 8, ridge - 28, 'rgba(99,107,209,.42)');
-      var shine = Math.pow(Math.max(0, Math.cos(clock + i * 2.4)), 12);
-      ctx.globalAlpha *= shine;
-      wash(0, tip, 34, '#fff');
-      facet(-2, tip, 2, tip, 0, tip + 27, '#fff');
-      facet(-17, tip, 17, tip, 0, tip - 3, '#fff');
-      ctx.restore();
-    }
   }
 
   function compass(clock) {
@@ -2597,29 +2637,113 @@
   }
 
   function springHills() {
-    ctx.save();
-    var sun = Math.min(w, h) * 0.068;
-    wash(w * 0.8, h * 0.22, sun * 2.5, '#ffbc9e');
-    ctx.fillStyle = '#ec887f';
-    ctx.beginPath();
-    ctx.arc(w * 0.8, h * 0.22, sun, 0, Math.PI * 2);
-    ctx.fill();
-    for (var layer = 0; layer < 3; layer++) {
-      var base = h * (0.71 + layer * 0.11);
-      var ink = ctx.createLinearGradient(0, base - h * 0.15, 0, base + h * 0.1);
-      ink.addColorStop(0, ['#a18ab4', '#967b99', '#706780'][layer]);
-      ink.addColorStop(1, 'rgba(255,221,234,.3)');
-      ctx.fillStyle = ink;
-      ctx.beginPath();
-      ctx.moveTo(0, h);
-      for (var x = 0; x <= w + 8; x += 8) {
-        var u = x / w * 9 + layer * 4 + 0.04 * Math.sin(t / 380 + layer);
-        ctx.lineTo(x, base + h * (0.074 * Math.sin(u) + 0.023 * Math.sin(2.3 * u) + 0.006 * Math.cos(12 * u)));
+    ctx.drawImage(scenery('sakura',paintSpring).plate,0,0,w,h);
+  }
+
+  function paintSpring(g, random) {
+    var unit=Math.min(w,h), sky=g.createLinearGradient(0,0,0,h);
+    sky.addColorStop(0,'#98baba');
+    sky.addColorStop(.36,'#fff0d9');
+    sky.addColorStop(.7,'#f5c9bc');
+    sky.addColorStop(1,'#ffebda');
+    g.fillStyle=sky;
+    g.fillRect(0,0,w,h);
+    g.fillStyle='#d84b39';
+    g.beginPath();
+    g.arc(.825*w,.23*h,.072*unit,0,Math.PI*2);
+    g.fill();
+    // A low snow line broken by channels of exposed rock.
+    g.save();
+    g.translate(.69*w,.37*h);
+    g.scale(unit,unit);
+    g.fillStyle='#48627d';
+    g.beginPath();
+    g.moveTo(-.49,.3);
+    g.quadraticCurveTo(-.19,.21,-.033,0);
+    g.lineTo(.035,.003);
+    g.quadraticCurveTo(.18,.21,.49,.3);
+    g.fill();
+    g.clip();
+    g.fillStyle='#fff5de';
+    g.beginPath();
+    g.moveTo(-.25,-.01);
+    g.lineTo(.25,-.01);
+    for(var i=24;i>=-24;i--) g.lineTo(i*.01,.03+Math.abs(i)*.004+random()*.06);
+    g.fill();
+    g.restore();
+    for(var layer=0;layer<4;layer++){
+      var base=h*(.63+layer*.117);
+      var ink=g.createLinearGradient(0,base-h*.12,0,base+h*.1);
+      ink.addColorStop(0,['#89989c','#537988','#305268','#142e42'][layer]);
+      ink.addColorStop(1,layer===3?'#23384a':'#fae5d2');
+      g.fillStyle=ink;
+      g.beginPath();
+      g.moveTo(0,h);
+      for(var x=0;x<=w+2;x+=2){
+        var u=x/w*9+layer*4;
+        g.lineTo(x,base+h*(.074*Math.sin(u)+.023*Math.sin(2.3*u)+.006*Math.cos(12*u))-random()*(2+layer));
       }
-      ctx.lineTo(w, h);
-      ctx.fill();
+      g.lineTo(w,h);
+      g.fill();
     }
-    ctx.restore();
+    // Tapered ink strokes with individually folded, veined cherry leaves.
+    function twig(x,y,angle,length,depth){
+      g.save();
+      g.translate(x,y);
+      g.rotate(angle);
+      var b=length*.07;
+      g.fillStyle='#392934';
+      g.beginPath();
+      g.moveTo(0,-b);
+      g.quadraticCurveTo(length*.53,b,length,-b*.55);
+      g.quadraticCurveTo(length*.56,b*2,0,b);
+      g.fill();
+      if(depth){
+        twig(length,-b*.48,random()*.65-.34,length*.78,depth-1);
+        twig(length*.7,b*.43,(random()<.5?-1:1)*(.5+random()*.7),length*.62,depth-1);
+      } else {
+        g.translate(length,0);
+        for(var j=0;j<3;j++){
+          g.rotate(2+random());
+          var l=unit*(.019+random()*.022);
+          g.fillStyle=j===1?'#77824c':'#37584a';
+          g.beginPath();
+          g.moveTo(0,0);
+          g.bezierCurveTo(.24*l,-.3*l,.61*l,-.16*l,l,-.12*l);
+          g.quadraticCurveTo(.5*l,.32*l,0,0);
+          g.fill();
+          g.strokeStyle='#e0c582aa';
+          g.lineWidth=.55;
+          g.beginPath();
+          g.moveTo(0,0);
+          g.quadraticCurveTo(.49*l,.04*l,l,-.12*l);
+          g.stroke();
+        }
+        for(var f=0;f<4;f++){
+          g.save();
+          g.translate((random()-.5)*unit*.058,(random()-.5)*unit*.05);
+          var r=unit*(.004+random()*.005);
+          g.fillStyle=['#ffd4d5','#fff2ea','#f49da9','#ffe1dd'][f];
+          for(var n=0;n<5;n++){
+            g.rotate(2*Math.PI/5);
+            g.beginPath();
+            g.ellipse(r,0,r,r*.66,0,0,Math.PI*2);
+            g.fill();
+          }
+          g.fillStyle='#b33c51';
+          g.fillRect(-1,-1,2,2);
+          g.restore();
+        }
+      }
+      g.restore();
+    }
+    twig(-unit*.05,h*.26,-.37,unit*.19,5);
+    twig(-unit*.04,h*.22,.48,unit*.135,4);
+    twig(w+unit*.04,h*.89,3.76,unit*.145,5);
+    for(var m=0;m<Math.min(45000,w*h/23);m++){
+      g.fillStyle=m%2?'#fff6db30':'#51291b16';
+      g.fillRect(random()*w,random()*h,1+random()*4,.7);
+    }
   }
 
   function amberCells() {
@@ -2659,6 +2783,102 @@
     ctx.restore();
   }
 
+  // The cut surfaces are baked by scripts/build-{diamond,emerald}.mjs.
+  // Sample once at load so highlights stay attached to strong facet edges.
+  var gemImages = {};
+  function gemEdges(image) {
+    var sample = document.createElement('canvas');
+    sample.width = 480;
+    sample.height = 320;
+    var g = sample.getContext('2d');
+    if (!g.getImageData) return [];
+    g.drawImage(image, 0, 0, 480, 320);
+    var pixels = g.getImageData(0, 0, 480, 320).data;
+    var edges = [];
+    for (var y = 1; y < 319; y += 24) {
+      for (var x = 1; x < 479; x += 24) {
+        var best = 0, point;
+        for (var j = y; j < Math.min(y + 24, 319); j++) {
+          for (var i = x; i < Math.min(x + 24, 479); i++) {
+            var p = (j * 480 + i) * 4 + 1;
+            var dx = pixels[p + 4] - pixels[p - 4];
+            var dy = pixels[p + 1920] - pixels[p - 1920];
+            var score = dx * dx + dy * dy;
+            if (score > best) {
+              best = score;
+              point = [(i + .5) / 480, (j + .5) / 320, Math.atan2(dy, dx)];
+            }
+          }
+        }
+        if (best > 2500) edges.push(point);
+      }
+    }
+    return edges;
+  }
+
+  function drawGem() {
+    var mode = currentBg, diamond = mode === 'prism';
+    var gem = gemImages[mode];
+    if (!gem) {
+      gem = gemImages[mode] = { image: new Image(), edges: [] };
+      gem.image.onload = function () {
+        gem.edges = gemEdges(gem.image);
+        if (currentBg === mode && canvas && canAnimate()) {
+          drawGem();
+          mirror();
+        }
+      };
+      gem.image.src = scriptBase + 'assets/images/theme-patterns/' + (diamond ? 'diamond' : 'emerald') + '.webp';
+    }
+    ctx.clearRect(0, 0, w, h);
+    var image = gem.image;
+    if (!image.naturalWidth) return;
+    var time = motionClock / 1000;
+    // Keep the facets anchored while light breathes across their edges.
+    var scale = 1.055 * Math.max(w / image.naturalWidth, h / image.naturalHeight);
+    var dw = image.naturalWidth * scale, dh = image.naturalHeight * scale;
+    var ox = (w - dw) / 2, oy = (h - dh) / 2;
+    ctx.drawImage(image, ox, oy, dw, dh);
+
+    var veil = ctx.createLinearGradient(0, 0, w, 0);
+    var margin = w < 640 ? .08 : .18;
+    var tint = diamond ? '#effaff' : '#eaffef';
+    veil.addColorStop(0, tint + '0d');
+    veil.addColorStop(margin, tint + 'ae');
+    veil.addColorStop(.5, tint + 'd9');
+    veil.addColorStop(1 - margin, tint + 'ae');
+    veil.addColorStop(1, tint + '0d');
+    ctx.fillStyle = veil;
+    ctx.fillRect(0, 0, w, h);
+    wash(w * (.5 + .025 * Math.sin(time * .65)), h * (.43 + .012 * Math.cos(time * .65)),
+      Math.min(w, h) * .62, diamond ? '#ffffff96' : '#afffdc88');
+
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+    for (var n = 0; n < gem.edges.length; n += economy ? 2 : 1) {
+      var edge = gem.edges[n];
+      var x = ox + dw * edge[0], y = oy + dh * edge[1];
+      if (x < 0 || x > w || y < 0 || y > h) continue;
+      var pulse = Math.cos(time * (.63 + (n % 7) * .064) + n * 2.39996);
+      if (pulse < .8) continue;
+      var strength = Math.pow(pulse, 19) * .65;
+      var border = Math.pow(Math.abs(2 * x / w - 1), 3);
+      var size = (n % 3 ? 7 : 19) * (.55 + strength * .65) * (w < 640 ? .7 : 1);
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(edge[2]);
+      ctx.globalAlpha = strength * (.38 + .62 * border);
+      wash(0, 0, size * 2.6, diamond ? '#c4eaffec' : '#a5ffddee');
+      wash(0, 0, size * .42, '#ffffff');
+      for (var k = 0; k < 4; k++) {
+        facet(-1.2, 0, 1.2, 0, 0, k % 2 ? size * .56 : size, '#ffffff');
+        ctx.rotate(Math.PI / 2);
+      }
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
   function drawEnvironment() {
     var clock = t / 100;
     var scale = Math.min(1.65, w / 660, h / 500);
@@ -2666,7 +2886,7 @@
     ctx.clearRect(0, 0, w, h);
     ctx.save();
     wash(w * (0.22 + 0.06 * Math.sin(clock * 0.5)), 0, Math.max(w, h) * 0.65,
-      wood ? '#ffa237' : leaf ? '#fffbb1' : currentBg === 'prism' ? '#96edff' : '#fff3bf');
+      wood ? '#ffa237' : '#fffbb1');
     for (var corner = 0; corner < 2; corner++) {
       ctx.save();
       if (corner) { ctx.translate(w, h); ctx.rotate(Math.PI); }
@@ -2682,7 +2902,6 @@
         ctx.restore();
         frond(clock + corner, false);
       } else if (wood) compass(clock);
-      else if (currentBg === 'prism') crystals(clock + corner);
       ctx.restore();
     }
     if (leaf || wood) {
@@ -3286,7 +3505,7 @@
   function ocean() {
     var day = lightTheme();
     if (oceanRenderer && oceanRenderer.draw(ctx, w, h, t / 60, {
-      day: day, economy: economy, still: env.motion === 'still', scroll: window.scrollY || 0,
+      day: day, economy: economy, still: env.motion === 'still', scroll: 0,
       view: view, aim: { x: view.aimX, y: view.aimY }
     })) return;
     if (oceanState === 'loading') {
@@ -3443,7 +3662,7 @@
     ctx.restore();
   }
 
-  Object.assign(PACED, environments, { orbit: true, herbarium: true, drafting: true, daylight: true, starlight: true, harbor: true });
+  Object.assign(PACED, environments, { orbit: true, herbarium: true, drafting: true, daylight: true, starlight: true, harbor: true, facets: true, prism: true });
 
   // Appearance Studio. The page renderer supplies a small, throttled mirror.
   var ENV_KEY = 'classroomos-environment-v1';
@@ -3538,12 +3757,15 @@
   }
 
   function tick(now) {
+    if (motionLast === null) syncTextureMotion();
     raf = env.motion === 'still' || currentBg === 'cloister' || currentBg === 'ivy' ? null : requestAnimationFrame(tick);
     if (env.economy && !PACED[currentBg] && motionLast !== null && now - motionLast < 48) return;
-    var rate = env.motion === 'gentle' ? 0.5 : 1;
-    motionClock += motionLast === null ? 17 : Math.min(100, now - motionLast) * rate;
+    // Keep ambient speed independent of display refresh and render throttling.
+    var rate = env.motion === 'still' ? 0 : env.motion === 'gentle' ? .2 : .4;
+    var elapsed = motionLast === null ? 1000 / 60 : Math.min(100, now - motionLast);
+    motionClock += elapsed * rate;
     motionLast = now;
-    var steps = 1;
+    var steps = elapsed * .06;
     if (PACED[currentBg]) {
       advanceView(now, lastFrame ? Math.min(4, (now - lastFrame) * 0.06) : 1);
       // Clouds cover a few pixels a second, so Day idles at 12 fps until the pointer moves the view.
@@ -3555,12 +3777,14 @@
     if (currentBg === 'petals' || currentBg === 'hive' || currentBg === 'goldfish') {
       // One integration step per simulated 60 Hz interval, including on 120 Hz displays.
       if (physicsLast !== null && motionClock - physicsLast < 16) return;
-      physicsLast = motionClock;
+      physicsLast = physicsLast === null ? motionClock : physicsLast + 1000 / 60;
+      if (motionClock - physicsLast > 17) physicsLast = motionClock;
     } else steps *= rate;
     if (currentBg !== 'lavalamp') t += steps;
     if (Object.prototype.hasOwnProperty.call(gallery, currentBg) || currentBg === 'orbit' || currentBg === 'herbarium' || currentBg === 'drafting') drawStudy();
     else if (currentBg === 'harbor') drawHarbor();
     else if (currentBg === 'daylight' || currentBg === 'starlight') drawSky();
+    else if (currentBg === 'facets' || currentBg === 'prism') drawGem();
     else if (currentBg === 'ivy') drawIvy();
     else if (currentBg === 'cloister') drawCloister();
     else if (environments[currentBg]) drawEnvironment();
@@ -3584,7 +3808,14 @@
     }
   }
 
+  function syncTextureMotion() {
+    var active = canAnimate() && env.motion !== 'still';
+    if (active) document.documentElement.dataset.textureMotion = env.motion;
+    else document.documentElement.removeAttribute('data-texture-motion');
+  }
+
   function stop() {
+    document.documentElement.removeAttribute('data-texture-motion');
     motionLast = physicsLast = null;
     previewAt = -Infinity;
     if (idleTimer) { clearTimeout(idleTimer); idleTimer = null; }
@@ -3651,8 +3882,8 @@
 
   function noteInput(e) {
     if (env.interactive && e && e.type === 'pointermove' && PACED[currentBg] && w && h) {
-      view.aimX = e.clientX / w * 2 - 1;
-      view.aimY = e.clientY / h * 2 - 1;
+      view.aimX = (e.clientX / w * 2 - 1) * .15;
+      view.aimY = (e.clientY / h * 2 - 1) * .15;
     }
     lastInput = Date.now();
     if (!idle) return;
@@ -3678,7 +3909,6 @@
   /* ── Init ────────────────────────────────────────────────────── */
   function init() {
     economy = env.economy;
-    bindTextureScrollSync();
     window.matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', function () { start(bgForTheme(currentTheme())); });
 
     // Skip on weak hardware (Chromebooks, older tablets)

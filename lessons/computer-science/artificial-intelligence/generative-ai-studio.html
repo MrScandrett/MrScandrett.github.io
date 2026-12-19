@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Generative AI Studio · ClassroomOS</title>
+<meta name="description" content="Explore diffusion and image reconstruction, generate melodies from note transitions and synthesize sound with harmonics.">
+<link rel="stylesheet" href="../../../assets/css/creation-app.css">
+<link rel="stylesheet" href="../../../assets/css/lessons/neural-network-studio.css">
+<link rel="stylesheet" href="../../../assets/css/lessons/generative-ai-studio.css">
+  <link rel="stylesheet" href="../../../assets/css/classroom-home.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="nav-wrap">
+      <a class="brand" href="../../../index.html">Mr. Scandrett's ClassroomOS</a>
+      <nav class="site-nav" aria-label="Primary">
+        <ul>
+          <li><a href="../../../index.html">Home</a></li>
+          <li><a href="../../../steam-lessons.html" aria-current="page">Lessons</a></li>
+          <li><a href="../../../paths.html">Paths</a></li>
+          <li><a href="../../../showcase.html">Showcase</a></li>
+          <li><a href="../../../applications.html">Apps</a></li>
+          <li><a href="../../../library.html">Library</a></li>
+          <li><a href="../../../about.html">About</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+<nav><a href="../../../steam-lessons.html#module-ai">← AI &amp; Machine Learning</a><a href="language-model-lab.html">Language Model Laboratory</a></nav>
+<main>
+<section data-creation-app data-creation-fit aria-label="Generative AI Studio">
+<div data-creation-primary>
+<h1>Generative AI Studio</h1>
+<div class="switch" role="group" aria-label="Experiment">
+<button id="images" aria-pressed="true">Image diffusion</button>
+<button id="music" aria-pressed="false">Music &amp; synthesis</button>
+<button id="reroll">New seed</button><span id="seed"></span>
+</div>
+<div id="visual">
+<div class="tools">
+<label>Starting image<select id="shape"><option>Ring</option><option>Star</option><option>Diamond</option><option>Cross</option><option>Heart · unseen</option><option>Pure noise</option></select></label>
+<label>Noise level <output id="amount"></output><input type="range" id="noise" min="1" max="100" value="98"></label>
+<button id="run">▶ Denoise</button><button id="step">+1 step</button><button id="reset">Rewind</button>
+</div>
+<div class="panels">
+<section><h2>1 · Starting frame</h2><svg id="start" viewBox="0 0 16 16" role="img" aria-label="Initial noisy pixels"></svg><p id="original"></p></section>
+<section><h2>2 · Reverse diffusion</h2><svg id="current" viewBox="0 0 16 16" role="img" aria-label="Current diffusion frame"></svg><label>Step <output id="progress"></output><input id="scrub" type="range" min="0" max="32" value="0"></label></section>
+<section><h2>3 · Estimated clean image</h2><svg id="estimate" viewBox="0 0 16 16" role="img" aria-label="Weighted estimate of the clean image"></svg><div id="weights-list"></div></section>
+</div>
+<p id="image-note" role="status"></p>
+</div>
+<div id="sound" hidden>
+<div class="tools">
+<label>Training phrase<select id="style"><option>Major steps</option><option>Minor echoes</option><option>Pentatonic</option></select></label>
+<label>Temperature <output id="temperature"></output><input id="heat" type="range" min=".2" max="2" step=".1" value="1"></label>
+<label>Tempo · BPM<input id="tempo" required type="number" min="50" max="180" value="108"></label>
+<label>Tone<select id="tone"><option>Felt keys</option><option>Flute</option><option>Bright pluck</option></select></label>
+<button id="play">▶ Play</button><button id="download">Save WAV</button>
+</div>
+<div class="phrase"><label>Teach with notes A–G<input id="notes" maxlength="100" autocomplete="off" spellcheck="false"></label><button id="listen">Hear example</button></div>
+<div id="roll" aria-label="Generated melody, select a note to inspect the next prediction"></div>
+<div class="sound-info"><div><h2>Next-note probabilities</h2><div id="odds"></div></div>
+<div><h2>Harmonic mix</h2><svg id="wave" viewBox="0 0 300 54" role="img" aria-label="Synthesized waveform"></svg><small id="partials"></small></div></div>
+<p id="music-note" role="status"></p>
+</div>
+</div>
+</section>
+<article>
+<h2>Can a model recover something it has never seen?</h2>
+<p>With seed 42, try Ring at 98% noise, then 99%. Compare the results. Next, try Heart at 74%. Rewind and drag the step slider. The model knows only four templates. The clean estimate blends them according to how likely each is to explain the noisy pixels. The heart is deliberately missing. Can the model make a convincing mistake?</p>
+<p>This miniature diffusion model uses Gaussian noise and an exact calculation over four equally likely images. Each reverse step estimates a clean image, then reuses the estimated noise at a lower strength. The percentage controls noise amplitude. With Pure noise, the first estimate is an equal blend. Change the seed to sample a different path. Full-scale diffusion models usually learn the denoising function with neural networks.</p>
+<h2>Which part of a melody did the model learn?</h2>
+<p>Type a phrase such as C D E D C G C. The last note connects back to the first. The model counts what follows each pitch, adjusts those counts with temperature, and draws one successor at a time. Each column is an eighth note. Select a column to inspect its next-note choices.</p>
+<p>Keep the seed and change the tone. The notes stay fixed while the synthesizer combines sine waves at whole-number multiples of each note’s frequency. Change the seed instead. Does the melody change? Try a phrase where every note has only one possible successor.</p>
+</article>
+</main>
+<script src="../../../assets/js/creation-app.js"></script>
+<script type="module" src="../../../assets/js/lessons/generative-ai-studio.mjs"></script>
+<script src="../../../assets/js/photo-lightbox.js"></script>
+<script src="../../../assets/js/theme-registry.js"></script>
+<script src="../../../assets/js/nav-mobile.js"></script>
+
+<script src="../../../assets/js/lesson-print-button.js"></script>
+</body>
+</html>

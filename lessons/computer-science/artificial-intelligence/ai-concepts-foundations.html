@@ -1310,6 +1310,8 @@
       }
     }
   </style>
+  <link rel="stylesheet" href="../../../assets/css/lessons/ai-comparison.css" />
+  <script defer src="../../../assets/js/ai-comparison.js"></script>
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to content</a>
@@ -1335,6 +1337,30 @@
     <div class="ll-stage">
       <div class="ll-sim">
         <main id="main-content" class="origins-article-page">
+          <section id="ai-comparison" aria-labelledby="compare-title" hidden>
+            <div class="ac-toolbar">
+              <div><small>AI foundations · Listening lab</small>
+                <h2 id="compare-title">Which note comes next?</h2></div>
+              <label>Melody <select id="ac-phrase"><option>C D E</option><option>G F E</option><option>C E D</option></select></label>
+              <label>Training examples <select id="ac-bank"><option>Mostly rising</option><option>Mostly falling</option></select></label>
+            </div>
+            <div class="ac-line">
+              <button type="button" id="ac-play">▶ Listen</button>
+              <div id="ac-notes"></div>
+              <button type="button" id="ac-reset">Reset</button>
+            </div>
+            <p>Choose an ending by ear or by pattern. There’s more than one musical answer.</p>
+            <div id="ac-choices" role="group" aria-label="Your next note"></div>
+            <div id="ac-results" aria-live="polite" aria-atomic="true"></div>
+            <details><summary>Inspect the six training melodies</summary>
+              <div id="ac-data"></div>
+              <p>The classifier adds up the distance between matching positions in the first three notes, counting steps along C D E F G. The closest three endings vote. Ties go to the first example in the list.</p>
+              <p>The generator counts every pair of consecutive notes. It draws from the notes that followed the last note, then repeats with the new note. Repeated pairs get more chances.</p>
+            </details>
+            <p id="ac-task">Try both example sets with the same melody. Which method always follows its original rule?</p>
+            <small id="ac-status" role="status"></small>
+          </section>
+
           <section class="hero origins-hero">
             <p class="eyebrow">AI Origins · Lesson 01</p>
             <h1>Before Computers: Myths, Logic, and AI Imagination</h1>

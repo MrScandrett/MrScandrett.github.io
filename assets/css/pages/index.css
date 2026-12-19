@@ -5661,7 +5661,7 @@ html[data-lighting="night"] .cos-home {
     inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
-html[data-lighting="night"] .cos-hero-copy {
+html[data-lighting="night"] .cos-hero-copy:where(:not(.home-launch-bar)) {
   background:
     radial-gradient(circle at 88% 16%, color-mix(in srgb, var(--theme-accent, #69a8ff) 18%, transparent), transparent 30%),
     var(--cos-card-bg);
@@ -9369,7 +9369,7 @@ body.theme-home .cos-home .home-launchpad .home-launch-brand .home-hero-title {
 }
 
 
-/* Galaxy backdrop with static lighting and composited STEAM illustrations. */
+/* Tint the panel independently of the galaxy and wildlife layers. */
 .cos-home .home-launch-bar {
   --atmo-s: #7cbfff;
   --atmo-t: #7de9d9;
@@ -9388,14 +9388,86 @@ body.theme-home .cos-home .home-launchpad .home-launch-brand .home-hero-title {
   gap: 1rem;
   padding: clamp(1.5rem, 4vw, 3rem) clamp(.75rem, 3vw, 1.75rem) clamp(1.1rem, 4vw, 3rem);
   text-align: center;
-  background: #101c35;
-  border-color: #4a6089;
-  box-shadow: 0 12px 26px -18px #101c35, inset 0 1px 0 #8daadd55;
+  --sky: var(--atmo-sky, #101c35);
+  --sky-tint: 48%;
+  --sky-filter: blur(5px) saturate(112%);
+  background: color-mix(in srgb, var(--glass-wash, var(--sky)) var(--sky-tint), transparent);
+  -webkit-backdrop-filter: var(--sky-filter);
+  backdrop-filter: var(--sky-filter);
+  border-color: color-mix(in srgb, var(--atmo-star) 38%, transparent);
+  box-shadow: 0 12px 26px -18px #02061188, inset 0 1px 0 #ffffff42;
 }
-html[data-lighting="night"] .cos-home .home-launch-bar {
-  background: #0b1328;
-  border-color: #3a527e;
-  box-shadow: 0 12px 26px -18px #020611, inset 0 1px 0 #8daadd55;
+/* Daylight glass takes its color from the bright end of the theme palette. */
+html[data-lighting="day"] .cos-home .home-launch-bar {
+  --glass-wash: var(--atmo-s);
+  --title-shadow: color-mix(in srgb, var(--atmo-cloud, #004b99) 76%, #142647);
+}
+html[data-lighting="day"] .cos-home .home-launch-bar .home-launch-brand::before {
+  background: radial-gradient(ellipse min(78%, 26rem) 70% at 50% 53%,
+    color-mix(in srgb, var(--title-shadow) 46%, transparent) 12%,
+    color-mix(in srgb, var(--title-shadow) 28%, transparent) 57%, transparent);
+}
+html[data-lighting="day"] .cos-home .home-launch-bar > .home-atmosphere {
+  background:
+    radial-gradient(ellipse at 50% 42%, color-mix(in srgb, var(--atmo-s) 35%, transparent), transparent 62%),
+    radial-gradient(ellipse at 14% 18%, #ffffff48, transparent 52%),
+    radial-gradient(ellipse at 94% 72%, color-mix(in srgb, var(--atmo-e) 25%, transparent), transparent 50%) !important;
+}
+html[data-lighting="night"] .cos-home .home-launch-bar { --sky-tint: 36%; }
+html:is(:not([data-skin]), [data-skin="glass"]) .cos-home .home-launch-bar {
+  --sky-tint: 26%;
+  --sky-filter: blur(3px) saturate(126%);
+  background:
+    linear-gradient(116deg, #ffffff26, transparent 18% 76%, #ffffff0c 89%, transparent),
+    radial-gradient(ellipse 48% 8% at 28% 0%, #ffffff38, transparent),
+    color-mix(in srgb, var(--glass-wash, var(--sky)) var(--sky-tint), transparent);
+  border-color: #ffffff80 #ffffff38 #ffffff52 #ffffff70;
+  box-shadow:
+    inset 0 1px 1px #ffffff94, inset 1px 0 3px #ffffff38,
+    inset 0 -2px 3px #ffffff24, inset 0 -8px 22px #06122a19,
+    0 12px 32px -16px #06122a59;
+}
+html[data-lighting="night"]:is(:not([data-skin]), [data-skin="glass"]) .cos-home .home-launch-bar {
+  --sky-tint: 18%;
+}
+html:is(:not([data-skin]), [data-skin="glass"]) .cos-home .home-launchpad::before {
+  display: none;
+}
+/* Let moving scenery read at the edges. Keep the type and controls on a
+   darker, localized wash instead of frosting the entire view. */
+html body.theme-home .cos-home .home-launch-bar[data-scene]:not([data-scene="discovery"]) {
+  --sky-filter: blur(1.5px) saturate(108%);
+  --sky-tint: 24%;
+  border-color: color-mix(in srgb, var(--atmo-star) 32%, transparent);
+  box-shadow: inset 0 1px 1px #ffffff45, inset 0 -1px 3px #ffffff18, 0 12px 30px -18px #03081780;
+}
+html body.theme-home .cos-home .home-launch-bar[data-scene="water"] {
+  --sky: color-mix(in srgb, var(--atmo-sky, #021320) 55%, #002a36);
+}
+html body.theme-home .cos-home .home-launch-bar[data-scene="space"] {
+  --sky: color-mix(in srgb, var(--atmo-sky, #0b1129) 60%, #0a0c24);
+}
+.cos-home .home-launch-bar[data-scene]:not([data-scene="discovery"]) .home-launch-actions {
+  isolation: isolate;
+}
+.cos-home .home-launch-bar[data-scene]:not([data-scene="discovery"]) .home-launch-actions::before {
+  content: "";
+  position: absolute;
+  inset: -18% 0;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(ellipse closest-side, color-mix(in srgb, var(--sky) 16%, transparent), transparent);
+}
+html[data-reduce-transparency] body.theme-home .cos-home .home-launchpad .home-launch-bar {
+  --sky-filter: none;
+  background: var(--sky);
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  html body.theme-home .cos-home .home-launchpad .home-launch-bar[data-scene],
+  html body .cos-home .home-launchpad .home-launch-bar {
+    --sky-filter: none;
+    background: var(--sky);
+  }
 }
 .cos-home .home-launch-bar::before,
 .cos-home .home-launch-bar::after { display: none; }
@@ -9413,7 +9485,11 @@ body.theme-home .site-header .brand .brand-os {
   z-index: 3;
   overflow: visible;
 }
-.cos-home .home-launch-bar .home-launch-brand:has(.home-os-definition:not([hidden])) { z-index: 2; }
+/* The later .memory-continue sibling stacks at 2. Raise the entire
+   wordmark stacking context while its definition is open. */
+.cos-home .home-launch-bar .home-launch-brand:has(.home-os-definition:not([hidden])) {
+  z-index: 3;
+}
 .home-os {
   appearance: none;
   padding: 0;
@@ -9475,6 +9551,13 @@ body.theme-home .cos-home .home-launchpad .home-launch-bar .home-launch-brand .h
 }
 .cos-home .home-launch-bar .memory-continue__eyebrow {
   justify-content: center;
+  width: fit-content;
+  max-width: 100%;
+  box-sizing: border-box;
+  margin-inline: auto;
+  padding: .32rem .8rem;
+  border-radius: 1rem;
+  background: color-mix(in srgb, var(--sky) 72%, transparent);
   color: #bfcee8;
 }
 .cos-home .home-launch-bar .memory-continue__card {
@@ -9500,20 +9583,14 @@ body.theme-home .cos-home .home-launchpad .home-launch-bar .home-launch-brand .h
   border-radius: inherit;
   pointer-events: none;
   background:
-    radial-gradient(ellipse at 50% 52%, #73569b60, transparent 52%),
-    radial-gradient(ellipse at 22% 66%, #22538c65, transparent 46%),
-    radial-gradient(ellipse at 77% 27%, #382a7555, transparent 48%),
-    linear-gradient(174deg, #142442, transparent 76%);
+    radial-gradient(ellipse min(93%, 31rem) 6rem at 50% calc(var(--lane, 45%) - 1rem),
+      color-mix(in srgb, var(--sky) 48%, transparent) 0%,
+      color-mix(in srgb, var(--sky) 32%, transparent) 45%, transparent 100%),
+    radial-gradient(ellipse at 12% 68%, color-mix(in srgb, var(--atmo-t) 8%, transparent), transparent 46%),
+    radial-gradient(ellipse at 87% 22%, color-mix(in srgb, var(--atmo-cloud, #382a75) 16%, transparent), transparent 48%) !important;
+  mask-image: linear-gradient(black 86%, transparent);
 }
-.home-atmosphere::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-top: 1px solid #9db9ff55;
-  background: linear-gradient(0deg, #090f254f, transparent 26%);
-}
-.home-atmosphere-art,
-.home-atmosphere-subject {
+.home-atmosphere-art {
   position: absolute;
   display: block;
 }
@@ -9522,50 +9599,7 @@ body.theme-home .cos-home .home-launchpad .home-launch-bar .home-launch-brand .h
   width: 100%;
   height: 100%;
 }
-.home-atmosphere-subject {
-  left: 50%;
-  top: 52%;
-  width: clamp(5.75rem, 17cqi, 10.5rem);
-  aspect-ratio: 1;
-  height: auto;
-  translate: -50% -50%;
-  opacity: 0;
-  --flight-x: calc(var(--heading-x) * 46cqi);
-  --flight-y: calc(var(--heading-y) * clamp(2rem, 8cqi, 6rem));
-  --flight-roll: calc(var(--heading-x) * 22deg);
-  transform: translate3d(calc(var(--flight-x) * .65), calc(var(--flight-y) * .65), 0)
-    rotate(var(--flight-roll)) scale(.83);
-}
-.home-atmosphere-subject:nth-of-type(2),
-.home-atmosphere-subject:nth-of-type(3) { opacity: .82; }
 .home-atmosphere-probe { position: absolute; visibility: hidden; }
-@media (prefers-reduced-motion: no-preference) {
-  .home-atmosphere.is-drifting .home-atmosphere-subject {
-    animation: home-atmo-flight 36s var(--flight-delay) linear infinite;
-  }
-}
-@keyframes home-atmo-flight {
-  0% {
-    opacity: 0;
-    transform: translate3d(0, 0, 0) rotate(calc(var(--flight-roll) * -.6)) scale(.08);
-  }
-  8% {
-    opacity: .52;
-    transform: translate3d(calc(var(--flight-x) * .11), calc(var(--flight-y) * .21), 0)
-      rotate(0deg) scale(.27);
-  }
-  24% {
-    opacity: .94;
-    transform: translate3d(calc(var(--flight-x) * .51), calc(var(--flight-y) * .61), 0)
-      rotate(var(--flight-roll)) scale(.74);
-  }
-  36%, 100% {
-    opacity: 0;
-    transform: translate3d(var(--flight-x), var(--flight-y), 0)
-      rotate(calc(var(--flight-roll) * 1.5)) scale(1.28);
-  }
-}
-
 .cos-home .today-shortcuts a {
   background: linear-gradient(150deg, color-mix(in srgb, var(--accent) 6%, var(--surface-elevated)), var(--surface-elevated) 75%);
   box-shadow: 0 2px 4px -3px #08172950;
@@ -9585,9 +9619,6 @@ body.theme-home .cos-home .home-launchpad .home-launch-bar .home-launch-brand .h
   outline-offset: 3px;
 }
 
-@media (max-width: 780px) {
-  .home-atmosphere-subject { width: clamp(4.5rem, 20cqi, 7rem); }
-}
 /* Keep the central wordmark crisp when skins restyle ordinary headings. */
 .cos-home .home-launch-brand #home-title {
   font-family: var(--font-logo), system-ui, sans-serif !important;
@@ -9596,18 +9627,36 @@ body.theme-home .cos-home .home-launchpad .home-launch-bar .home-launch-brand .h
   text-transform: none;
 }
 @media screen and (forced-colors: none) {
-  html[data-skin]:not([data-skin="glass"]) .cos-home .home-launch-brand :is(#home-title, .eyebrow, .home-os) {
-    color: var(--text) !important;
+  /* The canvas is a sibling, invisible to the automatic contrast check.
+     Keep a dark local backing behind the letters even on bright glass. */
+  .cos-home .home-launch-brand::before {
+    content: "";
+    position: absolute;
+    pointer-events: none;
+    z-index: -1;
+    inset: -1.5rem -1%;
+    background: radial-gradient(ellipse min(78%, 26rem) 70% at 50% 53%,
+      #080e20a8 15%, #080e208a 57%, transparent 100%);
+  }
+  html body.theme-home #main-content .home-launch-bar .home-launch-brand :is(#home-title, .eyebrow, .home-os) {
+    color: #fff !important;
+    -webkit-text-fill-color: currentColor !important;
+    text-shadow: 0 1px 2px var(--title-shadow, #050919),
+      0 0 5px var(--title-shadow, #050919cc), 0 2px 12px var(--title-shadow, var(--sky)) !important;
+    mix-blend-mode: normal;
+  }
+  html[data-lighting="day"] body.theme-home #main-content .home-launch-bar .memory-continue__eyebrow {
+    color: var(--text, #142647) !important;
+    background: color-mix(in srgb, var(--surface-elevated, white) 86%, transparent);
     text-shadow: none !important;
   }
-  html[data-skin]:not([data-skin="glass"]) .cos-home .home-launch-brand .home-os {
-    color: color-mix(in srgb, var(--accent) 55%, var(--text)) !important;
+  html[data-theme="sakura"] .home-launch-bar { --wordmark-accent: #ff97ba; }
+  html body.theme-home #main-content .home-launch-bar .memory-continue__eyebrow {
+    color: var(--atmo-ink) !important;
+    text-shadow: 0 1px 3px var(--sky), 0 2px 12px var(--sky) !important;
   }
-}
-/* The notebook frame surrounds a night-sky illustration. Keep paper off its layers. */
-@media screen and (forced-colors: none) {
-  html[data-skin="notebook"] #main-content .home-atmosphere {
-    background: radial-gradient(ellipse at 50% 50%, #32345b, #152541 62%, #101c33) !important;
+  html body.theme-home #main-content .home-launch-bar #home-title .home-os {
+    color: var(--wordmark-accent, var(--atmo-s)) !important;
   }
   html[data-skin="notebook"] #main-content .home-launch-brand,
   html[data-skin="notebook"] #main-content #home-title {
@@ -9615,9 +9664,7 @@ body.theme-home .cos-home .home-launchpad .home-launch-bar .home-launch-brand .h
     border: 0 !important;
     box-shadow: none !important;
   }
-  html[data-skin="notebook"] #main-content .home-launch-brand :is(#home-title, .eyebrow, .home-os) {
-    color: #f4f8ff !important;
-  }
+
 }
 @media (forced-colors: active), print {
   .home-atmosphere { display: none; }

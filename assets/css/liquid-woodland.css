@@ -32,7 +32,6 @@ body.theme-liquid-woodland {
   --theme-texture-opacity: 0.08;
   --theme-texture-contrast: 100%;
   --theme-texture-blend: soft-light;
-  --theme-texture-scroll-y: 0px;
   background:
     radial-gradient(1200px 760px at 18% -10%, var(--page-glow), transparent 60%),
     radial-gradient(960px 620px at 85% 14%, var(--page-glow-strong), transparent 60%),
@@ -124,7 +123,7 @@ body.theme-liquid-woodland[data-theme="sakura"] {
   background-repeat: repeat, repeat, repeat, repeat, repeat, no-repeat, no-repeat, no-repeat;
   background-size: 300px 300px, 390px 390px, 340px 340px, 450px 450px, 280px 280px, auto, auto, auto;
   background-position: 0 -300px, 110px -390px, 160px -340px, 240px -450px, 40px -280px, 0 0, 0 0, 0 0;
-  animation: sakura-petals-fall 24s linear infinite;
+  animation: none;
 }
 
 body.theme-liquid-woodland[data-theme="sakura"]:has(#site-canvas-bg),
@@ -157,11 +156,11 @@ body.theme-liquid-woodland[data-theme="diamond"] {
   --accent-moss: #315e66;
   --accent-sky: rgba(96, 232, 240, 0.84);
   --focus-ring: #087985;
-  --theme-texture-image: url("../images/theme-patterns/diamond-facets.png");
-  --theme-texture-tile-x: 128px;
-  --theme-texture-tile-y: 224px;
+  --theme-texture-image: url("../images/theme-patterns/diamond-facets.webp");
+  --theme-texture-tile-x: 100vw;
+  --theme-texture-tile-y: 100vh;
   --theme-texture-opacity: 0.4;
-  --theme-texture-contrast: 260%;
+  --theme-texture-contrast: 115%;
   --theme-texture-blend: multiply;
 }
 
@@ -173,24 +172,30 @@ body.theme-liquid-woodland[data-theme="emerald"] {
   --glass-fill: rgba(255, 255, 255, 0.72);
   --glass-fill-strong: rgba(255, 255, 255, 0.92);
   --glass-fill-soft: rgba(247, 255, 249, 0.54);
-  --glass-stroke: rgba(56, 155, 101, 0.3);
+  --glass-stroke: rgba(0, 109, 69, 0.38);
   --glass-stroke-soft: rgba(56, 155, 101, 0.18);
   --glass-shadow: 0 28px 72px rgba(56, 155, 101, 0.14), 0 16px 40px rgba(169, 255, 209, 0.18);
   --glass-shadow-soft: 0 16px 36px rgba(56, 155, 101, 0.12);
   --text-main: #1a3a2a;
   --text-muted: rgba(26, 58, 42, 0.74);
   --text-soft: rgba(26, 58, 42, 0.58);
-  --accent-gold: #50db82;
-  --accent-copper: #a9ffd1;
+  --accent-gold: #007453;
+  --accent-copper: #92efbb;
   --accent-moss: #c8ffe0;
   --accent-sky: rgba(80, 219, 130, 0.84);
-  --focus-ring: #50db82;
-  --theme-texture-image: url("../images/theme-patterns/emerald-leaves.png");
-  --theme-texture-tile-x: 294px;
-  --theme-texture-tile-y: 235px;
+  --focus-ring: #007453;
+  --theme-texture-image: url("../images/theme-patterns/emerald-facets.webp");
+  --theme-texture-tile-x: 100vw;
+  --theme-texture-tile-y: 100vh;
   --theme-texture-opacity: 0.4;
-  --theme-texture-contrast: 260%;
+  --theme-texture-contrast: 115%;
   --theme-texture-blend: multiply;
+}
+
+body.theme-liquid-woodland:is([data-theme="emerald"], [data-theme="diamond"])::before {
+  animation: none;
+  background-size: cover, 180px 180px;
+  background-position: center;
 }
 
 body.theme-liquid-woodland[data-theme="topaz"] {
@@ -373,27 +378,24 @@ body.theme-liquid-woodland::before {
   background-image: var(--theme-texture-image), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.95' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.9'/%3E%3C/svg%3E");
   background-repeat: repeat, repeat;
   background-size: var(--theme-texture-tile-x, 180px) var(--theme-texture-tile-y, 180px), 180px 180px;
-  background-position: var(--theme-texture-scroll-y, 0px) var(--theme-texture-scroll-y, 0px), 0 0;
+  background-position: 0 0, 0 0;
   mix-blend-mode: var(--theme-texture-blend, soft-light);
   /* Most pattern PNGs are quite pale — push their contrast up so the
    * pattern reads clearly instead of washing into the page-glow behind it. */
   filter: contrast(var(--theme-texture-contrast, 100%));
-  animation: theme-texture-diagonal-drift 18s linear infinite;
-  will-change: background-position;
 }
 
-@keyframes theme-texture-diagonal-drift {
-  from {
-    background-position:
-      var(--theme-texture-scroll-y, 0px) var(--theme-texture-scroll-y, 0px),
-      0 0;
+/* A small change in light, with no travel or zoom across the reading area. */
+@media (prefers-reduced-motion: no-preference) {
+  html[data-texture-motion]:not([data-classroom-presentation]) body.theme-liquid-woodland:not([data-theme="vaporwave"], [data-theme="emerald"], [data-theme="diamond"])::before {
+    animation: texture-breathe var(--texture-cycle, 12s) ease-in-out infinite;
   }
-  to {
-    background-position:
-      calc(var(--theme-texture-scroll-y, 0px) + var(--theme-texture-tile-x, 180px))
-      calc(var(--theme-texture-scroll-y, 0px) + var(--theme-texture-tile-y, 180px)),
-      180px 180px;
-  }
+  html[data-texture-motion="gentle"] { --texture-cycle: 20s; }
+}
+
+@keyframes texture-breathe {
+  0%, 100% { opacity: var(--theme-texture-opacity, .08); }
+  45% { opacity: calc(var(--theme-texture-opacity, .08) * .96); }
 }
 
 body.theme-liquid-woodland[data-theme="vaporwave"]::before {
@@ -931,7 +933,7 @@ body.theme-liquid-woodland[data-theme="sakura"].theme-music-lab {
   background-repeat: repeat, repeat, repeat, repeat, no-repeat, no-repeat, no-repeat;
   background-size: 300px 300px, 390px 390px, 340px 340px, 450px 450px, auto, auto, auto;
   background-position: 0 -300px, 110px -390px, 160px -340px, 240px -450px, 0 0, 0 0, 0 0;
-  animation: sakura-petals-fall 24s linear infinite;
+  animation: none;
 }
 
 body.theme-liquid-woodland[data-theme="sakura"].theme-home:has(#site-canvas-bg),

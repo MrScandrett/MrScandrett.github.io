@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Machine Learning Studio · ClassroomOS</title>
+<meta name="description" content="Draw a dataset, compare nearest neighbors with class centers, and investigate overfitting with held-out examples.">
+<link rel="stylesheet" href="../../../assets/css/creation-app.css">
+<link rel="stylesheet" href="../../../assets/css/lessons/neural-network-studio.css">
+<link rel="stylesheet" href="../../../assets/css/lessons/machine-learning-studio.css">
+  <link rel="stylesheet" href="../../../assets/css/classroom-home.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="nav-wrap">
+      <a class="brand" href="../../../index.html">Mr. Scandrett's ClassroomOS</a>
+      <nav class="site-nav" aria-label="Primary">
+        <ul>
+          <li><a href="../../../index.html">Home</a></li>
+          <li><a href="../../../steam-lessons.html" aria-current="page">Lessons</a></li>
+          <li><a href="../../../paths.html">Paths</a></li>
+          <li><a href="../../../showcase.html">Showcase</a></li>
+          <li><a href="../../../applications.html">Apps</a></li>
+          <li><a href="../../../library.html">Library</a></li>
+          <li><a href="../../../about.html">About</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+<nav><a href="../../../steam-lessons.html#module-ai">← AI &amp; Machine Learning</a><a href="neural-network-studio.html">Neural Network Studio</a></nav>
+<main>
+<section data-creation-app data-creation-fit aria-label="Machine Learning Studio">
+<div data-creation-primary>
+<h1>Machine Learning Studio</h1>
+<div class="tools">
+<label>Dataset<select id="preset"><option>Noisy clusters</option><option>Two rings</option><option>Diagonal</option><option>Blank</option></select></label>
+<label>Classifier<select id="method"><option>Nearest neighbors</option><option>Class centers</option></select></label>
+<label>Neighbors (k)<select id="k"><option>1</option><option>3</option><option>5</option><option>9</option><option>15</option></select></label>
+<label>Reserve for testing<select id="split"><option>20%</option><option selected>30%</option><option>50%</option></select></label>
+<button id="shuffle">Reshuffle</button><button id="reset">Reset</button>
+</div>
+<div class="panels">
+<section>
+<h2>Draw examples</h2>
+<div id="brush" role="group" aria-label="Drawing tool">
+<button aria-pressed="true">● Blue</button><button aria-pressed="false">◆ Gold</button><button aria-pressed="false">Erase</button><button aria-pressed="false">Probe</button>
+</div>
+<p>Tap the map to add points. Use Probe to see what the model predicts.</p>
+<div class="coords"><label>X<input id="x" type="number" required min="0" max="100" value="50"></label><label>Y<input id="y" type="number" required min="0" max="100" value="50"></label></div>
+<button id="apply">Apply at X, Y</button>
+<button id="undo">Undo</button>
+<p id="counts"></p>
+<p id="report" role="status"></p>
+</section>
+<section>
+<h2>Decision map</h2>
+<svg id="field" viewBox="-3 -3 106 106" role="img" aria-label="Decision map from zero to one hundred on both axes"></svg>
+<div class="key">Solid = training · Hollow = test · Red halo = error</div>
+</section>
+<section>
+<h2>Scoreboard</h2>
+<div id="scores" aria-live="polite"></div>
+<table><caption>Same data, different models</caption>
+<thead><tr><th scope="col">Model</th><th scope="col">Train</th><th scope="col">Test</th></tr></thead>
+<tbody id="compare"></tbody></table>
+<p id="hint"></p>
+</section>
+</div>
+</div>
+</section>
+<article>
+<h2>Can a perfect score be misleading?</h2>
+<p>Start with Noisy clusters and one neighbor. Each training point can vote for itself. Read both scores, then switch to five neighbors without reshuffling. Did accepting a few training errors help with unseen examples? A persistent gap in favor of training can signal overfitting.</p>
+<h2>What counts as nearby?</h2>
+<p>Use Probe to see which training points vote. The nearest neighbors use straight-line distance and majority vote. Class centers averages the X and Y coordinates of each training class and picks the closer average. Try Two rings. Where do the two centers end up?</p>
+<h2>Design a fair experiment</h2>
+<p>Choose Blank and add at least two examples per class. X increases to the right and Y increases upward. Map shading shows the predicted class. Each edit refits both models. Each class reserves the selected fraction, rounded to whole points with at least one training and one test example whenever possible.</p>
+<p>Reshuffle several times to see how much the scores change. If you use test scores to choose a model, those examples become validation data. For a final check, ask a classmate to choose fresh coordinates and labels on paper. Probe those coordinates before revealing the labels.</p>
+</article>
+</main>
+<script src="../../../assets/js/creation-app.js"></script>
+<script src="../../../assets/js/machine-learning-studio.js"></script>
+<script src="../../../assets/js/photo-lightbox.js"></script>
+<script src="../../../assets/js/theme-registry.js"></script>
+<script src="../../../assets/js/nav-mobile.js"></script>
+
+<script src="../../../assets/js/lesson-print-button.js"></script>
+</body>
+</html>

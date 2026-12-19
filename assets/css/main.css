@@ -863,7 +863,7 @@ html[data-theme="sakura"] body {
   background-repeat: repeat, repeat, repeat, repeat, no-repeat, no-repeat, no-repeat;
   background-size: 220px 220px, 280px 280px, 260px 260px, 320px 320px, auto, auto, auto;
   background-position: 0 -140px, 110px -240px, 160px -180px, 240px -300px, 0 100%, 0 0, 0 0;
-  animation: sakura-petals-fall 30s linear infinite;
+  animation: none;
 }
 
 html[data-theme="sakura"] body:has(#site-canvas-bg),
@@ -879,11 +879,11 @@ html[data-theme="sakura"] body:has(#hero-canvas) {
 
 html[data-theme="diamond"] body {
   background-image:
-    url("../images/theme-patterns/diamond-facets.png"),
+    url("../images/theme-patterns/diamond-facets.webp"),
     var(--page-wash),
     linear-gradient(var(--bg), var(--bg));
   background-repeat: repeat, no-repeat, no-repeat;
-  background-size: 128px 224px, auto, auto;
+  background-size: cover, auto, auto;
   background-attachment: fixed, fixed, fixed;
 }
 
@@ -2572,7 +2572,7 @@ html[data-theme="vaporwave"] .nav-theme-accent-pip {
 .nav-theme-chip[data-theme="night"]     .nav-theme-swatch { background: linear-gradient(135deg, #445c93, #111827); }
 .nav-theme-chip[data-theme="sakura"]    .nav-theme-swatch { background: linear-gradient(135deg, #fff7fb, #ff85b2); }
 .nav-theme-chip[data-theme="diamond"]   .nav-theme-swatch { background: linear-gradient(135deg, #091224, #00c6ff); }
-.nav-theme-chip[data-theme="emerald"]   .nav-theme-swatch { background: linear-gradient(135deg, #f4fff7, #50db82); }
+.nav-theme-chip[data-theme="emerald"]   .nav-theme-swatch { background: linear-gradient(135deg, #89ffb1, #005637); }
 .nav-theme-chip[data-theme="topaz"]     .nav-theme-swatch { background: linear-gradient(135deg, #fff9e3, #ffb900); }
 .nav-theme-chip[data-theme="vaporwave"] .nav-theme-swatch { background: linear-gradient(135deg, #201d35 12%, #efafcb 52%, #ade8df 100%); }
 .nav-theme-chip[data-theme="goldfish"]  .nav-theme-swatch { background: linear-gradient(135deg, #fff3e6, #ff6a1a); }
@@ -3471,11 +3471,11 @@ html[data-theme="bark"] body {
 
 html[data-theme="emerald"] body {
   background-image:
-    url("../images/theme-patterns/emerald-leaves.png"),
+    url("../images/theme-patterns/emerald-facets.webp"),
     var(--page-wash),
     linear-gradient(var(--bg), var(--bg));
   background-repeat: repeat, no-repeat, no-repeat;
-  background-size: 294px 235px, auto, auto;
+  background-size: cover, auto, auto;
   background-attachment: fixed, fixed, fixed;
 }
 
@@ -4323,4 +4323,12 @@ body.theme-liquid-woodland .feedback-widget {
   :where(.home-widget, .nav-settings-panel, .card-body, .lesson-header) :is(time, output, [role=timer], input[type=number]) {
     font-variant-numeric: tabular-nums;
   }
+}
+
+/* Keep the fallback highway out of the reflected skyline. */
+html[data-theme="vaporwave"] body:has(:is(#site-canvas-bg, #hero-canvas)[data-bg="harbor"])::after {
+  display: none;
+}
+:is(#site-canvas-bg, #hero-canvas)[data-bg="harbor"] {
+  opacity: .97;
 }

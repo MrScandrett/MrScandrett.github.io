@@ -1,3 +1,4 @@
+import {features, distances} from './vision-features.mjs';
 import weights from './vision-weights.mjs';
 
 const $ = id => document.getElementById(id);
@@ -118,6 +119,13 @@ function predict(useOriginal = false) {
 function setInput(resetFilters = false) {
   rgb = ctx.getImageData(0, 0, 24, 24).data;
   input = Float64Array.from({ length: 576 }, (_, i) => (rgb[i * 4] + rgb[i * 4 + 1] + rgb[i * 4 + 2]) / 765);
+  if (teaching) {
+    frame = features(rgb);
+    baseline = null;
+    inspect();
+    compare();
+    return;
+  }
   if (resetFilters) {
     reset();
   } else {
@@ -204,6 +212,20 @@ function inspect() {
   const c = sourceCanvas.getContext('2d');
   c.imageSmoothingEnabled = false;
   c.drawImage(buffer, 0, 0, 240, 240);
+  if (teaching) {
+    const col = (x+1)>>2, row = (y+1)>>2;
+    const cell = row*6+col;
+    c.strokeStyle = '#ffcd65';
+    c.lineWidth = 2;
+    c.strokeRect(col*40+1,row*40+1,38,38);
+    c.strokeStyle = 'white';
+    c.strokeRect((x+1)*10+1,(y+1)*10+1,8,8);
+    $('bench').style.setProperty('--cell-x',col*100/6+'%');
+    $('bench').style.setProperty('--cell-y',row*100/6+'%');
+    const edge = frame.edges[(y+1)*24+x+1];
+    $('edge-readout').textContent = 'Edge '+edge.toFixed(2)+' · Patch max '+frame.pooled[cell].toFixed(2);
+    return;
+  }
 
   // Subtle pixel grid so 24x24 cells read clearly
   c.strokeStyle = 'rgba(148, 197, 224, 0.14)';
@@ -745,7 +767,7 @@ function photo(img, w, h) {
   const photoOpt = $('sample').options[7];
   photoOpt.disabled = false;
   $('sample').selectedIndex = 7;
-  $('notice').textContent = 'Photo loaded · Predictions compare only Circle, Square, and Triangle.';
+  $('notice').textContent = teaching ? 'Photo loaded · Center crop, 24 × 24 pixels.' : 'Photo loaded · Predictions compare only Circle, Square, and Triangle.';
   setInput(false);
 }
 
@@ -775,7 +797,85 @@ video.className = 'hms-video';
 source.before(video);
 video.hidden = true;
 
+// Object teaching uses fixed features, independent of edits to the shape CNN.
+let teaching = false, frame, liveTimer, cameraRequest = 0;
+const groups = [[],[]];
+const rows = groups.map((group,i) => {
+  const letter = i ? 'B' : 'A';
+  const row = document.createElement('div');
+  row.innerHTML = `<input aria-label="Name of class ${letter}" maxlength="24" value="Class ${letter}">
+    <button type="button" aria-label="Add example to class ${letter}"></button>
+    <meter min="0" max="1" aria-label="Distance to class ${letter}"></meter><small></small>`;
+  $('teaching').append(row);
+  row.querySelector('input').oninput = compare;
+  row.querySelector('button').onclick = () => {
+    if (!frame || group.length>=24) return;
+    group.push({color:frame.color,pooled:frame.pooled});
+    compare();
+  };
+  return row;
+});
+function compare() {
+  if (!frame) return;
+  const mode = $('representation').value;
+  const scores = distances(frame,groups,mode);
+  rows.forEach((row,i) => {
+    const add = row.querySelector('button');
+    add.textContent = '+ Add · '+groups[i].length+'/24';
+    add.disabled = groups[i].length>=24;
+    row.querySelector('meter').value = Number.isFinite(scores[i]) ? scores[i] : 0;
+    row.querySelector('small').textContent = Number.isFinite(scores[i]) ? scores[i].toFixed(3) : '—';
+  });
+  const best = scores[0]<scores[1]?0:1;
+  const name = rows[best].querySelector('input').value.trim() || (best?'Class B':'Class A');
+  $('match').textContent = groups.some(g=>!g.length) ? 'Add both classes' :
+    scores[0]===scores[1] ? 'Equal distance' : 'Closest · '+name;
+  $('feature-note').textContent = mode==='edges' ? 'Each cell keeps the strongest edge in a 4 × 4 patch.' :
+    mode==='color' ? 'Each cell averages 16 RGB pixels.' : 'Color shows average RGB. Strong edges brighten each cell. Both features have equal weight.';
+  for (const id of ['sobel','pooled']) {
+    const canvas = $(id), pen = canvas.getContext('2d');
+    const image = pen.createImageData(canvas.width,canvas.height);
+    const values = id==='sobel'?frame.edges:frame.pooled;
+    values.forEach((v,i) => {
+      for (let c=0;c<3;c++) {
+        const color = frame.color[3*i+c];
+        image.data[4*i+c] = 255*(id==='sobel'||mode==='edges'?v:mode==='color'?color:color*(1-v)+v);
+      }
+      image.data[4*i+3]=255;
+    });
+    pen.putImageData(image,0,0);
+  }
+}
+$('representation').onchange = compare;
+$('forget').onclick = () => { groups.forEach(g=>g.length=0); compare(); };
+function switchView(next) {
+  stop();
+  stopScan();
+  teaching = next;
+  setMode('inspect');
+  $('bench').classList.toggle('teaching',next);
+  $('cnn-view').setAttribute('aria-pressed',String(!next));
+  $('object-view').setAttribute('aria-pressed',String(next));
+  $('notice').textContent = '';
+  setInput();
+}
+$('cnn-view').onclick = () => switchView(false);
+$('object-view').onclick = () => switchView(true);
+function liveFrame() {
+  if (!video.videoWidth || video.readyState<2) return;
+  isInverted = false;
+  const s = Math.min(video.videoWidth,video.videoHeight);
+  ctx.drawImage(video,(video.videoWidth-s)/2,(video.videoHeight-s)/2,s,s,0,0,24,24);
+  $('sample').options[7].disabled=false;
+  $('sample').selectedIndex=7;
+  setInput();
+}
+
 function stop() {
+  cameraRequest++;
+  clearInterval(liveTimer);
+  $('bench').classList.remove('streaming');
+  if (video.srcObject) $('notice').textContent = '';
   video.srcObject?.getTracks().forEach(track => track.stop());
   video.srcObject = null;
   video.hidden = true;
@@ -786,16 +886,32 @@ function stop() {
 $('camera').onclick = async () => {
   stopScan();
   if (video.srcObject) {
-    if (video.videoWidth) photo(video, video.videoWidth, video.videoHeight);
+    if (teaching) liveFrame();
+    else if (video.videoWidth) photo(video, video.videoWidth, video.videoHeight);
     stop();
     return;
   }
   $('camera').disabled = true;
+  const request = ++cameraRequest;
   try {
-    video.srcObject = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+    const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+    if (request !== cameraRequest || document.hidden) {
+      stream.getTracks().forEach(track=>track.stop());
+      return;
+    }
+    video.srcObject = stream;
     video.hidden = false;
     source.hidden = true;
     await video.play();
+    if (request !== cameraRequest) return;
+    if (teaching) {
+      $('bench').classList.add('streaming');
+      $('camera').textContent = 'Stop camera';
+      $('notice').textContent = 'Live · 4 frames per second · Processed on this device';
+      liveFrame();
+      liveTimer = setInterval(liveFrame,250);
+      return;
+    }
     $('camera').textContent = 'Take photo';
     $('notice').textContent = 'Live preview · Click Take photo to run the network.';
   } catch {
@@ -807,7 +923,7 @@ $('camera').onclick = async () => {
 };
 
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) stopScan();
+  if (document.hidden) { stopScan(); stop(); }
 });
 window.addEventListener('pagehide', () => {
   stop();
@@ -826,6 +942,7 @@ document.querySelectorAll('[data-mission]').forEach(btn => {
   btn.addEventListener('click', () => {
     const cfg = missionConfig[btn.dataset.mission];
     if (!cfg) return;
+    if (teaching) switchView(false);
     stop();
     stopScan();
     setMode('inspect');

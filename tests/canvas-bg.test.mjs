@@ -17,6 +17,7 @@ test('ambient backgrounds adapt, recover and respect motion settings', () => {
     save() { saves++; }, restore() { assert.ok(--saves >= 0); },
     clip: noop, transform: finite, drawImage() { fills++; }, ellipse: finite,
     createImageData(w, h) { return { data: new Uint8ClampedArray(w * h * 4) }; },
+    getImageData(x, y, w, h) { return { data: Uint8ClampedArray.from({ length: w * h * 4 }, (_, i) => (i * 37) % 256) }; },
     putImageData(image) { assert.ok(new Set(image.data).size > 16); },
     translate: finite, rotate: finite, scale: finite,
     quadraticCurveTo: finite, bezierCurveTo(...args) { finite(...args); curves++; },
@@ -31,7 +32,8 @@ test('ambient backgrounds adapt, recover and respect motion settings', () => {
   const document = {
     head: { appendChild: noop },
     createElement: () => ({ getContext: () => ctx }),
-    documentElement: { style, dataset: {}, hasAttribute: () => false },
+    documentElement: { style, dataset: {}, hasAttribute: () => false,
+      removeAttribute(name) { if (name === 'data-texture-motion') delete this.dataset.textureMotion; } },
     body: { style }, getElementById: () => canvas, addEventListener: noop
   };
   const window = {
@@ -75,7 +77,7 @@ test('ambient backgrounds adapt, recover and respect motion settings', () => {
     snowfall: 'flurries',
     day: 'daylight', night: 'starlight',
     vaporwave: 'harbor', goldfish: 'goldfish', mandelbrot: 'mandelbrot', lavalamp: 'lavalamp',
-    sakura: 'petals', topaz: 'hive', emerald: 'canopy', diamond: 'prism', bark: 'ivy', cobblestone: 'cloister' };
+    sakura: 'petals', topaz: 'hive', emerald: 'facets', diamond: 'prism', bark: 'ivy', cobblestone: 'cloister' };
   for (const width of [1920, 375]) {
     window.innerWidth = width;
     window.innerHeight = width === 375 ? 812 : 1080;

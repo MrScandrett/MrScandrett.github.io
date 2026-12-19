@@ -38,7 +38,8 @@
         <div class="hms-head">
           <div class="hms-title-wrap">
             <h1>How Machines See</h1>
-            <span class="hms-badge">Live 2-Layer CNN</span>
+            <button type="button" id="cnn-view" aria-pressed="true">Shape CNN</button>
+            <button type="button" id="object-view" aria-pressed="false">Teach objects</button>
           </div>
           <div class="hms-tools">
             <select id="sample" aria-label="Input image">
@@ -136,8 +137,34 @@
               Trained on 20,000 bright shapes on dark backgrounds. Every image still receives a guess summing to 100%.
             </div>
           </div>
+          <div class="hms-col object-only">
+            <h2>Detect edges · Sobel</h2>
+            <div class="feature-frame"><canvas id="sobel" width="24" height="24" aria-label="Strength of brightness edges"></canvas></div>
+            <output id="edge-readout"></output>
+            <p>Two 3 × 3 filters measure changes across and down. Brighter pixels show stronger edges.</p>
+          </div>
+          <div class="hms-col object-only">
+            <h2>Pool · 6 × 6</h2>
+            <div class="feature-frame"><canvas id="pooled" width="6" height="6" aria-label="Pooled features used for comparison"></canvas></div>
+            <label>Compare using
+              <select id="representation">
+                <option value="both">Edges + color</option>
+                <option value="edges">Edges only</option>
+                <option value="color">Color only</option>
+              </select>
+            </label>
+            <p id="feature-note"></p>
+          </div>
+          <div class="hms-col object-only">
+            <h2>Teach two classes</h2>
+            <div id="teaching"></div>
+            <button type="button" id="forget">Clear examples</button>
+            <strong id="match"></strong>
+            <small>Smaller distance means a closer match. This compares the entire frame, including its background.</small>
+          </div>
         </div>
 
+        <div id="object-guide" class="object-only">Name each class and add a different image to each. Try Star and Ring, then Shift. Examples stay in this tab’s memory.</div>
         <div id="guide">
           <p id="hint">Inspect the center pixel of the white box. The model averages red, green, and blue into one brightness value.</p>
           <button type="button" id="back" disabled>← Back</button>
@@ -149,6 +176,9 @@
     <article class="hms-lesson">
       <section class="hms-section" id="missions">
         <h2>Lab Missions: Test How the Network Sees</h2>
+        <h3>Teach the camera two objects</h3>
+        <p>Choose <strong>Teach objects</strong>. Hold a pencil against a plain background and add three examples at different angles to class A. Repeat with a book for B. Test a fresh view before adding it. Switch between color and edges. Which works better if both objects have the same color?</p>
+        <p>Try an empty frame. The nearest-example classifier still picks a side unless the distances tie. It has no “neither” class. Compare this with the three fixed labels in Shape CNN. In Teach objects, the Sobel filters stay fixed and your examples determine the labels. Camera frames are processed locally. Stop the camera when finished.</p>
         <p class="hms-lede">Every number inside this lab comes from a real 2-layer convolutional neural network trained on 20,000 synthetic shapes. Run these four experiments to discover what the network actually detects—and where it fails.</p>
         <div class="hms-missions">
           <article class="hms-mission-card">

@@ -391,8 +391,8 @@
     THEMES: [
       { id: "day",         label: "Day",         detail: "Clean and bright — the default ClassroomOS look.",      tone: "light", pair: "night", swatch: ["#dff1ff", "#6eb6ff"],                     accentRGB: [0, 113, 227] },
       { id: "sakura",      label: "Sakura",      detail: "Cherry blossom pink with a soft spring glow.",           tone: "light", swatch: ["#fff7fb", "#ff85b2"],                     accentRGB: [220, 80, 150] },
-      { id: "diamond",     label: "Diamond",     detail: "Icy teal blue — crisp, cool, and focused.",              tone: "light", swatch: ["#091224", "#00c6ff"],                     accentRGB: [80, 190, 255] },
-      { id: "emerald",     label: "Emerald",     detail: "Fresh leaf green — calm and easy on the eyes.",          tone: "light", swatch: ["#f4fff7", "#50db82"],                     accentRGB: [50, 180, 100] },
+      { id: "diamond",     label: "Diamond",     detail: "Brilliant silver facets with flashes of spectral color.",              tone: "light", swatch: ["#091224", "#00c6ff"],                     accentRGB: [80, 190, 255] },
+      { id: "emerald",     label: "Emerald",     detail: "A single emerald with deep green facets and shifting light.",          tone: "light", swatch: ["#89ffb1", "#005637"],                     accentRGB: [50, 180, 100] },
       { id: "topaz",       label: "Honey",       detail: "Warm amber — like afternoon sunlight through a window.", tone: "light", swatch: ["#fff9e3", "#ffb900"],                     accentRGB: [255, 185, 0] },
       { id: "goldfish",    label: "Goldfish",    detail: "Saturated goldfish orange with graceful swimming fish and a scale-textured glow.",  tone: "light", swatch: ["#fff3e6", "#ff6a1a"],                     accentRGB: [255, 106, 26] },
       { id: "cobblestone", label: "Cobblestone", detail: "Light grey stone tones — quiet and understated.",        tone: "light", swatch: ["#f3f2f1", "#8a8d91"],                     accentRGB: [138, 141, 145] },
@@ -446,8 +446,9 @@
     { id: "harbor", label: "Neon Harbor", detail: "A striped sunset over shimmering city lights on water.", icon: "≋" },
     { id: "daylight", label: "Daylight", detail: "Sunlit clouds drifting over a green valley.", icon: "☀" },
     { id: "starlight", label: "Starlight", detail: "The daylight valley by moonlight, with stars and village lights.", icon: "✧" },
+    { id: "facets", label: "Emerald Facets", detail: "Light moving through a single cut emerald.", icon: "♢" },
     { id: "canopy", label: "Canopy", detail: "Sunlit leaves and drifting pollen.", icon: "❧" },
-    { id: "prism", label: "Prism", detail: "Glacial crystals with shifting highlights.", icon: "◇" },
+    { id: "prism", label: "Prism", detail: "Diamond cuts with shifting reflections and rainbow glints.", icon: "◇" },
     { id: "ivy", label: "Ivy", detail: "Climbing ivy in dappled forest sunlight.", icon: "☘" },
     { id: "study", label: "Study", detail: "Brass compass roses in warm lamplight.", icon: "✧" },
     { id: "cloister", label: "Cloister", detail: "Carved stone arches with trailing ivy.", icon: "⌒" },
@@ -468,7 +469,7 @@
     planetarium: "atlas",
     autumn: "maples",
     snowfall: "flurries",
-    day: "daylight", night: "starlight", vaporwave: "harbor", emerald: "canopy", diamond: "prism", bark: "ivy", cobblestone: "cloister", sakura: "petals", topaz: "hive", goldfish: "goldfish", mandelbrot: "mandelbrot", lavalamp: "lavalamp" };
+    day: "daylight", night: "starlight", vaporwave: "harbor", emerald: "facets", diamond: "prism", bark: "ivy", cobblestone: "cloister", sakura: "petals", topaz: "hive", goldfish: "goldfish", mandelbrot: "mandelbrot", lavalamp: "lavalamp" };
 
   var ENV_KEY = "classroomos-environment-v1";
   var STORAGE_CANVAS = "classroomos-canvas-bg";

@@ -7,7 +7,6 @@
   var currentTheme = null;
   var CHANGE_EVENT = "classroomos:lightingchange";
   var isApplyingTheme = false;
-  var textureScrollQueued = false;
 
   function isThemeIndependent() {
     var htmlScope = document.documentElement && document.documentElement.dataset.themeScope;
@@ -292,37 +291,13 @@
     document.head.appendChild(script);
   }
 
-  function syncTextureScroll() {
-    textureScrollQueued = false;
-    var offset = -(window.scrollY || document.documentElement.scrollTop || 0) + "px";
-    document.documentElement.style.setProperty("--theme-texture-scroll-y", offset);
-    if (document.body) {
-      document.body.style.setProperty("--theme-texture-scroll-y", offset);
-    }
-  }
-
-  function requestTextureScrollSync() {
-    if (textureScrollQueued) return;
-    textureScrollQueued = true;
-    window.requestAnimationFrame(syncTextureScroll);
-  }
-
-  function bindTextureScrollSync() {
-    if (window.__classroomosTextureScrollBound) return;
-    window.__classroomosTextureScrollBound = true;
-    syncTextureScroll();
-    window.addEventListener("scroll", requestTextureScrollSync, { passive: true });
-    window.addEventListener("resize", requestTextureScrollSync, { passive: true });
-  }
-
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", function () { sync(); highlightBrandOS(); ensureCanvasBackgroundEngine(); ensureContrastGuard(); bindTextureScrollSync(); }, { once: true });
+    document.addEventListener("DOMContentLoaded", function () { sync(); highlightBrandOS(); ensureCanvasBackgroundEngine(); ensureContrastGuard(); }, { once: true });
   } else {
     sync();
     highlightBrandOS();
     ensureCanvasBackgroundEngine();
     ensureContrastGuard();
-    bindTextureScrollSync();
   }
 
   // Re-sync when the OS dark/light preference changes (e.g. user switches system appearance).

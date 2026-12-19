@@ -553,7 +553,7 @@
     vec3 d = normalize(transpose(look) * vec3(uv.x * aspect / F, uv.y / F, -1.));
     vec3 c = water(d);
     float sun = 1. - dive;
-    if (sun > .02) {
+    if (sun > 0.) {
       if (d.y > .02) { // the underside of the surface
         float t = (${SURFACE.toFixed(1)} - eye.y) / d.y; vec2 q = eye.xz + d.xz * t;
         float wave = caustic(q * .34, time * .8), swell = noise(q * .22 + time * .22);
@@ -565,6 +565,10 @@
         c = mix(c, sand, sun * exp(-t * fog * .85) * smoothstep(-.02, -.12, d.y));
       }
     }
+    // Warm surface light lingers above the cooler water at twilight.
+    float twilight = 4. * sun * dive;
+    float gleam = exp(-1.7 * length(vec2((uv.x - .35) * aspect, uv.y - 1.)));
+    c += twilight * (vec3(.29,.105,.035) * gleam + vec3(.025,-.032,.045));
     // Shafts fan out from the sun's refracted position above the frame.
     vec2 s = vec2(uv.x * aspect - .35 * aspect, 2.1 - uv.y);
     float a = s.x / s.y;
@@ -683,9 +687,10 @@
   var SPECK_VS = COMMON + `
   layout(location=0) in vec4 seed; uniform vec3 stir; uniform float px; out vec4 tint; out float bubble;
   void main(){
-    bubble = step(.86, seed.w) * (1. - dive);
+    float rises = step(.86, seed.w);
+    bubble = rises * (1. - dive);
     vec3 box = vec3(34., 20., 22.);
-    vec3 p = seed.xyz * box + vec3(time * .12, time * mix(-.09, .9, bubble), 0.);
+    vec3 p = seed.xyz * box + vec3(time * .12, time * mix(-.09, .9, rises), 0.);
     p.xz += vec2(sin(time * .3 + seed.w * 40.), cos(time * .24 + seed.w * 70.)) * .35;
     p = mod(p - eye + box * .5, box) - box * .5 + eye; p.z -= 13.;
     vec3 v = look * (p - eye);
@@ -697,12 +702,13 @@
     gl_PointSize = clamp(size * (1. + dive * (twinkle * .7 + near * live * 2.)) * px * F / -v.z, 1., 40.);
     vec3 spark = mix(vec3(.2,.8,1.), vec3(.35,1.,.75), fract(seed.w * 53.));
     tint = vec4(mix(vec3(.9,1.,1.), mix(vec3(.45,.62,.7), spark, min(1., twinkle + near * live)), dive), mix(mix(.3, .75, bubble), .2 + .8 * twinkle + near * live * 1.4, dive) * smoothstep(-25., -16., v.z) * smoothstep(-1.5, -4., v.z));
+    if (gl_VertexID >= 380) tint.a *= dive;
   }`;
   var SPECK_FS = `#version 300 es
-  precision highp float; in vec4 tint; in float bubble; out vec4 color;
+  precision highp float; uniform float dive; in vec4 tint; in float bubble; out vec4 color;
   void main(){ vec2 q = gl_PointCoord * 2. - 1.; float r = length(q);
     float soft = smoothstep(1., .1, r), ring = smoothstep(1., .9, r) * (.2 + .8 * smoothstep(.5, .92, r)) + smoothstep(.3, .05, length(q - vec2(-.35, -.4)));
-    color = vec4(tint.rgb, 1.) * tint.a * mix(soft, ring, bubble); }`;
+    color = vec4(tint.rgb, 1. - dive) * tint.a * mix(soft, ring, bubble); }`;
 
   // Halos of scattered light round anything that glows.
   var HALO_VS = COMMON + `
@@ -812,7 +818,7 @@
       gl.uniform1f(p.time, now); gl.uniform1f(p.dive, shade(dive)); gl.uniform1f(p.aspect, aspect); gl.uniform1f(p.fog, fog);
       gl.uniform3fv(p.eye, eye); gl.uniformMatrix3fv(p.look, false, look);
     }
-    function shade(v) { return smooth(0.1, 0.75, v); }
+    function shade(v) { return smooth(0, 1, v); }
 
     function paint(kind, count) {
       if (!count) return;
@@ -840,10 +846,12 @@
         }
         var dt = last === null ? 0 : clamp(seconds - last, 0, 0.12); last = seconds;
         var target = o.day ? 0 : 1;
-        // The dive: sink (or rise) for about two seconds while the light goes.
+        // The dive: keep one reversible clock for lighting, camera and wildlife.
         if (dive === null || o.still) dive = target;
-        else dive += clamp(target - dive, -dt * 0.5, dt * 0.5);
-        var day = dive < 0.5, now = cast(day), sinking = day ? -dive * 22 : (1 - dive) * 22;
+        else dive += clamp(target - dive, -dt / 3.6, dt / 3.6);
+        var day = dive < 0.5, now = cast(day), depth = shade(dive);
+        var sinking = -0.45 * Math.sin(Math.PI * depth);
+        var visibility = smooth(0.025, 0.35, Math.abs(dive - 0.5));
         if (dt) stepCast(now, dt, aspect);
 
         camera.x += (o.view.x - camera.x) * Math.min(1, dt * 3); camera.y += (o.view.y - camera.y) * Math.min(1, dt * 3);
@@ -851,17 +859,22 @@
         if (lastView) stir[2] = clamp(stir[2] * Math.exp(-dt * 1.3) + Math.hypot(o.aim.x - lastView[0], o.aim.y - lastView[1]) * 1.6, 0, 1);
         lastView = [o.aim.x, o.aim.y]; stir[0] = o.aim.x; stir[1] = -o.aim.y;
         var eye = [camera.x * 0.7 + 0.25 * Math.sin(seconds * 0.11), sinking - camera.y * 0.3 - camera.scroll * 1.3 + 0.12 * Math.sin(seconds * 0.43), 0];
-        var yaw = camera.x * 0.05 + 0.012 * Math.sin(seconds * 0.17), pitch = (day ? 0.05 : 0) - camera.y * 0.03;
+        var yaw = camera.x * 0.05 + 0.012 * Math.sin(seconds * 0.17), pitch = 0.05 * (1 - depth) - camera.y * 0.03;
         var cy = Math.cos(yaw), sy = Math.sin(yaw), cx = Math.cos(pitch), sx = Math.sin(pitch);
         // World → camera, column-major.
         var look = [cy, -sx * sy, -cx * sy, 0, cx, -sx, sy, sx * cy, cx * cy];
-        var fog = mix(0.024, 0.045, dive) + 0.14 * Math.sin(Math.PI * dive);
+        var fog = mix(0.024, 0.045, dive) + 0.08 * Math.sin(Math.PI * depth);
 
         gl.viewport(0, 0, surface.width, surface.height);
         gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); gl.depthMask(true); gl.clear(gl.DEPTH_BUFFER_BIT);
         shared(waterP, seconds, fog, eye, look); gl.bindVertexArray(quad); gl.drawArrays(gl.TRIANGLES, 0, 3);
 
         gl.enable(gl.DEPTH_TEST);
+        gl.blendColor(0, 0, 0, visibility);
+        if (visibility < 1) {
+          gl.enable(gl.BLEND);
+          gl.blendFunc(gl.CONSTANT_ALPHA, gl.ONE_MINUS_CONSTANT_ALPHA);
+        }
         shared(bodyP, seconds, fog, eye, look); gl.uniform1f(bodyP.column, surface.width / 2);
         var lamps = new Float32Array(8), lit = [], flicker = 0.85 + 0.15 * Math.sin(seconds * 2.1) * Math.sin(seconds * 5.3);
         if (!day) now.angler.forEach(function (a, i) { var at = lurePosition(a); lamps.set([at[0], at[1], at[2], 2.6 * flicker], i * 4); lit.push([at, a.scale * 1.15, [0.42 * flicker, 1 * flicker, 0.86 * flicker]], [at, a.scale * 3.2, [0.03, 0.11, 0.12]]); });
@@ -880,7 +893,7 @@
         }
         animals(false);
 
-        gl.enable(gl.BLEND); gl.depthMask(false); gl.blendFunc(gl.ONE, gl.ONE);
+        gl.enable(gl.BLEND); gl.depthMask(false); gl.blendFunc(gl.CONSTANT_ALPHA, gl.ONE);
         if (!day) {
           animals(true);
           now.jelly.forEach(function (j) { var p = 0.10 + 0.05 * squeeze(j.phase); lit.push([[j.x, j.y + 0.2 * j.scale, j.z], j.scale * 6, [j.tint[0] * p, j.tint[1] * p, j.tint[2] * p]]); });
@@ -891,8 +904,8 @@
           gl.drawArrays(gl.POINTS, 0, lit.length);
         }
         shared(speckP, seconds, fog, eye, look); gl.uniform3fv(speckP.stir, stir); gl.uniform1f(speckP.px, surface.height / 2);
-        gl.blendFunc(gl.ONE, day ? gl.ONE_MINUS_SRC_ALPHA : gl.ONE);
-        gl.bindVertexArray(specks); gl.drawArrays(gl.POINTS, 0, lite ? 260 : day ? 380 : SPECKS);
+        gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+        gl.bindVertexArray(specks); gl.drawArrays(gl.POINTS, 0, lite ? 260 : depth === 0 ? 380 : SPECKS);
         gl.bindVertexArray(null);
 
         frames++;

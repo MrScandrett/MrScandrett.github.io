@@ -2,7 +2,7 @@
 
 Status: **draft-for-review**
 
-This metadata-only draft organizes 574 public lessons and classifies 19 supporting pages. It does not alter lesson HTML, simulations, or existing lesson artwork.
+This metadata-only draft organizes 578 public lessons and classifies 19 supporting pages. It does not alter lesson HTML, simulations, or existing lesson artwork.
 
 ## Organizing Principles
 
@@ -492,7 +492,7 @@ Theme: **Engineering & Design** · Accent: `#c75a1b` · Secondary: `#526575` · 
 
 # Volume V — Computer Science, AI & Interactive Media
 
-Theme: **Computing & Digital Creation** · Accent: `#7046b3` · Secondary: `#087f8c` · 111 lessons
+Theme: **Computing & Digital Creation** · Accent: `#7046b3` · Secondary: `#087f8c` · 115 lessons
 
 ## Computer Science (CSC)
 
@@ -558,18 +558,22 @@ Theme: **Computing & Digital Creation** · Accent: `#7046b3` · Secondary: `#087
 
 - **AIM-08** — 20Q Mind Reader & Information Theory
 - **AIM-09** — Perceptron Lab
-- **AIM-10** — How Machines See
-- **AIM-11** — Growing Neural Cellular Automata
+- **AIM-10** — Neural Network Studio
+- **AIM-11** — Machine Learning Studio
+- **AIM-12** — How Machines See
+- **AIM-13** — Growing Neural Cellular Automata
 
-### Language Models: N-grams to Transformers
+### Language Models & Generative AI
 
-- **AIM-12** — N-gram Text Predictor
-- **AIM-13** — Seq2Seq: Encoders, Decoders & Attention
-- **AIM-14** — Attention Is All You Need: The Transformer
+- **AIM-14** — N-gram Text Predictor
+- **AIM-15** — Seq2Seq: Encoders, Decoders & Attention
+- **AIM-16** — Attention Is All You Need: The Transformer
+- **AIM-17** — Language Model Laboratory
+- **AIM-18** — Generative AI Studio
 
 ### Living with AI: Tools, Safety & Society
 
-- **AIM-15** — AI Hacking: When Agents Cross the Line — _also indexed in The Internet_
+- **AIM-19** — AI Hacking: When Agents Cross the Line — _also indexed in The Internet_
 
 ## Robotics (ROB)
 
