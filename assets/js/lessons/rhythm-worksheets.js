@@ -59,7 +59,8 @@ window.setupRhythmWorksheets = function (getBuilder) {
     nameBox.value=selected;
     message.textContent=selected?'Settings saved on this device.':'Preset deleted.';
   }
-  el('save').onclick=()=>{
+  form.onsubmit=event=>{
+    event.preventDefault();
     const name=nameBox.value.trim();
     if(!name){nameBox.focus();message.textContent='Enter a preset name.';return;}
     if(f.book.value==='studio'){message.textContent='Choose a course, coloring sheet or custom exercise to save settings.';return;}
@@ -85,7 +86,6 @@ window.setupRhythmWorksheets = function (getBuilder) {
     generate();
     message.textContent='Loaded settings with fresh exercises.';
   };
-  form.onsubmit=e=>{e.preventDefault();el('save').click();};
   el('toggle').onclick=()=>{
     form.hidden=!form.hidden;
     el('toggle').setAttribute('aria-expanded',String(!form.hidden));
