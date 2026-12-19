@@ -335,7 +335,13 @@
     if (hasUrl && !isPage) return null;
     var solid = parseColor(style.backgroundColor);
     var gradient = hasImage && !hasUrl ? gradientColors(image).filter(function (c) { return c[3] >= 0.5; }) : [];
-    if (gradient.length) {
+    // Corner bosses and other hard-edged ornament (a skin's texture) leave most of the panel showing: each layer
+    // ends in a transparent px stop. The panel is then the opaque colour behind them, not the ornament's gold.
+    var layers = hasImage ? image.split(/(?=(?:linear|radial|conic)-gradient\()/).filter(Boolean) : [];
+    var ornament = solid && solid[3] >= 0.9 && layers.length > 0 && layers.every(function (layer) {
+      return /(?:transparent|, 0\)) [\d.]+px\)[,\s]*$/.test(layer);
+    });
+    if (gradient.length && !ornament) {
       var avg = [0, 1, 2].map(function (k) { return gradient.reduce(function (sum, c) { return sum + c[k]; }, 0) / gradient.length; });
       return { rgb: avg, alpha: 1, gradient: true, solid: solid };
     }

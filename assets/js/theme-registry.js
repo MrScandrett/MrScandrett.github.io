@@ -7,21 +7,32 @@
  * and nav-mobile.js.
  */
 (function (root) {
+  /* `pair` joins the day and night versions of one theme. The picker shows a pair once, and the
+   * Day / Night buttons switch between its two ids. */
   var THEMES = [
-    {"id": "cosmos", "label": "Cosmos", "detail": "A ringed planet against a deep indigo star field.", "tone": "dark", "swatch": ["#0b1129", "#91dcff", "#ffd59b"], "accentRGB": [145, 220, 255], "mandelSwatch": ["#0b1129", "#544baf", "#91dcff", "#ffd59b"]},
-    {"id": "naturalist", "label": "Naturalist", "detail": "Fern specimens, ivory paper and forest green ink.", "tone": "light", "swatch": ["#eff0da", "#245c43", "#fff9da"], "accentRGB": [36, 92, 67], "mandelSwatch": ["#142e25", "#527851", "#c79a46", "#fff9da"]},
-    {"id": "renaissance", "label": "Renaissance", "detail": "Compass constructions in red chalk on warm parchment.", "tone": "light", "swatch": ["#f6e7ca", "#923c25", "#ffeccb"], "accentRGB": [146, 60, 37], "mandelSwatch": ["#331b17", "#923c25", "#d79546", "#ffeccb"]},
-    { id: "day",         label: "Day",         detail: "Clean and bright — the default ClassroomOS look.",      tone: "light", swatch: ["#dff1ff", "#6eb6ff"],                     accentRGB: [0, 113, 227], mandelSwatch: ["#020b17", "#004b99", "#0071e3", "#7cd0ff"] },
+    { id: "day",         label: "Day",         detail: "A bright valley under drifting clouds — the default ClassroomOS look.",      tone: "light", pair: "night", swatch: ["#dff1ff", "#6eb6ff"],                     accentRGB: [0, 113, 227], mandelSwatch: ["#020b17", "#004b99", "#0071e3", "#7cd0ff"] },
     { id: "sakura",      label: "Sakura",      detail: "Cherry blossom pink with a soft spring glow.",           tone: "light", swatch: ["#fff7fb", "#ff85b2"],                     accentRGB: [220, 80, 150], mandelSwatch: ["#13020b", "#731346", "#ff6b9d", "#ffd4e5"] },
     { id: "diamond",     label: "Diamond",     detail: "Icy teal blue — crisp, cool, and focused.",              tone: "light", swatch: ["#d3f5f8", "#087985"],                     accentRGB: [80, 190, 255], mandelSwatch: ["#020d18", "#004c66", "#00c6ff", "#d0f8ff"] },
     { id: "emerald",     label: "Emerald",     detail: "Fresh leaf green — calm and easy on the eyes.",          tone: "light", swatch: ["#f4fff7", "#50db82"],                     accentRGB: [50, 180, 100], mandelSwatch: ["#021308", "#0a4d29", "#22c55e", "#a7f3d0"] },
     { id: "topaz",       label: "Honey",       detail: "Warm amber — like afternoon sunlight through a window.", tone: "light", swatch: ["#ffedbe", "#ffb900"],                     accentRGB: [255, 185, 0], mandelSwatch: ["#140b01", "#663d00", "#ff9f00", "#ffe875"] },
     { id: "goldfish",    label: "Goldfish",    detail: "Saturated goldfish orange with graceful swimming fish and a scale-textured glow.",  tone: "light", swatch: ["#ffe2c6", "#ff6a1a"],                     accentRGB: [255, 106, 26], mandelSwatch: ["#140601", "#8c2c04", "#ff6a1a", "#ffc233"] },
     { id: "cobblestone", label: "Cobblestone", detail: "Light grey stone tones — quiet and understated.",        tone: "light", swatch: ["#c4c7ca", "#8a8d91"],                     accentRGB: [138, 141, 145], mandelSwatch: ["#0a0b0d", "#33373d", "#8a8d91", "#e2e6eb"] },
-    { id: "bark",        label: "Bark",        detail: "Warm dark wood tones with a rough bark texture.",        tone: "dark",  swatch: ["#2d1c11", "#d99a54"],                     accentRGB: [217, 154, 84], mandelSwatch: ["#120a05", "#4a2c14", "#c48238", "#fcd385"] },
-    { id: "night",       label: "Night",       detail: "Easy on the eyes after dark — full dark mode.",          tone: "dark",  swatch: ["#445c93", "#111827"],                     accentRGB: [105, 168, 255], mandelSwatch: ["#03050d", "#142247", "#3b82f6", "#a5c9ff"] },
+    { id: "bark",        label: "Bark",        detail: "Ridged tree bark with ivy and filtered sunlight.",        tone: "dark",  swatch: ["#2d1c11", "#d99a54"],                     accentRGB: [217, 154, 84], mandelSwatch: ["#120a05", "#4a2c14", "#c48238", "#fcd385"] },
+    { id: "night",       label: "Night",       detail: "The same valley by moonlight — easy on the eyes after dark.",          tone: "dark",  pair: "day", swatch: ["#445c93", "#111827"],                     accentRGB: [105, 168, 255], mandelSwatch: ["#03050d", "#142247", "#3b82f6", "#a5c9ff"] },
+    {"id": "cosmos", "label": "Cosmos", "detail": "A ringed planet against a deep indigo star field.", "tone": "dark", "swatch": ["#0b1129", "#91dcff", "#ffd59b"], "accentRGB": [145, 220, 255], "mandelSwatch": ["#0b1129", "#544baf", "#91dcff", "#ffd59b"]},
+    {"id": "naturalist", "label": "Naturalist", "detail": "Fern specimens, ivory paper and forest green ink.", "tone": "light", "swatch": ["#eff0da", "#245c43", "#fff9da"], "accentRGB": [36, 92, 67], "mandelSwatch": ["#142e25", "#527851", "#c79a46", "#fff9da"]},
+    {"id": "renaissance", "label": "Renaissance", "detail": "Compass constructions in red chalk on warm parchment.", "tone": "light", "swatch": ["#f6e7ca", "#923c25", "#ffeccb"], "accentRGB": [146, 60, 37], "mandelSwatch": ["#331b17", "#923c25", "#d79546", "#ffeccb"]},
     { id: "vaporwave",   label: "Vaporwave",   detail: "Pastel twilight, tiled horizons, and soft CRT phosphor.",         tone: "dark",  swatch: ["#271a46", "#efafcb", "#ade8df"],          accentRGB: [239, 175, 203], mandelSwatch: ["#07000d", "#590059", "#ff007f", "#00ffff"] },
     { id: "mandelbrot",  label: "Mandelbrot",  detail: "A slowly revolving fractal spiral in violet and molten gold.", tone: "dark",  swatch: ["#100620", "#6a0dad", "#ff8c00"],  accentRGB: [255, 140, 0], mandelSwatch: ["#100620", "#5b0e9b", "#ff8c00", "#ffd23f"] },
+    {"id": "blueprint", "label": "Blueprint", "detail": "Precision drafting grid and rotating gears.", "tone": "dark", "swatch": ["#082f54", "#92edff", "#bdf6ff"], "accentRGB": [146, 237, 255], "mandelSwatch": ["#082f54", "#14578e", "#92edff", "#bdf6ff"]},
+    {"id": "oceanic-day", "label": "Oceanic", "detail": "A living sea: turtles, dolphins and sharks in the sun by day, the glowing abyss by night.", "tone": "light", "pair": "oceanic", "swatch": ["#bfeaf3", "#00718c", "#f2fcff"], "accentRGB": [0, 96, 122], "mandelSwatch": ["#04283b", "#00718c", "#4fc3dd", "#f2fcff"]},
+    {"id": "oceanic", "label": "Oceanic", "detail": "A living sea: turtles, dolphins and sharks in the sun by day, the glowing abyss by night.", "tone": "dark", "pair": "oceanic-day", "swatch": ["#021320", "#59efdb", "#98fff0"], "accentRGB": [89, 239, 219], "mandelSwatch": ["#021320", "#076477", "#59efdb", "#98fff0"]},
+    {"id": "cathedral-day", "label": "Cathedral", "detail": "Stained glass: sun pouring onto pale stone by day, moon and candles by night.", "tone": "light", "pair": "cathedral", "swatch": ["#efe6d4", "#a3122e", "#1c4fb8"], "accentRGB": [163, 18, 46], "mandelSwatch": ["#2a1030", "#1c4fb8", "#a3122e", "#ffd067"]},
+    {"id": "cathedral", "label": "Cathedral", "detail": "Stained glass: sun pouring onto pale stone by day, moon and candles by night.", "tone": "dark", "pair": "cathedral-day", "swatch": ["#0d1230", "#ffc56b", "#ffe0a8"], "accentRGB": [255, 197, 107], "mandelSwatch": ["#0d1230", "#2a3f9c", "#ffc56b", "#ffe0a8"]},
+    {"id": "analog", "label": "Analog", "detail": "Walnut, amber highlights and turning tape reels.", "tone": "dark", "swatch": ["#231c18", "#ffb460", "#ffd9a0"], "accentRGB": [255, 180, 96], "mandelSwatch": ["#231c18", "#754128", "#ffb460", "#ffd9a0"]},
+    {"id": "planetarium", "label": "Planetarium", "detail": "Celestial coordinate rings and a rotating star chart.", "tone": "dark", "swatch": ["#091e2c", "#f8d59a", "#ffeace"], "accentRGB": [248, 213, 154], "mandelSwatch": ["#091e2c", "#21536b", "#f8d59a", "#ffeace"]},
+    {"id": "autumn", "label": "Autumn", "detail": "Copper maple leaves drifting over warm cream.", "tone": "light", "swatch": ["#f6e3c4", "#893213", "#682508"], "accentRGB": [137, 50, 19], "mandelSwatch": ["#f6e3c4", "#e3a76b", "#893213", "#682508"]},
+    {"id": "snowfall", "label": "Snowfall", "detail": "Snow drifting over blue spruce.", "tone": "light", "swatch": ["#dcebf6", "#205784", "#123f69"], "accentRGB": [32, 87, 132], "mandelSwatch": ["#dcebf6", "#a6c5e2", "#205784", "#123f69"]},
     { id: "lavalamp",    label: "Lava Lamp",   detail: "Hypnotic molten red wax drifting with glowing neon depth.", tone: "dark",  swatch: ["#18040b", "#ff1a40", "#ff6b81"],  accentRGB: [255, 42, 77], mandelSwatch: ["#18040b", "#7a081a", "#ff1a40", "#ff8ca3"] }
   ];
 
@@ -30,8 +41,17 @@
     cosmos: ["#0b1129", "#182342", "#f2f5ff", "#91dcff", "#09142a"],
     naturalist: ["#eff0da", "#fffef4", "#213b31", "#245c43", "#ffffff"],
     renaissance: ["#f6e7ca", "#fff8e9", "#422a20", "#923c25", "#ffffff"],
+    blueprint: ["#082f54", "#103e65", "#edfaff", "#92edff", "#082639"],
+    "oceanic-day": ["#bfeaf3", "#f2fcff", "#06283b", "#00607a", "#ffffff"],
+    oceanic: ["#021320", "#06293a", "#e1ffff", "#59efdb", "#002c31"],
+    "cathedral-day": ["#efe6d4", "#fffaf0", "#2b1a33", "#981530", "#ffffff"],
+    cathedral: ["#0d1230", "#1a2148", "#f7f0e2", "#ffc56b", "#2a1605"],
+    analog: ["#231c18", "#382d24", "#fff2dc", "#ffb460", "#281700"],
+    planetarium: ["#091e2c", "#122e40", "#eff9ff", "#f8d59a", "#172129"],
+    autumn: ["#f6e3c4", "#fff8ec", "#472319", "#893213", "#ffffff"],
+    snowfall: ["#dcebf6", "#f7fcff", "#16304b", "#205784", "#ffffff"],
     day: ["#e9f2fb", "#ffffff", "#1d1d1f", "#0066cc", "#ffffff"],
-    night: ["#111a2b", "#2c2c2e", "#f5f5f7", "#69a8ff", "#09111f"],
+    night: ["#111a2b", "#1b2742", "#f1f5fc", "#69a8ff", "#09111f"],
     sakura: ["#ffdeeb", "#ffffff", "#5d1224", "#c93372", "#ffffff"],
     diamond: ["#d3f5f8", "#ffffff", "#12343b", "#087985", "#ffffff"],
     emerald: ["#daf5e2", "#ffffff", "#1a3a2a", "#237947", "#ffffff"],
@@ -45,15 +65,24 @@
   };
   /* Theme → Skin → Background: each theme suggests a skin and a background.
    * A visitor's pinned choice wins (skin-registry.js, canvas-bg.js). */
-  var DEFAULT_SKIN = { goldfish: "underwater" };
-  var DEFAULT_BACKGROUND = { cosmos: "orbit", naturalist: "herbarium", renaissance: "drafting", 
-    day: "daylight", night: "starlight", vaporwave: "harbor", emerald: "canopy", diamond: "prism", bark: "study", cobblestone: "cloister", sakura: "petals", topaz: "hive", goldfish: "goldfish", mandelbrot: "mandelbrot", lavalamp: "lavalamp" };
+  var DEFAULT_SKIN = { blueprint: "machinist", oceanic: "underwater", "oceanic-day": "underwater", cathedral: "illuminated", "cathedral-day": "illuminated", analog: "studio", planetarium: "museum", autumn: "glass", snowfall: "minimal", goldfish: "underwater" };
+  var DEFAULT_BACKGROUND = { cosmos: "orbit", naturalist: "herbarium", renaissance: "drafting",
+    blueprint: "schematic",
+    oceanic: "abyss",
+    "oceanic-day": "abyss",
+    cathedral: "rosewindow",
+    "cathedral-day": "rosewindow",
+    analog: "meters",
+    planetarium: "atlas",
+    autumn: "maples",
+    snowfall: "flurries",
+    day: "daylight", night: "starlight", vaporwave: "harbor", emerald: "canopy", diamond: "prism", bark: "ivy", cobblestone: "cloister", sakura: "petals", topaz: "hive", goldfish: "goldfish", mandelbrot: "mandelbrot", lavalamp: "lavalamp" };
 
   THEMES.forEach(function (theme) {
     theme.defaultSkin = DEFAULT_SKIN[theme.id] || "glass";
     theme.defaultBackground = DEFAULT_BACKGROUND[theme.id] || "particles";
     theme.preview = PREVIEWS[theme.id];
-    theme.family = ["cosmos", "vaporwave", "mandelbrot", "lavalamp"].indexOf(theme.id) >= 0 ? "expressive" : "quiet";
+    theme.family = ["oceanic", "oceanic-day", "cathedral", "cathedral-day", "analog", "cosmos", "vaporwave", "mandelbrot", "lavalamp"].indexOf(theme.id) >= 0 ? "expressive" : "quiet";
   });
 
   /* Retired/renamed ids that may still be sitting in a visitor's localStorage
@@ -85,6 +114,11 @@
     return get(id).label;
   }
 
+  /** The same theme in the other light (day <-> night), or null if it only has one. */
+  function getCounterpart(id) {
+    return get(id).pair || null;
+  }
+
   function getAccentRGB(id) {
     return get(id).accentRGB;
   }
@@ -104,9 +138,9 @@
   // Shared pages load this registry even when nav-mobile supplies the lighting
   // fallback. Keep presentation behavior in one place for both entry points.
   var PRESENTATION_KEY = "classroomos-presentation";
-  function syncPresentation() {
+  function syncPresentation(initial) {
     if (!root.document) return;
-    var param = new URLSearchParams(root.location && root.location.search ? root.location.search : "").get("present");
+    var param = initial ? new URLSearchParams(root.location && root.location.search ? root.location.search : "").get("present") : null;
     if (param === "1" || param === "on" || param === "true") {
       try { root.localStorage.setItem(PRESENTATION_KEY, "on"); } catch (_) {}
     } else if (param === "0" || param === "off" || param === "false") {
@@ -123,6 +157,14 @@
     root.dispatchEvent(new CustomEvent("classroomos:presentationchange", { detail: { enabled: enabled } }));
   }
   function setPresentation(enabled) {
+    // A shared presentation link is an initial choice, not a permanent lock.
+    try {
+      var url = new URL(root.location.href);
+      if (url.searchParams.has("present")) {
+        url.searchParams.delete("present");
+        root.history.replaceState(root.history.state, "", url.href);
+      }
+    } catch (_) {}
     try { root.localStorage.setItem(PRESENTATION_KEY, enabled ? "on" : "off"); } catch (_) {
       // A session-only preference still works when storage is unavailable.
       document.documentElement.toggleAttribute("data-classroom-presentation", !!enabled);
@@ -214,6 +256,7 @@
     normalize: normalize,
     get: get,
     getLabel: getLabel,
+    getCounterpart: getCounterpart,
     getAccentRGB: getAccentRGB,
     getSwatch: getSwatch,
     getMandelSwatch: getMandelSwatch,
@@ -237,7 +280,7 @@
       musicScript.dataset.siteMusic = 'true';
       document.head.appendChild(musicScript);
     }
-    syncPresentation();
+    syncPresentation(true);
     loadSurfaces();
     bootSkin();
     root.addEventListener("storage", function (event) {

@@ -123,6 +123,9 @@
       if (skip(el) || !big(el)) continue;
       var block = blockFor(el);
       if (!block || known(block) || block.querySelector('.sp-btn') || block.closest('.sp-host') || hasOwnFullscreen(block)) continue;
+      // Creation workspaces place their shared Full screen button above the canvas block.
+      var app = block.closest('[data-creation-app]');
+      if (app && hasOwnFullscreen(app)) continue;
       // Don't nest: a wrapper that already holds a presented block keeps the inner one.
       if (block.querySelector('.sp-host')) continue;
       addButton(block);

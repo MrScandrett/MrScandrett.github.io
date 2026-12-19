@@ -166,6 +166,21 @@
     return btn;
   }
 
+  function syncShelf(row) {
+    if (!row.clientWidth) return;
+    var tools = row.parentElement.querySelector('.ls-paging');
+    var end = row.scrollWidth - row.clientWidth;
+    tools.hidden = end <= 1;
+    tools.firstChild.disabled = row.scrollLeft <= 1;
+    tools.lastChild.disabled = row.scrollLeft >= end - 1;
+  }
+
+  var shelfObserver = window.ResizeObserver && new ResizeObserver(function (entries) {
+    entries.forEach(function (entry) {
+      if (entry.target.isConnected) syncShelf(entry.target);
+    });
+  });
+
   function shelfRow(title, blurb, items, id) {
     var sec = el('section', 'ls-shelf');
     var head = el(id ? 'button' : 'div', 'ls-shelf-head');
@@ -177,11 +192,31 @@
       head.setAttribute('aria-label', 'See all ' + items.length + ' in ' + title);
       head.append(h, el('span', 'ls-chev', '›'));
     } else head.append(h);
-    sec.append(head);
+    var bar = el('div', 'ls-shelf-bar');
+    var tools = el('div', 'ls-paging');
+    tools.hidden = true;
+    bar.append(head, tools);
+    sec.append(bar);
     if (blurb) sec.append(el('p', 'ls-shelf-blurb', blurb));
     var row = el('div', 'ls-row');
     items.slice(0, MAX_ROW).forEach(function (b) { row.append(card(b)); });
     sec.append(row);
+    [-1, 1].forEach(function (direction) {
+      var arrow = el('button', 'ls-step', direction < 0 ? '←' : '→');
+      arrow.type = 'button';
+      arrow.setAttribute('aria-label', (direction < 0 ? 'Previous books in ' : 'More books in ') + title);
+      arrow.addEventListener('click', function () {
+        var stride = row.children[1].getBoundingClientRect().left - row.children[0].getBoundingClientRect().left;
+        if (stride <= 0) return;
+        var count = Math.max(1, Math.floor(row.clientWidth / stride));
+        row.scrollBy({ left: direction * count * stride, behavior: 'auto' });
+      });
+      tools.append(arrow);
+    });
+    if (shelfObserver && row.children.length > 1) {
+      shelfObserver.observe(row);
+      row.addEventListener('scroll', function () { syncShelf(row); }, { passive: true });
+    }
     return sec;
   }
 
@@ -193,6 +228,7 @@
   root.append(home, page, results);
 
   function renderHome() {
+    if (shelfObserver) shelfObserver.disconnect();
     home.replaceChildren();
     var reading = books.filter(function (b) { var p = progress(b); return p && p < 0.99; })
       .sort(function (a, b) { return readAt(b) - readAt(a); });

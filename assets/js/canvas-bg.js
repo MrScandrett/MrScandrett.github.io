@@ -3,7 +3,7 @@
  * Settings panel (nav-mobile.js) writes the preference; this file reads it
  * and renders the selected background behind shared ClassroomOS pages.
  *
- * Modes: 'orbit' | 'herbarium' | 'drafting' | 'harbor' | 'daylight' | 'starlight' | 'canopy' | 'prism' | 'study' | 'cloister' | 'none' | 'mesh' | 'particles' | 'aurora' | 'petals' | 'hive' | 'goldfish' | 'mandelbrot' | 'lavalamp'
+ * Modes: 'schematic' | 'meters' | 'abyss' | 'atlas' | 'rosewindow' | 'maples' | 'flurries' | 'orbit' | 'herbarium' | 'drafting' | 'harbor' | 'daylight' | 'starlight' | 'canopy' | 'prism' | 'study' | 'ivy' | 'cloister' | 'none' | 'mesh' | 'particles' | 'aurora' | 'petals' | 'hive' | 'goldfish' | 'mandelbrot' | 'lavalamp'
  * Storage key: classroomos-canvas-bg
  * Change event: classroomos:canvasbgchange  →  { detail: { bg: 'mesh' } }
  */
@@ -63,6 +63,37 @@
     script.onload = function () { if (window.ClassroomOSMandelbrot) mandelRenderer = window.ClassroomOSMandelbrot.create(); };
     document.head.appendChild(script);
   }
+  // Cathedral's window, also WebGL and also loaded on first use.
+  var glassRenderer = null, glassLoading = false, glassLoaded = false;
+  function loadGlassRenderer() {
+    if (glassLoading) return;
+    glassLoading = true;
+    var script = document.createElement('script');
+    script.src = scriptBase + 'assets/js/canvas-bg-glass.js';
+    script.onload = script.onerror = function () {
+      if (window.ClassroomOSGlass) glassRenderer = window.ClassroomOSGlass.create();
+      glassLoaded = true;
+      // A still background draws one frame, which may have been the stand-in.
+      if (currentBg === 'rosewindow' && canvas && !raf && canAnimate()) raf = requestAnimationFrame(tick);
+    };
+    document.head.appendChild(script);
+  }
+  // The Oceanic sea is a WebGL2 scene, loaded on first use; medusae() stands in without it.
+  var oceanRenderer = null, oceanState = '';
+  function loadOceanRenderer() {
+    if (oceanState) return;
+    oceanState = 'loading';
+    function ready() {
+      oceanRenderer = window.ClassroomOSOcean ? window.ClassroomOSOcean.create() : null;
+      oceanState = oceanRenderer ? 'ready' : 'failed';
+      // A still background has already drawn its one frame.
+      if (currentBg === 'abyss' && !raf && canvas && canAnimate()) { motionLast = null; raf = requestAnimationFrame(tick); }
+    }
+    var script = document.createElement('script');
+    script.src = scriptBase + 'assets/js/canvas-bg-ocean.js';
+    script.onload = script.onerror = ready;
+    document.head.appendChild(script);
+  }
   var w = 0, h = 0, t = 0;
   var currentBg = 'none';
   var blobs = null, pts = null, petals = null, bees = null, goldfishSchool = null, goldfishRipples = null, goldfishBubbles = null, koiPetals = null, mandel = null, lavaBlobs = null, lavaBubbles = null;
@@ -71,8 +102,17 @@
 
   /* Theme → the falling/crawling background it debuts with, until a
    * visitor picks their own from the settings panel (for that theme). */
-  var THEME_DEFAULT_BG = { cosmos: 'orbit', naturalist: 'herbarium', renaissance: 'drafting', 
-    day: 'daylight', night: 'starlight', vaporwave: 'harbor', emerald: 'canopy', diamond: 'prism', bark: 'study', cobblestone: 'cloister', sakura: 'petals', topaz: 'hive', goldfish: 'goldfish', mandelbrot: 'mandelbrot', lavalamp: 'lavalamp' };
+  var THEME_DEFAULT_BG = { cosmos: 'orbit', naturalist: 'herbarium', renaissance: 'drafting',
+    blueprint: 'schematic',
+    oceanic: 'abyss',
+    'oceanic-day': 'abyss',
+    cathedral: 'rosewindow',
+    'cathedral-day': 'rosewindow',
+    analog: 'meters',
+    planetarium: 'atlas',
+    autumn: 'maples',
+    snowfall: 'flurries',
+    day: 'daylight', night: 'starlight', vaporwave: 'harbor', emerald: 'canopy', diamond: 'prism', bark: 'ivy', cobblestone: 'cloister', sakura: 'petals', topaz: 'hive', goldfish: 'goldfish', mandelbrot: 'mandelbrot', lavalamp: 'lavalamp' };
 
   /* ── Storage ─────────────────────────────────────────────────── */
   function currentTheme() {
@@ -97,7 +137,8 @@
   /* Site-level "Reduce motion" toggle in the settings panel — independent
    * of (and checked in addition to) the OS prefers-reduced-motion query. */
   function reducedMotionOverride() {
-    if (document.documentElement.hasAttribute('data-classroom-presentation')) return true;
+    if (document.documentElement.hasAttribute('data-classroom-presentation') ||
+        document.documentElement.hasAttribute('data-classroom-focus')) return true;
     try {
       return localStorage.getItem('classroomos-reduced-motion') === 'on';
     } catch (e) {
@@ -246,7 +287,7 @@
     // Sample native rAF intervals before pacing. Ignore long interruptions.
     var dt = now - lastFrame;
     lastFrame = now;
-    if (dt <= 0 || dt > 150) return;
+    if (env.economy || dt <= 0 || dt > 150) return;
     if (economy) pressure = dt < 23 ? pressure + dt : 0;
     else pressure = Math.max(0, pressure + (dt > 29 ? dt : -dt));
     if (pressure >= (economy ? 6000 : 1200)) {
@@ -263,8 +304,10 @@
     var ratio = Math.max(1, Math.min(1.5, window.devicePixelRatio || 1));
     var cssW = window.innerWidth || document.documentElement.clientWidth || 960;
     var cssH = window.innerHeight || document.documentElement.clientHeight || 720;
+    // Background-only resolution cap. Keep lesson and notation canvases untouched.
+    if (cssW <= 600 || (cssW <= 1100 && navigator.maxTouchPoints > 0)) ratio = Math.min(ratio, 1);
     // Limit fill cost on high-density and projector displays.
-    if (PACED[currentBg]) {
+    if (PACED[currentBg] || env.economy) {
       ratio = Math.min(ratio, Math.sqrt((economy ? 1200000 : 3200000) / (cssW * cssH)));
     }
     w = canvas.width = Math.max(1, Math.round(cssW * ratio));
@@ -407,6 +450,7 @@
   var petalMouseBound = false;
 
   function onPetalMouseMove(e) {
+    if (!env.interactive) return;
     if (currentBg !== 'petals') return;
     var x = e.clientX, y = e.clientY;
     if (petalMouse.active) {
@@ -764,7 +808,13 @@
   function loadBeeImg() {
     if (beeImg) return;
     beeImg = new Image();
-    beeImg.onload = function () { beeImgReady = true; };
+    beeImg.onload = function () {
+      beeImgReady = true;
+      if (currentBg === 'hive' && env.motion === 'still' && !raf && canAnimate()) {
+        motionLast = physicsLast = null;
+        raf = requestAnimationFrame(tick);
+      }
+    };
     beeImg.src = BEE_SPRITE;
   }
 
@@ -842,6 +892,7 @@
   var pondMouseBound = false;
 
   function onPondMouseMove(e) {
+    if (!env.interactive) return;
     if (currentBg !== 'goldfish') return;
     var x = e.clientX, y = e.clientY;
     if (pondMouse.active) {
@@ -1570,7 +1621,7 @@
   }
 
   function drawMandelbrot(now) {
-    if (mandelRenderer && mandelRenderer.draw(ctx, w, h, now)) return;
+    if (mandelRenderer && mandelRenderer.draw(ctx, w, h, now, motionClock / 1000)) return;
     if (!mandel) makeMandelbrot();
     var cw = mandel.cw, ch = mandel.ch, octx = mandel.octx;
     var img = octx.createImageData(cw, ch);
@@ -1640,6 +1691,7 @@
 
   /* ── Lava Lamp (buoyant procedural lava physics with neon depth) ─ */
   function onLavaMouseMove(e) {
+    if (!env.interactive) return;
     if (currentBg !== 'lavalamp') return;
     var x = e.clientX, y = e.clientY;
     if (lavaMouse.active) {
@@ -2026,7 +2078,7 @@
   /* ── Animation loop ──────────────────────────────────────────── */
   // Corner studies sit over the theme's tiled material. Work in local units
   // so the artwork frames the page even on narrow portrait displays.
-  var environments = { canopy: true, prism: true, study: true, cloister: true };
+  var environments = { canopy: true, prism: true, study: true, ivy: true, cloister: true };
   function wash(x, y, radius, color) {
     var g = ctx.createRadialGradient(x, y, 0, x, y, radius);
     g.addColorStop(0, color);
@@ -2130,83 +2182,399 @@
     wash(0, 0, 20, '#ffeabb');
   }
 
-  function cloister(clock) {
-    // Recessed, pointed arch moulding with a carved quatrefoil.
-    for (var i = 0; i < 4; i++) {
-      ctx.beginPath();
-      ctx.moveTo(22 + i * 9, 390);
-      ctx.lineTo(22 + i * 9, 213);
-      ctx.quadraticCurveTo(22 + i * 9, 95 + i * 8, 205, 10 + i * 9);
-      ctx.strokeStyle = i % 2 ? '#fff9df' : '#494b47';
-      ctx.lineWidth = i % 2 ? 3 : 8;
-      ctx.stroke();
+  // Sun breaks through the canopy along the margin. No continuous animation.
+  var ivyArt;
+  function drawIvy() {
+    if (!ivyArt) {
+      ivyArt = new Image();
+      ivyArt.onload = function () {
+        if (currentBg === 'ivy' && canvas && canAnimate()) {
+          drawIvy();
+          mirror();
+        }
+      };
+      ivyArt.src = scriptBase + 'assets/images/theme-patterns/ivy.webp';
     }
+    ctx.clearRect(0, 0, w, h);
+    var scale = Math.min(1.55, w / 990, h / 680);
     ctx.save();
-    ctx.translate(59, 54);
-    ctx.strokeStyle = '#50554c';
-    for (var j = 0; j < 4; j++) {
-      ctx.beginPath();
-      ctx.arc(0, 16, 13, -0.52, Math.PI + 0.52);
-      ctx.stroke();
-      ctx.rotate(Math.PI / 2);
-    }
-    ctx.restore();
-    ctx.translate(0, 83);
-    ctx.rotate(0.91);
-    ctx.scale(0.68, 0.68);
-    frond(clock, true);
-  }
-
-  function daylight() {
-    var size = Math.min(w, h);
-    var sky = ctx.createLinearGradient(0, 0, 0, h);
-    sky.addColorStop(0, '#66b6ef');
-    sky.addColorStop(0.68, 'rgba(175,222,255,.08)');
-    sky.addColorStop(1, '#ffe1a9');
-    ctx.fillStyle = sky;
+    var sunlight = ctx.createLinearGradient(0, 0, 420 * scale, -155 * scale);
+    sunlight.addColorStop(0, 'rgba(226,188,73,.12)');
+    sunlight.addColorStop(.22, 'rgba(255,213,107,.26)');
+    sunlight.addColorStop(.33, 'rgba(25,30,12,.17)');
+    sunlight.addColorStop(.5, 'rgba(255,224,137,.14)');
+    sunlight.addColorStop(1, 'rgba(249,196,90,0)');
+    ctx.fillStyle = sunlight;
     ctx.fillRect(0, 0, w, h);
-    wash(w * 0.8, h * 0.14, size * 0.48, '#fff7bc');
-    wash(w * 0.8, h * 0.14, size * 0.115, '#fff');
-    for (var i = 0; i < 7; i++) {
-      var near = i % 2;
-      var r = size * (near ? 0.115 : 0.066);
-      var x = (i * 0.371 + t * (near ? 0.000075 : 0.00004)) % 1;
+    for (var side = 0; side < 2; side++) {
       ctx.save();
-      ctx.translate(x * (w + 8 * r) - 4 * r + view.x * (near ? 13 : 5),
-        h * (0.09 + (i * 0.233 % 0.55)) + view.y * 6);
-      ctx.scale(r, r * 0.65);
-      ctx.globalAlpha = near ? 0.88 : 0.57;
-      var cloud = ctx.createLinearGradient(0, -1.4, 0, 0.55);
-      cloud.addColorStop(0, '#fffef0');
-      cloud.addColorStop(0.65, '#ffffff');
-      cloud.addColorStop(1, 'rgba(219,237,251,0)');
-      ctx.fillStyle = cloud;
-      ctx.beginPath();
-      ctx.moveTo(-3, 0.4);
-      ctx.bezierCurveTo(-2.8, -0.14, -2, -0.5, -1.5, -0.35);
-      ctx.bezierCurveTo(-1.25, -1.8, 0.55, -1.9 + 0.45 * Math.sin(i), 0.85, -0.55);
-      ctx.bezierCurveTo(1.6, -0.92, 2.1, -0.25, 2.12, 0);
-      ctx.quadraticCurveTo(2.8, -0.05, 3, 0.5);
-      ctx.fill();
+      if (side) { ctx.translate(w, h); ctx.rotate(Math.PI); }
+      ctx.scale(scale, scale);
+      for (var i = 0; i < 24; i++) {
+        var y = (i * 157 + side * 79) % 480;
+        var x = 24 + (i * 83 % 160) * (1 - y / 550);
+        var radius = 15 + i * 13 % 47;
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(.4 + Math.sin(i) * .3);
+        ctx.scale(.65, 1);
+        var spot = ctx.createRadialGradient(0, 0, 0, 0, 0, radius);
+        spot.addColorStop(0, side ? 'rgba(4,16,6,.52)' : 'rgba(255,224,125,.23)');
+        spot.addColorStop(1, 'rgba(77,90,39,0)');
+        ctx.fillStyle = spot;
+        ctx.fillRect(-radius, -radius, radius * 2, radius * 2);
+        ctx.restore();
+      }
+      if (ivyArt.complete && ivyArt.naturalWidth) {
+        ctx.shadowColor = 'rgba(7,10,2,.85)';
+        ctx.shadowBlur = 6 * scale;
+        ctx.shadowOffsetY = (side ? -6 : 6) * scale;
+        ctx.drawImage(ivyArt, side * 600, 0, 600, 840, 0, 0, 400, 560);
+      }
       ctx.restore();
     }
+    ctx.restore();
   }
 
-  // Decorative star field. Stable coordinates prevent flicker on resize.
-  function starlight() {
-    var band = ctx.createLinearGradient(w * 0.25, h * 0.25, w * 0.75, h * 0.75);
-    band.addColorStop(0, 'rgba(66,95,199,0)');
-    band.addColorStop(0.42, 'rgba(128,118,209,.38)');
-    band.addColorStop(0.56, 'rgba(108,167,234,.23)');
-    band.addColorStop(1, 'rgba(66,95,199,0)');
-    ctx.fillStyle = band;
+  // Fixed architecture. Stretch only the straight shaft between capital and base.
+  var cloisterArt;
+  function drawCloister() {
+    if (!cloisterArt) {
+      cloisterArt = new Image();
+      cloisterArt.onload = function () {
+        if (currentBg === 'cloister' && canvas && canAnimate()) {
+          drawCloister();
+          mirror();
+        }
+      };
+      cloisterArt.src = scriptBase + 'assets/images/theme-patterns/cloister.svg';
+    }
+    ctx.clearRect(0, 0, w, h);
+    ctx.save();
+    var scale = Math.min(1.6, w / 900, h / 565);
+    var light = ctx.createLinearGradient(0, h * 0.42, w, h * 0.42 - w * 0.48);
+    light.addColorStop(0, 'rgba(43,45,36,.37)');
+    light.addColorStop(.14, 'rgba(255,224,152,.46)');
+    light.addColorStop(.18, 'rgba(255,243,203,.6)');
+    light.addColorStop(.24, 'rgba(255,234,177,.12)');
+    light.addColorStop(.27, 'rgba(255,237,190,.36)');
+    light.addColorStop(.43, 'rgba(255,227,161,0)');
+    light.addColorStop(1, 'rgba(36,40,48,.32)');
+    ctx.fillStyle = light;
     ctx.fillRect(0, 0, w, h);
+    for (var side = 0; side < 2; side++) {
+      ctx.save();
+      ctx.translate(side ? w : 0, 0);
+      ctx.scale(side ? -scale : scale, scale);
+      var height = h / scale;
+      if (cloisterArt.complete && cloisterArt.naturalWidth) {
+        ctx.globalAlpha = side ? .84 : 1;
+        ctx.drawImage(cloisterArt, 0, 0, 360, 362, 0, 0, 360, 362);
+        ctx.drawImage(cloisterArt, 0, 362, 90, 145, 0, 361.5, 90, height - 414);
+        ctx.drawImage(cloisterArt, 0, 507, 90, 53, 0, height - 53, 90, 53);
+      }
+      var damp = ctx.createRadialGradient(35, height, 0, 35, height, 270);
+      damp.addColorStop(0, 'rgba(29,36,19,.85)');
+      damp.addColorStop(.46, 'rgba(54,65,36,.39)');
+      damp.addColorStop(1, 'rgba(60,65,46,0)');
+      ctx.fillStyle = damp;
+      ctx.fillRect(0, height - 270, 310, 270);
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  // A summer afternoon above a valley. Clouds and land are ray-marched once by
+  // scripts/bake-day-sky.mjs; here they only drift. The sun sits high on the right in both.
+  var dayArt, dayFade = 0;
+  // Per cloud: atlas cell, start, height in the sky (0 zenith, 1 skyline), width, speed.
+  // Like a real cloud street they shrink, crowd together and slow toward the skyline.
+  var DAY_CLOUDS = [
+    [0, 0.05, 0.96, 0.17, 0.9], [3, 0.31, 0.94, 0.20, 1], [1, 0.60, 0.97, 0.16, 0.9], [4, 0.83, 0.95, 0.15, 1],
+    [3, 0.18, 0.78, 0.33, 1.9], [1, 0.71, 0.74, 0.36, 2], [4, 0.47, 0.80, 0.27, 1.8],
+    [2, 0.97, 0.56, 0.58, 3.6], [0, 0.40, 0.36, 0.62, 4.1]
+  ];
+  // Night is this same valley after dark: the same clouds, with the moon where the sun was.
+  function daylight(night) {
+    if (!dayArt) {
+      dayArt = new Image();
+      dayArt.decoding = 'async';
+      dayArt.fetchPriority = 'low';
+      dayArt.onload = function () {
+        if ((currentBg === 'daylight' || currentBg === 'starlight') && canvas && env.motion === 'still' && canAnimate()) {
+          drawSky();
+          mirror();
+        }
+      };
+      dayArt.src = scriptBase + 'assets/images/theme-patterns/day-sky.webp';
+    }
+    var wide = Math.max(w, 0.8 * h), skyline = h * 0.7;
+    ctx.drawImage(daySky(skyline, night), 0, 0, w, h);
+    if (night) starlight(skyline);
+
+    var ready = dayArt.complete && dayArt.naturalWidth;
+    var art = ready && night ? nightArt() : dayArt, unit = night ? nightScale : 1;
+    if (ready) {
+      dayFade = env.motion === 'still' ? 1 : Math.min(1, dayFade + 0.05);
+      ctx.globalAlpha = (night ? 0.3 : 0.8) * dayFade;
+      ctx.drawImage(art, 1024 * unit, 1456 * unit, 1024 * unit, 448 * unit, w * 0.02 - t * 0.004 % (w * 0.1), h * 0.02, wide * 0.95, h * 0.36);
+      DAY_CLOUDS.forEach(function (c, i) {
+        if (economy && (i === 2 || i === 6)) return;
+        var cw = wide * c[3], ch = cw * 448 / 1024;
+        var x = (c[1] * (w + cw) + t * c[4] * 0.016) % (w + cw) - cw;
+        // Distant clouds are seen through more air, so they fade toward the sky colour.
+        ctx.globalAlpha = dayFade * (0.6 + 0.4 * Math.min(1, c[3] * 2.4));
+        ctx.drawImage(art, c[0] % 2 * 1024 * unit, (560 + (c[0] >> 1) * 448) * unit, 1024 * unit, 448 * unit,
+          x + view.x * c[4] * 2.5, skyline * c[2] - ch * 0.92 + view.y * c[4], cw, ch);
+      });
+    }
+    ctx.globalAlpha = 1;
+
+    var landH = Math.max((w + 24) * 560 / 2048, h * 0.34), landW = landH * 2048 / 560;
+    var landY = skyline - landH * 0.2;
+    if (ready) {
+      ctx.globalAlpha = dayFade;
+      ctx.drawImage(art, 0, 0, 2048 * unit, 560 * unit, (w - landW) / 2 + view.x * 7, landY + view.y * 2, landW, landH);
+      // Shadows of the clouds cross the valley at the clouds' own pace.
+      for (var i = 0; i < 4; i++) {
+        var r = landH * (0.34 + i % 3 * 0.11);
+        var sx = (i * 0.29 * (w + 4 * r) + t * 0.05) % (w + 4 * r) - 2 * r;
+        ctx.save();
+        ctx.translate(sx + view.x * 8, landY + landH * (0.5 + i * 0.37 % 0.45));
+        ctx.scale(2, 0.24);
+        glow(0, 0, r, '18,44,66', 0.42);
+        ctx.restore();
+      }
+      ctx.globalAlpha = 1;
+    }
+    var haze = ctx.createLinearGradient(0, skyline - h * 0.1, 0, skyline + h * 0.16);
+    var mist = night ? 'rgba(112,146,208,' : 'rgba(238,243,240,';
+    haze.addColorStop(0, mist + '0)');
+    haze.addColorStop(0.4, mist + (night ? '.2)' : '.42)'));
+    haze.addColorStop(1, mist + '0)');
+    ctx.fillStyle = haze;
+    ctx.fillRect(0, skyline - h * 0.1, w, h * 0.26);
+    if (night && ready) villages((w - landW) / 2 + view.x * 7, landY + view.y * 2, landW / 2048);
+    dayVeil(skyline, night);
+  }
+
+  // Day for night: drain the colour, then tint. Moonlit clouds stay silver, the land goes deep blue.
+  var nightAtlas, nightScale = 1;
+  function nightArt() {
+    if (nightAtlas) return nightAtlas;
+    nightScale = Math.max(w, h) > 1100 ? 1 : 0.5;
+    nightAtlas = document.createElement('canvas');
+    var W = nightAtlas.width = 2048 * nightScale, H = nightAtlas.height = 1904 * nightScale;
+    var c = nightAtlas.getContext('2d'), land = 560 * nightScale;
+    c.drawImage(dayArt, 0, 0, W, H);
+    c.globalCompositeOperation = 'saturation';
+    c.globalAlpha = 0.75;
+    c.fillStyle = '#808080';
+    c.fillRect(0, 0, W, H);
+    c.globalAlpha = 1;
+    c.globalCompositeOperation = 'multiply';
+    // Moonlight is one hard source, so shade runs deeper: multiply the picture by itself, clouds most.
+    c.drawImage(dayArt, 0, 0, W, H);
+    for (var pass = 0; pass < 3; pass++) c.drawImage(dayArt, 0, 560, 2048, 1344, 0, land, W, H - land);
+    var ground = c.createLinearGradient(0, 0, 0, land);
+    ground.addColorStop(0.1, '#3c5690');
+    ground.addColorStop(0.45, '#4a6aa8');
+    ground.addColorStop(1, '#4f74ae');
+    c.fillStyle = ground;
+    c.fillRect(0, 0, W, land);
+    c.fillStyle = '#8ea4da';
+    c.fillRect(0, land, W, H - land);
+    // Blends paint the clear areas too; cut the pictures back out.
+    c.globalCompositeOperation = 'destination-in';
+    c.drawImage(dayArt, 0, 0, W, H);
+    return nightAtlas;
+  }
+
+  // Lit windows in the open fields: x, y, lights. Places are in the valley picture's own pixels.
+  var VILLAGES = [[250, 330, 9], [610, 372, 11], [1180, 300, 8], [1500, 262, 7], [1790, 355, 12], [1960, 415, 8], [90, 372, 7], [420, 245, 5], [1640, 225, 5], [860, 232, 5]];
+  function villages(x0, y0, s) {
+    VILLAGES.forEach(function (v, i) {
+      var near = v[1] / 400, x = x0 + v[0] * s, y = y0 + v[1] * s;
+      if (x < -80 || x > w + 80) return;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(1, 0.4);
+      glow(0, 0, 80 * s * near, '255,178,92', 0.34);
+      ctx.restore();
+      var size = Math.max(0.7, 1.9 * s * near);
+      for (var k = 0; k < v[2]; k++) {
+        var a = (k * 0.618 + i * 0.37) % 1 - 0.5, b = (k * 0.414 + i * 0.71) % 1 - 0.5;
+        ctx.globalAlpha = 0.72 + 0.22 * Math.sin(t * 0.02 + k * 5 + i * 11);
+        ctx.fillStyle = k % 4 ? '#ffd08a' : '#fff0cf';
+        ctx.fillRect(x + a * 92 * s * near, y + b * 22 * s * near, size, size);
+      }
+    });
+    ctx.globalAlpha = 1;
+  }
+
+  // The sky and sun hold still, so paint them once per window size. It is all soft gradient,
+  // so half resolution looks the same.
+  var daySkyArt, daySkyKey = '';
+  function daySky(skyline, night) {
+    var key = [w, h, !!night].join();
+    if (daySkyKey === key) return daySkyArt;
+    daySkyKey = key;
+    daySkyArt = daySkyArt || document.createElement('canvas');
+    daySkyArt.width = Math.ceil(w / 2);
+    daySkyArt.height = Math.ceil(h / 2);
+    var page = ctx;
+    ctx = daySkyArt.getContext('2d');
+    ctx.scale(0.5, 0.5);
+    // Short wavelengths scatter most overhead; the long path at the horizon washes out to white.
+    var sky = ctx.createLinearGradient(0, 0, 0, skyline);
+    (night ? ['#060b1f', '#0f1c44', '#22396f', '#4a6299'] : ['#2f83d6', '#6fb1ea', '#b4d8f4', '#e6eff0']).forEach(function (color, i) {
+      sky.addColorStop([0, 0.4, 0.78, 1][i], color);
+    });
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, w, h);
+    var sunX = w * 0.93, sunY = h * 0.13, size = Math.min(w, h);
+    if (night) {
+      moon(sunX, sunY, size);
+      ctx = page;
+      return daySkyArt;
+    }
+    glow(sunX, sunY, size * 0.95, '255,246,218', 0.62);
+    glow(sunX, sunY, size * 0.34, '255,251,232', 0.85);
+    glow(sunX, sunY, size * 0.09, '255,255,255', 1);
+    ctx.fillStyle = '#fff';
+    ctx.beginPath();
+    ctx.arc(sunX, sunY, size * 0.024, 0, 2 * Math.PI);
+    ctx.fill();
+    ctx = page;
+    return daySkyArt;
+  }
+
+  // Bright air behind the reading column. Page text sits straight on this canvas, so keep the
+  // column light enough for muted text and links: thin over the sky, dense over the dark woods.
+  var dayVeilArt, dayMargin = null, dayMarginAim = 0, dayMeasured = -Infinity, dayVeilKey = '';
+  function measureMargin() {
+    if (!document.querySelectorAll) return Math.max(0, w / 2 - 590);
+    var left = Math.max(0, w / 2 - 590);
+    document.querySelectorAll('main :is(h1, h2, h3, p, a), .site-footer :is(p, a)').forEach(function (node, i) {
+      if (i > 160) return;
+      var box = node.getBoundingClientRect();
+      if (box.width > 0 && box.left >= 0 && box.left < left) left = box.left;
+    });
+    return left;
+  }
+
+  function dayVeil(skyline, night) {
+    if (t - dayMeasured > 240 || t < dayMeasured) {
+      dayMeasured = t;
+      dayMarginAim = measureMargin();
+      if (dayMargin === null) dayMargin = dayMarginAim;
+    }
+    dayMargin += (dayMarginAim - dayMargin) * 0.12;
+    if (Math.abs(dayMarginAim - dayMargin) < 1) dayMargin = dayMarginAim;
+    // A small alpha map, scaled up. Rebuilt only when the column or window changes.
+    var cols = 160, rows = 48, key = [w, h, Math.round(dayMargin), !!night].join();
+    if (key !== dayVeilKey) {
+      dayVeilKey = key;
+      dayVeilArt = dayVeilArt || document.createElement('canvas');
+      dayVeilArt.width = cols;
+      dayVeilArt.height = rows;
+      var map = dayVeilArt.getContext('2d'), image = map.createImageData(cols, rows);
+      for (var y = 0; y < rows; y++) {
+        var land = Math.max(0, Math.min(1, ((y + 0.5) / rows * h - skyline + h * 0.08) / (h * 0.12)));
+        for (var x = 0; x < cols; x++) {
+          var inset = Math.min(x + 0.5, cols - x - 0.5) / cols * w;
+          var u = dayMargin < 24 ? 1 : Math.max(0, Math.min(1, inset / dayMargin * 1.55 - 0.55));
+          var k = (y * cols + x) * 4;
+          image.data[k] = night ? 17 : 241; image.data[k + 1] = night ? 26 : 247; image.data[k + 2] = night ? 43 : 252;
+          image.data[k + 3] = 255 * (0.1 + 0.9 * u * u * (3 - 2 * u)) * (night ? 0.78 : 0.87 + 0.09 * land);
+        }
+      }
+      map.putImageData(image, 0, 0);
+    }
+    ctx.drawImage(dayVeilArt, 0, 0, w, h);
+  }
+
+  // Like wash(), but fades to the same hue. 'transparent' is black, which dirties a bright sky.
+  function glow(x, y, radius, rgb, alpha) {
+    var g = ctx.createRadialGradient(x, y, 0, x, y, radius);
+    for (var i = 0; i <= 6; i++) g.addColorStop(i / 6, 'rgba(' + rgb + ',' + alpha * Math.pow(1 - i / 6, 2.2) + ')');
+    ctx.fillStyle = g;
+    ctx.fillRect(x - radius, y - radius, 2 * radius, 2 * radius);
+  }
+
+  // A full moon hangs where the sun was, with the dark lava plains we can see from Earth.
+  function moon(x, y, size) {
+    var r = size * 0.043;
+    glow(x, y, size * 0.95, '132,168,240', 0.34);
+    glow(x, y, size * 0.3, '186,210,255', 0.5);
+    glow(x, y, size * 0.1, '232,240,255', 0.75);
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, 2 * Math.PI);
+    ctx.fillStyle = '#f4f2e6';
+    ctx.fill();
+    ctx.clip();
+    ctx.globalAlpha = 0.5;
+    // Imbrium, Serenitatis, Tranquillitatis, Procellarum, Humorum and Nubium, Fecunditatis, Crisium.
+    [[-0.3, -0.42, 0.34, 0.28], [0.2, -0.36, 0.22, 0.2], [0.38, -0.06, 0.27, 0.22], [-0.6, -0.02, 0.26, 0.46], [-0.28, 0.36, 0.34, 0.18], [0.6, 0.16, 0.17, 0.22], [0.7, -0.3, 0.12, 0.15]].forEach(function (m) {
+      for (var ring = 0; ring < 4; ring++) {
+        ctx.globalAlpha = 0.16;
+        ctx.fillStyle = '#5c6884';
+        ctx.beginPath();
+        ctx.ellipse(x + m[0] * r, y + m[1] * r, m[2] * r * (1.15 - ring * 0.13), m[3] * r * (1.15 - ring * 0.13), m[0], 0, 2 * Math.PI);
+        ctx.fill();
+      }
+    });
+    ctx.globalAlpha = 1;
+    glow(x - 0.1 * r, y + 0.68 * r, r * 0.22, '255,255,250', 0.9);
+    ctx.restore();
+  }
+
+  // Stars, thinned near the skyline and washed out around the moon. Stable coordinates prevent flicker on resize.
+  // A soft band leaning over the valley, away from the moon.
+  function milkyWay(skyline) {
+    ctx.save();
+    ctx.translate(w * 0.3, skyline * 0.4);
+    ctx.rotate(-0.95);
+    // Overlapping clouds of unresolved stars, thicker toward the core, so it never reads as a beam.
+    var arm = Math.max(w, h) * 0.5;
+    for (var c = 0; c < 16; c++) {
+      var along = ((c * 0.618034) % 1 - 0.5) * 2, core = 1 - along * along;
+      glow(along * arm, Math.sin(c * 2.4) * arm * 0.07, arm * (0.12 + 0.12 * core), c % 3 ? '128,146,214' : '206,186,214', 0.05 + 0.07 * core);
+    }
+    ctx.fillStyle = '#d8e2ff';
+    for (var dust = 1; dust < (economy ? 120 : 300); dust++) {
+      var off = (dust * 0.754877666 % 1) - 0.5;
+      ctx.globalAlpha = 0.16 + 0.3 * (dust * 0.317 % 1);
+      ctx.fillRect(((dust * 0.569840291 % 1) - 0.5) * 2 * arm, off * Math.abs(off) * arm * 0.9, 1, 1);
+    }
+    ctx.restore();
+  }
+
+  // With a skyline: Night's sky above the valley, stars thinning near the moon and the horizon haze.
+  // Without one: Cosmos's open space, edge to edge.
+  function starlight(skyline) {
+    if (skyline) milkyWay(skyline);
+    ctx.save();
+    if (!skyline) {
+      var band = ctx.createLinearGradient(w * 0.25, h * 0.25, w * 0.75, h * 0.75);
+      band.addColorStop(0, 'rgba(66,95,199,0)');
+      band.addColorStop(0.42, 'rgba(128,118,209,.38)');
+      band.addColorStop(0.56, 'rgba(108,167,234,.23)');
+      band.addColorStop(1, 'rgba(66,95,199,0)');
+      ctx.fillStyle = band;
+      ctx.fillRect(0, 0, w, h);
+    }
     var count = Math.min(economy ? 130 : 320, 90 + w * h / 8000);
     for (var i = 1; i <= count; i++) {
       var bright = i % 13 === 0;
       var x = (i * 0.754877666 % 1) * w + view.x * (bright ? 6 : 2);
-      var y = (i * 0.569840291 % 1) * h + view.y * 3;
+      var y = (i * 0.569840291 % 1) * (skyline || h) + view.y * 3;
       ctx.globalAlpha = 0.74 + 0.24 * Math.sin(i * 23 + t * (0.008 + i % 7 * 0.002));
+      if (skyline) {
+        var moonlit = Math.hypot(x - w * 0.93, y - h * 0.13) / (Math.min(w, h) * 0.4);
+        ctx.globalAlpha *= Math.min(1, moonlit * moonlit) * Math.max(0, Math.min(1, (skyline - y) / (skyline * 0.3) + 0.15));
+      }
       ctx.fillStyle = i % 5 ? '#deefff' : '#ffe1b8';
       ctx.beginPath();
       ctx.arc(x, y, bright ? 1.8 : 0.55 + (i % 6) * 0.13, 0, 2 * Math.PI);
@@ -2225,6 +2593,7 @@
       facet(0, -1, 100, 0, 0, 1, tail);
       wash(0, 0, 6, '#fff');
     }
+    ctx.restore();
   }
 
   function springHills() {
@@ -2286,8 +2655,7 @@
   function drawSky() {
     ctx.clearRect(0, 0, w, h);
     ctx.save();
-    if (currentBg === 'daylight') daylight();
-    else starlight();
+    daylight(currentBg === 'starlight');
     ctx.restore();
   }
 
@@ -2315,7 +2683,6 @@
         frond(clock + corner, false);
       } else if (wood) compass(clock);
       else if (currentBg === 'prism') crystals(clock + corner);
-      else cloister(clock + corner);
       ctx.restore();
     }
     if (leaf || wood) {
@@ -2333,100 +2700,480 @@
 
   // Draw the far side of the rings and the moon before the planet so
   // their near-side passes can cross the illuminated limb.
-  function orbitalStudy() {
-    ctx.save();
-    starlight();
-    ctx.restore();
-    var r = Math.min(w * 0.18, h * 0.16);
-    ctx.translate(w - r * 1.38 + view.x * 6, h * 0.25 + view.y * 4);
-    ctx.rotate(-0.34);
-    ctx.scale(r, r);
-    wash(0, 0, 2.25, '#6762eb');
-    var phase = t * 0.0016;
-    function moon() {
-      var x = 2.38 * Math.cos(phase), y = 0.65 * Math.sin(phase);
-      var light = ctx.createRadialGradient(x - 0.045, y - 0.04, 0, x, y, 0.115);
-      light.addColorStop(0, '#fff9de');
-      light.addColorStop(1, '#565587');
-      ctx.fillStyle = light;
-      ctx.beginPath();
-      ctx.arc(x, y, 0.115, 0, 2 * Math.PI);
-      ctx.fill();
+  // Artwork credits and projection details in assets/textures/solar-system/README.md.
+  var orbitImages = {};
+  function orbitImage(file) {
+    if (!orbitImages[file]) {
+      var image = orbitImages[file] = new Image();
+      image.onload = function () {
+        if (currentBg === 'orbit' && canvas && env.motion === 'still' && env.intensity && canAnimate()) {
+          drawStudy();
+          mirror();
+        }
+      };
+      image.src = scriptBase + 'assets/textures/solar-system/' + file + '.webp';
     }
-    function rings(start) {
-      for (var i = 0; i < 16; i++) {
-        if (i === 10 || i === 11) continue;
-        var radius = 1.2 + i * 0.06;
-        ctx.beginPath();
-        ctx.ellipse(0, 0, radius, radius * 0.24, 0, start, start + Math.PI);
-        ctx.strokeStyle = i % 3 ? '#ffdb9b' : '#dbc7f6';
-        ctx.lineWidth = i % 3 ? 0.041 : 0.018;
-        ctx.stroke();
+    var loaded = orbitImages[file];
+    return loaded.complete && loaded.naturalWidth ? loaded : null;
+  }
+
+  // Local east-left projections from lessons/constellations.js. Positions on the
+  // canvas are composed independently, not a sky chart for a particular date.
+  var orbitFigures = [
+    // Orion, Big Dipper, Cassiopeia. Each point stores x, y and visual magnitude.
+    [[[-5, -8,.42],[2.5,-7,1.64],[-1.4,1,1.74],[0,.5,1.69],[1,-.4,2.23],[-3,9,2.06],[5,7,.13]], [[0,2,3,4,1],[2,5,6,4]]],
+    [[[11,-6,1.79],[11,0,2.37],[4,2,2.44],[1,-2,3.31],[-4,-1,1.77],[-8,0,2.23],[-12,6,1.86]], [[0,1,2,3,0],[3,4,5,6]]],
+    [[[7,1,2.28],[3,3.5,2.24],[1,-.7,2.15],[-2.6,-.2,2.68],[-6,-3.7,3.35]], [[0,1,2,3,4]]]
+  ];
+  function orbitFigure(index, x, y, scale) {
+    var points = orbitFigures[index][0];
+    ctx.save();
+    ctx.translate(x + view.x * 3, y + view.y * 3);
+    ctx.strokeStyle = 'rgba(162,206,255,.42)';
+    ctx.lineWidth = .85;
+    ctx.beginPath();
+    orbitFigures[index][1].forEach(function (path) {
+      path.forEach(function (id, i) {
+        var p = points[id];
+        if (i) ctx.lineTo(p[0]*scale, p[1]*scale);
+        else ctx.moveTo(p[0]*scale, p[1]*scale);
+      });
+    });
+    ctx.stroke();
+    points.forEach(function (p, i) {
+      var px = p[0]*scale, py = p[1]*scale, r = 2.6 - p[2]*.36;
+      var warm = i === 0 && index !== 2;
+      ctx.globalAlpha = .58 + .15*Math.sin(t*.014 + i*7 + index);
+      wash(px, py, r*5, warm ? '#ff9454' : '#7bbaff');
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = warm ? '#ffdcaa' : '#f5fbff';
+      ctx.beginPath();
+      ctx.arc(px, py, r, 0, Math.PI*2);
+      ctx.fill();
+    });
+    ctx.restore();
+  }
+
+  function orbitGalaxies() {
+    var galaxy = orbitImage('orbit-andromeda');
+    var field = !economy && orbitImage('orbit-deep-field');
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+    if (field) {
+      var span = Math.min(w*.78,h*.86);
+      ctx.globalAlpha = .37;
+      ctx.drawImage(field,w*.73-span/2,h*.73-span/2,span,span);
+    }
+    if (galaxy) {
+      var width = Math.min(w*.39,h*.5);
+      ctx.globalAlpha = .72;
+      ctx.translate(w*.39+view.x,h*.16+view.y);
+      ctx.rotate(-.34);
+      ctx.drawImage(galaxy,-width/2,-width*.25,width,width*galaxy.naturalHeight/galaxy.naturalWidth);
+    }
+    ctx.restore();
+  }
+
+  // Compressed circular orbits. One axis follows the same light as the globe.
+  // Intersect the moon's shadow ray with the visible hemisphere in planet radii.
+  function orbitSatellites(world,seconds,radius,front) {
+    if (world==='mars') return;
+    var count = world==='jupiter' ? 2 : 1;
+    var sx=-.81, sy=-.39, sz=Math.sqrt(1-sx*sx-sy*sy);
+    var bx=.565, by=-.35, bz=-(sx*bx+sy*by)/sz;
+    var norm=Math.hypot(bx,by,bz);
+    var alignment={earth:51,jupiter:91,saturn:9}[world];
+    for (var i=0;i<count;i++) {
+      var phase=(seconds-alignment)*Math.PI*2/(i ? 31 : 24)+i*2;
+      var distance=world==='saturn' ? 2.56 : i ? 2.15 : 1.72;
+      var a=distance*Math.cos(phase), b=distance*Math.sin(phase);
+      var x=a*sx+b*bx/norm, y=a*sy+b*by/norm, z=a*sz+b*bz/norm;
+      if ((z>=0)!==front) continue;
+      var size=world==='earth' ? .19 : i ? .067 : .103;
+      var moon=world==='earth' && orbitImage('orbit-moon');
+      if (world==='earth' && !moon) continue;
+      ctx.save();
+      ctx.scale(radius,radius);
+      if (front && a>0 && Math.abs(b)<1) {
+        var depth=a-Math.sqrt(1-b*b);
+        if (z-depth*sz>0) {
+          ctx.save();
+          ctx.beginPath(); ctx.arc(0,0,1,0,Math.PI*2); ctx.clip();
+          ctx.translate(x-depth*sx,y-depth*sy);
+          ctx.rotate(.45);
+          ctx.scale(1.3,1);
+          var shadow=ctx.createRadialGradient(0,0,0,0,0,size*1.45);
+          shadow.addColorStop(0,'rgba(0,2,15,.94)');
+          shadow.addColorStop(.48,'rgba(0,2,15,.78)');
+          shadow.addColorStop(1,'rgba(0,2,15,0)');
+          ctx.fillStyle=shadow; ctx.fillRect(-2,-2,4,4);
+          ctx.restore();
+        }
+      }
+      ctx.translate(x,y);
+      if (moon) ctx.drawImage(moon,-size,-size,size*2,size*2);
+      else {
+        var surface=ctx.createRadialGradient(-size*.57,-size*.38,0,0,0,size);
+        surface.addColorStop(0,i ? '#fff7de' : '#ffdf99');
+        surface.addColorStop(.55,i ? '#aaa29a' : '#b07946');
+        surface.addColorStop(1,'#141324');
+        ctx.fillStyle=surface;
+        ctx.beginPath(); ctx.arc(0,0,size,0,Math.PI*2); ctx.fill();
+      }
+      if (a<0 && Math.abs(b)<1) {
+        ctx.globalAlpha*=Math.min(1,(1-Math.abs(b))*5)*.93;
+        ctx.fillStyle='#080b18';
+        ctx.beginPath(); ctx.arc(0,0,size,0,Math.PI*2); ctx.fill();
+      }
+      ctx.restore();
+    }
+  }
+
+  function orbitFlyby(seconds) {
+    var elapsed = (seconds + 23) % 70;
+    var probe = elapsed < 35;
+    var u = (elapsed % 35) / (probe ? 19 : 9);
+    if (u >= 1 || env.motion === 'still') return;
+    ctx.save();
+    if (probe) {
+      var body = orbitImage('orbit-voyager');
+      var size = Math.min(w,h)*(.22+.15*Math.sin(Math.PI*u));
+      if (body) {
+        ctx.translate((w+size)*u-size/2,h*(.76-.32*u));
+        ctx.rotate(-.23+.38*u);
+        ctx.drawImage(body,-size*.43,-size*.41,size,size*596/720);
+      }
+    } else {
+      ctx.translate(w*(1.08-1.35*u), h*(.06+.4*u));
+      ctx.rotate(Math.atan2(-.4*h,1.35*w));
+      var length = Math.min(220,w*.27);
+      for (var i=0; i<2; i++) {
+        var tail = ctx.createLinearGradient(0,0,length,0);
+        tail.addColorStop(0, i ? '#fce6ba' : '#a1dfff');
+        tail.addColorStop(.28, i ? 'rgba(255,213,159,.14)' : 'rgba(107,198,255,.38)');
+        tail.addColorStop(1,'transparent');
+        facet(0,0,length,-5,length,i ? 26 : 5,tail);
+        ctx.rotate(.06);
+      }
+      wash(0,0,14,'#9cdeff');
+      wash(0,0,5,'#fff');
+    }
+    ctx.restore();
+  }
+
+  // Cache the inverse projection. Only longitude changes as a world turns.
+  // The terminator, atmosphere and ring shadow stay fixed relative to the sun.
+  var orbitGlobes = {};
+  function makeOrbitGlobe(world, map, clouds) {
+    var sheet = document.createElement('canvas');
+    sheet.width = 1024;
+    sheet.height = 512;
+    var g = sheet.getContext('2d');
+    g.drawImage(map,0,0,1024,512);
+    var source = g.getImageData(0,0,1024,512).data;
+    if (clouds) {
+      g.drawImage(clouds,0,0,1024,512);
+      var cloud = g.getImageData(0,0,1024,512).data;
+      for (var k=0; k<source.length; k+=4) {
+        var opacity = cloud[k]/255;
+        for (var channel=0; channel<3; channel++) source[k+channel] += (255-source[k+channel])*opacity;
       }
     }
-    rings(Math.PI);
-    if (Math.sin(phase) < 0) moon();
+    var size = 320, sat = world === 'saturn';
+    sheet.width = sheet.height = size;
+    var frame = g.createImageData(size,size), pixels = frame.data;
+    var offset = new Uint32Array(size*size), light = new Float32Array(size*size);
+    var haze = new Uint8ClampedArray(pixels.length);
+    var tilt = sat ? .32 : .12, sin = Math.sin(tilt), cos = Math.cos(tilt);
+    var tint = {earth:[65,168,255], mars:[215,89,39], jupiter:[130,99,76], saturn:[154,131,89]}[world];
+    for (var j=0; j<size; j++) for (var i=0; i<size; i++) {
+      var x=(i+.5)*2/size-1, y=(j+.5)*2/size-1, z2=1-x*x-y*y;
+      if (z2<=0) continue;
+      var z=Math.sqrt(z2), lat=y*cos-z*sin, n=j*size+i;
+      var u=.5+Math.atan2(x,y*sin+z*cos)/(2*Math.PI);
+      var v=.5+Math.asin(lat)/Math.PI;
+      offset[n]=Math.floor(v*512)*1024+Math.floor(u*1024);
+      var dot=-.81*x-.39*y+.438*z;
+      light[n]=.065+1.21*Math.sqrt(Math.max(0,dot));
+      if (sat && lat>0) {
+        var d=lat/(.438*sin+.39*cos), hit=Math.hypot(x-.81*d,(y-.39*d)/sin);
+        if (hit>1.171 && hit<2.331 && Math.abs(hit-1.95)>.038) light[n]*=.49;
+      }
+      var scatter=Math.pow(1-z,3)*Math.sqrt(Math.max(0,dot+.09));
+      for (var c=0;c<3;c++) haze[4*n+c]=[3,5,13][c]+scatter*tint[c];
+      pixels[4*n+3]=Math.min(255,z2*size*64);
+    }
+    var last=-1;
+    return function (seconds) {
+      var speed={earth:5,mars:4.8,jupiter:12,saturn:11}[world];
+      var longitude=Math.floor(seconds*15)*speed/15;
+      var shift=Math.floor(longitude), fraction=longitude-shift;
+      if (longitude!==last) {
+        last=longitude;
+        for (var a=0; a<offset.length; a++) {
+          if (!light[a]) continue;
+          var p=a*4, b=4*((offset[a]&~1023) | ((offset[a]-shift)&1023));
+          var left=(b&4095)===0 ? b+4092 : b-4;
+          for (var ch=0;ch<3;ch++) {
+            var value=source[b+ch]+fraction*(source[left+ch]-source[b+ch]);
+            pixels[p+ch]=value*light[a]+haze[p+ch];
+          }
+        }
+        g.putImageData(frame,0,0);
+      }
+      return sheet;
+    };
+  }
+
+  function turningWorld(world,seconds) {
+    if (economy || env.motion==='still' || (window.location && window.location.protocol==='file:')) return null;
+    if (!orbitGlobes[world]) {
+      var surface=orbitImage(world==='earth' ? 'earth-day-1k' : world+'-1k');
+      var clouds=world==='earth' && orbitImage('earth-clouds-1k');
+      if (!surface || (world==='earth' && !clouds) || (world==='saturn' && !orbitImage('orbit-rings'))) return null;
+      orbitGlobes[world]=makeOrbitGlobe(world,surface,clouds);
+    }
+    return orbitGlobes[world](seconds);
+  }
+
+  function orbitRocks(seconds) {
+    var phase=(seconds+51)%70;
+    if (phase>13 || env.motion==='still' || economy) return;
+    // Irregular rotating latitude rings, shaded per triangle in camera space.
+    for (var rock=0;rock<3;rock++) {
+      var u=(phase-rock*1.3)/(8+rock);
+      if (u<0 || u>1) continue;
+      var radius=Math.min(w,h)*[.041,.015,.009][rock];
+      ctx.save();
+      ctx.translate((w+radius*4)*u-radius*2,h*(.68-.31*u+.055*rock));
+      ctx.rotate(-.46);
+      ctx.scale(radius*1.24,radius*.87);
+      var prev=[], faces=[];
+      var rows=rock ? 9 : 16, cols=rock ? 15 : 27;
+      for (var row=0;row<=rows;row++) {
+        var ring=[], lat=Math.PI*(row/rows-.5);
+        for (var col=0;col<cols;col++) {
+          var az=col*Math.PI*2/cols, angle=az+seconds*(.53+rock*.22);
+          var rough=Math.sin((row*47+col*23+rock)*12.9898)*43758.545;
+          var r=1+(.11*Math.sin(3*az+lat*4)+.06*Math.cos(5*az-lat)+.095*(rough-Math.floor(rough)-.5))*Math.cos(lat);
+          ring.push([r*Math.cos(lat)*Math.sin(angle),r*Math.sin(lat),r*Math.cos(lat)*Math.cos(angle)]);
+        }
+        if (row) for (var i=0;i<cols;i++) {
+          var next=(i+1)%cols;
+          faces.push([prev[i],prev[next],ring[i]],[ring[i],prev[next],ring[next]]);
+        }
+        prev=ring;
+      }
+      faces.forEach(function (face) {
+        var a=face[0], b=face[1], c=face[2];
+        var x=b[0]-a[0], y=b[1]-a[1], z=b[2]-a[2];
+        var dx=c[0]-a[0], dy=c[1]-a[1], dz=c[2]-a[2];
+        var nx=y*dz-z*dy, ny=z*dx-x*dz, nz=x*dy-y*dx;
+        if (nz<=0) return;
+        var l=16+157*Math.max(0,(-.54*nx-.74*ny+.4*nz)/Math.hypot(nx,ny,nz));
+        ctx.fillStyle=ctx.strokeStyle='rgb('+Math.round(l*1.08)+','+Math.round(l)+','+Math.round(l*.88+6)+')';
+        ctx.lineWidth=.65/radius;
+        ctx.beginPath();
+        ctx.moveTo(a[0],a[1]); ctx.lineTo(b[0],b[1]); ctx.lineTo(c[0],c[1]);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+      });
+      ctx.restore();
+    }
+  }
+
+  function orbitalStudy() {
+    var seconds = t / 60;
+    var sky = orbitImage('milky-way-1k');
     ctx.save();
-    ctx.beginPath();
-    ctx.arc(0, 0, 1, 0, 2 * Math.PI);
-    ctx.clip();
-    var globe = ctx.createRadialGradient(-0.48, -0.55, 0.08, 0, 0, 1);
-    globe.addColorStop(0, '#fff4ce');
-    globe.addColorStop(0.54, '#de9273');
-    globe.addColorStop(0.95, '#342b66');
-    globe.addColorStop(1, '#9eeaff');
-    ctx.fillStyle = globe;
-    ctx.fillRect(-1, -1, 2, 2);
-    for (var j = -8; j <= 8; j++) {
-      ctx.beginPath();
-      ctx.moveTo(-1, j / 9);
-      ctx.quadraticCurveTo(0, j / 9 + 0.24, 1, j / 9);
-      ctx.strokeStyle = j % 2 ? 'rgba(255,240,202,.3)' : 'rgba(81,45,96,.22)';
-      ctx.lineWidth = 0.035 + 0.025 * Math.cos(j * 4);
-      ctx.stroke();
+    if (sky) {
+      var width = Math.max(w,2*h);
+      ctx.globalAlpha = .57;
+      ctx.drawImage(sky,(w-width)/2,(h-width/2)/2,width,width/2);
+    }
+    orbitGalaxies();
+    var dust = orbitImage('orbit-orion');
+    if (dust) {
+      var span = Math.min(w*.94,h*1.18);
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen';
+      ctx.globalAlpha = .46;
+      ctx.translate(w*.24+view.x*5,h*.51+view.y*4);
+      ctx.rotate(-.48);
+      ctx.drawImage(dust,-span/2,-span*.37,span,span*.74);
+      ctx.restore();
+    }
+    ctx.globalAlpha = 1;
+    starlight();
+    ctx.restore();
+    var unit = Math.min(w/120,h/82);
+    orbitFigure(0,.105*w,.31*h,unit);
+    orbitFigure(1,.22*w,.81*h,unit*1.16);
+    orbitFigure(2,.87*w,.78*h,unit);
+    var worlds = ['saturn','earth','jupiter','mars'];
+    var slot = Math.floor(seconds/40), progress = seconds%40;
+    // Release the previous globe's pixel buffers after each transition.
+    if (progress < 34 && Object.keys(orbitGlobes).length > 1) {
+      Object.keys(orbitGlobes).forEach(function (key) {
+        if (key !== worlds[slot%worlds.length]) delete orbitGlobes[key];
+      });
+    }
+    var r = Math.min(w*.105,h*.147);
+    for (var i=0; i<2; i++) {
+      if (i && progress < 34) break;
+      var world = worlds[(slot+i)%worlds.length];
+      var rotating = turningWorld(world,seconds);
+      var globe = rotating || orbitImage('orbit-'+world);
+      if (!globe) continue;
+      var fade = Math.max(0,(progress-35)/5);
+      ctx.save();
+      ctx.globalAlpha = i ? fade : 1-fade;
+      ctx.translate(Math.min(w*.79,w-r*2.4-8)+view.x*6, h*.265+view.y*5+Math.sin(seconds*.08)*h*.012);
+      ctx.rotate(world === 'saturn' ? -.31 : -.18);
+      var radius = world === 'mars' ? r*.73 : r;
+      var half = rotating ? radius : radius*globe.naturalWidth/globe.naturalHeight;
+      orbitSatellites(world,seconds,radius,false);
+      var halo = ctx.createRadialGradient(-radius*.09,-radius*.06,radius*.78,0,0,radius*1.2);
+      halo.addColorStop(0,world==='earth' ? '#67caff' : world==='mars' ? '#e37848' : '#f7cf95');
+      halo.addColorStop(.62,'rgba(95,151,221,.08)');
+      halo.addColorStop(1,'transparent');
+      ctx.fillStyle=halo;
+      ctx.fillRect(-radius*1.2,-radius*1.2,radius*2.4,radius*2.4);
+      ctx.drawImage(globe,-half,-radius,half*2,radius*2);
+      if (rotating && world==='saturn') {
+        ctx.drawImage(orbitImages['orbit-rings'],-radius*2.4,-radius,radius*4.8,radius*2);
+      }
+      orbitSatellites(world,seconds,radius,true);
+      ctx.restore();
+    }
+    orbitFlyby(seconds);
+    orbitRocks(seconds);
+  }
+
+  // Detailed fern plates are built offline by scripts/build-naturalist.mjs.
+  var herbariumArt = [];
+  function fernPlate(index) {
+    if (!herbariumArt[index]) {
+      var plate=herbariumArt[index]=new Image();
+      plate.onload=function () {
+        if (currentBg==='herbarium' && canvas && canAnimate() && env.motion==='still') {
+          drawStudy();
+          mirror();
+        }
+      };
+      var name=typeof index==='number' ? 'fern-'+index : index;
+      plate.src=scriptBase+'assets/images/theme-patterns/naturalist-'+name+'.webp';
+    }
+    return herbariumArt[index];
+  }
+
+  function herbariumLight(clock) {
+    var shade=fernPlate('canopy');
+    if (!shade.complete || !shade.naturalWidth) return;
+    var width=Math.min(w*.75,h*1.14);
+    ctx.save();
+    ctx.globalAlpha=.44;
+    ctx.drawImage(shade,-width*.09,-width*.07+Math.cos(clock*.31)*width*.016,width,width*.715);
+    ctx.translate(w,h);
+    ctx.rotate(Math.PI);
+    ctx.globalAlpha=.32;
+    ctx.drawImage(shade,-width*.12,-width*.08+Math.sin(clock*.27)*width*.018,width,width*.715);
+    ctx.restore();
+  }
+
+  // Botanical ink study of a nodding grass panicle.
+  function herbariumGrass() {
+    var size=Math.min(w*.37,h*.49);
+    ctx.save();
+    ctx.translate(-size*.06,size*.025);
+    ctx.scale(size/300,size/300);
+    ctx.rotate(.21);
+    ctx.strokeStyle='#615631';
+    ctx.globalAlpha=.64;
+    ctx.lineWidth=1.35;
+    ctx.beginPath(); ctx.moveTo(0,0); ctx.quadraticCurveTo(170,-14,287,35); ctx.stroke();
+    for (var j=0;j<13;j++) {
+      var u=.19+.059*j;
+      ctx.save();
+      ctx.translate(340*u-53*u*u,63*u*u-28*u);
+      ctx.rotate(.33*u+(j%2 ? .66 : -.57));
+      var stem=97-58*u;
+      ctx.lineWidth=.85;
+      ctx.beginPath(); ctx.moveTo(0,0); ctx.quadraticCurveTo(stem*.64,-5,stem,9); ctx.stroke();
+      for (var k=0;k<5;k++) {
+        var f=.36+.155*k;
+        ctx.save();
+        ctx.translate(stem*(1.28*f-.28*f*f),19*f*f-10*f);
+        ctx.rotate(f*.43+(k%2 ? -.44 : .47));
+        ctx.beginPath();ctx.moveTo(0,0);ctx.quadraticCurveTo(9,-8,24,-2);
+        ctx.quadraticCurveTo(8,5,0,0);ctx.moveTo(0,0);ctx.lineTo(34,-4);ctx.stroke();
+        ctx.restore();
+      }
+      ctx.restore();
     }
     ctx.restore();
-    rings(0);
-    if (Math.sin(phase) >= 0) moon();
+  }
+
+  function meadowButterfly(clock,scale) {
+    if (economy || env.motion==='still') return;
+    var u=((clock+37)%42)/15;
+    if (u>=1) return;
+    var glide=Math.sin(Math.PI*u);
+    var flap=.23+.77*Math.abs(Math.cos(clock*9+.8*Math.sin(clock*4)));
+    ctx.save();
+    ctx.translate(w+scale*(.2-.72*glide+.055*Math.sin(clock*1.75)),
+      h-scale*(.25+.69*glide+.06*Math.sin(clock*2.4)));
+    ctx.rotate((u-.5)*4+.29*Math.sin(clock*2));
+    var size=Math.max(15,scale*.063);
+    ctx.scale(size,size);
+    for (var side=-1;side<=1;side+=2) {
+      ctx.save();ctx.scale(side*flap,1);
+      ctx.fillStyle='#d67821';ctx.strokeStyle='#2d2019';ctx.lineWidth=.095;
+      ctx.beginPath();ctx.moveTo(0,0);
+      ctx.bezierCurveTo(.33,-.65,1.15,-1.02,1,-.5);
+      ctx.bezierCurveTo(.91,-.17,.84,.03,.56,.1);
+      ctx.bezierCurveTo(1,.47,.44,1,.07,.33);
+      ctx.closePath();ctx.fill();ctx.stroke();
+      ctx.lineWidth=.036;
+      ctx.beginPath();
+      for (var i=0;i<5;i++) {
+        ctx.moveTo(.04,.03);ctx.quadraticCurveTo(.38,-.19,.97-.069*i,-.59+.15*i);
+        ctx.moveTo(.09,.11);ctx.lineTo(.64-.078*i,.21+.096*i);
+      }
+      ctx.stroke();
+      ctx.fillStyle='#ffefcf';
+      for(var j=0;j<5;j++){
+        ctx.beginPath();ctx.arc(.989-.045*j,-.56+.114*j,.034,0,2*Math.PI);ctx.fill();
+      }
+      ctx.beginPath();ctx.moveTo(0,-.17);ctx.quadraticCurveTo(.07,-.45,.25,-.54);ctx.stroke();
+      ctx.restore();
+    }
+    ctx.fillStyle='#30271d';
+    ctx.beginPath();ctx.ellipse(0,.06,.075,.43,0,0,2*Math.PI);ctx.fill();
+    ctx.restore();
   }
 
   function fernStudy() {
-    ctx.translate(0, h);
-    var size = Math.min(w * 0.52, h * 0.74);
-    ctx.scale(size, -size);
-    ctx.rotate(0.009 * Math.sin(t / 180));
-    ctx.strokeStyle = '#385834';
-    ctx.lineWidth = 0.004;
-    ctx.beginPath();
-    ctx.moveTo(0.02, 0);
-    ctx.quadraticCurveTo(0.02, 0.6, 0.53, 0.96);
-    ctx.stroke();
-    for (var j = 0; j < 30; j++) {
-      var u = 0.14 + j * 0.029;
-      var length = (0.035 + 0.23 * Math.sin(Math.PI * Math.pow(u, 0.68)));
+    var clock=t/60;
+    herbariumLight(clock);
+    herbariumGrass();
+    for (var i=0;i<2;i++) {
+      var art=fernPlate(i);
+      if (!art.complete || !art.naturalWidth) continue;
+      var height=Math.min(h*.83,w*.98)*(i ? .75 : 1);
+      var scale=height/art.height;
       ctx.save();
-      ctx.translate(0.02 + 0.51 * u * u, 1.2 * u - 0.24 * u * u);
-      ctx.rotate(Math.atan2(1.2 - 0.48 * u, 1.02 * u) + (j % 2 ? 1 : -1) * (1.38 - 0.75 * u));
-      ctx.scale(length, length);
-      ctx.beginPath();
-      ctx.moveTo(0, 0);
-      ctx.bezierCurveTo(0.28, 0.22, 0.73, 0.06, 1, 0.17);
-      ctx.bezierCurveTo(0.75, -0.04, 0.3, -0.15, 0, 0);
-      ctx.fillStyle = j % 3 ? '#548054' : '#819144';
-      ctx.fill();
-      ctx.lineWidth = 0.009;
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(0, 0);
-      ctx.quadraticCurveTo(0.56, 0, 1, 0.17);
-      for (var k = 1; k <= (economy ? 4 : 8); k++) {
-        var x = k * (economy ? 0.16 : 0.08);
-        ctx.moveTo(x, x * x * 0.16);
-        ctx.lineTo(x + 0.13, x * x * 0.16 + 0.09);
-      }
-      ctx.strokeStyle = '#f6f0b2';
-      ctx.stroke();
+      if (i) { ctx.translate(w,h); ctx.rotate(Math.PI); }
+      ctx.translate(w*.025,h+height*.04);
+      ctx.rotate((i ? .17 : -.04)+.005*Math.sin(t/240+i));
+      ctx.globalAlpha=i ? .77 : 1;
+      ctx.drawImage(art,-320*scale,-height,art.width*scale,height);
       ctx.restore();
+    }
+    var bouquet=fernPlate('meadow');
+    var span=Math.min(w*.53,h*.54);
+    if (bouquet.complete && bouquet.naturalWidth) {
+      ctx.drawImage(bouquet,w-span*.65,h-span*.97,span*640/940,span);
+      meadowButterfly(clock,span);
     }
   }
 
@@ -2466,10 +3213,231 @@
     }
   }
 
+  function circle(x, y, radius, fill) {
+    ctx.beginPath();
+    ctx.arc(x, y, radius, 0, Math.PI * 2);
+    if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+    ctx.stroke();
+  }
+
+  function mechanism(reels) {
+    var unit = Math.min(w / 5, h / 4);
+    ctx.translate(w - unit * 3.1, h - unit * 1.2);
+    ctx.scale(unit, unit);
+    ctx.strokeStyle = reels ? '#ffcb86' : '#b4f6ff';
+    ctx.lineWidth = 0.013;
+    if (reels) {
+      ctx.beginPath();
+      ctx.moveTo(-0.55, 0.34);
+      ctx.lineTo(0, 1.05);
+      ctx.lineTo(2, 1.05);
+      ctx.lineTo(2.4, 0.35);
+      ctx.stroke();
+    } else {
+      ctx.save();
+      ctx.globalAlpha = 0.32;
+      ctx.lineWidth = 0.005;
+      ctx.beginPath();
+      for (var n = -20; n <= 16; n++) {
+        ctx.moveTo(-4, n / 5); ctx.lineTo(4, n / 5);
+        ctx.moveTo(n / 5, -4); ctx.lineTo(n / 5, 2);
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+    for (var i = 0; i < 2; i++) {
+      ctx.save();
+      ctx.translate(i * 2, 0);
+      ctx.rotate(reels ? t / 135 : (i ? -1 : 1) * t / 270 + i * Math.PI / 20);
+      circle(0, 0, reels ? 0.94 : 0.9);
+      circle(0, 0, 0.16, reels ? '#ed9643' : null);
+      if (reels) {
+        circle(0, 0, 0.56 + (i ? -1 : 1) * 0.11 * Math.cos(t / 540), '#3e2114');
+        for (var k = 0; k < 3; k++) {
+          ctx.rotate(2 * Math.PI / 3);
+          ctx.beginPath();
+          ctx.moveTo(0.16, -0.06); ctx.lineTo(0.9, -0.18);
+          ctx.lineTo(0.9, 0.18); ctx.lineTo(0.16, 0.06);
+          ctx.closePath(); ctx.fillStyle = '#e4ab68'; ctx.fill(); ctx.stroke();
+        }
+      } else {
+        circle(0, 0, 0.78);
+        ctx.beginPath();
+        for (var j = 0; j < 20; j++) {
+          ctx.moveTo(0.89, -0.092); ctx.lineTo(1.08, -0.058);
+          ctx.lineTo(1.08, 0.058); ctx.lineTo(0.89, 0.092);
+          ctx.rotate(Math.PI / 10);
+        }
+        ctx.stroke();
+        for (var m = 0; m < 6; m++) {
+          circle(0.49, 0, 0.16);
+          ctx.rotate(Math.PI / 3);
+        }
+      }
+      ctx.restore();
+    }
+  }
+
+  function lightTheme() {
+    var registry = window.ClassroomOSThemeRegistry;
+    return registry ? !registry.isDark(currentTheme()) : document.documentElement.dataset.lighting !== 'night';
+  }
+
+  function ocean() {
+    var day = lightTheme();
+    if (oceanRenderer && oceanRenderer.draw(ctx, w, h, t / 60, {
+      day: day, economy: economy, still: env.motion === 'still', scroll: window.scrollY || 0,
+      view: view, aim: { x: view.aimX, y: view.aimY }
+    })) return;
+    if (oceanState === 'loading') {
+      // Open water until the scene arrives, so nothing flashes past first.
+      var water = ctx.createLinearGradient(0, 0, 0, h);
+      water.addColorStop(0, day ? '#b8f0f6' : '#031e30');
+      water.addColorStop(1, day ? '#45adc8' : '#010308');
+      ctx.fillStyle = water;
+      ctx.fillRect(0, 0, w, h);
+    } else medusae();
+  }
+
+  function medusae() {
+    ctx.save();
+    for (var i = 0; i < 5; i++) {
+      var x = w * (0.1 + i * 0.17) + 30 * Math.sin(t / 260 + i);
+      facet(x, 0, x + 40, 0, x - h * 0.35, h, 'rgba(122,255,244,.19)');
+    }
+    for (var j = 0; j < 4; j++) {
+      ctx.save();
+      var u = (j * 0.29 + t * (0.00012 + j * 0.00002)) % 1;
+      ctx.translate(w * [0.1, 0.88, 0.21, 0.77][j] + 14 * Math.sin(t / 93 + j), h + 220 - (h + 440) * u);
+      var r = Math.min(w / 12, 44) * (0.68 + j * 0.14);
+      ctx.scale(r, r);
+      var beat = Math.sin(t / 26 + j);
+      wash(0, 0, 2.1, '#1ca7cb');
+      ctx.strokeStyle = '#9dfff5';
+      ctx.lineWidth = 0.032;
+      for (var k = -3; k <= 3; k++) {
+        var a = k / 5, drift = Math.sin(t / 47 + k) * 0.53;
+        ctx.beginPath(); ctx.moveTo(a, 0);
+        ctx.bezierCurveTo(a + drift, 1, a - drift, 1.6, a + drift, 2.9 - Math.abs(a));
+        ctx.stroke();
+      }
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 1 + beat * 0.12, 0.84 - beat * 0.13, 0, Math.PI, 2 * Math.PI);
+      ctx.quadraticCurveTo(0, 0.32, -1 - beat * 0.12, 0);
+      ctx.fillStyle = '#63cfd5'; ctx.fill(); ctx.stroke();
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  function dial(glass) {
+    var r = Math.min(w * 0.31, h * 0.38);
+    ctx.translate(w - r * 0.87, r * 0.89);
+    ctx.scale(r, r);
+    ctx.strokeStyle = '#f5d595';
+    ctx.lineWidth = 0.008;
+    circle(0, 0, 1);
+    circle(0, 0, 0.94);
+    if (glass) {
+      wash(0, 0, 1.45, 'rgba(255,189,108,' + (0.38 + 0.1 * Math.sin(t / 150)) + ')');
+      for (var j = 0; j < 12; j++) {
+        ctx.beginPath(); ctx.moveTo(0, 0);
+        ctx.bezierCurveTo(0.58, -0.27, 0.76, -0.15, 0.93, 0);
+        ctx.bezierCurveTo(0.76, 0.15, 0.58, 0.27, 0, 0);
+        ctx.fillStyle = j % 2 ? '#d82a66' : '#456fff'; ctx.fill(); ctx.stroke();
+        circle(0.6, 0, 0.085, '#55c5bf');
+        ctx.rotate(Math.PI / 6);
+      }
+      circle(0, 0, 0.21, '#ffb343');
+      circle(0, 0, 0.13, '#922456');
+    } else {
+      ctx.rotate(t / 1600);
+      for (var i = 0; i < 120; i++) {
+        ctx.beginPath(); ctx.moveTo(i % 10 ? 0.94 : 0, 0); ctx.lineTo(1, 0); ctx.stroke();
+        ctx.rotate(Math.PI / 60);
+      }
+      for (var k = 1; k <= 5; k++) circle(0, 0, k * 0.16);
+      for (var n = 1; n <= 85; n++) {
+        var angle = n * 2.4, dist = 0.91 * Math.sqrt(n / 85);
+        circle(dist * Math.cos(angle), dist * Math.sin(angle), n % 7 ? 0.003 : 0.012, '#ffffff');
+      }
+    }
+  }
+
+  function seasons(snow) {
+    if (snow) {
+      for (var j = 0; j < 26; j++) {
+        var x = j * w / 25, height = Math.min(h / 4, 145) * (0.55 + 0.35 * Math.cos(j * 7.2));
+        for (var k = 0; k < 4; k++) {
+          var top = h - height + k * height * 0.2, width = height * (0.13 + k * 0.05);
+          facet(x, top, x - width, top + height * 0.42, x + width, top + height * 0.42, j % 2 ? '#436884' : '#7499ac');
+        }
+      }
+    }
+    var count = (snow ? 110 : 24) * (economy ? 0.5 : 1);
+    for (var i = 1; i <= count; i++) {
+      var p = (i * 0.618 + t * (0.00018 + i % 5 * 0.000053)) % 1;
+      var wind = Math.sin(t / 107 + i);
+      ctx.save();
+      ctx.translate((i * 0.75487 % 1) * w + wind * 36, (h + 60) * p - 30);
+      if (snow) {
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(0, 0, 1 + i % 4, 0, Math.PI * 2); ctx.fill();
+      } else {
+        ctx.rotate(wind + t / 165 + i);
+        ctx.scale(0.5 + i % 4 * 0.21, 1);
+        ctx.beginPath(); ctx.moveTo(0, 11);
+        var edge = [12, 9, 9, 6, 17, -2, 12, -3, 12, -9, 5, -5, 5, -13, 3, -11, 0, -19];
+        for (var a = 0; a < edge.length; a += 2) ctx.lineTo(edge[a], edge[a + 1]);
+        for (var b = edge.length - 4; b >= 0; b -= 2) ctx.lineTo(-edge[b], edge[b + 1]);
+        ctx.fillStyle = ['#ab3015', '#d68b15', '#923227'][i % 3]; ctx.fill();
+        ctx.beginPath(); ctx.moveTo(0, 17); ctx.lineTo(0, -13);
+        ctx.strokeStyle = '#754024'; ctx.stroke();
+      }
+      ctx.restore();
+    }
+  }
+
+  // The same window by day and by night: any dark theme gets the moon and candles.
+  // Text sits straight on this canvas, so the reading column is eased back to --bg.
+  var glassMargin = null, glassMeasured = -Infinity, glassKey = '', glassPage = null;
+  function roseWindow() {
+    loadGlassRenderer();
+    var key = [document.documentElement.dataset.theme, w, h].join();
+    if (key !== glassKey || t - glassMeasured > 240 || t < glassMeasured) {
+      glassMeasured = t;
+      var margin = document.querySelectorAll ? measureMargin() : Math.max(0, w / 2 - 590);
+      // Rebuilding the window costs a frame, so ignore small shifts from late content.
+      if (key !== glassKey || Math.abs(margin - glassMargin) > 40) glassMargin = margin;
+      glassKey = key;
+      var bg = window.getComputedStyle ? window.getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() : '';
+      glassPage = (/^#[0-9a-f]{6}$/i.test(bg) ? hexToRgb(bg) : [33, 22, 51]).map(function (v) { return v / 255; });
+    }
+    var night = document.documentElement.dataset.lighting === 'night';
+    if (glassRenderer && glassRenderer.draw(ctx, w, h, t / 60, {
+      night: night, margin: glassMargin, page: glassPage, veil: night ? 0.8 : 0.82, x: view.x, y: view.y, economy: economy
+    })) return;
+    // No WebGL: the plain painted rose. While the script is on its way, only a wash of its colours.
+    if (glassLoaded) dial(true);
+    else { wash(w * 0.85, h * 0.2, h * 0.7, 'rgba(255,189,108,.25)'); wash(w * 0.1, h * 0.8, h * 0.7, 'rgba(69,111,255,.2)'); }
+  }
+
+  var gallery = {
+    schematic: function () { mechanism(false); },
+    meters: function () { mechanism(true); },
+    abyss: ocean,
+    atlas: function () { dial(false); },
+    rosewindow: roseWindow,
+    maples: function () { seasons(false); },
+    flurries: function () { seasons(true); }
+  };
+  Object.keys(gallery).forEach(function (id) { PACED[id] = true; });
+
   function drawStudy() {
     ctx.clearRect(0, 0, w, h);
     ctx.save();
-    if (currentBg === 'orbit') orbitalStudy();
+    if (Object.prototype.hasOwnProperty.call(gallery, currentBg)) gallery[currentBg]();
+    else if (currentBg === 'orbit') orbitalStudy();
     else if (currentBg === 'herbarium') fernStudy();
     else rosetteStudy();
     ctx.restore();
@@ -2477,19 +3445,124 @@
 
   Object.assign(PACED, environments, { orbit: true, herbarium: true, drafting: true, daylight: true, starlight: true, harbor: true });
 
+  // Appearance Studio. The page renderer supplies a small, throttled mirror.
+  var ENV_KEY = 'classroomos-environment-v1';
+  var preview = null, previewAt = -Infinity;
+  var env = readEnvironment();
+  var motionClock = 0, motionLast = null, physicsLast = null;
+  function readEnvironment() {
+    var value;
+    try { value = JSON.parse(localStorage.getItem(ENV_KEY)); } catch (_) {}
+    return normalizeEnvironment(value);
+  }
+
+  function normalizeEnvironment(value) {
+    value = value || {};
+    return {
+      intensity: Number.isFinite(value.intensity) ? Math.max(0, Math.min(100, value.intensity)) : null,
+      motion: ['still', 'gentle', 'normal'].includes(value.motion) ? value.motion : 'normal',
+      interactive: value.interactive !== false,
+      economy: value.economy === true
+    };
+  }
+
+  function mirror() {
+    if (!preview) return;
+    var target = preview.getContext('2d');
+    if (!target) return;
+    target.clearRect(0, 0, preview.width, preview.height);
+    if (!canvas || !canAnimate() || env.intensity === 0) return;
+    target.drawImage(canvas, 0, 0, preview.width, preview.height);
+    preview.style.opacity = window.getComputedStyle(canvas).opacity;
+  }
+
+  // Percent of the theme's designed opacity. Never scale a manual slider value.
+  function activityLevel() {
+    var path = window.location ? window.location.pathname : '';
+    // The homepage's only simulation is in its Sandbox tab, so it keeps the full designed strength.
+    if (document.querySelector('main .home-tab-panel, main #home-puzzles')) return 1;
+    // So does the stained glass window.
+    if (currentBg === 'rosewindow' && !/\/lessons\/|practice-room|quiz|exam|assessment/.test(path)) return 1;
+    if (/\/showcase\.html$/.test(path)) return 0.9;
+    if (/\/library\.html$/.test(path)) return 0.75;
+    if (/\/steam-lessons\.html$/.test(path)) return 0.65;
+    if (/(?:^|[-/])(quiz|exam|assessment|test)(?:[-.]|$)/.test(path) ||
+        document.querySelector('main[data-quiz], main[data-assessment]')) return 0.05;
+    if (/\/practice-room\.html$|\/music\/(instruments\/|theory\/(fake-book|sheet-music-trainer|rhythm-values))/.test(path)) return 0.1;
+    if (document.querySelector('main [data-creation-app], main .sim-panel, main .simulation-controls, main [data-simulation]')) return 0.2;
+    return path.includes('/lessons/') ? 0.35 : 1;
+  }
+
+  function paintIntensity() {
+    if (!canvas) return;
+    if (env.intensity !== null) {
+      canvas.style.opacity = String(env.intensity / 100);
+      return;
+    }
+    canvas.style.opacity = '';
+    if (!document.querySelector || !window.getComputedStyle) return;
+    var level = activityLevel();
+    if (level !== 1) {
+      var opacity = parseFloat(window.getComputedStyle(canvas).opacity);
+      canvas.style.opacity = String((Number.isFinite(opacity) ? opacity : 0.42) * level);
+    }
+  }
+
+  function configure(value) {
+    var old = env;
+    env = normalizeEnvironment(value);
+    if (!env.interactive) {
+      view.x = view.y = view.aimX = view.aimY = 0;
+      [petalMouse, pondMouse, lavaMouse].forEach(function (mouse) {
+        mouse.active = false;
+        mouse.x = mouse.y = -1000;
+        mouse.vx = mouse.vy = 0;
+      });
+    }
+    paintIntensity();
+    if (old.economy !== env.economy) {
+      economy = env.economy;
+      if (canvas) resize();
+    }
+    if (env.intensity === 0) stop();
+    else if (canAnimate() && (old.intensity === 0 || old.motion !== env.motion || old.economy !== env.economy || (!raf && !idle && env.motion !== 'still'))) {
+      stop();
+      if (canvas && canvas.dataset.bg === currentBg) {
+        idle = false;
+        lastInput = Date.now();
+        scheduleIdle();
+        raf = requestAnimationFrame(tick);
+      } else start(currentBg);
+    }
+    mirror();
+  }
+
   function tick(now) {
-    raf = requestAnimationFrame(tick);
+    raf = env.motion === 'still' || currentBg === 'cloister' || currentBg === 'ivy' ? null : requestAnimationFrame(tick);
+    if (env.economy && !PACED[currentBg] && motionLast !== null && now - motionLast < 48) return;
+    var rate = env.motion === 'gentle' ? 0.5 : 1;
+    motionClock += motionLast === null ? 17 : Math.min(100, now - motionLast) * rate;
+    motionLast = now;
     var steps = 1;
     if (PACED[currentBg]) {
       advanceView(now, lastFrame ? Math.min(4, (now - lastFrame) * 0.06) : 1);
-      if (lastPaced && now - lastPaced < (economy ? 50 : PACED_MS) - 2) return;
+      // Clouds cover a few pixels a second, so Day idles at 12 fps until the pointer moves the view.
+      var resting = (currentBg === 'daylight' || (currentBg === 'starlight' && (t + 1680) % 2700 > 64)) && dayFade >= 1 && Math.abs(view.aimX - view.x) + Math.abs(view.aimY - view.y) < 0.03;
+      if (lastPaced && now - lastPaced < (resting ? 83 : economy ? 50 : PACED_MS) - 2) return;
       steps = lastPaced ? Math.min(5, (now - lastPaced) * 0.06) : 1;
       lastPaced = now;
     }
+    if (currentBg === 'petals' || currentBg === 'hive' || currentBg === 'goldfish') {
+      // One integration step per simulated 60 Hz interval, including on 120 Hz displays.
+      if (physicsLast !== null && motionClock - physicsLast < 16) return;
+      physicsLast = motionClock;
+    } else steps *= rate;
     if (currentBg !== 'lavalamp') t += steps;
-    if (currentBg === 'orbit' || currentBg === 'herbarium' || currentBg === 'drafting') drawStudy();
+    if (Object.prototype.hasOwnProperty.call(gallery, currentBg) || currentBg === 'orbit' || currentBg === 'herbarium' || currentBg === 'drafting') drawStudy();
     else if (currentBg === 'harbor') drawHarbor();
     else if (currentBg === 'daylight' || currentBg === 'starlight') drawSky();
+    else if (currentBg === 'ivy') drawIvy();
+    else if (currentBg === 'cloister') drawCloister();
     else if (environments[currentBg]) drawEnvironment();
     else if (currentBg === 'mesh')      drawMesh();
     else if (currentBg === 'particles') drawParticles(steps);
@@ -2499,25 +3572,33 @@
     else if (currentBg === 'goldfish')  drawGoldfish();
     else if (currentBg === 'mandelbrot') drawMandelbrot(now);
     else if (currentBg === 'lavalamp') {
-      if (!lavaRenderer || !lavaRenderer.draw(ctx, w, h, now, lavaMouse)) {
-        if (lavaLast === null) lavaLast = now;
-        lavaAccumulator += Math.min(100, now - lavaLast); lavaLast = now;
+      if (!lavaRenderer || !lavaRenderer.draw(ctx, w, h, motionClock, lavaMouse)) {
+        if (lavaLast === null) lavaLast = motionClock - 17;
+        lavaAccumulator += Math.min(100, motionClock - lavaLast); lavaLast = motionClock;
         while (lavaAccumulator >= 1000 / 60) { t++; drawLavaLamp(); lavaAccumulator -= 1000 / 60; }
       }
+    }
+    if (preview && (env.motion === 'still' || now - previewAt >= 100)) {
+      mirror();
+      previewAt = now;
     }
   }
 
   function stop() {
+    motionLast = physicsLast = null;
+    previewAt = -Infinity;
     if (idleTimer) { clearTimeout(idleTimer); idleTimer = null; }
     pressure = lastFrame = 0;
     lavaLast = null; lavaAccumulator = 0; lastPaced = 0;
     if (lavaRenderer) lavaRenderer.pause();
     if (mandelRenderer) mandelRenderer.pause();
+    if (oceanRenderer) oceanRenderer.pause();
     if (raf) { cancelAnimationFrame(raf); raf = null; }
   }
 
   function start(bg) {
     stop();
+    if (currentBg === 'orbit' && bg !== 'orbit') orbitGlobes = {};
     currentBg = bg;
     if (reducedMotionOverride() || document.hidden || window.matchMedia('(prefers-reduced-motion: reduce)').matches || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2)) {
       if (canvas) ctx.clearRect(0, 0, w, h);
@@ -2533,6 +3614,7 @@
     else if (canvas.dataset.bg !== bg) resize();
     canvas.style.display = '';
     canvas.dataset.bg = bg;
+    paintIntensity();
 
     // Re-init data if switching modes
     if (bg === 'mesh')      { blobs  = null; makeBlobs();     }
@@ -2541,8 +3623,10 @@
     if (bg === 'hive')      { bees   = null; makeHive();      }
     if (bg === 'goldfish')  { goldfishSchool = null; goldfishRipples = null; goldfishBubbles = null; makeGoldfish(); }
     if (bg === 'mandelbrot') { loadMandelRenderer(); mandel = null; makeMandelbrot(); }
+    if (bg === 'abyss') loadOceanRenderer();
     if (bg === 'lavalamp')  { loadLavaRenderer(); lavaBlobs = null; lavaBubbles = null; makeLavaLamp(); }
 
+    if (env.intensity === 0) { ctx.clearRect(0, 0, w, h); return; }
     idle = false;
     lastInput = Date.now();
     scheduleIdle();
@@ -2550,7 +3634,7 @@
   }
 
   function canAnimate() {
-    return currentBg !== 'none' && !document.hidden && !reducedMotionOverride() &&
+    return env.intensity !== 0 && currentBg !== 'none' && !document.hidden && !reducedMotionOverride() &&
       !window.matchMedia('(prefers-reduced-motion: reduce)').matches &&
       !(navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2);
   }
@@ -2566,7 +3650,7 @@
   }
 
   function noteInput(e) {
-    if (e && e.type === 'pointermove' && PACED[currentBg] && w && h) {
+    if (env.interactive && e && e.type === 'pointermove' && PACED[currentBg] && w && h) {
       view.aimX = e.clientX / w * 2 - 1;
       view.aimY = e.clientY / h * 2 - 1;
     }
@@ -2582,13 +3666,18 @@
     set:  function (bg) { start(bg); },
     get:  function ()   { return currentBg; },
     stop: stop,
+    environment: function () { return Object.assign({}, env); },
+    configure: configure,
+    preview: function (node) { preview = node; mirror(); },
     lavaStats: function () { return lavaRenderer ? lavaRenderer.stats() : { fallback: true }; },
     mandelStats: function () { return mandelRenderer ? mandelRenderer.stats() : { fallback: true }; },
+    oceanStats: function () { return oceanRenderer ? oceanRenderer.stats() : { fallback: true }; },
     __ready: true
   };
 
   /* ── Init ────────────────────────────────────────────────────── */
   function init() {
+    economy = env.economy;
     bindTextureScrollSync();
     window.matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', function () { start(bgForTheme(currentTheme())); });
 
@@ -2598,6 +3687,7 @@
     // Mount lazily in start(), after motion and visibility checks.
     var stored = bgForTheme(currentTheme());
     if (stored && stored !== 'none' && !reducedMotionOverride()) start(stored);
+    if (window.dispatchEvent) window.dispatchEvent(new CustomEvent('classroomos:canvasready'));
 
     // Settings panel fired a change on this same page
     window.addEventListener(CHANGE_EVENT, function (e) {
@@ -2611,6 +3701,11 @@
       else start(bgForTheme(currentTheme()));
     });
 
+    window.addEventListener('classroomos:focuschange', function () {
+      if (reducedMotionOverride()) stop();
+      else start(bgForTheme(currentTheme()));
+    });
+
     window.addEventListener('classroomos:presentationchange', function () {
       if (reducedMotionOverride()) stop();
       else start(bgForTheme(currentTheme()));
@@ -2618,6 +3713,7 @@
 
     // Preference changed from another tab
     window.addEventListener('storage', function (e) {
+      if (e && e.key === ENV_KEY) configure(readEnvironment());
       if (e && e.key === STORAGE_KEY && !reducedMotionOverride()) start(bgForTheme(currentTheme()));
       if (e && e.key === 'classroomos-reduced-motion') {
         if (reducedMotionOverride()) stop();
@@ -2631,6 +3727,7 @@
       if (!canvas || resizeFrame !== null) return;
       resizeFrame = requestAnimationFrame(function () {
         resizeFrame = null;
+        if (env.motion === 'still' || currentBg === 'cloister' || currentBg === 'ivy') { resize(); start(currentBg); return; }
         resize();
         if (currentBg === 'mesh')      { blobs  = null; makeBlobs();     }
         if (currentBg === 'particles') { pts    = null; makeParticles(); }
@@ -2661,7 +3758,8 @@
       if (reducedMotionOverride()) return;
       var theme = (e && e.detail && e.detail.theme) || currentTheme();
       var bg = bgForTheme(theme);
-      if (bg !== currentBg) start(bg);
+      if (bg !== currentBg || env.motion === 'still') { start(bg); return; }
+      paintIntensity();
       if (currentBg === 'mesh') makeBlobs();
       if (currentBg === 'petals') { petals = null; makePetals(); }
       if (currentBg === 'goldfish') { goldfishSchool = null; goldfishRipples = null; goldfishBubbles = null; makeGoldfish(); }

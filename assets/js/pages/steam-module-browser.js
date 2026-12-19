@@ -99,6 +99,15 @@
       var count = text(section, ".module-banner-count");
       var subtitle = text(section, ".module-banner-sub");
       var icon = text(section, ".module-banner-icon");
+      if (location.protocol !== "file:") {
+        icon = '<svg class="department-emblem" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true" focusable="false">' +
+          '<use href="assets/images/themes/department-emblems.svg#' + section.id + '"/></svg>';
+        var slot = section.querySelector(".module-banner-icon");
+        if (slot) {
+          slot.setAttribute("aria-hidden", "true");
+          slot.innerHTML = icon;
+        }
+      }
       var theme = section.dataset.themeArea || "science";
       button.type = "button";
       button.className = "catalog-module-button";

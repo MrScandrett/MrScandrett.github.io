@@ -9,7 +9,7 @@ test('ambient backgrounds adapt, recover and respect motion settings', () => {
   const noop = () => {};
   const events = {};
   const radii = new Set();
-  let frame, now = 0, fills = 0, reduced = false;
+  let frame, now = 0, fills = 0, strokes = 0, reduced = false;
   const gradient = () => ({ addColorStop: noop });
   let saves = 0, curves = 0, prefs = {};
   function finite(...args) { assert.ok(args.every(Number.isFinite)); }
@@ -21,7 +21,7 @@ test('ambient backgrounds adapt, recover and respect motion settings', () => {
     translate: finite, rotate: finite, scale: finite,
     quadraticCurveTo: finite, bezierCurveTo(...args) { finite(...args); curves++; },
     clearRect: noop, setTransform: noop, beginPath: noop, closePath: noop,
-    moveTo: noop, lineTo: noop, stroke: noop,
+    moveTo: noop, lineTo: noop, stroke() { strokes++; },
     fill() { fills++; }, fillRect() { fills++; },
     createLinearGradient: gradient, createRadialGradient: gradient,
     arc(x, y, r) { assert.ok(Number.isFinite(x + y)); radii.add(r); }
@@ -43,7 +43,7 @@ test('ambient backgrounds adapt, recover and respect motion settings', () => {
     Image: class { set src(value) { this.naturalWidth = this.naturalHeight = 32; this.onload(); } },
     window, document, navigator: { hardwareConcurrency: 8 },
     localStorage: { getItem: key => key === 'classroomos-canvas-bg' ? JSON.stringify(prefs) : null }, setTimeout: noop, clearTimeout: noop,
-    requestAnimationFrame(fn) { frame = fn; return 1; },
+    requestAnimationFrame(fn) { frame = timestamp => { frame = null; fn(timestamp); }; return 1; },
     cancelAnimationFrame() { frame = null; }
   });
   const api = window.ClassroomOSCanvasBg;
@@ -58,16 +58,24 @@ test('ambient backgrounds adapt, recover and respect motion settings', () => {
   assert.ok(canvas.width < fullWidth);
   for (const mode of ['mesh', 'aurora']) {
     api.set(mode);
-    const before = fills;
+    const before = fills, lines = strokes;
     frame(now += 16);
-    assert.ok(fills > before);
+    assert.ok(fills > before || strokes > lines, api.get());
   }
   for (let i = 0; i < 390; i++) frame(now += 16);
   assert.equal(canvas.width, fullWidth);
   const defaults = { cosmos: 'orbit', naturalist: 'herbarium', renaissance: 'drafting',
+    blueprint: 'schematic',
+    oceanic: 'abyss', 'oceanic-day': 'abyss',
+    cathedral: 'rosewindow',
+    'cathedral-day': 'rosewindow',
+    analog: 'meters',
+    planetarium: 'atlas',
+    autumn: 'maples',
+    snowfall: 'flurries',
     day: 'daylight', night: 'starlight',
     vaporwave: 'harbor', goldfish: 'goldfish', mandelbrot: 'mandelbrot', lavalamp: 'lavalamp',
-    sakura: 'petals', topaz: 'hive', emerald: 'canopy', diamond: 'prism', bark: 'study', cobblestone: 'cloister' };
+    sakura: 'petals', topaz: 'hive', emerald: 'canopy', diamond: 'prism', bark: 'ivy', cobblestone: 'cloister' };
   for (const width of [1920, 375]) {
     window.innerWidth = width;
     window.innerHeight = width === 375 ? 812 : 1080;
@@ -78,14 +86,32 @@ test('ambient backgrounds adapt, recover and respect motion settings', () => {
       document.documentElement.dataset.theme = theme;
       events['classroomos:lightingchange']();
       assert.equal(api.get(), bg);
-      const before = fills;
+      const before = fills, lines = strokes;
       frame(now += 50);
-      frame(now += 34);
-      assert.ok(fills > before);
+      // Ivy and Cloister are still pictures: one frame, then the loop stops.
+      if (bg === 'ivy' || bg === 'cloister') assert.equal(frame, null, `${bg} should draw once`);
+      else frame(now += 34);
+      assert.ok(fills > before || strokes > lines, api.get());
       assert.equal(saves, 0);
     }
   }
   assert.ok(curves > 0);
+  document.documentElement.dataset.theme = 'emerald';
+  events['classroomos:lightingchange']();
+  api.configure({motion: 'still', intensity: 36, interactive: false});
+  frame(now += 50);
+  assert.equal(frame, null);
+  assert.equal(canvas.style.opacity, '0.36');
+  api.configure({motion: 'still', intensity: 50});
+  assert.equal(frame, null, 'changing opacity must not advance a frozen scene');
+  api.configure({motion: 'gentle', intensity: 0});
+  assert.equal(frame, null);
+  api.configure({motion: 'gentle', intensity: 150, economy: true});
+  assert.equal(canvas.style.opacity, '1');
+  frame(now += 60);
+  assert.equal(typeof frame, 'function');
+  api.configure({});
+  assert.equal(canvas.style.opacity, '');
   prefs = { emerald: 'particles', bark: 'none' };
   document.documentElement.dataset.theme = 'emerald';
   events['classroomos:lightingchange']();

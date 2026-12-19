@@ -123,6 +123,12 @@ Saved links, bookmarks and students' saved work point at old URLs, so moving a l
   `graph-expr.js` (graphing calculator's parser, `tests/graph-expr.test.mjs`) and `fourier-kit.js`
   (`tests/fourier-kit.test.mjs`) are the worked examples. Check the move by comparing canvas screenshots
   before and after; both of those pages came out pixel-identical.
+- **The Oceanic sea** (`canvas-bg-ocean.js`, background id `abyss`, lazy-loaded) is one WebGL2 scene with two casts: light themes
+  get the sunlit reef (`oceanic-day`), dark ones the abyss (`oceanic`), and switching dives between them. Animals are tubes of
+  ellipses (`build.<kind>`, about one unit long, facing +x), drawn instanced with the swimming done in the vertex shader (`mode`)
+  and the skin in the fragment shader (`kind`); `SPECIES` maps each to both. `createCast()` says who lives where: `Cruiser` for big
+  animals, `Shoal` (boids that flee sharks), `Drifter` for jellyfish. Keep the hazed reading column (`page` in `BODY_FS`): page text
+  sits right on the water. No WebGL2 falls back to `medusae()`. Tests: `node --test tests/ocean-bg.test.mjs`.
 - Fonts are self-hosted (`assets/fonts/`). Don't add Google Fonts / CDN font `@import`s to shared CSS.
 - Homepage JS lives in `assets/js/pages/index-*.js` (deferred), not inline. The featured video is picked
   from `data/video-library.json` and plays in `watch.html`; don't point it at `assets/videos/*.mp4` files
@@ -430,6 +436,12 @@ Three independent layers. A **theme** (`theme-registry.js`) sets colors and sugg
 glass, UI/heading fonts, press and hover feel; a **background** (`canvas-bg.js`) draws behind the page. A
 visitor's pinned skin (`classroomos-skin`) survives theme changes; "Match theme" un-pins it.
 
+- **A theme with a day and a night is one theme.** Internally it is two registry entries joined by `pair` (`day`/`night`,
+  `cathedral-day`/`cathedral`, `oceanic-day`/`oceanic`) with opposite `tone` and the same label. The picker shows one chip, and
+  the Day and Night buttons in Settings switch the light of the theme you are in (unpaired themes fall back to plain Day/Night).
+  Never add a separate "X Night" chip or a second switch. `nav-mobile.js` holds a fallback copy of the entries, pairs included.
+- Cathedral's windows are `canvas-bg-glass.js` (background id `rosewindow`, lazy-loaded WebGL, 2-D glass painted once then lit in
+  a shader): sun through the glass onto limestone by day, moon and candles by night. Keep the reading column (`page`) veiled.
 - Liquid Glass (`glass`) is the default and adds no CSS or JS. `theme-registry.js` sets `html[data-skin]`
   in `<head>` (no flash) and only fetches `skin-registry.js`, `skins/skin-core.css` + `skins/<id>.css`
   (media="screen", so print is untouched) and `skin-surfaces.js` while another skin is in play.
@@ -443,6 +455,12 @@ visitor's pinned skin (`classroomos-skin`) survives theme changes; "Match theme"
   only `skin-core.css` touches it; animations sit inside `prefers-reduced-motion: no-preference` *and*
   `:not([data-skin-motion="still"])`; fonts self-hosted. Reading text keeps a readable font: pixel and
   handwriting faces go on headings and buttons only, never lesson body text.
+- Day's scene (`daylight()` in `canvas-bg.js`) composites `day-sky.webp`: clouds and a valley ray-marched by
+  `node scripts/bake-day-sky.mjs` (needs a GPU, about 4 minutes; change the art there, not in the canvas code).
+  `dayVeil()` hazes the column where page text starts so muted text and links keep 4.5:1; it rests at 12 fps.
+  Night (`starlight()`) is the same scene after dark: `nightArt()` tints a copy of the day atlas, then `moon()` and `villages()`
+  light it, so a change to Day's land or clouds reaches Night on its own.
+  Tests: `node --test tests/day-sky.test.mjs`.
 - Add a skin: a registry entry (with `preview` for the settings chip) + `assets/css/skins/<id>.css`.
 
 ## Home-page class calendar
@@ -628,6 +646,23 @@ a family balance and EQ; `playback.mjs` builds the strips and the master bus (ha
 compressor, limiter). Its numbers came from rendering ensemble scores stem by stem and measuring how
 much of each part is audible over the rest, so judge changes the same way, not by ear alone. A score
 can nudge one staff with `mix: { db, pan }`. Tests: `node --test tests/score-mix.test.mjs`.
+
+## Instrument lessons open with a sandbox
+
+The guitar, ukulele, violin, drums, saxophone and kalimba lessons start with `<div data-jam="guitar"></div>` as the first
+thing in `<main>` (`assets/js/lessons/instrument-jam.js` + `instrument-jam.css`): a touch instrument with letter keys, sounds,
+a beat and a four-bar loop. The piano's version is its First sound keyboard (`instrument-first-sound.js`, `piano-voices.js`).
+
+- `jam-kits.js` (pure) says what each one plays: `surface`, tunings, keys, scales, beats and `sounds`. `instrument-voices.js`
+  turns a sound recipe into notes through AudioKit. Every sound needs an `about` line on how the instrument makes its sound.
+- `jam-scenes.js` paints the instrument on one canvas under the buttons and moves it only while something sounds. `neck()` is
+  the shared fret geometry (true 2^(-n/12) spacing), so a drawn fret and a touched fret agree. Text over the picture needs
+  its own background chip, or contrast-guard.js will recolour it. `jam-sound.js` has the rooms, finger and breath noises, kalimba wah.
+- A sound can be a different instrument: kit fields on the sound (`tuning`, `range`, `pads`, `art`…) win through `setup()`.
+  Labels always name the pitch heard, so never use `semis` to fake another size. Sax fingerings come from `saxophone-fingerings.js`.
+- Match a new sound's `gain` to its neighbours by rendering it in an `OfflineAudioContext`, not by ear alone.
+- Letter keys only play while the board is on screen and focus isn't in a field or another tool.
+- Tests: `node --test tests/instrument-jam.test.mjs tests/piano-voices.test.mjs`, and `tests/browser/instrument-jam.test.mjs`.
 
 ## Shared sim helpers
 

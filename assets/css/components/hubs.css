@@ -1,0 +1,131 @@
+/* Shared wayfinding. Preserve the native geometry of the tab bar and page titles. */
+.hub-mark {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  vertical-align: -.12em;
+  pointer-events: none;
+}
+:is(#library-title, #showcase-title) .hub-mark {
+  color: var(--accent);
+  width: .91em;
+  margin-inline-end: .32em;
+}
+:is(.cos-home .home-tabs, .cos-home .today-shortcuts, .ls-store, .showcase-launcher, .catalog-volume-row)
+  :is(button, a):focus-visible:not(.ls-book) {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+:is(.showcase-discovery-count, .catalog-volume-summary, .lessons-library-count, .catalog-module-count) {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Home — instrument tabs and a fine scale around the search console. */
+.cos-home .home-tabs .home-tab .hub-mark { width: 1.15em; height: 1.15em; vertical-align: -.2em; }
+.cos-home .home-tabs .home-tab[aria-selected="true"] .hub-mark { stroke-width: 2.2; }
+.cos-home .home-tabs .home-tab[aria-selected="true"] {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: .29em;
+}
+html:not([data-skin]) .cos-home .home-launch-actions .command-anchor,
+html[data-skin="glass"] .cos-home .home-launch-actions .command-anchor {
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 28%), inset 0 -2px 0 rgb(0 0 0 / 18%), 0 5px 16px rgb(0 0 0 / 16%);
+}
+.cos-home .today-shortcuts a { gap: .42rem; }
+.cos-home .today-shortcuts a:hover { text-decoration: underline; text-underline-offset: .2em; }
+
+/* Library — bound covers, readable shelf labels and accessible paging. */
+body.library-page #library-title,
+body.library-page .ls-shelf-title {
+  font-family: Georgia, 'Times New Roman', serif !important;
+  letter-spacing: -.025em;
+  text-wrap: balance;
+}
+.ls-shelf-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: .6rem;
+  padding-block-end: .38rem;
+  border-bottom: 3px double var(--ls-line);
+}
+.ls-shelf-bar .ls-shelf-head { min-width: 0; min-height: 44px; }
+.ls-shelf-title { overflow-wrap: anywhere; }
+.ls-paging:not([hidden]) { display: flex; flex: none; gap: .35rem; }
+.library-page .ls-paging .ls-step {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--border-strong);
+  background: var(--white);
+  color: var(--text);
+  font-size: 1.2rem;
+}
+.library-page .ls-step:enabled:hover { background: var(--accent); color: var(--accent-contrast); }
+.library-page .ls-step:disabled { opacity: .42; cursor: default; }
+.ls-store .ls-book-title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.ls-store .ls-cover::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(90deg, rgb(0 0 0 / 24%), rgb(255 255 255 / 16%) 2%, transparent 4%, rgb(0 0 0 / 15%) 5%, transparent 7%);
+  box-shadow: inset -2px 0 rgb(0 0 0 / 16%), inset 0 1px rgb(255 255 255 / 20%);
+}
+
+/* Showcase — framed project stills with captions and high-contrast actions. */
+.showcase-page .aps-feature-head {
+  border-top: 2px solid var(--aps-line);
+  padding-inline-start: .25rem;
+}
+.showcase-page .aps-feature-title {
+  font-weight: 700;
+  letter-spacing: -.015em;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.showcase-page .aps-feature-media {
+  box-shadow: 0 0 0 1px var(--aps-line), 0 8px 18px -9px rgb(0 0 0 / 35%);
+}
+.showcase-page .aps-feature-actions { z-index: 1; }
+.showcase-page .aps-feature:focus-within .aps-feature-head,
+.showcase-page .aps-feature:hover .aps-feature-head { border-color: var(--accent); }
+.showcase-page .aps-preview-body h2 { overflow-wrap: anywhere; text-wrap: balance; }
+.showcase-page .aps-preview-body small { letter-spacing: .04em; font-weight: 600; }
+
+/* Curriculum — six indexed volumes, each with a distinct spine and folio. */
+body.theme-steam .catalog-volume-row {
+  border-inline-start: 3px solid var(--catalog-volume-color);
+}
+body.theme-steam .catalog-volume-label .catalog-volume-number {
+  font-family: Georgia, serif !important;
+  font-variant-numeric: lining-nums;
+  color: var(--text);
+  background: color-mix(in srgb, var(--catalog-volume-color) 13%, var(--white));
+  box-shadow: inset 0 0 0 2px var(--white), inset 0 0 0 3px color-mix(in srgb, var(--catalog-volume-color) 48%, var(--white));
+}
+body.theme-steam .catalog-module-button:is(:hover, :focus-visible) .catalog-module-copy strong {
+  text-decoration: underline;
+  text-underline-offset: .18em;
+}
+@media (pointer: coarse) {
+  .cos-home .home-tab, .cos-home .today-shortcuts a,
+  .showcase-page .aps-scroll-nav button { min-height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ls-store .ls-book .ls-cover, .showcase-page .aps-feature .aps-feature-shot {
+    transform: none;
+    transition: none;
+  }
+}

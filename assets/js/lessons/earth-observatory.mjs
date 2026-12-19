@@ -1,3 +1,5 @@
+let live = null;
+
 // Original, quiet room ambience. Created only on explicit user activation.
 export function setupAudio(button) {
   let audio;
@@ -5,6 +7,7 @@ export function setupAudio(button) {
     if (!audio) return;
     const {context,volume} = audio;
     audio = null;
+    live = null;
     volume.gain.setTargetAtTime(0,context.currentTime,0.035);
     setTimeout(()=>context.close().catch(()=>{}),200);
     button.textContent = 'Sound off';
@@ -39,6 +42,7 @@ export function setupAudio(button) {
       }
       await context.resume();
       if (context !== audio?.context) return;
+      live = audio;
       volume.gain.setTargetAtTime(0.085,context.currentTime,0.35);
       button.textContent = 'Sound on';
       button.setAttribute('aria-pressed','true');
@@ -50,6 +54,40 @@ export function setupAudio(button) {
   };
   document.addEventListener('visibilitychange',()=>{ if(document.hidden) off(); });
   window.addEventListener('pagehide',off);
+}
+
+const SFX_PATTERNS = {
+  tick:  ['sine',     0.06, [900]],
+  coin:  ['square',   0.08, [880, 1320]],
+  alarm: ['square',   0.14, [660, 440, 660, 440]],
+  win:   ['triangle', 0.12, [523, 659, 784, 1047]],
+  lose:  ['triangle', 0.2,  [392, 330, 262]]
+};
+
+export function sfx(kind) {
+  if (!live) return;
+  const pattern = SFX_PATTERNS[kind];
+  if (!pattern) return;
+  try {
+    const {context} = live;
+    const [type, noteDur, freqs] = pattern;
+    let t = context.currentTime;
+    for (const freq of freqs) {
+      const osc = context.createOscillator();
+      const gain = context.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, t);
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.linearRampToValueAtTime(0.07, t + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + noteDur);
+      osc.connect(gain).connect(context.destination);
+      osc.start(t);
+      osc.stop(t + noteDur + 0.01);
+      t += noteDur;
+    }
+  } catch {
+    // Ignore audio scheduling errors in restricted environments.
+  }
 }
 
 // Use the same dated samples as the log table. Include zero for temperature.

@@ -55,6 +55,7 @@
                 <button type="button" class="rv-tab" id="tab-dots" role="tab" aria-selected="false" aria-controls="panel-dots" tabindex="-1"><span aria-hidden="true">⏳</span> Dots &amp; Ties</button>
                 <button type="button" class="rv-tab" id="tab-grooves" role="tab" aria-selected="false" aria-controls="panel-grooves" tabindex="-1"><span aria-hidden="true">🥁</span> Drum Grooves</button>
                 <button type="button" class="rv-tab" id="tab-echo" role="tab" aria-selected="false" aria-controls="panel-echo" tabindex="-1"><span aria-hidden="true">👏</span> Clap Echo</button>
+                <button type="button" class="rv-tab" id="tab-sheets" role="tab" aria-selected="false" aria-controls="panel-sheets" tabindex="-1">Worksheets</button>
               </div>
 
               <div class="rv-transport" aria-label="Playback controls">
@@ -66,6 +67,7 @@
                   <input id="tempo" type="range" min="50" max="144" step="2" value="84" />
                   <output id="tempo-out" for="tempo">84 BPM</output>
                 </label>
+                <button type="button" id="ws-studio" class="rv-btn rv-btn-sm"></button>
                 <button type="button" id="rv-more-toggle" class="rv-btn rv-btn-ghost" aria-expanded="false" aria-controls="rv-more">⚙ More</button>
                 <span id="rv-more" class="rv-transport-more" hidden>
                 <button type="button" id="rv-tap-tempo" class="rv-btn">Tap BPM</button>
@@ -93,6 +95,50 @@
               </div>
 
               <div class="rv-panels">
+                <section id="panel-sheets" class="rv-panel" role="tabpanel" aria-labelledby="tab-sheets" hidden>
+                  <div class="ws-actions">
+                    <button type="button" class="rv-btn" id="ws-toggle" aria-controls="ws-settings" aria-expanded="true">Hide settings</button>
+                    <button class="rv-btn rv-btn-primary" id="ws-print">Print / Save PDF</button>
+                    <button class="rv-btn" id="ws-roll">Randomize</button>
+                    <button class="rv-btn" id="ws-vary">Generate A + B</button>
+                    <label><input type="checkbox" id="ws-key"> Teacher key</label>
+                    <label id="ws-home-label"><input type="checkbox" id="ws-home"> Take home</label>
+                    <label id="ws-speed-label" hidden>Start <select id="ws-speed"><option>50</option><option selected>60</option><option>72</option><option>84</option><option>96</option><option>108</option><option>120</option></select> BPM</label>
+                    <span role="status" id="ws-status"></span>
+                  </div>
+                  <div class="ws-layout">
+                    <form id="ws-settings">
+                      <label class="ws-book-choice">Worksheet collection<select name="book"><option value="">Custom rhythm exercises</option></select></label>
+                      <details class="ws-format" open>
+                        <summary>Page layout &amp; presets</summary>
+                        <div>
+                          <label id="ws-paper">Paper</label>
+                          <label>Notation<select id="ws-size"><option>Standard</option><option>Large</option></select></label>
+                          <label>Spacing<select id="ws-gap"><option>Normal</option><option>Roomy</option></select></label>
+                          <label>Preview<select id="ws-zoom"><option>Fit width</option><option>Full page</option><option>100%</option></select></label>
+                          <label><input type="checkbox" id="ws-ink" checked> Black ink</label>
+                          <select id="ws-saved" aria-label="Load saved settings"></select>
+                          <input id="ws-name" maxlength="40" placeholder="Preset name" aria-label="Preset name">
+                          <button class="rv-btn" type="button" id="ws-save">Save settings</button>
+                          <button class="rv-btn" type="button" id="ws-delete">Delete preset</button>
+                          <small role="status" id="ws-message"></small>
+                        </div>
+                      </details>
+                      <p id="ws-help" hidden>Each activity uses four beats per bar. Print a student copy, then select Teacher key for the matching answers.</p>
+                      <label>Level<select name="level"><option>Pre-K</option><option selected>Beginner</option><option>Intermediate</option><option>Advanced</option><option>Custom</option></select></label>
+                      <label>Activity<select name="activity"><option>Color</option><option>Read</option><option>Write counts</option><option>Compose</option></select></label>
+                      <label>Meter<select name="meter"><option>4/4</option><option>3/4</option><option>2/4</option><option>6/8</option></select></label>
+                      <label>Measures<select name="bars"><option>4</option><option selected>8</option><option>12</option><option>16</option><option>24</option></select></label>
+                      <label>Counting<select name="system"><option value="numbers">Numbers</option><option value="takadimi">Takadimi</option><option value="kodaly">Kodály</option><option value="blank">Blank</option></select></label>
+                      <label>Source<select name="source"><option>Generated</option><option>Current builder bar</option></select></label>
+                      <fieldset id="ws-values"><legend>Allowed values</legend></fieldset>
+                      <label><input type="checkbox" name="boxes" checked> Beat boxes</label>
+                      <label><input type="checkbox" name="guides"> Dotted guides</label>
+                      <label><input type="checkbox" name="hints" checked> Practice hints</label>
+                    </form>
+                    <iframe title="Rhythm print preview" id="ws-preview"></iframe>
+                  </div>
+                </section>
                 <section id="panel-fruit" class="rv-panel rv-fruit" role="tabpanel" aria-labelledby="tab-fruit">
                   <div class="rv-fruit-guide">
                     <p class="rv-fruit-tip" id="fruit-cue" role="status">Tap a fruit to fill the outlined beat. Tap a beat to clear it.</p>
@@ -172,6 +218,7 @@
                     </label>
                     <button type="button" id="b-undo" class="rv-btn rv-btn-sm">Undo</button>
                     <button type="button" id="b-clear" class="rv-btn rv-btn-sm">Clear</button>
+                    <button type="button" class="rv-btn rv-btn-sm" id="ws-current">Print current rhythm</button>
                     <button type="button" id="b-to-echo" class="rv-btn rv-btn-sm rv-btn-accent">Clap this →</button>
                   </div>
                   <div id="b-palette" class="rv-palette" role="group" aria-label="Add notes and rests to your bar"></div>
@@ -844,6 +891,14 @@
   <script src="../../../assets/js/drum-engine.js"></script>
   <script src="../../../assets/js/rhythm-notation.js"></script>
   <script src="../../../assets/js/lessons/rhythm-values-model.js"></script>
+  <script src="../../../assets/js/lessons/qr.js"></script>
+  <script src="../../../assets/js/lessons/rhythm-ink.js"></script>
+  <script src="../../../assets/js/lessons/rhythm-fun.js"></script>
+  <script src="../../../assets/js/lessons/rhythm-home.js"></script>
+  <script src="../../../assets/js/lessons/rhythm-course.js"></script>
+  <script src="../../../assets/js/lessons/rhythm-coloring.js"></script>
+  <script src="../../../assets/js/music-paper.js"></script>
+<script src="../../../assets/js/lessons/rhythm-worksheets.js"></script>
   <script src="../../../assets/js/rhythm-values.js"></script>
   <script src="../../../assets/js/creation-app.js"></script>
   <script src="../../../assets/js/photo-lightbox.js"></script>

@@ -1439,3 +1439,21 @@ body.theme-liquid-woodland.theme-steam .catalog-active-module:has(.module-atmosp
     radial-gradient(ellipse at 54% 68%, color-mix(in srgb, var(--accent) 42%, transparent), transparent 56%),
     radial-gradient(ellipse at 91% 82%, rgb(118 72 164 / 0.49), transparent 47%);
 }
+
+/* Keep the subject mark legible as the atlas shrinks and skins change. */
+body.theme-steam :is(.catalog-module-icon, .module-banner-icon):has(.department-emblem) {
+  color: var(--text);
+  background: linear-gradient(145deg, color-mix(in srgb, var(--module-color, var(--module-accent, var(--accent))) 16%, var(--white)), var(--white));
+  border: 1px solid color-mix(in srgb, var(--text) 24%, transparent);
+  text-shadow: none;
+}
+body.theme-steam .department-emblem {
+  display: block;
+  width: 76%;
+  height: 76%;
+  place-self: center;
+  pointer-events: none;
+}
+@media (forced-colors: active) {
+  body.theme-steam .department-emblem { stroke: CanvasText; }
+}

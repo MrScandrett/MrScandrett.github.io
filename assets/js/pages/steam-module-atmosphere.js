@@ -118,6 +118,26 @@
       dots: [[183, 101, 5], [231, 35, 6], [285, 52, 4], [326, 112, 6], [252, 112, 5]],
       labels: [["01 10 11", 34, 55, 23], ["if (x > 0)", 45, 99, 23]]
     },
+    ai: {
+      lines: [
+        "M44 38L155 23 272 72 155 121 44 38M44 106L155 23M44 106L155 121M44 38L155 72 44 106M155 72H272",
+        "M283 72H335M325 63L335 72 325 81"
+      ],
+      details: ["M155 12V133 M44 28V116"],
+      dots: [[44,38,7],[44,106,7],[155,23,7],[155,72,7],[155,121,7],[272,72,9]],
+      labels: [["x₁",14,43,17],["x₂",14,111,17],["ŷ",304,57,18]]
+    },
+    robotics: {
+      surfaces: ["M26 128L35 108H116L125 128Z", "M57 108L112 34 130 47 83 108Z", "M124 30L223 57 218 75 118 50Z"],
+      lines: [
+        "M26 128L35 108H116L125 128ZM57 108L112 34 130 47 83 108ZM124 30L223 57 218 75 118 50Z",
+        "M222 67H253L276 48H303V59H284L271 70 284 81H303V92H276L253 73H222Z",
+        "M108 108A38 38 0 0 0 91 76M115 39A13 13 0 1 0 141 39A13 13 0 1 0 115 39"
+      ],
+      details: ["M70 108H185M70 108L128 39 220 66M314 35V105M307 42H321M307 98H321"],
+      dots: [[70,108,6],[128,39,6],[220,66,8],[255,70,4]],
+      labels: [["θ",115,94,16],["L₁",57,61,16],["L₂",177,35,16]]
+    },
     web: {
       details: ["M30 44 H178 M196 124 H340 M206 42 H330"],
       surfaces: ["M30 30 H178 V124 H30 Z", "M226 58 H310 V112 H226 Z"],
@@ -208,7 +228,7 @@
 
   function updateMotion() {
     stage.classList.toggle("is-drifting", onScreen && !document.hidden && !preferStill &&
-      !reducedMotion.matches && !root.hasAttribute("data-classroom-presentation"));
+      !reducedMotion.matches && !root.hasAttribute("data-classroom-focus") && !root.hasAttribute("data-classroom-presentation"));
   }
 
   function circle(x, y, r) {
@@ -389,7 +409,7 @@
   new MutationObserver(function () {
     schedulePaint();
     updateMotion();
-  }).observe(root, { attributes: true, attributeFilter: ["data-theme", "data-lighting", "data-classroom-presentation"] });
+  }).observe(root, { attributes: true, attributeFilter: ["data-theme", "data-lighting", "data-classroom-presentation", "data-classroom-focus"] });
   document.addEventListener("visibilitychange", function () {
     updateMotion();
     schedulePaint();

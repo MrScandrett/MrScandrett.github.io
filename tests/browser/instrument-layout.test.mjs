@@ -6,9 +6,9 @@ import { findChromium } from '../../lib/find-chromium.mjs';
 // Run against node serve-local.js. Exercises real layouts and preserved live controls.
 
 // Pages that open on an activity instead of Home (data-initial-activity on the workspace).
-const OPENS_ON = { 'violin-fingerboard': 'Fingerboard' };
+const OPENS_ON = { 'violin-fingerboard': 'Fingerboard', piano: 'First sound' };
 const goHome = async (page, name) => {
-  if (OPENS_ON[name]) await page.locator('.iw-navigation select').selectOption({ label: 'Home' });
+  if (OPENS_ON[name]) await page.locator('.iw-navigation select').selectOption({ label: name === 'piano' ? 'All activities' : 'Home' });
 };
 test('instrument activities remain accessible at phone, tablet and desktop widths', async () => {
   const browser = await chromium.launch({ executablePath: findChromium(), headless: true });

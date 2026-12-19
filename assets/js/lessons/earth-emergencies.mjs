@@ -4,18 +4,28 @@ const regions = [
   {name:'Amazon basin', lat:-3.1, lon:-60, asset:'Firebreaks and water tanks', system:'food'},
   {name:'Central California', lat:36.7, lon:-119.8, asset:'Reservoir upgrades', system:'water'}
 ];
-const events = [
-  ['Cyclone','Storm surge floods drinking-water pumps.'],
-  ['Wildfire','Fire damages orchards and food storage.'],
-  ['Drought','Low reservoirs force water restrictions.'],
-  ['River flood','High water cuts power to pumping stations.'],
-  ['Heat wave','Extreme heat stresses crops and raises fire risk.'],
-  ['Mountain snow drought','Low spring runoff leaves reservoirs short.']
+export const hazardPools = [
+  [
+    ['Cyclone','Storm surge floods drinking-water pumps.'],
+    ['River flood','High water cuts power to pumping stations.'],
+    ['Monsoon deluge','Record rain overwhelms drains and wells.']
+  ],
+  [
+    ['Wildfire','Fire damages orchards and food storage.'],
+    ['Heat wave','Extreme heat stresses crops and raises fire risk.'],
+    ['Flash drought','Rivers drop and cassava fields wilt.']
+  ],
+  [
+    ['Drought','Low reservoirs force water restrictions.'],
+    ['Mountain snow drought','Low spring runoff leaves reservoirs short.'],
+    ['Atmospheric river','Flood runoff overtops and damages canals.']
+  ]
 ];
 
-export function emergency(turn) {
-  const [title,story] = events[turn];
-  return {...regions[turn%regions.length],title,story,year:2034+12*turn};
+export function emergency(turn, picks=[0,0,0,1,1,1]) {
+  const poolIdx = turn%regions.length;
+  const [title,story] = hazardPools[poolIdx][picks[turn]];
+  return {...regions[poolIdx],title,story,year:2034+12*turn};
 }
 
 export function responseOptions(event,world,forecast,warming,protectedSite) {

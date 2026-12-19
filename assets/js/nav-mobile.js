@@ -389,10 +389,7 @@
 
   var themeRegistry = window.ClassroomOSThemeRegistry || {
     THEMES: [
-      {"id": "cosmos", "label": "Cosmos", "detail": "A ringed planet against a deep indigo star field.", "tone": "dark", "swatch": ["#0b1129", "#91dcff", "#ffd59b"], "accentRGB": [145, 220, 255], "mandelSwatch": ["#0b1129", "#544baf", "#91dcff", "#ffd59b"], "preview": ["#0b1129", "#182342", "#f2f5ff", "#91dcff", "#09142a"], "family": "expressive"},
-      {"id": "naturalist", "label": "Naturalist", "detail": "Fern specimens, ivory paper and forest green ink.", "tone": "light", "swatch": ["#eff0da", "#245c43", "#fff9da"], "accentRGB": [36, 92, 67], "mandelSwatch": ["#142e25", "#527851", "#c79a46", "#fff9da"], "preview": ["#eff0da", "#fffef4", "#213b31", "#245c43", "#ffffff"], "family": "quiet"},
-      {"id": "renaissance", "label": "Renaissance", "detail": "Compass constructions in red chalk on warm parchment.", "tone": "light", "swatch": ["#f6e7ca", "#923c25", "#ffeccb"], "accentRGB": [146, 60, 37], "mandelSwatch": ["#331b17", "#923c25", "#d79546", "#ffeccb"], "preview": ["#f6e7ca", "#fff8e9", "#422a20", "#923c25", "#ffffff"], "family": "quiet"},
-      { id: "day",         label: "Day",         detail: "Clean and bright — the default ClassroomOS look.",      tone: "light", swatch: ["#dff1ff", "#6eb6ff"],                     accentRGB: [0, 113, 227] },
+      { id: "day",         label: "Day",         detail: "Clean and bright — the default ClassroomOS look.",      tone: "light", pair: "night", swatch: ["#dff1ff", "#6eb6ff"],                     accentRGB: [0, 113, 227] },
       { id: "sakura",      label: "Sakura",      detail: "Cherry blossom pink with a soft spring glow.",           tone: "light", swatch: ["#fff7fb", "#ff85b2"],                     accentRGB: [220, 80, 150] },
       { id: "diamond",     label: "Diamond",     detail: "Icy teal blue — crisp, cool, and focused.",              tone: "light", swatch: ["#091224", "#00c6ff"],                     accentRGB: [80, 190, 255] },
       { id: "emerald",     label: "Emerald",     detail: "Fresh leaf green — calm and easy on the eyes.",          tone: "light", swatch: ["#f4fff7", "#50db82"],                     accentRGB: [50, 180, 100] },
@@ -400,30 +397,58 @@
       { id: "goldfish",    label: "Goldfish",    detail: "Saturated goldfish orange with graceful swimming fish and a scale-textured glow.",  tone: "light", swatch: ["#fff3e6", "#ff6a1a"],                     accentRGB: [255, 106, 26] },
       { id: "cobblestone", label: "Cobblestone", detail: "Light grey stone tones — quiet and understated.",        tone: "light", swatch: ["#f3f2f1", "#8a8d91"],                     accentRGB: [138, 141, 145] },
       { id: "bark",        label: "Bark",        detail: "Warm dark wood tones with a rough bark texture.",        tone: "dark",  swatch: ["#241a12", "#d99a54"],                     accentRGB: [217, 154, 84] },
-      { id: "night",       label: "Night",       detail: "Easy on the eyes after dark — full dark mode.",          tone: "dark",  swatch: ["#445c93", "#111827"],                     accentRGB: [105, 168, 255] },
+      { id: "night",       label: "Night",       detail: "Easy on the eyes after dark — full dark mode.",          tone: "dark",  pair: "day", swatch: ["#445c93", "#111827"],                     accentRGB: [105, 168, 255] },
+      {"id": "cosmos", "label": "Cosmos", "detail": "A ringed planet against a deep indigo star field.", "tone": "dark", "swatch": ["#0b1129", "#91dcff", "#ffd59b"], "accentRGB": [145, 220, 255], "mandelSwatch": ["#0b1129", "#544baf", "#91dcff", "#ffd59b"], "preview": ["#0b1129", "#182342", "#f2f5ff", "#91dcff", "#09142a"], "family": "expressive"},
+      {"id": "naturalist", "label": "Naturalist", "detail": "Fern specimens, ivory paper and forest green ink.", "tone": "light", "swatch": ["#eff0da", "#245c43", "#fff9da"], "accentRGB": [36, 92, 67], "mandelSwatch": ["#142e25", "#527851", "#c79a46", "#fff9da"], "preview": ["#eff0da", "#fffef4", "#213b31", "#245c43", "#ffffff"], "family": "quiet"},
+      {"id": "renaissance", "label": "Renaissance", "detail": "Compass constructions in red chalk on warm parchment.", "tone": "light", "swatch": ["#f6e7ca", "#923c25", "#ffeccb"], "accentRGB": [146, 60, 37], "mandelSwatch": ["#331b17", "#923c25", "#d79546", "#ffeccb"], "preview": ["#f6e7ca", "#fff8e9", "#422a20", "#923c25", "#ffffff"], "family": "quiet"},
       { id: "vaporwave",   label: "Vaporwave",   detail: "Pastel twilight, tiled horizons, and soft CRT phosphor.",         tone: "dark",  swatch: ["#211e43", "#efafcb", "#ade8df"],          accentRGB: [239, 175, 203] },
       { id: "mandelbrot",  label: "Mandelbrot",  detail: "A slowly revolving fractal spiral in violet and molten gold.", tone: "dark", swatch: ["#05010f", "#6a0dad", "#ff8c00"],   accentRGB: [255, 140, 0] },
+      {"id": "blueprint", "label": "Blueprint", "detail": "Precision drafting grid and rotating gears.", "tone": "dark", "swatch": ["#082f54", "#92edff", "#bdf6ff"], "accentRGB": [146, 237, 255], "mandelSwatch": ["#082f54", "#14578e", "#92edff", "#bdf6ff"], "preview": ["#082f54", "#103e65", "#edfaff", "#92edff", "#082639"], "family": "quiet"},
+      {"id": "oceanic-day", "label": "Oceanic", "detail": "A living sea: turtles, dolphins and sharks in the sun by day, the glowing abyss by night.", "tone": "light", "pair": "oceanic", "swatch": ["#bfeaf3", "#00718c", "#f2fcff"], "accentRGB": [0, 96, 122], "mandelSwatch": ["#04283b", "#00718c", "#4fc3dd", "#f2fcff"], "preview": ["#bfeaf3", "#f2fcff", "#06283b", "#00607a", "#ffffff"], "family": "expressive"},
+      {"id": "oceanic", "label": "Oceanic", "detail": "A living sea: turtles, dolphins and sharks in the sun by day, the glowing abyss by night.", "tone": "dark", "pair": "oceanic-day", "swatch": ["#021320", "#59efdb", "#98fff0"], "accentRGB": [89, 239, 219], "mandelSwatch": ["#021320", "#076477", "#59efdb", "#98fff0"], "preview": ["#021320", "#06293a", "#e1ffff", "#59efdb", "#002c31"], "family": "expressive"},
+      {"id": "cathedral-day", "label": "Cathedral", "detail": "Stained glass: sun pouring onto pale stone by day, moon and candles by night.", "tone": "light", "pair": "cathedral", "swatch": ["#efe6d4", "#a3122e", "#1c4fb8"], "accentRGB": [163, 18, 46], "mandelSwatch": ["#2a1030", "#1c4fb8", "#a3122e", "#ffd067"], "preview": ["#efe6d4", "#fffaf0", "#2b1a33", "#981530", "#ffffff"], "family": "expressive"},
+      {"id": "cathedral", "label": "Cathedral", "detail": "Stained glass: sun pouring onto pale stone by day, moon and candles by night.", "tone": "dark", "pair": "cathedral-day", "swatch": ["#0d1230", "#ffc56b", "#ffe0a8"], "accentRGB": [255, 197, 107], "mandelSwatch": ["#0d1230", "#2a3f9c", "#ffc56b", "#ffe0a8"], "preview": ["#0d1230", "#1a2148", "#f7f0e2", "#ffc56b", "#2a1605"], "family": "expressive"},
+      {"id": "analog", "label": "Analog", "detail": "Walnut, amber highlights and turning tape reels.", "tone": "dark", "swatch": ["#231c18", "#ffb460", "#ffd9a0"], "accentRGB": [255, 180, 96], "mandelSwatch": ["#231c18", "#754128", "#ffb460", "#ffd9a0"], "preview": ["#231c18", "#382d24", "#fff2dc", "#ffb460", "#281700"], "family": "expressive"},
+      {"id": "planetarium", "label": "Planetarium", "detail": "Celestial coordinate rings and a rotating star chart.", "tone": "dark", "swatch": ["#091e2c", "#f8d59a", "#ffeace"], "accentRGB": [248, 213, 154], "mandelSwatch": ["#091e2c", "#21536b", "#f8d59a", "#ffeace"], "preview": ["#091e2c", "#122e40", "#eff9ff", "#f8d59a", "#172129"], "family": "quiet"},
+      {"id": "autumn", "label": "Autumn", "detail": "Copper maple leaves drifting over warm cream.", "tone": "light", "swatch": ["#f6e3c4", "#893213", "#682508"], "accentRGB": [137, 50, 19], "mandelSwatch": ["#f6e3c4", "#e3a76b", "#893213", "#682508"], "preview": ["#f6e3c4", "#fff8ec", "#472319", "#893213", "#ffffff"], "family": "quiet"},
+      {"id": "snowfall", "label": "Snowfall", "detail": "Snow drifting over blue spruce.", "tone": "light", "swatch": ["#dcebf6", "#205784", "#123f69"], "accentRGB": [32, 87, 132], "mandelSwatch": ["#dcebf6", "#a6c5e2", "#205784", "#123f69"], "preview": ["#dcebf6", "#f7fcff", "#16304b", "#205784", "#ffffff"], "family": "quiet"},
       { id: "lavalamp",    label: "Lava Lamp",   detail: "Hypnotic molten red wax drifting with glowing neon depth.", tone: "dark", swatch: ["#0a0103", "#ff1a40", "#ff6b81"],      accentRGB: [255, 42, 77] }
     ],
     normalize: function (theme) { return theme === "night" ? "night" : (theme || "day"); },
-    isDark: function (theme) { return theme === "cosmos" || theme === "night" || theme === "vaporwave" || theme === "bark" || theme === "mandelbrot" || theme === "lavalamp"; },
+    isDark: function (theme) { return ["blueprint", "oceanic", "cathedral", "analog", "planetarium"].includes(theme) || theme === "cosmos" || theme === "night" || theme === "vaporwave" || theme === "bark" || theme === "mandelbrot" || theme === "lavalamp"; },
     getLabel: function (theme) { return theme || "Day"; }
   };
   var THEME_OPTIONS = themeRegistry.THEMES;
+  function themeOption(id) { return THEME_OPTIONS.find(function (option) { return option.id === id; }); }
+  /* Day / Night buttons: the current theme's own day or night version, or plain Day / Night if it has only one. */
+  function themeForTone(id, tone) {
+    var theme = themeOption(id);
+    var wanted = tone === "night" ? "dark" : "light";
+    if (!theme || !theme.pair) return tone;
+    return theme.tone === wanted ? theme.id : theme.pair;
+  }
 
   var CANVAS_OPTIONS = [
     { id: "none",      label: "None",      detail: "Static background.",          icon: "◻" },
     { id: "mesh",      label: "Mesh",      detail: "Drifting gradient blobs.",    icon: "◉" },
+    { id: "schematic", label: "Cyanotype", detail: "Precision drafting grid and rotating gears.", icon: "⚙" },
+    { id: "abyss", label: "Living Ocean", detail: "A sunlit reef in light themes, the glowing abyss in dark ones.", icon: "◌" },
+    { id: "rosewindow", label: "Rose Window", detail: "Stained glass: blazing sun in light themes, moon and candles in dark ones.", icon: "❖" },
+    { id: "meters", label: "Tape Deck", detail: "Walnut, amber highlights and turning tape reels.", icon: "◉" },
+    { id: "atlas", label: "Star Atlas", detail: "Celestial coordinate rings and a rotating star chart.", icon: "✧" },
+    { id: "maples", label: "Maple Grove", detail: "Copper maple leaves drifting over warm cream.", icon: "❧" },
+    { id: "flurries", label: "Winter Woods", detail: "Snow drifting over blue spruce.", icon: "❄" },
     { id: "particles", label: "Particles", detail: "Connected floating dots.",    icon: "⁕" },
     { id: "aurora",    label: "Aurora",    detail: "Flowing light bands.",        icon: "≋" },
-    { id: "orbit", label: "Orbit", detail: "A ringed planet and a passing moon.", icon: "◉" },
-    { id: "herbarium", label: "Herbarium", detail: "Fern studies with fine ink hatching.", icon: "❧" },
+    { id: "orbit", label: "Orbit", detail: "Orbiting moons, eclipses and Voyager. Solar System Scope, NASA/JPL, ESA and ESO/S. Brunier.", icon: "◉" },
+    { id: "herbarium", label: "Herbarium", detail: "Pressed wildflowers, fern studies and drifting butterflies.", icon: "❧" },
     { id: "drafting", label: "Drafting Table", detail: "A compass traces a six-petal rosette.", icon: "⚙" },
     { id: "harbor", label: "Neon Harbor", detail: "A striped sunset over shimmering city lights on water.", icon: "≋" },
-    { id: "daylight", label: "Daylight", detail: "Sunlit clouds drifting across a blue sky.", icon: "☀" },
-    { id: "starlight", label: "Starlight", detail: "Twinkling stars and occasional meteors.", icon: "✧" },
+    { id: "daylight", label: "Daylight", detail: "Sunlit clouds drifting over a green valley.", icon: "☀" },
+    { id: "starlight", label: "Starlight", detail: "The daylight valley by moonlight, with stars and village lights.", icon: "✧" },
     { id: "canopy", label: "Canopy", detail: "Sunlit leaves and drifting pollen.", icon: "❧" },
     { id: "prism", label: "Prism", detail: "Glacial crystals with shifting highlights.", icon: "◇" },
+    { id: "ivy", label: "Ivy", detail: "Climbing ivy in dappled forest sunlight.", icon: "☘" },
     { id: "study", label: "Study", detail: "Brass compass roses in warm lamplight.", icon: "✧" },
     { id: "cloister", label: "Cloister", detail: "Carved stone arches with trailing ivy.", icon: "⌒" },
     { id: "petals",    label: "Petals",    detail: "Windblown petals over misty hills in Sakura.", icon: "❀" },
@@ -433,9 +458,19 @@
     { id: "lavalamp",  label: "Lava Lamp",  detail: "Molten wax that follows your theme palette.", icon: "♨" }
   ];
 
-  var CANVAS_THEME_DEFAULT = { cosmos: "orbit", naturalist: "herbarium", renaissance: "drafting", 
-    day: "daylight", night: "starlight", vaporwave: "harbor", emerald: "canopy", diamond: "prism", bark: "study", cobblestone: "cloister", sakura: "petals", topaz: "hive", goldfish: "goldfish", mandelbrot: "mandelbrot", lavalamp: "lavalamp" };
+  var CANVAS_THEME_DEFAULT = { cosmos: "orbit", naturalist: "herbarium", renaissance: "drafting",
+    blueprint: "schematic",
+    oceanic: "abyss",
+    "oceanic-day": "abyss",
+    cathedral: "rosewindow",
+    "cathedral-day": "rosewindow",
+    analog: "meters",
+    planetarium: "atlas",
+    autumn: "maples",
+    snowfall: "flurries",
+    day: "daylight", night: "starlight", vaporwave: "harbor", emerald: "canopy", diamond: "prism", bark: "ivy", cobblestone: "cloister", sakura: "petals", topaz: "hive", goldfish: "goldfish", mandelbrot: "mandelbrot", lavalamp: "lavalamp" };
 
+  var ENV_KEY = "classroomos-environment-v1";
   var STORAGE_CANVAS = "classroomos-canvas-bg";
   var CANVAS_EVENT   = "classroomos:canvasbgchange";
 
@@ -484,6 +519,17 @@
     (document.body && document.body.dataset.themeScope) || "";
   var isThemeIndependent = themeScope === "independent";
 
+  var FOCUS_KEY = "classroomos-focus";
+  function syncFocus(enabled) {
+    if (isThemeIndependent) return;
+    var html = document.documentElement;
+    if (focusControl) focusControl.checked = enabled;
+    if (html.hasAttribute("data-classroom-focus") === enabled) return;
+    html.toggleAttribute("data-classroom-focus", enabled);
+    window.dispatchEvent(new CustomEvent("classroomos:focuschange"));
+    refreshStudio();
+  }
+  syncFocus(readStorage(FOCUS_KEY) === "on");
   var rootPrefix = getRootPrefix();
 
   // Ensure classroom-home.css is loaded if missing
@@ -822,7 +868,7 @@
     if (!document.documentElement) return;
     if (typeof document.startViewTransition === "function") return; // Handled smoothly by View Transitions in theme-lighting
     if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    if (reducedMotionOverride() || document.documentElement.hasAttribute("data-classroom-presentation")) return;
+    if (reducedMotionOverride() || document.documentElement.hasAttribute("data-classroom-focus") || document.documentElement.hasAttribute("data-classroom-presentation")) return;
     var html = document.documentElement;
     clearTimeout(html._cosThemeTimer);
     html.classList.add("theme-transitioning");
@@ -963,6 +1009,7 @@
 
   var lighting = isThemeIndependent ? null : ensureLightingApi();
 
+  var studio = null;
   var settingsContainer = null;
   var settingsToggle = null;
   var settingsPanel = null;
@@ -1012,11 +1059,11 @@
           '</div>' +
           '<p class="nav-auto-note" role="status" aria-live="polite">Following local time — choosing a theme switches to <strong>Manual</strong>.</p>' +
           '<div class="nav-tone-rail" role="group" aria-label="Quick tone">' +
-            '<button type="button" class="nav-tone-pill" data-tone="day" aria-label="Use day theme">' +
+            '<button type="button" class="nav-tone-pill" data-tone="day" aria-label="Day version">' +
               '<span class="nav-tone-icon" aria-hidden="true">&#9728;</span>' +
               '<span class="nav-tone-copy">Day</span>' +
             '</button>' +
-            '<button type="button" class="nav-tone-pill" data-tone="night" aria-label="Use night theme">' +
+            '<button type="button" class="nav-tone-pill" data-tone="night" aria-label="Night version">' +
               '<span class="nav-tone-icon" aria-hidden="true">&#9789;</span>' +
               '<span class="nav-tone-copy">Night</span>' +
             '</button>' +
@@ -1047,9 +1094,19 @@
         '</div>' +
         '<div class="nav-settings-pane" role="tabpanel" data-pane="background" id="' + panelId + '-pane-background" aria-labelledby="' + panelId + '-tab-background" hidden>' +
         '<div class="nav-settings-section">' +
-          '<p class="nav-settings-eyebrow">Page Background</p>' +
-          '<p class="nav-settings-note">Animated canvas behind the site. The choice follows you across shared pages.</p>' +
-          '<div class="nav-canvas-grid" role="list"></div>' +
+          '<div class="appearance-studio" data-skin-keep>' +
+            '<strong>Appearance Studio</strong>' +
+            '<div class="studio-view"><canvas width="480" height="200" aria-hidden="true"></canvas>' +
+            '<span class="studio-status" role="status"></span></div>' +
+            '<label>Intensity <input type="range" min="0" max="100" step="1" value="42" aria-label="Background intensity"><output aria-live="off">42%</output></label>' +
+            '<label><input type="checkbox" data-auto checked>Adjust intensity by activity</label>' +
+            '<label>Motion <select aria-label="Background motion"><option value="still">Still</option><option value="gentle">Gentle</option><option value="normal">Normal</option></select></label>' +
+            '<label><input type="checkbox" data-pointer checked>Pointer effects</label>' +
+            '<label><input type="checkbox" data-economy>Save power (lower frame rate)</label>' +
+            '<p>These settings apply across themes. Pick a background below for this theme only.</p>' +
+            '<div class="studio-actions"><button type="button" data-reset>Reset effects</button><button type="button" data-follow>Use theme default</button></div>' +
+          '</div>' +
+          '<div class="nav-canvas-grid" role="group" aria-label="Background choices"></div>' +
         '</div>' +
         '</div>' +
         '<div class="nav-settings-pane" role="tabpanel" data-pane="access" id="' + panelId + '-pane-access" aria-labelledby="' + panelId + '-tab-access" hidden>' +
@@ -1061,6 +1118,11 @@
               '<small>Larger text, solid panels, section stepper (Shift+P, then [ or ]). Turn off to return to your usual preferences.</small></span>' +
           '</label>' +
           '<p class="nav-settings-eyebrow">Accessibility</p>' +
+          '<label class="nav-motion-toggle">' +
+            '<input type="checkbox" class="nav-focus-checkbox" />' +
+            '<span class="nav-motion-copy"><strong>Focus mode</strong>' +
+            '<small>Hide decorative backgrounds and pause page effects. Keep lessons, music and simulations running.</small></span>' +
+          '</label>' +
           '<label class="nav-motion-toggle">' +
             '<input type="checkbox" class="nav-transparency-checkbox" />' +
             '<span class="nav-motion-track" aria-hidden="true"><span class="nav-motion-thumb"></span></span>' +
@@ -1123,9 +1185,12 @@
     vrSelect = settingsContainer.querySelector(".nav-vr-select");
 
     THEME_OPTIONS.forEach(function (option) {
+      // A day/night pair is one theme, shown once by its day version.
+      if (option.pair && option.tone === "dark") return;
       var optionBtn = document.createElement("button");
       optionBtn.type = "button";
       optionBtn.className = "nav-theme-chip";
+      if (option.pair) optionBtn.setAttribute("data-pair", option.pair);
       optionBtn.setAttribute("data-theme", option.id);
       optionBtn.setAttribute("data-tone", option.tone || "light");
       optionBtn.setAttribute("data-family", option.family || "quiet");
@@ -1141,12 +1206,14 @@
           '<span class="nav-theme-preview-card"><span>Read &amp; explore</span>' +
           '<span class="nav-theme-preview-line"></span><span class="nav-theme-preview-action">Start</span></span>' +
         '</span>' +
-        '<span class="nav-theme-label"><strong>' + option.label + '</strong><small>' + option.detail + '</small></span>' +
+        '<span class="nav-theme-label"><strong>' + (option.id === "day" ? "Day &amp; Night" : option.label) + '</strong><small>' + option.detail + '</small></span>' +
         '<span class="nav-theme-selected" aria-hidden="true">✓</span>';
       optionBtn.addEventListener("click", function () {
         cosTransition();
-        if (typeof lighting.setTheme === "function") lighting.setTheme(option.id);
-        else lighting.setPhase(option.id);
+        // Choosing a paired theme keeps the light you are in.
+        var id = option.pair && document.documentElement.dataset.lighting === "night" ? option.pair : option.id;
+        if (typeof lighting.setTheme === "function") lighting.setTheme(id);
+        else lighting.setPhase(id);
         syncLightingUi();
       });
       themeGrid.appendChild(optionBtn);
@@ -1164,7 +1231,7 @@
         var chips = themeGrid.querySelectorAll(".nav-theme-chip");
         chips.forEach(function (chip) {
           var chipTone = chip.getAttribute("data-tone") || "light";
-          chip.style.display = (targetTone === "all" || chipTone === targetTone || chip.getAttribute("data-family") === targetTone) ? "" : "none";
+          chip.style.display = (targetTone === "all" || chipTone === targetTone || (chip.hasAttribute("data-pair") && (targetTone === "light" || targetTone === "dark")) || chip.getAttribute("data-family") === targetTone) ? "" : "none";
         });
       });
     });
@@ -1208,20 +1275,21 @@
           var tone = button.getAttribute("data-tone");
           if (!tone) return;
           cosTransition();
-          if (typeof lighting.setTheme === "function") lighting.setTheme(tone);
-          else lighting.setPhase(tone);
+          var target = themeForTone(lighting.getCurrentTheme(), tone);
+          if (typeof lighting.setTheme === "function") lighting.setTheme(target);
+          else lighting.setPhase(target);
           syncLightingUi();
         });
       });
     }
 
+    bindStudio();
     // Canvas background options
     CANVAS_OPTIONS.forEach(function (opt) {
       var btn = document.createElement("button");
       btn.type = "button";
       btn.className = "nav-theme-chip nav-canvas-chip";
       btn.setAttribute("data-canvas-bg", opt.id);
-      btn.setAttribute("role", "listitem");
       btn.setAttribute("aria-pressed", "false");
       btn.setAttribute("aria-label", opt.label + " canvas background \u2014 " + opt.detail);
       btn.innerHTML =
@@ -1236,7 +1304,7 @@
           : (document.documentElement.dataset.theme || "day");
         writeCanvasPref(theme, opt.id);
         // Notify canvas-bg.js if loaded on this page
-        if (window.ClassroomOSCanvasBg) window.ClassroomOSCanvasBg.set(opt.id);
+
         var ev;
         if (typeof window.CustomEvent === "function") {
           ev = new CustomEvent(CANVAS_EVENT, { detail: { bg: opt.id } });
@@ -1254,6 +1322,15 @@
     // so pages in the default skin never fetch skin-registry.js.
     if (document.documentElement.getAttribute("data-skin") && document.documentElement.getAttribute("data-skin") !== "glass") withSkins(buildSkinUi);
 
+    var focusControl = settingsContainer.querySelector(".nav-focus-checkbox");
+    focusControl.checked = document.documentElement.hasAttribute("data-classroom-focus");
+    focusControl.addEventListener("change", function () {
+      writeStorage(FOCUS_KEY, focusControl.checked ? "on" : "off");
+      syncFocus(focusControl.checked);
+    });
+    window.addEventListener("storage", function (event) {
+      if (event.key === FOCUS_KEY || event.key === null) syncFocus(readStorage(FOCUS_KEY) === "on");
+    });
     var presentationControl = settingsContainer.querySelector(".nav-presentation-checkbox");
     function syncPresentationControl() {
       presentationControl.checked = Boolean(themeRegistry.isPresentation && themeRegistry.isPresentation());
@@ -1308,6 +1385,7 @@
       settingsPanel.setAttribute("data-settings-tab", name);
       if (settingsEyebrow) settingsEyebrow.textContent = TAB_HEADINGS[name] || "Settings";
       writeStorage(TAB_KEY, name);
+      refreshStudio();
       if (name === "skin") withSkins(buildSkinUi);
       if (name === "editor" && editorLink) refreshEditorLink();
     }
@@ -1368,6 +1446,7 @@
     settingsContainer.classList.add("is-open");
     settingsToggle.setAttribute("aria-expanded", "true");
     settingsPanel.hidden = false;
+    refreshStudio();
     positionSettingsPanel();
     settingsViewportHandler = function () { positionSettingsPanel(); };
     window.addEventListener("resize", settingsViewportHandler);
@@ -1403,6 +1482,7 @@
     settingsContainer.classList.remove("is-open");
     settingsToggle.setAttribute("aria-expanded", "false");
     settingsPanel.hidden = true;
+    refreshStudio();
     if (settingsViewportHandler) {
       window.removeEventListener("resize", settingsViewportHandler);
       window.removeEventListener("scroll", settingsViewportHandler, true);
@@ -1475,7 +1555,7 @@
 
     toneButtons.forEach(function (button) {
       var tone = button.getAttribute("data-tone");
-      var isActive = tone === activeId;
+      var isActive = !!(themeOption(activeId) || {}).pair && themeForTone(activeId, tone) === activeId;
       button.setAttribute("aria-pressed", isActive ? "true" : "false");
       button.classList.toggle("is-active", isActive);
       button.classList.remove("is-muted");
@@ -1489,7 +1569,7 @@
     });
 
     themeButtons.forEach(function (button) {
-      var isActive = button.getAttribute("data-theme") === activeId;
+      var isActive = button.getAttribute("data-theme") === activeId || button.getAttribute("data-pair") === activeId;
       button.setAttribute("aria-pressed", isActive ? "true" : "false");
       button.classList.toggle("is-active", isActive);
       button.classList.remove("is-muted");
@@ -1514,7 +1594,82 @@
     updateSettingsUi(mode, current || activeId);
   }
 
+
+
+
+  function refreshStudio() {
+    if (!studio) return;
+    var engine = window.ClassroomOSCanvasBg;
+    var open = !settingsPanel.hidden && settingsPanel.dataset.settingsTab === "background";
+    var theme = document.documentElement.dataset.theme || "day";
+    var bg = canvasBgForTheme(theme);
+    var mode = CANVAS_OPTIONS.find(function (item) { return item.id === bg; });
+    var focused = document.documentElement.hasAttribute("data-classroom-focus");
+    var paused = focused || reducedMotionOverride() || window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+      document.documentElement.hasAttribute("data-classroom-presentation") ||
+      document.documentElement.hasAttribute("data-classroom-board") || navigator.hardwareConcurrency <= 2;
+    var state = engine && engine.environment ? engine.environment() : {};
+    var canvas = document.getElementById("site-canvas-bg") || document.getElementById("hero-canvas");
+    var amount = state.intensity == null ? (canvas ? Math.round(Number(getComputedStyle(canvas).opacity) * 100) : 42) : state.intensity;
+    var slider = studio.querySelector("input[type=range]");
+    slider.value = amount;
+    slider.setAttribute("aria-valuetext", amount + "%");
+    studio.querySelector("output").textContent = amount + "%";
+    studio.querySelector("[data-auto]").checked = state.intensity == null;
+    studio.querySelector("select").value = state.motion || "normal";
+    studio.querySelector("[data-pointer]").checked = state.interactive !== false;
+    studio.querySelector("[data-economy]").checked = !!state.economy;
+    var screen = studio.querySelector("canvas");
+    var note = studio.querySelector(".studio-status");
+    var label = mode ? mode.label : bg;
+    note.textContent = focused ? "Focus mode is on. Turn it off in Access to show backgrounds." : paused ? "Background paused by accessibility or device settings." :
+      !engine ? "Loading background…" : bg === "none" ? "Choose a background below." :
+      amount === 0 ? "Raise intensity to show " + label + "." :
+      label + " · " + (state.motion === "still" ? "Still preview" : "Live preview");
+    screen.hidden = paused || bg === "none" || amount === 0;
+    if (engine && engine.preview) engine.preview(open && !screen.hidden ? screen : null);
+  }
+
+  function bindStudio() {
+    studio = settingsPanel.querySelector(".appearance-studio");
+    function apply(options) {
+      writeStorage(ENV_KEY, JSON.stringify(options));
+      var engine = window.ClassroomOSCanvasBg;
+      if (engine && engine.configure) engine.configure(options);
+      refreshStudio();
+    }
+    studio.addEventListener("input", function (event) {
+      var target = event.target;
+      var engine = window.ClassroomOSCanvasBg;
+      var options = engine && engine.environment ? engine.environment() : {};
+      if (target.type === "range") options.intensity = Number(target.value);
+      else if (target.hasAttribute("data-auto")) options.intensity = target.checked ? null : Number(studio.querySelector("input[type=range]").value);
+      else if (target.tagName === "SELECT") options.motion = target.value;
+      else if (target.hasAttribute("data-pointer")) options.interactive = target.checked;
+      else if (target.hasAttribute("data-economy")) options.economy = target.checked;
+      else return;
+      apply(options);
+    });
+    studio.querySelector("[data-reset]").addEventListener("click", function () { apply({}); });
+    studio.querySelector("[data-follow]").addEventListener("click", function () {
+      var theme = document.documentElement.dataset.theme || "day";
+      var prefs = readCanvasPrefs();
+      delete prefs[theme];
+      writeStorage(STORAGE_CANVAS, JSON.stringify(prefs));
+      window.dispatchEvent(new CustomEvent(CANVAS_EVENT, { detail: { bg: canvasBgForTheme(theme) } }));
+      syncCanvasUi();
+    });
+    window.addEventListener("classroomos:canvasready", refreshStudio);
+    window.addEventListener("classroomos:presentationchange", refreshStudio);
+    window.addEventListener(REDUCED_MOTION_EVENT, refreshStudio);
+    window.matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change", refreshStudio);
+    window.addEventListener("storage", function (event) {
+      if ([STORAGE_CANVAS, ENV_KEY, STORAGE_REDUCED_MOTION].includes(event.key)) requestAnimationFrame(syncCanvasUi);
+    });
+  }
+
   function syncCanvasUi() {
+    refreshStudio();
     if (!canvasGrid) return;
     var theme = (lighting && typeof lighting.getCurrentTheme === "function")
       ? lighting.getCurrentTheme()

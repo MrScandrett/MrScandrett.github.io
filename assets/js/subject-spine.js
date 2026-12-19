@@ -135,6 +135,17 @@
     var head = el('div', 'subject-spine-head');
     var name = el('div');
     name.append(el('strong', '', spot.subject.title + ' · ' + chapterName(spot.chapter)));
+    if (location.protocol !== "file:") {
+      const badge = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      badge.setAttribute("aria-hidden", "true");
+      badge.setAttribute("focusable", "false");
+      badge.setAttribute("viewBox", "0 0 32 32");
+      badge.style.cssText = "display:inline-block;width:1.35em;height:1.35em;vertical-align:-.3em;margin-inline-end:.4em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round";
+      const symbol = document.createElementNS(badge.namespaceURI, "use");
+      symbol.setAttribute("href", href('assets/images/themes/department-emblems.svg#' + spot.subject.id));
+      badge.append(symbol);
+      name.firstChild.prepend(badge);
+    }
     name.append(document.createElement('br'));
     name.append(el('span', '', 'Lesson ' + spot.position + ' of ' + spot.chapterSize + ' in this chapter' +
       (spot.here.group ? ' · ' + spot.here.group : '')));

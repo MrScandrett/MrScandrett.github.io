@@ -553,6 +553,17 @@
         const head = node("div", "math-pathway-head");
         const name = node("div");
         name.append(node("strong", "", isLabHub ? "Choose a station to continue" : "Level " + level.id + " · " + level.name + " (" + level.grades + ")"));
+        if (location.protocol !== "file:") {
+          const badge = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+          badge.setAttribute("aria-hidden", "true");
+          badge.setAttribute("focusable", "false");
+          badge.setAttribute("viewBox", "0 0 32 32");
+          badge.style.cssText = "display:inline-block;width:1.35em;height:1.35em;vertical-align:-.3em;margin-inline-end:.4em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round";
+          const symbol = document.createElementNS(badge.namespaceURI, "use");
+          symbol.setAttribute("href", pageUrl("assets/images/themes/department-emblems.svg#module-math"));
+          badge.append(symbol);
+          name.firstChild.prepend(badge);
+        }
         const subText = isLabHub
           ? "Pick your starting point and follow any station link."
           : "Lesson " + levelPos + " of " + sameLevel.length + " in this level" + (visitedInLevel > 0 ? " · " + visitedInLevel + " of " + sameLevel.length + " explored" : "");

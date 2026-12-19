@@ -1734,5 +1734,5 @@
     scheduleIdle(fillIdle);
   });
 
-  window.MusicModes = { species: species, tetrachord: tetrachord, gps: gps, MODES: MODES, spell: spell, VAMPS: VAMPS, triadOn: triadOn, melakarta: melakarta, melakartaNumber: melakartaNumber, MK_WEST: MK_WEST };
+  window.MusicModes = { Sound, etFreq, species: species, tetrachord: tetrachord, gps: gps, MODES: MODES, spell: spell, VAMPS: VAMPS, triadOn: triadOn, melakarta: melakarta, melakartaNumber: melakartaNumber, MK_WEST: MK_WEST };
 })();

@@ -6,13 +6,20 @@
 
   const $ = id => document.getElementById(id);
 
+  // Retain the exact score produced by each editor, including custom beams and ties.
+  const scores = new Map();
+  function drawRhythm(id, meter, lanes, caption, options) {
+    scores.set(id, {meter, lanes, caption, options});
+    return window.drawRhythm(id, meter, lanes, caption, options);
+  }
+  let echoReview;
   const NAMES = M.NOTE_VALUES.map(v => v.name);
   const NOTE_GLYPHS = M.NOTE_VALUES.map(v => v.noteGlyph);
   const REST_GLYPHS = M.NOTE_VALUES.map(v => v.restGlyph);
   const ROW_SHAPES = M.NOTE_VALUES.map(v => v.noteShape);
   const REST_SHAPES = M.NOTE_VALUES.map(v => v.restShape);
 
-  const TABS = ['fruit', 'pyramid', 'builder', 'meter', 'dots', 'grooves', 'echo'];
+  const TABS = ['fruit', 'pyramid', 'builder', 'meter', 'dots', 'grooves', 'echo', 'sheets'];
   const PLAY_LABELS = {
     fruit: '▶ Play fruits',
     pyramid: '▶ Hear row',
@@ -1540,6 +1547,11 @@
       () => {
         if (!round) return;
         const total = pattern.length;
+        echoReview = {
+          pattern: round.pattern.join(','),
+          missed: round.pattern.filter((_,i)=>!round.hits.has(i)),
+          extra: round.extra
+        };
         const onTime = round.hits.size;
         const pct = Math.round((onTime / total) * 100);
         if (onTime === total && round.extra === 0) echoStreak++;
@@ -2052,10 +2064,41 @@
     });
   });
 
+  const refreshSheets = window.setupRhythmWorksheets(() => ({
+    meter: builderMeter, items: builderItems, complete: builderUsed() === builderCapacity()
+  }));
+  $('ws-current').onclick = () => {
+    $('ws-settings').elements.book.selectedIndex = 0;
+    $('ws-settings').elements.source.selectedIndex = 1;
+    selectTab('sheets');
+  };
+
+  const printTools = {
+    fruit:['fruit','Print basket'], pyramid:['slice','Print fractions'],
+    meter:['meter','Print meter'], dots:['dot','Print dots & ties'],
+    grooves:['groove','Print percussion'], echo:['echo','Print echo practice']
+  };
+  $('ws-studio').onclick = () => {
+    const tool = activeTab;
+    const score = scores.get(printTools[tool][0]+'-staff');
+    const pattern = selectedEchoPattern();
+    refreshSheets.studio({
+      ...score, tool, pieces:2**row, treat, showRests,
+      fruit:fruitSlots.map(id=>(FRUIT_BY_ID[id||'shh'])),
+      groups:meterPattern().groups, subdivisions:currentGroove().count.length,
+      review:echoReview?.pattern===pattern.join(',') ? echoReview : null,
+      pattern, bpm:Number($('tempo').value)
+    });
+    selectTab('sheets');
+  };
+
   function selectTab(tabName) {
     if (!TABS.includes(tabName)) return;
     stop();
     activeTab = tabName;
+    $('ws-studio').hidden = !printTools[tabName];
+    $('ws-studio').textContent = printTools[tabName]?.[1] || '';
+    if (tabName === 'sheets') { refreshSheets(); setStatus('Worksheets · Print or save as PDF'); }
     TABS.forEach(name => {
       const tab = $(`tab-${name}`);
       const panel = $(`panel-${name}`);
@@ -2192,4 +2235,5 @@
   updateEarScore();
   selectRow(row);
   selectTab('fruit');
+  window.rhythmHome?.open({begin,stop,scheduleNote,scheduleClick,animate});
 })();

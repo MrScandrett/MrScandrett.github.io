@@ -140,6 +140,14 @@
   }
 
   var SWING_OFF = [0, 1 / 3, 2 / 3, 5 / 6, 1];
+  function beatOffsets(p) {
+    // Legacy shuffle patterns use the full triplet feel. Interpolate each
+    // subdivision so the scheduler and playhead share the same beat boundaries.
+    var amount = p.swingStrength == null ? 1 : p.swingStrength / 100;
+    return p.swing ? STRAIGHT_OFF.map(function (t, i) {
+      return t + (SWING_OFF[i] - t) * amount;
+    }) : STRAIGHT_OFF;
+  }
   var STRAIGHT_OFF = [0, 0.25, 0.5, 0.75, 1];
 
   /* ----------------------------------------------------------- staff render */
@@ -320,7 +328,7 @@
     // playhead
     var head = svgEl('rect', { 'class': 'dr-playhead', x: 0, y: 0, width: 4, height: 190, rx: 2, opacity: 0 }, svg);
 
-    var off = p.swing ? SWING_OFF : STRAIGHT_OFF;
+    var off = beatOffsets(p);
     function setPlayhead(stepFloat) {
       if (stepFloat === null) { head.setAttribute('opacity', 0); return; }
       var k = Math.min(N.total - 0.0001, Math.max(0, stepFloat));
@@ -654,7 +662,49 @@
       var primary = document.createElement('div');
       primary.setAttribute('data-creation-primary', '');
       root.insertBefore(primary, head);
-      primary.append(head, bar, chipRow, grid);
+      primary.className = 'dr-desk';
+      primary.append(head, bar);
+      var side = htmlEl('div', 'dr-settings', null, primary);
+      side.setAttribute('role', 'group');
+      side.setAttribute('aria-label', 'Beat settings');
+      var swingBox = htmlEl('div', 'dr-swing', null, side);
+      var swingLabel = htmlEl('label', 'dr-check', null, swingBox);
+      var swing = htmlEl('input', '', null, swingLabel);
+      swing.type = 'checkbox';
+      htmlEl('span', '', 'Swing', swingLabel);
+      var amountOut = htmlEl('output', '', '', swingBox);
+      var amountIn = htmlEl('input', '', null, swingBox);
+      amountIn.type = 'range';
+      amountIn.min = 0;
+      amountIn.max = 100;
+      amountIn.value = 65;
+      amountIn.setAttribute('aria-label', 'Swing strength');
+      var feel = htmlEl('small', '', '', swingBox);
+      function syncSwing() {
+        swing.disabled = /\/8$/.test(meterSel.value);
+        amountIn.disabled = swing.disabled || !swing.checked;
+        P.swingStrength = +amountIn.value;
+        P.swing = !amountIn.disabled && P.swingStrength > 0;
+        amountOut.textContent = amountIn.value + '%';
+        amountIn.setAttribute('aria-valuetext', amountOut.textContent);
+        feel.textContent = swing.disabled ? 'Choose a /4 meter for eighth-note swing.'
+          : P.swing ? 'The “&” lands ' + Math.round(50 + P.swingStrength / 6) + '% through each beat.'
+          : 'Straight eighths · 100% gives a triplet shuffle.';
+      }
+      swing.addEventListener('change', commitSwing);
+      amountIn.addEventListener('input', commitSwing);
+      function commitSwing() {
+        var wasSwung = P.swing;
+        syncSwing();
+        if (wasSwung === P.swing) {
+          view.off = beatOffsets(P);
+          return;
+        }
+        view = renderStaff(P);
+        wrap.replaceChildren(view.svg);
+      }
+      var score = htmlEl('div', 'dr-score', null, primary);
+      score.append(chipRow, grid, wrap);
       var tools = htmlEl('div', 'dr-grid-tools', null, grid);
       tempoWrap.firstChild.textContent = 'Speed';
       var undo = htmlEl('button', 'dr-mini', 'Undo', tools);
@@ -728,7 +778,9 @@
       htmlEl('span', 'dr-grid-hint', 'Swipe sideways for more beats.', tools);
       var table = htmlEl('div', 'dr-grid-table', null, grid);
       table.setAttribute('role', 'group'); table.setAttribute('aria-label', 'Sixteen-step drum grid; scroll horizontally to reach all beats');
-      root.insertBefore(actions, wrap);
+      side.append(tools, actions, studioHost);
+      grid.prepend(tools.querySelector('.dr-grid-hint'));
+      syncSwing();
       table.setAttribute('aria-description', 'Use arrow keys to move and Space to change a hit.');
       var currentStep = -1;
       highlightStep = function (step) {
@@ -812,6 +864,7 @@
         }
       }
       var commit = function () {
+        syncSwing();
         var tr = {};
         LANES.forEach(function (inst) { var str = gridState[inst].slice(0, barLength()).join(''); if (/[^-]/.test(str)) tr[inst] = str; });
         P.tracks = tr;

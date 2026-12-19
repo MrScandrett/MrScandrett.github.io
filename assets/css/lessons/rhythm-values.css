@@ -571,7 +571,7 @@ html[data-theme="vaporwave"] .rv-shell {
 }
 
 #panel-grooves .rhythm-score img {
-  max-height: 210px;
+  max-height: 170px;
 }
 
 .rhythm-score figcaption {
@@ -2504,3 +2504,34 @@ html[data-theme="vaporwave"] .rv-shell {
   #fruit-basket .rv-basket-sylls b { padding: 1px; font-size: .9rem; }
 }
 @media print { .rv-fruit-guide { display: none; } }
+
+#rhythm-studio:has(#panel-sheets:not([hidden])) :is(.rv-transport,#rv-more){display:none}
+.ws-actions {display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:.85rem}
+.ws-layout {display:grid;grid-template-columns:290px minmax(0,1fr);gap:12px;height:clamp(300px,49vh,640px);min-height:0}
+#ws-settings {display:grid;grid-template-columns:1fr 1fr;gap:8px;align-content:start;overflow:auto;font-size:.85rem;padding:4px}
+#ws-settings select {display:block;width:100%;padding:6px;border:1px solid var(--rv-border);border-radius:6px;background:var(--rv-surface-alt);color:inherit}
+#ws-settings label {min-width:0;cursor:pointer}
+#ws-values {grid-column:1/-1;display:grid;grid-template-columns:repeat(6,1fr);border:1px solid var(--rv-border);border-radius:8px;text-align:center;gap:4px;padding:6px}
+#ws-values input {display:block;margin:4px auto;width:18px;height:18px}
+#ws-preview {width:100%;height:100%;border:1px solid var(--rv-border);border-radius:8px;background:white}
+@media(max-width:740px){
+ .ws-layout {grid-template-columns:1fr;height:auto}
+ #ws-preview {height:65vh}
+ #ws-settings select,#ws-values label,.ws-actions button {min-height:44px}
+}
+#ws-settings .ws-book-choice,#ws-help {grid-column:1/-1}
+#ws-settings.is-book > :not(.ws-book-choice,#ws-help,.ws-format) {display:none}
+#ws-help {line-height:1.55;margin:4px}
+#rhythm-home {width:min(94vw,520px);box-sizing:border-box;max-height:94dvh;overflow:auto;background:white;color:#192f32;border:none;border-radius:16px;padding:16px}
+#rhythm-home::backdrop {background:#102334ad}
+#rhythm-home :is(button,select){font:inherit;padding:8px;min-height:44px;border-radius:8px;border:1px solid #46706c;background:#eff8f5;color:#143332}
+#rhythm-home div {border:3px solid transparent;border-radius:10px;padding:3px;font-weight:700}
+#rhythm-home .playing {border-color:#087162;background:#d8f5ed}
+#rhythm-home svg {display:block;width:100%;height:auto;max-height:105px}
+#ws-settings[hidden] {display:none}
+.ws-layout:has(#ws-settings[hidden]) {grid-template-columns:minmax(0,1fr)}
+#ws-settings.is-book > .ws-format,#ws-settings .ws-format {display:block;grid-column:1/-1}
+.ws-format summary {cursor:pointer;font-weight:650;padding:6px 0}
+.ws-format>div {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;align-items:center}
+.ws-format input:not([type=checkbox]),.ws-format small {grid-column:1/-1;min-width:0;padding:5px}
+.ws-format .rv-btn {font-size:.78rem;padding:6px}

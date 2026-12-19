@@ -260,6 +260,7 @@
     const pagesOut = el('span', 'iws-pages', null, sbar);
     pagesOut.setAttribute('aria-live', 'polite');
     const printBtn = button('ist-btn ist-btn-main', '🖨 Print', sbar);
+    const paperSize=window.MusicPaper?.mount(printBtn);
     const linkBtn = button('ist-btn', '🔗 Copy link', sbar);
     const clearBtn = button('ist-btn', 'Start over', sbar);
 
@@ -666,8 +667,12 @@
     // Letter, 0.5 in margins: 7.5 × 10 in of content = 720 × 960 CSS px. Walk the blocks top to bottom
     // like the printer: a block that would cross the bottom and fits on one page starts the next page
     // (print gets break-before for it); a taller one runs on and gets a dashed "page ends" line.
-    const PAGE_H = 960, MARGIN = 48;
+    const MARGIN = 48;
+    paperSize?.addEventListener('change',paginate);
     function paginate() {
+      const a4=paperSize?.value==='A4';
+      const PAGE_H=a4?1026:960;
+      paper.style.width=a4?'210mm':'8.5in';
       paper.querySelectorAll('.iws-pagegap, .iws-pageline').forEach(n => n.remove());
       paper.querySelectorAll('[data-page-break]').forEach(n => n.removeAttribute('data-page-break'));
       const blocks = [ph, ...items.children, pfoot].filter(n => !n.hidden && n.offsetParent !== null);
@@ -839,6 +844,8 @@
       copy.removeAttribute('style');
       printRoot.append(copy);
       document.body.classList.add('iws-printing');
+      const sizeRule=el('style',null,null,printRoot);
+      sizeRule.textContent='@page iws-sheet {size:'+(paperSize?.value || 'letter')+' portrait;margin:.5in}';
       window.print();
     });
     window.addEventListener('afterprint', () => {

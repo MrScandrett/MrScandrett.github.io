@@ -21,12 +21,20 @@ try {
       const app = page.locator(file === 'index.html#sandbox' ? '#tabpanel-sandbox[data-creation-app]' : '[data-creation-app]');
       await app.waitFor({ state: 'visible' });
       if (!standalone.includes(file)) {
-        const first = await app.evaluate(node => node.parentElement.tagName === 'MAIN' && node.parentElement.firstElementChild === node);
+        const first = await app.evaluate(node => {
+          // Instrument lessons open with a playable sandbox (.jam) above the workspace.
+          // The guitar puts its short title between the two (scripts/check-creation-apps.mjs checks the title).
+          const before = [...node.parentElement.children].slice(0, [...node.parentElement.children].indexOf(node));
+          return node.parentElement.tagName === 'MAIN' && before.every((el, i) => i === 0 ? el.matches('.jam') : el.matches('.gtr-hero'));
+        });
         if (!first) throw new Error('Application must precede the lesson.');
       }
-      const button = app.locator('.creation-app-fullscreen[aria-keyshortcuts="F"]').first();
+      let button = app.locator('.creation-app-fullscreen[aria-keyshortcuts="F"]').first();
       if (await app.getAttribute('data-creation-fit') !== null) {
-        const primary = app.locator('[data-creation-primary]');
+        // Where the page opens with a sandbox or the first keyboard, the instrument itself is what must fit.
+        const primary = await page.locator('.jam-board').count() ? page.locator('.jam-board')
+          : await app.locator('.fs-keys .fs-board').count() ? app.locator('.fs-keys .fs-board')
+          : app.locator('[data-creation-primary]');
         await primary.waitFor({ state: 'visible' });
         await page.evaluate(async () => {
           await document.fonts.ready;
@@ -51,8 +59,16 @@ try {
         }
         await page.setViewportSize({ width: 1280, height: 720 });
       }
+      if (!(await button.isVisible())) {
+        const altFull = app.locator('.se-controls .se-full').first();
+        if (await altFull.isVisible()) button = altFull;
+      }
       await button.click();
       await page.waitForFunction(() => document.fullscreenElement || document.querySelector('.creation-app-expanded'));
+      if (!(await button.isVisible())) {
+        const altFull = app.locator('.se-controls .se-full').first();
+        if (await altFull.isVisible()) button = altFull;
+      }
       await button.click();
       await page.waitForFunction(() => !document.fullscreenElement && !document.querySelector('.creation-app-expanded'));
       console.log(`PASS ${file}`);

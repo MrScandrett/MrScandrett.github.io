@@ -436,7 +436,7 @@
 
   function update() {
     const visible = onScreen && !document.hidden;
-    const still = preferStill || reducedMotion.matches || root.hasAttribute("data-classroom-presentation");
+    const still = preferStill || reducedMotion.matches || root.hasAttribute("data-classroom-focus") || root.hasAttribute("data-classroom-presentation");
     stage.classList.toggle("is-drifting", visible && !still);
     if (visible && !pending && (backdropDirty || subjectsDirty)) pending = requestAnimationFrame(paint);
   }
@@ -467,7 +467,7 @@
     backdropDirty = subjectsDirty = true;
     update();
   }).observe(root, { attributes: true, attributeFilter: ["data-theme", "data-lighting", "data-skin"] });
-  new MutationObserver(update).observe(root, { attributes: true, attributeFilter: ["data-classroom-presentation"] });
+  new MutationObserver(update).observe(root, { attributes: true, attributeFilter: ["data-classroom-presentation", "data-classroom-focus"] });
   document.addEventListener("visibilitychange", update);
   reducedMotion.addEventListener("change", update);
   window.addEventListener("classroomos:reducedmotionchange", (event) => {

@@ -8,7 +8,9 @@ const errors = [];
 const listed = new Set(pages.map(page => page.file));
 for (const { file, selector } of pages) {
   const $ = load(fs.readFileSync(path.join(root, file), 'utf8'));
-  const opening = $('main').first().children().first();
+  // Instrument lessons open with a playable sandbox (instrument-jam.js) directly above the workspace.
+  const top = $('main').first().children().first();
+  const opening = top.is('[data-jam]') ? top.next() : top;
   // Composer lessons introduce the person briefly before the sheet-music workspace.
   const composerIntro = opening.is('[data-composer-intro]') && opening.next().is('[data-composer-studio]');
   // The guitar lesson opens with a short title and a Start button directly above its workspace.

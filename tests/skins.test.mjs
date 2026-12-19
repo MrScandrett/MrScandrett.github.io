@@ -114,3 +114,28 @@ test('skin stylesheets are screen-only, so print always uses the default look', 
   assert.match(boot, /link\.media = "screen"/);
   assert.match(reg, /link\.media = "screen"/);
 });
+
+test('signature themes suggest a material without replacing a pinned skin', () => {
+  const defaults = {
+    blueprint: 'machinist', oceanic: 'underwater', 'oceanic-day': 'underwater', cathedral: 'illuminated', 'cathedral-day': 'illuminated',
+    analog: 'studio', planetarium: 'museum', autumn: 'glass', snowfall: 'minimal'
+  };
+  for (const [theme, skin] of Object.entries(defaults)) {
+    assert.equal(skins.resolve(theme, null, themes), skin);
+    assert.equal(skins.resolve(theme, 'desktop', themes), 'desktop');
+  }
+});
+
+test('a theme with a day and a night is one theme: mutual pairs, opposite light, one name', () => {
+  const nav = read(join(ROOT, 'assets/js/nav-mobile.js'));
+  const pairs = themes.THEMES.filter((t) => t.pair);
+  assert.ok(pairs.length >= 6);
+  for (const t of pairs) {
+    const other = themes.get(t.pair);
+    assert.equal(other.id, t.pair, `${t.id} pairs with an unknown theme`);
+    assert.equal(other.pair, t.id, `${t.id} and ${t.pair} must name each other`);
+    assert.notEqual(other.tone, t.tone, `${t.id} and ${t.pair} need one light and one dark`);
+    if (t.id !== 'day' && t.id !== 'night') assert.equal(other.label, t.label, 'a pair shares one name in the picker');
+    assert.match(nav, new RegExp(`id"?: "${t.id}".*pair"?: "${t.pair}"`), `${t.id}: nav-mobile.js fallback lacks the pair`);
+  }
+});

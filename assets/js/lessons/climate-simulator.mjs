@@ -34,7 +34,7 @@ import { initMoleculeLab } from './climate-molecule-lab.mjs';
       syncCampaignGlobe?.(world, actions !== null, step % 4);
     };
     const pause = isTimeline(scenario) ? startTimeline(scenario,updateWorld,station.regions)
-      : scenario === 'campaign' ? startCampaign(updateWorld, station.inspectRegion, station.regions) : startSandbox(scenario,updateWorld);
+      : scenario === 'campaign' ? startCampaign(updateWorld, station.inspectRegion, station.regions, (lat, lon) => syncProbe?.(lat, lon)) : startSandbox(scenario,updateWorld);
     station.bindFieldwork(pause);
     mountEarthConsole();
     document.getElementById('world-open').onclick = () => {
