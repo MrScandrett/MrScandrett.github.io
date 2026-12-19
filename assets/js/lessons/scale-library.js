@@ -1,8 +1,5 @@
 (() => {
   'use strict';
-  const desk = document.querySelector('#scaleDesk');
-  if (!desk) return;
-  const { Sound, etFreq } = window.MusicModes;
   // Degrees are relative to major. Keep spelling separate from pitch class.
   const families = {
     'Major modes': [
@@ -52,6 +49,11 @@
       ['Hungarian minor','1 2 b3 #4 5 b6 7','#4','Raise 4 in harmonic minor. Approach 5 from ♯4 below and ♭6 above, then compare the two wide leaps in the scale.']
     ]
   };
+  window.FakeBookScales = Object.entries(families).flatMap(([family, rows]) =>
+    rows.map(([name, formula]) => ({family, name, formula})));
+  const desk = document.querySelector('#scaleDesk');
+  if (!desk) return;
+  const { Sound, etFreq } = window.MusicModes;
   // [title, home scale, comparison, degrees (0, a, b = low fifth, sixth, seventh), relative lengths, listening prompt]
   const tunes = [
     ['Ode to Joy · Beethoven','Major (Ionian)','Lydian','334554321123322',[2,2,2,2,2,2,2,2,2,2,2,2,3,1,4],'The opening walks from 3 through 4 to 5 and retraces its steps. Raise 4 and hear the half step switch sides.'],
@@ -76,7 +78,11 @@
   }
   const options = items => items.map(x => '<option>' + x + '</option>').join('');
   $('Family').innerHTML = options(['All families', ...Object.keys(families)]);
+  const H=window.HarmonyMap;
+  const home=H.scale(H.key,H.mode)[0];
+  roots[H.pc(home)]=home;
   $('Root').innerHTML = options(roots);
+  $('Root').selectedIndex=H.pc(home);
   const songPicker = document.createElement('select');
   songPicker.setAttribute('aria-label','Load a song and its scale');
   songPicker.innerHTML = options(['Choose a melody…', ...tunes.map(t => t[0])]);
@@ -185,7 +191,14 @@
       example = `<h3>${title}</h3><p>Short teaching excerpt · simplified rhythm · transposed to ${names[0]}${pattern.match(/[0ab]/)?' · ↓ means below home':''}</p>
         <p>${phrase(scale).map(e=>e.d).join(' · ')}</p>${row(scale,'Play excerpt')}${row(alt,'Try '+compare)}<p>${guide}</p>`;
     }
+    const mode=scales.indexOf(scale);
+    const parent=[H.key,...H.keys].find(k=>H.scale(k,mode%7)[0]===names[0]) ||
+      H.keys.find(k=>H.pc(H.scale(k,mode%7)[0])===root);
+    const route=H.query(parent,mode%7);
     $('Study').innerHTML = `
+      ${mode<7 ? `<p class="sl-row">Stack 1 · 3 · 5 · 7 →
+        <a href="chords-and-extended-harmony.html${route}">${H.scale(parent,mode)[0]}${H.sevenths[mode]} in Chord Library</a>
+        <a href="circle-of-fifths.html${route}#fifths-circle">Circle of Fifths</a></p>` : ''}
       <div class="sl-row">${button('↑ Ascend',up)}${button('↓ Descend',[...up].reverse())}
       ${button('Hear '+pretty(color)+' over home',[0,focus],'',[],true)}
       <button type="button" data-stop>Stop</button>
@@ -243,5 +256,5 @@
     $('Family').selectedIndex=0;
     filter(tune[1]);
   };
-  filter();
+  filter(scales[H.mode].name);
 })();

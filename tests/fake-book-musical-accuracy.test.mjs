@@ -126,9 +126,9 @@ test('minor cadences keep V dominant and use b9 before i, with correctly spelled
   const t = ctx.parseTune({...template,key:'C',mode:'minor',melody:'C5w | C5w',chords:'G | Cm'});
   const settings = {theorySevenths:true,theoryNinths:true};
   const out = ctx.permuteChords(t.chords,t.key,settings);
-  assert.equal(ctx.chordName(out[0]),'G7b9');
+  assert.equal(ctx.chordName(out[0]),'G7♭9');
   const approach = ctx.permuteChords(t.chords,t.key,{...settings,theoryApproach:true});
-  assert.equal(approach.map(ctx.chordName).join(','),'Dø7,G7b9,Cm7');
+  assert.equal(approach.map(ctx.chordName).join(','),'Dø7,G7♭9,Cm7');
   const sub = ctx.permuteChords(t.chords,t.key,{...settings,theoryApproach:true,theoryTritone:true});
   assert.equal(sub.map(ctx.chordName).join(','),'Dø7,D♭9,Cm7');
   const sharp = ctx.parseTune({...template,key:'E',melody:'E5w | E5w',chords:'B7 | E'});

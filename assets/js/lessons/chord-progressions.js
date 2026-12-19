@@ -226,6 +226,7 @@
   document.addEventListener('visibilitychange', function () { if (document.hidden) stopLoop(); });
   window.addEventListener('pagehide', stopLoop);
   if (window.AudioKit && window.AudioKit.onStop) window.AudioKit.onStop(stopLoop);
+  document.getElementById('chord-library')?.addEventListener('click', stopLoop);
   restoreLoop();
   // Play along with the loop in the Fake Book (one bar per card).
   if (window.MusicSongBridge) window.MusicSongBridge.addButton($('loop-clear').parentNode, function () {

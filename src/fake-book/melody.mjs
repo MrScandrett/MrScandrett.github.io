@@ -47,7 +47,6 @@ function parseTune(raw, services = globalThis.window) {
     chords.push.apply(chords, parseChordBar(bar, t, bi + 1));
   });
   t.chords = chords;
-
   // Extra staves from an imported score: a bass-clef staff and tablature ({s, d, n: 'C3 E3', f: [[string, fret]]}).
   t.staves = {};
   var ACC_OF = { '': 0, '#': 1, '##': 2, 'b': -1, 'bb': -2 };
@@ -116,12 +115,12 @@ function diatonic(dia, sig) { return pitch(dia, keyAcc(sig, mod(dia, 7))); }
 
 var MELODY = {
   original: {
-    label: 'As written',
+    label: 'As written', short: 'The original tune',
     tip: 'The tune exactly as it was first written down.',
     fn: function (ev) { return ev; }
   },
   inversion: {
-    label: 'Upside down',
+    label: 'Upside down', short: 'Steps up become steps down',
     term: 'melodic inversion',
     tip: 'Melodic inversion: every step up becomes a step down, mirrored around the first note and kept in the key.',
     fn: function (ev, t) {
@@ -137,7 +136,7 @@ var MELODY = {
     }
   },
   retrograde: {
-    label: 'Backwards',
+    label: 'Backwards', short: 'Last note first, same rhythm',
     term: 'retrograde',
     tip: 'Retrograde: the pitches in reverse order, last note first. The rhythm and chords stay where they were.',
     fn: function (ev) {
@@ -146,7 +145,7 @@ var MELODY = {
     }
   },
   passing: {
-    label: 'Passing tones',
+    label: 'Passing tones', short: 'Adds steps between notes',
     tip: 'Long notes give up their last half beat to a new note that walks by step into the next note.',
     fn: function (ev, t) {
       var sig = keySig(t.key), out = [];
@@ -163,7 +162,7 @@ var MELODY = {
     }
   },
   skeleton: {
-    label: 'Skeleton',
+    label: 'Skeleton', short: 'Strong-beat notes only',
     tip: 'Only the notes sounding on the strong beats survive, each held until the next strong beat. The bones of the tune.',
     fn: function (ev, t) {
       var g = t.M === 3 ? 3 : 2, out = ev.filter(function (e) { return e.start < 0; });
@@ -178,7 +177,7 @@ var MELODY = {
     }
   },
   chordtones: {
-    label: 'Chord tones',
+    label: 'Chord tones', short: 'Notes snap to the chord',
     tip: 'Every note moves to the nearest note of the chord above it. Jazz players call this “making the changes.”',
     fn: function (ev, t) {
       return ev.map(function (e) {
@@ -211,19 +210,19 @@ function pairs(ev, t, f) {
   return out;
 }
 var RHYTHM = {
-  written: { label: 'As written', tip: 'The rhythm as written.', fn: function (ev) { return ev; } },
+  written: { label: 'As written', short: 'The original rhythm', tip: 'The rhythm as written.', fn: function (ev) { return ev; } },
   longshort: {
-    label: 'Long–short',
+    label: 'Long–short', short: 'Even pairs turn bouncy',
     tip: 'Pairs of even notes become dotted: long-short, long-short. A bouncier, marching feel.',
     fn: function (ev, t) { return pairs(ev, t, 1.5); }
   },
   shortlong: {
-    label: 'Short–long',
+    label: 'Short–long', short: 'The “Scotch snap”',
     tip: 'Pairs flip to short-long. Scottish fiddlers call this the “Scotch snap.”',
     fn: function (ev, t) { return pairs(ev, t, 0.5); }
   },
   push: {
-    label: 'Push the beat',
+    label: 'Push the beat', short: 'Beats 1 and 3 come early',
     term: 'syncopation',
     tip: 'Notes that land on beats 1 and 3 arrive half a beat early and tie over. This is syncopation, the push behind jazz, pop and Latin music.',
     fn: function (ev, t) {
@@ -240,7 +239,7 @@ var RHYTHM = {
     }
   },
   drive: {
-    label: 'Eighth-note drive',
+    label: 'Eighth-note drive', short: 'Long notes become a stream',
     tip: 'Every long note is re-struck as a stream of eighth notes on the same pitch: rock and fiddle energy.',
     fn: function (ev) {
       var out = [];

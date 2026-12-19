@@ -3439,59 +3439,156 @@
     ctx.stroke();
   }
 
-  function mechanism(reels) {
+  // Cache the cabinet and dial engraving. Only the flanges and needles move.
+  var studioPlate;
+  function tapeDeck() {
+    var radius = Math.min(w * .174, h * .184, Math.max(106, w * .104));
+    var inset = radius * 1.09, axis = h * .39, meter = h * .79;
+    var tau = Math.PI * 2;
+    var c = ctx;
+    function metal(x, y, dx, dy, colors) {
+      var g = c.createLinearGradient(x, y, x + dx, y + dy);
+      colors.forEach(function (color, i) { g.addColorStop(i / (colors.length - 1), color); });
+      return g;
+    }
+    function disk(x, y, r, color) {
+      c.beginPath(); c.arc(x, y, r, 0, tau); c.fillStyle = color; c.fill();
+    }
+    function line(x, y, endX, endY, width, color) {
+      c.beginPath(); c.moveTo(x, y); c.lineTo(endX, endY);
+      c.strokeStyle = color; c.lineWidth = width; c.stroke();
+    }
+    function station(side, y) {
+      c.save();
+      c.translate(side ? w - inset : inset, y);
+      c.scale(radius / 100, radius / 100);
+    }
+    var steel = ['#403932', '#e4daca', '#857f76', '#fff2d8', '#57534f'];
+    if (!studioPlate || studioPlate.width !== w || studioPlate.height !== h) {
+      studioPlate = document.createElement('canvas');
+      studioPlate.width = w; studioPlate.height = h;
+      c = studioPlate.getContext('2d');
+      var seed = 73;
+      function noise() {
+        seed = seed * 16807 % 2147483647;
+        return seed / 2147483647;
+      }
+      c.fillStyle = metal(0, 0, w, 0, ['#39190f', '#99512b', '#422318', '#281813', '#422318', '#99512b', '#39190f']);
+      c.fillRect(0, 0, w, h);
+      // Long, uneven walnut fibres around the recessed transport.
+      for (var i = 0; i < w * 1.45; i++) {
+        var x = noise() * w, bend = 9 * Math.sin(x / 38);
+        c.beginPath(); c.moveTo(x, 0);
+        c.bezierCurveTo(x + bend, h * .28, x - 2 * bend, h * .67, x + bend, h);
+        c.lineWidth = .3 + noise() * 2;
+        c.strokeStyle = noise() < .6 ? 'rgba(22,6,2,.19)' : 'rgba(255,173,93,.12)';
+        c.stroke();
+      }
+      var top = axis - radius * 1.14, height = radius * 2.62;
+      c.fillStyle = '#100d0b'; c.fillRect(0, top - 4, w, height + 10);
+      c.fillStyle = metal(0, top, 0, height, ['#c8baa4', '#5a554f', '#252220', '#48413b', '#191715']);
+      c.fillRect(0, top, w, height);
+      for (i = 0; i < height * 3; i++) {
+        x = noise() * w;
+        line(x, top + i / 3, x + noise() * w * .4, top + i / 3, .6, noise() < .5 ? '#ffffff15' : '#00000026');
+      }
+      var tapeY = axis + radius * 1.23;
+      line(inset, tapeY, w - inset, tapeY, 3, '#120a06');
+      for (var side = 0; side < 2; side++) {
+        station(side, axis);
+        disk(0, 4, 102, '#100c0a');
+        disk(0, 0, 97, '#26201c');
+        var roll = side ? 58 : 76;
+        for (i = roll; i > 24; i -= 1.4) disk(0, 0, i, noise() < .5 ? '#512d1d' : '#432215');
+        var sign = side ? 1 : -1;
+        var angle = Math.acos((roll + 9) / 114);
+        line(sign * roll * Math.sin(angle), roll * Math.cos(angle), -sign * 9 * Math.sin(angle), 114 - 9 * Math.cos(angle), 3, '#21120b');
+        disk(0, 114, 10, '#0c0908');
+        disk(0, 114, 7, metal(-7, 107, 14, 14, steel));
+        disk(0, 114, 3, '#191613');
+        c.restore();
+
+        station(side, meter);
+        var glow = c.createRadialGradient(0, 0, 10, 0, 0, 114);
+        glow.addColorStop(0, '#ffc26099'); glow.addColorStop(1, '#ff9c2300');
+        c.fillStyle = glow; c.fillRect(-115, -115, 230, 230);
+        c.fillStyle = metal(0, -42, 0, 84, steel); c.fillRect(-79, -42, 158, 84);
+        c.fillStyle = '#100f0d'; c.fillRect(-77, -40, 154, 80);
+        c.fillStyle = metal(0, -32, 0, 64, ['#965022', '#ffcd78', '#ffe7a5', '#cb782e']);
+        c.fillRect(-69, -32, 138, 64);
+        for (i = -12; i <= 12; i++) {
+          var a = i * .061, length = i % 3 ? 4 : 9;
+          line(80 * Math.sin(a), 60 - 80 * Math.cos(a), (80 + length) * Math.sin(a),
+            60 - (80 + length) * Math.cos(a), i % 3 ? 1 : 2, i >= 6 ? '#ad2917' : '#392418');
+        }
+        c.fillStyle = '#412412'; c.font = 'bold 11px sans-serif'; c.textAlign = 'center';
+        c.fillText('VU', 0, 13);
+        c.font = 'bold 8px sans-serif';
+        c.fillText('−20', -54, 12); c.fillText('0', 25, -5); c.fillText('+3', 52, 12);
+        c.restore();
+      }
+      var shade = metal(0, 0, w, 0, ['#140f0a00', '#19130fbb', '#19130fee', '#19130fbb', '#140f0a00']);
+      c.fillStyle = shade; c.fillRect(0, 0, w, h);
+      c = ctx;
+    }
+    c.drawImage(studioPlate, 0, 0);
+    for (var channel = 0; channel < 2; channel++) {
+      station(channel, axis);
+      // Both reels pull at the same tape speed, with different pack radii.
+      var finish = metal(-90, -70, 180, 140, steel);
+      c.rotate(-t * .00095 * 76 / (channel ? 58 : 76) + channel);
+      c.beginPath(); c.arc(0, 0, 97, 0, tau);
+      c.arc(0, 0, 88, 0, tau, true);
+      c.fillStyle = finish; c.fill();
+      for (var spoke = 0; spoke < 3; spoke++) {
+        c.rotate(tau / 3);
+        c.beginPath(); c.moveTo(10, -17); c.lineTo(91, -9);
+        c.lineTo(91, 9); c.lineTo(10, 17); c.closePath(); c.fill();
+        disk(72, 0, 3, '#463932');
+      }
+      disk(0, 0, 26, '#201c18'); disk(0, 0, 22, finish);
+      disk(0, 0, 13, '#151312'); disk(0, 0, 6, finish);
+      c.restore();
+      station(channel, meter);
+      var swing = .28 * Math.sin(t / 33) + .14 * Math.sin(t / 14 + channel * .55);
+      line(30 * Math.sin(swing), 30, 83 * Math.sin(swing), 60 - 83 * Math.cos(swing), 1.7, '#41180f');
+      c.restore();
+    }
+  }
+
+  function mechanism() {
     var unit = Math.min(w / 5, h / 4);
     ctx.translate(w - unit * 3.1, h - unit * 1.2);
     ctx.scale(unit, unit);
-    ctx.strokeStyle = reels ? '#ffcb86' : '#b4f6ff';
+    ctx.strokeStyle = '#b4f6ff';
     ctx.lineWidth = 0.013;
-    if (reels) {
-      ctx.beginPath();
-      ctx.moveTo(-0.55, 0.34);
-      ctx.lineTo(0, 1.05);
-      ctx.lineTo(2, 1.05);
-      ctx.lineTo(2.4, 0.35);
-      ctx.stroke();
-    } else {
-      ctx.save();
-      ctx.globalAlpha = 0.32;
-      ctx.lineWidth = 0.005;
-      ctx.beginPath();
-      for (var n = -20; n <= 16; n++) {
-        ctx.moveTo(-4, n / 5); ctx.lineTo(4, n / 5);
-        ctx.moveTo(n / 5, -4); ctx.lineTo(n / 5, 2);
-      }
-      ctx.stroke();
-      ctx.restore();
+    ctx.save();
+    ctx.globalAlpha = 0.32;
+    ctx.lineWidth = 0.005;
+    ctx.beginPath();
+    for (var n = -20; n <= 16; n++) {
+      ctx.moveTo(-4, n / 5); ctx.lineTo(4, n / 5);
+      ctx.moveTo(n / 5, -4); ctx.lineTo(n / 5, 2);
     }
+    ctx.stroke();
+    ctx.restore();
     for (var i = 0; i < 2; i++) {
       ctx.save();
       ctx.translate(i * 2, 0);
-      ctx.rotate(reels ? t / 135 : (i ? -1 : 1) * t / 270 + i * Math.PI / 20);
-      circle(0, 0, reels ? 0.94 : 0.9);
-      circle(0, 0, 0.16, reels ? '#ed9643' : null);
-      if (reels) {
-        circle(0, 0, 0.56 + (i ? -1 : 1) * 0.11 * Math.cos(t / 540), '#3e2114');
-        for (var k = 0; k < 3; k++) {
-          ctx.rotate(2 * Math.PI / 3);
-          ctx.beginPath();
-          ctx.moveTo(0.16, -0.06); ctx.lineTo(0.9, -0.18);
-          ctx.lineTo(0.9, 0.18); ctx.lineTo(0.16, 0.06);
-          ctx.closePath(); ctx.fillStyle = '#e4ab68'; ctx.fill(); ctx.stroke();
-        }
-      } else {
-        circle(0, 0, 0.78);
-        ctx.beginPath();
-        for (var j = 0; j < 20; j++) {
-          ctx.moveTo(0.89, -0.092); ctx.lineTo(1.08, -0.058);
-          ctx.lineTo(1.08, 0.058); ctx.lineTo(0.89, 0.092);
-          ctx.rotate(Math.PI / 10);
-        }
-        ctx.stroke();
-        for (var m = 0; m < 6; m++) {
-          circle(0.49, 0, 0.16);
-          ctx.rotate(Math.PI / 3);
-        }
+      ctx.rotate((i ? -1 : 1) * t / 270 + i * Math.PI / 20);
+      circle(0, 0, 0.9);
+      circle(0, 0, 0.16, null);
+      circle(0, 0, 0.78);
+      ctx.beginPath();
+      for (var j = 0; j < 20; j++) {
+        ctx.moveTo(0.89, -0.092); ctx.lineTo(1.08, -0.058);
+        ctx.lineTo(1.08, 0.058); ctx.lineTo(0.89, 0.092);
+        ctx.rotate(Math.PI / 10);
+      }
+      ctx.stroke();
+      for (var m = 0; m < 6; m++) {
+        circle(0.49, 0, 0.16);
+        ctx.rotate(Math.PI / 3);
       }
       ctx.restore();
     }
@@ -3549,7 +3646,121 @@
     ctx.restore();
   }
 
-  function dial(glass) {
+  // Northern patterns from lessons/constellations.js, rounded to 0.01°.
+  // [name, [right ascension in degrees, declination, magnitude, spectral type][], edges]
+  var northPatterns = [
+    ["Ursa Major",[[165.93,61.75,1.79,"K"],[165.46,56.38,2.37,"A"],[178.46,53.69,2.44,"A"],[183.86,57.03,3.31,"A"],[193.51,55.96,1.77,"A"],[200.98,54.93,2.23,"A"],[206.89,49.31,1.86,"B"]],[[0,1],[1,2],[2,3],[3,0],[3,4],[4,5],[5,6]]],
+    ["Cassiopeia",[[10.13,56.54,2.24,"K"],[2.29,59.15,2.28,"F"],[14.18,60.72,2.15,"B"],[21.45,60.24,2.68,"A"],[28.6,63.67,3.35,"B"]],[[1,0],[0,2],[2,3],[3,4]]],
+    ["Cygnus",[[310.36,45.28,1.25,"A"],[305.56,40.26,2.23,"F"],[311.55,33.97,2.48,"K"],[296.24,45.13,2.86,"B"],[292.68,27.96,3.05,"K"]],[[0,1],[1,2],[1,3],[1,4]]],
+    ["Aries",[[31.79,23.46,2.01,"K"],[28.66,20.81,2.65,"A"],[28.38,19.29,3.86,"A"],[47.91,19.73,4.37,"G"]],[[2,1],[1,0],[0,3]]],
+    ["Taurus",[[68.98,16.51,0.86,"K"],[81.57,28.61,1.65,"B"],[84.41,21.14,3.03,"B"],[67.15,19.18,3.53,"G"],[64.95,15.63,3.65,"G"],[65.73,17.54,3.76,"G"]],[[0,1],[0,2],[0,3],[3,5],[5,4]]],
+    ["Gemini",[[113.65,31.89,1.58,"A"],[116.33,28.03,1.14,"K"],[99.43,16.4,1.92,"A"],[110.03,21.98,3.53,"F"],[100.98,25.13,2.98,"G"],[106.03,20.57,3.79,"G"],[95.74,22.51,2.87,"M"],[93.72,22.51,3.28,"M"]],[[0,1],[0,4],[4,6],[6,7],[1,3],[3,2],[3,5],[5,4]]],
+    ["Cancer",[[124.13,9.19,3.52,"K"],[134.62,11.86,4.25,"A"],[130.82,21.47,4.65,"A"],[131.17,18.15,3.94,"K"],[131.67,28.76,4.02,"G"]],[[0,3],[3,1],[3,2],[2,4]]],
+    ["Pisces",[[15.7,31.8,5.5,"B"],[18.44,24.58,4.66,"K"],[19.87,27.26,4.75,"A"],[22.87,15.35,3.62,"G"],[26.35,9.16,4.26,"G"],[30.51,2.76,3.82,"A"],[28.39,3.19,4.6,"G"],[25.36,5.49,4.44,"K"],[22.55,6.14,4.84,"K"],[15.74,7.89,4.28,"G"],[12.07,7.3,5.91,"G"],[5.15,8.19,5.37,"K"],[359.83,6.86,4.03,"F"],[354.99,5.63,4.12,"F"],[356.6,3.49,5.02,"M"],[355.51,1.78,4.51,"A"],[351.73,1.26,4.94,"A"],[349.29,3.28,3.7,"G"],[350.09,5.38,5.07,"K"],[351.99,6.38,4.3,"K"]],[[0,1],[0,2],[2,1],[1,3],[3,4],[4,5],[5,6],[6,7],[7,8],[8,9],[9,10],[10,11],[11,12],[12,13],[13,14],[14,15],[15,16],[16,17],[17,18],[18,19],[19,13]]],
+    ["Leo",[[152.09,11.97,1.35,"B"],[154.99,19.84,2.01,"K"],[154.17,23.42,3.43,"F"],[146.46,23.77,2.98,"K"],[177.26,14.57,2.14,"A"],[168.53,20.52,2.56,"A"],[168.56,15.43,3.34,"A"]],[[3,2],[2,1],[1,0],[0,6],[6,5],[5,4],[1,5]]]
+  ];
+  var atlasPlate;
+  function engraveAtlas(size) {
+    var plate = document.createElement('canvas');
+    plate.width = plate.height = size;
+    var pen = plate.getContext('2d'), tau = Math.PI * 2;
+    pen.translate(size / 2, size / 2);
+    pen.scale(size / 1000, size / 1000);
+    function ring(r, ink, weight) {
+      pen.beginPath(); pen.arc(0, 0, r, 0, tau);
+      pen.strokeStyle = ink; pen.lineWidth = weight; pen.stroke();
+    }
+    // Polar equidistant map, increasing right ascension clockwise around the north pole.
+    function project(star) {
+      var a = star[0] * Math.PI / 180, distance = (90 - star[1]) * 5;
+      return [distance * Math.sin(a), -distance * Math.cos(a)];
+    }
+    var enamel = pen.createRadialGradient(0, 0, 0, 0, 0, 498);
+    enamel.addColorStop(0, '#15435a'); enamel.addColorStop(.75, '#0b293f'); enamel.addColorStop(1, '#031322');
+    pen.beginPath(); pen.arc(0, 0, 498, 0, tau); pen.fillStyle = enamel; pen.fill();
+    pen.textAlign = 'center';
+    for (var i = 1; i <= 6; i++) ring(75 * i, i === 6 ? '#f4cb88' : '#8cd5dc66', 1.4);
+    for (var hour = 0; hour < 24; hour++) {
+      pen.save(); pen.rotate(hour * tau / 24);
+      pen.beginPath(); pen.moveTo(0, -12); pen.lineTo(0, -450);
+      pen.strokeStyle = hour % 6 ? '#85cacf55' : '#f4cb8899'; pen.stroke();
+      pen.fillStyle = '#f9dda2'; pen.font = '22px Georgia, serif';
+      pen.fillText(hour + 'h', 0, -461);
+      pen.restore();
+    }
+    // Northern half of the ecliptic, sampled by ecliptic longitude.
+    pen.beginPath();
+    var tilt = 23.44 * Math.PI / 180;
+    for (var degree = 0; degree <= 180; degree++) {
+      var lon = degree * Math.PI / 180;
+      var point = project([Math.atan2(Math.sin(lon) * Math.cos(tilt), Math.cos(lon)) * 180 / Math.PI,
+        Math.asin(Math.sin(lon) * Math.sin(tilt)) * 180 / Math.PI]);
+      if (degree) pen.lineTo(point[0], point[1]);
+      else pen.moveTo(point[0], point[1]);
+    }
+    pen.strokeStyle = '#e49552aa'; pen.lineWidth = 3; pen.stroke();
+    var colors = { O: '#b0c4ff', B: '#ccd9ff', A: '#eaf0ff', F: '#fff6ee', G: '#ffe8c4', K: '#ffcc88', M: '#ff9966' };
+    northPatterns.forEach(function (group) {
+      var points = group[1].map(project);
+      pen.beginPath();
+      group[2].forEach(function (pair) {
+        var from = points[pair[0]], to = points[pair[1]];
+        pen.moveTo(from[0], from[1]); pen.lineTo(to[0], to[1]);
+      });
+      pen.strokeStyle = '#aedff5ce'; pen.lineWidth = 2; pen.stroke();
+      points.forEach(function (p, j) {
+        var star = group[1][j], r = Math.max(2.6, 8 - star[2]);
+        pen.fillStyle = colors[star[3]] || '#fff6ee';
+        pen.beginPath(); pen.arc(p[0], p[1], r, 0, tau); pen.fill();
+      });
+    });
+    ring(490, '#d8a760', 3);
+    return plate;
+  }
+
+  function starAtlas() {
+    var tau = Math.PI * 2, r = Math.min(w * .32, h * .41);
+    var x = w - r * 1.04, y = Math.max(r * 1.08, h * .36);
+    // Dome ribs and an engraved horizon rail frame the open reading area.
+    var vault = ctx.createRadialGradient(x, y, r, x, y, Math.max(w, h));
+    vault.addColorStop(0, '#265773'); vault.addColorStop(.54, '#0a2235'); vault.addColorStop(1, '#030e1b');
+    ctx.fillStyle = vault; ctx.fillRect(0, 0, w, h);
+    for (var rib = 0; rib < 5; rib++) {
+      ctx.beginPath(); ctx.ellipse(w / 2, h * .96, w * (.12 + rib * .112), h * 1.03, 0, Math.PI, tau);
+      ctx.lineWidth = 9; ctx.strokeStyle = '#020e1a77'; ctx.stroke();
+      ctx.lineWidth = 1.4; ctx.strokeStyle = '#f8d59a55'; ctx.stroke();
+    }
+    ctx.fillStyle = '#d7a65c88'; ctx.fillRect(0, h * .96, w, 2);
+    for (var tick = 0; tick < w; tick += 6) ctx.fillRect(tick, h * .96, 1, tick % 30 ? 5 : 12);
+    ctx.translate(x, y);
+    ctx.scale(r / 500, r / 500);
+    var brass = ctx.createLinearGradient(-300, -400, 300, 400);
+    ['#66401f', '#ffe5a4', '#986030', '#e2b36a', '#73502d', '#ffdf94', '#633f22'].forEach(function (color, i) {
+      brass.addColorStop(i / 6, color);
+    });
+    ctx.strokeStyle = '#020d19'; ctx.lineWidth = 14; circle(0, 5, 492, brass);
+    ctx.lineWidth = 3; circle(0, 0, 484); circle(0, 0, 444);
+    ctx.save();
+    for (var mark = 0; mark < 180; mark++) {
+      ctx.fillStyle = '#39200e'; ctx.fillRect(-1, -483, mark % 5 ? 2 : 4, mark % 5 ? 11 : 24);
+      ctx.rotate(tau / 180);
+    }
+    ctx.restore();
+    var size = Math.min(economy ? 768 : 1440, Math.ceil(r * 3));
+    if (!atlasPlate || atlasPlate.width !== size) atlasPlate = engraveAtlas(size);
+    ctx.save();
+    ctx.rotate(.36 - t / 3200);
+    ctx.drawImage(atlasPlate, -445, -445, 890, 890);
+    ctx.restore();
+    // Stationary brass meridian and sighting index above the rotating plate.
+    ctx.strokeStyle = brass; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.ellipse(0, 0, 156, 488, -.41, 0, tau); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-17, -450); ctx.lineTo(17, -450); ctx.lineTo(0, -408);
+    ctx.closePath(); ctx.fillStyle = brass; ctx.fill();
+    ctx.strokeStyle = '#38210f'; circle(0, 0, 12, brass);
+  }
+
+  function paintedRose() {
     var r = Math.min(w * 0.31, h * 0.38);
     ctx.translate(w - r * 0.87, r * 0.89);
     ctx.scale(r, r);
@@ -3557,30 +3768,17 @@
     ctx.lineWidth = 0.008;
     circle(0, 0, 1);
     circle(0, 0, 0.94);
-    if (glass) {
-      wash(0, 0, 1.45, 'rgba(255,189,108,' + (0.38 + 0.1 * Math.sin(t / 150)) + ')');
-      for (var j = 0; j < 12; j++) {
-        ctx.beginPath(); ctx.moveTo(0, 0);
-        ctx.bezierCurveTo(0.58, -0.27, 0.76, -0.15, 0.93, 0);
-        ctx.bezierCurveTo(0.76, 0.15, 0.58, 0.27, 0, 0);
-        ctx.fillStyle = j % 2 ? '#d82a66' : '#456fff'; ctx.fill(); ctx.stroke();
-        circle(0.6, 0, 0.085, '#55c5bf');
-        ctx.rotate(Math.PI / 6);
-      }
-      circle(0, 0, 0.21, '#ffb343');
-      circle(0, 0, 0.13, '#922456');
-    } else {
-      ctx.rotate(t / 1600);
-      for (var i = 0; i < 120; i++) {
-        ctx.beginPath(); ctx.moveTo(i % 10 ? 0.94 : 0, 0); ctx.lineTo(1, 0); ctx.stroke();
-        ctx.rotate(Math.PI / 60);
-      }
-      for (var k = 1; k <= 5; k++) circle(0, 0, k * 0.16);
-      for (var n = 1; n <= 85; n++) {
-        var angle = n * 2.4, dist = 0.91 * Math.sqrt(n / 85);
-        circle(dist * Math.cos(angle), dist * Math.sin(angle), n % 7 ? 0.003 : 0.012, '#ffffff');
-      }
+    wash(0, 0, 1.45, 'rgba(255,189,108,' + (0.38 + 0.1 * Math.sin(t / 150)) + ')');
+    for (var j = 0; j < 12; j++) {
+      ctx.beginPath(); ctx.moveTo(0, 0);
+      ctx.bezierCurveTo(0.58, -0.27, 0.76, -0.15, 0.93, 0);
+      ctx.bezierCurveTo(0.76, 0.15, 0.58, 0.27, 0, 0);
+      ctx.fillStyle = j % 2 ? '#d82a66' : '#456fff'; ctx.fill(); ctx.stroke();
+      circle(0.6, 0, 0.085, '#55c5bf');
+      ctx.rotate(Math.PI / 6);
     }
+    circle(0, 0, 0.21, '#ffb343');
+    circle(0, 0, 0.13, '#922456');
   }
 
   function seasons(snow) {
@@ -3637,15 +3835,15 @@
       night: night, margin: glassMargin, page: glassPage, veil: night ? 0.8 : 0.82, x: view.x, y: view.y, economy: economy
     })) return;
     // No WebGL: the plain painted rose. While the script is on its way, only a wash of its colours.
-    if (glassLoaded) dial(true);
+    if (glassLoaded) paintedRose();
     else { wash(w * 0.85, h * 0.2, h * 0.7, 'rgba(255,189,108,.25)'); wash(w * 0.1, h * 0.8, h * 0.7, 'rgba(69,111,255,.2)'); }
   }
 
   var gallery = {
-    schematic: function () { mechanism(false); },
-    meters: function () { mechanism(true); },
+    schematic: mechanism,
+    meters: tapeDeck,
     abyss: ocean,
-    atlas: function () { dial(false); },
+    atlas: starAtlas,
     rosewindow: roseWindow,
     maples: function () { seasons(false); },
     flurries: function () { seasons(true); }
@@ -3829,6 +4027,8 @@
 
   function start(bg) {
     stop();
+    if (bg !== 'atlas') atlasPlate = null;
+    if (bg !== 'meters') studioPlate = null;
     if (currentBg === 'orbit' && bg !== 'orbit') orbitGlobes = {};
     currentBg = bg;
     if (reducedMotionOverride() || document.hidden || window.matchMedia('(prefers-reduced-motion: reduce)').matches || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2)) {

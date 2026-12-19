@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="../../../assets/css/lesson-layout.css" />
   <link rel="stylesheet" href="../../../assets/css/music-notation.css" />
   <link rel="stylesheet" href="../../../assets/css/creation-app.css" />
-  <link rel="stylesheet" href="../../../assets/css/lessons/fake-book.css?v=20261218learning" />
+  <link rel="stylesheet" href="../../../assets/css/lessons/fake-book.css?v=20261219singers11" />
   <script src="../../../assets/js/music-notation.js"></script>
 </head>
 <body class="fb-focused theme-liquid-woodland theme-steam">
@@ -48,7 +48,7 @@
           <section id="book" class="fb-section" data-creation-app data-creation-fit aria-labelledby="bookHead">
             <h1 class="fb-sr" id="bookHead">Fake Book</h1>
 
-            <div class="fb" id="fakebook" data-src="../../../data/fake-book.json?v=20261204lightlyrow">
+            <div class="fb" id="fakebook" data-src="../../../data/fake-book.json?v=20261219toolbar">
               <dialog class="fb-recovery" aria-labelledby="fbRecoveryTitle" aria-describedby="fbRecoveryHelp">
                 <h2 id="fbRecoveryTitle">Song unavailable</h2>
                 <p id="fbRecoveryHelp"></p>
@@ -101,6 +101,42 @@
                 <form>
                   <button type="button" name="close" aria-label="Close print settings">×</button>
                   <h2 id="fbPaperHeading">Print music</h2>
+                  <label>Print layout<select name="layout">
+                    <option value="score">Sheet music</option><option value="chart">Chord &amp; scale chart</option>
+                  </select></label>
+                  <div data-chart-options hidden>
+                    <div class="fb-paper-grid">
+                      <label>Starting point<select name="preset">
+                        <option value="song">Song chords only</option><option value="easy">Beginner · chords &amp; scale</option>
+                        <option value="system">Diatonic chord system</option><option value="advanced">Advanced · harmony analysis</option>
+                      </select></label>
+                      <label>Diagrams<select name="instrument"><option value="none">None</option><option value="piano">Piano</option><option value="guitar">Guitar</option></select></label>
+                    </div>
+                    <fieldset><legend>Include on chart</legend>
+                      <label><input name="song" type="checkbox" checked> Song chords</label>
+                      <label><input name="scaleNotes" type="checkbox"> Scale notes</label>
+                      <label><input name="triads" type="checkbox"> Triads</label>
+                      <label><input name="sevenths" type="checkbox"> Seventh chords</label>
+                    </fieldset>
+                    <div class="fb-paper-grid">
+                      <label>Song order<select name="order"><option value="unique">One of each chord</option><option value="changes">Every change by bar</option></select></label>
+                      <label>Scale tonic<select name="tonic"><option value="">Song key</option></select></label>
+                    </div>
+                    <details data-song-filter>
+                      <summary>Choose song chords</summary>
+                      <button type="button" data-select-chords="all">Select all</button>
+                      <button type="button" data-select-chords="none">Clear</button>
+                      <fieldset data-song-list><legend>Chords to print</legend></fieldset>
+                    </details>
+                    <label>Scale<select name="scale"><option value="">Follow song · major or natural minor</option></select></label>
+                    <fieldset><legend>Show details</legend>
+                      <label><input name="tones" type="checkbox"> Chord notes</label>
+                      <label><input name="degrees" type="checkbox"> Roman numerals</label>
+                      <label><input name="intervals" type="checkbox"> Interval formulas</label>
+                      <label><input name="barsUsed" type="checkbox"> Bar numbers</label>
+                    </fieldset>
+                    <details open><summary>Chart preview</summary><div data-chart-preview></div></details>
+                  </div>
                   <div class="fb-paper-grid">
                     <label>Music size<select name="size">
                       <option value="auto">Fit to paper</option><option value="standard">Standard</option>
@@ -132,12 +168,6 @@
                 <div data-inspect-body></div>
                 <div class="fb-inspect-actions"></div>
               </dialog>
-              <div class="fb-modes" role="group" aria-label="Workspace">
-                <button type="button" data-desk="learn" aria-pressed="false">Learn</button>
-                <button type="button" data-desk="practice" aria-pressed="true">Practice</button>
-                <button type="button" data-desk="perform" aria-pressed="false">Perform</button>
-                <button type="button" data-desk="arrange" aria-pressed="false">Arrange</button>
-              </div>
               <nav data-piano-path-guide aria-label="Beginner piano practice" hidden></nav>
               <div class="fb-transport" id="fbTransport" role="group" aria-label="Play-along controls">
                 <button type="button" class="fb-play" data-fb-play aria-label="Play or stop music" aria-pressed="false">
@@ -199,24 +229,100 @@
               <button type="button" class="fb-floating-stop" data-fb-floating-stop hidden aria-label="Stop playback">■ <span>Stop music</span></button>
               <section data-fb-score-parts aria-label="Score practice voices" hidden></section>
 
-              <article class="fb-sheet-card" aria-labelledby="fbTitle">
+              <article id="fbPreview" class="fb-sheet-card" aria-labelledby="fbTitle">
                 <header class="fb-sheet-head">
                   <div class="fb-sheet-heading">
                     <h2 id="fbTitle" data-fb-title>Loading…</h2>
                     <p class="fb-keyline" data-fb-keyline></p>
                   </div>
+                </header>
+                <button type="button" data-rep-reveal hidden>Score covered · Reveal music</button>
+                <div class="fb-setup fb-sheet-bar" data-fb-setup role="group" aria-label="Sheet options">
+                  <label class="fb-player"><span class="fb-player-lbl">I play</span>
+                    <select data-fb-player aria-describedby="fbPlayerAsk">
+                      <option value="" disabled>Choose…</option>
+                      <optgroup label="Keyboard &amp; strings">
+                        <option value="piano">🎹 Piano / keyboard</option>
+                        <option value="guitar">🎸 Guitar</option>
+                        <option value="violin">🎻 Violin</option>
+                        <option value="cello">🎻 Cello</option>
+                        <option value="bass">🎸 Bass</option>
+                      </optgroup>
+                      <optgroup label="Wind &amp; brass">
+                        <option value="flute">🪈 Flute / recorder</option>
+                        <option value="clarinet">🎶 Clarinet</option>
+                        <option value="alto">🎷 Alto sax</option>
+                        <option value="tenor">🎷 Tenor sax</option>
+                        <option value="trumpet">🎺 Trumpet</option>
+                        <option value="horn">📯 French horn</option>
+                        <option value="trombone">🎺 Trombone</option>
+                      </optgroup>
+                      <optgroup label="Other">
+                        <option value="voice">🎤 Voice</option>
+                        <option value="bells">🔔 Bells / xylophone</option>
+                        <option value="custom" hidden>⚙ My own setup</option>
+                      </optgroup>
+                    </select>
+                  </label>
+                  <p class="fb-player-ask fb-sr" id="fbPlayerAsk" data-fb-player-ask>Choose an instrument to set up your sheet.</p>
+                  <div class="fb-keypick" role="group" aria-labelledby="fbKeyLbl">
+                    <span class="fb-bar-lbl" id="fbKeyLbl">Key</span>
+                    <button type="button" class="fb-key-step" data-fb-key-step="-1" aria-label="Down a half step" title="Down a half step">◀</button>
+                    <select data-fb-quick-key aria-labelledby="fbKeyLbl"></select>
+                    <button type="button" class="fb-key-step" data-fb-key-step="1" aria-label="Up a half step" title="Up a half step">▶</button>
+                  </div>
+                  <div class="fb-view-switch" role="group" aria-label="Sheet display mode">
+                    <button type="button" class="fb-view-tab is-active" data-fb-view="lead" aria-pressed="true">Fake Book</button>
+                    <button type="button" class="fb-view-tab" data-fb-view="arrangement" aria-pressed="false" hidden>Original score</button>
+                    <button type="button" class="fb-view-tab" data-fb-view="drums" aria-pressed="false">Drums</button>
+                  </div>
+                  <div class="fb-toggles" role="group" aria-label="Show on the music">
+                    <button type="button" class="fb-toggle fb-symbol" data-fb-colors aria-label="Colored notes" title="Colored note names" aria-pressed="false"></button>
+                    <label class="fb-toggle fb-symbol" title="Beat counts below the staff">
+                      <input type="checkbox" data-quick-beats aria-label="Beat counts" />
+                      <svg aria-hidden="true" width="26" height="28" viewBox="0 0 26 28" fill="currentColor">
+                        <text x="13" y="9" text-anchor="middle" font-family="system-ui" font-size="11" font-weight="800">3</text>
+                        <path d="M6 12L24 10V13L6 15Z"/><path d="M7 13V23M15 12V22M23 11V21" stroke="currentColor" stroke-width="1.6"/>
+                        <ellipse cx="4.4" cy="23" rx="3.5" ry="2.6"/><ellipse cx="12.4" cy="22" rx="3.5" ry="2.6"/><ellipse cx="20.4" cy="21" rx="3.5" ry="2.6"/>
+                      </svg>
+                    </label>
+                    <label class="fb-toggle fb-symbol" title="Finger numbers" data-quick-fingers><input type="checkbox" data-fb-show-fingers aria-label="Finger numbers" /><span aria-hidden="true">✋</span></label>
+                    <label class="fb-toggle fb-symbol" title="Chord symbols · C major triad">
+                      <input type="checkbox" data-quick-chords aria-label="Chord symbols" />
+                      <svg aria-hidden="true" width="28" height="30" viewBox="0 0 28 30">
+                        <path d="M1 5H27M1 15H27M4 25H24" stroke="currentColor" stroke-width="1.4"/>
+                        <g stroke="#20252b" stroke-width="1">
+                          <ellipse cx="14" cy="5" rx="6" ry="4.4" fill="#ff5955"/>
+                          <ellipse cx="14" cy="15" rx="6" ry="4.4" fill="#ffcf32"/>
+                          <ellipse cx="14" cy="25" rx="6" ry="4.4" fill="#39d887"/>
+                        </g>
+                      </svg>
+                    </label>
+                    <label class="fb-toggle" data-fb-has="lyrics" title="Lyrics under the melody notes"><input type="checkbox" data-fb-show-lyrics checked /> <span>Lyrics</span></label>
+                    <label class="fb-toggle" data-fb-tab-pill title="Guitar tab under the staff"><input type="checkbox" data-fb-show-tab /> <span>Tab</span></label>
+                  </div>
+                  <div class="fb-main-actions">
+                    <button type="button" class="fb-icon-btn fb-print-btn" data-fb-print title="Print this score on letter paper" aria-label="Print music"><span>Print</span></button>
+                    <button type="button" class="fb-btn" data-front-more aria-expanded="false" aria-controls="fbMore">More ▾</button>
+                  </div>
+                </div>
+                <div id="fbMore" hidden>
+                  <div class="fb-extra-row">
+              <div class="fb-modes" role="group" aria-label="Workspace">
+                <button type="button" data-desk="learn" aria-pressed="false">Learn</button>
+                <button type="button" data-desk="practice" aria-pressed="true">Practice</button>
+                <button type="button" data-desk="perform" aria-pressed="false">Perform</button>
+                <button type="button" data-desk="arrange" aria-pressed="false">Arrange</button>
+              </div>
                   <div class="fb-sheet-head-actions">
-                    <div class="fb-view-switch" role="group" aria-label="Sheet display mode">
-                      <button type="button" class="fb-view-tab is-active" data-fb-view="lead" aria-pressed="true">𝄞 Lead sheet</button>
-                      <button type="button" class="fb-view-tab" data-fb-view="arrangement" aria-pressed="false" hidden>Original arrangement</button>
-                      <button type="button" class="fb-view-tab" data-fb-view="drums" aria-pressed="false">🥁 Drums</button>
-                    </div>
                     <label class="fb-check" data-fb-has="treble-chords" hidden title="Show the written chord voicings on the lead sheet’s treble staff"><input type="checkbox" data-fb-show-treble-chords /> <span>Treble chords</span></label>
-                    <button type="button" class="fb-icon-btn fb-print-btn" data-fb-print title="Print this score on letter paper" aria-label="Print music"><span aria-hidden="true">🖨</span></button>
                     <button type="button" class="fb-icon-btn fb-print-btn" data-fb-export-midi title="Download the tune with the band (melody, chords, bass, drums) as a MIDI file" aria-label="Download MIDI file"><span aria-hidden="true">⬇</span><span class="fb-icon-txt">MIDI</span></button>
                     <button type="button" class="fb-icon-btn fb-print-btn" data-fb-share title="Copy a link that opens this song on any computer" aria-label="Share a link to this song"><span aria-hidden="true">🔗</span><span class="fb-icon-txt">Share</span></button>
                   </div>
-                </header>
+                  <div class="fb-arrange-actions">
+                    <button type="button" class="fb-settings-sum" data-fb-edit-open aria-controls="fbTools" aria-expanded="false">✎ Edit chords</button>
+                  </div>
+                  </div>
                 <details class="fb-coach" data-phrase>
                   <summary><strong>Phrase practice</strong> · Listen, echo or play along</summary>
                   <div class="fb-coach-row">
@@ -254,49 +360,42 @@
                   <p data-rep-prompt role="status"></p>
                   <small>Practice grades 1–6 estimate difficulty from the original chart. Mark each step yourself. Progress stays in this browser.</small>
                 </details>
-                <button type="button" data-rep-reveal hidden>Score covered · Reveal music</button>
-                <div class="fb-setup fb-sheet-bar" data-fb-setup role="group" aria-label="Sheet options">
-                  <label class="fb-player"><span class="fb-player-lbl">I play</span>
-                    <select data-fb-player aria-describedby="fbPlayerAsk">
-                      <option value="" disabled>Choose…</option>
-                      <optgroup label="Keyboard &amp; strings">
-                        <option value="piano">🎹 Piano / keyboard</option>
-                        <option value="guitar">🎸 Guitar</option>
-                        <option value="violin">🎻 Violin</option>
-                        <option value="cello">🎻 Cello</option>
-                        <option value="bass">🎸 Bass</option>
-                      </optgroup>
-                      <optgroup label="Wind &amp; brass">
-                        <option value="flute">🪈 Flute / recorder</option>
-                        <option value="clarinet">🎶 Clarinet</option>
-                        <option value="alto">🎷 Alto sax</option>
-                        <option value="tenor">🎷 Tenor sax</option>
-                        <option value="trumpet">🎺 Trumpet</option>
-                        <option value="horn">📯 French horn</option>
-                        <option value="trombone">🎺 Trombone</option>
-                      </optgroup>
-                      <optgroup label="Other">
-                        <option value="voice">🎤 Voice</option>
-                        <option value="bells">🔔 Bells / xylophone</option>
-                        <option value="custom" hidden>⚙ My own setup</option>
-                      </optgroup>
-                    </select>
-                  </label>
-                  <p class="fb-player-ask fb-sr" id="fbPlayerAsk" data-fb-player-ask>Choose an instrument to set up your sheet.</p>
-                  <div class="fb-keypick" role="group" aria-labelledby="fbKeyLbl">
-                    <span class="fb-bar-lbl" id="fbKeyLbl">Key</span>
-                    <button type="button" class="fb-key-step" data-fb-key-step="-1" aria-label="Down a half step" title="Down a half step">◀</button>
-                    <select data-fb-quick-key aria-labelledby="fbKeyLbl"></select>
-                    <button type="button" class="fb-key-step" data-fb-key-step="1" aria-label="Up a half step" title="Up a half step">▶</button>
+                <details class="fb-reading" data-reading>
+                  <summary>Reading options and text score</summary>
+                  <div class="fb-reading-tools">
+                    <label>Screen size <select data-reading-size></select></label>
+                    <label><input type="checkbox" data-reading-contrast> High contrast</label>
+                    <button type="button" class="fb-btn" data-reading-print>Large print…</button>
                   </div>
-                  <div class="fb-toggles" role="group" aria-label="Show on the music">
-                    <label class="fb-toggle" title="Letter names on the melody notes"><input type="checkbox" data-fb-names /> <span>Note names</span></label>
-                    <label class="fb-toggle" data-fb-has="lyrics" title="Lyrics under the melody notes"><input type="checkbox" data-fb-show-lyrics checked /> <span>Lyrics</span></label>
-                    <label class="fb-toggle" data-fb-tab-pill title="Guitar tab under the staff"><input type="checkbox" data-fb-show-tab /> <span>Tab</span></label>
-                  </div>
-                  <div class="fb-arrange-actions">
-                    <button type="button" class="fb-settings-sum" data-fb-edit-open aria-controls="fbTools" aria-expanded="false">✎ Edit chords</button>
-                  </div>
+                  <section class="fb-study" aria-label="Instrument practice">
+                    <strong data-study-title>Practice aids</strong>
+                    <div class="fb-reading-tools" data-study-lead>
+                      <button class="fb-btn" type="button" data-level="beginner">Beginner</button>
+                      <button class="fb-btn" type="button" data-level="intermediate">Intermediate</button>
+                      <button class="fb-btn" type="button" data-level="advanced">Advanced</button>
+                      <button class="fb-btn" type="button" data-level="fade">Remove one aid</button>
+                    </div>
+                    <div class="fb-reading-tools">
+                      <label data-for="lead">Chords <select data-study="chordScale"><option value="1">100%</option><option value="1.25">125%</option><option value="1.5">150%</option></select></label>
+                      <label data-for="lead">Lyrics <select data-study="lyricScale"><option value="1">100%</option><option value="1.25">125%</option><option value="1.5">150%</option></select></label>
+                      <label data-for="guitar">TAB <select data-study="tabSize"><option value="1">100%</option><option value="1.2">120%</option><option value="1.4">140%</option></select></label>
+                      <label data-for="piano">Hear <select data-study="pianoStudy"><option value="both">Full mix</option><option value="right">Right · melody</option><option value="left">Left · bass</option></select></label>
+                      <label data-for="bass">Bass staff <select data-study="bassStudy"><option value="score">Original if available</option><option value="roots">Roots and slash bass</option><option value="walk">Walking chord tones</option></select></label>
+                      <label data-for="voice"><input type="checkbox" data-study="solfege"> Movable Do</label>
+                      <label data-for="voice flute alto tenor clarinet trumpet horn trombone"><input type="checkbox" data-study="breathHints"> Mark rests for breath</label>
+                      <label data-for="voice flute alto tenor clarinet trumpet horn trombone">Octave <select data-study="octave"><option value="-1">Lower</option><option value="0">Middle</option><option value="1">Higher</option></select></label>
+                      <label data-for="drums">Groove <select data-study="drumStudy"><option value="all">Full kit</option><option value="basic">Simple pulse</option><option value="hands">Hands only</option><option value="feet">Feet only</option></select></label>
+                      <label data-for="drums"><input type="checkbox" data-study="sticking"> Suggested sticking</label>
+                    </div>
+                    <p data-study-hint></p>
+                    <p role="status" data-study-status></p>
+                  </section>
+                  <details data-text-score>
+                    <summary>Read melody and chords by measure</summary>
+                    <div data-reading-bars role="region" aria-label="Written score by measure" tabindex="0"></div>
+                  </details>
+                </details>
+                <p class="fb-sheet-hint">Tap a bar to start there<span class="fb-hint-fine"> · drag across bars to loop them</span><span class="fb-hint-touch"> · loop from “Ready at measure” above</span> · tap a chord to hear it</p>
                 </div>
                 <div class="fb-tab-toolbar" data-fb-tab-toolbar>
                   <label class="fb-field fb-tab-style" hidden><span>Style</span>
@@ -364,42 +463,6 @@
                   </span>
                 </div>
                 <p class="fb-tab-note" data-fb-tab-note role="status" hidden></p>
-                <details class="fb-reading" data-reading>
-                  <summary>Reading options and text score</summary>
-                  <div class="fb-reading-tools">
-                    <label>Screen size <select data-reading-size></select></label>
-                    <label><input type="checkbox" data-reading-contrast> High contrast</label>
-                    <button type="button" class="fb-btn" data-reading-print>Large print…</button>
-                  </div>
-                  <section class="fb-study" aria-label="Instrument practice">
-                    <strong data-study-title>Practice aids</strong>
-                    <div class="fb-reading-tools" data-study-lead>
-                      <button class="fb-btn" type="button" data-level="beginner">Beginner</button>
-                      <button class="fb-btn" type="button" data-level="intermediate">Intermediate</button>
-                      <button class="fb-btn" type="button" data-level="advanced">Advanced</button>
-                      <button class="fb-btn" type="button" data-level="fade">Remove one aid</button>
-                    </div>
-                    <div class="fb-reading-tools">
-                      <label data-for="lead">Chords <select data-study="chordScale"><option value="1">100%</option><option value="1.25">125%</option><option value="1.5">150%</option></select></label>
-                      <label data-for="lead">Lyrics <select data-study="lyricScale"><option value="1">100%</option><option value="1.25">125%</option><option value="1.5">150%</option></select></label>
-                      <label data-for="guitar">TAB <select data-study="tabSize"><option value="1">100%</option><option value="1.2">120%</option><option value="1.4">140%</option></select></label>
-                      <label data-for="piano">Hear <select data-study="pianoStudy"><option value="both">Full mix</option><option value="right">Right · melody</option><option value="left">Left · bass</option></select></label>
-                      <label data-for="bass">Bass staff <select data-study="bassStudy"><option value="score">Original if available</option><option value="roots">Roots and slash bass</option><option value="walk">Walking chord tones</option></select></label>
-                      <label data-for="voice"><input type="checkbox" data-study="solfege"> Movable Do</label>
-                      <label data-for="voice flute alto tenor clarinet trumpet horn trombone"><input type="checkbox" data-study="breathHints"> Mark rests for breath</label>
-                      <label data-for="voice flute alto tenor clarinet trumpet horn trombone">Octave <select data-study="octave"><option value="-1">Lower</option><option value="0">Middle</option><option value="1">Higher</option></select></label>
-                      <label data-for="drums">Groove <select data-study="drumStudy"><option value="all">Full kit</option><option value="basic">Simple pulse</option><option value="hands">Hands only</option><option value="feet">Feet only</option></select></label>
-                      <label data-for="drums"><input type="checkbox" data-study="sticking"> Suggested sticking</label>
-                    </div>
-                    <p data-study-hint></p>
-                    <p role="status" data-study-status></p>
-                  </section>
-                  <details data-text-score>
-                    <summary>Read melody and chords by measure</summary>
-                    <div data-reading-bars role="region" aria-label="Written score by measure" tabindex="0"></div>
-                  </details>
-                </details>
-                <p class="fb-sheet-hint">Tap a bar to start there<span class="fb-hint-fine"> · drag across bars to loop them</span><span class="fb-hint-touch"> · loop from “Ready at measure” above</span> · tap a chord to hear it</p>
                 <p class="fb-shape-hint fb-sr" id="fb-shape-hint">Hover, tap, or focus a diagram on the score. Use its arrows to try another shape or fingering.</p>
                 <section class="fb-gp-player" data-fb-gp-player hidden aria-label="Original Guitar Pro score">
                   <h2>Original Guitar Pro score</h2>
@@ -494,6 +557,15 @@
                   <div class="fb-vkey">String + finger · 0 open · ↓ low · ↑ high · ! shift or reach <span data-v-summary></span></div>
                 </section>
                 <div class="fb-neck" data-fb-neck hidden></div>
+                <div data-note-tools hidden role="group" aria-label="Edit selected melody note">
+                  <output aria-live="polite"></output>
+                  <button type="button" data-note-step="ArrowDown" aria-label="Down one staff step">↓</button>
+                  <button type="button" data-note-step="ArrowUp" aria-label="Up one staff step">↑</button>
+                  <button type="button" data-note-step="ArrowLeft" aria-label="Lower accidental">♭</button>
+                  <button type="button" data-note-step="ArrowRight" aria-label="Raise accidental">♯</button>
+                  <button type="button" data-note-step="reset">Reset</button>
+                  <button type="button" data-note-step="done">Done</button>
+                </div>
                 <div class="fb-sheet" data-fb-sheet data-contrast-guard-skip></div>
                 <details class="fb-instrument-help fb-disclosure"><summary>Instrument help · chords and melody fingering</summary>
                 <section class="fb-live-chords" data-fb-live-chords aria-label="Live chord changes and instrument shapes">
@@ -683,7 +755,7 @@
                   <svg class="fb-ico-import" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
                   <div>
                     <h2 class="fb-import-title">Import a song</h2>
-                    <p class="fb-import-desc"><strong>Written score playback:</strong> open a MusicXML file (<code>.musicxml</code>, <code>.mxl</code> or <code>.xml</code>) exported from MuseScore, Finale, Sibelius, Dorico or Noteflight. Repeats and endings are played out in order. New imports default to <em>Play the score</em>, preserving all pitched voices and meter changes. Mute or solo voices, slow the tempo, and loop bars for practice. The Original arrangement view keeps all instrument staves, chords, rests, repeats and endings at the source pitch. Use Lead sheet for interactive bar selection and playback highlighting. Re-import older saved songs to enable the arrangement view.</p>
+                    <p class="fb-import-desc"><strong>Written score playback:</strong> open a MusicXML file (<code>.musicxml</code>, <code>.mxl</code> or <code>.xml</code>) exported from MuseScore, Finale, Sibelius, Dorico or Noteflight. Repeats and endings are played out in order. New imports default to <em>Play the score</em>, preserving all pitched voices and meter changes. Mute or solo voices, slow the tempo, and loop bars for practice. The Original score view keeps all instrument staves, chords, rests, repeats and endings at the source pitch. Use Fake Book for interactive bar selection and playback highlighting. Re-import older saved songs to enable the arrangement view.</p>
                     <p class="fb-import-desc">If the imported melody has written chords, turn on <strong>Treble chords</strong> beside the score to show their stacked notes in the lead sheet.</p>
                     <p class="fb-import-desc"><strong>Guitar Pro 1–8:</strong> open <code>.gtp</code>, <code>.gp3</code>, <code>.gp4</code>, <code>.gp5</code>, <code>.gpx</code> or <code>.gp</code> files. The <code>.gp7</code> and <code>.gp8</code> filename variants are also accepted for GP7/8 files. The Original Guitar Pro score player preserves the multitrack arrangement, synchronized staff and tab, instrument sounds, percussion, tempo changes, lyrics and score markings supported by alphaTab. Show or hide tracks, mute or solo parts, set track volumes, slow playback, use a metronome and loop selected beats. Your original file is saved with successful lead-sheet imports. The separate lead-sheet conversion keeps pitched voices and practice chords, uses piano playback and simplifies techniques. Files stay in your browser. Legacy GP1/2 files use the simplified player.</p>
                     <p class="fb-import-desc">GP3–8 decoder: <a href="https://alphatab.net/">alphaTab</a> · <a href="../../../assets/vendor/alphatab/LICENSE.txt">MPL 2.0 license</a> · <a href="https://github.com/CoderLine/alphaTab/tree/v1.8.4">Decoder source</a> · <a href="../../../assets/vendor/alphatab/NOTICE.md">Notices</a></p>
@@ -711,84 +783,50 @@
                 </div>
               </details>
 
+              <div data-fb-divider role="separator" tabindex="0" aria-label="Resize music preview" aria-controls="fbTools fbPreview" aria-valuenow="54" title="Drag to resize. Double-click to reset."></div>
               <div class="fb-dock" id="fbTools" data-fb-dock hidden role="dialog" aria-label="Music settings">
-                <div class="fb-tools-head"><strong>Music settings</strong><button type="button" class="fb-btn fb-tools-size" data-fb-tools-size aria-expanded="false">Expand</button><button type="button" class="fb-btn" data-fb-tools-close aria-label="Close music settings">Close</button></div>
+                <div class="fb-tools-head"><strong>Music settings</strong><button type="button" class="fb-btn fb-tools-size" data-fb-tools-size aria-pressed="false">More music</button><button type="button" class="fb-btn" data-fb-tools-close aria-label="Close music settings">× Close</button></div>
                 <div class="fb-dock-rail" data-contrast-guard-skip role="tablist" aria-label="Practice settings" aria-orientation="horizontal">
-                  <button type="button" class="fb-dock-tab" id="fbTab-sheet" role="tab" aria-selected="false" aria-controls="fbPane-sheet" data-fb-dock-tab="sheet"><span class="fb-dock-ico" aria-hidden="true">👁</span><span class="fb-dock-lbl">Sheet</span></button>
+                  <button type="button" class="fb-dock-tab" id="fbTab-sheet" role="tab" aria-selected="false" aria-controls="fbPane-sheet" data-fb-dock-tab="sheet"><span class="fb-dock-ico" aria-hidden="true">👁</span><span class="fb-dock-lbl">Sheet<span class="fb-lbl-more"> &amp; key</span></span></button>
+                  <button type="button" class="fb-dock-tab" id="fbTab-melody" role="tab" aria-selected="false" aria-controls="fbPane-melody" data-fb-dock-tab="melody"><span class="fb-dock-ico" aria-hidden="true">♪</span><span class="fb-dock-lbl">Melody<span class="fb-lbl-more"> &amp; rhythm</span></span></button>
                   <button type="button" class="fb-dock-tab" id="fbTab-chords" role="tab" aria-selected="false" aria-controls="fbPane-chords" data-fb-dock-tab="chords"><span class="fb-dock-ico" aria-hidden="true">🎹</span><span class="fb-dock-lbl">Chords</span></button>
-                  <button type="button" class="fb-dock-tab" id="fbTab-key" role="tab" aria-selected="false" aria-controls="fbPane-key" data-fb-dock-tab="key"><span class="fb-dock-ico" aria-hidden="true">♯</span><span class="fb-dock-lbl">Key</span></button>
-                  <button type="button" class="fb-dock-tab" id="fbTab-melody" role="tab" aria-selected="false" aria-controls="fbPane-melody" data-fb-dock-tab="melody"><span class="fb-dock-ico" aria-hidden="true">♪</span><span class="fb-dock-lbl">Melody</span></button>
-                  <button type="button" class="fb-dock-tab" id="fbTab-rhythm" role="tab" aria-selected="false" aria-controls="fbPane-rhythm" data-fb-dock-tab="rhythm"><span class="fb-dock-ico" aria-hidden="true">♩</span><span class="fb-dock-lbl">Rhythm</span></button>
-                  <button type="button" class="fb-dock-tab" id="fbTab-band" role="tab" aria-selected="false" aria-controls="fbPane-band" data-fb-dock-tab="band"><span class="fb-dock-ico" aria-hidden="true">🥁</span><span class="fb-dock-lbl">Band</span></button>
-                  <button type="button" class="fb-dock-tab" id="fbTab-mix" role="tab" aria-selected="false" aria-controls="fbPane-mix" data-fb-dock-tab="mix"><span class="fb-dock-ico" aria-hidden="true">🎚</span><span class="fb-dock-lbl">Loop &amp; volume</span></button>
-                  <button type="button" class="fb-dock-tab" id="fbTab-changes" role="tab" aria-selected="false" aria-controls="fbPane-changes" data-fb-dock-tab="changes"><span class="fb-dock-ico" aria-hidden="true">𝄆</span><span class="fb-dock-lbl">Chord list</span></button>
-                  <button type="button" class="fb-dock-tab" id="fbTab-notes" role="tab" aria-selected="false" aria-controls="fbPane-notes" data-fb-dock-tab="notes"><span class="fb-dock-ico" aria-hidden="true">♫</span><span class="fb-dock-lbl">Tune story</span></button>
+                  <button type="button" class="fb-dock-tab" id="fbTab-harmony" role="tab" aria-selected="false" aria-controls="fbPane-harmony" data-fb-dock-tab="harmony"><span class="fb-dock-ico" aria-hidden="true">✨</span><span class="fb-dock-lbl">Harmony</span></button>
+                  <button type="button" class="fb-dock-tab" id="fbTab-band" role="tab" aria-selected="false" aria-controls="fbPane-band" data-fb-dock-tab="band"><span class="fb-dock-ico" aria-hidden="true">🥁</span><span class="fb-dock-lbl">Band<span class="fb-lbl-more"> &amp; loop</span></span></button>
+                  <button type="button" class="fb-dock-tab" id="fbTab-notes" role="tab" aria-selected="false" aria-controls="fbPane-notes" data-fb-dock-tab="notes"><span class="fb-dock-ico" aria-hidden="true">📖</span><span class="fb-dock-lbl">Story</span></button>
                 </div>
                 <div class="fb-drawer" data-fb-drawer hidden>
+                  <div data-settings-pages hidden>
+                    <button type="button" data-page-back>‹ Previous</button>
+                    <output aria-live="polite"></output>
+                    <button type="button" data-page-next>Next ›</button>
+                  </div>
                   <button type="button" class="fb-drawer-close" data-fb-drawer-close aria-label="Close settings drawer">✕</button>
                   <div class="fb-drawer-body">
-                  <div class="fb-dock-pane" id="fbPane-changes" role="tabpanel" aria-labelledby="fbTab-changes" data-fb-pane="changes" hidden>
-                <section class="fb-panel" aria-labelledby="fbChangesHead">
-                  <h2 id="fbChangesHead">Chord list</h2>
-                  <p class="fb-tip fb-tip-quiet">Every chord in the tune, bar by bar. The bar that is playing lights up. Click a chord to see and hear it.</p>
-                  <ol class="fb-changes" data-fb-changes aria-label="Chord changes by bar"></ol>
-                  <label class="fb-check"><input type="checkbox" data-fb-follow checked /> <span>Scroll the sheet with the music</span></label>
-                </section>
-                  </div>
-                  <div class="fb-dock-pane" id="fbPane-notes" role="tabpanel" aria-labelledby="fbTab-notes" data-fb-pane="notes" hidden>
-                  <section class="fb-panel fb-liner" data-fb-liner aria-labelledby="fbLinerHead">
-                    <h2 id="fbLinerHead">Tune story</h2>
-                    <p class="fb-liner-tune" data-fb-liner-tune></p>
-                    <p class="fb-tip fb-tip-quiet" data-fb-liner-empty hidden>Imported charts don’t come with liner notes. Pick a built-in tune to read its story.</p>
-                    <div class="fb-liner-cols">
-                      <div>
-                        <h3>Where it comes from</h3>
-                        <p data-fb-liner-origins></p>
-                      </div>
-                      <div>
-                        <h3>How it’s played</h3>
-                        <p data-fb-liner-tradition></p>
-                      </div>
-                    </div>
-                    <div class="fb-liner-foot">
-                      <div>
-                        <h3>Listen for</h3>
-                        <ul data-fb-liner-listen></ul>
-                      </div>
-                      <div class="fb-liner-try">
-                        <h3>Try it here</h3>
-                        <p data-fb-liner-try></p>
-                      </div>
-                    </div>
-                  </section>
-                  </div>
-                  <div class="fb-dock-pane" id="fbPane-key" role="tabpanel" aria-labelledby="fbTab-key" data-fb-pane="key" hidden>
-                <section class="fb-panel" aria-labelledby="fbKeyHead">
+                  <div class="fb-dock-pane" id="fbPane-sheet" role="tabpanel" aria-labelledby="fbTab-sheet" data-fb-pane="sheet" hidden>
+                <section class="fb-panel fb-key-pane" aria-labelledby="fbKeyHead">
                   <h2 id="fbKeyHead">Key &amp; instrument</h2>
                   <label class="fb-field"><span>Band key</span><select data-fb-key></select></label>
                   <label class="fb-field"><span>Instrument part</span><select data-fb-instr></select></label>
                   <p class="fb-tip" data-fb-instr-tip></p>
-                  <details class="fb-disclosure fb-settings-more"><summary>More key options</summary>
+                  <div class="fb-set-open">
                   <div class="fb-row">
                     <label class="fb-field"><span>Octave</span>
-                      <select data-fb-octave><option value="-1">Down one</option><option value="0">Middle</option><option value="1">Up one</option></select>
+                      <select data-fb-octave data-seg><option value="-1">Down one</option><option value="0">Middle</option><option value="1">Up one</option></select>
                     </label>
                     <label class="fb-check"><input type="checkbox" data-fb-analysis /> <span>Show possible scales and note degrees</span></label>
                   </div>
-                  </details>
-                  <details class="fb-disclosure fb-settings-more"><summary>Reset arrangement</summary>
+                  </div>
+                  <div class="fb-set-reset">
                     <p class="fb-tip">Reset the key, octave, melody, rhythm and chord edits for this tune.</p>
                     <button type="button" class="fb-btn fb-btn-small" data-fb-reset>Restore original music</button>
-                  </details>
+                  </div>
 
                 </section>
-                  </div>
-                  <div class="fb-dock-pane" id="fbPane-sheet" role="tabpanel" aria-labelledby="fbTab-sheet" data-fb-pane="sheet" hidden>
                 <section class="fb-panel fb-sheet-pane" aria-labelledby="fbSheetHead">
-                  <h2 id="fbSheetHead">Sheet settings</h2>
-      <label class="fb-field"><span>Music size</span><select data-fb-sheet-size></select></label>
+                  <h2 id="fbSheetHead">On the page</h2>
+      <label class="fb-size-range fb-sheet-size"><span>Music size</span><input type="range" min="60" max="200" step="5" value="100" data-fb-sheet-size aria-label="Music size" /><output data-fb-sheet-size-out>100%</output></label>
       <label class="fb-field fb-instrument-row"><span>Diagrams for</span>
-        <select data-fb-pos-inst>
+        <select data-fb-pos-inst data-seg>
           <option value="piano">🎹 Piano</option>
           <option value="guitar">🎸 Guitar</option>
           <option value="violin">🎻 Violin</option>
@@ -803,22 +841,22 @@
       <span class="fb-staff-toggles" data-fb-staff-toggles hidden>
           <label class="fb-check"><input type="checkbox" data-fb-show-shapes /> <span>Chord diagrams</span></label>
           <label class="fb-check"><input type="checkbox" data-fb-show-pos aria-describedby="fb-position-key" /> <span>Finger positions</span></label>
-          <label class="fb-size-range" data-fb-diagram-size hidden title="Size of the chord diagrams and finger-position boards under the staff"><span>Diagram size</span><input type="range" min="60" max="200" step="10" value="100" data-fb-shape-size aria-label="Diagram size" /><output data-fb-shape-size-out>100%</output></label>
+          <label class="fb-size-range" data-fb-diagram-size hidden title="Size of the chord diagrams and finger-position boards under the staff"><span>Diagram size</span><input type="range" min="75" max="200" step="5" value="100" data-fb-shape-size aria-label="Diagram size" /><output data-fb-shape-size-out>100%</output></label>
           <label class="fb-check" hidden title="Instead of chord shapes, a saxophone fingering under every melody note"><input type="checkbox" data-fb-show-sax aria-describedby="fb-sax-key" /> <span>🎷 Sax fingering</span></label>
       </span>
       </div>
-      <details class="fb-notation-help fb-more"><summary>More sheet options</summary><div class="fb-more-grid">
+      <div class="fb-set-open"><div class="fb-more-grid">
       <label class="fb-field fb-chord-label-setting"><span>Chord labels</span>
-        <select data-fb-chord-labels aria-label="How chords are named on the sheet">
-          <option value="letters">Letters (C, Am7)</option>
-          <option value="roman">Roman numerals (I, vi7)</option>
-          <option value="nashville">Nashville numbers (1, 6m7)</option>
-          <option value="letters+roman">Letters + Roman numerals</option>
-          <option value="letters+nashville">Letters + Nashville numbers</option>
+        <select data-fb-chord-labels data-seg aria-label="How chords are named on the sheet">
+          <option value="letters" data-short="C Am7">Letters (C, Am7)</option>
+          <option value="roman" data-short="I vi7">Roman numerals (I, vi7)</option>
+          <option value="nashville" data-short="1 6−⁷">Nashville numbers (1, 6−⁷)</option>
+          <option value="letters+roman" data-short="C + I">Letters + Roman numerals</option>
+          <option value="letters+nashville" data-short="C + 1">Letters + Nashville numbers</option>
         </select>
       </label>
       <label class="fb-field fb-beat-count-setting"><span>Beat numbers</span>
-        <select data-fb-beat-counts aria-label="Beat counting shown beneath the notation">
+        <select data-fb-beat-counts data-seg aria-label="Beat counting shown beneath the notation">
           <option value="off">Off</option>
           <option value="quarter">1 2 3 4</option>
           <option value="eighth">1 &amp; 2 &amp;</option>
@@ -827,21 +865,21 @@
         </select>
       </label>
                     <label class="fb-field"><span>Name style</span>
-                      <select data-fb-name-style><option value="notes">On the notes (colored)</option><option value="under">Under the staff</option></select>
+                      <select data-fb-name-style data-seg><option value="notes">On the notes (colored)</option><option value="under">Under the staff</option></select>
                     </label>
 
         <div class="fb-chips fb-more-wide fb-staves-more">
           <label class="fb-check" data-fb-has="bass"><input type="checkbox" data-fb-show-bass checked /> <span>𝄢 Bass clef</span></label>
           <label class="fb-check" hidden title="Writes the bass line in treble clef, transposed for the instrument chosen under Instrument part, so you can play it on sax, trumpet or flute. What you hear doesn't change."><input type="checkbox" data-fb-bass-horn /> <span>Write bass for my instrument</span></label>
           <label class="fb-check"><input type="checkbox" data-fb-low-bass checked /> <span>Bass note on E/A string</span></label>
+          <label class="fb-check" hidden title="Every guitar grip puts the tune's note on its highest string, with the chord underneath, so you can play melody and chords together. Grips are chosen to move smoothly from chord to chord."><input type="checkbox" data-fb-guitar-melody-top /> <span>Melody on top (chord melody)</span></label>
         </div>
         <label class="fb-field" hidden><span>How guitar shapes change</span><select data-fb-guitar-voice><option value="tab">Match the imported tab</option><option value="manual">Pick shapes myself</option><option value="smooth">Small moves</option><option value="common">Keep shared notes</option><option value="shell">Simple jazz shapes</option><option value="low">Stay low on the neck</option></select></label>
-        <label class="fb-check" hidden title="Every guitar grip puts the tune's note on its highest string, with the chord underneath, so you can play melody and chords together. Grips are chosen to move smoothly from chord to chord."><input type="checkbox" data-fb-guitar-melody-top /> <span>Melody on top (chord melody)</span></label>
         <label class="fb-field" hidden><span>Shape for this chord</span><select data-fb-quick-guitar-form aria-label="Guitar grip for the selected chord"></select></label>
         <label class="fb-field" hidden><span>Piano voicing</span><select data-fb-notation-voicing aria-label="Piano chord voice leading"></select></label>
-        <details class="fb-notation-help"><summary>About guitar shape choices</summary><p class="fb-pos-key" data-fb-guitar-voice-note hidden></p></details>
+        <div class="fb-more-wide"><p class="fb-pos-key" data-fb-guitar-voice-note hidden></p></div>
       </div>
-      </details>
+      </div>
       <p class="fb-pos-key" data-fb-analysis-note hidden>Scale suggestions use the notes and chords you hear.</p>
       <p id="fb-position-key" class="fb-pos-key" data-fb-position-key hidden></p>
       <p id="fb-sax-key" class="fb-pos-key" data-fb-sax-key hidden></p>
@@ -850,11 +888,10 @@
                   <div class="fb-dock-pane" id="fbPane-melody" role="tabpanel" aria-labelledby="fbTab-melody" data-fb-pane="melody" hidden>
                 <section class="fb-panel" aria-labelledby="fbMelHead">
                   <h2 id="fbMelHead">Change the melody</h2>
+                  <p class="fb-tip">Each picture is the start of this tune. Higher blocks are higher notes, longer blocks last longer.</p>
                   <div class="fb-chips" data-fb-melody role="radiogroup" aria-label="Melody variation"></div>
                   <p class="fb-tip" data-fb-melody-tip></p>
                 </section>
-                  </div>
-                  <div class="fb-dock-pane" id="fbPane-rhythm" role="tabpanel" aria-labelledby="fbTab-rhythm" data-fb-pane="rhythm" hidden>
                 <section class="fb-panel" aria-labelledby="fbRhyHead">
                   <h2 id="fbRhyHead">Change the rhythm</h2>
                   <div class="fb-chips" data-fb-rhythm role="radiogroup" aria-label="Rhythm variation"></div>
@@ -862,12 +899,13 @@
                 </section>
                   </div>
                   <div class="fb-dock-pane" id="fbPane-chords" role="tabpanel" aria-labelledby="fbTab-chords" data-fb-pane="chords" hidden>
+
                 <section class="fb-panel" aria-labelledby="fbEditHead">
-                  <h2 id="fbEditHead">Add or edit chords</h2>
+                  <h2 id="fbEditHead">Edit a measure</h2>
                   <form class="fb-chord-editor" data-fb-chord-editor>
                     <label class="fb-field"><span>Measure</span><input type="number" min="1" step="1" value="1" required data-fb-edit-bar /></label>
                     <label class="fb-field"><span>Chords</span><input type="text" data-fb-edit-symbols aria-describedby="fbEditHelp" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="256" placeholder="C Am G7" /></label>
-                    <p class="fb-tip" id="fbEditHelp">Try C, Am or G7. Spaces split the measure evenly. Sheet key: <span data-fb-edit-key></span>.</p>
+                    <p class="fb-tip" id="fbEditHelp">Separate chords with spaces to split the measure evenly. Try Am G7. Key · <span data-fb-edit-key></span>.</p>
                     <div class="fb-row">
                       <button type="submit" class="fb-btn fb-btn-primary">Save chords</button>
                       <button type="button" class="fb-btn" data-fb-edit-undo disabled>Undo</button>
@@ -880,8 +918,8 @@
                 </section>
                 <section class="fb-panel fb-panel-wide" aria-labelledby="fbChordHead">
                   <div class="fb-chord-header-row">
-                    <h2 id="fbChordHead">Explore this chord</h2>
-                    <label class="fb-check"><input type="checkbox" data-fb-show-shapes /> <span>Show chord diagrams on sheet</span></label>
+                    <h2 id="fbChordHead">Chord explorer</h2>
+                    <label class="fb-check"><input type="checkbox" data-fb-show-shapes /> <span>Show on sheet</span></label>
                     <div class="fb-instr-tabs" role="group" aria-label="Chord engine instrument">
                       <button type="button" class="fb-instr-tab is-active" data-engine-inst="piano" aria-pressed="true">🎹 Piano</button>
                       <button type="button" class="fb-instr-tab" data-engine-inst="guitar" aria-pressed="false">🎸 Guitar</button>
@@ -891,15 +929,12 @@
 
                   <div class="fb-engine-subnav">
                     <div class="fb-chord-stepper">
-                      <span class="fb-chord-stepper-lbl" id="fbExploreLbl">Explore chord</span>
+                      <span class="fb-chord-stepper-lbl" id="fbExploreLbl">Chord</span>
                       <button type="button" class="fb-step-btn" data-fb-chord-step="-1" aria-label="Previous chord">◀</button>
                       <select data-fb-chord-select aria-labelledby="fbExploreLbl"></select>
                       <button type="button" class="fb-step-btn" data-fb-chord-step="1" aria-label="Next chord">▶</button>
                     </div>
                   </div>
-                  <details class="fb-disclosure fb-all-chords"><summary>All chords in this tune</summary>
-                  <div class="fb-chord-strip" data-fb-chord-strip data-contrast-guard-skip role="group" aria-label="Every chord in the tune, in order. Use the arrow keys to step."></div>
-                  </details>
 
                   <details class="fb-disclosure fb-shape-picker" data-fb-shape-picker hidden>
                     <summary>Choose guitar shapes <span class="fb-sp-count-note" data-fb-shape-count></span></summary>
@@ -927,13 +962,12 @@
                     </div>
                   </div>
 
-                  <p class="fb-tip" data-fb-voicing-tip></p>
                   <div class="fb-row fb-chord-actions">
-                    <button type="button" class="fb-btn fb-btn-primary" data-fb-chordplay>🔊 Play this chord</button>
-                    <button type="button" class="fb-btn" data-fb-arpplay>▶ Play one note at a time</button>
+                    <button type="button" class="fb-btn fb-btn-primary" data-fb-chordplay>Play chord</button>
+                    <button type="button" class="fb-btn" data-fb-arpplay>Play notes</button>
                     <button type="button" class="fb-btn" data-fb-progression>Play all chords</button>
                   </div>
-                      <details class="fb-theory-options fb-disclosure"><summary>More chord and scale tools</summary>
+                      <div class="fb-theory-options"><h3>Voicings, triads and scales</h3>
                     <div class="fb-chips fb-engine-modes" role="radiogroup" aria-label="Theory tool">
                       <label class="fb-chip"><input type="radio" name="fb-engine-mode" value="voicings" checked /><span>Chords &amp; voicings</span></label>
                       <label class="fb-chip"><input type="radio" name="fb-engine-mode" value="triads" /><span>Triads assistant</span></label>
@@ -942,6 +976,7 @@
                       <!-- Mode 1: Voicings & Inversions -->
                       <div class="fb-engine-subcontrols" data-engine-sub="voicings">
                         <div class="fb-chips" data-fb-voicing role="radiogroup" aria-label="Voicing style"></div>
+                        <p class="fb-tip" data-fb-voicing-tip></p>
                         <div class="fb-guitar-form-wrap" data-fb-guitar-forms hidden>
                           <label class="fb-field"><span>How guitar shapes change</span><select data-fb-tools-guitar-voice><option value="tab">Match the imported tab</option><option value="manual">Pick shapes myself</option><option value="smooth">Small moves</option><option value="common">Keep shared notes</option><option value="shell">Simple jazz shapes</option><option value="low">Stay low on the neck</option></select></label>
                           <label class="fb-check" title="Every guitar grip puts the tune's note on its highest string, with the chord underneath, so you can play melody and chords together. Grips are chosen to move smoothly from chord to chord."><input type="checkbox" data-fb-guitar-melody-top /> <span>Melody on top (chord melody)</span></label>
@@ -979,34 +1014,148 @@
                         <p class="fb-scale-summary" data-fb-scale-summary></p>
                       </div>
 
-                      </details>
+                      </div>
                 </section>
-                <details class="fb-disclosure fb-settings-more"><summary>Automatic chord changes</summary>
-                  <div class="fb-chips">
+                <section class="fb-panel" aria-labelledby="fbChangesHead">
+                  <h2 id="fbChangesHead">Chord list</h2>
+                  <p class="fb-tip fb-tip-quiet">Every chord in the tune, bar by bar. The bar that is playing lights up. Click a chord to see and hear it.</p>
+                  <ol class="fb-changes" data-fb-changes aria-label="Chord changes by bar"></ol>
+                  <label class="fb-check"><input type="checkbox" data-fb-follow checked /> <span>Scroll the sheet with the music</span></label>
+                </section>
+                  </div>
+                  <div class="fb-dock-pane" id="fbPane-harmony" role="tabpanel" aria-labelledby="fbTab-harmony" data-fb-pane="harmony" hidden>
+                <section class="fb-panel fb-theory" data-theory-guide aria-labelledby="fbHarmonyHead">
+                  <h2 id="fbHarmonyHead">Extended harmony</h2>
+                  <p class="fb-tip">Each card shows the first bar it changes. Dashed cards change nothing right now. Your own chord edits stay.</p>
+                  <fieldset data-family="tones"><legend>Add chord tones <small>Same chords, richer sound</small></legend>
                     <label class="fb-check"><input type="checkbox" data-fb-theory="theorySevenths"> Seventh chords</label>
                     <label class="fb-check"><input type="checkbox" data-fb-theory="theoryNinths"> Dominant ninths</label>
+                    <label class="fb-check"><input type="checkbox" data-fb-theory="theoryColor"> Rich extensions</label>
+                    <label class="fb-check"><input type="checkbox" data-fb-theory="theoryFlatNine"> Flat-nine dominants</label>
+                  </fieldset>
+                  <fieldset data-family="lead"><legend>Lead into a chord <small>Build a pull toward the next chord</small></legend>
                     <label class="fb-check"><input type="checkbox" data-fb-theory="theoryApproach"> ii–V approaches</label>
+                    <label class="fb-check"><input type="checkbox" data-fb-theory="theorySecondary"> Secondary dominants</label>
                     <label class="fb-check"><input type="checkbox" data-fb-theory="theoryTritone"> Tritone substitutions</label>
-                  </div>
-                  <label>Harmony interval <select data-fb-theory="theoryInterval"><option value="off">Off</option><option value="thirds">Thirds below</option><option value="sixths">Sixths below</option></select></label>
-                  <p class="fb-tip">Try an option and play the lead sheet to hear it. Measures with your own chords keep your choices.</p>
-                </details>
+                    <label class="fb-check"><input type="checkbox" data-fb-theory="theoryBorrow"> Borrowed minor iv over V</label>
+                  </fieldset>
+                  <fieldset data-family="move"><legend>Move between chords <small>Fill the gap with a stepping stone</small></legend>
+                    <label class="fb-check"><input type="checkbox" data-fb-theory="theoryWalk"> Walk-up</label>
+                    <label class="fb-check"><input type="checkbox" data-fb-theory="theoryPassing"> Passing diminished</label>
+                    <label class="fb-check"><input type="checkbox" data-fb-theory="theorySlide"> Half-step slides</label>
+                    <label class="fb-harmony-line">Harmonize melody <select data-fb-theory="theoryInterval" data-seg aria-label="Harmony interval"><option value="off">Off</option><option value="thirds">3rds below</option><option value="sixths">6ths below</option></select></label>
+                  </fieldset>
+                </section>
                   </div>
                   <div class="fb-dock-pane" id="fbPane-band" role="tabpanel" aria-labelledby="fbTab-band" data-fb-pane="band" hidden>
                 <section class="fb-panel fb-panel-wide" aria-labelledby="fbBandHead">
                   <h2 id="fbBandHead">Band &amp; metronome</h2>
                 <label class="fb-field fb-field-inline">
                   <span>Play</span>
-                  <select data-fb-mode>
-                    <option value="score" disabled>Play the score</option>
-                    <option value="changes" disabled>Play practice chord voicings</option>
-                    <option value="all">Melody + band</option>
-                    <option value="band">Band only</option>
-                    <option value="trade">Take turns (4 measures)</option>
-                    <option value="melody">Melody + click</option>
-                    <option value="click">Click only</option>
+                  <select data-fb-mode data-seg>
+                    <option data-short="🎼 The score" value="score" disabled>Play the score</option>
+                    <option data-short="🎹 Practice chords" value="changes" disabled>Play practice chord voicings</option>
+                    <option data-short="🎵🥁 Melody + band" value="all">Melody + band</option>
+                    <option data-short="🥁 Band only" value="band">Band only</option>
+                    <option data-short="🔁 Take turns" value="trade">Take turns (4 measures)</option>
+                    <option data-short="🎵 Melody + click" value="melody">Melody + click</option>
+                    <option data-short="⏱ Click only" value="click">Click only</option>
                   </select>
                 </label>
+                <div class="fb-singer">
+                  <label class="fb-check"><input type="checkbox" data-fb-singer> Hire a singer</label>
+                  <button type="button" class="fb-btn" data-singer-expand aria-label="Singer voice, octave and tone settings" aria-controls="fbSingerControls" aria-expanded="false">▸</button>
+                  <div id="fbSingerControls" hidden>
+                    <div class="fb-grid">
+                      <label class="fb-field"><span>Voice preset</span><select data-singer-presets></select></label>
+                      <label class="fb-field"><span>Consonant blend · <output></output></span><input type="range" min="0" max="100" step="5" data-singer-knob="singerConsonants" aria-describedby="fbDeEssHint"></label>
+                      <label class="fb-field"><span>De-esser · <output></output></span><input type="range" min="0" max="100" step="5" data-singer-knob="singerDeEss" aria-describedby="fbDeEssHint"></label>
+                      <button class="fb-btn" type="button" data-singer-test aria-pressed="false">Hear “Six soft stars”</button>
+                    </div>
+                    <small id="fbDeEssHint">Consonant blend adds recorded S, T, F and TH sounds. Raise the de-esser to soften sharp edges.</small>
+                    <details class="fb-preset-editor">
+                      <summary>Save or edit a singer</summary>
+                      <label class="fb-field"><span>Singer name</span><input type="text" maxlength="48" autocomplete="off" data-singer-name></label>
+                      <div class="fb-grid">
+                        <button class="fb-btn" type="button" data-singer-save>Save as new</button>
+                        <button class="fb-btn" type="button" data-singer-update disabled>Update</button>
+                        <button class="fb-btn" type="button" data-singer-delete disabled>Delete</button>
+                      </div>
+                      <small>Voice, style and ensemble settings stay in this browser.</small>
+                    </details>
+                    <small role="status" data-singer-status></small>
+                    <div class="fb-grid">
+                      <label class="fb-field"><span>Vocal group</span><select data-singer-setting="singerGroup">
+                        <option value="solo">Solo</option><option value="duet">Duet</option>
+                        <option value="backing">Lead + backing</option><option value="satb">SATB choir</option>
+                      </select></label>
+                      <label class="fb-field"><span>Lead voice</span><select data-singer-voice></select></label>
+                      <label class="fb-field"><span>Sung octave</span><select data-singer-octave>
+                        <option value="auto">Auto</option><option value="-2">−2 octaves</option><option value="-1">−1 octave</option>
+                        <option value="0">Original</option><option value="1">+1 octave</option><option value="2">+2 octaves</option>
+                      </select></label>
+                      <label class="fb-field"><span>Vocal style</span><select data-singer-setting="singerStyle" aria-describedby="fbStyleHint"></select></label>
+                      <label class="fb-field" data-singer-strength><span>Style strength · <output></output></span><input type="range" min="0" max="100" step="5" data-singer-knob="singerStyleAmount"></label>
+                      <label class="fb-field" data-singer-for="duet"><span>Duet partner</span><select data-singer-setting="singerPartner"></select></label>
+                      <label class="fb-field" data-singer-for="duet"><span>Partner harmony</span><select data-singer-setting="singerDirection">
+                        <option value="below">Below melody</option><option value="above">Above melody</option>
+                      </select></label>
+                      <label class="fb-field" data-singer-for="backing"><span>Backing vowel</span><select data-singer-setting="singerBacking">
+                        <option value="u">Ooh</option><option value="A">Ah</option><option value="o">Oh</option>
+                      </select></label>
+                      <label class="fb-field" data-singer-for="satb"><span>Hear parts</span><select data-singer-setting="singerFocus">
+                        <option value="-1">All four</option><option value="0">Soprano only</option><option value="1">Alto only</option>
+                        <option value="2">Tenor only</option><option value="3">Bass only</option>
+                      </select></label>
+                      <label class="fb-field" data-singer-for="duet backing satb"><span>Harmony level · <output></output></span><input type="range" min="0" max="100" step="5" data-singer-knob="singerBlend"></label>
+                      <button type="button" class="fb-btn" data-singer-preview aria-pressed="false">Audition voice</button>
+                    </div>
+                    <small id="fbStyleHint" data-singer-style-info aria-live="polite" style="display:block"></small>
+                    <small data-singer-group-info aria-live="polite"></small>
+                    <small data-singer-info></small>
+                    <div class="fb-grid">
+                      <label class="fb-field"><span>Vowel library</span><select data-singer-setting="singerBank">
+                        <option value="auto">Match lead voice</option>
+                        <option value="warm">Bass + mezzo</option><option value="balanced">Baritone + mezzo</option>
+                        <option value="bright">Tenor + soprano</option><option value="legacy">SONiVOX · Ah / Ooh</option>
+                      </select></label>
+                      <label class="fb-field"><span>Vocal effort · <output></output></span><input type="range" min="0" max="100" step="5" data-singer-knob="singerStrength" aria-describedby="fbSampleHint"></label>
+                      <button class="fb-btn" type="button" data-vowel-test aria-pressed="false">Hear Ah · Eh · Ee · Oh · Ooh</button>
+                    </div>
+                    <details class="fb-preset-editor">
+                      <summary>Voice recordings and credits</summary>
+                      <small id="fbSampleHint">VocalSet blends two singers across the melody’s range. Effort shapes the tone from gentle to strong. Dynamics varies that effort through the phrase. Vowel blend sets the recorded share. Robot and Vintage Computer stay synthetic.</small>
+                      <label class="fb-field"><span>Load your own sustained vowel (0.4–12 seconds)</span><input type="file" accept="audio/*" data-vowel-file></label>
+                      <small>A single recording overrides all vowels in this tab. Presets save settings only. Reset or reload to return to the library.</small>
+                      <button class="fb-btn" type="button" data-vowel-reset disabled>Use built-in vowels</button>
+                      <p><small><a href="https://zenodo.org/records/1442513">VocalSet</a> by J. Wilkins, P. Seetharaman, A. Wahl and B. Pardo (2018), <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Sustained vowels via <a href="https://github.com/mblackman/vocalset-vowel-voicebanks">mblackman</a>, excerpted, resampled, normalized, looped and blended for playback.</small></p>
+                      <p><small>Consonants from the <a href="https://github.com/Jakobovski/free-spoken-digit-dataset">Free Spoken Digit Dataset</a> contributors (jackson, nicolas and yweweler). Excerpted, filtered and normalized. Adapted clips licensed under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</small></p>
+                      <p><small>English pronunciations adapted from <a href="https://github.com/cmusphinx/cmudict">CMUdict</a>, Carnegie Mellon University · <a href="../../../assets/audio/instruments/consonants/CMUdict-LICENSE.txt">License</a></small></p>
+                      <small>SONiVOX EAS, Sonic Network Inc. · <a href="../../../assets/vendor/alphatab/soundfont/LICENSE">Apache 2.0</a></small>
+                    </details>
+                    <small role="status" data-vowel-status style="display:block"></small>
+                    <div class="fb-grid">
+                      <label class="fb-field"><span>Vowel blend · <output></output></span><input type="range" min="0" max="100" step="5" data-singer-knob="singerSample" aria-describedby="fbSampleHint"></label>
+                      <label class="fb-field"><span>Naturalness · <output></output></span><input type="range" min="0" max="100" step="5" data-singer-knob="singerNatural" aria-describedby="fbNaturalInfo"></label>
+                      <label class="fb-field"><span>Breathing · <output></output></span><input type="range" min="0" max="100" step="5" data-singer-knob="singerBreathing"></label>
+                      <label class="fb-field"><span>Dynamics · <output></output></span><input type="range" min="0" max="100" step="5" data-singer-knob="singerDynamics"></label>
+                      <label class="fb-field"><span>Legato · <output></output></span><input type="range" min="0" max="100" step="5" data-singer-knob="singerLegato"></label>
+                      <label class="fb-field"><span>Level · <output></output></span><input type="range" min="0" max="100" step="5" data-singer-knob="singerLevel"></label>
+                      <label class="fb-field"><span>Brightness · <output></output></span><input type="range" min="0" max="100" step="5" data-singer-knob="singerTone"></label>
+                      <label class="fb-field"><span>Vibrato · <output></output></span><input type="range" min="0" max="100" step="5" data-singer-knob="singerVibrato"></label>
+                      <label class="fb-field"><span>Room · <output></output></span><input type="range" min="0" max="100" step="5" data-singer-knob="singerRoom"></label>
+                      <label class="fb-field"><span>Formant · <output></output></span><input type="range" min="0" max="100" step="5" data-singer-knob="singerFormant"></label>
+                      <label class="fb-field"><span>Breathiness · <output></output></span><input type="range" min="0" max="100" step="5" data-singer-knob="singerBreath"></label>
+                      <label class="fb-field"><span>Vibrato speed · <output></output></span><input type="range" min="3" max="9" step="0.1" data-singer-knob="singerSpeed"></label>
+                      <label class="fb-field"><span>Portamento · <output></output></span><input type="range" min="0" max="100" step="5" data-singer-knob="singerGlide"></label>
+                      <label class="fb-field"><span>Diction · <output></output></span><input type="range" min="0" max="100" step="5" data-singer-knob="singerDiction"></label>
+                      <label class="fb-field"><span>Articulation · <output></output></span><input type="range" min="0" max="100" step="5" data-singer-knob="singerArticulation"></label>
+                      <label class="fb-field"><span>Humanization · <output></output></span><input type="range" min="0" max="100" step="5" data-singer-knob="singerHumanize"></label>
+                    </div>
+                    <small id="fbNaturalInfo" data-singer-natural-info style="display:block"></small>
+                    <small>Breathing adds inhales between phrases. Dynamics shapes the volume of each phrase. Legato connects neighboring notes. Diction adjusts consonant volume. Articulation stretches consonants from short to clear. Auto shifts the whole vocal line. Formant changes vowel color without changing pitch. Changes apply on the next note or audition.</small>
+                  </div>
+                </div>
                 <div class="fb-listen">
                   <label class="fb-check" title="Uses your microphone to hear you play. Nothing is recorded or sent anywhere."><input type="checkbox" data-fb-listen /> <span>🎤 Listen to me play <small>(grades each note · headphones work best)</small></span></label>
                   <span class="fb-listen-live" data-fb-listen-live aria-hidden="true"></span>
@@ -1014,32 +1163,44 @@
                 </div>
 
                   <div class="fb-grid">
-                    <label class="fb-field"><span>Band style</span><select data-fb-style></select></label>
-                    <label class="fb-field"><span>Feel</span><select data-fb-feel><option value="straight">Straight eighths</option><option value="swing">Swing eighths</option></select></label>
+                    <label class="fb-field"><span>Band style</span><select data-fb-style data-seg></select></label>
+                    <label class="fb-field"><span>Feel</span><select data-fb-feel data-seg><option data-short="♫ Straight" value="straight">Straight eighths</option><option data-short="♩♪ Swing" value="swing">Swing eighths</option></select></label>
                   </div>
+                  <label class="fb-check"><input type="checkbox" data-fb-adaptive checked aria-describedby="fbAdaptiveHelp" /> Responsive band</label>
+                  <small id="fbAdaptiveHelp">The band follows the written melody and chord changes. Hear fills and piano replies on the next play or chorus. Turn Loop off before playing for a held ending.</small>
+                  <label class="fb-field"><span>Humanize band · <output data-fb-humanize-value for="fbHumanize">55%</output></span>
+                    <input id="fbHumanize" type="range" data-fb-humanize min="0" max="100" step="5" value="55" aria-describedby="fbHumanizeHelp" />
+                  </label>
+                  <small id="fbHumanizeHelp">0% keeps strict time. Higher settings vary timing, accents and note lengths on the next play or chorus. Drum view stays exact.</small>
                   <p class="fb-tip" data-fb-style-tip></p>
-                  <details class="fb-disclosure fb-settings-more"><summary>Metronome &amp; sounds</summary><div class="fb-grid">
+                  <div class="fb-set-open"><div class="fb-grid">
                     <label class="fb-field"><span>Metronome</span>
-                      <select data-fb-click>
-                        <option value="all">Every beat</option>
-                        <option value="backbeat">Beats 2 &amp; 4 (jazz)</option>
-                        <option value="one">Beat 1 only</option>
-                        <option value="gap">2 bars on, 2 bars off</option>
-                        <option value="off">Off after the count-in</option>
-                        <option value="none">Off completely (start right away)</option>
+                      <select data-fb-click data-seg>
+                        <option data-short="● ● ● ●" value="all">Every beat</option>
+                        <option data-short="○ ● ○ ●" value="backbeat">Beats 2 &amp; 4 (jazz)</option>
+                        <option data-short="● ○ ○ ○" value="one">Beat 1 only</option>
+                        <option data-short="2 on · 2 off" value="gap">2 bars on, 2 bars off</option>
+                        <option data-short="Count-in only" value="off">Off after the count-in</option>
+                        <option data-short="Off" value="none">Off completely (start right away)</option>
                       </select>
                     </label>
                     <label class="fb-field" hidden><span>Bass player</span>
-                      <select data-fb-bassline><option value="score">Plays the score’s bass line</option><option value="band">Makes up a bass line</option></select>
+                      <select data-fb-bassline data-seg><option value="score">Plays the score’s bass line</option><option value="band">Makes up a bass line</option></select>
+                    </label>
+                    <label class="fb-field"><span>Bass sound</span>
+                      <select data-fb-bass-tone><option value="auto">Follow style</option><option value="upright">Upright</option><option value="electric">Electric</option></select>
+                    </label>
+                    <label class="fb-field"><span>Drum kit</span>
+                      <select data-fb-kit-tone><option value="auto">Follow style</option><option value="sticks">Acoustic sticks</option><option value="brushes">Brushes</option></select>
                     </label>
                     <label class="fb-field"><span>Melody sound</span>
-                      <select data-fb-lead><option value="reed">Reed (sax-like)</option><option value="flute">Flute-like</option><option value="piano">Piano</option></select>
+                      <select data-fb-lead data-seg><option data-short="🎷 Reed" value="reed">Saxophone</option><option data-short="🪈 Flute" value="flute">Flute</option><option value="piano" data-short="🎹 Piano">Piano</option></select>
                     </label>
-                  </div></details>
+                  </div></div>
                 </section>
-                  </div>
-                  <div class="fb-dock-pane" id="fbPane-mix" role="tabpanel" aria-labelledby="fbTab-mix" data-fb-pane="mix" hidden>
                 <section class="fb-panel" aria-labelledby="fbMixHead">
+                  <label class="fb-check"><input type="checkbox" data-fb-synth /> Synth only</label>
+                  <small>Rock uses electric bass. Other styles use upright. Ballads use brushes. Synth only overrides these sounds. <a href="../../../assets/vendor/alphatab/soundfont/LICENSE">SONiVOX license</a> · <a href="../../../assets/audio/instruments/README.md">Recording credits</a></small>
                   <h2 id="fbMixHead">Loop &amp; volume</h2>
                   <div class="fb-row fb-loop">
                     <label class="fb-check"><input type="checkbox" data-fb-loop /> <span>Loop</span></label>
@@ -1047,7 +1208,22 @@
                     <label class="fb-field fb-field-inline"><span>to</span><input type="number" min="1" data-fb-to aria-label="Loop to bar" /></label>
                     <button type="button" class="fb-btn fb-btn-small" data-fb-reset-loop>Whole tune</button>
                                       </div>
-                  <details class="fb-disclosure fb-settings-more"><summary>Instrument volume</summary>
+                  <div class="fb-set-open">
+                    <label class="fb-field"><span>Venue</span>
+                      <select data-fb-venue aria-describedby="fbRoomTip"></select>
+                    </label>
+                    <small id="fbRoomTip" data-fb-venue-tip></small>
+                    <div class="fb-grid">
+                      <label class="fb-field"><span>Room mix · <output for="fbRoomMix"></output></span>
+                        <input id="fbRoomMix" type="range" min="0" max="100" step="5" data-fb-space="roomMix" />
+                      </label>
+                      <label class="fb-field"><span>Stage width · <output for="fbStageWidth"></output></span>
+                        <input id="fbStageWidth" type="range" min="0" max="100" step="5" data-fb-space="stageWidth" aria-describedby="fbStageTip" />
+                      </label>
+                    </div>
+                    <small id="fbStageTip">Piano left, drums right, bass near center. The melody and click stay centered. Use 0% width to center all players.</small>
+                  </div>
+                  <div class="fb-set-open"><h3>Instrument volume</h3>
                   <div class="fb-mixer" role="group" aria-label="Mixer">
                     <label><span>Melody</span><input type="range" min="0" max="100" data-fb-vol="melody" /></label>
                     <label><span>Piano</span><input type="range" min="0" max="100" data-fb-vol="piano" /></label>
@@ -1055,8 +1231,35 @@
                     <label><span>Drums</span><input type="range" min="0" max="100" data-fb-vol="drums" /></label>
                     <label><span>Click</span><input type="range" min="0" max="100" data-fb-vol="click" /></label>
                   </div>
-                  </details>
+                  </div>
                 </section>
+                  </div>
+                  <div class="fb-dock-pane" id="fbPane-notes" role="tabpanel" aria-labelledby="fbTab-notes" data-fb-pane="notes" hidden>
+                  <section class="fb-panel fb-liner" data-fb-liner aria-labelledby="fbLinerHead">
+                    <h2 id="fbLinerHead">Tune story</h2>
+                    <p class="fb-liner-tune" data-fb-liner-tune></p>
+                    <p class="fb-tip fb-tip-quiet" data-fb-liner-empty hidden>Imported charts don’t come with liner notes. Pick a built-in tune to read its story.</p>
+                    <div class="fb-liner-cols">
+                      <div>
+                        <h3>Where it comes from</h3>
+                        <p data-fb-liner-origins></p>
+                      </div>
+                      <div>
+                        <h3>How it’s played</h3>
+                        <p data-fb-liner-tradition></p>
+                      </div>
+                    </div>
+                    <div class="fb-liner-foot">
+                      <div>
+                        <h3>Listen for</h3>
+                        <ul data-fb-liner-listen></ul>
+                      </div>
+                      <div class="fb-liner-try">
+                        <h3>Try it here</h3>
+                        <p data-fb-liner-try></p>
+                      </div>
+                    </div>
+                  </section>
                   </div>
                   </div>
                 </div>
@@ -1094,7 +1297,7 @@
                 </tbody>
               </table>
             </div>
-            <p class="fine">Transposing instruments read a different key from the one the band hears. A <span data-glossary="transposing instrument">B♭ trumpet</span> playing a written C sounds a B♭, so its part is written a whole step higher than <span data-glossary="concert pitch">concert pitch</span>. Choose your instrument in the <strong>Key</strong> tab and the fake book rewrites the melody and the chords for you.</p>
+            <p class="fine">Transposing instruments read a different key from the one the band hears. A <span data-glossary="transposing instrument">B♭ trumpet</span> playing a written C sounds a B♭, so its part is written a whole step higher than <span data-glossary="concert pitch">concert pitch</span>. Choose your instrument in the <strong>Sheet &amp; key</strong> tab and the fake book rewrites the melody and the chords for you.</p>
           </section>
 
           <section id="grow" class="fb-section" aria-labelledby="growHead">
@@ -1204,12 +1407,13 @@
     </div>
   </div>
 
+  <script src="../../../assets/js/music-sampler.js"></script>
   <script src="../../../assets/js/drum-engine.js"></script>
   <script src="../../../assets/js/ireal.js"></script>
   <script src="../../../assets/js/audio-kit.js?v=20261015audio"></script>
   <script src="../../../assets/js/music-synth.js"></script>
   <script src="../../../assets/js/lessons/piano-chords.js"></script>
-  <script src="../../../assets/js/lessons/guitar-chords.js"></script>
+  <script src="../../../assets/js/lessons/guitar-chords.js?v=20261219grips"></script>
   <script src="../../../assets/js/lessons/triad-assistant.js?v=20261014sus"></script>
   <script src="../../../assets/js/lessons/fake-book-melody.js?v=20261217violin"></script>
   <script src="../../../assets/js/lessons/fake-book-position.js?v=20261217violin"></script>
@@ -1226,12 +1430,14 @@
   <script src="../../../assets/js/lessons/fake-book-guitar-pro.js?v=20261210strum"></script>
   <script src="../../../assets/js/score-navigation.js?v=20261218recovery"></script>
   <script src="../../../assets/js/lessons/fake-book-guitar-voice.js?v=20261210melody"></script>
-  <script src="../../../assets/js/lessons/fake-book-shape-options.js?v=20261020a"></script>
+  <script src="../../../assets/js/lessons/fake-book-shape-options.js?v=20261219grips"></script>
   <script src="../../../assets/js/lessons/fake-book-pitch.js?v=20261102a"></script>
   <script src="../../../assets/js/lessons/fake-book-export.js?v=20261102a"></script>
-  <script src="../../../assets/js/lessons/fake-book-lyrics.js"></script>
+  <script src="../../../assets/js/lessons/fake-book-lyrics.js?v=20261219lang"></script>
   <script src="../../../assets/js/lessons/beginner-piano-path.js"></script>
-  <script src="../../../assets/js/lessons/fake-book.js?v=20261218learning"></script>
+  <script src="../../../assets/js/lessons/scale-library.js?v=20261219theory"></script>
+  <script src="../../../assets/js/lessons/daisy-bell.js?v=20261219singers16"></script>
+  <script src="../../../assets/js/lessons/fake-book.js?v=20261219grips"></script>
   <script src="../../../assets/js/lessons/fake-book-pdf-model.js"></script>
   <script src="../../../assets/js/lessons/fake-book-pdf-template.js"></script>
   <script src="../../../assets/vendor/jszip.min.js"></script>
@@ -1247,7 +1453,7 @@
   <script src="../../../assets/js/lesson-content.js"></script>
   <script src="../../../assets/js/music-family.js"></script>
   <script src="../../../assets/js/lesson-layout.js"></script>
-  <script src="../../../assets/js/lessons/fake-book-layout.js?v=20261217handouts"></script>
+  <script src="../../../assets/js/lessons/fake-book-layout.js?v=20261219settings"></script>
   <script src="../../../assets/js/photo-lightbox.js"></script>
   <script src="../../../assets/js/creation-app.js"></script>
 </body>

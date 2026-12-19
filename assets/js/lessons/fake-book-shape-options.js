@@ -8,7 +8,38 @@
   var MAX_SHAPES = 24;
   var CAGED = ['C', 'A', 'G', 'E', 'D'];
   var OPEN_ROOTS = { 0: 'C', 9: 'A', 7: 'G', 4: 'E', 2: 'D' };
+  // Movable grips players use for the chords CAGED doesn't cover, keyed by the chord's intervals.
+  // Frets count from the root, which sits on the lowest string that sounds.
+  var MOVABLE = {
+    '0,2,4,7,11': [['x', 0, -1, 1, 0, 'x'], [0, 'x', 1, 1, 0, 2]],       // maj9
+    '0,2,3,7,10': [['x', 0, -2, 0, 0, 0], [0, 2, 0, 0, 0, 2]],           // m9
+    '0,2,4,7,10': [['x', 0, -1, 0, 0, 0], [0, 2, 0, 1, 0, 2]],           // 9
+    '0,2,4,7,9,10': [['x', 0, -1, 0, 0, 2], [0, 'x', 0, 1, 2, 2]],       // 13
+    '0,1,4,7,10': [['x', 0, -1, 0, -1, 'x'], [0, 2, 0, 1, 0, 1]],        // 7b9
+    '0,1,4,7,9,10': [['x', 0, -1, 0, -1, 2], [0, 'x', 0, 1, 2, 1]],      // 13b9
+    '0,4,8,10': [[0, 'x', 0, 1, 1, 'x'], ['x', 0, 3, 0, 2, 'x']],        // 7#5
+    '0,3,4,7,10': [['x', 0, -1, 0, 1, 'x'], [0, 2, 0, 1, 0, 3]],         // 7#9
+    '0,4,6,7,10': [[0, 'x', 0, 1, -1, 'x'], ['x', 0, 1, 0, 2, 'x']],     // 7#11
+    '0,2,4,7,9': [['x', 0, -1, -1, 0, 0], [0, -1, -1, -1, 0, 0]],        // 6/9
+    '0,3,6,10': [['x', 0, 1, 0, 1, 'x'], [0, 'x', 0, 0, -1, 'x']],       // half-diminished
+    '0,3,6,9': [['x', 0, 1, -1, 1, 'x'], [0, 'x', -1, 0, -1, 'x'], ['x', 'x', 0, 1, 0, 1]],   // dim7
+    '0,2,3,5,7,10': [['x', 0, -2, 0, 0, -2], [0, 0, 0, 0, 0, 2]]         // m11
+  };
+  // Where one open string makes an easier grip than any movable one.
+  var OPEN_GRIPS = { '3|0,4,8,10': ['x', 6, 5, 6, 0, 'x'] };             // Eb7#5
   function pc(n) { return ((n % 12) + 12) % 12; }
+  function movable(chord) {
+    var key = chord.type.intervals.map(pc).sort(function (a, b) { return a - b; }).join(',');
+    var open = OPEN_GRIPS[chord.rootPC + '|' + key];
+    var grips = (MOVABLE[key] || []).map(function (offsets) {
+      var s = offsets.findIndex(function (o) { return o !== 'x'; }), root = pc(chord.rootPC - OPEN[s]);
+      if (offsets.some(function (o) { return o !== 'x' && root + o < 0; })) root += 12;
+      return offsets.map(function (o) { return o === 'x' ? 'x' : root + o; });
+    }).sort(function (a, b) { return Math.max.apply(null, fretted(a)) - Math.max.apply(null, fretted(b)); });
+    return open ? [open].concat(grips) : grips;
+  }
+  // Open strings ringing under a hand far up the neck: right notes, wrong place.
+  function strandedOpen(frets) { return frets.indexOf(0) >= 0 && Math.max.apply(null, [0].concat(fretted(frets))) > 7; }
   function pitches(frets) {
     return frets.map(function (f, s) { return typeof f === 'number' ? OPEN[s] + f : null; })
       .filter(function (n) { return n !== null; }).sort(function (a, b) { return a - b; });
@@ -37,7 +68,7 @@
     return { type: type, tones: ivs.map(function (iv) { return pc(chord.rootPC + iv); }), bass: want, inversion: inversion, fifth: pc(chord.rootPC + 7) };
   }
   // A shape belongs to the chord when it sounds nothing foreign, the bass is the chord's bass, and every tone is
-  // there (a four-note chord may leave out its perfect fifth, as the open C7 does).
+  // there (a chord of four or more notes may leave out its perfect fifth, as the open C7 does).
   function fits(frets, ex) {
     var notes = pitches(frets);
     if (notes.length < 3 || pc(notes[0]) !== ex.bass) return false;
@@ -96,7 +127,7 @@
     shapes.forEach(function (s) {
       s.foundation = anchors[s.family] === s || (s === starter && !s.family);
       s.voices = pitches(s.frets).length;
-      s.stage = s.foundation ? 0 : s.voices <= chord.type.intervals.length ? 1 : 2;
+      s.stage = s.foundation ? 0 : s.origin === 'movable' ? .5 : s.voices <= chord.type.intervals.length ? 1 : 2;
       s.tag = s.foundation ? (s.family ? s.family + ' family · foundation' : 'Standard grip · foundation') :
         s.family ? 'Near ' + s.family + ' form · ' + (s.stage === 1 ? 'compact' : 'fuller') :
           (s.stage === 1 ? 'Compact voicing' : 'Fuller voicing');
@@ -121,7 +152,7 @@
         return;
       }
       if (!fits(frets, ex) || spanOf(frets) > 4) return;
-      if (!tag && innerMute(frets)) return;   // a skipped string inside the grip is awkward to strum
+      if (!tag && (innerMute(frets) || strandedOpen(frets))) return;   // awkward to strum, or to reach
       var shape = { frets: frets.slice(), id: id, tag: tag || '', family: family || null,
         origin: origin || 'variation', position: minFret(frets) };
       seen[id] = shape;
@@ -134,7 +165,14 @@
         var shape = GT.getChordShape(chord.rootPC, chord.type, 0, family);
         return { family: family, frets: shape.frets, id: toId(shape.frets) };
       });
-      add(standardShape.frets, 'Standard', standardFamily(GT, chord, standardShape, forms), 'standard');
+      var computed = standardShape.source === 'computed', known = computed ? movable(chord) : [], first = standardShape;
+      // No named grip: the best computed one with no muted string inside and no stranded open strings.
+      if (known.length) first = { frets: known[0] };
+      else if (computed) first = { frets: GT.findVoicings(chord.rootPC, ex.type, ex.inversion).find(function (frets) {
+        return !innerMute(frets) && !strandedOpen(frets);
+      }) || standardShape.frets };
+      add(first.frets, 'Standard', known.length ? null : standardFamily(GT, chord, first, forms), 'standard');
+      known.slice(1).forEach(function (frets) { add(frets, 'Movable', null, 'movable'); });
       GT.availableForms(chord.rootPC, chord.type).forEach(function (form) {
         add(GT.getChordShape(chord.rootPC, chord.type, 0, form).frets, form.toUpperCase() + ' form', form, 'form');
       });

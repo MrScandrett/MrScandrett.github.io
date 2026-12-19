@@ -283,6 +283,10 @@
         var fretted = grip.filter(function (f) { return typeof f === 'number' && f > 0; });
         var span = fretted.length ? Math.max.apply(null,fretted)-Math.min.apply(null,fretted) : 0;
         var score = span*8 + (fretted.length ? Math.max.apply(null,fretted) : 0) + notes.length*2;
+        // Muted strings inside a grip are awkward; open strings under a hand past fret 7 are worse.
+        var on = grip.map(function (f) { return typeof f === 'number'; });
+        score += (on.lastIndexOf(true) - on.indexOf(true) + 1 - notes.length)*6;
+        if (grip.indexOf(0) >= 0 && Math.max.apply(null,[0].concat(fretted)) > 7) score += 40;
         found.push({grip:grip,score:score});
       }
       visit([]);
@@ -346,10 +350,14 @@
   function computeDegrees(rootPC, chordType, frets) {
     var ivs = sortedIntervals(chordType);
     var hasThird = ivs.indexOf(3) !== -1 || ivs.indexOf(4) !== -1;
+    function has(a, b) { return ivs.some(function (iv) { return mod12(iv) === a || mod12(iv) === b; }); }
     return frets.map(function (f, i) {
       if (f === 'x' || f === null || f === undefined) return null;
       var iv = mod12(mod12(TUNING[i].openPC + f) - rootPC);
-      return { label: intervalLabel(iv, hasThird), isRoot: iv === 0, iv: iv };
+      // Extensions are named as the chord symbol writes them: the 13 in F13, the ♭9 in G7♭9.
+      var label = iv === 1 ? '♭9' : iv === 9 && has(10, 11) ? '13' : iv === 8 && has(7) ? '♭13' :
+        iv === 6 && has(7) ? '♯11' : iv === 3 && has(4) ? '♯9' : intervalLabel(iv, hasThird);
+      return { label: label, isRoot: iv === 0, iv: iv };
     });
   }
 

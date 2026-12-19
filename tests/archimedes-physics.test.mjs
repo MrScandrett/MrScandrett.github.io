@@ -133,3 +133,89 @@ test('computeSubmarine balances neutral buoyancy at ~48.8% ballast and scales pr
   assert.equal(deep10.state, 'negative');
   approx(deep10.pressureAtm, 1.968, 0.02, '+~1 atm per 10 m depth');
 });
+
+test('analyzeShipGrid models sealed air, hull breach leaks, capsize stability, and blueprint outcomes', () => {
+  const byId = id => AP.SHIP_BLUEPRINTS.find(b => b.id === id);
+
+  // Hollow wooden barge seals air cleanly and rides high & upright
+  const barge = AP.analyzeShipGrid(byId('hollow-barge').grid, { fluidDensity: 1.03 });
+  assert.equal(barge.sealedAirCount, 10);
+  assert.equal(barge.floodedAirCount, 0);
+  assert.equal(barge.status, 'safe');
+  assert.equal(barge.capsized, false);
+  approx(barge.tiltDeg, 0, 1e-2, 'symmetric hollow barge sits level');
+
+  // Steel freighter floats safely with zero leaks and passes Perfect Ship challenge
+  const freighterGrid = byId('steel-hull').grid;
+  const freighter = AP.analyzeShipGrid(freighterGrid, { fluidDensity: 1.03 });
+  assert.equal(freighter.sealedAirCount, 14);
+  assert.equal(freighter.floodedAirCount, 0);
+  assert.equal(freighter.status, 'safe');
+  assert.equal(AP.evaluateShipChallenge('perfect-ship', freighter, 1.03).passed, true);
+
+  // Poking a single hole in the bottom hull floods all trapped air and sinks the freighter
+  const breached = freighterGrid.map(row => row.slice());
+  breached[4][3] = null;
+  const flooded = AP.analyzeShipGrid(breached, { fluidDensity: 1.03 });
+  assert.equal(flooded.sealedAirCount, 0);
+  assert.equal(flooded.floodedAirCount, 14);
+  assert.equal(flooded.status, 'sunk');
+  assert.equal(AP.evaluateShipChallenge('perfect-ship', flooded, 1.03).passed, false);
+
+  // Tippy tower floats (< 1.00 g/cm^3) yet capsizes due to high CoM on narrow beam
+  const tippy = AP.analyzeShipGrid(byId('tippy-tower').grid, { fluidDensity: 1.00 });
+  assert.ok(tippy.avgDensity < 1.00, 'tippy tower is buoyant');
+  assert.equal(tippy.capsized, true);
+  assert.equal(tippy.status, 'capsized');
+
+  // Solid steel brick sinks in seawater, floats in mercury, and passes Steel on Mercury
+  const brickGrid = byId('steel-brick').grid;
+  const brickWater = AP.analyzeShipGrid(brickGrid, { fluidDensity: 1.00 });
+  const brickMercury = AP.analyzeShipGrid(brickGrid, { fluidDensity: 13.55 });
+  assert.equal(brickWater.status, 'sunk');
+  assert.equal(brickMercury.status, 'safe');
+  assert.equal(AP.evaluateShipChallenge('mercury-raft', brickMercury, 13.55).passed, true);
+
+  // Fool's Raft has disguised cork on top yet still sinks -> passes Designed to Sink!
+  const fool = AP.analyzeShipGrid(byId('sinker-raft').grid, { fluidDensity: 1.03 });
+  assert.equal(fool.status, 'sunk');
+  assert.equal(AP.evaluateShipChallenge('designed-to-sink', fool, 1.03).passed, true);
+});
+
+test('evaluateShipChallenge validates ice/oil trap, neutral trim, gold vault, and lead keel challenges', () => {
+  // Ice & Oil trap: 4 Ice (0.92) + 1 Cargo (1.03) -> 0.942 g/cm^3 (floats in water 1.00, sinks in oil 0.92)
+  const iceGrid = AP.createEmptyShipGrid();
+  for (let c = 1; c <= 4; c += 1) iceGrid[3][c] = 'ice';
+  iceGrid[3][5] = 'cargo';
+  const iceAnalysis = AP.analyzeShipGrid(iceGrid, { fluidDensity: 1.00 });
+  approx(iceAnalysis.avgDensity, 0.942, 0.005);
+  assert.equal(AP.evaluateShipChallenge('ice-oil-trap', iceAnalysis, 1.00).passed, true);
+
+  // Neutral trim: 3 Ice + 3 Cargo -> 0.975 (just below), swap 1 Ice to Cargo -> 2 Ice + 4 Cargo = 0.993 (in 0.98..1.08)
+  const neutralGrid = AP.createEmptyShipGrid();
+  neutralGrid[3][1] = 'ice'; neutralGrid[3][2] = 'ice';
+  neutralGrid[3][3] = 'cargo'; neutralGrid[3][4] = 'cargo'; neutralGrid[3][5] = 'cargo'; neutralGrid[3][6] = 'cargo';
+  const neutralAnalysis = AP.analyzeShipGrid(neutralGrid, { fluidDensity: 1.03 });
+  assert.equal(AP.evaluateShipChallenge('neutral-barge', neutralAnalysis, 1.03).passed, true);
+
+  // Gold vault barge in Dead Sea brine (1.24): sealed wood/cork box around 1 Gold vault
+  const goldGrid = AP.createEmptyShipGrid();
+  goldGrid[0] = ['wood', 'wood', 'wood', 'wood', 'wood', 'wood', 'wood', 'wood'];
+  goldGrid[1] = ['wood', 'air', 'air', 'air', 'air', 'air', 'air', 'wood'];
+  goldGrid[2] = ['wood', 'air', 'air', 'air', 'air', 'air', 'air', 'wood'];
+  goldGrid[3] = ['wood', 'air', 'air', 'air', 'air', 'air', 'air', 'wood'];
+  goldGrid[4] = ['cork', 'cork', 'cork', 'gold', 'cork', 'cork', 'cork', 'cork'];
+  const goldAnalysis = AP.analyzeShipGrid(goldGrid, { fluidDensity: 1.24 });
+  assert.equal(goldAnalysis.floodedAirCount, 0);
+  assert.equal(AP.evaluateShipChallenge('gold-vault', goldAnalysis, 1.24).passed, true);
+
+  // Lead keel stability: 4 Cargo + 1 Lead Keel centered in row 4 of sealed wood/air hull
+  const keelGrid = AP.createEmptyShipGrid();
+  keelGrid[1] = ['wood', 'air', 'cargo', 'cargo', 'cargo', 'cargo', 'air', 'wood'];
+  keelGrid[2] = ['wood', 'air', 'air', 'air', 'air', 'air', 'air', 'wood'];
+  keelGrid[3] = ['wood', 'air', 'air', 'air', 'air', 'air', 'air', 'wood'];
+  keelGrid[4] = ['cork', 'cork', 'cork', 'lead', 'cork', 'cork', 'cork', 'cork'];
+  const keelAnalysis = AP.analyzeShipGrid(keelGrid, { fluidDensity: 1.00 });
+  assert.equal(keelAnalysis.floodedAirCount, 0);
+  assert.equal(AP.evaluateShipChallenge('heavy-ballast', keelAnalysis, 1.00).passed, true);
+});

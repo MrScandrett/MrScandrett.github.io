@@ -280,6 +280,7 @@ test('sheet engraving renders lyrics on the beat with hyphens, extenders, verse 
   assert.equal(ctx.tune.lyrics.verses.length, 2);
 
   ctx.shapesRowOn = () => false;
+  ctx.planShapes = () => null;
   ctx.sizeMeasureDiagrams = () => {};
   ctx.diagramScale = () => 1;
   ctx.afterTabRender = () => {};

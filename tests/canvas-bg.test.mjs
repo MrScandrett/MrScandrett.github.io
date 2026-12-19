@@ -11,7 +11,8 @@ test('ambient backgrounds adapt, recover and respect motion settings', () => {
   const radii = new Set();
   let frame, now = 0, fills = 0, strokes = 0, reduced = false;
   const gradient = () => ({ addColorStop: noop });
-  let saves = 0, curves = 0, prefs = {};
+  const atlasHours = [];
+  let dialLabels = 0, saves = 0, curves = 0, prefs = {};
   function finite(...args) { assert.ok(args.every(Number.isFinite)); }
   const ctx = {
     save() { saves++; }, restore() { assert.ok(--saves >= 0); },
@@ -23,6 +24,7 @@ test('ambient backgrounds adapt, recover and respect motion settings', () => {
     quadraticCurveTo: finite, bezierCurveTo(...args) { finite(...args); curves++; },
     clearRect: noop, setTransform: noop, beginPath: noop, closePath: noop,
     moveTo: noop, lineTo: noop, stroke() { strokes++; },
+    fillText(label) { if (label === 'VU') dialLabels++; if (/^\d+h$/.test(label)) atlasHours.push(label); },
     fill() { fills++; }, fillRect() { fills++; },
     createLinearGradient: gradient, createRadialGradient: gradient,
     arc(x, y, r) { assert.ok(Number.isFinite(x + y)); radii.add(r); }
@@ -85,6 +87,8 @@ test('ambient backgrounds adapt, recover and respect motion settings', () => {
       vm.runInNewContext(readFileSync(new URL('../assets/js/theme-registry.js', import.meta.url), 'utf8'), { window });
     }
     for (const [theme, bg] of Object.entries(defaults)) {
+      atlasHours.length = 0;
+      const previousLabels = dialLabels;
       document.documentElement.dataset.theme = theme;
       events['classroomos:lightingchange']();
       assert.equal(api.get(), bg);
@@ -93,6 +97,13 @@ test('ambient backgrounds adapt, recover and respect motion settings', () => {
       // Ivy and Cloister are still pictures: one frame, then the loop stops.
       if (bg === 'ivy' || bg === 'cloister') assert.equal(frame, null, `${bg} should draw once`);
       else frame(now += 34);
+      if (bg === 'atlas') {
+        assert.deepEqual(atlasHours, Array.from({length: 24}, (_, i) => i + 'h'),
+          'engrave the complete right ascension scale once across frames');
+      }
+      if (bg === 'meters') {
+        assert.equal(dialLabels - previousLabels, 2, 'engrave both meters once across frames');
+      }
       assert.ok(fills > before || strokes > lines, api.get());
       assert.equal(saves, 0);
     }

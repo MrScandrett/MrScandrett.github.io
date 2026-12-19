@@ -2,7 +2,7 @@
 
 Status: **draft-for-review**
 
-This metadata-only draft organizes 578 public lessons and classifies 19 supporting pages. It does not alter lesson HTML, simulations, or existing lesson artwork.
+This metadata-only draft organizes 578 public lessons and classifies 20 supporting pages. It does not alter lesson HTML, simulations, or existing lesson artwork.
 
 ## Organizing Principles
 
@@ -723,7 +723,7 @@ Theme: **Arts, Communication & Society** · Accent: `#8a3f55` · Secondary: `#a3
 - **MUS-09** — Rhythm Values
 - **MUS-10** — The Saxophone: Reed, Breath & Melody
 - **MUS-11** — Fake Book: Lead Sheets, Variations & Play-Along
-- **MUS-12** — Chord Progressions & Arranging
+- **MUS-12** — Chords & Extended Harmony
 - **MUS-13** — Drop Voicings: Open Up the Chord
 
 ### Composers & Music History
@@ -895,6 +895,7 @@ Theme: **Arts, Communication & Society** · Accent: `#8a3f55` · Secondary: `#a3
 
 These pages remain attached to their parent lesson or module and do not become duplicate canonical lessons.
 
+- `lessons/music/theory/chord-progressions.html` — legacy-redirect; redirect; parent: `lessons/music/theory/chords-and-extended-harmony.html`
 - `lessons/computer-science/office/converter.html` — interactive-extension; parent-appendix; parent: `lessons/computer-science/office/office-os.html`
 - `lessons/computer-science/foundations/data-studio.html` — redirect; parent-appendix; parent: `lessons/computer-science/office/data-studio.html`
 - `lessons/leonardo-da-vinci.html` — interactive-extension; parent-appendix; parent: `lessons/humanities/pioneers/leonardo-da-vinci.html`

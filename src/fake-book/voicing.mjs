@@ -1,5 +1,5 @@
 import { LETTERS, NAT, ACC, mod, pitch, spellAt, respell, noteName, keyPc, keySig, keyAcc } from "./pitches.mjs";
-import { Q, chordTones, mapQuality } from "./chords.mjs";
+import { Q, chordTones, chordPitch, mapQuality } from "./chords.mjs";
 
 /* ================================================================ voicings */
 var VOICING = {
@@ -220,57 +220,121 @@ function describeVoicing(c, notes) {
 }
 
 // Rebuild suggestions from the source progression on every refresh; never accumulate changes.
-function permuteChords(chords, key, settings) {
+// `accept(chord, was)` says whether a chord suits the melody above it (reharm.mjs passes its `fits`). A new root must suit
+// it, or the old chord stays; an added tone only has to leave the melody no worse off than before.
+function permuteChords(chords, key, settings, accept = () => true) {
   var tonic = keyPc(key);
-  var out = [];
+  var rootPc = function (c) { return mod(NAT[c.root.l] + c.root.a, 12); };
+  var rootOver = function (next, letters, semis) {
+    var p = spellAt(next.root.l + letters, NAT[next.root.l] + next.root.a + 12 + semis);
+    return { l: p.l, a: p.a };
+  };
+  var out = [], led = false;                       // led: the last two chords out are a ii–V aimed at this one
   chords.forEach(function (original, i) {
     var c = Object.assign({}, original), next = chords[i + 1];
-    var pc = mod(NAT[c.root.l] + c.root.a, 12);
+    var pc = rootPc(c), opensHome = i === 0 && pc === tonic;
+    var falls = next && mod(pc - rootPc(next), 12) === 7, arriving = led;
+    led = false;
+    function addTone(q) {
+      var richer = Object.assign({}, c, { q: q, display: null });
+      if (accept(richer, c)) c = richer;
+    }
     if (settings.theorySevenths) {
       if (c.q === '') {
-        // V is dominant in both modes; a major bVII in minor also takes a minor seventh.
+        // V is dominant in both modes; a major bVII in minor also takes a minor seventh. A major home chord keeps
+        // its own major seventh even before IV: I7 is a secondary dominant, which has its own setting.
         var degree = mod(pc - tonic, 12);
-        var resolvesFifth = next && ['', 'maj7', 'm', 'm7'].indexOf(next.q) >= 0 &&
-          mod(pc - NAT[next.root.l] - next.root.a, 12) === 7;
-        c.q = degree === 7 || resolvesFifth || (key.minor && degree === 10) ? '7' : 'maj7';
+        var resolvesFifth = falls && ['', 'maj7', 'm', 'm7'].indexOf(next.q) >= 0 && (key.minor || degree !== 0);
+        addTone(degree === 7 || resolvesFifth || (key.minor && degree === 10) ? '7' : 'maj7');
       }
-      else if (c.q === 'm') c.q = 'm7';
-      else if (c.q === 'dim') c.q = 'm7b5';
+      else if (c.q === 'm') addTone('m7');
+      else if (c.q === 'dim') addTone('m7b5');
     }
-    // A dominant falling a fifth may be replaced by a dominant a tritone away.
-    if (settings.theoryTritone && next && (c.q === '7' || c.q === '9') &&
-        mod(pc - NAT[next.root.l] - next.root.a, 12) === 7 && !c.bass) {
-      var sub = spellAt(next.root.l + 1, NAT[next.root.l] + next.root.a + 13);
-      c.root = { l: sub.l, a: sub.a };
+    // A dominant falling a fifth may be replaced by a dominant a tritone away. The tune's opening home chord stays.
+    if (settings.theoryTritone && falls && (c.q === '7' || c.q === '9') && !c.bass && !opensHome) {
+      var sub = Object.assign({}, c, { root: rootOver(next, 1, 1), display: null });
+      if (accept(sub)) c = sub;
     }
     if (settings.theoryNinths && c.q === '7') {
-      var minorTarget = next && (next.q === 'm' || next.q === 'm7') &&
-        mod(NAT[c.root.l] + c.root.a - NAT[next.root.l] - next.root.a, 12) === 7;
-      c.q = minorTarget ? mapQuality('7b9') : '9';
+      var minorTarget = next && (next.q === 'm' || next.q === 'm7') && mod(rootPc(c) - rootPc(next), 12) === 7;
+      addTone(minorTarget ? mapQuality('7b9') : '9');
     }
-    if (c.q !== original.q || c.root !== original.root) c.display = null;
-    // Split the preceding chord's time into ii–V, resolving at the next original onset.
-    if (settings.theoryApproach && next && c.dur >= 2 && !c.bass &&
+    // Split the preceding chord's time into ii–V, resolving at the next original onset. A home chord that opens the
+    // tune keeps its first half, so the key is heard before anything leaves it. So does a chord the last ii–V leads
+    // to, or that ii–V would never resolve (unless the new ii has the same root).
+    var holds = opensHome || (arriving && next && pc !== mod(rootPc(next) + 2, 12));
+    var room = holds ? c.dur / 2 : c.dur;
+    if (settings.theoryApproach && next && room >= 2 && !c.bass &&
         (next.q === '' || next.q === 'maj7' || next.q === 'm' || next.q === 'm7') &&
         (c.root.l !== next.root.l || c.root.a !== next.root.a)) {
-      var minor = next.q === 'm' || next.q === 'm7';
-      [ [2, minor ? 'm7b5' : 'm7'], [7, settings.theoryNinths ? '9' : '7'] ].forEach(function (spec, j) {
-        var r = spellAt(next.root.l + (j ? 4 : 1), NAT[next.root.l] + next.root.a + 12 + spec[0]);
-        if (j && settings.theoryTritone) r = spellAt(next.root.l + 1, NAT[next.root.l] + next.root.a + 13);
-        // A natural ninth over V in minor raises the target's sixth degree.
-        // Use the conventional b9 here; a tritone substitute retains its own natural 9.
-        var quality = j && minor && settings.theoryNinths && !settings.theoryTritone ? mapQuality('7b9') : spec[1];
-        out.push(Object.assign({}, c, { start: c.start + j * c.dur / 2, dur: c.dur / 2,
-          root: { l: r.l, a: r.a }, q: quality, display: null, bass: null }));
-      });
-    } else out.push(c);
+      var minor = next.q === 'm' || next.q === 'm7', half = room / 2, start = c.start + c.dur - room;
+      var make = function (j, root, q) {
+        return Object.assign({}, c, { start: start + j * half, dur: half, root: root, q: q, display: null, bass: null });
+      };
+      var two = make(0, rootOver(next, 1, 2), minor ? 'm7b5' : 'm7');
+      // A natural ninth over V in minor raises the target's sixth degree, so use the conventional b9 there;
+      // a tritone substitute retains its own natural 9.
+      var fives = [];
+      if (settings.theoryTritone) {
+        if (settings.theoryNinths) fives.push(make(1, rootOver(next, 1, 1), '9'));
+        fives.push(make(1, rootOver(next, 1, 1), '7'));
+      }
+      if (settings.theoryNinths) fives.push(make(1, rootOver(next, 4, 7), minor ? mapQuality('7b9') : '9'));
+      fives.push(make(1, rootOver(next, 4, 7), '7'));
+      var five = fives.find(function (x) { return accept(x); });
+      if (five && accept(two)) {
+        if (holds) out.push(Object.assign({}, c, { dur: c.dur - room }));
+        out.push(two, five);
+        led = true;
+        return;
+      }
+    }
+    out.push(c);
   });
   return out;
 }
-function intervalVoice(events, key, interval) {
-  var steps = interval === 'thirds' ? -2 : -5;
+// A second line two or five scale steps under the melody. Given the chords, it listens to them: a note a half step
+// above a chord tone moves to the nearest chord tone that stays under the melody. One exception, as in any tune: a
+// short note off the beat may pass through while the chord itself belongs to the key.
+function intervalVoice(events, key, interval, chords = []) {
+  var steps = interval === 'thirds' ? -2 : -5, sig = keySig(key);
+  var heard = chords.map(function (c) {
+    var tones = chordTones(c), pcs = tones.map(function (t) { return t.pc; });
+    if (c.bass) pcs.push(mod(NAT[c.bass.l] + c.bass.a, 12));
+    return { c: c, start: c.start, end: c.start + c.dur, pcs: pcs,
+      inKey: tones.every(function (t) { return keyAcc(sig, t.l) === t.a; }) };
+  });
+  var rubs = function (h, midi) { return !h.pcs.includes(mod(midi, 12)) && h.pcs.includes(mod(midi - 1, 12)); };
+  function settle(e, p) {
+    var passing = e.dur < 1 - 1e-6 && Math.abs(e.start - Math.round(e.start)) > 1e-6;
+    var under = heard.map(function (h) {
+      return { h: h, beats: Math.min(h.end, e.start + e.dur) - Math.max(h.start, e.start) };
+    }).filter(function (u) { return u.beats > 1e-6; });
+    var clash = function (midi) {
+      return under.reduce(function (n, u) { return n + (rubs(u.h, midi) ? u.beats : 0); }, 0);
+    };
+    // A replacement must also not sit a half step under a tone of a chord it isn't in (G♭ under Aø7's G).
+    var grates = function (midi) {
+      return under.reduce(function (n, u) {
+        return n + (!u.h.pcs.includes(mod(midi, 12)) && u.h.pcs.includes(mod(midi + 1, 12)) ? u.beats : 0);
+      }, clash(midi));
+    };
+    var outside = function (midi) {                // beats spent over a chord that doesn't contain the note
+      return under.reduce(function (n, u) { return n + (u.h.pcs.includes(mod(midi, 12)) ? 0 : u.beats); }, 0);
+    };
+    if (!clash(p.midi) || passing && under.every(function (u) { return u.h.inKey; })) return p;
+    var best = null;
+    for (var midi = e.p.midi - 2; midi >= e.p.midi - 12; midi--) {
+      var home = under.find(function (u) { return u.h.pcs.includes(mod(midi, 12)); });
+      if (!home) continue;
+      // Clearing the clash comes first, then suiting every chord, then staying close; a bare second under the melody is a last choice.
+      var cost = grates(midi) * 100 + outside(midi) * 3 + Math.abs(midi - p.midi) + (e.p.midi - midi === 2 ? 1.5 : 0);
+      if (!best || cost < best.cost - 1e-6) best = { cost: cost, midi: midi, chord: home.h.c };
+    }
+    return best && best.cost < grates(p.midi) * 100 ? chordPitch(best.chord, best.midi) : p;
+  }
   return events.map(function (e) {
-    var p = e.p ? pitch(e.p.dia + steps, keyAcc(keySig(key), mod(e.p.l + steps, 7))) : null;
+    var p = e.p ? settle(e, pitch(e.p.dia + steps, keyAcc(sig, mod(e.p.l + steps, 7)))) : null;
     return { start: e.start, dur: e.dur, p: p, ps: p ? [p] : [] };
   });
 }

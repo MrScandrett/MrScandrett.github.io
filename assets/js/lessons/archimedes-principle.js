@@ -1368,14 +1368,1046 @@
   }
 
   /* ========================================================================
-     LAB 3: SHIPS, HULL SHAPE & SUBMARINE BALLAST
+     LAB 3A: SHIPYARD SANDBOX — BUILD, SEAL, BALANCE, LAUNCH & CHALLENGES
+     ======================================================================== */
+  function initShipyardSandbox() {
+    const canvas = document.getElementById('ap-yard-canvas');
+    if (!canvas || !window.SimKit || !AP.SHIP_MATERIALS) return null;
+
+    const challengeChipsEl = document.getElementById('ap-yard-challenge-chips');
+    const scoreEl = document.getElementById('ap-yard-score');
+    const goalBox = document.getElementById('ap-yard-goal-box');
+    const goalTitleEl = document.getElementById('ap-yard-goal-title');
+    const goalTextEl = document.getElementById('ap-yard-goal-text');
+    const checksEl = document.getElementById('ap-yard-checks');
+
+    const matGridEl = document.getElementById('ap-yard-mat-grid');
+    const eraseBtn = document.getElementById('ap-yard-erase-btn');
+    const matNoteName = document.getElementById('ap-yard-mat-note-name');
+    const matNoteDesc = document.getElementById('ap-yard-mat-note-desc');
+    const fluidChipsEl = document.getElementById('ap-yard-fluid-chips');
+    const bpGridEl = document.getElementById('ap-yard-bp-grid');
+
+    const toggleVectors = document.getElementById('ap-yard-toggle-vectors');
+    const toggleCom = document.getElementById('ap-yard-toggle-com');
+    const launchBtn = document.getElementById('ap-yard-launch-btn');
+    const logBtn = document.getElementById('ap-yard-log-btn');
+    const clearBtn = document.getElementById('ap-yard-clear-btn');
+    const hintEl = document.getElementById('ap-yard-hint');
+
+    const teleRho = document.getElementById('ap-y-rho');
+    const teleDraft = document.getElementById('ap-y-draft');
+    const teleTilt = document.getElementById('ap-y-tilt');
+    const teleSeal = document.getElementById('ap-y-seal');
+    const teleStatus = document.getElementById('ap-y-status');
+
+    const logTbody = document.getElementById('ap-yard-log-tbody');
+    const clearLogBtn = document.getElementById('ap-yard-clear-log');
+
+    const COLS = AP.SHIP_GRID_COLS;
+    const ROWS = AP.SHIP_GRID_ROWS;
+    const wrap = canvas.parentElement;
+    const c2d = window.SimKit.canvas2d(canvas, {});
+
+    const surface = window.LiquidEngine ? new window.LiquidEngine.Surface({
+      width: 640,
+      restY: 0,
+      columns: 72,
+      material: 'water'
+    }) : null;
+
+    const particles = window.LiquidEngine ? new window.LiquidEngine.Particles({
+      max: 110,
+      material: 'water'
+    }) : null;
+
+    const CHALLENGE_STARTERS = {
+      'perfect-ship': 'hollow-barge',
+      'heavy-ballast': 'hollow-barge',
+      'gold-vault': 'hollow-barge',
+      'ice-oil-trap': () => {
+        const g = AP.createEmptyShipGrid();
+        g[3][2] = 'ice'; g[3][3] = 'ice'; g[3][4] = 'ice'; g[3][5] = 'ice';
+        return g;
+      },
+      'designed-to-sink': () => {
+        const g = AP.createEmptyShipGrid();
+        g[3][2] = 'cork'; g[3][3] = 'cork'; g[3][4] = 'cork';
+        return g;
+      },
+      'neutral-barge': () => {
+        const g = AP.createEmptyShipGrid();
+        g[2][2] = 'ice'; g[2][3] = 'ice'; g[2][4] = 'ice';
+        g[3][2] = 'cargo'; g[3][3] = 'cargo';
+        return g;
+      },
+      'mercury-raft': 'steel-brick'
+    };
+
+    const COMPLETED_STORAGE_KEY = 'classroomos-archimedes-shipyard-done';
+    const completed = new Set();
+    try {
+      const saved = JSON.parse(localStorage.getItem(COMPLETED_STORAGE_KEY) || '[]');
+      if (Array.isArray(saved)) saved.forEach(id => completed.add(id));
+    } catch (_) { /* ignore storage errors */ }
+
+    function saveCompleted() {
+      try {
+        localStorage.setItem(COMPLETED_STORAGE_KEY, JSON.stringify(Array.from(completed)));
+      } catch (_) { /* ignore storage errors */ }
+    }
+
+    function cloneGrid(grid) {
+      return grid.map(row => row.slice());
+    }
+
+    const state = {
+      grid: cloneGrid(AP.SHIP_BLUEPRINTS[0].grid),
+      activeBlueprint: 'hollow-barge',
+      selectedTool: 'wood', // material id or 'erase'
+      fluidId: 'seawater',
+      challengeId: 'sandbox',
+      launched: false,
+      showVectors: true,
+      showCom: true,
+      hoverCell: null,
+      painting: false,
+      paintMode: 'place', // 'place' | 'erase'
+      // Physics state in sea trial mode
+      bodyY: 110,
+      bodyVy: 0,
+      angleDeg: 0,
+      omega: 0,
+      splashed: false,
+      onFloor: false,
+      prevFloodedCount: 0,
+      bubbles: [],
+      wavePhase: 0,
+      time: 0,
+      lastRenderCenter: { x: 320, y: 120, cellSize: 44, angleRad: 0 }
+    };
+
+    function currentFluid() {
+      return AP.findFluid(state.fluidId);
+    }
+
+    function currentAnalysis() {
+      return AP.analyzeShipGrid(state.grid, { fluidDensity: currentFluid().density });
+    }
+
+    function getLayout() {
+      const W = c2d.width || 640;
+      const H = c2d.height || 390;
+      const waterY = Math.round(H * 0.62);
+      const seaFloorY = H - 22;
+      const maxGridW = Math.max(200, W - 240);
+      const maxGridH = Math.max(130, waterY - 58);
+      const cellSize = Math.floor(AP.clamp(Math.min(maxGridW / COLS, maxGridH / ROWS), 24, 38));
+      const gridW = cellSize * COLS;
+      const gridH = cellSize * ROWS;
+      const dryCx = W / 2;
+      const dryCy = Math.round(34 + (waterY - 56) / 2);
+      return { W, H, waterY, seaFloorY, cellSize, gridW, gridH, dryCx, dryCy };
+    }
+
+    function buildUI() {
+      // Challenges strip
+      challengeChipsEl.innerHTML = '';
+      AP.SHIP_CHALLENGES.forEach(ch => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'ap-yard-ch-btn';
+        btn.dataset.challenge = ch.id;
+        btn.setAttribute('aria-pressed', ch.id === state.challengeId ? 'true' : 'false');
+        btn.textContent = ch.short;
+        btn.addEventListener('click', () => selectChallenge(ch.id));
+        challengeChipsEl.appendChild(btn);
+      });
+
+      // Materials palette
+      matGridEl.innerHTML = '';
+      AP.SHIP_MATERIALS.forEach(mat => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'ap-yard-mat-btn';
+        btn.dataset.mat = mat.id;
+        btn.title = mat.note;
+        btn.setAttribute('aria-pressed', mat.id === state.selectedTool ? 'true' : 'false');
+        btn.innerHTML = `
+          <span class="ap-yard-mat-dot role-${mat.role}" aria-hidden="true"></span>
+          <span class="ap-yard-mat-icon" aria-hidden="true">${mat.icon}</span>
+          <span class="ap-yard-mat-name">${mat.short}</span>
+          <span class="ap-yard-mat-rho">${mat.density < 0.01 ? '0.001' : mat.density.toFixed(2)}</span>
+        `;
+        btn.addEventListener('click', () => {
+          state.selectedTool = mat.id;
+          syncControls();
+        });
+        matGridEl.appendChild(btn);
+      });
+
+      // Fluid chips
+      fluidChipsEl.innerHTML = '';
+      AP.FLUIDS.forEach(f => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'ap-fluid-btn';
+        btn.dataset.yfluid = f.id;
+        btn.setAttribute('aria-pressed', f.id === state.fluidId ? 'true' : 'false');
+        btn.innerHTML = `${f.name.replace('Olive ', '').replace('Fresh ', '').replace('Ocean ', '').replace('Dead Sea Brine', 'Dead Sea')} <span>${f.density.toFixed(2)}</span>`;
+        btn.addEventListener('click', () => selectFluid(f.id));
+        fluidChipsEl.appendChild(btn);
+      });
+
+      // Starter Blueprints
+      bpGridEl.innerHTML = '';
+      AP.SHIP_BLUEPRINTS.forEach(bp => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'ap-yard-bp-btn';
+        btn.dataset.bp = bp.id;
+        btn.title = bp.desc;
+        btn.innerHTML = `${bp.name}<span>${bp.tag}</span>`;
+        btn.addEventListener('click', () => loadBlueprint(bp.id));
+        bpGridEl.appendChild(btn);
+      });
+    }
+
+    function syncControls() {
+      const eraseActive = state.selectedTool === 'erase';
+      eraseBtn.classList.toggle('selected', eraseActive);
+      eraseBtn.setAttribute('aria-pressed', eraseActive ? 'true' : 'false');
+
+      matGridEl.querySelectorAll('.ap-yard-mat-btn').forEach(btn => {
+        const active = btn.dataset.mat === state.selectedTool;
+        btn.classList.toggle('selected', active);
+        btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+      });
+
+      if (eraseActive) {
+        matNoteName.textContent = 'Erase Tool · Remove Blocks';
+        matNoteDesc.textContent = 'Click or drag over any cell to remove it. Right-click also erases anytime — try poking a hole while floating!';
+      } else {
+        const mat = AP.findShipMaterial(state.selectedTool);
+        if (mat) {
+          matNoteName.textContent = `${mat.name} · ${mat.density < 0.01 ? '0.001' : mat.density.toFixed(2)} g/cm³`;
+          matNoteDesc.textContent = mat.note;
+        }
+      }
+
+      fluidChipsEl.querySelectorAll('.ap-fluid-btn').forEach(btn => {
+        const active = btn.dataset.yfluid === state.fluidId;
+        btn.classList.toggle('selected', active);
+        btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+      });
+
+      bpGridEl.querySelectorAll('.ap-yard-bp-btn').forEach(btn => {
+        btn.classList.toggle('selected', btn.dataset.bp === state.activeBlueprint);
+      });
+
+      challengeChipsEl.querySelectorAll('.ap-yard-ch-btn').forEach(btn => {
+        const id = btn.dataset.challenge;
+        const active = id === state.challengeId;
+        const isDone = completed.has(id);
+        btn.classList.toggle('selected', active);
+        btn.classList.toggle('is-done', isDone);
+        btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+        const ch = AP.SHIP_CHALLENGES.find(x => x.id === id);
+        if (ch) btn.textContent = (isDone ? '✓ ' : '') + ch.short;
+      });
+
+      const totalCh = AP.SHIP_CHALLENGES.filter(c => c.id !== 'sandbox').length;
+      scoreEl.textContent = `Completed: ${completed.size} / ${totalCh}`;
+
+      launchBtn.textContent = state.launched ? 'Edit in Drydock' : 'Launch Sea Trial';
+      hintEl.textContent = state.launched
+        ? 'Sea Trial LIVE! Click a cell to poke a hole or add ballast while floating — watch leaks bubble and sink!'
+        : 'Click or drag on the drydock grid to build · Right-click to erase · Press Launch Sea Trial to splash into the fluid!';
+    }
+
+    function selectFluid(fluidId) {
+      const f = AP.findFluid(fluidId);
+      state.fluidId = f.id;
+      if (surface) surface.setMaterial(f.liquidKind || 'water');
+      if (particles) particles.material = window.LiquidEngine.material(f.liquidKind || 'water');
+      state.splashed = false;
+      state.onFloor = false;
+      if (!reducedMotion && surface && state.launched) {
+        surface.impulse((c2d.width || 640) / 2, 75, 110);
+      }
+      syncControls();
+      refreshMetrics();
+    }
+
+    function resetToDrydock() {
+      const lay = getLayout();
+      state.launched = false;
+      state.bodyY = lay.dryCy;
+      state.bodyVy = 0;
+      state.angleDeg = 0;
+      state.omega = 0;
+      state.splashed = false;
+      state.onFloor = false;
+      state.bubbles = [];
+      if (surface) surface.reset();
+      if (particles) particles.clear();
+      syncControls();
+      refreshMetrics();
+    }
+
+    function launchShip() {
+      const analysis = currentAnalysis();
+      if (analysis.empty) {
+        loadBlueprint('hollow-barge');
+      }
+      const lay = getLayout();
+      state.launched = true;
+      state.bodyY = lay.dryCy - 8;
+      state.bodyVy = 12;
+      state.angleDeg = 0;
+      state.omega = 0;
+      state.splashed = false;
+      state.onFloor = false;
+      state.prevFloodedCount = currentAnalysis().floodedAirCount;
+      syncControls();
+      refreshMetrics();
+    }
+
+    function loadBlueprint(bpId) {
+      const bp = AP.SHIP_BLUEPRINTS.find(b => b.id === bpId);
+      if (!bp) return;
+      state.grid = cloneGrid(bp.grid);
+      state.activeBlueprint = bp.id;
+      if (bp.fluidId && state.challengeId === 'sandbox') {
+        const f = AP.findFluid(bp.fluidId);
+        state.fluidId = f.id;
+        if (surface) surface.setMaterial(f.liquidKind || 'water');
+        if (particles) particles.material = window.LiquidEngine.material(f.liquidKind || 'water');
+      }
+      resetToDrydock();
+    }
+
+    function selectChallenge(challengeId) {
+      state.challengeId = challengeId;
+      const ch = AP.SHIP_CHALLENGES.find(c => c.id === challengeId);
+      if (ch && ch.fluidId) {
+        const f = AP.findFluid(ch.fluidId);
+        state.fluidId = f.id;
+        if (surface) surface.setMaterial(f.liquidKind || 'water');
+        if (particles) particles.material = window.LiquidEngine.material(f.liquidKind || 'water');
+      }
+      const starter = CHALLENGE_STARTERS[challengeId];
+      if (typeof starter === 'string') {
+        const bp = AP.SHIP_BLUEPRINTS.find(b => b.id === starter);
+        if (bp) {
+          state.grid = cloneGrid(bp.grid);
+          state.activeBlueprint = bp.id;
+        }
+      } else if (typeof starter === 'function') {
+        state.grid = starter();
+        state.activeBlueprint = '';
+      }
+      resetToDrydock();
+    }
+
+    function refreshMetrics() {
+      const fluid = currentFluid();
+      const analysis = currentAnalysis();
+      const ch = AP.SHIP_CHALLENGES.find(c => c.id === state.challengeId) || AP.SHIP_CHALLENGES[0];
+      const evalRes = AP.evaluateShipChallenge(state.challengeId, analysis, fluid.density);
+
+      if (evalRes.passed && state.challengeId !== 'sandbox' && !completed.has(state.challengeId)) {
+        completed.add(state.challengeId);
+        saveCompleted();
+        syncControls();
+      }
+
+      goalTitleEl.textContent = evalRes.passed ? `✓ ${ch.name} — Complete!` : ch.name;
+      goalTextEl.textContent = evalRes.passed
+        ? 'Every engineering spec passed! Launch to verify on the waves, or try the next challenge.'
+        : ch.goal;
+      goalBox.classList.toggle('is-pass', evalRes.passed);
+
+      checksEl.innerHTML = '';
+      evalRes.checks.forEach(item => {
+        const li = document.createElement('li');
+        li.className = item.ok ? 'is-ok' : 'is-bad';
+        li.textContent = (item.ok ? '✓ ' : '○ ') + item.label;
+        checksEl.appendChild(li);
+      });
+
+      if (analysis.empty) {
+        teleRho.textContent = '0.00 g/cm³';
+        teleDraft.textContent = '0% / 100%';
+        teleTilt.textContent = '—';
+        teleSeal.textContent = 'Empty';
+        teleSeal.className = 'ap-tele-val';
+        teleStatus.textContent = 'Place blocks';
+        teleStatus.className = 'ap-tele-val';
+        return;
+      }
+
+      teleRho.textContent = `${analysis.avgDensity.toFixed(2)} g/cm³`;
+      const draftPct = Math.min(100, Math.round(analysis.draftFraction * 100));
+      const freePct = Math.round(analysis.freeboardPct);
+      teleDraft.textContent = `${draftPct}% / ${freePct}%`;
+
+      teleTilt.className = 'ap-tele-val';
+      if (analysis.capsized) {
+        teleTilt.textContent = `${Math.round(Math.abs(analysis.tiltDeg))}° Capsized!`;
+        teleTilt.classList.add('is-sink');
+      } else if (Math.abs(analysis.tiltDeg) > 10) {
+        teleTilt.textContent = `${Math.round(Math.abs(analysis.tiltDeg))}° Listing`;
+        teleTilt.classList.add('is-warn');
+      } else {
+        teleTilt.textContent = `${Math.round(Math.abs(analysis.tiltDeg))}° Upright`;
+        teleTilt.classList.add('is-float');
+      }
+
+      teleSeal.className = 'ap-tele-val';
+      if (analysis.floodedAirCount > 0) {
+        teleSeal.textContent = `LEAK (${analysis.floodedAirCount})`;
+        teleSeal.classList.add('is-sink');
+      } else if (analysis.sealedAirCount > 0) {
+        teleSeal.textContent = `Dry (${analysis.sealedAirCount} Air)`;
+        teleSeal.classList.add('is-float');
+      } else {
+        teleSeal.textContent = 'Solid Hull';
+      }
+
+      teleStatus.className = 'ap-tele-val';
+      if (analysis.status === 'sunk') {
+        teleStatus.textContent = 'Sinks ✗';
+        teleStatus.classList.add('is-sink');
+      } else if (analysis.status === 'capsized') {
+        teleStatus.textContent = 'Capsizes!';
+        teleStatus.classList.add('is-sink');
+      } else if (analysis.status === 'leaking') {
+        teleStatus.textContent = 'Leaking!';
+        teleStatus.classList.add('is-warn');
+      } else if (analysis.status === 'neutral') {
+        teleStatus.textContent = 'Neutral Hover';
+        teleStatus.classList.add('is-warn');
+      } else if (analysis.status === 'overloaded') {
+        teleStatus.textContent = 'Overloaded';
+        teleStatus.classList.add('is-warn');
+      } else {
+        teleStatus.textContent = 'Safe Float ✓';
+        teleStatus.classList.add('is-float');
+      }
+    }
+
+    function cellFromPointer(e) {
+      const rect = canvas.getBoundingClientRect();
+      const px = e.clientX - rect.left;
+      const py = e.clientY - rect.top;
+      const info = state.lastRenderCenter;
+      const cs = info.cellSize;
+      // Inverse transform from canvas space into ship grid space
+      const dx = px - info.x;
+      const dy = py - info.y;
+      const cos = Math.cos(-info.angleRad);
+      const sin = Math.sin(-info.angleRad);
+      const lx = dx * cos - dy * sin + (COLS * cs) / 2;
+      const ly = dx * sin + dy * cos + (ROWS * cs) / 2;
+      const c = Math.floor(lx / cs);
+      const r = Math.floor(ly / cs);
+      if (r < 0 || r >= ROWS || c < 0 || c >= COLS) return null;
+      return { r, c };
+    }
+
+    function applyPaintAt(cell, forceErase) {
+      if (!cell) return;
+      const mode = forceErase ? 'erase' : state.paintMode;
+      const nextVal = mode === 'erase' ? null : (state.selectedTool === 'erase' ? null : state.selectedTool);
+      if (state.grid[cell.r][cell.c] === nextVal) return;
+
+      const before = currentAnalysis();
+      state.grid[cell.r][cell.c] = nextVal;
+      state.activeBlueprint = '';
+      const after = currentAnalysis();
+
+      // Splash & bubble feedback if editing live in the water!
+      if (state.launched && !reducedMotion) {
+        const lay = getLayout();
+        if (after.floodedAirCount > before.floodedAirCount) {
+          if (surface) surface.impulse(lay.W / 2, 95, 70);
+          after.floodedCells.slice(0, 12).forEach(fc => {
+            const bx = state.lastRenderCenter.x + (fc.c + 0.5 - COLS / 2) * state.lastRenderCenter.cellSize;
+            const by = state.lastRenderCenter.y + (fc.r + 0.5 - ROWS / 2) * state.lastRenderCenter.cellSize;
+            for (let i = 0; i < 3; i += 1) {
+              state.bubbles.push({
+                x: bx + (Math.random() - 0.5) * 14,
+                y: by + (Math.random() - 0.5) * 10,
+                vy: -42 - Math.random() * 48,
+                r: 2 + Math.random() * 2.5,
+                life: 0.9 + Math.random() * 0.6
+              });
+            }
+          });
+        } else if (surface) {
+          surface.impulse(lay.W / 2, 30, 50);
+        }
+      }
+      syncControls();
+      refreshMetrics();
+    }
+
+    canvas.addEventListener('contextmenu', e => e.preventDefault());
+
+    canvas.addEventListener('pointerdown', e => {
+      const cell = cellFromPointer(e);
+      if (!cell) return;
+      state.painting = true;
+      const rightClick = e.button === 2;
+      state.paintMode = (rightClick || state.selectedTool === 'erase') ? 'erase' : 'place';
+      applyPaintAt(cell, rightClick);
+      canvas.setPointerCapture(e.pointerId);
+    });
+
+    canvas.addEventListener('pointermove', e => {
+      const cell = cellFromPointer(e);
+      state.hoverCell = cell;
+      if (state.painting && cell) {
+        applyPaintAt(cell, false);
+      }
+    });
+
+    function stopPaint(e) {
+      if (state.painting && e && canvas.hasPointerCapture && canvas.hasPointerCapture(e.pointerId)) {
+        canvas.releasePointerCapture(e.pointerId);
+      }
+      state.painting = false;
+    }
+
+    canvas.addEventListener('pointerup', stopPaint);
+    canvas.addEventListener('pointercancel', stopPaint);
+    canvas.addEventListener('pointerleave', () => { state.hoverCell = null; });
+
+    eraseBtn.addEventListener('click', () => {
+      state.selectedTool = state.selectedTool === 'erase' ? 'wood' : 'erase';
+      syncControls();
+    });
+
+    toggleVectors.addEventListener('change', () => { state.showVectors = toggleVectors.checked; });
+    toggleCom.addEventListener('change', () => { state.showCom = toggleCom.checked; });
+
+    launchBtn.addEventListener('click', () => {
+      if (state.launched) resetToDrydock();
+      else launchShip();
+    });
+
+    clearBtn.addEventListener('click', () => {
+      state.grid = AP.createEmptyShipGrid();
+      state.activeBlueprint = 'clear';
+      resetToDrydock();
+    });
+
+    logBtn.addEventListener('click', () => {
+      const analysis = currentAnalysis();
+      if (analysis.empty) return;
+      const fluid = currentFluid();
+      const ch = AP.SHIP_CHALLENGES.find(c => c.id === state.challengeId);
+      const bp = AP.SHIP_BLUEPRINTS.find(b => b.id === state.activeBlueprint);
+      const label = state.challengeId !== 'sandbox'
+        ? ch.short
+        : (bp ? bp.name : 'Custom Build');
+
+      const emptyRow = logTbody.querySelector('.ap-trial-empty');
+      if (emptyRow) emptyRow.remove();
+
+      const statusMap = {
+        safe: ['Safe Float', 'is-float'],
+        overloaded: ['Overloaded', 'is-neutral'],
+        neutral: ['Neutral', 'is-neutral'],
+        leaking: ['Leaking', 'is-sink'],
+        capsized: ['Capsized', 'is-sink'],
+        sunk: ['Sunk', 'is-sink']
+      };
+      const [sText, sClass] = statusMap[analysis.status] || ['Tested', 'is-neutral'];
+      const sealStr = analysis.floodedAirCount > 0 ? `${analysis.floodedAirCount} Leak` : `${analysis.sealedAirCount} Air`;
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td><strong>${label}</strong></td>
+        <td>${fluid.name.replace('Olive ', '').replace('Fresh ', '').replace('Ocean ', '').replace('Dead Sea Brine', 'Dead Sea')}</td>
+        <td>${analysis.cellCount} (${analysis.totalMassT.toFixed(1)} t)</td>
+        <td>${analysis.avgDensity.toFixed(2)}</td>
+        <td>${Math.round(Math.abs(analysis.tiltDeg))}° · ${sealStr}</td>
+        <td><span class="ap-status-pill ${sClass}">${sText}</span></td>
+      `;
+      logTbody.prepend(tr);
+    });
+
+    clearLogBtn.addEventListener('click', () => {
+      logTbody.innerHTML = '<tr class="ap-trial-empty"><td colspan="6">Launch a ship and click <strong>Log Build</strong> to compare designs across fluids.</td></tr>';
+    });
+
+    function drawShipBlock(ctx, x, y, cs, matId, isFlooded, isDrydock) {
+      const mat = AP.findShipMaterial(matId);
+      if (!mat) return;
+      const pad = 1.5;
+      const bx = x + pad;
+      const by = y + pad;
+      const bw = cs - pad * 2;
+      const bh = cs - pad * 2;
+
+      ctx.save();
+      if (matId === 'air') {
+        if (isFlooded) {
+          ctx.fillStyle = 'rgba(14, 165, 233, 0.56)';
+          ctx.strokeStyle = '#ef4444';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.roundRect(bx, by, bw, bh, 5);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = '#fef2f2';
+          ctx.font = `800 ${Math.max(8, Math.round(cs * 0.21))}px Inter, system-ui, sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('LEAK', x + cs / 2, y + cs / 2);
+        } else {
+          ctx.fillStyle = isDarkTheme ? 'rgba(14, 165, 233, 0.16)' : 'rgba(224, 242, 254, 0.85)';
+          ctx.strokeStyle = isDarkTheme ? '#38bdf8' : '#0284c7';
+          ctx.lineWidth = 1.6;
+          ctx.setLineDash([4, 3]);
+          ctx.beginPath();
+          ctx.roundRect(bx, by, bw, bh, 5);
+          ctx.fill();
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          ctx.fillStyle = isDarkTheme ? '#bae6fd' : '#0369a1';
+          ctx.font = `${Math.round(cs * 0.36)}px serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('💨', x + cs / 2, y + cs / 2 - 2);
+          if (cs >= 36) {
+            ctx.font = '800 7.5px Inter, system-ui, sans-serif';
+            ctx.fillText('SEAL', x + cs / 2, y + cs - 8);
+          }
+        }
+      } else {
+        ctx.fillStyle = isDarkTheme ? mat.darkColor : mat.color;
+        ctx.strokeStyle = mat.accent;
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.roundRect(bx, by, bw, bh, 6);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.font = `${Math.round(cs * 0.42)}px serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(mat.icon, x + cs / 2, y + cs / 2 - (cs >= 36 ? 4 : 0));
+
+        if (cs >= 36 && !isDrydock) {
+          ctx.fillStyle = (matId === 'ice' || matId === 'gold' || matId === 'cork') ? '#0f172a' : '#f8fafc';
+          ctx.font = '700 8px Inter, system-ui, sans-serif';
+          ctx.fillText(mat.density.toFixed(1), x + cs / 2, y + cs - 7);
+        } else if (cs >= 36) {
+          ctx.fillStyle = (matId === 'ice' || matId === 'gold' || matId === 'cork') ? '#0f172a' : '#f8fafc';
+          ctx.font = '700 8px Inter, system-ui, sans-serif';
+          ctx.fillText(mat.density.toFixed(2), x + cs / 2, y + cs - 7);
+        }
+      }
+      ctx.restore();
+    }
+
+    function tick(dt) {
+      const lay = getLayout();
+      const ctx = c2d.ctx;
+      const pal = palette();
+      const fluid = currentFluid();
+      const analysis = currentAnalysis();
+
+      state.time += dt;
+      if (!reducedMotion) state.wavePhase += dt * 2.1;
+
+      if (surface) {
+        surface.configure(lay.W, 0, 72);
+        surface.update(reducedMotion ? 0 : dt);
+      }
+      if (particles) {
+        particles.bounds = { left: 4, right: lay.W - 4, top: 4, bottom: lay.seaFloorY - 2 };
+        particles.update(dt);
+      }
+
+      // Compute physics motion for launched ship
+      const cs = lay.cellSize;
+      const localComX = (analysis.comX - COLS / 2) * cs;
+      const localComY = (analysis.comY - ROWS / 2) * cs;
+      const localCobX = (analysis.cobX - COLS / 2) * cs;
+      const localCobY = (analysis.cobY - ROWS / 2) * cs;
+
+      let shipCx = lay.dryCx;
+      let shipCy = lay.dryCy;
+      let angleDeg = 0;
+
+      if (state.launched && !analysis.empty) {
+        const hullTopLocal = (analysis.minRow - ROWS / 2) * cs;
+        const hullBotLocal = (analysis.maxRow + 1 - ROWS / 2) * cs;
+        const hullH = Math.max(cs, hullBotLocal - hullTopLocal);
+        const keelOffset = hullBotLocal;
+
+        let targetCy;
+        if (analysis.status === 'sunk') {
+          targetCy = lay.seaFloorY - keelOffset - 2;
+        } else if (analysis.status === 'neutral') {
+          const midWaterY = lay.waterY + (lay.seaFloorY - lay.waterY) * 0.48;
+          targetCy = midWaterY - (hullTopLocal + hullBotLocal) / 2;
+        } else {
+          const draftClamped = AP.clamp(analysis.draftFraction, 0.08, 1.0);
+          targetCy = lay.waterY + draftClamped * hullH - keelOffset;
+        }
+        const maxFloorCy = lay.seaFloorY - keelOffset - 2;
+        targetCy = Math.min(maxFloorCy, targetCy);
+
+        // Spring-damped heave with realistic splash on impact
+        const kHeave = analysis.status === 'sunk' ? 5.5 : 13.5;
+        const damping = analysis.status === 'sunk' ? 3.2 : (3.0 + fluid.viscosity * 8.0);
+        const accY = (targetCy - state.bodyY) * kHeave - state.bodyVy * damping;
+        state.bodyVy += accY * dt;
+        state.bodyY += state.bodyVy * dt;
+
+        // Water impact splash!
+        if (!state.splashed && state.bodyY + keelOffset >= lay.waterY) {
+          state.splashed = true;
+          if (!reducedMotion) {
+            const impact = Math.min(95, Math.abs(state.bodyVy) * 0.45 + analysis.totalMassT * 2.2);
+            if (surface) surface.impulse(lay.W / 2, impact, Math.max(85, analysis.beam * cs * 0.7));
+            if (particles) {
+              const count = Math.min(22, Math.max(7, Math.round(impact / 5)));
+              for (let i = 0; i < count; i += 1) {
+                particles.emit({
+                  x: lay.W / 2 + (Math.random() - 0.5) * Math.max(50, analysis.beam * cs),
+                  y: lay.waterY - 2,
+                  vx: (Math.random() - 0.5) * 150,
+                  vy: -Math.random() * 145 - 40,
+                  radius: 2 + Math.random() * 2.4,
+                  life: 0.45 + Math.random() * 0.35
+                });
+              }
+            }
+          }
+        }
+
+        if (state.bodyY >= maxFloorCy) {
+          state.bodyY = maxFloorCy;
+          if (state.bodyVy > 0) state.bodyVy *= -0.1;
+          state.onFloor = true;
+        } else {
+          state.onFloor = false;
+        }
+
+        // Roll / Capsize physics
+        const bob = (reducedMotion || analysis.status === 'sunk') ? 0 : Math.sin(state.time * 2.2) * 1.6;
+        const targetAngle = analysis.tiltDeg + bob;
+        const kRoll = 12.0;
+        const cRoll = 4.2 + fluid.viscosity * 3.0;
+        state.omega += ((targetAngle - state.angleDeg) * kRoll - state.omega * cRoll) * dt;
+        state.angleDeg += state.omega * dt;
+
+        // Ambient bubbles from flooded leaks
+        if (analysis.floodedAirCount > 0 && !reducedMotion && Math.random() < 0.25) {
+          const fc = analysis.floodedCells[Math.floor(Math.random() * analysis.floodedCells.length)];
+          if (fc) {
+            state.bubbles.push({
+              x: shipCx + (fc.c + 0.5 - COLS / 2) * cs + (Math.random() - 0.5) * 12,
+              y: state.bodyY + (fc.r + 0.5 - ROWS / 2) * cs,
+              vy: -35 - Math.random() * 30,
+              r: 2 + Math.random() * 2,
+              life: 1.0
+            });
+          }
+        }
+
+        shipCy = state.bodyY;
+        angleDeg = state.angleDeg;
+      } else {
+        state.bodyY = lay.dryCy;
+        shipCy = lay.dryCy;
+        angleDeg = 0;
+      }
+
+      const angleRad = (angleDeg * Math.PI) / 180;
+      state.lastRenderCenter = { x: shipCx, y: shipCy, cellSize: cs, angleRad };
+
+      // Update bubbles
+      state.bubbles.forEach(b => { b.y += b.vy * dt; b.life -= dt; });
+      state.bubbles = state.bubbles.filter(b => b.life > 0 && b.y > lay.waterY - 2);
+
+      // ── Clear & draw Sky ──
+      ctx.clearRect(0, 0, lay.W, lay.H);
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, lay.waterY);
+      skyGrad.addColorStop(0, pal.skyTop);
+      skyGrad.addColorStop(1, pal.skyBot);
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, lay.W, lay.waterY);
+
+      // Drydock gantry frame when editing
+      if (!state.launched) {
+        const gx = shipCx - lay.gridW / 2;
+        const gy = shipCy - lay.gridH / 2;
+        ctx.save();
+        ctx.fillStyle = isDarkTheme ? 'rgba(15, 23, 42, 0.45)' : 'rgba(255, 255, 255, 0.62)';
+        ctx.strokeStyle = isDarkTheme ? 'rgba(125, 211, 252, 0.35)' : 'rgba(2, 132, 199, 0.35)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.roundRect(gx - 8, gy - 8, lay.gridW + 16, lay.gridH + 16, 12);
+        ctx.fill();
+        ctx.stroke();
+
+        // Blueprint grid cells
+        ctx.strokeStyle = isDarkTheme ? 'rgba(148, 163, 184, 0.22)' : 'rgba(2, 132, 199, 0.16)';
+        ctx.lineWidth = 1;
+        for (let r = 0; r <= ROWS; r += 1) {
+          ctx.beginPath();
+          ctx.moveTo(gx, gy + r * cs);
+          ctx.lineTo(gx + lay.gridW, gy + r * cs);
+          ctx.stroke();
+        }
+        for (let c = 0; c <= COLS; c += 1) {
+          ctx.beginPath();
+          ctx.moveTo(gx + c * cs, gy);
+          ctx.lineTo(gx + c * cs, gy + lay.gridH);
+          ctx.stroke();
+        }
+
+        // Predicted waterline dashed line across drydock
+        if (!analysis.empty && analysis.status !== 'sunk') {
+          const hullTop = gy + analysis.minRow * cs;
+          const hullBot = gy + (analysis.maxRow + 1) * cs;
+          const draftClamped = AP.clamp(analysis.draftFraction, 0.05, 1.0);
+          const predWaterY = hullBot - draftClamped * (hullBot - hullTop);
+          ctx.setLineDash([6, 4]);
+          ctx.strokeStyle = analysis.draftFraction > 0.78 ? '#ef4444' : '#0284c7';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(gx - 10, predWaterY);
+          ctx.lineTo(gx + lay.gridW + 10, predWaterY);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = analysis.draftFraction > 0.78 ? '#ef4444' : '#0284c7';
+          ctx.font = '800 9.5px Inter, system-ui, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(`est. waterline (${Math.round(analysis.draftFraction * 100)}%)`, shipCx, gy + lay.gridH + 14);
+        }
+        ctx.restore();
+      }
+
+      // ── Draw Ship Blocks (transformed by heave & roll) ──
+      const floodSet = new Set(analysis.floodedCells.map(fc => `${fc.r},${fc.c}`));
+      ctx.save();
+      ctx.translate(shipCx, shipCy);
+      ctx.rotate(angleRad);
+
+      const gx0 = -lay.gridW / 2;
+      const gy0 = -lay.gridH / 2;
+
+      for (let r = 0; r < ROWS; r += 1) {
+        for (let c = 0; c < COLS; c += 1) {
+          const matId = state.grid[r][c];
+          if (matId) {
+            drawShipBlock(ctx, gx0 + c * cs, gy0 + r * cs, cs, matId, floodSet.has(`${r},${c}`), !state.launched);
+          }
+        }
+      }
+
+      // Hover ghost preview
+      if (state.hoverCell) {
+        const { r, c } = state.hoverCell;
+        ctx.save();
+        if (state.selectedTool === 'erase') {
+          ctx.strokeStyle = '#ef4444';
+          ctx.lineWidth = 2.5;
+          ctx.fillStyle = 'rgba(239, 68, 68, 0.2)';
+          ctx.beginPath();
+          ctx.roundRect(gx0 + c * cs + 2, gy0 + r * cs + 2, cs - 4, cs - 4, 5);
+          ctx.fill();
+          ctx.stroke();
+        } else {
+          ctx.globalAlpha = 0.55;
+          drawShipBlock(ctx, gx0 + c * cs, gy0 + r * cs, cs, state.selectedTool, false, true);
+        }
+        ctx.restore();
+      }
+
+      // Center of Mass (amber/red bullseye) & Center of Buoyancy (green diamond)
+      if (state.showCom && !analysis.empty) {
+        // CoB
+        ctx.fillStyle = '#22c55e';
+        ctx.strokeStyle = '#052e16';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(localCobX, localCobY - 7);
+        ctx.lineTo(localCobX + 7, localCobY);
+        ctx.lineTo(localCobX, localCobY + 7);
+        ctx.lineTo(localCobX - 7, localCobY);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // CoM
+        ctx.fillStyle = '#ef4444';
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(localComX, localComY, 6.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(localComX, localComY, 2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // ── Draw Animated Fluid Tank ──
+      ctx.save();
+      const wGrad = ctx.createLinearGradient(0, lay.waterY, 0, lay.H);
+      wGrad.addColorStop(0, fluid.color);
+      wGrad.addColorStop(1, fluid.deepColor);
+      ctx.fillStyle = wGrad;
+
+      ctx.beginPath();
+      const cols = surface ? surface.columns : null;
+      if (cols && cols.length) {
+        for (let i = 0; i < cols.length; i += 1) {
+          const x = (i / (cols.length - 1)) * lay.W;
+          const swell = reducedMotion ? 0 : Math.sin(x * 0.025 + state.wavePhase) * 2.0;
+          const dyWave = reducedMotion ? 0 : AP.clamp(cols[i].y, -16, 16);
+          const wy = lay.waterY + swell + dyWave;
+          if (i === 0) ctx.moveTo(x, wy);
+          else ctx.lineTo(x, wy);
+        }
+      } else {
+        ctx.moveTo(0, lay.waterY);
+        ctx.lineTo(lay.W, lay.waterY);
+      }
+      ctx.lineTo(lay.W, lay.H);
+      ctx.lineTo(0, lay.H);
+      ctx.closePath();
+      ctx.fill();
+
+      // Surface highlight
+      ctx.strokeStyle = fluid.surfaceColor;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      if (cols && cols.length) {
+        for (let i = 0; i < cols.length; i += 1) {
+          const x = (i / (cols.length - 1)) * lay.W;
+          const swell = reducedMotion ? 0 : Math.sin(x * 0.025 + state.wavePhase) * 2.0;
+          const dyWave = reducedMotion ? 0 : AP.clamp(cols[i].y, -16, 16);
+          const wy = lay.waterY + swell + dyWave;
+          if (i === 0) ctx.moveTo(x, wy);
+          else ctx.lineTo(x, wy);
+        }
+      } else {
+        ctx.moveTo(0, lay.waterY);
+        ctx.lineTo(lay.W, lay.waterY);
+      }
+      ctx.stroke();
+
+      // Splash droplets
+      if (particles && particles.particles.length) {
+        ctx.fillStyle = fluid.surfaceColor;
+        particles.particles.forEach(p => {
+          ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+          ctx.fill();
+        });
+        ctx.globalAlpha = 1;
+      }
+
+      // Leak bubbles
+      if (state.bubbles.length) {
+        ctx.fillStyle = 'rgba(224, 242, 254, 0.85)';
+        state.bubbles.forEach(b => {
+          ctx.globalAlpha = Math.max(0, b.life);
+          ctx.beginPath();
+          ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+          ctx.fill();
+        });
+        ctx.globalAlpha = 1;
+      }
+      ctx.restore();
+
+      // Seabed strip
+      ctx.fillStyle = isDarkTheme ? '#334155' : '#94a3b8';
+      ctx.fillRect(0, lay.seaFloorY, lay.W, lay.H - lay.seaFloorY);
+
+      // Force Vectors (W down on left, F_b up on right — clear of hull & corner badges)
+      if (state.showVectors && !analysis.empty && lay.W >= 420) {
+        const rotHalfW = (Math.abs(Math.cos(angleRad)) * analysis.beam + Math.abs(Math.sin(angleRad)) * analysis.height) * cs * 0.5;
+        const halfSpan = state.launched ? Math.max(cs * 1.4, rotHalfW + 18) : (lay.gridW / 2 + 22);
+        const wX = Math.max(96, shipCx - halfSpan);
+        const bX = Math.min(lay.W - 108, shipCx + halfSpan);
+        const midY = AP.clamp(shipCy, 76, lay.seaFloorY - 76);
+
+        const wLen = AP.clamp(Math.sqrt(analysis.totalMassT) * 10 + 14, 18, 60);
+        const eqSubF = Math.min(analysis.totalMassT, analysis.displacementM3 * fluid.density);
+        const bMag = state.launched ? eqSubF : (analysis.displacementM3 * fluid.density);
+        const bLen = AP.clamp(Math.sqrt(Math.max(0.01, bMag)) * 9 + 14, 18, 60);
+
+        const wEnd = Math.min(lay.seaFloorY - 12, midY + wLen);
+        drawArrow(ctx, wX, Math.max(46, midY - 6), wX, wEnd, pal.weightCol, 3);
+        drawPill(ctx, `W = ${analysis.totalMassT.toFixed(1)} t`, wX - 8, AP.clamp((midY + wEnd) / 2, 46, lay.seaFloorY - 18), pal.weightCol, pal, 'right');
+
+        if (analysis.displacementM3 > 0) {
+          const bEnd = Math.max(46, midY - bLen);
+          drawArrow(ctx, bX, Math.min(lay.seaFloorY - 14, midY + 6), bX, bEnd, pal.buoyCol, 3);
+          const fLbl = state.launched ? `F_b = ${eqSubF.toFixed(1)} t` : `Max F_b = ${(analysis.displacementM3 * fluid.density).toFixed(1)} t`;
+          drawPill(ctx, fLbl, bX + 8, AP.clamp((midY + bEnd) / 2, 46, lay.seaFloorY - 18), pal.buoyCol, pal, 'left');
+        }
+      }
+
+      // Corner HUD pills (status centered cleanly to avoid floating fullscreen button on top-right)
+      drawPill(ctx, `${fluid.name} (${fluid.density.toFixed(2)} g/cm³)`, 12, lay.waterY + 20, pal.ink, pal, 'left');
+      drawPill(ctx, state.launched ? 'SEA TRIAL LIVE' : 'DRYDOCK BUILD', 12, 20, state.launched ? pal.buoyCol : pal.tensionCol, pal, 'left');
+
+      if (!analysis.empty) {
+        const badgeText =
+          analysis.status === 'sunk' ? (state.onFloor ? 'SUNK TO SEABED' : 'SINKING ↓') :
+          analysis.status === 'capsized' ? 'CAPSIZED! Too top-heavy' :
+          analysis.status === 'leaking' ? `LEAKING (${analysis.floodedAirCount} air cells)` :
+          analysis.status === 'neutral' ? 'NEUTRAL BUOYANCY' :
+          analysis.status === 'overloaded' ? 'OVERLOADED (Past Plimsoll)' :
+          `SAFE FLOAT (${Math.round(analysis.draftFraction * 100)}% draft)`;
+        const badgeCol =
+          (analysis.status === 'sunk' || analysis.status === 'capsized' || analysis.status === 'leaking') ? pal.weightCol :
+          (analysis.status === 'neutral' || analysis.status === 'overloaded') ? pal.normalCol :
+          pal.buoyCol;
+        drawPill(ctx, badgeText, lay.W - 52, 20, badgeCol, pal, 'right');
+      }
+
+      if (state.showCom && !analysis.empty) {
+        drawPill(ctx, '● CoM  ◆ CoB', lay.W - 12, lay.H - 12, pal.muted, pal, 'right');
+      }
+    }
+
+    buildUI();
+    syncControls();
+    refreshMetrics();
+    window.SimKit.loop(tick, { el: wrap, maxDt: 0.04 });
+
+    return { selectChallenge, loadBlueprint, selectFluid };
+  }
+
+  /* ========================================================================
+     LAB 3B: SHIPS, HULL SHAPE & SUBMARINE BALLAST
      ======================================================================== */
   function initShipsSubLab() {
     const canvas = document.getElementById('ap-ships-canvas');
     if (!canvas || !window.SimKit) return;
 
+    const tabYard = document.getElementById('ap-tab-yard');
     const tabHull = document.getElementById('ap-tab-hull');
     const tabSub = document.getElementById('ap-tab-sub');
+    const paneYard = document.getElementById('ap-pane-yard');
+    const classicGrid = document.getElementById('ap-classic-ships-grid');
     const paneHull = document.getElementById('ap-pane-hull');
     const paneSub = document.getElementById('ap-pane-sub');
 
@@ -1418,7 +2450,7 @@
     }) : null;
 
     const state = {
-      tab: 'hull', // 'hull' | 'sub'
+      tab: tabYard ? 'yard' : 'hull', // 'yard' | 'hull' | 'sub'
       hollowness: 0.75,
       cargoTons: 300,
       waterway: 'ocean',
@@ -1435,13 +2467,21 @@
 
     function switchTab(mode) {
       state.tab = mode;
+      const isYard = mode === 'yard';
       const isHull = mode === 'hull';
+      const isSub = mode === 'sub';
+      if (tabYard) {
+        tabYard.classList.toggle('selected', isYard);
+        tabYard.setAttribute('aria-selected', isYard ? 'true' : 'false');
+      }
       tabHull.classList.toggle('selected', isHull);
       tabHull.setAttribute('aria-selected', isHull ? 'true' : 'false');
-      tabSub.classList.toggle('selected', !isHull);
-      tabSub.setAttribute('aria-selected', !isHull ? 'true' : 'false');
+      tabSub.classList.toggle('selected', isSub);
+      tabSub.setAttribute('aria-selected', isSub ? 'true' : 'false');
+      if (paneYard) paneYard.hidden = !isYard;
+      if (classicGrid) classicGrid.hidden = isYard;
       paneHull.hidden = !isHull;
-      paneSub.hidden = isHull;
+      paneSub.hidden = !isSub;
     }
 
     function updateHullTelemetry(hull) {
@@ -1785,6 +2825,7 @@
     }
 
     function tick(dt) {
+      if (state.tab === 'yard') return;
       const W = c2d.width || 600;
       const H = c2d.height || 360;
       const pal = palette();
@@ -1793,6 +2834,7 @@
       else drawSubMode(c2d.ctx, W, H, dt, pal);
     }
 
+    if (tabYard) tabYard.addEventListener('click', () => switchTab('yard'));
     tabHull.addEventListener('click', () => switchTab('hull'));
     tabSub.addEventListener('click', () => switchTab('sub'));
 
@@ -2033,6 +3075,7 @@
 
     const tankApi = initBuoyancyTank();
     initCrownLab();
+    const yardApi = initShipyardSandbox();
     initShipsSubLab();
     initDensityTable(tankApi);
     initPractice();
@@ -2041,7 +3084,8 @@
       loadMaterial(materialId, fluidId) {
         const mat = AP.REFERENCE_MATERIALS.find(m => m.id === materialId);
         if (mat && tankApi) tankApi.loadCustomMaterial(mat, fluidId);
-      }
+      },
+      shipyard: yardApi
     };
   }
 

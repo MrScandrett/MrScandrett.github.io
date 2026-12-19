@@ -1,3 +1,36 @@
+#module-music .music-start {
+  position:static; display:block; container-type:inline-size;
+  margin:1rem 0; padding:0; background:none; box-shadow:none;
+}
+.music-start h3, #module-music .music-contents {
+  font:700 1.05rem/1.3 system-ui,sans-serif; color:var(--text); margin:1rem 0 .55rem;
+}
+.music-links {display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.5rem}
+.music-instruments {display:flex; flex-wrap:wrap; gap:.4rem}
+#module-music .music-start a {
+  display:flex; align-items:center; justify-content:space-between; gap:.35rem;
+  min-height:48px; padding:.55rem .85rem; border-radius:10px;
+  background:#174b40; color:white; text-decoration:none;
+  font:650 1rem/1.25 system-ui,sans-serif;
+}
+.music-links a::after {content:"↗"; color:#f6d699}
+#module-music .music-instruments a {
+  flex:1 0 auto; justify-content:center; min-height:44px;
+  background:#fff7e5; color:#392a21; border:1px solid #bcaa88;
+}
+#module-music .music-start a:is(:hover,:focus-visible) {
+  background:#f4d798; color:#292016; text-decoration:underline;
+}
+.music-links a:is(:hover,:focus-visible)::after {color:inherit}
+@container (max-width: 610px) {
+  .music-links {grid-template-columns:repeat(2,minmax(0,1fr))}
+  #module-music .music-start a {padding:.5rem; font-size:.94rem}
+  .music-links a::after {content:none}
+}
+@container (max-width: 255px) {
+  .music-links {grid-template-columns:1fr}
+}
+
 #module-music .module-banner.open + .module-drawer { max-height:none !important }
 #music-room {
   margin: 1rem 0 1.5rem;
@@ -20,13 +53,13 @@
 }
 #music-room h3 {font: 500 clamp(1.65rem,4cqi,2.25rem)/1.2 Georgia,serif; margin:0; color:inherit}
 #music-room small {font-size:.82rem;color:inherit}
-#music-room header small,.mr-instruments small {text-transform:uppercase;letter-spacing:.14em;font-weight:700}
+#music-room header small {text-transform:uppercase;letter-spacing:.14em;font-weight:700}
 .mr-keys {
   width:224px; height:56px; border:4px solid #221916; border-radius:5px;
   background:repeating-linear-gradient(90deg,transparent 0 11px,#211e1d 11px 21px,transparent 21px 27px,#211e1d 27px 37px,transparent 37px 59px,#211e1d 59px 69px,transparent 69px 75px,#211e1d 75px 85px,transparent 85px 91px,#211e1d 91px 101px,transparent 101px 112px) top left/100% 62% no-repeat,repeating-linear-gradient(90deg,#fff6df 0 15px,#594331 15px 16px);
   box-sizing:content-box;
 }
-#music-room nav {display:grid; grid-template-columns:repeat(6,1fr);gap:1px;background:#cebea3;position:static}
+#music-room nav {display:grid; grid-template-columns:repeat(2,1fr);gap:1px;background:#cebea3;position:static}
 #music-room :is(button,select,a) {font:600 .92rem/1.35 system-ui,sans-serif; color:#392a21; background:#fffcf4;border:1px solid #bca88b;border-radius:8px;padding:.65rem .85rem;min-height:44px;cursor:pointer;text-decoration:none;box-shadow:none}
 #music-room nav :is(a,button) {display:grid;align-content:center;text-align:left;border:0;border-radius:0;padding:1em;background:#f3e9d5}
 #music-room nav b {font: bold 1.07rem Georgia,serif}
@@ -43,15 +76,8 @@
 #mr-time {font: bold 1.65rem Georgia,serif}
 .mr-tools {flex-direction:column;justify-content:center;border-left:1px solid #cebea3}
 #mr-tempo {accent-color:#174b40;width:80%;min-height:27px}
-.mr-instruments {padding:.6em 1.2em;background:#eadfc8}
-#music-room .mr-instruments a {background:transparent;border:0;padding:.75em .5em}
-#music-room .mr-instruments a:hover {text-decoration:underline}
-@container (max-width: 930px) {
-  #music-room nav {grid-template-columns:repeat(3,1fr)}
-}
 @container (max-width: 660px) {
   .mr-keys {display:none}
-  #music-room nav {grid-template-columns:repeat(2,1fr)}
   #music-room nav :is(a,button) {padding:.65em}
   .mr-desk {grid-template-columns:1fr;padding:.8em}
   .mr-tools {flex-direction:row;border:0;border-top:1px solid #cebea3;padding-top:.75em}

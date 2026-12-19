@@ -229,6 +229,17 @@
     paintAccidentals(signature.querySelector('.staff-accidentals'),useFlatSix?-6:6,18,6.5,13.6,1.7);
     renderSignature(count,selectedTitle());
     document.getElementById('wheel-selection').textContent=selectedTitle();
+    const route=HarmonyMap.query(name,activeMode);
+    document.getElementById('open-scale').href='scales-and-modes.html'+route+'#scale-library';
+    document.getElementById('open-chord').href='chords-and-extended-harmony.html'+route;
+    const stack=document.getElementById('stack-mode');
+    const symbol=notes[activeMode]+HarmonyMap.sevenths[activeMode];
+    const thirds=[0,2,4,6].map(i=>notes[(activeMode+i)%7]);
+    stack.textContent='▶ Scale → '+symbol+' · '+thirds.join(' ');
+    stack.onclick=()=>{
+      const pitches=Array.from({length:8},(_,i)=>48+current()[4]+scaleOffset(activeMode+i));
+      sound([...pitches.map((p,i)=>[i*.26,[p],.4]),[2.35,[0,2,4,6].map(i=>pitches[i]),2]],selectedTitle()+' → '+symbol);
+    };
     document.getElementById('key-detail').innerHTML=`<div class="key-heading"><div><p class="eyebrow">YOUR MUSICAL HOME</p><h2>${selectedTitle()}</h2></div><div class="signature-badge"><strong>${count===0?'♮':Math.abs(count)+(count>0?' ♯':' ♭')}</strong>${count===0?'all natural':(count>0?'sharp':'flat')+(Math.abs(count)===1?'':'s')}</div></div><p>${count===0?'No sharps or flats. Start with these seven notes.':`Use ${(count>0?'F C G D A E B':'B E A D G C F').split(' ').slice(0,Math.abs(count)).map(n=>n+(count>0?'♯':'♭')).join(' · ')} in this key.`}${selected===6?' <button type="button" id="switch-spelling">Spell as '+(useFlatSix?'F♯':'G♭')+'</button>':''}</p>`;
     document.getElementById('switch-spelling')?.addEventListener('click',()=>{useFlatSix=!useFlatSix;select(6);document.getElementById('switch-spelling').focus();});
     document.getElementById('minor-title').textContent=minor+' minor';
@@ -746,5 +757,10 @@
     selectRoute(route.value, true);
   }
   initColtraneCircle();
-  select(0);
+  useFlatSix=HarmonyMap.key==='G♭';
+  selected=useFlatSix?6:keys.findIndex(k=>k[0]===HarmonyMap.key);
+  activeMode=HarmonyMap.mode;
+  diagramDegree=activeMode;
+  if(activeMode && activeMode!==5)setModes(true);
+  else select(selected);
 })();

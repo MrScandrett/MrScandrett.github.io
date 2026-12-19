@@ -70,7 +70,7 @@ export function handoutHeader(doc,settings){
   return header;
 }
 
-export function installHandouts(root,capture,print) {
+export function installHandouts(root,capture,print,scales=[],songNames=()=>[]) {
   const dialog=root.querySelector('[data-handouts]'), form=dialog.querySelector('form');
   const field=id=>form.elements.namedItem(id);
   const list=dialog.querySelector('ol'), status=dialog.querySelector('[role=status]');
@@ -82,14 +82,78 @@ export function installHandouts(root,capture,print) {
       remove.type='button'; remove.textContent='Remove';
       remove.setAttribute('aria-label','Remove '+entry.title);
       remove.onclick=()=>{packet.splice(i,1);update();};
-      li.append(entry.title+' · '+entry.count+' pp. ',remove);list.append(li);
+      li.append(entry.title+(entry.chart?' ':' · '+entry.count+' pp. '),remove);list.append(li);
     });
     field('packet').disabled=!packet.length;
-    field('packet').textContent='Print packet ('+packet.reduce((sum,item)=>sum+item.count,0)+' pages)';
+    field('packet').textContent='Print packet ('+packet.length+' items)';
   }
+  const chartOptions=dialog.querySelector('[data-chart-options]');
+  const preview=dialog.querySelector('[data-chart-preview]');
+  const checks=['song','scaleNotes','triads','sevenths','tones','degrees','intervals','barsUsed'];
+  const presets={
+    song:['song'],easy:['song','scaleNotes','tones'],system:['scaleNotes','triads','tones','degrees'],
+    advanced:checks
+  };
+  function option(name,label,value){
+    const item=dialog.ownerDocument.createElement('option');
+    item.textContent=label; item.value=value; field(name).append(item);
+  }
+  for(const name of 'C Db D Eb E F F# Gb G Ab A Bb B C#'.split(' '))option('tonic',name.replace('b','♭').replace('#','♯'),name);
+  for(const {name} of scales)option('scale',name,name);
+  const filter=dialog.querySelector('[data-song-filter]');
+  const choices=filter.querySelector('fieldset');
+  const boxes=()=>Array.from(choices.querySelectorAll('input'));
+  let previous='';
+  function populate(){
+    const names=[...new Set(songNames())];
+    if(previous===JSON.stringify(names))return;
+    previous=JSON.stringify(names);
+    choices.querySelectorAll('label').forEach(node=>node.remove());
+    for(const name of names){
+      const label=dialog.ownerDocument.createElement('label');
+      const box=dialog.ownerDocument.createElement('input');
+      box.type='checkbox';box.value=name;box.checked=true;
+      label.append(box,' '+name);choices.append(label);
+    }
+  }
+  for(const btn of filter.querySelectorAll('button'))btn.onclick=()=>{
+    boxes().forEach(box=>box.checked=btn.dataset.selectChords==='all');
+    refresh();
+  };
+  let fixed=false;
+  function refresh(){
+    const chart=field('layout').value==='chart';
+    chartOptions.hidden=!chart;
+    field('bars').closest('label').hidden=chart;
+    field('bars').disabled=chart||fixed;
+    field('size').disabled=!chart&&fixed;
+    field('single').textContent=chart?'Print chart':'Print this score';
+    filter.hidden=!field('song').checked;
+    field('order').disabled=field('barsUsed').disabled=!field('song').checked;
+    field('tonic').disabled=field('scale').disabled=!['scaleNotes','triads','sevenths'].some(k=>field(k).checked);
+    status.textContent=!chart&&fixed?'Original arrangements retain their published page layout.':'';
+    preview.replaceChildren();
+    if(chart)try{preview.innerHTML=snapshot().html;}catch(e){preview.textContent=e.message;}
+  }
+  form.addEventListener('change',event=>{
+    if(event.target.name==='preset'){
+      const preset=field('preset').value;
+      checks.forEach(k=>field(k).checked=presets[preset].includes(k));
+      field('instrument').value=preset==='easy'?'piano':'none';
+      field('size').value=preset==='easy'?'beginner':'auto';
+      field('order').value='unique';
+    }
+    refresh();
+  });
   function snapshot(){
     const settings=Object.fromEntries(['student','date','task','notes','size','bars'].map(k=>[k,field(k).value.trim().replace(/\s+/g,' ')]));
     settings.lines=field('lines').checked;
+    if(field('layout').value==='chart'){
+      settings.chart=true;
+      settings.selected=boxes().filter(b=>b.checked).map(b=>b.value);
+      for(const key of checks)settings[key]=field(key).checked;
+      for(const key of ['order','instrument','scale','tonic'])settings[key]=field(key).value;
+    }
     return capture(settings);
   }
   form.onsubmit=event=>event.preventDefault();
@@ -110,9 +174,9 @@ export function installHandouts(root,capture,print) {
     } catch(error){status.textContent=error.message;}
   });
   return function open(sheetView){
-    const fixed=sheetView==='arrangement';
-    field('size').disabled=field('bars').disabled=fixed;
-    status.textContent=fixed?'Original arrangements retain their published page layout.':'';
+    fixed=sheetView==='arrangement';
+    populate();
+    refresh();
     update(); dialog.showModal();
   };
 }

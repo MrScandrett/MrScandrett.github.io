@@ -51,6 +51,16 @@ function chordName(c) {
 // The sheet's Realbook chord font has no lowercase, so "Gm7" would print as "GM7", a major chord.
 // On the sheet, minor is written Real Book style: G-7, A-(maj7). Everywhere else keeps a lowercase m.
 function realbookChord(name) { return name.replace(/^([A-G][#b♯♭]?)(?:min|mi|m)(?!aj)/, '$1-'); }
+// Width of a chord label on the sheet, in ems of its font size: Realbook's own advances (♭ and ♯ come from a
+// fallback font a full em wide), so a label is only pushed off its beat when it would really touch the last one.
+var REALBOOK_EM = { '0': .4, '1': .33, '2': .44, '3': .37, '4': .44, '5': .33, '6': .41, '7': .4, '8': .4, '9': .34,
+  ' ': .24, '/': .25, '(': .28, ')': .26, 'ø': .33, '°': .29, '+': .34, '-': .36, 'i': .23, 'M': .68, 'm': .53,
+  'A': .44, 'B': .5, 'C': .5, 'D': .56, 'E': .47, 'F': .39, 'G': .57, 'a': .36, 'j': .39, '♭': 1, '♯': 1, '𝄫': 1, '𝄪': 1 };
+function chordLabelEm(text, plainFont) {
+  return Array.from(text).reduce(function (sum, ch) {
+    return sum + (/[♭♯𝄫𝄪]/u.test(ch) ? 1 : plainFont ? .65 : REALBOOK_EM[ch] || .5);
+  }, 0);
+}
 // Chord labels on the sheet: letters (C, Am7), Roman numerals (I, vi7) or Nashville numbers (1, 6m7).
 // The degree is measured from the key the sheet is written in; Roman numerals in a minor key count from
 // the natural minor scale (i, iv, ♭III), Nashville numbers always count from the major scale.
@@ -77,6 +87,21 @@ function functionName(c, key, style) {
   var out = accMark(g.a) + head + tail;
   if (c.bass) { var b = degreeOf(c.bass, key, nash); out += '/' + accMark(b.a) + b.n; }
   return out;
+}
+// A Nashville number as charts write it: the number and a quality mark on the line, the extension raised,
+// and any slash bass back on the line. Raising keeps digits apart: C7♭9 in F is 5 with a small 7(♭9), never "57♭9".
+function nashvilleParts(c, key) {
+  var g = degreeOf(c.root, key, true), q = c.q, mark = '', sup = q;
+  var take = function (n, m) { mark = m; sup = q.slice(n); };
+  if (q === 'm7b5') { mark = 'ø'; sup = '7'; }
+  else if (/^mmaj/.test(q)) take(1, '−');
+  else if (/^m(?!aj)/.test(q)) take(1, '−');
+  else if (/^dim/.test(q)) take(3, '°');
+  else if (/^aug/.test(q)) take(3, '+');
+  sup = sup.replace(/^6add9$/, '6/9').replace(/^((?:maj)?\d+)([b#].*)$/, '$1($2)').replace(/b/g, '♭').replace(/#/g, '♯');
+  var bass = '';
+  if (c.bass) { var b = degreeOf(c.bass, key, true); bass = '/' + accMark(b.a) + b.n; }
+  return { base: accMark(g.a) + g.n + mark, sup: sup, bass: bass };
 }
 function chordAt(chords, t) {
   for (var i = chords.length - 1; i >= 0; i--) if (chords[i].start <= t + EPS) return chords[i];
@@ -140,7 +165,7 @@ function mapQuality(rawQ) {
   // A degree such as add13 can double a sixth. Keep one voice per pitch class.
   degrees = degrees.filter(function (x, i, all) { return !all.slice(i + 1).some(function (y) { return mod(y.iv - x.iv, 12) === 0; }); });
   Q[q] = { iv: degrees.map(function (x) { return x.iv; }), lo: degrees.map(function (x) { return x.d - 1; }),
-    sym: q, name: q + ' chord' };
+    sym: formatDisplayQuality(q), name: q + ' chord' };
   return q;
 }
 
@@ -209,7 +234,8 @@ function shiftChord(chord, from, to) {
 }
 
 export {
+  chordLabelEm,
   realbookChord, TRIADS, mapQuality, chordTones, chordAt, NOTE_RE, REST_RE, parseChordBar,
-  Q, triadQuality, triadDegree, triadSteps, chordPitch, chordName, functionName,
+  Q, triadQuality, triadDegree, triadSteps, chordPitch, chordName, functionName, nashvilleParts,
   formatDisplayQuality, shiftChord,
 };

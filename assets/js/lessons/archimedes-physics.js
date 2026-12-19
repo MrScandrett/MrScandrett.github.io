@@ -465,6 +465,613 @@
     return OBJECTS.find(o => o.id === id) || OBJECTS[0];
   }
 
+  /* ========================================================================
+     SHIPYARD SANDBOX — MULTI-MATERIAL HULL, FLOODING, STABILITY & CHALLENGES
+     ======================================================================== */
+  const SHIP_GRID_COLS = 8;
+  const SHIP_GRID_ROWS = 5;
+
+  const SHIP_MATERIALS = [
+    {
+      id: 'air',
+      name: 'Sealed Air',
+      short: 'Air',
+      icon: '💨',
+      density: 0.001,
+      role: 'lift',
+      roleLabel: 'Lift',
+      color: '#e0f2fe',
+      darkColor: '#0c4a6e',
+      accent: '#0284c7',
+      note: 'Trapped air pocket (0.001 g/cm³). Huge lift — but only if walls seal the sides and bottom! Leaks flood instantly.'
+    },
+    {
+      id: 'cork',
+      name: 'Cork Core',
+      short: 'Cork',
+      icon: '🍾',
+      density: 0.25,
+      role: 'lift',
+      roleLabel: 'Float',
+      color: '#d4a96a',
+      darkColor: '#926330',
+      accent: '#854d0e',
+      note: 'Cellular bark packed with air (0.25 g/cm³). Unsinkable floatation that cannot flood.'
+    },
+    {
+      id: 'wood',
+      name: 'Pine Timber',
+      short: 'Pine',
+      icon: '🪵',
+      density: 0.55,
+      role: 'hull',
+      roleLabel: 'Hull',
+      color: '#b47436',
+      darkColor: '#854d1e',
+      accent: '#713f12',
+      note: 'Classic shipbuilding wood (0.55 g/cm³). Watertight and buoyant — seals trapped air inside hulls.'
+    },
+    {
+      id: 'ice',
+      name: 'Ice Slab',
+      short: 'Ice',
+      icon: '🧊',
+      density: 0.92,
+      role: 'tricky',
+      roleLabel: 'Tricky',
+      color: '#bae6fd',
+      darkColor: '#38bdf8',
+      accent: '#0284c7',
+      note: 'Floats 92% submerged in fresh water (1.00), yet sinks in olive oil (0.92)!'
+    },
+    {
+      id: 'cargo',
+      name: 'Cargo Crate',
+      short: 'Cargo',
+      icon: '📦',
+      density: 1.03,
+      role: 'cargo',
+      roleLabel: 'Payload',
+      color: '#f59e0b',
+      darkColor: '#b45309',
+      accent: '#78350f',
+      note: 'Dense freight (1.03 g/cm³ — same as a fresh egg). Sinks in fresh water unless carried by a buoyant hull.'
+    },
+    {
+      id: 'granite',
+      name: 'Granite Block',
+      short: 'Granite',
+      icon: '🪨',
+      density: 2.70,
+      role: 'heavy',
+      roleLabel: 'Heavy',
+      color: '#9ca3af',
+      darkColor: '#4b5563',
+      accent: '#374151',
+      note: 'Solid rock (2.70 g/cm³). Terrible hull material — useful for ballast or "Designed to Sink" builds.'
+    },
+    {
+      id: 'steel',
+      name: 'Solid Steel',
+      short: 'Steel',
+      icon: '⚙️',
+      density: 7.85,
+      role: 'heavy',
+      roleLabel: 'Heavy',
+      color: '#64748b',
+      darkColor: '#334155',
+      accent: '#1e293b',
+      note: 'Solid steel plate (7.85 g/cm³). Sinks alone in water — only floats when enclosing air or on liquid mercury.'
+    },
+    {
+      id: 'lead',
+      name: 'Lead Keel',
+      short: 'Lead',
+      icon: '⚓',
+      density: 11.34,
+      role: 'ballast',
+      roleLabel: 'Keel',
+      color: '#475569',
+      darkColor: '#1e293b',
+      accent: '#0f172a',
+      note: 'Super-dense keel ballast (11.34 g/cm³). Place low to stop capsizing — too much sinks the ship.'
+    },
+    {
+      id: 'gold',
+      name: 'Gold Vault',
+      short: 'Gold',
+      icon: '🪙',
+      density: 19.30,
+      role: 'cargo',
+      roleLabel: 'Treasure',
+      color: '#facc15',
+      darkColor: '#ca8a04',
+      accent: '#854d0e',
+      note: 'Pure gold cargo (19.30 g/cm³). Denser than even mercury — demands huge buoyancy or brine!'
+    }
+  ];
+
+  const SHIP_MAT_MAP = Object.create(null);
+  SHIP_MATERIALS.forEach(m => { SHIP_MAT_MAP[m.id] = m; });
+
+  function findShipMaterial(id) {
+    return SHIP_MAT_MAP[id] || null;
+  }
+
+  function createEmptyShipGrid(cols = SHIP_GRID_COLS, rows = SHIP_GRID_ROWS) {
+    return Array.from({ length: rows }, () => Array(cols).fill(null));
+  }
+
+  function parseBlueprint(rowsStr) {
+    const map = {
+      '.': null,
+      A: 'air',
+      K: 'cork',
+      W: 'wood',
+      I: 'ice',
+      C: 'cargo',
+      G: 'granite',
+      S: 'steel',
+      L: 'lead',
+      O: 'gold'
+    };
+    const grid = createEmptyShipGrid(SHIP_GRID_COLS, SHIP_GRID_ROWS);
+    rowsStr.forEach((line, r) => {
+      if (r >= SHIP_GRID_ROWS) return;
+      const chars = line.replace(/\s+/g, '').split('');
+      chars.forEach((ch, c) => {
+        if (c < SHIP_GRID_COLS) grid[r][c] = map[ch] || null;
+      });
+    });
+    return grid;
+  }
+
+  const SHIP_BLUEPRINTS = [
+    {
+      id: 'hollow-barge',
+      name: 'Hollow Barge',
+      tag: 'Floats',
+      fluidId: 'seawater',
+      desc: 'Wood hull trapping dry air pockets around two cargo crates — rides high and upright.',
+      grid: parseBlueprint([
+        '........',
+        '.WACCAW.',
+        '.WAAAAW.',
+        '.WAAAAW.',
+        '.WWWWWW.'
+      ])
+    },
+    {
+      id: 'steel-hull',
+      name: 'Steel Freighter',
+      tag: 'Perfect Ship',
+      fluidId: 'seawater',
+      desc: '2 solid steel keel blocks + 2 cargo crates buoyed by cork lining and sealed air.',
+      grid: parseBlueprint([
+        '........',
+        'WAC..CAW',
+        'WAAAAAAW',
+        'WAAAAAAW',
+        'WKSKKSKW'
+      ])
+    },
+    {
+      id: 'steel-brick',
+      name: 'Steel Brick',
+      tag: 'Sinks',
+      fluidId: 'seawater',
+      desc: 'Solid steel with zero trapped air — classic "wrong resource" demonstration.',
+      grid: parseBlueprint([
+        '........',
+        '........',
+        '..SSSS..',
+        '..SSSS..',
+        '........'
+      ])
+    },
+    {
+      id: 'tippy-tower',
+      name: 'Tippy Tower',
+      tag: 'Capsizes',
+      fluidId: 'water',
+      desc: 'Heavy granite balanced high on a narrow cork stack — floats, then capsizes sideways!',
+      grid: parseBlueprint([
+        '...G....',
+        '...KK...',
+        '...KK...',
+        '...KK...',
+        '...KK...'
+      ])
+    },
+    {
+      id: 'sinker-raft',
+      name: 'Fool\'s Raft',
+      tag: 'Sinks',
+      fluidId: 'seawater',
+      desc: 'Looks buoyant with cork on top, but hidden granite drags average density above seawater.',
+      grid: parseBlueprint([
+        '........',
+        '........',
+        '..KKKK..',
+        '..G..G..',
+        '..GGGG..'
+      ])
+    },
+    {
+      id: 'clear',
+      name: 'Clear Drydock',
+      tag: 'Empty',
+      fluidId: null,
+      desc: 'Start from an empty blueprint grid.',
+      grid: createEmptyShipGrid()
+    }
+  ];
+
+  const SHIP_CHALLENGES = [
+    {
+      id: 'sandbox',
+      name: 'Free Sandbox',
+      short: 'Free Build',
+      fluidId: null,
+      goal: 'Experiment with any mix of buoyant, structural, heavy, and tricky materials in any fluid.'
+    },
+    {
+      id: 'perfect-ship',
+      name: 'The Perfect Steel Ship',
+      short: 'Perfect Ship',
+      fluidId: 'seawater',
+      goal: 'Build an upright, leak-free vessel with ≥ 2 Solid Steel + ≥ 2 Cargo Crates that floats safely (draft ≤ 78%) in Ocean Seawater.'
+    },
+    {
+      id: 'heavy-ballast',
+      name: 'Lead Keel Stability',
+      short: 'Keel Balance',
+      fluidId: 'water',
+      goal: 'Carry ≥ 4 Cargo Crates with ≥ 1 Lead Keel in Fresh Water — upright (|tilt| ≤ 8°), zero leaks, draft ≤ 85%.'
+    },
+    {
+      id: 'gold-vault',
+      name: 'Gold Vault Barge',
+      short: 'Gold Vault',
+      fluidId: 'deadsea',
+      goal: 'Haul ≥ 1 Gold Vault (19.30 g/cm³) across Dead Sea Brine (1.24) upright with zero leaks and draft ≤ 88%.'
+    },
+    {
+      id: 'ice-oil-trap',
+      name: 'Ice & Oil Trap',
+      short: 'Ice / Oil',
+      fluidId: 'water',
+      goal: 'Use ≥ 4 Ice Slabs so your build floats in Fresh Water (1.00) yet sinks in Olive Oil (0.92) — aim for 0.92 < ρ < 1.00.'
+    },
+    {
+      id: 'designed-to-sink',
+      name: 'Designed to Sink!',
+      short: 'Sink It',
+      fluidId: 'seawater',
+      goal: 'Disguise ≥ 3 Cork or Pine blocks inside a vessel that STILL sinks to the seabed in Ocean Seawater (ρ > 1.03).'
+    },
+    {
+      id: 'neutral-barge',
+      name: 'Neutral Sub-Barge',
+      short: 'Neutral Trim',
+      fluidId: 'seawater',
+      goal: 'Build ≥ 6 leak-free blocks tuned to match Ocean Seawater (0.98 ≤ ρ ≤ 1.08) so it hovers mid-depth.'
+    },
+    {
+      id: 'mercury-raft',
+      name: 'Steel on Mercury',
+      short: 'Mercury Raft',
+      fluidId: 'mercury',
+      goal: 'Use ≥ 6 Solid Steel blocks with NO Air, Cork, or Pine — sinks in Fresh Water yet floats upright on Mercury (13.55).'
+    }
+  ];
+
+  /**
+   * Analyze a 2D ship grid for mass, displacement, hull flooding, center of mass,
+   * center of buoyancy, draft, static tilt, and stability margin.
+   */
+  function analyzeShipGrid(grid, { fluidDensity = 1.025 } = {}) {
+    const safeFluid = Math.max(0.1, Number(fluidDensity) || 1.025);
+    const rows = Array.isArray(grid) ? grid.length : SHIP_GRID_ROWS;
+    const cols = rows > 0 && Array.isArray(grid[0]) ? grid[0].length : SHIP_GRID_COLS;
+
+    const counts = Object.create(null);
+    SHIP_MATERIALS.forEach(m => { counts[m.id] = 0; });
+
+    let cellCount = 0;
+    let minCol = cols;
+    let maxCol = -1;
+    let minRow = rows;
+    let maxRow = -1;
+
+    for (let r = 0; r < rows; r += 1) {
+      for (let c = 0; c < cols; c += 1) {
+        const id = grid[r] && grid[r][c];
+        if (!id || !SHIP_MAT_MAP[id]) continue;
+        cellCount += 1;
+        counts[id] += 1;
+        if (c < minCol) minCol = c;
+        if (c > maxCol) maxCol = c;
+        if (r < minRow) minRow = r;
+        if (r > maxRow) maxRow = r;
+      }
+    }
+
+    if (cellCount === 0) {
+      return {
+        empty: true,
+        cols,
+        rows,
+        cellCount: 0,
+        counts,
+        sealedAirCount: 0,
+        floodedAirCount: 0,
+        floodedCells: [],
+        overtopped: false,
+        totalMassT: 0,
+        volumeM3: 0,
+        displacementM3: 0,
+        avgDensity: 0,
+        effectiveDensity: 0,
+        weightN: 0,
+        maxBuoyantN: 0,
+        eqBuoyantN: 0,
+        draftFraction: 0,
+        freeboardPct: 100,
+        comX: cols / 2,
+        comY: rows / 2,
+        cobX: cols / 2,
+        cobY: rows / 2,
+        beam: 0,
+        height: 0,
+        minCol: 0,
+        maxCol: 0,
+        minRow: 0,
+        maxRow: 0,
+        tiltDeg: 0,
+        stabilityMargin: 0,
+        capsized: false,
+        status: 'empty',
+        floatsInFluid(rho) { return false; }
+      };
+    }
+
+    // BFS flood-fill from left, right, and bottom boundaries (below the hull's top rim)
+    // through empty/air cells to detect unsealed air compartments that leak water.
+    const visited = Array.from({ length: rows }, () => Array(cols).fill(false));
+    const queue = [];
+
+    function pushIfOpen(r, c) {
+      if (r < 0 || r >= rows || c < 0 || c >= cols || visited[r][c]) return;
+      const id = grid[r][c];
+      if (!id || id === 'air') {
+        // Prevent open sky above or at the top deck rim from flooding an open-top cargo hold.
+        if (r <= minRow && !id) return;
+        visited[r][c] = true;
+        queue.push([r, c]);
+      }
+    }
+
+    for (let c = 0; c < cols; c += 1) {
+      pushIfOpen(rows - 1, c); // bottom boundary
+    }
+    for (let r = minRow + 1; r < rows; r += 1) {
+      pushIfOpen(r, 0);        // left hull wall boundary
+      pushIfOpen(r, cols - 1); // right hull wall boundary
+    }
+
+    while (queue.length > 0) {
+      const [cr, cc] = queue.shift();
+      pushIfOpen(cr - 1, cc);
+      pushIfOpen(cr + 1, cc);
+      pushIfOpen(cr, cc - 1);
+      pushIfOpen(cr, cc + 1);
+    }
+
+    // Collect flooded air cells & compute un-flooded structural/sealed volume and mass
+    const floodedCells = [];
+    let sealedAirCount = 0;
+    let floodedAirCount = 0;
+    let totalMassT = 0;
+    let displacementM3 = 0;
+    let massX = 0;
+    let massY = 0;
+    let volX = 0;
+    let volY = 0;
+
+    // Track dry mass (if no flooding occurred, useful for checking Ice/Oil density etc.)
+    let dryMassT = 0;
+
+    for (let r = 0; r < rows; r += 1) {
+      for (let c = 0; c < cols; c += 1) {
+        const id = grid[r][c];
+        if (!id || !SHIP_MAT_MAP[id]) continue;
+        const mat = SHIP_MAT_MAP[id];
+        const cx = c + 0.5;
+        const cy = r + 0.5;
+        dryMassT += mat.density;
+
+        if (id === 'air') {
+          if (visited[r][c]) {
+            floodedAirCount += 1;
+            floodedCells.push({ r, c });
+            // Flooded air holds surrounding fluid instead of displacing it
+            totalMassT += safeFluid;
+            massX += safeFluid * cx;
+            massY += safeFluid * cy;
+          } else {
+            sealedAirCount += 1;
+            totalMassT += mat.density;
+            displacementM3 += 1;
+            massX += mat.density * cx;
+            massY += mat.density * cy;
+            volX += cx;
+            volY += cy;
+          }
+        } else {
+          totalMassT += mat.density;
+          displacementM3 += 1;
+          massX += mat.density * cx;
+          massY += mat.density * cy;
+          volX += cx;
+          volY += cy;
+        }
+      }
+    }
+
+    const dryAvgDensity = dryMassT / cellCount;
+    const avgDensity = totalMassT / cellCount;
+    const comX = massX / Math.max(0.001, totalMassT);
+    const comY = massY / Math.max(0.001, totalMassT);
+    const cobX = displacementM3 > 0 ? volX / displacementM3 : comX;
+    const cobY = displacementM3 > 0 ? volY / displacementM3 : comY;
+
+    const beam = maxCol - minCol + 1;
+    const height = maxRow - minRow + 1;
+
+    // Effective density compared to fluid (when flooded air exists, displaced volume drops!)
+    const effectiveDensity = displacementM3 > 0 ? totalMassT / cellCount : Infinity;
+    const draftFraction = effectiveDensity / safeFluid;
+    const freeboardPct = Math.max(0, (1 - draftFraction) * 100);
+    const overtopped = sealedAirCount > 0 && draftFraction >= 1.0;
+
+    // Force units: 1 cell = 1 m^3 -> 1 metric ton = 1000 kg -> weight = tons * 9.81 kN
+    const weightN = dryMassT * G;
+    const maxBuoyantN = displacementM3 * safeFluid * G;
+    const eqBuoyantN = Math.min(weightN, maxBuoyantN);
+
+    // Static stability: wide beam restores tilt; high CoM above CoB causes capsize
+    const dx = comX - cobX; // positive = heavy right -> clockwise positive tilt
+    const lever = cobY - comY; // positive = CoM higher than CoB (top-heavy)
+    const formBonus = (beam * beam) / Math.max(1, 10 * height);
+    const stabilityMargin = formBonus - lever;
+    const capsized = stabilityMargin < -0.05 && draftFraction > 0.08 && draftFraction < 1.15;
+
+    let tiltDeg = 0;
+    if (capsized) {
+      const dir = Math.abs(dx) > 0.03 ? Math.sign(dx) : 1;
+      tiltDeg = dir * clamp(58 + Math.abs(stabilityMargin) * 28, 52, 86);
+    } else {
+      const stiffness = Math.max(0.35, stabilityMargin + 0.55);
+      tiltDeg = clamp((dx * 22) / stiffness, -42, 42);
+    }
+
+    const isNeutral = Math.abs(effectiveDensity - safeFluid) < 0.045;
+    let status = 'safe';
+    if (displacementM3 === 0 || effectiveDensity > safeFluid + 0.045) status = 'sunk';
+    else if (isNeutral) status = 'neutral';
+    else if (capsized) status = 'capsized';
+    else if (floodedAirCount > 0) status = 'leaking';
+    else if (draftFraction > 0.78) status = 'overloaded';
+
+    return {
+      empty: false,
+      cols,
+      rows,
+      cellCount,
+      counts,
+      sealedAirCount,
+      floodedAirCount,
+      floodedCells,
+      overtopped,
+      dryMassT,
+      dryAvgDensity,
+      totalMassT,
+      volumeM3: cellCount,
+      displacementM3,
+      avgDensity,
+      effectiveDensity,
+      weightN,
+      maxBuoyantN,
+      eqBuoyantN,
+      draftFraction,
+      freeboardPct,
+      comX,
+      comY,
+      cobX,
+      cobY,
+      beam,
+      height,
+      minCol,
+      maxCol,
+      minRow,
+      maxRow,
+      tiltDeg,
+      stabilityMargin,
+      capsized,
+      status,
+      floatsInFluid(rho) {
+        return displacementM3 > 0 && effectiveDensity < rho;
+      }
+    };
+  }
+
+  /**
+   * Evaluate whether the current ship analysis passes a Shipyard Challenge.
+   */
+  function evaluateShipChallenge(challengeId, analysis, fluidDensity = 1.025) {
+    if (!challengeId || challengeId === 'sandbox') {
+      return { id: 'sandbox', passed: false, checks: [], summary: 'Free build — switch to a challenge to test your engineering!' };
+    }
+    if (!analysis || analysis.empty) {
+      return { id: challengeId, passed: false, checks: [{ ok: false, label: 'Place blocks on the drydock grid to start.' }], summary: 'Empty drydock.' };
+    }
+
+    const c = analysis.counts;
+    const checks = [];
+
+    if (challengeId === 'perfect-ship') {
+      checks.push({ ok: c.steel >= 2, label: `Solid Steel blocks: ${c.steel} / 2+` });
+      checks.push({ ok: c.cargo >= 2, label: `Cargo Crates: ${c.cargo} / 2+` });
+      checks.push({ ok: analysis.floodedAirCount === 0, label: analysis.floodedAirCount === 0 ? 'Hull watertight (0 leaks)' : `${analysis.floodedAirCount} air cell(s) leaking!` });
+      checks.push({ ok: analysis.draftFraction <= 0.78 && analysis.avgDensity < fluidDensity, label: `Safe draft ≤ 78% (${Math.min(100, Math.round(analysis.draftFraction * 100))}%)` });
+      checks.push({ ok: !analysis.capsized && Math.abs(analysis.tiltDeg) <= 10, label: `Upright |tilt| ≤ 10° (${Math.abs(analysis.tiltDeg).toFixed(0)}°)` });
+    } else if (challengeId === 'heavy-ballast') {
+      checks.push({ ok: c.cargo >= 4, label: `Cargo Crates: ${c.cargo} / 4+` });
+      checks.push({ ok: c.lead >= 1, label: `Lead Keel blocks: ${c.lead} / 1+` });
+      checks.push({ ok: analysis.floodedAirCount === 0, label: analysis.floodedAirCount === 0 ? 'Hull watertight (0 leaks)' : `${analysis.floodedAirCount} air cell(s) leaking!` });
+      checks.push({ ok: analysis.draftFraction <= 0.85 && analysis.avgDensity < 1.00, label: `Floats in Fresh Water ≤ 85% draft (${Math.min(100, Math.round(analysis.draftFraction * 100))}%)` });
+      checks.push({ ok: !analysis.capsized && Math.abs(analysis.tiltDeg) <= 8, label: `Stable |tilt| ≤ 8° (${Math.abs(analysis.tiltDeg).toFixed(0)}°)` });
+    } else if (challengeId === 'gold-vault') {
+      checks.push({ ok: c.gold >= 1, label: `Gold Vaults: ${c.gold} / 1+` });
+      checks.push({ ok: analysis.floodedAirCount === 0, label: analysis.floodedAirCount === 0 ? 'Hull watertight (0 leaks)' : `${analysis.floodedAirCount} air cell(s) leaking!` });
+      checks.push({ ok: analysis.draftFraction <= 0.88 && analysis.avgDensity < 1.24, label: `Floats in Dead Sea ≤ 88% draft (${Math.min(100, Math.round(analysis.draftFraction * 100))}%)` });
+      checks.push({ ok: !analysis.capsized && Math.abs(analysis.tiltDeg) <= 10, label: `Upright |tilt| ≤ 10° (${Math.abs(analysis.tiltDeg).toFixed(0)}°)` });
+    } else if (challengeId === 'ice-oil-trap') {
+      const floatWater = analysis.displacementM3 > 0 && analysis.avgDensity < 1.00;
+      const sinkOil = analysis.displacementM3 === 0 || analysis.avgDensity > 0.92;
+      checks.push({ ok: c.ice >= 4, label: `Ice Slabs: ${c.ice} / 4+` });
+      checks.push({ ok: floatWater, label: `Floats in Fresh Water 1.00 (${analysis.avgDensity.toFixed(2)} < 1.00)` });
+      checks.push({ ok: sinkOil, label: `Sinks in Olive Oil 0.92 (${analysis.avgDensity.toFixed(2)} > 0.92)` });
+    } else if (challengeId === 'designed-to-sink') {
+      const buoyantCount = c.cork + c.wood;
+      checks.push({ ok: buoyantCount >= 3, label: `Cork / Pine blocks disguised: ${buoyantCount} / 3+` });
+      checks.push({ ok: analysis.avgDensity > 1.03, label: `Sinks in Seawater (${analysis.avgDensity.toFixed(2)} > 1.03)` });
+    } else if (challengeId === 'neutral-barge') {
+      checks.push({ ok: analysis.cellCount >= 6, label: `Blocks placed: ${analysis.cellCount} / 6+` });
+      checks.push({ ok: analysis.floodedAirCount === 0, label: analysis.floodedAirCount === 0 ? 'No flooded air leaks' : `${analysis.floodedAirCount} air cell(s) leaking!` });
+      checks.push({ ok: analysis.avgDensity >= 0.98 && analysis.avgDensity <= 1.08, label: `Neutral ρ (0.98–1.08): ${analysis.avgDensity.toFixed(2)} g/cm³` });
+    } else if (challengeId === 'mercury-raft') {
+      const banned = c.air + c.cork + c.wood;
+      checks.push({ ok: c.steel >= 6, label: `Solid Steel blocks: ${c.steel} / 6+` });
+      checks.push({ ok: banned === 0, label: banned === 0 ? 'No Air, Cork, or Pine used' : `Remove ${banned} light block(s)` });
+      checks.push({ ok: analysis.avgDensity > 1.00, label: `Sinks in Fresh Water (${analysis.avgDensity.toFixed(2)} > 1.00)` });
+      checks.push({ ok: analysis.avgDensity < 13.55 && analysis.avgDensity / 13.55 <= 0.70, label: `Floats on Mercury ≤ 70% draft (${Math.round((analysis.avgDensity / 13.55) * 100)}%)` });
+      checks.push({ ok: !analysis.capsized && Math.abs(analysis.tiltDeg) <= 10, label: `Upright |tilt| ≤ 10° (${Math.abs(analysis.tiltDeg).toFixed(0)}°)` });
+    }
+
+    const passed = checks.length > 0 && checks.every(ch => ch.ok);
+    const done = checks.filter(ch => ch.ok).length;
+    return {
+      id: challengeId,
+      passed,
+      checks,
+      summary: passed
+        ? `Challenge Complete! (${done}/${checks.length} specs met)`
+        : `${done}/${checks.length} specs met — keep engineering!`
+    };
+  }
+
   return {
     G,
     ATM_KPA,
@@ -473,9 +1080,18 @@
     FLUIDS,
     OBJECTS,
     REFERENCE_MATERIALS,
+    SHIP_GRID_COLS,
+    SHIP_GRID_ROWS,
+    SHIP_MATERIALS,
+    SHIP_BLUEPRINTS,
+    SHIP_CHALLENGES,
     clamp,
     findFluid,
     findObject,
+    findShipMaterial,
+    createEmptyShipGrid,
+    analyzeShipGrid,
+    evaluateShipChallenge,
     computeTankState,
     computeImmersionGeometry,
     stepVerticalBody,

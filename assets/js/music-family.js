@@ -13,7 +13,7 @@
     { file: 'lessons/music/theory/sheet-music-trainer.html', label: 'Sheet Music' },
     { file: 'lessons/music/theory/rhythm-values.html', label: 'Rhythm Values' },
     { file: 'lessons/music/theory/scales-and-modes.html', label: 'Scales & Modes' },
-    { file: 'lessons/music/theory/chord-progressions.html', label: 'Chord Progressions' },
+    { file: 'lessons/music/theory/chords-and-extended-harmony.html', label: 'Chords & Extended Harmony' },
     { file: 'lessons/music/theory/drop-voicings.html', label: 'Drop Voicings' },
     { file: 'lessons/music/theory/fake-book.html', label: 'Fake Book' },
     { file: 'music-lab.html', label: 'Music Lab' }
@@ -189,20 +189,22 @@
     var moreList = more.querySelector('.mf-menu-list');
     var moreSum = more.querySelector('summary');
     row.appendChild(more);
-    var phone = window.matchMedia('(max-width: 720px)');
+    var phone = window.matchMedia('(max-width: 860px)');
     function fit() {
       var body = row.closest('.mf-body');
       if (body) body.classList.remove('mf-tight');
-      fold();
-      // Every topic folded and the strip still runs past the edge: hide the group labels
-      // (the menus name themselves) and fit again, since that frees room for topics.
-      if (body && !phone.matches && body.scrollWidth > body.clientWidth + 1) {
+      fold(false);
+      // Either the strip itself overflows or a long active link is clipped inside .mf-links:
+      // hide the redundant group labels to free room, then re-fit (and allow folding the
+      // active link into "All topics" if it still cannot fit).
+      if (body && !phone.matches && (body.scrollWidth > body.clientWidth + 1 || wrap.scrollWidth > wrap.clientWidth + 1)) {
         body.classList.add('mf-tight');
-        fold();
+        fold(true);
       }
     }
-    function fold() {
+    function fold(allowCurrentFold) {
       row.classList.remove('mf-folded');
+      moreSum.removeAttribute('aria-current');
       links.forEach(function (a) { a.hidden = false; });
       moreList.textContent = '';
       more.hidden = true;
@@ -212,17 +214,27 @@
       if (wrap.scrollWidth <= wrap.clientWidth + 1) return;
       more.hidden = false;
       var order = links.slice().reverse().filter(function (a) { return !a.hasAttribute('aria-current'); });
-      var moved = [];
+      var movedCount = 0;
       for (var i = 0; i < order.length && wrap.scrollWidth > wrap.clientWidth + 1; i++) {
         order[i].hidden = true;
-        moved.unshift(order[i]);
+        movedCount++;
       }
-      moved.forEach(function (a) {
+      if (allowCurrentFold && wrap.scrollWidth > wrap.clientWidth + 1) {
+        links.forEach(function (a) {
+          if (a.hasAttribute('aria-current') && !a.hidden) {
+            a.hidden = true;
+            movedCount++;
+            moreSum.setAttribute('aria-current', 'page');
+          }
+        });
+      }
+      links.forEach(function (a) {
+        if (!a.hidden) return;
         var c = a.cloneNode(true); c.hidden = false; moreList.appendChild(c);
       });
       // On a narrow strip every topic can fold away; "More" beside nothing reads oddly.
-      moreSum.textContent = moved.length === links.length ? 'All topics' : 'More';
-      row.classList.toggle('mf-folded', moved.length === links.length);
+      moreSum.textContent = movedCount === links.length ? 'All topics' : 'More';
+      row.classList.toggle('mf-folded', movedCount === links.length);
     }
     row._fit = fit;
     return row;
@@ -268,7 +280,7 @@
     document.addEventListener('click', function (e) {
       menus.forEach(function (m) { if (m.open && !m.contains(e.target)) m.open = false; });
     });
-    var phone = window.matchMedia('(max-width: 720px)');
+    var phone = window.matchMedia('(max-width: 860px)');
     function syncFold() { fold.open = !phone.matches; theory._fit(); }
     syncFold();
     if (phone.addEventListener) phone.addEventListener('change', syncFold);
@@ -288,8 +300,10 @@
       '.music-family .mf-group{display:flex;align-items:center;gap:.4rem;min-width:0;flex:0 0 auto}' +
       '.music-family .mf-group:first-child{flex:1 1 auto}' +
       // Too tight even with every theory topic folded (tablets): drop the small group labels.
+      '.music-family .mf-tight{gap:.25rem .6rem}' +
       '.music-family .mf-tight .mf-title{display:none}' +
-      '.music-family .mf-folded .mf-links{flex:0 0 0}' +
+      '.music-family .mf-tight .mf-group+.mf-group{padding-left:.6rem}' +
+      '.music-family .mf-folded .mf-links{display:none}' +
       '.music-family .mf-group+.mf-group{padding-left:1rem;border-left:1px solid var(--mf-line)}' +
       '.music-family .mf-title{flex:0 0 auto;color:var(--mf-muted);font-size:.64rem;font-weight:800;letter-spacing:.09em;text-transform:uppercase}' +
       '.music-family .mf-theory{display:flex;align-items:center;gap:.25rem;min-width:0;flex:1 1 auto}' +
@@ -318,7 +332,7 @@
       '.music-family .mf-composers .mf-menu-era{background:color-mix(in srgb,var(--era) 18%,var(--surface-elevated,var(--bg,#fff)));color:var(--text);padding:.4rem .6rem;border-inline-start:5px solid var(--era);border-radius:3px;font-size:.71rem}' +
       '.music-family .mf-composers a{justify-content:space-between;gap:.65rem;border-inline-start:3px solid var(--era);padding:.4rem .6rem}' +
       '.mf-composers small{white-space:nowrap;font-variant-numeric:tabular-nums}.mf-composers a[aria-current] strong::before{content:"✓ "}' +
-      '@media (max-width:720px){' +
+      '@media (max-width:860px){' +
         '.music-family{padding:.15rem .75rem}' +
         '.music-family .mf-fold>summary{display:flex}' +
         '.music-family .mf-body{flex-direction:column;align-items:stretch;gap:.5rem;padding:.35rem 0 .5rem}' +

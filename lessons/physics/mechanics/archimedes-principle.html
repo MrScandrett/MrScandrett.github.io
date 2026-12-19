@@ -48,7 +48,7 @@
         <a href="#buoyancy">2 · Why Fluids Push Up</a>
         <a href="#density">3 · Density Table</a>
         <a href="#crown-lab">4 · Crown Mystery</a>
-        <a href="#ships-lab">5 · Ships &amp; Subs</a>
+        <a href="#ships-lab">5 · Shipyard &amp; Subs</a>
         <a href="#applications">6 · Real World</a>
         <a href="#history">7 · History</a>
         <a href="#practice">8 · Practice</a>
@@ -64,6 +64,7 @@
             <p class="ap-lede">A tiny pebble plunges straight to the seabed, yet a 200,000-ton steel container ship glides right across it. The answer is a 2,200-year-old discovery about displaced fluid — and it explains submarines, hot air balloons, and King Hiero's suspicious golden crown.</p>
             <div class="ap-hero-actions">
               <a class="ap-hero-cta" href="#buoyancy-lab">Launch Buoyancy Tank <span aria-hidden="true">↓</span></a>
+              <a class="ap-hero-link" href="#ships-lab">Shipyard Sandbox</a>
               <a class="ap-hero-link" href="#crown-lab">Solve King Hiero's Crown</a>
             </div>
             <dl class="ap-hero-facts" aria-label="Lesson key facts">
@@ -464,25 +465,147 @@
           </div>
         </section>
 
-        <!-- ── Section 5: Lab 3 — Ships, Hull Shape & Submarine Ballast ── -->
+        <!-- ── Section 5: Lab 3 — Shipyard Sandbox, Hulls & Submarine Ballast ── -->
         <section id="ships-lab" class="ap-card ap-lab-card" style="--card-accent:#16a34a;">
           <div class="ap-section-head">
             <div>
               <p class="ap-eyebrow">Interactive Lab 03</p>
-              <h2>How Steel Ships Float &amp; Submarines Dive</h2>
+              <h2>Shipyard Sandbox, Hulls &amp; Submarines</h2>
             </div>
-            <span class="ll-badge">Average Density Engineering</span>
+            <span class="ll-badge">Build · Float · Capsize · Sink</span>
           </div>
-          <p class="ap-lab-sub">Solid steel has a density of 7.85 g/cm³. A ship floats by enclosing a huge volume of air so its <em>average density</em> drops below 1.00 g/cm³. A submarine flips that average density above or below seawater on demand using ballast tanks.</p>
+          <p class="ap-lab-sub">Solid steel has a density of 7.85 g/cm³. Combine buoyant, structural, heavy, and tricky resources on a live drydock grid — seal trapped air, balance your center of mass, and launch into six fluids to solve <strong>Perfect Ship</strong> and <strong>Designed to Sink</strong> challenges.</p>
 
           <div class="ap-tabs" role="tablist" aria-label="Marine engineering modes">
-            <button type="button" class="ap-tab-btn selected" id="ap-tab-hull" role="tab" aria-selected="true" aria-controls="ap-pane-hull" data-ships-tab="hull">🚢 Hull Shape &amp; Plimsoll Load Line</button>
+            <button type="button" class="ap-tab-btn selected" id="ap-tab-yard" role="tab" aria-selected="true" aria-controls="ap-pane-yard" data-ships-tab="yard">🏗️ Shipyard Sandbox</button>
+            <button type="button" class="ap-tab-btn" id="ap-tab-hull" role="tab" aria-selected="false" aria-controls="ap-pane-hull" data-ships-tab="hull">🚢 Hull &amp; Plimsoll Slider</button>
             <button type="button" class="ap-tab-btn" id="ap-tab-sub" role="tab" aria-selected="false" aria-controls="ap-pane-sub" data-ships-tab="sub">🚤 Submarine Ballast Bay</button>
           </div>
 
-          <div class="ap-lab-grid ap-ships-grid">
+          <!-- ── Pane A: Interactive Shipyard Sandbox ── -->
+          <div id="ap-pane-yard" class="ap-yard-pane" role="tabpanel" aria-labelledby="ap-tab-yard">
+            <div class="ap-yard-challenges-bar">
+              <div class="ap-yard-challenges-head">
+                <span class="ap-ctrl-title">Engineering Challenges</span>
+                <span class="ap-score-pill ap-yard-score" id="ap-yard-score" aria-live="polite">Completed: 0 / 7</span>
+              </div>
+              <div class="ap-yard-challenge-chips" id="ap-yard-challenge-chips" role="group" aria-label="Select shipyard engineering challenge"></div>
+              <div class="ap-yard-goal-box" id="ap-yard-goal-box" aria-live="polite">
+                <div class="ap-yard-goal-copy">
+                  <strong id="ap-yard-goal-title">Free Sandbox</strong>
+                  <span id="ap-yard-goal-text">Experiment with any mix of buoyant, structural, heavy, and tricky materials in any fluid.</span>
+                </div>
+                <ul class="ap-yard-checks" id="ap-yard-checks"></ul>
+              </div>
+            </div>
+
+            <div class="ap-lab-grid ap-yard-grid">
+              <div class="ap-controls-panel ap-yard-controls">
+                <div class="ap-ctrl-block">
+                  <div class="ap-yard-palette-head">
+                    <span class="ap-ctrl-title">1. Resources (Right &amp; Wrong)</span>
+                    <button type="button" class="ap-yard-erase-btn" id="ap-yard-erase-btn" aria-pressed="false" title="Erase blocks (or right-click canvas)">🧽 Erase</button>
+                  </div>
+                  <div class="ap-yard-mat-grid" id="ap-yard-mat-grid" role="group" aria-label="Shipbuilding material palette"></div>
+                  <div class="ap-density-pill ap-yard-mat-note" id="ap-yard-mat-note">
+                    <strong id="ap-yard-mat-note-name">Pine Timber · 0.55 g/cm³</strong>
+                    <small id="ap-yard-mat-note-desc">Classic shipbuilding wood (0.55 g/cm³). Watertight and buoyant — seals trapped air inside hulls.</small>
+                  </div>
+                </div>
+
+                <div class="ap-ctrl-block">
+                  <span class="ap-ctrl-title">2. Test Fluid (All 6 Lab Fluids)</span>
+                  <div class="ap-fluid-chips ap-yard-fluid-chips" id="ap-yard-fluid-chips" role="group" aria-label="Select shipyard test fluid"></div>
+                </div>
+
+                <div class="ap-ctrl-block">
+                  <span class="ap-ctrl-title">3. Starter Blueprints</span>
+                  <div class="ap-yard-bp-grid" id="ap-yard-bp-grid" role="group" aria-label="Load starter ship blueprint"></div>
+                </div>
+
+                <div class="ap-ctrl-block">
+                  <div class="ap-toggles-stack">
+                    <label class="ll-toggle">
+                      <input type="checkbox" id="ap-yard-toggle-vectors" checked />
+                      <span class="ll-toggle-track" aria-hidden="true"></span>
+                      <span>Force Vectors (W, F<sub>b</sub>)</span>
+                    </label>
+                    <label class="ll-toggle">
+                      <input type="checkbox" id="ap-yard-toggle-com" checked />
+                      <span class="ll-toggle-track" aria-hidden="true"></span>
+                      <span>Center of Mass / Buoyancy</span>
+                    </label>
+                  </div>
+                </div>
+              </div>
+
+              <div class="ap-stage-col">
+                <div class="ap-canvas-wrap ap-yard-wrap">
+                  <canvas id="ap-yard-canvas" aria-label="Interactive shipyard drydock builder and buoyancy sea trial simulation"></canvas>
+                </div>
+                <div class="ap-yard-stage-bar">
+                  <div class="ap-yard-actions">
+                    <button type="button" class="ap-btn" id="ap-yard-launch-btn">Launch Sea Trial</button>
+                    <button type="button" class="ap-btn secondary" id="ap-yard-log-btn">Log Build</button>
+                    <button type="button" class="ap-btn ghost" id="ap-yard-clear-btn">Clear</button>
+                  </div>
+                  <p class="ap-canvas-hint" id="ap-yard-hint">Click or drag on the drydock grid to build · Right-click to erase · Launch to splash into the fluid!</p>
+                </div>
+
+                <div class="ap-telemetry ap-telemetry-5" id="ap-yard-telemetry" aria-live="polite">
+                  <div class="ap-tele-cell">
+                    <span class="ap-tele-lbl">Avg Density</span>
+                    <strong class="ap-tele-val" id="ap-y-rho">0.34 g/cm³</strong>
+                  </div>
+                  <div class="ap-tele-cell">
+                    <span class="ap-tele-lbl">Draft / Freeboard</span>
+                    <strong class="ap-tele-val" id="ap-y-draft">33% / 67%</strong>
+                  </div>
+                  <div class="ap-tele-cell">
+                    <span class="ap-tele-lbl">Tilt / Balance</span>
+                    <strong class="ap-tele-val" id="ap-y-tilt">0° Upright</strong>
+                  </div>
+                  <div class="ap-tele-cell">
+                    <span class="ap-tele-lbl">Hull Seal</span>
+                    <strong class="ap-tele-val" id="ap-y-seal">Dry (10 Air)</strong>
+                  </div>
+                  <div class="ap-tele-cell">
+                    <span class="ap-tele-lbl">Sea Trial</span>
+                    <strong class="ap-tele-val" id="ap-y-status">Ready</strong>
+                  </div>
+                </div>
+
+                <div class="ap-notebook">
+                  <div class="ap-notebook-head">
+                    <h3>Shipyard Trial Log</h3>
+                    <button type="button" class="ap-btn-link" id="ap-yard-clear-log">Clear log</button>
+                  </div>
+                  <div class="ap-table-scroll">
+                    <table class="ap-trial-table" aria-label="Logged shipyard sea trials">
+                      <thead>
+                        <tr>
+                          <th>Build / Challenge</th>
+                          <th>Fluid</th>
+                          <th>Blocks (Mass)</th>
+                          <th>Avg ρ</th>
+                          <th>Tilt / Seal</th>
+                          <th>Result</th>
+                        </tr>
+                      </thead>
+                      <tbody id="ap-yard-log-tbody">
+                        <tr class="ap-trial-empty"><td colspan="6">Launch a ship and click <strong>Log Build</strong> to compare designs across fluids.</td></tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ── Panes B & C: Classic Hull Shape & Submarine Ballast Lab ── -->
+          <div class="ap-lab-grid ap-ships-grid" id="ap-classic-ships-grid" hidden>
             <div class="ap-controls-panel">
-              <div id="ap-pane-hull" role="tabpanel" aria-labelledby="ap-tab-hull">
+              <div id="ap-pane-hull" role="tabpanel" aria-labelledby="ap-tab-hull" hidden>
                 <div class="ap-slider-group">
                   <label for="ap-hull-hollow"><span>Hull Hollowness (Trapped Air)</span><output id="ap-hull-hollow-out" for="ap-hull-hollow">75%</output></label>
                   <input type="range" id="ap-hull-hollow" min="0" max="100" step="1" value="75" />

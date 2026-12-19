@@ -1,0 +1,508 @@
+/* harmony-deck.css — Minimalist synth-style chord & notation translator.
+   Shared by Chords & Extended Harmony (inline 2-pane deck) and all 7 instrument
+   lessons (collapsed 1-line dock that expands on click without shifting studios). */
+
+.hd-deck {
+  --hd-bg: #102a29;
+  --hd-panel: #143634;
+  --hd-screen: #fffdf7;
+  --hd-screen-ink: #122a28;
+  --hd-screen-muted: #4b6360;
+  --hd-ink: #f4f7f2;
+  --hd-muted: #a6c1bd;
+  --hd-line: rgba(255, 255, 255, 0.14);
+  --hd-accent: #5eead4;
+  --hd-accent-ink: #082924;
+  --hd-ext: #f6c96c;
+  --hd-root: #176153;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  margin: 0;
+  padding: 0.55rem 0.65rem;
+  border-radius: 12px;
+  border: 1px solid rgba(16, 59, 55, 0.25);
+  background: var(--hd-bg);
+  color: var(--hd-ink);
+  font: 500 0.82rem/1.3 system-ui, -apple-system, sans-serif;
+  min-width: 0;
+}
+.hd-deck *, .hd-deck *::before, .hd-deck *::after { box-sizing: border-box; }
+.hd-deck button:focus, .hd-deck select:focus { outline: none; }
+.hd-deck button[aria-pressed="true"]:not(:focus-visible) {
+  outline: none !important;
+  outline-offset: 0 !important;
+  box-shadow: none !important;
+}
+.hd-deck button:focus-visible, .hd-deck select:focus-visible, .hd-dock summary:focus-visible {
+  outline: 2px solid var(--hd-accent);
+  outline-offset: 2px;
+}
+
+/* ── Top readout + synth module toggle bar ── */
+.hd-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem 0.65rem;
+  min-width: 0;
+}
+.hd-readout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+}
+.hd-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  padding: 0.2rem 0.5rem;
+  border-radius: 6px;
+  border: 1px solid var(--hd-line);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--hd-ink);
+  font-size: 0.78rem;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.hd-chip-sym {
+  font-weight: 800;
+  font-size: 0.92rem;
+  background: rgba(94, 234, 212, 0.14);
+  border-color: rgba(94, 234, 212, 0.42);
+  color: #e6fffb;
+}
+.hd-chip small {
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--hd-muted);
+}
+.hd-chip strong { font-weight: 800; color: var(--hd-ink); }
+.hd-chip-role[data-role="Home"] strong { color: #9ef0c8; }
+.hd-chip-role[data-role="Away"] strong { color: #9ad8ff; }
+.hd-chip-role[data-role="Pull"] strong { color: #ffd48f; }
+.hd-chip-role[data-role="Color"] strong { color: #e2c9ff; }
+
+/* Dock-only compact chord picker row */
+.hd-dock-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  padding-bottom: 0.35rem;
+  border-bottom: 1px solid var(--hd-line);
+}
+.hd-dock-controls label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--hd-muted);
+  white-space: nowrap;
+}
+.hd-dock-controls select {
+  min-height: 30px;
+  padding: 0.15rem 0.4rem;
+  border-radius: 6px;
+  border: 1px solid var(--hd-line);
+  background: var(--hd-panel);
+  color: var(--hd-ink);
+  font: 700 0.78rem/1.2 system-ui, sans-serif;
+  cursor: pointer;
+}
+.hd-dock-link {
+  margin-left: auto;
+  color: var(--hd-accent);
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.hd-dock-link:hover { text-decoration: underline; }
+
+/* Synth module switch row */
+.hd-tabs {
+  display: flex;
+  align-items: center;
+  gap: 0.22rem;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scrollbar-width: none;
+  max-width: 100%;
+  padding: 0.12rem;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.25);
+  border: 1px solid var(--hd-line);
+}
+.hd-tabs::-webkit-scrollbar { display: none; }
+.hd-deck .hd-tabs button.hd-tab {
+  position: relative;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  min-height: 28px;
+  padding: 0.2rem 0.56rem;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--hd-muted);
+  font: 700 0.74rem/1 system-ui, sans-serif;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: none;
+  transition: background 0.12s, color 0.12s;
+}
+.hd-deck .hd-tabs button.hd-tab::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.32;
+}
+.hd-deck .hd-tabs button.hd-tab:hover { color: var(--hd-ink); background: rgba(255, 255, 255, 0.08); }
+.hd-deck .hd-tabs button.hd-tab[aria-pressed="true"] {
+  background: var(--hd-accent);
+  color: var(--hd-accent-ink);
+}
+.hd-deck .hd-tabs button.hd-tab[aria-pressed="true"]::before {
+  background: var(--hd-accent-ink);
+  opacity: 1;
+}
+
+/* ── 2-pane hardware display deck ── */
+.hd-grid {
+  display: grid;
+  grid-template-columns: minmax(270px, 1.05fr) minmax(0, 1.4fr);
+  gap: 0.5rem;
+  align-items: stretch;
+  min-width: 0;
+}
+.hd-pane {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-width: 0;
+  border-radius: 9px;
+  background: var(--hd-screen);
+  color: var(--hd-screen-ink);
+  border: 1px solid rgba(0, 0, 0, 0.18);
+  padding: 0.42rem 0.55rem 0.4rem;
+  overflow: hidden;
+}
+.hd-pane-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  margin-bottom: 0.22rem;
+  min-height: 22px;
+}
+.hd-pane-title {
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--hd-screen-muted);
+  white-space: nowrap;
+}
+.hd-mini-tools {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  flex-wrap: nowrap;
+}
+.hd-deck .hd-mini-tools button.hd-mini-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 22px;
+  padding: 0.1rem 0.42rem;
+  border-radius: 5px;
+  border: 1px solid #b5c4c0;
+  background: #f0f4f2;
+  color: #143330;
+  font: 700 0.68rem/1 system-ui, sans-serif;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: none;
+}
+.hd-deck .hd-mini-tools button.hd-mini-btn:hover { background: #dceae6; }
+.hd-deck .hd-mini-tools button.hd-mini-btn[aria-pressed="true"],
+.hd-deck .hd-mini-tools button.hd-mini-btn-play {
+  background: var(--hd-root);
+  border-color: var(--hd-root);
+  color: #fff;
+}
+.hd-deck .hd-mini-tools button.hd-mini-btn-play:hover { background: #0f4c41; }
+
+.hd-viz {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 108px;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+.hd-viz svg {
+  display: block;
+  max-width: 100%;
+  max-height: 122px;
+  width: auto;
+  height: auto;
+}
+.hd-viz .hd-svg-wide { width: 100%; max-height: 122px; }
+.hd-viz [data-hd-midi] { cursor: pointer; }
+.hd-viz [data-hd-midi]:hover { opacity: 0.85; }
+
+.hd-foot {
+  margin: 0.2rem 0 0;
+  font-size: 0.7rem;
+  line-height: 1.25;
+  color: var(--hd-screen-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ── Sax key strip ── */
+.hd-sax-strip {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 0.45rem;
+  width: 100%;
+  padding: 0.1rem 0.2rem;
+  overflow-x: auto;
+}
+.hd-sax-item {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.14rem;
+  padding: 0.2rem 0.26rem;
+  border-radius: 6px;
+  border: 1px solid #ced8d5;
+  background: #f8fbfa;
+  color: #143330;
+  cursor: pointer;
+}
+.hd-sax-item:hover { border-color: var(--hd-root); background: #ecf5f3; }
+.hd-sax-item.is-root { border-color: var(--hd-root); background: #e3f3ef; }
+.hd-sax-item svg { width: 28px; height: 84px; max-height: 84px; }
+.hd-sax-item strong { font-size: 0.72rem; line-height: 1; }
+.hd-sax-item small { font-size: 0.6rem; color: #4b6360; line-height: 1; }
+
+/* ── Violin mini styles inside hd-viz ── */
+.hd-viz .fb-vv-board { fill: #2a1d17; stroke: #4b382e; }
+.hd-viz .fb-vv-nut { stroke: #efe5d5; stroke-width: 3; }
+.hd-viz .fb-vv-string { stroke: #e3d6c4; opacity: 0.9; }
+.hd-viz .fb-vv-col, .hd-viz .fb-vv-tag {
+  fill: #243e3b;
+  font: 700 10px system-ui, sans-serif;
+  text-anchor: middle;
+  dominant-baseline: middle;
+}
+.hd-viz .fb-vv-spot { cursor: pointer; }
+.hd-viz .fb-vv-dot { fill: #e6f3ef; stroke: #176153; stroke-width: 1.5; }
+.hd-viz .fb-vv-spot.is-root .fb-vv-dot { fill: #176153; stroke: #0d3a32; }
+.hd-viz .fb-vv-lbl {
+  fill: #133e37;
+  font: 800 9.5px system-ui, sans-serif;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+.hd-viz .fb-vv-spot.is-root .fb-vv-lbl { fill: #fff; }
+.hd-viz .fb-vv-fing { display: none; }
+
+/* ── Staff / Bravura notation ── */
+.hd-staff-svg { width: 100%; height: auto; max-height: 120px; color: #122a28; }
+.hd-note-root { color: #0f5c4e; }
+.hd-note-ext { color: #a05a00; }
+.hd-deck .hd-mini-tools button.hd-clef-btn {
+  padding: 0 0.22rem;
+  min-width: 24px;
+}
+.hd-clef-icon {
+  display: block;
+  width: 14px;
+  height: 18px;
+  color: currentColor;
+}
+.hd-deck .hd-mini-tools button.hd-seg-btn {
+  padding: 0.1rem 0.36rem;
+  font-size: 0.64rem;
+}
+.hd-staff-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  margin: 0.2rem 0 0;
+  padding-top: 0.22rem;
+  border-top: 1px solid #e1e8e5;
+  min-width: 0;
+}
+.hd-staff-tones {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #1c3a37;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.hd-staff-tones small {
+  font-size: 0.58rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #0f5c4e;
+}
+.hd-staff-key {
+  flex: 0 0 auto;
+  font-size: 0.63rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  color: #46615e;
+  background: #edf3f1;
+  border: 1px solid #d1ddd9;
+  border-radius: 4px;
+  padding: 0.08rem 0.34rem;
+  white-space: nowrap;
+}
+
+/* ── Drums pulse grid ── */
+.hd-drum-grid {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 46px repeat(8, minmax(0, 1fr));
+  gap: 3px;
+  align-items: center;
+  padding: 0.25rem 0;
+}
+.hd-drum-label {
+  font-size: 0.64rem;
+  font-weight: 800;
+  color: #36504d;
+  text-align: right;
+  padding-right: 4px;
+  white-space: nowrap;
+}
+.hd-drum-beat {
+  font-size: 0.6rem;
+  font-weight: 700;
+  text-align: center;
+  color: #5b726f;
+}
+.hd-drum-step {
+  height: 22px;
+  border-radius: 4px;
+  border: 1px solid #d1dbd8;
+  background: #eff4f2;
+  transition: transform 0.08s, background 0.08s;
+}
+.hd-drum-step.is-on {
+  background: #176153;
+  border-color: #0e4037;
+}
+.hd-drum-step.is-on.is-accent {
+  background: #c77b09;
+  border-color: #8f5603;
+}
+.hd-drum-step.is-now {
+  outline: 2px solid #0e7490;
+  outline-offset: 1px;
+  transform: scale(1.06);
+}
+
+/* ── Collapsed Synth Dock embedded in instrument lessons ── */
+.hd-dock {
+  max-width: 1180px;
+  margin: 0.6rem auto;
+  padding: 0;
+  border: 1px solid rgba(23, 97, 83, 0.35);
+  border-radius: 10px;
+  background: #102a29;
+  color: #f4f7f2;
+  font: 600 0.8rem/1.3 system-ui, -apple-system, sans-serif;
+  overflow: hidden;
+}
+.hd-dock > summary {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem 0.75rem;
+  padding: 0.42rem 0.75rem;
+  min-height: 38px;
+  cursor: pointer;
+  color: #f4f7f2;
+  user-select: none;
+}
+.hd-dock > summary::-webkit-details-marker { display: none; }
+.hd-dock > summary:hover { background: rgba(94, 234, 212, 0.08); }
+.hd-dock-summary-left {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+.hd-dock-led {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #5eead4;
+  box-shadow: 0 0 6px rgba(94, 234, 212, 0.8);
+}
+.hd-dock-summary-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: #a6c1bd;
+  font-weight: 600;
+  font-size: 0.74rem;
+}
+.hd-dock-pill {
+  padding: 0.1rem 0.4rem;
+  border-radius: 5px;
+  border: 1px solid rgba(94, 234, 212, 0.35);
+  background: rgba(94, 234, 212, 0.1);
+  color: #e6fffb;
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+.hd-dock-toggle-lbl {
+  color: #5eead4;
+  font-size: 0.74rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.hd-dock[open] > summary {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+.hd-dock > .hd-deck {
+  border: 0;
+  border-radius: 0;
+  padding: 0.55rem 0.7rem 0.65rem;
+}
+
+/* ── Narrow / mobile stacking ── */
+@media (max-width: 820px) {
+  .hd-grid { grid-template-columns: 1fr; }
+  .hd-deck .hd-tabs button.hd-tab { min-height: 36px; padding: 0.25rem 0.65rem; }
+  .hd-deck .hd-mini-tools button.hd-mini-btn { min-height: 30px; padding: 0.15rem 0.52rem; }
+  .hd-viz svg { max-height: 155px; }
+  .hd-dock { margin: 0.5rem 0.4rem; }
+}
