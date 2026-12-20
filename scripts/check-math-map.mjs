@@ -37,9 +37,9 @@ assert.match(page.doc.querySelector(status).textContent, new RegExp(`^0 of ${dat
 const links = [];
 for (const card of page.doc.querySelectorAll(".math-progression-step")) {
   card.click();
-  for (const row of page.doc.querySelectorAll(".math-skill-panel details")) {
+  for (const row of page.doc.querySelectorAll(".math-skill-panel .math-stage-lesson")) {
     const step = data.steps[links.length];
-    links.push(row.querySelector("a").href);
+    links.push(row.querySelector(".math-stage-lesson-link").href);
     assert.deepEqual([...row.querySelectorAll(".math-skill-review a")].map(a => a.href),
       (data.guides[step.page].prereqLinks || []).map(item => origin + item.page));
   }
