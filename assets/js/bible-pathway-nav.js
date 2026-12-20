@@ -55,7 +55,7 @@
     var rail = document.createElement('nav');
     rail.className = 'bpn-rail'; rail.setAttribute('aria-label', 'Bible curriculum route');
     rail.appendChild(link(previous, 'bpn-direction bpn-previous', previous ? 'Previous' : '') || document.createElement('span'));
-    var hub = document.createElement('a'); hub.href = 'bible-foundations-pathway.html'; hub.className = 'bpn-hub'; hub.innerHTML = '<small>All six stages</small><strong>Pathway hub</strong>'; rail.appendChild(hub);
+    var hub = document.createElement('a'); hub.href = 'bible-foundations-pathway.html#bfp-stage-' + current.stage; hub.className = 'bpn-hub'; hub.innerHTML = '<small>All six stages</small><strong>Pathway hub</strong>'; rail.appendChild(hub);
     rail.appendChild(link(next, 'bpn-direction bpn-next', next ? 'Next' : '') || document.createElement('span'));
     section.appendChild(rail);
 
@@ -88,25 +88,7 @@
       }
     });
 
-    var host = document.querySelector('.bfp-stage-detail');
-    if (!host) return;
-    var box = document.createElement('div'); box.className = 'bpn-stage-routes'; box.setAttribute('aria-live', 'polite');
-    host.insertBefore(box, document.getElementById('stage-show'));
-    function render(stageKey) {
-      var stageLessons = data.lessons.filter(function (item) { return item.stage === stageKey; });
-      var core = stageLessons.filter(function (item) { return item.kind === 'core'; });
-      var deeper = stageLessons.filter(function (item) { return item.kind !== 'core'; });
-      box.replaceChildren();
-      [['Take the core route', core], ['Explore more deeply', deeper]].forEach(function (group) {
-        if (!group[1].length) return;
-        var row = document.createElement('div'); var strong = document.createElement('strong'); strong.textContent = group[0]; row.appendChild(strong);
-        var span = document.createElement('span');
-        group[1].forEach(function (item, i) { if (i) span.appendChild(document.createTextNode(' → ')); var a = document.createElement('a'); a.href = item.href; a.textContent = item.title; span.appendChild(a); });
-        row.appendChild(span); box.appendChild(row);
-      });
-    }
-    document.querySelectorAll('.bfp-stage-button').forEach(function (button) { button.addEventListener('click', function () { render(button.dataset.stage); }); });
-    render('world');
+
   }
 
   var style = document.createElement('link');

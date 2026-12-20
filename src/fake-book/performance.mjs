@@ -39,3 +39,50 @@ export async function readyForAttack(load, timeout=450) {
   } catch { /* Unavailable roots use the synthesized voice. */ }
   finally { clearTimeout(timer); }
 }
+
+// Work on generated accompaniment only. Preserve onset positions and score data.
+export function articulate(events, amount, style, instrument) {
+  const depth = Math.max(0,Math.min(1,amount/100));
+  const next = new Map(), strokes = new Map();
+  const result = events.map(e=>({...e})).sort((a,b)=>a.t-b.t);
+  for (const e of result) {
+    if (e.kind==='pno' && instrument==='guitar') {
+      e.guitar=true;
+      e.upstroke=e.t%1>=.5;
+      e.muted=e.dur<=.45 || (style==='rock' && e.upstroke && e.vel<.7);
+      e.spread=depth*(e.muted?.018:.036);
+    }
+    if (!depth) continue;
+    if (e.kind==='drum' && e.name!=='kick') {
+      const n=strokes.get(e.name)||0;
+      strokes.set(e.name,n+1);
+      e.stroke=(n%2?-1:1)*depth;
+      e.vel*=1+.045*e.stroke;
+    }
+    if (e.kind!=='bass' && e.kind!=='pno') continue;
+    const prev=next.get(e.kind);
+    if (prev && prev.t<e.t) {
+      const gap=e.t-prev.t;
+      // Lift before a repeated bass pitch or chord change. A ballad pedal
+      // bridges only tiny gaps within a single harmony.
+      if (prev.kind==='bass') {
+        const lift=prev.m===e.m?.17:.06;
+        prev.dur=Math.min(prev.dur,gap*(1-depth*lift));
+      } else if (!prev.guitar && style==='ballad' && prev.ci===e.ci && gap-prev.dur<.18) {
+        prev.dur+=depth*Math.max(0,gap-prev.dur);
+      } else {
+        prev.dur=Math.min(prev.dur,gap*(1-depth*.08));
+      }
+    }
+    next.set(e.kind,e);
+  }
+  return result;
+}
+
+export function chordAttacks(event, seconds, style) {
+  const {ms,guitar,upstroke,spread}=event;
+  const notes=guitar ? [...ms].sort((a,b)=>upstroke?b-a:a-b) : ms;
+  const width=guitar ? spread : style==='ballad' ? .025*(notes.length-1) : 0;
+  const step=Math.min(width,Math.max(0,seconds)*.35)/Math.max(1,notes.length-1);
+  return notes.map((m,i)=>({m,delay:i*step}));
+}

@@ -4,9 +4,66 @@ html[data-skin="desktop"] {
   --skin-radius-sm: 0px;
   --skin-radius-md: 0px;
   --skin-radius-lg: 0px;
-  --skin-shadow: 3px 3px 0 var(--skin-line);
-  --skin-frame: 2px solid var(--skin-line);
+  --desk-rim: color-mix(in srgb, var(--text) 48%, var(--white));
+  --desk-face: color-mix(in srgb, var(--text) 7%, var(--white));
+  --desk-up: inset 1px 1px var(--skin-light), inset -1px -1px var(--skin-dark),
+    inset 2px 2px color-mix(in srgb, white 18%, transparent),
+    inset -2px -2px color-mix(in srgb, black 12%, transparent);
+  --desk-down: inset 1px 1px var(--skin-dark), inset -1px -1px var(--skin-light),
+    inset 2px 2px color-mix(in srgb, black 14%, transparent);
+  --skin-shadow: var(--desk-up), 3px 3px var(--skin-dark);
+  --skin-frame: 1px solid var(--desk-rim);
+  --skin-key: var(--desk-up), 1px 1px var(--skin-dark);
   --grain: color-mix(in srgb, var(--text) 3%, transparent);
-  --skin-texture: linear-gradient(180deg, var(--skin-line) 2px, transparent 2px 4px, var(--skin-line) 4px 5px, transparent 5px);
-  --skin-key: inset 1px 1px 0 var(--skin-light), inset -2px -2px 0 var(--skin-dark), 3px 3px 0 var(--skin-line);
+  /* Keep the window rail inside the existing frame, even on tight layouts. */
+  --skin-texture: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 44%, var(--white)));
+}
+
+@media screen and (forced-colors: none) {
+  @scope (html[data-skin="desktop"]) to ([data-skin-keep], [data-score], .fb-shell, .tl, .ft, [data-theme-scope="independent"], .nav-theme-preview, .nav-skin-sample) {
+    :scope body :is(.site-header, .nav-settings-panel, [data-skin-surface="panel"]):not([data-skin-shape="liner"], [data-skin-shape="wrap"]) {
+      background: var(--skin-texture) left top 2px / 100% 3px no-repeat, linear-gradient(var(--desk-face), var(--white) 36px) !important;
+    }
+
+    :scope body .nav-settings-head .nav-settings-eyebrow {
+      padding: .25em .55em;
+      color: var(--accent-contrast) !important;
+      background:
+        repeating-linear-gradient(90deg, var(--skin-dark) 0 1px, var(--skin-light) 1px 2px, transparent 2px 4px)
+          right 6px center / 14px 55% no-repeat,
+        var(--accent) !important;
+      padding-inline-end: 26px;
+      font: bold .875rem/1.3 var(--skin-font-ui);
+      letter-spacing: normal;
+      text-transform: none;
+      text-shadow: none;
+    }
+
+    :scope body [data-skin-surface="field"] {
+      box-shadow: var(--desk-down) !important;
+      border-color: var(--desk-rim) !important;
+      caret-color: var(--text);
+    }
+
+    :scope body [data-skin-surface="control"]:not([data-skin-shape="tile"]) {
+      background: var(--desk-face) !important;
+      border-color: var(--desk-rim) !important;
+    }
+
+    :scope body [data-skin-surface="control"]:not([data-skin-shape="tile"]):not(:disabled, [aria-disabled="true"]):is(:active, [aria-pressed="true"], [aria-selected="true"], [aria-current="page"], .is-active) {
+      background: var(--accent) !important;
+      box-shadow: var(--desk-down) !important;
+    }
+
+    :scope body [data-skin-surface="control"]:not([data-skin-shape="tile"]):focus-visible {
+      outline: 2px dotted currentColor !important;
+      outline-offset: -4px;
+      border-color: currentColor !important;
+    }
+
+    :scope body ::selection {
+      background: var(--accent);
+      color: var(--accent-contrast);
+    }
+  }
 }

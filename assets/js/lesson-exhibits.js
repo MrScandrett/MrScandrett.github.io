@@ -150,7 +150,8 @@
       box.appendChild(p);
     });
 
-    var host = document.querySelector('main') || document.body;
+    // Where <main> is the sim's flex row (.ll-stage), a block added to it squeezes the sim: use the scrolling column inside.
+    var host = document.querySelector('main.ll-stage > .ll-sim, main:not(.ll-stage)') || document.querySelector('main') || document.body;
     host.appendChild(box);
   }
 

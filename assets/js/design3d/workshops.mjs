@@ -31,7 +31,7 @@ export const WORKSHOPS = {
   check:'Revise count and spacing and save the editable recipe.',
   extension:'Keep the mesh and change just the layout. Explain which measurements changed.'
  },
- composite: { title:'Compose a finished image', technique:'Exposure, color balance and finishing', challenge:'Present your 3D design against a chosen background, balance contrast and warmth, and test glare/vignette without clipping highlights.', fields:[{...field('subject','Scene subject',0,2,0,1),options:['Studio bust & plinth','Beveled study blocks','Arch & spheres']},field('exposure','Exposure',.3,2.5,1,.1),field('light','Light angle (degrees)',0,360,45,5),field('contrast','Contrast',.5,1.8,1,.05),field('saturation','Saturation',0,2,1,.05),field('warmth','Color warmth',-1,1,0,.05),field('vignette','Vignette',0,1,.2,.05),field('bloom','Glare / bloom',0,1,0,.05)], steps:['Choose a subject, background color and camera view.','Balance exposure, contrast, warmth and vignette while preserving shadow and highlight detail.','Use Compare raw, then capture the graded result.'], rosetta:'model.material model.export', check:'Adjust exposure, grading or background and capture an image.', extension:'Explain which detail becomes less readable when exposure or contrast is pushed too high.', limit:'This browser exercise teaches exposure, color grading, glare and framing. Full multi-layer node graphs continue in your compositing app.' },
+ composite: { title:'Compose a finished image', technique:'Exposure, node graph, color grading and finishing', challenge:'Present your 3D hero on a studio stage, inspect render passes, route nodes to Viewer vs Composite, and balance exposure, glare and Lift/Gamma/Gain without clipping highlights.', fields:[{...field('subject','Scene subject',0,3,0,1),options:['Studio bust & plinth','Look-dev shader rig','Brutalist arch','Lantern core']},field('exposure','Exposure',.3,2.5,1,.05),field('light','Light angle (degrees)',0,360,42,2),field('contrast','Contrast',.5,1.8,1.06,.02),field('saturation','Saturation',0,2,1.05,.02),field('warmth','Color warmth',-1,1,0,.02),field('vignette','Vignette',0,1,.25,.02),field('bloom','Glare / bloom',0,1,.28,.02)], steps:['Choose a hero subject, backdrop style and render pass (Combined, Z-Depth, Alpha, Normal, Clay).','Mute/unmute nodes and route Viewer to inspect each stage before Composite saves it.','Drag the A/B split wipe to compare raw vs graded, check the histogram for clipping, and capture the PNG.'], rosetta:'model.material model.export', check:'Adjust exposure, grading or background and capture an image.', extension:'Push exposure or contrast high and read the live histogram CLIP/CRUSH warnings to see which details disappear first.', limit:'GPU single-frame compositor: real HDR bloom, streaks, Z-depth DoF, 3-way Lift/Gamma/Gain, AgX/ACES and render passes. Multi-shot timelines and custom node trees continue in Blender.' },
  texture: { title:'Design a repeating surface', technique:'Texture repetition, pattern and surface wear', challenge:'Design a seamless tileable pattern that reads consistently across a cube. Compare surface motifs, wear and repeat scale.', fields:[{...field('pattern','Surface pattern',0,4,0,1),options:['Checker','Brick / Tile','Wood planks','Brushed metal','Stone grid']},field('repeat','Texture repeats',1,8,2,1),field('roughness','Roughness',.1,1,.6,.1),field('wear','Grain / wear',0,1,.15,.05)], steps:['Choose a surface pattern and two colors with readable contrast.','Tune repeat count, roughness and wear, then inspect adjacent faces.','Export the seamless texture PNG for use in another app.'], rosetta:'model.material model.uv', check:'Revise pattern or repeat count and export the texture.', extension:'Choose repeat density for a close-up object versus a distant wall.' },
  uv: { title:'Map and export a surface', technique:'UV coordinates and texture density', challenge:'Start with the checker cube. Change U scale. Which way do the squares stretch? Adjust V scale until they look square again.', fields:[field('uScale','U scale',.25,4,1,.25),field('vScale','V scale',.25,4,1,.25),field('uOffset','U offset',0,1,0,.1),field('vOffset','V offset',0,1,0,.1)], steps:['Change U scale and watch horizontal texture density.','Change V scale and offsets, then compare faces.','Export OBJ with UV coordinates and reopen the editable project.'], rosetta:'model.uv model.export model.import', check:'Revise a UV scale, export OBJ and save the project.', extension:'Avoid stretching by balancing U and V scale.', limit:'This starter cube uses a face UV layout. General mesh unwrapping and packed texture delivery are practiced in your chosen app and Asset Bench.' },
  rig: { title:'Bind a bending mesh', technique:'Joint position and skin weights', challenge:'Place a joint in a segmented mesh and assign a smooth blend between two bones. Test a bend.', fields:[field('joint','Joint height',.8,2.2,1.5),field('blend','Weight blend width',.1,1.2,.6),field('angle','Bend angle (degrees)',-70,70,0,5),field('radius','Limb radius (meters)',.15,.7,.45,.05),field('segments','Height segments',4,48,24,1),field('smooth','Smooth weight transition',0,1,1,1),field('weights','Show weight colors',0,1,0,1)], steps:['Place the joint where the mesh should bend.','Compare a narrow and wide weight blend.','Bend the joint and inspect the surface; return to zero for rest pose.'], rosetta:'model.rig model.weights model.restpose', check:'Change joint placement or weights and test a bend of at least 20 degrees.', extension:'Explain why a sudden weight transition pinches the mesh.', limit:'Create a two-bone limb, tail or flexible prop. GLB preserves the skeleton, normalized weights, material and a two-second bend-test clip; OBJ captures only the current surface. Save project preserves editable settings. This is linear blend skinning, not a full humanoid auto-rigger or volume-preserving solver.' },
@@ -48,9 +48,192 @@ export const PAGE_MODES = {
  '3d-printing':'print','print-fidgets':'clearance',
  'blender-pathway':'transform','blender-workspaces-pathway':'procedural','game-asset-studio-pathway':'furniture'
 };
+export const DEFAULT_CHARACTER_PALETTE = {
+ hair:'#2e231d',
+ iris:'#3a2a20',
+ trousers:'#34383b',
+ leather:'#49362d',
+ metal:'#8d98a3',
+ accent:'#c9a24a'
+};
+export const CHARACTER_PALETTE_FIELDS = [
+ ['hair','Hair & brows'],
+ ['iris','Eye iris'],
+ ['trousers','Trousers / lower'],
+ ['leather','Leather & boots'],
+ ['metal','Metal & armor'],
+ ['accent','Trim & gold']
+];
+export const CHARACTER_STUDIO_DEFAULTS = {
+ meshMode:'sdf',
+ pose:'apose',
+ expression:'neutral',
+ lighting:'studio',
+ turntable:false,
+ idle:true,
+ keyAngle:45,
+ keyIntensity:3,
+ fillIntensity:.7,
+ rimIntensity:2.5
+};
+const STUDIO_MESH_MODES = ['sdf','quad'];
+const STUDIO_POSES = ['apose','heroic','wave','relaxed','action','thinker'];
+const STUDIO_EXPRESSIONS = ['neutral','happy','smirk','determined','surprised','wink','serious'];
+const STUDIO_LIGHTS = ['studio','portrait','dramatic','golden','moonlight','cyber'];
+const clampStudio = (v, min, max, fb) => Number.isFinite(Number(v)) ? Math.min(max, Math.max(min, Number(v))) : fb;
+export function validateCharacterStudio(raw) {
+ const s = { ...CHARACTER_STUDIO_DEFAULTS };
+ if (!raw || typeof raw !== 'object') return s;
+ if (STUDIO_MESH_MODES.includes(raw.meshMode)) s.meshMode = raw.meshMode;
+ if (STUDIO_POSES.includes(raw.pose)) s.pose = raw.pose;
+ if (STUDIO_EXPRESSIONS.includes(raw.expression)) s.expression = raw.expression;
+ if (STUDIO_LIGHTS.includes(raw.lighting)) s.lighting = raw.lighting;
+ s.turntable = raw.turntable === true;
+ s.idle = raw.idle !== false;
+ s.keyAngle = clampStudio(raw.keyAngle, 0, 360, s.keyAngle);
+ s.keyIntensity = clampStudio(raw.keyIntensity, .2, 6, s.keyIntensity);
+ s.fillIntensity = clampStudio(raw.fillIntensity, 0, 3, s.fillIntensity);
+ s.rimIntensity = clampStudio(raw.rimIntensity, 0, 5, s.rimIntensity);
+ return s;
+}
+export const CHARACTER_GEAR_DEFAULTS = {
+ headwear:'none',
+ ears:'default',
+ back:'none',
+ shoulders:'none',
+ neck:'none',
+ facial:'none',
+ prop:'none'
+};
+const GEAR_VALID = {
+ headwear:['none','glasses','visor','goggles','crown','halo','beanie'],
+ ears:['default','elf','cat','fox','rabbit','horns','antlers'],
+ back:['none','cape','wings','angelWings','pack','quiver','jetpack','scabbard'],
+ shoulders:['none','pauldrons','mantle','epaulettes'],
+ neck:['none','scarf','pendant','choker'],
+ facial:['none','freckles','blush','scar','visorStripe','goatee'],
+ prop:['none','staff','sword','shield','lantern','book','wand']
+};
+export function validateCharacterGear(raw) {
+ const g = { ...CHARACTER_GEAR_DEFAULTS };
+ if (!raw || typeof raw !== 'object') return g;
+ for (const [slot, allowed] of Object.entries(GEAR_VALID)) if (allowed.includes(raw[slot])) g[slot] = raw[slot];
+ return g;
+}
+export const CHARACTER_MATERIAL_DEFAULTS = {
+ skinFinish:'natural',
+ outfitFabric:'matte',
+ metalWear:.25,
+ eyeStyle:'natural',
+ emissiveAccent:.45
+};
+const MAT_SKINS = ['natural','dewy','matte','porcelain','metallic'];
+const MAT_FABRICS = ['matte','weave','knit','leather','silk','scales','brushed'];
+const MAT_EYES = ['natural','bright','slit','star','ring','glow'];
+export function validateCharacterMaterials(raw) {
+ const m = { ...CHARACTER_MATERIAL_DEFAULTS };
+ if (!raw || typeof raw !== 'object') return m;
+ if (MAT_SKINS.includes(raw.skinFinish)) m.skinFinish = raw.skinFinish;
+ if (MAT_FABRICS.includes(raw.outfitFabric)) m.outfitFabric = raw.outfitFabric;
+ if (MAT_EYES.includes(raw.eyeStyle)) m.eyeStyle = raw.eyeStyle;
+ m.metalWear = clampStudio(raw.metalWear, 0, 1, m.metalWear);
+ m.emissiveAccent = clampStudio(raw.emissiveAccent, 0, 1, m.emissiveAccent);
+ return m;
+}
+export const CHARACTER_PROFILE_DEFAULTS = {
+ name:'',
+ title:'',
+ pronouns:'',
+ tags:'',
+ bio:''
+};
+const cleanText = (v, max) => String(v ?? '').replace(/[\r\n]+/g, ' ').trim().slice(0, max);
+export function validateCharacterProfile(raw) {
+ if (!raw || typeof raw !== 'object') return { ...CHARACTER_PROFILE_DEFAULTS };
+ return {
+  name: cleanText(raw.name, 60),
+  title: cleanText(raw.title, 80),
+  pronouns: cleanText(raw.pronouns, 32),
+  tags: cleanText(raw.tags, 120),
+  bio: String(raw.bio ?? '').trim().slice(0, 400)
+ };
+}
+export const COMPOSITE_DEFAULTS = {
+ preset:'neutral',
+ pass:'combined',
+ viewerNode:'composite',
+ backdrop:'cyclorama',
+ bgSecondary:'#121821',
+ viewTransform:'agx',
+ glareType:'dual',
+ glareThreshold:.82,
+ glareSize:.55,
+ glareTint:'#ffd9a8',
+ glareMute:false,
+ gradeMute:false,
+ lensMute:false,
+ keyElevation:38,
+ keyIntensity:2.8,
+ rimIntensity:1.7,
+ lift:[0,0,0],
+ gamma:[0,0,0],
+ gain:[0,0,0],
+ dofAmount:0,
+ dofFocus:5.2,
+ ca:0.08,
+ grain:0.06,
+ vignetteFeather:.58,
+ guide:'none',
+ compare:'off',
+ wipe:.5
+};
+const COMP_PASSES=['combined','depth','alpha','normal','clay'];
+const COMP_NODES=['render','glare','grade','lens','composite'];
+const COMP_BACKDROPS=['cyclorama','gradient','solid','alpha'];
+const COMP_TRANSFORMS=['agx','aces','standard'];
+const COMP_GLARE_TYPES=['fog','streaks','dual'];
+const COMP_GUIDES=['none','thirds','scope','safe'];
+const COMP_COMPARES=['off','wipe','raw'];
+const clampVec3 = (arr, min=-1, max=1) => Array.isArray(arr) && arr.length === 3 ? arr.map(v => clampStudio(v, min, max, 0)) : [0,0,0];
+export function validateComposite(raw) {
+ const c = { ...COMPOSITE_DEFAULTS, lift:[0,0,0], gamma:[0,0,0], gain:[0,0,0] };
+ if (!raw || typeof raw !== 'object') return c;
+ if (typeof raw.preset === 'string') c.preset = raw.preset.slice(0, 32);
+ if (COMP_PASSES.includes(raw.pass)) c.pass = raw.pass;
+ if (COMP_NODES.includes(raw.viewerNode)) c.viewerNode = raw.viewerNode;
+ if (COMP_BACKDROPS.includes(raw.backdrop)) c.backdrop = raw.backdrop;
+ if (HEX_COLOR.test(raw.bgSecondary)) c.bgSecondary = raw.bgSecondary;
+ if (COMP_TRANSFORMS.includes(raw.viewTransform)) c.viewTransform = raw.viewTransform;
+ if (COMP_GLARE_TYPES.includes(raw.glareType)) c.glareType = raw.glareType;
+ if (HEX_COLOR.test(raw.glareTint)) c.glareTint = raw.glareTint;
+ if (COMP_GUIDES.includes(raw.guide)) c.guide = raw.guide;
+ if (COMP_COMPARES.includes(raw.compare)) c.compare = raw.compare;
+ c.glareThreshold = clampStudio(raw.glareThreshold, .1, 2.5, c.glareThreshold);
+ c.glareSize = clampStudio(raw.glareSize, .1, 1, c.glareSize);
+ c.glareMute = raw.glareMute === true;
+ c.gradeMute = raw.gradeMute === true;
+ c.lensMute = raw.lensMute === true;
+ c.keyElevation = clampStudio(raw.keyElevation, 8, 85, c.keyElevation);
+ c.keyIntensity = clampStudio(raw.keyIntensity, .2, 6, c.keyIntensity);
+ c.rimIntensity = clampStudio(raw.rimIntensity, 0, 5, c.rimIntensity);
+ c.lift = clampVec3(raw.lift, -.5, .5);
+ c.gamma = clampVec3(raw.gamma, -.5, .5);
+ c.gain = clampVec3(raw.gain, -.5, .5);
+ c.dofAmount = clampStudio(raw.dofAmount, 0, 1, c.dofAmount);
+ c.dofFocus = clampStudio(raw.dofFocus, 1.5, 14, c.dofFocus);
+ c.ca = clampStudio(raw.ca, 0, 1, c.ca);
+ c.grain = clampStudio(raw.grain, 0, .5, c.grain);
+ c.vignetteFeather = clampStudio(raw.vignetteFeather, .15, 1, c.vignetteFeather);
+ c.wipe = clampStudio(raw.wipe, .02, .98, c.wipe);
+ return c;
+}
+const HEX_COLOR = /^#[0-9a-f]{6}$/i;
 export function freshState(mode) {
  const def=WORKSHOPS[mode];
- return { format:'classroomos-design3d',version:1,mode,scheme:'tinkercad',params:Object.fromEntries(def.fields.map(f=>[f.key,f.value])), color:'#dc9a54',secondary:'#284865',background:'#263440',cut:false,snapped:false,strokes:[],keys:[],views:[],edits:[],orbited:false,played:false,captured:false,exported:false,saved:false,reflection:'',app:'',imported:null, missions:[] };
+ const state={ format:'classroomos-design3d',version:mode==='character'?2:1,mode,scheme:'tinkercad',params:Object.fromEntries(def.fields.map(f=>[f.key,f.value])), color:mode==='composite'?'#c89b6e':'#dc9a54',secondary:mode==='composite'?'#3b556b':'#284865',background:mode==='composite'?'#1f2936':'#263440',cut:false,snapped:false,strokes:[],keys:[],views:[],edits:[],orbited:false,played:false,captured:false,exported:false,saved:false,reflection:'',app:'',imported:null, missions:[] };
+ if(mode==='character'){state.palette={...DEFAULT_CHARACTER_PALETTE};state.studio={...CHARACTER_STUDIO_DEFAULTS};state.gear={...CHARACTER_GEAR_DEFAULTS};state.materials={...CHARACTER_MATERIAL_DEFAULTS};state.profile={...CHARACTER_PROFILE_DEFAULTS};}
+ if(mode==='composite'){state.comp=validateComposite(COMPOSITE_DEFAULTS);}
+ return state;
 }
 const OPTIONAL_PARAMS = {
  procedural: key => !['count','spacing','height','variation'].includes(key),
@@ -64,17 +247,30 @@ const OPTIONAL_PARAMS = {
  texture: key => ['pattern','wear'].includes(key),
 };
 export function validateState(raw) {
- if (!raw || raw.format!=='classroomos-design3d' || raw.version!==1 || !WORKSHOPS[raw.mode]) throw Error('Choose a 3D Design workshop project (.design3d.json).');
+ if (!raw || raw.format!=='classroomos-design3d' || ![1,2].includes(raw.version) || !WORKSHOPS[raw.mode]) throw Error('Choose a 3D Design workshop project (.design3d.json).');
  const state=freshState(raw.mode);
  if(raw.mode==='sculpt' && Object.hasOwn(sculptBases, raw.sculptBase)) state.sculptBase=raw.sculptBase;
  if (!raw.params || typeof raw.params !== 'object') throw Error('Project parameters are missing.');
  for(const f of WORKSHOPS[raw.mode].fields){const v=Number(raw.params?.[f.key]??(OPTIONAL_PARAMS[raw.mode]?.(f.key)?f.value:undefined));if(!Number.isFinite(v)||v<f.min||v>f.max)throw Error('Invalid project value: '+f.label);state.params[f.key]=raw.mode==='procedural'&&f.step===1?Math.round(v):v;}
- for(const k of ['color','secondary','background']) if(/^#[0-9a-f]{6}$/i.test(raw[k]))state[k]=raw[k];
+ for(const k of ['color','secondary','background']) if(HEX_COLOR.test(raw[k]))state[k]=raw[k];
+ if(raw.mode==='character'){
+  state.palette={...DEFAULT_CHARACTER_PALETTE};
+  if(raw.palette&&typeof raw.palette==='object')for(const [k] of CHARACTER_PALETTE_FIELDS)if(HEX_COLOR.test(raw.palette[k]))state.palette[k]=raw.palette[k];
+  state.studio=validateCharacterStudio(raw.studio);
+  state.gear=validateCharacterGear(raw.gear);
+  state.materials=validateCharacterMaterials(raw.materials);
+  state.profile=validateCharacterProfile(raw.profile);
+ }
+ if(raw.mode==='composite'){
+  state.comp=validateComposite(raw.comp);
+ }
  for(const k of ['cut','snapped','played','captured','exported','saved','orbited'])state[k]=raw[k]===true;
  if(['tinkercad','blender','fusion'].includes(raw.scheme))state.scheme=raw.scheme;
  state.strokes=(Array.isArray(raw.strokes)?raw.strokes:[]).slice(0,400).filter(s=>['raise','lower','smooth','level','crease'].includes(s.type)&&(s.type!=='level'||(Number.isFinite(s.target)&&Math.abs(s.target)<=4))&&['x','z','radius','strength'].every(k=>Number.isFinite(s[k]))&&Math.abs(s.x)<=2&&Math.abs(s.z)<=2&&s.radius>0&&s.radius<=1&&s.strength>0&&s.strength<=.3).map(s=>s.sym?{...s,sym:true}:s);
  state.keys=(Array.isArray(raw.keys)?raw.keys:[]).slice(0,60).filter(k=>Number.isFinite(k.time)&&k.time>=0&&k.time<=1&&Number.isFinite(k.angle)&&Math.abs(k.angle)<=70).sort((a,b)=>a.time-b.time);
- state.views=(raw.views||[]).filter(x=>['front','side','top','perspective'].includes(x));state.edits=(raw.edits||[]).filter(x=>WORKSHOPS[raw.mode].fields.some(f=>f.key===x)||['color','secondary','background'].includes(x));state.reflection=String(raw.reflection||'').slice(0,1000);state.app=String(raw.app||'').slice(0,100);
+ state.views=(raw.views||[]).filter(x=>['front','side','top','perspective'].includes(x));
+ state.edits=(raw.edits||[]).filter(x=>WORKSHOPS[raw.mode].fields.some(f=>f.key===x)||['color','secondary','background'].includes(x)||(raw.mode==='character'&&(CHARACTER_PALETTE_FIELDS.some(([k])=>x==='palette:'+k)||Object.hasOwn(CHARACTER_GEAR_DEFAULTS,x.replace(/^gear:/,'')))));
+ state.reflection=String(raw.reflection||'').slice(0,1000);state.app=String(raw.app||'').slice(0,100);
  state.missions=(Array.isArray(raw.missions)?raw.missions:[]).filter(id=>SPEC_MISSIONS[raw.mode]?.some(m=>m.id===id));
  if(raw.imported){if(!Array.isArray(raw.imported)||raw.imported.length>60)throw Error('Invalid imported model.');state.imported=raw.imported.map(mesh=>{if(!Array.isArray(mesh.positions)||mesh.positions.length%9||mesh.positions.length>300000||!mesh.positions.every(v=>Number.isFinite(v)&&Math.abs(v)<1e5))throw Error('Invalid model geometry.');return {positions:mesh.positions,uv:Array.isArray(mesh.uv)&&mesh.uv.length===mesh.positions.length/3*2&&mesh.uv.every(Number.isFinite)?mesh.uv:[],color:/^#[0-9a-f]{6}$/i.test(mesh.color)?mesh.color:state.color};});}
  if (state.mode === 'procedural') {
@@ -141,7 +337,7 @@ export function checkState(s) {
  case 'boolean':checks=[['Boolean applied',s.cut],['Continuous border ≥ 0.25',p.opening/2+Math.abs(p.cutX)<=p.width/2-.25&&p.openingHeight/2+Math.abs(p.cutY||0)<=p.height/2-.25]];break;
  case 'furniture':checks=[['Revised two design decisions',['width','depth','height','back','leg','style','backStyle','arms','cushion','splay'].filter(changed).length>=2],['Inspected front and side',['front','side'].every(v=>s.views.includes(v))]];break;
  case 'modular':checks=[['Wall snapped to module',s.snapped&&Math.abs(p.offset/p.module-Math.round(p.offset/p.module))<1e-6],['Revised layout',['rows','columns','walls','doorway'].some(changed)]];break;
- case 'character':checks=[['Changed body proportions',['height','shoulders','torso','waist','leg','arm','head'].some(changed)],['Customized face or hair',['jaw','eyes','brows','nose','mouth','hair','hairStyle'].some(changed)],['Styled the outfit',changed('outfit')||changed('secondary')],['Inspected front and side',['front','side'].every(v=>s.views.includes(v))]];break;
+ case 'character':checks=[['Changed body proportions',['height','shoulders','torso','waist','leg','arm','head'].some(changed)],['Customized face or hair',['jaw','eyes','brows','nose','mouth','hair','hairStyle','palette:hair','palette:iris','gear:ears','gear:facial','gear:headwear'].some(changed)],['Styled the outfit',['outfit','secondary','palette:trousers','palette:leather','palette:metal','palette:accent','gear:back','gear:shoulders','gear:neck','gear:prop'].some(changed)],['Inspected front and side',['front','side'].every(v=>s.views.includes(v))]];break;
  case 'sculpt':checks=[['Applied two strokes',s.strokes.length>=2],['Inspected side view',s.views.includes('side')]];break;
  case 'props':checks=[['Applied a bevel',p.bevel>0],['Revised proportions or form',['width','height','handle','form'].some(changed)]];break;
  case 'materials':checks=[['Tested a surface property',changed('roughness')||changed('metalness')||changed('color')],['Repositioned the key light',changed('light')||changed('lightHeight')],['Balanced key and fill',changed('intensity')||changed('fill')],['Captured evidence image',s.captured]];break;

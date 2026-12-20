@@ -1,7 +1,1430 @@
-/* Public-domain art displayed uncropped, with readable teaching captions. */
-.prophet-page .isa-artwork{max-width:820px;margin:30px auto;padding:16px;background:#faf6eb;border:1px solid #b4b7a4}
-.prophet-page .isa-artwork img{width:100%;height:auto;max-height:720px;object-fit:contain}
-.prophet-page .isa-artwork figcaption{padding:12px 8px 4px;color:#243f48;line-height:1.65}
-.isa-art-credit{display:block;font-size:.85rem;margin-top:8px;color:#526364}
-@media(max-width:650px){.prophet-page .isa-artwork{padding:6px}.prophet-page .isa-artwork figcaption{padding:10px}}
-@media print{.prophet-page .isa-artwork{break-inside:avoid}.prophet-page .isa-artwork img{max-height:140mm}}
+/* Isaiah: temple incense obsidian, royal crimson-scarlet turned snow-white (1:18),
+   the glowing altar coal (6:6–7), sanctuary gold, and olive-branch renewal (11:1; 65:17). */
+[data-prophet="isaiah"] {
+  --isa-obsidian: #211519;
+  --isa-crimson: #561d29;
+  --isa-scarlet: #9f2930;
+  --isa-ember: #c24914;
+  --isa-coal: #ef8a3e;
+  --isa-gold: #eec56e;
+  --isa-olive: #1f5c4b;
+  --isa-vellum: #fbf6ec;
+  --isa-paper: #ffffff;
+  --isa-ink: #1f2229;
+  --isa-muted: #525962;
+  --isa-line: #d9cbb6;
+  --isa-act: var(--isa-crimson);
+  --dan-blue: var(--isa-crimson);
+  --dan-gold: var(--isa-gold);
+  --dan-ink: var(--isa-ink);
+}
+
+.daniel-lesson .ll-sim:has([data-prophet="isaiah"]) {
+  background: #f4eee3;
+}
+
+[data-prophet="isaiah"] button[aria-pressed="true"],
+[data-prophet="isaiah"] button[type="submit"] {
+  background: var(--isa-crimson);
+  border-color: var(--isa-crimson);
+  color: #fff8ee;
+}
+
+[data-prophet="isaiah"] button:hover {
+  border-color: var(--isa-crimson);
+  background: #f5ebe6;
+}
+
+[data-prophet="isaiah"] button[aria-pressed="true"]:hover,
+[data-prophet="isaiah"] button[type="submit"]:hover {
+  background: #3f131c;
+}
+
+[data-prophet="isaiah"] .dan-section {
+  border-bottom-color: var(--isa-line);
+}
+
+[data-prophet="isaiah"] .dan-overline {
+  color: #8f3712;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  font-size: .8rem;
+}
+
+[data-prophet="isaiah"] .dan-feedback {
+  border-left-color: var(--isa-ember);
+  background: #fcf0e4;
+  color: var(--isa-ink);
+}
+
+[data-prophet="isaiah"] .dan-panel {
+  border-top-color: var(--isa-ember);
+  background: var(--isa-paper);
+}
+
+[data-prophet="isaiah"] .dan-thread .is-current {
+  background: var(--isa-crimson);
+  border-color: var(--isa-crimson);
+  color: #fff8ee;
+}
+
+[data-prophet="isaiah"] .prophet-sequence button {
+  border-top: 5px solid var(--isa-gold);
+}
+
+[data-prophet="isaiah"] .prophet-textbook-figure {
+  background: var(--isa-vellum);
+  border-color: var(--isa-line);
+}
+
+[data-prophet="isaiah"] .prophet-textbook-figure img {
+  background: var(--isa-vellum);
+}
+
+[data-prophet="isaiah"] .prophet-textbook-figure figcaption strong {
+  color: var(--isa-crimson);
+}
+
+[data-prophet="isaiah"] .figure-kind {
+  color: #8f3712;
+}
+
+[data-prophet="isaiah"] button.cos-glossary-term {
+  display: inline;
+  padding: 0 2px;
+  min-height: 0;
+  border: 0;
+  border-bottom: 1px dotted var(--isa-ember);
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  line-height: inherit;
+  text-align: inherit;
+}
+
+[data-prophet="isaiah"] button.cos-glossary-term:hover {
+  background: rgba(238, 197, 110, .25);
+  border-bottom-style: solid;
+}
+
+[data-prophet="isaiah"] section,
+[data-prophet="isaiah"] .isa-act,
+[data-prophet="isaiah"] .isa-part,
+[data-prophet="isaiah"] h2[id] {
+  scroll-margin-top: 88px;
+}
+
+[data-prophet="isaiah"] .prophet-artifact-grid .prophet-textbook-figure img,
+[data-prophet="isaiah"] .prophet-artifact-grid .isa-artwork img {
+  max-height: 360px;
+  object-fit: contain;
+  margin: 0 auto;
+}
+
+[data-prophet="isaiah"] .prophet-artifact-grid .isa-artwork {
+  margin: 0;
+  max-width: 100%;
+}
+
+[data-prophet="isaiah"] .prophet-artifact-grid .isa-artwork img {
+  background: var(--isa-vellum);
+}
+
+.isa-crumb {
+  display: inline-block;
+  margin-bottom: 4px;
+}
+
+.isa-lead {
+  font-size: 1.13rem;
+  line-height: 1.75;
+}
+
+.isa-subhead {
+  margin: 38px 0 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.isa-subhead::before {
+  content: "";
+  flex: 0 0 16px;
+  height: 16px;
+  border-radius: 2px;
+  transform: rotate(45deg);
+  background: var(--isa-gold);
+  box-shadow: 0 0 0 3px var(--isa-vellum), 0 0 0 5px var(--isa-ember);
+}
+
+/* Hero: the throne room, seraphic wings, and live coal of Isaiah 6. */
+[data-prophet="isaiah"] .isa-hero {
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr);
+  gap: 28px;
+  align-items: center;
+  padding: 40px 40px 44px;
+  color: #fff8ee;
+  border-top: 7px solid var(--isa-gold);
+  background:
+    radial-gradient(ellipse 58% 72% at 78% 42%, rgba(239, 138, 62, .24), transparent 70%),
+    radial-gradient(ellipse 46% 52% at 22% 18%, rgba(159, 41, 48, .38), transparent 72%),
+    linear-gradient(158deg, var(--isa-obsidian), var(--isa-crimson) 64%, #2a1218);
+}
+
+.isa-hero::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 6px;
+  background: linear-gradient(90deg, var(--isa-scarlet), var(--isa-ember), var(--isa-gold), var(--isa-olive), var(--isa-gold));
+  opacity: .9;
+}
+
+.isa-hero-eyebrow {
+  font-size: .9rem;
+  color: #f3d799;
+  margin: 0;
+}
+
+[data-prophet="isaiah"] .isa-hero h1 {
+  font-size: min(clamp(3.4rem, 9vw, 6.2rem), 2.75rem, 1.25rem + 4.5vw);
+  margin: 8px 0 0;
+  letter-spacing: -.03em;
+  color: #fff8ee;
+  text-shadow: 0 0 36px rgba(238, 197, 110, .3);
+}
+
+.isa-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 14px;
+  margin: 4px 0 0;
+  color: var(--isa-gold);
+}
+
+.isa-name [lang="he"] {
+  font-size: 1.7rem;
+  font-family: "Times New Roman", serif;
+}
+
+.isa-hero .dan-subtitle {
+  color: #fff8ee;
+}
+
+.isa-hero-text > p:not([class]) {
+  color: #f2e8df;
+  max-width: 62ch;
+}
+
+.isa-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 20px 0 0;
+}
+
+[data-prophet="isaiah"] .isa-cta {
+  display: inline-block;
+  padding: 11px 20px;
+  font-weight: 700;
+  border: 2px solid var(--isa-gold);
+  border-radius: 4px;
+  text-decoration: none;
+  background: var(--isa-gold);
+  color: var(--isa-obsidian);
+}
+
+[data-prophet="isaiah"] .isa-cta--ghost {
+  background: transparent;
+  color: #fff8ee;
+}
+
+.isa-cta:hover {
+  filter: brightness(1.07);
+}
+
+.isa-emblem {
+  margin: 0;
+  text-align: center;
+}
+
+.isa-vision {
+  display: block;
+  width: 100%;
+  max-width: 420px;
+  height: auto;
+  margin: 0 auto;
+  overflow: visible;
+}
+
+.isa-emblem figcaption {
+  font-size: .8rem;
+  line-height: 1.5;
+  color: #e6d5cc;
+  margin-top: 6px;
+}
+
+.isa-emblem figcaption a {
+  color: #f6dfab;
+}
+
+.isa-v-rays,
+.isa-v-wings,
+.isa-v-coal {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.isa-v-rays {
+  animation: isa-rays 75s linear infinite;
+}
+
+.isa-v-glow {
+  animation: isa-breathe 6.5s ease-in-out infinite;
+}
+
+.isa-v-wings {
+  animation: isa-wing-sway 9s ease-in-out infinite;
+}
+
+.isa-v-coal {
+  animation: isa-coal-pulse 4.5s ease-in-out infinite;
+}
+
+@keyframes isa-rays {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes isa-breathe {
+  0%, 100% { opacity: .72; }
+  50% { opacity: 1; }
+}
+
+@keyframes isa-wing-sway {
+  0%, 100% { transform: scale(1); opacity: .88; }
+  50% { transform: scale(1.025); opacity: 1; }
+}
+
+@keyframes isa-coal-pulse {
+  0%, 100% { transform: translateY(0) scale(1); opacity: .9; }
+  50% { transform: translateY(-5px) scale(1.08); opacity: 1; }
+}
+
+.isa-hero.is-offscreen .isa-vision * {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .isa-vision * {
+    animation: none !important;
+  }
+}
+
+/* Three-movement book map & part navigation */
+.isa-lesson-map {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 14px 0 0;
+}
+
+.isa-lesson-map > a {
+  min-width: 0;
+  padding: 16px 20px;
+  background: var(--isa-vellum);
+  border: 1px solid var(--isa-line);
+  border-top: 5px solid var(--isa-act);
+  text-decoration: none !important;
+  transition: transform .15s ease;
+}
+
+.isa-lesson-map > a:hover {
+  transform: translateY(-2px);
+}
+
+.isa-lesson-map > a:nth-child(1),
+.isa-act--1 {
+  --isa-act: var(--isa-scarlet);
+}
+
+.isa-lesson-map > a:nth-child(2),
+.isa-act--2 {
+  --isa-act: var(--isa-ember);
+}
+
+.isa-lesson-map > a:nth-child(3),
+.isa-act--3 {
+  --isa-act: var(--isa-olive);
+}
+
+.isa-map-number {
+  display: block;
+  font-size: .78rem;
+  font-weight: 800;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--isa-act);
+}
+
+.isa-lesson-map strong {
+  display: block;
+  font-family: Georgia, serif;
+  font-size: 1.32rem;
+  color: var(--isa-ink);
+}
+
+.isa-lesson-map small {
+  display: block;
+  line-height: 1.45;
+  color: var(--isa-muted);
+}
+
+.isa-parts-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 18px 0;
+  border-bottom: 1px solid var(--isa-line);
+}
+
+.isa-parts-nav a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border: 1px solid var(--isa-line);
+  border-radius: 999px;
+  background: var(--isa-paper);
+  font-weight: 700;
+  text-decoration: none !important;
+  font-size: .95rem;
+}
+
+.isa-parts-nav a:hover {
+  border-color: var(--isa-ember);
+}
+
+.isa-parts-nav b {
+  display: inline-grid;
+  place-items: center;
+  min-width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--isa-crimson);
+  color: var(--isa-gold);
+  font-family: Georgia, serif;
+  font-size: .8rem;
+}
+
+.isa-part {
+  padding: 28px;
+  background: linear-gradient(135deg, #f4e6dc, var(--isa-vellum));
+  border-top: 5px solid var(--isa-crimson);
+  margin-top: 52px;
+}
+
+.isa-part h2 {
+  margin: 4px 0 10px;
+}
+
+.isa-core-nav {
+  justify-content: flex-start;
+  gap: 8px 16px;
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.isa-reference-heading nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 22px;
+  font-weight: 700;
+}
+
+/* Part I: Meet Isaiah */
+.isa-meet-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  gap: 26px;
+  align-items: start;
+  margin-top: 22px;
+}
+
+.isa-portraits {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.prophet-page .isa-artwork {
+  max-width: 820px;
+  margin: 30px auto;
+  padding: 16px;
+  background: var(--isa-vellum);
+  border: 1px solid var(--isa-line);
+}
+
+.prophet-page .isa-artwork img {
+  width: 100%;
+  height: auto;
+  max-height: 720px;
+  object-fit: contain;
+}
+
+.prophet-page .isa-artwork figcaption {
+  padding: 12px 8px 4px;
+  color: #243f48;
+  line-height: 1.65;
+}
+
+.prophet-page .isa-portrait {
+  margin: 0;
+  padding: 10px;
+}
+
+.isa-portrait img {
+  max-height: 410px;
+  object-fit: contain;
+  background: var(--isa-vellum);
+}
+
+.isa-portrait figcaption {
+  font-size: .86rem;
+}
+
+.isa-art-credit {
+  display: block;
+  font-size: .84rem;
+  margin-top: 8px;
+  color: #526364;
+  line-height: 1.5;
+  border-top: 1px solid rgba(180, 183, 164, .45);
+  padding-top: 8px;
+}
+
+.isa-art-credit a {
+  color: #7d2530;
+  text-decoration: underline;
+}
+
+.isa-dossier {
+  margin: 0;
+  padding: 6px 22px;
+  background: var(--isa-vellum);
+  border: 1px solid var(--isa-line);
+  border-top: 5px solid var(--isa-crimson);
+}
+
+.isa-dossier > div {
+  display: grid;
+  grid-template-columns: 108px minmax(0, 1fr);
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px dashed var(--isa-line);
+}
+
+.isa-dossier > div:last-child {
+  border-bottom: 0;
+}
+
+.isa-dossier dt {
+  font-size: .78rem;
+  font-weight: 800;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+  color: #8f3712;
+  padding-top: 3px;
+}
+
+.isa-dossier dd {
+  margin: 0;
+  line-height: 1.55;
+}
+
+.isa-phrases {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.isa-phrases article {
+  padding: 22px;
+  background: linear-gradient(165deg, var(--isa-obsidian), var(--isa-crimson));
+  color: #f4ebe4;
+  border-bottom: 4px solid var(--isa-gold);
+}
+
+.isa-phrases article p {
+  margin: 0 0 8px;
+}
+
+.isa-phrases a {
+  color: #f6dfab;
+}
+
+.isa-phrase {
+  font-family: Georgia, serif;
+  font-size: 1.32rem;
+  line-height: 1.25;
+  color: var(--isa-gold) !important;
+}
+
+.isa-count {
+  font-size: .78rem;
+  font-weight: 800;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+  color: #f4b78a !important;
+}
+
+/* Part II: Three movements */
+.isa-story-note {
+  font-size: .92rem;
+  color: var(--isa-muted);
+}
+
+.isa-act {
+  margin: 34px 0 0;
+}
+
+.isa-act-head {
+  display: flex;
+  gap: 20px;
+  align-items: center;
+  padding: 0 0 16px;
+  border-bottom: 3px solid var(--isa-act);
+}
+
+.isa-act-num {
+  flex: 0 0 68px;
+  height: 68px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-family: Georgia, serif;
+  font-size: 1.8rem;
+  font-weight: 700;
+  color: #fff8ee;
+  background: var(--isa-act);
+  box-shadow: 0 0 0 4px var(--isa-vellum), 0 0 0 7px var(--isa-act);
+}
+
+.isa-act-range {
+  margin: 0;
+  font-size: .8rem;
+  font-weight: 800;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+  color: var(--isa-act);
+}
+
+.isa-act-head h3 {
+  font-size: clamp(1.6rem, 3vw, 2.15rem);
+  margin: 2px 0 4px;
+}
+
+.isa-act-head p:last-child {
+  margin: 0;
+}
+
+.isa-scenes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 16px;
+}
+
+.isa-scene {
+  min-width: 0;
+  padding: 18px 20px;
+  background: var(--isa-vellum);
+  border: 1px solid var(--isa-line);
+  border-left: 5px solid var(--isa-act);
+}
+
+.isa-scene:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+
+.isa-scene-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  margin: 0;
+  font-size: .82rem;
+  font-weight: 700;
+}
+
+.isa-scene-ref {
+  color: var(--isa-act);
+}
+
+.isa-scene-date {
+  padding: 0 8px;
+  border-radius: 999px;
+  background: var(--isa-paper);
+  border: 1px solid var(--isa-line);
+  color: var(--isa-muted);
+}
+
+.isa-scene h4 {
+  font-family: Georgia, serif;
+  font-size: 1.38rem;
+  line-height: 1.2;
+  margin: 6px 0 8px;
+}
+
+.isa-scene p {
+  margin: 0 0 10px;
+}
+
+.isa-scene-look {
+  font-size: .94rem;
+  padding: 8px 12px;
+  background: var(--isa-paper);
+  border-left: 3px solid var(--isa-gold);
+}
+
+.prophet-page .isa-scene .isa-read {
+  margin: 10px 0 0;
+  background: var(--isa-paper);
+}
+
+.isa-turn {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 38px 0 6px;
+  font-weight: 800;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--isa-scarlet);
+  font-size: .88rem;
+  text-align: center;
+}
+
+.isa-turn::before,
+.isa-turn::after {
+  content: "";
+  flex: 1;
+  height: 3px;
+  background: linear-gradient(90deg, transparent, var(--isa-scarlet), var(--isa-gold), transparent);
+}
+
+.isa-story-check {
+  margin-top: 30px;
+  padding: 20px 24px;
+  background: var(--isa-paper);
+  border: 2px dashed var(--isa-ember);
+}
+
+.isa-story-check h3 {
+  margin: 0 0 6px;
+}
+
+/* Inline Scripture blocks & translation switcher */
+.prophet-page .isa-read {
+  background: var(--isa-vellum);
+  border: 1px solid var(--isa-line);
+  border-left: 5px solid var(--isa-crimson);
+  padding: 10px 16px;
+  margin: 12px 0;
+}
+
+.isa-read > summary {
+  cursor: pointer;
+  min-height: 24px;
+}
+
+.isa-passage-seg + .isa-passage-seg {
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--isa-line);
+}
+
+.isa-passage-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  justify-content: space-between;
+  margin: 10px 0 4px;
+}
+
+.isa-verses {
+  line-height: 1.8;
+  max-width: 68ch;
+}
+
+.isa-verses sup {
+  font-size: .7em;
+  font-weight: 700;
+  color: var(--isa-scarlet);
+  margin-right: 3px;
+}
+
+.isa-passage-credit,
+.isa-tr-note {
+  font-size: .85rem;
+  color: var(--isa-muted);
+}
+
+.isa-tr-select {
+  min-height: 38px;
+  max-width: 100%;
+  padding: 6px 10px;
+  border: 1px solid #8c7b70;
+  border-radius: 4px;
+  background: var(--isa-paper);
+  color: var(--isa-ink);
+}
+
+/* Part III: Servant Songs Explorer */
+.isa-servant-track {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0;
+  margin: 18px 0;
+  padding: 0;
+}
+
+.isa-servant-track li {
+  position: relative;
+  padding-top: 18px;
+  text-align: center;
+}
+
+.isa-servant-track li::before {
+  content: "";
+  position: absolute;
+  top: 6px;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: var(--isa-line);
+}
+
+.isa-servant-track li.is-past::before,
+.isa-servant-track li.is-here::before {
+  background: var(--isa-ember);
+}
+
+.isa-servant-track li::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 16px;
+  height: 16px;
+  margin-left: -8px;
+  border-radius: 50%;
+  background: var(--isa-vellum);
+  border: 3px solid var(--isa-crimson);
+}
+
+.isa-servant-track li.is-here::after {
+  background: var(--isa-gold);
+  box-shadow: 0 0 0 4px rgba(238, 197, 110, .48), 0 0 14px 3px rgba(194, 73, 20, .45);
+}
+
+.isa-servant-track button {
+  width: calc(100% - 8px);
+  min-height: 44px;
+  text-align: center;
+  font-weight: 700;
+}
+
+.isa-servant-panel h3 {
+  margin-top: 0;
+}
+
+.isa-servant-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin: 16px 0;
+}
+
+.isa-servant-card {
+  padding: 14px 16px;
+  background: var(--isa-vellum);
+  border: 1px solid var(--isa-line);
+  border-top: 3px solid var(--isa-ember);
+}
+
+.isa-servant-card h4 {
+  margin: 0 0 6px;
+  font-size: .85rem;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  color: #8f3712;
+}
+
+.isa-servant-card p {
+  margin: 0;
+  font-size: .95rem;
+  line-height: 1.55;
+}
+
+#servant-use {
+  display: inline-block;
+  margin-top: 14px;
+  margin-left: 12px;
+  background: var(--isa-gold);
+  color: var(--isa-obsidian);
+  border-color: #9e752a;
+  font-weight: 700;
+}
+
+#servant-use:hover {
+  background: #f6dc9b;
+}
+
+/* Part III: Evidence Claim Sorter */
+#isa-evidence-items {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+#isa-evidence-items fieldset {
+  margin: 6px 0;
+  background: var(--isa-paper);
+  border-color: var(--isa-line);
+}
+
+.isa-item-feedback {
+  border-left: 3px solid var(--isa-crimson);
+  padding: 10px 14px;
+  background: #f4ecea;
+  font-size: .92rem;
+}
+
+.isa-item-feedback.is-correct {
+  border-left-color: var(--isa-olive);
+  background: #e9f3f0;
+}
+
+.isa-item-feedback.is-review {
+  border-left-color: var(--isa-ember);
+  background: #fcf0e4;
+}
+
+/* Part III: Side-by-Side Translation Lab */
+.isa-compare-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  margin: 14px 0 10px;
+}
+
+.isa-compare-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin: 16px 0 10px;
+}
+
+.isa-tr-card {
+  padding: 16px 18px;
+  background: var(--isa-vellum);
+  border: 1px solid var(--isa-line);
+  border-top: 4px solid var(--isa-crimson);
+}
+
+.isa-tr-card--kjv {
+  border-top-color: var(--isa-gold);
+}
+
+.isa-tr-card--asv {
+  border-top-color: var(--isa-olive);
+}
+
+.isa-tr-card h4 {
+  margin: 0 0 10px;
+  font-size: .88rem;
+  color: var(--isa-ink);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+}
+
+.isa-tr-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: .72rem;
+  font-weight: 800;
+  letter-spacing: .06em;
+  background: var(--isa-crimson);
+  color: #fff8ee;
+}
+
+.isa-tr-card--kjv .isa-tr-badge {
+  background: #8c6212;
+}
+
+.isa-tr-card--asv .isa-tr-badge {
+  background: var(--isa-olive);
+}
+
+.isa-tr-card .isa-verses {
+  font-size: .96rem;
+  line-height: 1.72;
+  margin: 0;
+}
+
+/* Explanation scaffold */
+.isa-scaffold {
+  padding: 20px 26px;
+  background: var(--isa-paper);
+  border: 1px solid var(--isa-line);
+  border-left: 5px solid var(--isa-crimson);
+  margin: 22px 0;
+}
+
+.isa-scaffold h3 {
+  margin-top: 0;
+}
+
+/* Part IV: Bigger Story */
+.isa-arc-line {
+  list-style: none;
+  counter-reset: al;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 22px 14px;
+  margin: 20px 0;
+  padding: 0;
+}
+
+.isa-arc-line li {
+  counter-increment: al;
+  position: relative;
+  padding: 34px 16px 14px;
+  background: var(--isa-paper);
+  border: 1px solid var(--isa-line);
+  border-top: 4px solid var(--isa-olive);
+}
+
+.isa-arc-line li::before {
+  content: counter(al);
+  position: absolute;
+  top: -17px;
+  left: 14px;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--isa-crimson);
+  color: var(--isa-gold);
+  font-family: Georgia, serif;
+  font-weight: 700;
+  box-shadow: 0 0 0 3px #f4eee3;
+}
+
+.isa-arc-line li.is-isaiah {
+  background: linear-gradient(170deg, #fff5e3, var(--isa-vellum));
+  border-top-color: var(--isa-ember);
+}
+
+.isa-arc-line li.is-isaiah::before {
+  background: var(--isa-ember);
+  color: #fff8ee;
+}
+
+.isa-arc-place {
+  display: block;
+  font-family: Georgia, serif;
+  font-size: 1.18rem;
+  font-weight: 700;
+  color: var(--isa-crimson);
+}
+
+.isa-arc-line p {
+  margin: 4px 0 0;
+  font-size: .93rem;
+  line-height: 1.55;
+}
+
+.isa-threads {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.isa-thread {
+  min-width: 0;
+  padding: 18px 20px;
+  background: var(--isa-vellum);
+  border: 1px solid var(--isa-line);
+  border-top: 4px solid var(--isa-gold);
+}
+
+.isa-thread h4 {
+  font-family: Georgia, serif;
+  font-size: 1.28rem;
+  margin: 0 0 10px;
+}
+
+.isa-thread-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.isa-thread-steps li {
+  position: relative;
+  padding: 8px 12px 8px 14px;
+  background: var(--isa-paper);
+  border-left: 4px solid var(--isa-t, var(--isa-crimson));
+}
+
+.isa-thread-steps li + li::before {
+  content: "↓";
+  position: absolute;
+  top: -15px;
+  left: -1px;
+  font-size: .8rem;
+  color: var(--isa-muted);
+}
+
+.isa-thread-steps p {
+  margin: 2px 0 0;
+  font-size: .94rem;
+  line-height: 1.55;
+}
+
+.isa-t-is { --isa-t: var(--isa-crimson); }
+.isa-t-mid { --isa-t: var(--isa-ember); }
+.isa-t-nt { --isa-t: var(--isa-olive); }
+
+.isa-t-tag {
+  font-size: .72rem;
+  font-weight: 800;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--isa-t);
+}
+
+.isa-t-lens {
+  margin: 10px 0 0;
+  font-size: .89rem;
+  color: var(--isa-muted);
+}
+
+.isa-memory {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.isa-memory article {
+  padding: 18px 20px;
+  background: var(--isa-paper);
+  border: 1px solid var(--isa-line);
+  border-top: 4px solid var(--isa-olive);
+}
+
+.isa-memory h4 {
+  margin: 0 0 6px;
+  font-size: 1.1rem;
+}
+
+.isa-memory p {
+  margin: 0;
+  font-size: .95rem;
+}
+
+.isa-final {
+  position: relative;
+  margin: 40px 0 6px;
+  padding: 36px 28px 42px;
+  text-align: center;
+  color: #fff8ee;
+  background:
+    radial-gradient(ellipse at 50% 0, rgba(239, 138, 62, .28), transparent 65%),
+    linear-gradient(160deg, var(--isa-obsidian), var(--isa-crimson));
+}
+
+.isa-final::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 6px;
+  background: linear-gradient(90deg, var(--isa-scarlet), var(--isa-ember), var(--isa-gold), var(--isa-olive), var(--isa-gold));
+}
+
+.isa-final p {
+  max-width: none;
+  margin: 0;
+}
+
+.isa-final [lang="he"] {
+  font-family: "Times New Roman", serif;
+  font-size: clamp(1.9rem, 5.2vw, 3rem);
+  color: var(--isa-gold);
+  text-shadow: 0 0 26px rgba(238, 197, 110, .4);
+  line-height: 1.35;
+}
+
+.isa-final-en {
+  font-family: Georgia, serif;
+  font-size: clamp(1.3rem, 3.4vw, 1.95rem);
+  margin-top: 8px !important;
+}
+
+.isa-final cite {
+  display: block;
+  margin-top: 10px;
+  font-style: normal;
+  font-size: .9rem;
+  color: #e6d5cc;
+}
+
+/* Night-mode compatibility */
+html[data-lighting="night"] .daniel-lesson .ll-sim:has([data-prophet="isaiah"]) {
+  background: #171216;
+}
+
+html[data-lighting="night"] [data-prophet="isaiah"] {
+  --isa-vellum: #231b1f;
+  --isa-paper: #1c1519;
+  --isa-ink: #f3ece4;
+  --isa-muted: #c9bdb4;
+  --isa-line: #49383e;
+  --dan-ink: #f3ece4;
+}
+
+html[data-lighting="night"] [data-prophet="isaiah"] .dan-overline,
+html[data-lighting="night"] [data-prophet="isaiah"] .isa-dossier dt,
+html[data-lighting="night"] [data-prophet="isaiah"] .isa-servant-card h4,
+html[data-lighting="night"] [data-prophet="isaiah"] .figure-kind {
+  color: #f4b78a;
+}
+
+html[data-lighting="night"] [data-prophet="isaiah"] .isa-turn {
+  color: var(--isa-gold);
+}
+
+html[data-lighting="night"] [data-prophet="isaiah"] .dan-feedback,
+html[data-lighting="night"] [data-prophet="isaiah"] .isa-item-feedback.is-review {
+  background: #332018;
+  color: #f5ebe4;
+}
+
+html[data-lighting="night"] [data-prophet="isaiah"] .isa-item-feedback.is-correct {
+  background: #182b26;
+  color: #e7f3ef;
+}
+
+html[data-lighting="night"] [data-prophet="isaiah"] .isa-part {
+  background: linear-gradient(135deg, #2d1b20, #21181c);
+}
+
+html[data-lighting="night"] [data-prophet="isaiah"] .isa-arc-line li.is-isaiah {
+  background: linear-gradient(170deg, #32211d, #231b1f);
+}
+
+html[data-lighting="night"] [data-prophet="isaiah"] .isa-arc-place,
+html[data-lighting="night"] [data-prophet="isaiah"] .prophet-textbook-figure figcaption strong {
+  color: var(--isa-gold);
+}
+
+html[data-lighting="night"] [data-prophet="isaiah"] .prophet-textbook-figure figcaption,
+html[data-lighting="night"] [data-prophet="isaiah"] .isa-artwork figcaption,
+html[data-lighting="night"] [data-prophet="isaiah"] .isa-art-credit,
+html[data-lighting="night"] [data-prophet="isaiah"] .prophet-figure-credit {
+  color: #e3d7ce;
+}
+
+html[data-lighting="night"] [data-prophet="isaiah"] .isa-art-credit a,
+html[data-lighting="night"] [data-prophet="isaiah"] .prophet-figure-credit a {
+  color: #f6dfab;
+}
+
+html[data-lighting="night"] [data-prophet="isaiah"] .isa-t-is { --isa-t: #f08a80; }
+html[data-lighting="night"] [data-prophet="isaiah"] .isa-t-mid { --isa-t: #f5aa6e; }
+html[data-lighting="night"] [data-prophet="isaiah"] .isa-t-nt { --isa-t: #7dd3b7; }
+html[data-lighting="night"] [data-prophet="isaiah"] .isa-scene-ref,
+html[data-lighting="night"] [data-prophet="isaiah"] .isa-map-number,
+html[data-lighting="night"] [data-prophet="isaiah"] .isa-act-range {
+  color: #f6dfab;
+}
+html[data-lighting="night"] [data-prophet="isaiah"] .isa-lesson-map strong {
+  color: #fff8ee;
+}
+
+/* Responsive */
+@media (max-width: 900px) {
+  [data-prophet="isaiah"] .isa-hero {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 26px 22px 34px;
+  }
+  .isa-vision {
+    max-width: 320px;
+  }
+  .isa-meet-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .isa-phrases,
+  .isa-memory,
+  .isa-compare-grid,
+  .isa-servant-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .isa-arc-line {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 650px) {
+  .isa-lesson-map,
+  .isa-scenes,
+  .isa-threads,
+  .isa-arc-line,
+  .isa-portraits,
+  #isa-evidence-items,
+  .isa-servant-track {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .isa-lesson-map > a {
+    padding: 12px 16px;
+  }
+  .isa-part {
+    padding: 20px;
+  }
+  .isa-scaffold {
+    padding: 18px;
+  }
+  .prophet-page .isa-artwork {
+    padding: 8px;
+  }
+  .prophet-page .isa-artwork figcaption {
+    padding: 10px;
+  }
+  .isa-act-num {
+    flex-basis: 52px;
+    height: 52px;
+    font-size: 1.4rem;
+  }
+  .isa-dossier {
+    padding: 4px 14px;
+  }
+  .isa-dossier > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+  .isa-servant-track li {
+    padding-top: 0;
+    padding-left: 26px;
+    text-align: left;
+  }
+  .isa-servant-track li::before {
+    top: 0;
+    bottom: 0;
+    left: 7px;
+    right: auto;
+    width: 4px;
+    height: auto;
+  }
+  .isa-servant-track li::after {
+    top: 14px;
+    left: 0;
+    margin-left: 0;
+  }
+  .isa-servant-track button {
+    width: 100%;
+    text-align: left;
+  }
+  #servant-use {
+    display: block;
+    margin-left: 0;
+  }
+}
+
+/* Print */
+@media print {
+  .isa-scene .isa-read,
+  .isa-emblem,
+  .isa-parts-nav,
+  #servant-use,
+  .isa-hero::after,
+  .isa-final::after,
+  .isa-compare-bar {
+    display: none;
+  }
+  [data-prophet="isaiah"] .isa-hero {
+    display: block;
+    background: #fff;
+    color: #000;
+    padding: 0 0 12px;
+    border-top: 0;
+  }
+  [data-prophet="isaiah"] .isa-hero h1,
+  .isa-hero .dan-subtitle,
+  .isa-hero-text > p:not([class]),
+  .isa-hero-eyebrow,
+  .isa-name {
+    color: #000;
+    text-shadow: none;
+  }
+  .isa-cta {
+    display: none !important;
+  }
+  .isa-lesson-map {
+    display: flex;
+  }
+  .isa-lesson-map > a {
+    flex: 1;
+    background: #fff;
+    border: 1px solid #666;
+  }
+  .isa-part,
+  .isa-arc-line li,
+  .isa-arc-line li.is-isaiah,
+  .isa-phrases article,
+  .isa-final {
+    background: #fff;
+    color: #000;
+    border: 1px solid #666;
+  }
+  .isa-phrase,
+  .isa-count,
+  .isa-final [lang="he"],
+  .isa-final cite {
+    color: #000 !important;
+    text-shadow: none;
+  }
+  .prophet-page .isa-artwork {
+    break-inside: avoid;
+  }
+  .prophet-page .isa-artwork img {
+    max-height: 140mm;
+  }
+  #isa-evidence-items {
+    display: block;
+  }
+  .isa-scaffold,
+  .isa-thread {
+    break-inside: avoid;
+  }
+  .isa-passage-open {
+    display: none;
+  }
+}

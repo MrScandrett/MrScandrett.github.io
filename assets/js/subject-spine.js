@@ -103,13 +103,13 @@
     'border-radius:14px;background:color-mix(in srgb,currentColor 5%,transparent);color:inherit;font:inherit;line-height:1.45}' +
     '.subject-spine-head{display:flex;flex-wrap:wrap;gap:.25rem 1rem;align-items:baseline;justify-content:space-between;margin-bottom:.75rem}' +
     '.subject-spine-head strong{font-size:1rem}.subject-spine-head span,.subject-spine small{font-size:.85rem}' +
-    '.subject-spine-head a{color:inherit;font-size:.85rem}' +
+    '.subject-spine-head a{color:inherit;font-size:.85rem;padding-block:.4rem}' +
     '.subject-spine-links{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));gap:.6rem}' +
     '.subject-spine-link{display:flex;flex-direction:column;gap:.15rem;padding:.7rem .9rem;border-radius:10px;text-decoration:none;color:inherit;' +
     'border:1px solid color-mix(in srgb,currentColor 18%,transparent);background:color-mix(in srgb,currentColor 4%,transparent)}' +
     '.subject-spine-link:hover,.subject-spine-link:focus-visible{border-color:var(--accent,currentColor)}' +
     '.subject-spine-link.is-next{text-align:right}.subject-spine-link strong{font-size:1rem}' +
-    '.subject-spine details{margin-top:.75rem}.subject-spine summary{cursor:pointer;font-weight:600;font-size:.9rem}' +
+    '.subject-spine details{margin-top:.75rem}.subject-spine summary{cursor:pointer;padding-block:.3rem;font-weight:600;font-size:.9rem}' +
     '.subject-spine ol{margin:.5rem 0 0;padding-left:1.4rem}.subject-spine li{margin:.1rem 0}' +
     '.subject-spine li a{color:inherit}.subject-spine li.is-current{font-weight:700}' +
     '.subject-spine h3{font-size:.9rem;margin:.8rem 0 .2rem}.subject-spine .is-done::after{content:" ✓"}' +
@@ -192,7 +192,8 @@
     }
     nav.append(drawer);
 
-    var host = document.querySelector('main') || document.body;
+    // Where <main> is the sim's flex row (.ll-stage), a block added to it squeezes the sim: use the scrolling column inside.
+    var host = document.querySelector('main.ll-stage > .ll-sim, main:not(.ll-stage)') || document.querySelector('main') || document.body;
     // After the lesson, but above a site footer or related-lessons box that sits inside <main>.
     var before = host.querySelector(':scope > .lesson-related, :scope > footer, :scope > .site-footer');
     if (before) host.insertBefore(nav, before);

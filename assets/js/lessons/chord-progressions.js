@@ -15,7 +15,7 @@
       return chart.chords.filter(function (c) { return c.bar === i + 1; }).map(function (c) { return c[system]; }).join(' ');
     });
   }
-  var diagramDegree = 0, diagramCache = {};
+  var diagramDegree = 0, selectedLoopIdx = -1, diagramCache = {};
   var voices = [], loopTimer, loopIndex = 0, loop = [0, 4, 5, 3], soundToken = 0;
   var offsets = [0, 2, 4, 5, 7, 9, 11], numerals = ['I', 'ii', 'iii', 'IV', 'V', 'vi', 'vii°'];
   var jobs = ['Home', 'Away', 'Color', 'Away', 'Pull', 'Color', 'Pull'];
@@ -189,14 +189,24 @@
       button.setAttribute('aria-label', name + ', ' + numerals[index] + ', ' + jobs[index] + '. Hear and add to loop.');
       button.addEventListener('click', function () {
         if (loop.length >= 16) { $('loop-status').textContent = 'Your loop has 16 chords. Undo or clear to make room.'; return; }
-        stopLoop(); diagramDegree = index; loop.push(index); sound(loopNotes(index), 0.8); renderLoop();
+        stopLoop(); diagramDegree = index; selectedLoopIdx = loop.length; loop.push(index); sound(loopNotes(index), 0.8); renderLoop();
         $('loop-status').textContent = 'Added ' + name + ' · ' + numerals[index] + '. ' + loop.length + ' chords in your loop.';
       }); $('palette').appendChild(button);
     });
+    if (selectedLoopIdx >= loop.length) selectedLoopIdx = loop.length - 1;
+    $('loop').classList.toggle('cp-loop-empty', !loop.length);
     loop.forEach(function (degree, index) {
       var button = chip(degree, names[degree]); button.disabled = !engine;
+      if (index === selectedLoopIdx) button.classList.add('cp-selected');
       button.setAttribute('aria-label', 'Position ' + (index + 1) + ': ' + names[degree] + '. Tap to hear.');
-      button.addEventListener('click', function () { stopLoop(); showLoopDiagram(degree); sound(loopNotes(degree), 1); }); $('loop').appendChild(button);
+      button.addEventListener('click', function () {
+        stopLoop();
+        selectedLoopIdx = index;
+        $('loop').querySelectorAll('button').forEach(function (node, i) { node.classList.toggle('cp-selected', i === index); });
+        showLoopDiagram(degree);
+        sound(loopNotes(degree), 1);
+      });
+      $('loop').appendChild(button);
     });
     if (!loop.length) $('loop').textContent = 'Your stage is empty. Tap a chord above to start.';
     $('loop-play').disabled = !engine || !loop.length;
@@ -221,7 +231,7 @@
   ['loop','library','lab'].forEach(function (kind) { $(kind + '-tempo').addEventListener('input', function () {
     var value = this.value; ['loop','library','lab'].forEach(function (panel) { $(panel + '-tempo').value = value; $(panel + '-bpm').textContent = value + ' BPM'; });
   }); });
-  document.querySelectorAll('[data-progression]').forEach(function (button) { button.addEventListener('click', function () { stopLoop(); loop = this.dataset.progression.split(',').map(Number); renderLoop(); $('loop-status').textContent = 'Pattern loaded. Tap Play, or add your own ending.'; }); });
+  document.querySelectorAll('[data-progression]').forEach(function (button) { button.addEventListener('click', function () { stopLoop(); loop = this.dataset.progression.split(',').map(Number); selectedLoopIdx = 0; diagramDegree = loop[0]; renderLoop(); $('loop-status').textContent = 'Pattern loaded. Tap Play, or add your own ending.'; }); });
   document.addEventListener('keydown', function (event) { if (event.key === 'Escape') stopLoop(); });
   document.addEventListener('visibilitychange', function () { if (document.hidden) stopLoop(); });
   window.addEventListener('pagehide', stopLoop);
@@ -375,8 +385,15 @@
   });
   document.querySelectorAll('[data-cp-study]').forEach(function (button) { button.addEventListener('click', function () { stopLoop(); $('lab-select').value = this.dataset.cpStudy; renderStudy('lab'); }); });
   document.querySelectorAll('[data-cp-answer]').forEach(function (button) { button.addEventListener('click', function () {
-    var feedback = { visit: 'Yes. D7 is V7/V and gives G a temporary spotlight; G7–C brings the phrase back to C.', stay: 'Listen beyond D7. G7–C supports the original tonic; one applied dominant alone does not establish a new key.', bass: 'In V7/V, the slash means “of”: dominant seventh of V. A letter slash chord such as D7/F♯ specifies a bass note.' };
-    $('knowledge-feedback').textContent = feedback[this.dataset.cpAnswer];
+    var choice = this.dataset.cpAnswer;
+    document.querySelectorAll('[data-cp-answer]').forEach(function (btn) {
+      btn.classList.remove('is-correct', 'is-retry');
+      btn.setAttribute('aria-pressed', String(btn === button));
+    });
+    this.classList.add(choice === 'visit' ? 'is-correct' : 'is-retry');
+    var feedback = { visit: 'Yes! D7 is V7/V and gives G a temporary spotlight; G7–C brings the phrase back to C.', stay: 'Listen beyond D7. G7–C supports the original tonic; one applied dominant alone does not establish a new key.', bass: 'In V7/V, the slash means “of”: dominant seventh of V. A letter slash chord such as D7/F♯ specifies a bass note.' };
+    $('knowledge-feedback').textContent = feedback[choice];
+    $('knowledge-feedback').dataset.state = choice === 'visit' ? 'correct' : 'retry';
   }); });
 
   function displayLabel(node, value) {

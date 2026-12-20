@@ -1,0 +1,166 @@
+/* Layout guard: the responsive floor under every page (loaded by classroom-home.css; behaviour in
+   assets/js/layout-guard.js). Everything that touches lesson content is written with :where(), so it has
+   no specificity and any rule a page writes for itself wins. `npm run check:layout` measures the result. */
+
+@media screen {
+  /* ── Let boxes shrink to the screen ──
+     Grid and flex children refuse to get narrower than their widest content unless told otherwise, so one
+     long <select> or wide canvas used to push a whole lesson off the side of a phone. Only boxes that hold
+     something able to shrink or scroll are released; a box of plain text keeps its natural minimum, or its
+     words would spill over the neighbours. */
+  :where(main, .ll-sim, .ll-pane) :where(article, section, aside, nav, div, figure, form, fieldset, label, span, header, footer, ol, ul, li, dl, details, p):where(:has(select, textarea, input, canvas, table, pre, img, video, figure)) { min-width: 0; }
+  @media (max-width: 1024px) {
+    :where(main, .ll-sim, .ll-pane) :where(select, textarea, input, fieldset, progress, meter) { box-sizing: border-box; max-width: 100%; min-width: 0; }
+    :where(main, .ll-sim, .ll-pane) :where(img, video) { max-width: 100%; }
+  }
+  @media (max-width: 480px) {
+    :where(main) :where(h1, h2, h3, h4, p, li, dt, dd, td, th, summary, figcaption, label, button) { overflow-wrap: break-word; }
+    /* A caption set in wide, letter-spaced capitals is often the widest thing on a phone. */
+    :where(main) :where([class*="eyebrow"], [class*="kicker"]) { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+  }
+
+  /* ── Rows that scroll sideways ── layout-guard.js marks the end that has more, and folds tall menus. */
+  [data-one-row] { flex-wrap: nowrap !important; overflow-x: auto !important; overscroll-behavior-x: contain; }
+  [data-one-row] > * { flex: none !important; width: auto !important; max-width: 85%; }
+  [data-more] { --lg-fade: 2rem; }
+  [data-more="end"] { -webkit-mask-image: linear-gradient(to left, transparent, #000 var(--lg-fade)); mask-image: linear-gradient(to left, transparent, #000 var(--lg-fade)); }
+  [data-more="start"] { -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--lg-fade)); mask-image: linear-gradient(to right, transparent, #000 var(--lg-fade)); }
+  [data-more="both"] { -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--lg-fade), #000 calc(100% - var(--lg-fade)), transparent); mask-image: linear-gradient(to right, transparent, #000 var(--lg-fade), #000 calc(100% - var(--lg-fade)), transparent); }
+  @media (hover: hover) { [data-more] { scrollbar-width: thin !important; } } /* a mouse needs something to drag */
+
+  /* ── The site header keeps its shape whatever a lesson's own stylesheet does ──
+     Bare `svg {}`, `nav {}` and `button {}` rules in lesson CSS used to blow these icons up. */
+  html body .site-header .nav-wrap :is(.nav-search-btn, .nav-settings-toggle, .nav-toggle) > svg {
+    flex: none;
+    width: 1rem;
+    height: 1rem;
+    max-width: none;
+    margin: 0;
+  }
+  html body .site-header .nav-wrap .nav-toggle > svg { width: 1.25rem; height: 1.25rem; }
+  html body .site-header .nav-wrap > .brand { min-width: 2rem; }
+
+  /* layout-guard.js adds these steps when the row is too full, whatever the reason. */
+  html body .site-header .nav-wrap[data-tight~="1"] :is(.nav-settings-toggle > span, .lesson-print-button > span, .brand > span) { display: none; }
+  html body .site-header .nav-wrap[data-tight~="1"] > * { margin-inline: 0; }
+  html body .site-header .nav-wrap[data-tight~="2"] > .site-nav:not(.is-open) { display: none; }
+  html body .site-header .nav-wrap[data-tight~="2"] > .nav-toggle { display: inline-flex; }
+  html body .site-header .nav-wrap[data-tight~="3"] .lesson-print-button { display: none; }
+  html body .site-header .nav-wrap[data-tight~="3"] { column-gap: 2px; }
+  html body .site-header .nav-wrap[data-tight~="3"] :is(.nav-search-btn, .nav-settings-toggle, .nav-toggle, .memory-like) { padding-inline: .35rem; min-width: 0; }
+
+  /* Smallest phones: the Bible button needs the room more than Print does (the browser menu prints too). */
+  @media (max-width: 400px) {
+    html body .site-header .nav-wrap:has(.bq-actions) .lesson-print-button { display: none; }
+    html body .site-header .nav-wrap .bq-actions { margin-right: 0; }
+  }
+
+  /* ── Fingers ── Defaults only: 24px is the smallest target WCAG allows beside a neighbour. Padding on an
+     inline link widens what a tap hits without moving the text around it. */
+  @media (pointer: coarse) {
+    :where(main, .ll-panel) :where(input[type="checkbox"], input[type="radio"]) { width: 1.5rem; height: 1.5rem; }
+    :where(main, .ll-panel) :where(summary) { padding-block: .3rem; }
+    :where(nav, header, [class*="topbar"], [class*="crosslinks"]) :where(a), :where(a[class*="back-link"]) { padding-block: .4rem; }
+  }
+
+  /* ── Short windows (a phone on its side, a Chromebook zoomed to 200%) ──
+     A bar that sticks to the top would leave almost nothing to read between it and the keyboard. */
+  @media (max-height: 420px) {
+    html body .site-header { position: relative; top: auto; }
+  }
+}
+
+/* High-contrast mode removes box shadows, which some skins use as their only focus ring. */
+@media (forced-colors: active) {
+  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible { outline: 3px solid Highlight; outline-offset: 2px; }
+}
+
+/* Keep text scalable. Let labelled controls take another row before clipping. */
+@media screen {
+  html body .site-header .nav-wrap[data-tight~="1"] :is(.lesson-print-button, .nav-settings-toggle) {
+    width: auto !important;
+    min-width: 44px !important;
+    padding-inline: 6px !important;
+  }
+  html body .site-header .nav-wrap[data-tight~="1"] :is(.lesson-print-button, .nav-settings-toggle) > span {
+    display: none !important;
+  }
+  html body .music-family .mf-links { overflow-x: auto; }
+  body.theme-steam .grade-band-options {
+    display: flex;
+    flex-wrap: wrap;
+    min-width: 0;
+  }
+  body.theme-steam .grade-band-options .grade-band-option {
+    flex: 1 0 max-content;
+    max-width: 100%;
+    padding-inline: .4em;
+  }
+  @media (max-width: 30em) {
+    html body .folder-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); }
+    html body .pr-picker .pr-inst { flex-direction: column; justify-content: center; padding: .5rem .15rem; }
+    html body :is(.pr-inst, .folder-label, .folder-summary, .ls-book, #timer-pause, #timer-reset, .ist-toggle, .daw-btn) {
+      min-width: 0;
+      white-space: normal;
+      overflow-wrap: anywhere;
+      height: auto;
+    }
+    html body :is(.bb-bar, .bb-tools, #romaPriorityToggle) { flex-wrap: wrap; height: auto; }
+    html body .bb-bar .bb-tr { max-width: 100%; overflow-x: auto; }
+    html body #romaPriorityToggle .roma-toggle-btn { flex: 1 1 auto; white-space: normal; }
+  }
+  @media (any-pointer: coarse) {
+    html body :is(.wb-toolbar.wb-livebar input, .nxt-g-cfg-row input, .nxt-g-dir-group button,
+      .nxt-g-cfg-presets button, .ce-step-btn, .cmp-eye, .cmp-mute, .som-slide-dot,
+      .athens-hotspot, .abl-target, .eg-shenu-sign, .horror-checklist-grid input,
+      #rv-loop, #we-grid-electrons, .ft .ft-toggle) {
+      min-width: 24px;
+      min-height: 24px;
+    }
+    html body :is(.ah-source, .rock-photo-source, .bb-studio__read-link, .rei-more,
+      .pr-map-group a, #sanitation-evidence a, #exhibit-pepper a, .sol-archive-source a, .te-wb-jump) {
+      display: inline-block;
+      min-height: 24px;
+      line-height: max(1.25em, 24px);
+    }
+    html body :is(.sv-label, .ll-panel-toggle, .bdk-pip) { min-height: 24px; }
+  }
+}
+
+/* Keep the hamburger reachable with a 24px root font on a 320px screen. */
+@media screen and (max-width: 560px) {
+  html body .site-header .nav-wrap[data-tight] { column-gap: 2px; }
+  html body .site-header .nav-wrap[data-tight] > .brand { min-width: 32px; }
+  html body .site-header .nav-wrap[data-tight] :is(.nav-toggle, .nav-settings-toggle, .nav-search-btn, .memory-like, .lesson-print-button) {
+    box-sizing: border-box;
+    width: 44px !important;
+    min-width: 44px !important;
+    padding-inline: 4px !important;
+    margin-inline: 0 !important;
+  }
+  html body .site-header .nav-wrap[data-tight] .nav-toggle > svg { width: 24px; height: 24px; }
+}
+
+@media screen {
+  html body.theme-steam .grade-band-picker { flex-wrap: wrap; }
+  html body.theme-steam .grade-band-picker .grade-band-options { flex: 1 1 22rem; max-width: 100%; }
+  html body.theme-steam .grade-band-picker .grade-band-option { min-width: max-content; width: auto; }
+  html body .folder-button { grid-template-columns: minmax(0, 1fr) auto; min-width: 0; }
+  html body .folder-button :is(.folder-label, .folder-count, .folder-summary) {
+    max-width: 100%; min-width: 0; white-space: normal; overflow-wrap: anywhere;
+  }
+  html body .ist :is(.ist-tabs, .ist-notation) { flex-wrap: wrap; min-width: 0; max-width: 100%; }
+  html body .ist .ist-tabs > button { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+  html body .fb-tab-toolbar .fb-tab-pos:not([hidden]) { max-width: 100%; min-width: 0; flex-wrap: wrap; }
+  html body .fb-tab-toolbar .fb-tab-pos select { flex: 1 1 5em; min-width: 0; max-width: 100%; }
+  html body .fb-topbar-end { min-width: 0; flex-wrap: wrap; }
+  html body .fb-topbar-end .fb-guide-btn { max-width: 100%; white-space: normal; }
+}
+@media screen and (max-width: 480px) {
+  html body a.subject-spine-link, html body a.subject-spine-link > span {
+    min-width: 0;
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}

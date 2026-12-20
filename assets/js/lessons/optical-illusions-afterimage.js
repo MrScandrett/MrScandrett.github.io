@@ -54,7 +54,7 @@
         x.fillStyle = '#fff';
         for (j = 0; j < 9; j++) {
           var n = j % 2 ? 5 : 6;
-          for (i = 0; i < n; i++) star(x, fx + (j % 2 ? 2 : 1) * cw / 12 + i * cw / 6 + (j % 2 ? 0 : 0), fy + (j + 1) * ch / 10, 6.2);
+          for (i = 0; i < n; i++) star(x, fx + (j % 2 ? 2 : 1) * cw / 12 + i * cw / 6, fy + (j + 1) * ch / 10, 6.2);
         }
       }
     },
@@ -126,8 +126,11 @@
 
   OI.add({
     id: 'afterimage-lab', sec: 'negative', first: true, bare: true, host: '#oi-lab', count: PICS.length,
+    searchItems: PICS.map(function (p) {
+      return { id: 'afterimage-' + p.id, href: '#oi-sec-negative', title: 'Afterimage: ' + p.label, terms: 'negative color flag afterimage cone opponent ' + p.blurb };
+    }),
     mount: function (host) {
-      var st = { pic: PICS[0], phase: 'ready', color: '#e11d48', photo: null, after: null, peek: false, t0: 0, dur: 30, timer: null };
+      var st = { pic: PICS[0], phase: 'ready', color: '#e11d48', photo: null, after: null, peek: false, t0: 0, dur: 30, raf: 0 };
       var cache = {};
 
       var picker = mk('div', 'oi-lab-picker'); picker.setAttribute('role', 'group'); picker.setAttribute('aria-label', 'Choose a picture to stare at');
@@ -168,7 +171,11 @@
       extra.appendChild(colorWrap); extra.appendChild(fileWrap);
 
       function hexToRgb(h) { return [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]; }
-      function updateColorOut() { var c = hexToRgb(st.color); colorOut.textContent = ' ' + st.color + ' → expected afterimage ≈ ' + OI.hex(255 - c[0], 255 - c[1], 255 - c[2]); }
+      function updateColorOut() {
+        var c = hexToRgb(st.color);
+        var inv = OI.hex(255 - c[0], 255 - c[1], 255 - c[2]);
+        colorOut.innerHTML = ' <span class="oi-color-sw" style="background:' + st.color + '"></span>' + st.color + ' → <span class="oi-color-sw" style="background:' + inv + '"></span>' + inv;
+      }
       colorIn.addEventListener('input', function () { st.color = colorIn.value; updateColorOut(); rebuild(); show(); });
       fileIn.addEventListener('change', function () {
         var file = fileIn.files && fileIn.files[0]; if (!file) return;
@@ -194,32 +201,52 @@
           ? 'The negative of the ' + p.label.toLowerCase() + ' picture with a fixation dot in the middle'
           : 'The ' + p.label.toLowerCase() + ' picture with a fixation dot in the middle');
       }
-      function show() {
+      function show(progress) {
         var img = st.peek ? cache.pos : (st.phase === 'after' ? cache.after : cache.stare);
         var x = canvas.getContext('2d'); x.drawImage(img, 0, 0);
+        // Subtle peripheral countdown ring around the fixation dot and thin top bar
+        // so students keep their gaze locked instead of glancing down at the pill badge.
+        if (st.phase === 'stare' && !st.peek && typeof progress === 'number') {
+          var p = Math.max(0, Math.min(1, progress));
+          x.save();
+          x.strokeStyle = 'rgba(255,255,255,0.45)'; x.lineWidth = 4;
+          x.beginPath(); x.arc(W / 2, H / 2, 16, 0, TAU); x.stroke();
+          x.strokeStyle = '#fbbf24'; x.lineWidth = 4; x.lineCap = 'round';
+          x.beginPath(); x.arc(W / 2, H / 2, 16, -Math.PI / 2, -Math.PI / 2 + p * TAU); x.stroke();
+          x.fillStyle = 'rgba(15,23,42,0.5)'; x.fillRect(0, 0, W, 6);
+          x.fillStyle = '#fbbf24'; x.fillRect(0, 0, W * p, 6);
+          x.restore();
+        }
         badge.textContent = st.peek ? 'The real picture' : (st.phase === 'stare' ? 'Keep staring…' : (st.phase === 'after' ? 'Look here now' : (st.pic.mode === 'negative' ? 'The negative' : st.pic.label)));
       }
+      function stopTimer() { if (st.raf) { cancelAnimationFrame(st.raf); st.raf = 0; } }
       function reset() {
-        clearInterval(st.timer); st.phase = 'ready'; startBtn.textContent = '▶ Start staring';
+        stopTimer(); st.phase = 'ready'; startBtn.textContent = '▶ Start staring';
         status.textContent = st.pic.blurb + ' Press Start, then keep your eyes on the black dot.';
         show();
       }
+      function tick() {
+        if (st.phase !== 'stare') return;
+        var elapsed = (performance.now() - st.t0) / 1000;
+        var left = Math.max(0, st.dur - elapsed);
+        var prog = st.dur > 0 ? elapsed / st.dur : 1;
+        show(prog);
+        badge.textContent = 'Keep staring… ' + Math.ceil(left) + ' s';
+        if (left <= 0) { swap(); return; }
+        st.raf = requestAnimationFrame(tick);
+      }
       function begin() {
+        stopTimer();
         st.phase = 'stare'; st.peek = false; peekBtn.setAttribute('aria-pressed', 'false'); st.t0 = performance.now(); startBtn.textContent = 'Swap now';
-        status.textContent = 'Keep your eyes on the black dot. Do not look around. Blinking is fine.';
-        show();
-        clearInterval(st.timer);
-        st.timer = setInterval(function () {
-          var left = Math.max(0, st.dur - (performance.now() - st.t0) / 1000);
-          badge.textContent = 'Keep staring… ' + Math.ceil(left) + ' s';
-          if (left <= 0) swap();
-        }, 200);
+        status.textContent = 'Phase 1 of 2: keep your eyes on the center dot until the ring closes. Blinking is fine.';
+        show(0);
+        st.raf = requestAnimationFrame(tick);
       }
       function swap() {
-        clearInterval(st.timer); st.phase = 'after'; startBtn.textContent = '↺ Try again';
+        stopTimer(); st.phase = 'after'; startBtn.textContent = '↺ Try again';
         status.textContent = st.pic.mode === 'negative'
-          ? 'Blink once and look at the dot. Do you see the colors of the real picture appear on the gray? They fade in 10 to 20 seconds.'
-          : 'Blink once and look at the dot. What colors do you see where the shapes were? They fade in 10 to 20 seconds.';
+          ? 'Phase 2 of 2: blink once and look at the dot. Do you see the colors of the real picture appear on the gray? They fade in 10 to 20 seconds.'
+          : 'Phase 2 of 2: blink once and look at the dot. What colors do you see where the shapes were? They fade in 10 to 20 seconds.';
         show();
       }
       function choose(p) {

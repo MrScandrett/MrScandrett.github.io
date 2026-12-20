@@ -1662,6 +1662,31 @@
       .blender-panel { height:auto !important; max-height:none; overflow:visible; flex:none; }
       .vol-workspace { height:auto !important; }
     }
+    /* Crowded bars wrap instead of running under the edge. */
+    .panel-header-bar { flex-wrap: wrap; }
+    .panel-tab-pills { flex-wrap: wrap; justify-content: center; border-radius: 16px; }
+    .type-tabs { grid-template-columns: repeat(auto-fit, minmax(max(66px, 4.2rem), 1fr)); }
+    .ev-card { overflow-wrap: anywhere; }
+    @media (max-width: 1180px) { .vs-topbar-inner { flex-wrap: wrap; } }
+    @media (max-width: 720px) {
+      .view-mode-toggle { margin: 0; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+    }
+    /* Between the side panels the readouts scroll; they used to run underneath both. */
+    @media (min-width: 960px) and (max-width: 1700px) {
+      .vol-telemetry-hud { max-width: max(260px, calc(100% - 764px)); overflow-x: auto; scrollbar-width: thin; }
+      .telem-card { flex: none; }
+    }
+    @media (pointer: coarse) { .tl-pip, .tl-speed-chip, #btn-scroll-left, #btn-scroll-right { min-width: 26px; min-height: 26px; } }
+    @media (min-width: 960px) and (max-width: 1180px) {
+      .blender-panel { width: 270px; }
+      .vol-telemetry-hud, .cam-director-hud, .tl-overlay { max-width: calc(100% - 604px); box-sizing: border-box; }
+      .cam-director-hud { overflow-x: auto; justify-content: flex-start; scrollbar-width: none; }
+      .cam-director-hud > * { flex: none; }
+      .tl-overlay { width: 100%; }
+      .tl-overlay > * { flex-wrap: wrap; }
+    }
+    @media (max-width: 480px) { .tl-speed-group { flex-wrap: wrap; } }
+    @media (pointer: coarse) { .panel-tab, .preset-filter-chip { min-height: 26px; } }
   </style>
 </head>
 <body>

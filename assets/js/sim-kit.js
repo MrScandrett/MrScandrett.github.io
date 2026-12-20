@@ -78,6 +78,24 @@
     var width = 0;
     var height = 0;
 
+    // A box that holds more than the canvas (sliders, a caption) and has no height of its own is as tall as
+    // its contents. Copying that height onto the canvas makes the box taller, which makes the canvas taller,
+    // for ever. Such a canvas keeps the height its own CSS gives it.
+    function growsWithCanvas() {
+      if (fixedHeight != null || !canvas.offsetHeight || !box.contains(canvas)) return false;
+      var before = box.clientHeight;
+      if (before <= canvas.offsetHeight + 1) return false;
+      var inline = canvas.style.height;
+      canvas.style.height = '0px';
+      var shrinks = box.clientHeight < before - 1;
+      canvas.style.height = inline;
+      return shrinks;
+    }
+    function ownHeight() {
+      canvas.style.height = '';
+      return canvas.clientHeight;
+    }
+
     function resize() {
       // clientWidth/clientHeight (content-box, border excluded) rather than
       // getBoundingClientRect() (border-box): when the canvas itself is a
@@ -85,7 +103,7 @@
       // as the canvas's target CSS size grows the box by the border width
       // every cycle — a slow-motion ResizeObserver feedback loop.
       var cssWidth = Math.max(1, box.clientWidth);
-      var cssHeight = Math.max(1, Math.floor(fixedHeight != null ? fixedHeight : box.clientHeight));
+      var cssHeight = Math.max(1, Math.floor(fixedHeight != null ? fixedHeight : growsWithCanvas() ? ownHeight() : box.clientHeight));
       if (maxDpr) {
         var dpr = Math.min(global.devicePixelRatio || 1, maxDpr, boardMode ? 1 : Infinity);
         if (maxPixels > 0) dpr = Math.min(dpr, Math.sqrt(maxPixels / (cssWidth * cssHeight)));

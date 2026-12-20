@@ -77,7 +77,7 @@ window.MajorProphets = {
           "Every modern government"
         ],
         0,
-        "The verse gives the identification directly."
+        "The verse gives the identification directly: the vineyard is the house of Israel, and Judah is the plant of God’s delight."
       ],
       [
         "What belongs in a careful reading of Isaiah 53?",
@@ -88,6 +88,66 @@ window.MajorProphets = {
         ],
         1,
         "Distinguish what the passage describes from how a tradition identifies the servant."
+      ],
+      [
+        "In Isaiah 6:1–8, what happens right before Isaiah answers “Here am I. Send me!”?",
+        [
+          "He builds an altar out of river stones",
+          "A seraph touches his lips with a glowing coal, removing his guilt",
+          "King Hezekiah appoints him court historian"
+        ],
+        1,
+        "Confession and cleansing (6:5–7) precede Isaiah’s commission to speak (6:8)."
+      ],
+      [
+        "How does Sennacherib’s Annals Prism compare with Isaiah 36–37?",
+        [
+          "Both agree Jerusalem was burned to the ground in 701 BCE",
+          "The prism boasts of shutting Hezekiah in Jerusalem like a caged bird, yet never claims to capture the city",
+          "The prism names Isaiah as Assyria’s ambassador"
+        ],
+        1,
+        "Imperial royal inscriptions boast of victories and conspicuously omit failed objectives; Jerusalem itself remained uncaptured in 701 BCE."
+      ],
+      [
+        "What major shift occurs at Isaiah 40:1?",
+        [
+          "The book turns from Assyrian crisis and judgment toward comfort for exiles and promised return",
+          "Isaiah moves to Nineveh to preach repentance",
+          "The poetry switches permanently to historical genealogies"
+        ],
+        0,
+        "“Comfort, comfort My people” opens chapters 40–55, addressing distress with promises of restoration and a coming servant."
+      ],
+      [
+        "According to Isaiah 58:6–7, what marks the fast God chooses?",
+        [
+          "Loud public fasting without changing daily life",
+          "Loosing chains of injustice, sharing bread with the hungry, and sheltering the homeless",
+          "Building taller stone altars outside Jerusalem"
+        ],
+        1,
+        "Like chapter 1, Isaiah 58 ties authentic worship directly to concrete care for vulnerable neighbors."
+      ],
+      [
+        "Why is the Great Isaiah Scroll (1QIsaᵃ) historically significant?",
+        [
+          "It is the oldest surviving nearly complete copy of all 66 chapters of Isaiah, copied over 1,000 years before the medieval codices",
+          "It was written in Neo-Assyrian cuneiform by Sennacherib’s scribes",
+          "It contains only chapters 1–12 and leaves out the rest of the book"
+        ],
+        0,
+        "Discovered at Qumran in 1947 and dated c. 125 BCE, 1QIsaᵃ preserves all 66 chapters across 54 stitched parchment columns."
+      ],
+      [
+        "Which passage from Isaiah does Jesus read aloud in the Nazareth synagogue in Luke 4:16–21?",
+        [
+          "Isaiah 13:19–22 (judgment on Babylon)",
+          "Isaiah 61:1–2 (good news to the poor and freedom for captives)",
+          "Isaiah 36:1–4 (the Rabshakeh’s speech outside Jerusalem)"
+        ],
+        1,
+        "Luke 4:18–21 quotes Isaiah 61:1–2 (interwoven with Isaiah 58:6) to frame Jesus’ mission."
       ]
     ],
     "slug": "isaiah"

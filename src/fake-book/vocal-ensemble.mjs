@@ -77,6 +77,8 @@ export function singGroup(ctx,lane,start,seconds,view,idx,lyrics,opts,track,sche
     const settings=line.length===1?opts:{
       ...opts,singerVoice:voices[part],singerPart:part,
       singerLevel:opts.singerLevel*scale*(part && focus<0?blend:1),
+      // Let the lead carry the consonants when several parts sing in unison.
+      singerDeEss:part && focus<0 ? Math.min(100,(opts.singerDeEss ?? 70)*1.2) : opts.singerDeEss,
       singerBreathing:part && focus<0?0:opts.singerBreathing,
       singerDiction:part && focus<0?opts.singerDiction*.68:opts.singerDiction,
       singerVowel:part && group==='backing'?opts.singerBacking:null

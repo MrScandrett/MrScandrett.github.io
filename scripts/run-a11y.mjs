@@ -171,6 +171,25 @@ async function auditPage(browser, entry) {
       }
       guard.runNow();
     }).catch(() => {});
+    // The header's glass is painted on ::before, which Pa11y can't see: it would compare the header's words
+    // with the page behind the glass. Give the header the colour a reader sees (the same sum as contrast-guard.js).
+    await page.evaluate(() => {
+      const header = document.querySelector(".site-header");
+      const glass = header && getComputedStyle(header, "::before");
+      if (!glass || glass.content === "none" || glass.display === "none") return;
+      const rgba = (css) => {
+        const c = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+        c.canvas.width = c.canvas.height = 1;
+        c.fillStyle = css; c.fillRect(0, 0, 1, 1);
+        return [...c.getImageData(0, 0, 1, 1).data];
+      };
+      const tint = rgba(glass.backgroundColor);
+      if (!tint[3]) return;
+      const behind = rgba(getComputedStyle(document.body).backgroundColor);
+      const alpha = Math.max(tint[3] / 255, 0.88);
+      const under = behind[3] ? behind : [255, 255, 255];
+      header.style.setProperty("background", `rgb(${[0, 1, 2].map((i) => Math.round(tint[i] * alpha + under[i] * (1 - alpha))).join(" ")})`, "important");
+    }).catch(() => {});
     const result = await pa11y(entry.url, {
       ...pa11yDefaults,
       ...entry,

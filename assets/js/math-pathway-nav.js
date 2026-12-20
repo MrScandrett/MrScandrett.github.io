@@ -74,7 +74,54 @@
     panel.id = "math-skill-panel";
     panel.hidden = true;
     map.append(panel);
+    const grid = map.parentElement;
+    const catalogToggle = node("button", "math-catalog-toggle", "Browse all lessons");
+    catalogToggle.type = "button";
+    catalogToggle.setAttribute("aria-pressed", "false");
+    const actions = node("div", "math-progression-actions");
+    action.before(actions);
+    actions.append(action, catalogToggle);
+    const stepsWrap = map.querySelector(".math-progression-steps");
+    const tileAnchor = () => cards.some(card => card.hash === location.hash);
+    let catalogRequested = tileAnchor();
     let selected;
+    function syncCatalog() {
+      // The site-wide search and grade/device filters operate on the original
+      // tiles, so always reveal those results rather than hiding matches.
+      const filtered = Boolean(grid.querySelector(".tile.grade-hidden, .tile.lesson-hidden"));
+      const browsing = catalogRequested || filtered;
+      grid.classList.toggle("math-catalog-open", browsing);
+      catalogToggle.setAttribute("aria-pressed", String(browsing));
+      catalogToggle.disabled = filtered;
+      catalogToggle.textContent = filtered ? "Showing filtered lessons" : browsing ? "Back to learning path" : "Browse all lessons";
+      stepsWrap.hidden = browsing;
+      panel.hidden = browsing;
+    }
+    catalogToggle.addEventListener("click", () => {
+      catalogRequested = !catalogRequested;
+      syncCatalog();
+    });
+    window.addEventListener("hashchange", () => {
+      if (tileAnchor()) {
+        catalogRequested = true;
+        syncCatalog();
+        document.getElementById(location.hash.slice(1))?.scrollIntoView({block: "start"});
+      }
+    });
+    const observer = new MutationObserver(records => {
+      if (records.some(record => record.target.classList.contains("tile"))) syncCatalog();
+    });
+    observer.observe(grid, { subtree: true, attributes: true, attributeFilter: ["class"] });
+    // Keep the mode switch ahead of the generic chapter browser.
+    const shelf = grid.querySelector(".shelf-nav");
+    if (shelf) map.after(shelf);
+
+    const progressLabels = cards.map(card => {
+      const label = node("span", "math-stage-progress");
+      card.append(label);
+      return label;
+    });
+
     function refresh() {
       const history = visits();
       const explored = { ...loadVisitedLessons(), ...history };
@@ -92,26 +139,43 @@
       action.textContent = (last === next && last ? "Resume" : last ? "Up next" : "Start") + " · " + target.title + " →";
       status.textContent = steps.filter(seen).length + " of " + steps.length + " explored · " +
         steps.filter(s => checks[s.page]).length + " self-checked · " + steps.filter(mastered).length + " practice badge" + (steps.filter(mastered).length === 1 ? "" : "s") + " in this browser.";
+      if (selected === undefined) selected = Math.max(0, levels.findIndex(level => level.id === target.level));
       cards.forEach((card, i) => {
         const group = steps.filter(s => s.level === levels[i].id);
         card.setAttribute("aria-expanded", String(selected === i));
-        card.querySelector("small").textContent = group.filter(seen).length + " / " + group.length + " explored";
+        progressLabels[i].textContent = group.length + " steps" + (group.some(seen) ? " · " + group.filter(seen).length + " explored" : "");
       });
       panel.replaceChildren();
-      panel.hidden = selected === undefined;
-      if (panel.hidden) return;
       const level = levels[selected];
       const group = steps.filter(s => s.level === level.id);
-      panel.append(node("strong", "", level.name), node("small", "", "Open a lesson and find Independent practice near the end. Three different first-try answers without hints earn a badge."));
-      group.forEach((step, i) => {
+      const heading = node("div", "math-stage-heading");
+      heading.append(node("h3", "", level.name), node("p", "", level.outcome));
+      panel.append(heading);
+      let offset = 0;
+      for (const unit of level.units || [{ title: "Lessons", steps: group.length }]) {
+        const unitSection = node("div", "math-stage-unit");
+        unitSection.append(node("h4", "", unit.title));
+        const list = node("ol", "math-stage-list");
+        list.start = offset + 1;
+        unitSection.append(list);
+        panel.append(unitSection);
+        group.slice(offset, offset + unit.steps).forEach((step, index) => {
+        const i = offset + index;
         const guide = guides[step.page];
-        const row = node("details");
-        const summary = node("summary");
-        summary.append(node("span", "", (i+1) + ". " + step.title),
-          node("small", "", mastered(step) ? "✓ Practice mastered" : count(step) ? count(step) + "/3 independent" : checks[step.page] ? "✓ Self-checked" : seen(step) ? "Explored" : "New"));
-        const link = node("a", "", "Open lesson →");
+        const item = node("li", "math-stage-lesson");
+        const line = node("div", "math-stage-lesson-line");
+        const link = node("a", "math-stage-lesson-link", step.title);
         link.href = pageUrl(step.page);
-        row.append(summary, node("p", "", guide.goal), link);
+        const state = mastered(step) ? "✓ Practice badge" : count(step) ? count(step) + "/3 practice" : checks[step.page] ? "✓ Self-checked" : seen(step) ? "Explored" : "";
+        if (step === target) item.classList.add("math-stage-next");
+        line.append(node("span", "math-stage-number", String(i + 1)), link);
+        if (step === target || state) line.append(node("span", "math-stage-state", step === target ? (last === next && last ? "Resume" : "Up next") : state));
+        const row = node("details", "math-stage-details");
+        const summary = node("summary", "", "Goal & review");
+        summary.setAttribute("aria-label", "Goal and review for " + step.title);
+        row.append(summary, node("p", "", guide.goal));
+        item.append(line, row);
+        list.append(item);
         const workshop = {
           "math-foundations-lab.html#counting": "Number bonds",
           "math-foundations-lab.html#place-value": "Regrouping",
@@ -159,19 +223,32 @@
           }
           row.append(review);
         }
-        panel.append(row);
-      });
+        });
+        offset += unit.steps;
+      }
+      if (selected < levels.length - 1) {
+        const proceed = node("button", "math-stage-proceed", levels[selected + 1].id === 6 ? "Explore extensions →" : "Next stage: " + levels[selected + 1].name + " →");
+        proceed.type = "button";
+        proceed.addEventListener("click", () => {
+          selected++;
+          refresh();
+          cards[selected].focus();
+        });
+        panel.append(proceed);
+      }
+      syncCatalog();
     }
     cards.forEach((card, i) => {
       card.setAttribute("aria-controls", panel.id);
       card.addEventListener("click", event => {
         if (event.metaKey || event.ctrlKey || event.shiftKey) return;
         event.preventDefault();
-        selected = selected === i ? undefined : i;
+        selected = i;
         refresh();
       });
     });
     refresh();
+    grid.classList.add("math-guided-ready");
     window.addEventListener("pageshow", refresh);
     window.addEventListener("storage", e => {
       if ([VISITS_KEY, CHECKS_KEY, PRACTICE_KEY, null].includes(e.key)) refresh();

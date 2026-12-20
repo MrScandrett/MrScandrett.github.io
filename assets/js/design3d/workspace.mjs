@@ -6,9 +6,13 @@ import { describePattern, importPatternSource, variants, presets } from './proce
 import { setupCharacterExport } from './character-export.mjs';
 import { setupRigStudio } from './rig-studio.mjs';
 import { setupMaterialStudio } from './material-studio.mjs';
+import { setupCompositeStudio } from './composite-studio.mjs';
 import { setupCharacterPanels } from './character-panels.mjs';
-import { WORKSHOPS, freshState, validateState, keyAngle, checkState, specMissions } from './workshops.mjs';
-import { buildDesign, disposeDesign, snapshotDesign, toObj, toPrintSpace } from './geometry.mjs';
+import { WORKSHOPS, DEFAULT_CHARACTER_PALETTE, CHARACTER_PALETTE_FIELDS, CHARACTER_STUDIO_DEFAULTS, CHARACTER_GEAR_DEFAULTS, CHARACTER_MATERIAL_DEFAULTS, CHARACTER_PROFILE_DEFAULTS, freshState, validateState, keyAngle, checkState, specMissions } from './workshops.mjs';
+import { LIGHTING_PRESETS, POSE_PRESETS, EXPRESSION_PRESETS, applyCharacterLighting, applyExpression, blendPresets, poseCharacterGroup, randomizeCharacter } from './character-studio.mjs';
+import { applyCharacterMaterials, disposeCharacterMaterialCache } from './character-materials.mjs';
+import { decodeShareCode, deleteOcFromRoster, encodeShareCode, listSavedOcs, loadOcFromRoster, renderTurnaroundSheet, saveOcToRoster } from './character-sheet.mjs';
+import { buildDesign, assembleHumanoidGroup, characterCacheKeys, resolveCharacterColors, disposeDesign, snapshotDesign, toObj, toPrintSpace } from './geometry.mjs';
 import { writeBinaryStl } from '../fab-io.mjs';
 import { sendAndOpen } from '../handoff.mjs';
 import { createScene } from '../sim-kit-three.mjs';
@@ -63,7 +67,7 @@ async function mount(host){
  mountedWorkshops.push({host});
  const id='d3w-'+(++sequence),store='classroomos:design3d:'+mode;
  let natureRunning=!window.matchMedia('(prefers-reduced-motion: reduce)').matches;
- let state=freshState(mode),undo=[],redo=[],playing=false,dirty=true,level='guided',brush='raise',sculptSym=false,propWire=false,compositeRaw=false,group,texture,three,sceneKit,controls,loop,visible=true,pointerStroke=false,lastStroke=0,baseline,gestureStarted=false,brushRing,mirrorRing;
+ let state=freshState(mode),undo=[],redo=[],playing=false,dirty=true,level='guided',brush='raise',sculptSym=false,propWire=false,compositeRaw=false,compositeStudio=null,compGeoKey='',group,texture,three,sceneKit,controls,loop,visible=true,pointerStroke=false,lastStroke=0,baseline,gestureStarted=false,brushRing,mirrorRing;
  try{
   const saved=localStorage.getItem(store);
   if(saved){const candidate=validateState(JSON.parse(saved));if(candidate.mode===mode)state=candidate;}
@@ -99,19 +103,19 @@ async function mount(host){
  host.innerHTML=`${fitted?'<div data-creation-primary>':''}<header class="d3w-head">${fitted?'':`<p>3D workshop · ${escape(def.technique)}</p>`}<${hx} id="${id}-title">${escape(def.title)}</${hx}>${fitted?'':`<p>${escape(def.challenge)}</p>`}</header>
  ${fitted?'':`<div class="d3w-options">${support}${scheme}</div>`}
  ${mode==='sculpt'?`<div class="d3w-toolbar d3w-starting-tools"><label>Base shape <select data-sculpt-base>${[false,true].map(prop=>`<optgroup label="${prop?'Game props':'Terrain maps'}">${Object.entries(sculptBases).filter(([key])=>isProp(key)===prop).map(([key,label])=>`<option value="${key}">${label}</option>`).join('')}</optgroup>`).join('')}</select></label><span>Choose a brush and drag across the surface.</span></div>`:''}
- ${mode==='character'?fitted?`<div class="d3w-toolbar d3w-starting-tools" role="group" aria-label="Character starters"><span>Character starters</span>${Object.entries(CHARACTER_PRESETS).map(([key,preset])=>`<button type="button" data-character-preset="${key}">${escape(preset.label)}</button>`).join('')}</div>`:`<section class="d3w-character-cast" aria-labelledby="${id}-cast"><div><h2 id="${id}-cast">Choose a starting character</h2><p>Explore rounded, blocky, stick-figure and animal-mascot styles. Choose a starter, then open Style to change its shape language. Human starters keep your chosen skin tone; use Color to change it independently of role, face or hair.</p></div><div class="d3w-presets">${Object.entries(CHARACTER_PRESETS).map(([key,preset])=>`<button type="button" data-character-preset="${key}">${escape(preset.label)}</button>`).join('')}</div></section>` : ''}
+ ${mode==='character'?fitted?`<div class="d3w-toolbar d3w-starting-tools" role="group" aria-label="Character starters"><span>Character starters</span>${Object.entries(CHARACTER_PRESETS).map(([key,preset])=>`<button type="button" data-character-preset="${key}"><i class="character-preset-dot" style="--c1:${preset.color};--c2:${preset.secondary}" aria-hidden="true"></i>${escape(preset.label)}</button>`).join('')}</div>`:`<section class="d3w-character-cast" aria-labelledby="${id}-cast"><div><h2 id="${id}-cast">Choose a starting character</h2><p>Explore rounded, blocky, stick-figure and animal-mascot styles. Choose a starter, then open Style to change its shape language. Human starters keep your chosen skin tone; use Color to change it independently of role, face or hair.</p></div><div class="d3w-presets">${Object.entries(CHARACTER_PRESETS).map(([key,preset])=>`<button type="button" data-character-preset="${key}"><i class="character-preset-dot" style="--c1:${preset.color};--c2:${preset.secondary}" aria-hidden="true"></i>${escape(preset.label)}</button>`).join('')}</div></section>` : ''}
  ${mode==='furniture'?fitted?`<div class="d3w-toolbar d3w-starting-tools" role="group" aria-label="Furniture starters"><span>Furniture starters</span>${Object.entries(FURNITURE_PRESETS).map(([key,preset])=>`<button type="button" data-furniture-preset="${key}">${escape(preset.label)}</button>`).join('')}</div>`:`<section class="d3w-character-cast d3w-furniture-cast" aria-labelledby="${id}-cast"><div><h2 id="${id}-cast">Choose a furniture form</h2><p>Use these as design seeds. Every dimension, detail and color remains editable.</p></div><div class="d3w-presets">${Object.entries(FURNITURE_PRESETS).map(([key,preset])=>`<button type="button" data-furniture-preset="${key}">${escape(preset.label)}</button>`).join('')}</div></section>` : ''}
  ${mode==='materials'?fitted?`<div class="d3w-toolbar d3w-starting-tools" role="group" aria-label="Material swatches"><span>Material swatches</span>${Object.entries(MATERIAL_PRESETS).map(([key,preset])=>`<button type="button" data-material-preset="${key}">${escape(preset.label)}</button>`).join('')}</div>`:`<section class="d3w-character-cast d3w-material-bench" aria-labelledby="${id}-bench"><div><h2 id="${id}-bench">Start with a material hypothesis</h2><p>Apply a swatch, then change one property. The sphere shows highlight width; the beveled block shows edge response.</p></div><div class="d3w-presets">${Object.entries(MATERIAL_PRESETS).map(([key,preset])=>`<button type="button" data-material-preset="${key}">${escape(preset.label)}</button>`).join('')}</div></section>` : ''}
  ${pattern?`<div class="d3w-toolbar d3w-starting-tools" role="group" aria-label="Pattern starters"><span>Start with</span>${Object.keys(presets).map(name=>`<button type="button" data-pattern-preset="${name}">${name}</button>`).join('')}<button type="button" data-nature-motion hidden>Pause motion</button><label>Variant <select data-pattern-variant><option value="" disabled>Custom</option>${Object.entries(variants).map(([family,styles])=>`<optgroup label="${family}">${styles.map(([label,id])=>`<option value="${id}">${label}</option>`).join('')}</optgroup>`).join('')}</select></label><button type="button" data-action="source">Import source OBJ</button><input type="file" data-pattern-file accept=".obj" hidden></div>`:''}
  <div class="d3w-layout"><div class="d3w-stage"><div class="d3w-view"><canvas tabindex="0" aria-label="Editable 3D scene. Drag to orbit; use view buttons or arrow keys. In sculpt mode, turn on Brush mode to edit the mesh." data-canvas></canvas>${mode==='composite'?'<div class="d3w-vignette" data-vignette hidden></div>':''}<p class="d3w-unit" data-unit-note>${['print','clearance'].includes(mode)?'Coordinates in millimeters':'Y up · starter-scene units · not a manufacturing specification'}</p></div>
  ${mode==='sculpt'?'<div class="d3w-toolbar" role="group" aria-label="Quick sculpt tools"><button type="button" data-sculpt-tool="raise" aria-pressed="false">Raise</button><button type="button" data-sculpt-tool="lower" aria-pressed="false">Lower</button><button type="button" data-sculpt-tool="crease" aria-pressed="false">Crease</button><button type="button" data-sculpt-tool="smooth" aria-pressed="false">Smooth</button><button type="button" data-sculpt-tool="level" aria-pressed="false">Level</button><label data-level-control hidden>Target height <input type="number" data-level-height min="-4" max="4" step="0.05" value="0.5"></label><button type="button" data-sculpt-symmetry aria-pressed="false">X Symmetry</button><button type="button" data-sculpt-orbit aria-pressed="true">Orbit</button></div>':''}
- <div class="d3w-toolbar" role="group" aria-label="Camera views">${mode==='character'?eraControl:''}<button type="button" data-view="perspective">Perspective</button><button type="button" data-view="front">Front</button><button type="button" data-view="side">Side</button><button type="button" data-view="top">Top</button><button type="button" data-zoom="in">Zoom in</button><button type="button" data-zoom="out">Zoom out</button><button type="button" data-fit>Fit model</button></div>
+ <div class="d3w-toolbar" role="group" aria-label="Camera views">${mode==='character'?eraControl:''}<button type="button" data-view="perspective">Perspective</button><button type="button" data-view="front">Front</button><button type="button" data-view="side">Side</button><button type="button" data-view="top">Top</button>${mode==='character'?'<button type="button" data-frame="bust">Bust</button><button type="button" data-frame="face">Face</button><button type="button" data-frame="back">Back</button>':''}<button type="button" data-zoom="in">Zoom in</button><button type="button" data-zoom="out">Zoom out</button><button type="button" data-fit>Fit model</button></div>
  ${fitted?scheme:projectActions}
  ${fitted?'':'<p class="d3w-help">X runs across · Y is up · Z is depth. Drag to orbit · right-drag to pan · pinch or use Zoom · keyboard arrows orbit, +/− zoom. Numeric controls work without dragging.</p>'}<p data-description class="d3w-description${fitted?' d3w-sr-only':''}"></p>
  ${mode==='navigate'?`<div class="d3w-missions"><p><strong>Camera practice mission</strong></p><ul data-missions><li data-m="orbit">○ Orbit the view to inspect the stepped silhouette</li><li data-m="views">○ Inspect Front, Side and Top views</li><li data-m="zoom">○ Zoom in or out to examine detail</li><li data-m="fit">○ Use Fit model or view buttons</li><li data-m="proportions">○ Adjust dimensions to set your proportions</li></ul></div>`:''}
  ${fitted?'':guideMarkup}
  ${fitted?'':status}</div>
- <div class="d3w-controls"><fieldset><legend>${mode==='character'?'Character features':'Design controls'}</legend>${def.fields.map((f,index)=>`${mode==='character'&&[0,7,13,14].includes(index)?`<h3 class="d3w-control-heading">${index===0?'Body and proportions':index===7?'Face':index===13?'Hair':'Outfit'}</h3>`:''}<div class="d3w-field"><label for="${id}-${f.key}">${escape(f.label)}</label>${f.options?`<select id="${id}-${f.key}" data-param="${f.key}">${f.options.map((label,value)=>`<option value="${value}">${escape(label)}</option>`).join('')}</select>`:`<input id="${id}-${f.key}" data-param="${f.key}" type="number" min="${f.min}" max="${f.max}" step="${f.step}" value="${state.params[f.key]}"><input data-slider="${f.key}" aria-label="${escape(f.label)} slider" type="range" min="${f.min}" max="${f.max}" step="${f.step}" value="${state.params[f.key]}">`}</div>`).join('')}${pairedColors?'<div class="d3w-color">':''}<label for="${id}-color">${mode==='character'?'Skin tone':'Surface color'}</label><input id="${id}-color" type="color" data-color="color" value="${state.color}">${pairedColors?'</div>':''}${['texture','procedural','modular','furniture','character','props','boolean'].includes(mode)?`${pairedColors?'<div class="d3w-color">':''}<label for="${id}-secondary">${mode==='character'?'Outfit color':'Second color'}</label><input id="${id}-secondary" type="color" data-color="secondary" value="${state.secondary}">${pairedColors?'</div>':''}`:''}${['composite','materials'].includes(mode)?`${pairedColors?'<div class="d3w-color">':''}<label for="${id}-background">Background color</label><input id="${id}-background" type="color" data-color="background" value="${state.background}">${pairedColors?'</div>':''}`:''}</fieldset>
+ <div class="d3w-controls"><fieldset><legend>${mode==='character'?'Character features':'Design controls'}</legend>${def.fields.map((f,index)=>`${mode==='character'&&[0,7,13,14].includes(index)?`<h3 class="d3w-control-heading">${index===0?'Body and proportions':index===7?'Face':index===13?'Hair':'Outfit'}</h3>`:''}<div class="d3w-field"><label for="${id}-${f.key}">${escape(f.label)}</label>${f.options?`<select id="${id}-${f.key}" data-param="${f.key}">${f.options.map((label,value)=>`<option value="${value}">${escape(label)}</option>`).join('')}</select>`:`<input id="${id}-${f.key}" data-param="${f.key}" type="number" min="${f.min}" max="${f.max}" step="${f.step}" value="${state.params[f.key]}"><input data-slider="${f.key}" aria-label="${escape(f.label)} slider" type="range" min="${f.min}" max="${f.max}" step="${f.step}" value="${state.params[f.key]}">`}</div>`).join('')}${pairedColors?'<div class="d3w-color">':''}<label for="${id}-color">${mode==='character'?'Skin tone':'Surface color'}</label><input id="${id}-color" type="color" data-color="color" value="${state.color}">${pairedColors?'</div>':''}${['texture','procedural','modular','furniture','character','props','boolean'].includes(mode)?`${pairedColors?'<div class="d3w-color">':''}<label for="${id}-secondary">${mode==='character'?'Outfit color':'Second color'}</label><input id="${id}-secondary" type="color" data-color="secondary" value="${state.secondary}">${pairedColors?'</div>':''}`:''}${mode==='character'?CHARACTER_PALETTE_FIELDS.map(([key,label])=>`<label for="${id}-pal-${key}">${escape(label)}</label><input id="${id}-pal-${key}" type="color" data-palette="${key}" value="${state.palette?.[key]||DEFAULT_CHARACTER_PALETTE[key]}">`).join(''):''}${['composite','materials'].includes(mode)?`${pairedColors?'<div class="d3w-color">':''}<label for="${id}-background">Background color</label><input id="${id}-background" type="color" data-color="background" value="${state.background}">${pairedColors?'</div>':''}`:''}</fieldset>
  ${mode==='boolean'?'<button type="button" data-action="cut" aria-pressed="false">Apply Difference</button>':''}
  ${mode==='props'?'<button type="button" data-action="wireframe" aria-pressed="false">Wireframe overlay</button>':''}
  ${mode==='composite'?'<button type="button" data-action="raw-toggle" aria-pressed="false">Compare raw</button>':''}
@@ -141,22 +145,192 @@ async function mount(host){
   say(eraHint(characterEra));
   dirty=true;
  });
- let inspection='shaded',hairRunning=false,patternBaseline='';
- const updateCharacterPanels=mode==='character'?setupCharacterPanels(host,id,style=>{inspection=style;if(group)applyInspection();dirty=true;say(style==='silhouette'?'Silhouette view: look for readable large shapes.':style==='wireframe'?'Wireframe view: inspect the study mesh. Rebuild topology before rigging.':'Shaded view restored.');}):null;
- if(mode==='character'){
-  $('[data-hair-motion]').addEventListener('click',()=>{if(!group?.userData.hairSimulation){say('Turn on Dynamic hair and set Hair volume above zero first.');return;}hairRunning=!hairRunning;const button=$('[data-hair-motion]');button.textContent=hairRunning?'Pause hair motion':'Play hair motion';button.setAttribute('aria-pressed',String(hairRunning));say(hairRunning?'Hair simulation playing. Try a gust or adjust stiffness and damping.':'Hair motion paused. You can inspect or capture this pose.');});
-  $('[data-hair-gust]').addEventListener('click',()=>{if(!group?.userData.hairSimulation){say('Turn on Dynamic hair and set Hair volume above zero first.');return;}group.userData.hairSimulation.gust();if(!hairRunning)$('[data-hair-motion]').click();say('Gust applied. Watch the locks move and settle.');});
+ let inspection='shaded',hairRunning=false,patternBaseline='',rawCharGroup=null,turnAngle=0;
+ const prefersReducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const updateCharacterPanels=mode==='character'?setupCharacterPanels(host,id,style=>{inspection=style;if(group)applyInspection();dirty=true;say(style==='silhouette'?'Silhouette view: look for readable large shapes.':style==='wireframe'?'Wireframe view: inspect the study mesh. Rebuild topology before rigging.':'Shaded view restored.');},{
+  presets:CHARACTER_PRESETS,
+  onStudioChange(key,value){
+   state.studio={...CHARACTER_STUDIO_DEFAULTS,...(state.studio||{})};
+   if(key==='lighting'){
+    const lp=LIGHTING_PRESETS[value]||LIGHTING_PRESETS.studio;
+    state.studio.lighting=value;
+    state.studio.keyAngle=lp.keyAngle;
+    state.studio.keyIntensity=lp.keyIntensity;
+    state.studio.fillIntensity=lp.fillIntensity;
+    state.studio.rimIntensity=lp.rimIntensity;
+    state.background=lp.backdrop;
+    applyCharacterLighting(sceneKit,state.studio,state.background);
+    updateCharacterPanels?.(state.params,state.studio,state.background);
+    say(`${lp.label} lighting applied.`);
+   }else if(key==='backdrop'){
+    state.background=value;
+    applyCharacterLighting(sceneKit,state.studio,state.background);
+   }else{
+    state.studio[key]=value;
+    if(['keyAngle','keyIntensity','fillIntensity','rimIntensity'].includes(key)){
+     applyCharacterLighting(sceneKit,state.studio,state.background);
+    }else if(key==='meshMode'){
+     rebuild();
+     let tris=0,verts=0;
+     rawCharGroup?.traverse(m=>{if(m.isMesh){const g=m.geometry;verts+=g.attributes.position.count;tris+=(g.index?g.index.count:g.attributes.position.count)/3;}});
+     say(value==='quad'?`Quad UV mode: ${Math.round(tris).toLocaleString()} tris · ${verts.toLocaleString()} verts · UV + facial morphs active.`:`Smooth SDF mode: ${Math.round(tris).toLocaleString()} tris · clay-sculpted surface.`);
+    }else if(key==='pose'){
+     syncCharacterPresentation();
+     say(`Pose: ${POSE_PRESETS[value]?.label||value}. Export always uses clean rest A-pose.`);
+    }else if(key==='expression'){
+     syncCharacterPresentation();
+     say(`Expression: ${EXPRESSION_PRESETS[value]?.label||value}.`);
+    }else if(key==='turntable'){
+     say(value?'Turntable spinning. Click again to stop at any angle.':'Turntable paused.');
+    }else if(key==='idle'){
+     if(!value&&group){group.scale.y=group.userData.baseScaleY??group.scale.y;}
+     say(value?'Idle breathing and blink enabled.':'Idle motion paused.');
+    }
+   }
+   persist();dirty=true;
+  },
+  onGearChange(slot,value){
+   clearTimeout(charRefineTimer);charPreview=false;
+   edit(()=>{
+    if(slot==='__clear__'){state.gear={...CHARACTER_GEAR_DEFAULTS};}
+    else{state.gear={...CHARACTER_GEAR_DEFAULTS,...(state.gear||{}),[slot]:value};state.edits=[...new Set([...state.edits,'gear:'+slot])];}
+   });
+   say(slot==='__clear__'?'Cleared all modular gear.':'Updated gear. Switch poses in Studio to watch it move with the rig.');
+  },
+  onMaterialChange(key,value){
+   state.materials={...CHARACTER_MATERIAL_DEFAULTS,...(state.materials||{}),[key]:value};
+   if(rawCharGroup&&three){
+    const shade=(hex,k)=>'#'+new three.THREE.Color(hex).multiplyScalar(k).getHexString();
+    const colors=resolveCharacterColors(state,shade);
+    applyCharacterMaterials(three.THREE,rawCharGroup,state,colors);
+    syncCharacterPresentation();
+   }
+   persist();dirty=true;
+   say('Updated surface material.');
+  },
+  onRandomize(locks){
+   clearTimeout(charRefineTimer);charPreview=false;
+   const rolled=randomizeCharacter(state,locks,def.fields);
+   edit(()=>{
+    Object.assign(state.params,rolled.params);
+    state.color=rolled.color;
+    state.secondary=rolled.secondary;
+    state.palette=rolled.palette;
+    state.gear={...CHARACTER_GEAR_DEFAULTS,...(rolled.gear||{})};
+    state.edits=[...new Set([...state.edits,'height','hairStyle','outfit','color','secondary','palette:hair'])];
+   });
+   fit();
+   say('Rolled a new OC variation. Locked categories stayed untouched.');
+  },
+  onBlend(keyA,keyB,t){
+   const a=CHARACTER_PRESETS[keyA],b=CHARACTER_PRESETS[keyB];
+   if(!a||!b)return;
+   clearTimeout(charRefineTimer);charPreview=false;
+   const mixed=blendPresets(a,b,t,state.params);
+   edit(()=>{
+    Object.assign(state.params,mixed.params);
+    state.color=mixed.color;
+    state.secondary=mixed.secondary;
+    state.edits=[...new Set([...state.edits,'height','shoulders','torso','waist','leg','arm','head','secondary'])];
+   });
+   fit();
+   say(`Blended ${Math.round((1-t)*100)}% ${a.label} + ${Math.round(t*100)}% ${b.label}.`);
+  },
+  onProfileChange(field,value){
+   state.profile={...CHARACTER_PROFILE_DEFAULTS,...(state.profile||{}),[field]:value};
+   persist();
+  },
+  onSaveOc(){
+   try{
+    const {entry,roster}=saveOcToRoster(state);
+    updateCharacterPanels?.(state.params,state.studio,state.background,state.gear,state.materials,state.profile,roster);
+    say(`Saved "${entry.name}" to your OC roster (${roster.length} saved).`);
+   }catch(err){say(err.message);}
+  },
+  onLoadOc(id){
+   try{
+    clearTimeout(charRefineTimer);charPreview=false;
+    const loaded=loadOcFromRoster(id);
+    edit(()=>{state=loaded;});
+    fit();
+    say(`Loaded "${loaded.profile?.name||'Untitled OC'}".`);
+   }catch(err){say(err.message);}
+  },
+  onDeleteOc(id){
+   const roster=deleteOcFromRoster(id);
+   updateCharacterPanels?.(state.params,state.studio,state.background,state.gear,state.materials,state.profile,roster);
+   say('Removed OC from local roster.');
+  },
+  async onCopyShare(inputEl){
+   const code=encodeShareCode(state);
+   if(inputEl)inputEl.value=code;
+   try{await navigator.clipboard.writeText(code);say('Copied OC share code to clipboard.');}
+   catch{inputEl?.select?.();say('Share code generated in the box. Copy it to share this OC.');}
+  },
+  onLoadShare(code){
+   try{
+    clearTimeout(charRefineTimer);charPreview=false;
+    const loaded=decodeShareCode(code);
+    edit(()=>{state=loaded;});
+    fit();
+    say(`Loaded shared OC "${loaded.profile?.name||'Untitled OC'}".`);
+   }catch(err){say(err.message);}
+  },
+  async onExportSheet(){
+   if(!three||!sceneKit||!group){say('Wait for the 3D scene to finish loading.');return;}
+   try{
+    const blob=await renderTurnaroundSheet(three.THREE,sceneKit,group,state);
+    const slug=((state.profile?.name||'character').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''))||'character';
+    download(blob,`${slug}-sheet.png`);
+    state.captured=true;persist();
+    say('Turnaround character sheet PNG downloaded.');
+   }catch(err){say('Sheet export failed: '+err.message);}
+  }
+ }):null;
+ function applyInspection(){if(!group)return;group.traverse(object=>{if(!object.isMesh)return;for(const material of Array.isArray(object.material)?object.material:[object.material]){material.userData.studioColor??=material.color.getHex();material.userData.studioRoughness??=material.roughness;material.userData.studioMetalness??=material.metalness;material.color.setHex(inspection==='silhouette'?0x000000:material.userData.studioColor);material.roughness=inspection==='silhouette'?1:material.userData.studioRoughness;material.metalness=inspection==='silhouette'?1:material.userData.studioMetalness;material.wireframe=inspection==='wireframe';}});}
+ function syncCharacterPresentation(){
+  if(mode!=='character'||!rawCharGroup||!three||!sceneKit)return;
+  const studio=state.studio||CHARACTER_STUDIO_DEFAULTS;
+  const prevRotY=group?.rotation.y??turnAngle;
+  if(group&&group!==rawCharGroup){sceneKit.scene.remove(group);disposeDesign(group);}
+  else if(group===rawCharGroup){sceneKit.scene.remove(rawCharGroup);}
+  applyExpression(rawCharGroup,studio.expression,0);
+  const next=studio.pose&&studio.pose!=='apose'?poseCharacterGroup(three.THREE,rawCharGroup,state,studio.pose):rawCharGroup;
+  next.rotation.y=prevRotY;
+  next.userData.baseScaleY=next.scale.y;
+  group=next;
+  sceneKit.scene.add(group);
+  group.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+  applyInspection();
+  dirty=true;
  }
- function applyInspection(){group.traverse(object=>{if(!object.isMesh)return;for(const material of Array.isArray(object.material)?object.material:[object.material]){material.userData.studioColor??=material.color.getHex();material.userData.studioRoughness??=material.roughness;material.userData.studioMetalness??=material.metalness;material.color.setHex(inspection==='silhouette'?0x000000:material.userData.studioColor);material.roughness=inspection==='silhouette'?1:material.userData.studioRoughness;material.metalness=inspection==='silhouette'?1:material.userData.studioMetalness;material.wireframe=inspection==='wireframe';}});}
  function designSnapshot(){
- const previous=inspection;
- try{if(mode==='character'){inspection='shaded';applyInspection();}return snapshotDesign(three.THREE,group);}
- finally{inspection=previous;if(mode==='character')applyInspection();}
+  const previous=inspection,prevGroup=group,prevRot=group?.rotation.y??0;
+  try{
+   if(mode==='character'&&rawCharGroup){
+    inspection='shaded';
+    if(group&&group!==rawCharGroup){sceneKit.scene.remove(group);group=rawCharGroup;sceneKit.scene.add(group);}
+    group.rotation.y=0;
+    applyExpression(group,'neutral',0);
+    applyInspection();
+   }
+   return snapshotDesign(three.THREE,group);
+  }finally{
+   if(mode==='character'&&rawCharGroup){
+    inspection=previous;
+    const studio=state.studio||CHARACTER_STUDIO_DEFAULTS;
+    applyExpression(rawCharGroup,studio.expression,0);
+    if(prevGroup&&prevGroup!==rawCharGroup){sceneKit.scene.remove(rawCharGroup);group=prevGroup;sceneKit.scene.add(group);}
+    group.rotation.y=prevRot;
+    applyInspection();
+   }
+  }
  }
  function persist(){try{localStorage.setItem(store,JSON.stringify(state));}catch{say('Browser storage is unavailable. Use Save project to keep your work.');}}
  function checkpoint(){undo.push(clone(state));if(undo.length>40)undo.shift();redo=[];}
- function edit(fn){checkpoint();playing=false;fn();state.saved=false;state.captured=false;state.exported=false;persist();refresh();}
- function updateFields(){for(const f of def.fields){$(`[data-param="${f.key}"]`).value=state.params[f.key];const slider=$(`[data-slider="${f.key}"]`);if(slider)slider.value=state.params[f.key];}for(const n of host.querySelectorAll('[data-color]'))n.value=state[n.dataset.color];$('[data-reflection]').value=state.reflection;$('[data-app]').value=state.app||'';const sc=$('[data-scheme]');if(sc&&state.scheme)sc.value=state.scheme;}
+ let lastCoalesce=0;
+ function edit(fn,opts){const now=performance.now();if(!(opts?.coalesce&&undo.length&&now-lastCoalesce<400))checkpoint();if(opts?.coalesce)lastCoalesce=now;else lastCoalesce=0;playing=false;fn();state.saved=false;state.captured=false;state.exported=false;persist();refresh();}
+ function updateFields(){for(const f of def.fields){const el=$(`[data-param="${f.key}"]`);if(el)el.value=state.params[f.key];const slider=$(`[data-slider="${f.key}"]`);if(slider)slider.value=state.params[f.key];}for(const n of host.querySelectorAll('[data-color]'))n.value=state[n.dataset.color];for(const n of host.querySelectorAll('[data-palette]'))n.value=state.palette?.[n.dataset.palette]||DEFAULT_CHARACTER_PALETTE[n.dataset.palette];$('[data-reflection]').value=state.reflection;$('[data-app]').value=state.app||'';const sc=$('[data-scheme]');if(sc&&state.scheme)sc.value=state.scheme;}
  function guide(){const text=level==='guided'?'Follow the three steps, then test your design.':level==='independent'?'Choose your own dimensions or appearance. Use the test criteria to guide your design.':def.extension;$('[data-level-note]').textContent=text;$('.d3w-guide').hidden=level!=='guided';}
  const specDone=new Set(state.missions||[]),specHints=new Set(),specNotes={};let specLast='';
  function updateSpecMissions(){
@@ -205,13 +379,17 @@ async function mount(host){
   }
   if(hint && sceneKit.touch)hint.textContent='Drag to orbit · Pinch to zoom · Slide two fingers to pan'+(mode==='sculpt'?' · Turn Brush off to move the camera':'');
  }
+ if(mode==='character'){
+  $('[data-hair-motion]').addEventListener('click',()=>{if(!group?.userData.hairSimulation){say('Turn on Dynamic hair and set Hair volume above zero first.');return;}hairRunning=!hairRunning;const button=$('[data-hair-motion]');button.textContent=hairRunning?'Pause hair motion':'Play hair motion';button.setAttribute('aria-pressed',String(hairRunning));say(hairRunning?'Hair simulation playing. Try a gust or adjust stiffness and damping.':'Hair motion paused. You can inspect or capture this pose.');});
+  $('[data-hair-gust]').addEventListener('click',()=>{if(!group?.userData.hairSimulation){say('Turn on Dynamic hair and set Hair volume above zero first.');return;}group.userData.hairSimulation.gust();if(!hairRunning)$('[data-hair-motion]').click();say('Gust applied. Watch the locks move and settle.');});
+ }
  function refresh(){updateFields();
  if(mode==='sculpt'){
    $('[data-sculpt-base]').value=state.sculptBase||'meadow';
    $('[data-action="heightmap"]').hidden=isProp(state.sculptBase);
- }updateCharacterPanels?.(state.params);
+ }updateCharacterPanels?.(state.params,state.studio,state.background,state.gear,state.materials,state.profile,mode==='character'?listSavedOcs():undefined);
  if(mode==='materials')for(const b of host.querySelectorAll('[data-material-preset]')){const p=MATERIAL_PRESETS[b.dataset.materialPreset];b.setAttribute('aria-pressed',String(state.color===p.color&&Object.entries(p.params).every(([k,v])=>state.params[k]===v)));}
- if(mode==='character')for(const button of host.querySelectorAll('[data-character-preset]')){const preset=CHARACTER_PRESETS[button.dataset.characterPreset];button.setAttribute('aria-pressed',String(Object.entries(preset.params).every(([key,value])=>state.params[key]===value)&&(![1,2,3].includes(state.params.artStyle)||state.color===preset.color)&&state.secondary===preset.secondary));}if(three&&sceneKit)rebuild();dirty=true;host.dataset.revision=String(undo.length);host.dataset.mode=mode;
+ if(mode==='character')for(const button of host.querySelectorAll('[data-character-preset]')){const preset=CHARACTER_PRESETS[button.dataset.characterPreset];button.setAttribute('aria-pressed',String(Object.entries(preset.params).every(([key,value])=>state.params[key]===value)&&(![1,2,3].includes(state.params.artStyle)||state.color===preset.color)&&state.secondary===preset.secondary));}if(compositeStudio)compositeStudio.syncUI();if(three&&sceneKit)rebuild();dirty=true;host.dataset.revision=String(undo.length);host.dataset.mode=mode;
  const cut=$('[data-action="cut"]');if(cut){const opLabel=['Difference','Union','Intersect'][Math.round(state.params.operation||0)]||'Difference';cut.textContent=(state.cut?'Remove ':'Apply ')+opLabel;cut.setAttribute('aria-pressed',String(state.cut));}
  const wireBtn=$('[data-action="wireframe"]');if(wireBtn)wireBtn.setAttribute('aria-pressed',String(propWire));
  const rawBtn=$('[data-action="raw-toggle"]');if(rawBtn){rawBtn.setAttribute('aria-pressed',String(compositeRaw));rawBtn.textContent=compositeRaw?'Show graded':'Compare raw';}
@@ -281,10 +459,18 @@ async function mount(host){
  for(const input of host.querySelectorAll('[data-param],[data-slider]'))input.addEventListener(input.dataset.slider?'input':'change',()=>{
  const key=input.dataset.param||input.dataset.slider,f=def.fields.find(f=>f.key===key),v=Number(input.value);
  if(input.value===''||!Number.isFinite(v)||v<f.min||v>f.max){input.setAttribute('aria-invalid','true');say(`Enter ${f.label} between ${f.min} and ${f.max}.`);return;}
- input.removeAttribute('aria-invalid');if(state.params[key]===v)return;edit(()=>{state.params[key]=f.step===1?Math.round(v):v;if(mode==='animation'&&key==='time'&&state.keys.length)state.params.angle=keyAngle(state.keys,v);state.edits=[...new Set([...state.edits,key])];if(mode==='modular'&&['offset','module'].includes(key))state.snapped=false;});if(mode==='procedural'&&key==='layout')fit();say('Design updated. Inspect the result from another view.');
+ input.removeAttribute('aria-invalid');if(state.params[key]===v)return;
+ if(mode==='character'){
+  clearTimeout(charRefineTimer);
+  charPreview=Boolean(input.dataset.slider);
+  if(charPreview)charRefineTimer=setTimeout(()=>{charPreview=false;if(three&&sceneKit)rebuild();},180);
+ }
+ edit(()=>{state.params[key]=f.step===1?Math.round(v):v;if(mode==='animation'&&key==='time'&&state.keys.length)state.params.angle=keyAngle(state.keys,v);state.edits=[...new Set([...state.edits,key])];if(mode==='modular'&&['offset','module'].includes(key))state.snapped=false;});if(mode==='procedural'&&key==='layout')fit();say('Design updated. Inspect the result from another view.');
  });
- for(const input of host.querySelectorAll('[data-color]'))input.addEventListener('change',()=>edit(()=>{state[input.dataset.color]=input.value;state.edits=[...new Set([...state.edits,input.dataset.color])];}));
- for(const button of host.querySelectorAll('[data-character-preset]'))button.addEventListener('click',()=>{const preset=CHARACTER_PRESETS[button.dataset.characterPreset];edit(()=>{Object.assign(state.params,{artStyle:0},preset.params);if([1,2,3].includes(state.params.artStyle))state.color=preset.color;state.secondary=preset.secondary;state.edits=[...new Set([...state.edits,...Object.keys(preset.params),'color','secondary'])];});fit();for(const b of host.querySelectorAll('[data-character-preset]'))b.setAttribute('aria-pressed',String(b===button));say(`${preset.label} loaded. Adjust any feature to make this character your own.`);});
+ for(const input of host.querySelectorAll('[data-color]'))input.addEventListener('change',()=>{clearTimeout(charRefineTimer);charPreview=false;edit(()=>{state[input.dataset.color]=input.value;state.edits=[...new Set([...state.edits,input.dataset.color])];});});
+ for(const input of host.querySelectorAll('[data-palette]'))input.addEventListener('change',()=>{clearTimeout(charRefineTimer);charPreview=false;edit(()=>{state.palette={...DEFAULT_CHARACTER_PALETTE,...(state.palette||{}),[input.dataset.palette]:input.value};state.edits=[...new Set([...state.edits,'palette:'+input.dataset.palette])];});});
+ $('[data-reset-palette]')?.addEventListener('click',()=>{clearTimeout(charRefineTimer);charPreview=false;edit(()=>{state.palette={...DEFAULT_CHARACTER_PALETTE};state.edits=[...new Set([...state.edits,'palette:hair'])];});say('Extra palette colors reset to defaults.');});
+ for(const button of host.querySelectorAll('[data-character-preset]'))button.addEventListener('click',()=>{clearTimeout(charRefineTimer);charPreview=false;const preset=CHARACTER_PRESETS[button.dataset.characterPreset];edit(()=>{Object.assign(state.params,{artStyle:0},preset.params);if([1,2,3].includes(state.params.artStyle))state.color=preset.color;state.secondary=preset.secondary;state.edits=[...new Set([...state.edits,...Object.keys(preset.params),'color','secondary'])];});fit();for(const b of host.querySelectorAll('[data-character-preset]'))b.setAttribute('aria-pressed',String(b===button));say(`${preset.label} loaded. Adjust any feature to make this character your own.`);});
  for(const button of host.querySelectorAll('[data-furniture-preset]'))button.addEventListener('click',()=>{const preset=FURNITURE_PRESETS[button.dataset.furniturePreset];edit(()=>{Object.assign(state.params,preset.params);state.color=preset.color;state.secondary=preset.secondary;state.edits=[...new Set([...state.edits,...Object.keys(preset.params),'color','secondary'])];});fit();for(const b of host.querySelectorAll('[data-furniture-preset]'))b.setAttribute('aria-pressed',String(b===button));say(`${preset.label} loaded. Adjust its proportions and details to make the design your own.`);});
  for(const button of host.querySelectorAll('[data-material-preset]'))button.addEventListener('click',()=>{const preset=MATERIAL_PRESETS[button.dataset.materialPreset];edit(()=>{Object.assign(state.params,preset.params);state.color=preset.color;state.edits=[...new Set([...state.edits,...Object.keys(preset.params),'color'])];});for(const b of host.querySelectorAll('[data-material-preset]'))b.setAttribute('aria-pressed',String(b===button));say(`${preset.label} loaded. Change one property and describe what happens to the highlight.`);});
  $('[data-level]').addEventListener('change',e=>{level=e.target.value;guide();});
@@ -371,7 +557,7 @@ async function mount(host){
  stl(){if(!group){say('3D is unavailable. Export your model in your chosen app.');return;}download(new Blob([stlBytes()],{type:'model/stl'}),mode+'.stl');state.exported=true;persist();say('STL exported in millimeters with Z up. Verify size, supports and separate parts in your slicer; the print remains untested.');},
  workbench(){handOff('workbench.html','Workbench');},
  printprep(){handOff('print-prep.html','Print Prep');},
- capture(){if(!sceneKit)return;render();const src=sceneKit.renderer.domElement;const finishCapture=blob=>{if(blob){download(blob,mode+'.png');state.captured=true;persist();say('Image captured from your current camera view.');}};if(mode==='composite'&&!compositeRaw){const out=document.createElement('canvas');out.width=src.width;out.height=src.height;const ctx=out.getContext('2d');ctx.filter=src.style.filter||'none';ctx.drawImage(src,0,0);ctx.filter='none';const vig=state.params.vignette??.2;if(vig>0){const r=Math.hypot(out.width,out.height)*.55,g=ctx.createRadialGradient(out.width/2,out.height/2,r*.35,out.width/2,out.height/2,r);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,`rgba(0,0,0,${(vig*.75).toFixed(2)})`);ctx.fillStyle=g;ctx.fillRect(0,0,out.width,out.height);}out.toBlob(finishCapture,'image/png');}else src.toBlob(finishCapture,'image/png');},
+ capture(){if(!sceneKit)return;const finishCapture=blob=>{if(blob){download(blob,mode+'.png');state.captured=true;persist();say('Finished Composite PNG exported from the GPU pipeline.');}};if(compositeStudio){compositeStudio.captureBlob(finishCapture);return;}render();const src=sceneKit.renderer.domElement;src.toBlob(finishCapture,'image/png');},
  texture(){if(!texture)return;downloadTexture();},
  check(){if(!group||host.dataset.ready!=='true'){say('The 3D scene is unavailable. Complete and test the technique in your chosen app.');return;}const checks=checkState(state);$('[data-checks]').innerHTML=checks.map(([text,pass])=>`<li>${pass?'✓':'○'} ${escape(text)}</li>`).join('');const pass=checks.every(c=>c[1]);$('[data-completion]').textContent=pass?'Workshop checkpoint met. Save the project and verify its use in your chosen app.':'Keep designing: complete the open checks, then test again.';host.dataset.check=pass?'pass':'revise';say(pass?'Practice criteria met. These checks do not certify a production asset or physical print.':'Design needs another revision. See the open checks.');}
  };
@@ -426,16 +612,99 @@ async function mount(host){
  }
  function downloadTexture(){const names=['checker','brick','wood','metal','stone'];const name=(names[Math.round(state.params.pattern||0)]||'surface')+'-texture.png';texture.image.toBlob(blob=>{if(blob){download(blob,name);state.exported=true;persist();say('Base tile exported. Repeat count is a material setting in the destination app.');}},'image/png');}
  function applyCompositeLook(){
-  if(mode!=='composite'||!sceneKit)return;
+  if(mode!=='composite'||!sceneKit||compositeStudio)return;
   const src=sceneKit.renderer.domElement, vig=$('[data-vignette]');
   if(compositeRaw){src.style.filter='';if(vig)vig.hidden=true;sceneKit.renderer.toneMappingExposure=1;return;}
   const c=state.params.contrast??1,sat=state.params.saturation??1,w=state.params.warmth??0,bl=state.params.bloom??0,v=state.params.vignette??.2;
   src.style.filter=`contrast(${c}) saturate(${sat}) ${w>=0?`sepia(${(w*.38).toFixed(2)})`:`hue-rotate(${(w*16).toFixed(1)}deg)`} brightness(${(1+bl*.15).toFixed(2)})`;
   if(vig){vig.hidden=v<=0;vig.style.setProperty('--vig',String(v));}
  }
- function rebuild(){if(group){sceneKit.scene.remove(group);disposeDesign(group);}texture?.dispose();texture=checkerTexture();group=buildDesign(three.THREE,state,texture);sceneKit.scene.add(group);if(mode==='character'){group.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});applyInspection();}if(mode==='props'){group.traverse(o=>{if(o.isMesh)for(const m of Array.isArray(o.material)?o.material:[o.material])m.wireframe=propWire;});}if(mode==='print'&&group.userData.printStats){const s=group.userData.printStats;$('[data-unit-note]').textContent=`mm · Bed contact: ${s.bedArea} mm² · >45° overhang: ${s.overhangTris} faces (${s.overhangPct}%)`;}sceneKit.renderer.setClearColor(state.background);sceneKit.renderer.toneMappingExposure=state.params.exposure??1;applyCompositeLook();
- const angle=(state.params.light??45)*Math.PI/180;sceneKit.light.position.set(Math.cos(angle)*8,state.params.lightHeight??8,Math.sin(angle)*8);sceneKit.light.intensity=state.params.intensity??(mode==='character'?3:2);if(sceneKit.fill)sceneKit.fill.intensity=state.params.fill??.7;if(mode==='materials'){sceneKit.world.intensity=state.params.ambient;sceneKit.rim.intensity=state.params.rim;}dirty=true;}
- function fit(){if(!group)return;sceneKit.syncSize();const bounds=new three.THREE.Box3().setFromObject(group),size=bounds.getSize(new three.THREE.Vector3()),center=bounds.getCenter(new three.THREE.Vector3()),radius=mode==='character'?Math.max(size.y/(2*Math.tan(sceneKit.camera.fov*Math.PI/360)),size.x/(2*Math.tan(sceneKit.camera.fov*Math.PI/360)*sceneKit.camera.aspect))*1.32:Math.max(size.length()/2,1)/Math.sin(sceneKit.camera.fov*Math.PI/360)/Math.min(1,sceneKit.camera.aspect)*(mode==='materials'?.85:1.25);controls.target.copy(center);sceneKit.camera.position.copy(center).add(new three.THREE.Vector3(...(mode==='character'?[.55,.32,1]:[1,.7,1])).normalize().multiplyScalar(radius));sceneKit.camera.far=Math.max(1000,radius*20);sceneKit.camera.updateProjectionMatrix();controls.update();dirty=true;baseline=radius;state.fitted=true;updateMissions();}
+ let charWorker=null,charWorkerBroken=false,charJobId=0,charInFlight=false,charPendingFit=false,charPreview=false,charRefineTimer=null,charMounted=false;
+ function applyCharacterGroup(next){
+  if(group&&group!==rawCharGroup){sceneKit.scene.remove(group);disposeDesign(group);}
+  if(rawCharGroup){sceneKit.scene.remove(rawCharGroup);disposeDesign(rawCharGroup);}
+  rawCharGroup=next;
+  group=null;
+  syncCharacterPresentation();
+ }
+ function ensureCharacterWorker(){
+  if(charWorker||charWorkerBroken||typeof Worker!=='function')return charWorker;
+  try{
+   charWorker=new Worker(new URL('./character-worker.mjs',import.meta.url),{type:'module'});
+   charWorker.addEventListener('message',event=>{
+    const msg=event.data;
+    if(!msg||msg.id!==charJobId)return;
+    charInFlight=false;
+    if(msg.error){charWorkerBroken=true;charWorker?.terminate();charWorker=null;rebuild();return;}
+    if(!three||!sceneKit||mode!=='character')return;
+    const THREE=three.THREE,shade=(hex,k)=>'#'+new THREE.Color(hex).multiplyScalar(k).getHexString();
+    const colors=resolveCharacterColors(state,shade);
+    const next=new THREE.Group();
+    assembleHumanoidGroup(THREE,next,state,colors,msg.body,msg.head,msg.features,msg.layout);
+    applyCharacterGroup(next);
+    if(charPendingFit){charPendingFit=false;fit();}
+   });
+   charWorker.addEventListener('error',()=>{
+    charWorkerBroken=true;charInFlight=false;charWorker?.terminate();charWorker=null;
+    if(three&&sceneKit)rebuild();
+   });
+  }catch{charWorkerBroken=true;charWorker=null;}
+  return charWorker;
+ }
+ function rebuild(){
+  if(mode==='character'){
+   applyCharacterLighting(sceneKit,state.studio||CHARACTER_STUDIO_DEFAULTS,state.background);
+  }else if(compositeStudio){
+   compositeStudio.syncLights();
+  }else{
+   const angle=(state.params.light??45)*Math.PI/180;
+   sceneKit.light.position.set(Math.cos(angle)*8,state.params.lightHeight??8,Math.sin(angle)*8);
+   sceneKit.light.intensity=state.params.intensity??2;
+   if(sceneKit.fill)sceneKit.fill.intensity=state.params.fill??.7;
+   if(mode==='materials'){sceneKit.world.intensity=state.params.ambient;sceneKit.rim.intensity=state.params.rim;}
+   sceneKit.renderer.setClearColor(state.background);
+  }
+  if(!compositeStudio)sceneKit.renderer.toneMappingExposure=state.params.exposure??1;
+  applyCompositeLook();
+  if(compositeStudio){
+   const nextKey=`${Math.round(state.params.subject||0)}|${state.color}|${state.secondary}|${state.imported?.length||0}`;
+   if(group && nextKey===compGeoKey){dirty=true;return;}
+   compGeoKey=nextKey;
+  }
+  const isHumanoid=mode==='character'&&(state.params.artStyle===0||state.params.artStyle===4)&&state.studio?.meshMode!=='quad';
+  if(isHumanoid&&charMounted&&ensureCharacterWorker()){
+   const shade=(hex,k)=>'#'+new three.THREE.Color(hex).multiplyScalar(k).getHexString();
+   const colors=resolveCharacterColors(state,shade);
+   const {bodyKey,headKey}=characterCacheKeys(state.params,colors);
+   const id=++charJobId;charInFlight=true;
+   charWorker.postMessage({id,params:{...state.params},colors,bodyKey,headKey,bodyCell:charPreview?.06:.045,headCell:charPreview?.028:.02});
+   return;
+  }
+  charJobId++;charInFlight=false;
+  if(mode==='character'){
+   const next=buildDesign(three.THREE,state,texture);
+   applyCharacterGroup(next);
+   charMounted=true;
+   return;
+  }
+  if(group){sceneKit.scene.remove(group);disposeDesign(group);}texture?.dispose();texture=checkerTexture();group=buildDesign(three.THREE,state,texture);sceneKit.scene.add(group);if(mode==='props'){group.traverse(o=>{if(o.isMesh)for(const m of Array.isArray(o.material)?o.material:[o.material])m.wireframe=propWire;});}if(mode==='print'&&group.userData.printStats){const s=group.userData.printStats;$('[data-unit-note]').textContent=`mm · Bed contact: ${s.bedArea} mm² · >45° overhang: ${s.overhangTris} faces (${s.overhangPct}%)`;}dirty=true;}
+ function frameCharacter(kind){
+  if(!group||!controls)return;
+  sceneKit.syncSize();
+  const bounds=new three.THREE.Box3().setFromObject(group),size=bounds.getSize(new three.THREE.Vector3()),center=bounds.getCenter(new three.THREE.Vector3());
+  const fovRad=sceneKit.camera.fov*Math.PI/180;
+  let targetY=center.y,dist=baseline||8,dir=[.28,.12,1];
+  if(kind==='bust'){targetY=bounds.min.y+size.y*.74;dist=(size.y*.52)/(2*Math.tan(fovRad/2))*1.25;}
+  else if(kind==='face'){targetY=bounds.min.y+size.y*.86;dist=(size.y*.28)/(2*Math.tan(fovRad/2))*1.18;dir=[.12,.04,1];}
+  else if(kind==='back'){targetY=center.y;dist=baseline||8;dir=[-.25,.18,-1];}
+  controls.target.set(center.x,targetY,center.z);
+  sceneKit.camera.position.copy(controls.target).add(new three.THREE.Vector3(...dir).normalize().multiplyScalar(dist));
+  controls.update();dirty=true;
+  if(kind==='back')state.views=[...new Set([...state.views,'side'])];
+  say(kind==='bust'?'Bust framing.':kind==='face'?'Face close-up.':'Back view.');
+ }
+ for(const b of host.querySelectorAll('[data-frame]'))b.addEventListener('click',()=>frameCharacter(b.dataset.frame));
+ function fit(){if(!group)return;if(charInFlight){charPendingFit=true;return;}sceneKit.syncSize();const bounds=new three.THREE.Box3().setFromObject(group),size=bounds.getSize(new three.THREE.Vector3()),center=bounds.getCenter(new three.THREE.Vector3()),radius=mode==='character'?Math.max(size.y/(2*Math.tan(sceneKit.camera.fov*Math.PI/360)),size.x/(2*Math.tan(sceneKit.camera.fov*Math.PI/360)*sceneKit.camera.aspect))*1.32:Math.max(size.length()/2,1)/Math.sin(sceneKit.camera.fov*Math.PI/360)/Math.min(1,sceneKit.camera.aspect)*(mode==='materials'?.85:mode==='composite'?.82:1.25);controls.target.copy(center);sceneKit.camera.position.copy(center).add(new three.THREE.Vector3(...(mode==='character'?[.55,.32,1]:mode==='composite'?[.52,.22,1]:[1,.7,1])).normalize().multiplyScalar(radius));sceneKit.camera.far=Math.max(1000,radius*20);sceneKit.camera.updateProjectionMatrix();controls.update();dirty=true;baseline=radius;state.fitted=true;updateMissions();}
  function view(name){if(!controls)return;const center=controls.target,radius=baseline||8,vectors={front:[0,.001,1],side:[1,.001,0],top:[0,1,.001],perspective:[1,.7,1]};sceneKit.camera.position.copy(center).add(new three.THREE.Vector3(...vectors[name]).normalize().multiplyScalar(radius));controls.update();state.views=[...new Set([...state.views,name])];persist();dirty=true;updateMissions();say(name+' view. Object dimensions have not changed.');for(const b of host.querySelectorAll('[data-view]'))b.setAttribute('aria-pressed',String(b.dataset.view===name));}
  for(const b of host.querySelectorAll('[data-view]'))b.addEventListener('click',()=>view(b.dataset.view));
  for(const b of host.querySelectorAll('[data-zoom]'))b.addEventListener('click',()=>{if(!controls)return;sceneKit.camera.position.sub(controls.target).multiplyScalar(b.dataset.zoom==='in'?.8:1.25).add(controls.target);controls.update();state.zoomed=true;updateMissions();dirty=true;});
@@ -462,7 +731,8 @@ async function mount(host){
  canvas.addEventListener('pointerleave',()=>{if(brushRing){brushRing.visible=false;dirty=true;}if(mirrorRing){mirrorRing.visible=false;dirty=true;}});
  let cameraMoving = false;
  function render(){if(!sceneKit)return;sceneKit.syncSize(cameraMoving || down);
- if(group && characterEra!=='studio' && inspection==='shaded')renderCharacterEra(sceneKit,group,characterEra);
+ if(compositeStudio)compositeStudio.render();
+ else if(group && characterEra!=='studio' && inspection==='shaded')renderCharacterEra(sceneKit,group,characterEra);
  else sceneKit.renderer.render(sceneKit.scene,sceneKit.camera);
  dirty=false;}
  guide();refresh();
@@ -482,13 +752,13 @@ async function mount(host){
   const shadowSize=sceneKit.touch||document.documentElement.hasAttribute('data-classroom-board')?1024:2048;
   sceneKit.light.shadow.mapSize.set(shadowSize,shadowSize);
   Object.assign(sceneKit.light.shadow.camera,{left:-6,right:6,top:9,bottom:-4,near:.1,far:35});sceneKit.light.shadow.normalBias=.025;sceneKit.light.shadow.bias=-.00015;sceneKit.light.shadow.radius=4;
-  const rim=new THREE.DirectionalLight(0x9ccbea,2.5);rim.position.set(-4,6,-5);sceneKit.scene.add(rim);
+  sceneKit.rim.color.set(0x9ccbea);sceneKit.rim.position.set(-4,6,-5);sceneKit.rim.intensity=2.5;
   const platform=new THREE.Mesh(new THREE.CylinderGeometry(2.3,2.4,.16,96),new THREE.MeshStandardMaterial({color:0x263442,roughness:.36,metalness:.35}));platform.position.y=-.12;platform.receiveShadow=true;sceneKit.scene.add(platform);
   const ring=new THREE.Mesh(new THREE.TorusGeometry(2.27,.018,12,96),new THREE.MeshStandardMaterial({color:0x83b8c8,emissive:0x235266,emissiveIntensity:.6,metalness:.6,roughness:.25}));ring.rotation.x=Math.PI/2;ring.position.y=-.025;sceneKit.scene.add(ring);
   const floor=new THREE.Mesh(new THREE.PlaneGeometry(200,200),new THREE.MeshStandardMaterial({color:0x202a36,roughness:.9}));floor.rotation.x=-Math.PI/2;floor.position.y=-.21;floor.receiveShadow=true;sceneKit.scene.add(floor);
  }
 
- const grid=new THREE.GridHelper(['print','clearance'].includes(mode)?120:20,20,0x71808e,0x4d5a66);sceneKit.scene.add(grid);if(['materials','character'].includes(mode))grid.visible=false;
+ const grid=new THREE.GridHelper(['print','clearance'].includes(mode)?120:20,20,0x71808e,0x4d5a66);sceneKit.scene.add(grid);if(['materials','character','composite'].includes(mode))grid.visible=false;
  controls=new OrbitControls(sceneKit.camera,canvas);controls.enableDamping=false;
  if(sceneKit.touch){
   let startDistance;
@@ -508,21 +778,22 @@ async function mount(host){
  canvas.addEventListener('wheel',()=>{state.zoomed=true;updateMissions();},{passive:true});
  canvas.addEventListener('pointerdown',e=>{if(controls&&three){if(state.scheme==='blender')controls.mouseButtons.MIDDLE=e.shiftKey?three.THREE.MOUSE.PAN:three.THREE.MOUSE.ROTATE;else if(state.scheme==='fusion')controls.mouseButtons.MIDDLE=e.shiftKey?three.THREE.MOUSE.ROTATE:three.THREE.MOUSE.PAN;}});
  applyScheme(state.scheme||'tinkercad');
- const axes=new THREE.AxesHelper(['print','clearance'].includes(mode)?12:2);sceneKit.scene.add(axes);if(['materials','character'].includes(mode))axes.visible=false;
+ const axes=new THREE.AxesHelper(['print','clearance'].includes(mode)?12:2);sceneKit.scene.add(axes);if(['materials','character','composite'].includes(mode))axes.visible=false;
  if(mode==='sculpt'){
  const points=Array.from({length:65},(_,i)=>new THREE.Vector3(Math.cos(i/64*Math.PI*2),0,Math.sin(i/64*Math.PI*2)));
  brushRing=new THREE.Line(new THREE.BufferGeometry().setFromPoints(points),new THREE.LineBasicMaterial({color:0xffe2a8,depthTest:false,transparent:true,opacity:.95}));brushRing.visible=false;brushRing.renderOrder=10;sceneKit.scene.add(brushRing);
  mirrorRing=new THREE.Line(new THREE.BufferGeometry().setFromPoints(points),new THREE.LineBasicMaterial({color:0x7dd3fc,depthTest:false,transparent:true,opacity:.9}));mirrorRing.visible=false;mirrorRing.renderOrder=10;sceneKit.scene.add(mirrorRing);
  }
+ if(mode==='composite')compositeStudio=setupCompositeStudio({host,THREE,sceneKit,getState:()=>state,edit,say,rebuild,markDirty:()=>{dirty=true;},markEdit:()=>{}});
  rebuild();fit();refresh();
  const observer=new ResizeObserver(()=>{dirty=true;});observer.observe(canvas);
  const intersection=new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;if(visible)dirty=true;});intersection.observe(host);
- let elapsed=0;loop=window.SimKit.loop((dt,time)=>{if(!visible)return;if(natureRunning && group?.userData.advanceNature){group.userData.advanceNature(dt);dirty=true;}if(hairRunning&&group?.userData.hairSimulation){group.userData.hairSimulation.update(dt);dirty=true;}if(playing&&group.userData.joint){elapsed+=(dt||0);const t=(elapsed/(state.params.duration||2))%1;group.userData.joint.rotation.z=keyAngle(state.keys,t)*Math.PI/180;dirty=true;}if(dirty)render();},{el:host});
+ let elapsed=0,charClock=0,nextBlink=3.4;loop=window.SimKit.loop((dt,time)=>{if(!visible)return;if(natureRunning && group?.userData.advanceNature){group.userData.advanceNature(dt);dirty=true;}if(hairRunning&&group?.userData.hairSimulation){group.userData.hairSimulation.update(dt);dirty=true;}if(mode==='character'&&group&&!prefersReducedMotion){const studio=state.studio||CHARACTER_STUDIO_DEFAULTS;if(studio.turntable){turnAngle=(group.rotation.y+(dt||0)*.55)%(Math.PI*2);group.rotation.y=turnAngle;dirty=true;}if(studio.idle){charClock+=(dt||0);const baseY=group.userData.baseScaleY??group.scale.y;group.scale.y=baseY*(1+Math.sin(charClock*2.1)*.007);if(studio.pose==='apose'){let blink=0;if(charClock>=nextBlink){const bp=(charClock-nextBlink)/.18;if(bp<=1)blink=Math.sin(bp*Math.PI);else nextBlink=charClock+3.2+Math.random()*1.8;}applyExpression(group,studio.expression,blink);}else if(group.userData.posedSkeleton){const headBone=group.userData.posedSkeleton.bones[3];if(headBone){headBone.userData.poseBaseX??=headBone.rotation.x;headBone.rotation.x=headBone.userData.poseBaseX+Math.sin(charClock*1.4)*.025;}}dirty=true;}}if(playing&&group.userData.joint){elapsed+=(dt||0);const t=(elapsed/(state.params.duration||2))%1;group.userData.joint.rotation.z=keyAngle(state.keys,t)*Math.PI/180;dirty=true;}if(dirty)render();},{el:host});
  if(mode==='rig')setupRigStudio({host,edit,getState:()=>state,say,THREE});
  if(mode==='materials')setupMaterialStudio({host,id,edit,getState:()=>state,say,render,sceneKit,controls});
  host.dataset.ready='true';say('Scene ready. Make a design choice, inspect it, then test your technique.');
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();playing=false;host.dataset.ready='false';host.dataset.check='revise';$('[data-completion]').textContent='';say('The 3D view was interrupted. Your project is still available to save.');});
  canvas.addEventListener('webglcontextrestored',()=>{dirty=true;host.dataset.ready='true';say('3D view restored. Continue editing your project.');});
- window.addEventListener('pagehide',event=>{if(event.persisted)return;loop?.stop?.();observer.disconnect();intersection.disconnect();controls.dispose();brushRing?.geometry.dispose();brushRing?.material.dispose();mirrorRing?.geometry.dispose();mirrorRing?.material.dispose();disposeDesign(group);texture.dispose();sceneKit.studioEnvironment?.dispose();sceneKit.dispose();},{once:true});
+ window.addEventListener('pagehide',event=>{if(event.persisted)return;clearTimeout(charRefineTimer);charWorker?.terminate();charWorker=null;disposeCharacterMaterialCache();compositeStudio?.dispose();loop?.stop?.();observer.disconnect();intersection.disconnect();controls.dispose();brushRing?.geometry.dispose();brushRing?.material.dispose();mirrorRing?.geometry.dispose();mirrorRing?.material.dispose();if(group&&group!==rawCharGroup)disposeDesign(group);if(rawCharGroup)disposeDesign(rawCharGroup);else if(group)disposeDesign(group);texture?.dispose();sceneKit.studioEnvironment?.dispose();sceneKit.dispose();},{once:true});
  }catch(error){host.dataset.ready='false';canvas.hidden=true;const fallback=document.createElement('p');fallback.className='d3w-fallback';fallback.textContent='Interactive 3D is unavailable in this browser. The technique steps, numeric design plan, Tool Rosetta and project saving remain available. Complete the model in your chosen app and test it there.';$('.d3w-view').append(fallback);say('3D unavailable. Use the external-app workflow below.');console.warn('3D workshop fallback:',error.message);}
 }

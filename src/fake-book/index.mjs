@@ -1,13 +1,14 @@
-import {prepareConsonants} from './consonants.mjs';
+import {identities} from './singer-identity.mjs';
+import {prepareConsonants,consonantLayer} from './consonants.mjs';
 import {analyzeVowel,useVowel,hasVowel,libraryReady,prepareLibrary} from './vowel-samples.mjs';
 import {installSingerPresets} from './singer-presets.mjs';
 import {vocalStyles} from './vocal-styles.mjs';
-import {createVenue,rooms,roomFor as venueFor} from './venue.mjs';
+import {createVenue,vocalSpace,rooms,roomFor as venueFor} from './venue.mjs';
 import {arrange} from './ensemble.mjs';
 import {planPhrases} from './vocal-phrases.mjs';
 import {singGroup} from './vocal-ensemble.mjs';
-import {singers,singerShift} from './singer.mjs';
-import {perform, swingBeat, readyForAttack} from './performance.mjs';
+import {singers,singerShift,vocalRange} from './singer.mjs';
+import {articulate, chordAttacks, perform, swingBeat, readyForAttack} from './performance.mjs';
 import {upright, percussion, prepareRhythm, rhythmVoice, vocalBank} from './rhythm-sounds.mjs';
 import {leadBank, requestsFor} from './recordings.mjs';
 import {installTheoryGuide} from './theory-guide.mjs';
@@ -103,15 +104,19 @@ import {
     theorySevenths: false, theoryNinths: false, theoryApproach: false, theoryTritone: false, theoryInterval: 'off',
     theorySecondary: false, theoryBorrow: false, theoryColor: false, theoryFlatNine: false, theoryWalk: false, theoryPassing: false, theorySlide: false,
     style: null, feel: null, tempo: null, mode: 'all', click: 'all', loop: true,
-    singerConsonants:65, singerBank:'auto', singerStrength:50, singerSample:35, singerNatural:75, singerDeEss:70, singerStyle:'neutral', singerStyleAmount:75,
+    singerMorph:50, singerConsonants:65, singerBank:'auto', singerStrength:50, singerSupport:65, singerSample:35, singerNatural:75, singerDeEss:70, singerStyle:'neutral', singerStyleAmount:75,
     singerGroup:'solo', singerPartner:'tenor', singerDirection:'below',
     singerFocus:'-1', singerBacking:'u', singerBlend:60,
-    singerVoice:'classic', singerOctave:'0', singerFormant:50, singerBreath:0,
-    singerBreathing:35, singerDynamics:55, singerLegato:65,
+    singerIdentity:'original', singerIdentityAmount:75,
+    singerRegister:'auto', singerTract:'three', singerF4:50, singerF5:50,
+    singerSource:'legacy', singerClosure:50, singerVoice:'classic', singerOctave:'0', singerFormant:50, singerBreath:0,
+    singerBreathing:35, singerDynamics:55, singerLegato:65, singerCoarticulation:65,
+    singerJitter:30, singerShimmer:35,
+    singerNasality:60, singerStops:65,
     singerSpeed:5.4, singerGlide:0, singerDiction:50, singerArticulation:50, singerHumanize:0,
     singer: false, singerLevel: 70, singerTone: 50, singerVibrato: 35, singerRoom: 25,
-    venue: "club", roomMix: 30, stageWidth: 55,
-    adaptiveBand: true, humanize: 55, bassTone: 'auto', kitTone: 'auto', lead: 'reed', from: 1, to: 0,
+    venue: "club", roomMix: 30, stageWidth: 55, vocalClarity: 55,
+    adaptiveBand: true, humanize: 55, compTone:'piano', bassTone: 'auto', kitTone: 'auto', lead: 'reed', from: 1, to: 0,
     vol: { melody: 80, piano: 55, bass: 75, drums: 65, click: 60 },
     sheetView: 'lead', showTrebleChords: false, chordSymbols:true, lastBeats:'quarter', beatCounts: 'off', chordLabels: 'letters',
     vStyle:'melody', vPos:'auto', vOpen:'auto', vBoard:true, vColors:true, vFingers:true, vSize:1, vPaper:'student',
@@ -2213,7 +2218,7 @@ import {
       for (var ci = 0; ci < curve.length; ci++) curve[ci] = Math.tanh((ci / 1024 - 1) * 1.2) / Math.tanh(1.2) * 0.98;
       clip.curve = curve;
       comp.connect(limiter); limiter.connect(clip); clip.connect(ctx.destination);
-      ['melody', 'piano', 'bass', 'drums', 'click'].forEach(function (k) { bus[k] = ctx.createGain(); });
+      ['melody', 'singer', 'piano', 'bass', 'drums', 'click'].forEach(function (k) { bus[k] = ctx.createGain(); });
       updateVenue = createVenue(ctx,bus,master,iPadPlayback);
       updateVenue(opts);
       applyVolumes();
@@ -2223,8 +2228,8 @@ import {
   }
   function applyVolumes() {
     if (!ctx) return;
-    var scale = { melody: 0.5, piano: 0.32, bass: 0.6, drums: 0.9, click: opts.click === 'none' ? 0 : 0.7 };
-    Object.keys(bus).forEach(function (k) { bus[k].gain.setTargetAtTime(scale[k] * Math.pow(opts.vol[k] / 100, 1.5), ctx.currentTime, 0.03); });
+    var scale = { singer: 0.5, melody: 0.5, piano: 0.32, bass: 0.6, drums: 0.9, click: opts.click === 'none' ? 0 : 0.7 };
+    Object.keys(bus).forEach(function (k) { bus[k].gain.setTargetAtTime(scale[k] * Math.pow(opts.vol[k==='singer'?'melody':k] / 100, 1.5), ctx.currentTime, 0.03); });
   }
   function hz(m) { return 440 * Math.pow(2, (m - 69) / 12); }
   function env(g, t, peak, a, end, rel) {
@@ -2352,6 +2357,25 @@ import {
     o1.start(t); o2.start(t); o1.stop(end + 0.6); o2.stop(end + 0.6);
     return pEntry;
   }
+  // A plucked string loses its high partials faster than its fundamental.
+  function voiceStrum(out,t,dur,m,vel,muted) {
+    const string=ctx.createOscillator(), body=ctx.createBiquadFilter(), gain=ctx.createGain();
+    const end=t+Math.max(.025,muted?Math.min(.105,dur):dur);
+    string.type='sawtooth';
+    string.frequency.value=hz(m);
+    string.detune.setValueAtTime(5,t);
+    string.detune.setTargetAtTime(0,t,.018);
+    body.type='lowpass';
+    body.frequency.setValueAtTime((muted?1800:3600)+vel*2600,t);
+    body.frequency.setTargetAtTime(Math.max(450,hz(m)*1.6),t,muted?.014:.085);
+    gain.gain.setValueAtTime(0,t);
+    gain.gain.linearRampToValueAtTime(vel*.76,t+.003);
+    gain.gain.setTargetAtTime(0,t+.003,muted?.034:.48);
+    gain.gain.setTargetAtTime(0,end,.015);
+    string.connect(body); body.connect(gain); gain.connect(out);
+    trackVoice(gain,[string],0);
+    string.start(t); string.stop(end+.09);
+  }
   function voiceBass(out, t, dur, m, vel) {
     if (upright(opts)) {
       if (!el('[data-fb-synth]').checked && rhythmVoice(ctx, out, 'upright', t, vel, trackVoice, m, dur)) return;
@@ -2440,7 +2464,7 @@ import {
     var lanes = {};
     Object.keys(bus).forEach(function (k) { lanes[k] = ctx.createGain(); lanes[k].connect(bus[k]); });
     P = {
-      lanes: lanes, kit: window.DrumEngine ? window.DrumEngine.create(ctx, lanes.drums) : null,
+      space:vocalSpace(ctx,lanes,bus), lanes: lanes, kit: window.DrumEngine ? window.DrumEngine.create(ctx, lanes.drums) : null,
       spb: 60 / opts.tempo, anchorBeat: 0, anchorTime: ctx.currentTime + (immediate ? 0.02 : 0.12),
       lateEvents: 0,
       queue: [], qi: 0, ui: [], range: r, first: first, chorusLen: passLen(r), firstLen: passLen(first), k: 0,
@@ -2467,8 +2491,21 @@ import {
     function begin() {
       // Stop, seek or a new Play can supersede a pending decode.
       if (P !== session) return;
+      // Render the first scheduling window off the transport clock. Even a
+      // cold SATB render must leave the full lead time for the other players.
+      const lead = immediate ? .045 : .12;
+      if (opts.singer && hasLyrics() && opts.mode !== 'click') {
+        for (const e of P.queue) {
+          if (timeAt(e.b)-timeAt(0) >= LOOKAHEAD-lead) break;
+          if (e.kind !== 'mel' || yours(e.bar,P.range.from)) continue;
+          const sources = [];
+          if (singGroup(ctx,P.lanes.singer,timeAt(e.b)-timeAt(0),timeAt(e.b+e.dur)-timeAt(e.b),
+              view,e.idx,tune.lyrics.verses[0].bySrc,vocalOptions(),trackVoice,
+              source=>sources.push(source),e.phrase)) e.openingSources = sources;
+        }
+      }
       P.anchorBeat = 0;
-      P.anchorTime = ctx.currentTime + (immediate ? .045 : .12);
+      P.anchorTime = ctx.currentTime + lead;
       P.timer = setInterval(tick, 25);
       tick();
       P.raf = requestAnimationFrame(uiLoop);
@@ -2575,7 +2612,7 @@ import {
     });
     if(P.spb && hasLyrics()) {
       const sung=add.filter(e=>e.kind==='mel' && !yours(e.bar,P.range.from));
-      const phrases=planPhrases(sung,mel,tune.lyrics.verses[0].bySrc,P.spb);
+      const phrases=planPhrases(sung,mel,tune.lyrics.verses[0].bySrc,P.spb,sw);
       for(const event of sung) event.phrase=phrases.get(event.idx);
     }
     for (var bar = r.from; bar <= r.to; bar++) {
@@ -2609,6 +2646,7 @@ import {
           voicings:view.voicings, pickup:tune.pickup
         });
       }
+      if (live) accompaniment=articulate(accompaniment,opts.humanize,opts.style,opts.compTone);
       accompaniment.forEach(function (e) {
         if (opts.sheetView==='drums' && e.kind==='drum' && !drumAllowed(opts.drumStudy,e.name,opts.style,e.t%M)) return;
         if (view.pianoLine && e.kind==='pno') return;
@@ -2700,17 +2738,31 @@ import {
           if (scorer && opts.mode !== 'click') scorer.expect({ t0: timeAt(e.b), t1: timeAt(e.b + e.dur), midi: e.m, bar: e.bar, idx: e.idx });
           return;
         }
-        if (opts.singer && hasLyrics() && singGroup(ctx,L.melody,t,timeAt(e.b+e.dur)-t,
-            view,e.idx,tune.lyrics.verses[0].bySrc,vocalOptions(),trackVoice,null,e.phrase)) break;
+        if (e.openingSources) {
+          for (const source of e.openingSources) source.start(t);
+          if(e.openingSources.length && opts.vol.melody>0) P.space.sing(t,timeAt(e.b+e.dur),opts.vocalClarity);
+          delete e.openingSources;
+          break;
+        }
+        // Use the same relative phrase clock as the pre-rendered opening.
+        let voiced=false;
+        if (opts.singer && hasLyrics() && singGroup(ctx,L.singer,t-timeAt(0),timeAt(e.b+e.dur)-t,
+            view,e.idx,tune.lyrics.verses[0].bySrc,vocalOptions(),trackVoice,source=>{ voiced=true; source.start(t); },e.phrase)) {
+          if(voiced && opts.vol.melody>0) P.space.sing(t,timeAt(e.b+e.dur),opts.vocalClarity);
+          break;
+        }
         voiceLead(L.melody, t, timeAt(e.b + e.dur) - t, e.m, 0.5); break;
       case 'pno': {
         var end = timeAt(e.b + e.dur);
-        e.ms.forEach(function (m, i) { voicePiano(L.piano, t + (opts.style === 'ballad' ? i * 0.025 : 0), end - t, m, e.vel * 0.45); });
+        for(const {m,delay} of chordAttacks(e,end-t,opts.style)){
+          if(e.guitar) voiceStrum(L.piano,t+delay,end-t-delay,m,e.vel*.45,e.muted);
+          else voicePiano(L.piano,t+delay,end-t-delay,m,e.vel*.45);
+        }
         break;
       }
       case 'bass': voiceBass(L.bass, t, timeAt(e.b + e.dur) - t, e.m, e.vel * 0.7); break;
       case 'drum':
-        if (!el('[data-fb-synth]').checked && rhythmVoice(ctx, L.drums, percussion(e.name,opts), t, e.vel, trackVoice)) break;
+        if (!el('[data-fb-synth]').checked && rhythmVoice(ctx, L.drums, percussion(e.name,opts), t, e.vel, trackVoice, null, null, e.stroke)) break;
         if (P.kit) P.kit.hit(e.name, t, e.vel);
         break;
       case 'click': voiceClick(L.click, t, e.level); break;
@@ -2751,6 +2803,7 @@ import {
       var t = ctx.currentTime;
       activeVoices.slice().forEach(function (v) { v.stop(t); });
       if (P.kit && P.kit.stopAll) P.kit.stopAll(t);
+      setTimeout(P.space.dispose,400);
       Object.keys(P.lanes).forEach(function (k) {
         var g = P.lanes[k];
         g.gain.setTargetAtTime(0, t, 0.03);
@@ -2909,11 +2962,27 @@ import {
   var el = function (sel) { return root.querySelector(sel); };
   const singerVoice=el('[data-singer-voice]'), singerOctave=el('[data-singer-octave]');
   const singerPreview=el('[data-singer-preview]');
+  const compareOctaves=el('[data-singer-compare]');
   const singerTest=el('[data-singer-test]');
   const testView={
     concert:[64,65,67].map((midi,src)=>({src,start:src,dur:src===2?1.6:1,p:{midi}})),
     concertChords:[{start:0,root:{l:0,a:0},q:''},{start:1,root:{l:3,a:0},q:''},{start:2,root:{l:0,a:0},q:''}]
   };
+  const identityTest=el('[data-singer-identity-test]');
+  const identitySelect=el('[data-singer-setting="singerIdentity"]');
+  for(const [id,profile] of Object.entries(identities)) identitySelect.add(new Option(profile.label,id));
+  const registerTest=el('[data-singer-register-test]');
+  const registerView={concert:[{src:0,start:0,dur:1.6,p:{midi:60}}],concertChords:[]};
+  const effortTest=el('[data-singer-effort-test]');
+  const effortView={concert:[{src:0,start:0,dur:3.6,p:{midi:60}}],concertChords:[]};
+  const effortLyrics=[{text:'Ah'}];
+  const morphTest=el('[data-singer-morph-test]');
+  const morphLyrics=['Three','soft','feet'].map(text=>({text}));
+  const consonantTest=el('[data-singer-consonant-test]');
+  const consonantLyrics=['Moon','sing','tap','pick','back'].map(text=>({text}));
+  const linkTest=el('[data-singer-link-test]');
+  const linkLyrics=[{text:'My'},{text:'own'},{text:'light',extendsTo:[3,4]},
+    {extend:true,from:2},{extend:true,from:2}];
   const vowelTest=el('[data-vowel-test]');
   const vowelView={
     concert:[60,64,67,72,67].map((midi,src)=>({src,start:src,dur:1,p:{midi}})),
@@ -2927,7 +2996,15 @@ import {
     syncSinger();
     save();
   });
-  for(const [id,[label]] of Object.entries(singers)) singerVoice.add(new Option(label,id));
+  for(const [label,ids] of [
+    ['Natural voices',['classic','bass','baritone','tenor','alto','mezzo','soprano','child','choir']],
+    ['Effects',['robot','chipmunk','alien','vintage']]
+  ]){
+    const group=document.createElement('optgroup');
+    group.label=label;
+    for(const id of ids) group.append(new Option(singers[id][0],id));
+    singerVoice.append(group);
+  }
   const styleSelect=el('[data-singer-setting="singerStyle"]');
   for(const [id,style] of Object.entries(vocalStyles)) styleSelect.add(new Option(style.label,id));
   const ensembleControls=root.querySelectorAll('[data-singer-setting]');
@@ -2946,9 +3023,15 @@ import {
   const vowelStatus=el('[data-vowel-status]'), vowelReset=el('[data-vowel-reset]');
   let vowelRequest=0, auditionRequest=0, vowelLabel='';
   function vocalOptions(){
-    return el('[data-fb-synth]').checked ? {...opts,singerSample:0,singerConsonants:0} : opts;
+    // Live reflections come from the shared venue. Auditions stay dry.
+    const settings={...opts,singerRoom:0};
+    return el('[data-fb-synth]').checked ? {...settings,singerSample:0,singerConsonants:0} : settings;
   }
   function sampleStatus(){
+    const noRecordings=el('[data-fb-synth]').checked || ['robot','vintage'].includes(opts.singerVoice)
+      || (!opts.singerSample && !opts.singerConsonants);
+    el('[data-singer-knob="singerMorph"]').disabled=noRecordings;
+    morphTest.disabled=noRecordings || !window.DaisyBell || !opts.singerLevel;
     vowelReset.disabled=!hasVowel();
     vowelStatus.textContent=el('[data-fb-synth]').checked ? 'Synth only is on. Samples are muted.'
       : !opts.singerSample ? 'Vowel blend is off.'
@@ -3002,9 +3085,10 @@ import {
     prepareVowels();
   });
   function syncSinger(){
+    updateVenue?.(opts);
     checkPreset();
     sampleStatus();
-    vowelTest.disabled=singerTest.disabled=!window.DaisyBell || !opts.singerLevel;
+    consonantTest.disabled=linkTest.disabled=compareOctaves.disabled=vowelTest.disabled=singerTest.disabled=!window.DaisyBell || !opts.singerLevel;
     el('#fbSingerControls').querySelectorAll('[data-singer-knob]').forEach(knob => {
       setSlider(knob, opts[knob.dataset.singerKnob]);
       knob.parentElement.querySelector('output').textContent = knobText(knob);
@@ -3025,11 +3109,26 @@ import {
           backing:'Alto and tenor sing the selected vowel behind the lead.',
           satb:'The lead sings soprano. Practice one section or hear all four. Auto fits the soprano line. Very low octaves can silence lower parts.'})[opts.singerGroup];
     const synthetic=['robot','vintage'].includes(opts.singerVoice);
+    for(const field of root.querySelectorAll('[data-upper-formant]')) field.hidden=opts.singerTract!=='five';
+    el('[data-singer-setting="singerRegister"]').disabled=synthetic;
+    identitySelect.disabled=synthetic;
+    identityTest.disabled=synthetic || singerTest.disabled;
+    el('[data-singer-knob="singerIdentityAmount"]').disabled=synthetic || !Object.hasOwn(identities,opts.singerIdentity);
+    registerTest.disabled=synthetic || singerTest.disabled;
+    effortTest.disabled=synthetic || singerTest.disabled;
+    for(const knob of root.querySelectorAll('[data-effort-control]')) knob.disabled=synthetic;
+    for(const knob of root.querySelectorAll('[data-pulse-variation]')) knob.disabled=synthetic || !opts.singerNatural;
+    el('[data-singer-closure]').hidden=synthetic || opts.singerSource!=='lf';
+    el('[data-singer-setting="singerSource"]').disabled=synthetic;
     el('[data-singer-natural-info]').textContent=synthetic
       ? 'Robot and Vintage Computer keep their mechanical tone. Naturalness still applies to human harmony parts.'
       : 'Naturalness connects sung vowels and adds small changes in breath pressure and tone. Set it to zero to hear the previous sound.';
     singerVoice.value=opts.singerVoice;
     singerOctave.value=opts.singerOctave;
+    const range=vocalRange(view?.concert || [],opts);
+    el('[data-singer-range]').textContent=range
+      ? 'Lead range '+range+' · Octave changes only the singing. Voice changes the tone.'
+      : 'Choose a melody to see the sung range.';
     const oct=view?.concert ? singerShift(view.concert,{...opts,singerOctave:'auto'})/12 : 0;
     singerOctave.options[0].textContent='Auto ('+(oct>0?'+':'')+oct+')';
     singerPreview.disabled=!hasLyrics() || !window.DaisyBell || !opts.singerLevel;
@@ -3041,9 +3140,16 @@ import {
     syncSinger();
     save();
   });
-  for(const button of [singerPreview,singerTest,vowelTest]) button.addEventListener('click',async ()=>{
+  for(const button of [singerPreview,singerTest,vowelTest,compareOctaves,linkTest,effortTest,registerTest,consonantTest,morphTest,identityTest]) button.addEventListener('click',async ()=>{
     const testing=button!==singerPreview;
-    const score=button===vowelTest?vowelView:testing?testView:view;
+    let score=testView,lyrics=testLyrics;
+    if(!testing){ score=view; lyrics=tune.lyrics?.verses?.[0]?.bySrc; }
+    else if(button===registerTest || button===identityTest){ score=registerView; lyrics=effortLyrics; }
+    else if(button===effortTest){ score=effortView; lyrics=effortLyrics; }
+    else if(button===morphTest) lyrics=morphLyrics;
+    else if(button===consonantTest){ score=vowelView; lyrics=consonantLyrics; }
+    else if(button===linkTest){ score=vowelView; lyrics=linkLyrics; }
+    else if(button===vowelTest){ score=vowelView; lyrics=vowelLyrics; }
     if(audition?.button===button) return stopPreview();
     stop();
     if(!ensureAudio() || (!testing && !hasLyrics())) return;
@@ -3051,7 +3157,12 @@ import {
     const load=prepareVowels();
     if(load) await readyForAttack(load);
     if(request!==auditionRequest || (!testing && score!==view)) return;
-    const lyrics=button===vowelTest?vowelLyrics:testing?testLyrics:tune.lyrics.verses[0].bySrc, beat=testing?.5:60/opts.tempo;
+    if(button===morphTest && !consonantLayer(vocalOptions(),0) &&
+        !(opts.singerSample && (hasVowel() || vocalBank(ctx) || (opts.singerBank!=='legacy' && libraryReady())))){
+      el('[data-singer-status]').textContent='Recordings unavailable. Try the comparison again after they load.';
+      return;
+    }
+    const beat=testing ? .5 : 60/opts.tempo;
     const output=ctx.createGain();
     output.gain.value=.5;
     output.connect(master);
@@ -3067,13 +3178,40 @@ import {
       end=Math.max(end,offset+duration);
     }
     const phrases=planPhrases(excerpt,score.concert,lyrics,beat);
-    for(const {idx,offset,dur} of excerpt){
-      const settings=button===vowelTest
-        ? {...vocalOptions(),singerGroup:'solo',singerVowel:'Aeiou'[idx]} : vocalOptions();
-      singGroup(ctx,output,offset,dur*beat,score,idx,lyrics,settings,()=>{},
-        (source,delay)=>pending.push({source,delay}),phrases.get(idx));
+    const takes=button===identityTest
+      ? Object.keys(identities).map(singerIdentity=>({singerIdentity,singerIdentityAmount:100,singerGroup:'solo',singerVowel:'A'}))
+      : button===morphTest
+      ? [0,100].map(singerMorph=>({singerGroup:'solo',singerMorph}))
+      : button===registerTest
+      ? ['chest','mix','head','falsetto'].map(singerRegister=>({singerRegister,singerGroup:'solo',singerVowel:'A'}))
+      : button===compareOctaves
+      ? ['-1','0','1'].map(singerOctave=>({singerGroup:'solo',singerOctave}))
+      : button===effortTest
+        ? [20,80].map(singerStrength=>({singerGroup:'solo',singerVowel:'A',singerStrength}))
+        : [{}];
+    const spacing=end+.24;
+    for(const [pass,overrides] of takes.entries()){
+      const settings={...vocalOptions(),...overrides};
+      for(const {idx,offset,dur} of excerpt){
+        const voice=button===vowelTest
+          ? {...settings,singerGroup:'solo',singerVowel:'Aeiou'[idx]} : settings;
+        singGroup(ctx,output,pass*spacing+offset,dur*beat,score,idx,lyrics,voice,()=>{},
+          (source,delay)=>pending.push({source,delay}),phrases.get(idx));
+      }
     }
+    end+=spacing*(takes.length-1);
     if(!pending.length){ output.disconnect(); return; }
+    if(button===identityTest){
+      // Match the four solo Ah takes by attenuation only. The regular
+      // performance keeps all of its written and expressive dynamics.
+      const audio=pending.map(({source})=>source.buffer.getChannelData(0));
+      const levels=audio.map(a=>Math.sqrt(a.reduce((sum,x)=>sum+x*x,0)/a.length));
+      const target=Math.min(...levels);
+      if(target>0) audio.forEach((a,i)=>{
+        const trim=target/levels[i];
+        for(let j=0;j<a.length;j++) a[j]*=trim;
+      });
+    }
     const zero=ctx.currentTime+.04;
     for(const {source,delay} of pending) source.start(zero+delay);
     const singerLabel=button.textContent;
@@ -4023,6 +4161,7 @@ import {
     el('[data-fb-adaptive]').checked = opts.adaptiveBand;
     setSlider(el('[data-fb-humanize]'), opts.humanize);
     el('[data-fb-humanize-value]').textContent = opts.humanize + '%';
+    el('[data-fb-comp-tone]').value=opts.compTone || 'piano';
     el('[data-fb-bass-tone]').value = opts.bassTone || 'auto';
     el('[data-fb-kit-tone]').value = opts.kitTone || 'auto';
     var blw = el('[data-fb-bassline]');
@@ -6521,6 +6660,7 @@ import {
       else if (t.matches('[data-fb-mode], [data-fb-quick-mode]')) { opts.mode = t.value; syncControls(); refresh(); paintLoop(); save(); respin(); }
       else if (t.matches('[data-fb-click]')) { opts.click = t.value; syncControls(); save(); rebuildLiveClicks(); }
       else if (t.matches('[data-fb-lead]')) { opts.lead = t.value; warmRecordings(); save(); }
+      else if (t.matches('[data-fb-comp-tone]')) { opts.compTone=t.value; save(); warmRecordings(); }
       else if (t.matches('[data-fb-bass-tone], [data-fb-kit-tone]')) {
         opts[t.matches('[data-fb-bass-tone]') ? 'bassTone' : 'kitTone'] = t.value;
         save(); warmRecordings();

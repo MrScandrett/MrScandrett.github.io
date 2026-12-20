@@ -226,7 +226,144 @@ function playVoicing(v, kb, { mode = 'block', timbre = 'keys' } = {}) {
 }
 
 /* ---------------------------------------------------------------- sections */
-let kbClose, kbDrop, kbBuild;
+let kbLib, kbClose, kbDrop, kbBuild;
+const lib = { type: 'drop2', view: 'drop', inst: 'piano', set: 0 };
+
+function renderGuitarSvg(board, v, set, shape) {
+  if (!shape) {
+    board.innerHTML = '';
+    return false;
+  }
+  const fretted = shape.tab.filter(f => f > 0);
+  const start = !fretted.length || Math.max(...fretted) <= 5 ? 1 : Math.max(1, shape.lo || Math.min(...fretted));
+  const SX = 28, FH = 34, LEFT = 52, TOP = 38;
+  let svg = `<svg viewBox="0 0 ${LEFT + SX * 5 + 24} ${TOP + FH * 5 + 14}" class="dv-fret" role="img" aria-label="${v.symbol} ${VOICING_TYPES[v.type].label} on strings ${set.join(' ')}: ${shape.text}">`;
+  for (let f = 0; f <= 5; f++) svg += `<line class="dv-fretline${f === 0 && start === 1 ? ' is-nut' : ''}" x1="${LEFT}" x2="${LEFT + SX * 5}" y1="${TOP + f * FH}" y2="${TOP + f * FH}"/>`;
+  for (let s = 0; s < 6; s++) svg += `<line class="dv-string" x1="${LEFT + s * SX}" x2="${LEFT + s * SX}" y1="${TOP}" y2="${TOP + FH * 5}" style="stroke-width:${(1 + (5 - s) * 0.35).toFixed(2)}"/>`;
+  if (start > 1) svg += `<text class="dv-fretno" x="${LEFT - 12}" y="${TOP + FH / 2 + 5}" text-anchor="end">${start}fr</text>`;
+  shape.tab.forEach((f, idx) => {
+    const x = LEFT + idx * SX;
+    if (f == null) { svg += `<text class="dv-mute" x="${x}" y="${TOP - 12}" text-anchor="middle">×</text>`; return; }
+    const j = set.indexOf(6 - idx), note = v.notes[j];
+    if (f === 0) { svg += `<circle class="dv-open deg-${note.degree}" cx="${x}" cy="${TOP - 14}" r="7"/>`; return; }
+    const y = TOP + (f - start + 0.5) * FH;
+    svg += `<g class="dv-dot deg-${note.degree}"><circle cx="${x}" cy="${y}" r="11.5"/><text x="${x}" y="${y + 4}" text-anchor="middle">${note.name}</text></g>`;
+  });
+  svg += '</svg>';
+  board.innerHTML = svg;
+  return true;
+}
+
+function renderLibrary() {
+  const libEl = $('#drop-library');
+  if (!libEl || !kbLib) return;
+  const type = lib.type;
+  const t = VOICING_TYPES[type];
+  const v = current(type, state.inversion);
+  const src = v.source;
+  const isClose = type === 'close';
+  const showSource = isClose || lib.view === 'close';
+
+  // Sync top controls
+  $('#libInv').value = String(state.inversion);
+  press($('#libTypes'), 'libType', type);
+  press($('#libViewMode'), 'libView', showSource ? 'close' : 'drop');
+  press($('#libInstTabs'), 'libInst', lib.inst);
+
+  // Guitar string set selector
+  const setSel = $('#libStringSet');
+  const sets = GUITAR_SETS[type] || [];
+  if (sets.length) {
+    setSel.disabled = false;
+    if (lib.set >= sets.length) lib.set = 0;
+    const wanted = sets.map((s, i) => `${i}:${s.join('-')}`).join('|');
+    if (setSel.dataset.key !== wanted) {
+      setSel.innerHTML = '';
+      sets.forEach((s, i) => setSel.add(new Option(`Strings ${s.join('-')}`, String(i))));
+      setSel.dataset.key = wanted;
+    }
+    setSel.value = String(lib.set);
+  } else {
+    setSel.disabled = true;
+    if (setSel.dataset.key !== 'none') {
+      setSel.innerHTML = '';
+      setSel.add(new Option('Piano / horn voicing', '0'));
+      setSel.dataset.key = 'none';
+    }
+  }
+
+  // Banner readout
+  const dropped = v.notes.filter((n) => n.dropped);
+  const droppedNames = dropped.map((n) => n.name).join(' & ');
+  $('#libSymbol').textContent = `${v.symbol} · ${t.label}`;
+  $('#libMeta').textContent = isClose
+    ? `All 4 notes packed inside 1 octave · Bass: ${ORDINAL[v.bass]} · Reach ${v.span} st`
+    : `Dropped ${droppedNames} down 1 octave · Bass: ${ORDINAL[v.bass]} · Reach ${v.span} st`;
+
+  // Tappable chord-tone chips (low to high)
+  const toneHost = $('#libTones');
+  toneHost.innerHTML = '';
+  v.notes.forEach((n, idx) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = `dvl-tone deg-${n.degree}${n.dropped ? ' is-dropped' : ''}`;
+    const posTag = idx === 0 ? 'Bass' : idx === v.notes.length - 1 ? 'Top' : ORDINAL[n.degree];
+    const roleTag = n.dropped ? `${n.label} · ↓` : `${n.label} · ${posTag}`;
+    b.innerHTML = `<small>${roleTag}</small>${n.name}${n.octave}`;
+    b.setAttribute('aria-label', `${n.name}${n.octave}, ${ORDINAL[n.degree]}${n.dropped ? ' (dropped)' : ''}. Tap to hear.`);
+    b.addEventListener('click', () => {
+      Sound.stopAll();
+      Sound.chord([n.midi], { dur: 1.4 });
+      kbLib.flash([n.midi], 700);
+      $('#libStatus').textContent = `${n.name}${n.octave} · ${ORDINAL[n.degree]}${n.dropped ? ' (dropped 1 octave from close position)' : ''}`;
+    });
+    toneHost.appendChild(b);
+  });
+
+  // Grand staff preview
+  const targets = dropped.map((n) => n.degree);
+  const numbers = {};
+  src.forEach((n, i) => { numbers[n.midi] = src.length - i; });
+  if (showSource) {
+    drawStaff($('#libStaff'), src, { numbers: !isClose, targets: isClose ? [] : targets, label: `${v.symbol} in close position` });
+    kbLib.show({ on: src, numbers: isClose ? {} : numbers, targets: isClose ? [] : src.filter((n) => targets.includes(n.degree)).map((n) => n.midi) });
+    $('#libStaffFoot').textContent = isClose
+      ? `Close stack: ${src.map((n) => n.name).join(' · ')} (switch to Drop 2/3 to open it up).`
+      : `Starting close stack numbered top-down · gold ring = ${droppedNames}.`;
+  } else {
+    drawStaff($('#libStaff'), v.notes, { ghosts: dropped, targets, label: `${v.symbol}, ${t.label}` });
+    kbLib.show({ on: v.notes, ghosts: dropped.map((n) => n.from), targets: dropped.map((n) => n.midi) });
+    $('#libStaffFoot').textContent = `${v.notes.map((n) => n.name).join(' · ')} · dashed oval shows where ${droppedNames} started.`;
+  }
+
+  // Instrument tab (Piano vs Guitar)
+  const onGuitar = lib.inst === 'guitar';
+  $('#libKbWrap').hidden = onGuitar;
+  $('#libGuitarWrap').hidden = !onGuitar;
+  $('#libInstTitle').textContent = onGuitar ? 'Guitar' : 'Piano';
+  if (onGuitar) {
+    const board = $('#libGuitar'), textEl = $('#libGuitarText');
+    if (!sets.length) {
+      board.innerHTML = '';
+      textEl.textContent = `${t.label} is usually too wide for a 4-string guitar grip — try Drop 2 or Drop 3, or switch to Piano.`;
+      $('#libInstFoot').textContent = 'Tip: Drop 2 fits adjacent strings; Drop 3 skips one string.';
+    } else {
+      const set = sets[lib.set];
+      const shape = guitarShape(v, set);
+      if (renderGuitarSvg(board, v, set, shape)) {
+        textEl.textContent = `Strings ${set.join('-')} · Frets (low → high): ${shape.text}`;
+        $('#libInstFoot').textContent = 'Tap Hear voicing to strum · × = mute · ○ = open string.';
+      } else {
+        textEl.textContent = `No comfortable grip on strings ${set.join('-')} in frets 1–15. Try another string set or inversion.`;
+        $('#libInstFoot').textContent = 'Switch string set or inversion to find a playable shape.';
+      }
+    }
+  } else {
+    $('#libInstFoot').textContent = showSource
+      ? 'Tap any key to hear it · circled numbers count voices from the top.'
+      : 'Tap any key to hear it · dashed gold ↓ shows where it dropped from.';
+  }
+}
 
 function renderClose() {
   const v = current('close', state.inversion);
@@ -443,7 +580,7 @@ function renderQuiz() {
 function renderAll() {
   const sym = chordSymbol();
   $$('[data-chord-name]').forEach((el) => { el.textContent = sym; });
-  renderClose(); renderDrop(); renderCompare(); renderGuitar();
+  renderLibrary(); renderClose(); renderDrop(); renderCompare(); renderGuitar();
 }
 
 function init() {
@@ -460,12 +597,66 @@ function init() {
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') Sound.stopAll(); });
   if (!Sound.available()) $('#dvNoAudio').hidden = false;
 
+  kbLib = $('#libKb') ? makeKeyboard($('#libKb'), { onKey: (m) => Sound.chord([m], { dur: 1.2 }) }) : null;
   kbClose = makeKeyboard($('#closeKb'), { onKey: (m) => Sound.chord([m], { dur: 1.2 }) });
   kbDrop = makeKeyboard($('#dropKb'), { onKey: (m) => Sound.chord([m], { dur: 1.2 }) });
   kbBuild = makeKeyboard($('#buildKb'), { tabbable: true, onKey: (m) => {
     if (build.picked.has(m)) build.picked.delete(m); else build.picked.add(m);
     Sound.chord([m], { dur: 1.0 }); renderBuild();
   } });
+
+  // top Drop Voicings library
+  if ($('#drop-library')) {
+    $('#libInv').addEventListener('change', (e) => { state.inversion = Number(e.target.value); renderAll(); });
+    $('#libStringSet').addEventListener('change', (e) => { lib.set = Number(e.target.value); renderLibrary(); });
+    $$('#libTypes button').forEach((b) => b.addEventListener('click', () => {
+      lib.type = b.dataset.libType;
+      lib.set = 0;
+      if (lib.type !== 'close') state.dropType = lib.type;
+      renderAll();
+    }));
+    $$('#libViewMode button').forEach((b) => b.addEventListener('click', () => {
+      lib.view = b.dataset.libView;
+      renderLibrary();
+    }));
+    $$('#libInstTabs button').forEach((b) => b.addEventListener('click', () => {
+      lib.inst = b.dataset.libInst;
+      renderLibrary();
+    }));
+    $('#libPlay').addEventListener('click', () => {
+      const v = current(lib.type, state.inversion);
+      if (lib.inst === 'guitar' && GUITAR_SETS[lib.type]) {
+        const shape = guitarShape(v, GUITAR_SETS[lib.type][lib.set]);
+        if (shape) {
+          Sound.stopAll();
+          Sound.chord(shape.midi, { mode: 'roll', timbre: 'guitar', dur: 2.3 });
+          $('#libStatus').textContent = `${v.symbol} (${VOICING_TYPES[lib.type].label}) strummed on guitar: ${shape.text}`;
+          return;
+        }
+      }
+      playVoicing(v, kbLib);
+      $('#libStatus').textContent = `${v.symbol} · ${VOICING_TYPES[lib.type].label}: ${listNotes(v)}`;
+    });
+    $('#libRoll').addEventListener('click', () => {
+      const v = current(lib.type, state.inversion);
+      playVoicing(v, kbLib, { mode: 'slow' });
+      $('#libStatus').textContent = `Arpeggiating ${v.symbol}: ${v.notes.map((n) => n.name + n.octave).join(' → ')}`;
+    });
+    $('#libCompare').addEventListener('click', () => {
+      const v = current(lib.type === 'close' ? 'drop2' : lib.type, state.inversion);
+      Sound.stopAll();
+      Sound.chord(v.source.map((n) => n.midi), { dur: 1.3 });
+      Sound.chord(v.notes.map((n) => n.midi), { at: 1.45, dur: 1.9 });
+      $('#libStatus').textContent = `Close position first, then ${VOICING_TYPES[v.type].label}. Listen for the open bottom.`;
+    });
+    $('#libAllFour').addEventListener('click', () => {
+      Sound.stopAll();
+      ['close', 'drop2', 'drop3', 'drop24'].forEach((t, i) => {
+        Sound.chord(current(t, state.inversion).notes.map((n) => n.midi), { at: i * 1.45, dur: 1.7 });
+      });
+      $('#libStatus').textContent = 'Playing Close → Drop 2 → Drop 3 → Drop 2 & 4 from the same stack.';
+    });
+  }
 
   // hero + first test
   const heroPlay = (type) => { Sound.stopAll(); const v = current(type, 0); Sound.chord(v.notes.map((n) => n.midi), { mode: 'block' }); };
@@ -484,7 +675,7 @@ function init() {
   $('#closeRoll').addEventListener('click', () => { const v = current('close', state.inversion); playVoicing(v, kbClose, { mode: 'slow' }); });
 
   // 02 drop lab
-  $$('#dropType button').forEach((b) => b.addEventListener('click', () => { state.dropType = b.dataset.type; renderDrop(); }));
+  $$('#dropType button').forEach((b) => b.addEventListener('click', () => { state.dropType = b.dataset.type; lib.type = b.dataset.type; renderLibrary(); renderDrop(); }));
   $$('#dropInv button').forEach((b) => b.addEventListener('click', () => { state.inversion = Number(b.dataset.inv); renderAll(); }));
   $$('#dropSteps button').forEach((b) => b.addEventListener('click', () => { state.step = Number(b.dataset.step); renderDrop(); }));
   $('#dropPlay').addEventListener('click', () => { const v = current(state.dropType, state.inversion); playVoicing(v, kbDrop); });

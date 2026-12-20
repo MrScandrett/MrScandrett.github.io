@@ -1067,11 +1067,77 @@
                   <button type="button" class="fb-btn" data-singer-expand aria-label="Singer voice, octave and tone settings" aria-controls="fbSingerControls" aria-expanded="false">▸</button>
                   <div id="fbSingerControls" hidden>
                     <div class="fb-grid">
+                      <label class="fb-field"><span>Lead voice</span><select data-singer-voice></select></label>
+                      <label class="fb-field"><span>Sung octave</span><select data-singer-octave>
+                        <option value="auto">Auto</option><option value="-2">−2 octaves</option><option value="-1">−1 octave</option>
+                        <option value="0">Original</option><option value="1">+1 octave</option><option value="2">+2 octaves</option>
+                      </select></label>
+                      <button type="button" class="fb-btn" data-singer-preview aria-pressed="false">Audition voice</button>
+                      <button type="button" class="fb-btn" data-singer-compare aria-pressed="false">Hear −1 / original / +1</button>
+                    </div>
+                    <div class="fb-grid">
+                      <label class="fb-field"><span>Singer identity</span>
+                        <select data-singer-setting="singerIdentity" aria-describedby="fbIdentityTip">
+                          <option value="original">Original voice</option>
+                        </select>
+                      </label>
+                      <label class="fb-field"><span>Identity strength · <output></output></span><input type="range" min="0" max="100" step="5" data-singer-knob="singerIdentityAmount" aria-describedby="fbIdentityTip"></label>
+                      <button type="button" class="fb-btn" data-singer-identity-test aria-pressed="false" aria-describedby="fbIdentityTip">Hear four singers</button>
+                    </div>
+                    <small id="fbIdentityTip">Compare Rowan, June, Ellis and Mira singing the same Ah at full strength. Each profile shapes the vowels and attack. Choose one, then reduce strength toward the original voice.</small>
+                    <div class="fb-grid">
+                      <label class="fb-field"><span>Vocal register</span>
+                        <select data-singer-setting="singerRegister" aria-describedby="fbRegisterTip">
+                          <option value="auto">Auto · follow range</option>
+                          <option value="chest">Chest</option><option value="mix">Mixed</option>
+                          <option value="head">Head</option><option value="falsetto">Falsetto</option>
+                          <option value="original">Original · bypass</option>
+                        </select>
+                      </label>
+                      <button type="button" class="fb-btn" data-singer-register-test aria-pressed="false" aria-describedby="fbRegisterTip">Hear four registers</button>
+                    </div>
+                    <small id="fbRegisterTip">Hear the same Ah in chest, mixed, head and falsetto order. Auto blends them as the melody rises or falls. Robot and Vintage Computer keep their own tone.</small>
+                    <div class="fb-grid">
+                      <label class="fb-field"><span>Vocal source</span>
+                        <select data-singer-setting="singerSource" aria-describedby="fbSourceTip">
+                          <option value="legacy">Legacy · harmonics</option>
+                          <option value="lf">LF · vocal folds</option>
+                        </select>
+                      </label>
+                      <label class="fb-field" data-singer-closure hidden><span>Closure · <output></output></span>
+                        <input type="range" min="0" max="100" step="5" data-singer-knob="singerClosure" aria-describedby="fbSourceTip" />
+                      </label>
+                    </div>
+                    <small id="fbSourceTip">Try LF and audition the same line. Lower closure softens the tone. Higher closure makes it brighter. Robot and Vintage Computer always use Legacy.</small>
+                    <div class="fb-grid">
+                      <label class="fb-field"><span>Vocal tract</span>
+                        <select data-singer-setting="singerTract" aria-describedby="fbTractTip">
+                          <option value="three">Classic · 3 formants</option>
+                          <option value="five">Expanded · 5 formants</option>
+                        </select>
+                      </label>
+                      <label class="fb-field" data-upper-formant hidden><span>F4 level · <output></output></span>
+                        <input type="range" min="0" max="100" step="5" data-singer-knob="singerF4" aria-describedby="fbTractTip" />
+                      </label>
+                      <label class="fb-field" data-upper-formant hidden><span>F5 level · <output></output></span>
+                        <input type="range" min="0" max="100" step="5" data-singer-knob="singerF5" aria-describedby="fbTractTip" />
+                      </label>
+                    </div>
+                    <small id="fbTractTip">Formants are resonances that shape vowel color. Try Expanded and listen to the same vowels as you raise F4, then F5. The sung notes stay the same.</small>
+                    <small data-singer-range role="status"></small>
+                    <div class="fb-grid">
                       <label class="fb-field"><span>Voice preset</span><select data-singer-presets></select></label>
                       <label class="fb-field"><span>Consonant blend · <output></output></span><input type="range" min="0" max="100" step="5" data-singer-knob="singerConsonants" aria-describedby="fbDeEssHint"></label>
+                      <label class="fb-field"><span>Spectral morph · <output></output></span><input type="range" min="0" max="100" step="5" data-singer-knob="singerMorph" aria-describedby="fbMorphHint"></label>
+                      <button class="fb-btn" type="button" data-singer-morph-test aria-pressed="false" aria-describedby="fbMorphHint">Hear “Three soft feet” twice</button>
                       <label class="fb-field"><span>De-esser · <output></output></span><input type="range" min="0" max="100" step="5" data-singer-knob="singerDeEss" aria-describedby="fbDeEssHint"></label>
+                      <label class="fb-field"><span>Nasal resonance · <output></output></span><input type="range" min="0" max="100" step="5" data-singer-knob="singerNasality" aria-describedby="fbStopsHint"></label>
+                      <label class="fb-field"><span>Stop detail · <output></output></span><input type="range" min="0" max="100" step="5" data-singer-knob="singerStops" aria-describedby="fbStopsHint"></label>
+                      <button class="fb-btn" type="button" data-singer-consonant-test aria-pressed="false">Hear Moon · Sing · Tap · Pick · Back</button>
                       <button class="fb-btn" type="button" data-singer-test aria-pressed="false">Hear “Six soft stars”</button>
                     </div>
+                    <small id="fbMorphHint">First hear the original recording blend, then 100% morph. Listen to the transition from F into “feet.” Morph uses the recordings’ changing tone to shape the synthetic voice. Turn off Synth only and enable a recording blend to compare.</small>
+                    <small id="fbStopsHint">Listen for M and N in “moon” and NG in “sing.” Stop detail shapes how P, T, K, B, D and G close and release. Set both sliders to 0% for the previous sound.</small>
                     <small id="fbDeEssHint">Consonant blend adds recorded S, T, F and TH sounds. Raise the de-esser to soften sharp edges.</small>
                     <details class="fb-preset-editor">
                       <summary>Save or edit a singer</summary>
@@ -1089,11 +1155,6 @@
                         <option value="solo">Solo</option><option value="duet">Duet</option>
                         <option value="backing">Lead + backing</option><option value="satb">SATB choir</option>
                       </select></label>
-                      <label class="fb-field"><span>Lead voice</span><select data-singer-voice></select></label>
-                      <label class="fb-field"><span>Sung octave</span><select data-singer-octave>
-                        <option value="auto">Auto</option><option value="-2">−2 octaves</option><option value="-1">−1 octave</option>
-                        <option value="0">Original</option><option value="1">+1 octave</option><option value="2">+2 octaves</option>
-                      </select></label>
                       <label class="fb-field"><span>Vocal style</span><select data-singer-setting="singerStyle" aria-describedby="fbStyleHint"></select></label>
                       <label class="fb-field" data-singer-strength><span>Style strength · <output></output></span><input type="range" min="0" max="100" step="5" data-singer-knob="singerStyleAmount"></label>
                       <label class="fb-field" data-singer-for="duet"><span>Duet partner</span><select data-singer-setting="singerPartner"></select></label>
@@ -1108,7 +1169,6 @@
                         <option value="2">Tenor only</option><option value="3">Bass only</option>
                       </select></label>
                       <label class="fb-field" data-singer-for="duet backing satb"><span>Harmony level · <output></output></span><input type="range" min="0" max="100" step="5" data-singer-knob="singerBlend"></label>
-                      <button type="button" class="fb-btn" data-singer-preview aria-pressed="false">Audition voice</button>
                     </div>
                     <small id="fbStyleHint" data-singer-style-info aria-live="polite" style="display:block"></small>
                     <small data-singer-group-info aria-live="polite"></small>
@@ -1119,12 +1179,15 @@
                         <option value="warm">Bass + mezzo</option><option value="balanced">Baritone + mezzo</option>
                         <option value="bright">Tenor + soprano</option><option value="legacy">SONiVOX · Ah / Ooh</option>
                       </select></label>
-                      <label class="fb-field"><span>Vocal effort · <output></output></span><input type="range" min="0" max="100" step="5" data-singer-knob="singerStrength" aria-describedby="fbSampleHint"></label>
+                      <label class="fb-field"><span>Vocal effort · <output></output></span><input type="range" min="0" max="100" step="5" data-singer-knob="singerStrength" data-effort-control aria-describedby="fbEffortHint"></label>
+                      <label class="fb-field"><span>Breath support · <output></output></span><input type="range" min="0" max="100" step="5" data-singer-knob="singerSupport" data-effort-control aria-describedby="fbEffortHint"></label>
+                      <button class="fb-btn" type="button" data-singer-effort-test aria-pressed="false">Hear Ah · gentle → strong</button>
                       <button class="fb-btn" type="button" data-vowel-test aria-pressed="false">Hear Ah · Eh · Ee · Oh · Ooh</button>
                     </div>
+                    <small id="fbEffortHint">Effort shapes the attack and brightness. Support helps long phrases hold their strength. Compare 20% and 80% effort on the same note, then change support and listen again. Level controls the final volume.</small>
                     <details class="fb-preset-editor">
                       <summary>Voice recordings and credits</summary>
-                      <small id="fbSampleHint">VocalSet blends two singers across the melody’s range. Effort shapes the tone from gentle to strong. Dynamics varies that effort through the phrase. Vowel blend sets the recorded share. Robot and Vintage Computer stay synthetic.</small>
+                      <small id="fbSampleHint">VocalSet blends two singers across the melody’s range. Dynamics shapes the phrase volume. Vowel blend sets the recorded share. Robot and Vintage Computer stay synthetic.</small>
                       <label class="fb-field"><span>Load your own sustained vowel (0.4–12 seconds)</span><input type="file" accept="audio/*" data-vowel-file></label>
                       <small>A single recording overrides all vowels in this tab. Presets save settings only. Reset or reload to return to the library.</small>
                       <button class="fb-btn" type="button" data-vowel-reset disabled>Use built-in vowels</button>
@@ -1139,21 +1202,27 @@
                       <label class="fb-field"><span>Naturalness · <output></output></span><input type="range" min="0" max="100" step="5" data-singer-knob="singerNatural" aria-describedby="fbNaturalInfo"></label>
                       <label class="fb-field"><span>Breathing · <output></output></span><input type="range" min="0" max="100" step="5" data-singer-knob="singerBreathing"></label>
                       <label class="fb-field"><span>Dynamics · <output></output></span><input type="range" min="0" max="100" step="5" data-singer-knob="singerDynamics"></label>
+                      <label class="fb-field"><span>Coarticulation · <output></output></span><input type="range" min="0" max="100" step="5" data-singer-knob="singerCoarticulation" aria-describedby="fbCoartTip"></label>
+                      <button class="fb-btn" type="button" data-singer-link-test aria-pressed="false">Hear “My own light”</button>
                       <label class="fb-field"><span>Legato · <output></output></span><input type="range" min="0" max="100" step="5" data-singer-knob="singerLegato"></label>
                       <label class="fb-field"><span>Level · <output></output></span><input type="range" min="0" max="100" step="5" data-singer-knob="singerLevel"></label>
                       <label class="fb-field"><span>Brightness · <output></output></span><input type="range" min="0" max="100" step="5" data-singer-knob="singerTone"></label>
                       <label class="fb-field"><span>Vibrato · <output></output></span><input type="range" min="0" max="100" step="5" data-singer-knob="singerVibrato"></label>
-                      <label class="fb-field"><span>Room · <output></output></span><input type="range" min="0" max="100" step="5" data-singer-knob="singerRoom"></label>
+                      <label class="fb-field"><span>Venue send · <output></output></span><input type="range" min="0" max="100" step="5" data-singer-knob="singerRoom"></label>
                       <label class="fb-field"><span>Formant · <output></output></span><input type="range" min="0" max="100" step="5" data-singer-knob="singerFormant"></label>
                       <label class="fb-field"><span>Breathiness · <output></output></span><input type="range" min="0" max="100" step="5" data-singer-knob="singerBreath"></label>
                       <label class="fb-field"><span>Vibrato speed · <output></output></span><input type="range" min="3" max="9" step="0.1" data-singer-knob="singerSpeed"></label>
                       <label class="fb-field"><span>Portamento · <output></output></span><input type="range" min="0" max="100" step="5" data-singer-knob="singerGlide"></label>
                       <label class="fb-field"><span>Diction · <output></output></span><input type="range" min="0" max="100" step="5" data-singer-knob="singerDiction"></label>
                       <label class="fb-field"><span>Articulation · <output></output></span><input type="range" min="0" max="100" step="5" data-singer-knob="singerArticulation"></label>
+                      <label class="fb-field"><span>Jitter · <output></output></span><input type="range" min="0" max="100" step="5" data-singer-knob="singerJitter" data-pulse-variation aria-describedby="fbPulseTip"></label>
+                      <label class="fb-field"><span>Shimmer · <output></output></span><input type="range" min="0" max="100" step="5" data-singer-knob="singerShimmer" data-pulse-variation aria-describedby="fbPulseTip"></label>
                       <label class="fb-field"><span>Humanization · <output></output></span><input type="range" min="0" max="100" step="5" data-singer-knob="singerHumanize"></label>
                     </div>
                     <small id="fbNaturalInfo" data-singer-natural-info style="display:block"></small>
-                    <small>Breathing adds inhales between phrases. Dynamics shapes the volume of each phrase. Legato connects neighboring notes. Diction adjusts consonant volume. Articulation stretches consonants from short to clear. Auto shifts the whole vocal line. Formant changes vowel color without changing pitch. Changes apply on the next note or audition.</small>
+                    <small id="fbPulseTip">Jitter slightly varies the time between vocal pulses. Shimmer varies their loudness. Try the vowel preview with vibrato off. Both controls follow Naturalness and stay off for Robot and Vintage Computer.</small>
+                    <small id="fbCoartTip">Coarticulation shapes the end of a vowel for the next sound. Compare 0% and 100% with Naturalness on. Listen for “light” stretching across three notes. Legato connects neighboring notes.</small>
+                    <small>Breathing adds inhales at word breaks, using rests first. Breathiness adds air to the sung tone. Held vowels ease into vibrato. Dynamics shapes the volume of each phrase. Diction adjusts consonant volume. Articulation stretches consonants from short to clear. Auto shifts the whole vocal line. Formant changes vowel color without changing pitch. Changes apply on the next note or audition.</small>
                   </div>
                 </div>
                 <div class="fb-listen">
@@ -1171,7 +1240,7 @@
                   <label class="fb-field"><span>Humanize band · <output data-fb-humanize-value for="fbHumanize">55%</output></span>
                     <input id="fbHumanize" type="range" data-fb-humanize min="0" max="100" step="5" value="55" aria-describedby="fbHumanizeHelp" />
                   </label>
-                  <small id="fbHumanizeHelp">0% keeps strict time. Higher settings vary timing, accents and note lengths on the next play or chorus. Drum view stays exact.</small>
+                  <small id="fbHumanizeHelp">0% keeps strict time. Higher settings vary strums, drum strokes, bass releases and piano damping on the next play or chorus. Drum view stays exact.</small>
                   <p class="fb-tip" data-fb-style-tip></p>
                   <div class="fb-set-open"><div class="fb-grid">
                     <label class="fb-field"><span>Metronome</span>
@@ -1186,6 +1255,9 @@
                     </label>
                     <label class="fb-field" hidden><span>Bass player</span>
                       <select data-fb-bassline data-seg><option value="score">Plays the score’s bass line</option><option value="band">Makes up a bass line</option></select>
+                    </label>
+                    <label class="fb-field"><span>Band chords</span>
+                      <select data-fb-comp-tone><option value="piano">Piano</option><option value="guitar">Guitar · synthesized</option></select>
                     </label>
                     <label class="fb-field"><span>Bass sound</span>
                       <select data-fb-bass-tone><option value="auto">Follow style</option><option value="upright">Upright</option><option value="electric">Electric</option></select>
@@ -1221,12 +1293,16 @@
                         <input id="fbStageWidth" type="range" min="0" max="100" step="5" data-fb-space="stageWidth" aria-describedby="fbStageTip" />
                       </label>
                     </div>
-                    <small id="fbStageTip">Piano left, drums right, bass near center. The melody and click stay centered. Use 0% width to center all players.</small>
+                    <label class="fb-field"><span>Vocal clarity · <output for="fbVocalClarity"></output></span>
+                      <input id="fbVocalClarity" type="range" min="0" max="100" step="5" data-fb-space="vocalClarity" aria-describedby="fbClarityTip" />
+                    </label>
+                    <small id="fbClarityTip">During lyrics, soften the midrange of chords and drums. Set to 0% for the original balance. The singer’s Venue send controls reflections during playback. Auditions stay dry.</small>
+                    <small id="fbStageTip">Chords left, drums right, bass near center. The melody and click stay centered. Use 0% width to center all players.</small>
                   </div>
                   <div class="fb-set-open"><h3>Instrument volume</h3>
                   <div class="fb-mixer" role="group" aria-label="Mixer">
                     <label><span>Melody</span><input type="range" min="0" max="100" data-fb-vol="melody" /></label>
-                    <label><span>Piano</span><input type="range" min="0" max="100" data-fb-vol="piano" /></label>
+                    <label><span>Chords</span><input type="range" min="0" max="100" data-fb-vol="piano" /></label>
                     <label><span>Bass</span><input type="range" min="0" max="100" data-fb-vol="bass" /></label>
                     <label><span>Drums</span><input type="range" min="0" max="100" data-fb-vol="drums" /></label>
                     <label><span>Click</span><input type="range" min="0" max="100" data-fb-vol="click" /></label>
@@ -1436,8 +1512,8 @@
   <script src="../../../assets/js/lessons/fake-book-lyrics.js?v=20261219lang"></script>
   <script src="../../../assets/js/lessons/beginner-piano-path.js"></script>
   <script src="../../../assets/js/lessons/scale-library.js?v=20261219theory"></script>
-  <script src="../../../assets/js/lessons/daisy-bell.js?v=20261219singers16"></script>
-  <script src="../../../assets/js/lessons/fake-book.js?v=20261219grips"></script>
+  <script src="../../../assets/js/lessons/daisy-bell.js?v=20261220audio28"></script>
+  <script src="../../../assets/js/lessons/fake-book.js?v=20261220audio28"></script>
   <script src="../../../assets/js/lessons/fake-book-pdf-model.js"></script>
   <script src="../../../assets/js/lessons/fake-book-pdf-template.js"></script>
   <script src="../../../assets/vendor/jszip.min.js"></script>

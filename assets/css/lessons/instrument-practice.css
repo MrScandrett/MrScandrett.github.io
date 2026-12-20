@@ -727,3 +727,19 @@ html[data-instrument-level="advanced"] .fs-plain { display: none; }
   .fs .fs-stage .fs-actions { margin-top:.35rem; }
   .fs-keys .fs-board { height:clamp(7rem,37dvh,10rem); }
 }
+
+/* Scroll just the keybed. Use the same pitch spacing for both rows. */
+@media screen and (max-width: 860px), screen and (any-pointer: coarse) {
+  .fs-keys .fs-stage .fs-board {
+    --fs-key-span: max(40px, 1.75rem);
+    grid-template-columns: repeat(var(--fs-whites, 8), minmax(var(--fs-key-span), 1fr));
+    overflow-x: auto;
+    touch-action: pan-x pan-y pinch-zoom;
+    overscroll-behavior-inline: contain;
+  }
+  .fs-keys .fs-board .fs-black {
+    --fs-pitch: max(var(--fs-key-span), (100% - 1.1rem) / var(--fs-whites, 8));
+    width: calc(var(--fs-pitch) * .62);
+    left: calc(.55rem + var(--fs-pitch) * var(--fs-at));
+  }
+}

@@ -207,6 +207,7 @@ const previewDescriptions = new Map(Object.entries({
   "lights-out": "Each move changes nearby lights. Find a sequence that turns them all off.",
   "magic-squares": "Arrange numbers so every row, column and diagonal adds to the same total.",
   mahjong: "Learn how tiles fit together and plan your next move.",
+  "bridge-over-troubled-water": "Build truss and cable bridges across six challenges and stress-test them with rescue vehicles.",
   "mars-rover-lander": "Control your descent and bring a rover down gently on Mars.",
   "mini-sudoku": "Fill the grid without repeating a number in a row, column or box.",
   nim: "Choose how many pieces to take and plan what you leave your opponent.",

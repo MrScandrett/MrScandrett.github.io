@@ -38,7 +38,7 @@ test('every host step names a known module and a known timing', () => {
 
 test('a plain lesson loads the always-on helpers, nothing conditional', () => {
   assert.deepEqual(ids(PM.plan('lesson', none)), [
-    'contrast-guard', 'visitor-memory', 'service-worker', 'lesson-related', 'subject-spine', 'lesson-exhibits', 'site-glossary'
+    'contrast-guard', 'visitor-memory', 'layout-guard', 'service-worker', 'lesson-related', 'subject-spine', 'lesson-exhibits', 'site-glossary'
   ]);
   // contrast guard and My Stuff are on the page straight away, as before the refactor
   const when = Object.fromEntries(PM.plan('lesson', none).map((s) => [s.id, s.when]));

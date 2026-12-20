@@ -37,6 +37,8 @@
     { id: 'world-of-jesus', href: 'world-of-jesus.html', code: '4A', stage: 'jesus', kind: 'core', route: 'jesus-core', title: 'The World of Jesus' },
     { id: 'jesus-ministry', href: 'jesus-ministry.html', code: '4D', stage: 'jesus', kind: 'core', route: 'jesus-core', title: 'Jesus\u2019 Ministry: The Kingdom Arrives' },
     { id: 'jesus-parables-lab', href: 'jesus-parables-lab.html', code: '4B', stage: 'jesus', kind: 'core', route: 'jesus-core', title: "Jesus' Parables Lab" },
+    { id: 'birth-of-jesus-nativity', href: 'birth-of-jesus-nativity.html', code: '4F', stage: 'jesus', kind: 'extension', route: 'nativity-deep-dive', title: 'The Birth of Jesus & the First Nativity Scene' },
+    { id: 'good-samaritan', href: 'good-samaritan.html', code: '4G', stage: 'jesus', kind: 'extension', route: 'samaritan-deep-dive', title: 'The Good Samaritan: Who Is My Neighbor?' },
     { id: 'holy-week', href: 'holy-week.html', code: '4C', stage: 'jesus', kind: 'core', route: 'jesus-core', title: 'Holy Week: The Final Days of Jesus' },
 
     { id: 'acts-jerusalem-to-nations', href: 'acts-jerusalem-to-nations.html', code: '5A', stage: 'church', kind: 'core', route: 'church-core', title: 'Acts: Jerusalem to the Nations' },
@@ -47,6 +49,7 @@
     { id: 'proverbs', href: 'proverbs.html', code: '6A', stage: 'wisdom', kind: 'core', route: 'wisdom-core', title: 'Proverbs: Depth, Beauty & Context' },
     { id: 'job', href: 'job.html', code: '6B', stage: 'wisdom', kind: 'core', route: 'wisdom-core', title: 'Job: Suffering, Wisdom & Faithful Speech' },
     { id: 'sermon-on-the-mount', href: 'sermon-on-the-mount.html', code: '6C', stage: 'wisdom', kind: 'core', route: 'wisdom-core', title: 'The Sermon on the Mount' },
+    { id: 'lords-prayer', href: 'lords-prayer.html', code: '6G', stage: 'wisdom', kind: 'extension', route: 'prayer-deep-dive', title: 'The Lord’s Prayer: Words with a History' },
     { id: 'revelation', href: 'revelation.html', code: '6E', stage: 'wisdom', kind: 'capstone', route: 'whole-bible-capstone', title: 'Revelation: Witness, Worship & New Creation' }
   ];
 
@@ -59,6 +62,9 @@
     'israel-core': { label: 'Israel & the Prophets core route', items: ['joshua-to-david', 'kingdoms-prophets-exile'], previousRoute: 'presence-core', nextRoute: 'jesus-core' },
     'prophets-deep-dive': { label: 'Prophets deep dive', items: ['elijah', 'isaiah', 'jeremiah', 'lamentations', 'ezekiel', 'daniel'], returnTo: 'kingdoms-prophets-exile' },
     'jesus-core': { label: 'Jesus & the Kingdom core route', items: ['world-of-jesus', 'jesus-ministry', 'jesus-parables-lab', 'holy-week'], previousRoute: 'israel-core', nextRoute: 'church-core' },
+    'nativity-deep-dive': { label: 'Nativity deep dive', items: ['birth-of-jesus-nativity'], returnTo: 'world-of-jesus' },
+    'samaritan-deep-dive': { label: 'Parables deep dive', items: ['good-samaritan'], returnTo: 'jesus-parables-lab' },
+    'prayer-deep-dive': { label: 'Prayer deep dive', items: ['lords-prayer'], returnTo: 'sermon-on-the-mount' },
     'church-core': { label: 'Church & Mission core route', items: ['acts-jerusalem-to-nations', 'pauls-missionary-journeys', 'epistles'], previousRoute: 'jesus-core', nextRoute: 'wisdom-core' },
     'wisdom-core': { label: 'Wisdom & Formation core route', items: ['psalms', 'proverbs', 'job', 'sermon-on-the-mount'], previousRoute: 'church-core', nextRoute: 'whole-bible-capstone' },
     'whole-bible-capstone': { label: 'Whole-Bible capstone', items: ['revelation'], previousRoute: 'wisdom-core' }
@@ -74,14 +80,15 @@
     'the-tabernacle': ['sacred-measurements-and-numbers'],
     'temple-and-gods-presence': ['sacred-measurements-and-numbers', 'revelation'],
     'kingdoms-prophets-exile': ['elijah', 'isaiah', 'jeremiah', 'ezekiel', 'daniel'],
-    'world-of-jesus': ['jesus-ministry'],
+    'world-of-jesus': ['birth-of-jesus-nativity', 'jesus-ministry'],
     'jesus-ministry': ['jesus-parables-lab', 'sermon-on-the-mount'],
+    'jesus-parables-lab': ['good-samaritan'],
     'holy-week': ['acts-jerusalem-to-nations'],
     'pauls-missionary-journeys': ['epistles'],
     psalms: ['job', 'sermon-on-the-mount'],
     proverbs: ['job', 'sermon-on-the-mount'],
     job: ['psalms', 'sermon-on-the-mount'],
-    'sermon-on-the-mount': ['jesus-ministry', 'jesus-parables-lab'],
+    'sermon-on-the-mount': ['lords-prayer', 'jesus-ministry', 'jesus-parables-lab'],
     revelation: ['genesis', 'exodus', 'daniel', 'temple-and-gods-presence']
   };
 

@@ -1,4 +1,6 @@
 import { acts, cities, eras, feasts, holyPlaces, holyWeek, journeys, parables, translations, witnesses } from './bible-lab-data.mjs';
+import { renderFormingAndFilling, renderFracturePromiseArc, renderGenesisPairs, renderGlanceStrip, renderJourneyMap, renderToledotInfographic } from './genesis-infographics.mjs';
+import { renderExodusArc, renderExodusGlance, renderExodusMap, renderExodusPairs, renderExodusStructure, renderPlaguesExplorer } from './exodus-infographics.mjs';
 
 const main = document.querySelector('[data-bible-lesson]');
 const element = (tag, className, value) => {
@@ -39,7 +41,7 @@ function select(label, options, action) {
   return { wrapper, input };
 }
 
-function steps(host, labels, label, render, { wrap = false, play = false } = {}) {
+function steps(host, labels, label, render, { wrap = false, play = false, rail = false } = {}) {
   let index = 0;
   let timer = null;
   const controls = element('div', 'bible-lab-controls');
@@ -47,41 +49,65 @@ function steps(host, labels, label, render, { wrap = false, play = false } = {})
   const picker = select(label, labels, go);
   const previous = button('← Previous', () => go(index - 1));
   const next = button('Next →', () => go(index + 1));
+  const status = element('span', 'bible-lab-step-status');
+  status.setAttribute('aria-live', 'polite');
+  const progress = element('progress', 'bible-lab-step-progress');
+  progress.max = labels.length;
+  progress.setAttribute('aria-label', label + ' progress');
+  const strip = element('div', 'bible-lab-step-rail');
+  strip.setAttribute('role', 'group');
+  strip.setAttribute('aria-label', 'Choose ' + label.toLowerCase());
+  const markers = rail ? labels.map((name, i) => {
+    const marker = button(String(i + 1), () => go(i));
+    marker.setAttribute('aria-label', name);
+    marker.title = name;
+    strip.append(marker);
+    return marker;
+  }) : [];
+  const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const playback = button('Play route', () => {
-    if (timer) {
-      stop();
-      return;
-    }
+    if (timer) { stop(); return; }
     if (index === labels.length - 1) show(0);
     playback.textContent = 'Pause route';
+    playback.setAttribute('aria-pressed', 'true');
     timer = setInterval(() => {
+      if (!host.isConnected || document.hidden) { stop(); return; }
       show(index + 1);
       if (index === labels.length - 1) stop();
-    }, 2500);
+    }, motion.matches ? 4500 : 3300);
   });
+  playback.setAttribute('aria-pressed', 'false');
 
   function stop() {
     clearInterval(timer);
     timer = null;
     playback.textContent = 'Play route';
+    playback.setAttribute('aria-pressed', 'false');
   }
-
   function go(value) {
     stop();
     show(value);
   }
-
   function show(value) {
-    index = (value + labels.length) % labels.length;
+    index = wrap ? (value + labels.length) % labels.length : Math.max(0, Math.min(value, labels.length - 1));
     picker.input.value = index;
     previous.disabled = !wrap && index === 0;
     next.disabled = !wrap && index === labels.length - 1;
-    render(output, index);
+    status.textContent = (index + 1) + ' / ' + labels.length;
+    progress.value = index + 1;
+    markers.forEach((marker, i) => {
+      marker.setAttribute('aria-pressed', String(i === index));
+      marker.classList.toggle('is-past', i < index);
+    });
+    render(output, index, go);
   }
 
   controls.append(picker.wrapper, previous, next);
   if (play) controls.append(playback);
-  host.append(controls, output);
+  controls.append(status, progress);
+  host.append(controls);
+  if (rail) host.append(strip);
+  host.append(output);
   show(0);
   return stop;
 }
@@ -126,12 +152,48 @@ function tabernacle() {
   ];
   const furniture = ['Lampstand · south', 'Table · north', 'Incense altar · before the veil'];
   const lab = mount('Walk through the Tabernacle', 'Travel west from the camp toward the ark. Select a stop, switch views, or inspect furnishings inside the Holy Place.');
-  const views = select('View', ['3D cutaway', 'Floor plan'], (index) => {
+  const views = select('View', ['Interactive 3D model', 'Measured floor plan'], (index) => {
     plan = index === 1;
     redraw();
   });
   let plan = false;
   let redraw = () => {};
+  let model = null, modelFailed = false, modelLoading = false;
+  const canvas = element('canvas', 'bible-tabernacle-canvas');
+  canvas.setAttribute('role', 'img');
+  canvas.setAttribute('aria-label', 'Three-dimensional teaching reconstruction of the Tabernacle. Use the view controls to rotate and zoom or switch to the measured floor plan.');
+  const modelPanel = element('div', 'bible-tabernacle-model');
+  const controls = element('div', 'bible-tabernacle-tools');
+  const cut = button('Open cutaway', () => { model?.setCutaway(!model.cutaway); updateModelControls(); });
+  const rotateLeft = button('↶ Rotate', () => model?.rotate(-25));
+  const rotateRight = button('Rotate ↷', () => model?.rotate(25));
+  const zoomIn = button('Zoom +', () => model?.zoom(.82));
+  const zoomOut = button('Zoom −', () => model?.zoom(1.22));
+  const reset = button('Reset view', () => model?.resetView());
+  controls.append(cut, rotateLeft, rotateRight, zoomIn, zoomOut, reset);
+  modelPanel.append(canvas, controls);
+  const modelStatus = element('p', 'bible-lab-caption', 'Loading interactive model…');
+  modelStatus.setAttribute('role','status');
+  modelPanel.append(modelStatus);
+  function updateModelControls() {
+    for (const control of controls.querySelectorAll('button')) control.disabled = !model;
+    cut.textContent = model?.cutaway ? 'Close cutaway' : 'Open cutaway';
+    cut.setAttribute('aria-pressed', String(!!model?.cutaway));
+    modelStatus.textContent = model ? 'Drag to orbit, pinch or use Zoom to inspect. The canvas is a teaching reconstruction; the plan gives the measured court.' : 'Loading interactive model…';
+  }
+  updateModelControls();
+  function loadModel() {
+    if (modelLoading || model || modelFailed) return;
+    modelLoading = true;
+    import('./bible-tabernacle-model.mjs').then(({ createTabernacleModel }) => {
+      model = createTabernacleModel(canvas);
+      redraw();
+    }).catch(error => {
+      console.warn('Tabernacle 3D unavailable', error);
+      modelFailed = true;
+      redraw();
+    }).finally(() => { modelLoading = false; });
+  }
   lab.append(views.wrapper);
   steps(lab, stations.map(([title]) => title), 'Architectural layer', (output, index) => {
     let selected = -1;
@@ -171,11 +233,26 @@ function tabernacle() {
         card.append(inspector.wrapper);
         if (selected >= 0) card.append(element('p', '', explanations[selected]));
       }
-      illustration(output, graphic(680, 320, `Tabernacle ${plan ? 'floor plan' : 'cutaway'} highlighting ${title}`, drawing),
-        'Court and altar proportions follow Exodus 27. The 30 × 10 cubit tent, its 20 + 10 cubit room division, and furnishing positions combine textual clues with customary reconstruction.', card);
+      const diagram = graphic(680, 320, `Tabernacle ${plan ? 'floor plan' : 'cutaway'} highlighting ${title}`, drawing);
+      const visual = !plan && !modelFailed ? modelPanel : diagram;
+      // An interactive canvas is not printable. Preserve the current schematic
+      // alongside it for the paper version and WebGL failure fallback.
+      if (!plan && !modelFailed) {
+        const old = modelPanel.querySelector('.bible-tabernacle-print');
+        old?.remove();
+        diagram.classList.add('bible-tabernacle-print');
+        modelPanel.append(diagram);
+      }
+      illustration(output, visual,
+        (modelFailed && !plan ? 'Interactive 3D is unavailable on this device; showing the illustrated cutaway. ' : '') +
+        'Court and altar proportions follow Exodus 27. The 30 × 10 cubit tent and 20 + 10 cubit room division are customary reconstructions. The basin’s shape, camp, material colors, and individual placements are illustrative.', card);
+      if (!plan && !modelFailed) {
+        if (model) { model.setStation(index, selected); updateModelControls(); model.render(); }
+        else loadModel();
+      }
     };
     redraw();
-  });
+  }, { rail: true });
 }
 
 function connections(route) {
@@ -188,77 +265,140 @@ function connections(route) {
 }
 
 function routeLab(network) {
-  const lab = mount(network ? 'Watch the Acts network grow' : 'Follow Paul’s missionary journeys',
-    network ? 'Advance through Acts to see how new cities and connections grow out of earlier ones.' : 'Choose a journey, then step through the legs or play the route. Compare the places with the people and letters tied to them.');
+  const lab = mount(network ? 'Watch the Acts network grow' : 'Follow Paul’s journeys',
+    network ? 'Advance through Acts to see how communities connect across regions. Switch between the whole network and the active leg.' : 'Choose one of the three missionary journeys or the later voyage to Rome. Inspect the whole itinerary or zoom in on the active leg.');
   const host = element('div');
   const engine = window.EarthEngine;
+  if (!engine || !window.d3) {
+    lab.append(element('p', '', 'The geography engine is unavailable. The Scripture references and route narratives remain in this lesson.'));
+    return;
+  }
   const width = 780;
-  const height = 415;
-  const extent = network ? [[10, 28], [38, 45]] : [[20, 29], [38, 43]];
-  const projection = engine.projection('equirectangular', {
-    geometry: { type: 'MultiPoint', coordinates: extent },
-    extent: [[18, 18], [width - 18, height - 18]]
-  });
-  let land = '';
-  let mapLabel = 'Natural Earth 1:50m reference coastlines (public domain).';
+  const height = 430;
+  let geography = null;
+  let mapLabel = 'Natural Earth v5.1.2 · 1:50m modern reference coastlines (public domain).';
   let refreshMap = () => {};
   let stop = () => {};
-  if (!network) {
-    lab.append(select('Journey', journeys.map((route) => route.title), (index) => showRoute(journeys[index])).wrapper);
-  }
-  lab.append(host);
-  showRoute(network ? acts : journeys[0]);
-  engine.load().then((data) => {
-    land = engine.path(projection, data.land);
+  let focused = false;
+  const viewPicker = select('Map view', [network ? 'Growing network' : 'Entire itinerary', 'Active leg close-up'], (i) => {
+    focused = i === 1;
     refreshMap();
-  }).catch(() => {
-    mapLabel = 'Reference coastlines could not load. The city positions and route links remain available.';
+  });
+  const top = element('div', 'bible-lab-controls bible-route-controls');
+  if (!network) top.append(select('Journey', journeys.map(route => route.title), i => showRoute(journeys[i])).wrapper);
+  top.append(viewPicker.wrapper);
+  lab.append(top, host);
+  showRoute(network ? acts : journeys[0]);
+  engine.load().then(data => { geography = data.land; refreshMap(); }).catch(() => {
+    mapLabel = 'Reference coastlines could not load. City positions and approximate links remain available.';
     refreshMap();
   });
 
+  function fitPoints(points, overview) {
+    const lons = points.map(p => p[0]), lats = points.map(p => p[1]);
+    const x0 = Math.min(...lons), x1 = Math.max(...lons);
+    const y0 = Math.min(...lats), y1 = Math.max(...lats);
+    // Add sufficient geographic context even for a single stop or very short leg.
+    const lonMargin = Math.max(overview ? 2 : 1.2, (x1-x0)*.12);
+    const latMargin = Math.max(overview ? 1.8 : 1, (y1-y0)*.16);
+    return [[x0-lonMargin,y0-latMargin],[x1+lonMargin,y1+latMargin]];
+  }
+  function distance(places) {
+    const points = places.map(name => cities[name]);
+    return points.slice(1).reduce((sum, point, i) => sum + window.d3.geoDistance(points[i], point)*6371,0);
+  }
   function showRoute(route) {
     stop();
     host.replaceChildren();
     const legs = connections(route);
-    const labels = legs.map((places) => places.join(' → '));
+    const labels = legs.map(places => places.join(' → '));
+    const all = [...new Set(legs.flat())];
     stop = steps(host, labels, network ? 'Story stop' : 'Travel leg', (output, index) => {
-      const step = route.steps[index];
-      const leg = legs[index];
-      const points = leg.map((name) => cities[name]);
-      const km = points.slice(1).reduce((sum, point, i) => sum + window.d3.geoDistance(points[i], point) * 6371, 0);
+      const step = route.steps[index], leg = legs[index];
+      const cumulative = legs.slice(0,index+1).reduce((sum,places)=>sum+distance(places),0);
       const rows = network
         ? [['What happens', step.event], ['Network connection', step.connection]]
-        : [['Companions', step.company], ['What happens', step.event], ['Churches and letters', step.letter], ['Distance via shown stops', `About ${Math.round(km / 10) * 10} km, measured between markers. Actual travel was often longer.`]];
-      const article = detail(labels[index], step.ref, rows);
+        : [['Companions', step.company], ['What happens', step.event], ['Churches and letters', step.letter],
+          ['Leg / cumulative distance between markers', `~${Math.round(distance(leg)/10)*10} km / ~${Math.round(cumulative/10)*10} km. These are sums of great-circle distances, not actual ancient travel mileage.`]];
+      const article = detail(leg.at(-1), step.ref, rows);
+      const startRef = step.ref.match(/^(Acts\s+\d+)(?::(\d+))?/);
+      if (startRef) {
+        const read = element('a','bible-lab-read-link','Read from '+startRef[0]+' ↗');
+        read.href = '../../bible.html#/go/'+encodeURIComponent(startRef[0]);
+        read.setAttribute('data-bible-ref','');
+        article.append(read);
+      }
+      const ordered = element('ol','bible-route-stops');
+      leg.forEach((name,i) => {
+        const item = element('li','');
+        item.append(element('span','bible-route-number',String(i+1)),element('span','',name));
+        ordered.append(item);
+      });
+      ordered.setAttribute('aria-label','Stops shown in this leg, in order');
       let animate = true;
       refreshMap = () => {
-        const visited = new Set(legs.slice(0, index + 1).flat());
-        const available = network ? [...visited] : [...new Set(legs.flat())];
+        const visited = new Set(legs.slice(0,index+1).flat());
+        const shown = focused ? [...new Set(leg)] : network ? [...visited] : all;
+        const points = (focused ? shown : all).map(name=>cities[name]);
+        const projection = engine.projection('equirectangular',{
+          geometry:{type:'MultiPoint',coordinates:fitPoints(points,!focused)},
+          extent:[[22,25],[width-22,height-25]]
+        });
+        projection.clipExtent([[0,0],[width,height]]);
+        const land = geography ? engine.path(projection,geography) : '';
         const active = new Set(leg);
-        const links = legs.slice(0, index + 1).map((places, i) => places.length > 1
-          ? `<polyline class="bible-lab-route ${i === index ? 'is-active' : ''} ${i === index && animate ? 'is-drawing' : ''}" pathLength="1" points="${places.map((name) => projection(cities[name]).join(',')).join(' ')}"/>` : '').join('');
-        const markers = available.map((name) => {
-          const [x, y] = projection(cities[name]);
-          return `<circle class="${active.has(name) ? 'bible-lab-marker' : 'bible-lab-dot'}" cx="${x}" cy="${y}" r="${active.has(name) ? 6 : 3.6}"><title>${name}</title></circle>`;
+        const links = legs.map((places,i)=>{
+          if(places.length<2 || (focused && i!==index) || (network && i>index)) return '';
+          const kind = i===index ? 'is-active' : i>index ? 'is-future' : '';
+          const draw = i===index && animate ? 'is-drawing':'';
+          return `<polyline class="bible-lab-route ${kind} ${draw}" pathLength="1" points="${places.map(name=>projection(cities[name]).join(',')).join(' ')}"/>`;
         }).join('');
-        const places = [...new Set([leg[0], leg.at(-1)])].map((name, i) => {
-          const [x, y] = projection(cities[name]);
-          const align = x > width * .72 ? 'end' : 'start';
-          return `<text class="bible-lab-map-label" x="${x + (align === 'end' ? -8 : 8)}" y="${y + (i ? 19 : -10)}" text-anchor="${align}">${name}</text>`;
+        const rest = shown.filter(name=>!active.has(name)).map(name=>{
+          const [x,y]=projection(cities[name]);
+          return `<circle class="bible-lab-dot ${visited.has(name)?'':'is-unvisited'}" cx="${x}" cy="${y}" r="4"><title>${name}</title></circle>`;
         }).join('');
-        const visual = graphic(width, height, `Map highlighting ${labels[index]}`, `<path class="bible-lab-land" d="${land}"/>${links}${markers}${places}`, 'bible-lab-geography');
-        illustration(output, visual, `${mapLabel} Lines connect selected places approximately. They do not trace ancient roads, sailing tracks, or borders.`, article);
+        // Number the active leg's points; explicit names remain readable under the map.
+        // Space nearby labels with a leader line instead of dropping a city or overlaying text.
+        const labelsPlaced=[];
+        const activeMarkup = leg.map((name,i)=>{
+          const [x,y]=projection(cities[name]);
+          const offsets=[[0,-18],[18,0],[0,18],[-18,0],[30,-26],[-30,-26],[30,26],[-30,26]];
+          let chosen=offsets.find(([dx,dy])=>x+dx>15&&x+dx<width-15&&y+dy>15&&y+dy<height-15&&
+            labelsPlaced.every(([lx,ly])=>Math.hypot(x+dx-lx,y+dy-ly)>24)) || [0,0];
+          const lx=x+chosen[0],ly=y+chosen[1];labelsPlaced.push([lx,ly]);
+          return `<g><title>${i+1}. ${name}</title><circle class="bible-lab-marker" cx="${x}" cy="${y}" r="5.5"/><line class="bible-route-leader" x1="${x}" y1="${y}" x2="${lx}" y2="${ly}"/><circle class="bible-route-index" cx="${lx}" cy="${ly}" r="11"/><text class="bible-route-index-text" x="${lx}" y="${ly+4}" text-anchor="middle">${i+1}</text></g>`;
+        }).join('');
+        const grid = [];
+        const lonStep = focused ? 2 : 5, latStep=focused ? 2 : 5;
+        const bounds=fitPoints(points,!focused);
+        for(let lon=Math.ceil(bounds[0][0]/lonStep)*lonStep;lon<bounds[1][0];lon+=lonStep) {
+          let [x]=projection([lon,0]);
+          grid.push(`<line class="bible-route-grid" x1="${x}" x2="${x}" y1="0" y2="${height}"/>`);
+        }
+        for(let lat=Math.ceil(bounds[0][1]/latStep)*latStep;lat<bounds[1][1];lat+=latStep){
+          let [,y]=projection([0,lat]);
+          grid.push(`<line class="bible-route-grid" x1="0" x2="${width}" y1="${y}" y2="${y}"/>`);
+        }
+        const legend=element('div','bible-route-legend');
+        const keys=network?['Active connection','Earlier connection']:['Active leg','Earlier leg','Later leg'];
+        keys.forEach((name,i)=>{const item=element('span','bible-route-legend-key '+['active','past','future'][i]);item.append(element('i',''),document.createTextNode(name));legend.append(item);});
+        const visual=element('div','bible-route-visual');
+        visual.append(graphic(width,height,`Map highlighting ${labels[index]}`,
+          `<path class="bible-lab-land" d="${land}"/>${grid.join('')}${links}${rest}${activeMarkup}<g class="bible-route-north"><text x="${width-27}" y="25" text-anchor="middle">N</text><path d="M${width-27} 31l-6 14 6-4 6 4z" /></g>`, 'bible-lab-geography'),legend,ordered);
+        illustration(output, visual, `${mapLabel} Lines connect selected places approximately, not reconstructed roads, sailing tracks, or ancient borders. Numbered points match the list below the map.`, article);
         animate = false;
       };
       refreshMap();
-    }, { play: true });
+    }, { play: true, rail: true });
   }
 }
 
 function kingdoms() {
   const lab = mount('Kings, prophets, and empires on one timeline', 'Choose a date to align a ruler or prophet with the event, empire, and biblical texts. Compare the fall of Samaria and the fall of Jerusalem.');
   const x = (year) => 56 + (940 - year) * 1.47;
-  steps(lab, eras.map(({ date, title }) => `${date} · ${title}`), 'Turning point', (output, index) => {
+  const timeline = element('div');
+  lab.append(timeline);
+  steps(timeline, eras.map(({ date, title }) => `${date} · ${title}`), 'Turning point', (output, index) => {
     const era = eras[index];
     const bands = [
       [930, 722, 53, '#8065a5', 'Israel'],
@@ -278,24 +418,86 @@ function kingdoms() {
     illustration(output, graphic(740, 194, `Timeline with ${era.date} selected. Israel ends in 722 or 721 BCE and Judah ends in 587 or 586 BCE.`, drawing),
       'Bands show selected periods of power in the region. Dots are spaced by years; several ancient dates are approximate.',
       detail(era.title, era.date, [['Kings and rulers', era.kings], ['Prophets', era.prophets], ['Biblical books and passages', era.books], ['Imperial context', era.empire], ['Exile, return, and other events', era.event]]));
+  }, { rail: true });
+
+  const comparison = element('section', 'bible-era-compare');
+  comparison.append(element('h3', '', 'Compare two moments in Israel’s history'),
+    element('p', '', 'Select two turning points. Keep the kingdom, ruler, imperial context, and prophetic response distinct.'));
+  const selected = [3, 6];
+  const pickers = element('div', 'bible-lab-controls');
+  const pair = element('div', 'bible-lab-comparison');
+  const interval = element('p','bible-era-interval');
+  interval.setAttribute('aria-live','polite');
+  const options = eras.map(era => era.date + ' · ' + era.title);
+  ['First moment','Second moment'].forEach((name,i)=>{
+    const picker = select(name, options, next=>{selected[i]=next;showComparison();});
+    picker.input.value=selected[i];pickers.append(picker.wrapper);
   });
+  function showComparison() {
+    pair.replaceChildren(...selected.map(i=> {
+      const era=eras[i];
+      return detail(era.title,era.date,[['Rulers',era.kings],['Imperial context',era.empire],['Prophetic voice',era.prophets],['Biblical witness',era.books]]);
+    }));
+    const years=Math.abs(eras[selected[0]].year-eras[selected[1]].year);
+    interval.textContent = selected[0]===selected[1] ? 'Choose different moments to compare change across time.' :
+      'About '+years+' years separate the indicated dates. '+(selected.includes(3)&&selected.includes(6)?
+        'Samaria fell under Assyria; Jerusalem fell later under Babylon. These are distinct kingdoms and crises.':
+        'What changed in the rulers and empires? What remains recognizably connected in the biblical story?');
+  }
+  comparison.append(pickers,pair,interval);
+  lab.append(comparison);
+  showComparison();
 }
 
 function festivals() {
-  const lab = mount('Turn the Hebrew calendar', 'Rotate through the observances in Leviticus 23. Compare how harvest, worship, and remembrance meet in the same year.');
+  const lab = mount('Explore the Hebrew calendar', 'See how the observances in Leviticus 23 cluster across the agricultural year. Select a feast to see its biblical date, practice, and meaning.');
   const months = ['Nisan', 'Iyar', 'Sivan', 'Tammuz', 'Av', 'Elul', 'Tishrei', 'Cheshvan', 'Kislev', 'Tevet', 'Shevat', 'Adar'];
-  steps(lab, feasts.map(({ title }) => title), 'Observance', (output, index) => {
-    const feast = feasts[index];
-    const wheel = months.map((month, i) => {
-      const theta = ((i - feast.month) * 30 - 90) * Math.PI / 180;
-      const [x, y] = [210 + 145 * Math.cos(theta), 178 + 135 * Math.sin(theta)];
-      return `<circle cx="${x}" cy="${y}" r="${i === feast.month ? 27 : 12}" class="${i === feast.month ? 'bible-lab-marker' : 'bible-lab-dot'}"/><text x="${x}" y="${y + (i === feast.month ? 5 : 28)}" text-anchor="middle">${month}</text>`;
+  const seasonColors = ['#b6c68a','#e7c889','#cf9c6b','#96bac0'];
+  const seasonNames = ['Spring · early grain','Summer · wheat / dry season','Autumn · ingathering','Winter · rainy season'];
+  const groups = [[0,1,2],[3],[4,5,6]];
+  const polar = (month,radius)=> {
+    const theta=(month*30-90)*Math.PI/180;
+    return [235+radius*Math.cos(theta),221+radius*Math.sin(theta)];
+  };
+  const arc = (start,end,r)=> {
+    const a=polar(start,r),b=polar(end,r);
+    return `M${a.join(',')} A${r} ${r} 0 0 1 ${b.join(',')}`;
+  };
+  steps(lab, feasts.map(({ title }) => title), 'Observance', (output,index,go) => {
+    const feast=feasts[index];
+    const sectors=seasonColors.map((color,i)=>`<path d="${arc(i*3-.5,(i+1)*3-.5,112)}" stroke="${color}" fill="none" stroke-width="43" stroke-linecap="butt"/>`).join('');
+    const wheel=months.map((month,i)=>{
+      const [x,y]=polar(i,142);
+      const [lx,ly]=polar(i,181);
+      const count=feasts.filter(f=>f.month===i).length;
+      return `<g><circle cx="${x}" cy="${y}" r="${i===feast.month?19:count?12:6}" class="${i===feast.month?'bible-lab-marker':'bible-lab-dot'}"/>${count?`<text x="${x}" y="${y+4}" class="bible-calendar-count" text-anchor="middle">${count}</text>`:''}<text x="${lx}" y="${ly+5}" text-anchor="middle" class="bible-calendar-month ${i===feast.month?'is-present':''}">${month}</text></g>`;
     }).join('');
-    const drawing = `<ellipse cx="210" cy="178" rx="145" ry="135" class="bible-lab-wheel"/>
-      <text x="210" y="170" text-anchor="middle">${months[feast.month]}</text><text x="210" y="198" text-anchor="middle">${feast.month === 6 ? 'Autumn' : 'Spring / early summer'}</text>${wheel}`;
-    illustration(output, graphic(420, 365, `Twelve-month Hebrew calendar with ${months[feast.month]} at the top`, drawing),
-      'The wheel starts its biblical month count at Nisan and shows a common year. Hebrew months follow a lunisolar calendar. Leap years add a second Adar, and Gregorian dates vary by year.',
-      detail(feast.title, feast.date, [['Season and harvest', feast.season], ['Practice', feast.practice], ['Remembrance', feast.memory], ['Read', feast.ref]]));
+    const drawing=`<circle cx="235" cy="221" r="142" class="bible-lab-wheel"/>${sectors}${wheel}
+      <text x="235" y="205" class="bible-calendar-center" text-anchor="middle">${months[feast.month]}</text>
+      <text x="235" y="230" text-anchor="middle">Month ${feast.month+1}</text>
+      <text x="235" y="252" text-anchor="middle">of the biblical count</text>`;
+    const visual=element('div','bible-calendar-visual');
+    visual.append(graphic(470,442,`Hebrew calendar, ${months[feast.month]} selected, showing feast counts by month`,drawing));
+    const legend=element('div','bible-calendar-legend');
+    seasonNames.forEach((name,i)=>{const item=element('span','');const swatch=element('i','');swatch.style.backgroundColor=seasonColors[i];item.append(swatch,document.createTextNode(name));legend.append(item);});
+    visual.append(legend);
+    const eventGrid=element('div','bible-calendar-events');
+    ['Spring · Nisan','Weeks · Sivan','Autumn · Tishrei'].forEach((title,i)=>{
+      const group=element('section','');
+      group.append(element('h4','',title));
+      for(const j of groups[i]){
+        const f=feasts[j], btn=button(f.title,()=>{
+          go(j);
+          output.querySelector('[data-feast-index="'+j+'"]')?.focus();
+        });
+        btn.dataset.feastIndex=String(j);
+        btn.setAttribute('aria-pressed',String(j===index));group.append(btn);
+      }
+      eventGrid.append(group);
+    });
+    const card=detail(feast.title,feast.date,[['Season and harvest',feast.season],['Practice',feast.practice],['Remembrance',feast.memory],['Read',feast.ref]]);
+    illustration(output,visual,'Month positions are schematic and follow the biblical count beginning at Nisan. Colored arcs indicate broad seasonal patterns, not exact modern dates. Hebrew leap years add an Adar; Firstfruits and Weeks have counting rules rather than simple fixed biblical dates.',card);
+    output.append(eventGrid);
   }, { wrap: true });
 }
 
@@ -366,23 +568,56 @@ function prediction(prompt, options, answer, reveal, legend) {
   return box;
 }
 
+const parableBeats = [
+  {beats:['A wounded traveler needs help','A priest sees him and passes','A Levite also passes'], ending:'A Samaritan stops, treats the wounds and provides care.', frame:'The lawyer asks who his neighbor is; Jesus asks who became a neighbor.'},
+  {beats:['A son leaves with his inheritance','His resources run out','He decides to return home'],ending:'His father welcomes him and celebrates his return.',frame:'Continue reading to see how the older brother responds to the father’s welcome.'},
+  {beats:['Early workers agree on a denarius','Other workers join throughout the day','The last hired receive a denarius'],ending:'The first receive the same agreed wage.',frame:'The owner’s reply distinguishes the agreement from his generosity.'},
+  {beats:['Two men go to the temple','The Pharisee lists his accomplishments','The tax collector asks for mercy'],ending:'Jesus says the tax collector goes home justified.',frame:'The narrator names self-righteousness at the start; humility and exaltation frame the ending.'}
+];
+
 function parableStudio() {
-  const lab = mount('Predict the next turn', 'Choose a parable, commit to a prediction, and then read Jesus’ ending. Use a detail from the text to explain the surprise.');
-  steps(lab, parables.map(({ title }) => title), 'Parable', (output, index) => {
-    const story = parables[index];
-    const symbols = element('div', 'bible-lab-story');
-    symbols.setAttribute('aria-hidden', 'true');
-    symbols.replaceChildren(...story.symbols.map((symbol) => element('span', '', symbol)));
-    const card = element('article', 'bible-lab-detail');
-    card.append(element('h3', '', story.scene), symbols, prediction(story.setup, story.choices, story.answer, (result) => {
-      symbols.lastElementChild.textContent = story.reveal;
-      const text = element('div');
-      result.append(element('h4', '', reference(story.verse) + ' · BSB'), text, element('p', '', story.insight));
-      readPassage(text, story.verse);
+  const lab = mount('Predict the next turn', 'Follow the story beats, commit to a prediction, and then read Jesus’ ending. Use a detail from the text to explain the surprise.');
+  steps(lab, parables.map(({title})=>title), 'Parable', (output,index) => {
+    const story=parables[index], beats=parableBeats[index];
+    const sequence=element('ol','bible-parable-sequence');
+    sequence.setAttribute('aria-label','Story sequence');
+    beats.beats.forEach((beat,i)=>{
+      const item=element('li','');
+      item.append(element('span','bible-parable-number',String(i+1)),element('p','',beat));
+      sequence.append(item);
+    });
+    const ending=element('li','bible-parable-ending');
+    ending.append(element('span','bible-parable-number','?'),element('p','','Predict the ending'));
+    sequence.append(ending);
+    const card=element('article','bible-lab-detail bible-parable-card');
+    card.append(element('h3','',story.scene),sequence,prediction(story.setup,story.choices,story.answer,result=>{
+      ending.querySelector('span').textContent='4';
+      ending.querySelector('p').textContent=beats.ending;
+      ending.classList.add('is-revealed');
+      const text=element('div');
+      result.append(element('h4','',reference(story.verse)+' · BSB'),text,element('p','',story.insight),element('p','bible-parable-frame',beats.frame));
+      readPassage(text,story.verse);
+      if(index===0){
+        const figure=element('figure','bible-parable-art');
+        figure.setAttribute('data-zoomable','');
+        const img=element('img');
+        img.src='../../assets/images/lessons/good-samaritan/vangogh.webp';img.alt='Van Gogh depicts a man lifting a wounded traveler onto a horse as two figures recede along the road.';img.loading='lazy';
+        const cap=element('figcaption','','Compare Van Gogh’s choice of scene with the actions in Luke 10:33–35. ');
+        const credit=element('a','','Vincent van Gogh, The Good Samaritan (after Delacroix), 1890 · Public domain');
+        credit.href='https://commons.wikimedia.org/wiki/File:Vincent_Willem_van_Gogh_022.jpg';cap.append(credit);
+        figure.append(img,cap);result.append(figure);
+        const more=element('a','','Explore the Good Samaritan lesson ↗');more.href='good-samaritan.html';result.append(more);
+      }else if(index===2){
+        const wages=element('div','bible-wage-compare');
+        for(const label of ['Hired early','Hired last']){
+          const row=element('div','');row.append(element('strong','',label),element('span','bible-wage-coin','1 denarius'));wages.append(row);
+        }
+        wages.setAttribute('aria-label','The early and late workers receive the same daily payment');result.append(wages);
+      }
     }, 'What happens next?'));
-    card.addEventListener('change', () => { symbols.lastElementChild.textContent = '?'; });
+    card.addEventListener('change',()=>{ending.querySelector('span').textContent='?';ending.querySelector('p').textContent='Predict the ending';ending.classList.remove('is-revealed');});
     output.replaceChildren(card);
-  });
+  }, {rail:true});
 }
 
 // Two photographs, one visible difference, and what that difference can (and can't) establish.
@@ -574,161 +809,29 @@ const GENESIS_SECTIONS = [
   ['Jacob', 'line', [37, 2], [50, 26], ['Genesis', 37, 2, 2], 'Joseph sold into Egypt, Judah and Tamar, Joseph’s rise, and the family’s move to Egypt.', 'Named for Jacob, the story follows Joseph and his brothers. Genesis ends in Egypt, where Exodus begins.']
 ];
 
-async function genesisPairs() {
-  const pairs = [
-    ['Creation & flood', 'Which instructions does God repeat after the flood?',
-      [1, 28, 'Be fruitful and multiply'], [9, 1, 'Be fruitful and multiply'],
-      'Both blessings call people to fill the earth. Read Genesis 9:2–3. What has changed between people and animals?'],
-    ['Eden', 'Who makes the first coverings? Who makes the next ones?',
-      [3, 7, 'made coverings for themselves'], [3, 21, 'He clothed them'],
-      'Adam and Eve sew leaves together. God later clothes them, even as they face exile. How does that detail complicate a reading of this chapter as punishment alone?'],
-    ['Babel & Abram', 'Who wants to make a name, and who offers to give one?',
-      [11, 4, 'make a name for ourselves'], [12, 2, 'make your name great'],
-      'The builders want to stay together. Abram is asked to leave home. Read Genesis 12:3 to see who else stands to benefit from his journey.'],
-    ['Abram & Jacob', 'Which promise travels with Jacob into Egypt?',
-      [12, 2, 'a great nation'], [46, 3, 'a great nation'],
-      'God repeats the promise to Abram’s grandson. Find the word “there.” Why might Jacob need to hear it before leaving Canaan?'],
-    ['Joseph', 'How does Joseph use the power his brothers once feared?',
-      [37, 8, 'rule us'], [50, 20, 'preserve the lives of many people'],
-      'Joseph calls their intentions evil even as he describes a good outcome. Read the next verse. What practical promise does he make to their families?']
-  ];
-  const book = await loadBook('bsb/genesis');
-  const panel = element('section', 'gen-pairs');
-  panel.id = 'gen-pairs';
-  panel.setAttribute('aria-label', 'Compare passages in Genesis');
-  const choices = element('div', 'gen-choices');
-  const study = element('div', 'gen-study');
-  study.setAttribute('aria-live', 'polite');
-  const select = main.querySelector('.bpl-passage-select');
-  const reader = main.querySelector('#bpl-read');
-  function show(index) {
-    const [, question, left, right, note] = pairs[index];
-    Array.from(choices.children).forEach((node, i) => node.setAttribute('aria-pressed', String(i === index)));
-    const spread = element('div', 'gen-spread');
-    for (const [chapter, verse, phrase] of [left, right]) {
-      const card = element('article');
-      const text = book[chapter - 1][verse - 1];
-      const match = Array.from(select.options).find(option => {
-        const [, c, start, end] = option.textContent.match(/^Genesis (\d+):(\d+)(?:–(\d+))?$/) || [];
-        return Number(c) === chapter && start <= verse && verse <= (end || start);
-      });
-      const ref = `Genesis ${chapter}:${verse}`;
-      const link = element('a', '', ref + ' ↗');
-      link.href = '#bpl-read';
-      link.setAttribute('aria-label', 'Read ' + ref + ' in context');
-      link.onclick = () => {
-        if (!match) return;
-        select.value = match.value;
-        select.dispatchEvent(new Event('change'));
-        select.focus({ preventScroll: true });
-      };
-      const quote = element('p');
-      const start = text.indexOf(phrase);
-      if (start < 0) quote.textContent = text;
-      else quote.append(text.slice(0, start), element('mark', '', phrase), text.slice(start + phrase.length));
-      card.append(link, quote);
-      spread.append(card);
-    }
-    const reveal = element('details');
-    reveal.append(element('summary', '', 'Show connections'), element('p', '', note));
-    reveal.ontoggle = () => spread.classList.toggle('revealed', reveal.open);
-    study.replaceChildren(element('h2', '', question), spread, reveal);
-  }
-  pairs.forEach(([label], index) => choices.append(button(label, () => show(index))));
-  panel.append(choices, study, element('small', '', 'Berean Standard Bible · Public domain'));
-  show(0);
-  main.querySelector('.bpl-hero').after(panel);
-  const flow = main.querySelector('.bpl-learning-flow');
-  for (const [id, label] of [['gen-pairs', 'Compare'], ['promise-family', 'Family tree']]) {
-    const link = element('a', '', label);
-    link.href = '#' + id;
-    flow.append(link);
-  }
-}
-
 function genesisLab() {
-  genesisPairs().catch(error => console.warn('Genesis comparison unavailable', error));
-  const lab = mount('Read Genesis by its own headings', 'Genesis divides itself with a repeated heading: “This is the account of …” (Hebrew toledot, “generations”). Step through the headings, read each one, and watch the story narrow from the whole world to one family.');
-  const firstVerse = [0];
-  for (const count of GENESIS_CHAPTERS) firstVerse.push(firstVerse.at(-1) + count);
-  const total = firstVerse.at(-1);
-  const x = ([chapter, verse]) => 20 + (firstVerse[chapter - 1] + verse - 1) / total * 700;
-  const end = ([chapter, verse]) => x([chapter, verse + 1]);
-  const legend = Object.values(GENESIS_KINDS).map(([color, label], i) =>
-    `<rect x="${20 + i * 176}" y="160" width="14" height="14" rx="3" fill="${color}"/><text x="${40 + i * 176}" y="172">${label}</text>`).join('');
-  const ticks = [1, 12, 25, 37, 50].map((chapter) => `<line x1="${x([chapter, 1])}" y1="126" x2="${x([chapter, 1])}" y2="132" class="bible-lab-cursor"/><text x="${x([chapter, 1])}" y="148" text-anchor="${chapter === 1 ? 'start' : 'middle'}">${chapter === 1 ? 'Chapter 1' : chapter}</text>`).join('');
-
-  steps(lab, GENESIS_SECTIONS.map(([title], i) => i ? `${i} · ${title}` : title), 'Section', (output, index) => {
-    const [title, kind, from, to, heading, contents, notice] = GENESIS_SECTIONS[index];
-    const blocks = GENESIS_SECTIONS.map(([, k, a, b], i) => {
-      const left = x(a);
-      const width = Math.max(4, end(b) - left);
-      const chosen = i === index;
-      return `<rect x="${left + 0.75}" y="${chosen ? 70 : 78}" width="${width - 1.5}" height="${chosen ? 48 : 32}" rx="2" fill="${GENESIS_KINDS[k][0]}"${chosen ? ' stroke="#29251d" stroke-width="3"' : ' opacity=".72"'}><title>${i ? 'Account ' + i + ': ' + GENESIS_SECTIONS[i][0] : GENESIS_SECTIONS[i][0]}</title></rect>`;
-    }).join('');
-    const mid = (x(from) + end(to)) / 2;
-    const anchor = mid < 120 ? 'start' : mid > 620 ? 'end' : 'middle';
-    const drawing = `<text x="20" y="28">Genesis 1–11 · the whole world</text><text x="700" y="28" text-anchor="end">Genesis 12–50 · one family</text>
-      <line x1="${x([12, 1])}" y1="36" x2="${x([12, 1])}" y2="124" class="bible-lab-cursor"/>
-      ${blocks}<text x="${mid}" y="60" text-anchor="${anchor}">${index ? 'Account ' + index + ': ' + title : title}</text>
-      ${ticks}${legend}`;
-    const range = `Genesis ${from[0]}:${from[1]}–${to[0] === from[0] ? '' : to[0] + ':'}${to[1]}`;
-    const card = detail(index ? `The account of ${title.toLowerCase().startsWith('the ') ? title.toLowerCase() : title}` : title, `${range} · ${GENESIS_KINDS[kind][1]}`, [['What follows', contents], ['Notice', notice]]);
-    const quote = element('div', 'bible-lab-heading-verse');
-    card.querySelector('h3').after(element('h4', '', (index ? 'The heading · ' : 'The close · ') + reference(heading) + ' · BSB'), quote);
-    readPassage(quote, heading);
-    illustration(output, graphic(740, 186, `Genesis 1 to 50 drawn to scale by verses, with ${range} highlighted`, drawing),
-      'Each block is drawn to scale by number of verses. Side branches are short; the chosen line gets the long stories.', card);
-    output.classList.remove('bible-lab-layout');
-  });
-
-  lab.append(formingAndFilling());
+  renderGlanceStrip(main, element, GENESIS_CHAPTERS, GENESIS_SECTIONS);
+  renderGenesisPairs({ main, element, button, loadBook }).catch(error => console.warn('Genesis comparison unavailable', error));
+  const lab = mount('Read Genesis by its own headings', 'Genesis divides itself with a repeated heading: “This is the account of …” (Hebrew toledot, “generations”). Click any block or step through the headings to watch the story narrow from the whole world to one family.');
+  renderToledotInfographic(lab, { element, detail, reference, readPassage, GENESIS_CHAPTERS, GENESIS_KINDS, GENESIS_SECTIONS });
+  lab.append(renderFormingAndFilling({ element, button, select }));
+  renderFracturePromiseArc({ main, element });
+  renderJourneyMap({ main, element, button });
 }
 
-function formingAndFilling() {
-  const section = element('div', 'bible-lab-forming');
-  const realms = [
-    ['Day 1', 'Light and darkness separated', 'Genesis 1:3–5'],
-    ['Day 2', 'The expanse: sky above, waters below', 'Genesis 1:6–8'],
-    ['Day 3', 'Dry land and plants', 'Genesis 1:9–13']
-  ];
-  const fillers = [
-    ['Day 4', 'Sun, moon, and stars', 'Genesis 1:14–19', 0, 'They “rule the day and the night” and “separate the light from the darkness” (1:18), the very words of Day 1.'],
-    ['Day 5', 'Sea creatures and birds', 'Genesis 1:20–23', 1, 'Fish fill the waters and birds fill the sky that Day 2 separated.'],
-    ['Day 6', 'Land animals and humans', 'Genesis 1:24–31', 2, 'They live on Day 3’s dry land, and Day 3’s plants are given to them for food (1:29–30).']
-  ];
-  section.append(element('h3', '', 'Forming and filling: the pattern of Genesis 1'),
-    element('p', '', 'Genesis 1:2 says the earth was “formless and void.” Days 1–3 give it form by separating realms; Days 4–6 fill those realms. Match each day of filling to the realm it fills.'));
-  const grid = element('div', 'bible-lab-forming-grid');
-  const choices = fillers.map(([day, what, ref], i) => {
-    const realm = element('article', 'bible-lab-detail');
-    realm.append(element('p', 'bible-lab-context', realms[i][0] + ' · forming · ' + realms[i][2]), element('h4', '', realms[i][1]));
-    const filler = element('article', 'bible-lab-detail');
-    const pick = select(`${day} fills the realm of…`, ['Choose a day', ...realms.map(([d, r]) => `${d} · ${r}`)], () => { result.replaceChildren(); filler.dataset.state = ''; });
-    const why = element('p', 'bible-lab-forming-why');
-    filler.append(element('p', 'bible-lab-context', day + ' · filling · ' + ref), element('h4', '', what), pick.wrapper, why);
-    grid.append(realm, filler);
-    return { pick, filler, why };
-  });
-  const result = element('div', 'bible-lab-result');
-  result.setAttribute('aria-live', 'polite');
-  const check = button('Check my matches', () => {
-    let right = 0;
-    choices.forEach(({ pick, filler, why }, i) => {
-      const ok = Number(pick.input.value) - 1 === fillers[i][3];
-      right += ok;
-      filler.dataset.state = ok ? 'right' : 'wrong';
-      why.textContent = (ok ? '✓ ' : '✗ It fills ' + realms[fillers[i][3]][0] + '. ') + fillers[i][4];
-    });
-    result.replaceChildren(element('p', '', `${right} of 3 matched. Day 7 has no realm and no “evening and morning”: God rests, blesses the day, and sets it apart (2:1–3).`),
-      element('p', 'bible-lab-caption', 'Readers who take the days in sequence and readers who see a literary framework both notice this pattern. It shows how the chapter is built; on its own it does not settle how long the days were.'));
-  });
-  section.append(grid, check, result);
-  return section;
+function exodusLab() {
+  renderExodusGlance(main, element);
+  renderExodusPairs({ main, element, button, loadBook }).catch(error => console.warn('Exodus comparison unavailable', error));
+  const lab = mount('Read Exodus by its own structure', 'Click any movement on the 40-chapter bar to see how much space Exodus gives to rescue, covenant, and God’s dwelling place — then explore the ten signs below.');
+  renderExodusStructure(lab, { element, button, loadBook });
+  lab.append(renderPlaguesExplorer({ element, button }));
+  renderExodusArc({ main, element });
+  renderExodusMap({ main, element, button });
 }
 
 const labs = {
   genesis: genesisLab,
+  exodus: exodusLab,
   'the-tabernacle': tabernacle,
   'pauls-missionary-journeys': () => routeLab(false),
   'kingdoms-prophets-exile': kingdoms,

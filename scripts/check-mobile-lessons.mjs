@@ -16,7 +16,10 @@ for (const file of [reading, simulation]) {
   const d = w.document;
   const get = selector => d.querySelector(selector);
   w.innerWidth = 390;
-  w.matchMedia = query => ({ matches: query.includes('max-width'), addEventListener() {} });
+  const breakpoint = new w.EventTarget();
+  breakpoint.matches = true;
+  w.matchMedia = query => query === '(max-width: 1280px)' ? breakpoint
+    : { matches: query.includes('max-width'), addEventListener() {} };
   w.HTMLElement.prototype.getClientRects = () => [{}];
   let scrolled;
   w.HTMLElement.prototype.scrollIntoView = function () { scrolled = this; };
@@ -25,6 +28,20 @@ for (const file of [reading, simulation]) {
     if (file === reading) {
       run('nav-mobile');
       get('.nav-toggle').click();
+      const menu = get('.nav-toggle');
+      breakpoint.matches = false;
+      breakpoint.dispatchEvent(new w.Event('change'));
+      assert.equal(menu.getAttribute('aria-expanded'), 'false', 'desktop must clear expanded navigation');
+      breakpoint.matches = true;
+      breakpoint.dispatchEvent(new w.Event('change'));
+      menu.click();
+      get('.nav-settings-toggle').click();
+      assert.equal(menu.getAttribute('aria-expanded'), 'false', 'settings replaces navigation');
+      menu.click();
+      assert.ok(get('.nav-settings-panel').hidden);
+      d.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape' }));
+      assert.equal(d.activeElement, menu);
+      menu.click();
       const jump = get('.cos-section-jump');
       assert.ok(jump.options.length >= 3);
       jump.value = '0';
@@ -92,8 +109,8 @@ if (process.argv.includes('--browser')) {
           await page.waitForTimeout(400);
           const issues = await page.evaluate(() => {
             const errors = [];
-            for (const el of document.querySelectorAll('html,.ll-sim,[data-creation-primary]')) {
-              if (el.clientWidth && el.scrollWidth > el.clientWidth + 2) errors.push(el.tagName + ' overflow');
+            for (const el of document.querySelectorAll('html,.ll-sim,[data-creation-primary],.site-header .nav-wrap')) {
+              if (el.clientWidth && el.scrollWidth > el.clientWidth + 2) errors.push((el.className || el.tagName) + ' overflow');
             }
             for (const el of document.querySelectorAll('.nav-toggle,.ll-panel-close,.ll-tab,.ll-open-btn')) {
               const r = el.getBoundingClientRect();

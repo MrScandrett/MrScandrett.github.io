@@ -1221,10 +1221,10 @@ export function bagPlanToHtmlBooklet(project, bom, bagPlan) {
     .bag-head p { margin: 0; color: var(--dim); font-size: 0.9rem; }
     .checklist-box { background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 0.75rem 1rem; margin-bottom: 1rem; }
     .checklist-box h3 { margin: 0 0 0.45rem; font-size: 0.9rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--dim); }
-    .checklist { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 0.35rem 1rem; font-size: 0.92rem; }
+    .checklist { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr)); gap: 0.35rem 1rem; font-size: 0.92rem; }
     .chk { font-size: 1rem; color: var(--dim); margin-right: 0.2rem; }
     .dot { display: inline-block; width: 0.75rem; height: 0.75rem; border-radius: 50%; border: 1px solid rgba(15,23,42,0.35); vertical-align: -0.1rem; }
-    .steps-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0.9rem; }
+    .steps-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 0.9rem; }
     .step { border: 1px solid var(--line); border-radius: 10px; padding: 0.75rem; break-inside: avoid; }
     .step h4 { margin: 0 0 0.4rem; font-size: 0.98rem; }
     .chips { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-bottom: 0.55rem; }

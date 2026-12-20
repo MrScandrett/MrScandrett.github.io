@@ -3,12 +3,55 @@ import { dressLandscape } from './sculpt-world.mjs';
 import { sculptGeometry } from './sculpt-surface.mjs';
 import { detailedSource, makeInstances } from './procedural.mjs';
 import { addHeroEquipment } from './hero-detail.mjs';
+import { addModularGear } from './character-modular.mjs';
+import { applyCharacterMaterials } from './character-materials.mjs';
+import { buildQuadHumanoid } from './quad-humanoid.mjs';
 import { buildStyledCharacter } from './character-styles.mjs';
 import { createDynamicHair } from './hair-physics.mjs';
 import { humanoidLayout, humanoidPrims, bodyField, headField, facialFeatures } from './humanoid.mjs';
 import { meshField } from './body-field.mjs';
+import { DEFAULT_CHARACTER_PALETTE } from './workshops.mjs';
 const memo={};
 const remember=(slot,key,make)=>{if(memo[slot]?.key!==key)memo[slot]={key,value:make()};return memo[slot].value;};
+const FACE_KEYS=['jaw','eyes','brows','nose','mouth'];
+const HEAD_KEYS=['head','leg','torso','jaw','eyes','brows','nose','mouth','hair','hairStyle','hairPhysics'];
+const HAIR_SIM_KEYS=['hairStiffness','hairDamping','hairWind'];
+export function resolveCharacterColors(state, shade){
+ const pal={...DEFAULT_CHARACTER_PALETTE,...(state.palette||{})};
+ const collar=shade?shade(state.secondary,.78):state.secondary;
+ return {skin:state.color,cloth:state.secondary,trousers:pal.trousers,leather:pal.leather,hair:pal.hair,iris:pal.iris,gold:pal.accent,metal:pal.metal,collar};
+}
+export function characterCacheKeys(p, colors){
+ const bodyKey=JSON.stringify([Object.entries(p).filter(([k])=>!FACE_KEYS.includes(k)&&!HAIR_SIM_KEYS.includes(k)),colors.skin,colors.cloth,colors.trousers,colors.leather,colors.hair,colors.gold,colors.metal]);
+ const headKey=JSON.stringify([HEAD_KEYS.map(k=>p[k]),colors.skin,colors.hair]);
+ return {bodyKey,headKey};
+}
+export function assembleHumanoidGroup(THREE, group, state, colors, bodyData, headData, features, layout){
+ const p=state.params;
+ const shade=(hex,k)=>'#'+new THREE.Color(hex).multiplyScalar(k).getHexString();
+ const mesh=(geo,x=0,y=0,z=0,color)=>{const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color,roughness:p.roughness??.55,metalness:p.metalness??0}));m.position.set(x,y,z);group.add(m);return m;};
+ const solid=(m,name,bind)=>{const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(m.positions,3));geo.setAttribute('normal',new THREE.BufferAttribute(m.normals,3));geo.setAttribute('color',new THREE.BufferAttribute(m.colors,3));geo.setIndex(new THREE.BufferAttribute(m.indices,1));const mm=mesh(geo,0,0,0,'#ffffff');mm.material.vertexColors=true;mm.name=name;mm.userData.bind=bind;return mm;};
+ solid(bodyData,'Humanoid template',{mode:'skin'});
+ solid(headData,'Head',{mode:'head'});
+ const ball=(r,[x,y,z],color,name,seg=28,sy=1,sz=1)=>{const m=mesh(new THREE.SphereGeometry(r,seg,Math.round(seg*.6)),x,y,z,color);m.name=name;m.scale.set(1,sy,sz);m.userData.bind={mode:'head'};return m;};
+ for(const e of features.eyes){
+  ball(e.r,e.c,'#f4efe6','Eye',32);
+  // iris and pupil sit on the front of the eyeball, slightly turned toward the nose
+  const ix=e.c[0]-e.side*e.r*.08,iz=e.c[2]+e.r*.78;
+  ball(e.r*.52,[ix,e.c[1],iz],colors.iris,'Iris',28,1,.55);
+  ball(e.r*.26,[ix,e.c[1],iz+e.r*.1],'#0b0907','Pupil',20,1,.5);
+  ball(e.r*.13,[ix-e.r*.16,e.c[1]+e.r*.2,iz+e.r*.22],'#ffffff','Catchlight',10);
+ }
+ const mouth=mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(features.mouth.map(v=>new THREE.Vector3(...v))),24,.0045*layout.H,8,false),0,0,0,shade(state.color,.65));
+ mouth.name='Mouth';mouth.userData.bind={mode:'head'};
+ if(p.hairPhysics&&p.hair>0)group.userData.hairSimulation=createDynamicHair(THREE,group,layout,p,colors.hair);
+ if(p.artStyle===4)addHeroEquipment(THREE,group,p,layout,state.secondary,colors);
+ addModularGear(THREE,group,state,colors);
+ applyCharacterMaterials(THREE,group,state,colors);
+ group.scale.setScalar(p.height/5.2);
+ group.userData.characterHeight=layout.headY+layout.H*(Math.round(p.hairStyle)===4&&p.hair>0?.95:.58);
+ return group;
+}
 // Editable starter geometry. These are technique exercises, not full CAD/mesh authoring software.
 export function buildDesign(THREE, state, texture) {
  const p=state.params, mode=state.mode, group=new THREE.Group();
@@ -102,34 +145,32 @@ export function buildDesign(THREE, state, texture) {
    for(let z=0;z<rows;z++)box(.15,h,m,rightX,h/2,(z-(rows-1)/2)*m+p.offset);
   }
  } else if(mode==='character' && p.artStyle>0 && p.artStyle<4){
-  buildStyledCharacter(THREE,group,p,state);
+  const shade=(hex,k)=>'#'+new THREE.Color(hex).multiplyScalar(k).getHexString();
+  const colors=resolveCharacterColors(state,shade);
+  buildStyledCharacter(THREE,group,p,state,colors);
+  const s=group.scale.x;group.scale.setScalar(1);addModularGear(THREE,group,state,colors);group.scale.setScalar(s);
+  applyCharacterMaterials(THREE,group,state,colors);
+ } else if(mode==='character' && state.studio?.meshMode==='quad' && (p.artStyle===0 || p.artStyle===4)){
+  const shade=(hex,k)=>'#'+new THREE.Color(hex).multiplyScalar(k).getHexString();
+  const colors=resolveCharacterColors(state,shade);
+  const quad=buildQuadHumanoid(THREE,state,colors);
+  if(p.hairPhysics&&p.hair>0){const layout=humanoidLayout(p);quad.userData.hairSimulation=createDynamicHair(THREE,quad,layout,p,colors.hair);}
+  if(p.artStyle===4)addHeroEquipment(THREE,quad,p,humanoidLayout(p),state.secondary,colors);
+  addModularGear(THREE,quad,state,colors);
+  applyCharacterMaterials(THREE,quad,state,colors);
+  quad.scale.setScalar(p.height/5.2);
+  return quad;
  } else if(mode==='character'){
   // The humanoid template: one smooth, closed body (see humanoid.mjs / body-field.mjs) plus eyes, brows and mouth laid on it.
   const paint=hex=>{const c=new THREE.Color(hex);return [c.r,c.g,c.b];};
   const shade=(hex,k)=>'#'+new THREE.Color(hex).multiplyScalar(k).getHexString();
-  const colors={skin:state.color,cloth:state.secondary,trousers:'#34383b',leather:'#49362d',hair:'#2e231d',gold:'#c9a24a',metal:'#8d98a3',collar:shade(state.secondary,.78)};
+  const colors=resolveCharacterColors(state,shade);
   // The body and head are meshed separately and remembered, so dragging a body slider doesn't re-sculpt the face (or vice versa).
-  const layout=humanoidLayout(p),parts=humanoidPrims(p.hairPhysics?{...p,hair:0}:p,paint,colors),FACE=['jaw','eyes','brows','nose','mouth'],HEAD=['head','leg','torso','jaw','eyes','brows','nose','mouth','hair','hairStyle','hairPhysics'];
-  const bodyKey=JSON.stringify([Object.entries(p).filter(([k])=>!FACE.includes(k)&&!['hairStiffness','hairDamping','hairWind'].includes(k)),colors.skin,colors.cloth]);
-  const headKey=JSON.stringify([HEAD.map(k=>p[k]),colors.skin]);
+  const layout=humanoidLayout(p),parts=humanoidPrims(p.hairPhysics?{...p,hair:0}:p,paint,colors);
+  const {bodyKey,headKey}=characterCacheKeys(p,colors);
   const bodyData=remember('body',bodyKey,()=>meshField(bodyField(parts,layout)));
   const headData=remember('head',headKey,()=>{const field=headField(parts,layout);return {mesh:meshField(field),features:facialFeatures(field,p,layout)};});
-  const features=headData.features;
-  const solid=(m,name)=>{const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(m.positions,3));geo.setAttribute('normal',new THREE.BufferAttribute(m.normals,3));geo.setAttribute('color',new THREE.BufferAttribute(m.colors,3));geo.setIndex(new THREE.BufferAttribute(m.indices,1));const mm=mesh(geo,0,0,0,'#ffffff');mm.material.vertexColors=true;mm.name=name;return mm;};
-  solid(bodyData,'Humanoid template');solid(headData.mesh,'Head');
-  const ball=(r,[x,y,z],color,seg=28,sy=1,sz=1)=>{const m=mesh(new THREE.SphereGeometry(r,seg,Math.round(seg*.6)),x,y,z,color);m.scale.set(1,sy,sz);return m;};
-  for(const e of features.eyes){
-   ball(e.r,e.c,'#f4efe6',32);
-   // iris and pupil sit on the front of the eyeball, slightly turned toward the nose
-   const ix=e.c[0]-e.side*e.r*.08,iz=e.c[2]+e.r*.78;
-   ball(e.r*.52,[ix,e.c[1],iz],'#3a2a20',28,1,.55);ball(e.r*.26,[ix,e.c[1],iz+e.r*.1],'#0b0907',20,1,.5);
-   ball(e.r*.13,[ix-e.r*.16,e.c[1]+e.r*.2,iz+e.r*.22],'#ffffff',10);
-  }
-  mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(features.mouth.map(v=>new THREE.Vector3(...v))),24,.0045*layout.H,8,false),0,0,0,shade(state.color,.65));
-  if(p.hairPhysics&&p.hair>0)group.userData.hairSimulation=createDynamicHair(THREE,group,layout,p,colors.hair);
-  if(p.artStyle===4)addHeroEquipment(THREE,group,p,layout,state.secondary);
-  group.scale.setScalar(p.height/5.2);
-  group.userData.characterHeight=layout.headY+layout.H*(Math.round(p.hairStyle)===4&&p.hair>0?.95:.58);
+  assembleHumanoidGroup(THREE,group,state,colors,bodyData,headData.mesh,headData.features,layout);
  } else if(mode==='sculpt'){
   const surface=mesh(sculptGeometry(THREE,state));
   if (surface.geometry.hasAttribute('color')) {
@@ -228,23 +269,105 @@ export function buildDesign(THREE, state, texture) {
   sphere.name='Curved highlight';group.children.at(-3).name='Beveled edge';wedge.name='Light-direction marker';
  } else if(mode==='composite'){
   const subj=Math.round(p.subject||0);
-  const plinth=mesh(new THREE.CylinderGeometry(2.1,2.25,.14,48),0,.07,0,'#2f3944');plinth.material.roughness=.8;
-  if(subj===0){ // Studio bust & plinth
-   mesh(new THREE.CylinderGeometry(.68,.84,.48,36),0,.38,0,state.secondary);
-   const head=mesh(new THREE.SphereGeometry(.72,36,28),0,1.42,0);head.scale.set(.92,1.12,.98);
-   const ring=mesh(new THREE.TorusGeometry(.95,.09,18,48),0,1.28,0,state.secondary);ring.rotation.set(.45,.3,0);
-  } else if(subj===1){ // Beveled study blocks
-   const s=new THREE.Shape(), w=.68, h=.68, r=.16;
+  const compMat=(opts)=>new THREE.MeshPhysicalMaterial(opts);
+  const addPart=(geo,material,x=0,y=0,z=0,name='')=>{const m=new THREE.Mesh(geo,material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;if(name)m.name=name;group.add(m);return m;};
+  const heroMat=compMat({color:state.color,roughness:.32,metalness:.14,clearcoat:.35,clearcoatRoughness:.28});
+  const accentMat=compMat({color:state.secondary,roughness:.24,metalness:.78});
+  const brassMat=compMat({color:'#d8b37a',roughness:.22,metalness:.92});
+  const slateMat=compMat({color:'#232933',roughness:.62,metalness:.25});
+  const mattePlinth=compMat({color:'#2b323d',roughness:.82,metalness:.08});
+  const glowColor=new THREE.Color('#ffdfb0');
+  const glowMat=new THREE.MeshBasicMaterial({color:glowColor.clone().multiplyScalar(2.6)});
+  const coolGlowMat=new THREE.MeshBasicMaterial({color:new THREE.Color('#8cd6ff').multiplyScalar(2.4)});
+  // Stepped studio plinth with chamfered brass trim
+  addPart(new THREE.CylinderGeometry(2.15,2.32,.14,72),mattePlinth,0,.07,0,'Studio plinth');
+  addPart(new THREE.CylinderGeometry(1.92,2.04,.07,72),slateMat,0,.175,0,'Plinth riser');
+  const plinthTrim=addPart(new THREE.TorusGeometry(1.96,.014,16,96),brassMat,0,.205,0,'Brass inlay ring');
+  plinthTrim.rotation.x=Math.PI/2;
+  if(subj===0){ // Studio bust & sculptural halo
+   // Tiered museum pedestal
+   addPart(new THREE.CylinderGeometry(.68,.78,.28,48),slateMat,0,.35,0,'Pedestal base');
+   addPart(new THREE.CylinderGeometry(.42,.62,.24,48),accentMat,0,.61,0,'Pedestal neck');
+   const collar=addPart(new THREE.TorusGeometry(.44,.028,16,64),brassMat,0,.72,0,'Pedestal collar');
+   collar.rotation.x=Math.PI/2;
+   // Sculpted abstract shoulders + neck + cranium form (lathe profile for crisp specular wrap)
+   const pts=[
+    new THREE.Vector2(0,0),new THREE.Vector2(.58,0),new THREE.Vector2(.64,.12),new THREE.Vector2(.56,.32),
+    new THREE.Vector2(.28,.44),new THREE.Vector2(.22,.58),new THREE.Vector2(.26,.70),new THREE.Vector2(.46,.82),
+    new THREE.Vector2(.54,1.02),new THREE.Vector2(.53,1.24),new THREE.Vector2(.42,1.46),new THREE.Vector2(.22,1.58),new THREE.Vector2(0,1.62)
+   ];
+   const bust=addPart(new THREE.LatheGeometry(pts,64),heroMat,0,.73,0,'Sculpted bust');
+   bust.scale.set(1.06,1,.92);
+   // Subtle sculpted brow/visor band catches key specular highlight
+   const brow=addPart(new THREE.TorusGeometry(.47,.035,16,48,Math.PI*0.72),brassMat,0,1.76,.14,'Sculptural visor');
+   brow.rotation.set(Math.PI*.48,0,Math.PI*0.14);
+   // Floating tilted halo ring with emissive inner rim
+   const haloOuter=addPart(new THREE.TorusGeometry(1.08,.045,24,96),accentMat,0,1.62,-.06,'Halo frame');
+   haloOuter.rotation.set(.32,-.28,0);
+   const haloCore=new THREE.Mesh(new THREE.TorusGeometry(1.03,.014,12,96),glowMat);
+   haloCore.position.set(0,1.62,-.06);haloCore.rotation.set(.32,-.28,0);haloCore.name='Halo filament';group.add(haloCore);
+   // Flanking balance sphere
+   addPart(new THREE.SphereGeometry(.2,36,24),brassMat,1.05,.41,.68,'Balance sphere');
+  } else if(subj===1){ // Look-dev shader rig (industry shader-ball inspired)
+   const s=new THREE.Shape(), w=.64, h=.64, r=.14;
    s.moveTo(-w+r,-h);s.lineTo(w-r,-h);s.quadraticCurveTo(w,-h,w,-h+r);s.lineTo(w,h-r);s.quadraticCurveTo(w,h,w-r,h);s.lineTo(-w+r,h);s.quadraticCurveTo(-w,h,-w,h-r);s.lineTo(-w,-h+r);s.quadraticCurveTo(-w,-h,-w+r,-h);s.closePath();
-   const bGeo=new THREE.ExtrudeGeometry(s,{depth:1.1,bevelEnabled:true,bevelSize:.1,bevelThickness:.1,bevelSegments:4});bGeo.translate(0,0,-.55);
-   const block=mesh(bGeo,-.55,1.02,0);block.rotation.y=.35;
-   const orb=mesh(new THREE.SphereGeometry(.62,36,24),.72,.76,.22,state.secondary);orb.material.roughness=.25;
-  } else { // Arch & spheres
-   const arch=new THREE.Shape();arch.moveTo(-1.3,0);arch.lineTo(-.55,0);arch.lineTo(-.55,1.1);arch.absarc(0,1.1,.55,Math.PI,0,true);arch.lineTo(.55,0);arch.lineTo(1.3,0);arch.lineTo(1.3,2.2);arch.lineTo(-1.3,2.2);arch.closePath();
-   const aGeo=new THREE.ExtrudeGeometry(arch,{depth:.55,bevelEnabled:true,bevelSize:.05,bevelThickness:.05,bevelSegments:3});aGeo.translate(0,0,-.275);
-   mesh(aGeo,0,.14,-.35);
-   mesh(new THREE.SphereGeometry(.42,32,24),-.1,.56,.45,state.secondary);
-   mesh(new THREE.SphereGeometry(.26,24,18),.65,.4,.65);
+   const bGeo=new THREE.ExtrudeGeometry(s,{depth:.96,bevelEnabled:true,bevelSize:.09,bevelThickness:.09,bevelSegments:5});bGeo.translate(0,0,-.48);
+   const block=addPart(bGeo,slateMat,-.68,.94,-.18,'Beveled monolith');block.rotation.y=.38;
+   // Shader sphere inside machined cutaway cage
+   addPart(new THREE.CylinderGeometry(.56,.62,.16,48),accentMat,.42,.29,.22,'Ball base');
+   addPart(new THREE.SphereGeometry(.56,56,40),heroMat,.42,.92,.22,'Primary ceramic sphere');
+   const cageA=addPart(new THREE.TorusGeometry(.64,.024,18,72),brassMat,.42,.92,.22,'Cage meridian');
+   cageA.rotation.set(.62,.42,0);
+   const cageB=addPart(new THREE.TorusGeometry(.64,.018,16,72),accentMat,.42,.92,.22,'Cage equator');
+   cageB.rotation.set(Math.PI*.48,-.28,0);
+   // Bright specular highlight sphere + HDR rim beacon
+   const pearl=compMat({color:'#f2f5f8',roughness:.08,metalness:.95,clearcoat:1,clearcoatRoughness:.05});
+   addPart(new THREE.SphereGeometry(.28,40,28),pearl,-.58,.49,.82,'Chrome calibration sphere');
+   const strip=new THREE.Mesh(new THREE.CylinderGeometry(.022,.022,1.15,16),coolGlowMat);
+   strip.position.set(-.22,.98,-.72);strip.rotation.z=.22;strip.name='Key beacon';group.add(strip);
+   // Matte calibration disc
+   addPart(new THREE.CylinderGeometry(.32,.34,.08,36),heroMat,.1,.25,1.08,'Matte swatch');
+  } else if(subj===2){ // Brutalist sunlit arch monument
+   const arch=new THREE.Shape();arch.moveTo(-1.38,0);arch.lineTo(-.62,0);arch.lineTo(-.62,1.18);arch.absarc(0,1.18,.62,Math.PI,0,true);arch.lineTo(.62,0);arch.lineTo(1.38,0);arch.lineTo(1.38,2.38);arch.lineTo(-1.38,2.38);arch.closePath();
+   const aGeo=new THREE.ExtrudeGeometry(arch,{depth:.56,bevelEnabled:true,bevelSize:.045,bevelThickness:.045,bevelSegments:4});aGeo.translate(0,0,-.28);
+   const archMat=compMat({color:state.color,roughness:.74,metalness:.06});
+   addPart(aGeo,archMat,0,.21,-.42,'Brutalist arch');
+   // Recessed inner arch trim emitting warm practical glow
+   const innerGlow=new THREE.Mesh(new THREE.TorusGeometry(.59,.018,12,48,Math.PI),glowMat);
+   innerGlow.position.set(0,1.39,-.16);innerGlow.name='Arch practical light';group.add(innerGlow);
+   // Reflective obsidian water basin in front
+   const basinMat=compMat({color:'#0a0e14',roughness:.16,metalness:.62,clearcoat:.9,clearcoatRoughness:.08});
+   addPart(new THREE.BoxGeometry(1.92,.06,1.12),basinMat,0,.24,.46,'Mirror basin');
+   // Floating brushed-gold sphere + flanking monolith spheres
+   addPart(new THREE.SphereGeometry(.42,48,36),brassMat,-.05,1.06,.24,'Floating gold sphere');
+   addPart(new THREE.SphereGeometry(.24,36,24),accentMat,.72,.45,.66,'Secondary sphere');
+   addPart(new THREE.BoxGeometry(.28,.62,.28),slateMat,-.86,.52,.58,'Counterweight pillar');
+  } else { // Lantern Core (HDR bloom & anamorphic showcase)
+   const darkMetal=compMat({color:'#1b212a',roughness:.36,metalness:.85});
+   addPart(new THREE.CylinderGeometry(.82,.96,.24,8),darkMetal,0,.33,0,'Lantern plinth');
+   addPart(new THREE.CylinderGeometry(.68,.78,.14,8),brassMat,0,1.98,0,'Lantern cap');
+   addPart(new THREE.ConeGeometry(.42,.42,8),darkMetal,0,2.26,0,'Lantern finial');
+   // Core pedestal & glowing HDR plasma orb
+   const coreOrb=new THREE.Mesh(new THREE.SphereGeometry(.42,48,36),glowMat);
+   coreOrb.position.set(0,1.18,0);coreOrb.name='HDR plasma core';group.add(coreOrb);
+   // Equatorial cyan accent ring
+   const coreRing=new THREE.Mesh(new THREE.TorusGeometry(.56,.02,16,72),coolGlowMat);
+   coreRing.position.set(0,1.18,0);coreRing.rotation.x=Math.PI/2;coreRing.name='Ion ring';group.add(coreRing);
+   // 6 armored vertical ribs around the core
+   for(let i=0;i<6;i++){
+    const a=i*Math.PI/3;
+    const rib=addPart(new THREE.BoxGeometry(.1,1.62,.16),i%2?accentMat:heroMat,Math.cos(a)*.74,1.18,Math.sin(a)*.74,'Cage rib '+(i+1));
+    rib.rotation.y=-a;
+   }
+   // Lower reflective collar & angled glass-metal fins
+   const collar=addPart(new THREE.TorusGeometry(.78,.032,16,64),brassMat,0,.48,0,'Lower brass collar');
+   collar.rotation.x=Math.PI/2;
+   const upperCollar=addPart(new THREE.TorusGeometry(.72,.028,16,64),brassMat,0,1.92,0,'Upper brass collar');
+   upperCollar.rotation.x=Math.PI/2;
+   // Grounded satellite nodes
+   for(const [sx,sz,r] of [[1.15,.55,.16],[-1.1,.45,.13]]){
+    addPart(new THREE.SphereGeometry(r,28,20),brassMat,sx,.21+r,sz,'Satellite node');
+   }
   }
  } else if(['texture','uv'].includes(mode)){
   const m=box(2,2,2);m.material=checker();

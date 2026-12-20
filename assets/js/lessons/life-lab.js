@@ -362,9 +362,8 @@ function fitSimulationViewport() {
   if (wrapWidth <= 0) return;
 
   const viewportHeight = window.visualViewport ? window.visualViewport.height : window.innerHeight;
-  const top = Math.max(0, canvasWrap.getBoundingClientRect().top);
-  const availableHeight = Math.floor(viewportHeight - top - 16);
-  const maxByHeight = availableHeight > 0 ? availableHeight : wrapWidth;
+  // The wrapper crops at 60vh, so a bigger square would hide rows of the grid (and jump in size with scrolling).
+  const maxByHeight = Math.floor(viewportHeight * 0.6) - 4;
   const targetSize = Math.max(180, Math.min(wrapWidth, maxByHeight));
 
   canvasWrap.style.setProperty("--sim-size", `${targetSize}px`);

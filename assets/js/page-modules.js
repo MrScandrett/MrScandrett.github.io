@@ -94,6 +94,10 @@
       needs: 'queue',
       why: 'URL-driven Today’s Class Queue playlist and step-by-step lesson bar (on-device, no accounts).'
     },
+    'layout-guard': {
+      file: 'layout-guard.js', global: 'ClassroomOSLayoutGuard',
+      why: 'Floating menus stay on screen and close on Escape or a press elsewhere; iPhones stop zooming on small fields.'
+    },
     'service-worker': {
       kind: 'service-worker',
       why: 'Content-hashed asset cache for repeat visits (dist/sw.js). Needs https, or ?sw=on on localhost.'
@@ -106,6 +110,7 @@
     lesson: [
       ['contrast-guard', 'now'],
       ['visitor-memory', 'now'],
+      ['layout-guard', 'parsed'],
       ['service-worker', 'idle'],
       ['lesson-related', 'idle'],
       ['subject-spine', 'idle'],
@@ -124,6 +129,7 @@
     site: [
       ['command-palette', 'idle'],
       ['contrast-guard', 'now'],
+      ['layout-guard', 'parsed'],
       ['presenter-mode', 'parsed'],
       ['class-queue', 'parsed'],
       ['script-explainer', 'visible'],

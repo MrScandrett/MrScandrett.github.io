@@ -28,8 +28,13 @@
     },
     steel: {
       label: 'Steel Tool',
-      copy: 'Steel selected. Save it for longer spans, bottom chords, or braces that keep stretching.',
+      copy: 'Steel selected ($90/m, max 6.7 m). Save it for longer spans, bottom chords, or braces that keep stretching.',
       prompt: 'Steel is stiffer and pricier. Use it where wood keeps sagging too much.'
+    },
+    cable: {
+      label: 'Cable Tool',
+      copy: 'Cable selected ($35/m, max 8.4 m). Carries tension only — goes slack if pushed into compression.',
+      prompt: 'Great for bottom chords or suspension hangers to cut cost under budget.'
     },
     delete: {
       label: 'Delete Tool',
@@ -50,8 +55,17 @@
   const reactionLayer = document.getElementById('bridge-reaction-layer');
   const memberLayer = document.getElementById('bridge-member-layer');
   const nodeLayer = document.getElementById('bridge-node-layer');
+  const previewLayer = document.getElementById('bridge-preview-layer');
   const selectionLayer = document.getElementById('bridge-selection-layer');
+  const fxLayer = document.getElementById('bridge-fx-layer');
   const ambulance = document.getElementById('bridge-ambulance');
+  const editButton = document.getElementById('bridge-edit-btn');
+  const soundButton = document.getElementById('bridge-sound-btn');
+  const hudBudget = document.getElementById('bridge-hud-budget');
+  const hudRisk = document.getElementById('bridge-hud-risk');
+  const hudTris = document.getElementById('bridge-hud-tris');
+  const hudStars = document.getElementById('bridge-hud-stars');
+  const AudioFX = window.BridgeAudio || null;
 
   const statusCard = document.getElementById('bridge-status-card');
   const statusPill = document.getElementById('bridge-status-pill');
@@ -96,6 +110,12 @@
   let lastScore = null;
   let bestScore = readBestScore();
   let editNotice = '';
+  let hoverPoint = null;
+  let hoverNodeId = null;
+  let hoverMemberId = null;
+  let fxParticles = [];
+  let fxRaf = 0;
+  let lastFailedSpot = null;
   const quizResults = new Map();
 
   function readBestScore() {
@@ -262,7 +282,7 @@
   }
 
   function isBuildTool(tool) {
-    return tool === 'road' || tool === 'wood' || tool === 'steel';
+    return tool === 'road' || tool === 'wood' || tool === 'steel' || tool === 'cable';
   }
 
   function formatCurrency(value) {
@@ -302,6 +322,139 @@
   function clearTestState() {
     stopAnimation();
     testState = createEmptyTestState();
+    fxParticles = [];
+    if (fxLayer) fxLayer.innerHTML = '';
+    if (editButton) editButton.style.display = 'none';
+  }
+
+  function spawnFx(type, x, y) {
+    if (!fxLayer) return;
+    if (type === 'collapse') {
+      for (let i = 0; i < 16; i += 1) {
+        fxParticles.push({
+          x, y,
+          vx: (Math.random() - 0.5) * 4.5,
+          vy: -1.5 - Math.random() * 3.2,
+          life: 44 + Math.random() * 20,
+          maxLife: 64,
+          size: 2.5 + Math.random() * 3,
+          color: i % 3 === 0 ? '#fde68a' : (i % 3 === 1 ? '#b18b58' : '#e24a3b'),
+          gravity: 0.14
+        });
+      }
+      for (let i = 0; i < 14; i += 1) {
+        fxParticles.push({
+          x: 230 + Math.random() * 320,
+          y: 268 + Math.random() * 14,
+          vx: (Math.random() - 0.5) * 3.2,
+          vy: -2.2 - Math.random() * 3.6,
+          life: 36 + Math.random() * 18,
+          maxLife: 54,
+          size: 3 + Math.random() * 4,
+          color: i % 2 === 0 ? '#e0f7ff' : '#7dd3fc',
+          gravity: 0.18
+        });
+      }
+    } else if (type === 'win') {
+      const palette = ['#22c55e', '#f59e0b', '#38bdf8', '#fb7185', '#fef08a'];
+      for (let i = 0; i < 36; i += 1) {
+        fxParticles.push({
+          x: 615 + (Math.random() - 0.5) * 80,
+          y: 135 + (Math.random() - 0.5) * 40,
+          vx: (Math.random() - 0.5) * 5.2,
+          vy: -2.6 - Math.random() * 3.8,
+          life: 62 + Math.random() * 26,
+          maxLife: 88,
+          size: 3 + Math.random() * 3.2,
+          color: palette[i % palette.length],
+          gravity: 0.08
+        });
+      }
+    }
+    if (!fxRaf) fxRaf = requestAnimationFrame(stepFx);
+  }
+
+  function stepFx() {
+    fxRaf = 0;
+    if (!fxLayer) return;
+    fxParticles = fxParticles.filter((p) => {
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vy += p.gravity;
+      p.life -= 1;
+      return p.life > 0;
+    });
+    const parts = fxParticles.map((p) => {
+      const op = Math.max(0, Math.min(1, p.life / (p.maxLife * 0.5))).toFixed(2);
+      return '<circle cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="' + p.size.toFixed(1) + '" fill="' + p.color + '" opacity="' + op + '"></circle>';
+    });
+    if (lastFailedSpot && !testState.running) {
+      parts.push(
+        '<circle class="bridge-fail-ring" cx="' + lastFailedSpot.x.toFixed(1) + '" cy="' + lastFailedSpot.y.toFixed(1) + '" r="12"></circle>' +
+        '<rect x="' + (lastFailedSpot.x - 42).toFixed(1) + '" y="' + Math.max(16, lastFailedSpot.y - 34).toFixed(1) + '" width="84" height="16" rx="4" fill="#991b1b" opacity="0.9"></rect>' +
+        '<text x="' + lastFailedSpot.x.toFixed(1) + '" y="' + Math.max(27, lastFailedSpot.y - 23).toFixed(1) + '" text-anchor="middle" fill="#fff" font-size="8.5" font-weight="800">' + lastFailedSpot.label + '</text>'
+      );
+    }
+    fxLayer.innerHTML = parts.join('');
+    if (fxParticles.length) fxRaf = requestAnimationFrame(stepFx);
+  }
+
+  function renderPreview(lookup) {
+    if (!previewLayer) return;
+    if (testState.running || testState.finished) {
+      previewLayer.innerHTML = '';
+      return;
+    }
+    const out = [];
+    if (selectedTool === 'delete') {
+      if (hoverMemberId != null) {
+        const m = bridgeState.members.find((item) => item.id === hoverMemberId);
+        if (m) {
+          const a = lookup.get(m.a);
+          const b = lookup.get(m.b);
+          if (a && b) {
+            const mx = (a.x + b.x) / 2;
+            const my = (a.y + b.y) / 2;
+            const refund = formatCurrency(Core.memberCost(bridgeState, m));
+            out.push('<line class="bridge-delete-hover" x1="' + a.x.toFixed(1) + '" y1="' + a.y.toFixed(1) + '" x2="' + b.x.toFixed(1) + '" y2="' + b.y.toFixed(1) + '"></line>');
+            out.push('<rect x="' + (mx - 30).toFixed(1) + '" y="' + (my - 22).toFixed(1) + '" width="60" height="16" rx="4" fill="#991b1b" opacity="0.92"></rect>');
+            out.push('<text x="' + mx.toFixed(1) + '" y="' + (my - 11).toFixed(1) + '" text-anchor="middle" fill="#fff" font-size="8.5" font-weight="700">-' + refund + '</text>');
+          }
+        }
+      } else if (hoverNodeId != null) {
+        const n = lookup.get(hoverNodeId);
+        if (n && !n.fixed) {
+          out.push('<circle cx="' + n.x.toFixed(1) + '" cy="' + n.y.toFixed(1) + '" r="11" fill="#ef4444" fill-opacity="0.22" stroke="#ef4444" stroke-width="2"></circle>');
+        }
+      }
+      previewLayer.innerHTML = out.join('');
+      return;
+    }
+    if (!isBuildTool(selectedTool) || !hoverPoint || !pointInBuildZone(hoverPoint)) {
+      previewLayer.innerHTML = '';
+      return;
+    }
+    const targetNode = hoverNodeId != null ? lookup.get(hoverNodeId) : null;
+    const snap = targetNode ? { x: targetNode.x, y: targetNode.y } : snapPoint(hoverPoint);
+    out.push('<circle cx="' + snap.x.toFixed(1) + '" cy="' + snap.y.toFixed(1) + '" r="5" fill="#1f7bd3" fill-opacity="0.35" stroke="#fff" stroke-width="1.2"></circle>');
+    if (selectedNodeId != null) {
+      const origin = lookup.get(selectedNodeId);
+      if (origin && (Math.abs(origin.x - snap.x) > 1 || Math.abs(origin.y - snap.y) > 1)) {
+        const len = distance(origin, snap);
+        const tooLong = Core.memberTooLong(selectedTool, len);
+        const meters = Core.toMeters(len).toFixed(1);
+        const estCost = formatCurrency(Core.toMeters(len) * MATERIALS[selectedTool].cost);
+        const mx = (origin.x + snap.x) / 2;
+        const my = (origin.y + snap.y) / 2;
+        const stroke = tooLong ? '#ef4444' : (selectedTool === 'cable' ? '#38bdf8' : '#22c55e');
+        const label = tooLong ? meters + ' m (max ' + Core.toMeters(MATERIALS[selectedTool].maxLength).toFixed(1) + ')' : meters + ' m · ' + estCost;
+        const pillW = tooLong ? 98 : 82;
+        out.push('<line x1="' + origin.x.toFixed(1) + '" y1="' + origin.y.toFixed(1) + '" x2="' + snap.x.toFixed(1) + '" y2="' + snap.y.toFixed(1) + '" stroke="' + stroke + '" stroke-width="4" stroke-dasharray="6 4" stroke-linecap="round" opacity="0.88"></line>');
+        out.push('<rect x="' + (mx - pillW / 2).toFixed(1) + '" y="' + (my - 23).toFixed(1) + '" width="' + pillW + '" height="16" rx="4" fill="' + (tooLong ? '#991b1b' : '#142d2d') + '" opacity="0.9"></rect>');
+        out.push('<text x="' + mx.toFixed(1) + '" y="' + (my - 12).toFixed(1) + '" text-anchor="middle" fill="#fff" font-size="8.5" font-weight="700">' + label + '</text>');
+      }
+    }
+    previewLayer.innerHTML = out.join('');
   }
 
   function loadState(factory) {
@@ -462,13 +615,19 @@
     const displayNodes = (testState.running || testState.finished) && testState.simNodes ? testState.simNodes : bridgeState.nodes;
     const lookup = nodeMapFrom(displayNodes);
     const stressMap = (testState.running || testState.finished) ? testState.memberStress : new Map();
+    const idleIds = testState.finished && testState.run
+      ? new Set(Core.idleMembers(bridgeState, testState.run.peakRatios).map((m) => m.id))
+      : new Set();
 
     memberLayer.innerHTML = bridgeState.members.map((member) => {
       const a = lookup.get(member.a);
       const b = lookup.get(member.b);
       const style = stressStyle(member, stressMap.get(member.id));
-
-      return window.BridgeMaterials.member(member, a, b, style, stressMap.get(member.id));
+      let markup = window.BridgeMaterials.member(member, a, b, style, stressMap.get(member.id));
+      if (idleIds.has(member.id)) {
+        markup += '<line class="bridge-idle-ring" x1="' + a.x.toFixed(1) + '" y1="' + a.y.toFixed(1) + '" x2="' + b.x.toFixed(1) + '" y2="' + b.y.toFixed(1) + '"></line>';
+      }
+      return markup;
     }).join('');
 
     nodeLayer.innerHTML = displayNodes.map(window.BridgeMaterials.node).join('');
@@ -482,8 +641,10 @@
       selectionLayer.innerHTML = '';
     }
 
+    renderPreview(lookup);
     renderReactionVectors(displayNodes);
     renderVehicle(displayNodes);
+    stepFx();
   }
 
   function finishTest(result, message) {
@@ -510,6 +671,12 @@
     }
     ambulance.classList.remove('bridge-amb-running');
     replayBtn.style.display = '';
+    if (editButton) editButton.style.display = '';
+    if (result === 'pass') {
+      const stars = testState.run ? Core.evaluateStars(bridgeState, testState.run, { budget: LEVEL_BUDGET, parCost: 4200 }) : 1;
+      spawnFx('win', 610, 140);
+      if (AudioFX) AudioFX.arrive(stars);
+    }
     render();
     updateDashboard();
   }
@@ -532,9 +699,12 @@
 
     stopAnimation();
     selectedNodeId = null;
+    lastFailedSpot = null;
+    if (editButton) editButton.style.display = 'none';
     testState = createEmptyTestState();
     testState.running = true;
     testState.run = Core.createCrossing(bridgeState);
+    if (AudioFX) AudioFX.startRun();
     testState.path = path;
     testState.simNodes = testState.run.simNodes;
     testState.memberStress = computeMemberStress(testState.simNodes);
@@ -603,10 +773,41 @@
       render();
       updateDashboard();
 
+      if (AudioFX && testState.run) {
+        const curRisk = Math.max(run.maxStrain, run.maxSag / ROAD_FAILURE_SAG, run.maxSlope / ROAD_FAILURE_SLOPE);
+        AudioFX.stressCreak(curRisk);
+      }
+
       if (run.status === 'fail') {
         testState.collapsing = true;
         testState.collapseFrames = 0;
         testState.collapseMessage = FAILURE_MESSAGES[run.reason];
+        const snapLookup = nodeMapFrom(run.simNodes);
+        let fxX = 390;
+        let fxY = DECK_Y;
+        let label = run.reason.toUpperCase() + ' LIMIT';
+        if (run.failedMemberId != null) {
+          const fm = bridgeState.members.find((m) => m.id === run.failedMemberId);
+          if (fm) {
+            const fa = snapLookup.get(fm.a);
+            const fb = snapLookup.get(fm.b);
+            if (fa && fb) {
+              fxX = (fa.x + fb.x) / 2;
+              fxY = (fa.y + fb.y) / 2;
+              label = run.failedMemberMode === 'compression' ? 'BUCKLED' : 'SNAPPED';
+            }
+          }
+        } else if (run.failedNodeId != null) {
+          const fn = snapLookup.get(run.failedNodeId);
+          if (fn) {
+            fxX = fn.x;
+            fxY = fn.y;
+            label = run.reason === 'sag' ? 'TOO MUCH SAG' : 'TOO STEEP';
+          }
+        }
+        lastFailedSpot = { x: fxX, y: fxY, label };
+        spawnFx('collapse', fxX, fxY);
+        if (AudioFX) AudioFX.collapse();
         if (!testState.failureFeedbackPlayed) {
           triggerFailureFeedback();
           testState.failureFeedbackPlayed = true;
@@ -673,6 +874,7 @@
     const node = createNode(bridgeState.nextNodeId, point.x, point.y, false);
     bridgeState.nextNodeId += 1;
     bridgeState.nodes.push(node);
+    if (AudioFX) AudioFX.placeNode();
     return node;
   }
 
@@ -684,6 +886,7 @@
 
     bridgeState.nodes = bridgeState.nodes.filter((candidate) => candidate.id !== nodeId);
     bridgeState.members = bridgeState.members.filter((member) => member.a !== nodeId && member.b !== nodeId);
+    if (AudioFX) AudioFX.deleteMember();
 
     if (selectedNodeId === nodeId) {
       selectedNodeId = null;
@@ -692,6 +895,7 @@
 
   function removeMember(memberId) {
     bridgeState.members = bridgeState.members.filter((member) => member.id !== memberId);
+    if (AudioFX) AudioFX.deleteMember();
   }
 
   function connectNodes(a, b, type) {
@@ -702,10 +906,12 @@
     if (Core.memberTooLong(type, span)) {
       editNotice = MATERIALS[type].label + ' members can be at most ' + Core.toMeters(MATERIALS[type].maxLength).toFixed(1) +
         ' m; that gap is ' + Core.toMeters(span).toFixed(1) + ' m. Add a joint in between' +
-        (type !== 'steel' && !Core.memberTooLong('steel', span) ? ', or use steel, which spans further.' : '.');
+        (type !== 'steel' && type !== 'cable' && !Core.memberTooLong('steel', span) ? ', or use steel/cable, which spans further.' : '.');
+      if (AudioFX) AudioFX.error();
       return false;
     }
     editNotice = '';
+    if (AudioFX) AudioFX.placeMember(type);
 
     const existing = memberBetween(bridgeState, a, b);
 
@@ -856,6 +1062,28 @@
     scoreEl.textContent = lastScore == null ? '—' : lastScore.toLocaleString();
     bestScoreEl.textContent = bestScore == null ? '—' : bestScore.toLocaleString();
     attemptsEl.textContent = String(attempts);
+    if (hudBudget) {
+      hudBudget.textContent = formatCurrency(cost) + ' / ' + formatCurrency(LEVEL_BUDGET);
+      hudBudget.parentElement.classList.toggle('is-over', budgetDelta < 0);
+      hudBudget.parentElement.classList.toggle('is-good', budgetDelta >= 0 && cost > 0 && cost <= 4200);
+    }
+    if (hudRisk) {
+      hudRisk.textContent = tested ? asPercent(Math.min(riskValue, 1.5)) : '—';
+      hudRisk.parentElement.classList.toggle('is-over', tested && riskValue > 1);
+      hudRisk.parentElement.classList.toggle('is-warn', tested && riskValue > 0.75 && riskValue <= 1);
+      hudRisk.parentElement.classList.toggle('is-good', tested && riskValue <= 0.75);
+    }
+    if (hudTris) {
+      hudTris.textContent = Math.min(triangleCount, REQUIRED_TRIANGLES) + ' / ' + REQUIRED_TRIANGLES;
+      hudTris.parentElement.classList.toggle('is-good', trianglesDone);
+    }
+    if (hudStars) {
+      const stars = (testState.finished && testState.result === 'pass' && testState.run)
+        ? Core.evaluateStars(bridgeState, testState.run, { budget: LEVEL_BUDGET, parCost: 4200 })
+        : 0;
+      hudStars.textContent = '★'.repeat(stars) + '☆'.repeat(3 - stars);
+      hudStars.parentElement.classList.toggle('is-good', stars === 3);
+    }
     readyRoadEl.classList.toggle('is-ready', Boolean(path));
     readyTrianglesEl.classList.toggle('is-ready', trianglesDone);
     readyTrianglesEl.textContent = Math.min(triangleCount, REQUIRED_TRIANGLES) + '/' + REQUIRED_TRIANGLES +
@@ -965,7 +1193,19 @@
   });
 
   svg.addEventListener('pointermove', function (event) {
+    const pt = pointFromEvent(event);
+    hoverPoint = pt;
+    const t = event.target instanceof Element ? event.target : null;
+    const ne = t ? t.closest('[data-node-id]') : null;
+    const me = t ? t.closest('[data-member-id]') : null;
+    hoverNodeId = ne ? Number(ne.dataset.nodeId) : null;
+    hoverMemberId = !ne && me ? Number(me.dataset.memberId) : null;
+
     if (!dragState) {
+      if (!testState.running && !testState.finished) {
+        const displayNodes = bridgeState.nodes;
+        renderPreview(nodeMapFrom(displayNodes));
+      }
       return;
     }
 
@@ -1069,6 +1309,31 @@
   undoButton.addEventListener('click', undoLastChange);
 
   replayBtn.addEventListener('click', runTest);
+  if (editButton) {
+    editButton.addEventListener('click', function () {
+      if (testState.running) return;
+      clearTestState();
+      replayBtn.style.display = 'none';
+      ambulance.classList.remove('bridge-amb-running');
+      render();
+      updateDashboard();
+    });
+  }
+  if (soundButton && AudioFX) {
+    soundButton.addEventListener('click', function () {
+      const next = !AudioFX.isMuted();
+      AudioFX.setMuted(next);
+      soundButton.classList.toggle('is-active', !next);
+      soundButton.setAttribute('aria-pressed', String(!next));
+      soundButton.textContent = next ? 'Sound: Off' : 'Sound: On';
+    });
+  }
+  svg.addEventListener('pointerleave', function () {
+    hoverPoint = null;
+    hoverNodeId = null;
+    hoverMemberId = null;
+    if (previewLayer) previewLayer.innerHTML = '';
+  });
   blueprintToggle.addEventListener('change', function () {
     stage.classList.toggle('is-blueprint', blueprintToggle.checked);
   });
@@ -1116,9 +1381,26 @@
 
   document.addEventListener('keydown', function (event) {
     const typing = event.target instanceof Element && event.target.closest('input, textarea, select, [contenteditable]');
-    if (!typing && (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z') {
+    if (typing) return;
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z') {
       event.preventDefault();
       undoLastChange();
+      return;
+    }
+    const toolMap = { '1': 'move', '2': 'road', '3': 'wood', '4': 'steel', '5': 'cable', '6': 'delete' };
+    if (toolMap[event.key] && !testState.running) {
+      setTool(toolMap[event.key]);
+      return;
+    }
+    if (event.key === 'Escape') {
+      selectedNodeId = null;
+      render();
+      return;
+    }
+    if (event.key === ' ' && !event.target.closest('button, a')) {
+      event.preventDefault();
+      if (!testState.running) runTest();
+      return;
     }
     if (event.key === 'Enter' && document.activeElement === svg && !testState.running) {
       runTest();

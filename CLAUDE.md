@@ -123,6 +123,10 @@ Saved links, bookmarks and students' saved work point at old URLs, so moving a l
   `graph-expr.js` (graphing calculator's parser, `tests/graph-expr.test.mjs`) and `fourier-kit.js`
   (`tests/fourier-kit.test.mjs`) are the worked examples. Check the move by comparing canvas screenshots
   before and after; both of those pages came out pixel-identical.
+- **Theme scenes load when a theme uses them.** Every page downloads `canvas-bg.js`, so it holds only the loop, Day/Night and shared
+  brushes. Orbit, Herbarium, Drafting, Schematic, Meters, Atlas, Maples and Flurries live in `canvas-bg-scenes.js` (`SCENES` in
+  canvas-bg.js lists them; `host` passes the brushes, `sync()` the live state, also needed in image `onload`s). Draw a new theme's
+  scene there. Tests: `node --test tests/canvas-bg.test.mjs`.
 - **The Oceanic sea** (`canvas-bg-ocean.js`, background id `abyss`, lazy-loaded) is one WebGL2 scene with two casts: light themes
   get the sunlit reef (`oceanic-day`), dark ones the abyss (`oceanic`), and switching dives between them. Animals are tubes of
   ellipses (`build.<kind>`, about one unit long, facing +x), drawn instanced with the swimming done in the vertex shader (`mode`)
@@ -162,6 +166,35 @@ uncommitted, so it no longer needs a second "regenerate updates" commit.
 - `npm run check:themes` — theme contrast
 - `npm run a11y` — pa11y against `data/a11y-baseline.json` (blocks deploys; `npm run a11y:page -- <fragment>`
   audits matching pages with no baseline)
+
+## Layout: phones to projectors
+
+Every page is meant to work from 320px phones to 4K, at 80–200% zoom, with enlarged text and in every skin. The shared
+pieces are `assets/css/components/layout-guard.css` (imported by classroom-home.css; nearly all of it `:where()`, so any
+lesson rule wins) and `assets/js/layout-guard.js` (page-modules). They already do these, so don't hand-build them:
+
+- Dropdowns and menus are nudged, capped and scrolled to stay on screen; a dropdown `<details>` closes on Escape or an
+  outside press (`data-menu-stay` keeps it open).
+- A row of tabs or tools that scrolls sideways (`overflow-x: auto`) fades at the end that has more (`data-more`), and a
+  wrapped `nav` of more than 3 lines folds into one row on phones (`data-one-row`).
+- The header drops its labels, then the link list, then Print when the row is too full (`data-tight`), so enlarged text fits.
+- Checkboxes, `summary` and nav links get finger-sized targets on touch screens. Opt out with `data-layout-guard="off"`.
+
+When writing lesson CSS:
+
+- Card grids: `repeat(auto-fit, minmax(min(260px, 100%), 1fr))`, never a bare `260px` (a test fails). Two columns beside
+  wide content: `minmax(0, 1fr)`.
+- Never style bare `svg`, `nav`, `header` or `button`; scope them to the lesson or they restyle the site header.
+- A sim beside a long control list: give it a height (`clamp(380px, calc(100svh - 6rem), 680px)`) and
+  `position: sticky`, don't let it stretch to the list. `SimKit.canvas2d` sizes the canvas to its parent, so give the canvas
+  its own wrapper.
+- Selected and focused must look different. The site's selected ring is in `theme-surfaces.css`.
+
+Checks: `npm run check:layout` (30 pages × 9 sizes against `docs/layout-baseline.json`, a ratchet; about a minute; runs on
+deploy as the `layout` job, which reports but does not block), `npm run audit:layout -- --match=<path>` for a page you
+touched (`--text=150`, `--skin=`, `--theme=`, `--shots=DIR`; with no filter every page, ~25 minutes), and
+`npm run audit:menus -- --match=<path>` opens every menu and checks it fits. Fix the page rather than the baseline.
+Tests: `node --test tests/layout-guard.test.mjs`.
 
 ## Lesson library shelves and search
 

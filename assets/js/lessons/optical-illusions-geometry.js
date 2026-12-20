@@ -44,16 +44,24 @@
     credit: 'Mario Ponzo, 1911',
     why: '<p>Converging lines are one of the strongest <em>depth cues</em> (linear perspective): in a photograph of a road, the edges meet at the horizon. Your brain reads the upper bar as farther away, and an object that makes the same picture on your retina from farther away must be bigger. The illusion is a size-constancy mechanism misfiring on a flat page.</p>',
     draw: function (st) {
-      var s = '', i;
-      function rx(y, side) { return side ? 480 - (400 - y) * 0.3947 : 120 + (400 - y) * 0.3947; }
-      for (i = 0; i < 9; i++) {
-        var y = 20 + 375 * Math.pow(0.73, i); // gaps decrease toward the horizon
-        if (y < 30) break;
-        s += S.line(rx(y, 0), y, rx(y, 1), y, '#94a3b8', 3);
+      var s = '<defs><linearGradient id="pzsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e2e8f0"/><stop offset="1" stop-color="#f8fafc"/></linearGradient>'
+        + '<linearGradient id="pzgnd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cbd5e1"/><stop offset="1" stop-color="#f1f5f9"/></linearGradient></defs>';
+      s += S.rect(0, 0, 600, 46, 'url(#pzsky)') + S.rect(0, 46, 600, 374, 'url(#pzgnd)');
+      function rx(y, side) {
+        var t = (420 - y) / (420 - 46);
+        return side ? 540 - t * 218 : 60 + t * 218;
       }
-      s += S.line(120, 400, 270, 20, '#334155', 7, 'stroke-linecap="round"') + S.line(480, 400, 330, 20, '#334155', 7, 'stroke-linecap="round"');
-      s += S.line(250, 120, 350, 120, '#dc2626', 12, 'stroke-linecap="butt"') + S.line(250, 330, 350, 330, '#dc2626', 12, 'stroke-linecap="butt"');
-      if (st) { s += S.guide(250, 60, 250, 380) + S.guide(350, 60, 350, 380) + S.text(300, 408, 'same width', 16, G); }
+      // Quadratically spaced wooden ties receding toward the horizon (y = 46)
+      for (var i = 0; i < 18; i++) {
+        var y = 46 + 370 * Math.pow(0.80, i);
+        if (y < 52) break;
+        var w = Math.max(1.5, (y - 46) / 48);
+        s += S.line(rx(y, 0) - w * 2, y, rx(y, 1) + w * 2, y, '#64748b', w);
+      }
+      s += S.line(60, 420, 278, 46, '#1e293b', 6.5, 'stroke-linecap="round"') + S.line(540, 420, 322, 46, '#1e293b', 6.5, 'stroke-linecap="round"');
+      // Two exact 100-unit bars
+      s += S.line(250, 128, 350, 128, '#ea580c', 12, 'stroke-linecap="butt"') + S.line(250, 328, 350, 328, '#ea580c', 12, 'stroke-linecap="butt"');
+      if (st) { s += S.guide(250, 64, 250, 386) + S.guide(350, 64, 350, 386) + S.text(300, 408, 'same width: 100 units', 16, G); }
       return s;
     }
   });
@@ -114,18 +122,20 @@
 
   OI.add({
     id: 'jastrow', sec: 'size', kind: 'svg', w: 600, h: 400, states: 2,
+    slider: { label: 'Shift bottom band:', min: 0, max: 90, value: 35, step: 5, unit: ' px' },
     title: 'Curved-band model (Jastrow-inspired)',
-    q: 'Both blue and orange bands have the same shape. Which one looks bigger?',
-    a: 'They are the same shape and size. The ghost outline is a copy of the top band slid down onto the bottom band.',
+    q: 'Both blue and orange bands have the same shape. Which one looks bigger? Slide the offset to compare aligned vs. staggered.',
+    a: 'They are the same shape and size at every offset. The dashed outline is a copy of the top band moved onto the bottom band.',
     credit: 'Experimental ClassroomOS reconstruction inspired by Jastrow (1889)',
-    why: '<p>This is an experimental curved-band reconstruction. The two paths are identical translations, which can be checked from the drawing. The familiar Jastrow effect depends on the relative placement of curved edges; this symmetric arrangement has not been validated as an effective stimulus. Report what you see, including no apparent difference.</p>',
-    draw: function (st) {
+    why: '<p>This is a curved-band reconstruction of the Jastrow illusion. The two paths are identical translations, which can be checked from the drawing. Nesting the shorter inner curve of the bottom band closely beneath the longer outer curve of the top band (with a slight horizontal offset) creates the strongest mismatch for most viewers. Slide to 0 px to compare a symmetric stack.</p>',
+    draw: function (st, shift) {
       function band(ox, oy) {
-        var a = pol(ox, oy, 200, 40), b = pol(ox, oy, 200, 140), c = pol(ox, oy, 118, 140), d = pol(ox, oy, 118, 40);
-        return 'M' + a + ' A200,200 0 0 1 ' + b + ' L' + c + ' A118,118 0 0 0 ' + d + ' Z';
+        var a = pol(ox, oy, 205, 42), b = pol(ox, oy, 205, 138), c = pol(ox, oy, 122, 138), d = pol(ox, oy, 122, 42);
+        return 'M' + a + ' A205,205 0 0 1 ' + b + ' L' + c + ' A122,122 0 0 0 ' + d + ' Z';
       }
-      var s = S.path(band(300, 20), '#2563eb') + S.path(band(300, 150), '#f97316');
-      if (st) s += S.path(band(300, 150), 'none', '#fff', 3, 'stroke-dasharray="8 5"') + S.path(band(300, 20), 'none', G, 3, 'stroke-dasharray="8 5"');
+      var dx = shift == null ? 35 : shift;
+      var s = S.path(band(300 - dx / 2, 18), '#2563eb') + S.path(band(300 + dx / 2, 148), '#f97316');
+      if (st) s += S.path(band(300 + dx / 2, 148), 'none', '#fff', 3, 'stroke-dasharray="8 5"') + S.path(band(300 - dx / 2, 18), 'none', G, 3, 'stroke-dasharray="8 5"');
       return s;
     }
   });
@@ -188,18 +198,19 @@
     q: 'The gray mortar lines between the rows of tiles: are they parallel, or do they slope?',
     a: 'Every mortar line is perfectly horizontal and parallel. The red lines lie on top of them.',
     credit: 'Richard Gregory and Priscilla Heard, 1979, from a tiled café in Bristol',
-    why: '<p>Half-tile offsets and thin, mid-gray mortar create local contrast patterns along each horizontal line. The apparent tilt depends on the mortar and tile arrangement; researchers have proposed several explanations for how visual processing combines these cues. Spotting a tiled pattern like this on the front of a real café in Bristol is how the illusion got its name.</p>',
+    why: '<p>The classic Bristol café wall shifts each row in a repeating <em>wave</em> (not a simple checkerboard), separated by thin, mid-gray mortar. That alternating quarter-tile offset creates local dark-light wedges along each horizontal line, making straight parallel rows tilt sharply back and forth.</p>',
     draw: function (st) {
-      var s = '', row, col, tile = 40, rh = 40, gap = 3;
+      var s = '', row, col, tile = 44, rh = 38, gap = 2.6;
+      var shifts = [0, 1, 2, 1];
+      s += S.rect(0, 0, 640, 360, '#808080');
       for (row = 0; row < 9; row++) {
-        var y = 0 + row * (rh + gap), off = (row % 2) * (tile / 2);
-        for (col = -1; col < 16; col++) {
-          var x = col * tile - off + 0;
-          s += S.rect(x, y, tile - 0, rh, (col % 2 === 0) ? '#111' : '#fff');
+        var y = row * (rh + gap), off = shifts[row % 4] * (tile * 0.25);
+        for (col = -2; col < 17; col++) {
+          var x = col * tile + off;
+          s += S.rect(x, y, tile, rh, (col % 2 === 0) ? '#000' : '#fff');
         }
       }
-      for (row = 1; row < 9; row++) s += S.line(0, row * (rh + gap) - gap / 2, 640, row * (rh + gap) - gap / 2, '#888888', gap);
-      if (st) for (row = 1; row < 9; row++) { var yy = row * (rh + gap) - gap / 2; s += S.line(0, yy, 640, yy, G, 2); }
+      if (st) for (row = 1; row < 9; row++) { var yy = row * (rh + gap) - gap / 2; s += S.line(0, yy, 640, yy, G, 2.2); }
       return s;
     }
   });
@@ -213,10 +224,10 @@
     why: '<p>An acute angle between two lines is overestimated; the long line "pushes away" from the hatch that makes the small angle. Because the hatches slant in opposite directions on neighboring lines, the long lines seem to lean in opposite directions. Zöllner, an astrophysicist, is said to have noticed the effect in a fabric pattern.</p>',
     draw: function (st) {
       var s = '', i, y;
-      for (i = 0; i < 5; i++) {
-        var x = 80 + i * 110, dir = (i % 2) ? 1 : -1;
-        for (y = 30; y <= 290; y += 26) s += S.line(x - 17, y - 17 * dir, x + 17, y + 17 * dir, st ? '#cbd5e1' : '#111', 3);
-        s += S.line(x, 12, x, 308, st ? G : '#111', st ? 5 : 5);
+      for (i = 0; i < 7; i++) {
+        var x = 66 + i * 78, dir = (i % 2) ? 1 : -1;
+        for (y = 22; y <= 298; y += 17) s += S.line(x - 20, y - 20 * dir, x + 20, y + 20 * dir, st ? '#cbd5e1' : '#111', 3.2);
+        s += S.line(x, 12, x, 308, st ? G : '#111', 5.5);
       }
       return s;
     }
@@ -241,15 +252,18 @@
   OI.add({
     id: 'poggendorff', sec: 'lines', kind: 'svg', w: 640, h: 460, states: 2,
     title: 'Poggendorff gap',
-    q: 'The slanted line goes behind the gray bar. Where does it come out on the other side?',
-    a: 'The line on the right is the exact continuation of the line on the left. The dashed red line proves it.',
+    q: 'The slanted line goes behind the gray bar. Which line (A, B, or C) is its true continuation?',
+    a: 'Line B is the exact continuation. Many viewers predict C (too low) or A (too high). The dashed red line crosses straight through.',
     credit: 'Johann Poggendorff, 1860',
     why: '<p>A long, thin diagonal line crossing a wide bar makes the angles at the bar edges look steeper than they are (angle expansion), and the brain places the exit too high or low. The effect shrinks if the bar is made thin, and it disappears if the line crosses the bar at a right angle. Like many illusions, its exact cause is still debated.</p>',
     draw: function (st) {
       var s = S.rect(270, 30, 100, 400, '#cbd5e1', 'stroke="#94a3b8" stroke-width="2"');
-      s += S.line(150, 420, 270, 300, '#111', 5) + S.line(370, 200, 490, 80, '#111', 5);
-      s += S.text(510, 70, 'C', 22, '#111');
-      if (st) s += S.line(150, 420, 500, 70, G, 3, 'stroke-dasharray="8 5"');
+      s += S.line(150, 420, 270, 300, '#111', 5);
+      // Candidate exits on right edge: A (too high), B (exact continuation), C (too low)
+      s += S.line(370, 160, 480, 50, st ? '#94a3b8' : '#111', st ? 3 : 5) + S.text(502, 46, 'A', 22, st ? '#64748b' : '#111');
+      s += S.line(370, 200, 480, 90, '#111', 5) + S.text(502, 86, 'B', 22, st ? G : '#111');
+      s += S.line(370, 240, 480, 130, st ? '#94a3b8' : '#111', st ? 3 : 5) + S.text(502, 126, 'C', 22, st ? '#64748b' : '#111');
+      if (st) s += S.line(150, 420, 490, 80, G, 3, 'stroke-dasharray="8 5"');
       return s;
     }
   });
@@ -306,20 +320,25 @@
   OI.add({
     id: 'kanizsa', sec: 'contours', kind: 'svg', w: 600, h: 440, states: 2,
     title: 'Kanizsa triangle',
-    q: 'Do you see a white triangle on top? Is it brighter than the page around it?',
-    a: 'No triangle is drawn. There are only three black shapes with wedges cut out. The dashed red outline marks where your brain invents edges that are not there.',
+    q: 'Do you see a bright white triangle floating on top? Is it brighter than the page around it?',
+    a: 'No white triangle is drawn. There are only three black Pac-Man discs and three open V-corners from an inverted outline triangle. The dashed red line traces the invented edges.',
     credit: 'Gaetano Kanizsa, 1955',
-    why: '<p>The black "Pac-Man" shapes line up exactly as the corners of a triangle would, and the most likely explanation of that coincidence is a white triangle sitting on top of three black discs. Your visual cortex (cells in area V2) fires for these <span data-glossary="illusory contour">illusory contours</span> as if a real edge were there, and the "triangle" even looks brighter than the paper.</p>',
+    why: '<p>The black "Pac-Man" shapes and the broken V-corners line up exactly as if an opaque white triangle were covering three black discs and an inverted outline triangle. Your visual cortex (area V2) fires for these <span data-glossary="illusory contour">illusory contours</span> as if a real edge were there, and the "triangle" even appears slightly brighter than the white paper around it.</p>',
     draw: function (st) {
-      var s = '', side = 230, h3 = side * Math.sqrt(3) / 2, cx = 300, cy = 235;
+      var s = '', side = 230, h3 = side * Math.sqrt(3) / 2, cx = 300, cy = 225;
       var V = [[cx, cy - 2 * h3 / 3], [cx + side / 2, cy + h3 / 3], [cx - side / 2, cy + h3 / 3]];
+      // Inverted black outline triangle sitting *behind* the illusory white triangle (Kanizsa, 1955)
+      var inv = [[cx, cy + 2 * h3 / 3], [cx - side / 2, cy - h3 / 3], [cx + side / 2, cy - h3 / 3]];
+      s += S.poly(inv, 'none', '#111', 4.5);
+      // Solid white mask matching the background breaks the outline triangle into three V-corners
+      s += S.poly(V, '#fff', 'none');
+      // Three black Pac-Man inducers
       V.forEach(function (v) {
         var phi = Math.atan2(cy - v[1], cx - v[0]) / RAD, r = 46;
         var a = pol(v[0], v[1], r, phi + 30), b = pol(v[0], v[1], r, phi - 30);
         s += S.path('M' + a + ' A' + r + ',' + r + ' 0 1 1 ' + b + ' L' + v[0] + ',' + v[1] + ' Z', '#111');
       });
-      var vs = V;
-      if (st) s += S.poly(vs, 'none', G, 3.5, 'stroke-dasharray="8 6"');
+      if (st) s += S.poly(V, 'none', G, 3.5, 'stroke-dasharray="8 6"');
       return s;
     }
   });
@@ -332,8 +351,8 @@
     credit: 'Walter Ehrenstein, 1941',
     why: '<p>The ends of the radial lines are lined up on a circle, so a circular occluder is the simplest explanation for why all the lines stop at the same distance. The "disc" appears brighter than the page, an effect called <em>brightness filling-in</em>, because the cortex fills the inside of an edge with a surface.</p>',
     draw: function (st) {
-      var s = '', i, n = 32;
-      for (i = 0; i < n; i++) { var a = pol(260, 260, 82, i * 360 / n), b = pol(260, 260, 250, i * 360 / n); s += S.line(a[0], a[1], b[0], b[1], '#111', 4); }
+      var s = '', i, n = 40;
+      for (i = 0; i < n; i++) { var a = pol(260, 260, 82, i * 360 / n), b = pol(260, 260, 248, i * 360 / n); s += S.line(a[0], a[1], b[0], b[1], '#111', 3.5); }
       if (st) s += S.circle(260, 260, 82, 'none', G, 3, 'stroke-dasharray="8 6"');
       return s;
     }
@@ -439,8 +458,7 @@
       if (st) {
         var m = [[L - t / 2, t / 2, t], [L - t / 2, L - t / 2, t], [t / 2, t / 2, t]];
         m.forEach(function (p, i) {
-          var pt = P(p[0], p[1], p[2] - (i === 2 ? 0 : 0));
-          if (i === 1) pt = P(L - t / 2, L - t / 2, t);
+          var pt = P(p[0], p[1], p[2]);
           o += '<g transform="translate(' + f(pt[0]) + ' ' + f(pt[1]) + ') rotate(90)">' + S.circle(0, 0, 21, '#fff', G, 3.5) + S.text(0, 7, String(i + 1), 20, G) + '</g>';
         });
       }

@@ -30,6 +30,11 @@ export const journeys = [
     { path: ['Thessalonica', 'Corinth', 'Philippi', 'Troas'], ref: 'Acts 20:1–12', company: 'Acts 20:4 names companions from several regions.', event: 'Acts describes travel through Macedonia and Greece, then the gathering at Troas. Some mapped stops are inferred from the wider itinerary.', letter: 'Paul mentions Macedonia in 2 Corinthians 2:13 and 7:5.' },
     { path: ['Miletus'], ref: 'Acts 20:13–38', company: 'Travel companions and the elders called from Ephesus', event: 'Paul calls the Ephesian elders to Miletus and gives them a farewell charge.', letter: 'Compare the concerns about leadership here with Paul’s address to church leaders in Philippians 1:1.' },
     { path: ['Cos', 'Rhodes', 'Patara', 'Tyre', 'Caesarea', 'Jerusalem'], ref: 'Acts 21:1–17', company: 'The traveling group and believers who host them along the way', event: 'Paul continues after warnings about what awaits him at Jerusalem.', letter: 'Romans 15:25–31 discusses a trip to Jerusalem and aid for believers there.' }
+  ] },
+  { title: 'Voyage to Rome · in custody', start: 'Caesarea', steps: [
+    { path: ['Sidon', 'Myra', 'Fair Havens'], ref: 'Acts 27:1–8', company: 'Paul, other prisoners, Julius the centurion, and Aristarchus', event: 'Paul sails under Roman custody. The group changes ships at Myra and reaches Fair Havens after difficult sailing.', letter: 'This is a prisoner voyage rather than another freely chosen missionary journey.' },
+    { path: ['Malta'], ref: 'Acts 27:9–44; 28:1–10', company: 'Crew, soldiers, prisoners, and the traveling group', event: 'A storm interrupts the sailing plans. The ship is lost, but all aboard reach land; the islanders welcome them.', letter: 'The route is deliberately schematic: Acts tells the story of the voyage, not a precise modern sailing track.' },
+    { path: ['Syracuse', 'Rhegium', 'Puteoli', 'Rome'], ref: 'Acts 28:11–31', company: 'The traveling group and believers who meet Paul on the way', event: 'The group goes on to Italy. At Rome Paul receives visitors and teaches while under guard.', letter: 'Acts concludes in Rome. The book does not narrate Paul’s later death.' }
   ] }
 ];
 

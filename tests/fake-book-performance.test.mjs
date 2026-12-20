@@ -30,3 +30,31 @@ test('missing and stalled samples release the transport',async()=>{
   await readyForAttack(Promise.reject(Error('offline')));
   await readyForAttack(new Promise(()=>{}),5);
 });
+
+import {articulate,chordAttacks} from '../src/fake-book/performance.mjs';
+
+test('strums alternate direction and remain inside short chord slots',()=>{
+  const ms=[67,60,64];
+  const events=[0,.5].map(t=>({t,kind:'pno',ms,dur:.4,vel:.6}));
+  const [down,up]=articulate(events,80,'rock','guitar');
+  assert.deepEqual(chordAttacks(down,.05,'rock').map(n=>n.m),[60,64,67]);
+  const strokes=chordAttacks(up,.05,'rock');
+  assert.deepEqual(strokes.map(n=>n.m),[67,64,60]);
+  assert.ok(up.muted && strokes[2].delay<.05);
+  assert.deepEqual(ms,[67,60,64]);
+  assert.equal(events[0].guitar,undefined);
+});
+
+test('generated parts preserve strict timing, lift repeated bass and pedal only same harmony',()=>{
+  const events=[0,1,2].flatMap(t=>[
+    {t,kind:'bass',dur:1,m:40},{t,kind:'pno',dur:.95,ci:t===2?1:0},
+    {t,kind:'drum',name:'hat',vel:.5}
+  ]);
+  assert.deepEqual(articulate(events,0,'ballad','piano'),events);
+  const live=articulate(events,100,'ballad','piano');
+  assert.deepEqual(live.map(e=>e.t),events.map(e=>e.t));
+  assert.ok(live[0].dur<1);
+  assert.equal(live[1].dur,1);
+  assert.ok(live[4].dur<.95);
+  assert.ok(live[2].stroke*live[5].stroke<0);
+});

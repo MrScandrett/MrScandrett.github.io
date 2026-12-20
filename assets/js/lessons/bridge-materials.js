@@ -1,17 +1,43 @@
 /* Solid miniature props, constructed in member-local coordinates so grain and
    fasteners follow every beam through edits, sagging, and collapse. */
-window.BridgeMaterials = {
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.BridgeMaterials = api;
+}(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+  return {
   member(member, a, b, style, stress) {
     const length = Math.hypot(b.x - a.x, b.y - a.y);
     const angle = Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI;
     const road = member.type === 'road';
     const steel = member.type === 'steel';
-    const half = road ? 3.5 : 3;
+    const cable = member.type === 'cable';
+    const half = road ? 3.5 : (cable ? 1.8 : 3);
     const span = length.toFixed(2);
     const active = Boolean(stress && stress.ratio > 0.001);
-    const color = active
-      ? (style.className.includes('--active') ? style.stroke : (stress.mode === 'tension' ? '#4d9ac9' : '#ce7667'))
-      : (steel ? '#9bb4b2' : '#bd9867');
+    const slack = Boolean(stress && stress.mode === 'slack');
+    const color = slack
+      ? '#94a3b8'
+      : active
+        ? (style.className.includes('--active') ? style.stroke : (stress.mode === 'tension' ? '#4d9ac9' : '#ce7667'))
+        : (steel ? '#9bb4b2' : (cable ? '#cbd5e1' : '#bd9867'));
+    if (cable) {
+      const sag = slack ? Math.min(18, Math.max(4, Math.abs(stress.delta || 0) * 1.6)) : 0;
+      const d = sag > 0.5
+        ? `M0 0Q${(length * 0.5).toFixed(2)} ${sag.toFixed(2)} ${span} 0`
+        : `M0 0H${span}`;
+      return `<g data-member-id="${member.id}" class="bridge-prop-member bridge-prop-cable" transform="translate(${a.x.toFixed(2)} ${a.y.toFixed(2)}) rotate(${angle.toFixed(3)})">
+        <line class="bridge-member-hit" x1="0" y1="0" x2="${span}" y2="0"/>
+        <g class="bridge-material-solid" pointer-events="none">
+          <path d="${d}" fill="none" stroke="#1f2f33" stroke-width="3.4" stroke-linecap="round" opacity=".55" transform="translate(0 1.4)"/>
+          <path d="${d}" fill="none" stroke="${active ? color : '#d8dde0'}" stroke-width="2.1" stroke-linecap="round"/>
+          <path d="${d}" fill="none" stroke="#51656b" stroke-width=".9" stroke-dasharray="3 2.5" stroke-linecap="round"/>
+        </g>
+        <path class="bridge-material-force ${active ? 'is-loaded' : ''}" d="${d}" fill="none" stroke="${color}" stroke-width="2"/>
+        <path class="bridge-material-plan" d="${d}" fill="none" stroke="${active ? color : '#9fd5f0'}" stroke-width="${slack ? 1.4 : 2.6}" stroke-dasharray="${slack ? '4 4' : 'none'}"/>
+      </g>`;
+    }
     const face = steel ? 'bridgeIronFace' : (road ? 'bridgeDeckFace' : 'bridgeTimberFace');
     const texture = steel ? 'bridgeMetalGrain' : (road ? 'bridgeDeckGrain' : 'bridgeTimberGrain');
     return `<g data-member-id="${member.id}" class="bridge-prop-member" transform="translate(${a.x.toFixed(2)} ${a.y.toFixed(2)}) rotate(${angle.toFixed(3)})">
@@ -45,4 +71,5 @@ window.BridgeMaterials = {
       </g>
     </g>`;
   }
-};
+  };
+}));

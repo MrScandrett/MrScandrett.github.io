@@ -2110,7 +2110,7 @@
         color: #fde68a !important;
       }
     }
-
+    @media (max-width: 360px) { .bridge-toolbar .bridge-toggle-group, .bridge-toolbar .bridge-action-row { flex-wrap: wrap; } .bridge-toolbar :is(.bridge-toggle, .bridge-action-button) { flex: 1 1 auto; } }
   </style>
   <link rel="stylesheet" href="../../../assets/css/lessons/bridge-theatre.css" />
 </head>
@@ -2144,7 +2144,7 @@
           <div>
             <p class="bridge-kicker">Engineering · Construction sim</p>
             <h1>Bridge Over Troubled Water</h1>
-            <p class="bridge-builder-sub"><span class="bridge-sub-copy">The storm took out the clinic crossing. Lay a road, brace it with triangles, then send the ambulance across.</span> <a href="#bw-sec-mission">Mission brief&nbsp;↓</a></p>
+            <p class="bridge-builder-sub"><span class="bridge-sub-copy">The storm took out the clinic crossing. Lay a road, brace it with triangles, then send the ambulance across.</span> <a href="#bw-sec-mission">Mission brief&nbsp;↓</a> · <a class="bridge-showcase-link" href="../../../apps/bridge-over-troubled-water/">Play 6-Level Arcade Game&nbsp;↗</a></p>
           </div>
           <span class="bridge-status-pill" id="bridge-status-pill">Edit mode</span>
         </div>
@@ -2159,18 +2159,38 @@
 
           <div class="bridge-toolbar">
             <div class="bridge-toggle-group" id="bridge-tool-group" aria-label="Bridge build tools">
-              <button class="bridge-toggle" type="button" data-tool="move" aria-pressed="false">Move</button>
-              <button class="bridge-toggle is-active" type="button" data-tool="road" aria-pressed="true">Road</button>
-              <button class="bridge-toggle" type="button" data-tool="wood" aria-pressed="false">Wood</button>
-              <button class="bridge-toggle" type="button" data-tool="steel" aria-pressed="false">Steel</button>
-              <button class="bridge-toggle" type="button" data-tool="delete" aria-pressed="false">Delete</button>
+              <button class="bridge-toggle" type="button" data-tool="move" aria-pressed="false" title="Move joints (1)">Move</button>
+              <button class="bridge-toggle is-active" type="button" data-tool="road" aria-pressed="true" title="Road deck · $120/m · max 4.4 m (2)">Road <small>$120</small></button>
+              <button class="bridge-toggle" type="button" data-tool="wood" aria-pressed="false" title="Wood strut · $55/m · max 4.9 m (3)">Wood <small>$55</small></button>
+              <button class="bridge-toggle" type="button" data-tool="steel" aria-pressed="false" title="Steel beam · $90/m · max 6.7 m (4)">Steel <small>$90</small></button>
+              <button class="bridge-toggle" type="button" data-tool="cable" aria-pressed="false" title="Tension cable · $35/m · max 8.4 m (5)">Cable <small>$35</small></button>
+              <button class="bridge-toggle" type="button" data-tool="delete" aria-pressed="false" title="Delete piece (6)">Delete</button>
             </div>
             <div class="bridge-action-row">
               <button class="bridge-action-button is-primary" type="button" id="bridge-test-btn">Run Test</button>
+              <button class="bridge-action-button" type="button" id="bridge-edit-btn" style="display:none;">✎ Edit</button>
               <button class="bridge-action-button" type="button" id="bridge-replay-btn" style="display:none;">↺ Replay</button>
               <button class="bridge-action-button" type="button" id="bridge-undo-btn" disabled>↶ Undo</button>
               <button class="bridge-action-button" type="button" id="bridge-example-btn">Example</button>
               <button class="bridge-action-button" type="button" id="bridge-reset-btn">Reset</button>
+            </div>
+          </div>
+          <div class="bridge-live-hud" aria-label="Live bridge telemetry">
+            <div class="bridge-hud-chip">
+              <span>Budget</span>
+              <strong id="bridge-hud-budget">$0 / $4,800</strong>
+            </div>
+            <div class="bridge-hud-chip">
+              <span>Peak Stress</span>
+              <strong id="bridge-hud-risk">—</strong>
+            </div>
+            <div class="bridge-hud-chip">
+              <span>Triangles</span>
+              <strong id="bridge-hud-tris">0 / 4</strong>
+            </div>
+            <div class="bridge-hud-chip">
+              <span>Rating</span>
+              <strong id="bridge-hud-stars">☆☆☆</strong>
             </div>
           </div>
           <p class="bridge-hint" aria-live="polite"><strong id="bridge-tool-label">Road Tool</strong> <span id="bridge-tool-copy">Road selected. Click the grid to place a joint, then click another joint to connect a road segment.</span> <span class="bridge-hint-tip" id="bridge-stage-prompt">Road is the driveable deck. Keep it continuous and reasonably flat from bank to bank.</span></p>
@@ -2285,7 +2305,9 @@
               <g id="bridge-reaction-layer"></g>
               <g id="bridge-member-layer"></g>
               <g id="bridge-node-layer"></g>
-              <g id="bridge-selection-layer"></g>
+              <g id="bridge-preview-layer" pointer-events="none"></g>
+              <g id="bridge-selection-layer" pointer-events="none"></g>
+              <g id="bridge-fx-layer" pointer-events="none"></g>
 
               <g id="bridge-puppet-strings" class="bridge-theatre" aria-hidden="true"></g>
               <g id="bridge-ambulance">
@@ -2324,6 +2346,7 @@
                 <button class="bridge-toggle" type="button" data-speed="0.5">½×</button>
                 <button class="bridge-toggle" type="button" data-speed="2">2×</button>
               </div>
+              <button class="bridge-toggle is-active" type="button" id="bridge-sound-btn" aria-pressed="true">Sound: On</button>
               <div class="bridge-blueprint-row">
               <span class="bridge-speed-label" aria-hidden="true">Blueprint</span>
               <label class="bridge-blueprint-toggle" for="bridge-blueprint-toggle">
@@ -2432,10 +2455,10 @@
                 <li>Click one joint, then another, to place a member. The second joint stays selected so you can keep building.</li>
                 <li>Use Move to drag free joints and flatten the deck before you test.</li>
                 <li>Use Delete to remove one member or a non-anchor joint.</li>
-                <li>Members have a longest length: road 4.4 m (one deck panel), wood 4.9 m, steel 6.7 m. Longer gaps need a joint in between.</li>
+                <li>Members have a longest length: road 4.4 m (one deck panel), wood 4.9 m, steel 6.7 m, cable 8.4 m (tension only). Longer gaps need a joint in between.</li>
                 <li>A triangle counts when it touches the road and isn't flat. After the test, the lab tells you which ones actually carried load.</li>
               </ul>
-              <p class="bridge-meter-note"><strong>Road</strong> carries the ambulance. <strong>Wood</strong> is cheaper and works well in short triangles. <strong>Steel</strong> costs more but holds longer spans and bottom chords more effectively.</p>
+              <p class="bridge-meter-note"><strong>Road</strong> carries the ambulance. <strong>Wood</strong> is cheaper and works well in short triangles. <strong>Steel</strong> costs more but holds longer spans and resists compression. <strong>Cable</strong> is cheapest ($35/m) and spans farthest, but only carries tension — it goes slack if squeezed.</p>
             </section>
           </div>
         </div>
@@ -2648,6 +2671,7 @@
   <script src="../../../assets/js/theme-registry.js"></script>
   <script src="../../../assets/js/nav-mobile.js"></script>
   <script src="../../../assets/js/lessons/bridge-lab-core.js"></script>
+  <script src="../../../assets/js/lessons/bridge-audio.js"></script>
   <script src="../../../assets/js/lessons/bridge-puppet.js"></script>
   <script src="../../../assets/js/lessons/bridge-materials.js"></script>
   <script src="../../../assets/js/lessons/bridge-over-troubled-water.js"></script>

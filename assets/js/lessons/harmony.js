@@ -19,6 +19,8 @@
   options('quality',catalog.map(([s,label])=>[s,label+(s?' · '+s:'')]));
   $('key').value=H.key;
   $('mode').value=H.mode;
+  const ROLES=['Home','Away','Color','Away','Pull','Color','Pull'];
+  const ROMANS=['I','ii','iii','IV','V','vi','vii°'];
   let degree=0, audio, output, notes, scale, parent;
   const midi=n=>48+H.pc(n);
   function stop(){
@@ -55,10 +57,13 @@
     const root=scale[degree],index=(mode+degree)%7;
     if(reset)$('quality').value=H.sevenths[index];
     const [suffix,title,formula]=catalog[$('quality').selectedIndex];
-    $('prompt').textContent=scale[0]+' '+H.modes[mode]+' · Pick a degree to stack every other note.';
+    $('prompt').textContent=scale[0]+' '+H.modes[mode]+' · Tap a scale chord below to build and hear it.';
     scale.forEach((note,i)=>{
       const button=$('degrees').children[i];
-      button.innerHTML='<small>'+(i+1)+' · '+note+'</small>'+note+H.sevenths[(mode+i)%7];
+      const idx=(mode+i)%7;
+      button.innerHTML='<small>'+ROMANS[idx]+' · '+note+'</small>'+note+H.sevenths[idx];
+      button.dataset.role=ROLES[idx];
+      button.dataset.degree=String(idx+1);
       button.setAttribute('aria-pressed',String(i===degree));
     });
     notes=formula.split(' ').map(token=>{
@@ -81,12 +86,15 @@
     $('description').textContent=title+' · '+(outside.length?'Outside the scale — '+outside.join(', '):'All tones in the scale');
     $('tones').replaceChildren(...notes.map(n=>{
       const button=document.createElement('button');
-      button.innerHTML='<small>'+n.token+'</small>'+n.name;
+      const role=n.d===1?'Root':n.d>7?'Ext':'';
+      button.innerHTML='<small>'+n.token+(role?' · '+role:'')+'</small>'+n.name;
+      if(n.d===1)button.dataset.role='root';
       if(n.d>7)button.className='extension';
-      button.onclick=()=>play([[n.pitch,0,1.6]],n.name+' · '+n.token);
+      button.setAttribute('aria-label',n.name+', degree '+n.token+(n.d===1?' (root)':n.d>7?' (extension)':'')+'. Tap to hear.');
+      button.onclick=()=>play([[n.pitch,0,1.6]],n.name+' · '+n.token+(n.d===1?' (Root)':''));
       return button;
     }));
-    $('status').textContent='Tap a note to hear it. Numbers count from '+root+' against its major scale.';
+    $('status').textContent='Tap any note to hear it. Degrees count from '+root+' major.';
     $('circle').href='circle-of-fifths.html'+H.query(key,mode)+'#fifths-circle';
     $('scales').href='scales-and-modes.html'+H.query(key,mode)+'#scale-library';
     if(window.HarmonyDeck){
@@ -118,7 +126,10 @@
   document.querySelectorAll('[data-example]').forEach(button=>button.onclick=()=>{
     $('key').value='C';$('mode').value='0';degree=0;
     $('quality').value=button.dataset.example;render(false);
-    $('block').focus();$('block').click();
+    $('chord-library').scrollIntoView({behavior:'smooth',block:'start'});
+    const card=$('chord-library').querySelector('article');
+    if(card){card.classList.remove('is-spotlight');void card.offsetWidth;card.classList.add('is-spotlight');}
+    $('block').focus({preventScroll:true});$('block').click();
   });
   $('to-loop').onclick=()=>{
     const loop=$('cp-loop-key');

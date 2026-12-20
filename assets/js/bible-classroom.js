@@ -11,7 +11,7 @@
   'use strict';
   if (document.querySelector('.bcp-guide')) return;
   var main = document.querySelector('main, .cl-page');
-  if (!main) return;
+  if (!main || main.dataset.bibleClassroomGuide === 'off') return;
 
   var headings = Array.prototype.filter.call(main.querySelectorAll('h2'), function (heading) {
     return !heading.closest('nav, [hidden], details:not([open])') && heading.getClientRects().length;

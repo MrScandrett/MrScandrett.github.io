@@ -24,7 +24,10 @@ const ctx={createGain:node,createBufferSource:node,
 function render(index,settings={}){
   const opts={singerTone:50,singerRoom:0,singerLevel:70,singerVibrato:35,...settings};
   assert.ok(sing(ctx,null,1.125,.5,64,lyrics,index,opts,()=>{},0,62,null,plan.get(index)));
-  assert.equal(samples.length,11025);
+  if(index===3 && opts.singerBreathing!==0) {
+    // Only this note has a written rest. Keep 15 ms clear before the next onset.
+    assert.ok(samples.length>11025 && samples.length<=Math.ceil(.985*22050));
+  } else assert.equal(samples.length,11025);
   assert.ok(samples.every(Number.isFinite));
   return samples;
 }
@@ -37,4 +40,8 @@ assert.ok(energy(render(2).slice(-1000))>0);
 assert.notEqual(energy(render(1)),energy(render(1,{singerDynamics:0})));
 assert.notEqual(energy(render(1)),energy(render(1,{singerLegato:0})));
 assert.deepEqual(render(3),render(3,{singerLegato:0}));
+const resting=render(3);
+assert.deepEqual(resting.slice(0,11025),render(3,{singerBreathing:0}));
+assert.ok(energy(resting.slice(11025))>0);
+assert.equal(plan.get(2).syllableAge,.5);
 console.log('Phrase boundaries, note timing and expression checks passed for 13 voices.');

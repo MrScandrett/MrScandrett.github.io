@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="../../../assets/css/lesson-fonts.css" />
   <link rel="stylesheet" href="../../../assets/css/classroom-home.css" />
   <link rel="stylesheet" href="../../../assets/css/lesson-layout.css" />
+  <link rel="stylesheet" href="../../../assets/css/creation-app.css" />
   <link rel="stylesheet" href="../../../assets/css/lessons/drop-voicings.css" />
   <link rel="stylesheet" href="../../../assets/css/music-notation.css" />
   <script src="../../../assets/js/music-notation.js"></script>
@@ -34,29 +35,93 @@
     </div>
   </header>
 
-    <header class="dv-topbar ll-topbar">
-      <div class="dv-topbar-inner">
-        <a href="../../../steam-lessons.html#module-music">← Music</a>
-        <span>Music Theory · Jazz Harmony · Piano &amp; Guitar</span>
-        <a href="../instruments/piano.html">Piano basics →</a>
-      </div>
-    </header>
-
     <div class="ll-stage">
       <div class="ll-sim">
         <main id="main-content" class="dv-shell">
+          <div data-creation-app data-creation-fit aria-label="Drop voicings library">
+            <section id="drop-library" aria-label="Drop voicings library">
+              <div data-creation-primary>
+                <nav class="dvl-nav" aria-label="Music theory"><a href="../../../steam-lessons.html#module-music">← Music</a><a href="chords-and-extended-harmony.html">Chords &amp; Harmony</a><a href="scales-and-modes.html">Scales &amp; Modes</a><a href="#drop">Drop Lab ↓</a><a href="#guitar">Guitar ↓</a><a href="#leading">Voice leading ↓</a></nav>
+                <div class="dvl-head">
+                  <h1>Drop Voicings Library</h1>
+                  <p class="dvl-legend" aria-label="Chord tone colors"><span class="deg-0t">● Root</span><span class="deg-1t">● 3rd</span><span class="deg-2t">● 5th</span><span class="deg-3t">● 7th</span><span class="dv-gold">◯ Dropped</span></p>
+                </div>
+                <div class="dvl-controls" data-memory-ignore>
+                  <label>Root<select id="dvRoot"></select></label>
+                  <label>Quality<select id="dvQuality"></select></label>
+                  <label>Start stack (inversion)<select id="libInv">
+                    <option value="0">Root position</option>
+                    <option value="1">1st inversion</option>
+                    <option value="2">2nd inversion</option>
+                    <option value="3">3rd inversion</option>
+                  </select></label>
+                  <label>Guitar string set<select id="libStringSet"></select></label>
+                </div>
+                <div id="libTypes" class="dvl-types" role="group" aria-label="Choose a voicing recipe">
+                  <button type="button" data-lib-type="close" aria-pressed="false"><small>Compact · 1 octave</small>Close position</button>
+                  <button type="button" data-lib-type="drop2" aria-pressed="true"><small>Drop 2nd from top</small>Drop 2</button>
+                  <button type="button" data-lib-type="drop3" aria-pressed="false"><small>Drop 3rd from top</small>Drop 3</button>
+                  <button type="button" data-lib-type="drop24" aria-pressed="false"><small>Wide · drop 2nd &amp; 4th</small>Drop 2 &amp; 4</button>
+                </div>
+                <article class="dvl-banner" aria-live="polite">
+                  <div>
+                    <h2 id="libSymbol">Cmaj7 · Drop 2</h2>
+                    <p id="libMeta">Voice 2 (G) dropped 1 octave · Reach 16 semitones</p>
+                  </div>
+                  <div id="libTones" class="dvl-tones" aria-label="Chord tones low to high"></div>
+                </article>
+                <div class="dvl-deck">
+                  <div class="dvl-pane dvl-pane-staff">
+                    <div class="dvl-pane-head">
+                      <span class="dvl-pane-title">Grand Staff</span>
+                      <div class="dvl-mini-seg" id="libViewMode" role="group" aria-label="Staff view">
+                        <button type="button" data-lib-view="close" aria-pressed="false">Close</button>
+                        <button type="button" data-lib-view="drop" aria-pressed="true">Dropped</button>
+                      </div>
+                    </div>
+                    <div class="dvl-staff-host" id="libStaff" data-night-keep></div>
+                    <p class="dvl-pane-foot" id="libStaffFoot">Same four letters — gold ring marks the dropped voice.</p>
+                  </div>
+                  <div class="dvl-pane dvl-pane-inst">
+                    <div class="dvl-pane-head">
+                      <span class="dvl-pane-title" id="libInstTitle">Piano</span>
+                      <div class="dvl-mini-seg" id="libInstTabs" role="group" aria-label="Instrument preview">
+                        <button type="button" data-lib-inst="piano" aria-pressed="true">Piano</button>
+                        <button type="button" data-lib-inst="guitar" aria-pressed="false">Guitar</button>
+                      </div>
+                    </div>
+                    <div id="libKbWrap" class="dvl-inst-host"><div id="libKb"></div></div>
+                    <div id="libGuitarWrap" class="dvl-inst-host" hidden><div id="libGuitar" data-night-keep></div><p class="dvl-fret-readout" id="libGuitarText"></p></div>
+                    <p class="dvl-pane-foot" id="libInstFoot">Tap any key to hear it · dashed gold ↓ shows where it dropped from.</p>
+                  </div>
+                </div>
+                <div class="dvl-actions">
+                  <button type="button" class="dvl-btn dvl-btn-primary" id="libPlay">▶ Hear voicing</button>
+                  <button type="button" class="dvl-btn" id="libRoll">Arpeggiate</button>
+                  <button type="button" class="dvl-btn" id="libCompare">Close → drop</button>
+                  <button type="button" class="dvl-btn" id="libAllFour">Hear all 4</button>
+                  <button type="button" class="dvl-btn dvl-btn-stop" id="dvStop">■ Stop</button>
+                  <label class="dvl-inline-check"><input type="checkbox" id="dvNames" checked /> Names</label>
+                  <label class="dvl-inline-vol">Vol <input id="dvVolume" type="range" min="0" max="100" value="70" /></label>
+                  <p id="libStatus" class="dvl-status" role="status">Changing the chord here updates sections 01–04 below.</p>
+                </div>
+                <p id="dvNoAudio" class="dv-warn" hidden>This browser has no Web Audio, so the Play buttons are silent. Every voicing is also written out in the text under each picture.</p>
+              </div>
+            </section>
+          </div>
+
           <section class="dv-hero">
             <div class="dv-hero-copy">
               <p class="eyebrow">Music theory lab · Grades 7–12 · About two class periods</p>
-              <h1>Drop one note. <span>Open up the whole chord.</span></h1>
+              <h2>Drop one note. <span>Open up the whole chord.</span></h2>
               <p class="dv-lede">A seventh chord has four notes, and there are many ways to spread them out. <strong>Drop voicings</strong> are a simple recipe jazz arrangers, pianists and guitarists use: stack the chord tightly, count voices from the top, and move one voice down an octave. Same four letters, a wider and more playable sound. You will hear it, see it on a staff, a keyboard and a fretboard, and use it to move between chords with almost no travel.</p>
               <div class="dv-hero-actions">
-                <a class="dv-primary" href="#first-test">Hear the drop</a>
+                <a class="dv-primary" href="#first-test">Start listening experiment</a>
                 <a class="dv-secondary" href="#drop">Jump to the Drop Lab</a>
               </div>
             </div>
             <div class="dv-hero-card" aria-label="One chord, two spacings">
-              <h2>One chord, two spacings</h2>
+              <h3>One chord, two spacings</h3>
               <ol class="dv-two">
                 <li><b>Close position</b><span><strong>C E G B</strong>: four notes packed inside one octave</span><button type="button" class="dv-chip" data-hero-play="close">▶ Hear</button></li>
                 <li><b>Drop 2</b><span><strong>G C E B</strong>: the same four letters, one note an octave lower</span><button type="button" class="dv-chip" data-hero-play="drop2">▶ Hear</button></li>
@@ -75,17 +140,7 @@
             <a href="#check"><b>07</b> Check</a>
           </nav>
 
-          <div class="dv-bar" data-memory-ignore>
-            <div class="dv-bar-chord" role="group" aria-label="Choose a chord">
-              <label>Chord root <select id="dvRoot"></select></label>
-              <label>Quality <select id="dvQuality"></select></label>
-            </div>
-            <label class="dv-check"><input type="checkbox" id="dvNames" checked /> Show note names on keys</label>
-            <button type="button" class="dv-btn" id="dvStop">■ Stop all audio <kbd>Esc</kbd></button>
-            <label>Volume <input id="dvVolume" type="range" min="0" max="100" value="70" /></label>
-            <p id="dvNoAudio" class="dv-warn" hidden>This browser has no Web Audio, so the Play buttons are silent. Every voicing is also written out in the text under each picture.</p>
-          </div>
-          <p class="dv-bar-note">The chord you pick here (currently <b data-chord-name>Cmaj7</b>) drives sections 01 to 04.</p>
+          <p class="dv-bar-note">The chord selected in the library above (currently <b data-chord-name>Cmaj7</b>) drives sections 01 to 04.</p>
 
           <section class="dv-lab dv-first" id="first-test" aria-labelledby="first-test-title">
             <p class="section-kicker">Start here · a 2-minute listening experiment</p>
@@ -419,6 +474,7 @@
   </div>
 
   <script type="module" src="../../../assets/js/lessons/drop-voicings.mjs"></script>
+  <script src="../../../assets/js/creation-app.js"></script>
   <script src="../../../assets/js/reveal.js"></script>
   <script src="../../../assets/js/theme-registry.js"></script>
   <script src="../../../assets/js/nav-mobile.js"></script>

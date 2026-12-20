@@ -58,13 +58,13 @@ const hits = {
   kick:[100,-12,1,.08], rim:[23,2,.58,.06], snare:[18,2,.76,.10],
   ride:[6,0,.46,.42], hat:[7,0,.52,.045], tap:[181,0,.92,.065], sweep:[181,-2,.68,.20]
 };
-export function rhythmVoice(ctx,out,name,t,velocity,track,pitch,duration) {
+export function rhythmVoice(ctx,out,name,t,velocity,track,pitch,duration,stroke=0) {
   const bass=name==='upright', bank=cache.get(ctx);
   if(!bank || (!bass && !Object.hasOwn(hits,name))) return false;
   const [id,offset,trim,decay]=bass ? [pitch<=48?30:33,0,.94,.42] : hits[name];
   const sample=bank.get(id), source=ctx.createBufferSource(), gain=ctx.createGain();
   source.buffer=sample.buffer;
-  source.playbackRate.value=2**((bass ? pitch-sample.pitch+sample.correction/100 : offset)/12);
+  source.playbackRate.value=2**((bass ? pitch-sample.pitch+sample.correction/100 : offset+stroke*.17)/12);
   if(bass || name==='ride') {
     source.loop=true; source.loopStart=sample.lo; source.loopEnd=sample.hi;
   }

@@ -1,7 +1,8 @@
+import {singerIdentity} from './singer-identity.mjs';
 import {consonantLayer} from './consonants.mjs';
 import {vowelLayer} from './vowel-samples.mjs';
 import {vocalStyle} from './vocal-styles.mjs';
-import {inhaleInto} from './vocal-phrases.mjs';
+import {breathWindow,inhaleInto} from './vocal-phrases.mjs';
 import {planVerse,linkedPhones} from './pronunciation.mjs';
 export {interpret} from './pronunciation.mjs';
 
@@ -21,6 +22,19 @@ export const singers = {
   vintage: ['Vintage Computer',51,1,.72,0,0],
   choir: ['Choir',63,1.06,.91,.18,.9]
 };
+
+// Artistic register targets relative to each profile's center, in semitones.
+// Smoothstep keeps the slope continuous at every crossover.
+const registerModes=['chest','mix','head','falsetto'];
+export function registerPosition(midi,id,mode='auto'){
+  if(id==='robot' || id==='vintage' || mode==='original') return null;
+  const fixed=registerModes.indexOf(mode);
+  if(fixed>=0) return fixed;
+  const offset=midi-(singers[id] || singers.classic)[1];
+  const x=Math.max(0,Math.min(3,(offset+5)/8));
+  const i=Math.floor(x), f=x-i;
+  return i+f*f*(3-2*f);
+}
 
 export function singerShift(notes,opts) {
   if(opts.singerOctave !== 'auto') return 12*(Number(opts.singerOctave)||0);
@@ -52,8 +66,8 @@ export function sing(ctx, lane, start, seconds, midi, lyrics, index, opts, track
   const breaths=(opts.singerBreathing ?? 35)/100;
   const legato=Math.min(1,(opts.singerLegato ?? 65)/100*(1+(style?.legato ?? 0)));
   const dynamics=(opts.singerDynamics ?? 55)/100;
-  const inhale=phrase.inhale && slot>=.18 && breaths>0 ? Math.min(.06+.13*breaths,slot*.24) : 0;
-  const end=slot-inhale;
+  const inhale=breathWindow(phrase,slot,breaths,index);
+  const end=inhale?.end ?? slot;
   const id=opts.singerVoice;
   const natural=id==='vintage'||id==='robot' ? 0 : (opts.singerNatural ?? 75)/100;
   const part=opts.singerPart ?? 0;
@@ -73,8 +87,24 @@ export function sing(ctx, lane, start, seconds, midi, lyrics, index, opts, track
     }else memory.delete(part);
   }
   const [,,resonance,slope,breath,vibrato]=singers[id] || singers.classic;
+  const identity=singerIdentity(opts);
   const params={
+    identity,
+    nasality:(opts.singerNasality ?? 60)/100,
+    stopDetail:(opts.singerStops ?? 65)/100,
+    register:registerPosition(midi+shift,id,opts.singerRegister),
+    source:id==='robot'||id==='vintage' ? 'legacy' : opts.singerSource,
+    breathDrive:id==='robot'||id==='vintage' ? null : {
+      effort:Math.max(-1,Math.min(1,((opts.singerStrength ?? 50)-50)/50)),
+      support:Math.max(0,Math.min(1,(opts.singerSupport ?? 65)/100))
+    },
+    coarticulation:natural ? (opts.singerCoarticulation ?? 65)/100 : 0,
+    nextPhone:phrase.joinOut && legato ? nextPhone : null,
+    tract:opts.singerTract,
+    f4:(opts.singerF4 ?? 50)/100, f5:(opts.singerF5 ?? 50)/100,
+    closure:Math.max(0,Math.min(1,(opts.singerClosure ?? 50)/100+(identity?.closure ?? 0))),
     style,carryOut,balance:id==='vintage'?0:.75,
+    spectralMorph:(opts.singerMorph ?? 50)/100,
     consonantAudio:consonantLayer(opts,index),
     linkVowel:phrase.joinOut && engine.isVowel(nextPhone),
     samples:vowelLayer(ctx,midi+shift,opts),
@@ -84,9 +114,13 @@ export function sing(ctx, lane, start, seconds, midi, lyrics, index, opts, track
     joinIn:phrase.joinIn ? legato : 0,
     joinOut:phrase.joinOut ? legato : 0,
     phraseTime:phrase.joinIn ? phrase.elapsed : 0,
+    syllableAge:phrase.syllableAge ?? 0,
     articulation: (.55+(opts.singerArticulation ?? 50)*.009)*(style?.articulation ?? 1),
     formant: resonance * 2**(((opts.singerFormant ?? 50)-50)/150),
-    slope:slope+(style?.slope ?? 0), airiness:breath+(opts.singerBreath||0)/130+(style?.air ?? 0),
+    slope:slope+(style?.slope ?? 0)+(identity?.tilt ?? 0),
+    airiness:breath+(opts.singerBreath||0)/130+(style?.air ?? 0),
+    jitter:(opts.singerJitter ?? 30)/100,
+    shimmer:(opts.singerShimmer ?? 35)/100,
     drift:(opts.singerHumanize||0)*.00006,
     speed:(opts.singerSpeed ?? 5.4)*(style?.rate ?? 1)*(id==='alien'?1.65:1),
     previous:!phrase.joinIn || previous == null ? null : previous+shift,
@@ -116,7 +150,7 @@ export function sing(ctx, lane, start, seconds, midi, lyrics, index, opts, track
   const makeup=1/Math.sqrt(drive);
   // Short, diffuse early reflections, with a separate tail after the dry note.
   const room = opts.singerRoom / 100;
-  const frames=Math.ceil(slot*rate);
+  const frames=Math.ceil(Math.max(slot,inhale?.to ?? 0)*rate);
   const buffer = ctx.createBuffer(1,frames + (room ? 3500 : 0),rate);
   const data = buffer.getChannelData(0);
   const brightness = opts.singerTone / 50;
@@ -128,7 +162,10 @@ export function sing(ctx, lane, start, seconds, midi, lyrics, index, opts, track
     if(dynamics && phrase.fraction) {
       const progress=i/vowels.length;
       const arc=Math.sin(Math.PI*(phrase.position+progress*phrase.fraction));
-      const release=phrase.joinOut ? 0 : .22*progress**4;
+      // Taper the last fraction of a second, keeping short attacks clear.
+      const remaining=(vowels.length-i)/rate;
+      const tail=Math.min(.24,end*.45);
+      const release=phrase.joinOut ? 0 : (.22+.13*natural)*Math.max(0,1-remaining/tail)**2;
       dry*=1+dynamics*(.44*arc-.23-release);
     }
     low += .27 * (dry-low);
@@ -141,7 +178,7 @@ export function sing(ctx, lane, start, seconds, midi, lyrics, index, opts, track
       data[i+3473] -= sample*room*.09;
     }
   }
-  if(inhale) inhaleInto(data,vowels.length,frames,breaths,index+1961);
+  if(inhale) inhaleInto(data,Math.ceil(inhale.from*rate),frames,inhale.level,index+1961);
   const source = ctx.createBufferSource(), gain = ctx.createGain();
   source.buffer = buffer;
   gain.gain.value = opts.singerLevel / 100;
@@ -151,4 +188,17 @@ export function sing(ctx, lane, start, seconds, midi, lyrics, index, opts, track
   if(schedule) schedule(source,start);
   else source.start(start);
   return true;
+}
+
+export function vocalRange(notes,opts) {
+  const shift=singerShift(notes,opts);
+  let low=Infinity, high=-Infinity;
+  for(const {p} of notes) if(p && Number.isFinite(p.midi)){
+    low=Math.min(low,p.midi+shift);
+    high=Math.max(high,p.midi+shift);
+  }
+  if(low>high) return '';
+  const names=['C','C♯','D','E♭','E','F','F♯','G','A♭','A','B♭','B'];
+  const name=m=>names[(m%12+12)%12]+(Math.floor(m/12)-1);
+  return low===high?name(low):name(low)+'–'+name(high);
 }

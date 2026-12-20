@@ -256,7 +256,7 @@
       '.nav-auto-note.is-visible { display: block; }' +
       '.nav-theme-chip[aria-disabled="true"], .nav-tone-pill[aria-disabled="true"] { cursor: not-allowed; }' +
       /* Keep shared chrome readable across page styles, laptop widths and zoom. */
-      'html body .site-header .nav-wrap { column-gap: clamp(0.4rem, 0.8vw, 1rem); }' +
+      'html body .site-header .nav-wrap { column-gap: clamp(0.4rem, 0.8vw, 0.7rem); }' +
       'html body .site-header .brand { gap: 0.35rem; }' +
       '@media (min-width: 1281px) { html body .site-header .site-nav { flex: 1 0 auto; } html body .site-header .nav-wrap > :is(.nav-search, .nav-music, .nav-whiteboard, .nav-settings) { flex-shrink: 0; } }' +
       '@media (max-width: 900px) { .nav-whiteboard-text, .nav-whiteboard-btn .nav-search-kbd { display: none; } }' +
@@ -1444,6 +1444,7 @@
 
   function openSettings() {
     if (!settingsContainer) return;
+    if (nav.classList.contains("is-open")) closeNav();
     settingsContainer.classList.add("is-open");
     settingsToggle.setAttribute("aria-expanded", "true");
     settingsPanel.hidden = false;
@@ -1512,7 +1513,9 @@
     var edge = 12;
     var top = Math.max(viewportTop + edge, rect.bottom + gap);
     var right = Math.max(edge, viewportWidth + viewportLeft - rect.right);
-    var availableHeight = Math.max(180, viewportTop + viewportHeight - top - edge);
+    var panelWidth = Math.min(480, Math.max(0, viewportWidth - edge * 2));
+    right = Math.max(edge, Math.min(right, viewportWidth - panelWidth - edge));
+    var availableHeight = Math.max(0, viewportTop + viewportHeight - top - edge);
     settingsPanel.style.setProperty("--nav-settings-top", top + "px");
     settingsPanel.style.setProperty("--nav-settings-right", right + "px");
     settingsPanel.style.setProperty("--nav-settings-max-height", availableHeight + "px");
@@ -1838,7 +1841,14 @@
     nav.prepend(jump);
   }
 
+  var collapsedNav = window.matchMedia("(max-width: 1280px)");
+  collapsedNav.addEventListener("change", function () {
+    if (nav.classList.contains("is-open")) closeNav();
+  });
+
   function openNav() {
+    closeSettings();
+    nav.scrollTop = 0;
     updateSectionJump();
     nav.classList.add("is-open");
     btn.setAttribute("aria-expanded", "true");
@@ -1884,8 +1894,9 @@
         closeSettings();
         e.preventDefault();
         e.stopPropagation();
-      } else if (nav.classList.contains("is-open")) {
+      } else if (nav.classList.contains("is-open") && !nav.querySelector(".nav-dd-wrap.is-open")) {
         closeNav();
+        btn.focus();
         e.preventDefault();
         e.stopPropagation();
       }
@@ -1913,7 +1924,19 @@
     });
   }
 
-  ensureCanvasBackgroundEngine();
+  // Avoid downloading the animation engine when the current background is off.
+  // The engine reads the latest saved preference during its own initialization.
+  function loadEnabledBackground() {
+    if (canvasBgForTheme(document.documentElement.dataset.theme || "day") === "none") return;
+    ensureCanvasBackgroundEngine();
+    window.removeEventListener(CANVAS_EVENT, loadEnabledBackground);
+    window.removeEventListener(LIGHTING_EVENT, loadEnabledBackground);
+    window.removeEventListener("storage", loadEnabledBackground);
+  }
+  window.addEventListener(CANVAS_EVENT, loadEnabledBackground);
+  window.addEventListener(LIGHTING_EVENT, loadEnabledBackground);
+  window.addEventListener("storage", loadEnabledBackground);
+  loadEnabledBackground();
 }());
 
 // ── Nav dropdowns ───────────────────────────────────────────────────
@@ -2139,6 +2162,13 @@
 
     var links = siteNav.querySelectorAll("a[href]");
     var openDd = null;
+    var collapsedNav = window.matchMedia("(max-width: 1280px)");
+    collapsedNav.addEventListener("change", function () {
+      if (!openDd) return;
+      openDd.classList.remove("is-open");
+      openDd.querySelector(".nav-dd-trigger").setAttribute("aria-expanded", "false");
+      openDd = null;
+    });
 
     links.forEach(function (link) {
       var label = link.textContent.trim();

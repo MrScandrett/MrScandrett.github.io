@@ -178,6 +178,32 @@ jobs:
         with:
           path: dist
 
+  # 30 representative pages at nine screen sizes, against docs/layout-baseline.json: sideways scrolling,
+  # cut-off or overlapping buttons, tiny touch targets. It reports but doesn't hold the deploy back yet (it is
+  # not in deploy's `needs`), because its numbers were recorded on a Mac. Once it has been green here for a
+  # while, add `layout` to that list.
+  layout:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install checks dependencies
+        run: npm ci --workspaces=true --workspace=@steam/checks --include-workspace-root
+
+      - name: Check layouts at phone, tablet, Chromebook and desktop sizes
+        run: npm run check:layout
+
   # pa11y (.github/workflows/a11y.yml) runs beside the other checks, as four shards. A page
   # with more issues of a rule than data/a11y-baseline.json allows fails it, and the deploy waits for it.
   a11y:

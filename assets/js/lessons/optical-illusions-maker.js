@@ -128,16 +128,21 @@
       var picker = mk('div', 'oi-maker-picker'); picker.setAttribute('role', 'group'); picker.setAttribute('aria-label', 'Choose an illusion to design');
       var brief = mk('p', 'oi-maker-brief');
       var params = mk('div', 'oi-maker-params');
+      var readout = mk('p', 'oi-maker-readout');
       var actions = mk('div', 'oi-controls');
       var status = mk('p', 'oi-live-cap'); status.setAttribute('aria-live', 'polite');
-      stage.appendChild(picker); stage.appendChild(canvas); stage.appendChild(brief); stage.appendChild(params); stage.appendChild(actions); stage.appendChild(status);
+      stage.appendChild(picker); stage.appendChild(canvas); stage.appendChild(brief); stage.appendChild(params); stage.appendChild(readout); stage.appendChild(actions); stage.appendChild(status);
 
       var tpl = TEMPLATES[0], vals = {}, truth = false, pending = false;
 
+      function summary() {
+        return tpl.name + ' (' + tpl.params.map(function (q) { return q.label.replace(':', '') + ': ' + vals[q.key] + (q.unit || ''); }).join(' · ') + ')';
+      }
       function paint() {
         pending = false;
         ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
         tpl.draw(ctx, vals, truth);
+        readout.textContent = 'Settings: ' + summary();
         canvas.setAttribute('aria-label', tpl.name + ' designed with ' + tpl.params.map(function (q) { return q.label.replace(':', '') + ' ' + vals[q.key] + (q.unit || ''); }).join(', ') + (truth ? '. ' + tpl.truth : ''));
       }
       function schedule() { if (!pending) { pending = true; requestAnimationFrame(paint); } }
@@ -177,6 +182,18 @@
       }, 'oi-btn-main');
       actions.appendChild(truthBtn);
       actions.appendChild(OI.button('Reset', function () { choose(tpl); }));
+      actions.appendChild(OI.button('Copy to design log', function () {
+        var log = document.getElementById('oi-design-log');
+        var line = summary();
+        if (log) {
+          log.value = (log.value.trim() ? log.value.trim() + '\n' : '') + line;
+          log.dispatchEvent(new Event('input', { bubbles: true }));
+          status.textContent = 'Copied current settings into your Design log below.';
+          log.focus();
+        } else if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(line).then(function () { status.textContent = 'Copied settings to clipboard.'; }).catch(function () {});
+        }
+      }));
       actions.appendChild(OI.button('⬇ Download PNG', function () {
         var wasTruth = truth;
         if (truth) { truth = false; paint(); }

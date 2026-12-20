@@ -1120,7 +1120,9 @@ function mountStudio() {
     const fitSheet = () => {
       const top = grid.getBoundingClientRect().top;
       const expanded = root.matches(':fullscreen, .creation-app-expanded');
-      const offset = expanded ? top : top + window.scrollY;
+      // The lesson may scroll in its own panel; without that the sheet grew by however far down you were.
+      const panel = root.closest('.ll-sim');
+      const offset = expanded ? top : top + window.scrollY + (panel ? panel.scrollTop : 0);
       grid.style.height = window.innerWidth > 860
         ? Math.max(320, window.innerHeight - offset - 12) + 'px' : '';
     };

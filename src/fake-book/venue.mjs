@@ -39,7 +39,14 @@ export function impulse(ctx, room) {
 }
 
 export function createVenue(ctx,bus,master,lightweight=false) {
-  const pans=[], send=ctx.createGain();
+  const pans=[], send=ctx.createGain(), stage=ctx.createGain();
+  stage.connect(master);
+  const vocalSend=ctx.createGain();
+  if(bus.singer){
+    bus.singer.connect(stage);
+    bus.singer.connect(vocalSend);
+    vocalSend.connect(send);
+  }
   send.channelCount=1; send.channelCountMode='explicit';
   // The click bypasses both the stage and the room.
   bus.click.connect(master);
@@ -47,9 +54,9 @@ export function createVenue(ctx,bus,master,lightweight=false) {
     const source=bus[name];
     if (position && ctx.createStereoPanner) {
       const pan=ctx.createStereoPanner();
-      source.connect(pan); pan.connect(master);
+      source.connect(pan); pan.connect(stage);
       pans.push([pan.pan,position]);
-    } else source.connect(master);
+    } else source.connect(stage);
     const gain=ctx.createGain();
     gain.gain.value=amount; source.connect(gain); gain.connect(send);
   }
@@ -57,7 +64,7 @@ export function createVenue(ctx,bus,master,lightweight=false) {
   function build(room) {
     const nodes=[], output=ctx.createGain(), input=ctx.createGain();
     output.gain.value=0;
-    send.connect(input); output.connect(master);
+    send.connect(input); output.connect(stage);
     if (lightweight && ctx.createDelay) {
       // Three short taps avoid running a long convolution on older tablets.
       room.taps.forEach((ms,i)=>{
@@ -82,6 +89,18 @@ export function createVenue(ctx,bus,master,lightweight=false) {
   return function update(opts) {
     const width=fraction(opts.stageWidth), room=roomFor(opts.venue);
     const next=room.level && fraction(opts.roomMix) ? room : null;
+    // Approximate power compensation for the diffuse return. Keep the
+    // dry click at its own level when switching rooms.
+    const wet=next ? room.level*fraction(opts.roomMix) : 0;
+    const trim=1/Math.sqrt(1+(.65*wet)**2);
+    const vocal=fraction(opts.singerRoom ?? 25);
+    if(initial) {
+      stage.gain.value=trim;
+      vocalSend.gain.value=vocal;
+    } else {
+      stage.gain.setTargetAtTime(trim,ctx.currentTime,.024);
+      vocalSend.gain.setTargetAtTime(vocal,ctx.currentTime,.024);
+    }
     for(const [param,position] of pans) {
       if(initial) param.value=position*width;
       else param.setTargetAtTime(position*width,ctx.currentTime,.025);
@@ -93,10 +112,47 @@ export function createVenue(ctx,bus,master,lightweight=false) {
     }
     if(active) {
       const gain=active.output.gain;
-      const level=room.level*fraction(opts.roomMix);
+      const level=wet;
       if(initial) gain.value=level;
       else gain.setTargetAtTime(level,ctx.currentTime,.024);
     }
     initial=false;
+  };
+}
+
+// One pair of presence filters per transport session. A restart gets fresh
+// automation, and the bass, click and lead never pass through these filters.
+export function vocalSpace(ctx,lanes,bus) {
+  const bands=[];
+  for(const [name,hz,cut] of [['piano',1850,4.5],['drums',3200,3]]) {
+    if(!ctx.createBiquadFilter) break;
+    const filter=ctx.createBiquadFilter();
+    filter.type='peaking';
+    filter.frequency.value=hz;
+    filter.Q.value=.78;
+    filter.gain.value=0;
+    lanes[name].disconnect(bus[name]);
+    lanes[name].connect(filter);
+    filter.connect(bus[name]);
+    bands.push([filter,cut]);
+  }
+  let until=0;
+  return {
+    sing(start,end,amount) {
+      if(end<=start) return;
+      const at=Math.max(ctx.currentTime,start-.025);
+      until=Math.max(until,end);
+      for(const [filter,cut] of bands) {
+        const gain=filter.gain;
+        // Replace the release for connected syllables instead of pumping
+        // the accompaniment back up between notes.
+        gain.cancelScheduledValues(at);
+        gain.setTargetAtTime(-cut*fraction(amount),at,.011);
+        gain.setTargetAtTime(0,until+.025,.085);
+      }
+    },
+    dispose() {
+      for(const [filter] of bands) filter.disconnect();
+    }
   };
 }

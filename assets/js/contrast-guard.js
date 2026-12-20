@@ -167,6 +167,14 @@
       var layerStyle = readStyle(node, cache);
       var color = parseColor(layerStyle.backgroundColor);
       if (color && color[3]) result = composite(color, result);
+      // glass.css paints the header's tint on ::before, so the header itself reads as see-through. Without this
+      // a dark lesson turned the menu's words white on pale glass.
+      if (node.classList.contains("site-header")) {
+        var glass = getComputedStyle(node, "::before");
+        var tint = glass.content !== "none" && glass.display !== "none" && parseColor(glass.backgroundColor);
+        // Its filter pulls whatever is behind toward the tint, so the tint counts for more than its alpha.
+        if (tint && tint[3]) result = composite([tint[0], tint[1], tint[2], Math.max(tint[3], 0.88)], result);
+      }
       var gradient = averageGradient(layerStyle.backgroundImage, result);
       if (gradient) result = gradient;
       if (bgs) bgs.set(node, result);

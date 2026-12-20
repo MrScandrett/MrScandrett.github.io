@@ -412,7 +412,7 @@
     'job': [['Job',1,1,22],['Job',2,1,13],['Job',3,1,26],['Job',38,1,18],['Job',42,1,17], ['Job',4,1,11], ['Job',22,1,11], ['Job',31,1,10], ['Job',40,1,8], ['Job',42,1,7]],
     'sermon-on-the-mount': [['Matthew',5,1,12],['Matthew',5,13,20],['Matthew',5,21,26],['Matthew',5,38,48],['Matthew',6,1,18],['Matthew',6,19,34],['Matthew',7,1,12],['Matthew',7,13,23],['Matthew',7,24,29]],
     'genesis': [['Genesis',1,1,5],['Genesis',1,26,31],['Genesis',3,1,15],['Genesis',9,8,17],['Genesis',11,1,9],['Genesis',12,1,9],['Genesis',15,1,6],['Genesis',37,1,11],['Genesis',50,15,21], ['Genesis',2,4,17], ['Genesis',3,22,24], ['Genesis',46,1,7], ['Genesis',3,16,24], ['Genesis',9,1,7]],
-    'exodus': [['Exodus',1,8,14],['Exodus',2,23,25],['Exodus',3,1,15],['Exodus',12,1,14],['Exodus',14,21,31],['Exodus',15,1,13],['Exodus',19,1,8],['Exodus',20,1,17],['Exodus',25,8,9], ['Exodus',12,24,28], ['Exodus',8,12,15], ['Exodus',9,8,12]],
+    'exodus': [['Exodus',1,8,14],['Exodus',2,23,25],['Exodus',3,1,15],['Exodus',12,1,14],['Exodus',14,21,31],['Exodus',15,1,13],['Exodus',19,1,8],['Exodus',20,1,17],['Exodus',25,8,9], ['Exodus',12,24,28], ['Exodus',8,12,15], ['Exodus',9,8,12], ['Exodus',24,1,8], ['Exodus',32,1,14], ['Exodus',34,5,8], ['Exodus',40,34,38]],
     'leviticus': [['Leviticus',1,1,9],['Leviticus',16,1,10],['Leviticus',19,1,18],['Leviticus',19,32,37],['Leviticus',23,1,8],['Leviticus',25,1,17], ['Leviticus',15,16,18], ['Leviticus',16,15,22], ['Leviticus',25,35,43]],
     'numbers': [['Numbers',1,1,4],['Numbers',2,1,9],['Numbers',11,1,15],['Numbers',13,25,33],['Numbers',14,1,24],['Numbers',21,4,9],['Numbers',27,12,23], ['Numbers',20,1,13], ['Numbers',26,63,65], ['Numbers',10,11,14]],
     'deuteronomy': [['Deuteronomy',1,1,8],['Deuteronomy',5,1,21],['Deuteronomy',6,1,9],['Deuteronomy',8,1,18],['Deuteronomy',10,12,22],['Deuteronomy',15,1,11],['Deuteronomy',17,14,20],['Deuteronomy',18,15,22],['Deuteronomy',26,1,11],['Deuteronomy',30,11,20],['Deuteronomy',31,1,8],['Deuteronomy',34,1,12]],
@@ -1243,15 +1243,15 @@
       },
       {
         title: 'Roman epigraphy and infrastructure',
-        note: 'Archaeological discoveries confirm specific civic officials and travel routes named across Acts.',
+        note: 'Archaeological evidence helps reconstruct civic life and travel infrastructure; the link between a named inscription and an individual in Acts or the letters requires careful comparison.',
         items: [
           {
             title: 'The Erastus Inscription at Corinth', kind: 'Corinth, Greece · Romans 16:23 / Acts 19:22',
             src: '../../assets/images/lessons/bible-pathway/erastus-stone-at-theater-of-corinth-cropped-c281024.webp',
             page: 'https://commons.wikimedia.org/wiki/File:Erastus_stone_at_Theater_of_Corinth_(cropped).jpg',
             alt: 'Carved Latin inscription on a paved limestone plaza near the theater of ancient Corinth',
-            caption: 'Carved in limestone paving near the Corinthian theater, this Latin inscription reads: “ERASTVS PRO AEDILITATE SVA PECVNIA STRAVIT” (Erastus in return for his aedileship laid this pavement at his own expense), directly corroborating Erastus, “the city treasurer” greeted in Romans 16:23.',
-            credit: 'Wikimedia Commons contributor', license: 'CC BY-SA 3.0', licenseUrl: 'https://creativecommons.org/licenses/by-sa/3.0/'
+            caption: 'Carved in limestone paving near the Corinthian theater, this Latin inscription reads: “ERASTVS PRO AEDILITATE SVA PECVNIA STRAVIT” (Erastus in return for his aedileship laid this pavement at his own expense), providing civic context for the Erastus greeted in Romans 16:23. Whether the inscription and letter name the same person remains debated.',
+            credit: 'Rduncan2', license: 'CC BY-SA 4.0', licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0/'
           }
         ]
       }

@@ -117,3 +117,41 @@ test('the page loads the core and keeps no second copy of the physics', () => {
   assert.doesNotMatch(html, /function (countTriangles|measureBridge|findRoadPath|stressSample)\(/);
   assert.doesNotMatch(html, /const MATERIALS = \{/);
 });
+
+test('cables carry tension and go slack under compression', () => {
+  const nodes = [N(0, 170, 172, 1), N(1, 280, 172)];
+  const cableMember = { id: 0, a: 0, b: 1, type: 'cable', restLength: 110 };
+  const compressed = C.stressSample(cableMember, C.nodeMapFrom([N(0, 170, 172, 1), N(1, 265, 172)]));
+  assert.equal(compressed.mode, 'slack');
+  assert.equal(compressed.ratio, 0);
+  const stretched = C.stressSample(cableMember, C.nodeMapFrom([N(0, 170, 172, 1), N(1, 286, 172)]));
+  assert.equal(stretched.mode, 'tension');
+  assert.ok(stretched.ratio > 0);
+});
+
+test('every campaign level starter fails, example passes within budget, and no example member is overlong', () => {
+  assert.ok(C.CAMPAIGN_LEVELS.length >= 6);
+  for (const level of C.CAMPAIGN_LEVELS) {
+    const starter = level.createStarter();
+    const sRun = C.simulateCrossing(starter, 2000, level);
+    assert.equal(sRun.status, 'fail', `${level.id} starter should fail`);
+    const ex = level.createExample();
+    for (const m of ex.members) {
+      assert.ok(!C.memberTooLong(m.type, m.restLength), `${level.id} member ${m.id} (${m.type}) too long`);
+    }
+    const eRun = C.simulateCrossing(ex, 2000, level);
+    assert.equal(eRun.status, 'arrived', `${level.id} example should arrive`);
+    assert.ok(C.computeCost(ex) <= level.budget, `${level.id} example cost ${C.computeCost(ex)} exceeds ${level.budget}`);
+    assert.ok(C.evaluateStars(ex, eRun, level) >= 1, `${level.id} example should earn at least 1 star`);
+  }
+});
+
+test('crossing records first-failed node or member and supports twin vehicles', () => {
+  const sRun = C.simulateCrossing(starter());
+  assert.equal(sRun.status, 'fail');
+  assert.ok(sRun.failedMemberId != null || sRun.failedNodeId != null, 'failure location should be recorded');
+  const ex = example();
+  const twin = C.simulateCrossing(ex, 2000, { vehicleCount: 2, vehicleGap: 0.44, targetLoad: 120 });
+  assert.equal(twin.status, 'arrived');
+  assert.ok(twin.ticks > C.simulateCrossing(ex).ticks, 'two vehicles take longer to clear the span');
+});

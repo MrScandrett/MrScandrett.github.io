@@ -73,7 +73,7 @@
     {"id": "machinist", "label": "Machinist", "detail": "Brushed metal plates and recessed keys.", "era": "Industrial design", "icon": "⚙", "css": true, "preview": {"radius": "5px", "control": "2px", "font": "ui-monospace, monospace", "border": "1px solid", "shadow": "inset 0 -3px 0"}},
     {"id": "studio", "label": "Analog Studio", "detail": "Brushed panels, backlit transport keys and recessed fields.", "era": "1970s studio", "icon": "◉", "css": true, "preview": {"radius": "8px", "control": "4px", "font": "Arial, sans-serif", "border": "1px solid", "shadow": "0 3px 0"}},
     {"id": "illuminated", "label": "Illuminated", "detail": "Manuscript frames with ornamental corners.", "era": "Medieval manuscripts", "icon": "❖", "css": true, "preview": {"radius": "15px", "control": "7px", "font": "Palatino, Georgia, serif", "border": "4px double", "shadow": "0 6px 14px -6px"}},
-    {"id": "desktop", "label": "Classic Desktop", "detail": "Square windows and hard-edged beveled buttons.", "era": "1990s desktop", "icon": "▤", "css": true, "preview": {"radius": "0px", "control": "0px", "font": "Tahoma, Verdana, sans-serif", "border": "2px solid", "shadow": "3px 3px 0"}},
+    {"id": "desktop", "label": "Classic Desktop", "detail": "Accent title bars, raised buttons and recessed fields.", "era": "1990s desktop", "icon": "▤", "css": true, "preview": {"radius": "0px", "control": "0px", "font": "Tahoma, Verdana, sans-serif", "border": "2px solid", "shadow": "3px 3px 0"}},
     {"id": "minimal", "label": "Minimal", "detail": "Flat surfaces and quiet hairline borders.", "era": "Modern typography", "icon": "□", "css": true, "preview": {"radius": "6px", "control": "3px", "font": "system-ui, sans-serif", "border": "1px solid", "shadow": "none"}}
   ];
 

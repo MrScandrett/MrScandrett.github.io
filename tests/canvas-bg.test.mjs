@@ -4,12 +4,13 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
 const source = readFileSync(new URL('../assets/js/canvas-bg.js', import.meta.url), 'utf8');
+const scenes = readFileSync(new URL('../assets/js/canvas-bg-scenes.js', import.meta.url), 'utf8');
 
 test('ambient backgrounds adapt, recover and respect motion settings', () => {
   const noop = () => {};
   const events = {};
   const radii = new Set();
-  let frame, now = 0, fills = 0, strokes = 0, reduced = false;
+  let sceneLoads = 0, frame, now = 0, fills = 0, strokes = 0, reduced = false;
   const gradient = () => ({ addColorStop: noop });
   const atlasHours = [];
   let dialLabels = 0, saves = 0, curves = 0, prefs = {};
@@ -27,12 +28,19 @@ test('ambient backgrounds adapt, recover and respect motion settings', () => {
     fillText(label) { if (label === 'VU') dialLabels++; if (/^\d+h$/.test(label)) atlasHours.push(label); },
     fill() { fills++; }, fillRect() { fills++; },
     createLinearGradient: gradient, createRadialGradient: gradient,
+    arcTo(...args) { assert.ok(args.every(Number.isFinite)); },
     arc(x, y, r) { assert.ok(Number.isFinite(x + y)); radii.add(r); }
   };
   const style = { setProperty: noop };
   const canvas = { style, dataset: {}, getContext: () => ctx };
   const document = {
-    head: { appendChild: noop },
+    // Scripts load at once here: the scenes file runs, the WebGL renderers stay missing (their 2-D stand-ins draw).
+    head: { appendChild(node) {
+      if (!/canvas-bg-scenes\.js$/.test(node.src || '')) return;
+      sceneLoads++;
+      vm.runInNewContext(scenes, sandbox);
+      node.onload();
+    } },
     createElement: () => ({ getContext: () => ctx }),
     documentElement: { style, dataset: {}, hasAttribute: () => false,
       removeAttribute(name) { if (name === 'data-texture-motion') delete this.dataset.textureMotion; } },
@@ -43,13 +51,14 @@ test('ambient backgrounds adapt, recover and respect motion settings', () => {
     addEventListener(name, fn) { events[name] = fn; },
     matchMedia: () => ({ matches: reduced, addEventListener: noop })
   };
-  vm.runInNewContext(source, {
+  const sandbox = {
     Image: class { set src(value) { this.naturalWidth = this.naturalHeight = 32; this.onload(); } },
     window, document, navigator: { hardwareConcurrency: 8 },
     localStorage: { getItem: key => key === 'classroomos-canvas-bg' ? JSON.stringify(prefs) : null }, setTimeout: noop, clearTimeout: noop,
     requestAnimationFrame(fn) { frame = timestamp => { frame = null; fn(timestamp); }; return 1; },
     cancelAnimationFrame() { frame = null; }
-  });
+  };
+  vm.runInNewContext(source, sandbox);
   const api = window.ClassroomOSCanvasBg;
   assert.equal(api.get(), "daylight");
   api.set("particles");
@@ -68,6 +77,7 @@ test('ambient backgrounds adapt, recover and respect motion settings', () => {
   }
   for (let i = 0; i < 390; i++) frame(now += 16);
   assert.equal(canvas.width, fullWidth);
+  assert.equal(sceneLoads, 0, 'a theme without a scene must not download the scenes file');
   const defaults = { cosmos: 'orbit', naturalist: 'herbarium', renaissance: 'drafting',
     blueprint: 'schematic',
     oceanic: 'abyss', 'oceanic-day': 'abyss',
@@ -108,6 +118,7 @@ test('ambient backgrounds adapt, recover and respect motion settings', () => {
       assert.equal(saves, 0);
     }
   }
+  assert.equal(sceneLoads, 1, 'the scenes file loads once');
   assert.ok(curves > 0);
   document.documentElement.dataset.theme = 'emerald';
   events['classroomos:lightingchange']();
