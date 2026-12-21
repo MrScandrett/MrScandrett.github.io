@@ -589,7 +589,7 @@
         dry: 'Dry field today. No excuses.',
         maybe: f => `Keep your jacket in your bag, ${f.chance}% chance of rain.`,
         likely: f => `Rain is coming (${f.chance}%). We play smart and stay focused.`,
-        storms: 'Lightning protocol in effect. Move indoors immediately.'
+        storms: 'The model indicates storms; check official warnings.'
       },
       wind: f => `Winds at ${f.wind} mph${f.dir ? ` from the ${f.dir}` : ''}. Lean into it.`,
       uv: f => `UV is ${f.uv}. Sunscreen is mandatory.`,
@@ -639,7 +639,7 @@
     },
     meteorologist: {
       label: 'Meteorologist',
-      open: f => [`ClassroomOS meteorological desk, live update for ${f.city}:`, `Current surface observation for ${f.city}:`],
+      open: f => [`ClassroomOS meteorological desk, model update for ${f.city}:`, `Current surface model estimate for ${f.city}:`],
       temp: f => `ambient temperature registers ${f.temp}°${f.hasSpread ? `, apparent temperature ${f.feels}°` : ''} with ${f.condition}. Maximum expected today is ${f.hi}°, minimum ${f.lo}°.`,
       rain: {
         dry: 'Reflectivity displays zero precipitation returns.',
@@ -656,10 +656,10 @@
       open: f => [`Classroom weather reporter here with today's scoop for ${f.city}!`, `Hey everybody! Playground weather report for ${f.city}:`],
       temp: f => `right now it is ${f.temp}°${f.hasSpread ? `, but feels like ${f.feels}°` : ''} and ${f.condition}! Today's high is ${f.hi}°, and low tonight is ${f.lo}°.`,
       rain: {
-        dry: 'No rain on the playground! Recess is all clear.',
+        dry: 'The model shows little chance of rain; check school weather guidance.',
         maybe: f => `Watch out for sprinkles, there is a ${f.chance}% chance of rain.`,
         likely: f => `Rain chance is ${f.chance}%, so grab boots and a jacket for recess!`,
-        storms: 'Lightning alert! Remember: when thunder roars, stay indoors!'
+        storms: 'Storms are indicated by the model; follow official alerts.'
       },
       wind: f => `Wind is blowing at ${f.wind} mph${f.dir ? ` from the ${f.dir}` : ''}.`,
       uv: f => `UV is ${f.uv}, so slap on sunscreen before recess!`,
@@ -679,7 +679,7 @@
     if (f.windy || f.wind > 0) parts.push(v.wind(f));
     if (f.uvHigh) parts.push(v.uv(f));
     parts.push(pick(v.close));
-    const safety = f.severe ? `Safety: ${f.severeWhy} reported. Follow National Weather Service alerts and take appropriate precautions.` : null;
+    const safety = f.severe ? `Safety: ${f.severeWhy} indicated by the model. Follow National Weather Service alerts and take appropriate precautions.` : null;
     const text = parts.reduce((out, part) => (out && !/[.!?]$/.test(out) ? `${out} ${part}` : `${out ? out + ' ' : ''}${part.charAt(0).toUpperCase()}${part.slice(1)}`), '');
     return { voice, voiceLabel: v.label, text, speechText: toSpeechText(text), safety, facts: f };
   }

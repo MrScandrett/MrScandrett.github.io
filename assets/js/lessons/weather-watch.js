@@ -11,6 +11,8 @@
   let unitSystem = 'imperial';
   let activeLocation = window.WeatherEngine.DEFAULT_LOCATION;
   let weatherRequestId = 0;
+  let alertRequestId = 0;
+  const finite = v => typeof v === 'number' && Number.isFinite(v);
   let drivingSpeed = 55;
   const RADAR_MAX_ZOOM = 7; // RainViewer public tiles currently support zoom 7 maximum.
   const RADAR_MIN_ZOOM = 3;
@@ -163,6 +165,28 @@
     mapCenter = null;
     if (els.climateSelect) els.climateSelect.value = location.id || '';
     window.dispatchEvent(new CustomEvent('ww:location', { detail: { location } }));
+    currentWeather = null;
+    currentAirQuality = null;
+    const blank = ['dialTemp','dialFeels','dialSpread','dialRain','dialLo','dialHi','statDew','statHumidity','statCloudBase','statWind','statPressure','statUV','statVisibility'];
+    blank.forEach(k=>{if(els[k]) els[k].textContent='—';});
+    ['statDewSub','statHumiditySub','statCloudBaseSub','statWindSub','statPressureSub','statUVSub','statVisibilitySub'].forEach(k=>{if(els[k]) els[k].textContent='Waiting for model';});
+    els.dialCity.textContent=location.label;
+    els.dialIcon.textContent='—';
+    els.dialStation.textContent='Model point';
+    if (els.stationCoords) els.stationCoords.textContent='Loading selected location…';
+    els.hourlyStrip.innerHTML='';
+    els.dailyGrid.innerHTML='';
+    els.statAqi.textContent='Loading…'; els.statPollen.textContent='Loading…';
+    els.statAqiSub.textContent='Regional model'; els.statPollenSub.textContent='Regional model';
+    document.querySelectorAll('.ww-viz').forEach(x=>x.innerHTML='');
+    if (els.driveBadge) els.driveBadge.textContent='MODEL PENDING';
+    if (els.driveTitle) els.driveTitle.textContent='Waiting for model data';
+    if (els.hazardsGrid) els.hazardsGrid.innerHTML='';
+    if (els.recessPill) els.recessPill.textContent='Not a recess clearance';
+    if (els.wardrobeTitle) els.wardrobeTitle.textContent='Waiting for model data';
+    if (els.wardrobeDesc) els.wardrobeDesc.textContent='Waiting for the selected location.';
+    loadStormWatch(location);
+    loadAirQuality(location);
     try {
       if (els.dialCondition) els.dialCondition.textContent = 'Updating…';
       if (els.heroCity) els.heroCity.textContent = location.label.replace(/\s*\(Classroom Base\)$/, '');
@@ -175,8 +199,6 @@
       renderCockpit(data);
       renderDriving(data);
       renderWardrobe(data);
-      loadStormWatch(location);
-      loadAirQuality(location);
     } catch (err) {
       if (requestId !== weatherRequestId) return;
       console.error('Weather load error:', err);
@@ -315,7 +337,8 @@
       if (!response.ok) throw new Error(`Radar manifest ${response.status}`);
       const manifest = await response.json();
       const frames = manifest.radar && manifest.radar.past;
-      if (!Array.isArray(frames) || !frames.length || requestId !== radarRequestId) throw new Error('No current radar frame');
+      if(requestId!==radarRequestId)return;
+      if (!Array.isArray(frames) || !frames.length) throw new Error('No current radar frame');
       stopRadarAnimation();
       radarFrames = frames.map(frame => ({ ...frame, host: manifest.host }));
       radarFrameIndex = radarFrames.length - 1;
@@ -324,6 +347,8 @@
       updateRadarFrameLabel();
       if (els.mapLoading) els.mapLoading.hidden = true;
     } catch (err) {
+      if(requestId!==radarRequestId)return;
+      radarFrames=[];
       console.warn('Radar load error:', err);
       redrawMap();
       if (els.mapLoading) { els.mapLoading.hidden = false; els.mapLoading.textContent = 'Radar temporarily unavailable (map and storm layers still work)'; }
@@ -359,10 +384,15 @@
   }
 
   async function loadAlerts(location) {
+    const requestId=++alertRequestId;
+    const stationAlert=document.getElementById('ww-station-alert');
+    const setStation=(text)=>{if(stationAlert)stationAlert.textContent=text;};
+    setStation('Alerts: checking');
     if (!els.alertList || !els.alertCount) return;
     const lat = Number(location.latitude);
     const lon = Number(location.longitude);
     if (!Number.isFinite(lat) || !Number.isFinite(lon) || lat < 17.5 || lat > 72 || lon < -180 || lon > -60) {
+      setStation('NWS: outside coverage');
       els.alertCount.textContent = 'NWS / US';
       els.alertList.innerHTML = '<p class="ww-alert-empty">Official NWS alerts are available for locations in the United States. Radar remains available worldwide where RainViewer has coverage.</p>';
       lastAlertFeatures = [];
@@ -376,7 +406,10 @@
       });
       if (!response.ok) throw new Error(`NWS alerts ${response.status}`);
       const data = await response.json();
-      const features = Array.isArray(data.features) ? data.features : [];
+      if(requestId!==alertRequestId)return;
+      if(!Array.isArray(data.features))throw new Error('Invalid alert response');
+      const features = data.features;
+      setStation(features.length ? `NWS: ${features.length} active` : 'NWS: none returned');
       els.alertCount.textContent = `${features.length} active`;
       lastAlertFeatures = features;
       renderAlertPolygons(features);
@@ -385,8 +418,10 @@
         const p = feature.properties || {};
         const severity = (p.severity || 'Unknown').toLowerCase();
         return `<article class="ww-alert-item ${escapeHtml(severity)}"><strong>${escapeHtml(p.event || 'Weather alert')}</strong><span>${escapeHtml(p.headline || p.areaDesc || 'Active for this point')}</span></article>`;
-      }).join('') : '<p class="ww-alert-empty">No active NWS alerts at this point.</p>';
+      }).join('') : '<p class="ww-alert-empty">No active alerts returned for this point. Not a safety clearance.</p>';
     } catch (err) {
+      if(requestId!==alertRequestId)return;
+      setStation('NWS: unavailable');
       console.warn('Alert load error:', err);
       els.alertCount.textContent = 'Unavailable';
       els.alertList.innerHTML = '<p class="ww-alert-empty">The official alert feed could not be reached. Try refresh.</p>';
@@ -465,7 +500,7 @@
       ? formatStatValue(String(aq.aqi), 'US AQI', aqiLabel(aq.aqi))
       : 'Unavailable';
     els.statAqiSub.textContent = aq.pm25 != null
-      ? `PM2.5 ${aq.pm25} μg/m³ · O₃ ${aq.ozone || 0} μg/m³`
+      ? `PM2.5 ${aq.pm25} μg/m³ · O₃ ${aq.ozone ?? '—'} μg/m³`
       : 'No current pollutant reading';
     const pollen = aq.pollen;
     if (pollen && Number.isFinite(pollen.peak)) {
@@ -479,6 +514,7 @@
 
   async function loadAirQuality(location) {
     if (!els.statAqi || !els.statPollen || !location) return;
+    const requestId = weatherRequestId;
     const url = new URL('https://air-quality-api.open-meteo.com/v1/air-quality');
     url.searchParams.set('latitude', location.latitude);
     url.searchParams.set('longitude', location.longitude);
@@ -490,20 +526,22 @@
       const response = await fetch(url, { cache: 'no-store' });
       if (!response.ok) throw new Error(`Air quality ${response.status}`);
       const data = await response.json();
+      if(requestId!==weatherRequestId)return;
       const current = data.current || {};
-      const aqi = Number(current.us_aqi);
+      const aqi = finite(current.us_aqi) ? current.us_aqi : null;
       const pollen = pollenSummary(data.hourly);
       currentAirQuality = {
         aqi: Number.isFinite(aqi) ? Math.round(aqi) : null,
         aqiText: Number.isFinite(aqi) ? `${Math.round(aqi)} (${aqiLabel(aqi)})` : 'Unavailable',
-        pm25: Number.isFinite(Number(current.pm2_5)) ? Number(current.pm2_5).toFixed(1) : null,
-        ozone: Number.isFinite(Number(current.ozone)) ? Math.round(Number(current.ozone)) : null,
+        pm25: finite(current.pm2_5) ? Number(current.pm2_5).toFixed(1) : null,
+        ozone: finite(current.ozone) ? Math.round(Number(current.ozone)) : null,
         pollen
       };
       renderAirQualityCards();
       if (window.WWCockpitViz) window.WWCockpitViz.renderAir({ aqi }, pollen);
       renderCharInspector(activeCharacteristic);
     } catch (err) {
+      if(requestId!==weatherRequestId)return;
       console.warn('Air quality load error:', err);
       currentAirQuality = null;
       renderAirQualityCards();
@@ -525,7 +563,7 @@
     if (!hourly || !hourly.time) return { value: 'Unavailable', sub: 'No regional pollen forecast' };
     const keys = ['alder_pollen', 'birch_pollen', 'grass_pollen', 'mugwort_pollen', 'olive_pollen', 'ragweed_pollen'];
     const peaks = keys.flatMap(key => (hourly[key] || []).filter(value => Number.isFinite(value)));
-    if (!peaks.length || Math.max(...peaks) === 0) return { value: 'Unavailable', sub: 'Pollen model has no local coverage' };
+    if (!peaks.length) return { value: 'Unavailable', sub: 'Pollen model has no local coverage' };
     const peak = Math.max(...peaks);
     const category = peak < 10 ? 'Low' : peak < 100 ? 'Moderate' : peak < 1000 ? 'High' : 'Very high';
     return { value: category, category, peak, sub: `Peak forecast ${Math.round(peak)} grains/m³` };
@@ -534,6 +572,10 @@
   function loadStormWatch(location) {
     if (!location || !els.radarMap) return;
     stopRadarAnimation();
+    radarFrames=[]; radarFrameIndex=0;
+    if(els.radarUpdated)els.radarUpdated.textContent='Loading radar';
+    if(els.alertCount)els.alertCount.textContent='Checking';
+    if(els.alertList)els.alertList.innerHTML='<p class="ww-alert-empty">Checking official alerts…</p>';
     els.radarMap.setAttribute('aria-label', `Live precipitation radar map centered on ${location.label || 'the selected location'}`);
     lastAlertFeatures = [];
     redrawMap();
@@ -548,7 +590,7 @@
   }
 
   function mphToKmh(mph) {
-    return Math.round(mph * 1.60934);
+    return finite(mph) ? Math.round(mph * 1.60934) : '—';
   }
 
   function miToKm(mi) {
@@ -566,14 +608,14 @@
     const isMetric = unitSystem === 'metric';
     const tempUnit = isMetric ? '°C' : '°F';
     const speedUnit = isMetric ? 'km/h' : 'mph';
-    const tempVal = (f) => (isMetric ? fToC(f) : Math.round(f));
+    const tempVal = (f) => !finite(f) ? '—' : (isMetric ? fToC(f) : Math.round(f));
     const dewSpreadF = Math.max(0, data.temperature - data.dewPoint);
     const dewSpreadDisplay = isMetric ? ((dewSpreadF * 5) / 9).toFixed(1) : Math.round(dewSpreadF);
     const windVal = isMetric ? mphToKmh(data.wind) : data.wind;
-    const gustVal = isMetric ? mphToKmh(data.windGusts) : data.windGusts;
-    const visMiles = data.visibilityMiles != null ? data.visibilityMiles : 10;
+    const gustVal = finite(data.windGusts) ? (isMetric ? mphToKmh(data.windGusts) : data.windGusts) : '—';
+    const visMiles = data.visibilityMiles;
     const rhBand = data.humidity >= 80 ? 'Very Humid' : data.humidity >= 60 ? 'Humid' : data.humidity >= 30 ? 'Comfortable' : 'Dry';
-    const visSub = visMiles >= 6 ? 'Clear visual range (≥ 6 mi)' : visMiles >= 3 ? 'Light haze or mist' : visMiles >= 1 ? 'Reduced visibility' : 'Dense fog / low ceiling';
+    const visSub = !finite(visMiles) ? 'No visibility value from model' : visMiles >= 6 ? 'Clear visual range (≥ 6 mi)' : visMiles >= 3 ? 'Light haze or mist' : visMiles >= 1 ? 'Reduced visibility' : 'Dense fog / low ceiling';
 
     if (els.stationCoords && data.location) {
       const lat = Number(data.location.latitude);
@@ -585,20 +627,20 @@
       }
     }
     if (els.stationFeed) {
-      els.stationFeed.textContent = data.isSimulated ? 'Example data: live feed unavailable' : 'Live Open-Meteo data';
+      els.stationFeed.textContent = window.WeatherStation.sourceName(data);
     }
 
     els.dialCity.textContent = data.location.label;
-    els.dialStation.textContent = data.location.stationId;
+    els.dialStation.textContent = data.source === 'example' ? 'Simulated lesson point' : 'Open-Meteo model point';
     els.dialTemp.textContent = `${tempVal(data.temperature)}${tempUnit}`;
     els.dialIcon.textContent = data.icon;
-    els.dialCondition.textContent = data.condition;
+    els.dialCondition.textContent = data.condition + (data.source === 'example' ? ' · example' : data.source === 'cached' ? ' · cached' : '');
     if (els.heroCity) els.heroCity.textContent = data.location.label.replace(/\s*\(Classroom Base\)$/, '');
     if (els.heroTemp) els.heroTemp.textContent = `${tempVal(data.temperature)}${tempUnit}`;
-    if (els.heroCondition) els.heroCondition.textContent = data.isSimulated ? `${data.condition} · example data` : data.condition;
+    if (els.heroCondition) els.heroCondition.textContent = `${data.condition} · ${data.source === 'example' ? 'example' : data.source === 'cached' ? 'cached model' : 'model'}`;
     els.dialFeels.textContent = `Feels like ${tempVal(data.feelsLike)}${tempUnit}`;
     if (els.dialSpread) els.dialSpread.textContent = `Dew spread ${dewSpreadDisplay}${tempUnit} · ${data.dewComfort.category}`;
-    if (els.dialRain) els.dialRain.textContent = `Rain chance ${data.rainChance}%`;
+    if (els.dialRain) els.dialRain.textContent = `Rain chance ${finite(data.rainChance) ? data.rainChance+'%' : '—'}`;
     els.dialLo.textContent = `${tempVal(data.min)}${tempUnit}`;
     els.dialHi.textContent = `${tempVal(data.max)}${tempUnit}`;
 
@@ -622,12 +664,13 @@
     els.statPressure.innerHTML = isMetric
       ? formatStatValue(`${data.pressure.hPa}`, 'hPa', `${data.pressure.inHg} inHg`)
       : formatStatValue(`${data.pressure.inHg}`, 'inHg', `${data.pressure.hPa} hPa`);
-    els.statPressureSub.textContent = data.pressure.system;
+    const change = window.WeatherStation.pressureTrend(data);
+    els.statPressureSub.textContent = change === null ? 'Mean sea-level pressure' : `3h change ${change>=0?'+':''}${(isMetric?change:change*.029529983).toFixed(isMetric?1:2)} ${isMetric?'hPa':'inHg'}`;
 
-    els.statUV.innerHTML = formatStatValue(`${data.uvIndex}`, 'UV', data.uvInfo.category);
-    els.statUVSub.textContent = `Unprotected burn: ${data.uvInfo.burnTime}`;
+    els.statUV.innerHTML = finite(data.uvIndex) ? formatStatValue(`${data.uvIndex}`, 'UV', data.uvInfo.category) : 'Unavailable';
+    els.statUVSub.textContent = 'Today’s estimated maximum';
 
-    els.statVisibility.innerHTML = isMetric
+    els.statVisibility.innerHTML = !finite(visMiles) ? 'Unavailable' : isMetric
       ? formatStatValue(`${miToKm(visMiles)}`, 'km', `${visMiles} mi`)
       : formatStatValue(`${visMiles}`, 'mi', `${miToKm(visMiles)} km`);
     if (els.statVisibilitySub) els.statVisibilitySub.textContent = visSub;
@@ -638,10 +681,10 @@
     if (els.hourlyStrip && data.hourly) {
       els.hourlyStrip.innerHTML = data.hourly.map((h, i) => `
         <div class="ww-hourly-slot${i === 0 ? ' is-now' : ''}">
-          <span class="ww-hourly-time">${i === 0 ? 'Now' : h.timeLabel}</span>
+          <span class="ww-hourly-time">${i === 0 ? 'Current hour' : h.timeLabel}</span>
           <span class="ww-hourly-icon" aria-hidden="true">${h.icon}</span>
           <span class="ww-hourly-temp">${tempVal(h.temp)}${tempUnit}</span>
-          <span class="ww-hourly-pop">${h.precipProb > 0 ? `${h.precipProb}%` : ''}</span>
+          <span class="ww-hourly-pop">${finite(h.precipProb) ? `${h.precipProb}%` : '—'}</span>
         </div>
       `).join('');
     }
@@ -652,14 +695,15 @@
     }
     if (els.dailyGrid && data.daily) {
       // One compact row per day; each bar spans that day's low-high on a shared week scale.
-      const weekLo = Math.min(...data.daily.map((d) => d.min));
-      const weekHi = Math.max(...data.daily.map((d) => d.max));
+      const weekLo = Math.min(...data.daily.map((d) => d.min).filter(finite));
+      const weekHi = Math.max(...data.daily.map((d) => d.max).filter(finite));
       const span = Math.max(1, weekHi - weekLo);
       els.dailyGrid.innerHTML = data.daily.map((d) => {
-        const left = ((d.min - weekLo) / span) * 100;
-        const width = Math.max(6, ((d.max - d.min) / span) * 100);
+        const valid = finite(d.min) && finite(d.max) && finite(span);
+        const left = valid ? ((d.min - weekLo) / span) * 100 : 0;
+        const width = valid ? Math.max(2, ((d.max - d.min) / span) * 100) : 0.1;
         const pos = width >= 100 ? 0 : (left / (100 - width)) * 100;
-        const rain = d.rainChance > 0 ? `${d.rainChance}%` : '';
+        const rain = finite(d.rainChance) ? `${d.rainChance}%` : '—';
         return `
         <div class="ww-daily-card" role="listitem">
           <span class="ww-daily-day">${d.dayName}</span>
@@ -674,8 +718,8 @@
 
     // Ephemeris (Sun & Moon)
     if (data.sunriseEpoch && data.sunsetEpoch) {
-      const rise = new Date(data.sunriseEpoch).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-      const set = new Date(data.sunsetEpoch).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+      const rise = new Date(data.sunriseEpoch).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', timeZone:data.timezone });
+      const set = new Date(data.sunsetEpoch).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', timeZone:data.timezone });
       els.sunriseTime.textContent = rise;
       els.sunsetTime.textContent = set;
 
@@ -686,7 +730,7 @@
         els.daylightDuration.textContent = `Daylight: ${hrs}h ${mins}m`;
       }
 
-      const now = Date.now();
+      const now = data.validAt || Date.now();
       let pct = 0;
       if (now >= data.sunriseEpoch && now <= data.sunsetEpoch) {
         pct = Math.round(((now - data.sunriseEpoch) / (data.sunsetEpoch - data.sunriseEpoch)) * 100);
@@ -697,6 +741,7 @@
       els.solarSun.style.left = `${pct}%`;
     }
 
+    else { els.sunriseTime.textContent='Unavailable'; els.sunsetTime.textContent='Unavailable'; els.daylightDuration.textContent='Daylight unavailable'; els.solarFill.style.width='0%'; }
     if (data.moon) {
       els.moonEmoji.textContent = data.moon.emoji;
       els.moonName.textContent = data.moon.name;
@@ -712,8 +757,8 @@
     const driving = window.WeatherEngine.evaluateDrivingConditions(data, drivingSpeed);
 
     els.driveBanner.className = `ww-drive-banner ${driving.statusClass}`;
-    els.driveBadge.textContent = driving.status;
-    els.driveTitle.textContent = driving.statusTitle;
+    els.driveBadge.textContent = data.source==='example'?'SIMULATED':data.source==='cached'?'CACHED MODEL':'MODEL ESTIMATE';
+    els.driveTitle.textContent = driving.hazards.length ? 'Modeled road hazards' : 'No hazard identified by model';
     els.driveFriction.innerHTML = `Surface: <strong>${driving.roadState}</strong> (Friction coefficient μ = ${driving.frictionMu})`;
 
     // Hazards
@@ -721,8 +766,8 @@
       if (!driving.hazards.length) {
         els.hazardsGrid.innerHTML = `
           <div class="ww-hazard-card">
-            <h4 class="ww-hazard-title">✅ No weather hazards on the road</h4>
-            <p class="ww-hazard-desc">Road conditions are currently nominal. Standard safe driving precautions and posted speed limits apply.</p>
+            <h4 class="ww-hazard-title">No hazard identified by this model</h4>
+            <p class="ww-hazard-desc">The model does not inspect actual roads. Check official alerts and local road reports before travel.</p>
           </div>
         `;
       } else {
@@ -775,9 +820,9 @@
     const c = data.clothing;
 
     els.wardrobeEmoji.textContent = c.emoji;
-    els.wardrobeTitle.textContent = `${c.thermalCategory} (${c.feelsF}°F feels-like)`;
+    els.wardrobeTitle.textContent = `${c.thermalCategory} (${c.feelsF}°F feels-like) · ${data.source==='example'?'example':data.source==='cached'?'cached model':'model'}`;
     els.wardrobeDesc.textContent = c.summaryText;
-    els.recessPill.textContent = c.recessRating;
+    els.recessPill.textContent = data.source==='example'?'Simulated clothing example — not a recess clearance':'Clothing estimate — school safety procedures apply';
 
     els.layerBase.textContent = c.layers.base;
     els.layerMid.textContent = c.layers.mid;
@@ -1312,13 +1357,13 @@
       uv: {
         icon: '☀️',
         title: 'UV index',
-        reading: d ? `UV ${d.uvIndex} · ${d.uvInfo.category} (${d.uvInfo.burnTime})` : 'Loading…',
+        reading: d && finite(d.uvIndex) ? `Daily maximum UV ${d.uvIndex} · ${d.uvInfo.category}` : 'Unavailable',
         wing: 'Topics 1 and 10',
         instrument: 'UV sensor',
         units: 'World Health Organization UV Index (0 to 11+)',
         mechanism: 'Measures the sunburning UV light that gets through the ozone layer and clouds.',
         significance: d
-          ? `Sun exposure risk is ${d.uvInfo.category}; ${d.uvInfo.burnTime.toLowerCase()}. UV is strongest within 2 hours of midday, even on a cool day.`
+          ? `Daily modeled peak category: ${d.uvInfo.category}. UV varies with solar elevation, clouds and altitude.`
           : 'Clouds don\'t block all UV, and snow and sand reflect more of it at you.',
         href: '#clothing',
         cta: 'Plan sun protection →'
@@ -1326,7 +1371,7 @@
       visibility: {
         icon: '🌫️',
         title: 'Visibility',
-        reading: d
+        reading: d && finite(d.visibilityMiles)
           ? (isMetric
             ? `${miToKm(d.visibilityMiles)} km (${d.visibilityMiles} mi)`
             : `${d.visibilityMiles} mi (${miToKm(d.visibilityMiles)} km)`)
@@ -1336,7 +1381,7 @@
         units: 'Statute miles (mi) or kilometers (km)',
         mechanism: 'How far you can see, cut down by fog, mist, dust, snow or smoke.',
         significance: d
-          ? `You can see about ${d.visibilityMiles} mi (${miToKm(d.visibilityMiles)} km). Under 1/4 mile is dense fog: drive with low beams.`
+          ? finite(d.visibilityMiles) ? `Modeled visibility: ${d.visibilityMiles} mi (${miToKm(d.visibilityMiles)} km). Actual visibility varies locally.` : 'No visibility model value available.'
           : 'Fog forms when the air cools to within about 2°F of its dew point.',
         href: '#driving',
         cta: 'Fog and stopping distance →'
@@ -1406,7 +1451,7 @@
           </div>
         </div>
         <div class="ww-char-live-badge">
-          <small>NOW</small>
+          <small>${currentWeather ? window.WeatherStation.sourceName(currentWeather) : "UNAVAILABLE"}</small>
           <strong>${spec.reading}</strong>
         </div>
       </div>
@@ -1473,6 +1518,7 @@
         });
         if (currentWeather) renderCockpit(currentWeather);
         renderAirQualityCards();
+        window.dispatchEvent(new CustomEvent('ww:units',{detail:{system:unitSystem}}));
       });
     });
 

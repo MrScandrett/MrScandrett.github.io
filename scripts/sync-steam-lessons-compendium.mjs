@@ -75,8 +75,8 @@ const modulePresentations = {
     level: "Grades 6–12 · Connect → Build → Secure",
   },
   "game-development": {
-    subtitle: "Game mechanics, programming, engines, testing, and release.",
-    level: "K–12 Progression · Game Design",
+    subtitle: "Design, prototype, program, engineer, and publish playable games.",
+    level: "K–12 · Discover → Build → Code → Publish",
   },
   "visual-design": {
     subtitle: "Color, typography, visual perception, and media.",

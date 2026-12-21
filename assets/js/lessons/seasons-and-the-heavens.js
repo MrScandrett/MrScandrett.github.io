@@ -135,10 +135,12 @@
   var surfaceCanvas = EarthEngine.landCanvas(1024, 512);
   var surfaceContext = surfaceCanvas.getContext('2d', { willReadFrequently: true });
   var surfacePixels = surfaceContext.getImageData(0, 0, 1024, 512).data;
+  var surfaceListeners = [];
   var surfaceImage = new Image();
   surfaceImage.onload = function () {
     surfaceContext.drawImage(surfaceImage, 0, 0, 1024, 512);
     surfacePixels = surfaceContext.getImageData(0, 0, 1024, 512).data;
+    surfaceListeners.forEach(function (fn) { fn(); });
   };
   surfaceImage.src = EarthEngine.textures.day;
   function drawGlobe(ctx, key, cx, cy, R, cam, sun, axis, hiLat, dpr) {
@@ -185,9 +187,9 @@
         var day = 0.62 + 0.38 * Math.max(0, light);
         var shade = (0.16 + (day - 0.16) * t) * (0.78 + 0.22 * sz);
         if (onBand) {
-          // lit part of the latitude circle glows gold, dark part dull red
-          r = 255 * (0.45 + 0.55 * t); g = 205 * t + 70 * (1 - t); b = 60 * t + 70 * (1 - t);
-          shade = 0.95;
+          // lit part of the latitude circle glows gold, dark part cool blue
+          r = 255 * t + 100 * (1 - t); g = 212 * t + 150 * (1 - t); b = 64 * t + 245 * (1 - t);
+          shade = 0.96;
         }
         d[k] = r * shade;
         d[k + 1] = g * shade;
@@ -264,8 +266,20 @@
     }
     var view = SimKit.canvas2d(canvas, { box: stage, onResize: function () { invalidate(); } });
     var chart = SimKit.canvas2d(chartCanvas, { box: chartBox, onResize: function () { invalidate(); } });
+    surfaceListeners.push(invalidate);
     var colors = SimKit.theme.colors();
     SimKit.theme.onChange(function (c) { colors = c; invalidate(); });
+
+    // Subtle deterministic starfield so space feels deep without distracting
+    var bgStars = [];
+    for (var si = 0; si < 72; si++) {
+      bgStars.push({
+        x: ((si * 73.17 + 19.3) % 100) / 100,
+        y: ((si * 41.83 + 7.1) % 100) / 100,
+        r: (si % 5 === 0) ? 1.35 : 0.85,
+        a: 0.16 + ((si * 29) % 10) * 0.03
+      });
+    }
 
     function layout() {
       var w = view.width, h = view.height;
@@ -370,16 +384,29 @@
       ctx.fillText('ORBIT VIEW', box.x + 12, box.y + 20);
       ctx.font = '500 11px Inter, system-ui, sans-serif';
       ctx.fillStyle = 'rgba(214, 228, 248, 0.65)';
-      ctx.fillText('Drag to turn the view · orbit shape to scale, sizes not', box.x + 12, box.y + 36);
+      ctx.fillText(box.w < 430 ? 'Drag to turn · orbit shape to scale' : 'Drag to turn the view · orbit shape to scale, sizes not', box.x + 12, box.y + 36);
+      // Small fixed Polaris pointer showing the axis direction in space
+      var axQ = project(cam, axis);
+      var axL = Math.hypot(axQ.x, axQ.y);
+      if (axL > 0.12 && state.tilt >= 1 && box.w >= 430) {
+        var ux = axQ.x / axL, uy = -axQ.y / axL;
+        var px0 = box.x + box.w - 44;
+        var py0 = box.y + 42;
+        drawArrow(ctx, px0 - ux * 11, py0 - uy * 11, px0 + ux * 13, py0 + uy * 13, 'rgba(255, 130, 130, 0.8)');
+        ctx.fillStyle = 'rgba(255, 175, 175, 0.85)';
+        ctx.font = '600 9.5px Inter, system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('to North Star', px0, py0 + 26);
+      }
       ctx.textAlign = 'center';
       ctx.fillStyle = '#fff';
       ctx.font = '700 13px Inter, system-ui, sans-serif';
       ctx.fillText(dateLabel(state.day), ep.x, ep.y + ER + 20);
     }
 
-    function drawAxis(ctx, cam, x, y, R, axis, front) {
+    function drawAxis(ctx, cam, x, y, R, axis, front, showSouth) {
       var q = project(cam, axis);
-      var len = 1.55;
+      var len = 1.38;
       var tipN = { x: x + q.x * R * len, y: y - q.y * R * len };
       var tipS = { x: x - q.x * R * len, y: y + q.y * R * len };
       ctx.lineWidth = 2.5;
@@ -391,11 +418,14 @@
       if (front === northFront) { ctx.moveTo(x + q.x * R, y - q.y * R); ctx.lineTo(tipN.x, tipN.y); }
       else { ctx.moveTo(x - q.x * R, y + q.y * R); ctx.lineTo(tipS.x, tipS.y); }
       ctx.stroke();
+      ctx.font = '800 11px Inter, system-ui, sans-serif';
+      ctx.textAlign = 'center';
       if (front === northFront) {
-        ctx.fillStyle = '#ff6b6b';
-        ctx.font = '800 11px Inter, system-ui, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText('N', tipN.x + q.x * 9, tipN.y - q.y * 9 + 4);
+        ctx.fillStyle = '#ff7b7b';
+        ctx.fillText('N', tipN.x + q.x * 10, tipN.y - q.y * 10 + 4);
+      } else if (showSouth) {
+        ctx.fillStyle = 'rgba(255, 145, 145, 0.78)';
+        ctx.fillText('S', tipS.x - q.x * 10, tipS.y + q.y * 10 + 4);
       }
     }
 
@@ -404,9 +434,10 @@
       var sunDir = v3(Math.cos(sol.lam), Math.sin(sol.lam), 0);
       var cam = camera(cross(v3(0, 0, 1), sunDir));
       var axis = axisVec();
-      var R = Math.min(box.w * 0.3, box.h * 0.34);
-      var cx = box.x + box.w * 0.56;
-      var cy = box.y + box.h * 0.52;
+      var compact = box.w < 380;
+      var R = Math.min(box.w * (compact ? 0.22 : 0.275), box.h * (compact ? 0.205 : 0.265));
+      var cx = box.x + box.w * 0.57;
+      var cy = box.y + box.h * (compact ? 0.545 : 0.52);
 
       // Panel divider
       ctx.strokeStyle = 'rgba(160, 190, 230, 0.18)';
@@ -424,7 +455,7 @@
         drawArrow(ctx, box.x + 10, yy, Math.max(box.x + 20, cx - R - 14), yy, 'rgba(255, 210, 90, 0.55)');
       }
 
-      drawAxis(ctx, cam, cx, cy, R, axis, false);
+      drawAxis(ctx, cam, cx, cy, R, axis, false, !compact);
       drawGlobe(ctx, 'close', cx, cy, R, cam, sunDir, axis, showCircle.checked ? state.lat : null, dpr);
 
       // Equator (dashed) and chosen latitude circle with lit/dark split
@@ -441,12 +472,12 @@
         strokeCircle3D(ctx, cam, cx, cy, R, scale(axis, Math.sin(phi)), basis[0], basis[1], Math.cos(phi), function (mid, z) {
           var lit = dot(mid, sunDir) > 0;
           var a = z >= 0 ? 1 : 0.35;
-          ctx.strokeStyle = lit ? 'rgba(255, 214, 64,' + a + ')' : 'rgba(150, 180, 255,' + a + ')';
+          ctx.strokeStyle = lit ? 'rgba(255, 214, 64,' + a + ')' : 'rgba(110, 165, 250,' + a + ')';
           ctx.setLineDash(z >= 0 ? [] : [3, 4]);
         });
         ctx.setLineDash([]);
       }
-      drawAxis(ctx, cam, cx, cy, R, axis, true);
+      drawAxis(ctx, cam, cx, cy, R, axis, true, !compact);
 
       // Subsolar point marker
       var ss = project(cam, sunDir);
@@ -469,7 +500,12 @@
       if (showCircle.checked) {
         var h = dayLength(state.lat, sol.decl);
         ctx.fillStyle = '#ffd640';
-        ctx.fillText('Gold = daylit part of ' + latLabel(state.lat) + ' → ' + fmtHours(h), box.x + 12, box.y + box.h - 14);
+        ctx.fillText(
+          box.w < 380
+            ? 'Gold = day · Blue = night · ' + fmtHours(h)
+            : 'Gold = day · Blue = night at ' + latLabel(state.lat) + ' (' + fmtHours(h) + ' daylight)',
+          box.x + 12, box.y + box.h - 12
+        );
       }
     }
 
@@ -556,15 +592,31 @@
     }
 
     /* ── Readouts ── */
+    var inlineDay = document.querySelector('[data-sim-day]');
+    var inlineDayLabel = document.querySelector('[data-sim-day-label]');
+    var inlineLatLabel = document.querySelector('[data-sim-lat-label]');
+    var inlineTiltLabel = document.querySelector('[data-sim-tilt-label]');
+    var localRay = $('sth-local-ray');
+    var localDisc = $('sth-local-disc');
+    var localAltTxt = $('sth-local-alt-txt');
+    var localDayBar = $('sth-local-day-bar');
+    var localDayPct = $('sth-local-day-pct');
+
     function updateReadouts(sol) {
       var dDeg = sol.decl * R2D;
       var alt = noonAltitude(state.lat, sol.decl);
       var hours = dayLength(state.lat, sol.decl);
       var q = insolation(state.lat, sol.decl, sol.r);
-      $('sth-date-readout').textContent = dateLabel(state.day);
-      $('sth-day-label').textContent = dateLabel(state.day);
-      $('sth-lat-label').textContent = latLabel(state.lat);
-      $('sth-tilt-label').textContent = state.tilt.toFixed(1) + '°';
+      var dText = dateLabel(state.day);
+      var lText = latLabel(state.lat);
+      var tText = state.tilt.toFixed(1) + '°';
+      $('sth-date-readout').textContent = dText;
+      $('sth-day-label').textContent = dText;
+      $('sth-lat-label').textContent = lText;
+      $('sth-tilt-label').textContent = tText;
+      if (inlineDayLabel) inlineDayLabel.textContent = dText;
+      if (inlineLatLabel) inlineLatLabel.textContent = lText;
+      if (inlineTiltLabel) inlineTiltLabel.textContent = tText;
       $('sth-decl').textContent = (Math.abs(dDeg) < 0.05 ? '0.0°' : Math.abs(dDeg).toFixed(1) + '°' + (dDeg > 0 ? 'N' : 'S'));
       $('sth-noon-alt').textContent = alt > 0 ? alt.toFixed(0) + '°' : 'Below horizon';
       $('sth-daylight-hours').textContent = fmtHours(hours);
@@ -572,8 +624,26 @@
       $('sth-distance').textContent = (sol.r * AU_KM).toFixed(1) + ' million km';
       $('sth-season-label').textContent = seasonAt(sol.lam, state.lat, state.tilt);
       ['sth-lat-name-1', 'sth-lat-name-2', 'sth-lat-name-3', 'sth-lat-name-4'].forEach(function (id) {
-        var el = $(id); if (el) el.textContent = latLabel(state.lat);
+        var el = $(id); if (el) el.textContent = lText;
       });
+      if (localDisc && localRay && localAltTxt && localDayBar && localDayPct) {
+        var clamped = Math.max(0, Math.min(90, alt));
+        var rad = clamped * D2R;
+        var sx = 90 - Math.cos(rad) * 58;
+        var sy = 74 - Math.sin(rad) * 58;
+        localRay.setAttribute('x2', sx.toFixed(1));
+        localRay.setAttribute('y2', sy.toFixed(1));
+        localRay.setAttribute('opacity', alt > 0 ? '1' : '0.2');
+        localDisc.setAttribute('cx', sx.toFixed(1));
+        localDisc.setAttribute('cy', sy.toFixed(1));
+        localDisc.setAttribute('fill', alt > 0 ? '#ffd34d' : '#64748b');
+        localDisc.setAttribute('stroke', alt > 0 ? '#f59e0b' : '#94a3b8');
+        localAltTxt.textContent = alt > 0 ? 'Noon ' + alt.toFixed(0) + '°' : 'Polar night';
+        localAltTxt.setAttribute('x', clamped < 35 ? '118' : '90');
+        var frac = Math.max(0, Math.min(1, hours / 24));
+        localDayBar.setAttribute('width', (frac * 148).toFixed(1));
+        localDayPct.textContent = Math.round(frac * 100) + '% day';
+      }
     }
 
     function render() {
@@ -584,56 +654,131 @@
       bg.addColorStop(1, '#141d33');
       ctx.fillStyle = bg;
       ctx.fillRect(0, 0, w, h);
+      bgStars.forEach(function (st) {
+        ctx.fillStyle = 'rgba(226, 236, 255,' + st.a + ')';
+        ctx.beginPath(); ctx.arc(st.x * w, st.y * h, st.r, 0, Math.PI * 2); ctx.fill();
+      });
       var sol = solar(state.day, state.tilt);
       var L = layout();
       drawOrbitView(ctx, L.orbit, sol, dpr);
       drawGlobeView(ctx, L.globe, sol, dpr);
       drawChart();
       updateReadouts(sol);
-      daySlider.value = Math.round(state.day) % 365;
+      var dayVal = Math.round(state.day) % 365;
+      daySlider.value = dayVal;
+      if (inlineDay) inlineDay.value = dayVal;
     }
 
     /* ── Wiring ── */
     function setDay(d) { state.day = ((d % 365) + 365) % 365; invalidate(); }
-    daySlider.addEventListener('input', function () { setDay(+this.value); clearPresets('.sth-date-btn'); });
-    latSlider.addEventListener('input', function () { state.lat = +this.value; invalidate(); clearPresets('.sth-lat-btn'); });
-    tiltSlider.addEventListener('input', function () { state.tilt = +this.value; invalidate(); clearPresets('.sth-tilt-btn'); });
+    daySlider.addEventListener('input', function () { setDay(+this.value); clearPresets('.sth-date-btn, [data-sim-date], [data-sim-today]'); });
+    if (inlineDay) inlineDay.addEventListener('input', function () { setPlaying(false); setDay(+this.value); clearPresets('.sth-date-btn, [data-sim-date], [data-sim-today]'); });
+    latSlider.addEventListener('input', function () { state.lat = +this.value; invalidate(); clearPresets('.sth-lat-btn, [data-sim-lat]'); });
+    tiltSlider.addEventListener('input', function () { state.tilt = +this.value; invalidate(); clearPresets('.sth-tilt-btn, [data-sim-tilt]'); });
     showCircle.addEventListener('change', function () { invalidate(); });
     showKeys.addEventListener('change', function () { invalidate(); });
 
     function clearPresets(sel) {
       document.querySelectorAll(sel).forEach(function (b) { b.classList.remove('active', 'll-active'); b.setAttribute('aria-pressed', 'false'); });
     }
+    function syncActivePreset(sel, attr, value) {
+      document.querySelectorAll(sel).forEach(function (b) {
+        var on = Math.abs(+b.getAttribute(attr) - value) < 0.05;
+        b.classList.toggle('active', on);
+        b.classList.toggle('ll-active', on && b.classList.contains('ll-preset'));
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+    }
     function presetGroup(sel, attr, apply) {
       document.querySelectorAll(sel).forEach(function (btn) {
         btn.setAttribute('aria-pressed', 'false');
         btn.addEventListener('click', function () {
-          apply(+btn.getAttribute(attr));
-          clearPresets(sel);
-          btn.classList.add('active', 'll-active');
-          btn.setAttribute('aria-pressed', 'true');
+          var val = +btn.getAttribute(attr);
+          apply(val);
+          syncActivePreset(sel, attr, val);
           invalidate();
         });
       });
     }
-    presetGroup('.sth-date-btn', 'data-day', function (d) { setPlaying(false); setDay(d); });
-    presetGroup('.sth-lat-btn', 'data-lat', function (v) { state.lat = v; latSlider.value = v; });
-    presetGroup('.sth-tilt-btn', 'data-tilt', function (v) { state.tilt = v; tiltSlider.value = v; });
+    presetGroup('.sth-date-btn', 'data-day', function (d) {
+      setPlaying(false);
+      setDay(d);
+      clearPresets('[data-sim-today]');
+      syncActivePreset('[data-sim-date]', 'data-sim-date', d);
+    });
+    document.querySelectorAll('[data-sim-date]').forEach(function (btn) {
+      btn.setAttribute('aria-pressed', 'false');
+      btn.addEventListener('click', function () {
+        var d = +btn.getAttribute('data-sim-date');
+        setPlaying(false);
+        setDay(d);
+        clearPresets('[data-sim-today]');
+        syncActivePreset('[data-sim-date]', 'data-sim-date', d);
+        syncActivePreset('.sth-date-btn', 'data-day', d);
+      });
+    });
+    document.querySelectorAll('[data-sim-today]').forEach(function (btn) {
+      btn.setAttribute('aria-pressed', 'false');
+      btn.addEventListener('click', function () {
+        var now = new Date();
+        var start = new Date(now.getFullYear(), 0, 1);
+        var doy = Math.floor((now - start) / 86400000);
+        setPlaying(false);
+        setDay(doy);
+        clearPresets('.sth-date-btn, [data-sim-date]');
+        btn.classList.add('active');
+        btn.setAttribute('aria-pressed', 'true');
+      });
+    });
+    function applyLat(v) {
+      state.lat = v;
+      latSlider.value = v;
+      syncActivePreset('.sth-lat-btn', 'data-lat', v);
+      syncActivePreset('[data-sim-lat]', 'data-sim-lat', v);
+    }
+    function applyTilt(v) {
+      state.tilt = v;
+      tiltSlider.value = v;
+      syncActivePreset('.sth-tilt-btn', 'data-tilt', v);
+      syncActivePreset('[data-sim-tilt]', 'data-sim-tilt', v);
+    }
+    presetGroup('.sth-lat-btn', 'data-lat', applyLat);
+    document.querySelectorAll('[data-sim-lat]').forEach(function (btn) {
+      btn.setAttribute('aria-pressed', 'false');
+      btn.addEventListener('click', function () { applyLat(+btn.getAttribute('data-sim-lat')); invalidate(); });
+    });
+    presetGroup('.sth-tilt-btn', 'data-tilt', applyTilt);
+    document.querySelectorAll('[data-sim-tilt]').forEach(function (btn) {
+      btn.setAttribute('aria-pressed', 'false');
+      btn.addEventListener('click', function () { applyTilt(+btn.getAttribute('data-sim-tilt')); invalidate(); });
+    });
+    applyLat(40);
+    applyTilt(EARTH_TILT);
 
     function setPlaying(on) {
       state.playing = on;
-      animateBtn.textContent = on ? '⏸ Pause' : '▶ Play the year';
-      animateBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      [animateBtn].concat(Array.prototype.slice.call(document.querySelectorAll('[data-sim-play]'))).forEach(function (b) {
+        if (!b) return;
+        b.textContent = on ? '⏸ Pause' : '▶ Play the year';
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+    }
+    function resetAll() {
+      setPlaying(false);
+      state.day = 171; state.az = 200 * D2R; state.el = 24 * D2R;
+      applyLat(40);
+      applyTilt(EARTH_TILT);
+      showCircle.checked = true; showKeys.checked = true;
+      clearPresets('.sth-date-btn, [data-sim-date], [data-sim-today]');
+      invalidate();
     }
     animateBtn.addEventListener('click', function () { setPlaying(!state.playing); });
-    $('sth-reset-btn').addEventListener('click', function () {
-      setPlaying(false);
-      state.day = 171; state.lat = 40; state.tilt = EARTH_TILT;
-      state.az = 200 * D2R; state.el = 24 * D2R;
-      latSlider.value = 40; tiltSlider.value = EARTH_TILT;
-      showCircle.checked = true; showKeys.checked = true;
-      clearPresets('.sth-date-btn'); clearPresets('.sth-lat-btn'); clearPresets('.sth-tilt-btn');
-      invalidate();
+    document.querySelectorAll('[data-sim-play]').forEach(function (b) {
+      b.addEventListener('click', function () { setPlaying(!state.playing); });
+    });
+    $('sth-reset-btn').addEventListener('click', resetAll);
+    document.querySelectorAll('[data-sim-reset]').forEach(function (b) {
+      b.addEventListener('click', resetAll);
     });
 
     document.querySelectorAll('.sth-chart-mode').forEach(function (btn) {
@@ -695,28 +840,56 @@
     if (!svg || !slider) return;
     var beam = svg.querySelector('#sth-beam-poly');
     var patch = svg.querySelector('#sth-beam-patch');
+    var centerRay = svg.querySelector('#sth-beam-ray-center');
+    var sun = svg.querySelector('#sth-beam-sun');
     var angleArc = svg.querySelector('#sth-beam-arc');
     var angleText = svg.querySelector('#sth-beam-angle');
+    var meterFill = document.getElementById('sth-beam-meter-fill');
+    var meterLabel = document.getElementById('sth-beam-meter-label');
     var out = document.getElementById('sth-beam-readout');
     var label = document.getElementById('sth-beam-val');
 
     function update() {
-      var a = +slider.value * D2R;
-      var hx = 160, gy = 220, halfW = 26, len = 260;
+      var deg = +slider.value;
+      var a = deg * D2R;
+      var hx = 195, gy = 218, halfW = 20, len = 300;
       var L = halfW / Math.sin(a);
       var ux = -Math.cos(a), uy = -Math.sin(a);
       var p1 = [hx - L, gy], p2 = [hx + L, gy];
       var p3 = [p2[0] + ux * len, p2[1] + uy * len], p4 = [p1[0] + ux * len, p1[1] + uy * len];
       beam.setAttribute('points', [p1, p2, p3, p4].map(function (p) { return p[0].toFixed(1) + ',' + p[1].toFixed(1); }).join(' '));
-      patch.setAttribute('x1', Math.max(4, p1[0]).toFixed(1));
-      patch.setAttribute('x2', Math.min(316, p2[0]).toFixed(1));
-      var r = 46;
-      angleArc.setAttribute('d', 'M ' + (hx - L - r) + ' ' + gy + ' A ' + r + ' ' + r + ' 0 0 1 ' + (hx - L + ux * r).toFixed(1) + ' ' + (gy + uy * r).toFixed(1));
-      angleText.setAttribute('x', (hx - L - r - 4).toFixed(1));
-      angleText.textContent = slider.value + '°';
+      patch.setAttribute('x1', Math.max(8, p1[0]).toFixed(1));
+      patch.setAttribute('x2', Math.min(352, p2[0]).toFixed(1));
+      // Center ray & sun disc positioned cleanly along beam direction
+      var sDist = Math.min(182, (gy - 30) / Math.max(0.24, Math.sin(a)));
+      var sunX = Math.max(26, Math.min(334, hx + ux * sDist));
+      var sunY = Math.max(26, Math.min(gy - 28, gy + uy * sDist));
+      if (centerRay) {
+        centerRay.setAttribute('x1', sunX.toFixed(1));
+        centerRay.setAttribute('y1', sunY.toFixed(1));
+        centerRay.setAttribute('x2', hx.toFixed(1));
+        centerRay.setAttribute('y2', gy.toFixed(1));
+      }
+      if (sun) {
+        sun.setAttribute('cx', sunX.toFixed(1));
+        sun.setAttribute('cy', sunY.toFixed(1));
+      }
+      // Draw angle arc around the center hit point so it never clips off the left edge
+      var r = 42;
+      var ax0 = hx - r, ay0 = gy;
+      var ax1 = hx + ux * r, ay1 = gy + uy * r;
+      angleArc.setAttribute('d', 'M ' + ax0.toFixed(1) + ' ' + ay0.toFixed(1) + ' A ' + r + ' ' + r + ' 0 0 1 ' + ax1.toFixed(1) + ' ' + ay1.toFixed(1));
+      var midA = Math.min(Math.PI * 0.44, a * 0.52);
+      var tx = Math.max(24, hx - Math.cos(midA) * (r + 22));
+      var ty = Math.min(gy - 10, gy - Math.sin(midA) * (r + 20));
+      angleText.setAttribute('x', tx.toFixed(1));
+      angleText.setAttribute('y', ty.toFixed(1));
+      angleText.textContent = deg + '°';
       var pct = Math.round(Math.sin(a) * 100);
       var spread = 1 / Math.sin(a);
-      label.textContent = slider.value + '°';
+      label.textContent = deg + '°';
+      if (meterFill) meterFill.style.width = pct + '%';
+      if (meterLabel) meterLabel.textContent = pct + '% of overhead intensity';
       out.innerHTML = 'The same beam covers <strong>' + spread.toFixed(2) + '×</strong> as much ground, so each square meter gets <strong>' + pct + '%</strong> of the energy it would get with the Sun straight overhead.';
     }
     slider.addEventListener('input', update);
@@ -748,7 +921,18 @@
     Polaris: 'Polaris', Thuban: 'Thuban', Vega: 'Vega', Deneb: 'Deneb', Alderamin: 'Alderamin',
     Errai: 'Errai', iotaHer: 'ι Herculis', Kochab: 'Kochab', delCyg: 'δ Cygni'
   };
-  var GROUP_LABELS = [['Dubhe', 'Big Dipper'], ['gamCas', 'Cassiopeia'], ['Pherkad', 'Little Dipper']];
+  var LABEL_OFFSETS = {
+    Polaris: [13, -3, 'left'],
+    Thuban: [-8, 16, 'right'],
+    Vega: [8, 5, 'left'],
+    Deneb: [8, -4, 'left'],
+    Alderamin: [8, 4, 'left'],
+    Errai: [8, -2, 'left'],
+    iotaHer: [0, -10, 'center'],
+    Kochab: [8, -6, 'left'],
+    delCyg: [-8, 13, 'right']
+  };
+  var GROUP_LABELS = [['Dubhe', 'Big Dipper', 6, -12], ['gamCas', 'Cassiopeia', 12, -6], ['Pherkad', 'Little Dipper', 0, 16]];
 
   function toEcliptic(raDeg, decDeg) {
     var e = 23.4393 * D2R, a = raDeg * D2R, d = decDeg * D2R;
@@ -806,10 +990,13 @@
       ctx.textAlign = 'center';
       [-5999, -1999, 2000, 6000, 10000, 14000].forEach(function (y) {
         var p = P(poleAt(y));
-        ctx.fillStyle = 'rgba(255, 200, 90, 0.65)';
-        ctx.beginPath(); ctx.arc(p.x, p.y, 2.2, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = 'rgba(255, 200, 90, 0.72)';
+        ctx.beginPath(); ctx.arc(p.x, p.y, 2.4, 0, Math.PI * 2); ctx.fill();
         var dx = p.x - cx, dy = p.y - cy, L = Math.hypot(dx, dy) || 1;
-        if (w >= 480 || y === 2000) ctx.fillText(yearLabel(y), cx + dx / L * (L - 14), cy + dy / L * (L - 14) + 3);
+        var outDist = (y === -1999 || y === 14000) ? L + 16 : (y === 2000 ? L - 20 : L - 16);
+        if (w >= 420 || y === 2000 || y === 14000) {
+          ctx.fillText(yearLabel(y), cx + dx / L * outDist, cy + dy / L * outDist + 3);
+        }
       });
 
       // Path the pole has travelled from today to the chosen year
@@ -833,6 +1020,32 @@
         ctx.stroke();
       });
 
+      // Nearest bright star
+      var pole = poleAt(year);
+      var best = null;
+      Object.keys(STARS).forEach(function (n) {
+        if (STARS[n][2] > 4) return;
+        var s = angSep(pole, ecl[n]);
+        if (!best || s < best.sep) best = { name: n, sep: s };
+      });
+      var nice = LABELS[best.name] || best.name;
+
+      // Highlight nearest pole star when close
+      var bp = P(ecl[best.name]);
+      var pp = P(pole);
+      if (best.sep < 5) {
+        var glow = ctx.createRadialGradient(bp.x, bp.y, 2, bp.x, bp.y, 18);
+        glow.addColorStop(0, 'rgba(255, 224, 120, 0.55)');
+        glow.addColorStop(1, 'rgba(255, 224, 120, 0)');
+        ctx.fillStyle = glow;
+        ctx.beginPath(); ctx.arc(bp.x, bp.y, 18, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = 'rgba(255, 214, 102, 0.75)';
+        ctx.setLineDash([2, 3]);
+        ctx.lineWidth = 1.25;
+        ctx.beginPath(); ctx.moveTo(pp.x, pp.y); ctx.lineTo(bp.x, bp.y); ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
       // Stars
       Object.keys(STARS).forEach(function (n) {
         var p = P(ecl[n]);
@@ -842,17 +1055,19 @@
         ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2); ctx.fill();
       });
       ctx.font = '600 11px Inter, system-ui, sans-serif';
-      ctx.textAlign = 'left';
-      ctx.fillStyle = 'rgba(230, 238, 255, 0.92)';
+      ctx.fillStyle = 'rgba(230, 238, 255, 0.94)';
       Object.keys(LABELS).forEach(function (n) {
         var p = P(ecl[n]);
-        ctx.fillText(LABELS[n], p.x + 6, p.y - 5);
+        var off = LABEL_OFFSETS[n] || [6, -5, 'left'];
+        ctx.textAlign = off[2];
+        ctx.fillText(LABELS[n], p.x + off[0], p.y + off[1]);
       });
-      ctx.fillStyle = 'rgba(150, 180, 230, 0.75)';
+      ctx.textAlign = 'left';
+      ctx.fillStyle = 'rgba(150, 180, 230, 0.78)';
       ctx.font = 'italic 500 11px Inter, system-ui, sans-serif';
       GROUP_LABELS.forEach(function (gl) {
         var p = P(ecl[gl[0]]);
-        ctx.fillText(gl[1], p.x + 8, p.y + 14);
+        ctx.fillText(gl[1], p.x + gl[2], p.y + gl[3]);
       });
 
       // Centre of the circle
@@ -861,8 +1076,6 @@
       ctx.beginPath(); ctx.moveTo(cx - 5, cy); ctx.lineTo(cx + 5, cy); ctx.moveTo(cx, cy - 5); ctx.lineTo(cx, cy + 5); ctx.stroke();
 
       // Current pole
-      var pole = poleAt(year);
-      var pp = P(pole);
       ctx.strokeStyle = '#ff6b6b';
       ctx.lineWidth = 2;
       ctx.beginPath(); ctx.arc(pp.x, pp.y, 9, 0, Math.PI * 2); ctx.stroke();
@@ -871,25 +1084,41 @@
       ctx.moveTo(pp.x, pp.y - 15); ctx.lineTo(pp.x, pp.y - 5); ctx.moveTo(pp.x, pp.y + 5); ctx.lineTo(pp.x, pp.y + 15);
       ctx.stroke();
 
-      // Nearest bright star
-      var best = null;
-      Object.keys(STARS).forEach(function (n) {
-        if (STARS[n][2] > 4) return;
-        var s = angSep(pole, ecl[n]);
-        if (!best || s < best.sep) best = { name: n, sep: s };
-      });
-      var nice = LABELS[best.name] || best.name;
       document.getElementById('sth-year-label').textContent = yearLabel(year);
       document.getElementById('sth-pole-readout').innerHTML = best.sep < 5
         ? 'In <strong>' + yearLabel(year) + '</strong>, Earth’s axis points <strong>' + best.sep.toFixed(1) + '°</strong> from <strong>' + nice + '</strong>, so ' + nice + ' would serve as a pole star.'
         : 'In <strong>' + yearLabel(year) + '</strong>, no bright star sits near the pole. The closest is ' + nice + ', ' + best.sep.toFixed(0) + '° away, so there would be no good “North Star.”';
     }
 
+    var playBtn = document.getElementById('sth-sky-play');
+    var skyPlaying = false;
+    var skyYear = +slider.value;
+    var skyLoop = null;
+    function setSkyPlaying(on) {
+      skyPlaying = on;
+      if (on) {
+        skyYear = +slider.value;
+        if (skyLoop) skyLoop.resume();
+      }
+      if (!playBtn) return;
+      playBtn.textContent = on ? '⏸ Pause wobble' : '▶ Play wobble';
+      playBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+    if (playBtn) {
+      playBtn.addEventListener('click', function () { setSkyPlaying(!skyPlaying); });
+    }
     view = SimKit.canvas2d(canvas, { box: box, onResize: invalidate });
-    slider.addEventListener('input', invalidate);
+    slider.addEventListener('input', function () { setSkyPlaying(false); skyYear = +slider.value; invalidate(); });
     document.querySelectorAll('.sth-year-btn').forEach(function (b) {
-      b.addEventListener('click', function () { slider.value = b.getAttribute('data-year'); invalidate(); });
+      b.addEventListener('click', function () { setSkyPlaying(false); slider.value = b.getAttribute('data-year'); skyYear = +slider.value; invalidate(); });
     });
+    skyLoop = SimKit.loop(function (dt) {
+      if (!skyPlaying) return;
+      skyYear += Math.min(Math.max(dt, 0.008), 0.1) * 1800;
+      if (skyYear > +slider.max) skyYear = +slider.min;
+      slider.value = Math.round(skyYear);
+      draw();
+    }, { el: SimKit.stage('#sth-sky-canvas') });
     invalidate();
   }
 
@@ -961,7 +1190,18 @@
     var checkBtn = document.getElementById('sth-quiz-check');
     var clearBtn = document.getElementById('sth-quiz-clear');
     var resultDiv = document.getElementById('sth-quiz-result');
+    var progressEl = document.getElementById('sth-quiz-progress');
     if (!checkBtn) return;
+    var totalQ = Object.keys(QUIZ).length;
+    function updateProgress() {
+      if (!progressEl) return;
+      var answered = document.querySelectorAll('.sth-quiz-question input:checked').length;
+      progressEl.textContent = answered + ' of ' + totalQ + ' answered';
+    }
+    document.querySelectorAll('.sth-quiz-question input').forEach(function (i) {
+      i.addEventListener('change', updateProgress);
+    });
+    updateProgress();
 
     checkBtn.addEventListener('click', function () {
       var score = 0, total = 0;
@@ -999,6 +1239,7 @@
       document.querySelectorAll('.sth-quiz-option').forEach(function (o) { o.classList.remove('is-right', 'is-wrong'); });
       document.querySelectorAll('.sth-quiz-feedback').forEach(function (f) { f.hidden = true; });
       resultDiv.style.display = 'none';
+      updateProgress();
     });
   }
 

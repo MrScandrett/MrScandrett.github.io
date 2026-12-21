@@ -1,55 +1,125 @@
 /* Pinball Construction Set: the studio. Build mode edits a table (plain JSON); Play mode
    runs it through pinball-core. All physics lives in the core; this file draws, edits and listens. */
 import {
-  W, H, BALL_R, GRID, PART_TYPES, FRAME, PLUNGER, snap, clamp, makePart, defaultTable, blankTable,
+  W, H, BALL_R, GRID, PART_TYPES, snap, clamp, makePart, defaultTable, blankTable,
   validateTable, exportTable, createGame, advance, flipperGeom, FLIPPER_REST, distToSegment, partLength, MAX_PARTS,
 } from './pinball-core.mjs';
+import { createPinballRenderer } from './pinball-renderer.mjs';
 
 const KEY = 'classroomos:pinball:v1';
 const HI = 'classroomos:pinball:hi';
 const $ = (sel, root = document) => root.querySelector(sel);
+const MECHANISM_DETAILS = {
+  wall: 'Steel guide · machined channel · mounting screws',
+  bumper: 'Rubber skirt · chrome kick ring · translucent cap',
+  flipper: 'Rubber sleeve · molded bat · steel pivot',
+  sling: 'Tensioned rubber · anchor posts · strike blade',
+  target: 'Molded impact face · mounting bracket',
+  rollover: 'Flush insert · spring-wire switch',
+  post: 'Rubber sleeve · threaded post · locknut',
+};
 
 export function mount(root) {
   const canvas = $('[data-ps-canvas]', root);
   const ctx = canvas.getContext('2d');
+  const canvas3d = $('[data-ps-canvas-3d]', root);
+  const viewChoice = $('[data-ps-view-choice]', root);
+  const fitButton = $('[data-ps-fit-view]', root);
+  const overlay3d = $('[data-ps-3d-overlay]', root);
+  const renderer = createPinballRenderer(ctx);
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const el = {
     parts: $('[data-ps-parts]', root), inspector: $('[data-ps-inspector]', root), status: $('[data-ps-status]', root),
     score: $('[data-ps-score]', root), balls: $('[data-ps-balls]', root), mult: $('[data-ps-mult]', root), hi: $('[data-ps-hi]', root),
     name: $('[data-ps-name]', root), file: $('[data-ps-file]', root), mode: root.querySelectorAll('[data-ps-mode]'),
+    launchDetail: $('[data-ps-launch-detail]', root), charge: $('[data-ps-charge]', root), launchPreview: $('[data-ps-launch-preview]', root),
   };
 
   const state = {
-    table: load() || defaultTable(), mode: 'build', tool: 'select', selected: null,
+    table: load() || defaultTable(), mode: 'build', view: 'plan', tool: 'select', selected: null,
     drag: null, game: null, paused: false, input: { left: false, right: false, plunge: false },
     undo: [], redo: [], hi: Number(safe(() => localStorage.getItem(HI)) || 0), muted: false,
-    particles: [], trail: [], shake: 0, t: 0,
+    particles: [], trail: [],
   };
-  let scale = 1;
+  let scale = 1, view3d = null, loading3d = null, requestId = 0;
+  let inspectPointer = null;
+  root.dataset.psView = 'plan';
+  const activeCanvas = () => state.view === 'plan' ? canvas : canvas3d;
+  const describeBuild = () => state.view === 'plan'
+    ? 'Build mode. Pick a part, place it, then press Play.'
+    : state.view === 'perspective' ? '3D arcade: select a part to inspect; drag to orbit, scroll to zoom. Choose a part to return to 2D placement.'
+      : '3D overhead: select a part to inspect. Choose a part from the bin to return to 2D placement.';
+  function applyView(view, announce = true) {
+    inspectPointer = null;
+    state.view = view; root.dataset.psView = view; viewChoice.value = view;
+    if (view !== 'plan' && state.tool !== 'select') setTool('select');
+    canvas.hidden = view !== 'plan'; canvas3d.hidden = view === 'plan'; fitButton.hidden = view === 'plan';
+    overlay3d.hidden = true; state.trail.length = 0; state.particles.length = 0;
+    if (view !== 'plan') view3d?.setView(view, state.mode === 'build');
+    else resize();
+    if (announce && state.mode === 'build') say(describeBuild());
+    activeCanvas().focus({ preventScroll: true });
+  }
+  function fallback3d() {
+    requestId++; loading3d = null;
+    const stale = view3d; view3d = null;
+    try { stale?.dispose(); } catch { /* an already-lost GL context */ }
+    applyView('plan', false);
+    say('3D graphics are unavailable on this device. The 2D table and current game are still available.');
+  }
+  async function chooseView(view) {
+    const id = ++requestId;
+    if (view === 'plan') { applyView('plan'); return; }
+    if (!view3d) {
+      if (state.mode === 'build') say('Loading 3D table…');
+      try {
+        loading3d ||= import('./pinball-3d.mjs');
+        const module = await loading3d;
+        if (id !== requestId) return;
+        view3d = module.createPinball3D(canvas3d, { onContextLost: fallback3d });
+        view3d.setAccent(appearanceAccent);
+      } catch (error) {
+        if (id === requestId) { console.warn('Pinball 3D unavailable:', error); fallback3d(); }
+        return;
+      }
+    }
+    if (id === requestId) applyView(view);
+  }
+  viewChoice.addEventListener('change', () => chooseView(viewChoice.value));
+  fitButton.addEventListener('click', () => { view3d?.fit(); activeCanvas().focus({ preventScroll: true }); });
+  // A single reusable close-up prevents drag/resize updates from allocating a
+  // new preview backing store on every pointer event.
+  const mechanismCanvas = document.createElement('canvas');
+  mechanismCanvas.className = 'ps-mechanism-canvas';
+  mechanismCanvas.width = 480; mechanismCanvas.height = 204;
+  mechanismCanvas.setAttribute('role', 'img');
+  const mechanismCtx = mechanismCanvas.getContext('2d');
+  let appearanceAccent = '', previewKey = '', lastCharge = -1;
+  const launchCtx = el.launchPreview.getContext('2d');
+  function refreshMechanismPreview(type) {
+    const holder = $('[data-ps-mechanism-preview]', el.inspector);
+    if (!holder || !MECHANISM_DETAILS[type]) return;
+    if (mechanismCanvas.parentElement !== holder) holder.prepend(mechanismCanvas);
+    mechanismCanvas.setAttribute('aria-label', `${PART_TYPES[type].label} close-up: ${MECHANISM_DETAILS[type]}`);
+    const key = `${type}|${appearanceAccent}`;
+    if (previewKey !== key) {
+      renderer.drawMechanismPreview(mechanismCtx, type, mechanismCanvas.width, mechanismCanvas.height);
+      previewKey = key;
+    }
+  }
 
-  // Keep the canvas and workshop controls on the same theme palette.
-  let palette, skin = 'glass';
-  const mix = (a, b, amount) => `color-mix(in srgb, ${a} ${amount}%, ${b})`;
+  // Physical material colors are tinted by the site's accent, but the playfield
+  // stays high-contrast in every day/night theme. The UI still follows the skin.
   function syncAppearance() {
-    const c = SimKit.theme.colors();
-    const style = getComputedStyle(root);
-    const color = (name) => style.getPropertyValue(`--ps-${name}`).trim();
-    skin = document.documentElement.dataset.skin || 'glass';
-    palette = {
-      bg: c.bg, text: c.text, muted: c.textMuted, accent: c.accent,
-      rail: color('ink'), hot: color('scoring'), cool: color('mechanism'),
-      light: mix(c.bg, 'white', 55), shadow: mix(c.bg, c.text, 60),
-      panel: mix(c.bg, c.accent, 92),
-      grid: mix(c.text, 'transparent', 20), glow: mix(c.accent, 'transparent', 13),
-    };
+    const skin = document.documentElement.dataset.skin || 'glass';
+    appearanceAccent = SimKit.theme.colors().accent;
+    renderer.setAppearance(appearanceAccent, skin);
+    view3d?.setAccent(appearanceAccent);
     root.dataset.psSkin = skin;
+    const selected = state.selected && part(state.selected);
+    if (selected) refreshMechanismPreview(selected.type);
   }
-
-  function partColor(type) {
-    if (type === 'post') return palette.muted;
-    if (type === 'flipper' || type === 'sling') return palette.cool;
-    if (type === 'target' || type === 'rollover' || type === 'bumper') return palette.hot;
-    return palette.rail;
-  }
+  const partColor = renderer.partColor;
 
   // Skin stylesheets can finish loading after their data attribute is applied.
   document.addEventListener('load', e => { if (e.target.matches?.('link[rel="stylesheet"]')) syncAppearance(); }, true);
@@ -166,6 +236,7 @@ export function mount(root) {
     commit(d.before);
   }
   function setTool(t) {
+    if (t !== 'select' && (state.view !== 'plan' || viewChoice.value !== 'plan')) { requestId++; applyView('plan', false); }
     state.tool = t;
     el.parts.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tool === t)));
     canvas.style.cursor = t === 'select' ? 'default' : 'crosshair';
@@ -187,13 +258,15 @@ export function mount(root) {
     onUp();
     resetInputs();
     state.paused = false;
+    state.particles.length = 0; state.trail.length = 0;
     state.mode = m; root.dataset.psMode = m;
     el.mode.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.psMode === m)));
     if (m === 'play') {
-      state.game = createGame(state.table); state.particles.length = 0; state.trail.length = 0;
-      canvas.focus({ preventScroll: true }); canvas.style.cursor = 'default';
+      state.game = createGame(state.table);
+      activeCanvas().focus({ preventScroll: true }); canvas.style.cursor = 'default';
       say('Hold Space (or the Launch button) to pull the plunger back, then let go.');
-    } else { state.game = null; say('Build mode. Pick a part, place it, then press Play.'); }
+    } else { state.game = null; say(describeBuild()); }
+    if (state.view !== 'plan') view3d?.setView(state.view, state.mode === 'build');
     refreshUI();
   }
   function resetInputs() {
@@ -223,13 +296,15 @@ export function mount(root) {
   function renderInspector() {
     const p = state.selected && part(state.selected), box = el.inspector;
     if (state.mode === 'play') { box.innerHTML = '<p class="ps-muted">Z / ← and / / → flip. Hold Launch, then release. Light every target to earn a bonus. Switch to Build to edit your design.</p>'; return; }
-    if (!p) { box.innerHTML = '<p class="ps-muted">Click a part on the table to edit it, or pick one from the bin to add it. Drag handles to resize.</p>'; return; }
+    if (!p) { box.innerHTML = '<p class="ps-muted">Click a part on the table to edit it, or pick one from the bin to add it. Drag handles to resize in 2D plan.</p>'; return; }
     const def = PART_TYPES[p.type], k = def.kind;
     const size = k === 'circle' ? ['Size', 'r', 4, 60, p.r] : k === 'flipper' ? ['Length', 'len', 40, 140, p.len] : ['Length', 'seg', 10, 400, Math.round(partLength(p))];
     box.innerHTML = `<h3><span class="ps-dot" data-part="${p.type}"></span>${def.label}</h3><p class="ps-muted">${def.hint}</p>
+      <div class="ps-mechanism-preview" data-ps-mechanism-preview><p>${MECHANISM_DETAILS[p.type]}</p></div>
       <label class="ps-field">${size[0]}<input type="range" data-f="${size[1]}" min="${size[2]}" max="${size[3]}" value="${size[4]}"><output>${size[4]}</output></label>
       ${k === 'flipper' ? `<label class="ps-field">Side<select data-f="side"><option value="left"${p.side === 'left' ? ' selected' : ''}>Left (Z / ←)</option><option value="right"${p.side === 'right' ? ' selected' : ''}>Right (/ / →)</option></select></label>` : ''}
       <div class="ps-row"><button type="button" data-act="dup">Duplicate</button><button type="button" data-act="del" class="ps-danger">Delete</button></div>`;
+    refreshMechanismPreview(p.type);
   }
   el.inspector.addEventListener('input', (e) => {
     const p = state.selected && part(state.selected), f = e.target.dataset.f; if (!p || !f) return;
@@ -313,7 +388,7 @@ export function mount(root) {
       return;
     }
     if (e.code === 'KeyP' && down && !e.repeat) { e.preventDefault(); togglePause(); return; }
-    const k = KEYS[e.code]; if (!k || (document.activeElement !== canvas && !e.target.closest('[data-pinball-studio]'))) return;
+    const k = KEYS[e.code]; if (!k || (document.activeElement !== activeCanvas() && !e.target.closest('[data-pinball-studio]'))) return;
     e.preventDefault(); if (e.repeat) return;
     if (state.paused) return;
     if (down) heldKeys.add(e.code); else heldKeys.delete(e.code);
@@ -333,6 +408,7 @@ export function mount(root) {
     if (document.hidden) { resetInputs(); if (state.mode === 'play' && !state.paused) togglePause(); }
   });
   canvas.addEventListener('blur', resetInputs);
+  canvas3d.addEventListener('blur', resetInputs);
   function playPointer(e, down) {
     if (state.paused) return;
     e.preventDefault(); canvas.setPointerCapture(e.pointerId);
@@ -346,6 +422,32 @@ export function mount(root) {
   canvas.addEventListener('pointerup', (e) => { if (state.mode === 'build') onUp(); else releasePointer(e); });
   canvas.addEventListener('pointercancel', (e) => { if (state.mode === 'build') onUp(); releasePointer(e); });
   canvas.addEventListener('lostpointercapture', e => { if (state.mode === 'build') onUp(); releasePointer(e); });
+  // 3D inspection uses ray-picking of real geometry. Moving or placing parts
+  // remains in the unambiguous 2D plan; selected parts can still be edited in
+  // the Inspector or nudged by keyboard from either 3D view.
+  canvas3d.addEventListener('pointerdown', e => {
+    canvas3d.focus({ preventScroll: true });
+    if (state.mode === 'build') {
+      if (e.isPrimary && e.button === 0) inspectPointer = { id: e.pointerId, x: e.clientX, y: e.clientY };
+      return;
+    }
+    if (e.pointerType !== 'touch' || state.paused) return;
+    e.preventDefault(); canvas3d.setPointerCapture(e.pointerId);
+    const pt = view3d?.projectToBoard(e.clientX, e.clientY);
+    if (!pt) return;
+    heldPointers.set(e.pointerId, pt.x > 520 && pt.y > 600 ? 'plunge' : pt.x < W / 2 ? 'left' : 'right');
+    syncInputs();
+  });
+  canvas3d.addEventListener('pointerup', e => {
+    if (state.mode === 'play') { releasePointer(e); return; }
+    const pointer = inspectPointer; inspectPointer = null;
+    if (!pointer || pointer.id !== e.pointerId || Math.hypot(e.clientX - pointer.x, e.clientY - pointer.y) > 6) return;
+    state.selected = view3d?.pick(e.clientX, e.clientY) || null; refreshUI();
+  });
+  for (const event of ['pointercancel', 'lostpointercapture']) canvas3d.addEventListener(event, e => {
+    if (state.mode === 'play') releasePointer(e);
+    else if (event === 'pointercancel') inspectPointer = null;
+  });
   root.querySelectorAll('[data-ps-hold]').forEach((b) => {
     b.addEventListener('pointerdown', e => {
       e.preventDefault(); if (state.mode !== 'play' || state.paused) return;
@@ -356,135 +458,88 @@ export function mount(root) {
 
   function updateHud() {
     const g = state.game;
+    const over = g?.status === 'over';
+    const showOverlay = state.view !== 'plan' && !!(state.paused || over);
+    overlay3d.hidden = !showOverlay;
+    if (showOverlay) overlay3d.textContent = over ? `Game over · ${g.score.toLocaleString()}` : 'Paused';
     el.score.textContent = String(g ? g.score : 0).padStart(7, '0');
     el.balls.textContent = g ? '●'.repeat(Math.max(0, g.balls)) || '—' : '3 ●';
     el.mult.textContent = `×${g ? g.multiplier : 1}`;
     el.hi.textContent = String(state.hi).padStart(7, '0');
+    // Only animate the magnified physical spring while a ball is in the launch
+    // lane. Charge comes directly from the game; no parallel timers or physics.
+    const showCharge = state.mode === 'play' && g?.status === 'ready';
+    if (el.launchDetail.hidden === showCharge) el.launchDetail.hidden = !showCharge;
+    if (showCharge) {
+      const percent = Math.round(g.plunger.charge * 100);
+      if (percent !== lastCharge) {
+        lastCharge = percent; el.charge.textContent = `${percent}%`;
+        renderer.drawPlungerPreview(launchCtx, percent / 100, el.launchPreview.width, el.launchPreview.height);
+      }
+    } else lastCharge = -1;
   }
 
   /* ── drawing ─────────────────────────────────────────────── */
-  const neon = (c, blur, w, fn) => { ctx.save(); ctx.shadowColor = c; ctx.shadowBlur = (skin === 'terminal' ? blur * .5 : skin === 'notebook' || skin === 'blocky' ? 0 : blur) * scale; ctx.strokeStyle = c; ctx.lineWidth = w; ctx.lineCap = skin === 'blocky' ? 'square' : 'round'; ctx.lineJoin = skin === 'blocky' ? 'miter' : 'round'; fn(); ctx.restore(); };
   const line = (a, b, c, d) => { ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(c, d); ctx.stroke(); };
 
-  function draw(dt) {
-    state.t += dt;
-    const g = state.game, play = state.mode === 'play';
-    ctx.setTransform(scale, 0, 0, scale, 0, 0);
-    if (state.shake > 0) { state.shake = Math.max(0, state.shake - dt * 30); ctx.translate((Math.random() - 0.5) * state.shake, (Math.random() - 0.5) * state.shake); }
-
-    const bg = ctx.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, palette.bg); bg.addColorStop(0.55, palette.panel); bg.addColorStop(1, palette.bg);
-    ctx.fillStyle = bg; ctx.fillRect(-10, -10, W + 20, H + 20);
-
-    // Reuse the selected site background, subdued so the ball stays readable.
-    const siteBackground = document.getElementById('site-canvas-bg');
-    if (siteBackground && siteBackground.width && siteBackground.height && siteBackground.style.display !== 'none') {
-      ctx.save(); ctx.globalAlpha = .1; ctx.drawImage(siteBackground, 0, 0, W, H); ctx.restore();
-    }
-    if (skin === 'notebook' || skin === 'terminal') {
-      ctx.strokeStyle = palette.grid; ctx.lineWidth = .7;
-      const gap = skin === 'terminal' ? 5 : 30;
-      for (let y = 0; y < H; y += gap) line(0, y, W, y);
-    }
-    // soft playfield glow + build grid
-    const gl = ctx.createRadialGradient(300, 380, 20, 300, 380, 420); gl.addColorStop(0, palette.glow); gl.addColorStop(1, 'transparent');
-    ctx.fillStyle = gl; ctx.fillRect(0, 0, W, H);
-    if (!play) {
-      ctx.fillStyle = palette.grid;
-      for (let x = GRID * 3; x < W; x += GRID * 3) for (let y = GRID * 3; y < H; y += GRID * 3) ctx.fillRect(x - 0.7, y - 0.7, 1.4, 1.4);
-    }
-    // drain
-    const dr = ctx.createLinearGradient(0, 840, 0, 900); dr.addColorStop(0, 'transparent'); dr.addColorStop(1, mix(palette.hot, 'transparent', 28)); ctx.fillStyle = dr; ctx.fillRect(190, 840, 190, 60);
-
-    // frame
-    neon(palette.rail, 14, 5, () => { ctx.beginPath(); for (const s of FRAME.slice(0, 4)) { ctx.moveTo(s[0], s[1]); ctx.lineTo(s[2], s[3]); } ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(FRAME[4][0], FRAME[4][1]); for (const s of FRAME.slice(4)) ctx.lineTo(s[2], s[3]); ctx.stroke(); });
-    // A narrow inner rail gives the cabinet a machined edge.
-    ctx.save(); ctx.globalAlpha = .6;
-    neon(palette.light, 0, 1.5, () => { for (const seg of FRAME) line(seg[0] + 3, seg[1], seg[2] + 3, seg[3]); });
-    ctx.restore();
-    // plunger
-    const pull = g ? g.plunger.charge * 28 : 0;
-    ctx.fillStyle = palette.text; ctx.fillRect(PLUNGER.x - 8, PLUNGER.y + BALL_R + pull, 16, 6);
-    ctx.strokeStyle = palette.muted; ctx.lineWidth = 2; ctx.beginPath();
-    for (let i = 0; i < 6; i++) { const y = PLUNGER.y + BALL_R + pull + 6 + (i * (884 - (PLUNGER.y + BALL_R + pull + 6))) / 6; ctx.moveTo(PLUNGER.x - 7, y); ctx.lineTo(PLUNGER.x + 7, y + 2); }
-    ctx.stroke();
-
-    const parts = play ? g.parts : state.table.parts;
-    const flash = (p) => (play && g.flash[p.id] ? Math.min(1, g.flash[p.id] / 0.18) : 0);
-    for (const p of parts) {
-      const def = PART_TYPES[p.type], f = flash(p), c = partColor(p.type);
-      if (p.type === 'wall') {
-        neon(palette.shadow, 0, 9, () => line(p.x, p.y + 3, p.x2, p.y2 + 3));
-        neon(c, 10, 6, () => line(p.x, p.y, p.x2, p.y2));
-        neon(palette.light, 0, 1.5, () => line(p.x, p.y - 1, p.x2, p.y2 - 1));
-      }
-      else if (p.type === 'sling') { neon(f ? palette.text : c, 12 + f * 14, 8 + f * 3, () => line(p.x, p.y, p.x2, p.y2)); neon(palette.bg, 0, 3, () => line(p.x, p.y, p.x2, p.y2)); }
-      else if (p.type === 'target') { const lit = play && g.lit[p.id]; neon(lit || f ? palette.text : c, lit ? 18 : 8, 9, () => line(p.x, p.y, p.x2, p.y2)); }
-      else if (p.type === 'bumper') {
-        const r = p.r * (1 + f * 0.12), gr = ctx.createRadialGradient(p.x - r * 0.3, p.y - r * 0.3, r * 0.1, p.x, p.y, r);
-        gr.addColorStop(0, f ? palette.text : palette.light); gr.addColorStop(0.55, c); gr.addColorStop(1, palette.shadow);
-        ctx.save(); ctx.shadowColor = c; ctx.shadowBlur = (skin === 'blocky' || skin === 'notebook' ? 0 : 14 + f * 30) * scale; ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, 7); ctx.fill(); ctx.restore();
-        ctx.strokeStyle = palette.rail; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(p.x, p.y, r + 4, 0, 7); ctx.stroke();
-        ctx.strokeStyle = palette.light; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(p.x, p.y, r * 0.67, 0, 7); ctx.stroke();
-        ctx.fillStyle = palette.light; ctx.font = `800 ${Math.max(10, r * .6)}px system-ui`; ctx.textAlign = 'center'; ctx.fillText('★', p.x, p.y + r * .22);
-        if (skin === 'underwater') { ctx.strokeStyle = palette.grid; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(p.x, p.y, r + 7, 0, 7); ctx.stroke(); }
-      } else if (p.type === 'rollover') {
-        const on = play && g.flash[p.id]; neon(on ? palette.text : c, on ? 20 : 8, 3, () => { ctx.beginPath(); ctx.ellipse(p.x, p.y, p.r * 0.7, p.r * 1.25, 0, 0, 7); ctx.stroke(); });
-        if (on) { ctx.fillStyle = palette.glow; ctx.beginPath(); ctx.ellipse(p.x, p.y, p.r * 0.7, p.r * 1.25, 0, 0, 7); ctx.fill(); }
-      } else if (p.type === 'post') {
-        const gr = ctx.createRadialGradient(p.x - 2, p.y - 2, 1, p.x, p.y, p.r); gr.addColorStop(0, palette.text); gr.addColorStop(1, palette.muted);
-        ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 7); ctx.fill();
-      } else if (def.kind === 'flipper') {
-        const fl = play && g.flippers.find((q) => q.id === p.id), gm = flipperGeom(p, fl ? fl.a : FLIPPER_REST);
-        const dx = gm.x2 - gm.x1, dy = gm.y2 - gm.y1, L = Math.hypot(dx, dy), nx = -dy / L, ny = dx / L;
-        ctx.save(); ctx.shadowColor = c; ctx.shadowBlur = 14 * scale;
-        const gr = ctx.createLinearGradient(gm.x1 + nx * 11, gm.y1 + ny * 11, gm.x1 - nx * 11, gm.y1 - ny * 11); gr.addColorStop(0, palette.light); gr.addColorStop(1, palette.cool);
-        ctx.fillStyle = gr; ctx.beginPath();
-        ctx.arc(gm.x1, gm.y1, gm.r1, Math.atan2(ny, nx), Math.atan2(-ny, -nx), false);
-        ctx.arc(gm.x2, gm.y2, gm.r2, Math.atan2(-ny, -nx), Math.atan2(ny, nx), false); ctx.closePath(); ctx.fill(); ctx.restore();
-        ctx.fillStyle = palette.shadow; ctx.beginPath(); ctx.arc(gm.x1, gm.y1, 4, 0, 7); ctx.fill();
-      }
-    }
-
-    // build-mode selection + handles
-    if (!play && state.selected) {
-      const p = part(state.selected);
-      if (p) {
-        ctx.save(); ctx.strokeStyle = palette.text; ctx.lineWidth = 1.5; ctx.setLineDash([5, 4]);
-        const k = PART_TYPES[p.type].kind;
-        if (k === 'circle') { ctx.beginPath(); ctx.arc(p.x, p.y, p.r + 7, 0, 7); ctx.stroke(); }
-        else if (k === 'segment') { ctx.lineWidth = 1; line(p.x, p.y, p.x2, p.y2); }
-        else { const gm = flipperGeom(p, FLIPPER_REST); ctx.beginPath(); ctx.arc(gm.x1, gm.y1, 16, 0, 7); ctx.stroke(); }
-        ctx.restore();
-        for (const h of handlesOf(p)) { ctx.fillStyle = palette.text; ctx.strokeStyle = palette.accent; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(h.x, h.y, 7, 0, 7); ctx.fill(); ctx.stroke(); }
-      }
-    }
-
-    // ball, trail, particles
-    if (play && g) {
+  function consumeGameEvents() {
+    const g = state.game;
+    if (!g || state.mode !== 'play') return;
       for (const ev of g.events) {
         const s = SOUND[ev.type]; if (s) s();
-        if (ev.type === 'bumper' || ev.type === 'bonus') { burst(ev.x, ev.y, ev.type === 'bonus' ? palette.cool : palette.hot, ev.type === 'bonus' ? 40 : 10); state.shake = ev.type === 'bonus' ? 10 : 3; }
-        else if (ev.type === 'target' || ev.type === 'rollover') burst(ev.x, ev.y, partColor(ev.type), 8);
-        else if (ev.type === 'drain') state.shake = 8;
+        if (state.view === 'plan' && !reduceMotion.matches && (ev.type === 'bumper' || ev.type === 'bonus')) burst(ev.x, ev.y, partColor(ev.type === 'bonus' ? 'rollover' : 'bumper'), ev.type === 'bonus' ? 20 : 6);
+        else if (state.view === 'plan' && !reduceMotion.matches && (ev.type === 'target' || ev.type === 'rollover')) burst(ev.x, ev.y, partColor(ev.type), 4);
         if (ev.type === 'drain' || ev.type === 'over') say(ev.type === 'over' ? 'Game over. Press Play to go again, or Build to tweak the table.' : `Ball lost. ${g.balls} left.`);
         if (ev.type === 'bonus') say('BONUS! 5,000 × multiplier. Multiplier is up.');
         if (ev.type === 'over') refreshUI();
         if (ev.type === 'over' && g.score > state.hi) { state.hi = g.score; safe(() => localStorage.setItem(HI, String(g.score))); }
       }
       g.events.length = 0;
+  }
+
+  function draw(dt) {
+    const g = state.game, play = state.mode === 'play';
+    ctx.setTransform(scale, 0, 0, canvas.height / H, 0, 0);
+    renderer.drawBoard(!play, scale);
+    renderer.drawPlunger(play ? g.plunger.charge : 0);
+    renderer.drawParts(play ? g.parts : state.table.parts, play ? g : null);
+
+    // build-mode selection + handles
+    if (!play && state.selected) {
+      const p = part(state.selected);
+      if (p) {
+        ctx.save(); ctx.strokeStyle = renderer.overlayText; ctx.lineWidth = 2; ctx.setLineDash([5, 4]);
+        const k = PART_TYPES[p.type].kind;
+        if (k === 'circle') { ctx.beginPath(); ctx.arc(p.x, p.y, p.r + 7, 0, 7); ctx.stroke(); }
+        else if (k === 'segment') { ctx.lineWidth = 1; line(p.x, p.y, p.x2, p.y2); }
+        else { const gm = flipperGeom(p, FLIPPER_REST); ctx.beginPath(); ctx.arc(gm.x1, gm.y1, 16, 0, 7); ctx.stroke(); }
+        ctx.restore();
+        for (const h of handlesOf(p)) { ctx.fillStyle = renderer.overlayText; ctx.strokeStyle = '#153b4d'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(h.x, h.y, 7, 0, 7); ctx.fill(); ctx.stroke(); }
+      }
+    }
+
+    // ball, trail, particles
+    if (play && g) {
       const b = g.ball;
       if (b) {
-        state.trail.push({ x: b.x, y: b.y }); if (state.trail.length > 14) state.trail.shift();
-        state.trail.forEach((t, i) => { ctx.fillStyle = mix(palette.accent, 'transparent', (i / state.trail.length) * 35); ctx.beginPath(); ctx.arc(t.x, t.y, BALL_R * (i / state.trail.length), 0, 7); ctx.fill(); });
-        const gr = ctx.createRadialGradient(b.x - 3, b.y - 3, 1, b.x, b.y, BALL_R);
-        gr.addColorStop(0, '#fff'); gr.addColorStop(0.5, '#c4ced8'); gr.addColorStop(1, '#455464');
-        ctx.save(); ctx.shadowColor = palette.accent; ctx.shadowBlur = 10 * scale; ctx.fillStyle = gr; ctx.beginPath(); if (skin === 'blocky') ctx.rect(b.x - BALL_R, b.y - BALL_R, BALL_R * 2, BALL_R * 2); else ctx.arc(b.x, b.y, BALL_R, 0, 7); ctx.fill(); ctx.strokeStyle = palette.text; ctx.lineWidth = 1.5; ctx.stroke(); ctx.restore();
-      }
-      if (g.status === 'ready' && b) { ctx.fillStyle = palette.text; ctx.font = '700 15px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(matchMedia('(pointer: coarse)').matches ? 'Hold Launch, release to shoot' : 'Hold SPACE, release to launch', 300, 640); }
-      if (state.paused) { ctx.fillStyle = mix(palette.bg, 'transparent', 94); ctx.fillRect(0, 340, W, 150); ctx.fillStyle = palette.text; ctx.font = '800 40px system-ui'; ctx.textAlign = 'center'; ctx.fillText('PAUSED', W / 2, 405); ctx.font = '18px system-ui'; ctx.fillText('Press P or Resume to continue', W / 2, 450); }
-      if (g.status === 'over') { ctx.fillStyle = mix(palette.bg, 'transparent', 94); ctx.fillRect(0, 300, W, 200); ctx.fillStyle = palette.hot; ctx.font = '800 54px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('GAME OVER', 300, 395); ctx.fillStyle = palette.text; ctx.font = '700 24px system-ui, sans-serif'; ctx.fillText(String(g.score).toLocaleString() + (g.score >= state.hi && g.score > 0 ? '  ★ high score' : ''), 300, 440); }
+        // A faint, speed-dependent glint rather than a long glowing tail. The
+        // ball, shadows and cabinet never shake away from their physical location.
+        const speed = Math.hypot(b.vx, b.vy);
+        if (g.status !== 'playing' || speed < 350 || state.paused || reduceMotion.matches) state.trail.length = 0;
+        else {
+          state.trail.push({ x: b.x, y: b.y });
+          if (state.trail.length > 4) state.trail.shift();
+          state.trail.forEach((t, i) => {
+            ctx.fillStyle = `rgba(210,228,234,${i / state.trail.length * .13})`;
+            ctx.beginPath(); ctx.arc(t.x, t.y, BALL_R * .6, 0, Math.PI * 2); ctx.fill();
+          });
+        }
+        renderer.drawBall(b);
+      } else state.trail.length = 0;
+      if (state.paused) { ctx.fillStyle = '#0b151dee'; ctx.fillRect(0, 340, W, 150); ctx.fillStyle = renderer.overlayText; ctx.font = '800 40px system-ui'; ctx.textAlign = 'center'; ctx.fillText('PAUSED', W / 2, 405); ctx.font = '18px system-ui'; ctx.fillText('Press P or Resume to continue', W / 2, 450); }
+      if (g.status === 'over') { ctx.fillStyle = '#0b151dee'; ctx.fillRect(0, 300, W, 200); ctx.fillStyle = '#ffe5a0'; ctx.font = '800 54px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('GAME OVER', 300, 395); ctx.fillStyle = renderer.overlayText; ctx.font = '700 24px system-ui, sans-serif'; ctx.fillText(String(g.score).toLocaleString() + (g.score >= state.hi && g.score > 0 ? '  ★ high score' : ''), 300, 440); }
     }
+    if (reduceMotion.matches) state.particles.length = 0;
     for (let i = state.particles.length - 1; i >= 0; i--) {
       const q = state.particles[i]; q.life -= dt; if (q.life <= 0) { state.particles.splice(i, 1); continue; }
       q.x += q.vx * dt; q.y += q.vy * dt; q.vy += 400 * dt;
@@ -500,14 +555,20 @@ export function mount(root) {
     if (state.mode === 'play' && state.game && !state.paused) {
       advance(state.game, dt, state.input);
     }
-    draw(dt); updateHud();
+    consumeGameEvents();
+    if (state.view === 'plan') draw(dt);
+    else {
+      try { view3d?.draw(state.mode === 'play' ? state.game.parts : state.table.parts, state.mode === 'play' ? state.game : null, state.selected, state.mode === 'build'); }
+      catch (error) { console.warn('Pinball 3D render error:', error); fallback3d(); }
+    }
+    updateHud();
   }
-  if (window.SimKit && SimKit.loop) SimKit.loop(frame, { el: SimKit.stage(canvas) });
+  if (window.SimKit && SimKit.loop) SimKit.loop(frame, { el: SimKit.stage($('[data-ps-canvas]', root).parentElement) });
   else { const tick = () => { frame(); requestAnimationFrame(tick); }; requestAnimationFrame(tick); }
 
   SimKit.theme.onChange(syncAppearance);
   new MutationObserver(syncAppearance).observe(document.documentElement, { attributes: true, attributeFilter: ['data-skin'] });
   refreshUI(); setTool('select'); say('Build mode. Pick a part, place it, then press Play.');
-  root._pinball = { state, setMode };
+  root._pinball = { state, setMode, chooseView };
   return state;
 }

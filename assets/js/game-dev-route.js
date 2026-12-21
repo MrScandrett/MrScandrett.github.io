@@ -22,7 +22,7 @@
 
   var STAGES = [
     { id: 'design', n: '1', title: 'History & design', sub: 'What makes a game?', href: DESIGN },
-    { id: 'tutorial', n: '2', title: 'Tiny-Loop tutorials', sub: '9 playable 2D games', href: DESIGN + '#archetype-grid' },
+    { id: 'tutorial', n: '2', title: 'Beginner Arcade', sub: '9 guided Tiny-Loop projects', href: 'steam-lessons.html#gamedev-program' },
     { id: 'code', n: '3', title: 'Code the loop', sub: 'Canvas · Pygame · engines', href: 'lessons/computer-science/graphics-and-games/from-scratch-browser-game.html' },
     { id: 'lesson', n: '4', title: '2D Developer Pathway', sub: 'Art + theory → one game', href: PATH + '2d-pathway.html' },
     { id: 'jam', n: '5', title: 'Game Jam', sub: 'Plan · build · playtest', href: 'lessons/computer-science/graphics-and-games/game-jam-week.html' },
@@ -58,9 +58,9 @@
     catch: { title: 'Catch', icon: '⭐', era: 'arcade', lessons: ['pixel-art-sprites', 'tile-collision', 'level-design-game-feel'], why: 'Swap the falling squares for sprites you drew, then tune spawn rate as a difficulty curve.' },
     clicker: { title: 'Clicker', icon: '🖱️', era: 'mobile', lessons: ['game-loop-rendering', 'level-design-game-feel', 'ship-your-2d-game'], why: 'Idle income is rate × delta time; every upgrade needs feedback; progress needs a save file.' },
     maze: { title: 'Maze', icon: '🧩', era: 'eighties', lessons: ['tilesets-tilemaps', 'tile-collision'], why: 'A maze is a tilemap: a 2D array of tile IDs that both draws the walls and blocks movement.' },
-    flappy: { title: 'Flappy', icon: '🐦', era: 'mobile', lessons: ['platformer-movement', 'cameras-parallax', 'sprite-animation'], why: 'One impulse fights constant gravity; layered backgrounds sell the speed.' },
-    pong: { title: 'Pong', icon: '🏓', era: 'arcade', lessons: ['game-loop-rendering', 'tile-collision'], why: 'The ancestor of every loop: read input, move, detect overlap, respond, draw.' },
-    shooter: { title: 'Shooter', icon: '🫧', era: 'arcade', lessons: ['sprite-animation', 'tile-collision', 'level-design-game-feel'], why: 'Hitboxes smaller than sprites feel fair; shake and flashes make hits readable.' },
+    flappy: { title: 'Twilight Flight', icon: '🐦', era: 'mobile', lessons: ['platformer-movement', 'cameras-parallax', 'sprite-animation'], why: 'One impulse fights constant gravity; layered backgrounds sell the speed.' },
+    pong: { title: 'Paddle Game', icon: '🏓', era: 'arcade', lessons: ['game-loop-rendering', 'tile-collision'], why: 'The ancestor of every loop: read input, move, detect overlap, respond, draw.' },
+    shooter: { title: 'Target Game', icon: '🎈', era: 'arcade', lessons: ['sprite-animation', 'tile-collision', 'level-design-game-feel'], why: 'Hitboxes smaller than sprites feel fair; shake and flashes make hits readable.' },
     rhythm: { title: 'Rhythm', icon: '🎵', era: 'nineties', lessons: ['game-loop-rendering', 'level-design-game-feel'], why: 'Judging a beat means measuring time precisely, not counting frames.' },
     quiz: { title: 'Quiz Quest', icon: '❓', era: 'noughties', lessons: ['animation-states', 'ship-your-2d-game'], why: 'Title → question → feedback → results is a state machine, the same idea as idle → run → jump.' },
     cyoa: { title: 'Story', icon: '📖', era: 'arcade', lessons: ['animation-states', 'level-design-game-feel'], why: 'Text adventures from the 1970s were scene graphs: each choice is a transition between states.' }

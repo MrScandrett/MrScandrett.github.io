@@ -66,12 +66,16 @@
 }
 .ps-save-note { color: var(--ps-dim); font-size: .77rem; }
 
-.ps-bar, .ps-seg, .ps-actions, .ps-row {
+.ps-bar, .ps-seg, .ps-actions, .ps-row, .ps-view-tools {
   display: flex;
   align-items: center;
   gap: .4rem;
 }
 .ps-bar { flex: none; flex-wrap: wrap; padding-bottom: .7rem; }
+.ps-view-tools { flex: none; }
+.ps-view-tools select { max-width: 100%; }
+.ps-view-tools button[hidden] { display: none; }
+
 .ps-actions { margin-inline-start: auto; flex-wrap: wrap; }
 .ps-seg {
   gap: .2rem;
@@ -168,6 +172,25 @@
 .ps-dot { flex: none; width: .75rem; height: .75rem; border-radius: 50%; background: var(--ps-part, var(--ps-ink)); }
 .ps-muted, .ps-keys { color: var(--ps-dim); font-size: .82rem; line-height: 1.5; }
 .ps-muted { margin: .4rem 0; }
+/* Magnified part assembly helps students read the hardware at real table scale.
+   This is an illustration, not another editable playfield. */
+.ps-mechanism-preview { margin: .55rem 0 .7rem; min-width: 0; }
+.ps-mechanism-canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 120px;
+  object-fit: contain;
+  border-radius: var(--ps-small-radius);
+  border: 1px solid var(--ps-line);
+  background: #152730;
+}
+.ps-mechanism-preview p {
+  font-size: .75rem;
+  line-height: 1.4;
+  margin: .35rem 0 0;
+  color: var(--ps-dim);
+}
 .ps-field { display: grid; grid-template-columns: 1fr auto; gap: .25rem .5rem; margin: .7rem 0; font-size: .85rem; font-weight: 650; }
 .ps-field :is(input, select) { grid-column: 1 / -1; width: 100%; margin: 0; }
 .ps-field input { accent-color: var(--ps-accent); }
@@ -184,20 +207,29 @@
   grid-template-rows: auto minmax(0, 1fr) auto auto;
   justify-items: center;
   gap: .45rem;
-  background: var(--ps-inset);
+  background: radial-gradient(ellipse at 50% 45%, var(--ps-paper), var(--ps-inset));
+  box-shadow: inset 0 2px 9px color-mix(in srgb, var(--ps-text) 9%, transparent);
 }
-.ps-table-slot { width: 100%; min-height: 0; container-type: size; display: grid; place-items: center; }
+.ps-table-slot { position: relative; width: 100%; min-width: 0; min-height: 0; container-type: size; display: grid; place-items: center; }
 .ps-stage canvas {
   display: block;
   width: min(100cqw, calc(100cqh * 2 / 3));
   aspect-ratio: 2 / 3;
   height: auto;
   border-radius: var(--ps-small-radius);
-  outline: 2px solid var(--ps-control-line);
-  background: var(--ps-bg);
+  outline: 1px solid #929b9d;
+  background: #17252c;
+  box-shadow: 0 2px 0 #353739, 0 5px 0 #202628, 0 8px 16px #12191f50;
   touch-action: none;
   user-select: none;
 }
+/* WebGL is a second camera view of the very same table. Its aspect follows
+   the available viewport rather than forcing perspective into a portrait frame. */
+.ps-table-slot canvas[hidden], .ps-3d-overlay[hidden] { display: none; }
+.ps-table-slot [data-ps-canvas-3d] { width: 100%; height: 100%; aspect-ratio: auto; min-height: 0; box-shadow: none; outline: 1px solid var(--ps-line); background: #18262e; }
+.ps-3d-overlay { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; padding: 1rem; background: #09151d9c; border-radius: var(--ps-small-radius); color: #f8edd5; font-size: clamp(1.1rem, 3vw, 2rem); font-weight: 750; pointer-events: none; }
+.ps-app[data-ps-view="perspective"][data-ps-mode="build"] [data-ps-canvas-3d] { cursor: grab; }
+.ps-app[data-ps-view="perspective"][data-ps-mode="build"] [data-ps-canvas-3d]:active { cursor: grabbing; }
 .ps-hud {
   display: grid;
   grid-template-columns: 1.45fr 1fr 1fr 1.45fr;
@@ -224,6 +256,17 @@
 .ps-hud [data-ps-mult] { color: var(--ps-scoring); }
 .ps-hud [data-ps-hi] { color: var(--ps-text); }
 .ps-status { margin: 0; min-height: 1.4em; max-width: 56ch; color: var(--ps-dim); text-align: center; font-size: .8rem; line-height: 1.4; }
+/* A small magnified spring diagram reports actual plunger charge. On narrow
+   screens it follows the game controls instead of reducing the playfield. */
+.ps-launch-detail { width: min(100%, 430px); min-width: 0; }
+.ps-launch-detail[hidden] { display: none; }
+.ps-launch-label { display: flex; justify-content: space-between; align-items: center; gap: .5rem; margin-bottom: .3rem; font-size: .76rem; color: var(--ps-dim); }
+.ps-launch-label b { color: var(--ps-ink); font-variant-numeric: tabular-nums; }
+.ps-launch-detail canvas {
+  display: block; width: 100%; height: auto; aspect-ratio: 110 / 29;
+  box-shadow: none; outline: none; border: 1px solid var(--ps-line);
+  border-radius: var(--ps-small-radius); touch-action: auto;
+}
 .ps-touch { display: none; width: min(100%, 430px); grid-template-columns: repeat(3, 1fr); gap: .4rem; }
 .ps-touch button { touch-action: none; user-select: none; -webkit-user-select: none; }
 .ps-app[data-ps-mode="play"] .ps-touch { display: grid; }
@@ -258,6 +301,32 @@
 .ps-steps li + li { margin-top: .45rem; }
 .ps-steps li::marker { color: var(--ps-ink); font-weight: 750; }
 
+/* Use the otherwise empty width alongside the portrait board on laptops.
+   Keep the score and guidance next to the machine, not above/below it, so a
+   full-length playfield fits at 1280 × 720 without shrinking its materials. */
+@media (min-width: 1180px) and (min-height: 650px) and (pointer: fine) {
+  .ps-stage {
+    grid-template-columns: minmax(0, 1fr) minmax(112px, 130px);
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    gap: .5rem;
+    align-items: start;
+  }
+  .ps-table-slot { grid-column: 1; grid-row: 1 / -1; height: 100%; }
+  .ps-hud { grid-column: 2; grid-row: 1; grid-template-columns: minmax(0, 1fr); width: 100%; }
+  .ps-hud div { padding: .45rem .65rem; }
+  .ps-hud b { font-size: 1rem; }
+  .ps-status { grid-column: 2; grid-row: 2; text-align: start; }
+  .ps-launch-detail { grid-column: 2; grid-row: 3; width: 100%; align-self: start; }
+  .ps-touch { grid-column: 2; grid-row: 4; }
+  .ps-app[data-ps-mode="play"] .ps-stage {
+    grid-template-columns: minmax(0, min(65%, calc(100cqh * 2 / 3 - 5rem))) minmax(175px, 220px);
+    justify-content: center;
+  }
+  .ps-app[data-ps-mode="play"]:not([data-ps-view="plan"]) .ps-stage { grid-template-columns: minmax(0, min(70%, 760px)) minmax(175px, 220px); }
+  .ps-app[data-ps-mode="play"] .ps-hud { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ps-app[data-ps-mode="play"] .ps-touch { grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; }
+  .ps-app[data-ps-mode="play"] .ps-touch button { padding-inline: .3rem; }
+}
 @media (min-width: 901px) and (min-height: 561px) {
   .ps-page > .creation-app:not(:fullscreen, .creation-app-expanded) .ps-heading { padding-inline-end: 7.5rem; }
 }
@@ -277,10 +346,12 @@
 @media (max-width: 520px) {
   .ps-page { width: calc(100% - .75rem); }
   .ps-name { flex: 1; max-width: 100%; min-width: 0; }
+  .ps-view-tools { flex: 1; min-width: 0; }
+  .ps-view-tools select { min-width: 0; max-width: 100%; flex: 1; }
   .ps-actions { width: 100%; margin: 0; }
   .ps-files { margin-inline-start: auto; }
   .ps-side, .ps-stage { padding: .55rem; }
-  .ps-app[data-ps-mode="play"] .ps-table-slot { height: clamp(12rem, calc(100svh - 24rem), 35rem); }
+  .ps-app[data-ps-mode="play"] .ps-table-slot { height: clamp(12rem, calc(100svh - 27rem), 35rem); }
 
 }
 @media (pointer: coarse) {

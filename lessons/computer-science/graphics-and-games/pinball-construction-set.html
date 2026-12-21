@@ -47,6 +47,14 @@
                 <button type="button" data-ps-mode="play" aria-pressed="false">Play</button>
               </div>
               <button type="button" class="ps-name" data-ps-name title="Rename this table">Starter table</button>
+              <div class="ps-view-tools" role="group" aria-label="Table view">
+                <select data-ps-view-choice aria-label="Table view">
+                  <option value="plan">2D plan</option>
+                  <option value="overhead">3D overhead</option>
+                  <option value="perspective">3D arcade</option>
+                </select>
+                <button type="button" data-ps-fit-view hidden aria-label="Fit 3D camera to table">Fit view</button>
+              </div>
               <div class="ps-actions">
                 <button type="button" data-ps-pause disabled aria-pressed="false">Pause</button>
                 <button type="button" data-ps-restart disabled>Restart game</button>
@@ -80,13 +88,21 @@
                   <div><span>Bonus</span><b data-ps-mult>×1</b></div>
                   <div><span>High</span><b data-ps-hi>0000000</b></div>
                 </div>
-                <div class="ps-table-slot"><canvas data-ps-canvas tabindex="0" aria-label="Pinball table. In Build mode, click a part in the bin, then click the table to place it. In Play mode, Z or left arrow works the left flipper, slash or right arrow the right flipper, and Space launches."></canvas></div>
+                <div class="ps-table-slot">
+                  <canvas data-ps-canvas tabindex="0" aria-label="Pinball table. In Build mode, click a part in the bin, then click the table to place it. In Play mode, Z or left arrow works the left flipper, slash or right arrow the right flipper, and Space launches."></canvas>
+                  <canvas data-ps-canvas-3d tabindex="0" hidden aria-label="3D pinball table. In Build, select a mechanism to inspect it; drag the arcade view to orbit. Select 2D plan to place or drag parts. Play uses the same flipper and launch controls."></canvas>
+                  <div class="ps-3d-overlay" data-ps-3d-overlay hidden aria-hidden="true"></div>
+                </div>
                 <div class="ps-touch" aria-label="Touch controls">
                   <button type="button" data-ps-hold="left">◀ Left</button>
                   <button type="button" data-ps-hold="plunge">Launch</button>
                   <button type="button" data-ps-hold="right">Right ▶</button>
                 </div>
                 <p class="ps-status" data-ps-status role="status"></p>
+                <div class="ps-launch-detail" data-ps-launch-detail hidden>
+                  <div class="ps-launch-label"><span>Spring charge</span><b data-ps-charge>0%</b></div>
+                  <canvas data-ps-launch-preview width="440" height="116" role="img" aria-label="Magnified plunger spring: the coil compresses as the launch charge increases."></canvas>
+                </div>
               </div>
 
               <aside class="ps-side" aria-label="Part inspector">
@@ -94,8 +110,8 @@
                 <div data-ps-inspector></div>
                 <details class="ps-keys">
                   <summary>Controls</summary>
-                  <p><b>Build:</b> tap a part, tap the table, drag to size it. Drag handles to reshape. Arrow keys move the selected part (Shift moves farther). Ctrl/Cmd+D duplicates, Delete removes, Ctrl/Cmd+Z undoes.</p>
-                  <p><b>Play:</b> Touch: hold the Left and Right buttons to flip; hold Launch and release to shoot. Keyboard: Z / ← left flipper · / or → right flipper · hold Space to pull the plunger, release to launch · P pauses · Esc goes back to Build. Your design saves automatically in this browser. Use Settings to change the table’s theme, skin, and background.</p>
+                  <p><b>Build:</b> tap a part, tap the table, drag to size it. Drag handles to reshape. Choose 3D overhead or 3D arcade to inspect the same table. Drag or zoom the arcade view in Build; choose a part in the bin to return to precise plan editing. Arrow keys move the selected part (Shift moves farther). Ctrl/Cmd+D duplicates, Delete removes, Ctrl/Cmd+Z undoes.</p>
+                  <p><b>Play:</b> Touch: hold the Left and Right buttons to flip; hold Launch and release to shoot. Keyboard: Z / ← left flipper · / or → right flipper · hold Space to pull the plunger, release to launch · P pauses · Esc goes back to Build. Your design saves automatically in this browser. Use Settings to change the cabinet’s accent, workspace skin, and surrounding background.</p>
                 </details>
               </aside>
             </div>
@@ -145,5 +161,6 @@
 <script src="../../../assets/js/theme-registry.js"></script>
 <script src="../../../assets/js/nav-mobile.js"></script>
 <script src="../../../assets/js/lesson-print-button.js"></script>
+<script src="../../../assets/js/photo-lightbox.js"></script>
 </body>
 </html>

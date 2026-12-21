@@ -2,7 +2,7 @@
 
 Status: **draft-for-review**
 
-This metadata-only draft organizes 578 public lessons and classifies 20 supporting pages. It does not alter lesson HTML, simulations, or existing lesson artwork.
+This metadata-only draft organizes 588 public lessons and classifies 11 supporting pages. It does not alter lesson HTML, simulations, or existing lesson artwork.
 
 ## Organizing Principles
 
@@ -432,7 +432,7 @@ Theme: **Engineering & Design** · Accent: `#c75a1b` · Secondary: `#526575` · 
 
 ### Make It Play · 2D Game Developer Pathway
 
-- **D2D-14** — 2D Game Developer Pathway
+- **D2D-14** — 2D Game Developer Pathway — _also indexed in Game Design & Development_
 - **D2D-15** — Pixel Art & Sprites
 - **D2D-16** — Sprite Sheets & Animation
 - **D2D-17** — Tilesets & Tilemaps
@@ -492,7 +492,7 @@ Theme: **Engineering & Design** · Accent: `#c75a1b` · Secondary: `#526575` · 
 
 # Volume V — Computer Science, AI & Interactive Media
 
-Theme: **Computing & Digital Creation** · Accent: `#7046b3` · Secondary: `#087f8c` · 115 lessons
+Theme: **Computing & Digital Creation** · Accent: `#7046b3` · Secondary: `#087f8c` · 125 lessons
 
 ## Computer Science (CSC)
 
@@ -636,54 +636,70 @@ Theme: **Computing & Digital Creation** · Accent: `#7046b3` · Secondary: `#087
 
 ### Cybersecurity & Privacy
 
-- **WEB-20** — Ethical Hacking & Cyber Safety
-- **WEB-21** — Cryptography & The Enigma
+- **WEB-20** — Take Back Your Internet: Digital Privacy
+- **WEB-21** — Ethical Hacking & Cyber Safety
+- **WEB-22** — Cryptography & The Enigma
 
 ### Pioneers of the Web
 
-- **WEB-22** — Tim Berners-Lee and the First Website
-- **WEB-23** — Marc Andreessen and the Dawn of the Visual Web
-- **WEB-24** — Håkon Wium Lie and Cascading Style Sheets
-- **WEB-25** — Brendan Eich and the Creation of JavaScript
+- **WEB-23** — Tim Berners-Lee and the First Website
+- **WEB-24** — Marc Andreessen and the Dawn of the Visual Web
+- **WEB-25** — Håkon Wium Lie and Cascading Style Sheets
+- **WEB-26** — Brendan Eich and the Creation of JavaScript
 
 ## Game Design & Development (GAM)
 
-### Design, Tools & First Games
+### Discover: What Makes a Game?
 
 - **GAM-01** — What Makes a Game?
-- **GAM-02** — VS Code for Game Dev
-- **GAM-03** — From Scratch: Build a Browser Game
-- **GAM-04** — 3D from Scratch: Projection, Raycasting & Render Engines
-- **GAM-05** — Inside Classic Snake: How the Game Works
-- **GAM-06** — 2D Game Engines: Kaplay & Phaser
-- **GAM-07** — Tool Rosetta: One Idea, Every Engine & 3D App
-- **GAM-08** — Rosetta 2D: Our Own Game Engine
-- **GAM-09** — Pinball Construction Set
-- **GAM-10** — Brick Rally
-- **GAM-11** — Python & Pygame: The Game Loop
+- **GAM-02** — Inside Classic Snake: How the Game Works
 
-### Build a Classic
+### Prototype: Game Builder Library
 
-- **GAM-12** — Trail Game Builder: Make Your Own Oregon Trail
-- **GAM-13** — Lemonade Tycoon Builder: Make Your Own Business Game
-- **GAM-14** — Text Adventure Builder: Make Your Own Zork
-- **GAM-15** — Roguelike Builder: Make Your Own Rogue
+- **GAM-03** — Pinball Construction Set
+- **GAM-04** — Trail Game Builder: Make Your Own Oregon Trail
+- **GAM-05** — Lemonade Tycoon Builder: Make Your Own Business Game
+- **GAM-06** — Text Adventure Builder: Make Your Own Zork
+- **GAM-07** — Roguelike Builder: Make Your Own Rogue
 
-### Game Jam Project
+### Program: Beginner Arcade & Coding
 
-- **GAM-16** — Game Jam Week: From Idea to Demo
+- **GAM-08** — Clicker Game · Game Tutorial
+- **GAM-09** — Quiz Adventure · Game Tutorial
+- **GAM-10** — Choose-Your-Own-Adventure · Game Tutorial
+- **GAM-11** — Maze Game · Game Tutorial
+- **GAM-12** — Catch Game · Game Tutorial
+- **GAM-13** — Paddle Game · Game Tutorial
+- **GAM-14** — Twilight Flight · Game Tutorial
+- **GAM-15** — Top-Down Target Game · Game Tutorial
+- **GAM-16** — Rhythm Tap · Fake Book Sessions · Game Tutorial
+- **GAM-17** — VS Code for Game Dev
+- **GAM-18** — From Scratch: Build a Browser Game
+- **GAM-19** — Python & Pygame: The Game Loop
 
-### Godot Engine Pathway
+### Specialize: 2D & 3D Development
 
-- **GAM-17** — Godot Game Developer Pathway
-- **GAM-18** — Godot Basics: Your First 3D Room
-- **GAM-19** — GDScript Fundamentals
-- **GAM-20** — Player Controller & Camera
-- **GAM-21** — Collectibles, Signals & UI
-- **GAM-22** — Enemies & Simple AI
-- **GAM-23** — Animation & Game Feel
-- **GAM-24** — Levels & Game State
-- **GAM-25** — Export, Test & Publish
+- **GAM-20** — Tool Rosetta: One Idea, Every Engine & 3D App
+- **GAM-21** — 2D Game Engines: Kaplay & Phaser
+- **GAM-22** — Rosetta 2D: Our Own Game Engine
+- **GAM-23** — Godot Game Developer Pathway
+- **GAM-24** — Godot Basics: Your First 3D Room
+- **GAM-25** — GDScript Fundamentals
+- **GAM-26** — Player Controller & Camera
+- **GAM-27** — Collectibles, Signals & UI
+- **GAM-28** — Enemies & Simple AI
+- **GAM-29** — Animation & Game Feel
+- **GAM-30** — Levels & Game State
+- **GAM-31** — Export, Test & Publish
+
+### Engineer: Graphics & Advanced Systems
+
+- **GAM-32** — 3D from Scratch: Projection, Raycasting & Render Engines
+- **GAM-33** — Brick Rally
+
+### Publish: Game Jam Capstone
+
+- **GAM-34** — Game Jam Week: From Idea to Demo
 
 # Volume VI — Visual Design, Communication & Human Systems
 
@@ -903,15 +919,6 @@ These pages remain attached to their parent lesson or module and do not become d
 - `lessons/physics/modern-and-thermal/world-quantum-day-2026.html` — redirect; parent-appendix; parent: `lessons/physics/modern-and-thermal/quantum-physics.html`
 - `lessons/life-sciences/animalia/explorer.html` — interactive-extension; parent-appendix; parent: `lessons/life-sciences/animalia/index.html`
 - `lessons/life-sciences/animalia/sorter.html` — practice-extension; parent-appendix; parent: `lessons/life-sciences/animalia/index.html`
-- `lessons/computer-science/graphics-and-games/game-tutorials/catch.html` — project-tutorial; module-appendix; parent: `lessons/computer-science/graphics-and-games/2d-game-engines.html`
-- `lessons/computer-science/graphics-and-games/game-tutorials/clicker.html` — project-tutorial; module-appendix; parent: `lessons/computer-science/graphics-and-games/2d-game-engines.html`
-- `lessons/computer-science/graphics-and-games/game-tutorials/cyoa.html` — project-tutorial; module-appendix; parent: `lessons/computer-science/graphics-and-games/2d-game-engines.html`
-- `lessons/computer-science/graphics-and-games/game-tutorials/flappy.html` — project-tutorial; module-appendix; parent: `lessons/computer-science/graphics-and-games/2d-game-engines.html`
-- `lessons/computer-science/graphics-and-games/game-tutorials/maze.html` — project-tutorial; module-appendix; parent: `lessons/computer-science/graphics-and-games/2d-game-engines.html`
-- `lessons/computer-science/graphics-and-games/game-tutorials/pong.html` — project-tutorial; module-appendix; parent: `lessons/computer-science/graphics-and-games/2d-game-engines.html`
-- `lessons/computer-science/graphics-and-games/game-tutorials/quiz.html` — assessment-extension; module-appendix; parent: `lessons/computer-science/graphics-and-games/2d-game-engines.html`
-- `lessons/computer-science/graphics-and-games/game-tutorials/rhythm.html` — project-tutorial; module-appendix; parent: `lessons/computer-science/graphics-and-games/2d-game-engines.html`
-- `lessons/computer-science/graphics-and-games/game-tutorials/shooter.html` — project-tutorial; module-appendix; parent: `lessons/computer-science/graphics-and-games/2d-game-engines.html`
 - `lessons/computer-science/index.html` — directory-index; module-appendix; parent: `lessons/computer-science/computer-science-pathway.html`
 - `lessons/design/index.html` — directory-index; module-appendix; parent: `lessons/design/design-pathway.html`
 - `lessons/web-design/web-vscode-guide.html` — project-tutorial; parent-appendix; parent: `lessons/web-design/web-design-pathway.html`

@@ -146,7 +146,7 @@ export function computedItems(year) {
   add(11, 25, 'holiday', 'Christmas');
   add(11, 31, 'holiday', "New Year's Eve");
 
-  const SEASON_LESSON = 'lessons/cosmology/seasons-and-the-heavens.html';
+  const SEASON_LESSON = 'lessons/earth-science/seasons-and-the-heavens.html';
   for (const s of seasonMoments(year)) {
     const time = s.date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
     addDate(s.date, 'science', s.name, { lesson: SEASON_LESSON, note: `${s.note} Exact moment: ${time} local time.` });

@@ -5,7 +5,7 @@ import {JSDOM} from 'jsdom';
 
 test('XOR needs nonlinear hidden units and edits pause training', () => {
   const read = path => readFileSync(new URL('../'+path, import.meta.url),'utf8');
-  const {window} = new JSDOM(read('lessons/computer-science/artificial-intelligence/neural-network-studio.html'), {runScripts:'outside-only'});
+  const {window} = new JSDOM(read('lessons/computer-science/artificial-intelligence/neural-network-studio.html'), {runScripts:'outside-only', url:'https://example.test/?mode=research'});
   let tick;
   window.setInterval = callback => { tick = callback; return 1; };
   window.clearInterval = () => { tick = null; };

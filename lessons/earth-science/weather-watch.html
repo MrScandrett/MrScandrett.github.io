@@ -13,6 +13,8 @@
   <link rel="stylesheet" href="../../assets/css/weatherwave.css?v=20261128" />
   <link rel="stylesheet" href="../../assets/css/lessons/weatherwave-sims.css" />
   <link rel="stylesheet" href="../../assets/css/lessons/weather-watch-workspace.css" />
+  <link rel="stylesheet" href="../../assets/css/lessons/weather-station.css" />
+  <link rel="stylesheet" href="../../assets/css/lessons/weather-atmosphere.css" />
   <link rel="stylesheet" href="../../assets/css/lesson-print.css" media="print" />
 </head>
 <body>
@@ -50,7 +52,7 @@
               <div class="ww-now" aria-live="polite">
                 <div class="ww-now-place">
                   <strong id="ww-hero-city">Longwood, FL</strong>
-                  <span id="ww-hero-condition">Loading today's weather…</span>
+                  <span id="ww-hero-condition">Connecting to model…</span>
                 </div>
                 <strong class="ww-now-temp" id="ww-hero-temp">--°</strong>
               </div>
@@ -86,7 +88,7 @@
           <div class="ww-workspace-navigation">
             <nav class="ww-workspace-nav" aria-label="Weather workspaces">
               <a href="#observatory" data-ww-workspace="station">Weather Station</a>
-              <a href="#clouds" data-ww-workspace="atmosphere">Atmosphere Lab</a>
+              <a href="#atmosphere-column" data-ww-workspace="atmosphere">Atmosphere Lab</a>
               <a href="#precipitation-lab" data-ww-workspace="systems">Weather Systems</a>
               <a href="#severe" data-ww-workspace="storms">Storm Center</a>
               <a href="#briefing" data-ww-workspace="forecast">Forecast Studio</a>
@@ -95,9 +97,12 @@
             <nav class="ww-tool-nav" data-ww-tools="station" aria-label="Weather Station tools">
               <a href="#observatory">Current conditions</a>
               <a href="#station-forecast">Forecast</a>
+              <a href="#station-trends">Trends</a>
+              <a href="#station-compare">Compare places</a>
               <a href="#sky-cycle">Sun & Moon</a>
             </nav>
             <nav class="ww-tool-nav" data-ww-tools="atmosphere" aria-label="Atmosphere Lab tools">
+              <a href="#atmosphere-column">Atmosphere explorer</a>
               <a href="#clouds">Cloud simulator</a>
               <a href="#cloud-base">Cloud base</a>
               <a href="#cloud-atlas">Cloud atlas</a>
@@ -138,7 +143,8 @@
             <div class="ww-station-toolbar" aria-label="Weather station status and unit controls">
               <div class="ww-station-meta-strip">
                 <span class="ww-station-pill" id="ww-station-coords">28.70°N, 81.34°W · Humid Subtropical</span>
-                <span class="ww-station-pill ww-station-pill--feed" id="ww-station-feed">Live Open-Meteo data</span>
+                <span class="ww-station-pill ww-station-pill--feed" id="ww-station-feed">Connecting to model…</span>
+                <a href="#severe" class="ww-station-pill ww-alert-link" id="ww-station-alert">Alerts: checking</a>
               </div>
               <div class="ww-unit-toggle" role="group" aria-label="Weather station unit system">
                 <button type="button" class="ww-unit-btn is-active" data-unit-system="imperial" aria-pressed="true" aria-label="US units: degrees Fahrenheit, miles per hour, inches of mercury" title="°F / mph / inHg">US · °F</button>
@@ -148,6 +154,7 @@
 
             </div>
 
+            <p id="ww-station-provenance" class="ww-source-note" role="status">Waiting for weather data. Values are model estimates, not instrument observations.</p>
             <div class="ww-cockpit-grid ww-station-layout">
               <!-- Primary Reading Dial -->
               <div class="ww-main-dial" id="temperature" data-char-card="temperature">
@@ -156,7 +163,7 @@
                   <div class="ww-dial-loc">
                     <div class="ww-dial-loc-info">
                       <span class="ww-dial-city" id="ww-dial-city">Longwood, FL</span>
-                      <span class="ww-dial-station" id="ww-dial-station">LW_FL_32750</span>
+                      <span class="ww-dial-station" id="ww-dial-station">Classroom model point</span>
                     </div>
                     <div class="ww-dial-actions">
                       <button type="button" class="ww-cockpit-speak-btn" id="ww-cockpit-speak" aria-label="Read current conditions aloud" title="Read the weather aloud">
@@ -271,11 +278,11 @@
                     <!-- UV Index Card -->
                     <div class="ww-telemetry-stat" id="uv" data-char-card="uv">
                       <span class="ww-stat-head">
-                        <span class="ww-stat-label">UV Index</span>
+                        <span class="ww-stat-label">Daily peak UV</span>
                         <button type="button" class="ww-stat-inspect-btn" data-char-target="uv" aria-pressed="false" aria-label="Inspect UV Radiation science">Inspect</button>
                       </span>
                       <span class="ww-stat-value" id="ww-stat-uv">--</span>
-                      <span class="ww-stat-sub" id="ww-stat-uv-sub">Solar radiation</span>
+                      <span class="ww-stat-sub" id="ww-stat-uv-sub">Today’s modeled peak</span>
                       <div class="ww-viz" data-viz="uv" aria-hidden="true"></div>
                     </div>
                   </div>
@@ -323,7 +330,7 @@
                         <button type="button" class="ww-stat-inspect-btn" data-char-target="aerosols" aria-pressed="false" aria-label="Inspect Pollen and Aerosol science">Inspect</button>
                       </span>
                       <span class="ww-stat-value" id="ww-stat-pollen">Loading…</span>
-                      <span class="ww-stat-sub" id="ww-stat-pollen-sub">Live regional forecast</span>
+                      <span class="ww-stat-sub" id="ww-stat-pollen-sub">Regional model forecast</span>
                       <div class="ww-viz" data-viz="pollen" aria-hidden="true"></div>
                     </div>
                   </div>
@@ -334,7 +341,7 @@
           </section>
 
           <section id="station-forecast" class="ww-card" data-ww-tool="station" aria-labelledby="station-forecast-title">
-            <div class="ww-card-header"><h2 id="station-forecast-title">Hourly and seven-day forecast</h2><p>Compare the next 24 hours with the outlook for the week.</p></div>
+            <div class="ww-card-header"><h2 id="station-forecast-title">Hourly and seven-day forecast</h2><p id="ww-forecast-provenance" class="ww-source-note">Waiting for model data…</p></div>
             <!-- 24-Hour Hourly Scrubber -->
             <div class="ww-hourly-wrap">
               <div class="ww-hourly-title">24-Hour Diurnal Progression &amp; Rain Potential</div>
@@ -350,6 +357,28 @@
                 <!-- Injected via JavaScript -->
               </div>
             </div>
+          </section>
+
+          <section id="station-trends" class="ww-card" data-ww-tool="station" aria-labelledby="station-trends-title">
+            <div class="ww-card-header"><h2 id="station-trends-title">Weather trends</h2><p id="ww-trend-provenance" class="ww-source-note">Waiting for model data…</p></div>
+            <div class="ww-trend-tools">
+              <label>Reading <select id="ww-trend-variable"><option value="temperature">Temperature &amp; dew point</option><option value="pressure">Sea-level pressure</option><option value="humidity">Relative humidity</option><option value="wind">Wind &amp; gusts</option><option value="rain">Precipitation probability</option></select></label>
+              <label>Past window <select id="ww-trend-window"><option value="24">24 hours</option><option value="48">48 hours</option></select></label>
+              <div class="ww-unit-toggle" role="group" aria-label="Trend units"><button type="button" class="ww-unit-btn is-active" data-unit-system="imperial" aria-pressed="true">US · °F</button><button type="button" class="ww-unit-btn" data-unit-system="metric" aria-pressed="false">SI · °C</button></div>
+            </div>
+            <div class="ww-trend-summary" id="ww-trend-summary"></div>
+            <div class="ww-trend-plot" id="ww-trend-plot" role="img" aria-label="Weather model time series"></div>
+            <div class="ww-trend-legend"><span><i class="ww-past-key"></i> Past model estimates</span><span><i class="ww-future-key"></i> Forecast</span><span id="ww-trend-series-key"></span></div>
+            <div class="ww-trend-scrub"><label for="ww-trend-time">Inspect an hour <output id="ww-trend-time-label">—</output></label><input id="ww-trend-time" type="range" min="0" max="0" value="0" disabled/><p id="ww-trend-value" role="status">Select an hour to inspect readings.</p></div>
+            <p class="ww-source-note">Past values are archived model estimates, not measurements from a physical weather station. Missing values leave gaps in the plot. <a href="https://open-meteo.com/en/docs" target="_blank" rel="noopener">Open-Meteo documentation</a>.</p>
+          </section>
+
+          <section id="station-compare" class="ww-card" data-ww-tool="station" aria-labelledby="station-compare-title">
+            <div class="ww-card-header"><h2 id="station-compare-title">Compare two places</h2><p>Compare weather at the selected location with another climate. A single day is weather, not climate.</p></div>
+            <div class="ww-compare-controls"><label>Compare with <select id="ww-compare-select"></select></label><button class="ww-btn-sim-tool" type="button" id="ww-compare-load">Fetch comparison</button><div class="ww-unit-toggle" role="group" aria-label="Comparison units"><button type="button" class="ww-unit-btn is-active" data-unit-system="imperial" aria-pressed="true">US · °F</button><button type="button" class="ww-unit-btn" data-unit-system="metric" aria-pressed="false">SI · °C</button></div></div>
+            <p id="ww-compare-status" class="ww-source-note" role="status">Select a second location.</p>
+            <div id="ww-compare-results" class="ww-compare-results"></div>
+            <p class="ww-source-note">Compare the model valid times before interpreting any difference. Cached and example values are labeled separately.</p>
           </section>
 
           <section id="sky-cycle" class="ww-card" data-ww-tool="station" aria-labelledby="sky-cycle-title">
@@ -377,6 +406,57 @@
                 <button type="button" class="ww-stat-inspect-btn" data-char-target="ephemeris" aria-pressed="false" aria-label="Inspect Solar and Lunar Cycle science">Inspect</button>
               </div>
             </div>
+          </section>
+
+          <section id="atmosphere-column" class="ww-card" data-ww-tool="atmosphere" aria-labelledby="atmosphere-column-title">
+            <div class="ww-card-header"><h2 id="atmosphere-column-title">Atmosphere explorer</h2><p>Follow energy from the surface to space, then investigate how air moves.</p></div>
+            <div class="ww-atm-lab">
+              <div class="ww-atm-toolbar" role="group" aria-label="Atmosphere experiment">
+                <button type="button" data-atm-mode="layers" aria-pressed="true">Atmosphere layers</button>
+                <button type="button" data-atm-mode="parcel" aria-pressed="false">Rising air</button>
+                <button type="button" data-atm-mode="winds" aria-pressed="false">Global winds</button>
+                <button type="button" data-atm-mode="rotation" aria-pressed="false">Coriolis effect</button>
+                <button type="button" id="ww-atm-reset" aria-label="Reset active experiment">Reset</button>
+              </div>
+              <div class="ww-atm-workbench">
+                <div class="ww-atm-scene">
+                  <div class="ww-atm-scene-head"><strong id="ww-atm-scene-title">Vertical cross-section</strong><span>Classroom model · SI</span></div>
+                  <div class="ww-atm-canvas-wrap"><canvas id="ww-atm-canvas" role="img" aria-label="Interactive atmosphere diagram; readings and controls follow."></canvas></div>
+                  <div id="ww-atm-legend" class="ww-atm-legend"></div>
+                </div>
+                <div class="ww-atm-side">
+                  <div data-atm-panel="layers">
+                    <label class="ww-atm-control" for="ww-atm-alt"><span>Altitude probe <output id="ww-atm-alt-out"></output></span><input type="range" id="ww-atm-alt" min="0" max="500" step="1" value="0" /></label>
+                    <div class="ww-atm-layer-picks" role="group" aria-label="Jump to an atmospheric layer">
+                      <button type="button" data-atm-layer="0">Troposphere</button><button type="button" data-atm-layer="1">Stratosphere</button><button type="button" data-atm-layer="2">Mesosphere</button><button type="button" data-atm-layer="3">Thermosphere</button><button type="button" data-atm-layer="4">Exosphere</button>
+                    </div>
+                  </div>
+                  <div data-atm-panel="parcel" hidden>
+                    <label class="ww-atm-control" for="ww-atm-heat"><span>Surface heating <output id="ww-atm-heat-out"></output></span><input type="range" id="ww-atm-heat" min="0" max="25" step="1" value="12" /></label>
+                    <label class="ww-atm-control" for="ww-atm-lift"><span>Lift parcel <output id="ww-atm-lift-out"></output></span><input type="range" id="ww-atm-lift" min="0" max="5" step="0.1" value="1" /></label>
+                    <label class="ww-atm-check"><input id="ww-atm-inversion" type="checkbox" /> Nighttime surface inversion</label>
+                  </div>
+                  <div data-atm-panel="winds" hidden>
+                    <label class="ww-atm-control" for="ww-atm-lat"><span>Inspect latitude <output id="ww-atm-lat-out"></output></span><input type="range" id="ww-atm-lat" min="-90" max="90" step="5" value="15" /></label>
+                    <div class="ww-atm-layer-picks" role="group" aria-label="Jump to latitude"><button type="button" data-atm-lat="-60">60° S</button><button type="button" data-atm-lat="-30">30° S</button><button type="button" data-atm-lat="0">Equator</button><button type="button" data-atm-lat="30">30° N</button><button type="button" data-atm-lat="60">60° N</button></div>
+                  </div>
+                  <div data-atm-panel="rotation" hidden>
+                    <label class="ww-atm-control" for="ww-atm-rotation-lat"><span>Latitude <output id="ww-atm-rotation-lat-out"></output></span><input type="range" id="ww-atm-rotation-lat" min="-85" max="85" step="5" value="45" /></label>
+                    <label class="ww-atm-control" for="ww-atm-time"><span>Elapsed time <output id="ww-atm-time-out"></output></span><input type="range" id="ww-atm-time" min="0" max="120" step="5" value="90" /></label>
+                    <label class="ww-atm-check"><input id="ww-atm-rotating" type="checkbox" checked /> Earth rotation enabled</label>
+                  </div>
+                  <div id="ww-atm-reading" class="ww-atm-reading" aria-live="polite"></div>
+                  <p id="ww-atm-challenge" class="ww-atm-challenge"></p>
+                </div>
+              </div>
+            </div>
+            <details class="ww-atm-notes"><summary>Model assumptions &amp; sources</summary>
+              <p>Altitude bands are enlarged to make the lower atmosphere visible; the diagram is not linearly scaled. Layer heights are approximate and vary with latitude, season and solar activity. The pressure and temperature readings use a simplified hydrostatic standard atmosphere through 80 km, not the selected city's current weather.</p>
+              <p>Rising air is modeled as a dry, unsaturated parcel cooling by 9.8 °C/km in a specified environment. Positive temperature difference suggests upward buoyancy at equal pressure; real clouds, latent heating, mixing and momentum can change the result. The inversion example is an idealized cool surface with warmer air above it.</p>
+              <p>Global circulation shows idealized annual-average cells and wind belts, not today's wind. The Coriolis experiment integrates an initially northward air motion at 20 m/s on a constant-latitude plane without friction or pressure gradients; it exaggerates a clean comparison rather than predicting a real parcel.</p>
+              <ul><li><a href="https://science.nasa.gov/earth/earth-atmosphere/earths-atmosphere-a-multi-layered-cake/" target="_blank" rel="noopener">NASA · Atmospheric layers</a></li><li><a href="https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/earth-atmosphere-equation-metric/" target="_blank" rel="noopener">NASA Glenn · Altitude-dependent atmospheric modeling</a></li><li><a href="https://forecast.weather.gov/glossary.php?word=d" target="_blank" rel="noopener">NWS · Dry adiabatic lapse rate</a></li><li><a href="https://www.weather.gov/source/zhu/ZHU_Training_Page/Miscellaneous/inversion/inversion.html" target="_blank" rel="noopener">NWS · Temperature inversions</a></li><li><a href="https://scied.ucar.edu/sites/default/files/media/documents/globe_wx_curriculum.pdf#page=105" target="_blank" rel="noopener">UCAR · Coriolis and global circulation</a></li></ul>
+            </details>
+            <p class="ww-atm-next">Next experiment: <a href="#clouds">watch rising moist air form clouds</a>.</p>
           </section>
 
           <section id="clouds" class="ww-card" data-ww-tool="atmosphere" aria-labelledby="clouds-title">
@@ -959,7 +1039,7 @@
             <div class="ww-checklist-grid">
               <div class="ww-check-item">
                 <strong>Where the 30/30 rule comes from</strong>
-                <p>Thunder is audible about 10 miles out, and strikes can land up to 10 miles from the storm. So "if you can hear it, you can be struck." The clock restarts at every strike within 10 miles, and you wait 30 minutes after the last one.</p>
+                <p>Thunder is audible about 10 miles out, and strikes can land up to 10 miles from the storm. So "if you can hear it, you can be struck." The model clock tracks detected strikes within 10 miles for study. For real activities, follow NWS guidance: shelter when thunder is heard and wait at least 30 minutes after the last thunder.</p>
               </div>
               <div class="ww-check-item">
                 <strong>Why sound speed is a lab, too</strong>
@@ -967,7 +1047,7 @@
               </div>
               <div class="ww-check-item">
                 <strong>Honest limits</strong>
-                <p>The strike feed is a community network and can have gaps, so this page never says "all clear" until it has listened for a full 30 minutes. Your ears and the NWS always outrank this page.</p>
+                <p>The community strike feed can miss lightning. A quiet feed never establishes safety. Follow <a href="https://www.weather.gov/safety/lightning-tips" target="_blank" rel="noopener">NWS lightning guidance</a> and your school’s safety procedures.</p>
               </div>
             </div>
 
@@ -1079,9 +1159,9 @@
             <div class="ww-wardrobe-summary" id="readiness">
               <span class="ww-wardrobe-emoji" id="ww-wardrobe-emoji" aria-hidden="true">😎</span>
               <div class="ww-wardrobe-text">
-                <h3 id="ww-wardrobe-title">Warm &amp; Comfortable</h3>
+                <h3 id="ww-wardrobe-title">Waiting for model data</h3>
                 <p id="ww-wardrobe-desc">Comfortable warmth. Ideal weather for single-layer breathable attire.</p>
-                <span class="ww-recess-pill" id="ww-recess-pill">Full Outdoor Recess</span>
+                <span class="ww-recess-pill" id="ww-recess-pill">Not a recess clearance</span>
               </div>
             </div>
 
@@ -1159,16 +1239,16 @@
 
           <section id="driving" class="ww-card" data-ww-tool="study" aria-labelledby="driving-title">
             <div class="ww-card-header">
-              <h2 id="driving-title">Is it safe to drive?</h2>
+              <h2 id="driving-title">Road weather model</h2>
               <p>Rain, ice and fog change how far a car needs to stop.</p>
             </div>
 
             <!-- Live Driving Status Banner -->
             <div class="ww-drive-banner good" id="ww-drive-banner">
               <div class="ww-drive-headline">
-                <span class="ww-drive-badge" id="ww-drive-badge">NOMINAL</span>
+                <span class="ww-drive-badge" id="ww-drive-badge">MODEL PENDING</span>
                 <div>
-                  <h3 class="ww-drive-title" id="ww-drive-title">Good Driving Conditions</h3>
+                  <h3 class="ww-drive-title" id="ww-drive-title">Waiting for model data</h3>
                   <div class="ww-drive-friction" id="ww-drive-friction">Surface: Dry Asphalt (Friction coefficient μ = 0.75)</div>
                 </div>
               </div>
@@ -1403,12 +1483,15 @@
 
   <!-- Scripts -->
   <script src="../../assets/js/sim-kit.js"></script>
-  <script src="../../assets/js/weather-engine.js"></script>
+  <script src="../../assets/js/weather-engine.js?v=20261221-phase2"></script>
   <script src="../../assets/js/cloud-engine.js"></script>
+  <script src="../../assets/js/atmosphere-engine.js"></script>
   <script src="../../assets/js/storm-engine.js"></script>
   <script src="../../assets/js/lessons/weather-cockpit-viz.js"></script>
-  <script src="../../assets/js/lessons/weather-watch.js?v=20261221-phase1"></script>
-  <script src="../../assets/js/lessons/storm-desk.js?v=20261128"></script>
+  <script src="../../assets/js/lessons/weather-watch.js?v=20261221-phase2"></script>
+  <script src="../../assets/js/lessons/weather-station.js"></script>
+  <script src="../../assets/js/lessons/weather-atmosphere.js"></script>
+  <script src="../../assets/js/lessons/storm-desk.js?v=20261221-phase2"></script>
   <script src="../../assets/js/lesson-layout.js"></script>
   <script src="../../assets/js/photo-lightbox.js"></script>
   <script src="../../assets/js/video-embed.js"></script>

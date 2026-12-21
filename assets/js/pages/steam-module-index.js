@@ -21,14 +21,14 @@
 
   // The first part of a kicker is often a label ("Skill", "Lab", "Step 3") rather
   // than a topic. Those become the type badge; the rest are the topics inside.
-  var GENERIC = /^(skill|foundations?|interactive (lab|lesson|studio)|workshop|pathway( hub)?|lab|capstone( bridge)?|bridge|studio( lab)?|new|live|build a classic|project|prerequisite|guide|curriculum|future slot|play|benchmark|real robot|biography|pioneer|learning pathway|design foundations|(step|phase|godot) \d+|grades? .*|all ages)$/i;
+  var GENERIC = /^(skill|foundations?|interactive (lab|lesson|studio)|workshop|pathway( hub)?|lab|capstone( bridge)?|bridge|studio( lab)?|new|live|build a classic|game builder|project|prerequisite|guide|curriculum|future slot|play|benchmark|real robot|biography|pioneer|learning pathway|design foundations|(step|phase|godot) \d+|grades? .*|all ages)$/i;
 
   var TYPES = [
     // [badge, test(meta, kicker, href)]
     ["Person", function (m, k, h) { return /\/pioneers\//.test(h) || /biograph|author study/.test(m.type) || /^(biography|pioneer)\b/i.test(k); }],
     ["Pathway", function (m, k) { return /pathway|hub|roadmap/.test(m.type) || /^pathway/i.test(k); }],
     ["Play", function (m, k) { return /^play\b/i.test(k); }],
-    ["Build", function (m, k) { return /project|studio|workshop/.test(m.type) || /^(capstone|project|build a classic|studio|workshop)\b/i.test(k); }],
+    ["Build", function (m, k) { return /project|studio|workshop/.test(m.type) || /^(capstone|project|build a classic|game builder|studio|workshop)\b/i.test(k); }],
     ["Read", function (m) { return /article|reading|reference|guide$/.test(m.type); }],
     ["Lab", function (m, k) { return /lab|investigation|exploration|interactive$/.test(m.type) || /\blab\b/i.test(k); }],
     ["Lesson", function () { return true; }]
@@ -267,6 +267,16 @@
         if (count) {
           select.add(new Option(chapter.title + " (" + count + ")", chapter.pathway.id));
         }
+      });
+      // Authored chapter maps use the same visible-tile counts as the jump
+      // menu. Leave every stage readable, but prevent jumps to filtered rows.
+      section.querySelectorAll("a[data-catalog-jump]").forEach(function (link) {
+        var target = document.getElementById(link.hash.slice(1));
+        var pathway = target && target.closest(".lesson-pathway");
+        var available = Boolean(pathway && visibleTiles(pathway).length);
+        link.setAttribute("aria-disabled", String(!available));
+        if (available) link.removeAttribute("title");
+        else link.title = "Hidden by the current lesson filters";
       });
       select.value = Array.from(select.options).some(function (option) { return option.value === selected; }) ? selected : "";
       select.disabled = select.options.length === 1;

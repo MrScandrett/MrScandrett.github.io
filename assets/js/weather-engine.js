@@ -24,8 +24,30 @@
   ];
 
   const DEFAULT_LOCATION = PRESET_LOCATIONS[0];
-  const WEATHER_CACHE_KEY = 'weather-engine-cache-v2';
-  const WEATHER_CACHE_MAX_AGE_MS = 30 * 60 * 1000; // 30 minutes
+  const WEATHER_CACHE_KEY = 'weather-engine-cache-v3';
+  const WEATHER_CACHE_MAX_AGE_MS = 6 * 60 * 60 * 1000; // cached teaching data at most six hours old
+  const memoryCache = new Map();
+  const finite = value => typeof value === 'number' && Number.isFinite(value);
+  const number = value => finite(value) ? value : null;
+  const rounded = value => finite(value) ? Math.round(value) : null;
+  const cacheKey = l => Number(l.latitude).toFixed(4) + ',' + Number(l.longitude).toFixed(4);
+  function readCache(location) {
+    try {
+      const entries = JSON.parse(global.localStorage?.getItem(WEATHER_CACHE_KEY) || '{}');
+      const d = memoryCache.get(cacheKey(location)) || entries[cacheKey(location)];
+      if (d && d.source === 'model' && Date.now() - d.savedAt <= WEATHER_CACHE_MAX_AGE_MS && d.series?.length) return { ...d, source: 'cached', isCached: true, location: { ...d.location, label: location.label || d.location.label } };
+    } catch (_) { /* storage may be disabled */ }
+    return null;
+  }
+  function writeCache(location, data) {
+    memoryCache.set(cacheKey(location), data);
+    try {
+      const entries = JSON.parse(global.localStorage?.getItem(WEATHER_CACHE_KEY) || '{}');
+      entries[cacheKey(location)] = data;
+      const recent = Object.fromEntries(Object.entries(entries).sort((a,b) => b[1].savedAt - a[1].savedAt).slice(0,8));
+      global.localStorage?.setItem(WEATHER_CACHE_KEY, JSON.stringify(recent));
+    } catch (_) { /* private mode or storage quota */ }
+  }
 
   // ── WMO WEATHER CODE MAPPINGS ───────────────────────────────────────────────
   const WMO_CODES = {
@@ -635,6 +657,14 @@
       });
     }
 
+    const exampleHour = new Date(now); exampleHour.setMinutes(0, 0, 0);
+    const series = Array.from({ length: 72 }, (_, i) => {
+      const ms = exampleHour.getTime() + (i - 48) * 3600000;
+      const hour = new Date(ms).getHours();
+      return { ms, temp: baseTemp + Math.round(Math.sin((hour - 6) / 24 * Math.PI * 2) * 8), dewPoint: dew,
+        humidity: rh, pressure: Math.round((1016.5 + 1.8 * Math.sin(i / 9)) * 10) / 10, windSpeed: wind,
+        windGust: wind + 6, precipProb: code >= 50 ? 45 : 10 };
+    });
     const daily = [];
     const weekdayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
     for (let d = 0; d < 7; d++) {
@@ -661,7 +691,7 @@
         label: location.label || 'Your Location',
         stationId: location.stationId || 'WX_DEFAULT_01',
         latitude: lat,
-        longitude: location.longitude || -81.3,
+        longitude: location.longitude ?? -81.3,
         climate: location.climate || 'Temperate'
       },
       temperature: baseTemp,
@@ -694,6 +724,10 @@
       daily,
       visibilityMiles: code === 45 ? 0.5 : 10,
       savedAt: now,
+      validAt: now,
+      timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      source: 'example',
+      series,
       isSimulated: true
     };
 
@@ -721,6 +755,7 @@
     url.searchParams.set('wind_speed_unit', 'mph');
     url.searchParams.set('precipitation_unit', 'inch');
     url.searchParams.set('forecast_days', '7');
+    url.searchParams.set('past_days', '2');
     url.searchParams.set('timezone', 'auto');
 
     const controller = new AbortController();
@@ -732,89 +767,81 @@
       payload = await response.json();
     } catch (fetchErr) {
       // Offline fallback: synthesize realistic meteorological dataset
-      return synthesizeOfflineWeather(location);
+      return readCache(location) || synthesizeOfflineWeather(location);
     } finally {
       clearTimeout(timeout);
     }
 
-    const cur = payload && payload.current;
-    const daily = payload && payload.daily;
-    const hourly = payload && payload.hourly;
-    if (!cur || !daily || !daily.time) {
-      return synthesizeOfflineWeather(location);
-    }
+    let weatherData;
+    try { weatherData = normalizeWeather(payload, location); }
+    catch (_) { return readCache(location) || synthesizeOfflineWeather(location); }
+    writeCache(location, weatherData);
+    return weatherData;
+  }
 
-    const code = cur.weather_code || 0;
-    const wmo = WMO_CODES[code] || { label: 'Clear', icon: '☀️', severe: false, precipType: 'none' };
+  // Open-Meteo ISO timestamps are location-local, with the returned fixed UTC
+  // offset. Never index against the browser's hour (which may be another city).
+  function localEpoch(iso, offsetSec = 0) {
+    if (typeof iso !== 'string') return null;
+    const parsed = Date.parse(iso + (iso.length === 16 ? ':00Z' : 'Z'));
+    return Number.isFinite(parsed) ? parsed - offsetSec * 1000 : null;
+  }
+  function normalizeWeather(payload, location) {
+    const { current: cur, daily, hourly } = payload || {};
+    const { latitude: lat, longitude: lon } = location;
+    const offsetSec = payload?.utc_offset_seconds || 0;
+    const validAt = localEpoch(cur?.time, offsetSec);
+    const dayIndex = daily?.time?.indexOf(cur?.time?.slice(0,10));
+    if (!cur || !daily?.time || !hourly?.time || !finite(validAt) || dayIndex < 0 ||
+        ![cur.temperature_2m, cur.relative_humidity_2m, cur.weather_code, cur.pressure_msl, cur.wind_speed_10m,
+          daily.temperature_2m_min?.[dayIndex], daily.temperature_2m_max?.[dayIndex]].every(finite)) throw new Error('Incomplete model data');
+    const code = cur.weather_code;
+    const wmo = WMO_CODES[code] || { label: 'Unknown conditions', icon: '—', severe: false };
     const currentIcon = (cur.is_day === 0 && code <= 1) ? '🌙' : wmo.icon;
     const temp = Math.round(cur.temperature_2m);
-    const feels = Math.round(cur.apparent_temperature != null ? cur.apparent_temperature : temp);
-    const rh = Math.round(cur.relative_humidity_2m || 50);
-    const dew = calculateDewPoint(temp, rh);
+    const feels = rounded(cur.apparent_temperature) ?? temp;
+    const rh = Math.round(cur.relative_humidity_2m);
+    const dew = calculateDewPoint(cur.temperature_2m, rh);
     const dewFeel = dewPointComfort(dew);
-    const cloudBase = calculateCloudBase(temp, dew);
+    const cloudBase = calculateCloudBase(cur.temperature_2m, dew);
     const compass = degreesToCompass(cur.wind_direction_10m);
-    const beaufort = beaufortScale(cur.wind_speed_10m || 0);
-    const pressure = analyzePressure(cur.pressure_msl || cur.surface_pressure || 1013.25);
-    const uvMaxToday = Number(daily.uv_index_max && daily.uv_index_max[0]) || 0;
-    const uvInfo = analyzeUV(uvMaxToday);
-    const rainChanceToday = Number(daily.precipitation_probability_max && daily.precipitation_probability_max[0]) || 0;
-
-    // Ephemeris & Sun
-    const sunriseIso = daily.sunrise && daily.sunrise[0];
-    const sunsetIso = daily.sunset && daily.sunset[0];
-    const offsetSec = payload.utc_offset_seconds || 0;
-    const sunriseEpoch = sunriseIso ? (Date.parse(`${sunriseIso}:00Z`) - offsetSec * 1000) : null;
-    const sunsetEpoch = sunsetIso ? (Date.parse(`${sunsetIso}:00Z`) - offsetSec * 1000) : null;
-    const moon = getMoonPhase(new Date());
-
-    // 24-Hour hourly forecast slice (from current hour)
-    const nowHourIndex = Math.min(Math.max(0, new Date().getHours()), 23);
+    const beaufort = beaufortScale(cur.wind_speed_10m);
+    const pressure = analyzePressure(cur.pressure_msl);
+    const uvMaxToday = number(daily.uv_index_max?.[dayIndex]);
+    const uvInfo = uvMaxToday === null ? { category:'Unavailable', burnTime:'Unavailable' } : analyzeUV(uvMaxToday);
+    const rainChanceToday = rounded(daily.precipitation_probability_max?.[dayIndex]);
+    const sunriseEpoch = localEpoch(daily.sunrise?.[dayIndex], offsetSec);
+    const sunsetEpoch = localEpoch(daily.sunset?.[dayIndex], offsetSec);
+    const moon = getMoonPhase(new Date(validAt));
+    const time = hourly.time;
+    const series = time.map((iso, i) => ({
+      ms: localEpoch(iso, offsetSec), temp: number(hourly.temperature_2m?.[i]), dewPoint: number(hourly.dew_point_2m?.[i]),
+      humidity: number(hourly.relative_humidity_2m?.[i]), pressure: number(hourly.pressure_msl?.[i]),
+      windSpeed: number(hourly.wind_speed_10m?.[i]), windGust: number(hourly.wind_gusts_10m?.[i]),
+      precipProb: number(hourly.precipitation_probability?.[i])
+    })).filter(p => finite(p.ms) && p.ms >= validAt - 49 * 3600000 && p.ms <= validAt + 25 * 3600000);
+    let nowHourIndex = time.findIndex(t => localEpoch(t, offsetSec) > validAt) - 1;
+    if (nowHourIndex < 0) nowHourIndex = Math.max(0, time.findIndex(t => t.slice(0,13) === cur.time.slice(0,13)));
     const hourlySlice = [];
-    if (hourly && hourly.time) {
-      for (let i = nowHourIndex; i < nowHourIndex + 24 && i < hourly.time.length; i++) {
-        const timeIso = hourly.time[i];
-        const hDate = new Date(timeIso);
-        const hHour = hDate.getHours();
-        const hLabel = hHour === 0 ? '12 AM' : (hHour === 12 ? '12 PM' : (hHour > 12 ? `${hHour - 12} PM` : `${hHour} AM`));
-        const hCode = hourly.weather_code ? hourly.weather_code[i] : 0;
-        const hWmo = WMO_CODES[hCode] || { icon: '🌤️' };
-        hourlySlice.push({
-          timeLabel: hLabel,
-          temp: Math.round(hourly.temperature_2m[i]),
-          feelsLike: Math.round(hourly.apparent_temperature[i]),
-          dewPoint: Math.round(hourly.dew_point_2m ? hourly.dew_point_2m[i] : (hourly.temperature_2m[i] - 10)),
-          precipProb: Math.round(hourly.precipitation_probability ? hourly.precipitation_probability[i] : 0),
-          windSpeed: Math.round(hourly.wind_speed_10m ? hourly.wind_speed_10m[i] : 0),
-          windGust: Math.round(hourly.wind_gusts_10m ? hourly.wind_gusts_10m[i] : 0),
-          icon: hWmo.icon,
-          code: hCode
-        });
-      }
+    for (let i=nowHourIndex; i<Math.min(nowHourIndex+24,time.length); i++) {
+      const hour = Number(time[i].slice(11,13));
+      const hLabel = (hour % 12 || 12) + (hour < 12 ? ' AM' : ' PM');
+      const hCode = number(hourly.weather_code?.[i]);
+      hourlySlice.push({ ms: localEpoch(time[i],offsetSec), timeLabel:hLabel, temp:rounded(hourly.temperature_2m?.[i]),
+        feelsLike:rounded(hourly.apparent_temperature?.[i]), dewPoint:rounded(hourly.dew_point_2m?.[i]),
+        precipProb:rounded(hourly.precipitation_probability?.[i]), windSpeed:rounded(hourly.wind_speed_10m?.[i]),
+        windGust:rounded(hourly.wind_gusts_10m?.[i]), icon:WMO_CODES[hCode]?.icon || '—', code:hCode });
     }
-
-    // 7-day daily forecast
     const dailyForecast = [];
-    for (let d = 0; d < daily.time.length && d < 7; d++) {
-      const dDate = new Date(`${daily.time[d]}T12:00:00`);
-      const dCode = daily.weather_code ? daily.weather_code[d] : 0;
-      const dWmo = WMO_CODES[dCode] || { label: 'Clear', icon: '☀️' };
-      dailyForecast.push({
-        dateStr: daily.time[d],
-        dayName: d === 0 ? 'Today' : dDate.toLocaleDateString(undefined, { weekday: 'short' }),
-        icon: dWmo.icon,
-        condition: dWmo.label,
-        code: dCode,
-        min: Math.round(daily.temperature_2m_min[d]),
-        max: Math.round(daily.temperature_2m_max[d]),
-        rainChance: Math.round(daily.precipitation_probability_max ? daily.precipitation_probability_max[d] : 0),
-        precipSum: daily.precipitation_sum ? Math.round(daily.precipitation_sum[d] * 100) / 100 : 0,
-        uvMax: Math.round((daily.uv_index_max ? daily.uv_index_max[d] : 0) * 10) / 10,
-        windMax: Math.round(daily.wind_speed_10m_max ? daily.wind_speed_10m_max[d] : 0),
-        gustMax: Math.round(daily.wind_gusts_10m_max ? daily.wind_gusts_10m_max[d] : 0)
-      });
+    for (let d=dayIndex; d<Math.min(dayIndex+7,daily.time.length); d++) {
+      const dDate = new Date(daily.time[d]+'T12:00:00');
+      const dCode = number(daily.weather_code?.[d]);
+      const dWmo = WMO_CODES[dCode] || {label:'Unavailable', icon:'—'};
+      dailyForecast.push({ dateStr:daily.time[d], dayName:d===dayIndex?'Today':dDate.toLocaleDateString(undefined,{weekday:'short'}),
+        icon:dWmo.icon, condition:dWmo.label, code:dCode, min:rounded(daily.temperature_2m_min?.[d]), max:rounded(daily.temperature_2m_max?.[d]),
+        rainChance:rounded(daily.precipitation_probability_max?.[d]), precipSum:number(daily.precipitation_sum?.[d]),
+        uvMax:number(daily.uv_index_max?.[d]), windMax:rounded(daily.wind_speed_10m_max?.[d]), gustMax:rounded(daily.wind_gusts_10m_max?.[d]) });
     }
-
     const weatherData = {
       location: {
         label: location.label || 'Your Location',
@@ -835,26 +862,25 @@
       cloudBase,
       cloudCover: cur.cloud_cover || 0,
       pressure,
-      wind: Math.round(cur.wind_speed_10m || 0),
+      wind: Math.round(cur.wind_speed_10m),
       windDirection: cur.wind_direction_10m,
       windCompass: compass,
-      windGusts: Math.round(cur.wind_gusts_10m || cur.wind_speed_10m || 0),
+      windGusts: rounded(cur.wind_gusts_10m),
       beaufort,
       uvIndex: uvMaxToday,
       uvInfo,
       rainChance: rainChanceToday,
       precipCurrent: cur.precipitation || 0,
-      min: Math.round(daily.temperature_2m_min[0]),
-      max: Math.round(daily.temperature_2m_max[0]),
+      min: Math.round(daily.temperature_2m_min[dayIndex]),
+      max: Math.round(daily.temperature_2m_max[dayIndex]),
       sunriseEpoch,
       sunsetEpoch,
       moon,
       hourly: hourlySlice,
       daily: dailyForecast,
-      visibilityMiles: (hourly && hourly.visibility && hourly.visibility[nowHourIndex])
-        ? Math.round((hourly.visibility[nowHourIndex] / 1609.34) * 10) / 10
-        : 10,
-      savedAt: Date.now()
+      visibilityMiles: finite(hourly.visibility?.[nowHourIndex]) ? Math.round(hourly.visibility[nowHourIndex] / 1609.34 * 10) / 10 : null,
+      savedAt: Date.now(), validAt, timezone: payload.timezone || 'UTC',
+      utcOffsetSeconds: offsetSec, source: 'model', series
     };
 
     // Attach real-time evaluations
@@ -912,6 +938,7 @@
     evaluateDrivingConditions,
     evaluateClothing,
     fetchWeather,
+    normalizeWeather, localEpoch,
     searchLocations
   };
 

@@ -152,10 +152,12 @@
       ${arrow}<circle cx="28" cy="28" r="2" fill="#e2e8f0"/>
       <line x1="80" y1="50" x2="80" y2="15" stroke="#cbd5e1" stroke-width="1.6"/><circle cx="80" cy="14" r="1.8" fill="#e2e8f0"/>
       <g transform="translate(80 17)"><g transform="scale(${dir} 1)"><g class="${flutter ? 'ww-flutter' : ''}" style="--fl:${flutter}deg"><g transform="rotate(${droop.toFixed(0)})">${sock}</g></g></g></g>
-      <g transform="rotate(${lean.toFixed(1)} 136 50)"><g class="ww-sway" style="--sw:${sway.toFixed(1)}deg">
-        <rect x="134.8" y="38" width="2.6" height="12" fill="#6b4a2f"/><circle cx="136" cy="33" r="9" fill="#1f7a3c"/><circle cx="132" cy="31" r="5" fill="#2f9a50" opacity=".85"/><circle cx="140" cy="35" r="4.5" fill="#16603a" opacity=".8"/>
+      <g stroke="#dbe8f5" stroke-width="1.8"><path d="M136 29V50M128 50h16" stroke-linecap="round"/></g>
+      <g transform="translate(136 24)"><g class="${mph>=1?'ww-cup-spin':''}" style="--ww-spin-time:${Math.max(.5,6/Math.max(1,mph)).toFixed(2)}s">
+        ${[0,120,240].map(a=>`<g transform="rotate(${a})"><path d="M0 0H12" stroke="#c5d6ec" stroke-width="1.5"/><path d="M9 -4Q17 -4 17 1L9 1Z" fill="#e4eef7" stroke="#7799b6" stroke-width=".6"/></g>`).join('')}
+        <circle r="2.2" fill="#f4f9ff"/>
       </g></g>
-      ${text(8, 58, 'BEAUFORT ' + bn + (gb > bn ? ' · GUSTS ' + gb : ''), 'start')}${pips}`);
+            ${text(8, 58, 'BEAUFORT ' + bn + (gb > bn ? ' · GUSTS ' + gb : ''), 'start')}${pips}`);
     return { html, level };
   }
 
@@ -181,7 +183,7 @@
       <g class="ww-needle" style="--a:${ang(hPa).toFixed(1)}deg"><path d="M78.4 66L80 22L81.6 66Z" fill="#fff"/><path d="M78.4 66L80 22L80 66Z" fill="#cbd5e1"/></g>
       <circle cx="80" cy="64" r="4.6" fill="url(#wwvBrass)"/>
       <path d="M26 60A54 54 0 0 1 134 60Q80 36 26 60Z" fill="url(#wwvGloss)"/>
-      ${text(22, 71, 'STORMY', 'start')}${text(138, 71, 'FAIR', 'end')}`),
+      ${text(22, 71, 'LOW', 'start')}${text(138, 71, 'HIGH', 'end')}`),
     };
   }
 
@@ -213,35 +215,23 @@
     };
   }
 
-  // ── Relative humidity: a glass that fills, sweats when the air is wet ──────
+  // ── Relative humidity: analog hygrometer ──────
   function humidityViz(rh) {
     if (rh == null) return null;
-    const y = 58 - clamp(rh / 100) * 50;
-    const wave = `M0 ${f1(y)}` + 'q5 -3 10 0t10 0'.repeat(10) + 'V72H0Z';
-    const ry = (v) => 58 - clamp(v / 100) * 50;
-    const level = rh >= 85 ? 3 : rh >= 70 ? 2 : rh < 20 ? 3 : rh < 30 ? 1 : rh <= 60 ? 0 : 1;
-    const beads = Array.from({ length: clamp(Math.round((rh - 55) / 4), 0, 11) }, (_, i) => {
-      const yy = 14 + rand(i + 3) * 40;
-      const edge = i % 2 ? 1 : -1;
-      const x = (edge < 0 ? 14 + (yy - 8) * 0.12 : 54 - (yy - 8) * 0.12) + edge * 1.2;
-      return `<circle cx="${f1(x)}" cy="${f1(yy)}" r="${f1(0.8 + rand(i) * 0.7)}" fill="#e0f2fe" opacity=".75"/>`;
+    const angle = -110 + clamp(rh/100)*220;
+    const ticks = [0,20,40,60,80,100].map(v=>{
+      const a=-110+v*2.2, [x1,y1]=polar(68,38,28,a),[x2,y2]=polar(68,38,32,a);
+      return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#c8dbeb" stroke-width="1.2"/>`;
     }).join('');
-    const bubbles = [[28, 50], [38, 52], [33, 44]].map(([x, yy]) => `<circle cx="${x}" cy="${yy}" r="1.1" fill="#fff" opacity=".6"/>`).join('');
-    return {
-      level,
-      html: svg(`
-      <defs><clipPath id="wwvGlassClip"><path d="M14 8L20 58H48L54 8Z"/></clipPath>${lg('wwvWater', [[0, '#7dd3fc'], [1, '#0369a1']])}${lg('wwvRefl', [[0, '#fff', 0.35], [1, '#fff', 0]], 1, 0)}</defs>
-      <ellipse cx="34" cy="59" rx="18" ry="2" fill="#000" opacity=".3"/>
-      <g clip-path="url(#wwvGlassClip)"><path class="ww-wave" d="${wave}" fill="url(#wwvWater)" opacity=".9"/><g class="ww-bubble">${bubbles}</g></g>
-      <path d="M14 8L20 58H48L54 8Z" fill="url(#wwvRefl)" stroke="#cbd5e1" stroke-width="1.3" stroke-linejoin="round"/>
-      <path d="M18 12L22 52" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".35"/>
-      <ellipse cx="34" cy="8" rx="20" ry="2" fill="none" stroke="#e2e8f0" stroke-width="1" opacity=".8"/>${beads}
-      <rect x="98" y="8" width="9" height="50" rx="4.5" fill="rgba(148,163,184,.16)"/>
-      <rect x="98" y="${f1(ry(60))}" width="9" height="${f1(ry(30) - ry(60))}" fill="#34d399" opacity=".85"/>
-      <path d="M92 ${f1(ry(rh))}L98 ${f1(ry(rh) - 3.5)}V${f1(ry(rh) + 3.5)}Z" fill="#fff"/>
-      <line x1="98" y1="${f1(ry(rh))}" x2="107" y2="${f1(ry(rh))}" stroke="#fff" stroke-width="1.4"/>
-      ${text(113, 14, 'SOGGY', 'start')}${text(113, f1((ry(60) + ry(30)) / 2 + 2.5), 'IDEAL', 'start', 'hi')}${text(113, 56, 'DRY', 'start')}`),
-    };
+    return { level: rh>=85?3:rh>=70?2:rh<20?3:rh<30?1:0, html: svg(`
+      <defs>${rg('wwvRH', [[0,'#25466a'],[1,'#081a2d']])}</defs>
+      <circle cx="68" cy="38" r="35" fill="url(#wwvRH)" stroke="#9cb3c5" stroke-width="2"/>
+      <path d="${arc(68,38,25,-110,0)} ${arc(68,38,25,0,110)}" fill="none" stroke="#559bcb" stroke-width="5"/>
+      ${ticks}${text(40,52,'0')}${text(96,52,'100')}${text(68,17,'RH %','middle','hi')}
+      <g class="ww-rh-needle" style="--rh-angle:${angle}deg"><path d="M68 39L68 13" stroke="#fff" stroke-width="2" stroke-linecap="round"/></g>
+      <circle cx="68" cy="38" r="3" fill="#eaf7ff"/>
+      ${text(116,30,Math.round(rh)+'%','middle','hi')}${text(116,43,'HYGROMETER','middle')}
+    `) };
   }
 
   // ── Visibility: ridges and posts fade with the real visual-range law ───────

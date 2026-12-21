@@ -152,6 +152,33 @@
     });
   }
 
+  // Resolve both a subject URL and an authored chapter permalink. Chapter
+  // anchors are explicitly opted in so unrelated page fragments are untouched.
+  function catalogHashTarget() {
+    var target = document.getElementById(location.hash.slice(1));
+    if (!target) return null;
+    if (target.classList.contains("module-section")) return { section: target, anchor: null };
+    if (!target.hasAttribute("data-catalog-anchor")) return null;
+    var section = target.closest(".module-section");
+    return section ? { section: section, anchor: target } : null;
+  }
+
+  function scrollToCatalogAnchor(anchor, focus) {
+    if (!anchor || !anchor.getClientRects().length) return false;
+    var style = window.getComputedStyle(browser);
+    var offset = (parseFloat(style.top) || 0) + browser.offsetHeight + 12;
+    var heading = anchor.querySelector("strong") || anchor;
+    if (focus) {
+      heading.tabIndex = -1;
+      heading.focus({ preventScroll: true });
+    }
+    window.scrollTo({
+      top: Math.max(0, anchor.getBoundingClientRect().top + window.scrollY - offset),
+      behavior: "instant"
+    });
+    return true;
+  }
+
   function showDirectory(shouldFocus) {
     var hadSubject = Boolean(activeId);
     activeId = "";
@@ -168,7 +195,7 @@
     });
     status.textContent = "Choose a subject to see its lessons.";
     if (hadSubject) window.dispatchEvent(new CustomEvent("catalogsubjectchange", { detail: { section: null } }));
-    if (history.replaceState && location.hash.indexOf("#module-") === 0) history.replaceState(null, "", location.pathname + location.search);
+    if (history.replaceState && catalogHashTarget()) history.replaceState(null, "", location.pathname + location.search);
     if (shouldFocus) {
       browser.scrollIntoView({ behavior: "smooth", block: "start" });
       var first = directory.querySelector(".catalog-module-button:not([hidden])");
@@ -220,10 +247,13 @@
     // Opening a shelf from the directory is a real history step, so Back
     // returns to the directory instead of leaving the page. Prev/next and
     // reloads just update the current entry.
+    var hashTarget = catalogHashTarget();
+    var shelfHash = !shouldScroll && hashTarget && hashTarget.section === section && hashTarget.anchor
+      ? location.hash : "#" + id;
     if (history.pushState && shouldScroll && !fromPrevNext && !(history.state && history.state.catalogModule)) {
-      history.pushState({ catalogModule: id }, "", "#" + id);
+      history.pushState({ catalogModule: id }, "", shelfHash);
     } else if (history.replaceState) {
-      history.replaceState({ catalogModule: id }, "", "#" + id);
+      history.replaceState({ catalogModule: id }, "", shelfHash);
     }
     if (shouldScroll) {
       var previousFocus = document.activeElement;
@@ -301,10 +331,32 @@
   });
   previousButton.addEventListener("click", function () { showModule(previousButton.dataset.moduleTarget, true, true); });
   nextButton.addEventListener("click", function () { showModule(nextButton.dataset.moduleTarget, true, true); });
+  // Chapter jumps stay within the current shelf history entry. This keeps
+  // the directory Back button working after visiting several chapters.
+  document.addEventListener("click", function (event) {
+    var link = event.target.closest && event.target.closest("a[data-catalog-jump]");
+    if (!link) return;
+    if (link.getAttribute("aria-disabled") === "true") {
+      event.preventDefault();
+      return;
+    }
+    if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    var anchor = document.getElementById(link.hash.slice(1));
+    if (!anchor || !anchor.hasAttribute("data-catalog-anchor")) return;
+    var section = anchor.closest(".module-section");
+    if (!section || !anchor.getClientRects().length) return;
+    event.preventDefault();
+    if (history.replaceState) history.replaceState({ catalogModule: section.id }, "", "#" + anchor.id);
+    scrollToCatalogAnchor(anchor, true);
+  });
   window.addEventListener("hashchange", function () {
-    var hashId = location.hash.indexOf("#module-") === 0 ? location.hash.slice(1) : "";
-    if (hashId && document.getElementById(hashId)) showModule(hashId, false);
-    else if (!location.hash) showDirectory(false);
+    var target = catalogHashTarget();
+    if (target) {
+      showModule(target.section.id, false);
+      if (target.anchor) window.requestAnimationFrame(function () {
+        if (!scrollToCatalogAnchor(target.anchor, true)) scrollToShelf(target.section, "instant");
+      });
+    } else if (!location.hash) showDirectory(false);
   });
   window.addEventListener("compendiumvolumechange", function (event) {
     selectedVolume = event.detail && event.detail.volume ? String(event.detail.volume) : "all";
@@ -316,20 +368,21 @@
   });
   window.refreshCatalogModuleView = refreshView;
 
-  var initialId = location.hash.indexOf("#module-") === 0 ? location.hash.slice(1) : "";
-  if (initialId && document.getElementById(initialId)) showModule(initialId, false);
+  var initialTarget = catalogHashTarget();
+  if (initialTarget) showModule(initialTarget.section.id, false);
   else showDirectory(false);
   refreshView();
 
-  // A direct subject URL normally scrolls the browser to the section itself.
-  // Land at the subject controls instead, with the whole banner below them.
-  if (initialId && document.getElementById(initialId)) {
+  // A direct subject URL lands at the subject controls; a chapter permalink
+  // lands at that chapter after the active shelf has been opened and laid out.
+  if (initialTarget) {
     window.addEventListener("load", function () {
       var entry = performance.getEntriesByType("navigation")[0];
       if (entry && entry.type === "back_forward") return;
       window.requestAnimationFrame(function () {
         window.requestAnimationFrame(function () {
-          scrollToShelf(document.getElementById(initialId), "instant");
+          if (activeId !== initialTarget.section.id) return;
+          if (!scrollToCatalogAnchor(initialTarget.anchor, false)) scrollToShelf(initialTarget.section, "instant");
         });
       });
     }, { once: true });

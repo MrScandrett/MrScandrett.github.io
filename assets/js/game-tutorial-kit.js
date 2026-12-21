@@ -22,16 +22,18 @@
 (function (global) {
   'use strict';
 
+  // Beginner sequence: events & choices → movement & collision → real-time systems.
+  // num remains the original archetype ID on the history lesson, not the step number.
   var SERIES = [
-    { slug: 'catch',   num: 1,  title: 'Catch',       icon: '⭐' },
-    { slug: 'clicker', num: 3,  title: 'Clicker',     icon: '🖱️' },
-    { slug: 'maze',    num: 4,  title: 'Maze',        icon: '🧩' },
-    { slug: 'flappy',  num: 5,  title: 'Flappy',      icon: '🐦' },
-    { slug: 'pong',    num: 6,  title: 'Pong',        icon: '🏓' },
-    { slug: 'shooter', num: 7,  title: 'Shooter',     icon: '🫧' },
-    { slug: 'rhythm',  num: 8,  title: 'Rhythm',      icon: '🎵' },
-    { slug: 'quiz',    num: 9,  title: 'Quiz Quest',  icon: '❓' },
-    { slug: 'cyoa',    num: 10, title: 'Story',       icon: '📖' }
+    { slug: 'clicker', num: 3,  title: 'Clicker',         icon: '🖱️' },
+    { slug: 'quiz',    num: 9,  title: 'Quiz',            icon: '❓' },
+    { slug: 'cyoa',    num: 10, title: 'Story',           icon: '📖' },
+    { slug: 'maze',    num: 4,  title: 'Maze',            icon: '🧩' },
+    { slug: 'catch',   num: 1,  title: 'Catch',           icon: '⭐' },
+    { slug: 'pong',    num: 6,  title: 'Paddle',          icon: '🏓' },
+    { slug: 'flappy',  num: 5,  title: 'Twilight Flight', icon: '🐦' },
+    { slug: 'shooter', num: 7,  title: 'Target Game',     icon: '🎈' },
+    { slug: 'rhythm',  num: 8,  title: 'Rhythm Tap',      icon: '🎵' }
   ];
 
   var KIT_SRC = document.currentScript && document.currentScript.src;
@@ -319,9 +321,9 @@
     var strip = document.querySelector('[data-gt-series]');
     if (strip) {
       var label = el('p', 'gt-series-label');
-      label.appendChild(el('span', null, 'Tiny-Loop Tutorials · ' + (index + 1) + ' of ' + SERIES.length));
-      var back = el('a', null, '← All archetypes');
-      back.href = '../game-design-thinking.html#archetype-grid';
+      label.appendChild(el('span', null, 'Beginner Arcade · Tutorial ' + (index + 1) + ' of ' + SERIES.length));
+      var back = el('a', null, '← Beginner Arcade');
+      back.href = '../../../../steam-lessons.html#gamedev-program';
       label.appendChild(back);
       strip.appendChild(label);
 
@@ -343,6 +345,15 @@
         list.appendChild(li);
       });
       strip.appendChild(list);
+      // Keep the current step visible in the compact horizontal strip on phones
+      // without scrolling the page itself or hiding long tutorial names.
+      if (global.requestAnimationFrame) global.requestAnimationFrame(function () {
+        var current = list.querySelector('[aria-current="page"]');
+        if (current && list.scrollWidth > list.clientWidth) {
+          var delta = current.getBoundingClientRect().left - list.getBoundingClientRect().left;
+          list.scrollLeft += delta - (list.clientWidth - current.offsetWidth) / 2;
+        }
+      });
     }
 
     // The shared Game Dev Route: links this tutorial to its history era and the
@@ -364,14 +375,18 @@
     if (pager && index !== -1) {
       [[SERIES[index - 1], false], [SERIES[index + 1], true]].forEach(function (pair) {
         var s = pair[0];
-        if (!s) { pager.appendChild(el('span')); return; }
+        // Link the endpoints to the preceding design lesson and next coding lab.
+        var endpoint = !s;
+        if (!s) s = pair[1]
+          ? { title: 'Build a Browser Game', icon: '💻', href: '../from-scratch-browser-game.html' }
+          : { title: 'What Makes a Game?', icon: '🎲', href: '../game-design-thinking.html' };
         var a = el('a', 'next-card' + (pair[1] ? ' is-next' : ''));
-        a.href = s.slug + '.html';
+        a.href = endpoint ? s.href : s.slug + '.html';
         var icon = el('span', 'next-card-icon', s.icon);
         icon.setAttribute('aria-hidden', 'true');
         var text = el('span');
         text.appendChild(el('strong', null, (pair[1] ? 'Next: ' : 'Previous: ') + s.title));
-        text.appendChild(el('small', null, 'Archetype #' + s.num));
+        text.appendChild(el('small', null, endpoint ? (pair[1] ? 'Code the game loop' : 'Design foundations') : 'Tutorial ' + (SERIES.indexOf(s) + 1) + ' of ' + SERIES.length));
         if (pair[1]) { a.appendChild(text); a.appendChild(icon); }
         else { a.appendChild(icon); a.appendChild(text); }
         pager.appendChild(a);

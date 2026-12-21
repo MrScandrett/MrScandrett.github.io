@@ -1,0 +1,561 @@
+<!doctype html>
+<html lang="en" data-glossary-manual>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Digital Privacy: Take Back Your Internet · ClassroomOS</title>
+  <meta name="description" content="Practice strong unique passwords, passkeys, password managers, spam and robocall triage, digital footprint cleanup, and a personal privacy reset.">
+  <link rel="icon" href="../../../assets/images/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../../assets/css/main.css">
+  <link rel="stylesheet" href="../../../assets/css/classroom-home.css">
+  <link rel="stylesheet" href="../../../assets/css/lessons/digital-privacy.css">
+  <script src="../../../assets/js/theme-registry.js" defer></script>
+  <script src="../../../assets/js/lessons/digital-privacy.js" defer></script>
+</head>
+<body class="privacy-lesson">
+<a class="skip-link" href="#main">Skip to lesson</a>
+<header class="site-header">
+  <div class="nav-wrap">
+    <a class="brand" href="../../../index.html">Mr. Scandrett's ClassroomOS</a>
+    <nav class="site-nav" aria-label="Primary"><ul>
+      <li><a href="../../../index.html">Home</a></li>
+      <li><a href="../../../steam-lessons.html" aria-current="page">Lessons</a></li>
+      <li><a href="../../../paths.html">Paths</a></li>
+      <li><a href="../../../showcase.html">Showcase</a></li>
+      <li><a href="../../../applications.html">Apps</a></li>
+      <li><a href="../../../library.html">Library</a></li>
+    </ul></nav>
+  </div>
+</header>
+<main id="main" class="dp-main">
+  <section class="dp-workspace" aria-labelledby="lesson-title">
+    <div class="dp-hero">
+      <div class="dp-hero-lead">
+        <div class="dp-hero-emblem" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 5 6v6c0 4.6 3.1 8.5 7 9.5 3.9-1 7-4.9 7-9.5V6l-7-3Z"/><rect x="9.5" y="11" width="5" height="4" rx="1"/><path d="M10.5 11V9.5a1.5 1.5 0 0 1 3 0V11"/></svg>
+        </div>
+        <div>
+          <a class="dp-breadcrumb" href="../../../steam-lessons.html#module-web">The Internet <span aria-hidden="true">/</span> Cybersecurity &amp; Privacy</a>
+          <h1 id="lesson-title">Take Back Your Internet</h1>
+          <p>Protect your accounts. Quiet the noise. Decide who gets your data.</p>
+        </div>
+      </div>
+      <div class="dp-local"><span class="dp-live-dot" aria-hidden="true"></span>Practice only · No personal details needed</div>
+    </div>
+
+    <div class="dp-tabs" role="tablist" aria-label="Privacy practice stations">
+      <button id="dp-tab-password" role="tab" aria-selected="true" aria-controls="dp-password">
+        <svg class="dp-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="m10.85 12.15 8.15-8.15M16 7l3 3M13.5 9.5l2 2"/></svg>
+        <span>Passwords</span>
+      </button>
+      <button id="dp-tab-vault" role="tab" aria-selected="false" aria-controls="dp-vault" tabindex="-1">
+        <svg class="dp-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/><circle cx="12" cy="16" r="1"/></svg>
+        <span>Account vault</span>
+      </button>
+      <button id="dp-tab-inbox" role="tab" aria-selected="false" aria-controls="dp-inbox" tabindex="-1">
+        <svg class="dp-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+        <span>Spam &amp; calls</span>
+      </button>
+      <button id="dp-tab-data" role="tab" aria-selected="false" aria-controls="dp-data" tabindex="-1">
+        <svg class="dp-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+        <span>Digital footprint</span>
+      </button>
+      <button id="dp-tab-plan" role="tab" aria-selected="false" aria-controls="dp-plan" tabindex="-1">
+        <svg class="dp-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="9"/></svg>
+        <span>Privacy reset</span>
+      </button>
+    </div>
+
+    <div class="dp-panel" id="dp-password" role="tabpanel" aria-labelledby="dp-tab-password" tabindex="0">
+      <div class="dp-grid">
+        <div class="dp-card dp-password-card">
+          <div class="dp-card-head">
+            <h2>Password strength lab</h2>
+            <span id="dp-strength-label" class="dp-badge dp-badge-strong">Very strong</span>
+          </div>
+          <p class="dp-card-desc">Change the length of a uniformly random password. Watch how its possible combinations grow.</p>
+
+          <div class="dp-slider-wrap">
+            <label for="dp-length">Length <output id="dp-length-value" for="dp-length">20 characters</output></label>
+            <input id="dp-length" type="range" min="8" max="32" value="20" step="1">
+            <div class="dp-slider-ticks" aria-hidden="true"><span>8</span><span>15 min</span><span>20+</span><span>32</span></div>
+          </div>
+
+          <div class="dp-password-line">
+            <div class="dp-password-box">
+              <span class="dp-password-prefix" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+              </span>
+              <code id="dp-example" aria-label="Generated practice password">Loading example…</code>
+            </div>
+            <button id="dp-generate" type="button" class="dp-btn-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+              <span>New example</span>
+            </button>
+          </div>
+
+          <div class="dp-meter" aria-hidden="true"><div id="dp-strength"></div></div>
+
+          <div class="dp-stats">
+            <div class="dp-stat-tile">
+              <span>Possible combinations</span>
+              <strong id="dp-combinations">2^120</strong>
+              <small class="dp-stat-sub">Search space (64 choices / char)</small>
+            </div>
+            <div class="dp-stat-tile">
+              <span>Randomness (ideal model)</span>
+              <strong id="dp-bits">120 bits</strong>
+              <small class="dp-stat-sub">6 bits per random character</small>
+            </div>
+          </div>
+
+          <div class="dp-scale-bar" aria-hidden="true">
+            <div class="dp-scale-head"><span>Logarithmic scale comparison</span><span>64<sup>L</sup> growth</span></div>
+            <div class="dp-scale-track">
+              <div class="dp-scale-fill" id="dp-scale-fill"></div>
+              <span class="dp-scale-mark" style="left:0%"><em>8</em></span>
+              <span class="dp-scale-mark dp-scale-rec" style="left:29.17%"><em>15</em></span>
+              <span class="dp-scale-mark" style="left:50%"><em>20</em></span>
+              <span class="dp-scale-mark" style="left:100%"><em>32</em></span>
+            </div>
+          </div>
+
+          <p id="dp-password-result" class="dp-result" role="status">Long random passwords are much harder to guess.</p>
+          <p class="dp-small">Examples are for practice, not real accounts. The model uses 64 equally likely characters; real attack difficulty depends on the system and the way a password was made.</p>
+        </div>
+
+        <aside class="dp-guide">
+          <h3>Remember these three rules</h3>
+          <ol class="dp-rules">
+            <li><strong>Long</strong><span>Start at 15 characters; use a manager to generate 20 or more when allowed.</span></li>
+            <li><strong>Unique</strong><span>Every account gets its own password. Never use variations of the same one.</span></li>
+            <li><strong>Private</strong><span>Never enter a real password into a classroom tool, chat, or strength-testing website.</span></li>
+          </ol>
+          <div class="dp-note">
+            <strong>What about keeping the same password?</strong>
+            <p>Keep a strong, unique password until there is a reason to change it. Change it immediately if it was shared, reused, exposed or compromised. Don't rotate it just because the calendar changed.</p>
+          </div>
+        </aside>
+      </div>
+    </div>
+
+    <div class="dp-panel" id="dp-vault" role="tabpanel" aria-labelledby="dp-tab-vault" tabindex="0" hidden>
+      <div class="dp-grid">
+        <div class="dp-card">
+          <div class="dp-card-head">
+            <h2>One leak, many accounts</h2>
+            <span id="dp-vault-badge" class="dp-badge dp-badge-safe">All safe</span>
+          </div>
+          <p class="dp-card-desc">These six fictional accounts belong to the same person. Compare reusing one password with giving each account a different one.</p>
+          <fieldset class="dp-segments"><legend>Login strategy</legend>
+            <label><input type="radio" name="dp-strategy" value="reuse" checked> <span>Same password</span></label>
+            <label><input type="radio" name="dp-strategy" value="unique"> <span>Unique passwords</span></label>
+          </fieldset>
+          <div class="dp-accounts" id="dp-accounts" aria-label="Simulated account exposure"></div>
+          <div class="dp-actions">
+            <button type="button" id="dp-leak" class="dp-warn-cta dp-btn-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9v4M12 17h.01"/><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/></svg>
+              <span>Simulate game account leak</span>
+            </button>
+            <button type="button" id="dp-restore">Reset</button>
+          </div>
+          <p class="dp-result" id="dp-leak-result" role="status">No leak simulated yet.</p>
+          <p class="dp-small">This models direct password reuse only. Other attacks, compromised recovery email, and stolen sessions can still affect unique-password accounts.</p>
+        </div>
+
+        <aside class="dp-guide">
+          <h3>Manage 5 accounts or 500</h3>
+          <ol class="dp-rules">
+            <li><strong>Choose a trusted password manager</strong><span>Use a reputable built-in or dedicated encrypted vault. Generate and save a different password for each account.</span></li>
+            <li><strong>Protect the vault and primary email</strong><span>Use an exclusive long master passphrase (if required), or a supported passkey, and enable multi-factor authentication.</span></li>
+            <li><strong>Plan for recovery</strong><span>Keep backup codes in a secure separate place, never in a shared document. Check recovery options before switching phones.</span></li>
+          </ol>
+          <div class="dp-note">
+            <strong>Passkeys first, when available.</strong>
+            <p>A passkey uses a device-held cryptographic key rather than a reusable website password. Prefer passkeys and security keys to phishable codes; never approve an unexpected login request.</p>
+          </div>
+        </aside>
+      </div>
+    </div>
+
+    <div class="dp-panel" id="dp-inbox" role="tabpanel" aria-labelledby="dp-tab-inbox" tabindex="0" hidden>
+      <div class="dp-grid">
+        <div class="dp-card">
+          <div class="dp-card-head">
+            <h2>Inbox &amp; phone decisions</h2>
+            <span id="dp-message-count" class="dp-counter-pill">1 / 8</span>
+          </div>
+          <div class="dp-step-dots" id="dp-message-dots" aria-hidden="true"></div>
+          <div class="dp-message" id="dp-message">
+            <div class="dp-message-bar">
+              <div class="dp-message-meta-wrap">
+                <span class="dp-channel-icon" id="dp-channel-icon" aria-hidden="true"></span>
+                <div class="dp-message-meta" id="dp-message-type">Email</div>
+              </div>
+              <span class="dp-sim-tag">Simulated scenario</span>
+            </div>
+            <h3 id="dp-message-title"></h3>
+            <p id="dp-message-body"></p>
+          </div>
+          <p class="dp-question">What's the safest next step?</p>
+          <div class="dp-options" id="dp-message-options"></div>
+          <p id="dp-message-feedback" class="dp-result" role="status">Choose an action.</p>
+          <div class="dp-actions">
+            <button id="dp-message-next" class="dp-primary" type="button" disabled>Next message</button>
+            <button id="dp-message-reset" type="button">Start over</button>
+            <span id="dp-message-score" class="dp-score-pill">0 / 8 correct</span>
+          </div>
+        </div>
+
+        <aside class="dp-guide">
+          <h3>Pick the right response</h3>
+          <dl class="dp-decisions">
+            <dt>Recognized marketing</dt><dd>Unsubscribe using the email provider's own control or the organization's known website.</dd>
+            <dt>Unknown or suspicious message</dt><dd>Do not click its links (even unsubscribe). Report phishing or junk, block if needed, then delete.</dd>
+            <dt>Unexpected call or text</dt><dd>Don't provide codes, passwords or payment. Hang up and contact the real organization through a number you already trust.</dd>
+            <dt>Legitimate known sales caller</dt><dd>Ask the verified company to remove you from its marketing list. Record the date privately.</dd>
+          </dl>
+        </aside>
+      </div>
+    </div>
+
+    <div class="dp-panel" id="dp-data" role="tabpanel" aria-labelledby="dp-tab-data" tabindex="0" hidden>
+      <div class="dp-grid">
+        <div class="dp-card">
+          <div class="dp-card-head">
+            <h2>What's your app allowed to see?</h2>
+            <span id="dp-perm-badge" class="dp-badge dp-badge-warn">5 unnecessary</span>
+          </div>
+          <p class="dp-card-desc">Imagine installing a basic flashlight app. Turn off any unnecessary permissions.</p>
+          <div class="dp-app-banner" aria-hidden="true">
+            <div class="dp-app-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6c0 2-2 2-2 4v10a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V10c0-2-2-2-2-4V2h12Z"/><line x1="6" y1="6" x2="18" y2="6"/><line x1="12" y1="12" x2="12" y2="12.01"/></svg>
+            </div>
+            <div class="dp-app-info">
+              <strong>BrightBeam Flashlight</strong>
+              <span>Utility · Needs camera flash only</span>
+            </div>
+            <div class="dp-exposure-meter"><div id="dp-exposure-fill"></div></div>
+          </div>
+          <div id="dp-permissions" class="dp-permissions"></div>
+          <div class="dp-actions dp-perm-actions">
+            <p class="dp-result" id="dp-permission-result" role="status"></p>
+            <button type="button" id="dp-permission-reset">Reset permissions</button>
+          </div>
+        </div>
+
+        <aside class="dp-guide">
+          <h3>Minimize your digital footprint</h3>
+          <ol class="dp-rules">
+            <li><strong>Share less at the start</strong><span>Skip optional birthday, phone number and address fields. Keep your location and school schedule private.</span></li>
+            <li><strong>Review who can see you</strong><span>Limit profile visibility, posts, location tags and app permissions. Revoke connected apps you no longer use.</span></li>
+            <li><strong>Remove data at the source</strong><span>Delete unused accounts after saving needed files and canceling paid subscriptions. Request removal from people-search websites with a trusted adult.</span></li>
+          </ol>
+          <div class="dp-note">
+            <strong>Private browsing is not invisibility.</strong>
+            <p>It limits some history stored on your device, not what websites, networks or service providers can observe. A VPN is not a guarantee of anonymity either.</p>
+          </div>
+        </aside>
+      </div>
+    </div>
+
+    <div class="dp-panel" id="dp-plan" role="tabpanel" aria-labelledby="dp-tab-plan" tabindex="0" hidden>
+      <div class="dp-grid">
+        <div class="dp-card">
+          <div class="dp-card-head">
+            <h2>Your privacy reset</h2>
+            <span id="dp-plan-count" class="dp-counter-pill" role="status">0 of 10 complete</span>
+          </div>
+          <progress id="dp-plan-progress" max="10" value="0" aria-label="Privacy reset completion"></progress>
+          <p class="dp-card-desc">Check an item only after you've done it on your own device with permission. Don't write down passwords, account names or personal information here.</p>
+          <div id="dp-checklist" class="dp-checklist"></div>
+          <div class="dp-actions">
+            <button type="button" class="dp-primary dp-btn-icon" id="dp-print">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+              <span>Print privacy checklist</span>
+            </button>
+            <button type="button" id="dp-plan-reset">Clear checks</button>
+          </div>
+          <p class="dp-small">Checks stay on this open page only and reset after reload. No account connects to this lesson.</p>
+        </div>
+
+        <aside class="dp-guide">
+          <h3>Take it one step at a time</h3>
+          <div class="dp-note dp-phase dp-phase-today">
+            <span class="dp-phase-tag">Today · secure the keys</span>
+            <p>Primary email, password manager, recovery information and multi-factor authentication.</p>
+          </div>
+          <div class="dp-note dp-phase dp-phase-week">
+            <span class="dp-phase-tag">This week · reduce the noise</span>
+            <p>Deal with subscriptions and spam callers, audit permissions and delete accounts you no longer need.</p>
+          </div>
+          <div class="dp-note dp-phase dp-phase-month">
+            <span class="dp-phase-tag">Each month · maintain it</span>
+            <p>Review leaked-password alerts, active login sessions, app permissions, old mail and public information.</p>
+          </div>
+          <p class="dp-small">A younger student can learn and practice the steps here, then work alongside a parent, guardian or school administrator for any real changes.</p>
+        </aside>
+      </div>
+    </div>
+
+    <noscript><p>Enable JavaScript for the practice stations. The complete privacy guide below can still be read and printed.</p></noscript>
+  </section>
+
+  <div class="dp-reader">
+    <section aria-labelledby="why-title">
+      <div class="dp-section-head">
+        <div>
+          <span class="dp-eyebrow">01 · Core idea</span>
+          <h2 id="why-title">Privacy is control, not secrecy</h2>
+        </div>
+        <span class="dp-meta-pill">Grades 3–12 · 40–60 min</span>
+      </div>
+      <p class="dp-lead">Privacy means choosing when, why and with whom you share information. Security protects those choices. Every signup leaves information somewhere: an email address, location, browsing activity, photo, purchase or phone number. That collection is your digital footprint.</p>
+      <div class="dp-three">
+        <article class="dp-feature-card">
+          <div class="dp-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M5 20a7 7 0 0 1 14 0"/></svg></div>
+          <h3>Identity</h3>
+          <p>Names, addresses, passwords, personal pictures, school details and recovery codes can be used to impersonate or locate someone.</p>
+        </article>
+        <article class="dp-feature-card">
+          <div class="dp-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></div>
+          <h3>Attention</h3>
+          <p>Marketing lists, notifications and spam compete for your time. Reduce noise so important messages are easier to recognize.</p>
+        </article>
+        <article class="dp-feature-card">
+          <div class="dp-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></svg></div>
+          <h3>Consent</h3>
+          <p>Ask before sharing information about others. Say no to optional data collection. Respect that a person's information is theirs to control.</p>
+        </article>
+      </div>
+    </section>
+
+    <section aria-labelledby="password-guide">
+      <div class="dp-section-head">
+        <div>
+          <span class="dp-eyebrow">02 · Authentication</span>
+          <h2 id="password-guide">Build a password system that lasts</h2>
+        </div>
+      </div>
+      <div class="dp-three dp-pw-compare">
+        <article class="dp-pw-tier dp-tier-weak">
+          <div class="dp-tier-head"><h3>1. A bad password</h3><span>Weak</span></div>
+          <code>Summer2026!</code>
+          <div class="dp-tier-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+          <p>Predictable words, dates, and symbol patterns are easy to anticipate. Adding punctuation doesn't make a guessable phrase random.</p>
+        </article>
+        <article class="dp-pw-tier dp-tier-good">
+          <div class="dp-tier-head"><h3>2. A memorable passphrase</h3><span>Strong</span></div>
+          <code>lantern pebble cello orchard</code>
+          <div class="dp-tier-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+          <p>For a secret you must memorize, use several words selected independently at random from a large word list. This published phrase is only an example — never use it.</p>
+        </article>
+        <article class="dp-pw-tier dp-tier-best">
+          <div class="dp-tier-head"><h3>3. A managed password</h3><span>Best</span></div>
+          <code>••••••••••••••••••••••••</code>
+          <div class="dp-tier-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+          <p>Let the manager generate long random passwords. Remember the vault's login, not hundreds of website passwords. Use passkeys where offered.</p>
+        </article>
+      </div>
+      <div class="dp-note dp-formula-box">
+        <div class="dp-formula-eq" aria-hidden="true">N<sup>L</sup></div>
+        <div>
+          <h3>Why length matters</h3>
+          <p>If each of <em>L</em> characters is chosen independently and uniformly from <em>N</em> possibilities, there are N<sup>L</sup> possible passwords. For 64 choices, each extra character multiplies the search space by 64. Human-chosen patterns don't have this guarantee. This is a mathematical model, not a time-to-crack promise.</p>
+        </div>
+      </div>
+      <div class="dp-timeline">
+        <article>
+          <span class="dp-step-num">01</span>
+          <h3>Inventory</h3>
+          <p>Open your manager's saved-login list privately. Prioritize primary and recovery email, vault, banking (with an adult if appropriate), school accounts and social accounts.</p>
+        </article>
+        <article>
+          <span class="dp-step-num">02</span>
+          <h3>Migrate</h3>
+          <p>Replace weak, reused or breached passwords one by one on each official site. Confirm that the new login works. Enable passkeys or MFA and save recovery information securely. Use the manager's built-in security audit.</p>
+        </article>
+        <article>
+          <span class="dp-step-num">03</span>
+          <h3>Maintain</h3>
+          <p>Don't use spreadsheets, notes apps, screenshots, email drafts or shared messages as a password vault. Lock your device, keep software updated, and never export an unencrypted password list unless you have a necessary, secure migration plan.</p>
+        </article>
+      </div>
+      <p class="dp-callout-line"><strong>Extra protection:</strong> Prefer phishing-resistant passkeys or hardware keys; otherwise use an authenticator app when available. SMS verification is generally better than no second factor but is vulnerable to certain attacks. Never tell a caller your verification code. Decline login prompts you did not request.</p>
+    </section>
+
+    <section aria-labelledby="email-guide">
+      <div class="dp-section-head">
+        <div>
+          <span class="dp-eyebrow">03 · Inbox hygiene</span>
+          <h2 id="email-guide">Declutter your inbox safely</h2>
+        </div>
+      </div>
+      <div class="dp-three">
+        <article class="dp-feature-card">
+          <div class="dp-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><line x1="2" y1="2" x2="22" y2="22"/></svg></div>
+          <h3>Unsubscribe</h3>
+          <p>For senders you recognize, turn off marketing in the official account or use your provider's built-in unsubscribe feature. In Gmail, look for Unsubscribe near the sender or Manage subscriptions, if available. In other providers, look for equivalent subscription or junk settings.</p>
+          <a class="dp-inline-link" href="https://support.google.com/mail/answer/15621070" rel="noreferrer">Gmail subscription guide →</a>
+        </article>
+        <article class="dp-feature-card">
+          <div class="dp-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg></div>
+          <h3>Filter &amp; report</h3>
+          <p>Use filters for expected mail. Mark unwanted unsolicited mail as junk and suspicious credential requests as phishing. Do not open their attachments, click unsubscribe in a scam or reply. After reporting, delete.</p>
+          <a class="dp-inline-link" href="https://consumer.ftc.gov/articles/how-recognize-avoid-phishing-scams" rel="noreferrer">FTC phishing guide →</a>
+        </article>
+        <article class="dp-feature-card">
+          <div class="dp-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="5" rx="1"/><path d="M4 9v9a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9"/><path d="M10 13h4"/></svg></div>
+          <h3>Delete or archive</h3>
+          <p>Archive records you still need. For a known newsletter, search for the verified sender, preview the results, and delete unwanted past messages in batches. Empty trash only after checking you don't need the messages. Deleting messages alone won't unsubscribe you.</p>
+        </article>
+      </div>
+      <p class="dp-callout-line">Keep receipts, school communications, recovery notices and other essential messages. Don't blanket-delete every email containing “unsubscribe.” Consider email aliases for optional signups when supported; keep your primary email for important accounts.</p>
+    </section>
+
+    <section aria-labelledby="phone-guide">
+      <div class="dp-section-head">
+        <div>
+          <span class="dp-eyebrow">04 · Phone &amp; SMS</span>
+          <h2 id="phone-guide">Get your phone off marketing lists</h2>
+        </div>
+      </div>
+      <div class="dp-three">
+        <article class="dp-feature-card">
+          <div class="dp-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m4.9 4.9 14.2 14.2"/></svg></div>
+          <h3>Register for free (U.S.)</h3>
+          <p>With permission, register your own number at <a href="https://www.donotcall.gov/" rel="noreferrer">DoNotCall.gov</a>. It can take up to 31 days for eligible sales calls to stop. This is a list for lawful telemarketers, not a scam-call blocker. Some non-sales calls are exempt.</p>
+        </article>
+        <article class="dp-feature-card">
+          <div class="dp-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg></div>
+          <h3>Block the noise</h3>
+          <p>In your phone's call history, block/report unwanted numbers. Enable your phone or carrier's spam labeling and filtering if appropriate. Unknown-caller screening may also send legitimate calls to voicemail, so check it regularly.</p>
+          <p class="dp-links-row"><a class="dp-inline-link" href="https://support.apple.com/en-us/111106" rel="noreferrer">iPhone instructions →</a> <a class="dp-inline-link" href="https://support.google.com/phoneapp/answer/6325463" rel="noreferrer">Android instructions →</a></p>
+        </article>
+        <article class="dp-feature-card">
+          <div class="dp-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div>
+          <h3>Stop unwanted texts</h3>
+          <p>For an established legitimate marketing subscription, use its documented opt-out (often STOP). For unknown or suspicious messages, don't reply, including STOP. Use Report Junk or forward the unwanted text to 7726 (SPAM) in the U.S. when supported.</p>
+        </article>
+      </div>
+      <p class="dp-callout-line">For legitimate marketing, ask the verified company directly: “Please remove my phone number from your marketing call and text lists.” For an unsolicited robocall, hang up — don't press a number to be removed or call the displayed number back. Report unwanted calls at <a href="https://www.donotcall.gov/" rel="noreferrer">DoNotCall.gov</a> and suspected scams at <a href="https://reportfraud.ftc.gov/" rel="noreferrer">ReportFraud.ftc.gov</a>. Caller ID can be spoofed.</p>
+    </section>
+
+    <section aria-labelledby="data-guide">
+      <div class="dp-section-head">
+        <div>
+          <span class="dp-eyebrow">05 · Data minimization</span>
+          <h2 id="data-guide">Shrink your digital footprint</h2>
+        </div>
+      </div>
+      <div class="dp-timeline">
+        <article>
+          <span class="dp-step-num">01</span>
+          <h3>Audit</h3>
+          <p>Review old accounts, privacy settings, tagged photos, third-party logins, app access, advertising preferences and location sharing. At home with a trusted adult, check whether your personal information appears publicly. Never search for classmates' private details.</p>
+        </article>
+        <article>
+          <span class="dp-step-num">02</span>
+          <h3>Delete</h3>
+          <p>Save files you need, cancel billing separately, remove linked payment methods where possible, disconnect third-party apps, and use the verified site's account deletion process. Save confirmation privately. Uninstalling an app or logging out does not delete the account.</p>
+        </article>
+        <article>
+          <span class="dp-step-num">03</span>
+          <h3>Opt out</h3>
+          <p>Use the official privacy/opt-out page of each verified data broker. Ask for removal and limits on sale or sharing where available. Avoid giving more identifying information than necessary; seek adult help before sending identity documents. Recheck periodically.</p>
+        </article>
+      </div>
+      <p class="dp-lead-sm">Search engines may offer a removal tool for eligible personal information, but removing a search result doesn't necessarily remove the original webpage. Data broker opt-outs may not remove public records; copies can reappear. Request removal from the source as well.</p>
+      <p class="dp-links-row"><a class="dp-pill-link" href="https://consumer.ftc.gov/articles/what-know-about-people-search-sites-sell-your-information" rel="noreferrer">FTC: people-search websites and opt-outs</a> <a class="dp-pill-link" href="https://support.google.com/websearch/answer/12719076" rel="noreferrer">Google: Results about you</a></p>
+      <h3 class="dp-subhead">Make privacy your default</h3>
+      <ul class="dp-tips">
+        <li>Reject optional tracking cookies where offered, review browser tracking settings, and remove unnecessary extensions.</li>
+        <li>Turn off unnecessary location, microphone, contacts, photos and camera access. Prefer “only while using” or selected photos when sufficient.</li>
+        <li>Turn on auto-updates, a strong device screen lock, device encryption where available and secure backups.</li>
+        <li>Type known website addresses or use trusted bookmarks. HTTPS protects a connection but does not make the operator trustworthy.</li>
+        <li>Do not post tickets, identity documents, screenshots containing codes, home addresses or live location. Get consent before posting someone else's photo.</li>
+        <li>Use your own trusted device for important accounts. Avoid saving passwords on public computers, and sign out when finished.</li>
+      </ul>
+    </section>
+
+    <section aria-labelledby="recover-guide">
+      <div class="dp-section-head">
+        <div>
+          <span class="dp-eyebrow">06 · Incident response</span>
+          <h2 id="recover-guide">If something goes wrong</h2>
+        </div>
+      </div>
+      <div class="dp-note dp-alert">
+        <div class="dp-alert-head">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9v4M12 17h.01"/><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/></svg>
+          <strong>Pause. Tell a trusted adult. Act from a trusted device.</strong>
+        </div>
+        <p>There is no shame in falling for a scam. If you suspect an account compromise, go directly to its official recovery process, change the compromised password and any accounts that reused it, sign out other sessions, enable MFA and review recovery methods. For email, check for unfamiliar forwarding rules and connected apps. Warn contacts about messages they may receive from the compromised account.</p>
+        <p>If someone used your money or sensitive identity information, notify the relevant financial institution promptly and use <a href="https://www.identitytheft.gov/" rel="noreferrer">IdentityTheft.gov</a> for U.S. recovery guidance. Preserve evidence before deleting harmful messages. If threats, harassment or blackmail are involved, seek help from a trusted adult immediately.</p>
+        <a class="dp-inline-link" href="https://consumer.ftc.gov/articles/how-recover-your-hacked-email-or-social-media-account" rel="noreferrer">FTC account recovery steps →</a>
+      </div>
+    </section>
+
+    <section aria-labelledby="class-guide">
+      <div class="dp-section-head">
+        <div>
+          <span class="dp-eyebrow">07 · Teaching guide</span>
+          <h2 id="class-guide">Classroom activity &amp; discussion</h2>
+        </div>
+      </div>
+      <div class="dp-three">
+        <article class="dp-feature-card">
+          <span class="dp-grade-pill">Grades K–2 · Together</span>
+          <h3>Sort safe &amp; unsafe</h3>
+          <p>Sort imaginary messages into “from someone I know” or “ask a grown-up.” Explain why a name, address and password aren't for strangers. Never inspect a student's real account on a projector.</p>
+        </article>
+        <article class="dp-feature-card">
+          <span class="dp-grade-pill">Grades 3–5 · Explore</span>
+          <h3>Six locks, six keys</h3>
+          <p>Run the password and message labs. Draw six locks, each with its own key. Explain why reporting a suspicious email is safer than interacting with it.</p>
+        </article>
+        <article class="dp-feature-card">
+          <span class="dp-grade-pill">Grades 6–12 · Apply</span>
+          <h3>Personal audit plan</h3>
+          <p>Compare one reused password with six unique ones. Calculate the effect of adding four random characters. Build a personal cleanup plan at home without submitting account details.</p>
+        </article>
+      </div>
+      <div class="dp-exit-ticket">
+        <h3>Exit ticket</h3>
+        <ol>
+          <li>Why is keeping one strong password per account different from reusing one password everywhere?</li>
+          <li>When should you unsubscribe, and when should you report and delete instead?</li>
+          <li>What is one piece of information you no longer need to share, and what setting would help?</li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="dp-sources" aria-labelledby="sources-title">
+      <div class="dp-section-head">
+        <div>
+          <span class="dp-eyebrow">08 · References</span>
+          <h2 id="sources-title">Trusted guides &amp; resources</h2>
+        </div>
+      </div>
+      <ul class="dp-source-grid">
+        <li><a href="https://www.nist.gov/cybersecurity-and-privacy/how-do-i-create-good-password" rel="noreferrer"><strong>NIST</strong><span>Creating a good password</span></a></li>
+        <li><a href="https://pages.nist.gov/800-63-4/sp800-63b.html" rel="noreferrer"><strong>NIST SP 800-63B-4</strong><span>Digital Identity Guidelines</span></a></li>
+        <li><a href="https://www.cisa.gov/secure-our-world" rel="noreferrer"><strong>CISA</strong><span>Secure Our World</span></a></li>
+        <li><a href="https://consumer.ftc.gov/consumer-alerts/2025/01/dealing-spam-texts-emails-junk-mail" rel="noreferrer"><strong>FTC</strong><span>Spam texts, emails and junk mail</span></a></li>
+        <li><a href="https://consumer.ftc.gov/articles/national-do-not-call-registry-faqs" rel="noreferrer"><strong>FTC</strong><span>National Do Not Call Registry FAQs</span></a></li>
+        <li><a href="https://consumer.ftc.gov/articles/what-know-about-people-search-sites-sell-your-information" rel="noreferrer"><strong>FTC</strong><span>Data broker opt-outs</span></a></li>
+        <li><a href="https://consumer.ftc.gov/articles/what-do-if-you-were-scammed" rel="noreferrer"><strong>FTC</strong><span>Steps after a scam</span></a></li>
+      </ul>
+      <p class="dp-small">These U.S.-specific reporting and opt-out resources were checked in December 2026. Device menu labels and privacy options vary by provider, region and software version.</p>
+      <p class="dp-continue"><span>Continue learning:</span> <a class="dp-pill-link" href="ethical-hacking-cyber-safety.html">Ethical Hacking &amp; Cyber Safety →</a> <a class="dp-pill-link" href="cryptography-enigma.html">Cryptography &amp; The Enigma →</a></p>
+    </section>
+  </div>
+</main>
+<footer class="dp-footer">ClassroomOS · The Internet · Digital citizenship</footer>
+<script src="../../../assets/js/photo-lightbox.js"></script>
+<script src="../../../assets/js/nav-mobile.js"></script>
+
+<script src="../../../assets/js/lesson-print-button.js"></script>
+</body>
+</html>
