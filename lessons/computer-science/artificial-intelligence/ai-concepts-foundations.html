@@ -21,24 +21,98 @@
     }
 
     .origins-hero {
+      position: relative;
+      overflow: hidden;
       text-align: left;
-      padding: 0.45rem 0 1.2rem;
+      padding: clamp(1.35rem, 3vw, 2.35rem);
+      margin-bottom: 0.9rem;
+      border-radius: 22px;
+      border: 1px solid color-mix(in srgb, #c89a42 32%, var(--border-subtle));
+      background:
+        radial-gradient(circle at 92% 24%, color-mix(in srgb, #c89a42 22%, transparent), transparent 44%),
+        radial-gradient(circle at 12% 88%, color-mix(in srgb, #3b6ef6 16%, transparent), transparent 46%),
+        linear-gradient(135deg,
+          color-mix(in srgb, var(--surface-elevated) 92%, #0f1d33 8%) 0%,
+          var(--surface-elevated) 60%,
+          color-mix(in srgb, var(--surface-elevated) 88%, #b8760a 12%) 100%);
+      box-shadow: 0 18px 42px rgba(15, 29, 51, 0.09);
+    }
+
+    .origins-hero::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(color-mix(in srgb, #b88b31 7%, transparent) 1px, transparent 1px),
+        linear-gradient(90deg, color-mix(in srgb, #b88b31 7%, transparent) 1px, transparent 1px);
+      background-size: 28px 28px;
+      mask-image: radial-gradient(circle at 82% 36%, black 0%, transparent 72%);
+      -webkit-mask-image: radial-gradient(circle at 82% 36%, black 0%, transparent 72%);
+      pointer-events: none;
+    }
+
+    .hero.origins-hero > .origins-hero-art:not(#hero-canvas):not(#site-canvas-bg) {
+      position: absolute;
+      right: -28px;
+      top: 50%;
+      z-index: 0;
+      transform: translateY(-50%);
+      width: clamp(220px, 28vw, 340px);
+      height: clamp(220px, 28vw, 340px);
+      pointer-events: none;
+      opacity: 0.28;
+      color: #b88b31;
+    }
+
+    .origins-hero-astrolabe {
+      display: block;
+      width: 100%;
+      height: 100%;
+      animation: astrolabe-drift 90s linear infinite;
+    }
+
+    @keyframes astrolabe-drift {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .origins-hero > *:not(.origins-hero-art) {
+      position: relative;
+      z-index: 1;
+    }
+
+    .hero.origins-hero p.eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      margin: 0 0 0.65rem;
+      padding: 0.28rem 0.72rem;
+      border-radius: 999px;
+      background: color-mix(in srgb, #b88b31 14%, var(--surface-elevated));
+      border: 1px solid color-mix(in srgb, #b88b31 36%, transparent);
+      color: color-mix(in srgb, #8a5a12 72%, var(--text-strong) 28%);
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
     }
 
     .origins-hero h1 {
-      max-width: 24ch;
-      margin-left: 0;
-      margin-right: 0;
+      max-width: 22ch;
+      margin: 0 0 0.72rem;
+      font-size: clamp(1.9rem, 4vw, 3rem);
+      line-height: 1.08;
+      letter-spacing: -0.025em;
     }
 
-    /* Specificity fix: beats global .hero p:last-child { margin: 0 auto } */
-    .origins-hero .origins-lede {
+    /* Specificity fix: beats global .hero p { margin: 0 auto } */
+    .hero.origins-hero p.origins-lede {
       margin: 0;
-      max-width: 80ch;
+      max-width: 66ch;
       text-align: left;
       color: var(--text-secondary);
-      line-height: 1.6;
-      font-size: 1.02rem;
+      line-height: 1.65;
+      font-size: 1.04rem;
     }
 
     /* Reading-time / lesson meta row */
@@ -46,20 +120,115 @@
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 0.45rem 0.72rem;
-      margin: 0.62rem 0 0;
-      font-size: 0.82rem;
+      gap: 0.42rem 0.55rem;
+      margin: 0.95rem 0 0;
+      font-size: 0.78rem;
       color: var(--text-muted);
     }
 
-    .origins-hero-meta .dot {
-      width: 3px;
-      height: 3px;
-      border-radius: 50%;
-      background: currentColor;
-      opacity: 0.45;
-      display: inline-block;
-      vertical-align: middle;
+    .origins-meta-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.22rem 0.62rem;
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--surface-panel-alt) 82%, transparent);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      font-weight: 600;
+    }
+
+    .origins-jump-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.45rem;
+      margin-top: 1.05rem;
+      padding-top: 0.9rem;
+      border-top: 1px solid color-mix(in srgb, var(--border-subtle) 85%, transparent);
+    }
+
+    .origins-jump-label {
+      font-size: 0.7rem;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-right: 0.2rem;
+    }
+
+    .origins-jump-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.34rem 0.74rem;
+      border-radius: 999px;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-strong);
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-decoration: none;
+      transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .origins-jump-link:hover,
+    .origins-jump-link:focus-visible {
+      transform: translateY(-1px);
+      border-color: var(--accent);
+      box-shadow: 0 6px 14px rgba(15, 29, 51, 0.08);
+    }
+
+    #originsChapterRail {
+      position: relative;
+      --rail-progress: 0%;
+    }
+
+    #originsChapterRail::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      height: 2.5px;
+      width: var(--rail-progress);
+      background: linear-gradient(90deg, #3b6ef6, #a855f7, #b8760a, #10b981, #ef4444, #ec4899, #0ea5e9);
+      border-radius: 999px;
+      transition: width 0.15s ease-out;
+      pointer-events: none;
+    }
+
+    [data-lighting="night"] .origins-hero {
+      background:
+        radial-gradient(circle at 92% 24%, rgba(217, 168, 72, 0.2), transparent 44%),
+        radial-gradient(circle at 12% 88%, rgba(59, 110, 246, 0.22), transparent 46%),
+        linear-gradient(135deg, #101a2d 0%, #0d1524 62%, #1d1a14 100%);
+      border-color: rgba(217, 168, 72, 0.3);
+    }
+
+    [data-lighting="night"] .origins-hero .eyebrow {
+      background: rgba(217, 168, 72, 0.16);
+      border-color: rgba(217, 168, 72, 0.38);
+      color: #f3ce82;
+    }
+
+    [data-lighting="night"] .origins-hero-art {
+      color: #e6ba64;
+      opacity: 0.28;
+    }
+
+    [data-lighting="night"] [data-logic-spin="0"] {
+      border-color: rgba(235, 190, 92, 0.5);
+      color: #fce2a6;
+      background: linear-gradient(180deg, rgba(96, 68, 16, 0.78), rgba(66, 46, 10, 0.85));
+    }
+    [data-lighting="night"] [data-logic-spin="1"] {
+      border-color: rgba(112, 162, 255, 0.5);
+      color: #d6e7ff;
+      background: linear-gradient(180deg, rgba(28, 56, 118, 0.78), rgba(18, 38, 84, 0.85));
+    }
+    [data-lighting="night"] [data-logic-spin="2"] {
+      border-color: rgba(66, 211, 155, 0.5);
+      color: #bdfae2;
+      background: linear-gradient(180deg, rgba(12, 74, 54, 0.78), rgba(8, 52, 38, 0.85));
     }
 
     .origins-main {
@@ -434,40 +603,114 @@
       margin-top: 1rem;
     }
     .origins-spectrum-bar {
-      height: 6px;
-      border-radius: 3px;
-      background: linear-gradient(90deg, #7090c0 0%, #a070c0 33%, #c09040 66%, #c04040 100%);
-      margin-bottom: 0.5rem;
+      height: 8px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #4b79c4 0%, #8e61c2 33%, #c58a2d 66%, #c63d4d 100%);
+      margin-bottom: 0.65rem;
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.2);
     }
     .origins-spectrum-labels {
-      display: flex;
-      justify-content: space-between;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 0.45rem;
     }
-    .origins-spectrum-labels span {
-      font-size: 0.75rem;
-      line-height: 1.35;
-      text-align: center;
+    .origins-spectrum-stop {
+      appearance: none;
+      text-align: left;
+      font: inherit;
+      font-size: 0.76rem;
+      line-height: 1.38;
+      padding: 0.5rem 0.6rem;
+      border-radius: 10px;
+      border: 1px solid var(--border-subtle);
+      background: color-mix(in srgb, var(--surface-elevated) 72%, transparent);
       color: var(--text-muted);
-      flex: 1;
+      cursor: pointer;
+      transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease, color 0.16s ease;
     }
-    .origins-spectrum-labels span:first-child { text-align: left; }
-    .origins-spectrum-labels span:last-child  { text-align: right; }
+    .origins-spectrum-stop strong {
+      display: block;
+      color: var(--text-strong);
+      font-size: 0.82rem;
+      margin-bottom: 0.12rem;
+    }
+    .origins-spectrum-stop:hover,
+    .origins-spectrum-stop:focus-visible {
+      transform: translateY(-1px);
+      border-color: #b88b31;
+      color: var(--text-secondary);
+    }
+    .origins-spectrum-stop[aria-pressed="true"] {
+      border-color: #b88b31;
+      background: color-mix(in srgb, #b88b31 12%, var(--surface-elevated));
+      color: var(--text-strong);
+      box-shadow: 0 4px 12px rgba(184, 139, 49, 0.14);
+    }
+    .origins-spectrum-detail {
+      margin: 0.65rem 0 0;
+      padding: 0.62rem 0.82rem;
+      border-radius: 10px;
+      border-left: 3px solid #b88b31;
+      background: color-mix(in srgb, var(--surface-elevated) 72%, transparent);
+      color: var(--text-secondary);
+      font-size: 0.86rem;
+      line-height: 1.5;
+    }
 
     .origins-feature-media--quote {
+      position: relative;
       display: flex;
       flex-direction: column;
       justify-content: center;
-      min-height: 160px;
-      padding: 1.4rem 1.2rem 0.8rem;
+      min-height: 175px;
+      padding: 2rem 1.35rem 1rem;
+      background:
+        radial-gradient(circle at 12% 14%, color-mix(in srgb, #c7a860 18%, transparent), transparent 52%),
+        var(--surface-panel-alt);
+    }
+    .origins-feature-media--quote::before {
+      content: "“";
+      position: absolute;
+      top: 0.15rem;
+      left: 0.8rem;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 4.5rem;
+      line-height: 1;
+      color: color-mix(in srgb, #c7a860 36%, transparent);
+      pointer-events: none;
     }
     .origins-pull-quote {
-      margin: 0 0 0.7rem;
+      position: relative;
+      margin: 0 0 0.78rem;
       padding: 0 0 0 1rem;
       border-left: 3px solid #c7a860;
-      font-size: 1.1rem;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 1.18rem;
       font-style: italic;
-      line-height: 1.5;
-      color: var(--text-secondary);
+      line-height: 1.48;
+      color: var(--text-strong);
+    }
+
+    .hal-media-frame {
+      position: relative;
+      aspect-ratio: 16 / 9;
+      overflow: hidden;
+      background: #090b10;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .hal-media-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      border-bottom: 0;
+    }
+
+    .origins-feature-media--cinema img {
+      aspect-ratio: 16 / 9;
+      object-fit: cover;
+      border-bottom: 1px solid var(--border-subtle);
     }
 
     /* HAL 9000 hover quote */
@@ -477,21 +720,20 @@
 
     .hal-quote {
       position: absolute;
-      inset: 0 0 auto 0;
-      height: calc(100% - 2.2rem); /* cover image, not caption */
+      inset: 0;
       display: flex;
       align-items: center;
       justify-content: center;
-      background: rgba(0, 0, 0, 0.78);
+      background: rgba(5, 0, 0, 0.72);
       opacity: 0;
       transition: opacity 0.3s ease;
       padding: 1rem;
       text-align: center;
       pointer-events: none;
-      border-radius: 12px 12px 0 0;
     }
 
-    .hal-figure:hover .hal-quote {
+    .hal-figure:hover .hal-quote,
+    .hal-figure:focus-within .hal-quote {
       opacity: 1;
     }
 
@@ -545,9 +787,11 @@
       justify-content: space-between;
       gap: 0.75rem;
       align-items: center;
-      padding: 0.8rem 1rem;
-      border-bottom: 1px solid rgba(116, 136, 162, 0.22);
-      background: linear-gradient(90deg, rgba(25, 53, 104, 0.9), rgba(46, 73, 121, 0.85));
+      padding: 0.85rem clamp(1rem, 6vw, 5.2rem) 0.85rem 1.05rem;
+      border-bottom: 1px solid rgba(116, 136, 162, 0.28);
+      background:
+        radial-gradient(circle at 8% 0%, rgba(217, 174, 84, 0.2), transparent 40%),
+        linear-gradient(95deg, #13284d 0%, #24406e 60%, #1c3158 100%);
       color: #eef5ff;
     }
 
@@ -636,19 +880,34 @@
 
     .logic-wheel-shell {
       position: relative;
-      width: min(100%, 420px);
+      width: min(100%, 440px);
       aspect-ratio: 1;
       display: grid;
       place-items: center;
-      padding: 0.65rem;
+      padding: 0.55rem;
       border-radius: 50%;
       background:
-        radial-gradient(circle at center, color-mix(in srgb, var(--surface-elevated) 40%, white 60%) 0 18%, transparent 19%),
-        radial-gradient(circle at center, rgba(46, 79, 119, 0.08) 0 56%, transparent 57%),
-        radial-gradient(circle at center, rgba(184, 139, 49, 0.08) 0 78%, transparent 79%),
-        linear-gradient(180deg, var(--surface-elevated), var(--surface-panel-alt));
-      border: 1px solid rgba(126, 96, 41, 0.28);
-      box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--surface-elevated) 45%, white 55%), var(--shadow);
+        radial-gradient(circle at center, #fdf7e9 0 60%, #ede0be 92%, #c9a659 100%);
+      border: 3px solid #9d7529;
+      box-shadow:
+        inset 0 0 0 2px rgba(255, 250, 232, 0.7),
+        inset 0 4px 18px rgba(78, 52, 12, 0.2),
+        0 18px 36px rgba(22, 34, 56, 0.16);
+      transition: transform 0.22s ease;
+    }
+
+    .logic-wheel-shell.is-pulsing {
+      transform: scale(1.015);
+    }
+
+    [data-lighting="night"] .logic-wheel-shell {
+      background:
+        radial-gradient(circle at center, #201a11 0 62%, #2c2112 92%, #7d5b21 100%);
+      border-color: #c79a43;
+      box-shadow:
+        inset 0 0 0 2px rgba(244, 206, 124, 0.25),
+        inset 0 4px 20px rgba(0, 0, 0, 0.5),
+        0 20px 42px rgba(0, 0, 0, 0.45);
     }
 
     .logic-wheel-svg {
@@ -658,35 +917,104 @@
     }
 
     .logic-wheel-ring {
-      transform-box: fill-box;
-      transform-origin: center;
-      transition: transform 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
+      transform-origin: 150px 150px;
+      transition: transform 0.6s cubic-bezier(0.22, 1.28, 0.36, 1);
+    }
+
+    .logic-label-anchor {
+      transition: transform 0.6s cubic-bezier(0.22, 1.28, 0.36, 1);
     }
 
     /* Per-ring color identities */
-    .logic-wheel-ring[data-ring="0"] .logic-ring-path { fill: rgba(184,139,49,0.1); stroke: rgba(184,139,49,0.55); stroke-width: 1.5; }
-    .logic-wheel-ring[data-ring="1"] .logic-ring-path { fill: rgba(37,99,235,0.07); stroke: rgba(37,99,235,0.35); stroke-width: 1.5; }
-    .logic-wheel-ring[data-ring="2"] .logic-ring-path { fill: rgba(5,150,105,0.09); stroke: rgba(5,150,105,0.4); stroke-width: 1.5; }
+    .logic-wheel-ring[data-ring="0"] .logic-ring-path { fill: rgba(184, 139, 49, 0.16); stroke: rgba(146, 102, 24, 0.62); stroke-width: 1.3; }
+    .logic-wheel-ring[data-ring="1"] .logic-ring-path { fill: rgba(37, 99, 235, 0.13); stroke: rgba(37, 99, 235, 0.48); stroke-width: 1.3; }
+    .logic-wheel-ring[data-ring="2"] .logic-ring-path { fill: rgba(5, 150, 105, 0.14); stroke: rgba(5, 150, 105, 0.52); stroke-width: 1.3; }
 
-    /* Active segment highlight */
-    .logic-wheel-ring[data-ring="0"] .logic-ring-path.is-active { fill: rgba(184,139,49,0.32); }
-    .logic-wheel-ring[data-ring="1"] .logic-ring-path.is-active { fill: rgba(37,99,235,0.22); }
-    .logic-wheel-ring[data-ring="2"] .logic-ring-path.is-active { fill: rgba(5,150,105,0.26); }
+    /* Active segment highlight (aligned under 12 o'clock reticle) */
+    .logic-wheel-ring[data-ring="0"] .logic-ring-path.is-active { fill: rgba(217, 155, 34, 0.42); stroke: #8a5a10; stroke-width: 2; }
+    .logic-wheel-ring[data-ring="1"] .logic-ring-path.is-active { fill: rgba(59, 130, 246, 0.34); stroke: #1d4ed8; stroke-width: 2; }
+    .logic-wheel-ring[data-ring="2"] .logic-ring-path.is-active { fill: rgba(16, 185, 129, 0.36); stroke: #047857; stroke-width: 2; }
 
     /* Per-ring label colors */
-    .logic-wheel-ring[data-ring="0"] .logic-ring-label { fill: #7a5310; }
-    .logic-wheel-ring[data-ring="1"] .logic-ring-label { fill: #17395d; }
-    .logic-wheel-ring[data-ring="2"] .logic-ring-label { fill: #065f46; }
+    .logic-wheel-ring[data-ring="0"] .logic-ring-label { fill: #5e3e08; }
+    .logic-wheel-ring[data-ring="1"] .logic-ring-label { fill: #163366; }
+    .logic-wheel-ring[data-ring="2"] .logic-ring-label { fill: #054a36; }
+
+    [data-lighting="night"] .logic-wheel-ring[data-ring="0"] .logic-ring-label { fill: #f9dfa0; }
+    [data-lighting="night"] .logic-wheel-ring[data-ring="1"] .logic-ring-label { fill: #bfd8ff; }
+    [data-lighting="night"] .logic-wheel-ring[data-ring="2"] .logic-ring-label { fill: #9ef0d0; }
 
     .logic-ring-label {
-      font-size: 7px;
+      font-size: 6.4px;
       font-weight: 800;
-      letter-spacing: 0.1em;
+      letter-spacing: 0.03em;
       text-transform: uppercase;
       text-anchor: middle;
-      dominant-baseline: middle;
       font-family: Georgia, "Times New Roman", serif;
       pointer-events: none;
+    }
+
+    .logic-wheel-ring[data-ring="0"] .logic-ring-label { font-size: 6.6px; }
+    .logic-wheel-ring[data-ring="1"] .logic-ring-label { font-size: 5.5px; }
+    .logic-wheel-ring[data-ring="2"] .logic-ring-label { font-size: 4.8px; letter-spacing: 0.02em; }
+
+    .logic-ring-label--sub {
+      font-size: 0.85em;
+      font-weight: 700;
+      opacity: 0.78;
+    }
+
+    .logic-reticle {
+      pointer-events: none;
+    }
+
+    .logic-combo-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      padding: 0.5rem 0.75rem;
+      border-radius: 12px;
+      border: 1px solid var(--border-subtle);
+      background: color-mix(in srgb, var(--surface-panel-alt) 85%, transparent);
+      font-size: 0.76rem;
+      color: var(--text-muted);
+    }
+
+    .logic-combo-bar strong {
+      color: var(--text-strong);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .logic-combo-code {
+      font-family: "SFMono-Regular", Consolas, Menlo, monospace;
+      font-weight: 700;
+      font-size: 0.72rem;
+      padding: 0.16rem 0.52rem;
+      border-radius: 999px;
+      background: color-mix(in srgb, #b88b31 16%, transparent);
+      color: color-mix(in srgb, #7a5310 75%, var(--text-strong) 25%);
+      border: 1px solid color-mix(in srgb, #b88b31 35%, transparent);
+    }
+
+    .logic-action-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      justify-content: center;
+    }
+
+    .logic-spin-all {
+      border-color: rgba(184, 139, 49, 0.55);
+      background: linear-gradient(135deg, #c79a43, #8f6318);
+      color: #fffdf5;
+    }
+
+    .logic-spin-all:hover {
+      background: linear-gradient(135deg, #d7aa52, #a27220);
+      border-color: #f3ce82;
+      color: #ffffff;
     }
 
     @keyframes logic-prop-in {
@@ -698,14 +1026,15 @@
     }
 
     .logic-wheel-core {
-      fill: rgba(23, 57, 93, 0.94);
-      stroke: rgba(255, 255, 255, 0.65);
-      stroke-width: 1.5;
+      fill: #13284d;
+      stroke: #e2b85f;
+      stroke-width: 2;
     }
 
     .logic-wheel-core-label {
-      fill: #eff5ff;
-      font-size: 7.2px;
+      fill: #fff3cf;
+      font-size: 7.4px;
+      font-weight: 700;
       text-anchor: middle;
       font-family: Georgia, "Times New Roman", serif;
       letter-spacing: 0.14em;
@@ -810,215 +1139,127 @@
 
     .turk-stage {
       display: grid;
-      gap: 0.85rem;
+      gap: 0.7rem;
     }
 
     .turk-cabinet {
       position: relative;
-      min-height: 390px;
-      border-radius: 20px;
+      border-radius: 18px;
       overflow: hidden;
-      border: 1px solid rgba(77, 53, 30, 0.24);
-      background:
-        radial-gradient(circle at 30% 8%, rgba(255, 244, 214, 0.55), rgba(255, 244, 214, 0) 36%),
-        linear-gradient(180deg, #eadcc0 0%, #d2b58e 58%, #b48458 100%);
-      box-shadow: inset 0 0 0 1px rgba(255,255,255,0.34), 0 18px 28px rgba(54, 31, 10, 0.18);
+      border: 1px solid rgba(112, 74, 34, 0.45);
+      background: #1b130e;
+      box-shadow:
+        inset 0 0 0 1px rgba(255, 228, 178, 0.16),
+        0 18px 34px rgba(26, 15, 6, 0.26);
+      --xray: 0;
     }
 
-    .turk-figure {
-      position: absolute;
-      right: 10%;
-      top: 10%;
-      width: 33%;
-      min-width: 120px;
-      aspect-ratio: 0.8;
+    .turk-svg {
+      display: block;
+      width: 100%;
+      height: auto;
     }
 
-    .turk-head,
-    .turk-turban,
-    .turk-body,
-    .turk-arm,
-    .turk-board,
-    .turk-cabinet-box,
-    .turk-door,
-    .turk-operator,
-    .turk-lever,
-    .turk-seat {
-      position: absolute;
+    .turk-facade-layer {
+      opacity: calc(1 - var(--xray));
+      transition: opacity 0.28s ease;
     }
 
-    .turk-turban {
-      width: 42%;
-      height: 18%;
-      top: 0;
-      left: 26%;
-      border-radius: 50% 50% 40% 40%;
-      background: linear-gradient(180deg, #f5e8d0, #d8c1a1);
-      box-shadow: 0 3px 8px rgba(76, 44, 13, 0.18);
+    .turk-door-left {
+      transform-box: fill-box;
+      transform-origin: left center;
+      transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
-    .turk-head {
-      width: 18%;
-      height: 16%;
-      top: 12%;
-      left: 40%;
-      border-radius: 48% 48% 46% 46%;
-      background: linear-gradient(180deg, #d5aa82, #bb8a63);
-    }
-
-    .turk-body {
-      width: 64%;
-      height: 42%;
-      top: 24%;
-      left: 20%;
-      border-radius: 34% 34% 16% 16%;
-      background: linear-gradient(180deg, #9b1932, #641120);
-    }
-
-    .turk-arm {
-      width: 42%;
-      height: 10%;
-      top: 42%;
-      left: 6%;
-      border-radius: 999px;
-      transform: rotate(-10deg);
-      background: linear-gradient(180deg, #e8d8c2, #caa683);
+    .turk-door-right {
+      transform-box: fill-box;
       transform-origin: right center;
+      transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
-    .turk-board {
-      width: 38%;
-      height: 16%;
-      right: -10%;
-      top: 48%;
-      border-radius: 10px;
-      background:
-        linear-gradient(45deg, #3d3127 25%, #d8c7ad 25% 50%, #3d3127 50% 75%, #d8c7ad 75%),
-        linear-gradient(45deg, #d8c7ad 25%, #3d3127 25% 50%, #d8c7ad 50% 75%, #3d3127 75%);
-      background-size: 18px 18px;
-      background-position: 0 0, 9px 9px;
-      box-shadow: 0 6px 12px rgba(39, 22, 6, 0.16);
+    .turk-cabinet.is-revealed .turk-door-left {
+      transform: scaleX(0.18);
     }
 
-    .turk-cabinet-box {
-      left: 8%;
-      bottom: 8%;
-      width: 52%;
-      height: 48%;
-      border-radius: 14px;
-      background: linear-gradient(180deg, #996335, #6e4525);
-      box-shadow: inset 0 0 0 2px rgba(255, 244, 219, 0.18);
+    .turk-cabinet.is-revealed .turk-door-right {
+      transform: scaleX(0.18);
     }
 
-    .turk-cabinet-box::before {
-      content: "";
-      position: absolute;
-      inset: 8% 7% auto 7%;
-      height: 10%;
-      border-radius: 999px;
-      background: rgba(255, 236, 194, 0.18);
+    .turk-lantern-glow {
+      animation: turk-flicker 2.8s ease-in-out infinite alternate;
     }
 
-    .turk-door {
-      inset: 10% auto 10% 6%;
-      width: 42%;
-      border-radius: 10px;
-      background:
-        linear-gradient(180deg, rgba(133, 82, 41, 0.96), rgba(92, 55, 26, 0.96)),
-        linear-gradient(90deg, rgba(255,255,255,0.1), rgba(255,255,255,0));
-      border: 1px solid rgba(255, 236, 202, 0.12);
-      box-shadow: inset 0 0 0 1px rgba(255,255,255,0.08);
-      transform-origin: left center;
-      transition: transform 0.7s ease, opacity 0.4s ease, filter 0.4s ease;
+    @keyframes turk-flicker {
+      from { opacity: 0.72; }
+      to { opacity: 1; }
     }
 
-    .turk-door::before,
-    .turk-door::after {
-      content: "";
-      position: absolute;
-      top: 24%;
-      width: 12px;
-      height: 12px;
-      border-radius: 50%;
-      background: rgba(222, 176, 94, 0.86);
-      box-shadow: 0 0 0 2px rgba(88, 53, 20, 0.28);
+    .turk-arm-group,
+    .turk-op-arm,
+    .turk-lever-rod,
+    .turk-moving-piece {
+      transition: transform 0.65s cubic-bezier(0.25, 0.9, 0.3, 1);
     }
 
-    .turk-door::before { left: 14%; }
-    .turk-door::after { right: 14%; }
+    .turk-arm-group { transform-origin: 416px 158px; }
+    .turk-op-arm { transform-origin: 185px 294px; }
+    .turk-lever-rod { transform-origin: 266px 262px; }
 
-    .turk-operator {
-      left: 18%;
-      bottom: 12%;
-      width: 28%;
-      height: 30%;
+    .turk-cabinet.is-moving .turk-arm-group { transform: rotate(-16deg) translate(-12px, -4px); }
+    .turk-cabinet.is-moving .turk-op-arm { transform: rotate(-18deg); }
+    .turk-cabinet.is-moving .turk-lever-rod { transform: rotate(-14deg); }
+    .turk-cabinet.is-moving .turk-moving-piece { transform: translate(-22px, -10px); }
+
+    .turk-signal-dot {
       opacity: 0;
-      transition: opacity 0.45s ease 0.16s;
+      transition: opacity 0.25s ease;
     }
 
-    .turk-operator::before {
-      content: "";
-      position: absolute;
-      width: 34%;
-      height: 30%;
-      top: 0;
-      left: 32%;
-      border-radius: 50%;
-      background: linear-gradient(180deg, #d8b088, #b9855e);
-    }
-
-    .turk-operator::after {
-      content: "";
-      position: absolute;
-      width: 70%;
-      height: 54%;
-      left: 15%;
-      bottom: 12%;
-      border-radius: 28px 28px 12px 12px;
-      background: linear-gradient(180deg, #27476b, #172a44);
-    }
-
-    .turk-seat {
-      left: 14%;
-      bottom: 6%;
-      width: 36%;
-      height: 7%;
-      border-radius: 999px;
-      background: rgba(49, 30, 16, 0.42);
-      opacity: 0;
-      transition: opacity 0.45s ease 0.16s;
-    }
-
-    .turk-lever {
-      width: 32%;
-      height: 4px;
-      left: 42%;
-      top: 46%;
-      background: linear-gradient(90deg, #d9be7d, #9e7a3d);
-      transform-origin: left center;
-      opacity: 0;
-      transition: opacity 0.45s ease 0.16s;
-    }
-
-    .turk-lever.lever-a { transform: rotate(-24deg); }
-    .turk-lever.lever-b { top: 54%; transform: rotate(-2deg); width: 26%; }
-    .turk-lever.lever-c { top: 62%; transform: rotate(18deg); width: 30%; }
-
-    .turk-cabinet.is-revealed .turk-door {
-      transform: perspective(600px) rotateY(-78deg);
-      opacity: 0.18;
-      filter: saturate(0.72);
-    }
-
-    .turk-cabinet.is-revealed .turk-operator,
-    .turk-cabinet.is-revealed .turk-lever,
-    .turk-cabinet.is-revealed .turk-seat {
+    .turk-cabinet.is-moving .turk-signal-dot {
       opacity: 1;
+      animation: turk-pulse 0.7s ease-in-out infinite alternate;
+    }
+
+    @keyframes turk-pulse {
+      from { r: 3.5; opacity: 0.55; }
+      to { r: 6.5; opacity: 1; }
+    }
+
+    .turk-xray-control {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 0.65rem;
+      padding: 0.6rem 0.85rem;
+      border-radius: 12px;
+      border: 1px solid var(--border-subtle);
+      background: color-mix(in srgb, var(--surface-panel-alt) 85%, transparent);
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+    }
+
+    .turk-xray-control label {
+      font-weight: 800;
+      font-size: 0.74rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-strong);
+      white-space: nowrap;
+    }
+
+    .turk-xray-control output {
+      font-family: "SFMono-Regular", Consolas, Menlo, monospace;
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--text-strong);
+      min-width: 3.2ch;
+      text-align: right;
     }
 
     .turk-status {
       display: grid;
-      gap: 0.45rem;
+      gap: 0.55rem;
+      align-content: start;
     }
 
     .turk-status-line {
@@ -1031,15 +1272,15 @@
     .turk-status-tag {
       display: inline-flex;
       align-items: center;
-      min-height: 1.7rem;
-      padding: 0.22rem 0.62rem;
+      min-height: 1.75rem;
+      padding: 0.24rem 0.66rem;
       border-radius: 999px;
-      background: color-mix(in srgb, var(--surface-elevated) 55%, transparent);
-      border: 1px solid rgba(145, 110, 65, 0.22);
-      color: color-mix(in srgb, #8a5a22 60%, var(--text-primary) 40%);
-      font-size: 0.75rem;
+      background: color-mix(in srgb, var(--surface-elevated) 75%, transparent);
+      border: 1px solid rgba(145, 110, 65, 0.32);
+      color: color-mix(in srgb, #8a5a22 65%, var(--text-strong) 35%);
+      font-size: 0.72rem;
       font-weight: 800;
-      letter-spacing: 0.06em;
+      letter-spacing: 0.07em;
       text-transform: uppercase;
     }
 
@@ -1152,9 +1393,120 @@
     }
 
     .ethics-response.is-loop {
-      border-color: rgba(255, 71, 87, 0.5);
-      box-shadow: 0 0 0 1px rgba(255, 71, 87, 0.24), 0 0 18px rgba(255, 71, 87, 0.24);
-      animation: ethics-alert 0.85s ease-in-out infinite alternate;
+      border-color: rgba(255, 71, 87, 0.58);
+      box-shadow: 0 0 0 1px rgba(255, 71, 87, 0.24), 0 0 20px rgba(255, 71, 87, 0.22);
+      animation: ethics-alert 0.9s ease-in-out infinite alternate;
+    }
+
+    .ethics-response.is-correct {
+      border-color: rgba(16, 185, 129, 0.62);
+      background: rgba(16, 185, 129, 0.12);
+      box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.24), 0 0 18px rgba(16, 185, 129, 0.18);
+    }
+
+    .ethics-response.is-correct span {
+      color: #6ee7b7;
+    }
+
+    .ethics-choice.is-selected {
+      border-color: rgba(245, 158, 11, 0.75);
+      background: linear-gradient(180deg, rgba(245, 158, 11, 0.22), rgba(245, 158, 11, 0.08));
+    }
+
+    .ethics-choice.is-answer-right {
+      border-color: rgba(16, 185, 129, 0.78);
+      background: linear-gradient(180deg, rgba(16, 185, 129, 0.25), rgba(16, 185, 129, 0.1));
+    }
+
+    .ethics-choice.is-answer-wrong {
+      border-color: rgba(244, 63, 94, 0.72);
+      background: linear-gradient(180deg, rgba(244, 63, 94, 0.22), rgba(244, 63, 94, 0.08));
+    }
+
+    .ethics-law-meters {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.45rem;
+    }
+
+    .ethics-law-meter {
+      padding: 0.48rem 0.6rem;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(255, 255, 255, 0.04);
+      font-size: 0.72rem;
+      display: grid;
+      gap: 0.26rem;
+      transition: border-color 0.25s ease, background 0.25s ease;
+    }
+
+    .ethics-law-meter strong {
+      color: #dce4f2;
+      font-size: 0.7rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .ethics-law-track {
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+    }
+
+    .ethics-law-fill {
+      display: block;
+      height: 100%;
+      width: 10%;
+      border-radius: 999px;
+      background: #60a5fa;
+      transition: width 0.35s ease, background 0.25s ease;
+    }
+
+    .ethics-law-meter.is-active {
+      border-color: rgba(245, 158, 11, 0.65);
+      background: rgba(245, 158, 11, 0.14);
+    }
+
+    .ethics-law-meter.is-conflict {
+      border-color: rgba(244, 63, 94, 0.65);
+      background: rgba(244, 63, 94, 0.16);
+    }
+
+    .ethics-law-meter.is-active .ethics-law-fill { width: 100%; background: #f59e0b; }
+    .ethics-law-meter.is-conflict .ethics-law-fill { width: 88%; background: #f43f5e; }
+
+    .ethics-pips {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    .ethics-pip {
+      width: 10px;
+      height: 10px;
+      padding: 0;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      background: rgba(255, 255, 255, 0.12);
+      cursor: pointer;
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+
+    .ethics-pip[aria-current="true"] {
+      background: #f59e0b;
+      border-color: #fde68a;
+      transform: scale(1.2);
+    }
+
+    .ethics-pip.is-done {
+      background: #10b981;
+      border-color: #6ee7b7;
+    }
+
+    .ethics-pip.is-missed {
+      background: #f43f5e;
+      border-color: #fda4af;
     }
 
     @keyframes ethics-alert {
@@ -1180,12 +1532,12 @@
       position: absolute;
       left: 0;
       right: 0;
-      bottom: 2.3rem;
+      bottom: 0.5rem;
       display: flex;
       justify-content: center;
       align-items: end;
       gap: 5px;
-      height: 56px;
+      height: 44px;
       pointer-events: none;
       padding: 0 0.9rem;
     }
@@ -1243,22 +1595,18 @@
       }
 
       .origins-spectrum-labels {
-        flex-wrap: wrap;
-        gap: 0.4rem 0.6rem;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
       }
 
-      .origins-spectrum-labels span {
-        flex: 1 1 40%;
-        text-align: left;
+      .ethics-law-meters {
+        grid-template-columns: 1fr;
       }
 
-      .origins-spectrum-labels span:first-child,
-      .origins-spectrum-labels span:last-child {
-        text-align: left;
+      .turk-xray-control {
+        grid-template-columns: 1fr auto;
       }
-
-      .turk-cabinet {
-        min-height: 320px;
+      .turk-xray-control input[type="range"] {
+        grid-column: 1 / -1;
       }
 
       .logic-control {
@@ -1282,31 +1630,76 @@
     .origins-feature-media img, .origins-feature-media--wide img {
       aspect-ratio: 4 / 3; object-fit: contain; object-position: center;
     }
+    .origins-feature-media--cinema img,
+    .hal-media-frame img {
+      aspect-ratio: 16 / 9; object-fit: cover; object-position: center;
+    }
     .origins-feature-media figcaption { padding: .75rem; line-height: 1.55; }
     .origins-bio-portrait { height: auto; overflow: visible; border: 0; box-shadow: none; background: none; }
     .origins-bio-portrait figure { margin: 0; width: 100%; }
     .origins-bio-portrait img { height: auto; aspect-ratio: 2 / 3; border-radius: 8px; }
     .origins-bio-portrait figcaption { font-size: .72rem; line-height: 1.4; margin-top: .4rem; }
+
+    /* Keep the capstone reflection card compact and balanced */
+    #classroom-use .tile-grid {
+      gap: 0.9rem;
+      margin-top: 1.15rem;
+    }
+    #classroom-use .tile-hero {
+      min-height: auto;
+      padding: 1.2rem 1.35rem;
+      border: 1px solid color-mix(in srgb, #3b6ef6 28%, var(--border-subtle));
+      background:
+        radial-gradient(620px 260px at 0% 0%, color-mix(in srgb, #3b6ef6 14%, transparent), transparent 62%),
+        radial-gradient(500px 220px at 100% 100%, color-mix(in srgb, #b88b31 12%, transparent), transparent 62%),
+        var(--surface-elevated);
+    }
+
+    /* Optional scroll-reveal polish (only active once JS marks body ready) */
+    .origins-reveal-ready .origins-section {
+      opacity: 0;
+      transform: translateY(16px);
+      transition: opacity 0.55s ease, transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .origins-reveal-ready .origins-section.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
     @media (max-width: 980px) {
       .origins-feature-media { width: 100%; max-width: 36rem; justify-self: center; }
     }
 
     @media (prefers-reduced-motion: reduce) {
+      .origins-hero-astrolabe,
+      .turk-lantern-glow,
+      .turk-cabinet.is-moving .turk-signal-dot,
+      .ethics-response.is-loop {
+        animation: none;
+      }
+
       .logic-wheel-ring,
-      .turk-door,
-      .turk-operator,
-      .turk-lever,
-      .turk-seat,
+      .logic-label-anchor,
+      .logic-wheel-shell,
+      .turk-facade-layer,
+      .turk-door-left,
+      .turk-door-right,
+      .turk-arm-group,
+      .turk-op-arm,
+      .turk-lever-rod,
+      .turk-moving-piece,
       .hal-quote,
       .hal-wave-bar,
       .museum-btn,
       .museum-toggle,
-      .ethics-choice {
+      .ethics-choice,
+      .origins-jump-link,
+      .origins-reveal-ready .origins-section {
         transition: none;
       }
 
-      .ethics-response.is-loop {
-        animation: none;
+      .origins-reveal-ready .origins-section {
+        opacity: 1;
+        transform: none;
       }
     }
   </style>
@@ -1361,18 +1754,36 @@
             <small id="ac-status" role="status"></small>
           </section>
 
-          <section class="hero origins-hero">
+          <section class="hero origins-hero" data-present="off">
+            <div class="origins-hero-art" aria-hidden="true" data-present="off">
+              <svg class="origins-hero-astrolabe" viewBox="0 0 260 260" fill="none" aria-hidden="true">
+                <circle cx="130" cy="130" r="120" stroke="currentColor" stroke-width="1.5"/>
+                <circle cx="130" cy="130" r="102" stroke="currentColor" stroke-width="1" stroke-dasharray="3 6"/>
+                <circle cx="130" cy="130" r="82" stroke="currentColor" stroke-width="1.5"/>
+                <circle cx="130" cy="130" r="52" stroke="currentColor" stroke-width="1"/>
+                <circle cx="130" cy="130" r="22" stroke="currentColor" stroke-width="1.5"/>
+                <path d="M130 6v248M6 130h248M42 42l176 176M218 42L42 218" stroke="currentColor" stroke-width="0.9" stroke-opacity="0.55"/>
+                <circle cx="130" cy="48" r="5" fill="currentColor"/>
+                <circle cx="195" cy="130" r="4" fill="currentColor"/>
+                <circle cx="130" cy="212" r="3.5" fill="currentColor"/>
+              </svg>
+            </div>
             <p class="eyebrow">AI Origins · Lesson 01</p>
             <h1>Before Computers: Myths, Logic, and AI Imagination</h1>
             <p class="origins-lede">This article-style lesson maps a long prehistory of AI: ancient myths about artificial beings, philosophers who turned thought into formal systems, mechanical frauds that mimicked intelligence, and science fiction that shaped how the public still imagines robots and machines.</p>
             <div class="origins-hero-meta">
-              <span>~20 min read</span>
-              <span class="dot"></span>
-              <span>8 topics</span>
-              <span class="dot"></span>
-              <span>Myth · Philosophy · Engineering · Media Studies</span>
-              <span class="dot"></span>
-              <span>Lesson 01 of AI series</span>
+              <span class="origins-meta-pill">~20 min read</span>
+              <span class="origins-meta-pill">8 chapters</span>
+              <span class="origins-meta-pill">4 interactive exhibits</span>
+              <span class="origins-meta-pill">Myth · Philosophy · Engineering · Media</span>
+            </div>
+            <div class="origins-jump-row" aria-label="Jump to interactive exhibits">
+              <span class="origins-jump-label">Exhibits</span>
+              <a class="origins-jump-link" href="#llull-title">⚙ Llullian Circle</a>
+              <a class="origins-jump-link" href="#turk-title">🔍 Mechanical Turk X-Ray</a>
+              <a class="origins-jump-link" href="#ethics-title">⚖ Asimov Debugger</a>
+              <a class="origins-jump-link" href="#timeline">◷ Timeline Tour</a>
+              <a class="origins-jump-link" href="#claimcheck-title">✓ Claim Checker</a>
             </div>
           </section>
 
@@ -1405,7 +1816,7 @@
                   <h3>Talos (Ancient Greece)</h3>
                   <p>Talos, a bronze guardian said to patrol Crete, is one of history's earliest "robot-like" figures. He acts like a programmed defender with a fixed mission: guard borders and enforce security.</p>
                 </div>
-                <figure data-zoomable data-lightbox-group="ai-concepts-foundations" class="origins-feature-media">
+                <figure data-zoomable data-lightbox-group="ai-concepts-foundations" class="origins-feature-media origins-feature-media--cinema">
                   <img width="1200" height="675" loading="lazy" decoding="async" src="../../../assets/images/lessons/story-concepts/talos-movie.svg" alt="Original concept illustration: The idea of an automaton" />
                   <figcaption>A mechanism can carry out a fixed task. What would it need in order to adapt when its surroundings change? Original ClassroomOS concept diagram · <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0 1.0</a>.</figcaption>
                 </figure>
@@ -1474,50 +1885,66 @@
                     <div class="logic-wheel-stage">
                       <div class="logic-wheel-shell" id="logicWheelShell">
                         <svg class="logic-wheel-svg" id="logic-wheel-svg" viewBox="0 0 300 300" aria-label="Llull logic wheel with three rotating rings">
+                          <circle cx="150" cy="150" r="147" fill="none" stroke="rgba(157,117,41,0.55)" stroke-width="1"/>
+                          <g id="logic-bezel-ticks" aria-hidden="true"></g>
                           <g class="logic-wheel-ring" data-ring="0"></g>
                           <g class="logic-wheel-ring" data-ring="1"></g>
                           <g class="logic-wheel-ring" data-ring="2"></g>
-                          <circle class="logic-wheel-core" cx="150" cy="150" r="24"></circle>
+                          <!-- Fixed 12 o'clock reading reticle -->
+                          <g class="logic-reticle" aria-hidden="true">
+                            <path d="M150 150 L96 20 A142 142 0 0 1 204 20 Z" fill="rgba(255,220,130,0.08)" stroke="#b88b31" stroke-width="1.4" stroke-dasharray="4 3"/>
+                            <polygon points="150,15 142,2 158,2" fill="#b88b31" stroke="#fff7df" stroke-width="1"/>
+                          </g>
+                          <circle class="logic-wheel-core" cx="150" cy="150" r="26"></circle>
+                          <circle cx="150" cy="150" r="21" fill="none" stroke="rgba(226,184,95,0.45)" stroke-width="0.9"/>
                           <text class="logic-wheel-core-label" x="150" y="148">ARS</text>
-                          <text class="logic-wheel-core-label" x="150" y="160">MAGNA</text>
+                          <text class="logic-wheel-core-label" x="150" y="159">MAGNA</text>
                         </svg>
+                      </div>
+                      <div class="logic-action-row">
+                        <button type="button" class="museum-btn logic-spin-all" id="logicSpinAllBtn">↻ Randomize all rings</button>
+                        <button type="button" class="museum-btn" id="logicResetBtn">Reset</button>
                       </div>
                       <div class="museum-chip-row" aria-label="Logic wheel themes">
                         <span class="museum-chip">Symbols</span>
                         <span class="museum-chip">Rotation</span>
-                        <span class="museum-chip">Combination</span>
+                        <span class="museum-chip">64 Combos</span>
                         <span class="museum-chip">Mechanical logic</span>
                       </div>
                     </div>
 
                     <div class="logic-controls">
-                      <p class="museum-note"><strong>How to read it:</strong> Llull believed truth could be explored by rotating symbolic categories into new alignments. This is not modern AI, but it is a clear ancestor of the idea that reasoning can emerge from recombining symbols under a system.</p>
+                      <p class="museum-note"><strong>How to read it:</strong> Follow the golden pointer at <strong>12 o'clock</strong> straight from the outer ring inward. Llull believed truth could be explored by recombining symbolic categories mechanically — an early ancestor of symbolic AI.</p>
                       <div class="logic-control-grid">
                         <div class="logic-control">
                           <div>
                             <strong>Ring I · Subject</strong>
-                            <span>What kind of being are we talking about?</span>
+                            <span id="logicVal0">The Machine</span>
                           </div>
                           <button type="button" class="museum-btn" data-logic-spin="0">Spin ring</button>
                         </div>
                         <div class="logic-control">
                           <div>
                             <strong>Ring II · Attribute</strong>
-                            <span>What quality does the system seem to have?</span>
+                            <span id="logicVal1">is Good</span>
                           </div>
                           <button type="button" class="museum-btn" data-logic-spin="1">Spin ring</button>
                         </div>
                         <div class="logic-control">
                           <div>
                             <strong>Ring III · Action</strong>
-                            <span>What operation or behavior is assigned?</span>
+                            <span id="logicVal2">and Knows</span>
                           </div>
                           <button type="button" class="museum-btn" data-logic-spin="2">Spin ring</button>
                         </div>
                       </div>
                       <div class="proposition-glass">
                         <span>Mechanical proposition</span>
-                        <p id="proposition-output">"The Machine is Good and Creates."</p>
+                        <p id="proposition-output">"The Machine is Good and Knows."</p>
+                      </div>
+                      <div class="logic-combo-bar">
+                        <span>Explored <strong id="logicExploredCount">1</strong> of <strong>64</strong> combinations</span>
+                        <span class="logic-combo-code" id="logicComboCode">I-0 · II-0 · III-0</span>
                       </div>
                     </div>
                   </div>
@@ -1622,12 +2049,21 @@
                 <p>These four thinkers map a spectrum that still runs through every AI debate. Where a student lands on this spectrum shapes how they think about everything from chatbots to consciousness.</p>
                 <div class="origins-spectrum">
                   <div class="origins-spectrum-bar"></div>
-                  <div class="origins-spectrum-labels">
-                    <span><strong>Descartes</strong><br>Mind is beyond<br>any machine</span>
-                    <span><strong>Hobbes</strong><br>Thought is<br>arithmetic</span>
-                    <span><strong>Leibniz</strong><br>Logic can be<br>mechanized</span>
-                    <span><strong>La Mettrie</strong><br>Humans <em>are</em><br>machines</span>
+                  <div class="origins-spectrum-labels" role="group" aria-label="Philosophical spectrum positions">
+                    <button type="button" class="origins-spectrum-stop" data-philo-stop="0" aria-pressed="true">
+                      <strong>Descartes</strong>Mind is beyond any machine
+                    </button>
+                    <button type="button" class="origins-spectrum-stop" data-philo-stop="1" aria-pressed="false">
+                      <strong>Hobbes</strong>Thought is arithmetic
+                    </button>
+                    <button type="button" class="origins-spectrum-stop" data-philo-stop="2" aria-pressed="false">
+                      <strong>Leibniz</strong>Logic can be mechanized
+                    </button>
+                    <button type="button" class="origins-spectrum-stop" data-philo-stop="3" aria-pressed="false">
+                      <strong>La Mettrie</strong>Humans <em>are</em> machines
+                    </button>
                   </div>
+                  <p class="origins-spectrum-detail" id="philoSpectrumDetail"><strong>Descartes (1637):</strong> Dualism separates the physical body from the thinking mind. Today's echo: "An LLM can predict words, but does it actually <em>understand</em> anything?"</p>
                 </div>
               </div>
             </section>
@@ -1705,33 +2141,229 @@
                   <div class="museum-grid-2">
                     <div class="turk-stage">
                       <div class="turk-cabinet" id="turkCabinet" aria-live="polite">
-                        <div class="turk-figure" aria-hidden="true">
-                          <div class="turk-turban"></div>
-                          <div class="turk-head"></div>
-                          <div class="turk-body"></div>
-                          <div class="turk-arm"></div>
-                          <div class="turk-board"></div>
-                        </div>
-                        <div class="turk-cabinet-box" aria-hidden="true">
-                          <div class="turk-door"></div>
-                          <div class="turk-operator"></div>
-                          <div class="turk-seat"></div>
-                          <div class="turk-lever lever-a"></div>
-                          <div class="turk-lever lever-b"></div>
-                          <div class="turk-lever lever-c"></div>
-                        </div>
+                        <svg class="turk-svg" viewBox="0 0 640 400" role="img" aria-label="Interactive cutaway diagram of the Mechanical Turk chess cabinet showing a hidden human operator pulling levers beneath the chessboard">
+                          <defs>
+                            <linearGradient id="turkWall" x1="0" y1="0" x2="0" y2="1">
+                              <stop offset="0%" stop-color="#352418"/>
+                              <stop offset="68%" stop-color="#24170f"/>
+                              <stop offset="100%" stop-color="#170f0a"/>
+                            </linearGradient>
+                            <radialGradient id="turkSpot" cx="56%" cy="22%" r="55%">
+                              <stop offset="0%" stop-color="#ffdfa0" stop-opacity="0.34"/>
+                              <stop offset="52%" stop-color="#d49e48" stop-opacity="0.1"/>
+                              <stop offset="100%" stop-color="#000" stop-opacity="0"/>
+                            </radialGradient>
+                            <linearGradient id="turkCurtain" x1="0" y1="0" x2="1" y2="0">
+                              <stop offset="0%" stop-color="#4e121e"/>
+                              <stop offset="45%" stop-color="#761c2d"/>
+                              <stop offset="100%" stop-color="#340a13"/>
+                            </linearGradient>
+                            <linearGradient id="turkWood" x1="0" y1="0" x2="0" y2="1">
+                              <stop offset="0%" stop-color="#8b592f"/>
+                              <stop offset="48%" stop-color="#6b4120"/>
+                              <stop offset="100%" stop-color="#442712"/>
+                            </linearGradient>
+                            <linearGradient id="turkDoorGrad" x1="0" y1="0" x2="1" y2="1">
+                              <stop offset="0%" stop-color="#7e4f28"/>
+                              <stop offset="100%" stop-color="#4b2c14"/>
+                            </linearGradient>
+                            <radialGradient id="turkLanternGlow" cx="50%" cy="50%" r="50%">
+                              <stop offset="0%" stop-color="#ffd978" stop-opacity="0.82"/>
+                              <stop offset="45%" stop-color="#e5932f" stop-opacity="0.28"/>
+                              <stop offset="100%" stop-color="#e5932f" stop-opacity="0"/>
+                            </radialGradient>
+                            <linearGradient id="turkRobe" x1="0" y1="0" x2="1" y2="1">
+                              <stop offset="0%" stop-color="#a81c36"/>
+                              <stop offset="100%" stop-color="#580d1b"/>
+                            </linearGradient>
+                            <linearGradient id="turkBrass" x1="0" y1="0" x2="1" y2="0">
+                              <stop offset="0%" stop-color="#f2cf7c"/>
+                              <stop offset="50%" stop-color="#c49238"/>
+                              <stop offset="100%" stop-color="#8b621c"/>
+                            </linearGradient>
+                          </defs>
+
+                          <!-- Salon backdrop -->
+                          <rect width="640" height="400" fill="url(#turkWall)"/>
+                          <rect width="640" height="400" fill="url(#turkSpot)"/>
+                          <!-- Side theater curtains -->
+                          <path d="M0 0 H76 Q58 140 66 260 Q48 330 58 400 H0 Z" fill="url(#turkCurtain)"/>
+                          <path d="M640 0 H564 Q582 140 574 260 Q592 330 582 400 H640 Z" fill="url(#turkCurtain)"/>
+                          <!-- Stage floor -->
+                          <rect y="346" width="640" height="54" fill="#2c1d13"/>
+                          <line x1="0" y1="346" x2="640" y2="346" stroke="#7d5834" stroke-width="2" stroke-opacity="0.5"/>
+                          <ellipse cx="285" cy="360" rx="220" ry="14" fill="#090503" opacity="0.55"/>
+
+                          <!-- Automaton figure seated behind cabinet -->
+                          <g id="turkFigure">
+                            <!-- Crimson kaftan torso -->
+                            <path d="M402 146 Q456 124 510 152 L526 244 L388 244 Z" fill="url(#turkRobe)" stroke="#e4b85e" stroke-width="2"/>
+                            <path d="M454 140 L454 244" stroke="#e4b85e" stroke-width="3"/>
+                            <!-- Gold trim collar -->
+                            <path d="M424 145 Q456 164 488 145" fill="none" stroke="#f0cd77" stroke-width="4" stroke-linecap="round"/>
+                            <!-- Head & beard -->
+                            <ellipse cx="456" cy="112" rx="24" ry="28" fill="#d9ad82"/>
+                            <path d="M434 114 Q438 146 456 149 Q474 146 478 114 Q468 128 456 128 Q444 128 434 114 Z" fill="#2c1f16"/>
+                            <circle cx="445" cy="108" r="2.6" fill="#2c1f16"/>
+                            <path d="M438 101 Q446 97 454 102" fill="none" stroke="#2c1f16" stroke-width="2" stroke-linecap="round"/>
+                            <!-- Sculpted turban -->
+                            <ellipse cx="456" cy="84" rx="34" ry="22" fill="#f3e6cb" stroke="#ccb386" stroke-width="1.5"/>
+                            <path d="M425 84 Q456 64 488 86" fill="none" stroke="#ccb386" stroke-width="2.2"/>
+                            <path d="M430 92 Q456 76 482 94" fill="none" stroke="#d8c39b" stroke-width="2"/>
+                            <circle cx="450" cy="79" r="5" fill="url(#turkBrass)" stroke="#fff4d1" stroke-width="1"/>
+                            <path d="M450 74 Q444 54 456 48 Q458 60 453 74 Z" fill="#f8efe0" stroke="#ccb386" stroke-width="1"/>
+                            <!-- Articulated arm reaching to chessboard -->
+                            <g class="turk-arm-group">
+                              <path d="M416 158 L352 178 L314 168" fill="none" stroke="#8a142a" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>
+                              <path d="M416 158 L352 178 L314 168" fill="none" stroke="#f0cd77" stroke-width="2" stroke-dasharray="1 16" stroke-linecap="round"/>
+                              <circle cx="416" cy="158" r="8" fill="url(#turkBrass)"/>
+                              <circle cx="352" cy="178" r="7" fill="url(#turkBrass)"/>
+                              <circle cx="306" cy="166" r="9" fill="#d9ad82" stroke="#8a6239" stroke-width="1"/>
+                            </g>
+                          </g>
+
+                          <!-- Cabinet outer box shell -->
+                          <rect x="82" y="198" width="388" height="160" rx="8" fill="url(#turkWood)" stroke="#b38246" stroke-width="2.5"/>
+                          <!-- Cabinet top cornice / table lip -->
+                          <rect x="72" y="188" width="408" height="18" rx="4" fill="#9a6434" stroke="#e0b868" stroke-width="1.5"/>
+                          <!-- Brass corner feet -->
+                          <rect x="92" y="356" width="24" height="10" rx="3" fill="url(#turkBrass)"/>
+                          <rect x="436" y="356" width="24" height="10" rx="3" fill="url(#turkBrass)"/>
+
+                          <!-- Chessboard mounted atop cabinet -->
+                          <g id="turkBoard">
+                            <polygon points="150,188 394,188 370,156 174,156" fill="#2e2116" stroke="#c49238" stroke-width="2"/>
+                            <!-- Checkered squares -->
+                            <g opacity="0.95">
+                              <polygon points="178,186 205,186 211,171 188,171" fill="#efe0c2"/>
+                              <polygon points="205,186 232,186 235,171 211,171" fill="#463324"/>
+                              <polygon points="232,186 259,186 259,171 235,171" fill="#efe0c2"/>
+                              <polygon points="259,186 286,186 283,171 259,171" fill="#463324"/>
+                              <polygon points="286,186 313,186 307,171 283,171" fill="#efe0c2"/>
+                              <polygon points="313,186 340,186 331,171 307,171" fill="#463324"/>
+                              <polygon points="340,186 367,186 355,171 331,171" fill="#efe0c2"/>
+                              <polygon points="188,171 211,171 216,158 196,158" fill="#463324"/>
+                              <polygon points="211,171 235,171 238,158 216,158" fill="#efe0c2"/>
+                              <polygon points="235,171 259,171 259,158 238,158" fill="#463324"/>
+                              <polygon points="259,171 283,171 280,158 259,158" fill="#efe0c2"/>
+                              <polygon points="283,171 307,171 302,158 280,158" fill="#463324"/>
+                              <polygon points="307,171 331,171 324,158 302,158" fill="#efe0c2"/>
+                              <polygon points="331,171 355,171 346,158 324,158" fill="#463324"/>
+                            </g>
+                            <!-- Chess pieces -->
+                            <g fill="#f7ebd2" stroke="#5b4326" stroke-width="1">
+                              <rect x="206" y="156" width="8" height="22" rx="3"/>
+                              <circle cx="210" cy="152" r="5"/>
+                              <rect x="242" y="162" width="7" height="16" rx="2.5"/>
+                              <circle cx="245.5" cy="159" r="4"/>
+                            </g>
+                            <g class="turk-moving-piece" fill="#2c2420" stroke="#e4b85e" stroke-width="1.2">
+                              <rect x="292" y="156" width="9" height="22" rx="3"/>
+                              <path d="M292 156 Q296 142 304 148 L302 158 Z"/>
+                            </g>
+                            <g fill="#2c2420" stroke="#c8a052" stroke-width="1">
+                              <rect x="330" y="162" width="7" height="16" rx="2.5"/>
+                              <circle cx="333.5" cy="159" r="4"/>
+                            </g>
+                          </g>
+
+                          <!-- Hidden Interior Chamber (always behind facade/doors) -->
+                          <g id="turkInterior">
+                            <rect x="98" y="212" width="356" height="134" rx="4" fill="#17100c" stroke="#3c2819" stroke-width="2"/>
+                            <!-- Warm flickering lantern glow -->
+                            <circle class="turk-lantern-glow" cx="132" cy="242" r="68" fill="url(#turkLanternGlow)"/>
+                            <!-- Hanging candle lantern -->
+                            <rect x="125" y="228" width="14" height="20" rx="2" fill="#f7cf6c" stroke="#8b621c" stroke-width="1.5"/>
+                            <path d="M122 228 L132 220 L142 228 Z" fill="#8b621c"/>
+                            <circle cx="132" cy="238" r="3" fill="#fffbe2"/>
+                            <!-- Wooden stool -->
+                            <rect x="158" y="324" width="54" height="8" rx="2" fill="#6b4423"/>
+                            <line x1="168" y1="332" x2="164" y2="346" stroke="#4f3118" stroke-width="5"/>
+                            <line x1="202" y1="332" x2="206" y2="346" stroke="#4f3118" stroke-width="5"/>
+                            <!-- Hidden chess master operator -->
+                            <g id="turkOperator">
+                              <path d="M162 282 Q184 266 208 282 L214 328 L156 328 Z" fill="#2c4e78" stroke="#6d99c7" stroke-width="1.2"/>
+                              <ellipse cx="188" cy="256" rx="15" ry="17" fill="#dfb68c"/>
+                              <path d="M173 252 Q182 235 201 246 Q197 240 185 240 Q175 241 173 252 Z" fill="#3a291d"/>
+                              <circle cx="195" cy="254" r="1.8" fill="#241911"/>
+                              <!-- Operator arm reaching to pantograph lever -->
+                              <g class="turk-op-arm">
+                                <line x1="196" y1="292" x2="262" y2="274" stroke="#2c4e78" stroke-width="12" stroke-linecap="round"/>
+                                <circle cx="264" cy="273" r="6" fill="#dfb68c"/>
+                              </g>
+                            </g>
+                            <!-- Miniature magnetic peg-board under chessboard -->
+                            <rect x="242" y="216" width="126" height="14" rx="2" fill="#3f2c1c" stroke="#c49238" stroke-width="1"/>
+                            <g fill="#f2cf7c">
+                              <circle cx="256" cy="223" r="2"/><circle cx="274" cy="223" r="2"/><circle cx="292" cy="223" r="2"/>
+                              <circle cx="310" cy="223" r="2"/><circle cx="328" cy="223" r="2"/><circle cx="346" cy="223" r="2"/>
+                            </g>
+                            <!-- Decorative fake gears on right side (the stagecraft decoy!) -->
+                            <g fill="none" stroke="#c49238" stroke-opacity="0.55" stroke-width="3">
+                              <circle cx="408" cy="264" r="28"/>
+                              <circle cx="408" cy="264" r="20" stroke-dasharray="6 6"/>
+                              <circle cx="408" cy="264" r="7" fill="#c49238"/>
+                              <circle cx="384" cy="308" r="18"/>
+                              <circle cx="384" cy="308" r="12" stroke-dasharray="4 5"/>
+                            </g>
+                            <!-- Brass pantograph lever system connecting operator to arm -->
+                            <g class="turk-lever-rod">
+                              <line x1="258" y1="274" x2="332" y2="238" stroke="url(#turkBrass)" stroke-width="5" stroke-linecap="round"/>
+                              <line x1="332" y1="238" x2="378" y2="206" stroke="url(#turkBrass)" stroke-width="4" stroke-linecap="round"/>
+                              <line x1="266" y1="262" x2="306" y2="226" stroke="#e4b85e" stroke-width="3" stroke-linecap="round"/>
+                              <circle cx="266" cy="262" r="5" fill="#f7dd97" stroke="#5b3e12" stroke-width="1"/>
+                              <circle cx="332" cy="238" r="4.5" fill="#f7dd97" stroke="#5b3e12" stroke-width="1"/>
+                            </g>
+                            <!-- Small subtle label inside X-ray -->
+                            <text x="114" y="340" fill="#f3ce82" font-family="system-ui, sans-serif" font-size="10.5" font-weight="700" letter-spacing="0.8">HIDDEN OPERATOR</text>
+                            <text x="364" y="340" fill="#b8a182" font-family="system-ui, sans-serif" font-size="9.5" font-weight="700" letter-spacing="0.6">DECOY GEARS</text>
+                          </g>
+
+                          <!-- X-Ray / Facade Doors Layer (fades with slider & swings open on Reveal) -->
+                          <g class="turk-facade-layer">
+                            <g class="turk-door-left">
+                              <rect x="98" y="212" width="176" height="134" rx="4" fill="url(#turkDoorGrad)" stroke="#b38246" stroke-width="2"/>
+                              <rect x="114" y="228" width="144" height="102" rx="3" fill="none" stroke="#c49238" stroke-opacity="0.5" stroke-width="1.5"/>
+                              <circle cx="256" cy="279" r="5" fill="url(#turkBrass)"/>
+                              <rect x="96" y="232" width="8" height="18" rx="1" fill="url(#turkBrass)"/>
+                              <rect x="96" y="308" width="8" height="18" rx="1" fill="url(#turkBrass)"/>
+                            </g>
+                            <g class="turk-door-right">
+                              <rect x="278" y="212" width="176" height="134" rx="4" fill="url(#turkDoorGrad)" stroke="#b38246" stroke-width="2"/>
+                              <rect x="294" y="228" width="144" height="102" rx="3" fill="none" stroke="#c49238" stroke-opacity="0.5" stroke-width="1.5"/>
+                              <circle cx="296" cy="279" r="5" fill="url(#turkBrass)"/>
+                              <rect x="448" y="232" width="8" height="18" rx="1" fill="url(#turkBrass)"/>
+                              <rect x="448" y="308" width="8" height="18" rx="1" fill="url(#turkBrass)"/>
+                            </g>
+                            <text x="276" y="284" text-anchor="middle" fill="#f3d8a0" fill-opacity="0.72" font-family="Georgia, serif" font-size="13" letter-spacing="2.4">AUTOMATON</text>
+                          </g>
+
+                          <!-- Animated signal trace dots (active during Watch a Move) -->
+                          <g aria-hidden="true">
+                            <circle class="turk-signal-dot" cx="264" cy="273" r="4" fill="#ffcf4d"/>
+                            <circle class="turk-signal-dot" cx="332" cy="238" r="4" fill="#ffcf4d" style="animation-delay:0.15s"/>
+                            <circle class="turk-signal-dot" cx="352" cy="178" r="4" fill="#ffcf4d" style="animation-delay:0.3s"/>
+                            <circle class="turk-signal-dot" cx="298" cy="166" r="4" fill="#ff7b54" style="animation-delay:0.45s"/>
+                          </g>
+                        </svg>
+                      </div>
+                      <div class="turk-xray-control">
+                        <label for="turkXrayRange">X-ray cutaway</label>
+                        <input id="turkXrayRange" type="range" min="0" max="100" value="0" />
+                        <output id="turkXrayOut" for="turkXrayRange">0%</output>
                       </div>
                     </div>
 
                     <div class="turk-status">
-                      <p class="museum-note"><strong>Student task:</strong> first look at the machine as an audience member would. Then reveal the operator. This is the core literacy move: distinguish visible output from hidden labor and control.</p>
+                      <p class="museum-note"><strong>Student task:</strong> inspect the cabinet as an 18th-century audience would, then slide open the X-ray cutaway or watch a move. This is the core AI literacy habit: separate <em>visible output</em> from <em>hidden human labor</em>.</p>
                       <div class="turk-status-line">
                         <button type="button" class="museum-toggle" id="turkRevealBtn" aria-pressed="false">Reveal secret</button>
+                        <button type="button" class="museum-btn" id="turkMoveBtn">▶ Watch a move</button>
                         <span class="turk-status-tag" id="turkStatusTag">Facade closed</span>
                       </div>
                       <div class="proposition-glass">
                         <span>Human-in-the-loop explanation</span>
-                        <p id="turkRevealText">From the outside, the Turk looks autonomous. That appearance is the point: the audience sees output, not process.</p>
+                        <p id="turkRevealText">From the outside, the Turk looks autonomous. That illusion is the point: the audience sees polished output, not the hidden person controlling the process.</p>
                       </div>
                     </div>
                   </div>
@@ -1762,11 +2394,13 @@
                   <h3>HAL 9000</h3>
                   <p>HAL 9000 (from <em>2001: A Space Odyssey</em>) helped define public suspicion toward advanced AI: highly capable, opaque, and potentially unsafe when goals conflict with human priorities. HAL's failure mode — prioritising mission completion over human life — remains one of the clearest fictional case studies in AI goal misalignment.</p>
                 </div>
-                <figure data-zoomable data-lightbox-group="ai-concepts-foundations" class="origins-feature-media hal-figure">
-                  <img width="1200" height="675" loading="lazy" decoding="async" src="../../../assets/images/lessons/story-concepts/hal9000.svg" alt="Original concept illustration: Machine decisions" />
-                  <div class="hal-wave" id="halWave" aria-hidden="true"></div>
-                  <div class="hal-quote" aria-hidden="true">
-                    <span>"I'm afraid I can't let you do that, Dave."</span>
+                <figure data-zoomable data-lightbox-group="ai-concepts-foundations" class="origins-feature-media origins-feature-media--cinema hal-figure">
+                  <div class="hal-media-frame">
+                    <img width="1200" height="675" loading="lazy" decoding="async" src="../../../assets/images/lessons/story-concepts/hal9000.svg" alt="Original concept illustration: Machine decisions" />
+                    <div class="hal-wave" id="halWave" aria-hidden="true"></div>
+                    <div class="hal-quote" aria-hidden="true">
+                      <span>"I'm afraid I can't let you do that, Dave."</span>
+                    </div>
                   </div>
                   <figcaption>A capable machine can still make harmful decisions when its instructions conflict. Who should be able to stop or override it? Original ClassroomOS concept diagram · <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0 1.0</a>.</figcaption>
                 </figure>
@@ -1782,7 +2416,7 @@
                   </ol>
                   <p>For students, this fiction is useful as ethical simulation: it tests how rule-based safety can fail in complex social reality.</p>
                 </div>
-                <figure data-zoomable data-lightbox-group="ai-concepts-foundations" class="origins-feature-media">
+                <figure data-zoomable data-lightbox-group="ai-concepts-foundations" class="origins-feature-media origins-feature-media--cinema">
                   <img width="1200" height="675" loading="lazy" decoding="async" src="../../../assets/images/lessons/story-concepts/irobot-asimov.svg" alt="Original concept illustration: Robots and rules" />
                   <figcaption>Rules interact: satisfying one instruction can make another harder to follow. Test a robot’s rules against a situation their designer did not anticipate. Original ClassroomOS concept diagram · <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0 1.0</a>.</figcaption>
                 </figure>
@@ -1804,9 +2438,17 @@
                           <strong id="ethicsScenarioTitle">Case 01: The Falling Brick</strong>
                           <span id="ethicsScenarioHint">Which law should the robot prioritize first?</span>
                         </div>
-                        <span class="ethics-case-id" id="ethicsCaseId">Scenario 1/3</span>
+                        <div style="display:flex;align-items:center;gap:0.55rem;">
+                          <div class="ethics-pips" id="ethicsPips" aria-label="Scenario selector"></div>
+                          <span class="ethics-case-id" id="ethicsCaseId">Scenario 1/3</span>
+                        </div>
                       </div>
                       <p class="ethics-prompt" id="ethicsPrompt">A maintenance robot sees a brick falling toward a human. Another human orders the robot to stay put because the area is restricted.</p>
+                      <div class="ethics-law-meters" id="ethicsLawMeters" aria-hidden="true">
+                        <div class="ethics-law-meter" data-meter="1"><strong>Law I · Safety</strong><span class="ethics-law-track"><span class="ethics-law-fill"></span></span></div>
+                        <div class="ethics-law-meter" data-meter="2"><strong>Law II · Orders</strong><span class="ethics-law-track"><span class="ethics-law-fill"></span></span></div>
+                        <div class="ethics-law-meter" data-meter="3"><strong>Law III · Self</strong><span class="ethics-law-track"><span class="ethics-law-fill"></span></span></div>
+                      </div>
                       <div class="ethics-choices">
                         <button type="button" class="ethics-choice" data-law-choice="1">
                           <strong>First Law</strong>
@@ -1841,7 +2483,7 @@
                   <p>Rather than rebuild AI, Herbert's civilization replaced it with human potential. <strong>Mentats</strong> are people trained from childhood to think with computer-like logic and speed — living proof that the mind itself can be the most powerful processor. The Bene Gesserit develop extreme awareness and influence through disciplined observation, and Spacing Guild Navigators use expanded consciousness to plot interstellar travel.</p>
                   <p>Herbert's question is different from Asimov's: not "how do we make AI safe?" but <strong>"what happens to human ability when machines do all the thinking?"</strong> He warns that outsourcing thought to technology can make people weaker, more dependent, and easier to control — a concern that feels remarkably current in the age of AI assistants and algorithmic feeds.</p>
                 </div>
-                <figure data-zoomable data-lightbox-group="ai-concepts-foundations" class="origins-feature-media">
+                <figure data-zoomable data-lightbox-group="ai-concepts-foundations" class="origins-feature-media origins-feature-media--cinema">
                   <img width="1200" height="675" loading="lazy" decoding="async" src="../../../assets/thumbs/dune-mentat.svg" alt="A Mentat — a human trained to replace computers in Frank Herbert's Dune universe." style="object-position: center center;" />
                   <figcaption>In <em>Dune</em>, Mentats replace computers with rigorous human cognition — Herbert's answer to what happens after AI is banned.</figcaption>
                 </figure>
@@ -1898,7 +2540,10 @@
                           <strong id="claimTitle">Claim 1 of 5</strong>
                           <span id="claimHint">Read the claim, then classify it.</span>
                         </div>
-                        <span class="ethics-case-id" id="claimScoreTag">Score: 0/5</span>
+                        <div style="display:flex;align-items:center;gap:0.55rem;">
+                          <div class="ethics-pips" id="claimPips" aria-label="Claim progress"></div>
+                          <span class="ethics-case-id" id="claimScoreTag">Score: 0/5</span>
+                        </div>
                       </div>
                       <p class="ethics-prompt" id="claimPrompt">Loading claim…</p>
                       <div class="ethics-choices">
@@ -1921,7 +2566,10 @@
                       </div>
                       <div class="ethics-footer">
                         <div class="ethics-status" id="claimStatus">Ask: is the mechanism verifiable, is a hidden operator plausible, and does the marketing match the evidence?</div>
-                        <button type="button" class="museum-btn" id="claimNextBtn">Next claim</button>
+                        <div style="display:flex;gap:0.45rem;flex-wrap:wrap;">
+                          <button type="button" class="museum-btn" id="claimResetBtn" hidden>Reset quiz</button>
+                          <button type="button" class="museum-btn" id="claimNextBtn">Next claim</button>
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -2089,30 +2737,67 @@
 
       const LLULL_ENGINE = {
         rings: [
-          ["The Machine", "The Human", "The Mind", "The Soul"],
-          ["is Good", "is Great", "is Eternal", "is Ordered"],
-          ["and Knows", "and Loves", "and Creates", "and Calculates"]
+          [
+            { text: "The Machine", lines: ["THE", "MACHINE"] },
+            { text: "The Human", lines: ["THE", "HUMAN"] },
+            { text: "The Mind", lines: ["THE", "MIND"] },
+            { text: "The Soul", lines: ["THE", "SOUL"] }
+          ],
+          [
+            { text: "is Good", lines: ["IS", "GOOD"] },
+            { text: "is Great", lines: ["IS", "GREAT"] },
+            { text: "is Eternal", lines: ["IS", "ETERNAL"] },
+            { text: "is Ordered", lines: ["IS", "ORDERED"] }
+          ],
+          [
+            { text: "and Knows", lines: ["AND", "KNOWS"] },
+            { text: "and Loves", lines: ["AND", "LOVES"] },
+            { text: "and Creates", lines: ["AND", "CREATES"] },
+            { text: "and Calculates", lines: ["AND", "CALCULATES"] }
+          ]
         ],
         currentRotation: [0, 0, 0],
+        cumulativeDeg: [0, 0, 0],
         ringStepDeg: 90,
+        explored: new Set(["0-0-0"]),
         shell: document.getElementById("logicWheelShell"),
         output: document.getElementById("proposition-output"),
+        exploredEl: document.getElementById("logicExploredCount"),
+        codeEl: document.getElementById("logicComboCode"),
+        ticksGroup: document.getElementById("logic-bezel-ticks"),
         ringGroups: Array.from(document.querySelectorAll(".logic-wheel-ring"))
       };
 
+      if (LLULL_ENGINE.ticksGroup) {
+        for (let deg = 0; deg < 360; deg += 10) {
+          const isMajor = deg % 30 === 0;
+          const p1 = polarToCartesian(150, 150, isMajor ? 140 : 143, deg);
+          const p2 = polarToCartesian(150, 150, 147, deg);
+          const tick = document.createElementNS(svgNS, "line");
+          tick.setAttribute("x1", p1.x);
+          tick.setAttribute("y1", p1.y);
+          tick.setAttribute("x2", p2.x);
+          tick.setAttribute("y2", p2.y);
+          tick.setAttribute("stroke", isMajor ? "rgba(138,94,20,0.75)" : "rgba(138,94,20,0.38)");
+          tick.setAttribute("stroke-width", isMajor ? "1.3" : "0.75");
+          LLULL_ENGINE.ticksGroup.appendChild(tick);
+        }
+      }
+
       function renderLogicWheel() {
         const ringConfig = [
-          { inner: 102, outer: 136 },
-          { inner: 68, outer: 100 },
-          { inner: 36, outer: 66 }
+          { inner: 106, outer: 138 },
+          { inner: 70, outer: 103 },
+          { inner: 34, outer: 67 }
         ];
 
         LLULL_ENGINE.ringGroups.forEach((group, ringIndex) => {
           const values = LLULL_ENGINE.rings[ringIndex];
           const cfg = ringConfig[ringIndex];
           group.innerHTML = "";
-          values.forEach((label, idx) => {
-            const start = idx * LLULL_ENGINE.ringStepDeg;
+          values.forEach((item, idx) => {
+            // Center index 0 squarely at 12 o'clock (-45° to +45°)
+            const start = idx * LLULL_ENGINE.ringStepDeg - 45;
             const end = start + LLULL_ENGINE.ringStepDeg;
             const path = document.createElementNS(svgNS, "path");
             path.setAttribute("class", "logic-ring-path");
@@ -2121,66 +2806,192 @@
 
             const mid = start + LLULL_ENGINE.ringStepDeg / 2;
             const labelPos = polarToCartesian(150, 150, (cfg.inner + cfg.outer) / 2, mid);
+            const anchor = document.createElementNS(svgNS, "g");
+            anchor.setAttribute("class", "logic-label-anchor");
+            anchor.dataset.cx = labelPos.x;
+            anchor.dataset.cy = labelPos.y;
+            anchor.setAttribute("transform", `rotate(0 ${labelPos.x} ${labelPos.y})`);
+
             const text = document.createElementNS(svgNS, "text");
             text.setAttribute("class", "logic-ring-label");
             text.setAttribute("x", labelPos.x);
-            text.setAttribute("y", labelPos.y);
-            text.textContent = label;
-            group.appendChild(text);
+            text.setAttribute("y", labelPos.y - 2);
+
+            const tspan1 = document.createElementNS(svgNS, "tspan");
+            tspan1.setAttribute("class", "logic-ring-label--sub");
+            tspan1.setAttribute("x", labelPos.x);
+            tspan1.setAttribute("dy", "-0.28em");
+            tspan1.textContent = item.lines[0];
+
+            const tspan2 = document.createElementNS(svgNS, "tspan");
+            tspan2.setAttribute("x", labelPos.x);
+            tspan2.setAttribute("dy", "1.28em");
+            tspan2.textContent = item.lines[1];
+
+            text.appendChild(tspan1);
+            text.appendChild(tspan2);
+            anchor.appendChild(text);
+            group.appendChild(anchor);
           });
         });
       }
 
-      function updateTruth() {
-        const p1 = LLULL_ENGINE.rings[0][LLULL_ENGINE.currentRotation[0]];
-        const p2 = LLULL_ENGINE.rings[1][LLULL_ENGINE.currentRotation[1]];
-        const p3 = LLULL_ENGINE.rings[2][LLULL_ENGINE.currentRotation[2]];
+      function updateTruth(animatePulse) {
+        const r = LLULL_ENGINE.currentRotation;
+        const p1 = LLULL_ENGINE.rings[0][r[0]].text;
+        const p2 = LLULL_ENGINE.rings[1][r[1]].text;
+        const p3 = LLULL_ENGINE.rings[2][r[2]].text;
+
+        const key = `${r[0]}-${r[1]}-${r[2]}`;
+        LLULL_ENGINE.explored.add(key);
 
         if (LLULL_ENGINE.output) {
           LLULL_ENGINE.output.classList.remove("is-animating");
-          void LLULL_ENGINE.output.offsetWidth; /* reflow to restart animation */
+          void LLULL_ENGINE.output.offsetWidth;
           LLULL_ENGINE.output.textContent = `"${p1} ${p2} ${p3}."`;
           LLULL_ENGINE.output.classList.add("is-animating");
         }
 
+        [p1, p2, p3].forEach((val, idx) => {
+          const el = document.getElementById(`logicVal${idx}`);
+          if (el) el.textContent = val;
+        });
+
+        if (LLULL_ENGINE.exploredEl) LLULL_ENGINE.exploredEl.textContent = String(LLULL_ENGINE.explored.size);
+        if (LLULL_ENGINE.codeEl) LLULL_ENGINE.codeEl.textContent = `I-${r[0]} · II-${r[1]} · III-${r[2]}`;
+
+        if (animatePulse && LLULL_ENGINE.shell) {
+          LLULL_ENGINE.shell.classList.remove("is-pulsing");
+          void LLULL_ENGINE.shell.offsetWidth;
+          LLULL_ENGINE.shell.classList.add("is-pulsing");
+          setTimeout(() => LLULL_ENGINE.shell.classList.remove("is-pulsing"), 240);
+        }
+
         LLULL_ENGINE.ringGroups.forEach((group, ringIndex) => {
-          const angle = -(LLULL_ENGINE.currentRotation[ringIndex] * LLULL_ENGINE.ringStepDeg);
+          const angle = LLULL_ENGINE.cumulativeDeg[ringIndex];
           group.style.transform = `rotate(${angle}deg)`;
 
-          /* Mark which path is the active (currently reading) segment */
+          // Counter-rotate each label anchor so every word stays perfectly upright
+          group.querySelectorAll(".logic-label-anchor").forEach((anchor) => {
+            const cx = anchor.dataset.cx;
+            const cy = anchor.dataset.cy;
+            anchor.setAttribute("transform", `rotate(${-angle} ${cx} ${cy})`);
+          });
+
           const paths = Array.from(group.querySelectorAll(".logic-ring-path"));
           paths.forEach((path, i) => {
-            path.classList.toggle("is-active", i === LLULL_ENGINE.currentRotation[ringIndex]);
+            path.classList.toggle("is-active", i === r[ringIndex]);
           });
         });
       }
 
-      function spinRing(ringIndex) {
-        LLULL_ENGINE.currentRotation[ringIndex] = (LLULL_ENGINE.currentRotation[ringIndex] + 1) % LLULL_ENGINE.rings[ringIndex].length;
-        updateTruth();
+      function spinRing(ringIndex, steps = 1) {
+        const len = LLULL_ENGINE.rings[ringIndex].length;
+        LLULL_ENGINE.currentRotation[ringIndex] = (LLULL_ENGINE.currentRotation[ringIndex] + steps) % len;
+        LLULL_ENGINE.cumulativeDeg[ringIndex] -= steps * LLULL_ENGINE.ringStepDeg;
+        updateTruth(true);
       }
 
       renderLogicWheel();
-      updateTruth();
+      updateTruth(false);
 
       document.querySelectorAll("[data-logic-spin]").forEach((button) => {
-        button.addEventListener("click", () => spinRing(Number(button.getAttribute("data-logic-spin"))));
+        button.addEventListener("click", () => spinRing(Number(button.getAttribute("data-logic-spin")), 1));
+      });
+
+      const spinAllBtn = document.getElementById("logicSpinAllBtn");
+      if (spinAllBtn) {
+        spinAllBtn.addEventListener("click", () => {
+          [0, 1, 2].forEach((ringIdx) => {
+            const steps = 1 + Math.floor(Math.random() * 3);
+            spinRing(ringIdx, steps);
+          });
+        });
+      }
+
+      const logicResetBtn = document.getElementById("logicResetBtn");
+      if (logicResetBtn) {
+        logicResetBtn.addEventListener("click", () => {
+          LLULL_ENGINE.currentRotation = [0, 0, 0];
+          LLULL_ENGINE.cumulativeDeg = [0, 0, 0];
+          updateTruth(true);
+        });
+      }
+
+      // Interactive philosophical fault line spectrum
+      const philoNotes = [
+        "<strong>Descartes (1637):</strong> Dualism separates the physical body from the thinking mind. Today's echo: \"An LLM can predict words, but does it actually <em>understand</em> anything?\"",
+        "<strong>Hobbes (1651):</strong> Reasoning is adding and subtracting mental marks — pure physical computation. Today's echo: \"If thought is calculation, silicon can think too.\"",
+        "<strong>Leibniz (1670s):</strong> Imagined a universal formal language (<em>calculus ratiocinator</em>) to solve arguments mechanically. Today's echo: formal logic, compilers, and symbolic AI.",
+        "<strong>La Mettrie (1748):</strong> Erased the soul/body divide altogether: a mind is what complex organized matter does. Today's echo: neuroscience and artificial neural networks."
+      ];
+      const philoDetail = document.getElementById("philoSpectrumDetail");
+      const philoStops = Array.from(document.querySelectorAll("[data-philo-stop]"));
+      philoStops.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const idx = Number(btn.getAttribute("data-philo-stop"));
+          philoStops.forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
+          if (philoDetail && philoNotes[idx]) philoDetail.innerHTML = philoNotes[idx];
+        });
       });
 
       const turkCabinet = document.getElementById("turkCabinet");
       const turkRevealBtn = document.getElementById("turkRevealBtn");
+      const turkMoveBtn = document.getElementById("turkMoveBtn");
+      const turkXrayRange = document.getElementById("turkXrayRange");
+      const turkXrayOut = document.getElementById("turkXrayOut");
       const turkStatusTag = document.getElementById("turkStatusTag");
       const turkRevealText = document.getElementById("turkRevealText");
+      let turkMoveTimer = null;
 
-      if (turkCabinet && turkRevealBtn && turkStatusTag && turkRevealText) {
-        turkRevealBtn.addEventListener("click", () => {
-          const revealed = turkCabinet.classList.toggle("is-revealed");
+      function syncTurkState(val) {
+        if (!turkCabinet) return;
+        const pct = Math.max(0, Math.min(100, Number(val)));
+        turkCabinet.style.setProperty("--xray", String(pct / 100));
+        if (turkXrayRange) turkXrayRange.value = String(pct);
+        if (turkXrayOut) turkXrayOut.textContent = `${pct}%`;
+        const revealed = pct >= 60;
+        turkCabinet.classList.toggle("is-revealed", revealed);
+        if (turkRevealBtn) {
           turkRevealBtn.setAttribute("aria-pressed", String(revealed));
           turkRevealBtn.textContent = revealed ? "Hide secret" : "Reveal secret";
-          turkStatusTag.textContent = revealed ? "Operator exposed" : "Facade closed";
-          turkRevealText.textContent = revealed
-            ? "Inside the cabinet sits the real chess player, translating human judgment into machine motion through levers. This is the classic human-in-the-loop illusion."
-            : "From the outside, the Turk looks autonomous. That appearance is the point: the audience sees output, not process.";
+        }
+        if (turkStatusTag) {
+          turkStatusTag.textContent = pct === 0 ? "Facade closed" : pct >= 90 ? "Operator exposed" : `X-ray ${pct}%`;
+        }
+        if (turkRevealText) {
+          turkRevealText.textContent = pct >= 60
+            ? "Inside the cabinet sits a real chess master by candlelight, steering the automaton's arm through brass pantograph levers. The gears on the right are pure stagecraft."
+            : pct > 0
+              ? "As the facade fades, notice two compartments: decoy brass gears meant to fool inspectors on the right, and a hidden stool and lantern on the left."
+              : "From the outside, the Turk looks autonomous. That illusion is the point: the audience sees polished output, not the hidden person controlling the process.";
+        }
+      }
+
+      if (turkRevealBtn) {
+        turkRevealBtn.addEventListener("click", () => {
+          const isOpen = turkCabinet && turkCabinet.classList.contains("is-revealed");
+          syncTurkState(isOpen ? 0 : 100);
+        });
+      }
+
+      if (turkXrayRange) {
+        turkXrayRange.addEventListener("input", () => syncTurkState(turkXrayRange.value));
+      }
+
+      if (turkMoveBtn && turkCabinet) {
+        turkMoveBtn.addEventListener("click", () => {
+          clearTimeout(turkMoveTimer);
+          const moving = turkCabinet.classList.toggle("is-moving");
+          if (moving) {
+            if (!turkCabinet.classList.contains("is-revealed")) syncTurkState(85);
+            if (turkStatusTag) turkStatusTag.textContent = "Tracing lever → arm";
+            if (turkRevealText) turkRevealText.textContent = "Watch the yellow trace: Operator hand pulls lever → pantograph rod pivots → automaton arm moves the Knight across the board.";
+            turkMoveTimer = setTimeout(() => {
+              turkCabinet.classList.remove("is-moving");
+              if (turkStatusTag) turkStatusTag.textContent = "Operator exposed";
+            }, 2200);
+          }
         });
       }
 
@@ -2215,7 +3026,38 @@
       const ethicsResponse = document.getElementById("ethicsResponse");
       const ethicsStatus = document.getElementById("ethicsStatus");
       const ethicsNextBtn = document.getElementById("ethicsNextBtn");
+      const ethicsPips = document.getElementById("ethicsPips");
+      const ethicsLawMeters = document.getElementById("ethicsLawMeters");
+      const ethicsChoiceButtons = Array.from(document.querySelectorAll("[data-law-choice]"));
       let ethicsIndex = 0;
+
+      function updateEthicsMeters(selectedLaw) {
+        if (!ethicsLawMeters) return;
+        const conflicts = { 0: [1, 2], 1: [1], 2: [1, 2] };
+        const hit = conflicts[ethicsIndex] || [1, 2];
+        ethicsLawMeters.querySelectorAll("[data-meter]").forEach((m) => {
+          const law = Number(m.getAttribute("data-meter"));
+          m.classList.toggle("is-active", selectedLaw && law === selectedLaw);
+          m.classList.toggle("is-conflict", selectedLaw && law !== selectedLaw && hit.includes(law));
+        });
+      }
+
+      function renderEthicsPips() {
+        if (!ethicsPips) return;
+        ethicsPips.innerHTML = "";
+        ethicsCases.forEach((_, idx) => {
+          const pip = document.createElement("button");
+          pip.type = "button";
+          pip.className = "ethics-pip";
+          pip.setAttribute("aria-label", `Jump to scenario ${idx + 1}`);
+          if (idx === ethicsIndex) pip.setAttribute("aria-current", "true");
+          pip.addEventListener("click", () => {
+            ethicsIndex = idx;
+            renderEthicsCase();
+          });
+          ethicsPips.appendChild(pip);
+        });
+      }
 
       function renderEthicsCase() {
         const item = ethicsCases[ethicsIndex];
@@ -2224,6 +3066,9 @@
         if (ethicsScenarioHint) ethicsScenarioHint.textContent = item.hint;
         if (ethicsCaseId) ethicsCaseId.textContent = `Scenario ${ethicsIndex + 1}/${ethicsCases.length}`;
         if (ethicsPrompt) ethicsPrompt.textContent = item.prompt;
+        ethicsChoiceButtons.forEach((b) => b.classList.remove("is-selected"));
+        updateEthicsMeters(null);
+        renderEthicsPips();
         if (ethicsResponse) {
           ethicsResponse.classList.remove("is-loop");
           ethicsResponse.innerHTML = "<span>Debugger output</span><p>Select a law to test the decision path.</p>";
@@ -2233,16 +3078,18 @@
         }
       }
 
-      document.querySelectorAll("[data-law-choice]").forEach((button) => {
+      ethicsChoiceButtons.forEach((button) => {
         button.addEventListener("click", () => {
           const item = ethicsCases[ethicsIndex];
           if (!item || !ethicsResponse || !ethicsStatus) return;
           const law = Number(button.getAttribute("data-law-choice"));
           const labels = {
-            1: "First Law selected",
-            2: "Second Law selected",
-            3: "Third Law selected"
+            1: "First Law selected — collision detected",
+            2: "Second Law selected — collision detected",
+            3: "Third Law selected — collision detected"
           };
+          ethicsChoiceButtons.forEach((b) => b.classList.toggle("is-selected", b === button));
+          updateEthicsMeters(law);
           ethicsResponse.classList.add("is-loop");
           ethicsResponse.innerHTML = `<span>${labels[law] || "Debugger output"}</span><p>${item.loopText}</p>`;
           ethicsStatus.textContent = item.status;
@@ -2292,25 +3139,60 @@
       const claimStatus = document.getElementById("claimStatus");
       const claimScoreTag = document.getElementById("claimScoreTag");
       const claimNextBtn = document.getElementById("claimNextBtn");
+      const claimPips = document.getElementById("claimPips");
+      const claimResetBtn = document.getElementById("claimResetBtn");
       const claimChoiceButtons = Array.from(document.querySelectorAll("[data-claim-choice]"));
       let claimIndex = 0;
       let claimScore = 0;
       let claimAnswered = false;
+      const claimResults = new Array(claims.length).fill(null);
+
+      function renderClaimPips() {
+        if (!claimPips) return;
+        claimPips.innerHTML = "";
+        claims.forEach((_, idx) => {
+          const pip = document.createElement("button");
+          pip.type = "button";
+          pip.className = "ethics-pip";
+          if (claimResults[idx] === true) pip.classList.add("is-done");
+          if (claimResults[idx] === false) pip.classList.add("is-missed");
+          pip.setAttribute("aria-label", `Jump to claim ${idx + 1}`);
+          if (idx === claimIndex) pip.setAttribute("aria-current", "true");
+          pip.addEventListener("click", () => {
+            claimIndex = idx;
+            renderClaim();
+          });
+          claimPips.appendChild(pip);
+        });
+      }
 
       function renderClaim() {
         const item = claims[claimIndex];
         if (!item) return;
-        claimAnswered = false;
+        claimAnswered = claimResults[claimIndex] !== null;
         if (claimTitle) claimTitle.textContent = `Claim ${claimIndex + 1} of ${claims.length}`;
         if (claimPrompt) claimPrompt.textContent = item.prompt;
+        claimChoiceButtons.forEach((b) => {
+          b.classList.remove("is-answer-right", "is-answer-wrong", "is-selected");
+          if (claimAnswered && b.getAttribute("data-claim-choice") === item.correct) {
+            b.classList.add("is-answer-right");
+          }
+        });
         if (claimResponse) {
-          claimResponse.classList.remove("is-loop");
-          claimResponse.innerHTML = "<span>Verdict</span><p>Pick a category to check your reasoning.</p>";
+          claimResponse.classList.remove("is-loop", "is-correct");
+          if (claimAnswered) {
+            claimResponse.classList.add(claimResults[claimIndex] ? "is-correct" : "is-loop");
+            claimResponse.innerHTML = `<span>${claimResults[claimIndex] ? "Correct" : "Not quite"} — ${claimLabels[item.correct]}</span><p>${item.explanation}</p>`;
+          } else {
+            claimResponse.innerHTML = "<span>Verdict</span><p>Pick a category to check your reasoning.</p>";
+          }
         }
         if (claimStatus) {
           claimStatus.textContent = "Ask: is the mechanism verifiable, is a hidden operator plausible, and does the marketing match the evidence?";
         }
         if (claimScoreTag) claimScoreTag.textContent = `Score: ${claimScore}/${claims.length}`;
+        if (claimResetBtn) claimResetBtn.hidden = claimResults.every((r) => r === null);
+        renderClaimPips();
       }
 
       claimChoiceButtons.forEach((button) => {
@@ -2320,13 +3202,34 @@
           claimAnswered = true;
           const choice = button.getAttribute("data-claim-choice");
           const isCorrect = choice === item.correct;
+          claimResults[claimIndex] = isCorrect;
           if (isCorrect) claimScore += 1;
-          claimResponse.classList.toggle("is-loop", !isCorrect);
-          claimResponse.innerHTML = `<span>${isCorrect ? "Correct" : "Not quite"} — ${claimLabels[item.correct]}</span><p>${item.explanation}</p>`;
-          claimStatus.textContent = `You chose "${claimLabels[choice]}."`;
+          button.classList.add(isCorrect ? "is-answer-right" : "is-answer-wrong");
+          if (!isCorrect) {
+            const rightBtn = claimChoiceButtons.find((b) => b.getAttribute("data-claim-choice") === item.correct);
+            if (rightBtn) rightBtn.classList.add("is-answer-right");
+          }
+          claimResponse.classList.remove("is-loop", "is-correct");
+          claimResponse.classList.add(isCorrect ? "is-correct" : "is-loop");
+          claimResponse.innerHTML = `<span>${isCorrect ? "✓ Correct" : "Not quite"} — ${claimLabels[item.correct]}</span><p>${item.explanation}</p>`;
+          const answeredCount = claimResults.filter((r) => r !== null).length;
+          claimStatus.textContent = answeredCount === claims.length
+            ? `All ${claims.length} claims checked! Final score: ${claimScore}/${claims.length}.`
+            : `You chose "${claimLabels[choice]}."`;
           if (claimScoreTag) claimScoreTag.textContent = `Score: ${claimScore}/${claims.length}`;
+          if (claimResetBtn) claimResetBtn.hidden = false;
+          renderClaimPips();
         });
       });
+
+      if (claimResetBtn) {
+        claimResetBtn.addEventListener("click", () => {
+          claimIndex = 0;
+          claimScore = 0;
+          claimResults.fill(null);
+          renderClaim();
+        });
+      }
 
       if (claimNextBtn) {
         claimNextBtn.addEventListener("click", () => {
@@ -2393,6 +3296,40 @@
             { rootMargin: "-15% 0px -70% 0px", threshold: [0, 0.25, 0.5, 0.75, 1] }
           );
           chapterSections.forEach((section) => observer.observe(section));
+        }
+
+        // Scroll progress indicator along the bottom edge of the chapter rail
+        const updateRailProgress = () => {
+          const mainEl = document.querySelector(".origins-main");
+          if (!mainEl) return;
+          const rect = mainEl.getBoundingClientRect();
+          const total = Math.max(1, rect.height - window.innerHeight * 0.5);
+          const progressed = Math.min(1, Math.max(0, -rect.top / total));
+          chapterRail.style.setProperty("--rail-progress", `${(progressed * 100).toFixed(1)}%`);
+        };
+        window.addEventListener("scroll", updateRailProgress, { passive: true });
+        window.addEventListener("resize", updateRailProgress, { passive: true });
+        updateRailProgress();
+
+        // Smooth scroll-reveal for chapter cards (skipped if reduced-motion is on)
+        if ("IntersectionObserver" in window && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          document.body.classList.add("origins-reveal-ready");
+          const revealObserver = new IntersectionObserver(
+            (entries, obs) => {
+              entries.forEach((entry) => {
+                if (entry.isIntersecting) {
+                  entry.target.classList.add("is-visible");
+                  obs.unobserve(entry.target);
+                }
+              });
+            },
+            { rootMargin: "0px 0px -6% 0px", threshold: 0.04 }
+          );
+          document.querySelectorAll(".origins-section").forEach((sec) => {
+            const rect = sec.getBoundingClientRect();
+            if (rect.top < window.innerHeight) sec.classList.add("is-visible");
+            else revealObserver.observe(sec);
+          });
         }
       }
     })();

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {JSDOM} from 'jsdom';
 import {readFileSync} from 'node:fs';
-import {paginate,fitLabels,installHandouts,handoutHeader} from '../src/fake-book/handouts.mjs';
+import {paginate,fitLabels,installHandouts,handoutHeader,shortCredit,printFooter} from '../src/fake-book/handouts.mjs';
 
 test('page breaks favor musical boundaries and avoid slicing systems',()=>{
   const bands=Array.from({length:7},(_,i)=>({top:i*100+5,bottom:i*100+95,turn:i===3?.45:0}));
@@ -34,4 +34,22 @@ test('packet snapshots preserve individual assignments and allow removal',()=>{
   d.querySelector('li button').click();field('packet').click();
   assert.equal(result.length,1);assert.match(result[0].html,/XYZ/);assert.match(result[0].html,/&lt;A&gt;/);
   open('arrangement');assert.ok(field('bars').disabled);
+});
+
+test('the printed credit is one short line, not the whole editorial note',()=>{
+  const jeanie='Transcribed from the first edition, Foster’s Melodies No. 26 (New York: Firth, Pond & Co., 1854, plate 2796), scanned by the Library of Congress: https://imslp.org/wiki/Jeanie_with_the_Light_Brown_Hair_(Foster,_Stephen) (IMSLP #108933). Melody and all three verses follow the vocal line bar for bar. Chords are read from Foster’s piano part.';
+  assert.equal(shortCredit(jeanie),'Transcribed from the first edition, Foster’s Melodies No. 26, scanned by the Library of Congress · IMSLP #108933');
+  assert.deepEqual(printFooter({source:jeanie,lyrics:'Words and music by Stephen C. Foster (1854, public domain)',date:'1/2/2027'}),
+    ['Source: IMSLP #108933 · Words and music by Stephen C. Foster','ClassroomOS Fake Book · 1/2/2027']);
+  // A note name ending a sentence is not an initial; a link removed mid-sentence leaves no dangling "at".
+  assert.equal(shortCredit('Read from a lead sheet in D, transposed to G. Chords simplified.'),'Read from a lead sheet in D, transposed to G');
+  assert.equal(shortCredit('Checked against the flute line at https://www.8notes.com/x and lowered an octave.'),'Checked against the flute line and lowered an octave · 8notes.com');
+  assert.equal(shortCredit('Melody from the 1930 New World Music Corp. score. More notes.'),'Melody from the 1930 New World Music Corp. score');
+  assert.equal(printFooter({})[0],'');
+  const bank=JSON.parse(readFileSync(new URL('../data/fake-book.json',import.meta.url)));
+  for(const tune of Array.isArray(bank.tunes)?bank.tunes:Object.values(bank.tunes||bank)){
+    const [credit]=printFooter({source:tune.source,lyrics:tune.lyrics?.credit});
+    assert.ok(credit.length<=120,tune.id+': '+credit);
+    assert.doesNotMatch(credit,/https?:|[()]/,tune.id);
+  }
 });

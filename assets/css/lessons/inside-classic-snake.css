@@ -1,4 +1,128 @@
 .snake-shell { max-width: 1060px; margin: auto; padding: 12px clamp(12px, 3vw, 36px) 50px; }
-.remix { padding: 20px 12px; }
-.remix details { border-bottom: 1px solid currentColor; padding: 12px 0; }
+.snake-predictor {
+  margin-top: 22px;
+  padding: clamp(16px, 2.5vw, 24px);
+  border: 1px solid var(--line, #d2d2d7);
+  border-radius: 18px;
+  background: var(--surface-panel, var(--white, #ffffff));
+  color: var(--text, #1d1d1f);
+}
+.snake-predictor h2 { margin: 0 0 6px; font-size: clamp(1.25rem, 2.4vw, 1.55rem); }
+.snake-predictor > p { margin: 0 0 14px; color: var(--text-secondary, #475569); line-height: 1.55; max-width: 68ch; }
+.snake-pred-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.snake-pred-tabs button {
+  min-height: 40px;
+  padding: 6px 14px;
+  border: 1.5px solid var(--line, #d2d2d7);
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.snake-pred-tabs button[aria-pressed="true"] {
+  border-color: #2d7946;
+  background: #2d7946;
+  color: #ffffff;
+}
+.snake-pred-layout {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+.snake-mini-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 34px);
+  grid-template-rows: repeat(7, 34px);
+  gap: 3px;
+  padding: 8px;
+  border-radius: 12px;
+  background: #14221a;
+  border: 2px solid #2d7946;
+  width: fit-content;
+}
+.snake-cell {
+  width: 34px;
+  height: 34px;
+  border-radius: 5px;
+  border: 0;
+  padding: 0;
+  background: #1f3327;
+  color: #b7d7c2;
+  font: 700 10px/1 "JetBrains Mono", ui-monospace, monospace;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  position: relative;
+}
+.snake-cell:hover, .snake-cell:focus-visible { outline: 2px solid #ffd166; outline-offset: -2px; }
+.snake-cell.is-body { background: #3f9f60; color: #072010; }
+.snake-cell.is-head { background: #7ce89d; color: #072010; font-size: 13px; }
+.snake-cell.is-food { background: #e0534f; color: #ffffff; font-size: 12px; }
+.snake-cell.is-answer { outline: 3px solid #ffd166; outline-offset: -2px; }
+.snake-cell.is-wrong { outline: 3px solid #ef4444; outline-offset: -2px; }
+.snake-pred-info { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.snake-pred-coords {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 0.8rem;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(45, 121, 70, 0.1);
+  color: var(--text, #1d1d1f);
+}
+.snake-pred-choices { display: flex; flex-wrap: wrap; gap: 8px; }
+.snake-pred-choices button {
+  min-height: 40px;
+  padding: 6px 12px;
+  border: 1.5px solid var(--line, #cbd5e1);
+  border-radius: 10px;
+  background: var(--white, #ffffff);
+  color: var(--text, #1d1d1f);
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.snake-pred-choices button:hover, .snake-pred-choices button:focus-visible { border-color: #2d7946; }
+.snake-pred-choices button.is-correct { background: #2d7946; border-color: #2d7946; color: #fff; }
+.snake-pred-choices button.is-wrong { background: #b91c1c; border-color: #b91c1c; color: #fff; }
+.snake-pred-status { margin: 0; font-size: 0.88rem; line-height: 1.5; font-weight: 600; min-height: 1.4em; }
+.snake-bands { margin-top: 22px; }
+.snake-bands h2 { margin: 0 0 8px; font-size: clamp(1.25rem, 2.4vw, 1.55rem); }
+.snake-band-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+  margin-top: 10px;
+}
+.snake-band-card {
+  padding: 14px 16px;
+  border: 1px solid var(--line, #d2d2d7);
+  border-top: 4px solid var(--band-color, #2d7946);
+  border-radius: 14px;
+  background: var(--surface-panel, var(--white, #ffffff));
+}
+.snake-band-card small {
+  display: inline-block;
+  font: 800 0.72rem/1 "JetBrains Mono", ui-monospace, monospace;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--band-color, #2d7946);
+  margin-bottom: 6px;
+}
+.snake-band-card h3 { margin: 0 0 6px; font-size: 1rem; }
+.snake-band-card p { margin: 0; font-size: 0.86rem; line-height: 1.55; color: var(--text-secondary, #475569); }
+.remix { padding: 20px 4px; }
+.remix details { border-bottom: 1px solid var(--line, currentColor); padding: 12px 0; }
 .remix summary { cursor: pointer; font-weight: 600; }
+[data-lighting="night"] .snake-predictor,
+[data-lighting="night"] .snake-band-card,
+[data-lighting="night"] .snake-pred-choices button { background: rgba(255, 255, 255, 0.06); color: #f5f5f7; }
+@media (max-width: 680px) {
+  .snake-pred-layout { grid-template-columns: 1fr; }
+  .snake-mini-grid { grid-template-columns: repeat(7, minmax(30px, 1fr)); grid-template-rows: repeat(7, 36px); width: 100%; }
+  .snake-cell { width: 100%; height: 36px; }
+}

@@ -3,185 +3,16 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>2D Game Engines: Kaplay &amp; Phaser · Mr. Scandrett's ClassroomOS</title>
-  <meta name="description" content="Game Design Lesson 4 — compare 2D game engines. Learn how Kaplay and Phaser.js handle sprites, scenes, physics, and audio so you can focus on game design instead of plumbing." />
+  <title>2D Game Engines: Kaplay, Phaser &amp; First 2D Games (K–12) · Mr. Scandrett's ClassroomOS</title>
+  <meta name="description" content="Complete K–12 guide and live 2D Game Studio: play and remix Platformer, Maze, Catch, and Space Shooter templates, compare Scratch, MakeCode Arcade, GDevelop, Kaplay, Phaser 3, Rosetta 2D, Godot 4, GameMaker, Unity, and Pygame, and export your own playable HTML5 game." />
+  <link rel="icon" type="image/svg+xml" href="../../../assets/images/favicon.svg" />
   <link rel="stylesheet" href="../../../assets/css/lesson-fonts.css" />
   <link rel="stylesheet" href="../../../assets/css/classroom-home.css" />
   <link rel="stylesheet" href="../../../assets/css/lesson-layout.css" />
   <link rel="stylesheet" href="../../../assets/css/components/photo-gallery.css" />
-  <style>
-    .cl-page { padding-bottom: 0; }
-    .ll-viewport { --ll-panel-w: 300px; }
-    .cl-hero { position: relative; overflow: hidden; padding: 1.6rem clamp(1rem,4vw,2.2rem); margin-bottom: 1rem; text-align: left; border: 1px solid rgba(16,185,129,.22); border-radius: 24px; background: linear-gradient(135deg,rgba(16,185,129,.13),rgba(59,130,246,.08) 55%,rgba(139,92,246,.12)); }
-    .cl-hero::after { content: "🎮"; position: absolute; right: clamp(1rem,5vw,3rem); top: 50%; transform: translateY(-50%) rotate(8deg); font-size: clamp(4.5rem,12vw,8rem); opacity: .13; filter: drop-shadow(0 10px 16px rgba(15,23,42,.2)); pointer-events: none; }
-    .cl-hero h1 { position: relative; z-index: 1; max-width: 22ch; margin: .15rem 0 0; font-size: min(clamp(1.9rem,4.6vw,3rem), 2.75rem, 1.25rem + 4.5vw); line-height: 1.08; }
-    .cl-hero .eyebrow { display: inline-flex; margin: 0; padding: .28rem .65rem; border-radius: 999px; background: rgba(16,185,129,.15); color: #047857; font-weight: 800; }
-    .cl-hero-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.7rem; margin: 0.5rem 0 0; font-size: 0.82rem; color: var(--text-muted, #64748b); }
-    .cl-hero-meta .dot { width: 3px; height: 3px; border-radius: 50%; background: currentColor; opacity: 0.4; display: inline-block; vertical-align: middle; }
-    .cl-lede { position: relative; z-index: 1; margin: 0.75rem 0 0; max-width: 58ch; color: var(--text-secondary, #3f4f65); font-size: 1.02rem; line-height: 1.65; }
-    [data-lighting="night"] .cl-lede,
-    [data-theme="vaporwave"] .cl-lede,
-    [data-theme="bark"] .cl-lede { color: rgba(245,245,247,0.7); }
-
-    :root { --acc: #0c855d; --acc-soft: rgba(16,185,129,0.1); --acc-border: rgba(16,185,129,0.3); }
-:root:where([data-lighting="night"]) { --acc: #10b981; }
-@media (prefers-color-scheme: dark) { :root:where(:not([data-lighting])) { --acc: #10b981; } }
-
-    .lesson-path { display: flex; gap: .45rem; margin: 0 0 1.1rem; padding: .35rem; overflow-x: auto; scrollbar-width: thin; border: 1px solid var(--line,#d2d2d7); border-radius: 14px; background: rgba(255,255,255,.72); }
-    .lesson-path a { flex: 1 0 auto; min-width: max-content; padding: .55rem .7rem; border-radius: 10px; color: var(--text-secondary,#3f4f65); font-size: .78rem; font-weight: 700; text-align: center; text-decoration: none; transition: background .18s, transform .18s; }
-    .lesson-path a:hover, .lesson-path a:focus-visible { background: var(--acc-soft); color: #047857; transform: translateY(-1px); }
-    [data-lighting="night"] .lesson-path, [data-theme="vaporwave"] .lesson-path, [data-theme="bark"] .lesson-path { background: rgba(255,255,255,.05); }
-
-    .mission { display: grid; grid-template-columns: auto 1fr; gap: .2rem .85rem; align-items: center; margin: .95rem 0 0; padding: .8rem 1rem; max-width: 58ch; border-radius: 14px; background: rgba(255,255,255,.7); }
-    .mission-icon { grid-row: 1 / 3; font-size: 1.65rem; }
-    .mission strong { font-size: .84rem; text-transform: uppercase; letter-spacing: .06em; }
-    .mission span:last-child { color: var(--text-secondary,#3f4f65); font-size: .9rem; }
-
-    .section-kicker { display: inline-flex; align-items: center; justify-content: center; min-width: 2rem; height: 2rem; margin-right: .45rem; border-radius: 10px; background: var(--acc-soft); color: #047857; font-size: .82rem; font-weight: 800; vertical-align: .14rem; }
-    .quick-pick { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .8rem; margin: .9rem 0 0; }
-    .pick { display: grid; grid-template-columns: auto 1fr; gap: .15rem .65rem; align-items: center; padding: .9rem; border-radius: 14px; }
-    .pick span { grid-row: 1 / 3; font-size: 1.6rem; }
-    .pick strong { font-size: .95rem; }
-    .pick small { color: var(--text-secondary,#3f4f65); font-size: .82rem; line-height: 1.45; }
-    .pick.kaplay { background: rgba(16,185,129,.1); border: 1px solid rgba(16,185,129,.25); }
-    .pick.phaser { background: rgba(139,92,246,.09); border: 1px solid rgba(139,92,246,.22); }
-
-    .cl-card { position: relative; background: var(--white,#fff); border: 1px solid var(--line,#d2d2d7); border-top: 4px solid var(--card-accent, var(--acc)); border-radius: var(--radius,18px); box-shadow: var(--shadow,0 12px 34px rgba(0,0,0,0.08)); padding: clamp(1.15rem,3vw,1.65rem); margin-bottom: 1.15rem; scroll-margin-top: 1rem; }
-    .cl-card h2 { margin: 0 0 0.65rem; font-size: clamp(1.25rem,3vw,1.55rem); letter-spacing: -0.025em; }
-    .cl-card h3 { margin: 1rem 0 0.35rem; font-size: 1.05rem; }
-    .cl-card p  { margin: 0 0 0.7rem; color: var(--text-secondary, #3f4f65); font-size: 0.96rem; line-height: 1.7; }
-    .cl-card p:last-child { margin-bottom: 0; }
-    [data-lighting="night"] .cl-card,
-    [data-theme="vaporwave"] .cl-card,
-    [data-theme="bark"] .cl-card { background: var(--white,#2c2c2e); }
-    [data-lighting="night"] .cl-card p,
-    [data-theme="vaporwave"] .cl-card p,
-    [data-theme="bark"] .cl-card p { color: rgba(245,245,247,0.72); }
-
-    /* Engine comparison */
-    .engine-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin: 0.8rem 0; }
-    .engine-card { border-radius: 14px; padding: 1rem 1.1rem; border: 2px solid; }
-    .engine-card.kaplay { border-color: rgba(16,185,129,0.45); background: rgba(16,185,129,0.06); }
-    .engine-card.phaser { border-color: rgba(139,92,246,0.45); background: rgba(139,92,246,0.06); }
-    .engine-card h3 { margin: 0 0 0.6rem; font-size: 1.08rem; }
-    .engine-card h3 .badge { font-size: 0.67rem; font-weight: 700; padding: 0.15rem 0.45rem; border-radius: 999px; margin-left: 0.4rem; vertical-align: middle; }
-    .engine-card.kaplay h3 .badge { background: rgba(16,185,129,0.2); color: #059669; }
-    .engine-card.phaser h3 .badge { background: rgba(139,92,246,0.2); color: #7c3aed; }
-    .engine-card ul { margin: 0; padding-left: 1.1rem; font-size: 0.9rem; color: var(--text-secondary, #3f4f65); line-height: 1.65; }
-    [data-lighting="night"] .engine-card ul,
-    [data-theme="vaporwave"] .engine-card ul,
-    [data-theme="bark"] .engine-card ul { color: rgba(245,245,247,0.72); }
-    @media (max-width:600px) { .engine-cols { grid-template-columns: 1fr; } }
-
-    /* Compare table */
-    .table-wrap { overflow-x: auto; margin: .8rem 0; border: 1px solid var(--line,#d2d2d7); border-radius: 12px; }
-    .compare-table { width: 100%; min-width: 460px; border-collapse: collapse; font-size: 0.88rem; margin: 0; }
-    .compare-table th { text-align: left; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted, #64748b); border-bottom: 1px solid var(--line,#d2d2d7); padding: 0.5rem 0.5rem; }
-    .compare-table td { padding: 0.55rem 0.5rem; border-bottom: 1px solid rgba(0,0,0,0.05); color: var(--text-secondary, #3f4f65); vertical-align: top; }
-    .compare-table tr:last-child td { border-bottom: none; }
-    .compare-table td:first-child { font-weight: 600; color: var(--text,#1d1d1f); }
-    [data-lighting="night"] .compare-table td,
-    [data-theme="vaporwave"] .compare-table td,
-    [data-theme="bark"] .compare-table td { color: rgba(245,245,247,0.72); }
-    [data-lighting="night"] .compare-table td:first-child,
-    [data-theme="vaporwave"] .compare-table td:first-child,
-    [data-theme="bark"] .compare-table td:first-child { color: rgba(245,245,247,0.9); }
-    .check { color: #0c855d; font-weight: 700; }
-:where(html[data-lighting="night"]) .check { color: #10b981; }
-@media (prefers-color-scheme: dark) { :where(html:not([data-lighting])) .check { color: #10b981; } }
-    .warn  { color: #9e6506; font-weight: 700; }
-:where(html[data-lighting="night"]) .warn { color: #f59e0b; }
-@media (prefers-color-scheme: dark) { :where(html:not([data-lighting])) .warn { color: #f59e0b; } }
-
-    /* Code tabs */
-    .code-tabs { display: flex; gap: 0; border-radius: 10px 10px 0 0; overflow: hidden; }
-    .code-tab { min-height: 44px; padding: 0.55rem 1rem; font-size: 0.86rem; font-weight: 700; cursor: pointer; border: none; font-family: inherit; transition: background 0.18s; }
-    .code-tab.kaplay-tab, .code-tab.phaser-tab { background: #e2e8f0; color: #475569; }
-    .code-tab.active.phaser-tab { background: rgba(139,92,246,0.9); color: #fff; }
-    .code-tab.active.kaplay-tab { background: rgba(16,185,129,0.9); color: #fff; }
-    .code-block { background: #0f172a; border-radius: 0 12px 12px 12px; padding: 0.9rem 1.1rem; overflow-x: auto; }
-    .code-block pre { margin: 0; font-family: 'JetBrains Mono', monospace; font-size: 0.79rem; line-height: 1.7; color: #e2e8f0; white-space: pre; }
-    .code-block .kw  { color: #c084fc; }
-    .code-block .fn  { color: #60a5fa; }
-    .code-block .str { color: #4ade80; }
-    .code-block .cm  { color: #94a3b8; font-style: italic; }
-    .code-block .num { color: #fb923c; }
-    .code-pane { display: none; }
-    .code-pane.active { display: block; }
-
-    /* Concept list */
-    .concept-list { margin: 0.6rem 0; padding: 0; list-style: none; }
-    .concept-list li { font-size: 0.94rem; color: var(--text-secondary, #3f4f65); line-height: 1.55; padding: 0.55rem 0 0.55rem 1.4rem; position: relative; border-bottom: 1px solid rgba(0,0,0,0.04); }
-    .concept-list li:last-child { border-bottom: none; }
-    .concept-list li::before { content: "▸"; position: absolute; left: 0; color: var(--acc); font-size: 0.75rem; top: 0.5rem; }
-    [data-lighting="night"] .concept-list li,
-    [data-theme="vaporwave"] .concept-list li,
-    [data-theme="bark"] .concept-list li { color: rgba(245,245,247,0.72); }
-
-    /* Scene lifecycle */
-    .lifecycle { display: flex; gap: 0.5rem; margin: 0.7rem 0; flex-wrap: wrap; }
-    .lc-box { flex: 1; min-width: 80px; border-radius: 10px; padding: 0.65rem 0.7rem; text-align: center; border: 1.5px solid; }
-    .lc-box strong { display: block; font-size: 0.82rem; }
-    .lc-box small { display: block; font-size: 0.71rem; color: var(--text-muted, #64748b); margin-top: 0.15rem; line-height: 1.4; }
-    .lc-box.preload  { border-color: rgba(251,146,60,0.4);  background: rgba(251,146,60,0.07); }
-    .lc-box.create   { border-color: rgba(59,130,246,0.4);  background: rgba(59,130,246,0.07); }
-    .lc-box.update   { border-color: rgba(16,185,129,0.4);  background: rgba(16,185,129,0.07); }
-    .lc-arrow { display: flex; align-items: center; color: var(--text-muted, #64748b); font-size: 1.1rem; }
-
-    .callout { border-radius: 12px; padding: 0.85rem 1rem; margin: 0.8rem 0; font-size: 0.84rem; line-height: 1.6; }
-    .callout.green { background: rgba(16,185,129,0.09); border-left: 3px solid var(--acc); color: var(--text-secondary, #3f4f65); }
-    [data-lighting="night"] .callout.green,
-    [data-theme="vaporwave"] .callout.green,
-    [data-theme="bark"] .callout.green { color: rgba(245,245,247,0.72); }
-    .callout strong { color: var(--text,#1d1d1f); }
-
-    /* Decision guide */
-    .decision { border: 1.5px solid var(--acc-border); border-radius: 14px; padding: 1rem 1.2rem; margin: 0.8rem 0; }
-    .decision h3 { margin: 0 0 0.6rem; color: var(--acc); font-size: 0.95rem; }
-    .decision-row { display: flex; justify-content: space-between; gap: 0.5rem; font-size: 0.84rem; padding: 0.4rem 0; border-bottom: 1px solid rgba(0,0,0,0.05); }
-    .decision-row:last-child { border-bottom: none; }
-    .decision-row .cond { color: var(--text-muted, #64748b); flex: 1; }
-    .decision-row .choice { font-weight: 700; color: var(--text,#1d1d1f); }
-
-    .word-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .7rem; margin-top: .8rem; }
-    .word-card { padding: .9rem; border: 1px solid var(--line,#d2d2d7); border-radius: 13px; background: rgba(59,130,246,.035); }
-    .word-card strong { display: block; margin-bottom: .2rem; color: var(--text,#1d1d1f); }
-    .word-card span { color: var(--text-secondary,#3f4f65); font-size: .9rem; line-height: 1.55; }
-
-    .try-it { display: grid; grid-template-columns: auto 1fr; gap: .2rem .75rem; align-items: start; margin-top: .9rem; padding: 1rem; border: 2px dashed rgba(245,158,11,.45); border-radius: 14px; background: rgba(245,158,11,.07); }
-    .try-it .icon { grid-row: 1 / 3; font-size: 1.5rem; }
-    .try-it strong { font-size: .92rem; }
-    .try-it span:last-child { color: var(--text-secondary,#3f4f65); font-size: .9rem; line-height: 1.55; }
-
-    @media (max-width: 600px) {
-      .cl-hero::after { top: 1rem; transform: none; font-size: 4.5rem; }
-      .cl-hero-meta { display: none; }
-      .quick-pick, .word-grid { grid-template-columns: 1fr; }
-      .mission { background: rgba(255,255,255,.58); }
-      .lifecycle { display: grid; grid-template-columns: 1fr; }
-      .lc-arrow { justify-content: center; transform: rotate(90deg); }
-      .decision-row { align-items: flex-start; flex-direction: column; gap: .15rem; }
-      .decision-row .choice { padding-left: .2rem; }
-    }
-
-    .frame-lab { display:grid; grid-template-columns:minmax(0,1.3fr) minmax(0,1fr); gap:1rem; }
-    .lab-stage { position:relative; height:260px; overflow:hidden; background:#edf4ff; border:2px solid #334155; background-image:linear-gradient(#cbd5e155 1px,transparent 1px),linear-gradient(90deg,#cbd5e155 1px,transparent 1px); background-size:10% 26px; }
-    .lab-player { position:absolute; width:28px; height:28px; background:#2563eb; border:3px solid #172554; left:18%; top:30px; }
-    .lab-floor { position:absolute; top:210px; height:50px; width:100%; background:#cbd5e1; border-top:3px solid #334155; color:#172554; padding:8px; font-size:.8rem; }
-    .lab-controls { display:flex; flex-wrap:wrap; gap:.6rem; margin:.8rem 0; align-items:center; }
-    .lab-controls button, .lab-controls select { font:inherit; min-height:44px; padding:.45rem .7rem; background:var(--white,#fff); color:var(--text,#172554); border:1px solid var(--line,#64748b); border-radius:6px; }
-    .lab-controls label { display:flex; gap:.4rem; align-items:center; }
-    .lab-trace { padding:1rem; border-left:4px solid #2563eb; background:var(--acc-soft); }
-    .lab-trace ol { padding-left:1.2rem; line-height:1.7; }
-    .lab-readout { font-family:'JetBrains Mono',monospace; font-size:.85rem; }
-    .lesson-connections { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.8rem; }
-    .lesson-connections a { display:block; padding:.8rem; border:1px solid var(--line,#cbd5e1); border-radius:8px; color:var(--text); text-decoration:none; }
-    .lesson-connections a strong { display:block; text-decoration:underline; }
-    .lesson-connections a span { display:block; margin-top:.3rem; font-size:.87rem; line-height:1.5; }
-    button:focus-visible, select:focus-visible, a:focus-visible { outline:3px solid #2563eb; outline-offset:3px; }
-    @media(max-width:760px) { .frame-lab,.lesson-connections { grid-template-columns:1fr; } }
-    @media print { .lab-controls { display:none; } .lab-stage { print-color-adjust:exact; } }
-  </style>
+  <link rel="stylesheet" href="../../../assets/css/creation-app.css" />
+  <link rel="stylesheet" href="../../../assets/css/lessons/2d-game-engines.css" />
+  <link rel="stylesheet" href="../../../assets/css/lessons/2d-game-engines-ide.css" />
 </head>
 <body class="theme-liquid-woodland theme-steam">
   <a class="skip-link" href="#main-content">Skip to content</a>
@@ -208,292 +39,885 @@
     <div class="ll-sim">
       <main id="main-content" class="cl-page">
 
-        <section class="hero cl-hero">
-          <p class="eyebrow">Game Design &amp; Development · Lesson 4</p>
-          <h1>Build 2D Games Faster</h1>
-          <div class="cl-hero-meta">
-            <span>Game Engines</span><span class="dot"></span>
-            <span>Kaplay</span><span class="dot"></span>
-            <span>Phaser 3</span><span class="dot"></span>
-            <span>Sprites</span><span class="dot"></span>
-            <span>Scenes</span><span class="dot"></span>
-            <span>Physics</span>
+        <!-- ===============================================================
+             PRIMARY CREATION APP — Rosetta 2D Game Engine IDE (1280 × 720)
+             =============================================================== -->
+        <section class="ge-studio-wrap" data-creation-app data-creation-fit aria-label="Interactive Rosetta 2D Game Engine IDE">
+          <div class="ge-studio" id="engine-studio-primary" data-creation-primary data-no-glossary>
+            <!-- Top IDE Menu & Transport Bar -->
+            <div class="ge-studio-bar">
+              <span class="ge-studio-brand"><span class="ge-studio-brand-dot" aria-hidden="true"></span>Rosetta 2D</span>
+
+              <div class="ge-genre-tabs" role="tablist" aria-label="Choose a 2D game starter genre">
+                <button class="ge-genre-tab" type="button" role="tab" aria-selected="true" data-genre="platformer">Platformer</button>
+                <button class="ge-genre-tab" type="button" role="tab" aria-selected="false" tabindex="-1" data-genre="maze">Maze</button>
+                <button class="ge-genre-tab" type="button" role="tab" aria-selected="false" tabindex="-1" data-genre="catch">Catch</button>
+                <button class="ge-genre-tab" type="button" role="tab" aria-selected="false" tabindex="-1" data-genre="shooter">Shooter</button>
+              </div>
+
+              <div class="ge-ide-scenes" id="ge-scene-row" aria-label="Scene selector">
+                <button type="button" class="ge-preset-btn is-active" data-scene-idx="0">Level 1</button>
+                <button type="button" class="ge-preset-btn" data-scene-idx="1">Level 2</button>
+              </div>
+
+              <div class="ge-run-actions">
+                <button type="button" class="ge-btn" id="ge-btn-undo" title="Undo map edit" disabled>↶</button>
+                <button type="button" class="ge-btn" id="ge-btn-redo" title="Redo map edit" disabled>↷</button>
+                <button class="ge-btn ge-btn-primary" type="button" id="ge-btn-play" aria-pressed="true">⏸ Pause</button>
+                <button class="ge-btn" type="button" id="ge-btn-step" title="Advance one slow-motion frame (0.05s)">⏭ Step</button>
+                <button class="ge-btn" type="button" id="ge-btn-reset" title="Reset scene">↺</button>
+                <button class="ge-btn" type="button" id="ge-btn-sound" aria-pressed="false" title="Toggle Web Audio SFX">🔇 SFX</button>
+              </div>
+            </div>
+
+            <!-- 3-Pane Docked Engine Interior -->
+            <div class="ge-ide-shell">
+              <!-- LEFT DOCK: Scene Tree + Paint Tools -->
+              <aside class="ge-ide-left" aria-label="Scene tree and tile tools">
+                <div class="ge-ide-dock-head"><span>Scene Tree</span><span id="ge-tree-count">5</span></div>
+                <div class="ge-tree" id="ge-scene-tree">
+                  <button type="button" class="ge-tree-row is-selected" data-tree-insp="rules"><span>▾ Level 1</span><span class="ge-tree-type">Scene</span></button>
+                  <button type="button" class="ge-tree-row is-child" data-tree-insp="build"><span>▦ Ground</span><span class="ge-tree-type">TileMap</span></button>
+                  <button type="button" class="ge-tree-row is-child" data-tree-insp="rules"><span>◆ Player</span><span class="ge-tree-type">Body2D</span></button>
+                  <button type="button" class="ge-tree-row is-child" data-tree-insp="assets"><span>● Coins</span><span class="ge-tree-type" id="ge-tree-coins">Area</span></button>
+                  <button type="button" class="ge-tree-row is-child" data-tree-insp="assets"><span>▲ Hazards</span><span class="ge-tree-type" id="ge-tree-hazards">Area</span></button>
+                  <button type="button" class="ge-tree-row is-child" data-tree-insp="assets"><span>⚑ Goal</span><span class="ge-tree-type">Area</span></button>
+                </div>
+
+                <div class="ge-ide-tools">
+                  <div class="ge-ide-dock-head"><span>Tile Tools</span><span id="ge-tool-mode" style="color:#fbbf24;"></span></div>
+                  <div class="ge-brush-grid" id="ge-brush-grid">
+                    <button type="button" class="ge-brush-btn" data-brush="#" aria-pressed="true">🧱 Tile</button>
+                    <button type="button" class="ge-brush-btn" data-brush="C" aria-pressed="false">🪙 Coin</button>
+                    <button type="button" class="ge-brush-btn" data-brush="X" aria-pressed="false">🔺 Hazard</button>
+                    <button type="button" class="ge-brush-btn" data-brush="G" aria-pressed="false">🏁 Goal</button>
+                    <button type="button" class="ge-brush-btn" data-brush="P" aria-pressed="false">🧑 Spawn</button>
+                    <button type="button" class="ge-brush-btn" data-brush="." aria-pressed="false">🧽 Erase</button>
+                  </div>
+                  <div class="ge-ide-tool-footer">
+                    <button type="button" class="ge-btn" id="ge-btn-restore-map">Restore</button>
+                    <button type="button" class="ge-btn" id="ge-btn-clear-map">Clear</button>
+                  </div>
+                </div>
+              </aside>
+
+              <!-- CENTER: Viewport Well + Console Status Bar -->
+              <div class="ge-stage-col">
+                <div class="ge-vp-toolbar">
+                  <span><span class="ge-vp-prefix">VIEWPORT · 640×380 · </span><span id="ge-build-badge" style="color:#6ee7b7;">PLAY MODE</span></span>
+                  <div class="ge-vp-meta">
+                    <span id="ge-hud-score">Score: 0</span>
+                    <span id="ge-hud-lives" style="color:#fb7185;">♥ ♥ ♥</span>
+                    <span class="ge-vp-badge" id="ge-hud-state">60 FPS</span>
+                  </div>
+                </div>
+
+                <div class="ge-canvas-frame">
+                  <canvas id="ge-canvas" tabindex="0" aria-label="Playable 2D game canvas. Click to focus, then use arrow keys or WASD and Space to play, or paint tiles directly in Build mode."></canvas>
+                  <div class="ge-canvas-hint" aria-hidden="true">
+                    <span class="ge-hint-pill" id="ge-hud-hint">← → / A D move · Space jump</span>
+                    <span class="ge-hint-pill">Click to focus · R reset</span>
+                  </div>
+                </div>
+
+                <!-- Touch / Smartboard Controls -->
+                <div class="ge-touch-pad" aria-label="On-screen game controls">
+                  <div class="ge-touch-dpad">
+                    <button type="button" class="ge-touch-btn" data-touch-key="left" aria-label="Move left">◀</button>
+                    <button type="button" class="ge-touch-btn" data-touch-key="up" aria-label="Move up or jump">▲</button>
+                    <button type="button" class="ge-touch-btn" data-touch-key="down" aria-label="Move down">▼</button>
+                    <button type="button" class="ge-touch-btn" data-touch-key="right" aria-label="Move right">▶</button>
+                  </div>
+                  <button type="button" class="ge-touch-btn" data-touch-key="action" style="padding:0 1rem;">Jump / Fire</button>
+                </div>
+
+                <!-- Compact Engine Console & Loop LED Strip -->
+                <div class="ge-console-bar">
+                  <div class="ge-loop-strip" aria-label="Four phases repeated every frame">
+                    <div class="ge-loop-phase" id="ge-phase-0">INP</div>
+                    <div class="ge-loop-phase" id="ge-phase-1">PHY</div>
+                    <div class="ge-loop-phase" id="ge-phase-2">COL</div>
+                    <div class="ge-loop-phase" id="ge-phase-3">RND</div>
+                  </div>
+                  <div class="ge-telemetry" aria-live="polite">
+                    <span id="ge-telemetry">Frame 0</span>
+                    <span id="ge-event">Ready.</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- RIGHT DOCK: Inspector / Sprites / Export -->
+              <div class="ge-inspector" aria-label="Game engine inspector">
+                <div class="ge-insp-tabs" role="tablist" aria-label="Inspector panes">
+                  <button class="ge-insp-tab" type="button" role="tab" aria-selected="true" data-insp="rules">Inspector</button>
+                  <button class="ge-insp-tab" type="button" role="tab" aria-selected="false" data-insp="assets">Sprites</button>
+                  <button class="ge-insp-tab" type="button" role="tab" aria-selected="false" data-insp="code">Export</button>
+                  <button class="ge-insp-tab" type="button" role="tab" aria-selected="false" data-insp="build" hidden>Build</button>
+                </div>
+
+                <div class="ge-insp-body">
+                  <!-- Inspector Tab (Properties) -->
+                  <div class="ge-insp-pane" id="ge-pane-rules">
+                    <div class="ge-prop-group">
+                      <div class="ge-prop-group-title">Project Preset &amp; Theme</div>
+                      <div class="ge-preset-row">
+                        <button type="button" class="ge-preset-btn" data-preset="k2">K–2 Easy</button>
+                        <button type="button" class="ge-preset-btn is-active" data-preset="g35">3–5 Arcade</button>
+                        <button type="button" class="ge-preset-btn" data-preset="g68">6–8 Hard</button>
+                        <button type="button" class="ge-preset-btn" data-preset="g912">9–12 Debug</button>
+                      </div>
+                      <select id="ge-theme" class="ge-select" aria-label="World and sprite theme">
+                        <option value="pixel">Theme: Classic Pixel</option>
+                        <option value="space">Theme: Space Lab</option>
+                        <option value="forest">Theme: Forest Quest</option>
+                        <option value="ocean">Theme: Ocean Dive</option>
+                      </select>
+                    </div>
+
+                    <div class="ge-prop-group">
+                      <div class="ge-prop-group-title">PhysicsBody2D</div>
+                      <div id="ge-wrap-gravity">
+                        <div class="ge-label-row"><label for="ge-gravity">gravity</label><output id="ge-gravity-out" for="ge-gravity">780 px/s²</output></div>
+                        <input type="range" id="ge-gravity" class="ge-range" min="250" max="1400" step="20" value="780" />
+                      </div>
+                      <div id="ge-wrap-jump">
+                        <div class="ge-label-row"><label for="ge-jump">jumpForce</label><output id="ge-jump-out" for="ge-jump">430 px/s</output></div>
+                        <input type="range" id="ge-jump" class="ge-range" min="260" max="620" step="10" value="430" />
+                      </div>
+                      <div>
+                        <div class="ge-label-row"><label for="ge-speed">moveSpeed</label><output id="ge-speed-out" for="ge-speed">215 px/s</output></div>
+                        <input type="range" id="ge-speed" class="ge-range" min="90" max="360" step="5" value="215" />
+                      </div>
+                      <div id="ge-wrap-spawn" hidden>
+                        <div class="ge-label-row"><label for="ge-spawn">spawnRate</label><output id="ge-spawn-out" for="ge-spawn">1.05 s</output></div>
+                        <input type="range" id="ge-spawn" class="ge-range" min="0.35" max="2.0" step="0.05" value="1.05" />
+                      </div>
+                    </div>
+
+                    <div class="ge-prop-group">
+                      <div class="ge-prop-group-title">Engine Flags &amp; A11y</div>
+                      <div class="ge-toggle-grid">
+                        <label class="ge-toggle" id="ge-wrap-use-gravity"><input type="checkbox" id="ge-use-gravity" checked /> gravityEnabled</label>
+                        <label class="ge-toggle"><input type="checkbox" id="ge-solid-world" checked /> solidCollision</label>
+                        <label class="ge-toggle" id="ge-wrap-coyote"><input type="checkbox" id="ge-coyote" checked /> coyoteTime + jumpBuffer</label>
+                        <label class="ge-toggle"><input type="checkbox" id="ge-juice" checked /> screenShake + particles</label>
+                        <label class="ge-toggle"><input type="checkbox" id="ge-moving-plat" /> movingPlatform</label>
+                        <label class="ge-toggle"><input type="checkbox" id="ge-hitboxes" /> debugHitboxes (X-Ray)</label>
+                        <label class="ge-toggle"><input type="checkbox" id="ge-a11y-motion" /> reducedMotion</label>
+                        <label class="ge-toggle"><input type="checkbox" id="ge-a11y-contrast" /> highContrast</label>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Build Mode Confirmation Pane (when painting via Left Dock Tools) -->
+                  <div class="ge-insp-pane" id="ge-pane-build" hidden>
+                    <div class="ge-prop-group">
+                      <div class="ge-prop-group-title">Paint Mode Active</div>
+                      <p class="ge-insp-note" id="ge-build-note">Click or drag directly on the viewport grid to paint tiles, coins, hazards, spawn, or goal.</p>
+                      <button type="button" class="ge-btn ge-btn-primary" id="ge-btn-test-map">▶ Done Painting / Test</button>
+                    </div>
+                  </div>
+
+                  <!-- Sprites & Assets Tab -->
+                  <div class="ge-insp-pane" id="ge-pane-assets" hidden>
+                    <div class="ge-prop-group">
+                      <div class="ge-prop-group-title">Sprite2D Texture Editor</div>
+                      <div class="ge-label-row">
+                        <span>Active Slot</span>
+                        <span class="ge-preview-chip"><img id="ge-slot-preview" alt="" hidden /><span id="ge-slot-status">Built-in</span></span>
+                      </div>
+                      <div class="ge-slot-row" role="group" aria-label="Choose sprite slot to edit or import">
+                        <button type="button" class="ge-slot-btn" data-slot="player" aria-pressed="true">Player</button>
+                        <button type="button" class="ge-slot-btn" data-slot="coin" aria-pressed="false">Coin</button>
+                        <button type="button" class="ge-slot-btn" data-slot="hazard" aria-pressed="false">Hazard</button>
+                        <button type="button" class="ge-slot-btn" data-slot="enemy" aria-pressed="false">Enemy</button>
+                        <button type="button" class="ge-slot-btn" data-slot="tile" aria-pressed="false">Tile</button>
+                      </div>
+                      <div class="ge-pixel-wrap">
+                        <div class="ge-pixel-grid" id="ge-pixel-grid" aria-label="8 by 8 pixel sprite pad"></div>
+                        <div class="ge-pixel-side">
+                          <div class="ge-swatches" id="ge-swatches" aria-label="Pixel paint colors"></div>
+                          <button type="button" class="ge-btn ge-btn-primary" id="ge-btn-apply-pixel">Apply PNG</button>
+                          <button type="button" class="ge-btn" id="ge-btn-clear-slot">Reset Slot</button>
+                        </div>
+                      </div>
+                      <div class="ge-asset-actions">
+                        <label class="ge-btn ge-file-btn">Upload PNG<input type="file" id="ge-upload-sprite" accept="image/png,image/jpeg,image/webp,image/svg+xml" /></label>
+                        <button type="button" class="ge-btn" id="ge-btn-export-sprites">Sprites .zip</button>
+                      </div>
+                    </div>
+
+                    <div class="ge-prop-group">
+                      <div class="ge-prop-group-title">Asset Locker &amp; Import</div>
+                      <div class="ge-asset-actions">
+                        <button type="button" class="ge-btn" id="ge-btn-locker-save">Save Locker</button>
+                        <button type="button" class="ge-btn" id="ge-btn-locker-load">Load Locker</button>
+                      </div>
+                      <div class="ge-import-box">
+                        <label class="ge-btn ge-btn-primary ge-file-btn">Import Tiled / Rosetta JSON<input type="file" id="ge-import-file" accept=".json,.tmj,application/json" /></label>
+                        <p class="ge-export-status" id="ge-import-status" aria-live="polite"></p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Export & Code Tab -->
+                  <div class="ge-insp-pane" id="ge-pane-code" hidden>
+                    <div class="ge-prop-group">
+                      <div class="ge-prop-group-title">Build &amp; Export Targets</div>
+                      <div class="ge-export-grid">
+                        <button type="button" class="ge-btn ge-btn-primary" id="ge-btn-export-godot">Godot 4 .zip</button>
+                        <button type="button" class="ge-btn ge-btn-primary" id="ge-btn-export-phaser">Phaser 3 .zip</button>
+                        <button type="button" class="ge-btn" id="ge-btn-export-tiled">Tiled .json</button>
+                        <button type="button" class="ge-btn" id="ge-btn-export-project">Save .json</button>
+                        <button type="button" class="ge-btn" id="ge-btn-export-sprites-2">Sprites .zip</button>
+                        <button type="button" class="ge-btn" id="ge-btn-export-html">HTML Game</button>
+                      </div>
+                      <p class="ge-export-status" id="ge-export-status" aria-live="polite">Ready · Rosetta 2D exporter active</p>
+                    </div>
+
+                    <div class="ge-prop-group" style="flex:1 1 auto;">
+                      <div class="ge-prop-group-title" style="display:flex;justify-content:space-between;align-items:center;">
+                        <span>Live Script</span>
+                        <button type="button" class="ge-btn" id="ge-btn-copy-code" style="min-height:20px;padding:0.06rem 0.4rem;font-size:0.62rem;">Copy</button>
+                      </div>
+                      <div class="ge-code-pills" role="group" aria-label="Choose engine syntax">
+                        <button type="button" class="ge-code-pill" data-code-lang="blocks" aria-pressed="false">Blocks</button>
+                        <button type="button" class="ge-code-pill" data-code-lang="kaplay" aria-pressed="true">Kaplay</button>
+                        <button type="button" class="ge-code-pill" data-code-lang="phaser" aria-pressed="false">Phaser</button>
+                        <button type="button" class="ge-code-pill" data-code-lang="rosetta" aria-pressed="false">Rosetta</button>
+                        <button type="button" class="ge-code-pill" data-code-lang="godot" aria-pressed="false">Godot</button>
+                        <button type="button" class="ge-code-pill" data-code-lang="pygame" aria-pressed="false">Pygame</button>
+                      </div>
+                      <pre class="ge-mini-code" id="ge-mini-code">Loading live code…</pre>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
-          <p class="cl-lede">A game engine takes care of the repetitive code so you can spend more time making your game fun. Meet two browser-based engines—<strong>Kaplay</strong> and <strong>Phaser</strong>—and decide which one fits your project.</p>
+        </section>
+
+        <!-- ===============================================================
+             HERO & LESSON NAVIGATION
+             =============================================================== -->
+        <section class="hero cl-hero">
+          <p class="eyebrow">Game Design &amp; Development · Complete K–12 Guide</p>
+          <h1>Build Your First 2D Game — Every Way Possible</h1>
+          <div class="cl-hero-meta">
+            <span>Grades K–12</span><span class="dot"></span>
+            <span>No-Code to Pro Engines</span><span class="dot"></span>
+            <span>Kaplay &amp; Phaser 3</span><span class="dot"></span>
+            <span>Scratch · MakeCode · Godot · Pygame</span>
+          </div>
+          <p class="cl-lede">There is no single “right” way to make your first 2D video game. Whether you are a kindergartner snapping icon blocks together, a middle schooler coding a browser platformer in <strong>Kaplay</strong>, or a high schooler building tilemaps in <strong>Phaser 3</strong>, <strong>Godot 4</strong>, or <strong>Python</strong>, every 2D game runs on the same core ideas.</p>
           <div class="mission">
             <span class="mission-icon" aria-hidden="true">🏁</span>
             <strong>Your mission</strong>
-            <span>Pick the best engine for a game idea and explain why.</span>
+            <span>Play and tweak a starter game in the lab above, export your own HTML copy, and pick the best engine path for your age, device, and dream game.</span>
           </div>
         </section>
 
         <nav class="lesson-path" aria-label="Jump to a lesson section">
-          <a href="#frame-lab">Visual lab</a>
-          <a href="#connections">Learning route</a>
-          <a href="#quick-answer">Quick answer</a>
-          <a href="#engine-tools">Engine tools</a>
-          <a href="#compare">Compare</a>
-          <a href="#scenes">Scenes</a>
-          <a href="#code">Code</a>
-          <a href="#vocabulary">Key words</a>
-          <a href="#choose">Choose</a>
+          <a href="#exchange">Import / Export</a>
+          <a href="#pathways">K–12 Paths</a>
+          <a href="#spectrum">5 Paradigms</a>
+          <a href="#engine-finder">Engine Finder</a>
+          <a href="#pillars">6 Pillars</a>
+          <a href="#genres">8 Starter Games</a>
+          <a href="#scenes">Scenes &amp; Rosetta</a>
+          <a href="#code">Compare Code</a>
+          <a href="#workflow">Build &amp; Debug</a>
+          <a href="#connections">More Lessons</a>
         </nav>
 
+        <!-- ===============================================================
+             0. HOSTED ROSETTA 2D + OPEN ASSET EXCHANGE
+             =============================================================== -->
+        <section class="cl-card" id="exchange" style="--card-accent:#0d9488;">
+          <h2><span class="section-kicker">⇄</span>Build Here, Move Anywhere: Open Asset &amp; Engine Exchange</h2>
+          <p>The studio above is powered by ClassroomOS’s hosted <strong>Rosetta 2D</strong> engine. Nothing you build is locked inside this website — every sprite, level, and scene exports in open industry-standard formats so you can continue in <strong>Godot 4</strong>, <strong>Phaser 3</strong>, <strong>Tiled</strong>, <strong>Unity</strong>, <strong>GameMaker</strong>, <strong>Scratch</strong>, <strong>MakeCode Arcade</strong>, or <strong>Pygame</strong>.</p>
 
-        <section class="cl-card" id="frame-lab" style="--card-accent:#2563eb;">
-          <h2>Watch the engine do one frame of work</h2>
-          <p><strong>Predict:</strong> if a player has gravity but no solid collision response, will the floor stop it? Test below. Each click advances one slowed teaching frame (0.1 seconds).</p>
-          <div class="frame-lab">
-            <div>
-              <div class="lab-stage" role="img" aria-label="Blue square player above a floor; position is reported below"><div class="lab-player" id="lab-player"></div><div class="lab-floor">Floor at y = 210 · y increases downward</div></div>
-              <div class="lab-controls">
-                <label>Input <select id="lab-input"><option value="0">No movement</option><option value="-1">Left</option><option value="1">Right</option></select></label>
-                <label><input type="checkbox" id="lab-gravity" checked> Gravity</label>
-                <label><input type="checkbox" id="lab-solid" checked> Solid floor</label>
-                <button type="button" id="lab-step">Step one frame</button><button type="button" id="lab-reset">Reset</button>
-              </div>
-              <p class="lab-readout" id="lab-state" aria-live="polite"></p>
-            </div>
-            <div class="lab-trace">
-              <strong>The engine repeats this work</strong>
-              <ol><li>Read the selected input.</li><li>Update velocity and position.</li><li>Resolve solid collisions.</li><li>Draw the new state.</li></ol>
-              <p id="lab-result" aria-live="polite"></p>
-              <p><strong>You still write the rules:</strong> what happens when a coin is collected, how to win, and what makes the game fun.</p>
-            </div>
+          <div class="ge-exchange-grid">
+            <article class="ge-exchange-card">
+              <span class="ge-fmt">.png + sprites.json</span>
+              <strong>Custom Sprite Pack</strong>
+              <p>Draw on the 8×8 pad or upload any PNG/SVG in <strong>Assets</strong>. Export a clean <code>.zip</code> to drop directly into Scratch Costumes, MakeCode, GDevelop, Unity, Godot, or Pygame.</p>
+            </article>
+            <article class="ge-exchange-card">
+              <span class="ge-fmt">.tiled.json / .tmj</span>
+              <strong>Tiled Tilemap Exchange</strong>
+              <p>Export your painted level for the free <strong>Tiled</strong> editor (or Godot, Phaser, Unity, GameMaker). <em>And</em> import Tiled maps right back into the studio to playtest immediately.</p>
+            </article>
+            <article class="ge-exchange-card">
+              <span class="ge-fmt">Godot 4 &amp; Phaser 3 .zip</span>
+              <strong>Ready-to-Open Projects</strong>
+              <p>One click builds a real <code>project.godot</code> (with scenes, TileSet collision &amp; GDScript stubs) or a runnable Phaser 3 project (with Arcade Physics, Tiled JSON &amp; your PNGs).</p>
+            </article>
+            <article class="ge-exchange-card">
+              <span class="ge-fmt">.rosetta.json</span>
+              <strong>Classroom Save File</strong>
+              <p>Saves your genre, theme, physics sliders, painted map, <em>and</em> embedded custom sprites into one portable file. Reload it anytime on any Chromebook or share it with a teammate.</p>
+            </article>
           </div>
-          <p><small>This is a simplified teaching model, not a running Kaplay or Phaser game. Real engines manage timing and their own update/physics order.</small></p>
-          <div class="try-it"><span class="icon" aria-hidden="true">🔎</span><strong>Test, compare, explain</strong><span>Step until the square lands. Reset, turn off “Solid floor,” and repeat. Then reset and turn off gravity. Explain which system changed each result. Use <a href="from-scratch-browser-game.html">the browser game loop lesson</a> to see the work an engine replaces.</span></div>
-          <div class="pg-grid" style="margin-top:0.9rem;">
-            <figure class="pg-card pg-contain" data-zoomable data-lightbox-group="2d-engines">
-              <img src="../../../assets/images/lessons/2d-game-dev/game-loop-cycle-diagram.svg" alt="Diagram of the continuous 60 FPS game loop repeating Input polling, Physics Update, Collision Resolution, and Render draw calls every 16.6ms frame." loading="lazy" />
-              <figcaption><strong>Every Frame Under the Hood</strong> Each time you press “Step one frame,” an engine advances input, physics, collisions, and drawing in order.</figcaption>
-            </figure>
-          </div>
-        </section>
-        <section class="cl-card" id="connections">
-          <h2>Your route from idea to playable game</h2>
-          <p>Use these lessons when you need the next skill. The tutorials teach game mechanics; adapt their rules to your chosen engine.</p>
-          <div class="lesson-connections">
-            <a href="game-design-thinking.html"><strong>1. Design the experience</strong><span>Define the goal, player action, feedback, and challenge before choosing tools.</span></a>
-            <a href="from-scratch-browser-game.html"><strong>2. Understand the browser loop</strong><span>Connect input, update, collision, and drawing to the frame lab.</span></a>
-            <a href="pygame-game-loop.html"><strong>Compare with Python &amp; Pygame</strong><span>The language changes; the repeating input–update–draw pattern remains.</span></a>
-            <a href="game-tutorials/pong.html"><strong>3. Prototype with Pong</strong><span>Practice movement, bouncing, scoring, and a clear win condition.</span></a>
-            <a href="game-tutorials/maze.html"><strong>Build a maze</strong><span>Connect a grid-based level to tilemaps and wall collisions.</span></a>
-            <a href="game-jam-week.html"><strong>4. Plan, playtest, and share</strong><span>Choose a small scope, collect feedback, and finish a demo.</span></a>
-          </div>
-        </section>
-
-        <section class="cl-card" id="quick-answer" style="--card-accent:#f59e0b;">
-          <h2><span class="section-kicker">0</span>The quick answer</h2>
-          <p>For a first JavaScript prototype, <strong>Kaplay</strong> is a useful starting point. For a project built around tilemaps and scene organization, explore <strong>Phaser 3</strong>. Both can build substantial games; choose based on the features, examples, and code you understand.</p>
-          <div class="quick-pick">
-            <div class="pick kaplay"><span aria-hidden="true">🌱</span><strong>Kaplay = easier start</strong><small>Shorter code and quick prototypes</small></div>
-            <div class="pick phaser"><span aria-hidden="true">🧰</span><strong>Phaser = more tools</strong><small>More setup, but room to build bigger</small></div>
-          </div>
-        </section>
-
-        <!-- What is an engine -->
-        <section class="cl-card" id="engine-tools">
-          <h2><span class="section-kicker">1</span>What does a game engine do?</h2>
-          <p>Think of a game engine as a <strong>toolbox for making games</strong>. It gives you ready-made code for jobs that almost every game needs.</p>
-
-          <ul class="concept-list">
-            <li><strong>Scenes</strong> — switch between a menu, a level, and a game-over screen</li>
-            <li><strong>Sprites</strong> — show and animate characters, enemies, and items</li>
-            <li><strong>Physics</strong> — add gravity, speed, bouncing, and collisions</li>
-            <li><strong>Controls</strong> — read the keyboard, mouse, touchscreen, or gamepad</li>
-            <li><strong>Sound</strong> — play music and sound effects</li>
-            <li><strong>Loading</strong> — prepare images and sounds before the game begins</li>
-            <li><strong>Camera</strong> — follow the player, zoom, or shake after a big hit</li>
-          </ul>
 
           <div class="callout green">
-            <strong>Remember:</strong> Coding from scratch helps you learn how games work. An engine helps you make a bigger game faster. Both are useful skills.
+            <strong>Bring your own ClassroomOS art!</strong> Draw a crisp hero or tile in <a href="../../2d-design/2d-game-dev/pixel-art-sprites.html">Pixel Art Sprites</a>, download the PNG, then upload it in the <strong>Assets</strong> tab above. Your character instantly appears in the live game <em>and</em> travels inside every engine export!
           </div>
-          <div class="pg-grid" style="margin-top:0.9rem;">
+        </section>
+
+        <!-- ===============================================================
+             1. K–12 GRADE-BAND PATHWAYS
+             =============================================================== -->
+        <section class="cl-card" id="pathways" style="--card-accent:#047857;">
+          <h2><span class="section-kicker">1</span>Start Where You Are: Your K–12 Pathway</h2>
+          <p>Every age group can ship a real, joyful game when the tool matches reading level, typing speed, and device. Pick your grade band to see the ideal first goal, tool, and project scope.</p>
+
+          <div class="ge-band-tabs" role="tablist" aria-label="K-12 grade band pathways">
+            <button class="ge-band-tab" type="button" role="tab" aria-selected="true" data-band="k2">
+              <strong>K–2 · Explorers</strong>
+              <span>Ages 5–8 · Tap &amp; Visual Blocks</span>
+            </button>
+            <button class="ge-band-tab" type="button" role="tab" aria-selected="false" tabindex="-1" data-band="g35">
+              <strong>3–5 · Builders</strong>
+              <span>Ages 8–11 · Event Logic &amp; Sprites</span>
+            </button>
+            <button class="ge-band-tab" type="button" role="tab" aria-selected="false" tabindex="-1" data-band="g68">
+              <strong>6–8 · Creators</strong>
+              <span>Ages 11–14 · First Code &amp; Loops</span>
+            </button>
+            <button class="ge-band-tab" type="button" role="tab" aria-selected="false" tabindex="-1" data-band="g912">
+              <strong>9–12 · Architects</strong>
+              <span>Ages 14–18 · Real Engines &amp; Polish</span>
+            </button>
+          </div>
+
+          <div class="ge-band-panel" id="ge-band-k2" role="tabpanel">
+            <p><strong>Big Idea:</strong> Cause and effect! When I tap or press a button, my character moves, plays a sound, and celebrates.</p>
+            <div class="ge-band-grid">
+              <div class="ge-band-box"><h4>Best Tools</h4><ul><li><strong>First 2D Game Lab</strong> above (K–2 Easy preset)</li><li><strong>ScratchJr</strong> (iPad / Chromebook)</li><li><strong>Scratch</strong> (with a teacher starter template)</li></ul></div>
+              <div class="ge-band-box"><h4>First 3 Games</h4><ul><li>Tap-to-Catch Apple Basket</li><li>Interactive Animal Story</li><li>Simple Maze to the Treasure</li></ul></div>
+              <div class="ge-band-box"><h4>Core Skills</h4><ul><li>Sequencing (first, next, then)</li><li>Left / right / up / down directions</li><li>Unplugged board-game rules before screens</li></ul></div>
+            </div>
+            <p style="margin-top:0.75rem;"><button type="button" class="ge-btn ge-btn-primary" data-filter-grade="k2">Show K–2 Tools in Engine Finder ↓</button></p>
+          </div>
+
+          <div class="ge-band-panel" id="ge-band-g35" role="tabpanel" hidden>
+            <p><strong>Big Idea:</strong> Rules, variables, and coordinates! Your game remembers a score, counts lives, and changes difficulty.</p>
+            <div class="ge-band-grid">
+              <div class="ge-band-box"><h4>Best Tools</h4><ul><li><strong>Scratch</strong> (full creative freedom)</li><li><strong>MakeCode Arcade</strong> (built-in pixel editor &amp; tilemaps)</li><li><strong>GDevelop</strong> or <strong>Construct 3</strong> (event sheets)</li></ul></div>
+              <div class="ge-band-box"><h4>First 3 Games</h4><ul><li>Robot Rescue (Catch + Dodge hybrid)</li><li>2-Level Maze Runner with Keys</li><li>Clicker / Bakery Upgrade Game</li></ul></div>
+              <div class="ge-band-box"><h4>Core Skills</h4><ul><li>Events (“When key pressed → do”)</li><li><code>score</code> &amp; <code>lives</code> variables</li><li>Debugging by asking “What did I expect?”</li></ul></div>
+            </div>
+            <p style="margin-top:0.75rem;"><button type="button" class="ge-btn ge-btn-primary" data-filter-grade="g35">Show 3–5 Tools in Engine Finder ↓</button></p>
+          </div>
+
+          <div class="ge-band-panel" id="ge-band-g68" role="tabpanel" hidden>
+            <p><strong>Big Idea:</strong> Transitioning from blocks to real text code! Learn how game loops, velocity, gravity, and hitboxes actually work.</p>
+            <div class="ge-band-grid">
+              <div class="ge-band-box"><h4>Best Tools</h4><ul><li><strong>Kaplay</strong> (shortest JS syntax)</li><li><strong>MakeCode Arcade</strong> (Blocks ↔ JS/Python toggle)</li><li><strong>Plain HTML5 Canvas</strong>, <strong>Rosetta 2D</strong>, or <strong>Pygame Zero</strong></li></ul></div>
+              <div class="ge-band-box"><h4>First 3 Games</h4><ul><li>Pong or Breakout Remix</li><li>3-Room Tilemap Platformer</li><li>Wave-Based Space Shooter</li></ul></div>
+              <div class="ge-band-box"><h4>Core Skills</h4><ul><li><code>Input → Update → Collision → Draw</code></li><li>AABB hitboxes &amp; delta time (<code>dt</code>)</li><li>Playtesting with classmates &amp; iterating</li></ul></div>
+            </div>
+            <p style="margin-top:0.75rem;"><button type="button" class="ge-btn ge-btn-primary" data-filter-grade="g68">Show 6–8 Tools in Engine Finder ↓</button></p>
+          </div>
+
+          <div class="ge-band-panel" id="ge-band-g912" role="tabpanel" hidden>
+            <p><strong>Big Idea:</strong> Software architecture and game feel! Organize multi-scene projects, import custom art/audio, and ship a portfolio build.</p>
+            <div class="ge-band-grid">
+              <div class="ge-band-box"><h4>Best Tools</h4><ul><li><strong>Phaser 3</strong> (web portfolio &amp; Tiled maps)</li><li><strong>Godot 4</strong> (industry-grade 2D nodes &amp; exports)</li><li><strong>GameMaker</strong>, <strong>Unity 2D</strong>, or <strong>Pygame</strong></li></ul></div>
+              <div class="ge-band-box"><h4>First 3 Games</h4><ul><li>Juicy Precision Platformer (coyote time, dash)</li><li>Top-Down Action RPG / Roguelike</li><li>Rhythm or Puzzle Game with Custom Levels</li></ul></div>
+              <div class="ge-band-box"><h4>Core Skills</h4><ul><li>Fixed timestep, state machines, collision layers</li><li>Tilemap JSON pipelines &amp; sprite sheets</li><li>Accessibility, credits, version control &amp; hosting</li></ul></div>
+            </div>
+            <p style="margin-top:0.75rem;"><button type="button" class="ge-btn ge-btn-primary" data-filter-grade="g912">Show 9–12 Tools in Engine Finder ↓</button></p>
+          </div>
+        </section>
+
+        <!-- ===============================================================
+             2. EVERY WAY TO BUILD (5 PARADIGMS)
+             =============================================================== -->
+        <section class="cl-card" id="spectrum" style="--card-accent:#6d28d9;">
+          <h2><span class="section-kicker">2</span>Every Possibility: The 5 Ways to Build a 2D Game</h2>
+          <p>Professional studios and kindergarten classrooms sit on the exact same ladder. Moving right adds power and custom control; moving left gets a playable prototype on screen faster.</p>
+
+          <div class="ge-spectrum">
+            <article class="ge-rung" style="--rung-color:#d97706;">
+              <span class="rung-step">Level 1 · No-Code</span>
+              <h3>Visual Blocks &amp; Event Sheets</h3>
+              <p>Zero typing syntax errors. Focus 100% on logic, art, storytelling, and cause-and-effect rules.</p>
+              <span class="rung-tools">ScratchJr · Scratch · Twine · GDevelop · Construct 3</span>
+            </article>
+            <article class="ge-rung" style="--rung-color:#0284c7;">
+              <span class="rung-step">Level 2 · Bridge</span>
+              <h3>Blocks ↔ Text Code</h3>
+              <p>Build with snap blocks, then flip one switch to see the exact same game in JavaScript or Python.</p>
+              <span class="rung-tools">MakeCode Arcade · GameMaker Visual</span>
+            </article>
+            <article class="ge-rung" style="--rung-color:#059669;">
+              <span class="rung-step">Level 3 · From Scratch</span>
+              <h3>Pure Code Loop</h3>
+              <p>Write your own loop, keys, and collision math with zero black boxes to master CS fundamentals.</p>
+              <span class="rung-tools">HTML5 Canvas JS · Pygame</span>
+            </article>
+            <article class="ge-rung" style="--rung-color:#4f46e5;">
+              <span class="rung-step">Level 4 · Rapid 2D</span>
+              <h3>Lightweight Browser Engines</h3>
+              <p>One script tag gives you sprites, gravity, scenes, and sound — instant sharing by URL or Chromebook.</p>
+              <span class="rung-tools">Kaplay · Rosetta 2D · Phaser 3</span>
+            </article>
+            <article class="ge-rung" style="--rung-color:#be123c;">
+              <span class="rung-step">Level 5 · Full Suite</span>
+              <h3>Desktop Production Engines</h3>
+              <p>Visual scene editors, tile painting, animation timelines, shaders, and store-ready exports.</p>
+              <span class="rung-tools">Godot 4 · GameMaker · Unity 2D</span>
+            </article>
+          </div>
+
+          <div class="callout green">
+            <strong>Key takeaway:</strong> Switching engines later is <em>not</em> starting over. A <strong>Sprite</strong>, <strong>Scene</strong>, <strong>Hitbox</strong>, <strong>Tilemap</strong>, and <strong>Game Loop</strong> work the exact same way from Scratch all the way to Godot and Unity.
+          </div>
+        </section>
+
+        <!-- ===============================================================
+             3. INTERACTIVE ENGINE FINDER
+             =============================================================== -->
+        <section class="cl-card" id="engine-finder" style="--card-accent:#2563eb;">
+          <h2><span class="section-kicker">3</span>Interactive Engine Finder (14 K–12 Tools)</h2>
+          <p>Not sure which tool to pick for yourself or your class? Filter by grade, experience, device, and game idea to rank the best matches — including honest trade-offs.</p>
+
+          <div class="ge-filter-bar" role="region" aria-label="Filter game engines">
+            <div class="ge-filter-field">
+              <label for="ef-grade">Grade Band</label>
+              <select id="ef-grade" class="ge-select">
+                <option value="all">All grades (K–12)</option>
+                <option value="k2">K–2 (Ages 5–8)</option>
+                <option value="g35">3–5 (Ages 8–11)</option>
+                <option value="g68">6–8 (Ages 11–14)</option>
+                <option value="g912">9–12 (Ages 14–18)</option>
+              </select>
+            </div>
+            <div class="ge-filter-field">
+              <label for="ef-level">Coding Level</label>
+              <select id="ef-level" class="ge-select">
+                <option value="all">Any experience</option>
+                <option value="nocode">No-code / complete beginner</option>
+                <option value="blocks">Visual blocks / events</option>
+                <option value="firstcode">First text code</option>
+                <option value="fluent">Comfortable coder</option>
+              </select>
+            </div>
+            <div class="ge-filter-field">
+              <label for="ef-device">Device</label>
+              <select id="ef-device" class="ge-select">
+                <option value="all">Any device</option>
+                <option value="browser">Chromebook / web browser</option>
+                <option value="tablet">iPad / tablet</option>
+                <option value="desktop">Laptop / desktop (installs OK)</option>
+              </select>
+            </div>
+            <div class="ge-filter-field">
+              <label for="ef-genre">Game Style</label>
+              <select id="ef-genre" class="ge-select">
+                <option value="all">Any 2D genre</option>
+                <option value="platformer">Platformer</option>
+                <option value="maze">Top-Down / Maze</option>
+                <option value="catch">Catch &amp; Dodge</option>
+                <option value="shooter">Space Shooter</option>
+                <option value="puzzle">Puzzle / Clicker</option>
+                <option value="story">Story / CYOA</option>
+              </select>
+            </div>
+          </div>
+
+          <p class="ge-finder-meta" id="ef-meta" aria-live="polite"></p>
+          <div class="ge-engine-grid" id="ef-grid"></div>
+
+          <div class="pg-grid ge-fig-grid" style="margin-top:1rem;">
             <figure class="pg-card pg-contain" data-zoomable data-lightbox-group="2d-engines">
               <img src="../../../assets/images/lessons/2d-game-engines/engine-architecture-layers.svg" alt="Layered diagram showing student game logic (rules, scoring, level design) sitting above built-in engine subsystems (scene graph, input, physics, audio, preloader, renderer)." loading="lazy" />
-              <figcaption><strong>Your Rules on Top of Engine Plumbing</strong> The engine manages asset preloading, scenes, physics, and frame rendering so you write the gameplay rules.</figcaption>
+              <figcaption><strong>Your Rules on Top of Engine Plumbing</strong> The engine handles asset preloading, scenes, physics, and frame rendering so you focus on gameplay rules.</figcaption>
             </figure>
-          </div>
-        </section>
-
-        <!-- Engine overview -->
-        <section class="cl-card" id="compare" style="--card-accent:#8b5cf6;">
-          <h2><span class="section-kicker">2</span>Meet Kaplay and Phaser</h2>
-          <p>Both engines are free and work in a web browser. They can make the same kinds of 2D games, but they feel different to use.</p>
-
-          <div class="engine-cols">
-            <div class="engine-card kaplay">
-              <h3>Kaplay <span class="badge">Beginner Friendly</span></h3>
-              <ul>
-                <li>Short, readable code</li>
-                <li>Add abilities like gravity as building blocks</li>
-                <li>Great for platformers and small arcade games</li>
-                <li>Fast setup for class projects and game jams</li>
-              </ul>
-            </div>
-            <div class="engine-card phaser">
-              <h3>Phaser 3 <span class="badge">Scene &amp; Map Tools</span></h3>
-              <ul>
-                <li>Uses an organized scene system</li>
-                <li>Includes several physics choices</li>
-                <li>Strong tools for maps, effects, and cameras</li>
-                <li>Better for larger, more detailed games</li>
-              </ul>
-            </div>
-          </div>
-
-          <div class="table-wrap"><table class="compare-table">
-            <thead><tr><th>Feature</th><th>Kaplay</th><th>Phaser 3</th></tr></thead>
-            <tbody>
-              <tr><td>Setup time</td><td><span class="check">⚡ 1 line</span></td><td><span class="warn">⏱ 10 min</span></td></tr>
-              <tr><td>Learning curve</td><td><span class="check">✓ Gentle</span></td><td><span class="warn">⚠ Moderate</span></td></tr>
-              <tr><td>Physics quality</td><td><span class="warn">⚠ Basic/Medium</span></td><td><span class="check">✓ Advanced</span></td></tr>
-              <tr><td>Documentation</td><td><span class="check">✓ Good</span></td><td><span class="check">✓ Excellent</span></td></tr>
-              <tr><td>Community size</td><td><span class="warn">⚠ Medium</span></td><td><span class="check">✓ Large</span></td></tr>
-              <tr><td>Game Jam speed</td><td><span class="check">✓ Useful fit</span></td><td><span class="warn">✓ Also possible</span></td></tr>
-              <tr><td>Large projects</td><td><span class="warn">✓ Also possible</span></td><td><span class="check">✓ Useful fit</span></td></tr>
-            </tbody>
-          </table></div>
-          <div class="pg-grid" style="margin-top:0.9rem;">
             <figure class="pg-card pg-contain" data-zoomable data-lightbox-group="2d-engines">
               <img src="../../../assets/images/lessons/2d-game-engines/engine-tradeoff-matrix.svg" alt="Comparison matrix contrasting Plain Canvas 2D, Kaplay, and Phaser 3 across setup complexity, built-in physics and tilemap support, and project fit." loading="lazy" />
-              <figcaption><strong>Picking the Right Tool for the Build</strong> Start from scratch to learn math internals, pick Kaplay for rapid prototypes, or pick Phaser 3 for complex tilemaps.</figcaption>
+              <figcaption><strong>Browser Code Tradeoffs</strong> Plain Canvas teaches the math internals, Kaplay gives rapid prototypes, and Phaser 3 scales to tilemap-heavy builds.</figcaption>
             </figure>
           </div>
         </section>
 
-        <!-- Scene lifecycle -->
+        <!-- ===============================================================
+             4. SIX UNIVERSAL PILLARS + VISUAL DIAGRAMS
+             =============================================================== -->
+        <section class="cl-card" id="pillars" style="--card-accent:#0284c7;">
+          <h2><span class="section-kicker">4</span>The 6 Universal Pillars of Every 2D Game</h2>
+          <p>Zoom any diagram below to discuss it as a class. No matter what engine you choose, every playable 2D game combines these six building blocks:</p>
+
+          <div class="ge-pillar-grid">
+            <div class="ge-pillar"><strong>1. Goal &amp; Rules</strong><span>What does the player try to do, what stops them, and how do they win or lose? One sentence is enough to start.</span></div>
+            <div class="ge-pillar"><strong>2. Player &amp; Input</strong><span>Keyboard, mouse, touch, or gamepad reads become actions like <em>move left</em>, <em>jump</em>, or <em>fire</em>.</span></div>
+            <div class="ge-pillar"><strong>3. Physics &amp; Loop</strong><span>Every ~16.6 ms (60 FPS), velocity updates position using delta time (<code>dt</code>) so speed is fair on every computer.</span></div>
+            <div class="ge-pillar"><strong>4. Collision &amp; Hitboxes</strong><span>Simple invisible rectangles (AABBs) check if the player touched a floor, coin, wall, or hazard.</span></div>
+            <div class="ge-pillar"><strong>5. Feedback &amp; “Juice”</strong><span>Sounds, particles, screen shake, score pops, and coyote time turn stiff math into a satisfying game.</span></div>
+            <div class="ge-pillar"><strong>6. Scenes &amp; Levels</strong><span>Title screen → Level 1 → Win/Lose → Restart. Good levels teach safely before raising the stakes.</span></div>
+          </div>
+
+          <div class="pg-grid ge-fig-grid">
+            <figure class="pg-card pg-contain" data-zoomable data-lightbox-group="2d-engines">
+              <img src="../../../assets/images/lessons/2d-game-dev/game-loop-cycle-diagram.svg" alt="Diagram of the continuous 60 FPS game loop repeating Input polling, Physics Update, Collision Resolution, and Render draw calls every 16.6ms frame." loading="lazy" />
+              <figcaption><strong>The 60 FPS Game Loop</strong> Every video game repeats Input → Physics → Collision → Draw dozens of times every second.</figcaption>
+            </figure>
+            <figure class="pg-card pg-contain" data-zoomable data-lightbox-group="2d-engines">
+              <img src="../../../assets/images/lessons/2d-game-dev/aabb-collision-diagram.svg" alt="Diagram showing two axis-aligned bounding boxes overlapping on both x and y axes to detect a collision." loading="lazy" />
+              <figcaption><strong>AABB Hitboxes</strong> Engines rarely test every pixel of a character. Two boxes overlap when their x-ranges and y-ranges both cross.</figcaption>
+            </figure>
+            <figure class="pg-card pg-contain" data-zoomable data-lightbox-group="2d-engines">
+              <img src="../../../assets/images/lessons/2d-game-dev/jump-curves-diagram.svg" alt="Diagram comparing parabolic jump curves with gravity, peak height, and coyote time forgiveness windows." loading="lazy" />
+              <figcaption><strong>Jump Curves &amp; Coyote Time</strong> Upward velocity fights gravity every frame. Allowing jumps 0.1 s after leaving a ledge makes controls feel fair.</figcaption>
+            </figure>
+            <figure class="pg-card pg-contain" data-zoomable data-lightbox-group="2d-engines">
+              <img src="../../../assets/images/lessons/2d-game-dev/sprite-anatomy-diagram.svg" alt="Diagram illustrating sprite anatomy, pixel resolution, pivot points, and visual readability versus collision box." loading="lazy" />
+              <figcaption><strong>Sprites vs. Hitboxes</strong> A sprite is the picture the player sees; its hitbox is often slightly smaller so near-misses feel generous.</figcaption>
+            </figure>
+            <figure class="pg-card pg-contain" data-zoomable data-lightbox-group="2d-engines">
+              <img src="../../../assets/images/lessons/2d-game-dev/camera-deadzone-diagram.svg" alt="Diagram explaining how a 2D camera follows a player smoothly using a central deadzone before scrolling." loading="lazy" />
+              <figcaption><strong>Cameras &amp; Deadzones</strong> Letting the player move inside a small middle box stops the camera from jittering on tiny steps.</figcaption>
+            </figure>
+            <figure class="pg-card pg-contain" data-zoomable data-lightbox-group="2d-engines">
+              <img src="../../../assets/images/lessons/2d-game-dev/level-pacing-kishotenketsu-diagram.svg" alt="Four-beat level design pacing diagram: Introduce safely, Develop the mechanic, Twist with a surprise, and Conclude with mastery." loading="lazy" />
+              <figcaption><strong>4-Beat Level Design</strong> Teach a mechanic safely, practice it, add a twist, then celebrate mastery — zero tutorial wall of text required.</figcaption>
+            </figure>
+          </div>
+        </section>
+
+        <!-- ===============================================================
+             5. EIGHT CLASSIC STARTER GAME ARCHETYPES
+             =============================================================== -->
+        <section class="cl-card" id="genres" style="--card-accent:#d97706;">
+          <h2><span class="section-kicker">5</span>Pick Your First Game Blueprint (8 Classic Genres)</h2>
+          <p>The fastest way to finish a game is to remix a tiny, proven genre. Start with one fun action, get it playable in 30 minutes, then make it yours with art, sound, and twists!</p>
+
+          <div class="ge-genre-grid">
+            <article class="ge-genre-card">
+              <span class="ge-grade-chip">Best: K–5 · Fastest win</span>
+              <h3>🧺 Catch &amp; Dodge</h3>
+              <p>Move left/right, catch good items (+1), dodge bad items (−1 life). Teaches spawning, variables, and collisions.</p>
+              <div class="ge-genre-actions">
+                <button type="button" data-launch-genre="catch">Try in Lab ↑</button>
+                <a href="game-tutorials/catch.html">Tutorial →</a>
+              </div>
+            </article>
+            <article class="ge-genre-card">
+              <span class="ge-grade-chip">Best: K–5 · Great with tablets</span>
+              <h3>👆 Clicker / Idle</h3>
+              <p>Tap/click to earn points, buy upgrades, and watch timers scale. Perfect for creative themes and math ratios.</p>
+              <div class="ge-genre-actions">
+                <a href="game-tutorials/clicker.html">Open Tutorial →</a>
+              </div>
+            </article>
+            <article class="ge-genre-card">
+              <span class="ge-grade-chip">Best: 2–8 · Grid thinking</span>
+              <h3>🧭 Top-Down Maze</h3>
+              <p>Navigate walls, collect keys/gems, avoid patrols, unlock the exit. Introduces tilemaps and solid wall resolution.</p>
+              <div class="ge-genre-actions">
+                <button type="button" data-launch-genre="maze">Try in Lab ↑</button>
+                <a href="game-tutorials/maze.html">Tutorial →</a>
+              </div>
+            </article>
+            <article class="ge-genre-card">
+              <span class="ge-grade-chip">Best: 4–9 · Physics math</span>
+              <h3>🏓 Pong / Paddle</h3>
+              <p>Move a paddle, bounce a ball off angles, race to 5 points. Great for 2-player local fun and reflection vectors.</p>
+              <div class="ge-genre-actions">
+                <a href="game-tutorials/pong.html">Open Tutorial →</a>
+              </div>
+            </article>
+            <article class="ge-genre-card">
+              <span class="ge-grade-chip">Best: 5–9 · One-button</span>
+              <h3>🐤 Flappy / Endless</h3>
+              <p>Tap to fight gravity and thread scrolling gaps. Teaches object recycling, gravity feel, and instant restart loops.</p>
+              <div class="ge-genre-actions">
+                <a href="game-tutorials/flappy.html">Open Tutorial →</a>
+              </div>
+            </article>
+            <article class="ge-genre-card">
+              <span class="ge-grade-chip">Best: 6–12 · Classic challenge</span>
+              <h3>🏃 Side Platformer</h3>
+              <p>Run, jump across platforms, collect coins, dodge hazards, reach the flag. Teaches coyote time, jump curves, and level flow.</p>
+              <div class="ge-genre-actions">
+                <button type="button" data-launch-genre="platformer">Try in Lab ↑</button>
+              </div>
+            </article>
+            <article class="ge-genre-card">
+              <span class="ge-grade-chip">Best: 6–12 · Action waves</span>
+              <h3>🚀 Space Shooter</h3>
+              <p>Dodge enemies, fire lasers with a cooldown timer, trigger explosions and wave patterns. Teaches lists and projectiles.</p>
+              <div class="ge-genre-actions">
+                <button type="button" data-launch-genre="shooter">Try in Lab ↑</button>
+                <a href="game-tutorials/shooter.html">Tutorial →</a>
+              </div>
+            </article>
+            <article class="ge-genre-card">
+              <span class="ge-grade-chip">Best: K–12 · Story &amp; music</span>
+              <h3>📖 Story, Quiz &amp; Rhythm</h3>
+              <p>Branching adventures, trivia quests, or beat-timing games let writers, musicians, and artists shine alongside coders.</p>
+              <div class="ge-genre-actions">
+                <a href="game-tutorials/cyoa.html">CYOA →</a>
+                <a href="game-tutorials/quiz.html">Quiz →</a>
+                <a href="game-tutorials/rhythm.html">Rhythm →</a>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <!-- ===============================================================
+             6. SCENE LIFECYCLE & ROSETTA TRANSLATOR
+             =============================================================== -->
         <section class="cl-card" id="scenes" style="--card-accent:#f97316;">
-          <h2><span class="section-kicker">3</span>How a scene starts and runs</h2>
-          <p>A <strong>scene</strong> is one part of a game, such as the menu, a level, or the game-over screen. A common Phaser 3 scene uses these lifecycle methods (an optional <code>init()</code> can come first). Loading and setup happen when the scene starts; update repeats while it runs:</p>
+          <h2><span class="section-kicker">6</span>How a Scene Starts and Runs (In Every Engine)</h2>
+          <p>A <strong>scene</strong> is one screen or level of your game (title screen, level 1, shop, game over). Nearly every 2D engine divides a scene into the same three jobs — only the names change:</p>
 
           <div class="lifecycle">
             <div class="lc-box preload">
-              <strong>preload()</strong>
-              <small>Get images and<br>sounds ready</small>
+              <strong>1. preload() / load</strong>
+              <small>Load sprites, tilemaps,<br>fonts &amp; sounds once</small>
             </div>
-            <div class="lc-arrow">→</div>
+            <div class="lc-arrow" aria-hidden="true">→</div>
             <div class="lc-box create">
-              <strong>create()</strong>
-              <small>Build the level<br>and add the player</small>
+              <strong>2. create() / ready</strong>
+              <small>Build the level, spawn<br>player &amp; bind keys</small>
             </div>
-            <div class="lc-arrow">→</div>
+            <div class="lc-arrow" aria-hidden="true">→</div>
             <div class="lc-box update">
-              <strong>update()</strong>
-              <small>Repeat: move and<br>check collisions</small>
+              <strong>3. update() / step</strong>
+              <small>Repeat 60× per second:<br>input, physics, collisions</small>
             </div>
           </div>
 
-          <p>Kaplay does these jobs too, but hides more of the setup. You create a scene, use <code>add()</code> to place objects, and Kaplay keeps the game running.</p>
-          <p>Every engine has the same three jobs: a place for the level's objects, setup that runs once, and an update that runs every frame. Pick engines below to see what each one calls them.</p>
-          <div data-rosetta="core.scene core.ready loop.frame"></div>
-          <div class="try-it"><span class="icon" aria-hidden="true">💭</span><strong>Quick check</strong><span>Which step repeats many times each second? Answer: <code>update()</code>.</span></div>
+          <p>Toggle the engines you plan to use below to translate the exact same concept across tools:</p>
+          <div data-rosetta="core.scene core.ready loop.frame core.input move.body col.overlap tile.paint"></div>
+
+          <div class="try-it">
+            <span class="icon" aria-hidden="true">💭</span>
+            <strong>Quick check</strong>
+            <span>Why should you load images inside <code>preload()</code> instead of inside <code>update()</code>? Because <code>update()</code> runs 60 times every second — loading inside it would reload the image 3,600 times a minute!</span>
+          </div>
         </section>
 
-        <!-- Code comparison -->
+        <!-- ===============================================================
+             7. SIDE-BY-SIDE FIRST GAME CODE (6 PARADIGMS)
+             =============================================================== -->
         <section class="cl-card" id="code" style="--card-accent:#3b82f6;">
-          <h2><span class="section-kicker">4</span>Compare the code</h2>
-          <p>These are partial API sketches, not complete playable games: the floor and collision setup are omitted. Switch tabs and match each instruction to the frame lab. Kaplay also needs <code>setGravity()</code> for falling; Phaser needs a floor collider or world bounds for <code>blocked.down</code> to become true.</p>
+          <h2><span class="section-kicker">7</span>Compare the Same Player Movement Across 6 Tools</h2>
+          <p>Each tab below builds the exact same core platformer mechanic: move left/right at <code>220</code> px/s, apply gravity, stop on a solid floor, and jump when grounded. Spot the shared pattern!</p>
 
-          <div style="margin-top:0.7rem;">
-            <div class="code-tabs" role="tablist" aria-label="Game engine code examples">
-              <button id="kaplay-tab" class="code-tab kaplay-tab active" type="button" role="tab" aria-selected="true" aria-controls="kaplay-code" onclick="switchTab('kaplay')">Kaplay</button>
-              <button id="phaser-tab" tabindex="-1" class="code-tab phaser-tab" type="button" role="tab" aria-selected="false" aria-controls="phaser-code" onclick="switchTab('phaser')">Phaser 3</button>
+          <div style="margin-top:0.75rem;">
+            <div class="code-tabs" role="tablist" aria-label="Compare game engine starter code">
+              <button id="ctab-scratch" class="code-tab active" type="button" role="tab" aria-selected="true" aria-controls="cpane-scratch" data-code-target="cpane-scratch">Scratch Blocks</button>
+              <button id="ctab-kaplay" class="code-tab" type="button" role="tab" aria-selected="false" tabindex="-1" aria-controls="cpane-kaplay" data-code-target="cpane-kaplay">Kaplay (JS)</button>
+              <button id="ctab-phaser" class="code-tab" type="button" role="tab" aria-selected="false" tabindex="-1" aria-controls="cpane-phaser" data-code-target="cpane-phaser">Phaser 3 (JS)</button>
+              <button id="ctab-rosetta" class="code-tab" type="button" role="tab" aria-selected="false" tabindex="-1" aria-controls="cpane-rosetta" data-code-target="cpane-rosetta">Rosetta 2D</button>
+              <button id="ctab-godot" class="code-tab" type="button" role="tab" aria-selected="false" tabindex="-1" aria-controls="cpane-godot" data-code-target="cpane-godot">Godot 4</button>
+              <button id="ctab-pygame" class="code-tab" type="button" role="tab" aria-selected="false" tabindex="-1" aria-controls="cpane-pygame" data-code-target="cpane-pygame">Pygame</button>
             </div>
-            <div id="kaplay-code" class="code-pane active" role="tabpanel" aria-labelledby="kaplay-tab">
-              <div class="code-block">
-                <pre><span class="cm">// Kaplay — minimal setup, very readable</span>
-<span class="fn">kaplay</span>();
 
-<span class="fn">scene</span>(<span class="str">"game"</span>, () => {
-  <span class="cm">// create a player with components</span>
-  <span class="kw">const</span> player = <span class="fn">add</span>([
-    <span class="fn">rect</span>(<span class="num">32</span>, <span class="num">32</span>),           <span class="cm">// draw a 32×32 rectangle</span>
-    <span class="fn">pos</span>(<span class="num">200</span>, <span class="num">200</span>),          <span class="cm">// starting position</span>
-    <span class="fn">color</span>(BLUE),             <span class="cm">// color it blue</span>
-    <span class="fn">area</span>(),                  <span class="cm">// enable collision detection</span>
-    <span class="fn">body</span>(),                  <span class="cm">// enable gravity/physics</span>
-    <span class="str">"player"</span>,               <span class="cm">// tag for collision queries</span>
-  ]);
-
-  <span class="cm">// movement — checked every frame automatically</span>
-  <span class="fn">onKeyDown</span>(<span class="str">"left"</span>,  () => player.<span class="fn">move</span>(-<span class="num">200</span>, <span class="num">0</span>));
-  <span class="fn">onKeyDown</span>(<span class="str">"right"</span>, () => player.<span class="fn">move</span>( <span class="num">200</span>, <span class="num">0</span>));
-  <span class="fn">onKeyPress</span>(<span class="str">"up"</span>,    () => player.<span class="fn">jump</span>());
-});
-
-<span class="fn">go</span>(<span class="str">"game"</span>);</pre>
-              </div>
+            <div id="cpane-scratch" class="code-pane active" role="tabpanel" aria-labelledby="ctab-scratch">
+              <div class="code-block"><div class="code-copy-bar"><span>Scratch / MakeCode concept (pseudo-blocks)</span><button type="button" class="code-copy-btn">Copy</button></div><pre>when [green flag] clicked
+  go to x: (-120) y: (0)
+  set [vy v] to (0)
+  forever
+    if &lt;key [right arrow v] pressed?&gt; then change x by (4)
+    if &lt;key [left arrow v] pressed?&gt;  then change x by (-4)
+    change [vy v] by (-1)                  // gravity pulls down
+    change y by (vy)
+    if &lt;touching [Floor v]?&gt; then
+      set [vy v] to (0)
+      if &lt;key [space v] pressed?&gt; then set [vy v] to (14)
+    end
+  end</pre></div>
             </div>
-            <div id="phaser-code" class="code-pane" role="tabpanel" aria-labelledby="phaser-tab" hidden>
-              <div class="code-block">
-                <pre><span class="cm">// Phaser 3 — explicit scene class, more structured</span>
-<span class="kw">class</span> <span class="fn">GameScene</span> extends Phaser.Scene {
-  <span class="fn">preload</span>() {
-    <span class="cm">// load assets here — images, tilemaps, audio</span>
+
+            <div id="cpane-kaplay" class="code-pane" role="tabpanel" aria-labelledby="ctab-kaplay" hidden>
+              <div class="code-block"><div class="code-copy-bar"><span>Kaplay — 1 script tag, shortest JS prototype</span><button type="button" class="code-copy-btn">Copy</button></div><pre>kaplay({ width: 640, height: 380 });
+setGravity(900);
+
+// Solid floor
+add([rect(640, 48), pos(0, 332), area(), body({ isStatic: true }), color(71, 85, 105)]);
+
+// Player built from reusable components
+const player = add([
+  rect(28, 28), pos(100, 120), color(16, 185, 129),
+  area(), body(), "player"
+]);
+
+onKeyDown("left",  () =&gt; player.move(-220, 0));
+onKeyDown("right", () =&gt; player.move( 220, 0));
+onKeyPress("space", () =&gt; { if (player.isGrounded()) player.jump(440); });</pre></div>
+            </div>
+
+            <div id="cpane-phaser" class="code-pane" role="tabpanel" aria-labelledby="ctab-phaser" hidden>
+              <div class="code-block"><div class="code-copy-bar"><span>Phaser 3 — structured Scene + Arcade Physics</span><button type="button" class="code-copy-btn">Copy</button></div><pre>class GameScene extends Phaser.Scene {
+  create() {
+    const floor = this.add.rectangle(320, 356, 640, 48, 0x475569);
+    this.physics.add.existing(floor, true); // static floor
+
+    this.player = this.add.rectangle(100, 120, 28, 28, 0x10b981);
+    this.physics.add.existing(this.player);
+    this.player.body.setGravityY(900);
+
+    this.physics.add.collider(this.player, floor);
+    this.cursors = this.input.keyboard.createCursorKeys();
   }
-
-  <span class="fn">create</span>() {
-    <span class="cm">// create player as a rectangle physics body</span>
-    this.player = this.add.<span class="fn">rectangle</span>(<span class="num">200</span>, <span class="num">200</span>, <span class="num">32</span>, <span class="num">32</span>, <span class="num">0x3b82f6</span>);
-    this.physics.add.<span class="fn">existing</span>(this.player);
-    this.player.body.setGravityY(<span class="num">400</span>);
-
-    <span class="cm">// set up cursor keys</span>
-    this.cursors = this.input.keyboard.<span class="fn">createCursorKeys</span>();
+  update() {
+    const b = this.player.body;
+    b.setVelocityX(this.cursors.left.isDown ? -220 : this.cursors.right.isDown ? 220 : 0);
+    if (this.cursors.space.isDown &amp;&amp; b.blocked.down) b.setVelocityY(-440);
   }
+}
+new Phaser.Game({ width: 640, height: 380, scene: GameScene, physics: { default: "arcade" } });</pre></div>
+            </div>
 
-  <span class="fn">update</span>() {
-    <span class="kw">const</span> body = this.player.body;
-    body.setVelocityX(<span class="num">0</span>);
+            <div id="cpane-rosetta" class="code-pane" role="tabpanel" aria-labelledby="ctab-rosetta" hidden>
+              <div class="code-block"><div class="code-copy-bar"><span>Rosetta 2D — ClassroomOS engine (matches Godot/Unity terms)</span><button type="button" class="code-copy-btn">Copy</button></div><pre>import { Game, Scene, Body, Shape } from "./rosetta2d.mjs";
 
-    <span class="kw">if</span> (this.cursors.left.isDown)  body.<span class="fn">setVelocityX</span>(-<span class="num">200</span>);
-    <span class="kw">if</span> (this.cursors.right.isDown) body.<span class="fn">setVelocityX</span>( <span class="num">200</span>);
-    <span class="kw">if</span> (this.cursors.up.isDown &amp;&amp; body.blocked.down)
-      body.<span class="fn">setVelocityY</span>(-<span class="num">500</span>);
+class Player extends Body {
+  ready() { this.add(new Shape({ w: 28, h: 28, color: "#10b981" })); }
+  fixedUpdate(dt) {
+    const move = this.game.input.vector("left", "right", "up", "down");
+    this.vx = move.x * 220;
+    if (this.game.input.down("jump") &amp;&amp; this.onFloor) this.vy = -440;
   }
 }
 
-<span class="kw">new</span> Phaser.<span class="fn">Game</span>({ scene: GameScene, physics: { default: <span class="str">'arcade'</span> } });</pre>
-              </div>
+const game = new Game({ canvas: document.getElementById("game"), width: 640, height: 380, gravity: 900 });
+game.input.bind("left", ["ArrowLeft", "KeyA"]).bind("right", ["ArrowRight", "KeyD"]).bind("jump", ["Space"]);
+game.start(new Scene({ children: [new Player({ x: 100, y: 120 })] }));</pre></div>
+            </div>
+
+            <div id="cpane-godot" class="code-pane" role="tabpanel" aria-labelledby="ctab-godot" hidden>
+              <div class="code-block"><div class="code-copy-bar"><span>Godot 4 (GDScript) — attach to a CharacterBody2D node</span><button type="button" class="code-copy-btn">Copy</button></div><pre>extends CharacterBody2D
+
+const SPEED = 220.0
+const JUMP_VELOCITY = -440.0
+
+func _physics_process(delta):
+    if not is_on_floor():
+        velocity += get_gravity() * delta
+    if Input.is_action_just_pressed("ui_accept") and is_on_floor():
+        velocity.y = JUMP_VELOCITY
+
+    var dir := Input.get_axis("ui_left", "ui_right")
+    velocity.x = dir * SPEED
+    move_and_slide()</pre></div>
+            </div>
+
+            <div id="cpane-pygame" class="code-pane" role="tabpanel" aria-labelledby="ctab-pygame" hidden>
+              <div class="code-block"><div class="code-copy-bar"><span>Python + Pygame — explicit loop &amp; Rect collision</span><button type="button" class="code-copy-btn">Copy</button></div><pre>import pygame
+pygame.init()
+screen = pygame.display.set_mode((640, 380))
+clock = pygame.time.Clock()
+player = pygame.Rect(100, 120, 28, 28)
+floor  = pygame.Rect(0, 332, 640, 48)
+vy, grounded = 0, False
+
+while True:
+    dt = clock.tick(60) / 1000
+    if any(e.type == pygame.QUIT for e in pygame.event.get()): break
+    k = pygame.key.get_pressed()
+    player.x += (k[pygame.K_RIGHT] - k[pygame.K_LEFT]) * 220 * dt
+    vy += 900 * dt
+    if k[pygame.K_SPACE] and grounded: vy = -440
+    player.y += vy * dt
+    grounded = player.colliderect(floor)
+    if grounded: player.bottom, vy = floor.top, 0
+    screen.fill((15, 23, 42))
+    pygame.draw.rect(screen, (71, 85, 105), floor)
+    pygame.draw.rect(screen, (16, 185, 129), player)
+    pygame.display.flip()</pre></div>
             </div>
           </div>
-          <div class="try-it"><span class="icon" aria-hidden="true">🔎</span><strong>Code detective</strong><span>Find the starting position <code>(200, 200)</code> and movement speed <code>200</code> in both examples. Which version is easier for you to read?</span></div>
+
+          <div class="try-it">
+            <span class="icon" aria-hidden="true">🔎</span>
+            <strong>Code detective</strong>
+            <span>Find the jump velocity (<code>440</code> or <code>-440</code>) and floor check in every tab. Why is jumping negative in Kaplay/Phaser/Godot/Pygame, but positive in Scratch? Because screens count <strong>y downward</strong> from the top-left corner, while Scratch puts <code>(0,0)</code> in the center with y going up!</span>
+          </div>
         </section>
 
-        <!-- Core concepts -->
-        <section class="cl-card" id="vocabulary" style="--card-accent:#06b6d4;">
-          <h2><span class="section-kicker">5</span>Four key words</h2>
+        <!-- ===============================================================
+             8. WORKFLOW, DEBUGGING FIRST AID & CLASSROOM SCOPES
+             =============================================================== -->
+        <section class="cl-card" id="workflow" style="--card-accent:#be123c;">
+          <h2><span class="section-kicker">8</span>From Idea to Finished Game + Debugging First Aid</h2>
+          <p>Most first games fail not because coding is hard, but because teams try to draw 40 levels before the player can even jump! Follow these five steps:</p>
+
+          <ol class="ge-steps">
+            <li><strong>Paper Sketch</strong><span>Draw 1 screen on paper. Write the goal, controls, and win rule in one sentence each.</span></li>
+            <li><strong>Greybox Loop</strong><span>Use plain colored rectangles first! Make moving, jumping, and winning work before making art.</span></li>
+            <li><strong>Playtest Early</strong><span>Hand the game to a classmate and stay quiet! Watch where they get confused or smile.</span></li>
+            <li><strong>Art, SFX &amp; Juice</strong><span>Swap rectangles for sprites, add sound effects, particles, screen shake, and clear feedback.</span></li>
+            <li><strong>Share &amp; Credit</strong><span>Add a title screen, restart button, accessibility hint, and credit anyone whose art or sound helped.</span></li>
+          </ol>
+
+          <h3>Debugging First Aid (“Why is my game broken?”)</h3>
+          <div class="ge-debug-list">
+            <details><summary>My player falls straight through the floor!</summary><p>Check two things: (1) Does <em>both</em> the player and the floor have a collision shape/body? (2) Is the floor marked <strong>static</strong> or <strong>immovable</strong> so gravity doesn't push it down too? Turn on <strong>Show Hitboxes</strong> to verify the shapes overlap.</p></details>
+            <details><summary>Nothing happens when I press the arrow keys!</summary><p>First click inside the game canvas to give it keyboard focus. Next verify spelling/case (<code>"ArrowLeft"</code> vs <code>"left"</code>) and check that input code runs inside your <code>update()</code> loop instead of only once inside <code>create()</code>.</p></details>
+            <details><summary>My game runs way too fast on a faster laptop!</summary><p>You probably added a fixed pixel number every frame (<code>x += 5</code>) instead of multiplying by delta time (<code>x += 220 * dt</code>). Always multiply speed and gravity by <code>dt</code> so 60 FPS and 120 FPS screens play identically.</p></details>
+            <details><summary>Collisions feel unfair — I die when I barely missed a spike!</summary><p>Shrink hazard hitboxes by ~20% smaller than the art (and keep coin hitboxes slightly generous). Players almost always praise games that feel fair over pixel-exact math.</p></details>
+            <details><summary>My pixel art looks blurry and smudged!</summary><p>Turn off image smoothing / texture filtering: <code>imageSmoothingEnabled = false</code> (Canvas), <code>pixelArt: true</code> (Phaser), or <em>Texture Filter: Nearest</em> (Godot).</p></details>
+            <details><summary>My jump only works half the time on ledges!</summary><p>Add two tiny timers: <strong>Coyote Time</strong> (let the player jump for 0.1 s after walking off a ledge) and a <strong>Jump Buffer</strong> (remember a Space press 0.12 s before landing). Toggle <em>Coyote Time</em> off in the lab above to feel the difference!</p></details>
+          </div>
+
+          <h3>Classroom Scopes &amp; Inclusive Design</h3>
+          <div class="ge-scope-grid">
+            <div class="ge-scope"><strong>1-Period Mini-Lab</strong><small>45 minutes</small><p>Tune the live studio above, paint one custom level in Build mode, export HTML, and write a 2-sentence explanation of which loop phase fixed a bug.</p></div>
+            <div class="ge-scope"><strong>1-Week Game Jam</strong><small>4–5 class periods</small><p>Pick a tiny genre (Catch, Maze, Pong, Shooter), pair up (Coder + Designer/Artist), playtest Day 3, add juice Day 4, showcase Day 5.</p></div>
+            <div class="ge-scope"><strong>4-Week Capstone</strong><small>Middle / High School</small><p>Build a 3-level game in Kaplay, Phaser 3, Godot 4, or Pygame with custom sprites, SFX, title/win/retry scenes, and documented credits.</p></div>
+          </div>
+
           <div class="word-grid">
-            <div class="word-card"><strong>🧍 Sprite</strong><span>A 2D picture used for a player, enemy, coin, or other game object.</span></div>
-            <div class="word-card"><strong>🎞️ Sprite sheet</strong><span>Many animation pictures packed into one image, like frames in a flipbook.</span></div>
-            <div class="word-card"><strong>🧱 Tilemap</strong><span>A level built from a grid of small reusable pictures called tiles.</span></div>
-            <div class="word-card"><strong>✨ Tween</strong><span>A smooth change over time, such as moving, fading, growing, or bouncing.</span></div>
+            <div class="word-card"><strong>🧍 Sprite</strong><span>A 2D image or shape drawn for a player, enemy, coin, or prop.</span></div>
+            <div class="word-card"><strong>🎞️ Sprite Sheet</strong><span>Multiple animation frames packed into one image grid, like a flipbook.</span></div>
+            <div class="word-card"><strong>🧱 Tilemap</strong><span>A level built from a reusable grid of small tiles (walls, grass, water).</span></div>
+            <div class="word-card"><strong>📦 Hitbox (AABB)</strong><span>An invisible box used to test overlaps cheaply and fairly.</span></div>
+            <div class="word-card"><strong>⏱ Delta Time (<code>dt</code>)</strong><span>Seconds since the previous frame — keeps speed fair on every device.</span></div>
+            <div class="word-card"><strong>✨ Juice &amp; Tweens</strong><span>Smooth fades, bounces, particles, sounds, and micro-shake that bring actions alive.</span></div>
           </div>
-          <div class="try-it"><span class="icon" aria-hidden="true">🎯</span><strong>Try an example</strong><span>A coin slowly fades away after you collect it. That fade is a <strong>tween</strong>.</span></div>
+
+          <div class="try-it">
+            <span class="icon" aria-hidden="true">🏆</span>
+            <strong>Exit ticket (pick your level!)</strong>
+            <span><strong>K–5:</strong> Name one game rule you changed in the lab and what happened when you played it.<br /><strong>6–12:</strong> Pitch a 2D game idea, pick one engine from the Engine Finder, and cite <em>two</em> concrete features (and one trade-off) that justify your choice.</span>
+          </div>
         </section>
 
-        <!-- Decision guide -->
-        <section class="cl-card" id="choose">
-          <h2><span class="section-kicker">6</span>Choose your engine</h2>
-          <div class="decision">
-            <h3>Choose based on your situation:</h3>
-            <div class="decision-row"><span class="cond">First time building a game</span><span class="choice">→ Kaplay</span></div>
-            <div class="decision-row"><span class="cond">Game Jam with 5-day limit</span><span class="choice">→ Kaplay</span></div>
-            <div class="decision-row"><span class="cond">Platformer with levels and maps</span><span class="choice">→ Explore Phaser 3; compare needed features</span></div>
-            <div class="decision-row"><span class="cond">Want to build a portfolio piece</span><span class="choice">→ Explore Phaser 3; compare needed features</span></div>
-            <div class="decision-row"><span class="cond">Learning how game loops work</span><span class="choice">→ Build from scratch first</span></div>
-            <div class="decision-row"><span class="cond">3D game idea</span><span class="choice">→ Use a 3D engine instead</span></div>
+        <!-- ===============================================================
+             9. CONNECTED LESSONS & OFFICIAL DOCS
+             =============================================================== -->
+        <section class="cl-card" id="connections">
+          <h2><span class="section-kicker">9</span>Keep Building: ClassroomOS Route &amp; Engine Docs</h2>
+          <p>Ready for your next skill? Jump into the matching ClassroomOS lesson or official starter guide:</p>
+          <div class="lesson-connections">
+            <a href="game-design-thinking.html"><strong>1. What Makes a Game?</strong><span>Design goal, core verb, feedback, and challenge before choosing tools.</span></a>
+            <a href="from-scratch-browser-game.html"><strong>2. Build From Scratch (Canvas + Scratch)</strong><span>Code the exact loop, input, and AABB collision without an engine.</span></a>
+            <a href="pygame-game-loop.html"><strong>3. Python &amp; Pygame Loop</strong><span>Build the same input–update–draw cycle in Python.</span></a>
+            <a href="rosetta-2d.html"><strong>4. Rosetta 2D Engine</strong><span>Explore our readable classroom engine with Tiled export &amp; live hitboxes.</span></a>
+            <a href="tool-rosetta.html"><strong>5. Tool Rosetta Reference</strong><span>Translate every concept across Godot, Unity, Unreal, GameMaker, and Phaser.</span></a>
+            <a href="game-jam-week.html"><strong>6. Game Jam Week</strong><span>Scope small, playtest with classmates, polish, and ship a demo.</span></a>
+            <a href="../../godot/godot-basics.html"><strong>Godot 4 Basics</strong><span>Step up to a dedicated open-source 2D/3D engine with nodes and scenes.</span></a>
+            <a href="../../2d-design/2d-game-dev/pixel-art-sprites.html"><strong>Pixel Art Sprites</strong><span>Draw sharp characters and tile art in the built-in sprite studio.</span></a>
+            <a href="../../2d-design/2d-game-dev/tilesets-tilemaps.html"><strong>Tilesets &amp; Tilemaps</strong><span>Paint levels and learn autotiling for platformers and RPGs.</span></a>
           </div>
-          <div class="callout green" style="margin-top:0.7rem;">
-            <strong>Smart first project:</strong> Start small. Catch, Dodge, Clicker, Maze, and Pong are all good choices. Get one fun action working before adding more features.
-          </div>
-          <div class="try-it"><span class="icon" aria-hidden="true">🏆</span><strong>Exit ticket</strong><span>Your idea is a five-level platformer with a map and camera effects. Which engine would you choose, and what evidence from this page supports your choice?</span></div>
+
+          <h3>Official Starter Documentation</h3>
+          <ul class="concept-list">
+            <li><a href="https://scratch.mit.edu/ideas" target="_blank" rel="noopener">Scratch Ideas</a> — beginner visual-block game starter cards.</li>
+            <li><a href="https://arcade.makecode.com/" target="_blank" rel="noopener">Microsoft MakeCode Arcade</a> — pixel editor, tilemaps, and Blocks ↔ JS/Python toggle.</li>
+            <li><a href="https://wiki.gdevelop.io/gdevelop5/tutorials/" target="_blank" rel="noopener">GDevelop Tutorials</a> — no-code event sheets for platformers and top-down games.</li>
+            <li><a href="https://kaplayjs.com/docs/guides/creating_your_first_game/" target="_blank" rel="noopener">Kaplay: Creating Your First Game</a> — components, gravity, and jumping.</li>
+            <li><a href="https://docs.phaser.io/phaser/getting-started/making-your-first-phaser-game" target="_blank" rel="noopener">Phaser 3: Making Your First Game</a> — complete scene lifecycle, platforms, and collisions.</li>
+            <li><a href="https://docs.godotengine.org/en/stable/getting_started/first_2d_game/index.html" target="_blank" rel="noopener">Godot 4: Your First 2D Game</a> — dodge-the-creeps walkthrough with GDScript.</li>
+          </ul>
         </section>
 
-        <section class="cl-card" id="references"><h2>Check the engine documentation</h2><p>Follow the documentation for the version your project uses. This lesson compares Kaplay’s component approach with Phaser 3 scenes.</p><ul class="concept-list"><li><a href="https://kaplayjs.com/docs/guides/creating_your_first_game/">Kaplay: creating your first game</a> — components, gravity, and jumping.</li><li><a href="https://docs.phaser.io/phaser/concepts/scenes">Phaser: scenes</a> — lifecycle and scene organization.</li><li><a href="https://docs.phaser.io/phaser/getting-started/making-your-first-phaser-game">Phaser: your first game</a> — complete setup, platforms, and collisions.</li></ul></section>
       </main>
     </div><!-- /.ll-sim -->
 
@@ -508,38 +932,46 @@
       </div>
       <div class="ll-panel-body">
         <div class="ll-pane ll-active" id="pane-guide">
-          <p class="ll-pane-title">Learning Goals</p>
+          <p class="ll-pane-title">Learning Goals (K–12)</p>
           <ul class="ll-guide-list">
-            <li>Explain what a game engine does</li>
-            <li>Compare Kaplay and Phaser</li>
-            <li>Put preload, create, and update in order</li>
-            <li>Use four important game-design words</li>
-            <li>Choose an engine for a game idea</li>
+            <li>Play, tweak, and step through a live 2D game loop</li>
+            <li>Identify the 6 universal pillars of every 2D game</li>
+            <li>Compare no-code, block, JS, Python, and pro engines</li>
+            <li>Pick the right starter genre &amp; tool for your idea</li>
+            <li>Export a standalone playable HTML5 game</li>
           </ul>
-          <p class="ll-pane-title" style="margin-top:1rem;">Getting Kaplay</p>
-          <p style="font-size:0.82rem;color: var(--text-muted, #64748b);line-height:1.55;">Add one script tag to your HTML — no install needed:<br><code style="font-size:0.74rem;word-break:break-all;">&lt;script src="https://unpkg.com/kaplay@3001/dist/kaplay.js"&gt;&lt;/script&gt;</code></p>
-          <p class="ll-pane-title" style="margin-top:1rem;">Getting Phaser 3</p>
-          <p style="font-size:0.82rem;color: var(--text-muted, #64748b);line-height:1.55;"><code style="font-size:0.74rem;word-break:break-all;">&lt;script src="https://cdn.jsdelivr.net/npm/phaser@3/dist/phaser.js"&gt;&lt;/script&gt;</code></p>
-          <p class="ll-pane-title" style="margin-top:1rem;">Kaplay in This Classroom</p>
-          <p style="font-size:0.82rem;color: var(--text-muted, #64748b);line-height:1.55;">Start with <a href="game-tutorials/catch.html">Catch</a> or <a href="game-tutorials/pong.html">Pong</a> to study a small game mechanic, then recreate it using your engine.</p>
+          <p class="ll-pane-title" style="margin-top:1rem;">Quick Script Tags</p>
+          <p style="font-size:0.8rem;color: var(--text-muted, #64748b);line-height:1.5;"><strong>Kaplay:</strong><br><code style="font-size:0.72rem;word-break:break-all;">&lt;script src="https://unpkg.com/kaplay@3001/dist/kaplay.js"&gt;&lt;/script&gt;</code></p>
+          <p style="font-size:0.8rem;color: var(--text-muted, #64748b);line-height:1.5;"><strong>Phaser 3:</strong><br><code style="font-size:0.72rem;word-break:break-all;">&lt;script src="https://cdn.jsdelivr.net/npm/phaser@3/dist/phaser.js"&gt;&lt;/script&gt;</code></p>
+          <p class="ll-pane-title" style="margin-top:1rem;">Quick Accessibility Check</p>
+          <ul class="ll-guide-list">
+            <li>Use shape/icon differences, not only color</li>
+            <li>Offer arrow keys <em>and</em> WASD or touch</li>
+            <li>Keep text readable with high contrast</li>
+            <li>Provide a Pause / Restart option</li>
+          </ul>
         </div>
         <div class="ll-pane" id="pane-vocab">
           <p class="ll-pane-title">Key Vocabulary</p>
           <dl style="font-size:0.82rem;line-height:1.6;color: var(--text-secondary, #3f4f65);">
-            <dt style="font-weight:700;margin-top:0.6rem;">Game Engine</dt>
-            <dd style="margin:0 0 0 0.8rem;color: var(--text-muted, #64748b);">A library or tool that provides reusable systems (rendering, physics, audio, input) so you don't build them from scratch.</dd>
-            <dt style="font-weight:700;margin-top:0.6rem;">Scene</dt>
-            <dd style="margin:0 0 0 0.8rem;color: var(--text-muted, #64748b);">A self-contained state of the game — main menu, level 1, boss fight, game over screen.</dd>
-            <dt style="font-weight:700;margin-top:0.6rem;">Sprite</dt>
-            <dd style="margin:0 0 0 0.8rem;color: var(--text-muted, #64748b);">A 2D image (PNG) used to visually represent a game object — player, enemy, coin, tile.</dd>
-            <dt style="font-weight:700;margin-top:0.6rem;">Sprite Sheet</dt>
-            <dd style="margin:0 0 0 0.8rem;color: var(--text-muted, #64748b);">A single image file containing many animation frames packed together in a grid.</dd>
-            <dt style="font-weight:700;margin-top:0.6rem;">Tilemap</dt>
-            <dd style="margin:0 0 0 0.8rem;color: var(--text-muted, #64748b);">A grid of small tile images used to efficiently build and render game levels.</dd>
-            <dt style="font-weight:700;margin-top:0.6rem;">Tween</dt>
-            <dd style="margin:0 0 0 0.8rem;color: var(--text-muted, #64748b);">An animation of a numeric value over time (position, opacity, scale), typically with an easing function for smooth feel.</dd>
-            <dt style="font-weight:700;margin-top:0.6rem;">Component</dt>
-            <dd style="margin:0 0 0 0.8rem;color: var(--text-muted, #64748b);">In Kaplay, a behavior added to a game object — <code>body()</code>, <code>area()</code>, <code>sprite()</code>. Objects are built by composing components.</dd>
+            <dt style="font-weight:700;margin-top:0.5rem;">Game Engine</dt>
+            <dd style="margin:0 0 0 0.8rem;color: var(--text-muted, #64748b);">Reusable systems (rendering, physics, audio, input) so you focus on rules and fun.</dd>
+            <dt style="font-weight:700;margin-top:0.5rem;">Game Loop</dt>
+            <dd style="margin:0 0 0 0.8rem;color: var(--text-muted, #64748b);">The repeating cycle: Input → Physics → Collision → Render (~60×/second).</dd>
+            <dt style="font-weight:700;margin-top:0.5rem;">Delta Time (dt)</dt>
+            <dd style="margin:0 0 0 0.8rem;color: var(--text-muted, #64748b);">Time elapsed since the last frame; keeps movement speed fair on every screen.</dd>
+            <dt style="font-weight:700;margin-top:0.5rem;">Scene</dt>
+            <dd style="margin:0 0 0 0.8rem;color: var(--text-muted, #64748b);">A self-contained state of the game — menu, level 1, shop, game over.</dd>
+            <dt style="font-weight:700;margin-top:0.5rem;">Sprite &amp; Sprite Sheet</dt>
+            <dd style="margin:0 0 0 0.8rem;color: var(--text-muted, #64748b);">A 2D object picture, or many animation frames packed into one flipbook image.</dd>
+            <dt style="font-weight:700;margin-top:0.5rem;">Hitbox (AABB)</dt>
+            <dd style="margin:0 0 0 0.8rem;color: var(--text-muted, #64748b);">An invisible rectangle used to detect overlaps quickly and fairly.</dd>
+            <dt style="font-weight:700;margin-top:0.5rem;">Tilemap</dt>
+            <dd style="margin:0 0 0 0.8rem;color: var(--text-muted, #64748b);">A grid of small reusable tile images used to build levels efficiently.</dd>
+            <dt style="font-weight:700;margin-top:0.5rem;">Coyote Time</dt>
+            <dd style="margin:0 0 0 0.8rem;color: var(--text-muted, #64748b);">A brief grace period (~0.1 s) letting players still jump right after leaving a ledge.</dd>
+            <dt style="font-weight:700;margin-top:0.5rem;">Juice / Tween</dt>
+            <dd style="margin:0 0 0 0.8rem;color: var(--text-muted, #64748b);">Smooth animations, particles, sound, and micro-shake that make interactions feel responsive.</dd>
           </dl>
         </div>
       </div>
@@ -548,45 +980,8 @@
   </div><!-- /.ll-stage -->
 </div><!-- /.ll-viewport -->
 
-<script>
-  function switchTab(engine) {
-    document.querySelectorAll('.code-pane').forEach(p => {
-      p.classList.remove('active');
-      p.hidden = true;
-    });
-    document.querySelectorAll('.code-tab').forEach(t => {
-      t.classList.remove('active');
-      t.setAttribute('aria-selected', 'false');
-      t.tabIndex = -1;
-    });
-    const pane = document.getElementById(engine + '-code');
-    const tab = document.querySelector('.' + engine + '-tab');
-    pane.classList.add('active');
-    pane.hidden = false;
-    tab.classList.add('active');
-    tab.setAttribute('aria-selected', 'true');
-    tab.tabIndex = 0;
-  }
-
-  document.querySelectorAll('.code-tab').forEach((tab, index, tabs) => {
-    tab.addEventListener('keydown', event => {
-      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
-      event.preventDefault();
-      const next = event.key === 'ArrowRight' ? (index + 1) % tabs.length : (index - 1 + tabs.length) % tabs.length;
-      tabs[next].focus();
-      tabs[next].click();
-    });
-  });
-
-  document.querySelectorAll('.ll-tab').forEach(tab => {
-    tab.addEventListener('click', () => {
-      document.querySelectorAll('.ll-tab').forEach(t => t.setAttribute('aria-selected','false'));
-      document.querySelectorAll('.ll-pane').forEach(p => p.classList.remove('ll-active'));
-      tab.setAttribute('aria-selected','true');
-      document.getElementById(tab.dataset.pane).classList.add('ll-active');
-    });
-  });
-</script>
+<script src="../../../assets/js/sim-kit.js"></script>
+<script type="module" src="../../../assets/js/lessons/2d-game-engines-bridge.mjs"></script>
 <script src="../../../assets/js/lessons/2d-game-engines.js"></script>
 <script src="../../../assets/js/photo-lightbox.js"></script>
 <script src="../../../assets/js/tool-rosetta.js"></script>
@@ -595,6 +990,7 @@
 <script src="../../../assets/js/nav-mobile.js"></script>
 <script src="../../../assets/js/lesson-layout.js"></script>
 <script src="../../../assets/js/lesson-print-button.js"></script>
-  <script src="../../../assets/js/lessons/algorithms-ai-module.js"></script>
+<script src="../../../assets/js/lessons/algorithms-ai-module.js"></script>
+<script src="../../../assets/js/creation-app.js"></script>
 </body>
 </html>

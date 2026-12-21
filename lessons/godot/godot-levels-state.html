@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Levels &amp; Game State · Godot Pathway</title><meta name="description" content="Godot Pathway Lesson 7: create menus, pause behavior, scene transitions, checkpoints, and persistent save data."><link rel="icon" type="image/svg+xml" href="../../assets/images/favicon.svg"><link rel="stylesheet" href="../../assets/css/lesson-fonts.css" /><link rel="stylesheet" href="../../assets/css/classroom-home.css"><link rel="stylesheet" href="../../assets/css/lessons/godot-pathway.css"><link rel="stylesheet" href="../../assets/css/lesson-print.css" media="print"></head><body class="theme-liquid-woodland theme-steam"><a class="skip-link" href="#main-content">Skip to content</a>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Levels &amp; Game State · Godot Pathway</title><meta name="description" content="Godot Pathway Lesson 7: create menus, pause behavior, scene transitions, checkpoints, and persistent save data."><link rel="icon" type="image/svg+xml" href="../../assets/images/favicon.svg"><link rel="stylesheet" href="../../assets/css/lesson-fonts.css" /><link rel="stylesheet" href="../../assets/css/classroom-home.css"><link rel="stylesheet" href="../../assets/css/lessons/godot-pathway.css"><link rel="stylesheet" href="../../assets/css/creation-app.css"><link rel="stylesheet" href="../../assets/css/lessons/godot-mini-labs.css"><link rel="stylesheet" href="../../assets/css/lesson-print.css" media="print"></head><body class="theme-liquid-woodland theme-steam"><a class="skip-link" href="#main-content">Skip to content</a>
   <header class="site-header">
     <div class="nav-wrap">
       <a class="brand" href="../../index.html">Mr. Scandrett's ClassroomOS</a>
@@ -17,7 +17,40 @@
   </header>
 
 <header class="gd-course-top"><div><a href="godot-pathway.html">← Pathway</a><span>Lesson 7 · Levels &amp; Game State</span><a href="godot-export-publish.html">Next lesson →</a></div></header><main id="main-content" class="gd-course">
-<section class="gd-lesson-hero"><p class="gd-eyebrow">Lesson 07 · 70 minutes · Structure layer</p><h1 class="gd-title">Connect moments into a complete loop.</h1><p class="gd-lede">Turn one playable level into a complete game flow with a title screen, pause menu, retries, scene transitions, checkpoints, and a small persistent save file.</p><div class="gd-meta"><span>AUTOLOAD</span><span>SCENE CHANGE</span><span>PAUSE</span><span>CHECKPOINTS</span><span>SAVE DATA</span></div></section><section class="gd-teaching-bridge" aria-label="How to think in this lesson"><div><b>Big idea</b><span>A complete game is a sequence of states, not just one playable scene.</span></div><div><b>Predict</b><span>Pausing should stop gameplay while leaving the menu responsive.</span></div><div><b>Test</b><span>Run the whole loop: start, pause, fail, checkpoint, win, retry, and reopen.</span></div><div><b>Why it matters</b><span>State ownership prevents menus, saves, and levels from contradicting one another.</span></div></section><nav class="gd-nav"><a href="godot-animation-game-feel.html">← 06 Animation &amp; Feel</a><a href="godot-export-publish.html">08 Export &amp; Publish →</a></nav>
+<section id="state-lab" class="gd-lab creation-app" data-creation-app data-creation-fit data-godot-lab="state" aria-labelledby="state-lab-title">
+  <div class="gd-lab__header">
+    <div class="gd-lab__title-wrap">
+      <h1 id="state-lab-title">Levels, Game State &amp; Save Lab</h1>
+      <span class="gd-lab__sub">Autoload · Pause Mode · Checkpoints · user://save.json Persistence</span>
+    </div>
+    <a class="gd-lab__jump" href="#lesson-start">Read the lesson ↓</a>
+  </div>
+  <div class="gd-lab__primary" data-creation-primary>
+    <div class="gd-fsm-grid" role="list" aria-label="Game flow states">
+      <div class="gd-fsm-node is-active" role="listitem" data-fsm-node="TITLE">TITLE<small>Mouse visible</small></div>
+      <div class="gd-fsm-node" role="listitem" data-fsm-node="PLAYING">PLAYING<small>Mouse captured</small></div>
+      <div class="gd-fsm-node" role="listitem" data-fsm-node="PAUSED">PAUSED<small>Tree paused</small></div>
+      <div class="gd-fsm-node" role="listitem" data-fsm-node="DEAD">DEAD<small>Respawn ready</small></div>
+      <div class="gd-fsm-node" role="listitem" data-fsm-node="WIN">WIN<small>Save best_time</small></div>
+    </div>
+    <div class="gd-lab__toolbar" style="margin-top:0;">
+      <button type="button" class="gd-lab__btn gd-lab__btn--primary" data-fsm-action="start">Start Game</button>
+      <button type="button" class="gd-lab__btn" data-fsm-action="pause">Pause / Resume</button>
+      <button type="button" class="gd-lab__btn" data-fsm-action="checkpoint">Hit Checkpoint</button>
+      <button type="button" class="gd-lab__btn gd-lab__btn--danger" data-fsm-action="damage">Take Damage</button>
+      <button type="button" class="gd-lab__btn" data-fsm-action="retry">Retry</button>
+      <button type="button" class="gd-lab__btn gd-lab__btn--success" data-fsm-action="win">Win Level</button>
+      <button type="button" class="gd-lab__btn gd-lab__btn--warn" data-fsm-action="reopen">Reopen App</button>
+      <button type="button" class="gd-lab__btn" data-fsm-action="reset-save">Reset Save</button>
+    </div>
+    <div class="gd-json-panes">
+      <div class="gd-json-box"><strong>Runtime Memory (GameState autoload)</strong><pre data-fsm-runtime></pre></div>
+      <div class="gd-json-box"><strong>Saved on Disk (user://save.json → localStorage)</strong><pre data-fsm-disk></pre></div>
+    </div>
+    <p class="gd-lab__note" data-fsm-log role="status" aria-live="polite"></p>
+  </div>
+</section>
+<section id="lesson-start" class="gd-lesson-hero"><p class="gd-eyebrow">Lesson 07 · 70 minutes · Structure layer</p><h2 class="gd-title">Connect moments into a complete loop.</h2><p class="gd-lede">Turn one playable level into a complete game flow with a title screen, pause menu, retries, scene transitions, checkpoints, and a small persistent save file.</p><div class="gd-meta"><span>AUTOLOAD</span><span>SCENE CHANGE</span><span>PAUSE</span><span>CHECKPOINTS</span><span>SAVE DATA</span></div></section><section class="gd-teaching-bridge" aria-label="How to think in this lesson"><div><b>Big idea</b><span>A complete game is a sequence of states, not just one playable scene.</span></div><div><b>Predict</b><span>Pausing should stop gameplay while leaving the menu responsive.</span></div><div><b>Test</b><span>Run the whole loop: start, pause, fail, checkpoint, win, retry, and reopen.</span></div><div><b>Why it matters</b><span>State ownership prevents menus, saves, and levels from contradicting one another.</span></div></section><nav class="gd-nav"><a href="godot-animation-game-feel.html">← 06 Animation &amp; Feel</a><a href="godot-export-publish.html">08 Export &amp; Publish →</a></nav>
 <section class="gd-section"><div class="gd-section-mark">01 / FLOW</div><div><p class="gd-kicker">Game states</p><h2>Name every screen and transition.</h2><div class="gd-mini-tree" style="max-width:520px"><b>game flow</b><span>Title Screen</span><span>Level 1</span><span>Pause Overlay</span><span>Win / Retry</span><span>Level 2 or Credits</span></div><p>Draw arrows before coding. Each arrow needs a trigger: Start button, Escape key, last collectible, player death, or Continue button.</p></div></section>
 <section class="gd-section"><div class="gd-section-mark">02 / GLOBAL</div><div><p class="gd-kicker">Autoload</p><h2>Keep cross-scene data in one small manager.</h2><p>Create <code>game_state.gd</code>, then add it through <strong>Project Settings → Globals → Autoload</strong> as <code>GameState</code>.</p><div class="gd-code"><div class="gd-code-head"><span>game_state.gd</span><button class="gd-copy">Copy</button></div><pre><code><span class="k">extends</span> Node
 <span class="k">var</span> current_level := <span class="n">1</span>
@@ -67,7 +100,7 @@
     global_position = GameState.checkpoint
     velocity = Vector3.ZERO</code></pre></div><div class="gd-practice" data-question data-correct="Correct. Runtime checkpoint position belongs in GameState, while the best result is worth saving between sessions." data-retry="Separate data needed after a scene reload from data needed after the app closes."><strong>Which data must be written to disk?</strong><div class="gd-practice-options"><button data-answer="wrong">Every velocity value</button><button data-answer="correct">The best result the player should keep next time</button><button data-answer="wrong">The camera's current shake offset</button></div><p class="gd-practice-result" aria-live="polite"></p></div><div class="gd-savepoint"><div><b>Duplicate the project as <code>SignalRun_07_GameLoop</code>.</b><span>Test title → play → checkpoint → death → respawn → pause → win → retry, then reopen the game and load the best result.</span></div></div></div></section>
 <section class="gd-section"><div class="gd-section-mark">06 / CHECK</div><div><p class="gd-kicker">Definition of done</p><h2>Your game loop is complete when…</h2><div class="gd-checklist"><label><input type="checkbox">Start, pause, resume, win, retry, and quit all have clear controls.</label><label><input type="checkbox">The mouse mode matches gameplay or menu state.</label><label><input type="checkbox">Death returns Player to the latest activated checkpoint.</label><label><input type="checkbox">Closing and reopening the game restores the best result.</label></div><p data-check-status>0/4 checked</p><p class="gd-evidence"><strong>Evidence:</strong> Complete the entire game-flow test without using the editor or changing code.</p><div class="gd-complete"><div><h3>Lesson 7 complete</h3><p>Your mechanics now form a beginning-to-end experience.</p></div><button class="gd-button" data-complete-lesson="7">Mark lesson complete</button></div></div></section>
-</main><script src="../../assets/js/lessons/godot-pathway.js"></script><script src="../../assets/js/lesson-print-button.js"></script><script src="../../assets/js/photo-lightbox.js"></script>
+</main><script src="../../assets/js/lessons/godot-mini-labs.js"></script><script src="../../assets/js/creation-app.js"></script><script src="../../assets/js/lessons/godot-pathway.js"></script><script src="../../assets/js/lesson-print-button.js"></script><script src="../../assets/js/photo-lightbox.js"></script>
 <script src="../../assets/js/theme-registry.js"></script>
 <script src="../../assets/js/nav-mobile.js"></script>
 </body></html>

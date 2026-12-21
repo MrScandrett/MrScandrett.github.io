@@ -43,6 +43,52 @@
         </section>
       </div>
     </section>
+    <section class="snake-predictor" id="predict-grid" aria-labelledby="predict-title">
+      <h2 id="predict-title">Predict the Next Step on a 7×7 Grid</h2>
+      <p>Before changing code, trace what <code>tick()</code> does each frame. Pick a scenario, read the snake's direction <code>(dx, dy)</code>, then click the next square or choose the rule result below.</p>
+      <div class="snake-pred-tabs" role="group" aria-label="Prediction scenarios">
+        <button type="button" data-snake-case="move" aria-pressed="true">1 · Normal move</button>
+        <button type="button" data-snake-case="eat" aria-pressed="false">2 · Eat food &amp; grow</button>
+        <button type="button" data-snake-case="wall" aria-pressed="false">3 · Wall collision</button>
+        <button type="button" data-snake-case="self" aria-pressed="false">4 · Self collision</button>
+      </div>
+      <div class="snake-pred-layout">
+        <div class="snake-mini-grid" id="snake-mini-grid" role="grid" aria-label="7 by 7 Snake prediction grid"></div>
+        <div class="snake-pred-info">
+          <div class="snake-pred-coords" id="snake-pred-coords"></div>
+          <p id="snake-pred-prompt" style="margin:0;font-weight:700;"></p>
+          <div class="snake-pred-choices" id="snake-pred-choices"></div>
+          <p class="snake-pred-status" id="snake-pred-status" role="status" aria-live="polite"></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="snake-bands" id="challenges" aria-labelledby="bands-title">
+      <h2 id="bands-title">Four Age-Banded Challenges, One Game</h2>
+      <div class="snake-band-grid">
+        <article class="snake-band-card" style="--band-color:#2d7946;">
+          <small>Grades K–2 · Spot the Rule</small>
+          <h3>Trace &amp; Count</h3>
+          <p>Play the game above, then point to what happens to the tail on a normal move versus after eating food. Draw a 5-square snake on graph paper and move it 3 turns.</p>
+        </article>
+        <article class="snake-band-card" style="--band-color:#0f766e;">
+          <small>Grades 3–5 · Tune the Board</small>
+          <h3>Change One Number</h3>
+          <p>Download the three files. Change <code>boardSize</code> or the tick speed in <code>script.js</code>, predict whether the game feels harder or easier, then test your prediction.</p>
+        </article>
+        <article class="snake-band-card" style="--band-color:#2563eb;">
+          <small>Grades 6–8 · Add a New Rule</small>
+          <h3>Bonus Food &amp; Score</h3>
+          <p>Separate <code>score</code> from <code>snake.length</code> and add a second food worth 3 points. Make sure the new food never spawns on top of the snake body.</p>
+        </article>
+        <article class="snake-band-card" style="--band-color:#7c3aed;">
+          <small>Grades 9–12 · Rebuild the System</small>
+          <h3>Port or Extend</h3>
+          <p>Keep the <code>tick()</code> simulation pure and swap the renderer (SVG, Canvas, or Three.js cubes), or add a 2-player local light-cycles mode with collision checks on both snakes.</p>
+        </article>
+      </div>
+    </section>
+
     <section class="remix"><h2>Remix challenges</h2>
       <details><summary>A bigger board</summary><p>Change <code>boardSize</code> from 20 to 30 in script.js. How many more squares fit? The snake array still starts with three segments and grows as you eat.</p></details>
       <details><summary>Different foods</summary><p>Add a food type beside its coordinates. Draw berries and golden apples in different colors. Give apples three points by tracking score separately from snake length.</p></details>
@@ -51,6 +97,143 @@
       <details><summary>Online light cycles</summary><p>First build two bikes on one keyboard. Keep every tail square to leave a permanent trail. For online play, send turns to a shared WebSocket server that moves both bikes on one clock, checks simultaneous crashes, and broadcasts the board.</p></details>
     </section>
   </main>
+  <script>
+    (() => {
+      const size = 7;
+      const scenarios = {
+        move: {
+          body: [[2, 3], [3, 3], [4, 3]],
+          food: [1, 5],
+          dir: [1, 0],
+          target: [5, 3],
+          prompt: 'Where does the head move next, and what happens to the tail at (2, 3)?',
+          choices: [
+            { id: 'drop', label: 'Head → (5, 3), tail is removed', correct: true, note: 'Correct! A normal step adds the new head (5, 3) and pops the tail (2, 3), so length stays 3.' },
+            { id: 'grow', label: 'Head → (5, 3), tail stays (length 4)', correct: false, note: 'Not yet — the tail only stays when the new head lands on food.' },
+            { id: 'crash', label: 'Game over: collision', correct: false, note: '(5, 3) is inside the 0–6 board and empty, so the snake keeps moving.' }
+          ]
+        },
+        eat: {
+          body: [[2, 2], [3, 2], [4, 2]],
+          food: [5, 2],
+          dir: [1, 0],
+          target: [5, 2],
+          prompt: 'The head moves onto the red food at (5, 2). What happens to snake.length?',
+          choices: [
+            { id: 'same', label: 'Length stays 3', correct: false, note: 'Check tick(): when the new head hits food, we skip removing the tail.' },
+            { id: 'grow', label: 'Length becomes 4 and new food spawns', correct: true, note: 'Correct! Adding (5, 2) without popping (2, 2) grows the snake to 4 segments and triggers spawnFood().' },
+            { id: 'reset', label: 'Tail jumps to (5, 2)', correct: false, note: 'Only the head advances to (5, 2); the body stays in place.' }
+          ]
+        },
+        wall: {
+          body: [[4, 1], [5, 1], [6, 1]],
+          food: [2, 4],
+          dir: [1, 0],
+          target: null,
+          prompt: 'The head is at x = 6 (right edge of 0–6) moving right (+1, 0). What happens next?',
+          choices: [
+            { id: 'wrap', label: 'Head wraps to (0, 1)', correct: false, note: 'Classic Snake stops at the wall — wrapping only happens if you rewrite the boundary rule.' },
+            { id: 'stop', label: 'Game over: x = 7 is out of bounds', correct: true, note: 'Correct! nextHead.x is 7, which fails the bounds check (0 <= x < boardSize), ending the run.' },
+            { id: 'turn', label: 'Snake turns down automatically', correct: false, note: 'There is no auto-turn rule; the snake only changes direction on player input.' }
+          ]
+        },
+        self: {
+          body: [[3, 4], [4, 4], [4, 3], [3, 3], [2, 3], [2, 4]],
+          food: [6, 6],
+          dir: [1, 0],
+          target: [3, 4],
+          prompt: 'Head is at (2, 4) heading right (+1, 0). That square currently holds the tail (3, 4). In naive body.some() collision checks, what happens?',
+          choices: [
+            { id: 'hit', label: 'Game over: self-collision triggered', correct: true, note: 'Correct! Most simple Snake code checks the full body array before popping the tail, so moving into (3, 4) triggers game over.' },
+            { id: 'grow', label: 'Snake eats its tail and grows', correct: false, note: 'Only food grows the snake — body segments trigger collision instead.' },
+            { id: 'pass', label: 'Head passes safely over (3, 4)', correct: false, note: 'To allow tail-chasing, you have to ignore the last segment when it is not growing.' }
+          ]
+        }
+      };
+
+      const gridEl = document.getElementById('snake-mini-grid');
+      const coordsEl = document.getElementById('snake-pred-coords');
+      const promptEl = document.getElementById('snake-pred-prompt');
+      const choicesEl = document.getElementById('snake-pred-choices');
+      const statusEl = document.getElementById('snake-pred-status');
+      const tabs = document.querySelectorAll('[data-snake-case]');
+      let activeKey = 'move';
+
+      function arrow(dir) {
+        if (dir[0] === 1) return '→';
+        if (dir[0] === -1) return '←';
+        if (dir[1] === 1) return '↓';
+        return '↑';
+      }
+
+      function renderCase(key) {
+        activeKey = key;
+        const c = scenarios[key];
+        const head = c.body[c.body.length - 1];
+        const next = [head[0] + c.dir[0], head[1] + c.dir[1]];
+        tabs.forEach(btn => btn.setAttribute('aria-pressed', String(btn.dataset.snakeCase === key)));
+        coordsEl.textContent = `head: (${head[0]}, ${head[1]})  |  dir: (${c.dir[0]}, ${c.dir[1]}) ${arrow(c.dir)}  |  next: (${next[0]}, ${next[1]})  |  length: ${c.body.length}`;
+        promptEl.textContent = c.prompt;
+        statusEl.textContent = c.target ? 'Click a grid square or pick an answer below.' : 'Pick the rule result below.';
+        statusEl.style.color = '';
+
+        gridEl.replaceChildren();
+        for (let y = 0; y < size; y++) {
+          for (let x = 0; x < size; x++) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'snake-cell';
+            btn.dataset.x = x;
+            btn.dataset.y = y;
+            const isHead = head[0] === x && head[1] === y;
+            const isBody = c.body.some(([bx, by]) => bx === x && by === y);
+            const isFood = c.food[0] === x && c.food[1] === y;
+            if (isHead) { btn.classList.add('is-head'); btn.textContent = arrow(c.dir); }
+            else if (isBody) { btn.classList.add('is-body'); btn.textContent = '•'; }
+            else if (isFood) { btn.classList.add('is-food'); btn.textContent = '●'; }
+            else { btn.textContent = `${x},${y}`; }
+            btn.setAttribute('aria-label', `Column ${x}, Row ${y}${isHead ? ' (snake head)' : isBody ? ' (snake body)' : isFood ? ' (food)' : ''}`);
+            btn.addEventListener('click', () => {
+              gridEl.querySelectorAll('.snake-cell').forEach(cell => cell.classList.remove('is-answer', 'is-wrong'));
+              if (c.target && c.target[0] === x && c.target[1] === y) {
+                btn.classList.add('is-answer');
+                statusEl.textContent = `Spot on! (${x}, ${y}) is where nextHead lands (${head[0]}+${c.dir[0]}, ${head[1]}+${c.dir[1]}). Now pick the rule result below.`;
+                statusEl.style.color = '#2d7946';
+              } else {
+                btn.classList.add('is-wrong');
+                statusEl.textContent = c.target
+                  ? `Not (${x}, ${y}) — add dir (${c.dir[0]}, ${c.dir[1]}) to head (${head[0]}, ${head[1]}).`
+                  : `(${next[0]}, ${next[1]}) is outside the 0–6 grid! Pick the rule result below.`;
+                statusEl.style.color = '#b91c1c';
+              }
+            });
+            gridEl.appendChild(btn);
+          }
+        }
+
+        choicesEl.replaceChildren();
+        c.choices.forEach(choice => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.textContent = choice.label;
+          btn.addEventListener('click', () => {
+            choicesEl.querySelectorAll('button').forEach(b => b.classList.remove('is-correct', 'is-wrong'));
+            btn.classList.add(choice.correct ? 'is-correct' : 'is-wrong');
+            statusEl.textContent = choice.note;
+            statusEl.style.color = choice.correct ? '#2d7946' : '#b91c1c';
+            if (choice.correct && c.target) {
+              const targetCell = gridEl.querySelector(`[data-x="${c.target[0]}"][data-y="${c.target[1]}"]`);
+              if (targetCell) targetCell.classList.add('is-answer');
+            }
+          });
+          choicesEl.appendChild(btn);
+        });
+      }
+
+      tabs.forEach(btn => btn.addEventListener('click', () => renderCase(btn.dataset.snakeCase)));
+      renderCase(activeKey);
+    })();
+  </script>
   <script src="../../../assets/js/game-starter-viewer.js"></script>
   <script src="../../../assets/js/creation-app.js"></script>
   <script src="../../../assets/js/photo-lightbox.js"></script>

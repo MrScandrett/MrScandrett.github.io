@@ -153,13 +153,7 @@
     lightningDistance: document.getElementById('ww-lightning-distance'),
     lightningDetail: document.getElementById('ww-lightning-detail'),
     lightningSafety: document.getElementById('ww-lightning-safety'),
-    lightningSafetyText: document.getElementById('ww-lightning-safety-text'),
-
-    // Sidebar
-    sideLoc: document.getElementById('ww-side-loc'),
-    sideTemp: document.getElementById('ww-side-temp'),
-    sideCond: document.getElementById('ww-side-cond'),
-    sideDrive: document.getElementById('ww-side-drive')
+    lightningSafetyText: document.getElementById('ww-lightning-safety-text')
   };
 
   // ── CORE DATA LOADER ────────────────────────────────────────────────────────
@@ -171,7 +165,7 @@
     window.dispatchEvent(new CustomEvent('ww:location', { detail: { location } }));
     try {
       if (els.dialCondition) els.dialCondition.textContent = 'Updating…';
-      if (els.heroCity) els.heroCity.textContent = location.label;
+      if (els.heroCity) els.heroCity.textContent = location.label.replace(/\s*\(Classroom Base\)$/, '');
       if (els.heroTemp) els.heroTemp.textContent = '--°';
       if (els.heroCondition) els.heroCondition.textContent = 'Updating local conditions…';
       const data = await window.WeatherEngine.fetchWeather(location);
@@ -181,7 +175,6 @@
       renderCockpit(data);
       renderDriving(data);
       renderWardrobe(data);
-      renderSidebar(data);
       loadStormWatch(location);
       loadAirQuality(location);
     } catch (err) {
@@ -233,7 +226,7 @@
   }
 
   function renderRadarTiles(frame) {
-    if (!els.radarMap || !els.mapPane) return;
+    if (!els.radarMap || !els.mapPane || !els.radarMap.clientWidth) return;
     els.mapPane.querySelectorAll('.ww-radar-tile, .ww-base-tile').forEach(tile => tile.remove());
     const mapRect = els.radarMap.getBoundingClientRect();
     const c = mapView();
@@ -285,7 +278,7 @@
 
   /** Everything that depends on where the map is looking. Layers listen for `ww:maprender`. */
   function redrawMap() {
-    if (!els.radarMap || !activeLocation) return;
+    if (!els.radarMap || !activeLocation || !els.radarMap.clientWidth) return;
     if (els.mapPane) els.mapPane.style.transform = '';
     renderRadarTiles(radarFrames[radarFrameIndex] || null);
     renderAlertPolygons(lastAlertFeatures);
@@ -600,7 +593,7 @@
     els.dialTemp.textContent = `${tempVal(data.temperature)}${tempUnit}`;
     els.dialIcon.textContent = data.icon;
     els.dialCondition.textContent = data.condition;
-    if (els.heroCity) els.heroCity.textContent = data.location.label;
+    if (els.heroCity) els.heroCity.textContent = data.location.label.replace(/\s*\(Classroom Base\)$/, '');
     if (els.heroTemp) els.heroTemp.textContent = `${tempVal(data.temperature)}${tempUnit}`;
     if (els.heroCondition) els.heroCondition.textContent = data.isSimulated ? `${data.condition} · example data` : data.condition;
     els.dialFeels.textContent = `Feels like ${tempVal(data.feelsLike)}${tempUnit}`;
@@ -853,15 +846,6 @@
     }
   }
 
-  // ── RENDER SIDEBAR ──────────────────────────────────────────────────────────
-  function renderSidebar(data) {
-    if (!els.sideLoc) return;
-    els.sideLoc.textContent = data.location.label;
-    els.sideTemp.textContent = `${data.temperature}°F (${data.condition})`;
-    els.sideCond.textContent = `${data.dewComfort.category} · RH ${data.humidity}%`;
-    els.sideDrive.textContent = `Road Status: ${data.driving.status} (${data.driving.statusTitle})`;
-  }
-
   // ── INTERACTIVE FRONT CANVAS SIMULATOR ──────────────────────────────────────
   function initFrontSimulator() {
     const canvas = document.getElementById('ww-front-canvas');
@@ -873,12 +857,16 @@
 
     function resize() {
       const rect = canvas.getBoundingClientRect();
-      canvas.width = rect.width * (window.devicePixelRatio || 1);
-      canvas.height = rect.height * (window.devicePixelRatio || 1);
-      ctx.scale(window.devicePixelRatio || 1, window.devicePixelRatio || 1);
+      if (!rect.width || !rect.height) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(rect.width * dpr);
+      canvas.height = Math.round(rect.height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
     resize();
     window.addEventListener('resize', resize);
+    if (window.ResizeObserver) new ResizeObserver(resize).observe(canvas.parentElement);
+    window.addEventListener('ww:workspacechange', resize);
 
     const coldBtn = document.getElementById('ww-front-cold');
     const warmBtn = document.getElementById('ww-front-warm');
@@ -1108,9 +1096,11 @@
         if (noteLcl) noteLcl.textContent = `${feet.toLocaleString()} FT`;
       }
     });
-    window.addEventListener('resize', () => {
-      if (cloudSim) cloudSim.options.particleRenderScale = Math.max(0.45, Math.min(0.8, canvas.clientWidth / 800));
-    });
+    const updateCloudScale = () => {
+      if (cloudSim && canvas.clientWidth) cloudSim.options.particleRenderScale = Math.max(0.45, Math.min(0.8, canvas.clientWidth / 800));
+    };
+    window.addEventListener('resize', updateCloudScale);
+    window.addEventListener('ww:workspacechange', updateCloudScale);
 
     const chips = document.querySelectorAll('.ww-cloud-chip');
     const noteEl = document.getElementById('ww-cloud-lab-note');
@@ -1458,8 +1448,8 @@
         event.stopPropagation();
         const target = btn.dataset.charTarget;
         renderCharInspector(target);
-        const guide = document.getElementById('ww-char-inspector');
-        if (guide) guide.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        if (navigateWeatherTopic) navigateWeatherTopic('#instruments', { focus: true });
+        else document.getElementById('ww-char-inspector')?.scrollIntoView({ block: 'nearest' });
       });
     });
 
@@ -1467,6 +1457,7 @@
       card.addEventListener('click', (event) => {
         if (event.target.closest('button, a, input, select')) return;
         renderCharInspector(card.dataset.charCard);
+        if (navigateWeatherTopic) navigateWeatherTopic('#instruments', { focus: true });
       });
     });
 
@@ -1783,71 +1774,112 @@
     renderMass('cP');
   }
 
-  // ── TOPIC NAVIGATION: highlight the section being read ────────────────────
+  // ── WORKSPACE NAVIGATION ──────────────────────────────────────────────────
+  // Keep the existing DOM (and all live readings, lab state and deep links).
+  // Only the selected tool is exposed; the radar is also shown below a
+  // hurricane replay because the replay uses that same map, not a copy.
+  let navigateWeatherTopic = null;
   function initTopicNavigation() {
-    const topics = Array.from(document.querySelectorAll('main > section.ww-card[id]'));
-    const navLinks = Array.from(document.querySelectorAll('.ww-topic-nav a, .ww-sidebar-nav a.ww-sidebar-link'));
-    const scrollBox = document.querySelector('.ll-sim');
-    if (!topics.length) return;
+    const page = document.querySelector('.ww-workspace');
+    if (!page) return;
+    const topics = Array.from(page.querySelectorAll(':scope > section[data-ww-tool]'));
+    const primary = Array.from(page.querySelectorAll('[data-ww-workspace]'));
+    const menus = Array.from(page.querySelectorAll('[data-ww-tools]'));
+    const scrollBox = page.closest('.ll-sim');
+    const nav = page.querySelector('.ww-workspace-navigation');
+    const mapTopic = document.getElementById('severe');
+    let activeTopic = null;
 
-    let currentId = '';
-    let rafPending = false;
-    let lockedId = '';
-    let lockExpiresAt = 0;
+    function resolve(hash) {
+      let id;
+      try { id = decodeURIComponent((hash || '').replace(/^#/, '')); }
+      catch (_) { return null; }
+      const target = document.getElementById(id || 'observatory');
+      const section = target && target.closest('section[data-ww-tool]');
+      return section && topics.includes(section) ? { target, section } : null;
+    }
 
-    function setActive(id) {
-      if (!id || id === currentId) return;
-      currentId = id;
-      navLinks.forEach((a) => {
-        const on = a.getAttribute('href') === `#${id}`;
-        a.classList.toggle('ll-step-active', on);
-        a.classList.toggle('is-active', on);
-        if (on) a.setAttribute('aria-current', 'location'); else a.removeAttribute('aria-current');
+    function selectLink(link, on) {
+      link.classList.toggle('is-active', on);
+      if (on) link.setAttribute('aria-current', 'location');
+      else link.removeAttribute('aria-current');
+    }
+
+    function show(route, { scroll = true, focus = false } = {}) {
+      const { section, target } = route;
+      const group = section.dataset.wwTool;
+      const mapCompanion = section.id === 'tropics';
+      activeTopic = section;
+      page.dataset.activeWorkspace = group;
+      page.dataset.activeTool = section.id;
+      topics.forEach(topic => {
+        const companion = mapCompanion && topic === mapTopic;
+        topic.hidden = topic !== section && !companion;
+        topic.classList.toggle('ww-map-companion', companion);
       });
+      primary.forEach(link => selectLink(link, link.dataset.wwWorkspace === group));
+      menus.forEach(menu => {
+        menu.hidden = menu.dataset.wwTools !== group;
+        const links = Array.from(menu.querySelectorAll('a'));
+        const exact = links.find(link => link.hash === '#' + target.id);
+        links.forEach(link => selectLink(link, link === exact || (!exact && link.hash === '#' + section.id)));
+      });
+      // Hidden canvases and radar tiles must be remeasured when revealed.
+      window.dispatchEvent(new CustomEvent('ww:workspacechange', { detail: { group, tool: section.id } }));
+      if (scroll) {
+        if (target === section) {
+          if (scrollBox) {
+            const top = window.innerWidth <= 760 && nav
+              ? Math.max(0, scrollBox.scrollTop + nav.getBoundingClientRect().top - scrollBox.getBoundingClientRect().top)
+              : 0;
+            scrollBox.scrollTo({ top, behavior: 'instant' });
+          }
+          else window.scrollTo({ top: 0, behavior: 'instant' });
+        } else {
+          target.scrollIntoView({ block: 'start', behavior: 'instant' });
+        }
+      }
+      if (focus) {
+        const heading = target === section ? section.querySelector('h2') : target;
+        if (heading) {
+          if (!heading.matches('button, a, input, select, textarea, [tabindex]')) heading.tabIndex = -1;
+          heading.focus({ preventScroll: true });
+        }
+      }
     }
 
-    function detect() {
-      rafPending = false;
-      const boxTop = scrollBox ? scrollBox.getBoundingClientRect().top : 0;
-      const triggerY = boxTop + 140;
-      let chosen = topics[0];
-      for (const sec of topics) {
-        if (sec.getBoundingClientRect().top <= triggerY) chosen = sec;
-        else break;
-      }
-      if (lockedId && Date.now() < lockExpiresAt) {
-        if (chosen.id !== lockedId) return;
-        lockedId = '';
-      }
-      setActive(chosen.id);
-    }
+    navigateWeatherTopic = (hash, options = {}) => {
+      const route = resolve(hash);
+      if (!route) return false;
+      const nextHash = '#' + route.target.id;
+      if (location.hash !== nextHash) history.pushState(null, '', nextHash);
+      show(route, options);
+      return true;
+    };
 
-    function requestUpdate() {
-      if (rafPending) return;
-      rafPending = true;
-      requestAnimationFrame(detect);
-    }
-
-    if (scrollBox) scrollBox.addEventListener('scroll', requestUpdate, { passive: true });
-    window.addEventListener('scroll', requestUpdate, { passive: true });
-
-    // A clicked link lights up right away instead of flickering through the
-    // sections the smooth scroll passes.
-    document.addEventListener('click', (event) => {
-      const link = event.target.closest('.ww-topic-nav a, .ww-sidebar-nav a.ww-sidebar-link, .ww-char-jump');
-      const href = link ? link.getAttribute('href') || '' : '';
-      if (!href.startsWith('#')) return;
-      const target = document.getElementById(href.slice(1));
-      const topic = target ? target.closest('main > section.ww-card[id]') : null;
-      if (topic) {
-        lockedId = topic.id;
-        lockExpiresAt = Date.now() + 800;
-        setActive(topic.id);
+    page.classList.add('ww-workspace-ready');
+    // Handle every internal reference, including dynamic instrument links and
+    // historical anchor names (#cockpit, #forecast, #precipitation, etc.).
+    page.addEventListener('click', event => {
+      const link = event.target.closest('a[href^="#"]');
+      if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const route = resolve(link.hash);
+      if (!route) return;
+      event.preventDefault();
+      // From a hurricane replay the map is already displayed below the
+      // replay controls. Jump to it without losing the selected replay page.
+      if (activeTopic?.id === 'tropics' && route.section === mapTopic && !link.closest('.ww-workspace-navigation')) {
+        mapTopic.scrollIntoView({ block: 'start', behavior: 'instant' });
+        return;
       }
-      setTimeout(() => { lockedId = ''; requestUpdate(); }, 820);
+      navigateWeatherTopic(link.hash, { focus: !link.closest('.ww-workspace-navigation') });
     });
-
-    detect();
+    window.addEventListener('hashchange', () => show(resolve(location.hash) || resolve('#observatory')));
+    if (nav && window.ResizeObserver) {
+      new ResizeObserver(() => page.style.setProperty('--ww-nav-height', nav.offsetHeight + 'px')).observe(nav);
+    }
+    const initial = resolve(location.hash) || resolve('#observatory');
+    show(initial, { scroll: !!location.hash });
   }
 
   // ── INTERACTIVE QUIZ CONTROLLER ────────────────
@@ -1998,6 +2030,8 @@
       else if (event.key === '0' || event.key === 'Home') { event.preventDefault(); mapCenter = null; redrawMap(); }
     });
     window.addEventListener('resize', () => redrawMap());
+    window.addEventListener('ww:workspacechange', redrawMap);
+    if (window.ResizeObserver) new ResizeObserver(redrawMap).observe(map);
   }
 
   window.WWMap = {

@@ -10,7 +10,7 @@
     'Just shaken. Sand, silt, and clay are suspended in the cloudy water.',
     '1 minute. Coarse sand forms the bottom layer. Finer grains remain suspended.',
     '2 hours. Silt forms a middle layer above the sand. Clay still clouds the water.',
-    '48 hours. Fine clay forms the top sediment layer and the water is clearer.'
+    '48 hours in this example. Some clay has settled above the silt; real fine clay may remain suspended.'
   ];
   let jarTimers = [];
 
@@ -77,7 +77,7 @@
         remainingLabel.textContent = (100 - collected) + ' mL';
 
         if (index === drainColumns.length - 1) {
-          drainStatus.textContent = 'Trial complete. Sand collected 90 mL, loam 50 mL, and clay 15 mL.';
+          drainStatus.textContent = 'Example trial complete: sand 90 mL, loam 50 mL, clay 15 mL collected. These are illustrative values.';
         }
       }, [1000, 2300, 3900][index]);
     });

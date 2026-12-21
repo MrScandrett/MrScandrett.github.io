@@ -180,3 +180,39 @@ export function installHandouts(root,capture,print,scales=[],songNames=()=>[]) {
     update(); dialog.showModal();
   };
 }
+
+// The printed footer gets one line, not the tune's whole editorial note (up to ~650 characters, which wrapped
+// to seven lines under the last system). Keep the note's first sentence without links or parentheticals, plus
+// an IMSLP number or the site it came from; the full note stays on the lesson page.
+const ABBREV=/(?:^|\s)(?:No|Nos|Co|Corp|Bros|Inc|Ltd|pp|p|vol|Vol|op|Op|St|Mr|Mrs|Dr|ed|eds|arr|c|ca|cf|etc|vs|Jr|Sr)$/;
+const INITIAL=/(?:^|\s)[A-Z]$/, NOTE_NAME=/\b(?:to|in|of|on|from|key|and|or|than)\s+[A-G]$/;
+const URL=/https?:\/\/[^\s()]*(?:\([^\s()]*\)[^\s()]*)*/g;
+const NO_HOST=/static|cdn|squarespace|googleusercontent|amazonaws|cloudfront|wp-content/i;
+export function shortCredit(text,max=110){
+  let s=String(text||'').replace(/\s+/g,' ').trim();
+  if(!s) return '';
+  const imslp=s.match(/IMSLP\s*#\s*\d+/i)?.[0].replace(/\s*#\s*/,' #');
+  const host=(s.match(/https?:\/\/([^/\s)]+)/i)?.[1]||'').replace(/^www\./,'');
+  const ref=imslp || (host && !NO_HOST.test(host) ? host : '');
+  s=s.replace(new RegExp('\\s*:\\s*'+URL.source,'g'),'.').replace(new RegExp('\\s+(?:at|via|from|see)\\s+'+URL.source,'gi'),'').replace(URL,'');
+  for(let i=0;i<3;i++) s=s.replace(/\s*\([^()]*\)/g,'');
+  s=s.replace(/\s*[:;,]\s*(?=[.,;:]|$)/g,'').replace(/\s+([.,;:])/g,'$1').replace(/\.{2,}/g,'.').replace(/\s+/g,' ').trim();
+  for(const m of s.matchAll(/[.;!?](?=\s|$)/g)){
+    const before=s.slice(0,m.index);
+    if(m[0]==='.' && (ABBREV.test(before) || INITIAL.test(before) && !NOTE_NAME.test(before))) continue;
+    s=before; break;
+  }
+  s=s.replace(/[\s,;:]+$/,'').replace(/\s+(?:at|from|in|on|by|via|of|see)$/i,'');
+  if(s.length>max) s=s.slice(0,s.lastIndexOf(' ',max)).replace(/[\s,;:.–—-]+$/,'').replace(/\s+(?:at|from|in|on|by|via|of|the|a|and)$/i,'')+'…';
+  return ref && !s.includes(ref) ? (s ? s+' · '+ref : ref) : s;
+}
+
+// [credit, stamp]: the credit may be cut short on paper (CSS ellipsis), the stamp always prints.
+export function printFooter({source,lyrics,date}={}){
+  let from=shortCredit(source,64);
+  const cut=from.lastIndexOf(' · ');
+  if(cut>48) from=from.slice(cut+3);   // a citable reference beats a long description
+  const words=shortCredit(lyrics,40);
+  return [[from && 'Source: '+from, words && words!==from ? words : ''].filter(Boolean).join(' · '),
+    ['ClassroomOS Fake Book',date].filter(Boolean).join(' · ')];
+}

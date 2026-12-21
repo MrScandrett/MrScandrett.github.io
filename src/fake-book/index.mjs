@@ -23,7 +23,7 @@ import { planHands, suggestHand } from './left-hand.mjs';
 import { arrangeTab, styleTips } from './tab-styles.mjs';
 import { drawNeck } from './neck.mjs';
 import {GAP, captionMetrics, diagramScaleFor, fitRow, roomFor, placeRow} from './diagram-layout.mjs';
-import {paginate, fitLabels, handoutHeader, installHandouts} from './handouts.mjs';
+import {paginate, fitLabels, handoutHeader, installHandouts, printFooter} from './handouts.mjs';
 import {installPhrase} from './phrase.mjs';
 import {collections, previewMarkup} from './library.mjs';
 import { grades, focuses, profile, createCoach } from './repertoire.mjs';
@@ -2138,6 +2138,9 @@ import {
     var feel = STYLES[opts.style] ? STYLES[opts.style].label : '';
     var tempo = opts.tempo ? 'Tempo ' + opts.tempo + ' BPM' + (feel ? ' · ' + feel : '') : '';
     var count = clones.length;
+    // One line under the music: the full source note stays on the lesson page.
+    var credit = printFooter({ source: tune.raw && tune.raw.source || source, lyrics: tune.lyrics && tune.lyrics.credit,
+      date: new Date().toLocaleDateString() });
     var pg = function (i) { return count > 1 ? '<span class="fb-print-pg">Page ' + (i + 1) + ' of ' + count + '</span>' : ''; };
     var html = clones.map(function (markup, i) {
       var head = i === 0
@@ -2148,7 +2151,7 @@ import {
       if (!i && markup.includes('fb-digit')) head += '<div class="fb-digit-key">RH · Keep the same finger until it changes. &nbsp; 1 thumb · 2 index · 3 middle · 4 ring · 5 little finger</div>';
       if (!i && markup.includes('fb-pulse-number')) head += '<div class="fb-digit-key">Count aloud · Tap on each numbered beat. Say any letters or &amp; between taps.</div>';
       var foot = i === count - 1
-        ? '<footer class="fb-print-foot">' + (source ? 'Source: ' + esc(source) + ' · ' : '') + 'Printed from Mr. Scandrett’s ClassroomOS · Fake Book · ' + esc(new Date().toLocaleDateString()) + '</footer>'
+        ? '<footer class="fb-print-foot"><span>' + esc(credit[0]) + '</span><span>' + esc(credit[1]) + '</span></footer>'
         : '';
       return '<section class="fb-print-page">' + head + '<div class="fb-print-score">' + markup + '</div>' + foot + '</section>';
     }).join('');

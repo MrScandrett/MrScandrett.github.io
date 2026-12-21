@@ -1,6 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Game, Node, Scene, Body, Area, TileMap, Timer, Sprite, Shape, register, fromJSON, overlap } from '../assets/js/rosetta2d/rosetta2d.mjs';
+import {
+  Game, Node, Scene, Body, Area, TileMap, Timer, Sprite, Shape,
+  Tween, Particles, MovingPlatform, PatrolEnemy, Checkpoint, BounceProjectile,
+  Panel, Bar, Button, DialogueBox,
+  HistoryStack, StateMachine, SeededRandom, AssetLocker,
+  register, fromJSON, overlap, overlapCircle
+} from '../assets/js/rosetta2d/rosetta2d.mjs';
 
 const STEP = 1 / 60;
 const run = (game, seconds) => { for (let t = 0; t < seconds - 1e-9; t += STEP) game.step(STEP); };
@@ -255,4 +261,132 @@ test('bounce reflects velocity; tilesIn finds non-solid tiles like spikes', () =
 test('overlap() treats touching edges as not overlapping', () => {
   assert.equal(overlap({ x: 0, y: 0, w: 10, h: 10 }, { x: 10, y: 0, w: 10, h: 10 }), false);
   assert.equal(overlap({ x: 0, y: 0, w: 10, h: 10 }, { x: 9.5, y: 9.5, w: 10, h: 10 }), true);
+});
+
+/* ── Phases 1–4 feature tests ────────────────────────────────────────────── */
+
+test('Phase 1: named scene registry, HistoryStack undo/redo, and inspect()', () => {
+  const game = new Game();
+  game.registerScene('title', () => new Scene({ name: 'Title' }));
+  game.registerScene('level1', () => new Scene({ name: 'Level 1', children: [new Body({ name: 'Hero', x: 10, y: 20, w: 16, h: 16 })] }));
+  assert.deepEqual(game.sceneNames(), ['title', 'level1']);
+  game.start(game.scenes.title);
+  assert.equal(game.scene.name, 'Title');
+  game.go('level1');
+  game.step(STEP);
+  assert.equal(game.scene.name, 'Level 1');
+  const snap = game.inspect(game.find('Hero'));
+  assert.equal(snap.type, 'Body');
+  assert.equal(snap.x, 10);
+
+  const hist = new HistoryStack(10);
+  hist.push({ score: 0 });
+  hist.push({ score: 1 });
+  hist.push({ score: 2 });
+  assert.equal(hist.canUndo, true);
+  assert.deepEqual(hist.undo(), { score: 1 });
+  assert.deepEqual(hist.undo(), { score: 0 });
+  assert.equal(hist.canUndo, false);
+  assert.deepEqual(hist.redo(), { score: 1 });
+  hist.push({ score: 9 });
+  assert.equal(hist.canRedo, false);
+});
+
+test('Phase 2: Tween animates properties and Particles bursts respect reducedMotion', () => {
+  const game = new Game();
+  const box = new Shape({ x: 0, y: 0 });
+  const fx = new Particles({ count: 20, speed: 60, life: 0.5 });
+  const scene = new Scene({ children: [box, fx] });
+  let done = false;
+  const tw = box.tween('x', 100, { duration: 0.5, ease: 'linear' });
+  tw.on('complete', () => { done = true; });
+  game.start(scene);
+  run(game, 0.25);
+  assert.ok(box.x > 40 && box.x < 60, `mid-tween x=${box.x}`);
+  run(game, 0.35);
+  assert.equal(Math.round(box.x), 100);
+  assert.equal(done, true);
+
+  fx.burst(20);
+  assert.equal(fx._pool.length, 20);
+  fx._pool.length = 0;
+  game.reducedMotion = true;
+  fx.burst(20);
+  assert.equal(fx._pool.length, 8, 'reducedMotion scales particles down to 40%');
+
+  const p = game.audio.playPreset('jump');
+  assert.ok(p && p.freq > 0);
+  assert.equal(typeof AssetLocker.list, 'function');
+});
+
+test('Phase 3: overlapCircle, autotileMask, slopeY, MovingPlatform, PatrolEnemy, Checkpoint, BounceProjectile', () => {
+  assert.equal(overlapCircle({ x: 0, y: 0, r: 5 }, { x: 8, y: 0, r: 5 }), true);
+  assert.equal(overlapCircle({ x: 0, y: 0, r: 5 }, { x: 11, y: 0, r: 5 }), false);
+  assert.equal(overlapCircle({ x: 5, y: 5, r: 4 }, { x: 8, y: 4, w: 10, h: 10 }), true);
+
+  const map = TileMap.fromRows(['.#.', '###', '...'], { '#': { solid: true } });
+  assert.equal(TileMap.autotileMask(map, 1, 1), 1 | 2 | 8, 'center touches N, E, W');
+  assert.equal(TileMap.slopeY({ slope: 'up' }, 16, 32, 32), 16);
+  assert.equal(TileMap.slopeY({ slope: 'down' }, 0, 32, 32), 0);
+
+  const game = new Game({ gravity: 600 });
+  const plat = new MovingPlatform({ x: 50, y: 100, w: 60, h: 12, dx: 60, dy: 0, speed: 60 });
+  const hero = new Body({ x: 50, y: 80, w: 12, h: 14, tags: ['player'] });
+  const cp = new Checkpoint({ x: 200, y: 80 });
+  let cpHits = 0;
+  cp.on('activated', () => cpHits++);
+  const enemy = new PatrolEnemy({ x: 40, y: 140, minX: 20, maxX: 80, speed: 40 });
+  const proj = new BounceProjectile({ x: 10, y: 10, vx: 200, bouncesLeft: 2 });
+  const wall = new Body({ x: 100, y: 10, w: 10, h: 60, static: true });
+  game.start(new Scene({ children: [plat, hero, cp, enemy, proj, wall] }));
+  run(game, 0.5);
+  assert.ok(hero.x > 52, `hero rode moving platform to x=${hero.x}`);
+  assert.ok(enemy.x > 40, 'enemy patrols');
+  assert.equal(cpHits, 0);
+  assert.ok(proj.bouncesLeft <= 2);
+});
+
+test('Phase 4: StateMachine, SeededRandom, save slots, UI nodes, and captions', () => {
+  const sm = new StateMachine();
+  const log = [];
+  sm.add('idle', { enter: () => log.push('enter:idle'), exit: () => log.push('exit:idle') });
+  sm.add('run', { enter: () => log.push('enter:run'), update: (dt) => log.push(`upd:${dt}`) });
+  sm.go('idle').go('run');
+  sm.update(0.5);
+  assert.deepEqual(log, ['enter:idle', 'exit:idle', 'enter:run', 'upd:0.5']);
+
+  const r1 = new SeededRandom(42);
+  const r2 = new SeededRandom(42);
+  assert.deepEqual([r1.next(), r1.int(1, 10)], [r2.next(), r2.int(1, 10)]);
+
+  const game = new Game({ width: 320, height: 180 });
+  let caption = '';
+  game.on('caption', (t) => { caption = t; });
+  game.caption('Door unlocked!');
+  assert.equal(caption, 'Door unlocked!');
+
+  const panel = new Panel({ x: 10, y: 10, w: 120, h: 50 });
+  const bar = new Bar({ value: 25, max: 100 });
+  assert.equal(bar.ratio(), 0.25);
+  const btn = new Button({ x: 20, y: 20, w: 80, h: 24, label: 'Play' });
+  let clicked = 0;
+  btn.on('click', () => clicked++);
+  assert.equal(btn.hitTest(50, 30), true);
+  assert.equal(btn.hitTest(150, 30), false);
+  const dlg = new DialogueBox({ speaker: 'Guide', lines: ['Hello!', 'Good luck!'], speed: 100 });
+  const scene = new Scene({ children: [panel, bar, btn, dlg] });
+  game.start(scene);
+  dlg.advance();
+  assert.equal(dlg.shownText(), 'Hello!');
+  dlg.advance();
+  assert.equal(dlg.index, 1);
+  dlg.advance();
+  dlg.advance();
+  assert.equal(dlg.visible, false);
+
+  // JSON round-trip for Phase 4 nodes
+  const round = fromJSON(JSON.parse(JSON.stringify(scene.toJSON())));
+  assert.equal(round.children.length, 4);
+  assert.ok(round.children[0] instanceof Panel);
+  assert.ok(round.children[3] instanceof DialogueBox);
 });

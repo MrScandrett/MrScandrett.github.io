@@ -79,8 +79,10 @@ async function probe() {
       if (bad.length && r.width < d.clientWidth * 3) out.push({ rule: "off-screen", trigger: name(t), panel: name(p), note: bad.join(", ") });
     }
     if (tops.length) {
-      // A modal <dialog> closes on a real Escape; a scripted key press doesn't reach it.
-      const open = () => tops.some((p) => p.isConnected && visible(p) && !p.matches("dialog:modal") && !p.closest("dialog:modal"));
+      // A modal <dialog> and a popover="auto" close on a real Escape or outside press (the browser does it);
+      // a scripted key press or click doesn't reach them.
+      const native = (p) => p.matches("dialog:modal, [popover=auto]:popover-open, [popover='']:popover-open") || p.closest("dialog:modal");
+      const open = () => tops.some((p) => p.isConnected && visible(p) && !native(p));
       (document.activeElement || document.body).dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", code: "Escape", bubbles: true, cancelable: true }));
       await frame();
       if (open()) {
@@ -89,6 +91,7 @@ async function probe() {
         if (open()) { out.push({ rule: "stuck", trigger: name(t), panel: name(tops[0]), note: "" }); if (t.isConnected) t.click(); await frame(); }
       }
       for (const d of document.querySelectorAll("dialog:modal")) d.close();
+      for (const d of document.querySelectorAll("[popover]:popover-open")) d.hidePopover();
     } else if (t.isConnected) { t.click(); await frame(); } // an in-flow section: put it back
   }
   return out;

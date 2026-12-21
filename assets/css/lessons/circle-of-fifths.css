@@ -597,3 +597,27 @@ html[data-lighting="night"] .step-strip { color: #dfe4d8; }
 .harmony-bridge {display:flex;flex-wrap:wrap;align-items:center;gap:.25rem 1rem}
 .harmony-bridge button {flex:1 0 100%;min-height:44px}
 .harmony-bridge a {display:inline-flex;align-items:center;min-height:44px;color:inherit;text-underline-offset:4px;font-weight:650}
+
+/* Printable worksheets (fifths-worksheets.js): settings beside a letter-page preview. */
+.fw-builder { padding: 0 1.3rem 1.3rem; }
+.fw-lede { max-width: 60ch; margin: 0 0 .9rem; line-height: 1.55; }
+.fw-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .8rem; margin-bottom: .9rem; }
+.fifths-shell .fw-actions button { padding: .5rem .9rem; border: 1px solid #c8cbbf; }
+.fifths-shell .fw-actions .fw-primary { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.fw-actions label { display: inline-flex; align-items: center; gap: .35rem; font-weight: 600; }
+#fw-status { font-size: .85rem; opacity: .8; }
+.fw-layout { display: grid; grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); gap: 1rem; align-items: start; }
+#fw-settings { display: grid; gap: .55rem; }
+#fw-settings fieldset { margin: 0; padding: .5rem .7rem .6rem; border: 1px solid var(--rule); border-radius: 8px; display: grid; gap: .3rem; }
+#fw-settings legend { padding: 0 .3rem; font-size: .78rem; font-weight: 700; letter-spacing: .04em; }
+#fw-settings label { display: grid; gap: .2rem; font-size: .85rem; font-weight: 600; }
+#fw-settings fieldset label, #fw-settings .fw-check { display: flex; align-items: center; gap: .4rem; font-weight: 500; }
+#fw-preview { width: 100%; height: clamp(420px, calc(100svh - 8rem), 860px); border: 1px solid var(--rule); border-radius: 8px; background: #e9e7e1; }
+@media (max-width: 760px) {
+  .fw-layout { grid-template-columns: minmax(0, 1fr); }
+  #fw-settings { grid-template-columns: repeat(auto-fit, minmax(min(11rem, 100%), 1fr)); }
+  #fw-settings fieldset { grid-column: 1 / -1; }
+  #fw-preview { height: 70svh; }
+}
+/* Printing the lesson itself leaves the builder out; the worksheet prints from its own button. */
+@media print { .fifths-worksheets { display: none !important; } }
