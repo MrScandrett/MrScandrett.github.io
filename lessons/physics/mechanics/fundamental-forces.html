@@ -11,14 +11,13 @@
   <link rel="stylesheet" href="../../../assets/css/lesson-layout.css" />
   <style>
     :root {
-      color-scheme: dark;
-      --f-bg: #050a0e;
-      --f-panel: rgba(9,15,22,0.84);
-      --f-line: rgba(195,210,230,0.13);
-      --f-line-s: rgba(195,210,230,0.22);
-      --f-text: #e4edf8;
-      --f-muted: rgba(228,237,248,0.68);
-      --f-dim: rgba(228,237,248,0.44);
+      --f-bg: var(--surface-elevated);
+      --f-panel: var(--surface-elevated);
+      --f-line: color-mix(in srgb, var(--text-primary) 17%, transparent);
+      --f-line-s: color-mix(in srgb, var(--text-primary) 29%, transparent);
+      --f-text: var(--text-primary);
+      --f-muted: color-mix(in srgb, var(--text-primary) 86%, transparent);
+      --f-dim: color-mix(in srgb, var(--text-primary) 78%, transparent);
       --f-sky: #38bdf8;
       --f-amber: #f59e0b;
       --f-rose: #fb7185;
@@ -28,39 +27,37 @@
       --f-shadow: 0 24px 64px rgba(0,0,0,0.34);
     }
     html { scroll-behavior: smooth; }
-    body { margin:0; font-family:var(--font-sans); color:var(--f-text);
-      background: linear-gradient(rgba(255,255,255,0.022) 1px,transparent 1px), linear-gradient(90deg,rgba(255,255,255,0.016) 1px,transparent 1px), linear-gradient(180deg,#040910 0%,#070d18 45%,#050a0e 100%);
-      background-size: 34px 34px,34px 34px,auto; min-height:100vh; }
+    body { margin:0; font-family:var(--font-sans); color:var(--f-text); min-height:100vh; }
     body::before { content:""; position:fixed; inset:0; pointer-events:none;
       background: linear-gradient(112deg,rgba(56,189,248,0.09),transparent 32%), linear-gradient(248deg,rgba(251,113,133,0.07),transparent 38%);
       mask-image: linear-gradient(180deg,#000,transparent 78%); }
     .f-shell { width:min(1280px,calc(100% - 2rem)); margin:0 auto; padding:1rem 0 4rem; display:grid; gap:1rem; }
-    .f-topbar { position:sticky; top:0; z-index:30; backdrop-filter:blur(18px) saturate(140%); background:rgba(5,10,14,0.88); border-bottom:1px solid var(--f-line); }
+    .f-topbar { position:sticky; top:0; z-index:30; backdrop-filter:blur(18px) saturate(140%); background:var(--surface-elevated); border-bottom:1px solid var(--f-line); }
     .f-topbar-inner { width:min(1280px,calc(100% - 2rem)); min-height:54px; margin:0 auto; display:flex; align-items:center; justify-content:space-between; gap:1rem; }
-    .f-topbar a { color:#bbd0f0; text-decoration:none; font-size:0.82rem; font-weight:700; }
-    .f-topbar a:hover { color:#fff; }
-    .f-brand { color:#f0f4ff; font-size:0.92rem; font-weight:800; letter-spacing:-0.02em; white-space:nowrap; }
+    .f-topbar a { color:color-mix(in srgb, #2e6fd1 38%, var(--text-primary)); text-decoration:none; font-size:0.82rem; font-weight:700; }
+    .f-topbar a:hover { color:var(--text-primary); }
+    .f-brand { color:var(--text-primary); font-size:0.92rem; font-weight:800; letter-spacing:-0.02em; white-space:nowrap; }
     .f-nav { display:flex; align-items:center; gap:0.2rem; overflow-x:auto; scrollbar-width:none; }
     .f-nav::-webkit-scrollbar { display:none; }
     .f-nav a { display:inline-flex; align-items:center; min-height:1.85rem; padding:0 0.55rem; border-radius:var(--f-radius); color:var(--f-dim); white-space:nowrap; }
-    .f-nav a:hover { color:var(--f-text); background:rgba(255,255,255,0.06); }
+    .f-nav a:hover { color:var(--f-text); background:color-mix(in srgb, var(--text-primary) 6%, transparent); }
     .f-pills { display:flex; gap:0.4rem; }
-    .f-pill { display:inline-flex; align-items:center; height:1.7rem; padding:0 0.62rem; border-radius:var(--f-radius); font-size:0.69rem; font-weight:800; letter-spacing:0.07em; text-transform:uppercase; border:1px solid rgba(56,189,248,0.36); background:rgba(56,189,248,0.12); color:#bae6fd; }
-    .f-pill.rose { border-color:rgba(251,113,133,0.36); background:rgba(251,113,133,0.1); color:#fecdd3; }
+    .f-pill { display:inline-flex; align-items:center; height:1.7rem; padding:0 0.62rem; border-radius:var(--f-radius); font-size:0.69rem; font-weight:800; letter-spacing:0.07em; text-transform:uppercase; border:1px solid rgba(56,189,248,0.36); background:rgba(56,189,248,0.12); color:color-mix(in srgb, #13a1ec 38%, var(--text-primary)); }
+    .f-pill.rose { border-color:rgba(251,113,133,0.36); background:rgba(251,113,133,0.1); color:color-mix(in srgb, #ec132e 38%, var(--text-primary)); }
     @media (max-width:960px) { .f-brand { display:none; } }
     @media (max-width:740px) { .f-nav { display:none; } }
     .f-hero { display:grid; grid-template-columns:minmax(0,1.3fr) minmax(280px,0.7fr); gap:1rem; align-items:stretch; min-height:min(min(500px,calc(100vh - 88px)), 26rem); }
     @media (max-width:700px) { .f-hero { grid-template-columns:1fr; } }
-    .f-hero-copy { border-radius:var(--f-radius); border:1px solid var(--f-line-s); background:linear-gradient(120deg,rgba(56,189,248,0.09),transparent 44%),linear-gradient(180deg,rgba(12,18,32,0.93),rgba(7,12,22,0.93)); box-shadow:var(--f-shadow); padding:clamp(1.2rem,3vw,2.2rem); display:flex; flex-direction:column; justify-content:center; }
-    .f-eyebrow { font-size:0.71rem; font-weight:800; letter-spacing:0.12em; text-transform:uppercase; color:var(--f-sky); margin:0 0 0.65rem; }
-    .f-hero-copy h1 { margin:0 0 0.65rem; max-width:14ch; font-size:min(clamp(2rem,6vw,4.6rem), 2.75rem, 1.25rem + 4.5vw); line-height:0.94; letter-spacing:-0.055em; color:#fff; }
-    .f-hero-copy h1 em { font-style:normal; color:var(--f-rose); }
+    .f-hero-copy { border-radius:var(--f-radius); border:1px solid var(--f-line-s); background:linear-gradient(120deg,rgba(56,189,248,0.09),transparent 44%),linear-gradient(180deg,var(--surface-elevated),var(--surface-elevated)); box-shadow:var(--f-shadow); padding:clamp(1.2rem,3vw,2.2rem); display:flex; flex-direction:column; justify-content:center; }
+    .f-eyebrow { font-size:0.71rem; font-weight:800; letter-spacing:0.12em; text-transform:uppercase; color: color-mix(in srgb, var(--f-sky) 40%, var(--text-primary)); margin:0 0 0.65rem; }
+    .f-hero-copy h1 { margin:0 0 0.65rem; max-width:14ch; font-size:min(clamp(2rem,6vw,4.6rem), 2.75rem, 1.25rem + 4.5vw); line-height:0.94; letter-spacing:-0.055em; color:var(--text-primary); }
+    .f-hero-copy h1 em { font-style:normal; color: color-mix(in srgb, var(--f-rose) 40%, var(--text-primary)); }
     .f-lede { max-width:72ch; color:var(--f-muted); font-size:clamp(0.93rem,1.4vw,1.04rem); line-height:1.72; margin:0 0 1rem; }
     .f-meta { display:flex; flex-wrap:wrap; gap:0.38rem; }
-    .f-quote-card { border-radius:var(--f-radius); border:1px solid rgba(192,132,252,0.24); background:linear-gradient(180deg,rgba(192,132,252,0.09),transparent 56%),rgba(9,15,22,0.82); padding:clamp(1.1rem,2.2vw,1.75rem); display:flex; flex-direction:column; justify-content:center; gap:0.85rem; box-shadow:var(--f-shadow); }
-    .f-quote-mark { font-size:2.8rem; line-height:0.8; color:var(--f-violet); opacity:0.6; }
-    .f-quote-text { font-size:clamp(0.9rem,1.9vw,1.08rem); font-style:italic; line-height:1.62; color:#f0e8ff; margin:0; }
-    .f-quote-attr { font-size:0.75rem; font-weight:700; letter-spacing:0.06em; text-transform:uppercase; color:var(--f-violet); opacity:0.9; }
+    .f-quote-card { border-radius:var(--f-radius); border:1px solid rgba(192,132,252,0.24); background:linear-gradient(180deg,rgba(192,132,252,0.09),transparent 56%),var(--surface-elevated); padding:clamp(1.1rem,2.2vw,1.75rem); display:flex; flex-direction:column; justify-content:center; gap:0.85rem; box-shadow:var(--f-shadow); }
+    .f-quote-mark { font-size:2.8rem; line-height:0.8; color: color-mix(in srgb, var(--f-violet) 40%, var(--text-primary)); opacity:0.6; }
+    .f-quote-text { font-size:clamp(0.9rem,1.9vw,1.08rem); font-style:italic; line-height:1.62; color:var(--text-primary); margin:0; }
+    .f-quote-attr { font-size:0.75rem; font-weight:700; letter-spacing:0.06em; text-transform:uppercase; color: color-mix(in srgb, var(--f-violet) 40%, var(--text-primary)); opacity:0.9; }
     .f-card { border-radius:var(--f-radius); border:1px solid var(--f-line); background:var(--f-panel); backdrop-filter:blur(10px); padding:clamp(1.1rem,2vw,1.55rem); scroll-margin-top:72px; }
     .f-sky-a { border-left:4px solid var(--f-sky); }
     .f-amber-a { border-left:4px solid var(--f-amber); }
@@ -68,9 +65,9 @@
     .f-green-a { border-left:4px solid var(--f-green); }
     .f-violet-a { border-left:4px solid var(--f-violet); }
     .f-kicker { font-size:0.69rem; font-weight:800; letter-spacing:0.12em; text-transform:uppercase; margin:0 0 0.4rem; }
-    .sk { color:var(--f-sky); } .ak { color:var(--f-amber); } .rk { color:var(--f-rose); } .gk { color:var(--f-green); } .vk { color:var(--f-violet); }
-    .f-card h2 { margin:0 0 0.7rem; font-size:clamp(1.18rem,2.3vw,1.6rem); letter-spacing:-0.03em; color:#fff; }
-    .f-card h3 { margin:1rem 0 0.32rem; font-size:0.99rem; letter-spacing:-0.02em; color:#dce8f6; }
+    .sk { color: color-mix(in srgb, var(--f-sky) 40%, var(--text-primary)); } .ak { color: color-mix(in srgb, var(--f-amber) 40%, var(--text-primary)); } .rk { color: color-mix(in srgb, var(--f-rose) 40%, var(--text-primary)); } .gk { color: color-mix(in srgb, var(--f-green) 40%, var(--text-primary)); } .vk { color: color-mix(in srgb, var(--f-violet) 40%, var(--text-primary)); }
+    .f-card h2 { margin:0 0 0.7rem; font-size:clamp(1.18rem,2.3vw,1.6rem); letter-spacing:-0.03em; color:var(--text-primary); }
+    .f-card h3 { margin:1rem 0 0.32rem; font-size:0.99rem; letter-spacing:-0.02em; color:var(--text-primary); }
     .f-card p,.f-card li { color:var(--f-muted); font-size:0.9rem; line-height:1.72; margin:0 0 0.62rem; }
     .f-card p:last-child { margin-bottom:0; }
     .f-card ul { padding-left:1.35rem; margin:0.35rem 0 0.65rem; }
@@ -83,8 +80,8 @@
     .f-box.green { background:rgba(74,222,128,0.08); border:1px solid rgba(74,222,128,0.26); }
     .f-box.violet { background:rgba(192,132,252,0.09); border:1px solid rgba(192,132,252,0.26); }
     .f-box strong { display:block; font-size:0.74rem; font-weight:800; letter-spacing:0.09em; text-transform:uppercase; margin-bottom:0.32rem; }
-    .f-box.sky strong { color:var(--f-sky); } .f-box.amber strong { color:var(--f-amber); } .f-box.rose strong { color:var(--f-rose); } .f-box.green strong { color:var(--f-green); } .f-box.violet strong { color:var(--f-violet); }
-    .f-box p { margin:0; font-size:0.87rem; color:rgba(228,237,248,0.8); line-height:1.65; }
+    .f-box.sky strong { color: color-mix(in srgb, var(--f-sky) 40%, var(--text-primary)); } .f-box.amber strong { color: color-mix(in srgb, var(--f-amber) 40%, var(--text-primary)); } .f-box.rose strong { color: color-mix(in srgb, var(--f-rose) 40%, var(--text-primary)); } .f-box.green strong { color: color-mix(in srgb, var(--f-green) 40%, var(--text-primary)); } .f-box.violet strong { color: color-mix(in srgb, var(--f-violet) 40%, var(--text-primary)); }
+    .f-box p { margin:0; font-size:0.87rem; color:color-mix(in srgb, var(--text-primary) 86%, transparent); line-height:1.65; }
     /* Force cards grid */
     .f-four { display:grid; grid-template-columns:repeat(2,1fr); gap:0.8rem; margin:0.9rem 0; }
     @media (max-width:560px) { .f-four { grid-template-columns:1fr; } }
@@ -93,26 +90,43 @@
     .f-force-name { font-size:0.9rem; font-weight:800; margin-bottom:0.2rem; }
     .f-force-range { font-size:0.7rem; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; margin-bottom:0.3rem; }
     .f-force-desc { font-size:0.78rem; color:var(--f-muted); line-height:1.55; }
-    .f-strength-bar { height:6px; border-radius:999px; margin:0.5rem 0 0.3rem; background:rgba(255,255,255,0.08); overflow:hidden; }
+    .f-strength-bar { height:6px; border-radius:999px; margin:0.5rem 0 0.3rem; background:color-mix(in srgb, var(--text-primary) 8%, transparent); overflow:hidden; }
     .f-strength-fill { height:100%; border-radius:999px; }
-    .f-sim { border-radius:var(--f-radius); border:1px solid var(--f-line); overflow:hidden; background:#020810; box-shadow:0 16px 48px rgba(0,0,0,0.28); scroll-margin-top:72px; }
-    .f-sim-head { display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:0.55rem; padding:0.95rem 1.15rem 0.7rem; background:linear-gradient(180deg,rgba(255,255,255,0.038),transparent); }
+    .f-sim { border-radius:var(--f-radius); border:1px solid var(--f-line); overflow:hidden; background:var(--surface-elevated); box-shadow:0 16px 48px rgba(0, 0, 0, 0.13); scroll-margin-top:72px; }
+    .f-sim-head { display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:0.55rem; padding:0.95rem 1.15rem 0.7rem; background:linear-gradient(180deg,color-mix(in srgb, var(--text-primary) 4%, transparent),transparent); }
     .f-sim-hl { display:flex; flex-direction:column; gap:0.18rem; }
     .f-sim-title { font-size:0.77rem; font-weight:800; letter-spacing:0.1em; text-transform:uppercase; }
-    .f-sim-sub { font-size:0.77rem; color:rgba(210,224,248,0.46); }
-    .f-sim canvas { display:block; width:100%; background:linear-gradient(rgba(255,255,255,0.022) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,0.015) 1px,transparent 1px),#020810; background-size:24px 24px; }
-    .f-sim-controls { display:flex; flex-wrap:wrap; gap:0.48rem 0.85rem; padding:0.75rem 1.15rem; background:rgba(0,0,0,0.28); border-top:1px solid rgba(255,255,255,0.06); }
+    .f-sim-sub { font-size:0.77rem; color:color-mix(in srgb, var(--text-primary) 78%, transparent); }
+    .f-sim canvas { display:block; width:100%; background:linear-gradient(color-mix(in srgb, var(--text-primary) 3%, transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb, var(--text-primary) 3%, transparent) 1px,transparent 1px),var(--surface-elevated); background-size:24px 24px; }
+    .f-sim-controls { display:flex; flex-wrap:wrap; gap:0.48rem 0.85rem; padding:0.75rem 1.15rem; background:color-mix(in srgb, var(--text-primary) 6%, transparent); border-top:1px solid color-mix(in srgb, var(--text-primary) 14%, transparent); }
     .f-ctrl { display:flex; flex-direction:column; gap:0.2rem; min-width:110px; }
-    .f-ctrl label { font-size:0.65rem; font-weight:800; letter-spacing:0.09em; text-transform:uppercase; color:rgba(210,224,248,0.46); }
+    .f-ctrl label { font-size:0.65rem; font-weight:800; letter-spacing:0.09em; text-transform:uppercase; color:color-mix(in srgb, var(--text-primary) 78%, transparent); }
     .f-ctrl input[type="range"] { accent-color:var(--f-sky); cursor:pointer; width:100%; }
-    .f-ctrl-val { font-family:"JetBrains Mono",ui-monospace,monospace; font-size:0.72rem; font-weight:700; color:var(--f-sky); }
+    .f-ctrl-val { font-family:"JetBrains Mono",ui-monospace,monospace; font-size:0.72rem; font-weight:700; color: color-mix(in srgb, var(--f-sky) 40%, var(--text-primary)); }
     .f-readout { display:flex; flex-wrap:wrap; gap:0.42rem; padding:0.62rem 1.15rem; }
-    .f-chip { display:flex; flex-direction:column; gap:0.1rem; border-radius:var(--f-radius); padding:0.42rem 0.62rem; border:1px solid rgba(255,255,255,0.06); background:rgba(255,255,255,0.028); }
-    .f-chip-label { font-size:0.61rem; font-weight:800; letter-spacing:0.1em; text-transform:uppercase; color:rgba(210,224,248,0.38); }
-    .f-chip-val { font-family:"JetBrains Mono",ui-monospace,monospace; font-size:0.83rem; font-weight:700; color:#dce8f6; }
-    .f-footer { text-align:center; padding:2rem 1rem; color:var(--f-dim); font-size:0.78rem; border-top:1px solid var(--f-line); background:rgba(5,10,14,0.66); }
-    .f-footer a { color:var(--f-sky); text-decoration:none; }
-  </style>
+    .f-chip { display:flex; flex-direction:column; gap:0.1rem; border-radius:var(--f-radius); padding:0.42rem 0.62rem; border:1px solid color-mix(in srgb, var(--text-primary) 14%, transparent); background:color-mix(in srgb, var(--text-primary) 3%, transparent); }
+    .f-chip-label { font-size:0.61rem; font-weight:800; letter-spacing:0.1em; text-transform:uppercase; color:color-mix(in srgb, var(--text-primary) 78%, transparent); }
+    .f-chip-val { font-family:"JetBrains Mono",ui-monospace,monospace; font-size:0.83rem; font-weight:700; color:var(--text-primary); }
+    .f-footer { text-align:center; padding:2rem 1rem; color:var(--f-dim); font-size:0.78rem; border-top:1px solid var(--f-line); background:var(--surface-elevated); }
+    .f-footer a { color: color-mix(in srgb, var(--f-sky) 40%, var(--text-primary)); text-decoration:none; }
+  
+/* Drawing surfaces keep the palette their artwork was drawn for, in every theme. */
+#fricCanvas {
+  --f-bg: #050a0e;
+  --f-panel: rgba(9,15,22,0.84);
+  --f-line: rgba(195,210,230,0.13);
+  --f-line-s: rgba(195,210,230,0.22);
+  --f-text: #e4edf8;
+  --f-muted: rgba(228,237,248,0.68);
+  --f-dim: rgba(228,237,248,0.44);
+  --surface-elevated: #0f1725;
+  --text-primary: #eef4fb;
+  --text: #eef4fb;
+  --text-muted: #b8c6d8;
+  color-scheme: dark;
+  color: var(--text-primary);
+}
+</style>
 </head>
 <body>
 <a class="skip-link" href="#main-content">Skip to content</a>
@@ -188,29 +202,29 @@
     <div class="f-four">
       <div class="f-force-card" style="border-color:rgba(56,189,248,0.28);background:rgba(56,189,248,0.06);">
         <div class="f-force-icon">🌍</div>
-        <div class="f-force-name" style="color:#38bdf8;">Gravity</div>
-        <div class="f-force-range" style="color:#38bdf8;">Range: Infinite · Carrier: Graviton (hypothetical)</div>
+        <div class="f-force-name" style="color:color-mix(in srgb, #13a9ec 38%, var(--text-primary));">Gravity</div>
+        <div class="f-force-range" style="color:color-mix(in srgb, #13a9ec 38%, var(--text-primary));">Range: Infinite · Carrier: Graviton (hypothetical)</div>
         <div class="f-strength-bar"><div class="f-strength-fill" style="width:1%;background:#38bdf8;"></div></div>
         <div class="f-force-desc">Weakest of the four forces, but it has infinite range and acts between all mass-energy. Dominates at large scales because it only attracts (no repulsion), so it accumulates. Responsible for orbits, tides, black holes, and the large-scale structure of the universe.</div>
       </div>
       <div class="f-force-card" style="border-color:rgba(251,113,133,0.28);background:rgba(251,113,133,0.06);">
         <div class="f-force-icon">⚡</div>
-        <div class="f-force-name" style="color:#fb7185;">Electromagnetic</div>
-        <div class="f-force-range" style="color:#fb7185;">Range: Infinite · Carrier: Photon</div>
+        <div class="f-force-name" style="color:color-mix(in srgb, #ec1333 38%, var(--text-primary));">Electromagnetic</div>
+        <div class="f-force-range" style="color:color-mix(in srgb, #ec1333 38%, var(--text-primary));">Range: Infinite · Carrier: Photon</div>
         <div class="f-strength-bar"><div class="f-strength-fill" style="width:72%;background:#fb7185;"></div></div>
         <div class="f-force-desc">10³⁶ times stronger than gravity. Acts between charges: attracts opposites, repels likes. Responsible for all chemistry, all materials science, all biology, all electronics, all light. Nearly everything you interact with daily is electromagnetic.</div>
       </div>
       <div class="f-force-card" style="border-color:rgba(245,158,11,0.28);background:rgba(245,158,11,0.06);">
         <div class="f-force-icon">☢️</div>
-        <div class="f-force-name" style="color:#f59e0b;">Weak Nuclear</div>
-        <div class="f-force-range" style="color:#f59e0b;">Range: 10⁻¹⁸ m · Carriers: W±, Z bosons</div>
+        <div class="f-force-name" style="color:color-mix(in srgb, #ec9b13 38%, var(--text-primary));">Weak Nuclear</div>
+        <div class="f-force-range" style="color:color-mix(in srgb, #ec9b13 38%, var(--text-primary));">Range: 10⁻¹⁸ m · Carriers: W±, Z bosons</div>
         <div class="f-strength-bar"><div class="f-strength-fill" style="width:20%;background:#f59e0b;"></div></div>
         <div class="f-force-desc">Responsible for radioactive beta decay, converting neutrons into protons (or vice versa) with neutrino emission (<a href="../../chemistry/radioactive-decay.html">see beta decay in action</a>). Makes the Sun shine: nuclear fusion requires protons to change into neutrons via the weak force. Also responsible for neutrino interactions.</div>
       </div>
       <div class="f-force-card" style="border-color:rgba(74,222,128,0.28);background:rgba(74,222,128,0.06);">
         <div class="f-force-icon">⚛️</div>
-        <div class="f-force-name" style="color:#4ade80;">Strong Nuclear</div>
-        <div class="f-force-range" style="color:#4ade80;">Range: 10⁻¹⁵ m · Carrier: Gluon</div>
+        <div class="f-force-name" style="color:color-mix(in srgb, #27d868 38%, var(--text-primary));">Strong Nuclear</div>
+        <div class="f-force-range" style="color:color-mix(in srgb, #27d868 38%, var(--text-primary));">Range: 10⁻¹⁵ m · Carrier: Gluon</div>
         <div class="f-strength-bar"><div class="f-strength-fill" style="width:100%;background:#4ade80;"></div></div>
         <div class="f-force-desc">The strongest force. It holds quarks together inside protons and neutrons, and holds protons and neutrons together inside nuclei. Overcomes the enormous electromagnetic repulsion between positive protons. Nuclear energy and atomic bombs release this energy.</div>
       </div>
@@ -221,15 +235,15 @@
       Physicists hope to eventually unify all four into a single theory: the "Theory of Everything." So far, only three have been unified (Standard Model).</p>
     </div>
     <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap:1rem; margin-top:1.2rem;">
-      <figure data-zoomable data-lightbox-group="fundamental-forces" data-full="https://commons.wikimedia.org/wiki/Special:FilePath/Rutherford_gold_foil_experiment_results.svg" style="margin:0; border:1px solid var(--f-line, rgba(195,210,230,0.13)); border-radius:var(--f-radius, 8px); overflow:hidden; background:rgba(9,15,22,0.85); display:flex; flex-direction:column;">
-        <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Rutherford_gold_foil_experiment_results.svg" alt="Diagram of Rutherford's gold foil alpha particle scattering experiment" style="width:100%; height:230px; object-fit:contain; background:#050a0e; padding:0.5rem; display:block;" loading="lazy" />
-        <figcaption style="padding:0.75rem 0.9rem; font-size:0.8rem; line-height:1.55; color:var(--f-muted, #bbd0f0); border-top:1px solid var(--f-line, rgba(195,210,230,0.13)); flex-grow:1;">
+      <figure data-zoomable data-lightbox-group="fundamental-forces" data-full="https://commons.wikimedia.org/wiki/Special:FilePath/Rutherford_gold_foil_experiment_results.svg" style="margin:0; border:1px solid var(--f-line, color-mix(in srgb, var(--text-primary) 17%, transparent)); border-radius:var(--f-radius, 8px); overflow:hidden; background:var(--surface-elevated); display:flex; flex-direction:column;">
+        <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Rutherford_gold_foil_experiment_results.svg" alt="Diagram of Rutherford's gold foil alpha particle scattering experiment" style="width:100%; height:230px; object-fit:contain; background:var(--surface-elevated); padding:0.5rem; display:block;" loading="lazy" />
+        <figcaption style="padding:0.75rem 0.9rem; font-size:0.8rem; line-height:1.55; color:var(--f-muted, color-mix(in srgb, #2e6fd1 38%, var(--text-primary))); border-top:1px solid var(--f-line, color-mix(in srgb, var(--text-primary) 17%, transparent)); flex-grow:1;">
           <strong>Rutherford Gold Foil Experiment (1909&ndash;1911).</strong> Alpha particles fired at gold foil bounced backwards from concentrated positive charges, discovering the atomic nucleus and revealing the immense short-range nuclear forces that bind matter against electromagnetic repulsion. Wikimedia Commons · Public domain.
         </figcaption>
       </figure>
-      <figure data-zoomable data-lightbox-group="fundamental-forces" data-full="https://commons.wikimedia.org/wiki/Special:FilePath/First_tracks_in_two-metre_hydrogen_bubble_chamber.jpg?width=1600" style="margin:0; border:1px solid var(--f-line, rgba(195,210,230,0.13)); border-radius:var(--f-radius, 8px); overflow:hidden; background:rgba(9,15,22,0.85); display:flex; flex-direction:column;">
-        <img src="https://commons.wikimedia.org/wiki/Special:FilePath/First_tracks_in_two-metre_hydrogen_bubble_chamber.jpg?width=600" alt="Subatomic particle tracks in the CERN two-metre hydrogen bubble chamber (1965)" style="width:100%; height:230px; object-fit:contain; background:#050a0e; padding:0.5rem; display:block;" loading="lazy" />
-        <figcaption style="padding:0.75rem 0.9rem; font-size:0.8rem; line-height:1.55; color:var(--f-muted, #bbd0f0); border-top:1px solid var(--f-line, rgba(195,210,230,0.13)); flex-grow:1;">
+      <figure data-zoomable data-lightbox-group="fundamental-forces" data-full="https://commons.wikimedia.org/wiki/Special:FilePath/First_tracks_in_two-metre_hydrogen_bubble_chamber.jpg?width=1600" style="margin:0; border:1px solid var(--f-line, color-mix(in srgb, var(--text-primary) 17%, transparent)); border-radius:var(--f-radius, 8px); overflow:hidden; background:var(--surface-elevated); display:flex; flex-direction:column;">
+        <img src="https://commons.wikimedia.org/wiki/Special:FilePath/First_tracks_in_two-metre_hydrogen_bubble_chamber.jpg?width=600" alt="Subatomic particle tracks in the CERN two-metre hydrogen bubble chamber (1965)" style="width:100%; height:230px; object-fit:contain; background:var(--surface-elevated); padding:0.5rem; display:block;" loading="lazy" />
+        <figcaption style="padding:0.75rem 0.9rem; font-size:0.8rem; line-height:1.55; color:var(--f-muted, color-mix(in srgb, #2e6fd1 38%, var(--text-primary))); border-top:1px solid var(--f-line, color-mix(in srgb, var(--text-primary) 17%, transparent)); flex-grow:1;">
           <strong>CERN 2-Metre Hydrogen Bubble Chamber (1965).</strong> Particle collision trajectories visualize the four fundamental forces: magnetic Lorentz forces spiral charged particles in opposite directions, while nuclear decay vertices track the weak and strong interactions. CERN / Wikimedia Commons · CC BY 4.0.
         </figcaption>
       </figure>

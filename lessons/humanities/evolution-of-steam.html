@@ -11,16 +11,16 @@
   <link rel="stylesheet" href="../../assets/css/lesson-layout.css" />
   <style>
     :root {
-      --steam-paper: #f3f0e6;
-      --steam-paper-deep: #e4dfd0;
-      --steam-ink: #17212b;
-      --steam-muted: #54616c;
+      --steam-paper: color-mix(in srgb, var(--accent) 9%, var(--surface-elevated));
+      --steam-paper-deep: color-mix(in srgb, var(--accent) 9%, var(--surface-elevated));
+      --steam-ink: var(--text-primary);
+      --steam-muted: color-mix(in srgb, var(--text-primary) 80%, transparent);
       --steam-navy: #173f5f;
       --steam-orange: #bd3d1d;
       --steam-gold: #e5a82d;
       --steam-teal: #14807b;
-      --steam-line: rgba(23, 33, 43, 0.18);
-      --steam-panel: rgba(255, 255, 255, 0.74);
+      --steam-line: color-mix(in srgb, var(--text-primary) 20%, transparent);
+      --steam-panel: var(--surface-elevated);
     }
 
     * { box-sizing: border-box; }
@@ -29,19 +29,13 @@
       margin: 0;
       color: var(--steam-ink);
       font-family: "DM Sans", "Public Sans", Arial, sans-serif;
-      background:
-        linear-gradient(rgba(23, 63, 95, 0.045) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(23, 63, 95, 0.045) 1px, transparent 1px),
-        radial-gradient(circle at 85% 4%, rgba(229, 168, 45, 0.2), transparent 24rem),
-        var(--steam-paper);
-      background-size: 24px 24px, 24px 24px, auto, auto;
     }
 
     .steam-topbar {
       position: sticky;
       top: 0;
       z-index: 30;
-      background: rgba(243, 240, 230, 0.92);
+      background: color-mix(in srgb, var(--accent) 9%, var(--surface-elevated));
       border-bottom: 1px solid var(--steam-line);
       backdrop-filter: blur(12px);
     }
@@ -54,12 +48,12 @@
       justify-content: space-between;
       gap: 1rem;
     }
-    .steam-topbar a { color: var(--steam-navy); font-size: 0.82rem; font-weight: 800; text-decoration: none; }
+    .steam-topbar a { color: color-mix(in srgb, var(--steam-navy) 40%, var(--text-primary)); font-size: 0.82rem; font-weight: 800; text-decoration: none; }
     .steam-topbar-title { font-family: "JetBrains Mono", "IBM Plex Mono", monospace; font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; }
 
     .steam-shell { width: min(1180px, calc(100% - 2rem)); margin: 0 auto; padding: 1.5rem 0 3.5rem; }
     .steam-breadcrumb { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0 0 0.8rem; color: var(--steam-muted); font-size: 0.78rem; }
-    .steam-breadcrumb a { color: var(--steam-navy); font-weight: 700; }
+    .steam-breadcrumb a { color: color-mix(in srgb, var(--steam-navy) 40%, var(--text-primary)); font-weight: 700; }
 
     .steam-hero {
       position: relative;
@@ -67,7 +61,7 @@
       display: grid;
       grid-template-columns: minmax(0, 1.25fr) minmax(280px, 0.75fr);
       min-height: min(510px, 26rem);
-      border: 1px solid rgba(23, 33, 43, 0.28);
+      border: 1px solid color-mix(in srgb, var(--text-primary) 31%, transparent);
       background: var(--steam-navy);
       color: #fff;
       box-shadow: 10px 10px 0 rgba(23, 33, 43, 0.12);
@@ -100,7 +94,7 @@
       letter-spacing: -0.045em;
       text-transform: uppercase;
     }
-    .steam-hero h1 span { display: block; color: #ff6b3d; }
+    .steam-hero h1 span { display: block; color: color-mix(in srgb, #ec4713 40%, var(--text-primary)); }
     .steam-lede { max-width: 62ch; margin: 1.35rem 0 0; color: rgba(255,255,255,0.84); font-size: 1rem; line-height: 1.75; }
     .steam-hero-art { position: relative; min-height: 440px; margin: 0; border-left: 1px solid rgba(255,255,255,0.2); background: #0c263b; }
     .steam-hero-art img { width: 100%; height: 100%; object-fit: cover; filter: grayscale(1) contrast(1.08); opacity: 0.76; }
@@ -108,46 +102,46 @@
     .steam-photo-label { position: absolute; z-index: 2; left: 1rem; right: 1rem; bottom: 1rem; padding: 0.85rem; border: 1px solid rgba(255,255,255,0.28); background: rgba(12,38,59,0.74); color: rgba(255,255,255,0.82); font-family: "JetBrains Mono", "IBM Plex Mono", monospace; font-size: 0.68rem; line-height: 1.55; }
 
     .steam-nav { display: flex; gap: 0.45rem; overflow-x: auto; padding: 1rem 0.15rem 0.4rem; scrollbar-width: thin; }
-    .steam-nav a { flex: 0 0 auto; padding: 0.58rem 0.76rem; border: 1px solid var(--steam-line); background: rgba(255,255,255,0.58); color: var(--steam-navy); font-size: 0.75rem; font-weight: 800; text-decoration: none; }
+    .steam-nav a { flex: 0 0 auto; padding: 0.58rem 0.76rem; border: 1px solid var(--steam-line); background: var(--surface-elevated); color: color-mix(in srgb, var(--steam-navy) 40%, var(--text-primary)); font-size: 0.75rem; font-weight: 800; text-decoration: none; }
 
     .steam-section { margin-top: 1rem; padding: clamp(1.1rem, 3vw, 2rem); border: 1px solid var(--steam-line); background: var(--steam-panel); }
     .steam-section h2 { margin: 0 0 0.7rem; font-family: "Barlow Condensed", "DM Sans", Impact, sans-serif; font-size: clamp(2rem, 5vw, 3.25rem); line-height: 1; letter-spacing: -0.025em; text-transform: uppercase; }
     .steam-section h3 { margin: 0 0 0.45rem; }
     .steam-section p, .steam-section li { color: var(--steam-muted); line-height: 1.72; }
     .steam-section p { max-width: 78ch; }
-    .steam-kicker { color: var(--steam-orange); }
+    .steam-kicker { color: color-mix(in srgb, var(--steam-orange) 40%, var(--text-primary)); }
     .steam-intro-grid { display: grid; grid-template-columns: 1.35fr 0.65fr; gap: 1rem; align-items: start; }
-    .steam-note { padding: 1rem; border-left: 5px solid var(--steam-gold); background: #fff9e8; }
+    .steam-note { padding: 1rem; border-left: 5px solid var(--steam-gold); background: color-mix(in srgb, var(--accent) 5%, var(--surface-elevated)); }
     .steam-note strong { display: block; margin-bottom: 0.35rem; color: var(--steam-ink); }
     .steam-note p { margin: 0; font-size: 0.86rem; }
 
     .steam-launch-strip { display: grid; grid-template-columns: repeat(5, 1fr); gap: 1px; margin: 1.15rem 0 0; border: 1px solid var(--steam-line); background: var(--steam-line); }
-    .steam-launch-strip div { padding: 0.8rem; background: rgba(255,255,255,0.82); }
-    .steam-launch-strip b { display: block; color: var(--steam-orange); font-family: "Barlow Condensed", "DM Sans", sans-serif; font-size: 1.55rem; }
+    .steam-launch-strip div { padding: 0.8rem; background: var(--surface-elevated); }
+    .steam-launch-strip b { display: block; color: color-mix(in srgb, var(--steam-orange) 40%, var(--text-primary)); font-family: "Barlow Condensed", "DM Sans", sans-serif; font-size: 1.55rem; }
     .steam-launch-strip span { font-size: 0.72rem; color: var(--steam-muted); }
 
     .steam-era-controls { display: grid; grid-template-columns: repeat(6, 1fr); gap: 0.45rem; margin: 1.1rem 0; }
-    .steam-era-button { min-height: 72px; padding: 0.65rem; border: 1px solid var(--steam-line); background: rgba(255,255,255,0.7); color: var(--steam-ink); text-align: left; cursor: pointer; }
-    .steam-era-button span { display: block; font-family: "JetBrains Mono", "IBM Plex Mono", monospace; font-size: 0.67rem; color: var(--steam-orange); }
+    .steam-era-button { min-height: 72px; padding: 0.65rem; border: 1px solid var(--steam-line); background: var(--surface-elevated); color: var(--steam-ink); text-align: left; cursor: pointer; }
+    .steam-era-button span { display: block; font-family: "JetBrains Mono", "IBM Plex Mono", monospace; font-size: 0.67rem; color: color-mix(in srgb, var(--steam-orange) 40%, var(--text-primary)); }
     .steam-era-button strong { display: block; margin-top: 0.22rem; font-size: 0.8rem; }
     .steam-era-button[aria-selected="true"] { border-color: var(--steam-navy); background: var(--steam-navy); color: white; box-shadow: 4px 4px 0 var(--steam-gold); transform: translate(-2px, -2px); }
     .steam-era-button[aria-selected="true"] span { color: #ffd26f; }
     .steam-era-button:focus-visible, .steam-discipline:focus-visible, .steam-check:focus-visible { outline: 3px solid var(--steam-gold); outline-offset: 3px; }
-    .steam-era-panel { display: grid; grid-template-columns: 0.78fr 1.22fr; min-height: 350px; border: 1px solid var(--steam-line); background: #fff; }
+    .steam-era-panel { display: grid; grid-template-columns: 0.78fr 1.22fr; min-height: 350px; border: 1px solid var(--steam-line); background: var(--surface-elevated); }
     .steam-era-image { position: relative; min-height: 300px; background: #173f5f; overflow: hidden; }
     .steam-era-image img { width: 100%; height: 100%; object-fit: cover; filter: grayscale(1); }
     .steam-era-image figcaption { color: #e7eef4; }
     .steam-era-image::after { content: ""; position: absolute; inset: 0; background: linear-gradient(135deg, rgba(214,75,36,0.18), transparent 60%); mix-blend-mode: color; }
     .steam-era-copy { padding: clamp(1.15rem, 3vw, 2rem); align-self: center; }
-    .steam-era-year { font-family: "JetBrains Mono", "IBM Plex Mono", monospace; color: var(--steam-orange); font-size: 0.78rem; font-weight: 700; }
+    .steam-era-year { font-family: "JetBrains Mono", "IBM Plex Mono", monospace; color: color-mix(in srgb, var(--steam-orange) 40%, var(--text-primary)); font-size: 0.78rem; font-weight: 700; }
     .steam-era-copy h3 { margin: 0.35rem 0 0.65rem; font-family: "Barlow Condensed", "DM Sans", sans-serif; font-size: 2rem; text-transform: uppercase; }
     .steam-era-copy p { margin: 0; }
-    .steam-era-lesson { margin-top: 1rem !important; padding-top: 0.8rem; border-top: 1px dashed var(--steam-line); color: var(--steam-navy) !important; font-weight: 700; }
+    .steam-era-lesson { margin-top: 1rem !important; padding-top: 0.8rem; border-top: 1px dashed var(--steam-line); color: color-mix(in srgb, var(--steam-navy) 40%, var(--text-primary)) !important; font-weight: 700; }
 
     .steam-five-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.55rem; margin-top: 1rem; }
-    .steam-discipline { min-height: 112px; padding: 0.8rem; border: 2px solid var(--steam-line); background: #fff; color: var(--steam-ink); text-align: left; cursor: pointer; transition: transform 140ms ease, opacity 140ms ease; }
+    .steam-discipline { min-height: 112px; padding: 0.8rem; border: 2px solid var(--steam-line); background: var(--surface-elevated); color: var(--steam-ink); text-align: left; cursor: pointer; transition: transform 140ms ease, opacity 140ms ease; }
     .steam-discipline:hover { transform: translateY(-3px); }
-    .steam-discipline .letter { display: block; font-family: "Barlow Condensed", "DM Sans", sans-serif; font-size: 2.6rem; line-height: 1; color: var(--steam-orange); }
+    .steam-discipline .letter { display: block; font-family: "Barlow Condensed", "DM Sans", sans-serif; font-size: 2.6rem; line-height: 1; color: color-mix(in srgb, var(--steam-orange) 40%, var(--text-primary)); }
     .steam-discipline strong { display: block; margin-top: 0.3rem; }
     .steam-discipline small { display: block; margin-top: 0.25rem; color: var(--steam-muted); line-height: 1.35; }
     .steam-discipline[aria-pressed="false"] { opacity: 0.38; border-style: dashed; filter: grayscale(1); }
@@ -159,7 +153,7 @@
     .steam-flight-readout p { margin: 0.3rem 0 0; color: rgba(255,255,255,0.78); font-size: 0.86rem; }
 
     .steam-debate-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.7rem; }
-    .steam-debate-card { padding: 1rem; border-top: 5px solid var(--steam-navy); background: #fff; }
+    .steam-debate-card { padding: 1rem; border-top: 5px solid var(--steam-navy); background: var(--surface-elevated); }
     .steam-debate-card:last-child { border-color: var(--steam-orange); }
 
     .steam-artifacts-grid {
@@ -174,7 +168,7 @@
     .steam-art-card {
       margin: 0;
       border: 1px solid var(--steam-line);
-      background: #fff;
+      background: var(--surface-elevated);
       display: flex;
       flex-direction: column;
     }
@@ -204,20 +198,20 @@
     .steam-bridge a { flex: 0 0 auto; padding: 0.7rem 0.85rem; background: var(--steam-navy); color: white; font-weight: 800; text-decoration: none; }
 
     .steam-quiz { display: grid; gap: 0.75rem; }
-    .steam-question { padding: 1rem; border: 1px solid var(--steam-line); background: #fff; }
+    .steam-question { padding: 1rem; border: 1px solid var(--steam-line); background: var(--surface-elevated); }
     .steam-question p { margin-top: 0; color: var(--steam-ink); font-weight: 700; }
     .steam-answer-row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
-    .steam-question select { min-height: 42px; max-width: 100%; padding: 0.45rem; border: 1px solid var(--steam-line); background: white; color: var(--steam-ink); font: inherit; }
+    .steam-question select { min-height: 42px; max-width: 100%; padding: 0.45rem; border: 1px solid var(--steam-line); background: var(--surface-elevated); color: var(--steam-ink); font: inherit; }
     .steam-check { min-height: 42px; padding: 0.45rem 0.8rem; border: 0; background: var(--steam-orange); color: white; font-weight: 800; cursor: pointer; }
     .steam-feedback { min-height: 1.25rem; font-size: 0.82rem; font-weight: 700; }
-    .steam-feedback.good { color: #087244; }
-    .steam-feedback.try { color: #a33119; }
+    .steam-feedback.good { color: color-mix(in srgb, #0fb36c 40%, var(--text-primary)); }
+    .steam-feedback.try { color: color-mix(in srgb, #a8331a 40%, var(--text-primary)); }
 
     .steam-sources { columns: 2; column-gap: 2rem; padding-left: 1.2rem; }
     .steam-sources li { break-inside: avoid; margin-bottom: 0.6rem; font-size: 0.82rem; }
-    .steam-sources a { color: var(--steam-navy); font-weight: 700; }
+    .steam-sources a { color: color-mix(in srgb, var(--steam-navy) 40%, var(--text-primary)); font-weight: 700; }
     .steam-footer { padding: 2rem 0 0; text-align: center; color: var(--steam-muted); font-size: 0.78rem; }
-    .steam-footer a { color: var(--steam-navy); font-weight: 700; }
+    .steam-footer a { color: color-mix(in srgb, var(--steam-navy) 40%, var(--text-primary)); font-weight: 700; }
 
     @media (max-width: 820px) {
       .steam-hero, .steam-era-panel { grid-template-columns: 1fr; }
@@ -242,14 +236,15 @@
     }
     @media print {
       .steam-topbar, .steam-nav, .steam-era-controls, .steam-check { display: none !important; }
-      body { background: white; }
+      body { }
       .steam-shell { width: 100%; }
       .steam-hero, .steam-section { box-shadow: none; }
       /* Long answer choices would widen the page and shrink the whole printout. */
       .steam-quiz > * { min-width: 0; }
       .steam-era-panel { display: grid !important; }
     }
-  </style>
+  .steam-hero h1 span { display: block; color: #ff6b3d; }
+</style>
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to content</a>

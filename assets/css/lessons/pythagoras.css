@@ -44,15 +44,15 @@
   --py-ok-bg: rgba(21, 128, 61, 0.13);
   --py-bad: #b91c1c;
   --py-bad-bg: rgba(185, 28, 28, 0.12);
-  --py-board-bg: #f1f5f9;
-  --py-board-grid: #e2e8f0;
-  --py-board-border: #cbd5e1;
-  --py-tri-fill: rgba(255, 255, 255, 0.88);
+  --py-board-bg: color-mix(in srgb, var(--accent) 5%, var(--surface-elevated));
+  --py-board-grid: color-mix(in srgb, var(--accent) 9%, var(--surface-elevated));
+  --py-board-border: color-mix(in srgb, var(--text-primary) 20%, transparent);
+  --py-tri-fill: var(--surface-elevated);
   --py-tri-stroke: #1e293b;
-  --py-ink: #0f172a;
-  --py-muted: #475569;
-  --py-subcard-bg: #f8fafc;
-  --py-subcard-border: #e2e8f0;
+  --py-ink: var(--text-primary);
+  --py-muted: color-mix(in srgb, var(--text-primary) 80%, transparent);
+  --py-subcard-bg: color-mix(in srgb, var(--accent) 5%, var(--surface-elevated));
+  --py-subcard-border: color-mix(in srgb, var(--text-primary) 20%, transparent);
 }
 
 [data-lighting="night"] .py-page,
@@ -66,60 +66,28 @@
 [data-theme="lavalamp"] .py-page,
 [data-theme="lavalamp"] .ll-panel {
   --py-a: #60a5fa;
-  --py-a-soft: rgba(96, 165, 250, 0.18);
-  --py-a-fill: rgba(96, 165, 250, 0.36);
   --py-b: #34d399;
-  --py-b-soft: rgba(52, 211, 153, 0.18);
-  --py-b-fill: rgba(52, 211, 153, 0.34);
   --py-c: #fbbf24;
-  --py-c-soft: rgba(251, 191, 36, 0.18);
-  --py-c-fill: rgba(251, 191, 36, 0.26);
   --py-ok: #4ade80;
-  --py-ok-bg: rgba(74, 222, 128, 0.16);
   --py-bad: #f87171;
-  --py-bad-bg: rgba(248, 113, 113, 0.16);
-  --py-board-bg: #0f172a;
-  --py-board-grid: rgba(148, 163, 184, 0.14);
-  --py-board-border: rgba(148, 163, 184, 0.24);
-  --py-tri-fill: rgba(30, 41, 59, 0.85);
   --py-tri-stroke: #e2e8f0;
-  --py-ink: #f8fafc;
-  --py-muted: #94a3b8;
-  --py-subcard-bg: rgba(255, 255, 255, 0.04);
-  --py-subcard-border: rgba(255, 255, 255, 0.1);
 }
 
 @media (prefers-color-scheme: dark) {
   html:not([data-lighting]) .py-page,
   html:not([data-lighting]) .ll-panel {
     --py-a: #60a5fa;
-    --py-a-soft: rgba(96, 165, 250, 0.18);
-    --py-a-fill: rgba(96, 165, 250, 0.36);
     --py-b: #34d399;
-    --py-b-soft: rgba(52, 211, 153, 0.18);
-    --py-b-fill: rgba(52, 211, 153, 0.34);
     --py-c: #fbbf24;
-    --py-c-soft: rgba(251, 191, 36, 0.18);
-    --py-c-fill: rgba(251, 191, 36, 0.26);
     --py-ok: #4ade80;
-    --py-ok-bg: rgba(74, 222, 128, 0.16);
     --py-bad: #f87171;
-    --py-bad-bg: rgba(248, 113, 113, 0.16);
-    --py-board-bg: #0f172a;
-    --py-board-grid: rgba(148, 163, 184, 0.14);
-    --py-board-border: rgba(148, 163, 184, 0.24);
-    --py-tri-fill: rgba(30, 41, 59, 0.85);
     --py-tri-stroke: #e2e8f0;
-    --py-ink: #f8fafc;
-    --py-muted: #94a3b8;
-    --py-subcard-bg: rgba(255, 255, 255, 0.04);
-    --py-subcard-border: rgba(255, 255, 255, 0.1);
   }
 }
 
 .py-page {
   padding-bottom: 3.5rem;
-  color: var(--text, #1d1d1f);
+  color: var(--text, var(--text-primary));
 }
 
 .py-page :focus-visible {
@@ -132,9 +100,9 @@
   font-variant-numeric: tabular-nums;
 }
 
-.py-c-a { color: var(--py-a); }
-.py-c-b { color: var(--py-b); }
-.py-c-c { color: var(--py-c); }
+.py-c-a { color: color-mix(in srgb, var(--py-a) 40%, var(--text-primary)); }
+.py-c-b { color: color-mix(in srgb, var(--py-b) 40%, var(--text-primary)); }
+.py-c-c { color: color-mix(in srgb, var(--py-c) 40%, var(--text-primary)); }
 
 /* ── Inline color pills ──────────────────────────────────────────── */
 .py-pill {
@@ -144,9 +112,9 @@
   font-weight: 800;
   font-size: 0.9em;
 }
-.py-pill-a { color: var(--py-a); background: var(--py-a-soft); }
-.py-pill-b { color: var(--py-b); background: var(--py-b-soft); }
-.py-pill-c { color: var(--py-c); background: var(--py-c-soft); }
+.py-pill-a { color: color-mix(in srgb, var(--py-a) 40%, var(--text-primary)); background: var(--py-a-soft); }
+.py-pill-b { color: color-mix(in srgb, var(--py-b) 40%, var(--text-primary)); background: var(--py-b-soft); }
+.py-pill-c { color: color-mix(in srgb, var(--py-c) 40%, var(--text-primary)); background: var(--py-c-soft); }
 
 /* ── Hero ────────────────────────────────────────────────────────── */
 .py-hero {
@@ -179,7 +147,7 @@
 .py-lede {
   margin: 0.65rem 0 0;
   max-width: 70ch;
-  color: var(--text-secondary, #3f4f65);
+  color: var(--text-secondary, color-mix(in srgb, var(--text-primary) 80%, transparent));
   font-size: 0.96rem;
   line-height: 1.62;
 }
@@ -188,7 +156,7 @@
 [data-theme="bark"] .py-lede,
 [data-theme="mandelbrot"] .py-lede,
 [data-theme="lavalamp"] .py-lede {
-  color: rgba(245, 245, 247, 0.78);
+  color: color-mix(in srgb, var(--text-primary) 86%, transparent);
 }
 
 /* ── Section jump nav ────────────────────────────────────────────── */
@@ -212,19 +180,19 @@
   transition: border-color 140ms ease, color 140ms ease, background 140ms ease;
 }
 .ll-lesson-steps a:hover {
-  color: var(--py-a);
+  color: color-mix(in srgb, var(--py-a) 40%, var(--text-primary));
   border-color: var(--py-a);
 }
 .ll-lesson-steps a.ll-step-active {
-  color: var(--py-a);
+  color: color-mix(in srgb, var(--py-a) 40%, var(--text-primary));
   background: var(--py-a-soft);
   border-color: var(--py-a);
 }
 
 /* ── Section cards ───────────────────────────────────────────────── */
 .py-card {
-  background: var(--white, #fff);
-  border: 1px solid var(--line, #d2d2d7);
+  background: var(--white, var(--surface-elevated));
+  border: 1px solid var(--line, color-mix(in srgb, var(--text-primary) 20%, transparent));
   border-left: 3.5px solid var(--card-accent, var(--py-a));
   border-radius: var(--radius, 18px);
   box-shadow: var(--shadow, 0 12px 34px rgba(0, 0, 0, 0.08));
@@ -236,7 +204,7 @@
 [data-theme="bark"] .py-card,
 [data-theme="mandelbrot"] .py-card,
 [data-theme="lavalamp"] .py-card {
-  background: var(--white, #2c2c2e);
+  background: var(--white, var(--surface-elevated));
 }
 .py-card h2 {
   margin: 0 0 0.45rem;
@@ -250,7 +218,7 @@
 }
 .py-card p {
   margin: 0 0 0.65rem;
-  color: var(--text-secondary, #3f4f65);
+  color: var(--text-secondary, color-mix(in srgb, var(--text-primary) 80%, transparent));
   font-size: 0.9rem;
   line-height: 1.64;
 }
@@ -262,7 +230,7 @@
 [data-theme="bark"] .py-card p,
 [data-theme="mandelbrot"] .py-card p,
 [data-theme="lavalamp"] .py-card p {
-  color: rgba(245, 245, 247, 0.78);
+  color: color-mix(in srgb, var(--text-primary) 86%, transparent);
 }
 
 .py-sub {
@@ -297,7 +265,7 @@
 .py-chip:hover,
 .py-btn:hover:not(:disabled) {
   border-color: var(--py-a);
-  color: var(--py-a);
+  color: color-mix(in srgb, var(--py-a) 40%, var(--text-primary));
 }
 .py-chip[aria-pressed="true"],
 .py-chip.is-active {
@@ -422,7 +390,7 @@
 .py-fill-c { fill: var(--py-c-fill); }
 
 #trianglePath {
-  fill: var(--py-tri-fill);
+  fill: rgba(255, 255, 255, 0.88);
   stroke: var(--py-tri-stroke);
   stroke-width: 3;
   stroke-linejoin: round;
@@ -509,7 +477,7 @@
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: var(--py-c);
+  color: color-mix(in srgb, var(--py-c) 40%, var(--text-primary));
 }
 .py-big-result .value {
   margin-top: 0.18rem;
@@ -530,7 +498,7 @@
   margin-top: 0.22rem;
   font-size: 0.78rem;
   font-weight: 700;
-  color: var(--py-c);
+  color: color-mix(in srgb, var(--py-c) 40%, var(--text-primary));
 }
 
 .py-toggle-stack {
@@ -546,7 +514,7 @@
   padding: 0.62rem 0.8rem;
   border-radius: 12px;
   border: 1px solid var(--py-subcard-border);
-  background: var(--white, #fff);
+  background: var(--white, var(--surface-elevated));
   font: inherit;
   font-size: 0.8rem;
   font-weight: 700;
@@ -559,7 +527,7 @@
 [data-theme="bark"] .py-toggle-btn,
 [data-theme="mandelbrot"] .py-toggle-btn,
 [data-theme="lavalamp"] .py-toggle-btn {
-  background: rgba(255, 255, 255, 0.05);
+  background: color-mix(in srgb, var(--text-primary) 5%, transparent);
 }
 .py-toggle-btn[aria-pressed="true"] {
   border-color: var(--py-a);
@@ -569,7 +537,7 @@
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: var(--py-muted);
+  background: #475569;
   opacity: 0.45;
   flex-shrink: 0;
   transition: background 180ms ease, opacity 180ms ease, box-shadow 180ms ease;
@@ -589,7 +557,7 @@
 .py-mini-stat {
   border-radius: 12px;
   padding: 0.62rem 0.7rem;
-  background: var(--white, #fff);
+  background: var(--white, var(--surface-elevated));
   border: 1px solid var(--py-subcard-border);
 }
 [data-lighting="night"] .py-mini-stat,
@@ -597,7 +565,7 @@
 [data-theme="bark"] .py-mini-stat,
 [data-theme="mandelbrot"] .py-mini-stat,
 [data-theme="lavalamp"] .py-mini-stat {
-  background: rgba(255, 255, 255, 0.04);
+  background: color-mix(in srgb, var(--text-primary) 4%, transparent);
 }
 .py-mini-stat .lbl {
   display: block;
@@ -678,7 +646,7 @@
 .py-tab-btn[aria-selected="true"] {
   background: var(--py-a-soft);
   border-color: var(--py-a);
-  color: var(--py-a);
+  color: color-mix(in srgb, var(--py-a) 40%, var(--text-primary));
 }
 
 /* ── Visual Proof Explorer ───────────────────────────────────────── */
@@ -741,9 +709,9 @@
   font-size: 0.8rem;
   font-weight: 800;
 }
-.py-status-right { background: var(--py-ok-bg); color: var(--py-ok); }
-.py-status-acute { background: var(--py-a-soft); color: var(--py-a); }
-.py-status-obtuse { background: var(--py-c-soft); color: var(--py-c); }
+.py-status-right { background: var(--py-ok-bg); color: color-mix(in srgb, var(--py-ok) 40%, var(--text-primary)); }
+.py-status-acute { background: var(--py-a-soft); color: color-mix(in srgb, var(--py-a) 40%, var(--text-primary)); }
+.py-status-obtuse { background: var(--py-c-soft); color: color-mix(in srgb, var(--py-c) 40%, var(--text-primary)); }
 
 .py-tri-grid {
   display: grid;
@@ -944,7 +912,7 @@
   padding: 0.28rem 0.82rem;
 }
 #py-score.is-complete {
-  color: var(--py-ok);
+  color: color-mix(in srgb, var(--py-ok) 40%, var(--text-primary));
   background: var(--py-ok-bg);
   border-color: var(--py-ok);
 }
@@ -995,7 +963,7 @@
   border-radius: 8px;
   font-size: 0.9rem;
   font-family: inherit;
-  background: var(--white, #fff);
+  background: var(--white, var(--surface-elevated));
   color: var(--py-ink);
 }
 [data-lighting="night"] .py-ans-input,
@@ -1003,7 +971,7 @@
 [data-theme="bark"] .py-ans-input,
 [data-theme="mandelbrot"] .py-ans-input,
 [data-theme="lavalamp"] .py-ans-input {
-  background: rgba(15, 23, 42, 0.7);
+  background: var(--surface-elevated);
 }
 .py-check-btn {
   padding: 0.44rem 0.9rem;
@@ -1028,12 +996,12 @@
 }
 .py-feedback.correct {
   background: var(--py-ok-bg);
-  color: var(--py-ok);
+  color: color-mix(in srgb, var(--py-ok) 40%, var(--text-primary));
   display: inline-block;
 }
 .py-feedback.wrong {
   background: var(--py-bad-bg);
-  color: var(--py-bad);
+  color: color-mix(in srgb, var(--py-bad) 40%, var(--text-primary));
   display: inline-block;
 }
 .py-hint {
@@ -1074,14 +1042,14 @@
   padding: 0.38rem 0.65rem;
   border-radius: 8px;
   border: 1px solid var(--py-board-border);
-  background: var(--white, #fff);
+  background: var(--white, var(--surface-elevated));
   color: var(--py-ink);
   font: inherit;
   font-size: 0.82rem;
   font-weight: 700;
 }
 [data-lighting="night"] .py-drill-select {
-  background: rgba(15, 23, 42, 0.7);
+  background: var(--surface-elevated);
 }
 
 .py-exit-ticket {
@@ -1094,7 +1062,7 @@
 .py-exit-ticket summary {
   cursor: pointer;
   font-weight: 800;
-  color: var(--py-a);
+  color: color-mix(in srgb, var(--py-a) 40%, var(--text-primary));
 }
 
 /* ── Responsive ──────────────────────────────────────────────────── */
@@ -1135,4 +1103,23 @@
   .py-shake {
     animation: none;
   }
+}
+
+/* Drawing surfaces keep the palette their artwork was drawn for, in every theme. */
+#drafting-board,
+.py-proof-stage {
+  --py-board-bg: #f1f5f9;
+  --py-board-grid: #e2e8f0;
+  --py-board-border: #cbd5e1;
+  --py-tri-fill: rgba(255, 255, 255, 0.88);
+  --py-ink: #0f172a;
+  --py-muted: #475569;
+  --py-subcard-bg: #f8fafc;
+  --py-subcard-border: #e2e8f0;
+  --surface-elevated: #ffffff;
+  --text-primary: #1d1d1f;
+  --text: #1d1d1f;
+  --text-muted: #5f5f64;
+  color-scheme: light;
+  color: var(--text-primary);
 }

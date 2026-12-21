@@ -13,37 +13,32 @@
     .aa-population { display:grid; gap:.6rem; margin:1rem 0; }
     .aa-population > div { display:grid; grid-template-columns:110px minmax(0,1fr) 55px; gap:.5rem; align-items:center; font-size:.8rem; }
     .aa-population meter { width:100%; }
-    .aa-investigation { margin-top:1rem; padding:1rem; border:1px solid #b9a8d5; border-radius:16px; background:#f5f0ff; }
-:where(html[data-lighting="night"]) .aa-card .aa-investigation p { color: #4a3870; }
-@media (prefers-color-scheme: dark) { :where(html:not([data-lighting])) .aa-card .aa-investigation p { color: #4a3870; } }
-    .aa-investigation select { display:block; width:100%; max-width:440px; margin:.5rem 0 1rem; padding:.7rem; border:1px solid #746298; border-radius:8px; color:#1a1535; background:white; font:inherit; }
+    .aa-investigation { margin-top:1rem; padding:1rem; border:1px solid #b9a8d5; border-radius:16px; background:color-mix(in srgb, var(--accent) 9%, var(--surface-elevated)); }
+:where(html[data-lighting="night"]) .aa-card .aa-investigation p { color: color-mix(in srgb, #51358d 38%, var(--text-primary)); }
+@media (prefers-color-scheme: dark) { :where(html:not([data-lighting])) .aa-card .aa-investigation p { color: color-mix(in srgb, #51358d 40%, var(--text-primary)); } }
+    .aa-investigation select { display:block; width:100%; max-width:440px; margin:.5rem 0 1rem; padding:.7rem; border:1px solid #746298; border-radius:8px; color:var(--text-primary); background:var(--surface-elevated); font:inherit; }
     .aa-btn:disabled { opacity:.5; cursor:default; }
     .aa-chain-controls { flex-wrap:wrap; }
     .aa-evidence { overflow-x:auto; margin-top:1rem; }
-    .aa-evidence table { width:100%; border-collapse:collapse; color:#352452; background:#fff; }
+    .aa-evidence table { width:100%; border-collapse:collapse; color:color-mix(in srgb, #56358d 40%, var(--text-primary)); background:var(--surface-elevated); }
     .aa-evidence caption { text-align:left; font-weight:800; padding:.6rem 0; color:inherit; }
-    .aa-evidence th, .aa-evidence td { text-align:left; padding:.65rem; border:1px solid #d6cce5; font-size:.85rem; }
+    .aa-evidence th, .aa-evidence td { text-align:left; padding:.65rem; border:1px solid color-mix(in srgb, var(--text-primary) 20%, transparent); font-size:.85rem; }
     .aa-evidence code { overflow-wrap:anywhere; }
-    .aa-investigation label { display:block; color:#352452; font-weight:700; }
-    .aa-investigation textarea { display:block; width:100%; min-height:100px; margin:.5rem 0; padding:.75rem; border:1px solid #746298; border-radius:8px; background:#fff; color:#352452; font:inherit; }
+    .aa-investigation label { display:block; color:color-mix(in srgb, #56358d 40%, var(--text-primary)); font-weight:700; }
+    .aa-investigation textarea { display:block; width:100%; min-height:100px; margin:.5rem 0; padding:.75rem; border:1px solid #746298; border-radius:8px; background:var(--surface-elevated); color:color-mix(in srgb, #56358d 40%, var(--text-primary)); font:inherit; }
     .aa-page :is(button, input, select, textarea, a, [role="button"]):focus-visible { outline:3px solid #6d28d9; outline-offset:4px; }
     .aa-print-explanation { display:none; }
     @media print { .aa-print-explanation { display:block; white-space:pre-wrap; overflow-wrap:anywhere; } #lab-explanation { display:none; } .aa-evidence { overflow:visible; } .aa-investigation textarea { min-height:110px; } .aa-investigation .aa-builder-tools { display:none; } }
     /* ── page base ── */
     body.aa-page {
       font-family: var(--font-sans);
-      color: #1a1535;
+      color: var(--text-primary);
       overflow-x: hidden;
-      background:
-        radial-gradient(circle at 6% 12%, rgba(168, 130, 255, 0.18), transparent 22%),
-        radial-gradient(circle at 92% 8%,  rgba(100, 180, 255, 0.16), transparent 20%),
-        radial-gradient(circle at 50% 96%, rgba(130, 230, 180, 0.14), transparent 26%),
-        linear-gradient(180deg, #f9f7ff 0%, #f3f0ff 60%, #f5fff9 100%);
     }
     .aa-page *, .aa-page *::before, .aa-page *::after { box-sizing: border-box; }
     .aa-page .site-header,
     .aa-page .site-footer {
-      background: rgba(249, 247, 255, 0.88);
+      background: color-mix(in srgb, var(--accent) 5%, var(--surface-elevated));
       backdrop-filter: blur(18px);
     }
 
@@ -85,7 +80,7 @@
       padding: 0.62rem;
       border: 1px solid rgba(124,58,237,0.18);
       border-radius: 16px;
-      background: rgba(255,255,255,0.86);
+      background: var(--surface-elevated);
       box-shadow: 0 12px 30px rgba(45,20,90,0.1);
       backdrop-filter: blur(18px);
       scrollbar-width: none;
@@ -98,13 +93,13 @@
       font-weight: 800;
       letter-spacing: 0.1em;
       text-transform: uppercase;
-      color: #8b79ac;
+      color: color-mix(in srgb, #6f46b9 40%, var(--text-primary));
     }
     .aa-map-link {
       flex: 0 0 auto;
       padding: 0.42rem 0.72rem;
       border-radius: 10px;
-      color: #5c4a8a;
+      color: color-mix(in srgb, #553a9a 40%, var(--text-primary));
       font-size: 0.78rem;
       font-weight: 750;
       text-decoration: none;
@@ -117,7 +112,7 @@
     .aa-card {
       border-radius: 22px;
       border: 1.5px solid var(--card-border, rgba(130, 90, 230, 0.16));
-      background: var(--card-bg, rgba(255, 255, 255, 0.82));
+      background: var(--card-bg, var(--surface-elevated));
       box-shadow: 0 20px 50px rgba(60, 30, 110, 0.07);
       padding: clamp(1.1rem, 2.4vw, 1.5rem);
     }
@@ -135,11 +130,11 @@
       gap: 2rem;
       align-items: center;
       --card-border: rgba(140, 100, 255, 0.22);
-      --card-bg: rgba(255, 255, 255, 0.78);
+      --card-bg: var(--surface-elevated);
       background:
         radial-gradient(circle at 14% 30%, rgba(160, 120, 255, 0.18), transparent 30%),
         radial-gradient(circle at 80% 70%, rgba(100, 200, 240, 0.16), transparent 28%),
-        linear-gradient(148deg, rgba(255,255,255,0.96), rgba(242,236,255,0.96));
+        linear-gradient(148deg, var(--surface-elevated), color-mix(in srgb, var(--accent) 9%, var(--surface-elevated)));
     }
     .aa-hero-text { position: relative; z-index: 1; }
     .aa-eyebrow {
@@ -148,25 +143,25 @@
       font-weight: 800;
       letter-spacing: 0.15em;
       text-transform: uppercase;
-      color: #7c3aed;
+      color: color-mix(in srgb, #6415ea 40%, var(--text-primary));
     }
     .aa-hero h1 {
       margin: 0;
       font-size: min(clamp(2.4rem, 5vw, 4rem), 2.75rem, 1.25rem + 4.5vw);
       line-height: 0.93;
       letter-spacing: -0.05em;
-      color: #1a0a3d;
+      color: color-mix(in srgb, #471ba7 40%, var(--text-primary));
     }
     .aa-hero h1 em {
       font-style: normal;
-      color: #7c3aed;
+      color: color-mix(in srgb, #6415ea 40%, var(--text-primary));
     }
     .aa-lede {
       max-width: 60ch;
       margin: 1rem 0 0;
       font-size: 1.02rem;
       line-height: 1.65;
-      color: #4a3870;
+      color: color-mix(in srgb, #51358d 40%, var(--text-primary));
     }
     .aa-meta {
       display: flex;
@@ -177,11 +172,11 @@
     .aa-pill {
       padding: 0.42rem 0.9rem;
       border-radius: 999px;
-      background: rgba(255,255,255,0.8);
+      background: var(--surface-elevated);
       border: 1px solid rgba(124, 58, 237, 0.2);
       font-size: 0.82rem;
       font-weight: 700;
-      color: #5b21b6;
+      color: color-mix(in srgb, #5b21b6 40%, var(--text-primary));
     }
 
     /* hero model panel */
@@ -293,13 +288,13 @@
       font-weight: 800;
       letter-spacing: 0.13em;
       text-transform: uppercase;
-      color: var(--kicker-color, #7c3aed);
+      color: var(--kicker-color, color-mix(in srgb, #6415ea 40%, var(--text-primary)));
     }
     .aa-card h2 {
       margin: 0 0 0.2rem;
       font-size: 1.45rem;
       letter-spacing: -0.03em;
-      color: #1a0a3d;
+      color: color-mix(in srgb, #471ba7 40%, var(--text-primary));
     }
     .aa-card h3 {
       margin: 0 0 0.15rem;
@@ -307,11 +302,11 @@
       letter-spacing: -0.02em;
     }
     .aa-card p, .aa-card li {
-      color: #4a3870;
+      color: color-mix(in srgb, #51358d 40%, var(--text-primary));
       line-height: 1.67;
       font-size: 0.97rem;
     }
-:where(html[data-lighting="night"]) .aa-card p, :where(html[data-lighting="night"]) .aa-card li { color: #9e8bc5; }
+:where(html[data-lighting="night"]) .aa-card p, :where(html[data-lighting="night"]) .aa-card li { color: color-mix(in srgb, #6c46b9 38%, var(--text-primary)); }
 @media (prefers-color-scheme: dark) { :where(html:not([data-lighting])) .aa-card p, :where(html:not([data-lighting])) .aa-card li { color: #9e8bc5; } }
 
     /* ── structure anatomy card ── */
@@ -323,7 +318,7 @@
       margin-top: 1rem;
     }
     .aa-svg-wrap {
-      background: rgba(245, 240, 255, 0.6);
+      background: color-mix(in srgb, var(--accent) 9%, var(--surface-elevated));
       border-radius: 18px;
       border: 1px solid rgba(124,58,237,0.12);
       padding: 1.4rem 1.8rem;
@@ -347,9 +342,9 @@
       flex-shrink: 0;
       margin-top: 3px;
     }
-    .aa-label-row strong { font-size: 0.95rem; color: #1a0a3d; }
-    .aa-label-row span { font-size: 0.86rem; color: #5c4a8a; display: block; margin-top: 0.1rem; }
-:where(html[data-lighting="night"]) .aa-label-row span { color: #9c8dc2; }
+    .aa-label-row strong { font-size: 0.95rem; color: color-mix(in srgb, #471ba7 40%, var(--text-primary)); }
+    .aa-label-row span { font-size: 0.86rem; color: color-mix(in srgb, #553a9a 40%, var(--text-primary)); display: block; margin-top: 0.1rem; }
+:where(html[data-lighting="night"]) .aa-label-row span { color: color-mix(in srgb, #6746b9 38%, var(--text-primary)); }
 @media (prefers-color-scheme: dark) { :where(html:not([data-lighting])) .aa-label-row span { color: #9c8dc2; } }
 
     /* ── category tabs ── */
@@ -363,17 +358,17 @@
       padding: 0.5rem 1.1rem;
       border-radius: 999px;
       border: 1.5px solid transparent;
-      background: rgba(255,255,255,0.6);
+      background: var(--surface-elevated);
       font: 700 0.84rem var(--font-sans);
       cursor: pointer;
       transition: all 0.18s ease;
-      color: #5b21b6;
+      color: color-mix(in srgb, #5b21b6 40%, var(--text-primary));
     }
-    .aa-tab:hover { background: rgba(255,255,255,0.9); }
+    .aa-tab:hover { background: var(--surface-elevated); }
     .aa-tab.is-active {
       border-color: var(--tab-color, #7c3aed);
-      background: rgba(255,255,255,0.95);
-      color: var(--tab-color, #7c3aed);
+      background: var(--surface-elevated);
+      color: var(--tab-color, color-mix(in srgb, #6415ea 40%, var(--text-primary)));
       box-shadow: 0 4px 12px rgba(124,58,237,0.14);
     }
 
@@ -403,7 +398,7 @@
     .aa-acid-card {
       border-radius: 16px;
       border: 1.5px solid var(--acid-border, rgba(124,58,237,0.18));
-      background: var(--acid-bg, rgba(255,255,255,0.85));
+      background: var(--acid-bg, var(--surface-elevated));
       padding: 0.9rem;
       cursor: pointer;
       transition: all 0.18s ease;
@@ -417,7 +412,7 @@
     .aa-acid-card.is-selected {
       border-color: var(--acid-border-hover, rgba(124,58,237,0.5));
       box-shadow: 0 0 0 3px var(--acid-glow, rgba(124,58,237,0.12)), 0 12px 28px rgba(80,40,160,0.14);
-      background: rgba(255,255,255,0.98);
+      background: var(--surface-elevated);
     }
     .aa-acid-codes {
       display: flex;
@@ -430,7 +425,7 @@
       border-radius: 8px;
       font: 700 0.78rem "IBM Plex Mono", monospace;
       background: var(--code3-bg, rgba(124,58,237,0.1));
-      color: var(--code3-color, #5b21b6);
+      color: var(--code3-color, color-mix(in srgb, #5b21b6 40%, var(--text-primary)));
     }
     .aa-code-1 {
       width: 24px;
@@ -445,12 +440,12 @@
     .aa-acid-name {
       font-size: 0.88rem;
       font-weight: 700;
-      color: #1a0a3d;
+      color: color-mix(in srgb, #471ba7 40%, var(--text-primary));
       margin: 0 0 0.3rem;
     }
     .aa-acid-rgroup {
       font-size: 0.76rem;
-      color: #6b5a9e;
+      color: color-mix(in srgb, #6044b4 40%, var(--text-primary));
       line-height: 1.4;
     }
     .aa-essential-badge {
@@ -463,7 +458,7 @@
       border: 1px solid rgba(245, 158, 11, 0.35);
       font-size: 0.64rem;
       font-weight: 800;
-      color: #92400e;
+      color: color-mix(in srgb, #b14e11 40%, var(--text-primary));
       letter-spacing: 0.05em;
       text-transform: uppercase;
     }
@@ -471,7 +466,7 @@
     /* category color themes */
     .cat-charged .aa-acid-card {
       --acid-border: rgba(139, 92, 246, 0.22);
-      --acid-bg: rgba(248, 244, 255, 0.85);
+      --acid-bg: color-mix(in srgb, var(--accent) 5%, var(--surface-elevated));
       --acid-border-hover: rgba(139,92,246,0.5);
       --acid-glow: rgba(139,92,246,0.14);
       --code3-bg: rgba(139,92,246,0.12);
@@ -480,7 +475,7 @@
     }
     .cat-polar .aa-acid-card {
       --acid-border: rgba(59, 130, 246, 0.22);
-      --acid-bg: rgba(239, 246, 255, 0.85);
+      --acid-bg: color-mix(in srgb, var(--accent) 5%, var(--surface-elevated));
       --acid-border-hover: rgba(59,130,246,0.5);
       --acid-glow: rgba(59,130,246,0.14);
       --code3-bg: rgba(59,130,246,0.12);
@@ -489,7 +484,7 @@
     }
     .cat-special .aa-acid-card {
       --acid-border: rgba(234, 179, 8, 0.3);
-      --acid-bg: rgba(254, 252, 232, 0.85);
+      --acid-bg: color-mix(in srgb, var(--accent) 5%, var(--surface-elevated));
       --acid-border-hover: rgba(234,179,8,0.55);
       --acid-glow: rgba(234,179,8,0.14);
       --code3-bg: rgba(234,179,8,0.14);
@@ -498,7 +493,7 @@
     }
     .cat-hydrophobic .aa-acid-card {
       --acid-border: rgba(34, 197, 94, 0.22);
-      --acid-bg: rgba(240, 253, 244, 0.85);
+      --acid-bg: color-mix(in srgb, var(--accent) 5%, var(--surface-elevated));
       --acid-border-hover: rgba(34,197,94,0.45);
       --acid-glow: rgba(34,197,94,0.12);
       --code3-bg: rgba(34,197,94,0.12);
@@ -511,7 +506,7 @@
       margin-top: 1rem;
       border-radius: 16px;
       border: 1.5px solid rgba(124,58,237,0.16);
-      background: rgba(250, 247, 255, 0.95);
+      background: color-mix(in srgb, var(--accent) 5%, var(--surface-elevated));
       padding: 1.1rem 1.3rem;
       display: none;
       grid-template-columns: auto 1fr;
@@ -520,13 +515,13 @@
     }
     .aa-detail.is-open { display: grid; }
     .aa-detail-svg {
-      background: white;
+      background: var(--surface-elevated);
       border-radius: 14px;
       border: 1px solid rgba(124,58,237,0.1);
       padding: 0.9rem;
     }
-    .aa-detail-info h3 { margin: 0 0 0.3rem; font-size: 1.2rem; color: #1a0a3d; }
-    .aa-detail-info p  { margin: 0.35rem 0; font-size: 0.9rem; color: #4a3870; }
+    .aa-detail-info h3 { margin: 0 0 0.3rem; font-size: 1.2rem; color: color-mix(in srgb, #471ba7 40%, var(--text-primary)); }
+    .aa-detail-info p  { margin: 0.35rem 0; font-size: 0.9rem; color: color-mix(in srgb, #51358d 40%, var(--text-primary)); }
     .aa-detail-tags {
       display: flex;
       flex-wrap: wrap;
@@ -539,12 +534,12 @@
       font-size: 0.78rem;
       font-weight: 700;
     }
-    .tag-essential { background: rgba(245,158,11,0.14); color: #92400e; border: 1px solid rgba(245,158,11,0.3); }
-    .tag-charged-pos { background: rgba(139,92,246,0.12); color: #5b21b6; border: 1px solid rgba(139,92,246,0.25); }
-    .tag-charged-neg { background: rgba(239,68,68,0.1); color: #991b1b; border: 1px solid rgba(239,68,68,0.22); }
-    .tag-polar { background: rgba(59,130,246,0.1); color: #1e40af; border: 1px solid rgba(59,130,246,0.22); }
-    .tag-special { background: rgba(234,179,8,0.12); color: #92400e; border: 1px solid rgba(234,179,8,0.28); }
-    .tag-hydrophobic { background: rgba(34,197,94,0.1); color: #166534; border: 1px solid rgba(34,197,94,0.22); }
+    .tag-essential { background: rgba(245,158,11,0.14); color: color-mix(in srgb, #b14e11 40%, var(--text-primary)); border: 1px solid rgba(245,158,11,0.3); }
+    .tag-charged-pos { background: rgba(139,92,246,0.12); color: color-mix(in srgb, #5b21b6 40%, var(--text-primary)); border: 1px solid rgba(139,92,246,0.25); }
+    .tag-charged-neg { background: rgba(239,68,68,0.1); color: color-mix(in srgb, #a51d1d 40%, var(--text-primary)); border: 1px solid rgba(239,68,68,0.22); }
+    .tag-polar { background: rgba(59,130,246,0.1); color: color-mix(in srgb, #1e40af 40%, var(--text-primary)); border: 1px solid rgba(59,130,246,0.22); }
+    .tag-special { background: rgba(234,179,8,0.12); color: color-mix(in srgb, #b14e11 40%, var(--text-primary)); border: 1px solid rgba(234,179,8,0.28); }
+    .tag-hydrophobic { background: rgba(34,197,94,0.1); color: color-mix(in srgb, #239f52 40%, var(--text-primary)); border: 1px solid rgba(34,197,94,0.22); }
 
     /* ── peptide builder ── */
     .aa-builder-layout {
@@ -554,7 +549,7 @@
       margin-top: 1rem;
     }
     .aa-builder-palette {
-      background: rgba(245,240,255,0.5);
+      background: color-mix(in srgb, var(--accent) 9%, var(--surface-elevated));
       border-radius: 16px;
       border: 1px solid rgba(124,58,237,0.12);
       padding: 1rem;
@@ -564,10 +559,10 @@
       font-weight: 800;
       letter-spacing: 0.12em;
       text-transform: uppercase;
-      color: #7c3aed;
+      color: color-mix(in srgb, #6415ea 40%, var(--text-primary));
       margin-bottom: 0.65rem;
     }
-:where(html[data-lighting="night"]) .aa-palette-label { color: #ab80f3; }
+:where(html[data-lighting="night"]) .aa-palette-label { color: color-mix(in srgb, #6516e9 38%, var(--text-primary)); }
 @media (prefers-color-scheme: dark) { :where(html:not([data-lighting])) .aa-palette-label { color: #ab80f3; } }
     .aa-palette-grid {
       display: flex;
@@ -578,9 +573,9 @@
       padding: 0.38rem 0.7rem;
       border-radius: 10px;
       border: 1.5px solid rgba(124,58,237,0.18);
-      background: rgba(255,255,255,0.85);
+      background: var(--surface-elevated);
       font: 700 0.78rem "IBM Plex Mono", monospace;
-      color: #5b21b6;
+      color: color-mix(in srgb, #5b21b6 40%, var(--text-primary));
       cursor: pointer;
       transition: all 0.15s ease;
       display: flex;
@@ -605,7 +600,7 @@
       min-height: 80px;
       border-radius: 16px;
       border: 2px dashed rgba(124,58,237,0.2);
-      background: rgba(255,255,255,0.6);
+      background: var(--surface-elevated);
       padding: 0.85rem;
       display: flex;
       flex-wrap: wrap;
@@ -628,7 +623,7 @@
       background: var(--node-bg, rgba(124,58,237,0.1));
       border: 1.5px solid var(--node-border, rgba(124,58,237,0.25));
       font: 700 0.8rem "IBM Plex Mono", monospace;
-      color: var(--node-color, #5b21b6);
+      color: var(--node-color, color-mix(in srgb, #5b21b6 40%, var(--text-primary)));
       animation: node-pop 0.2s cubic-bezier(0.34,1.56,0.64,1);
     }
     @keyframes node-pop {
@@ -660,35 +655,35 @@
     }
     .aa-btn-primary:hover { background: #6d28d9; }
     .aa-btn-ghost {
-      background: rgba(255,255,255,0.8);
-      color: #5b21b6;
+      background: var(--surface-elevated);
+      color: color-mix(in srgb, #5b21b6 40%, var(--text-primary));
       border: 1.5px solid rgba(124,58,237,0.22);
     }
     .aa-btn-ghost:hover { background: rgba(124,58,237,0.07); }
     .aa-chain-info {
       padding: 0.75rem;
       border-radius: 12px;
-      background: rgba(245,240,255,0.6);
+      background: color-mix(in srgb, var(--accent) 9%, var(--surface-elevated));
       border: 1px solid rgba(124,58,237,0.12);
       font-size: 0.87rem;
-      color: #4a3870;
+      color: color-mix(in srgb, #51358d 40%, var(--text-primary));
       min-height: 48px;
     }
     .aa-builder-tools { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-bottom: 0.75rem; }
     .aa-preset {
       border: 1px solid rgba(124,58,237,0.18);
       border-radius: 999px;
-      background: #fff;
-      color: #5b21b6;
+      background: var(--surface-elevated);
+      color: color-mix(in srgb, #5b21b6 40%, var(--text-primary));
       padding: 0.34rem 0.65rem;
       font: 700 0.72rem var(--font-sans);
       cursor: pointer;
     }
-    .aa-preset:hover { background: #f3efff; border-color: rgba(124,58,237,0.4); }
+    .aa-preset:hover { background: color-mix(in srgb, var(--accent) 9%, var(--surface-elevated)); border-color: rgba(124,58,237,0.4); }
     .aa-sequence-line {
       margin: 0;
       min-height: 1.5rem;
-      color: #5b21b6;
+      color: color-mix(in srgb, #5b21b6 40%, var(--text-primary));
       font: 700 0.78rem "IBM Plex Mono", monospace;
       overflow-wrap: anywhere;
     }
@@ -700,21 +695,21 @@
       border-radius: 16px;
       background:
         radial-gradient(circle at 50% 45%, rgba(124,58,237,0.09), transparent 42%),
-        linear-gradient(145deg, rgba(248,245,255,0.9), rgba(239,248,255,0.85));
+        linear-gradient(145deg, color-mix(in srgb, var(--accent) 5%, var(--surface-elevated)), color-mix(in srgb, var(--accent) 5%, var(--surface-elevated)));
     }
-    .aa-fold-stage { overflow-x:auto; background:#f8fafc; }
+    .aa-fold-stage { overflow-x:auto; background:color-mix(in srgb, var(--accent) 5%, var(--surface-elevated)); }
     .aa-fold-stage svg { display:none; }
     .aa-fold-stage figure { margin:0; }
     #fold-image { display:block; width:100%; min-width:600px; height:auto; }
-    .aa-diagram { margin:0; width:100%; background:#f8f7fc; color:#352452; border-radius:14px; overflow:hidden; }
+    .aa-diagram { margin:0; width:100%; background:color-mix(in srgb, var(--accent) 5%, var(--surface-elevated)); color:color-mix(in srgb, #56358d 40%, var(--text-primary)); border-radius:14px; overflow:hidden; }
     .aa-diagram img { display:block; width:100%; height:auto; }
-    .aa-diagram figcaption, .aa-fold-stage figcaption { padding:.75rem; font-size:.85rem; line-height:1.55; color:#352452; background:#f8f7fc; }
+    .aa-diagram figcaption, .aa-fold-stage figcaption { padding:.75rem; font-size:.85rem; line-height:1.55; color:color-mix(in srgb, #56358d 40%, var(--text-primary)); background:color-mix(in srgb, var(--accent) 5%, var(--surface-elevated)); }
     .aa-svg-wrap.aa-diagram { display:block; padding:0; max-width:520px; }
     .aa-anatomy-grid { grid-template-columns:minmax(0,1fr) minmax(0,1fr); }
     .aa-detail-svg { width: min(320px,100%); padding:0; }
     .aa-detail-svg img { width:100%; }
     .aa-level-visual { aspect-ratio:auto; }
-    .aa-level-visual figcaption { position:static; width:auto; height:auto; padding:.65rem; overflow:visible; clip-path:none; white-space:normal; font-size:.8rem; line-height:1.5; color:#352452; background:#f8f7fc; }
+    .aa-level-visual figcaption { position:static; width:auto; height:auto; padding:.65rem; overflow:visible; clip-path:none; white-space:normal; font-size:.8rem; line-height:1.5; color:color-mix(in srgb, #56358d 40%, var(--text-primary)); background:color-mix(in srgb, var(--accent) 5%, var(--surface-elevated)); }
     @media (max-width:760px) { .aa-anatomy-grid { grid-template-columns:1fr; } .aa-svg-wrap.aa-diagram { max-width:none; } }
     @media print { #fold-image { min-width:0; width:100% !important; } .aa-diagram, .aa-level-visual { break-inside:avoid; } }
     .aa-fold-empty {
@@ -723,20 +718,20 @@
       display: grid;
       place-items: center;
       padding: 2rem;
-      color: #8b79ac;
+      color: color-mix(in srgb, #6f46b9 40%, var(--text-primary));
       text-align: center;
       font-size: 0.84rem;
       pointer-events: none;
     }
-    .aa-fold-legend { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 0.55rem; color: #6b5a9e; font-size: 0.72rem; }
-:where(html[data-lighting="night"]) .aa-fold-legend { color: #9b8fbf; }
+    .aa-fold-legend { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 0.55rem; color: color-mix(in srgb, #6044b4 40%, var(--text-primary)); font-size: 0.72rem; }
+:where(html[data-lighting="night"]) .aa-fold-legend { color: color-mix(in srgb, #6346b9 38%, var(--text-primary)); }
 @media (prefers-color-scheme: dark) { :where(html:not([data-lighting])) .aa-fold-legend { color: #9b8fbf; } }
     .aa-fold-legend span::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 0.3rem; border-radius: 50%; background: var(--legend); }
 
     /* ── retrieval practice ── */
     .aa-quiz-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.8rem; margin-top: 1rem; }
-    .aa-question { border: 1px solid rgba(124,58,237,0.14); border-radius: 16px; padding: 1rem; background: rgba(248,245,255,0.72); }
-    .aa-question legend { width: 100%; padding: 0; color: #1a0a3d; font-weight: 750; font-size: 0.94rem; line-height: 1.45; }
+    .aa-question { border: 1px solid rgba(124,58,237,0.14); border-radius: 16px; padding: 1rem; background: color-mix(in srgb, var(--accent) 5%, var(--surface-elevated)); }
+    .aa-question legend { width: 100%; padding: 0; color: color-mix(in srgb, #471ba7 40%, var(--text-primary)); font-weight: 750; font-size: 0.94rem; line-height: 1.45; }
     .aa-options { display: grid; gap: 0.42rem; margin-top: 0.7rem; }
     .aa-option {
       display: flex;
@@ -744,25 +739,25 @@
       gap: 0.55rem;
       border: 1px solid rgba(124,58,237,0.12);
       border-radius: 10px;
-      background: rgba(255,255,255,0.85);
+      background: var(--surface-elevated);
       padding: 0.52rem 0.65rem;
-      color: #4a3870;
+      color: color-mix(in srgb, #51358d 40%, var(--text-primary));
       font-size: 0.84rem;
       cursor: pointer;
     }
     .aa-option:hover { border-color: rgba(124,58,237,0.35); }
-    .aa-question.is-correct { border-color: rgba(22,163,74,0.38); background: rgba(240,253,244,0.8); }
-    .aa-question.is-wrong { border-color: rgba(220,38,38,0.3); background: rgba(254,242,242,0.8); }
+    .aa-question.is-correct { border-color: rgba(22,163,74,0.38); background: color-mix(in srgb, var(--accent) 5%, var(--surface-elevated)); }
+    .aa-question.is-wrong { border-color: rgba(220,38,38,0.3); background: color-mix(in srgb, var(--accent) 5%, var(--surface-elevated)); }
     .aa-answer { min-height: 1.25rem; margin: 0.55rem 0 0; font-size: 0.78rem !important; line-height: 1.4 !important; }
     .aa-quiz-result { display: flex; align-items: center; gap: 0.8rem; margin-top: 0.9rem; padding: 0.8rem 1rem; border-radius: 14px; background: rgba(124,58,237,0.08); }
-    .aa-score { font-size: 1.6rem; font-weight: 800; color: #6d28d9; }
+    .aa-score { font-size: 1.6rem; font-weight: 800; color: color-mix(in srgb, #6c26d9 40%, var(--text-primary)); }
     .aa-quiz-result p { margin: 0; font-size: 0.85rem; }
 
     /* ── textbook chapters ── */
     .aa-chapter-intro {
       max-width: 78ch;
       margin: 0.35rem 0 0;
-      color: #4a3870;
+      color: color-mix(in srgb, #51358d 40%, var(--text-primary));
       font-size: 0.97rem;
       line-height: 1.7;
     }
@@ -772,11 +767,11 @@
       border-left: 4px solid var(--note, #7c3aed);
       border-radius: 0 14px 14px 0;
       background: var(--note-bg, rgba(124,58,237,0.07));
-      color: #433566;
+      color: color-mix(in srgb, #4e358d 40%, var(--text-primary));
       font-size: 0.88rem;
       line-height: 1.6;
     }
-    .aa-note strong { color: #241642; }
+    .aa-note strong { color: var(--text-primary); }
 
     /* discovery timeline */
     .aa-timeline {
@@ -796,28 +791,28 @@
       overflow: hidden;
       border: 1px solid rgba(124,58,237,0.15);
       border-radius: 16px;
-      background: linear-gradient(155deg, rgba(255,255,255,0.95), rgba(245,240,255,0.82));
+      background: linear-gradient(155deg, var(--surface-elevated), color-mix(in srgb, var(--accent) 9%, var(--surface-elevated)));
       scroll-snap-align: start;
     }
-    .aa-time-photo { position: relative; margin: 0; height: 145px; overflow: hidden; background: #e8e1f5; }
+    .aa-time-photo { position: relative; margin: 0; height: 145px; overflow: hidden; background: color-mix(in srgb, var(--accent) 9%, var(--surface-elevated)); }
     .aa-time-photo::after { content: ""; position: absolute; inset: auto 0 0; height: 45%; background: linear-gradient(transparent, rgba(26,10,61,0.42)); pointer-events: none; }
     .aa-time-photo img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: var(--photo-position, center 28%); filter: sepia(0.12) saturate(0.85) contrast(1.04); transition: transform 0.35s ease, filter 0.35s ease; }
     .aa-time-card:hover .aa-time-photo img { transform: scale(1.035); filter: sepia(0) saturate(1) contrast(1.04); }
     .aa-time-photo figcaption { position: absolute; right: 0.55rem; bottom: 0.42rem; z-index: 1; color: rgba(255,255,255,0.92); font-size: 0.58rem; line-height: 1.25; text-shadow: 0 1px 4px rgba(0,0,0,0.65); }
     .aa-time-photo a { color: inherit; }
     .aa-time-copy { padding: 0.9rem 1rem 1rem; }
-    .aa-time-year { display: block; color: #7c3aed; font: 800 1.45rem "IBM Plex Mono", monospace; }
+    .aa-time-year { display: block; color: color-mix(in srgb, #6415ea 40%, var(--text-primary)); font: 800 1.45rem "IBM Plex Mono", monospace; }
     .aa-time-era { display: block; margin: 0.12rem 0 0.6rem; color: #9d80cc; font-size: 0.67rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; }
     .aa-time-card h3 { font-size: 0.98rem; }
     .aa-time-card p { margin: 0.35rem 0 0; font-size: 0.8rem; line-height: 1.5; }
 
     /* ionization lab */
     .aa-chemistry-grid { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(300px, 0.95fr); gap: 1rem; margin-top: 1rem; }
-    .aa-ph-lab, .aa-reference-panel { border: 1px solid rgba(124,58,237,0.14); border-radius: 18px; padding: 1rem; background: rgba(248,245,255,0.7); }
+    .aa-ph-lab, .aa-reference-panel { border: 1px solid rgba(124,58,237,0.14); border-radius: 18px; padding: 1rem; background: color-mix(in srgb, var(--accent) 5%, var(--surface-elevated)); }
     .aa-ph-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; }
-    .aa-ph-value { color: #6d28d9; font: 800 1.25rem "IBM Plex Mono", monospace; }
+    .aa-ph-value { color: color-mix(in srgb, #6c26d9 40%, var(--text-primary)); font: 800 1.25rem "IBM Plex Mono", monospace; }
     .aa-ph-slider { width: 100%; margin: 1rem 0 0.25rem; accent-color: #7c3aed; }
-    .aa-ph-scale { display: flex; justify-content: space-between; color: #8673aa; font-size: 0.68rem; }
+    .aa-ph-scale { display: flex; justify-content: space-between; color: color-mix(in srgb, #6e46b9 40%, var(--text-primary)); font-size: 0.68rem; }
     .aa-ion-state {
       display: grid;
       grid-template-columns: 1fr auto 1fr auto 1fr;
@@ -826,49 +821,49 @@
       margin-top: 1rem;
       padding: 1rem;
       border-radius: 15px;
-      background: #fff;
+      background: var(--surface-elevated);
       border: 1px solid rgba(124,58,237,0.12);
       text-align: center;
     }
-    .aa-ion-group { padding: 0.65rem 0.4rem; border-radius: 10px; background: rgba(124,58,237,0.08); color: #271548; font: 700 0.9rem "IBM Plex Mono", monospace; }
-    .aa-ion-bond { color: #845fbf; font-weight: 800; }
-    .aa-net-charge { display: inline-flex; align-items: center; gap: 0.5rem; margin-top: 0.75rem; color: #4a3870; font-size: 0.84rem; }
+    .aa-ion-group { padding: 0.65rem 0.4rem; border-radius: 10px; background: rgba(124,58,237,0.08); color: color-mix(in srgb, #512c96 40%, var(--text-primary)); font: 700 0.9rem "IBM Plex Mono", monospace; }
+    .aa-ion-bond { color: color-mix(in srgb, #7246b9 40%, var(--text-primary)); font-weight: 800; }
+    .aa-net-charge { display: inline-flex; align-items: center; gap: 0.5rem; margin-top: 0.75rem; color: color-mix(in srgb, #51358d 40%, var(--text-primary)); font-size: 0.84rem; }
     .aa-charge-orb { display: grid; place-items: center; width: 56px; height: 56px; flex-shrink: 0; border-radius: 50%; color: #fff; background: #64748b; font: 800 1rem "IBM Plex Mono", monospace; }
     .aa-reference-list { display: grid; gap: 0.7rem; margin-top: 0.7rem; }
     .aa-reference-row { display: grid; grid-template-columns: 105px 1fr; gap: 0.65rem; padding-top: 0.65rem; border-top: 1px solid rgba(124,58,237,0.1); }
     .aa-reference-row:first-child { border-top: 0; padding-top: 0; }
-    .aa-reference-row strong { color: #29164f; font-size: 0.84rem; }
-    .aa-reference-row span { color: #5c4a8a; font-size: 0.8rem; line-height: 1.45; }
+    .aa-reference-row strong { color: color-mix(in srgb, #4f2a98 40%, var(--text-primary)); font-size: 0.84rem; }
+    .aa-reference-row span { color: color-mix(in srgb, #553a9a 40%, var(--text-primary)); font-size: 0.8rem; line-height: 1.45; }
 
     /* gene-to-protein and structure levels */
     .aa-code-flow { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; gap: 0.55rem; align-items: stretch; margin-top: 1rem; }
-    .aa-code-step { position: relative; min-height: 145px; padding: 1rem; border: 1px solid rgba(124,58,237,0.15); border-radius: 16px; background: rgba(255,255,255,0.84); }
+    .aa-code-step { position: relative; min-height: 145px; padding: 1rem; border: 1px solid rgba(124,58,237,0.15); border-radius: 16px; background: var(--surface-elevated); }
     .aa-code-step-num { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 8px; color: #fff; background: #7c3aed; font-weight: 800; font-size: 0.75rem; }
     .aa-code-step h3 { margin-top: 0.65rem; }
     .aa-code-step p { margin: 0.3rem 0 0; font-size: 0.8rem; line-height: 1.5; }
-    .aa-code-example { display: block; margin-top: 0.65rem; color: #5b21b6; font: 700 0.76rem "IBM Plex Mono", monospace; }
-    .aa-code-arrow { align-self: center; color: #7c3aed; font-size: 1.4rem; font-weight: 800; }
-:where(html[data-lighting="night"]) .aa-code-arrow { color: #8f56f0; }
-@media (prefers-color-scheme: dark) { :where(html:not([data-lighting])) .aa-code-arrow { color: #8f56f0; } }
+    .aa-code-example { display: block; margin-top: 0.65rem; color: color-mix(in srgb, #5b21b6 40%, var(--text-primary)); font: 700 0.76rem "IBM Plex Mono", monospace; }
+    .aa-code-arrow { align-self: center; color: color-mix(in srgb, #6415ea 40%, var(--text-primary)); font-size: 1.4rem; font-weight: 800; }
+:where(html[data-lighting="night"]) .aa-code-arrow { color: color-mix(in srgb, #6415ea 38%, var(--text-primary)); }
+@media (prefers-color-scheme: dark) { :where(html:not([data-lighting])) .aa-code-arrow { color: color-mix(in srgb, #6415ea 40%, var(--text-primary)); } }
     .aa-levels { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.75rem; margin-top: 1rem; }
-    .aa-level-card { overflow: hidden; border: 1px solid rgba(124,58,237,0.14); border-radius: 16px; background: rgba(255,255,255,0.82); }
-    .aa-level-visual { margin:0; aspect-ratio: 10 / 7; position:relative; display: grid; place-items: center; background: linear-gradient(145deg, rgba(241,236,255,0.9), rgba(237,248,255,0.8)); }
+    .aa-level-card { overflow: hidden; border: 1px solid rgba(124,58,237,0.14); border-radius: 16px; background: var(--surface-elevated); }
+    .aa-level-visual { margin:0; aspect-ratio: 10 / 7; position:relative; display: grid; place-items: center; background: linear-gradient(145deg, color-mix(in srgb, var(--accent) 9%, var(--surface-elevated)), color-mix(in srgb, var(--accent) 5%, var(--surface-elevated))); }
     .aa-level-visual img { display:block; width:100%; height:auto; }
     .aa-level-visual figcaption { position:absolute; width:1px; height:1px; padding:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
     .aa-level-copy { padding: 0.85rem; }
-    .aa-level-copy span { color: #7c3aed; font: 800 0.68rem "IBM Plex Mono", monospace; text-transform: uppercase; }
+    .aa-level-copy span { color: color-mix(in srgb, #6415ea 40%, var(--text-primary)); font: 800 0.68rem "IBM Plex Mono", monospace; text-transform: uppercase; }
     .aa-level-copy h3 { margin-top: 0.15rem; }
     .aa-level-copy p { margin: 0.3rem 0 0; font-size: 0.78rem; line-height: 1.5; }
 
     /* glossary + sources */
     .aa-glossary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.6rem; margin: 1rem 0 0; }
-    .aa-glossary div { padding: 0.75rem; border: 1px solid rgba(124,58,237,0.12); border-radius: 13px; background: rgba(248,245,255,0.7); }
-    .aa-glossary dt { color: #29164f; font-weight: 800; font-size: 0.84rem; }
-    .aa-glossary dd { margin: 0.25rem 0 0; color: #5c4a8a; font-size: 0.78rem; line-height: 1.45; }
+    .aa-glossary div { padding: 0.75rem; border: 1px solid rgba(124,58,237,0.12); border-radius: 13px; background: color-mix(in srgb, var(--accent) 5%, var(--surface-elevated)); }
+    .aa-glossary dt { color: color-mix(in srgb, #4f2a98 40%, var(--text-primary)); font-weight: 800; font-size: 0.84rem; }
+    .aa-glossary dd { margin: 0.25rem 0 0; color: color-mix(in srgb, #553a9a 40%, var(--text-primary)); font-size: 0.78rem; line-height: 1.45; }
     .aa-sources { columns: 2; column-gap: 2rem; padding-left: 1.2rem; }
     .aa-sources li { break-inside: avoid; margin-bottom: 0.55rem; font-size: 0.8rem; }
-    .aa-sources a { color: #5b21b6; font-weight: 700; }
-:where(html[data-lighting="night"]) .aa-sources a { color: #aa82e8; }
+    .aa-sources a { color: color-mix(in srgb, #5b21b6 40%, var(--text-primary)); font-weight: 700; }
+:where(html[data-lighting="night"]) .aa-sources a { color: color-mix(in srgb, #6d28d7 38%, var(--text-primary)); }
 @media (prefers-color-scheme: dark) { :where(html:not([data-lighting])) .aa-sources a { color: #aa82e8; } }
 
     /* ── essential amino acids card ── */
@@ -881,32 +876,32 @@
     .aa-ess-item {
       border-radius: 14px;
       border: 1px solid rgba(245,158,11,0.28);
-      background: rgba(254,252,232,0.75);
+      background: color-mix(in srgb, var(--accent) 5%, var(--surface-elevated));
       padding: 0.75rem;
     }
     .aa-ess-item strong {
       display: block;
       font-size: 0.92rem;
-      color: #92400e;
+      color: color-mix(in srgb, #b14e11 40%, var(--text-primary));
     }
     .aa-ess-item span {
       font-size: 0.8rem;
-      color: #78350f;
+      color: color-mix(in srgb, #ac4c16 40%, var(--text-primary));
       font-family: "IBM Plex Mono", monospace;
     }
     .aa-ess-desc {
       font-size: 0.8rem;
-      color: #6b5a3e;
+      color: color-mix(in srgb, var(--text-primary) 80%, transparent);
       margin-top: 0.2rem;
       line-height: 1.4;
     }
 
-    .aa-food-photo { margin:.8rem 0 0; border-radius:10px; overflow:hidden; background:#fffdf6; border:1px solid #d7bf93; }
+    .aa-food-photo { margin:.8rem 0 0; border-radius:10px; overflow:hidden; background:color-mix(in srgb, var(--accent) 5%, var(--surface-elevated)); border:1px solid color-mix(in srgb, var(--text-primary) 20%, transparent); }
     .aa-food-photo img { display:block; width:100%; aspect-ratio:3 / 2; height:auto; object-fit:cover; }
-    .aa-food-photo figcaption { padding:.65rem; color:#523b1b; font-size:.8rem; line-height:1.5; }
+    .aa-food-photo figcaption { padding:.65rem; color:color-mix(in srgb, #926930 40%, var(--text-primary)); font-size:.8rem; line-height:1.5; }
     .aa-food-photo figcaption b { font-weight:500; }
     .aa-food-photo small { display:block; margin-top:.4rem; font-size:.7rem; line-height:1.5; }
-    .aa-food-photo a { color:#6b3b08; text-decoration:underline; overflow-wrap:anywhere; }
+    .aa-food-photo a { color:color-mix(in srgb, #b3630f 40%, var(--text-primary)); text-decoration:underline; overflow-wrap:anywhere; }
     /* ── biosynthesis card ── */
     .aa-function-grid {
       display: grid;
@@ -917,7 +912,7 @@
     .aa-func-card {
       border-radius: 16px;
       border: 1.5px solid rgba(124,58,237,0.13);
-      background: rgba(248,245,255,0.8);
+      background: color-mix(in srgb, var(--accent) 5%, var(--surface-elevated));
       padding: 1rem;
     }
     .aa-func-icon {
@@ -925,7 +920,7 @@
       margin-bottom: 0.5rem;
       display: block;
     }
-    .aa-func-card strong { display: block; font-size: 0.95rem; color: #1a0a3d; margin-bottom: 0.35rem; }
+    .aa-func-card strong { display: block; font-size: 0.95rem; color: color-mix(in srgb, #471ba7 40%, var(--text-primary)); margin-bottom: 0.35rem; }
     .aa-func-card p { margin: 0; font-size: 0.84rem; }
 
     /* ── peptide bond card ── */
@@ -954,11 +949,11 @@
       place-items: center;
       flex-shrink: 0;
     }
-    .aa-bond-steps li p { margin: 0; font-size: 0.9rem; color: #4a3870; }
-:where(html[data-lighting="night"]) .aa-bond-steps li p { color: #9e8bc5; }
+    .aa-bond-steps li p { margin: 0; font-size: 0.9rem; color: color-mix(in srgb, #51358d 40%, var(--text-primary)); }
+:where(html[data-lighting="night"]) .aa-bond-steps li p { color: color-mix(in srgb, #6c46b9 38%, var(--text-primary)); }
 @media (prefers-color-scheme: dark) { :where(html:not([data-lighting])) .aa-bond-steps li p { color: #9e8bc5; } }
     .aa-bond-svg-wrap {
-      background: rgba(245,240,255,0.5);
+      background: color-mix(in srgb, var(--accent) 9%, var(--surface-elevated));
       border-radius: 18px;
       border: 1px solid rgba(124,58,237,0.14);
       padding: 1.2rem;
@@ -970,7 +965,7 @@
     .aa-bond-label {
       font-size: 0.76rem;
       font-weight: 700;
-      color: #5b21b6;
+      color: color-mix(in srgb, #5b21b6 40%, var(--text-primary));
       letter-spacing: 0.08em;
       text-transform: uppercase;
     }
@@ -1019,31 +1014,33 @@
       .aa-page * { scroll-behavior: auto !important; }
     }
       /* Night: card text is hard-coded deep purple; the investigation box stays light. */
-    :where(html[data-lighting="night"]) .aa-card :is(h2, h3, strong, p, li) { color: #e4dcff; }
+    :where(html[data-lighting="night"]) .aa-card :is(h2, h3, strong, p, li) { color: var(--text-primary); }
     @media (prefers-color-scheme: dark) { :where(html:not([data-lighting])) .aa-card :is(h2, h3, strong, p, li) { color: #e4dcff; } }
-    :where(html[data-lighting="night"]) .aa-card .aa-investigation :is(h3, strong, p, li) { color: #4a3870; }
-    @media (prefers-color-scheme: dark) { :where(html:not([data-lighting])) .aa-card .aa-investigation :is(h3, strong, p, li) { color: #4a3870; } }
+    :where(html[data-lighting="night"]) .aa-card .aa-investigation :is(h3, strong, p, li) { color: color-mix(in srgb, #51358d 38%, var(--text-primary)); }
+    @media (prefers-color-scheme: dark) { :where(html:not([data-lighting])) .aa-card .aa-investigation :is(h3, strong, p, li) { color: color-mix(in srgb, #51358d 40%, var(--text-primary)); } }
       /* Night: stronger selector for card text that outranks the generic rule. */
-    :where(html[data-lighting="night"]) .aa-page .aa-card :is(h2, h3, strong, p, li), :where(html[data-lighting="night"]) .aa-page .aa-cat-panel p, :where(html[data-lighting="night"]) .aa-page .aa-card div > p { color: #e4dcff; }
+    :where(html[data-lighting="night"]) .aa-page .aa-card :is(h2, h3, strong, p, li), :where(html[data-lighting="night"]) .aa-page .aa-cat-panel p, :where(html[data-lighting="night"]) .aa-page .aa-card div > p { color: var(--text-primary); }
     @media (prefers-color-scheme: dark) { :where(html:not([data-lighting])) .aa-page .aa-card :is(h2, h3, strong, p, li), :where(html:not([data-lighting])) .aa-page .aa-cat-panel p, :where(html:not([data-lighting])) .aa-page .aa-card div > p { color: #e4dcff; } }
-    :where(html[data-lighting="night"]) .aa-page .aa-card .aa-investigation :is(h3, strong, p, li) { color: #4a3870; }
-    @media (prefers-color-scheme: dark) { :where(html:not([data-lighting])) .aa-page .aa-card .aa-investigation :is(h3, strong, p, li) { color: #4a3870; } }
+    :where(html[data-lighting="night"]) .aa-page .aa-card .aa-investigation :is(h3, strong, p, li) { color: color-mix(in srgb, #51358d 38%, var(--text-primary)); }
+    @media (prefers-color-scheme: dark) { :where(html:not([data-lighting])) .aa-page .aa-card .aa-investigation :is(h3, strong, p, li) { color: color-mix(in srgb, #51358d 40%, var(--text-primary)); } }
       /* Night: card text colours set inline; the investigation box stays light. */
-    :where(html[data-lighting="night"]) .aa-card [style*="color:#4a3870"], :where(html[data-lighting="night"]) .aa-card [style*="color: #4a3870"], :where(html[data-lighting="night"]) .aa-card [style*="color:#1a0a3d"], :where(html[data-lighting="night"]) .aa-card [style*="color: #1a0a3d"], :where(html[data-lighting="night"]) .aa-card [style*="color:#6b5a9e"], :where(html[data-lighting="night"]) .aa-card [style*="color: #6b5a9e"] { color: #e4dcff !important; }
+    :where(html[data-lighting="night"]) .aa-card [style*="color:#4a3870"], :where(html[data-lighting="night"]) .aa-card [style*="color: #4a3870"], :where(html[data-lighting="night"]) .aa-card [style*="color:#1a0a3d"], :where(html[data-lighting="night"]) .aa-card [style*="color: #1a0a3d"], :where(html[data-lighting="night"]) .aa-card [style*="color:#6b5a9e"], :where(html[data-lighting="night"]) .aa-card [style*="color: #6b5a9e"] { color: var(--text-primary) !important; }
     @media (prefers-color-scheme: dark) { :where(html:not([data-lighting])) .aa-card [style*="color:#4a3870"], :where(html:not([data-lighting])) .aa-card [style*="color: #4a3870"], :where(html:not([data-lighting])) .aa-card [style*="color:#1a0a3d"], :where(html:not([data-lighting])) .aa-card [style*="color: #1a0a3d"], :where(html:not([data-lighting])) .aa-card [style*="color:#6b5a9e"], :where(html:not([data-lighting])) .aa-card [style*="color: #6b5a9e"] { color: #e4dcff !important; } }
-    :where(html[data-lighting="night"]) .aa-card .aa-investigation [style*="color"] { color: #4a3870 !important; }
-    @media (prefers-color-scheme: dark) { :where(html:not([data-lighting])) .aa-card .aa-investigation [style*="color"] { color: #4a3870 !important; } }
+    :where(html[data-lighting="night"]) .aa-card .aa-investigation [style*="color"] { color: color-mix(in srgb, #51358d 38%, var(--text-primary)) !important; }
+    @media (prefers-color-scheme: dark) { :where(html:not([data-lighting])) .aa-card .aa-investigation [style*="color"] { color: color-mix(in srgb, #51358d 40%, var(--text-primary)) !important; } }
     .aa-page .aa-levels { grid-template-columns:repeat(2,minmax(0,1fr)); }
     @media (max-width:480px) { .aa-page .aa-levels { grid-template-columns:1fr; } }
     /* Diagram surfaces stay light in every theme for consistent atom colors. */
     .aa-page .aa-level-visual { aspect-ratio:auto; }
-    .aa-page .aa-level-visual figcaption { position:static; width:auto; height:auto; padding:.7rem; overflow:visible; clip-path:none; white-space:normal; font-size:.8rem; line-height:1.5; color:#352452; background:#f8f7fc; }
+    .aa-page .aa-level-visual figcaption { position:static; width:auto; height:auto; padding:.7rem; overflow:visible; clip-path:none; white-space:normal; font-size:.8rem; line-height:1.5; color:color-mix(in srgb, #56358d 40%, var(--text-primary)); background:color-mix(in srgb, var(--accent) 5%, var(--surface-elevated)); }
     .aa-page .aa-svg-wrap.aa-diagram { display:block; padding:0; }
     .aa-page .aa-detail-svg { display:block; padding:0; }
     .aa-page .aa-fold-stage [hidden] { display:none; }
       /* Short laptop screens: a second pinned bar under the site header cost 107-148px of an 800px screen. */
     @media (max-height: 900px) { .aa-lesson-map { position: static; } }
-  </style>
+  .aa-model-label, .aa-model-credit, .aa-model-credit a { color: #e4dcff; }
+.aa-tab, .aa-code-3 { color: var(--text-primary) !important; }
+</style>
   <link rel="stylesheet" href="../../assets/css/lessons/life-sciences-route.css" />
 </head>
 <body class="aa-page">
@@ -1129,7 +1126,7 @@
     <section class="aa-card" id="structure" data-lesson-section="Structure">
       <p class="aa-kicker">Structure</p>
       <h2>Anatomy of an amino acid</h2>
-      <p style="color:#4a3870;font-size:0.97rem;margin:0.2rem 0 0;">These protein-building α-amino acids share a core backbone — the unique <strong>R group (side chain)</strong> is what makes each one different.</p>
+      <p style="color:color-mix(in srgb, #51358d 40%, var(--text-primary));font-size:0.97rem;margin:0.2rem 0 0;">These protein-building α-amino acids share a core backbone — the unique <strong>R group (side chain)</strong> is what makes each one different.</p>
       <div class="aa-anatomy-grid">
         <figure class="aa-svg-wrap aa-diagram" data-zoomable data-lightbox-group="amino-diagrams">
           <img src="../../assets/images/protein-structure/amino-backbone.svg" width="800" height="560" alt="Free amino acid: alpha carbon bonded to hydrogen, carboxylate, amino group, and variable side chain.">
@@ -1217,7 +1214,7 @@
     <section class="aa-card" id="explorer" data-lesson-section="Explore 21">
       <p class="aa-kicker">Explorer</p>
       <h2>The 21 human proteinogenic amino acids</h2>
-      <p style="color:#4a3870;font-size:0.95rem;margin:0.25rem 0 1rem;">Tap any card for details. The standard genetic code directly assigns 20; human cells can also recode UGA to insert selenocysteine (Sec/U).</p>
+      <p style="color:color-mix(in srgb, #51358d 40%, var(--text-primary));font-size:0.95rem;margin:0.25rem 0 1rem;">Tap any card for details. The standard genetic code directly assigns 20; human cells can also recode UGA to insert selenocysteine (Sec/U).</p>
 
       <div class="aa-tab-bar" role="tablist" aria-label="Amino acid categories">
         <button class="aa-tab is-active" role="tab" aria-selected="true"  data-cat="charged"     style="--tab-color:#7c3aed;">⚡ Charged</button>
@@ -1229,10 +1226,10 @@
       <!-- CHARGED -->
       <div class="aa-cat-panel cat-charged is-active" id="cat-charged">
         <div class="aa-cat-header">
-          <div class="aa-cat-badge" style="background:rgba(139,92,246,0.13);color:#5b21b6;border:1px solid rgba(139,92,246,0.25);">A. Electrically Charged Side Chains</div>
+          <div class="aa-cat-badge" style="background:rgba(139,92,246,0.13);color:color-mix(in srgb, #5b21b6 40%, var(--text-primary));border:1px solid rgba(139,92,246,0.25);">A. Electrically Charged Side Chains</div>
         </div>
-        <p style="font-size:0.9rem;color:#4a3870;margin:0 0 0.9rem;">These side chains carry a net charge at physiological pH 7.4. Charged amino acids are often found on protein surfaces, where they interact with water and other charged molecules.</p>
-        <div style="margin-bottom:0.5rem;font-size:0.8rem;font-weight:800;letter-spacing:0.09em;text-transform:uppercase;color:#7c3aed;">Positively charged (+)</div>
+        <p style="font-size:0.9rem;color:color-mix(in srgb, #51358d 40%, var(--text-primary));margin:0 0 0.9rem;">These side chains carry a net charge at physiological pH 7.4. Charged amino acids are often found on protein surfaces, where they interact with water and other charged molecules.</p>
+        <div style="margin-bottom:0.5rem;font-size:0.8rem;font-weight:800;letter-spacing:0.09em;text-transform:uppercase;color:color-mix(in srgb, #6415ea 40%, var(--text-primary));">Positively charged (+)</div>
         <div class="aa-acids-grid" style="margin-bottom:1rem;">
           <div class="aa-acid-card" tabindex="0" data-id="arg">
             <div class="aa-acid-codes"><span class="aa-code-3">Arg</span><span class="aa-code-1">R</span></div>
@@ -1252,14 +1249,14 @@
             <span class="aa-essential-badge">Essential</span>
           </div>
         </div>
-        <div style="margin-bottom:0.5rem;font-size:0.8rem;font-weight:800;letter-spacing:0.09em;text-transform:uppercase;color:#e71414;">Negatively charged (−)</div>
+        <div style="margin-bottom:0.5rem;font-size:0.8rem;font-weight:800;letter-spacing:0.09em;text-transform:uppercase;color:color-mix(in srgb, #e71414 40%, var(--text-primary));">Negatively charged (−)</div>
         <div class="aa-acids-grid">
-          <div class="aa-acid-card" tabindex="0" data-id="asp" style="--acid-border:rgba(239,68,68,0.2);--acid-bg:rgba(255,241,241,0.85);--acid-border-hover:rgba(239,68,68,0.45);--acid-glow:rgba(239,68,68,0.12);--code3-bg:rgba(239,68,68,0.1);--code3-color:#991b1b;--code1-bg:#dc2626;">
+          <div class="aa-acid-card" tabindex="0" data-id="asp" style="--acid-border:rgba(239,68,68,0.2);--acid-bg:color-mix(in srgb, var(--accent) 5%, var(--surface-elevated));--acid-border-hover:rgba(239,68,68,0.45);--acid-glow:rgba(239,68,68,0.12);--code3-bg:rgba(239,68,68,0.1);--code3-color:#991b1b;--code1-bg:#dc2626;">
             <div class="aa-acid-codes"><span class="aa-code-3">Asp</span><span class="aa-code-1">D</span></div>
             <div class="aa-acid-name">Aspartic Acid</div>
             <div class="aa-acid-rgroup">Short –CH₂–COO⁻; pKa 3.7</div>
           </div>
-          <div class="aa-acid-card" tabindex="0" data-id="glu" style="--acid-border:rgba(239,68,68,0.2);--acid-bg:rgba(255,241,241,0.85);--acid-border-hover:rgba(239,68,68,0.45);--acid-glow:rgba(239,68,68,0.12);--code3-bg:rgba(239,68,68,0.1);--code3-color:#991b1b;--code1-bg:#dc2626;">
+          <div class="aa-acid-card" tabindex="0" data-id="glu" style="--acid-border:rgba(239,68,68,0.2);--acid-bg:color-mix(in srgb, var(--accent) 5%, var(--surface-elevated));--acid-border-hover:rgba(239,68,68,0.45);--acid-glow:rgba(239,68,68,0.12);--code3-bg:rgba(239,68,68,0.1);--code3-color:#991b1b;--code1-bg:#dc2626;">
             <div class="aa-acid-codes"><span class="aa-code-3">Glu</span><span class="aa-code-1">E</span></div>
             <div class="aa-acid-name">Glutamic Acid</div>
             <div class="aa-acid-rgroup">Longer –(CH₂)₂–COO⁻; pKa 4.15</div>
@@ -1271,9 +1268,9 @@
       <!-- POLAR UNCHARGED -->
       <div class="aa-cat-panel cat-polar" id="cat-polar">
         <div class="aa-cat-header">
-          <div class="aa-cat-badge" style="background:rgba(59,130,246,0.12);color:#1d4ed8;border:1px solid rgba(59,130,246,0.25);">B. Polar Uncharged Side Chains</div>
+          <div class="aa-cat-badge" style="background:rgba(59,130,246,0.12);color:color-mix(in srgb, #1d4ed8 40%, var(--text-primary));border:1px solid rgba(59,130,246,0.25);">B. Polar Uncharged Side Chains</div>
         </div>
-        <p style="font-size:0.9rem;color:#4a3870;margin:0 0 0.9rem;">These side chains form hydrogen bonds with water but carry no net charge. They are often found in enzyme active sites or on protein surfaces.</p>
+        <p style="font-size:0.9rem;color:color-mix(in srgb, #51358d 40%, var(--text-primary));margin:0 0 0.9rem;">These side chains form hydrogen bonds with water but carry no net charge. They are often found in enzyme active sites or on protein surfaces.</p>
         <div class="aa-acids-grid">
           <div class="aa-acid-card" tabindex="0" data-id="ser">
             <div class="aa-acid-codes"><span class="aa-code-3">Ser</span><span class="aa-code-1">S</span></div>
@@ -1303,9 +1300,9 @@
       <!-- SPECIAL -->
       <div class="aa-cat-panel cat-special" id="cat-special">
         <div class="aa-cat-header">
-          <div class="aa-cat-badge" style="background:rgba(234,179,8,0.14);color:#92400e;border:1px solid rgba(234,179,8,0.3);">C. Special Cases</div>
+          <div class="aa-cat-badge" style="background:rgba(234,179,8,0.14);color:color-mix(in srgb, #b14e11 40%, var(--text-primary));border:1px solid rgba(234,179,8,0.3);">C. Special Cases</div>
         </div>
-        <p style="font-size:0.9rem;color:#4a3870;margin:0 0 0.9rem;">Each of these breaks a rule: glycine has no chirality, proline forms a ring with the backbone, cysteine forms disulfide bridges, and selenocysteine uses the rare element selenium.</p>
+        <p style="font-size:0.9rem;color:color-mix(in srgb, #51358d 40%, var(--text-primary));margin:0 0 0.9rem;">Each of these breaks a rule: glycine has no chirality, proline forms a ring with the backbone, cysteine forms disulfide bridges, and selenocysteine uses the rare element selenium.</p>
         <div class="aa-acids-grid">
           <div class="aa-acid-card" tabindex="0" data-id="cys">
             <div class="aa-acid-codes"><span class="aa-code-3">Cys</span><span class="aa-code-1">C</span></div>
@@ -1334,9 +1331,9 @@
       <!-- HYDROPHOBIC -->
       <div class="aa-cat-panel cat-hydrophobic" id="cat-hydrophobic">
         <div class="aa-cat-header">
-          <div class="aa-cat-badge" style="background:rgba(34,197,94,0.12);color:#166534;border:1px solid rgba(34,197,94,0.25);">D. Hydrophobic Side Chains</div>
+          <div class="aa-cat-badge" style="background:rgba(34,197,94,0.12);color:color-mix(in srgb, #239f52 40%, var(--text-primary));border:1px solid rgba(34,197,94,0.25);">D. Hydrophobic Side Chains</div>
         </div>
-        <p style="font-size:0.9rem;color:#4a3870;margin:0 0 0.9rem;">These side chains avoid water and cluster together in a protein's core, driving folding. They are the "greasy" glue that holds protein 3-D structure together.</p>
+        <p style="font-size:0.9rem;color:color-mix(in srgb, #51358d 40%, var(--text-primary));margin:0 0 0.9rem;">These side chains avoid water and cluster together in a protein's core, driving folding. They are the "greasy" glue that holds protein 3-D structure together.</p>
         <div class="aa-acids-grid">
           <div class="aa-acid-card" tabindex="0" data-id="ala">
             <div class="aa-acid-codes"><span class="aa-code-3">Ala</span><span class="aa-code-1">A</span></div>
@@ -1409,7 +1406,7 @@
           </div>
           <div class="aa-builder-tools" aria-label="Important pH values"><button class="aa-preset" data-ph="2.34">First pKₐ: 2.34</button><button class="aa-preset" data-ph="5.97">pI: 5.97</button><button class="aa-preset" data-ph="9.60">Second pKₐ: 9.60</button></div>
           <div class="aa-net-charge"><span class="aa-charge-orb" id="charge-orb">0</span><span id="charge-copy">Zwitterion: opposite charges, approximately zero net charge.</span></div>
-          <p style="font-size:0.75rem;color:#746298;margin:0.8rem 0 0;line-height:1.5;">This equilibrium model describes free glycine (R = H), using pK<sub>a</sub> values 2.34 and 9.60. The formula shows the most abundant form; the charge is an average over many molecules. Protein residues have different environments and pK<sub>a</sub> values.</p>
+          <p style="font-size:0.75rem;color:color-mix(in srgb, #6a45b5 40%, var(--text-primary));margin:0.8rem 0 0;line-height:1.5;">This equilibrium model describes free glycine (R = H), using pK<sub>a</sub> values 2.34 and 9.60. The formula shows the most abundant form; the charge is an average over many molecules. Protein residues have different environments and pK<sub>a</sub> values.</p>
         </div>
         <aside class="aa-reference-panel">
           <div class="aa-palette-label">Reading the chemistry</div>
@@ -1431,7 +1428,7 @@
       <div class="aa-bond-grid">
         <div>
           <p class="aa-note"><strong>In a cell:</strong> amino acids are activated and carried by tRNAs. The ribosome joins them using energy invested in that activation. Free amino acids do not spontaneously assemble into proteins in water. The diagram below is net condensation bookkeeping.</p>
-          <p style="color:#4a3870;font-size:0.95rem;margin:0 0 0.9rem;">A <strong>peptide bond</strong> forms when the carboxyl group of one amino acid reacts with the amino group of another, releasing a water molecule (condensation reaction).</p>
+          <p style="color:color-mix(in srgb, #51358d 40%, var(--text-primary));font-size:0.95rem;margin:0 0 0.9rem;">A <strong>peptide bond</strong> forms when the carboxyl group of one amino acid reacts with the amino group of another, releasing a water molecule (condensation reaction).</p>
           <ol class="aa-bond-steps">
             <li>
               <span class="aa-step-num">1</span>
@@ -1457,7 +1454,7 @@
             <img src="../../assets/images/protein-structure/peptide-bond.svg" width="800" height="560" alt="Two amino acids join through a highlighted carbonyl carbon–nitrogen peptide bond; side chains remain attached.">
             <figcaption>The purple C–N link is the new peptide bond. Combining two free amino acids corresponds to one water molecule in net condensation bookkeeping. In cells, activated amino acids are delivered by tRNAs; this is not a drawing of that mechanism. Original classroom schematic.</figcaption>
           </figure>
-          <div style="font-size:0.83rem;color:#4a3870;text-align:center;max-width:28ch;line-height:1.5;">Short chains are often called peptides; longer chains are polypeptides. There is no universal length cutoff, and one or more folded chains can make a functional protein.</div>
+          <div style="font-size:0.83rem;color:color-mix(in srgb, #51358d 40%, var(--text-primary));text-align:center;max-width:28ch;line-height:1.5;">Short chains are often called peptides; longer chains are polypeptides. There is no universal length cutoff, and one or more folded chains can make a functional protein.</div>
         </div>
       </div>
     </section>
@@ -1466,7 +1463,7 @@
     <section class="aa-card" id="builder" data-lesson-section="Build + fold">
       <p class="aa-kicker">Interactive Lab</p>
       <h2>Build a peptide chain</h2>
-      <p style="color:#4a3870;font-size:0.95rem;margin:0.2rem 0 0;">Click amino acids to add them to your chain. Peptide bonds form automatically between each residue.</p>
+      <p style="color:color-mix(in srgb, #51358d 40%, var(--text-primary));font-size:0.95rem;margin:0.2rem 0 0;">Click amino acids to add them to your chain. Peptide bonds form automatically between each residue.</p>
       <div class="aa-investigation">
         <h3>One substitution, a different side chain</h3>
         <p>Start with Leu–Val–Ile–Phe–Ala–Met–Trp–Leu. Predict what happens to residue 4 when phenylalanine (Phe) is replaced by lysine (Lys). The number of peptide bonds stays the same.</p>
@@ -1525,7 +1522,7 @@
         <div class="aa-fold-legend" aria-hidden="true">
           <span style="--legend:#7c3aed">charged</span><span style="--legend:#2563eb">polar</span><span style="--legend:#d97706">special</span><span style="--legend:#16a34a">hydrophobic</span>
         </div>
-        <p style="font-size:0.78rem;color:#6b5a9e;margin:0.55rem 0 0;"><strong>Model note:</strong> this is a side-chain placement diagram, not a structure prediction. Positions are assigned by category and sequence index; “special” residues are placed outside for display and have no single shared water preference; it does not calculate energy, bond geometry, or a physically possible fold. Hydrophobic regions of membrane proteins can face lipids instead of being buried in a water-soluble core. Real folding also depends on sequence order, temperature, pH, solvent, chaperones, and many other interactions.</p>
+        <p style="font-size:0.78rem;color:color-mix(in srgb, #6044b4 40%, var(--text-primary));margin:0.55rem 0 0;"><strong>Model note:</strong> this is a side-chain placement diagram, not a structure prediction. Positions are assigned by category and sequence index; “special” residues are placed outside for display and have no single shared water preference; it does not calculate energy, bond geometry, or a physically possible fold. Hydrophobic regions of membrane proteins can face lipids instead of being buried in a water-soluble core. Real folding also depends on sequence order, temperature, pH, solvent, chaperones, and many other interactions.</p>
       </div>
     </section>
 
@@ -1542,7 +1539,7 @@
         <article class="aa-code-step"><span class="aa-code-step-num">3</span><h3>The chain folds</h3><p>tRNAs deliver amino acids. The ribosome links them N-terminus to C-terminus; interactions then guide folding and modification.</p><span class="aa-code-example">Met–Phe–Ala → shape</span></article>
       </div>
 
-      <h3 style="margin-top:1.2rem;font-size:1.08rem;color:#1a0a3d;">The four levels of protein structure</h3>
+      <h3 style="margin-top:1.2rem;font-size:1.08rem;color:color-mix(in srgb, #471ba7 40%, var(--text-primary));">The four levels of protein structure</h3>
       <div class="aa-levels">
         <article class="aa-level-card">
           <figure class="aa-level-visual" data-zoomable data-lightbox-group="protein-levels"><img src="../../assets/images/protein-structure/primary.svg" alt="Primary structure: follow the repeating nitrogen–alpha carbon–carbonyl backbone. Purple links are peptide bonds; green R groups vary between residues. This is a schematic fragment, with hydrogens omitted." loading="lazy" decoding="async" width="800" height="560"><figcaption>Purple C–N links are peptide bonds; green R groups vary. Original schematic fragment; hydrogens omitted.</figcaption></figure>
@@ -1569,7 +1566,7 @@
     <section class="aa-card" id="nutrition" data-lesson-section="Nutrition" style="--card-border:rgba(245,158,11,0.25);">
       <p class="aa-kicker" style="--kicker-color:#d97706;">Nutrition</p>
       <h2>The 9 essential amino acids</h2>
-      <p style="color:#4a3870;font-size:0.95rem;margin:0.2rem 0 0.8rem;">Your body cannot synthesize enough of these to meet its needs — food must supply them. Complete protein sources (meat, fish, eggs, soy, quinoa) contain all nine.</p>
+      <p style="color:color-mix(in srgb, #51358d 40%, var(--text-primary));font-size:0.95rem;margin:0.2rem 0 0.8rem;">Your body cannot synthesize enough of these to meet its needs — food must supply them. Complete protein sources (meat, fish, eggs, soy, quinoa) contain all nine.</p>
       <p class="aa-note"><strong>Read these as examples, not one-to-one matches.</strong> Each food contains many amino acids. Digestion breaks its proteins into amino acids that your body can reuse. Plant foods also supply essential amino acids, in different proportions; a varied diet can provide them all. Click any photo to enlarge it.</p>
       <div class="aa-essential-grid">
         <div class="aa-ess-item"><strong>Histidine</strong><span>His · H</span><div class="aa-ess-desc">Makes histamine; important for immune response and stomach acid production.</div><figure class="aa-food-photo" data-zoomable data-lightbox-group="essential-foods"><img src="../../assets/images/amino-acids-food/salmon.webp" alt="Salmon fillet" width="960" height="640" loading="lazy" decoding="async"><figcaption><b>Histidine · Salmon protein supplies histidine, along with the other essential amino acids. Other sources include chicken, dairy, and soy.</b><small>Photo: <a href="https://commons.wikimedia.org/wiki/File:SalmonFillet.jpg">NjoyHarmony</a> · <a href="http://creativecommons.org/publicdomain/zero/1.0/deed.en">CC0</a>. Resized / WebP; cropped preview.</small></figcaption></figure></div>
@@ -1589,7 +1586,7 @@
     <section class="aa-card" id="check" data-lesson-section="Check">
       <p class="aa-kicker">Retrieval practice</p>
       <h2>Can you think like a protein?</h2>
-      <p style="color:#4a3870;font-size:0.95rem;margin:0.2rem 0 0;">Choose one answer for each question. Feedback appears immediately, and you can change your answer.</p>
+      <p style="color:color-mix(in srgb, #51358d 40%, var(--text-primary));font-size:0.95rem;margin:0.2rem 0 0;">Choose one answer for each question. Feedback appears immediately, and you can change your answer.</p>
       <div class="aa-quiz-grid" id="quiz-grid">
         <fieldset class="aa-question" data-answer="b">
           <legend>1. Which part gives each amino acid its chemical personality?</legend>
@@ -1668,7 +1665,7 @@
         <div><dt>Zwitterion</dt><dd>A molecule carrying positive and negative formal charges at the same time.</dd></div>
         <div><dt>Denaturation</dt><dd>Loss of a protein’s native folding and activity without necessarily breaking its peptide backbone.</dd></div>
       </dl>
-      <h3 style="margin-top:1.25rem;font-size:1.05rem;color:#1a0a3d;">Further reading and historical sources</h3>
+      <h3 style="margin-top:1.25rem;font-size:1.05rem;color:color-mix(in srgb, #471ba7 40%, var(--text-primary));">Further reading and historical sources</h3>
       <ol class="aa-sources">
         <li><a href="https://chem.ucalgary.ca/courses/351/Carey5th/Ch27/ch27-1-4-2.html">University of Calgary: amino acid pKₐ and pI values</a> — numerical values for the glycine equilibrium model.</li>
         <li><a href="https://www.ncbi.nlm.nih.gov/books/NBK26829/">Molecular Biology of the Cell: From RNA to Protein</a> — tRNA activation and N-to-C synthesis.</li>

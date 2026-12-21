@@ -11,14 +11,13 @@
   <link rel="stylesheet" href="../../../assets/css/lesson-layout.css" />
   <style>
     :root {
-      color-scheme: dark;
-      --kin-bg: #060a10;
-      --kin-panel: rgba(11,17,28,0.84);
-      --kin-line: rgba(196,210,236,0.13);
-      --kin-line-strong: rgba(196,210,236,0.22);
-      --kin-text: #e6ecf8;
-      --kin-muted: rgba(230,236,248,0.68);
-      --kin-dim: rgba(230,236,248,0.44);
+      --kin-bg: var(--surface-elevated);
+      --kin-panel: var(--surface-elevated);
+      --kin-line: color-mix(in srgb, var(--text-primary) 17%, transparent);
+      --kin-line-strong: color-mix(in srgb, var(--text-primary) 29%, transparent);
+      --kin-text: var(--text-primary);
+      --kin-muted: color-mix(in srgb, var(--text-primary) 86%, transparent);
+      --kin-dim: color-mix(in srgb, var(--text-primary) 78%, transparent);
       --kin-teal: #2dd4bf;
       --kin-violet: #a78bfa;
       --kin-amber: #fbbf24;
@@ -31,11 +30,6 @@
     body {
       margin: 0; font-family: var(--font-sans);
       color: var(--kin-text);
-      background:
-        linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(255,255,255,0.018) 1px, transparent 1px),
-        linear-gradient(180deg, #06090f 0%, #080d16 45%, #060a10 100%);
-      background-size: 36px 36px, 36px 36px, auto;
       min-height: 100vh;
     }
     body::before {
@@ -48,34 +42,34 @@
     .kin-shell { width: min(1280px, calc(100% - 2rem)); margin: 0 auto; padding: 1rem 0 4rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
 
     /* Topbar */
-    .kin-topbar { position: sticky; top: 0; z-index: 30; backdrop-filter: blur(18px) saturate(150%); background: rgba(6,9,15,0.88); border-bottom: 1px solid var(--kin-line); }
+    .kin-topbar { position: sticky; top: 0; z-index: 30; backdrop-filter: blur(18px) saturate(150%); background: var(--surface-elevated); border-bottom: 1px solid var(--kin-line); }
     .kin-topbar-inner { width: min(1280px, calc(100% - 2rem)); min-height: 54px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
-    .kin-topbar a { color: #c4d4f0; text-decoration: none; font-size: 0.82rem; font-weight: 700; }
-    .kin-topbar a:hover { color: #fff; }
-    .kin-brand { color: #f0f4ff; font-size: 0.92rem; font-weight: 800; letter-spacing: -0.02em; white-space: nowrap; }
+    .kin-topbar a { color: color-mix(in srgb, var(--text-primary) 86%, transparent); text-decoration: none; font-size: 0.82rem; font-weight: 700; }
+    .kin-topbar a:hover { color: var(--text-primary); }
+    .kin-brand { color: var(--text-primary); font-size: 0.92rem; font-weight: 800; letter-spacing: -0.02em; white-space: nowrap; }
     .kin-nav { display: flex; align-items: center; gap: 0.2rem; overflow-x: auto; scrollbar-width: none; }
     .kin-nav::-webkit-scrollbar { display: none; }
     .kin-nav a { display: inline-flex; align-items: center; min-height: 1.85rem; padding: 0 0.55rem; border-radius: var(--kin-radius); color: var(--kin-dim); white-space: nowrap; }
-    .kin-nav a:hover { color: var(--kin-text); background: rgba(255,255,255,0.06); }
+    .kin-nav a:hover { color: var(--kin-text); background: color-mix(in srgb, var(--text-primary) 6%, transparent); }
     .kin-pills { display: flex; gap: 0.4rem; flex-wrap: wrap; }
-    .kin-pill { display: inline-flex; align-items: center; height: 1.7rem; padding: 0 0.62rem; border-radius: var(--kin-radius); font-size: 0.69rem; font-weight: 800; letter-spacing: 0.07em; text-transform: uppercase; border: 1px solid rgba(167,139,250,0.36); background: rgba(167,139,250,0.12); color: #d4ccff; }
-    .kin-pill.teal { border-color: rgba(45,212,191,0.36); background: rgba(45,212,191,0.1); color: #99f6e4; }
+    .kin-pill { display: inline-flex; align-items: center; height: 1.7rem; padding: 0 0.62rem; border-radius: var(--kin-radius); font-size: 0.69rem; font-weight: 800; letter-spacing: 0.07em; text-transform: uppercase; border: 1px solid rgba(167,139,250,0.36); background: rgba(167,139,250,0.12); color: color-mix(in srgb, #3513ec 38%, var(--text-primary)); }
+    .kin-pill.teal { border-color: rgba(45,212,191,0.36); background: rgba(45,212,191,0.1); color: color-mix(in srgb, #15eac1 38%, var(--text-primary)); }
     @media (max-width:960px) { .kin-brand { display: none; } }
     @media (max-width:740px) { .kin-nav { display: none; } }
 
     /* Hero */
     .kin-hero { display: grid; grid-template-columns: minmax(0,1.3fr) minmax(280px,0.7fr); gap: 1rem; align-items: stretch; min-height: min(min(520px, calc(100vh - 88px)), 26rem); }
     @media (max-width:700px) { .kin-hero { grid-template-columns: minmax(0, 1fr); } }
-    .kin-hero-copy { border-radius: var(--kin-radius); border: 1px solid var(--kin-line-strong); background: linear-gradient(120deg, rgba(45,212,191,0.09), transparent 44%), linear-gradient(180deg, rgba(16,23,38,0.93), rgba(8,12,22,0.93)); box-shadow: var(--kin-shadow); padding: clamp(1.2rem,3vw,2.2rem); display: flex; flex-direction: column; justify-content: center; }
-    .kin-eyebrow { font-size: 0.71rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--kin-teal); margin: 0 0 0.65rem; }
-    .kin-hero-copy h1 { margin: 0 0 0.65rem; max-width: 14ch; font-size: min(clamp(2.2rem,6vw,5.2rem), 2.75rem, 1.25rem + 4.5vw); line-height: 0.93; letter-spacing: -0.055em; color: #fff; }
-    .kin-hero-copy h1 em { font-style: normal; color: var(--kin-teal); }
+    .kin-hero-copy { border-radius: var(--kin-radius); border: 1px solid var(--kin-line-strong); background: linear-gradient(120deg, rgba(45,212,191,0.09), transparent 44%), linear-gradient(180deg, var(--surface-elevated), var(--surface-elevated)); box-shadow: var(--kin-shadow); padding: clamp(1.2rem,3vw,2.2rem); display: flex; flex-direction: column; justify-content: center; }
+    .kin-eyebrow { font-size: 0.71rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: color-mix(in srgb, var(--kin-teal) 40%, var(--text-primary)); margin: 0 0 0.65rem; }
+    .kin-hero-copy h1 { margin: 0 0 0.65rem; max-width: 14ch; font-size: min(clamp(2.2rem,6vw,5.2rem), 2.75rem, 1.25rem + 4.5vw); line-height: 0.93; letter-spacing: -0.055em; color: var(--text-primary); }
+    .kin-hero-copy h1 em { font-style: normal; color: color-mix(in srgb, var(--kin-teal) 40%, var(--text-primary)); }
     .kin-lede { max-width: 72ch; color: var(--kin-muted); font-size: clamp(0.93rem,1.4vw,1.04rem); line-height: 1.72; margin: 0 0 1rem; }
     .kin-meta { display: flex; flex-wrap: wrap; gap: 0.38rem; }
-    .kin-quote-card { border-radius: var(--kin-radius); border: 1px solid rgba(251,191,36,0.24); background: linear-gradient(180deg, rgba(251,191,36,0.09), transparent 56%), rgba(11,17,28,0.82); padding: clamp(1.1rem,2.2vw,1.75rem); display: flex; flex-direction: column; justify-content: center; gap: 0.85rem; box-shadow: var(--kin-shadow); }
-    .kin-quote-mark { font-size: 2.8rem; line-height: 0.8; color: var(--kin-amber); opacity: 0.6; }
-    .kin-quote-text { font-size: clamp(0.9rem,1.9vw,1.08rem); font-style: italic; line-height: 1.62; color: #dff2fd; margin: 0; }
-    .kin-quote-attr { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--kin-amber); opacity: 0.9; }
+    .kin-quote-card { border-radius: var(--kin-radius); border: 1px solid rgba(251,191,36,0.24); background: linear-gradient(180deg, rgba(251,191,36,0.09), transparent 56%), var(--surface-elevated); padding: clamp(1.1rem,2.2vw,1.75rem); display: flex; flex-direction: column; justify-content: center; gap: 0.85rem; box-shadow: var(--kin-shadow); }
+    .kin-quote-mark { font-size: 2.8rem; line-height: 0.8; color: color-mix(in srgb, var(--kin-amber) 40%, var(--text-primary)); opacity: 0.6; }
+    .kin-quote-text { font-size: clamp(0.9rem,1.9vw,1.08rem); font-style: italic; line-height: 1.62; color: var(--text-primary); margin: 0; }
+    .kin-quote-attr { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: color-mix(in srgb, var(--kin-amber) 40%, var(--text-primary)); opacity: 0.9; }
 
     /* Cards */
     .kin-card { border-radius: var(--kin-radius); border: 1px solid var(--kin-line); background: var(--kin-panel); backdrop-filter: blur(10px); padding: clamp(1.1rem,2vw,1.55rem); scroll-margin-top: 72px; }
@@ -85,9 +79,9 @@
     .kin-card-rose { border-left: 4px solid var(--kin-rose); }
     .kin-card-green { border-left: 4px solid var(--kin-green); }
     .kin-kicker { font-size: 0.69rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; margin: 0 0 0.4rem; }
-    .teal { color: var(--kin-teal); } .violet { color: var(--kin-violet); } .amber { color: var(--kin-amber); } .rose { color: var(--kin-rose); } .green { color: var(--kin-green); }
-    .kin-card h2 { margin: 0 0 0.7rem; font-size: clamp(1.18rem,2.3vw,1.6rem); letter-spacing: -0.03em; color: #fff; }
-    .kin-card h3 { margin: 1rem 0 0.32rem; font-size: 0.99rem; letter-spacing: -0.02em; color: #dce8f6; }
+    .teal { color: color-mix(in srgb, var(--kin-teal) 40%, var(--text-primary)); } .violet { color: color-mix(in srgb, var(--kin-violet) 40%, var(--text-primary)); } .amber { color: color-mix(in srgb, var(--kin-amber) 40%, var(--text-primary)); } .rose { color: color-mix(in srgb, var(--kin-rose) 40%, var(--text-primary)); } .green { color: color-mix(in srgb, var(--kin-green) 40%, var(--text-primary)); }
+    .kin-card h2 { margin: 0 0 0.7rem; font-size: clamp(1.18rem,2.3vw,1.6rem); letter-spacing: -0.03em; color: var(--text-primary); }
+    .kin-card h3 { margin: 1rem 0 0.32rem; font-size: 0.99rem; letter-spacing: -0.02em; color: var(--text-primary); }
     .kin-card p, .kin-card li { color: var(--kin-muted); font-size: 0.9rem; line-height: 1.72; margin: 0 0 0.62rem; }
     .kin-card p:last-child { margin-bottom: 0; }
     .kin-card ul { padding-left: 1.35rem; margin: 0.35rem 0 0.65rem; }
@@ -102,41 +96,59 @@
     .kin-box.violet { background: rgba(167,139,250,0.09); border: 1px solid rgba(167,139,250,0.26); }
     .kin-box.rose { background: rgba(251,113,133,0.08); border: 1px solid rgba(251,113,133,0.26); }
     .kin-box strong { display: block; font-size: 0.74rem; font-weight: 800; letter-spacing: 0.09em; text-transform: uppercase; margin-bottom: 0.32rem; }
-    .kin-box.teal strong { color: var(--kin-teal); } .kin-box.amber strong { color: var(--kin-amber); } .kin-box.violet strong { color: var(--kin-violet); } .kin-box.rose strong { color: var(--kin-rose); }
-    .kin-box p { margin: 0; font-size: 0.87rem; color: rgba(230,236,248,0.8); line-height: 1.65; }
+    .kin-box.teal strong { color: color-mix(in srgb, var(--kin-teal) 40%, var(--text-primary)); } .kin-box.amber strong { color: color-mix(in srgb, var(--kin-amber) 40%, var(--text-primary)); } .kin-box.violet strong { color: color-mix(in srgb, var(--kin-violet) 40%, var(--text-primary)); } .kin-box.rose strong { color: color-mix(in srgb, var(--kin-rose) 40%, var(--text-primary)); }
+    .kin-box p { margin: 0; font-size: 0.87rem; color: color-mix(in srgb, var(--text-primary) 86%, transparent); line-height: 1.65; }
 
     /* Equation */
-    .kin-eq { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: clamp(1rem,2.5vw,1.42rem); color: var(--kin-teal); text-align: center; padding: 0.95rem; letter-spacing: 0.04em; border-radius: var(--kin-radius); border: 1px solid rgba(45,212,191,0.22); background: rgba(45,212,191,0.07); margin: 0.8rem 0; }
+    .kin-eq { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: clamp(1rem,2.5vw,1.42rem); color: color-mix(in srgb, var(--kin-teal) 40%, var(--text-primary)); text-align: center; padding: 0.95rem; letter-spacing: 0.04em; border-radius: var(--kin-radius); border: 1px solid rgba(45,212,191,0.22); background: rgba(45,212,191,0.07); margin: 0.8rem 0; }
 
     /* Sim */
-    .kin-sim { border-radius: var(--kin-radius); border: 1px solid var(--kin-line); overflow: hidden; background: #020811; position: relative; box-shadow: 0 16px 48px rgba(0,0,0,0.24); scroll-margin-top: 72px; }
-    .kin-sim-head { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 0.55rem; padding: 0.95rem 1.15rem 0.7rem; background: linear-gradient(180deg, rgba(255,255,255,0.042), transparent); }
+    .kin-sim { border-radius: var(--kin-radius); border: 1px solid var(--kin-line); overflow: hidden; background: var(--surface-elevated); position: relative; box-shadow: 0 16px 48px rgba(0, 0, 0, 0.11); scroll-margin-top: 72px; }
+    .kin-sim-head { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 0.55rem; padding: 0.95rem 1.15rem 0.7rem; background: linear-gradient(180deg, color-mix(in srgb, var(--text-primary) 4%, transparent), transparent); }
     .kin-sim-head-left { display: flex; flex-direction: column; gap: 0.18rem; }
     .kin-sim-title { font-size: 0.77rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; }
-    .kin-sim-sub { font-size: 0.77rem; color: rgba(218,228,248,0.48); }
-    .kin-sim canvas { display: block; width: 100%; background: linear-gradient(rgba(255,255,255,0.024) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.016) 1px, transparent 1px), #020811; background-size: 24px 24px; }
-    .kin-sim-controls { display: flex; flex-wrap: wrap; gap: 0.48rem 0.85rem; padding: 0.75rem 1.15rem; background: rgba(0,0,0,0.28); border-top: 1px solid rgba(255,255,255,0.07); }
+    .kin-sim-sub { font-size: 0.77rem; color: color-mix(in srgb, var(--text-primary) 78%, transparent); }
+    .kin-sim canvas { display: block; width: 100%; background: linear-gradient(color-mix(in srgb, var(--text-primary) 3%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, var(--text-primary) 3%, transparent) 1px, transparent 1px), var(--surface-elevated); background-size: 24px 24px; }
+    .kin-sim-controls { display: flex; flex-wrap: wrap; gap: 0.48rem 0.85rem; padding: 0.75rem 1.15rem; background: color-mix(in srgb, var(--text-primary) 6%, transparent); border-top: 1px solid color-mix(in srgb, var(--text-primary) 14%, transparent); }
     .kin-ctrl { display: flex; flex-direction: column; gap: 0.2rem; min-width: 110px; }
-    .kin-ctrl label { font-size: 0.65rem; font-weight: 800; letter-spacing: 0.09em; text-transform: uppercase; color: rgba(218,228,248,0.48); }
+    .kin-ctrl label { font-size: 0.65rem; font-weight: 800; letter-spacing: 0.09em; text-transform: uppercase; color: color-mix(in srgb, var(--text-primary) 78%, transparent); }
     .kin-ctrl input[type="range"] { accent-color: var(--kin-teal); cursor: pointer; width: 100%; }
-    .kin-ctrl-val { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 0.72rem; font-weight: 700; color: var(--kin-teal); }
+    .kin-ctrl-val { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 0.72rem; font-weight: 700; color: color-mix(in srgb, var(--kin-teal) 40%, var(--text-primary)); }
     .kin-readout { display: flex; flex-wrap: wrap; gap: 0.45rem; padding: 0.65rem 1.15rem; }
-    .kin-chip { display: flex; flex-direction: column; gap: 0.1rem; border-radius: var(--kin-radius); padding: 0.42rem 0.65rem; border: 1px solid rgba(255,255,255,0.07); background: rgba(255,255,255,0.03); }
-    .kin-chip-label { font-size: 0.61rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: rgba(218,228,248,0.4); }
-    .kin-chip-val { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 0.83rem; font-weight: 700; color: #dce8f6; }
-    .kin-btn { padding: 0.44rem 0.88rem; border-radius: var(--kin-radius); border: 1px solid rgba(45,212,191,0.42); background: rgba(45,212,191,0.13); color: #a7f3ea; font-size: 0.78rem; font-weight: 700; cursor: pointer; transition: background 0.14s; }
+    .kin-chip { display: flex; flex-direction: column; gap: 0.1rem; border-radius: var(--kin-radius); padding: 0.42rem 0.65rem; border: 1px solid color-mix(in srgb, var(--text-primary) 14%, transparent); background: color-mix(in srgb, var(--text-primary) 3%, transparent); }
+    .kin-chip-label { font-size: 0.61rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: color-mix(in srgb, var(--text-primary) 78%, transparent); }
+    .kin-chip-val { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 0.83rem; font-weight: 700; color: var(--text-primary); }
+    .kin-btn { padding: 0.44rem 0.88rem; border-radius: var(--kin-radius); border: 1px solid rgba(45,212,191,0.42); background: rgba(45,212,191,0.13); color: color-mix(in srgb, #1fe0c9 38%, var(--text-primary)); font-size: 0.78rem; font-weight: 700; cursor: pointer; transition: background 0.14s; }
     .kin-btn:hover { background: rgba(45,212,191,0.22); }
 
     /* DVA grid */
     .dva-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 0.65rem; margin: 0.85rem 0; }
     @media (max-width:560px) { .dva-grid { grid-template-columns: 1fr; } }
-    .dva-card { border-radius: var(--kin-radius); padding: 0.9rem 1rem; border: 1px solid var(--kin-line); background: rgba(255,255,255,0.03); }
+    .dva-card { border-radius: var(--kin-radius); padding: 0.9rem 1rem; border: 1px solid var(--kin-line); background: color-mix(in srgb, var(--text-primary) 3%, transparent); }
     .dva-card .dva-sym { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 1.9rem; font-weight: 800; line-height: 1; margin-bottom: 0.35rem; }
-    .dva-card .dva-name { font-size: 0.82rem; font-weight: 700; color: #dce8f6; margin-bottom: 0.22rem; }
-    .dva-card .dva-def { font-size: 0.76rem; color: rgba(218,228,248,0.55); line-height: 1.48; }
-    .kin-footer { text-align: center; padding: 2rem 1rem; color: var(--kin-dim); font-size: 0.78rem; border-top: 1px solid var(--kin-line); background: rgba(6,9,15,0.66); }
-    .kin-footer a { color: var(--kin-teal); text-decoration: none; }
-  </style>
+    .dva-card .dva-name { font-size: 0.82rem; font-weight: 700; color: var(--text-primary); margin-bottom: 0.22rem; }
+    .dva-card .dva-def { font-size: 0.76rem; color: color-mix(in srgb, var(--text-primary) 78%, transparent); line-height: 1.48; }
+    .kin-footer { text-align: center; padding: 2rem 1rem; color: var(--kin-dim); font-size: 0.78rem; border-top: 1px solid var(--kin-line); background: var(--surface-elevated); }
+    .kin-footer a { color: color-mix(in srgb, var(--kin-teal) 40%, var(--text-primary)); text-decoration: none; }
+  
+/* Drawing surfaces keep the palette their artwork was drawn for, in every theme. */
+#kinCanvas,
+#projCanvas {
+  --kin-bg: #060a10;
+  --kin-panel: rgba(11,17,28,0.84);
+  --kin-line: rgba(196,210,236,0.13);
+  --kin-line-strong: rgba(196,210,236,0.22);
+  --kin-text: #e6ecf8;
+  --kin-muted: rgba(230,236,248,0.68);
+  --kin-dim: rgba(230,236,248,0.44);
+  --surface-elevated: #0f1725;
+  --text-primary: #eef4fb;
+  --text: #eef4fb;
+  --text-muted: #b8c6d8;
+  color-scheme: dark;
+  color: var(--text-primary);
+}
+</style>
 </head>
 <body>
 <a class="skip-link" href="#main-content">Skip to content</a>
@@ -223,17 +235,17 @@
         </p>
         <div class="dva-grid">
           <div class="dva-card">
-            <div class="dva-sym" style="color:#2dd4bf;">x</div>
+            <div class="dva-sym" style="color:color-mix(in srgb, #2bd4be 38%, var(--text-primary));">x</div>
             <div class="dva-name">Position</div>
             <div class="dva-def">Where something is right now. Measured in meters (m). Changes over time.</div>
           </div>
           <div class="dva-card">
-            <div class="dva-sym" style="color:#a78bfa;">v</div>
+            <div class="dva-sym" style="color:color-mix(in srgb, #4a13ec 38%, var(--text-primary));">v</div>
             <div class="dva-name">Velocity</div>
             <div class="dva-def">How fast position changes — and in which direction. Meters per second (m/s).</div>
           </div>
           <div class="dva-card">
-            <div class="dva-sym" style="color:#fbbf24;">a</div>
+            <div class="dva-sym" style="color:color-mix(in srgb, #ecaf13 38%, var(--text-primary));">a</div>
             <div class="dva-name">Acceleration</div>
             <div class="dva-def">How fast velocity changes. Meters per second squared (m/s²).</div>
           </div>
@@ -260,15 +272,15 @@
       </div>
     </div>
     <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap:1rem; margin-top:1.2rem;">
-      <figure data-zoomable data-lightbox-group="kinematics" data-full="https://commons.wikimedia.org/wiki/Special:FilePath/Piano%20inclinato,%20Museo%20Galileo,%20Florence,%20Inv.%20104,%20224108.jpg?width=1600" style="margin:0; border:1px solid var(--kin-line, rgba(196,210,236,0.13)); border-radius:var(--kin-radius, 8px); overflow:hidden; background:rgba(11,17,28,0.85); display:flex; flex-direction:column;">
-        <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Piano%20inclinato,%20Museo%20Galileo,%20Florence,%20Inv.%20104,%20224108.jpg?width=600" alt="Galileo's inclined plane experiment apparatus in Museo Galileo" style="width:100%; height:230px; object-fit:contain; background:#080d16; padding:0.5rem; display:block;" loading="lazy" />
-        <figcaption style="padding:0.75rem 0.9rem; font-size:0.8rem; line-height:1.55; color:var(--kin-muted, #c4d4f0); border-top:1px solid var(--kin-line, rgba(196,210,236,0.13)); flex-grow:1;">
+      <figure data-zoomable data-lightbox-group="kinematics" data-full="https://commons.wikimedia.org/wiki/Special:FilePath/Piano%20inclinato,%20Museo%20Galileo,%20Florence,%20Inv.%20104,%20224108.jpg?width=1600" style="margin:0; border:1px solid var(--kin-line, color-mix(in srgb, var(--text-primary) 17%, transparent)); border-radius:var(--kin-radius, 8px); overflow:hidden; background:var(--surface-elevated); display:flex; flex-direction:column;">
+        <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Piano%20inclinato,%20Museo%20Galileo,%20Florence,%20Inv.%20104,%20224108.jpg?width=600" alt="Galileo's inclined plane experiment apparatus in Museo Galileo" style="width:100%; height:230px; object-fit:contain; background:var(--surface-elevated); padding:0.5rem; display:block;" loading="lazy" />
+        <figcaption style="padding:0.75rem 0.9rem; font-size:0.8rem; line-height:1.55; color:var(--kin-muted, color-mix(in srgb, var(--text-primary) 86%, transparent)); border-top:1px solid var(--kin-line, color-mix(in srgb, var(--text-primary) 17%, transparent)); flex-grow:1;">
           <strong>Galileo's Inclined Plane (Museo Galileo, Florence).</strong> By rolling bronze balls down a grooved wooden ramp to "dilute" gravitational acceleration, Galileo proved that distance traversed is proportional to the square of elapsed time (<em>d</em> &prop; <em>t</em>²), founding modern quantitative kinematics. Sailko / Museo Galileo / Wikimedia Commons · CC BY 3.0.
         </figcaption>
       </figure>
-      <figure data-zoomable data-lightbox-group="kinematics" data-full="https://commons.wikimedia.org/wiki/Special:FilePath/The%20Horse%20in%20Motion%20high%20res.jpg?width=1600" style="margin:0; border:1px solid var(--kin-line, rgba(196,210,236,0.13)); border-radius:var(--kin-radius, 8px); overflow:hidden; background:rgba(11,17,28,0.85); display:flex; flex-direction:column;">
-        <img src="https://commons.wikimedia.org/wiki/Special:FilePath/The%20Horse%20in%20Motion%20high%20res.jpg?width=600" alt="Eadweard Muybridge's chronophotographic sequence The Horse in Motion from 1878" style="width:100%; height:230px; object-fit:contain; background:#080d16; padding:0.5rem; display:block;" loading="lazy" />
-        <figcaption style="padding:0.75rem 0.9rem; font-size:0.8rem; line-height:1.55; color:var(--kin-muted, #c4d4f0); border-top:1px solid var(--kin-line, rgba(196,210,236,0.13)); flex-grow:1;">
+      <figure data-zoomable data-lightbox-group="kinematics" data-full="https://commons.wikimedia.org/wiki/Special:FilePath/The%20Horse%20in%20Motion%20high%20res.jpg?width=1600" style="margin:0; border:1px solid var(--kin-line, color-mix(in srgb, var(--text-primary) 17%, transparent)); border-radius:var(--kin-radius, 8px); overflow:hidden; background:var(--surface-elevated); display:flex; flex-direction:column;">
+        <img src="https://commons.wikimedia.org/wiki/Special:FilePath/The%20Horse%20in%20Motion%20high%20res.jpg?width=600" alt="Eadweard Muybridge's chronophotographic sequence The Horse in Motion from 1878" style="width:100%; height:230px; object-fit:contain; background:var(--surface-elevated); padding:0.5rem; display:block;" loading="lazy" />
+        <figcaption style="padding:0.75rem 0.9rem; font-size:0.8rem; line-height:1.55; color:var(--kin-muted, color-mix(in srgb, var(--text-primary) 86%, transparent)); border-top:1px solid var(--kin-line, color-mix(in srgb, var(--text-primary) 17%, transparent)); flex-grow:1;">
           <strong>Eadweard Muybridge's <em>The Horse in Motion</em> (1878).</strong> Sequential high-speed chronophotography captured motion at millisecond intervals, decomposing continuous animal locomotion into discrete positions (&Delta;<em>x</em> / &Delta;<em>t</em>) and resolving the famous debate over whether all four hooves leave the turf simultaneously. Library of Congress / Wikimedia Commons · Public domain.
         </figcaption>
       </figure>
@@ -293,7 +305,7 @@
       <div>
         <h3>Free Fall: The Classic Example</h3>
         <p>Near Earth's surface, gravity pulls every object downward with the same acceleration:
-           <strong style="color:var(--kin-amber);">g = 9.8 m/s²</strong> (regardless of mass — Galileo proved this).</p>
+           <strong style="color: color-mix(in srgb, var(--kin-amber) 40%, var(--text-primary));">g = 9.8 m/s²</strong> (regardless of mass — Galileo proved this).</p>
         <p>A ball dropped from rest:</p>
         <ul>
           <li>After 1 s: v = 9.8 m/s, fallen 4.9 m</li>

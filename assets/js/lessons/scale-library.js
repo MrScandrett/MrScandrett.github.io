@@ -163,7 +163,7 @@
       const x = 76 + i * spacing, y = bottom - step * 6;
       const isFocus = up[i] === focus;
       const isHome = up[i] % 12 === 0;
-      const color = isFocus ? '#a05a00' : isHome ? '#0f5c4e' : '#182a28';
+      const color = isFocus ? 'var(--sl-color-ink)' : isHome ? 'var(--sl-home-ink)' : 'var(--sl-ink)';
       ink += `<g data-staff-note="${up[i]}" style="color:${color}">
         <rect class="sl-cursor" x="${x - 20}" y="8" width="40" height="148" rx="7"/>`;
       for (const s of mn.ledgerSteps(step)) ink += line(x - 12, bottom - s * 6, x + 12);
@@ -233,31 +233,31 @@
     for (let s = 0; s <= 12; s++) {
       const x = xOf(s);
       const isMajor = natural.includes(s) || s === 12;
-      svg += `<line x1="${x}" y1="22" x2="${x}" y2="96" stroke="${isMajor ? '#a7b8b3' : '#e0e7e4'}" stroke-dasharray="${isMajor ? '3 3' : '2 3'}" stroke-width="1"/>`;
-      svg += `<text x="${x}" y="112" text-anchor="middle" fill="${isMajor ? '#24403d' : '#7b8d8a'}" font-size="9.5" font-weight="${isMajor ? 800 : 600}">${s === 12 ? '8' : isMajor ? natural.indexOf(s) + 1 : '·'}</text>`;
+      svg += `<line x1="${x}" y1="22" x2="${x}" y2="96" stroke="${isMajor ? 'var(--sl-edge)' : 'var(--sl-border)'}" stroke-dasharray="${isMajor ? '3 3' : '2 3'}" stroke-width="1"/>`;
+      svg += `<text x="${x}" y="112" text-anchor="middle" fill="${isMajor ? 'var(--sl-ink)' : 'var(--sl-muted)'}" font-size="9.5" font-weight="${isMajor ? 800 : 600}">${s === 12 ? '8' : isMajor ? natural.indexOf(s) + 1 : '·'}</text>`;
     }
     // Baseline reference label
-    svg += `<text x="${padX}" y="14" fill="#526966" font-size="9" font-weight="700" letter-spacing="0.06em">PARALLEL MAJOR REFERENCE (1–8) vs. SELECTED SCALE</text>`;
+    svg += `<text x="${padX}" y="14" fill="var(--sl-muted)" font-size="9" font-weight="700" letter-spacing="0.06em">PARALLEL MAJOR REFERENCE (1–8) vs. SELECTED SCALE</text>`;
     // Scale track & step badges
-    svg += `<line x1="${xOf(0)}" y1="56" x2="${xOf(12)}" y2="56" stroke="#185c50" stroke-width="3" stroke-linecap="round"/>`;
+    svg += `<line x1="${xOf(0)}" y1="56" x2="${xOf(12)}" y2="56" stroke="var(--sl-accent-ink)" stroke-width="3" stroke-linecap="round"/>`;
     steps.forEach((st, i) => {
       const mid = (xOf(notes[i]) + xOf(up[i + 1])) / 2;
-      svg += `<rect x="${mid - 11}" y="31" width="22" height="15" rx="4" fill="#edf4f2" stroke="#b9ccc6" stroke-width="0.8"/>`;
-      svg += `<text x="${mid}" y="42" text-anchor="middle" fill="#184a42" font-size="9" font-weight="800">${stepWord(st)}</text>`;
+      svg += `<rect x="${mid - 11}" y="31" width="22" height="15" rx="4" fill="var(--sl-surface)" stroke="var(--sl-edge)" stroke-width="0.8"/>`;
+      svg += `<text x="${mid}" y="42" text-anchor="middle" fill="var(--sl-ink)" font-size="9" font-weight="800">${stepWord(st)}</text>`;
     });
     // Interactive dots
     up.forEach((s, i) => {
       const x = xOf(s);
       const isHome = s % 12 === 0;
       const isFocus = s === focus;
-      const fill = isFocus ? '#f5b942' : isHome ? '#176153' : '#53b8a8';
-      const stroke = isFocus ? '#8a4c00' : isHome ? '#0b352d' : '#125347';
+      const fill = isFocus ? 'var(--sl-color)' : isHome ? 'var(--sl-home)' : 'var(--sl-tone)';
+      const stroke = isFocus ? 'var(--sl-color-ink)' : isHome ? 'var(--sl-home-ink)' : 'var(--sl-ink)';
       const nm = s === 12 ? names[0] : names[i];
       const dg = s === 12 ? '8' : pretty(degrees[i]);
       svg += `<g class="sl-dot" data-note="${s}" data-int-semi="${s}" role="button" tabindex="-1" aria-label="${esc(nm)} degree ${esc(dg)}">
         <circle cx="${x}" cy="56" r="${isHome || isFocus ? 10.5 : 8.5}" fill="${fill}" stroke="${stroke}" stroke-width="2"/>
-        <text x="${x}" y="80" text-anchor="middle" fill="${isFocus ? '#8a4c00' : '#122a28'}" font-size="10.5" font-weight="800">${esc(nm)}</text>
-        <text x="${x}" y="92" text-anchor="middle" fill="#526966" font-size="8.5" font-weight="700">${esc(dg)}</text>
+        <text x="${x}" y="80" text-anchor="middle" fill="${isFocus ? 'var(--sl-color-ink)' : 'var(--sl-ink)'}" font-size="10.5" font-weight="800">${esc(nm)}</text>
+        <text x="${x}" y="92" text-anchor="middle" fill="var(--sl-muted)" font-size="8.5" font-weight="700">${esc(dg)}</text>
       </g>`;
     });
     return `<svg class="sl-int-svg" viewBox="0 0 ${W} ${H}" role="group" aria-label="Semitone interval ruler">${svg}</svg>`;

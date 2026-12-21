@@ -100,7 +100,9 @@
 
   var CSS =
     '.subject-spine{max-width:960px;margin:2rem auto;padding:1rem 1.25rem;border:1px solid color-mix(in srgb,currentColor 22%,transparent);' +
-    'border-radius:14px;background:color-mix(in srgb,currentColor 5%,transparent);color:inherit;font:inherit;line-height:1.45}' +
+    'border-radius:14px;background:color-mix(in srgb,var(--accent,currentColor) 6%,var(--surface-elevated,Canvas));color:var(--text-primary,CanvasText);font:inherit;line-height:1.45}' +
+    // Its own surface and ink, so a lesson that paints wallpaper or colours every h3 can't hide it.
+    '.subject-spine.subject-spine :is(h2,h3,strong,small,span,summary,li){color:inherit}' +
     '.subject-spine-head{display:flex;flex-wrap:wrap;gap:.25rem 1rem;align-items:baseline;justify-content:space-between;margin-bottom:.75rem}' +
     '.subject-spine-head strong{font-size:1rem}.subject-spine-head span,.subject-spine small{font-size:.85rem}' +
     '.subject-spine-head a{color:inherit;font-size:.85rem;padding-block:.4rem}' +

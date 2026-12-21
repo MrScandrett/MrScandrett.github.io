@@ -11,14 +11,13 @@
   <link rel="stylesheet" href="../../../assets/css/lesson-layout.css" />
   <style>
     :root {
-      color-scheme: dark;
-      --v-bg: #050810;
-      --v-panel: rgba(10,14,26,0.84);
-      --v-line: rgba(198,208,238,0.13);
-      --v-line-s: rgba(198,208,238,0.22);
-      --v-text: #e4eaf8;
-      --v-muted: rgba(228,234,248,0.68);
-      --v-dim: rgba(228,234,248,0.44);
+      --v-bg: var(--surface-elevated);
+      --v-panel: var(--surface-elevated);
+      --v-line: color-mix(in srgb, var(--text-primary) 17%, transparent);
+      --v-line-s: color-mix(in srgb, var(--text-primary) 29%, transparent);
+      --v-text: var(--text-primary);
+      --v-muted: color-mix(in srgb, var(--text-primary) 86%, transparent);
+      --v-dim: color-mix(in srgb, var(--text-primary) 78%, transparent);
       --v-pink: #ec4899;
       --v-blue: #60a5fa;
       --v-lime: #a3e635;
@@ -28,39 +27,37 @@
       --v-shadow: 0 24px 64px rgba(0,0,0,0.34);
     }
     html { scroll-behavior: smooth; }
-    body { margin: 0; font-family: var(--font-sans); color: var(--v-text);
-      background: linear-gradient(rgba(255,255,255,0.022) 1px,transparent 1px), linear-gradient(90deg,rgba(255,255,255,0.016) 1px,transparent 1px), linear-gradient(180deg,#050710 0%,#070a18 45%,#050810 100%);
-      background-size: 34px 34px, 34px 34px, auto; min-height: 100vh; }
+    body { margin: 0; font-family: var(--font-sans); color: var(--v-text); min-height: 100vh; }
     body::before { content:""; position:fixed; inset:0; pointer-events:none;
       background: linear-gradient(112deg,rgba(96,165,250,0.09),transparent 32%), linear-gradient(252deg,rgba(236,72,153,0.07),transparent 38%);
       mask-image: linear-gradient(180deg,#000,transparent 78%); }
     .v-shell { width: min(1280px,calc(100% - 2rem)); margin:0 auto; padding:1rem 0 4rem; display:grid; gap:1rem; }
-    .v-topbar { position:sticky; top:0; z-index:30; backdrop-filter:blur(18px) saturate(140%); background:rgba(5,8,16,0.88); border-bottom:1px solid var(--v-line); }
+    .v-topbar { position:sticky; top:0; z-index:30; backdrop-filter:blur(18px) saturate(140%); background:var(--surface-elevated); border-bottom:1px solid var(--v-line); }
     .v-topbar-inner { width:min(1280px,calc(100% - 2rem)); min-height:54px; margin:0 auto; display:flex; align-items:center; justify-content:space-between; gap:1rem; }
-    .v-topbar a { color:#c0d2f4; text-decoration:none; font-size:0.82rem; font-weight:700; }
-    .v-topbar a:hover { color:#fff; }
-    .v-brand { color:#f0f4ff; font-size:0.92rem; font-weight:800; letter-spacing:-0.02em; white-space:nowrap; }
+    .v-topbar a { color:color-mix(in srgb, #2664d9 38%, var(--text-primary)); text-decoration:none; font-size:0.82rem; font-weight:700; }
+    .v-topbar a:hover { color:var(--text-primary); }
+    .v-brand { color:var(--text-primary); font-size:0.92rem; font-weight:800; letter-spacing:-0.02em; white-space:nowrap; }
     .v-nav { display:flex; align-items:center; gap:0.2rem; overflow-x:auto; scrollbar-width:none; }
     .v-nav::-webkit-scrollbar { display:none; }
     .v-nav a { display:inline-flex; align-items:center; min-height:1.85rem; padding:0 0.55rem; border-radius:var(--v-radius); color:var(--v-dim); white-space:nowrap; }
-    .v-nav a:hover { color:var(--v-text); background:rgba(255,255,255,0.06); }
+    .v-nav a:hover { color:var(--v-text); background:color-mix(in srgb, var(--text-primary) 6%, transparent); }
     .v-pills { display:flex; gap:0.4rem; }
-    .v-pill { display:inline-flex; align-items:center; height:1.7rem; padding:0 0.62rem; border-radius:var(--v-radius); font-size:0.69rem; font-weight:800; letter-spacing:0.07em; text-transform:uppercase; border:1px solid rgba(96,165,250,0.36); background:rgba(96,165,250,0.12); color:#bfdbfe; }
-    .v-pill.pink { border-color:rgba(236,72,153,0.36); background:rgba(236,72,153,0.1); color:#fbcfe8; }
+    .v-pill { display:inline-flex; align-items:center; height:1.7rem; padding:0 0.62rem; border-radius:var(--v-radius); font-size:0.69rem; font-weight:800; letter-spacing:0.07em; text-transform:uppercase; border:1px solid rgba(96,165,250,0.36); background:rgba(96,165,250,0.12); color:color-mix(in srgb, #1373ec 38%, var(--text-primary)); }
+    .v-pill.pink { border-color:rgba(236,72,153,0.36); background:rgba(236,72,153,0.1); color:color-mix(in srgb, var(--text-primary) 86%, transparent); }
     @media (max-width:960px) { .v-brand { display:none; } }
     @media (max-width:740px) { .v-nav { display:none; } }
     .v-hero { display:grid; grid-template-columns:minmax(0,1.3fr) minmax(280px,0.7fr); gap:1rem; align-items:stretch; min-height:min(min(520px,calc(100vh - 88px)), 26rem); }
     @media (max-width:700px) { .v-hero { grid-template-columns:1fr; } }
-    .v-hero-copy { border-radius:var(--v-radius); border:1px solid var(--v-line-s); background:linear-gradient(120deg,rgba(96,165,250,0.09),transparent 44%),linear-gradient(180deg,rgba(14,18,36,0.93),rgba(8,10,22,0.93)); box-shadow:var(--v-shadow); padding:clamp(1.2rem,3vw,2.2rem); display:flex; flex-direction:column; justify-content:center; }
-    .v-eyebrow { font-size:0.71rem; font-weight:800; letter-spacing:0.12em; text-transform:uppercase; color:var(--v-blue); margin:0 0 0.65rem; }
-    .v-hero-copy h1 { margin:0 0 0.65rem; max-width:12ch; font-size:min(clamp(2.2rem,6vw,5.2rem), 2.75rem, 1.25rem + 4.5vw); line-height:0.93; letter-spacing:-0.055em; color:#fff; }
-    .v-hero-copy h1 em { font-style:normal; color:var(--v-pink); }
+    .v-hero-copy { border-radius:var(--v-radius); border:1px solid var(--v-line-s); background:linear-gradient(120deg,rgba(96,165,250,0.09),transparent 44%),linear-gradient(180deg,var(--surface-elevated),var(--surface-elevated)); box-shadow:var(--v-shadow); padding:clamp(1.2rem,3vw,2.2rem); display:flex; flex-direction:column; justify-content:center; }
+    .v-eyebrow { font-size:0.71rem; font-weight:800; letter-spacing:0.12em; text-transform:uppercase; color: color-mix(in srgb, var(--v-blue) 40%, var(--text-primary)); margin:0 0 0.65rem; }
+    .v-hero-copy h1 { margin:0 0 0.65rem; max-width:12ch; font-size:min(clamp(2.2rem,6vw,5.2rem), 2.75rem, 1.25rem + 4.5vw); line-height:0.93; letter-spacing:-0.055em; color:var(--text-primary); }
+    .v-hero-copy h1 em { font-style:normal; color: color-mix(in srgb, var(--v-pink) 40%, var(--text-primary)); }
     .v-lede { max-width:72ch; color:var(--v-muted); font-size:clamp(0.93rem,1.4vw,1.04rem); line-height:1.72; margin:0 0 1rem; }
     .v-meta { display:flex; flex-wrap:wrap; gap:0.38rem; }
-    .v-quote-card { border-radius:var(--v-radius); border:1px solid rgba(163,230,53,0.24); background:linear-gradient(180deg,rgba(163,230,53,0.09),transparent 56%),rgba(10,14,26,0.82); padding:clamp(1.1rem,2.2vw,1.75rem); display:flex; flex-direction:column; justify-content:center; gap:0.85rem; box-shadow:var(--v-shadow); }
-    .v-quote-mark { font-size:2.8rem; line-height:0.8; color:var(--v-lime); opacity:0.6; }
-    .v-quote-text { font-size:clamp(0.9rem,1.9vw,1.08rem); font-style:italic; line-height:1.62; color:#e8fadc; margin:0; }
-    .v-quote-attr { font-size:0.75rem; font-weight:700; letter-spacing:0.06em; text-transform:uppercase; color:var(--v-lime); opacity:0.9; }
+    .v-quote-card { border-radius:var(--v-radius); border:1px solid rgba(163,230,53,0.24); background:linear-gradient(180deg,rgba(163,230,53,0.09),transparent 56%),var(--surface-elevated); padding:clamp(1.1rem,2.2vw,1.75rem); display:flex; flex-direction:column; justify-content:center; gap:0.85rem; box-shadow:var(--v-shadow); }
+    .v-quote-mark { font-size:2.8rem; line-height:0.8; color: color-mix(in srgb, var(--v-lime) 40%, var(--text-primary)); opacity:0.6; }
+    .v-quote-text { font-size:clamp(0.9rem,1.9vw,1.08rem); font-style:italic; line-height:1.62; color:var(--text-primary); margin:0; }
+    .v-quote-attr { font-size:0.75rem; font-weight:700; letter-spacing:0.06em; text-transform:uppercase; color: color-mix(in srgb, var(--v-lime) 40%, var(--text-primary)); opacity:0.9; }
     .v-card { border-radius:var(--v-radius); border:1px solid var(--v-line); background:var(--v-panel); backdrop-filter:blur(10px); padding:clamp(1.1rem,2vw,1.55rem); scroll-margin-top:72px; }
     .v-blue-acc { border-left:4px solid var(--v-blue); }
     .v-pink-acc { border-left:4px solid var(--v-pink); }
@@ -68,9 +65,9 @@
     .v-amber-acc { border-left:4px solid var(--v-amber); }
     .v-violet-acc { border-left:4px solid var(--v-violet); }
     .v-kicker { font-size:0.69rem; font-weight:800; letter-spacing:0.12em; text-transform:uppercase; margin:0 0 0.4rem; }
-    .blue-k { color:var(--v-blue); } .pink-k { color:var(--v-pink); } .lime-k { color:var(--v-lime); } .amber-k { color:var(--v-amber); } .violet-k { color:var(--v-violet); }
-    .v-card h2 { margin:0 0 0.7rem; font-size:clamp(1.18rem,2.3vw,1.6rem); letter-spacing:-0.03em; color:#fff; }
-    .v-card h3 { margin:1rem 0 0.32rem; font-size:0.99rem; letter-spacing:-0.02em; color:#dce8f6; }
+    .blue-k { color: color-mix(in srgb, var(--v-blue) 40%, var(--text-primary)); } .pink-k { color: color-mix(in srgb, var(--v-pink) 40%, var(--text-primary)); } .lime-k { color: color-mix(in srgb, var(--v-lime) 40%, var(--text-primary)); } .amber-k { color: color-mix(in srgb, var(--v-amber) 40%, var(--text-primary)); } .violet-k { color: color-mix(in srgb, var(--v-violet) 40%, var(--text-primary)); }
+    .v-card h2 { margin:0 0 0.7rem; font-size:clamp(1.18rem,2.3vw,1.6rem); letter-spacing:-0.03em; color:var(--text-primary); }
+    .v-card h3 { margin:1rem 0 0.32rem; font-size:0.99rem; letter-spacing:-0.02em; color:var(--text-primary); }
     .v-card p,.v-card li { color:var(--v-muted); font-size:0.9rem; line-height:1.72; margin:0 0 0.62rem; }
     .v-card p:last-child { margin-bottom:0; }
     .v-card ul { padding-left:1.35rem; margin:0.35rem 0 0.65rem; }
@@ -82,48 +79,48 @@
     .v-box.lime { background:rgba(163,230,53,0.08); border:1px solid rgba(163,230,53,0.26); }
     .v-box.amber { background:rgba(245,158,11,0.09); border:1px solid rgba(245,158,11,0.26); }
     .v-box strong { display:block; font-size:0.74rem; font-weight:800; letter-spacing:0.09em; text-transform:uppercase; margin-bottom:0.32rem; }
-    .v-box.blue strong { color:var(--v-blue); } .v-box.pink strong { color:var(--v-pink); } .v-box.lime strong { color:var(--v-lime); } .v-box.amber strong { color:var(--v-amber); }
-    .v-box p { margin:0; font-size:0.87rem; color:rgba(228,234,248,0.8); line-height:1.65; }
-    .v-eq { font-family:"JetBrains Mono",ui-monospace,monospace; font-size:clamp(0.95rem,2.2vw,1.32rem); color:var(--v-blue); text-align:center; padding:0.85rem; letter-spacing:0.04em; border-radius:var(--v-radius); border:1px solid rgba(96,165,250,0.22); background:rgba(96,165,250,0.07); margin:0.75rem 0; }
+    .v-box.blue strong { color: color-mix(in srgb, var(--v-blue) 40%, var(--text-primary)); } .v-box.pink strong { color: color-mix(in srgb, var(--v-pink) 40%, var(--text-primary)); } .v-box.lime strong { color: color-mix(in srgb, var(--v-lime) 40%, var(--text-primary)); } .v-box.amber strong { color: color-mix(in srgb, var(--v-amber) 40%, var(--text-primary)); }
+    .v-box p { margin:0; font-size:0.87rem; color:color-mix(in srgb, var(--text-primary) 86%, transparent); line-height:1.65; }
+    .v-eq { font-family:"JetBrains Mono",ui-monospace,monospace; font-size:clamp(0.95rem,2.2vw,1.32rem); color: color-mix(in srgb, var(--v-blue) 40%, var(--text-primary)); text-align:center; padding:0.85rem; letter-spacing:0.04em; border-radius:var(--v-radius); border:1px solid rgba(96,165,250,0.22); background:rgba(96,165,250,0.07); margin:0.75rem 0; }
     .v-table { width:100%; border-collapse:collapse; font-size:0.84rem; margin:0.75rem 0; }
-    .v-table th { color:var(--v-blue); font-size:0.7rem; font-weight:800; letter-spacing:0.08em; text-transform:uppercase; padding:0.5rem 0.7rem; border-bottom:1px solid var(--v-line); text-align:left; }
-    .v-table td { padding:0.45rem 0.7rem; color:var(--v-muted); border-bottom:1px solid rgba(255,255,255,0.05); }
+    .v-table th { color: color-mix(in srgb, var(--v-blue) 40%, var(--text-primary)); font-size:0.7rem; font-weight:800; letter-spacing:0.08em; text-transform:uppercase; padding:0.5rem 0.7rem; border-bottom:1px solid var(--v-line); text-align:left; }
+    .v-table td { padding:0.45rem 0.7rem; color:var(--v-muted); border-bottom:1px solid color-mix(in srgb, var(--text-primary) 14%, transparent); }
     .v-table tr:last-child td { border-bottom:none; }
-    .v-sim { border-radius:var(--v-radius); border:1px solid var(--v-line); overflow:hidden; background:#020611; box-shadow:0 16px 48px rgba(0,0,0,0.28); scroll-margin-top:72px; }
-    .v-sim-head { display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:0.55rem; padding:0.95rem 1.15rem 0.7rem; background:linear-gradient(180deg,rgba(255,255,255,0.038),transparent); }
+    .v-sim { border-radius:var(--v-radius); border:1px solid var(--v-line); overflow:hidden; background:color-mix(in srgb, var(--text-primary) 4%, var(--surface-elevated)); box-shadow:0 16px 48px rgba(0, 0, 0, 0.13); scroll-margin-top:72px; }
+    .v-sim-head { display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:0.55rem; padding:0.95rem 1.15rem 0.7rem; background:linear-gradient(180deg,color-mix(in srgb, var(--text-primary) 4%, transparent),transparent); }
     .v-sim-hl { display:flex; flex-direction:column; gap:0.18rem; }
     .v-sim-title { font-size:0.77rem; font-weight:800; letter-spacing:0.1em; text-transform:uppercase; }
-    .v-sim-sub { font-size:0.77rem; color:rgba(210,222,248,0.46); }
-    .v-sim canvas { display:block; width:100%; background:linear-gradient(rgba(255,255,255,0.022) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,0.015) 1px,transparent 1px),#020611; background-size:28px 28px; }
-    .v-sim-controls { display:flex; flex-wrap:wrap; gap:0.48rem 0.85rem; padding:0.75rem 1.15rem; background:rgba(0,0,0,0.28); border-top:1px solid rgba(255,255,255,0.06); }
+    .v-sim-sub { font-size:0.77rem; color:color-mix(in srgb, var(--text-primary) 78%, transparent); }
+    .v-sim canvas { display:block; width:100%; background:linear-gradient(color-mix(in srgb, var(--text-primary) 3%, transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb, var(--text-primary) 3%, transparent) 1px,transparent 1px),color-mix(in srgb, var(--text-primary) 4%, var(--surface-elevated)); background-size:28px 28px; }
+    .v-sim-controls { display:flex; flex-wrap:wrap; gap:0.48rem 0.85rem; padding:0.75rem 1.15rem; background:color-mix(in srgb, var(--text-primary) 6%, transparent); border-top:1px solid color-mix(in srgb, var(--text-primary) 14%, transparent); }
     .v-ctrl { display:flex; flex-direction:column; gap:0.2rem; min-width:110px; }
-    .v-ctrl label { font-size:0.65rem; font-weight:800; letter-spacing:0.09em; text-transform:uppercase; color:rgba(210,222,248,0.46); }
+    .v-ctrl label { font-size:0.65rem; font-weight:800; letter-spacing:0.09em; text-transform:uppercase; color:color-mix(in srgb, var(--text-primary) 78%, transparent); }
     .v-ctrl input[type="range"] { accent-color:var(--v-blue); cursor:pointer; width:100%; }
-    .v-ctrl-val { font-family:"JetBrains Mono",ui-monospace,monospace; font-size:0.72rem; font-weight:700; color:var(--v-blue); }
+    .v-ctrl-val { font-family:"JetBrains Mono",ui-monospace,monospace; font-size:0.72rem; font-weight:700; color: color-mix(in srgb, var(--v-blue) 40%, var(--text-primary)); }
     .v-readout { display:flex; flex-wrap:wrap; gap:0.42rem; padding:0.62rem 1.15rem; }
-    .v-chip { display:flex; flex-direction:column; gap:0.1rem; border-radius:var(--v-radius); padding:0.42rem 0.62rem; border:1px solid rgba(255,255,255,0.06); background:rgba(255,255,255,0.028); }
-    .v-chip-label { font-size:0.61rem; font-weight:800; letter-spacing:0.1em; text-transform:uppercase; color:rgba(210,222,248,0.38); }
-    .v-chip-val { font-family:"JetBrains Mono",ui-monospace,monospace; font-size:0.83rem; font-weight:700; color:#dce8f6; }
-    .v-footer { text-align:center; padding:2rem 1rem; color:var(--v-dim); font-size:0.78rem; border-top:1px solid var(--v-line); background:rgba(5,8,16,0.66); }
-    .v-footer a { color:var(--v-blue); text-decoration:none; }
+    .v-chip { display:flex; flex-direction:column; gap:0.1rem; border-radius:var(--v-radius); padding:0.42rem 0.62rem; border:1px solid color-mix(in srgb, var(--text-primary) 14%, transparent); background:color-mix(in srgb, var(--text-primary) 3%, transparent); }
+    .v-chip-label { font-size:0.61rem; font-weight:800; letter-spacing:0.1em; text-transform:uppercase; color:color-mix(in srgb, var(--text-primary) 78%, transparent); }
+    .v-chip-val { font-family:"JetBrains Mono",ui-monospace,monospace; font-size:0.83rem; font-weight:700; color:var(--text-primary); }
+    .v-footer { text-align:center; padding:2rem 1rem; color:var(--v-dim); font-size:0.78rem; border-top:1px solid var(--v-line); background:var(--surface-elevated); }
+    .v-footer a { color: color-mix(in srgb, var(--v-blue) 40%, var(--text-primary)); text-decoration:none; }
 
     /* ── Unlocks grid ── */
     .v-unlock-intro { max-width:82ch; color:var(--v-muted); font-size:0.95rem; line-height:1.72; margin:0 0 1.25rem; }
     .v-unlock-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(270px, 100%),1fr)); gap:0.85rem; }
-    .v-unlock-tile { border-radius:var(--v-radius); border:1px solid var(--v-line); background:rgba(8,11,22,0.7);
+    .v-unlock-tile { border-radius:var(--v-radius); border:1px solid var(--v-line); background:var(--surface-elevated);
       padding:1.1rem 1.2rem; position:relative; overflow:hidden;
       transition:border-color 0.22s, transform 0.22s, box-shadow 0.22s; }
     .v-unlock-tile::before { content:''; position:absolute; inset:0; opacity:0.09;
       background:radial-gradient(circle at 18% 18%, var(--tc,#60a5fa), transparent 62%); pointer-events:none; }
-    .v-unlock-tile:hover { transform:translateY(-3px); border-color:rgba(255,255,255,0.18);
-      box-shadow:0 18px 48px rgba(0,0,0,0.34); }
+    .v-unlock-tile:hover { transform:translateY(-3px); border-color:color-mix(in srgb, var(--text-primary) 23%, transparent);
+      box-shadow:0 18px 48px rgba(0, 0, 0, 0.15); }
     .v-unlock-icon { font-size:1.65rem; margin-bottom:0.45rem; display:block; }
     .v-unlock-field { font-size:0.63rem; font-weight:800; letter-spacing:0.11em; text-transform:uppercase;
       color:var(--tc,var(--v-blue)); margin-bottom:0.22rem; }
-    .v-unlock-title { font-size:0.97rem; font-weight:800; color:#fff; margin:0 0 0.42rem; letter-spacing:-0.022em; }
+    .v-unlock-title { font-size:0.97rem; font-weight:800; color:var(--text-primary); margin:0 0 0.42rem; letter-spacing:-0.022em; }
     .v-unlock-body { font-size:0.81rem; color:var(--v-muted); line-height:1.65; margin:0 0 0.65rem; }
     .v-unlock-math { font-family:"JetBrains Mono",ui-monospace,monospace; font-size:0.68rem;
-      color:var(--tc,var(--v-blue)); border-top:1px solid rgba(255,255,255,0.07);
+      color:var(--tc,var(--v-blue)); border-top:1px solid color-mix(in srgb, var(--text-primary) 14%, transparent);
       padding-top:0.48rem; margin-top:0.15rem; opacity:0.88; }
 
     /* ── Scale of reality ── */
@@ -132,28 +129,49 @@
       background:linear-gradient(180deg,rgba(96,165,250,0.6),rgba(167,139,250,0.4),rgba(163,230,53,0.4)); border-radius:2px; }
     .v-scale-row { display:grid; grid-template-columns:40px 1fr; gap:1rem; align-items:start; padding:0.75rem 0; }
     .v-scale-dot { width:12px; height:12px; border-radius:50%; background:var(--sd,var(--v-blue));
-      border:2px solid rgba(255,255,255,0.12); margin-top:4px; position:relative; z-index:1; justify-self:center; }
+      border:2px solid color-mix(in srgb, var(--text-primary) 16%, transparent); margin-top:4px; position:relative; z-index:1; justify-self:center; }
     .v-scale-label { font-size:0.68rem; font-weight:800; letter-spacing:0.1em; text-transform:uppercase;
       color:var(--sd,var(--v-blue)); margin-bottom:0.18rem; }
     .v-scale-text { font-size:0.86rem; color:var(--v-muted); line-height:1.62; margin:0; }
     .v-scale-math { font-family:"JetBrains Mono",ui-monospace,monospace; font-size:0.7rem;
-      color:rgba(228,234,248,0.38); margin-top:0.22rem; display:block; }
+      color:color-mix(in srgb, var(--text-primary) 78%, transparent); margin-top:0.22rem; display:block; }
 
     /* ── Cross product ── */
     .v-violet-acc { border-left:4px solid var(--v-violet); }
-    #crossCanvas { display:block; width:100%; background:linear-gradient(rgba(255,255,255,0.022) 1px,transparent 1px),
-      linear-gradient(90deg,rgba(255,255,255,0.015) 1px,transparent 1px),#020611; background-size:28px 28px; }
-  .walk-controls,#walkMath { margin:0; padding:.55rem 1.15rem; font-size:.88rem; color:#dce8f6; }
+    #crossCanvas { display:block; width:100%; background:linear-gradient(color-mix(in srgb, var(--text-primary) 3%, transparent) 1px,transparent 1px),
+      linear-gradient(90deg,color-mix(in srgb, var(--text-primary) 3%, transparent) 1px,transparent 1px),color-mix(in srgb, var(--text-primary) 4%, var(--surface-elevated)); background-size:28px 28px; }
+  .walk-controls,#walkMath { margin:0; padding:.55rem 1.15rem; font-size:.88rem; color:var(--text-primary); }
     .walk-controls { display:flex; flex-wrap:wrap; gap:.5rem; align-items:center; }
-    .walk-controls select { max-width:100%; border:1px solid #52677e; border-radius:6px; padding:.45rem; background:#101c2c; color:#eef5ff; }
-    .v-sim-sub,.v-chip-label,.v-ctrl label { color:#b4c3d6; }
+    .walk-controls select { max-width:100%; border:1px solid #52677e; border-radius:6px; padding:.45rem; background:var(--surface-elevated); color:var(--text-primary); }
+    .v-sim-sub,.v-chip-label,.v-ctrl label { color:color-mix(in srgb, var(--text-primary) 86%, transparent); }
     #addition .v-ctrl { flex:1 1 135px; }
    .vector-model {position:relative;margin:.5rem 0}
-.vector-model svg {display:block;width:100%;height:auto;background:#090f1d;border-radius:8px;color:var(--tc)}
-.vector-model label {display:grid;gap:.15rem;color:#e4edf9;font:13px/1.4 system-ui;margin-top:.6rem}
+.vector-model svg {display:block;width:100%;height:auto;background:var(--surface-elevated);border-radius:8px;color: color-mix(in srgb, var(--tc) 40%, var(--text-primary))}
+.vector-model label {display:grid;gap:.15rem;color:var(--text-primary);font:13px/1.4 system-ui;margin-top:.6rem}
 .vector-model input {width:100%;accent-color:var(--tc);margin:0;height:26px}
-.vector-model output {display:block;color:var(--tc);font:600 13px/1.5 ui-monospace,monospace;min-height:3em}
+.vector-model output {display:block;color: color-mix(in srgb, var(--tc) 40%, var(--text-primary));font:600 13px/1.5 ui-monospace,monospace;min-height:3em}
 .v-unlock-grid {grid-template-columns:repeat(auto-fit,minmax(min(100%,285px),1fr))}
+
+/* Drawing surfaces keep the palette their artwork was drawn for, in every theme. */
+#vecCanvas,
+.vector-model > svg,
+#dotCanvas,
+#crossCanvas,
+#fieldCanvas {
+  --v-bg: #050810;
+  --v-panel: rgba(10,14,26,0.84);
+  --v-line: rgba(198,208,238,0.13);
+  --v-line-s: rgba(198,208,238,0.22);
+  --v-text: #e4eaf8;
+  --v-muted: rgba(228,234,248,0.68);
+  --v-dim: rgba(228,234,248,0.44);
+  --surface-elevated: #0f1725;
+  --text-primary: #eef4fb;
+  --text: #eef4fb;
+  --text-muted: #b8c6d8;
+  color-scheme: dark;
+  color: var(--text-primary);
+}
 </style>
 </head>
 <body>
@@ -272,7 +290,7 @@
   </div>
 
   <!-- Section 0: What Vectors Unlock -->
-  <div class="v-card" id="unlocks" style="border-color:rgba(245,158,11,0.28);background:linear-gradient(135deg,rgba(10,14,26,0.97),rgba(8,10,22,0.97));">
+  <div class="v-card" id="unlocks" style="border-color:rgba(245,158,11,0.28);background:linear-gradient(135deg,var(--surface-elevated),var(--surface-elevated));">
     <p class="v-kicker amber-k">The Big Picture · Why This Changes Everything</p>
     <h2>Master Vectors — Unlock an Entire Universe</h2>
     <p class="v-unlock-intro">Every technology below runs on the exact same rules you're about to learn: magnitude, direction, components, addition, and projection. This is not preparation for something harder. This <em>is</em> the thing that powers the modern world.</p>
@@ -385,15 +403,15 @@
       </div>
     </div>
     <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap:1rem; margin-top:1.2rem;">
-      <figure data-zoomable data-lightbox-group="vectors" data-full="https://commons.wikimedia.org/wiki/Special:FilePath/Josiah_Willard_Gibbs.jpg?width=1600" style="margin:0; border:1px solid var(--v-line, rgba(198,208,238,0.13)); border-radius:var(--v-radius, 8px); overflow:hidden; background:rgba(10,14,26,0.85); display:flex; flex-direction:column;">
-        <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Josiah_Willard_Gibbs.jpg?width=600" alt="Portrait of American physicist and mathematician Josiah Willard Gibbs" style="width:100%; height:230px; object-fit:contain; background:#050810; padding:0.5rem; display:block;" loading="lazy" />
-        <figcaption style="padding:0.75rem 0.9rem; font-size:0.8rem; line-height:1.55; color:var(--v-muted, #c0d2f4); border-top:1px solid var(--v-line, rgba(198,208,238,0.13)); flex-grow:1;">
+      <figure data-zoomable data-lightbox-group="vectors" data-full="https://commons.wikimedia.org/wiki/Special:FilePath/Josiah_Willard_Gibbs.jpg?width=1600" style="margin:0; border:1px solid var(--v-line, color-mix(in srgb, var(--text-primary) 17%, transparent)); border-radius:var(--v-radius, 8px); overflow:hidden; background:var(--surface-elevated); display:flex; flex-direction:column;">
+        <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Josiah_Willard_Gibbs.jpg?width=600" alt="Portrait of American physicist and mathematician Josiah Willard Gibbs" style="width:100%; height:230px; object-fit:contain; background:var(--surface-elevated); padding:0.5rem; display:block;" loading="lazy" />
+        <figcaption style="padding:0.75rem 0.9rem; font-size:0.8rem; line-height:1.55; color:var(--v-muted, color-mix(in srgb, #2664d9 38%, var(--text-primary))); border-top:1px solid var(--v-line, color-mix(in srgb, var(--text-primary) 17%, transparent)); flex-grow:1;">
           <strong>Josiah Willard Gibbs (1839&ndash;1903).</strong> American theoretical physicist at Yale who developed modern 3D vector analysis in the 1880s, creating the standard dot product (<strong>A</strong> &middot; <strong>B</strong>), cross product (<strong>A</strong> &times; <strong>B</strong>), and del operator (&nabla;) used across physics today. Wikimedia Commons · Public domain.
         </figcaption>
       </figure>
-      <figure data-zoomable data-lightbox-group="vectors" data-full="https://commons.wikimedia.org/wiki/Special:FilePath/Simon_Stevin.jpg?width=1600" style="margin:0; border:1px solid var(--v-line, rgba(198,208,238,0.13)); border-radius:var(--v-radius, 8px); overflow:hidden; background:rgba(10,14,26,0.85); display:flex; flex-direction:column;">
-        <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Simon_Stevin.jpg?width=600" alt="Portrait of Flemish mathematician and engineer Simon Stevin" style="width:100%; height:230px; object-fit:contain; background:#050810; padding:0.5rem; display:block;" loading="lazy" />
-        <figcaption style="padding:0.75rem 0.9rem; font-size:0.8rem; line-height:1.55; color:var(--v-muted, #c0d2f4); border-top:1px solid var(--v-line, rgba(198,208,238,0.13)); flex-grow:1;">
+      <figure data-zoomable data-lightbox-group="vectors" data-full="https://commons.wikimedia.org/wiki/Special:FilePath/Simon_Stevin.jpg?width=1600" style="margin:0; border:1px solid var(--v-line, color-mix(in srgb, var(--text-primary) 17%, transparent)); border-radius:var(--v-radius, 8px); overflow:hidden; background:var(--surface-elevated); display:flex; flex-direction:column;">
+        <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Simon_Stevin.jpg?width=600" alt="Portrait of Flemish mathematician and engineer Simon Stevin" style="width:100%; height:230px; object-fit:contain; background:var(--surface-elevated); padding:0.5rem; display:block;" loading="lazy" />
+        <figcaption style="padding:0.75rem 0.9rem; font-size:0.8rem; line-height:1.55; color:var(--v-muted, color-mix(in srgb, #2664d9 38%, var(--text-primary))); border-top:1px solid var(--v-line, color-mix(in srgb, var(--text-primary) 17%, transparent)); flex-grow:1;">
           <strong>Simon Stevin (1548&ndash;1620).</strong> Flemish mathematician and military engineer who first discovered the parallelogram rule of forces in 1586, demonstrating that two non-parallel force vectors combine geometrically into a single diagonal resultant. Wikimedia Commons · Public domain.
         </figcaption>
       </figure>
@@ -518,7 +536,7 @@
         <div class="v-eq" data-formula="cross-product-mag">|A × B| = |A||B|sin(θ)</div>
         <p>Maximum when perpendicular (sin 90° = 1). Zero when parallel (sin 0° = 0) — the mirror of the dot product's behavior.</p>
         <div class="v-box" style="background:rgba(167,139,250,0.08);border:1px solid rgba(167,139,250,0.28);">
-          <strong style="color:#a78bfa;">The Right-Hand Rule</strong>
+          <strong style="color:color-mix(in srgb, #4a13ec 38%, var(--text-primary));">The Right-Hand Rule</strong>
           <p>Point fingers of your right hand along A, curl toward B — your thumb points along A × B. The direction is always perpendicular to the plane containing A and B.</p>
         </div>
       </div>
@@ -574,7 +592,7 @@
   <div class="v-sim" id="fields">
     <div class="v-sim-head">
       <div class="v-sim-hl">
-        <span class="v-sim-title" style="color:#22d3ee;">⊕ Vector Field Explorer</span>
+        <span class="v-sim-title" style="color:color-mix(in srgb, #13cfec 38%, var(--text-primary));">⊕ Vector Field Explorer</span>
         <span class="v-sim-sub">Click or drag to move the source — arrows show magnitude &amp; direction at every point in the field</span>
       </div>
     </div>
@@ -630,7 +648,7 @@
   </div>
 
   <!-- Scale of Reality closer -->
-  <div class="v-card" style="border-color:rgba(167,139,250,0.22);background:linear-gradient(135deg,rgba(8,10,22,0.98),rgba(10,14,26,0.98));">
+  <div class="v-card" style="border-color:rgba(167,139,250,0.22);background:linear-gradient(135deg,var(--surface-elevated),var(--surface-elevated));">
     <p class="v-kicker violet-k">The Grand View · One Mathematical Language, Every Scale</p>
     <h2>From Quarks to Galaxy Clusters — It's All Vectors</h2>
     <p style="color:var(--v-muted);font-size:0.92rem;max-width:80ch;margin:0 0 0.3rem;">The same rules you learned today describe reality at every scale of existence. That's not a metaphor — these are the same equations:</p>

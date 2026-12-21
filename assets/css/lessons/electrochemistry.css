@@ -5,16 +5,16 @@
    ========================================================================== */
 
 :root {
-  --ec-bg: #f6f8fc;
-  --ec-panel: rgba(255, 255, 255, 0.94);
-  --ec-panel-solid: #ffffff;
-  --ec-surface: #f1f5f9;
-  --ec-surface-2: #e2e8f0;
-  --ec-line: rgba(15, 23, 42, 0.14);
-  --ec-line-strong: rgba(15, 23, 42, 0.28);
-  --ec-text: #0f172a;
-  --ec-muted: #334155;
-  --ec-dim: #475569;
+  --ec-bg: color-mix(in srgb, var(--accent) 5%, var(--surface-elevated));
+  --ec-panel: var(--surface-elevated);
+  --ec-panel-solid: var(--surface-elevated);
+  --ec-surface: color-mix(in srgb, var(--accent) 5%, var(--surface-elevated));
+  --ec-surface-2: color-mix(in srgb, var(--accent) 9%, var(--surface-elevated));
+  --ec-line: color-mix(in srgb, var(--text-primary) 15%, transparent);
+  --ec-line-strong: color-mix(in srgb, var(--text-primary) 31%, transparent);
+  --ec-text: var(--text-primary);
+  --ec-muted: color-mix(in srgb, var(--text-primary) 80%, transparent);
+  --ec-dim: color-mix(in srgb, var(--text-primary) 80%, transparent);
   --ec-accent: #4338ca;
   --ec-accent-soft: rgba(67, 56, 202, 0.11);
   --ec-anode: #b45309;
@@ -33,18 +33,7 @@ html[data-theme="vaporwave"],
 html[data-theme="bark"],
 html[data-theme="mandelbrot"],
 html[data-theme="lavalamp"] {
-  --ec-bg: #080f1c;
-  --ec-panel: rgba(13, 22, 38, 0.95);
-  --ec-panel-solid: #0f1a2d;
-  --ec-surface: #132138;
-  --ec-surface-2: #192b47;
-  --ec-line: rgba(148, 197, 240, 0.22);
-  --ec-line-strong: rgba(148, 197, 240, 0.4);
-  --ec-text: #eef6ff;
-  --ec-muted: #c7daee;
-  --ec-dim: #9db7d2;
   --ec-accent: #60a5fa;
-  --ec-accent-soft: rgba(56, 189, 248, 0.14);
   --ec-anode: #fbbf24;
   --ec-cathode: #38bdf8;
   --ec-ok: #4ade80;
@@ -78,7 +67,6 @@ body {
   min-height: 100vh;
   font-family: var(--font-sans, 'Inter', system-ui, -apple-system, sans-serif);
   color: var(--ec-text);
-  background: var(--bg, var(--ec-bg));
 }
 
 .skip-link {
@@ -89,8 +77,8 @@ body {
   left: 1rem;
   top: 1rem;
   z-index: 999;
-  background: #ffffff;
-  color: #0f172a;
+  background: var(--surface-elevated);
+  color: var(--text-primary);
   padding: 0.55rem 1rem;
   border-radius: 6px;
   font-weight: 700;
@@ -131,7 +119,7 @@ body {
   font-weight: 800;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: var(--ec-accent);
+  color: color-mix(in srgb, var(--ec-accent) 40%, var(--text-primary));
 }
 
 .ec-pill {
@@ -155,7 +143,7 @@ h1 {
 
 h1 em {
   font-style: normal;
-  color: var(--ec-accent);
+  color: color-mix(in srgb, var(--ec-accent) 40%, var(--text-primary));
 }
 
 h2 {
@@ -187,7 +175,7 @@ p {
 
 .ec-hero a,
 .ec-card a {
-  color: var(--ec-link);
+  color: color-mix(in srgb, var(--ec-link) 40%, var(--text-primary));
   font-weight: 700;
 }
 
@@ -239,7 +227,7 @@ p {
   letter-spacing: 0.12em;
   text-transform: uppercase;
   margin: 0 0 0.35rem;
-  color: var(--ec-accent);
+  color: color-mix(in srgb, var(--ec-accent) 40%, var(--text-primary));
 }
 
 .ec-callout {
@@ -287,7 +275,7 @@ p {
   font-family: 'JetBrains Mono', ui-monospace, monospace;
   font-size: 0.85rem;
   font-weight: 800;
-  color: var(--ec-accent);
+  color: color-mix(in srgb, var(--ec-accent) 40%, var(--text-primary));
 }
 
 .ec-wire-line {
@@ -450,7 +438,7 @@ html[data-theme="lavalamp"] .ec-card .tl-wrap {
   font-weight: 800;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--ec-accent);
+  color: color-mix(in srgb, var(--ec-accent) 40%, var(--text-primary));
 }
 
 .ec-sim-sub {
@@ -692,7 +680,7 @@ html[data-theme="lavalamp"] .ec-seg-btn.is-active {
   font-family: 'JetBrains Mono', ui-monospace, monospace;
   font-size: 0.82rem;
   font-weight: 700;
-  color: var(--ec-accent);
+  color: color-mix(in srgb, var(--ec-accent) 40%, var(--text-primary));
 }
 
 .ec-card select,
@@ -780,7 +768,7 @@ input:focus-visible {
   font-family: 'JetBrains Mono', ui-monospace, monospace;
   font-size: clamp(1.15rem, 2.2vw, 1.48rem);
   font-weight: 800;
-  color: var(--ec-accent);
+  color: color-mix(in srgb, var(--ec-accent) 40%, var(--text-primary));
   margin: 0 0 0.35rem;
 }
 
@@ -916,7 +904,7 @@ input:focus-visible {
   font-family: 'JetBrains Mono', ui-monospace, monospace;
   font-size: 0.82rem;
   font-weight: 800;
-  color: var(--ec-ok);
+  color: color-mix(in srgb, var(--ec-ok) 40%, var(--text-primary));
 }
 
 .ec-drill-q {
@@ -955,8 +943,8 @@ input:focus-visible {
   font-size: 0.85rem;
 }
 
-.ec-ok { color: var(--ec-ok); font-weight: 800; }
-.ec-no { color: var(--ec-no); font-weight: 800; }
+.ec-ok { color: color-mix(in srgb, var(--ec-ok) 40%, var(--text-primary)); font-weight: 800; }
+.ec-no { color: color-mix(in srgb, var(--ec-no) 40%, var(--text-primary)); font-weight: 800; }
 
 .ec-quiz-item {
   border: 1px solid var(--ec-line);
@@ -1013,7 +1001,7 @@ input:focus-visible {
   font-weight: 800;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--ec-accent);
+  color: color-mix(in srgb, var(--ec-accent) 40%, var(--text-primary));
 }
 
 .ec-link strong {
@@ -1061,8 +1049,7 @@ input:focus-visible {
 
 @media print {
   body {
-    background: #ffffff !important;
-    color: #111827 !important;
+    color: var(--text-primary) !important;
   }
   .ec-hero,
   .ec-card,
@@ -1074,16 +1061,16 @@ input:focus-visible {
   .ec-link,
   .ec-formula-card,
   .ec-formula-box {
-    background: #ffffff !important;
-    color: #111827 !important;
-    border-color: #cbd5e1 !important;
+    background: var(--surface-elevated) !important;
+    color: var(--text-primary) !important;
+    border-color: color-mix(in srgb, var(--text-primary) 20%, transparent) !important;
     box-shadow: none !important;
   }
   p, li, figcaption, td, th, .ec-sim-sub, .ec-kicker, .ec-eyebrow, .ec-readout, .ec-stat span {
-    color: #1f2937 !important;
+    color: var(--text-primary) !important;
   }
   h1, h2, h3, strong, .ec-stat b, .ec-voltage-big, .ec-eq-line {
-    color: #111827 !important;
+    color: var(--text-primary) !important;
   }
   .ec-toc,
   .ec-controls,

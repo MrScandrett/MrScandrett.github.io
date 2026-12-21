@@ -470,10 +470,10 @@
     // Measure staff lines + subtle opening/closing barlines
     for (var ln = 0; ln < 5; ln++) {
       var ly = topY + ln * sp;
-      o.push('<line x1="' + left + '" y1="' + ly + '" x2="' + staffRight + '" y2="' + ly + '" stroke="#738986" stroke-width="0.95"/>');
+      o.push('<line x1="' + left + '" y1="' + ly + '" x2="' + staffRight + '" y2="' + ly + '" stroke="var(--hd-screen-muted)" stroke-width="0.95"/>');
     }
-    o.push('<line x1="' + left + '" y1="' + topY + '" x2="' + left + '" y2="' + bottomY + '" stroke="#3c5552" stroke-width="1.25"/>');
-    o.push('<line x1="' + staffRight + '" y1="' + topY + '" x2="' + staffRight + '" y2="' + bottomY + '" stroke="#3c5552" stroke-width="' + (isSpread ? '1.25' : '1.1') + '"/>');
+    o.push('<line x1="' + left + '" y1="' + topY + '" x2="' + left + '" y2="' + bottomY + '" stroke="var(--hd-screen-muted)" stroke-width="1.25"/>');
+    o.push('<line x1="' + staffRight + '" y1="' + topY + '" x2="' + staffRight + '" y2="' + bottomY + '" stroke="var(--hd-screen-muted)" stroke-width="' + (isSpread ? '1.25' : '1.1') + '"/>');
     o.push(MN.clef(isBass ? 'bass' : 'treble', 15, bottomY, half));
 
     if (isSpread) {
@@ -484,11 +484,11 @@
       parsed.forEach(function (p, i) {
         var nx = parsed.length > 1 ? startX + i * stepX : (startX + endX) / 2;
         var ny = bottomY - p.step * half;
-        var color = p.isRoot ? '#0f5c4e' : p.isExt ? '#a05a00' : '#183330';
+        var color = p.isRoot ? 'var(--hd-root-ink)' : p.isExt ? 'var(--hd-ext-ink)' : 'var(--hd-screen-ink)';
         var cls = p.isRoot ? 'hd-note-root' : p.isExt ? 'hd-note-ext' : '';
         MN.ledgerSteps(p.step).forEach(function (ls) {
           var lgy = bottomY - ls * half;
-          o.push('<line x1="' + (nx - 8) + '" y1="' + lgy + '" x2="' + (nx + 8) + '" y2="' + lgy + '" stroke="#5c7270" stroke-width="0.95"/>');
+          o.push('<line x1="' + (nx - 8) + '" y1="' + lgy + '" x2="' + (nx + 8) + '" y2="' + lgy + '" stroke="var(--hd-screen-muted)" stroke-width="0.95"/>');
         });
         if (p.accVal !== null) {
           o.push(MN.accidental(p.accVal, nx - 14.5, ny, sp, cls));
@@ -498,7 +498,7 @@
           '<title>' + esc(p.n.name + ' · ' + p.n.token) + '</title></g>');
         var roleTxt = p.isRoot ? 'R' : p.n.token;
         o.push('<text x="' + nx.toFixed(1) + '" y="' + labelY.toFixed(1) + '" text-anchor="middle" font-size="8.4" font-weight="800" fill="' + color + '">' + esc(p.n.name) + '</text>');
-        o.push('<text x="' + nx.toFixed(1) + '" y="' + (labelY + 9.5).toFixed(1) + '" text-anchor="middle" font-size="6.8" font-weight="700" fill="' + (p.isBassNote ? '#0f5c4e' : '#5b726f') + '">' + esc(p.isBassNote ? roleTxt + '↓' : roleTxt) + '</text>');
+        o.push('<text x="' + nx.toFixed(1) + '" y="' + (labelY + 9.5).toFixed(1) + '" text-anchor="middle" font-size="6.8" font-weight="700" fill="' + (p.isBassNote ? 'var(--hd-root-ink)' : 'var(--hd-screen-muted)') + '">' + esc(p.isBassNote ? roleTxt + '↓' : roleTxt) + '</text>');
       });
       return '<svg class="hd-staff-svg" viewBox="0 0 ' + W + ' ' + Math.round(H) + '" role="img" aria-label="Chord tones spread as an arpeggio">' + o.join('') + '</svg>';
     }
@@ -511,7 +511,7 @@
     });
     Object.keys(ledgers).forEach(function (k) {
       var y = bottomY - Number(k) * half;
-      o.push('<line x1="' + (noteX - 11) + '" y1="' + y + '" x2="' + (noteX + 20) + '" y2="' + y + '" stroke="#5c7270" stroke-width="0.95"/>');
+      o.push('<line x1="' + (noteX - 11) + '" y1="' + y + '" x2="' + (noteX + 20) + '" y2="' + y + '" stroke="var(--hd-screen-muted)" stroke-width="0.95"/>');
     });
 
     // Horizontal second offsets + smart accidental column packing (closest column first)
@@ -591,9 +591,9 @@
     // Clean right-hand margin callout pills (never crossed by staff lines!)
     callouts.forEach(function (c) {
       var p = c.it.p;
-      var bg = p.isRoot ? '#dff3ee' : p.isExt ? '#fdf0d4' : '#edf2f0';
-      var border = p.isRoot ? '#5ca897' : p.isExt ? '#deb261' : '#c6d4d0';
-      var ink = p.isRoot ? '#0c4d41' : p.isExt ? '#7c4400' : '#183330';
+      var bg = p.isRoot ? 'var(--hd-root-soft)' : p.isExt ? 'var(--hd-ext-soft)' : 'var(--hd-soft)';
+      var border = p.isRoot ? 'var(--hd-root-ink)' : p.isExt ? 'var(--hd-ext-ink)' : 'var(--hd-edge)';
+      var ink = 'var(--hd-screen-ink)';
       var role = p.isRoot ? 'R' : p.n.token;
       var tag = p.isBassNote ? role + ' · B' : role;
       var py = c.y - 6.2;
@@ -626,7 +626,7 @@
       var fill = hit ? (isRoot ? '#176153' : isExt ? '#f6c96c' : '#8fd8c7') : (black ? '#192a29' : '#fffdf7');
       var txt = hit ? (isRoot ? '#fff' : '#122a28') : '';
       // SVG ignores background-color; it tells contrast checkers what the label really sits on.
-      o.push('<g data-hd-midi="' + midi + '"' + (hit ? ' style="background-color:' + fill + '"' : '') + '><rect x="' + x.toFixed(1) + '" y="1" width="' + w.toFixed(1) + '" height="' + h + '" rx="2" fill="' + fill + '" stroke="#173330" stroke-width="1"/>');
+      o.push('<g data-hd-midi="' + midi + '"' + (hit ? ' style="background-color:' + fill + '"' : '') + '><rect x="' + x.toFixed(1) + '" y="1" width="' + w.toFixed(1) + '" height="' + h + '" rx="2" fill="' + fill + '" stroke="var(--hd-screen-ink)" stroke-width="1"/>');
       if (hit) {
         o.push('<text x="' + (x + w / 2).toFixed(1) + '" y="' + (h - 9) + '" text-anchor="middle" font-size="' + (black ? 9 : 10.5) + '" font-weight="800" fill="' + txt + '">' + esc(hit.name) + '</text>');
       }
@@ -656,28 +656,28 @@
     var first = !pos.length || Math.max.apply(null, pos) <= 4 ? 1 : Math.min.apply(null, pos);
     var o = [];
     for (var f = 0; f <= 4; f++) {
-      o.push('<line x1="' + left + '" y1="' + (topY + f * fretH) + '" x2="' + right + '" y2="' + (topY + f * fretH) + '" stroke="#173330" stroke-width="' + (f === 0 && first === 1 ? 3.5 : 1) + '"/>');
+      o.push('<line x1="' + left + '" y1="' + (topY + f * fretH) + '" x2="' + right + '" y2="' + (topY + f * fretH) + '" stroke="var(--hd-screen-ink)" stroke-width="' + (f === 0 && first === 1 ? 3.5 : 1) + '"/>');
     }
-    if (first > 1) o.push('<text x="6" y="' + (topY + fretH * 0.65) + '" font-size="10" font-weight="800" fill="#173330">' + first + 'fr</text>');
+    if (first > 1) o.push('<text x="6" y="' + (topY + fretH * 0.65) + '" font-size="10" font-weight="800" fill="var(--hd-screen-ink)">' + first + 'fr</text>');
     var played = [];
     frets.forEach(function (fr, i) {
       var x = left + i * sp;
-      o.push('<line x1="' + x + '" y1="' + topY + '" x2="' + x + '" y2="' + (topY + 4 * fretH) + '" stroke="#3c5552" stroke-width="' + (1 + (nStr - 1 - i) * 0.22).toFixed(2) + '"/>');
+      o.push('<line x1="' + x + '" y1="' + topY + '" x2="' + x + '" y2="' + (topY + 4 * fretH) + '" stroke="var(--hd-screen-muted)" stroke-width="' + (1 + (nStr - 1 - i) * 0.22).toFixed(2) + '"/>');
       if (fr === 'x') {
-        o.push('<text x="' + x + '" y="' + (topY - 9) + '" text-anchor="middle" font-size="12" font-weight="700" fill="#687f7c">×</text>');
+        o.push('<text x="' + x + '" y="' + (topY - 9) + '" text-anchor="middle" font-size="12" font-weight="700" fill="var(--hd-screen-muted)">×</text>');
       } else {
         var midi = open[i] + fr;
         played.push(midi);
         var isR = mod(midi, 12) === rootPC;
         if (fr === 0) {
-          o.push('<circle data-hd-midi="' + midi + '" cx="' + x + '" cy="' + (topY - 12) + '" r="5" fill="' + (isR ? '#176153' : 'none') + '" stroke="#176153" stroke-width="1.6"/>');
+          o.push('<circle data-hd-midi="' + midi + '" cx="' + x + '" cy="' + (topY - 12) + '" r="5" fill="' + (isR ? 'var(--hd-root-ink)' : 'none') + '" stroke="var(--hd-root-ink)" stroke-width="1.6"/>');
         } else {
           var cy = topY + (fr - first + 0.5) * fretH;
-          o.push('<g data-hd-midi="' + midi + '"><circle cx="' + x + '" cy="' + cy + '" r="8" fill="' + (isR ? '#176153' : '#122a28') + '"/>' +
-            (isR ? '<text x="' + x + '" y="' + (cy + 3.2) + '" text-anchor="middle" font-size="8.5" font-weight="800" fill="#fff">R</text>' : '') + '</g>');
+          o.push('<g data-hd-midi="' + midi + '"><circle cx="' + x + '" cy="' + cy + '" r="8" fill="' + (isR ? 'var(--hd-root-ink)' : 'var(--hd-screen-ink)') + '"/>' +
+            (isR ? '<text x="' + x + '" y="' + (cy + 3.2) + '" text-anchor="middle" font-size="8.5" font-weight="800" fill="var(--hd-screen)">R</text>' : '') + '</g>');
         }
       }
-      o.push('<text x="' + x + '" y="' + (topY + 4 * fretH + 14) + '" text-anchor="middle" font-size="10" font-weight="800" fill="#2c4a46">' + names[i] + '</text>');
+      o.push('<text x="' + x + '" y="' + (topY + 4 * fretH + 14) + '" text-anchor="middle" font-size="10" font-weight="800" fill="var(--hd-screen-ink)">' + names[i] + '</text>');
     });
     return {
       html: '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(label) + ' chord diagram">' + o.join('') + '</svg>',

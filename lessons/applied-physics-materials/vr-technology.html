@@ -13,17 +13,13 @@
     /* ── page chrome ── */
     body {
       margin: 0;
-      color: #182631;
-      background:
-        radial-gradient(1100px 520px at 10% -10%, rgba(111, 76, 255, 0.14), transparent 58%),
-        radial-gradient(920px 460px at 100% 0%,   rgba(0, 212, 255, 0.10), transparent 54%),
-        linear-gradient(180deg, #f4f2ff 0%, #eef3f6 100%);
+      color: var(--text-primary);
     }
 
     .vr-topbar {
       position: sticky; top: 0; z-index: 40;
       backdrop-filter: blur(14px) saturate(140%);
-      background: rgba(244, 242, 255, 0.88);
+      background: color-mix(in srgb, var(--accent) 5%, var(--surface-elevated));
       border-bottom: 1px solid rgba(111, 76, 255, 0.14);
     }
     .vr-topbar-inner, .vr-shell {
@@ -34,9 +30,9 @@
       min-height: 54px;
       display: flex; align-items: center; justify-content: space-between; gap: 1rem;
     }
-    .vr-topbar a { color: #5534c8; text-decoration: none; font-size: 0.82rem; font-weight: 700; }
-    .vr-topbar a:hover { color: #2f1e88; }
-    .vr-topbar-title { font-size: 0.92rem; font-weight: 800; letter-spacing: -0.01em; text-align: center; color: #1a0533; }
+    .vr-topbar a { color: color-mix(in srgb, #5534c8 40%, var(--text-primary)); text-decoration: none; font-size: 0.82rem; font-weight: 700; }
+    .vr-topbar a:hover { color: color-mix(in srgb, #37239f 40%, var(--text-primary)); }
+    .vr-topbar-title { font-size: 0.92rem; font-weight: 800; letter-spacing: -0.01em; text-align: center; color: color-mix(in srgb, #5a11b0 40%, var(--text-primary)); }
 
     .vr-shell { padding: 2rem 0 3rem; display: grid; gap: 1.2rem; }
     /* Grid items default to min-width:auto, so the wide code samples can make
@@ -50,12 +46,12 @@
     .vr-card {
       border-radius: 26px;
       border: 1px solid rgba(111, 76, 255, 0.14);
-      background: linear-gradient(180deg, rgba(255,255,255,0.97), rgba(244,242,255,0.96));
+      background: linear-gradient(180deg, var(--surface-elevated), color-mix(in srgb, var(--accent) 5%, var(--surface-elevated)));
       box-shadow: 0 18px 40px rgba(15,23,42,0.08);
       padding: 2rem 2.2rem;
     }
-    .vr-card h2 { margin: 0 0 0.6rem; font-size: 1.2rem; font-weight: 800; color: #1a0533; }
-    .vr-card p  { margin: 0 0 0.7rem; line-height: 1.65; color: #3a3a4a; }
+    .vr-card h2 { margin: 0 0 0.6rem; font-size: 1.2rem; font-weight: 800; color: color-mix(in srgb, #5a11b0 40%, var(--text-primary)); }
+    .vr-card p  { margin: 0 0 0.7rem; line-height: 1.65; color: color-mix(in srgb, var(--text-primary) 80%, transparent); }
     .vr-card p:last-child { margin-bottom: 0; }
 
     /* ── hero ── */
@@ -66,8 +62,8 @@
       background:
         radial-gradient(ellipse at 18% 35%, rgba(111, 76, 255, 0.82), transparent 54%),
         radial-gradient(ellipse at 82% 68%, rgba(0, 212, 255, 0.6), transparent 52%),
-        linear-gradient(135deg, #1a0533 0%, #0d1b3e 100%);
-      color: #fff;
+        linear-gradient(135deg, color-mix(in srgb, #5a11b0 13%, var(--surface-elevated)) 0%, color-mix(in srgb, #2246a0 13%, var(--surface-elevated)) 100%);
+      color: var(--text-primary);
       padding: 2.4rem 2.4rem 2rem;
       display: grid;
       grid-template-columns: 1fr auto;
@@ -77,10 +73,10 @@
     @media (max-width: 640px) { .vr-hero-card { grid-template-columns: 1fr; } }
     .vr-hero-kicker {
       font-size: 0.72rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase;
-      color: rgba(180,160,255,0.88); margin-bottom: 0.5rem;
+      color: color-mix(in srgb, #4113ec 38%, var(--text-primary)); margin-bottom: 0.5rem;
     }
     .vr-hero-title { font-size: clamp(1.5rem,3.5vw,2.2rem); font-weight: 900; margin: 0 0 0.6rem; line-height: 1.1; }
-    .vr-hero-sub   { font-size: 0.95rem; color: rgba(210,230,255,0.82); margin: 0; max-width: 52ch; line-height: 1.55; }
+    .vr-hero-sub   { font-size: 0.95rem; color: color-mix(in srgb, #1373ec 38%, var(--text-primary)); margin: 0; max-width: 52ch; line-height: 1.55; }
     .vr-hero-badge {
       display: flex; flex-direction: column; gap: 0.5rem; align-items: flex-end;
       font-size: 0.72rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase;
@@ -88,16 +84,16 @@
     .vr-hero-badge span {
       padding: 0.28rem 0.72rem;
       border-radius: 999px;
-      background: rgba(255,255,255,0.1);
-      border: 1px solid rgba(210,230,255,0.18);
-      color: #e8f0ff;
+      background: color-mix(in srgb, var(--text-primary) 10%, transparent);
+      border: 1px solid color-mix(in srgb, var(--text-primary) 23%, transparent);
+      color: var(--text-primary);
       white-space: nowrap;
     }
 
     /* ── section headings ── */
     .vr-section-label {
       font-size: 0.68rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase;
-      color: #6f4cff; margin: 0 0 0.8rem; display: flex; align-items: center; gap: 0.5rem;
+      color: color-mix(in srgb, #3e13ec 40%, var(--text-primary)); margin: 0 0 0.8rem; display: flex; align-items: center; gap: 0.5rem;
     }
     .vr-section-label::after { content: ""; flex: 1; height: 1px; background: rgba(111,76,255,0.18); }
 
@@ -130,7 +126,7 @@
     .vr-mini-title {
       font-size: 0.88rem;
       font-weight: 800;
-      color: #1a0533;
+      color: color-mix(in srgb, #5a11b0 40%, var(--text-primary));
       margin: 0;
     }
     .vr-mini-date {
@@ -138,7 +134,7 @@
       font-weight: 800;
       letter-spacing: 0.08em;
       text-transform: uppercase;
-      color: rgba(111,76,255,0.7);
+      color: color-mix(in srgb, #3e13ec 40%, var(--text-primary));
     }
 
     /* ── concept grid ── */
@@ -154,8 +150,8 @@
       background: rgba(111,76,255,0.04);
       padding: 1.1rem 1.2rem;
     }
-    .vr-concept-block h3 { margin: 0 0 0.4rem; font-size: 0.95rem; font-weight: 800; color: #2f1e88; }
-    .vr-concept-block p  { margin: 0; font-size: 0.86rem; line-height: 1.55; color: #3a3a4a; }
+    .vr-concept-block h3 { margin: 0 0 0.4rem; font-size: 0.95rem; font-weight: 800; color: color-mix(in srgb, #37239f 40%, var(--text-primary)); }
+    .vr-concept-block p  { margin: 0; font-size: 0.86rem; line-height: 1.55; color: color-mix(in srgb, var(--text-primary) 80%, transparent); }
     .vr-concept-icon     { font-size: 1.5rem; margin-bottom: 0.4rem; display: block; }
 
     /* ══════════════════════════════════════════
@@ -164,12 +160,12 @@
     .vr-sim-card {
       border-radius: 26px;
       border: 1px solid rgba(0,212,255,0.22);
-      background: linear-gradient(160deg, #0d1b3e 0%, #1a0533 100%);
+      background: linear-gradient(160deg, color-mix(in srgb, #2246a0 13%, var(--surface-elevated)) 0%, color-mix(in srgb, #5a11b0 13%, var(--surface-elevated)) 100%);
       padding: 2rem 2.2rem;
-      color: #fff;
+      color: var(--text-primary);
     }
-    .vr-sim-card h2 { color: #c8b8ff; margin: 0 0 0.3rem; font-size: 1.15rem; font-weight: 800; }
-    .vr-sim-card p  { color: rgba(210,230,255,0.8); font-size: 0.88rem; margin: 0 0 1.4rem; line-height: 1.55; }
+    .vr-sim-card h2 { color: color-mix(in srgb, #4413ec 38%, var(--text-primary)); margin: 0 0 0.3rem; font-size: 1.15rem; font-weight: 800; }
+    .vr-sim-card p  { color: color-mix(in srgb, #1373ec 38%, var(--text-primary)); font-size: 0.88rem; margin: 0 0 1.4rem; line-height: 1.55; }
 
     /* head */
     .vr-sim-scene {
@@ -184,7 +180,7 @@
       width: 100%; height: 100%;
       border-radius: 20px;
       border: 1px solid rgba(111,76,255,0.3);
-      background: #0a0820;
+      background: var(--surface-elevated);
       display: block;
       cursor: grab;
     }
@@ -197,14 +193,14 @@
       padding: 0.5rem 1.1rem; border-radius: 999px;
       border: 1px solid rgba(111,76,255,0.4);
       background: rgba(111,76,255,0.18);
-      color: #c8b8ff; font-size: 0.82rem; font-weight: 700; cursor: pointer;
+      color: color-mix(in srgb, #4413ec 38%, var(--text-primary)); font-size: 0.82rem; font-weight: 700; cursor: pointer;
       transition: background 0.15s, border-color 0.15s;
     }
     .vr-sim-btn:hover  { background: rgba(111,76,255,0.32); border-color: rgba(111,76,255,0.6); }
     .vr-sim-btn.active { background: rgba(111,76,255,0.55); border-color: #6f4cff; color: #fff; }
 
     .vr-sim-label {
-      text-align: center; font-size: 0.78rem; color: rgba(180,160,255,0.72);
+      text-align: center; font-size: 0.78rem; color: color-mix(in srgb, #4113ec 38%, var(--text-primary));
       font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
     }
 
@@ -212,22 +208,22 @@
     .vr-angle-row {
       display: flex; align-items: center; gap: 0.8rem; margin: 1rem 0 0.4rem;
     }
-    .vr-angle-row label { font-size: 0.8rem; color: rgba(180,160,255,0.8); white-space: nowrap; }
+    .vr-angle-row label { font-size: 0.8rem; color: color-mix(in srgb, #4113ec 38%, var(--text-primary)); white-space: nowrap; }
     #vr-angle-slider {
       flex: 1; accent-color: #6f4cff; cursor: pointer;
     }
-    #vr-angle-val { font-size: 0.8rem; color: #c8b8ff; min-width: 3.5ch; text-align: right; }
+    #vr-angle-val { font-size: 0.8rem; color: color-mix(in srgb, #4413ec 38%, var(--text-primary)); min-width: 3.5ch; text-align: right; }
 
     /* ear meter */
     .vr-ear-meters {
       display: flex; gap: 1rem; justify-content: center; margin-top: 1rem;
     }
     .vr-ear-meter { display: flex; flex-direction: column; align-items: center; gap: 0.35rem; }
-    .vr-ear-meter-label { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: rgba(180,160,255,0.72); }
+    .vr-ear-meter-label { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: color-mix(in srgb, #4113ec 38%, var(--text-primary)); }
     .vr-ear-bar-wrap {
       width: 38px; height: 110px;
       border-radius: 8px;
-      background: rgba(255,255,255,0.05);
+      background: color-mix(in srgb, var(--text-primary) 5%, transparent);
       border: 1px solid rgba(111,76,255,0.2);
       display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden;
     }
@@ -254,7 +250,7 @@
     .vr-stereo-eye-label {
       position: absolute; bottom: 0.5rem; left: 50%; transform: translateX(-50%);
       font-size: 0.66rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase;
-      background: rgba(0,0,0,0.55); color: #c8b8ff; padding: 0.18rem 0.5rem; border-radius: 999px;
+      background: var(--surface-elevated); color: color-mix(in srgb, #4413ec 38%, var(--text-primary)); padding: 0.18rem 0.5rem; border-radius: 999px;
     }
     .vr-stereo-merged {
       border-radius: 16px;
@@ -267,12 +263,12 @@
     .vr-stereo-merged-label {
       position: absolute; top: 0.5rem; left: 50%; transform: translateX(-50%);
       font-size: 0.66rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase;
-      background: rgba(0,0,0,0.55); color: #00d4ff; padding: 0.18rem 0.5rem; border-radius: 999px;
+      background: var(--surface-elevated); color: color-mix(in srgb, #13c7ec 38%, var(--text-primary)); padding: 0.18rem 0.5rem; border-radius: 999px;
     }
     #vr-iod-row { display: flex; align-items: center; gap: 0.8rem; margin-top: 0.8rem; }
-    #vr-iod-row label { font-size: 0.8rem; color: #3a3a4a; white-space: nowrap; }
+    #vr-iod-row label { font-size: 0.8rem; color: color-mix(in srgb, var(--text-primary) 80%, transparent); white-space: nowrap; }
     #vr-iod-slider { flex: 1; accent-color: #6f4cff; cursor: pointer; }
-    #vr-iod-val { font-size: 0.8rem; color: #2f1e88; min-width: 3.5ch; text-align: right; }
+    #vr-iod-val { font-size: 0.8rem; color: color-mix(in srgb, #37239f 40%, var(--text-primary)); min-width: 3.5ch; text-align: right; }
 
     /* ── code blocks ── */
     .vr-code-card {
@@ -300,7 +296,7 @@
       white-space: pre;
     }
     .c-k  { color: #ff79c6; } /* keyword */
-    .c-fn { color: #50fa7b; } /* function */
+    .c-fn { color: color-mix(in srgb, #13ec4a 38%, var(--text-primary)); } /* function */
     .c-s  { color: #f1fa8c; } /* string */
     .c-c  { color: #6f7eab; }
 :where(html[data-lighting="night"]) .c-c { color: #6f7eab; }
@@ -317,14 +313,14 @@
       padding: 0.9rem 1.1rem;
       margin: 1rem 0;
       font-size: 0.88rem;
-      color: #2f1e88;
+      color: color-mix(in srgb, #37239f 40%, var(--text-primary));
       line-height: 1.55;
     }
-    .vr-callout strong { color: #1a0533; }
+    .vr-callout strong { color: color-mix(in srgb, #5a11b0 40%, var(--text-primary)); }
 
     /* ── quiz ── */
     .vr-quiz-block { margin: 0.6rem 0; }
-    .vr-quiz-q { font-size: 0.9rem; font-weight: 700; color: #1a0533; margin-bottom: 0.5rem; }
+    .vr-quiz-q { font-size: 0.9rem; font-weight: 700; color: color-mix(in srgb, #5a11b0 40%, var(--text-primary)); margin-bottom: 0.5rem; }
     .vr-quiz-options { display: flex; flex-direction: column; gap: 0.38rem; }
     .vr-quiz-opt {
       display: flex; align-items: center; gap: 0.6rem;
@@ -334,10 +330,10 @@
       cursor: pointer; font-size: 0.86rem; transition: background 0.12s, border-color 0.12s;
     }
     .vr-quiz-opt:hover { background: rgba(111,76,255,0.1); border-color: rgba(111,76,255,0.3); }
-    .vr-quiz-opt.correct { background: rgba(52,199,89,0.12); border-color: #34c759; color: #1a5c2a; }
-    .vr-quiz-opt.wrong   { background: rgba(255,59,48,0.09); border-color: #ff3b30; color: #6b1515; }
+    .vr-quiz-opt.correct { background: rgba(52,199,89,0.12); border-color: #34c759; color: color-mix(in srgb, #2b9745 40%, var(--text-primary)); }
+    .vr-quiz-opt.wrong   { background: rgba(255,59,48,0.09); border-color: #ff3b30; color: color-mix(in srgb, #a22020 40%, var(--text-primary)); }
     .vr-quiz-opt input   { accent-color: #6f4cff; }
-    .vr-quiz-feedback    { margin-top: 0.5rem; font-size: 0.82rem; min-height: 1.2em; color: #2f1e88; }
+    .vr-quiz-feedback    { margin-top: 0.5rem; font-size: 0.82rem; min-height: 1.2em; color: color-mix(in srgb, #37239f 40%, var(--text-primary)); }
 
     /* ── flip cards (Section 01) ── */
     .vr-flip-grid {
@@ -369,9 +365,9 @@
       text-align: center; gap: 0.45rem;
     }
     .vr-flip-icon { font-size: 2rem; line-height: 1; }
-    .vr-flip-front h3 { margin: 0; font-size: 0.95rem; font-weight: 800; color: #2f1e88; }
+    .vr-flip-front h3 { margin: 0; font-size: 0.95rem; font-weight: 800; color: color-mix(in srgb, #37239f 40%, var(--text-primary)); }
     .vr-flip-hint {
-      font-size: 0.66rem; color: rgba(111,76,255,0.55);
+      font-size: 0.66rem; color: color-mix(in srgb, #3e13ec 40%, var(--text-primary));
       font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase;
     }
     .vr-flip-back {
@@ -379,8 +375,8 @@
       transform: rotateY(180deg);
       display: flex; flex-direction: column; justify-content: center; gap: 0.3rem;
     }
-    .vr-flip-back h3 { margin: 0; font-size: 0.88rem; font-weight: 800; color: #2f1e88; }
-    .vr-flip-back p  { margin: 0; font-size: 0.79rem; line-height: 1.52; color: #3a3a4a; }
+    .vr-flip-back h3 { margin: 0; font-size: 0.88rem; font-weight: 800; color: color-mix(in srgb, #37239f 40%, var(--text-primary)); }
+    .vr-flip-back p  { margin: 0; font-size: 0.79rem; line-height: 1.52; color: color-mix(in srgb, var(--text-primary) 80%, transparent); }
     .vr-flip-back-content { display: flex; flex-direction: column; gap: 0.3rem; }
 
     /* ── flashcard overflow fixes (choose one mode on .vr-flip-grid) ── */
@@ -434,12 +430,12 @@
       padding: 0.28rem 0.72rem; border-radius: 8px;
       border: 1px solid rgba(111,76,255,0.28);
       background: rgba(111,76,255,0.1);
-      color: rgba(180,160,255,0.75); font-size: 0.71rem; font-weight: 700;
+      color: color-mix(in srgb, #4113ec 38%, var(--text-primary)); font-size: 0.71rem; font-weight: 700;
       cursor: pointer; transition: background 0.15s, color 0.15s, border-color 0.15s;
       font-family: inherit; letter-spacing: 0.03em;
     }
-    .vr-copy-btn:hover  { background: rgba(111,76,255,0.24); color: #c8b8ff; border-color: rgba(111,76,255,0.5); }
-    .vr-copy-btn.copied { background: rgba(52,199,89,0.18); border-color: #34c759; color: #34c759; }
+    .vr-copy-btn:hover  { background: rgba(111,76,255,0.24); color: color-mix(in srgb, #4413ec 38%, var(--text-primary)); border-color: rgba(111,76,255,0.5); }
+    .vr-copy-btn.copied { background: rgba(52,199,89,0.18); border-color: #34c759; color: color-mix(in srgb, #34c759 38%, var(--text-primary)); }
 
     /* ── quiz rationale ── */
     .vr-quiz-rationale {
@@ -447,8 +443,8 @@
       border-radius: 9px; font-size: 0.82rem; line-height: 1.5;
       animation: vr-rationale-in 0.22s ease;
     }
-    .vr-quiz-rationale.correct   { background: rgba(52,199,89,0.1);  color: #1a5c2a; border-left: 3px solid #34c759; }
-    .vr-quiz-rationale.incorrect { background: rgba(255,59,48,0.08); color: #6b1515; border-left: 3px solid #ff3b30; }
+    .vr-quiz-rationale.correct   { background: rgba(52,199,89,0.1);  color: color-mix(in srgb, #2b9745 40%, var(--text-primary)); border-left: 3px solid #34c759; }
+    .vr-quiz-rationale.incorrect { background: rgba(255,59,48,0.08); color: color-mix(in srgb, #a22020 40%, var(--text-primary)); border-left: 3px solid #ff3b30; }
     @keyframes vr-rationale-in { from { opacity:0; transform:translateY(4px); } to { opacity:1; transform:none; } }
 
     /* ── ear bar live update ── */
@@ -457,7 +453,7 @@
     /* ── breakout panel ── */
     .vr-breakout-card {
       border: 1px solid rgba(0,212,255,0.22);
-      background: linear-gradient(160deg, #0d1b3e 0%, #1a0533 100%);
+      background: linear-gradient(160deg, color-mix(in srgb, #2246a0 13%, var(--surface-elevated)) 0%, color-mix(in srgb, #5a11b0 13%, var(--surface-elevated)) 100%);
       padding: 0;
       overflow: hidden;
     }
@@ -482,7 +478,7 @@
       overflow: hidden;
       background:
         radial-gradient(circle at 50% 0%, rgba(0,212,255,0.12), transparent 45%),
-        linear-gradient(180deg, #0a0820 0%, #071322 100%);
+        linear-gradient(180deg, var(--surface-elevated) 0%, var(--surface-elevated) 100%);
       box-shadow: inset 0 0 40px rgba(0, 212, 255, 0.08);
     }
     .vr-breakout-overlay {
@@ -499,10 +495,10 @@
     .vr-breakout-chip {
       padding: 0.42rem 0.72rem;
       border-radius: 999px;
-      border: 1px solid rgba(200,184,255,0.2);
-      background: rgba(8, 14, 30, 0.72);
+      border: 1px solid color-mix(in srgb, var(--text-primary) 26%, transparent);
+      background: var(--surface-elevated);
       backdrop-filter: blur(10px);
-      color: #dce8ff;
+      color: var(--text-primary);
       font-size: 0.76rem;
       font-weight: 800;
       letter-spacing: 0.06em;
@@ -510,7 +506,7 @@
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
     }
     .vr-breakout-overlay strong {
-      color: #fff;
+      color: var(--text-primary);
       letter-spacing: normal;
       margin-left: 0.35rem;
     }
@@ -522,11 +518,11 @@
     }
     .vr-breakout-note {
       font-size: 0.88rem;
-      color: rgba(210,230,255,0.76);
+      color: color-mix(in srgb, #1373ec 38%, var(--text-primary));
       margin: 1rem 0 0;
       line-height: 1.6;
     }
-    .vr-breakout-note strong { color: #ffffff; }
+    .vr-breakout-note strong { color: var(--text-primary); }
 
     @media (max-width: 720px) {
       .vr-breakout-head,
@@ -613,7 +609,26 @@
       .vr-breakout-actions .vr-sim-btn { min-width: 0 !important; flex-basis: calc(50% - 0.3rem) !important; }
       .vr-breakout-actions .vr-sim-btn:last-child { flex-basis: 100% !important; }
     }
-  </style>
+  
+/* Drawing surfaces keep the palette their artwork was drawn for, in every theme. */
+#vr-room-canvas,
+#vr-left-eye,
+#vr-right-eye,
+#vr-merged-eye,
+#vr-breakout-container,
+.vr-code-card {
+  --surface-elevated: #0f1725;
+  --text-primary: #eef4fb;
+  --text: #eef4fb;
+  --text-muted: #b8c6d8;
+  color-scheme: dark;
+  color: var(--text-primary);
+}
+#vr-left-eye,
+#vr-right-eye,
+#vr-merged-eye { background: #0f1725; border-radius: 10px; }
+.vr-code-tab:not(.active) { color: #a9a3cf; }
+</style>
 </head>
 <body>
 <a class="skip-link" href="#main-content">Skip to content</a>
@@ -796,7 +811,7 @@
 
     <!-- ══ BINAURAL SIMULATOR ══ -->
     <div class="vr-sim-card">
-      <p class="vr-section-label" style="color:#00d4ff">02 — Binaural Audio Simulator</p>
+      <p class="vr-section-label" style="color:color-mix(in srgb, #13c7ec 38%, var(--text-primary))">02 — Binaural Audio Simulator</p>
       <h2>Move the Sound Source — Hear the Difference</h2>
       <p>Drag the sound source dot around the head below (or use the angle slider), then click <strong>Play Tone</strong> to hear binaural panning in real time. Watch the ear-level meters show how the signal shifts between left and right. This is exactly what a VR headset does with every sound in its world.</p>
 
@@ -1023,9 +1038,9 @@ renderer.<span class="c-fn">setAnimationLoop</span>(<span class="c-k">function</
     <!-- ══ BREAKOUT VR GAME ══ -->
     <div class="vr-card vr-breakout-card">
       <div class="vr-breakout-head">
-        <p class="vr-section-label" style="color:#00d4ff">04.5 — Interactive VR Game Demo</p>
-        <h2 style="color:#c8b8ff;">Breakout — A VR Arcade Classic</h2>
-        <p style="color: rgba(210,230,255,0.8);">Play a polished A-Frame Breakout mini-game inside the lesson. It works on desktop with keyboard or mouse, and in a headset with WebXR controls, so students can connect the VR concepts they just learned to a real interactive scene.</p>
+        <p class="vr-section-label" style="color:color-mix(in srgb, #13c7ec 38%, var(--text-primary))">04.5 — Interactive VR Game Demo</p>
+        <h2 style="color:color-mix(in srgb, #4413ec 38%, var(--text-primary));">Breakout — A VR Arcade Classic</h2>
+        <p style="color: color-mix(in srgb, #1373ec 38%, var(--text-primary));">Play a polished A-Frame Breakout mini-game inside the lesson. It works on desktop with keyboard or mouse, and in a headset with WebXR controls, so students can connect the VR concepts they just learned to a real interactive scene.</p>
       </div>
 
       <div class="vr-breakout-stage">
@@ -1258,12 +1273,12 @@ renderer.<span class="c-fn">setAnimationLoop</span>(<span class="c-k">function</
         A mathematical model of how your ear shape, head, and shoulders filter sound differently depending on direction. All modern VR engines (Unity, Godot, Three.js, Unreal) use HRTF lookup tables to pan audio binaurally. The brain learns to decode these filters from childhood — which is why binaural audio sounds uncannily real when done correctly.
       </div>
 
-      <div class="vr-callout" style="border-left-color:#00d4ff; background:rgba(0,212,255,0.06); color:#0a3040;">
+      <div class="vr-callout" style="border-left-color:#00d4ff; background:rgba(0,212,255,0.06); color:color-mix(in srgb, #1a7ea8 40%, var(--text-primary));">
         <strong>Lens Distortion Pre-Correction</strong><br>
         Wide-angle fresnel lenses in VR headsets introduce barrel distortion. The GPU renders a pincushion-distorted frame that the lens then stretches back to a natural-looking image. If you ever see a raw VR frame buffer, it looks like a warped fishbowl — this is intentional and corrects to straight lines through the optic.
       </div>
 
-      <div class="vr-callout" style="border-left-color:#34c759; background:rgba(52,199,89,0.06); color:#0d3318;">
+      <div class="vr-callout" style="border-left-color:#34c759; background:rgba(52,199,89,0.06); color:var(--text-primary);">
         <strong>Reprojection &amp; ATW</strong><br>
         Asynchronous TimeWarp (Meta) and Reprojection (SteamVR) are techniques that take the last rendered frame and warp it to match the headset's latest position — inserting a "fake" frame if the GPU misses its deadline. This keeps the experience smooth even if frame rate dips, at the cost of slight blur around edges of moving objects.
       </div>
@@ -1317,8 +1332,8 @@ renderer.<span class="c-fn">setAnimationLoop</span>(<span class="c-k">function</
 
   </main>
 
-  <footer style="text-align:center; padding:2rem 1rem; color:#6b7280; font-size:0.8rem;">
-    <a href="../../steam-lessons.html" style="color:#6f4cff; text-decoration:none; font-weight:700;">← Back to Lessons</a>
+  <footer style="text-align:center; padding:2rem 1rem; color:color-mix(in srgb, var(--text-primary) 80%, transparent); font-size:0.8rem;">
+    <a href="../../steam-lessons.html" style="color:color-mix(in srgb, #3e13ec 40%, var(--text-primary)); text-decoration:none; font-weight:700;">← Back to Lessons</a>
   </footer>
 
   <!-- ══════════════════════════════════════════════════

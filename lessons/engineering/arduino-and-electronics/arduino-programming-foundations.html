@@ -13,16 +13,16 @@
   <link rel="stylesheet" href="../../../assets/css/lessons/arduino-studio.css" />
   <style>
     :root {
-      --apf-ink: #1c2113;
-      --apf-paper: #f0f3e4;
-      --apf-panel: #fffdfa;
+      --apf-ink: var(--text-primary);
+      --apf-paper: color-mix(in srgb, var(--accent) 9%, var(--surface-elevated));
+      --apf-panel: var(--surface-elevated);
       --apf-green: #4c7a1f;
-      --apf-navy: #1b3a4b;
+      --apf-navy: color-mix(in srgb, #336e8e 40%, var(--text-primary));
       --apf-orange: #ef8354;
       --apf-teal: #007a7e;
       --apf-purple: #7a5af5;
       --apf-red: #d94b41;
-      --apf-line: rgba(28, 33, 19, 0.16);
+      --apf-line: color-mix(in srgb, var(--text-primary) 18%, transparent);
       --apf-grid: rgba(76, 122, 31, 0.08);
     }
     body.theme-steam { font-family: "IBM Plex Sans", Inter, sans-serif; }
@@ -33,15 +33,15 @@
     .apf-page :focus-visible { outline: 3px solid #0b83b1; outline-offset: 3px; }
 
     .apf-hero { position: relative; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(300px, .95fr); gap: clamp(1.2rem, 4vw, 3.2rem); align-items: center; margin: .45rem 0 1rem; padding: min(clamp(1.35rem, 4vw, 2.8rem), 2.5rem) clamp(1.35rem, 4vw, 2.8rem); border: 1px solid var(--apf-line); border-radius: 10px; background-color: var(--apf-paper); background-image: linear-gradient(var(--apf-grid) 1px, transparent 1px), linear-gradient(90deg, var(--apf-grid) 1px, transparent 1px); background-size: 22px 22px; box-shadow: 0 18px 48px rgba(28,33,19,.12); }
-    .apf-hero::before { content: "WEEK 4 · ENR1-04A"; position: absolute; right: -2.6rem; top: 1.2rem; transform: rotate(7deg); color: rgba(76,122,31,.13); font: 800 clamp(2rem, 6vw, 4.4rem)/.78 "Barlow Condensed", sans-serif; letter-spacing: .04em; pointer-events: none; }
+    .apf-hero::before { content: "WEEK 4 · ENR1-04A"; position: absolute; right: -2.6rem; top: 1.2rem; transform: rotate(7deg); color: color-mix(in srgb, #609b27 40%, var(--text-primary)); font: 800 clamp(2rem, 6vw, 4.4rem)/.78 "Barlow Condensed", sans-serif; letter-spacing: .04em; pointer-events: none; }
     .apf-kicker, .apf-label { font: 700 .73rem/1.2 "IBM Plex Mono", monospace; letter-spacing: .09em; text-transform: uppercase; }
-    .apf-kicker { color: var(--apf-green); }
+    .apf-kicker { color: color-mix(in srgb, var(--apf-green) 40%, var(--text-primary)); }
     .apf-hero h1 { max-width: 13ch; margin: .3rem 0 .75rem; font: 800 min(clamp(2.2rem, 5.6vw, 4rem), 2.75rem, 1.25rem + 4.5vw)/.9 "Barlow Condensed", sans-serif; letter-spacing: -.03em; text-transform: uppercase; }
-    .apf-hero h1 span { display: block; color: var(--apf-orange); }
+    .apf-hero h1 span { display: block; color: color-mix(in srgb, var(--apf-orange) 40%, var(--text-primary)); }
     .apf-lede { max-width: 58ch; margin: 0 0 1rem; font-size: 1rem; line-height: 1.7; }
     .apf-meta { display: flex; flex-wrap: wrap; gap: .45rem; margin: .8rem 0 1.05rem; }
-    .apf-meta span { padding: .28rem .52rem; border: 1px solid var(--apf-line); background: rgba(255,255,255,.56); font: 600 .7rem/1.2 "IBM Plex Mono", monospace; }
-    .apf-back { color: var(--apf-green); font-weight: 700; text-decoration: none; }
+    .apf-meta span { padding: .28rem .52rem; border: 1px solid var(--apf-line); background: var(--surface-elevated); font: 600 .7rem/1.2 "IBM Plex Mono", monospace; }
+    .apf-back { color: color-mix(in srgb, var(--apf-green) 40%, var(--text-primary)); font-weight: 700; text-decoration: none; }
     .apf-back:hover { text-decoration: underline; }
 
     .apf-ide { position: relative; z-index: 1; border-radius: 8px; overflow: hidden; box-shadow: 0 18px 40px rgba(10,20,22,.3); font-family: "IBM Plex Mono", monospace; }
@@ -59,23 +59,23 @@
     .apf-code { margin: 0; overflow: auto; padding: .9rem 1rem; border-radius: 4px; background: #1e1e1e; color: #e7e8d8; font: 500 .78rem/1.6 "IBM Plex Mono", monospace; }
     .apf-code .c { color: #6a9955; } .apf-code .k { color: #569cd6; } .apf-code .n { color: #b5cea8; } .apf-code .f { color: #dcdcaa; } .apf-code .t { color: #4ec9b0; }
     .apf-build-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin: 1rem 0; }
-    .apf-build-grid > div { padding: 1rem; border: 1px solid var(--apf-line); background: #f2f5ea; }
+    .apf-build-grid > div { padding: 1rem; border: 1px solid var(--apf-line); background: color-mix(in srgb, var(--accent) 5%, var(--surface-elevated)); }
     .apf-build-grid h3 { margin-bottom: .55rem; }
     .apf-build-grid ul, .apf-build-grid ol { margin: .35rem 0 0; padding-left: 1.35rem; line-height: 1.6; }
     .apf-build-grid li + li { margin-top: .3rem; }
     .apf-state-flow { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; margin: 1rem 0; }
-    .apf-state-flow span { padding: .4rem .6rem; border: 1px solid var(--apf-teal); background: #e6f5f2; font: 700 .8rem "IBM Plex Mono", monospace; }
+    .apf-state-flow span { padding: .4rem .6rem; border: 1px solid var(--apf-teal); background: color-mix(in srgb, var(--accent) 9%, var(--surface-elevated)); font: 700 .8rem "IBM Plex Mono", monospace; }
     .apf-state-flow small { font: 600 .7rem "IBM Plex Mono", monospace; color: var(--apf-navy); }
     @media (max-width: 650px) { .apf-build-grid { grid-template-columns: 1fr; } }
 
     /* Data type matcher */
     .apf-match { display: grid; gap: .6rem; margin-top: 1rem; }
-    .apf-match-row { display: grid; grid-template-columns: 1fr auto; gap: .6rem; align-items: center; padding: .6rem .75rem; border: 1px solid var(--apf-line); background: #f2f5ea; }
+    .apf-match-row { display: grid; grid-template-columns: 1fr auto; gap: .6rem; align-items: center; padding: .6rem .75rem; border: 1px solid var(--apf-line); background: color-mix(in srgb, var(--accent) 5%, var(--surface-elevated)); }
     .apf-match-row p { margin: 0; font-size: .86rem; }
     .apf-match-choices { display: flex; gap: .35rem; flex-wrap: wrap; }
-    .apf-type-btn { padding: .3rem .6rem; border: 1px solid var(--apf-line); background: white; font: 600 .74rem "IBM Plex Mono", monospace; }
-    .apf-type-btn.is-correct { border-color: #5a7c18; background: #edf7d2; }
-    .apf-type-btn.is-wrong { border-color: #b5352e; background: #ffe2dc; }
+    .apf-type-btn { padding: .3rem .6rem; border: 1px solid var(--apf-line); background: var(--surface-elevated); font: 600 .74rem "IBM Plex Mono", monospace; }
+    .apf-type-btn.is-correct { border-color: #5a7c18; background: color-mix(in srgb, #a8d926 13%, var(--surface-elevated)); }
+    .apf-type-btn.is-wrong { border-color: #b5352e; background: color-mix(in srgb, #ec3813 13%, var(--surface-elevated)); }
     .apf-match-row.is-done .apf-type-btn:not(.is-correct) { opacity: .5; }
 
     /* analogRead / map lab */
@@ -83,52 +83,52 @@
     .apf-lab-board { display: grid; place-items: center; gap: .7rem; padding: 1.2rem; border: 3px solid #1b3a4b; border-radius: 12px; background: #142c38; }
     .apf-led-visual { width: 64px; height: 64px; border-radius: 50%; background: #3a2a24; box-shadow: inset 0 0 10px rgba(0,0,0,.5); transition: background .1s, box-shadow .1s; }
     .apf-led-caption { color: #cfe4e0; font: 600 .72rem "IBM Plex Mono", monospace; }
-    .apf-field { display: grid; gap: .3rem; padding: .8rem; border: 1px solid var(--apf-line); background: #f2f5ea; }
+    .apf-field { display: grid; gap: .3rem; padding: .8rem; border: 1px solid var(--apf-line); background: color-mix(in srgb, var(--accent) 5%, var(--surface-elevated)); }
     .apf-field label { font: 700 .7rem "IBM Plex Mono", monospace; text-transform: uppercase; letter-spacing: .05em; }
-    .apf-field label b { color: var(--apf-orange); }
+    .apf-field label b { color: color-mix(in srgb, var(--apf-orange) 40%, var(--text-primary)); }
     .apf-field input[type="range"] { width: 100%; accent-color: var(--apf-green); }
     .apf-readout { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; margin-top: .6rem; }
-    .apf-readout div { padding: .5rem; border: 1px solid var(--apf-line); background: #f2f5ea; text-align: center; }
-    .apf-readout strong { display: block; font: 700 1.3rem "Barlow Condensed", sans-serif; color: var(--apf-teal); }
+    .apf-readout div { padding: .5rem; border: 1px solid var(--apf-line); background: color-mix(in srgb, var(--accent) 5%, var(--surface-elevated)); text-align: center; }
+    .apf-readout strong { display: block; font: 700 1.3rem "Barlow Condensed", sans-serif; color: color-mix(in srgb, var(--apf-teal) 40%, var(--text-primary)); }
     .apf-readout span { font: 600 .68rem "IBM Plex Mono", monospace; text-transform: uppercase; }
 
     /* Function call trace */
     .apf-trace { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 1rem; }
-    .apf-trace-col { padding: 1rem; border: 1px solid var(--apf-line); background: #f2f5ea; }
+    .apf-trace-col { padding: 1rem; border: 1px solid var(--apf-line); background: color-mix(in srgb, var(--accent) 5%, var(--surface-elevated)); }
     .apf-trace-col.is-active { border-color: var(--apf-teal); box-shadow: 0 0 0 2px rgba(0,151,157,.25) inset; }
-    .apf-trace-run { display: block; margin: .8rem auto 0; padding: .5rem 1rem; border: 2px solid var(--apf-teal); background: transparent; color: var(--apf-teal); font-weight: 700; }
-:where(html[data-lighting="night"]) .apf-card .apf-trace-run { color: #007e84; }
-@media (prefers-color-scheme: dark) { :where(html:not([data-lighting])) .apf-card .apf-trace-run { color: #007e84; } }
+    .apf-trace-run { display: block; margin: .8rem auto 0; padding: .5rem 1rem; border: 2px solid var(--apf-teal); background: transparent; color: color-mix(in srgb, var(--apf-teal) 40%, var(--text-primary)); font-weight: 700; }
+:where(html[data-lighting="night"]) .apf-card .apf-trace-run { color: color-mix(in srgb, #0facb3 38%, var(--text-primary)); }
+@media (prefers-color-scheme: dark) { :where(html:not([data-lighting])) .apf-card .apf-trace-run { color: color-mix(in srgb, #0facb3 40%, var(--text-primary)); } }
     .apf-trace-run:hover { background: var(--apf-teal); color: white; }
     .apf-trace-status { margin-top: .6rem; text-align: center; font: 600 .78rem "IBM Plex Mono", monospace; min-height: 1.4em; }
 
     /* Library matcher */
     .apf-libs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: .7rem; margin-top: 1rem; }
-    .apf-lib-card { padding: .8rem; border: 1px solid var(--apf-line); background: #f2f5ea; }
-    .apf-lib-card code { color: var(--apf-teal); font-weight: 700; }
-:where(html[data-lighting="night"]) .apf-lib-card .apf-lib-card code { color: #007a7e; }
-@media (prefers-color-scheme: dark) { :where(html:not([data-lighting])) .apf-lib-card .apf-lib-card code { color: #007a7e; } }
+    .apf-lib-card { padding: .8rem; border: 1px solid var(--apf-line); background: color-mix(in srgb, var(--accent) 5%, var(--surface-elevated)); }
+    .apf-lib-card code { color: color-mix(in srgb, var(--apf-teal) 40%, var(--text-primary)); font-weight: 700; }
+:where(html[data-lighting="night"]) .apf-lib-card .apf-lib-card code { color: color-mix(in srgb, #0faeb3 38%, var(--text-primary)); }
+@media (prefers-color-scheme: dark) { :where(html:not([data-lighting])) .apf-lib-card .apf-lib-card code { color: color-mix(in srgb, #0faeb3 40%, var(--text-primary)); } }
     .apf-lib-card p { margin: .35rem 0 0; font-size: .82rem; }
 
     .apf-quiz { display: grid; gap: .85rem; margin-top: 1rem; }
-    .apf-question { padding: 1rem; border: 1px solid var(--apf-line); background: #f2f5ea; }
+    .apf-question { padding: 1rem; border: 1px solid var(--apf-line); background: color-mix(in srgb, var(--accent) 5%, var(--surface-elevated)); }
     .apf-question > p { font-weight: 700; }
     .apf-options { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
-    .apf-option { padding: .65rem; border: 1px solid var(--apf-line); background: white; color: var(--apf-ink); text-align: left; cursor: pointer; transition: border-color .15s ease, background .15s ease; }
-    .apf-option:not(:disabled):hover { border-color: var(--apf-green); background: #e9f2dd; }
-    .apf-option.is-correct { border-color: #5a7c18; background: #edf7d2; }
-    .apf-option.is-wrong { border-color: #b5352e; background: #ffe2dc; }
+    .apf-option { padding: .65rem; border: 1px solid var(--apf-line); background: var(--surface-elevated); color: var(--apf-ink); text-align: left; cursor: pointer; transition: border-color .15s ease, background .15s ease; }
+    .apf-option:not(:disabled):hover { border-color: var(--apf-green); background: color-mix(in srgb, var(--accent) 9%, var(--surface-elevated)); }
+    .apf-option.is-correct { border-color: #5a7c18; background: color-mix(in srgb, #a8d926 13%, var(--surface-elevated)); }
+    .apf-option.is-wrong { border-color: #b5352e; background: color-mix(in srgb, #ec3813 13%, var(--surface-elevated)); }
     .apf-feedback { min-height: 1.4em; margin: .55rem 0 0; font-size: .82rem; font-weight: 600; }
 
-    [data-lighting="night"] .apf-page, [data-theme="vaporwave"] .apf-page, [data-theme="bark"] .apf-page { --apf-ink: #eef4e6; --apf-panel: #131c11; --apf-paper: #162013; --apf-line: rgba(238,244,230,.2); --apf-grid: rgba(76,122,31,.16); }
+    [data-lighting="night"] .apf-page, [data-theme="vaporwave"] .apf-page, [data-theme="bark"] .apf-page { }
     [data-lighting="night"] .apf-match-row, [data-theme="vaporwave"] .apf-match-row, [data-theme="bark"] .apf-match-row,
     [data-lighting="night"] .apf-field, [data-theme="vaporwave"] .apf-field, [data-theme="bark"] .apf-field,
     [data-lighting="night"] .apf-readout div, [data-theme="vaporwave"] .apf-readout div, [data-theme="bark"] .apf-readout div,
     [data-lighting="night"] .apf-trace-col, [data-theme="vaporwave"] .apf-trace-col, [data-theme="bark"] .apf-trace-col,
     [data-lighting="night"] .apf-lib-card, [data-theme="vaporwave"] .apf-lib-card, [data-theme="bark"] .apf-lib-card,
-    [data-lighting="night"] .apf-question, [data-theme="vaporwave"] .apf-question, [data-theme="bark"] .apf-question { background: rgba(255,255,255,.04); }
-    [data-lighting="night"] .apf-option, [data-theme="vaporwave"] .apf-option, [data-theme="bark"] .apf-option { background: #16220f; color: #eef4e6; }
-    [data-lighting="night"] .apf-type-btn, [data-theme="vaporwave"] .apf-type-btn, [data-theme="bark"] .apf-type-btn { background: #16220f; color: #eef4e6; }
+    [data-lighting="night"] .apf-question, [data-theme="vaporwave"] .apf-question, [data-theme="bark"] .apf-question { background: color-mix(in srgb, var(--text-primary) 4%, transparent); }
+    [data-lighting="night"] .apf-option, [data-theme="vaporwave"] .apf-option, [data-theme="bark"] .apf-option { background: var(--surface-elevated); color: var(--text-primary); }
+    [data-lighting="night"] .apf-type-btn, [data-theme="vaporwave"] .apf-type-btn, [data-theme="bark"] .apf-type-btn { background: var(--surface-elevated); color: var(--text-primary); }
 
     @media (max-width: 900px) {
       .apf-hero, .apf-lab, .apf-trace { grid-template-columns: 1fr; }
@@ -141,7 +141,11 @@
       .apf-match-row { grid-template-columns: 1fr; }
     }
     @media print { .apf-ide, .ll-panel, .ll-open-btn { display: none !important; } .apf-card { break-inside: avoid; box-shadow: none; } }
-  </style>
+  /* The sketch studio's bench panels are light in every theme. */
+.ast-side, .ast-box, .ast-code, .ast-tools button { --apf-ink: #1c2113; --apf-line: rgba(28, 33, 19, .16); --text-primary: #1c2113; --text: #1c2113; --surface-elevated: #fff; color: #1c2113; }
+.ast-try { background: color-mix(in srgb, #00878f 12%, var(--surface-elevated)) !important; }
+.ast-try a { color: color-mix(in srgb, #00878f 38%, var(--text-primary)) !important; }
+</style>
 <link rel="stylesheet" href="../../../assets/css/components/script-explainer.css">
 </head>
 <body class="theme-liquid-woodland theme-steam">
@@ -239,7 +243,7 @@
             <p>A <strong>variable</strong> is a named box that holds a value your sketch can read and change. Every variable in C++ (the language Arduino sketches are written in) needs a <strong>data type</strong> that says what kind of value it can hold.</p>
             <div class="apf-table-wrap" style="overflow-x:auto;">
               <table style="width:100%;border-collapse:collapse;font-size:.84rem;min-width:520px;">
-                <thead><tr><th style="padding:.5rem .6rem;border:1px solid var(--apf-line);background:#e4ecd8;text-align:left;">Type</th><th style="padding:.5rem .6rem;border:1px solid var(--apf-line);background:#e4ecd8;text-align:left;">Holds</th><th style="padding:.5rem .6rem;border:1px solid var(--apf-line);background:#e4ecd8;text-align:left;">Example</th></tr></thead>
+                <thead><tr><th style="padding:.5rem .6rem;border:1px solid var(--apf-line);background:color-mix(in srgb, var(--accent) 9%, var(--surface-elevated));text-align:left;">Type</th><th style="padding:.5rem .6rem;border:1px solid var(--apf-line);background:color-mix(in srgb, var(--accent) 9%, var(--surface-elevated));text-align:left;">Holds</th><th style="padding:.5rem .6rem;border:1px solid var(--apf-line);background:color-mix(in srgb, var(--accent) 9%, var(--surface-elevated));text-align:left;">Example</th></tr></thead>
                 <tbody>
                   <tr><td style="padding:.5rem .6rem;border:1px solid var(--apf-line);"><code>int</code></td><td style="padding:.5rem .6rem;border:1px solid var(--apf-line);">Whole numbers, roughly ±32,000</td><td style="padding:.5rem .6rem;border:1px solid var(--apf-line);"><code>int pin = 9;</code></td></tr>
                   <tr><td style="padding:.5rem .6rem;border:1px solid var(--apf-line);"><code>float</code></td><td style="padding:.5rem .6rem;border:1px solid var(--apf-line);">Decimal numbers</td><td style="padding:.5rem .6rem;border:1px solid var(--apf-line);"><code>float tempC = 21.5;</code></td></tr>

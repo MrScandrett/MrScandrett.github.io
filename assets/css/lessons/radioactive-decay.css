@@ -5,16 +5,15 @@
    ========================================================================== */
 
 :root {
-  color-scheme: dark;
-  --rd-bg: #070c14;
-  --rd-panel: rgba(11, 18, 30, 0.94);
-  --rd-panel-solid: #0d1626;
-  --rd-surface: #111d30;
-  --rd-surface-2: #16253d;
+  --rd-bg: var(--surface-elevated);
+  --rd-panel: var(--surface-elevated);
+  --rd-panel-solid: var(--surface-elevated);
+  --rd-surface: var(--surface-elevated);
+  --rd-surface-2: color-mix(in srgb, #33568e 13%, var(--surface-elevated));
   --rd-line: rgba(160, 210, 240, 0.22);
   --rd-line-strong: rgba(160, 210, 240, 0.38);
-  --rd-text: #eef6ff;
-  --rd-muted: #c4d8ec;
+  --rd-text: var(--text-primary);
+  --rd-muted: color-mix(in srgb, var(--text-primary) 86%, transparent);
   --rd-dim: #9bb6d0;
   --rd-link: #8ce4ff;
   --rd-alpha: #ff7a94;
@@ -26,10 +25,10 @@
 
   /* Keep ClassroomOS Formula Explainer cohesive in both day and night modes */
   --fx-panel-bg: #0d1626;
-  --fx-panel-surface: #111d30;
+  --fx-panel-surface: var(--surface-elevated);
   --fx-border: rgba(160, 210, 240, 0.24);
-  --fx-text-strong: #eef6ff;
-  --fx-text-body: #c4d8ec;
+  --fx-text-strong: var(--text-primary);
+  --fx-text-body: color-mix(in srgb, var(--text-primary) 86%, transparent);
   --fx-text-muted: #9bb6d0;
   --fx-accent: #38bdf8;
   --fx-c-lhs: #56ccf2;
@@ -37,9 +36,9 @@
   --fx-c-drive: #fbbf24;
   --fx-c-resist: #ff7a94;
   --fx-c-const: #4fdc9a;
-  --fx-c-op: #c4d8ec;
+  --fx-c-op: color-mix(in srgb, var(--text-primary) 86%, transparent);
   --fx-c-neutral: #7cc4ff;
-  --fx-canvas-bg: #070c14;
+  --fx-canvas-bg: var(--surface-elevated);
 }
 
 html { scroll-behavior: smooth; }
@@ -50,11 +49,6 @@ body {
   min-height: 100vh;
   font-family: var(--font-sans, 'Inter', system-ui, -apple-system, sans-serif);
   color: var(--rd-text);
-  background:
-    linear-gradient(rgba(255, 255, 255, 0.022) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.018) 1px, transparent 1px),
-    linear-gradient(180deg, #070c14 0%, #0d1420 46%, #07090f 100%);
-  background-size: 38px 38px, 38px 38px, auto;
 }
 
 .skip-link {
@@ -103,7 +97,7 @@ body {
   font-weight: 800;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: var(--rd-beta);
+  color: color-mix(in srgb, var(--rd-beta) 40%, var(--text-primary));
   margin: 0;
 }
 
@@ -115,7 +109,7 @@ body {
   font-weight: 800;
   border: 1px solid var(--rd-line-strong);
   background: rgba(56, 189, 248, 0.12);
-  color: #dff3ff;
+  color: var(--text-primary);
 }
 
 h1 {
@@ -160,12 +154,12 @@ p {
 
 .rd-hero a,
 .rd-card a {
-  color: var(--rd-link);
+  color: color-mix(in srgb, var(--rd-link) 40%, var(--text-primary));
   font-weight: 700;
 }
 .rd-hero a:hover,
 .rd-card a:hover {
-  color: #ffffff;
+  color: var(--text-primary);
 }
 
 .rd-toc {
@@ -184,8 +178,8 @@ p {
   padding: 0.3rem 0.72rem;
   border-radius: 999px;
   border: 1px solid var(--rd-line);
-  background: rgba(17, 29, 48, 0.85);
-  color: #d6ebff;
+  background: var(--surface-elevated);
+  color: color-mix(in srgb, #1382ec 38%, var(--text-primary));
   text-decoration: none;
   font-size: 0.8rem;
   font-weight: 700;
@@ -196,7 +190,7 @@ p {
 .rd-toc a:focus-visible {
   border-color: var(--rd-beta);
   background: rgba(56, 189, 248, 0.16);
-  color: #ffffff;
+  color: var(--text-primary);
 }
 
 /* Cards */
@@ -215,7 +209,7 @@ p {
   letter-spacing: 0.12em;
   text-transform: uppercase;
   margin: 0 0 0.38rem;
-  color: var(--rd-beta);
+  color: color-mix(in srgb, var(--rd-beta) 40%, var(--text-primary));
 }
 
 .rd-grid3 {
@@ -247,7 +241,7 @@ p {
 .rd-eq {
   font-family: 'JetBrains Mono', ui-monospace, monospace;
   font-size: 0.83rem;
-  color: #eef6ff;
+  color: var(--text-primary);
 }
 
 .rd-callout {
@@ -260,7 +254,7 @@ p {
 
 .rd-callout p {
   margin: 0;
-  color: #e6eef8;
+  color: var(--text-primary);
 }
 
 /* Photos & Figures */
@@ -284,7 +278,7 @@ figure img {
 .rd-photo img {
   max-height: 460px;
   object-fit: contain;
-  background: #08101b;
+  background: var(--surface-elevated);
 }
 
 figcaption {
@@ -321,18 +315,18 @@ figcaption strong {
 
 .rd-formula-note {
   font-size: 0.84rem;
-  color: var(--rd-dim);
+  color: color-mix(in srgb, var(--rd-dim) 40%, var(--text-primary));
   margin: 0.55rem 0 0;
 }
 
 /* Shared Timeline contrast tuning on dark page */
 .rd-card .tl-wrap,
 .rd-card [data-timeline-host] {
-  --tl-bg: #111d30;
-  --tl-surface: #0d1626;
-  --tl-card: #16253d;
-  --tl-text: #eef6ff;
-  --tl-muted: #c4d8ec;
+  --tl-bg: var(--surface-elevated);
+  --tl-surface: var(--surface-elevated);
+  --tl-card: color-mix(in srgb, #33568e 13%, var(--surface-elevated));
+  --tl-text: var(--text-primary);
+  --tl-muted: color-mix(in srgb, var(--text-primary) 86%, transparent);
   --tl-line: rgba(160, 210, 240, 0.24);
   color: var(--rd-text);
 }
@@ -343,13 +337,13 @@ figcaption strong {
   border-radius: var(--rd-radius);
   margin: 1rem 0;
   overflow: hidden;
-  background: #09111d;
+  background: var(--surface-elevated);
 }
 
 .rd-sim-head {
   padding: 0.85rem 1.1rem;
   border-bottom: 1px solid var(--rd-line);
-  background: rgba(17, 29, 48, 0.65);
+  background: var(--surface-elevated);
   display: flex;
   flex-direction: column;
   gap: 0.2rem;
@@ -360,12 +354,12 @@ figcaption strong {
   font-weight: 800;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--rd-beta);
+  color: color-mix(in srgb, var(--rd-beta) 40%, var(--text-primary));
 }
 
 .rd-sim-sub {
   font-size: 0.85rem;
-  color: var(--rd-dim);
+  color: color-mix(in srgb, var(--rd-dim) 40%, var(--text-primary));
   line-height: 1.5;
 }
 
@@ -399,7 +393,7 @@ figcaption strong {
   border: 1px solid var(--rd-line);
   border-radius: 8px;
   overflow: hidden;
-  background: #08101b;
+  background: var(--surface-elevated);
 }
 
 .rd-canvas-box canvas {
@@ -417,8 +411,8 @@ figcaption strong {
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--rd-dim);
-  background: rgba(8, 16, 27, 0.85);
+  color: color-mix(in srgb, var(--rd-dim) 40%, var(--text-primary));
+  background: var(--surface-elevated);
   padding: 0.15rem 0.45rem;
   border-radius: 4px;
   border: 1px solid var(--rd-line);
@@ -428,7 +422,7 @@ figcaption strong {
 .rd-chart {
   width: 100%;
   height: auto;
-  background: #08101b;
+  background: var(--surface-elevated);
   border: 1px solid var(--rd-line);
   border-radius: 8px;
   display: block;
@@ -456,12 +450,12 @@ figcaption strong {
   font-weight: 800;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--rd-dim);
+  color: color-mix(in srgb, var(--rd-dim) 40%, var(--text-primary));
 }
 
 select,
 input[type="number"] {
-  background: #101c2e;
+  background: var(--surface-elevated);
   color: var(--rd-text);
   border: 1px solid var(--rd-line-strong);
   border-radius: 6px;
@@ -484,7 +478,7 @@ input[type="range"] {
   gap: 0.35rem;
   min-height: 40px;
   border: 1px solid var(--c, var(--rd-line-strong));
-  background: #132136;
+  background: color-mix(in srgb, #32588f 13%, var(--surface-elevated));
   color: var(--rd-text);
   border-radius: 7px;
   padding: 0.48rem 0.88rem;
@@ -496,7 +490,7 @@ input[type="range"] {
 }
 
 .rd-btn:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--c, #38bdf8) 22%, #132136);
+  background: color-mix(in srgb, var(--c, #38bdf8) 22%, color-mix(in srgb, #32588f 13%, var(--surface-elevated)));
 }
 
 .rd-btn:disabled {
@@ -509,7 +503,7 @@ input[type="range"] {
 .rd-chain-pill:focus-visible,
 select:focus-visible,
 input:focus-visible {
-  outline: 2px solid #ffffff;
+  outline: 2px solid color-mix(in srgb, var(--text-primary) 34%, transparent);
   outline-offset: 2px;
 }
 
@@ -518,9 +512,9 @@ input:focus-visible {
 .rd-btn.p { --c: var(--rd-pos); }
 .rd-btn.g { --c: var(--rd-gamma); }
 .rd-btn.is-active {
-  background: color-mix(in srgb, var(--c, var(--rd-beta)) 28%, #132136);
+  background: color-mix(in srgb, var(--c, var(--rd-beta)) 28%, color-mix(in srgb, #32588f 13%, var(--surface-elevated)));
   border-color: var(--c, var(--rd-beta));
-  color: #ffffff;
+  color: var(--text-primary);
 }
 
 .rd-pill-row {
@@ -536,7 +530,7 @@ input:focus-visible {
   font-weight: 800;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--rd-dim);
+  color: color-mix(in srgb, var(--rd-dim) 40%, var(--text-primary));
   margin-right: 0.25rem;
 }
 
@@ -545,7 +539,7 @@ input:focus-visible {
   padding: 0.3rem 0.68rem;
   border-radius: 999px;
   border: 1px solid var(--rd-line-strong);
-  background: #101c2e;
+  background: var(--surface-elevated);
   color: var(--rd-muted);
   font: inherit;
   font-size: 0.8rem;
@@ -555,14 +549,14 @@ input:focus-visible {
 
 .rd-seg-btn:hover {
   border-color: var(--rd-beta);
-  color: #ffffff;
+  color: var(--text-primary);
 }
 
 .rd-seg-btn[aria-pressed="true"],
 .rd-seg-btn.is-active {
   background: rgba(56, 189, 248, 0.22);
   border-color: var(--rd-beta);
-  color: #ffffff;
+  color: var(--text-primary);
 }
 
 /* Predict bar inside Decay Lab */
@@ -600,7 +594,7 @@ input:focus-visible {
   font-family: 'JetBrains Mono', ui-monospace, monospace;
   font-size: 0.82rem;
   font-weight: 700;
-  color: var(--rd-pos);
+  color: color-mix(in srgb, var(--rd-pos) 40%, var(--text-primary));
 }
 
 /* Readouts & Stats */
@@ -619,14 +613,14 @@ input:focus-visible {
   font-family: 'JetBrains Mono', ui-monospace, monospace;
   font-size: 1.02rem;
   font-weight: 700;
-  color: #ffffff;
+  color: var(--text-primary);
   margin-bottom: 0.45rem;
   word-break: break-word;
 }
 
-.rd-ok { color: #67ebb0; font-weight: 800; }
-.rd-no { color: #ff99ad; font-weight: 800; }
-.rd-warn { color: #ffd67a; font-weight: 800; }
+.rd-ok { color: color-mix(in srgb, #1ee18a 38%, var(--text-primary)); font-weight: 800; }
+.rd-no { color: color-mix(in srgb, #ec133e 38%, var(--text-primary)); font-weight: 800; }
+.rd-warn { color: color-mix(in srgb, #eca913 38%, var(--text-primary)); font-weight: 800; }
 
 .rd-stats {
   display: flex;
@@ -650,13 +644,13 @@ input:focus-visible {
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--rd-dim);
+  color: color-mix(in srgb, var(--rd-dim) 40%, var(--text-primary));
 }
 
 .rd-stat b {
   font-family: 'JetBrains Mono', ui-monospace, monospace;
   font-size: 0.88rem;
-  color: #ffffff;
+  color: var(--text-primary);
 }
 
 /* Radiocarbon stacked bar & mini graph */
@@ -683,7 +677,7 @@ input:focus-visible {
   border-radius: 999px;
   overflow: hidden;
   border: 1px solid var(--rd-line-strong);
-  background: #08101b;
+  background: var(--surface-elevated);
 }
 
 .rd-c14-fill {
@@ -715,12 +709,12 @@ input:focus-visible {
   padding: 0.65rem;
   border: 1px solid var(--rd-line);
   border-radius: 8px;
-  background: #08101b;
+  background: var(--surface-elevated);
 }
 
 .rd-chain-pill {
   border: 1px solid var(--rd-line);
-  background: #111d30;
+  background: var(--surface-elevated);
   color: var(--rd-muted);
   border-radius: 6px;
   padding: 0.3rem 0.52rem;
@@ -733,13 +727,13 @@ input:focus-visible {
 
 .rd-chain-pill.is-visited {
   border-color: rgba(183, 166, 255, 0.55);
-  color: #e6deff;
+  color: var(--text-primary);
 }
 
 .rd-chain-pill.is-active {
   background: rgba(56, 189, 248, 0.25);
   border-color: var(--rd-beta);
-  color: #ffffff;
+  color: var(--text-primary);
 }
 
 .rd-chain-pill.is-gas {
@@ -752,7 +746,7 @@ input:focus-visible {
 
 .rd-chain-pill small {
   font-size: 0.66rem;
-  color: var(--rd-gamma);
+  color: color-mix(in srgb, var(--rd-gamma) 40%, var(--text-primary));
   margin-left: 0.2rem;
 }
 
@@ -764,7 +758,7 @@ input:focus-visible {
 .rd-meter-track {
   height: 14px;
   border-radius: 999px;
-  background: #08101b;
+  background: var(--surface-elevated);
   border: 1px solid var(--rd-line);
   overflow: hidden;
 }
@@ -800,7 +794,7 @@ input:focus-visible {
   font-size: 0.72rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--rd-dim);
+  color: color-mix(in srgb, var(--rd-dim) 40%, var(--text-primary));
 }
 
 /* Interactive Practice & Conceptual Checks */
@@ -824,7 +818,7 @@ input:focus-visible {
 .rd-drill-q {
   font-size: 1rem;
   font-weight: 700;
-  color: #ffffff;
+  color: var(--text-primary);
   margin: 0 0 0.75rem;
 }
 
@@ -839,7 +833,7 @@ input:focus-visible {
 .rd-drill-preview {
   font-family: 'JetBrains Mono', ui-monospace, monospace;
   font-size: 0.84rem;
-  color: var(--rd-beta);
+  color: color-mix(in srgb, var(--rd-beta) 40%, var(--text-primary));
   min-height: 1.4em;
   margin-bottom: 0.45rem;
 }
@@ -857,7 +851,7 @@ input:focus-visible {
   border-radius: 6px;
   background: rgba(246, 195, 91, 0.11);
   border-left: 3px solid var(--rd-gamma);
-  color: #eef6ff;
+  color: var(--text-primary);
   font-size: 0.85rem;
 }
 
@@ -871,7 +865,7 @@ input:focus-visible {
 
 .rd-quiz-item p.rd-q-prompt {
   font-weight: 700;
-  color: #ffffff;
+  color: var(--text-primary);
   margin: 0 0 0.55rem;
 }
 
@@ -912,7 +906,7 @@ input:focus-visible {
 
 .rd-link strong {
   display: block;
-  color: #ffffff;
+  color: var(--text-primary);
   font-size: 0.94rem;
   margin: 0.15rem 0;
 }
@@ -929,13 +923,13 @@ input:focus-visible {
   font-weight: 800;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--rd-beta);
+  color: color-mix(in srgb, var(--rd-beta) 40%, var(--text-primary));
 }
 
 .rd-footer {
   text-align: center;
   padding: 1.5rem 1rem;
-  color: var(--rd-dim);
+  color: color-mix(in srgb, var(--rd-dim) 40%, var(--text-primary));
   font-size: 0.82rem;
   border-top: 1px solid var(--rd-line);
 }
@@ -964,7 +958,6 @@ input:focus-visible {
 
 @media print {
   body {
-    background: #ffffff !important;
     color: #111827 !important;
   }
   .rd-hero,
@@ -980,7 +973,7 @@ input:focus-visible {
   .rd-formula-box {
     background: #ffffff !important;
     color: #111827 !important;
-    border-color: #cbd5e1 !important;
+    border-color: color-mix(in srgb, var(--text-primary) 34%, transparent) !important;
     box-shadow: none !important;
   }
   p, li, figcaption, td, th, .rd-sim-sub, .rd-kicker, .rd-eyebrow, .rd-readout, .rd-stat span {
@@ -1002,3 +995,32 @@ input:focus-visible {
     display: none !important;
   }
 }
+
+/* Drawing surfaces keep the palette their artwork was drawn for, in every theme. */
+.rd-canvas-box,
+#lab-chart,
+#c14-svg,
+#chain-chart {
+  --rd-bg: #070c14;
+  --rd-panel: rgba(11, 18, 30, 0.94);
+  --rd-panel-solid: #0d1626;
+  --rd-surface: #111d30;
+  --rd-surface-2: #16253d;
+  --rd-line: rgba(160, 210, 240, 0.22);
+  --rd-line-strong: rgba(160, 210, 240, 0.38);
+  --rd-text: #eef6ff;
+  --rd-muted: #c4d8ec;
+  --fx-panel-bg: #0d1626;
+  --fx-panel-surface: #111d30;
+  --fx-text-strong: #eef6ff;
+  --fx-text-body: #c4d8ec;
+  --fx-c-op: #c4d8ec;
+  --fx-canvas-bg: #070c14;
+  --surface-elevated: #0f1725;
+  --text-primary: #eef4fb;
+  --text: #eef4fb;
+  --text-muted: #b8c6d8;
+  color-scheme: dark;
+  color: var(--text-primary);
+}
+.rd-mode h3 { color: color-mix(in srgb, var(--c) 38%, var(--text-primary)); }

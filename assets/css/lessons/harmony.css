@@ -9,14 +9,14 @@ main#main-content {
 }
 
 #chord-library {
-  --cl-bg: #fffdf8;
-  --cl-surface: #f4f7f5;
-  --cl-border: #ccd7d0;
-  --cl-ink: #163330;
-  --cl-muted: #4b6360;
-  --cl-accent: #146356;
-  --cl-accent-hover: #0e4a40;
-  --cl-dark: #103532;
+  --cl-bg: var(--surface-elevated);
+  --cl-surface: color-mix(in srgb, var(--accent) 8%, var(--surface-elevated));
+  --cl-border: color-mix(in srgb, var(--text-primary) 22%, var(--surface-elevated));
+  --cl-ink: var(--text-primary);
+  --cl-muted: color-mix(in srgb, var(--text-primary) 80%, var(--surface-elevated));
+  --cl-accent: var(--accent);
+  --cl-accent-hover: color-mix(in srgb, var(--accent) 86%, var(--text-primary));
+  --cl-dark: color-mix(in srgb, var(--accent) 16%, #0c1015);
   --cl-home: #18a572;
   --cl-away: #2d87cc;
   --cl-pull: #d98218;
@@ -29,13 +29,13 @@ main#main-content {
   border-radius: 18px;
   padding: clamp(0.45rem, 0.9vw, 0.65rem) clamp(0.6rem, 1.2vw, 0.9rem);
   color: var(--cl-ink);
-  box-shadow: 0 10px 28px rgba(16, 53, 50, 0.08);
+  box-shadow: 0 10px 28px color-mix(in srgb, var(--shadow-color) 55%, transparent);
   scroll-margin-top: 84px;
 }
 
 #chord-library :is(h1, h2, p) { color: inherit; }
-#chord-library article { color: #fffaf0; }
-#chord-library #tones button { color: #133e37; }
+#chord-library article { color: #ffffff; }
+#chord-library #tones button { color: var(--text-primary); }
 
 @scope (#chord-library) {
   nav, .actions, #tones {
@@ -59,16 +59,16 @@ main#main-content {
     padding: 0.18rem 0.52rem;
     border-radius: 999px;
     background: var(--cl-surface);
-    border: 1px solid rgba(20, 99, 86, 0.16);
-    color: var(--cl-accent);
+    border: 1px solid color-mix(in srgb, var(--accent) 16%, transparent);
+    color: color-mix(in srgb, var(--accent) 50%, var(--text-primary));
     text-decoration: none;
     font-weight: 600;
     transition: background 0.14s ease, border-color 0.14s ease;
   }
 
   nav a:hover {
-    background: #e1efeb;
-    border-color: rgba(20, 99, 86, 0.38);
+    background: color-mix(in srgb, var(--accent) 20%, var(--surface-elevated));
+    border-color: color-mix(in srgb, var(--accent) 38%, transparent);
   }
 
   .cl-head {
@@ -85,7 +85,7 @@ main#main-content {
   h1 {
     font: 700 clamp(1.38rem, 2.25vw, 1.9rem)/1.12 Georgia, "Iowan Old Style", serif;
     letter-spacing: -0.015em;
-    color: #0e2d2a;
+    color: var(--text-primary);
   }
 
   h2 {
@@ -121,13 +121,13 @@ main#main-content {
     flex: none;
   }
 
-  .cl-role-legend [data-role="Home"] { background: #e8f8f1; color: #0f4c36; }
+  .cl-role-legend [data-role="Home"] { background: color-mix(in srgb, var(--cl-home) 22%, var(--surface-elevated)); color: var(--cl-ink); }
   .cl-role-legend [data-role="Home"]::before { background: var(--cl-home); }
-  .cl-role-legend [data-role="Away"] { background: #eaf4ff; color: #15406b; }
+  .cl-role-legend [data-role="Away"] { background: color-mix(in srgb, var(--cl-away) 22%, var(--surface-elevated)); color: var(--cl-ink); }
   .cl-role-legend [data-role="Away"]::before { background: var(--cl-away); }
-  .cl-role-legend [data-role="Pull"] { background: #fff3de; color: #6e3d05; }
+  .cl-role-legend [data-role="Pull"] { background: color-mix(in srgb, var(--cl-pull) 22%, var(--surface-elevated)); color: var(--cl-ink); }
   .cl-role-legend [data-role="Pull"]::before { background: var(--cl-pull); }
-  .cl-role-legend [data-role="Color"] { background: #f8eaf7; color: #5b2358; }
+  .cl-role-legend [data-role="Color"] { background: color-mix(in srgb, var(--cl-color) 22%, var(--surface-elevated)); color: var(--cl-ink); }
   .cl-role-legend [data-role="Color"]::before { background: var(--cl-color); }
 
   .controls {
@@ -147,8 +147,8 @@ main#main-content {
   select, button:where(:not(.cos-glossary-term)) {
     display: block;
     color: var(--cl-ink);
-    background: #fff;
-    border: 1px solid #b6c6be;
+    background: var(--surface-elevated);
+    border: 1px solid color-mix(in srgb, var(--text-primary) 34%, var(--surface-elevated));
     border-radius: 9px;
     min-height: 34px;
     font: 600 0.84rem var(--font-sans);
@@ -165,7 +165,7 @@ main#main-content {
   }
 
   select:hover, button:where(:not(.cos-glossary-term)):hover {
-    border-color: #6c9a90;
+    border-color: color-mix(in srgb, var(--accent) 50%, var(--text-primary));
   }
 
   #prompt {
@@ -190,8 +190,8 @@ main#main-content {
     font-weight: 700;
     line-height: 1.15;
     border-radius: 10px;
-    background: #fff;
-    border-color: #c2d0c9;
+    background: var(--surface-elevated);
+    border-color: color-mix(in srgb, var(--text-primary) 34%, var(--surface-elevated));
   }
 
   #degrees button::before {
@@ -199,7 +199,7 @@ main#main-content {
     position: absolute;
     inset: 0 0 auto 0;
     height: 4px;
-    background: #b6c6be;
+    background: color-mix(in srgb, var(--text-primary) 34%, var(--surface-elevated));
   }
 
   #degrees button[data-role="Home"]::before { background: var(--cl-home); }
@@ -215,26 +215,26 @@ main#main-content {
 
   #degrees button:hover {
     transform: translateY(-1px);
-    box-shadow: 0 4px 10px rgba(16, 53, 50, 0.08);
-    background: #f2f8f6;
+    box-shadow: 0 4px 10px color-mix(in srgb, var(--shadow-color) 55%, transparent);
+    background: color-mix(in srgb, var(--accent) 8%, var(--surface-elevated));
     color: var(--cl-ink);
   }
 
   #degrees button[aria-pressed="true"] {
     background: var(--cl-accent);
     border-color: var(--cl-accent);
-    color: #fff;
-    box-shadow: 0 5px 12px rgba(20, 99, 86, 0.24);
+    color: var(--text-on-accent);
+    box-shadow: 0 5px 12px color-mix(in srgb, var(--accent) 24%, transparent);
   }
 
   #degrees button[aria-pressed="true"] small { opacity: 0.9; }
 
   #degrees button[aria-pressed="true"]::before {
-    background: #7cf0d8;
+    background: color-mix(in srgb, var(--accent) 45%, #ffffff);
   }
 
   :focus-visible {
-    outline: 3px solid #d97706;
+    outline: 3px solid color-mix(in srgb, var(--accent) 50%, var(--text-primary));
     outline-offset: 2px;
   }
 
@@ -243,8 +243,8 @@ main#main-content {
     grid-template-columns: minmax(195px, 1.35fr) 3fr;
     align-items: center;
     gap: 0.65rem;
-    background: linear-gradient(135deg, #0f3b37 0%, #144943 100%);
-    color: #fffaf0;
+    background: color-mix(in srgb, var(--accent) 30%, #0c1015);
+    color: #ffffff;
     border-radius: 13px;
     margin: 0.35rem 0;
     padding: 0.42rem 0.72rem;
@@ -259,7 +259,7 @@ main#main-content {
     margin: 0.08rem 0 0;
     font-size: 0.77rem;
     line-height: 1.28;
-    color: rgba(255, 250, 240, 0.86);
+    color: rgba(255, 255, 255, 0.86);
   }
 
   #tones {
@@ -273,8 +273,8 @@ main#main-content {
     flex: 1 1 0;
     min-width: 48px;
     min-height: 44px;
-    background: #fffaf0;
-    color: #133e37;
+    background: var(--surface-elevated);
+    color: var(--text-primary);
     border: 1.5px solid rgba(255, 255, 255, 0.4);
     border-radius: 10px;
     font: 700 1.05rem/1.08 Georgia, serif;
@@ -282,21 +282,21 @@ main#main-content {
   }
 
   #tones button[data-role="root"] {
-    background: #dcfce7;
-    border-color: #4ade80;
-    color: #0b3b2c;
+    background: color-mix(in srgb, var(--cl-home) 22%, var(--surface-elevated));
+    border-color: var(--cl-home);
+    color: var(--cl-ink);
     box-shadow: 0 0 0 1px rgba(74, 222, 128, 0.45);
   }
 
   #tones .extension {
-    background: #ffe09a;
-    border-color: #f5b942;
-    color: #422502;
+    background: color-mix(in srgb, var(--cl-pull) 28%, var(--surface-elevated));
+    border-color: var(--cl-pull);
+    color: var(--cl-ink);
   }
 
   #tones button:hover {
     transform: translateY(-1px);
-    box-shadow: 0 0 0 2px #5eead4;
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 45%, #ffffff);
   }
 
   .hd-tabs {
@@ -318,35 +318,35 @@ main#main-content {
   }
 
   .actions button:hover {
-    background: #e8f3f0;
-    border-color: #6c9a90;
+    background: color-mix(in srgb, var(--accent) 20%, var(--surface-elevated));
+    border-color: color-mix(in srgb, var(--accent) 50%, var(--text-primary));
   }
 
   #block {
     background: var(--cl-accent);
     border-color: var(--cl-accent);
-    color: #fff;
+    color: var(--text-on-accent);
   }
 
   #block:hover {
     background: var(--cl-accent-hover);
     border-color: var(--cl-accent-hover);
-    color: #fff;
+    color: var(--text-on-accent);
   }
 
   #stop {
     background: var(--cl-surface);
-    color: #384e4b;
+    color: color-mix(in srgb, var(--text-primary) 80%, var(--surface-elevated));
   }
 
   #to-loop {
-    background: #eef6ff;
-    border-color: #a9cbe8;
-    color: #164974;
+    background: color-mix(in srgb, var(--accent) 8%, var(--surface-elevated));
+    border-color: color-mix(in srgb, var(--text-primary) 34%, var(--surface-elevated));
+    color: color-mix(in srgb, var(--accent) 50%, var(--text-primary));
   }
 
   #to-loop:hover {
-    background: #dceeff;
+    background: color-mix(in srgb, var(--accent) 20%, var(--surface-elevated));
   }
 
   #status {
@@ -361,9 +361,9 @@ main#main-content {
 }
 
 @keyframes cl-spotlight {
-  0% { box-shadow: 0 0 0 0 rgba(94, 234, 212, 0.75); }
-  50% { box-shadow: 0 0 0 6px rgba(94, 234, 212, 0.25); }
-  100% { box-shadow: 0 0 0 0 rgba(94, 234, 212, 0); }
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, color-mix(in srgb, var(--accent) 45%, #ffffff) 75%, transparent); }
+  50% { box-shadow: 0 0 0 6px color-mix(in srgb, color-mix(in srgb, var(--accent) 45%, #ffffff) 25%, transparent); }
+  100% { box-shadow: 0 0 0 0 color-mix(in srgb, color-mix(in srgb, var(--accent) 45%, #ffffff) 0%, transparent); }
 }
 
 [data-creation-app]:is(:fullscreen, .creation-app-expanded) #chord-library {
