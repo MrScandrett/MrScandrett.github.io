@@ -3,7 +3,7 @@ const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
 const base = process.env.WEB_BLOCKS_URL || 'http://localhost:8094';
-const slugs = ['web-design-pathway', 'web-first-site', 'web-html', 'web-css', 'web-javascript', 'web-accessibility-debugging', 'web-project-studio', 'web-flash-history', 'web-creative-lab', 'web-publish', 'webxr-gallery', 'build-your-student-page', 'from-scratch-browser-game'];
+const slugs = ['web-design-pathway', 'web-first-site', 'web-html', 'web-css', 'web-javascript', 'web-accessibility-debugging', 'web-project-studio', 'web-flash-history', 'web-creative-lab', 'web-publish', 'webxr-gallery', 'build-your-student-page'];
 (async () => {
   const browser = await chromium.launch({ headless: true });
   try {

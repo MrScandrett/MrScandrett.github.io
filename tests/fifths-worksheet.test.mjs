@@ -65,3 +65,58 @@ test('settings are cleaned up and each facts row gives one clue', () => {
     assert.equal(row.cells.filter(c => c.given).length, 1);
   }
 });
+
+const PC = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+const pc = n => (PC[n[0]] + (n.includes('♯') ? 1 : n.includes('♭') ? -1 : 0) + 12) % 12;
+const steps = notes => notes.slice(1).map((n, i) => (pc(n) - pc(notes[i]) + 12) % 12);
+
+test('scale pages spell real major and natural minor scales, with the half steps where the sheet marks them', () => {
+  const items = W.plan({ activities: ['scale'], level: 'full', count: 8, seed: 11 }).pages[0].items
+    .concat(W.plan({ activities: ['scale'], level: 'full', count: 8, seed: 12 }).pages[0].items);
+  assert.ok(items.some(i => i.minor) && items.some(i => !i.minor));
+  for (const item of items) {
+    assert.equal(item.notes.length, 8);
+    assert.equal(item.notes[0], item.notes[7]);
+    assert.equal(new Set(item.notes.slice(0, 7).map(n => n[0])).size, 7, item.prompt);
+    const s = steps(item.notes);
+    assert.deepEqual(s, item.minor ? [2, 1, 2, 2, 1, 2, 2] : [2, 2, 1, 2, 2, 2, 1], item.prompt);
+    item.half.forEach(h => assert.equal(s[h - 1], 1, item.prompt + ' half step after note ' + h));
+  }
+});
+
+test('a neighbourhood slice holds the key’s six main chords', () => {
+  const page = W.plan({ activities: ['neighbors'], level: 'full', count: 12, seed: 2 }).pages[0];
+  assert.equal(page.items.length, 6);
+  for (const item of page.items) {
+    assert.ok(Math.abs(item.count) <= 6);
+    const ch = W.chords(item.count).map(c => c.name);
+    assert.deepEqual(item.outer, [ch[3], ch[0], ch[4]]);
+    assert.deepEqual(item.inner, [ch[1], ch[5], ch[2]]);
+  }
+});
+
+test('the chords page asks for all seven chords above Starter, with a worked example from outside the sheet', () => {
+  const core = W.plan({ activities: ['chords'], level: 'core', seed: 8 }).pages[0];
+  assert.deepEqual(core.columns, ['Key', 'I', 'ii', 'iii', 'IV', 'V', 'vi', 'vii°']);
+  assert.equal(core.qualities.length, 7);
+  core.items.forEach(r => assert.equal(r.answers.length, 7));
+  assert.ok(!core.items.some(r => r.key === core.example.key), 'the example is not one of the questions');
+  const starter = W.plan({ activities: ['chords'], level: 'starter', seed: 8 }).pages[0];
+  assert.deepEqual(starter.columns, ['Key', 'I', 'IV', 'V', 'vi']);
+});
+
+test('circle questions have correct answers, and tips can be left off for a quiz', () => {
+  for (let seed = 1; seed < 30; seed++) {
+    const page = W.plan({ activities: ['wheel'], level: 'full', seed }).pages[0];
+    assert.equal(page.questions.length, 4);
+    const opp = /opposite (\S+) /.exec(page.questions[0].q)[1];
+    const i = page.items.findIndex(x => x.major === opp);
+    assert.equal(page.questions[0].a, page.items[(i + 6) % 12].major);
+  }
+  const name = W.plan({ activities: ['name'], level: 'starter', seed: 3 }).pages[0];
+  assert.deepEqual(name.tip.examples.map(e => e.count), [3, -3]);
+  const used = name.items.map(i => i.count);
+  name.tip.examples.forEach(e => assert.ok(!used.includes(e.count)));
+  const quiz = W.plan({ activities: ['wheel', 'name', 'write', 'scale', 'facts', 'neighbors', 'chords'], tips: false });
+  quiz.pages.forEach(p => assert.equal(p.tip, undefined, p.id));
+});

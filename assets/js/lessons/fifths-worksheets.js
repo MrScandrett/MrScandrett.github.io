@@ -1,169 +1,141 @@
 /* fifths-worksheets.js: printable Circle of Fifths worksheets (the builder in #worksheets).
  *
- * The questions come from fifths-worksheet-core.js (pure, seeded); this file engraves them with MusicNotation
- * and lays them out as letter pages in a same-origin preview frame, which is also what prints. Settings and
- * the seed are kept per browser, so a teacher can print the Teacher key for a sheet handed out last week.
+ * The questions come from fifths-worksheet-core.js (pure, seeded); this file draws the circle-shaped pages and
+ * lays each activity out. worksheet-kit.js does the rest (settings, preview, print, page shell, staves), so the
+ * Teacher key printed next week matches the student copy handed out today.
  */
 (() => {
   'use strict';
-  const W = window.FifthsWorksheetCore, MN = window.MusicNotation;
+  const W = window.FifthsWorksheetCore, K = window.WorksheetKit, MN = window.MusicNotation;
   const root = document.getElementById('worksheets');
-  if (!W || !MN || !root) return;
-  const $ = sel => root.querySelector(sel);
-  const form = $('#fw-settings'), field = name => form.querySelector('[name="' + name + '"]'), frame = $('#fw-preview'), status = $('#fw-status');
-  const STORE = 'classroomos:fifths-worksheet:v1';
-  const VERSIONS = 'ABC';
+  if (!W || !K || !MN || !root) return;
   const esc = MN.escape;
 
-  let state = { seed: 1 + Math.floor(Math.random() * 9000) };
-  try { Object.assign(state, JSON.parse(localStorage.getItem(STORE)) || {}); } catch {}
+  // A signature staff (the kit's staff with this sheet's names).
+  const staff = (count, clef, o = {}) => K.staff(Object.assign({ clef, signature: count }, o));
 
-  // Form ⇄ settings.
-  W.ACTIVITIES.forEach(a => {
-    const label = document.createElement('label');
-    label.innerHTML = '<input type="checkbox" name="activity" value="' + a.id + '"> ' + esc(a.title);
-    $('#fw-activities').append(label);
-  });
-  Object.entries(W.LEVELS).forEach(([id, l]) => field('level').append(new Option(l.label, id)));
-  function write(s) {
-    const f = new Proxy({}, { get: (_, name) => field(name) });
-    f.level.value = s.level; f.clef.value = s.clef; f.count.value = String(s.count);
-    f.minor.checked = s.minor; f.names.checked = s.names !== false; f.ink.checked = !!s.ink; f.qr.checked = s.qr !== false;
-    f.version.value = s.version || 'A';
-    form.querySelectorAll('[name=activity]').forEach(box => { box.checked = s.activities.includes(box.value); });
+  function polar(angle, r, cx = 300, cy = 300) { const a = (angle - 90) * Math.PI / 180; return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; }
+  const f1 = n => n.toFixed(1);
+  // A box with one or two lines of text (the F♯ / G♭ pair stacks), shown when given or in the key.
+  function slotBox(x, y, w, h, text, { given, show, cls }) {
+    let out = '<rect class="slot' + (given ? ' given' : '') + '" x="' + f1(x - w / 2) + '" y="' + f1(y - h / 2) + '" width="' + w + '" height="' + h + '" rx="7"/>';
+    if (!show) return out;
+    const lines = String(text).split(' / '), size = lines.length > 1 ? .42 : .5;
+    lines.forEach((line, i) => {
+      const dy = lines.length > 1 ? (i ? h * .36 : -h * .08) : h * .17;
+      out += '<text class="' + cls + (lines.length > 1 ? ' pair' : '') + (given ? '' : ' answer') + '" style="font-size:' + f1(h * size) + 'px" x="' + f1(x) + '" y="' + f1(y + dy) + '">' + esc(line) + '</text>';
+    });
+    return out;
   }
-  function read() {
-    const f = new Proxy({}, { get: (_, name) => field(name) });
-    return { level: f.level.value, clef: f.clef.value, count: Number(f.count.value), minor: f.minor.checked,
-      names: f.names.checked, ink: f.ink.checked, qr: f.qr.checked, version: f.version.value,
-      activities: [...form.querySelectorAll('[name=activity]:checked')].map(b => b.value) };
-  }
-  write(Object.assign({}, state, W.normalize(state)));
-
-  // ---------------------------------------------------------------- engraving
-  // A five-line staff with a clef and (unless blank) the signature at its real positions.
-  function staff(count, clef, blank, width = 230) {
-    const half = 4.5, top = 22, bottom = top + 8 * half;
-    let out = '<svg class="staff" viewBox="0 0 ' + width + ' 80" role="img" aria-label="' +
-      esc(clef + ' clef' + (blank ? ', empty' : ', ' + (count ? W.key(count).accidentals.join(' ') : 'no sharps or flats'))) + '">';
-    for (let i = 0; i < 5; i++) out += '<line x1="4" x2="' + (width - 4) + '" y1="' + (top + i * 2 * half) + '" y2="' + (top + i * 2 * half) + '"/>';
-    out += MN.clef(clef, 10, bottom, half);
-    if (!blank && count) {
-      const steps = MN.clefs[clef][count > 0 ? 'sharp' : 'flat'];
-      steps.slice(0, Math.abs(count)).forEach((step, i) => { out += MN.accidental(count > 0 ? 1 : -1, 46 + i * 12, bottom - step * half, half * 2); });
-    }
-    return out + '</svg>';
+  function arc(r, a0, a1, cx, cy) {
+    const [x0, y0] = polar(a0, r, cx, cy), [x1, y1] = polar(a1, r, cx, cy);
+    return '<path class="ring" d="M' + f1(x0) + ' ' + f1(y0) + 'A' + r + ' ' + r + ' 0 0 1 ' + f1(x1) + ' ' + f1(y1) + '"/>';
   }
 
-  function polar(angle, r) { const a = (angle - 90) * Math.PI / 180; return [300 + r * Math.cos(a), 300 + r * Math.sin(a)]; }
   function wheel(page, key) {
-    let out = '<svg class="wheel" viewBox="0 0 600 600" role="img" aria-label="Circle of fifths with major keys outside and relative minors inside">';
+    let out = '<svg class="wheel" viewBox="-36 0 672 600" role="img" aria-label="Circle of fifths with major keys outside and relative minors inside">';
+    // Sharp side and flat side, lightly shaded so the two halves read at a glance.
+    const sector = (a0, a1, cls) => { const [x0, y0] = polar(a0, 252), [x1, y1] = polar(a1, 252), [x2, y2] = polar(a1, 104), [x3, y3] = polar(a0, 104);
+      return '<path class="' + cls + '" d="M' + f1(x0) + ' ' + f1(y0) + 'A252 252 0 0 1 ' + f1(x1) + ' ' + f1(y1) + 'L' + f1(x2) + ' ' + f1(y2) + 'A104 104 0 0 0 ' + f1(x3) + ' ' + f1(y3) + 'Z"/>'; };
+    out += sector(15, 165, 'side sharp') + sector(195, 345, 'side flat');
     out += '<circle cx="300" cy="300" r="252"/><circle cx="300" cy="300" r="178"/><circle cx="300" cy="300" r="104"/>';
     for (let i = 0; i < 12; i++) {
       const [x1, y1] = polar(i * 30 + 15, 104), [x2, y2] = polar(i * 30 + 15, 252);
-      out += '<line x1="' + x1.toFixed(1) + '" y1="' + y1.toFixed(1) + '" x2="' + x2.toFixed(1) + '" y2="' + y2.toFixed(1) + '"/>';
+      out += '<line x1="' + f1(x1) + '" y1="' + f1(y1) + '" x2="' + f1(x2) + '" y2="' + f1(y2) + '"/>';
     }
     page.items.forEach(item => {
-      const wide = item.count === 6;
-      const box = (r, w, h, text, cls) => {
-        const [x, y] = polar(item.slot * 30, r), show = item.given || key;
-        return '<rect class="slot' + (item.given ? ' given' : '') + '" x="' + (x - w / 2).toFixed(1) + '" y="' + (y - h / 2).toFixed(1) +
-          '" width="' + w + '" height="' + h + '" rx="7"/>' + (show ? '<text class="' + cls + (item.given ? '' : ' answer') + '" x="' + x.toFixed(1) +
-          '" y="' + (y + h * .17).toFixed(1) + '">' + esc(text) + '</text>' : '');
-      };
-      out += box(215, wide ? 100 : 74, 44, item.major, 'major' + (wide ? ' pair' : ''));
-      out += box(141, wide ? 92 : 64, 36, item.minor, 'minor' + (wide ? ' pair small' : ''));
+      const pair = item.count === 6, show = item.given || key;
+      const [mx, my] = polar(item.slot * 30, 215), [nx, ny] = polar(item.slot * 30, 141);
+      out += slotBox(mx, my, 76, pair ? 56 : 44, item.major, { given: item.given, show, cls: 'major' });
+      out += slotBox(nx, ny, pair ? 60 : 62, pair ? 50 : 36, item.minor, { given: item.given, show, cls: 'minor' });
       if (page.showCounts || key) {
-        const [x, y] = polar(item.slot * 30, 274);
-        out += '<text class="count' + (page.showCounts ? '' : ' answer') + '" x="' + x.toFixed(1) + '" y="' + (y + 4).toFixed(1) + '">' + esc(item.label) + '</text>';
+        const [x, y] = polar(item.slot * 30, 276);
+        out += '<text class="count' + (page.showCounts ? '' : ' answer') + '" x="' + f1(x) + '" y="' + f1(y + 5) + '">' + esc(item.label) + '</text>';
       }
     });
-    out += '<text class="hub" x="300" y="280">major outside</text><text class="hub" x="300" y="300">minor inside</text>' +
-      '<text class="hub" x="300" y="328">↻ clockwise: +1 ♯</text>';
+    out += '<text class="side-label" x="616" y="300" transform="rotate(90 616 300)">SHARP KEYS · clockwise adds a ♯</text>' +
+      '<text class="side-label" x="-16" y="300" transform="rotate(-90 -16 300)">FLAT KEYS · counter-clockwise adds a ♭</text>';
+    out += '<text class="hub big" x="300" y="290">Major</text><text class="hub" x="300" y="308">outside</text>' +
+      '<line class="hub-rule" x1="262" x2="338" y1="318" y2="318"/><text class="hub" x="300" y="336">minor inside</text>';
     return out + '</svg>';
   }
 
-  const blankLine = (answer, key) => key ? '<span class="answer">' + esc(answer) + '</span>' : '<span class="blank"></span>';
+  // Three wedges from the top of the circle: IV | I | V outside, ii | vi | iii inside. Only I is given.
+  function slice(item, key) {
+    const cx = 160, cy = 214, R = [62, 124, 192];
+    let out = '<svg class="slice" viewBox="0 0 320 186" role="img" aria-label="Neighbourhood of ' + esc(item.outer[1]) + ' major">';
+    R.forEach(r => { out += arc(r, -54, 54, cx, cy); });
+    [-54, -18, 18, 54].forEach(a => { const [x1, y1] = polar(a, R[0], cx, cy), [x2, y2] = polar(a, R[2], cx, cy);
+      out += '<line x1="' + f1(x1) + '" y1="' + f1(y1) + '" x2="' + f1(x2) + '" y2="' + f1(y2) + '"/>'; });
+    [-36, 0, 36].forEach((a, i) => {
+      const given = i === 1, [ox, oy] = polar(a, 158, cx, cy), [ix, iy] = polar(a, 93, cx, cy);
+      out += slotBox(ox, oy, 62, 36, item.outer[i], { given, show: given || key, cls: 'major' });
+      out += slotBox(ix, iy, 50, 28, item.inner[i], { given: false, show: key, cls: 'minor' });
+      const [rx, ry] = polar(a, 204, cx, cy), [qx, qy] = polar(a, 50, cx, cy);
+      out += '<text class="roman" x="' + f1(rx) + '" y="' + f1(ry + 4) + '">' + item.roman[0][i] + '</text>';
+      out += '<text class="roman small" x="' + f1(qx) + '" y="' + f1(qy + 4) + '">' + item.roman[1][i] + '</text>';
+    });
+    return out + '</svg>';
+  }
+
+  function tipBox(page) {
+    const t = page.tip;
+    if (!t) return '';
+    let art = '';
+    if (t.examples) art = t.examples.map(ex => K.figure(staff(ex.count, 'treble', { width: 150, mark: ex.count > 0 ? ex.count - 1 : Math.abs(ex.count) - 2,
+      label: 'Example: ' + W.key(ex.count).majorName }), ex.text)).join('');
+    if (t.order) art = [7, -7].map(c => K.figure(staff(c, 'treble', { width: 150, label: c > 0 ? 'All seven sharps in order' : 'All seven flats in order' }),
+      c > 0 ? 'All 7 sharps, in order' : 'All 7 flats, in order')).join('');
+    return K.tip(t, art);
+  }
+
+  const blankLine = K.line, num = K.num;
   function body(page, s, key) {
     if (page.id === 'wheel') return '<div class="wheel-wrap">' + wheel(page, key) + '</div>' +
-      '<p class="bonus">Bonus: Which key sits opposite C? <span class="blank short"></span> &nbsp; Which two keys are next to D? <span class="blank short"></span></p>';
-    if (page.id === 'name') return '<div class="cards">' + page.items.map((item, i) => '<article><b class="num">' + (i + 1) + '</b>' + staff(item.count, item.clef, false) +
-      '<p>Major ' + blankLine(item.major, key) + (s.minor ? ' &nbsp; Minor ' + blankLine(item.minor, key) : '') + '</p></article>').join('') + '</div>';
-    if (page.id === 'write') return '<div class="cards">' + page.items.map((item, i) => '<article><b class="num">' + (i + 1) + '</b><h3>' + esc(item.prompt) + '</h3>' +
-      staff(item.count, item.clef, !key) + (key ? '<p class="answer small">' + esc(item.answer) + '</p>' : '') + '</article>').join('') + '</div>';
-    const table = (head, rows) => '<table><thead><tr>' + head.map(h => '<th>' + esc(h) + '</th>').join('') + '</tr></thead><tbody>' + rows + '</tbody></table>';
-    if (page.id === 'facts') return table(page.columns, page.items.map(r => '<tr>' + r.cells.map(c =>
+      '<ol class="questions">' + page.questions.map(q => '<li><span>' + esc(q.q) + '</span>' + blankLine(q.a, key, 'grow') + '</li>').join('') + '</ol>';
+    if (page.id === 'name') return '<div class="cards">' + page.items.map((item, i) => '<article>' + num(i) + staff(item.count, item.clef) +
+      '<p class="fields"><label>Major key ' + blankLine(item.major, key) + '</label>' + (s.minor ? '<label>Relative minor ' + blankLine(item.minor, key) + '</label>' : '') + '</p></article>').join('') + '</div>';
+    if (page.id === 'write') return '<div class="cards">' + page.items.map((item, i) => '<article>' + num(i) + '<h3>' + esc(item.prompt) + '</h3>' +
+      staff(item.count, item.clef, { blank: !key }) + (key ? '<p class="answer small">' + esc(item.answer) + '</p>' : '') + '</article>').join('') + '</div>';
+    if (page.id === 'scale') return '<div class="rows">' + page.items.map((item, i) => '<article class="box-row">' + num(i) +
+      '<div class="box-head"><h3>' + esc(item.prompt) + '</h3><label>Key signature ' + blankLine(item.signature, key, 'short') + '</label></div>' +
+      '<div class="boxes">' + item.notes.map((n, j) => (j ? '<i' + (item.half.includes(j) ? ' class="hs" title="half step"' : '') + '></i>' : '') +
+        '<span class="box' + (j === 0 ? ' given' : '') + '"><small>' + (j + 1) + '</small>' +
+        (j === 0 ? esc(n) : key ? '<b class="answer">' + esc(n) + '</b>' : '') + '</span>').join('') + '</div></article>').join('') + '</div>';
+    if (page.id === 'neighbors') return '<div class="cards slices">' + page.items.map((item, i) => '<article>' + num(i) + slice(item, key) + '</article>').join('') + '</div>';
+    if (page.id === 'facts') return K.table(page.columns, null, K.exampleRow(page.example) + page.items.map(r => '<tr>' + r.cells.map(c =>
       '<td' + (c.given ? ' class="given"' : '') + '>' + (c.given ? esc(c.text) : key ? '<span class="answer">' + esc(c.text) + '</span>' : '') + '</td>').join('') + '</tr>').join(''));
-    if (page.id === 'chords') return table(page.columns, page.items.map(r => '<tr><th scope="row">' + esc(r.key) + '</th>' +
-      r.answers.map(a => '<td>' + (key ? '<span class="answer">' + esc(a) + '</span>' : '') + '</td>').join('') + '</tr>').join('')) +
-      '<p class="bonus">Play one row as a loop: I – V – vi – IV. Which row sounds brightest to you? <span class="blank wide"></span></p>';
+    if (page.id === 'chords') return K.table(page.columns, [''].concat(page.qualities), K.exampleRow([page.example.key].concat(page.example.answers)) +
+      page.items.map(r => '<tr><th scope="row">' + esc(r.key) + '</th>' + r.answers.map(a => '<td>' + (key ? '<span class="answer">' + esc(a) + '</span>' : '') + '</td>').join('') + '</tr>').join('')) +
+      '<p class="bonus">Play one row as a loop: I – V – vi – IV. Which key sounds brightest to you? <span class="line grow"></span></p>';
     return '';
   }
 
-  function lessonLink() { return location.origin + location.pathname + '#worksheets'; }
+  // The circle, the neighbourhood slices and the questions under the wheel; everything else is the kit's.
+  const CSS = '.wheel-wrap{flex:1;min-height:0;display:flex;justify-content:center}.wheel{width:100%;max-width:6.9in;height:auto;max-height:100%}' +
+    '.wheel circle,.wheel line,.slice line,.ring{fill:none;stroke:#111;stroke-width:1.2}.wheel .side{fill:var(--side);stroke:none}.slot{fill:#fff;stroke:#777;stroke-width:1.2}.slot.given{fill:var(--tint);stroke:#111}' +
+    '.wheel text,.slice text{text-anchor:middle;font-family:inherit;fill:#111}.major{font-weight:600}.wheel .count{font:600 13px system-ui,sans-serif;fill:#333}' +
+    '.wheel .answer,.slice .answer{fill:var(--ink);font-weight:700}.wheel .hub{font:13px system-ui,sans-serif;fill:#444}.wheel .hub.big{font-size:15px;font-weight:700;fill:#111}.wheel .hub-rule{stroke:#999;stroke-width:1}' +
+    '.wheel .side-label{font:700 11px system-ui,sans-serif;letter-spacing:.12em;fill:#666}' +
+    '.questions{display:grid;grid-template-columns:1fr 1fr;gap:6px 22px;margin:8px 0 0;padding-left:1.3em;font-size:10.5pt}.questions li span{display:block}.questions li{padding-bottom:2px}.questions .line{display:block;width:100%;margin-top:4px;text-align:left}' +
+    '.slices{grid-auto-rows:minmax(0,1fr)}.slices article{justify-content:center;padding:6px 10px}.slice{width:100%;height:100%;max-height:2.55in}' +
+    '.slice .roman{font:italic 700 13px Georgia,serif}.slice .roman.small{font-size:11px}' +
+    '.p-chords td{text-align:center}.p-chords tr.example td:first-child{text-align:left}';
+
   function sheet(s, key) {
-    const seed = s.seed * 10 + VERSIONS.indexOf(s.version);
-    const p = W.plan(Object.assign({}, s, { seed }));
+    const p = W.plan(Object.assign({}, s, { seed: s.sheetSeed }));
     const level = W.LEVELS[p.settings.level].label.replace(/ \(.*/, '');
-    const qr = s.qr && window.QR ? (() => { try { return window.QR.toSvg(window.QR.encode(lessonLink(), 'M'), { label: 'Link to the Circle of Fifths lesson' }); } catch { return ''; } })() : '';
-    const pages = p.pages.map((page, i) => '<section class="page ' + page.id + '">' +
-      '<header><div><p class="kicker">Circle of Fifths · ' + esc(level) + ' · Version ' + esc(s.version) + (key ? ' · <strong>Teacher key</strong>' : '') + '</p>' +
-      '<h1>' + esc(page.title) + '</h1></div>' + (s.names ? '<p class="who">Name <span class="blank"></span><br>Date <span class="blank short"></span></p>' : '') + '</header>' +
-      '<p class="how">' + esc(page.instructions) + '</p>' + body(page, p.settings, key) +
-      '<footer><span>ClassroomOS · Circle of Fifths · Sheet ' + s.seed + '-' + esc(s.version) + (p.pages.length > 1 ? ' · Page ' + (i + 1) + ' of ' + p.pages.length : '') + '</span>' +
-      (qr ? '<span class="qr">' + qr + '<small>Open the lesson</small></span>' : '') + '</footer></section>').join('');
-    const ink = s.ink ? '#111' : '#b3261e';
-    return '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Circle of Fifths worksheet' + (key ? ' · Teacher key' : '') + '</title><style>' +
-      '@page{size:letter;margin:.5in}*{box-sizing:border-box}html{background:#e9e7e1}body{margin:0;font:11pt/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;color:#111}' +
-      '.page{display:flex;flex-direction:column;width:8.5in;height:11in;padding:.5in;background:#fff;overflow:hidden}' +
-      'header{display:flex;justify-content:space-between;align-items:flex-end;gap:1rem;border-bottom:1.5px solid #111;padding-bottom:6px}' +
-      'h1{margin:0;font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;font-size:22pt;font-weight:600;letter-spacing:-.02em}.kicker{margin:0 0 2px;font:600 8pt system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#555}' +
-      '.who{margin:0;font:10pt/2 system-ui,sans-serif;text-align:right}.blank{display:inline-block;width:1.9in;border-bottom:1px solid #111;vertical-align:baseline;height:1em}.blank.short{width:1.1in}.blank.wide{width:2.6in}' +
-      '.how{margin:8px 0 12px;font-size:11pt}.answer{color:' + ink + ';font-weight:700}.answer.small{margin:0;font-size:10pt}' +
-      '.cards{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:minmax(0,1fr);gap:10px 18px}' +
-      'article{position:relative;display:flex;flex-direction:column;justify-content:space-between;min-height:0;border:1px solid #bbb;border-radius:8px;padding:6px 10px 8px 28px;break-inside:avoid}article h3{margin:0;font-size:12pt}article p{margin:2px 0 0;font:10pt system-ui,sans-serif}' +
-      'article .blank{width:.9in}article .answer{display:inline-block;width:.9in;border-bottom:1px solid #111}.num{position:absolute;left:9px;top:6px;font:700 10pt system-ui,sans-serif}' +
-      'article p.answer{display:block;width:auto;border:0}.staff{display:block;width:100%;height:auto;min-height:0;max-height:1.25in;flex:1;color:#111}.staff line{stroke:#111;stroke-width:.9}' +
-      '.wheel-wrap{flex:1;min-height:0;display:flex;justify-content:center}.wheel{width:100%;max-width:7in;height:auto;max-height:100%}' +
-      '.wheel circle,.wheel line{fill:none;stroke:#111;stroke-width:1.2}.wheel .slot{fill:#fff;stroke:#888;stroke-width:1.2}.wheel .slot.given{fill:#f1efe8}' +
-      '.wheel text{text-anchor:middle;font-family:inherit;fill:#111}.wheel .major{font-size:22px;font-weight:600}.wheel .minor{font-size:17px}.wheel .pair{font-size:15px}.wheel .pair.small{font-size:12px}' +
-      '.wheel .count{font:600 12px system-ui,sans-serif;fill:#555}.wheel .answer{fill:' + ink + ';font-weight:700}.wheel .hub{font:13px system-ui,sans-serif;fill:#555}' +
-            'table{width:100%;border-collapse:collapse;font:11pt system-ui,sans-serif}th,td{border:1px solid #111;padding:0 8px;height:.62in;text-align:left}' +
-      'thead th{height:auto;padding:5px 8px;background:#f1efe8;font-size:10pt}td.given{background:#f6f4ee;font-weight:600}' +
-      '.bonus{margin:14px 0 0;font-size:11pt}footer{margin-top:auto;padding-top:6px;border-top:1px solid #aaa;display:flex;justify-content:space-between;align-items:flex-end;font:8pt system-ui,sans-serif;color:#444}' +
-      '.qr{display:flex;align-items:center;gap:6px}.qr svg{width:.6in;height:.6in}' +
-      '@media screen{body{padding:12px 0;zoom:var(--preview,1)}.page{margin:0 auto 14px;box-shadow:0 2px 8px #0003}}' +
-      '@media print{html{background:#fff}.page{width:auto;height:10in;padding:0;break-after:page}.page:last-child{break-after:auto}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}}' +
-      '</style></head><body>' + pages + '</body></html>';
+    return K.documentHtml({
+      title: 'Circle of Fifths worksheet' + (key ? ' · Teacher key' : ''), lesson: 'Circle of Fifths', sheet: s.sheet,
+      names: s.names, ink: s.ink, qr: s.qr && s.link, css: CSS,
+      pages: p.pages.map(page => ({ cls: 'p-' + page.id, title: page.title, how: page.instructions, tip: tipBox(page), body: body(page, p.settings, key),
+        kicker: 'Circle of Fifths · ' + esc(level) + ' · Version ' + esc(s.version) + (key ? ' · <strong>Teacher key</strong>' : '') }))
+    });
   }
 
-  // ---------------------------------------------------------------- preview + print
-  function fit() {
-    const doc = frame.contentDocument;
-    if (!doc || !doc.documentElement || !frame.clientWidth) return;
-    doc.documentElement.style.setProperty('--preview', Math.min(1, (frame.clientWidth - 24) / 816).toFixed(3));
-  }
-  function render() {
-    const s = Object.assign(read(), { seed: state.seed });
-    if (!s.activities.length) { status.textContent = 'Pick at least one activity.'; return; }
-    state = s;
-    try { localStorage.setItem(STORE, JSON.stringify(state)); } catch {}
-    const key = $('#fw-key').checked;
-    frame.onload = fit;
-    frame.srcdoc = sheet(s, key);
-    const n = s.activities.length;
-    status.textContent = (key ? 'Teacher key' : 'Student copy') + ' · ' + n + ' page' + (n > 1 ? 's' : '') + ' · Sheet ' + s.seed + '-' + s.version;
-  }
-  if (window.ResizeObserver) new ResizeObserver(fit).observe(frame);
-  form.addEventListener('change', render);
-  $('#fw-key').addEventListener('change', render);
-  $('#fw-new').addEventListener('click', () => { state.seed = 1 + Math.floor(Math.random() * 9000); field('version').value = 'A'; render(); });
-  $('#fw-print').addEventListener('click', () => { if (frame.contentWindow) { frame.contentWindow.focus(); frame.contentWindow.print(); } });
-
-  // Build the preview only once someone opens the panel (or arrives on #worksheets).
-  let built = false;
-  const open = () => { if (root.open && !built) { built = true; render(); } };
-  root.addEventListener('toggle', open);
-  if (location.hash === '#worksheets') { root.open = true; open(); }
-  window.addEventListener('hashchange', () => { if (location.hash === '#worksheets') { root.open = true; open(); root.scrollIntoView(); } });
+  K.mount({
+    root, store: 'classroomos:fifths-worksheet:v1', sheet, normalize: W.normalize,
+    defaults: Object.assign({}, W.DEFAULTS, { names: true, qr: true, ink: false, version: 'A' }),
+    activities: W.ACTIVITIES, options: { level: Object.entries(W.LEVELS).map(([id, l]) => [id, l.label]) }
+  });
 })();
