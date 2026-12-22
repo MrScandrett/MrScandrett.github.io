@@ -3,7 +3,6 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="robots" content="noindex" />
   <title>Light &amp; Shadows · Mr. Scandrett's ClassroomOS</title>
   <link rel="icon" type="image/svg+xml" href="../../../assets/images/favicon.svg" />
   <meta name="description" content="Physics Lesson — explore Light &amp; Shadows: ray optics, point sources, extended light sources, umbra, penumbra, antumbra, and eclipse geometry." />
@@ -12,11 +11,16 @@
   <link rel="stylesheet" href="../../../assets/css/lesson-layout.css" />
   <script src="../../../assets/js/vr-mode.js" defer></script>
   <style>
+    /* Reading text in a plain face; the site default is a display font. */
+    .ls-page, .ll-panel { --font-sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif; font-family: var(--font-sans); }
     .ls-page { padding-bottom: 0; }
     .ll-viewport { --ll-panel-w: 290px; }
     .ls-hero { padding: 0.4rem 0 1.3rem; }
+    .ls-hero { text-align: left; }
+    .hero.ls-hero > .ls-lede { margin: 0.65rem 0 0; }
+    .ls-try { border-radius: 12px; padding: 0.85rem 1rem; margin: 0 0 1rem; line-height: 1.6; background: color-mix(in srgb, var(--accent) 9%, transparent); border-left: 3.5px solid var(--accent); }
     .ls-hero h1 { max-width: 32ch; margin: 0; font-size: clamp(1.55rem, 3.5vw, 2.3rem); }
-    .ls-meta { display: flex; flex-wrap: wrap; gap: 0.4rem 0.7rem; margin: 0.5rem 0 0; font-size: 0.82rem; color: var(--text-muted, #64748b); }
+    .ls-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.7rem; margin: 0.5rem 0 0; font-size: 0.82rem; color: var(--text-muted, #64748b); }
     .ls-meta .dot { width: 3px; height: 3px; border-radius: 50%; background: currentColor; opacity: 0.4; display: inline-block; vertical-align: middle; }
     .ls-lede { margin: 0.65rem 0 0; max-width: 70ch; color: var(--text-secondary, #3f4f65); font-size: 0.96rem; line-height: 1.62; }
     [data-lighting="night"] .ls-lede,
@@ -57,7 +61,7 @@
       cursor: crosshair;
     }
     .ls-canvas-wrap:focus-visible { outline: 2px solid #eab308; outline-offset: -2px; }
-    #ls-canvas { width: 100%; height: 320px; display: block; touch-action: none; }
+    #ls-canvas { width: 100%; height: 320px; touch-action: pan-y; display: block; }
 
     .ls-sim-toolbar {
       display: flex;
@@ -168,18 +172,20 @@
               <span>Umbra &amp; Penumbra</span><span class="dot"></span>
               <span>Solar &amp; Lunar Eclipses</span>
             </div>
-            <p class="ls-lede">In a uniform transparent medium, light travels in straight lines known as rays. When an opaque obstacle obstructs an extended light source (like the Sun or an incandescent filament), it casts three distinct geometric shadow zones: a completely occluded <strong>umbra</strong>, a soft graduated <strong>penumbra</strong>, and an exterior <strong>antumbra</strong>.</p>
+            <p class="ls-lede">Light travels in straight lines, so anything that blocks it leaves a shadow. Some shadows have crisp edges and some are blurry. The reason why also explains eclipses.</p>
           </section>
+
+          <div class="ls-try"><strong>Try it first.</strong> Hold your hand close to a wall under a lamp, then move it slowly toward the lamp. Does the shadow get bigger or smaller? Do its edges get sharper or softer? Say what you expect before you move.</div>
 
           <!-- ── Section 1: Overview ───────────────────── -->
           <section class="ls-card" id="overview">
             <h2>1. Ray Optics &amp; Shadow Formation</h2>
-            <p>Because photons travel along straight geometric trajectories, shadows map the physical shape of obstacles. The character of the shadow depends directly on whether the light source is a point or an extended body:</p>
+            <p>Because light travels in straight lines, a shadow copies the outline of whatever blocked it. The character of the shadow depends directly on whether the light source is a point or an extended body:</p>
             <ul>
               <li><strong>Point light source:</strong> Emits rays from an infinitesimally small location. Every ray that strikes the obstacle is stopped, producing a single, razor-sharp shadow boundary with an umbra only.</li>
-              <li><strong>Extended light source (the real world):</strong> Different points on the light source cast overlapping rays at slightly different angles, creating two distinct zones:
+              <li><strong>Extended light source (the real world):</strong> Different points on the light source cast overlapping rays at slightly different angles, creating up to three zones:
                 <ul>
-                  <li><strong>Umbra:</strong> The central core where <em>all</em> direct rays from every part of the light source are completely blocked. An observer inside experiences total eclipse (100% darkness).</li>
+                  <li><strong>Umbra:</strong> The central core where <em>all</em> direct rays from every part of the light source are completely blocked. An observer inside experiences total eclipse (no direct light at all).</li>
                   <li><strong>Penumbra:</strong> The surrounding outer fringe where <em>some</em> rays are blocked while others pass unobstructed. The light dims gradually from full illumination to total darkness.</li>
                   <li><strong>Antumbra:</strong> The region directly beyond the apex of the umbra cone where the obstacle appears completely enclosed within the luminous disk, forming an annular "ring of fire".</li>
                 </ul>
@@ -187,7 +193,7 @@
             </ul>
 
             <figure data-zoomable data-lightbox-group="light-shadows">
-              <img src="../../../assets/images/lessons/light-and-shadows/shadow-formation-optics.svg" width="960" height="540" alt="Optics ray diagram illustrating how an extended light source creates an umbra and penumbra behind an opaque spherical obstacle onto a projection screen." loading="lazy" decoding="async" />
+              <img src="../../../assets/images/lessons/light-and-shadows/shadow-formation-optics.svg" width="960" height="490" alt="Optics ray diagram illustrating how an extended light source creates an umbra and penumbra behind an opaque spherical obstacle onto a projection screen." loading="lazy" decoding="async" />
               <figcaption><strong>Ray optics of shadow formation: Umbra and Penumbra.</strong> Observers inside the umbra experience total eclipse where the entire light source is blocked. Observers in the penumbra see a partial eclipse where only a fraction of the source is obscured.</figcaption>
             </figure>
           </section>
@@ -195,24 +201,24 @@
           <!-- ── Section 2: Simulator ─────────────────── -->
           <section class="ls-card" id="simulator" style="--card-accent:#eab308;">
             <h2>2. Interactive Shadow Optics Simulator</h2>
-            <p style="font-size:0.84rem;color:var(--text-muted,#64748b);">Drag the circular obstacle or the white projection screen to see how the umbra cone and penumbra expand or contract. Four tangent rays mark the exact boundary lines.</p>
+            <p style="font-size:0.84rem;color:var(--text-muted,#64748b);">Drag the ball or the screen. The solid lines mark the edge of the umbra, and the dashed lines mark the outer edge of the penumbra. The small picture shows what you would see from the middle of the screen, looking back at the light.</p>
 
             <div class="ls-canvas-wrap" id="ls-canvas-wrap" tabindex="0" role="region" aria-label="Interactive ray optics shadow simulation. Drag the obstacle or use arrow keys to move it. Watch the umbra and penumbra update.">
               <canvas id="ls-canvas"></canvas>
             </div>
 
             <div class="ls-sim-toolbar">
-              <button type="button" class="ls-sim-btn" id="ls-reset-btn">↺ Reset Positions</button>
-              <button type="button" class="ls-sim-btn" id="ls-preset-sun">☀️ Solar Eclipse Preset</button>
-              <button type="button" class="ls-sim-btn" id="ls-preset-point">💡 Point Source Preset</button>
-              <span style="font-size:0.78rem;color:var(--text-muted,#64748b);margin-left:auto;">Drag obstacle or screen</span>
+              <button type="button" class="ls-sim-btn" id="ls-reset-btn">🌑 Total eclipse</button>
+              <button type="button" class="ls-sim-btn" id="ls-preset-sun">💍 Ring eclipse</button>
+              <button type="button" class="ls-sim-btn" id="ls-preset-point">💡 Tiny light</button>
+              <span style="font-size:0.78rem;color:var(--text-muted,#64748b);margin-left:auto;">Drag the ball or the screen</span>
             </div>
 
             <div class="ls-readouts">
-              <div class="ls-readout"><span class="ls-readout-label">Umbra Length</span><span class="ls-readout-val" id="ls-r-ul">280 px</span></div>
-              <div class="ls-readout"><span class="ls-readout-label">Umbra on Screen</span><span class="ls-readout-val" id="ls-r-uh">42 px</span></div>
-              <div class="ls-readout"><span class="ls-readout-label">Penumbra on Screen</span><span class="ls-readout-val" id="ls-r-ph">118 px</span></div>
-              <div class="ls-readout"><span class="ls-readout-label">On-Axis View</span><span class="ls-readout-val" id="ls-r-view" style="color:#eab308;">Total Eclipse</span></div>
+              <div class="ls-readout"><span class="ls-readout-label">Umbra length</span><span class="ls-readout-val" id="ls-r-ul">397 cm</span></div>
+              <div class="ls-readout"><span class="ls-readout-label">Umbra on Screen</span><span class="ls-readout-val" id="ls-r-uh">21 cm</span></div>
+              <div class="ls-readout"><span class="ls-readout-label">Penumbra, each side</span><span class="ls-readout-val" id="ls-r-ph">118 cm</span></div>
+              <div class="ls-readout"><span class="ls-readout-label">From the center</span><span class="ls-readout-val" id="ls-r-view" style="color:#eab308;">Total Eclipse</span></div>
             </div>
           </section>
 
@@ -229,35 +235,35 @@
               <div class="ls-app"><div class="ls-app-icon">🌑</div><strong>Total Solar Eclipse</strong><small>The Moon's umbra touches Earth's surface along a narrow path (~150 km wide). Observers inside experience daytime darkness and see the solar corona.</small></div>
               <div class="ls-app"><div class="ls-app-icon">💍</div><strong>Annular Solar Eclipse</strong><small>When the Moon is at apogee (furthest from Earth), its umbra falls short. Observers inside the antumbra see a brilliant "ring of fire" around the Moon.</small></div>
               <div class="ls-app"><div class="ls-app-icon">🔴</div><strong>Total Lunar Eclipse</strong><small>The full Moon passes through Earth's vast umbral shadow cone. Rayleigh scattering through Earth's atmosphere filters blue light, painting the Moon blood red.</small></div>
-              <div class="ls-app"><div class="ls-app-icon">📷</div><strong>Pinhole Camera (Camera Obscura)</strong><small>Light passing through a microscopic pinhole travels in straight lines to project an inverted, real image on an opposite wall without a glass lens.</small></div>
+              <div class="ls-app"><div class="ls-app-icon">📷</div><strong>Pinhole Camera (Camera Obscura)</strong><small>Light passing through a tiny pinhole travels in straight lines to project an inverted, real image on an opposite wall without a glass lens.</small></div>
             </div>
           </section>
 
           <!-- ── Section 4: Worked Example ───────────── -->
           <section class="ls-card" id="worked-example" style="--card-accent:#8b5cf6;">
-            <h2>Worked Example: Calculating the Moon's Umbra Cone Length</h2>
-            <p>Because light travels in straight rays, we can model shadow geometry using similar triangles. When an opaque sphere of radius \(R_m\) blocks light from a distant spherical source of radius \(R_s\) separated by distance \(D\), the length of the umbral shadow cone \(L_u\) satisfies:</p>
+            <h2>4. Worked Example: Calculating the Moon's Umbra Cone Length</h2>
+            <p>Because light travels in straight rays, we can model shadow geometry using similar triangles. When an opaque sphere of radius <i>R</i><sub><i>m</i></sub> blocks light from a distant spherical source of radius <i>R</i><sub><i>s</i></sub> separated by distance <i>D</i>, the length of the umbral shadow cone <i>L</i><sub><i>u</i></sub> satisfies:</p>
             <div class="ls-callout amber" style="font-family:ui-monospace,monospace;font-size:0.92rem;text-align:center;">
-              \(\frac{R_s - R_m}{D} = \frac{R_m}{L_u} \quad \implies \quad L_u = \frac{R_m \cdot D}{R_s - R_m}\)
+              (<i>R</i><sub><i>s</i></sub> − <i>R</i><sub><i>m</i></sub>)/<i>D</i> = <i>R</i><sub><i>m</i></sub>/<i>L</i><sub><i>u</i></sub>  &nbsp; ⇒  &nbsp; <i>L</i><sub><i>u</i></sub> = (<i>R</i><sub><i>m</i></sub> · <i>D</i>)/(<i>R</i><sub><i>s</i></sub> − <i>R</i><sub><i>m</i></sub>)
             </div>
-            <p><strong>Sample Problem:</strong> The Sun has radius \(R_s = 696,340\text{ km}\). The Moon has radius \(R_m = 1,737\text{ km}\). The average Sun-Moon distance is \(D = 149,600,000\text{ km}\).
+            <p><strong>Sample Problem:</strong> The Sun has radius <i>R</i><sub><i>s</i></sub> = 696,340 km. The Moon has radius <i>R</i><sub><i>m</i></sub> = 1,737 km. The average Sun-Moon distance is <i>D</i> = 149,600,000 km.
             <ol style="margin:0.4rem 0 0.8rem 1.4rem;line-height:1.6;font-size:0.88rem;color:var(--text-secondary,#3f4f65);">
-              <li>Calculate the length of the Moon's umbral cone \(L_u\).</li>
-              <li>Given that Earth-Moon distance varies between \(363,300\text{ km}\) (perigee) and \(405,500\text{ km}\) (apogee), determine what type of solar eclipse occurs at each orbital position.</li>
+              <li>Calculate the length of the Moon's umbral cone <i>L</i><sub><i>u</i></sub>.</li>
+              <li>Given that Earth-Moon distance varies between 363,300 km (perigee) and 405,500 km (apogee), determine what type of solar eclipse occurs at each orbital position.</li>
             </ol>
             <div style="background:rgba(234,179,8,0.06);border-left:3px solid #eab308;border-radius:10px;padding:0.9rem;margin:0.8rem 0;font-size:0.86rem;line-height:1.65;">
               <p style="margin:0 0 0.5rem;"><strong>Step 1: Calculate the effective radius difference.</strong></p>
               <p style="margin:0 0 0.5rem;">Subtract the Moon's radius from the Sun's radius:<br/>
-              \(R_s - R_m = 696,340\text{ km} - 1,737\text{ km} = 694,603\text{ km}\).</p>
-              <p style="margin:0 0 0.5rem;"><strong>Step 2: Substitute values to find umbra length \(L_u\).</strong></p>
-              <p style="margin:0 0 0.5rem;">\(L_u = \frac{1,737\text{ km} \times 149,600,000\text{ km}}{694,603\text{ km}} = \frac{2.59855 \times 10^{11}}{694,603} \approx 374,106\text{ km}\).</p>
+              <i>R</i><sub><i>s</i></sub> − <i>R</i><sub><i>m</i></sub> = 696,340 km − 1,737 km = 694,603 km.</p>
+              <p style="margin:0 0 0.5rem;"><strong>Step 2: Substitute values to find umbra length <i>L</i><sub><i>u</i></sub>.</strong></p>
+              <p style="margin:0 0 0.5rem;"><i>L</i><sub><i>u</i></sub> = (1,737 km × 149,600,000 km)/694,603 km = (2.59855 × 10<sup>11</sup>)/694,603 ≈ 374,106 km.</p>
               <p style="margin:0 0 0.5rem;"><strong>Step 3: Compare with Moon-to-Earth distances.</strong></p>
-              <p style="margin:0;">&bull; <strong>At Perigee (\(d = 363,300\text{ km}\)):</strong> Distance from Moon to Earth is strictly less than the umbra cone length (\(363,300\text{ km} &lt; 374,106\text{ km}\)). The umbra reaches Earth's surface, creating a <strong>Total Solar Eclipse</strong>.<br/>
-              &bull; <strong>At Apogee (\(d = 405,500\text{ km}\)):</strong> Distance from Moon to Earth exceeds the umbra cone length (\(405,500\text{ km} > 374,106\text{ km}\)). The umbra tapers to a point in empty space before reaching Earth. Observers on Earth stand in the <strong>antumbra</strong>, witnessing an <strong>Annular Solar Eclipse</strong> ("ring of fire")!</p>
+              <p style="margin:0;">&bull; <strong>At Perigee (<i>d</i> = 363,300 km):</strong> Distance from Moon to Earth is strictly less than the umbra cone length (363,300 km &lt; 374,106 km). The umbra reaches Earth's surface, creating a <strong>Total Solar Eclipse</strong>.<br/>
+              &bull; <strong>At Apogee (<i>d</i> = 405,500 km):</strong> Distance from Moon to Earth exceeds the umbra cone length (405,500 km > 374,106 km). The umbra tapers to a point in empty space before reaching Earth. Observers on Earth stand in the <strong>antumbra</strong>, witnessing an <strong>Annular Solar Eclipse</strong> ("ring of fire")!</p>
             </div>
             <details class="ls-callout" style="background:rgba(2,132,199,0.08);border-left:3px solid #0284c7;cursor:pointer;">
               <summary><strong>Check your understanding:</strong> If the Moon were 20% larger, could annular solar eclipses ever happen?</summary>
-              <p style="margin:0.5rem 0 0;font-size:0.84rem;color:var(--text-secondary,#3f4f65);">No! A 20% larger Moon would increase its umbra cone to \(\sim 450,000\text{ km}\). Because \(450,000\text{ km}\) is greater than the Moon's maximum apogee distance (\(405,500\text{ km}\)), the umbra would always reach Earth's surface during central eclipses, making all central solar eclipses total!</p>
+              <p style="margin:0.5rem 0 0;font-size:0.84rem;color:var(--text-secondary,#3f4f65);">No! A 20% larger Moon would increase its umbra cone to about 450,000 km. Because 450,000 km is greater than the Moon's maximum apogee distance (405,500 km), the umbra would always reach Earth's surface during central eclipses, making all central solar eclipses total!</p>
             </details>
           </section>
 
@@ -339,28 +345,28 @@
         </div>
         <div class="ll-panel-body">
           <div class="ll-pane ll-active" id="ls-pane-sim">
-            <span class="ll-label">Source Diameter</span>
+            <span class="ll-label">Light radius</span>
             <div style="margin-bottom:0.9rem;">
-              <label style="font-size:0.8rem;display:flex;justify-content:space-between;">R_source <span id="ls-side-sr-val">40 px</span></label>
-              <input type="range" class="nl-slider" id="ls-sr-slider" min="2" max="60" step="2" value="40" style="width:100%;" />
+              <label style="font-size:0.8rem;display:flex;justify-content:space-between;">Radius <span id="ls-side-sr-val">40 cm</span></label>
+              <input type="range" class="nl-slider" id="ls-sr-slider" aria-label="Light radius" min="2" max="60" step="2" value="40" style="width:100%;" />
             </div>
 
-            <span class="ll-label">Obstacle Diameter</span>
+            <span class="ll-label">Ball radius</span>
             <div style="margin-bottom:0.9rem;">
-              <label style="font-size:0.8rem;display:flex;justify-content:space-between;">R_obstacle <span id="ls-side-or-val">28 px</span></label>
-              <input type="range" class="nl-slider" id="ls-or-slider" min="6" max="50" step="2" value="28" style="width:100%;" />
+              <label style="font-size:0.8rem;display:flex;justify-content:space-between;">Radius <span id="ls-side-or-val">28 cm</span></label>
+              <input type="range" class="nl-slider" id="ls-or-slider" aria-label="Ball radius" min="6" max="50" step="2" value="28" style="width:100%;" />
             </div>
 
-            <span class="ll-label">Obstacle Position (X)</span>
+            <span class="ll-label">Ball position</span>
             <div style="margin-bottom:0.9rem;">
-              <label style="font-size:0.8rem;display:flex;justify-content:space-between;">Distance <span id="ls-side-ox-val">230 px</span></label>
-              <input type="range" class="nl-slider" id="ls-ox-slider" min="120" max="420" step="5" value="230" style="width:100%;" />
+              <label style="font-size:0.8rem;display:flex;justify-content:space-between;">From the light <span id="ls-side-ox-val">170 cm</span></label>
+              <input type="range" class="nl-slider" id="ls-ox-slider" aria-label="Ball position" min="120" max="420" step="5" value="230" style="width:100%;" />
             </div>
 
-            <span class="ll-label">Screen Position (X)</span>
+            <span class="ll-label">Screen position</span>
             <div style="margin-bottom:0.9rem;">
-              <label style="font-size:0.8rem;display:flex;justify-content:space-between;">Screen X <span id="ls-side-sx-val">480 px</span></label>
-              <input type="range" class="nl-slider" id="ls-sx-slider" min="260" max="560" step="5" value="480" style="width:100%;" />
+              <label style="font-size:0.8rem;display:flex;justify-content:space-between;">From the light <span id="ls-side-sx-val">420 cm</span></label>
+              <input type="range" class="nl-slider" id="ls-sx-slider" aria-label="Screen position" min="160" max="620" step="5" value="480" style="width:100%;" />
             </div>
           </div>
           <div class="ll-pane" id="ls-pane-guide">
@@ -381,363 +387,7 @@
   <script src="../../../assets/js/theme-registry.js"></script>
   <script src="../../../assets/js/nav-mobile.js"></script>
   <script src="../../../assets/js/sim-kit.js"></script>
-  <script>
-  (function () {
-    'use strict';
-    const canvas = document.getElementById('ls-canvas');
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-
-    const srSlider = document.getElementById('ls-sr-slider');
-    const orSlider = document.getElementById('ls-or-slider');
-    const oxSlider = document.getElementById('ls-ox-slider');
-    const sxSlider = document.getElementById('ls-sx-slider');
-
-    let sourceR = 40;
-    let obstacleR = 28;
-    let obstacleX = 230;
-    let screenX = 480;
-
-    let dragging = null; // 'obstacle' or 'screen'
-
-    function updateReadouts() {
-      document.getElementById('ls-side-sr-val').textContent = sourceR + ' px';
-      document.getElementById('ls-side-or-val').textContent = obstacleR + ' px';
-      document.getElementById('ls-side-ox-val').textContent = obstacleX + ' px';
-      document.getElementById('ls-side-sx-val').textContent = screenX + ' px';
-
-      const sourceX = 60;
-      const D = obstacleX - sourceX;
-
-      // Umbra cone length Lu from obstacle
-      let Lu = Infinity;
-      if (sourceR > obstacleR) {
-        Lu = (obstacleR * D) / (sourceR - obstacleR);
-        document.getElementById('ls-r-ul').textContent = Math.round(Lu) + ' px';
-      } else if (sourceR === obstacleR) {
-        document.getElementById('ls-r-ul').textContent = 'Parallel (∞)';
-      } else {
-        document.getElementById('ls-r-ul').textContent = 'Diverging';
-      }
-
-      // Height on screen
-      const distFromObs = screenX - obstacleX;
-      let umbraH = 0;
-      let penumbraH = 0;
-      let viewType = 'Full Light';
-
-      if (sourceR >= obstacleR) {
-        if (distFromObs < Lu) {
-          umbraH = (obstacleR * (Lu - distFromObs)) / Lu;
-          viewType = 'Total Eclipse';
-        } else if (Math.abs(distFromObs - Lu) < 3) {
-          umbraH = 0;
-          viewType = 'Apex of Umbra';
-        } else {
-          umbraH = 0;
-          viewType = 'Annular Eclipse (Antumbra)';
-        }
-      } else {
-        umbraH = obstacleR + (obstacleR - sourceR) * (distFromObs / D);
-        viewType = 'Total Eclipse';
-      }
-
-      // Penumbra height: upper penumbra ray slope
-      const mPen = (obstacleR + sourceR) / D;
-      penumbraH = obstacleR + mPen * distFromObs;
-
-      document.getElementById('ls-r-uh').textContent = Math.max(0, Math.round(umbraH * 2)) + ' px';
-      document.getElementById('ls-r-ph').textContent = Math.max(0, Math.round(penumbraH * 2)) + ' px';
-      const viewEl = document.getElementById('ls-r-view');
-      viewEl.textContent = viewType;
-      viewEl.style.color = viewType.includes('Total') ? '#dc2626' : viewType.includes('Annular') ? '#f59e0b' : '#38bdf8';
-    }
-
-    function draw() {
-      const W = canvas.offsetWidth || 600;
-      canvas.width = W; canvas.height = 320;
-      const H = 320;
-      const cy = H / 2;
-      const sourceX = 60;
-
-      // Clamp sliders to canvas
-      oxSlider.max = Math.round(W * 0.75);
-      sxSlider.max = Math.round(W * 0.95);
-
-      ctx.clearRect(0, 0, W, H);
-      ctx.fillStyle = '#090a12';
-      ctx.fillRect(0, 0, W, H);
-
-      const D = obstacleX - sourceX;
-      const distToScreen = screenX - obstacleX;
-
-      // Source top and bottom
-      const sTop = { x: sourceX, y: cy - sourceR };
-      const sBot = { x: sourceX, y: cy + sourceR };
-
-      // Obstacle top and bottom
-      const oTop = { x: obstacleX, y: cy - obstacleR };
-      const oBot = { x: obstacleX, y: cy + obstacleR };
-
-      // 4 tangent ray intersection points on the screen plane x = screenX
-      // Ray 1: sTop -> oTop (upper penumbra ray)
-      const r1Y = sTop.y + ((oTop.y - sTop.y) / D) * (screenX - sourceX);
-      // Ray 2: sTop -> oBot (lower umbra ray)
-      const r2Y = sTop.y + ((oBot.y - sTop.y) / D) * (screenX - sourceX);
-      // Ray 3: sBot -> oTop (upper umbra ray)
-      const r3Y = sBot.y + ((oTop.y - sBot.y) / D) * (screenX - sourceX);
-      // Ray 4: sBot -> oBot (lower penumbra ray)
-      const r4Y = sBot.y + ((oBot.y - sBot.y) / D) * (screenX - sourceX);
-
-      // Umbra vertex
-      const mUmbra = (sourceR - obstacleR) / D;
-      const Lu = mUmbra > 0 ? obstacleR / mUmbra : Infinity;
-      const vertexX = obstacleX + Lu;
-
-      // Draw Penumbra fill region
-      ctx.fillStyle = 'rgba(234, 179, 8, 0.08)';
-      ctx.beginPath();
-      ctx.moveTo(sTop.x, sTop.y);
-      ctx.lineTo(screenX, r1Y);
-      ctx.lineTo(screenX, r4Y);
-      ctx.lineTo(sBot.x, sBot.y);
-      ctx.closePath();
-      ctx.fill();
-
-      // Draw Umbra cone / Antumbra
-      if (vertexX >= screenX || Lu === Infinity) {
-        // Umbra reaches screen
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.72)';
-        ctx.beginPath();
-        ctx.moveTo(obstacleX, oTop.y);
-        ctx.lineTo(screenX, r3Y);
-        ctx.lineTo(screenX, r2Y);
-        ctx.lineTo(obstacleX, oBot.y);
-        ctx.closePath();
-        ctx.fill();
-      } else {
-        // Umbra terminates before screen -> Antumbra beyond vertex
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.78)';
-        ctx.beginPath();
-        ctx.moveTo(obstacleX, oTop.y);
-        ctx.lineTo(vertexX, cy);
-        ctx.lineTo(obstacleX, oBot.y);
-        ctx.closePath();
-        ctx.fill();
-
-        // Antumbra zone
-        ctx.fillStyle = 'rgba(234, 179, 8, 0.18)';
-        ctx.beginPath();
-        ctx.moveTo(vertexX, cy);
-        ctx.lineTo(screenX, r2Y);
-        ctx.lineTo(screenX, r3Y);
-        ctx.closePath();
-        ctx.fill();
-      }
-
-      // Draw the 4 boundary ray lines
-      ctx.lineWidth = 1;
-      ctx.strokeStyle = 'rgba(253, 224, 71, 0.45)';
-      // Ray 1
-      ctx.beginPath(); ctx.moveTo(sTop.x, sTop.y); ctx.lineTo(screenX, r1Y); ctx.stroke();
-      // Ray 4
-      ctx.beginPath(); ctx.moveTo(sBot.x, sBot.y); ctx.lineTo(screenX, r4Y); ctx.stroke();
-
-      // Umbra rays (dashed)
-      ctx.strokeStyle = 'rgba(239, 68, 68, 0.55)';
-      ctx.setLineDash([4, 4]);
-      // Ray 2
-      ctx.beginPath(); ctx.moveTo(sTop.x, sTop.y); ctx.lineTo(screenX, r2Y); ctx.stroke();
-      // Ray 3
-      ctx.beginPath(); ctx.moveTo(sBot.x, sBot.y); ctx.lineTo(screenX, r3Y); ctx.stroke();
-      ctx.setLineDash([]);
-
-      // Draw Light Source (glowing amber sun disk)
-      const grad = ctx.createRadialGradient(sourceX, cy, 2, sourceX, cy, sourceR);
-      grad.addColorStop(0, '#fffbeb');
-      grad.addColorStop(0.4, '#fde047');
-      grad.addColorStop(1, '#eab308');
-      ctx.fillStyle = grad;
-      ctx.beginPath();
-      ctx.arc(sourceX, cy, sourceR, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.fillStyle = '#fde047';
-      ctx.font = '700 11px Inter, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('Light Source', sourceX, cy + sourceR + 18);
-
-      // Draw Obstacle (dark circular body)
-      ctx.fillStyle = '#1e293b';
-      ctx.strokeStyle = '#475569';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(obstacleX, cy, obstacleR, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.fillStyle = '#cbd5e1';
-      ctx.fillText('Obstacle', obstacleX, cy + obstacleR + 18);
-
-      // Draw Projection Screen
-      ctx.strokeStyle = '#f8fafc';
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(screenX, 20);
-      ctx.lineTo(screenX, H - 20);
-      ctx.stroke();
-
-      ctx.fillStyle = '#f8fafc';
-      ctx.fillText('Screen', screenX, H - 6);
-
-      // Draw vertical shadow intensity profile on screen
-      const profW = 12;
-      ctx.fillStyle = '#0284c7';
-      // Penumbra top
-      ctx.fillRect(screenX + 4, Math.min(r1Y, r3Y), profW, Math.abs(r3Y - r1Y));
-      // Umbra core (black)
-      if (vertexX >= screenX || Lu === Infinity) {
-        ctx.fillStyle = '#000';
-        ctx.fillRect(screenX + 4, Math.min(r2Y, r3Y), profW, Math.abs(r3Y - r2Y));
-      }
-      // Penumbra bottom
-      ctx.fillStyle = '#0284c7';
-      ctx.fillRect(screenX + 4, Math.min(r2Y, r4Y), profW, Math.abs(r4Y - r2Y));
-    }
-
-    // Sliders
-    srSlider.addEventListener('input', (e) => {
-      sourceR = parseInt(e.target.value);
-      updateReadouts();
-      draw();
-    });
-    orSlider.addEventListener('input', (e) => {
-      obstacleR = parseInt(e.target.value);
-      updateReadouts();
-      draw();
-    });
-    oxSlider.addEventListener('input', (e) => {
-      obstacleX = Math.min(screenX - 40, parseInt(e.target.value));
-      updateReadouts();
-      draw();
-    });
-    sxSlider.addEventListener('input', (e) => {
-      screenX = Math.max(obstacleX + 40, parseInt(e.target.value));
-      updateReadouts();
-      draw();
-    });
-
-    // Presets
-    document.getElementById('ls-reset-btn').addEventListener('click', () => {
-      sourceR = 40; obstacleR = 28; obstacleX = 230; screenX = 480;
-      srSlider.value = sourceR; orSlider.value = obstacleR;
-      oxSlider.value = obstacleX; sxSlider.value = screenX;
-      updateReadouts(); draw();
-    });
-    document.getElementById('ls-preset-sun').addEventListener('click', () => {
-      sourceR = 56; obstacleR = 20; obstacleX = 210; screenX = 420;
-      srSlider.value = sourceR; orSlider.value = obstacleR;
-      oxSlider.value = obstacleX; sxSlider.value = screenX;
-      updateReadouts(); draw();
-    });
-    document.getElementById('ls-preset-point').addEventListener('click', () => {
-      sourceR = 3; obstacleR = 26; obstacleX = 220; screenX = 460;
-      srSlider.value = sourceR; orSlider.value = obstacleR;
-      oxSlider.value = obstacleX; sxSlider.value = screenX;
-      updateReadouts(); draw();
-    });
-
-    // Pointer Dragging on canvas
-    function getCanvasPos(e) {
-      const rect = canvas.getBoundingClientRect();
-      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
-      return {
-        x: (clientX - rect.left) * (canvas.width / rect.width),
-        y: (clientY - rect.top) * (canvas.height / rect.height)
-      };
-    }
-
-    canvas.addEventListener('pointerdown', (e) => {
-      const pos = getCanvasPos(e);
-      const cy = canvas.height / 2;
-      const distObs = Math.hypot(pos.x - obstacleX, pos.y - cy);
-      const distScreen = Math.abs(pos.x - screenX);
-
-      if (distObs <= obstacleR + 10) {
-        dragging = 'obstacle';
-        canvas.setPointerCapture(e.pointerId);
-      } else if (distScreen <= 16) {
-        dragging = 'screen';
-        canvas.setPointerCapture(e.pointerId);
-      }
-    });
-
-    canvas.addEventListener('pointermove', (e) => {
-      if (!dragging) return;
-      const pos = getCanvasPos(e);
-      if (dragging === 'obstacle') {
-        obstacleX = Math.max(100, Math.min(screenX - 35, pos.x));
-        oxSlider.value = Math.round(obstacleX);
-      } else if (dragging === 'screen') {
-        screenX = Math.max(obstacleX + 35, Math.min(canvas.width - 20, pos.x));
-        sxSlider.value = Math.round(screenX);
-      }
-      updateReadouts();
-      draw();
-    });
-
-    canvas.addEventListener('pointerup', () => { dragging = null; });
-    canvas.addEventListener('pointercancel', () => { dragging = null; });
-
-    // Keyboard support on canvas
-    canvas.parentElement.addEventListener('keydown', (e) => {
-      if (e.key === 'ArrowRight') {
-        e.preventDefault();
-        obstacleX = Math.min(screenX - 35, obstacleX + 10);
-        oxSlider.value = obstacleX;
-        updateReadouts(); draw();
-      } else if (e.key === 'ArrowLeft') {
-        e.preventDefault();
-        obstacleX = Math.max(100, obstacleX - 10);
-        oxSlider.value = obstacleX;
-        updateReadouts(); draw();
-      } else if (e.key === '+' || e.key === '=') {
-        e.preventDefault();
-        obstacleR = Math.min(50, obstacleR + 2);
-        orSlider.value = obstacleR;
-        updateReadouts(); draw();
-      } else if (e.key === '-' || e.key === '_') {
-        e.preventDefault();
-        obstacleR = Math.max(6, obstacleR - 2);
-        orSlider.value = obstacleR;
-        updateReadouts(); draw();
-      }
-    });
-
-    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    window.addEventListener('resize', draw);
-    updateReadouts();
-    SimKit.loop(draw, { el: SimKit.stage('#ls-canvas') });
-
-    window.lsCheck = function(n, ans, tol) {
-      const val = parseFloat(document.getElementById('lsans-' + n).value);
-      const fb = document.getElementById('lsfb-' + n);
-      const hint = document.getElementById('lshint-' + n);
-      if (isNaN(val)) { fb.textContent = 'Enter a number.'; fb.className = 'ls-feedback err'; return; }
-      if (Math.abs(val - ans) <= tol) { fb.textContent = '✓ Correct!'; fb.className = 'ls-feedback ok'; }
-      else { fb.textContent = '✗ Try again.'; fb.className = 'ls-feedback err'; hint.style.display = 'block'; }
-    };
-
-    window.lsCheckText = function(n, ans) {
-      const el = document.getElementById('lsans-' + n);
-      const fb = document.getElementById('lsfb-' + n);
-      const hint = document.getElementById('lshint-' + n);
-      if (el.value === ans) { fb.textContent = '✓ Correct!'; fb.className = 'ls-feedback ok'; }
-      else { fb.textContent = '✗ Try again.'; fb.className = 'ls-feedback err'; hint.style.display = 'block'; }
-    };
-  })();
-  </script>
+  <script src="../../../assets/js/lessons/light-and-shadows.js"></script>
   <script src="../../../assets/js/video-embed.js"></script>
   <script src="../../../assets/js/photo-lightbox.js"></script>
   <script src="../../../assets/js/lesson-layout.js"></script>

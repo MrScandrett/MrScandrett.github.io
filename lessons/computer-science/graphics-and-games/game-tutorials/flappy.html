@@ -8,9 +8,10 @@
   <link rel="stylesheet" href="../../../../assets/css/classroom-home.css" />
   <link rel="stylesheet" href="../../../../assets/css/lesson-layout.css" />
   <link rel="stylesheet" href="../../../../assets/css/game-tutorial.css" />
+  <link rel="stylesheet" href="../../../../assets/css/creation-app.css" />
   <style>
     .flight { container-type:inline-size; margin-top:0; padding:1rem }
-    .flight h1 { font-size:1.55rem; margin:0 0 .5rem }
+    .flight h1 { font-size:1.55rem; padding-right:7.5rem; margin:0 0 .5rem }
     .flight-grid { display:grid; gap:1rem; align-items:start }
     .flight-grid > div { min-width:0 }
     .flight .game-wrap, .flight .config-panel { margin:0 auto; width:100%; box-sizing:border-box }
@@ -60,9 +61,9 @@
       <main id="main-content" class="cl-page">
 
         <!-- Play + Customize -->
-        <section class="cl-card flight" id="flight">
+        <section class="cl-card flight" id="flight" data-creation-app data-creation-fit>
           <h1>Twilight Flight</h1>
-          <div class="flight-grid">
+          <div class="flight-grid" id="flappy-studio-primary" data-creation-primary>
           <div>
           <div class="game-wrap">
             <div class="game-hud">
@@ -148,6 +149,18 @@
             <li><strong>Scroll system</strong> — every obstacle's x position decreases each frame, so obstacles drift toward the player.</li>
             <li><strong>Collision &amp; score system</strong> — AABB-checks the player against both parts of each obstacle; passing one safely scores a point, touching one or the ground/ceiling ends the game.</li>
           </ol>
+        
+          <figure class="gt-diagram" data-zoomable data-lightbox-group="flappy-tutorial">
+            <img src="../../../../assets/images/lessons/game-tutorials/flappy-diagram.svg" alt="Parabolic flight arc under gravity and upward flap impulse with a forgiving inner collision circle." width="800" height="360" loading="lazy" />
+            <figcaption><strong>Fair physics feel better:</strong> Every tap sets upward velocity while constant gravity curves the path back down. Shrinking the collision circle inside the sprite art prevents frustrating "air" hits.</figcaption>
+          </figure>
+        </section>
+
+        <!-- Tool Rosetta -->
+        <section class="cl-card" id="rosetta-bridge" aria-label="Same idea in other engines">
+          <h2>🧭 Same Idea, Every Engine</h2>
+          <p>Gravity, jump impulses, and fair hitboxes feel identical once you translate the units.</p>
+          <div data-rosetta="loop.frame move.gravity move.forgiveness col.overlap" data-rosetta-title="Translate this game pattern"></div>
         </section>
 
         <!-- Origin -->
@@ -675,5 +688,7 @@ player.vy += gravitySign * config.gravity * <span class="num">0.15</span>;</pre>
 <script src="../../../../assets/js/nav-mobile.js"></script>
 
 <script src="../../../../assets/js/lesson-print-button.js"></script>
+<script src="../../../../assets/js/tool-rosetta.js"></script>
+<script src="../../../../assets/js/creation-app.js"></script>
 </body>
 </html>

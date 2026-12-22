@@ -132,7 +132,7 @@
     'physics/waves-and-sound/digital-signal-processing.html': [
       ['mathematics/advanced-and-calculus/fourier-series.html', 'Fourier Series & Transform', 'Decompose any wave into sine components and explore epicycles, complex winding, and 2D image compression.'],
       ['physics/waves-and-sound/physics-of-music.html', 'Physics of Music', 'Connect harmonic spectra to plucked strings, standing waves, and musical tuning ratios.'],
-      ['technical-elements/audio-engineering/eq-problem-frequency.html', 'Audio Equalizers: Choose, Hear & Shape', 'Put digital filtering into studio practice with 7 equalizer architectures and real-time sweep-and-cut.']
+      ['technical-elements/audio-engineering/eq-problem-frequency.html', 'Audio Equalizers: Find & Fix Problem Frequencies', 'Put digital filtering into studio practice with 7 equalizer architectures and real-time sweep-and-cut.']
     ],
     'life-sciences/human-ear-anatomy.html': [
       ['physics/waves-and-sound/binaural-beats.html', 'Binaural Beats: Two Ears, Two Tones', 'Put both ears to work: a listening lab on how the brain compares the signals from each side.']

@@ -59,8 +59,8 @@ const modulePresentations = {
     level: "K–12 Progression · Production Technology",
   },
   "computer-science": {
-    subtitle: "Programming, algorithms, simulation, and security.",
-    level: "K–12 Progression · Computer Science",
+    subtitle: "Understand computers, write programs, organize data, and solve problems with algorithms.",
+    level: "K–12 · Understand → Code → Organize → Solve",
   },
   "artificial-intelligence": {
     subtitle: "How machines reason, search, learn from data, and use language.",
@@ -71,8 +71,8 @@ const modulePresentations = {
     level: "Grades 3–12 · Sense → Think → Act",
   },
   "web-design": {
-    subtitle: "Networks, Wi-Fi and wireless, cybersecurity, connected devices, and building your own website.",
-    level: "Grades 6–12 · Connect → Build → Secure",
+    subtitle: "Understand the Internet, protect your digital life, and build an original website from first idea to publication.",
+    level: "Grades 3–12 · Connect → Protect → Build → Publish",
   },
   "game-development": {
     subtitle: "Design, prototype, program, engineer, and publish playable games.",

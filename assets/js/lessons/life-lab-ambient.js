@@ -3,10 +3,9 @@ const canvas = document.getElementById("ambient-life");
 if (canvas) {
   const ctx = canvas.getContext("2d", { alpha: true });
 
-  const CELL_SIZE = 6;
+  const CELL_SIZE = 12;
   const INITIAL_DENSITY = 0.1;
-  const BASE_INTERVAL_MS = 650;
-  const REDUCED_MOTION_INTERVAL_MS = 10000;
+  const BASE_INTERVAL_MS = 2400;
   const MICRO_SEED_EVERY = 300;
   const MIN_LIVE_THRESHOLD = 60;
   const LIVE_COLOR = "rgba(120, 255, 180, 1)";
@@ -167,12 +166,11 @@ if (canvas) {
   function startLoop() {
     stopLoop();
 
-    if (document.visibilityState !== "visible") {
+    if (document.visibilityState !== "visible" || reduceMotionQuery.matches) {
       return;
     }
 
-    const interval = reduceMotionQuery.matches ? REDUCED_MOTION_INTERVAL_MS : BASE_INTERVAL_MS;
-    loopId = window.setInterval(tick, interval);
+    loopId = window.setInterval(tick, BASE_INTERVAL_MS);
   }
 
   function resizeCanvasAndGrid() {

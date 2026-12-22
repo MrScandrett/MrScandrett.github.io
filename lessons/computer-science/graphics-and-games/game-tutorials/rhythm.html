@@ -8,9 +8,10 @@
   <link rel="stylesheet" href="../../../../assets/css/classroom-home.css" />
   <link rel="stylesheet" href="../../../../assets/css/lesson-layout.css" />
   <link rel="stylesheet" href="../../../../assets/css/game-tutorial.css" />
+  <link rel="stylesheet" href="../../../../assets/css/creation-app.css" />
   <style>
     .rhythm { container-type:inline-size; padding:1rem; margin-top:0 }
-    .rhythm h1 { margin:0 0 .6rem; font-size:1.55rem }
+    .rhythm h1 { margin:0 0 .6rem; font-size:1.55rem; padding-right:7.5rem }
     .rhythm-grid { display:grid; gap:1rem; align-items:start }
     .rhythm-grid > div { min-width:0 }
     .rhythm .game-wrap, .rhythm .config-panel { margin:0 auto; width:100%; box-sizing:border-box }
@@ -62,9 +63,9 @@
       <main id="main-content" class="cl-page">
 
         <!-- Play + Customize -->
-        <section class="cl-card rhythm">
+        <section class="cl-card rhythm" data-creation-app data-creation-fit>
           <h1>Rhythm Tap · Fake Book Sessions</h1>
-          <div class="rhythm-grid">
+          <div class="rhythm-grid" id="rhythm-studio-primary" data-creation-primary>
           <div>
           <div class="game-wrap">
             <div class="game-hud">
@@ -141,6 +142,18 @@
             <li><strong>Timing-window system</strong> — a key press checks the closest note in that lane against the target line: very close counts as "Perfect," a bit farther counts as "Good," an early tap outside both windows leaves the note in play. A note that falls past the line untouched is a miss too.</li>
             <li><strong>Scoring system</strong> — Perfect and Good hits add different point values, and every hit in a row grows your combo. A miss resets the combo to zero.</li>
           </ol>
+        
+          <figure class="gt-diagram" data-zoomable data-lightbox-group="rhythm-tutorial">
+            <img src="../../../../assets/images/lessons/game-tutorials/rhythm-diagram.svg" alt="Audio clock timeline showing Miss, Early Good, Perfect, Late Good, and Miss windows centered on the beat." width="800" height="360" loading="lazy" />
+            <figcaption><strong>Audio clock beats frame counters:</strong> Scoring <code>|audioCtx.currentTime − note.time|</code> keeps timing windows locked to the music even when a laptop drops frames.</figcaption>
+          </figure>
+        </section>
+
+        <!-- Tool Rosetta -->
+        <section class="cl-card" id="rosetta-bridge" aria-label="Same idea in other engines">
+          <h2>🧭 Same Idea, Every Engine</h2>
+          <p>Timing windows depend on how each engine reports elapsed time and orders its update loop.</p>
+          <div data-rosetta="loop.frame loop.fixed loop.order core.events" data-rosetta-title="Translate this game pattern"></div>
         </section>
 
         <!-- Origin -->
@@ -626,5 +639,7 @@
 <script src="../../../../assets/js/nav-mobile.js"></script>
 
 <script src="../../../../assets/js/lesson-print-button.js"></script>
+<script src="../../../../assets/js/tool-rosetta.js"></script>
+<script src="../../../../assets/js/creation-app.js"></script>
 </body>
 </html>

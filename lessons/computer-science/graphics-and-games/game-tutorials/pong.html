@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="../../../../assets/css/classroom-home.css" />
   <link rel="stylesheet" href="../../../../assets/css/lesson-layout.css" />
   <link rel="stylesheet" href="../../../../assets/css/game-tutorial.css" />
+  <link rel="stylesheet" href="../../../../assets/css/creation-app.css" />
   <link rel="stylesheet" href="../../../../assets/css/lessons/pong-tutorial.css" />
 </head>
 <body class="theme-liquid-woodland theme-steam">
@@ -35,27 +36,18 @@
     <div class="ll-sim">
       <main id="main-content" class="cl-page">
 
-        <nav class="gt-series" data-gt-series aria-label="Tiny-loop tutorial series"></nav>
-
-        <section class="hero cl-hero">
-          <p class="eyebrow">Game Design &amp; Development · Tiny-Loop Tutorial · Archetype #6</p>
-          <h1>Tutorial: Pong / Paddle Game</h1>
-          <div class="cl-hero-meta">
-            <span>Ball Physics</span><span class="dot"></span>
-            <span>Reflection</span><span class="dot"></span>
-            <span>Simple AI</span><span class="dot"></span>
-            <span>Score &amp; Win</span><span class="dot"></span>
-            <span>Pre-built Sprites</span>
-          </div>
-          <p class="cl-lede">This is the exact <strong>Pong / Paddle Game</strong> archetype from <a href="../game-design-thinking.html" style="color:var(--acc);">What Makes a Game?</a> — already built and running below, you vs. a simple computer opponent. Play it, then swap the pre-built ball, colors, and difficulty using the panel underneath. You can't break the loop itself; that part is locked. Once you've tuned a version you like, you'll build this same architecture two more times: with Scratch's blocks, then from real scratch in JavaScript.</p>
-        </section>
-
         <!-- Play + Customize -->
-        <section class="cl-card">
-          <h2>🎮 Play &amp; Customize</h2>
-          <p>You're the left paddle. Move with <strong>↑ / ↓</strong> or <strong>W / S</strong>, point with the mouse, drag on a touchscreen, or use the touch buttons. Where the ball hits your paddle matters: the edges send it off at a steep angle. First to the score goal wins.</p>
-
-          <div class="game-wrap">
+        <section class="cl-card gt-studio" id="pong-studio" data-creation-app data-creation-fit aria-label="Tutorial: Pong / Paddle Game interactive game studio">
+          <div id="pong-studio-primary" data-creation-primary>
+            <div class="gt-studio-head">
+              <div>
+                <p class="gt-studio-kicker">Game Design &amp; Development · Tiny-Loop Tutorial · Archetype #6</p>
+                <h1>Tutorial: Pong / Paddle Game</h1>
+              </div>
+            </div>
+            <div class="gt-studio-grid">
+              <div>
+                <div class="game-wrap">
             <div class="game-hud">
               <span class="hud-score" id="g-score">You 0 — 0 CPU</span>
               <span class="hud-group"><span id="g-rally">Rally 0</span><span class="hud-best" id="g-best"></span></span>
@@ -64,8 +56,8 @@
           </div>
           <p class="sr-only" id="pong-status" aria-live="polite"></p>
           <p class="game-focus-hint">Keys only work while the game has focus. Press <kbd>P</kbd> or <kbd>Esc</kbd> to pause.</p>
-
-          <div class="config-panel" id="config-panel">
+              </div>
+              <div class="config-panel" id="config-panel">
             <h3>Tune the Game (limited, on purpose)</h3>
             <p class="config-lede"><strong>Content</strong> settings change how it looks and apply instantly. <strong>Rule</strong> settings change how it plays, so the match restarts.</p>
             <div class="config-grid">
@@ -100,9 +92,29 @@
               </div>
             </div>
             <div class="config-actions"></div>
-            <p class="config-note">Notice what you <em>can't</em> change here: there's no field for "how bounce reflection works" or "how the CPU tracks the ball." That's the engine, the part every version of this game shares. You're tuning content and a few numbers, not rewriting architecture. That limit is on purpose.</p>
-            <p class="config-note"><strong>What the sliders actually touch in the engine:</strong> <strong>Ball Speed</strong> sets the serve speed (<code>1.5 + ballSpeed × 0.6</code>); every paddle hit then adds 5%, capped at double. <strong>CPU Difficulty</strong> caps how many pixels per tick the CPU paddle may move toward the ball (<code>clamp(dy, -aiSpeed, aiSpeed)</code>). The CPU always knows exactly where the ball is. The cap is the only thing that makes it beatable.</p>
           </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="cl-card gt-notes-card" aria-label="How the tuning controls work">
+          <p class="config-note">Notice what you <em>can't</em> change here: there's no field for "how bounce reflection works" or "how the CPU tracks the ball." That's the engine, the part every version of this game shares. You're tuning content and a few numbers, not rewriting architecture. That limit is on purpose.</p>
+          <p class="config-note"><strong>What the sliders actually touch in the engine:</strong> <strong>Ball Speed</strong> sets the serve speed (<code>1.5 + ballSpeed × 0.6</code>); every paddle hit then adds 5%, capped at double. <strong>CPU Difficulty</strong> caps how many pixels per tick the CPU paddle may move toward the ball (<code>clamp(dy, -aiSpeed, aiSpeed)</code>). The CPU always knows exactly where the ball is. The cap is the only thing that makes it beatable.</p>
+        </section>
+
+        <nav class="gt-series" data-gt-series aria-label="Tiny-loop tutorial series"></nav>
+
+        <section class="hero cl-hero">
+          <p class="eyebrow">Game Design &amp; Development · Tiny-Loop Tutorial · Archetype #6</p>
+          <h2>Tutorial: Pong / Paddle Game</h2>
+          <div class="cl-hero-meta">
+            <span>Ball Physics</span><span class="dot"></span>
+            <span>Reflection</span><span class="dot"></span>
+            <span>Simple AI</span><span class="dot"></span>
+            <span>Score &amp; Win</span><span class="dot"></span>
+            <span>Pre-built Sprites</span>
+          </div>
+          <p class="cl-lede">This is the exact <strong>Pong / Paddle Game</strong> archetype from <a href="../game-design-thinking.html" style="color:var(--acc);">What Makes a Game?</a> — already built and running below, you vs. a simple computer opponent. Play it, then swap the pre-built ball, colors, and difficulty using the panel underneath. You can't break the loop itself; that part is locked. Once you've tuned a version you like, you'll build this same architecture two more times: with Scratch's blocks, then from real scratch in JavaScript.</p>
         </section>
 
         <!-- Architecture -->
@@ -127,6 +139,13 @@
             <li><strong>Physics system</strong> — the ball moves every frame and reflects its direction off the top/bottom walls and either paddle.</li>
             <li><strong>Scoring system</strong> — when the ball passes a side completely, the other player scores and the ball resets to center.</li>
           </ol>
+        </section>
+
+        <!-- Tool Rosetta -->
+        <section class="cl-card" id="rosetta-bridge" aria-label="Same idea in other engines">
+          <h2>🧭 Same Idea, Every Engine</h2>
+          <p>Frame timing, order of updates, and bounce collisions carry straight into 2D and 3D engines.</p>
+          <div data-rosetta="loop.frame loop.order move.body col.solid col.overlap" data-rosetta-title="Translate this game pattern"></div>
         </section>
 
         <!-- The Origin: From Oscilloscopes to Discrete Silicon -->
@@ -711,5 +730,7 @@
 <script src="../../../../assets/js/nav-mobile.js"></script>
 
 <script src="../../../../assets/js/lesson-print-button.js"></script>
+<script src="../../../../assets/js/tool-rosetta.js"></script>
+<script src="../../../../assets/js/creation-app.js"></script>
 </body>
 </html>

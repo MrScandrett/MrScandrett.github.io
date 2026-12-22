@@ -3,18 +3,16 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Life Lab · Mr. Scandrett's ClassroomOS</title>
+  <title>Cellular Automata: Conway's Game of Life · Mr. Scandrett's ClassroomOS</title>
   <link rel="icon" type="image/svg+xml" href="../../../assets/images/favicon.svg" />
   <meta name="description" content="Learn Conway's Game of Life step by step: the four rules, predict-the-next-generation puzzles, a pattern zoo, methuselahs, custom rule design, and why a grid game is a universal computer." />
   <link rel="stylesheet" href="../../../assets/css/lesson-fonts.css" />
   <link rel="stylesheet" href="../../../assets/css/classroom-home.css" />
-  <link rel="stylesheet" href="../../../assets/css/lessons/life-lab.css" />
   <link rel="stylesheet" href="../../../assets/css/lesson-layout.css" />
   <link rel="stylesheet" href="../../../assets/css/lessons/algorithms-ai-module.css" />
+  <link rel="stylesheet" href="../../../assets/css/creation-app.css" />
+  <link rel="stylesheet" href="../../../assets/css/lessons/life-lab.css" />
   <script defer src="../../../assets/js/site-glossary.js" data-classroomos-glossary="true" data-glossary-src="../../../data/life-lab-glossary.json"></script>
-  <style>
-    .ll-viewport { --ll-panel-w: 300px; --ll-accent: #ff6b35; --ll-tab-active: #ff6b35; --ll-tab-active-bg: rgba(255,107,53,0.10); }
-  </style>
 </head>
 <body class="life-lab-page mode-beginner">
   <a class="skip-link" href="#main-content">Skip to content</a>
@@ -38,21 +36,204 @@
   </header>
 
   <div class="ll-stage">
-    <div class="ll-sim" id="main-content">
+    <div class="ll-sim">
       <canvas id="ambient-life" aria-hidden="true"></canvas>
 
-      <div class="ll-hero">
-        <p class="ll-eyebrow">Cellular Automata · Lesson 09</p>
-        <h1>Life Lab: The Game of Life</h1>
-        <p>
-          Four rules on a grid of squares are enough to produce gliders, guns, chaos, and a working computer.
-          In this lesson you learn the rules by hand, predict what happens next, collect a zoo of patterns, and then
-          write rules of your own.
-        </p>
-      </div>
-
       <div class="ll-app">
-        <main data-glossary-root>
+        <main id="main-content" data-glossary-root>
+          <section id="simulator" class="panel simulator-panel studio-card" data-creation-app data-creation-fit>
+            <header class="life-studio-heading">
+              <p class="life-kicker">Life Lab</p>
+              <h1>Cellular Automata: Conway's Game of Life</h1>
+            </header>
+            <div class="life-workspace" data-creation-primary>
+              <div class="life-observation">
+                <div class="stats-row" aria-label="Simulation statistics">
+                  <p><span>Generation</span><strong id="generationCount">0</strong></p>
+                  <p><span>Live cells</span><strong id="liveCount">0</strong></p>
+                  <p><span>Oldest cell</span><strong id="stabilityPeak">0</strong></p>
+                  <p><span>Population Δ</span><strong id="entropyValue">0</strong></p>
+                </div>
+                <div class="lx-studio-bar" aria-label="Simulation playback">
+                  <button type="button" class="primary-btn" id="startPauseBtn">Start</button>
+                  <button type="button" id="stepBtn">Step</button>
+                  <button type="button" id="randomBtn">Random</button>
+                  <button type="button" id="clearBtn">Clear</button>
+                </div>
+                <div class="life-field">
+                  <div class="life-field-head"><span id="fieldStatus" class="life-field-status">Paused</span><span id="fieldDimensions">20 × 20 · B3/S23</span></div>
+                  <div id="canvasWrap" class="canvas-wrap">
+                    <canvas id="lifeCanvas" width="720" height="720" aria-label="Game of Life grid. Use arrow keys to move, Enter to toggle a cell or place a stamp, and Space to start or pause." tabindex="0" role="region"></canvas>
+                    <div id="voxelViewport" class="voxel-viewport hidden" aria-label="3D voxel simulation"></div>
+                    <div id="stampGhost" class="stamp-ghost hidden" aria-hidden="true"></div>
+                    <div id="universalityToast" class="universality-toast hidden" aria-live="polite">1,000 generations! Life is Turing complete: with a big enough grid, it can run any computer program.</div>
+                  </div>
+                  <div class="lx-color-key" aria-label="Cell age legend">
+                    <span><i class="lx-swatch lx-swatch-new"></i>Newborn</span>
+                    <span><i class="lx-swatch lx-swatch-mature"></i>Maturing</span>
+                    <span><i class="lx-swatch lx-swatch-old"></i>51+ generations</span>
+                  </div>
+                </div>
+                <p id="hintText" class="hint" aria-live="polite">Click or drag on the grid to draw cells, or choose a pattern stamp.</p>
+              </div>
+              <aside class="ll-panel life-inspector" data-ll-panel-static aria-label="Simulation inspector">
+                <div class="ll-panel-head">
+                  <div class="ll-tabs" role="tablist" aria-label="Simulation tools">
+                    <button type="button" class="ll-tab" role="tab" aria-selected="true" aria-controls="life-params" data-pane="life-params" id="life-params-tab">Controls</button>
+                    <button type="button" class="ll-tab" role="tab" aria-selected="false" aria-controls="life-patterns" data-pane="life-patterns" id="life-patterns-tab">Patterns</button>
+                    <button type="button" class="ll-tab" role="tab" aria-selected="false" aria-controls="life-guide" data-pane="life-guide" id="life-guide-tab">Guide</button>
+                  </div>
+                </div>
+                <div class="ll-panel-body">
+                  <div class="ll-pane ll-active" id="life-params" role="tabpanel" aria-labelledby="life-params-tab">
+          <label class="ll-label" for="modeSelect">Simulation Mode</label>
+          <div class="ll-param">
+            <select id="modeSelect">
+              <option value="2d">2D Classic Grid</option>
+              <option value="3d">3D Voxel World</option>
+            </select>
+          </div>
+
+          <label class="ll-label" for="levelSelect">Level</label>
+          <div class="ll-param">
+            <select id="levelSelect">
+              <option value="beginner">Beginner</option>
+              <option value="intermediate">Intermediate</option>
+              <option value="advanced">Advanced</option>
+            </select>
+          </div>
+
+          <div id="rule2dWrap">
+            <label class="ll-label" for="ruleSelect">Rule Set</label>
+            <div class="ll-param">
+              <select id="ruleSelect">
+                <option value="B3/S23">Classic Life (B3/S23)</option>
+                <option value="B36/S23">HighLife (B36/S23)</option>
+                <option value="B2/S">Seeds (B2/S)</option>
+                <option value="B3/S12345">Maze (B3/S12345)</option>
+                <option value="B3678/S34678">Day &amp; Night (B3678/S34678)</option>
+                <option value="custom">Custom…</option>
+              </select>
+            </div>
+            <div id="customRuleWrap" class="hidden">
+              <label class="ll-label" for="customRuleInput">Custom rule (B…/S…)</label>
+              <input id="customRuleInput" type="text" value="B36/S23" spellcheck="false" autocomplete="off" />
+              <p id="customRuleStatus" class="ll-param-ends" aria-live="polite"></p>
+            </div>
+          </div>
+
+          <div id="rule3dWrap" class="hidden">
+            <label class="ll-label" for="voxelRuleSelect">3D Rule Set</label>
+            <div class="ll-param">
+              <select id="voxelRuleSelect">
+                <option value="B6/S567">3D Life (B6/S567)</option>
+                <option value="B5/S56">Clouds (B5/S56)</option>
+                <option value="B7/S56">Dense Crystal (B7/S56)</option>
+              </select>
+            </div>
+          </div>
+
+
+                    <label class="ll-label" for="speedRange">Speed <span class="ll-val"><span id="speedValue">4</span> gen/sec</span></label>
+                    <div class="ll-param">
+                      <input id="speedRange" type="range" min="1" max="20" value="4" />
+                      <div class="ll-param-ends"><span>1</span><span>20</span></div>
+                    </div>
+                    <div id="renderStyleWrap">
+                      <label class="ll-label" for="renderStyle">Grid appearance</label>
+                      <select id="renderStyle">
+                        <option value="fluorescent">Fluorescent</option>
+                        <option value="paper">Graph paper</option>
+                      </select>
+                    </div>
+                    <label class="ll-label life-color-label" for="liveColorInput">Mature cell color <input id="liveColorInput" type="color" value="#48d6b0" /></label>
+                    <div class="life-chart">
+                      <div class="life-chart-heading"><strong>Population change</strong><span>Δ cells</span></div>
+                      <canvas id="entropySparkline" width="320" height="76" aria-label="Net population change over recent samples"></canvas>
+                      <p class="life-inspector-note">Above zero: growth. Below zero: decline. A flat line means no net change, not necessarily no activity.</p>
+                    </div>
+                  </div>
+                  <div class="ll-pane" id="life-patterns" role="tabpanel" aria-labelledby="life-patterns-tab" aria-hidden="true">
+          <p class="life-inspector-note" id="patternInstructions">Select a stamp, then click the grid or place it at the center.</p>
+          <div class="ll-presets" id="patternWrap">
+            <button class="ll-preset" data-preset="none" type="button">Draw</button>
+            <button class="ll-preset" data-preset="glider" type="button">Glider</button>
+            <button class="ll-preset" data-preset="lwss" type="button">LWSS</button>
+            <button class="ll-preset" data-preset="pulsar" type="button">Pulsar</button>
+            <button class="ll-preset" data-preset="gosper" type="button">Glider Gun</button>
+            <button class="ll-preset" data-preset="block" type="button">Block</button>
+            <button class="ll-preset" data-preset="blinker" type="button">Blinker</button>
+            <button class="ll-preset" data-preset="beacon" type="button">Beacon</button>
+            <button class="ll-preset" data-preset="rpentomino" type="button">R-pentomino</button>
+          </div>
+
+          <div id="seedWrap" class="hidden">
+            <label class="ll-label" for="seedSelect">Voxel seed</label>
+            <div class="ll-param">
+              <select id="seedSelect">
+                <option value="random">Random Cloud</option>
+                <option value="cluster">Center Cluster</option>
+                <option value="cross">3D Cross</option>
+                <option value="shell">Hollow Cube Shell</option>
+              </select>
+            </div>
+          </div>
+
+
+                    <button type="button" class="life-place" id="applyPatternBtn">Place at center</button>
+                  </div>
+        <div class="ll-pane" id="life-guide" role="tabpanel" aria-labelledby="life-guide-tab" aria-hidden="true">
+          <div class="ll-info">
+            <strong>Conway's Game of Life</strong>
+            A 2D grid where each cell is alive or dead. Each generation applies four rules based on neighbor counts.
+          </div>
+          <div class="ll-info">
+            <strong>Persistence Heatmap</strong>
+            Cells now track age. New life glows electric blue, while long-lived stable structures drift toward gold so you can spot still lifes and durable oscillators at a glance.
+          </div>
+          <div class="ll-info">
+            <strong>Organism Stamp Tool</strong>
+            Switch from Draw to Glider, LWSS, Pulsar, or Glider Gun, then click the grid to inject a known organism. This turns the lab from random clicking into intentional system design.
+          </div>
+          <div class="ll-info">
+            <strong>Population Graph</strong>
+            The sparkline measures net population change. A zero change can still contain births and deaths that cancel each other out.
+          </div>
+          <div class="ll-info">
+            <strong>The Four Rules</strong>
+            1. Live cell + &lt;2 neighbors → dies (underpopulation).<br/>
+            2. Live cell + 2–3 neighbors → survives.<br/>
+            3. Live cell + &gt;3 neighbors → dies (overpopulation).<br/>
+            4. Dead cell + exactly 3 neighbors → born.
+          </div>
+          <div class="ll-info">
+            <strong>Classic Life (B3/S23)</strong>
+            Birth on 3 neighbors. Survive on 2 or 3. The original Conway rule set.
+          </div>
+          <div class="ll-info">
+            <strong>Pattern Types</strong>
+            Still life: stable. Oscillator: repeats in a fixed period. Spaceship: moves across the grid over time.
+          </div>
+          <div class="ll-info">
+            <strong>Why It Matters</strong>
+            Cellular automata show how simple local rules produce global complexity — a foundational insight for AI, biology modeling, and complexity science.
+          </div>
+          <div class="ll-info">
+            <strong>Try This Analysis Loop</strong>
+            Stamp a glider, run 20 generations, and watch the population-change graph. Then place a pulsar and compare how its population rhythm differs from a moving spaceship.
+          </div>
+        </div><!-- /#life-guide -->
+
+
+                </div>
+              </aside>
+            </div>
+            <p id="levelSummary" class="life-level-summary">Beginner 2D: 20 × 20, slower pace for first-time learners.</p>
+          </section>
+          <section class="panel life-intro">
+            <h2>From four rules to endless complexity</h2>
+            <p>Four rules on a grid of squares are enough to produce gliders, guns, chaos, and a working computer. Learn the rules by hand, predict what happens next, collect a zoo of patterns, and then write rules of your own.</p>
+          </section>
           <nav class="panel lx-roadmap" aria-label="Lesson parts">
             <h2>Lesson Roadmap</h2>
             <ol>
@@ -65,42 +246,9 @@
               <li><a href="#lx-matters">Why it matters</a></li>
               <li><a href="#lx-projects">Projects and quick check</a></li>
             </ol>
-            <p class="lx-roadmap-note">The <a href="#simulator">Simulation Studio</a> sits right below. Every "Run it" button in the lesson loads a pattern into it. Open the side panel (⋯) for rules, speed, and the 3D voxel mode.</p>
+            <p class="lx-roadmap-note">Every "Run it" button loads a pattern into the <a href="#simulator">Simulation Studio</a>. Use its Controls and Patterns tabs to experiment with rules, speed, stamps, and 3D voxel worlds.</p>
           </nav>
 
-          <section id="simulator" class="panel simulator-panel studio-card">
-            <div class="panel-head">
-              <h2>Simulation Studio</h2>
-              <p class="sub">Click or drag to draw cells, then press Start. Or pick a stamp in the side panel and click to place it.</p>
-            </div>
-
-            <div class="stats-row">
-              <p>Generation: <strong id="generationCount">0</strong></p>
-              <p>Live Cells: <strong id="liveCount">0</strong></p>
-              <p>Oldest Cell: <strong id="stabilityPeak">0</strong></p>
-              <p>Population Δ: <strong id="entropyValue">0</strong></p>
-              <p id="levelSummary">Beginner: 20 x 20, slower pace for first-time learners.</p>
-            </div>
-
-            <div class="lx-studio-bar">
-              <button type="button" class="primary-btn" data-studio="start">Start / Pause</button>
-              <button type="button" data-studio="step">Step 1 gen</button>
-              <button type="button" data-studio="random">Random</button>
-              <button type="button" data-studio="clear">Clear</button>
-            </div>
-
-            <div id="canvasWrap" class="canvas-wrap" style="max-height:60vh;overflow:hidden;">
-              <canvas id="lifeCanvas" width="720" height="720" aria-label="Game of Life grid. Press Space to play or pause." tabindex="0" role="region"></canvas>
-              <div id="voxelViewport" class="voxel-viewport hidden" aria-label="3D voxel simulation"></div>
-              <div id="stampGhost" class="stamp-ghost hidden" aria-hidden="true"></div>
-              <div id="universalityToast" class="universality-toast hidden" aria-live="polite">
-                1,000 generations! Life is Turing complete: with a big enough grid, it can run any computer program.
-              </div>
-            </div>
-
-            <p id="hintText" class="hint">Tip: Click or drag on the grid to toggle cells before pressing Start.</p>
-            <p class="lx-color-key"><span class="lx-swatch lx-swatch-new"></span> newborn cells glow blue <span class="lx-swatch lx-swatch-old"></span> cells older than 50 generations turn gold, so still lifes stand out.</p>
-          </section>
 
           <!-- ── Part 1 ─────────────────────────────────────────────── -->
           <section id="lx-origins" class="panel learning-section">
@@ -290,7 +438,7 @@
               <div class="lx-rule-row"><code>B3678/S34678</code><span><strong>Day &amp; Night.</strong> Live and dead act the same: flip every cell and the rule still works.</span><button type="button" data-load-pattern="random" data-rule="B3678/S34678">Try with random soup</button></div>
               <div class="lx-rule-row"><code>B1/S1</code><span><strong>Gnarl.</strong> One live cell becomes a growing fractal-like crystal.</span><button type="button" data-load-pattern="dot" data-rule="B1/S1">Try with one cell</button></div>
             </div>
-            <p class="lx-small">To type your own, open the side panel, set <em>Rule Set</em> to <em>Custom</em>, and enter a code like <code>B35/S236</code>.</p>
+            <p class="lx-small">To type your own, open the Controls tab, set <em>Rule Set</em> to <em>Custom</em>, and enter a code like <code>B35/S236</code>.</p>
             <div class="task-box">
               <strong>Design challenge:</strong>
               <p>Find a custom rule where a random soup neither dies out nor fills the whole grid within 200 generations. Write down your rule code and describe what you see.</p>
@@ -390,192 +538,6 @@
       </div>
     </div><!-- /.ll-sim -->
 
-    <aside class="ll-panel" aria-hidden="false">
-      <div class="ll-panel-head">
-        <div class="ll-tabs">
-          <button class="ll-tab" aria-selected="true" data-pane="life-params">Controls</button>
-          <button class="ll-tab" aria-selected="false" data-pane="life-guide">Guide</button>
-        </div>
-        <button class="ll-panel-close" aria-label="Close panel">&#x2715;</button>
-      </div>
-      <div class="ll-panel-body">
-
-        <div class="ll-pane ll-active" id="life-params">
-          <span class="ll-label">Simulation Mode</span>
-          <div class="ll-param">
-            <select id="modeSelect" style="width:100%;font:inherit;padding:5px 8px;border-radius:8px;border:1px solid var(--ll-panel-border);">
-              <option value="2d">2D Classic Grid</option>
-              <option value="3d">3D Voxel World</option>
-            </select>
-          </div>
-
-          <span class="ll-label">Level</span>
-          <div class="ll-param">
-            <select id="levelSelect" style="width:100%;font:inherit;padding:5px 8px;border-radius:8px;border:1px solid var(--ll-panel-border);">
-              <option value="beginner">Beginner</option>
-              <option value="intermediate">Intermediate</option>
-              <option value="advanced">Advanced</option>
-            </select>
-          </div>
-
-          <div id="rule2dWrap">
-            <span class="ll-label">Rule Set</span>
-            <div class="ll-param">
-              <select id="ruleSelect" style="width:100%;font:inherit;padding:5px 8px;border-radius:8px;border:1px solid var(--ll-panel-border);">
-                <option value="B3/S23">Classic Life (B3/S23)</option>
-                <option value="B36/S23">HighLife (B36/S23)</option>
-                <option value="B2/S">Seeds (B2/S)</option>
-                <option value="B3/S12345">Maze (B3/S12345)</option>
-                <option value="B3678/S34678">Day &amp; Night (B3678/S34678)</option>
-                <option value="custom">Custom…</option>
-              </select>
-            </div>
-            <div id="customRuleWrap" class="hidden">
-              <label class="ll-label" for="customRuleInput">Custom rule (B…/S…)</label>
-              <input id="customRuleInput" type="text" value="B36/S23" spellcheck="false" autocomplete="off" style="width:100%;font:inherit;padding:5px 8px;border-radius:8px;border:1px solid var(--ll-panel-border);" />
-              <p id="customRuleStatus" class="ll-param-ends" aria-live="polite"></p>
-            </div>
-          </div>
-
-          <div id="rule3dWrap" class="hidden">
-            <span class="ll-label">3D Rule Set</span>
-            <div class="ll-param">
-              <select id="voxelRuleSelect" style="width:100%;font:inherit;padding:5px 8px;border-radius:8px;border:1px solid var(--ll-panel-border);">
-                <option value="B6/S567">3D Life (B6/S567)</option>
-                <option value="B5/S56">Clouds (B5/S56)</option>
-                <option value="B7/S56">Dense Crystal (B7/S56)</option>
-              </select>
-            </div>
-          </div>
-
-          <hr class="ll-hr" />
-
-          <span class="ll-label">Pattern Presets</span>
-          <div class="ll-presets" id="patternWrap">
-            <button class="ll-preset" data-preset="none" type="button">Draw</button>
-            <button class="ll-preset" data-preset="glider" type="button">Glider</button>
-            <button class="ll-preset" data-preset="lwss" type="button">LWSS</button>
-            <button class="ll-preset" data-preset="pulsar" type="button">Pulsar</button>
-            <button class="ll-preset" data-preset="gosper" type="button">Glider Gun</button>
-            <button class="ll-preset" data-preset="block" type="button">Block</button>
-            <button class="ll-preset" data-preset="blinker" type="button">Blinker</button>
-            <button class="ll-preset" data-preset="beacon" type="button">Beacon</button>
-            <button class="ll-preset" data-preset="rpentomino" type="button">R-pentomino</button>
-          </div>
-
-          <div id="seedWrap" class="hidden">
-            <span class="ll-label">Voxel Seed</span>
-            <div class="ll-param">
-              <select id="seedSelect" style="width:100%;font:inherit;padding:5px 8px;border-radius:8px;border:1px solid var(--ll-panel-border);">
-                <option value="random">Random Cloud</option>
-                <option value="cluster">Center Cluster</option>
-                <option value="cross">3D Cross</option>
-                <option value="shell">Hollow Cube Shell</option>
-              </select>
-            </div>
-          </div>
-
-          <hr class="ll-hr" />
-
-          <span class="ll-label">Live Cell Color</span>
-          <div class="ll-param">
-            <input id="liveColorInput" type="color" value="#ff6b35" style="width:100%;height:36px;border-radius:8px;border:1px solid var(--ll-panel-border);cursor:pointer;" />
-          </div>
-
-          <span class="ll-label">Speed — <span class="ll-val" id="speedValue">8</span> gen/sec</span>
-          <div class="ll-param">
-            <input id="speedRange" type="range" min="1" max="20" value="8" style="width:100%;" />
-            <div class="ll-param-ends"><span>1</span><span>20</span></div>
-          </div>
-
-          <hr class="ll-hr" />
-
-          <span class="ll-label">Actions</span>
-          <div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:0.5rem;">
-            <button id="startPauseBtn" style="flex:1;min-width:70px;padding:6px 8px;border-radius:8px;border:1px solid var(--ll-panel-border);font:inherit;cursor:pointer;">Start</button>
-            <button id="stepBtn" style="flex:1;min-width:70px;padding:6px 8px;border-radius:8px;border:1px solid var(--ll-panel-border);font:inherit;cursor:pointer;">Step</button>
-            <button id="randomBtn" style="flex:1;min-width:70px;padding:6px 8px;border-radius:8px;border:1px solid var(--ll-panel-border);font:inherit;cursor:pointer;">Random</button>
-            <button id="clearBtn" style="flex:1;min-width:70px;padding:6px 8px;border-radius:8px;border:1px solid var(--ll-panel-border);font:inherit;cursor:pointer;">Clear</button>
-            <button id="applyPatternBtn" style="flex:1 0 100%;padding:6px 8px;border-radius:8px;border:1px solid var(--ll-panel-border);font:inherit;cursor:pointer;">Place Pattern</button>
-          </div>
-
-          <div class="ll-readouts">
-            <div class="ll-readout">
-              <span class="ll-readout-lbl">Generation</span>
-              <span class="ll-readout-val" id="generationCount2">0</span>
-            </div>
-            <div class="ll-readout">
-              <span class="ll-readout-lbl">Live Cells</span>
-              <span class="ll-readout-val" id="liveCount2">0</span>
-            </div>
-            <div class="ll-readout">
-              <span class="ll-readout-lbl">Stability Peak</span>
-              <span class="ll-readout-val" id="stabilityPeak2">0</span>
-            </div>
-            <div class="ll-readout">
-              <span class="ll-readout-lbl">Entropy Δ</span>
-              <span class="ll-readout-val" id="entropyValue2">0</span>
-            </div>
-          </div>
-
-          <hr class="ll-hr" />
-
-          <span class="ll-label">System Entropy</span>
-          <div class="ll-info">
-            <strong>Population change rate</strong>
-            Flat line = stable system. Sharp spikes = births, deaths, and information bursts moving across the grid.
-          </div>
-          <canvas id="entropySparkline" width="260" height="90" aria-label="System entropy sparkline"></canvas>
-        </div><!-- /#life-params -->
-
-        <div class="ll-pane" id="life-guide">
-          <div class="ll-info">
-            <strong>Conway's Game of Life</strong>
-            A 2D grid where each cell is alive or dead. Each generation applies four rules based on neighbor counts.
-          </div>
-          <div class="ll-info">
-            <strong>Persistence Heatmap</strong>
-            Cells now track age. New life glows electric blue, while long-lived stable structures drift toward gold so you can spot still lifes and durable oscillators at a glance.
-          </div>
-          <div class="ll-info">
-            <strong>Organism Stamp Tool</strong>
-            Switch from Draw to Glider, LWSS, Pulsar, or Glider Gun, then click the grid to inject a known organism. This turns the lab from random clicking into intentional system design.
-          </div>
-          <div class="ll-info">
-            <strong>Population Graph</strong>
-            The sparkline measures population change each generation. Flat lines suggest equilibrium, while spikes reveal bursts of births, deaths, and moving information.
-          </div>
-          <div class="ll-info">
-            <strong>The Four Rules</strong>
-            1. Live cell + &lt;2 neighbors → dies (underpopulation).<br/>
-            2. Live cell + 2–3 neighbors → survives.<br/>
-            3. Live cell + &gt;3 neighbors → dies (overpopulation).<br/>
-            4. Dead cell + exactly 3 neighbors → born.
-          </div>
-          <div class="ll-info">
-            <strong>Classic Life (B3/S23)</strong>
-            Birth on 3 neighbors. Survive on 2 or 3. The original Conway rule set.
-          </div>
-          <div class="ll-info">
-            <strong>Pattern Types</strong>
-            Still life: stable. Oscillator: repeats in a fixed period. Spaceship: moves across the grid over time.
-          </div>
-          <div class="ll-info">
-            <strong>Why It Matters</strong>
-            Cellular automata show how simple local rules produce global complexity — a foundational insight for AI, biology modeling, and complexity science.
-          </div>
-          <div class="ll-info">
-            <strong>Try This Analysis Loop</strong>
-            Stamp a glider, run 20 generations, and watch the entropy graph. Then place a pulsar and compare how its population rhythm differs from a moving spaceship.
-          </div>
-        </div><!-- /#life-guide -->
-
-      </div>
-    </aside>
-
-    <button class="ll-open-btn" aria-label="Open panel">
-      <span class="ll-open-dot"></span><span class="ll-open-dot"></span><span class="ll-open-dot"></span>
-    </button>
   </div><!-- /.ll-stage -->
 </div><!-- /.ll-viewport -->
 
@@ -585,6 +547,7 @@
   <script type="module" src="../../../assets/js/lessons/life-lab-ambient.js"></script>
   <script src="../../../assets/js/classroom-animations.js"></script>
   <script src="../../../assets/js/lesson-layout.js"></script>
+  <script src="../../../assets/js/creation-app.js"></script>
 <script src="../../../assets/js/lesson-print-button.js"></script>
 <script src="../../../assets/js/lessons/algorithms-ai-module.js"></script>
 <script src="../../../assets/js/lessons/life-lab-lesson.js"></script>

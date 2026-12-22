@@ -1,3 +1,5 @@
+import { createScene } from "../sim-kit-three.mjs";
+
 const canvas = document.getElementById("lifeCanvas");
 const ctx = canvas.getContext("2d");
 
@@ -9,6 +11,10 @@ const seedSelect = document.getElementById("seedSelect");
 const speedRange = document.getElementById("speedRange");
 const speedValue = document.getElementById("speedValue");
 const liveColorInput = document.getElementById("liveColorInput");
+const renderStyle = document.getElementById("renderStyle");
+const studio = document.getElementById("simulator");
+const fieldStatus = document.getElementById("fieldStatus");
+const fieldDimensions = document.getElementById("fieldDimensions");
 const customRuleWrap = document.getElementById("customRuleWrap");
 const customRuleInput = document.getElementById("customRuleInput");
 const customRuleStatus = document.getElementById("customRuleStatus");
@@ -35,10 +41,6 @@ const liveCount = document.getElementById("liveCount");
 const stabilityPeak = document.getElementById("stabilityPeak");
 const entropyValue = document.getElementById("entropyValue");
 const levelSummary = document.getElementById("levelSummary");
-const generationCount2 = document.getElementById("generationCount2");
-const liveCount2 = document.getElementById("liveCount2");
-const stabilityPeak2 = document.getElementById("stabilityPeak2");
-const entropyValue2 = document.getElementById("entropyValue2");
 
 const canvasWrap = document.getElementById("canvasWrap");
 const voxelViewport = document.getElementById("voxelViewport");
@@ -86,8 +88,8 @@ const LEVELS = {
   }
 };
 
-const HINT_2D = "Tip: Click or drag on the grid to toggle cells before pressing Start.";
-const HINT_3D = "Tip: Drag to orbit, scroll to zoom, and place a voxel seed before pressing Start.";
+const HINT_2D = "Click or drag to draw. Choose Patterns to stamp a specimen.";
+const HINT_3D = "Drag to orbit, scroll to zoom. Choose a voxel seed under Patterns.";
 
 let mode = "2d";
 let generation = 0;
@@ -111,11 +113,16 @@ let controls = null;
 let voxelMesh = null;
 let voxelGeometry = null;
 let voxelMaterial = null;
+let voxelBounds = null;
+let syncThreeSize = null;
 let threeReady = false;
 let threeAnimating = false;
 let THREE = null;
 let OrbitControls = null;
-let liveCellColor = liveColorInput.value || "#ff6b35";
+let liveCellColor = liveColorInput.value || "#48d6b0";
+let keyboardCell = null;
+const cellSprites = new Map();
+const ageColors = new Map();
 let activePattern = "none";
 let hoverCell = null;
 let entropyHistory = [];
@@ -286,12 +293,8 @@ function updateStats() {
   const delta = pushEntropySample(live);
   generationCount.textContent = String(generation);
   liveCount.textContent = String(live);
-  if (generationCount2) generationCount2.textContent = String(generation);
-  if (liveCount2) liveCount2.textContent = String(live);
   if (stabilityPeak) stabilityPeak.textContent = String(maxAge);
-  if (stabilityPeak2) stabilityPeak2.textContent = String(maxAge);
   if (entropyValue) entropyValue.textContent = `${delta >= 0 ? "+" : ""}${delta}`;
-  if (entropyValue2) entropyValue2.textContent = `${delta >= 0 ? "+" : ""}${delta}`;
 
   if (!universalityShown && generation >= 1000 && universalityToast) {
     universalityShown = true;
@@ -336,55 +339,86 @@ function setLearningMode(nextMode) {
   }
 }
 
+// Appearance is deliberately independent of the automaton's binary state.
+function blendRgb(a, b, t) {
+  return a.map((v, i) => Math.round(v + (b[i] - v) * t));
+}
+function hexRgb(hex) {
+  return [1, 3, 5].map(i => Number.parseInt(hex.slice(i, i + 2), 16));
+}
+function rgb(values) {
+  return `rgb(${values.join(",")})`;
+}
+function getCellColorFromAge(age, paper = false) {
+  const key = `${paper}:${Math.min(age, 51)}`;
+  if (ageColors.has(key)) return ageColors.get(key);
+  const newborn = paper ? [23, 118, 171] : [120, 216, 255];
+  const selected = hexRgb(liveCellColor);
+  let mature = paper ? blendRgb(selected, [12, 44, 40], .38) : blendRgb(selected, [225, 255, 244], .12);
+  const brightness = mature[0] * .2126 + mature[1] * .7152 + mature[2] * .0722;
+  if (!paper && brightness < 115) mature = blendRgb(mature, [225, 255, 244], (115 - brightness) / (244 - brightness));
+  if (paper && brightness > 145) mature = blendRgb(mature, [12, 44, 40], (brightness - 145) / (brightness - 37));
+  const gold = paper ? [166, 111, 17] : [255, 207, 98];
+  // Keep the 50-generation boundary unambiguous. The first 15 generations
+  // gradually acquire the chosen mature color; older survivors become gold.
+  const color = age > 50 ? gold : blendRgb(newborn, mature, Math.min(1, Math.max(0, age - 1) / 14));
+  ageColors.set(key, color);
+  return color;
+}
+function syncPalette() {
+  cellSprites.clear();
+  ageColors.clear();
+  const paper = mode === "2d" && renderStyle.value === "paper";
+  studio.style.setProperty("--life-new", rgb(getCellColorFromAge(1, paper)));
+  studio.style.setProperty("--life-mature", rgb(getCellColorFromAge(15, paper)));
+  studio.style.setProperty("--life-old", rgb(getCellColorFromAge(51, paper)));
+}
 function applyLiveCellColor(colorHex) {
   const normalized = normalizeColor(colorHex);
   if (!normalized) return;
   liveCellColor = normalized;
-
-  if (liveColorInput.value.toLowerCase() !== normalized) {
-    liveColorInput.value = normalized;
-  }
-
-  if (voxelMaterial) {
-    voxelMaterial.color.set(normalized);
-    voxelMaterial.needsUpdate = true;
-  }
-
-  if (mode === "2d") {
-    drawGrid2d();
-  } else if (mode === "3d") {
-    drawGrid3d();
-  }
+  liveColorInput.value = normalized;
+  syncPalette();
+  if (mode === "2d") drawGrid2d();
+  else drawGrid3d();
 }
 
 function fitSimulationViewport() {
-  const wrapWidth = Math.floor(canvasWrap.clientWidth || 0);
-  if (wrapWidth <= 0) return;
-
-  const viewportHeight = window.visualViewport ? window.visualViewport.height : window.innerHeight;
-  // The wrapper crops at 60vh, so a bigger square would hide rows of the grid (and jump in size with scrolling).
-  const maxByHeight = Math.floor(viewportHeight * 0.6) - 4;
-  const targetSize = Math.max(180, Math.min(wrapWidth, maxByHeight));
-
-  canvasWrap.style.setProperty("--sim-size", `${targetSize}px`);
-
+  // CSS owns the square's responsive size, including fullscreen and phone.
+  // The backing store follows the actual rendered canvas, never a cropped wrapper.
+  if (mode !== "2d") return;
+  const size = canvas.clientWidth;
+  if (size <= 0) return;
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  const canvasPixels = Math.min(2048, Math.max(320, Math.floor(targetSize * dpr)));
-  if (canvas.width !== canvasPixels || canvas.height !== canvasPixels) {
-    canvas.width = canvasPixels;
-    canvas.height = canvasPixels;
+  const pixels = Math.min(1600, Math.max(1, Math.round(size * dpr)));
+  if (canvas.width !== pixels || canvas.height !== pixels) {
+    canvas.width = pixels;
+    canvas.height = pixels;
   }
 }
 
-function getCellColorFromAge(age) {
-  if (age <= 0) return null;
-  if (age > 50) {
-    const lightness = Math.min(72, 48 + age * 0.22);
-    return `hsl(45 100% ${lightness}%)`;
-  }
-  const lightness = Math.min(70, 44 + age * 0.45);
-  const saturation = Math.min(100, 70 + age);
-  return `hsl(200 ${saturation}% ${lightness}%)`;
+// Cache illuminated tile textures by age so dense grids only paint images,
+// rather than allocating thousands of gradients every generation.
+function getCellSprite(age) {
+  const key = Math.min(age, 51);
+  if (cellSprites.has(key)) return cellSprites.get(key);
+  const tile = document.createElement("canvas");
+  tile.width = tile.height = 64;
+  const g = tile.getContext("2d");
+  const color = getCellColorFromAge(age);
+  const surface = g.createLinearGradient(0, 0, 56, 64);
+  surface.addColorStop(0, rgb(blendRgb(color, [255, 255, 255], .42)));
+  surface.addColorStop(.32, rgb(color));
+  surface.addColorStop(1, rgb(blendRgb(color, [2, 32, 42], .28)));
+  g.fillStyle = rgb(blendRgb(color, [10, 32, 34], .7));
+  g.beginPath(); g.roundRect(1, 1, 62, 62, 8); g.fill();
+  g.fillStyle = surface;
+  g.beginPath(); g.roundRect(3, 3, 58, 58, 6); g.fill();
+  g.strokeStyle = "rgba(240,255,252,.45)";
+  g.lineWidth = 1.4;
+  g.beginPath(); g.moveTo(10, 5); g.lineTo(54, 5); g.stroke();
+  cellSprites.set(key, tile);
+  return tile;
 }
 
 function drawEntropySparkline() {
@@ -430,84 +464,97 @@ function drawEntropySparkline() {
 }
 
 function renderStampGhost() {
-  if (!stampGhost || mode !== "2d" || activePattern === "none" || !hoverCell) {
-    if (stampGhost) stampGhost.classList.add("hidden");
-    return;
-  }
-
-  const coords = PATTERN_COORDS[activePattern] || [];
-  if (!coords.length) {
+  if (!stampGhost) return;
+  const anchor = hoverCell || keyboardCell;
+  if (mode !== "2d" || activePattern === "none" || !anchor) {
     stampGhost.classList.add("hidden");
     return;
   }
-
-  const rect = canvas.getBoundingClientRect();
-  const cellWidth = rect.width / cols;
-  const cellHeight = rect.height / rows;
-  const minRow = Math.min(...coords.map(([r]) => r));
-  const minCol = Math.min(...coords.map(([, c]) => c));
-  const maxRow = Math.max(...coords.map(([r]) => r));
-  const maxCol = Math.max(...coords.map(([, c]) => c));
-  const baseRow = hoverCell.r + minRow;
-  const baseCol = hoverCell.c + minCol;
-
-  stampGhost.classList.remove("hidden");
-  stampGhost.style.gridTemplateColumns = `repeat(${maxCol - minCol + 1}, ${Math.max(6, Math.floor(cellWidth - 2))}px)`;
-  stampGhost.style.left = `${Math.round(baseCol * cellWidth + 1)}px`;
-  stampGhost.style.top = `${Math.round(baseRow * cellHeight + 1)}px`;
-  stampGhost.innerHTML = "";
-
-  const lookup = new Set(coords.map(([r, c]) => `${r - minRow}:${c - minCol}`));
-  for (let r = 0; r <= maxRow - minRow; r += 1) {
-    for (let c = 0; c <= maxCol - minCol; c += 1) {
-      const cell = document.createElement("span");
-      cell.className = "stamp-ghost-cell";
-      cell.style.visibility = lookup.has(`${r}:${c}`) ? "visible" : "hidden";
-      cell.style.width = `${Math.max(6, Math.floor(cellWidth - 2))}px`;
-      cell.style.height = `${Math.max(6, Math.floor(cellHeight - 2))}px`;
-      stampGhost.appendChild(cell);
+  const coords = PATTERN_COORDS[activePattern] || [];
+  const cellWidth = canvas.clientWidth / cols;
+  const cellHeight = canvas.clientHeight / rows;
+  const wrap = LEVELS[levelSelect.value].wrap2d;
+  const cells = document.createDocumentFragment();
+  for (const [dr, dc] of coords) {
+    let r = anchor.r + dr;
+    let c = anchor.c + dc;
+    if (wrap) {
+      r = (r % rows + rows) % rows;
+      c = (c % cols + cols) % cols;
     }
+    if (r < 0 || r >= rows || c < 0 || c >= cols) continue;
+    const element = document.createElement("span");
+    element.className = "stamp-ghost-cell";
+    element.style.left = `${c * cellWidth + 1}px`;
+    element.style.top = `${r * cellHeight + 1}px`;
+    element.style.width = `${Math.max(1, cellWidth - 2)}px`;
+    element.style.height = `${Math.max(1, cellHeight - 2)}px`;
+    cells.appendChild(element);
   }
+  stampGhost.replaceChildren(cells);
+  stampGhost.classList.remove("hidden");
 }
 
 function drawGrid2d() {
+  if (!grid2d.length) return;
   const width = canvas.width;
   const height = canvas.height;
   const cellWidth = width / cols;
   const cellHeight = height / rows;
+  const paper = renderStyle.value === "paper";
+  const pixels = Math.min(cellWidth, cellHeight);
 
-  ctx.fillStyle = "#f4efde";
+  if (paper) ctx.fillStyle = "#f5f4e9";
+  else {
+    const field = ctx.createRadialGradient(width * .48, height * .45, 0, width * .5, height * .5, width * .72);
+    field.addColorStop(0, "#142e33");
+    field.addColorStop(1, "#081b20");
+    ctx.fillStyle = field;
+  }
   ctx.fillRect(0, 0, width, height);
 
-  for (let r = 0; r < rows; r += 1) {
-    for (let c = 0; c < cols; c += 1) {
-      if (grid2d[r][c] === 1) {
-        const color = getCellColorFromAge(ageGrid2d[r][c]) || liveCellColor;
-        ctx.fillStyle = color;
-        ctx.fillRect(c * cellWidth + 1, r * cellHeight + 1, Math.max(1, cellWidth - 2), Math.max(1, cellHeight - 2));
+  // Every fifth line is a reference axis; no animated noise or fake cells.
+  const unit = width / Math.max(1, canvas.clientWidth);
+  for (let major = 0; major <= 1; major++) {
+    ctx.strokeStyle = paper ? (major ? "#abbeb8" : "#d5ded6") : (major ? "#35565b" : "#223c40");
+    ctx.lineWidth = Math.max(.6, unit * (major ? .85 : .5));
+    ctx.beginPath();
+    for (let r = 0; r <= rows; r++) {
+      if (Number(r % 5 === 0) !== major) continue;
+      ctx.moveTo(0, r * cellHeight);
+      ctx.lineTo(width, r * cellHeight);
+    }
+    for (let c = 0; c <= cols; c++) {
+      if (Number(c % 5 === 0) !== major) continue;
+      ctx.moveTo(c * cellWidth, 0);
+      ctx.lineTo(c * cellWidth, height);
+    }
+    ctx.stroke();
+  }
+
+  const inset = Math.min(pixels * .09, Math.max(.6, unit * 1.45));
+  const sizeW = Math.max(1, cellWidth - inset * 2);
+  const sizeH = Math.max(1, cellHeight - inset * 2);
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      if (grid2d[r][c] !== 1) continue;
+      const age = ageGrid2d[r][c] || 1;
+      const x = c * cellWidth + inset;
+      const y = r * cellHeight + inset;
+      if (paper || pixels < 9 * unit) {
+        ctx.fillStyle = rgb(getCellColorFromAge(age, paper));
+        ctx.fillRect(x, y, sizeW, sizeH);
+      } else {
+        ctx.drawImage(getCellSprite(age), x, y, sizeW, sizeH);
       }
     }
   }
-
-  ctx.strokeStyle = "rgba(134, 255, 177, 0.14)";
-  ctx.lineWidth = 1;
-
-  for (let r = 0; r <= rows; r += 1) {
-    const y = r * cellHeight;
-    ctx.beginPath();
-    ctx.moveTo(0, y);
-    ctx.lineTo(width, y);
-    ctx.stroke();
+  const cursor = hoverCell || keyboardCell;
+  if (cursor && cursor.r >= 0 && cursor.r < rows && cursor.c >= 0 && cursor.c < cols) {
+    ctx.strokeStyle = paper ? "#244e51" : "#e0fff3";
+    ctx.lineWidth = Math.max(1, unit * 1.3);
+    ctx.strokeRect(cursor.c * cellWidth + .5 * unit, cursor.r * cellHeight + .5 * unit, cellWidth - unit, cellHeight - unit);
   }
-
-  for (let c = 0; c <= cols; c += 1) {
-    const x = c * cellWidth;
-    ctx.beginPath();
-    ctx.moveTo(x, 0);
-    ctx.lineTo(x, height);
-    ctx.stroke();
-  }
-
   renderStampGhost();
 }
 
@@ -681,20 +728,6 @@ function randomize3d() {
   updateStats();
 }
 
-function centerPattern2d(coords) {
-  const centerR = Math.floor(rows / 2);
-  const centerC = Math.floor(cols / 2);
-
-  for (const [r, c] of coords) {
-    const nr = centerR + r;
-    const nc = centerC + c;
-    if (nr >= 0 && nr < rows && nc >= 0 && nc < cols) {
-      grid2d[nr][nc] = 1;
-      ageGrid2d[nr][nc] = 1;
-    }
-  }
-}
-
 function injectPatternAt(anchorRow, anchorCol, coords) {
   const wrapMode = LEVELS[levelSelect.value].wrap2d;
   for (const [rowOffset, colOffset] of coords) {
@@ -712,7 +745,18 @@ function injectPatternAt(anchorRow, anchorCol, coords) {
 
 function applyPattern2d(name) {
   if (name === "none") return;
-  centerPattern2d(PATTERN_COORDS[name] || []);
+  const coords = PATTERN_COORDS[name] || [];
+  if (!coords.length) return;
+  const r = coords.map(pair => pair[0]), c = coords.map(pair => pair[1]);
+  const height = Math.max(...r) - Math.min(...r) + 1;
+  const width = Math.max(...c) - Math.min(...c) + 1;
+  if (height > rows || width > cols) {
+    hintText.textContent = "This stamp is too large for the current grid. Select a larger level in Controls.";
+    return;
+  }
+  const centerR = Math.floor((rows - height) / 2) - Math.min(...r);
+  const centerC = Math.floor((cols - width) / 2) - Math.min(...c);
+  injectPatternAt(centerR, centerC, coords);
   drawGrid2d();
   updateStats();
 }
@@ -800,17 +844,24 @@ function toggleCell2d(evt, paintValue = null) {
 function setActivePattern(name) {
   activePattern = name;
   patternButtons.forEach((button) => {
-    button.classList.toggle("is-active", button.dataset.preset === name);
+    const selected = button.dataset.preset === name;
+    button.classList.toggle("is-active", selected);
+    button.setAttribute("aria-pressed", String(selected));
   });
+  applyPatternBtn.disabled = mode === "2d" && name === "none";
   hintText.textContent = name === "none"
     ? HINT_2D
-    : `Stamp Tool: ${name} selected. Move over the grid to preview, then click to inject the organism.`;
-  renderStampGhost();
+    : `${name} stamp selected. Point at a cell to preview, then click to place it.`;
+  drawGrid2d();
 }
 
 function setRunning(state) {
   running = state;
-  startPauseBtn.textContent = running ? "Pause" : "Start";
+  startPauseBtn.textContent = running ? "Ⅱ  Pause" : "▶  Start";
+  startPauseBtn.setAttribute("aria-label", running ? "Pause simulation" : "Start simulation");
+  fieldStatus.textContent = running ? "Running" : "Paused";
+  fieldStatus.dataset.running = String(running);
+  stepBtn.disabled = running;
 
   if (timerId) {
     clearInterval(timerId);
@@ -829,13 +880,20 @@ function setRunning(state) {
   }
 }
 
+function updateFieldDimensions() {
+  const size = mode === "2d" ? `${cols} × ${rows}` : `${voxelSize}³`;
+  const rule = mode === "2d" ? currentRule2d() : voxelRuleSelect.value;
+  fieldDimensions.textContent = `${size} · ${rule.toUpperCase()}`;
+}
 function updateSummary() {
+  updateFieldDimensions();
   const cfg = LEVELS[levelSelect.value];
   levelSummary.textContent = mode === "2d" ? cfg.summary2d : cfg.summary3d;
 }
 
 function applyLevel(levelName) {
   const cfg = LEVELS[levelName];
+  hoverCell = keyboardCell = null;
   rows = cfg.rows;
   cols = cfg.cols;
   voxelSize = cfg.voxels;
@@ -866,7 +924,13 @@ function updateModeUi() {
   canvas.classList.toggle("hidden", is3d);
   voxelViewport.classList.toggle("hidden", !is3d);
 
-  applyPatternBtn.textContent = is3d ? "Place Voxel Seed" : "Place Pattern";
+  applyPatternBtn.textContent = is3d ? "Place voxel seed" : "Place at center";
+  applyPatternBtn.disabled = !is3d && activePattern === "none";
+  document.getElementById("renderStyleWrap").classList.toggle("hidden", is3d);
+  document.getElementById("patternInstructions").textContent = is3d
+    ? "Choose a 3D seed and place it in the volume."
+    : "Select a stamp, then click the grid or place it at the center.";
+  syncPalette();
   hintText.textContent = is3d
     ? HINT_3D
     : (activePattern === "none"
@@ -893,41 +957,38 @@ async function initThreeIfNeeded() {
     }
   }
 
-  scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x0d1418);
-
-  camera = new THREE.PerspectiveCamera(50, 1, 0.1, 1500);
-  camera.position.set(24, 22, 24);
-
-  renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-  voxelViewport.innerHTML = "";
-  voxelViewport.appendChild(renderer.domElement);
-
-  const ambient = new THREE.AmbientLight(0xffffff, 0.72);
+  const surface = document.createElement("canvas");
+  voxelViewport.replaceChildren(surface);
+  try {
+    const setup = createScene(surface, { THREE, fov: 42, far: 300, clearColor: 0x09191e, maxPixels: 1400000 });
+    ({ scene, camera, renderer, syncSize: syncThreeSize } = setup);
+  } catch (error) {
+    console.warn("3D rendering unavailable:", error);
+    voxelViewport.replaceChildren();
+    return false;
+  }
+  scene.background = new THREE.Color(0x09191e);
+  camera.position.set(24, 22, 26);
+  const ambient = new THREE.HemisphereLight(0xe2fff9, 0x183742, 1.25);
   scene.add(ambient);
-
-  const keyLight = new THREE.DirectionalLight(0xfff1d6, 0.95);
-  keyLight.position.set(20, 25, 12);
+  const keyLight = new THREE.DirectionalLight(0xe5fff1, 2.05);
+  keyLight.position.set(12, 22, 18);
   scene.add(keyLight);
-
-  const rimLight = new THREE.DirectionalLight(0x84d9ff, 0.55);
+  const rimLight = new THREE.DirectionalLight(0x70baff, 1.15);
   rimLight.position.set(-14, 10, -12);
   scene.add(rimLight);
 
-  const gridHelper = new THREE.GridHelper(40, 20, 0x406070, 0x283843);
-  scene.add(gridHelper);
-
   controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
-  controls.dampingFactor = 0.08;
+  controls.dampingFactor = 0.09;
   controls.target.set(0, 0, 0);
+  controls.minDistance = 5;
+  controls.maxDistance = 100;
 
-  voxelGeometry = new THREE.BoxGeometry(0.92, 0.92, 0.92);
+  voxelGeometry = new THREE.BoxGeometry(.92, .92, .92);
   voxelMaterial = new THREE.MeshStandardMaterial({
-    color: liveCellColor,
-    roughness: 0.34,
-    metalness: 0.1
+    color: 0xffffff, roughness: .48, metalness: .06,
+    emissive: 0x14373b, emissiveIntensity: .24
   });
 
   threeReady = true;
@@ -950,8 +1011,10 @@ function animateThree() {
       return;
     }
 
-    if (controls) controls.update();
-    renderer.render(scene, camera);
+    if (mode === "3d" && document.visibilityState === "visible") {
+      if (controls) controls.update();
+      renderer.render(scene, camera);
+    }
     requestAnimationFrame(frame);
   };
 
@@ -963,12 +1026,35 @@ function rebuildVoxelMesh() {
 
   if (voxelMesh) {
     scene.remove(voxelMesh);
+    voxelMesh.dispose();
   }
 
   const maxInstances = voxelSize * voxelSize * voxelSize;
   voxelMesh = new THREE.InstancedMesh(voxelGeometry, voxelMaterial, maxInstances);
   voxelMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   scene.add(voxelMesh);
+  if (voxelBounds) {
+    scene.remove(voxelBounds);
+    voxelBounds.traverse(object => {
+      object.geometry?.dispose();
+      object.material?.dispose();
+    });
+  }
+  voxelBounds = new THREE.Group();
+  const box = new THREE.BoxGeometry(voxelSize, voxelSize, voxelSize);
+  const edges = new THREE.EdgesGeometry(box);
+  box.dispose();
+  const frame = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({
+    color: 0x609f9c, transparent: true, opacity: .55
+  }));
+  voxelBounds.add(frame);
+  const floor = new THREE.GridHelper(voxelSize, voxelSize, 0x5b9c97, 0x34565a);
+  floor.position.y = -voxelSize / 2;
+  voxelBounds.add(floor);
+  scene.add(voxelBounds);
+  camera.position.set(voxelSize * 1.45, voxelSize * 1.3, voxelSize * 1.55);
+  controls.target.set(0, 0, 0);
+  controls.update();
 }
 
 function drawGrid3d() {
@@ -977,6 +1063,7 @@ function drawGrid3d() {
   const dummy = new THREE.Object3D();
   const offset = (voxelSize - 1) / 2;
   let instanceCount = 0;
+  const palette = new Map();
 
   for (let z = 0; z < voxelSize; z += 1) {
     for (let y = 0; y < voxelSize; y += 1) {
@@ -985,11 +1072,15 @@ function drawGrid3d() {
         if (grid3d[i] !== 1) continue;
 
         const age = ageGrid3d[i] || 1;
-        const height = Math.min(3.6, 0.85 + age * 0.035);
-        dummy.position.set(x - offset, y - offset + (height - 1) / 2, z - offset);
-        dummy.scale.set(1, height, 1);
+        dummy.position.set(x - offset, y - offset, z - offset);
         dummy.updateMatrix();
         voxelMesh.setMatrixAt(instanceCount, dummy.matrix);
+        const ageKey = Math.min(age, 51);
+        if (!palette.has(ageKey)) {
+          const [r, g, b] = getCellColorFromAge(age);
+          palette.set(ageKey, new THREE.Color().setRGB(r / 255, g / 255, b / 255, THREE.SRGBColorSpace));
+        }
+        voxelMesh.setColorAt(instanceCount, palette.get(ageKey));
         instanceCount += 1;
       }
     }
@@ -997,19 +1088,16 @@ function drawGrid3d() {
 
   voxelMesh.count = instanceCount;
   voxelMesh.instanceMatrix.needsUpdate = true;
+  if (voxelMesh.instanceColor) voxelMesh.instanceColor.needsUpdate = true;
+  // Instances move as generations evolve; the domain bounds remain fixed.
+  voxelMesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(), Math.sqrt(3) * voxelSize / 2);
 }
 
 function resizeThree() {
   fitSimulationViewport();
   if (!threeReady || voxelViewport.classList.contains("hidden")) return;
 
-  const width = voxelViewport.clientWidth;
-  const height = voxelViewport.clientHeight;
-  if (width <= 0 || height <= 0) return;
-
-  renderer.setSize(width, height, false);
-  camera.aspect = width / height;
-  camera.updateProjectionMatrix();
+  syncThreeSize?.();
 }
 
 async function switchMode(nextMode) {
@@ -1023,6 +1111,7 @@ async function switchMode(nextMode) {
       modeSelect.value = "2d";
       mode = "2d";
       updateModeUi();
+      hintText.textContent = "3D rendering is unavailable on this device. The 2D grid remains available.";
     }
   }
 
@@ -1058,6 +1147,11 @@ const syncLiveColor = () => {
 
 liveColorInput.addEventListener("input", syncLiveColor);
 liveColorInput.addEventListener("change", syncLiveColor);
+renderStyle.addEventListener("change", () => {
+  syncPalette();
+  if (mode === "2d") drawGrid2d();
+});
+voxelRuleSelect.addEventListener("change", updateFieldDimensions);
 
 if (beginnerModeBtn && advancedModeBtn) {
   beginnerModeBtn.addEventListener("click", () => {
@@ -1135,7 +1229,10 @@ applyPatternBtn.addEventListener("click", () => {
 
 canvas.addEventListener("pointerdown", (evt) => {
   if (mode !== "2d") return;
+  keyboardCell = null;
+  hoverCell = pointerToCell2d(evt);
   pointerDown = true;
+  canvas.setPointerCapture?.(evt.pointerId);
   if (activePattern !== "none") {
     const { r, c } = pointerToCell2d(evt);
     injectPatternAt(r, c, PATTERN_COORDS[activePattern] || []);
@@ -1148,20 +1245,77 @@ canvas.addEventListener("pointerdown", (evt) => {
 
 canvas.addEventListener("pointermove", (evt) => {
   if (mode !== "2d") return;
-  hoverCell = pointerToCell2d(evt);
-  renderStampGhost();
-  if (!pointerDown || activePattern !== "none") return;
+  const nextHover = pointerToCell2d(evt);
+  if (hoverCell?.r === nextHover.r && hoverCell?.c === nextHover.c) return;
+  hoverCell = nextHover;
+  if (!pointerDown || activePattern !== "none") {
+    drawGrid2d();
+    return;
+  }
   toggleCell2d(evt, 1);
 });
 
-window.addEventListener("pointerup", () => {
-  pointerDown = false;
-});
+window.addEventListener("pointerup", () => { pointerDown = false; });
+canvas.addEventListener("pointercancel", () => { pointerDown = false; hoverCell = null; drawGrid2d(); });
 
 canvas.addEventListener("pointerleave", () => {
   hoverCell = null;
-  renderStampGhost();
+  drawGrid2d();
 });
+
+canvas.addEventListener("keydown", event => {
+  if (mode !== "2d") return;
+  if (event.code === "Space") {
+    event.preventDefault();
+    setRunning(!running);
+    return;
+  }
+  if (!["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Enter"].includes(event.key)) return;
+  event.preventDefault();
+  hoverCell = null;
+  keyboardCell ||= { r: Math.floor(rows / 2), c: Math.floor(cols / 2) };
+  const { r, c } = keyboardCell;
+  if (event.key === "Enter") {
+    if (activePattern === "none") {
+      grid2d[r][c] = grid2d[r][c] ? 0 : 1;
+      ageGrid2d[r][c] = grid2d[r][c] ? 1 : 0;
+    } else injectPatternAt(r, c, PATTERN_COORDS[activePattern] || []);
+    updateStats();
+  } else {
+    keyboardCell.r = Math.max(0, Math.min(rows - 1, r + (event.key === "ArrowDown" ? 1 : event.key === "ArrowUp" ? -1 : 0)));
+    keyboardCell.c = Math.max(0, Math.min(cols - 1, c + (event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0)));
+  }
+  drawGrid2d();
+});
+canvas.addEventListener("blur", () => { keyboardCell = null; drawGrid2d(); });
+
+function renderPatternPreviews() {
+  for (const button of patternButtons) {
+    const preview = document.createElement("canvas");
+    preview.className = "life-pattern-icon";
+    preview.width = 200; preview.height = 72;
+    preview.setAttribute("aria-hidden", "true");
+    const g = preview.getContext("2d");
+    const coords = PATTERN_COORDS[button.dataset.preset] || [];
+    g.fillStyle = "#0b2125";
+    g.fillRect(0, 0, 200, 72);
+    if (coords.length) {
+      const rr = coords.map(c => c[0]); const cc = coords.map(c => c[1]);
+      const minR = Math.min(...rr), minC = Math.min(...cc);
+      const h = Math.max(...rr) - minR + 1, w = Math.max(...cc) - minC + 1;
+      const unit = Math.min(19, Math.floor(62 / h), Math.floor(184 / w));
+      const ox = (200 - w * unit) / 2, oy = (72 - h * unit) / 2;
+      g.fillStyle = "#6fd8c7";
+      for (const [r, c] of coords) g.fillRect(ox + (c - minC) * unit, oy + (r - minR) * unit, Math.max(1, unit - 1), Math.max(1, unit - 1));
+    } else {
+      g.strokeStyle = "#8be7cf"; g.lineWidth = 3;
+      g.strokeRect(85, 21, 30, 30);
+      g.beginPath(); g.moveTo(100, 13); g.lineTo(100, 59); g.moveTo(77, 36); g.lineTo(123, 36); g.stroke();
+    }
+    button.prepend(preview);
+  }
+}
+renderPatternPreviews();
 
 patternButtons.forEach((button) => {
   button.addEventListener("click", () => {
@@ -1169,33 +1323,70 @@ patternButtons.forEach((button) => {
   });
 });
 
-window.addEventListener("resize", () => {
-  fitSimulationViewport();
-  if (mode === "2d") {
-    drawGrid2d();
+// Use the stage's actual available height so site skins, large fonts and
+// fullscreen toolbars do not push playback or the bottom of the board off screen.
+function fitWorkspace() {
+  const stacked = window.innerWidth <= 760;
+  if (stacked) {
+    studio.style.removeProperty("--life-board-limit");
+    studio.style.removeProperty("--life-inspector-limit");
+    return;
   }
-  resizeThree();
+  const full = document.fullscreenElement === studio || studio.classList.contains("creation-app-expanded");
+  const scrollRoot = full ? studio : document.querySelector(".ll-sim");
+  const workspace = studio.querySelector(".life-workspace");
+  const observation = studio.querySelector(".life-observation");
+  if (!scrollRoot || !workspace || !observation || !canvasWrap.offsetHeight) return;
+  const start = workspace.getBoundingClientRect().top - scrollRoot.getBoundingClientRect().top + scrollRoot.scrollTop;
+  const overhead = observation.offsetHeight - canvasWrap.offsetHeight;
+  const limit = Math.max(175, Math.floor(scrollRoot.clientHeight - start - overhead - 29));
+  const value = `${limit}px`;
+  if (studio.style.getPropertyValue("--life-board-limit") !== value) studio.style.setProperty("--life-board-limit", value);
+  studio.style.setProperty("--life-inspector-limit", `${Math.max(240, scrollRoot.clientHeight - start - 12)}px`);
+}
+function resizeSimulation() {
+  fitWorkspace();
+  fitSimulationViewport();
+  if (mode === "2d") drawGrid2d();
+  else resizeThree();
+}
+const viewportObserver = new ResizeObserver(() => {
+  fitSimulationViewport();
+  if (mode === "2d") drawGrid2d();
+  else resizeThree();
 });
-
-if (window.visualViewport) {
-  window.visualViewport.addEventListener("resize", () => {
-    fitSimulationViewport();
-    if (mode === "2d") {
-      drawGrid2d();
-    }
-    resizeThree();
+viewportObserver.observe(canvasWrap);
+let fitFrame = 0;
+function scheduleFit() {
+  if (fitFrame) cancelAnimationFrame(fitFrame);
+  fitFrame = requestAnimationFrame(() => {
+    fitFrame = 0;
+    resizeSimulation();
   });
 }
+document.fonts?.ready.then(scheduleFit);
+window.addEventListener("load", scheduleFit);
+window.addEventListener("resize", scheduleFit);
+document.addEventListener("creation-app-resize", scheduleFit);
+scheduleFit();
 
-switchMode("2d").catch((error) => {
-  console.error("Initial mode setup failed:", error);
-});
+switchMode("2d").then(() => {
+  // An intentionally paused starter specimen: a moving glider, an oscillator,
+  // and a still life. Clear gives students an empty board at any time.
+  injectPatternAt(3, 3, PATTERN_COORDS.glider);
+  injectPatternAt(6, 14, PATTERN_COORDS.blinker);
+  injectPatternAt(14, 5, PATTERN_COORDS.block);
+  previousLiveCount = countLive2d();
+  drawGrid2d();
+  updateStats();
+}).catch(error => console.error("Initial mode setup failed:", error));
 
 setLearningMode(document.body.classList.contains("mode-advanced") ? "advanced" : "beginner");
 setActivePattern("none");
 
 // Custom birth/survival rule typed by the student (e.g. B36/S23).
 function syncCustomRuleUi() {
+  updateFieldDimensions();
   const isCustom = ruleSelect.value === "custom";
   customRuleWrap?.classList.toggle("hidden", !isCustom);
   if (!isCustom || !customRuleInput || !customRuleStatus) return;
@@ -1270,3 +1461,17 @@ document.addEventListener("click", (evt) => {
   if (!btn) return;
   loadLessonPattern(btn.dataset.loadPattern, { rule: btn.dataset.rule || null, level: btn.dataset.level || null });
 });
+
+const inspectorTabs = [...studio.querySelectorAll('[role="tab"]')];
+for (const tab of inspectorTabs) {
+  tab.addEventListener("keydown", event => {
+    const index = inspectorTabs.indexOf(tab);
+    const next = event.key === "ArrowRight" ? (index + 1) % inspectorTabs.length :
+      event.key === "ArrowLeft" ? (index + inspectorTabs.length - 1) % inspectorTabs.length :
+      event.key === "Home" ? 0 : event.key === "End" ? inspectorTabs.length - 1 : null;
+    if (next === null) return;
+    event.preventDefault();
+    inspectorTabs[next].focus();
+    inspectorTabs[next].click();
+  });
+}

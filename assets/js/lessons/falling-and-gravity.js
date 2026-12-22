@@ -42,8 +42,8 @@
       skydiver: {
         name: 'Skydiver (Belly)',
         mass: 75.0,
-        cd: 1.00,
-        area: 0.65,
+        cd: 0.60,
+        area: 0.70,        // about 54 m/s belly-down
         color: '#e11d48',
         accentColor: '#fda4af',
         label: 'Skydiver (75 kg)'
@@ -52,7 +52,7 @@
         name: 'Parachutist (Open)',
         mass: 80.0,
         cd: 1.40,
-        area: 22.0,
+        area: 28.0,        // about 6 m/s
         color: '#a855f7',
         accentColor: '#c084fc',
         label: 'Parachute (80 kg)'
@@ -64,7 +64,7 @@
       'earth-vac': { name: 'Earth (Vacuum)', g: 9.81,  rho: 0.000, label: 'Earth (Vacuum)' },
       'moon':      { name: 'Moon (Vacuum)',  g: 1.62,  rho: 0.000, label: 'Moon (Vacuum)' },
       'mars':      { name: 'Mars (Thin Air)',g: 3.72,  rho: 0.020, label: 'Mars (0.02 kg/m³)' },
-      'jupiter':   { name: 'Jupiter (Dense)',g: 24.79, rho: 1.330, label: 'Jupiter (Cloud tops)' }
+      'jupiter':   { name: 'Jupiter (Cloud tops)',g: 24.79, rho: 0.160, label: 'Jupiter (Cloud tops)' }
     };
 
     /* ════════════════════════════════════════════════════════
@@ -120,7 +120,9 @@
       drawScene();
     }
 
-    window.addEventListener('resize', resizeCanvas);
+    // The side panel can change the width without a window resize.
+    if (window.ResizeObserver) new ResizeObserver(resizeCanvas).observe(canvas.parentElement);
+    else window.addEventListener('resize', resizeCanvas);
 
     /* ════════════════════════════════════════════════════════
        Drawing Functions
@@ -277,14 +279,14 @@
       ctx.font = '700 12px Inter, sans-serif';
       ctx.textAlign = 'center';
       ctx.fillStyle = '#38bdf8';
-      ctx.fillText(`Lane A: ${objA.name}`, laneAX, 25);
+      ctx.fillText(`A: ${objA.name}`, laneAX, 25, w * (w < 500 ? 0.3 : 0.36));
       ctx.fillStyle = '#fb7185';
-      ctx.fillText(`Lane B: ${objB.name}`, laneBX, 25);
+      ctx.fillText(`B: ${objB.name}`, laneBX, 25, w * (w < 500 ? 0.3 : 0.36));
 
       // Environmental Badge in top-center
       ctx.font = '600 11px Inter, sans-serif';
       ctx.fillStyle = '#94a3b8';
-      ctx.fillText(`Environment: ${env.name} | g = ${env.g.toFixed(2)} m/s² | ρ = ${env.rho.toFixed(3)} kg/m³`, w * 0.5, 25);
+      ctx.fillText(`${env.name} · g = ${env.g.toFixed(2)} m/s² · air ${env.rho.toFixed(3)} kg/m³`, w * 0.5, h - 16);
 
       // Landing Badges if completed
       if (objA.landed) {
@@ -673,6 +675,7 @@
     function dropObjects() {
       resetSimulation();
       isRunning = true;
+      for (const id of ['fg-badge-a', 'fg-badge-b']) document.getElementById(id).textContent = 'Falling';
     }
 
     /* ════════════════════════════════════════════════════════

@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="../../../../assets/css/classroom-home.css" />
   <link rel="stylesheet" href="../../../../assets/css/lesson-layout.css" />
   <link rel="stylesheet" href="../../../../assets/css/game-tutorial.css" />
+  <link rel="stylesheet" href="../../../../assets/css/creation-app.css" />
   <style>
     .branch-map { display: flex; align-items: center; justify-content: center; gap: 0.4rem; margin: 0.9rem 0; flex-wrap: wrap; font-size: 0.78rem; }
     .branch-node { border: 1.5px solid var(--acc-border); background: var(--acc-soft); border-radius: 10px; padding: 0.5rem 0.7rem; text-align: center; color: var(--text-secondary, #3f4f65); }
@@ -48,26 +49,18 @@
     <div class="ll-sim">
       <main id="main-content" class="cl-page">
 
-        <nav class="gt-series" data-gt-series aria-label="Tiny-loop tutorial series"></nav>
-
-        <section class="hero cl-hero">
-          <p class="eyebrow">Game Design &amp; Development · Tiny-Loop Tutorial · Archetype #10</p>
-          <h1>Tutorial: Choose-Your-Own-Adventure</h1>
-          <div class="cl-hero-meta">
-            <span>Scene Graph</span><span class="dot"></span>
-            <span>Branching Choices</span><span class="dot"></span>
-            <span>Multiple Endings</span><span class="dot"></span>
-            <span>Pre-built Content</span>
-          </div>
-          <p class="cl-lede">This is the exact <strong>Choose-Your-Own-Adventure</strong> archetype from <a href="../game-design-thinking.html" style="color:var(--acc);">What Makes a Game?</a> — already built and running below. Play it, then swap the story and protagonist using the panel underneath. You can't break the loop itself; that part is locked. Once you've tuned a version you like, you'll build this same architecture two more times: with Scratch's blocks, then from real scratch in JavaScript.</p>
-        </section>
-
         <!-- Play + Customize -->
-        <section class="cl-card">
-          <h2>🎮 Play &amp; Customize</h2>
-          <p>Read the scene, then click a choice (or press <strong>1</strong> / <strong>2</strong>). Every choice leads somewhere, and some endings are better than others. Each story has four endings. Can you find them all? The HUD tracks which ones you've found.</p>
-
-          <div class="game-wrap">
+        <section class="cl-card gt-studio" id="cyoa-studio" data-creation-app data-creation-fit aria-label="Tutorial: Choose-Your-Own-Adventure interactive game studio">
+          <div id="cyoa-studio-primary" data-creation-primary>
+            <div class="gt-studio-head">
+              <div>
+                <p class="gt-studio-kicker">Game Design &amp; Development · Tiny-Loop Tutorial · Archetype #10</p>
+                <h1>Tutorial: Choose-Your-Own-Adventure</h1>
+              </div>
+            </div>
+            <div class="gt-studio-grid">
+              <div>
+                <div class="game-wrap">
             <div class="game-hud" id="g-hud">
               <span class="hud-score" id="g-score">Lost in Space</span>
               <span class="hud-group"><span id="g-lives">Scene 1</span><span class="hud-best" id="g-found"></span></span>
@@ -79,8 +72,8 @@
               <p class="cyoa-path" id="g-path" aria-label="Your path so far"></p>
             </div>
           </div>
-
-          <div class="config-panel" id="config-panel">
+              </div>
+              <div class="config-panel" id="config-panel">
             <h3>Tune the Game (limited, on purpose)</h3>
             <p class="config-lede"><strong>Content</strong> settings change how it looks and apply instantly. <strong>Rule</strong> settings change how it plays, so the round restarts.</p>
             <div class="config-grid">
@@ -103,9 +96,28 @@
               </div>
             </div>
             <div class="config-actions"></div>
-            <p class="config-note">Notice what you <em>can't</em> change here: there's no field for "how branching works" or "how endings are detected." That's the engine — the part every version of this game shares. You're only choosing which story (content) plays through it. That's the limit, on purpose.</p>
-            <p class="config-note"><strong>What the two selects actually touch in the engine:</strong> <strong>Story</strong> only decides which entire scene-graph object <code>stories[config.story]</code> gets loaded — "Lost in Space," "Forest Temple," and "Time Travel Lab" have completely different scenes and endings, but they're all shaped exactly the same way (a <code>start</code> id, scenes with <code>choices</code>, endings marked <code>ending: true</code>), which is why the same <code>goTo()</code> function can walk any of them. <strong>Protagonist Sprite</strong> only sets <code>avatarEl.textContent</code> — it's never read by the branching logic at all.</p>
           </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="cl-card gt-notes-card" aria-label="How the tuning controls work">
+          <p class="config-note">Notice what you <em>can't</em> change here: there's no field for "how branching works" or "how endings are detected." That's the engine — the part every version of this game shares. You're only choosing which story (content) plays through it. That's the limit, on purpose.</p>
+          <p class="config-note"><strong>What the two selects actually touch in the engine:</strong> <strong>Story</strong> only decides which entire scene-graph object <code>stories[config.story]</code> gets loaded — "Lost in Space," "Forest Temple," and "Time Travel Lab" have completely different scenes and endings, but they're all shaped exactly the same way (a <code>start</code> id, scenes with <code>choices</code>, endings marked <code>ending: true</code>), which is why the same <code>goTo()</code> function can walk any of them. <strong>Protagonist Sprite</strong> only sets <code>avatarEl.textContent</code> — it's never read by the branching logic at all.</p>
+        </section>
+
+        <nav class="gt-series" data-gt-series aria-label="Tiny-loop tutorial series"></nav>
+
+        <section class="hero cl-hero">
+          <p class="eyebrow">Game Design &amp; Development · Tiny-Loop Tutorial · Archetype #10</p>
+          <h2>Tutorial: Choose-Your-Own-Adventure</h2>
+          <div class="cl-hero-meta">
+            <span>Scene Graph</span><span class="dot"></span>
+            <span>Branching Choices</span><span class="dot"></span>
+            <span>Multiple Endings</span><span class="dot"></span>
+            <span>Pre-built Content</span>
+          </div>
+          <p class="cl-lede">This is the exact <strong>Choose-Your-Own-Adventure</strong> archetype from <a href="../game-design-thinking.html" style="color:var(--acc);">What Makes a Game?</a> — already built and running below. Play it, then swap the story and protagonist using the panel underneath. You can't break the loop itself; that part is locked. Once you've tuned a version you like, you'll build this same architecture two more times: with Scratch's blocks, then from real scratch in JavaScript.</p>
         </section>
 
         <!-- Architecture -->
@@ -147,6 +159,18 @@
             <li><strong>Branch lookup system</strong> — clicking a choice looks up which scene ID it points to and jumps there.</li>
             <li><strong>Ending detection system</strong> — some scenes are marked as endings; reaching one stops the loop and shows a good- or bad-ending screen.</li>
           </ol>
+        
+          <figure class="gt-diagram" data-zoomable data-lightbox-group="cyoa-tutorial">
+            <img src="../../../../assets/images/lessons/game-tutorials/cyoa-diagram.svg" alt="Branching scene graph showing start, bridge, tunnel, converging gate node, and two conditional endings." width="800" height="360" loading="lazy" />
+            <figcaption><strong>Scene graphs beat spaghetti code:</strong> Storing rooms and choices as data lets multiple paths converge at a shared gate node — avoiding exponential growth (10 pure forks would mean 1,024 scenes).</figcaption>
+          </figure>
+        </section>
+
+        <!-- Tool Rosetta -->
+        <section class="cl-card" id="rosetta-bridge" aria-label="Same idea in other engines">
+          <h2>🧭 Same Idea, Every Engine</h2>
+          <p>Branching scenes and saved choices follow the same pattern in Twine, Godot, Unity, and Python.</p>
+          <div data-rosetta="state.machine ship.scenes ship.save" data-rosetta-title="Translate this game pattern"></div>
         </section>
 
         <!-- Origin -->
@@ -662,5 +686,8 @@ scene.choices.<span class="fn">filter</span>(c =&gt; !c.requires || flags[c.requ
 <script src="../../../../assets/js/nav-mobile.js"></script>
 
 <script src="../../../../assets/js/lesson-print-button.js"></script>
+<script src="../../../../assets/js/tool-rosetta.js"></script>
+<script src="../../../../assets/js/creation-app.js"></script>
+<script src="../../../../assets/js/photo-lightbox.js"></script>
 </body>
 </html>

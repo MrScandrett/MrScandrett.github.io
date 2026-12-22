@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Scientific Investigation Lab: The Fair Test · ClassroomOS</title>
+  <meta name="description" content="Plan a fair test with paper whirligigs, repeat it, and find out what your evidence can and can't support. Then build the real thing.">
+  <link rel="icon" href="../../../assets/images/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../../assets/css/main.css">
+  <link rel="stylesheet" href="../../../assets/css/classroom-home.css">
+  <link rel="stylesheet" href="../../../assets/css/lessons/fair-test-lab.css">
+  <script src="../../../assets/js/theme-registry.js" defer></script>
+  <script src="../../../assets/js/sim-kit.js" defer></script>
+  <script src="../../../assets/js/lessons/fair-test-model.js" defer></script>
+  <script src="../../../assets/js/lessons/fair-test-lab.js" defer></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to lesson</a>
+<header class="site-header">
+  <div class="nav-wrap">
+    <a class="brand" href="../../../index.html">Mr. Scandrett's ClassroomOS</a>
+    <nav class="site-nav" aria-label="Primary"><ul><li><a href="../../../index.html">Home</a></li><li><a href="../../../steam-lessons.html" aria-current="page">Lessons</a></li><li><a href="../../../paths.html">Paths</a></li><li><a href="../../../showcase.html">Showcase</a></li><li><a href="../../../applications.html">Apps</a></li><li><a href="../../../library.html">Library</a></li></ul></nav>
+  </div>
+</header>
+<main id="main" class="ft-main">
+  <div class="ft-hero">
+    <a class="ft-crumb" href="../../../steam-lessons.html#module-physics">Physics / Scientific investigation</a>
+    <h1>Scientific Investigation Lab: The Fair Test</h1>
+    <p>A paper whirligig spins as it falls. What keeps it in the air longest? Plan a test, run it, and see what your results can really tell you.</p>
+  </div>
+
+  <section id="ft-bench" aria-label="Whirligig test bench" data-memory-ignore>
+    <div class="ft-card">
+      <h2>1. Ask and plan</h2>
+      <fieldset><legend>Does this change how long it stays up?</legend><div class="ft-options"><label><input type="radio" name="ft-question" value="wing" checked> Wing length</label><label><input type="radio" name="ft-question" value="clips"> Paper clips</label><label><input type="radio" name="ft-question" value="height"> Drop height</label><label><input type="radio" name="ft-question" value="colour"> Paper color</label></div></fieldset>
+      <p>Before you test, say your prediction out loud, and why. Then set up two whirligigs to find out.</p>
+      <table class="ft-plan">
+        <thead><tr><th scope="col">Variable</th><th scope="col">A</th><th scope="col">B</th></tr></thead>
+        <tbody id="ft-plan-body"></tbody>
+      </table>
+      <p id="ft-plan-status" role="status"></p>
+    </div>
+
+    <figure class="ft-card ft-drop-card" data-present>
+      <h2>2. Test</h2>
+      <svg id="ft-stage" viewBox="0 0 320 380" role="img" aria-label="Two paper whirligigs, A and B, dropped side by side" data-night-keep>
+        <rect width="320" height="380" rx="12" fill="#dbeafe"/>
+        <rect y="336" width="320" height="44" fill="#a3b18a"/>
+        <line id="ft-line-a" x1="95" x2="95" y1="86" y2="336" stroke="#64748b" stroke-dasharray="3 5"/>
+        <line id="ft-line-b" x1="225" x2="225" y1="86" y2="336" stroke="#64748b" stroke-dasharray="3 5"/>
+        <g id="ft-flyer-a" class="ft-flyer"><path class="ft-body"/><path class="ft-wings"/><text class="ft-clips" y="9" text-anchor="middle"></text></g><g id="ft-flyer-b" class="ft-flyer"><path class="ft-body"/><path class="ft-wings"/><text class="ft-clips" y="9" text-anchor="middle"></text></g>
+        <text class="ft-scene-text" x="95" y="364" text-anchor="middle">A</text>
+        <text class="ft-scene-text" x="225" y="364" text-anchor="middle">B</text>
+      </svg>
+      <div class="ft-buttons">
+        <button type="button" class="ft-btn ft-btn-main" id="ft-drop">Drop both once</button>
+        <button type="button" class="ft-btn" id="ft-drop5">Drop both 5 times</button>
+        <button type="button" class="ft-btn" id="ft-clear">Clear results</button>
+      </div>
+    </figure>
+
+    <div class="ft-card ft-wide">
+      <h2>3. Look at the evidence</h2>
+      <p>Each dot is one drop, timed by hand. The tall bar is the average.</p>
+      <div class="ft-plot">
+        <strong>A</strong><div class="ft-track" id="ft-dots-a" aria-hidden="true"></div><span class="ft-avg" id="ft-avg-a">–</span>
+        <strong>B</strong><div class="ft-track" id="ft-dots-b" aria-hidden="true"></div><span class="ft-avg" id="ft-avg-b">–</span>
+        <div class="ft-axis" aria-hidden="true"><span id="ft-axis-low"></span><span id="ft-axis-high"></span></div>
+      </div>
+      <p id="ft-results-status" role="status"></p>
+      <p class="ft-times">A, in seconds: <span id="ft-list-a"></span><br>B, in seconds: <span id="ft-list-b"></span></p>
+    </div>
+
+    <div class="ft-card ft-wide">
+      <h2>4. Decide what you can claim</h2>
+      <div class="ft-buttons" role="group" aria-label="Your claim">
+        <button type="button" class="ft-btn" data-claim="A" aria-pressed="false">A stays up longer</button>
+        <button type="button" class="ft-btn" data-claim="B" aria-pressed="false">B stays up longer</button>
+        <button type="button" class="ft-btn" data-claim="none" aria-pressed="false">No difference I can see</button>
+      </div>
+      <p class="ft-verdict" id="ft-verdict" role="status"></p>
+    </div>
+  </section>
+
+  <section aria-labelledby="ft-ideas">
+    <h2 id="ft-ideas">What makes a test fair</h2>
+    <ul class="ft-grid ft-grid-four">
+      <li class="ft-card"><h3>Change one thing</h3><p>The thing you change on purpose is the <strong>independent variable</strong>. If two things change, you can't tell which one mattered.</p></li>
+      <li class="ft-card"><h3>Measure one thing</h3><p>The result you measure is the <strong>dependent variable</strong>. Here it is time in the air. Use a number, not “it looked slower”.</p></li>
+      <li class="ft-card"><h3>Keep the rest the same</h3><p>Everything you hold steady is a <strong>controlled variable</strong>: same height, same paper, same person dropping.</p></li>
+      <li class="ft-card"><h3>Repeat it</h3><p>No two drops match exactly. Air moves and thumbs are slow. Repeating shows how much results wobble by themselves.</p></li>
+    </ul>
+    <p><strong>A hypothesis can be wrong and the experiment can still be good.</strong> A good hypothesis is one that a test could prove wrong. “Longer wings stay up longer because they push on more air” can be tested. “Whirligigs are cool” can't.</p>
+  </section>
+
+  <section aria-labelledby="ft-flaw" data-memory-ignore>
+    <h2 id="ft-flaw">Spot the flaw</h2>
+    <p>Five of these six tests have a problem. One is fine.</p>
+    <ol class="ft-grid" id="ft-cases"></ol>
+  </section>
+
+  <section aria-labelledby="ft-lind">
+    <h2 id="ft-lind">A fair test at sea, 1747</h2>
+    <p>Sailors on long voyages were dying of scurvy, and everyone had a favorite cure. On HMS <em>Salisbury</em>, ship's surgeon James Lind chose twelve sick sailors whose cases were as alike as he could find. He kept them in the same place on the same basic diet, and split them into six pairs. Each pair got one different treatment: cider, weak sulfuric acid, vinegar, sea water, a spicy paste, or oranges and lemons.</p>
+    <p>After six days the two who ate fruit were far better, and one was fit for duty. We now know why: scurvy is a lack of vitamin C.</p>
+    <p><strong>Judge Lind's test.</strong> What did he keep the same? What is the weakest part of his plan?</p>
+    <details><summary>Compare your answer</summary><p>He kept the illness, the place and the basic diet alike, and compared treatments side by side. The weak part is the size: two sailors per treatment. A result that dramatic was a strong clue, but it needed repeating.</p></details>
+  </section>
+
+  <section aria-labelledby="ft-make-title">
+    <h2 id="ft-make-title">Build the real one</h2>
+    <div class="ft-make">
+      <div>
+        <p>You need paper, scissors, paper clips, a tape measure and a stopwatch. The pattern prints at full size, 7 cm wide, if you print at 100%.</p>
+        <ol>
+          <li>Cut out the strip. Cut down the middle line to make two wings.</li>
+          <li>Cut the two short side lines. Fold both sides in along the dashed lines to make a stem.</li>
+          <li>Put one paper clip on the bottom of the stem.</li>
+          <li>Fold one wing toward you and the other away.</li>
+          <li>Hold it up high with the stem down, and let go. Stay on the floor: no standing on chairs or desks.</li>
+        </ol>
+        <p>Make a second one, change <strong>one</strong> thing, and drop each at least three times. Your times won't match the ones above. The lab uses a simple model of falling with air resistance, and your paper, room and thumb are different.</p>
+        <p><strong>Think harder (grades 6–8).</strong> When you trim the wings, you also remove paper. So wing length was not the only thing that changed. What else did? How could you fix it?</p>
+        <details><summary>One way to fix it</summary><p>The weight changed too. Tape the trimmed pieces flat onto the stem, so both whirligigs weigh the same.</p></details>
+      </div>
+      <svg class="ft-template" viewBox="0 0 70 230" role="img" aria-label="Whirligig cutting pattern: two wings above a stem" fill="#1e293b" font-family="sans-serif" data-night-keep>
+        <rect x=".3" y=".3" width="69.4" height="229.4" fill="#fff" stroke="#1e293b" stroke-width=".6"/>
+        <path d="M0 80H70" stroke="#64748b" stroke-width=".4" stroke-dasharray="1.5 1.5"/><text x="2" y="84" font-size="3.6">6 cm wings</text><path d="M0 60H70" stroke="#64748b" stroke-width=".4" stroke-dasharray="1.5 1.5"/><text x="2" y="64" font-size="3.6">8 cm wings</text><path d="M0 40H70" stroke="#64748b" stroke-width=".4" stroke-dasharray="1.5 1.5"/><text x="2" y="44" font-size="3.6">10 cm wings</text><path d="M0 20H70" stroke="#64748b" stroke-width=".4" stroke-dasharray="1.5 1.5"/><text x="2" y="24" font-size="3.6">12 cm wings</text>
+        <path d="M35 0V140M0 150H23M47 150H70" stroke="#1e293b" stroke-width=".7" fill="none"/>
+        <path d="M23 150V230M47 150V230M0 140H70" stroke="#1e293b" stroke-width=".5" stroke-dasharray="3 2" fill="none"/>
+        <text x="35" y="146.5" font-size="3.6" text-anchor="middle">fold wings on this line, opposite ways</text>
+        <text x="35" y="190" font-size="4" text-anchor="middle">stem</text>
+        <text x="11.5" y="190" font-size="4" text-anchor="middle">fold in</text>
+        <text x="58.5" y="190" font-size="4" text-anchor="middle">fold in</text>
+        <text x="35" y="226" font-size="4" text-anchor="middle">clip here</text>
+        <text x="33" y="60" font-size="4" text-anchor="middle" transform="rotate(-90 33 60)">cut</text>
+      </svg>
+    </div>
+  </section>
+
+  <section class="ft-write" aria-labelledby="ft-write-title">
+    <h2 id="ft-write-title">Write your conclusion</h2>
+    <p>Use the lab or your real whirligig.</p>
+    <label for="ft-w-question">My question and prediction</label><textarea id="ft-w-question"></textarea>
+    <label for="ft-w-claim">Claim: what I found out</label><textarea id="ft-w-claim"></textarea>
+    <label for="ft-w-evidence">Evidence: my averages, and how many drops</label><textarea id="ft-w-evidence"></textarea>
+    <label for="ft-w-reason">Reasoning: why the evidence supports the claim</label><textarea id="ft-w-reason"></textarea>
+    <label for="ft-w-next">What I would test or fix next</label><textarea id="ft-w-next"></textarea>
+  </section>
+
+  <section aria-labelledby="ft-teach">
+    <h2 id="ft-teach">For teachers: one 45-minute lesson</h2>
+    <ol>
+      <li><strong>5 min.</strong> Drop one whirligig. Ask what might change its fall, and list every idea as a variable.</li>
+      <li><strong>10 min.</strong> On the projector, change two things at once and drop. Ask which one did it. Then fix the plan together.</li>
+      <li><strong>20 min.</strong> Groups of three build and test one variable: one drops, one times, one records.</li>
+      <li><strong>10 min.</strong> Groups post averages. Where two groups tested the same thing, do they agree?</li>
+    </ol>
+    <p><strong>Grades 3–5:</strong> keep to “change one thing” and compare averages by eye. <strong>Grades 6–8:</strong> add the overlap between dots and the trimmed-wing problem. Give at least one group paper color, so the class meets a result of “no difference”.</p>
+    <p><strong>Exit ticket.</strong> “I put a plant in the window with music playing and it grew faster than my other plant. Music helps plants.” Name two problems.</p>
+    <details><summary>What a strong answer includes</summary><p>Light and music both changed, and there was only one plant of each. The growth should also be measured.</p></details>
+    <p>The “luck” line in step 3 is a simplified 95% t-test. About one time in twenty it will call a difference real when it isn't, which is another reason to repeat.</p>
+    <p>Source for Lind's trial: <a href="https://www.jameslindlibrary.org/" rel="noreferrer">The James Lind Library</a>. Next: <a href="../mechanics/pendulum.html">test a pendulum</a>, or see how <a href="../pioneers/wright-brothers.html">the Wright brothers</a> tested wings.</p>
+  </section>
+</main>
+<footer class="ft-footer">ClassroomOS · Physics · Scientific investigation</footer>
+<script src="../../../assets/js/nav-mobile.js"></script>
+<script src="../../../assets/js/lesson-print-button.js"></script>
+</body>
+</html>

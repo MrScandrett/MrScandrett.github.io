@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Mosaic Foundry — from scratch</title>
+<style>
+*{box-sizing:border-box}body{font:16px system-ui;background:#122c2b;color:#f4f1df;margin:0;padding:1rem}main{max-width:640px;margin:auto}h1{margin:0}#board{display:grid;grid-template-columns:repeat(9,1fr);gap:4px;width:min(100%,480px);margin:1rem auto}#board span{aspect-ratio:1;background:#233f3c;border:1px solid #55706c;border-radius:40%;display:grid;place-items:center;font-weight:800;color:#152e2b}#board .tile1{background:#91c4a8}#board .tile2{background:#f4bf77}#board .tile3{background:#b3cee8}#board .active{outline:2px solid #fff;outline-offset:-2px}.controls{display:flex;flex-wrap:wrap;gap:.4rem}button{font:inherit;color:inherit;background:#294a47;border:1px solid #91c4a8;border-radius:8px;padding:.55rem;min-height:44px;cursor:pointer}button:focus-visible{outline:3px solid #ffcf77}p{line-height:1.5}
+</style></head><body><main>
+<h1>Mosaic Foundry</h1><p>Complete an entire horizontal row of nine gems to score. Mix any materials. Rotate and place the independent three-, four- and five-cell molds.</p>
+<p id="hud" aria-live="polite"></p><div id="board" role="img" aria-label="Puzzle board"></div>
+<div class="controls"><button data-action="left">← Left</button><button data-action="right">Right →</button><button data-action="rotate">Rotate</button><button data-action="step">Step</button><button data-action="fire">Drop mold</button><button data-action="reset">Restart</button></div><p id="event" role="status"></p>
+<script src="engine.js"></script><script>
+// The data model is separate from the screen. Try replacing only draw().
+const { Foundry, WIDTH, HEIGHT, WORLDS, MATERIALS }=MosaicFoundry;
+const game=new Foundry();
+const board=document.querySelector('#board'), hud=document.querySelector('#hud'), event=document.querySelector('#event');
+function draw(){
+  const display=game.board.map(row=>row.slice()), active=new Set();
+  if(game.state==='playing' && game.piece){
+    game.piece.cells.forEach(([dx,dy])=>{
+      const x=game.piece.x+dx,y=game.piece.y+dy;
+      display[y][x]=game.piece.material;active.add(y*WIDTH+x);
+    });
+  }
+  board.replaceChildren(...display.flat().map((material,i)=>{
+    const cell=document.createElement('span');
+    if(material){cell.className='tile'+material;cell.textContent=MATERIALS[material][0];}
+    if(active.has(i))cell.classList.add('active');
+    return cell;
+  }));
+  board.setAttribute('aria-label',display.map(row=>row.map(m=>MATERIALS[m][0]).join(' ')).join('; '));
+  hud.textContent=WORLDS[game.level]+' | '+game.lines+'/'+game.target+' rows | '+game.turns+' molds | '+game.score+' points';
+  event.textContent=game.event;
+}
+function action(name){
+  if(name==='left')game.move(-1);else if(name==='right')game.move(1);else game[name]();
+  draw();
+}
+document.addEventListener('keydown', e=>{
+  const actions={ArrowLeft:'left',a:'left',ArrowRight:'right',d:'right',ArrowUp:'rotate',w:'rotate',ArrowDown:'step',s:'step',' ':'fire'};
+  if(actions[e.key]){e.preventDefault();action(actions[e.key]);}
+});
+document.querySelectorAll('[data-action]').forEach(b=>b.addEventListener('click',()=>action(b.dataset.action)));
+draw();
+</script></main></body></html>

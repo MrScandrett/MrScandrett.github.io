@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="../../../../assets/css/classroom-home.css" />
   <link rel="stylesheet" href="../../../../assets/css/lesson-layout.css" />
   <link rel="stylesheet" href="../../../../assets/css/game-tutorial.css" />
+  <link rel="stylesheet" href="../../../../assets/css/creation-app.css" />
   <style>
     .game-stage { min-height: 280px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.9rem; }
     .clicker-goal { width: min(320px, 90%); height: 6px; border-radius: 3px; background: rgba(255,255,255,0.12); overflow: hidden; }
@@ -51,26 +52,18 @@
     <div class="ll-sim">
       <main id="main-content" class="cl-page">
 
-        <nav class="gt-series" data-gt-series aria-label="Tiny-loop tutorial series"></nav>
-
-        <section class="hero cl-hero">
-          <p class="eyebrow">Game Design &amp; Development · Tiny-Loop Tutorial · Archetype #3</p>
-          <h1>Tutorial: Clicker Game</h1>
-          <div class="cl-hero-meta">
-            <span>Click Events</span><span class="dot"></span>
-            <span>Score Counter</span><span class="dot"></span>
-            <span>Upgrades</span><span class="dot"></span>
-            <span>Pre-built Sprites</span>
-          </div>
-          <p class="cl-lede">This is the exact <strong>Clicker Game</strong> archetype from <a href="../game-design-thinking.html" style="color:var(--acc);">What Makes a Game?</a> — already built and running below. Play it, then swap the pre-built sprite, upgrade cost, and win goal using the panel underneath. You can't break the loop itself; that part is locked. Once you've tuned a version you like, you'll build this same architecture two more times: with Scratch's blocks, then from real scratch in JavaScript.</p>
-        </section>
-
         <!-- Play + Customize -->
-        <section class="cl-card">
-          <h2>🎮 Play &amp; Customize</h2>
-          <p>Click the sprite (or focus it and press <strong>Space</strong>, and press <strong>U</strong> to buy an upgrade) to earn points. Buy the upgrade when you can afford it to earn more per click. Reach the goal in as few clicks as you can. <em>When</em> you buy each upgrade is the whole strategy.</p>
-
-          <div class="game-wrap">
+        <section class="cl-card gt-studio" id="clicker-studio" data-creation-app data-creation-fit aria-label="Tutorial: Clicker Game interactive game studio">
+          <div id="clicker-studio-primary" data-creation-primary>
+            <div class="gt-studio-head">
+              <div>
+                <p class="gt-studio-kicker">Game Design &amp; Development · Tiny-Loop Tutorial · Archetype #3</p>
+                <h1>Tutorial: Clicker Game</h1>
+              </div>
+            </div>
+            <div class="gt-studio-grid">
+              <div>
+                <div class="game-wrap">
             <div class="game-hud" id="g-hud">
               <span class="hud-score" id="g-score">Score: 0</span>
               <span class="hud-group"><span class="hud-power" id="g-power">+1 / click</span><span id="g-clicks">0 clicks</span><span class="hud-best" id="g-best"></span></span>
@@ -86,8 +79,8 @@
               </div>
             </div>
           </div>
-
-          <div class="config-panel" id="config-panel">
+              </div>
+              <div class="config-panel" id="config-panel">
             <h3>Tune the Game (limited, on purpose)</h3>
             <p class="config-lede"><strong>Content</strong> settings change how it looks and apply instantly. <strong>Rule</strong> settings change how it plays, so the round restarts.</p>
             <div class="config-grid">
@@ -118,9 +111,28 @@
               </div>
             </div>
             <div class="config-actions"></div>
-            <p class="config-note">Notice what you <em>can't</em> change here: there's no field for "how the upgrade math works" or "how clicking is detected." That's the engine — the part every version of this game shares. You're only tuning content, not rewriting architecture. That's the limit, on purpose.</p>
-            <p class="config-note"><strong>What the sliders actually touch in the engine:</strong> <strong>Starting Upgrade Cost</strong> only sets the very first value of <code>upgradeCost</code> — the ×1.6 growth per purchase (<code>Math.round(upgradeCost * 1.6)</code>) is fixed either way, so a higher start just means every later upgrade costs proportionally more too. <strong>Score to Win</strong> only changes the number <code>score</code> is compared against; the +1-per-upgrade click power math never changes.</p>
           </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="cl-card gt-notes-card" aria-label="How the tuning controls work">
+          <p class="config-note">Notice what you <em>can't</em> change here: there's no field for "how the upgrade math works" or "how clicking is detected." That's the engine — the part every version of this game shares. You're only tuning content, not rewriting architecture. That's the limit, on purpose.</p>
+          <p class="config-note"><strong>What the sliders actually touch in the engine:</strong> <strong>Starting Upgrade Cost</strong> only sets the very first value of <code>upgradeCost</code> — the ×1.6 growth per purchase (<code>Math.round(upgradeCost * 1.6)</code>) is fixed either way, so a higher start just means every later upgrade costs proportionally more too. <strong>Score to Win</strong> only changes the number <code>score</code> is compared against; the +1-per-upgrade click power math never changes.</p>
+        </section>
+
+        <nav class="gt-series" data-gt-series aria-label="Tiny-loop tutorial series"></nav>
+
+        <section class="hero cl-hero">
+          <p class="eyebrow">Game Design &amp; Development · Tiny-Loop Tutorial · Archetype #3</p>
+          <h2>Tutorial: Clicker Game</h2>
+          <div class="cl-hero-meta">
+            <span>Click Events</span><span class="dot"></span>
+            <span>Score Counter</span><span class="dot"></span>
+            <span>Upgrades</span><span class="dot"></span>
+            <span>Pre-built Sprites</span>
+          </div>
+          <p class="cl-lede">This is the exact <strong>Clicker Game</strong> archetype from <a href="../game-design-thinking.html" style="color:var(--acc);">What Makes a Game?</a> — already built and running below. Play it, then swap the pre-built sprite, upgrade cost, and win goal using the panel underneath. You can't break the loop itself; that part is locked. Once you've tuned a version you like, you'll build this same architecture two more times: with Scratch's blocks, then from real scratch in JavaScript.</p>
         </section>
 
         <!-- Architecture -->
@@ -144,6 +156,18 @@
             <li><strong>Score system</strong> — adds the current "click power" to the score, then checks the win condition.</li>
             <li><strong>Upgrade system</strong> — spends score on an upgrade that permanently increases click power, and raises the next upgrade's cost.</li>
           </ol>
+        
+          <figure class="gt-diagram" data-zoomable data-lightbox-group="clicker-tutorial">
+            <img src="../../../../assets/images/lessons/game-tutorials/clicker-diagram.svg" alt="Chart comparing exponential upgrade cost multiplying by 1.6 each purchase against linear click power gain." width="800" height="360" loading="lazy" />
+            <figcaption><strong>Why timing matters in a clicker:</strong> Each upgrade adds a flat +1 click power while its price grows exponentially (<code>cost × 1.6</code>). Buying early pays for itself quickly; buying too late wastes clicks.</figcaption>
+          </figure>
+        </section>
+
+        <!-- Tool Rosetta -->
+        <section class="cl-card" id="rosetta-bridge" aria-label="Same idea in other engines">
+          <h2>🧭 Same Idea, Every Engine</h2>
+          <p>Click events, score state, and saving progress work the same way across every engine.</p>
+          <div data-rosetta="core.events core.input loop.frame ship.save" data-rosetta-title="Translate this game pattern"></div>
         </section>
 
         <!-- Origin -->
@@ -506,5 +530,8 @@ upgradeBtn.<span class="fn">addEventListener</span>(<span class="str">'click'</s
 <script src="../../../../assets/js/nav-mobile.js"></script>
 
 <script src="../../../../assets/js/lesson-print-button.js"></script>
+<script src="../../../../assets/js/tool-rosetta.js"></script>
+<script src="../../../../assets/js/creation-app.js"></script>
+<script src="../../../../assets/js/photo-lightbox.js"></script>
 </body>
 </html>

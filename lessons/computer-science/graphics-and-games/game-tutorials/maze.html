@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="../../../../assets/css/classroom-home.css" />
   <link rel="stylesheet" href="../../../../assets/css/lesson-layout.css" />
   <link rel="stylesheet" href="../../../../assets/css/game-tutorial.css" />
+  <link rel="stylesheet" href="../../../../assets/css/creation-app.css" />
 </head>
 <body class="theme-liquid-woodland theme-steam">
   <a class="skip-link" href="#main-content">Skip to content</a>
@@ -34,26 +35,18 @@
     <div class="ll-sim">
       <main id="main-content" class="cl-page">
 
-        <nav class="gt-series" data-gt-series aria-label="Tiny-loop tutorial series"></nav>
-
-        <section class="hero cl-hero">
-          <p class="eyebrow">Game Design &amp; Development · Tiny-Loop Tutorial · Archetype #4</p>
-          <h1>Tutorial: Maze Game</h1>
-          <div class="cl-hero-meta">
-            <span>Grid Movement</span><span class="dot"></span>
-            <span>Wall Collision</span><span class="dot"></span>
-            <span>Goal Detection</span><span class="dot"></span>
-            <span>Pre-built Sprites</span>
-          </div>
-          <p class="cl-lede">This is the exact <strong>Maze Game</strong> archetype from <a href="../game-design-thinking.html" style="color:var(--acc);">What Makes a Game?</a> — already built and running below. Play it, then swap the pre-built sprites, wall theme, and maze layout using the panel underneath. You can't break the loop itself; that part is locked. Once you've tuned a version you like, you'll build this same architecture two more times: with Scratch's blocks, then from real scratch in JavaScript.</p>
-        </section>
-
         <!-- Play + Customize -->
-        <section class="cl-card">
-          <h2>🎮 Play &amp; Customize</h2>
-          <p>Move one tile at a time with the <strong>arrow keys</strong> or <strong>W A S D</strong> (hold to keep moving), or use the touch D-pad. Walls block you completely. Find the path to the goal, and try to match <strong>par</strong>, the fewest steps possible. Your trail shows where you've been.</p>
-
-          <div class="game-wrap">
+        <section class="cl-card gt-studio" id="maze-studio" data-creation-app data-creation-fit aria-label="Tutorial: Maze Game interactive game studio">
+          <div id="maze-studio-primary" data-creation-primary>
+            <div class="gt-studio-head">
+              <div>
+                <p class="gt-studio-kicker">Game Design &amp; Development · Tiny-Loop Tutorial · Archetype #4</p>
+                <h1>Tutorial: Maze Game</h1>
+              </div>
+            </div>
+            <div class="gt-studio-grid">
+              <div>
+                <div class="game-wrap">
             <div class="game-hud">
               <span class="hud-score" id="g-score">Steps: 0</span>
               <span class="hud-group"><span id="g-par">Par —</span><span class="hud-best" id="g-best"></span></span>
@@ -62,8 +55,8 @@
           </div>
           <p class="sr-only" id="maze-status" aria-live="polite"></p>
           <p class="game-focus-hint">Keys only work while the game has focus. Click the maze first.</p>
-
-          <div class="config-panel" id="config-panel">
+              </div>
+              <div class="config-panel" id="config-panel">
             <h3>Tune the Game (limited, on purpose)</h3>
             <p class="config-lede"><strong>Content</strong> settings change how it looks and apply instantly. <strong>Rule</strong> settings change how it plays, so the round restarts.</p>
             <div class="config-grid">
@@ -108,9 +101,28 @@
               </div>
             </div>
             <div class="config-actions"></div>
-            <p class="config-note">Notice what you <em>can't</em> change here: there's no field for "how wall collision works" or "how the goal is detected." That's the engine — the part every version of this game shares. You're only tuning content, not rewriting architecture. That's the limit, on purpose.</p>
-            <p class="config-note"><strong>What Move Animation Speed actually touches in the engine:</strong> nothing in the rules, which is why it's tagged <em>content</em>. It only picks a <code>duration</code> from a lookup table (180ms / 110ms / 60ms) that the tile-slide animation plays over — the tile-by-tile logic in <code>tryMove()</code> that checks walls and the goal runs exactly the same either way. The Maze Layout and Wall Theme selects swap which grid string and color pair the locked renderer reads; the renderer never looks at what the strings mean, only where the <code>#</code> characters are.</p>
           </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="cl-card gt-notes-card" aria-label="How the tuning controls work">
+          <p class="config-note">Notice what you <em>can't</em> change here: there's no field for "how wall collision works" or "how the goal is detected." That's the engine — the part every version of this game shares. You're only tuning content, not rewriting architecture. That's the limit, on purpose.</p>
+          <p class="config-note"><strong>What Move Animation Speed actually touches in the engine:</strong> nothing in the rules, which is why it's tagged <em>content</em>. It only picks a <code>duration</code> from a lookup table (180ms / 110ms / 60ms) that the tile-slide animation plays over — the tile-by-tile logic in <code>tryMove()</code> that checks walls and the goal runs exactly the same either way. The Maze Layout and Wall Theme selects swap which grid string and color pair the locked renderer reads; the renderer never looks at what the strings mean, only where the <code>#</code> characters are.</p>
+        </section>
+
+        <nav class="gt-series" data-gt-series aria-label="Tiny-loop tutorial series"></nav>
+
+        <section class="hero cl-hero">
+          <p class="eyebrow">Game Design &amp; Development · Tiny-Loop Tutorial · Archetype #4</p>
+          <h2>Tutorial: Maze Game</h2>
+          <div class="cl-hero-meta">
+            <span>Grid Movement</span><span class="dot"></span>
+            <span>Wall Collision</span><span class="dot"></span>
+            <span>Goal Detection</span><span class="dot"></span>
+            <span>Pre-built Sprites</span>
+          </div>
+          <p class="cl-lede">This is the exact <strong>Maze Game</strong> archetype from <a href="../game-design-thinking.html" style="color:var(--acc);">What Makes a Game?</a> — already built and running below. Play it, then swap the pre-built sprites, wall theme, and maze layout using the panel underneath. You can't break the loop itself; that part is locked. Once you've tuned a version you like, you'll build this same architecture two more times: with Scratch's blocks, then from real scratch in JavaScript.</p>
         </section>
 
         <!-- Architecture -->
@@ -135,6 +147,18 @@
             <li><strong>Step counter system</strong> — only counts a step when a move actually succeeds, and compares your total to <em>par</em>, the shortest possible route.</li>
             <li><strong>Goal detection system</strong> — checks the player's tile against the goal tile every move; matching tiles ends the game.</li>
           </ol>
+        
+          <figure class="gt-diagram" data-zoomable data-lightbox-group="maze-tutorial">
+            <img src="../../../../assets/images/lessons/game-tutorials/maze-diagram.svg" alt="2D integer array mapped directly to a 5×5 rendered maze grid showing walls, floors, start, and goal." width="800" height="360" loading="lazy" />
+            <figcaption><strong>The map is just numbers:</strong> Drawing a grid and checking collisions both read the exact same 2D array. One look-ahead check (<code>MAP[row][col] !== 1</code>) blocks the player from entering walls.</figcaption>
+          </figure>
+        </section>
+
+        <!-- Tool Rosetta -->
+        <section class="cl-card" id="rosetta-bridge" aria-label="Same idea in other engines">
+          <h2>🧭 Same Idea, Every Engine</h2>
+          <p>A grid of numbers mapped to solid walls is the foundation of every tile-based game.</p>
+          <div data-rosetta="tile.data tile.paint col.solid core.coords" data-rosetta-title="Translate this game pattern"></div>
         </section>
 
         <!-- Origin -->
@@ -635,5 +659,8 @@
 <script src="../../../../assets/js/nav-mobile.js"></script>
 
 <script src="../../../../assets/js/lesson-print-button.js"></script>
+<script src="../../../../assets/js/tool-rosetta.js"></script>
+<script src="../../../../assets/js/creation-app.js"></script>
+<script src="../../../../assets/js/photo-lightbox.js"></script>
 </body>
 </html>

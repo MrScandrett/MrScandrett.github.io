@@ -1015,3 +1015,359 @@ body.life-lab-page.worksheet-mode .ll-app .panel {
   .ll-app .lx-zoo figure.lx-wide { grid-column: auto; }
   .ll-app .lx-rule-row { grid-template-columns: 1fr; }
 }
+
+/* Life Lab instrument design: fluorescence, exact cell geometry, quiet chrome.
+   The observation console owns its palette; the lesson below remains printable. */
+body.life-lab-page {
+  background: #091719;
+}
+.life-lab-page .ll-sim {
+  background:
+    radial-gradient(ellipse at 50% 12%, #1b383a 0%, transparent 55%),
+    linear-gradient(153deg, #101f23, #081416 80%);
+}
+.life-lab-page #ambient-life { opacity: .065; filter: none; }
+.life-lab-page .ll-app {
+  --ll-accent: #2b927e;
+  --ll-accent-dark: #176f61;
+  --ll-panel: #f7faf7;
+  --ll-line: #cbdad4;
+  --ll-ink: #172f30;
+  --ll-muted: #42605e;
+  font-family: var(--font-sans, system-ui, sans-serif);
+}
+.life-lab-page .ll-app main {
+  max-width: 1240px;
+  padding: .65rem clamp(.55rem, 2vw, 1.2rem) 2rem;
+  gap: .85rem;
+}
+.life-lab-page .ll-app .panel { border-radius: 14px; }
+.life-lab-page #simulator {
+  --life-surface: #13292c;
+  --life-line: #365459;
+  --life-fg: #eefaf6;
+  --life-muted: #afc9c7;
+  --life-accent: #8be7cf;
+  --life-new: #78d8ff;
+  --life-mature: #48d6b0;
+  --life-old: #ffcf62;
+  --life-board-limit: max(180px, calc(100dvh - 380px));
+  --ll-ink: var(--life-fg);
+  --ll-muted: var(--life-muted);
+  --ll-line: var(--life-line);
+  --ll-panel-bg: var(--life-surface);
+  --ll-panel-border: var(--life-line);
+  --ll-tab-color: var(--life-muted);
+  --ll-tab-active: var(--life-accent);
+  --ll-tab-active-bg: #22423e;
+  --ll-accent: var(--life-accent);
+  --text: var(--life-fg);
+  --text-primary: var(--life-fg);
+  --text-strong: var(--life-fg);
+  --text-secondary: var(--life-muted);
+  --text-muted: var(--life-muted);
+  --muted: var(--life-muted);
+  --ink: var(--life-fg);
+  --accent: var(--life-accent);
+  --surface-1: var(--life-surface);
+  --surface-2: #1a3537;
+  --surface-elevated: #1a3537;
+  --bg: #0c1c1f;
+  color-scheme: dark;
+  color: var(--life-fg);
+  background: linear-gradient(145deg, #172f33, #0b191d 80%);
+  border: 1px solid #446267;
+  padding: .75rem;
+  box-shadow: 0 18px 48px #0005, inset 0 1px #ffffff12;
+  animation: none;
+}
+.life-lab-page #simulator .life-studio-heading {
+  padding: 0 7.2rem .55rem .12rem;
+}
+.life-lab-page #simulator .life-kicker {
+  margin: 0 0 .12rem;
+  color: var(--life-accent);
+  font: 600 .69rem/1.3 "IBM Plex Mono", monospace;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+}
+.life-lab-page #simulator h1 {
+  color: var(--life-fg);
+  font: 700 clamp(1.25rem, 2.4vw, 1.85rem)/1.17 var(--font-sans, system-ui, sans-serif);
+  letter-spacing: -.035em;
+  max-width: none;
+  margin: 0;
+}
+.life-lab-page #simulator .creation-app-toolbar { right: .75rem; top: .75rem; }
+.life-lab-page #simulator .creation-app-fullscreen {
+  color: var(--life-fg);
+  border: 1px solid var(--life-line);
+  background: #20393d;
+  font-family: inherit;
+  white-space: nowrap;
+}
+.life-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(290px, 32%);
+  gap: .75rem;
+  align-items: stretch;
+  min-width: 0;
+}
+.life-observation { min-width: 0; display: flex; flex-direction: column; gap: .45rem; align-self: start; }
+.life-lab-page #simulator .stats-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: .4rem;
+  margin: 0;
+}
+.life-lab-page #simulator .stats-row p {
+  background: linear-gradient(145deg, #203c40, #14282d);
+  border: 1px solid #38545a;
+  border-radius: 8px;
+  padding: .45rem .62rem;
+  display: flex;
+  flex-direction: column;
+  gap: .1rem;
+  min-width: 0;
+}
+.life-lab-page #simulator .stats-row span {
+  color: var(--life-muted);
+  font-size: .69rem;
+  line-height: 1.15;
+}
+.life-lab-page #simulator .stats-row strong {
+  color: var(--life-fg);
+  font: 600 clamp(1.05rem, 2vw, 1.4rem)/1.05 "IBM Plex Mono", monospace;
+  font-variant-numeric: tabular-nums;
+}
+.life-lab-page #simulator .stats-row p:nth-child(2) strong { color: var(--life-accent); }
+.life-field {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .32rem;
+  padding: .35rem .5rem;
+  border: 1px solid #36575b;
+  border-radius: 10px;
+  background:
+    radial-gradient(ellipse at center, #152f32 0%, transparent 73%),
+    repeating-linear-gradient(90deg, #9ad4c803 0 1px, transparent 1px 24px),
+    #09191e;
+  box-shadow: inset 0 1px 10px #0006;
+}
+.life-field-head {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .4rem;
+  color: var(--life-muted);
+  font: .72rem/1.3 "IBM Plex Mono", monospace;
+}
+.life-field-status { display: inline-flex; align-items: center; gap: .4rem; }
+.life-field-status::before {
+  content: "";
+  width: 7px; height: 7px; border-radius: 50%;
+  background: #ffcf62;
+}
+.life-field-status[data-running="true"]::before {
+  background: #8be7cf;
+  box-shadow: 0 0 7px #8be7cf80;
+}
+.life-lab-page #simulator .canvas-wrap {
+  width: min(100%, var(--life-board-limit));
+  aspect-ratio: 1;
+  height: auto;
+  min-height: 0;
+  margin: 0;
+  display: block;
+  border: 1px solid #416e70;
+  border-radius: 5px;
+  background: #091719;
+  box-shadow: 0 0 0 3px #152e32, 0 0 24px #0005;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+.life-lab-page #simulator #lifeCanvas,
+.life-lab-page #simulator .voxel-viewport,
+.life-lab-page #simulator .voxel-viewport canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  aspect-ratio: 1;
+  border-radius: 0;
+}
+.life-lab-page #simulator #lifeCanvas:focus-visible { outline: 2px solid #fff; outline-offset: -3px; }
+.life-lab-page #simulator .voxel-viewport { cursor: grab; }
+.life-lab-page #simulator .stamp-ghost { inset: 0; display: block; opacity: 1; filter: none; }
+.life-lab-page #simulator .stamp-ghost-cell { position: absolute; border-radius: 2px; box-sizing: border-box; background: #a5f4ef50; border: 1px dashed #e1fffc; }
+.life-lab-page #simulator .lx-color-key {
+  display: flex; align-items: center; justify-content: center;
+  flex-wrap: wrap; gap: .35rem .85rem;
+  color: var(--life-muted);
+  font-size: .72rem;
+  margin: 0;
+}
+.life-lab-page #simulator .lx-color-key span { white-space: nowrap; display: inline-flex; align-items: center; gap: .3rem; }
+.life-lab-page #simulator .lx-swatch { width: .78rem; height: .78rem; margin: 0; border-radius: 2px; }
+.life-lab-page #simulator .lx-swatch-new { background: var(--life-new); }
+.life-lab-page #simulator .lx-swatch-mature { background: var(--life-mature); }
+.life-lab-page #simulator .lx-swatch-old { background: var(--life-old); }
+.life-lab-page #simulator .lx-studio-bar {
+  margin: 0; gap: .38rem;
+  display: grid; grid-template-columns: 1.3fr repeat(3, 1fr);
+}
+.life-lab-page #simulator .lx-studio-bar button,
+.life-lab-page #simulator .life-place {
+  min-height: 38px; border-radius: 7px; padding: .4rem .35rem;
+  font: 650 .84rem/1.1 var(--font-sans, system-ui, sans-serif);
+  color: var(--life-fg); background: #213b40; border: 1px solid #3b5d62;
+}
+.life-lab-page #simulator .lx-studio-bar .primary-btn,
+.life-lab-page #simulator .life-place { background: #8be7cf; color: #102f2d; border-color: #a4f3df; }
+.life-lab-page #simulator .lx-studio-bar button:disabled { opacity: .53; cursor: default; transform: none; }
+.life-lab-page #simulator .hint, .life-lab-page #simulator .life-level-summary {
+  color: var(--life-muted); font-size: .76rem; line-height: 1.3; margin: 0;
+}
+.life-lab-page #simulator .life-level-summary { margin-top: .5rem; }
+.life-lab-page #simulator .life-inspector {
+  position: relative;
+  inset: auto;
+  width: 100%;
+  max-width: none;
+  height: auto;
+  max-height: min(calc(var(--life-board-limit) + 165px), var(--life-inspector-limit, 100dvh));
+  min-width: 0;
+  min-height: 0;
+  align-self: stretch;
+  border: 1px solid var(--life-line);
+  border-radius: 10px;
+  background: linear-gradient(165deg, #1b3337, #122428);
+  box-shadow: none;
+  z-index: 1;
+  color: var(--life-fg);
+  overflow: hidden;
+}
+.life-lab-page #simulator .ll-panel-head { padding: .28rem; min-height: 0; background: #102326; cursor: default; border-bottom: 1px solid var(--life-line); }
+.life-lab-page #simulator .ll-tabs { flex: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .22rem; width: 100%; }
+.life-lab-page #simulator .ll-tab {
+  color: var(--life-muted); border: 1px solid transparent;
+  min-width: 0; width: 100%; min-height: 36px;
+  padding: .35rem .15rem; border-radius: 6px;
+  font: 650 .79rem/1.1 var(--font-sans, system-ui, sans-serif);
+}
+.life-lab-page #simulator .ll-tab[aria-selected="true"] { background: #294b48; border-color: #527970; color: #e7fff4; box-shadow: none; }
+.life-lab-page #simulator .ll-panel-body { padding: .65rem; }
+.life-lab-page #simulator .ll-label {
+  display: flex; justify-content: space-between; align-items: center; gap: .25rem;
+  color: var(--life-muted); opacity: 1;
+  margin: .47rem 0 .22rem;
+  font: 650 .75rem/1.15 var(--font-sans, system-ui, sans-serif);
+  text-transform: none; letter-spacing: 0;
+}
+.life-lab-page #simulator .ll-label:first-child { margin-top: 0; }
+.life-lab-page #simulator .ll-param { margin: 0; }
+.life-lab-page #simulator select,
+.life-lab-page #simulator input[type="text"] {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 34px;
+  padding: .27rem .5rem;
+  border: 1px solid #406166;
+  border-radius: 6px;
+  background: #0e2024;
+  color: var(--life-fg);
+  font: .82rem var(--font-sans, system-ui, sans-serif);
+}
+.life-lab-page #simulator input[type="range"] {
+  width: 100%; padding: 0; accent-color: var(--life-accent);
+  min-height: 22px; border: 0; background: transparent;
+}
+.life-lab-page #simulator .ll-param-ends { color: var(--life-muted); font-size: .67rem; display: flex; justify-content: space-between; }
+.life-lab-page #simulator .life-color-label { margin: .48rem 0; }
+.life-lab-page #simulator input[type="color"] { width: 48px; min-height: 31px; height: 31px; padding: 2px; border-radius: 6px; border: 1px solid #406166; background: #102326; }
+.life-chart { border-top: 1px solid #38565a; padding-top: .45rem; }
+.life-chart-heading { display: flex; align-items: center; justify-content: space-between; gap: .25rem; color: var(--life-fg); font-size: .77rem; margin-bottom: .25rem; }
+.life-chart-heading span { color: var(--life-muted); font: .69rem "IBM Plex Mono", monospace; }
+.life-lab-page #simulator #entropySparkline { width: 100%; height: auto; aspect-ratio: 320 / 76; border: 1px solid #34565b; border-radius: 6px; }
+.life-inspector-note { color: var(--life-muted); font-size: .75rem; line-height: 1.35; margin: .25rem 0 .45rem; }
+.life-lab-page #simulator .ll-presets {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .38rem;
+}
+.life-lab-page #simulator .ll-preset {
+  display: grid; gap: .2rem; place-items: center;
+  background: #102326; color: var(--life-fg); min-width: 0;
+  border: 1px solid #37585d; border-radius: 7px;
+  padding: .36rem .22rem; font: 600 .75rem var(--font-sans, system-ui, sans-serif);
+  white-space: normal;
+}
+.life-lab-page #simulator .ll-preset.is-active { background: #27463f; border-color: #8be7cf; box-shadow: inset 0 0 0 1px #8be7cf; }
+.life-lab-page #simulator .life-pattern-icon {
+  display: block; width: 100%; max-width: 100px; height: 36px;
+  aspect-ratio: auto; border: 0; pointer-events: none;
+  background: #091b1e; border-radius: 4px;
+}
+.life-lab-page #simulator .life-place { width: 100%; margin-top: .38rem; }
+.life-lab-page #simulator .ll-info {
+  background: #152e32; color: var(--life-muted); border: 1px solid #38585d;
+  padding: .65rem; border-radius: 8px; font-size: .8rem;
+}
+.life-lab-page #simulator .ll-info strong { color: var(--life-accent); }
+.life-lab-page #simulator :is(button, select, input):focus-visible { outline: 2px solid #b4ffe8; outline-offset: 2px; }
+.life-lab-page #simulator:is(:fullscreen, .creation-app-expanded) { max-width: none; padding: .7rem; border: 0; border-radius: 0; margin: 0; --life-board-limit: max(200px, calc(100dvh - 300px)); }
+.life-lab-page #simulator:is(:fullscreen, .creation-app-expanded) .life-workspace { max-width: 1500px; margin-inline: auto; }
+.life-lab-page #simulator:is(:fullscreen, .creation-app-expanded) .life-studio-heading { padding-right: .15rem; }
+.life-lab-page #simulator:is(:fullscreen, .creation-app-expanded) .creation-app-toolbar { top: 0; right: auto; background: #102326; }
+
+/* Field-guide styling below the instrument. */
+.life-lab-page .ll-app .life-intro h2 { margin: 0 0 .4rem; font-size: 1.3rem; color: var(--ll-ink); }
+.life-lab-page .ll-app .life-intro p { color: var(--ll-muted); line-height: 1.55; margin: 0; }
+.life-lab-page .ll-app .learning-section { padding: clamp(.85rem, 2vw, 1.35rem); }
+.life-lab-page .ll-app .learning-section .panel-head h2 { color: var(--ll-ink); font-size: 1.55rem; }
+.life-lab-page .ll-app .lx-roadmap a, .life-lab-page .ll-app .learning-section a { color: #176b5f; }
+.life-lab-page .ll-app .lx-zoo figure { border-radius: 10px; background: #fff; }
+.life-lab-page .ll-app .lx-zoo img { background: #122a2c; border: 1px solid #36595c; }
+.life-lab-page .ll-app .lx-zoo figcaption strong { display: inline; color: #173f39; }
+.life-lab-page .ll-app .lx-zoo button { background: #1b6156; border-radius: 7px; }
+.life-lab-page .ll-app .lx-rule-card { border-radius: 9px; }
+.life-lab-page .ll-app .lx-explorer,
+.life-lab-page .ll-app .lx-board { background: #102528; }
+.life-lab-page .ll-app .lx-hood-cell.is-on,
+.life-lab-page .ll-app .lx-bcell.is-on { background: #48d6b0; border-color: #83edcf; box-shadow: inset 0 0 0 1px #caffec6b; }
+.life-lab-page .ll-app .lx-bcell.is-on.is-ok { border-color: #2f9e5b; box-shadow: inset 0 0 0 3px #2f9e5b; }
+.life-lab-page .ll-app .lx-bcell.is-on.is-miss { border-color: #2f7fd6; box-shadow: inset 0 0 0 3px #2f7fd6; }
+.life-lab-page .ll-app .lx-bcell.is-on.is-extra { border-color: #d63a2f; box-shadow: inset 0 0 0 3px #d63a2f; }
+.life-lab-page .ll-app .lx-board { --cell: clamp(21px, 7vw, 44px); }
+@media (max-width: 760px) {
+  .life-lab-page #simulator { --life-board-limit: 100%; padding: .55rem; }
+  .life-workspace { grid-template-columns: minmax(0, 1fr); gap: .65rem; }
+  .life-lab-page #simulator .life-inspector { position: relative; width: 100% !important; height: auto; max-height: none; }
+  .life-lab-page #simulator .ll-panel-body { overflow: visible; padding: .65rem; }
+  .life-lab-page #simulator .ll-tab, .life-lab-page #simulator .ll-preset,
+  .life-lab-page #simulator select, .life-lab-page #simulator .lx-studio-bar button,
+  .life-lab-page #simulator .life-place { min-height: 44px; }
+  .life-lab-page #simulator .stats-row { gap: .25rem; }
+  .life-lab-page #simulator .stats-row p { padding: .35rem .3rem; }
+  .life-lab-page #simulator .stats-row span { font-size: .66rem; }
+  .life-lab-page #simulator .life-studio-heading { padding: 0 0 .5rem; }
+  .life-lab-page #simulator .creation-app-toolbar { position: relative; inset: auto; padding: 0 0 .25rem; }
+  .life-lab-page #simulator .ll-presets { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .life-lab-page #simulator:is(:fullscreen, .creation-app-expanded) { --life-board-limit: 100%; }
+}
+@media (max-width: 360px) {
+  .life-lab-page #simulator .stats-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .life-lab-page #simulator .ll-presets { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .life-lab-page #ambient-life { display: none; }
+  .life-lab-page #simulator *, .life-lab-page #simulator { animation: none !important; transition: none !important; }
+}
+@media print {
+  .life-lab-page .ll-sim { background: white !important; }
+  .life-lab-page #ambient-life { display: none; }
+}
+
+.life-lab-page #simulator .life-place:disabled { opacity: .55; cursor: default; }

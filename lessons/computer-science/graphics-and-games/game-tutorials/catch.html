@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="../../../../assets/css/classroom-home.css" />
   <link rel="stylesheet" href="../../../../assets/css/lesson-layout.css" />
   <link rel="stylesheet" href="../../../../assets/css/game-tutorial.css" />
+  <link rel="stylesheet" href="../../../../assets/css/creation-app.css" />
 </head>
 <body class="theme-liquid-woodland theme-steam">
   <a class="skip-link" href="#main-content">Skip to content</a>
@@ -34,27 +35,18 @@
     <div class="ll-sim">
       <main id="main-content" class="cl-page">
 
-        <nav class="gt-series" data-gt-series aria-label="Tiny-loop tutorial series"></nav>
-
-        <section class="hero cl-hero">
-          <p class="eyebrow">Game Design &amp; Development · Tiny-Loop Tutorial · Archetype #1</p>
-          <h1>Tutorial: Catch Game</h1>
-          <div class="cl-hero-meta">
-            <span>Movement</span><span class="dot"></span>
-            <span>Spawning</span><span class="dot"></span>
-            <span>Collision</span><span class="dot"></span>
-            <span>Score &amp; Lives</span><span class="dot"></span>
-            <span>Pre-built Sprites</span>
-          </div>
-          <p class="cl-lede">This is the exact <strong>Catch Game</strong> archetype from <a href="../game-design-thinking.html" style="color:var(--acc);">What Makes a Game?</a> — already built and running below. Play it, then swap the pre-built sprites, colors, and difficulty using the panel underneath. You can't break the loop itself; that part is locked. Once you've tuned a version you like, you'll build this same architecture two more times: with Scratch's blocks, then from real scratch in JavaScript.</p>
-        </section>
-
         <!-- Play + Customize -->
-        <section class="cl-card">
-          <h2>🎮 Play &amp; Customize</h2>
-          <p>Move with <strong>← / →</strong> or <strong>A / D</strong>, point with the mouse, drag on a touchscreen, or use the touch buttons. Catch the good item, dodge the bad one. Score enough points before you run out of lives.</p>
-
-          <div class="game-wrap">
+        <section class="cl-card gt-studio" id="catch-studio" data-creation-app data-creation-fit aria-label="Tutorial: Catch Game interactive game studio">
+          <div id="catch-studio-primary" data-creation-primary>
+            <div class="gt-studio-head">
+              <div>
+                <p class="gt-studio-kicker">Game Design &amp; Development · Tiny-Loop Tutorial · Archetype #1</p>
+                <h1>Tutorial: Catch Game</h1>
+              </div>
+            </div>
+            <div class="gt-studio-grid">
+              <div>
+                <div class="game-wrap">
             <div class="game-hud">
               <span class="hud-score" id="g-score">Score: 0</span>
               <span class="hud-group"><span id="g-streak">Streak 0</span><span class="hud-best" id="g-best"></span><span class="hud-lives" id="g-lives">♥ ♥ ♥</span></span>
@@ -63,8 +55,8 @@
           </div>
           <p class="sr-only" id="catch-status" aria-live="polite"></p>
           <p class="game-focus-hint">Keys only work while the game has focus. Press <kbd>P</kbd> or <kbd>Esc</kbd> to pause.</p>
-
-          <div class="config-panel" id="config-panel">
+              </div>
+              <div class="config-panel" id="config-panel">
             <h3>Tune the Game (limited, on purpose)</h3>
             <p class="config-lede"><strong>Content</strong> settings change how it looks and apply instantly. <strong>Rule</strong> settings change how it plays, so the round restarts.</p>
             <div class="config-grid">
@@ -113,9 +105,29 @@
               </div>
             </div>
             <div class="config-actions"></div>
-            <p class="config-note">Notice what you <em>can't</em> change here: there's no field for "how collision works" or "how items spawn." That's the engine — the part every version of this game shares. You're only tuning content, not rewriting architecture. That's the limit, on purpose.</p>
-            <p class="config-note"><strong>What the two sliders actually touch in the engine:</strong> <strong>Fall Speed</strong> is added to every item's y-position each frame — and it also shortens the spawn timer (<code>max(70 − speed×8, 25)</code>), so faster items also arrive more often. <strong>Score to Win</strong> only moves the number the locked win-check compares your score against. Same engine code, different numbers in.</p>
           </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="cl-card gt-notes-card" aria-label="How the tuning controls work">
+          <p class="config-note">Notice what you <em>can't</em> change here: there's no field for "how collision works" or "how items spawn." That's the engine — the part every version of this game shares. You're only tuning content, not rewriting architecture. That's the limit, on purpose.</p>
+          <p class="config-note"><strong>What the two sliders actually touch in the engine:</strong> <strong>Fall Speed</strong> is added to every item's y-position each frame — and it also shortens the spawn timer (<code>max(70 − speed×8, 25)</code>), so faster items also arrive more often. <strong>Score to Win</strong> only moves the number the locked win-check compares your score against. Same engine code, different numbers in.</p>
+        </section>
+
+        <nav class="gt-series" data-gt-series aria-label="Tiny-loop tutorial series"></nav>
+
+        <section class="hero cl-hero">
+          <p class="eyebrow">Game Design &amp; Development · Tiny-Loop Tutorial · Archetype #1</p>
+          <h2>Tutorial: Catch Game</h2>
+          <div class="cl-hero-meta">
+            <span>Movement</span><span class="dot"></span>
+            <span>Spawning</span><span class="dot"></span>
+            <span>Collision</span><span class="dot"></span>
+            <span>Score &amp; Lives</span><span class="dot"></span>
+            <span>Pre-built Sprites</span>
+          </div>
+          <p class="cl-lede">This is the exact <strong>Catch Game</strong> archetype from <a href="../game-design-thinking.html" style="color:var(--acc);">What Makes a Game?</a> — already built and running below. Play it, then swap the pre-built sprites, colors, and difficulty using the panel underneath. You can't break the loop itself; that part is locked. Once you've tuned a version you like, you'll build this same architecture two more times: with Scratch's blocks, then from real scratch in JavaScript.</p>
         </section>
 
         <!-- Architecture -->
@@ -140,6 +152,18 @@
             <li><strong>Physics system</strong> — every falling item's y position increases each frame (gravity).</li>
             <li><strong>Collision system</strong> — checks every item against the player's box (AABB); good touch → +1 score, bad touch → −1 life, and missing a good item resets your catch streak.</li>
           </ol>
+        
+          <figure class="gt-diagram" data-zoomable data-lightbox-group="catch-tutorial">
+            <img src="../../../../assets/images/lessons/game-tutorials/catch-diagram.svg" alt="Falling item and horizontal catcher rectangles overlapping with the four AABB edge comparison checks." width="800" height="360" loading="lazy" />
+            <figcaption><strong>Four checks decide every catch:</strong> Axis-Aligned Bounding Box (AABB) collision tests whether the falling star overlaps the catcher on both the X and Y axes at the same time.</figcaption>
+          </figure>
+        </section>
+
+        <!-- Tool Rosetta -->
+        <section class="cl-card" id="rosetta-bridge" aria-label="Same idea in other engines">
+          <h2>🧭 Same Idea, Every Engine</h2>
+          <p>Input, movement, spawning, and overlap checks appear in nearly every arcade game.</p>
+          <div data-rosetta="loop.frame core.input move.body col.overlap core.spawn" data-rosetta-title="Translate this game pattern"></div>
         </section>
 
         <!-- Origin -->
@@ -611,5 +635,8 @@
 <script src="../../../../assets/js/nav-mobile.js"></script>
 
 <script src="../../../../assets/js/lesson-print-button.js"></script>
+<script src="../../../../assets/js/tool-rosetta.js"></script>
+<script src="../../../../assets/js/creation-app.js"></script>
+<script src="../../../../assets/js/photo-lightbox.js"></script>
 </body>
 </html>

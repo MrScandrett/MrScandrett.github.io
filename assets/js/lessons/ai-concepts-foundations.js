@@ -600,26 +600,5 @@
         window.addEventListener("scroll", updateRailProgress, { passive: true });
         window.addEventListener("resize", updateRailProgress, { passive: true });
         updateRailProgress();
-
-        // Smooth scroll-reveal for chapter cards (skipped if reduced-motion is on)
-        if ("IntersectionObserver" in window && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-          document.body.classList.add("origins-reveal-ready");
-          const revealObserver = new IntersectionObserver(
-            (entries, obs) => {
-              entries.forEach((entry) => {
-                if (entry.isIntersecting) {
-                  entry.target.classList.add("is-visible");
-                  obs.unobserve(entry.target);
-                }
-              });
-            },
-            { rootMargin: "0px 0px -6% 0px", threshold: 0.04 }
-          );
-          document.querySelectorAll(".origins-section").forEach((sec) => {
-            const rect = sec.getBoundingClientRect();
-            if (rect.top < window.innerHeight) sec.classList.add("is-visible");
-            else revealObserver.observe(sec);
-          });
-        }
       }
     })();

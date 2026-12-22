@@ -13,9 +13,9 @@ const builderUrls = gamePlan.units[1].lessons;
 
 // Verify the static shelf and curated shortcuts before the DOM enhancement.
 const tiles = [...module.querySelectorAll('a.tile')];
-assert.equal(tiles.length, 38, '38 unique lesson and companion tiles');
-assert.equal(new Set(tiles.map(tile => tile.getAttribute('href'))).size, 38);
-assert.equal(canonical.size, 34, '34 canonical lessons');
+assert.equal(tiles.length, 39, '39 unique lesson and companion tiles');
+assert.equal(new Set(tiles.map(tile => tile.getAttribute('href'))).size, 39);
+assert.equal(canonical.size, 35, '35 canonical lessons');
 assert.deepEqual([...module.querySelectorAll('[data-catalog-anchor]')].map(el => el.id), expectedIds);
 assert.deepEqual([...module.querySelectorAll('.gamedev-progression-steps a')].map(el => el.getAttribute('href').slice(1)), expectedIds);
 assert.deepEqual([...module.querySelectorAll('a.gamedev-builder-tile')].map(el => el.getAttribute('href')), builderUrls);
@@ -158,4 +158,4 @@ for (const [i, slug] of tutorialOrder.entries()) {
     assert.equal(next, i < tutorialOrder.length-1 ? tutorialOrder[i+1]+'.html' : '../from-scratch-browser-game.html');
   } finally { w.close(); }
 }
-console.log('Game Development Academy: 38 unique tiles, 6 chapters, 5 builders, 9 ordered tutorials, valid local links, keyboard focus, filtering, deep links, tutorial pager and Back navigation passed.');
+console.log('Game Development Academy: 39 unique tiles, 6 chapters, 5 builders, 9 ordered tutorials, valid local links, keyboard focus, filtering, deep links, tutorial pager and Back navigation passed.');

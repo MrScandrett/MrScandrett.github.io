@@ -24,7 +24,7 @@ Snapshot: 2026-12-17.
 
 | # | Gap | Lesson that assumes it | Proposed lesson (place after) | Tangible hook |
 |---|---|---|---|---|
-| 1 | **Heat and temperature** | Thermodynamics, Entropy (L5) | *Hot and Cold* (end of Level 3) | Mix two virtual cups of water and predict the final temperature; particles speed up as you heat them. |
+| 1 | **Heat and temperature** (filled 2026-12-21 by *Hot & Cold*, end of Level 3) | Thermodynamics, Entropy (L5) | *Hot and Cold* (end of Level 3) | Mix two virtual cups of water and predict the final temperature; particles speed up as you heat them. |
 | 2 | **Circuits: current, voltage, resistance** | Coulomb's Law, AC vs DC, Faraday's Law (L4) | Put Engineering's *Ohm's Law* tile on the Physics shelf (start of L4 Electricity) | Already built; it only lives on the Engineering shelf. |
 | 3 | **Work and power** | Conservation of Energy (L3), Conservation of Momentum (L4) | *Work, Power & the Joule* (after Newton's Laws) | Lift the same box fast and slow; the energy is the same, the power is not. |
 

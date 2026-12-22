@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 370" role="img" aria-labelledby="t d">
+  <title id="t">Choose-Your-Own-Adventure Scene Graph</title>
+  <desc id="d">Directed branching narrative graph showing a start scene, choice edges, a state flag gate, a loop/retry path, and multiple endings.</desc>
+  <rect width="800" height="370" rx="16" fill="#0f172a"/>
+  <text x="36" y="42" fill="#f8fafc" font-family="Inter,system-ui,sans-serif" font-size="22" font-weight="800">CYOA Architecture: Scene Graph &amp; Choices</text>
+  <text x="36" y="66" fill="#94a3b8" font-family="Inter,system-ui,sans-serif" font-size="13">Each scene is data (text + choices). Each button is a directed edge pointing to the next scene ID.</text>
+  <defs>
+    <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#94a3b8"/></marker>
+    <marker id="arG" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#34d399"/></marker>
+    <marker id="arR" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#f87171"/></marker>
+  </defs>
+  <!-- Edges -->
+  <line x1="162" y1="185" x2="256" y2="128" stroke="#94a3b8" stroke-width="2.5" marker-end="url(#ar2)"/>
+  <line x1="162" y1="195" x2="256" y2="252" stroke="#94a3b8" stroke-width="2.5" marker-end="url(#ar2)"/>
+  <line x1="398" y1="128" x2="480" y2="176" stroke="#94a3b8" stroke-width="2.5" marker-end="url(#ar2)"/>
+  <line x1="398" y1="252" x2="480" y2="206" stroke="#94a3b8" stroke-width="2.5" marker-end="url(#ar2)"/>
+  <line x1="608" y1="176" x2="660" y2="132" stroke="#34d399" stroke-width="3" marker-end="url(#arG)"/>
+  <line x1="608" y1="206" x2="660" y2="250" stroke="#f87171" stroke-width="3" marker-end="url(#arR)"/>
+  <!-- Nodes -->
+  <g font-family="Inter,system-ui,sans-serif" text-anchor="middle">
+    <rect x="38" y="156" width="124" height="68" rx="12" fill="#1e293b" stroke="#38bdf8" stroke-width="3"/>
+    <text x="100" y="186" fill="#f8fafc" font-size="14" font-weight="800">start</text>
+    <text x="100" y="206" fill="#94a3b8" font-size="11">Entry scene</text>
+
+    <rect x="260" y="92" width="138" height="68" rx="12" fill="#1e293b" stroke="#a78bfa" stroke-width="3"/>
+    <text x="329" y="122" fill="#f8fafc" font-size="14" font-weight="800">bridge</text>
+    <text x="329" y="142" fill="#c4b5fd" font-size="11">key = true</text>
+
+    <rect x="260" y="220" width="138" height="68" rx="12" fill="#1e293b" stroke="#a78bfa" stroke-width="3"/>
+    <text x="329" y="250" fill="#f8fafc" font-size="14" font-weight="800">tunnel</text>
+    <text x="329" y="270" fill="#cbd5e1" font-size="11">no key found</text>
+
+    <rect x="484" y="156" width="124" height="68" rx="12" fill="#1e293b" stroke="#fbbf24" stroke-width="3"/>
+    <text x="546" y="186" fill="#f8fafc" font-size="14" font-weight="800">gate</text>
+    <text x="546" y="206" fill="#fcd34d" font-size="11">Converging node</text>
+
+    <rect x="664" y="96" width="104" height="64" rx="12" fill="#064e3b" stroke="#34d399" stroke-width="3"/>
+    <text x="716" y="126" fill="#ecfdf5" font-size="13" font-weight="800">WIN END</text>
+    <text x="716" y="145" fill="#a7f3d0" font-size="10">if key == true</text>
+
+    <rect x="664" y="220" width="104" height="64" rx="12" fill="#7f1d1d" stroke="#f87171" stroke-width="3"/>
+    <text x="716" y="250" fill="#fef2f2" font-size="13" font-weight="800">ALT END</text>
+    <text x="716" y="269" fill="#fecaca" font-size="10">if key == false</text>
+  </g>
+  <rect x="38" y="308" width="730" height="40" rx="9" fill="#1e293b" stroke="#334155"/>
+  <text x="56" y="333" fill="#cbd5e1" font-family="Inter,system-ui,sans-serif" font-size="12"><tspan fill="#fbbf24" font-weight="800">Design tip:</tspan> Converging nodes prevent combinatorial explosion — 10 pure binary choices would require 1,024 scenes!</text>
+</svg>

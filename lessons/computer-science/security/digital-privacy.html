@@ -5,12 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
   <title>Digital Privacy: Take Back Your Internet · ClassroomOS</title>
-  <meta name="description" content="Practice strong unique passwords, passkeys, password managers, spam and robocall triage, digital footprint cleanup, and a personal privacy reset.">
+  <meta name="description" content="See why human passwords fall, trace one leak through six accounts, tell real messages from traps, set app permissions, and plan your own privacy reset.">
   <link rel="icon" href="../../../assets/images/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../../../assets/css/main.css">
   <link rel="stylesheet" href="../../../assets/css/classroom-home.css">
   <link rel="stylesheet" href="../../../assets/css/lessons/digital-privacy.css">
   <script src="../../../assets/js/theme-registry.js" defer></script>
+  <script src="../../../assets/js/lessons/digital-privacy-model.js" defer></script>
   <script src="../../../assets/js/lessons/digital-privacy.js" defer></script>
 </head>
 <body class="privacy-lesson">
@@ -29,7 +30,7 @@
   </div>
 </header>
 <main id="main" class="dp-main">
-  <section class="dp-workspace" aria-labelledby="lesson-title">
+  <section class="dp-workspace" aria-labelledby="lesson-title" data-memory-ignore>
     <div class="dp-hero">
       <div class="dp-hero-lead">
         <div class="dp-hero-emblem" aria-hidden="true">
@@ -38,7 +39,7 @@
         <div>
           <a class="dp-breadcrumb" href="../../../steam-lessons.html#module-web">The Internet <span aria-hidden="true">/</span> Cybersecurity &amp; Privacy</a>
           <h1 id="lesson-title">Take Back Your Internet</h1>
-          <p>Protect your accounts. Quiet the noise. Decide who gets your data.</p>
+          <p>Help a made-up student, Juno. Then plan your own privacy reset.</p>
         </div>
       </div>
       <div class="dp-local"><span class="dp-live-dot" aria-hidden="true"></span>Practice only · No personal details needed</div>
@@ -51,19 +52,23 @@
       </button>
       <button id="dp-tab-vault" role="tab" aria-selected="false" aria-controls="dp-vault" tabindex="-1">
         <svg class="dp-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/><circle cx="12" cy="16" r="1"/></svg>
-        <span>Account vault</span>
+        <span>One leak</span>
+      </button>
+      <button id="dp-tab-keys" role="tab" aria-selected="false" aria-controls="dp-keys" tabindex="-1">
+        <svg class="dp-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M9.5 9h.01M12 9h.01M14.5 9h.01M9.5 13h.01M12 13h.01M14.5 13h.01"/></svg>
+        <span>Codes &amp; keys</span>
       </button>
       <button id="dp-tab-inbox" role="tab" aria-selected="false" aria-controls="dp-inbox" tabindex="-1">
         <svg class="dp-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
-        <span>Spam &amp; calls</span>
+        <span>Real or fake?</span>
       </button>
       <button id="dp-tab-data" role="tab" aria-selected="false" aria-controls="dp-data" tabindex="-1">
         <svg class="dp-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
-        <span>Digital footprint</span>
+        <span>Apps &amp; posts</span>
       </button>
       <button id="dp-tab-plan" role="tab" aria-selected="false" aria-controls="dp-plan" tabindex="-1">
         <svg class="dp-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="9"/></svg>
-        <span>Privacy reset</span>
+        <span>Your reset</span>
       </button>
     </div>
 
@@ -71,70 +76,59 @@
       <div class="dp-grid">
         <div class="dp-card dp-password-card">
           <div class="dp-card-head">
-            <h2>Password strength lab</h2>
-            <span id="dp-strength-label" class="dp-badge dp-badge-strong">Very strong</span>
+            <h2>Which password lasts longest?</h2>
+            <span class="dp-badge dp-badge-good">Predict first</span>
           </div>
-          <p class="dp-card-desc">Change the length of a uniformly random password. Watch how its possible combinations grow.</p>
+          <p class="dp-card-desc">A website was hacked and its password file stolen. Which of these would hold out longest? Pick one to find out.</p>
+          <div class="dp-picks" id="dp-picks"></div>
+          <p id="dp-pick-result" class="dp-result" role="status">Two of these have capitals, numbers and a symbol. Does that settle it?</p>
 
+          <h3 class="dp-step-title">Now build one that lasts 10,000 years</h3>
+          <fieldset class="dp-segments"><legend>How the password is made</legend>
+            <label><input type="radio" name="dp-recipe" value="chars" checked> <span>Random characters</span></label>
+            <label><input type="radio" name="dp-recipe" value="words"> <span>Random words</span></label>
+          </fieldset>
           <div class="dp-slider-wrap">
-            <label for="dp-length">Length <output id="dp-length-value" for="dp-length">20 characters</output></label>
-            <input id="dp-length" type="range" min="8" max="32" value="20" step="1">
-            <div class="dp-slider-ticks" aria-hidden="true"><span>8</span><span>15 min</span><span>20+</span><span>32</span></div>
+            <label for="dp-length"><span id="dp-length-name">Length</span> <output id="dp-length-value" for="dp-length">10 characters</output></label>
+            <input id="dp-length" type="range" min="8" max="32" value="10" step="1">
           </div>
-
           <div class="dp-password-line">
-            <div class="dp-password-box">
-              <span class="dp-password-prefix" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
-              </span>
-              <code id="dp-example" aria-label="Generated practice password">Loading example…</code>
-            </div>
+            <div class="dp-password-box"><code id="dp-example" aria-label="Generated practice password">Loading example…</code></div>
             <button id="dp-generate" type="button" class="dp-btn-icon">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
               <span>New example</span>
             </button>
           </div>
-
-          <div class="dp-meter" aria-hidden="true"><div id="dp-strength"></div></div>
-
           <div class="dp-stats">
             <div class="dp-stat-tile">
-              <span>Possible combinations</span>
-              <strong id="dp-combinations">2^120</strong>
-              <small class="dp-stat-sub">Search space (64 choices / char)</small>
+              <span>Possible passwords</span>
+              <strong id="dp-combinations">…</strong>
+              <small class="dp-stat-sub" id="dp-combinations-how"></small>
             </div>
             <div class="dp-stat-tile">
-              <span>Randomness (ideal model)</span>
-              <strong id="dp-bits">120 bits</strong>
-              <small class="dp-stat-sub">6 bits per random character</small>
+              <span>Average time to guess it</span>
+              <strong id="dp-time">…</strong>
+              <small class="dp-stat-sub">From a stolen, badly protected file</small>
             </div>
           </div>
-
-          <div class="dp-scale-bar" aria-hidden="true">
-            <div class="dp-scale-head"><span>Logarithmic scale comparison</span><span>64<sup>L</sup> growth</span></div>
-            <div class="dp-scale-track">
-              <div class="dp-scale-fill" id="dp-scale-fill"></div>
-              <span class="dp-scale-mark" style="left:0%"><em>8</em></span>
-              <span class="dp-scale-mark dp-scale-rec" style="left:29.17%"><em>15</em></span>
-              <span class="dp-scale-mark" style="left:50%"><em>20</em></span>
-              <span class="dp-scale-mark" style="left:100%"><em>32</em></span>
-            </div>
-          </div>
-
-          <p id="dp-password-result" class="dp-result" role="status">Long random passwords are much harder to guess.</p>
-          <p class="dp-small">Examples are for practice, not real accounts. The model uses 64 equally likely characters; real attack difficulty depends on the system and the way a password was made.</p>
+          <p id="dp-password-result" class="dp-result" role="status"></p>
+          <p class="dp-small">Assumes 100 billion guesses a second at a stolen file, or 100 guesses an hour at a login page. Real speeds vary a lot. These examples are for practice, not for real accounts.</p>
         </div>
 
         <aside class="dp-guide">
-          <h3>Remember these three rules</h3>
+          <h3>Three rules that beat guessing</h3>
           <ol class="dp-rules">
-            <li><strong>Long</strong><span>Start at 15 characters; use a manager to generate 20 or more when allowed.</span></li>
+            <li><strong>Random</strong><span>Let a password manager or dice choose. If you thought of it, a guessing program can too.</span></li>
+            <li><strong>Long</strong><span>At least 15 random characters, or six random words. Go to 20 characters when a manager remembers them.</span></li>
             <li><strong>Unique</strong><span>Every account gets its own password. Never use variations of the same one.</span></li>
-            <li><strong>Private</strong><span>Never enter a real password into a classroom tool, chat, or strength-testing website.</span></li>
-          </ol>
+            </ol>
           <div class="dp-note">
             <strong>What about keeping the same password?</strong>
             <p>Keep a strong, unique password until there is a reason to change it. Change it immediately if it was shared, reused, exposed or compromised. Don't rotate it just because the calendar changed.</p>
+          </div>
+          <div class="dp-note">
+            <strong>Never test a real password.</strong>
+            <p>Don't type one into a classroom tool, a chat or a “strength checker” website.</p>
           </div>
         </aside>
       </div>
@@ -144,30 +138,29 @@
       <div class="dp-grid">
         <div class="dp-card">
           <div class="dp-card-head">
-            <h2>One leak, many accounts</h2>
-            <span id="dp-vault-badge" class="dp-badge dp-badge-safe">All safe</span>
+            <h2>One leak, six accounts</h2>
+            <span id="dp-vault-badge" class="dp-badge dp-badge-danger">Worst case: 6 of 6</span>
           </div>
-          <p class="dp-card-desc">These six fictional accounts belong to the same person. Compare reusing one password with giving each account a different one.</p>
-          <fieldset class="dp-segments"><legend>Login strategy</legend>
-            <label><input type="radio" name="dp-strategy" value="reuse" checked> <span>Same password</span></label>
-            <label><input type="radio" name="dp-strategy" value="unique"> <span>Unique passwords</span></label>
+          <p class="dp-card-desc"><strong>Tap an account to leak its password.</strong> Then change Juno's setup until no single leak can open more than one account.</p>
+          <fieldset class="dp-segments"><legend>Juno's passwords</legend>
+            <label><input type="radio" name="dp-strategy" value="reuse" checked> <span>Same everywhere</span></label>
+            <label><input type="radio" name="dp-strategy" value="variation"> <span>Small changes</span></label>
+            <label><input type="radio" name="dp-strategy" value="unique"> <span>All different</span></label>
           </fieldset>
-          <div class="dp-accounts" id="dp-accounts" aria-label="Simulated account exposure"></div>
-          <div class="dp-actions">
-            <button type="button" id="dp-leak" class="dp-warn-cta dp-btn-icon">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9v4M12 17h.01"/><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/></svg>
-              <span>Simulate game account leak</span>
-            </button>
-            <button type="button" id="dp-restore">Reset</button>
-          </div>
-          <p class="dp-result" id="dp-leak-result" role="status">No leak simulated yet.</p>
-          <p class="dp-small">This models direct password reuse only. Other attacks, compromised recovery email, and stolen sessions can still affect unique-password accounts.</p>
+          <label class="dp-perm-row dp-second-step">
+            <span class="dp-perm-info"><span><strong>Second step on email</strong><small>Ask for a passkey or an app code as well as the password</small></span></span>
+            <span class="dp-switch dp-switch-good"><input type="checkbox" role="switch" id="dp-second-step" aria-label="Second step on email"><span class="dp-switch-track" aria-hidden="true"></span></span>
+          </label>
+          <div class="dp-accounts" id="dp-accounts" role="group" aria-label="Juno's accounts. Press one to leak its password"></div>
+          <p class="dp-result" id="dp-leak-result" role="status"></p>
+          <div class="dp-actions"><button type="button" id="dp-restore">Undo the leak</button></div>
+          <p class="dp-small">In this model every account sends its “forgot password” link to Juno's email. Real accounts can have more protection, or other weak spots.</p>
         </div>
 
         <aside class="dp-guide">
           <h3>Manage 5 accounts or 500</h3>
           <ol class="dp-rules">
-            <li><strong>Choose a trusted password manager</strong><span>Use a reputable built-in or dedicated encrypted vault. Generate and save a different password for each account.</span></li>
+            <li><strong>Choose one password manager</strong><span>It makes and remembers a different password for each account. <a href="#place-guide">Compare four good ones</a>.</span></li>
             <li><strong>Protect the vault and primary email</strong><span>Use an exclusive long master passphrase (if required), or a supported passkey, and enable multi-factor authentication.</span></li>
             <li><strong>Plan for recovery</strong><span>Keep backup codes in a secure separate place, never in a shared document. Check recovery options before switching phones.</span></li>
           </ol>
@@ -179,12 +172,89 @@
       </div>
     </div>
 
+    <div class="dp-panel" id="dp-keys" role="tabpanel" aria-labelledby="dp-tab-keys" tabindex="0" hidden>
+      <div class="dp-grid">
+        <div class="dp-card">
+          <div class="dp-card-head">
+            <h2 id="dp-keys-title">How does the phone know the code?</h2>
+            <span id="dp-keys-badge" class="dp-badge dp-badge-good"></span>
+          </div>
+          <fieldset class="dp-segments"><legend>Choose an activity</legend>
+            <label><input type="radio" name="dp-key-mode" value="codes" checked> <span>How codes work</span></label>
+            <label><input type="radio" name="dp-key-mode" value="events"> <span>What if…?</span></label>
+            <label><input type="radio" name="dp-key-mode" value="move"> <span>Too many apps</span></label>
+          </fieldset>
+
+          <div id="dp-keys-codes">
+            <p class="dp-card-desc">When Juno scanned the setup QR code, the phone and the website both saved the same secret. Now each one mixes that secret with the time. Same recipe, same answer.</p>
+            <div class="dp-devices">
+              <div class="dp-device">
+                <strong>📱 Juno's authenticator</strong>
+                <span>Secret <code id="dp-phone-secret"></code></span>
+                <span>Clock <code id="dp-phone-clock"></code></span>
+                <b class="dp-login-code" id="dp-phone-code"></b>
+              </div>
+              <div class="dp-device">
+                <strong>🌐 StudyDeck website</strong>
+                <span>Secret <code id="dp-site-secret"></code></span>
+                <span>Clock <code id="dp-site-clock"></code></span>
+                <b class="dp-login-code" id="dp-site-code"></b>
+              </div>
+            </div>
+            <div class="dp-code-timer"><div aria-hidden="true"><i id="dp-code-bar"></i></div><small id="dp-code-left"></small></div>
+            <fieldset class="dp-segments dp-tries" id="dp-code-tries"><legend>What is different this time?</legend></fieldset>
+            <div class="dp-actions"><button type="button" class="dp-primary" id="dp-code-send">Type the phone's code into the website</button></div>
+            <p class="dp-result" id="dp-code-result" role="status"></p>
+            <p class="dp-small">These are real authenticator codes (the TOTP method most apps use) made from a practice secret. A real app or website never shows you the secret after setup, and never shows its own code beside yours.</p>
+          </div>
+
+          <div id="dp-keys-events" hidden>
+            <p class="dp-card-desc">Choose how Juno proves it's really Juno. Then tap each problem to see whether the account holds.</p>
+            <fieldset class="dp-segments" id="dp-methods"><legend>Juno's second step</legend></fieldset>
+            <label class="dp-perm-row dp-second-step">
+              <span class="dp-perm-info"><span><strong>Backup ready</strong><small>Backup codes on paper at home, or a second trusted device</small></span></span>
+              <span class="dp-switch dp-switch-good"><input type="checkbox" role="switch" id="dp-backup" aria-label="Backup ready"><span class="dp-switch-track" aria-hidden="true"></span></span>
+            </label>
+            <div class="dp-accounts dp-events" id="dp-events" role="group" aria-label="Problems to test"></div>
+            <p class="dp-result" id="dp-event-result" role="status"></p>
+            <p class="dp-small">Simplified. Many apps and passkeys can copy themselves to your other devices, which counts as a backup here. If a website still lets you skip the passkey and use a text instead, the thief can too.</p>
+          </div>
+
+          <div id="dp-keys-move" hidden>
+            <p class="dp-card-desc">Juno has codes in two authenticator apps and keeps forgetting which is where. Put the five steps in a safe order.</p>
+            <ol class="dp-moves-done" id="dp-moves-done" aria-label="Steps done"></ol>
+            <div class="dp-moves" id="dp-moves" role="group" aria-label="Choose the next step"></div>
+            <p class="dp-result" id="dp-move-result" role="status"></p>
+            <div class="dp-actions"><button type="button" id="dp-move-reset">Start again</button></div>
+            <p class="dp-small">Some websites make new backup codes when you change apps. Keep the newest set.</p>
+          </div>
+        </div>
+
+        <aside class="dp-guide">
+          <h3>Using more than one authenticator</h3>
+          <ol class="dp-rules">
+            <li><strong>It's allowed, but easy to lose track</strong><span>A code lives in the app that scanned its QR code. Some apps sync to your other devices, but two different apps don't share.</span></li>
+            <li><strong>Pick one main app</strong><span>Move accounts one at a time. Some apps can also export all their codes to a new phone.</span></li>
+            <li><strong>Want a spare on purpose?</strong><span>Scan the same QR code with two devices during setup. Both will show the same codes.</span></li>
+          </ol>
+          <div class="dp-note">
+            <strong>Should codes live in the password manager?</strong>
+            <p>It's convenient, and much safer than no codes. But then one unlocked vault holds both steps. Keep the codes for your email and for the manager itself somewhere else.</p>
+          </div>
+          <div class="dp-note">
+            <strong>A code is for you, not for a caller.</strong>
+            <p>No real company needs you to read it out. An authenticator can't tell a real website from a copy. A passkey can.</p>
+          </div>
+        </aside>
+      </div>
+    </div>
+
     <div class="dp-panel" id="dp-inbox" role="tabpanel" aria-labelledby="dp-tab-inbox" tabindex="0" hidden>
       <div class="dp-grid">
         <div class="dp-card">
           <div class="dp-card-head">
-            <h2>Inbox &amp; phone decisions</h2>
-            <span id="dp-message-count" class="dp-counter-pill">1 / 8</span>
+            <h2>What should Juno do?</h2>
+            <span id="dp-message-count" class="dp-counter-pill">1 / 10</span>
           </div>
           <div class="dp-step-dots" id="dp-message-dots" aria-hidden="true"></div>
           <div class="dp-message" id="dp-message">
@@ -193,29 +263,33 @@
                 <span class="dp-channel-icon" id="dp-channel-icon" aria-hidden="true"></span>
                 <div class="dp-message-meta" id="dp-message-type">Email</div>
               </div>
-              <span class="dp-sim-tag">Simulated scenario</span>
+              <span class="dp-sim-tag">Practice message</span>
             </div>
+            <div class="dp-evidence" id="dp-evidence-from"></div>
             <h3 id="dp-message-title"></h3>
             <p id="dp-message-body"></p>
+            <div class="dp-evidence" id="dp-evidence-link"></div>
           </div>
-          <p class="dp-question">What's the safest next step?</p>
-          <div class="dp-options" id="dp-message-options"></div>
-          <p id="dp-message-feedback" class="dp-result" role="status">Choose an action.</p>
+          <p class="dp-question" id="dp-message-know"></p>
+          <div class="dp-options" id="dp-message-options" role="group" aria-label="What should Juno do?"></div>
+          <p id="dp-message-feedback" class="dp-result" role="status"></p>
           <div class="dp-actions">
             <button id="dp-message-next" class="dp-primary" type="button" disabled>Next message</button>
             <button id="dp-message-reset" type="button">Start over</button>
-            <span id="dp-message-score" class="dp-score-pill">0 / 8 correct</span>
           </div>
         </div>
 
         <aside class="dp-guide">
-          <h3>Pick the right response</h3>
-          <dl class="dp-decisions">
-            <dt>Recognized marketing</dt><dd>Unsubscribe using the email provider's own control or the organization's known website.</dd>
-            <dt>Unknown or suspicious message</dt><dd>Do not click its links (even unsubscribe). Report phishing or junk, block if needed, then delete.</dd>
-            <dt>Unexpected call or text</dt><dd>Don't provide codes, passwords or payment. Hang up and contact the real organization through a number you already trust.</dd>
-            <dt>Legitimate known sales caller</dt><dd>Ask the verified company to remove you from its marketing list. Record the date privately.</dd>
-          </dl>
+          <h3>Three questions for any message</h3>
+          <ol class="dp-rules">
+            <li><strong>Did I expect this?</strong><span>A code you just asked for is normal. A code you didn't ask for is an alarm.</span></li>
+            <li><strong>Who really sent it?</strong><span>Read the address from the end. In <b>school.login-check.example</b>, the owner is <b>login-check.example</b>.</span></li>
+            <li><strong>What does it want from me?</strong><span>Codes, passwords, gift cards, money, secrecy or hurry: stop, and check another way.</span></li>
+          </ol>
+          <div class="dp-note">
+            <strong>“Another way” means one you already trust.</strong>
+            <p>Open the app yourself, type the address you know, or call the number you already have. Never use the link or number inside the message.</p>
+          </div>
         </aside>
       </div>
     </div>
@@ -224,25 +298,32 @@
       <div class="dp-grid">
         <div class="dp-card">
           <div class="dp-card-head">
-            <h2>What's your app allowed to see?</h2>
-            <span id="dp-perm-badge" class="dp-badge dp-badge-warn">5 unnecessary</span>
+            <h2 id="dp-data-title">Give each app just enough</h2>
+            <span id="dp-data-badge" class="dp-badge dp-badge-warn">0 of 3 apps set</span>
           </div>
-          <p class="dp-card-desc">Imagine installing a basic flashlight app. Turn off any unnecessary permissions.</p>
-          <div class="dp-app-banner" aria-hidden="true">
-            <div class="dp-app-icon">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6c0 2-2 2-2 4v10a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V10c0-2-2-2-2-4V2h12Z"/><line x1="6" y1="6" x2="18" y2="6"/><line x1="12" y1="12" x2="12" y2="12.01"/></svg>
-            </div>
-            <div class="dp-app-info">
-              <strong>BrightBeam Flashlight</strong>
-              <span>Utility · Needs camera flash only</span>
-            </div>
-            <div class="dp-exposure-meter"><div id="dp-exposure-fill"></div></div>
-          </div>
-          <div id="dp-permissions" class="dp-permissions"></div>
-          <div class="dp-actions dp-perm-actions">
+          <fieldset class="dp-segments"><legend>Choose an activity</legend>
+            <label><input type="radio" name="dp-data-mode" value="apps" checked> <span>App permissions</span></label>
+            <label><input type="radio" name="dp-data-mode" value="posts"> <span>Public posts</span></label>
+          </fieldset>
+
+          <div id="dp-apps">
+            <p class="dp-card-desc">These apps asked for everything. Turn each one down as far as you can while it still does its job.</p>
+            <div class="dp-app-tabs" id="dp-app-list" role="group" aria-label="Choose an app"></div>
+            <p class="dp-app-job" id="dp-app-job"></p>
+            <div id="dp-permissions" class="dp-permissions"></div>
             <p class="dp-result" id="dp-permission-result" role="status"></p>
-            <button type="button" id="dp-permission-reset">Reset permissions</button>
+            <h3 class="dp-step-title">What this app can learn</h3>
+            <ul class="dp-learns" id="dp-learns"></ul>
           </div>
+
+          <div id="dp-posts-lab" hidden>
+            <p class="dp-card-desc">Each post looks harmless. Together they tell a stranger a lot. Switch posts to “friends only” until the stranger learns nothing, and keep as many public as you can.</p>
+            <div class="dp-posts" id="dp-posts"></div>
+            <h3 class="dp-step-title">What a stranger can work out</h3>
+            <ul class="dp-learns" id="dp-facts"></ul>
+            <p class="dp-result" id="dp-posts-result" role="status"></p>
+          </div>
+          <div class="dp-actions"><button type="button" id="dp-data-reset">Start again</button></div>
         </div>
 
         <aside class="dp-guide">
@@ -267,17 +348,21 @@
             <h2>Your privacy reset</h2>
             <span id="dp-plan-count" class="dp-counter-pill" role="status">0 of 10 complete</span>
           </div>
+          <div class="dp-signs">
+            <p class="dp-card-desc"><strong>What sounds like you?</strong> Tick any that fit to see where to start. Nothing here is saved or sent, but do this part on your own screen, not the projector.</p>
+            <div id="dp-signs" class="dp-checklist"></div>
+          </div>
+          <h3 class="dp-step-title" id="dp-plan-title">Ten jobs, most important first</h3>
           <progress id="dp-plan-progress" max="10" value="0" aria-label="Privacy reset completion"></progress>
-          <p class="dp-card-desc">Check an item only after you've done it on your own device with permission. Don't write down passwords, account names or personal information here.</p>
-          <div id="dp-checklist" class="dp-checklist"></div>
+          <ol id="dp-checklist" class="dp-checklist dp-tasks" aria-labelledby="dp-plan-title"></ol>
           <div class="dp-actions">
             <button type="button" class="dp-primary dp-btn-icon" id="dp-print">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
-              <span>Print privacy checklist</span>
+              <span>Print my checklist</span>
             </button>
-            <button type="button" id="dp-plan-reset">Clear checks</button>
+            <button type="button" id="dp-plan-reset">Clear</button>
           </div>
-          <p class="dp-small">Checks stay on this open page only and reset after reload. No account connects to this lesson.</p>
+          <p class="dp-small">Tick a job only after you've done it on your own device, with permission. Never write passwords or account names on the printed list.</p>
         </div>
 
         <aside class="dp-guide">
@@ -341,15 +426,15 @@
       <div class="dp-three dp-pw-compare">
         <article class="dp-pw-tier dp-tier-weak">
           <div class="dp-tier-head"><h3>1. A bad password</h3><span>Weak</span></div>
-          <code>Summer2026!</code>
+          <code>Biscuit2013!</code>
           <div class="dp-tier-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-          <p>Predictable words, dates, and symbol patterns are easy to anticipate. Adding punctuation doesn't make a guessable phrase random.</p>
+          <p>A pet's name, a year and an exclamation mark: guessing programs try this pattern early. Adding punctuation doesn't make a guessable phrase random.</p>
         </article>
         <article class="dp-pw-tier dp-tier-good">
           <div class="dp-tier-head"><h3>2. A memorable passphrase</h3><span>Strong</span></div>
-          <code>lantern pebble cello orchard</code>
+          <code>lantern pebble cello orchard thimble raft</code>
           <div class="dp-tier-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-          <p>For a secret you must memorize, use several words selected independently at random from a large word list. This published phrase is only an example — never use it.</p>
+          <p>For a secret you must memorize, use six or more words picked at random (by dice or a manager) from a large word list. Four words can fall in hours if a badly protected file is stolen. This published phrase is only an example — never use it.</p>
         </article>
         <article class="dp-pw-tier dp-tier-best">
           <div class="dp-tier-head"><h3>3. A managed password</h3><span>Best</span></div>
@@ -385,10 +470,81 @@
       <p class="dp-callout-line"><strong>Extra protection:</strong> Prefer phishing-resistant passkeys or hardware keys; otherwise use an authenticator app when available. SMS verification is generally better than no second factor but is vulnerable to certain attacks. Never tell a caller your verification code. Decline login prompts you did not request.</p>
     </section>
 
+    <section aria-labelledby="place-guide">
+      <div class="dp-section-head">
+        <div>
+          <span class="dp-eyebrow">03 · Password managers</span>
+          <h2 id="place-guide">Choose your one place</h2>
+        </div>
+      </div>
+      <p class="dp-lead">A password manager is a locked vault that makes, remembers and fills in a different password for every account. The best one is the one that works on all your devices, so you'll really use it. Any of these four will do.</p>
+      <div class="dp-managers">
+        <article class="dp-feature-card">
+          <h3>Apple Passwords</h3>
+          <p><strong>Good fit:</strong> you use an iPhone, iPad or Mac.</p>
+          <ul>
+            <li><b>Where:</b> built in to iPhone, iPad and Mac (iOS 18 and macOS Sequoia or later); on Windows through iCloud for Windows</li>
+            <li><b>Stores passkeys:</b> yes</li>
+            <li><b>Makes login codes:</b> yes</li>
+            <li><b>Warns about weak, reused or leaked passwords:</b> yes</li>
+            <li><b>Protect:</b> your Apple Account</li>
+          </ul>
+          <a class="dp-inline-link" href="https://support.apple.com/en-us/120758" rel="noreferrer">Apple's guide →</a>
+        </article>
+        <article class="dp-feature-card">
+          <h3>Google Password Manager</h3>
+          <p><strong>Good fit:</strong> you use Android, or Chrome everywhere.</p>
+          <ul>
+            <li><b>Where:</b> built in to Android, and to Chrome on any system</li>
+            <li><b>Stores passkeys:</b> yes</li>
+            <li><b>Makes login codes:</b> in a separate app, Google Authenticator</li>
+            <li><b>Warns about weak or leaked passwords:</b> yes</li>
+            <li><b>Protect:</b> your Google Account</li>
+          </ul>
+          <a class="dp-inline-link" href="https://support.google.com/accounts/answer/6208650" rel="noreferrer">Google's guide →</a>
+        </article>
+        <article class="dp-feature-card">
+          <h3>Bitwarden</h3>
+          <p><strong>Good fit:</strong> you mix brands and want a free plan.</p>
+          <ul>
+            <li><b>Where:</b> phones, computers and browsers of most kinds</li>
+            <li><b>Stores passkeys:</b> yes</li>
+            <li><b>Makes login codes:</b> in its free Authenticator app; inside the vault on paid plans</li>
+            <li><b>Cost:</b> free for unlimited passwords and devices; password health reports are listed with the paid plans</li>
+            <li><b>Protect:</b> the master password. Bitwarden can't reset it</li>
+          </ul>
+          <a class="dp-inline-link" href="https://bitwarden.com/pricing/" rel="noreferrer">Bitwarden's plans →</a>
+        </article>
+        <article class="dp-feature-card">
+          <h3>1Password</h3>
+          <p><strong>Good fit:</strong> a family wants to share one paid service.</p>
+          <ul>
+            <li><b>Where:</b> phones, computers and browsers of most kinds</li>
+            <li><b>Stores passkeys:</b> yes</li>
+            <li><b>Makes login codes:</b> yes</li>
+            <li><b>Warns about weak, reused or leaked passwords:</b> yes</li>
+            <li><b>Cost:</b> paid, after a 14-day free trial</li>
+            <li><b>Protect:</b> the account password, Secret Key and recovery code. 1Password can't reset the password</li>
+          </ul>
+          <a class="dp-inline-link" href="https://support.1password.com/forgot-account-password/" rel="noreferrer">1Password's recovery options →</a>
+        </article>
+      </div>
+      <h3 class="dp-subhead">Move in this week</h3>
+      <ol class="dp-run">
+        <li><strong>Pick one, with a parent or guardian.</strong> Turn off “save password” in the others, so nothing gets scattered again.</li>
+        <li><strong>Lock it well.</strong> Give it six random words you use nowhere else (or protect your Apple or Google Account), plus a second step.</li>
+        <li><strong>Plan for a bad day.</strong> Write the main password and backup codes on paper and keep them somewhere safe at home. This is the one password worth writing down.</li>
+        <li><strong>Save as you go.</strong> Each time you sign in somewhere, save that login. Change email first, then anything reused.</li>
+        <li><strong>Clean up.</strong> When everything works, delete old password lists from notes, screenshots and spreadsheets.</li>
+      </ol>
+      <p class="dp-callout-line"><strong>Isn't one place risky?</strong> It is one thing to protect well, instead of a hundred weak ones. A manager also helps you spot fakes: it won't offer your password on an address it doesn't know.</p>
+      <p class="dp-small">Features checked on each company's own pages in December 2026. They change, so check before you choose.</p>
+    </section>
+
     <section aria-labelledby="email-guide">
       <div class="dp-section-head">
         <div>
-          <span class="dp-eyebrow">03 · Inbox hygiene</span>
+          <span class="dp-eyebrow">04 · Inbox hygiene</span>
           <h2 id="email-guide">Declutter your inbox safely</h2>
         </div>
       </div>
@@ -417,7 +573,7 @@
     <section aria-labelledby="phone-guide">
       <div class="dp-section-head">
         <div>
-          <span class="dp-eyebrow">04 · Phone &amp; SMS</span>
+          <span class="dp-eyebrow">05 · Phone &amp; SMS</span>
           <h2 id="phone-guide">Get your phone off marketing lists</h2>
         </div>
       </div>
@@ -445,7 +601,7 @@
     <section aria-labelledby="data-guide">
       <div class="dp-section-head">
         <div>
-          <span class="dp-eyebrow">05 · Data minimization</span>
+          <span class="dp-eyebrow">06 · Data minimization</span>
           <h2 id="data-guide">Shrink your digital footprint</h2>
         </div>
       </div>
@@ -482,7 +638,7 @@
     <section aria-labelledby="recover-guide">
       <div class="dp-section-head">
         <div>
-          <span class="dp-eyebrow">06 · Incident response</span>
+          <span class="dp-eyebrow">07 · Incident response</span>
           <h2 id="recover-guide">If something goes wrong</h2>
         </div>
       </div>
@@ -500,7 +656,7 @@
     <section aria-labelledby="class-guide">
       <div class="dp-section-head">
         <div>
-          <span class="dp-eyebrow">07 · Teaching guide</span>
+          <span class="dp-eyebrow">08 · Teaching guide</span>
           <h2 id="class-guide">Classroom activity &amp; discussion</h2>
         </div>
       </div>
@@ -513,20 +669,32 @@
         <article class="dp-feature-card">
           <span class="dp-grade-pill">Grades 3–5 · Explore</span>
           <h3>Six locks, six keys</h3>
-          <p>Run the password and message labs. Draw six locks, each with its own key. Explain why reporting a suspicious email is safer than interacting with it.</p>
+          <p>Do <strong>One leak</strong> and <strong>Real or fake?</strong> as a class, voting by hands before each tap. Then draw six locks with six keys, and circle the one that can remake all the others: email.</p>
         </article>
         <article class="dp-feature-card">
           <span class="dp-grade-pill">Grades 6–12 · Apply</span>
           <h3>Personal audit plan</h3>
-          <p>Compare one reused password with six unique ones. Calculate the effect of adding four random characters. Build a personal cleanup plan at home without submitting account details.</p>
+          <p>Work out why adding one random word multiplies the guesses by 7,776. In <strong>Public posts</strong>, prove that five is the most Juno can keep public. Finish the reset plan at home; nobody hands in account details.</p>
         </article>
       </div>
+      <h3 class="dp-subhead">One 45-minute lesson</h3>
+      <ol class="dp-run">
+        <li><strong>5 min · Predict.</strong> Show the three passwords. Everyone writes down which lasts longest before anyone taps.</li>
+        <li><strong>10 min · One leak.</strong> Pairs find the only setup where no leak opens more than one account.</li>
+        <li><strong>12 min · Real or fake?</strong> Vote, tap the sender and the link, then vote again. Ask who changed their mind, and why.</li>
+        <li><strong>10 min · Apps &amp; posts.</strong> Half the class takes each activity, then teaches it to the other half.</li>
+        <li><strong>8 min · Exit ticket.</strong> Students fill in the reset plan at home, with a parent or guardian.</li>
+      </ol>
+      <p class="dp-callout-line"><strong>A second lesson, 25 minutes:</strong> in <strong>Codes &amp; keys</strong>, students predict each result before pressing, find the one setup that survives all four problems, and put the five moving steps in order.</p>
       <div class="dp-exit-ticket">
-        <h3>Exit ticket</h3>
+        <h3>Exit ticket: three new cases</h3>
         <ol>
-          <li>Why is keeping one strong password per account different from reusing one password everywhere?</li>
-          <li>When should you unsubscribe, and when should you report and delete instead?</li>
-          <li>What is one piece of information you no longer need to share, and what setting would help?</li>
+          <li>Ada uses a different password everywhere but has no second step on her email. Which single leak would hurt her most?
+            <details><summary>What a strong answer includes</summary><p>Her email. Whoever opens it can request “forgot password” links and reset the other accounts. A passkey or second step on email closes that route.</p></details></li>
+          <li>A text from <b>city-library.book-renewals.example</b> says a book is overdue and links to a payment page. You do have a library book. What do you do?
+            <details><summary>What a strong answer includes</summary><p>The owner is book-renewals.example, not the library. Having a book doesn't prove the text is real. Don't tap; check your account on the library's own site or ask at the desk, then report the text.</p></details></li>
+          <li>Theo wants to post a photo of his new bike leaning on his house. What could a stranger learn, and how could he still share it?
+            <details><summary>What a strong answer includes</summary><p>Where he lives (house number, street, location tag) and that there is a new bike to steal. He could take it somewhere else, crop it, remove the location, or share with friends only.</p></details></li>
         </ol>
       </div>
     </section>
@@ -534,7 +702,7 @@
     <section class="dp-sources" aria-labelledby="sources-title">
       <div class="dp-section-head">
         <div>
-          <span class="dp-eyebrow">08 · References</span>
+          <span class="dp-eyebrow">09 · References</span>
           <h2 id="sources-title">Trusted guides &amp; resources</h2>
         </div>
       </div>

@@ -104,16 +104,22 @@ test('each star uses its own context and quoted stars stay plain',()=>{
 
 test('Python prediction scoring and tracing stay independent of hints',()=>{
   const {w,$}=lesson('python-foundations');
-  w.eval($('script:not([src])').textContent);
+  w.eval(readFileSync('assets/js/lessons/python-foundations.js','utf8'));
   const score=$('#scoreText').textContent;
   $('[data-explain] .syntax-token').click();
   assert.equal($('#scoreText').textContent,score);
   $('.pf-choice[data-correct]').click();
   assert.notEqual($('#scoreText').textContent,score);
-  const step=$('[data-trace-step]');
-  const trace=step.closest('.pf-trace');
-  const initial=trace.textContent;
-  step.click();
-  assert.notEqual(trace.textContent,initial);
+  // A gated tracer stays locked after a hint and opens once its own prediction is made.
+  const gated=$('[data-tracer-gate="s5-mc1"]');
+  const exercise=$('[data-ex-id="s5-mc1"]');
+  assert.ok(exercise,'the gate points at a real exercise');
+  assert.equal(gated.dataset.locked,'true');
+  exercise.querySelector('.pf-choice[data-correct]').click();
+  assert.equal(gated.dataset.locked,'false');
+  const status=gated.querySelector('[data-t-status]');
+  const initial=status.textContent;
+  gated.querySelector('[data-t-step]').click();
+  assert.notEqual(status.textContent,initial);
   w.close();
 });

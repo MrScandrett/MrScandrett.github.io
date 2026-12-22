@@ -2,7 +2,7 @@
 
 Status: **draft-for-review**
 
-This metadata-only draft organizes 588 public lessons and classifies 11 supporting pages. It does not alter lesson HTML, simulations, or existing lesson artwork.
+This metadata-only draft organizes 595 public lessons and classifies 10 supporting pages. It does not alter lesson HTML, simulations, or existing lesson artwork.
 
 ## Organizing Principles
 
@@ -33,20 +33,20 @@ Theme: **Foundations** · Accent: `#3157a4` · Secondary: `#1597a8` · 73 lesson
 
 - **MAT-08** — Fractions, Decimals & Percents
 - **MAT-09** — Proportional Reasoning
-- **MAT-10** — The Unit Factory
+- **MAT-10** — Units & Measurement: The Unit Factory
 - **MAT-11** — Area & Perimeter Playground
 
 ### Pre-Algebra, Geometry & Data
 
 - **MAT-12** — Linear Equations & Slope
-- **MAT-13** — Where Lines Meet
+- **MAT-13** — Systems of Equations: Where Lines Meet
 - **MAT-14** — Graphing Calculator
 - **MAT-15** — Exponent Explorer
 - **MAT-16** — Pythagoras & Triangles
 - **MAT-17** — Pi & Circles
 - **MAT-18** — Transformations Studio
 - **MAT-19** — Mean, Median & Mode
-- **MAT-20** — How Spread Out?
+- **MAT-20** — Spread & Standard Deviation: How Spread Out?
 - **MAT-21** — Scatter Plots, Correlation & Regression
 - **MAT-22** — Probability Simulator
 - **MAT-23** — Galton Board & Pachinko Lab
@@ -120,70 +120,75 @@ Theme: **Foundations** · Accent: `#3157a4` · Secondary: `#1597a8` · 73 lesson
 
 # Volume II — Physics, Chemistry, Matter & Energy
 
-Theme: **Physical Science** · Accent: `#1f4e79` · Secondary: `#b45f32` · 58 lessons
+Theme: **Physical Science** · Accent: `#1f4e79` · Secondary: `#b45f32` · 63 lessons
 
 ## Physics & Physical Systems (PHY)
 
 ### Motion, Forces & Machines
 
-- **PHY-01** — Vectors
-- **PHY-02** — Kinematics: Motion, Speed & Acceleration
-- **PHY-03** — Newton's Laws of Motion
-- **PHY-04** — 3D Motion
-- **PHY-05** — Conservation of Momentum
-- **PHY-06** — Conservation of Energy
-- **PHY-07** — Biomechanics: The Physics of Sports
-- **PHY-08** — Levers: The Original Force Multiplier — _also indexed in Engineering Systems & Electronics_
-- **PHY-09** — Wheel & Axle — _also indexed in Engineering Systems & Electronics_
+- **PHY-01** — Scientific Investigation Lab: The Fair Test
+- **PHY-02** — Vectors
+- **PHY-03** — Kinematics: Motion, Speed & Acceleration
+- **PHY-04** — Newton's Laws of Motion
+- **PHY-05** — 3D Motion
+- **PHY-06** — Conservation of Momentum
+- **PHY-07** — Conservation of Energy
+- **PHY-08** — Biomechanics: The Physics of Sports
+- **PHY-09** — Levers: The Original Force Multiplier — _also indexed in Engineering Systems & Electronics_
+- **PHY-10** — Wheel & Axle — _also indexed in Engineering Systems & Electronics_
 
 ### Gravity, Oscillation & Fluids
 
-- **PHY-10** — Universal Gravitation
-- **PHY-11** — The Pendulum
-- **PHY-12** — Archimedes' Principle
-- **PHY-13** — Navier-Stokes Equations
+- **PHY-11** — Falling & Gravity: Free Fall & Terminal Velocity
+- **PHY-12** — Universal Gravitation
+- **PHY-13** — The Pendulum
+- **PHY-14** — Archimedes' Principle
+- **PHY-15** — Navier-Stokes Equations
 
 ### Waves, Light & Sound
 
-- **PHY-14** — Types of Waves — _also indexed in Earth & Environmental Science_
-- **PHY-15** — Point Wave — _also indexed in Audio, Lighting & Production Technology_
-- **PHY-16** — Huygens' Principle
-- **PHY-17** — Physics of Music — _also indexed in Audio, Lighting & Production Technology, Music: Theory, Instruments & Sound_
-- **PHY-18** — Binaural Beats: Two Ears, Two Tones — _also indexed in Audio, Lighting & Production Technology, Music: Theory, Instruments & Sound_
-- **PHY-19** — Do Atoms & Outer Space Make Music? — _also indexed in Music: Theory, Instruments & Sound_
-- **PHY-20** — The Speed of Light
-- **PHY-21** — Digital Signal Processing — _also indexed in Engineering Systems & Electronics, Audio, Lighting & Production Technology, Music: Theory, Instruments & Sound_
-- **PHY-22** — Seeing Breath in Wi-Fi — _also indexed in Engineering Systems & Electronics, The Internet_
+- **PHY-16** — Sound & Vibration
+- **PHY-17** — Types of Waves — _also indexed in Earth & Environmental Science_
+- **PHY-18** — Waves from a Point Source — _also indexed in Audio, Lighting & Production Technology_
+- **PHY-19** — Light & Shadows
+- **PHY-20** — Huygens' Principle
+- **PHY-21** — Physics of Music — _also indexed in Audio, Lighting & Production Technology, Music: Theory, Instruments & Sound_
+- **PHY-22** — Binaural Beats: Two Ears, Two Tones — _also indexed in Audio, Lighting & Production Technology, Music: Theory, Instruments & Sound_
+- **PHY-23** — Do Atoms & Outer Space Make Music? — _also indexed in Music: Theory, Instruments & Sound_
+- **PHY-24** — The Speed of Light
+- **PHY-25** — Digital Signal Processing — _also indexed in Engineering Systems & Electronics, Audio, Lighting & Production Technology, Music: Theory, Instruments & Sound_
+- **PHY-26** — Seeing Breath in Wi-Fi — _also indexed in Engineering Systems & Electronics, The Internet_
 
 ### Electricity, Magnetism & Fields
 
-- **PHY-23** — Coulomb's Law
-- **PHY-24** — Van de Graaff Balloon
-- **PHY-25** — Van de Graaff Generator
-- **PHY-26** — Faraday Cage
-- **PHY-27** — The Falling Coil
-- **PHY-28** — Faraday's Law
-- **PHY-29** — James Clerk Maxwell
-- **PHY-30** — AC vs. DC Electricity — _also indexed in Engineering Systems & Electronics_
-- **PHY-31** — Cathode Ray Tube
-- **PHY-32** — What Is Electricity?
+- **PHY-27** — Coulomb's Law
+- **PHY-28** — Electrostatic Force: The Van de Graaff Balloon
+- **PHY-29** — Van de Graaff Generator
+- **PHY-30** — Faraday Cage
+- **PHY-31** — The Falling Coil
+- **PHY-32** — Faraday's Law
+- **PHY-33** — James Clerk Maxwell
+- **PHY-34** — AC vs. DC Electricity — _also indexed in Engineering Systems & Electronics_
+- **PHY-35** — Cathode Ray Tube
+- **PHY-36** — What Is Electricity?
 
 ### Heat, Matter & Modern Physics
 
-- **PHY-33** — Thermodynamics
-- **PHY-34** — Entropy
-- **PHY-35** — Fundamental Forces
-- **PHY-36** — Electron Microscopes
-- **PHY-37** — Quantum Physics
-- **PHY-38** — The Standard Model of Particle Physics
+- **PHY-37** — Hot & Cold: Temperature and Heat
+- **PHY-38** — Thermodynamics
+- **PHY-39** — Entropy
+- **PHY-40** — Fundamental Forces
+- **PHY-41** — Electron Microscopes
+- **PHY-42** — Quantum Physics
+- **PHY-43** — The Standard Model of Particle Physics
 
 ### People Who Changed Physics
 
-- **PHY-39** — Nikola Tesla
-- **PHY-40** — Marie Curie — _also indexed in Chemistry & Chemical Systems_
-- **PHY-41** — Albert Einstein
-- **PHY-42** — Benjamin Franklin
-- **PHY-43** — The Wright Brothers: Learning to Fly
+- **PHY-44** — Nikola Tesla
+- **PHY-45** — Marie Curie — _also indexed in Chemistry & Chemical Systems_
+- **PHY-46** — Albert Einstein
+- **PHY-47** — Benjamin Franklin
+- **PHY-48** — The Wright Brothers: Learning to Fly
 
 ## Chemistry & Chemical Systems (CHE)
 
@@ -246,7 +251,7 @@ Theme: **Life & Earth Science** · Accent: `#287a58` · Secondary: `#176b87` · 
 
 - **BIO-20** — Natural Selection Lab
 - **BIO-21** — LUCA: Last Universal Common Ancestor
-- **BIO-22** — Life Invented the Animal — _also indexed in Chemistry & Chemical Systems_
+- **BIO-22** — The Cambrian Explosion: Animal Life Takes Off — _also indexed in Chemistry & Chemical Systems_
 - **BIO-23** — The K-Pg Extinction
 - **BIO-24** — The Evolution of Wood
 
@@ -262,7 +267,7 @@ Theme: **Life & Earth Science** · Accent: `#287a58` · Secondary: `#176b87` · 
 - **EAR-06** — Volcano Simulator
 - **EAR-07** — Structural Geology: 3D Subsurface Modeler
 - **EAR-08** — Fossil Fuels: How Coal, Oil & Natural Gas Form
-- **EAR-09** — Pleistocene Field Lab
+- **EAR-09** — The Ice Age: Pleistocene Field Lab
 
 ### Planetary Systems & Observation
 
@@ -272,7 +277,7 @@ Theme: **Life & Earth Science** · Accent: `#287a58` · Secondary: `#176b87` · 
 - **EAR-13** — Ocean Zones & Deep-Sea Life
 - **EAR-14** — Climate Modeling Simulator — _also indexed in Chemistry & Chemical Systems_
 - **EAR-15** — Seasons and the Heavens
-- **EAR-16** — Measuring the Earth
+- **EAR-16** — Eratosthenes: Measuring the Earth
 - **EAR-17** — Rainbows
 
 # Volume IV — Engineering, Fabrication & Technical Production
@@ -321,7 +326,7 @@ Theme: **Engineering & Design** · Accent: `#c75a1b` · Secondary: `#526575` · 
 
 ### Structural Design Projects
 
-- **ENG-30** — Bridge Over Troubled Water
+- **ENG-30** — Bridge Engineering: Bridge Over Troubled Water
 - **ENG-31** — Engineering an Immersive Sphere
 - **ENG-32** — Biomimicry: Engineering Nature's Genius
 
@@ -348,7 +353,7 @@ Theme: **Engineering & Design** · Accent: `#c75a1b` · Secondary: `#526575` · 
 ### Materials, Fluids & Optics
 
 - **FAB-03** — Viscosimeter
-- **FAB-04** — Squishy Science Lab
+- **FAB-04** — Elasticity & Viscosity: Squishy Science Lab
 - **FAB-05** — Optics — Mirrors, Lenses & Light — _also indexed in Audio, Lighting & Production Technology_
 - **FAB-06** — Newton's Dispersive Prism
 
@@ -376,7 +381,7 @@ Theme: **Engineering & Design** · Accent: `#c75a1b` · Secondary: `#526575` · 
 - **TEC-04** — Microphone Polar Pattern Lab
 - **TEC-05** — Room Acoustics & Reverb Lab
 - **TEC-06** — Human Voice Synthesizer Lab
-- **TEC-07** — EQ: Find the Problem Frequency
+- **TEC-07** — Audio Equalizers: Find & Fix Problem Frequencies
 - **TEC-08** — Audio Compression: Taming Dynamics — _also indexed in Engineering Systems & Electronics_
 - **TEC-09** — Analog Mixer Lab: Patch, Gain & FX Bus — _also indexed in Engineering Systems & Electronics_
 - **TEC-10** — The Recording Session: Console, Cues & the Print
@@ -477,8 +482,8 @@ Theme: **Engineering & Design** · Accent: `#c75a1b` · Secondary: `#526575` · 
 
 - **D3D-19** — Game Asset Studio
 - **D3D-20** — Design a repeating surface · Texture repetition and scale
-- **D3D-21** — Build a reusable chair · Proportion and repeated parts
-- **D3D-22** — Assemble a room kit · Grid snapping and modular repetition
+- **D3D-21** — Game Assets: Build a Chair Prop
+- **D3D-22** — Game Assets: Modular Room Kit
 - **D3D-23** — Map and export a surface · UV coordinates and texture density
 - **D3D-24** — Bind a bending mesh · Joint position and skin weights
 - **D3D-25** — Author a looping action · Keyframes and interpolation
@@ -487,54 +492,60 @@ Theme: **Engineering & Design** · Accent: `#c75a1b` · Secondary: `#526575` · 
 
 - **D3D-26** — 3D Modeling Field Guide
 - **D3D-27** — 3D Workflow & Techniques
-- **D3D-28** — Build a reusable chair · Proportion and repeated parts
-- **D3D-29** — Assemble a room kit · Grid snapping and modular repetition
+- **D3D-28** — Blender: Model a Chair
+- **D3D-29** — Blender: Build a Modular Room
 
 # Volume V — Computer Science, AI & Interactive Media
 
-Theme: **Computing & Digital Creation** · Accent: `#7046b3` · Secondary: `#087f8c` · 125 lessons
+Theme: **Computing & Digital Creation** · Accent: `#7046b3` · Secondary: `#087f8c` · 127 lessons
 
 ## Computer Science (CSC)
 
-### Computing Foundations & Representation
+### Computer Foundations & Digital Representation
 
 - **CSC-01** — My First Computer Garden
 - **CSC-02** — Anatomy of a Computer
 - **CSC-03** — Operating Systems, Files & Terminal
-- **CSC-04** — Computer Science & Artificial Intelligence Pathway
-- **CSC-05** — Binary, Bits & Logic Gates
-- **CSC-06** — Ada Lovelace — The First Programmer
-- **CSC-07** — ASCII: Text That Became Games
+- **CSC-04** — Binary, Bits & Logic Gates
+- **CSC-05** — ASCII: Text That Became Games
+- **CSC-06** — Computer Science & Artificial Intelligence Pathway
+
+### Programming & Software Workflow
+
+- **CSC-07** — Python Foundations — _also indexed in Game Design & Development_
 - **CSC-08** — Code with AI: Small Tasks, Current Files & Real Tests — _also indexed in Artificial Intelligence & Machine Learning, Game Design & Development_
-- **CSC-09** — Python Foundations — _also indexed in Game Design & Development_
-- **CSC-10** — Spreadsheets & Databases
-- **CSC-11** — Data Studio
-- **CSC-12** — OfficeOS
-- **CSC-13** — OfficeOS Writer
-- **CSC-14** — OfficeOS Slides
 
-### Algorithms, Structures & Search
+### Data & Databases
 
-- **CSC-15** — Sorting Algorithms
-- **CSC-16** — State Machines
-- **CSC-17** — A* Pathfinding Agent — _also indexed in Artificial Intelligence & Machine Learning_
-- **CSC-18** — Minimum Spanning Tree
+- **CSC-09** — Spreadsheets & Databases
+- **CSC-10** — Data Studio
 
-### Simulation & Generative Systems
+### Algorithms, Search & Systems
 
-- **CSC-19** — Life Lab: The Game of Life
-- **CSC-20** — Perlin Noise
-- **CSC-21** — The Demoscene
-- **CSC-22** — CGI Water: From Physics to Pixels
-- **CSC-23** — Liquid Engine Benchmark
+- **CSC-11** — Sorting Algorithms
+- **CSC-12** — State Machines
+- **CSC-13** — A* Pathfinding Agent — _also indexed in Artificial Intelligence & Machine Learning_
+- **CSC-14** — Minimum Spanning Tree
+- **CSC-15** — Chess: Origins and How to Play
+- **CSC-16** — Chess: Play & Practice · ChessOS
 
-### Chess & Strategy Games
+### Simulation & Creative Computing
 
-- **CSC-24** — Chess: Origins and How to Play
-- **CSC-25** — Chess: Play & Practice · ChessOS
+- **CSC-17** — Cellular Automata: Conway's Game of Life
+- **CSC-18** — Perlin Noise
+- **CSC-19** — The Demoscene
+- **CSC-20** — CGI Water: From Physics to Pixels
+- **CSC-21** — Liquid Engine Benchmark
 
-### People Who Changed Computing
+### OfficeOS · Digital Productivity
 
+- **CSC-22** — OfficeOS
+- **CSC-23** — OfficeOS Writer
+- **CSC-24** — OfficeOS Slides
+
+### History, Pioneers & Engineering Ethics
+
+- **CSC-25** — Ada Lovelace — The First Programmer
 - **CSC-26** — Grace Hopper
 - **CSC-27** — Margaret Hamilton: Software for the Moon
 - **CSC-28** — Steve Jobs
@@ -603,49 +614,50 @@ Theme: **Computing & Digital Creation** · Accent: `#7046b3` · Secondary: `#087
 
 ## The Internet (WEB)
 
-### How the Internet Connects: Networks & Wireless
+### Connect · How the Internet Works
 
-- **WEB-01** — How the Internet Delivers a Message
-- **WEB-02** — Shared SSH Terminal
+- **WEB-01** — How the Web Works
+- **WEB-02** — How the Internet Delivers a Message
 - **WEB-03** — How Wi-Fi and Bluetooth Work
 
-### Build the Site: HTML, CSS & JavaScript
+### Protect · Privacy & Cyber Safety
 
-- **WEB-04** — Build Your Own Web — Web Design Pathway
-- **WEB-05** — How the Web Works
-- **WEB-06** — Set Up Your First Site
-- **WEB-07** — Give the Page Meaning with HTML
-- **WEB-08** — Design with CSS
-- **WEB-09** — Make It Respond with JavaScript
-- **WEB-10** — Test, Debug, and Include Everyone
+- **WEB-04** — Take Back Your Internet: Digital Privacy
+- **WEB-05** — Ethical Hacking & Cyber Safety
+- **WEB-06** — Cryptography & The Enigma
 
-### Make It Yours, Serve & Publish
+### Build · Your First Website
 
-- **WEB-11** — Website Project Studios
-- **WEB-12** — The Flash Era: What Happened to Browser Games
-- **WEB-13** — Build a Home for Interactive Work
-- **WEB-14** — Run Your Site on a Real Server
-- **WEB-15** — Publish and Maintain Your Website
-- **WEB-16** — Extend into WebXR
+- **WEB-07** — Build Your Own Web — Web Design Pathway
+- **WEB-08** — Web Studio — Draw, Blocks and Code
+- **WEB-09** — Build Your Student Page
+- **WEB-10** — Master Visual Studio Code
+- **WEB-11** — Set Up Your First Site
+- **WEB-12** — Give the Page Meaning with HTML
+- **WEB-13** — Design with CSS
+- **WEB-14** — Make It Respond with JavaScript
 
-### Studios, Tools & Sharing
+### Publish · Test, Serve & Share
 
-- **WEB-17** — Web Studio — Draw, Blocks and Code
-- **WEB-18** — Build Your Student Page
-- **WEB-19** — GitHub — From Idea to Shared Prototype
+- **WEB-15** — Test, Debug, and Include Everyone
+- **WEB-16** — Website Project Studios
+- **WEB-17** — Run Your Site on a Real Server
+- **WEB-18** — GitHub — From Idea to Shared Prototype
+- **WEB-19** — Publish and Maintain Your Website
 
-### Cybersecurity & Privacy
+### Extend · Interactive & Connected Web
 
-- **WEB-20** — Take Back Your Internet: Digital Privacy
-- **WEB-21** — Ethical Hacking & Cyber Safety
-- **WEB-22** — Cryptography & The Enigma
+- **WEB-20** — Canvas & Animation: Add Games to Your Site
+- **WEB-21** — Extend into WebXR
+- **WEB-22** — Shared SSH Terminal
 
-### Pioneers of the Web
+### Explore · History & Pioneers
 
 - **WEB-23** — Tim Berners-Lee and the First Website
 - **WEB-24** — Marc Andreessen and the Dawn of the Visual Web
 - **WEB-25** — Håkon Wium Lie and Cascading Style Sheets
 - **WEB-26** — Brendan Eich and the Creation of JavaScript
+- **WEB-27** — The Flash Era: What Happened to Browser Games
 
 ## Game Design & Development (GAM)
 
@@ -653,53 +665,54 @@ Theme: **Computing & Digital Creation** · Accent: `#7046b3` · Secondary: `#087
 
 - **GAM-01** — What Makes a Game?
 - **GAM-02** — Inside Classic Snake: How the Game Works
+- **GAM-03** — Tetris History & Falling-Block Game Design: Mosaic Foundry
 
 ### Prototype: Game Builder Library
 
-- **GAM-03** — Pinball Construction Set
-- **GAM-04** — Trail Game Builder: Make Your Own Oregon Trail
-- **GAM-05** — Lemonade Tycoon Builder: Make Your Own Business Game
-- **GAM-06** — Text Adventure Builder: Make Your Own Zork
-- **GAM-07** — Roguelike Builder: Make Your Own Rogue
+- **GAM-04** — Pinball Construction Set
+- **GAM-05** — Trail Game Builder: Make Your Own Oregon Trail
+- **GAM-06** — Lemonade Tycoon Builder: Make Your Own Business Game
+- **GAM-07** — Text Adventure Builder: Make Your Own Zork
+- **GAM-08** — Roguelike Builder: Make Your Own Rogue
 
 ### Program: Beginner Arcade & Coding
 
-- **GAM-08** — Clicker Game · Game Tutorial
-- **GAM-09** — Quiz Adventure · Game Tutorial
-- **GAM-10** — Choose-Your-Own-Adventure · Game Tutorial
-- **GAM-11** — Maze Game · Game Tutorial
-- **GAM-12** — Catch Game · Game Tutorial
-- **GAM-13** — Paddle Game · Game Tutorial
-- **GAM-14** — Twilight Flight · Game Tutorial
-- **GAM-15** — Top-Down Target Game · Game Tutorial
-- **GAM-16** — Rhythm Tap · Fake Book Sessions · Game Tutorial
-- **GAM-17** — VS Code for Game Dev
-- **GAM-18** — From Scratch: Build a Browser Game
-- **GAM-19** — Python & Pygame: The Game Loop
+- **GAM-09** — Clicker Game · Game Tutorial
+- **GAM-10** — Quiz Adventure · Game Tutorial
+- **GAM-11** — Choose-Your-Own-Adventure · Game Tutorial
+- **GAM-12** — Maze Game · Game Tutorial
+- **GAM-13** — Catch Game · Game Tutorial
+- **GAM-14** — Paddle Game · Game Tutorial
+- **GAM-15** — Twilight Flight · Game Tutorial
+- **GAM-16** — Top-Down Target Game · Game Tutorial
+- **GAM-17** — Rhythm Tap · Fake Book Sessions · Game Tutorial
+- **GAM-18** — VS Code for Game Dev
+- **GAM-19** — From Scratch: Build a Browser Game
+- **GAM-20** — Python & Pygame: The Game Loop
 
 ### Specialize: 2D & 3D Development
 
-- **GAM-20** — Tool Rosetta: One Idea, Every Engine & 3D App
-- **GAM-21** — 2D Game Engines: Kaplay & Phaser
-- **GAM-22** — Rosetta 2D: Our Own Game Engine
-- **GAM-23** — Godot Game Developer Pathway
-- **GAM-24** — Godot Basics: Your First 3D Room
-- **GAM-25** — GDScript Fundamentals
-- **GAM-26** — Player Controller & Camera
-- **GAM-27** — Collectibles, Signals & UI
-- **GAM-28** — Enemies & Simple AI
-- **GAM-29** — Animation & Game Feel
-- **GAM-30** — Levels & Game State
-- **GAM-31** — Export, Test & Publish
+- **GAM-21** — Tool Rosetta: One Idea, Every Engine & 3D App
+- **GAM-22** — 2D Game Engines: Kaplay & Phaser
+- **GAM-23** — Rosetta 2D: Our Own Game Engine
+- **GAM-24** — Godot Game Developer Pathway
+- **GAM-25** — Godot Basics: Your First 3D Room
+- **GAM-26** — GDScript Fundamentals
+- **GAM-27** — Player Controller & Camera
+- **GAM-28** — Collectibles, Signals & UI
+- **GAM-29** — Enemies & Simple AI
+- **GAM-30** — Animation & Game Feel
+- **GAM-31** — Levels & Game State
+- **GAM-32** — Export, Test & Publish
 
 ### Engineer: Graphics & Advanced Systems
 
-- **GAM-32** — 3D from Scratch: Projection, Raycasting & Render Engines
-- **GAM-33** — Brick Rally
+- **GAM-33** — 3D from Scratch: Projection, Raycasting & Render Engines
+- **GAM-34** — Brick Rally
 
 ### Publish: Game Jam Capstone
 
-- **GAM-34** — Game Jam Week: From Idea to Demo
+- **GAM-35** — Game Jam Week: From Idea to Demo
 
 # Volume VI — Visual Design, Communication & Human Systems
 
@@ -714,7 +727,7 @@ Theme: **Arts, Communication & Society** · Accent: `#8a3f55` · Secondary: `#a3
 - **DES-03** — Color Theory Lab — _also indexed in 2D Design_
 - **DES-04** — Dadaism
 - **DES-05** — Typography Hierarchy Studio — _also indexed in 2D Design_
-- **DES-06** — Virtual Reality Museum
+- **DES-06** — Virtual Reality Museum: Curate a 3D Exhibit
 - **DES-07** — Origami: History, Mathematics & Library of Creations
 - **DES-08** — Optical Illusions Lab
 
@@ -797,7 +810,7 @@ Theme: **Arts, Communication & Society** · Accent: `#8a3f55` · Secondary: `#a3
 - **LAN-10** — Portuguese Language Foundations
 - **LAN-11** — German Language Foundations
 - **LAN-12** — The Tower of Babel, the Library of Alexandria, and the Internet — _also indexed in The Internet_
-- **LAN-13** — The Baloney Detection Kit
+- **LAN-13** — The Baloney Detection Kit: Evidence & Bias
 - **LAN-14** — Plato's Allegory of the Cave
 - **LAN-15** — William Shakespeare: Words Made for the Stage
 - **LAN-16** — William Blake: Songs of Innocence and of Experience
@@ -822,9 +835,9 @@ Theme: **Arts, Communication & Society** · Accent: `#8a3f55` · Secondary: `#a3
 
 ### Civilizations, Eras & Ideas
 
-- **SYS-01** — The Roads to Rome
+- **SYS-01** — The Roads to Rome: Travel & Trade in the Empire
 - **SYS-02** — When Tools Think for Us — _also indexed in Artificial Intelligence & Machine Learning_
-- **SYS-03** — The Ages
+- **SYS-03** — The Ages: A Timeline of Civilization
 - **SYS-04** — The Gutenberg Printing Press
 - **SYS-05** — The School of Athens
 - **SYS-06** — The Quadrivium
@@ -921,4 +934,3 @@ These pages remain attached to their parent lesson or module and do not become d
 - `lessons/life-sciences/animalia/sorter.html` — practice-extension; parent-appendix; parent: `lessons/life-sciences/animalia/index.html`
 - `lessons/computer-science/index.html` — directory-index; module-appendix; parent: `lessons/computer-science/computer-science-pathway.html`
 - `lessons/design/index.html` — directory-index; module-appendix; parent: `lessons/design/design-pathway.html`
-- `lessons/web-design/web-vscode-guide.html` — project-tutorial; parent-appendix; parent: `lessons/web-design/web-design-pathway.html`

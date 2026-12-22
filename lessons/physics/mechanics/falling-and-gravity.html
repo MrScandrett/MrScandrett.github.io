@@ -11,6 +11,8 @@
   <link rel="stylesheet" href="../../../assets/css/lesson-layout.css" />
   <script src="../../../assets/js/vr-mode.js" defer></script>
   <style>
+    /* Reading text in a plain face; the site default is a display font. */
+    .fg-page, .ll-panel { --font-sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif; font-family: var(--font-sans); }
     /* ── Page Layout & Typography ───────────────────────── */
     .fg-page { padding-bottom: 3.5rem; }
 
@@ -19,6 +21,7 @@
     .fg-hero h1 { max-width: 32ch; margin-left: 0; margin-right: 0; font-size: clamp(1.55rem, 3.5vw, 2.3rem); }
     .fg-hero-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.7rem; margin: 0.5rem 0 0; font-size: 0.82rem; color: var(--text-muted, #64748b); }
     .fg-hero-meta .dot { width: 3px; height: 3px; border-radius: 50%; background: currentColor; opacity: 0.4; display: inline-block; vertical-align: middle; }
+    .hero.fg-hero > .fg-lede { margin: 0.65rem 0 0; }
     .fg-lede { margin: 0.65rem 0 0; max-width: 68ch; color: var(--text-secondary, #3f4f65); font-size: 0.96rem; line-height: 1.62; }
     [data-lighting="night"] .fg-lede,
     [data-theme="vaporwave"] .fg-lede,
@@ -159,6 +162,7 @@
       border-color: #38bdf8;
       box-shadow: 0 0 12px rgba(0,113,227,0.45);
     }
+    .fg-lab-toolbar { padding-right: 3.6rem; } /* room for the full-screen button */
     .fg-canvas-wrap {
       position: relative;
       width: 100%;
@@ -574,6 +578,7 @@
     /* Links on dark surfaces */
     :where(html[data-lighting="night"]) p a:not([class]), :where(html[data-lighting="night"]) li a:not([class]) { color: #38bdf8; }
     @media (prefers-color-scheme: dark) { :where(html:not([data-lighting])) p a:not([class]), :where(html:not([data-lighting])) li a:not([class]) { color: #38bdf8; } }
+    @media print { .fg-canvas-wrap { height: auto !important; min-height: 0 !important; } }
   </style>
 </head>
 <body class="theme-liquid-woodland theme-steam">
@@ -603,7 +608,7 @@
 
     <!-- ── Hero ── -->
     <section class="hero fg-hero">
-      <p class="eyebrow">Physics · Mechanics · Lesson 08</p>
+      <p class="eyebrow">Physics · Mechanics</p>
       <h1>Falling &amp; Gravity: Free Fall, Vacuum &amp; Terminal Velocity</h1>
       <div class="fg-hero-meta">
         <span>Free Fall</span>
@@ -616,8 +621,10 @@
         <span class="dot"></span>
         <span>Apollo 15 Lunar Drop</span>
       </div>
-      <p class="fg-lede">Why do a 1.3-kilogram steel hammer and a delicate bird feather drop in perfect synchronization inside a vacuum chamber? Explore how Galileo overturned two millennia of scientific assumption, dive into the calculus of air resistance, and test gravitational free-fall across planets in our interactive laboratory.</p>
+      <p class="fg-lede">Drop a hammer and a feather and the hammer wins. Take away the air and they land together. Find out why, test it on other worlds, and see it happen on the Moon.</p>
     </section>
+
+    <div class="fg-callout blue"><strong>Try it first.</strong> Drop a flat sheet of paper and a book together. Now crumple an identical sheet into a tight ball and drop it with the book. The paper weighs the same as before. What changed?</div>
 
     <!-- ── Big Idea ── -->
     <div class="fg-big-idea">
@@ -640,7 +647,7 @@
       </div>
 
       <figure data-zoomable>
-        <img src="../../../assets/images/lessons/falling-and-gravity/free-fall-acceleration.svg" width="960" height="540" alt="Physics diagram comparing free fall in a vacuum chamber, where a heavy hammer and light feather land simultaneously, versus in air where aerodynamic drag slows the feather." loading="lazy" decoding="async" />
+        <img src="../../../assets/images/lessons/falling-and-gravity/free-fall-acceleration.svg" width="960" height="440" alt="Physics diagram comparing free fall in a vacuum chamber, where a heavy hammer and light feather land simultaneously, versus in air where aerodynamic drag slows the feather." loading="lazy" decoding="async" />
         <figcaption><strong>Free-fall acceleration in a vacuum vs. air.</strong> When air resistance is eliminated, gravitational acceleration depends only on the planet's gravitational field (<em>g</em> = 9.81 m/s&sup2; on Earth, 1.62 m/s&sup2; on the Moon), causing all objects to fall in unison.</figcaption>
       </figure>
 
@@ -672,7 +679,7 @@
             <button type="button" class="fg-env-btn" data-env="earth-vac">Earth (Vacuum)</button>
             <button type="button" class="fg-env-btn" data-env="moon">Moon (Vacuum)</button>
             <button type="button" class="fg-env-btn" data-env="mars">Mars (Thin Air)</button>
-            <button type="button" class="fg-env-btn" data-env="jupiter">Jupiter (Dense)</button>
+            <button type="button" class="fg-env-btn" data-env="jupiter">Jupiter (cloud tops)</button>
           </div>
           <div style="display:flex; align-items:center; gap:0.6rem;">
             <span style="font-size:0.75rem; font-weight:700; color:#94a3b8;">Drop Height:</span>
@@ -688,7 +695,7 @@
         <div class="fg-lab-controls">
           <div class="fg-action-group">
             <button type="button" class="fg-btn primary" id="fg-drop-btn">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2v14m0 0l-5-5m5 5l5-5M4 20h16"/></svg>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M12 2v14m0 0l-5-5m5 5l5-5M4 20h16"/></svg>
               Drop Objects
             </button>
             <button type="button" class="fg-btn secondary" id="fg-pause-btn">Pause</button>
@@ -799,7 +806,7 @@
       </figure>
 
       <div class="fg-callout orange">
-        <strong>David Scott's Words on the Moon:</strong> <em>"In my left hand, I have a feather; in my right hand, a hammer. I guess one of the reasons we got here today was because of a gentleman named Galileo a long time ago, who made a rather significant discovery about falling objects in gravity fields... and I thought, where would be a better place to confirm his findings than on the Moon? ... And how about that, Mr. Galileo was correct in his findings!"</em>
+        <strong>David Scott's Words on the Moon:</strong> <em>"How about that! Mr. Galileo was correct in his findings."</em>
       </div>
     </section>
 
@@ -818,7 +825,7 @@
         </div>
       </div>
 
-      <h3>Worked Example: Dropping a Rock from a 45-Meter Cliff</h3>
+      <h3>Worked Example: Dropping a Rock from a 44-Meter Cliff</h3>
       <p>Suppose you release a smooth stone from rest (<em>v</em><sub>0</sub> = 0) off a cliff of height <em>h</em> = 44.1 m on Earth. Neglecting air resistance, how long does it take to strike the ground, and what is its impact speed?</p>
 
       <div class="fg-callout green">
@@ -911,7 +918,7 @@
           <div class="fg-vt-icon">🪶</div>
           <div class="fg-vt-title">Bird Feather</div>
           <div class="fg-vt-speed">~2 m/s</div>
-          <div class="fg-vt-desc">Tiny mass (~3g) with large surface area. Reaches terminal speed in under 0.1 seconds.</div>
+          <div class="fg-vt-desc">Tiny mass (~3g) with large surface area. Reaches terminal speed in about half a second.</div>
         </div>
         <div class="fg-vt-item">
           <div class="fg-vt-icon">🌧️</div>
@@ -969,7 +976,7 @@
 
         <!-- Question 2 -->
         <div class="fg-problem">
-          <p><span class="fg-problem-diff diff-easy">Easy</span><strong>2. Free Fall Speed:</strong> A steel ball is dropped from rest into a vacuum drop tube on Earth (<em>g</em> = 9.8 m/s&sup2;). What is its velocity after falling freely for exactly 3.5 seconds? Enter the speed in m/s (e.g. 34.3).</p>
+          <p><span class="fg-problem-diff diff-easy">Easy</span><strong>2. Free Fall Speed:</strong> A steel ball is dropped from rest into a vacuum drop tube on Earth (<em>g</em> = 9.8 m/s&sup2;). What is its velocity after falling freely for exactly 3.5 seconds? Enter the speed in m/s (to 1 decimal place).</p>
           <div class="fg-problem-row">
             <input class="fg-ans-input" type="number" id="fgans-2" placeholder="m/s" step="0.1" aria-label="Speed in m/s" />
             <button type="button" class="fg-check-btn" onclick="fgCheckNum(2, 34.3, 0.2)">Check Answer</button>
@@ -980,7 +987,7 @@
 
         <!-- Question 3 -->
         <div class="fg-problem">
-          <p><span class="fg-problem-diff diff-mid">Medium</span><strong>3. Well Depth:</strong> You drop a coin into an old vertical wishing well. Exactly 2.4 seconds later, you hear the splash of the coin striking the water below. Assuming air resistance is negligible, calculate the depth of the well in meters (to 1 decimal place).</p>
+          <p><span class="fg-problem-diff diff-mid">Medium</span><strong>3. Well Depth:</strong> You drop a coin into an old vertical wishing well. Exactly 2.4 seconds later, you hear the splash of the coin striking the water below. Ignoring air resistance and the short time the sound takes to reach you, calculate the depth of the well in meters (to 1 decimal place).</p>
           <div class="fg-problem-row">
             <input class="fg-ans-input" type="number" id="fgans-3" placeholder="meters" step="0.1" aria-label="Depth in meters" />
             <button type="button" class="fg-check-btn" onclick="fgCheckNum(3, 28.2, 0.4)">Check Answer</button>
@@ -1002,7 +1009,7 @@
 
         <!-- Question 5 -->
         <div class="fg-problem">
-          <p><span class="fg-problem-diff diff-hard">Hard</span><strong>5. Martian Drop Time:</strong> On the surface of Mars, gravity is <em>g</em> = 3.72 m/s&sup2;. A robotic probe drops a seismic sensor from a stationary hover at an altitude of 18.6 meters. How many seconds does it take to strike the ground in the thin Martian vacuum? (Enter to 2 decimal places, e.g. 3.16).</p>
+          <p><span class="fg-problem-diff diff-hard">Hard</span><strong>5. Martian Drop Time:</strong> On the surface of Mars, gravity is <em>g</em> = 3.72 m/s&sup2;. A robotic probe drops a seismic sensor from a stationary hover at an altitude of 18.6 meters. How many seconds does it take to strike the ground if you ignore the thin Martian air? (Enter to 2 decimal places).</p>
           <div class="fg-problem-row">
             <input class="fg-ans-input" type="number" id="fgans-5" placeholder="seconds" step="0.01" aria-label="Time in seconds" />
             <button type="button" class="fg-check-btn" onclick="fgCheckNum(5, 3.16, 0.1)">Check Answer</button>
@@ -1053,7 +1060,7 @@
           </button>
           <button type="button" class="fg-panel-preset" data-preset="jupiter">
             Jupiter Extreme
-            <small>24.79 m/s² · Crushing gravity</small>
+            <small>24.79 m/s² · 2.5× Earth gravity</small>
           </button>
         </div>
 

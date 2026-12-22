@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="../../../../assets/css/classroom-home.css" />
   <link rel="stylesheet" href="../../../../assets/css/lesson-layout.css" />
   <link rel="stylesheet" href="../../../../assets/css/game-tutorial.css" />
+  <link rel="stylesheet" href="../../../../assets/css/creation-app.css" />
   <style>
     .game-stage { min-height: 300px; padding: 1.2rem; display: flex; flex-direction: column; justify-content: center; }
     .quiz-progress-bar { height: 6px; border-radius: 3px; background: rgba(255,255,255,0.12); overflow: hidden; margin-bottom: 1rem; }
@@ -44,26 +45,18 @@
     <div class="ll-sim">
       <main id="main-content" class="cl-page">
 
-        <nav class="gt-series" data-gt-series aria-label="Tiny-loop tutorial series"></nav>
-
-        <section class="hero cl-hero">
-          <p class="eyebrow">Game Design &amp; Development · Tiny-Loop Tutorial · Archetype #9</p>
-          <h1>Tutorial: Quiz Adventure</h1>
-          <div class="cl-hero-meta">
-            <span>Question Display</span><span class="dot"></span>
-            <span>Answer Checking</span><span class="dot"></span>
-            <span>Hints &amp; Retries</span><span class="dot"></span>
-            <span>Pre-built Content</span>
-          </div>
-          <p class="cl-lede">This is the exact <strong>Quiz Adventure</strong> archetype from <a href="../game-design-thinking.html" style="color:var(--acc);">What Makes a Game?</a> — already built and running below. Play it, then swap the question set and avatar using the panel underneath. You can't break the loop itself; that part is locked. Once you've tuned a version you like, you'll build this same architecture two more times: with Scratch's blocks, then from real scratch in JavaScript.</p>
-        </section>
-
         <!-- Play + Customize -->
-        <section class="cl-card">
-          <h2>🎮 Play &amp; Customize</h2>
-          <p>Click an answer, or press <strong>1</strong>, <strong>2</strong>, or <strong>3</strong>. Correct answers advance the quest, and wrong answers give you a hint and another try. Getting it right on the first try earns a ⭐. The choices are shuffled every time you play.</p>
-
-          <div class="game-wrap">
+        <section class="cl-card gt-studio" id="quiz-studio" data-creation-app data-creation-fit aria-label="Tutorial: Quiz Adventure interactive game studio">
+          <div id="quiz-studio-primary" data-creation-primary>
+            <div class="gt-studio-head">
+              <div>
+                <p class="gt-studio-kicker">Game Design &amp; Development · Tiny-Loop Tutorial · Archetype #9</p>
+                <h1>Tutorial: Quiz Adventure</h1>
+              </div>
+            </div>
+            <div class="gt-studio-grid">
+              <div>
+                <div class="game-wrap">
             <div class="game-hud" id="g-hud">
               <span class="hud-score" id="g-score">Question 1 of 5</span>
               <span class="hud-group"><span class="gt-state-pill" id="g-state">STATE: ASKING</span><span id="g-lives">3 retries left</span><span class="hud-best" id="g-stars"></span></span>
@@ -76,8 +69,8 @@
               <p class="quiz-hint" id="g-hint" aria-live="polite"></p>
             </div>
           </div>
-
-          <div class="config-panel" id="config-panel">
+              </div>
+              <div class="config-panel" id="config-panel">
             <h3>Tune the Game (limited, on purpose)</h3>
             <p class="config-lede"><strong>Content</strong> settings change how it looks and apply instantly. <strong>Rule</strong> settings change how it plays, so the round restarts.</p>
             <div class="config-grid">
@@ -104,9 +97,28 @@
               </div>
             </div>
             <div class="config-actions"></div>
-            <p class="config-note">Notice what you <em>can't</em> change here: there's no field for "how answer-checking works" or "how the progress bar advances." That's the engine — the part every version of this game shares. You're only tuning content (and writing questions), not rewriting architecture. That's the limit, on purpose.</p>
-            <p class="config-note"><strong>What these actually touch in the engine:</strong> <strong>Retries per Question</strong> only sets the starting value of <code>retriesLeft</code> each time a question renders — the same <code>retriesLeft &lt;= 0</code> check in <code>onChoice()</code> decides when to reveal the answer and advance, whatever that starting number is. <strong>Question Set</strong> swaps in a whole different <code>questions</code> array — <code>onChoice()</code> never looks at whether a question is math, science, or animals, only at <code>choices</code> and <code>correct</code>.</p>
           </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="cl-card gt-notes-card" aria-label="How the tuning controls work">
+          <p class="config-note">Notice what you <em>can't</em> change here: there's no field for "how answer-checking works" or "how the progress bar advances." That's the engine — the part every version of this game shares. You're only tuning content (and writing questions), not rewriting architecture. That's the limit, on purpose.</p>
+          <p class="config-note"><strong>What these actually touch in the engine:</strong> <strong>Retries per Question</strong> only sets the starting value of <code>retriesLeft</code> each time a question renders — the same <code>retriesLeft &lt;= 0</code> check in <code>onChoice()</code> decides when to reveal the answer and advance, whatever that starting number is. <strong>Question Set</strong> swaps in a whole different <code>questions</code> array — <code>onChoice()</code> never looks at whether a question is math, science, or animals, only at <code>choices</code> and <code>correct</code>.</p>
+        </section>
+
+        <nav class="gt-series" data-gt-series aria-label="Tiny-loop tutorial series"></nav>
+
+        <section class="hero cl-hero">
+          <p class="eyebrow">Game Design &amp; Development · Tiny-Loop Tutorial · Archetype #9</p>
+          <h2>Tutorial: Quiz Adventure</h2>
+          <div class="cl-hero-meta">
+            <span>Question Display</span><span class="dot"></span>
+            <span>Answer Checking</span><span class="dot"></span>
+            <span>Hints &amp; Retries</span><span class="dot"></span>
+            <span>Pre-built Content</span>
+          </div>
+          <p class="cl-lede">This is the exact <strong>Quiz Adventure</strong> archetype from <a href="../game-design-thinking.html" style="color:var(--acc);">What Makes a Game?</a> — already built and running below. Play it, then swap the question set and avatar using the panel underneath. You can't break the loop itself; that part is locked. Once you've tuned a version you like, you'll build this same architecture two more times: with Scratch's blocks, then from real scratch in JavaScript.</p>
         </section>
 
         <!-- Architecture -->
@@ -131,6 +143,18 @@
             <li><strong>Hint/retry system</strong> — a wrong answer shows a hint and uses up one retry; running out of retries reveals the answer so no one gets stuck. The buttons lock while the game moves on, so a fast double-click can't skip a question.</li>
             <li><strong>Progress system</strong> — a correct (or revealed) answer advances the progress bar to the next question, or ends the quest on the last one.</li>
           </ol>
+        
+          <figure class="gt-diagram" data-zoomable data-lightbox-group="quiz-tutorial">
+            <img src="../../../../assets/images/lessons/game-tutorials/quiz-diagram.svg" alt="Four-state quiz loop diagram showing Load, Ask, Feedback, and Results with a locked guard flag preventing double-scoring." width="800" height="360" loading="lazy" />
+            <figcaption><strong>State machines stop double-scoring:</strong> A single <code>locked</code> flag during the Feedback state guarantees frantic double-taps cannot award two points for one question.</figcaption>
+          </figure>
+        </section>
+
+        <!-- Tool Rosetta -->
+        <section class="cl-card" id="rosetta-bridge" aria-label="Same idea in other engines">
+          <h2>🧭 Same Idea, Every Engine</h2>
+          <p>Question → feedback → results is a state machine that transfers directly to larger engines.</p>
+          <div data-rosetta="state.machine core.events ship.scenes" data-rosetta-title="Translate this game pattern"></div>
         </section>
 
         <!-- Origin -->
@@ -594,5 +618,8 @@
 <script src="../../../../assets/js/nav-mobile.js"></script>
 
 <script src="../../../../assets/js/lesson-print-button.js"></script>
+<script src="../../../../assets/js/tool-rosetta.js"></script>
+<script src="../../../../assets/js/creation-app.js"></script>
+<script src="../../../../assets/js/photo-lightbox.js"></script>
 </body>
 </html>
