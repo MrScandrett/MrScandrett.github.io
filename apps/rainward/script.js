@@ -39,7 +39,7 @@ const nearest=(point,list)=>list.reduce((a,b)=>distance(a,point)<distance(b,poin
 let month,tool,grid,selected,animals,progress,trail,following,drag
 // The greater reserve (region, money, zones, herds) lives in reserve-core.js;
 // the director's headquarters in director.js. Both are optional to this file.
-const Core=window.RainwardCore,Director=window.RainwardDirector
+const Core=window.RainwardCore,Director=window.RainwardDirector,Kit=window.RainwardKit
 let reserve,covered=false
 const fee=n=>Math.round(n*Core.DIFFICULTY[reserve.difficulty].cost)
 const dollars=n=>'$'+Math.round(n).toLocaleString('en-US')
@@ -680,6 +680,8 @@ function move(dt){
     locomotion(a,dt,a.x-lastX,a.y-lastY,a.heading-lastHeading)
   }
 }
+// An order that could not be carried out: say why, and knock back.
+function refuse(message){update(message);Kit?.refuse()}
 let days,speed,teams,quality,review,elapsed,previous,notice
 const coord=p=>(p.y<H/3?'North':p.y>H*2/3?'South':'Central')+(p.x<W/3?' plains':p.x>W*2/3?' bank':' valley')
 const assigned=p=>teams.find(team=>team.target===p)
@@ -688,6 +690,7 @@ function start(saved,difficulty,scenario){
   if(documentary)setCamera(false)
   // Phase 13: a campaign sets up its own reserve.
   reserve=saved?.reserve||(Core.Campaign?Core.Campaign.create({difficulty:difficulty||reserve?.difficulty,scenario}):Core.newReserve({difficulty:difficulty||reserve?.difficulty}))
+  Kit?.newLedger()
   skyTime=9;lighting=0;month=days=elapsed=previous=0;tool=0;grid=false;speed=1
   following=drag=null;trail=[base];selected=nearest(base,plots)
   teams=['A','B'].map(name=>({name,r:26,x:base.x,y:base.y,target:null}))
@@ -710,18 +713,19 @@ function start(saved,difficulty,scenario){
 }
 function dispatch(p){
   selected=p
-  if(!p.safe)return update('Choose a protected site.')
-  if(assigned(p))return update('A team is already assigned here.')
-  if(!p.issue&&p.health>=95)return update('This plot is in excellent condition.')
+  if(!p.safe)return refuse('Choose a protected site.')
+  if(assigned(p))return refuse('A team is already assigned here.')
+  if(!p.issue&&p.health>=95)return refuse('This plot is in excellent condition.')
   const team=teams.filter(t=>!t.target).sort((a,b)=>distance(a,p)-distance(b,p))[0]
-  if(!team)return update('Both teams are busy. Check their return times.')
-  if(reserve.finance.fuel<12)return update('No fuel for the vehicles. Buy fuel in Finance.')
-  if(!pay(Core.PRICES.dispatch,'Field operations'))return update('Not enough operating capital for a dispatch ('+dollars(fee(Core.PRICES.dispatch))+').')
+  if(!team)return refuse('Both teams are busy. Check their return times.')
+  if(reserve.finance.fuel<12)return refuse('No fuel for the vehicles. Buy fuel in Finance.')
+  if(!pay(Core.PRICES.dispatch,'Field operations'))return refuse('Not enough operating capital for a dispatch ('+dollars(fee(Core.PRICES.dispatch))+').')
   reserve.finance.fuel-=12
   if(animals.concat(visitors.slice(0,2)).some(a=>overlaps(team.x,team.y,a,team.r))){team.x=base.x;team.y=base.y}
   const travel=Math.ceil(distance(team,p)/60)
   Object.assign(team,{target:p,travel,wait:0,onFoot:false,work:p.issue?6:4})
   update('Team '+team.name+' → '+coord(p)+' · '+(travel+team.work)+' days to completion.')
+  Kit?.play('radio')
 }
 function advance(){
   days++
@@ -779,16 +783,17 @@ function advance(){
   if(days%10===0){paintedMonth=-1;seasonalMovement()}
 }
 
-const names=['Protect','Roam','Follow','Rest · $800','Dispatch · $450','Habitat']
+const names=['Protect','Roam','Follow','Rest','Dispatch','Habitat']
+// Prices depend on the difficulty, so the tags are filled in by update().
+const toolPrice=i=>i===3?Core.PRICES.restPasture:i===4?Core.PRICES.dispatch:0
 const hints=['Drag from inside the reserve to expand it.','Drag to explore. Tap terrain to inspect forage.','Select an animal to track its needs.','Tap protected grass to rest nearby pasture for 45 days.','Send rangers to a protected area.','Food % · Teal supports feeding. Amber lacks food, water access or condition.']
 const Icons=window.RainwardIcons
 const toolIcons=['protect','roam','follow','rest','dispatch','habitat']
-function pickTool(i){if(i===5)grid=!grid;else {tool=i;following=null}
+function pickTool(i){Kit?.play('stud');if(i===5)grid=!grid;else {tool=i;following=null}
   update(hints[i])}
 names.forEach((name,i)=>{
   const b=document.createElement('button');b.type='button'
-  const [label,cost]=name.split(' · ')
-  if(Icons){Icons.medal(b,toolIcons[i],label+' ('+(i+1)+')',cost);if(cost)b.setAttribute('aria-label',label+', '+cost+' (key '+(i+1)+')')}
+  if(Icons)Icons.dress(b,toolIcons[i],name,{key:i+1,tag:toolPrice(i)?'':undefined})
   else b.textContent=name
   b.onclick=()=>pickTool(i)
   $('#tools').append(b)
@@ -803,11 +808,11 @@ function describe(p){
   return [coord(p),p.type,p.safe?Math.floor(p.health)+'% condition':'Outside reserve',p.issue,p.type==='Grassland'&&distance(p,bank(p))>=235?'Far from water':'',Math.round(p.food)+'% food',p.rest?p.rest+' days resting':''].filter(Boolean).join(' · ')
 }
 function protect(pt){
-  if(Core.available(reserve)<fee(Core.PRICES.corridorSegment))return update('Not enough operating capital to protect more corridor.')
+  if(Core.available(reserve)<fee(Core.PRICES.corridorSegment))return refuse('Not enough operating capital to protect more corridor.')
   if(pt.x<0||pt.y<0||pt.y>H||pt.x>W||permanent(pt)<0)return
   let from=nearest(pt,trail)
   let d=distance(from,pt)
-  if(d>110)return update('Start your stroke inside the existing reserve.')
+  if(d>110)return refuse('Start your stroke inside the existing reserve.')
   while(d>=42&&pay(Core.PRICES.corridorSegment,'Corridor protection')){
     from={x:from.x+(pt.x-from.x)*42/d,y:from.y+(pt.y-from.y)*42/d}
     trail.push(from);d=distance(from,pt)
@@ -820,14 +825,15 @@ function act(pt){
   if(tool===0)return protect(pt)
   if(tool===2){
     following=nearest(pt,census())
+    Kit?.play('compass')
     safari?.track(following)
     return update()
   }
   if(tool===4)return dispatch(selected)
   if(tool===3){
     const pasture=plots.filter(p=>distance(p,pt)<58&&p.safe&&p.type==='Grassland'&&!p.rest)
-    if(!pasture.length)return update('Choose open protected grassland.')
-    if(!pay(Core.PRICES.restPasture,'Habitat rest'))return update('Resting pasture costs '+dollars(fee(Core.PRICES.restPasture))+'.')
+    if(!pasture.length)return refuse('Choose open protected grassland.')
+    if(!pay(Core.PRICES.restPasture,'Habitat rest'))return refuse('Resting pasture costs '+dollars(fee(Core.PRICES.restPasture))+'.')
     for(const p of pasture)p.rest=45
     selected=pasture[0];survey()
   }
@@ -849,12 +855,13 @@ function saveBook(){
 }
 function setText(b,label){window.RainwardIcons?Icons.setLabel(b,label):b.textContent=label}
 function journalCount(){
-  setText($('#journal'),'Journal ('+entries.length+')')
+  setText($('#journal'),'Journal')
+  $('#journal').setAttribute('aria-label','Journal, '+entries.length+(entries.length===1?' photo':' photos'))
   const tag=$('#journal .tag');if(tag){tag.textContent=entries.length;tag.hidden=!entries.length}
 }
 if(window.RainwardIcons){
-  Icons.medal($('#film'),'camera','Safari camera');Icons.medal($('#journal'),'journal','Journal','0');Icons.medal($('#guide'),'guide','Field guide')
-  Icons.medal($('#menuBtn'),'menu','Menu')
+  Icons.dress($('#film'),'camera','Safari camera',{key:'C'});Icons.dress($('#journal'),'journal','Journal',{key:'J',tag:'0'});Icons.dress($('#guide'),'guide','Field guide',{key:'G'})
+  Icons.dress($('#menuBtn'),'menu','Menu')
 }
 journalCount()
 function openBook(){
@@ -880,11 +887,11 @@ function openBook(){
     note.oninput=()=>{e.note=note.value;saveBook()}
     download.href=e.photo;download.download='Rainward-'+e.id+'-'+e.time+'.jpg';download.textContent='Save JPEG'
     remove.textContent='Remove'
-    remove.onclick=()=>{if(confirm('Remove this photo and its notes?')){entries.splice(entries.indexOf(e),1);saveBook();openBook()}}
+    remove.onclick=()=>Kit.ask('Remove this photo and its notes?',()=>{entries.splice(entries.indexOf(e),1);saveBook();openBook()},{yes:'Remove photo'})
     card.append(photo,title,info,...(card.known?[card.known]:[]),note,download,remove);list.append(card)
   }
   $('#export').disabled=!entries.length
-  if(!$('#book').open)$('#book').showModal()
+  if(!$('#book').open){$('#book').showModal();Kit.play('paper')}
   previous=0
 }
 $('#journal').onclick=openBook
@@ -934,6 +941,8 @@ function frameSubject(){
 function setLens(value){
   lens=Math.round(clamp(value,35,300))
   $('#lens').value=lens;$('#focal').textContent=safari?lens+' mm':(lens/35).toFixed(1)+'× map'
+  $('#lens').setAttribute('aria-valuetext',$('#focal').textContent)
+  Kit?.framing({lens,taken:entries.length})
   paint()
 }
 function subjectInfo(){
@@ -945,6 +954,7 @@ function subjectInfo(){
   $('#hint').textContent=(safari?'Drag to orbit · Scroll to zoom':'2D field camera · WebGL required for ground view')+' · '+(hidden?'Identify the subject':a.mode)
   $('#snap').disabled=!!hidden
   $('#answers').hidden=!hidden
+  if(!quiz?.done)$('#verdict').hidden=true
   $('#challenge').textContent=quiz?'Next animal':'Identify wildlife'
   $('#result').textContent=quiz?.message||''
   $('#tally').textContent=attempts?score+' of '+attempts+' correct':''
@@ -966,7 +976,7 @@ function identify(){
       if(!quiz||quiz.done)return
       quiz.done=true;attempts++;if(n===k)score++
       quiz.message=(n===k?'Correct. ':'You chose '+species[n]+'. ')+clues[k]
-      subjectInfo()
+      subjectInfo();Kit?.verdict(n===k)
     }
     $('#answers').append(button)
   }
@@ -974,7 +984,7 @@ function identify(){
 }
 $('#challenge').onclick=identify
 $('#film').onclick=()=>setCamera(!documentary)
-$('#lens').oninput=e=>setLens(+e.target.value)
+$('#lens').oninput=e=>{setLens(+e.target.value);Kit?.play('lens')}
 $('#reframe').onclick=frameSubject
 $('#snap').onclick=()=>{
   if(!following||quiz&&!quiz.done)return
@@ -982,13 +992,14 @@ $('#snap').onclick=()=>{
   image.width=960;image.height=600
   paint()
   image.getContext('2d').drawImage(safari?$('.world'):canvas,0,0,960,600)
+  Kit?.shutter()
   // The reserve's ID files match the photo to a known animal (Phase 11), so
   // a calf photographed now can be followed as it grows old.
   const known=following.k<9?Core.Lineage?.identify(reserve,following.k,following.id):null
   entries.unshift({id:following.id+1,k:following.k,date:$('#date').textContent,mode:following.mode,
     time:Date.now(),view:$('#focal').textContent,note:'',photo:image.toDataURL('image/jpeg',.84),
     ...(known?{ind:known.id,indName:known.name,indAge:known.age,seed:reserve.seed}:{})})
-  saveBook();openBook();$('#pages textarea').focus({preventScroll:true})
+  saveBook();Kit?.framing({lens,taken:entries.length});openBook();$('#pages textarea').focus({preventScroll:true})
 }
 function stopFollowing(){
   if(!following)return
@@ -996,7 +1007,9 @@ function stopFollowing(){
   $('#social').hidden=true
   $('#hint').textContent=hints[tool]
 }
-// The tray along the bottom: one chip per species, standing in for the old dropdown.
+// The pocket along the bottom: one ID card per species. Until its portrait is taken
+// (or where there is no WebGL to take one) a card shows the emoji.
+const shortNames=['Zebra','Wildebeest','Giraffe','Elephant','Rhino','Gazelle','Buffalo','Lion','Hyena','Hippo','Vulture','Oxpecker','Termites']
 const speciesMarks=['🦓','🐃','🦒','🐘','🦏','🦌','🐂','🦁','🐕','🦛','🦅','🐦','🐜']
 species.forEach((name,k)=>{
   const option=document.createElement('option')
@@ -1004,8 +1017,8 @@ species.forEach((name,k)=>{
   $('#species').append(option)
   const chip=document.createElement('button');chip.type='button';chip.className='chip'
   chip.title='Find '+name+' (press again for the next one)';chip.setAttribute('aria-label','Find '+name)
-  chip.innerHTML='<span aria-hidden="true">'+speciesMarks[k]+'</span>'
-  chip.onclick=()=>{$('#species').value=k;$('#species').onchange();canvas.focus({preventScroll:true})}
+  chip.innerHTML='<span class="portrait" data-k="'+k+'" aria-hidden="true">'+speciesMarks[k]+'</span><span class="chip-name" aria-hidden="true">'+shortNames[k]+'</span>'
+  chip.onclick=()=>{Kit?.play('paper');$('#species').value=k;$('#species').onchange();canvas.focus({preventScroll:true})}
   chip.dataset.k=k
   $('#tray').append(chip)
 })
@@ -1018,7 +1031,7 @@ $('#species').onchange=()=>{
 function followMember(a){
   following=a
   if(documentary){quiz=null;frameSubject()}else safari?.track()
-  update()
+  update(documentary?undefined:'Tracking. Press an ID card again to find the next one.')
 }
 $('#kin').onclick=()=>followMember(following.mother||following.group.young)
 $('#leader').onclick=()=>followMember(following.group.leader)
@@ -1030,7 +1043,9 @@ function tracking(){
   $('#kin').hidden=$('#leader').hidden=!h
   if(!h){
     $('#behavior').textContent=fieldNotes[following.k]
-    $('#hint').textContent=species[following.k]+' · '+following.mode+(following.k===9?' · Nutrient index '+(following.load||0).toFixed(1):'')+(following.host?' · Buffalo #'+(following.host.id+1)+' · Tick index '+Math.ceil(following.host.ticks):'')
+    const lone=following.thirst!==undefined
+    Kit?.animalCard({k:following.k,name:species[following.k]+(lone?' #'+(following.id+1):''),mode:following.mode,needs:lone&&following,
+      facts:following.k===9?'Nutrient index '+(following.load||0).toFixed(1):following.host?'On buffalo #'+(following.host.id+1)+' · Tick index '+Math.ceil(following.host.ticks):lone?'Lives alone':'Wild visitor'})
     return
   }
   const kin=following.mother||h.young
@@ -1040,8 +1055,8 @@ function tracking(){
   $('#leader').disabled=following===h.leader
   const gathering=isGrazer(following)&&animals.some(b=>isGrazer(b)&&b.k!==following.k&&distance(b,following)<105)
   setLabel('#behavior',h.destination+' · '+(following.alert?'Warning from #'+(following.signal.id+1):gathering?'Mixed grazers':distance(h.mother,h.young)<86?'Family together':'Family separated'))
-  const label=species[following.k]+' #'+(following.id+1)+' · '+(following.young?'Juvenile':following.male?'Adult male':'Adult female')+' · '+following.mode+' · '+(following.motion?.gait||'Standing')+' · Thirst '+Math.round(following.thirst)+'% · Energy '+Math.round(following.energy)+'% · Heat '+Math.round(following.heat)+'% · Fear '+Math.round(following.fear)+'%'+(following.wet>.2?' · Wet':following.mud>.2?' · Muddy':'')
-  if($('#hint').textContent!==label)$('#hint').textContent=label
+  Kit?.animalCard({k:following.k,name:species[following.k]+' #'+(following.id+1),facts:following.young?'Juvenile':following.male?'Adult male':'Adult female',
+    mode:following.mode+' · '+(following.motion?.gait||'Standing')+(following.wet>.2?' · Wet':following.mud>.2?' · Muddy':''),needs:following})
 }
 function update(msg){
   const [route,g,w]=progress
@@ -1049,8 +1064,7 @@ function update(msg){
   $('#quality').textContent=quality+'% condition'
   $('#cash').textContent=dollars(reserve.finance.cash);$('#fuel').textContent=Math.round(reserve.finance.fuel)+' L'
   $('#ratingPct').textContent=quality+'%'
-  $('#rating').setAttribute('aria-label','Reserve condition '+quality+'%')
-  $('#rating').style.setProperty('--fill',quality/100)
+  Kit?.sync({days,months,rain,cash:reserve.finance.cash,fuel:reserve.finance.fuel,quality})
   for(const chip of $('#tray').children)chip.setAttribute('aria-pressed',String(following?.k===Number(chip.dataset.k)))
   $('progress').value=quality
   const net=Object.values(reserve.finance.month.income).reduce((a,b)=>a+b,0)-Object.values(reserve.finance.month.expense).reduce((a,b)=>a+b,0)
@@ -1068,7 +1082,11 @@ function update(msg){
   $('#review').textContent=review
   if(msg)$('#hint').textContent=msg
   tracking()
-  Array.from(document.querySelectorAll('#tools button')).forEach((b,i)=>b.setAttribute('aria-pressed',i===5?grid:i===tool))
+  Array.from(document.querySelectorAll('#tools button')).forEach((b,i)=>{
+    b.setAttribute('aria-pressed',i===5?grid:i===tool)
+    const price=toolPrice(i)&&dollars(fee(toolPrice(i))),tag=b.querySelector('.tag')
+    if(tag&&tag.textContent!==price){tag.textContent=price;b.setAttribute('aria-label',names[i]+', '+price)}
+  })
   Array.from($('#speed').children).forEach(b=>b.setAttribute('aria-pressed',Number(b.value)===speed))
   paint()
 }
@@ -1125,6 +1143,7 @@ let resume=1
 function changeSpeed(rate){
   if(rate)resume=rate
   speed=rate;previous=0
+  Kit?.play('compass')
   update(rate?'Running at '+rate+'×':'Paused · Give orders, then choose a speed.')
 }
 for(const rate of [0,.25,1,2,5,10]){
@@ -1140,15 +1159,17 @@ document.addEventListener('keydown',e=>{
   }
 })
 document.addEventListener('visibilitychange',()=>{previous=0})
-$('#guide').onclick=()=>{$('dialog').showModal();previous=0}
+$('#guide').onclick=()=>{$('#handbook').showModal();Kit.play('paper');previous=0}
 // The game menu (top left): field guide, restart, leave.
-function setMenu(open){$('#gameMenu').hidden=!open;$('#menuBtn').setAttribute('aria-expanded',String(open))}
+function setMenu(open){if(open)Kit?.play('stud');$('#gameMenu').hidden=!open;$('#menuBtn').setAttribute('aria-expanded',String(open))}
 $('#menuBtn').onclick=()=>setMenu($('#gameMenu').hidden)
 $('#menuGuide').onclick=()=>{setMenu(false);$('#guide').click()}
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('#gameMenu,#menuBtn'))setMenu(false)})
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#gameMenu').hidden)setMenu(false)})
-$('dialog').onclose=()=>{previous=0}
-$('#reset').onclick=()=>{setMenu(false);if(confirm('Clear the reserve and start a new one? Your saved reserve will be replaced.')){resume=1;start(null);Director?.reset();Director?.save('New reserve saved')}previous=0}
+function startOver(done){
+  Kit.ask('Clear the reserve and start a new one? Your saved reserve will be replaced.',()=>{resume=1;start(null);Director?.reset();Director?.save('New reserve saved');done?.()},{yes:'Start a new reserve'})
+}
+$('#reset').onclick=()=>{setMenu(false);startOver()}
 // Seeded brushwork keeps the landscape stable while forage changes.
 let seed, paintedMonth = -1
 const ground=document.createElement('canvas')
@@ -1255,6 +1276,18 @@ function landscape(){
   ground.getContext('2d').drawImage(canvas,0,0)
   paintedMonth=month
 }
+// A trouble spot: a red survey pennant on a pin, its middle where the finger lands.
+// Lettering drawn on the map grows as the map shrinks, so a phone can still read it.
+const lettering=()=>Kit?.lettering(canvas)||1
+function flag(px,py){
+  const x=0,y=0,k=lettering()
+  c.save();c.translate(px,py);c.scale(k,k)
+  c.strokeStyle='#2b2416';c.lineWidth=2;c.beginPath();c.moveTo(x-9,y-14);c.lineTo(x-9,y+15);c.stroke()
+  c.fillStyle='#b23a1c';c.strokeStyle='#fff3d6';c.lineWidth=1.5
+  c.beginPath();c.moveTo(x-8,y-13);c.lineTo(x+15,y-4);c.lineTo(x-8,y+6);c.closePath();c.fill();c.stroke()
+  c.fillStyle='white';c.fillText('!',x-1,y+1.5)
+  c.restore()
+}
 function overlay(project){
   if(grid||tool===0){
     c.save()
@@ -1264,7 +1297,7 @@ function overlay(project){
     c.closePath();c.lineWidth=2;c.strokeStyle='#ffe7a7bb';c.stroke()
     c.restore()
   }
-  c.textAlign='center';c.font='bold 13px system-ui'
+  c.textAlign='center';c.font='700 14px "Kit Stencil",system-ui'
   if(grid||tool===0){
     // Trace only the outside contour of the overlapping protection brush strokes.
     c.beginPath()
@@ -1281,7 +1314,11 @@ function overlay(project){
     }
     c.strokeStyle='#fff7c5';c.lineWidth=2;c.setLineDash([6,5]);c.stroke();c.setLineDash([])
     for(const [p,label] of [[base,'CAMP'],[{x:55,y:300},'WEST'],[pools[2],'SPRING']]){
-      const v=project(p);c.fillStyle='#173b31dd';c.fillRect(v.x-24,v.y-11,48,21);c.fillStyle='white';c.fillText(label,v.x,v.y+4)
+      const at=project(p),v={x:0,y:0},w=c.measureText(label).width/2+8,k=lettering()
+      c.save();c.translate(at.x,at.y);c.scale(k,k)
+      c.fillStyle='#2b241655';c.fillRect(v.x-w+1.5,v.y-9.5,w*2,21);c.fillStyle='#f4ead0';c.fillRect(v.x-w,v.y-11,w*2,21)
+      c.strokeStyle='#8a7448';c.lineWidth=1;c.strokeRect(v.x-w+2,v.y-9,w*2-4,17);c.fillStyle='#2b2416';c.fillText(label,v.x,v.y+5)
+      c.restore()
     }
   }
   for(const p of plots)if(p.rest||grid&&p.safe){
@@ -1331,7 +1368,8 @@ function draw(t){
 }
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
 const stats={step:0,day:0}
-start(Director?.loadSaved())
+const restored=Director?.loadSaved()
+start(restored)
 function frame(t){
   requestAnimationFrame(frame)
   if(!speed||document.hidden||$('dialog[open]')){previous=0;return}
@@ -1370,6 +1408,16 @@ Director?.mount({
   newGame:(difficulty,scenario)=>{start(null,difficulty,scenario);Director.reset();Director.save('New reserve saved')}
 })
 
+Kit?.pinch(canvas,{
+  // Protect and Rest spend money at the first touch, so only the looking tools zoom.
+  allowed:()=>documentary||safari&&!flat&&(tool===1||tool===2),
+  start:()=>{drag=null},
+  zoom:factor=>documentary?setLens(lens*factor):safari.zoom(factor)
+})
+Kit?.openCover({saved:!!restored,startNew:startOver,
+  entry:$('#date').textContent+' · '+dollars(reserve.finance.cash)+' in hand'})
+document.fonts?.ready.then(paint)
+
 // The source and generated showcase live one directory level apart.
 const depth=location.pathname.includes('/student-projects/')?'../../../':'../../'
 if(window.WebGL2RenderingContext){
@@ -1378,6 +1426,7 @@ if(window.WebGL2RenderingContext){
     safari=createSavanna(THREE)
     if(documentary){flat=false;subjectInfo()}
     $('#camera').hidden=false
+    Kit?.photograph(species.length,k=>safari?.portrait(k),paint)
     $('#view').onclick=()=>{
       flat=!flat
       $('#view').textContent=flat?'3D view':'2D map'
@@ -1437,6 +1486,7 @@ function createSavanna(T){
     filmCam.lookAt(x,centerHeight,z)
     filmCam.fov=2*Math.atan(36/1.6/(2*lens))*180/Math.PI
     filmCam.updateProjectionMatrix();filmCam.updateMatrixWorld()
+    if(!sitting)Kit?.heading(-bearing)
     horizon.copy(sky.color).multiplyScalar(sky.intensity*.57)
     haze.color.copy(horizon)
     scene.background=horizon;scene.fog=haze
@@ -1449,6 +1499,7 @@ function createSavanna(T){
     cam.position.set(x+20*Math.sin(angle),height+focus,z+20*Math.cos(angle))
     cam.lookAt(x,focus,z);cam.zoom=scale
     cam.updateProjectionMatrix();cam.updateMatrixWorld()
+    if(!documentary)Kit?.heading(-angle)
   }
   function home(){stopFollowing();scale=.89;center={x:W/2,y:H/2};position();paint()}
   function track(){scale=Math.max(scale,5);position();paint()}
@@ -1464,7 +1515,7 @@ function createSavanna(T){
     skyTime=presets[lighting]
     paint()
   }
-  $('#rotate').onclick=()=>{if(documentary){bearing+=Math.PI/4;paint();return}angle+=Math.PI/2;position();paint()}
+  $('#rotate').onclick=()=>{Kit?.play('compass');if(documentary){bearing+=Math.PI/4;paint();return}angle+=Math.PI/2;position();paint()}
   $('#zoom').onclick=()=>zoom(1.4)
   $('#out').onclick=()=>zoom(.72)
   $('#home').onclick=home
@@ -1611,8 +1662,8 @@ function createSavanna(T){
     sky.groundColor.set(0x786b9c).lerp(twilight,light)
     sky.intensity=1.05+.59*light
     backdrop.style.background='radial-gradient(ellipse at center,hsl('+(218-light*58)+' 24% '+(19+light*22)+'%),#0d2022)'
-    const hourLabel=String(Math.floor(hour)).padStart(2,'0')
-    $('#sky').textContent=(lighting?'◆ ':moon?'☾ ':'☀ ')+hourLabel+':'+String(Math.floor(hour%1*60)).padStart(2,'0')
+    const clock=(lighting?'◆ ':moon?'☾ ':'☀ ')+String(Math.floor(hour)).padStart(2,'0')+':'+String(Math.floor(hour%1*60)).padStart(2,'0')
+    if($('#sky').textContent!==clock)$('#sky').textContent=clock
   }
   // Local axes point forward, up and across. Segment endpoints are joint centers.
   const bones=batch(new T.CylinderGeometry(.72,1,1,7),animals.length*60)
@@ -2057,16 +2108,17 @@ function createSavanna(T){
     upload(stems,prints,clouds,waves,drops)
   }
   let built=-1
+  function clearAnimals(){
+    for(const mesh of [bones,body]){
+      const {hideU,hideV,dampness}=mesh.geometry.attributes
+      dampness.array.fill(0);hideV.array.fill(0)
+      hideU.needsUpdate=hideV.needsUpdate=dampness.needsUpdate=true
+    }
+    bones.count=actors.count=body.count=0
+  }
   function render(t){
     if(built!==Math.floor(days/10)){build();built=Math.floor(days/10)}
-    for(const mesh of [bones,body]){
-      const {hideU,hideV}=mesh.geometry.attributes
-      mesh.geometry.attributes.dampness.array.fill(0)
-      mesh.geometry.attributes.dampness.needsUpdate=true
-      hideV.array.fill(0)
-      hideU.needsUpdate=hideV.needsUpdate=true
-    }
-    bones.count=actors.count=body.count=ripples.count=0
+    clearAnimals();ripples.count=0
     updateCover()
     field3D()
     for(const a of census())a.k<3?wildlife(a,t):fauna(a,t)
@@ -2106,19 +2158,53 @@ function createSavanna(T){
     renderer.render(scene,documentary?filmCam:cam)
     c.clearRect(0,0,960,600);pins=[]
     if(documentary)return
-    c.textAlign='center';c.font='bold 12px system-ui'
+    c.textAlign='center';c.font='700 14px "Kit Stencil",system-ui'
     overlay(project)
     for(const p of plots)if(p.safe&&(p.issue||p.health<60)&&!assigned(p)){
       const {x,y}=project(p,.34)
       pins.push({x,y,p,alert:true})
-      oval(x,y,11,11,'#be3715');c.fillStyle='white';c.fillText('!',x,y+4)
+      flag(x,y)
     }
     for(const team of teams)if(team.target){
       const {x,y}=project(team.onFoot?team.target:team,.48),goal=project(team.target)
       c.setLineDash([4,4]);line('#fff6b9',2,x,y,goal.x,goal.y);c.setLineDash([])
-      oval(x,y,10,10,'#123c35');c.fillStyle='white';c.fillText(team.name,x,y+4)
+      oval(x,y,11,11,'#e9bd5c');oval(x,y,9,9,'#4d4a2c');c.fillStyle='#fff6dc';c.fillText(team.name,x,y+5)
     }
   }
   function reset(){built=-1;lastCover=-1}
-  return {render,pick,pan,zoom,home,track,reset}
+  // An ID-card portrait: one animal alone, side on, cut out from its own transparent
+  // frame. The next paint() puts the scene back.
+  let sitting=false
+  function portrait(k){
+    const subject=animals.find(a=>a.k===k&&!a.young)||visitors.find(a=>a.k===k)
+    if(!subject)return null
+    const scenery=scene.children.filter(m=>m.isMesh&&m.visible&&![bones,actors,body].includes(m)),kept=[following,bearing,raise,lens]
+    sitting=true;following=subject;bearing=subject.heading+.35;raise=.12;lens=k===2?50:k===10?70:80
+    try{
+      for(const mesh of scenery)mesh.visible=false
+      clearAnimals()
+      k<3?wildlife(subject,0):fauna(subject,0)
+      upload(actors,body,bones)
+      filmPosition();scene.background=null;scene.fog=null
+      renderer.render(scene,filmCam)
+      return cutOut(renderer.domElement)
+    }finally{
+      for(const mesh of scenery)mesh.visible=true;
+      [following,bearing,raise,lens]=kept;sitting=false
+    }
+  }
+  function cutOut(source){
+    const w=384,h=240,shot=document.createElement('canvas');shot.width=w;shot.height=h
+    const g=shot.getContext('2d',{willReadFrequently:true});g.drawImage(source,0,0,w,h)
+    const data=g.getImageData(0,0,w,h).data
+    let x0=w,y0=h,x1=0,y1=0
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(data[(y*w+x)*4+3]>40){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}
+    if(x1<=x0||y1<=y0)return null
+    // Fit the animal to the card, standing on its lower edge.
+    const card=document.createElement('canvas');card.width=192;card.height=144
+    const size=Math.min(176/(x1-x0),132/(y1-y0)),dw=(x1-x0)*size,dh=(y1-y0)*size
+    card.getContext('2d').drawImage(source,x0*4,y0*4,(x1-x0)*4,(y1-y0)*4,(192-dw)/2,140-dh,dw,dh)
+    return card
+  }
+  return {render,pick,pan,zoom,home,track,reset,portrait}
 }

@@ -86,10 +86,31 @@
           </div>
 
           <div class="ce-caesar-grid">
-            <div class="ce-box">
-              <h2 class="ce-box-title">Cipher Wheel &amp; Shift</h2>
-              <div class="ce-wheel-wrap">
-                <svg id="ce-caesar-wheel" class="ce-wheel-svg" viewBox="0 0 240 240" role="img" aria-label="Caesar cipher dual ring wheel"></svg>
+            <div class="ce-box ce-caesar-stage-box">
+              <h2 class="ce-box-title">Brass Cipher Disk · Drag to Inspect</h2>
+              <div class="ce-3d-stage ce-3d-stage--caesar">
+                <canvas id="ce-caesar-3d" class="ce-3d-canvas" aria-label="Interactive 3D brass and bronze Caesar cipher disk"></canvas>
+                <div class="ce-3d-hud">
+                  <span class="ce-3d-badge">Roman Field Tent · 3D Disk</span>
+                  <div class="ce-3d-hud-actions">
+                    <button type="button" class="ce-3d-demo-btn" data-demo-play="caesar">&#9654; Watch Demo</button>
+                    <button type="button" class="ce-3d-reset" data-3d-reset="caesar" title="Reset 3D camera">Reset</button>
+                  </div>
+                </div>
+                <div class="ce-cutscene-bar" data-cutscene="caesar" hidden>
+                  <div class="ce-cutscene-head">
+                    <span class="ce-cutscene-tag" data-cs-tag></span>
+                    <div class="ce-cutscene-ctrls">
+                      <button type="button" class="ce-cs-btn" data-cs-pause aria-label="Pause demo">&#10074;&#10074;</button>
+                      <button type="button" class="ce-cs-btn" data-cs-stop aria-label="Close demo">&times;</button>
+                    </div>
+                  </div>
+                  <p class="ce-cutscene-sub" data-cs-sub aria-live="polite"></p>
+                  <div class="ce-cutscene-prog"><span data-cs-prog></span></div>
+                </div>
+                <div class="ce-wheel-wrap ce-3d-fallback" id="ce-caesar-fallback" hidden>
+                  <svg id="ce-caesar-wheel" class="ce-wheel-svg" viewBox="0 0 240 240" role="img" aria-label="Caesar cipher dual ring wheel"></svg>
+                </div>
               </div>
               <div class="ce-shift-controls">
                 <label class="ce-field-label" for="ce-caesar-shift">Shift</label>
@@ -139,6 +160,7 @@
             <button type="button" id="ce-enigma-ring-toggle" class="ce-mini-btn" aria-expanded="false" aria-controls="ce-enigma-rings-bar">Rings</button>
             <button type="button" id="ce-enigma-reset" class="ce-mini-btn">Reset Key</button>
             <button type="button" id="ce-enigma-reciprocity" class="ce-btn ce-btn--primary" disabled>Test Reciprocity</button>
+            <button type="button" id="ce-enigma-drawer-toggle" class="ce-mini-btn ce-drawer-toggle" aria-expanded="true" aria-controls="ce-enigma-side" style="margin-left:auto;">Hide Plugboard</button>
           </div>
 
           <div id="ce-enigma-rings-bar" class="ce-enigma-rings-bar" hidden>
@@ -148,60 +170,91 @@
             <label class="ce-field-label" for="ce-ring-sel-2">R <select id="ce-ring-sel-2" class="ce-select"></select></label>
           </div>
 
-          <div class="ce-enigma-grid">
+          <div class="ce-enigma-grid" id="ce-enigma-grid">
             <div class="ce-enigma-deck">
-              <div class="ce-rotors-row">
-                <div id="ce-rotor-box-0" class="ce-rotor-box">
-                  <div class="ce-rotor-meta">
-                    <span class="ce-rotor-title">Left Rotor</span>
-                    <span id="ce-rotor-notch-0" class="ce-rotor-notch">I · Notch Q</span>
-                  </div>
-                  <div class="ce-rotor-wheel">
-                    <span id="ce-rotor-val-0" class="ce-rotor-val">A</span>
-                    <div class="ce-rotor-btns">
-                      <button type="button" class="ce-step-btn" data-rotor-step data-idx="0" data-dir="1" aria-label="Step left rotor forward">&#9650;</button>
-                      <button type="button" class="ce-step-btn" data-rotor-step data-idx="0" data-dir="-1" aria-label="Step left rotor backward">&#9660;</button>
-                    </div>
+              <div class="ce-3d-stage ce-3d-stage--enigma">
+                <canvas id="ce-enigma-3d" class="ce-3d-canvas" aria-label="Interactive 3D Enigma rotor bay cutaway with walnut case, brass wheels, and live electrical signal path"></canvas>
+                <div class="ce-3d-hud">
+                  <span class="ce-3d-badge">WWII Radio Bunker · 3D Cutaway</span>
+                  <div class="ce-3d-hud-actions">
+                    <button type="button" class="ce-3d-demo-btn" data-demo-play="enigma">&#9654; Watch Demo</button>
+                    <button type="button" class="ce-3d-reset" data-3d-reset="enigma" title="Reset 3D camera">Reset</button>
                   </div>
                 </div>
-
-                <div id="ce-rotor-box-1" class="ce-rotor-box">
-                  <div class="ce-rotor-meta">
-                    <span class="ce-rotor-title">Middle Rotor</span>
-                    <span id="ce-rotor-notch-1" class="ce-rotor-notch">II · Notch E</span>
-                  </div>
-                  <div class="ce-rotor-wheel">
-                    <span id="ce-rotor-val-1" class="ce-rotor-val">A</span>
-                    <div class="ce-rotor-btns">
-                      <button type="button" class="ce-step-btn" data-rotor-step data-idx="1" data-dir="1" aria-label="Step middle rotor forward">&#9650;</button>
-                      <button type="button" class="ce-step-btn" data-rotor-step data-idx="1" data-dir="-1" aria-label="Step middle rotor backward">&#9660;</button>
+                <div class="ce-cutscene-bar" data-cutscene="enigma" hidden>
+                  <div class="ce-cutscene-head">
+                    <span class="ce-cutscene-tag" data-cs-tag></span>
+                    <div class="ce-cutscene-ctrls">
+                      <button type="button" class="ce-cs-btn" data-cs-pause aria-label="Pause demo">&#10074;&#10074;</button>
+                      <button type="button" class="ce-cs-btn" data-cs-stop aria-label="Close demo">&times;</button>
                     </div>
                   </div>
+                  <p class="ce-cutscene-sub" data-cs-sub aria-live="polite"></p>
+                  <div class="ce-cutscene-prog"><span data-cs-prog></span></div>
                 </div>
-
-                <div id="ce-rotor-box-2" class="ce-rotor-box">
-                  <div class="ce-rotor-meta">
-                    <span class="ce-rotor-title">Right Rotor</span>
-                    <span id="ce-rotor-notch-2" class="ce-rotor-notch">III · Notch V</span>
-                  </div>
-                  <div class="ce-rotor-wheel">
-                    <span id="ce-rotor-val-2" class="ce-rotor-val">A</span>
-                    <div class="ce-rotor-btns">
-                      <button type="button" class="ce-step-btn" data-rotor-step data-idx="2" data-dir="1" aria-label="Step right rotor forward">&#9650;</button>
-                      <button type="button" class="ce-step-btn" data-rotor-step data-idx="2" data-dir="-1" aria-label="Step right rotor backward">&#9660;</button>
-                    </div>
-                  </div>
-                </div>
+                <svg id="ce-enigma-svg-path" class="ce-signal-svg ce-3d-fallback" viewBox="0 0 680 114" role="img" aria-label="Live electrical signal path through plugboard, rotors, and reflector" hidden></svg>
               </div>
 
-              <svg id="ce-enigma-svg-path" class="ce-signal-svg" viewBox="0 0 680 114" role="img" aria-label="Live electrical signal path through plugboard, rotors, and reflector"></svg>
-              <p id="ce-signal-text" class="ce-signal-text" role="status">Rotors set to AAA. Press any key or type A–Z.</p>
+              <div class="ce-rotor-strip">
+                <div class="ce-rotors-row">
+                  <div id="ce-rotor-box-0" class="ce-rotor-box">
+                    <div class="ce-rotor-meta">
+                      <span class="ce-rotor-title">Left</span>
+                      <span id="ce-rotor-notch-0" class="ce-rotor-notch">I · Q</span>
+                    </div>
+                    <div class="ce-rotor-wheel">
+                      <span id="ce-rotor-val-0" class="ce-rotor-val">A</span>
+                      <div class="ce-rotor-btns">
+                        <button type="button" class="ce-step-btn" data-rotor-step data-idx="0" data-dir="1" aria-label="Step left rotor forward">&#9650;</button>
+                        <button type="button" class="ce-step-btn" data-rotor-step data-idx="0" data-dir="-1" aria-label="Step left rotor backward">&#9660;</button>
+                      </div>
+                    </div>
+                  </div>
 
-              <div id="ce-lampboard" class="ce-lampboard" aria-label="Enigma lampboard"></div>
-              <div id="ce-keyboard" class="ce-keyboard" aria-label="Enigma keyboard"></div>
+                  <div id="ce-rotor-box-1" class="ce-rotor-box">
+                    <div class="ce-rotor-meta">
+                      <span class="ce-rotor-title">Mid</span>
+                      <span id="ce-rotor-notch-1" class="ce-rotor-notch">II · E</span>
+                    </div>
+                    <div class="ce-rotor-wheel">
+                      <span id="ce-rotor-val-1" class="ce-rotor-val">A</span>
+                      <div class="ce-rotor-btns">
+                        <button type="button" class="ce-step-btn" data-rotor-step data-idx="1" data-dir="1" aria-label="Step middle rotor forward">&#9650;</button>
+                        <button type="button" class="ce-step-btn" data-rotor-step data-idx="1" data-dir="-1" aria-label="Step middle rotor backward">&#9660;</button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div id="ce-rotor-box-2" class="ce-rotor-box">
+                    <div class="ce-rotor-meta">
+                      <span class="ce-rotor-title">Right</span>
+                      <span id="ce-rotor-notch-2" class="ce-rotor-notch">III · V</span>
+                    </div>
+                    <div class="ce-rotor-wheel">
+                      <span id="ce-rotor-val-2" class="ce-rotor-val">A</span>
+                      <div class="ce-rotor-btns">
+                        <button type="button" class="ce-step-btn" data-rotor-step data-idx="2" data-dir="1" aria-label="Step right rotor forward">&#9650;</button>
+                        <button type="button" class="ce-step-btn" data-rotor-step data-idx="2" data-dir="-1" aria-label="Step right rotor backward">&#9660;</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <p id="ce-signal-text" class="ce-signal-text" role="status">Rotors set to AAA. Press any key or type A–Z.</p>
+              </div>
+
+              <div class="ce-console-split">
+                <div class="ce-console-pane">
+                  <span class="ce-console-label">Lampboard</span>
+                  <div id="ce-lampboard" class="ce-lampboard" aria-label="Enigma lampboard"></div>
+                </div>
+                <div class="ce-console-pane">
+                  <span class="ce-console-label">Keyboard (or type A–Z)</span>
+                  <div id="ce-keyboard" class="ce-keyboard" aria-label="Enigma keyboard"></div>
+                </div>
+              </div>
             </div>
 
-            <div class="ce-enigma-side">
+            <div class="ce-enigma-side" id="ce-enigma-side">
               <div class="ce-box">
                 <h2 class="ce-box-title">Batch Type (A–Z)</h2>
                 <div class="ce-batch-row">
@@ -222,12 +275,15 @@
                 </div>
               </div>
 
-              <div class="ce-box ce-scroll-pane">
+              <div class="ce-box ce-plug-box">
                 <div style="display:flex; justify-content:space-between; align-items:center; gap:0.4rem; margin-bottom:0.25rem;">
                   <h2 class="ce-box-title" style="margin:0;">Steckerbrett (Plugboard)</h2>
                   <button type="button" id="ce-enigma-clear-plugs" class="ce-mini-btn">Clear Plugs</button>
                 </div>
-                <div id="ce-plugboard-grid" class="ce-plugboard-grid" role="group" aria-label="Plugboard letter sockets"></div>
+                <div class="ce-plugboard-wrap">
+                  <div id="ce-plugboard-grid" class="ce-plugboard-grid" role="group" aria-label="Plugboard letter sockets"></div>
+                  <svg id="ce-plug-cables" class="ce-plug-cables" aria-hidden="true"></svg>
+                </div>
                 <div id="ce-plug-pairs-list" class="ce-plug-pairs"></div>
                 <div class="ce-plug-footer">
                   <span id="ce-plug-status">0 / 10 cable pairs active</span>
@@ -266,15 +322,37 @@
             </div>
 
             <div class="ce-bombe-bottom">
-              <div class="ce-box">
-                <h2 class="ce-box-title">Step 2 · Bombe Drum Bank (17,576 Keys)</h2>
-                <div class="ce-bombe-drums" aria-label="Current Bombe candidate rotor positions">
-                  <span id="ce-bombe-drum-0" class="ce-bombe-drum">A</span>
-                  <span id="ce-bombe-drum-1" class="ce-bombe-drum">A</span>
-                  <span id="ce-bombe-drum-2" class="ce-bombe-drum">A</span>
-                  <span id="ce-bombe-stop-badge" class="ce-stop-badge" hidden>STOP FOUND</span>
+              <div class="ce-box ce-bombe-rack-box">
+                <div class="ce-box-head-inline">
+                  <h2 class="ce-box-title" style="margin:0;">Step 2 · Bombe Drum Bank (17,576 Keys)</h2>
+                  <div class="ce-bombe-drums" aria-label="Current Bombe candidate rotor positions">
+                    <span id="ce-bombe-drum-0" class="ce-bombe-drum">A</span>
+                    <span id="ce-bombe-drum-1" class="ce-bombe-drum">A</span>
+                    <span id="ce-bombe-drum-2" class="ce-bombe-drum">A</span>
+                    <span id="ce-bombe-stop-badge" class="ce-stop-badge" hidden>STOP FOUND</span>
+                  </div>
                 </div>
-                <p class="ce-stop-meta">Each stop means a candidate rotor setting encrypted every crib letter into the observed ciphertext without contradiction.</p>
+                <div class="ce-3d-stage ce-3d-stage--bombe">
+                  <canvas id="ce-bombe-3d" class="ce-3d-canvas" aria-label="Interactive 3D Turing-Welchman Bombe drum bank and relay lamp"></canvas>
+                  <div class="ce-3d-hud">
+                    <span class="ce-3d-badge">Bletchley Hut 6 · 3D Bombe</span>
+                    <div class="ce-3d-hud-actions">
+                      <button type="button" class="ce-3d-demo-btn" data-demo-play="bombe">&#9654; Watch Demo</button>
+                      <button type="button" class="ce-3d-reset" data-3d-reset="bombe" title="Reset 3D camera">Reset</button>
+                    </div>
+                  </div>
+                  <div class="ce-cutscene-bar" data-cutscene="bombe" hidden>
+                    <div class="ce-cutscene-head">
+                      <span class="ce-cutscene-tag" data-cs-tag></span>
+                      <div class="ce-cutscene-ctrls">
+                        <button type="button" class="ce-cs-btn" data-cs-pause aria-label="Pause demo">&#10074;&#10074;</button>
+                        <button type="button" class="ce-cs-btn" data-cs-stop aria-label="Close demo">&times;</button>
+                      </div>
+                    </div>
+                    <p class="ce-cutscene-sub" data-cs-sub aria-live="polite"></p>
+                    <div class="ce-cutscene-prog"><span data-cs-prog></span></div>
+                  </div>
+                </div>
                 <div class="ce-bombe-progress-wrap">
                   <progress id="ce-bombe-progress" value="0" max="17576" aria-label="Bombe search progress"></progress>
                   <span id="ce-bombe-progress-label">0 / 17,576</span>
@@ -297,7 +375,34 @@
             <span id="ce-rsa-status" class="ce-rsa-status" style="margin:0 0 0 auto;" role="status"></span>
           </div>
 
-          <div class="ce-rsa-grid">
+          <div class="ce-rsa-layout">
+            <div class="ce-3d-stage ce-3d-stage--rsa">
+              <canvas id="ce-rsa-3d" class="ce-3d-canvas" aria-label="Interactive 3D RSA mechanism showing prime gears, modular clock padlock, telegraph wire, Alice cylinder lock, and Eve caliper probe"></canvas>
+              <div class="ce-3d-hud">
+                <span class="ce-3d-badge">1977 MIT Crypto Lab · 3D Vault</span>
+                <div class="ce-3d-hud-actions">
+                  <button type="button" class="ce-3d-demo-btn" data-demo-play="rsa">&#9654; Watch Demo</button>
+                  <button type="button" class="ce-3d-reset" data-3d-reset="rsa" title="Reset 3D camera">Reset</button>
+                </div>
+              </div>
+              <div class="ce-cutscene-bar" data-cutscene="rsa" hidden>
+                <div class="ce-cutscene-head">
+                  <span class="ce-cutscene-tag" data-cs-tag></span>
+                  <div class="ce-cutscene-ctrls">
+                    <button type="button" class="ce-cs-btn" data-cs-pause aria-label="Pause demo">&#10074;&#10074;</button>
+                    <button type="button" class="ce-cs-btn" data-cs-stop aria-label="Close demo">&times;</button>
+                  </div>
+                </div>
+                <p class="ce-cutscene-sub" data-cs-sub aria-live="polite"></p>
+                <div class="ce-cutscene-prog"><span data-cs-prog></span></div>
+              </div>
+              <div class="ce-rsa-stage-labels" aria-hidden="true">
+                <span>① Prime Gears (p × q)</span>
+                <span>② Mod N Clock &amp; Public Lock</span>
+                <span>③ Private Cylinder vs. Eve Caliper</span>
+              </div>
+            </div>
+            <div class="ce-rsa-grid">
             <div class="ce-box ce-scroll-pane">
               <h2 class="ce-box-title">1. Alice · Generate Keypair</h2>
               <div style="display:flex; gap:0.4rem; align-items:center; flex-wrap:wrap;">
@@ -340,6 +445,7 @@
               <button type="button" id="ce-rsa-eve-btn" class="ce-btn ce-btn--danger" disabled>Eve: Factor N &amp; Crack</button>
               <p id="ce-rsa-eve-out" class="ce-rsa-trace" role="status"></p>
             </div>
+          </div>
           </div>
         </section>
       </div>

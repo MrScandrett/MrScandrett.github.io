@@ -1,0 +1,87 @@
+/* rosetta3d/scene.mjs: the engine-neutral scene format for Game Studio 3D (pure, no DOM or Three.js).
+ *
+ * A scene is plain JSON, so later phases can edit it, save it and translate it for Godot, Unity or Unreal:
+ *
+ *   { format: 'classroomos-scene3d', version: 1, name, units: 'm', up: 'Y', bounds, spawn: { pos, yaw },
+ *     objects: [{ id, type: 'box', pos: [x,y,z], size: [w,h,d], rot: [x,y,z], color, solid, motion?, name?, group? }],
+ *     zones:   [{ id, label, pos, size, hint, group? }],
+ *     terrain?, water?: { level }, plants? }                      sculpted land: see terrain.mjs
+ *
+ * Conventions match glTF: metres, Y up, a character with yaw 0 faces +Z. `pos` is an object's centre,
+ * `rot` is in degrees, applied X then Y then Z in the object's own axes (Three.js Euler order 'XYZ').
+ * `motion: { by: [x,y,z], period }` slides an object from `pos` to `pos + by` and back every `period` seconds.
+ * Things that share a `group` (its name) are selected and moved together in the editor; games may ignore it.
+ * A zone is an upright box that notices the player and stops nothing.
+ */
+
+import { checkPlants, checkTerrain } from './terrain.mjs';
+
+export const FORMAT = 'classroomos-scene3d';
+const MAX_OBJECTS = 2000;
+
+const isVec = (v) => Array.isArray(v) && v.length === 3 && v.every(Number.isFinite);
+const COLOR = /^#[0-9a-f]{6}$/i;
+
+/* Returns a clean copy, or throws an Error a student can act on. Unknown fields are dropped. */
+export function validateScene(input) {
+  if (!input || input.format !== FORMAT) throw new Error('This is not a ClassroomOS 3D scene file.');
+  if (input.version !== 1) throw new Error(`This scene uses version ${input.version}; this page reads version 1.`);
+  if (!Array.isArray(input.objects) || input.objects.length > MAX_OBJECTS) throw new Error(`A scene needs a list of at most ${MAX_OBJECTS} objects.`);
+  const ids = new Set();
+  const place = (item, kind) => {
+    const id = String(item?.id ?? '');
+    if (!id || ids.has(id)) throw new Error(`Every ${kind} needs its own id (problem: "${id}").`);
+    ids.add(id);
+    if (!isVec(item.pos)) throw new Error(`"${id}" needs a pos of three numbers.`);
+    if (!isVec(item.size) || item.size.some((n) => n <= 0)) throw new Error(`"${id}" needs a size of three numbers above 0.`);
+    if ([...item.pos, ...item.size].some((n) => Math.abs(n) > 10000)) throw new Error(`"${id}" is too big or too far away.`);
+    const out = { id, pos: [...item.pos], size: [...item.size] };
+    if (item.group) out.group = String(item.group).slice(0, 60);
+    return out;
+  };
+  const objects = input.objects.map((o) => {
+    const out = place(o, 'object');
+    if (o.type !== 'box') throw new Error(`"${out.id}" has the unknown type "${o.type}".`);
+    if (o.rot !== undefined && !isVec(o.rot)) throw new Error(`"${out.id}" needs a rot of three angles.`);
+    if (o.color !== undefined && !COLOR.test(o.color)) throw new Error(`"${out.id}" needs a color like #88aacc.`);
+    if (o.name) out.name = String(o.name).slice(0, 60);
+    const m = o.motion;
+    if (m !== undefined && (!isVec(m?.by) || !(m.period >= 1 && m.period <= 600))) throw new Error(`"${out.id}" needs a motion with a "by" of three numbers and a period of 1 to 600 seconds.`);
+    if (m) out.motion = { by: [...m.by], period: m.period };
+    return { ...out, type: 'box', rot: o.rot ? [...o.rot] : [0, 0, 0], color: o.color || '#9aa7b4', solid: o.solid !== false };
+  });
+  const zones = (input.zones || []).map((z) => ({ ...place(z, 'zone'), label: String(z.label || z.id).slice(0, 80), hint: String(z.hint || '').slice(0, 200) }));
+  if (!isVec(input.spawn?.pos)) throw new Error('A scene needs a spawn position.');
+  const bounds = Number(input.bounds);
+  const land = {};
+  if (input.terrain) land.terrain = checkTerrain(input.terrain);
+  if (input.water) { const level = Number(input.water.level); if (!(Math.abs(level) <= 100)) throw new Error('The water needs a level in metres.'); land.water = { level }; }
+  if (input.plants?.length) land.plants = checkPlants(input.plants);
+  return {
+    format: FORMAT, version: 1, name: String(input.name || 'Untitled scene').slice(0, 60), units: 'm', up: 'Y',
+    bounds: bounds > 0 ? bounds : 100,
+    spawn: { pos: [...input.spawn.pos], yaw: Number(input.spawn.yaw) || 0 },
+    objects, zones, ...land,
+  };
+}
+
+/* Column vectors of the box's own axes: the same matrix as Three.js Euler 'XYZ'. */
+export function rotationAxes([dx, dy, dz]) {
+  const r = Math.PI / 180;
+  const a = Math.cos(dx * r), b = Math.sin(dx * r), c = Math.cos(dy * r), d = Math.sin(dy * r), e = Math.cos(dz * r), f = Math.sin(dz * r);
+  return [
+    [c * e, a * f + b * e * d, b * f - a * e * d],
+    [-c * f, a * e - b * f * d, b * e + a * f * d],
+    [d, -b * c, a * c],
+  ];
+}
+
+/* Where a moving object is, 0 (at pos) to 1 (at pos + by). It waits at each end for 15% of the period,
+   long enough to step on, and eases between so riders are not jerked. */
+export function motionAt(motion, time) {
+  const phase = (time / motion.period) % 1, there = phase < 0.5 ? phase * 2 : 2 - phase * 2;
+  const s = Math.min(1, Math.max(0, (there - 0.15) / 0.7));
+  return s * s * (3 - 2 * s);
+}
+
+export const inZone = (zone, p) => zone.pos.every((c, i) => Math.abs(p[i] - c) <= zone.size[i] / 2);

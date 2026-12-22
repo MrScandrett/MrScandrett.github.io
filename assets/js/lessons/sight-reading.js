@@ -331,7 +331,7 @@
     el('details').hidden=false;
     el('details').open=false;
     el('rows').replaceChildren(...rows.map(text=>{const li=document.createElement('li');li.textContent=text;return li;}));
-    window.SheetMusicTrainer?.recordActivity('timed',correct,notes.length + remaining.length);
+    window.SheetMusicTrainer?.recordActivity('timed',correct,notes.length + remaining.length,'sight:'+level());
     if(correct===notes.length && !remaining.length) passes++;
   }
   function endTake() {
@@ -415,7 +415,7 @@
     while(notes[index]?.done) index++;
     draw();
     if(index===notes.length) {
-      window.SheetMusicTrainer?.recordActivity('reading',Number(!errors),1);
+      window.SheetMusicTrainer?.recordActivity('reading',Number(!errors),1,'sight:'+level());
       if(!errors) passes++;
       msg('Complete · '+notes.length+' notes · '+errors+' retries.');
     } else msg(label(hit.name)+' ✓ · '+notes.filter(n=>n.done).length+' of '+notes.length);
@@ -614,6 +614,7 @@
   }
   el('sync').onclick=()=>sync(true);
   el('open').onclick=()=>{panel.showModal();sync(false);panel.scrollTop=0;};
+  window.SightReading={open(which){panel.showModal();sync(false);el('level').value=String(which);configure();panel.scrollTop=0;}};
   el('close').onclick=()=>panel.close();
   panel.onclose=disconnect;
   window.addEventListener('pagehide',disconnect);

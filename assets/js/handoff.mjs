@@ -71,12 +71,18 @@ export function arrivedByHandoff() {
 }
 
 /* Call straight from a click: the tab is opened before the await, so the
-   browser doesn't treat it as a pop-up. Falls back to this tab. */
+   browser doesn't treat it as a pop-up. Falls back to this tab.
+   `file` may be an async function, for a file that takes a moment to make. */
 export async function sendAndOpen(url, file, { newTab = true } = {}) {
   const target = new URL(url, location.href);
   target.searchParams.set('from', 'handoff');
   const win = newTab ? window.open('', '_blank') : null;
   try {
+    if (typeof file === 'function') {
+      if (win) win.document.body.textContent = 'Getting your model ready…';
+      await new Promise((resolve) => setTimeout(resolve, 30));   // let that line, and the page's own status, paint first
+      file = await file();
+    }
     await sendFile(file);
   } catch (error) {
     win?.close();

@@ -1,101 +1,240 @@
-/* Terminal green is gone. The page is the inside of the hole: soot, damp
-   stone, and the small amount of warm light the adventurer brought with her.
-   Type is a bookish serif rather than a monospace, except on the map, which
-   is still the terminal's job. */
+/* Grimdark armory: blackened iron, worn bronze, bone-white lettering,
+   oxblood leather and a physical-looking campaign map. The game itself
+   retains its lantern-lit palette; UI decoration must never obscure it.
+
+   The game always fits the window: a bar of numbers, the dungeon taking all
+   the room that is left, a line of what just happened, and on a touch screen
+   the buttons. Nothing scrolls while you play. */
+
+:root {
+  color-scheme: dark;
+  --iron: #111316;
+  --iron-light: #242729;
+  --iron-edge: #4b4944;
+  --bronze: #a38b60;
+  --bronze-bright: #e2c69a;
+  --bone: #eee5d5;
+  --muted: #c1b7a6;
+  --blood: #b4413c;
+  --blood-light: #ffb1a5;
+  --panel: linear-gradient(155deg, #27282a 0%, #17191b 22%, #101113 72%, #1c1a19 100%);
+}
 
 * {
   box-sizing: border-box;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 body {
   margin: 0;
-  min-height: 100vh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  overflow: hidden;
   background:
-    radial-gradient(ellipse at 50% -10%, #33261a 0%, #150f0c 45%, #07060a 100%);
+    radial-gradient(ellipse at 50% 0%, #2a251f 0%, transparent 60%),
+    repeating-linear-gradient(115deg, #ffffff03 0 1px, transparent 1px 7px),
+    #0c0d0f;
   font-family: Georgia, "Iowan Old Style", "Palatino Linotype", serif;
-  color: #d9c9ad;
-  padding: 20px;
+  color: var(--bone);
 }
 
 .wrap {
+  display: grid;
+  grid-template: "bar" auto "stage" minmax(0, 1fr) "message" auto / minmax(0, 1fr);
+  gap: 8px;
   width: 100%;
-  max-width: 940px;
-  text-align: center;
+  height: 100vh;
+  height: 100dvh;
+  margin: 0 auto;
+  padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
+    max(8px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+}
+
+/* --- The bar ------------------------------------------------------------ */
+
+.bar {
+  grid-area: bar;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  min-width: 0;
+  padding: 7px 9px;
+  border: 1px solid #514b3d;
+  border-radius: 2px;
+  background: var(--panel);
+  box-shadow: inset 0 1px #ffffff12, inset 0 -2px #0009, 0 4px 14px #0008;
+}
+
+h1,
+h2 {
+  margin: 0;
+  font-weight: 400;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--bone);
+  text-shadow: 0 2px #000, 0 0 18px #c89e6540;
 }
 
 h1 {
-  margin: 0 0 4px;
-  font-size: 2.3rem;
-  font-weight: 400;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: #f0dcb4;
-  text-shadow: 0 0 22px rgba(255, 180, 87, 0.28), 0 2px 6px rgba(0, 0, 0, 0.8);
-}
-
-.subtitle {
-  margin: 0 auto 16px;
-  max-width: 620px;
-  font-size: 0.92rem;
-  font-style: italic;
-  opacity: 0.7;
+  font-size: clamp(1.1rem, 2.2vw, 1.75rem);
+  font-weight: 700;
 }
 
 .stats {
   display: flex;
-  align-items: stretch;
+  flex: 1;
   justify-content: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 12px;
+  gap: 6px;
+  min-width: 0;
 }
 
 .stat {
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  min-width: 94px;
-  padding: 6px 14px;
-  border: 1px solid rgba(255, 180, 87, 0.18);
-  border-radius: 3px;
-  background: rgba(255, 180, 87, 0.05);
+  gap: 1px;
+  min-width: 66px;
+  padding: 5px 10px 6px;
+  border: 1px solid #48443c;
+  border-top-color: #78674a;
+  border-radius: 1px;
+  background: linear-gradient(#0d0f11, #1c1b1b);
+  box-shadow: inset 0 1px 4px #000b, 0 1px #ffffff0a;
+  text-align: center;
 }
 
 .stat .label {
   font-size: 0.66rem;
   text-transform: uppercase;
-  letter-spacing: 0.14em;
-  opacity: 0.6;
+  letter-spacing: 0.1em;
+  color: var(--muted);
 }
 
 .stat .value {
-  font-size: 1.3rem;
-  color: #ffcb7a;
+  font-size: 1.15rem;
+  line-height: 1.2;
+  color: var(--bronze-bright);
+  font-variant-numeric: tabular-nums lining-nums;
+  white-space: nowrap;
 }
 
 .stat .value.low {
-  color: #e2685c;
+  color: var(--blood-light);
 }
 
+.stat.health {
+  min-width: 120px;
+  border-color: #643f39;
+  border-top-color: #a66957;
+  background: linear-gradient(#1c0d0e, #211617);
+}
+.stat.health .value { color: #f4d5c9; }
+.stat.health .value.low { color: var(--blood-light); }
+.stat:has(#stat-potions) .value { color: #b4ccb9; }
+.stat:has(#stat-gold) .value { color: #f0cf91; }
+.stat:has(#stat-seed) { max-width: 170px; }
+#stat-seed { overflow: hidden; text-overflow: ellipsis; }
+
+
+
+
+button {
+  padding: 9px 18px;
+  border: 1px solid #77684e;
+  border-top-color: #a18a60;
+  border-radius: 2px;
+  background: linear-gradient(170deg, #303132, #1d1f20 45%, #121315);
+  box-shadow: inset 0 1px #ffffff14, inset 0 -2px #0007, 0 2px 3px #0009;
+  color: var(--bronze-bright);
+  font-family: inherit;
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+
+button:hover {
+  color: #fff4de;
+  border-color: var(--bronze-bright);
+}
+
+:focus-visible {
+  outline: 3px solid #f2d8aa;
+  outline-offset: 2px;
+}
+
+/* --- The dungeon -------------------------------------------------------- */
+
 .stage {
+  grid-area: stage;
   position: relative;
-  width: 100%;
-  max-width: 900px;
-  margin: 0 auto;
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid #6c5d47;
+  border-radius: 2px;
+  background: #07060a;
+  box-shadow: 0 0 0 2px #171717, 0 0 0 3px #34322d, 0 14px 40px #000c;
 }
 
 canvas#game {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
-  aspect-ratio: 900 / 560;
-  background: #07060a;
-  border: 1px solid #3a2c20;
-  border-radius: 4px;
-  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.75), inset 0 0 60px rgba(0, 0, 0, 0.6);
-  touch-action: manipulation;
+  height: 100%;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* An engraved bevel above the playfield, never an input target. */
+.stage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  box-shadow: inset 0 0 0 1px #c7aa7440, inset 0 0 12px 1px #0008;
+}
+canvas#game:focus-visible {
+  outline-offset: -3px;
+}
+
+.wound,
+.floats {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.wound {
+  opacity: 0;
+  box-shadow: inset 0 0 90px 24px rgba(200, 40, 24, 0.75);
+}
+
+.float {
+  position: absolute;
+  font-size: clamp(1.15rem, 3.2vmin, 2rem);
+  font-weight: 700;
+  white-space: nowrap;
+  text-shadow: 0 0 5px #000, 0 2px 4px #000, 0 0 2px #000;
+}
+
+.float.dealt {
+  color: #fff3d6;
+}
+
+.float.taken {
+  color: var(--blood-light);
+}
+
+.float.healed {
+  color: #8ff0c6;
+}
+
+.float.coin {
+  color: #ffd166;
 }
 
 /* The old terminal view, kept where it belongs: a map, drawn in ink, that you
@@ -104,21 +243,23 @@ canvas#game {
   position: absolute;
   left: 10px;
   bottom: 10px;
-  padding: 7px 8px 4px;
-  border: 1px solid rgba(120, 92, 58, 0.5);
-  border-radius: 2px;
-  background: rgba(18, 13, 9, 0.82);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.6);
+  padding: 8px 9px 6px;
+  border: 1px solid #8b7651;
+  border-radius: 1px;
+  background:
+    radial-gradient(ellipse at 30% 14%, #ead3a3b0, transparent 70%),
+    repeating-linear-gradient(12deg, #3d2b1610 0 1px, transparent 1px 5px),
+    linear-gradient(125deg, #b49a6b, #d6be8e 34%, #b69a6c);
+  box-shadow: inset 0 0 14px #442a16a6, 0 0 0 3px #221b15, 0 4px 15px #000d;
   pointer-events: none;
 }
 
 .parchment canvas {
   display: block;
-  width: 340px;
-  max-width: 42vw;
+  width: clamp(130px, 28vw, 340px);
   height: auto;
   image-rendering: pixelated;
-  opacity: 0.92;
+  opacity: 1;
 }
 
 .parchment-label {
@@ -126,185 +267,890 @@ canvas#game {
   margin-top: 3px;
   font-size: 0.6rem;
   letter-spacing: 0.1em;
+  text-align: center;
   text-transform: uppercase;
-  opacity: 0.4;
+  color: #362517;
+  font-weight: 700;
+  border-top: 1px solid #664a2c70;
+  padding-top: 3px;
 }
 
-/* Death card: DOM text over the canvas, so it stays crisp at any display
-   scale and a screen reader can reach it. */
-.overlay {
+.notes {
   position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  border-radius: 4px;
-  background: radial-gradient(ellipse at 50% 50%, rgba(30, 8, 6, 0.55), rgba(4, 3, 4, 0.9));
+  top: 10px;
+  left: 10px;
+  max-width: min(330px, calc(100% - 20px));
+  margin: 0;
+  padding: 6px 12px;
+  border: 1px solid #6f5c40;
+  border-left: 3px solid #b28c59;
+  background: #161413ee;
+  box-shadow: 0 3px 12px #000b;
+  font-size: 0.88rem;
+  font-style: italic;
+  line-height: 1.45;
+  list-style: none;
+  color: #e3cfa8;
   pointer-events: none;
 }
 
-.overlay[hidden] {
-  display: none;
-}
-
-.overlay-title {
-  font-size: clamp(1.7rem, 5vw, 2.8rem);
-  letter-spacing: 0.3em;
-  color: #e8b5a0;
-  text-shadow: 0 0 26px rgba(226, 104, 92, 0.5);
-}
-
-.overlay-sub {
-  font-size: 0.9rem;
-  font-style: italic;
-  opacity: 0.75;
-}
-
+/* Two lines are always kept free, so a long turn never resizes the dungeon. */
 .message {
-  min-height: 1.5em;
-  margin: 12px auto 0;
-  max-width: 700px;
+  grid-area: message;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.7em;
+  height: 2.7em;
+  margin: 0;
+  padding: 4px 12px;
+  overflow: hidden;
+  border: 1px solid #514735;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #171819, #100e0f);
+  box-shadow: inset 0 1px 4px #0009;
   font-size: 1rem;
   font-style: italic;
+  line-height: 1.3;
+  text-align: center;
   color: #e3cfa8;
 }
 
 .message.dire {
-  color: #e2685c;
+  color: var(--blood-light);
+  border-color: #9e5145;
+  background: #2a1014;
 }
 
-.controls {
-  margin-top: 12px;
-  display: flex;
+/* --- Buttons for fingers ------------------------------------------------ */
+
+.pad {
+  display: none;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.pad button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  font-size: 1.3rem;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.pad button.down {
+  background: #534030;
+  color: #fff3d6;
+}
+
+.dirs {
+  grid-area: dirs;
+  grid-template: repeat(3, var(--key)) / repeat(3, var(--key));
+  gap: 5px;
+}
+
+.acts {
+  grid-area: acts;
   flex-direction: column;
-  align-items: center;
-  gap: 7px;
+  justify-content: center;
+  gap: 10px;
 }
 
-.keys {
-  font-size: 0.82rem;
-  opacity: 0.72;
+.pad.acts button {
+  width: 100%;
+  min-height: 54px;
+  padding: 0 14px;
+  font-size: 1.05rem;
+  white-space: nowrap;
 }
 
-.keys strong {
-  font-weight: 400;
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
-  font-size: 0.72rem;
-  opacity: 0.7;
+#descendBtn {
+  opacity: 0.78;
 }
 
-kbd {
-  display: inline-block;
-  margin: 0 1px;
-  padding: 1px 6px;
-  border: 1px solid rgba(255, 180, 87, 0.28);
-  border-radius: 3px;
-  background: rgba(255, 180, 87, 0.07);
-  font-family: "Courier New", monospace;
-  font-size: 0.78rem;
-  color: #ffcb7a;
+#descendBtn.ready {
+  opacity: 1;
+  border-color: #d2b17c;
+  background: linear-gradient(#5d312b, #36191c);
+  color: #fff3d6;
+  box-shadow: 0 0 18px rgba(255, 180, 87, 0.45);
 }
 
-#startBtn {
-  margin-top: 6px;
-  padding: 9px 24px;
-  border: 1px solid #d09a4a;
-  border-radius: 2px;
-  background: linear-gradient(#3a2716, #241708);
-  color: #ffcb7a;
-  font-family: inherit;
-  font-size: 0.95rem;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  cursor: pointer;
-  transition: box-shadow 0.15s ease, color 0.15s ease;
+body[data-input="touch"] .dirs {
+  display: grid;
 }
 
-#startBtn:hover {
-  color: #ffe2b0;
-  box-shadow: 0 0 18px rgba(255, 180, 87, 0.3);
+body[data-input="touch"] .acts {
+  display: flex;
 }
 
-.credit {
-  margin-top: 16px;
-  font-size: 0.74rem;
-  opacity: 0.42;
+body[data-input="touch"] .wrap {
+  --key: clamp(46px, 13.5vw, 76px);
+  grid-template:
+    "bar bar" auto "stage stage" minmax(0, 1fr) "message message" auto "dirs acts" auto / auto minmax(0, 1fr);
+  column-gap: 18px;
 }
 
-.credit code {
-  padding: 1px 5px;
-  border-radius: 3px;
-  background: rgba(255, 255, 255, 0.07);
-  font-size: 0.72rem;
+/* A screen on its side has no height to spare: thumbs go either side. */
+@media (orientation: landscape) {
+  body[data-input="touch"] .wrap {
+    --key: clamp(44px, 7.2vw, 76px);
+    grid-template:
+      "bar bar bar" auto "dirs stage acts" minmax(0, 1fr) "message message message" auto / auto minmax(0, 1fr) minmax(96px, 12vw);
+    column-gap: 10px;
+  }
+
+  body[data-input="touch"] .dirs {
+    align-self: end;
+  }
+
+  body[data-input="touch"] .acts {
+    justify-content: flex-end;
+  }
 }
 
-@media (max-width: 620px) {
+body[data-input="touch"] #menuBtn {
+  min-height: 44px;
+}
+
+/* A projector or a 4K wall: everything grows so the back row can read it. */
+@media (min-width: 2200px) and (min-height: 1200px) {
+  html {
+    font-size: 26px;
+  }
+
+  .parchment canvas {
+    width: 620px;
+  }
+}
+
+/* --- Smaller windows ---------------------------------------------------- */
+
+@media (max-width: 900px) {
+  .stat.extra {
+    display: none;
+  }
+}
+
+@media (max-width: 700px) {
+  h1 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .bar {
+    gap: 6px;
+  }
+
+  .stats {
+    gap: 4px;
+  }
+
+  .stat {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 3px 4px 4px;
+  }
+
+  .stat.health {
+    min-width: 66px;
+  }
+
+  .stat .label {
+    font-size: 0.6rem;
+    letter-spacing: 0;
+  }
+
+  .stat .value {
+    font-size: 1rem;
+  }
+
+  #menuBtn {
+    min-height: 44px;
+    padding: 0 10px;
+  }
+
+  .message {
+    height: 3.9em;
+    font-size: 0.92rem;
+  }
+}
+
+@media (max-width: 700px), (max-height: 560px) {
   .parchment {
     left: 6px;
     bottom: 6px;
-    padding: 4px 5px 2px;
+    padding: 4px 5px;
   }
 
   .parchment-label {
     display: none;
   }
+
+  .notes {
+    top: 6px;
+    left: 6px;
+    padding: 3px 8px;
+    font-size: 0.78rem;
+    line-height: 1.35;
+  }
 }
 
-/* On a landscape phone the title, blurb and six stat chips left barely a strip
-   of dungeon. Collapse the chrome and size the view by height instead. */
-@media (orientation: landscape) and (max-height: 560px) {
-  body {
-    padding: 6px 8px;
-  }
-
-  h1 {
-    font-size: 1.1rem;
-    margin-bottom: 0;
-  }
-
-  .subtitle,
-  .credit {
-    display: none;
-  }
-
-  .stats {
-    gap: 8px;
-    margin: 4px 0;
+@media (max-height: 560px) {
+  .wrap {
+    gap: 4px;
+    padding-top: max(4px, env(safe-area-inset-top));
+    padding-bottom: max(4px, env(safe-area-inset-bottom));
   }
 
   .stat {
-    padding: 2px 6px;
+    flex-direction: row;
+    align-items: baseline;
+    gap: 6px;
+    padding: 2px 8px;
   }
 
-  .stat .label {
-    font-size: 0.55rem;
+  body[data-input="touch"] #menuBtn {
+    min-height: 36px;
+    padding: 0 16px;
   }
 
   .stat .value {
-    font-size: 0.85rem;
+    font-size: 0.95rem;
   }
 
-  canvas#game {
-    height: calc(100dvh - 84px);
-    width: auto;
-    max-width: 100%;
-    margin: 0 auto;
+
+  .parchment canvas {
+    width: clamp(110px, 20vw, 200px);
+  }
+
+  .message {
+    height: 1.5em;
+    font-size: 0.9rem;
   }
 }
 
-@media (orientation: portrait) and (max-width: 620px) {
-  h1 {
-    font-size: 1.4rem;
-  }
+/* --- The menu ----------------------------------------------------------- */
 
-  .subtitle {
-    font-size: 0.8rem;
-  }
+dialog {
+  color-scheme: dark;
+  width: min(37.6rem, calc(100vw - 24px)); /* in rem, so it grows with its letters on a projector */
+  max-height: calc(100vh - 24px);
+  max-height: calc(100dvh - 24px);
+  padding: clamp(15px, 3.2vmin, 28px);
+  overflow-y: auto;
+  border: 1px solid #947b53;
+  border-radius: 2px;
+  background:
+    radial-gradient(ellipse at top, #4b2b2670 0%, transparent 40%),
+    repeating-linear-gradient(115deg, #ffffff03 0 1px, transparent 1px 8px),
+    linear-gradient(155deg, #252424, #141517 35%, #101012 80%);
+  color: var(--bone);
+  text-align: center;
+  box-shadow: inset 0 0 0 4px #171719, inset 0 0 0 5px #514737,
+    0 0 0 3px #30291e, 0 24px 80px #000;
+}
 
-  .stats {
-    gap: 8px;
+dialog::backdrop {
+  background: radial-gradient(ellipse at 50% 45%, #0807094d, #040405da);
+}
+
+dialog h2 {
+  font-size: clamp(1.7rem, 6vw, 3rem);
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  line-height: 1.15;
+}
+
+dialog h2::after {
+  content: "";
+  display: block;
+  height: 2px;
+  margin: 12px auto 3px;
+  max-width: 75%;
+  background: linear-gradient(90deg, transparent, #a98b5c, transparent);
+}
+dialog[data-state="fall"] {
+  border-color: #a4584a;
+  background: radial-gradient(ellipse at top, #5a151b80, transparent 60%), #151013;
+}
+dialog[data-state="fall"] h2 { color: #f1b5a6; }
+
+.menu-lede {
+  margin: 8px auto 0;
+  max-width: 42ch;
+  font-style: italic;
+  line-height: 1.4;
+}
+
+.menu-run {
+  margin: 10px 0 0;
+  font-size: 0.92rem;
+  color: var(--bronze-bright);
+  overflow-wrap: anywhere;
+}
+
+.menu-run:empty {
+  display: none;
+}
+
+.menu-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin: 14px 0;
+}
+
+.menu-actions button {
+  min-height: 46px;
+  flex: 1 1 auto;
+  font-weight: 700;
+}
+.menu-actions button.primary { letter-spacing: .025em; }
+
+button.primary {
+  border-color: #d2b17c;
+  background: linear-gradient(#5d312b, #36191c);
+  color: #fff3d6;
+}
+
+.menu-options {
+  padding: 12px 0 4px;
+  border-top: 1px solid #5e513b;
+  text-align: left;
+}
+
+.kinds {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+  gap: 8px;
+  margin: 0 0 14px;
+  padding: 0;
+  border: 0;
+}
+
+.kinds legend {
+  margin-bottom: 6px;
+  padding: 0;
+}
+
+.menu-options .kind {
+  display: flex;
+  gap: 10px;
+  padding: 10px;
+  border: 1px solid #514d43;
+  border-radius: 2px;
+  background: #111214;
+  font-size: 0.88rem;
+  line-height: 1.35;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.kind strong {
+  display: block;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--bone);
+}
+
+.kind input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 1px 0 0;
+  accent-color: var(--bronze-bright);
+}
+
+.menu-options .kind:has(:checked) {
+  border-color: #b99e6b;
+  background: linear-gradient(130deg, #372624, #1e1c1c);
+  box-shadow: inset 3px 0 #9a4b3b;
+}
+
+.menu-options label {
+  display: block;
+}
+
+#seedBox {
+  display: block;
+  width: 100%;
+  margin-top: 5px;
+  padding: 10px 12px;
+  border: 1px solid #78684d;
+  border-radius: 2px;
+  background: #0b0c0d;
+  box-shadow: inset 0 2px 5px #000b;
+  color: #ffe2b0;
+  font: inherit;
+  font-size: 1rem; /* smaller than this and iPhones zoom the page */
+}
+
+#seedBox::placeholder {
+  color: #9c8d74;
+}
+
+.menu-options .check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+#fatedDice {
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: var(--bronze-bright);
+}
+
+.help {
+  margin: 5px 0 8px;
+  font-size: 0.86rem;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.check + .help {
+  margin-top: -4px;
+}
+
+details {
+  margin-top: 6px;
+  border-top: 1px solid #514735;
+  text-align: left;
+}
+
+summary {
+  padding: 12px 0;
+  color: var(--bronze-bright);
+  cursor: pointer;
+}
+
+details ul {
+  margin: 0 0 12px;
+  padding-left: 1.2em;
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+
+kbd {
+  display: inline-block;
+  margin: 0 1px;
+  padding: 0 6px;
+  border: 1px solid rgba(255, 180, 87, 0.28);
+  border-radius: 3px;
+  background: rgba(255, 180, 87, 0.07);
+  font-family: "Courier New", monospace;
+  font-size: 0.82rem;
+  color: var(--bronze-bright);
+}
+
+.save-note,
+.credit {
+  margin: 8px 0 0;
+  font-size: 0.82rem;
+  font-style: italic;
+  color: var(--muted);
+}
+
+/* Keep the iron frame compact on small screens. The HUD and touch targets
+   keep their existing semantics; no decorative layer intercepts input. */
+@media (max-width: 700px) {
+  .bar { padding: 4px; gap: 4px; }
+  .stats { gap: 3px; }
+  .stat { padding-inline: 4px; }
+  .stat.health { min-width: 60px; }
+  #menuBtn { padding-inline: 8px; }
+  .message { min-height: 3.9em; }
+}
+@media (max-width: 380px) {
+  .wrap { padding-inline: max(6px, env(safe-area-inset-left)); }
+  .stat .label { font-size: .57rem; }
+  .stat .value { font-size: .9rem; }
+  .stat.health { min-width: 52px; }
+}
+@media (max-height: 560px) {
+  .bar { padding: 3px 5px; }
+  .message { height: 2.2em; min-height: 2.2em; padding-block: 2px; }
+  body[data-input="touch"] #menuBtn { min-height: 44px; }
+  dialog { padding: 14px 18px; }
+  dialog h2 { font-size: clamp(1.5rem, 5vw, 2rem); }
+  dialog h2::after { margin-top: 6px; }
+}
+@media (max-width: 700px) and (max-height: 560px) {
+  .stat { flex-direction: column; align-items: center; gap: 1px; }
+}
+@media (prefers-reduced-motion: reduce) {
+}
+
+/* --- Forged interface: the cut metal frame is a true nine-slice, not a
+   raster stretched across the screen. The surface grain is local and static. */
+@font-face {
+  font-family: Crawlspace Cinzel;
+  src: url("ui/Cinzel-Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+}
+:root {
+  --frame: url("ui/iron-frame.svg");
+  --grain: url("ui/grain.svg");
+  --cut: polygon(8px 0, calc(100% - 8px) 0, 100% 8px, 100% calc(100% - 8px), calc(100% - 8px) 100%, 8px 100%, 0 calc(100% - 8px), 0 8px);
+  --vessel: polygon(25% 0, 75% 0, 100% 25%, 100% 75%, 75% 100%, 25% 100%, 0 75%, 0 25%);
+}
+h1, h2 {
+  font-family: "Crawlspace Cinzel", Georgia, serif;
+  letter-spacing: .075em;
+  text-shadow: 0 1px #100e0d, 0 2px 2px #000, 0 0 15px #c0925538;
+}
+.bar {
+  position: relative;
+  isolation: isolate;
+  border: 10px solid transparent;
+  border-image: var(--frame) 24 / 10px stretch;
+  padding: 1px 6px;
+  gap: 8px 14px;
+  background: var(--grain), radial-gradient(ellipse at 22% 0%, #3d3528, #18191c 49%, #101113 92%);
+  background-blend-mode: soft-light, normal;
+  box-shadow: inset 0 2px 10px #000c, 0 5px 14px #0009;
+}
+.bar h1 { flex: none; font-size: clamp(1.1rem, 2vw, 1.7rem); }
+.stats { gap: 0; align-items: center; }
+.stat {
+  background: none;
+  border: none;
+  box-shadow: none;
+  padding: 4px 12px;
+  min-width: 64px;
+  justify-content: center;
+}
+.stat + .stat::before {
+  content: "";
+  position: absolute;
+  top: 5px;
+  bottom: 5px;
+  left: 0;
+  width: 1px;
+  background: linear-gradient(transparent, #ae946866, #806c4d66, transparent);
+}
+.stat .label { text-shadow: 0 1px 2px #000; }
+.stat .value { text-shadow: 0 2px 2px #000; font-weight: 700; }
+.stat.health {
+  --vessel-size: 45px;
+  display: grid;
+  grid-template-columns: var(--vessel-size) minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  column-gap: 9px;
+  row-gap: 0;
+  min-width: 126px;
+  background: none;
+  border: none;
+  padding-block: 0;
+}
+.stat.health .label { grid-column: 2; align-self: end; }
+.stat.health .value { grid-column: 2; align-self: start; }
+.health-reliquary {
+  position: relative;
+  width: var(--vessel-size);
+  height: var(--vessel-size);
+  grid-column: 1;
+  grid-row: 1 / 3;
+  align-self: center;
+  --health: 1;
+  clip-path: var(--vessel);
+  background: conic-gradient(from 32deg, #d6ba86, #544331 13%, #231c1a 28%, #917752 45%, #c6ae7a 57%, #32291f 75%, #6b573b 88%, #d6ba86);
+}
+.health-reliquary::before {
+  content: "";
+  position: absolute;
+  inset: 2px;
+  clip-path: var(--vessel);
+  background: #1a1211;
+}
+.health-glass {
+  display: block;
+  position: absolute;
+  inset: 4px;
+  clip-path: var(--vessel);
+  overflow: hidden;
+  background: radial-gradient(ellipse at 30% 20%, #3c2020, #100a0c 75%);
+  box-shadow: inset 0 0 5px 2px #000d;
+}
+#healthFill {
+  position: absolute;
+  display: block;
+  inset: auto 0 0;
+  height: calc(var(--health) * 100%);
+  background: radial-gradient(ellipse at 45% 0%, #f9856b 0%, #b23b38 32%, #6e161f 78%, #3b1017);
+  box-shadow: inset 0 1px #ffa08b99, inset 0 -3px 7px #4e1019;
+  transition: height .46s cubic-bezier(.18,.76,.25,1.08);
+  overflow: hidden;
+}
+#healthFill::before {
+  content: "";
+  position: absolute;
+  inset: 0 -25% auto;
+  height: 5px;
+  background: radial-gradient(ellipse 10px 4px at 10px 0, #ffb49b, transparent 95%) repeat-x;
+  background-size: 20px 5px;
+  opacity: .67;
+  animation: meniscus 7s ease-in-out infinite alternate;
+}
+#healthFill::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 20% 75%, #ffccb85e 0 1px, transparent 2px),
+    radial-gradient(circle at 66% 40%, #ffb3a84d 0 1px, transparent 2px),
+    radial-gradient(circle at 80% 85%, #ffb3a83a 0 1px, transparent 2px);
+  animation: suspended-bubbles 4.8s ease-in-out infinite alternate;
+}
+.health-glass::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 30% 16%, #ffffff83 0%, #ffcaba22 16%, transparent 31%),
+    linear-gradient(140deg, #fff2de19 0%, transparent 50%, #0006 75%);
+  box-shadow: inset 0 0 3px 1px #11080a;
+}
+.health-reliquary.low #healthFill { background: linear-gradient(#ff9d78, #c12f3e 38%, #65131d); }
+.health-reliquary.empty #healthFill { visibility: hidden; }
+@keyframes meniscus { from { transform: translateX(-5px) scaleY(.7); } to { transform: translateX(5px) scaleY(1); } }
+@keyframes suspended-bubbles { from { transform: translateY(3px); } to { transform: translateY(-4px); } }
+
+.stage::after {
+  z-index: 3;
+  border: 12px solid transparent;
+  border-image: var(--frame) 24 / 12px stretch;
+  box-shadow: inset 0 0 12px 2px #0007;
+}
+.stage { border: 0; box-shadow: 0 2px 12px #000b; }
+.parchment {
+  left: 16px;
+  bottom: 16px;
+  isolation: isolate;
+  border: none;
+  padding: 10px 12px 8px;
+  background: none;
+  box-shadow: none;
+  filter: drop-shadow(0 3px 5px #000c);
+}
+.parchment::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  clip-path: polygon(2% 0, 44% 2%, 69% 0, 98% 4%, 100% 18%, 98.5% 63%, 100% 89%, 96% 100%, 51% 98%, 30% 100%, 1% 96%, 2% 61%, 0 21%);
+  background: var(--grain), radial-gradient(ellipse at 40% 30%, #f2dbad, #b69a69 90%);
+  background-blend-mode: multiply, normal;
+  box-shadow: inset 0 0 17px 3px #654528b0;
+}
+.parchment::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 15px;
+  height: 17px;
+  background: linear-gradient(135deg, #e6cfa0 48%, #7e5a36 55%, #c2a372 75%);
+  clip-path: polygon(0 0, 100% 100%, 0 100%);
+}
+.notes { top: 15px; left: 15px; }
+.message {
+  position: relative;
+  border: 7px solid transparent;
+  border-image: var(--frame) 24 / 7px stretch;
+  background: var(--grain), linear-gradient(#1b1c1d, #101012);
+  background-blend-mode: soft-light, normal;
+  padding: 0 8px;
+  box-shadow: inset 0 1px 5px #000c;
+}
+.message.dire { background: radial-gradient(ellipse, #39171a, #1b0f12); }
+
+/* The visible plate is beveled and clipped; the actual button retains its
+   rectangular touch target and keyboard outline. */
+button {
+  position: relative;
+  isolation: isolate;
+  background: none;
+  box-shadow: none;
+  border: 0;
+  --plate: linear-gradient(155deg, #4a4741, #242323 43%, #151416 88%);
+  --rim: linear-gradient(140deg, #cfb482, #6a5539 24%, #27221e 60%, #aa8a55);
+  transition: color .15s, translate .11s cubic-bezier(.2,.75,.22,1.2);
+}
+button::before, button::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  clip-path: var(--cut);
+}
+button::before { inset: 0; z-index: -2; background: var(--rim); filter: drop-shadow(0 2px 2px #000); }
+button::after { inset: 2px; z-index: -1; background: var(--grain), var(--plate); background-blend-mode: soft-light, normal; box-shadow: inset 0 2px 0 #ffffff1c, inset 0 -3px 4px #0008; }
+button:hover { --plate: linear-gradient(145deg, #5b4a34, #302b24 48%, #211c17); color: #fff3d7; }
+button:active, .pad button.down { translate: 0 1px; --plate: linear-gradient(#201a17, #4b3826); background: none; }
+button.primary, #descendBtn.ready {
+  --rim: linear-gradient(140deg, #f0ce90 0%, #9b7847 25%, #36221b 65%, #cdb080);
+  --plate: linear-gradient(155deg, #7b3d32, #3c1a20 65%, #280e17);
+  background: none;
+  box-shadow: none;
+  color: #fff0d4;
+}
+button.primary:hover, #descendBtn.ready:hover { --plate: linear-gradient(150deg, #92513d, #54232a 65%, #36151a); }
+#descendBtn.ready::after { box-shadow: inset 0 0 11px #d88a4940, inset 0 1px #f0c28570; }
+#descendBtn:not(.ready) { opacity: .8; }
+.pad button { --cut: polygon(24% 0, 76% 0, 100% 24%, 100% 76%, 76% 100%, 24% 100%, 0 76%, 0 24%); }
+.pad.acts button { --cut: polygon(8px 0, calc(100% - 8px) 0, 100% 8px, 100% calc(100% - 8px), calc(100% - 8px) 100%, 8px 100%, 0 calc(100% - 8px), 0 8px); }
+
+/* An original lantern seal breaks the straight line above the title.
+   Cursor highlights move only the reflected light, never the menu itself. */
+dialog {
+  --mx: 50%;
+  --my: 0%;
+  border: 17px solid transparent;
+  border-image: var(--frame) 24 / 17px stretch;
+  border-radius: 0;
+  padding: clamp(10px, 2.7vmin, 21px);
+  background:
+    var(--grain),
+    radial-gradient(ellipse at var(--mx) var(--my), #b8834c24, transparent 52%),
+    radial-gradient(ellipse at 50% 0%, #4c2426b6, transparent 42%),
+    linear-gradient(150deg, #292727, #131417 45%, #171414 92%);
+  background-blend-mode: soft-light, normal, normal, normal;
+  box-shadow: inset 0 0 24px #0009, 0 24px 70px #000c;
+  scrollbar-color: #756247 #151414;
+}
+dialog[open] { animation: iron-settle .28s cubic-bezier(.18,.77,.23,1.12) both; }
+@keyframes iron-settle { from { opacity: 0; transform: translateY(-7px) scale(.988); } to { opacity: 1; transform: none; } }
+dialog[data-state="fall"] {
+  background: var(--grain), radial-gradient(ellipse at top, #6d2529, #151012 60%);
+  background-blend-mode: soft-light, normal;
+}
+.menu-relic {
+  display: block;
+  width: 64px;
+  height: 52px;
+  margin: -5px auto 2px;
+  background: url("ui/lantern-seal.svg") center / contain no-repeat;
+  filter: drop-shadow(0 2px 4px #000) drop-shadow(0 0 5px #df9c4228);
+}
+dialog h2 { letter-spacing: .09em; }
+dialog h2::after { height: 1px; margin: 8px auto 0; }
+.menu-options .kind {
+  background: var(--grain), linear-gradient(145deg, #282721, #141418);
+  background-blend-mode: soft-light, normal;
+  border: 1px solid #6a5a40;
+  box-shadow: inset 0 1px #ffffff0a, inset 0 0 7px #0008;
+  border-radius: 9px 2px 9px 2px;
+  transition: border-color .2s, background-color .2s;
+}
+.menu-options .kind:has(:checked) { background: var(--grain), linear-gradient(145deg, #422721, #251a1a); border-color: #c1a373; box-shadow: inset 3px 0 #975749; }
+.menu-options .kind:hover { border-color: #c1a373; }
+#seedBox { border-radius: 2px 8px 2px 8px; box-shadow: inset 0 2px 5px #000b; }
+.sound-check { border-top: 1px solid #6d5c423d; }
+#uiSound { width: 22px; height: 22px; margin: 0; accent-color: var(--bronze-bright); }
+@media (hover: hover) and (pointer: fine) {
+  button, summary, .menu-options label.kind, .menu-options label.check, input[type="radio"], input[type="checkbox"] { cursor: url("ui/gauntlet.svg") 10 3, pointer; }
+  canvas#game { cursor: url("ui/compass-cursor.svg") 16 16, crosshair; }
+}
+@media (max-width: 900px) {
+  .stat { padding-inline: 9px; }
+}
+@media (max-width: 700px) {
+  .bar { border-width: 6px; border-image-width: 6px; padding-inline: 1px; gap: 4px; }
+  .stat { padding-inline: 4px; flex: 1 1 auto; min-width: 0; }
+  .stat.health { --vessel-size: 28px; min-width: 76px; column-gap: 3px; padding-inline: 3px; }
+  .stat.health .value { font-size: .92rem; }
+  #menuBtn { padding-inline: 8px; min-height: 44px; }
+  .stage::after { border-width: 7px; border-image-width: 7px; }
+  .parchment { left: 8px; bottom: 8px; padding: 6px 8px; }
+  .notes { top: 9px; left: 9px; }
+  dialog { border-width: 12px; border-image-width: 12px; padding: 10px; }
+  .menu-relic { width: 48px; height: 39px; }
+}
+@media (max-width: 380px) {
+  .stat.health { --vessel-size: 23px; min-width: 64px; column-gap: 3px; }
+  .stat.health .value { font-size: .79rem; }
+  .stat { padding-inline: 3px; }
+  #menuBtn { padding-inline: 6px; }
+}
+@media (max-height: 560px) {
+  .bar { border-width: 6px; border-image-width: 6px; padding-block: 0; gap: 4px; }
+  .stat.health { --vessel-size: 30px; min-width: 80px; column-gap: 5px; }
+  .stat { padding-block: 2px; }
+  .stat.health { align-items: center; }
+  .menu-relic { width: 36px; height: 29px; margin-top: 0; }
+  .message { border-width: 4px; border-image-width: 4px; }
+  .stage::after { border-width: 7px; border-image-width: 7px; }
+}
+@media (max-width: 380px) and (max-height: 560px) {
+  .stat.health { --vessel-size: 23px; min-width: 64px; column-gap: 3px; }
+}
+@media (min-width: 2200px) and (min-height: 1200px) {
+  .stat.health { --vessel-size: 62px; min-width: 165px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  dialog[open], #healthFill::before, #healthFill::after { animation: none; }
+  #healthFill, button, .menu-options .kind { transition: none; }
+  button:active, .pad button.down { translate: none; }
+}
+
+.message { height: calc(2.6em + 14px); min-height: calc(2.6em + 14px); }
+.menu-relic { position: relative; }
+.menu-relic::before, .menu-relic::after {
+  content: "";
+  width: 2px;
+  height: 2px;
+  border-radius: 50%;
+  background: #e9b26c;
+  position: absolute;
+  top: 45%;
+  left: 32%;
+  box-shadow: 0 0 5px #e9a957;
+  opacity: .24;
+  animation: seal-ember 5.8s ease-in-out infinite;
+}
+.menu-relic::after { left: 64%; animation-delay: -2.7s; }
+@keyframes seal-ember {
+  0%, 100% { opacity: 0; transform: translate(0, 2px); }
+  35% { opacity: .55; }
+  80% { opacity: .1; transform: translate(3px, -9px); }
+}
+@media (max-width: 700px) {
+  .message { height: calc(3.9em + 14px); min-height: calc(3.9em + 14px); }
+}
+@media (max-height: 560px) {
+  .message { height: calc(2.6em + 8px); min-height: calc(2.6em + 8px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .menu-relic::before, .menu-relic::after { animation: none; opacity: 0; }
+}
+/* On the smallest screens the notes would sit on the room you are standing in,
+   so they are written smaller, on thinner paper, hard against the corner. */
+@media (max-width: 380px), (max-height: 420px) {
+  .notes {
+    top: 7px;
+    left: 7px;
+    max-width: calc(100% - 14px);
+    padding: 1px 6px;
+    border-width: 0 0 0 2px;
+    background: #100e0db3;
+    box-shadow: none;
+    font-size: 0.72rem;
+    line-height: 1.22;
   }
 }
+
+/* Expedition fights: a third button for thumbs, and venom in the glass. */
+#guardBtn[hidden] { display: none; }
+.acts:has(#guardBtn:not([hidden])) { gap: 6px; }
+.acts:has(#guardBtn:not([hidden])) button { min-height: 44px; }
+.float.venom { color: #b8e05a; }
+.health-reliquary.poisoned #healthFill { background: radial-gradient(ellipse at 45% 0%, #d3ee7a 0%, #7c9c2e 32%, #425a17 78%, #22300d); }

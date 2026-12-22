@@ -247,6 +247,7 @@
     o.connect(g); g.connect(opts.destination || master);
     o.start(t); o.stop(t + 0.07);
     o.onended = function () { o.disconnect(); g.disconnect(); };
+    return o;   // so a caller can stop a click that hasn't sounded yet
   }
 
   /** A DrumEngine kit feeding `destination` (default the shared output), cached per node. */

@@ -11,7 +11,7 @@ const {el,button,stat,money,dayLabel,refresh,say,toScreen}=K
 const S=()=>K.S
 const pct=v=>Math.round(v*100)+'%'
 const ago=(s,day)=>day<0?'never':s.day-day<1?'today':Math.round(s.day-day)+' days ago'
-function done(result){if(result?.message)say(result.message);if(result?.ok)K.save('Autosaved');K.changed()}
+function done(result){if(result?.message){say(result.message);RainwardKit.result(result.ok)};if(result?.ok)K.save('Autosaved');K.changed()}
 const goTo=(p,scale=160)=>{K.cam.x=p.x;K.cam.y=p.y;K.cam.scale=Math.max(K.cam.scale,scale);if(!K.visible)K.setVisible(true);K.redraw()}
 const cost=n=>money(n*Core.DIFFICULTY[S().difficulty].cost)
 
@@ -100,7 +100,7 @@ function familiesPane(){
     const q=L.translocationCheck(s,familySpecies)
     out.push(el('div',{className:'hq-card'},el('div',{className:'hq-row'},el('b',{textContent:'Bring in: '+T.name}),el('span',{textContent:cost(T.cost)})),
       el('p',{className:'hq-note',textContent:T.does+(q.ok?'':' '+q.reason)}),
-      button('Translocate',()=>{if(confirm('Bring in '+T.name.toLowerCase()+' for '+money(q.cost)+'?'))done(L.translocate(s,familySpecies))},{disabled:!q.ok})))
+      button('Translocate',()=>{K.ask('Bring in '+T.name.toLowerCase()+' for '+money(q.cost)+'?',()=>done(L.translocate(s,familySpecies)))},{disabled:!q.ok})))
   }
   // Animals the reserve knows about.
   const known=L.known(s,familySpecies).sort((a,b)=>(b.alive-a.alive)||(b.leader-a.leader)||(b.age-a.age)).slice(0,40)
@@ -120,7 +120,7 @@ function familiesPane(){
     const q=L.translocationCheck(s,k),T2=L.TRANSLOCATE[k]
     missing.push(el('div',{className:'hq-card'},el('div',{className:'hq-row'},el('b',{textContent:'Missing: '+Core.SPECIES[k].name}),el('span',{textContent:cost(T2.cost)})),
       el('p',{className:'hq-note',textContent:'Gone from Rainward for decades. They may return by themselves through a connected migration corridor into a large reserve with plenty of prey, or you can reintroduce them. '+T2.does}),
-      button('Reintroduce',()=>{if(confirm('Reintroduce '+T2.name.toLowerCase()+' for '+money(q.cost)+'?'))done(L.translocate(s,k))},{disabled:!q.ok,title:q.reason||''})))
+      button('Reintroduce',()=>{K.ask('Reintroduce '+T2.name.toLowerCase()+' for '+money(q.cost)+'?',()=>done(L.translocate(s,k)))},{disabled:!q.ok,title:q.reason||''})))
   }
   const hist=Lg.history.slice(-30)
   out.push(el('small',{textContent:'THE LONG RECORD'}))

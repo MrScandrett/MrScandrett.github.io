@@ -61,8 +61,7 @@ function picker(s){
   diff.onchange=()=>{chooseDifficulty=diff.value}
   const list=Object.entries(G.SCENARIOS).map(([id,sc])=>{
     const b=button('',()=>{
-      if(!window.confirm('Start '+sc.name+'? The current reserve will be replaced.'))return
-      K.api.newGame(diff.value,id);K.showPane('reports');say(sc.name+(sc.years?': '+sc.years+' years. ':': ')+sc.brief)
+      K.ask('Start '+sc.name+'? The current reserve will be replaced.',()=>{K.api.newGame(diff.value,id);K.showPane('reports');say(sc.name+(sc.years?': '+sc.years+' years. ':': ')+sc.brief)},{yes:'Start campaign'})
     },{className:'hq-scenario'})
     b.append(el('b',{textContent:sc.name}),el('br'),el('span',{textContent:sc.brief+(sc.years?' · '+sc.years+' years':' · no deadline')}))
     return b

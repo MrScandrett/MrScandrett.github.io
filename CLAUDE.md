@@ -697,6 +697,39 @@ a beat and a four-bar loop. The piano's version is its First sound keyboard (`in
 - Letter keys only play while the board is on screen and focus isn't in a field or another tool.
 - Tests: `node --test tests/instrument-jam.test.mjs tests/piano-voices.test.mjs`, and `tests/browser/instrument-jam.test.mjs`.
 
+## Sheet Music Trainer: the PreK–12 learning path
+
+`lessons/music/theory/sheet-music-trainer.html#path` ("Your path") sits on top of the trainer's drills, rhythm room and
+sight-reading. `assets/js/lessons/trainer-curriculum.mjs` is the whole curriculum (pure): each skill has a grade, one of six
+strands (`STRANDS`: pitch, rhythm, aural, harmony, performance, creative), prerequisites and one `practice`.
+`trainer-path.mjs` only draws it. Phases 1 (path), 2 (early childhood), 3 (rhythm), 4 (notation) and 5 (ear training) of a larger roadmap are built; new exercises should arrive as skills here.
+
+- `drill(id, level, set)` practises a trainer drill with that level's `LEVELS` entry narrowed by `set` (`{ clefs: ['bass'], accProb: 0 }`);
+  `rhythm(set, mode, bars)` and `sight(level)` open those rooms; `map(id)` / `self(page, task, check)` are self-checks. A `map` skill
+  reuses the id and the saved rating of `music-curriculum.mjs` (the Music skill map), so rate it in either place.
+- Evidence lives in the trainer's own `stb-stats-v1` (`skill:<id>`, `round:tap:<set>`, `round:sight:<level>`); the starting point is
+  `classroomos:music-path:v1`. Shown = 80% over 8+ first tries, or 3 to 6 rounds. Never rename a skill id.
+- Grades are starting points, never locks. Skills below the start are assumed until practice says otherwise; a weak skill sends the
+  student to the prerequisite nobody has checked. Placement (`createPlacement`) sets a start per strand and never marks a skill shown.
+- `?skill=<id>` opens a skill (what teachers copy). Don't reorder the rhythm `SETS` or sight-reading `levels`: skills point at them by number.
+- **Rhythm room:** `rhythm-gen.js` (`window.RhythmGen`, no DOM) writes endless rhythms of 1 to 8 bars from each set's `cells`, 12 ticks to a
+  quarter (sixteenths 3, triplets 4), then counts, engraves, makes dictation look-alikes and the missing note. `rhythm-practice.js` is the
+  room: sound, tapping (two pads, F and J, for `poly` sets), grading. Add a rhythm by appending to `SETS`, with `need` listing what must appear.
+  A finished round also counts as `round:tap:<set>:4` or `:8` when it was that long; practising one bar of it counts for nothing.
+- **Notation room:** `notation-gen.js` (`window.NotationGen`, no DOM) and `notation-practice.js`. `read` sets are eight-note lines (landmarks,
+  by interval, grand staff, alto, tenor, clef changes); `mark` sets are one question about an accidental, dynamic or articulation. In the
+  curriculum: `line(set, pace)` and `mark(set)`. `sounding(notes, key)` is the one place the accidental rules live. A line also records
+  `round:read:<set>:20` and `:30`, which count only notes that were right first time *and* fast enough. Append to `SETS`; never reorder.
+- **Bell room** (PreK to Grade 1): `bell-games.js` (`window.BellGames`, no DOM) makes 16 games for children who can't read yet and
+  `bell-room.js` plays them. In the curriculum: `bells(game, need)`; evidence is `round:bell:<game>`, first tries only. Four `read` games fade
+  from colored bells to black notes (`aids()`). Keep words few and targets big. "Read it to me" uses on-device voices only. Append to `GAMES`; never reorder.
+- **Ear room** (Grades 2 to 11): `ear-gen.js` (`window.EarGen`, no DOM or microphone) writes, plays and checks 21 exercises and `ear-room.js` runs
+  them: writing tunes, rhythms and progressions down, naming chords, cadences and intervals, movable against fixed Do, and singing. In the
+  curriculum: `hear(set, need)`; evidence is `round:hear:<set>`, the first check only. Tunes are steps from movable Do (minor is La-based);
+  `name(piece, step, system)` gives movable, fixed or letter names. Rhythms are compared by sound, so two spellings of one silence match.
+  `listenFor()` grades the first steady note, in any octave, from `fake-book-pitch.js`; never let it listen while a sound plays. Append to `SETS`; never reorder.
+- Tests: `node --test tests/ear-gen.test.mjs tests/bell-games.test.mjs tests/trainer-curriculum.test.mjs tests/rhythm-gen.test.mjs tests/notation-gen.test.mjs`, `node scripts/check-trainer-interactions.cjs`.
+
 ## Shared sim helpers
 
 New lesson sims should reach for these instead of hand-rolling canvas/Three/Matter
@@ -889,6 +922,39 @@ tables or "do this in Godot/Blender" steps by hand:
   `lessons/computer-science/graphics-and-games/rosetta-2d.html`; tests
   `tests/rosetta2d.test.mjs` (headless: `new Game()` + `game.step(dt)`). Keyboard input
   goes to `Game.active` (last clicked/focused/started) so several games can share a page.
+
+## Game Studio 3D (Rosetta 3D)
+
+`game-studio.html` + `assets/js/game-studio.mjs` is phases 1–5 of the 3D companion to Rosetta 2D: play a character in a
+level (Play), or build one (Build; `?build`, `?level=village` open it that way). **Playtest in 3D** in the Character Studio sends a humanoid-rigged GLB there through `handoff.mjs`.
+Pure or nearly pure modules in `assets/js/rosetta3d/`:
+
+- `scene.mjs`: the engine-neutral scene JSON (`classroomos-scene3d`: metres, Y up, yaw 0 faces +Z, like glTF) and its
+  validator. Keep new features serialisable; engine exporters will translate this file. It drops unknown fields, so a new field
+  must be added there. `testing-grounds.mjs` and `starter-levels.mjs` are the built-in levels.
+- `scene-edit.mjs` (pure): every edit, as functions that return a new scene and leave untouched objects `===` (undo and
+  `level-view.mjs` rely on it, so never change a scene in place). Also `PIECES` (the Add buttons), `review()` (Level check) and
+  file open/save. `editor.mjs` is only the mouse, keys and panel; `level-store.mjs` keeps a student's levels in localStorage.
+  Editing a built-in level makes a copy. `world.load(scene)` swaps levels in place; respawn the character after it.
+- `terrain.mjs` (pure): sculpted land (`scene.terrain`, a height and paint grid in base64), `water: { level }` and `plants`. It holds
+  the file format, collision (`rayLand`, `touchLand`), brushes, landscapes and planting. Every square is split along the same
+  diagonal in the collision and in `land-view.mjs`; change both or feet sink. Swap land with `setLand()` in scene-edit.mjs, which
+  carries whatever stands on it. `land-tools.mjs` is the brush and panel: a stroke keeps its own unrounded heights and starts from
+  the level as it was. The Wilderness level is grown from `SimKit.noise` when first opened, so it is a getter in `LEVELS`.
+- `controller.mjs`: the capsule character controller. The capsule floats at knee height and down-rays find the floor, which
+  is what climbs stairs; faces steeper than `maxSlope` push sideways only. Settings are heights and speeds, never raw forces.
+  Objects with `motion` carry riders: call `world.step(dt)` before `player.step(dt)`. Nothing handles being crushed, so
+  movers reach down to the ground and stop at least 1 m short of walls. Crouch stands up only with headroom.
+- `camera.mjs`: the five cameras (`MODES`: follow, shoulder, first, side, top) and their wall avoidance.
+- `animation-graph.mjs` (pure): which clips play, their weights (always summing to 1) and times. Idle, walk and run mix by speed
+  on one stride `phase`; `pace` (foot travel) stops skating and `lead` lines the feet up. Change playback here, not in the mixer.
+- `character.mjs`: loads any GLB (packed data only, never outside URLs), finds clips by name into `SLOTS` or takes the student's
+  choice (`setSlots`), strips root motion, measures pace and lead, then writes the graph's weights and times to the mixer. After it
+  come the hand-made bends (crouch, landing) and `foot-ik.mjs` (each foot reaches the ground under it); both are undone next frame.
+  Missing walk/run/jump clips are made only for rigs whose bones carry `userData.canonical`.
+
+`node --test tests/rosetta3d.test.mjs` steers a character through every station, so run it after moving a block or touching
+the controller; a new station or starter-level goal needs a route there. Later phases: joints, visual scripting, engine export.
 
 ## Formula explainer and its lab
 

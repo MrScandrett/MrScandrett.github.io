@@ -20,7 +20,7 @@ function select(options,value,onchange,label){
   return s
 }
 function done(result){
-  if(result?.message)say(result.message)
+  if(result?.message){say(result.message);RainwardKit.result(result.ok)}
   if(result?.ok)K.save('Autosaved')
   K.changed()
 }
@@ -67,7 +67,7 @@ function staffPane(){
       bar(p.stamina/100,'Stamina '+Math.round(p.stamina)+'%'))
     const row=el('div',{className:'hq-pair'})
     if(posts.length>1)row.append(select(posts,p.base,v=>{Ops.setBase(s,'staff',p.id,+v);refresh()},'Base for '+p.name))
-    row.append(button('Let go',()=>{if(confirm('Let '+p.name+' go? Severance is one month’s salary ('+money(p.salary)+').'))done(Ops.fire(s,p.id))}))
+    row.append(button('Let go',()=>{K.ask('Let '+p.name+' go? Severance is one month’s salary ('+money(p.salary)+').',()=>done(Ops.fire(s,p.id)))}))
     card.append(row)
     out.push(card)
   }
@@ -182,7 +182,7 @@ function tourismPane(){
     stat('Ground condition on routes',last?pct(1-last.erosion):'—'),stat('Waste backlog',Math.round(T.waste)+' bags','Campsites and lodges handle waste better than day visits.'))
   out.push(el('small',{textContent:'FACILITIES & ROUTES'}))
   for(const f of T.facilities)out.push(el('div',{className:'hq-row hq-sub'},el('span',{textContent:Tour.FACILITIES[f.type].name+' · '+money(Tour.FACILITIES[f.type].upkeep)+'/mo'}),
-    button('Remove',()=>{if(confirm('Remove this '+Tour.FACILITIES[f.type].name.toLowerCase()+'? Its building cost is not refunded.')){Tour.demolish(s,f.id);done({ok:true,message:'Removed.'})}})))
+    button('Remove',()=>{K.ask('Remove this '+Tour.FACILITIES[f.type].name.toLowerCase()+'? Its building cost is not refunded.',()=>{Tour.demolish(s,f.id);done({ok:true,message:'Removed.'})})})))
   T.routes.forEach((r,n)=>out.push(el('div',{className:'hq-row hq-sub'},el('span',{textContent:'Safari route '+(n+1)+' · '+(r.km||0).toFixed(1)+' km'}),
     button('Remove',()=>{Tour.removeRoute(s,r.id);done({ok:true,message:'Safari route closed.'})}))))
   if(!T.facilities.length&&!T.routes.length)out.push(el('p',{className:'hq-note',textContent:'Use Safari route and Facility on the map. Campsites suit families, lodges bring luxury visitors, and a hide by a wetland draws birdwatchers and photographers.'}))

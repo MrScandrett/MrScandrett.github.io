@@ -318,13 +318,25 @@
     placed: [], acc: 0, sel: { q: null, n: null }, keySel: { t: 'sharp', n: 0 },
     clef: 'mix', colors: true, solfege: true, sound: true, instrument: 'auto',
     session: { c: 0, t: 0, streak: 0 }, hint: false, ghostStep: null, cursorStep: null, nudged: {},
-    guided: false, guidedStep: 0, guidedTopic: 'note', mistakes: [], retrying: false
+    guided: false, guidedStep: 0, guidedTopic: 'note', mistakes: [], retrying: false,
+    skill: null, settings: null
   };
   var STORE_KEY = 'stb-stats-v1';
   var stats = {};
   try { stats = JSON.parse(localStorage.getItem(STORE_KEY) || '{}') || {}; } catch (e) { stats = {}; }
-  function saveStats() { try { localStorage.setItem(STORE_KEY, JSON.stringify(stats)); } catch (e) { /* storage blocked */ } }
+  function saveStats() {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(stats)); } catch (e) { /* storage blocked */ }
+    // trainer-path.mjs listens, so the learning path follows every answer.
+    document.dispatchEvent(new CustomEvent('trainer:progress'));
+  }
+  // While a learning-path skill is active its narrower questions keep their own record.
   function statFor(level, drill) {
+    if (!state.skill || level !== state.level || drill !== state.drill) return levelStat(level, drill);
+    var k = 'skill:' + state.skill.id;
+    if (!stats[k]) stats[k] = { c: 0, t: 0, best: 0, recent: [] };
+    return stats[k];
+  }
+  function levelStat(level, drill) {
     var k = LEVELS[level].id + ':' + drill;
     if (!stats[k]) stats[k] = { c: 0, t: 0, best: 0, recent: [] };
     return stats[k];
@@ -338,7 +350,11 @@
     if (tries >= 4 && pct >= 60) return { label: 'Developing', cls: 'is-developing', pct: pct };
     return { label: 'Needs practice', cls: 'is-practice', pct: pct };
   }
-  function lv() { return LEVELS[state.level]; }
+  function lv() { return state.settings || LEVELS[state.level]; }
+  function setSkill(skill) {
+    state.skill = skill || null;
+    state.settings = skill ? Object.assign({}, LEVELS[skill.level], skill.set) : null;
+  }
   function young() { return state.level <= 1; }
 
   /* ================================================================
@@ -1005,7 +1021,8 @@
       guard = 0;
       while (Object.keys(cache).length < (L.chordInv ? 6 : 5) && guard++ < 200) {
         var r2 = Math.random() < 0.55 ? root : pick(rootsPool), t2 = Math.random() < 0.55 ? type : pick(tpool);
-        var v2 = L.chordInv ? (Math.random() < 0.5 ? inv : rnd(CHORDS[t2].seventh ? 4 : 3)) : 0;
+        var top = CHORDS[t2].seventh ? 3 : 2; // a triad has no third inversion
+        var v2 = L.chordInv ? (Math.random() < 0.5 ? Math.min(inv, top) : rnd(top + 1)) : 0;
         if (Math.abs(buildChord(r2, t2, 0).reduce(function (m, n) { return Math.max(m, Math.abs(n.a)); }, 0)) > (L.dbl ? 2 : 1)) continue;
         var k = id(r2, t2, v2);
         if (!cache[k]) cache[k] = { id: k, label: chordLabel(r2, t2, v2) };
@@ -1138,6 +1155,20 @@
     });
     return available[0] || 'note';
   }
+  // Back to the whole level: free practice, warm-ups and reviews are not limited to one skill.
+  function leaveSkill() {
+    if (!state.skill) return;
+    setSkill(null);
+    state.colors = lv().colors; state.clef = 'mix'; state.mistakes = [];
+    renderToolbar(); renderProgress();
+    document.dispatchEvent(new CustomEvent('trainer:progress'));
+  }
+  function practiceSkill(skill) {
+    state.drill = skill.drill;
+    selectLevel(skill.level, skill);
+    document.dispatchEvent(new CustomEvent('trainer:progress'));
+    el.card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
   function renderGuided() {
     el.guidedStart.textContent = state.guided ? 'Restart warm-up' : '5-question warm-up';
     el.reviewMistakes.textContent = 'Review mistakes (' + state.mistakes.length + ')';
@@ -1149,6 +1180,7 @@
     }
   }
   function startGuided() {
+    leaveSkill();
     state.guided = true; state.guidedStep = 0; state.guidedTopic = recommendedTopic(); state.mistakes = [];
     state.session = { c: 0, t: 0, streak: 0 };
     state.drill = state.guidedTopic + '-id';
@@ -1409,7 +1441,7 @@
       interval: 'Place the second pitch', scale: 'Build a rising scale', chord: 'Stack the chord tones'
     }[ex.drill];
     var progress = recent.label + (st.recent.length ? ' · ' + recent.pct + '% over ' + st.recent.length : '');
-    $('stbGoal').textContent = goal + '  ·  ' + progress + '  ·  Ready at 80% over 8–10 first tries';
+    $('stbGoal').textContent = (state.skill ? 'Your path: ' + state.skill.title : goal) + '  ·  ' + progress + '  ·  Ready at 80% over 8–10 first tries';
   }
   function setPrompt() {
     renderGoal();
@@ -1615,6 +1647,7 @@
     box.appendChild(s); setTimeout(function () { if (s.parentNode) s.parentNode.removeChild(s); }, 1400);
   }
   function nudge() {
+    if (state.skill) return;
     var st = statFor(state.level, state.drill);
     var key = state.level + ':' + state.drill;
     if (st.recent.length >= 10 && st.recent.reduce(function (a, b) { return a + b; }, 0) >= 9 && state.level < LEVELS.length - 1 && !state.nudged[key]) {
@@ -1627,7 +1660,8 @@
   // Keep completed activities separate from first-attempt theory scores.
   var activityNames = {
     reading: 'Sight-reading · clean passes', timed: 'Sight-reading · timed pitches',
-    tap: 'Rhythm · on-time taps', ear: 'Rhythm · dictation', fill: 'Rhythm · finish the bar'
+    tap: 'Rhythm · on-time taps', ear: 'Rhythm · dictation', fill: 'Rhythm · finish the bar',
+    read: 'Notation · notes read in a line', mark: 'Notation · signs in context', bell: 'Bell games', hear: 'Ear training'
   };
   function activitySummary() {
     return Object.keys(activityNames).map(function (key) {
@@ -1638,8 +1672,14 @@
       return '<li>' + activityNames[key] + ' <strong>' + hits + '/' + total + '</strong></li>';
     }).join('');
   }
-  function recordActivity(key, hits, total) {
+  // `rounds` names the exact exercise or exercises (a rhythm set, a reading level) so the path can credit them.
+  function recordRound(round, hits, total) {
+    stats['round:' + round] = (stats['round:' + round] || []).concat([[hits, total]]).slice(-10);
+    saveStats();
+  }
+  function recordActivity(key, hits, total, rounds) {
     if (!activityNames[key] || !total) return;
+    [].concat(rounds || []).forEach(function (round) { recordRound(round, hits, total); });
     var id = lv().id + ':activity:' + key;
     stats[id] = (stats[id] || []).concat([[hits, total]]).slice(-10);
     saveStats(); renderProgress();
@@ -1673,14 +1713,14 @@
     var record = $('stbPlanActivities');
     if (record) record.innerHTML = summary;
     el.planSheet.querySelectorAll('[data-record]').forEach(function (cell) {
-      var st = statFor(state.level, cell.dataset.record);
+      var st = levelStat(state.level, cell.dataset.record);
       var score = st.c + ' / ' + st.t;
       if (cell.textContent !== score) cell.textContent = score;
     });
     $('stbActivities').innerHTML = summary ? '<strong>Last 10 rounds per activity</strong><ul>' + summary + '</ul>' :
       'Finish a rhythm or sight-reading exercise to see results here.';
     var rows = DRILLS.map(function (d) {
-      var st = statFor(state.level, d.id), lock = lv().locked && lv().locked[d.id];
+      var st = levelStat(state.level, d.id), lock = lv().locked && lv().locked[d.id];
       if (lock) return '';
       var recent = masteryFor(st), lifetime = st.t ? Math.round(100 * st.c / st.t) : 0;
       return '<li><span>' + esc(drillTitle(d)[0]) + '</span><span class="stb-mastery ' + recent.cls + '">' + recent.label + '</span><span class="stb-bar-wrap" role="img" aria-label="' + recent.pct + ' percent across the last ' + (st.recent || []).length + ' attempts"><span class="stb-bar-fill" style="width:' + recent.pct + '%"></span></span><span class="stb-prog-n">' + (st.t ? 'recent ' + recent.pct + '% · lifetime ' + lifetime + '%' : 'No attempts') + '</span></li>';
@@ -1690,11 +1730,11 @@
 
   function renderStudyGuide() {
     if (!el.planSheet) return;
-    var L = lv(), g = STUDY_GUIDES[state.level];
+    var L = LEVELS[state.level], g = STUDY_GUIDES[state.level];
     if (el.planLevel) el.planLevel.value = String(state.level);
     var rows = DRILLS.map(function (d) {
       if (L.locked && L.locked[d.id]) return '';
-      var st = statFor(state.level, d.id);
+      var st = levelStat(state.level, d.id);
       return '<tr><th scope="row">' + esc(drillTitle(d)[0]) + '</th><td data-record="' + d.id + '">' + st.c + ' / ' + st.t + '</td><td aria-label="Practice notes">&nbsp;</td></tr>';
     }).join('');
     var clefs = SCORE_CLEFS.filter(function (x) { return x.min <= state.level; }).map(function (x) {
@@ -1739,9 +1779,10 @@
     el.resetProgress.removeAttribute('data-confirm');
     el.resetProgress.textContent = 'Reset this level’s progress';
   }
-  function selectLevel(i, silent) {
+  function selectLevel(i, skill) {
     cancelReset();
     state.level = i;
+    setSkill(skill);
     var L = lv();
     state.colors = L.colors; state.solfege = L.solfege || state.level === 0;
     state.clef = 'mix';
@@ -1908,12 +1949,14 @@
     el.levels.addEventListener('change', function () {
       audioReady = true; audio();
       selectLevel(+el.levels.value);
+      document.dispatchEvent(new CustomEvent('trainer:progress'));
     });
     el.drills.addEventListener('click', function (e) {
       var b = e.target.closest('[data-drill]'); if (!b) return;
       var id = b.getAttribute('data-drill');
       if (lv().locked && lv().locked[id]) { say(lv().locked[id], 'warn'); return; }
       audioReady = true; audio();
+      leaveSkill();
       state.guided = false; state.drill = id; renderDrills(); renderGuided(); newQuestion();
       if (window.innerWidth < 900) el.card.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
@@ -2163,7 +2206,7 @@
   // Generate both sides together without changing the exercise in progress.
   function paperQuestion(level, drill, target, original) {
     const live = state;
-    state = { ...live, level, drill, clef: 'mix', solfege: level === 0, colors: false };
+    state = { ...live, level, drill, clef: 'mix', solfege: level === 0, colors: false, skill: null, settings: null };
     try {
       let ex = original || generate();
       if (!original && target) {
@@ -2201,10 +2244,55 @@
     }
   }
 
+  // A placement question: the drill's own question as four or fewer choices, with nothing recorded.
+  function quizQuestion(skill) {
+    var live = state;
+    state = Object.assign({}, live, { drill: skill.drill, level: skill.level, clef: 'mix', solfege: false, fadeColors: true });
+    setSkill(skill);
+    try {
+      var ex = generate(), right, wrong = [];
+      if (ex.input === 'note') {
+        var n = ex.target;
+        right = { id: nm(n), label: nm(n) };
+        [-1, 1, 2, -2].forEach(function (step) { wrong.push(LET[fromDia(dia(n) + step).l] + ACC[n.a]); });
+        if (lv().acc && lv().accProb) wrong.splice(0, 1, n.a ? LET[n.l] : LET[n.l] + ACC[n.l === 2 || n.l === 6 ? -1 : 1]);
+      } else if (ex.input === 'interval') {
+        var s = ex.solve();
+        right = { id: ivLabel(s.q, s.n), label: ivLabel(s.q, s.n) };
+        shuffle(ivCombos(lv())).sort(function (a, b) { return Math.abs(a.num - s.n) - Math.abs(b.num - s.n); })
+          .forEach(function (c) { wrong.push(ivLabel(c.q, c.num)); });
+      } else {
+        var choices = ex.choices.map(function (c) { return { id: c.id, label: c.aria || c.label }; });
+        right = choices.find(function (c) { return c.id === ex.correct; });
+        wrong = shuffle(choices);
+      }
+      wrong = wrong.map(function (w) { return w.id ? w : { id: w, label: w }; });
+      var seen = [right.id];
+      wrong = wrong.filter(function (w) { return seen.indexOf(w.id) < 0 && seen.push(w.id); }).slice(0, 3);
+      return {
+        prompt: ex.prompt, correct: right.id, choices: shuffle([right].concat(wrong)),
+        svg: staffSVG({ clef: ex.clef, key: ex.key, layout: ex.layout, slots: ex.slots,
+          items: ex.items.map(function (it) { return { n: it.n }; }) })
+      };
+    } finally {
+      state = live;
+    }
+  }
+
   window.SheetMusicTrainer = {
-    paperQuestion, sessionSettings, recordActivity, reviewTarget,
+    practiceSkill: practiceSkill, quizQuestion: quizQuestion,
+    // A module script runs before DOMContentLoaded, which is when init() builds the trainer.
+    whenReady: function (fn) { if (el.stbRoot) fn(); else document.addEventListener('DOMContentLoaded', fn, { once: true }); },
+    freePractice: function () { leaveSkill(); renderDrills(); newQuestion(); },
+    activeSkill: function () { return state.skill && state.skill.id; },
+    stats: function () { return stats; },
+    clearSkills: function () {
+      Object.keys(stats).forEach(function (k) { if (/^(skill|round):/.test(k)) delete stats[k]; });
+      saveStats(); renderGoal(); updateAids();
+    },
+    paperQuestion, sessionSettings, recordActivity, recordRound, reviewTarget,
     _theory: { N: N, dia: dia, semi: semi, above: above, scaleNotes: scaleNotes, buildChord: buildChord, classifyInterval: classifyInterval, intervalSemis: intervalSemis, SCALES: SCALES, CHORDS: CHORDS, LEVELS: LEVELS, DRILLS: DRILLS },
-    _gen: function (level, drill) { state.level = level; state.drill = drill; state.colors = LEVELS[level].colors; return generate(); },
+    _gen: function (level, drill, set) { setSkill(set && { id: 'test', level: level, set: set }); state.level = level; state.drill = drill; state.colors = lv().colors; return generate(); },
     _staff: staffSVG
   };
 

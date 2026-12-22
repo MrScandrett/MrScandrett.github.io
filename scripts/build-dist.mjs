@@ -78,7 +78,7 @@ const SITE_ORIGIN = "https://mrscandrett.github.io";
 const PUBLIC_ROOT_PAGES = [
   "", "about.html", "ai-studio-galaxy.html", "applications.html", "bible.html",
   "class-downloads.html", "code-bridge.html", "comics-reader.html", "creative-portfolio.html",
-  "fish-upload.html", "forge.html", "library.html", "listen.html", "music-lab.html",
+  "fish-upload.html", "forge.html", "game-studio.html", "library.html", "listen.html", "music-lab.html",
   "paths.html", "practice-room.html", "print-prep.html", "project.html",
   "projects/pledge-flag-simulator.html", "quizzes.html", "reader.html", "remix.html",
   "showcase.html", "steam-lessons.html", "student-fishtank.html", "tutorial/",

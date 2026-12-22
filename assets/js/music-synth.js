@@ -226,16 +226,45 @@ const SYNTHS = {
       return [a, b];
     },
   },
-  // Solo bowed string: a bright sawtooth through a bow-brightness lowpass. Vibrato is
-  // a setting (cents, default 8) so intonation lessons can turn it off with vibrato: 0.
+  // Solo bowed string: Helmholtz sawtooth drive shaped through violin body resonances
+  // (A0 air ~280 Hz, B1 wood ~500 Hz, mid scoop ~1.25 kHz, bridge hill ~2.5 kHz), a bow-
+  // brightness lowpass swell, and a whisper of bandpass rosin noise. Vibrato is a setting
+  // (cents, default 8) so intonation lessons can turn it off with vibrato: 0 (zero detune).
   violin: {
-    a: 0.06, d: 0.4, s: 0.88, r: 0.12, gain: 0.24,
+    a: 0.055, d: 0.4, s: 0.88, r: 0.16, gain: 0.21,
     voice(c, f, v, t, out, settings) {
-      const filt = lowpass(c, out, Math.min(8000, 2600 + f * 2 + v * 1800), 0.8);
-      const a = osc(c, 'sawtooth', f, t, filt), b = osc(c, 'sawtooth', f, t, filt, 0.3);
+      const peaking = (freq, db, q, dest) => {
+        const node = tracked(c.createBiquadFilter());
+        node.type = 'peaking'; node.frequency.value = freq; node.gain.value = db; node.Q.value = q;
+        node.connect(dest);
+        return node;
+      };
+      const lp = lowpass(c, out, Math.min(8000, 2400 + f * 1.8 + v * 1600), 0.6);
+      const startCut = Math.min(7000, 1200 + f * 1.2 + v * 600);
+      const peakCut = Math.min(8000, 2400 + f * 1.8 + v * 1600);
+      lp.frequency.setValueAtTime(startCut, t);
+      lp.frequency.linearRampToValueAtTime(peakCut, t + 0.085);
+      const hp = tracked(c.createBiquadFilter());
+      hp.type = 'highpass'; hp.frequency.value = 165; hp.Q.value = 0.7;
+      const bridge = peaking(2500, 3.2, 1.4, lp);
+      const dip = peaking(1250, -3.5, 1.3, bridge);
+      const wood = peaking(500, 4.8, 2.0, dip);
+      const air = peaking(280, 4.2, 2.2, wood);
+      hp.connect(air);
+      const a = osc(c, 'sawtooth', f, t, hp), b = osc(c, 'sawtooth', f, t, hp, 0.28);
       const cents = Number.isFinite(Number(settings?.vibrato)) ? Number(settings.vibrato) : 8;
       if (cents > 0) b.detune.value = 4;
-      return [a, b].concat(vibrato(c, t, [a, b], cents, 0.3, 5.6));
+      const rosin = c.createBufferSource(), rf = tracked(c.createBiquadFilter()), rg = tracked(c.createGain());
+      rosin.buffer = noise(c); rosin.loop = true;
+      rf.type = 'bandpass'; rf.frequency.value = Math.min(7500, 2200 + f * 1.1); rf.Q.value = 1.8;
+      rg.gain.setValueAtTime(0.0001, t);
+      rg.gain.linearRampToValueAtTime(0.055 * (0.6 + 0.4 * v), t + 0.014);
+      rg.gain.setTargetAtTime(0.013 * (0.6 + 0.4 * v), t + 0.025, 0.045);
+      rosin.connect(rf); rf.connect(rg); rg.connect(out);
+      rosin.start(t);
+      const sources = [a, b, rosin].concat(vibrato(c, t, [a, b], cents, 0.3, 5.6));
+      sources.cleanup = () => { rosin.disconnect(); rf.disconnect(); rg.disconnect(); };
+      return sources;
     },
   },
   // Reed lead (the fake-book "sax"): saw + square with a bright attack that settles.

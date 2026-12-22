@@ -5,6 +5,7 @@
  * Nothing leaves the browser: photos are processed locally and saved locally.
  */
 import * as C from './comic-core.mjs';
+import { PRESET_META, DEFAULT_PRESET_ID, buildPreset } from './comic-presets.mjs';
 
 const $ = (id) => document.getElementById(id);
 const root = document.querySelector('[data-comic-studio]');
@@ -162,7 +163,7 @@ function boot() {
 
   function renderPage(c, pg, { guides = false, selection = null, order = false } = {}) {
     const F = fmt();
-    c.fillStyle = '#ffffff';
+    c.fillStyle = project.paper || '#ffffff';
     c.fillRect(0, 0, F.w, F.h);
     const line = F.line * (project.border ?? 1);
     for (const p of pg.panels) {
@@ -379,6 +380,7 @@ function boot() {
   }
 
   function fitView() {
+    if (!project) return;
     const F = fmt();
     const r = stage.getBoundingClientRect();
     const availW = Math.max(200, r.width - 24);
@@ -1264,7 +1266,61 @@ function boot() {
     project.pages[0].panels = C.layoutPanels(project.pages[0].layout, fmt(), { mirror: project.dir === 'rtl', gutter: project.gutter });
     commit('New comic. Pick a layout, then add your drawings.');
   });
-  $('cs-sample').addEventListener('click', async () => { use(await sampleProject()); commit('Loaded the sample page.'); });
+  let activePresetId = DEFAULT_PRESET_ID;
+  const presetDetails = $('cs-presets');
+  const presetMenu = $('cs-preset-menu');
+  const fmtBadge = (m) => ({ us: m.dir === 'rtl' ? 'US RTL' : 'US Comic', manga: 'Manga RTL', strip: 'Daily Strip', webtoon: 'Webtoon' }[m.format] || m.format);
+  async function loadPreset(id) {
+    const meta = PRESET_META.find((m) => m.id === id) || PRESET_META[0];
+    if (presetDetails) presetDetails.open = false;
+    say(`Loading ${meta.era} ${meta.label}…`);
+    const p = await buildPreset(meta.id);
+    activePresetId = meta.id;
+    use(p);
+    await fontsReady;
+    project.pages.forEach((pg) => pg.items.forEach((it) => { if (it.auto || it.kind === 'sfx') autoSize(it); }));
+    renderPresetMenu();
+    commit(meta.note);
+  }
+  function renderPresetMenu() {
+    if (!presetMenu) return;
+    presetMenu.replaceChildren(...PRESET_META.map((m) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'cs-preset-card';
+      b.dataset.preset = m.id;
+      b.setAttribute('aria-pressed', String(m.id === activePresetId));
+      const top = document.createElement('div');
+      top.className = 'cs-preset-top';
+      const era = document.createElement('span');
+      era.className = 'cs-preset-era';
+      era.textContent = m.era;
+      const fmtTag = document.createElement('span');
+      fmtTag.className = 'cs-preset-fmt';
+      fmtTag.textContent = fmtBadge(m);
+      top.append(era, fmtTag);
+      const name = document.createElement('div');
+      name.className = 'cs-preset-name';
+      name.textContent = m.label;
+      const sub = document.createElement('div');
+      sub.className = 'cs-preset-sub';
+      sub.textContent = m.title;
+      const sw = document.createElement('div');
+      sw.className = 'cs-preset-swatches';
+      for (const hex of m.swatches) {
+        const chip = document.createElement('i');
+        chip.style.background = hex;
+        sw.append(chip);
+      }
+      b.append(top, name, sub, sw);
+      b.addEventListener('click', () => loadPreset(m.id));
+      return b;
+    }));
+  }
+  document.addEventListener('click', (e) => {
+    if (presetDetails?.open && !presetDetails.contains(e.target)) presetDetails.open = false;
+  });
+  renderPresetMenu();
 
   function use(p) {
     project = p;
@@ -1278,59 +1334,9 @@ function boot() {
     fitView();
   }
 
-  /* ---------- sample page (art drawn here, so it ships with no image files) ---------- */
-  async function svgAsset(svg, w, h) {
-    const img = new Image();
-    img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
-    await img.decode();
-    const c = document.createElement('canvas');
-    c.width = w; c.height = h;
-    c.getContext('2d').drawImage(img, 0, 0, w, h);
-    return { src: c.toDataURL('image/png'), w, h };
-  }
-  async function sampleProject() {
-    const p = C.newProject('us', 'ltr');
-    const F = C.FORMATS.us;
-    const pg = p.pages[0];
-    pg.layout = 'establish';
-    pg.panels = C.layoutPanels('establish', F);
-    const ink = 'stroke="#111" fill="none" stroke-linecap="round" stroke-linejoin="round"';
-    const city = await svgAsset(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 520"><rect width="900" height="520" fill="#fff"/>
-      <g ${ink} stroke-width="5"><path d="M0 430 H900"/><path d="M40 430 V250 H130 V430 M130 430 V180 H230 V430 M250 430 V300 H330 V430 M350 430 V120 H440 V90 H470 V120 H520 V430 M540 430 V220 H640 V430 M660 430 V280 H760 V430 M780 430 V200 H880 V430"/>
-      <path d="M455 90 V40"/></g><g stroke="#111" stroke-width="3">${Array.from({ length: 34 }, (_, i) => { const x = 60 + (i % 17) * 48, y = 210 + Math.floor(i / 17) * 70; return `<rect x="${x}" y="${y + (i % 3) * 30}" width="16" height="20" fill="${i % 4 ? '#fff' : '#111'}"/>`; }).join('')}</g>
-      <circle cx="760" cy="90" r="40" ${ink} stroke-width="5"/><path d="M0 470 Q450 455 900 470 M0 500 Q450 490 900 500" ${ink} stroke-width="3"/></svg>`, 1800, 1040);
-    const face = await svgAsset(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 420"><rect width="400" height="420" fill="#fff"/>
-      <g ${ink} stroke-width="6"><path d="M110 170 Q100 330 200 360 Q300 330 290 170"/><path d="M95 190 Q80 70 200 60 Q330 60 305 190 Q280 120 250 140 Q220 95 190 140 Q150 110 120 160 Z" fill="#111"/>
-      <ellipse cx="160" cy="230" rx="24" ry="30"/><ellipse cx="245" cy="230" rx="24" ry="30"/><circle cx="165" cy="238" r="11" fill="#111"/><circle cx="250" cy="238" r="11" fill="#111"/>
-      <path d="M135 190 L180 198 M270 190 L225 198"/><path d="M180 300 Q205 318 228 298"/><path d="M140 360 Q200 400 260 360 L300 420 M140 360 L100 420"/></g>
-      <path d="M318 120 q14 26 0 40 q-14 -14 0 -40" fill="#9bd" stroke="#111" stroke-width="3"/></svg>`, 800, 840);
-    const door = await svgAsset(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 420"><rect width="400" height="420" fill="#fff"/>
-      <g ${ink} stroke-width="6"><rect x="110" y="50" width="180" height="330"/><circle cx="260" cy="220" r="10" fill="#111"/><path d="M60 380 H340"/>
-      <path d="M130 80 H270 V190 H130 Z M130 210 H270 V350 H130 Z" stroke-width="3"/></g><g stroke="#111" stroke-width="2">${Array.from({ length: 20 }, (_, i) => `<path d="M${20 + i * 18} 400 l12 -12"/>`).join('')}</g></svg>`, 800, 840);
-    for (const [id, a] of [['acity', city], ['aface', face], ['adoor', door]]) p.assets[id] = { ...a, name: 'sample' };
-    const order = C.panelOrder(pg.panels, 'ltr');
-    order[0].art = { ...C.coverFit(city.w, city.h, order[0].pts), asset: 'acity' };
-    order[1].art = { ...C.coverFit(face.w, face.h, order[1].pts), asset: 'aface' };
-    order[2].art = { ...C.coverFit(door.w, door.h, order[2].pts), asset: 'adoor' };
-    order[3].fx = 'focus';
-    order[3].art = { ...C.coverFit(face.w, face.h, order[3].pts), asset: 'aface' };
-    order[3].art.scale *= 1.6;
-    order[4].fx = 'speed';
-    const c = (k) => C.bbox(order[k].pts);
-    const add = (kind, x, y, text, extra = {}) => { const it = { ...C.newItem(kind, x, y, F, text), ...extra }; pg.items.push(it); return it; };
-    add('caption', c(0).x + 120, c(0).y + 32, 'Brickport City. *Tuesday.* 3:14 p.m.', { tail: undefined });
-    const s1 = add('speech', c(1).x + 150, c(1).y + 55, 'Did you hear that? It came from the *art room*.');
-    s1.tail = { x: c(1).x + 150, y: c(1).y + 140 };
-    const t1 = add('thought', c(2).x + 100, c(2).y + 60, 'The door was locked…');
-    t1.tail = { x: c(2).x + 150, y: c(2).y + 140 };
-    add('sfx', c(2).x + c(2).w - 62, c(2).y + c(2).h - 70, 'KNOCK\nKNOCK', { rot: -6, size: F.text * 2.3 });
-    const sh = add('shout', c(3).x + 165, c(3).y + 55, "IT'S OPEN!");
-    sh.tail = { x: c(3).x + 200, y: c(3).y + 150 };
-    add('sfx', c(4).x + c(4).w / 2, c(4).y + c(4).h * 0.62, 'WHOOSH!', { rot: -10, fill: '#7dd3fc', size: F.text * 2.6 });
-    const w = add('whisper', c(4).x + c(4).w - 110, c(4).y + 50, 'follow me…');
-    w.tail = { x: c(4).x + c(4).w - 60, y: c(4).y + 130 };
-    p.title = 'The Art Room Mystery';
-    return C.validateProject(JSON.parse(JSON.stringify(p)));
+  /* ---------- sample page wrapper (delegates to curated presets) ---------- */
+  async function sampleProject(id = DEFAULT_PRESET_ID) {
+    return buildPreset(id);
   }
 
   /* ---------- start ---------- */
@@ -1339,13 +1345,13 @@ function boot() {
     : Promise.resolve();
   (async () => {
     const saved = await loadSaved();
-    use(saved || await sampleProject());
+    use(saved || await sampleProject(DEFAULT_PRESET_ID));
     last = snapshot();
     await fontsReady;
     project.pages.forEach((pg) => pg.items.forEach((it) => { if (it.auto || it.kind === 'sfx') autoSize(it); }));
     sync();
-    say(saved ? 'Welcome back: your comic was saved in this browser.' : 'This is a sample page. Click anything to edit it, or press New to start your own.');
+    say(saved ? 'Welcome back: your comic was saved in this browser.' : 'Try Styles ▾ to explore classic comic & manga eras from the 1940s to today!');
     root.dataset.ready = 'true';
   })();
-  window.ComicStudio = { get project() { return project; }, select(s) { sel = s; sync(); }, renderExport, sampleProject };
+  window.ComicStudio = { get project() { return project; }, presets: PRESET_META, loadPreset, select(s) { sel = s; sync(); }, renderExport, sampleProject };
 }

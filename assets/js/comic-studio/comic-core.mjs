@@ -845,7 +845,7 @@ export function newPage(fmtId, layoutId, dir) {
 export function newProject(fmtId = 'us', dir) {
   const fmt = FORMATS[fmtId] || FORMATS.us;
   const d = dir || fmt.dir;
-  return { app: 'classroomos-comic', v: 1, title: 'My Comic', format: fmt.id, dir: d, gutter: fmt.gutter, border: 1, pages: [newPage(fmt.id, null, d)], assets: {} };
+  return { app: 'classroomos-comic', v: 1, title: 'My Comic', format: fmt.id, dir: d, gutter: fmt.gutter, border: 1, paper: '#ffffff', pages: [newPage(fmt.id, null, d)], assets: {} };
 }
 
 export function newItem(kind, x, y, fmt, text) {
@@ -942,6 +942,7 @@ export function validateProject(raw) {
       const out = { id: str(p.id, 40) || uid('p'), pts: p.pts.map(pt) };
       if (p.border === false) out.border = false;
       if (['focus', 'speed'].includes(p.fx)) out.fx = p.fx;
+      if (typeof p.fxColor === 'string') out.fxColor = color(p.fxColor, '#111111');
       if (typeof p.fill === 'string') out.fill = color(p.fill, '#ffffff');
       if (p.art && assets[p.art.asset]) {
         out.art = {
@@ -968,7 +969,7 @@ export function validateProject(raw) {
   if (!pages.length) throw new Error('The file has no pages.');
   return {
     app: 'classroomos-comic', v: 1, title: str(raw.title, 120, 'My Comic') || 'My Comic', format, dir: raw.dir === 'rtl' ? 'rtl' : 'ltr',
-    gutter: num(raw.gutter, 0, 300, fmt.gutter), border: num(raw.border, 0, 4, 1), pages, assets,
+    gutter: num(raw.gutter, 0, 300, fmt.gutter), border: num(raw.border, 0, 4, 1), paper: color(raw.paper, '#ffffff'), pages, assets,
   };
 }
 

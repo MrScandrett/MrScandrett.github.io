@@ -110,23 +110,90 @@
   };
   window.ViolinTheory = ViolinTheory;
 
-  /* ---------------- Audio: one MusicSynth violin voice per string ----------------
-     The site's bowed-string voice (music-synth.js) through AudioKit's shared context
-     and limiter (audio-kit.js). Dragging a finger along a string glides the held
-     voice rather than restarting it, so a slide sounds like a slide. */
+  /* ---------------- Audio: sampled solo violin + chamber room + pizzicato shaping ----------------
+     Uses the site's recorded solo violin bank (assets/audio/instruments/violin, ~390 KB)
+     loaded on the first user gesture through MusicSynth.prepare(), falling back immediately
+     to the body-resonant synth voice while samples decode or offline. Dragging along a string
+     glides the held voice rather than restarting it, so a slide sounds like a slide. */
 
   var Audio = (function () {
-    var master = null, muted = false, LEVEL = 0.8, bowStyle = 'arco';
+    var master = null, arcoBus = null, pizzBus = null, muted = false, LEVEL = 0.82, bowStyle = 'arco';
     var voices = {}; /* stringLabel -> MusicSynth voice */
+    var warmPromise = null, warmed = false;
+    var VIOLIN_ROOTS = [57, 60, 67, 72, 79, 84, 91, 96];
+    var PLUCK_ROOTS = [57, 64, 69, 76, 82];
 
-    function bus() {
+    /* Deterministic small chamber impulse (early reflections + darkened tail), matching jam-sound.js. */
+    function chamberImpulse(c) {
+      var seconds = 0.95, rate = c.sampleRate, length = Math.max(1, Math.ceil(rate * seconds));
+      var early = [0.008, 0.015, 0.024, 0.036], dark = 0.52, seed = 41923;
+      function rand() { seed = (seed * 16807) % 2147483647; return seed / 1073741823.5 - 1; }
+      var buf = c.createBuffer(2, length, rate);
+      for (var side = 0; side < 2; side++) {
+        var out = buf.getChannelData(side), low = 0;
+        for (var i = Math.floor(early[0] * rate); i < length; i++) {
+          var t = i / rate, keep = Math.min(0.97, dark * (0.35 + t / seconds));
+          low = low * keep + rand() * (1 - keep);
+          out[i] = low * Math.exp(-6.9 * t / seconds) / Math.sqrt((1 - keep) / (1 + keep));
+        }
+        early.forEach(function (et, n) {
+          var idx = Math.min(length - 1, Math.floor((et + side * 0.0014 * (n + 1)) * rate));
+          out[idx] += (n % 2 ? -1 : 1) * 1.9 / (n + 1);
+        });
+      }
+      return buf;
+    }
+
+    function warm() {
+      var K = window.AudioKit, S = window.MusicSynth;
+      var c = K && K.peek ? K.peek() : null;
+      if (!c || !S || !S.prepare || warmPromise) return warmPromise;
+      warmPromise = Promise.resolve(S.prepare(c, [
+        { instrument: 'violin', pitches: VIOLIN_ROOTS },
+        { instrument: 'pluck', pitches: PLUCK_ROOTS }
+      ])).catch(function () { return null; }).then(function () { warmed = true; });
+      return warmPromise;
+    }
+
+    function ensureBuses() {
       var K = window.AudioKit;
       if (master) return master;
       if (!K || !window.MusicSynth || !K.context()) return null;
-      master = K.context().createGain();
+      var c = K.context();
+      master = c.createGain();
       master.gain.value = muted ? 0 : LEVEL;
       master.connect(K.output());
+
+      /* Shared warm chamber send (skipped under 200 Hz so low G-string notes stay clear). */
+      if (c.createConvolver) {
+        var send = c.createBiquadFilter(), room = c.createConvolver(), wet = c.createGain();
+        send.type = 'highpass'; send.frequency.value = 200; send.Q.value = 0.7;
+        room.buffer = chamberImpulse(c);
+        wet.gain.value = 0.16;
+        master.connect(send); send.connect(room); room.connect(wet); wet.connect(K.output());
+      }
+
+      /* Arco bus: light rumble cut to keep bowed notes focused. */
+      arcoBus = c.createBiquadFilter();
+      arcoBus.type = 'highpass'; arcoBus.frequency.value = 150; arcoBus.Q.value = 0.7;
+      arcoBus.connect(master);
+
+      /* Pizzicato bus: shapes plucked strings toward a wooden violin body instead of acoustic guitar. */
+      var pHp = c.createBiquadFilter(), pBody = c.createBiquadFilter(), pLp = c.createBiquadFilter(), pGain = c.createGain();
+      pHp.type = 'highpass'; pHp.frequency.value = 185; pHp.Q.value = 0.7;
+      pBody.type = 'peaking'; pBody.frequency.value = 520; pBody.gain.value = 2.5; pBody.Q.value = 1.1;
+      pLp.type = 'lowpass'; pLp.frequency.value = 2650; pLp.Q.value = 0.65;
+      pGain.gain.value = 1.08;
+      pHp.connect(pBody); pBody.connect(pLp); pLp.connect(pGain); pGain.connect(master);
+      pizzBus = pHp;
+
+      warm();
       return master;
+    }
+
+    function ready(fn) {
+      if (!ensureBuses() || !warmPromise || warmed) { fn(); return; }
+      warmPromise.then(fn);
     }
 
     function setMuted(v) {
@@ -143,29 +210,35 @@
 
     function getBowStyle() { return bowStyle; }
 
-    function play(freq, duration) {
-      var dest = bus();
-      if (!dest) return null;
-      var inst = bowStyle === 'pizz' ? 'pluck' : 'violin';
-      var dur = bowStyle === 'pizz' ? Math.max(0.45, duration || 0.75) : duration;
-      return window.AudioKit.note({ instrument: inst, hz: freq, velocity: bowStyle === 'pizz' ? 0.72 : 0.7, duration: dur, destination: dest });
+    function play(freq, duration, opts) {
+      if (!ensureBuses()) return null;
+      opts = opts || {};
+      var isPizz = bowStyle === 'pizz';
+      var inst = isPizz ? 'pluck' : 'violin';
+      var dest = isPizz ? pizzBus : arcoBus;
+      var dur = isPizz ? Math.min(0.45, Math.max(0.24, duration || 0.36)) : duration;
+      var vel = opts.velocity != null ? opts.velocity : (isPizz ? 0.76 : 0.72);
+      var settings = isPizz
+        ? { attack: 0.004, release: 0.18, scoreExpression: true }
+        : { attack: opts.attack != null ? opts.attack : 0.018, release: opts.release != null ? opts.release : 0.22, scoreExpression: true };
+      return window.AudioKit.note({ instrument: inst, hz: freq, velocity: vel, duration: dur, delay: opts.delay || 0, settings: settings, destination: dest });
     }
 
     function start(label, freq) {
       try {
         stop(label, true);
         if (bowStyle === 'pizz') {
-          play(freq, 0.85);
+          play(freq, 0.42);
           return;
         }
-        var v = play(freq, null);
+        var v = play(freq, null, { attack: 0.026, release: 0.26 });
         if (v) voices[label] = v;
       } catch (e) { /* audio is a bonus feature; ignore failures */ }
     }
 
     function update(label, freq) {
       var v = voices[label];
-      if (v) v.glide(window.AudioKit.hzToMidi(freq), window.AudioKit.now());
+      if (v) v.glide(window.AudioKit.hzToMidi(freq), window.AudioKit.now(), 0.018);
     }
 
     function stop(label, immediate) {
@@ -178,14 +251,17 @@
       } catch (e) { /* ignore */ }
     }
 
-    function blip(freq, ms) {
+    function blip(freq, ms, opts) {
       try {
-        var dur = bowStyle === 'pizz' ? Math.max(0.45, ms / 1000) : Math.max(0.05, ms / 1000 - 0.08);
-        play(freq, dur);
+        opts = opts || {};
+        var isPizz = bowStyle === 'pizz';
+        var dur = isPizz ? Math.min(0.45, Math.max(0.24, ms / 1000)) : Math.max(0.08, ms / 1000 - 0.04);
+        var vel = opts.velocity != null ? opts.velocity : ((isPizz ? 0.75 : 0.7) * (0.96 + Math.random() * 0.08));
+        play(freq, dur, { velocity: vel, delay: opts.delay || 0 });
       } catch (e) { /* ignore */ }
     }
 
-    return { start: start, update: update, stop: stop, blip: blip, setMuted: setMuted, setBowStyle: setBowStyle, getBowStyle: getBowStyle };
+    return { start: start, update: update, stop: stop, blip: blip, ready: ready, warm: warm, setMuted: setMuted, setBowStyle: setBowStyle, getBowStyle: getBowStyle };
   })();
 
   /* ---------------- Fingerboard widget (percentage-based: always fills its container) ---------------- */
@@ -270,10 +346,19 @@
   };
 
   FingerboardWidget.prototype.playAll = function () {
+    var self = this;
+    var active = [];
     STRINGS.forEach(function (str) {
-      var s = this.played[str.label];
-      if (s !== undefined) Audio.blip(freqOfMidi(str.openMidi + s), 900);
-    }, this);
+      var s = self.played[str.label];
+      if (s !== undefined) active.push(freqOfMidi(str.openMidi + s));
+    });
+    if (!active.length) return;
+    var vel = active.length > 2 ? 0.56 : active.length === 2 ? 0.64 : 0.72;
+    Audio.ready(function () {
+      active.forEach(function (freq, i) {
+        Audio.blip(freq, 950, { velocity: vel, delay: Audio.getBowStyle() === 'pizz' ? i * 0.018 : i * 0.028 });
+      });
+    });
   };
 
   FingerboardWidget.prototype.clear = function () {
@@ -891,12 +976,13 @@ document.addEventListener('DOMContentLoaded', function () {
   var currentRoot = VT.ROOTS[7]; /* G, matches the violin's lowest open string */
   var currentPattern = VT.PATTERNS[0];
   var highlightOn = false;
-  var playTimer = null;
+  var playTimer = null, playGen = 0;
 
   function playLabel() { return highlightOn ? '▶ Play one octave' : '▶ Play'; }
 
   if (window.AudioKit) window.AudioKit.onStop(function () { stopPlayback(); });
   function stopPlayback() {
+    playGen++;
     if (playTimer) { clearInterval(playTimer); playTimer = null; }
     board.clearStep();
     if (playBtn) playBtn.textContent = playLabel();
@@ -906,17 +992,20 @@ document.addEventListener('DOMContentLoaded', function () {
     if (!highlightOn) return;
     var seq = board.getHighlightSequence();
     if (!seq.length) return;
-    var idx = 0;
+    var idx = 0, gen = ++playGen;
     if (playBtn) playBtn.textContent = '■ Stop';
     function step() {
       if (idx >= seq.length) { stopPlayback(); return; }
       var n = seq[idx];
       board.setStep(n.label, n.offset);
-      VF.Audio.blip(VT.freqOfMidi(n.midi), 380);
+      VF.Audio.blip(VT.freqOfMidi(n.midi), 395);
       idx++;
     }
-    step();
-    playTimer = setInterval(step, 420);
+    VF.Audio.ready(function () {
+      if (gen !== playGen) return;
+      step();
+      playTimer = setInterval(step, 420);
+    });
   }
 
   if (playBtn) {

@@ -7,7 +7,7 @@
     const T = window.ViolinTheory;
     const get = id => document.getElementById('vt' + id);
     const status = get('Status'), notes = get('Notes');
-    let sequence = [], cursor = 0, timer = null, activeIndex = -1;
+    let sequence = [], cursor = 0, timer = null, activeIndex = -1, pending = false;
     const miniStaff = get('MiniStaff');
     function drawMiniStaff() {
       if (!miniStaff || !window.MusicNotation || !sequence.length) return;
@@ -43,6 +43,7 @@
     if (window.MusicNotation?.onPreferencesChange) window.MusicNotation.onPreferencesChange(drawMiniStaff);
 
     function stop() {
+      pending = false;
       clearTimeout(timer); timer = null;
       if (cursor >= sequence.length) cursor = 0;
       activeIndex = -1;
@@ -143,10 +144,17 @@
       }, tempo());
     }
     get('Play').addEventListener('click', () => {
-      if (timer !== null) { stop(); return; }
+      if (timer !== null || pending) { stop(); return; }
       window.AudioKit?.stopAll();
       window.dispatchEvent(new Event('violin-user-action'));
-      get('Play').textContent = 'Pause exercise'; tick();
+      get('Play').textContent = 'Pause exercise';
+      const audio = window.ViolinFingerboard?.Audio;
+      if (audio?.ready) {
+        pending = true;
+        audio.ready(() => { if (!pending) return; pending = false; tick(); });
+      } else {
+        tick();
+      }
     });
     get('Stop').addEventListener('click', () => { window.AudioKit?.stopAll(); stop(); cursor = 0; });
     get('Next').addEventListener('click', () => { stop(); show(cursor); cursor = (cursor + 1) % sequence.length; });

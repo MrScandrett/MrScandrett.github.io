@@ -1,7 +1,8 @@
 // Grimoire — the 3D asset library for Crawlspace.
 //
 // Every model here is generated from primitives at load time: there are no
-// meshes to download, no textures, no rigs. Rogue drew this dungeon as
+// meshes to download, no pictures, no rigs. Even the grain of the stone is
+// worked out by stone.js, and scenery.js grows the moss on it. Rogue drew this dungeon as
 // characters on a terminal because a terminal was all it had; this kit builds
 // the thing each character stood for and lights it with one carried flame.
 //
@@ -15,6 +16,7 @@
 // north (the map's row index runs the other way, so the caller negates it),
 // and +Z is up with the floor surface at z = 0.
 import { THREE } from "../../../assets/vendor/three-bundle.min.js";
+import { createStone } from "./stone.js";
 
 export const PALETTE = {
   dark: "#07060a",
@@ -114,13 +116,13 @@ function glowSprite(color, scale, opacity = 0.55) {
 // Slabs are cut a little smaller than their cell so the black underneath
 // shows through as mortar. No extra geometry, and the grid still reads.
 function flagstoneGeometry() {
-  const geo = new THREE.BoxGeometry(CELL * 0.965, CELL * 0.965, 0.1);
+  const geo = new THREE.BoxGeometry(CELL * 0.98, CELL * 0.98, 0.1);
   geo.translate(0, 0, -0.05);
   return geo;
 }
 
 function rubbleGeometry() {
-  const geo = new THREE.BoxGeometry(CELL * 0.9, CELL * 0.9, 0.07);
+  const geo = new THREE.BoxGeometry(CELL, CELL, 0.07);
   geo.translate(0, 0, -0.035);
   return geo;
 }
@@ -144,21 +146,33 @@ function wallCapGeometry() {
 
 const TILE_KINDS = {
   floor: { geometry: flagstoneGeometry, color: PALETTE.flagstone, jitter: 0.015 },
-  rubble: { geometry: rubbleGeometry, color: PALETTE.rubble, jitter: 0.07 },
-  wall: { geometry: wallGeometry, color: PALETTE.masonry, jitter: 0.015 },
+  // The cobbles and courses run on from one cell to the next, so these sit square.
+  rubble: { geometry: rubbleGeometry, color: PALETTE.rubble, jitter: 0 },
+  wall: { geometry: wallGeometry, color: PALETTE.masonry, jitter: 0 },
   wallCap: { geometry: wallCapGeometry, color: PALETTE.masonry, jitter: 0.04 },
 };
 
 // Builds one InstancedMesh for a kind of tile. `cells` is a list of
 // {x, y, seed}; the returned mesh carries a setTint(index, color) helper so
 // the caller can repaint memory without knowing about instance matrices.
-export function createTileLayer(kind, cells) {
+export function createTileLayer(kind, cells, site) {
   const spec = TILE_KINDS[kind];
   const geometry = spec.geometry();
-  const material = hewnMaterial(spec.color);
+  // Which of the four slabs in the picture each cell is paved with. The top of a
+  // wall only gets the sound ones: a crack up there means something.
+  const pick = Float32Array.from({ length: Math.max(cells.length, 1) * 2 }, (_, i) =>
+    kind === "wallCap" && i % 2 ? 0 : seededRandom((cells[i >> 1]?.seed ?? 0) * 2 + (i % 2) + 7)() < 0.5 ? 0 : 1);
+  geometry.setAttribute("pick", new THREE.InstancedBufferAttribute(pick, 2));
+  const material = createStone(kind, spec.color, site);
   const mesh = new THREE.InstancedMesh(geometry, material, Math.max(cells.length, 1));
   mesh.count = cells.length;
+  // Three measures a layer once, the first time it is drawn, when only the
+  // first room has been uncovered. Left to cull by that, it would drop the
+  // whole floor as soon as the first room was off screen.
+  mesh.frustumCulled = false;
   mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  mesh.receiveShadow = true;
+  mesh.castShadow = kind === "wall" || kind === "wallCap";
 
   const matrix = new THREE.Matrix4();
   const quat = new THREE.Quaternion();
@@ -176,7 +190,7 @@ export function createTileLayer(kind, cells) {
     quat.setFromAxisAngle(axis, (rnd() - 0.5) * spec.jitter * 6);
     const s = 1 + (rnd() - 0.5) * spec.jitter;
     scale.set(s, s, 1 + (rnd() - 0.5) * spec.jitter * 2);
-    pos.set(cell.x, cell.y, (rnd() - 0.5) * 0.03);
+    pos.set(cell.x, cell.y, (rnd() - 0.5) * (spec.jitter ? 0.03 : 0));
     matrix.compose(pos, quat, scale);
     mesh.setMatrixAt(i, matrix);
     shades[i] = 0.82 + rnd() * 0.36;
@@ -190,14 +204,6 @@ export function createTileLayer(kind, cells) {
   // collapsed to a zero matrix and put back later. Tinting it black is not
   // enough: a black stone still catches a specular highlight and ghosts.
   mesh.userData.matrices = mesh.instanceMatrix.array.slice();
-  return mesh;
-}
-
-// The void the dungeon is cut out of. Everything unlit falls back to this.
-export function createBedrock(cols, rows) {
-  const geo = new THREE.PlaneGeometry(cols + 8, rows + 8);
-  const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: PALETTE.dark }));
-  mesh.position.set(cols / 2, -rows / 2, -0.34);
   return mesh;
 }
 
@@ -558,10 +564,23 @@ export function createLighting(scene) {
   // here before and can still picture the shape of the room.
   scene.add(new THREE.AmbientLight(0x3c4f70, 0.9));
   scene.add(new THREE.HemisphereLight(0x24344f, 0x05060a, 0.4));
+  // A breath of the same cold light from the camera's side, so the near faces
+  // of walls and doors, which no flame in the room can reach, are not black.
+  const fill = new THREE.DirectionalLight(0x7f8ea6, 0.5);
+  fill.position.set(-0.35, -1, 0.7);
+  scene.add(fill);
 
   // Inverse-square falloff on a ten-cell reach: bright at your boots, gone by
   // the far wall. That gradient is the whole reason to light a dungeon at all.
   const lantern = new THREE.PointLight(PALETTE.lantern, 3.6, 10, 2);
+  // The one light that throws shadows, because it is the one that moves.
+  lantern.castShadow = true;
+  lantern.shadow.mapSize.set(512, 512);
+  lantern.shadow.camera.near = 0.12;
+  lantern.shadow.camera.far = 11;
+  lantern.shadow.bias = -0.004;
+  lantern.shadow.normalBias = 0.05;
+  lantern.shadow.radius = 2.5;
   scene.add(lantern);
 
   const torchLights = [];
@@ -577,10 +596,184 @@ export function createLighting(scene) {
 // (unlike the shared creature parts), so they have to go back explicitly.
 export function disposeLevel(root) {
   root.traverse((obj) => {
-    if (obj.geometry) obj.geometry.dispose();
+    if (obj.isInstancedMesh) obj.dispose(); // its own copy of where everything stands
+    if (obj.geometry && !obj.userData.keepGeometry) obj.geometry.dispose();
     if (obj.material) {
       const materials = Array.isArray(obj.material) ? obj.material : [obj.material];
       for (const m of materials) m.dispose();
     }
   });
+}
+
+// --- Expedition: doors, puzzles and secrets --------------------------------
+// Doors are built spanning east to west; the renderer turns the ones that
+// stand in a side wall. Each lock has its own shape and colour, because the
+// shape has to survive being seen from above at the size of a thumbnail.
+export function createDoor(lock) {
+  const group = new THREE.Group();
+  const height = 0.9;
+  if (lock === "key") {
+    const iron = hewnMaterial("#a3aec0", { roughness: 0.55, metalness: 0.1 });
+    for (const x of [-0.4, -0.2, 0, 0.2, 0.4]) group.add(block(0.09, 0.14, height, iron, x));
+    for (const z of [0.2, 0.62]) group.add(block(0.98, 0.2, 0.09, iron, 0, 0, z));
+    const brass = hewnMaterial(PALETTE.gold, { roughness: 0.3, metalness: 0.6, emissive: PALETTE.gold, emissiveIntensity: 0.25 });
+    group.add(block(0.28, 0.28, 0.3, brass, 0, 0, 0.3), block(0.2, 0.2, 0.08, brass, 0, 0, height));
+  } else if (lock === "braziers") {
+    group.add(block(0.98, 0.34, height, hewnMaterial("#8a5a48")));
+    const ember = new THREE.MeshBasicMaterial({ color: "#ff7a3c" });
+    for (const x of [-0.28, 0, 0.28]) {
+      group.add(block(0.13, 0.13, 0.05, ember, x, 0, height), block(0.13, 0.03, 0.18, ember, x, -0.17, 0.4));
+    }
+  } else if (lock === "plate") {
+    const stone = hewnMaterial("#a9a598");
+    group.add(block(0.98, 0.38, height, stone));
+    group.add(block(0.34, 0.26, 0.06, hewnMaterial("#4d5a63"), 0, 0, height));
+  } else {
+    const wood = hewnMaterial("#8a6238");
+    for (const x of [-0.37, -0.12, 0.13, 0.38]) group.add(block(0.22, 0.2, height - 0.08, wood, x));
+    group.add(block(1, 0.34, 0.14, hewnMaterial("#b58d5a"), 0, 0, height - 0.12));
+  }
+  return group;
+}
+
+export function createKey() {
+  const group = new THREE.Group();
+  const iron = hewnMaterial("#d8c08a", { roughness: 0.3, metalness: 0.6, emissive: PALETTE.gold, emissiveIntensity: 0.3 });
+  const bow = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.04, 5, 9), iron);
+  bow.position.set(-0.17, 0, 0.12);
+  group.add(bow, block(0.36, 0.07, 0.07, iron, 0.12, 0, 0.09));
+  group.add(block(0.06, 0.14, 0.07, iron, 0.26, -0.08, 0.09), block(0.06, 0.11, 0.07, iron, 0.14, -0.07, 0.09));
+  group.add(glowSprite(PALETTE.gold, 0.9, 0.28));
+  return group;
+}
+
+// The notches sit on a raised step at the front. A wall hides the floor just
+// behind it from this camera, and these have to be countable anywhere.
+export function createBrazier(notches) {
+  const group = new THREE.Group();
+  const iron = hewnMaterial("#8c8073", { roughness: 0.6, metalness: 0.15 });
+  group.add(block(0.8, 0.74, 0.1, iron), block(0.74, 0.18, 0.4, iron, 0, -0.28));
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.15, 0.3, 7), iron);
+  stem.rotation.x = Math.PI / 2;
+  stem.position.set(0, 0.12, 0.22);
+  const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.29, 0.17, 0.18, 9), iron);
+  bowl.rotation.x = Math.PI / 2;
+  bowl.position.set(0, 0.12, 0.44);
+  const coals = new THREE.Mesh(new THREE.CircleGeometry(0.23, 9), hewnMaterial("#2a211c"));
+  coals.position.set(0, 0.12, 0.535);
+  group.add(stem, bowl, coals);
+  const mark = new THREE.MeshBasicMaterial({ color: "#f4e6c4" });
+  for (let i = 0; i < notches; i++) group.add(block(0.1, 0.13, 0.03, mark, (i - (notches - 1) / 2) * 0.2, -0.28, 0.4));
+  const core = glowSprite(PALETTE.flame, 0.5, 0.95);
+  core.position.set(0, 0.12, 0.7);
+  const halo = glowSprite(PALETTE.torch, 1.3, 0.22);
+  halo.position.copy(core.position);
+  group.add(halo, core);
+  Object.assign(group.userData, { core, halo });
+  return group;
+}
+
+export function createPushBlock() {
+  // A tall pale cube, banded in iron, with the plate's square cut in its top.
+  const group = new THREE.Group();
+  const iron = hewnMaterial("#5d4a3a", { roughness: 0.6, metalness: 0.2 });
+  group.add(block(0.76, 0.76, 0.62, hewnMaterial("#b5ae9c")));
+  for (const side of [-1, 1]) group.add(block(0.12, 0.8, 0.66, iron, side * 0.27));
+  group.add(block(0.3, 0.3, 0.03, hewnMaterial("#4d6f80"), 0, 0, 0.62));
+  return group;
+}
+
+export function createPlate() {
+  // A sunken square with a raised rim: a hole the shape of the block's foot.
+  const group = new THREE.Group();
+  const rim = hewnMaterial("#a08a5c", { roughness: 0.5, metalness: 0.35 });
+  for (const side of [-1, 1]) group.add(block(0.92, 0.08, 0.07, rim, 0, side * 0.42), block(0.08, 0.92, 0.07, rim, side * 0.42));
+  group.add(block(0.78, 0.78, 0.02, hewnMaterial("#1d272d")), block(0.34, 0.34, 0.03, hewnMaterial("#4d6f80"), 0, 0, 0.02));
+  return group;
+}
+
+// A crack in a wall that is otherwise like any other: dark on the coping, with
+// the faintest cold air coming out of it. `turn` points it into its room.
+export function createCrack() {
+  const group = new THREE.Group();
+  const dark = new THREE.MeshBasicMaterial({ color: "#050406" });
+  const line = [[-0.05, -0.5], [0.08, -0.28], [-0.09, -0.06], [0.07, 0.14], [-0.04, 0.42]];
+  for (let i = 1; i < line.length; i++) {
+    const [ax, ay] = line[i - 1], [bx, by] = line[i];
+    const piece = block(0.085, Math.hypot(bx - ax, by - ay) + 0.05, 0.02, dark, (ax + bx) / 2, (ay + by) / 2, 0.765);
+    piece.rotation.z = -Math.atan2(bx - ax, by - ay);
+    group.add(piece);
+  }
+  group.add(block(0.09, 0.03, 0.56, dark, -0.04, -0.505, 0.04));
+  const draught = glowSprite("#7fa4cf", 0.9, 0.2);
+  draught.position.set(0, -0.55, 0.5);
+  group.add(draught);
+  group.userData.draught = draught;
+  return group;
+}
+
+// --- Expedition: the marks a fight leaves -----------------------------------
+// A square something is about to hit. The shape says "danger" as well as the
+// colour does: a hatched border, closing in from the corners.
+export function createThreatMarks(most) {
+  const size = 128;
+  const c = document.createElement("canvas");
+  c.width = c.height = size;
+  const g = c.getContext("2d");
+  g.strokeStyle = g.fillStyle = "#fff";
+  g.globalAlpha = 0.2;
+  g.fillRect(4, 4, size - 8, size - 8);
+  g.globalAlpha = 1;
+  g.lineWidth = 7;
+  g.strokeRect(8, 8, size - 16, size - 16);
+  for (const [x, y] of [[0, 0], [1, 0], [1, 1], [0, 1]]) {
+    g.beginPath();
+    g.moveTo(size * (0.1 + x * 0.8), size * (0.42 + y * 0.16));
+    g.lineTo(size * (0.36 + x * 0.28), size * (0.36 + y * 0.28));
+    g.lineTo(size * (0.42 + x * 0.16), size * (0.1 + y * 0.8));
+    g.lineTo(size * (0.1 + x * 0.8), size * (0.1 + y * 0.8));
+    g.fill();
+  }
+  const material = new THREE.MeshBasicMaterial({
+    map: new THREE.CanvasTexture(c), color: "#ff6a3d", transparent: true, depthWrite: false, toneMapped: false,
+  });
+  const mesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.94, 0.94), material, most);
+  mesh.count = 0;
+  mesh.frustumCulled = false;
+  mesh.renderOrder = 2;
+  return mesh;
+}
+
+export function createSpear() {
+  const group = new THREE.Group();
+  group.add(block(0.045, 0.72, 0.045, hewnMaterial("#a07a4c")));
+  const tip = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.2, 5), hewnMaterial("#c9d0d8", { roughness: 0.4 }));
+  tip.position.set(0, 0.44, 0.02);
+  group.add(tip);
+  return group;
+}
+
+// Held out in front for the length of a guard.
+export function createShield() {
+  const bronze = hewnMaterial("#c79a4e", { roughness: 0.4, metalness: 0.3, emissive: "#6b4a1a", emissiveIntensity: 0.6 });
+  const group = new THREE.Group();
+  const face = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.06, 10), bronze);
+  const boss = new THREE.Mesh(new THREE.SphereGeometry(0.09, 7, 5), hewnMaterial("#efe0b8", { roughness: 0.4 }));
+  boss.position.y = -0.05;
+  group.add(face, boss);
+  group.position.set(0, -0.36, 0.5);
+  group.rotation.x = -0.35;
+  group.visible = false;
+  return group;
+}
+
+// Three sparks that circle whatever has lost its footing.
+export function createDaze() {
+  const group = new THREE.Group();
+  for (let i = 0; i < 3; i++) {
+    const spark = glowSprite("#fff0a8", 0.26, 0.95);
+    spark.position.set(Math.cos(i * 2.09) * 0.3, Math.sin(i * 2.09) * 0.3, 0);
+    group.add(spark);
+  }
+  return group;
 }

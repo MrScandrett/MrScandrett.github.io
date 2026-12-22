@@ -12,7 +12,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const staff = get('riffStaff'), tiles = get('riffNotes');
   const theory = window.ViolinTheory;
   if (!choice || !play || !status || !theory) return;
-  let cursor = 0, activeIdx = -1, timer = null, showing = false;
+  let cursor = 0, activeIdx = -1, timer = null, showing = false, pending = false;
   riffs.forEach(riff => choice.add(new Option(riff.title, riff.id)));
 
   function placeFor(midi) {
@@ -84,6 +84,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function stop() {
+    pending = false;
     clearTimeout(timer);
     timer = null;
     play.textContent = 'Play phrase';
@@ -133,10 +134,19 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   play.addEventListener('click', () => {
-    const paused = timer !== null;
+    const paused = timer !== null || pending;
     window.AudioKit?.stopAll();
     stop();
-    if (!paused) { play.textContent = 'Pause'; tick(); }
+    if (!paused) {
+      play.textContent = 'Pause';
+      const audio = window.ViolinFingerboard?.Audio;
+      if (audio?.ready) {
+        pending = true;
+        audio.ready(() => { if (!pending) return; pending = false; tick(); });
+      } else {
+        tick();
+      }
+    }
   });
   get('riffStep').addEventListener('click', () => { window.AudioKit?.stopAll(); stop(); note(); });
   choice.addEventListener('change', () => { window.AudioKit?.stopAll(); reset(); });

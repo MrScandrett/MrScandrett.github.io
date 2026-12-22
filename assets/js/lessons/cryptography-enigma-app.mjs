@@ -28,6 +28,13 @@ import {
   rsaEncryptText,
   togglePlugPair,
 } from './cryptography-enigma-engine.mjs';
+import {
+  createBombe3D,
+  createCaesar3D,
+  createEnigma3D,
+  createRsa3D,
+  hasWebGL,
+} from './cryptography-enigma-3d.mjs';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const QWERTZ_ROWS = ['QWERTZUIO', 'ASDFGHJK', 'PYXCVBNML'];
@@ -91,6 +98,87 @@ function initStudio() {
   let activeTab = 'enigma';
   let bombeRafId = null;
 
+  /* ------------------------------------------------------------------------
+   * Lazy Three.js Analog Machine Views (demand-driven per active tab)
+   * ------------------------------------------------------------------------ */
+  const webglOk = hasWebGL();
+  const views3d = {
+    caesar: null,
+    enigma: null,
+    bombe: null,
+    rsa: null,
+  };
+  const canvas3dEls = {
+    caesar: document.getElementById('ce-caesar-3d'),
+    enigma: document.getElementById('ce-enigma-3d'),
+    bombe: document.getElementById('ce-bombe-3d'),
+    rsa: document.getElementById('ce-rsa-3d'),
+  };
+
+  function revealFallbackIfNeeded(key) {
+    const c = canvas3dEls[key];
+    if (c) c.hidden = true;
+    const stage = c ? c.closest('.ce-3d-stage') : null;
+    if (stage) {
+      const hud = stage.querySelector('.ce-3d-hud');
+      if (hud) hud.hidden = true;
+    }
+    if (key === 'caesar') {
+      const fb = document.getElementById('ce-caesar-fallback');
+      if (fb) fb.hidden = false;
+    }
+    if (key === 'enigma') {
+      const fb = document.getElementById('ce-enigma-svg-path');
+      if (fb) fb.hidden = false;
+    }
+  }
+
+  function ensureView3d(key) {
+    if (views3d[key]) return views3d[key];
+    const canvas = canvas3dEls[key];
+    if (!webglOk || !canvas) {
+      revealFallbackIfNeeded(key);
+      return null;
+    }
+    try {
+      let ctrl = null;
+      if (key === 'enigma') ctrl = createEnigma3D(canvas);
+      else if (key === 'caesar') ctrl = createCaesar3D(canvas);
+      else if (key === 'bombe') ctrl = createBombe3D(canvas);
+      else if (key === 'rsa') ctrl = createRsa3D(canvas);
+      if (!ctrl) {
+        revealFallbackIfNeeded(key);
+        return null;
+      }
+      views3d[key] = ctrl;
+      return ctrl;
+    } catch {
+      revealFallbackIfNeeded(key);
+      return null;
+    }
+  }
+
+  studio.querySelectorAll('[data-3d-reset]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const key = btn.dataset['3dReset'];
+      if (views3d[key]) views3d[key].resetView();
+    });
+  });
+
+  window.addEventListener('resize', () => {
+    if (views3d[activeTab]) views3d[activeTab].resize();
+    if (activeTab === 'enigma') drawPlugboardCables();
+  });
+
+  if (typeof ResizeObserver === 'function') {
+    const ro = new ResizeObserver(() => {
+      if (views3d[activeTab]) views3d[activeTab].resize();
+      if (activeTab === 'enigma') drawPlugboardCables();
+    });
+    const primary = document.getElementById('ce-studio-primary');
+    if (primary) ro.observe(primary);
+  }
+
   function renderChallenges() {
     if (!challengePill || !challengeList) return;
     const total = Object.keys(challengeFlags).length;
@@ -152,6 +240,7 @@ function initStudio() {
 
   function switchTab(nextTab) {
     if (!tabPanels.has(nextTab)) return;
+    stopActiveCutscene();
     if (activeTab === 'bombe' && nextTab !== 'bombe') {
       stopBombeLoop();
       updateBombeRunBtn(false);
@@ -166,6 +255,41 @@ function initStudio() {
     for (const [key, panel] of tabPanels.entries()) {
       panel.hidden = key !== nextTab;
     }
+    Object.entries(views3d).forEach(([key, ctrl]) => {
+      if (ctrl) ctrl.setActive(key === nextTab);
+    });
+    requestAnimationFrame(() => {
+      const ctrl = ensureView3d(nextTab);
+      if (ctrl) {
+        ctrl.setActive(true);
+        ctrl.resize();
+        if (nextTab === 'caesar' && caesarShiftRange) ctrl.setShift(parseInt(caesarShiftRange.value, 10) || 1);
+        if (nextTab === 'enigma') {
+          ctrl.setState({
+            rotors: enigmaConfig.rotors,
+            reflector: enigmaConfig.reflector,
+            positions: enigmaConfig.positions,
+            trace: lastEnigmaTrace,
+          });
+          drawPlugboardCables();
+        }
+        if (nextTab === 'bombe') {
+          ctrl.setState({
+            posStr: bombeDrumEls.map((n) => (n ? n.textContent : 'A')).join(''),
+            running: bombeRafId !== null,
+            stopFound: Boolean(lastBombeStop),
+          });
+        }
+        if (nextTab === 'rsa') {
+          ctrl.setState({
+            hasKeys: Boolean(rsaKeys),
+            locked: Boolean(rsaWirePayload),
+          });
+        }
+      } else if (nextTab === 'enigma') {
+        drawPlugboardCables();
+      }
+    });
   }
 
   tabBtns.forEach((btn, idx) => {
@@ -335,6 +459,9 @@ function initStudio() {
     if (caesarWheelBadge) {
       caesarWheelBadge.textContent = `+${shift}`;
     }
+    if (views3d.caesar) {
+      views3d.caesar.setShift(shift);
+    }
 
     renderCaesarFreqChart(out);
 
@@ -414,6 +541,7 @@ function initStudio() {
   let enigmaInputHistory = '';
   let enigmaOutputHistory = '';
   let lastEncryptedOutputForReciprocity = '';
+  let lastEnigmaTrace = null;
   let pendingPlugLetter = null;
   let releaseTimer = null;
 
@@ -426,6 +554,9 @@ function initStudio() {
   const enigmaResetBtn = document.getElementById('ce-enigma-reset');
   const enigmaReciprocityBtn = document.getElementById('ce-enigma-reciprocity');
   const clearPlugsBtn = document.getElementById('ce-enigma-clear-plugs');
+  const drawerToggleBtn = document.getElementById('ce-enigma-drawer-toggle');
+  const enigmaGridEl = document.getElementById('ce-enigma-grid');
+  const enigmaSideEl = document.getElementById('ce-enigma-side');
   const rotorValEls = [0, 1, 2].map((i) => document.getElementById(`ce-rotor-val-${i}`));
   const rotorNotchEls = [0, 1, 2].map((i) => document.getElementById(`ce-rotor-notch-${i}`));
   const rotorWindowEls = [0, 1, 2].map((i) => document.getElementById(`ce-rotor-box-${i}`));
@@ -438,6 +569,7 @@ function initStudio() {
   const inputTapeEl = document.getElementById('ce-enigma-input-tape');
   const outputTapeEl = document.getElementById('ce-enigma-output-tape');
   const plugboardGrid = document.getElementById('ce-plugboard-grid');
+  const plugCablesSvg = document.getElementById('ce-plug-cables');
   const plugPairsList = document.getElementById('ce-plug-pairs-list');
   const plugStatusEl = document.getElementById('ce-plug-status');
   const keyspaceReadoutEl = document.getElementById('ce-keyspace-readout');
@@ -654,9 +786,65 @@ function initStudio() {
       const ks = enigmaKeyspace(enigmaConfig.plugs.length);
       keyspaceReadoutEl.textContent = `Keyspace: ${formatBigIntShort(ks.totalEffective)} effective keys`;
     }
+    drawPlugboardCables();
+  }
+
+  function drawPlugboardCables() {
+    if (!plugCablesSvg || !plugboardGrid) return;
+    const wrap = plugboardGrid.closest('.ce-plugboard-wrap');
+    if (!wrap) return;
+    const wRect = wrap.getBoundingClientRect();
+    if (wRect.width < 10 || wRect.height < 10) {
+      plugCablesSvg.replaceChildren();
+      return;
+    }
+    plugCablesSvg.setAttribute('viewBox', `0 0 ${wRect.width.toFixed(1)} ${wRect.height.toFixed(1)}`);
+    plugCablesSvg.replaceChildren();
+
+    enigmaConfig.plugs.forEach((pair, idx) => {
+      const btnA = plugBtnMap[pair[0]];
+      const btnB = plugBtnMap[pair[1]];
+      if (!btnA || !btnB) return;
+      const rA = btnA.getBoundingClientRect();
+      const rB = btnB.getBoundingClientRect();
+      const x1 = rA.left - wRect.left + rA.width / 2;
+      const y1 = rA.top - wRect.top + rA.height - 9;
+      const x2 = rB.left - wRect.left + rB.width / 2;
+      const y2 = rB.top - wRect.top + rB.height - 9;
+      const dist = Math.hypot(x2 - x1, y2 - y1);
+      const isVertical = Math.abs(x2 - x1) < 10;
+      const sag = isVertical ? 14 : Math.min(54, 18 + dist * 0.22 + (idx % 3) * 7);
+      const mx = isVertical ? (x1 + (idx % 2 === 0 ? 22 : -22)) : (x1 + x2) / 2;
+      const my = isVertical ? (y1 + y2) / 2 + sag : Math.max(y1, y2) + sag;
+      const col = PLUG_COLORS[idx % PLUG_COLORS.length];
+      const d = `M ${x1.toFixed(1)} ${y1.toFixed(1)} Q ${mx.toFixed(1)} ${my.toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}`;
+
+      // Soft drop shadow behind drooping cord
+      plugCablesSvg.appendChild(svgEl('path', {
+        d, fill: 'none', stroke: 'rgba(0,0,0,0.58)', 'stroke-width': 5.8, 'stroke-linecap': 'round',
+        transform: 'translate(0, 3)',
+      }));
+      // Solid braided cloth cord
+      plugCablesSvg.appendChild(svgEl('path', {
+        d, fill: 'none', stroke: col, 'stroke-width': 3.8, 'stroke-linecap': 'round',
+      }));
+      // Woven diagonal sheen thread
+      plugCablesSvg.appendChild(svgEl('path', {
+        d, fill: 'none', stroke: 'rgba(255,255,255,0.34)', 'stroke-width': 1.4,
+        'stroke-dasharray': '3 4', 'stroke-linecap': 'round',
+      }));
+      // Brass plug caps sitting directly inside the two sockets
+      [[x1, y1], [x2, y2]].forEach(([px, py]) => {
+        plugCablesSvg.appendChild(svgEl('circle', {
+          cx: px.toFixed(1), cy: py.toFixed(1), r: 5.2,
+          fill: col, stroke: '#fef3c7', 'stroke-width': 1.5,
+        }));
+      });
+    });
   }
 
   function syncEnigmaUI(lastTrace = null) {
+    lastEnigmaTrace = lastTrace;
     for (let i = 0; i < 3; i += 1) {
       const ch = ALPHABET[enigmaConfig.positions[i]];
       if (rotorValEls[i]) rotorValEls[i].textContent = ch;
@@ -678,6 +866,20 @@ function initStudio() {
 
     renderSignalDiagram(lastTrace);
     renderPlugboardUI();
+    if (views3d.enigma) {
+      views3d.enigma.setState({
+        rotors: enigmaConfig.rotors,
+        reflector: enigmaConfig.reflector,
+        positions: enigmaConfig.positions,
+        trace: lastTrace,
+        stepped: lastTrace ? lastTrace.stepped : undefined,
+        doubleStepped: lastTrace ? lastTrace.doubleStepped : false,
+      });
+    }
+  }
+
+  function releaseEnigmaKeyCapsOnly() {
+    Object.values(keyMap).forEach((k) => k.classList.remove('is-pressed'));
   }
 
   function releaseEnigmaKeys() {
@@ -758,7 +960,7 @@ function initStudio() {
         key.addEventListener('click', () => {
           handleEnigmaKeypress(ch, true);
           clearTimeout(releaseTimer);
-          releaseTimer = setTimeout(releaseEnigmaKeys, 420);
+          releaseTimer = setTimeout(releaseEnigmaKeyCapsOnly, 180);
         });
         kRow.appendChild(key);
       }
@@ -834,6 +1036,19 @@ function initStudio() {
       const open = ringsBar.hidden;
       ringsBar.hidden = !open;
       ringToggleBtn.setAttribute('aria-expanded', String(open));
+    });
+  }
+
+  if (drawerToggleBtn && enigmaSideEl && enigmaGridEl) {
+    drawerToggleBtn.addEventListener('click', () => {
+      const collapsed = enigmaGridEl.classList.toggle('is-drawer-collapsed');
+      enigmaSideEl.hidden = collapsed;
+      drawerToggleBtn.setAttribute('aria-expanded', String(!collapsed));
+      drawerToggleBtn.textContent = collapsed ? 'Show Plugboard' : 'Hide Plugboard';
+      requestAnimationFrame(() => {
+        if (views3d.enigma) views3d.enigma.resize();
+        if (!collapsed) drawPlugboardCables();
+      });
     });
   }
 
@@ -914,10 +1129,11 @@ function initStudio() {
     const ch = e.key.toUpperCase();
     if (!keyMap[ch]) return;
     clearTimeout(releaseTimer);
-    releaseTimer = setTimeout(releaseEnigmaKeys, 120);
+    releaseTimer = setTimeout(releaseEnigmaKeyCapsOnly, 90);
   });
 
   populateRotorAndRingSelects();
+  ensureView3d('enigma');
   resetEnigmaTape(enigmaConfig.positions);
 
   /* ------------------------------------------------------------------------
@@ -955,11 +1171,17 @@ function initStudio() {
     if (!bombeRunBtn) return;
     bombeRunBtn.textContent = running ? 'Stop Bombe' : 'Run Bombe';
     bombeRunBtn.classList.toggle('is-running', running);
+    if (views3d.bombe) {
+      views3d.bombe.setState({ running });
+    }
   }
 
   function setBombeDrums(posStr) {
     for (let i = 0; i < 3; i += 1) {
       if (bombeDrumEls[i]) bombeDrumEls[i].textContent = posStr[i] || 'A';
+    }
+    if (views3d.bombe) {
+      views3d.bombe.setState({ posStr });
     }
   }
 
@@ -1030,6 +1252,7 @@ function initStudio() {
     if (bombeLoadEnigmaBtn) bombeLoadEnigmaBtn.disabled = false;
     if (bombeStopBadge) bombeStopBadge.hidden = false;
     setBombeDrums(best.positionsStr);
+    if (views3d.bombe) views3d.bombe.setState({ posStr: best.positionsStr, running: false, stopFound: true });
     unlockChallenge('bombe-stop');
 
     const card = el('div', { class: 'ce-stop-card' });
@@ -1049,6 +1272,7 @@ function initStudio() {
     lastBombeStop = null;
     if (bombeLoadEnigmaBtn) bombeLoadEnigmaBtn.disabled = true;
     if (bombeStopBadge) bombeStopBadge.hidden = true;
+    if (views3d.bombe) views3d.bombe.setState({ posStr: 'AAA', running: false, stopFound: false });
     if (bombeProgressEl) bombeProgressEl.value = 0;
     if (bombeProgressLabelEl) bombeProgressLabelEl.textContent = '0 / 17,576';
     setBombeDrums('AAA');
@@ -1223,6 +1447,7 @@ function initStudio() {
     if (rsaEveOutEl) rsaEveOutEl.textContent = 'Eve sees only (e, N) and the intercepted wire ciphertext.';
     if (rsaDecBtn) rsaDecBtn.disabled = true;
     if (rsaEveBtn) rsaEveBtn.disabled = true;
+    if (views3d.rsa) views3d.rsa.setState({ hasKeys: Boolean(rsaKeys), locked: false, unlocked: false, eveCracked: false });
   }
 
   function setRsaMode(nextMode) {
@@ -1349,6 +1574,7 @@ function initStudio() {
       if (rsaEveBtn) rsaEveBtn.disabled = false;
       if (rsaPlainOutEl) rsaPlainOutEl.textContent = '—';
       if (rsaDecTraceEl) rsaDecTraceEl.textContent = 'Ready for Alice\'s private key or Eve\'s factoring attack.';
+      if (views3d.rsa) views3d.rsa.triggerEncrypt();
     });
   }
 
@@ -1364,6 +1590,7 @@ function initStudio() {
         if (rsaDecTraceEl) rsaDecTraceEl.textContent = `M = ${res.c}^${rsaKeys.d} mod ${rsaKeys.n} = ${res.m}`;
         if (rsaPlainOutEl) rsaPlainOutEl.textContent = res.m.toString();
       }
+      if (views3d.rsa) views3d.rsa.triggerDecrypt();
     });
   }
 
@@ -1379,12 +1606,394 @@ function initStudio() {
       if (rsaEveOutEl) {
         rsaEveOutEl.textContent = `Factored N=${rsaKeys.n} in ${attack.steps} trial step(s): p=${attack.p}, q=${attack.q} → d=${attack.d} → Recovered: "${attack.recovered}"`;
       }
+      if (views3d.rsa) views3d.rsa.triggerEve();
       unlockChallenge('rsa-eve-attack');
     });
   }
 
   applyRsaKeygen();
   renderChallenges();
+
+  /* ------------------------------------------------------------------------
+   * Playable Subtitled Cutscene Demonstrations (All 4 Historical Machines)
+   * ------------------------------------------------------------------------ */
+  let activeCutscene = null; // { key, steps, stepIdx, elapsedInStep, paused, rafId, lastNow, bar, tag, sub, prog, pauseBtn, demoBtn, totalDur, completedDur }
+
+  function getCutsceneEls(key) {
+    const bar = studio.querySelector(`[data-cutscene="${key}"]`);
+    const demoBtn = studio.querySelector(`[data-demo-play="${key}"]`);
+    if (!bar) return null;
+    return {
+      bar,
+      demoBtn,
+      tag: bar.querySelector('[data-cs-tag]'),
+      sub: bar.querySelector('[data-cs-sub]'),
+      prog: bar.querySelector('[data-cs-prog]'),
+      pauseBtn: bar.querySelector('[data-cs-pause]'),
+      stopBtn: bar.querySelector('[data-cs-stop]'),
+    };
+  }
+
+  function stopActiveCutscene() {
+    if (!activeCutscene) return;
+    if (activeCutscene.rafId !== null) cancelAnimationFrame(activeCutscene.rafId);
+    if (activeCutscene.onStop) activeCutscene.onStop();
+    activeCutscene.els.bar.hidden = true;
+    if (activeCutscene.els.demoBtn) {
+      activeCutscene.els.demoBtn.classList.remove('is-playing');
+      activeCutscene.els.demoBtn.innerHTML = '&#9654; Watch Demo';
+    }
+    if (activeCutscene.els.pauseBtn) {
+      activeCutscene.els.pauseBtn.innerHTML = '&#10074;&#10074;';
+      activeCutscene.els.pauseBtn.setAttribute('aria-label', 'Pause demo');
+    }
+    activeCutscene = null;
+  }
+
+  function runCutscene(key, steps, onStop) {
+    const wasSame = activeCutscene && activeCutscene.key === key;
+    stopActiveCutscene();
+    if (wasSame) return;
+
+    const els = getCutsceneEls(key);
+    if (!els || !steps.length) return;
+    ensureView3d(key);
+
+    const totalDur = steps.reduce((acc, s) => acc + s.dur, 0);
+    const state = {
+      key,
+      steps,
+      els,
+      onStop,
+      stepIdx: 0,
+      elapsedInStep: 0,
+      completedDur: 0,
+      totalDur,
+      paused: false,
+      lastNow: performance.now(),
+      rafId: null,
+      firedSubActions: new Set(),
+    };
+    activeCutscene = state;
+    els.bar.hidden = false;
+    if (els.demoBtn) {
+      els.demoBtn.classList.add('is-playing');
+      els.demoBtn.textContent = '■ Stop Demo';
+    }
+
+    const enterStep = (idx) => {
+      const step = steps[idx];
+      if (!step) return;
+      state.firedSubActions.clear();
+      if (els.tag) els.tag.textContent = `${step.tag} · ${idx + 1}/${steps.length}`;
+      if (els.sub) els.sub.textContent = step.sub;
+      if (step.enter) step.enter();
+    };
+
+    enterStep(0);
+
+    const tick = (now) => {
+      if (activeCutscene !== state) return;
+      const dt = Math.min(0.1, (now - state.lastNow) / 1000);
+      state.lastNow = now;
+      if (!state.paused) {
+        state.elapsedInStep += dt;
+        const step = state.steps[state.stepIdx];
+        if (step && Array.isArray(step.at)) {
+          step.at.forEach((evt, i) => {
+            if (!state.firedSubActions.has(i) && state.elapsedInStep >= evt.t) {
+              state.firedSubActions.add(i);
+              evt.run();
+            }
+          });
+        }
+        const totalNow = Math.min(state.totalDur, state.completedDur + state.elapsedInStep);
+        if (els.prog) els.prog.style.width = `${((totalNow / state.totalDur) * 100).toFixed(1)}%`;
+
+        if (step && state.elapsedInStep >= step.dur) {
+          state.completedDur += step.dur;
+          state.stepIdx += 1;
+          state.elapsedInStep = 0;
+          if (state.stepIdx >= state.steps.length) {
+            // Leave final frame visible briefly, then restore controls
+            if (els.demoBtn) {
+              els.demoBtn.classList.remove('is-playing');
+              els.demoBtn.innerHTML = '&#9654; Watch Demo';
+            }
+            if (els.pauseBtn) els.pauseBtn.hidden = true;
+            state.rafId = null;
+            return;
+          }
+          enterStep(state.stepIdx);
+        }
+      }
+      state.rafId = requestAnimationFrame(tick);
+    };
+
+    if (els.pauseBtn) els.pauseBtn.hidden = false;
+    state.rafId = requestAnimationFrame(tick);
+  }
+
+  function buildCutsceneSteps(key) {
+    if (key === 'enigma') {
+      return [
+        {
+          tag: 'Enigma Operator · Daily Key Sheet',
+          sub: 'Step 1: Set rotors I–II–III, reflector UKW-B, and starting key AAA from the printed monthly sheet.',
+          dur: 4.0,
+          enter() {
+            enigmaConfig = createEnigmaConfig(ENIGMA_PRESETS[0]);
+            resetEnigmaTape(enigmaConfig.positions);
+            if (views3d.enigma) views3d.enigma.setCameraGoal([-1.4, 1.95, 4.35], [0, 0.14, 0], 1.2);
+          },
+        },
+        {
+          tag: 'Enigma Operator · Steckerbrett Patching',
+          sub: 'Step 2: Patch braided cables A↔T and B↔L on the plugboard—multiplying the keyspace past 159 quintillion.',
+          dur: 4.2,
+          enter() {
+            if (views3d.enigma) views3d.enigma.setCameraGoal([0.4, 2.2, 4.75], [0.1, 0.08, 0], 1.2);
+            if (enigmaSideEl && enigmaSideEl.hidden && drawerToggleBtn) drawerToggleBtn.click();
+          },
+          at: [
+            {
+              t: 0.7,
+              run() {
+                enigmaConfig.plugs = togglePlugPair(enigmaConfig.plugs, 'A', 'T');
+                syncEnigmaUI(null);
+              },
+            },
+            {
+              t: 1.9,
+              run() {
+                enigmaConfig.plugs = togglePlugPair(enigmaConfig.plugs, 'B', 'L');
+                syncEnigmaUI(null);
+              },
+            },
+          ],
+        },
+        {
+          tag: 'Enigma Operator · Electrical Signal Loop',
+          sub: 'Step 3: Pressing each key steps the right rotor first, then fires current through the plugboard, rotors, UKW-B, and back to a lamp.',
+          dur: 5.0,
+          enter() {
+            if (views3d.enigma) views3d.enigma.setCameraGoal([1.25, 1.85, 3.85], [0.25, 0.16, 0.1], 1.2);
+            handleEnigmaKeypress('W', true);
+            clearTimeout(releaseTimer);
+            releaseTimer = setTimeout(releaseEnigmaKeyCapsOnly, 240);
+          },
+          at: [
+            {
+              t: 1.7,
+              run() {
+                handleEnigmaKeypress('E', true);
+                clearTimeout(releaseTimer);
+                releaseTimer = setTimeout(releaseEnigmaKeyCapsOnly, 240);
+              },
+            },
+            {
+              t: 3.3,
+              run() {
+                handleEnigmaKeypress('T', true);
+                lastEncryptedOutputForReciprocity = enigmaOutputHistory;
+                clearTimeout(releaseTimer);
+                releaseTimer = setTimeout(releaseEnigmaKeyCapsOnly, 240);
+              },
+            },
+          ],
+        },
+        {
+          tag: 'Enigma Operator · Double-Step Anomaly',
+          sub: 'Step 4: At ADU, the middle rotor notch (E) catches its pawl—advancing BOTH the middle and left wheels together (AEW → BFX).',
+          dur: 4.4,
+          enter() {
+            const dsPreset = ENIGMA_PRESETS.find((p) => p.id === 'doublestep') || ENIGMA_PRESETS[0];
+            enigmaConfig = createEnigmaConfig(dsPreset);
+            resetEnigmaTape(enigmaConfig.positions);
+            if (views3d.enigma) views3d.enigma.setCameraGoal([-0.2, 2.35, 3.95], [-0.15, 0.25, 0], 1.0);
+          },
+          at: [
+            { t: 0.9, run() { handleEnigmaKeypress('A', true); } },
+            { t: 1.9, run() { handleEnigmaKeypress('A', true); } },
+            { t: 2.9, run() { handleEnigmaKeypress('A', true); } },
+          ],
+        },
+        {
+          tag: 'Receiving Station · Reciprocity',
+          sub: 'Step 5: With the same starting key, typing the ciphertext follows the exact reverse path and prints the original message.',
+          dur: 4.0,
+          enter() {
+            if (views3d.enigma) views3d.enigma.setCameraGoal([0.28, 2.02, 4.42], [0, 0.14, 0], 1.1);
+            enigmaConfig = createEnigmaConfig({
+              rotors: ['I', 'II', 'III'],
+              reflector: 'B',
+              positions: [0, 0, 0],
+              rings: [0, 0, 0],
+              plugs: ['AT', 'BL'],
+            });
+            resetEnigmaTape([0, 0, 0]);
+            const cipher = encryptEnigmaText(createEnigmaConfig(enigmaConfig), 'WET').output;
+            lastEncryptedOutputForReciprocity = cipher;
+            for (const ch of cipher) handleEnigmaKeypress(ch, false);
+          },
+        },
+      ];
+    }
+
+    if (key === 'caesar') {
+      return [
+        {
+          tag: 'Roman Dispatch · Shift Wheel',
+          sub: 'Step 1: The commander rotates the inner bronze disk three spaces so every A becomes D before sealing the dispatch.',
+          dur: 4.2,
+          enter() {
+            if (caesarInterceptSel) {
+              caesarInterceptSel.value = CAESAR_INTERCEPTS[0].id;
+              caesarPlainEl.value = CAESAR_INTERCEPTS[0].ciphertext;
+            }
+            setCaesarShift(1);
+            if (views3d.caesar) views3d.caesar.setCameraGoal([0, 4.75, 2.65], [0, 0.05, 0], 1.0);
+          },
+          at: [
+            { t: 1.4, run() { setCaesarShift(2); } },
+            { t: 2.5, run() { setCaesarShift(3); } },
+          ],
+        },
+        {
+          tag: 'Cryptanalyst · Frequency Leak',
+          sub: 'Step 2: Repeated letters stay doubled (HH, RR) and frequency spikes survive—revealing English patterns right through the shift.',
+          dur: 4.2,
+          enter() {
+            if (views3d.caesar) views3d.caesar.setCameraGoal([1.2, 4.0, 2.3], [0, 0.08, -0.35], 1.2);
+          },
+        },
+        {
+          tag: 'Cryptanalyst · Auto-Crack',
+          sub: 'Step 3: Al-Kindi’s attack ranks all 25 shifts against English letter frequency and snaps the disk directly to the plaintext.',
+          dur: 4.2,
+          enter() {
+            if (caesarCrackBtn) caesarCrackBtn.click();
+            if (views3d.caesar) views3d.caesar.setCameraGoal([0, 5.15, 2.85], [0, 0.05, 0], 1.0);
+          },
+          at: [
+            {
+              t: 1.4,
+              run() {
+                const top = caesarCandidatesEl && caesarCandidatesEl.querySelector('.ce-crack-row');
+                if (top) top.click();
+              },
+            },
+          ],
+        },
+      ];
+    }
+
+    if (key === 'bombe') {
+      return [
+        {
+          tag: 'Bletchley Park Hut 6 · Crib Slide',
+          sub: 'Step 1: Analysts slide a guessed phrase (“WETTERBERICHT”) beneath the intercepted ciphertext to look for possible alignments.',
+          dur: 3.8,
+          enter() {
+            selectBombeIntercept(BOMBE_INTERCEPTS[0].id);
+            cribOffset = 0;
+            renderCribAlignment();
+            if (views3d.bombe) views3d.bombe.setCameraGoal([-1.1, 0.6, 4.8], [0, 0.1, 0], 1.1);
+          },
+        },
+        {
+          tag: 'Reflector Rule · Zero Crashes',
+          sub: 'Step 2: Any column matching itself is impossible by Enigma’s reflector law—advancing to the first valid 0-crash offset.',
+          dur: 3.6,
+          enter() {
+            if (cribNextValidBtn) cribNextValidBtn.click();
+            if (views3d.bombe) views3d.bombe.setCameraGoal([0.85, 0.45, 4.65], [0, 0.1, 0], 1.1);
+          },
+        },
+        {
+          tag: 'Wren Operators · Bombe Sweep',
+          sub: 'Step 3: Banks of wired drums spin in unison across 17,576 candidate rotor starts, halting instantly at a contradiction-free STOP.',
+          dur: 7.5,
+          enter() {
+            bombeInstant = false;
+            updateBombeSpeedBtn();
+            if (views3d.bombe) views3d.bombe.setCameraGoal([0.32, 0.28, 4.35], [0, 0.14, 0], 1.2);
+            if (bombeRunBtn && !bombeRunBtn.disabled) bombeRunBtn.click();
+          },
+        },
+      ];
+    }
+
+    // RSA Key Lab
+    return [
+      {
+        tag: 'MIT Lab (1977) · Prime Gears',
+        sub: 'Step 1: Alice chooses two secret primes (p=11, q=13), multiplies them into public modulus N=143, and keeps private key d hidden.',
+        dur: 4.0,
+        enter() {
+          if (rsaPInput) rsaPInput.value = '11';
+          if (rsaQInput) rsaQInput.value = '13';
+          applyRsaKeygen();
+          if (rsaMsgInput) rsaMsgInput.value = '42';
+          if (views3d.rsa) views3d.rsa.setCameraGoal([-2.1, 0.9, 4.1], [-2.2, 0.05, 0], 1.2);
+        },
+      },
+      {
+        tag: 'Bob · Public Padlock Encryption',
+        sub: 'Step 2: Bob locks message 42 using only Alice’s public key (e, N) and dispatches the capsule down the open telegraph wire.',
+        dur: 4.2,
+        enter() {
+          if (views3d.rsa) views3d.rsa.setCameraGoal([0.2, 0.95, 4.3], [0.35, 0.0, 0.1], 1.1);
+          if (rsaEncBtn) rsaEncBtn.click();
+        },
+      },
+      {
+        tag: 'Alice · Private Cylinder Unlock',
+        sub: 'Step 3: Only Alice holds private exponent d, which unwinds the modular clock cleanly back to 42.',
+        dur: 3.8,
+        enter() {
+          if (views3d.rsa) views3d.rsa.setCameraGoal([2.25, 0.9, 4.15], [2.4, 0.0, 0.1], 1.1);
+          if (rsaDecBtn) rsaDecBtn.click();
+        },
+      },
+      {
+        tag: 'Eve · Why Small RSA Fails',
+        sub: 'Step 4: Classroom primes fall fast—Eve factors N=143 in milliseconds. Real HTTPS uses 2,048-bit+ primes to stop factoring.',
+        dur: 4.4,
+        enter() {
+          if (views3d.rsa) views3d.rsa.setCameraGoal([0, 1.02, 5.75], [0, 0, 0], 1.1);
+          if (rsaEveBtn) rsaEveBtn.click();
+        },
+      },
+    ];
+  }
+
+  ['caesar', 'enigma', 'bombe', 'rsa'].forEach((key) => {
+    const els = getCutsceneEls(key);
+    if (!els) return;
+    if (els.demoBtn) {
+      els.demoBtn.addEventListener('click', () => {
+        if (activeTab !== key) switchTab(key);
+        runCutscene(key, buildCutsceneSteps(key), () => {
+          if (key === 'bombe') {
+            stopBombeLoop();
+            updateBombeRunBtn(false);
+          }
+        });
+      });
+    }
+    if (els.pauseBtn) {
+      els.pauseBtn.addEventListener('click', () => {
+        if (!activeCutscene || activeCutscene.key !== key) return;
+        activeCutscene.paused = !activeCutscene.paused;
+        els.pauseBtn.innerHTML = activeCutscene.paused ? '&#9654;' : '&#10074;&#10074;';
+        els.pauseBtn.setAttribute('aria-label', activeCutscene.paused ? 'Resume demo' : 'Pause demo');
+      });
+    }
+    if (els.stopBtn) {
+      els.stopBtn.addEventListener('click', stopActiveCutscene);
+    }
+  });
 
   /* ------------------------------------------------------------------------
    * Knowledge Check Quiz (in #lesson-reading)

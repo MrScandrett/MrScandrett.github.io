@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Game Studio 3D · Mr. Scandrett's ClassroomOS</title>
+  <link rel="icon" type="image/svg+xml" href="assets/images/favicon.svg" />
+  <meta name="description" content="Game Studio 3D: bring in the character you made and play it. Walk, run and jump through stairs, ramps, gaps and a doorway, then tune its speed, jump and gravity." />
+  <link rel="stylesheet" href="assets/css/main.css" />
+  <link rel="stylesheet" href="assets/css/classroom-home.css" />
+  <link rel="stylesheet" href="assets/css/game-studio.css" />
+  <script src="assets/js/theme-registry.js"></script>
+  <script src="assets/js/theme-lighting.js"></script>
+  <link rel="stylesheet" href="assets/css/creation-app.css">
+</head>
+<body class="theme-game-studio">
+  <a class="skip-link" href="#main-content">Skip to content</a>
+
+  <header class="site-header">
+    <div class="nav-wrap">
+      <a class="brand" href="index.html">Mr. Scandrett's ClassroomOS</a>
+      <nav class="site-nav" aria-label="Primary">
+        <ul>
+          <li><a href="index.html">Home</a></li>
+          <li><a href="steam-lessons.html">Lessons</a></li>
+          <li><a href="paths.html">Paths</a></li>
+          <li><a href="showcase.html">Showcase</a></li>
+          <li><a href="applications.html">Apps</a></li>
+          <li><a href="library.html">Library</a></li>
+          <li><a href="about.html">About</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main data-creation-app id="main-content" class="gs">
+    <header class="gs-toolbar">
+      <div><h1>Game Studio 3D</h1><p>Build a level, then play it</p></div>
+      <div class="gs-tools">
+        <div class="gs-mode" role="group" aria-label="Mode"><button type="button" id="gs-play" aria-pressed="true">▶ Play</button><button type="button" id="gs-build" aria-pressed="false">🔨 Build</button></div>
+        <button type="button" class="gs-primary" id="gs-open">Open character…</button>
+        <a class="gs-button" href="lessons/3d-design/blender/blender-character-modeling.html">Make a character</a>
+      </div>
+      <input type="file" id="gs-level-file" accept=".json,application/json" aria-label="Open a level file" hidden />
+      <input type="file" id="gs-file" accept=".glb,.vrm,model/gltf-binary" aria-label="Open a GLB character" hidden />
+    </header>
+
+    <div class="gs-layout">
+      <section class="gs-stage" aria-label="Testing Grounds">
+        <div class="gs-canvas-wrap" id="gs-drop" data-present="off">
+          <canvas id="gs-canvas" tabindex="0" role="application" aria-label="3D testing ground. Click, then use W A S D to move, Shift to run, Space to jump, C to crouch and F for an action." aria-describedby="gs-keys"></canvas>
+          <p class="gs-hud" id="gs-hud"><span>Standing</span><span>0.0 m/s</span><span>0.0 m up</span></p>
+          <button type="button" class="gs-restart" id="gs-restart">Back to start</button>
+          <div class="gs-bar" role="toolbar" aria-label="Edit">
+            <button type="button" data-tool="translate" aria-pressed="true" title="Move (W)">Move</button><button type="button" data-tool="rotate" aria-pressed="false" title="Turn (E)">Turn</button><button type="button" data-tool="scale" aria-pressed="false" title="Size (R)">Size</button><button type="button" data-tool="land" aria-pressed="false" title="Shape the land (T)">Land</button>
+            <button type="button" data-edit="undo" title="Undo (Ctrl or ⌘ Z)">Undo</button><button type="button" data-edit="redo" title="Redo (Ctrl or ⌘ Shift Z)">Redo</button>
+            <button type="button" data-edit="copy" title="Duplicate (Ctrl or ⌘ D)">Copy</button><button type="button" data-edit="remove" title="Delete">Delete</button><button type="button" data-edit="focus" title="Show the selection, or everything (F)">Look at</button>
+          </div>
+          <p class="gs-status" id="gs-status" role="status">Loading the testing ground…</p>
+          <p class="gs-toast" id="gs-toast" role="status" hidden></p>
+          <p class="gs-nogl" id="gs-nogl" hidden>This browser cannot start WebGL, so the 3D world cannot run here. Try another browser or computer.</p>
+          <div class="gs-touch">
+            <div class="gs-stick" id="gs-stick" aria-hidden="true"><span id="gs-stick-knob"></span></div>
+            <button type="button" class="gs-crouch" id="gs-crouch" aria-pressed="false">Crouch</button>
+            <button type="button" class="gs-act" id="gs-act" hidden>Action</button>
+            <button type="button" class="gs-jump" id="gs-jump">Jump</button>
+          </div>
+        </div>
+        <p class="gs-keys gs-keys-land"><span class="gs-for-keys">Drag to use the brush, <kbd>Shift</kbd> swaps raise and lower · right-drag to look, scroll to zoom · <kbd>[</kbd><kbd>]</kbd> brush size · arrows move the brush, <kbd>Space</kbd> uses it · <kbd>W</kbd> back to moving things · <kbd>P</kbd> play</span><span class="gs-for-touch">One finger uses the brush · two fingers look around and zoom</span></p>
+        <p class="gs-keys gs-keys-build"><span class="gs-for-keys">Click to select, <kbd>Shift</kbd> adds · drag a selected thing to slide it · drag empty space to look, right-drag to pan, scroll to zoom · <kbd>W</kbd><kbd>E</kbd><kbd>R</kbd> move, turn, size · <kbd>T</kbd> land · arrows nudge, <kbd>PgUp</kbd><kbd>PgDn</kbd> up and down · <kbd>Q</kbd> quarter turn · <kbd>P</kbd> play</span><span class="gs-for-touch">Tap to select, then drag it to slide it · drag empty space to look · two fingers to pan and zoom</span></p>
+        <p class="gs-keys gs-keys-play" id="gs-keys"><span class="gs-for-keys">Click the scene, then <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrows move · <kbd>Shift</kbd> run · <kbd>Space</kbd> jump · <kbd>C</kbd> crouch · <kbd>F</kbd> action · <kbd>V</kbd> camera · drag or <kbd>Q</kbd><kbd>E</kbd> look · scroll zoom · <kbd>R</kbd> restart · <kbd>B</kbd> build</span><span class="gs-for-touch">Stick moves; push it all the way to run · drag the scene to look · pinch to zoom</span></p>
+      </section>
+
+      <aside class="gs-panel gs-panel-build" aria-label="Build settings">
+        <section class="gs-section" aria-labelledby="gs-h-add">
+          <h2 id="gs-h-add">Add a piece</h2>
+          <div class="gs-pieces" id="gs-pieces"></div>
+          <p class="gs-help">It lands near the middle of your view. The grid squares are one metre.</p>
+        </section>
+
+        <section class="gs-section" aria-labelledby="gs-h-land">
+          <h2 id="gs-h-land">Land</h2>
+          <div class="gs-line-plain"><label class="gs-num"><span>Landscape</span><select id="gs-land-shape"></select></label><label class="gs-num"><span>Size</span><select id="gs-land-size"></select></label></div>
+          <div class="gs-row gs-small"><button type="button" id="gs-land-make">Make this land</button></div>
+          <div class="gs-pieces" id="gs-brushes" role="group" aria-label="Brush"></div>
+          <p class="gs-help" id="gs-brush-help"></p>
+          <div class="gs-pieces" id="gs-grounds" role="group" aria-label="Ground" hidden></div>
+          <div class="gs-pieces" id="gs-plants" role="group" aria-label="Plant" hidden></div>
+          <label class="gs-word"><span>Brush size</span><input type="range" id="gs-brush-size" min="1" max="12" step="0.5" value="4" /></label>
+          <label class="gs-word"><span>Strength</span><input type="range" id="gs-brush-power" min="1" max="10" step="1" value="5" /></label>
+          <div class="gs-line-plain"><label class="gs-check"><input type="checkbox" id="gs-water" /> <span>Water</span></label><label class="gs-num"><span>Water level (m)</span><input type="number" id="gs-water-level" min="-20" max="30" step="0.25" value="0" /></label></div>
+          <div class="gs-row gs-small"><button type="button" id="gs-land-auto" title="Rock on cliffs, sand by water, snow on peaks. Dirt paths stay.">Paint it naturally</button><button type="button" id="gs-land-remove">Back to a flat floor</button></div>
+        </section>
+
+        <section class="gs-section" aria-labelledby="gs-h-sel">
+          <h2 id="gs-h-sel">Selected</h2>
+          <div class="gs-fields" id="gs-fields"></div>
+          <div class="gs-row gs-small"><button type="button" data-edit="left">Turn ↺ 90°</button><button type="button" data-edit="right">Turn ↻ 90°</button><button type="button" data-edit="drop" title="Lower it until it rests on something (End)">Drop</button><button type="button" data-edit="group" title="Ctrl or ⌘ G">Group</button><button type="button" data-edit="ungroup" title="Ctrl or ⌘ Shift G">Ungroup</button></div>
+          <label class="gs-word"><span>Snap to</span><select id="gs-snap"><option value="0">Nothing</option><option value="0.1">10 cm</option><option value="0.25">25 cm</option><option value="0.5" selected>50 cm</option><option value="1">1 m</option></select></label>
+        </section>
+
+        <section class="gs-section" aria-labelledby="gs-h-check">
+          <h2 id="gs-h-check">Level check</h2>
+          <ul class="gs-review" id="gs-review" aria-live="polite"></ul>
+        </section>
+
+        <section class="gs-section" aria-labelledby="gs-h-things">
+          <h2 id="gs-h-things">Everything in the level</h2>
+          <ul class="gs-things" id="gs-things"></ul>
+          <p class="gs-help" id="gs-thing-count"></p>
+        </section>
+
+        <section class="gs-section" aria-labelledby="gs-h-level">
+          <h2 id="gs-h-level">Level</h2>
+          <label class="gs-word"><span>Open</span><select id="gs-level-build"></select></label>
+          <label class="gs-word"><span>Name</span><input type="text" id="gs-level-name" maxlength="60" autocomplete="off" /></label>
+          <p class="gs-help" id="gs-level-note"></p>
+          <div class="gs-row gs-small"><button type="button" id="gs-new-level">New level</button><button type="button" id="gs-save-level">Save file</button><button type="button" id="gs-open-level">Open file…</button><button type="button" id="gs-delete-level">Delete level</button></div>
+          <label class="gs-check"><input type="checkbox" id="gs-floor" /> <span>Floor<small>Off: islands in the sky. Miss a jump and you fall</small></span></label>
+          <div class="gs-line-plain"><label class="gs-num"><span>Floor width (m)</span><input type="number" id="gs-floor-size" min="6" max="200" step="2" value="40" /></label><label class="gs-num"><span>Floor colour</span><input type="color" id="gs-floor-color" value="#7f9b78" /></label></div>
+        </section>
+      </aside>
+
+      <aside class="gs-panel gs-panel-play" aria-label="Playtest settings">
+        <section class="gs-section" aria-labelledby="gs-h-pick">
+          <h2 id="gs-h-pick">Level</h2>
+          <select id="gs-level" aria-labelledby="gs-h-pick"></select>
+        </section>
+
+        <section class="gs-section" aria-labelledby="gs-h-char">
+          <h2 id="gs-h-char">Character</h2>
+          <p class="gs-name" id="gs-name">Practice dummy</p>
+          <p class="gs-help" id="gs-about"></p>
+          <div class="gs-field"><div class="gs-field-top"><label for="gs-height">Height</label><output id="gs-height-out" for="gs-height">1.70 m</output></div><input type="range" id="gs-height" min="0.4" max="3" step="0.05" value="1.7" /></div>
+          <div class="gs-row"><button type="button" id="gs-turn" title="Use this if your character walks sideways or backwards">Turn 90°</button><button type="button" id="gs-dummy">Use the dummy</button></div>
+          <label class="gs-check"><input type="checkbox" id="gs-show-capsule" /> <span>Show the collision capsule</span></label>
+        </section>
+
+        <section class="gs-section" aria-labelledby="gs-h-test">
+          <h2 id="gs-h-test">Goals</h2>
+          <p class="gs-help" id="gs-count" aria-live="polite"></p>
+          <ul class="gs-stations" id="gs-stations"></ul>
+          <button type="button" id="gs-reset-stations">Clear the ticks</button>
+        </section>
+
+        <section class="gs-section" aria-labelledby="gs-h-move">
+          <h2 id="gs-h-move">Movement</h2>
+          <div class="gs-field"><div class="gs-field-top"><label for="gs-walkSpeed">Walk speed</label><output id="gs-walkSpeed-out" for="gs-walkSpeed"></output></div><input type="range" id="gs-walkSpeed" min="0.5" max="4" step="0.1" /></div>
+          <div class="gs-field"><div class="gs-field-top"><label for="gs-runSpeed">Run speed</label><output id="gs-runSpeed-out" for="gs-runSpeed"></output></div><input type="range" id="gs-runSpeed" min="2" max="12" step="0.1" /></div>
+          <div class="gs-field"><div class="gs-field-top"><label for="gs-jumpHeight">Jump height</label><output id="gs-jumpHeight-out" for="gs-jumpHeight"></output></div><input type="range" id="gs-jumpHeight" min="0.2" max="4" step="0.1" /></div>
+          <div class="gs-field"><div class="gs-field-top"><label for="gs-gravity">Gravity</label><output id="gs-gravity-out" for="gs-gravity"></output></div><input type="range" id="gs-gravity" min="1" max="25" step="0.01" /></div>
+          <div class="gs-row" role="group" aria-label="Gravity presets"><button type="button" data-gravity="1.62">Moon</button><button type="button" data-gravity="3.71">Mars</button><button type="button" data-gravity="9.81">Earth</button></div>
+          <p class="gs-help" id="gs-jump-math"></p>
+          <details class="gs-more"><summary>Slopes, steps and air</summary>
+          <div class="gs-field"><div class="gs-field-top"><label for="gs-maxSlope">Steepest slope</label><output id="gs-maxSlope-out" for="gs-maxSlope"></output></div><input type="range" id="gs-maxSlope" min="10" max="75" step="1" /></div>
+          <div class="gs-field"><div class="gs-field-top"><label for="gs-step">Tallest step</label><output id="gs-step-out" for="gs-step"></output></div><input type="range" id="gs-step" min="0.05" max="0.5" step="0.01" /></div>
+          <div class="gs-field"><div class="gs-field-top"><label for="gs-airControl">Steering in the air</label><output id="gs-airControl-out" for="gs-airControl"></output></div><input type="range" id="gs-airControl" min="0" max="1" step="0.05" /></div>
+          <p class="gs-help">Change one, then try the stairs or the 55° slope again. A small character cannot step as high, whatever this says.</p></details>
+          <button type="button" id="gs-reset-settings">Reset movement</button>
+        </section>
+
+        <section class="gs-section" aria-labelledby="gs-h-anim">
+          <h2 id="gs-h-anim">Animation</h2>
+          <div class="gs-mix"><div class="gs-mix-bar" id="gs-mix-bar" aria-hidden="true"></div><p class="gs-mix-key" id="gs-mix-key"></p></div>
+          <p class="gs-help">This bar shows the clips playing now and how much of each. Go from a walk to a run and watch it shift.</p>
+          <details class="gs-more"><summary>Choose clips</summary>
+            <div class="gs-clips" id="gs-clips"></div>
+            <p class="gs-help">▶ plays a clip while the character stands still. <kbd>F</kbd> plays the action, even on the move.</p>
+          </details>
+          <div class="gs-field"><div class="gs-field-top"><label for="gs-fade">Blend time</label><output id="gs-fade-out" for="gs-fade"></output></div><input type="range" id="gs-fade" min="0" max="0.6" step="0.01" /></div>
+          <div class="gs-field"><div class="gs-field-top"><label for="gs-slow">Game speed</label><output id="gs-slow-out" for="gs-slow"></output></div><input type="range" id="gs-slow" min="0.1" max="1" step="0.05" /></div>
+          <details class="gs-more"><summary>Animation tricks</summary>
+          <label class="gs-check"><input type="checkbox" id="gs-anim-blend" /> <span>Mix walk and run by speed<small>Off: each clip plays alone</small></span></label>
+          <label class="gs-check"><input type="checkbox" id="gs-anim-match" /> <span>Match the feet to the floor<small>Off: the feet skate</small></span></label>
+          <label class="gs-check"><input type="checkbox" id="gs-anim-fit" /> <span>Stretch the jump to the time in the air<small>Off: it ends early on the Moon</small></span></label>
+          <label class="gs-check"><input type="checkbox" id="gs-anim-dip" /> <span>Bend the knees when landing<small>Deeper from higher up</small></span></label>
+          <label class="gs-check"><input type="checkbox" id="gs-anim-plant" /> <span>Plant each foot on the ground<small>Try standing on the stairs or the ramp</small></span></label>
+            <p class="gs-help">Turn one off and set Game speed to 20% to see what it was doing.</p>
+            <p class="gs-help" id="gs-pace"></p>
+          </details>
+          <label class="gs-check"><input type="checkbox" id="gs-skeleton" /> <span>Show the skeleton</span></label>
+          <button type="button" id="gs-reset-anim">Reset animation</button>
+        </section>
+
+        <section class="gs-section" aria-labelledby="gs-h-cam">
+          <h2 id="gs-h-cam">Camera</h2>
+          <div class="gs-row gs-cameras" id="gs-cameras" role="group" aria-label="Camera type"></div>
+          <p class="gs-help" id="gs-camera-about"></p>
+          <div class="gs-field"><div class="gs-field-top"><label for="gs-distance">Distance</label><output id="gs-distance-out" for="gs-distance"></output></div><input type="range" id="gs-distance" min="1.5" max="14" step="0.1" /></div>
+          <div class="gs-field"><div class="gs-field-top"><label for="gs-fov">Field of view</label><output id="gs-fov-out" for="gs-fov"></output></div><input type="range" id="gs-fov" min="35" max="100" step="1" /></div>
+          <div class="gs-field"><div class="gs-field-top"><label for="gs-look">Look speed</label><output id="gs-look-out" for="gs-look"></output></div><input type="range" id="gs-look" min="0.3" max="3" step="0.1" /></div>
+          <label class="gs-check"><input type="checkbox" id="gs-invert" /> <span>Flip up and down</span></label>
+        </section>
+
+        <details class="gs-section gs-more">
+          <summary>How it works</summary>
+          <p class="gs-help">The game never collides with your model's real shape. It moves a simple capsule and draws your character on top. Turn the capsule on to see it.</p>
+          <p class="gs-help">The capsule floats at knee height, and rays pointing down find the floor. Steps lower than the knee are climbed; anything taller is a wall. Slopes steeper than the limit are not floor, so you slide.</p>
+          <p class="gs-help">Animation never moves the character; the capsule does that. The clips are mixed to fit whatever the capsule is doing, and the legs are bent a little more so each foot meets the ground.</p>
+          <p class="gs-help">A moving platform carries you because the game adds its movement to yours. Jump, and you keep its speed.</p>
+          <p class="gs-help">A gamepad works too: left stick moves, right stick looks, A or ✕ jumps, B or ○ crouches, X or □ plays the action, right trigger runs, Y or △ changes the camera.</p>
+          <p class="gs-help">Every square in the grid is one metre. Your files stay in this browser.</p>
+          <p class="gs-help">The practice dummy is by <a href="https://quaternius.com/packs/universalbasecharacters.html" target="_blank" rel="noopener">Quaternius</a> (CC0).</p>
+        </details>
+      </aside>
+    </div>
+    <noscript><p>Game Studio 3D needs JavaScript. Turn it on and reload this page.</p></noscript>
+  </main>
+
+  <script src="assets/js/sim-kit.js"></script>
+  <script type="module" src="assets/js/game-studio.mjs"></script>
+  <script src="assets/js/nav-mobile.js"></script>
+  <script src="assets/js/creation-app.js"></script>
+</body>
+</html>

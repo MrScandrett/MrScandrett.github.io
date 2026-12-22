@@ -1,0 +1,630 @@
+/* game-studio.mjs: Game Studio 3D. The page wiring for game-studio.html.
+ * The rules live elsewhere: movement in rosetta3d/controller.mjs, the level in rosetta3d/testing-grounds.mjs,
+ * what plays in rosetta3d/animation-graph.mjs, GLB loading and posing in rosetta3d/character.mjs. This file draws, listens and reports. */
+import { arrivedByHandoff, takeFile } from './handoff.mjs';
+import { ANIM_DEFAULTS, SLOTS } from './rosetta3d/animation-graph.mjs';
+import { MODES, createCamera } from './rosetta3d/camera.mjs';
+import { DEFAULTS, airTime, createCharacter, createWorld, takeoffSpeed } from './rosetta3d/controller.mjs';
+import { inZone } from './rosetta3d/scene.mjs';
+import { emptyScene, fromFile, toFile } from './rosetta3d/scene-edit.mjs';
+import { LEVELS } from './rosetta3d/starter-levels.mjs';
+import { createLevelView } from './rosetta3d/level-view.mjs';
+import { MAX_LEVELS, deleteLevel, listLevels, loadLevel, newLevelId, saveLevel } from './rosetta3d/level-store.mjs';
+import { clipWords, loadCharacter } from './rosetta3d/character.mjs';
+import { clearCharacter, loadSavedCharacter, saveCharacter } from './rosetta3d/character-store.mjs';
+
+const $ = (id) => document.getElementById(id);
+const canvas = $('gs-canvas');
+const DUMMY = new URL('../models/animation-studio/quaternius-human.glb', import.meta.url).href;
+const SAVE_KEY = 'classroomos:game-studio:v1';
+const MAX_BYTES = 60 * 1024 * 1024;
+const STEP = 1 / 60;
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+
+/* The site paints slider fills when the value attribute changes, so set both. */
+const setSlider = (input, value) => { input.setAttribute('value', value); input.value = value; };
+
+/* ── Settings ─────────────────────────────────────────────────────── */
+const FIELDS = {
+  walkSpeed: { unit: 'm/s', digits: 1 }, runSpeed: { unit: 'm/s', digits: 1 },
+  jumpHeight: { unit: 'm', digits: 1 }, gravity: { unit: 'm/s²', digits: 2 },
+  maxSlope: { unit: '°', digits: 0 }, step: { unit: 'm', digits: 2 }, airControl: { unit: '%', digits: 0, scale: 100 },
+};
+const saved = (() => { try { return JSON.parse(localStorage.getItem(SAVE_KEY)) || {}; } catch { return {}; } })();
+const DEFAULT_LEVEL = 'testing-grounds';
+const asked = new URLSearchParams(location.search);
+let levelId = [asked.get('level'), saved.level, DEFAULT_LEVEL].find((id) => typeof id === 'string' && (Object.hasOwn(LEVELS, id) || loadLevel(id)));
+let level = LEVELS[levelId]?.scene || loadLevel(levelId);
+const world = createWorld(level);
+const player = createCharacter(world);
+const cfg = player.config;
+/* Goals reached, per level. Older saves had one list, for the Testing Grounds. */
+const doneIn = Array.isArray(saved.done) ? { [DEFAULT_LEVEL]: saved.done } : saved.done && typeof saved.done === 'object' ? { ...saved.done } : {};
+const done = new Set();
+function recallDone() { done.clear(); const was = doneIn[levelId]; for (const z of level.zones) if (Array.isArray(was) && was.includes(z.id)) done.add(z.id); }
+recallDone();
+for (const key of Object.keys(FIELDS)) {
+  const input = $(`gs-${key}`), v = Number(saved.settings?.[key]);
+  if (Number.isFinite(v) && saved.settings?.[key] !== undefined) cfg[key] = clamp(v, Number(input.min), Number(input.max));
+  input.addEventListener('input', () => { cfg[key] = Number(input.value); showSettings(); persist(); });
+}
+const anim = { ...ANIM_DEFAULTS };
+for (const [key, normal] of Object.entries(ANIM_DEFAULTS)) if (typeof saved.anim?.[key] === typeof normal) anim[key] = saved.anim[key];
+anim.fade = clamp(anim.fade, 0, 0.6) || 0;
+const plainSlots = (v) => Object.fromEntries(Object.keys(SLOTS).filter((k) => typeof v?.[k] === 'string').map((k) => [k, v[k]]));
+let dummySlots = plainSlots(saved.dummySlots);
+const amount = (key) => { const f = FIELDS[key]; return `${(cfg[key] * (f.scale || 1)).toFixed(f.digits)}${/^[°%]/.test(f.unit) ? '' : ' '}${f.unit}`; };
+function persist() {
+  doneIn[levelId] = [...done];
+  const settings = Object.fromEntries(Object.keys(FIELDS).map((k) => [k, cfg[k]]));
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify({ settings, done: doneIn, level: levelId, anim, dummySlots, camera: cam.mode, look: { speed: cam.lookSpeed, invert: cam.invert, fov } })); } catch { /* storage blocked: play on */ }
+}
+function showSettings() {
+  for (const key of Object.keys(FIELDS)) {
+    setSlider($(`gs-${key}`), cfg[key]);
+    $(`gs-${key}-out`).textContent = amount(key);
+    $(`gs-${key}`).setAttribute('aria-valuetext', amount(key));
+  }
+  $('gs-jump-math').textContent = `Takeoff speed ${takeoffSpeed(cfg.gravity, cfg.jumpHeight).toFixed(1)} m/s · ${airTime(cfg.gravity, cfg.jumpHeight).toFixed(2)} s in the air · a running jump covers about ${(cfg.runSpeed * airTime(cfg.gravity, cfg.jumpHeight)).toFixed(1)} m`;
+  for (const b of document.querySelectorAll('[data-gravity]')) b.setAttribute('aria-pressed', String(Math.abs(Number(b.dataset.gravity) - cfg.gravity) < 0.005));
+}
+for (const b of document.querySelectorAll('[data-gravity]')) b.addEventListener('click', () => { cfg.gravity = Number(b.dataset.gravity); showSettings(); persist(); });
+$('gs-reset-settings').addEventListener('click', () => { for (const key of Object.keys(FIELDS)) cfg[key] = DEFAULTS[key]; showSettings(); persist(); });
+
+/* ── Stations ─────────────────────────────────────────────────────── */
+function showStations() {
+  $('gs-stations').replaceChildren(...level.zones.map((z) => {
+    const li = document.createElement('li'), mark = document.createElement('span'), text = document.createElement('div'), name = document.createElement('b'), hint = document.createElement('small');
+    li.className = done.has(z.id) ? 'gs-done' : '';
+    mark.className = 'gs-tick'; mark.textContent = done.has(z.id) ? '✓' : ''; mark.setAttribute('aria-hidden', 'true');
+    name.textContent = z.label; hint.textContent = done.has(z.id) ? 'Done' : z.hint;
+    text.append(name, hint); li.append(mark, text);
+    return li;
+  }));
+  $('gs-count').textContent = level.zones.length ? `${done.size} of ${level.zones.length} done` : 'This level has no goals yet. Press Build to add one.';
+}
+$('gs-reset-stations').addEventListener('click', () => { done.clear(); showStations(); persist(); refreshSigns(); });
+function checkStations() {
+  if (!player.grounded && !player.sliding) return;
+  const at = [player.pos[0], player.pos[1] + 0.5, player.pos[2]];
+  for (const z of level.zones) if (!done.has(z.id) && inZone(z, at)) {
+    done.add(z.id); showStations(); persist(); refreshSigns();
+    say(done.size === level.zones.length ? (levelId === DEFAULT_LEVEL ? 'Every station tested. Now change one setting and see which station breaks.' : `Level complete! That is every goal in ${level.name}.`) : `✓ ${z.label}`);
+  }
+}
+
+let sayTimer;
+function say(text, hold = 4500) {
+  $('gs-toast').textContent = text; $('gs-toast').hidden = false;
+  clearTimeout(sayTimer); sayTimer = setTimeout(() => { $('gs-toast').hidden = true; }, hold);
+}
+
+/* ── Input: keys, stick, drag ─────────────────────────────────────── */
+const KEYS = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', ShiftLeft: 'run', ShiftRight: 'run', KeyQ: 'camLeft', KeyE: 'camRight', Space: 'jump', KeyC: 'crouch' };
+const held = new Set();
+const stick = { x: 0, y: 0 };
+let jumpPressed = false;
+canvas.addEventListener('keydown', (e) => {
+  if (building) return;
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.code === 'KeyR') { restart(); return; }
+  if (e.code === 'KeyB') { setBuilding(true); return; }
+  if (e.code === 'KeyF') { if (!e.repeat) act(); return; }
+  if (e.code === 'KeyV' && !e.repeat) { cam.cycle(); showCamera(true); return; }
+  const name = KEYS[e.code];
+  if (!name) return;
+  e.preventDefault();
+  if (name === 'jump' && !e.repeat) jumpPressed = true;
+  held.add(e.code);
+});
+canvas.addEventListener('keyup', (e) => held.delete(e.code));
+const release = () => { held.clear(); stick.x = stick.y = 0; $('gs-stick-knob').style.transform = ''; };
+canvas.addEventListener('blur', release);
+window.addEventListener('blur', release);
+const isHeld = (name) => [...held].some((code) => KEYS[code] === name);
+
+const cam = createCamera(world);
+cam.yaw = player.yaw;
+const restart = () => { player.respawn(); snap = true; cam.yaw = MODES[cam.mode].yaw ?? player.yaw; };
+let snap = true;
+const drags = new Map();
+canvas.addEventListener('pointerdown', (e) => {
+  if (building) return;
+  canvas.focus({ preventScroll: true });
+  canvas.setPointerCapture(e.pointerId);
+  drags.set(e.pointerId, { x: e.clientX, y: e.clientY });
+});
+canvas.addEventListener('pointermove', (e) => {
+  const from = drags.get(e.pointerId);
+  if (!from) return;
+  if (drags.size === 2) {   // pinch
+    const other = [...drags].find(([id]) => id !== e.pointerId)[1];
+    const was = Math.hypot(from.x - other.x, from.y - other.y), now = Math.hypot(e.clientX - other.x, e.clientY - other.y);
+    if (was > 0 && now > 0) { cam.zoom(was / now); showCamera(); }
+  } else {
+    cam.turn((e.clientX - from.x) * 0.006, (e.clientY - from.y) * 0.005);
+  }
+  from.x = e.clientX; from.y = e.clientY;
+});
+for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.addEventListener(type, (e) => drags.delete(e.pointerId));
+canvas.addEventListener('wheel', (e) => { if (building || document.activeElement !== canvas) return; e.preventDefault(); cam.zoom(Math.exp(clamp(e.deltaY, -100, 100) * 0.0015)); showCamera(); }, { passive: false });
+
+const pad = $('gs-stick');
+let stickId = null;
+const moveStick = (e) => {
+  const r = pad.getBoundingClientRect(), reach = r.width / 2;
+  let x = (e.clientX - r.left - reach) / reach, y = (e.clientY - r.top - reach) / reach;
+  const len = Math.hypot(x, y); if (len > 1) { x /= len; y /= len; }
+  stick.x = x; stick.y = -y;
+  $('gs-stick-knob').style.transform = `translate(${x * 32}px, ${y * 32}px)`;
+};
+pad.addEventListener('pointerdown', (e) => { e.preventDefault(); stickId = e.pointerId; pad.setPointerCapture(stickId); moveStick(e); });
+pad.addEventListener('pointermove', (e) => { if (e.pointerId === stickId) moveStick(e); });
+for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) pad.addEventListener(type, (e) => { if (e.pointerId === stickId) { stickId = null; stick.x = stick.y = 0; $('gs-stick-knob').style.transform = ''; } });
+$('gs-jump').addEventListener('pointerdown', (e) => { e.preventDefault(); jumpPressed = true; });
+$('gs-jump').addEventListener('click', (e) => { if (e.detail === 0) jumpPressed = true; });
+$('gs-restart').addEventListener('click', () => { restart(); canvas.focus({ preventScroll: true }); });
+
+/* Touch crouch is a switch: holding it as well as the stick and Jump would take three thumbs. */
+let crouchOn = false;
+const setCrouch = (on) => { crouchOn = on; $('gs-crouch').setAttribute('aria-pressed', String(on)); };
+$('gs-crouch').addEventListener('click', () => setCrouch(!crouchOn));
+
+/* Gamepads, in the browser's standard layout: left stick moves, right stick looks. Off while typing or in another tab. */
+let padWas = [];
+function readPad(dt) {
+  const p = document.hasFocus() && [...(navigator.getGamepads?.() || [])].find((q) => q?.connected && q.mapping === 'standard');
+  if (!p) { padWas = []; return null; }
+  const dead = (v) => (Math.abs(v) < 0.15 ? 0 : v), on = (i) => !!p.buttons[i]?.pressed, hit = (i) => on(i) && padWas[i] === false;
+  cam.turn(dead(p.axes[2]) * 2.6 * dt, dead(p.axes[3]) * 1.8 * dt);
+  if (hit(0)) jumpPressed = true;
+  if (hit(2)) act();
+  if (hit(3)) { cam.cycle(); showCamera(true); }
+  if (hit(9)) restart();
+  padWas = p.buttons.map((b) => b.pressed);
+  return { x: dead(p.axes[0]), y: -dead(p.axes[1]), crouch: on(1), run: on(7) || on(5) };
+}
+window.addEventListener('gamepadconnected', (e) => say(e.gamepad.mapping === 'standard' ? 'Gamepad ready: left stick moves, right stick looks, A or ✕ jumps, B or ○ crouches, X or □ is the action, right trigger runs.' : 'That gamepad uses a layout this page does not know.', 7000));
+
+/* ── Camera settings ──────────────────────────────────────────────── */
+let fov = 55;
+const cameraButtons = Object.entries(MODES).map(([name, m]) => {
+  const b = document.createElement('button');
+  b.type = 'button'; b.textContent = m.label;
+  b.addEventListener('click', () => { cam.setMode(name); showCamera(); persist(); });
+  $('gs-cameras').append(b);
+  return [name, b];
+});
+function showCamera(announce = false) {
+  const m = MODES[cam.mode];
+  for (const [name, b] of cameraButtons) b.setAttribute('aria-pressed', String(name === cam.mode));
+  $('gs-camera-about').textContent = m.about + (m.locked ? ' The angle is fixed.' : '');
+  const d = $('gs-distance');
+  d.disabled = m.near === m.far; d.min = m.near; d.max = m.far || 1; setSlider(d, cam.distance);
+  $('gs-distance-out').textContent = d.disabled ? 'none' : `${cam.distance.toFixed(1)} m`;
+  setSlider($('gs-fov'), fov); $('gs-fov-out').textContent = `${fov}°`;
+  setSlider($('gs-look'), cam.lookSpeed); $('gs-look-out').textContent = `× ${cam.lookSpeed.toFixed(1)}`;
+  $('gs-invert').checked = cam.invert;
+  if (view) { view.camera.fov = fov; view.camera.updateProjectionMatrix(); }
+  if (announce) { say(`${m.label} camera`, 1800); persist(); }
+}
+$('gs-distance').addEventListener('input', () => { cam.setDistance(Number($('gs-distance').value)); showCamera(); });
+$('gs-fov').addEventListener('input', () => { fov = Number($('gs-fov').value); showCamera(); persist(); });
+$('gs-look').addEventListener('input', () => { cam.lookSpeed = Number($('gs-look').value); showCamera(); persist(); });
+$('gs-invert').addEventListener('change', () => { cam.invert = $('gs-invert').checked; persist(); });
+if (typeof saved.camera === 'string') { cam.setMode(saved.camera); }
+if (Number.isFinite(saved.look?.speed)) cam.lookSpeed = clamp(saved.look.speed, 0.3, 3);
+if (Number.isFinite(saved.look?.fov)) fov = clamp(saved.look.fov, 35, 100);
+cam.invert = saved.look?.invert === true;
+
+function readInput(dt) {
+  const gp = readPad(dt);
+  let x = (isHeld('right') ? 1 : 0) - (isHeld('left') ? 1 : 0), y = (isHeld('up') ? 1 : 0) - (isHeld('down') ? 1 : 0), run = isHeld('run');
+  const push = Math.hypot(stick.x, stick.y);
+  if (push > 0.12) { run = push > 0.92; const s = run ? 1 : 1 / 0.92; x = stick.x * s; y = stick.y * s; }
+  if (gp && Math.hypot(gp.x, gp.y) > 0) { x = gp.x; y = gp.y; run = gp.run; }
+  // Forward is wherever the camera looks.
+  const sin = Math.sin(cam.yaw), cos = Math.cos(cam.yaw);
+  const input = { x: sin * y - cos * x, z: cos * y + sin * x, run, jump: jumpPressed, crouch: isHeld('crouch') || crouchOn || !!gp?.crouch, side: x };
+  jumpPressed = false;
+  return input;
+}
+
+/* ── Three.js view ────────────────────────────────────────────────── */
+let kit, view, levelView = null, model = null, sun, capsule, loop;
+const refreshSigns = () => levelView?.repaintSigns();
+
+function light() {
+  const night = document.documentElement.dataset.lighting === 'night', { THREE } = kit;
+  const sky = new THREE.Color(night ? '#26364d' : '#bcd9ee');
+  view.scene.background = sky; view.scene.fog = new THREE.Fog(sky, 35, 90); dived = false;
+  view.hemi.intensity = night ? 1.5 : 1.9; sun.intensity = night ? 1.5 : 2.6; sun.color.set(night ? '#c4d4ff' : '#fff2dd');
+}
+/* With the camera under water everything turns blue and close. */
+let dived = false;
+const DEEP = '#1d5a78';
+function dive(under) {
+  if (under === dived) return;
+  if (!under) { light(); return; }
+  dived = true; view.scene.background = new kit.THREE.Color(DEEP); view.scene.fog = new kit.THREE.Fog(DEEP, 1, 22);
+}
+let capsuleTall = 0;
+function sizeCapsule() {
+  if (!capsule) return;
+  capsule.geometry.dispose();
+  const r = player.radius;
+  capsule.geometry = new kit.THREE.CapsuleGeometry(r, Math.max(0.01, player.tall - 2 * r), 6, 16);
+  capsuleTall = player.tall;
+}
+$('gs-show-capsule').addEventListener('change', sizeCapsule);
+
+const seen = [0, 0, 0], last = [0, 0, 0];
+let lag = 0, eyeTall = cfg.height;
+function placeCamera(dt) {
+  eyeTall = snap ? player.tall : eyeTall + (player.tall - eyeTall) * (1 - Math.exp(-14 * dt));
+  if (snap) cam.cut();
+  const v = cam.view(seen, { height: cfg.height, tall: eyeTall }, dt);
+  view.camera.position.set(...v.eye); view.camera.lookAt(...v.look);
+  dive(v.eye[1] < world.water); levelView.animate(dt);
+  if (model) model.root.visible = !v.hide;
+  if (skeleton) skeleton.visible = !v.hide;
+  capsule.visible = $('gs-show-capsule').checked && cam.mode !== 'first';
+}
+function frame(dt) {
+  dt = Math.min(dt, 0.1);
+  if (building) { buildFrame(dt); return; }
+  const input = readInput(dt);
+  const turn = (isHeld('camRight') ? 1 : 0) - (isHeld('camLeft') ? 1 : 0);
+  if (turn) cam.turn(turn * 2 / cam.lookSpeed * dt, 0);
+  if (MODES[cam.mode].swing && !drags.size && !player.riding) cam.yaw -= input.side * 0.7 * dt;
+  lag += dt * slow;
+  while (lag >= STEP) {
+    last.splice(0, 3, ...player.pos);
+    const respawns = player.respawns;
+    world.step(STEP);
+    player.step(STEP, input); input.jump = false; lag -= STEP;
+    if (player.respawns !== respawns) { restart(); setCrouch(false); }
+    checkStations();
+  }
+  if (input.jump) jumpPressed = true;   // no physics step ran this frame: keep the press
+  if (snap) { last.splice(0, 3, ...player.pos); }
+  // Draw between the last two physics steps, and smooth stair steps for the eye only.
+  const a = lag / STEP;
+  for (const i of [0, 2]) seen[i] = last[i] + (player.pos[i] - last[i]) * a;
+  const y = last[1] + (player.pos[1] - last[1]) * a;
+  seen[1] = snap || !player.grounded ? y : seen[1] + (y - seen[1]) * (1 - Math.exp(-22 * dt));
+  if (model) { model.root.position.set(...seen); model.root.rotation.y = player.yaw; model.update(dt * slow, player, { ground: groundUnder }); showMix(); }
+  levelView.moveMovers(world.movers, a);
+  if (capsuleTall !== player.tall) sizeCapsule();
+  capsule.position.set(seen[0], seen[1] + player.tall / 2, seen[2]);
+  placeCamera(dt);
+  snap = false;
+  sun.position.set(seen[0] + 9, seen[1] + 16, seen[2] + 7); sun.target.position.set(...seen);
+  view.syncSize();
+  view.renderer.render(view.scene, view.camera);
+  hud();
+}
+/* Building: the character waits at the start and the level stands still. */
+const WAITING = { state: 'idle', speed: 0, vel: [0, 0, 0], grounded: true, crouched: false, landings: 0, config: cfg };
+function buildFrame(dt) {
+  editor.tick(dt); dive(false); levelView.animate(dt);
+  const at = world.scene.spawn;   // follows a drag before it is let go
+  if (model) { model.root.visible = true; model.root.position.set(...at.pos); model.root.rotation.y = at.yaw * Math.PI / 180; model.update(dt, WAITING); showMix(); }
+  capsule.visible = false;
+  const { target } = editor.orbit;
+  sun.position.set(target.x + 9, target.y + 16, target.z + 7); sun.target.position.copy(target);
+  view.syncSize();
+  view.renderer.render(view.scene, view.camera);
+}
+const STATES = { idle: 'Standing', walk: 'Walking', run: 'Running', jump: 'Jumping', fall: 'Falling', slide: 'Sliding: too steep', swim: 'Swimming' };
+let hudText = '';
+function hud() {
+  const pose = player.crouched && player.grounded ? 'Crouching' : player.riding && player.state === 'idle' ? 'Riding' : STATES[player.state];
+  const text = `${player.blocked && player.grounded && player.speed < 0.3 ? 'Blocked' : pose}|${player.speed.toFixed(1)} m/s|${Math.max(0, player.pos[1]).toFixed(1)} m up`;
+  if (text === hudText) return;
+  hudText = text;
+  text.split('|').forEach((part, i) => { $('gs-hud').children[i].textContent = part; });
+}
+
+/* ── Characters ───────────────────────────────────────────────────── */
+let record = null, loading = 0;
+const plainName = (file) => file.replace(/\.(glb|vrm)$/i, '').replace(/[-_]+/g, ' ').replace(/^./, (c) => c.toUpperCase());
+
+function setHeight(h, save = true) {
+  cfg.height = clamp(h, 0.4, 3);
+  model?.setHeight(cfg.height); sizeCapsule();
+  setSlider($('gs-height'), cfg.height); $('gs-height-out').textContent = `${cfg.height.toFixed(2)} m`;
+  $('gs-height').setAttribute('aria-valuetext', `${cfg.height.toFixed(2)} metres`);
+  if (record) { record.height = cfg.height; if (save) remember(); }
+}
+let rememberTimer;
+function remember() { clearTimeout(rememberTimer); rememberTimer = setTimeout(() => { if (record && !record.dummy) saveCharacter(record); }, 400); }
+$('gs-height').addEventListener('input', () => setHeight(Number($('gs-height').value)));
+$('gs-turn').addEventListener('click', () => { if (!record) return; record.turn = ((record.turn || 0) + 90) % 360; model.setTurn(record.turn); remember(); });
+
+/* ── Animation ────────────────────────────────────────────────────── */
+const COLOURS = { idle: '#5b7a99', walk: '#2f8f6b', run: '#d2742a', jump: '#8a5cc2', fall: '#b0486f', land: '#a08a2c', crouch: '#3b86b8', crouchWalk: '#2aa3a3', action: '#c23b3b' };
+const SWITCHES = ['blend', 'match', 'fit', 'dip', 'plant'];
+let skeleton = null, slow = 1;
+const shortName = (name) => clipWords(name).replace(/^./, (c) => c.toUpperCase()) || name;
+const swatch = (slot) => { const i = document.createElement('i'); i.className = 'gs-swatch'; i.style.background = COLOURS[slot]; return i; };
+
+function showAnimation() {
+  for (const key of SWITCHES) $(`gs-anim-${key}`).checked = anim[key];
+  setSlider($('gs-fade'), anim.fade); $('gs-fade-out').textContent = `${anim.fade.toFixed(2)} s`;
+  setSlider($('gs-slow'), slow); $('gs-slow-out').textContent = slow === 1 ? 'normal' : `${Math.round(slow * 100)}%`;
+}
+for (const key of SWITCHES) $(`gs-anim-${key}`).addEventListener('change', () => { anim[key] = $(`gs-anim-${key}`).checked; persist(); });
+$('gs-fade').addEventListener('input', () => { anim.fade = Number($('gs-fade').value); showAnimation(); persist(); });
+$('gs-slow').addEventListener('input', () => { slow = Number($('gs-slow').value); showAnimation(); });
+$('gs-reset-anim').addEventListener('click', () => { Object.assign(anim, ANIM_DEFAULTS); slow = 1; showAnimation(); persist(); if (model) chooseClips({}); });
+
+function chooseClips(choices) {
+  model.setSlots(choices);
+  record.slots = { ...model.choices };
+  if (record.dummy) { dummySlots = record.slots; persist(); } else remember();
+  showClips(); describe();
+}
+/* One row per move: which clip plays, and a button to see it. */
+function showClips() {
+  $('gs-clips').replaceChildren(...Object.entries(SLOTS).map(([slot, label]) => {
+    const row = document.createElement('div'), name = document.createElement('label'), select = document.createElement('select'), play = document.createElement('button');
+    row.className = 'gs-clip';
+    select.id = `gs-clip-${slot}`; name.htmlFor = select.id; name.append(swatch(slot), label);
+    const picked = model.choices[slot], auto = picked === undefined && model.clips[slot];
+    select.add(new Option(auto ? `Auto: ${model.source[slot] === 'made' ? 'made here' : shortName(auto)}` : 'Auto', 'auto'));
+    for (const clip of new Set(model.library)) select.add(new Option(shortName(clip), `=${clip}`));
+    select.add(new Option('None', '='));
+    select.value = picked === undefined ? 'auto' : `=${picked}`;
+    select.addEventListener('change', () => {
+      const next = { ...model.choices };
+      if (select.value === 'auto') delete next[slot]; else next[slot] = select.value.slice(1);
+      chooseClips(next); $(`gs-clip-${slot}`).focus(); model.graph.show(slot);
+    });
+    play.type = 'button'; play.textContent = '▶'; play.setAttribute('aria-label', `Play the ${label.toLowerCase()} clip`); play.disabled = !model.clips[slot];
+    play.addEventListener('click', () => model.graph.show(slot));
+    row.append(name, select, play);
+    return row;
+  }));
+  $('gs-act').hidden = !model.clips.action;
+}
+/* What is playing right now, as a bar split by weight. The heart of the lesson, so it updates live. */
+let mixText = '';
+function showMix() {
+  const w = Object.entries(model.graph.weights).filter(([, v]) => v > 0.005).map(([slot, v]) => [slot, Math.round(v * 100)]);
+  if (model.graph.action.upper > 0.005) w.push(['action', Math.round(model.graph.action.upper * 100)]);
+  const text = w.join('|');
+  if (text === mixText) return;
+  mixText = text;
+  $('gs-mix-bar').replaceChildren(...w.filter(([slot]) => slot !== 'action').map(([slot, v]) => { const b = document.createElement('span'); b.style.background = COLOURS[slot]; b.style.flexGrow = v; return b; }));
+  $('gs-mix-key').replaceChildren(...(w.length ? w.map(([slot, v]) => { const k = document.createElement('span'); k.append(swatch(slot), `${SLOTS[slot]} ${v}%`); return k; }) : ['No clips to play.']));
+}
+function showSkeleton() {
+  if (skeleton) { skeleton.removeFromParent(); skeleton.dispose(); skeleton = null; }
+  if (!model || !$('gs-skeleton').checked) return;
+  skeleton = new kit.THREE.SkeletonHelper(model.root);
+  Object.assign(skeleton.material, { depthTest: false, transparent: true }); skeleton.renderOrder = 5;
+  view.scene.add(skeleton);
+}
+$('gs-skeleton').addEventListener('change', showSkeleton);
+$('gs-act').addEventListener('click', () => act());
+const act = () => { if (model?.clips.action) model.graph.act(); else if (model) say('No action clip. Pick one under Animation → Choose clips.'); };
+
+/* The floor under one foot. Walls and steep faces are not something to stand on. */
+function groundUnder(x, y, z, reachDown) {
+  const up = cfg.height * 0.4, hit = world.raycast([x, y + up, z], [0, -1, 0], up + reachDown);
+  return hit && hit.normal[1] > 0.6 ? { y: y + up - hit.t, normal: hit.normal } : null;
+}
+
+function describe() {
+  const { clips, source, triangles, pace } = model, own = Object.keys(clips).filter((c) => source[c] !== 'made'), made = Object.keys(clips).filter((c) => source[c] === 'made');
+  const list = (slots) => slots.map((s) => SLOTS[s].toLowerCase()).join(', ');
+  $('gs-name').textContent = record.dummy ? 'Practice dummy' : plainName(record.filename);
+  const notes = [`${triangles.toLocaleString()} triangles.`];
+  if (own.length) notes.push(`Clips from the file: ${list(own)}.`);
+  if (made.length) notes.push(`Made here from its skeleton: ${list(made)}.`);
+  if (!clips.walk && !clips.run) notes.push(model.library.length ? 'No walk clip, so it hops along in one piece. Pick one under Animation.' : 'No walk clip found, so it hops along in one piece. Rig and animate it, then open it again.');
+  if (triangles > 150000) notes.push('That is heavy for a game character; a slow computer may stutter.');
+  $('gs-about').textContent = notes.join(' ');
+  const natural = ['walk', 'run'].filter((k) => pace[k]).map((k) => `${k} ${(pace[k] * cfg.height).toFixed(1)} m/s`);
+  $('gs-pace').textContent = natural.length ? `Speed the feet really travel in each clip: ${natural.join(', ')}. At other speeds the clip plays faster or slower to match.` : '';
+  label();
+}
+function label() {
+  canvas.setAttribute('aria-label', building ? `Building ${level.name}. Click a thing to select it; arrow keys move it, W E R switch between move, turn and size, and P plays the level.` : `3D level with ${$('gs-name').textContent}. Click, then use W A S D to move, Shift to run, Space to jump, C to crouch and F for an action.`);
+}
+
+/* Loads first, swaps second: a bad file leaves the current character playing. */
+async function useCharacter(next, { fresh = true } = {}) {
+  if (!kit) return false;
+  const turn = ++loading;
+  $('gs-status').textContent = 'Loading the character…'; $('gs-status').hidden = false;
+  try {
+    const loaded = await loadCharacter(kit, next.bytes, { slots: plainSlots(next.slots), settings: anim });
+    if (turn !== loading) { loaded.dispose(); return false; }
+    model?.dispose(); model = loaded; record = next;
+    view.scene.add(model.root);
+    model.setTurn(next.turn || 0);
+    const natural = model.naturalHeight;
+    // Odd file units get a sensible size: people stand 1.7 m tall, and long, low animals are 1.7 m long.
+    setHeight(next.height || (natural >= 0.4 && natural <= 3 ? natural : DEFAULTS.height / model.stretch), false);
+    describe(); showClips(); showSkeleton();
+    if (fresh) { done.clear(); showStations(); refreshSigns(); persist(); restart(); }
+    if (next.dummy) { if (fresh) clearCharacter(); } else saveCharacter(record);
+    return true;
+  } catch (error) {
+    if (turn === loading) say(`Could not open that character. ${error.message}`, 9000);
+    return false;
+  } finally { if (turn === loading) $('gs-status').hidden = true; }
+}
+async function useDummy(options) {
+  try {
+    const res = await fetch(DUMMY);
+    if (!res.ok) throw new Error(`The practice dummy did not load (${res.status}).`);
+    return await useCharacter({ bytes: new Uint8Array(await res.arrayBuffer()), filename: 'practice-dummy.glb', dummy: true, height: 1.7, slots: dummySlots }, options);
+  } catch (error) { say(error.message); return false; }
+}
+async function openFile(file) {
+  if (!file) return;
+  if (/\.json$/i.test(file.name)) { openLevelFile(file); return; }
+  if (!/\.(glb|vrm)$/i.test(file.name)) { say('Game Studio opens .glb files. In Blender choose File → Export → glTF 2.0 and the glTF Binary (.glb) format.', 9000); return; }
+  if (file.size > MAX_BYTES) { say(`That file is ${(file.size / 1048576).toFixed(0)} MB; the limit is 60 MB. Smaller textures usually fix it.`, 9000); return; }
+  if (await useCharacter({ bytes: new Uint8Array(await file.arrayBuffer()), filename: file.name })) { say(`${plainName(file.name)} is ready to play.`); canvas.focus({ preventScroll: true }); }
+}
+$('gs-open').addEventListener('click', () => $('gs-file').click());
+$('gs-file').addEventListener('change', () => { openFile($('gs-file').files[0]); $('gs-file').value = ''; });
+$('gs-dummy').addEventListener('click', () => useDummy());
+const drop = $('gs-drop');
+drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('gs-dragging'); });
+drop.addEventListener('dragleave', () => drop.classList.remove('gs-dragging'));
+drop.addEventListener('drop', (e) => { e.preventDefault(); drop.classList.remove('gs-dragging'); openFile(e.dataTransfer.files[0]); });
+
+/* ── Levels ───────────────────────────────────────────────────────── */
+let building = false, editor = null, opening = false;
+const isMine = () => !Object.hasOwn(LEVELS, levelId);
+
+function showLevels() {
+  const mine = listLevels();
+  for (const select of [$('gs-level'), $('gs-level-build')]) {
+    const own = document.createElement('optgroup'), given = document.createElement('optgroup');
+    given.label = 'Ready to play'; own.label = 'My levels';
+    for (const [id, l] of Object.entries(LEVELS)) given.append(new Option(l.label, id));
+    for (const l of mine) own.append(new Option(l.name, l.id));
+    select.replaceChildren(given, ...(mine.length ? [own] : [])); select.value = levelId;
+  }
+  $('gs-level-name').value = level.name; $('gs-level-name').disabled = !isMine();
+  $('gs-delete-level').disabled = !isMine();
+  $('gs-level-note').textContent = isMine() ? 'Saved in this browser as you work. Save a file to keep it safe or share it.' : 'This one is built in. Change anything and you get your own copy.';
+}
+/* Shows a level and starts it from the beginning. */
+function openLevel(id, scene) {
+  flushSave();
+  persist(); levelId = id; level = scene; recallDone();
+  world.load(level); levelView?.sync(level); refreshSigns(); restart(); setCrouch(false);
+  showLevels(); showStations(); persist();
+  if (editor) { editor.open(level); if (building) { editor.leave(); editor.open(level); editor.enter(); } }
+}
+function pickLevel(id) {
+  const scene = LEVELS[id]?.scene || loadLevel(id);
+  if (scene) openLevel(id, scene); else { say('That level could not be opened.'); showLevels(); }
+}
+for (const id of ['gs-level', 'gs-level-build']) $(id).addEventListener('change', () => pickLevel($(id).value));
+
+let saveTimer = 0;
+function flushSave() {
+  if (!saveTimer) return;
+  clearTimeout(saveTimer); saveTimer = 0;
+  if (!saveLevel(levelId, level)) say('This browser could not save the level. Press Save file so you do not lose it.', 9000);
+}
+window.addEventListener('pagehide', flushSave);
+document.addEventListener('visibilitychange', () => { if (document.hidden) flushSave(); });
+
+/* Every change in the editor lands here. The first change to a built-in level turns it into the student's own copy. */
+function levelChanged(scene) {
+  if (!isMine()) {
+    if (listLevels().length >= MAX_LEVELS) { say(`You have ${MAX_LEVELS} levels. Delete one, or this change will not be saved.`, 9000); level = scene; return; }
+    levelId = newLevelId();
+    say(`This is now your own copy of ${scene.name}.`);
+    level = editor.rename(`My ${scene.name}`);
+    saveLevel(levelId, level); showLevels();
+  } else level = scene;
+  for (const id of done) if (!level.zones.some((z) => z.id === id)) done.delete(id);
+  clearTimeout(saveTimer); saveTimer = setTimeout(flushSave, 400);
+}
+async function setBuilding(on) {
+  if (!view || opening || on === building) return;
+  if (on && !editor) {
+    opening = true;
+    $('gs-status').textContent = 'Opening the editor…'; $('gs-status').hidden = false;
+    try {
+      const { createEditor } = await import('./rosetta3d/editor.mjs');
+      editor = await createEditor({ kit, view, canvas, levelView, world, say, onChange: levelChanged, onPlay: () => setBuilding(false) });
+      editor.open(level);
+    } catch (error) { console.error(error); say('The editor did not load. Check the connection and try again.'); return; } finally { opening = false; $('gs-status').hidden = true; }
+  }
+  building = on; release(); drags.clear();
+  document.querySelector('.gs').classList.toggle('gs-building', on);
+  $('gs-build').setAttribute('aria-pressed', String(on)); $('gs-play').setAttribute('aria-pressed', String(!on));
+  if (skeleton) skeleton.visible = !on;
+  if (on) editor.enter(); else {
+    editor.leave(); flushSave();
+    world.load(level); levelView.sync(level); refreshSigns(); showStations(); setCrouch(false); restart(); showCamera(); persist();
+    lag = 0;
+  }
+  label();
+  canvas.focus({ preventScroll: true });
+}
+$('gs-build').addEventListener('click', () => setBuilding(true));
+$('gs-play').addEventListener('click', () => setBuilding(false));
+
+$('gs-level-name').addEventListener('change', () => { const name = $('gs-level-name').value.trim(); if (name) { level = editor.rename(name); if (!saveLevel(levelId, level)) say('The new name could not be saved.'); } showLevels(); });
+$('gs-new-level').addEventListener('click', () => {
+  const id = newLevelId(), scene = emptyScene(`My level ${listLevels().length + 1}`);
+  if (!saveLevel(id, scene)) { say(`A new level could not be saved. This browser keeps up to ${MAX_LEVELS}; delete one and try again.`, 9000); return; }
+  openLevel(id, scene); say('A new, empty level. Add some pieces.');
+});
+$('gs-save-level').addEventListener('click', () => {
+  const a = document.createElement('a'), name = level.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'level';
+  a.href = URL.createObjectURL(new Blob([toFile(level)], { type: 'application/json' })); a.download = `${name}.scene.json`;
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+});
+$('gs-open-level').addEventListener('click', () => $('gs-level-file').click());
+$('gs-level-file').addEventListener('change', () => { openLevelFile($('gs-level-file').files[0]); $('gs-level-file').value = ''; });
+async function openLevelFile(file) {
+  if (!file) return;
+  if (file.size > 2 * 1024 * 1024) { say('That file is too big to be a level.'); return; }
+  try {
+    const scene = fromFile(await file.text()), id = newLevelId();
+    if (!saveLevel(id, scene)) { say(`It could not be saved. This browser keeps up to ${MAX_LEVELS} levels; delete one and try again.`, 9000); return; }
+    openLevel(id, scene); say(`${scene.name} is open.`);
+  } catch (error) { say(`Could not open that level. ${error.message}`, 9000); }
+}
+/* Two presses to delete: the second must come within 4 seconds. */
+let sure = 0;
+$('gs-delete-level').addEventListener('click', () => {
+  const b = $('gs-delete-level');
+  if (!sure) { b.textContent = 'Really delete?'; sure = setTimeout(() => { sure = 0; b.textContent = 'Delete level'; }, 4000); return; }
+  clearTimeout(sure); sure = 0; b.textContent = 'Delete level';
+  clearTimeout(saveTimer); saveTimer = 0;
+  const name = level.name; deleteLevel(levelId); delete doneIn[levelId];
+  const gone = levelId; pickLevel(DEFAULT_LEVEL); delete doneIn[gone]; persist(); say(`${name} is deleted.`);
+});
+
+/* ── Start ────────────────────────────────────────────────────────── */
+async function start() {
+  showSettings(); showLevels(); showStations(); showCamera(); showAnimation();
+  try {
+    const [bundle, { createScene }] = await Promise.all([import('../vendor/three-bundle.min.js'), import('./sim-kit-three.mjs')]);
+    const { THREE } = bundle;
+    view = createScene(canvas, { THREE, fov, near: 0.05, far: 200 });
+    kit = bundle;
+  } catch (error) {
+    console.error(error);
+    $('gs-status').hidden = true; $('gs-nogl').hidden = false;
+    for (const id of ['gs-open', 'gs-dummy', 'gs-turn', 'gs-restart', 'gs-build', 'gs-play']) $(id).disabled = true;
+    return;
+  }
+  const { THREE } = kit, { scene, renderer } = view;
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  view.hemi = new THREE.HemisphereLight('#eaf4ff', '#6d7a64', 1.9);
+  sun = new THREE.DirectionalLight('#fff2dd', 2.6);
+  sun.castShadow = true; sun.shadow.mapSize.set(view.constrained ? 1024 : 2048, view.constrained ? 1024 : 2048);
+  Object.assign(sun.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14, near: 1, far: 50 });
+  sun.shadow.normalBias = 0.03;
+  capsule = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ color: '#ff3d7f', wireframe: true, transparent: true, opacity: 0.6 }));
+  scene.add(view.hemi, sun, sun.target, capsule);
+  levelView = createLevelView(THREE, scene, { isDone: (id) => done.has(id) }); levelView.sync(level); light(); sizeCapsule();
+  new MutationObserver(light).observe(document.documentElement, { attributes: true, attributeFilter: ['data-lighting', 'data-theme'] });
+  loop = window.SimKit.loop(frame, { el: canvas, maxDt: 0.1 });
+
+  let sent = null;
+  if (arrivedByHandoff()) { sent = await takeFile().catch(() => null); if (!sent) say('The character did not arrive. Go back and press Playtest in 3D again.', 9000); }
+  if (sent && await useCharacter({ bytes: sent.bytes, filename: sent.filename })) { say(`${plainName(sent.filename)} is here. Click the scene, then W A S D to move.`); return; }
+  const kept = await loadSavedCharacter();
+  if (!(kept && await useCharacter(kept, { fresh: false }))) await useDummy({ fresh: false });
+  if (asked.has('build')) setBuilding(true);
+}
+start();
+
+/* For tests and the console: read the player, or drive it without a keyboard. */
+window.GameStudio = { player, cam, world, get level() { return level; }, get levelId() { return levelId; }, get editor() { return editor; }, get building() { return building; }, get view() { return view; }, get model() { return model; }, get done() { return [...done]; }, get loop() { return loop; } };

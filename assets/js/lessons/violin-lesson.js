@@ -11,12 +11,15 @@
     return node;
   }
   function midiHz(m) { return 440 * Math.pow(2, (m - 69) / 12); }
-  function play(hz, seconds, delay) {
+  function play(hz, seconds, delay, steady) {
     var K = window.AudioKit;
     if (!K || !window.MusicSynth) return;
-    // No vibrato: the tuning game asks students to listen for the beating between two strings, and
-    // the synth's default 8-cent wobble sounds like beating even when they are in tune.
-    try { K.note({ instrument: 'violin', hz: hz, velocity: 0.7, duration: seconds, delay: delay || 0, settings: { vibrato: 0 } }); } catch (e) { /* sound is a bonus */ }
+    // Steady tones (open tuning refs and fifth-beating game) force the beat-free synth voice:
+    // the recorded violin samples have natural vibrato baked in, which would mimic out-of-tune beating.
+    var settings = steady
+      ? { vibrato: 0, samples: false, attack: 0.035, release: 0.18 }
+      : { attack: 0.018, release: 0.22, scoreExpression: true };
+    try { K.note({ instrument: 'violin', hz: hz, velocity: 0.72, duration: seconds, delay: delay || 0, settings: settings }); } catch (e) { /* sound is a bonus */ }
   }
 
   /* ---------------- Anatomy ---------------- */
@@ -249,7 +252,7 @@
     var b = document.createElement('button');
     b.type = 'button'; b.className = 'vln-btn vln-string-btn vln-hue-' + s.name.toLowerCase();
     b.textContent = s.name + ' (' + s.octave + ', ' + Math.round(midiHz(s.midi)) + ' Hz)';
-    b.addEventListener('click', function () { play(midiHz(s.midi), 1.6); });
+    b.addEventListener('click', function () { play(midiHz(s.midi), 1.6, 0, true); });
     tones.appendChild(b);
   });
   if (pairs) [[1, 2], [0, 1], [2, 3]].forEach(function (pair) {
@@ -257,7 +260,7 @@
     var b = document.createElement('button');
     b.type = 'button'; b.className = 'vln-btn';
     b.textContent = a.name + ' + ' + c.name;
-    b.addEventListener('click', function () { play(midiHz(a.midi), 2.2); play(midiHz(c.midi), 2.2); });
+    b.addEventListener('click', function () { play(midiHz(a.midi), 2.2, 0, true); play(midiHz(c.midi), 2.2, 0, true); });
     pairs.appendChild(b);
   });
 
@@ -312,8 +315,8 @@
 
   function playCurrentPair(dur) {
     var f = pairFreqs();
-    play(f.fLow, dur);
-    play(f.fHigh, dur);
+    play(f.fLow, dur, 0, true);
+    play(f.fHigh, dur, 0, true);
   }
 
   function showTune() {
@@ -370,7 +373,10 @@
     btn.addEventListener('click', function () {
       var seq = PATTERN_DEMOS[btn.getAttribute('data-demo-pattern')];
       if (!seq) return;
-      seq.forEach(function (m, idx) { play(midiHz(m), 0.45, idx * 0.38); });
+      var run = function () { seq.forEach(function (m, idx) { play(midiHz(m), 0.45, idx * 0.38, false); }); };
+      var audio = window.ViolinFingerboard && window.ViolinFingerboard.Audio;
+      if (audio && audio.ready) { audio.ready(run); return; }
+      run();
     });
   });
   document.querySelectorAll('[data-load-pattern]').forEach(function (btn) {

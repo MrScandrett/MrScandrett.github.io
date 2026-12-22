@@ -26,7 +26,7 @@ async function check() {
       patterns: Array(2).fill({ skill: 'minor third', ok: false }) }
   }));
   try {
-    for (const script of ['music-notation', 'lessons/sheet-music-trainer', 'lessons/trainer-worksheets', 'practice-settings', 'lessons/sight-reading', 'lessons/rhythm-practice']) {
+    for (const script of ['music-notation', 'lessons/sheet-music-trainer', 'lessons/trainer-worksheets', 'practice-settings', 'lessons/sight-reading', 'lessons/bell-games', 'lessons/bell-room', 'lessons/notation-gen', 'lessons/notation-practice', 'lessons/rhythm-gen', 'lessons/rhythm-practice', 'lessons/fake-book-pitch', 'lessons/ear-gen', 'lessons/ear-room']) {
       window.eval(read('assets/js/' + script + '.js'));
     }
     await new Promise(resolve => doc.addEventListener('DOMContentLoaded', resolve));

@@ -52,7 +52,9 @@
               <h2 id="trainerHead">Sheet Music Trainer</h2>
               <div class="stb-level-picker">
                 <button type="button" id="wsOpen" aria-haspopup="dialog">Worksheets</button>
+                <button type="button" id="ntOpen" aria-haspopup="dialog">Notation</button>
                 <button type="button" id="rhOpen" aria-haspopup="dialog">Rhythm</button>
+                <button type="button" id="erOpen" aria-haspopup="dialog">Ear</button>
                 <button type="button" id="sr-open">Sight-reading</button>
                 <label for="stbLevels">Difficulty</label>
                 <select id="stbLevels"></select>
@@ -63,9 +65,11 @@
             <div class="stb" id="stb" data-level="0" data-creation-primary>
               <div class="stb-workspace">
                 <aside class="stb-rail" aria-label="Practice options">
+                  <div class="tp-now" id="tpNow"></div>
                   <nav class="stb-drills" id="stbDrills" aria-label="Drills"></nav>
                   <div class="stb-round">
                     <button type="button" id="stbGuidedStart">5-question warm-up</button>
+                    <button type="button" class="bl-open" data-bell-games aria-haspopup="dialog">🔔 Bell games</button>
                     <button type="button" id="stbReviewMistakes" hidden>Review mistakes</button>
                   </div>
                 </aside>
@@ -127,21 +131,64 @@
               <div class="rh-tools">
                 <button id="rhSync" type="button">Use trainer level</button>
                 <label>Exercise<select id="rhMode"><option value="tap">Tap along</option><option value="ear">Dictation</option><option value="fill">Finish the bar</option></select></label>
-                <label>Pattern<select id="rhSet"></select></label>
+                <label>Rhythm<select id="rhSet"></select></label>
+                <label>Length<select id="rhBars"><option value="1">1 bar</option><option value="2" selected>2 bars</option><option value="4">4 bars</option><option value="8">8 bars</option></select></label>
                 <label><span id="rhUnit">BPM</span><input id="rhTempo" type="number" min="40" max="140" value="72" step="1" /></label>
-                <label><input type="checkbox" id="rhClick" checked /> Metronome</label>
+                <label>Metronome<select id="rhClick"><option value="beats">Every beat</option><option value="bars">First beat only</option><option value="off">Count-in only</option></select></label>
+                <label class="rh-check"><input type="checkbox" id="rhCounts" /> Show counting</label>
               </div>
               <p id="rhHelp"></p>
               <div id="rhScore"></div>
               <div id="rhPulse" aria-hidden="true"></div>
-              <div class="rh-buttons">
+              <div class="rh-dock"><div class="rh-buttons">
                 <button id="rhPlay">Listen</button><button id="rhStart">Start count-in</button>
-                <button id="rhStop" hidden>Stop</button><button id="rhNext">New pattern</button>
+                <button id="rhStop" hidden>Stop</button><button id="rhNext">New pattern</button><button id="rhWhole" hidden>Back to all bars</button>
               </div>
-              <button id="rhPad" disabled>Tap here or press Space</button>
+              <div id="rhPads"><button id="rhLeft" type="button" hidden disabled>Left hand<span class="rh-key"> · F</span></button><button id="rhPad" type="button" disabled>Tap here<span class="rh-key"> or press Space</span></button></div></div>
               <div id="rhChoices"></div>
               <p id="rhResult" role="status"></p>
               <div id="rhTiming"></div>
+            </dialog>
+            <dialog id="ntLab" aria-labelledby="ntTitle">
+              <header><h3 id="ntTitle">Notation practice</h3><form method="dialog"><button>Back to practice</button></form></header>
+              <div class="rh-tools"><label>Exercise<select id="ntSet"></select></label></div>
+              <p id="ntHelp"></p>
+              <p id="ntPrompt"></p>
+              <div id="ntScore" tabindex="0" role="region" aria-label="Music"></div>
+              <div class="rh-dock">
+                <div id="ntAnswers"></div>
+                <p id="ntResult" role="status"></p>
+                <div class="rh-buttons"><button type="button" id="ntNew">New line</button><button type="button" id="ntHint">Hint</button><button type="button" id="ntPlay">Hear the line</button></div>
+              </div>
+            </dialog>
+            <dialog id="erLab" aria-labelledby="erTitle">
+              <header><h3 id="erTitle">Ear training</h3><form method="dialog"><button>Back to practice</button></form></header>
+              <div class="rh-tools"><label>Exercise<select id="erSet"></select></label>
+                <label id="erNamesBox">Note names<select id="erNames"><option value="movable">Movable Do</option><option value="fixed">Fixed Do</option><option value="letters">Letters</option></select></label></div>
+              <p id="erHelp"></p>
+              <p id="erPrompt"></p>
+              <div id="erScore" tabindex="0" role="region" aria-label="Your answer"></div>
+              <div class="rh-dock">
+                <div id="erMeter" aria-hidden="true" hidden><i></i><span>low</span><span>high</span><b id="erNeedle"></b></div>
+                <div id="erAnswers"></div>
+                <p id="erResult" role="status"></p>
+                <div class="rh-buttons"><button type="button" id="erPlay">▶ Listen</button><button type="button" id="erSing">🎤 Start singing</button><button type="button" id="erHome">Hear Do</button><button type="button" id="erMine">Hear mine</button><button type="button" id="erUndo">Undo</button><button type="button" id="erCheck">Check</button><button type="button" id="erShow">Show me</button><button type="button" id="erNew">New one</button></div>
+                <p id="erPrivacy"><small>Your voice is measured on this device. It is never recorded or sent.</small></p>
+              </div>
+            </dialog>
+            <dialog id="blLab" aria-labelledby="blTitle">
+              <header><h3 id="blTitle">Bell games</h3><div class="rh-buttons"><button type="button" id="blAll" hidden>All games</button><form method="dialog"><button>Close</button></form></div></header>
+              <div id="blMenu"></div>
+              <div id="blGame" hidden>
+                <div class="bl-ask"><p id="blSay"></p><button type="button" id="blSpeak" hidden>🗣 Read it to me</button></div>
+                <p id="blStars" role="img"></p>
+                <div id="blShow"></div>
+                <div id="blChoices"></div>
+                <div id="blBells" role="group" aria-label="Bells"></div>
+                <button type="button" id="blPad">👏 Tap here</button>
+                <p id="blResult" role="status"></p>
+                <div class="rh-buttons"><button type="button" id="blPlay">▶ Listen</button><button type="button" id="blNext" hidden>Next</button><button type="button" id="blClear" hidden>Start a new tune</button></div>
+              </div>
             </dialog>
             <dialog id="stbLab" aria-labelledby="stbLabTitle">
               <header><h3 id="stbLabTitle">Note Explorer</h3><form method="dialog"><button>Back to practice</button></form></header>
@@ -169,6 +216,7 @@
               <p class="hero-lede">Start with a single note. Find its name, hear its pitch, then place it on the staff yourself. Choose your level to move from colored desk bells to key signatures, intervals, scales, chords, and college theory.</p>
               <div class="hero-actions">
                 <a class="primary-action" href="#trainer">Start the trainer</a>
+                <a class="secondary-action" href="#path">See your path</a>
                 <a class="secondary-action" href="#bells">Desk bells</a>
                 <a class="secondary-action" href="../instruments/piano.html">Piano triads →</a>
               </div>
@@ -186,18 +234,44 @@
 
           <nav class="ll-lesson-steps" aria-label="Lesson sections">
             <a href="#trainer"><b>01</b> Trainer</a>
-            <a href="#decoder"><b>02</b> Decode a score</a>
-            <a href="#bells"><b>03</b> Desk bells</a>
-            <a href="#levels"><b>04</b> Levels</a>
-            <a href="#practice"><b>05</b> Practice</a>
-            <a href="#cheatsheet"><b>06</b> Reference</a>
-            <a href="#teachers"><b>07</b> For teachers</a>
+            <a href="#path"><b>02</b> Your path</a>
+            <a href="#decoder"><b>03</b> Decode a score</a>
+            <a href="#bells"><b>04</b> Desk bells</a>
+            <a href="#levels"><b>05</b> Levels</a>
+            <a href="#practice"><b>06</b> Practice</a>
+            <a href="#cheatsheet"><b>07</b> Reference</a>
+            <a href="#teachers"><b>08</b> For teachers</a>
           </nav>
+
+          <section id="path" class="stb-section tp-path" aria-labelledby="pathHead">
+            <p class="section-kicker">02 · Your path</p>
+            <h2 id="pathHead">From first bells to a finished score</h2>
+            <p class="section-lede">Each skill builds on earlier ones. Start at your school grade, or let a short check find where to begin. Nothing is locked, so you can work above or below your grade.</p>
+            <div class="tp-start">
+              <label for="tpGrade">Start at</label>
+              <select id="tpGrade"></select>
+              <button type="button" class="stb-btn stb-btn-primary" id="tpPlaceOpen" aria-haspopup="dialog">Find my starting point</button>
+              <p id="tpStartNote" role="status"></p>
+            </div>
+            <h3>Next steps</h3>
+            <ol class="tp-next" id="tpNext"></ol>
+            <h3>Six kinds of musicianship</h3>
+            <ul class="tp-strands" id="tpStrands"></ul>
+            <div class="tp-grade-head">
+              <h3 id="tpGradeTitle">Skills by grade</h3>
+              <label>Show <select id="tpShow"></select></label>
+            </div>
+            <p class="fine" id="tpGradeFocus"></p>
+            <ul class="tp-skills" id="tpSkills"></ul>
+            <p class="fine">Trainer skills are measured: 80% over 8 to 10 first tries, or three to six good rounds. Singing, playing by ear and composing are self-checked and shared with the Music skill map. Everything stays in this browser.</p>
+            <button type="button" class="stb-btn" id="tpReset">Start my path over</button>
+            <noscript><p>The learning path needs JavaScript. The levels table below shows what each stage covers.</p></noscript>
+          </section>
 
           <section id="decoder" class="stb-section stb-decoder" aria-labelledby="decoderHead">
             <div class="stb-section-intro">
               <div>
-                <p class="section-kicker">02 · Decode a score</p>
+                <p class="section-kicker">03 · Decode a score</p>
                 <h2 id="decoderHead">Music notation answers four questions at once</h2>
               </div>
               <p class="section-lede">A note head gives you pitch and duration, but fluent readers also scan the meter, expression marks, and the shape of the phrase. Read in layers instead of trying to decode every symbol at the same time.</p>
@@ -275,16 +349,17 @@
           </section>
 
           <section id="bells" class="stb-section" aria-labelledby="bellsHead">
-            <p class="section-kicker">03 · Desk bells</p>
+            <p class="section-kicker">04 · Desk bells</p>
             <h2 id="bellsHead">One color, one note, one name</h2>
             <p class="section-lede">Desk bells and handbells are color-coded so a whole class can play a song together: each child holds one or two bells and rings when their color appears. Tap a bell to hear it, then find the same color on the staff.</p>
             <div class="stb-bellchart" id="stbBellChart" role="group" aria-label="Desk bell chart. Tap a bell to hear it."></div>
             <div class="stb-chartstaff" id="stbChartStaff"></div>
+            <p><button type="button" class="stb-btn stb-btn-primary" data-bell-games aria-haspopup="dialog">🔔 Play the bell games</button> Listening games, tunes to copy and picture rhythms for children who can’t read yet. The colors fade until they read black notes.</p>
             <p class="fine">Here <strong>Do is always C</strong> (fixed-do). The staff shows eight bells climbing from middle C to the C above: a step is the next line or space, a skip jumps over one.</p>
           </section>
 
           <section id="levels" class="stb-section" aria-labelledby="levelsHead">
-            <p class="section-kicker">04 · Levels</p>
+            <p class="section-kicker">05 · Levels</p>
             <h2 id="levelsHead">How the trainer grows with you</h2>
             <div class="stb-table-wrap">
               <table class="stb-table">
@@ -304,7 +379,7 @@
           <section id="practice" class="stb-section stb-practice" aria-labelledby="practiceHead">
             <div class="stb-section-intro">
               <div>
-                <p class="section-kicker">05 · Practice</p>
+                <p class="section-kicker">06 · Practice</p>
                 <h2 id="practiceHead">Turn correct answers into fluent reading</h2>
               </div>
               <p class="section-lede">Accuracy is the first milestone, not the last. Use short, repeatable rounds that move from recognition to notation, sound, and explanation.</p>
@@ -338,7 +413,7 @@
           </section>
 
           <section id="cheatsheet" class="stb-section" aria-labelledby="cheatHead">
-            <p class="section-kicker">06 · Reference</p>
+            <p class="section-kicker">07 · Reference</p>
             <h2 id="cheatHead">A reader’s pocket reference</h2>
             <figure class="stb-clef-map" data-zoomable>
               <img src="../../../assets/images/lessons/music/clef-pitch-map.svg" alt="C4, E4, and G4 shown on treble, bass, and alto staves. Middle C is below treble, above bass, and on alto’s middle line." loading="lazy" width="960" height="390" />
@@ -357,10 +432,11 @@
           </section>
 
           <section id="teachers" class="stb-section" aria-labelledby="teachHead">
-            <p class="section-kicker">07 · For teachers</p>
+            <p class="section-kicker">08 · For teachers</p>
             <h2 id="teachHead">Using it in class</h2>
             <ul class="stb-teach">
               <li><strong>Project it.</strong> The staff is large and high-contrast; the Hear it button lets the room check each answer by ear.</li>
+              <li><strong>Assign one skill.</strong> Every trainer skill in <a href="#path">Your path</a> is a link. Copy it and students open straight into that skill.</li>
               <li><strong>Mix levels.</strong> Different students can run different levels side by side; progress is saved per level in each browser.</li>
               <li><strong>Keyboard friendly.</strong> In Note Identification type C D E F G A B to answer. When constructing, use the up and down arrows to move the note on the staff, Enter to place it, Backspace to remove it.</li>
               <li><strong>Pair with the lab.</strong> After Intervals, try the triads in <a href="../instruments/piano.html">The Piano</a>; after Scales, the <a href="scales-and-modes.html">Scales &amp; Modes lesson</a>.</li>
@@ -421,6 +497,12 @@
     </div>
   </div>
 
+  <dialog id="tpPlace" aria-labelledby="tpPlaceTitle">
+    <header><h3 id="tpPlaceTitle">Find my starting point</h3><button type="button" id="tpPlaceClose">Close</button></header>
+    <p id="tpPlaceStep" role="status"></p>
+    <div id="tpPlaceBody"></div>
+  </dialog>
+
   <dialog id="wsLab" aria-labelledby="wsTitle">
     <header><strong id="wsTitle">Worksheet maker</strong><button id="wsClose">Close</button></header>
     <div class="ws-body">
@@ -443,6 +525,14 @@
   <script src="../../../assets/js/music-synth.js"></script>
   <script src="../../../assets/js/lessons/sheet-music-trainer.js"></script>
   <script src="../../../assets/js/lessons/trainer-worksheets.js"></script>
+  <script src="../../../assets/js/lessons/fake-book-pitch.js"></script>
+  <script src="../../../assets/js/lessons/bell-games.js"></script>
+  <script src="../../../assets/js/lessons/bell-room.js"></script>
+  <script src="../../../assets/js/lessons/notation-gen.js"></script>
+  <script src="../../../assets/js/lessons/notation-practice.js"></script>
+  <script src="../../../assets/js/lessons/ear-gen.js"></script>
+  <script src="../../../assets/js/lessons/ear-room.js"></script>
+  <script src="../../../assets/js/lessons/rhythm-gen.js"></script>
   <script src="../../../assets/js/lessons/rhythm-practice.js"></script>
   <script src="../../../assets/js/reveal.js"></script>
   <script src="../../../assets/js/theme-registry.js"></script>
@@ -456,5 +546,6 @@
 <script src="../../../assets/js/music-paper.js"></script>
 <script src="../../../assets/js/practice-settings.js"></script>
 <script src="../../../assets/js/lessons/sight-reading.js"></script>
+<script type="module" src="../../../assets/js/lessons/trainer-path.mjs"></script>
 </body>
 </html>

@@ -3,7 +3,7 @@ import { addBlenderToolIcons } from '../lessons/blender-tool-icons.mjs';
 import {worldNames} from './world-layout.mjs';
 import { heightmap, isProp, sculptBases } from './sculpt-surface.mjs';
 import { describePattern, importPatternSource, variants, presets } from './procedural.mjs';
-import { setupCharacterExport } from './character-export.mjs';
+import { characterGlb, setupCharacterExport } from './character-export.mjs';
 import { setupRigStudio } from './rig-studio.mjs';
 import { setupMaterialStudio } from './material-studio.mjs';
 import { setupCompositeStudio } from './composite-studio.mjs';
@@ -98,7 +98,7 @@ async function mount(host){
  const guideMarkup=`<ol class="d3w-guide">${def.steps.map(s=>'<li>'+escape(s)+'</li>').join('')}</ol>`;
  const explain=`<fieldset><legend>Test and explain</legend><label for="${id}-reflection">I changed ___ because ___.</label><textarea id="${id}-reflection" data-reflection rows="3" maxlength="1000">${escape(state.reflection)}</textarea><p>${escape(def.check)}</p><button type="button" data-action="check">Test my design</button><ul data-checks></ul><p class="d3w-completion" data-completion></p></fieldset>`;
  const glbModes=['procedural','sculpt','furniture','modular','props','boolean','transform','uv','composite','materials'];
- const projectActions=`<div class="d3w-actions"><button type="button" data-action="undo">Undo</button><button type="button" data-action="redo">Redo</button><button type="button" data-action="reset">Reset starter</button><button type="button" data-action="save">Save project</button><button type="button" data-action="open">Open project</button><button type="button" data-action="export">Export OBJ</button>${mode==='sculpt'?'<button type="button" data-action="heightmap">Heightmap PNG</button>':''}${glbModes.includes(mode)?'<button type="button" data-action="glb">Export color GLB</button>':''}${['print','clearance'].includes(mode)?'<button type="button" data-action="stl">Export STL (mm)</button>':''}<button type="button" data-action="workbench">Open in Workbench</button>${mode==='sculpt'?'<button type="button" data-action="printprep">Send to Print Prep</button>':''}<button type="button" data-action="capture">Capture image</button>${fitted&&mode==='character'?'<button type="button" data-character-formats aria-expanded="false">GLB and STL…</button>':''}${mode==='texture'?'<button type="button" data-action="texture">Export texture PNG</button>':''}</div><input type="file" data-file accept=".json" hidden>`;
+ const projectActions=`<div class="d3w-actions">${mode==='character'?'<button type="button" data-action="playtest">Playtest in 3D</button>':''}<button type="button" data-action="undo">Undo</button><button type="button" data-action="redo">Redo</button><button type="button" data-action="reset">Reset starter</button><button type="button" data-action="save">Save project</button><button type="button" data-action="open">Open project</button><button type="button" data-action="export">Export OBJ</button>${mode==='sculpt'?'<button type="button" data-action="heightmap">Heightmap PNG</button>':''}${glbModes.includes(mode)?'<button type="button" data-action="glb">Export color GLB</button>':''}${['print','clearance'].includes(mode)?'<button type="button" data-action="stl">Export STL (mm)</button>':''}<button type="button" data-action="workbench">Open in Workbench</button>${mode==='sculpt'?'<button type="button" data-action="printprep">Send to Print Prep</button>':''}<button type="button" data-action="capture">Capture image</button>${fitted&&mode==='character'?'<button type="button" data-character-formats aria-expanded="false">GLB and STL…</button>':''}${mode==='texture'?'<button type="button" data-action="texture">Export texture PNG</button>':''}</div><input type="file" data-file accept=".json" hidden>`;
  const status='<p role="status" data-status>Loading the editable scene…</p>';
  host.innerHTML=`${fitted?'<div data-creation-primary>':''}<header class="d3w-head">${fitted?'':`<p>3D workshop · ${escape(def.technique)}</p>`}<${hx} id="${id}-title">${escape(def.title)}</${hx}>${fitted?'':`<p>${escape(def.challenge)}</p>`}</header>
  ${fitted?'':`<div class="d3w-options">${support}${scheme}</div>`}
@@ -556,6 +556,14 @@ async function mount(host){
  export(){if(!group){say('The 3D scene is unavailable. Use your chosen app for geometry export.');return;}download(new Blob([toObj(designSnapshot())],{type:'text/plain'}),mode+'.obj');state.exported=true;persist();say('OBJ downloaded: geometry and UVs, without packaged materials, bones or animation. Check size on import.');},
  stl(){if(!group){say('3D is unavailable. Export your model in your chosen app.');return;}download(new Blob([stlBytes()],{type:'model/stl'}),mode+'.stl');state.exported=true;persist();say('STL exported in millimeters with Z up. Verify size, supports and separate parts in your slicer; the print remains untested.');},
  workbench(){handOff('workbench.html','Workbench');},
+ playtest(){
+  if(!three){say('Wait for the 3D scene to finish loading.');return;}
+  const slug=(state.profile?.name||'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'my-character';
+  say('Rigging your character for the testing ground…');
+  sendAndOpen(new URL('game-studio.html',ROOT).href,async()=>({bytes:await characterGlb(three.THREE,clone(state)),filename:slug+'.glb',from:def.title}))
+   .then(()=>say('Your character is in Game Studio 3D, in a new tab. Change it here and press Playtest in 3D again to update it.'))
+   .catch(error=>say('Playtest could not start: '+error.message));
+ },
  printprep(){handOff('print-prep.html','Print Prep');},
  capture(){if(!sceneKit)return;const finishCapture=blob=>{if(blob){download(blob,mode+'.png');state.captured=true;persist();say('Finished Composite PNG exported from the GPU pipeline.');}};if(compositeStudio){compositeStudio.captureBlob(finishCapture);return;}render();const src=sceneKit.renderer.domElement;src.toBlob(finishCapture,'image/png');},
  texture(){if(!texture)return;downloadTexture();},

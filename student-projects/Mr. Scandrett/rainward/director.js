@@ -5,7 +5,7 @@
 'use strict'
 const Core=window.RainwardCore
 if(!Core)return
-const {WORLD,CELL}=Core
+const {WORLD,CELL}=Core,{ask}=window.RainwardKit,Kit=window.RainwardKit
 const $=s=>document.querySelector(s)
 const el=(tag,props={},...kids)=>{const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e}
 const money=n=>(n<0?'−$':'$')+Math.abs(Math.round(n)).toLocaleString('en-US')
@@ -105,7 +105,7 @@ function renderTile(z,tx,ty){
   const c=el('canvas',{width:TILE,height:TILE}),g=c.getContext('2d'),img=g.createImageData(TILE,TILE),d=img.data,out=[0,0,0]
   for(let py=0;py<TILE;py++)for(let px=0;px<TILE;px++){
     const x=(tx+(px+.5)/TILE)*km,y=(ty+(py+.5)/TILE)*km,o=(py*TILE+px)*4
-    if(x<0||y<0||x>WORLD.w||y>WORLD.h){d[o]=24;d[o+1]=44;d[o+2]=38;d[o+3]=255;continue}
+    if(x<0||y<0||x>WORLD.w||y>WORLD.h){d[o]=226;d[o+1]=212;d[o+2]=174;d[o+3]=255;continue}
     groundColor(x,y,pxPerKm,out)
     d[o]=out[0];d[o+1]=out[1];d[o+2]=out[2];d[o+3]=255
   }
@@ -149,7 +149,7 @@ function drawFallback(z,tx,ty,p,size){
     ctx.drawImage(t.canvas,sx,sy,sw,sw,p.x*2,p.y*2,size,size)
     return
   }
-  ctx.fillStyle='#3d5a43';ctx.fillRect(p.x*2,p.y*2,size,size)
+  ctx.fillStyle='#b9ad78';ctx.fillRect(p.x*2,p.y*2,size,size)
 }
 
 // ---------- Camera ----------
@@ -167,9 +167,12 @@ function zoomAt(factor,pt={x:480,y:300}){
   const after=toWorld(pt)
   cam.x+=before.x-after.x;cam.y+=before.y-after.y;clampCam()
 }
+const clientPoint=e=>screenPoint({clientX:e.x,clientY:e.y})
 const screenPoint=e=>{const r=canvas.getBoundingClientRect();return {x:(e.clientX-r.left)*960/r.width,y:(e.clientY-r.top)*600/r.height}}
 
 // ---------- Map drawing ----------
+// The region is drawn as a folded survey sheet: paper margin, neatline, compass rose.
+const PAPER='#e2d4ae',INK='#2b2416',STENCIL='"Kit Stencil",system-ui',PRINT='"Kit Print",Georgia,serif'
 function path(points){
   ctx.beginPath()
   points.forEach((p,i)=>{const q=toScreen(p);i?ctx.lineTo(q.x*2,q.y*2):ctx.moveTo(q.x*2,q.y*2)})
@@ -228,10 +231,11 @@ function drawOverlay(){
   ctx.drawImage(overlayCanvas,a.x*2,a.y*2,WORLD.w*cam.scale*2,WORLD.h*cam.scale*2)
   ctx.restore()
 }
-function label(text,p,{size=13,color='#fff7dc',bg='rgba(16,40,34,.72)',bold=true}={}){
+function label(text,p,{size=13,color=INK,bg='rgba(246,237,212,.86)',bold=true}={}){
   const q=toScreen(p)
   if(q.x<-80||q.y<-20||q.x>1040||q.y>620)return
-  ctx.font=(bold?'600 ':'')+size*2+'px system-ui';ctx.textAlign='center'
+  size*=Kit.lettering(canvas)
+  ctx.font=bold?'600 '+size*2.2+'px '+STENCIL:'italic '+size*2.2+'px '+PRINT;ctx.textAlign='center'
   const w=ctx.measureText(text).width+14
   ctx.fillStyle=bg;ctx.fillRect(q.x*2-w/2,q.y*2-size*1.3,w,size*2.3)
   ctx.fillStyle=color;ctx.fillText(text,q.x*2,q.y*2+size*.55)
@@ -240,7 +244,7 @@ function render(){
   if(!visible||!S)return
   const t0=performance.now()
   ctx.setTransform(1,0,0,1,0,0)
-  ctx.fillStyle='#183229';ctx.fillRect(0,0,1920,1200)
+  ctx.fillStyle=PAPER;ctx.fillRect(0,0,1920,1200)
   drawTiles()
   drawOverlay()
   const px=cam.scale*2
@@ -270,18 +274,19 @@ function render(){
     ctx.fillStyle='#1d5f8f';ctx.beginPath();ctx.arc(q.x*2,q.y*2,9,0,7);ctx.fill()
     ctx.fillStyle='#bfe9ff';ctx.beginPath();ctx.arc(q.x*2,q.y*2,4,0,7);ctx.fill()
   }
+  drawNeatline()
   drawHerds()
   // Camp and the live study patch.
   const camp=toScreen(Core.CAMP),pw=Core.PATCH.w*px,ph=Core.PATCH.h*px
   if(pw>18){ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.setLineDash([6,4]);ctx.strokeRect(camp.x*2-pw/2,camp.y*2-ph/2,pw,ph);ctx.setLineDash([])}
   ctx.fillStyle='#ffca71';ctx.beginPath();ctx.moveTo(camp.x*2,camp.y*2-14);ctx.lineTo(camp.x*2+10,camp.y*2+6);ctx.lineTo(camp.x*2-10,camp.y*2+6);ctx.fill()
-  label(pw>18?'Live study patch · 95 × 60 m · double-click to enter':'CAMP',{x:Core.CAMP.x,y:Core.CAMP.y+Math.max(Core.PATCH.h/2,14/cam.scale)+12/cam.scale},{size:pw>18?12:11})
+  label(pw<=18?'CAMP':Kit.lettering(canvas)>1.3?'Camp · double-tap to enter':'Live study patch · 95 × 60 m · double-click to enter',{x:Core.CAMP.x,y:Core.CAMP.y+Math.max(Core.PATCH.h/2,14/cam.scale)+12/cam.scale},{size:pw>18?12:11})
   if(cam.scale<900){
-    for(const v of S.region.villages)label(v.name+' village',{x:v.x,y:v.y},{size:11,bg:'rgba(92,58,30,.75)'})
+    for(const v of S.region.villages)label(v.name+' village',{x:v.x,y:v.y},{size:11,color:'#fff4d8',bg:'rgba(106,62,33,.88)'})
     label(Core.RANGES.wet.name,Core.RANGES.wet,{size:12,bold:false})
     label('Kito Escarpment',{x:Core.escarpX(14),y:14},{size:12,bold:false})
     label('Seronge Swamp',{x:21.6,y:8.6},{size:11,bold:false})
-    label('Rainward River',{x:Core.mainRiverX(4),y:4},{size:11,bold:false,color:'#c6f4f2'})
+    label('Rainward River',{x:Core.mainRiverX(4),y:4},{size:11,bold:false,color:'#1c4a57'})
   }
   for(const layer of layers)if(!hiddenLayers.has(layer.id))layer.fn(ctx,px)
   if(drawing?.points){
@@ -315,7 +320,7 @@ function drawHerds(){
       ctx.fillStyle='rgba(20,16,12,.55)';ctx.beginPath();ctx.arc(q.x*2+1.5,q.y*2+1.5,dot,0,7);ctx.fill()
       ctx.fillStyle=sp.color;ctx.beginPath();ctx.arc(q.x*2,q.y*2,dot,0,7);ctx.fill()
     }
-    if(!seen.live&&seen.age>=3&&cam.scale>50){const q=toScreen({x,y});ctx.fillStyle='#fff7dc';ctx.font='700 18px system-ui';ctx.textAlign='center';ctx.fillText('?',q.x*2,q.y*2-spread*cam.scale*2-6)}
+    if(!seen.live&&seen.age>=3&&cam.scale>50){const q=toScreen({x,y});ctx.fillStyle=PAPER;ctx.font='700 20px '+STENCIL;ctx.textAlign='center';ctx.fillText('?',q.x*2,q.y*2-spread*cam.scale*2-6)}
     ctx.globalAlpha=1
   }
 }
@@ -323,10 +328,28 @@ function drawScale(){
   const target=120/cam.scale,steps=[.01,.025,.05,.1,.25,.5,1,2,5,10]
   const km=steps.reduce((a,b)=>Math.abs(b-target)<Math.abs(a-target)?b:a)
   const w=km*cam.scale*2
-  ctx.fillStyle='rgba(16,40,34,.8)';ctx.fillRect(20,1130,w+120,46)
-  ctx.fillStyle='#fff';ctx.fillRect(34,1158,w,6)
-  ctx.font='600 22px system-ui';ctx.textAlign='left'
-  ctx.fillText(km<1?km*1000+' m':km+' km',44+w,1168)
+  // Printed at the foot of the map, clear of the controls; a phone shows the whole sheet.
+  const foot=sheetFoot(),x=foot.x-w/2-50,y=foot.y
+  const k=Kit.lettering(canvas)
+  ctx.font='600 '+26*k+'px '+STENCIL;ctx.textAlign='left'
+  const text=km<1?km*1000+' m':km+' km',wide=w+ctx.measureText(text).width+48
+  ctx.fillStyle='rgba(246,237,212,.9)';ctx.fillRect(x-16,y-8-22*k,wide,14+30*k-8*(k>1))
+  ctx.fillStyle=INK;ctx.fillRect(x,y-12,w,8);ctx.fillStyle=PAPER;ctx.fillRect(x+w/4,y-10,w/4,4);ctx.fillRect(x+w*3/4,y-10,w/4-2,4)
+  ctx.fillStyle=INK;ctx.fillText(text,x+w+14,y)
+}
+// The lowest clear spot on the sheet, in backing pixels: above the note that lies over the
+// map on a wide screen, or at the sheet's own foot where the map stands alone.
+function sheetFoot(){
+  const r=canvas.getBoundingClientRect(),shown=canvas.parentElement.getBoundingClientRect(),px=1920/(r.width||1920)
+  const note=[$('#regionConfirm'),$('#hint')].map(el=>el.getBoundingClientRect()).find(b=>b.height&&b.top>shown.top&&b.top<shown.bottom-1)
+  return {x:((note?note.left+note.width/2:(shown.left+shown.right)/2)-r.left)*px,y:((note?note.top:shown.bottom)-r.top)*px-30}
+}
+function drawNeatline(){
+  const a=toScreen({x:0,y:0}),w=WORLD.w*cam.scale*2,h=WORLD.h*cam.scale*2
+  ctx.strokeStyle=INK;ctx.lineWidth=5;ctx.strokeRect(a.x*2-12,a.y*2-12,w+24,h+24)
+  ctx.lineWidth=1.5;ctx.strokeRect(a.x*2-3,a.y*2-3,w+6,h+6)
+  ctx.font='italic 30px '+PRINT;ctx.textAlign='center';ctx.fillStyle=INK
+  ctx.fillText('Rainward and its neighbours · north at the top',a.x*2+w/2,a.y*2-28)
 }
 
 // ---------- Map interaction ----------
@@ -354,10 +377,25 @@ function onMove(e){
   }
   if(drawing||tool==='burn'||tool==='clear')needsFrame=true
 }
+function tapMap(w){if(!pickers.some(p=>(!p.layerId||!hiddenLayers.has(p.layerId))&&p.fn(w,cam.scale)))inspect(w)}
+// Keyboard: Enter works the current tool at the crosshair, one point at a time.
+function dropPoint(){
+  const at={x:cam.x,y:cam.y},custom=extraTools.find(t=>t.id===tool)
+  if(tool==='inspect'){tapMap(at);return}
+  if(tool==='water'||custom?.kind==='point'){pending=null;hideConfirm();quote({kind:custom?'point':'water',point:at});$('#regionConfirm button:not([hidden])').focus();return}
+  if(!drawing?.byKey){pending=null;hideConfirm();drawing={kind:custom?custom.kind:tool==='burn'||tool==='clear'?'brush':'poly',points:[],radius:brushRadius(),byKey:true}}
+  drawing.points.push(at);needsFrame=true;Kit.play('pencil')
+  say('Point '+drawing.points.length+' marked. Move with the arrow keys, Enter for the next point, F to finish.')
+}
 function onUp(e){
+  if(drawing?.kind!=='pan'){finishDrawing();return}
+  const moved=drawing.moved
+  drawing=null
+  if(!moved)tapMap(toWorld(screenPoint(e)))
+}
+function finishDrawing(){
   const d=drawing;drawing=null
   if(!d)return
-  if(d.kind==='pan'){if(!d.moved){const w=toWorld(screenPoint(e));if(!pickers.some(p=>(!p.layerId||!hiddenLayers.has(p.layerId))&&p.fn(w,cam.scale)))inspect(w)}return}
   const pts=Core.simplify(d.points,2/cam.scale)
   if(d.kind==='line'){
     if(pts.length<2)return say('Hold and drag to draw a route.')
@@ -367,6 +405,7 @@ function onUp(e){
     if(pts.length<3||Core.polygonArea(pts)<.002)return say('Draw a closed shape: hold and trace around the area.')
     quote({kind:'poly',points:pts})
   }else quote({kind:'brush',points:pts,radius:d.radius})
+  if(d.byKey&&pending)$('#regionConfirm button:not([hidden])').focus()
 }
 function inspect(p){
   if(p.x<0||p.y<0||p.x>WORLD.w||p.y>WORLD.h)return
@@ -422,7 +461,7 @@ function apply(){
   else if(tool==='burn')result=Core.burn(S,job.points,job.radius,api.month())
   else result=Core.clearInvasives(S,job.points,job.radius)
   pending=null;hideConfirm()
-  say(result.message)
+  say(result.message);Kit.result(result.ok)
   if(result.ok){tileVersion++;overlayKey='';routeCache=null;api.changed();save('Autosaved')}
   refresh()
 }
@@ -432,7 +471,13 @@ function showConfirm(text,ok){
   box.querySelector('p').textContent=text
   box.querySelector('[data-yes]').hidden=!ok
 }
-function hideConfirm(){const box=$('#regionConfirm');if(box)box.hidden=true}
+function hideConfirm(){
+  const box=$('#regionConfirm')
+  if(!box)return
+  // Hand the keyboard back to the map rather than losing it with the hidden button.
+  if(box.contains(document.activeElement))canvas.focus({preventScroll:true})
+  box.hidden=true
+}
 function say(text){api.hint(text)}
 
 // ---------- Panels ----------
@@ -445,16 +490,16 @@ function addPane(id,name,render,before='land'){
 // Phase 12: the headquarters is organised by department, each with its own
 // pages. A pane nobody has placed lands in Reports.
 const DEPTS=[
-  {id:'reserve',name:'Reserve',icon:'⌂',does:'Live world and direct interaction',panes:['camp','alerts']},
-  {id:'wildlife',name:'Wildlife',icon:'🐾',does:'Populations, health and tracking',panes:['wildlife','families']},
-  {id:'conservation',name:'Conservation',icon:'🌿',does:'Land policy and restoration',panes:['land']},
-  {id:'operations',name:'Operations',icon:'⚙',does:'Employees and logistics',panes:['staff','build']},
-  {id:'finance',name:'Finance',icon:'$',does:'Budgets, expenses and forecasts',panes:['finance']},
-  {id:'contracts',name:'Contracts',icon:'✎',does:'Grants and assignments',panes:['contracts']},
-  {id:'tourism',name:'Tourism',icon:'⛺',does:'Visitors and accommodations',panes:['tourism']},
-  {id:'research',name:'Research',icon:'🔬',does:'Scientific observations',panes:['research']},
-  {id:'region',name:'Regional Map',icon:'🗺',does:'Expansion and neighbouring land',panes:['neighbours'],map:true},
-  {id:'reports',name:'Reports',icon:'📈',does:'Historical performance',panes:['reports','saves']}]
+  {id:'reserve',name:'Reserve',icon:'reserve',does:'Live world and direct interaction',panes:['camp','alerts']},
+  {id:'wildlife',name:'Wildlife',icon:'follow',does:'Populations, health and tracking',panes:['wildlife','families']},
+  {id:'conservation',name:'Conservation',icon:'leaf',does:'Land policy and restoration',panes:['land']},
+  {id:'operations',name:'Operations',icon:'spanner',does:'Employees and logistics',panes:['staff','build']},
+  {id:'finance',name:'Finance',icon:'coin',does:'Budgets, expenses and forecasts',panes:['finance']},
+  {id:'contracts',name:'Contracts',icon:'quill',does:'Grants and assignments',panes:['contracts']},
+  {id:'tourism',name:'Tourism',icon:'camp',does:'Visitors and accommodations',panes:['tourism']},
+  {id:'research',name:'Research',icon:'lens',does:'Scientific observations',panes:['research']},
+  {id:'region',name:'Regional Map',icon:'region',does:'Expansion and neighbouring land',panes:['neighbours'],map:true},
+  {id:'reports',name:'Reports',icon:'chart',does:'Historical performance',panes:['reports','saves']}]
 const badges=new Map()                      // pane id → fn(S) → {n, urgent}
 // Headquarters is a pop-up drawer over the map; it starts closed so the landscape gets the screen.
 let collapsed=true
@@ -484,7 +529,7 @@ function buildPanels(){
   aside.append(el('div',{id:'hq-head'},depts,fold),el('p',{id:'hq-title'}),tabs,camp,el('div',{className:'hq-pane',id:'pane-other'}))
   const open=button('',()=>setCollapsed(!collapsed),{id:'hqOpen'})
   open.setAttribute('aria-controls','operations')
-  if(window.RainwardIcons)RainwardIcons.medal(open,'hq','Headquarters (H)','0')
+  if(window.RainwardIcons)RainwardIcons.dress(open,'hq','Headquarters',{key:'H',tag:'0'})
   else open.textContent='Headquarters'
   $('#views').append(open)
   document.addEventListener('keydown',e=>{
@@ -502,6 +547,7 @@ function setCollapsed(on,quiet){
   fold.setAttribute('aria-label',fold.title)
   $('#hqOpen')?.setAttribute('aria-expanded',String(!on));$('#hqOpen')?.setAttribute('aria-pressed',String(!on))
   try{localStorage.setItem('rainward.hq.open',on?'0':'1')}catch{}
+  if(!quiet)Kit.play('paper')
   if(!quiet){renderPane();needsFrame=true}
 }
 function renderTabs(){
@@ -510,13 +556,13 @@ function renderTabs(){
   depts.replaceChildren(...DEPTS.filter(d=>deptPanes(d).length).map(d=>{
     const b=badgeFor(deptPanes(d))
     const btn=el('button',{type:'button',className:'hq-dept'+(b.urgent?' hq-urgent-dot':b.n?' hq-dot-on':''),title:d.name+' · '+d.does+(b.n?' · '+b.n+' need attention':'')},
-      el('span',{className:'hq-icon',textContent:d.icon,ariaHidden:'true'}),el('span',{className:'hq-name',textContent:d.name}))
+      el('span',{className:'hq-icon',innerHTML:RainwardIcons.icon(d.icon)}),el('span',{className:'hq-name',textContent:d.name}))
     btn.dataset.dept=d.id
     btn.setAttribute('aria-label',d.name+(b.n?', '+b.n+' need attention':''))
     btn.setAttribute('aria-current',String(d===dept))
     btn.onclick=()=>{
       if(d===dept&&!collapsed&&(!d.map||visible))return
-      pane=deptPanes(d)[0]
+      pane=deptPanes(d)[0];Kit.play('page')
       if(collapsed)setCollapsed(false,true)
       if(d.map&&!visible)setVisible(true)
       renderPane()
@@ -527,7 +573,7 @@ function renderTabs(){
   if(hq){
     const tag=hq.querySelector('.tag')
     if(tag){tag.textContent=all.n>9?'9+':all.n||'';tag.hidden=!all.n;tag.classList.toggle('urgent',all.urgent)}
-    hq.setAttribute('aria-label','Headquarters'+(all.n?', '+all.n+' need attention':'')+' (H)')
+    hq.setAttribute('aria-label','Headquarters'+(all.n?', '+all.n+' need attention':''))
   }
   const pages=deptPanes(dept)
   const tabs=$('#hq')
@@ -536,7 +582,7 @@ function renderTabs(){
     const b=badgeFor([id])
     const btn=el('button',{type:'button',textContent:paneName(id)+(b.n?' ('+b.n+')':''),className:b.urgent?'hq-alert':''})
     btn.dataset.pane=id;btn.setAttribute('role','tab');btn.setAttribute('aria-selected',String(id===pane))
-    btn.onclick=()=>{pane=id;renderPane()}
+    btn.onclick=()=>{pane=id;Kit.play('page');renderPane()}
     return btn
   }))
   const title=$('#hq-title')
@@ -631,7 +677,7 @@ function landPane(){
       out.push(el('div',{className:'hq-row hq-sub'},el('span',{textContent:z.km2.toFixed(2)+' km² · '+money(z.km2*d.monthly*Core.DIFFICULTY[S.difficulty].cost)+'/mo'}),
         button('Remove',()=>{
           const msg=lease?'End the corridor lease with '+lease.village+' and remove this corridor? They will lose trust in you.':'Remove this '+d.name.toLowerCase()+'? Its setup fee is not refunded.'
-          if(confirm(msg)){if(lease)Core.Politics.endAgreement(S,lease.id);else Core.removeZone(S,z.id);routeCache=null;api.changed();refresh()}
+          ask(msg,()=>{if(lease)Core.Politics.endAgreement(S,lease.id);else Core.removeZone(S,z.id);routeCache=null;api.changed();refresh()},{yes:'Remove'})
         })))
     }
   }
@@ -681,7 +727,7 @@ function savesPane(){
   out.push(el('small',{textContent:'NEW RESERVE'}))
   const pick=el('div',{className:'hq-pair'})
   for(const [id,d] of Object.entries(Core.DIFFICULTY))pick.append(button(d.label,()=>{
-    if(confirm('Start a new '+d.label.toLowerCase()+' reserve? The current one will be replaced.')){api.newGame(id);say('New '+d.label.toLowerCase()+' reserve. '+money(Core.START.cash)+' to start.')}
+    ask('Start a new '+d.label.toLowerCase()+' reserve? The current one will be replaced.',()=>{api.newGame(id);say('New '+d.label.toLowerCase()+' reserve. '+money(Core.START.cash)+' to start.')},{yes:'Start a new reserve'})
   },{ariaPressed:String(S.difficulty===id)}))
   out.push(pick,el('p',{className:'hq-note',textContent:'Relaxed: more funding, cheaper work, fewer surprises. Hard: tighter budgets, faster farm spread, riskier fires.'+(Core.Campaign?' These start a free reserve with no goals; campaigns start from the Reports page.':'')}))
   const perfBox=el('label',{className:'hq-check'},el('input',{type:'checkbox',checked:showPerf,onchange:e=>{showPerf=e.target.checked;$('#perf').hidden=!showPerf;if(showPerf)perfLoop()}}),' Show performance monitor')
@@ -716,12 +762,16 @@ function buildMap(){
     if(e.key==='+'||e.key==='=')zoomAt(1.4)
     if(e.key==='-')zoomAt(1/1.4)
     if(e.key==='Escape'){drawing=null;pending=null;hideConfirm();needsFrame=true}
+    if(e.key==='Enter'){e.preventDefault();e.stopPropagation();dropPoint()}
+    if(drawing?.byKey&&e.key==='Backspace'){e.preventDefault();drawing.points.pop();if(!drawing.points.length)drawing=null;needsFrame=true}
+    if(drawing?.byKey&&(e.key==='f'||e.key==='F'))finishDrawing()
   }
+  Kit.pinch(canvas,{allowed:()=>true,start:()=>{drawing=null;pending=null;hideConfirm()},zoom:(factor,centre)=>zoomAt(factor,clientPoint(centre))})
   const bar=el('div',{id:'regionTools',hidden:true})
   const tools=[['inspect','Pan · inspect'],['lease','Lease land'],['zone','Zone'],['water','Water point'],['burn','Burn'],['clear','Clear invasives'],...extraTools.map(t=>[t.id,t.name])]
   for(const t of extraTools)toolHints[t.id]=t.hint
   for(const [id,name] of tools){
-    const b=button(name,()=>{tool=id;pending=null;hideConfirm();syncTools();say(toolHints[id])})
+    const b=button(name,()=>{Kit.play('stud');tool=id;pending=null;hideConfirm();syncTools();say(toolHints[id])})
     b.dataset.tool=id;bar.append(b)
   }
   const zoneSelect=el('select',{id:'zoneType',ariaLabel:'Designation to draw'})
@@ -757,10 +807,11 @@ function buildMap(){
   confirmBox.children[1].dataset.yes=''
   const perfBox=el('pre',{id:'perf',hidden:true,ariaHidden:'true'})
   const notices=el('div',{id:'notices',role:'log',ariaLive:'polite'})
-  board.append(canvas,bar,zoomBox,confirmBox,perfBox,notices)
+  board.append(canvas,perfBox,notices)
+  board.after(bar,zoomBox,confirmBox)
   // Header toggle between camp and region.
   const toggle=button('Region map',()=>setVisible(!visible),{id:'regionToggle'})
-  if(window.RainwardIcons)RainwardIcons.medal(toggle,'region','Region map')
+  if(window.RainwardIcons)RainwardIcons.dress(toggle,'region','Region map',{key:'R'})
   $('#film').before(toggle)
 }
 const toolHints={
@@ -791,7 +842,7 @@ function setVisible(on){
   if(window.RainwardIcons){RainwardIcons.setLabel(toggle,on?'Camp view':'Region map');const svg=toggle.querySelector('svg');if(svg)svg.outerHTML=RainwardIcons.icon(on?'camp':'region')}
   else toggle.textContent=on?'Camp view':'Region map'
   $('#regionToggle').setAttribute('aria-pressed',on)
-  api.covered(on)
+  api.covered(on);Kit.play('paper')
   if(on){syncTools();say(toolHints[tool]);canvas.focus({preventScroll:true});if(!looping)loop()}
   else api.restoreHint?.()
 }
@@ -828,6 +879,7 @@ function mount(bridge){
   lastEvent=eventKey(S.events[0])
   renderPane()
   document.addEventListener('visibilitychange',()=>{if(document.hidden)save('Autosaved')})
+  document.fonts?.ready.then(()=>{needsFrame=true})
 }
 function reset(){
   S=api.reserve()
@@ -854,7 +906,7 @@ function notify(){
     if(noticeMode==='important'&&!urgent)continue
     const n=el('button',{type:'button',className:'notice'+(urgent?' notice-urgent':''),textContent:e.text})
     n.onclick=()=>{n.remove();if(urgent){pane=/⚠/.test(e.text)?'alerts':/goal failed|board closed/i.test(e.text)?'reports':pane;if(collapsed)setCollapsed(false,true);renderPane()}}
-    box.prepend(n)
+    box.prepend(n);if(urgent)Kit.play('alert')
     while(box.children.length>3)box.lastChild.remove()
     setTimeout(()=>{n.classList.add('notice-out');setTimeout(()=>n.remove(),600)},urgent?14000:6000)
   }
@@ -882,7 +934,7 @@ const kit={el,button,stat,lines,money,dayLabel,sparkline,say,refresh,toScreen,pa
   get S(){return S},get api(){return api},get cam(){return cam},get pane(){return pane},
   setTool(id){tool=id;pending=null;hideConfirm();syncTools();say(toolHints[id]||'')},
   redraw(){needsFrame=true},changed(){routeCache=null;overlayKey='';tileVersion++;api.changed();refresh()},
-  addPane,addTool:t=>extraTools.push(t),addLayer:(fn,meta={})=>layers.push({fn,id:meta.id||'layer'+layers.length,name:meta.name}),addPicker:(fn,layerId)=>pickers.push({fn,layerId}),
+  ask,addPane,addTool:t=>extraTools.push(t),addLayer:(fn,meta={})=>layers.push({fn,id:meta.id||'layer'+layers.length,name:meta.name}),addPicker:(fn,layerId)=>pickers.push({fn,layerId}),
   addBadge:(id,fn)=>badges.set(id,fn),setVisible:on=>setVisible(on),get visible(){return visible},
   get noticeMode(){return noticeMode},setNoticeMode(m){noticeMode=m;try{localStorage.setItem('rainward.notices',m)}catch{}},
   showPane(id){pane=id;if(collapsed)setCollapsed(false,true);renderPane()},save,

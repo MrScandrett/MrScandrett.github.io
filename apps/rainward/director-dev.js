@@ -10,7 +10,7 @@ const {el,button,stat,money,dayLabel,refresh,say,toScreen,path,label}=K
 const S=()=>K.S
 const pct=v=>Math.round(v*100)+'%'
 function bar(value,text){const b=el('progress',{max:1,value:Math.max(0,Math.min(1,value))});b.setAttribute('aria-label',text);return b}
-function done(result){if(result?.message)say(result.message);if(result?.ok)K.save('Autosaved');K.changed()}
+function done(result){if(result?.message){say(result.message);RainwardKit.result(result.ok)};if(result?.ok)K.save('Autosaved');K.changed()}
 function select(options,value,onchange,label){
   const s=el('select',{ariaLabel:label})
   for(const [v,t] of options)s.append(el('option',{value:String(v),textContent:t,selected:String(v)===String(value)}))
@@ -34,7 +34,7 @@ function buildPane(){
   b.projects.forEach((p,n)=>{
     const name=p.type==='road'?'Road '+Ops.lineLength(p.points).toFixed(1)+' km':B.STRUCTURES[p.type].name
     const card=el('div',{className:'hq-card'},el('div',{className:'hq-row'},el('span',{textContent:name}),el('b',{textContent:n<b.crews?Math.ceil(p.days-p.done)+' days left':'Waiting for a crew'})),
-      bar(p.done/p.days,name+' progress'),el('div',{className:'hq-pair'},button('Show',()=>goTo(p)),button('Cancel',()=>{if(confirm('Cancel this project? Unused materials sell back at a loss.'))done(B.cancel(s,p.id))})))
+      bar(p.done/p.days,name+' progress'),el('div',{className:'hq-pair'},button('Show',()=>goTo(p)),button('Cancel',()=>{K.ask('Cancel this project? Unused materials sell back at a loss.',()=>done(B.cancel(s,p.id)))})))
     out.push(card)
   })
   out.push(el('small',{textContent:'BUILDINGS'}))
@@ -43,7 +43,7 @@ function buildPane(){
     out.push(el('div',{className:'hq-card'},el('div',{className:'hq-row'},el('span',{textContent:def.name}),el('b',{textContent:st.condition<30?'Out of action':money(def.upkeep)+'/mo'})),
       el('p',{className:'hq-note',textContent:def.does}),bar(st.condition/100,'Condition '+Math.round(st.condition)+'%'),
       el('div',{className:'hq-pair'},button('Show',()=>goTo(st)),button('Repair · '+money(repair),()=>done(B.repair(s,'structure',st.id)),{disabled:repair<50}),
-        button('Demolish',()=>{if(confirm('Demolish this '+def.name.toLowerCase()+'? Nothing is refunded.')){B.demolish(s,st.id);done({ok:true,message:'Demolished.'})}}))))
+        button('Demolish',()=>{K.ask('Demolish this '+def.name.toLowerCase()+'? Nothing is refunded.',()=>{B.demolish(s,st.id);done({ok:true,message:'Demolished.'})})}))))
   }
   if(!b.structures.length)out.push(el('p',{className:'hq-note',textContent:'No buildings yet.'}))
   out.push(el('small',{textContent:'ROADS'}))
@@ -51,7 +51,7 @@ function buildPane(){
     const weak=r.bridges.filter(x=>x.condition<30).length,repair=B.repairCost(s,r,'road')
     out.push(el('div',{className:'hq-card'},el('div',{className:'hq-row'},el('span',{textContent:(r.km||0).toFixed(1)+' km'+(r.bridges.length?' · '+r.bridges.length+' bridge'+(r.bridges.length>1?'s':''):'')}),el('b',{textContent:weak?'Bridge out':pct(r.condition/100)})),
       bar(r.condition/100,'Road condition'),el('div',{className:'hq-pair'},button('Show',()=>goTo(r.points[0])),button('Repair · '+money(repair),()=>done(B.repair(s,'road',r.id)),{disabled:repair<50&&!weak}),
-        button('Abandon',()=>{if(confirm('Abandon this road?')){B.removeRoad(s,r.id);done({ok:true,message:'Road abandoned.'})}}))))
+        button('Abandon',()=>{K.ask('Abandon this road?',()=>{B.removeRoad(s,r.id);done({ok:true,message:'Road abandoned.'})})}))))
   }
   out.push(el('p',{className:'hq-note',textContent:'Roads speed every drive along them, but on slopes they gully in the rains, their verges spread invasive seed, and herds hesitate to cross them. A wildlife crossing removes most of that barrier within 1 km.'}))
   out.push(el('small',{textContent:'WHAT YOU CAN BUILD'}))
@@ -85,7 +85,7 @@ function neighboursPane(){
     const row=el('div',{className:'hq-pair'})
     for(const [id,p] of Object.entries(P.PROGRAMS)){
       const on=v.programs.includes(id)
-      const btn=button((on?'✓ ':'')+p.name,()=>{if(on){if(confirm('Stop '+p.name.toLowerCase()+' in '+v.name+'? Trust will fall.')){P.stopProgram(s,v.name,id);done({ok:true,message:p.name+' stopped.'})}}else done(P.startProgram(s,v.name,id))},{ariaPressed:String(on)})
+      const btn=button((on?'✓ ':'')+p.name,()=>{if(on){K.ask('Stop '+p.name.toLowerCase()+' in '+v.name+'? Trust will fall.',()=>{P.stopProgram(s,v.name,id);done({ok:true,message:p.name+' stopped.'})})}else done(P.startProgram(s,v.name,id))},{ariaPressed:String(on)})
       btn.title=p.does+' '+(p.upfront?money(p.upfront)+' to start, ':'')+money(p.monthly)+'/mo.'+(v.needs.includes(p.need)?' They asked for this.':'')
       row.append(btn)
     }
@@ -99,7 +99,7 @@ function neighboursPane(){
     const D=P.DEALS[a.type]
     const text={negotiating:'Answer due '+dayLabel(a.decideDay),active:a.type==='purchase'?'Owned':money(a.monthly)+'/mo'+(a.until?' until '+dayLabel(a.until):''),refused:'Refused',expired:'Ended'}[a.status]
     const card=el('div',{className:'hq-row hq-sub'},el('span',{textContent:D.name+' · '+a.km2.toFixed(2)+' km² · '+a.village}),el('b',{textContent:text}))
-    if(a.status==='active'&&a.type!=='purchase')card.append(button('End',()=>{if(confirm('End this agreement? '+a.village+' will lose trust in you.'))done(P.endAgreement(s,a.id))}))
+    if(a.status==='active'&&a.type!=='purchase')card.append(button('End',()=>{K.ask('End this agreement? '+a.village+' will lose trust in you.',()=>done(P.endAgreement(s,a.id)))}))
     out.push(card)
   }
   const parts=P.fragments(s),corridor=Core.corridorReport(s)

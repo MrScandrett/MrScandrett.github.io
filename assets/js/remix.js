@@ -22,7 +22,7 @@ function addPage(url, title) {
   const file = pagePath(url);
   if (file) pages.set(file, title);
 }
-for (const name of 'index about ai-studio-galaxy applications bible browse class-downloads code-bridge comics-reader creative-portfolio fish-upload forge library listen login music-lab paths practice-room print-prep project quizzes reader recipe-book showcase steam-lessons student-fishtank students updates video-library vr watch workbench'.split(' ')) {
+for (const name of 'index about ai-studio-galaxy applications bible browse class-downloads code-bridge comics-reader creative-portfolio fish-upload forge game-studio library listen login music-lab paths practice-room print-prep project quizzes reader recipe-book showcase steam-lessons student-fishtank students updates video-library vr watch workbench'.split(' ')) {
   addPage(name + '.html', name === 'index' ? 'Home' : name.replaceAll('-', ' ').replace(/\b\w/g, c => c.toUpperCase()));
 }
 async function catalog() {

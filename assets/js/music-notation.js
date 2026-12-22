@@ -23,6 +23,7 @@ var CLEFS = {
   treble: {bottom:30, anchor:2, sharp:[8,5,9,6,3,7,4], flat:[4,7,3,6,2,5,1]},
   bass: {bottom:18, anchor:6, sharp:[6,3,7,4,1,5,2], flat:[2,5,1,4,0,3,-1]},
   alto: {bottom:24, anchor:4, sharp:[7,4,8,5,2,6,3], flat:[3,6,2,5,1,4,0]},
+  tenor: {bottom:22, anchor:6, sharp:[2,6,3,7,4,8,5], flat:[5,8,4,7,3,6,2]},
   soprano: {bottom:28, anchor:0, sharp:[4,8,5,9,6,3,7], flat:[7,3,6,2,5,1,4]}
 };
 function escape(s) { return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
@@ -33,7 +34,7 @@ function glyph(name,x,y,space,cls) {
 }
 function clef(name,x,bottom,halfSpace,cls) {
   var c=CLEFS[name];
-  return glyph(name==='soprano'?'alto':name,x,bottom-(c?c.anchor:4)*halfSpace,halfSpace*2,cls);
+  return glyph(name==='soprano'||name==='tenor'?'alto':name,x,bottom-(c?c.anchor:4)*halfSpace,halfSpace*2,cls);
 }
 function accidental(a,x,y,space,cls) {
   var name={'-2':'doubleFlat','-1':'flat','0':'natural','1':'sharp','2':'doubleSharp','♮':'natural','♭':'flat','♯':'sharp','𝄫':'doubleFlat','𝄪':'doubleSharp'}[a];

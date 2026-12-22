@@ -371,12 +371,12 @@
   rooms = level.rooms;
   monsters = level.monsters;
   items = level.items;</pre></div>
-              <p>So a seed is a real name for a dungeon in both games. Play the Crawlspace preset in the Lab, press <strong>Walk it in Crawlspace</strong>, and you arrive in the same rooms with the monsters in the same places. Only the fights differ: Crawlspace rolls fresh dice in each fight.</p>
+              <p>So a seed is a real name for a dungeon in both games. Play the Crawlspace preset in the Lab, press <strong>Walk it in Crawlspace</strong>, and you arrive in the same rooms with the monsters in the same places. Only the fights differ: Crawlspace rolls fresh dice in each fight, unless you tick <strong>Fated dice</strong> in its menu. Then the seed decides the dice too, the way your Lab does it.</p>
             </div>
           </div>
 
           <h3>Find your code in Crawlspace</h3>
-          <p>Every rule from steps 6 and 7 is in <a href="../../../apps/crawlspace/index.html">Crawlspace</a>'s <code>script.js</code>, almost word for word. These lines are copied straight from it:</p>
+          <p>Every rule from steps 6 and 7 is in <a href="../../../apps/crawlspace/index.html">Crawlspace</a>'s <code>engine.js</code>, almost word for word. These lines are copied straight from it:</p>
           <div class="table-scroll">
           <table class="map-table">
             <thead><tr><th scope="col">Rogue's rule</th><th scope="col">In Crawlspace's code</th><th scope="col">In your rogue.html</th></tr></thead>
@@ -395,11 +395,11 @@
           </div>
 
           <h3>The rule that makes the 3D possible</h3>
-          <p>Halfway down Crawlspace's code there is a line every game programmer should know:</p>
-          <div class="code-block"><pre data-crawlspace-quote> * Nothing past this line writes to the simulation. It reads the same tiles,
- * monsters, items and player the loop above owns, and rebuilds its own scene
- * when it notices those have been replaced.</pre></div>
-          <p>The top half is the <strong>simulation</strong>: the grid, the turn loop, the dice. The bottom half is the <strong>renderer</strong>: it only <em>reads</em> the simulation and draws it. Because the two are kept apart, the same game can be drawn as characters (your Lab, and Crawlspace's parchment map) or as stone (Crawlspace's 3D view) without changing a single rule. The renderer even keeps its own copy of where each model is, so creatures can glide between squares while the game still thinks in whole squares:</p>
+          <p>Crawlspace draws itself in a different file, <code>renderer.js</code>. At the top of it is a rule every game programmer should know:</p>
+          <div class="code-block"><pre data-crawlspace-quote> * Nothing in this file writes to the simulation. It reads the tiles, monsters,
+ * items and player that engine.js owns, and rebuilds its own scene when it
+ * notices those have been replaced.</pre></div>
+          <p><code>engine.js</code> is the <strong>simulation</strong>: the grid, the turn loop, the dice. <code>renderer.js</code> is the <strong>renderer</strong>: it only <em>reads</em> the simulation and draws it. Because the two are kept apart, the same game can be drawn as characters (your Lab, and Crawlspace's parchment map) or as stone (Crawlspace's 3D view) without changing a single rule. The renderer even keeps its own copy of where each model is, so creatures can glide between squares while the game still thinks in whole squares:</p>
           <div class="code-block"><pre data-crawlspace-quote>// Rendered positions, kept apart from logical ones so models walk between
 // cells instead of teleporting. The simulation never reads any of this.</pre></div>
           <p>Rogue's lighting survives too. Rogue remembered which squares you had <em>seen</em> and which you can see <em>now</em>. Your Lab draws remembered squares dim. Crawlspace paints the same two states onto the stone: lit by flame if you can see it now, cold and blue if you only remember it.</p>

@@ -148,10 +148,10 @@
       tuning: [55, 62, 69, 76], strings: ['G', 'D', 'A', 'E'], keys: ['D', 'G', 'A', 'C', 'F'], key: 'D', scale: 'major',
       scales: ['major', 'minor', 'pentatonic', 'blues'], low: 57, range: [55, 83],
       sounds: [
-        { id: 'violin', name: 'Violin', gain: 1.05, sustain: true, express: 'bow', layers: [{ instrument: 'violin' }],
+        { id: 'violin', name: 'Violin', gain: 1.05, sustain: true, express: 'bow', layers: [{ instrument: 'violin', settings: { attack: 0.018, release: 0.22, scoreExpression: true } }],
           about: 'Sticky rosin on the bow grabs the string and lets go hundreds of times a second, so the note lasts as long as you bow.' },
-        { id: 'pizzicato', name: 'Pizzicato', gain: 1.1, hold: .35, layers: [{ instrument: 'pluck', settings: { release: .2 } }],
-          chain: [['highpass', 180, 0, .7], ['lowpass', 2400, 0, .6]],
+        { id: 'pizzicato', name: 'Pizzicato', gain: 1.1, hold: .35, layers: [{ instrument: 'pluck', settings: { release: .18, scoreExpression: true } }],
+          chain: [['highpass', 180, 0, .7], ['peaking', 520, 2.5, 1.1], ['lowpass', 2600, 0, .65]],
           about: 'Put the bow down and pluck with a fingertip. With no bow feeding it, the note dies away fast.' },
         { id: 'section', name: 'Violin section', gain: 1.6, sustain: true, express: 'bow', layers: [{ instrument: 'strings', settings: { sampleInstrument: 'violin-section' } }],
           about: 'Many violins on one part. They are never perfectly in tune with each other, which makes the sound wide and smooth.' },
